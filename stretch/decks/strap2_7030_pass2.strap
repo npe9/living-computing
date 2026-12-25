@@ -30,19 +30,15 @@
 !  206 VALUE: message 71, SUBSCRIPT WRITTEN AS BIT, whose recovery is not
 !      printed
 !  208 a named unit with no vle left for it (Pass 2 Box 6)
-!  210 a pseudo-op not written: the relocation ops
-!  211 an EXT whose parameters are not known in Pass 2a (p.146's special
-!      symbol)
-!  212 an EXT with fewer than two of its three parameters
-!  213 a DR's negative dimension
-!  214 a DDI in a floating mode, or with an alphabetic or negative datum
+!  210 relocation not written: PUNREL after absolute output, an instruction in
+!      a named common
+!  230 the listing's core is full (LSLIM)
+!  229 a relocatable value in a field no relocation bits reach
 !  215 an INDMK bit outside 0-63
 !  216 an immediate of more than 24 bits with ones below the field's top 24
 !  217 a DD of 2**96 or more in a fixed mode
 !  218 a DD(B) of byte size 0, whose sign byte is not printed
 !  219 the binary stream is full
-!  220 a negative SLC
-!  221 an EXT of more than 64 bits, or from past the second word
 !  222 a DD's length not known in Pass 2b
 !  223 data or an SLC below the counter under PUNFUL
 !  224 a card with a skip both before and after loading
@@ -91,6 +87,7 @@ UT9     DD(BU,64), 0
 ! unit, the special symbol made and the count of them, its argument and its
 ! function (kind 3); NMOV's and NDIMV's
 USYM    DD(BU,64), 0
+USYV    XW, 0, 0, 0
 NVP     DD(BU,64), 0
 NRU     DD(BU,64), 0
 NSPF    DD(BU,64), 0
@@ -117,11 +114,25 @@ NMT     DD(BU,64), 0
 NMN     DD(BU,64), 0
 NMC     DD(BU,64), 0
 NDIMC   DD(BU,64), 0
-! an EXT's I, J and COUNT (bits 0-23, bit 63 on when given), in this order
+! an EXT's I, J and COUNT, signed, in this order; the three words of each kind
+! after them: where its expression starts, the bit after it, and flags: .0 it
+! is given, .1 it is not available
 NEXI    DD(BU,64), 0
 NEXJ    DD(BU,64), 0
 NEXN    DD(BU,64), 0
+NEXS    DD(BU,64), 0, 0, 0
+NEXE    DD(BU,64), 0, 0, 0
+NEXF    DD(BU,64), 0, 0, 0
 NEXQ    DD(BU,64), 0
+NEXB    DD(BU,64), 0
+NXSG    DD(BU,64), 0
+NXSLK   DD(BU,64), 0
+! what is extracted: the first bit, and how many (bits 0-23)
+NXI     DD(BU,64), 0
+NXN     DD(BU,64), 0
+! an SLCRCOM of what is not a common; a PUNFPC in PUNREL mode
+SCBAD   DD(BU,64), 0
+FORTJ   DD(BU,64), 0
 NEXG    DD(BU,64), 0
 NEXC    DD(BU,64), 0
 NEXP    DD(BU,64), 0
@@ -141,6 +152,9 @@ DFLP    DD(BU,64), 0
 DBSP    DD(BU,64), 0
 DCNT    DD(BU,64), 0
 DNDIM   DD(BU,64), 0
+DZIC    DD(BU,64), 0
+NRELS   DD(BU,64), 0
+NSCLK   DD(BU,64), 0
 DFLE    DD(BU,64), 0
 DVLE    XW, 0, 0, 0
 DLEN    DD(BU,64), 0
@@ -237,10 +251,12 @@ TXBLK   DD(BU,64), (16)1010101010101010
 TXGO    DD(BU,64), (16)3210101010101010
         DD(BU,64), (16)10131827351B3726
         DD(BU,64), (16)1010101010101010
+TXGOF   DD(BU,64), (16)1B36262913293125
 TXLIM   DD(BU,64), (16)3210101010101010
         DD(BU,64), (16)102339241B101010
 LOWO    DD(BU,64), 0
 TXN     DD(BU,64), 0
+TXCT    DD(BU,64), 0
 TXK     DD(BU,64), 0
 TXP     XW, 0, 0, 0
 TXCOM   DD(BU,64), (16)1B00000000000000
@@ -253,6 +269,779 @@ TXVLK   DD(BU,64), 0
 TXPLK   DD(BU,64), 0
 TXOLK   DD(BU,64), 0
 GOLK    DD(BU,64), 0
+LNUBAD  DD(BU,64), 0
+!
+! PUNREL's cards.  RELP on once OUTPUT has met PUNREL; REGP the region of the
+! data being punched (as REGC), REGBL blank common's.  The relocatable
+! instruction card in process: RIS its location, RIN its bits, in RIB; RIC,
+! a word a half word: 0 on if it is relocated, 1 its side, 2-20 its region;
+! RCB its relocation bits, RCN how many.  The unit's: RUB its bits, RUS where
+! they start, RUN how many, RUL its last record's place, RUP what goes on
+RELP    DD(BU,64), 0
+REGP    DD(BU,64), 0
+REGBL   DD(BU,64), (16)0400000000000000
+RIS     DD(BU,64), 0
+RIN     DD(BU,64), 0
+RIB     DRZ(BU,64), 14
+RIC     DRZ(BU,64), 28
+RCB     DRZ(BU,64), 6
+RCN     DD(BU,64), 0
+RCW     DD(BU,64), 0
+RCT     DD(BU,64), 0
+RUNSV   DD(BU,64), 0
+RUB     DRZ(BU,64), 4
+RUS     DD(BU,64), 0
+RUN     DD(BU,64), 0
+RUL     DD(BU,64), 0
+RUP     DD(BU,64), 0
+RILK    DD(BU,64), 0
+RCLK    DD(BU,64), 0
+RRLK    DD(BU,64), 0
+RPLK    DD(BU,64), 0
+! the FORTRAN program card (kind 29) or common definition card (23) in process
+GRK     DD(BU,64), 0
+GRN     DD(BU,64), 0
+GRB     DRZ(BU,64), 15
+GRV     DD(BU,64), 0
+GRH     DD(BU,64), 0
+RUSV    DD(BU,64), 0
+RUSW    DD(BU,64), 0
+RI96    DD(BU,64), 96
+VEIGHT  DD(BU,64), (16)0000080000000000
+GRP     DD(BU,64), 0
+GRLK    DD(BU,64), 0
+GRFLK   DD(BU,64), 0
+GRNLK   DD(BU,64), 0
+GRNAM   DD(BU,64), 0
+!
+! THE LISTING (OUTPUT's chart OQ p.150, OPLIST, OEDIT pp.164-165, NAMEIN p.161,
+! NUNDSY pp.170-172, ERRNUM and ERRPRT pp.37-39).  LSB the line being made:
+! seventeen words, C22-6678-1 p.20's $SPR line: a carriage control character,
+! then the print positions from 0 in LSB+.8
+LSB     DRZ(BU,64), 17
+LSBUF   DRZ(BU,64), 530
+LSP     XW, 0, 0, 0
+LSN     DD(BU,64), 0
+LSARC   XW, 0, 0, 0
+LSPRV   DD(BU,64), 0
+LSFRS   DD(BU,64), 0
+LNO     DD(BU,64), 0
+LPG     DD(BU,64), 0
+LPGL    DD(BU,64), 0
+LRST    DD(BU,64), 0
+LCO     DD(BU,64), 0
+LCN     DD(BU,64), 0
+LCS     DD(BU,64), 0
+LCLV    DD(BU,64), 0
+LRP     XW, 0, 0, 0
+LRK     DD(BU,64), 0
+LRL     DD(BU,64), 0
+LRN     DD(BU,64), 0
+LRD     DD(BU,64), 0
+LFK     DD(BU,64), 0
+LFN     DD(BU,64), 0
+LFV     DD(BU,64), 0
+LFW     DD(BU,64), 0
+LFS     DD(BU,64), 0
+LFSV    DD(BU,64), 0
+LSTA    DD(BU,64), 0
+LSTN    DD(BU,64), 0
+LSGA    DD(BU,64), 0
+LSGN    DD(BU,64), 0
+LEVB    DD(BU,64), 0
+CDEV    DD(BU,64), 0
+LOWW    DD(BU,64), 0
+HIGW    DD(BU,64), 0
+NIP     XW, 0, 0, 0
+NIA     DD(BU,64), 0
+NIN     DD(BU,64), 0
+NIARC   XW, 0, 0, 0
+NIT     DD(BU,64), 0
+ERPL    DRZ(BU,64), 200
+LEK     DD(BU,64), 0
+LEI     DD(BU,64), 0
+LEM     DD(BU,64), 0
+LNUK    DD(BU,64), 0
+LNUH    DD(BU,64), 0
+LNUV    DD(BU,64), 0
+LDV     DD(BU,64), 0
+LDW     DD(BU,64), 0
+LX1     DD(BU,64), 0
+LX2     DD(BU,64), 0
+LX3     DD(BU,64), 0
+LX4     DD(BU,64), 0
+LUNLK   DD(BU,64), 0
+LCLLK   DD(BU,64), 0
+LOTLK   DD(BU,64), 0
+LNLK    DD(BU,64), 0
+LCLK    DD(BU,64), 0
+LTXLK   DD(BU,64), 0
+LLCLK   DD(BU,64), 0
+LHWLK   DD(BU,64), 0
+LDCLK   DD(BU,64), 0
+LSGLK   DD(BU,64), 0
+LHDLK   DD(BU,64), 0
+LARLK   DD(BU,64), 0
+NILK    DD(BU,64), 0
+LSYLK   DD(BU,64), 0
+LENLK   DD(BU,64), 0
+LNMLK   DD(BU,64), 0
+LFFLK   DD(BU,64), 0
+LCNP    DD(BU,64), (16)0000000000000008
+LPRD    DD(BU,64), (16)3B00000000000000
+LTEN    DD(BU,64), 10
+LTTIM   DD(BU,64), (16)1339243510332326
+        DD(BU,64), (16)3322101010101010
+LTPAG   DD(BU,64), (16)2731373510101010
+LTLOC   DD(BU,64), (16)2326333113392625
+LTBIN   DD(BU,64), (16)3239253129181026
+        DD(BU,64), (16)1413271413101010
+LTNAM   DD(BU,64), (16)2531243510101010
+LTSTM   DD(BU,64), (16)1213311335243525
+        DD(BU,64), (16)1310101010101010
+LTLOW   DD(BU,64), (16)2326163529102435
+        DD(BU,64), (16)2426291810322614
+        DD(BU,64), (16)2534101010101010
+LTUPP   DD(BU,64), (16)1427273529102435
+        DD(BU,64), (16)2426291810322614
+        DD(BU,64), (16)2534101010101010
+LTLIN   DD(BU,64), (16)2339253510101010
+LTFLD   DD(BU,64), (16)3639352334101010
+LTASM   DD(BU,64), (16)1338391210311212
+        DD(BU,64), (16)3524322318102935
+        DD(BU,64), (16)2814392935341010
+LTSEC   DD(BU,64), (16)0A0A0A0A0A0A0A0A
+        DD(BU,64), (16)1012353326253412
+LTUNU   DD(BU,64), (16)1218243226231210
+        DD(BU,64), (16)3435363925353410
+        DD(BU,64), (16)3214131025261310
+        DD(BU,64), (16)1412353410101010
+LTMUL   DD(BU,64), (16)2414231339272318
+        DD(BU,64), (16)1034353639253534
+        DD(BU,64), (16)1012182432262312
+LTCIR   DD(BU,64), (16)3339293314233129
+        DD(BU,64), (16)2318103435363925
+        DD(BU,64), (16)3534101218243226
+        DD(BU,64), (16)2312101010101010
+LTALL   DD(BU,64), (16)3123231012182432
+        DD(BU,64), (16)2623121010101010
+LTTUV   DD(BU,64), (16)1314150A10101010
+LTFLG   SYN, $
+        DD(BU,64), (16)1425343536101010
+        DD(BU,64), (16)2814351213101010
+        DD(BU,64), (16)2414231339101010
+        DD(BU,64), (16)2712351434261010
+        DD(BU,64), (16)3326251331371010
+LHEXA   DD(BU,8), (8)47
+LB56    XW, .56, 0, 0
+VB16    XW, .16, 0, 0
+LB25    XW, .25, 0, 0
+LB61    XW, .61, 0, 0
+LTENB   DD(BU,63), 10
+        CNOP
+LTHRB   DD(BU,63), 3
+        CNOP
+LSONE   DD(BU,18), 1
+        CNOP
+LCONE   DD(BU,64), 1
+LE1     DD(BU,48), 1
+        CNOP
+LNOU    DD(BU,64), (16)0FFFFF0000000000
+ERRL1   XW, ERRL+.32, 0, 0
+! >>> ERRTAB: generated, do not edit (strap/strap2/errtab7030.py) <<<
+        CNOP
+ERTX    XW, ERTP+0.0, 5, 0   ! 0
+        XW, ERTP+0.40, 15, 0   ! 1
+        XW, ERTP+2.32, 20, 0   ! 2
+        XW, ERTP+5.0, 28, 0   ! 3
+        XW, ERTP+8.32, 26, 0   ! 4
+        XW, ERTP+11.48, 17, 0   ! 5
+        XW, ERTP+13.56, 37, 0   ! 6
+        XW, ERTP+18.32, 14, 0   ! 7
+        XW, ERTP+20.16, 25, 0   ! 8
+        XW, ERTP+23.24, 28, 0   ! 9
+        XW, ERTP+26.56, 18, 0   ! 10
+        XW, ERTP+0.0, 5, 0   ! 11
+        XW, ERTP+29.8, 47, 0   ! 12
+        XW, ERTP+35.0, 41, 0   ! 13
+        XW, ERTP+40.8, 36, 0   ! 14
+        XW, ERTP+0.0, 5, 0   ! 15
+        XW, ERTP+0.0, 5, 0   ! 16
+        XW, ERTP+0.0, 5, 0   ! 17
+        XW, ERTP+44.40, 28, 0   ! 18
+        XW, ERTP+48.8, 25, 0   ! 19
+        XW, ERTP+0.0, 5, 0   ! 20
+        XW, ERTP+0.0, 5, 0   ! 21
+        XW, ERTP+0.0, 5, 0   ! 22
+        XW, ERTP+0.0, 5, 0   ! 23
+        XW, ERTP+0.0, 5, 0   ! 24
+        XW, ERTP+0.0, 5, 0   ! 25
+        XW, ERTP+0.0, 5, 0   ! 26
+        XW, ERTP+0.0, 5, 0   ! 27
+        XW, ERTP+0.0, 5, 0   ! 28
+        XW, ERTP+51.16, 17, 0   ! 29
+        XW, ERTP+53.24, 15, 0   ! 30
+        XW, ERTP+55.16, 18, 0   ! 31
+        XW, ERTP+57.32, 36, 0   ! 32
+        XW, ERTP+62.0, 35, 0   ! 33
+        XW, ERTP+66.24, 27, 0   ! 34
+        XW, ERTP+69.48, 27, 0   ! 35
+        XW, ERTP+73.8, 28, 0   ! 36
+        XW, ERTP+76.40, 24, 0   ! 37
+        XW, ERTP+79.40, 20, 0   ! 38
+        XW, ERTP+82.8, 35, 0   ! 39
+        XW, ERTP+86.32, 12, 0   ! 40
+        XW, ERTP+88.0, 19, 0   ! 41
+        XW, ERTP+90.24, 18, 0   ! 42
+        XW, ERTP+92.40, 18, 0   ! 43
+        XW, ERTP+94.56, 28, 0   ! 44
+        XW, ERTP+98.24, 18, 0   ! 45
+        XW, ERTP+100.40, 20, 0   ! 46
+        XW, ERTP+103.8, 27, 0   ! 47
+        XW, ERTP+106.32, 19, 0   ! 48
+        XW, ERTP+108.56, 18, 0   ! 49
+        XW, ERTP+111.8, 26, 0   ! 50
+        XW, ERTP+114.24, 28, 0   ! 51
+        XW, ERTP+117.56, 32, 0   ! 52
+        XW, ERTP+121.56, 26, 0   ! 53
+        XW, ERTP+125.8, 35, 0   ! 54
+        XW, ERTP+129.32, 20, 0   ! 55
+        XW, ERTP+132.0, 26, 0   ! 56
+        XW, ERTP+135.16, 25, 0   ! 57
+        XW, ERTP+138.24, 27, 0   ! 58
+        XW, ERTP+141.48, 9, 0   ! 59
+        XW, ERTP+142.56, 36, 0   ! 60
+        XW, ERTP+147.24, 28, 0   ! 61
+        XW, ERTP+150.56, 25, 0   ! 62
+        XW, ERTP+154.0, 25, 0   ! 63
+        XW, ERTP+157.8, 27, 0   ! 64
+        XW, ERTP+160.32, 33, 0   ! 65
+        XW, ERTP+164.40, 12, 0   ! 66
+        XW, ERTP+166.8, 19, 0   ! 67
+        XW, ERTP+168.32, 8, 0   ! 68
+        XW, ERTP+169.32, 25, 0   ! 69
+        XW, ERTP+172.40, 35, 0   ! 70
+        XW, ERTP+177.0, 24, 0   ! 71
+        XW, ERTP+180.0, 34, 0   ! 72
+        XW, ERTP+184.16, 28, 0   ! 73
+        XW, ERTP+187.48, 35, 0   ! 74
+        XW, ERTP+192.8, 36, 0   ! 75
+        XW, ERTP+196.40, 34, 0   ! 76
+        XW, ERTP+200.56, 34, 0   ! 77
+        XW, ERTP+205.8, 33, 0   ! 78
+        XW, ERTP+209.16, 25, 0   ! 79
+        XW, ERTP+212.24, 27, 0   ! 80
+        XW, ERTP+215.48, 27, 0   ! 81
+        XW, ERTP+219.8, 42, 0   ! 82
+        XW, ERTP+224.24, 34, 0   ! 83
+        XW, ERTP+228.40, 27, 0   ! 84
+        XW, ERTP+232.0, 8, 0   ! 85
+        XW, ERTP+233.0, 27, 0   ! 86
+        XW, ERTP+236.24, 25, 0   ! 87
+        XW, ERTP+239.32, 24, 0   ! 88
+        XW, ERTP+242.32, 19, 0   ! 89
+        XW, ERTP+244.56, 32, 0   ! 90
+        XW, ERTP+248.56, 25, 0   ! 91
+        XW, ERTP+252.0, 7, 0   ! 92
+        XW, ERTP+252.56, 15, 0   ! 93
+        XW, ERTP+254.48, 11, 0   ! 94
+        XW, ERTP+256.8, 33, 0   ! 95
+        XW, ERTP+260.16, 28, 0   ! 96
+        XW, ERTP+263.48, 16, 0   ! 97
+        XW, ERTP+265.48, 26, 0   ! 98
+        XW, ERTP+269.0, 25, 0   ! 99
+        XW, ERTP+272.8, 18, 0   ! 100
+        XW, ERTP+274.24, 10, 0   ! 101
+        XW, ERTP+275.40, 25, 0   ! 102
+        XW, ERTP+278.48, 25, 0   ! 103
+        XW, ERTP+281.56, 26, 0   ! 104
+        XW, ERTP+285.8, 26, 0   ! 105
+        XW, ERTP+288.24, 13, 0   ! 106
+        XW, ERTP+290.0, 42, 0   ! 107
+        XW, ERTP+295.16, 17, 0   ! 108
+        XW, ERTP+297.24, 34, 0   ! 109
+        XW, ERTP+301.40, 35, 0   ! 110
+        XW, ERTP+306.0, 32, 0   ! 111
+        XW, ERTP+310.0, 12, 0   ! 112
+        XW, ERTP+311.32, 17, 0   ! 113
+        XW, ERTP+313.40, 29, 0   ! 114
+        XW, ERTP+317.16, 17, 0   ! 115
+        XW, ERTP+319.24, 32, 0   ! 116
+        XW, ERTP+323.24, 19, 0   ! 117
+        XW, ERTP+325.48, 35, 0   ! 118
+        XW, ERTP+330.8, 18, 0   ! 119
+        XW, ERTP+332.24, 26, 0   ! 120
+        XW, ERTP+335.40, 35, 0   ! 121
+        XW, ERTP+340.0, 25, 0   ! 122
+        XW, ERTP+343.8, 33, 0   ! 123
+        XW, ERTP+347.16, 26, 0   ! 124
+        XW, ERTP+350.32, 24, 0   ! 125
+        XW, ERTP+353.32, 19, 0   ! 126
+        XW, ERTP+355.56, 42, 0   ! 127
+        XW, ERTP+361.8, 16, 0   ! 128
+        XW, ERTP+363.8, 37, 0   ! 129
+        XW, ERTP+367.48, 25, 0   ! 130
+        XW, ERTP+370.56, 39, 0   ! 131
+        XW, ERTP+375.48, 19, 0   ! 132
+        XW, ERTP+378.8, 31, 0   ! 133
+        XW, ERTP+382.0, 25, 0   ! 134
+        XW, ERTP+385.8, 11, 0   ! 135
+        XW, ERTP+386.32, 42, 0   ! 136
+        XW, ERTP+391.48, 42, 0   ! 137
+        XW, ERTP+397.0, 35, 0   ! 138
+        XW, ERTP+401.24, 43, 0   ! 139
+        XW, ERTP+406.48, 34, 0   ! 140
+        XW, ERTP+411.0, 34, 0   ! 141
+        XW, ERTP+415.16, 21, 0   ! 142
+        XW, ERTP+417.56, 17, 0   ! 143
+        XW, ERTP+420.0, 11, 0   ! 144
+        XW, ERTP+421.24, 13, 0   ! 145
+        XW, ERTP+423.0, 55, 0   ! 146
+        XW, ERTP+429.56, 33, 0   ! 147
+        XW, ERTP+434.0, 48, 0   ! 148
+        XW, ERTP+0.0, 5, 0   ! 149
+        XW, ERTP+0.0, 5, 0   ! 150
+ERTP    DD(BU,64), (16)1227312935392323
+        DD(BU,64), (16)3537312310262710
+        DD(BU,64), (16)3326343539232335
+        DD(BU,64), (16)3731231012353326
+        DD(BU,64), (16)2534312918102627
+        DD(BU,64), (16)3525132918102426
+        DD(BU,64), (16)3435101639133810
+        DD(BU,64), (16)2526251034341026
+        DD(BU,64), (16)2735293B24262935
+        DD(BU,64), (16)1013383125102625
+        DD(BU,64), (16)3510123533262534
+        DD(BU,64), (16)3129181026272426
+        DD(BU,64), (16)2935101338312510
+        DD(BU,64), (16)2625351034341227
+        DD(BU,64), (16)3112121002311031
+        DD(BU,64), (16)2534100232102326
+        DD(BU,64), (16)333B103313293B10
+        DD(BU,64), (16)3426102526131031
+        DD(BU,64), (16)3729353531121235
+        DD(BU,64), (16)2432231810352929
+        DD(BU,64), (16)2629152335101218
+        DD(BU,64), (16)2432262310133132
+        DD(BU,64), (16)2335103517333535
+        DD(BU,64), (16)3435341218243B10
+        DD(BU,64), (16)321436363B103831
+        DD(BU,64), (16)1210323535251035
+        DD(BU,64), (16)1733353534353437
+        DD(BU,64), (16)3513333831103214
+        DD(BU,64), (16)3636352910361423
+        DD(BU,64), (16)2329353133383534
+        DD(BU,64), (16)1036233137103925
+        DD(BU,64), (16)1025312435171610
+        DD(BU,64), (16)2729392629101326
+        DD(BU,64), (16)1035253410392512
+        DD(BU,64), (16)1329143313392625
+        DD(BU,64), (16)3623313710252613
+        DD(BU,64), (16)1012351310392510
+        DD(BU,64), (16)2531243517161031
+        DD(BU,64), (16)1310352534103925
+        DD(BU,64), (16)1213291433133926
+        DD(BU,64), (16)2525312435103338
+        DD(BU,64), (16)3533221033383129
+        DD(BU,64), (16)3133133529121034
+        DD(BU,64), (16)2610252613103326
+        DD(BU,64), (16)2427312935121824
+        DD(BU,64), (16)1013322310352513
+        DD(BU,64), (16)2918102431343510
+        DD(BU,64), (16)1425262934352935
+        DD(BU,64), (16)3412182432262310
+        DD(BU,64), (16)1331322335103912
+        DD(BU,64), (16)1039253326292935
+        DD(BU,64), (16)3313392427292627
+        DD(BU,64), (16)3529100112131033
+        DD(BU,64), (16)3831292426293510
+        DD(BU,64), (16)1338312510262535
+        DD(BU,64), (16)102B392323353731
+        DD(BU,64), (16)2310352513291810
+        DD(BU,64), (16)2426343535251329
+        DD(BU,64), (16)1810242634351025
+        DD(BU,64), (16)2613103323261235
+        DD(BU,64), (16)3410321810293937
+        DD(BU,64), (16)3813102731293525
+        DD(BU,64), (16)0225343129181026
+        DD(BU,64), (16)2710252613103323
+        DD(BU,64), (16)2612353410321810
+        DD(BU,64), (16)2939373813102731
+        DD(BU,64), (16)2935251338391210
+        DD(BU,64), (16)2627101238261423
+        DD(BU,64), (16)3410252613103831
+        DD(BU,64), (16)1535103434123434
+        DD(BU,64), (16)1210252613103323
+        DD(BU,64), (16)2612353410321810
+        DD(BU,64), (16)29133B1027312935
+        DD(BU,64), (16)2536393523341023
+        DD(BU,64), (16)3525371338103729
+        DD(BU,64), (16)3531133529101338
+        DD(BU,64), (16)3125100604321813
+        DD(BU,64), (16)3510123919351037
+        DD(BU,64), (16)2935311335291013
+        DD(BU,64), (16)3831251008323913
+        DD(BU,64), (16)1012131823351025
+        DD(BU,64), (16)263B103925103434
+        DD(BU,64), (16)122535373B103623
+        DD(BU,64), (16)1026291032121038
+        DD(BU,64), (16)3112103235352510
+        DD(BU,64), (16)3326242723352435
+        DD(BU,64), (16)2513353435171329
+        DD(BU,64), (16)3110363935233412
+        DD(BU,64), (16)1238261423341038
+        DD(BU,64), (16)3115351025261025
+        DD(BU,64), (16)3124351213293127
+        DD(BU,64), (16)1031121239372535
+        DD(BU,64), (16)3410343412121825
+        DD(BU,64), (16)1016391338261413
+        DD(BU,64), (16)1031102531243512
+        DD(BU,64), (16)1825101639133826
+        DD(BU,64), (16)1413103125103134
+        DD(BU,64), (16)3429351212103639
+        DD(BU,64), (16)3523341425311313
+        DD(BU,64), (16)3139253132233510
+        DD(BU,64), (16)1531231435342910
+        DD(BU,64), (16)2629103434101639
+        DD(BU,64), (16)1338261413103434
+        DD(BU,64), (16)1233383129103923
+        DD(BU,64), (16)2335373123103925
+        DD(BU,64), (16)1029313439171012
+        DD(BU,64), (16)2735333B24262935
+        DD(BU,64), (16)1013383125102625
+        DD(BU,64), (16)3510272639251312
+        DD(BU,64), (16)1824322623103912
+        DD(BU,64), (16)1013262610232625
+        DD(BU,64), (16)3724262935101338
+        DD(BU,64), (16)3125102625351035
+        DD(BU,64), (16)103925102514243B
+        DD(BU,64), (16)1034342426293510
+        DD(BU,64), (16)133831251001102B
+        DD(BU,64), (16)1039251012181213
+        DD(BU,64), (16)3524101218243B24
+        DD(BU,64), (16)1423133927233510
+        DD(BU,64), (16)3439243525123926
+        DD(BU,64), (16)2512102526131039
+        DD(BU,64), (16)2510273129352515
+        DD(BU,64), (16)3123143510292614
+        DD(BU,64), (16)2534353410132610
+        DD(BU,64), (16)3614232310162629
+        DD(BU,64), (16)3434392435251239
+        DD(BU,64), (16)2625102526131033
+        DD(BU,64), (16)2326123534103218
+        DD(BU,64), (16)1029393738131027
+        DD(BU,64), (16)3129352525261033
+        DD(BU,64), (16)2624243110313613
+        DD(BU,64), (16)3529102714253934
+        DD(BU,64), (16)2526252035173912
+        DD(BU,64), (16)1335251310121812
+        DD(BU,64), (16)1335241012182432
+        DD(BU,64), (16)2623271235143426
+        DD(BU,64), (16)102326333B103313
+        DD(BU,64), (16)293B101326261038
+        DD(BU,64), (16)3937381425133139
+        DD(BU,64), (16)2310233515352310
+        DD(BU,64), (16)2426293510133831
+        DD(BU,64), (16)2510133139232514
+        DD(BU,64), (16)2323101331392313
+        DD(BU,64), (16)3139231023351535
+        DD(BU,64), (16)2310252613103323
+        DD(BU,64), (16)2612353410321810
+        DD(BU,64), (16)2939373813102731
+        DD(BU,64), (16)2935253923233537
+        DD(BU,64), (16)3123101331392310
+        DD(BU,64), (16)2335153523103338
+        DD(BU,64), (16)3129313313352939
+        DD(BU,64), (16)2323353731231033
+        DD(BU,64), (16)3831293133133529
+        DD(BU,64), (16)1039251013313923
+        DD(BU,64), (16)3439373913103925
+        DD(BU,64), (16)3326292935331310
+        DD(BU,64), (16)3626291029313439
+        DD(BU,64), (16)1739232335373123
+        DD(BU,64), (16)1033383129313313
+        DD(BU,64), (16)3529103925102714
+        DD(BU,64), (16)2512182424262935
+        DD(BU,64), (16)1013383125100110
+        DD(BU,64), (16)2931343917102629
+        DD(BU,64), (16)1027312935253B10
+        DD(BU,64), (16)3525132918121825
+        DD(BU,64), (16)1331171035292926
+        DD(BU,64), (16)2939253127272926
+        DD(BU,64), (16)2729393113351033
+        DD(BU,64), (16)3831293B37271035
+        DD(BU,64), (16)2929262913291425
+        DD(BU,64), (16)3331133926251039
+        DD(BU,64), (16)2510392534351710
+        DD(BU,64), (16)1531231435392534
+        DD(BU,64), (16)3517103925101629
+        DD(BU,64), (16)2625371027233133
+        DD(BU,64), (16)351B103913103912
+        DD(BU,64), (16)1039372526293534
+        DD(BU,64), (16)1214321233293927
+        DD(BU,64), (16)1310162939131335
+        DD(BU,64), (16)2510311210323913
+        DD(BU,64), (16)3331251310121432
+        DD(BU,64), (16)1233293927131033
+        DD(BU,64), (16)262512133125131B
+        DD(BU,64), (16)1013291810392534
+        DD(BU,64), (16)3517121432123329
+        DD(BU,64), (16)3927131026291039
+        DD(BU,64), (16)2534351710392533
+        DD(BU,64), (16)2629293533133331
+        DD(BU,64), (16)2525261310121432
+        DD(BU,64), (16)1233293927131012
+        DD(BU,64), (16)1824322623101639
+        DD(BU,64), (16)1338102526103434
+        DD(BU,64), (16)120110121432123B
+        DD(BU,64), (16)1013262610243125
+        DD(BU,64), (16)181B102331121310
+        DD(BU,64), (16)1412353410311210
+        DD(BU,64), (16)3925343517132626
+        DD(BU,64), (16)1024312518101214
+        DD(BU,64), (16)3212332939271312
+        DD(BU,64), (16)1B10351713293110
+        DD(BU,64), (16)3937252629353413
+        DD(BU,64), (16)2626103635161012
+        DD(BU,64), (16)1432123329392713
+        DD(BU,64), (16)121B102613383529
+        DD(BU,64), (16)1210133122352510
+        DD(BU,64), (16)0A34391539123926
+        DD(BU,64), (16)2510321810193529
+        DD(BU,64), (16)261B103439153912
+        DD(BU,64), (16)2629103937252629
+        DD(BU,64), (16)3534392533262929
+        DD(BU,64), (16)3533131033312934
+        DD(BU,64), (16)1033263435103338
+        DD(BU,64), (16)31293B3923233537
+        DD(BU,64), (16)312310333831293B
+        DD(BU,64), (16)1039251036392912
+        DD(BU,64), (16)13103326233B3923
+        DD(BU,64), (16)2335373123103338
+        DD(BU,64), (16)31293B1039251025
+        DD(BU,64), (16)3124351036393523
+        DD(BU,64), (16)341C3B0A3C103831
+        DD(BU,64), (16)1210323535251039
+        DD(BU,64), (16)2513352927293513
+        DD(BU,64), (16)3534103112102731
+        DD(BU,64), (16)2935251039251335
+        DD(BU,64), (16)3735291218243226
+        DD(BU,64), (16)2310132626102326
+        DD(BU,64), (16)2537103626291012
+        DD(BU,64), (16)2735333936393534
+        DD(BU,64), (16)1013313923333310
+        DD(BU,64), (16)3525132918102426
+        DD(BU,64), (16)3435101639133826
+        DD(BU,64), (16)1413103212100102
+        DD(BU,64), (16)3212102526131008
+        DD(BU,64), (16)2625231810392513
+        DD(BU,64), (16)3537352910153123
+        DD(BU,64), (16)1435121031232326
+        DD(BU,64), (16)1635341338351036
+        DD(BU,64), (16)2310391210372935
+        DD(BU,64), (16)3113352910133831
+        DD(BU,64), (16)2510060432181335
+        DD(BU,64), (16)1012391935103729
+        DD(BU,64), (16)3531133529101338
+        DD(BU,64), (16)3125100832391310
+        DD(BU,64), (16)1318273510252613
+        DD(BU,64), (16)1031232326163B25
+        DD(BU,64), (16)35373B1036393523
+        DD(BU,64), (16)3410383112103235
+        DD(BU,64), (16)3525103326242723
+        DD(BU,64), (16)3524352513353424
+        DD(BU,64), (16)2634351039253326
+        DD(BU,64), (16)2512391213352513
+        DD(BU,64), (16)1016391338102627
+        DD(BU,64), (16)2526102426343513
+        DD(BU,64), (16)2626102431251810
+        DD(BU,64), (16)3639352334123529
+        DD(BU,64), (16)2926291039251037
+        DD(BU,64), (16)2725353731133915
+        DD(BU,64), (16)3510372710383112
+        DD(BU,64), (16)1032353525103326
+        DD(BU,64), (16)2427233524352513
+        DD(BU,64), (16)3534252610363935
+        DD(BU,64), (16)2334121B10121331
+        DD(BU,64), (16)1335243525131039
+        DD(BU,64), (16)3725262935343239
+        DD(BU,64), (16)1310131827351014
+        DD(BU,64), (16)2514121431232535
+        DD(BU,64), (16)3731133915351027
+        DD(BU,64), (16)3129312435133529
+        DD(BU,64), (16)1210262510351713
+        DD(BU,64), (16)2731293124351335
+        DD(BU,64), (16)2910372935311335
+        DD(BU,64), (16)2910133831251006
+        DD(BU,64), (16)0431343429102335
+        DD(BU,64), (16)1212101338312510
+        DD(BU,64), (16)03033B3529291039
+        DD(BU,64), (16)2510343412392323
+        DD(BU,64), (16)3537312310123528
+        DD(BU,64), (16)3B10263610243327
+        DD(BU,64), (16)1033312934123926
+        DD(BU,64), (16)3410333129341012
+        DD(BU,64), (16)3826142334103831
+        DD(BU,64), (16)1535102531243539
+        DD(BU,64), (16)1126101332231026
+        DD(BU,64), (16)3610351739131210
+        DD(BU,64), (16)3134342910251423
+        DD(BU,64), (16)2329353523103331
+        DD(BU,64), (16)2934103426351225
+        DD(BU,64), (16)1310253535341025
+        DD(BU,64), (16)3124352439121239
+        DD(BU,64), (16)2537103639352334
+        DD(BU,64), (16)3517131025261310
+        DD(BU,64), (16)3626232326163534
+        DD(BU,64), (16)1032181033262929
+        DD(BU,64), (16)3533131027312913
+        DD(BU,64), (16)3913392625103338
+        DD(BU,64), (16)3129372710391210
+        DD(BU,64), (16)2526131031232326
+        DD(BU,64), (16)1635342931343917
+        DD(BU,64), (16)1012273533393639
+        DD(BU,64), (16)3534103113101338
+        DD(BU,64), (16)3510352534102636
+        DD(BU,64), (16)1031103434323913
+        DD(BU,64), (16)1012131823351025
+        DD(BU,64), (16)1424323529101412
+        DD(BU,64), (16)3534101326102935
+        DD(BU,64), (16)3635293B10352929
+        DD(BU,64), (16)3529291024351212
+        DD(BU,64), (16)3137351012273533
+        DD(BU,64), (16)3936393534103912
+        DD(BU,64), (16)1014252225261625
+        DD(BU,64), (16)0A10323112351039
+        DD(BU,64), (16)251034343517273B
+        DD(BU,64), (16)1025261310392510
+        DD(BU,64), (16)2931253735253537
+        DD(BU,64), (16)3113391535103639
+        DD(BU,64), (16)3523341038311210
+        DD(BU,64), (16)3235352510332624
+        DD(BU,64), (16)273B392534351710
+        DD(BU,64), (16)2526131031232326
+        DD(BU,64), (16)1635343134342935
+        DD(BU,64), (16)1212103639352334
+        DD(BU,64), (16)1038311210323535
+        DD(BU,64), (16)2510132914253331
+        DD(BU,64), (16)1335342625231810
+        DD(BU,64), (16)2210363935233410
+        DD(BU,64), (16)31232326163B3134
+        DD(BU,64), (16)3429103925332314
+        DD(BU,64), (16)3435121032391312
+        DD(BU,64), (16)1025261310252629
+        DD(BU,64), (16)2431231039251026
+        DD(BU,64), (16)2712233310383112
+        DD(BU,64), (16)1031251039251335
+        DD(BU,64), (16)3735293239131013
+        DD(BU,64), (16)1827351031343429
+        DD(BU,64), (16)1014251412143123
+        DD(BU,64), (16)1038352935323913
+        DD(BU,64), (16)1031343429351212
+        DD(BU,64), (16)3534101316393335
+        DD(BU,64), (16)1039251023151210
+        DD(BU,64), (16)2629103925342422
+        DD(BU,64), (16)39251213293B1025
+        DD(BU,64), (16)2613103123232616
+        DD(BU,64), (16)3534103925103517
+        DD(BU,64), (16)1324262935101338
+        DD(BU,64), (16)3125100110232633
+        DD(BU,64), (16)3B103313293B1034
+        DD(BU,64), (16)35273B1012182432
+        DD(BU,64), (16)2623121824102625
+        DD(BU,64), (16)1027142512182410
+        DD(BU,64), (16)2526131039251027
+        DD(BU,64), (16)2926373B25261013
+        DD(BU,64), (16)3529243925311339
+        DD(BU,64), (16)2537103338312931
+        DD(BU,64), (16)3313352936262933
+        DD(BU,64), (16)3534103326242435
+        DD(BU,64), (16)2513103331293427
+        DD(BU,64), (16)1425393410392510
+        DD(BU,64), (16)2714253614231012
+        DD(BU,64), (16)3528143525333510
+        DD(BU,64), (16)2020101213311335
+        DD(BU,64), (16)3B10393725262935
+        DD(BU,64), (16)3424142313392723
+        DD(BU,64), (16)1810311212142435
+        DD(BU,64), (16)3426271026291012
+        DD(BU,64), (16)1210333831253735
+        DD(BU,64), (16)3410392513261023
+        DD(BU,64), (16)3537312310242535
+        DD(BU,64), (16)2426253933123639
+        DD(BU,64), (16)3523341023352537
+        DD(BU,64), (16)1338102426293510
+        DD(BU,64), (16)1338312510020424
+        DD(BU,64), (16)1423133B10343536
+        DD(BU,64), (16)3925353410121824
+        DD(BU,64), (16)1016391338102526
+        DD(BU,64), (16)1033262513293134
+        DD(BU,64), (16)3933133926253331
+        DD(BU,64), (16)2525261310351531
+        DD(BU,64), (16)2314311335103434
+        DD(BU,64), (16)3939253326251239
+        DD(BU,64), (16)1213352533181039
+        DD(BU,64), (16)2510351713102731
+        DD(BU,64), (16)2931243513352912
+        DD(BU,64), (16)2712351434261023
+        DD(BU,64), (16)26333B1033261425
+        DD(BU,64), (16)1335291033383533
+        DD(BU,64), (16)2239341012352814
+        DD(BU,64), (16)3525333529352326
+        DD(BU,64), (16)3331133132233510
+        DD(BU,64), (16)2712351434262026
+        DD(BU,64), (16)273B1B1025261310
+        DD(BU,64), (16)3925102714252935
+        DD(BU,64), (16)2310242634353326
+        DD(BU,64), (16)2432232633221012
+        DD(BU,64), (16)1331133524352513
+        DD(BU,64), (16)1016383525102526
+        DD(BU,64), (16)1310392510271425
+        DD(BU,64), (16)3334331024263435
+        DD(BU,64), (16)3525133529101213
+        DD(BU,64), (16)311335243525131B
+        DD(BU,64), (16)1025261310392510
+        DD(BU,64), (16)2714253627331024
+        DD(BU,64), (16)2634352531243510
+        DD(BU,64), (16)2326253735291013
+        DD(BU,64), (16)3831251008103338
+        DD(BU,64), (16)3B10262510332624
+        DD(BU,64), (16)3223263322102629
+        DD(BU,64), (16)1035251335292526
+        DD(BU,64), (16)1036393523341210
+        DD(BU,64), (16)2625102935232633
+        DD(BU,64), (16)3113313223351012
+        DD(BU,64), (16)1331133524352513
+        DD(BU,64), (16)2935232633311331
+        DD(BU,64), (16)3223351012133113
+        DD(BU,64), (16)3524352513102535
+        DD(BU,64), (16)3534121031102531
+        DD(BU,64), (16)2435332624242625
+        DD(BU,64), (16)1025312435101425
+        DD(BU,64), (16)3435363925353435
+        DD(BU,64), (16)1739131031343429
+        DD(BU,64), (16)1039121025142323
+        DD(BU,64), (16)2526103210262510
+        DD(BU,64), (16)3926343639352334
+        DD(BU,64), (16)1039121019352926
+        DD(BU,64), (16)2935273531131027
+        DD(BU,64), (16)1235143426202627
+        DD(BU,64), (16)1016391338392510
+        DD(BU,64), (16)2935273531131032
+        DD(BU,64), (16)232633221B101213
+        DD(BU,64), (16)3113352435251310
+        DD(BU,64), (16)3937252629353427
+        DD(BU,64), (16)3129312435133529
+        DD(BU,64), (16)1035173335353412
+        DD(BU,64), (16)1024311739241424
+        DD(BU,64), (16)1031232326163534
+        DD(BU,64), (16)2935273531131027
+        DD(BU,64), (16)1235143426202627
+        DD(BU,64), (16)1039232335373123
+        DD(BU,64), (16)10383529351B1029
+        DD(BU,64), (16)3527353113101335
+        DD(BU,64), (16)2924392531133534
+! <<< ERRTAB end >>>
 ! the unit's first record, the counter before it; the bits being taken in:
 ! where, how many, from where, this time's, the room; a record's location
 POSP    DD(BU,64), 0
@@ -355,15 +1144,12 @@ NATAB   XW, NSLC, 0, PNSLC
         XW, NADR, 0, PNDRZ
         XW, NSPUS, 0, PNSPNUS
         XW, NPRTA, 0, PNPRNTALL
-        XW, NNOT, 0, PNSLCRCOM
-        XW, NNOT, 0, PNPUNREL
-        XW, NNOT, 0, PNPUNFPC
-        XW, NNOT, 0, PNPUNCDC
-        XW, NNOT, 0, PNCOMBLOCK
-        XW, NNOT, 0, PNENTER
-        XW, NNOT, 0, PNORIGIN
+        XW, NSLCC, 0, PNSLCRCOM
+        XW, NCOMK, 0, PNCOMBLOCK
+        XW, NAFPC, 0, PNPUNFPC
         XW, 0, 1, 0
 NBTAB   XW, NBSLC, 0, PNSLC
+        XW, NBSCC, 0, PNSLCRCOM
         XW, NBSLC, 0, PNSLCR
         XW, NBEND, 0, PNEND
         XW, NBEND, 0, PNFEND
@@ -377,7 +1163,7 @@ NBTAB   XW, NBSLC, 0, PNSLC
 PUTAB   XW, PUSLC, 0, PNSLC
         XW, PUSLR, 0, PNSLCR
         XW, PUEND, 0, PNEND
-        XW, PUEND, 0, PNFEND
+        XW, PUFND, 0, PNFEND
         XW, PUTLB, 0, PNTLB
         XW, PUDR, 0, PNDR
         XW, PUDRZ, 0, PNDRZ
@@ -389,6 +1175,13 @@ PUTAB   XW, PUSLC, 0, PNSLC
         XW, PUNSQ, 0, PNNOSEQ
         XW, PURSQ, 0, PNRESEQ
         XW, PUSYM, 0, PNPUNSYM
+        XW, PUREL, 0, PNPUNREL
+        XW, PUSCC, 0, PNSLCRCOM
+        XW, PUORG, 0, PNORIGIN
+        XW, PUFPC, 0, PNPUNFPC
+        XW, PUENT, 0, PNENTER
+        XW, PUCDC, 0, PNPUNCDC
+        XW, PUCOM, 0, PNCOMBLOCK
         XW, PUSYM, 0, PNPUNALL
         XW, PUSYM, 0, PNPUNSYN
         XW, 0, 1, 0
@@ -403,6 +1196,10 @@ STRAP2  SIC, P1LK
         SV, $8, DOLFN
         LV, $8, IUFWA
         SV, $8, P2UN
+        LVI, $8, 33.0
+        BZB, RELM, STRP1
+        LVI, $8, 0
+STRP1   SV, $8, P2ORG
         SIC, CDILK
         B, CDINI
         B, UITER
@@ -587,10 +1384,21 @@ NPS3    LI(BU,1), 0
         B, PCLR
         SIC, CNLK
         B, CNCLR
+        LI(BU,64), 0
+        ST(BU,64), RELP
+        ST(BU,64), REGP
+        ST(BU,64), RIN
+        ST(BU,64), GRK
+        ST(BU,64), GRN
         SIC, GOLK
         B, NMCPA
+        BZB, LISTQ, NPSB
+        SIC, LENLK
+        B, LSINI
 NPSB    LI(BU,24), 0
         ST(BU,24), UNITC
+        ST(BU,24), REGC
+        ST(BU,24), MFIELD
         L(BU,24), AUVTAB+.32
         ST(BU,24), NVP
         LV, $3, P2UN
@@ -725,6 +1533,7 @@ NG6A    SIC, UWLK
         L(BU,24), UID
         KI(BU,24), (8)22
         BZAE, NG6A
+        SV, $8, USYV
         SIC, UFLK
         B, UFUNC
         SV, $8, USYM
@@ -797,7 +1606,11 @@ NSTCT   LV, $8, USYM
         ST(BU,25), 2.31($8)
         LI(BU,1), 1
         ST(BU,1), 2.56($8)
-        LV, $7, NSLK
+        BZB, RELM, NST9
+        BB, .35($8), NST9
+        L(BU,24), REGC
+        ST(BU,19), .60($8)
+NST9    LV, $7, NSLK
         B, 0($7)
 !
 ! NFLAG (Box 21; p.25): VFLAGS into ZIFLAGS, with the flags on a statement
@@ -1008,6 +1821,7 @@ NAP2    LV, $7, 0($8)
         B, 0($7)
 ! NSLC (p.35): both counters set from the address, or a special symbol that
 ! holds its expression; an SLC makes a high-low entry, an SLCR none
+! CHOSEN: an SLC or SLCR leaves a common
 NSLC    LVI, $4, 0
         LVI, $6, 0
         L(BU,18), 3.32($3)
@@ -1044,7 +1858,9 @@ NSL1    SIC, NSPLK
         SIC, NMLK
         B, NMOV
         LV, $6, NSPF
-NSL2    L(BU,19), 6.32($3)
+NSL2    LI(BU,24), 0
+        ST(BU,24), REGC
+        L(BU,19), 6.32($3)
         KI(BU,19), PNSLC
         BZAE, NA21
         SIC, NHLK
@@ -1075,77 +1891,201 @@ NTLB2   LV, $7, NTLK
 NSPUS   LI(BU,1), 1
         ST(BU,1), FSPNUS
         B, NA21
+! PUNFPC in PUNREL mode: a FORTRAN job, whose first card is TYPE,GO,FORTRAN
+! (p.147 Boxes 6B-6C; CHOSEN: that this is how Pass 2 knows one)
+NAFPC   L(BU,1), RELM
+        ST(BU,1), FORTJ
+        B, NA21
 NPRTA   LI(BU,1), 1
         ST(BU,1), FPRTAL
         B, NA21
-! a pseudo-op this deck does not do yet
-NNOT    LI(BU,24), 210
-        B, ERROR
-! EXT (p.35): the counter goes on by the length extracted
+! COMBLOCK: the named commons are numbered from 1 in order (pp.185-186); its
+! symbol has Zstcom on and the number in Zstcon
+NCOMK   M+1(BU,24), NCOMB
+        L(BU,24), USYM
+        KI(BU,24), 0
+        BAE, NA21
+        LV, $8, USYM
+        L(BU,24), NCOMB
+        ST(BU,19), .60($8)
+        LI(BU,1), 1
+        ST(BU,1), .60($8)
+        B, NA21
+! SLCRCOM (p.187): "Pass 2's job is to set the location counter to zero", and
+! the symbols after it are relative to the common
+NSLCC   SIC, NSCLK
+        B, NSCRG
+        LVI, $4, 0
+        LVI, $6, 0
+        B, NA21
+NBSCC   SIC, NSCLK
+        B, NSCRG
+        LI(BU,64), 0
+        ST(BU,64), RUNNG
+        B, NB21
+! NSCRG: REGC, SLCRCOM's region: a blank field blank common; a COMBLOCK's
+! name its number; CHOSEN: an integer is that number, and anything else is
+! blank common, SCBAD on (message 142, COMMON NAME UNDEFINED, at PUSCC)
+NSCRG   LI(BU,24), 0
+        ST(BU,64), SCBAD
+        ST(BU,24), REGC
+        LI(BU,1), 1
+        ST(BU,1), REGC+.5
+        L(BU,18), 3.32($3)
+        KI(BU,18), 0
+        BAE, NSC9
+        SV, $3, VALINX
+        LV, $8, VALINX
+        V+I, $8, 8.0
+        SV, $8, VALINX
+        SIC, NVLK
+        B, NVAL
+        BB, VONUL, NSC9
+        L(BU,24), VOSYM
+        KI(BU,24), 0
+        BAE, NSC1
+        LV, $8, VOSYM
+        BZB, .60($8), NSC8
+        L(BU,19), .60($8)
+        ST(BU,24), REGC
+        B, NSC9
+NSC1    BB, VONA, NSC8
+        L(BU,24), VOI+.39
+        KI(BU,24), 0
+        BAE, NSC8
+        K(BU,24), NCOMB
+        BAH, NSC8
+        ST(BU,18), REGC+.6
+NSC9    LV, $7, NSCLK
+        B, 0($7)
+NSC8    LI(BU,1), 1
+        ST(BU,1), SCBAD
+        B, NSC9
+! EXT (p.35): the counter goes on by the length extracted.  Not known (Box
+! 14J, as for a DD): a special symbol whose length is COUNT, or J - I + 1,
+! CHOSEN: two of them, one on the other, J's with the 1 added and I's whose
+! length counts negatively
 NAEXT   SIC, NEXLK
         B, NEXTP
-        BZB, NEXQ, NAEX1
-        LI(BU,24), 211
-        B, ERROR
-NAEX1   LV, $8, VZERO
-        L(BU,24), NEXN
+        BB, NEXQ, NAEX1
+        LV, $8, VZERO
+        L(BU,24), NXN
         ST(BU,24), $8
         V+, $4, $8
         B, NA21
+NAEX1   LI(BU,24), 1
+        ST(BU,64), NXSG
+        LVI, $8, NEXN
+        BB, NEXF+2.0, NAEX2
+        LV, $8, VZERO
+        LI(BU,24), 1
+        ST(BU,24), $8
+        V+, $4, $8
+        LVI, $8, NEXJ
+        SIC, NXSLK
+        B, NXSYM
+        LI(BU,1), 1
+        ST(BU,1), NXSG+.39
+        LVI, $8, NEXI
+NAEX2   SIC, NXSLK
+        B, NXSYM
+        B, NA21
+! NXSYM: a special symbol here, its length NXSG times the parameter at $8
+NXSYM   L(BU,24), 3.0($8)
+        ST(BU,24), NMF
+        L(BU,24), 6.0($8)
+        -(BU,24), NMF
+        ST(BU,24), NMN
+        LI(BU,24), 1
+        ST(BU,24), NDIMC
+        SIC, NSPLK
+        B, NSPEC
+        LV, $8, NSPF
+        L(BU,64), NXSG
+        ST(BU,25), 4.43($8)
+        SIC, NDVLK
+        B, NDIMV
+        LVI, $4, 0
+        LV, $6, NSPF
+        LV, $7, NXSLK
+        B, 0($7)
 !
 ! NEXTP: an EXT's parameters I, J and count, any two of them (C28-6129
-! printed p.19): NEXI, NEXJ, NEXN; NEXQ on when one is not available
-NEXTP   LI(BU,64), 0
+! printed p.19): NEXI, NEXJ, NEXN and what stands with them; NEXG how many
+! are given; NEXQ on when the count is not known, or NXN the count, none for
+! a statement in error (CHOSEN: it extracts nothing)
+NEXTP   LVI, $8, NEXI
+        LCI, $8, 12
+        LI(BU,64), 0
+NEX0    ST(BU,64), 0($8)
+        V+IC, $8, 1.0
+        BZXCZ, NEX0
         ST(BU,64), NEXQ
         ST(BU,64), NEXG
-        ST(BU,64), NEXI
-        ST(BU,64), NEXJ
-        ST(BU,64), NEXN
+        ST(BU,64), NXN
         SV, $3, VALINX
         LV, $8, VALINX
         V+I, $8, 8.0
         SV, $8, VALINX
         L(BU,18), 3.32($3)
         ST(BU,24), NEXC
-        LVI, $8, NEXI
+        KI(BU,24), 3
+        BZAH, NEX0A
+        LI(BU,24), 3
+        ST(BU,24), NEXC
+NEX0A   LVI, $8, NEXI
         SV, $8, NEXP
 NEX1    L(BU,24), NEXC
         KI(BU,24), 0
         BAE, NEX3
         -(BU,24), VONE
         ST(BU,24), NEXC
+        L(BU,24), VALINX
+        ST(BU,24), NEXB
         SIC, NVLK
         B, NVAL
+        LV, $8, NEXP
+        BB, VONUL, NEX2A
+        M+1(BU,24), NEXG
+        LI(BU,1), 1
+        ST(BU,1), 9.0($8)
+        L(BU,24), NEXB
+        ST(BU,24), 3.0($8)
+        L(BU,24), VALINX
+        ST(BU,24), 6.0($8)
         BZB, VONA, NEX2
         LI(BU,1), 1
-        ST(BU,1), NEXQ
-NEX2    LV, $8, NEXP
-        BB, VONUL, NEX2A
-        L(B,25,1), SINW1
+        ST(BU,1), 9.1($8)
+        B, NEX2A
+NEX2    L(B,25,1), SINW1
         +(B,25,1), SINW1+.32
-        ST(BU,24), 0($8)
-        LI(BU,1), 1
-        ST(BU,1), .63($8)
-        M+1(BU,24), NEXG
+        ST(B,64,1), 0($8)
 NEX2A   V+I, $8, 1.0
         SV, $8, NEXP
         B, NEX1
 NEX3    L(BU,24), NEXG
         KI(BU,24), 2
-        BZAL, NEX4
-        LI(BU,24), 212
-        B, ERROR
-NEX4    BB, NEXN+.63, NEX5
-        L(BU,24), NEXJ
-        -(BU,24), NEXI
-        +(BU,24), VONE
-        ST(BU,24), NEXN
+        BAL, NEX9
+        BZB, NEXF+2.0, NEX4
+        BB, NEXF+2.1, NEX8
+        B, NEX5
+NEX4    BB, NEXF+.1, NEX8
+        BB, NEXF+1.1, NEX8
+        LI(BU,24), 1
+        ST(B,64,1), UT5
+        L(B,64,1), NEXJ
+        -(B,64,1), NEXI
+        +(B,64,1), UT5
+        ST(B,64,1), NEXN
+NEX5    L(B,64,1), NEXN
+        KI(BU,24), 0
+        BAL, NEX9
+        KI(BU,24), 64
+        BAH, NEX9
+        ST(BU,24), NXN
         B, NEX9
-NEX5    BB, NEXI+.63, NEX9
-        L(BU,24), NEXJ
-        -(BU,24), NEXN
-        +(BU,24), VONE
-        ST(BU,24), NEXI
+NEX8    LI(BU,1), 1
+        ST(BU,1), NEXQ
 NEX9    LV, $7, NEXLK
         B, 0($7)
 !
@@ -1303,8 +2243,9 @@ NDIMV   LV, $8, AUVTAB
 !
 ! NADR: a DR or DRZ in Pass 2a: the field length times the dimensions
 ! (p.140 Boxes 20-21), or a special symbol (14J) with the dimensions'
-! expressions, and its field length's if that is not known.  NOT WRITTEN: a
-! negative dimension (halt 213; the host stops on it).
+! expressions, and its field length's if that is not known.  CHOSEN: a
+! negative dimension is message 90, NEG. FIELD HAS BEEN COMPLEMENTED, and its
+! magnitude is used.
 NADR    SIC, NDZLK
         B, NDRSZ
         BB, DNKD, NAR1
@@ -1390,8 +2331,6 @@ NDR0    SYN, $
         ST(BU,1), DNKD
         LI(BU,24), 1
         B, NDR2
-NDR9    LI(BU,24), 213
-        B, ERROR
 NDR1    L(BU,24), DFL
         KI(BU,24), 0
         BZAE, NDR2
@@ -1413,9 +2352,16 @@ NDR3    L(BU,24), DCNT
         B, NDR3
 NDR4    L(B,25,1), SINW1
         +(B,25,1), SINW1+.32
-        KI(BU,24), 0
-        BAL, NDR9
         ST(B,64,1), UT5
+        KI(BU,24), 0
+        BZAL, NDR4A
+        LI(BU,1), 0
+        ST(BU,1), UT5+.63
+        BB, NP2IND, NDR4A
+        LI(BU,24), 90
+        SIC, MSGLK
+        B, MSG
+NDR4A   SYN, $
         L(B,64,1), DSIZE
         *(B,64,1), UT5
         ST(B,64,1), DSIZE, 20
@@ -1430,31 +2376,63 @@ NDR5    L(BU,24), VALINX
 ! in a 24 bit field in the STRAP symbol table", the field length ignored; the
 ! name keeps the dds, a null length being 24.  OUTPUT's own conversion is
 ! used, on the unit as (BU,24), in the stream's next free words.  CHOSEN: the
-! unit is then as finished as a SYN's; NPB passes it by.  NOT WRITTEN (halt
-! 214): a floating mode, which is "not acceptable", its message not printed;
-! an alphabetic or a negative datum, of which the pages show none.
+! unit is then as finished as a SYN's; NPB passes it by.  CHOSEN, where the
+! pages are silent: a floating mode, "not acceptable", or a dds not known yet
+! is message 132, CANNOT EVALUATE DDI, and the value zero; a negative datum is
+! a negative value; of an alphabetic datum the last 24 bits are kept.
 NADDI   L(BU,24), USYM
         KI(BU,24), 0
         BAE, NA21
+        BZB, RELM, NADD1
+        LV, $8, USYM
+        LI(BU,1), 1
+        ST(BU,1), .36($8)
+NADD1   SYN, $
+        LI(BU,64), 0
+        ST(BU,64), VRI
+        BZB, 6.25($3), NADD2
         BZB, 3.50($3), NADD9
-        BZB, 6.25($3), NADD9
-        SIC, OBLK
+NADD2   SIC, OBLK
         B, OBEGN
         SIC, NDLK
         B, NDDS
+        BB, DNKF, NADD9
+        BB, DNKB, NADD9
+        BZB, 6.25($3), NADD5
         LI(BU,24), 5
         ST(BU,24), DMODE
         LI(BU,24), 24
         ST(BU,24), DFL
         SIC, NBDLK
         B, NBD0
-        BB, DSB+.60, NADD9
-        LI(BU,64), 0
-        ST(BU,64), VRB
-        ST(BU,64), VRX
         LV, $8, OBP
         L(BU,24), 0($8)
         ST(B,64,1), VRI
+        KI(BU,24), 0
+        BAE, NADD7
+        L(BU,1), DSB+.60
+        ST(BU,1), VRI+.63
+        B, NADD7
+NADD5   SIC, NBDLK
+        B, NBD0
+        LV, $8, OBP
+        V-I, $8, 1.0
+        LI(BU,64), 0
+        ST(BU,64), 0($8)
+        LV, $7, VZERO
+        L(BU,64), OBN
+        +(BU,24), TB40
+        ST(BU,24), $7
+        V+, $8, $7
+        L(BU,24), 0($8)
+        ST(B,64,1), VRI
+        B, NADD7
+NADD9   LI(BU,24), 132
+        SIC, MSGLK
+        B, MSG
+NADD7   LI(BU,64), 0
+        ST(BU,64), VRB
+        ST(BU,64), VRX
         LV, $8, USYM
         SIC, VELK
         B, VENT
@@ -1466,8 +2444,7 @@ NADDI   L(BU,24), USYM
         LI(BU,6), 24
         ST(BU,6), .46($8)
         B, NA21
-NADD9   LI(BU,24), 214
-        B, ERROR
+TB40    DD(BU,64), (16)0000280000000000
 !
 ! ======== DECODE (chart DC p.139, text p.140) ==============================
 !   SIC,DECODZ; B,DECODE
@@ -1491,6 +2468,7 @@ DEC1    SYN, $
         ST(BU,64), DNF
         ST(BU,64), DGPN
         ST(BU,64), DDSQ
+        ST(BU,64), DZIC
         LI(BU,1), 1
         ST(BU,1), DALL
 ! Boxes 3-8: the unit's own dds.  DDSQ 0 none, 1 explicit, 2 implicit
@@ -1596,6 +2574,10 @@ DE11    L(BU,24), DCNT
         ST(BU,64), 2.0($8)
         L(BU,64), VONA
         ST(BU,64), 3.0($8)
+        L(BU,24), VOLC
+        ST(BU,8), 3.8($8)
+        L(BU,24), VOLC+.32
+        ST(BU,24), 3.32($8)
         V+I, $8, 4.0
         SV, $8, DFP
         M+1(BU,24), DNF
@@ -1784,6 +2766,7 @@ DE57    L(BU,24), DCNT
         LI(BU,64), 0
         ST(BU,64), SINW1
         ST(BU,64), SINW2
+        ST(BU,64), UT1
         B, DE60
 DE58    -(BU,24), VONE
         ST(BU,24), DCNT
@@ -1801,7 +2784,14 @@ DE60    LV, $7, DCH
         L(BU,18), 0($7)
         ST(BU,18), UT6
         LV, $7, UT6
-        LV, $7, ITAB($7)
+        BZB, RELM, DE61
+        L(BU,8), UT1+.8
+        KI(BU,8), 0
+        BAE, DE61
+        SIC, SGEZ
+        B, NRELF
+        LV, $7, UT6
+DE61    LV, $7, ITAB($7)
         SIC, SGEZ
         B, 0($7)
 DE65    L(BU,24), DFC
@@ -1872,12 +2862,54 @@ DE90    L(BU,7), .47($5)
         LI(BU,24), 7
         SIC, MSGLK
         B, MSG
-DE91    L(BU,64), DWORD
+DE91    L(BU,64), DZIC
+        ST(BU,64), 7.0($3)
+        L(BU,64), DWORD
         ST(BU,64), 6.0($3)
         LI(BU,1), 1
         ST(BU,1), 3.25($3)
 DEX     LV, $7, DECODZ
         B, 0($7)
+!
+! NRELF: INSERT's relocation check (p.185).  The field's value counts one
+! location counter dependent symbol: Zicomm (Fig. 17 p.184) gets its region,
+! the first half for the address in the first half word, the second for the
+! second address or a refill field (ITAB's count: 1, 2, 3).  More than one:
+! message 123 (p.178), and CHOSEN, the field is not relocated (what IBM's
+! VALUE then returned is not printed).  A field no relocation bits reach
+! halts 229.
+NRELF   L(BU,8), UT1+.8
+        KI(BU,8), 1
+        BAE, NRE1
+        BZB, DFIN, NRE9
+        LI(BU,24), 123
+        SIC, MSGLK
+        B, MSG1T
+        B, NRE9
+NRE1    LV, $7, UT6
+        L(BU,18), ITAB+.28($7)
+        KI(BU,18), 0
+        BAE, NRE8
+        LVI, $8, 0
+        KI(BU,18), 1
+        BAE, NRE2
+        LVI, $8, .32
+NRE2    ST(BU,24), NRELS
+        L(BU,18), UT1+.38
+        ST(BU,18), DZIC($8)
+        L(BU,1), UT1+.37
+        ST(BU,1), DZIC+.26($8)
+        LI(BU,1), 1
+        ST(BU,1), DZIC+.24($8)
+        L(BU,24), NRELS
+        KI(BU,24), 3
+        BZAE, NRE9
+        LI(BU,1), 1
+        ST(BU,1), DZIC+.57
+NRE9    LV, $7, SGEZ
+        B, 0($7)
+NRE8    LI(BU,24), 229
+        B, ERROR
 !
 ! ======== INSERT (p.144) ====================================================
 !   SIC,SGEZ; B,<the routine the fill index word names>
@@ -2199,33 +3231,33 @@ SIM8    LI(BU,24), 64
         B, IIX28
 ! the INSERT routines by number: optab7030.py's FILL_ROUTINES, whose order
 ! check_strap2_7030_p2_lib.py checks against this table's names
-ITAB    XW, S18A, 0, 0
+ITAB    XW, S18A, 1, 0
         XW, S18CF, 0, 0
-        XW, S18RF, 0, 0
-        XW, S18W, 0, 0
-        XW, S18X, 0, 0
-        XW, S19BBK, 0, 0
-        XW, S19IA, 0, 0
-        XW, S19KF, 0, 0
-        XW, S24A, 0, 0
-        XW, S24SNI, 0, 0
+        XW, S18RF, 3, 0
+        XW, S18W, 1, 0
+        XW, S18X, 1, 0
+        XW, S19BBK, 2, 0
+        XW, S19IA, 1, 0
+        XW, S19KF, 1, 0
+        XW, S24A, 1, 0
+        XW, S24SNI, 1, 0
         XW, SBIT, 0, 0
-        XW, SCHAN, 0, 0
-        XW, SCW, 0, 0
+        XW, SCHAN, 1, 0
+        XW, SCW, 1, 0
         XW, SFLGS, 0, 0
-        XW, SIM19, 0, 0
-        XW, SIMAD, 0, 0
-        XW, SIMC, 0, 0
+        XW, SIM19, 1, 0
+        XW, SIMAD, 1, 0
+        XW, SIMC, 1, 0
         XW, SINDMK, 0, 0
-        XW, SIOA, 0, 0
+        XW, SIOA, 2, 0
         XW, SJFLD, 0, 0
         XW, SOFF, 0, 0
-        XW, SSIC24, 0, 0
+        XW, SSIC24, 1, 0
         XW, STJFLD, 0, 0
-        XW, STT19A, 0, 0
-        XW, STTI, 0, 0
-        XW, SVF, 0, 0
-        XW, SXP10, 0, 0
+        XW, STT19A, 2, 0
+        XW, STTI, 1, 0
+        XW, SVF, 1, 0
+        XW, SXP10, 1, 0
 SCHAN   SYN, S24A
 SSIC24  SYN, S24A
 SCW     SYN, S18W
@@ -2244,7 +3276,8 @@ NPB     L(BU,64), RUNNG
         BB, OSKP, NPB0
         LV, $8, OSTA
         SV, $8, OSP
-NPB0    SYN, $
+NPB0    LV, $8, OSP
+        SV, $8, LRP
         L(BU,64), OSP
         ST(BU,64), POSP
         BB, 1.60($3), NPB1
@@ -2301,13 +3334,28 @@ NBI2    SIC, OBLK
 ! Box 21, then Box 30
 NB21    SIC, NFLK
         B, NFLAG
+        L(BU,24), CDEV
+        ST(BU,24), LEVB
         SIC, PUNLK
         B, PUNIT
+        BZB, LISTQ, NGUNT
+! the last unit of a deck without an END: its last card goes out here
+        L(BU,18), .46($3)
+        ST(BU,18), UT6
+        LV, $8, UT6
+        BZB, .26($8), NB22
+        SIC, PCLK
+        B, PCARD
+NB22    SIC, LUNLK
+        B, LUNIT
         B, NGUNT
 ! Box 31: the end.  A deck with no END has its last card punched here
 NPS2B   SIC, PCLK
         B, PCARD
-        SIC, CDILK
+        BZB, LISTQ, NPS2C
+        SIC, LENLK
+        B, LSEND
+NPS2C   SIC, CDILK
         B, CDEND
         SIC, GOLK
         B, NLIM
@@ -2407,7 +3455,29 @@ OEND    LV, $8, OSP
         LI(BU,64), 0
         ST(BU,64), 1.0($8)
         SV, $3, 1.0($8)
-        L(BU,64), LOCB
+        BB, PFUL, OEN0
+        L(BU,24), REGC
+        KI(BU,24), 0
+        BZAE, OEN0
+        L(BU,8), OBK
+        KI(BU,8), 7
+        BAE, OEN0
+        KI(BU,8), 8
+        BAE, OEN0
+        KI(BU,8), 9
+        BAE, OEN0
+        L(BU,64), OBN
+        KI(BU,24), 0
+        BAE, OEN0
+        +(BU,64), LOCB
+        K(BU,64), HIGW
+        BZAH, OEN0A
+        ST(BU,64), HIGW
+OEN0A   L(BU,64), LOCB
+        K(BU,64), LOWW
+        BZAL, OEN0
+        ST(BU,64), LOWW
+OEN0    L(BU,64), LOCB
         +(BU,64), OBN
         ST(BU,64), RUNNG
         V+I, $8, 2.0
@@ -2470,12 +3540,16 @@ NAV9    LV, $7, NAVLK
         B, 0($7)
 NBSLC   SIC, NAVLK
         B, NADV
+        LI(BU,24), 0
+        ST(BU,24), REGC
         BZB, ADV+.63, NBSL1
         L(BU,63), ADV
         KI(BU,24), 0
         BAE, NBSL1
-        LI(BU,24), 220
-        B, ERROR
+! CHOSEN: a negative one is complemented, message 90
+        LI(BU,24), 90
+        SIC, MSGLK
+        B, MSG
 NBSL1   L(BU,63), ADV
         ST(BU,64), LOCB
         LI(BU,64), 0
@@ -2520,8 +3594,48 @@ NBDR2   L(B,64,1), DSIZE
         B, OEND
         B, NB21
 ! EXT: its parameters and place kept for the second unit
+! The messages are p.177's texts; CHOSEN: when each is given.  106 fewer than
+! two parameters; 98 I or COUNT negative; 99 COUNT over 64, or the last bit
+! beyond the two words kept
 NBEXT   SIC, NEXLK
         B, NEXTP
+        L(BU,24), NEXG
+        KI(BU,24), 2
+        LI(BU,24), 106
+        BAL, NBXE
+        LI(BU,24), 7
+        BB, NEXF+.1, NBXE
+        BB, NEXF+1.1, NBXE
+        BB, NEXF+2.1, NBXE
+        BB, NEXF, NBXA
+        LI(BU,24), 1
+        ST(B,64,1), UT5
+        L(B,64,1), NEXJ
+        -(B,64,1), NEXN
+        +(B,64,1), UT5
+        ST(B,64,1), NEXI
+NBXA    L(B,64,1), NEXI
+        KI(BU,24), 0
+        BAL, NBXN
+        ST(BU,24), NXI
+        L(B,64,1), NEXN
+        KI(BU,24), 0
+        BAL, NBXN
+        KI(BU,24), 64
+        BAH, NBXG
+        +(B,64,1), NEXI
+        KI(BU,24), 128
+        BAH, NBXG
+        B, NBXD
+NBXN    LI(BU,24), 98
+        B, NBXE
+NBXG    LI(BU,24), 99
+NBXE    SIC, MSGLK
+        B, MSG
+        LI(BU,24), 0
+        ST(BU,24), NXN
+        ST(BU,24), NXI
+NBXD    SYN, $
         L(BU,64), LOCB
         ST(BU,64), EXLOC
         B, NB21
@@ -2555,22 +3669,18 @@ NBX3    LV, $8, OBP
         ST(BU,64), UT8
         LI(BU,64), 0
         ST(BU,64), UT9
-        L(BU,24), NEXN
-        KI(BU,24), 64
-        BAH, NBX9
-        +(BU,24), NEXI
-        KI(BU,24), 128
-        BAH, NBX9
-        L(BU,24), NEXN
+        L(BU,24), NXN
+        KI(BU,24), 0
+        BAE, NBX6
         ST(BU,6), NBX4+.35
         ST(BU,6), NBX5+.35
         LV, $7, VZERO
-        L(BU,24), NEXI
+        L(BU,24), NXI
         ST(BU,24), $7
 NBX4    L(BU,64), UT8($7)
         LV, $8, OBP
 NBX5    ST(BU,64), 0($8)
-        L(BU,24), NEXN
+NBX6    L(BU,24), NXN
         ST(BU,64), OBN
         LI(BU,8), 10
         ST(BU,8), OBK
@@ -2579,8 +3689,6 @@ NBX5    ST(BU,64), 0($8)
         SIC, OBLK
         B, OEND
         B, NB21
-NBX9    LI(BU,24), 221
-        B, ERROR
 !
 ! ---- a DD's binary (chart OW p.156, text pp.158-159) ----
 NBDD    SIC, OBLK
@@ -3098,6 +4206,27 @@ VCHN    LV, $7, VFLK
 ! The unit's binary: the location counter before it is PUBEF.  Bits that
 ! rounding passed over are punched, as zeros if nothing filled them.
 PUNIT   BB, .37($5), NMCP
+! PUNFPC's and PUNCDC's mode ends at any statement but ENTER, COMBLOCK (p.186)
+        L(BU,8), GRK
+        KI(BU,8), 0
+        BAE, PUNIB
+        BB, 1.60($3), PUNIA
+        BZB, .36($5), PUNIA
+        L(BU,19), 6.32($3)
+        KI(BU,19), PNENTER
+        BAE, PUNIE
+        KI(BU,19), PNCOMBLOCK
+        BZAE, PUNIA
+        L(BU,8), GRK
+        KI(BU,8), 23
+        BAE, PUNIB
+        B, PUNIA
+PUNIE   L(BU,8), GRK
+        KI(BU,8), 29
+        BAE, PUNIB
+PUNIA   SIC, GRLK
+        B, GREND
+PUNIB   SYN, $
         BB, 1.60($3), PUDAT
         BZB, .36($5), PUDAT
         L(BU,19), 6.32($3)
@@ -3111,7 +4240,8 @@ PUN2    LV, $7, 0($8)
         B, 0($7)
 PUDAT   BB, PSUP, PUX
         BB, PRLT, PUX
-        L(BU,64), PUBEF
+        BB, RELP, PURDT
+PUDA    L(BU,64), PUBEF
         ST(BU,64), PAT
 PUD1    LV, $8, POSP
         KV, $8, OSP
@@ -3193,7 +4323,9 @@ PDA3    L(BU,64), PST
         ST(BU,1), PFLW
         B, PDA2
 ! the capacity: a flow card's while the card may be one
-PDA4    LI(BU,24), 736
+PDA4    LI(BU,24), 732
+        BB, RELP, PDA5
+        LI(BU,24), 736
         BZB, PFLW, PDA5
         BB, PORG, PDA5
         L(BU,64), PSKP
@@ -3220,9 +4352,10 @@ PDA6    ST(BU,64), PTAK
         SIC, PCLK
         B, PCARD
         LI(BU,1), 1
-        ST(BU,1), PFLW
         ST(BU,1), PNXQ
-        L(BU,64), PTAK
+        BB, RELP, PDA6R
+        ST(BU,1), PFLW
+PDA6R   L(BU,64), PTAK
         ST(BU,64), PNXT
         L(BU,64), PN
         KI(BU,24), 0
@@ -3327,7 +4460,12 @@ PFBX    LV, $7, PFLK
 ! with PAFZ on, after loading (chart OV Box 13).  A short flow card becomes
 ! an origin card (C28-6129 p.23); more than an origin card holds goes on two
 ! (Box 4).  A short full card is filled out with zeros (CHOSEN).
-PCARD   BZB, PFUL, PCA1
+PCARD   L(BU,64), RIN
+        KI(BU,24), 0
+        BAE, PCA0
+        SIC, RILK
+        B, RIPUN
+PCA0    BZB, PFUL, PCA1
         L(BU,64), PNB
         KI(BU,24), 0
         BAE, PCAX
@@ -3337,6 +4475,7 @@ PCARD   BZB, PFUL, PCA1
         SV, $8, NMF
         LI(BU,24), 960
         ST(BU,24), NMN
+        M+1(BU,24), CDEV
         SIC, NMLK
         B, NMOV
         SIC, CNLK
@@ -3352,6 +4491,7 @@ PCA1    L(BU,64), PNB
         L(BU,64), PNB
         KI(BU,24), 800
         BZAE, PCA3
+        BB, RELP, PCA2
         BZB, PFLW, PCA2
         BB, PORG, PCA2
         L(BU,64), PSKP
@@ -3473,7 +4613,8 @@ PCL1    ST(BU,64), 0($8)
 !
 ! CORIG: an origin card (1.9, 1.10, 1.11): 5.0 zero, 5.1 after loading,
 ! 5.2-5.11 the bit count, 6-7 the origin, 8-9 the skip count, data from 10.8
-CORIG   L(BU,64), CORG
+CORIG   BB, RELP, COR1
+        L(BU,64), CORG
         K(BU,64), LOWO
         BZAL, COR1
         ST(BU,64), LOWO
@@ -3490,7 +4631,17 @@ COR1    LI(BU,3), 7
         ST(BU,24), .60($8)
         L(BU,64), CSKP
         ST(BU,24), 1.20($8)
-        SIC, CMLK
+        BZB, RELP, COR2
+! PUNREL: the relocatable data card (p.187): punches 6, 7, 8, 9; column 10 the
+! loading base; the data from column 11
+        LV, $8, CDP
+        L(BU,18), REGP+.6
+        ST(BU,12), 1.44($8)
+        LI(BU,8), 15
+        ST(BU,8), CKIND
+        LI(BU,24), 120
+        ST(BU,24), CDAT
+COR2    SIC, CMLK
         B, CMAKE
         LV, $7, COLK
         B, 0($7)
@@ -3498,9 +4649,10 @@ COR1    LI(BU,3), 7
 ! number (3), CNBIT bits of the buffer from bit CDAT, the ID in columns 73-80
 ! in the card code, the check sum (4) over columns 1-3 and 5-71, folded
 ! end-around (MCP's loader, docs/bss_loader_spec.md 5.3)
-CMAKE   LV, $8, CDP
+CMAKE   M+1(BU,24), CDEV
+        LV, $8, CDP
         L(BU,8), CKIND
-        ST(BU,4), .8($8)
+        ST(BU,5), .7($8)
         L(BU,12), PCLOK
         ST(BU,12), .12($8)
         BB, PNSQ, CMK1
@@ -3645,13 +4797,2165 @@ CDIN1   LV, $8, CDST
         LV, $8, CDILK
         B, 0($8)
 !
+! ======== THE LISTING ==================================================
+! CHOSEN: the print positions, strap2/listing.py's, measured from C28-6129 Fig.
+! 3; the line form is the 1964 one of C22-6678-1 p.48: "*" after the line
+! number, an apostrophe before a comment, a second "*" after the location of
+! a unit at which a card was punched.
+!
+! LCLR: the line blank, single space (or a page's restore, LRST)
+LCLR    LVI, $8, LSB
+        LCI, $8, 17
+        L(BU,64), TXBLK
+LCL1    ST(BU,64), 0($8)
+        V+IC, $8, 1.0
+        BZXCZ, LCL1
+        LI(BU,8), (8)40
+        BZB1, LRST, LCL2
+        LI(BU,8), 1
+LCL2    ST(BU,8), LSB
+        LI(BU,1), 0
+        ST(BU,1), LRST
+        LV, $7, LCLLK
+        B, 0($7)
+! LCOL: TXP at the print position in the accumulator
+LCOL    ST(BU,24), LCO
+        LI(BU,64), 0
+        ST(BU,64), LCS
+        L(BU,24), LCO
+        ST(BU,21), LCS
+        LVI, $8, LSB
+        V+, $8, VB8
+        V+, $8, LCS
+        SV, $8, TXP
+        LV, $7, LCLK
+        B, 0($7)
+! LTEXT: LCN characters from NMF at the print position in the accumulator
+LTEXT   SIC, LCLK
+        B, LCOL
+        LI(BU,64), 0
+        ST(BU,64), LCS
+        L(BU,24), LCN
+        ST(BU,21), LCS
+        L(BU,24), LCS
+        ST(BU,24), NMN
+        LV, $8, TXP
+        SV, $8, NMT
+        SIC, NMLK
+        B, NMOV
+        LV, $7, LTXLK
+        B, 0($7)
+! LLOC: the bit address LCLV (an integer) at TXP: six octal digits, a point, two
+LLOC    L(BU,58), LCLV
+        ST(BU,64), TXN
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+        LV, $8, TXP
+        L(BU,8), LPRD
+        ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        L(BU,6), LCLV+.58
+        ST(BU,64), TXN
+        LCI, $8, 2
+        SIC, TXOLK
+        B, TXOCT
+        LV, $7, LLCLK
+        B, 0($7)
+! LHALF: the half word at LHWA in bits 0-31 of LFV, at TXP: 18 bits, a point, six
+! bits, and the last eight in hexadecimal (C28-6129 p.18)
+LHALF   L(BU,18), LFV
+        ST(BU,64), TXN
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+        LV, $8, TXP
+        L(BU,8), LPRD
+        ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        L(BU,6), LFV+.18
+        ST(BU,64), TXN
+        LCI, $8, 2
+        SIC, TXOLK
+        B, TXOCT
+        LV, $8, TXP
+        V+, $8, VB8
+        L(BU,4), LFV+.24
+        KI(BU,4), 10
+        BAL, LHA1
+        +(BU,8), LHEXA
+LHA1    KI(BU,8), 0
+        BZAE, LHA2
+        LI(BU,8), (8)12
+LHA2    ST(BU,8), 0($8)
+        V+, $8, VB8
+        L(BU,4), LFV+.28
+        KI(BU,4), 10
+        BAL, LHA3
+        +(BU,8), LHEXA
+LHA3    KI(BU,8), 0
+        BZAE, LHA4
+        LI(BU,8), (8)12
+LHA4    ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        LV, $7, LHWLK
+        B, 0($7)
+! LDEC: the integer LDV in decimal, its last digit at the print position before
+! TXP (it is written from the right, leading zeros left out)
+LDEC    LV, $8, TXP
+        V-I, $8, 1.0
+        V+, $8, LB56
+        SV, $8, TXP
+        LI(BU,64), 0
+        ST(BU,64), LDW
+        L(BU,63), LDV
+LDC1    /(BU,63), LTENB
+        ST(BU,63), LDV
+        L(BU,4), 13.56
+        KI(BU,4), 0
+        BZAE, LDC2
+        LI(BU,8), (8)12
+LDC2    LV, $8, TXP
+        ST(BU,8), 0($8)
+        V-I, $8, 1.0
+        V+, $8, LB56
+        SV, $8, TXP
+        L(BU,63), LDV
+        KI(BU,24), 0
+        BZAE, LDC1
+        LV, $7, LDCLK
+        B, 0($7)
+!
+! LOUT: the line into the file: to core (LSST, LSLIM), or the disk's arcs, thirty
+! lines of 17 words after p.10's index word and a dummy word
+LOUT    LVI, $8, LSB
+        SV, $8, NMF
+        LI(BU,24), 1088
+        ST(BU,24), NMN
+LOU1    L(BU,24), LSLIM
+        KI(BU,24), 0
+        BAE, LOU2
+        LV, $8, LSP
+        SV, $8, NMT
+        V+I, $8, 17.0
+        KV, $8, LSLIM
+        BXH, LOU8
+        SV, $8, LSP
+        SIC, NMLK
+        B, NMOV
+        M+1(BU,24), LSN
+        B, LOU9
+! the arc goes out when its 31st line comes: bit 25 of its index word says if
+! it is the last
+LOU2    L(BU,24), LSN
+        KI(BU,24), 30
+        BZAE, LOU3
+        SIC, LARLK
+        B, LARC
+        LI(BU,24), 0
+        ST(BU,24), LSN
+        LVI, $8, LSBUF+2.0
+        SV, $8, LSP
+        LVI, $8, LSB
+        SV, $8, NMF
+        LI(BU,24), 1088
+        ST(BU,24), NMN
+LOU3    LV, $8, LSP
+        SV, $8, NMT
+        V+I, $8, 17.0
+        SV, $8, LSP
+        SIC, NMLK
+        B, NMOV
+        M+1(BU,24), LSN
+LOU9    LV, $7, LOTLK
+        B, 0($7)
+LOU8    LI(BU,24), 230
+        B, ERROR
+! LARC: p.10's index word: the next arc, bit 22 "A8 code", 24 off "listing",
+! 28-45 the lines, 46-63 "the previous arc of listing"
+LARC    LI(BU,1), 1
+        ST(BU,1), LSBUF+.22
+        L(BU,18), LSN+.6
+        ST(BU,18), LSBUF+.28
+        L(BU,18), LSPRV
+        ST(BU,18), LSBUF+.46
+        L(BU,18), LSARC
+        ST(BU,18), DKARC
+        ST(BU,18), LSPRV
+        +(BU,18), LSONE
+        ST(BU,18), LSARC
+        ST(BU,18), LSBUF
+        LVI, $8, LSBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKWR
+        LV, $7, LARLK
+        B, 0($7)
+!
+! LHEAD (OEDIT, p.165): the page heading: the time clock's place, the page
+! number, the titles.  CHOSEN: no time (MCP's clock is not asked)
+LHEAD   LI(BU,1), 1
+        ST(BU,1), LRST
+        SIC, LCLLK
+        B, LCLR
+        LVI, $8, LTTIM
+        SV, $8, NMF
+        LI(BU,24), 10
+        ST(BU,24), LCN
+        LI(BU,24), 16
+        SIC, LTXLK
+        B, LTEXT
+        SIC, LOTLK
+        B, LOUT
+        SIC, LCLLK
+        B, LCLR
+        LVI, $8, LTPAG
+        SV, $8, NMF
+        LI(BU,24), 4
+        ST(BU,24), LCN
+        LI(BU,24), 47
+        SIC, LTXLK
+        B, LTEXT
+        LI(BU,24), 65
+        SIC, LCLK
+        B, LCOL
+        L(BU,24), LPG
+        ST(BU,63), LDV
+        SIC, LDCLK
+        B, LDEC
+        SIC, LOTLK
+        B, LOUT
+        SIC, LCLLK
+        B, LCLR
+        LVI, $8, LTLOC
+        SV, $8, NMF
+        LI(BU,24), 8
+        ST(BU,24), LCN
+        LI(BU,24), 5
+        SIC, LTXLK
+        B, LTEXT
+        LVI, $8, LTBIN
+        SV, $8, NMF
+        LI(BU,24), 13
+        ST(BU,24), LCN
+        LI(BU,24), 25
+        SIC, LTXLK
+        B, LTEXT
+        LVI, $8, LTNAM
+        SV, $8, NMF
+        LI(BU,24), 4
+        ST(BU,24), LCN
+        LI(BU,24), 46
+        SIC, LTXLK
+        B, LTEXT
+        LVI, $8, LTSTM
+        SV, $8, NMF
+        LI(BU,24), 9
+        ST(BU,24), LCN
+        LI(BU,24), 55
+        SIC, LTXLK
+        B, LTEXT
+        SIC, LOTLK
+        B, LOUT
+        LV, $7, LHDLK
+        B, 0($7)
+! LNEW: a new numbered line; past LPGL lines (COMREC 9.32-9.39, 0 no limit) a
+! new page.  The line is blank but for its number and mark
+LNEW    M+1(BU,24), LNO
+        L(BU,24), LPGL
+        KI(BU,24), 0
+        BAE, LNW1
+        K(BU,24), LNO
+        BZAL, LNW1
+        LI(BU,24), 1
+        ST(BU,24), LNO
+        M+1(BU,24), LPG
+        SIC, LHDLK
+        B, LHEAD
+LNW1    SIC, LCLLK
+        B, LCLR
+        LI(BU,24), 2
+        SIC, LCLK
+        B, LCOL
+        L(BU,24), LNO
+        ST(BU,63), LDV
+        SIC, LDCLK
+        B, LDEC
+        LI(BU,24), 2
+        L(BU,24), LNO
+        KI(BU,24), 100
+        LI(BU,24), 2
+        SIC, LCLK
+        B, LCOL
+        LV, $8, TXP
+        LI(BU,8), (8)54
+        ST(BU,8), 0($8)
+        LV, $7, LNLK
+        B, 0($7)
+!
+! NAMEIN (chart NI p.160, p.161): the next name of the file: NIA its first
+! character, NIN how many, the trailing blanks left out
+NAMEIN  LV, $8, NIP
+        L(BU,8), 0($8)
+        KI(BU,8), 255
+        BZAE, NIN1
+        SIC, NIT
+        B, NIRD
+        B, NAMEIN
+NIN1    ST(BU,24), NIN
+        L(BU,24), NIN
+        -(BU,24), VONE
+        ST(BU,24), NIN
+        V+, $8, VB8
+        L(BU,8), 0($8)
+        K(BU,4), 3.28($3)
+        BAE, NIN2
+! 14: NAME CHECK CHARACTERS DO NOT COMPARE (p.176)
+        LI(BU,24), 14
+        SIC, MSGLK
+        B, MSG
+        LV, $8, NIP
+        V+, $8, VB8
+NIN2    V+, $8, VB8
+        SV, $8, NIA
+        LI(BU,64), 0
+        ST(BU,64), LCS
+        L(BU,24), NIN
+        ST(BU,21), LCS
+        V+, $8, LCS
+        SV, $8, NIP
+NIN3    LV, $7, VZERO
+        L(BU,24), $8
+        -(BU,24), VEIGHT
+        ST(BU,24), $7
+        SV, $7, $8
+        L(BU,8), 0($8)
+        KI(BU,8), (8)20
+        BZAE, NIN9
+        L(BU,24), NIN
+        -(BU,24), VONE
+        ST(BU,24), NIN
+        KI(BU,24), 0
+        BZAE, NIN3
+NIN9    LV, $7, NILK
+        B, 0($7)
+! NIRD: the name file's next arc
+NIRD    L(BU,18), NIARC
+        ST(BU,18), DKARC
+        -(BU,18), LSONE
+        ST(BU,18), NIARC
+        LVI, $8, GNBUF
+        SV, $8, NIP
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKRD
+        LV, $7, NIT
+        B, 0($7)
+!
+! LSINI: Pass 2b's start: the first heading, and the bounds' two lines, filled
+! in at the end (the program's extent is known then)
+LSINI   LI(BU,64), 0
+        ST(BU,64), LNO
+        ST(BU,64), LSN
+        ST(BU,64), CDEV
+        ST(BU,64), HIGW
+        ST(BU,64), LSPRV
+        ST(BU,64), LSBUF
+        ST(BU,64), LSBUF+1.0
+        LI(BU,24), 1
+        ST(BU,24), LPG
+        L(BU,8), COMREC+9.32
+        ST(BU,24), LPGL
+        L(BU,64), TXONE
+        ST(BU,64), LOWW
+        L(BU,18), COMREC+9.0
+        ST(BU,18), LSARC
+        LV, $8, LSST
+        L(BU,24), LSLIM
+        KI(BU,24), 0
+        BZAE, LSI1
+        LVI, $8, LSBUF+2.0
+LSI1    SV, $8, LSP
+        L(BU,18), COMREC+13.0
+        ST(BU,18), NIARC
+        LVI, $8, GNBUF
+        SV, $8, NIP
+        L(BU,24), GNNB
+        KI(BU,24), 0
+        BAE, LSI2
+        SIC, NIT
+        B, NIRD
+LSI2    SIC, LHDLK
+        B, LHEAD
+        SIC, LCLLK
+        B, LCLR
+        SIC, LOTLK
+        B, LOUT
+        SIC, LCLLK
+        B, LCLR
+        SIC, LOTLK
+        B, LOUT
+        LV, $7, LENLK
+        B, 0($7)
+!
+! LSTMT: the next line of the unit's statement: LSGA its first character, LSGN
+! how many without the blanks at the end; LSGN zero when there is none left.
+! A card mark (GCMARK, 0o77) ends a line, and blank lines are passed
+LSTMT   LI(BU,24), 0
+        ST(BU,24), LSGN
+        ST(BU,24), LX1
+        LV, $8, LSTA
+        SV, $8, LSGA
+LSM1    L(BU,24), LSTN
+        KI(BU,24), 0
+        BAE, LSM5
+        -(BU,24), VONE
+        ST(BU,24), LSTN
+        LV, $8, LSTA
+        L(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, LSTA
+        KI(BU,8), (8)77
+        BAE, LSM5
+        M+1(BU,24), LX1
+        KI(BU,8), (8)20
+        BAE, LSM1
+        L(BU,24), LX1
+        ST(BU,24), LSGN
+        B, LSM1
+LSM5    L(BU,24), LSGN
+        KI(BU,24), 0
+        BZAE, LSM9
+        L(BU,24), LSTN
+        KI(BU,24), 0
+        BZAE, LSTMT
+LSM9    LV, $7, LSGLK
+        B, 0($7)
+!
+! LUNIT: the lines of the unit just processed (chart OQ)
+LUNIT   LI(BU,64), 0
+        ST(BU,64), LRK
+        L(BU,5), 5.25($3)
+        KI(BU,5), 0
+        BAE, LUN1
+! the error flags, on the line before (C28-6129 pp.20-21)
+        ST(BU,64), LX2
+        SIC, LCLLK
+        B, LCLR
+        LI(BU,24), 4
+        ST(BU,24), LX3
+        LVI, $8, LTFLG
+        LCI, $8, 5
+        SX, $8, LX4
+LUF1    LX, $8, LX4
+        L(BU,5), LX2+.59
+        LI(BU,5), 0
+        BZB, LX2+.59, LUF2
+        SV, $8, NMF
+        LI(BU,24), 5
+        L(BU,8), .40($8)
+        KI(BU,8), (8)20
+        LI(BU,24), 5
+        BAE, LUF3
+        LI(BU,24), 6
+LUF3    ST(BU,24), LCN
+        L(BU,24), LX3
+        SIC, LTXLK
+        B, LTEXT
+        L(BU,24), LX3
+        +(BU,24), LCN
+        +(BU,24), VONE
+        ST(BU,24), LX3
+LUF2    L(BU,4), LX2+.60
+        ST(BU,5), LX2+.58
+        ST(BU,4), LX2+.59
+        LX, $8, LX4
+        V+IC, $8, 1.0
+        SX, $8, LX4
+        BZXCZ, LUF1
+        SIC, LOTLK
+        B, LOUT
+! the statement; the unit's record that is no gap; the name
+LUN1    L(BU,25), 2.0($3)
+        +(BU,24), V63
+        ST(BU,24), UT1
+        LI(BU,6), 0
+        ST(BU,6), UT1+.18
+        LV, $8, $3
+        V+I, $8, 8.0
+        V+, $8, UT1
+        SV, $8, LSTA
+        L(BU,25), 2.32($3)
+        ST(BU,24), LSTN
+LUN2    LV, $8, LRP
+        KV, $8, OSP
+        BZXL, LUN3
+        L(BU,8), .24($8)
+        ST(BU,8), LRK
+        L(BU,24), 0($8)
+        ST(BU,64), LRL
+        L(BU,32), .32($8)
+        ST(BU,64), LRN
+        V+I, $8, 2.0
+        SV, $8, LRD
+        L(BU,8), LRK
+        KI(BU,8), 2
+        BZAE, LUN3
+        L(BU,24), LRN+.40
+        +(BU,24), V63
+        ST(BU,24), UT1
+        LI(BU,6), 0
+        ST(BU,6), UT1+.18
+        V+, $8, UT1
+        SV, $8, LRP
+        LI(BU,8), 0
+        ST(BU,8), LRK
+        B, LUN2
+LUN3    LI(BU,24), 0
+        ST(BU,24), NIN
+        BZB, 1.57($3), LUN4
+        SIC, NILK
+        B, NAMEIN
+! an EXT has no location; the bits extracted and theirs are on the line of the
+! unit they came from (MCP printed p.265, lines 7-8)
+LUN4    SYN, $
+LUN5    SIC, LNLK
+        B, LNEW
+        L(BU,8), LRK
+        KI(BU,8), 0
+        BZAE, LUN6
+        BZB, 1.60($3), LUS9
+        BB, 6.28($3), LUSY
+        B, LUNN
+LUS9    BZB, .36($5), LUNN
+        L(BU,19), 6.32($3)
+        KI(BU,19), PNSYN
+        BZAE, LUNN
+! a SYN, and a DDI, which "Pass 2 will recognize and treat ... as one for a
+! SYN" (p.34): a bit address in the location column, an integer in the binary one
+! (C28-6129 p.20)
+LUSY    L(BU,24), USYM
+        KI(BU,24), 0
+        BAE, LUNN
+        LV, $8, USYM
+        L(BU,24), 1.16($8)
+        KI(BU,24), 0
+        BAE, LUS1
+        ST(BU,64), LCLV
+        LI(BU,24), 4
+        SIC, LCLK
+        B, LCOL
+        SIC, LLCLK
+        B, LLOC
+        LV, $8, USYM
+        LI(BU,8), (8)60
+        BZB, 1.15($8), LUS0
+        LI(BU,8), (8)40
+LUS0    LV, $8, TXP
+        ST(BU,8), 0($8)
+        L(BU,24), CDEV
+        K(BU,24), LEVB
+        BAE, LUS1
+        V+, $8, VB16
+        LI(BU,8), (8)54
+        ST(BU,8), 0($8)
+LUS1    LI(BU,24), 31
+        SIC, LCLK
+        B, LCOL
+        LV, $8, USYM
+        LI(BU,8), (8)60
+        BZB, 1.40($8), LUS2
+        LI(BU,8), (8)40
+LUS2    LV, $8, TXP
+        ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        LV, $8, USYM
+        L(BU,24), 1.41($8)
+        ST(BU,64), TXN
+        LCI, $8, 8
+        SIC, TXOLK
+        B, TXOCT
+        B, LUNN
+! the location, but an END's and a TLB's are the unit's own
+LUN6    L(BU,64), LRL
+        ST(BU,64), LCLV
+        L(BU,8), LRK
+        KI(BU,8), 8
+        BAE, LUN7
+        KI(BU,8), 9
+        BZAE, LUN8
+LUN7    L(BU,24), 1.1($3)
+        ST(BU,64), LCLV
+LUN8    LI(BU,24), 4
+        SIC, LCLK
+        B, LCOL
+        SIC, LLCLK
+        B, LLOC
+! "an extra asterisk": a unit at which a card was punched (DERIVED from the
+! prints, strap2/listing.py)
+        L(BU,24), CDEV
+        K(BU,24), LEVB
+        BAE, LUN9
+        LI(BU,24), 14
+        SIC, LCLK
+        B, LCOL
+        LV, $8, TXP
+        LI(BU,8), (8)54
+        ST(BU,8), 0($8)
+LUN9    LI(BU,24), 17
+        SIC, LCLK
+        B, LCOL
+        L(BU,8), LRK
+        LV, $8, LRD
+        KI(BU,8), 1
+        BAE, LUNI
+        KI(BU,8), 3
+        BAE, LUNU
+        KI(BU,8), 5
+        BAE, LUND
+        KI(BU,8), 6
+        BAE, LUND
+        KI(BU,8), 8
+        BAE, LUNE
+        KI(BU,8), 10
+        BAE, LUNX
+        KI(BU,8), 9
+        BZAE, LUNN
+! END, TLB: the transfer address, if there is one
+LUNE    BZB, LRN+.63, LUNN
+        L(BU,64), LRL
+        ST(BU,64), LCLV
+        SIC, LLCLK
+        B, LLOC
+        B, LUNN
+! DR: the bits reserved, as a bit address
+LUND    L(BU,64), LRN
+        ST(BU,64), LCLV
+        SIC, LLCLK
+        B, LLOC
+        B, LUNN
+! an instruction: one half word or two; an index word or control word in its
+! fields (C28-6129 p.18)
+LUNI    L(BU,64), 0($8)
+        ST(BU,64), LFV
+        L(BU,24), LRN+.40
+        KI(BU,24), 25
+        BAE, LUI8
+        KI(BU,24), 18
+        BAE, LUI7
+        KI(BU,24), 64
+        BZAE, LUI1
+        BZB, .44($5), LUI2
+        BZB, .46($5), LUI2
+! (an INDMK is of the same kind, and prints as an instruction)
+        LV, $8, 0($5)
+        L(BU,18), 0($8)
+        KI(BU,18), 17
+        BAE, LUI2
+        L(BU,24), LFV
+        ST(BU,64), LCLV
+        SIC, LLCLK
+        B, LLOC
+        LI(BU,8), (8)60
+        BZB, LFV+.24, LUI3
+        LI(BU,8), (8)40
+LUI3    LV, $8, TXP
+        ST(BU,8), 0($8)
+        LI(BU,24), 28
+        SIC, LCLK
+        B, LCOL
+        LVI, $9, LFV
+        LCI, $9, 3
+        V+, $9, LB25
+LUI4    LV, $8, TXP
+        LI(BU,8), 1
+        BB, 0($9), LUI5
+        LI(BU,8), (8)12
+LUI5    ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        V+C, $9, VB1
+        BZXCZ, LUI4
+        LI(BU,24), 32
+        SIC, LCLK
+        B, LCOL
+        L(BU,18), LFV+.28
+        ST(BU,64), TXN
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+        LI(BU,24), 39
+        SIC, LCLK
+        B, LCOL
+        L(BU,18), LFV+.46
+        ST(BU,64), TXN
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+        B, LUNN
+LUI2    SIC, LHWLK
+        B, LHALF
+        LV, $8, TXP
+        V+, $8, VB8
+        SV, $8, TXP
+        L(BU,32), LFV+.32
+        ST(BU,32), LFV
+LUI1    SIC, LHWLK
+        B, LHALF
+        B, LUNN
+! CF, RF: six octal digits (MCP printed p.26 ll.16, 30); VF: a bit address and
+! its sign (MCP printed p.85 l.30, "000000.05-")
+LUI7    L(BU,18), LFV
+        ST(BU,64), TXN
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+        B, LUNN
+LUI8    L(BU,24), LFV
+        ST(BU,64), LCLV
+        SIC, LLCLK
+        B, LLOC
+        LV, $8, TXP
+        LI(BU,8), (8)60
+        BZB, LFV+.24, LUI9
+        LI(BU,8), (8)40
+LUI9    ST(BU,8), 0($8)
+        B, LUNN
+! a numeric DD: a line a field; LFK the fields left, LFN the next one's place
+LUNU    L(BU,24), DFL
+        KI(BU,24), 0
+        BZAE, LUU1
+        LI(BU,24), 64
+LUU1    ST(BU,24), LFW
+        L(BU,24), LRD
+        ST(BU,24), LFN
+        SIC, LFFLK
+        B, LFLD
+!
+! the name and the statement: a name of more than eight characters has the
+! line to itself (Fig. 3 lines 20-23)
+LUNN    L(BU,24), NIN
+        KI(BU,24), 0
+        BAE, LUM1
+        ST(BU,24), LCN
+        L(BU,24), NIA
+        ST(BU,24), NMF
+        LI(BU,24), 47
+        SIC, LTXLK
+        B, LTEXT
+        L(BU,24), NIN
+        KI(BU,24), 8
+        BZAH, LUM1
+        SIC, LOTLK
+        B, LOUT
+        SIC, LSGLK
+        B, LSTMT
+        SIC, LNLK
+        B, LNEW
+        B, LUM2
+LUM1    SIC, LSGLK
+        B, LSTMT
+LUM2    L(BU,24), LSGN
+        KI(BU,24), 0
+        BAE, LUM3
+        ST(BU,24), LCN
+        L(BU,24), LSGA
+        ST(BU,24), NMF
+        LI(BU,24), 56
+        SIC, LTXLK
+        B, LTEXT
+LUM3    SIC, LOTLK
+        B, LOUT
+        SIC, LSGLK
+        B, LSTMT
+        L(BU,24), LSGN
+        KI(BU,24), 0
+        BAE, LUM4
+        SIC, LNLK
+        B, LNEW
+        B, LUM2
+! the other fields of a numeric DD
+LUM4    L(BU,8), LRK
+        KI(BU,8), 3
+        BZAE, LUM9
+LUM5    L(BU,64), LRN
+        -(BU,24), LFW
+        ST(BU,64), LRN
+        KI(BU,24), 0
+        BZAH, LUM9
+        L(BU,64), LRL
+        +(BU,24), LFW
+        ST(BU,64), LRL
+        ST(BU,64), LCLV
+        L(BU,24), LFN
+        +(BU,24), LFW
+        ST(BU,24), LFN
+        SIC, LNLK
+        B, LNEW
+        LI(BU,24), 4
+        SIC, LCLK
+        B, LCOL
+        L(BU,64), LRL
+        ST(BU,64), LCLV
+        SIC, LLCLK
+        B, LLOC
+        SIC, LFFLK
+        B, LFLD
+        SIC, LOTLK
+        B, LOUT
+        B, LUM5
+! ERRNUM (p.158 box 35, Fig. 6): the messages of this unit get the page and
+! the line of its last line
+LUM9    LV, $8, ERRFWA
+        KV, $8, ERRL1
+        BXE, LUMX
+        LVI, $8, ERRL
+        LVI, $7, ERPL
+LUMA    V+I, $8, .32
+        KV, $8, ERRFWA
+        BZXL, LUMX
+        L(BU,20), 0($8)
+        K(BU,24), UNITC
+        BZAE, LUMB
+        L(BU,24), LPG
+        ST(BU,24), 0($7)
+        L(BU,24), LNO
+        ST(BU,24), .24($7)
+LUMB    V+I, $7, 1.0
+        B, LUMA
+LUMX    LV, $7, LUNLK
+        B, 0($7)
+! the piece of an EXT: octal, ending where a DD's does
+LUNX    L(BU,24), LRN+.40
+        KI(BU,24), 0
+        BAE, LUNN
+        ST(BU,24), LFW
+        L(BU,24), LRD
+        ST(BU,24), LFN
+        LI(BU,24), 5
+        ST(BU,24), DMODE
+        SIC, LFFLK
+        B, LFLD
+        B, LUNN
+!
+! LFLD: the field of LFW bits at LFN in its mode's form (C28-6129 pp.18, 20):
+! floating point in its parts; decimal in decimal; the others octal, ending
+! at print position 39; a signed one's sign byte after it
+LFLD    LV, $8, VZERO
+        L(BU,24), LFN
+        ST(BU,24), $8
+        L(BU,24), LFW
+        ST(BU,6), LFL1+.35
+LFL1    L(BU,64), 0($8)
+        ST(BU,64), LFV
+        L(BU,24), DMODE
+        KI(BU,24), 3
+        BAE, LFLF
+        KI(BU,24), 1
+        BAE, LFLF
+        LI(BU,24), 0
+        ST(BU,24), LFS
+        L(BU,24), DBS
+        KI(BU,24), 0
+        BZAE, LFL2
+        LI(BU,24), 8
+LFL2    ST(BU,24), LX1
+        L(BU,24), DMODE
+        KI(BU,24), 5
+        BAE, LFL4
+        KI(BU,24), 4
+        BAE, LFL4
+        L(BU,24), LX1
+        K(BU,24), LFW
+        BZAH, LFL3
+        L(BU,24), LFW
+LFL3    ST(BU,24), LFS
+! the characters: the sign byte's octal digits and a blank, then the data's
+LFL4    L(BU,24), LFW
+        -(BU,24), LFS
+        ST(BU,24), LX2
+        L(BU,24), DMODE
+        KI(BU,24), 4
+        BAE, LFLD4
+        KI(BU,24), 6
+        BAE, LFLD4
+        L(BU,24), LX2
+        +(BU,24), VTWO
+        SIC, LFSV
+        B, LDIV3
+        ST(BU,24), LX3
+        B, LFL5
+LFLD4   LI(BU,24), 0
+        ST(BU,24), LX3
+        L(BU,24), LX2
+        ST(BU,24), LFSV
+LFLD5   L(BU,24), LFSV
+        K(BU,24), LX1
+        BAL, LFL5
+        -(BU,24), LX1
+        ST(BU,24), LFSV
+        M+1(BU,24), LX3
+        B, LFLD5
+LFL5    LI(BU,24), 0
+        ST(BU,24), LX4
+        L(BU,24), LFS
+        KI(BU,24), 0
+        BAE, LFL6
+        +(BU,24), VTWO
+        SIC, LFSV
+        B, LDIV3
+        +(BU,24), VONE
+        ST(BU,24), LX4
+LFL6    LI(BU,24), 40
+        -(BU,24), LX3
+        -(BU,24), LX4
+        SIC, LCLK
+        B, LCOL
+        L(BU,24), DMODE
+        KI(BU,24), 4
+        BAE, LFLDD
+        KI(BU,24), 6
+        BAE, LFLDD
+        SIC, LFSV
+        B, LSHR
+        ST(BU,64), TXN
+        L(BU,24), LX3
+        KI(BU,24), 0
+        BAE, LFL7
+        KI(BU,24), 22
+        BZAE, LFL6A
+! twenty-two digits: the first is one bit
+        LV, $8, TXP
+        LI(BU,8), 1
+        BB, TXN, LFL6B
+        LI(BU,8), (8)12
+LFL6B   ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        LI(BU,24), 21
+        ST(BU,24), LX3
+LFL6A   LI(BU,64), 0
+        ST(BU,64), LCS
+        L(BU,18), LX3+.6
+        ST(BU,18), LCS+.28
+        LX, $8, LCS
+        SIC, TXOLK
+        B, TXOCT
+LFL7    L(BU,24), LFS
+        KI(BU,24), 0
+        BAE, LFL9
+        LV, $8, TXP
+        V+, $8, VB8
+        SV, $8, TXP
+! the sign byte
+        LI(BU,64), 0
+        ST(BU,64), LCS
+        L(BU,24), LFS
+        ST(BU,6), LFL8+.35
+        LI(BU,24), 64
+        -(BU,24), LFS
+        LV, $8, VZERO
+        ST(BU,24), $8
+LFL8    L(BU,64), LFV($8)
+        ST(BU,64), TXN
+        L(BU,24), LX4
+        -(BU,24), VONE
+        ST(BU,24), LCS+.22
+        L(BU,18), LCS+.28
+        LI(BU,64), 0
+        ST(BU,64), LCS
+        L(BU,24), LX4
+        -(BU,24), VONE
+        ST(BU,18), LCS+.28
+        LX, $8, LCS
+        SIC, TXOLK
+        B, TXOCT
+LFL9    LV, $7, LFFLK
+        B, 0($7)
+! LSHR: the data right justified in the accumulator: LFV without its last LFS
+! bits
+LSHR    L(BU,24), LX2
+        KI(BU,24), 0
+        LI(BU,64), 0
+        BAE, LSH9
+        L(BU,24), LX2
+        ST(BU,6), LSH1+.35
+        LI(BU,24), 64
+        -(BU,24), LFW
+        LV, $8, VZERO
+        ST(BU,24), $8
+LSH1    L(BU,64), LFV($8)
+LSH9    LV, $7, LFSV
+        B, 0($7)
+! LDIV3: the accumulator's 24 bits divided by three
+LDIV3   ST(BU,63), LDW
+        L(BU,24), LDW+.39
+        ST(BU,63), LDW
+        L(BU,63), LDW
+        /(BU,63), LTHRB
+        ST(BU,63), LDW
+        L(BU,24), LDW+.39
+        LV, $7, LFSV
+        B, 0($7)
+! decimal digits, LX1 bits each, from the data's first
+LFLDD   LI(BU,24), 64
+        -(BU,24), LFW
+        LV, $9, VZERO
+        ST(BU,24), $9
+! the data's length need not be whole digits: they are taken from the left
+LFD1    L(BU,24), LX3
+        KI(BU,24), 0
+        BAE, LFL7
+        -(BU,24), VONE
+        ST(BU,24), LX3
+        L(BU,24), LX1
+        ST(BU,6), LFD2+.35
+LFD2    L(BU,64), LFV($9)
+        ST(BU,64), LCS
+        L(BU,4), LCS+.60
+        KI(BU,4), 0
+        BZAE, LFD3
+        LI(BU,8), (8)12
+LFD3    LV, $8, TXP
+        ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        LV, $8, VZERO
+        L(BU,24), LX1
+        ST(BU,24), $8
+        V+, $9, $8
+        B, LFD1
+! floating point: exponent, its sign, fraction, sign, flags
+LFLF    LI(BU,24), 17
+        SIC, LCLK
+        B, LCOL
+        L(BU,11), LFV
+        ST(BU,64), TXN
+        LCI, $8, 4
+        SIC, TXOLK
+        B, TXOCT
+        LV, $8, TXP
+        LI(BU,8), (8)60
+        BZB, LFV+.11, LFF1
+        LI(BU,8), (8)40
+LFF1    ST(BU,8), 0($8)
+        V+, $8, VB8
+        V+, $8, VB8
+        SV, $8, TXP
+        L(BU,48), LFV+.12
+        ST(BU,64), TXN
+        LCI, $8, 16
+        SIC, TXOLK
+        B, TXOCT
+        LV, $8, TXP
+        V+, $8, VB8
+        LI(BU,8), (8)60
+        BZB, LFV+.60, LFF2
+        LI(BU,8), (8)40
+LFF2    ST(BU,8), 0($8)
+        LVI, $9, LTTUV
+        LVI, $7, LFV
+        LCI, $7, 3
+        V+, $7, LB61
+LFF3    V+, $8, VB8
+        L(BU,8), 0($9)
+        BB, 0($7), LFF4
+        LI(BU,8), (8)12
+LFF4    ST(BU,8), 0($8)
+        V+, $9, VB8
+        V+C, $7, VB1
+        BZXCZ, LFF3
+        LV, $7, LFFLK
+        B, 0($7)
+!
+! ======== the end of the listing ============================================
+! NUNDSY (charts EG, EH pp.170-171, p.172), ERRPRT (p.39), the seconds
+LSEND   LI(BU,24), 0
+        ST(BU,24), LNUK
+! message 131 for a legal multiple (chart EG Box 13)
+LSE1    SIC, LNUH
+        B, LNUD
+        M+1(BU,24), LNUK
+        L(BU,24), LNUK
+        KI(BU,24), 6
+        BZAE, LSE1
+! ERRPRT: the messages in page and line order
+LSE2    LI(BU,64), 0
+        ST(BU,64), LEM
+        LVI, $8, ERRL
+        LVI, $7, ERPL
+LSE3    V+I, $8, .32
+        KV, $8, ERRFWA
+        BZXL, LSE5
+        BB, .63($7), LSE4
+        L(BU,48), 0($7)
+        +(BU,48), LE1
+        ST(BU,64), LCS
+        L(BU,64), LEM
+        KI(BU,24), 0
+        BAE, LSE3A
+        L(BU,64), LCS
+        K(BU,64), LEM
+        BZAL, LSE4
+LSE3A   L(BU,64), LCS
+        ST(BU,64), LEM
+        SV, $7, LEK
+        SV, $8, LEI
+LSE4    V+I, $7, 1.0
+        B, LSE3
+LSE5    L(BU,64), LEM
+        KI(BU,24), 0
+        BAE, LSE8
+        LV, $7, LEK
+        LI(BU,1), 1
+        ST(BU,1), .63($7)
+        SIC, LCLLK
+        B, LCLR
+        LVI, $8, LTPAG
+        SV, $8, NMF
+        LI(BU,24), 4
+        ST(BU,24), LCN
+        LI(BU,24), 0
+        SIC, LTXLK
+        B, LTEXT
+        LVI, $8, LTLIN
+        SV, $8, NMF
+        LI(BU,24), 4
+        ST(BU,24), LCN
+        LI(BU,24), 10
+        SIC, LTXLK
+        B, LTEXT
+        LVI, $8, LTFLD
+        SV, $8, NMF
+        LI(BU,24), 5
+        ST(BU,24), LCN
+        LI(BU,24), 19
+        SIC, LTXLK
+        B, LTEXT
+        LI(BU,24), 8
+        SIC, LCLK
+        B, LCOL
+        LV, $7, LEK
+        L(BU,24), 0($7)
+        ST(BU,63), LDV
+        SIC, LDCLK
+        B, LDEC
+        LI(BU,24), 17
+        SIC, LCLK
+        B, LCOL
+        LV, $7, LEK
+        L(BU,24), .24($7)
+        ST(BU,63), LDV
+        SIC, LDCLK
+        B, LDEC
+        LI(BU,24), 27
+        SIC, LCLK
+        B, LCOL
+        LV, $8, LEI
+        L(BU,4), .20($8)
+        ST(BU,63), LDV
+        SIC, LDCLK
+        B, LDEC
+        LV, $8, LEI
+        L(BU,8), .24($8)
+        ST(BU,64), LX4
+        LV, $8, VZERO
+        ST(BU,18), $8
+        L(BU,24), ERTX($8)
+        ST(BU,24), NMF
+        L(BU,18), ERTX+.28($8)
+        ST(BU,24), LCN
+        ST(BU,24), LX3
+        LI(BU,24), 29
+        SIC, LTXLK
+        B, LTEXT
+        LI(BU,24), 32
+        L(BU,64), LX4
+        KI(BU,24), 10
+        LI(BU,24), 32
+        BAL, LSE6
+        LI(BU,24), 33
+        L(BU,64), LX4
+        KI(BU,24), 100
+        LI(BU,24), 33
+        BAL, LSE6
+        LI(BU,24), 34
+LSE6    +(BU,24), LX3
+        SIC, LCLK
+        B, LCOL
+        L(BU,64), LX4
+        ST(BU,63), LDV
+        SIC, LDCLK
+        B, LDEC
+        SIC, LOTLK
+        B, LOUT
+        B, LSE2
+LSE8    SIC, LCLLK
+        B, LCLR
+        LVI, $8, LTASM
+        SV, $8, NMF
+        LI(BU,24), 22
+        ST(BU,24), LCN
+        LI(BU,24), 4
+        SIC, LTXLK
+        B, LTEXT
+        LVI, $8, LTSEC
+        SV, $8, NMF
+        LI(BU,24), 16
+        ST(BU,24), LCN
+        LI(BU,24), 33
+        SIC, LTXLK
+        B, LTEXT
+        SIC, LOTLK
+        B, LOUT
+        L(BU,24), LSLIM
+        KI(BU,24), 0
+        BZAE, LSB1
+        LI(BU,1), 1
+        ST(BU,1), LSBUF+.25
+        SIC, LARLK
+        B, LARC
+! p.11: "When assembly is complete, the data in word 9 of the Communication
+! Record will be placed in word 8, with bits 00-18 containing the relative arc
+! number of the last arc of listing"
+        L(BU,64), COMREC+9.0
+        ST(BU,64), COMREC+8.0
+        L(BU,18), LSPRV
+        ST(BU,18), COMREC+8.0
+! the bounds: the full word before the first used, and the one after the last
+! (C28-6129 p.20), into the listing's fourth and fifth lines
+        L(BU,18), COMREC+9.0
+        ST(BU,18), DKARC
+        LVI, $8, LSBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKRD
+        LVI, $8, LSBUF+53.0
+        SV, $8, LSP
+        B, LSB2
+LSB1    LV, $8, LSST
+        V+I, $8, 51.0
+        SV, $8, LSP
+LSB2    L(BU,64), HIGW
+        KI(BU,24), 0
+        BAE, LSB9
+        L(BU,58), LOWW
+        KI(BU,24), 0
+        BAE, LSB3
+        -(BU,64), LCONE
+LSB3    ST(BU,64), LX1
+        SIC, LCLLK
+        B, LCLR
+        LVI, $8, LTLOW
+        SV, $8, NMF
+        LI(BU,24), 18
+        ST(BU,24), LCN
+        LI(BU,24), 10
+        SIC, LTXLK
+        B, LTEXT
+        SIC, LSYLK
+        B, LSBND
+        L(BU,64), HIGW
+        +(BU,24), V63
+        ST(BU,64), LX1
+        L(BU,58), LX1
+        ST(BU,64), LX1
+        SIC, LCLLK
+        B, LCLR
+        LVI, $8, LTUPP
+        SV, $8, NMF
+        LI(BU,24), 18
+        ST(BU,24), LCN
+        LI(BU,24), 10
+        SIC, LTXLK
+        B, LTEXT
+        SIC, LSYLK
+        B, LSBND
+LSB9    L(BU,24), LSLIM
+        KI(BU,24), 0
+        BZAE, LSBX
+        L(BU,18), COMREC+9.0
+        ST(BU,18), DKARC
+        LVI, $8, LSBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKWR
+LSBX    LV, $7, LENLK
+        B, 0($7)
+! LSBND: the word address LX1 at print position 0, and the line to LSP
+LSBND   LI(BU,64), 0
+        ST(BU,64), LCLV
+        L(BU,58), LX1+.6
+        ST(BU,58), LCLV
+        LI(BU,24), 0
+        SIC, LCLK
+        B, LCOL
+        SIC, LLCLK
+        B, LLOC
+        LVI, $8, LSB
+        SV, $8, NMF
+        LI(BU,24), 1088
+        ST(BU,24), NMN
+        LV, $8, LSP
+        SV, $8, NMT
+        V+I, $8, 17.0
+        SV, $8, LSP
+        SIC, NMLK
+        B, NMOV
+        LV, $7, LSYLK
+        B, 0($7)
+!
+! LNUD: a walk of the vles for one list: LNUK 0 message 131, 1 the undefined
+! (no heading), 2 the unused, 3 the multiply defined, 4 the circular, 5 all,
+! under PRNTALL.  CHOSEN: a name defined twice is listed at the vle the
+! dictionary holds (chart EG's RSERCH finds no other)
+LNUD    LI(BU,64), 0
+        ST(BU,64), LNUV
+        L(BU,24), LNUK
+        KI(BU,24), 5
+        BZAE, LNU0
+        BZB, FPRTAL, LNU9
+LNU0    L(BU,24), AUVTAB+.32
+        ST(BU,24), UVP
+LNU1    SIC, UWLK
+        B, UWALK
+        BB, UEND, LNU9
+        L(BU,24), UID
+        KI(BU,24), (8)22
+        BZAE, LNU1
+        SV, $8, USYV
+        SIC, UFLK
+        B, UFUNC
+        SV, $8, LX2
+        L(BU,24), LNUK
+        KI(BU,24), 5
+        BAE, LNU5
+        KI(BU,24), 1
+        BAE, LNUA
+! the undefined are in no other list
+        BB, .1($8), LNU1
+        KI(BU,24), 2
+        BAE, LNUB
+        KI(BU,24), 0
+        BAE, LNUC
+        BB, .22($8), LNU1
+        KI(BU,24), 3
+        BAE, LNUM
+        BB, .23($8), LNU1
+        BB, .4($8), LNU5
+        B, LNU1
+LNUA    BB, .1($8), LNU5
+        B, LNU1
+LNUM    BB, .23($8), LNU5
+        B, LNU1
+LNUB    BB, FSPNUS, LNU1
+        BB, .24($8), LNU1
+        L(BU,2), .41($8)
+        KI(BU,2), 2
+        BAE, LNU1
+        B, LNU5
+LNUC    BB, .22($8), LNU5
+        B, LNU1
+! is it the dictionary's?
+LNU5    LV, $8, SYMCB+2.0
+LNU6    L(BU,24), 1.3($8)
+        K(BU,24), USYV
+        BAE, LNU7
+        L(BU,24), $8
+        K(BU,24), SYMCB+2.32
+        BZAL, LNU1
+        V+I, $8, 1.32
+        B, LNU6
+LNU7    V+, $8, VB2
+        SV, $8, LX3
+        L(BU,24), LNUK
+        KI(BU,24), 0
+        BZAE, LNU8
+        L(BU,24), LNOU
+        ST(BU,24), UNITC
+        LI(BU,24), 131
+        SIC, MSGLK
+        B, MSG
+        B, LNU1
+LNU8    BB, LNUV, LNU8C
+        LI(BU,1), 1
+        ST(BU,1), LNUV
+! COMREC 7.41: "undefined, multiply-defined, and/or circularly defined symbols"
+        L(BU,24), LNUK
+        KI(BU,24), 2
+        BAE, LNU8D
+        KI(BU,24), 5
+        BAE, LNU8D
+        LI(BU,1), 1
+        ST(BU,1), LNUBAD
+LNU8D   SYN, $
+        SIC, LCLLK
+        B, LCLR
+        L(BU,24), LNUK
+        KI(BU,24), 1
+        BAE, LNU8C
+        KI(BU,24), 2
+        BAE, LNH2
+        KI(BU,24), 3
+        BAE, LNH3
+        KI(BU,24), 4
+        BAE, LNH4
+        LVI, $8, LTALL
+        SV, $8, NMF
+        LI(BU,24), 11
+        ST(BU,24), LCN
+        LI(BU,24), 0
+        SIC, LTXLK
+        B, LTEXT
+        B, LNH9
+LNH2    SYN, $
+        LVI, $8, LTUNU
+        SV, $8, NMF
+        LI(BU,24), 28
+        ST(BU,24), LCN
+        LI(BU,24), 0
+        SIC, LTXLK
+        B, LTEXT
+        B, LNH9
+LNH3    SYN, $
+        LVI, $8, LTMUL
+        SV, $8, NMF
+        LI(BU,24), 24
+        ST(BU,24), LCN
+        LI(BU,24), 0
+        SIC, LTXLK
+        B, LTEXT
+        B, LNH9
+LNH4    SYN, $
+        LVI, $8, LTCIR
+        SV, $8, NMF
+        LI(BU,24), 26
+        ST(BU,24), LCN
+        LI(BU,24), 0
+        SIC, LTXLK
+        B, LTEXT
+LNH9    SIC, LOTLK
+        B, LOUT
+! the name, fifty characters of it (p.172), and but for the multiple and the
+! circular its address
+LNU8C   SIC, LCLLK
+        B, LCLR
+        LI(BU,24), 0
+        ST(BU,24), LX4
+        LV, $8, LX3
+        LCI, $8, 8
+LNC1    L(BU,8), 0($8)
+        KI(BU,8), 0
+        BAE, LNC2
+        M+1(BU,24), LX4
+        V+C, $8, VB8
+        BZXCZ, LNC1
+LNC2    L(BU,24), LX4
+        ST(BU,24), LCN
+        L(BU,24), LX3
+        ST(BU,24), NMF
+        LI(BU,24), 0
+        SIC, LTXLK
+        B, LTEXT
+        LV, $8, USYV
+        L(BU,12), .20($8)
+        KI(BU,12), 0
+        BAE, LNC4
+        KI(BU,12), 42
+        BZAH, LNC3
+        LI(BU,24), 42
+LNC3    ST(BU,24), LCN
+        +(BU,24), LX4
+        ST(BU,24), LX4
+        LV, $8, USYV
+        V+I, $8, .32
+        SV, $8, NMF
+        LI(BU,24), 8
+        SIC, LTXLK
+        B, LTEXT
+LNC4    L(BU,24), LNUK
+        KI(BU,24), 3
+        BAE, LNC9
+        KI(BU,24), 4
+        BAE, LNC9
+        LV, $8, LX2
+        BZB, .26($8), LNC9
+        L(BU,24), 1.16($8)
+        +(BU,24), 1.41($8)
+        ST(BU,64), LCLV
+        L(BU,24), LX4
+        +(BU,24), VTWO
+        SIC, LCLK
+        B, LCOL
+        SIC, LLCLK
+        B, LLOC
+LNC9    SIC, LOTLK
+        B, LOUT
+        B, LNU1
+LNU9    LV, $7, LNUH
+        B, 0($7)
+!
+! ---- PUNREL (pp.183-188; N28-1081 pages 2-3) ----
+! PURDT: a unit's binary in PUNREL mode.  Instructions, XW's, CF's and the like
+! go on relocatable instruction cards with their relocation bits, DD's on
+! relocatable data cards (p.188).  After an SLCRCOM with a blank field nothing
+! is punched (N28-1081 page 3); an instruction in a named common halts 210:
+! its card has no loading base.
+PURDT   L(BU,24), REGP
+        K(BU,24), REGBL
+        BAE, PUX
+        LV, $8, POSP
+        KV, $8, OSP
+        BZXL, PUX
+        L(BU,8), .24($8)
+        KI(BU,8), 3
+        BAL, PURI
+        L(BU,64), RIN
+        KI(BU,24), 0
+        BAE, PUDA
+        SIC, RILK
+        B, RIPUN
+        B, PUDA
+PURI    L(BU,24), REGP
+        KI(BU,24), 0
+        BZAE, PUR210
+        L(BU,64), PNB
+        +(BU,64), PSKP
+        KI(BU,24), 0
+        BAE, PURI1
+        SIC, PCLK
+        B, PCARD
+        LI(BU,1), 0
+        ST(BU,1), PFLW
+! the unit whole: from the counter before it, or its first record if lower, to
+! the end of the last; the bits between are zeros
+PURI1   LI(BU,64), 0
+        ST(BU,64), RUB
+        ST(BU,64), RUB+1.0
+        ST(BU,64), RUB+2.0
+        L(BU,64), PUBEF
+        ST(BU,64), RUS
+        LV, $8, POSP
+        L(BU,24), 0($8)
+        ST(BU,64), RUL
+        K(BU,64), RUS
+        BZAL, PURI2
+        ST(BU,64), RUS
+PURI2   LV, $8, POSP
+        KV, $8, OSP
+        BZXL, PURI3
+        L(BU,24), 0($8)
+        ST(BU,64), RUL
+        L(BU,32), .32($8)
+        ST(BU,64), RCT
+        ST(BU,24), NMN
+        LV, $7, $8
+        V+I, $7, 2.0
+        SV, $7, NMF
+        L(BU,24), RCT+.40
+        +(BU,24), V63
+        ST(BU,24), UT1
+        LI(BU,6), 0
+        ST(BU,6), UT1+.18
+        V+, $7, UT1
+        SV, $7, POSP
+        LVI, $7, RUB
+        SV, $7, NMT
+        L(BU,64), RUL
+        -(BU,64), RUS
+        +(BU,24), NMT
+        ST(BU,24), NMT
+        L(BU,64), RUL
+        +(BU,64), RCT
+        -(BU,64), RUS
+        ST(BU,64), RUN
+        SIC, NMLK
+        B, NMOV
+        B, PURI2
+PURI3   L(BU,64), RUN
+        KI(BU,24), 0
+        BAE, PUX
+! a jump in the counter ends the card
+        L(BU,64), RIN
+        KI(BU,24), 0
+        BAE, PURI4
+        L(BU,64), RIS
+        +(BU,64), RIN
+        K(BU,64), RUS
+        BAE, PURI4
+        SIC, RILK
+        B, RIPUN
+! the rounding before the unit is left behind when the unit starts a card,
+! since a card starts on a half word (CHOSEN; the loader takes a set of
+! relocation bits a half word from the card's origin on, MCP printed p.325)
+PURI4   LVI, $8, RUB
+        SV, $8, RUP
+        L(BU,5), RUS+.59
+        KI(BU,5), 0
+        BAE, PURI7
+        L(BU,64), RIN
+        KI(BU,24), 0
+        BAE, PURI6
+        SIC, RRLK
+        B, RIADD
+        L(BU,64), RCN
+        +(BU,64), RIN
+        +(BU,64), RUN
+        KI(BU,24), 756
+        BZAH, PURI9
+        SIC, RILK
+        B, RIPUN
+PURI6   LI(BU,24), 32
+        -(BU,5), RUS+.59
+        ST(BU,64), RCT
+        KI(BU,24), 0
+        L(BU,64), RUN
+        -(BU,64), RCT
+        KI(BU,24), 0
+        BZAH, PUX
+        ST(BU,64), RUN
+        L(BU,64), RUS
+        +(BU,64), RCT
+        ST(BU,64), RUS
+        L(BU,24), RCT+.40
+        LV, $8, VZERO
+        ST(BU,24), $8
+        V+, $8, RUP
+        SV, $8, RUP
+! room for it and the relocation bits?
+PURI7   L(BU,64), RIN
+        KI(BU,24), 0
+        BZAE, PURI8
+        L(BU,64), RUS
+        ST(BU,64), RIS
+PURI8   SIC, RRLK
+        B, RIADD
+        L(BU,64), RCN
+        +(BU,64), RIN
+        +(BU,64), RUN
+        KI(BU,24), 756
+        BZAH, PURI9
+        SIC, RILK
+        B, RIPUN
+        B, PURI7
+PURI9   L(BU,24), RUP
+        ST(BU,24), NMF
+        LVI, $8, RIB
+        SV, $8, NMT
+        L(BU,24), RIN+.40
+        +(BU,24), NMT
+        ST(BU,24), NMT
+        L(BU,24), RUN+.40
+        ST(BU,24), NMN
+        SIC, NMLK
+        B, NMOV
+        L(BU,64), RIN
+        +(BU,64), RUN
+        ST(BU,64), RIN
+        B, PUX
+PUR210  LI(BU,24), 210
+        B, ERROR
+! RIADD: the unit's two relocation descriptors (Zicomm, Fig. 17) into RIC at
+! its half words, and RCB, RCN made for the card with the unit on it (RIPUN
+! codes only the half words that go out, and clears RIC)
+RIADD   LI(BU,64), 0
+        ST(BU,64), RCW
+        ST(BU,64), RCT
+        BB, .36($5), RIAD1
+        BZB, 7.24($3), RIAD0
+        LI(BU,1), 1
+        ST(BU,1), RCW
+        L(BU,1), 7.25($3)
+        ST(BU,1), RCW+.1
+        L(BU,1), 7.26($3)
+        ST(BU,1), RCW+.2
+        L(BU,18), 7.0($3)
+        ST(BU,18), RCW+.3
+RIAD0   BZB, 7.56($3), RIAD1
+        LI(BU,1), 1
+        ST(BU,1), RCT
+        L(BU,1), 7.57($3)
+        ST(BU,1), RCT+.1
+        L(BU,1), 7.58($3)
+        ST(BU,1), RCT+.2
+        L(BU,18), 7.32($3)
+        ST(BU,18), RCT+.3
+! the unit's first half word on the card: its own location, RUL, less RIS
+RIAD1   BB, .36($5), RIAD2
+        L(BU,64), RUL
+        -(BU,64), RIS
+        ST(BU,64), UT9
+        LV, $8, VZERO
+        L(BU,59), UT9
+        ST(BU,18), $8
+        L(BU,64), RCW
+        ST(BU,64), RIC($8)
+        L(BU,64), RCT
+        ST(BU,64), RIC+1.0($8)
+RIAD2   SIC, RCLK
+        B, RICOD
+        LV, $7, RRLK
+        B, 0($7)
+! RICOD: the relocation bits of the card's half words with the unit's (p.188,
+! as MCP's loader reads them, printed p.325 ll.5-33): 0 for none; 1, 0 (reserved),
+! 0 for the first 18 bits or 1 for the last, then 0 for a lower address, 10
+! for blank common, or 11 and the number of the named common, as wide as the
+! count of them
+RICOD   LI(BU,64), 0
+        ST(BU,64), RCN
+        LVI, $7, RCB
+        LCI, $7, 6
+RCO1    ST(BU,64), 0($7)
+        V+IC, $7, 1.0
+        BZXCZ, RCO1
+        L(BU,64), RUS
+        +(BU,64), RUN
+        -(BU,64), RIS
+        +(BU,24), V31
+        ST(BU,64), UT9
+        L(BU,59), UT9
+        ST(BU,18), UT8+.28
+        LX, $9, UT8
+        LVI, $9, RIC
+        LVI, $8, RCB
+RCO2    BB, 0($9), RCO3
+        V+, $8, VB1
+        B, RCO9
+RCO3    LI(BU,1), 1
+        ST(BU,1), 0($8)
+        L(BU,1), .1($9)
+        ST(BU,1), .2($8)
+        V+, $8, VB3
+        BB, .2($9), RCO4
+        V+, $8, VB1
+        B, RCO9
+RCO4    LI(BU,1), 1
+        ST(BU,1), 0($8)
+        L(BU,18), .3($9)
+        KI(BU,18), 0
+        BZAE, RCO5
+        V+, $8, VB2
+        B, RCO9
+RCO5    LI(BU,1), 1
+        ST(BU,1), .1($8)
+        V+, $8, VB2
+! i, in as many bits as NCOMB takes
+        LI(BU,24), 1
+RCO6    ST(BU,24), UT7
+        K(BU,24), NCOMB
+        BAH, RCO7
+        +(BU,24), UT7
+        V+, $8, VB1
+        B, RCO6
+RCO7    L(BU,18), .3($9)
+        SV, $8, UT7
+        L(BU,24), UT7
+        -(BU,24), VEIGHT
+        LV, $7, VZERO
+        ST(BU,24), $7
+        L(BU,18), .3($9)
+        C0111(BU,8), 0($7)
+        ST(BU,8), 0($7)
+RCO9    V+IC, $9, 1.0
+        BZXCZ, RCO2
+        LVI, $7, RCB
+        SV, $7, UT7
+        L(BU,24), $8
+        -(BU,24), UT7
+        ST(BU,64), RCN
+        LV, $7, RCLK
+        B, 0($7)
+! RIPUN: the relocatable instruction card (p.188): punches 5, 7, 9; column 5
+! the bits "excluding the relocation bits", 6-7 the origin, from 9 the bits
+! and then the relocation bits
+RIPUN   L(BU,64), RUN
+        ST(BU,64), RUNSV
+        LI(BU,64), 0
+        ST(BU,64), RUN
+        L(BU,64), RIS
+        +(BU,64), RIN
+        ST(BU,64), PNXT
+        ST(BU,64), RUSV
+        L(BU,64), RUS
+        ST(BU,64), RUSW
+        L(BU,64), RUSV
+        ST(BU,64), RUS
+        SIC, RCLK
+        B, RICOD
+        L(BU,64), RUSW
+        ST(BU,64), RUS
+        L(BU,64), RUNSV
+        ST(BU,64), RUN
+        LVI, $8, RIB
+        SV, $8, NMF
+        L(BU,24), CDP
+        +(BU,24), RI96+.40
+        ST(BU,24), NMT
+        L(BU,24), RIN+.40
+        ST(BU,24), NMN
+        SIC, NMLK
+        B, NMOV
+        LVI, $8, RCB
+        SV, $8, NMF
+        L(BU,24), RCN+.40
+        ST(BU,24), NMN
+        SIC, NMLK
+        B, NMOV
+        LV, $8, CDP
+        L(BU,24), RIN+.40
+        ST(BU,12), .48($8)
+        L(BU,64), RIS
+        ST(BU,24), .60($8)
+        LI(BU,8), 21
+        ST(BU,8), CKIND
+        LI(BU,24), 0
+        ST(BU,24), CNBIT
+        ST(BU,24), CDAT
+        SIC, CMLK
+        B, CMAKE
+        LI(BU,1), 1
+        ST(BU,1), PNXQ
+        LI(BU,64), 0
+        ST(BU,64), PFLW
+        ST(BU,64), RIN
+        LVI, $8, RIB
+        LCI, $8, 42
+RIP1    ST(BU,64), 0($8)
+        V+IC, $8, 1.0
+        BZXCZ, RIP1
+        LV, $7, RILK
+        B, 0($7)
+!
+! the pseudo-ops.  Not in PUNREL mode (RELM): message 136 (p.186)
+PUREL   BB, PSUP, PUX
+        BB, PRLT, PUX
+        BB, RELP, PUX
+        BZB, RELM, PUR210
+        SIC, PCLK
+        B, PCARD
+        SIC, PNLK
+        B, PNEWO
+        LI(BU,1), 0
+        ST(BU,1), PFUL
+        ST(BU,1), PFAQ
+        ST(BU,1), PSUP
+        LI(BU,1), 1
+        ST(BU,1), RELP
+        B, PUX
+PU136   LI(BU,24), 136
+        SIC, MSGLK
+        B, MSG
+        B, PUX
+PUSCC   BZB, RELM, PU136
+        BZB, SCBAD, PUSC1
+        LI(BU,24), 142
+        SIC, MSGLK
+        B, MSG
+PUSC1   SYN, $
+        SIC, PCLK
+        B, PCARD
+        SIC, PNLK
+        B, PNEWO
+        L(BU,24), REGC
+        ST(BU,24), REGP
+        B, PUX
+! FEND: the FORTRAN branch card, punches 5-9 and nothing else (p.187); out of
+! PUNREL mode an END (CHOSEN)
+PUFND   BB, RELM, PUFN1
+        LI(BU,24), 136
+        SIC, MSGLK
+        B, MSG
+        B, PUEND
+PUFN1   SIC, PCLK
+        B, PCARD
+        SIC, PNLK
+        B, PNEWO
+        LI(BU,8), 31
+        ST(BU,8), CKIND
+        LI(BU,24), 0
+        ST(BU,24), CNBIT
+        ST(BU,24), CDAT
+        SIC, CMLK
+        B, CMAKE
+        B, PUX
+! ORIGIN (p.183, p.188): "O" and "xxxxxx.0" in columns 2-9
+PUORG   BZB, RELM, PU136
+        SV, $3, VALINX
+        LV, $8, VALINX
+        V+I, $8, 8.0
+        SV, $8, VALINX
+        L(BU,18), 3.32($3)
+        KI(BU,18), 0
+        BAE, PUOR7
+        SIC, NVLK
+        B, NVAL
+        BB, VONA, PUOR7
+        BB, VONUL, PUOR7
+        L(B,25,1), SINW1
+        +(B,25,1), SINW1+.32
+        ST(BU,64), GRV
+        SIC, PCLK
+        B, PCARD
+        SIC, PNLK
+        B, PNEWO
+        SIC, TXCLK
+        B, TXCLR
+        LI(BU,8), (8)46
+        ST(BU,8), TXB
+        L(BU,58), GRV
+        ST(BU,64), TXN
+        LVI, $8, TXB
+        V+, $8, VB8
+        SV, $8, TXP
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+        LV, $8, TXP
+        LI(BU,8), (8)73
+        ST(BU,8), 0($8)
+        LI(BU,8), (8)12
+        ST(BU,8), .8($8)
+        SIC, TXPLK
+        B, PTEXT
+        B, PUX
+PUOR7   LI(BU,24), 7
+        SIC, MSGLK
+        B, MSG
+        B, PUX
+! PUNFPC (p.186): the program and blank common sizes, 18 bits each, on the
+! first card.  "If either is not a full word, STRAP will round it up" (N28-1081
+! page 3)
+PUFPC   BZB, RELM, PU136
+        SV, $3, VALINX
+        LV, $8, VALINX
+        V+I, $8, 8.0
+        SV, $8, VALINX
+        L(BU,18), 3.32($3)
+        ST(BU,24), DCNT
+        SIC, GRFLK
+        B, GRFLD
+        BB, VONA, PUOR7
+        L(BU,64), GRV
+        ST(BU,64), GRP
+        SIC, GRFLK
+        B, GRFLD
+        BB, VONA, PUOR7
+        L(BU,64), GRV
+        ST(BU,64), UT9
+        LI(BU,8), 29
+        SIC, GRNLK
+        B, GRNEW
+        L(BU,64), GRP
+        ST(BU,18), GRB+.60
+        L(BU,64), UT9
+        ST(BU,18), GRB+1.14
+        B, PUX
+PUCDC   BZB, RELM, PU136
+        LI(BU,8), 23
+        SIC, GRNLK
+        B, GRNEW
+        B, PUX
+! ENTER (p.186): the name, "eight A8 blanks" without one, and the entry point,
+! a nineteen-bit half word address.  138 not in PUNFPC mode
+PUENT   BZB, RELM, PU136
+        SV, $3, VALINX
+        LV, $8, VALINX
+        V+I, $8, 8.0
+        SV, $8, VALINX
+        L(BU,18), 3.32($3)
+        ST(BU,24), DCNT
+        SIC, GRFLK
+        B, GRFLD
+        BB, VONA, PUOR7
+        L(BU,8), GRK
+        KI(BU,8), 29
+        BZAE, PU138
+        L(BU,64), GRH
+        ST(BU,64), GRV
+        SIC, GRFLK
+        B, GRADD
+        L(BU,19), GRV+.45
+        ST(BU,19), 1.0($8)
+        B, PUX
+PU138   LI(BU,24), 138
+PU13X   SIC, MSGLK
+        B, MSG
+        B, PUX
+! COMBLOCK (p.186): the name and the size, eighteen bits.  Without a name "an
+! error message is given, and the address field is still encoded": CHOSEN,
+! p.178's 141, and the name blanks, as an ENTER's.  137 not in PUNCDC mode
+PUCOM   BZB, RELM, PU136
+        SV, $3, VALINX
+        LV, $8, VALINX
+        V+I, $8, 8.0
+        SV, $8, VALINX
+        L(BU,18), 3.32($3)
+        ST(BU,24), DCNT
+        SIC, GRFLK
+        B, GRFLD
+        BB, VONA, PUOR7
+        L(BU,24), USYM
+        KI(BU,24), 0
+        BZAE, PUCO1
+        LI(BU,24), 141
+        SIC, MSGLK
+        B, MSG
+PUCO1   SYN, $
+        LI(BU,24), 137
+        L(BU,8), GRK
+        KI(BU,8), 23
+        LI(BU,24), 137
+        BZAE, PU13X
+        SIC, GRFLK
+        B, GRADD
+        L(BU,64), GRV
+        ST(BU,18), 1.0($8)
+        B, PUX
+! GRFLD: the next address field of DCNT at VALINX: GRV as words, its bits
+! rounded up to one and its integer added; GRH as half words.  None: zero
+GRFLD   LI(BU,64), 0
+        ST(BU,64), GRV
+        ST(BU,64), GRH
+        ST(BU,64), VONA
+        L(BU,24), DCNT
+        KI(BU,24), 0
+        BAE, GRF9
+        -(BU,24), VONE
+        ST(BU,24), DCNT
+        SIC, NVLK
+        B, NVAL
+        BB, VONUL, GRF8
+        BB, VONA, GRF9
+        L(BU,63), VOB
+        +(BU,24), V63
+        ST(BU,64), UT8
+        L(BU,58), UT8
+        +(BU,63), VOI
+        ST(BU,64), GRV
+        L(BU,63), VOB
+        ST(BU,64), UT8
+        L(BU,59), UT8
+        +(BU,63), VOI
+        ST(BU,64), GRH
+        B, GRF9
+GRF8    LI(BU,1), 0
+        ST(BU,1), VONA
+GRF9    LV, $7, GRFLK
+        B, 0($7)
+! GRNEW: the card in process and any of this kind out, and a new one of the
+! kind in the accumulator
+GRNEW   ST(BU,8), UT7
+        L(BU,8), GRK
+        KI(BU,8), 0
+        BAE, GRW1
+        SIC, GRLK
+        B, GREND
+GRW1    SIC, PCLK
+        B, PCARD
+        SIC, PNLK
+        B, PNEWO
+        L(BU,8), UT7
+        ST(BU,8), GRK
+        LV, $7, GRNLK
+        B, 0($7)
+! GRADD: an entry's name into the card, nine to a card (p.187); a full one goes
+! out first.  $8 the entry's place on exit
+GRADD   L(BU,24), GRN
+        KI(BU,24), 9
+        BZAE, GRA1
+        L(BU,8), GRK
+        ST(BU,8), UT7
+        SIC, GRLK
+        B, GREND
+        L(BU,8), UT7
+        ST(BU,8), GRK
+GRA1    L(BU,64), TXBLK
+        ST(BU,64), GRNAM
+        L(BU,24), USYM
+        KI(BU,24), 0
+        BAE, GRA5
+        LV, $8, USYV
+        L(BU,12), .20($8)
+        KI(BU,12), 0
+        BAE, GRA4
+        LI(BU,24), 139
+        SIC, MSGLK
+        B, MSG
+GRA4    SYN, $
+        SIC, TXCLK
+        B, NMNAM
+        L(BU,64), 0($8)
+        ST(BU,64), GRNAM
+        LVI, $8, GRNAM
+        LCI, $8, 8
+GRA2    L(BU,8), 0($8)
+        KI(BU,8), 0
+        BZAE, GRA3
+        LI(BU,8), (8)20
+        ST(BU,8), 0($8)
+GRA3    V+C, $8, VB8
+        BZXCZ, GRA2
+GRA5    L(BU,24), GRN
+        ST(B,64,1), UT9
+        LI(BU,64), 0
+        ST(BU,64), UT8
+        LI(BU,24), 84
+        *(B,64,1), UT9
+        ST(BU,24), UT8, 20
+        LVI, $8, GRB+1.32
+        V+, $8, UT8
+        L(BU,64), GRNAM
+        ST(BU,64), 0($8)
+        M+1(BU,24), GRN
+        LV, $7, GRFLK
+        B, 0($7)
+! GREND: the FORTRAN program card or common definition card out
+GREND   LVI, $8, GRB
+        SV, $8, NMF
+        LV, $8, CDP
+        SV, $8, NMT
+        LI(BU,24), 960
+        ST(BU,24), NMN
+        SIC, NMLK
+        B, NMOV
+        L(BU,8), GRK
+        ST(BU,8), CKIND
+        LI(BU,24), 0
+        ST(BU,24), CNBIT
+        ST(BU,24), CDAT
+        SIC, CMLK
+        B, CMAKE
+        LI(BU,64), 0
+        ST(BU,64), GRK
+        ST(BU,64), GRN
+        LVI, $8, GRB
+        LCI, $8, 15
+GRE1    ST(BU,64), 0($8)
+        V+IC, $8, 1.0
+        BZXCZ, GRE1
+        LV, $7, GRLK
+        B, 0($7)
+!
 ! ---- NMCP (chart EA p.147, p.148; C22-6678-1 pp.8-10) ----
 ! The control cards go out in the card code between the binary cards, with no
 ! sequence number; the card in process is not disturbed.
 ! NMCPA, chart EA's NMCPA1, at Pass 2b's start: "B" and "TYPE,GO" from column
 ! 10, then the LIM card.  CHOSEN: LIM's n1 is the lowest origin card's origin
 ! (strap2/punch.py), known only at the end, so NLIM fills the card in then.
-! NOT WRITTEN: TYPE,GO,FORTRAN (Boxes 6B-6C).
+! A FORTRAN job's is TYPE,GO,FORTRAN (Boxes 6B-6C), CHOSEN with no LIM card:
+! its cards are relocatable.
 NMCPA   L(BU,64), TXONE
         ST(BU,64), LOWO
         SIC, TXCLK
@@ -3662,16 +6966,21 @@ NMCPA   L(BU,64), TXONE
         ST(BU,64), TXB+1.0
         L(BU,64), TXGO+2.0
         ST(BU,64), TXB+2.0
+        BZB, FORTJ, NMCA1
+        L(BU,64), TXGOF
+        ST(BU,64), TXB+2.0
+NMCA1   SIC, TXPLK
+        B, PTEXT
+        BB, FORTJ, NMCA2
         SIC, TXPLK
         B, PTEXT
-        SIC, TXPLK
-        B, PTEXT
-        LV, $7, GOLK
+NMCA2   LV, $7, GOLK
         B, 0($7)
 ! NLIM: "LIM,n1,n2" from column 10 (p.8), each six octal digits: n1 the word of
 ! the lowest bit, n2 the word after the highest (with the undefined symbols'
 ! words, CHOSEN), into the second card of the file
-NLIM    SIC, TXCLK
+NLIM    BB, FORTJ, NLI9
+        SIC, TXCLK
         B, TXCLR
         L(BU,64), TXLIM
         ST(BU,64), TXB
@@ -3745,22 +7054,13 @@ NMCP    SIC, TXCLK
         L(BU,24), USYM
         KI(BU,24), 0
         BAE, NMC4
-        -(BU,24), TBV32
-        ST(BU,24), TXN
-        LV, $8, TXN
+        LV, $8, USYV
         L(BU,12), .20($8)
         KI(BU,12), 0
         BZAE, NMC9
-        LV, $8, SYMCB+2.0
-NMC1    L(BU,24), 1.3($8)
-        K(BU,24), TXN
-        BAE, NMC2
-        L(BU,24), $8
-        K(BU,24), SYMCB+2.32
-        BZAL, NMC9
-        V+I, $8, 1.32
-        B, NMC1
-NMC2    L(BU,64), .2($8)
+        SIC, TXCLK
+        B, NMNAM
+        L(BU,64), 0($8)
         ST(BU,64), TXB+.8
 ! (a zero character punches as a blank does)
 ! the statement, from the print image at the full word after the coded area; a
@@ -3834,6 +7134,23 @@ NMC7    ST(BU,64), TXN
 NMC8    SIC, TXPLK
         B, PTEXT
         B, PUX
+! NMNAM: $8 the first eight characters of the name of the unit in process (USYM):
+! its dictionary entry's, found by the vle it locates.  Not there (a name
+! defined twice): halt 226
+NMNAM   L(BU,24), USYV
+        ST(BU,24), TXN
+        LV, $8, SYMCB+2.0
+NMC1    L(BU,24), 1.3($8)
+        K(BU,24), TXN
+        BAE, NMC2
+        L(BU,24), $8
+        K(BU,24), SYMCB+2.32
+        BZAL, NMC9
+        V+I, $8, 1.32
+        B, NMC1
+NMC2    V+, $8, VB2
+        LV, $7, TXCLK
+        B, 0($7)
 ! TXCLR: the image blank
 TXCLR   LVI, $8, TXB
         LCI, $8, 10
@@ -3845,8 +7162,8 @@ TXC1    ST(BU,64), 0($8)
         B, 0($7)
 ! TXOCT: TXN's last digits at TXP in octal, TXP left after them; $8's count on
 ! entry is how many
-TXOCT   SX, $8, UT2
-        LX, $7, UT2
+TXOCT   SX, $8, TXCT
+        LX, $7, TXCT
         LI(BU,24), 64
         ST(BU,24), UT3
 TXO1    L(BU,24), UT3
@@ -3854,7 +7171,7 @@ TXO1    L(BU,24), UT3
         ST(BU,24), UT3
         C-I, $7, 1
         BZXCZ, TXO1
-        LX, $7, UT2
+        LX, $7, TXCT
 TXO2    LV, $8, VZERO
         L(BU,24), UT3
         ST(BU,24), $8
@@ -3909,8 +7226,18 @@ PNEWO   SIC, PRLK
 ! SLC: with PUNFUL off, an origin card is forced.  On (chart OS): the first
 ! since PUNFUL stores its value; a lower one is not written (halt 223);
 ! a higher one's difference is zeros
+! CHOSEN: an SLC leaves a common; the card in process, with the common's
+! number, goes out first
 PUSLC   LI(BU,1), 0
         ST(BU,1), PRLT
+        L(BU,24), REGP
+        KI(BU,24), 0
+        BAE, PUSL0
+        SIC, PCLK
+        B, PCARD
+        LI(BU,24), 0
+        ST(BU,24), REGP
+PUSL0   SYN, $
         BB, PSUP, PUX
         BZB, PFUL, PUSL2
         LV, $8, POSP
@@ -3951,8 +7278,15 @@ PUSLR   SIC, PCLK
         B, PUX
 ! END: the last card and a branch card; with no address, to 41.8 (N28-1081's
 ! errata).  TLB: the same, and the deck goes on with an origin card
+! CHOSEN: in PUNREL mode no branch card (N28-1081 page 3 says so of END; the
+! loader does not relocate a branch card's address)
 PUEND   BB, PSUP, PUX
         BB, PRLT, PUX
+        BZB, RELP, PUEN1
+        SIC, PCLK
+        B, PCARD
+        B, PUX
+PUEN1   SYN, $
         SIC, PELK
         B, PBRAN
         B, PUX
@@ -3994,6 +7328,16 @@ PUDR0   ST(BU,1), PDRZ
         ST(BU,64), PAT
         +(BU,32), .32($8)
         ST(BU,64), PDEND
+        BZB, RELP, PUDRA
+        L(BU,24), REGP
+        K(BU,24), REGBL
+        BAE, PUX
+        L(BU,64), RIN
+        KI(BU,24), 0
+        BAE, PUDRA
+        SIC, RILK
+        B, RIPUN
+PUDRA   SYN, $
         BZB, PFUL, PUDR2
 ! Boxes 1-2: zeros on the full cards
         BB, PFAQ, PUDR1

@@ -1852,6 +1852,12 @@ run "The whole 7030 STRAP II: cards in, binary cards out; C22-6678-1 p.48 agains
 # The self-hosting is behind the flag SELF (0.6G instructions, the emulator only).
 # Passed on the emulator; not yet run on the Bluespec model.
 run "The 7030 STRAP II with its files on the disk: input, unit files (INTOUT, INTIN) and binary cards, against the host's cards" python3 check_strap2_7030_disk.py
+# ITS LISTING (OEDIT, NAMEIN, OPLIST, GNLOAD, NUNDSY, ERRPRT), against IBM's printed
+# lines: C22-6678-1 p.48, C28-6129 Fig. 3, N28-1081 App. E and MCP p.265 ll.7-8; and
+# the EXT, DR, DDI, SLC and relocation statements in error, against the host.  1.6M
+# instructions.  Injections in the test's header; ALL is every deck, the emulator only.
+# Passed on the emulator; not yet run on the Bluespec model.
+run "The 7030 STRAP II's listing: every line IBM printed of three programs, and an EXT's two lines (docs/strap2_7030_pass2.md)" python3 check_strap2_7030_listing.py
 # THE 7030 STRAP II'S PASS 2 (decks/strap2_7030_pass2.strap, sections A2 and
 # 2 of C22-6729 p.174; docs/strap2_7030_pass2.md), phase by phase: the joined
 # deck from UITER on; check_strap2_7030_p2_lib.py checks the join.  Pass 1 is the

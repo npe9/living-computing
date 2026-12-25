@@ -43,8 +43,8 @@ ERRC, or an endless loop); C: the cards differ or the card file is not whole.
  16 DSKIO: the arc not located                          R
 
 MEASURED 2026-12-24, on the emulator (not yet run on the Bluespec model): the
-suite's run 3.9M instructions.  SELF: 13,589 cards of source, 13,585 units,
-296,252,652 instructions, 921 cards out (GO and LIM among them), each time.
+suite's run 3.9M instructions.  SELF, 2026-12-25: 16,951 cards of source, 16,947
+units, 421,619,554 instructions, 1,147 cards out (GO and LIM among them), each time.
 """
 import os
 import re
@@ -187,7 +187,7 @@ def assemble(img, name, cards):
 
 
 def self_hosting():
-    text = T.disk_text(8, T.DISK)
+    text = T.disk_text(6, T.DISK)
     source = T.pad(deck_cards(text))
     first = T.comrec(T.Image(text))
     made, _mem, _d = assemble(first, "its own source", source)

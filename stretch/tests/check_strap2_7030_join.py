@@ -43,7 +43,26 @@ The control cards and Pass 2a's unknown lengths, C CONTROL, L LATER, U PUNSYM:
  22 PTCNV: 71 columns                                     I C
  23 NADR: an unknown field length's expression not kept   L
  24 PUNSYM passed over                                    U
-Not caught: $10 not kept around VALUE in Pass 1 (nothing of MAIN's is in it
+Relocation, X RELOC1, Y RELOC2, T CHITRAN's T1:
+ 25 PASS1: PUNREL not noticed                             X Y T
+ 26 VALUE: a SYN of a label not counted                   Y
+ 27 VALUE: a DDI or a fixed SYN counted                   Y
+ 28 VALUE: the region of $ not kept                       Y
+ 29 NSTCT: a label's region not stored                    X Y
+ 30 NRELF: a refill field taken as an address             X Y
+ 31 NRELF: a field of two symbols relocated               Y
+ 32 RICOD: a common's number one bit wide                 Y
+ 33 PURI4: rounding kept at an instruction card's start   Y
+ 34 a data card of 736 bits                               Y
+ 35 no loading base                                       X Y
+ 36 blank common's data punched                           Y
+ 37 blank common's DR punched                             X Y
+ 38 GRADD: a tenth name on a card                         Y
+ 39 PUSLC: the common not left                            Y
+ 40 GRFLD: a size not rounded up                          Y
+ 41 PUEND: a branch card in PUNREL mode                   Y T
+Not caught: an instruction card of 756 bits and relocation bits refused (no card
+here comes to just that); $10 not kept around VALUE in Pass 1 (nothing of MAIN's is in it
 there); an op with no fill chain sent to INSERT (it has no field to insert); the
 stream not put back a unit (only a deck of over 1,000 words of binary fills it: ALL
 has them).
@@ -51,6 +70,7 @@ has them).
 RUN.  Without arguments, by run_program.sh (stretch/emu/with_emu.sh
 check_strap2_7030_join.py for the emulator).  With ALL or deck names, on the
 emulator's binary itself: every deck, the counts and the classes of failure;
+FORTRAN, the text of every unit the FORTRAN compiler emits (on the disk);
 DISK=n before them puts the input, the units and the cards on the disk, with unit
 buffers of n arcs (check_strap2_7030_disk.py has the suite's disk run and the
 self-hosting).
@@ -78,7 +98,7 @@ from strap2.a8 import A8
 MODULE = "StretchStrap2x7030JoinTb"
 # word addresses: the card file, under the tables; the input, the vle table,
 # the dictionary, the units
-PUNCH, PUNCHL = 20000, 32600
+PUNCH, PUNCHL = 23600, 32600
 CARDS, VLEA, DICTA, DICTL, UNITA, UNITL = 34200, 48500, 60000, 62050, 62100, 98300
 AREAS = dict(IUFWA="UNITA", IUFLM="UNITL", ISYMBA="DICTA", ISYMLM="DICTL", IVLEA="VLEA",
              CDST="PUNCH", CDLIM="PUNCHL")
@@ -145,7 +165,8 @@ def on_emulator(img, cards, cap=2_000_000_000, timeout=600, dumps=None):
 # COMREC words 8, 10, 11 and 12 (C22-6729 pp.9-10): the first arcs, and unit 11
 ARC = 512
 INARC, OUTARC, FILE1, FILE2 = 1, 600, 4000, 2500
-DISK = dict(VLEA=34000, DICTA=56000, DICTL=60000, UNITA=60000, UNITL=72288, PUNCH=1, PUNCHL=1)
+# (for buffers of six arcs or fewer)
+DISK = dict(VLEA=34000, DICTA=58600, DICTL=62900, UNITA=62900, UNITL=72116, PUNCH=1, PUNCHL=1)
 
 
 def disk_text(arcs, at, snap=()):
@@ -404,7 +425,107 @@ CARD = {c: hollerith.column_bits(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ01234567
 LATERV = {"X1": 6432, "X2": 6496, "X3": 6504, "Y": 6560, "Z": 6624, "IMM": 6688, "P": 12800}
 
 
+# PUNREL's cards (C22-6729 pp.183-188): p.184's example, its (n)s as DR's; then
+# two named commons with data (p.186's example), references to them and to blank
+# common from an address, a second address and a refill field; a VF, whose 25
+# bits put rounding inside a card; a SYN of a label; two location counter symbols
+# in a field (123); an SLC that leaves a common; ORIGIN; more than nine ENTERs
+RELOC1 = """
+         PUNFPC,LAST,COMLAST
+KRUM     ENTER,START
+         PUNCDC
+BLOCK1   COMBLOCK,100
+         PUNREL
+         SLC,0.0
+         DD(BU),1.0
+INPUT    (A*)DD(BU,64,8),INPUT   *
+XSAV     DR(BU),(15)
+START    TI,15,$X1,XSAV
+         SIC,$X15
+         B,INPUT
+         ,A;,A
+         ,B;,B
+         LX,$X14,XW1
+         SIC,$X15;B,$MCP
+         ,$EOJ
+A        DR(N),(10)
+XW1      XW,A,10,XW1
+LAST     SYN,$
+         SLCRCOM
+B        DR(N),(10)
+COMLAST  DR(N),0
+         SLCRCOM,BLOCK1
+C        DR(N),(100)
+         FEND
+"""
+RELOC2 = """
+         PUNFPC,LAST,3.32
+""" + "".join(f"E{k:<8d}ENTER,L{k % 3}\n" for k in range(11)) + """         ENTER,5
+         PUNCDC
+BL1      COMBLOCK,5
+BL2      COMBLOCK,25.1
+BL3      COMBLOCK,7
+         PUNREL
+L0       L(BU,8),JOE+1.3($2)
+L1       XW,JACK,7,JIM
+         XW,JIM,,L0
+L2       BB,JOE,L1
+         VF,JACK
+         LV,$3,L2+$-L0
+         LV,$3,LS
+         LV,$3,FIXED
+         LV,$3,FIVE
+         LV,$3,DEF
+         LV,$3,MID
+         LV,$3,LB
+         T,$2,JACK,JOE
+         CNOP
+         LVI,$2,BL2
+         DD(BU,60),1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+""" + "".join(f"         LV,${k % 5 + 1},JOE+{k}.0\n         B,L{k % 3}\n" for k in range(30)) + "         LV,$1,JOE\n" * 40 + "         NOP\n" * 30 + """
+         DRZ(N),3
+         L(BU),JACK
+LS       SYN,L1+1.0
+FIXED    SYN,L2-L1
+FIVE     SYN,5
+DEF      DDI(BU),6
+         ORIGIN,64.0
+LAST     SYN,$
+         SLCRCOM
+JIM      DR(BU),32
+LB       DD(BU),1
+         SLCRCOM,BL1
+JOE      DD(N),5,10,15,20,25
+MID      SYN,$
+         SLCRCOM,BL2
+JACK     DRZ(N),4
+         DD(BU,8),7
+         SLC,300.0
+         B,L0
+         END
+"""
+
+
+def fortran_units():
+    """[(name, cards)]: the STRAP II text the compiler (strap/fortran4) emits for
+    every program unit of decks/fortran it compiles."""
+    import fortran4
+    out = []
+    for path in sorted(glob.glob(os.path.join(L.DECKS, "fortran", "*.cards"))):
+        with open(path) as fh:
+            lines = [ln.rstrip("\n") for ln in fh]
+        try:
+            units = fortran4.compile_deck(lines)
+        except fortran4.common.CompileError as x:
+            print(f"INFO {os.path.basename(path)} is not compiled: {x}")
+            continue
+        out += [(f"{os.path.basename(path)[:-6]} {u.name}", pad(deck_cards(u.strap))) for u in units]
+    return out
+
+
 def source_cards(name):
+    if name == "T1":                    # CHITRAN's subprogram T1
+        return dict(fortran_units())["ad0646577_chitran T1"]
     if name == "CONTROL":               # cards as punched, column 1 the first
         return pad(CONTROL.strip("\n").split("\n"))
     return pad(deck_cards(source(name)))
@@ -425,7 +546,7 @@ A        B,$
          PUNSYM,A
          END
 """
-SUITE = ["mcpref_example2", "VALUES", "INSTR", "DATA", "CONTROL", "LATER", "BADOP", "PUNSYM"]
+SUITE = ["mcpref_example2", "VALUES", "INSTR", "DATA", "CONTROL", "LATER", "RELOC1", "RELOC2", "T1", "BADOP", "PUNSYM"]
 
 
 def suite_run(cards, module, steps=200_000_000):   # clocks on the model
@@ -540,8 +661,11 @@ def corpus(names, arcs=0):
     img = disk_image(arcs) if arcs else wide_image()
     classes, ok, steps, most, punched, units = collections.defaultdict(list), 0, 0, (0, ""), 0, 0
     for path in names:
-        name = os.path.basename(path)
-        cards = pad(deck_cards(open(path).read()))
+        if isinstance(path, tuple):
+            name, cards = path
+        else:
+            name = os.path.basename(path)
+            cards = pad(deck_cards(open(path).read()))
         try:
             if arcs:
                 mem, n, line, disk = on_disk(img, cards)
@@ -578,6 +702,10 @@ if __name__ == "__main__":
         arcs = 0
         if args[0].startswith("DISK="):
             arcs = int(args.pop(0)[5:])
+        if args == ["FORTRAN"]:
+            corpus(fortran_units(), arcs or 6)
+            L.finish()
+            sys.exit()
         corpus(sorted(p for p in glob.glob(os.path.join(L.DECKS, "*.strap"))
                       if not p.endswith("strap2_7030_pass2.strap")) if args == ["ALL"] else
                [os.path.join(L.DECKS, a) for a in args], arcs)

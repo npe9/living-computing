@@ -330,9 +330,10 @@ def run_iod():
           105 in numbers(["B         REEL,1", card("", "END,0")]), False)
 
 
-run_fig3()
-run_appe()
-run_p48()
-run_iod()
-print("listing: FAILED" if fails else "listing: all passed")
-sys.exit(1 if fails else 0)
+if __name__ == "__main__":
+    run_fig3()
+    run_appe()
+    run_p48()
+    run_iod()
+    print("listing: FAILED" if fails else "listing: all passed")
+    sys.exit(1 if fails else 0)
