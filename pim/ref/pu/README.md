@@ -224,6 +224,8 @@ behind an interlock on the registers and cells they read (row 16), and the
 eop word fetches the next instruction's entry in its own cycle when S has
 its set-up, with no end record (row 21; 2.087 cycles a microinstruction);
 [`readme/f5_pipeline.md`](readme/f5_pipeline.md).
+The yardstick, the pipeline and timing as the design papers give them, with
+the Bluespec's deviations: [`../../docs/pimm_pipeline_spec.md`](../../docs/pimm_pipeline_spec.md).
 
 **U4b (the held WCS in place of `mkPimmExec`'s sequencer).** Stage 1 of
 the staged swap: put_value, put_integer, put_atom and put_nil run on the
