@@ -139,7 +139,7 @@ def run(prog, words, dump, cap=20000000, extra=()):
     return res
 
 
-def run_phase(prog, lines=None, words=None, cap=20000000):
+def run_phase(prog, lines=None, words=None, cap=12000000):
     """One phase over records (lines) or over words at INFILE; (result, lines)."""
     a, b, e = (prog.syms[x] // 64 for x in ('TEXTA', 'TEXTB', 'TEXTE'))
     data = record_words(lines) if lines is not None else words
@@ -329,7 +329,7 @@ def finish():
     return 1 if fails else 0
 
 
-def run_ph3(prog, cards_, first=1, cap=20000000):
+def run_ph3(prog, cards_, first=1, cap=12000000):
     w = card_words(cards_)
     a, b, e = (prog.word(x) for x in ('TEXTA', 'TEXTB', 'TEXTE'))
     words = {a + k: x for k, x in enumerate(w)}
