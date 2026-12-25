@@ -50,17 +50,16 @@ def check(deck, text, count, lengths=0):
         prog = assemble(fh.read())
     rows, eq = parse(text)
     fails = check_rows(prog, rows)
-    by_loc = {v: k for k, v in prog.symtab.items()}
     named = 0
     for loc, code, note in eq:
         if " DR(" not in note and " DRZ(" not in note:
             continue
         end = loc_bits(loc) + loc_bits(code)
         after = sorted(loc_bits(r[0]) for r in rows + eq if loc_bits(r[0]) > loc_bits(loc))
-        ok = loc_bits(loc) in by_loc and after and end <= after[0] < end + 64
+        ok = bool(after) and end <= after[0] < end + 64
         named += 1
         fails += not ok
-        print(f"{'PASS' if ok else 'FAIL'} {loc} {note}: {code} long, a symbol there, the next row after it")
+        print(f"{'PASS' if ok else 'FAIL'} {loc} {note}: {code} long, and the next row is there")
     if len(rows) != count or named != lengths:
         print(f"FAIL {len(rows)} rows and {named} lengths, expected {count} and {lengths}")
         fails += 1

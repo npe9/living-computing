@@ -10,6 +10,7 @@ are on the functional emulator (`emu/`); none has been made on the Bluespec mode
 |---|---|---|---|---|
 | SSIP, JA UA1 | `ja_ua1_ssip.pdf` PDF pp.9-52 | `decks/ssip.strap` | 1,318, 0 differ | runs JB AF1C routines |
 | Loader and tape write, KA UL1 | `ka_ul1_load_and_tape_write_util.pdf` PDF pp.7-18 | `decks/ul1.strap` | 432, 0 differ | loads a punched deck, writes an IPL tape that runs |
+| Maintenance tape control, JA UC1A, and TP LD1, JA UD1A | `ja_uc1a_maintenance_tape.pdf` PDF pp.11-21 | `decks/uc1a.strap` | 450, 0 differ | makes a tape of SSIP and JB AF1C and runs them from it |
 
 How the pages were read: rendered at 200 dpi (scans are 400), the text rows cut
 out of the double-spaced page, deskewed and stacked, two pages a picture, and read
@@ -99,3 +100,42 @@ Not exercised: C, P, T and N cards, skip and zero, the clearing of storage.
 * UL1 clears words 0-31, the switches among them, and then reads the switches. That
   is right on a machine whose word 4 is the panel's keys; in the model a program
   store leaves word 4 zero, so the run sets switch 32 (do not clear).
+
+## 3. The maintenance tape: TP LD1 and its control routine
+
+One listing holds two programs. **TP LD1** (JA UD1A, in 77-540) reads a control card
+and a program's PUNFUL deck, puts branches back to the control routine at the exits
+the card names, and writes both on tape. The **control routine** (JA UC1A, assembled at
+577-760, run at 100-260) heads every record: it reads maintenance switches 0-31, moves
+the tape to a program asked for, types its number and name and starts it; when the
+program takes its exit branch it goes on to the next. The last record rewinds.
+
+`tests/check_uc1a_tape.py` makes a tape of SSIP and JB AF1C (F200-F202), IBM's
+programs 0 and 1, with SSIP's control card as its write-up gives it (exit at 1310.0),
+and compares the reel, 6,365 words, with the records worked out from the listing. Then
+a new machine runs it:
+
+    00. SSIP
+    01. SMFF1C
+    F200
+    F201
+    F202
+    00. SSIP                (the tape has been rewound)
+    01. SMFF1C
+
+    cd stretch/emu; ./with_emu.sh check_uc1a_tape.py
+
+How SSIP is "run" as a program of its own: it is entered at SSW with nothing to do. The
+exit branch has been put in SEN, where SSIP looks for the address of the test that
+called it; so it takes the control routine for the test and returns to it, and stays in
+storage for the programs after it.
+
+The four stand-ins this takes are in the check's header; three of them are findings
+about the model (`model_vs_manual.md` cases 14, 16, 17). Not exercised: going back to an
+earlier program (the model's BACKSPACE BLOCK goes back one word, since it has no
+records on tape), pass counts, manual intervention, updating a tape, tape errors. The
+changes of September 7, 1961 on the form at PDF p.10 are described, not made.
+
+**A by-product for the assembler:** the listing prints the codes of five I/O
+function operations that `strap_asm.py`'s `IO_FUNCTION_OPS` leaves out "until a listing
+prints one": HD 036, ERG 056, WEF 117, ODDNEC 157, BS 176 (all with SEOP).

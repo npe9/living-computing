@@ -1,8 +1,8 @@
 # Where the Bluespec model and the Reference Manual disagree
 
 The specification for the fixes. Written 2026-12-24 by the diagnostics
-stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12, 13 and 14**, all
-against the model (14 and 15 were added 2026-12-25). The list began as the "Manual and model"
+stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12, 13, 14, 16 and 17**, all
+against the model (14 to 17 were added 2026-12-25). The list began as the "Manual and model"
 table of `emu/README.md`, which had been read mostly in OCR text. Every
 passage below was read in the PAGE IMAGE of 22-6530-2 (PDF page = printed
 page + 3).
@@ -35,6 +35,8 @@ cited lines.
 | 13 | SRT of a number whose exponent is minus zero | IBM's random root test; no page says | fix the model |
 | 14 | Unit Ready is lost when a WRITE or READ adopts its control word | page AND IBM's SSIP | fix the model |
 | 15 | a branch to an address below 32 | the page and IBM's SSIP disagree | OPEN |
+| 16 | where a chained INITIAL PROGRAM LOAD starts | page AND IBM's JA UC1A | fix the model |
+| 17 | a console WRITE goes on past its END code | page AND IBM's JA UC1A | fix the model |
 
 The command lines are run from `stretch/emu`; on the model, replace
 `./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
@@ -352,8 +354,8 @@ whatever the program's control word had, nearly always 0, and COPY CONTROL WORD
 says "not ready" from the first WRITE on. The tape channel is right, because
 `readChanCW` replaces the bit there (`StretchIO.bsv` line 1205); the console, the
 reader, the printer and the disk are not. The emulator has the same rule
-(`io.rs`, `cw = Cw(self.read(a2))`), `--manual` too. For bits 19-23 the page and
-the model also differ (they too are to be ignored); no code held here depends on it.
+(`io.rs`, `cw = Cw(self.read(a2))`), `--manual` too. Bits 19-23 differ too: they are
+to be ignored, and the model keeps them.
 
 **IBM's code decides it.** SSIP copies the console's control word before every
 message and isolates bit 18 by shifting ("LEFT SHIFT ONE, TO GET UNIT READY
@@ -364,6 +366,13 @@ model's rule SSIP types its first message and no other.
 
     ./run_deck.py ../decks/mvm_unit_ready.strap MvmReady A:2240=1 B:2241=1 C:2242=1
     ./with_emu.sh check_ssip_run.py        # its last line
+
+**So does JA UC1A, for bits 19-23 as well.** Its tape writing program, when the card
+reader runs out in the middle of a READ, copies the channel's control word, waits
+for the operator, RELEASEs the channel and goes on with `RD(SEOP),RDR,CWTEM`, CWTEM
+being the copy with End Exception and Channel Signal on in it (PDF p.16,
+433.40-437.40). A machine that kept them would see End Exception again after a good
+READ. `tests/check_uc1a_tape.py` has a patch at 437.40 for it.
 
 Observed: B is 0. `check_ssip_run.py` sets bit 18 in SSIP's own four control
 words to get past this; drop `control_word_ready()` with the fix.
@@ -393,6 +402,47 @@ halts in SSIP may be bypass" when that switch is off, PDF p.3); or the branch wa
 taken and the processor sat at location 0; or the machine of February 1961 did not
 yet do what the manual of 1961 and later says. R23-9694 (OCR, "6.2.1") adds only
 "Instructions cannot be executed from location 0".
+
+## 16. Where a chained INITIAL PROGRAM LOAD starts
+
+**Page.** p.126 (PDF 129), step 5: "The computer, upon receipt of the initial-start
+signal, fetches and executes the instruction in the location specified by the data
+word address field of the control word in core storage location 4." Location 4 holds
+the first word read (step 3), whatever control words follow it in a chain.
+
+**Model.** `StretchCore.bsv` line 2284, `if (iplActive) iplEntry <= n.dataAddr`, runs
+at every refill, so a chained load starts at its LAST control word's address. The
+emulator is the same (`io.rs`, `x.ipl = Some(cw.addr())`). The remark at `iplEntry`
+describes one refill, the case the model was tried with.
+
+**IBM's code decides it.** Every record of the maintenance tape begins with
+`CW(CCR),64.,RL-1,CW2-CW1+64.` (JA UC1A, PDF p.19, 577.0): it loads the control
+routine at 100(8) and chains to the program's own control word. "Each record on the
+Maintenance Tape consists of the control routine and the maintenance program, and is
+of the IPL format" (PDF p.6), and the control routine must be entered first, at its
+BD. On the model the program is entered instead.
+
+    ./with_emu.sh check_uc1a_tape.py       # its FINDING line
+
+The fix is to take the address at the first refill only. The check goes round it
+with a starter that reads the record as IBM's own routine reads the next one.
+
+## 17. A console WRITE goes on past its END code
+
+**Page.** p.156 (PDF 159): "In the single-block mode the end code causes the WRITE
+operation to be terminated with an end-of-operation regardless of whether or not the
+word count has reached zero."
+
+**Model.** Not built; `docs/console.md` 1.6 says so and what pins would move. The
+emulator is the same.
+
+**IBM's code needs it.** JA UC1A types each program's number and name with
+`CW(CR),$-CW1+65.` (PDF p.20, 751.0), a count of zero: 2^18 words, ended by the FE
+after the name. `check_uc1a_tape.py` gives its running copy a count.
+
+    ./run_deck.py ../decks/mvm_console_end.strap MvmConEnd A:2240=3 B:2241=0
+
+Observed: A is 0, all eight words were taken.
 
 ## For the emulator
 

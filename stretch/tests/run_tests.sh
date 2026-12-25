@@ -10626,6 +10626,15 @@ run "KA UL1 loads a punched deck, writes an IPL tape; the tape is IPLed" python3
 # One FINDING line is expected.  Run on the functional emulator only as of 2026-12-25.
 # INJECTION RECORD: the test's end.
 rm -f "$BSV_DIR"/StretchUl1TapeTb.bsv
+run "JA UC1A, maintenance tape control and TP LD1, whole listing (encoding)" python3 verify_uc1a_listing.py
+# 450 rows, 0 differing.
+run "TP LD1 makes a maintenance tape; its control routine runs SSIP and JB AF1C from it" python3 check_uc1a_tape.py
+# IBM's four programs together: decks/uc1a.strap writes SSIP and F200-F202 on a
+# reel, 6,365 words compared, and the control routine at the head of each record
+# loads and runs them in turn.  The bench refills the reader 192 times.  One
+# FINDING line is expected (docs/model_vs_manual.md case 16; the stand-ins for cases
+# 14 and 17 are in the header).  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
 # supervisor.  Its listing is PDF pp.7-52, 1-up fanfold with NO printed
