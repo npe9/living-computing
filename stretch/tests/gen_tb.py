@@ -12,6 +12,7 @@ to trip the write-conflict issues recorded in bsv/README.md
 register rather than mkAutoFSM/StmtFSM).
 """
 
+import re
 import sys
 
 from strap_asm import assemble, AssemblerError
@@ -691,6 +692,8 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     # behind busy memory units.
     check_phase0 = run_phase + 1
     for i, (label, addr_expr, expected) in enumerate(checks):
+        # 0o4300, as stretch/emu/run_deck.py takes it, is 'o4300 in BSV.
+        addr_expr = re.sub(r"\b0o(?=[0-7])", "'o", addr_expr)
         req_phase = check_phase0 + 2 * i
         resp_phase = req_phase + 1
         lines.append(f"  rule checkReq{i} (phase == {req_phase});")
