@@ -21,3 +21,8 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             Figs 1, 2, 4 + Table 1 redrawn (2x overlays within about 3 px; every label read by eye); Fig 3 (chip plot) is a marked scan crop. 0 listings.
             Planted faults: 3/4 caught (word moved: wpcheck; body digit: NUMBER? only; table digit: BREAK+NUMBER?);
             the Fig 2 MAR/MDR label swap is caught by neither checker.
+2026-12-25  figcheck.py: figure-label check (Vision on 600-dpi crops of scan and output, words + positions; accepted flags and
+            the output's own words kept in <doc>/figlabels_baseline.tsv). Baselines: TM-0858 90, TM-0862 49, TR-0659 20 flags.
+            4/4 planted label faults caught (MAR/MDR swaps in TM-0858 and TM-0862, a 60/65 nsec swap in TR-0659 Table 3,
+            "Ruoter" in TR-0659 Fig 2). First runs found the TR-0659 Table 1 note 0.75 in left of the print (fixed), and the
+            crops showed a missing arrow in TM-0862 Fig 3 (drawn).
