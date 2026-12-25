@@ -165,6 +165,13 @@ the patch reversed and the file compared with its copy):
           stops ('KeyError ... a memory cell never written') in the
           junk/2 profile: 15 FAIL, from mk/ 2 on.
 
+  Intermittent, OBSERVED 2026-12-25: on a loaded machine prof can FAIL at
+  p5's 'profiling_rejected,info({1,0},1,0,' alone.  p5 sends its second
+  `profile` hoping node 1 has not yet answered the first; the PEs are OS
+  threads, and when node 1 is first the second is accepted, as it should
+  be.  With 3 other processes busy on 4 cores: 2 of 16 runs at 091af5ee,
+  1 of 16 with rows 10 and 33 added.  Run the case again alone.
+
 Rows 11, 12, 37, 43 and 44 (2026-12-24; docs/shell_probe_2026-12-24_rows11-44/,
 whose README has the held sources):
   clock    row 11, at the Listener with clk.kl1: a timer's get_date_time
