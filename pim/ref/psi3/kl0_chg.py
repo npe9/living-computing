@@ -98,6 +98,7 @@ LO_BASE, LO_MAX, LO_RUN, LO_RUNPCB = 0x05, 0x2b, 0x27, 0x1e
 # the low words chgPROC reads (MEASURED, --census) besides [5] [1e] [27] [2b]
 LO_READ = (0x00, 0x0f) + tuple(range(0x10, 0x17)) + tuple(range(0x30, 0x3b)) + tuple(range(0x40, 0x49))
 # the low words the held restore loads from the PCB: (low word, PCB word)
+HEAPFREE_LO = 0x32
 LO_RESTORED = ((0x10, 0xe0),) + tuple((0x11 + k, 0x76 + k) for k in range(6)) + \
     tuple((0x30 + k, k) for k in range(8))
 R5_WORDS = (0x7b7d, 0x7b81, 0x7b83, 0x7b85, 0x7b87, 0x7b89, 0x7b8b, 0x7b8d)
@@ -281,8 +282,9 @@ def lay_pcb(lock, n, regs, pos):
     for i in range(32):
         if i in an and not K.PU.is_stale(an[i]):
             lo[b + 0x40 + i + ('chg_pcb_offset' in K.INJ)] = an[i]
-    for k, reg in ((0x60, 0x10), (0x61, 0x11), (0x62, 0x12), (0x63, 0x13), (0x64, 0x14), (0x65, 0x15),
-                   (0x67, 0x17), (0x68, 0x18), (0x69, 0x19), (0x73, 0x1a), (0x6a, 0x1e)):
+    for k, reg in ((0x60, 0x10), (0x61, 0x11), (0x62 + 4 * ('chg_r_offset' in K.INJ), 0x12), (0x63, 0x13), (0x64, 0x14), (0x65, 0x15),
+                   (0x67, 0x17), (0x68, 0x18), (0x69, 0x19), (0x73, 0x1a),
+                   (0x6a, 0x1e)):
         v = r.get(reg)
         if v is not None and not K.PU.is_stale(v):
             lo[b + k] = v
@@ -293,7 +295,7 @@ def lay_pcb(lock, n, regs, pos):
     v = w.get(0x1d)
     if v is not None and not K.PU.is_stale(v):
         lo[b + 0x6c] = v
-    lo[b + 0x70] = (K.CADR, pos)
+    lo[b + 0x70] = (K.CADR, pos + ('chg_pc_off' in K.INJ))
     for k, reg in ((0xe2, 0x02), (0xe4, 0x1d), (0xe6, 0x1f)):
         v = r.get(reg)
         if v is not None and not K.PU.is_stale(v):
@@ -308,9 +310,9 @@ def lay_live_low(lo, b):
     process went on with the count it had when it left (MEASURED before the
     fix: the 4th and 6th switches put [32] back by 105 and 72 words)."""
     import kl0_count as K
-    if 'chg_low_unlaid' in K.INJ:
-        return
     for a, k in LO_RESTORED:
+        if a == HEAPFREE_LO and 'chg_low_unlaid' in K.INJ:
+            continue                # injection: [32] not laid
         v = lo.get(a, (K.INT, 0))
         lo[b + k] = (K.INT, v[1]) if a == 0x10 else v
     lo[b] = (lo[b][0], lo[b][1] & ~MADE if 'chg_made_off' in K.INJ else lo[b][1] | MADE)

@@ -2610,7 +2610,8 @@ def injections():
             # fifteenth milestone: change_process (kl0_chg)
             'kernel_chg_off', 'chg_sblt_off', 'chg_r1_off', 'chg_r2_off', 'chg_r3_off', 'chg_r4_off',
             'chg_r5_jump', 'chg_r6_off', 'chg_r6read_off', 'chg_r8_off', 'chg_made_off',
-            'chg_pcb_offset', 'chg_heap_unlaid', 'chg_low_unlaid', 'chg_opreg'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'chg_pcb_offset', 'chg_heap_unlaid', 'chg_low_unlaid', 'chg_opreg', 'chg_pc_off',
+            'chg_r_offset'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 

@@ -2732,8 +2732,20 @@ those two are the real save-then-restore round trips. R1b / R1c and the
 low words are laid by the harness and compared with the live values, so
 they check the restore's offsets, not the values. R07 takes word 74, the
 save's R0e: not compared, the held value kept (INFERENCE: R0e and R07
-are both the argument-register mask). The idle interrupt, the sub-machines
-and the program end still switch with `Lock.switch`.
+are both the argument-register mask). At the first resume (the 4th
+switch) the held restore gave R07 = (0, 3) where the context had (0, 0):
+kept, and the boot stays equal (owner question 6). A1f holds the operand
+N when the save runs, so its saved image is N; it is left out of the
+comparison and put back from the context (OURS). The idle interrupt, the
+sub-machines and the program end still switch with `Lock.switch`.
+
+The 6th switch (instruction 31,606) follows process 4's exit (30,543)
+and the idle interrupt, both on `Lock.switch`. Its save writes the
+registers of the context running then (the lock's sixth context, after
+the interrupt) into PCB 4, the exited process's ([27] is still 4, as no
+chgPROC ran at the exit). Process 4 never runs again, so nothing reads
+them; at the exit chgPROC is not run (kl0.py's `exit` ends the process
+without `switch_to` until the interrupt's dispatch).
 
 Found on the way: without laying the live [32] (the heap's free words)
 into the incoming PCB, the two resumes put [32] back by 105 and 72 words
@@ -2778,16 +2790,20 @@ kl0_count (`--summary NAME`; the counted boot's line and the census's):
 | `chg_made_off` | PCB word 0 bit 29 cleared | caught: 682c code 0x18 at the first switch |
 | `chg_pcb_offset` | a new PCB's A registers laid one word late | caught: Diff, the restore loaded A00 (0, 0), the context has {0d, ...} |
 | `chg_heap_unlaid` | the heap cell not laid | caught: Gap at 7a9a, a read of memory never written |
-| `chg_low_unlaid` | the live low words not laid into the PCB | caught: 682c code 0x18 (word 0 not laid) |
+| `chg_low_unlaid` | the live [32] not laid into the incoming PCB (word 0, 1 and the rest laid) | caught: Diff at the first switch, the restore loaded low [32] (0, 0), it was 16776925 |
 | `chg_opreg` | the cell names A1e, N is in A1f | caught: 682c code 4 (N above [2b]) |
+| `chg_pc_off` | a new PCB's word 70 one past the step | caught: Diff at the first switch, the held words go on at 24000064, the context at 24000063 |
+| `chg_r_offset` | a new PCB's R12 laid at word 66, not 62 | caught: Diff at the first switch, the restore loaded R12 (0, 0), the context has {06, c0000000} |
 
 r7's injection (`chg_r7_off`) changed nothing and the reading was
 dropped (above). All are "caught by our cells": the switch's cell and
 the census's PU state are OURS.
 
 kl0_count, the full table (`--inject`, re-run 2026-12-24 on this
-milestone's code): **83 injections, 71 caught** (fourteenth: 68, 55).
-The 15 above are the new ones, all caught. The other 68 keep their
+milestone's code at 8f0780a1): **83 injections, 71 caught** (fourteenth:
+68, 55); with `chg_pc_off` and `chg_r_offset`, added after that run and
+run by `--summary` only (the hooks are inert unless named), 85 and 73.
+The 17 above are the new ones, all caught. The other 68 keep their
 outcome, none lost, and one is gained: `rule:DR_SEL_WRBF_WORDS` (NOT
 CAUGHT before) now changes the census's save line (chgPROC's WRBF DR
 reads). Not caught (12): eq_value_only, rule:carry, sra, alf_eq, alf_lz,
@@ -2822,7 +2838,11 @@ unchanged (no held census method calls blt 99).
    the harness lays a new process's PCB itself. Recommendation: run
    crePROC for the 5 first runs at the step-3 milestone, so no PCB is
    laid by hand.
-
+6. **R07 at a resume**: the held restore loads PCB word 74, which the
+   save fills from R0e, into R07; at the 4th switch that gave (0, 3) for
+   a context whose R07 was (0, 0). Kept, not compared. Recommendation:
+   accept R07 := the saved R0e as the held words' rule (INFERENCE), and
+   compare R07 with the context's R0e at the step-3 milestone.
 
 ## INFERENCE list
 
