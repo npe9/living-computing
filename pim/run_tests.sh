@@ -80,6 +80,7 @@ python3 ref/psi3/sysidat.py --injections
 python3 ref/psi3/kl0_check.py --suite
 python3 ref/psi3/kl0_check.py --injections --check
 python3 ref/psi3/kl0_count.py --check
+python3 ref/psi3/kl0_chg.py --check
 echo "=== F3 families (A) and (B): the integer, vector and string built-ins on the held words from SYNTHETIC pre-states (ref/pu/synth_check.py) ==="
 python3 ref/pu/synth_check.py --suite
 echo "=== F3 family (D): the SCSI built-ins (scsi_init, scsi_where, scsi_command, scsi_abort, scsi_reset, scsi_bus_reset) on the held words from SYNTHETIC pre-states (ref/pu/synth_scsi.py) ==="

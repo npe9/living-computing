@@ -57,6 +57,7 @@ import sysidat           # noqa: E402
 PIM = K0.PIM
 sys.path.insert(0, os.path.join(PIM, 'psi'))
 import kl0               # noqa: E402
+import kl0_chg           # noqa: E402
 
 MAR1, MAR2, MDR1, MDR2, XR = mekbn.MAR1, mekbn.MAR2, mekbn.MDR1, mekbn.MDR2, mekbn.XR
 M32 = 0xffffffff
@@ -311,6 +312,7 @@ class CPU(K0.KL0PU):
 
     def __init__(self):
         install_rules()
+        kl0_chg.install()
         K0.KL0PU.__init__(self)
         self.scoped = ()        # install_rules emptied ref/pu's image-2 scopes
         self.mem = Mem()
@@ -359,6 +361,16 @@ class CPU(K0.KL0PU):
         return K0.KL0PU.alu(self, upc, x, old)
 
     def evaluate(self, upc):
+        if kl0_chg.CHG_ON[0]:
+            return kl0_chg.evaluate(self, upc, CPU.evaluate_plain)
+        return self.evaluate_plain(upc)
+
+    def read_dr(self, upc):
+        if kl0_chg.CHG_ON[0]:
+            return kl0_chg.read_dr(self, upc, K0.KL0PU.read_dr)
+        return K0.KL0PU.read_dr(self, upc)
+
+    def evaluate_plain(self, upc):
         x = self.held[upc]
         f = mekbn.field
         mc2 = None
@@ -851,6 +863,12 @@ S_BLT = {0x1e: _size,
          0x05: _one, 0x06: _one, 0xe0: _jump1, 0xe1: _jump1, 0xe2: _jump1, 0xe3: _jump1, 0xe4: _jump1,
          0xe5: _jump1, 0xe6: _jump1, 0xe7: _jump1, 0xeb: _jump1, 0xe8: _case1, 0xe9: _case1, 0xea: _case1,
          0xf0: _ident, 0xf2: _ident, 0xf1: _ident, 0xf3: _ident, 0xf4: _order, 0xf5: _order}
+# F6 fifteenth: chgPROC (blt 99) has stFRST's / stSCND's S stage (_vec1):
+# decode entry 199 equals 129 and 12a in every routing field (ACF 5, DFF 0,
+# ODPF 0, OS1F 0, OS2F 0, ODSF 1, TDPF 0, EMO1 0; EMO2 11 against 18 and
+# the start differ: `sysidat.py --row 199`), and its first words read the
+# operand in MAR1 (4593 MDR1 := MAR1, 4595 tests its tag).  INFERENCE
+S_BLT[0x99] = _vec1
 
 
 # --------------------------------------------------------------------------
@@ -906,6 +924,10 @@ class Lock(object):
         self.ctx_made = self.deepened = self.chains = 0
         self.upcs = set()
         self.where = ''
+        # F6 fifteenth: change_process at the boot's process switches (kl0_chg)
+        self.chg = self.chg_words = self.chg_kept = 0
+        self.chg_upcs = set()
+        self.chg_pending = None
 
     # -- addresses -----------------------------------------------------------
     def atom(self, a):
@@ -2011,7 +2033,10 @@ def syn_step(self, m, code, off, at):
     def cell(v, pos=at):
         return self.cellrun(pos, (0x20, v), ours=True)
     if self.ctx.trail is not m.trail:
-        # a process switch (Python): the other context goes on
+        # a process switch (Python): the other context goes on; under
+        # KERNEL_CHG on the held chgPROC (F6 fifteenth, kl0_chg.switch)
+        if self.chg_pending is not None:
+            return kl0_chg.switch(self, m, at)
         self.enter(m)
         if self.pos != self.addr(m.pc):
             self.pos = self.addr(m.pc)
@@ -2234,12 +2259,23 @@ class Counted(dict):
 
 _SOLVE, _SOLVE_SEND = kl0.Machine.solve, kl0.Machine.solve_send
 _FAIL, _ENTER, _DISPATCH = kl0.Machine.fail, kl0.Machine.enter_pred, kl0.Machine.dispatch
+_SWITCH_TO = kl0.Machine.switch_to
+
+
+def _switch_to(self, nxt):
+    """kl0.py's dispatcher gives the processor to NXT (Python): under
+    KERNEL_CHG the lock runs the held chgPROC for it at the step's end."""
+    lock = LOCK[0]
+    if lock is not None and kl0_chg.KERNEL_CHG[0]:
+        lock.chg_pending = (self.running_process(), nxt, id(nxt) not in self.saved)
+    return _SWITCH_TO(self, nxt)
 
 
 def attach(lock):
     LOCK[0] = lock
     M = kl0.Machine
     M.solve, M.solve_send, M.fail, M.enter_pred, M.dispatch = _solve, _solve_send, _fail, _enter_pred, _dispatch
+    M.switch_to = _switch_to
     K0.UNIFY_WRITE_WORDS = uw_words()
 
 
@@ -2265,6 +2301,7 @@ def run_simpos(limit=None, ahead=False):
     lock = Lock(ahead=ahead, limit=limit)
     attach(lock)
     kl0.KERNEL_NEW[0] = 'kernel_new_off' not in INJ
+    kl0_chg.KERNEL_CHG[0] = 'kernel_chg_off' not in INJ
     S_BLT[0x1e] = _nwobj_swapped if 'nwobj_operands_swapped' in INJ else _size
 
     def exchange(out):
@@ -2279,6 +2316,7 @@ def run_simpos(limit=None, ahead=False):
         why = '%s: %s' % (type(e).__name__, e)
     finally:
         kl0.KERNEL_NEW[0] = False
+        kl0_chg.KERNEL_CHG[0] = False
     LOCK[0] = None
     return lock, why, idle
 
@@ -2487,13 +2525,15 @@ def summary(which='all'):
     if which != 'held':
         k, why, idle = run_simpos()
         out.append('our recreated SIMPOS: %d instructions of %d kinds, %d held words, %d distinct; combined steps %d;'
-                   ' Python models %d; the kernel\'s new %d; stores refused %d; every clause %d; quiet at %s; %s' % (
+                   ' Python models %d; the kernel\'s new %d; change_process %d (%d held words, %d distinct, %d'
+                   ' registers kept); stores refused %d; every clause %d; quiet at %s; %s' % (
                        k.n, len(k.kinds), k.words, len(k.upcs), sum(k.ours.values()), sum(k.models.values()),
-                       k.knew, sum(k.refused.values()), k.chains, ' '.join(str(i[0]) for i in idle), why[:230]))
+                       k.knew, k.chg, k.chg_words, len(k.chg_upcs), k.chg_kept, sum(k.refused.values()), k.chains,
+                       ' '.join(str(i[0]) for i in idle), why[:230]))
     return out
 
 
-# --check, 2026-12-20; the SIMPOS line 2026-12-22 (the kernel's new, F6 fourteenth)
+# --check, 2026-12-20; the SIMPOS line 2026-12-24 (change_process, F6 fifteenth)
 PINS = [
     'paragraph##predicate_bottom_icon draw_box/7: returns a list of 6; 109 instructions, 13 kinds, 195 '
     'held words, 28 distinct',
@@ -2509,8 +2549,9 @@ PINS = [
     '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
     'distinct; 192 stores refused',
     'our recreated SIMPOS: 71293 instructions of 104 kinds, 335381 held words, 982 distinct; combined '
-    'steps 1276; Python models 649; the kernel\'s new 88; stores refused 0; every clause 1; quiet at '
-    '30543 71293; would suspend: no process is ready: <simpos##process> is suspended',
+    'steps 1276; Python models 649; the kernel\'s new 88; change_process 7 (5398 held words, 279 distinct, '
+    '336 registers kept); stores refused 0; every clause 1; quiet at 30543 71293; would suspend: no process '
+    'is ready: <simpos##process> is suspended',
 ]
 
 
