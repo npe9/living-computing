@@ -61,3 +61,8 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             scan crops). All lines and pages as printed; page shifts under 1 pt; figcheck 0 NEW against its tesseract baseline.
             Planted faults 4/4 caught. Checksums in MANIFEST.tsv; outputs in the private repo.
             figcheck.py ported to Linux; rtcheck.py reports page shift and reads columns in its number pass.
+2026-12-25  TR-0799 checked (24 pp), cloud session on Linux. 0.6 h wall clock (21:36-22:10 UTC) = 0.025 h/page, with two
+            helper agents on figures. Line-placed text (textlines.py, new) + picture-environment figures and tables; two
+            scan crops (photographs). Page translation <= 0.48 pt on all 24 pages. Planted faults: 4/4 caught after an
+            rtcheck.py fix (a short word moved across a justified break had passed). figcheck.py not run (Linux port
+            branch not on the remote); labels read by eye. Output sha256 034c9157fb2e71999d2ce6c0df20f23b9ebabe731231c14cd981a1b23c2629e5. Outputs in the private repo.

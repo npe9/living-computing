@@ -235,8 +235,10 @@ def classify(sb, ob, T, tol):
             (ts[0] == to[0] and ts[-1] == to[-1]) or
             (tok_eq(ts[0], to[0]) and tok_eq(ts[-1], to[-1]) and abs(dx1) <= 3 * tol) or
             # short end tokens ("I/0" for "I/O", "Al" for "AI"): accept when the
-            # whole line agrees and both edges are where they should be
-            (r >= 0.95 and abs(dx0) <= tol and abs(dx1) <= tol))
+            # whole line agrees, both edges are where they should be and no
+            # word was gained or lost (a short word moved to the next line of
+            # a justified paragraph keeps the edges)
+            (r >= 0.95 and len(ts) == len(to) and abs(dx0) <= tol and abs(dx1) <= tol))
         if r >= 0.90 and ends:
             st = "MATCH" if max(abs(dx0), abs(dx1), abs(dy)) <= tol else "POS"
         elif r >= 0.75 and not ends:
