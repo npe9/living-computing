@@ -1842,8 +1842,9 @@ module mkStretchCore(StretchCore);
   // operation is completed".  st.execOpOn is set at the operation's
   // dispatch (mkEBox.start) and is still on when it, its transfer and its
   // index write are done: that is the boundary (xEnd).  If no masked
-  // indicator is on, rl_exec_end takes the flag down and, but for the
-  // clock it holds rl_prepare while disabled, nothing happens.  If one is,
+  // indicator is on, rl_exec_end takes the flag down and nothing else
+  // happens: no clock is lost, and rl_exec_over has already ended the
+  // monitoring for whatever is dispatched in this clock.  If one is,
   // rl_prepare waits for the interrupt latch (xSeen: one clock, so the
   // latch has seen the operation's own indicators) and rl_interrupt takes
   // that one interruption, the enable bit untouched.
@@ -1861,10 +1862,11 @@ module mkStretchCore(StretchCore);
                      && !armStoreRetire
                      && (!resumeReady || yieldToPrepare) && (!headReady || (armRemoveBase && !armRemove))   // removal held by intWin only
                      && !armInterrupt;
-  // The end of an execution operation, disabled, holds rl_prepare (xEnd).
+  // An interruption wanted at the end of an execution operation, disabled,
+  // holds rl_prepare (xWant); with none wanted no clock is lost.
   // The levels the operation still owes are loaded first (an EXIC's store
   // levels, rl_ilev_extra): the interruption waits for them to drain.
-  Bool armExecHold = armPrepareSlot && xEnd && !st.irqEnabled() && !(ilevOwed != 0 && !laFull);
+  Bool armExecHold = armPrepareSlot && xWant && !(ilevOwed != 0 && !laFull);
   Bool armPrepareBase = armPrepareSlot && !armExecHold;
   // AN OWED I-BOX LEVEL (iboxMultiLevels, the note at iboxExtraLevels) is
   // loaded in rl_prepare's place: the I-box is still loading the
@@ -3049,6 +3051,10 @@ module mkStretchCore(StretchCore);
   endrule
 
   // The boundary's flags (xEnd's note).  Not an arm: it runs beside them.
+  rule rl_exec_over (running && xEnd);
+    st.execOpOver;
+  endrule
+
   rule rl_exec_end (running && xEnd);
     if (xWant && !armInterrupt) xSeen <= True;
     else begin

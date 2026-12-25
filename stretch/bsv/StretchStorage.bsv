@@ -77,6 +77,9 @@ interface StretchStorage;
   method Action execOpBegin();   // wins over execOpEnd in the same clock
   method Action execOpEnd();
   method Bool   execOpOn();
+  // execOpOver: in the clock after its last one, so that the next instruction,
+  // which may be dispatched in that clock, is not monitored for it.
+  method Action execOpOver();
   method Bool   monitoring();
   method Maybe#(Tuple2#(Bit#(6), WordAddr)) interruptDueAny();
 
@@ -621,6 +624,7 @@ module mkStretchStorage(StretchStorage);
   // start wins over the last one's end.
   PulseWire  xopOn   <- mkPulseWire;
   PulseWire  xopOff  <- mkPulseWire;
+  PulseWire  xopOver <- mkPulseWire;
   rule execOpCommit (xopOn || xopOff);
     execOp <= xopOn;
   endrule
@@ -1341,7 +1345,10 @@ module mkStretchStorage(StretchStorage);
     xopOff.send();
   endmethod
   method Bool execOpOn() = execOp;
-  method Bool monitoring() = irqEn || (execOpExceptions && execOp);
+  method Action execOpOver();
+    xopOver.send();
+  endmethod
+  method Bool monitoring() = irqEn || (execOpExceptions && execOp && !xopOver);
   method Maybe#(Tuple2#(Bit#(6), WordAddr)) interruptDueAny() = intAnyReg;
   method Bool ioReportReady() =
     irqEn && (indicators & ioStatusMask) == 0;

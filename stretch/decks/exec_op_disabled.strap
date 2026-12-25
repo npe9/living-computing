@@ -19,8 +19,8 @@
 ! Case 4: EXIC of an EXIC whose own (second-level) counter lies in the
 !   area: DS, entry 19; the outer counter stepped, the inner not.
 ! Then, no interruption: an EXIC whose FIRST-level counter lies in the area
-!   runs its subject (X8 1) and steps the counter (PSIP); a plain load from
-!   the area, not under EX, raises no DF.
+!   runs its subject (X8 1) and steps the counter (PSIP); an LX ($X14) and
+!   a plain load from the area, not under EX, raise no DF (SAVEI).
 ! Case 5, 6: PG0 and PG1 (41, 42) masked on and set.  EX of a NOP:
 !   entry 41, with 42 still on (its saved word); X9 is then set by the
 !   program, 42 inert; a second EX: entry 42.
@@ -60,6 +60,8 @@ C4      NOP
         B,   $                       ! hang: no interruption
 C5      NOP
         EXIC, PSIP                   ! first-level counter: not monitored
+        LX,  $X14, PROTD             ! not an execution operation: the next
+                                     !   instruction, not monitored
         L(BU,64), PROTD              ! not an execution operation
         NOP
         TI,1, $IND, SAVEI
@@ -113,9 +115,9 @@ H41     LVI, $X1, 41.0
 H42     LVI, $X1, 42.0
         B,   COMM
         SLC, (8)6400.0
-RET     DD, 0
-SAVEI   DD, 0
-PSI4    DD, 0
+RET     DD(BU,64), 0
+SAVEI   DD(BU,64), 0
+PSI4    DD(BU,64), 0
 DATA    DD(BU,64), 1
         SLC, (8)6420.0
 RN      DRZ(BU,64), 12               ! the entry taken
@@ -137,9 +139,9 @@ PSIP    B,   SUBP                    ! bits 0-18 = SUBP
 PSIQ    B,   SUBP
         BEW, SUBP
         SLC, (8)6610.0
-ABOVE   DD, 0
+ABOVE   DD(BU,64), 0
         SLC, (8)7000.0
-TBL     DD, 0
+TBL     DD(BU,64), 0
         SLC, (8)7023.0
         SIC, RET
         BD,  H19

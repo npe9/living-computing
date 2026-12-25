@@ -13896,22 +13896,25 @@ run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" .
 #     record, ... (the EXIC at PSIP interrupts, and the handler runs away)
 #   an EX subject's IF not stopped before the fetch -> MEMREADS 146 alone
 #     (execute() suppresses it all the same, one fetch later)
+#   (the five above before the LX was added; since then also)
+#   the monitoring kept for the clock after the operation (execOpOver) ->
+#     x14, savei, rn4, ri4, rn5, ri5, CYCLES, MEMREADS
 run "EX/EXIC WHILE DISABLED: MONITORED, AND INTERRUPTIBLE AT THE END (Ref. Man. p.50)" ./run_program.sh ../decks/exec_op_disabled.strap StretchExDisTb \
-    "PC=4283" "CYCLES=2448+-0" "MEMREADS=145" \
+    "PC=4284" "CYCLES=2487+-0" "MEMREADS=159" \
     "rn0:3344=0x5400000000000" "rr0:3356=0x212400000000000" "ri0:3368=0x9000" \
     "rn1:3345=0x5000000000000" "rr1:3357=0x212c00000000000" "ri1:3369=0x9000" \
     "rn2:3346=0x4c00000000000" "rr2:3358=0x213400000000000" "ri2:3370=0x9000" \
     "rn3:3347=0x4c00000000000" "rr3:3359=0x213c00000000000" "ri3:3371=0x9000" \
-    "rn4:3348=0xa400000000000" "rr4:3360=0x216400000000000" "ri4:3372=0x209020" \
-    "rn5:3349=0xa800000000000" "rr5:3361=0x217200000000000" "ri5:3373=0x9020" \
+    "rn4:3348=0xa400000000000" "rr4:3360=0x216600000000000" "ri4:3372=0x209020" \
+    "rn5:3349=0xa800000000000" "rr5:3361=0x217400000000000" "ri5:3373=0x9020" \
     "rn6:3350=0x0" "rr6:3362=0x0" "ri6:3374=0x0" \
     "rn7:3351=0x0" "rr7:3363=0x0" "ri7:3375=0x0" \
     "rn8:3352=0x0" "rr8:3364=0x0" "ri8:3376=0x0" \
     "rn9:3353=0x0" "rr9:3365=0x0" "ri9:3377=0x0" \
     "rn10:3354=0x0" "rr10:3366=0x0" "ri10:3378=0x0" \
     "rn11:3355=0x0" "rr11:3367=0x0" "ri11:3379=0x0" \
-    "savei:3329=0x9020" "psi4:3330=0x350a00000000000" "psip:3458=0x352280003521000" "psiq:3459=0x352080003521000" \
-    "protd:3457=5" "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0"
+    "savei:3329=0xa020" "psi4:3330=0x350a00000000000" "psip:3458=0x352280003521000" "psiq:3459=0x352080003521000" \
+    "protd:3457=5" "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0" "x14:30=5"
 
 # IBM's own test of the same two exceptions, its rows unchanged (routine
 # 1262 TEST 1CA, 1CB, 2CA, 2CB).  A failing test halts at PC 1416.
