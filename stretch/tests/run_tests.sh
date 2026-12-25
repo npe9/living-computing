@@ -420,7 +420,17 @@ run "Storage protection, gated on the interrupt enable bit" ./run_program.sh ../
 # transcribed distinguishes them.
 
 run "Storage protection: the address boundary registers" ./run_program.sh ../decks/storage_protection_boundary.strap StretchProtBndTb \
-    "PC=4305"          # 004150.40; hand-written, not a listing fact
+    "PC=4307"          # 004151.40; hand-written, not a listing fact
+# The monitoring and address-invalid cases of docs/model_vs_manual.md, fixed
+# 2026-12-25.  Each deck failed on the emulator while it followed the model.
+run "TRANSMIT's source is DF, a protected SWAP address DS and DF (pp.32-33, 53)" ./run_program.sh ../decks/mvm_xmit_protect.strap StretchXmitProtTb \
+    W4300:0o4300=1 W4301:0o4301=2 W4302:0o4302=72 W4303:0o4303=73 W4304:0o4304=9007199254740992 W4305:0o4305=2 W4306:0o4306=82 W4307:0o4307=81 W4310:0o4310=3 W4311:0o4311=27021597764222976 W4312:0o4312=1 W4313:0o4313=81 W4314:0o4314=3 W4315:0o4315=4 W4316:0o4316=1 W4317:0o4317=0
+run "DF at each LVE level, and at a progressive index's refill (pp.22, 32-33, 53)" ./run_program.sh ../decks/mvm_lve_refill_df.strap StretchLveDfTb \
+    W4300:0o4300=47006321111990278 W4301:0o4301=9007199254740992 W4302:0o4302=47006321111990278 W4303:0o4303=9007199254740992 W4304:0o4304=99 W4305:0o4305=9007199254740992 W4306:0o4306=153826074772637953
+run "a protected next instruction is not executed when IF is masked on (pp.32, 45)" ./run_program.sh ../decks/mvm_ifetch.strap StretchIfetchTb \
+    W4300:0o4300=0 W4301:0o4301=1 W4302:0o4302=351843720888320 W4303:0o4303=1 W4304:0o4304=1
+run "AD for an uninstalled operand of the index, R/RCZ, BB and T operations (pp.21, 45, 52)" ./run_program.sh ../decks/mvm_uninstalled_data.strap StretchUninstTb \
+    W4300:0o4300=1 W4301:0o4301=1 W4302:0o4302=1 W4303:0o4303=1 W4304:0o4304=1 W4305:0o4305=1 W4306:0o4306=1 W4307:0o4307=1 W4310:0o4310=47006321111990278 W4311:0o4311=47006321111990278 W4312:0o4312=0 W4313:0o4313=77
 
 run "DS terminates the whole operation: a suppressed BB does not branch" ./run_program.sh ../decks/ds_terminates_branch.strap StretchDsTermTb \
     "PC=4262"          # 004123.00; hand-written, not a listing fact

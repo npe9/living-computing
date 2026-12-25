@@ -792,6 +792,10 @@ function HWordAddr effAddr19(StretchStorage st, HWordAddr raw, Bit#(4) idx);
   end
 endfunction
 
+// The storage word an LVE reads: one level of the operation (p.32 item 2).
+function WordAddr lveLevel(StretchStorage st, DixInstr dx) =
+  (effAddr19(st, dx.addr, dx.idx))[18:1];
+
 // WHERE AN LVE CHAIN GOES NEXT: when the half-word an LVE `dx` reads
 // (from `w`, the word it fetched) is itself an LVE, that LVE's
 // effective address; otherwise Invalid.  An LVE is a direct index
@@ -920,6 +924,7 @@ typedef struct {
   Bool under;
   Bool ifSig;
   Bool lveTimedOut;
+  Bool lveDf;        // DF came on at an earlier level of an LVE chain (mask zero)
 } ExSubject deriving (Bits, Eq, FShow);
 
 // A held instruction that is itself an execution operation: resume()'s
@@ -947,8 +952,11 @@ function Bool identifiedOperand(DecodedInstr d);
   endcase
 endfunction
 
+// The branch code no branch has (110, evalBranch): it changes nothing.
+DecodedInstr noOperation = tagged BranchOrMisc { addr: 0, code: 3'b110, misc: False, idx: 0 };
+
 ExSubject notSubject = ExSubject { under: False, ifSig: False,
-                                   lveTimedOut: False };
+                                   lveTimedOut: False, lveDf: False };
 
 // WHAT AN EXIC IN FLIGHT HAS TO REMEMBER, and every field is here
 // because mkEBox cannot recompute it later.
@@ -1251,6 +1259,38 @@ function Word64 dfSignal(StretchStorage st, WordAddr a, Word64 ind) =
 // decks/df_bb_readonly.strap.
 function Bool dfSuppresses(StretchStorage st, WordAddr a) =
   maskedOn(st, ind_DF) && protViolates(st, a);
+
+// THE ALERTS OF ONE WORD OF A TRANSMIT OR SWAP, 2026-12-25
+// (docs/model_vs_manual.md 5, 9): whether the operation ends here, and the
+// indicators.  AD for an uninstalled address (p.45 item 16), nothing else
+// (p.32).  SWAP: every address is monitored as a fetch and as a store (p.33
+// items 4), so a protected one is DS and DF "and the operation is
+// terminated" (p.33).  TRANSMIT: DS for the receiving word; DF for the
+// sending one (p.33 item 5), which ends it only if DF is masked on (p.32).
+// CHOSEN: with the receiving word protected too, DS alone, the transfer
+// having ended there; no page takes both.
+function Tuple2#(Bool, Word64) xmitAlerts(StretchStorage st, WordAddr src, WordAddr dst,
+                                          Bool swap, Word64 ind);
+  Bool s = protViolates(st, src);
+  Bool d = protViolates(st, dst);
+  if (!installed(src) || !installed(dst)) return tuple2(True, setBit(ind, ind_AD, 1));
+  else if (swap && (s || d)) return tuple2(True, setBit(setBit(ind, ind_DS, 1), ind_DF, 1));
+  else if (d) return tuple2(True, setBit(ind, ind_DS, 1));
+  else return tuple2(dfSuppresses(st, src), dfSignal(st, src, ind));
+endfunction
+
+// THE INDEX PART OF A PROGRESSIVE OPERATION WHOSE REFILL IS DUE, 2026-12-25
+// (docs/model_vs_manual.md 7): the indicators it leaves, and whether the
+// index register is written at all.  DF comes on for a protected refill
+// address.  With DF masked on "only this portion will be suppressed, the
+// variable field length portion having been executed already" (Ref. Manual
+// printed p.22; p.53 item 3): no value, count or refill change and no index
+// indicators.  Until then the refill was made whatever the mask.
+function Tuple2#(Bool, Word64) refillIndexPart(StretchStorage st, IndexWord px1, Word64 ind);
+  WordAddr rf = zeroExtend(px1.refill);
+  Bool stops = dfSuppresses(st, rf);
+  return tuple2(!stops, dfSignal(st, rf, stops ? ind : setIndexResultIndicatorsF(ind, px1)));
+endfunction
 
 // >>> WHICH VFL AND CONNECTIVE OPERATIONS DF APPLIES TO: ONE PREDICATE,
 // ASKED BY BOTH StretchIBox.prepareExec AND execute(), 2026-11-18. <<<
@@ -4388,9 +4428,9 @@ function VflArm vflStoreFamily(StretchStorage st, VflCtx cx, VflArm a0);
                   end
                   vflReadsUsed = 2;
                   if (vflNeedsRefill && !(dsHi || dsLo)) begin   // p.22: an exception in the VFL part suppresses the entire operation
-                    vflPending = tagged Valid tuple2(vi.a.i1, unpackIndexWord(prefetch[2]));
-                    ind = setIndexResultIndicatorsF(ind, vflPx1); // pre-refill state, p.21
-                    ind = dfSignal(st, zeroExtend(vflPx1.refill), ind);   // DF, p.32 class 3 (refillDfNote)
+                    match {.rfGo, .rfInd} = refillIndexPart(st, vflPx1, ind);   // refillDfNote
+                    if (rfGo) vflPending = tagged Valid tuple2(vi.a.i1, unpackIndexWord(prefetch[2]));
+                    ind = rfInd;
                   end
                 end else
                   needsRead = tagged Valid vflRmwNextRead(prefetchCount, w0, True,
@@ -4428,9 +4468,9 @@ function VflArm vflStoreFamily(StretchStorage st, VflCtx cx, VflArm a0);
                   else begin
                     vc.store = tagged Valid tuple2(w0, insertFieldBits(prefetch[0], off, len_, packedField));
                     ind = decStore ? decStoreInd(ind) : binStoreInd(ind);
-                    vflPending = tagged Valid tuple2(vi.a.i1, unpackIndexWord(prefetch[1]));
-                    ind = setIndexResultIndicatorsF(ind, vflPx1); // pre-refill state, p.21
-                    ind = dfSignal(st, zeroExtend(vflPx1.refill), ind);   // DF, p.32 class 3 (refillDfNote)
+                    match {.rfGo, .rfInd} = refillIndexPart(st, vflPx1, ind);   // refillDfNote
+                    if (rfGo) vflPending = tagged Valid tuple2(vi.a.i1, unpackIndexWord(prefetch[1]));
+                    ind = rfInd;
                   end
                 end else
                   needsRead = tagged Valid vflRmwNextRead(prefetchCount, w0, False,
@@ -4751,9 +4791,9 @@ function VflArm vflMemAddFamily(StretchStorage st, VflCtx cx, VflArm a0);
                 end
                 vflReadsUsed = mReads;
                 if (vflNeedsRefill && !mDs) begin   // p.22: an exception in the VFL part suppresses the entire operation
-                  vflPending = tagged Valid tuple2(vi.a.i1, unpackIndexWord(prefetch[mReads]));
-                  ind = setIndexResultIndicatorsF(ind, vflPx1); // pre-refill state, p.21
-                  ind = dfSignal(st, zeroExtend(vflPx1.refill), ind);   // DF, p.32 class 3 (refillDfNote)
+                  match {.rfGo, .rfInd} = refillIndexPart(st, vflPx1, ind);   // refillDfNote
+                  if (rfGo) vflPending = tagged Valid tuple2(vi.a.i1, unpackIndexWord(prefetch[mReads]));
+                  ind = rfInd;
                 end
               end
             end
@@ -6152,7 +6192,11 @@ function ActionValue#(VflOutcome)
             // vflNeedsRefill because this block runs for EVERY
             // progressive VFL operation, refill or not.
             if (vflNeedsRefill) ind = dfSignal(st, zeroExtend(vflPx1.refill), ind);
-            if (vflNeedsRefill && prefetchCount < vflReadsUsed + 1) begin
+            // Masked on, DF suppresses the index part (refillIndexPart), and
+            // the refill word is not read.
+            if (vflNeedsRefill && dfSuppresses(st, zeroExtend(vflPx1.refill))) begin
+              // suppressed: the index register and its indicators stand
+            end else if (vflNeedsRefill && prefetchCount < vflReadsUsed + 1) begin
               needsRead = tagged Valid zeroExtend(vflPx1.refill);
             end else begin
               Bit#(2) slot = vflReadsUsed;
@@ -6419,9 +6463,9 @@ function ActionValue#(VflOutcome)
             ind = cmInd;
             connCounts = cmCounts;
             if (!cmDs) begin   // p.22: an exception in the VFL part suppresses the entire operation
-              vflPending = tagged Valid tuple2(cn.a.i1, unpackIndexWord(prefetch[cmReads]));
-              ind = setIndexResultIndicatorsF(ind, vflPx1); // pre-refill state, p.21
-              ind = dfSignal(st, zeroExtend(vflPx1.refill), ind);   // DF, p.32 class 3 (refillDfNote)
+              match {.rfGo, .rfInd} = refillIndexPart(st, vflPx1, ind);   // refillDfNote
+              if (rfGo) vflPending = tagged Valid tuple2(cn.a.i1, unpackIndexWord(prefetch[cmReads]));
+              ind = rfInd;
             end
           end else
             needsRead = tagged Valid vflRmwNextRead(prefetchCount, w0, cmCross,
@@ -6540,7 +6584,11 @@ function ActionValue#(VflOutcome)
             // arm above suppresses the whole operation, so no refill
             // read happens there.
             if (vflNeedsRefill) ind = dfSignal(st, zeroExtend(vflPx1.refill), ind);
-            if (vflNeedsRefill && prefetchCount < vflReadsUsed + 1) begin
+            // Masked on, DF suppresses the index part (refillIndexPart), and
+            // the refill word is not read.
+            if (vflNeedsRefill && dfSuppresses(st, zeroExtend(vflPx1.refill))) begin
+              // suppressed: the index register and its indicators stand
+            end else if (vflNeedsRefill && prefetchCount < vflReadsUsed + 1) begin
               needsRead = tagged Valid zeroExtend(vflPx1.refill);
             end else begin
               Bit#(2) slot = vflReadsUsed;
@@ -6614,18 +6662,23 @@ function ActionValue#(IndexOutcome)
       // SX/SV/SC/SR and SVA write it back, so their read belongs to a
       // store and signals DS at the write.  A half-word never crosses
       // a word boundary, so one address is the whole question here.
-      // (LVE, p.32's class 2, now has an arm of its own below.  Its
-      // per-level DF monitoring is still not modelled: the arm reads
-      // ONE half-word, because it implements one level of indirection
-      // and refuses a chain outright.)
+      // LVE is p.32's class 2: "The effective address at each level".  This
+      // asks about the level `di_` names; mkEBox's resume() installs each
+      // further level as an LVE of its own address, so each is asked here,
+      // and an earlier one's DF arrives in ExSubject.lveDf.  "The specified
+      // index is not loaded and remains unchanged" (p.33).
       Bool dixFetchType = (di_.code == dixop_LX) || (di_.code == dixop_LV)
                        || (di_.code == dixop_LC) || (di_.code == dixop_LR)
                        || (di_.code == dixop_KV) || (di_.code == dixop_KC)
                        || (di_.code == dixop_V_PLUS)
                        || (di_.code == dixop_V_PLUS_C)
-                       || (di_.code == dixop_V_PLUS_CR);
-      Bool dfSupp = False;
-      if (dixFetchType) begin
+                       || (di_.code == dixop_V_PLUS_CR)
+                       || (di_.code == dixop_LVE);
+      // AD, p.45 item 16 and p.21: "An instruction with an invalid data
+      // address is executed as a NO OPERATION instruction."
+      Bool dfSupp = !installed(ea[18:1]);
+      if (dfSupp) ind = setBit(ind, ind_AD, 1);
+      else if (dixFetchType) begin
         ind = dfSignal(st, ea[18:1], ind);
         dfSupp = dfSuppresses(st, ea[18:1]);
       end
@@ -7813,7 +7866,7 @@ function ActionValue#(IoOutcome)
 endfunction
 
 function ActionValue#(ExecDispatch)
-    execute(StretchStorage st, StretchIO io, HWordAddr pc, InstrLen len, DecodedInstr di,
+    execute(StretchStorage st, StretchIO io, HWordAddr pc, InstrLen len, DecodedInstr di0,
             Vector#(NPrefetch, Word64) prefetch, Bit#(2) prefetchCount,
             Maybe#(HWordAddr) intIC, ExSubject ex,
             Maybe#(BoxRsp) boxResult) =
@@ -7907,7 +7960,14 @@ function ActionValue#(ExecDispatch)
     // reaches this line again with the same `pc`.
     // (In the enable state proper: `pc` is the main program's instruction,
     // an EXECUTE's own location included, not part of p.50's exception.)
-    if (!atIntAddr && ifViolatesAfter(st, pc[18:1], st.irqEnabled())) ind = setBit(ind, ind_IF, 1);
+    Bool ifHere = !atIntAddr && ifViolatesAfter(st, pc[18:1], st.irqEnabled());
+    if (ifHere) ind = setBit(ind, ind_IF, 1);
+    // AND WITH IF MASKED ON IT IS NOT EXECUTED, 2026-12-25
+    // (docs/model_vs_manual.md 8): "the interruption occurs before execution
+    // of the instruction causing the indication" (p.32); "the entire
+    // operation was suppressed" (p.45 item 21).  It runs as the branch code
+    // that does nothing, so the counter steps past it (p.52 item 3).
+    DecodedInstr di = (ifHere && maskedOn(st, ind_IF)) ? noOperation : di0;
 
     // THE SAME CLASS 1, FOR A SUBJECT INSTRUCTION'S OWN LOCATION.
     // `pc` above is the EXECUTE's location, deliberately (see
@@ -7935,6 +7995,7 @@ function ActionValue#(ExecDispatch)
     // since 2026-11-18 (branchAddrInvalid) -- and deliberately NOT
     // here: this call site must never ask that predicate.
     if (ex.ifSig) ind = setBit(ind, ind_IF, 1);
+    if (ex.lveDf) ind = setBit(ind, ind_DF, 1);   // an earlier LVE level's, mask zero
 
     // INDEX-REGISTER WRITES ARE DEFERRED TO ONE CALL, EXACTLY LIKE
     // INDICATORS ABOVE, for every format EXCEPT VflInt's progressive
@@ -8236,7 +8297,8 @@ function ActionValue#(ExecDispatch)
               function Bool refillLegal(Bit#(18) rf) =
                 (rf == 0) || (rf >= 16);
               WordAddr rw = baWord(effAddr24(st, {bm.addr, 5'b0}, bm.idx));
-              if (rw >= addrIndexBase && rw < addrIndexBase + 16) begin
+              if (!installed(rw)) ind = setBit(ind, ind_AD, 1);   // p.45 item 16: no operation
+              else if (rw >= addrIndexBase && rw < addrIndexBase + 16) begin
                 Bit#(4) j = truncate(rw - addrIndexBase);
                 IndexWord x = st.readIndex(j);
                 if ((bm.code == 3'b000 || x.count == 0) && refillLegal(x.refill)) begin
@@ -8791,9 +8853,13 @@ function ActionValue#(ExecDispatch)
           // shape as ST/M+/CM above.
           WordAddr srcBase = baWord(effAddr24(st, t.addr1, t.i1));
           WordAddr dstBase = (effAddr19(st, t.addr2, t.i2))[18:1];
-          if (prefetchCount >= 1) begin
-            if (protViolates(st, dstBase)) ind = setBit(ind, ind_DS, 1);
-            else begin
+          // The first word's alerts, before it is read; mkXmitBox asks the
+          // same of the rest (xmitAlerts).
+          match {.xStop, .xInd} = xmitAlerts(st, srcBase, dstBase, False, ind);
+          ind = xInd;
+          if (xStop) noAction;
+          else if (prefetchCount >= 1) begin
+            begin
               st.writeWord(dstBase, prefetch[0]);
               rowStore = tagged Valid dstBase;   // Table A-2's first store (ExecDone.rowStore)
               // ITS TIME IS THE DESTINATION'S (StretchXmitTiming.bsv,
@@ -9086,7 +9152,11 @@ function ActionValue#(ExecDispatch)
       tagged BitBranch .bb: begin
         BitAddr  ba = effAddr24(st, bb.addr1, bb.i1);
         WordAddr bw = baWord(ba);
-        if (prefetchCount >= 1) begin
+        // p.52: "an invalid effective bit address in BRANCH ON BIT causes the
+        // actuation of indicator AD and the suppression of the instruction,
+        // since no bit can be tested to complete its execution."
+        if (!installed(bw)) ind = setBit(ind, ind_AD, 1);
+        else if (prefetchCount >= 1) begin
           Bit#(6) sh     = 63 - baBit(ba);
           Bit#(1) tested = prefetch[0][sh];
           Bit#(2) mod = bb.modAbc[2:1];
@@ -9797,7 +9867,7 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
           // for the same guard and its arm gives one.)
           rex = ExSubject { under: True,
                             ifSig: h.ex.ifSig || ifViolates(st, c.sa[18:1]),
-                            lveTimedOut: False };
+                            lveTimedOut: False, lveDf: False };
           // The subject starts with an EMPTY prefetch: the words
           // collected so far were the pseudo-IC and the subject-
           // instruction fetch, not the subject's operand.
@@ -9877,13 +9947,15 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
           // predicate and not the same rule.
           rex  = ExSubject { under: True,
                              ifSig: h.ex.ifSig || ifViolates(st, sa[18:1]),
-                             lveTimedOut: False };
+                             lveTimedOut: False, lveDf: False };
           // The subject starts with an EMPTY prefetch: the words collected
           // so far were the subject-instruction fetch, not its operand.
           rpf  = replicate(0);
           rcnt = 0;
         end
       end else if (h.di matches tagged DirIndex .dx &&& dx.code == dixop_LVE
+                   // a level DF stops (p.33) goes no further: the arm ends it
+                   &&& !dfSuppresses(st, lveLevel(st, dx))
                    &&& lveChainTarget(st, dx, pf[0]) matches tagged Valid .nea)
       begin
         // LVE CHAIN.  Printed p.29: the operation "which extends the
@@ -9914,8 +9986,10 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
         // AD after it whatever the chain did.
         if (clock - h.t0 >= lveLimit)
           rex = ExSubject { under: h.ex.under, ifSig: h.ex.ifSig,
-                            lveTimedOut: True };
+                            lveTimedOut: True, lveDf: h.ex.lveDf };
         else begin
+          rex  = ExSubject { under: h.ex.under, ifSig: h.ex.ifSig, lveTimedOut: False,
+                             lveDf: h.ex.lveDf || protViolates(st, lveLevel(st, dx)) };
           rdi  = tagged DirIndex DixInstr{ addr: nea[23:5], j: dx.j,
                                            code: dixop_LVE, idx: 0 };
           rpf  = replicate(0);
