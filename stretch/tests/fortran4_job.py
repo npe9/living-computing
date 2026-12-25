@@ -415,9 +415,11 @@ class Job:
         out.append('        END, %d.%d' % (int(self.start), 32 * int(self.start * 2 % 2)))
         return '\n'.join(out) + '\n'
 
-    def run(self, module, dumps=(), steps=30000000):
+    def run(self, module, dumps=(), steps=200000000):
         """Run to HALT by ./run_program.sh.  dumps: [(first word, words)], one
-        range covering them is asked for.  Sets .stop, .steps, .out, .core."""
+        range covering them is asked for.  Sets .stop, .steps, .out, .core.
+        `steps` only stops a runaway: instructions on the emulator, CLOCKS on the
+        model, where CHITRAN's 2.8M instructions need more than 30M of them."""
         lo = min([a for a, _ in dumps] + [int(self.sym['STOPCD'])])
         hi = max([a + n for a, n in dumps] + [int(self.sym['STOP15']) + 1])
         with tempfile.TemporaryDirectory() as tmp:
