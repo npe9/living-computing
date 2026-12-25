@@ -28,7 +28,7 @@ cited lines.
 | 6 | a protected level of LVE | page | fix the model |
 | 7 | DF at a progressive index's refill | page, twice | fix the model |
 | 8 | the next instruction protected (IF masked on) | page | fix the model |
-| 9 | an uninstalled operand of index, R/RCZ, BB, T | page | fix the model |
+| 9 | an uninstalled operand of index, R/RCZ, BB, T | page AND IBM's KA UA1 | fix the model |
 | 10 | normalized single-precision sum, high 48 bits zero | page, against one remark in C22-6578 | the text is clear; the witnesses are not |
 | 11 | LC from a dropped 49th remainder bit, normalized D/ | the pages disagree with each other | OPEN |
 | 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | fix the model |
@@ -37,6 +37,7 @@ cited lines.
 | 15 | a branch to an address below 32 | the page and IBM's SSIP disagree | OPEN |
 | 16 | where a chained INITIAL PROGRAM LOAD starts | page AND IBM's JA UC1A | fix the model |
 | 17 | a console WRITE goes on past its END code | page AND IBM's JA UC1A | fix the model |
+| 18 | an exchange program check seen while disabled | the page and IBM's KA UA1 disagree | OPEN |
 
 The command lines are run from `stretch/emu`; on the model, replace
 `./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
@@ -254,6 +255,12 @@ Observed by default: AD only from Z (W4303); X1 is loaded with zeros; BZB
 branches; the T writes zeros. RCZ, SV/SC/SR, LC/LR, KV/KC, V+ and SVA are the
 same path and are not each tested.
 
+**IBM's code needs it** (added 2026-12-25). The Diagnostic Control Program finds the
+end of storage with `LR,$X1,0($X1)` in steps of 4,096 words and then back one word at
+a time, waiting for AD (`BZAD,$-1.0`, KA UA1 PDF p.32, 4762.0-4766.0). On the model
+AD never comes and it never ends; with `--manual` it stops at 98,303, the last word.
+`./with_emu.sh [--manual] check_dcp_start.py`, its FINDING line.
+
 ## 10. A normalized single-precision sum with nothing in its high 48 bits
 
 `docs/NEXT.md`, "C22-6578 CHAPTER 3" item 5, has this case and its deck,
@@ -443,6 +450,32 @@ after the name. `check_uc1a_tape.py` gives its running copy a count.
     ./run_deck.py ../decks/mvm_console_end.strap MvmConEnd A:2240=3 B:2241=0
 
 Observed: A is 0, all eight words were taken.
+
+## 18. An exchange program check while the system is disabled -- OPEN
+
+**Page.** p.118 (PDF 121): the input-output status indicators "can be set up only if both
+of the following conditions are satisfied", the second being that the interruption
+system is enabled; a program that stays disabled gets the status bits "by means of COPY
+CONTROL WORD". EPGK is one of the five.
+
+**Model and emulator.** As the page says.
+
+**IBM's code.** The Diagnostic Control Program starts with `BD,$+1` ("DISABLE INRPT
+SYST", KA UA1 PDF p.24, 4374.0) and enables nowhere on the way to its search for
+low-speed channels (PDF pp.28-30, 4615.0-4712.4). There it tells one kind of unit from
+another by giving each channel LOCATE, READ, GONG and CARD RUN OUT, all SEOP, and
+branching on the indicator EPGK in the very next instruction, with no COPY CONTROL WORD:
+
+    4632.40  LOC(SEOP),0($X1),0($X3)
+    4633.40  BEPGKZ,F1A4H              * NOT TAPE CHANNEL
+
+On the model the branch is never taken and every channel tried is entered as a tape.
+Two readings, not decided: the exchange set EPGK at once for an instruction it could not
+accept, as it does EKJ, UNRJ and CBJ, enabled or not; or this part of the program of
+February 1962 did not work (its write-up has the operator name the channels that differ
+from a built-in table, so it was not used in every start). With the four tests replaced
+by COPY CONTROL WORD and a test of bit 19 the same code finds the model's reader,
+printer, tape (eight units) and console: `./with_emu.sh check_dcp_start.py`, "probe".
 
 ## For the emulator
 

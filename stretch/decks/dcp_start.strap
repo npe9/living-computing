@@ -1,0 +1,1380 @@
+! KA UA1, "DIAGNOSTIC CONTROL PROGRAM FOR 7030/7950 EDP SYSTEM BY J.C. HANNIGAN",
+! FEB 26,1962: THE START-UP, from EDCP1 to "read in diagnostic program", and what it
+! calls.  docs/ka_ua1_diagnostic_ctl_pgm.pdf; 24 of the listing's 134 pages.
+! IBM'S CODE, TRANSCRIBED (not reconstructed), 2026-12-25, from page images;
+! tests/verify_dcp_start_listing.py compares every row of printed machine code
+! (959, 0 differ).
+!
+!   PDF pp.19-37    4000-5302    entries, control registers (ECTL1-4), equipment table
+!                                (EQAV1-12), F1/F1A: the three control halts, the search
+!                                for channels, storage size, channel numbers put in the
+!                                I/O instructions; tables for the AEC (Los Alamos),
+!                                Harvest, K1, K2 and K3-K5 machines; F1B's first page
+!   PDF pp.77-82    10267-10701  G1J-G1L switch reading, G2A common halt, its display on
+!                                the operator's console, the halts' messages
+!   PDF p.94        12712-12746  G6, clearing the indicators
+!   PDF p.106       13366-13470  H1's constants
+!
+! NOT TRANSCRIBED: the rest (docs/diagnostic_system.md has the map).  The names it
+! defines and these pages use are given by SYN below from the addresses these pages'
+! own codes print (or the compool, PDF pp.129-130).  A row that refers to one of them
+! therefore checks the reading of the row, not the other routine.
+!
+! WHAT IS NOT AS PRINTED:
+!   * CRDRUN(SEOP) is CTL(SEOP) with code 56, SF(BU,n) is CM0101, "$CNSL" is 19.32:
+!     each as the page's code says.
+!   * L, and ST, without a field take the operand's from its DD on the page; written out.
+!   * (8)EDCP1+14000. is EDCP1+(8)14000.: IBM's radix applies to the number after the
+!     name (20000 is printed); this assembler's does not.  (.6)36 is written in octal.
+!   * the control words 10607-10631 are CW on the page and XW here: this assembler's CW
+!     drops the bit address the page keeps.  10627 has a comma too many ("V" flagged by
+!     IBM's assembler: count 0, refill 1), kept.
+!   * SLC at 10267, 12712.4 and 13366, and END, are OURS: they stand for the pages
+!     between.
+!   * %, lozenge, & and @ (comment) are written (, ), + and !.
+!
+! ---- names of routines not transcribed, by address
+H4B     SYN, (8)14005.40
+F1F     SYN, (8)6712.0
+F2B     SYN, (8)6776.0
+F3A     SYN, (8)7032.0
+F3B     SYN, (8)7101.40
+F3C     SYN, (8)7123.40
+F3D     SYN, (8)7126.0
+F4A     SYN, (8)7641.0
+F5A     SYN, (8)7714.40
+F5B     SYN, (8)7734.40
+F5C     SYN, (8)7735.0
+G1A     SYN, (8)10237.40
+G1C     SYN, (8)10245.40
+G1F     SYN, (8)10253.40
+G1G     SYN, (8)10261.40
+G1H     SYN, (8)10265.40
+G3A     SYN, (8)10703.0
+G4      SYN, (8)10740.0
+G4B     SYN, (8)11065.0
+G4C     SYN, (8)11113.40
+G4D     SYN, (8)11144.40
+G4E     SYN, (8)11175.40
+G4F     SYN, (8)11226.0
+G5A     SYN, (8)12577.0
+G5B     SYN, (8)12612.40
+H1A     SYN, (8)12747.0
+H1A1A2  SYN, (8)12754.0
+H1A1A   SYN, (8)12767.40
+H2A     SYN, (8)13571.0
+H2B     SYN, (8)13613.40
+H3A     SYN, (8)13712.0
+H3B     SYN, (8)13742.0
+H4A     SYN, (8)13763.0
+H5A     SYN, (8)14151.40
+H6D     SYN, (8)14414.0
+H6B4    SYN, (8)14277.0
+H7A     SYN, (8)14460.0
+F1C     SYN, (8)6604.40
+F1C4    SYN, (8)6650.0
+F1CB    SYN, (8)6716.0
+F1E1    SYN, (8)6674.0
+F1B2    SYN, (8)6127.0
+F1B2A4  SYN, (8)6167.0
+F1B2A8  SYN, (8)6226.40
+F1B3C   SYN, (8)6350.0
+F1B3C3  SYN, (8)6356.0
+F1B6    SYN, (8)6435.40
+F1BV1   SYN, (8)6124.0
+F1BA    SYN, (8)5613.0
+F1BD    SYN, (8)5623.0
+F1BH5   SYN, (8)5643.0
+F1B1    SYN, (8)5302.40
+F1B1A1  SYN, (8)5306.40
+F1B1A2  SYN, (8)5313.0
+F1B1A3  SYN, (8)5327.0
+F6T     SYN, (8)7761.0
+H1AT    SYN, (8)13471.0
+H1BA    SYN, (8)13155.0
+H1C2    SYN, (8)13235.0
+H1A6B   SYN, (8)13116.0
+J1A     SYN, (8)14755.0
+J2AD1   SYN, (8)15247.0
+EBAUTO  SYN, (8)4006.0
+EQRDR1  SYN, (8)4012.0
+EQPUN1  SYN, (8)4013.0
+EQTYP1  SYN, (8)4014.0
+EQPTR1  SYN, (8)4015.0
+EQDIS1  SYN, (8)4016.0
+EQTAP1  SYN, (8)4017.0
+EQMEM   SYN, (8)4025.0
+MNTCTL  SYN, (8)4007.76
+ETAPCM  SYN, (8)4007.14
+EDPLOC  SYN, (8)4010.40
+! ---- PDF p.19
+        SLC,(8)4000.0
+        PUNID,KA UA1
+! FEB 26,1962
+! KA UA1
+! DIAGNOSTIC CONTROL PROGRAM
+! FOR 7030/7950 EDP SYSTEM
+! BY
+! J.C. HANNIGAN
+        PRNS
+        SEM,6
+EDCP1   BD,F1                           ! START DCP
+        BD,F1NORD
+EDCP2   (IQSZ)DD(BU,64,8),     UA1Z
+EDCP3   DD(BU,64,8),0
+! RESTART FROM SWITCHES
+EDCP4   BD,F1B                          ! READ IN NEXT PROGRAM
+        NOP
+EDCP5   BD,F1C                          ! OPERATE PROGRAM IN MEMORY
+        B,F1B2A4                        ! FOR DCP2 ACTIVATION
+EDCP6   BD,H4B                          ! OCTAL HEX DUMP FROM SWITCHES
+        B,F1B2A8                        ! RETURN ENTRY FROM DCP2
+! CONTROL REGISTERS
+ECTL1   DD(BU,64,8),0
+!  0 AUTOTEST        EBAUTO
+!  1 MAINTENANCE     EBMAIN
+!  2 SURVEILLANCE    EBSURV
+!  3 DCP             EBDCP
+!  4 M.C. ON         EBMCON
+!  5 UNCONTROLLED MC
+!  32-45 ZEROES
+!  46-52 CONTROL BLANKS BEFORE IMAGE
+!  53-63 ZEROES
+! ---- PDF p.20
+ECTL2   DD(BU,64,8),0
+!  0-4 MACHINE NUMBER    EMACH
+!  5 AUTOTEST
+!  6 SURVEILLANCE
+!  7-11 SELECTION-ALL CLEAR IS SEQUENTIAL
+!  7  SCHEDULE
+!  8  SINGLE STEP-TAPE
+!  10 SINGLE STEP-CARDS
+!  11 SINGLE STEP-IPL
+!  12-18 MASTER TAPE CHANNEL    ETAPCM
+!  19-21 MASTER TAPE DRIVE      ETAPDM
+!  28-34 SCRATCH TAPE CHANNEL   ETAPCS
+!  35-37 SCRATCH TAPE DRIVE     ETAPDS
+!  38 NO PRINTER
+!  39 NO TYPEWRITER
+!  40 NO TAPE
+!  41 HALT INSTEAD OF PRINT
+!  42 SUPPRESS OUTPUT
+!  43 BCD CHAIN PRINTER
+!  44-50 OUTPUT TAPE CHANNEL   ETAPCO
+!  51-53 OUTPUT TAPE DRIVE     ETAPDO
+!  61 16-CHANNEL I/O
+!  62 CONTROL FROM MAINTENANCE CONSOLE
+ECTL3   DD(BU,64,8),0
+!  0 NOT FIRST PASS
+!  1 IMAGE STORAGE FULL
+!  2 100X LOOP IN PROGRESS
+!  3 TIME CLOCK DISABLED
+!  4 SNGL STEP SELECTION
+!  5 FIRST SCHEDULE CARD
+!  6 INTERVENING PRINT
+!  7 SUPPRESS TW SPACE
+!  8 PROGRAM HDG BEING PRINTED
+!  9 POST SPACING SUPPRESSED
+!  10 PRINT PASS NUMBER
+!  11 SUPPRESS SPACE FILE OF MASTER
+!  12 ENTRY TO G3B FROM EH + LD
+!  13 ZERO SELECTED INDICATORS
+!  14 M.C. PASS
+!  15 RUN WITH M.C.
+!  16 UNCONTROLLED M.C.
+!  17 DOUBLE SPACE
+!  18 OPS CONSOLE PROGRAM
+! 19 NON-ZERO REG ENCOUNTERED IN O H DUMP
+!  32-56 DIAG PROG STARTING LOC    EDPLOC
+! ---- PDF p.21
+ECTL4   DD(BU,64,8),0
+!  1-8 MACHINE IDENTITY
+!  1 AEC
+!  2 HARVEST
+!  3 K1
+!  4 K2
+!  5 K3
+!  6 K4
+!  7 K5
+!  8 K6
+!  40-63 PROG ID-SINGLE STEP
+! EQUIPMENT AVAILABLE REGISTERS
+! MAKE CHANGES TO TABLES F1AA1-F1AA5
+EQAV1   DD(BU,64,8),0
+EQAV2   DD(BU,64,8),0
+EQAV3   DD(BU,64,8),0
+EQAV4   DD(BU,64,8),0
+EQAV5   DD(BU,64,8),0
+EQAV6   DD(BU,64,8),0
+EQAV7   DD(BU,64,8),0
+EQAV8   DD(BU,64,8),0
+EQAV9   DD(BU,64,8),0
+EQAV10  DD(BU,64,8),0
+EQAV11  DD(BU,64,8),0
+EQAV12  DD(BU,64,8),0
+        DD(BU,64,8),0                   ! SPARE
+        DD(BU,64,8),0                   ! SPARE
+        DD(BU,64,8),0                   ! SPARE
+EPCW    XW,H1AH                         ! VF FOR WRITE CW
+! ---- PDF p.22
+! COMMUNICATION REGISTERS
+! RETURN FROM LOGICAL BLOCKS
+EEIPL   BD,F1F
+EEA     BD,F2B
+EEB     BD,F3A
+EEBS    BD,F3B
+EEBF    BD,F3C
+EEC     BD,F4A
+EED     BD,F5A
+EEDR    BD,F5B
+EETERM  BD,F5C
+        NOP                             ! SPARE
+        DD(BU,64,8),0                   ! SPARE
+! HELPER ROUTINES
+ELUP1   BD,G1A
+        BD,$                            ! ILLEGAL ENTRY LOCATION
+ELUP3   BD,G1C
+        BD,$                            ! ILLEGAL ENTRY LOCATION
+ELUPE   BD,G1F
+        BD,$                            ! ILLEGAL ENTRY LOCATION
+EHLTC   BD,G2A
+EHLTE   BD,G1G
+ESSW    BD,G1H
+EMIR    BD,G3A
+ECHECK  BD,F3D
+ECS     BD,G4
+ECF1    BD,G4B
+ECF2    BD,G4C
+ECF3    BD,G4D
+ECF4    BD,G4E
+EMEMCI  BD,G5A
+EMEMCR  BD,G5B
+EINDZ   BD,G6A
+ERINT   BD,G6B
+ECF5    BD,G4F
+        NOP                             ! SPARE
+        DD(BU,64,8),0                   ! SPARE
+! PRINT ROUTINES
+EPNC    BD,H1A
+EPCD    BD,H2A
+EPCDD   BD,H2B
+EPBW    BD,H3A
+EPBWD   BD,H3B
+EPOH    BD,H4A
+        BD,H4B                          ! OCTAL HEX DUMP FROM SWITCHES
+EPRC    BD,H5A
+EPBDC   BD,H6D
+EPADD   BD,H6B4
+EPPD    BD,H7A
+        NOP                             ! SPARE
+! ---- PDF p.23
+! CONTROL REGISTERS FOR DIAG PGM
+ESSS    DD(BU,64,8),0                   ! STORED SENSE SWITCHES
+ESMI    DD(BU,64,8),0                   ! STORED MI DATA
+ETINT   DD(BU,64,8),0                   ! STORED INTERRUPT INFO
+        DD(BU,64,8),0                   ! SPARE
+! PRINT ENCODE TABLES
+EPTBLB  DR(BU,64,8),(8)                   ! BW AND CD DECODE AREA
+EXLUP   DD(BU),0
+        DD(BU,64,8),0                   ! SPARE
+! INTERRUPTION TABLE OPERATING AREA
+EINT    DR(BU,64,8),(48)
+ESSSX   DRZ(BU,64),(3)                    ! C CARDS TO BYPASS CTL HLT
+        DRZ(BU,64),(8)                    ! SPARE
+F1TAPO  DD(BU),0                        ! TAPE POSITION
+F1SQPO  DD(BU),0                        ! SEQ POSITION
+F1SCPO  DD(BU),0                        ! SCHEDULE POSITION
+F1PGID  DD(BU),0                        ! PROGRAM IDENTITY
+        NOP                             ! SPARE
+! COMMON HALT OPERATING AREA
+G2A1    LCI,$X0,(8)100000
+        SV,$X0,$X0
+        CB,$X0,$-.32
+        B,G2A2
+!
+        DRZ(BU,32,8),(5)                  ! SPARE
+ESEQTB  DRZ(BU,64,8),(60)                 ! TABLE OF PROGRAMS ON MASTER TAPE
+ESCHTB  DRZ(BU,64,8),(60)                 ! TABLE OF SCHEDULED RUNS
+! ---- PDF p.24
+! ENTRY TO START DCP
+!
+F1      BD,$+1                          ! DISABLE INRPT SYST
+        BB1,ECTL3.11,$+1.               ! CARD LOADED BYPASSES TAPE SPFL
+F1A     Z,$X0
+        TI,15,$X0,$X1
+        TI,14,$X0,2.0
+        ST(BU),0
+        SV,$X1,1.0
+        L(BU,32,8),4.32                 ! LOAD MAINT BITS FOR INITIAL SETTING
+        ST(BU),ESSS                     ! OF PROGRAM INTERROGATION BITS
+        BB1,ECTL2+.62,$+1.0             ! SET BIT FOR INITIAL CTL FROM MAINT CNSL
+        B,F1A2
+! ENTRY TO RESTART DCP
+        CNOP
+F1A1    SIC,31.0
+        B,H1A1A2
+        XW,F1AI1,44,0
+        Z,ESSSX                         ! CLEAR C CARD AREA
+        TI,2,ESSSX,ESSSX+1.0            ! TO NOT BYPASS HALTS
+        CM0000(BU,1,8),J2AD1+.04        ! CLEAR BIT TO BYPASS HLTS
+F1A2    LX,$X1,G2D+1.0                  ! LOAD 1ST CONTROL HALT INDICATOR
+        SX,$X1,G2D1
+        SIC,$X15
+        B,G6A                           ! GO CLEAR IND
+        L(BU,5),ESSSX                   ! LOAD MACH NO.-FIRST C CARD
+        BRZ,F1A2X                       ! IF ZERO-GO THRU CTL HLT
+        L(BU,64,8),ESSSX
+        ST(BU,64,8),G1J6                         ! STORE WHAT CAME FROM C CARD
+        CM1111(BU,1,8),J2AD1+.04        ! SET BIT TO BYPASS HLTS
+        B,F1A2X1
+F1A2X   SIC,$X15
+        B,G2A.32                        ! INITIAL HALT
+        L(BU),G1J6                      ! SAVE INFO NEC TO GEN TAPE
+        ST(BU),ESSSX
+F1A2X1  L(BU),FECTL2
+        ST(BU,62),ECTL2,2
+F1A2A   L(BU),G1J6                      ! SWITCHES
+        BB,ESSS.62,F1A7                 ! PRINT PROGRAM TABLE
+        ST(BU,12),ECTL2,52
+        CM0101(BU,1),ECTL2.43,20
+        CM0101(BU,1),ECTL2.61,2
+        CT0101(BU,10),$,42              ! MASTER TAPE
+        BRZ,$+1.32
+        CM0101(BU,10),ECTL2.12,42
+        CT0101(BU,10),$,26              ! SCRATCH TAPE
+        BRZ,$+1.32
+        CM0101(BU,10),ECTL2.28,26
+        CT0101(BU,10),$,10              ! OUTPUT TAPE
+        BRZ,$+1.32
+        CM0101(BU,10),ECTL2.44,10
+        BBN,$R+.63,$+1.0
+        ST(BU,63,8),F1AB,1
+        Z,$X1                           ! FIND MACH NUMBER
+        CM0101(BU,3),$X1+.15,59
+        SX,$X1,$X1
+        BZXVZ,$+3.0
+        TI,1,G2D+8.,G2D1                ! NO MACH NUMBR SET
+        SIC,$X15
+        B,G2A.32                        ! COMMON HALT
+! ---- PDF p.25
+        B,F1A2A
+        LX,$X2,F1AA-1.($X1)             ! EQUIP AVAIL TBLS
+        KVI,$X1,2.                      ! +PRINT CODES
+        BXE,$+4.                        ! HVST
+        BXH,$+2.32                      ! K1
+        BB,ECTL2.43,$+2.                ! BCD PRINTR
+        NOP
+        NOP
+        LV,$X3,H1V+5.                   ! BCD PRNT
+        B,$+1.0
+        LV,$X3,H1V+6.                   ! HVST
+        V+I,$X3,H1AT                    ! CHAR CONV TBL
+        SVA,$X3,H1BA                    ! CHAR CONV RTNE
+        Z,ECTL4                         ! SET BIT FOR PROPER MACHINE
+        Z,$X3
+        ST(BU,5),$X3.19,59              ! BIT POSIT
+        BB1,ECTL4($X3),$+1.             ! SET MACH DESIGNATOR
+!
+! SETUP OF EQUIPMENT AVAIL TABLE FOR
+! APPLICABLE MACHINE
+        Z,EQAV1
+        TI,14,EQAV1,EQAV2
+        T,$X2,0.0($X2),EQAV1
+!
+! SET UP FOR HEADING PRINT
+        KVI,$X1,2.0
+        BZXH,F1A3                       ! NOT K1
+        V+I,$X1,46.0
+        L(BU,8),$X1+.11
+        ST(BU,8,8),F1AI8+.16            ! SET K MACHINE NUMBER
+        LX,$X1,F1AC6
+        B,$+2.32
+F1A3    BXL,$+1.32                      ! AEC MACHINE
+        LX,$X1,F1AC5                    ! HARVEST MACHINE
+        B,$+1.0
+        LX,$X1,F1AC4
+        SX,$X1,F1C4
+        Z,ECTL1
+        BB,ECTL2.5,F1A3B                ! AUTO TEST
+        BB,ECTL2.6,$+2.                 ! SURVEILLANCE
+        BZB1,ECTL1.1,$+2.               ! MAINTENANCE
+        BB1,ECTL1.2,$+1.                ! SURV
+F1A3A   BB1,ECTL1.3,$+1.                ! DCP
+        BB,ECTL2.7,F1A3D                ! SCHEDULE
+        BB,ECTL2.8,F1A3D+1.             ! SNGL STEP-TAPE
+        BBZ,ECTL2.9,$+1.                ! -SPARE-
+        BB,ECTL2.10,F1A3D+5.            ! SNGL STEP-CARDS
+        BB,ECTL2+.11,F1A4               ! IPL FROM CARDS
+        L(BU,7,7),ETAPCM                ! SEQUENTIAL MODE
+        BRZ,F1A3F
+        B,F1A3G                         ! GO SPACE OVER EOF
+! ---- PDF p.26
+! CHECK FOR CONFLICT ON MODE OF OPERATION
+        CNOP
+F1A3B   BB1,ECTL1,$+1.                  ! AUTOTEST
+        BZB,ECTL2.6,F1A3A               ! NOT SURVEILLANCE
+        SIC,31.0
+        B,H1A1A                         ! ERROR, CONFLICT IN MODE OF OPERATION
+        XW,F1AI10,31,F1AC11,4
+        TI,1,G2D+8.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        B,F1A2A
+!
+!
+! ONE SELECTION, CHECK IF MORE SELECTIONS
+F1A3D   BB,ECTL2.8,F1A3E                ! SNGL STEP-TAPE
+        BBZ,ECTL2.9,$+1.                ! -SPARE-
+        L(BU,7,7),ETAPCM
+        BRZ,F1A3F
+        B,F1A3G                         ! GO SPACE OVER EOF
+        BB,ECTL2.10,F1A3E               ! SNGL STEP-CARDS
+        BB,ECTL2.11,F1A3E               ! SNGL STEP-IPL
+        B,F1A4
+        CNOP
+!
+!
+! MORE THAN ONE MODE OF SELECTION IN SETUP
+F1A3E   SIC,31.0
+        B,H1A1A
+        XW,F1AI12,41,F1AC11,4
+        TI,1,G2D+8.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        B,F1A2A
+        CNOP
+!
+! FAILED TO SPECIFY CHANNEL FOR MASTER TAPE
+F1A3F   L(BU,7,7),EQTAP1                ! LOAD STANDARD CHANNEL
+        ST(BU,7,7),ETAPCM
+!
+! SPACE OVER EOF ON HI DENSITY OP
+F1A3G   BB,ECTL2.9,F1A3D+4.             ! -SPARE-
+        BB1,ECTL3+.11,F1A3D+4.0         ! PERMIT ONLY ONE SPACE FOR IPL
+        SIC,$X15
+        B,F1B6                          ! LOC-REL-HD-ODD ECC-TAPE
+        SPFL(SEOP),0($X10)
+        SIC,F1B3C3
+        B,F1B3C                         ! WAIT + RELEASE
+        Z,F1TAPO                        ! CLR TAPE POSIT COUNTE
+        B,F1A3D+4.0
+! ---- PDF p.27
+! PREPARE FOR 2ND CONTROL HALT
+! ROUTINE TO ALTER EQUIPMENT AVAILABLE
+F1A4    LX,$X1,G2D+2.0
+        SX,$X1,G2D1                     ! SET DISPLAY TO 2
+        BZB,J2AD1.04,F1A4X              ! IF ZERO-GO TO HALT
+        L(BU,63),ESSSX+1.0              ! SET UP TO CHANGE
+        ST(BU,63),G1J6                  ! EQUIP AVAIL ACCORDING TO C CARD
+        B,F1A4X+1.0                     ! BYPASS HLT
+F1A4X   SIC,$X15
+        B,G2A.32                        ! MAN INTV
+        L(BU,63,8),G1J6,1
+        BRZ,F1A4A                       ! NO EQUIP CHNGE
+        K(BU),F1AB                      ! ORIGINAL SWTCH SETTNG
+        BZAE,F1A4A
+        Z,$R                            ! SWTCHS NOT CHNGD
+F1A4A   ST(BU),F1AB
+        Z,$X1
+        Z,$X2
+!
+! CHECK HI SPEED CHANNELS
+        LCI,$X1,32
+F1A4A1  L(BU,32,8),F1AB
+        BRZ,F1A4C
+        BBZ,F1AB($X2),$+2.32
+        V+,$X2,H1V+1.0
+        CBH,$X1,$-1.32
+        B,$                             ! MACHINE BUG
+!
+! CHECK CHANNEL
+        LCI,$X3,256000
+        REL(SEOP),0($X1)
+        BUK,$                           ! INSTRUCTION RECEIVED WITH PARITY ERROR
+        BUNRJZ,$+2.32                   ! UNIT NOT READY
+        BEKJZ,$+2.0                     ! INOPERATIVE CHANNEL ADDRESS
+        BCBJZ,F1A4B                     ! UNIT BUSY BUT OPERATIVE
+        CB,$X3,$-1.32
+        B,F1A4B                         ! UNIT OPERATIVE
+!
+! CHANNEL NOT AVAILABLE
+! IS IT IN TABLE
+        Z,$X3
+        LCI,$X3,4
+        L(BU,7,7),EQDIS1($X3)
+        KF(BU,7,7),$X1+.12
+        BAE,$+2.0
+        V+,$X3,H1V+5.0
+        CB,$X3,$-3.0
+        B,$+1.0
+        CM1111(BU,7,7),EQDIS1($X3)      ! YES, DELETE
+        B,F1A4A1                        ! RETURN TO CHECK SAME CHANNEL
+! ---- PDF p.28
+!
+! CHANNEL AVAILABLE
+! MAKE CERTAIN IT IS IN TABLE
+F1A4B   LX,$X3,F1AX
+        L(BU,7,7),$X1+.12
+        KF(BU,7,7),EQDIS1($X3)
+        BAE,F1A4A1                      ! ALREADY IN, CONTINUE
+        V+,$X3,H1V+5.0
+        CB,$X3,F1A4B+2.0
+        Z,$X3
+        C1111(BU,7,7),0,64
+        KF(BU,7,7),EQDIS1($X3),64
+        BAE,$+1.32
+        V+,$X3,H1V+5.0
+        B,$-2.0
+        ST(BU,7,7),EQDIS1($X3)
+        B,F1A4A1
+!
+! SHIFT TABLE
+F1A4C   LX,$X3,F1AX
+        Z,$X4
+F1A4D   L(BU,7,7),EQDIS1($X3)
+        KF(BU,7,7),F1AX+.57
+        BAE,$+2.0
+        ST(BU,7,7),EQDIS1($X4)
+        V+,$X4,H1V+5.0
+        V+,$X3,H1V+5.0
+        CB,$X3,F1A4D
+!
+!
+! CHECK LO SPEED CHANNELS
+        LCI,$X1,31
+        LVI,$X1,16.0
+        LV,$X2,H1V+1.0
+F1A4E   L(BU,32,8),F1AB+.32
+        BRZ,F1A4P
+        BBZ,F1AB+.31($X2),$+2.32
+        V+,$X2,H1V+1.0
+        CBH,$X1,$-1.32
+        B,$                             ! PROGRAM OR MACHINE BUG
+        REL(SEOP),0($X1)
+        CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$+2.32
+        BB,F1AX1+.18,$+1.32
+        B,F1A4N                         ! NOT AVAILABLE, DELETE FROM TABLE
+! ---- PDF p.29
+! CHANNEL AVAILABLE, WHAT TYPE
+        BEPGKZ,$+.32                    ! CLEAR IND
+        Z,$X3
+        Z,$X4
+        CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0              ! WAIT TIL SEOP CLEAR
+        LOC(SEOP),0($X1),0($X3)
+        BEPGKZ,F1A4H                    ! NOT TAPE CHANNEL
+        SX,$X1,$X5                      ! TAPE, WHAT UNITS ARE AVAILABLE
+        LCI,$X3,8
+F1A4F   CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0
+        BZB,F1AX1+.18,$+2.0
+        BB1,$X5+.20($X4),$+1.0
+        V+,$X4,H1V+1.0
+        CBZ+,$X3,$+2.0                  ! COMPLETE
+        LOC(SEOP),0($X1),0($X3)
+        B,F1A4F
+!
+! STORE IN EQUIPMENT REGISTER
+        L(BU,16,8),$X5+.12
+        Z,$X3
+        LCI,$X3,8
+        KF(BU,7,7),EQTAP1($X3),9
+        BAE,F1A4G
+        V+,$X3,H1V+5.0
+        CB,$X3,$-2.0
+!
+! NOT IN TABLE, STORE IN 1ST VACANCY
+        Z,$X3
+        LCI,$X3,8
+        KF(BU,7,7),EQTAP1($X3),64
+        BAE,F1A4G
+        V+,$X3,H1V+5.0
+        CB,$X3,$-2.0
+F1A4G   ST(BU,16,8),EQTAP1($X3)
+        B,F1A4N1
+! ---- PDF p.30
+!
+! IS CHANNEL FOR PRINTER
+F1A4H   REL(SEOP),0($X1)
+        CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0
+        RD(SEOP),0($X1),F1AX2
+        BEPGKZ,$+1.0                    ! PRINTER
+        B,F1A4J                         ! OPS CNSL, PUNCH, OR READER
+        LX,$X3,F1AX
+        V+I,$X3,3.0
+        LX,$X4,$X3
+        LVI,$X14,F1A4N5
+        B,F1A4M
+!
+! IS CHANNEL FOR OPS CONSOLE
+F1A4J   CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0
+        GONG(SEOP),0($X1)
+        BEPGKZ,F1A4K                    ! PUNCH OR READER
+        LX,$X3,F1AX                     ! OPS CNSL
+        V+I,$X3,2.0
+        LX,$X4,$X3
+        LVI,$X14,F1A4N4
+        B,F1A4M
+!
+! IS CHANNEL FOR PUNCH
+F1A4K   REL(SEOP),0($X1)
+        CCW,0($X1),F1AX1
+        BB,F1AX1+.24,$-1.0
+        CTL(SEOP),0($X1),(8)56.
+        BEPGKZ,F1A4L                    ! READER
+        LX,$X3,F1AX                     ! PUNCH
+        V+I,$X3,1.0
+        LX,$X4,$X3
+        LVI,$X14,F1A4N3
+        B,F1A4M
+!
+! READER CHANNEL
+F1A4L   LX,$X3,F1AX
+        LX,$X4,$X3
+        LVI,$X14,F1A4N2
+!
+! CONDITION APPLICABLE TABLE
+F1A4M   L(BU,7,7),$X1+.12
+        KF(BU,7,7),EQRDR1($X3)
+        BAE,F1A4E                       ! IN TABLE ALREADY
+        V+,$X3,H1V+5.0
+        CB,$X3,$-2.0
+        KF(BU,7,7),EQRDR1($X4),64       ! NOT IN TABLE, ADD TO FIRST VACANCY
+        BAE,$+2.0
+        V+,$X4,H1V+5.0
+        CB,$X4,$-2.0
+        B,$                             ! TABLE CAPACITY EXCEEDED
+        ST(BU,7,7),EQRDR1($X4)
+        B,0($X14)
+! ---- PDF p.31
+!
+! CHANNEL NOT AVAILABLE,DELETE IF IN TABLES
+F1A4N   LVI,$X3,EQRDR1
+        LCI,$X3,16
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+!
+!
+! DELETE SAME CHANNEL ON OTHER TABLES
+F1A4N1  LVI,$X3,EQRDR1                  ! TAPE ENTRY
+        LCI,$X3,16
+        B,F1A4N7-.32
+F1A4N2  LVI,$X3,EQPUN1                  ! READER ENTRY
+        LCI,$X3,12
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+F1A4N3  LVI,$X3,EQRDR1                  ! PUNCH ENTRY
+        LCI,$X3,4
+        SIC,30.0
+        B,F1A4N7
+        LVI,$X3,EQTYP1
+        LCI,$X3,8
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+F1A4N4  LVI,$X3,EQRDR1                  ! OPS CONSOLE ENTRY
+        LCI,$X3,8
+        SIC,30.0
+        B,F1A4N7
+        LVI,$X3,EQPTR1
+        LCI,$X3,4
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+F1A4N5  LVI,$X3,EQRDR1                  ! PRINTER ENTRY
+        LCI,$X3,12
+        LVI,$X14,F1A4N6
+        B,F1A4N7
+F1A4N6  LVI,$X3,EQTAP1                  ! CHECK TAPES
+        LCI,$X3,8
+        LVI,$X14,F1A4E
+F1A4N7  L(BU,7,7),$X1+.12
+        KF(BU,7,7),0($X3)
+        BZAE,$+1.32
+        ST(BU,7,7),0($X3),64            ! CLEAR ON COMPARE
+        V+,$X3,H1V+5.0
+        CB,$X3,F1A4N7+1.0
+        B,0($X14)
+!
+F1AX    XW,0,4,(8)177
+F1AX1   XW,0,0,0                        ! CCW AREA
+F1AX2   XW,F1AX3,1,0
+F1AX3   XW,0,0,0                        ! READ AREA
+FECTL2  DD(BU,12),0
+        DD(BU,7),32                     ! MASTER TAPE CHANNEL
+        DD(BU,3),0                      ! DRIVE
+        DD(BU,6),0
+        DD(BU,7),33                     ! SCRATCH TAPE CHANNEL
+        DD(BU,3),1                      ! DRIVE
+        DD(BU,6),0
+        DD(BU,7),33                     ! OUTPUT TAPE CHANNEL
+        DD(BU,3),0                      ! DRIVE
+! ---- PDF p.32
+!
+! SHIFT LO SPEED TABLES
+F1A4P   SIC,31.0
+        B,F1A4P1
+        LVI,$X3,5.0
+        LCI,$X3,8
+        LVI,$X4,5.0
+        LCI,$X4,1
+        SIC,31.0
+        B,F1A4P2
+        B,F1A4Q                         ! COMPLETE, CONTINUE
+!
+F1A4P1  Z,$X3
+        Z,$X4
+        LCI,$X4,4
+        LCI,$X3,4
+F1A4P2  L(BU,7,7),EQRDR1($X3)
+        BRZ,$+2.0
+        ST(BU,7,7),EQRDR1($X4)
+        V+,$X4,H1V+5.0
+        V+,$X3,H1V+5.0
+        CB,$X3,F1A4P2
+        LV,$X4,$X3
+        CB,$X4,F1A4P2-.32
+        B,0($X15)
+!
+!
+! CHANNEL ENTERED IN PROPER TABLE
+!
+! ROUTINE TO DETERMINE UPPER
+! MEMORY LIMITS
+F1A4Q   BADZ,$+.32
+        LVI,$X1,EDCP1+2048.0
+        V+I,$X1,(8)10000.0
+        LR,$X1,0($X1)
+        BZAD,$-1.0
+F1A4R   V-I,$X1,1.0
+        BADZ,$+.32
+        LR,$X1,0($X1)
+        BAD,F1A4R
+        L(BU,18),$X1
+        ST(BU,18),EQMEM
+! ---- PDF p.33
+! PREPARE FOR 3RD CONTROL HALT
+F1A5    L(BU,4,4),ECTL2+.08
+        BRZ,F1A5A                       ! NOT SNGL STEP
+        BB1,ECTL3+.04,$+1.0
+        LX,$X1,G2D+4.                   ! SET HALT 4
+        B,F1A5A+1.32
+F1A5A   BBZ,ECTL3+.04,$+1.0
+        LX,$X1,G2D+3.                   ! SET HALT 3
+        SX,$X1,G2D1
+        BZB,J2AD1.04,F1A5X              ! IF ZERO-GO TO HLT
+        L(BU,64,8),ESSSX+2.0                      ! SET UP TO STORE C
+        ST(BU,64,8),G1J6                         ! CARDS CORRECTLY
+        B,F1A5X+1.0                     ! BYPASS HLT
+F1A5X   SIC,$X15
+        B,G2A.32                        ! MANL INTV
+        L(BU),G1J6                      ! STORE SWITCH SETTINGS
+        CM0101(BU,5),ECTL2+.38,59
+        CM0101(BU,1),ECTL2+.62,58
+F1A5A1  LVI,$X1,39                      ! SET CONSOLE CHAN NO.
+        BRZ,$+2.                        ! OP AREA IS MAINT CNSL
+        CTL(SEOP),($X1),(8)17.          ! OP AR IS OPS CNSL
+        B,$+1.32                        ! TURN ON RSVD LITE
+        CTL(SEOP),($X1),(8)16.          ! TURN OFF RSVD LITE
+        CM0101(BU,1),ECTL1+.05,57
+        CM0101(BU,24),ECTL4+.40,32
+        BB,EBAUTO,$+3.32
+        BB,G1J6+.07,$+2.32              ! CHECK REL PASSES ONLY
+        BB1,ECTL3+.15,$+1.0             ! SET MC
+        B,$+1.32
+        BBZ,ECTL3+.15,$+1.0             ! CLEAR MC
+!
+!
+! CHECK FOR OUTPUT MEDIA CONFLICTS
+        BB,ECTL2+.40,F1A5B
+        BB,ECTL2+.41,F1A5B+1.0
+        B,F1A5B+2.0
+F1A5B   BB,ECTL2+.41,F1A5C
+        BB,ECTL2+.42,F1A5C
+        Z,F1SQPO
+        Z,F1SCPO
+        SIC,$X15
+        B,F1A5D                         ! SET EQUIP CHAN NMBRS
+        SIC,G1J1
+        B,G1J+1.                        ! READ SWITCHS
+        BB,ESSS+.48,J1A                 ! GO TO UTILITY SECTION
+        B,F1B-.32
+        CNOP
+!
+!
+! PRINT OUTPUT MEDIA CONFLICTS
+F1A5C   SIC,31.0
+        B,H1A1A
+        XW,F1AI16,65,F1AC13
+        TI,1,G2D+8.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        B,F1A5
+! ---- PDF p.34
+! STORE I/O CHAN NUMBERS IN INSTRUCTIONS
+F1A5D   L(BU,7,7),EQPTR1
+        BZRZ,$+1.32
+        BB1,ECTL2+.38,F1A5E
+        ST(BU,7,7),H1C2+.12
+F1A5E   L(BU,7,7),EQTYP1
+        BZRZ,$+3.0
+        BB1,ECTL2+.39,$+1.0
+        BZB1,ECTL2+.62,F1A6
+        B,F1A5F
+        ST(BU,7,7),G1J1A+.44
+        ST(BU,7,7),G2A8+.12
+        ST(BU,7,7),H1A6B+.12
+        ST(BU,7),F1A5A1.12              ! TYPEWR CHAN CODE
+F1A5F   B,0($X15)
+!
+!
+! PRINT OPS CNSL NOT AVAILABLE
+! RETURNING CONTROL TO MAINT CNSL
+F1A6    SVA,$X15,F1A6A
+        CNOP
+        SIC,31.0
+        B,H1A1A2
+        XW,F1A6I,62,0
+F1A6A   $B,0
+!
+F1A6I   (IQSZ)DD(BU),OPS CNSL NOT AVAILABLE. RETURNING CNTL TO Z
+        (IQSZ)DD(BU),MAINTENANCE CONSOLE.Z
+! ROUTINE TO PRINT DCP PROGRAM TABLE
+! WITH OCTAL HEX ID
+F1A7    LX,$X1,F1A7AA                   ! SEQ TBL START
+        LX,$X2,F1A7AB                   ! IMAGE STORE
+        LX,$X3,F1A7AC                   ! TEMP STORE
+        SIC,$X15
+        B,H1A1A                         ! PRINT HEADING
+        XW,F1A7AD,(.48)F1A7AE-F1A7AD,F1A7A4
+F1A7A   L(V+I)(BU,32),.32($X1)          ! NEXT TABLE POSIT
+        BRZ,F1A7A2                      ! NO MORE
+        ST(V+I)(BU,32),.48($X2)         ! MNEMONIC
+        ST(BU,24),F1A7A3                       ! FOR OC/HX DECODE
+F1A7A1  L(V+I)(BU,4),.4($X3),1          ! FOUR BITS AT A TIME
+        KFI(BU,4),9                     ! NUMERALS ARE ENCODED
+        BZAH,F1A7A2                     ! NOT NUMERAL
+        ST(BU,21),$X4,1                 ! SET IX
+        L(BU,8),F1A7AD-96($X4)          ! IQS
+F1A7A2  ST(V+ICR)(BU,8),.8($X2)         ! OCTAL HEX
+        CBR,$X3,F1A7A1
+        SIC,$X15
+        B,H1A1A                         ! PRINT LIST
+        XW,F1A7AF,12
+        CB,$X1,F1A7A
+        B,F1A2                          ! INITIAL HALT
+F1A7A4  XW,F1A7AE,(.48)F1A7AF-F1A7AE
+F1A7AA  XW,ESEQTB,120
+F1A7AB  XW,F1A7AF,6,$
+F1A7AC  XW,F1A7A3,6,$
+F1A7AD  (IQS*)DD(BU),DCP PROGRAM TABLE*
+F1A7AE  (IQS*)DD(BU),IDENT OCT-HX*
+F1A7A3  DD(BU,24),0
+F1A7AF  DR(BU),(1)                      ! IMAGE STORE
+        DR(BU,32),(1)
+! ---- PDF p.35
+F1AA    XW,F1AA1,6,0                    ! AEC
+        XW,F1AA2,7,0                    ! HARVEST
+        XW,F1AA3,7,0                    ! K1
+        XW,F1AA4,7,0                    ! K2
+        XW,F1AA5,7,0                    ! K3
+        XW,F1AA5,7,0                    ! K4
+        XW,F1AA5,7,0                    ! K5
+!
+F1AB    DD(BU),0
+!
+! TABLES OF STANDARD SETUP OF CHANNEL
+! ADDRESSES BY INDIVIDUAL MACHINE
+! CHANNEL ADDRESS CONSISTS OF 7 BITS
+! STARTING AT BIT ADDRESS .00, .16, .32,
+! AND .48.
+! 7 BITS OF ALL ZEROS INDICATES LS
+! DEVICE NOT AVAILABLE.
+! 7 BITS OF ALL ONES INDICATES DISC
+! IS NOT AVAILABLE.
+!
+! AEC MACHINE
+F1AA1   DD(BU,16),(8)044000,(8)043000,0,0     ! READERS
+        (8)DD(BU),460000000000000000000 ! PUNCHES
+        (8)DD(BU),470000000000000000000 ! OPS CNSLS
+        (8)DD(BU),450000000000000000000 ! PRINTERS
+        (8)DD(BU),7777777777777777777   ! DISC
+        (8)DD(BU),403602057010474000000 ! TAPE ADAPTS
+!
+! HARVEST MACHINE
+F1AA2   (8)DD(BU),550000000000000000000 ! READERS
+        (8)DD(BU),540000000000000000000 ! PUNCHES
+        (8)DD(BU),530000000000000000000 ! OPS CNSLS
+        (8)DD(BU),520000000000000000000 ! PRINTERS
+        (8)DD(BU),1777777777777777777777! TRACTOR TAPES
+        (8)DD(BU),403002054010460043300 ! TAPE ADAPTS
+        (8)DD(BU),443002254011460047300 ! TAPE ADAPTS
+!
+! K1 MACHINE
+F1AA3   (8)DD(BU),440000000000000000000 ! READERS
+        (8)DD(BU),460000000000000000000 ! PUNCHES
+        (8)DD(BU),470000000000000000000 ! OPS CNSLS
+        (8)DD(BU),450000000000000000000 ! PRINTERS
+        (8)DD(BU),3777777777777777777   !  DISC
+        (8)DD(BU),403002054010660042300 ! TAPE ADAPTS
+        (8)DD(BU),0                     ! TAPE ADAPTS
+!
+! K2 MACHINE
+F1AA4   (8)DD(BU),440000000000000000000 ! READERS
+        (8)DD(BU),460000000000000000000 ! PUNCHES
+        (8)DD(BU),470000000000000000000 ! OPS CNSLS
+        (8)DD(BU),450000000000000000000 ! PRINTERS
+        (8)DD(BU),40000400003000        ! DISC
+        (8)DD(BU),403002054010660042300 ! TAPE ADAPTS
+        (8)DD(BU),0                     ! TAPE ADAPTS
+! ---- PDF p.36
+!
+! K3-K5 MACHINES
+F1AA5   (8)DD(BU),440000000000000000000 ! READERS
+        (8)DD(BU),460000000000000000000 ! PUNCHES
+        (8)DD(BU),470000000000000000000 ! OPS CNSLS
+        (8)DD(BU),450000000000000000000 ! PRINTERS
+        (8)DD(BU),40000400003000        ! DISC
+        (8)DD(BU),403002054010660042300 ! TAPE ADAPTS
+        (8)DD(BU),0                     ! TAPE ADAPTS
+!
+F1AI1   (IQSZ)DD(BU,8,8),DCP RESTARTING, CHANGE OF CONTROL REQUESTED.Z
+F1AI6   (IQSZ)DD(BU,8,8), AEC Z
+F1AI7   (IQSZ)DD(BU,8,8), HARVEST Z
+F1AI8   (IQSZ)DD(BU,8,8), K  Z
+F1AI9   (IQSZ)DD(BU,8,8),MACHINEZ
+F1AI10  (IQSZ)DD(BU,8,8),**CONFLICT IN MODE OF OPERATIONZ
+F1AI12  (IQSZ)DD(BU,8,8),**MULTIPLE METHODS OF SELECTION SPECIFIEDZ
+F1AI14  (IQSZ)DD(BU,8,8),IN 1ST CONTROL HALT SETUP.Z
+F1AI15  (IQSZ)DD(BU,8,8),REVISE 1ST CONTROL HALT SETUP AND CONTINUE.Z
+F1AI16  (IQSZ)DD(BU,8,8),**OUTPUT MEDIA CONFLICT, ONLY ONE OF BITSZ
+        (IQSZ)DD(BU,8,8),2, 3, + 4 SHOULD BE SET.Z
+F1AI17  (IQSZ)DD(BU,8,8),REVISE 3RD CONTROL HALT SETUP AND CONTINUE.Z
+!
+F1AC4   XW,F1AI6,5,F1AC7,4
+F1AC5   XW,F1AI7,9,F1AC7,4
+F1AC6   XW,F1AI8,4,F1AC7,4
+F1AC7   XW,F1AI9,7,F1CB,4
+F1AC11  XW,F1AI14,26,F1AC12
+F1AC12  XW,F1AI15,43,0
+F1AC13  XW,F1AI17,43,0
+F1NORD  CM1111(BU,1),EPCW+.30           ! SET BIT TO BYPASS CLR MEM
+        B,F1A1+2.                       ! BR-GO THROUGH CTL HLTS
+! ---- PDF p.37
+! ENTRY TO READ IN DIAGNOSTIC PROGRAM
+! CLEAR MEMORY ABOVE DCP
+! DETERMINE MODE OF SELECTION
+        B,$+1.32
+F1B     BB,ECTL3+.04,F1A5A-1.0          ! GO TO SS HALT IF SS SELECTION
+        BZBZ,ECTL3+.18,$+2.0            ! IS CTL TO BE XFERRED TO OPS CNSL
+        BBZ,ECTL2+.62,$+1.0             ! YES
+        SIC,31.0
+        B,G1K                           ! CHECK CHANGE OF CONTROL OPTION
+        BBZ,EPCW+.30,F1C                ! BR-BYPASS READING PROGRAM
+        LV,$X1,EQMEM                    ! CLEAR DP AREA
+        V-I,$X1,EDCP1+(8)14000.0
+        LC,$X1,$X1
+        LVI,$X1,EDCP1+(8)14000.0
+        Z,EDCP1+(8)14000.0
+        T,$X1,0.0($X1),1.0($X1)
+        SIC,G1J1
+        B,G1J                           ! READ SWITCHES
+        BB,ESSS+.49,F1A1                ! CHECK FOR RESTART OF DCP
+        L(BU,3,3),ECTL2+.09
+        BRZ,F1B2                        ! BRANCH IF HD TAPE
+!
+! LOAD FROM CARDS
+        BB,ECTL2+.10,F1B1               ! SINGLE STEP PUNNOR
+        SIC,F1B1A3
+        B,F1B1A2                        ! IPL SINGLE STEP
+        RD(SEOP),0($X9),F1BH5
+        CCW,0($X9),F1BA
+        BB,F1BA+.24,$-1.0
+        LC,$X1,(8)17777.0
+        SC,$X1,EDPLOC
+        REL(SEOP),0($X9)
+        CCW,0($X9),F1BA
+        BB,F1BA+.24,$-1.0
+        BZB,F1BA+.18,F1C
+        LX,$X1,(8)17777.0
+        SC,$X1,$X2
+        V+,$X2,$X1
+        SV,$X2,F1BD+.32
+        B,F1B1A1                        ! GO READ C CARDS
+        SLC,(8)10267.0
+! ---- PDF p.77
+! GENERAL ROUTINE FOR SSW READ
+!
+G1J     BB,ECTL1,G1J1C                  ! BYPASS IN AUTOTEST UNLESS CHANGE
+! OF CONTROL OR ABANDON CHECK
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        TI,2,$L,G1J7
+        BZB,ECTL2+.62,G1J1+.32          ! OPERATE FROM OPS CNSL
+        TI,1,4.0,G1J6
+        L(BU,32,8),G1J6+.32
+        ST(BU,64,8),ESSS
+        TI,2,G1J7,$L
+G1J1    $B,0.0
+        L(BU,36,8),1.28                 ! LOAD TIME CLOCK
+        K(BU,64,8),G1J3
+        BAL,G1J1B
+G1J1A   SX,$X1,G1J8
+        LVI,$X1,19.32
+        REL(SEOP),0($X1)
+        CCW,0($X1),G1J5
+        BB,G1J5+.24,$-1.0
+        W(SEOP),0($X1),G2D6
+        CCW,0($X1),G1J5
+        BB,G1J5+.24,$-1.
+        RD(SEOP),0($X1),G1J2
+        CCW,0($X1),G1J5
+        BB,G1J5+.24,$-1.0
+        +(BU,64,8),G1J4
+        ST(BU,64,8),G1J3
+        LX,$X1,G1J8
+        B,G1J1-3.0
+!
+G1J1B   BB,ECTL3+.03,G1J1A              ! IS TIME CLOCK DISABLED
+        +(BU,64,8),G1J4
+        K(BU,64,8),G1J3
+        BAE,$+1.0
+        B,G1J1-1.0
+        SX,$X1,G1J8
+        LCI,$X1,500
+        CB,$X1,$
+        LX,$X1,G1J8
+        L(BU,36,8),1.28
+        +(BU,64,8),G1J4
+        K(BU,64,8),G1J3
+        BZAE,G1J1-1.0
+        BB1,ECTL3+.03,G1J1A
+        B,G1J1A
+        CNOP
+!
+G1J1C   TI,2,$L,G1J7
+        Z,$R
+        ST(BU,63,8),ESSS
+        B,G1J1-1.0
+! ---- PDF p.78
+!
+G1K     SIC,G1J1
+        B,G1J+1.0                       ! ENTRY TO CHECK CHANGE OF CONTROL
+        BB,ESSS+.49,F1A1                ! RESTART DCP
+        BZB,ECTL1,$+2.32
+        Z,$R
+        ST(BU,63,8),ESSS
+        B,0.0($X15)
+!
+G1L     SIC,G1J1
+        B,G1J                           ! ENTRY TO CHECK PGM ABANDONMENT OPTIO
+        BB,ESSS+.50,F1E1
+        B,0($X15)
+!
+G1J2    XW,G1J6,1,0                     ! READ CW
+G1J3    DD(BU,64,8),0                   ! STORE TIME FOR NEXT READ
+G1J4    (8)DD(BU,64,8),2000             ! CONSTANT FOR ONE SECOND
+G1J5    XW,0.0,0,0                      ! CCW AREA
+G1J6    DD(BU,64,8),0                   ! READ AREA
+G1J7    DD(BU),0                        ! LH ACC
+        DD(BU),0                        ! RH ACC
+G1J8    XW,0.0,0,0                      ! SAVE IX 1
+! ---- PDF p.79
+! COMMON HALT ROUTINE
+!
+G2A     SV,$X15,G2D1                    ! ENTRY FOR COMMON HALT
+        TI,9,7.0,G2D2                   ! ENTRY FOR CODED HALT
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        TI,16,16.0,G2D2+9.0
+        SIC,G1J1
+        B,G1J+1.0
+        BB,ECTL2+.41,G2A1B+1.0          ! BR-HLT INSTEAD PRINT
+        LX,$X1,G2D1
+        KVI,$X1,(8)23.                  ! HI DCP HALT
+        BXH,G2A1B+1.0
+        KVI,$X1,10.
+        BXE,G2A1B+1.0                   ! BR-BYPASS TIME DELAY PRINT
+        KVI,$X1,5.
+        BXL,G2A1B+1.                    ! BR-BYPASS CTL HLR PRINTS
+        L(BU,64,8),G2D7-1.($X1)                  ! CONTROL WORD
+        ST(BU,64,8),G2A1B
+        CNOP
+        SIC,$X15
+        B,H1A1A
+G2A1B   XW,0
+        LX,$X0,G2D1
+        BB,ESSS+.63,G2A3
+        BBZ,G2A2+1.62,G2A3+1.0
+        B,G2A3+1.0
+G2A1A   KVI,$X0,1.                      ! IS THIS INITIAL CONTROL HALT
+        BXE,G2A3A                       ! YES-CHECK CONSOLE CHAN SIG
+        B,G2A1                          ! DISPLAY MINT NUMBER
+G2A2    SIC,G1J1
+        B,G1J+1.0
+        BB,ESSS.63,G2A1A                ! OR BZB-WAIT FOR 63 CHANGE
+        CM1111(BU,40),G2D4+1.           ! ST BLNKS IN DISPLAY IMAGE
+        BB,ECTL2+.62,G2A2A              ! OPERATING FROM MAINT CNSL
+        SIC,G2A9
+        B,G2A8
+G2A2A   BZB,ECTL1,$+2.32
+        Z,$R
+        ST(BU,63,8),ESSS
+        L(BU,20,8),G2D2+4.0,44
+        SIC,G6A5
+        B,G6A1
+        TI,9,G2D2,7.0
+        TI,16,G2D2+9.0,16.0
+        B,0.0($X15)
+!
+G2A3    BB1,G2A2+1.62,G2A3+1.0
+        BB,ECTL2+.62,G2A1               ! OPERATING FROM MAINTENANCE CNSL
+        SIC,G2A5X
+        B,G2A4                          ! GO ENCODE HLT IND
+        SIC,G2A9
+        B,G2A8
+        B,G2A1
+!
+G2A3A   CCW,19.32,G1J5                  ! GET CW
+        BZB,G1J5.23,G2A1                ! NO CS-CHK SWITCES
+        BBZ,MNTCTL,$+1.                 ! CONTROL FROM OPS CONSOLE
+        SIC,G1J1
+        B,G1J+1.                        ! READ CONSOLE SWITCHES
+        B,G2A2+2.
+! ---- PDF p.80
+! ROUTINE FOR ENCODING DIGITAL DISPLAY
+! IN OCTAL
+G2A4    Z,$R
+        Z,$X2
+        LX,$X3,G2D3
+G2A5    +(BU,3,3),G2D1($X2),0($X3)
+        V+,$X2,H1V+.32
+        V-I,$X3,2.0
+        CB,$X3,G2A5
+        ST(BU,24),G2D4+1.,-88           ! ST HLT IND IN IMAGE
+        TI,2,G2D2+1.,$L                 ! REST ACC
+G2A5X   B,$
+G2A6X   Z,$X2
+        Z,$R                            ! CLEAR ACC
+        LX,$X3,G2D3+1.0
+G2A6    +(BU,3,3),G2D1+.46($X2),0($X3)
+        V+,$X2,H1V+.32
+        V-I,$X3,2.0
+        CB,$X3,G2A6
+        ST(BU,24),G2D4+1.40             ! ST PASS NO IN IMAGE
+        TI,2,G2D2+1.0,$L                ! RESTORE ACCUMULATOR
+G2A7    $B,0.0
+        CNOP
+!
+!
+! ROUTINE TO WRITE DISPLAY AT OPS CNSL
+G2A8    LVI,$X1,39                      ! SET UP CONSOLE ID
+        REL(SEOP),0($X1)
+        CCW,0($X1),G2D5
+        BB,G2D5+.24,$-1.0
+        W(SEOP),0($X1),G2D6
+        CCW,0($X1),G2D5
+        BB,G2D5+.24,$-1.0
+G2A9    $B,0.0
+        CNOP
+!
+! CHECK FOR SAVE OF MUL REG,K2 + ABOVE
+G2B     L(BU,3,3),ECTL2
+        B,0($X15)
+!
+! CHECK FOR RESTORE OF MUL R,K2 + ABOVE
+G2C     L(BU,3,3),ECTL2
+        B,0($X15)
+! ---- PDF p.81
+! TABLE OF INDEX CW
+G2D     XW,0.0,0,0
+        XW,1.0,0,0
+        XW,2.0,0,0
+        XW,3.0,0,0
+        XW,4.0,0,0
+        XW,5.0,0,0
+        XW,6.0,0,0
+        XW,7.0,0,0
+        XW,8.0,0,0
+        XW,9.0,0,0
+        XW,10.0,0,0
+        XW,11.0,0,0
+        XW,12.0,0,0
+        XW,13.0,0,0
+        XW,14.0,0,0
+        XW,15.0,0,0
+        XW,16.0,0,0
+        XW,17.0,0,0
+        XW,18.0,0,0
+        XW,19.0,0,0
+        XW,20.0,0,0
+        XW,21.0,0,0
+        XW,22.0,0,0
+        XW,23.0,0,0
+        XW,24.0,0,0
+        XW,25.0,0,0
+        XW,26.0,0,0
+        XW,27.0,0,0
+        XW,28.0,0,0
+        XW,29.0,0,0
+        XW,30.0,0,0
+        XW,31.0,0,0
+!
+G2D1    XW,0.0,0,0                      ! STORAGE FOR APPL HALT INDS
+G2D2    DR(BU,64,8),(26)
+G3AA    DR(BU,64,8),(26)
+G2D3    XW,30.0,6,0                     ! IX 3 ENCODING CTL LHW
+        XW,10.0,6,0                     ! IX 3 ENCODING CTL RHW
+G2D4    XW,0.0,0,0                      ! STORAGE LOCATION FOR WRITE IMAGE
+        XW,(.39)-1
+        XW,0.0,0,0                      ! DUMMY LOCATION AT PRESENT
+G2D5    XW,0.0,0,0                      ! CCW AREA
+G2D6    XW,G2D4,3,0                     ! WRITE CW
+G2D7    XW,G2D7A,(.48)G2D7B-G2D7A       ! DCP HALT PRINT CW-S
+        XW,G2D7B,(.48)G2D7C-G2D7B
+        XW,G2D7C,(.48)G2D7D-G2D7C
+        XW,G2D7D,(.48)G2D7F-G2D7D
+        CW,0
+        XW,G2D7F,(.48)G2D7G-G2D7F
+        XW,G2D7G,(.48)G2D7H-G2D7G
+        XW,G2D7H,(.48)G2D7I-G2D7H
+        XW,G2D7I,(.48)G2D7J-G2D7I
+        XW,G2D7J,(.48)G2D7K-G2D7J
+        XW,G2D7K,(.48)G2D7L-G2D7K
+        XW,G2D7L,(.48)G2D7M-G2D7L
+        XW,G2D7M,(.48)G2D7N-G2D7M
+        XW,G2D7N,(.48)G2D7P-G2D7N
+        CW,0
+        XW,G2D7P,(.48)G2D7Q-G2D7P
+        XW,G2D7Q,0,1
+        XW,G2D7R,(.48)G2D7S-G2D7R
+        XW,G2D7S,(.48)G3A-G2D7S
+G2D7A   (IQS*)DD(BU),INITIAL CONTROL HALT*
+! ---- PDF p.82
+G2D7B   (IQS*)DD(BU),CONTROL HALT-2*
+G2D7C   (IQS*)DD(BU),CONTROL HALT-3*
+G2D7D   (IQS*)DD(BU),SINGLE STEP-ENTER PROG ID*
+G2D7F   (IQS*)DD(BU),TURN MC ON*
+G2D7G   (IQS*)DD(BU),TURN MC OFF*
+G2D7H   (IQS*)DD(BU),CORRECT CTL HALT SET UP*
+G2D7I   (IQS*)DD(BU),HALT AFTER PRINT*
+G2D7J   (IQS*)DD(BU),TIME DELAY RAN OUT DURING I/O OPERATION*
+G2D7K   (IQS*)DD(BU),CARD SEQUENCE ERROR*
+G2D7L   (IQS*)DD(BU),ILLEGAL CARD READ*
+G2D7M   (IQS*)DD(BU),CARD CHECKSUM ERROR*
+G2D7N   (IQS*)DD(BU),TAPE CHECKSUM ERROR*
+G2D7P   (IQS*)DD(BU),UTILITY CONTROL HALT*
+G2D7Q   (IQS*)DD(BU),TAPE LOAD*
+G2D7R   (IQSZ)DD(BU),UP  TAPE   LOAD SCH CARDSZ
+G2D7S   (IQSZ)DD(BU),UP  TAPE   READY CARD DECKSZ
+        SLC,(8)12712.40
+! ---- PDF p.94
+! ROUTINE TO CLEAR INDICATOR SET
+! WHILE IN DCP, EOP + TS EXCEPTED
+!
+!
+! ROUTINE TO ZERO THE INDICATOR REGISTER
+!
+G6A1    BB1,ECTL3+.13,$+1.0
+        C0010(BU,48,8),$IND,16          ! GET NEW IND
+        BRZ,G6A5                        ! BR-NO CHANGE IN INDS
+        ST(BU,48),G6AC,16
+        B,$+2.32
+G6A     SVA,$X15,G6A5
+        BBZ,ECTL3+.13,$+1.0
+        Z,G6AC
+        SX,$X1,G6AA
+        LX,$X1,G6AD
+        TI,1,G6AB,G6A3
+G6A2    BB,ECTL3+.13,G6A6
+        CNOP
+G6A3    BMKZ,$+.32
+        NOP
+        M+1(BU,6),G6A3+.19
+        CB,$X1,G6A2
+G6A4    TI,1,G6AC,$IND
+        LX,$X1,G6AA
+G6A5    $B,0
+G6A6    V+,$X1,H1V+1.0
+        KV,$X1,H1V+3.0
+        BXE,G6A3+1.0
+        KV,$X1,F1BV1
+        BXE,G6A3+1.0
+        BB,$L+.63($X1),G6A3
+        B,G6A3+1.0
+!
+G6AA    XW,0,0,0
+G6AB    BMKZ,G6A3+.32
+        NOP
+G6AC    DD(BU),0
+G6AD    XW,0,20,0
+!
+!
+! ROUTINE TO RESTORE INT TABLE
+!
+G6B     SX,$X15,G6BA
+        LX,$X15,G6BB
+        T,$X15,F6T,EINT
+        SV,$X15,2.0
+        LX,$X15,G6BA
+        B,0.0($X15)
+!
+G6BA    XW,0,0,0
+G6BB    XW,EINT,48,0
+        SLC,(8)13366.0
+! ---- PDF p.106
+        CNOP
+H1AB    VF,0
+        VF,9.0                          ! STORAGE FOR IX 15
+H1V     VF,-.10
+        VF,.03
+        VF,.01
+        VF,1.01
+        VF,.02
+        VF,1.02
+        VF,.04
+        VF,1.04
+        VF,.08
+        VF,1.08
+        VF,.16
+        VF,1.16
+        VF,.24
+        VF,1.24
+        VF,.32
+        VF,1.32
+        VF,.40
+        VF,1.40
+        VF,.48
+        VF,1.48
+        VF,.56
+        VF,1.56
+        XW,-.08,0,0
+H1AC    DD(BU,8,8),(8)375               ! TW CARRIAGE RETURN
+        DD(BU,8,8),(8)376               ! TW END-PRNTR END
+        DD(BU,8,8),0
+        DD(BU,8,8),0
+        DD(BU,8,8),(8)0                 ! SINGLE SPACE
+        DD(BU,8,8),(8)1                 ! DOUBLE SPACE
+        DD(BU,8,8),(8)360               ! SUPPRESS POST SPACING
+        DD(BU,8,8),(8)377               ! NO OPERATION
+H1AD    VF,0
+        VF,0                            ! PARTIAL LINE CHAR COUNT-PRINTER
+H1AE    XW,0,0,0                        ! STORAGE FOR CW
+H1AF    VF,83.0
+        VF,0                            ! MAX TW IMAGE/PARTIAL LINE CHAR COUNT-TW
+H1AG    VF,15.0
+        VF,134.0
+H1AH    XW,0,0,0                        ! CW FOR WRITE
+H1AA    DR(BU,64,8),(26)                  ! STORAGE FOR MACHINE ENVIRONMENT
+H1AI    DR(BU,64,8),(3)                   ! IMAGE AREA
+H1AIT   DR(BU,64,8),(14)                  ! START OF TW IMAGE
+H1AJ    DD(BU),0
+H1AGT   (8)VF,12.24                     ! UF FOR 110 TAPE CHAR
+        (8)VF,13.20                     ! UF FOR 120 TAPE CHAR
+        VF,.60
+H1VT    VF,.36
+        VF,.12
+        VF,.06
+H1AITX  (8)DD(BU,60,3),202020202020202020! TAPE BLANKS
+        END, EDCP1

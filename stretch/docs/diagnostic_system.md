@@ -11,6 +11,7 @@ are on the functional emulator (`emu/`); none has been made on the Bluespec mode
 | SSIP, JA UA1 | `ja_ua1_ssip.pdf` PDF pp.9-52 | `decks/ssip.strap` | 1,318, 0 differ | runs JB AF1C routines |
 | Loader and tape write, KA UL1 | `ka_ul1_load_and_tape_write_util.pdf` PDF pp.7-18 | `decks/ul1.strap` | 432, 0 differ | loads a punched deck, writes an IPL tape that runs |
 | Maintenance tape control, JA UC1A, and TP LD1, JA UD1A | `ja_uc1a_maintenance_tape.pdf` PDF pp.11-21 | `decks/uc1a.strap` | 450, 0 differ | makes a tape of SSIP and JB AF1C and runs them from it |
+| Diagnostic Control Program, KA UA1, start-up only | `ka_ua1_diagnostic_ctl_pgm.pdf` PDF pp.19-37, 77-82, 94, 106 | `decks/dcp_start.strap` | 959, 0 differ | starts, and stops where the card loader begins |
 
 How the pages were read: rendered at 200 dpi (scans are 400), the text rows cut
 out of the double-spaced page, deskewed and stacked, two pages a picture, and read
@@ -139,3 +140,52 @@ changes of September 7, 1961 on the form at PDF p.10 are described, not made.
 **A by-product for the assembler:** the listing prints the codes of five I/O
 function operations that `strap_asm.py`'s `IO_FUNCTION_OPS` leaves out "until a listing
 prints one": HD 036, ERG 056, WEF 117, ODDNEC 157, BS 176 (all with SEOP).
+
+## 4. The Diagnostic Control Program
+
+KA UA1, by J.C. Hannigan, February 26, 1962, "for 7030/7950 EDP system", the successor of
+SSIP and of the maintenance tape's routine: it picks programs from a tape or cards, by
+schedule or singly, supervises them, and prints.
+
+**Size.** PDF pp.19-152, storage 4000-16500 (octal), about 5,170 printed rows (counted by
+ink, not read). Map, from the first rows of every page:
+
+| PDF pp. | section | in `dcp_start` |
+|---|---|---|
+| 19-23 | entries, control registers, communication registers | yes |
+| 24-37 | F1, F1A: control halts, equipment, storage size; F1B's first page | yes |
+| 38-46 | F1B1 read from cards | |
+| 47-57 | F1B2 read from tape, F1B7 schedule | |
+| 58-62 | F1C-F1F, F2: start a program, end of a program | |
+| 63-75 | F3-F6: errors, passes, termination, interruptions | |
+| 76 | G1A-G1H loops | |
+| 77-82 | G1J-G1L switches, G2 halts | yes |
+| 83-93 | G3-G5: display, compare and store, memory compare | |
+| 94 | G6 indicators | yes |
+| 95-128 | H1-H7 print routines | p.106, constants |
+| 129-130 | compool (`dcp_maintenance_compool.strap`) | addresses |
+| 131-152 | J, utility | |
+
+Five names are undefined in IBM's own assembly (X6, F1BH2, F1BH3, F2BI5, H6BCON, PDF
+p.18); it gave them 16501-16505.
+
+**What runs.** The start-up, from EDCP1 to F1B1, 1,084 instructions, with the three C cards
+of the write-up's example (by hand, PDF p.16) in 4160-4162. `tests/check_dcp_start.py`:
+
+* Without C cards it stops at the initial control halt, number 1 in the display.
+* With them: K1, surveillance, single step from cards; the control registers are as the
+  page names their bits, the equipment words are the K1 table's, storage ends at
+  98,303 and is cleared from 20000, and the switches of the operator's console are read.
+* Its tables give the channels of real machines: "AEC" (reader 36 and 35, punch 38,
+  console 39, printer 37, tapes on three channels), Harvest (45, 44, 43, 42, tapes on
+  eight), K1, K2, K3-K5.
+* Asked to try channels 32-35, it finds out by itself that the model has a reader, a
+  printer, a tape with eight units and a console there, with one stand-in (case 18).
+
+    cd stretch/emu; ./with_emu.sh check_dcp_start.py
+
+Two observations about IBM's code. The reserved light is turned on for the maintenance
+console and off for the operator's; the comments beside it say the opposite (5006.0-
+5010.0). And the shift that closes gaps in the channel lists (4746-4761) moves the seven
+channel bits only: a tape channel's unit bits stay behind, and its old place is not
+cleared, so a shifted channel is listed twice.
