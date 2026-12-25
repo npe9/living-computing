@@ -1,0 +1,163 @@
+* SYSTEM PERIPHERAL INPUT I.  A RECONSTRUCTION, 2026-12, from C22-6728-1
+* pp.251, 254 and Figure 142, p.253.  Not IBM's code; none is known to survive.
+* Specification: strap/p1401/programs.py spi1.  ST2, R1, R3, WRT, WRTP, TPER4,
+* QUIT, C1 and the stops are the page's names.  Syntax: strap/p1401/asm1401.py.
+*
+* 4,000 POSITIONS.  Column binary cards need 001-080, 401-480 and 501-580, the
+* printer 201-332; the 17-card record and its group mark take 1279-3999.  What
+* is left is 081-200, 333-400, 481-500 and 581-1278, and the program is in it.
+BUF      EQU  1279
+* C1 is the units position of the last card in the buffer; NONE when it is empty.
+NONE     EQU  BUF-1
+FULL     EQU  BUF+2719
+         ORG  581
+BEGIN    CS   80
+         BIN  ESTOP1,?         a check while this deck was read
+* No word mark in the buffer, ever: under a group mark, which a binary card can
+* bring, it would end the WRITE.
+         SW   10,401           for the tests of columns 10-13, and for MBD
+* START: READY BUFFERS, BYPASS LABEL, VERIFY FIRST B CARD
+START    RCB
+         BIN  E2,?
+         MCW  AFIRST,JOBX+3    if it is no JOB or COMD card, to E3
+         MCW  ALABEL,JOBY+3    if it is, bypass the label
+         B    JOB
+LABEL    RT   2,BUF
+         BEF  R3A
+         B    LABEL
+* WAS A TAPE MARK JUST WRITTEN: YES, the card in hand is a job's first
+R3A      MCW  K000,RECS
+         MCW  21,NAME-1         columns 14-21 name the job
+* R3: SET C1 IN INSTR., MOVE CARD DATA TO BUFFER
+R3       A    K160,C1          INCREMENT THE C1 ADDRESS BY +160
+         MCW  C1,R3M+6
+R3M      MBD  580,0
+         BLC  QUIT             LAST CARD
+         C    C1,KFULL         HAVE 17 CARDS BEEN READ
+         BU   R1
+* WRTP
+         MCW  AR1,WRITEX+3
+         B    WRITE
+R1       RCB                   READ A CARD AND CHECK ERROR
+         BIN  E4,?
+         MCW  AR3,JOBX+3
+         MCW  AWRT,JOBY+3
+* IS IT A JOB OR COMD CARD.  To the address in JOBX if not, in JOBY if it is.
+JOB      BCE  JOBB,1,B         B PUNCH IN COLUMN 1
+JOBX     B    0
+JOBB     C    KJOB,12
+         BU   JOBC
+JOBY     B    0
+JOBC     C    KCOMD,13
+         BU   JOBX
+         B    JOBY
+* WRT: ANY DATA REMAINING IN MEMORY
+WRT      C    C1,KNONE
+         BU   WRTD
+WRTM     WTM  2                WRITE A TAPE MARK
+         B    R3A
+WRTD     MCW  AWRTM,WRITEX+3
+         B    WRITE
+QUIT     MCW  AQUITM,WRITEX+3
+         B    WRITE
+QUITM    WTM  2                WRITE 2 TAPE MARKS AND UNLOAD
+         WTM  2
+         RWU  2
+STOP1    H
+         B    START
+* The buffer to tape: a group mark with a word mark after the last card.
+WRITE    MCW  C1,GMA
+         A    K1,GMA
+         MCW  GMA,WRITEG+6
+         MCW  GMA,WRITEC+3
+WRITEG   LCA  GM,0
+WRITET   WTB  2,BUF
+         BER  TPER4
+WRITEC   CW   0                the word mark away, the buffer empty
+         MCW  KNONE,C1
+         MCW  K0,ERR           RESET ERROR COUNTER TO ZERO (CNTR)
+         MCW  K0,ERS
+         A    K1,RECS
+         BEF  E6
+WRITEX   B    0
+* The end of the reel: back over this job's records, a second mark, unload.
+E6       MCW  NAME,297
+         MCW  M6,200+#M6
+         W
+         CS   299
+E6B      BSP  2
+         A    K1,BACK
+         C    BACK,RECS
+         BU   E6B
+         MCW  K000,BACK
+         WTM  2
+         RWU  2
+ESTOP6   H
+         B    START
+         ORG  81
+E3       MCW  M3,200+#M3
+         W
+         CS   299
+ESTOP3   H
+         B    START
+E2       MCW  M24,200+#M24
+         W
+         CS   299
+ESTOP2   H
+         B    START
+E4       MCW  M24,200+#M24
+         W
+         CS   299
+ESTOP4   H
+         B    R1
+ESTOP1   H    ESTOP1           "no program recovery": load the deck again
+* TPER4: ADD +1 TO ERROR COUNT, BACKSPACE TAPE, HAVE FIVE ERRORS OCCURRED
+TPER4    BSP  2
+         A    K1,ERR
+         BCE  TPERS,ERR,5
+         B    WRITET
+TPERS    SKP  2                SKIP-BLANK TAPE, RESET ERROR COUNT
+         MCW  K0,ERR
+         A    K1,ERS           COUNT TIMES ERASED
+         BCE  E5,ERS,3         ERASED 3 TIMES
+         B    WRITET
+NAME     DCW  @        .@        the job's name and the message's period
+         ORG  370
+E5       MCW  M5,200+#M5
+         W
+         CS   299
+ESTOP5   H
+         MCW  ASTART,WRITEX+3  empty the buffer and to START
+         B    WRITEC
+         ORG  481
+C1       DSA  NONE
+GMA      DCW  #3
+RECS     DCW  #3
+BACK     DCW  @000@
+ERR      DCW  @0@
+ERS      DCW  @0@
+K0       DCW  @0@
+K1       DCW  @1@
+GM       DCW  @}@
+K160     DCW  @160@
+         ORG  333
+KNONE    DSA  NONE
+KFULL    DSA  FULL
+AFIRST   DSA  E3
+ALABEL   DSA  LABEL
+AR1      DSA  R1
+AR3      DSA  R3
+AWRT     DSA  WRT
+AWRTM    DSA  WRTM
+AQUITM   DSA  QUITM
+ASTART   DSA  START
+KJOB     DCW  @JOB@
+KCOMD    DCW  @COMD@
+         ORG  989
+K000     DCW  @000@
+* p.251's messages
+M24      DCW  @CARD READER ERROR RESTART WITH CD IN NORM STACKR.@
+M3       DCW  @THE FIRST CARD IS NOT A B-COMD OR B-JOB CARD, REJECT THIS JOB AND RESTART WITH THE NEXT JOB.@
+M5       DCW  @TAPE TROUBLES, RELOAD - RESTART ON NEW TAPE DRIVE.@
+M6       DCW  @END OF REEL, LOAD NEW LABELED TAPE ON UNIT 2. RELOAD PROGRAM AND JOBS STARTING WITH JOB @
+         END  BEGIN

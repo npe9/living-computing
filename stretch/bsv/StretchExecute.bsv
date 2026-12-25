@@ -2742,14 +2742,18 @@ function Tuple2#(Word64, FpCommit)
           ind = setBit(ind, ind_AE, pack(cmp == 0));
           ind = setBit(ind, ind_AH, pack(cmp > 0));
         end else if (ind[63 - ind_AH] == 1) begin
-          // KR/KMGR (Compare for Range), Ref. Manual p.91: when
+          // KR/KMGR (Compare for Range), Ref. Manual pp.91-92: when
           // the gate AH is on, set AE to "accumulator low"
-          // (acc < operand). AL and AH are NOT changed -- AH is
-          // the input gate, not a result; and when AH is off the
-          // comparison indicators are left unchanged (the
-          // fall-through of this `else if`). Verified against
-          // jb_af1c F202G11-18 (decks/fp_compare_f202g.strap).
+          // (acc < operand).  AL is not changed (p.91).  AH "is set to
+          // zero when the accumulator operand is low" (p.92, top of the
+          // left column); until 2026-12-25 it was left on here, with p.91
+          // alone cited.  IBM's jb_af1c F202G7 halts if AH is still on
+          // (docs/model_vs_manual.md case 1).  When AH is off the
+          // comparison indicators are left unchanged (the fall-through
+          // of this `else if`).  Verified against jb_af1c F202G1-18
+          // (decks/fp_compare_f202g1_10.strap, fp_compare_f202g.strap).
           ind = setBit(ind, ind_AE, pack(cmp < 0));
+          ind = setBit(ind, ind_AH, pack(cmp >= 0));
         end
       end
       fpop_STAR: begin // *

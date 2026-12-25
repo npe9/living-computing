@@ -1,0 +1,431 @@
+* SYMBOLIC UPDATE.  A RECONSTRUCTION, 2026-12, from C22-6728-1 pp.224-228 and
+* Figure 128, p.225.  Not IBM's code; none is known to survive.  Specification:
+* strap/p1401/programs.py update.  DECIP, ALTC, ALTA, FILA, FILB, SEQ, END and
+* ENDA are Figure 128's names; the halts P1-P7, T1-T3, E1, E2 are named here for
+* pp.227-228's numbered messages.  Syntax: strap/p1401/asm1401.py.
+* 4,000 positions, Column Binary.
+*
+* Card images, 160 characters each, rows 12-3 and 4-9 of a column together:
+OLD      EQU  3400             the record of the old master, unit 1
+NEW      EQU  3561             the record for the new master, unit 2
+CARDB    EQU  3722             the change card
+DIGITS   EQU  3900             a digit d's two characters at DIGITS+10d
+* The word mark that ends a MOVE of 160 characters is one position before each
+* area, not in it: under a group mark, which a binary card can bring, it would
+* end a READ or a WRITE.
+* In them, last characters: columns 10-11 are +21, 10-17 +33, 20-21 +41, 20-27
+* +53, 73-74 +147, 73-80 +159.
+         ORG  NEW+160
+         DCW  @}@              group mark with a word mark
+* Digits in column binary: rows 12-3, rows 4-9
+         ORG  DIGITS+00
+         DCW  @8 @
+         ORG  DIGITS+10
+         DCW  @4 @
+         ORG  DIGITS+20
+         DCW  @2 @
+         ORG  DIGITS+30
+         DCW  @1 @
+         ORG  DIGITS+40
+         DCW  @ -@
+         ORG  DIGITS+50
+         DCW  @  @
+         ORG  DIGITS+60
+         DCW  @ 8@
+         ORG  DIGITS+70
+         DCW  @ 4@
+         ORG  DIGITS+80
+         DCW  @ 2@
+         ORG  DIGITS+90
+         DCW  @ 1@
+         ORG  81
+MP1      DCW  @CORRECTION CARD MISPUNCHED OR OUT OF SEQUENCE.@
+MP2      DCW  @DOUBLE FILE MARK. CHECK SEQUENCE OF CONTROL CARDS.@
+         ORG  333
+MT1      DCW  @TAPE CHECK: RECORD ON OLD MASTER WAS UNREADABLE AFTER TEN TRIES.@
+         ORG  600
+BEGIN    CS   80
+         SW   1,401
+         BIN  T3L,?            a check while this deck was read
+         SW   OLD-1,NEW-1
+         MZ   KSLASH,DIGITS+51 the A bit alone, which no card can bring
+         MCW  MNAME,200+#MNAME PRINT HEADING
+         W
+         CS   299
+         CALL CARD             AND READ THE FIRST CARD
+         BCE  DECIP,1,;        IS THIS A CONTROL CARD
+         CALL SHOW
+         B    P5E
+DECIP    CALL SHOW             PRINT CONTROL MESSAGE
+         MCW  CARDB+33,ID1      columns 10-17, 20-27 and 73-74
+         MCW  CARDB+53,ID2
+         MCW  CARDB+147,NAME
+         C    8,KENDP
+         BU   DECIP2
+         B    END0             ENDPASS
+DECIP2   C    7,KENDN
+         BU   DECIP3
+         B    ENDA             ENDNEW
+DECIP3   C    6,KALTER
+         BU   DECIP4
+         B    ALTER
+DECIP4   C    5,KFILE
+         BU   P6E
+         B    FILE
+* COMPLETE OLD TO NEW MASTER TAPE TRANSFER
+END0     CALL REST
+END1     BCE  END3,ENDED,1
+         CALL READ
+         BCE  END2,RMARK,1
+         CALL COPY
+         B    END1
+END2     MCW  K1,ENDED
+END3     RWU  1
+ENDA     WTM  2                WRITE 2ND EOF
+         RWD  2
+         MCW  MDONE,200+#MDONE
+         W
+         CS   299
+END      H    END
+* ---- ALTER ----
+ALTER    MCW  K2,DROP          the deleted records: 1 punched, 2 not
+         C    34,KPUNCH
+         BU   ALT1
+         MCW  K1,DROP
+ALT1     C    17,KBLANK
+         BU   ALTA
+* Columns 10-17 blank: IS CONTROL UNDER ALTER CARDS OWN ID, YES
+         MCW  K0,ONE
+ALTC     CALL CARD
+         BCE  DECIP,1,;
+         CALL SHOW
+         BCE  ALTC2,ONE,1
+         MCW  K1,ONE
+         MCW  CARDB+147,WANT
+         CALL ENTER
+         B    ALTC3
+ALTC2    C    CARDB+147,WANT
+         BU   P3E
+ALTC3    MCW  CARDB+159,ID
+         MCW  K0,MODE
+         CALL UPTO
+         C    72,71            are columns 1-72 alike, and column 1 blank:
+         BU   ALTC4
+         BCE  ALTC,1,@ @       then the record is deleted
+ALTC4    MCW  CARDB+159,NEW+159
+         CALL SEQ
+         B    ALTC
+* An ID in columns 10-17
+ALTA     MCW  K0,TWO
+         C    27,KBLANK
+         BU   ALTA2
+         B    ALTA3
+ALTA2    MCW  K1,TWO
+ALTA3    MCW  ID1-12,WANT
+         CALL ENTER
+         MCW  ID1,ID
+         MCW  K0,MODE
+         CALL UPTO
+         BCE  ALTA4,TWO,1
+         MCW  OLD+159,NEW+159  the record itself, then the cards
+         CALL SEQ
+         B    ALTA7
+ALTA4    MCW  ID2,ID           from the one ID through the other
+         MCW  DROP,MODE
+         C    OLD+159,ID
+         BU   ALTA5
+         B    ALTA6
+ALTA5    CALL ACT
+         CALL UPTO
+ALTA6    CALL ACT
+ALTA7    CALL CARD
+         BCE  DECIP,1,;
+         CALL SHOW
+         MCW  CARDB+159,NEW+159
+         MCW  FILEID,NEW+147
+         CALL SEQ
+         B    ALTA7
+* ---- FILE ----
+FILE     MCW  K2,DROP
+         C    34,KPUNCH
+         BU   FILE1
+         MCW  K1,DROP
+FILE1    MCW  K0,ONE
+         MCW  K0,TWO
+         MCW  K0,NAMED
+         C    11,KBLAN2
+         BU   FILE2
+         B    FILE3
+FILE2    MCW  K1,ONE           an ID in columns 10, 11
+FILE3    C    21,KBLAN2
+         BU   FILE4
+         B    FILE5
+FILE4    MCW  K1,TWO           and in 20, 21
+FILE5    C    74,KBLAN2
+         BU   FILE6
+         BCE  FILE5A,ONE,1
+         B    P4E
+FILE5A   BCE  FILE7,TWO,1      a deletion only
+         B    P4E
+FILE6    MCW  K1,NAMED
+FILE7    CALL REST
+         BCE  FILA,ONE,0       COLUMNS 10 AND 11 BLANK
+FILB     MCW  ID1-12,WANT
+         CALL FIND             FIND FILE
+         BCE  FILD,TWO,1
+         CALL READ             insert after it
+         CALL COPY
+         B    FILA
+FILD     MCW  ID2-12,WANT      delete through the second
+FILD1    CALL READ
+         BCE  P2M,RMARK,1
+         MCW  OLD+147,HERE
+FILD2    BCE  FILD3,DROP,2
+         CALL PUNCH
+FILD3    CALL READ
+         BCE  FILD4,RMARK,1
+         B    FILD2
+FILD4    C    HERE,WANT
+         BU   FILD1
+* INSERT CARDS ON NEW MASTER
+FILA     MCW  K000,COUNT
+FILA1    CALL CARD
+         BCE  FILA2,1,;
+         BCE  P4E,NAMED,0
+         MCW  CARDB+159,NEW+159
+         MCW  NAME,NEW+147
+         CALL SEQ
+         B    FILA1
+FILA2    C    COUNT,K000
+         BU   FILA3
+         B    DECIP            no cards, no file mark
+FILA3    CALL EOF
+         B    DECIP
+* ---- subroutines ----
+* CARD: the next change card in 001-080 and CARDB
+CARD     BLC  P7E
+CARD1    RCB
+         BIN  T3E,?
+         MBD  580,CARDB+159
+CARDX    B    0
+SHOW     MCW  80,280
+         W
+         CS   299
+SHOWX    B    0
+* READ: the next record of the old master in OLD; RMARK is 1 at a file mark.
+* HAND is 1 when OLD holds a record that was read ahead.
+READ     MCW  K0,RMARK
+         BCE  READ3,HAND,1
+READ1    RTB  1,OLD
+         BEF  READ2
+         BER  READ4
+         MCW  K0,TRIES
+         B    READX
+READ2    MCW  K1,RMARK
+         MCW  K0,TRIES
+         B    READX
+READ3    MCW  K0,HAND
+         B    READX
+READ4    BSP  1
+         A    K1,TRIES         one position: 0 again after ten
+         BCE  T1E,TRIES,0
+         B    READ1
+READX    B    0
+WRITE    WTB  2,NEW
+         BER  WRITE1
+         MCW  K0,TRIES2
+         BEF  E1E
+WRITEX   B    0
+WRITE1   BSP  2
+         A    K1,TRIES2
+         BCE  WRITE2,TRIES2,3
+         B    WRITE
+WRITE2   MCW  MT2,200+#MT2
+         W
+         CS   299
+         SKP  2
+         MCW  K0,TRIES2
+         B    WRITE
+EOF      WTM  2
+         BEF  E2E
+EOFX     B    0
+* SEQ: UPDATE SEQ. NO., CONVERT TO BIN., WRITE TAPE
+SEQ      A    K1,COUNT
+         MN   COUNT-5,SEQ1+2   each digit is the tens position of an address
+         MN   COUNT-4,SEQ2+2
+         MN   COUNT-3,SEQ3+2
+         MN   COUNT-2,SEQ4+2
+         MN   COUNT-1,SEQ5+2
+         MN   COUNT,SEQ6+2
+SEQ1     MCW  DIGITS+1,NEW+149
+SEQ2     MCW  DIGITS+1,NEW+151
+SEQ3     MCW  DIGITS+1,NEW+153
+SEQ4     MCW  DIGITS+1,NEW+155
+SEQ5     MCW  DIGITS+1,NEW+157
+SEQ6     MCW  DIGITS+1,NEW+159
+         CALL WRITE
+SEQX     B    0
+* REST: finish the file an ALTER left open
+REST     BCE  RESTX,WITHIN,0
+REST1    CALL READ
+         BCE  REST2,RMARK,1
+         MCW  OLD+159,NEW+159
+         CALL SEQ
+         B    REST1
+REST2    C    COUNT,K000
+         BU   REST3
+         B    REST4            nothing is left of it: no file mark
+REST3    CALL EOF
+REST4    MCW  K0,WITHIN
+RESTX    B    0
+* COPY: the record in OLD and the rest of its file
+COPY     MCW  OLD+159,NEW+159
+         CALL WRITE
+         CALL READ
+         BCE  COPY1,RMARK,1
+         B    COPY
+COPY1    CALL EOF
+COPYX    B    0
+* FIND: copy files until the one named WANT; its first record is read ahead
+FIND     BCE  P2E,ENDED,1
+         CALL READ
+         BCE  P2M,RMARK,1
+         C    OLD+147,WANT
+         BU   FIND1
+         MCW  K1,HAND
+FINDX    B    0
+FIND1    CALL COPY
+         B    FIND
+* ENTER: be within file WANT
+ENTER    BCE  ENTER1,WITHIN,0
+         C    WANT,FILEID
+         BU   ENTER1
+         B    ENTERX
+ENTER1   CALL REST
+         CALL FIND
+         MCW  WANT,FILEID
+         MCW  K1,WITHIN
+         MCW  K000,COUNT
+ENTERX   B    0
+* UPTO: read to the record ID; what comes before it goes to ACT
+UPTO     CALL READ
+         BCE  P1E,RMARK,1
+         C    OLD+159,ID
+         BU   UPTO1
+UPTOX    B    0
+UPTO1    CALL ACT
+         B    UPTO
+* ACT: MODE 0 write the record under the next number, 1 punch it, 2 drop it
+ACT      BCE  ACT1,MODE,0
+         BCE  ACTX,MODE,2
+         CALL PUNCH
+ACTX     B    0
+ACT1     MCW  OLD+159,NEW+159
+         CALL SEQ
+         B    ACTX
+PUNCH    MBC  OLD+159,580
+         PCB
+PUNCHX   B    0
+* ---- messages and halts ----
+P1E      MCW  MP1,200+#MP1
+         W
+         CS   299
+P1       H    P1
+P2M      MCW  K1,ENDED
+P2E      MCW  MP2,200+#MP2
+         W
+P2       H    P2
+P3E      MCW  MP3,200+#MP3
+         W
+P3       H    P3
+P4E      MCW  MP4,200+#MP4
+         W
+P4       H    P4
+P5E      MCW  MP5,200+#MP5
+         W
+P5       H    P5
+P6E      MCW  MP6,200+#MP6
+         W
+P6       H    P6
+P7E      MCW  MP7,200+#MP7
+         W
+P7       H    P7
+T1E      MCW  MT1,200+#MT1
+         W
+T1       H    T1
+T3E      MCW  MT3,200+#MT3
+         W
+         CS   299
+T3       H
+         B    CARD1
+T3L      MCW  MT3,200+#MT3     "the only line printed"
+         W
+T3S      H    T3S
+* The end of the reel: a double mark, a card with the last file's ID
+E1E      WTM  2
+         CALL REEL
+         MCW  ME1,200+#ME1
+         W
+E1       H    E1
+E2E      CALL REEL
+         MCW  ME2,200+#ME2
+         W
+E2       H    E2
+REEL     WTM  2
+         CS   480
+         CS   580
+         SW   401
+         MCW  NEW+144,401      columns 73 and 74 into 1 and 2, a character each
+         MN   NEW+145,501
+         MZ   NEW+145,501
+         MN   NEW+146,402
+         MZ   NEW+146,402
+         MN   NEW+147,502
+         MZ   NEW+147,502
+         PCB
+REELX    B    0
+* ---- constants ----
+KENDP    DCW  @;ENDPASS@
+KENDN    DCW  @;ENDNEW@
+KALTER   DCW  @;ALTER@
+KFILE    DCW  @;FILE@
+KPUNCH   DCW  @PUNCH@
+KBLANK   DCW  #8
+KBLAN2   DCW  #2
+K0       DCW  @0@
+K1       DCW  @1@
+K2       DCW  @2@
+KSLASH   DCW  @/@
+K000     DCW  @000000@
+COUNT    DCW  @000000@         records of this file on the new master
+ENDED    DCW  @0@              1: the old master's double mark has been read
+HAND     DCW  @0@
+RMARK    DCW  @0@
+WITHIN   DCW  @0@              1: within file FILEID of the old master
+TRIES    DCW  @0@
+TRIES2   DCW  @0@
+MODE     DCW  @0@
+DROP     DCW  @0@
+ONE      DCW  @0@
+TWO      DCW  @0@
+NAMED    DCW  @0@
+WANT     DCW  #4
+FILEID   DCW  #4
+HERE     DCW  #4
+NAME     DCW  #4
+ID       DCW  #16
+ID1      DCW  #16
+ID2      DCW  #16
+* The heading and the end message are CHOSEN; the others are pp.227-228's.
+MNAME    DCW  @SYMBOLIC UPDATE PROGRAM@
+MDONE    DCW  @END OF SYMBOLIC UPDATE@
+MP3      DCW  @CORRECTION CARDS CROSS FILE BOUNDARY.@
+MP4      DCW  @FILE CARD HAS NO ID IN COLUMNS 73, 74.@
+MP5      DCW  @FIRST CARD IS NOT A CONTROL CARD.@
+MP6      DCW  @ILLEGAL CONTROL CARD.@
+MP7      DCW  @LAST CARD IS NOT AN END CARD.@
+MT2      DCW  @TAPE CHECK: WRITE ERRORS ON NEW MASTER. BAD SPOT WAS ERASED.@
+MT3      DCW  @READER CHECK: EMPTY HOPPER AND FIX CARDS FOR RESTART. PUSH START.@
+ME1      DCW  @LAST FILE ON NEW MASTER IS INCOMPLETE. CARD PUNCHED.@
+ME2      DCW  @LAST FILE ON NEW MASTER IS COMPLETE. CARD PUNCHED.@
+         END  BEGIN

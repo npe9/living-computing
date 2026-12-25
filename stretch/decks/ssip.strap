@@ -1,0 +1,1471 @@
+! JA UA1, "SSIP" (Sense Switch Interrogation Program), PRINID "SSIP CBD
+! 2-9-61": the WHOLE listing, docs/ja_ua1_ssip.pdf PDF pp.9-52, octal
+! 001300.00-002732.71, at its own addresses.  IBM'S CODE, TRANSCRIBED (not
+! reconstructed), 2026-12-25, from page images.  Every row's printed
+! location and machine code (1,318 of them) is checked by
+! tests/verify_ssip_listing.py: 0 differ.
+!
+! SSIP is the supervisor the I-Box and floating-point tests branch to:
+!   SSW   1301.0   a routine is done: read the sense switches, go on
+!   ERS   1302.4   the same, reporting an error
+!   SERS  1304.0   an error inside a routine: report, return to it
+!   IDF1  1443.0 / IDF2 1444.4   print the section identity left in DPET13
+!   SEN   1310.0, SENn 1311.0+n  the SIC locations it finds the caller by
+! The sense switches are the maintenance bits, word 4, bits 32-39 (PDF p.4).
+! The write-up is PDF pp.2-5; docs/diagnostic_system.md says how it is run.
+!
+! WHAT IS NOT AS PRINTED:
+!   * "PUNFUL" is a comment here.  It is the first line of the listing, and
+!     says "punch full cards": the control word at 1300.0, the deck's first
+!     word, is what loads it from the card reader under INITIAL PROGRAM LOAD.
+!     The project's assembler leaves out of storage what is under PUNFUL.
+!   * "%8@-400000." is written "-(8)400000." (%n@ -400000 with the sign after
+!     the radix): 10 rows.
+!   * %, the lozenge and - (comment) are written (, ) and !.
+!   * "END,%8@100." names an entry; nothing of SSIP is at 100(8).
+! Printed oddities are kept: "$13" and "$12" for index registers in three rows,
+! "B,$.32" at 1601.0, "INTIL", "FINESHED", "WOERD", "SWITH", "IBE".
+!
+! Cite by PDF page: the listing has no printed page numbers.
+! ---- PDF p.9
+! PUNFUL                              (see the header)
+        SEM,6,G
+        SLC,(8)1300.
+        CW(CD),SSW,DSIPM9-$+1.
+        CNOP                            ! START AT FULL WORD
+SSW     LV,$X13,DSIP2                   ! SET SW. A ON
+        SV,$X13,DSIP20
+        B,SIP1
+ERS     LV,$X13,DSIP2                   ! SET SW. B ON
+        SV,$X13,DSIP21
+        B,SIP1
+SERS    LX,$X13,11.0                    ! SAVE INDICATORS
+        SX,$X13,DSIP23
+        LV,$X13,DSIP2                   ! SET SW. C ON
+        SV,$X13,DSIP22
+        B,SIP1
+RET     B,0.0                           ! RETURN TO SSIP FROM PRINTING
+RET1    BE,0.0                          ! RETURN TO TESTS FROM SSW OR ERS
+RET2    B,0.0                           ! RETURN TO TESTS FROM SERS
+        CNOP
+SEN     DD(BU,32,8),0,0
+SEN0    DD(BU,32,8),0,0
+SEN1    DD(BU,32,8),0,0
+SEN2    DD(BU,32,8),0,0
+SEN3    DD(BU,32,8),0,0
+SEN4    DD(BU,32,8),0,0
+! ---- PDF p.10
+SEN5    DD(BU,32,8),0,0
+SEN6    DD(BU,32,8),0,0
+SEN7    DD(BU,32,8),0,0
+SEN8    DD(BU,32,8),0,0
+SEN9    DD(BU,32,8),0,0
+SEN10   DD(BU,32,8),0,0
+SEN11   DD(BU,32,8),0,0
+SEN12   DD(BU,32,8),0,0
+SEN13   DD(BU,32,8),0,0
+SEN14   DD(BU,32,8),0,0
+SEN15   DD(BU,32,8),0,0
+SEN16   DD(BU,32,8),0,0
+SEN17   DD(BU,32,8),0,0
+SEN18   DD(BU,32,8),0,0
+SEN19   DD(BU,32,8),0,0
+SEN20   DD(BU,32,8),0,0
+! ---- PDF p.11
+SEN21   DD(BU,32,8),0,0
+SEN22   DD(BU,32,8),0,0
+SEN23   DD(BU,32,8),0,0
+SEN24   DD(BU,32,8),0,0
+SEN25   DD(BU,32,8),0,0
+SEN26   DD(BU,32,8),0,0
+SEN27   DD(BU,32,8),0,0
+SEN28   DD(BU,32,8),0,0
+SEN29   DD(BU,32,8),0,0
+SEN30   DD(BU,32,8),0,0
+SEN31   DD(BU,32,8),0,0
+! ---- PDF p.11
+DSEN    VF,0                            ! IC VALUE FROM SEN
+DSEN1   VF,0                            ! INSERT COMPLEMENT N VALUE
+DSEN2   VF,(8)777700.77
+        CNOP
+INT     DR(BU,64,8),48                  ! INTERRUPT TABLE OCCUPIES THIS SPACE
+ERCT    VF,0.0
+DPET10  XW,0                            ! FIRST CONSOLE WORD
+DPET11  XW,0                            ! 2ND CONSOLE WORD
+DPET12  XW,0                            ! 3RD CONSOLE WORD
+DPET13  XW,0                            ! 1ST MESSAGE WORD
+DPET14  XW,0                            ! 2ND MESSAGE WORD
+! ---- PDF p.12
+DPET15  XW,0                            ! 3RD MESSAGE WORD
+DPET16  VF,(8)773770.0                  ! CARRIAGE RETURN AND END MARK
+        VF,(8)176776.00
+IDF1    LX,$X13,DSIP14                  ! SECTION IDENTIFICATION
+        BXVLZ,IDF2
+        B,RET                           ! DO NOT PRINT
+IDF2    LX,$X13,DPET16                  ! SET UP END WORDS
+        SX,$X13,DPET14
+        SX,$X13,DPET15
+        B,PET25A
+! -
+SIP1    SX,$X12,DSIP24                  ! SAVE X12
+        LX,$X12,DSIP26                  ! TO FIND IC IN SEN
+SIP2    LV,$X13,SEN($X12)
+        BZXVZ,SIP4                      ! GOT IT ON BRANCH
+        CBH,$X12,SIP2
+SIP3    B,$                             ! * PROG, GOOF, NOTHING IN SEN AREA
+SIP4    SV,$X13,DSEN                    ! SAVE IC
+        LX,$X13,DPET11                  ! RESET LOCATION 0
+        SX,$X13,0.0                     ! AND SEN AREA
+        SV,$X13,SEN($X12)
+        SC,$X12,DSEN1                   ! FIND 24 BIT COMPLEMENT OF N.
+        LV,$X13,DSEN1                   ! LOAD PARTIAL COMPLEMENT.
+        SVA,$X13,SIP5
+        LVI,$X13,63.0
+SIP5    V-I,$X13,0.
+        SV,$X13,DSEN1
+        NOP
+        SX,$X11,DSIP28
+        LX,$X11,DSIP29                  ! SAVE AND SETUP X11
+        LC,$X13,4.32                    ! ENCODE SWITCHES
+        SC,$X13,DSIP27
+        LV,$X13,DSIP27                  ! VF HAS SW 0-17 AND PLUS SIGN
+! ---- PDF p.13
+SIP5A   V+,$X13,DSIP3+.32($X11)         ! ADD-1 TO BIT ZERO
+        BXVLZ,SIP6
+        LV,$X12,DSIP2                   ! SW 0 IS ON
+        B,SIP7
+SIP6    V+,$13,DSIP3($X11)              ! RESTORE ZERO IN BIT 0 AND + SIGN
+        LV,$X12,DSIP1                   ! SW 0 IS OFF
+SIP7    SV,$X12,DSIP10($X11)            ! STORE IN PROG, SW 0
+        CB+,$X11,SIP5A                  ! REPEAT ABOVE FOR 7 MORE SWITCHES
+! -
+        LV,$X13,DSIP20                  ! TEXT SWA
+        BZXVLZ,SIP20                    ! THERE WAS AN ERROR, GO TO TEST SW 0
+SIP8    LV,$X13,DSIP12                  ! TEST SW 2
+        BXVLZ,SIP8A
+        LV,$X13,DSIP1
+        SV,$X13,DSIP25                  ! RESET SW 2A
+        B,SIP10
+SIP8A   LV,$X13,DSIP25                  ! TEST SW 2A
+        BXVLZ,SIP25                     ! IN 100X LOOP
+SIP9    LV,$X13,DSIP12                  ! TEST SW 2
+        BXVLZ,SIP32                     ! START 100X LOOP
+SIP10   LV,$X13,DSIP22                  ! TEST SW C
+        BXVLZ,SIP28                     ! CAME FROM SERS, GO TO NEXT T. INST.
+! -
+SIP11   LV,$X13,DSIP13                  ! TEST SW 3
+        BXVLZ,SIP31                     ! GO TO INDEFINATE LOOP
+SIP12   LV,$X12,DSEN                    ! FIND ADDRESS OF NEXT TEST
+        LV,$X13,0.0($X12)               ! PICKUP ADDRESS AT IC
+        KVI,$X13,SEN
+        BXL,SIP13                       ! BRANCH, ADDRESS LESS THAN SEN
+        KVI,$X13,SEN31+.32
+        BXH,SIP13                       ! BRANCH, ADDRESS GREATER THAN SEN 31
+        V+,$X12,DSIP1                   ! INCREASE RETURN ADDRESS ONE
+SIP13   LV,$X13,DSIP16                  ! TEST SW. 6
+! ---- PDF p.14
+        BXVLZ,SIPM                      ! MAKE BE INST. BY LEAVING ZERO OP.
+        V+,$X12,DSIP30                  ! INSERT OP CODE FOR BD
+        B,SIPM
+! -
+SIP14A  LX,$X13,DINT+0
+        SX,$X13,INT+0                   ! RESET INTERRUPT TABLE
+        LX,$X13,DINT+1
+        SX,$X13,INT+1
+        LX,$X13,DINT+2
+        SX,$X13,INT+2
+        LX,$X13,DINT+3
+        SX,$X13,INT+3
+        LX,$X13,DINT+4
+        SX,$X13,INT+4
+        LX,$X13,DINT+5
+        SX,$X13,INT+5
+        LX,$X13,DINT+6
+        SX,$X13,INT+6
+        LX,$X13,DINT+7
+        SX,$X13,INT+7
+        LX,$X13,DINT+8
+        SX,$X13,INT+8
+        LX,$X13,DINT+9
+        SX,$X13,INT+9
+        LX,$X13,DINT+10
+        SX,$X13,INT+10
+        LX,$X13,DINT+11
+        SX,$X13,INT+11
+        LX,$X13,DINT+12
+        SX,$X13,INT+12
+        LX,$X13,DINT+13
+        SX,$X13,INT+13
+        LX,$X13,DINT+14
+! ---- PDF p.15
+        SX,$X13,INT+14
+        LX,$X13,DINT+15
+        SX,$X13,INT+15
+        LX,$X13,DINT+16
+        SX,$X13,INT+16
+        LX,$X13,DINT+17
+        SX,$X13,INT+17
+        LX,$X13,DINT+18
+        SX,$X13,INT+18
+        LX,$X13,DINT+19
+        SX,$X13,INT+19
+        LX,$X13,DINT+20
+        SX,$X13,INT+20
+        LX,$X13,DINT+21
+        SX,$X13,INT+21
+        LX,$X13,DINT+22
+        SX,$X13,INT+22
+        LX,$X13,DINT+23
+        SX,$X13,INT+23
+        LX,$X13,DINT+24
+        SX,$X13,INT+24
+        LX,$X13,DINT+25
+        SX,$X13,INT+25
+        LX,$X13,DINT+26
+        SX,$X13,INT+26
+        LX,$X13,DINT+27
+        SX,$X13,INT+27
+        LX,$X13,DINT+28
+        SX,$X13,INT+28
+        LX,$X13,DINT+29
+        SX,$X13,INT+29
+        LX,$X13,DINT+30
+        SX,$X13,INT+30
+! ---- PDF p.16
+        LX,$X13,DINT+31
+        SX,$X13,INT+31
+        LX,$X13,DINT+32
+        SX,$X13,INT+32
+        LX,$X13,DINT+33
+        SX,$X13,INT+33
+        LX,$X13,DINT+34
+        SX,$X13,INT+34
+        LX,$X13,DINT+35
+        SX,$X13,INT+35
+        LX,$X13,DINT+36
+        SX,$X13,INT+36
+        LX,$X13,DINT+37
+        SX,$X13,INT+37
+        LX,$X13,DINT+38
+        SX,$X13,INT+38
+        LX,$X13,DINT+39
+        SX,$X13,INT+39
+        LX,$X13,DINT+40
+        SX,$X13,INT+40
+        LX,$X13,DINT+41
+        SX,$X13,INT+41
+        LX,$X13,DINT+42
+        SX,$X13,INT+42
+        LX,$X13,DINT+43
+        SX,$X13,INT+43
+        LX,$X13,DINT+44
+        SX,$X13,INT+44
+        LX,$X13,DINT+45
+        SX,$X13,INT+45
+        LX,$X13,DINT+46
+        SX,$X13,INT+46
+        LX,$X13,DINT+47
+! ---- PDF p.17
+        SX,$X13,INT+47
+! ---- PDF p.17
+        BD,SIP15                        ! DISABLE BEFORE RESET OF PROTECTED AREA
+SIP15   LV,$X13,12.0                    ! RESET BEFORE STARTING TEST
+        SV,$X13,1.0                     ! RESET INTERVAL TIMER
+        LX,$X13,DSIP31
+        SX,$X13,12.0                    ! RESET MASK
+SIP16   LX,$X13,0.0
+        SX,$X13,3.0                     ! RESET BOUNDARIES AND CONTROL BIT
+        LVI,$X13,INT
+        SV,$X13,2.0                     ! RESET INTERRUPT ADDRESS
+        LV,$X13,DSIP1                   ! RESET SWITCHES A AND B
+        SV,$X13,DSIP20
+        SV,$X13,DSIP21
+        LV,$X13,DSIP22                  ! TEST THAT SWITCH C IS NOT ON
+SIP17   BXVLZ,$                         ! * ERROR MADE IN SSIP
+        LX,$X13,0.0
+        BMKZ,$+.32
+        BIKZ,$+.32                      ! RESET INDICATORS
+        BIJZ,$+.32
+        BEKZ,$+.32
+        BTSZ,$+.32
+        BCPUZ,$+.32
+        BEKJZ,$+.32
+        BUNRJZ,$+.32
+        BCBJZ,$+.32
+        BEPGKZ,$+.32
+        BUKZ,$+.32
+        BEEZ,$+.32
+        BEOPZ,$+.32
+        BCSZ,$+.32
+        B,$.32
+        BOPZ,$+.32
+        BADZ,$+.32
+! ---- PDF p.18
+        BUSAZ,$+.32
+        BEXEZ,$+.32
+        BDSZ,$+.32
+        SX,$X13,11.0                    ! RESET REST OF IND.
+        B,RET1
+! -
+SIP20   LV,$X13,DSEN                    ! STORE IC VALUE FOR PRINT
+        SV,$X13,DPET
+        LV,$X13,ERCT                    ! ADD ONE TO ERROR COUNT
+        V+,$X13,DSIP1
+        SV,$X13,ERCT
+        LV,$X13,DSIP10                  ! TEST SW 0
+        BXVLZ,SIP21
+        LV,$X13,DPET16+.32
+        SV,$X13,DPET9
+        SIC,RET
+        B,PET                           ! GO TO PRINT ROUTINE
+SIP21   LV,$X13,DSIP11                  ! TEST SW 1
+        BZXVLZ,SIP8                     ! DO NOT STOP, GO TO SW 2A
+        K(BU,64,8),DSEN
+        B,0.0
+        BADZ,SIP8                       ! * HANG UP HERE WITH SW 33 DOWN ******
+        B,SIP8
+SIP25   LV,$X13,DSIP32+.32              ! PICKUP PASS COUNT
+        V+,$X13,DSIP32
+        BXVZ,SIP33                      ! 100TH PASS
+        BXVGZ,$                         ! PROGRAM GOOF, COUNT OVER 100
+SIP25A  LV,$X13,DSIP20                  ! TEST SWA
+        BXVLZ,SIP30                     ! TO ADD ONE TO PASS COUNT
+        LX,$X12,DSIP34                  ! ADD ONE TO ERROR COUNT
+SIP26   LV,$X13,DSIP2
+        SV,$X13,DSIP37
+        LV,$X13,DSIP33($X12)
+! ---- PDF p.19
+        V+,$X13,DSIP1
+        SV,$X13,DSIP33($X12)
+        V+,$X13,DSIP35                  ! -10
+        BXVLZ,SIP27                     ! NO CARRY
+        SV,$X13,DSIP33($X12)
+        CBH,$X12,SIP26
+        BD,$                            ! ERROR COUNT EXCEEDED 9,999
+SIP27   LV,$X13,DSIP21                  ! TEST SW B
+        BXVLZ,SIP30                     ! TO ADD ONE TO PASS COUNT
+SIP28   LX,$X12,DSIP24                  ! RESTORE X11 AND X12
+        LX,$X11,DSIP28
+        LV,$X13,DSIP36                  ! SET UP RETURN TO NEXT INSTRUCTION
+        V+,$X13,DSEN
+        SV,$X13,RET2                    ! STORE ADDRESS AND OP CODE
+        LV,$X13,DSIP1                   ! RESET SW C
+        SV,$X13,DSIP22
+        LX,$X13,DSIP23                  ! RESTORE INDICATORS
+        SX,$X13,11.0
+        B,RET2
+! -
+SIP30   LV,$X13,DSIP32+.32              ! GET PASS COUNT
+        V+,$X13,DSIP1                   ! ADD ONE
+        SV,$X13,DSIP32+.32
+SIP31   LV,$X12,DSEN                    ! PREPARE RETURN TO START OF SAME TEST
+        LC,$X12,DSEN1
+        B,SIPEND
+SIP32   LV,$X13,0.0                     ! START 100X LOOP
+        SV,$X13,DSIP32+.32              ! RESET PASS COUNT
+        SV,$X13,DSIP33                  ! RESET ERROR COUNT
+        SV,$X13,DSIP33+.32
+        SV,$X13,DSIP33+1.0
+        SV,$X13,DSIP33+1.32
+        SV,$X13,DSIP37
+! ---- PDF p.20
+        LV,$X13,DSIP2                   ! SET SW 2A ON
+        SV,$X13,DSIP25
+        B,SIP25A
+SIP33   LV,$X13,DSIP22                  ! TEST SW C ON 100TH PASS
+        BXVLZ,SIP25A
+        LV,$X13,DSIP21                  ! TEST SW B
+        BZXVLZ,SIP35                    ! DO NOT ADD ONE TO ERROR COUNT
+        LX,$X12,DSIP34                  ! ADD ONE TO ERROR COUNT
+SIP34   LV,$X13,DSIP33($X12)
+        V+,$X13,DSIP1
+        SV,$X13,DSIP33($X12)
+        V+,$X13,DSIP35
+        BXVGZ,SIP35
+        SV,$X13,DSIP33($X12)
+        CBH,$X12,SIP34
+        BD,$                            ! ERROR COUNT EXCEEDED 9,999
+SIP35   LV,$X13,DSIP1                   ! TURN SW2A OFF
+        SV,$X13,DSIP25
+        LV,$X13,DSIP37
+        BZXVLZ,SIP10                    ! NO ERRORS
+        LV,$X13,DSIP33+1.32             ! PREPARE PRINT, ERROR COUNT
+        V+,$X13,$X13
+        V+,$X13,DPET3+.32
+        LCI,$X13,8
+        CNOP
+SIP36   V+,$X13,$X13                    ! LEFT SHIFT 8
+        CB,$X13,SIP36
+        LV,$X12,DSIP33+1.0
+        V+,$X12,$12
+        SV,$X12,DSIP33+1.0
+        V+,$X13,DSIP33+1.0
+        V+,$X13,DPET3+.32
+        SV,$X13,DPET9                   ! TWO HI ORDER DIGITS IN IQS CODE
+! ---- PDF p.21
+        LV,$X13,DSIP33+.32              ! PREPARE TENS POSITION
+        V+,$X13,$X13
+        V+,$X13,DPET3+.32
+        LCI,$X13,8
+        CNOP
+SIP37   V+,$X13,$X13                    ! LEFT SHIFT 8
+        CB,$X13,SIP37
+        LV,$X12,DSIP33
+        V+,$X12,$X12
+        SV,$X12,DSIP33
+        V+,$X13,DSIP33                  ! PREPARE UNITS POSITION
+        V+,$X13,DPET3+.32
+        V+,$X13, $X13                   ! LEFT SHIFT 2
+        V+,$X13,$X13
+        SV,$X13,DPET9+.32               ! STORE LO ORDER DIGITS
+        LV,$X13,DPET16                  ! MARK END OF LINE
+        SV,$X13,DPET15+.32
+        SIC,RET
+        B,PET
+        B,SIP10                         ! GO TO SW C
+PET     LX,$X13,0.0                     ! RESET PRINT AREA
+        SV,$X13,DPET13+.32              ! DOES NOT RESET ID
+        SX,$X13,DPET14                  ! RESET WORD 2
+        SV,$X13,DPET15                  ! RESET HALF WORD 3
+        LV,$X13,DPET                    ! PICKUP 18 BITS OF IC
+        LX,$X12,0.0
+        SV,$X13,$X12+.32                ! GET 3 HI ORDER BITS
+        SC,$X12,$X13                    ! RIGHT SHIFT 4
+        SV,$X13,$X12+.32
+        SC,$X12,$X13                    ! RIGHT SHIFT 4
+        SV,$X13,$X12+.32
+        SC,$X12,$X13                    ! RIGHT SHIFT 4
+        V+,$X13,$X13
+! ---- PDF p.22
+        SV,$X13,$X12+.32
+        SC,$X12,$X13                    ! RIGHT SHIFT 4
+        V+,$X13,$X13
+        V+,$X13,$X13                    ! LEFT SHIFT 2
+        V+,$X13,$X13                    ! LEFT SHIFT 2
+        V+,$X13,DPET1+.32
+        SV,$X13,DPET1                   ! 3 HI BITS POSITIONED IN IQS CODE
+        LV,$X13,DPET                    ! PICKUP 18 BITS OF IC
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        LCI,$X12,15
+        CNOP
+PET1    V+,$X13,$X13
+        CB,$X12,PET1
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32                ! PROPERLY POSITIONED DIGIT
+PET3    V+,$X13,DPET2+.32
+        SV,$X13,DPET2                   ! 2ND DIGIT IN IQS CODE
+        LV,$X13,DPET                    ! PROCESS 3RD DIGIT
+        LCI,$X13,6
+        CNOP
+PET4    V+,$X13,$X13                    ! LEFT SHIFT 6
+! ---- PDF p.23
+        CB,$X13,PET4
+        LX,$X12,0.0
+        LCI,$X13,3                      ! RIGHT SHIFT 12
+PET5    SV,$X13,$X12+.32
+        SC,$X12,$X13
+        CB,$X13,PET5
+        V+,$X13,$X13                    ! LEFT 1
+        SV,$X13,$X12+.32                ! RIGHT 4
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,DPET3+.32
+        SV,$X13,DPET3                   ! 3RD DIGIT, POSITIONED, CODED
+        LV,$X13,DPET                    ! PROCESS 4TH DIGIT
+        SV,$X13,$X12+.32
+        SC,$X12,$X13                    ! RIGHT 4
+        V+,$X13,$X13
+        V+,$X13,$X13                    ! LEFT 2
+        SV,$X13,$X12+.32
+        SC,$X12,$X13                    ! RIGHT 4
+        LCI,$X13,15
+        CNOP
+PET6    V+,$X13,$X13
+        CB,$X13,PET6                    ! LEFT 15
+        SV,$X13,$X12+.32
+        SC,$X12,$X13                    ! RIGHT 4
+        V+,$X13,DPET4+.32
+        SV,$X13,DPET4                   ! 4TH DIGIT, POSITIONED, CODED
+        LV,$X13,DPET                    ! PROCESS 5TH DIGIT
+        V+,$X13,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        LV,$X12,0.0
+! ---- PDF p.24
+        SV,$X13,$X12+.32
+        SR,$X12,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+        V+,$X13,$X13
+        V+,$X13,$X13
+        V+,$X13,DPET1+.32
+        SV,$X13,DPET5
+        LC,$X12,DPET                    ! PROCESS 6TH DIGIT
+        SC,$X12,$X13
+        LX,$X12,0.0
+        V+,$X13,$X13
+        SV,$X13,$X12+.32
+        SR,$X12,$X13
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13                    ! LEFT SHIFT ONE
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+        V+,$X13,DPET2+.32
+        SV,$X13,DPET6                   ! 6TH DIGIT CODED
+        LV,$X13,DPET                    ! PROCESS LAST DIGIT
+        LCI,$X13,4
+PET7    V+,$X13,$X13
+        CB,$X13,PET7
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+! ---- PDF p.25
+        SR,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,DPET4+.32
+        SV,$X13,DPET7
+        LV,$X13,DPET0                   ! ASSEMBLE CODED IC VALUE, 1ST WORD
+        V+,$X13,DPET1
+        V+,$X13,DPET2
+        LX,$X12,DPET13
+        LR,$X12,DPET3                   ! PICKUP 4TH DIGIT OF IC
+        SX,$X12,DPET13                  ! PUT DOWN 4TH DIGIT
+        SV,$X13,DPET13+.32              ! PUT DOWN 1ST, 2ND, + 3RD DIGITS
+        LX,$X12,DPETP                   ! ASSEMBLE 2ND MESSAGE WORD
+        V+,$X12,DPET4
+        V+,$X12,DPET5
+        V+,$X12,DPET6
+        LV,$X13,DPET7
+        SV,$X13,$X12+.32
+        LR,$X12,DPET9
+        SX,$X12,DPET14                  ! STORE 2ND MESSAGE WORD
+        LV,$X12,DPET9+.32               ! STORE 3RD MESSAGE WORD
+        SV,$X12,DPET15
+        LV,$X12,0.0                     ! RESET DPET9.32
+        SV,$X12,DPET9+.32
+PET25A  CCW,19.32,DPET8
+        LV,$X13,DPET8
+        V+,$X13,$X13                    ! LEFT SHIFT ONE, TO GET UNIT READY BIT
+        LC,$X12,$X13
+        SC,$X12,$X13
+        LCI,$X13,6
+        CNOP
+PET26   V+,$X13,$X13                    ! LEFT SHIFT 6
+        CB,$X13,PET26
+! ---- PDF p.26
+        LC,$X12,$X13
+        SC,$X12,$X13
+        LCI,$X13,6
+        CNOP
+PET27   V+,$X13,$X13                    ! SHIFT 6
+        CB,$X13,PET27
+        LC,$X12,$X13
+        SC,$X12,$X13
+        LCI,$X13,5
+PET28   V+,$X13,$X13                    ! SHIFT 5
+        CB,$X13,PET28
+        LC,$X12,$X13
+        SC,$X12,$X13
+        V+,$X13,0.0
+        BXVZ,RET
+        REL(SEOP),19.32
+PET28A  CCW,19.32,DPET8                 ! HANG UP INTIL FINISHED RELEASING
+        LV,$X13,DPET8
+        SV,$X13,DPET8
+        BXVLZ,PET28A
+        W(SEOP),19.32,DPET17
+PET29   LCI,$X12,8.                     ! HANG UP UNTIL FINESHED WRITING
+        CCW,19.32,DPET8
+        LV,$X13,DPET8
+        BZXVLZ,RET
+        CB,$X12,$
+        B,PET29
+        CNOP
+DSIP1   VF,1.0
+DSIP2   VF,-1.0
+DSIP3   VF,(8)400000.00                 ! SWITCH DECODING
+        VF,-(8)400000.00
+DSIP4   VF,(8)200000.00
+! ---- PDF p.27
+        VF,-(8)200000.00
+DSIP5   VF,(8)100000.00
+        VF,-(8)100000.00
+DSIP6   VF,(8)040000.00
+        VF,-(8)040000.00
+DSIP7   VF,(8)020000.00
+        VF,-(8)020000.00
+DSIP8   VF,(8)010000.00
+        VF,-(8)010000.00
+DSIP9   VF,(8)004000.00
+        VF,-(8)004000.00
+DSIP10  VF,0                            ! ENCODED SWITCH 0
+        VF,0
+DSIP11  VF,0                            ! SW.1
+        VF,0
+DSIP12  VF,0                            ! SW.2
+        VF,0
+DSIP13  VF,0                            ! SW.3
+        CNOP
+DSIP14  VF,-2.0                         ! SW.4 SET ON
+        VF,0
+DSIP15  VF,0                            ! SW.5
+        VF,0
+DSIP16  VF,0                            ! SW.6
+        VF,0
+DSIP17  VF,0                            ! SW.7
+        VF,0
+        VF,0
+        VF,0
+DSIP20  VF,0                            ! SW.A
+DSIP21  VF,0                            ! SW.B
+DSIP22  VF,0                            ! SW.C
+DSIP23  XW,0                            ! SAVE INDICATORS
+! ---- PDF p.28
+DSIP24  XW,0                            ! SAVE X12
+DSIP25  VF,0                            ! SW.2A
+DSIP26  XW,0,(8)77,0                    ! PARTIAL COMPLEMENT N COUNT RESET
+DSIP27  VF,0                            ! VF WORK AREA
+DSIP28  XW,0,0,0                        ! SAVE X11
+DSIP29  XW,0,8,0
+DSIP30  VF,(2)0.000100                  ! OP CODE FOR BD
+DSIP31  XW,-(8)777777.77,(8)414000,0,4  ! MASK RESET WORD
+DSIP32  VF,-(8)144.0                    ! PASS COUNT TEST
+        VF,0                            ! PASS COUNT
+DSIP33  VF,0                            ! IQS CODED ERROR COUNT, UNITS, TENS, ET
+        VF,0
+        VF,0
+        VF,0
+DSIP34  XW,0,4,0
+DSIP35  VF,-(8)12.0
+DSIP36  VF,(8)0.10                      ! OP CODE FOR BRANCH
+DSIP37  VF,0
+DPET    VF,0                            ! IC VALUE STORED FOR PRINT
+DPET0   VF,0                            ! CONSTANT BLANK
+DPET1   VF,0                            ! DEVELOP ONE 8 BIT IC VALUE DIGIT
+        VF,(.12,2)0000000001100         ! DEVELOPE ONE 8 BIT IC VALUE DIGIT
+DPET2   VF,0                            ! 8 BIT CHAR. ZONE MASK
+        VF,(2)0000000000000000001100000 ! 8 BIT CHAR. ZONE MASK
+DPET3   VF,0
+        VF,(.14,2)000000000001100
+DPET4   VF,0
+        VF,(.7,2)01100000
+DPET5   VF,0                            ! USES ZONE MASK DPET 1
+DPET6   VF,0                            ! USES ZONE MASK DPET 2
+DPET7   VF,0                            ! USES ZONE MASK DPET 4
+DPETP   XW,0.,(8)200000,0,7             ! 8 BIT CODE IN BITS 24-31
+DPET8   XW,0                            ! PET WORK AREA
+! ---- PDF p.29
+DPET9   VF,0                            ! BITS 2-17, FIRST 2 CHAR
+        VF,0                            ! 0-15 2ND 2 CHARS OF 3RD FIELD
+DPET17  CW(CR),DPET10,6,0
+        CNOP
+DINT    SIC,INTZ
+        BD,INT0                         ! INTERRUPT TABLE RESET
+        SIC,INTZ
+        BD,INT1
+        SIC,INTZ
+        BD,INT2
+        SIC,INTZ
+        BD,INT3
+        SIC,INTZ
+        BD,INT4
+        SIC,INTZ
+        BD,INT5
+        SIC,INTZ
+        BD,INT6
+        SIC,INTZ
+        BD,INT7
+        SIC,INTZ
+        BD,INT8
+        SIC,INTZ
+        BD,INT9
+        SIC,INTZ
+        BD,INT10
+        SIC,INTZ
+        BD,INT11
+        SIC,INTZ
+        BD,INT12
+        SIC,INTZ
+        BD,INT13
+        SIC,INTZ
+! ---- PDF p.30
+        BD,INT14
+        SIC,INTZ
+        BD,INT15
+        SIC,INTZ
+        BD,INT16
+        SIC,INTZ
+        BD,INT17
+        SIC,INTZ
+        BD,INT18
+        SIC,INTZ
+        BD,INT19
+        SIC,INTZ
+        BD,INT20
+        SIC,INTZ
+        BD,INT21
+        SIC,INTZ
+        BD,INT22
+        SIC,INTZ
+        BD,INT23
+        SIC,INTZ
+        BD,INT24
+        SIC,INTZ
+        BD,INT25
+        SIC,INTZ
+        BD,INT26
+        SIC,INTZ
+        BD,INT27
+        SIC,INTZ
+        BD,INT28
+        SIC,INTZ
+        BD,INT29
+        SIC,INTZ
+        BD,INT30
+! ---- PDF p.31
+        SIC,INTZ
+        BD,INT31
+        SIC,INTZ
+        BD,INT32
+        SIC,INTZ
+        BD,INT33
+        SIC,INTZ
+        BD,INT34
+        SIC,INTZ
+        BD,INT35
+        SIC,INTZ
+        BD,INT36
+        SIC,INTZ
+        BD,INT37
+        SIC,INTZ
+        BD,INT38
+        SIC,INTZ
+        BD,INT39
+        SIC,INTZ
+        BD,INT40
+        SIC,INTZ
+        BD,INT41
+        SIC,INTZ
+        BD,INT42
+        SIC,INTZ
+        BD,INT43
+        SIC,INTZ
+        BD,INT44
+        SIC,INTZ
+        BD,INT45
+        SIC,INTZ
+        BD,INT46
+        SIC,INTZ
+! ---- PDF p.32
+        BD,INT47
+        SIC,INTZ
+        BD,INT
+INT0    LX,$X13,DINT1+00.
+        B,INT50                         ! GET INDICATOR NAME
+INT1    LX,$X13,DINT1+01.
+        B,INT50
+INT2    LX,$X13,DINT1+02.
+        B,INT50
+INT3    LX,$X13,DINT1+03.
+        B,INT50
+INT4    LX,$X13,DINT1+04.
+        B,INT50
+INT5    LX,$X13,DINT1+05.
+        B,INT50
+INT6    LX,$X13,DINT1+06.
+        B,INT50
+INT7    LX,$X13,DINT1+07.
+        B,INT50
+INT8    LX,$X13,DINT1+08.
+        B,INT50
+INT9    LX,$X13,DINT1+09.
+        B,INT50
+INT10   LX,$X13,DINT1+10.
+        B,INT50
+INT11   LX,$X13,DINT1+11.
+        B,INT50
+INT12   LX,$X13,DINT1+12.
+        B,INT50
+INT13   LX,$X13,DINT1+13.
+        B,INT50
+INT14   LX,$X13,DINT1+14.
+        B,INT50
+! ---- PDF p.33
+INT15   LX,$X13,DINT1+15.
+        B,INT50
+INT16   LX,$X13,DINT1+16.
+        B,INT50
+INT17   LX,$X13,DINT1+17.
+        B,INT50
+INT18   LX,$X13,DINT1+18.
+        B,INT50
+INT19   LX,$X13,DINT1+19.
+        B,INT50
+INT20   LX,$X13,DINT1+20.
+        B,INT50
+INT21   LX,$X13,DINT1+21.
+        B,INT50
+INT22   LX,$X13,DINT1+22.
+        B,INT50
+INT23   LX,$X13,DINT1+23.
+        B,INT50
+INT24   LX,$X13,DINT1+24.
+        B,INT50
+INT25   LX,$X13,DINT1+25.
+        B,INT50
+INT26   LX,$X13,DINT1+26.
+        B,INT50
+INT27   LX,$X13,DINT1+27.
+        B,INT50
+INT28   LX,$X13,DINT1+28.
+        B,INT50
+INT29   LX,$X13,DINT1+29.
+        B,INT50
+INT30   LX,$X13,DINT1+30.
+        B,INT50
+INT31   LX,$X13,DINT1+31.
+! ---- PDF p.34
+        B,INT50
+INT32   LX,$X13,DINT1+32.
+        B,INT50
+INT33   LX,$X13,DINT1+33.
+        B,INT50
+INT34   LX,$X13,DINT1+34.
+        B,INT50
+INT35   LX,$X13,DINT1+35.
+        B,INT50
+INT36   LX,$X13,DINT1+36.
+        B,INT50
+INT37   LX,$X13,DINT1+37.
+        B,INT50
+INT38   LX,$X13,DINT1+38.
+        B,INT50
+INT39   LX,$X13,DINT1+39.
+        B,INT50
+INT40   LX,$X13,DINT1+40.
+        B,INT50
+INT41   LX,$X13,DINT1+41.
+        B,INT50
+INT42   LX,$X13,DINT1+42.
+        B,INT50
+INT43   LX,$X13,DINT1+43.
+        B,INT50
+INT44   LX,$X13,DINT1+44.
+        B,INT50
+INT45   LX,$X13,DINT1+45.
+        B,INT50
+INT46   LX,$X13,DINT1+46.
+        B,INT50
+INT47   LX,$X13,DINT1+47.
+        B,INT50
+! ---- PDF p.35
+        CNOP
+DINT1   DD(BU,32,8),0
+        (IQSZ)DD(BU,8,8),MK      Z
+        (IQSZ)DD(BU,8,8),IK      Z
+        (IQSZ)DD(BU,8,8),IJ      Z
+        (IQSZ)DD(BU,8,8),EK      Z
+        (IQSZ)DD(BU,8,8),TS      Z
+        (IQSZ)DD(BU,8,8),CPUS    Z
+        (IQSZ)DD(BU,8,8),EKJ     Z
+        (IQSZ)DD(BU,8,8),UNRJ    Z
+        (IQSZ)DD(BU,8,8),CBJ     Z
+        (IQSZ)DD(BU,8,8),EPGK    Z
+        (IQSZ)DD(BU,8,8),UK      Z
+        (IQSZ)DD(BU,8,8),EE      Z
+        (IQSZ)DD(BU,8,8),EOP     Z
+        (IQSZ)DD(BU,8,8),CS      Z
+        (IQSZ)DD(BU,8,8),RSRV    Z
+        (IQSZ)DD(BU,8,8),OP      Z
+        (IQSZ)DD(BU,8,8),AD      Z
+        (IQSZ)DD(BU,8,8),USA     Z
+        (IQSZ)DD(BU,8,8),EXE     Z
+        (IQSZ)DD(BU,8,8),DS      Z
+        (IQSZ)DD(BU,8,8),DF      Z
+        (IQSZ)DD(BU,8,8),IF      Z
+        (IQSZ)DD(BU,8,8),LC      Z
+        (IQSZ)DD(BU,8,8),PF      Z
+        (IQSX)DD(BU,8,8),ZD      X
+        (IQSZ)DD(BU,8,8),IR      Z
+        (IQSZ)DD(BU,8,8),LS      Z
+        (IQSZ)DD(BU,8,8),PSH     Z
+        (IQSZ)DD(BU,8,8),XPFP    Z
+        (IQSZ)DD(BU,8,8),XPO     Z
+        (IQSZ)DD(BU,8,8),XPH     Z
+! ---- PDF p.36
+        (IQSZ)DD(BU,8,8),XPL     Z
+        (IQSZ)DD(BU,8,8),XPU     Z
+        (IQSX)DD(BU,8,8),ZM      X
+        (IQSZ)DD(BU,8,8),RU      Z
+        (IQSZ)DD(BU,8,8),TF      Z
+        (IQSZ)DD(BU,8,8),UF      Z
+        (IQSZ)DD(BU,8,8),VF      Z
+        (IQSZ)DD(BU,8,8),XF      Z
+        (IQSZ)DD(BU,8,8),BTR     Z
+        (IQSZ)DD(BU,8,8),DTR     Z
+        (IQSZ)DD(BU,8,8),PG0     Z
+        (IQSZ)DD(BU,8,8),PG1     Z
+        (IQSZ)DD(BU,8,8),PG2     Z
+        (IQSZ)DD(BU,8,8),PG3     Z
+        (IQSZ)DD(BU,8,8),PG4     Z
+        (IQSZ)DD(BU,8,8),PG5     Z
+        (IQSZ)DD(BU,8,8),PG6     Z
+INT50   SX,$X13,DINT2                   ! STORE INDICATOR NAME
+        LV,$X13,DSIP20                  ! TEST SWA IN SSIP
+        BXVLZ,INT51
+        LV,$X13,DSIP21                  ! TEST SWB
+        BXVLZ,INT51
+        LV,$X13,DSIP22                  ! TEST SWC
+        BXVLZ,INT51
+        LX,$X13,DPET13                  ! ID OF CURRENT TEST
+        SX,$X13,DINT3
+        B,INT52
+INT51   LX,$X13,DINT4
+        SX,$X13,DINT3
+INT52   SX,$X12,DINT15                  ! PREPARE IC VALUE FOR PRINT
+        LX,$X12,0.0                     ! HI ORDER POSITION
+        LC,$X12,INTZ
+        LV,$X13,0.0
+! ---- PDF p.37
+        SV,$X13,$X12+.32                ! BLOTS OUT ALL BUT FOUR HI BITS
+        SC,$X12,$X13
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LC,$X12,$X13
+        LX,$X13,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+        V+,$X13,DINT5                   ! CONVERT TO NUMERIC IQS CODE
+        SV,$X13,DINT6
+        LX,$X12,0.0                     ! PREPARE 2ND DIGIT
+        LX,$X13,0.0
+        LV,$X13,INTZ
+        V+,$X13,$X13                    ! LEFT SHIFT 2
+        V+,$X13,$X13
+        LC,$X12,$X13
+        SR,$X13,$X12+.32
+        SC,$X12,$X13
+! ---- PDF p.38
+        V+,$X13,$X13                    ! LEFT SHIFT ONE
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+        V+,$X13,DINT5                   ! ADD IN IQS CODE MASK
+        SV,$X13,DINT7
+        LV,$X13,INTZ                    ! PREPARE 3RD DIGIT
+        LCI,$X13,6                      ! LEFT SHIFT 6+ UNOCKOFF
+INT55   V+,$X13,$X13
+        CB,$X13,INT55
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LC,$X12,$X13
+        LX,$X13,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+! ---- PDF p.39
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+        V+,$X13,DINT5
+        SV,$X13,DINT8
+        LR,$X12,0.0
+        LV,$X13,INTZ                    ! PREPARE 4TH DIGIT
+        LCI,$X13,9
+INT58   V+,$X13,$X13                    ! RIGHT SHIFT 6
+        CB,$X13,INT58
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LC,$X12,$X13
+        LX,$X13,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+! ---- PDF p.40
+        V+,$X13,DINT5
+        SV,$X13,DINT9
+        LV,$X13,INTZ                    ! PREPARE 5TH DIGIT
+        LCI,$X13,12
+        CNOP,0
+INT56   V+,$X13,$X13
+        CB,$X13,INT56
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LC,$X12,$X13
+        LX,$X13,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+        V+,$X13,DINT5
+        SV,$X13,DINT10
+        LC,$X12,INTZ
+        SC,$X12,$X13                    ! PREPARE 6TH DIGIT
+        LX,$X12,0.0
+! ---- PDF p.41
+        SV,$X13,$X12+.32
+        SR,$X12,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+        V+,$X13,DINT5
+        SV,$X13,DINT11
+        LV,$X13,INTZ                    ! PREPARE 7TH DIGIT
+        LCI,$X13,4
+INT60   V+,$X13,$X13
+        CB,$X13,INT60
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SR,$X12,$X13
+        LX,$X12,0.0
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        SV,$X13,$X12+.32
+        SC,$X12,$X13
+        V+,$X13,$X13
+        V+,$X13,$X13
+        LX,$X12,0.0
+        LR,$X12,$X13
+        LV,$X13,$X12+.32
+        V+,$X13,DINT5
+! ---- PDF p.42
+        SV,$X13,DINT12
+        LX,$X13,DINT3                   ! SET UP PRINT WORDS
+        LV,$X12,DINT8
+        LCI,$X12,6
+INT62   V+,$X12,$X12
+        CB,$X12,INT62
+        LR,$X13,$X12
+        LV,$X12,DINT6
+        LCI,$X12,8
+INT63   V+,$X12,$X12
+        CB,$X12,INT63
+        V+,$X12,DINT7
+        SV,$X12,$X13+.32
+        SX,$X13,DINT19                  ! PLACE 1ST WORD
+        LV,$X12,DINT9                   ! GET 3 DIGITS
+        LCI,$X12,8
+INT64   V+,$X12,$X12
+        CB,$X12,INT64
+        V+,$X12,DINT10
+        LCI,$X12,8
+INT65   V+,$X12,$X12
+        CB,$X12,INT65
+        V+,$X12,DINT11
+        LX,$X13,DINT13                  ! GET POINT
+        SV,$X12,$X13
+        LV,$X12,DINT12                  ! GET FRACTION DIGIT
+        LCI,$X12,16
+INT66   V+,$X12,$X12
+        CB,$X12,INT66
+        SV,$X12,$X13+.32
+        LR,$X13,0.0
+        SX,$X13,DINT20
+        LV,$X12,DINT2.32
+! ---- PDF p.43
+        SV,$X12,DINT21
+! -
+        CCW,19.32,DINT23
+        LV,$X12,DINT23
+        LR,$X13,0.0
+        SV,$X12,$X13+.32
+        SR,$X13,$X12
+        V+,$X12,$X12
+        V+,$X12,$X12
+        V+,$X12,$X12
+        LC,$X13,$X12
+        SC,$X13,$X12
+        V+,$X12,$X12
+        BZXVZ,INT70                     ! THERE IS A UNIT ON C39
+INT69   LX,$X12,DINT15
+INTZ    BE,0.0                          ! RETURN FROM INTERRUPTS
+INT70   REL(SEOP),19.32
+INT70A  CCW,19.32,DINT23
+        LV,$X12,DINT23
+        SV,$X12,DINT23
+        BXVLZ,INT70A
+        W(SEOP),19.32,DINT14
+INT71   LCI,$X12,8
+        CB,$X12,$                       ! DELAY
+        CCW,19.32,DINT23
+        LV,$X12,DINT23
+        BXVLZ,INT71
+        B,INT69
+DINT2   XW,0                            ! INDICATOR NAME, UP TO 32 BITS
+DINT3   XW,0                            ! ID OF TEST, UP TO 32 BITS
+DINT4   (IQSZ)DD(BU,8,8),SSIP    Z
+DINT5   VF,(2)01.100000                 ! IQS CODE BIT MASK
+DINT6   VF,0                            ! HI ORDER IC VALUE
+! ---- PDF p.44
+DINT7   VF,0                            ! NEXT ORDER IC VALUE
+DINT8   VF,0                            ! NEXT ORDER IC VALUE
+DINT9   VF,0                            ! NEXT ORDER IC VALUE
+DINT10  VF,0                            ! NEXT ORDER IC VALUE
+DINT11  VF,0                            ! NEXT ORDER IC VALUE
+DINT12  VF,0                            ! LO ORDER VALUE OF IC
+DINT13  XW,0.0,(8)200000,0,7            ! IQS CODE PERIOD
+DINT14  XW,DINT16,6,0                   ! PRINT CONTROL WORD
+DINT15  XW,0                            ! SAVE X 12
+DINT16  XW,0                            ! FIRST DUMMY WORD
+DINT17  XW,0                            ! SECOND DUMMY WOERD
+DINT18  XW,0                            ! THIRD DUMMY WORD
+DINT19  XW,0                            ! FIRST PRINT WORD
+DINT20  XW,0                            ! SECOND PRINT WORD
+DINT21  XW,0,(8)037577,(8)400000        ! THIRD PRINT WORD WITH END
+DINT22  XW,0                            ! SAVE X11
+DINT23  XW,0                            ! CCW WORD SPACE
+DINT24  XW,0
+SIPEND  V-I,$X12,.32
+        CB,$X12,SIPEND
+        B,SIP13
+! *OPERATING INSTRUCTIONS FOR MONITOR
+! *
+! *1. TO ENABLE ADDRESS MONITORING SET THE
+! *FIRST BRANCH BELOW TO A NOP.
+! *
+! *2. PRINT SUPPRESS AND STOP ON ERROR SWITCHES
+! *HAVE NO EFFECT ON MONITOR.
+! *
+! *3. AFTER A SEQUENCE ERROR MONITOR RETURNS
+! *CONTROL TO THE PREVIOUS IN SEQUENCE POINT.
+! *
+! *4. SSW AND ERS BUT NOT SERS EXITS FROM
+! ---- PDF p.45
+! *THE TESTS ARE MONITORED.
+! *
+! *5. MANUAL BRANCHES TO THE FIRST INSTRUCTION
+! *OF A TEST MAY BE MADE FROM EITHER
+! *HALF WORD OF THE KEYS WITHOUT CAUSING
+! *A MONITOR ERROR IF THE BRANCH IS LEFT IN
+! *THE KEYS.
+! *
+! *6. MONITOR ONLY REQUIRES AGREEMENT
+! *BETWEEN CALCULATED AND ACTUAL ADDRESSES
+! *PLUS OR MINUS TWO.
+! *
+! *7. THE SECOND ADDRESS IS USED IN A BRANCH TO A BRANCH
+! *
+SIPM    LV,$X13,DSIPM8                  ! SETUP SAVE OF OLD RET1
+        SV,$X12,RET1
+        CNOP                            ! MAKE THIS BRANCH A NOP
+        B,SIP14A
+        NOP                             ! TO ENABLE MONITOR.
+        SV,$X12,DSIPM8
+        LC,$X12,$X13
+        BXCZ,SIP14A                     ! DO NOT MONITOR FIRST TIME THRU
+        KV,$X13,DSIPM8
+        BXE,SIP14A                      ! LOOP O. K.
+        SVA,$X13,SRET
+        SVA,$X13,SRETB
+        SV,$X13,SRETC
+! CALCULATE BEGINNING OF
+! THIS TEST.
+        LC,$X12,DSEN1
+        BXCZ,SIP14A                     ! DO NOT MONITOR WHEN THERE IS
+! NO LOOP ADDRESS IN DSEN1
+        LV,$X12,DSEN
+! ---- PDF p.46
+SIPM1   V-I,$X12,.32
+        CB,$X12,SIPM1
+        SVA,$X12,SIPM2
+! *
+! *
+        LV,$X13,DSIPM1
+        SV,$X13,DSIPM3                  ! RESET BR SWITH
+        SVA,$X12,CRET                   ! TEST BEGINNING IF NOT A BRANCH
+SIPM2   LV,$X13,0.0                     ! IS THIS A BRANCH
+        BXVLZ,SIPMA1+.32                ! BIT 24 OF THIS HALF WD IS ONE
+        SVA,$X13,SIPM7
+        SVA,$X13,SIPM3
+        LV,$X12,SIPM7
+        V+,$X12,DSIPM9
+        SVA,$X12,$+.32
+        BB,0,SIPMA1+.32
+SIPM3   V-I,$X13,0.0                    ! TEST BITS 22 AND 23
+        BXVZ,SIPM4                      ! THIS MAY BE A BRANCH
+        V+,$X13,DSIPM1
+        BXVZ,SIPM4                      ! THIS MAY BE A BRANCH
+        V+,$X13,DSIPM1
+        BXVZ,SIPM4
+        V+,$X13,DSIPM1
+        BXVZ,SIPMA
+        LV,$X13,DSIPM1
+        SV,$X13,DSIPM3
+        B,SIPMA1+.32
+SIPMA   LV,$X13,DSIPM2                  ! THIS IS NOT A BRANCH
+        SV,$X13,DSIPM3
+SIPM4   LV,$X13,SIPM2                   ! TEST BITS 26 AND 27
+        SVA,$X13,SIPM5
+SIPM5   BB,0,SIPMA1+.32                 ! BIT 26 IS A ONE
+        V+,$X13,DSIPM2
+! ---- PDF p.47
+        SVA,$X13,SIPM6
+SIPM6   BB,0,SIPMA1+.32                 ! BIT 27 A ONE
+        B,SIPM8
+SIPM7   LX,$X0,0.                       ! STORE LOC. FOR BRANCH ADDRESS
+SIPM8   LV,$X13,SIPM7
+        LV,$X12,DSIPM3                  ! THE SUPPOSED FIRST INSTRUCTION
+        BXVLZ,SIPMA1                    ! IS BRANCH, STORE ITS ADDRESS
+        V+,$X13,CRET
+SIPMA1  SV,$X13,CRET                    ! FIND THE ACTUAL TEST
+        SIC,SIPMR
+        B,SIPM9
+        B,SIPMRA                        ! BEGINNING BASED ON SRET
+SIPM9   LV,$X12,SRET
+        SV,$X12,SRETA                   ! TEST BEGINNING IF NOT A BRANCH
+        SVA,$12,SIPM12
+        LV,$X13,DSIPM1
+        SV,$X13,DSIPM3
+SIPM12  LV,$X13,0.0                     ! IS THIS A BRANCH
+        BXVLZ,SIPM19                    ! BIT 24 OF THIS HALF WD IS ONE
+        SVA,$X13,SIPM17
+        SVA,$X13,SIPM13
+        LV,$X12,SIPM17
+        V+,$X12,DSIPM9
+        SVA,$X12,$+.32
+        BB,0,SIPM19
+SIPM13  V-I,$X13,0.                     ! TEST BITS 22 AND 23
+        BXVZ,SIPM14                     ! THIS MAY BE A BRANCH
+        V+,$X13,DSIPM1
+        BXVZ,SIPM14                     ! THIS MAY IBE A BRANCH
+        V+,$X13,DSIPM1
+        BXVZ,SIPM14
+        V+,$X13,DSIPM1
+        BXVZ,SIPMB
+! ---- PDF p.48
+        B,SIPM19                        ! NOT BRANCH
+SIPMB   LV,$X13,DSIPM2                  ! THIS MAY BE A BR
+        SV,$X13,DSIPM3
+SIPM14  LV,$X13,SIPM12                  ! TEST BITS 26 AND 27
+        SVA,$X13,SIPM15
+SIPM15  BB,0,SIPM19                     ! BIT 26 IS A ONE
+        V+,$X13,DSIPM2
+        SVA,$X13,SIPM16
+SIPM16  BB,0,SIPM19                     ! BIT 27 IS A ONE
+        B,SIPM18
+SIPM17  LX,$X0,0.                       ! STORE LOCATION OF BRANCH
+SIPM18  LV,$X13,SIPM17                  ! STORE ADDRESS OF FIRST
+        LV,$X12,DSIPM3
+        BXVLZ,SIPMB1                    ! ADD IT TO LOCATION OF
+        V+,$X13,SRET                    ! RELATIVE BRANCH.
+SIPMB1  SV,$X13,SRETA
+!
+SIPM19  LX,$X13,0.0
+        LX,$X12,0.0                     ! RESET INDEX REGS
+        LV,$X12,SRETA                   ! ROUND OFF THE THREE LOW ORDER
+        V+,$X12,$X12                    ! WORD ADDRESS BITS OF SRETA.
+        V+I,$X12,8.0
+        SV,$X12,$X12+.32
+        SC,$X12,$X12
+!
+        LV,$X13,CRET                    ! ROUND OFF THE THREE LOW ORDER
+        V+,$X13,$X13                    ! WORD ADDRESS BITS OF CRET.
+        V+I,$X13,8.0
+        SV,$X13,$X13+.32
+        SC,$X13,$X13
+!
+        V+,$X13,$X12                    ! ADD THE ROUNDED VALUES OF SRETA
+        V+,$X12,$X12                    ! AND CRET.  COMPARE THE SUM WITH TWICE
+! ---- PDF p.49
+        KV,$X12,$X13                    ! THE VALUE OF THE ROUNDED SRETA.
+        BXE,SIP14A                      ! MONITOR CORRECT EXIT IF EQUAL.
+        SC,$X13,$X12
+        V+,$X12,$X12                    ! COMPARE THE SUM WITH TWICE THE
+        KV,$X12,$X13                    ! VALUE OF THE ROUNDED CRET.
+        BXE,SIP14A                      ! MONITOR CORRECT EXIT IF EQUAL.
+SIPMR   B,0.0
+! FAILING ABOVE A MANUAL
+! TRANSFER MAY HAVE BEEN MADE
+! TO THE FIRST INST. OF A TEST
+! *
+SIPMRA  LX,$X13,4.0                     ! IS ANYTHING IN THE
+        BZXVZ,SIPM22                    ! KEYS
+        B,SIPM30                        ! TO SEQUENCE ERROR PRINT
+! *
+SIPM22  BXVLZ,SIPM24                    ! IS LEFT HALF WORD A BRANCH
+        BXF,SIPM24
+        BB,$X13+.26,SIPM24
+        BB,$X13+.27,SIPM24
+        SVA,$X13,SIPM23
+SIPM23  V-I,$X13,0.0
+        BXVZ,SIPM26                     ! IT IS BE IN LEFT HALF
+        V+,$X13,DSIPM1
+        BXVZ,SIPM26                     ! IT IS BD IN LEFT HALF
+        V+,$X13,DSIPM1
+        BXVZ,SIPM26                     ! IT IS BD IN LEFT HALF
+! *
+SIPM24  LV,$X13,4.32                    ! TEST RIGHT HALF
+        BZXVGZ,SIPM30                   ! TO SEQUENCE ERROR
+        BB,4.57,SIPM30                  ! TO SEQUENCE ERROR
+        BB,$X13+.26,SIPM30              ! TO SEQ ERR
+        BB,$X13+.27,SIPM30              ! TO SEQ ERR
+        SVA,$X13,SIPM25
+! ---- PDF p.50
+SIPM25  V-I,$X13,0.0
+        BXVZ,SIPM27                     ! IT IS BE IN RIGHT HALF
+        V+,$X13,DSIPM1
+        BXVZ,SIPM27                     ! IT IS BD IN RIGHT HALF
+        V+,$X13,DSIPM1
+        BXVZ,SIPM27                     ! IT IS B IN RIGHT HALF
+        B,SIPM30                        ! TO SEQ ERROR
+SIPM26  LV,$X13,4.0                     ! FETCH LEFT HALF ADDRESS
+        B,SIPM28
+SIPM27  LV,$X13,4.32                    ! FETCH RIGHT HALF ADDRESS
+SIPM28  SVA,$X13,$+1.0
+        B,$+1.0
+SIPM29  LX,$X0,0.                       ! STORAGE AREA FOR ADDRESS
+        LV,$X13,SIPM29
+        SV,$X13,SRET
+        SIC,SIPMR
+        B,SIPM9
+! BEGIN ERROR PRINT ROUTINE
+SIPM30  REL(SEOP),19.32                 ! WRITE IN SEQ AT
+        W(SEOP),19.32,DSIPM5            ! ON THE TYPEWRITER
+SIPM31  CCW,19.32,DSIPM6
+        LV,$X13,DSIPM6
+        SV,$X13,DSIPM6
+        BXVLZ,SIPM31
+        LV,$X13,SRETB                   ! SEND IC AND ENDMARK TO
+        SVA,$X13,DPET                   ! THE PRINT ROUTINE TO
+        LV,$X13,DSIPM4                  ! PRINT IN SEQUENCE ADDRESS
+        SV,$X13,DPET9
+        SIC,RET
+        B,PET                           ! PRINT SEQ ADDRESS
+        REL(SEOP),19.32                 ! WRITE OUT OF SEQ AT
+        W(SEOP),19.32,DSIPM7            ! ON THE TYPEWRITER
+SIPM32  CCW,19.32,DSIPM6
+! ---- PDF p.51
+        LV,$X13,DSIPM6
+        SV,$X13,DSIPM6
+        BXVLZ,SIPM32
+!
+        LX,$X13,DPET13                  ! SAVE ID
+        SX,$X13,SDPET
+        LX,$X13,0.0
+        SX,$X13,DPET13                  ! KILL SECOND ID PRINT
+        LV,$X13,CRET
+        SVA,$X13,DPET
+        LV,$X13,DPET16+.32              ! SET CARRIAGE RETURN
+        SV,$X13,DPET9                   ! AND END MARK
+!
+        SIC,RET
+        B,PET                           ! PRINT OUT OF SEQ ADDRESS
+!
+        LX,$X13,SDPET                   ! RESTORE ID
+        SX,$X13,DPET13
+        LV,$X13,SRETC                   ! SETUP RET1
+        SV,$X13,RET1
+        B,SIP14A                        ! TO BEGINNING OF TEST RESETS
+!
+CRET    VF,0.                           ! CALULATED TEST BEGINNING
+SRET    VF,0.                           ! OLD RETURN ADDRESS
+SRETA   VF,0.                           ! TEST BEGINNING BASED ON SRET
+SRETB   VF,0.                           ! SRETA VALUE FOR PRINT
+SRETC   VF,0.                           ! OLD RETURN ADDRESS AND OP CODE
+SDPET   XW,0.
+DSIPM1  VF,-.4
+DSIPM2  VF,.1
+DSIPM3  VF,0                            ! SW FOR POSSIBLE BRANCH REL.
+DSIPM4  VF,(8)177000.                   ! END MARK
+        CNOP
+! ---- PDF p.52
+MONERR  DD(BU,64),0,0,0
+        DD(BU),(8)0 000 000 000 000 000 036 507! IQS IN
+        DD(BU),(8)0 001 211 524 640 013 251 400! IQS SEQ AT
+DSIPM5  CW,MONERR,5
+DSIPM6  DD(BU),0                        ! CCW AREA
+MONER2  DD(BU,64),0,0,0
+        DD(BU),(8)0 000 002 225 252 300 044 467! IQS OUT OF
+        DD(BU),(8)0 001 211 524 640 013 251 400! IQS SEQ AT
+DSIPM7  CW,MONER2,5
+DSIPM8  VF,0
+DSIPM9  VF,.25
+        END,(8)100.

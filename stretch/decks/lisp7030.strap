@@ -1,0 +1,4038 @@
+! lisp7030.strap -- LISP 1.5 FOR THE IBM 7030.
+!
+! >>> WRITTEN IN 2026-12, from McCarthy, Abrahams, Edwards, Hart and Levin,
+! >>> LISP 1.5 PROGRAMMER'S MANUAL (M.I.T., 1962).  A NEW PROGRAM.  It is NOT
+! >>> MITRE's LISP 1.5 for the 7030 (Silver and Heckel) and does not
+! >>> reconstruct it: no listing, manual or description of its inside is known.
+!
+! An interpreter: S-expression reader and printer, EVALQUOTE, EVAL and APPLY as
+! the manual's Appendix B defines them, PROG, property lists, the functions of
+! Appendix A listed in docs/lisp7030.md, fixed and floating numbers, ERRORSET
+! and a garbage collector.  A problem program for MCP: its cards come by $SCR
+! and its lines go by $SPR.  Which rules are the manual's and which are CHOSEN,
+! and what is not built: docs/lisp7030.md.
+!
+!     emu/run_job.py --job LISP decks/lisp7030.strap decks/lisp/wang.lisp
+!
+! tests/check_lisp7030.py runs it without MCP: MCPSW 0, the cards at INB, the
+! lines at OUTB.
+!
+! A CELL IS ONE WORD (CHOSEN).  Bits 61-63, the data flags T, U, V of a floating
+! word and of a signed field with 4-bit bytes, are its type:
+!   0  a list cell: car in bits 0-17, cdr in bits 32-49, each where LOAD VALUE
+!      and STORE VALUE find it (a half word's bits 0-24)
+!   1  an atomic symbol: car the print name, cdr the property list
+!   2  a fixed-point number: 48 bits, 12-59, and the sign, 60
+!   3  a floating-point number: the machine's own word, bits 0-60
+!   4  four characters of a print name (A8, bits 0-31); cdr the next four
+!   5  a machine address (the value of SUBR and FSUBR)
+! The mark is not in the cell but in a table of bits, one a word (MBITS).  NIL
+! is an atom whose car and cdr are NIL.  An atom's cdr is its property list, as
+! the manual says, so GET and PROP search atoms and lists alike.
+!
+! REGISTERS: $1-$5 a function's arguments, $1 its value; $14 the next free word
+! of the push-down list; $15 linkage (LVI,$15,$+1.0 / B,routine / B,0($15));
+! $12 and $13 are used by CONS and OUTC; the rest are scratch, and whoever
+! wants one kept across a call puts it on the push-down list.
+!
+! The cells, and in the first of them the atoms the program itself names.
+HEAP    SYN, (8)22000.0
+NIL     SYN, HEAP+0.0
+TSTAR   SYN, HEAP+1.0
+TTRUE   SYN, HEAP+2.0
+FFALS   SYN, HEAP+3.0
+APVAL   SYN, HEAP+4.0
+EXPR    SYN, HEAP+5.0
+FEXPR   SYN, HEAP+6.0
+SUBR    SYN, HEAP+7.0
+FSUBR   SYN, HEAP+8.0
+LAMBDA  SYN, HEAP+9.0
+LABEL   SYN, HEAP+10.0
+FUNARG  SYN, HEAP+11.0
+QUOTE   SYN, HEAP+12.0
+FUNCT   SYN, HEAP+13.0
+COND    SYN, HEAP+14.0
+PROGA   SYN, HEAP+15.0
+GOA     SYN, HEAP+16.0
+STOP    SYN, HEAP+17.0
+TRACE   SYN, HEAP+18.0
+NSYM    SYN, 124.0
+!
+        SLC, (8)1000.0
+! ======== THE MAIN LOOP: EVALQUOTE'S DOUBLETS (Section II, "a sequence of
+! doublets") =============================================================
+START   LVI, $14, PDL
+        LVI, $15, $+1.0
+        B, INIT
+MLOOP   LVI, $14, PDL
+        LVI, $1, NIL
+        SV, $1, ALIST
+        SV, $1, RETV
+        LVI, $1, 0
+        SV, $1, ERRSP
+        CM0000(BU,1), RETF
+        LVI, $15, $+1.0
+        B, READTP
+        KVI, $1, STOP
+        BXE, DONE
+        SV, $1, DFN
+        LVI, $15, $+1.0
+        B, READTP
+        SV, $1, DARG
+        LVI, $10, TXENT
+        LVI, $15, $+1.0
+        B, PMSG
+        LV, $1, DFN
+        LVI, $15, $+1.0
+        B, PRINT
+        LV, $1, DARG
+        LVI, $15, $+1.0
+        B, PRINT
+        LV, $1, DFN
+        LV, $2, DARG
+        LVI, $15, $+1.0
+        B, EVALQ
+        SV, $1, DVAL
+        LVI, $10, TXVAL
+        LVI, $15, $+1.0
+        B, PMSG
+        LV, $1, DVAL
+        LVI, $15, $+1.0
+        B, PRINT
+        B, MLOOP
+DONE    LVI, $14, PDL
+        LVI, $10, TXEND
+        LVI, $15, $+1.0
+        B, PMSG
+        BZB, MCPSW, HALT
+        B, $MCP
+        , $EOJ
+HALT    BEW, $
+! ERR: an error of Section VI.3's list.  $L holds its code (three A8
+! characters), $1 the object.  Prints both; then the innermost ERRORSET
+! returns NIL, or the next doublet is read.
+ERR     ST(BU,24), TXERC
+        SV, $1, DVAL
+        LV, $1, ERRSP
+        BXVZ, ERR1
+        BZB, ERRM, ERR2
+ERR1    LVI, $15, $+1.0
+        B, FLUSH
+        LVI, $10, TXERM
+        LVI, $11, 13.0
+        LVI, $15, $+1.0
+        B, PTEXT
+        LVI, $10, TXERC
+        LVI, $11, 3.0
+        LVI, $15, $+1.0
+        B, PTEXT
+        LVI, $15, $+1.0
+        B, NEWL
+        L(BU,24), TXERC
+        K(BU,24), TXGC2
+        BAE, ERR2                ! no object to show
+        LVI, $14, PDL            ! room to print in after a G2
+        LV, $1, ERRSP
+        BXVZ, ERR3
+        LV, $14, ERRSP
+ERR3    LV, $1, DVAL
+        LVI, $15, $+1.0
+        B, PRINT
+ERR2    LV, $14, ERRSP
+        BXVZ, ERR4
+        B, ERSF
+ERR4    BB, EOFF, DONE
+        B, MLOOP
+! ERRORSET[e;n;m;a]: value list of e's value, or NIL after an error, whose
+! message is printed only if m is true.  n, the CONS limit, is ignored.
+SERSET  SV, $15, 0($14)
+        V+I, $14, 1.0
+        LV, $5, ERRSP
+        LV, $6, RETV
+        LVI, $7, 0
+        BZB, RETF, ERS1
+        LVI, $7, 1.0
+ERS1    LVI, $8, 0
+        BZB, ERRM, ERS2
+        LVI, $8, 1.0
+ERS2    SV, $5, 0($14)
+        SV, $6, 1.0($14)
+        SV, $7, 2.0($14)
+        SV, $8, 3.0($14)
+        V+I, $14, 4.0
+        SV, $14, ERRSP
+        CM1111(BU,1), ERRM
+        KVI, $3, NIL
+        BZXE, ERS3
+        CM0000(BU,1), ERRM
+ERS3    CM0000(BU,1), RETF
+        LV, $2, $4
+        LVI, $15, $+1.0
+        B, EVAL
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        B, ERSX
+ERSF    LVI, $1, NIL
+ERSX    V-I, $14, 4.0
+        LV, $5, 0($14)
+        LV, $6, 1.0($14)
+        LV, $7, 2.0($14)
+        LV, $8, 3.0($14)
+        SV, $5, ERRSP
+        SV, $6, RETV
+        CM0000(BU,1), RETF
+        CM0000(BU,1), ERRM
+        KVI, $7, 0
+        BXE, ERSY
+        CM1111(BU,1), RETF
+ERSY    KVI, $8, 0
+        BXE, ERSZ
+        CM1111(BU,1), ERRM
+ERSZ    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! ERROR[x]: A1.
+SERROR  LI(BU,24), 3211536       ! A1
+        B, ERR
+! ======== THE INTERPRETER (Appendix B) ==================================
+! EVALQUOTE[fn;args]: a special form is evaluated, anything else applied.
+EVALQ   L(BU,3), 0.61($1)
+        KI(BU,3), 1
+        BZAE, EVQ2
+        LV, $4, 0.32($1)
+EVQ1    KVI, $4, NIL
+        BXE, EVQ2
+        LV, $5, 0($4)
+        KVI, $5, FEXPR
+        BXE, EVQ3
+        KVI, $5, FSUBR
+        BXE, EVQ3
+        LV, $4, 0.32($4)
+        B, EVQ1
+EVQ2    LVI, $3, NIL
+        B, APPLY
+EVQ3    SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, CONS
+        LVI, $2, NIL
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+! falls into EVAL
+! EVAL[form;a]: $1 the form, $2 the a-list; the value in $1.
+EVAL    KVI, $1, NIL
+        BXE, EVRET
+        KVI, $14, PDLE
+        BXH, ERG2
+        L(BU,3), 0.61($1)
+        BRZ, EVC
+        KI(BU,3), 1
+        BAE, EVSYM
+EVRET   B, 0($15)                ! NIL and numbers are their own values
+ERG2    LI(BU,24), 3605008       ! G2
+        B, ERR
+! An atomic symbol: its APVAL, else its a-list value, else A8.
+EVSYM   LV, $3, 0.32($1)
+EVS1    KVI, $3, NIL
+        BXE, EVS3
+        LV, $4, 0($3)
+        KVI, $4, APVAL
+        BXE, EVS2
+        LV, $3, 0.32($3)
+        B, EVS1
+EVS2    LV, $3, 0.32($3)
+        LV, $3, 0($3)
+        LV, $1, 0($3)            ! car of the value: CSET stores list[val]
+        B, 0($15)
+EVS3    KVI, $2, NIL
+        BXE, EVS5
+        LV, $3, 0($2)
+        LV, $4, 0($3)
+        KV, $4, $1
+        BXE, EVS4
+        LV, $2, 0.32($2)
+        B, EVS3
+EVS4    LV, $1, 0.32($3)
+        B, 0($15)
+EVS5    LI(BU,24), 3213328       ! A8
+        B, ERR
+! A form whose first item is an atom.
+EVC     LV, $3, 0($1)
+        L(BU,3), 0.61($3)
+        BRZ, EVCMP
+        KI(BU,3), 1
+        BZAE, EVA3               ! a number is no function
+        KVI, $3, QUOTE
+        BXE, EVQT
+        KVI, $3, FUNCT
+        BXE, EVFN
+        LV, $4, 0.32($1)         ! cdr[form]
+        KVI, $3, COND
+        BXE, EVCND
+        KVI, $3, PROGA
+        BXE, EVPRG
+! EXPR, FEXPR, SUBR, FSUBR are looked for in that order.
+        LVI, $6, 0
+        LV, $5, 0.32($3)
+EVP1    KVI, $5, NIL
+        BXE, EVP5
+        LV, $7, 0($5)
+        KVI, $7, EXPR
+        BXE, EVEXP
+        KVI, $7, FEXPR
+        BZXE, EVP2
+        LVI, $7, 3.0
+        B, EVP4
+EVP2    KVI, $7, SUBR
+        BZXE, EVP3
+        LVI, $7, 2.0
+        B, EVP4
+EVP3    KVI, $7, FSUBR
+        BZXE, EVP9
+        LVI, $7, 1.0
+EVP4    KV, $7, $6
+        BZXH, EVP9
+        LV, $6, $7
+        LV, $8, 0.32($5)
+        LV, $8, 0($8)
+EVP9    LV, $5, 0.32($5)
+        B, EVP1
+EVP5    KVI, $6, 2.0
+        BXE, EVSUB
+        BXH, EVFEX
+        KVI, $6, 1.0
+        BXE, EVFSB
+! No definition: the a-list's, or A9.
+        LV, $6, $2
+EVA1    KVI, $6, NIL
+        BXE, EVA3
+        LV, $5, 0($6)
+        LV, $7, 0($5)
+        KV, $7, $3
+        BXE, EVA2
+        LV, $6, 0.32($6)
+        B, EVA1
+EVA3    LI(BU,24), 3213584       ! A9
+        B, ERR
+! eval[cons[cdr[pair];cdr[form]];a]
+EVA2    LV, $1, 0.32($5)
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $2, 0($14)
+        V+I, $14, 1.0
+        LV, $2, $4
+        LVI, $15, $+1.0
+        B, CONS
+        V-I, $14, 1.0
+        LV, $2, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, EVAL
+EVQT    LV, $1, 0.32($1)
+        LV, $1, 0($1)
+        B, 0($15)
+EVFN    LV, $1, 0.32($1)         ! list[FUNARG;fn;a]
+        LV, $1, 0($1)
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        V+I, $14, 1.0
+        LV, $1, $2
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $1
+        LVI, $1, FUNARG
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, CONS
+EVCND   LV, $1, $4
+        B, EVCON
+EVPRG   LV, $1, $4
+        B, SPROG
+! fn[args] by its EXPR.
+EVEXP   LV, $8, 0.32($5)
+        LV, $8, 0($8)
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $2, 0($14)
+        SV, $3, 1.0($14)
+        SV, $8, 2.0($14)
+        V+I, $14, 3.0
+        LV, $1, $4
+        LVI, $15, $+1.0
+        B, EVLIS
+        LV, $9, $1
+        V-I, $14, 3.0
+        LV, $2, 0($14)
+        LV, $3, 1.0($14)
+        LV, $8, 2.0($14)
+        LV, $1, $3
+        LV, $3, $2
+        LV, $2, $9
+        LV, $4, $8
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, APPEX
+! fexpr[cdr[form];a]
+EVFEX   SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $2, 0($14)
+        SV, $8, 1.0($14)
+        SV, $4, 2.0($14)
+        V+I, $14, 3.0
+        LV, $1, $2
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $1
+        V-I, $14, 3.0
+        LV, $3, 0($14)
+        LV, $8, 1.0($14)
+        LV, $1, 2.0($14)
+        SV, $3, 0($14)
+        SV, $8, 1.0($14)
+        V+I, $14, 2.0
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $1
+        V-I, $14, 2.0
+        LV, $3, 0($14)
+        LV, $1, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, APPLY
+! A machine-language function: the arguments go to $1-$5.
+EVSUB   SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $2, 0($14)
+        SV, $8, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, $4
+        LVI, $15, $+1.0
+        B, EVLIS
+        LV, $9, $1
+        V-I, $14, 2.0
+        LV, $2, 0($14)
+        LV, $8, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+SPREAD  SV, $2, ALIST
+        LV, $1, 0($9)
+        LV, $9, 0.32($9)
+        LV, $2, 0($9)
+        LV, $9, 0.32($9)
+        LV, $3, 0($9)
+        LV, $9, 0.32($9)
+        LV, $4, 0($9)
+        LV, $9, 0.32($9)
+        LV, $5, 0($9)
+        LV, $8, 0($8)
+        B, 0($8)
+EVFSB   SV, $2, ALIST
+        LV, $1, $4
+        LV, $8, 0($8)
+        B, 0($8)
+! A form whose first item is not an atom.
+EVCMP   SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $2, 0($14)
+        SV, $3, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, 0.32($1)
+        LVI, $15, $+1.0
+        B, EVLIS
+        LV, $4, $1
+        V-I, $14, 2.0
+        LV, $3, 0($14)
+        LV, $1, 1.0($14)
+        LV, $2, $4
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+! falls into APPLY
+! APPLY[fn;args;a]: $1, $2, $3.
+APPLY   KVI, $1, NIL
+        BXE, EVRET
+        KVI, $14, PDLE
+        BXH, ERG2
+        L(BU,3), 0.61($1)
+        BRZ, APC
+        KI(BU,3), 1
+        BZAE, ERA2
+        LVI, $6, 0
+        LV, $5, 0.32($1)
+AP2     KVI, $5, NIL
+        BXE, AP5
+        LV, $7, 0($5)
+        KVI, $7, EXPR
+        BXE, APEXP
+        KVI, $7, SUBR
+        BZXE, AP4
+        LVI, $6, 1.0
+        LV, $8, 0.32($5)
+        LV, $8, 0($8)
+AP4     LV, $5, 0.32($5)
+        B, AP2
+AP5     KVI, $6, 0
+        BZXE, APSUB
+        LV, $5, $3               ! no EXPR or SUBR: the a-list's, or A2
+AP6     KVI, $5, NIL
+        BXE, ERA2
+        LV, $7, 0($5)
+        LV, $8, 0($7)
+        KV, $8, $1
+        BXE, AP7
+        LV, $5, 0.32($5)
+        B, AP6
+AP7     LV, $1, 0.32($7)
+        B, APPLY
+ERA2    LI(BU,24), 3211792       ! A2
+        B, ERR
+APEXP   LV, $4, 0.32($5)
+        LV, $4, 0($4)
+        B, APPEX
+APSUB   LV, $9, $2
+        LV, $2, $3
+        B, SPREAD
+APC     LV, $4, 0($1)
+        LV, $5, 0.32($1)
+        KVI, $4, LAMBDA
+        BXE, APLAM
+        KVI, $4, LABEL
+        BXE, APLAB
+        KVI, $4, FUNARG
+        BXE, APFUN
+        SV, $15, 0($14)          ! apply[eval[fn;a];args;a]
+        V+I, $14, 1.0
+        SV, $2, 0($14)
+        SV, $3, 1.0($14)
+        V+I, $14, 2.0
+        LV, $2, $3
+        LVI, $15, $+1.0
+        B, EVAL
+        V-I, $14, 2.0
+        LV, $2, 0($14)
+        LV, $3, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, APPLY
+APFUN   LV, $1, 0($5)
+        LV, $5, 0.32($5)
+        LV, $3, 0($5)
+        B, APPLY
+APLAB   LV, $6, 0($5)            ! the name
+        LV, $5, 0.32($5)
+        LV, $5, 0($5)            ! the function
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $5, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        V+I, $14, 3.0
+        LV, $1, $6
+        LV, $2, $5
+        LVI, $15, $+1.0
+        B, CONS
+        V-I, $14, 3.0
+        LV, $5, 0($14)
+        LV, $6, 1.0($14)
+        LV, $2, 2.0($14)
+        SV, $5, 0($14)
+        SV, $6, 1.0($14)
+        V+I, $14, 2.0
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, APPLY
+! LAMBDA: the variables are paired with the arguments on the a-list.
+APLAM   LV, $6, 0($5)            ! variables
+        LV, $5, 0.32($5)
+        LV, $5, 0($5)            ! body
+        LV, $7, $2               ! arguments
+        LV, $8, $3               ! a-list
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+AL1     KVI, $6, NIL
+        BXE, AL2
+        KVI, $7, NIL
+        BXE, ERF3
+        LV, $1, 0($6)
+        LV, $2, 0($7)
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $8
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $8, $1
+        LV, $6, 0.32($6)
+        LV, $7, 0.32($7)
+        B, AL1
+AL2     KVI, $7, NIL
+        BZXE, ERF2
+        LV, $1, $5
+        LV, $2, $8
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, EVAL
+ERF2    LV, $1, $7
+        LI(BU,24), 3539472       ! F2
+        B, ERR
+ERF3    LV, $1, $6
+        LI(BU,24), 3539728       ! F3
+        B, ERR
+! An atom's EXPR applied: $1 the atom, $2 args, $3 a, $4 the EXPR.  If TRACE
+! has been used, a traced atom's arguments and value are printed.
+APPEX   BZB, TRCF, APX1
+        LV, $5, 0.32($1)
+APX0    KVI, $5, NIL
+        BXE, APX1
+        LV, $6, 0($5)
+        KVI, $6, TRACE
+        BXE, APX2
+        LV, $5, 0.32($5)
+        B, APX0
+APX1    LV, $1, $4
+        B, APPLY
+APX2    SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        SV, $4, 3.0($14)
+        V+I, $14, 4.0
+        SV, $1, TRCA
+        SV, $2, TRCB
+        LVI, $15, $+1.0
+        B, FLUSH
+        LVI, $10, TXTAR
+        LVI, $11, 13.0
+        LVI, $15, $+1.0
+        B, PTEXT
+        LV, $1, TRCA
+        LVI, $15, $+1.0
+        B, PRINT
+        LV, $1, TRCB
+        LVI, $15, $+1.0
+        B, PRINT
+        V-I, $14, 4.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        LV, $4, 3.0($14)
+        SV, $1, 0($14)
+        V+I, $14, 1.0
+        LV, $1, $4
+        LVI, $15, $+1.0
+        B, APPLY
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        SV, $2, 0($14)
+        V+I, $14, 1.0
+        SV, $1, TRCA
+        LVI, $15, $+1.0
+        B, FLUSH
+        LVI, $10, TXTVA
+        LVI, $11, 9.0
+        LVI, $15, $+1.0
+        B, PTEXT
+        LV, $1, TRCA
+        LVI, $15, $+1.0
+        B, PRINT
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, PRINT
+! EVLIS[m;a]: the values of the members of m, left to right.
+EVLIS   KVI, $1, NIL
+        BXE, EVRET
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, EVAL
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $7, $1               ! first and last cell so far
+        LV, $8, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+EVL1    LV, $1, 0.32($1)
+        L(BU,3), 0.61($1)
+        BZRZ, EVL2
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $7, 2.0($14)
+        SV, $8, 3.0($14)
+        V+I, $14, 4.0
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, EVAL
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $9, $1
+        V-I, $14, 4.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $7, 2.0($14)
+        LV, $8, 3.0($14)
+        SV, $9, 0.32($8)
+        LV, $8, $9
+        B, EVL1
+EVL2    LV, $1, $7
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! EVCON[c;a]
+EVCON   KVI, $1, NIL
+        BXE, ERA3
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, 0($1)
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, EVAL
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        KVI, $3, NIL
+        BXE, EVCN1
+        LV, $1, 0($1)
+        LV, $1, 0.32($1)
+        LV, $1, 0($1)
+        B, EVAL
+EVCN1   LV, $1, 0.32($1)
+        B, EVCON
+ERA3    LI(BU,24), 3212048       ! A3
+        B, ERR
+! PROG: $1 = ((variables) . statements), $2 the a-list.  RETURN sets RETF and
+! RETV; the innermost PROG looks at them after each statement (CHOSEN).
+! Frame: the whole body, the rest of it, the a-list.
+SPROG   SV, $15, 0($14)
+        V+I, $14, 1.0
+        LV, $5, RETV
+        LVI, $6, 0
+        BZB, RETF, PG0
+        LVI, $6, 1.0
+PG0     SV, $5, 0($14)
+        SV, $6, 1.0($14)
+        V+I, $14, 2.0
+        CM0000(BU,1), RETF
+        LV, $6, 0($1)
+        LV, $7, 0.32($1)
+        LV, $8, $2
+PG1     KVI, $6, NIL
+        BXE, PG2
+        LV, $1, 0($6)
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $8
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $8, $1
+        LV, $6, 0.32($6)
+        B, PG1
+PG2     LV, $6, $7
+PG3     KVI, $6, NIL             ! out of statements: NIL
+        BXE, PGNIL
+        LV, $1, 0($6)
+        LV, $6, 0.32($6)
+        L(BU,3), 0.61($1)
+        BZRZ, PG3                ! an atom is a label
+PG4     L(BU,3), 0.61($1)        ! a statement in $1
+        BZRZ, PG8
+        LV, $3, 0($1)
+        KVI, $3, GOA
+        BXE, PGGO
+        KVI, $3, COND
+        BXE, PGCO
+PG8     SV, $7, 0($14)
+        SV, $6, 1.0($14)
+        SV, $8, 2.0($14)
+        V+I, $14, 3.0
+        LV, $2, $8
+        LVI, $15, $+1.0
+        B, EVAL
+        V-I, $14, 3.0
+        LV, $7, 0($14)
+        LV, $6, 1.0($14)
+        LV, $8, 2.0($14)
+        BZB, RETF, PG3
+PGRET   LV, $1, RETV
+        B, PGX
+PGNIL   LVI, $1, NIL
+PGX     V-I, $14, 2.0
+        LV, $5, 0($14)
+        LV, $6, 1.0($14)
+        SV, $5, RETV
+        CM0000(BU,1), RETF
+        KVI, $6, 0
+        BXE, PGX1
+        CM1111(BU,1), RETF
+PGX1    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+PGGO    LV, $1, 0.32($1)
+        LV, $1, 0($1)
+        LV, $6, $7
+PGG1    KVI, $6, NIL
+        BXE, ERA6
+        LV, $3, 0($6)
+        LV, $6, 0.32($6)
+        KV, $3, $1
+        BXE, PG3
+        B, PGG1
+ERA6    LI(BU,24), 3212816       ! A6
+        B, ERR
+! A COND at the top level of a PROG may run out of clauses.
+PGCO    LV, $1, 0.32($1)
+PGC1    KVI, $1, NIL
+        BXE, PG3
+        SV, $1, 0($14)
+        SV, $7, 1.0($14)
+        SV, $6, 2.0($14)
+        SV, $8, 3.0($14)
+        V+I, $14, 4.0
+        LV, $1, 0($1)
+        LV, $1, 0($1)
+        LV, $2, $8
+        LVI, $15, $+1.0
+        B, EVAL
+        LV, $3, $1
+        V-I, $14, 4.0
+        LV, $1, 0($14)
+        LV, $7, 1.0($14)
+        LV, $6, 2.0($14)
+        LV, $8, 3.0($14)
+        BB, RETF, PGRET
+        KVI, $3, NIL
+        BXE, PGC2
+        LV, $1, 0($1)
+        LV, $1, 0.32($1)
+        LV, $1, 0($1)
+        B, PG4
+PGC2    LV, $1, 0.32($1)
+        B, PGC1
+! GO met by EVAL is not at the top level of a PROG.
+SGO     LV, $1, 0($1)
+        B, ERA6
+SRETRN  SV, $1, RETV
+        CM1111(BU,1), RETF
+        B, 0($15)
+! SETQ (FSUBR) and SET: the a-list's nearest binding is changed.
+SSETQ   SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, 0.32($1)
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, EVAL
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        LV, $4, 0($1)
+        LVI, $9, $+1.0
+        B, SETB
+        LI(BU,24), 3212304       ! A4
+        B, ERR
+SSET    LV, $4, $1
+        LV, $3, $2
+        LV, $2, ALIST
+        LVI, $9, $+1.0
+        B, SETB
+        LI(BU,24), 3212560       ! A5
+        B, ERR
+SETB    KVI, $2, NIL
+        BXE, SETB2
+        LV, $5, 0($2)
+        LV, $6, 0($5)
+        KV, $6, $4
+        BXE, SETB1
+        LV, $2, 0.32($2)
+        B, SETB
+SETB1   SV, $3, 0.32($5)
+        LV, $1, $3
+        B, 0($15)
+SETB2   LV, $1, $4
+        B, 0($9)
+SEVAL   B, EVAL
+SQUOTE  LV, $1, 0($1)
+        B, 0($15)
+SFUNCT  LV, $3, $1               ! FUNCTION reached through the property list
+        LVI, $1, FUNCT
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $2, 0($14)
+        V+I, $14, 1.0
+        LV, $2, $3
+        LVI, $15, $+1.0
+        B, CONS
+        V-I, $14, 1.0
+        LV, $2, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, EVFN
+! AND, OR: *T* or NIL.
+SAND    KVI, $1, NIL
+        BXE, RTRUE
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, ANDOR1
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        KVI, $3, NIL
+        BXE, RFALS
+        LV, $1, 0.32($1)
+        B, SAND
+SOR     KVI, $1, NIL
+        BXE, RFALS
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, ANDOR1
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        KVI, $3, NIL
+        BZXE, RTRUE
+        LV, $1, 0.32($1)
+        B, SOR
+ANDOR1  SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, EVAL
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+RTRUE   LVI, $1, TSTAR
+        B, 0($15)
+RFALS   LVI, $1, NIL
+        B, 0($15)
+SLIST   B, EVLIS
+! SELECT[q;(q1 e1);...;e]
+SSELEC  SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, EVAL
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+SEL1    LV, $1, 0.32($1)
+        LV, $4, 0.32($1)
+        KVI, $4, NIL
+        BXE, SEL3
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        V+I, $14, 3.0
+        LV, $1, 0($1)
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, EVAL
+        LV, $4, $1
+        V-I, $14, 3.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        KV, $4, $3
+        BXE, SEL2
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        V+I, $14, 3.0
+        LV, $1, $4
+        LV, $2, $3
+        LVI, $15, $+1.0
+        B, SEQUAL
+        LV, $4, $1
+        V-I, $14, 3.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        KVI, $4, NIL
+        BXE, SEL1
+SEL2    LV, $1, 0($1)
+        LV, $1, 0.32($1)
+SEL3    LV, $1, 0($1)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, EVAL
+! ======== THE FUNCTIONS OF APPENDIX A ===================================
+! Entered with the arguments in $1-$5; the value in $1; any index register
+! but $14 may be changed.
+! CAR and CDR of a number, a machine address or a piece of a name are NIL
+! (CHOSEN; the manual: always some value, never an error).  CDR of an atomic
+! symbol is its property list.
+SCAAAR  L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+SCAAR   L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+SCAR    L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        B, 0($15)
+SCDDDR  L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+SCDDR   L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+SCDR    L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        B, 0($15)
+SCADDR  L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+SCADR   L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        B, 0($15)
+SCDAAR  L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+SCDAR   L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        B, 0($15)
+SCAADR  L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        B, 0($15)
+SCADAR  L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        B, 0($15)
+SCDADR  L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        B, 0($15)
+SCDDAR  L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        L(BU,2), 0.61($1)
+        BZRZ, RFALS
+        LV, $1, 0.32($1)
+        B, 0($15)
+SATOM   L(BU,3), 0.61($1)
+        BRZ, RFALS
+        B, RTRUE
+SEQ     KV, $1, $2
+        BXE, RTRUE
+        B, RFALS
+SNULL   KVI, $1, NIL
+        BXE, RTRUE
+        B, RFALS
+! EQUAL: the same structure; floating numbers within 3E-6 (Section VI.3's
+! tolerance; taken as the size of the difference, CHOSEN).
+SEQUAL  KV, $1, $2
+        BXE, RTRUE
+        L(BU,3), 0.61($1)
+        K(BU,3), 0.61($2)
+        BZAE, RFALS
+        BZRZ, EQA
+        KVI, $14, PDLE
+        BXH, ERG2
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, 0($1)
+        LV, $2, 0($2)
+        LVI, $15, $+1.0
+        B, SEQUAL
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        KVI, $3, NIL
+        BXE, RFALS
+        LV, $1, 0.32($1)
+        LV, $2, 0.32($2)
+        B, SEQUAL
+EQA     BZB, 0.62($1), RFALS     ! two symbols: not the same one
+        BB, 0.63($1), EQF
+        L(BU,49), 0.12($1)
+        K(BU,49), 0.12($2)
+        BAE, RTRUE
+        B, RFALS
+EQF     SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, FARGS
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        L(N), FTA
+        -(N), FTB
+        KMG(N), FTOL
+        BAH, RFALS
+        B, RTRUE
+! LENGTH, REVERSE, MEMBER, APPEND, NCONC, CONC, PAIR, EFFACE, COPY, SUBST,
+! SUBLIS.
+SLENG   LVI, $2, 0
+SLN1    L(BU,3), 0.61($1)
+        BZRZ, SLN2
+        V+I, $2, 1.0
+        LV, $1, 0.32($1)
+        B, SLN1
+SLN2    B, FIXV
+! FIXV: the count in $2 (words) as a number.
+FIXV    SV, $2, TW1
+        L(BU,18), TW1
+        B, MKFIX
+SREVER  LV, $6, $1
+        LVI, $2, NIL
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+SRV1    L(BU,3), 0.61($6)
+        BZRZ, SRV2
+        LV, $1, 0($6)
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $1
+        LV, $6, 0.32($6)
+        B, SRV1
+SRV2    LV, $1, $2
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SMEMB   L(BU,3), 0.61($2)
+        BZRZ, RFALS
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $2, 0($2)
+        LVI, $15, $+1.0
+        B, SEQUAL
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        KVI, $3, NIL
+        BZXE, RTRUE
+        LV, $2, 0.32($2)
+        B, SMEMB
+SAPPND  LV, $6, $1
+        LV, $5, $2
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $1, NIL
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $7, $1               ! a cell before the copy
+        LV, $8, $1
+APN1    L(BU,3), 0.61($6)
+        BZRZ, APN2
+        LV, $1, 0($6)
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        SV, $1, 0.32($8)
+        LV, $8, $1
+        LV, $6, 0.32($6)
+        B, APN1
+APN2    SV, $5, 0.32($8)
+        LV, $1, 0.32($7)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SNCONC  KVI, $1, NIL
+        BXE, SNC2
+        LV, $3, $1
+SNC1    LV, $4, 0.32($3)
+        L(BU,3), 0.61($4)
+        BZRZ, SNC3
+        LV, $3, $4
+        B, SNC1
+SNC3    SV, $2, 0.32($3)
+        B, 0($15)
+SNC2    LV, $1, $2
+        B, 0($15)
+SATTR   LV, $5, $15              ! ATTRIB[x;e]: nconc, value e
+        LV, $6, $2
+        LVI, $15, $+1.0
+        B, SNCONC
+        LV, $1, $6
+        B, 0($5)
+! CONC: all but the last list are copied (CHOSEN).
+SCONC   SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, EVLIS
+        LVI, $15, $+1.0
+        B, SREVER
+        LV, $7, $1
+        LVI, $2, NIL
+        L(BU,3), 0.61($7)
+        BZRZ, SCN2
+        LV, $2, 0($7)
+SCN1    LV, $7, 0.32($7)
+        L(BU,3), 0.61($7)
+        BZRZ, SCN2
+        LV, $1, 0($7)
+        SV, $7, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, SAPPND
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $7, 0($14)
+        B, SCN1
+SCN2    LV, $1, $2
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! PAIR: the dotted pairs in order; F2, F3 when a list is too short.
+SPAIR   LV, $5, $1
+        LV, $6, $2
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $1, NIL
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $7, $1
+        LV, $8, $1
+SPR1    KVI, $5, NIL
+        BXE, SPR2
+        KVI, $6, NIL
+        BXE, SPR3
+        LV, $1, 0($5)
+        LV, $2, 0($6)
+        LVI, $15, $+1.0
+        B, CONS
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        SV, $1, 0.32($8)
+        LV, $8, $1
+        LV, $5, 0.32($5)
+        LV, $6, 0.32($6)
+        B, SPR1
+SPR3    LV, $1, $5
+        LI(BU,24), 3539728       ! F3
+        B, ERR
+SPR2    KVI, $6, NIL
+        LV, $1, $6
+        BXE, SPR4
+        LI(BU,24), 3539472       ! F2
+        B, ERR
+SPR4    LV, $1, 0.32($7)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! EFFACE[x;l]: the first member equal to x is taken out of l itself.
+SEFFAC  LVI, $3, 0
+        LV, $4, $2
+SEF1    L(BU,3), 0.61($4)
+        BZRZ, SEF4
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        SV, $4, 3.0($14)
+        V+I, $14, 4.0
+        LV, $2, 0($4)
+        LVI, $15, $+1.0
+        B, SEQUAL
+        LV, $5, $1
+        V-I, $14, 4.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        LV, $4, 3.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        KVI, $5, NIL
+        BZXE, SEF2
+        LV, $3, $4
+        LV, $4, 0.32($4)
+        B, SEF1
+SEF2    LV, $4, 0.32($4)
+        KVI, $3, 0
+        BXE, SEF3
+        SV, $4, 0.32($3)
+SEF4    LV, $1, $2
+        B, 0($15)
+SEF3    LV, $1, $4
+        B, 0($15)
+SCOPY   L(BU,3), 0.61($1)
+        BZRZ, SRETA
+        KVI, $14, PDLE
+        BXH, ERG2
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        V+I, $14, 1.0
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, SCOPY
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        SV, $2, 0($14)
+        V+I, $14, 1.0
+        LV, $1, 0.32($1)
+        LVI, $15, $+1.0
+        B, SCOPY
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, CONS
+SRETA   B, 0($15)
+! SUBST[x;y;z]: x for every S-expression equal to y in z.
+SSUBST  SV, $15, 0($14)
+        V+I, $14, 1.0
+        KVI, $14, PDLE
+        BXH, ERG2
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        V+I, $14, 3.0
+        LV, $1, $3
+        LVI, $15, $+1.0
+        B, SEQUAL
+        LV, $4, $1
+        V-I, $14, 3.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        KVI, $4, NIL
+        BZXE, SSB2
+        L(BU,3), 0.61($3)
+        BZRZ, SSB1
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        V+I, $14, 3.0
+        LV, $3, 0($3)
+        LVI, $15, $+1.0
+        B, SSUBST
+        LV, $4, $1
+        V-I, $14, 3.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        SV, $4, 0($14)
+        V+I, $14, 1.0
+        LV, $3, 0.32($3)
+        LVI, $15, $+1.0
+        B, SSUBST
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, CONS
+SSB1    LV, $1, $3
+SSB2    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! SUBLIS[x;y]: x a list of pairs (u . v); v for u in y.
+SSUBL   SV, $15, 0($14)
+        V+I, $14, 1.0
+        KVI, $14, PDLE
+        BXH, ERG2
+        LV, $3, $1
+SBL1    L(BU,3), 0.61($3)
+        BZRZ, SBL3
+        LV, $4, 0($3)
+        LV, $5, 0($4)
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        SV, $4, 3.0($14)
+        V+I, $14, 4.0
+        LV, $1, $5
+        LVI, $15, $+1.0
+        B, SEQUAL
+        LV, $5, $1
+        V-I, $14, 4.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        LV, $4, 3.0($14)
+        KVI, $5, NIL
+        BZXE, SBL2
+        LV, $3, 0.32($3)
+        B, SBL1
+SBL2    LV, $1, 0.32($4)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SBL3    L(BU,3), 0.61($2)
+        BZRZ, SBL4
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $2, 0($2)
+        LVI, $15, $+1.0
+        B, SSUBL
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        SV, $3, 0($14)
+        V+I, $14, 1.0
+        LV, $2, 0.32($2)
+        LVI, $15, $+1.0
+        B, SSUBL
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, CONS
+SBL4    LV, $1, $2
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SRPLA   SV, $2, 0($1)
+        B, 0($15)
+SRPLD   SV, $2, 0.32($1)
+        B, 0($15)
+SPROG2  LV, $1, $2
+        B, 0($15)
+! ---- property lists -----------------------------------------------------
+SGET    L(BU,3), 0.61($1)
+        BRZ, SGT1
+        KI(BU,3), 1
+        BZAE, RFALS
+        LV, $1, 0.32($1)         ! an atom: its property list
+SGT1    L(BU,3), 0.61($1)
+        BZRZ, RFALS
+        LV, $3, 0($1)
+        LV, $1, 0.32($1)
+        KV, $3, $2
+        BZXE, SGT1
+        LV, $1, 0($1)
+        B, 0($15)
+! PROP[x;y;u]
+SPROP   L(BU,3), 0.61($1)
+        BRZ, SPP1
+        KI(BU,3), 1
+        BZAE, SPP2
+        LV, $1, 0.32($1)
+SPP1    L(BU,3), 0.61($1)
+        BZRZ, SPP2
+        LV, $4, 0($1)
+        LV, $1, 0.32($1)
+        KV, $4, $2
+        BZXE, SPP1
+        B, 0($15)
+SPP2    LV, $1, $3               ! u[]
+        LVI, $2, NIL
+        LV, $3, ALIST
+        B, APPLY
+! DEFINE[x] = DEFLIST[x;EXPR]; the value is the list of names.
+SDEFIN  LVI, $2, EXPR
+SDEFL   LV, $6, $1
+        LV, $5, $2
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $1, NIL
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $7, $1
+        LV, $8, $1
+SDF1    L(BU,3), 0.61($6)
+        BZRZ, SDF2
+        LV, $3, 0($6)
+        LV, $1, 0($3)            ! the name
+        LV, $3, 0.32($3)
+        LV, $3, 0($3)            ! the definition
+        LVI, $15, $+1.0
+        B, PUTP
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        SV, $1, 0.32($8)
+        LV, $8, $1
+        LV, $6, 0.32($6)
+        B, SDF1
+SDF2    LV, $1, 0.32($7)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! PUTP: property $5 of atom $1 is $3; $1, $5-$8 kept.
+PUTP    KVI, $1, NIL
+        BXE, ERNB2
+        L(BU,3), 0.61($1)
+        KI(BU,3), 1
+        BZAE, ERNB2              ! no property list to put it on
+        LV, $4, 0.32($1)
+PTP1    L(BU,3), 0.61($4)
+        BZRZ, PTP2
+        LV, $9, 0($4)
+        LV, $4, 0.32($4)
+        KV, $9, $5
+        BZXE, PTP1
+        SV, $3, 0($4)            ! the old value is replaced
+        B, 0($15)
+ERNB2   LI(BU,24), 2437634       ! NB2
+        B, ERR
+PTP2    SV, $15, 0($14)
+        V+I, $14, 1.0
+        LV, $4, $1
+        LV, $1, $3
+        LV, $2, 0.32($4)
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $1
+        LV, $1, $5
+        LVI, $15, $+1.0
+        B, CONS
+        SV, $1, 0.32($4)
+        LV, $1, $4
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! CSET[ob;val], CSETQ: APVAL holds list[val]; the value is val (CHOSEN).
+SCSET   SV, $15, 0($14)
+        V+I, $14, 1.0
+        LV, $6, $1
+        LV, $7, $2
+        LV, $1, $2
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $3, $1
+        LV, $1, $6
+        LVI, $5, APVAL
+        LVI, $15, $+1.0
+        B, PUTP
+        LV, $1, $7
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SCSETQ  SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        V+I, $14, 1.0
+        LV, $1, 0.32($1)
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, EVAL
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        LV, $1, 0($1)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, SCSET
+! REMPROP[x;ind]: every occurrence of ind and its value; NIL.
+SREMP   LV, $3, $1
+SRM1    LV, $4, 0.32($3)
+        L(BU,3), 0.61($4)
+        BZRZ, RFALS
+        LV, $5, 0($4)
+        KV, $5, $2
+        BXE, SRM2
+        LV, $3, $4
+        B, SRM1
+SRM2    LV, $4, 0.32($4)
+        LV, $4, 0.32($4)
+        SV, $4, 0.32($3)
+        B, SRM1
+! FLAG[l;ind], REMFLAG[l;ind]: a flag has no value after it.
+SFLAG   LV, $6, $1
+        LV, $5, $2
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+SFL1    L(BU,3), 0.61($6)
+        BZRZ, SFL5
+        LV, $3, 0($6)
+        LV, $6, 0.32($6)
+        KVI, $3, NIL
+        BXE, SFL6
+        L(BU,3), 0.61($3)
+        KI(BU,3), 1
+        BZAE, SFL6
+        LV, $4, 0.32($3)
+SFL2    L(BU,3), 0.61($4)
+        BZRZ, SFL3
+        LV, $7, 0($4)
+        KV, $7, $5
+        BXE, SFL1
+        LV, $4, 0.32($4)
+        B, SFL2
+SFL3    LV, $1, $5
+        LV, $2, 0.32($3)
+        LVI, $15, $+1.0
+        B, CONS
+        SV, $1, 0.32($3)
+        B, SFL1
+SFL6    LV, $1, $3
+        B, ERNB2
+SFL5    LVI, $1, NIL
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SREMF   L(BU,3), 0.61($1)
+        BZRZ, RFALS
+        LV, $3, 0($1)
+        LV, $1, 0.32($1)
+SRF1    LV, $4, 0.32($3)
+        L(BU,3), 0.61($4)
+        BZRZ, SREMF
+        LV, $5, 0($4)
+        KV, $5, $2
+        BXE, SRF2
+        LV, $3, $4
+        B, SRF1
+SRF2    LV, $4, 0.32($4)
+        SV, $4, 0.32($3)
+        B, SRF1
+STRACE  CM1111(BU,1), TRCF
+        LVI, $2, TRACE
+        B, SFLAG
+SUNTR   LVI, $2, TRACE
+        B, SREMF
+! ---- functions with functional arguments --------------------------------
+! AP1: the function $5 applied to the one argument $1, a-list $6.
+AP1     SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $5, 0($14)
+        SV, $6, 1.0($14)
+        V+I, $14, 2.0
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $3, 1.0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, APPLY
+SSASS   KVI, $2, NIL
+        BXE, SSS1
+        LV, $4, 0($2)
+        LV, $5, 0($4)
+        KV, $5, $1
+        BXE, SSS2
+        LV, $2, 0.32($2)
+        B, SSASS
+SSS2    LV, $1, $4
+        B, 0($15)
+SSS1    LV, $1, $3
+        LV, $3, ALIST
+        B, APPLY
+! SEARCH[x;p;f;u]
+SSEAR   SV, $15, 0($14)
+        V+I, $14, 1.0
+        LV, $6, ALIST
+SSE1    KVI, $1, NIL
+        BXE, SSE2
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        SV, $4, 3.0($14)
+        SV, $6, 4.0($14)
+        V+I, $14, 5.0
+        LV, $5, $2
+        LVI, $15, $+1.0
+        B, AP1
+        LV, $7, $1
+        V-I, $14, 5.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        LV, $4, 3.0($14)
+        LV, $6, 4.0($14)
+        KVI, $7, NIL
+        BZXE, SSE3
+        LV, $1, 0.32($1)
+        B, SSE1
+SSE2    LV, $3, $4
+SSE3    LV, $5, $3
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, AP1
+SMAP    SV, $15, 0($14)
+        V+I, $14, 1.0
+        LV, $3, ALIST
+SMP1    L(BU,3), 0.61($1)
+        BZRZ, SMP2
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        V+I, $14, 3.0
+        LV, $5, $2
+        LV, $6, $3
+        LVI, $15, $+1.0
+        B, AP1
+        V-I, $14, 3.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        LV, $1, 0.32($1)
+        B, SMP1
+SMP2    LVI, $1, NIL
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SMAPL   SV, $15, 0($14)
+        V+I, $14, 1.0
+        LV, $3, ALIST
+        LVI, $4, 0               ! 0: MAPLIST
+        B, SMC0
+SMAPC   SV, $15, 0($14)
+        V+I, $14, 1.0
+        LV, $3, ALIST
+        LVI, $4, 1.0             ! 1: MAPCON
+SMC0    LV, $5, $1
+        LV, $6, $2
+        LVI, $1, NIL
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $7, $1               ! a cell before the value
+        LV, $8, $1               ! its last cell
+        LV, $1, $5
+        LV, $2, $6
+SMC1    L(BU,3), 0.61($1)
+        BZRZ, SMC5
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        SV, $3, 2.0($14)
+        SV, $4, 3.0($14)
+        SV, $7, 4.0($14)
+        SV, $8, 5.0($14)
+        V+I, $14, 6.0
+        LV, $5, $2
+        LV, $6, $3
+        LVI, $15, $+1.0
+        B, AP1
+        LV, $9, $1
+        V-I, $14, 6.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        LV, $3, 2.0($14)
+        LV, $4, 3.0($14)
+        LV, $7, 4.0($14)
+        LV, $8, 5.0($14)
+        KVI, $4, 0
+        BZXE, SMC3
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LV, $1, $9
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $9, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+SMC3    SV, $9, 0.32($8)         ! joined on, and the last cell found
+SMC4    LV, $9, 0.32($8)
+        L(BU,3), 0.61($9)
+        BZRZ, SMC2
+        LV, $8, $9
+        B, SMC4
+SMC2    LV, $1, 0.32($1)
+        B, SMC1
+SMC5    LV, $1, 0.32($7)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! ---- atoms ----------------------------------------------------------------
+! GENSYM: G00001 on; not on the object list.
+SGENS   L(BU,48), GENN
+        +I(BU,8), 1
+        ST(BU,48), GENN
+        LCV(BU,48), GENN
+        ST(BU,64), DIG
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, CLRNB
+        LI(BU,8), 55             ! G
+        ST(BU,8), NB
+        LVI, $12, DIG+0.32       ! the last five digits
+        V+, $12, BIT12
+        LVI, $10, NB
+        V+, $10, BIT8
+        LVI, $11, 5.0
+SGN1    L(BU,4), 0($12)
+        BZRZ, SGN2
+        LI(BU,8), 10
+SGN2    ST(BU,8), 0($10)
+        V+, $12, BIT4
+        V+, $10, BIT8
+        V-I, $11, 1.0
+        BZXVZ, SGN1
+        LVI, $15, $+1.0
+        B, ALLOC
+        LV, $6, $13
+        LVI, $15, $+1.0
+        B, PNAME
+        LV, $1, $6
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SRECL   LVI, $12, $+1.0
+        B, GC
+        B, RFALS
+! ---- numbers (Section IV) ----------------------------------------------
+SNUMP   BB, 0.62($1), RTRUE
+        B, RFALS
+SFIXP   BZB, 0.62($1), ERI3
+        BB, 0.63($1), RFALS
+        B, RTRUE
+SFLTP   BZB, 0.62($1), ERI3
+        BB, 0.63($1), RTRUE
+        B, RFALS
+ERI3    LI(BU,24), 3736336       ! I3
+        B, ERR
+SMINP   BZB, 0.62($1), ERI3
+        L(BU,48), 0.12($1)
+        BRZ, RFALS
+        BB, 0.60($1), RTRUE
+        B, RFALS
+SZERP   BZB, 0.62($1), ERI3
+        L(BU,48), 0.12($1)
+        BRZ, RTRUE
+        B, RFALS
+SONEP   LVI, $2, CONE
+        BZB, 0.62($1), ERI3
+! NEQV: are the numbers $1 and $2 equal (within the tolerance)?
+NEQV    SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, NARGS
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        KVI, $7, 0
+        BZXE, NEQF
+        L(B,49,1), 0.12($1)
+        K(B,49,1), 0.12($2)
+        BAE, RTRUE
+        B, RFALS
+NEQF    L(N), FTA
+        -(N), FTB
+        KMG(N), FTOL
+        BAH, RFALS
+        B, RTRUE
+SLESSP  LV, $3, $1               ! x < y is y > x
+        LV, $1, $2
+        LV, $2, $3
+SGRTP   SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, NARGS
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        KVI, $7, 0
+        BZXE, SGRF
+        L(B,49,1), 0.12($1)
+        K(B,49,1), 0.12($2)
+        BAH, RTRUE
+        B, RFALS
+SGRF    L(N), FTA
+        K(N), FTB
+        BAH, RTRUE
+        B, RFALS
+! NARGS: $1 and $2 must be numbers (I3).  $7 = 0 if both are fixed, else
+! 1.0 and both are in FTA and FTB floating.
+NARGS   BZB, 0.62($1), ERI3
+        BZB, 0.62($2), ERI32
+        LVI, $7, 0
+        BB, 0.63($1), FARGS
+        BB, 0.63($2), FARGS
+        B, 0($15)
+ERI32   LV, $1, $2
+        B, ERI3
+FARGS   LVI, $7, 1.0
+        LV, $5, $1
+        LVI, $6, FTA
+        LVI, $12, $+1.0
+        B, TOFLT
+        LV, $5, $2
+        LVI, $6, FTB
+        LVI, $12, $+1.0
+        B, TOFLT
+        B, 0($15)
+! TOFLT: the number at $5 as a floating word at $6; link $12.
+TOFLT   L(BU,64), 0($5)
+        ST(BU,64), 0($6)
+        CM0000(BU,3), 0.61($6)
+        BB, 0.63($5), TFL1
+        L(BU,48), 0.12($5)
+        BRZ, TFL0
+        LI(BU,12), 96            ! exponent 48: the integer is the fraction
+        ST(BU,12), 0($6)
+        L(N), 0($6)
+        ST(U), 0($6)
+        B, 0($12)
+TFL0    Z, 0($6)
+TFL1    B, 0($12)
+! MKFIX: the signed integer in the accumulator becomes a number; $1.
+MKFIX   Z, NTMP
+        ST(B,49,1), NTMP+0.12
+        K(B,49,1), NTMP+0.12
+        BZAE, ERFOV
+MKF1    BZRZ, MKF2
+        CM0000(BU,1), NTMP+0.60  ! no minus zero
+MKF2    LI(BU,3), 2
+MKF3    ST(BU,3), NTMP+0.61
+        LV, $6, $15
+        LVI, $15, $+1.0
+        B, ALLOC
+        L(BU,64), NTMP
+        ST(BU,64), 0($13)
+        LV, $1, $13
+        B, 0($6)
+ERFOV   LVI, $1, NIL
+        LI(BU,24), 3604752       ! G1
+        B, ERR
+! MKFLT: the floating accumulator becomes a number.
+MKFLT   ST(U), NTMP
+        BB, NTMP, MKFL1          ! the exponent flag
+        LI(BU,3), 3
+        B, MKF3
+MKFL1   BB, NTMP+0.11, MKFL2
+        B, ERFOV
+MKFL2   Z, NTMP                  ! underflow: zero (CHOSEN)
+        LI(BU,3), 3
+        B, MKF3
+! The two-argument operations keep $8-$10, so that PLUS and the rest can go
+! down their lists.
+NADD    LV, $11, $15
+        LVI, $15, $+1.0
+        B, NARGS
+        LV, $15, $11
+        KVI, $7, 0
+        BZXE, NADF
+        L(B,49,1), 0.12($1)
+        +(B,49,1), 0.12($2)
+        B, MKFIX
+NADF    L(N), FTA
+        +(N), FTB
+        B, MKFLT
+SDIFF   LV, $11, $15
+        LVI, $15, $+1.0
+        B, NARGS
+        LV, $15, $11
+        KVI, $7, 0
+        BZXE, NSBF
+        L(B,49,1), 0.12($1)
+        -(B,49,1), 0.12($2)
+        B, MKFIX
+NSBF    L(N), FTA
+        -(N), FTB
+        B, MKFLT
+NMUL    LV, $11, $15
+        LVI, $15, $+1.0
+        B, NARGS
+        LV, $15, $11
+        KVI, $7, 0
+        BZXE, NMLF
+        L(B,49,1), 0.12($1)
+        *(B,49,1), 0.12($2)
+        Z, NTMP
+        ST(B,49,1), NTMP+0.12, 20
+        K(B,49,1), NTMP+0.12, 20
+        BZAE, ERFOV
+        L(BU,48), NTMP+0.12
+        B, MKF1
+NMLF    L(N), FTA
+        *(N), FTB
+        B, MKFLT
+NMAX    LV, $11, $15
+        LVI, $15, $+1.0
+        B, NARGS
+        LV, $15, $11
+        KVI, $7, 0
+        BZXE, NMXF
+        L(B,49,1), 0.12($1)
+        K(B,49,1), 0.12($2)
+        BAL, NTWO
+        B, 0($15)
+NTWO    LV, $1, $2
+        B, 0($15)
+NMXF    L(N), FTA
+        K(N), FTB
+        BAL, NMX2
+NMX1    L(N), FTA
+        B, MKFLT
+NMX2    L(N), FTB
+        B, MKFLT
+NMIN    LV, $11, $15
+        LVI, $15, $+1.0
+        B, NARGS
+        LV, $15, $11
+        KVI, $7, 0
+        BZXE, NMNF
+        L(B,49,1), 0.12($1)
+        K(B,49,1), 0.12($2)
+        BAH, NTWO
+        B, 0($15)
+NMNF    L(N), FTA
+        K(N), FTB
+        BAH, NMX2
+        B, NMX1
+NOR     BB, 0.63($1), ERI4
+        BB, 0.63($2), ERI4
+        L(BU,48), 0.12($1)
+        C0111(BU,48), 0.12($2)
+        B, MKFIX
+NAND    BB, 0.63($1), ERI4
+        BB, 0.63($2), ERI4
+        L(BU,48), 0.12($1)
+        C0001(BU,48), 0.12($2)
+        B, MKFIX
+NXOR    BB, 0.63($1), ERI4
+        BB, 0.63($2), ERI4
+        L(BU,48), 0.12($1)
+        C0110(BU,48), 0.12($2)
+        B, MKFIX
+ERI4    LI(BU,24), 3736592       ! I4
+        B, ERR
+! PLUS, TIMES, LOGOR, LOGXOR start from 0 or 1, LOGAND from all ones; MAX and
+! MIN from the first argument.
+SPLUS   LVI, $3, NADD
+        LVI, $4, CZERO
+        B, NFOLD
+STIMES  LVI, $3, NMUL
+        LVI, $4, CONE
+        B, NFOLD
+SLOGOR  LVI, $3, NOR
+        LVI, $4, CZERO
+        B, NFOLD
+SLOGXR  LVI, $3, NXOR
+        LVI, $4, CZERO
+        B, NFOLD
+SLOGAN  LVI, $3, NAND
+        LVI, $4, CONES
+        B, NFOLD
+SMAX    LVI, $3, NMAX
+        LVI, $4, 0
+        B, NFOLD
+SMIN    LVI, $3, NMIN
+        LVI, $4, 0
+NFOLD   SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $3, 0($14)
+        SV, $4, 1.0($14)
+        V+I, $14, 2.0
+        LVI, $15, $+1.0
+        B, EVLIS
+        LV, $9, $1
+        V-I, $14, 2.0
+        LV, $8, 0($14)
+        LV, $1, 1.0($14)
+        KVI, $1, 0
+        BZXE, NFL1
+        KVI, $9, NIL
+        BXE, ERI30
+        LV, $1, 0($9)
+        LV, $9, 0.32($9)
+        BZB, 0.62($1), ERI3
+NFL1    KVI, $9, NIL
+        BXE, NFL2
+        LV, $2, 0($9)
+        LV, $9, 0.32($9)
+        BZB, 0.62($2), ERI32
+        LVI, $15, $+1.0
+        B, 0($8)
+        B, NFL1
+NFL2    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+ERI30   LVI, $1, NIL
+        B, ERI3
+SMINUS  LV, $2, $1
+        LVI, $1, CZERO
+        B, SDIFF
+SADD1   LVI, $2, CONE
+        B, NADD
+SSUB1   LVI, $2, CONE
+        B, SDIFF
+! QUOTIENT, REMAINDER, DIVIDE.  Fixed: the quotient is truncated and the
+! remainder has the sign of x (the machine's division, p.70).  Floating:
+! the remainder is x - y*(the whole part of x/y) (CHOSEN).
+SQUOT   LV, $11, $15
+        LVI, $15, $+1.0
+        B, NARGS
+        LV, $15, $11
+        L(BU,48), 0.12($2)
+        BRZ, ERFOV               ! G1, the divide check
+        KVI, $7, 0
+        BZXE, SQTF
+        L(B,49,1), 0.12($1)
+        /(B,49,1), 0.12($2)
+        B, MKFIX
+SQTF    L(N), FTA
+        /(N), FTB
+        B, MKFLT
+SREMN   LV, $11, $15
+        LVI, $15, $+1.0
+        B, NARGS
+        LV, $15, $11
+        L(BU,48), 0.12($2)
+        BRZ, ERFOV
+        KVI, $7, 0
+        BZXE, SRMF
+        L(B,49,1), 0.12($1)
+        /(B,49,1), 0.12($2)
+        L(B,61,1), $RM
+        B, MKFIX
+SRMF    L(N), FTA
+        /(N), FTB
+        ST(U), FTC
+        L(BU,48), FTC+0.12
+        BRZ, SRMF1
+        BB, FTC, ERFOV
+        L(BU,11), FTC
+        KI(BU,11), 48
+        BZAL, SRMF0              ! |x/y| >= 2**48: no fraction left
+        BB, FTC+0.11, SRMF2      ! |x/y| < 1/2
+        L(U), FTC
+        +(U), FZ48
+        ST(U), FTC
+        L(N), FTC
+        *(N), FTB
+        ST(U), FTC
+        L(N), FTA
+        -(N), FTC
+        B, MKFLT
+SRMF2   L(N), FTA
+        B, MKFLT
+SRMF0   Z, FTC
+SRMF1   L(U), FTC
+        B, MKFLT
+SDIVID  SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        SV, $2, 1.0($14)
+        V+I, $14, 2.0
+        LVI, $15, $+1.0
+        B, SQUOT
+        LV, $3, $1
+        V-I, $14, 2.0
+        LV, $1, 0($14)
+        LV, $2, 1.0($14)
+        SV, $3, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, SREMN
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $2, $1
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, CONS
+SRECIP  BZB, 0.62($1), ERI3
+        LV, $2, $1
+        LVI, $1, CZERO           ! of a fixed-point number: 0 (Appendix A)
+        BZB, 0.63($2), SRETA
+        LVI, $1, CONE
+        B, SQUOT
+! EXPT[x;n], n fixed: repeated multiplication.  A floating n is NOT BUILT.
+SEXPT   BZB, 0.62($1), ERI3
+        BZB, 0.62($2), ERI32
+        BB, 0.63($2), SEX9
+        L(BU,48), 0.12($2)
+        ST(BU,48), EXPN
+        LV, $10, $1              ! the base's power
+        LV, $9, $2               ! for its sign
+        LVI, $8, CONE            ! the product
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+SEX1    L(BU,48), EXPN
+        BRZ, SEX3
+        BZB, EXPN+0.47, SEX2
+        LV, $1, $8
+        LV, $2, $10
+        LVI, $15, $+1.0
+        B, NMUL
+        LV, $8, $1
+SEX2    L(BU,47), EXPN
+        ST(BU,48), EXPN
+        BRZ, SEX3
+        LV, $1, $10
+        LV, $2, $10
+        LVI, $15, $+1.0
+        B, NMUL
+        LV, $10, $1
+        B, SEX1
+SEX3    LV, $1, $8
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        BZB, 0.60($9), SRETA
+        B, SRECIP
+SEX9    LV, $1, $2
+        LI(BU,24), 2437633       ! NB1
+        B, ERR
+! LEFTSHIFT[x;n]: the 48 bits of x moved n places left, or right if n < 0.
+SLSHFT  BZB, 0.62($1), ERI3
+        BZB, 0.62($2), ERI32
+        BB, 0.63($1), ERI4
+        BB, 0.63($2), ERI4
+        L(BU,48), 0.12($1)
+        ST(BU,48), NTMP
+        L(BU,48), 0.12($2)
+        ST(BU,48), EXPN
+SLS1    L(BU,48), EXPN
+        BRZ, SLS3
+        -I(BU,8), 1
+        ST(BU,48), EXPN
+        L(BU,48), NTMP
+        BRZ, SLS3
+        BB, 0.60($2), SLS2
+        L(BU,47), NTMP+0.1
+        ST(BU,47), NTMP
+        CM0000(BU,1), NTMP+0.47
+        B, SLS1
+SLS2    L(BU,47), NTMP
+        ST(BU,48), NTMP
+        B, SLS1
+SLS3    L(BU,48), NTMP
+        B, MKFIX
+! ======== PRINTING ======================================================
+! OLINE is the line, a carriage-control byte and OWID characters; OPOS the
+! bit address of the next.
+! OUTC: the character in $L to the line; $12, $13 used.
+OUTC    LV, $13, OPOS
+        KVI, $13, OLIM
+        BZXE, OUTC1
+        ST(BU,8), OCH
+        SV, $15, OSV
+        LVI, $15, $+1.0
+        B, NEWL
+        LV, $15, OSV
+        LV, $13, OPOS
+        L(BU,8), OCH
+OUTC1   ST(BU,8), 0($13)
+        V+, $13, BIT8
+        SV, $13, OPOS
+        B, 0($15)
+FLUSH   LV, $13, OPOS
+        KV, $13, POS0
+        BXE, SRETA
+! NEWL: print the line and start another.  $1-$11 are kept.
+NEWL    BB, MCPSW, NWL2
+        LV, $13, OUTP            ! without MCP: into the area at OUTB
+        TI, 9, OLINE, 0($13)
+        TI, 8, OLINE+9.0, 9.0($13)
+        LV, $13, OUTP
+        V+I, $13, 17.0
+        SV, $13, OUTP
+        B, NWL3
+NWL2    SX, $15, NWSV
+        B, $MCP                  ! C22-6678-1 p.20
+        , $SPR
+        , OLINE
+        , 1.
+        LX, $15, NWSV
+NWL3    TI, 9, BLINE, OLINE
+        TI, 8, BLINE+9.0, OLINE+9.0
+        LV, $13, POS0
+        SV, $13, OPOS
+        B, 0($15)
+STERPR  SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, NEWL
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, RFALS
+! PTEXT: $11 (words) characters from $10.
+PTEXT   SV, $15, 0($14)
+        V+I, $14, 1.0
+PTX1    L(BU,8), 0($10)
+        LVI, $15, $+1.0
+        B, OUTC
+        V+, $10, BIT8
+        V-I, $11, 1.0
+        BZXVZ, PTX1
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! PMSG: the 56-character line at $10.
+PMSG    SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $11, 56.0
+        LVI, $15, $+1.0
+        B, PTEXT
+        LVI, $15, $+1.0
+        B, NEWL
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! PRINT[x]: x, and the line is ended; the value is x.
+PRINT   SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, PRN
+        LVI, $15, $+1.0
+        B, NEWL
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+SPRIN1  L(BU,3), 0.61($1)
+        BRZ, ERP1
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $1, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, PRAT
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+ERP1    LI(BU,24), 2556176       ! P1
+        B, ERR
+PRN     L(BU,3), 0.61($1)
+        BZRZ, PRAT
+        KVI, $14, PDLE+100.0
+        BXH, PRNG2
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+        LI(BU,8), 28             ! (
+        LVI, $15, $+1.0
+        B, OUTC
+PRN1    SV, $1, 0($14)
+        V+I, $14, 1.0
+        LV, $1, 0($1)
+        LVI, $15, $+1.0
+        B, PRN
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        LV, $1, 0.32($1)
+        KVI, $1, NIL
+        BXE, PRN3
+        LI(BU,8), 16
+        LVI, $15, $+1.0
+        B, OUTC
+        L(BU,3), 0.61($1)
+        BRZ, PRN1
+        LI(BU,8), 59             ! . and an atom
+        LVI, $15, $+1.0
+        B, OUTC
+        LI(BU,8), 16
+        LVI, $15, $+1.0
+        B, OUTC
+        LVI, $15, $+1.0
+        B, PRAT
+PRN3    LI(BU,8), 60             ! )
+        LVI, $15, $+1.0
+        B, OUTC
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+PRNG2   LVI, $1, NIL
+        LI(BU,24), 3605008       ! G2
+        B, ERR
+! PRAT: the atom $1.  Its characters are made in ABUF; an atom that does not
+! fit on the line begins the next one (CHOSEN).
+PRAT    SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $10, ABUF
+        L(BU,3), 0.61($1)
+        KI(BU,3), 2
+        BAE, PAFIX
+        KI(BU,3), 3
+        BAE, PAFLT
+        LV, $2, $1
+        KI(BU,3), 4
+        BAE, PAS1                ! a piece of a print name
+        KI(BU,3), 1
+        BZAE, PACOD
+        LV, $2, 0($1)
+        KVI, $1, NIL
+        BZXE, PAS1
+        LVI, $2, TXNIL
+PAS1    LVI, $11, 4.0
+        LV, $3, $2
+PAS2    L(BU,8), 0($3)
+        BRZ, PAOUT
+        LVI, $15, $+1.0
+        B, APC1
+        V+, $3, BIT8
+        V-I, $11, 1.0
+        BZXVZ, PAS2
+        LV, $2, 0.32($2)
+        KVI, $2, NIL
+        BZXE, PAS1
+        B, PAOUT
+PACOD   LI(BU,8), 44             ! a machine address: *
+        LVI, $15, $+1.0
+        B, APC1
+        B, PAOUT
+PAFIX   BZB, 0.60($1), PAF1
+        LI(BU,8), 32
+        LVI, $15, $+1.0
+        B, APC1
+PAF1    LCV(BU,48), 0.12($1)
+        ST(BU,64), DIG
+        LVI, $12, DIG
+        V+, $12, BIT4
+        LVI, $11, 15.0
+        LVI, $3, 0               ! 0 while zeros are skipped
+PAF2    L(BU,4), 0($12)
+        BZRZ, PAF3
+        KVI, $11, 1.0
+        BXE, PAF3
+        KVI, $3, 0
+        BXE, PAF4
+PAF3    LVI, $3, 1.0
+        LVI, $15, $+1.0
+        B, APDG
+PAF4    V+, $12, BIT4
+        V-I, $11, 1.0
+        BZXVZ, PAF2
+! The text in ABUF to the line.
+PAOUT   LV, $3, OPOS
+        V+, $3, $10
+        LVI, $4, ABUF
+        SV, $4, TW3
+        CM1111(BU,1), TW3+0.24   ! minus
+        V+, $3, TW3
+        KVI, $3, OLIM
+        BZXH, PAO1
+        KVI, $10, ABUF+15.0
+        BZXL, PAO1               ! longer than a line
+        LVI, $15, $+1.0
+        B, FLUSH
+PAO1    LVI, $11, ABUF
+PAO2    KV, $11, $10
+        BXE, PAO3
+        L(BU,8), 0($11)
+        LVI, $15, $+1.0
+        B, OUTC
+        V+, $11, BIT8
+        B, PAO2
+PAO3    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+APDG    BZRZ, APC1               ! a digit: 0 is code 10
+        LI(BU,8), 10
+APC1    ST(BU,8), 0($10)
+        V+, $10, BIT8
+        B, 0($15)
+! A floating number, nine significant digits (CHOSEN): as d.d from 1E-3 up to
+! 1E9, else d.dE+-n.
+PAFLT   BZB, 0.60($1), PFL1
+        L(BU,48), 0.12($1)
+        BRZ, PFL1
+        LI(BU,8), 32
+        LVI, $15, $+1.0
+        B, APC1
+PFL1    L(BU,64), 0($1)
+        ST(BU,64), FTA
+        CM0000(BU,4), FTA+0.60
+        LVI, $5, 0               ! the decimal exponent
+        L(BU,48), FTA+0.12
+        BZRZ, PFL2
+        Z, FTA
+        LI(BU,64), 0
+        ST(BU,64), DIG
+        B, PFL7
+PFL2    L(N), FTA
+        K(N), FTEN
+        BAL, PFL3
+        /(N), FTEN
+        ST(U), FTA
+        V+I, $5, 1.0
+        B, PFL2
+PFL3    L(N), FTA
+        K(N), FONE
+        BZAL, PFL4
+        *(N), FTEN
+        ST(U), FTA
+        V-I, $5, 1.0
+        B, PFL3
+PFL4    *(N), F1E8
+        +(N), FHALF
+        ST(U), FTA
+        L(U), FTA
+        +(U), FZ48               ! the integer part in the fraction
+        ST(U), FTA
+        L(BU,48), FTA+0.12
+        K(BU,48), I1E9
+        BAL, PFL5
+        L(BU,48), I1E8           ! rounded up to 1E9
+        ST(BU,48), FTA+0.12
+        V+I, $5, 1.0
+PFL5    LCV(BU,48), FTA+0.12
+        ST(BU,36), DIG+0.28      ! nine digits
+        L(BU,36), DIG+0.28
+        ST(BU,36), DIG
+! $4: the number of digits without the zeros at the end, at least 1.
+PFL7    LVI, $4, 9.0
+        LVI, $12, DIG+0.32
+PFL8    KVI, $4, 1.0
+        BXE, PFL9
+        L(BU,4), 0($12)
+        BZRZ, PFL9
+        V+, $12, MBIT4
+        V-I, $4, 1.0
+        B, PFL8
+PFL9    LVI, $12, DIG
+        LVI, $6, 0               ! the exponent to print
+        KVI, $5, 9.0
+        BZXL, PFLE
+        KVNI, $5, 3.0
+        BXL, PFLE
+        LV, $7, $5
+        BXVLZ, PFLN
+        V+I, $7, 1.0             ! digits before the point
+        B, PFLP
+PFLE    LV, $6, $5
+        LVI, $7, 1.0
+PFLP    LVI, $8, 0               ! digits printed
+PFP1    KV, $8, $7
+        BZXE, PFP2
+        LI(BU,8), 59
+        LVI, $15, $+1.0
+        B, APC1
+        KV, $8, $4
+        BXL, PFP2
+        LI(BU,8), 10             ! a digit after the point
+        LVI, $15, $+1.0
+        B, APC1
+PFP2    KV, $8, $4
+        BXL, PFP3
+        KV, $8, $7
+        BZXL, PFX
+PFP3    L(BU,4), 0($12)
+        KVI, $8, 9.0
+        BXL, PFP4
+        LI(BU,4), 0
+PFP4    LVI, $15, $+1.0
+        B, APDG
+        V+, $12, BIT4
+        V+I, $8, 1.0
+        B, PFP1
+PFLN    LI(BU,8), 10             ! 0. and zeros
+        LVI, $15, $+1.0
+        B, APC1
+        LI(BU,8), 59
+        LVI, $15, $+1.0
+        B, APC1
+PFN1    V+I, $7, 1.0
+        BXVZ, PFN2
+        LI(BU,8), 10
+        LVI, $15, $+1.0
+        B, APC1
+        B, PFN1
+PFN2    LVI, $8, 0
+        LVI, $7, 0
+PFN3    L(BU,4), 0($12)
+        LVI, $15, $+1.0
+        B, APDG
+        V+, $12, BIT4
+        V+I, $8, 1.0
+        KV, $8, $4
+        BXL, PFN3
+PFX     LV, $6, $6
+        BXVZ, PAOUT
+        LI(BU,8), 53             ! E
+        LVI, $15, $+1.0
+        B, APC1
+        LV, $6, $6
+        BZXVLZ, PFX1
+        LI(BU,8), 32
+        LVI, $15, $+1.0
+        B, APC1
+PFX1    SV, $6, TW1
+        LCV(BU,18), TW1
+        ST(BU,12), DIG
+        LI(BU,4), 0
+        L(BU,4), DIG
+        BRZ, PFX2
+        LVI, $15, $+1.0
+        B, APDG
+        L(BU,4), DIG+0.4
+        LVI, $15, $+1.0
+        B, APDG
+        B, PFX4
+PFX2    L(BU,4), DIG+0.4
+        BRZ, PFX4
+        LVI, $15, $+1.0
+        B, APDG
+PFX4    L(BU,4), DIG+0.8
+        LVI, $15, $+1.0
+        B, APDG
+        B, PAOUT
+! ======== READING (Section II and Appendix A) ===========================
+! GETC: the next character's A8 code in $L and CH; columns 1-72 of the cards,
+! one card following another.  255 at the end of the cards.
+GETC    BZBZ, UNGF, GTC1
+        L(BU,8), CH
+        B, 0($15)
+GTC1    LV, $13, CDCOL
+        KVI, $13, 72.0
+        BZXE, GTC3
+        BB, EOFF, GTC5
+        BB, MCPSW, GTC6
+        LV, $13, INP             ! without MCP: the next card at INB
+        KV, $13, INE
+        BZXL, GTC5
+        TI, 15, 0($13), CARD
+        LV, $13, INP
+        V+I, $13, 15.0
+        SV, $13, INP
+        B, GTC2
+GTC6    SX, $15, NWSV
+        B, $MCP                  ! C22-6678-1 pp.19-20
+        , $SCR
+        , CARD
+        , 1.0
+        , 0
+        B, GTC4
+        LX, $15, NWSV
+GTC2    LVI, $13, CARD
+        SV, $13, CDPOS
+        LVI, $13, 0
+GTC3    V+I, $13, 1.0
+        SV, $13, CDCOL
+        LV, $13, CDPOS
+        L(BU,12), 0($13)
+        ST(BU,12), TWC+0.9       ! a code is a place in CTAB
+        V+, $13, BIT12
+        SV, $13, CDPOS
+        LV, $13, TWC
+        L(BU,8), CTAB($13)
+        ST(BU,8), CH
+        B, 0($15)
+GTC4    LX, $15, NWSV
+GTC5    CM1111(BU,1), EOFF
+        LVI, $13, 72.0
+        SV, $13, CDCOL
+        LI(BU,8), 255
+        ST(BU,8), CH
+        B, 0($15)
+! READTP: a doublet's member.  At the end of the cards, STOP.
+READTP  SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, TOKEN
+        KVI, $2, 5.0
+        BZXE, RDT1
+        LVI, $1, STOP
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+RDT1    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, RDEXP
+SREAD   SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, TOKEN
+        KVI, $2, 5.0
+        BZXE, RDT1
+ERR4E   LVI, $1, NIL
+        LI(BU,24), 2688016       ! R4
+        B, ERR
+! RDEXP: the S-expression that begins with the token $2 ($1 if an atom).
+RDEXP   KVI, $2, 4.0
+        BXE, SRETA
+        KVI, $14, PDLE
+        BXH, ERG2
+        KVI, $2, 5.0
+        BXE, ERR4E
+        KVI, $2, 1.0
+        BXE, RDX1
+        LVI, $1, NIL
+        KVI, $2, 2.0
+        BXE, ERR1E
+ERR2E   LVI, $1, NIL
+        LI(BU,24), 2687504       ! R2
+        B, ERR
+ERR1E   LI(BU,24), 2687248       ! R1
+        B, ERR
+RDX1    SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $7, 0               ! the list, and its last cell
+        LVI, $8, 0
+RDX2    SV, $7, 0($14)
+        SV, $8, 1.0($14)
+        V+I, $14, 2.0
+        LVI, $15, $+1.0
+        B, TOKEN
+        KVI, $2, 2.0
+        BXE, RDX8
+        KVI, $2, 3.0
+        BXE, RDX5
+        LVI, $15, $+1.0
+        B, RDEXP
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        V-I, $14, 2.0
+        LV, $7, 0($14)
+        LV, $8, 1.0($14)
+        KVI, $7, 0
+        BZXE, RDX3
+        LV, $7, $1
+        B, RDX4
+RDX3    SV, $1, 0.32($8)
+RDX4    LV, $8, $1
+        B, RDX2
+RDX5    LVI, $15, $+1.0          ! . and the last cdr
+        B, TOKEN
+        LVI, $15, $+1.0
+        B, RDEXP
+        V-I, $14, 2.0
+        LV, $7, 0($14)
+        LV, $8, 1.0($14)
+        KVI, $7, 0
+        BXE, ERR2E
+        SV, $1, 0.32($8)
+        SV, $7, 0($14)
+        SV, $8, 1.0($14)
+        V+I, $14, 2.0
+        LVI, $15, $+1.0
+        B, TOKEN
+        KVI, $2, 2.0
+        BZXE, ERR2E
+RDX8    V-I, $14, 2.0
+        LV, $7, 0($14)
+        LV, $8, 1.0($14)
+        LV, $1, $7
+        KVI, $7, 0
+        BZXE, RDX9
+        LVI, $1, NIL             ! () is NIL
+RDX9    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! TOKEN: $2 = 1 (, 2 ), 3 ., 4 an atom (in $1), 5 the end of the cards.
+TOKEN   SV, $15, 0($14)
+        V+I, $14, 1.0
+TKN1    LVI, $15, $+1.0
+        B, GETC
+        KI(BU,8), 16
+        BAE, TKN1
+        KI(BU,8), 27             ! a comma is a blank
+        BAE, TKN1
+        LVI, $2, 1.0
+        KI(BU,8), 28
+        BAE, TKNX
+        LVI, $2, 2.0
+        KI(BU,8), 60
+        BAE, TKNX
+        LVI, $2, 3.0
+        KI(BU,8), 59
+        BAE, TKNX
+        LVI, $2, 5.0
+        KI(BU,8), 255
+        BAE, TKNX
+        LVI, $15, $+1.0
+        B, CLRNB
+        LVI, $10, NB
+        LVI, $11, 0
+        KI(BU,8), 43
+        BZAE, TKN2
+        LVI, $15, $+1.0          ! $$ and a delimiter: a string (Section II)
+        B, GETC
+        KI(BU,8), 43
+        BAE, TKNS
+        CM1111(BU,1), UNGF
+        LI(BU,8), 43
+        ST(BU,8), 0($10)
+        V+, $10, BIT8
+        V+I, $11, 1.0
+        B, TKN4
+TKN2    KVI, $11, 30.0
+        BZXL, ERR5E
+        ST(BU,8), 0($10)
+        V+, $10, BIT8
+        V+I, $11, 1.0
+        KI(BU,8), 0
+        BAE, ERR3E               ! no such character
+TKN4    LVI, $15, $+1.0
+        B, GETC
+        KI(BU,8), 16
+        BAE, TKN6
+        KI(BU,8), 27
+        BAE, TKN6
+        KI(BU,8), 28
+        BAE, TKN5
+        KI(BU,8), 60
+        BAE, TKN5
+        KI(BU,8), 255
+        BAE, TKN6
+        KI(BU,8), 59
+        BZAE, TKN2
+        LVI, $15, $+1.0          ! a point goes on a number, and ends a name
+        B, ISNUM
+        KVI, $3, 0
+        BXE, TKN5
+        LI(BU,8), 59
+        B, TKN2
+TKN5    CM1111(BU,1), UNGF
+TKN6    LVI, $2, 4.0
+        LVI, $15, $+1.0
+        B, ISNUM
+        KVI, $3, 0
+        BXE, TKN7
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, NUMCV
+TKN7    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, INTERN
+TKNX    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+TKNS    LVI, $15, $+1.0
+        B, GETC
+        ST(BU,8), CHD
+TKS1    LVI, $15, $+1.0
+        B, GETC
+        K(BU,8), CHD
+        BAE, TKS2
+        KI(BU,8), 255
+        BAE, ERR4E
+        KVI, $11, 30.0
+        BZXL, ERR5E
+        ST(BU,8), 0($10)
+        V+, $10, BIT8
+        V+I, $11, 1.0
+        B, TKS1
+TKS2    LVI, $2, 4.0
+        B, TKN7
+ERR3E   LVI, $1, NIL
+        LI(BU,24), 2687760       ! R3
+        B, ERR
+ERR5E   LVI, $1, NIL
+        LI(BU,24), 2688272       ! R5
+        B, ERR
+ERR6E   LVI, $1, NIL
+        LI(BU,24), 2688528       ! R6
+        B, ERR
+CLRNB   Z, NB
+        Z, NB+1.0
+        Z, NB+2.0
+        Z, NB+3.0
+        Z, NB+4.0
+        B, 0($15)
+! ISNUM: $3 not 0 if NB begins with a digit, or a sign and a digit.
+ISNUM   LVI, $3, 0
+        L(BU,8), NB
+        BRZ, ISN2
+        KI(BU,8), 48
+        BAE, ISN1
+        KI(BU,8), 32
+        BAE, ISN1
+        KI(BU,8), 10
+        BAH, ISN2
+        LVI, $3, 1.0
+        B, 0($15)
+ISN1    L(BU,8), NB+0.8
+        BRZ, ISN2
+        KI(BU,8), 10
+        BAH, ISN2
+        LVI, $3, 1.0
+ISN2    B, 0($15)
+! NUMCV: the number in NB; $1.  $2 is kept.
+NUMCV   LVI, $10, NB
+        CM0000(BU,1), NSGN
+        L(BU,8), NB
+        KI(BU,8), 10
+        BZAH, NCV1
+        V+, $10, BIT8
+        KI(BU,8), 32
+        BZAE, NCV1
+        CM1111(BU,1), NSGN
+NCV1    LI(BU,48), 0
+        ST(BU,48), NVAL
+        ST(BU,48), NOCT
+        CM0000(BU,1), NPT
+        CM0000(BU,1), NOVF
+        LVI, $5, 0               ! the decimal exponent
+NCV2    L(BU,8), 0($10)
+        V+, $10, BIT8
+        BRZ, NCVE
+        KI(BU,8), 59
+        BAE, NCVP
+        KI(BU,8), 53
+        BAE, NCVX
+        KI(BU,8), 40
+        BAE, NCVQ
+        KI(BU,8), 10
+        BAH, ERR3E
+        BZAE, NCV3
+        LI(BU,8), 0
+NCV3    ST(BU,8), NDIG
+        L(BU,48,8), NOCT, 3
+        +(BU,8), NDIG
+        ST(BU,48), NOCT
+        BB, NOVF, NCV4
+        L(BU,48,8), NVAL, 3       ! ten times, and the digit
+        +(BU,48,8), NVAL, 1
+        +(BU,8), NDIG
+        K(BU,48), M48
+        BAH, NCV5
+        ST(BU,48), NVAL
+        BZB, NPT, NCV2
+        V-I, $5, 1.0
+        B, NCV2
+NCV5    CM1111(BU,1), NOVF       ! no more digits fit
+NCV4    BB, NPT, NCV2
+        V+I, $5, 1.0
+        B, NCV2
+NCVP    BB, NPT, ERR3E
+        CM1111(BU,1), NPT
+        B, NCV2
+NCVQ    LV, $11, $15             ! an octal number, and its scale
+        LVI, $15, $+1.0
+        B, NCVN
+        LV, $15, $11
+        L(BU,48), NOCT
+        ST(BU,48), NVAL
+NCQ1    KVI, $4, 0
+        BXE, NCF1
+        L(BU,45,8), NVAL+0.3, 3
+        ST(BU,48), NVAL
+        V-I, $4, 1.0
+        B, NCQ1
+NCVX    CM1111(BU,1), NPT
+        L(BU,8), 0($10)          ! E, a sign, digits
+        LVI, $6, 0
+        KI(BU,8), 48
+        BAE, NCX1
+        KI(BU,8), 32
+        BZAE, NCX2
+        LVI, $6, 1.0
+NCX1    V+, $10, BIT8
+NCX2    LV, $11, $15
+        LVI, $15, $+1.0
+        B, NCVN
+        LV, $15, $11
+        KVI, $6, 0
+        BXE, NCX3
+        SV, $4, TW3
+        CM1111(BU,1), TW3+0.24   ! minus
+        V+, $5, TW3
+        B, NCVE
+NCX3    V+, $5, $4
+NCVE    BB, NPT, NCF3
+        BB, NOVF, ERR6E
+NCF1    LVI, $6, 1.0             ! fixed
+        L(BU,48), NVAL
+        BZB, NSGN, MKFIX
+        ST(BU,48), NTMP
+        LI(BU,1), 0
+        -(BU,48), NTMP
+        B, MKFIX
+NCF3    L(BU,48), NVAL           ! floating: NVAL times 10**$5
+        BZRZ, NCF4
+        L(N), FZERO
+        B, MKFLT
+NCF4    Z, FTA
+        ST(BU,48), FTA+0.12
+        LI(BU,12), 96
+        ST(BU,12), FTA
+        L(N), FTA
+        KVI, $5, 400.0
+        BXH, ERCH2
+NCF5    LV, $5, $5
+        BXVZ, NCF7
+        BXVLZ, NCF6
+        *(N), FTEN
+        V-I, $5, 1.0
+        B, NCF5
+NCF6    /(N), FTEN
+        V+I, $5, 1.0
+        B, NCF5
+NCF7    ST(U), NTMP
+        BZB, NSGN, NCF8
+        CM1111(BU,1), NTMP+0.60
+NCF8    BB, NTMP, ERCH2
+        L(U), NTMP
+        B, MKFLT
+ERCH2   LVI, $1, NIL
+        LI(BU,24), 3356674       ! CH2
+        B, ERR
+! NCVN: digits at $10 to the end of NB, into $4 (words).
+NCVN    Z, TW2
+NCN1    L(BU,8), 0($10)
+        BRZ, NCN3
+        V+, $10, BIT8
+        KI(BU,8), 10
+        BAH, ERR3E
+        BZAE, NCN2
+        LI(BU,8), 0
+NCN2    ST(BU,8), NDIG
+        L(BU,18,8), TW2, 3
+        +(BU,18,8), TW2, 1
+        +(BU,8), NDIG
+        ST(BU,18), TW2
+        KI(BU,18), 1000
+        BAH, ERR6E
+        B, NCN1
+NCN3    LV, $4, TW2
+        B, 0($15)
+! ======== THE OBJECT LIST ===============================================
+! INTERN: the atom whose name is in NB; $1.  64 buckets, by the sum of the
+! first eight characters; each a list of atoms.  $2 is kept.
+INTERN  L(BU,32), NB
+        K(BU,32), TXNIL
+        BZAE, INT0
+        LVI, $1, NIL
+        B, 0($15)
+INT0    L(BU,8), NB
+        +(BU,8), NB+0.8
+        +(BU,8), NB+0.16
+        +(BU,8), NB+0.24
+        +(BU,8), NB+0.32
+        +(BU,8), NB+0.40
+        +(BU,8), NB+0.48
+        +(BU,8), NB+0.56
+        ST(BU,6), HSH+0.12
+        LV, $7, HSH
+        LV, $5, BKT($7)
+INT1    KVI, $5, NIL
+        BXE, INT4
+        LV, $1, 0($5)
+        LV, $3, 0($1)
+        LVI, $4, NB
+INT2    L(BU,32), 0($3)
+        K(BU,32), 0($4)
+        BZAE, INT3
+        V+I, $4, 0.32
+        LV, $3, 0.32($3)
+        KVI, $3, NIL
+        BZXE, INT2
+        L(BU,32), 0($4)
+        BZRZ, INT3
+        B, 0($15)
+INT3    LV, $5, 0.32($5)
+        B, INT1
+INT4    SV, $15, 0($14)
+        V+I, $14, 1.0
+        SV, $2, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, ALLOC
+        LV, $6, $13
+        LVI, $15, $+1.0
+        B, SYMNEW
+        V-I, $14, 1.0
+        LV, $2, 0($14)
+        LV, $1, $6
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! SYMNEW: the zero cell $6 becomes the atom named by NB, in bucket $7.
+SYMNEW  SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $15, $+1.0
+        B, PNAME
+        LV, $1, $6
+        LV, $2, BKT($7)
+        LVI, $15, $+1.0
+        B, CONS
+        SV, $1, BKT($7)
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! PNAME: the cell $6 becomes an atom named by NB, with no properties.
+PNAME   LVI, $1, NIL
+        SV, $1, 0($6)
+        SV, $1, 0.32($6)
+        LI(BU,3), 1
+        ST(BU,3), 0.61($6)
+        LVI, $4, NB
+        LVI, $5, 0
+        SV, $15, 0($14)
+        V+I, $14, 1.0
+PNM1    L(BU,32), 0($4)
+        BRZ, PNM4
+        LVI, $15, $+1.0
+        B, ALLOC
+        L(BU,32), 0($4)
+        ST(BU,32), 0($13)
+        LI(BU,3), 4
+        ST(BU,3), 0.61($13)
+        LVI, $1, NIL
+        SV, $1, 0.32($13)
+        KVI, $5, 0
+        BZXE, PNM2
+        SV, $13, 0($6)
+        B, PNM3
+PNM2    SV, $13, 0.32($5)
+PNM3    LV, $5, $13
+        V+I, $4, 0.32
+        B, PNM1
+PNM4    V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! ======== STORAGE =======================================================
+! CONS[a;d]: $1.  Only $12 and $13 are used.
+CONS    LV, $13, FREE
+        KVI, $13, 0
+        BXE, CNS2
+        LV, $12, 0.32($13)
+        SV, $12, FREE
+CNS1    SV, $1, 0($13)
+        SV, $2, 0.32($13)
+        LV, $1, $13
+        B, 0($15)
+CNS2    LV, $13, BUMP            ! storage not used yet
+        KV, $13, HEAPE
+        BZXL, CNS3
+        Z, 0($13)
+        LV, $12, $13
+        V+I, $12, 1.0
+        SV, $12, BUMP
+        B, CNS1
+CNS3    LVI, $12, $+1.0
+        B, GC
+        B, CONS
+! ALLOC: a cell of zeros in $13; $12 used.
+ALLOC   LV, $13, FREE
+        KVI, $13, 0
+        BXE, ALC2
+        LV, $12, 0.32($13)
+        SV, $12, FREE
+        Z, 0($13)
+        B, 0($15)
+ALC2    LV, $13, BUMP
+        KV, $13, HEAPE
+        BZXL, ALC3
+        Z, 0($13)
+        LV, $12, $13
+        V+I, $12, 1.0
+        SV, $12, BUMP
+        B, 0($15)
+ALC3    LVI, $12, $+1.0
+        B, GC
+        B, ALLOC
+! GC: the garbage collector, link $12; every index register is restored.  The
+! manual's method (Section VII.2): mark what can be reached, then sweep.  The
+! marks are a table of bits, one a word, as the manual has for full words.
+! The roots: the fixed cells, the buckets, the index registers and the
+! push-down list, each word's left value if it points into the cells.  So a
+! return address or a count is passed over; at worst something dead is kept.
+GC      SX, $0, SAVX
+        SX, $1, SAVX+1.0
+        SX, $2, SAVX+2.0
+        SX, $3, SAVX+3.0
+        SX, $4, SAVX+4.0
+        SX, $5, SAVX+5.0
+        SX, $6, SAVX+6.0
+        SX, $7, SAVX+7.0
+        SX, $8, SAVX+8.0
+        SX, $9, SAVX+9.0
+        SX, $10, SAVX+10.0
+        SX, $11, SAVX+11.0
+        SX, $12, SAVX+12.0
+        SX, $13, SAVX+13.0
+        SX, $14, SAVX+14.0
+        SX, $15, SAVX+15.0
+        SV, $14, MSB             ! the marking list grows above the PDL
+        L(BU,18), GCN
+        +I(BU,8), 1
+        ST(BU,18), GCN
+        LVI, $9, ROOTS
+GC1     LV, $1, 0($9)
+        LVI, $15, $+1.0
+        B, MARK
+        V+I, $9, 1.0
+        KVI, $9, ROOTE
+        BXL, GC1
+        LVI, $9, PDL
+GC2     KV, $9, MSB
+        BZXL, GC3
+        LV, $1, 0($9)
+        LVI, $15, $+1.0
+        B, MARK
+        V+I, $9, 1.0
+        B, GC2
+! The sweep.
+GC3     LVI, $1, HEAP
+        SV, $1, TW1
+        L(BU,18), TW1
+        ST(BU,18), TWM+0.6
+        LV, $7, TWM
+        LVI, $3, 0
+        LVI, $4, 0
+GC4     BBZ, MBITS($7), GC5
+        Z, 0($1)
+        SV, $3, 0.32($1)
+        LV, $3, $1
+        V+I, $4, 1.0
+GC5     V+I, $1, 1.0
+        V+, $7, BIT1
+        KV, $1, BUMP
+        BXL, GC4
+        SV, $3, FREE
+        SV, $4, GCFR
+        LX, $0, SAVX
+        LX, $1, SAVX+1.0
+        LX, $2, SAVX+2.0
+        LX, $3, SAVX+3.0
+        LX, $5, SAVX+5.0
+        LX, $6, SAVX+6.0
+        LX, $7, SAVX+7.0
+        LX, $8, SAVX+8.0
+        LX, $9, SAVX+9.0
+        LX, $10, SAVX+10.0
+        LX, $11, SAVX+11.0
+        LX, $12, SAVX+12.0
+        LX, $13, SAVX+13.0
+        LX, $14, SAVX+14.0
+        LX, $15, SAVX+15.0
+        KVI, $4, 32.0            ! fewer free than this, and no storage not
+        BXL, GC6                 ! used yet: GC2 (CHOSEN)
+GC7     LX, $4, SAVX+4.0
+        B, 0($12)
+GC6     LV, $4, BUMP
+        KV, $4, HEAPE
+        BXL, GC7
+ERGC2   LVI, $1, NIL
+        LI(BU,24), 3617538       ! GC2
+        B, ERR
+! MARK: everything reached from $1.  $2, $7 used; link $15.
+MARK    KVI, $1, HEAP
+        BXL, MRK3
+        KV, $1, BUMP
+        BZXL, MRK3
+        SV, $1, TW1
+        L(BU,18), TW1
+        ST(BU,18), TWM+0.6
+        LV, $7, TWM
+        BB1, MBITS($7), MRK3
+        L(BU,3), 0.61($1)
+        KI(BU,3), 1
+        BAH, MRK2
+        LV, $2, 0.32($1)         ! a list cell or an atom: the cdr later
+        SV, $2, 0($14)
+        V+I, $14, 1.0
+        KVI, $14, PDLX
+        BXH, ERGC1
+        LV, $1, 0($1)
+        B, MARK
+MRK2    KI(BU,3), 4
+        BZAE, MRK3               ! a number, a machine address
+        LV, $1, 0.32($1)
+        B, MARK
+MRK3    KV, $14, MSB
+        BZXH, MRK4
+        V-I, $14, 1.0
+        LV, $1, 0($14)
+        B, MARK
+MRK4    B, 0($15)
+ERGC1   LVI, $10, TXGC1          ! no room to mark in: the end of the run
+        LVI, $14, PDL
+        LVI, $15, $+1.0
+        B, PMSG
+        B, DONE
+! ======== THE START =====================================================
+INIT    SV, $15, 0($14)
+        V+I, $14, 1.0
+        LVI, $1, CTAB            ! the character table: 0 but for the set's
+INI1    Z, 0($1)
+        V+I, $1, 1.0
+        KVI, $1, CTAB+512.0
+        BXL, INI1
+        LVI, $1, CSET48
+INI2    LV, $2, 0($1)
+        L(BU,8), 0.56($1)
+        ST(BU,8), CTAB($2)
+        V+I, $1, 1.0
+        KVI, $1, CSETE
+        BXL, INI2
+        LVI, $1, MBITS
+INI3    Z, 0($1)
+        V+I, $1, 1.0
+        KVI, $1, MBITE
+        BXL, INI3
+        LVI, $1, ROOTS
+        LVI, $2, NIL
+INI4    Z, 0($1)
+        SV, $2, 0($1)
+        V+I, $1, 1.0
+        KVI, $1, ROOTE
+        BXL, INI4
+        LVI, $1, 0
+        SV, $1, FREE
+        LVI, $1, HEAP            ! the system's atoms: the first cells
+INI5    Z, 0($1)
+        V+I, $1, 1.0
+        KVI, $1, HEAP+NSYM
+        BXL, INI5
+        SV, $1, BUMP
+        LVI, $1, 72.0
+        SV, $1, CDCOL
+        TI, 9, BLINE, OLINE
+        TI, 8, BLINE+9.0, OLINE+9.0
+        LV, $1, POS0
+        SV, $1, OPOS
+        LVI, $1, NIL             ! NIL: car and cdr are NIL
+        SV, $1, NIL
+        SV, $1, NIL+0.32
+        LI(BU,3), 1
+        ST(BU,3), NIL+0.61
+        LVI, $8, SYMTAB+3.0      ! the others from the table
+        LVI, $9, HEAP+1.0
+INI6    LVI, $15, $+1.0
+        B, CLRNB
+        LV, $10, $8
+        LVI, $3, NB
+        LVI, $11, 16.0
+INI7    L(BU,8), 0($10)
+        KI(BU,8), 16
+        BAE, INI8
+        ST(BU,8), 0($3)
+        V+, $10, BIT8
+        V+, $3, BIT8
+        V-I, $11, 1.0
+        BZXVZ, INI7
+INI8    LV, $6, $9
+        L(BU,8), NB
+        +(BU,8), NB+0.8
+        +(BU,8), NB+0.16
+        +(BU,8), NB+0.24
+        +(BU,8), NB+0.32
+        +(BU,8), NB+0.40
+        +(BU,8), NB+0.48
+        +(BU,8), NB+0.56
+        ST(BU,6), HSH+0.12
+        LV, $7, HSH
+        LVI, $15, $+1.0
+        B, SYMNEW
+        LX, $10, 2.0($8)         ! address, arguments, kind
+        SX, $10, TWK
+        L(BU,18), TWK+0.46
+        BRZ, INI9
+        LVI, $5, SUBR
+        KI(BU,18), 1
+        BAE, INI10
+        LVI, $5, FSUBR
+        KI(BU,18), 2
+        BAE, INI10
+        LVI, $5, APVAL           ! a character's name: APVAL list[char]
+        LVI, $15, $+1.0
+        B, CLRNB
+        L(BU,8), TWK+0.38
+        ST(BU,8), NB
+        ST(BU,6), HSH+0.12
+        LV, $7, HSH
+        SV, $5, 0($14)
+        SV, $9, 1.0($14)
+        V+I, $14, 2.0
+        LVI, $15, $+1.0
+        B, INTERN
+        V-I, $14, 2.0
+        LV, $5, 0($14)
+        LV, $9, 1.0($14)
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $3, $1
+        B, INI11
+INI10   LVI, $15, $+1.0          ! a machine address: type 5
+        B, ALLOC
+        LV, $10, 2.0($8)
+        SV, $10, 0($13)
+        LI(BU,3), 5
+        ST(BU,3), 0.61($13)
+        LV, $3, $13
+INI11   LV, $1, $9
+        LVI, $15, $+1.0
+        B, PUTP
+INI9    V+I, $8, 3.0
+        V+I, $9, 1.0
+        KVI, $9, HEAP+NSYM
+        BXL, INI6
+        LVI, $5, APVAL           ! T and *T* are *T*; F is NIL
+        LVI, $1, TSTAR
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $3, $1
+        LVI, $1, TSTAR
+        LVI, $15, $+1.0
+        B, PUTP
+        LVI, $1, TTRUE
+        LVI, $15, $+1.0
+        B, PUTP
+        LVI, $1, NIL
+        LVI, $2, NIL
+        LVI, $15, $+1.0
+        B, CONS
+        LV, $3, $1
+        LVI, $1, FFALS
+        LVI, $15, $+1.0
+        B, PUTP
+        V-I, $14, 1.0
+        LV, $15, 0($14)
+        B, 0($15)
+! ======== CONSTANTS AND STORAGE =========================================
+        CNOP
+MCPSW   DD(BU,64), (8)1000000000000000000000   ! bit 0: 1 under MCP
+BIT1    VF, 0.1
+BIT4    VF, 0.4
+MBIT4   VF, -0.4
+BIT8    VF, 0.8
+BIT12   VF, 0.12
+POS0    VF, OLINE+0.8
+HEAPE   VF, HEAP+61440.0         ! the end of the cells
+OUTP    VF, OUTB
+INP     VF, INB
+INE     VF, INB
+        CNOP
+M48     DD(BU,64), (8)1777777777777777600000
+CZERO   DD(BU,64), 2             ! the numbers 0 and 1, and 48 one bits
+CONE    DD(BU,64), 18
+CONES   DD(BU,64), (8)0000177777777777777762
+FTEN    DD(N), 10.0
+FONE    DD(N), 1.0
+FHALF   DD(N), .5
+F1E8    DD(N), 1.0E8
+FTOL    DD(N), 3.0E-6            ! EQUAL's tolerance
+FZERO   DD(BU,64), 0
+FZ48    DD(BU,64,8), (8)0030000000000000000000  ! zero with exponent 48
+TXGC2   DD(BU,64), (8)334630040000000000000
+I1E9    DD(BU,64), (8)1671531200000000 ! 1E9 in 48 bits
+I1E8    DD(BU,64), (8)137274100000000
+TXNIL   DD(BU,64), (8)224711060001100000000 ! NIL, as a print name
+TXENT   (A/)DD(BU,64,8),FUNCTION/
+        (A/)DD(BU,64,8), EVALQUO/
+        (A/)DD(BU,64,8),TE HAS B/
+        (A/)DD(BU,64,8),EEN ENTE/
+        (A/)DD(BU,64,8),RED, ARG/
+        (A/)DD(BU,64,8),UMENTS../
+        (A/)DD(BU,64,8),        /
+TXVAL   (A/)DD(BU,64,8),END OF E/
+        (A/)DD(BU,64,8),VALQUOTE/
+        (A/)DD(BU,64,8),, VALUE /
+        (A/)DD(BU,64,8),IS..    /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+TXEND   (A/)DD(BU,64,8),END OF L/
+        (A/)DD(BU,64,8),ISP RUN /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+TXERM   (A/)DD(BU,64,8),ERROR NU/
+        (A/)DD(BU,64,8),MBER    /
+TXTAR   (A/)DD(BU,64,8),ARGUMENT/
+        (A/)DD(BU,64,8),S OF    /
+TXTVA   (A/)DD(BU,64,8),VALUE OF/
+        (A/)DD(BU,64,8),        /
+TXGC1   (A/)DD(BU,64,8),ERROR NU/
+        (A/)DD(BU,64,8),MBER GC1/
+        (A/)DD(BU,64,8),: NO ROO/
+        (A/)DD(BU,64,8),M TO MAR/
+        (A/)DD(BU,64,8),K       /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+BLINE   (A/)DD(BU,64,8),-       /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+        (A/)DD(BU,64,8),        /
+! The card code (C22-6678-1 p.56): bits 9-20 a column's punches, bits 56-63 A8.
+CSET48  SYN, $
+        DD(BU,64,8), (8)0001100000000000000061     ! A
+        DD(BU,64,8), (8)0001040000000000000062     ! B
+        DD(BU,64,8), (8)0001020000000000000063     ! C
+        DD(BU,64,8), (8)0001010000000000000064     ! D
+        DD(BU,64,8), (8)0001004000000000000065     ! E
+        DD(BU,64,8), (8)0001002000000000000066     ! F
+        DD(BU,64,8), (8)0001001000000000000067     ! G
+        DD(BU,64,8), (8)0001000400000000000070     ! H
+        DD(BU,64,8), (8)0001000200000000000071     ! I
+        DD(BU,64,8), (8)0000500000000000000041     ! J
+        DD(BU,64,8), (8)0000440000000000000042     ! K
+        DD(BU,64,8), (8)0000420000000000000043     ! L
+        DD(BU,64,8), (8)0000410000000000000044     ! M
+        DD(BU,64,8), (8)0000404000000000000045     ! N
+        DD(BU,64,8), (8)0000402000000000000046     ! O
+        DD(BU,64,8), (8)0000401000000000000047     ! P
+        DD(BU,64,8), (8)0000400400000000000050     ! Q
+        DD(BU,64,8), (8)0000400200000000000051     ! R
+        DD(BU,64,8), (8)0000240000000000000022     ! S
+        DD(BU,64,8), (8)0000220000000000000023     ! T
+        DD(BU,64,8), (8)0000210000000000000024     ! U
+        DD(BU,64,8), (8)0000204000000000000025     ! V
+        DD(BU,64,8), (8)0000202000000000000026     ! W
+        DD(BU,64,8), (8)0000201000000000000027     ! X
+        DD(BU,64,8), (8)0000200400000000000030     ! Y
+        DD(BU,64,8), (8)0000200200000000000031     ! Z
+        DD(BU,64,8), (8)0000200000000000000012     ! 0
+        DD(BU,64,8), (8)0000100000000000000001     ! 1
+        DD(BU,64,8), (8)0000040000000000000002     ! 2
+        DD(BU,64,8), (8)0000020000000000000003     ! 3
+        DD(BU,64,8), (8)0000010000000000000004     ! 4
+        DD(BU,64,8), (8)0000004000000000000005     ! 5
+        DD(BU,64,8), (8)0000002000000000000006     ! 6
+        DD(BU,64,8), (8)0000001000000000000007     ! 7
+        DD(BU,64,8), (8)0000000400000000000010     ! 8
+        DD(BU,64,8), (8)0000000200000000000011     ! 9
+        DD(BU,64,8), (8)0000000000000000000020     !  
+        DD(BU,64,8), (8)0001020400000000000073     ! .
+        DD(BU,64,8), (8)0000010400000000000033     ! ,
+        DD(BU,64,8), (8)0000210400000000000034     ! (
+        DD(BU,64,8), (8)0001010400000000000074     ! )
+        DD(BU,64,8), (8)0001000000000000000060     ! +
+        DD(BU,64,8), (8)0000400000000000000040     ! -
+        DD(BU,64,8), (8)0000410400000000000054     ! *
+        DD(BU,64,8), (8)0000300000000000000021     ! /
+        DD(BU,64,8), (8)0000020400000000000013     ! =
+        DD(BU,64,8), (8)0000420400000000000053     ! $
+        DD(BU,64,8), (8)0000220400000000000014     ! '
+CSETE   SYN, $
+! The system's atoms, in the order of their cells from HEAP: the name, then the
+! address, the number of arguments (not checked) and the kind: 0 no value, 1 a
+! SUBR, 2 an FSUBR, 3 the name of a character (its code in place of the number).
+        CNOP
+SYMTAB  SYN, $
+        (A/)DD(BU,64,8),NIL     /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),*T*     /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),T       /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),F       /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),APVAL   /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),EXPR    /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),FEXPR   /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),SUBR    /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),FSUBR   /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),LAMBDA  /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),LABEL   /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),FUNARG  /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),QUOTE   /
+        (A/)DD(BU,64,8),        /
+        XW, SQUOTE, 0, 2
+        (A/)DD(BU,64,8),FUNCTION/
+        (A/)DD(BU,64,8),        /
+        XW, SFUNCT, 0, 2
+        (A/)DD(BU,64,8),COND    /
+        (A/)DD(BU,64,8),        /
+        XW, EVCON, 0, 2
+        (A/)DD(BU,64,8),PROG    /
+        (A/)DD(BU,64,8),        /
+        XW, SPROG, 0, 2
+        (A/)DD(BU,64,8),GO      /
+        (A/)DD(BU,64,8),        /
+        XW, SGO, 0, 2
+        (A/)DD(BU,64,8),STOP    /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 0, 0
+        (A/)DD(BU,64,8),TRACE   /
+        (A/)DD(BU,64,8),        /
+        XW, STRACE, 1, 1
+        (A/)DD(BU,64,8),CAR     /
+        (A/)DD(BU,64,8),        /
+        XW, SCAR, 1, 1
+        (A/)DD(BU,64,8),CDR     /
+        (A/)DD(BU,64,8),        /
+        XW, SCDR, 1, 1
+        (A/)DD(BU,64,8),CAAR    /
+        (A/)DD(BU,64,8),        /
+        XW, SCAAR, 1, 1
+        (A/)DD(BU,64,8),CADR    /
+        (A/)DD(BU,64,8),        /
+        XW, SCADR, 1, 1
+        (A/)DD(BU,64,8),CDAR    /
+        (A/)DD(BU,64,8),        /
+        XW, SCDAR, 1, 1
+        (A/)DD(BU,64,8),CDDR    /
+        (A/)DD(BU,64,8),        /
+        XW, SCDDR, 1, 1
+        (A/)DD(BU,64,8),CAAAR   /
+        (A/)DD(BU,64,8),        /
+        XW, SCAAAR, 1, 1
+        (A/)DD(BU,64,8),CAADR   /
+        (A/)DD(BU,64,8),        /
+        XW, SCAADR, 1, 1
+        (A/)DD(BU,64,8),CADAR   /
+        (A/)DD(BU,64,8),        /
+        XW, SCADAR, 1, 1
+        (A/)DD(BU,64,8),CADDR   /
+        (A/)DD(BU,64,8),        /
+        XW, SCADDR, 1, 1
+        (A/)DD(BU,64,8),CDAAR   /
+        (A/)DD(BU,64,8),        /
+        XW, SCDAAR, 1, 1
+        (A/)DD(BU,64,8),CDADR   /
+        (A/)DD(BU,64,8),        /
+        XW, SCDADR, 1, 1
+        (A/)DD(BU,64,8),CDDAR   /
+        (A/)DD(BU,64,8),        /
+        XW, SCDDAR, 1, 1
+        (A/)DD(BU,64,8),CDDDR   /
+        (A/)DD(BU,64,8),        /
+        XW, SCDDDR, 1, 1
+        (A/)DD(BU,64,8),CONS    /
+        (A/)DD(BU,64,8),        /
+        XW, CONS, 2, 1
+        (A/)DD(BU,64,8),ATOM    /
+        (A/)DD(BU,64,8),        /
+        XW, SATOM, 1, 1
+        (A/)DD(BU,64,8),EQ      /
+        (A/)DD(BU,64,8),        /
+        XW, SEQ, 2, 1
+        (A/)DD(BU,64,8),EQUAL   /
+        (A/)DD(BU,64,8),        /
+        XW, SEQUAL, 2, 1
+        (A/)DD(BU,64,8),NULL    /
+        (A/)DD(BU,64,8),        /
+        XW, SNULL, 1, 1
+        (A/)DD(BU,64,8),NOT     /
+        (A/)DD(BU,64,8),        /
+        XW, SNULL, 1, 1
+        (A/)DD(BU,64,8),LIST    /
+        (A/)DD(BU,64,8),        /
+        XW, SLIST, 0, 2
+        (A/)DD(BU,64,8),AND     /
+        (A/)DD(BU,64,8),        /
+        XW, SAND, 0, 2
+        (A/)DD(BU,64,8),OR      /
+        (A/)DD(BU,64,8),        /
+        XW, SOR, 0, 2
+        (A/)DD(BU,64,8),SELECT  /
+        (A/)DD(BU,64,8),        /
+        XW, SSELEC, 0, 2
+        (A/)DD(BU,64,8),SETQ    /
+        (A/)DD(BU,64,8),        /
+        XW, SSETQ, 0, 2
+        (A/)DD(BU,64,8),SET     /
+        (A/)DD(BU,64,8),        /
+        XW, SSET, 2, 1
+        (A/)DD(BU,64,8),RETURN  /
+        (A/)DD(BU,64,8),        /
+        XW, SRETRN, 1, 1
+        (A/)DD(BU,64,8),EVAL    /
+        (A/)DD(BU,64,8),        /
+        XW, SEVAL, 2, 1
+        (A/)DD(BU,64,8),APPLY   /
+        (A/)DD(BU,64,8),        /
+        XW, APPLY, 3, 1
+        (A/)DD(BU,64,8),EVLIS   /
+        (A/)DD(BU,64,8),        /
+        XW, EVLIS, 2, 1
+        (A/)DD(BU,64,8),EVCON   /
+        (A/)DD(BU,64,8),        /
+        XW, EVCON, 2, 1
+        (A/)DD(BU,64,8),PROG2   /
+        (A/)DD(BU,64,8),        /
+        XW, SPROG2, 2, 1
+        (A/)DD(BU,64,8),LENGTH  /
+        (A/)DD(BU,64,8),        /
+        XW, SLENG, 1, 1
+        (A/)DD(BU,64,8),REVERSE /
+        (A/)DD(BU,64,8),        /
+        XW, SREVER, 1, 1
+        (A/)DD(BU,64,8),MEMBER  /
+        (A/)DD(BU,64,8),        /
+        XW, SMEMB, 2, 1
+        (A/)DD(BU,64,8),APPEND  /
+        (A/)DD(BU,64,8),        /
+        XW, SAPPND, 2, 1
+        (A/)DD(BU,64,8),NCONC   /
+        (A/)DD(BU,64,8),        /
+        XW, SNCONC, 2, 1
+        (A/)DD(BU,64,8),CONC    /
+        (A/)DD(BU,64,8),        /
+        XW, SCONC, 0, 2
+        (A/)DD(BU,64,8),ATTRIB  /
+        (A/)DD(BU,64,8),        /
+        XW, SATTR, 2, 1
+        (A/)DD(BU,64,8),PAIR    /
+        (A/)DD(BU,64,8),        /
+        XW, SPAIR, 2, 1
+        (A/)DD(BU,64,8),EFFACE  /
+        (A/)DD(BU,64,8),        /
+        XW, SEFFAC, 2, 1
+        (A/)DD(BU,64,8),COPY    /
+        (A/)DD(BU,64,8),        /
+        XW, SCOPY, 1, 1
+        (A/)DD(BU,64,8),SUBST   /
+        (A/)DD(BU,64,8),        /
+        XW, SSUBST, 3, 1
+        (A/)DD(BU,64,8),SUBLIS  /
+        (A/)DD(BU,64,8),        /
+        XW, SSUBL, 2, 1
+        (A/)DD(BU,64,8),RPLACA  /
+        (A/)DD(BU,64,8),        /
+        XW, SRPLA, 2, 1
+        (A/)DD(BU,64,8),RPLACD  /
+        (A/)DD(BU,64,8),        /
+        XW, SRPLD, 2, 1
+        (A/)DD(BU,64,8),GET     /
+        (A/)DD(BU,64,8),        /
+        XW, SGET, 2, 1
+        (A/)DD(BU,64,8),PROP    /
+        (A/)DD(BU,64,8),        /
+        XW, SPROP, 3, 1
+        (A/)DD(BU,64,8),DEFINE  /
+        (A/)DD(BU,64,8),        /
+        XW, SDEFIN, 1, 1
+        (A/)DD(BU,64,8),DEFLIST /
+        (A/)DD(BU,64,8),        /
+        XW, SDEFL, 2, 1
+        (A/)DD(BU,64,8),CSET    /
+        (A/)DD(BU,64,8),        /
+        XW, SCSET, 2, 1
+        (A/)DD(BU,64,8),CSETQ   /
+        (A/)DD(BU,64,8),        /
+        XW, SCSETQ, 0, 2
+        (A/)DD(BU,64,8),REMPROP /
+        (A/)DD(BU,64,8),        /
+        XW, SREMP, 2, 1
+        (A/)DD(BU,64,8),FLAG    /
+        (A/)DD(BU,64,8),        /
+        XW, SFLAG, 2, 1
+        (A/)DD(BU,64,8),REMFLAG /
+        (A/)DD(BU,64,8),        /
+        XW, SREMF, 2, 1
+        (A/)DD(BU,64,8),UNTRACE /
+        (A/)DD(BU,64,8),        /
+        XW, SUNTR, 1, 1
+        (A/)DD(BU,64,8),SASSOC  /
+        (A/)DD(BU,64,8),        /
+        XW, SSASS, 3, 1
+        (A/)DD(BU,64,8),SEARCH  /
+        (A/)DD(BU,64,8),        /
+        XW, SSEAR, 4, 1
+        (A/)DD(BU,64,8),MAP     /
+        (A/)DD(BU,64,8),        /
+        XW, SMAP, 2, 1
+        (A/)DD(BU,64,8),MAPLIST /
+        (A/)DD(BU,64,8),        /
+        XW, SMAPL, 2, 1
+        (A/)DD(BU,64,8),MAPCON  /
+        (A/)DD(BU,64,8),        /
+        XW, SMAPC, 2, 1
+        (A/)DD(BU,64,8),GENSYM  /
+        (A/)DD(BU,64,8),        /
+        XW, SGENS, 0, 1
+        (A/)DD(BU,64,8),RECLAIM /
+        (A/)DD(BU,64,8),        /
+        XW, SRECL, 0, 1
+        (A/)DD(BU,64,8),NUMBERP /
+        (A/)DD(BU,64,8),        /
+        XW, SNUMP, 1, 1
+        (A/)DD(BU,64,8),FIXP    /
+        (A/)DD(BU,64,8),        /
+        XW, SFIXP, 1, 1
+        (A/)DD(BU,64,8),FLOATP  /
+        (A/)DD(BU,64,8),        /
+        XW, SFLTP, 1, 1
+        (A/)DD(BU,64,8),MINUSP  /
+        (A/)DD(BU,64,8),        /
+        XW, SMINP, 1, 1
+        (A/)DD(BU,64,8),ZEROP   /
+        (A/)DD(BU,64,8),        /
+        XW, SZERP, 1, 1
+        (A/)DD(BU,64,8),ONEP    /
+        (A/)DD(BU,64,8),        /
+        XW, SONEP, 1, 1
+        (A/)DD(BU,64,8),LESSP   /
+        (A/)DD(BU,64,8),        /
+        XW, SLESSP, 2, 1
+        (A/)DD(BU,64,8),GREATERP/
+        (A/)DD(BU,64,8),        /
+        XW, SGRTP, 2, 1
+        (A/)DD(BU,64,8),PLUS    /
+        (A/)DD(BU,64,8),        /
+        XW, SPLUS, 0, 2
+        (A/)DD(BU,64,8),TIMES   /
+        (A/)DD(BU,64,8),        /
+        XW, STIMES, 0, 2
+        (A/)DD(BU,64,8),MAX     /
+        (A/)DD(BU,64,8),        /
+        XW, SMAX, 0, 2
+        (A/)DD(BU,64,8),MIN     /
+        (A/)DD(BU,64,8),        /
+        XW, SMIN, 0, 2
+        (A/)DD(BU,64,8),LOGOR   /
+        (A/)DD(BU,64,8),        /
+        XW, SLOGOR, 0, 2
+        (A/)DD(BU,64,8),LOGAND  /
+        (A/)DD(BU,64,8),        /
+        XW, SLOGAN, 0, 2
+        (A/)DD(BU,64,8),LOGXOR  /
+        (A/)DD(BU,64,8),        /
+        XW, SLOGXR, 0, 2
+        (A/)DD(BU,64,8),MINUS   /
+        (A/)DD(BU,64,8),        /
+        XW, SMINUS, 1, 1
+        (A/)DD(BU,64,8),DIFFEREN/
+        (A/)DD(BU,64,8),CE      /
+        XW, SDIFF, 2, 1
+        (A/)DD(BU,64,8),ADD1    /
+        (A/)DD(BU,64,8),        /
+        XW, SADD1, 1, 1
+        (A/)DD(BU,64,8),SUB1    /
+        (A/)DD(BU,64,8),        /
+        XW, SSUB1, 1, 1
+        (A/)DD(BU,64,8),QUOTIENT/
+        (A/)DD(BU,64,8),        /
+        XW, SQUOT, 2, 1
+        (A/)DD(BU,64,8),REMAINDE/
+        (A/)DD(BU,64,8),R       /
+        XW, SREMN, 2, 1
+        (A/)DD(BU,64,8),DIVIDE  /
+        (A/)DD(BU,64,8),        /
+        XW, SDIVID, 2, 1
+        (A/)DD(BU,64,8),RECIP   /
+        (A/)DD(BU,64,8),        /
+        XW, SRECIP, 1, 1
+        (A/)DD(BU,64,8),EXPT    /
+        (A/)DD(BU,64,8),        /
+        XW, SEXPT, 2, 1
+        (A/)DD(BU,64,8),LEFTSHIF/
+        (A/)DD(BU,64,8),T       /
+        XW, SLSHFT, 2, 1
+        (A/)DD(BU,64,8),READ    /
+        (A/)DD(BU,64,8),        /
+        XW, SREAD, 0, 1
+        (A/)DD(BU,64,8),PRINT   /
+        (A/)DD(BU,64,8),        /
+        XW, PRINT, 1, 1
+        (A/)DD(BU,64,8),PRIN1   /
+        (A/)DD(BU,64,8),        /
+        XW, SPRIN1, 1, 1
+        (A/)DD(BU,64,8),TERPRI  /
+        (A/)DD(BU,64,8),        /
+        XW, STERPR, 0, 1
+        (A/)DD(BU,64,8),ERROR   /
+        (A/)DD(BU,64,8),        /
+        XW, SERROR, 1, 1
+        (A/)DD(BU,64,8),ERRORSET/
+        (A/)DD(BU,64,8),        /
+        XW, SERSET, 4, 1
+        (A/)DD(BU,64,8),BLANK   /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 16, 3
+        (A/)DD(BU,64,8),COMMA   /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 27, 3
+        (A/)DD(BU,64,8),PERIOD  /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 59, 3
+        (A/)DD(BU,64,8),LPAR    /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 28, 3
+        (A/)DD(BU,64,8),RPAR    /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 60, 3
+        (A/)DD(BU,64,8),DOLLAR  /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 43, 3
+        (A/)DD(BU,64,8),SLASH   /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 17, 3
+        (A/)DD(BU,64,8),STAR    /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 44, 3
+        (A/)DD(BU,64,8),DASH    /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 32, 3
+        (A/)DD(BU,64,8),PLUSS   /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 48, 3
+        (A/)DD(BU,64,8),EQSIGN  /
+        (A/)DD(BU,64,8),        /
+        XW, 0, 11, 3
+! ---- what follows is not loaded ----
+        CNOP
+TXERC   DD(BU,64), 0
+GENN    DD(BU,64), 0
+GCN     DD(BU,64), 0             ! collections
+GCFR    DD(BU,64), 0             ! cells the last one freed
+TWC     DD(BU,64), 0
+TWM     DD(BU,64), 0
+HSH     DD(BU,64), 0
+TWK     DD(BU,64), 0
+UNGF    DD(BU,64), 0
+EOFF    DD(BU,64), 0
+RETF    DD(BU,64), 0
+ERRM    DD(BU,64), 0
+TRCF    DD(BU,64), 0
+NSGN    DD(BU,64), 0
+NPT     DD(BU,64), 0
+NOVF    DD(BU,64), 0
+TW1     DR(BU,64), (1)
+TW2     DR(BU,64), (1)
+TW3     DR(BU,64), (1)
+FREE    DR(BU,64), (1)
+BUMP    DR(BU,64), (1)
+MSB     DR(BU,64), (1)
+ERRSP   DR(BU,64), (1)
+OPOS    DR(BU,64), (1)
+OSV     DR(BU,64), (1)
+NWSV    DR(BU,64), (1)
+CDCOL   DR(BU,64), (1)
+CDPOS   DR(BU,64), (1)
+CH      DR(BU,64), (1)
+CHD     DR(BU,64), (1)
+OCH     DR(BU,64), (1)
+DIG     DR(BU,64), (2)
+EXPN    DR(BU,64), (1)
+NVAL    DR(BU,64), (1)
+NOCT    DR(BU,64), (1)
+NDIG    DR(BU,64), (1)
+NTMP    DR(BU,64), (1)
+FTA     DR(BU,64), (1)
+FTB     DR(BU,64), (1)
+FTC     DR(BU,64), (1)
+NB      DR(BU,64), (5)
+ABUF    DR(BU,64), (20)
+CARD    DR(BU,64), (15)
+OLINE   DR(BU,64), (17)
+OLIM    SYN, OLINE+15.0          ! 119 characters a line
+ROOTS   SYN, $                   ! what the garbage collector starts from
+ALIST   DR(BU,64), (1)           ! the a-list a SUBR was called with
+RETV    DR(BU,64), (1)
+DFN     DR(BU,64), (1)
+DARG    DR(BU,64), (1)
+DVAL    DR(BU,64), (1)
+TRCA    DR(BU,64), (1)
+TRCB    DR(BU,64), (1)
+BKT     DR(BU,64), (64)
+SAVX    DR(BU,64), (16)
+ROOTE   SYN, $
+CTAB    DR(BU,64), (512)
+MBITS   DR(BU,64), (1200)
+MBITE   SYN, $
+PDL     DR(BU,64), (4096)
+PDLE    SYN, PDL+3700.0
+PDLX    SYN, PDL+4090.0
+        SLC, (8)22000.0
+        DR(BU,64), (61440)
+OUTB    SYN, (8)220000.0         ! without MCP only
+INB     SYN, (8)200000.0
+        END, START

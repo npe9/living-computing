@@ -1,0 +1,40 @@
+--- a/src/io.rs
++++ b/src/io.rs
+@@ -261,6 +261,20 @@
+                 (TAPE, 0o16 | 0o36 | 0o37 | 0o56 | 0o57 | 0o156 | 0o157) => cw.put(CW_EOP, cw.get(CW_EOP) || !seop),
+                 (TAPE, 0o117) => { cw.put(CW_SEOP, true); start(true, pos, 1, false, true); }
+                 (TAPE, 0o77) => { cw.put(CW_SEOP, true); start(false, pos, 1 << 18, true, false); }
++                (TAPE, 0o76) => {
++                    // SPACE BLOCK (Reference Manual p.132).  A reel image has no
++                    // gaps, so a block is taken to be all the words before the
++                    // next tape mark, which is right for a one-block file (a
++                    // label); a tape mark is a block itself: EE and EOP.
++                    let r = self.io.reel();
++                    if pos < r.img.len() && r.img[pos] == TAPE_MARK {
++                        r.pos = pos + 1;
++                        cw.put(CW_EE, true);
++                    } else {
++                        r.pos = r.img[pos.min(r.img.len())..].iter().position(|w| *w == TAPE_MARK).map_or(r.img.len(), |n| pos + n);
++                    }
++                    if !seop { cw.put(CW_EOP, true); }
++                }
+                 (TAPE, 0o176) => {
+                     if pos == 0 { cw.put(CW_EPGK, true); } else { self.io.reel().pos -= 1; }
+                     if !seop { cw.put(CW_EOP, true); }
+@@ -398,6 +412,16 @@
+                     _ => { self.io.reader_pos = x.at + 1; self.io.reader[x.at] }
+                 };
+                 mark = x.dev == TAPE && !x.skip && v == TAPE_MARK;
++                if x.dev == TAPE && v == TAPE_MARK && !x.until_mark && x.ipl.is_none() {
++                    // A tape mark ends a READ: EE, with EOP unless the READ is
++                    // of multiple records; nothing is sent to storage and the
++                    // control word is not modified (Reference Manual p.135).
++                    cw.put(CW_EE, true);
++                    if !x.seop && !cw.get(MULTIPLE) { cw.put(CW_EOP, true); }
++                    cw.put(CW_SEOP, false);
++                    self.io.cw[TAPE] = cw;
++                    return Ok(());
++                }
+                 if (!x.skip || x.dev == DISK) && !x.until_mark {
+                     // p.126, p.35: the load's own store into word 4 keeps its data.
+                     if x.ipl.is_some() { self.load(x.mem, v) } else { self.write(x.mem, v) }

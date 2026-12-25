@@ -10605,6 +10605,50 @@ run "The interruption mechanism (fire, one instruction, return)" ./run_program.s
 # interruption arriving before the counter's own next instruction, which
 # is p.48's programming note in one block.
 
+run "SSIP, the whole listing (ja_ua1_ssip, encoding)" python3 verify_ssip_listing.py
+# JA UA1, the supervisor of the I-Box and floating-point diagnostics, PDF
+# pp.9-52: 1,318 rows of IBM's printed machine code, 0 differing at the first
+# assembly.  decks/ssip.strap; docs/diagnostic_system.md.
+run "SSIP runs JB AF1C F200-F202 and types its messages" python3 check_ssip_run.py
+# IBM's floating-point routines under IBM's supervisor instead of the decks'
+# stand-ins; the typewriter's lines against the write-up's formats.  About 5,000
+# instructions a run, ten runs; --long adds 0.6 M (switch 34, the error count).
+# Two FINDING lines are expected: docs/model_vs_manual.md cases 14 and 15.
+# Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+rm -f "$BSV_DIR"/StretchSsipRunTb.bsv
+run "KA UL1, the loader and tape write utility, whole listing (encoding)" python3 verify_ul1_listing.py
+# IBM's own card loader for the diagnostics, 432 rows, 0 differing.
+run "KA UL1 loads a punched deck, writes an IPL tape; the tape is IPLed" python3 check_ul1_tape.py
+# decks/ul1.strap reads 158 cards of SSIP and JB AF1C F200-F202 as STRAP II's
+# absolute punch makes them, writes 8,725 words, and INITIAL PROGRAM LOAD from that
+# reel runs the program again.  About 80,000 instructions a run, four runs.
+# One FINDING line is expected.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+rm -f "$BSV_DIR"/StretchUl1TapeTb.bsv
+run "JA UC1A, maintenance tape control and TP LD1, whole listing (encoding)" python3 verify_uc1a_listing.py
+# 450 rows, 0 differing.
+run "TP LD1 makes a maintenance tape; its control routine runs SSIP and JB AF1C from it" python3 check_uc1a_tape.py
+# IBM's four programs together: decks/uc1a.strap writes SSIP and F200-F202 on a
+# reel, 6,365 words compared, and the control routine at the head of each record
+# loads and runs them in turn.  The bench refills the reader 192 times.  One
+# FINDING line is expected (docs/model_vs_manual.md case 16; the stand-ins for cases
+# 14 and 17 are in the header).  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+run "KA UA1, the DCP's start-up and supervision, 46 pages of the listing (encoding)" python3 verify_dcp_start_listing.py
+# decks/dcp_start.strap: 1,640 rows, 0 differing.
+run "KA UA1, the DCP starts: control halts, machine tables, storage size, channel probe" python3 check_dcp_start.py
+# IBM's code from EDCP1 to the card loader, with the C cards of the write-up's own
+# example, for five machines, and with channels 32-35 probed.  Runs of about 1,100 to
+# 1,700 instructions, and three of 100,000 to 200,000 (the halt's loop, two FINDINGs).
+# Two FINDING lines are expected (docs/model_vs_manual.md cases 9 and 18).  Run on
+# the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
+run "KA UA1, the DCP starts a program, supervises three passes, ends it" python3 check_dcp_run.py
+# IBM's F1C, F2-F6, G1 and G2 around a two-block program of OURS: headings, pass counts,
+# check-sum and continuity failures, an interruption.  The print routines are not
+# transcribed; stand-ins note what they are asked for.  Four runs of about 2,100 to
+# 2,600 instructions.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
 # supervisor.  Its listing is PDF pp.7-52, 1-up fanfold with NO printed
@@ -11914,10 +11958,10 @@ run "FP compare block (jb_af1c F202G KR range on the model)" ./run_program.sh ..
 # (PDF pp.8-53): F200, F201, F202A-F whole, F202G1-10, F202H-K, F203, F204A
 # and F211A5-6, 2,183 half-word or full-word rows, all bit-exact against the printed code.  The
 # routines run into one another as in the listing, through a stand-in for
-# SSIP's SSW return.  F202G1-10 IS AN ENCODING CHECK ONLY: its G7 is IBM's own
-# test that KR turns AH OFF when the accumulator is low (Reference Manual
-# printed p.92), which the model does not do, so the run fails until that is
-# fixed (docs/model_vs_manual.md 1).  Passed on the functional emulator
+# SSIP's SSW return.  F202G1-10's G7 is IBM's own test that KR turns AH OFF when
+# the accumulator is low (Reference Manual printed p.92): it stopped the run
+# until that was fixed, 2026-12-25 (docs/model_vs_manual.md 1; mvm_kr_ah is the
+# same rule worked by hand from the page).  Passed on the functional emulator
 # (stretch/emu) 2026-12-24, not yet run on the Bluespec model.  INJECTION
 # RECORD: the verify scripts' headers.
 run "FP load test jb_af1c F200 (encoding)" python3 verify_fp_load_f200_listing.py
@@ -11929,17 +11973,24 @@ run "FP add arithmetic, ranges and signs jb_af1c F201A-B (on the model)" ./run_p
 run "FP compare tests jb_af1c F202A-F (encoding)" python3 verify_fp_compare_f202a_f_listing.py
 run "FP compare tests jb_af1c F202A-F (on the model)" ./run_program.sh ../decks/fp_compare_f202a_f.strap StretchFpCmpAFTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202a_f.strap").read()).symtab["PASS"]//32)')"
-run "FP compare for range jb_af1c F202G1-10 (encoding; the run awaits the KR fix)" python3 verify_fp_compare_f202g1_10_listing.py
+run "FP compare for range jb_af1c F202G1-10 (encoding)" python3 verify_fp_compare_f202g1_10_listing.py
+run "FP compare for range jb_af1c F202G1-10 (on the model)" ./run_program.sh ../decks/fp_compare_f202g1_10.strap StretchFpCmpG1Tb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202g1_10.strap").read()).symtab["PASS"]//32)')"
+run "FP compare for range turns AH off when low (Ref. Manual pp.91-92)" ./run_program.sh ../decks/mvm_kr_ah.strap StretchMvmKrAhTb \
+    W4300:2240=4 W4301:2241=2 W4302:2242=2 W4303:2243=1 W4304:2244=1 W4305:2245=2
+run "FP store root keeps an exponent of minus zero (IBM's random root test, pass 5945's radicand)" ./run_program.sh ../decks/fp_srt_minus_zero.strap StretchFpSrtMzTb \
+    R1:2240=0x001E76773AB484E0 R2:2241=0x000E76773AB484E0
 run "FP compare for range tests jb_af1c F202H-K (encoding)" python3 verify_fp_compare_f202h_k_listing.py
 run "FP compare for range tests jb_af1c F202H-K (on the model)" ./run_program.sh ../decks/fp_compare_f202h_k.strap StretchFpCmpHKTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202h_k.strap").read()).symtab["PASS"]//32)')"
 run "FP add registers, indicators and zero sums jb_af1c F201C-E (encoding)" python3 verify_fp_add_f201c_e_listing.py
 run "FP add registers, indicators and zero sums jb_af1c F201C-E (on the model)" ./run_program.sh ../decks/fp_add_f201c_e.strap StretchFpAddCETb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_add_f201c_e.strap").read()).symtab["PASS"]//32)')"
-# F204A whole is an encoding check only too: A9 wants the ACCUMULATOR operand
-# stored when both are XFN with equal exponents (p.87), and the model stores the
-# other (docs/model_vs_manual.md 12).
-run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (encoding; the run awaits the tie fix)" python3 verify_fp_arith_f204a1_9_listing.py
+# F204A's A9 wants the ACCUMULATOR operand stored when both are XFN with equal
+# exponents (p.87); it stopped the run until 2026-12-25 (docs/model_vs_manual.md 12).
+run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (encoding)" python3 verify_fp_arith_f204a1_9_listing.py
+run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (on the model)" ./run_program.sh ../decks/fp_arith_f204a1_9.strap StretchFpMemA19Tb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f204a1_9.strap").read()).symtab["PASS"]//32)')"
 run "FP store low order, negative exponents, jb_af1c F211A5-6 (encoding)" python3 verify_fp_arith_f211a5_6_listing.py
 run "FP store low order, negative exponents, jb_af1c F211A5-6 (on the model)" ./run_program.sh ../decks/fp_arith_f211a5_6.strap StretchFpSloA56Tb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f211a5_6.strap").read()).symtab["PASS"]//32)')"
@@ -18278,6 +18329,16 @@ rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
 run "FORTRAN IV library: EXP SIN COS TANH and ** (decks/fortran_lib)" python3 check_fortran_lib_math.py
 rm -f "$BSV_DIR"/StretchFortranLibMathTb.bsv
 
+# LISP 1.5 for the 7030 (docs/lisp7030.md): decks/lisp7030.strap, a new
+# interpreter written in 2026 from the LISP 1.5 Programmer's Manual, NOT
+# MITRE's.  Run without MCP on cards laid in storage: 144 doublets, the error
+# numbers, a theorem prover, a differentiator, and the prover again in 3000 cells
+# so that the garbage collector runs.  Five runs, about 3 million instructions
+# in all.  --long and --mcp (the emulator only) do more.  INJECTION RECORD: the
+# test's header.  Not yet run on the Bluespec model.
+run "LISP 1.5 for the 7030 (decks/lisp7030.strap)" python3 check_lisp7030.py
+rm -f "$BSV_DIR"/StretchLisp7030Tb.bsv
+
 # What the printed runs pin about library routines nobody holds (host only):
 # NECKLACE's 12 POWERs are a cubic spline of its data (SPLIN1, SPLIN2), and
 # BI-CHI's RANGE OVERFLOW lines are one for each GRF call with a point out of
@@ -18388,6 +18449,21 @@ if [ "${DTIC_LONG:-0}" = 1 ]; then
   run "DTIC user program: IMSCAT, AD0685715, FORTRAN and STRAP, its printed matrices" python3 check_dtic_imscat.py
 fi
 rm -f "$BSV_DIR"/StretchDtic*Tb.bsv
+
+# THE 1401 SUPPORT PROGRAMS of the 7030 system, RECONSTRUCTED (docs/p1401.md):
+# Tape Labeling, SPI I and II, SPO, Symbolic Update, as executable
+# specifications in strap/p1401/, against C22-6728-1 pp.224-228, 250-259 and
+# C22-6678-1 pp.11, 39-40.  Pure Python, under a second.  The run of IBM's MCP
+# from a tape they make (--mcp) is on the functional emulator only and is not
+# here: the model reads a tape mark as data.  INJECTION RECORD: the header.
+run "1401 programs: the tapes, paper and cards of the five specifications" python3 check_p1401.py
+# THE SAME AS 1401 PROGRAMS (decks/p1401, OURS), assembled, loaded from their own
+# decks and run on a 1401 emulator (emu1401/, Rust, no dependencies): 53 runs and
+# 330 random ones equal to the specifications in paper, cards, stops and tapes.
+# INJECTION RECORD: the header.
+if command -v cargo >/dev/null; then
+  run "1401 programs: decks/p1401 on the 1401 emulator, against the specifications" python3 check_p1401_machine.py
+fi
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --
