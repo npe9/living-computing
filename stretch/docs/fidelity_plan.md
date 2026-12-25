@@ -3760,6 +3760,18 @@ injections are at each deck's line in `tests/run_tests.sh`.
 | p.51 item (d); IF beside EXE | **built**: `subjectStops`, `exeAlerts`; p.51 (PDF 54), p.52's SIC + CBR example. `decks/ex_subject_alerts.strap`. A main-program SIC whose own address is uninstalled is still not AD |
 | The stale IF comment | done |
 
+Seen while building A13 and NOT built, beside the residuals in the table
+(reported by the A13 agent, no deck yet):
+- a main-program instruction at a protected location, with IF masked, is
+  not suppressed;
+- the second word of a subject instruction that straddles two words is
+  not monitored.
+
+One of A13's 26 injections is not caught: an interruption instruction
+that leaves a recovery point behind (nothing is prepared behind it). The
+other 25 were caught on an instrumented copy made before the last timing
+and deck edits; they were not repeated on the merged tree.
+
 ## The board: the model must also FIT (added 2026-11-24)
 
 The project's target is the ULX3S-85F (`fpga_feasibility.md`), and this

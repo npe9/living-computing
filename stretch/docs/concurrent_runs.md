@@ -132,3 +132,14 @@ the lasting value of it:
   (`*** SECTION FAILED (exit N): <name> ***`) and the epilogue prints
   a `*** FAILING SECTIONS ***` list.  Finding the three FP sections by
   hand took a dozen greps.
+
+## The suite in parts -- 2026-12-25
+
+`tests/suite_parallel.sh PREFIX [N]` runs the whole suite in N parts
+(default 4), each in its own copy of `stretch/` with its own build
+directory and tape, and merges one log in `run_tests.sh`'s order.
+Measured on batch70: 1,257 sections in 2 h 41 m with 4 parts, against
+5 h 25 m serial (A13's a13b run, 1,256 sections), with every
+`HALTREPORT_ALL` line identical to the serial log's. The tree must be
+committed first. `PREFIX.times` lists the sections by duration; the
+longest single one took 49 minutes, which bounds any split.
