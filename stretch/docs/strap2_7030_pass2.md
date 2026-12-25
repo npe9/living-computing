@@ -11,44 +11,82 @@ yet run on the Bluespec model.**
 
 ## The join
 
-Pass 2 reuses section 0 as it stands. `tests/check_strap2_7030_p2_lib.py`
-joins, in this order:
+`strap/strap2/join7030.py` puts `strap2_7030_pass2.strap` into
+`strap2_7030.strap`, after Pass 1's cells and before the operation tables at
+their fixed origin. Run by itself it writes the whole deck. CHOSEN: both passes
+are in core at once, where p.174 has SCSTRAP2 overlay sections A1 and 1. The
+joined program ends at word 42340 octal, below the tables at 77570.
 
-1. sections 0 and A0: `strap2_7030.strap` from its first line to the banner of
-   section A1;
-2. `strap2_7030_pass2.strap`;
-3. the test's driver;
-4. the OPTAB block (the operation tables) of `strap2_7030.strap`, between its
-   markers, at its own fixed origin.
+- `STRAP2` (`SIC, S2LK; B, STRAP2`) is a whole assembly: PASS1, UITER, Pass 2a,
+  UITER, Pass 2b. The caller sets PASS1's areas (`strap2_7030.md`, "The interface
+  at the end of Pass 1") and CDST and CDLIM, the card file's.
+- VALUE, ERR and SYMCB are in sections 0 and A0 of the first file, "common to both
+  passes" (p.174). Pass 1 calls VALUE for a dds field and for MULTI's Box 13.
+- UITER passes by $00, whose two data are Pass 2's counters: VALUE has those in
+  VABSC and VSYMC (CHOSEN).
+- The binary stream holds one unit's records (OSBUF, 1,000 words, CHOSEN). The
+  cell OSKP keeps every unit's, for the tests that compare phase by phase.
 
-So TABMAN, ERROR, AUVTAB and the tables are Pass 1's, at Pass 1's addresses. Run
-by itself, the library checks that, name by name and word by word.
+`tests/check_strap2_7030_join.py` runs the whole program.
+`tests/check_strap2_7030_p2_*.py` run the same program from UITER on, over the
+HOST's Pass 1 written out in the 7030's form (the library's header lists the
+fields that differ), so that a fault is found in its phase.
 
-- `GFKEY`: section A0's SYSCB names this cell of section A1. Pass 2 defines a
-  cell of the name so that A0 assembles; it does not use SYSCB.
-- `SYMCB`, the symbol table's control block, is in Pass 1's section A1, which
-  Pass 2 overlays. Pass 2 has its own cell, filled by the hand-off. CHOSEN;
-  it should move to section A0 when the overlay is written.
-- `OPIBI`: no op index exists for the branches on indicator (MIBA, p.94, is not
-  written, and the generated tables leave the family out, p.22). Pass 2 defines
-  one. CHOSEN; it belongs beside OPIVFL in the generated block, where MIBA
-  can name it.
+## The disk
 
-## The hand-off from Pass 1
+Read in the ink 2026-12-24: pp.8-12, 89-91 (INTOUT, chart IO), 138 and 143
+(INTIN). COMREC says where each file is, as pp.9-10 lay it out.
 
-Until the overlay is written the test stands in for it. Pass 1 is the host's:
-its symbol table is laid at the deck's addresses, and its units are written out
-in the 7030's form. The library's header lists the fields that differ (ZIOPX,
-ZIOTPT, ZILBO of an ambiguous op, the control word).
+- **DSKIO is a stand-in for MCP** (CHOSEN): it drives channel 0 itself with LOCATE,
+  READ or WRITE, and COPY CONTROL WORD (Reference Manual pp.157-162). IBM's STRAP
+  II asked MCP, and went on while the disk worked. Here each operation is complete
+  before the next step, so the interrupt counters of the charts have nothing to
+  do. A status of program check, unit check or end exception halts 22. Arc numbers
+  are absolute (COMREC's are relative).
+- **The unit files.** Three buffers A, B and C lie one after another. INTOUT writes
+  each as it is filled and flags bit 25 of the last control word in it. A unit may
+  lie across two buffers. When C has no room the next unit starts in A. "A unit
+  occupies the same area each time it is in memory" (p.12), so the addresses that
+  a DD, a DR or a PUNID keeps in its own unit still hold. Pass 2a reads COMREC word
+  11's file and writes word 12's, and Pass 2b reads that one.
+  - CHOSEN: C must have 1,200 words left (IBROOM), where IBM's Box 4 asks for ten
+    and has IOFULL move a unit that runs out. So no unit is ever moved, and
+    IOFULL is not written. A unit longer than a buffer halts 18.
+  - CHOSEN: a buffer is 8 arcs (IBSAR), and a file goes toward arc zero a buffer
+    at a time (Fig. 2 draws the direction only).
+  - CHOSEN: an arc of 0 in COMREC word 11 keeps the units in core, as before.
+- **The input** (word 8, unit 11) and **the binary cards** (word 10, unit 11) are arcs
+  with p.10's index word, a dummy word and the records. 51 IQS cards of ten words,
+  or 34 binary cards of fifteen, fill an arc exactly. CHOSEN: the input has the
+  output's format, since p.9 gives none; the binary arcs follow one another, as no
+  listing goes between them yet.
+- NOT WRITTEN: the overlay (SCSTRAP2 over sections A1 and 1). It is not needed for
+  room: the program, the tables, the buffers and the symbol table of its own
+  source take 72,288 words of 98,304. The name file (GNLOAD) waits for the listing.
 
-Cells: SYMCB; AUVTAB; P2UN the first unit; VSTKA, VSTKLM the push list; MSLA,
-MSGP, MSLLM the message list. CHOSEN: the buffers (section A3) start at word
-110000 octal, above the tables.
+## Self-hosting
+
+`python3 check_strap2_7030_disk.py SELF`, on the emulator:
+
+1. The program, assembled by the host, assembles its own source (13,589 cards with
+   the test's driver, comment cards left out as in every deck). It punches 921
+   cards, equal in every column to the host STRAP II's.
+2. Read back by the card format, those cards hold the 19,326 words of the program
+   that made them.
+3. The program loaded from its own cards assembles five sample decks to the host's
+   cards, p.48's among them against IBM's printed code, and
+4. its own source again, to the same 921 cards.
+
+Self-hosting shows that the program is consistent with the host it was written
+from. It is not evidence about IBM's STRAP II. The loading is done by the test
+(`check_strap2_punch.py`'s `decode_and_load`), not by a 7030 loader.
 
 ## Messages
 
-CHOSEN, until ERR, ERRNUM and ERRPRT (pp.37-38) are written: MSG puts a word in
-a list for each message, the unit's address and the number.
+MSG gives the number to ERRPUT (pp.37-38): one list for both passes, by the
+unit's number, which Pass 2 counts in UNITC as Pass 1 does. MSG1T gives a
+message once for a unit, since 2a and 2b meet an expression twice. ERRNUM and
+ERRPRT are not written.
 
 ## VALUE (step 5)
 
@@ -101,7 +139,8 @@ Read in the ink 2026-12-24: chart RD p.54 and pp.55-60, 135-137, 32-36, 175.
 - All of a unit's fields are evaluated before the first is inserted. CHOSEN: the
   convention dds may be the first field's symbol's.
 - **Zifall** follows p.140: on, a unit is finished, and Pass 2b does not decode it
-  again. A unit not complete in Pass 2a keeps its skeleton. A message from DECODE
+  again. CHOSEN: Pass 2a does not test it (Box 1), because MAIN leaves it on in
+  a unit with no address field, whose dds is still to be put in. A unit not complete in Pass 2a keeps its skeleton. A message from DECODE
   or INSERT waits until the unit is complete or it is Pass 2b.
 - An ambiguous op is settled in Pass 2a even if its values are not known: its
   op index and skeleton go into the unit.
@@ -140,62 +179,82 @@ with its own page citations and CHOSENs, is followed card by card.
 - Column 2, "12 bits of $TC", is the cell PCLOK, set by the hand-off (0 in the
   tests).
 - PUNID: the unit's Ziotpt value field locates the eight A8 characters (p.27).
-- NOT WRITTEN: the control cards (TYPE,GO; LIM; IOD; REEL), which want NMCP and the
-  name file, and PUNREL's cards.
-
-## What Pass 2 needs of Pass 1
-
-1. **A DDI must be told from a DD.** MQDD Box 3 stores the data's place in Ziotpt
-   bits 32-56, over the pseudo-op's number, and Zifdd is on for both. Pass 2 reads
-   Ziotpt bit 28 as "a DDI". CHOSEN; Pass 1 has to set it.
-2. **MIBA** has to put OPIBI's address in a branch on indicator's Ziopx.
-3. SYMCB and AUVTAB as they stand, the first unit's address, and bit 26 on in the
-   control word of the last unit (Fig. 20 p.189).
+- **The control cards** (NMCP, chart EA p.147, p.148; C22-6678-1 pp.8-10, read in the
+  ink 2026-12-24): `B` and `TYPE,GO` from column 10; `LIM,n1,n2`; each IOD as
+  submitted with its reference number in columns 63-66 and its exit's word in 67-72,
+  left blank if there is none (p.148); each REEL. They go out at their own units,
+  ahead of the binary card in process. CHOSEN: LIM's n1 is the lowest origin card's
+  origin, known only at the end, so the second card of the file is filled in then
+  (on the disk its arc is read again and rewritten). The name comes from the
+  dictionary's entry for the unit's vle. NOT WRITTEN: TYPE,GO,FORTRAN.
+- NOT WRITTEN: PUNREL's cards, and the symbol cards of PUNSYM, PUNALL and PUNSYN
+  (halt 227; the host passes them by without a word).
 
 ## Findings
 
-- **The host stops on a legal program.** `symtab.py` refuses an ADDORD once
-  ADDUNO has made a special symbol. An undefined symbol first met in Pass 2a
-  after a DD of unknown length is such an ADDORD. p.48 gives the outcome (the
-  entry is added by ADDUNO, and the error exit taken), and the 7030 TABMAN does
-  that. OPEN for the host; the tests use a table that follows p.48.
-- **The host stops on a bare immediate op**: `LI,5` is compiled as (BU,64,8), and
-  then refused for the bits below the top 24. p.140 says (BU,24,8). OPEN for the
-  host.
+- **Fixed in the host, 2026-12-24.** Each made the host stop, or punch wrongly,
+  where the page says what to do:
+  - an undefined symbol first met in Pass 2a after a special symbol was made: p.48,
+    ADDORD on the unordered table adds the entry by ADDUNO (`symtab.py`);
+  - a bare immediate op, `LI,5`: p.140 Box 5 rule 3, (BU,24,8) (`pass2.py`);
+  - a DR whose symbolic field length is not known in Pass 2a: p.34, a special
+    symbol, as a DD's (`pass2.py`). CHOSEN: the length's expression stands after
+    the dimensions' as one more factor. An unknown byte size does not matter to it;
+  - an IOD with no exit had 000000 in columns 67-72: p.148 leaves them blank;
+  - TYPE,GO and LIM stood at column 11: C22-6678-1 p.8 draws LIM at 10.
+  `check_strap2_7030_join.py`'s CONTROL and LATER hold them, against values worked by
+  hand, on both programs.
 - **The host punches far too much for an EXT of a DD.** `pass2.py` compiles the
   DD at location 0 and notes it as printed there, so `_punch_unit` punches every
   bit from 0 to the counter. OPEN for the host; no deck in the corpus has one.
 - **ZOFPU is never on in the generated tables.** `optab7030.py` reads
   `fp_default_u` off the entry, and `optable.py` never sets it. DECODE does not
   need it, because the skeleton of E and E+I has the bit on.
-- **The host stops on a DR whose symbolic field length is not known in Pass
-  2a** (`Unresolved`). p.34 gives it a special symbol, as it does a DD. OPEN for
-  the host.
 - Neither assembler of this repository gives message 117, "ONLY K FIELD ALLOW."
   (p.178): `BB,X,Y($15)` assembles, with the register cut to one bit.
 
 ## Not written (each halts with its own code; the deck's header lists them)
 
 The relocation pseudo-ops (PUNREL and the rest, 210); an EXT whose parameters are
-not known in Pass 2a (211); a DR whose symbolic field length is not known in Pass
-2a (213); a DDI in a floating mode, or with an alphabetic or negative datum (214).
+not known in Pass 2a (211); a negative dimension (213); the symbol cards (227); a DDI in a floating mode, or with an alphabetic or negative datum (214).
 
 Not written, and NOT halted on, because the binary cards do not show it: the
-listing, the error routine (messages are only recorded), PUNSYM, SEM, REM, NUNDSY,
-and the control cards.
+listing, ERRPRT (messages are only recorded), SEM, REM and NUNDSY.
 
-**Next step**, in this order: the control cards; then the listing (OPLIST, OEDIT, NAMEIN,
-NUNDSY, ERRPRT) against `strap2/listing.py`; then the relocation pseudo-ops.
+**Next step**, in this order: the relocation pseudo-ops (PUNREL and the rest,
+against `strap2/punch.py`), whose parts are below; then the listing (GNLOAD, NAMEIN, OPLIST, OEDIT, NUNDSY,
+ERRPRT) against `strap2/listing.py` and p.48's printed page.
+
+**What relocation needs**, from reading the host (nothing of it is written here):
+- Pass 1: the symbol entries of COMBLOCK and SLCRCOM. The PUNREL bit is settled
+  by whether PUNREL comes before any statement that takes a location (p.33: the
+  counter then starts at 0, cell P2ORG).
+- VALUE: VOLC counts the lone `$` only. It has to add a symbol's own count: 1 for a
+  label, a SYN's by its expression, 0 for a DDI (`value.py` symbol_lc); and to
+  carry the common the counted symbol is in (Zstcom, Zstcon, p.185).
+- INSERT: for each field with a count of 1, the half word and the side (`pass2.py`
+  RELOC_AT); a count over 1 is message 123.
+- The punch: relocatable data and instruction cards, the ORIGIN card, the FORTRAN
+  program, common definition and branch cards (pp.183, 186-188). MCP's own loader
+  (`tests/run_loader_deck.sh rel`, `fortran`, `bss`) can then be given cards the
+  7030 STRAP II punched, where it now gets the host's.
 
 ## Measured, on the emulator, 2026-12-24
 
 Agreement with the host is agreement with the specification this was written
 from, not with IBM. Only the p.48 row below has an oracle of IBM's.
 
-All through the host's Pass 1 and this Pass 2, against the host's Pass 2. "Decks" are
-the 904 of `decks/*.strap`, this file among them.
-
 | command (from `stretch/tests`) | result |
+|---|---|
+| `python3 check_strap2_7030_join.py ALL` | the WHOLE program, cards in and binary cards out, against the host: 922 of 924 decks equal in every column of 7,657 cards, the units' error flags and the messages (64,665 units, 388M instructions, the most 13.3M). op_ad_indicators differs (it writes CMI0000; IBM prints CM0000I). `strap2_7030.strap` does not fit in core |
+| `python3 check_strap2_7030_join.py DISK=3 ALL` | the same with the input, the units and the cards on the disk, three arcs a buffer: 923 of 924 decks equal, `strap2_7030.strap` among them (74,623 units, 8,341 cards with the control cards, 554M instructions); op_ad_indicators as above |
+| `../emu/with_emu.sh check_strap2_7030_disk.py` | 467 cards on the disk, 467 units in 5 buffers, 93 cards; 3.9M instructions |
+| `../emu/with_emu.sh check_strap2_7030_join.py` | C22-6678-1 p.48: IBM's 60 printed rows of machine code, read off the cards the 7030 punched, and nine symbols; 335,157 instructions |
+
+The rows below are Pass 2 alone, over the host's Pass 1, measured before the join
+on the 904 decks of the time.
+
+| command | result |
 |---|---|
 | `python3 check_strap2_7030_p2_value.py ALL` | 902 decks in three states of the table, 188,139 expressions: no difference. The two longest did not fit the test's buffers |
 | `python3 check_strap2_7030_p2_decks.py ALL` | 903 of 904 decks, 64,686 units and 5,685 cards: no difference in the table, the counters, the flags, the binary, the cards or the messages. The other, `strap2_7030.strap` (6,652 units), does not fit: its units want 63,775 words and the model has 96K in all (IBM's were on the disk) |

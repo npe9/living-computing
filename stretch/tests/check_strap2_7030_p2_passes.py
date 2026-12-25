@@ -76,7 +76,7 @@ from check_strap2_7030_p2_lib import O, T, U, check
 
 MODULE = "StretchStrap2x7030P2PassesTb"
 STEPS = 20_000_000
-DRIVER = "P2GO    B, UITER\n"
+DRIVER = "P2GO    SIC, S2LK\n        B, UITER\n        BEW, $\n"
 # where a phase ends, and the routine the deck is stopped at
 PHASES = {"uiter1": ("NPS2    LI(BU,1), 1\n", "NPS2    BEW, $\n        LI(BU,1), 1\n"),
           "2a": ("NGEOF   BZB, NP2IND, NPS2B\n",
@@ -120,16 +120,6 @@ class Host(L.Pass2):
         super().__init__(p1)
         self.hilo = HiLo(p1.st)
         self.out = {}
-
-    def _establish(self, unit, e, dds, fields, explicit, final=True):
-        """p.140 Box 5 rule 3: "If op is clearly variable field length and an
-        immediate, it is compiled as (BU, 24, 8)."  The host gives 64 (OPEN for
-        the host: it stops on LI,5)."""
-        out, got = super()._establish(unit, e, dds, fields, explicit, final)
-        if dds is None and out.immediate and got == ("BU", 0, 8) and \
-                not (fields and fields[0].dds is not None):
-            got = ("BU", 24, 8)
-        return out, got
 
     def _punch_unit(self, unit, before):
         """What this unit put out: its printed record, and the bits from where
@@ -190,7 +180,7 @@ def cards_of(mem, lay):
 def compare_cards(p2, mem, lay):
     if p2.punch.unwritten:
         return []
-    want, got = p2.punch.images(), cards_of(mem, lay)
+    want, got = p2.punch.deck_images(), cards_of(mem, lay)
     for k, (g, w) in enumerate(zip(got, want)):
         if g != w:
             c = [i + 1 for i in range(80) if g[i] != w[i]]
@@ -290,7 +280,8 @@ def compare_units(p2, h, mem, phase):
 
 
 def messages(p2, h, n0):
-    return sorted((h.at.get(un, 0), n) for n, _t, un, _f in p2.msg.items[n0:])
+    order = {u: k for k, u in enumerate(h.at)}
+    return sorted((order.get(un, len(order)), n) for n, _t, un, _f in p2.msg.items[n0:])
 
 
 def compare(cards, phase, asm, runner, lay=None):
@@ -310,7 +301,7 @@ def compare(cards, phase, asm, runner, lay=None):
     if phase == "2b":
         bad += compare_out(p2, h, mem, lay)[:6]
         bad += compare_cards(p2, mem, lay)
-    got = sorted((w >> 40, w >> 32 & 255) for w in L.message_words(mem, lay))
+    got = sorted(L.message_list(mem, lay))
     want = messages(p2, h, n0)
     if phase == "2b" and got != want or phase != "2b" and not set(want) <= set(got):
         bad.append(("messages", got[:8], want[:8]))

@@ -227,6 +227,8 @@ def main():
                                                     w2 & ~LOCMASK, 0], "", ["0"], ib=ib0)
         if n == "IOD":                              # MIOD Boxes 10, 15: the first
             g_unit[3] |= 1 << 39
+        if n == "DDI":                              # CHOSEN (MQDD): Ziotpt.28
+            g_unit[6] |= 1 << 35
         got = (status(recs[k]), bop, w5, w6, r5 >> 40)
         # since 4d-ii's numeric DD, MQDD sets ZIOTPT.25 and .32 (Box 3)
         want = (g_st, O.name_word(n), g_unit[5], g_unit[6], g_loc << 6)

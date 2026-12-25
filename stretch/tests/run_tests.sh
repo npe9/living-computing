@@ -1802,7 +1802,7 @@ run "The 7030 STRAP II on the model: MAIN Boxes 2-24, every op name's fixed form
 run "The 7030 STRAP II on the model: MAIN Boxes 25-26, every op name with secondaries and data descriptions, against the tables and the host Pass 1 (step 4b-ii)" python3 check_strap2_7030_main2.py
 run "The 7030 STRAP II on the model: MAIN Boxes 27-39, the address fields (GETFLD at bit offsets, the fill limit, message 40, Fiod, MCP and pseudo-ops), against the host Pass 1 (step 4b-iii)" python3 check_strap2_7030_main3.py
 run "The 7030 STRAP II on the model: MAIN Boxes 40-53, the symbol entry (ADDORD through the 7030 TABMAN, MULTI, the dds look-up), its symbol table against the host's bit for bit (step 4c)" python3 check_strap2_7030_main4.py
-run "The 7030 STRAP II on the model: MAIN's SYN route (chart AE, MQS chart DE, MULTI's legal case), its symbol table against the host's bit for bit, and the MULTI halt 15 (step 4d)" python3 check_strap2_7030_main5.py
+run "The 7030 STRAP II on the model: MAIN's SYN route (chart AE, MQS chart DE, MULTI's legal case), its symbol table against the host's bit for bit, and p.127's example (step 4d)" python3 check_strap2_7030_main5.py
 run "The 7030 STRAP II on the model: MAIN's alphabetic DD route (Box 11's entry mode, chart AE Boxes 63-64, MQDD Boxes 1-5, MQDALF), against the pages and the host Pass 1, its symbol table bit for bit (step 4d-ii)" python3 check_strap2_7030_main6.py
 run "The 7030 STRAP II on the model: MAIN's numeric DD route (MQDD Boxes 6-37, MQDEMB, MQDNUM and DNUM for an integer, MQ2), Fig. 26's entries against the pages and the host Pass 1's bit for bit (step 4d-ii)" python3 check_strap2_7030_main7.py
 run "The 7030 STRAP II on the model: MQDDPA (MQ1, MQ2, MQLL4 as RefMan Figure 31, MQ3, MQDDPP, messages 112-113) called directly, against the exact results and the host dnum.py, the low-order differences pinned (step 4d-ii item 3)" python3 check_strap2_7030_mqddpa.py
@@ -1821,14 +1821,25 @@ run "The 7030 STRAP II on the model: the numeric DD's edges (a '(' after a datum
 # instructions for main12, 0.93M for pass1.
 run "The 7030 STRAP II on the model: the rest of chart AE's routes, MIBA, MBSPEC, TAILOR, the error message routine and PASS1 (INTOUT, END, \$00), against the pages (steps 4d, 4b-iv, 4e)" python3 check_strap2_7030_main12.py
 run "The 7030 STRAP II on the model: whole decks through its Pass 1 (C22-6678-1 p.48 first), units and symbol table against the host Pass 1's (the acceptance for Pass 1)" python3 check_strap2_7030_pass1.py
+# THE WHOLE 7030 STRAP II (strap/strap2/join7030.py): cards in, binary cards
+# out, Pass 1 to Pass 2b with no pass of the host's.  p.48's cards are read back
+# and compared with the code IBM printed; the others with the host's cards,
+# column by column.  2.3M instructions.  Injections in the test's header.
+# Written and passed on the emulator; not yet run on the Bluespec model.
+run "The whole 7030 STRAP II: cards in, binary cards out; C22-6678-1 p.48 against IBM's printed machine code (docs/strap2_7030_pass2.md)" python3 check_strap2_7030_join.py
+# THE SAME WITH ITS FILES ON THE DISK (COMREC words 8, 10-12): the input, the
+# unit files of INTOUT and INTIN round three buffers, the binary cards in p.10's
+# arcs.  A -D HOST_TAPE build, for the 353 of host_tape.c.  3.9M instructions.
+# The self-hosting is behind the flag SELF (0.6G instructions, the emulator only).
+# Passed on the emulator; not yet run on the Bluespec model.
+run "The 7030 STRAP II with its files on the disk: input, unit files (INTOUT, INTIN) and binary cards, against the host's cards" python3 check_strap2_7030_disk.py
 # THE 7030 STRAP II'S PASS 2 (decks/strap2_7030_pass2.strap, sections A2 and
-# 2 of C22-6729 p.174; docs/strap2_7030_pass2.md).  The file is not a whole
-# deck: check_strap2_7030_p2_lib.py joins it to sections 0 and A0 and the
-# operation tables of strap2_7030.strap, and checks the join.  Pass 1 is the
+# 2 of C22-6729 p.174; docs/strap2_7030_pass2.md), phase by phase: the joined
+# deck from UITER on; check_strap2_7030_p2_lib.py checks the join.  Pass 1 is the
 # HOST's, its symbol table and units written out in the 7030's formats, so
 # these do not wait for the 7030 Pass 1.  Written and passed on the emulator
 # (stretch/emu); not yet run on the Bluespec model.
-run "The 7030 STRAP II's Pass 2: the join of its text with sections 0, A0 and the tables" python3 check_strap2_7030_p2_lib.py
+run "The 7030 STRAP II's Pass 2: the join of its text with Pass 1's and the tables" python3 check_strap2_7030_p2_lib.py
 run "The 7030 STRAP II's Pass 2: VALUE (C22-6729 pp.54-60), every coded expression of a deck in four states of the symbol table against the host's (step 5)" python3 check_strap2_7030_p2_value.py
 run "The 7030 STRAP II's Pass 2: UITER, Pass 2a and Pass 2b (DECODE, INSERT, the DD's), against the host phase by phase: table, counters, flags, binary, messages (steps 5-6)" python3 check_strap2_7030_p2_passes.py
 run "The 7030 STRAP II's Pass 2: the binary cards (origin, flow, branch and full cards, every punch pseudo-op), every column against the host's (step 6)" python3 check_strap2_7030_p2_punch.py

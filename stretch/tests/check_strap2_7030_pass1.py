@@ -35,14 +35,11 @@ run stretch/emu's binary itself (cargo build --release there first), with the
 deck assembled once; -v prints each deck that differs.  Run from
 stretch/tests with PYTHONDONTWRITEBYTECODE=1.
 
-MEASURED 2026-12-24, on the emulator (NOT YET RUN ON THE BLUESPEC MODEL).  The
-suite's four decks: 216 units, 0.93M instructions.  --all, every deck in
-decks/ (903: 902 whole, and the 7030 STRAP II's own source in 7 pieces):
-  902 whole decks: 894 match, 765 of them with the vle table equal as memory;
-    0.26G instructions, the most 5.8M (bss_7030.strap).
-  the deck's own source: 7 of 7 pieces match, 8,585 units, 39M instructions.
-  7 halt 19, a dds field only VALUE can evaluate (step 5): mcp_bootstrap p45,
-    p152, p263, problem_2_1, 2_9, 4_6_method3, 4_6_method3_n5.
+MEASURED 2026-12-24, on the emulator (NOT YET RUN ON THE BLUESPEC MODEL), with VALUE
+in Pass 1.  The suite's four decks: 216 units, 0.93M instructions.  --all, every
+deck in decks/ (925: the 7030 STRAP II's own Pass 1 source in pieces, 933 runs):
+932 runs match, 791 with the vle table equal as memory; 77,634 units, 0.35G
+instructions, the most 7.8M.
   1 differs: op_ad_indicators.strap writes CMI0000, this project's order.  IBM
     prints CM0000I (C28-6129 App. C), and the 7030 table holds only printed
     names, so the deck gives message 1 (docs/strap2_7030.md, 4a-ii).

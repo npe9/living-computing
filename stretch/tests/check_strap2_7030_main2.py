@@ -267,6 +267,11 @@ MODES = {"BU": (5, 8, 0), "B": (7, 1, 0), "DU": (4, 4, 0), "D": (6, 4, 0),
 FLAG = {"DDS": 25, "PMN": 26, "FLF": 27, "SFL": 28, "BSF": 29, "SBS": 30, "DSF": 31}
 
 
+# dds fields that are not one integer: the value, and whether it is in bit
+# style.  $1 is location 17.0 (Reference Manual), 17 words of 64 bits.
+VALUED = {"4+4": (8, False), "$1": (17 * 64, True)}
+
+
 class Guide:
     def __init__(self, tb):
         self.tb = tb
@@ -345,8 +350,10 @@ class Guide:
                 if text == "":
                     continue
                 anything = True
-                if text.isdigit():
-                    v = int(text)
+                if text.isdigit() or text in VALUED:
+                    v, bits = VALUED[text] if text in VALUED else (int(text), False)
+                    if bits:                            # p.176: BIT STYLE NO. IN DDS
+                        msgs.add(38)
                     if which == "FL":
                         if v > 64:
                             msgs.add(36)
@@ -357,12 +364,10 @@ class Guide:
                             msgs.add(37)
                         bs = v & 15
                         flags.add("BSF")
-                elif text.isalnum() and text[0].isalpha():
-                    coded += "1000100" + bits_of(len(text), 7) + a8_bits(text) + "0000"
+                else:                                   # p.23: VALUE cannot, now
+                    coded += field_bits(text)
                     flags.add("SFL" if which == "FL" else "SBS")
                     zifall = 0
-                else:
-                    return 10, msgs, loc, unit(), coded
             if anything:
                 dds = (code << 10) | (fl << 4) | bs
                 flags |= {"DDS", "DSF"}
@@ -590,8 +595,6 @@ def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False, ib=N
     modelled here), ZIFALL off with it (Box 13) or message 44 without, and
     the unit's coded expressions are erased (coded "", Ibuffw just past the
     fixed format)."""
-    if status == 10:
-        return status, msgs, loc, words, coded
     if status != 0:
         loc, words = illegal_unit(words)
         return status, set(msgs) | ({91} if status == 9 else set()), loc, words, ""
@@ -609,6 +612,8 @@ def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False, ib=N
         pn = O.field(words[6], 32, 19)
         if pn in (guide.tb.pseudo_number["DD"], guide.tb.pseudo_number["DDI"]):
             st, msgs, words, coded = mqdd_numeric(words, coded, msgs, fields, ib)
+            if pn == guide.tb.pseudo_number["DDI"]:         # CHOSEN (MQDD): Ziotpt.28
+                words[6] |= 1 << 35
             return st, msgs, loc, words, coded
         if pn != guide.tb.pseudo_number["SYN"]:
             name = next(n for n, k in guide.tb.pseudo_number.items() if k == pn)
@@ -692,7 +697,7 @@ CASES = [
     ("L", ["N,X"]),
     # P-mode
     ("+", ["P,A"]), ("L", ["P,ALPHA1"]), ("DD", ["P,Q9"]),
-    # two dds (message 5), a mode that is none (9), a field for VALUE (10)
+    # two dds (message 5), a mode that is none (9), a field VALUE works out
     ("+", ["BU,8", "BU,4"]), ("+", ["XX"]), ("+", ["BUX"]), ("+", ["BU,4+4"]),
     ("+", ["BU,$1"]), ("+", ["BU,8,A+1"]),
 ]
@@ -795,7 +800,7 @@ def main():
         if s in HOST_DIFFERS:
             host_only.append((s, "differs: " + HOST_DIFFERS[s]))
             continue
-        if st in (9, 10):
+        if st == 9:
             host_only.append((s, f"the 7030 stand-in stops, status {st}"))
             continue
         if h is None or not (set(h[0]) <= {36, 37} or h[0] in ([2], [4])):

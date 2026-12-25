@@ -39,7 +39,8 @@ MCP control cards (C22-6678-1 pp.7-11, read in the ink): Hollerith, in the
 card code of Appendix F p.56 (strap/cards.py).  The deck starts with NMCPA1's
 two (guide p.148, p.157 boxes 15-16): `B` in column 1 and `TYPE,GO` from column
 10; then `LIM,n1,n2`, six-digit octal, n1 the word holding the lowest bit used,
-n2 the word after the highest (p.8).  An IOD card is reproduced as submitted,
+n2 the word after the highest (p.8's figure: LIM at column 10; until 2026-12-24
+this file put both at column 11).  An IOD card is reproduced as submitted,
 with the reference number in columns 63-66 as four octal digits and the exit's
 word address in 67-72 as six (p.9); a REEL card as submitted, 63-80 blank
 (p.10).  Both go out at their own unit, before any binary card after them.
@@ -666,9 +667,9 @@ class Punch:
         """The whole deck in order: ("text", card) or ("binary", Card)."""
         if self.unwritten:
             raise PunchError(f"{self.unwritten}: its cards are not written, so the deck stops there")
-        out = [("text", "B         TYPE,GO")]
+        out = [("text", "B        TYPE,GO")]
         if self.lim is not None:
-            out.append(("text", f"B         LIM,{self.lim[0]:06o},{self.lim[1]:06o}"))
+            out.append(("text", f"B        LIM,{self.lim[0]:06o},{self.lim[1]:06o}"))
         k = 0
         for at, text in self.control + [(len(self.cards), None)]:
             while k < at:
