@@ -21,7 +21,7 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             Figs 1, 2, 4 + Table 1 redrawn (2x overlays within about 3 px; every label read by eye); Fig 3 (chip plot) is a marked scan crop. 0 listings.
             Planted faults: 3/4 caught (word moved: wpcheck; body digit: NUMBER? only; table digit: BREAK+NUMBER?);
             the Fig 2 MAR/MDR label swap is caught by neither checker.
-2026-12-25  TR-0742 checked (12 pp), cloud trial on Linux (4 cores, 16 GB). 1.2 h wall clock (19:27-20:37 UTC) = 0.10 h/page,
+2026-12-25  TR-0742 checked (12 pp), cloud trial on Linux (4 cores, 16 GB). 1.1 h wall clock (19:27-20:35 UTC) = 0.09 h/page,
             with two helper agents drawing figures in parallel. Body LaTeX 2.09 article 12pt twocolumn, mag 0.66; cover plain TeX.
             11 figures + 1 table in the picture environment; 0 listings. All columns end as printed (13 column breaks forced);
             566 line breaks forced (%FORCED): the column width and size are a fit, the original style file is not held.
