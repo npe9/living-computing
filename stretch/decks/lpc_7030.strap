@@ -1,0 +1,1475 @@
+! LPC, THE LANGUAGE PROCESSOR COORDINATOR.
+!
+! A RECONSTRUCTION, 2026-12, from C22-6729 printed pp.7-11, C22-6728-1 pp.208-
+! 209, C22-6751 pp.25-30 and the MCP listing of March 1963 (pp.384-397).  Not
+! IBM's code; none is known to survive.  What the pages say, what is CHOSEN and
+! the interface to the processors: docs/lpc.md.  Checked by emu/check_lpc.py.
+!
+! A link of MCP's chain (LPC, STRAP, LPC, BSS).  Each time MCP enters it, it
+! takes up where it left off, by words 14-24 of the communication region:
+!   14.0   (8)   0 the first entry, 1 a processor has run
+!   14.8   (8)   the SUBTYPE deck: 1 FORTRAN, 2 A1, 3 STRAP or FIOD; 0 its
+!                program has been taken
+!   14.16        an error in some subprogram: the job does not run
+!   14.17        the processor that ran is STRAP
+!   15 16 17 18  the job's cards: arc, card in the arc, cards read, cards
+!   19.0   (2)   the TYPE card's list and punch options
+!   20           the next card's place in JB
+!   21 22 23     the compiled program: arc, cards in it, the next one's place
+!   24           the processor that ran, its place in the table
+! Every other word with a number in it is n.0, an index word's value field.
+!
+! REGISTERS: $1 $2 the arc and the buffer of ARCRD / ARCWR; $15 linkage
+! (LVI,$15,$+1.0 / B,routine / B,0($15)); a routine that calls another keeps
+! its $15 in a word of its own.  $3-$12 scratch, by routine.
+
+TWSI    SYN, 1.0                     ! TWS, the chain's IOD number 1
+XFECRG  SYN, 34.32
+XSTRG   SYN, 34.0
+AJOB    SYN, 512.0                   ! the arcs of TWS (docs/lpc.md section 4)
+AWKA    SYN, 1024.0
+AWKB    SYN, 1536.0
+ALST    SYN, 2048.0
+ABIN    SYN, 2304.0
+
+        SLC, (8)1000.0
+LPC     B, $MCP
+        , $FECRG
+        , CREG
+        B, $MCP
+        , $CHEX
+        , TWSI
+        , TOE
+        LVI, $15, $+1.0
+        B, MKTAB
+        L(BU,8), CREG+14.0
+        KI(BU,8), 0
+        BZAE, RETURN
+!
+! ======== THE FIRST ENTRY: the job's cards to the disk ====================
+        L(BU,18), CREG+1.0
+        KI(BU,18), 3840
+        BAL, TOOBIG
+        LI(BU,8), 1
+        ST(BU,8), CREG+14.0
+        L(BU,2), CREG+1.21
+        ST(BU,2), CREG+19.0
+        LVI, $7, AJOB
+        LVI, $6, 0
+RJ1     LVI, $4, JB+2.0
+        LVI, $5, 0
+RJ2     B, $MCP
+        , $SCR
+        , CARD
+        , 1.0
+        , 0
+        B, RJEND                     ! the last card of the job
+        LVI, $15, $+1.0
+        B, ISSUB
+        BZB, FOUND, RJ3
+        LVI, $15, $+1.0
+        B, FLDS
+        LX, $8, FP+1.0
+        L(BU,36), 0($8)
+        K(BU,36), CDAT
+        BAE, RJEND                   ! the data stay in system input (p.29)
+RJ3     TI,15, CARD, 0($4)
+        V+I, $4, 15.0
+        V+I, $6, 1.0
+        V+I, $5, 1.0
+        KVI, $5, 34.0
+        BXL, RJ2
+        LVI, $15, $+1.0
+        B, RJWR
+        V+I, $7, 1.0
+        KVI, $7, AWKA
+        BXE, TOOBIG
+        B, RJ1
+RJWR    SV, $7, TMP
+        LV, $1, TMP
+        LVI, $2, JB
+        B, ARCWR
+RJEND   LVI, $15, $+1.0
+        B, RJWR
+        SV, $6, CREG+18.0
+        LVI, $3, 0
+        SV, $3, CREG+16.0
+        SV, $3, CREG+17.0
+        SV, $3, CREG+21.0
+        SV, $3, CREG+22.0
+        LVI, $3, AJOB
+        SV, $3, CREG+15.0
+        LVI, $3, JB+2.0
+        SV, $3, CREG+20.0
+        LVI, $3, PB+2.0
+        SV, $3, CREG+23.0
+!
+! ======== THE NEXT SUBPROGRAM =============================================
+NEXT    LVI, $15, $+1.0
+        B, JGET
+        BB, EOFB, FINISH
+        LVI, $15, $+1.0
+        B, ISSUB
+        BB, FOUND, SUBCRD
+        L(BU,8), CREG+14.8
+        KI(BU,8), 1
+        BZAE, NEXT                   ! after a deck's END: nothing
+        LVI, $15, $+1.0
+        B, JUNG
+        B, PROG                      ! the deck's next FORTRAN program
+!
+! A SUBTYPE card: description, list option, punch option (C22-6751 p.28)
+SUBCRD  LVI, $15, $+1.0
+        B, FLDS
+        LI(BU,2), 3
+        ST(BU,2), CREG+1.21          ! null: list, punch
+        LX, $8, FP+2.0
+        L(BU,36), 0($8)
+        K(BU,36), CNOL
+        BZAE, SB1
+        LI(BU,1), 0
+        ST(BU,1), CREG+1.21
+SB1     LX, $8, FP+3.0
+        L(BU,36), 0($8)
+        K(BU,36), CNPU
+        BZAE, SB2
+        LI(BU,1), 0
+        ST(BU,1), CREG+1.22
+SB2     LX, $8, FP+1.0
+        LVI, $3, 1.0
+        L(BU,36), 0($8)
+        K(BU,36), CFOR
+        BAE, SBK
+        LVI, $3, 3.0
+        K(BU,36), CSTR
+        BAE, SBK
+        LVI, $3, 2.0
+        L(BU,24), 0($8)
+        K(BU,24), CA1
+        BAE, SBK
+        LVI, $3, 0
+        SV, $3, TMP
+        L(BU,8), TMP+.10
+        ST(BU,8), CREG+14.8
+        L(BU,36), 0($8)
+        K(BU,36), CBIN
+        BAE, BINDK
+        K(BU,36), CFIO
+        BAE, FIODK
+        LVI, $3, MSUB                ! "cancel any GO option" (p.28)
+        LVI, $15, $+1.0
+        B, SAYBAD
+        B, NEXT
+SBK     SV, $3, TMP
+        L(BU,8), TMP+.10
+        ST(BU,8), CREG+14.8
+!
+! ======== ONE SOURCE PROGRAM, to work file A in IQS =======================
+PROG    LVI, $15, $+1.0
+        B, AOPEN
+        LI(BU,1), 0
+        ST(BU,1), ANY
+PR1     LVI, $15, $+1.0
+        B, JGET
+        BB, EOFB, PREND
+        LVI, $15, $+1.0
+        B, ISSUB
+        BZB, FOUND, PR2
+        LVI, $15, $+1.0
+        B, JUNG
+        B, PREND
+PR2     LVI, $15, $+1.0
+        B, TOIQS
+        LVI, $3, ICARD
+        LVI, $15, $+1.0
+        B, APUT
+        LVI, $15, $+1.0
+        B, ISEND
+        BZB, FOUND, PR1
+        L(BU,8), CREG+14.8
+        KI(BU,8), 1
+        BAE, PRRUN
+        LI(BU,8), 0
+        ST(BU,8), CREG+14.8
+        B, PRRUN
+PREND   BZB, ANY, NEXT               ! only comments or blanks were left
+PRRUN   LVI, $3, PTFOR
+        L(BU,8), CREG+14.8
+        KI(BU,8), 1
+        BAE, PRR1
+        LVI, $3, PTA1
+        L(BU,8), KINDW
+        KI(BU,8), 2
+        BAE, PRR1
+        LVI, $3, PTSTR
+PRR1    SV, $3, CREG+24.0
+        LVI, $15, $+1.0
+        B, ACLOSE
+! The region's file words for a program's first processor
+RUN     LI(BU,4), 0
+        ST(BU,4), CREG+7.40
+        LI(BU,64), 0
+        ST(BU,64), CREG+8.0
+        LI(BU,18), 1024
+        ST(BU,18), CREG+8.0
+        LI(BU,3), 5
+        ST(BU,3), CREG+8.25
+        LI(BU,4), 11
+        ST(BU,4), CREG+8.28
+        LI(BU,16), 51
+        ST(BU,16), CREG+8.48
+        LI(BU,18), 1536
+        ST(BU,18), OUTARC
+!
+! ======== CALL THE PROCESSOR AT CREG+24 ===================================
+CALL    LV, $3, CREG+24.0
+        LI(BU,64), 0
+        ST(BU,64), CREG+10.0
+        L(BU,18), OUTARC
+        ST(BU,18), CREG+10.0
+        LI(BU,4), 11
+        ST(BU,4), CREG+10.28
+        L(BU,48), 0($3)
+        ST(BU,48), CREG+3.0          ! the chain's second name
+        K(BU,48), NMSTR
+        BAE, CALLS
+        LI(BU,1), 0
+        ST(BU,1), CREG+14.17
+        LI(BU,3), 3                  ! A8 between the phases,
+        ST(BU,3), CREG+10.25
+        LI(BU,16), 51
+        ST(BU,16), CREG+10.48
+        L(BU,48), 1.0($3)
+        K(BU,48), NMSTR
+        BZAE, LEAVE1
+        LI(BU,3), 5                  ! IQS for STRAP
+        ST(BU,3), CREG+10.25
+LEAVE1  LI(BU,18), 1
+        ST(BU,18), CREG+.32          ! MCP goes on to the second link
+        LI(BU,1), 0
+        ST(BU,1), CREG+.25
+LEAVE   LVI, $15, $+1.0
+        B, PFLUSH
+        B, $MCP
+        , $STRG
+        , CREG
+        B, $MCP
+        , $EOJ
+        B, $
+! STRAP: its three output places and its work files
+CALLS   LI(BU,1), 1
+        ST(BU,1), CREG+14.17
+        LVI, $3, 511.0
+        LI(BU,64), 0
+CS1     ST(BU,64), WB($3)
+        V-I, $3, 1.0
+        KVI, $3, 0
+        BXH, CS1
+        L(BU,64), EMLST              ! an empty last arc of each kind
+        ST(BU,64), WB
+        LVI, $1, ALST
+        LVI, $2, WB
+        LVI, $15, $+1.0
+        B, ARCWR
+        L(BU,64), EMBIN
+        ST(BU,64), WB
+        LVI, $1, ABIN
+        LVI, $2, WB
+        LVI, $15, $+1.0
+        B, ARCWR
+        TI,5, STRWDS, CREG+9.0
+        B, LEAVE1
+!
+! ======== A PROCESSOR HAS RUN =============================================
+RETURN  L(BU,18), CREG+22.0          ! the compiled program's open arc back
+        KI(BU,18), 0
+        BAE, RT1
+        LV, $1, CREG+21.0
+        LVI, $2, PB
+        LVI, $15, $+1.0
+        B, ARCRD
+RT1     L(BU,3), CREG+7.40
+        KI(BU,3), 0
+        BAE, RT2
+        CM1111(BU,1), CREG+14.16
+RT2     BB, CREG+14.17, RTSTR
+        L(BU,3), CREG+7.40           ! an error: no more of this program
+        KI(BU,3), 0
+        BZAE, NEXT
+        L(BU,64), CREG+10.0          ! its output is the next one's input
+        ST(BU,64), CREG+8.0
+        LI(BU,18), 2560              ! A and B change places
+        -(BU,18), CREG+10.0
+        ST(BU,18), OUTARC
+        LV, $3, CREG+24.0
+        V+I, $3, 1.0
+        SV, $3, CREG+24.0
+        B, CALL
+! STRAP has run: its listing, and its binary cards to the compiled program
+RTSTR   BZB, CREG+1.21, RS2
+        LVI, $3, ALST
+        SV, $3, NARC
+RS1     LV, $1, NARC
+        LVI, $2, WB
+        LVI, $15, $+1.0
+        B, ARCRD
+        L(BU,18), WB+.28             ! the lines
+        KI(BU,18), 0
+        BAE, RS1A
+        ST(BU,18), TMP
+        LV, $5, TMP
+        B, $MCP
+        , $SPR
+        , WB+2.0
+        , 0($5)
+RS1A    L(BU,18), WB
+        ST(BU,18), NARC
+        BZB, WB+.25, RS1
+RS2     L(BU,3), CREG+7.40
+        KI(BU,3), 0
+        BZAE, NEXT                   ! errors: no cards from it
+        LVI, $3, ABIN
+        SV, $3, NARC
+RS3     LV, $1, NARC
+        LVI, $2, WB
+        LVI, $15, $+1.0
+        B, ARCRD
+        L(BU,18), WB+.28
+        ST(BU,18), CNTR
+        LVI, $3, WB+2.0
+        SV, $3, WBP
+RS4     LV, $4, CNTR
+        KVI, $4, 0
+        BXE, RS5
+        V-I, $4, 1.0
+        SV, $4, CNTR
+        LV, $3, WBP
+        LVI, $15, $+1.0
+        B, PPUT
+        LV, $3, WBP
+        V+I, $3, 15.0
+        SV, $3, WBP
+        B, RS4
+RS5     L(BU,18), WB
+        ST(BU,18), NARC
+        BZB, WB+.25, RS3
+        B, NEXT
+!
+! ======== SUBTYPE,BIN: the cards as they are ==============================
+BINDK   LVI, $15, $+1.0
+        B, JGET
+        BB, EOFB, FINISH
+        LVI, $15, $+1.0
+        B, ISSUB
+        BB, FOUND, SUBCRD
+        LVI, $3, CARD
+        LVI, $15, $+1.0
+        B, PPUT
+        B, BINDK
+!
+! ======== THE END OF THE JOB'S CARDS ======================================
+FINISH  L(BU,18), CREG+0.0
+        KI(BU,18), 4                 ! BSS is the last link: FORTRAN
+        BZAE, FN1
+        LVI, $3, BRCARD
+        LVI, $15, $+1.0
+        B, PPUT
+        L(BU,48), NMBSS              ! listing p.396 l.56, p.332 ll.4-6
+        ST(BU,48), CREG+2.0
+FN1     L(BU,2), CREG+19.0
+        ST(BU,2), CREG+1.21
+        L(BU,18), CREG+22.0          ! the arcs (p.209)
+        KI(BU,18), 0
+        BZAE, FN2
+        L(BU,18), CREG+21.0
+        B, FN3
+FN2     L(BU,18), CREG+21.0
+        +I(BU,18), 1
+FN3     ST(BU,18), CREG+7.0
+        BZB, CREG+14.16, FN4
+        LVI, $3, MBAD
+        LVI, $15, $+1.0
+        B, SAY
+        CM1111(BU,1), CREG+7.25      ! reject
+        B, FN5
+FN4     BB, CREG+1.18, FN5           ! COMPILE
+        LI(BU,18), 3
+        ST(BU,18), CREG+.32
+        B, LEAVE
+FN5     L(BU,18), CREG+0.0           ! no more links
+        ST(BU,18), CREG+.32
+        B, LEAVE
+!
+TOOBIG  LVI, $3, MBIG
+        LVI, $15, $+1.0
+        B, SAY
+        CM1111(BU,1), CREG+7.25
+        L(BU,18), CREG+0.0
+        ST(BU,18), CREG+.32
+        B, $MCP
+        , $STRG
+        , CREG
+        B, $MCP
+        , $EOJ
+        B, $
+!
+! ======== SUBTYPE,FIOD ====================================================
+! C22-6751 pp.25-27: the reference number, the exit field deleted, a K before
+! a name that begins with a letter; pseudo-IODs do not go to MCP.  The tables
+! for IOCS are emu/iocs_mcp.strap's FIOTBS.
+FIODK   LVI, $3, 131.0
+        LI(BU,64), 0
+FD0     ST(BU,64), TBL($3)
+        V-I, $3, 1.0
+        KVI, $3, 0
+        BXH, FD0
+        LI(BU,18), 131
+        ST(BU,18), TBL
+        LI(BU,64), 0
+        ST(BU,64), REFN
+        ST(BU,64), DATX
+        ST(BU,64), LASTT
+        LVI, $3, TBL+1.0             ! FIODRF
+        SV, $3, DRP
+        LVI, $3, TBL+34.0            ! FIOTAB+1
+        SV, $3, DTP
+        LVI, $3, TBL+99.0            ! FIOREF+1
+        SV, $3, TRP
+        LVI, $3, TBL+116.0           ! FIOPSD+1
+        SV, $3, SDP
+FD1     LVI, $15, $+1.0
+        B, JGET
+        BB, EOFB, FDEND
+        LVI, $15, $+1.0
+        B, ISSUB
+        BZB, FOUND, FD2
+        LVI, $15, $+1.0
+        B, JUNG
+        B, FDEND
+FD2     L(BU,12), CARD
+        KI(BU,12), (8)4200           ! B
+        BZAE, FD1                    ! END
+        LVI, $15, $+1.0
+        B, FLDS
+        LX, $8, FP+0.0
+        L(BU,36), 0($8)
+        K(BU,36), CREE
+        BAE, FDREEL
+        K(BU,36), CIOD
+        BZAE, FDBAD
+        LVI, $15, $+1.0
+        B, UNIT                      ! UNUM, ULET, UOK
+        LX, $8, FP+1.0
+        L(BU,36), 0($8)
+        LVI, $5, 1.0
+        K(BU,36), CRD
+        BAE, FDPS
+        LVI, $5, 2.0
+        K(BU,36), CPU
+        BAE, FDPS
+        LVI, $5, 3.0
+        K(BU,36), CPR
+        BAE, FDPS
+        LV, $5, REFN
+        V+I, $5, 1.0
+        SV, $5, REFN
+        LI(BU,8), 0
+        ST(BU,8), LASTT
+        L(BU,36), 0($8)
+        K(BU,36), CTAP
+        BZAE, FD3
+        LI(BU,8), 1
+        ST(BU,8), LASTT
+FD3     BZB, UOK, FDK                ! not IOCS's
+        L(BU,36), 0($8)
+        K(BU,36), CTAP
+        BAE, FDTAP
+        K(BU,36), CDIS
+        BZAE, FDBAD
+! a disk file: FIODRF and FIOTAB
+        LX, $8, FP+4.0
+        LVI, $15, $+1.0
+        B, NUMB                      ! the arcs
+        KVI, $7, 0
+        BZXE, FD4
+        LVI, $7, 131071.0            ! all of the disk (p.26 Fig. 7)
+FD4     LV, $4, DTP
+        L(BU,64), UNUM
+        ST(BU,64), 0($4)
+        LV, $6, DATX
+        SV, $6, 1.0($4)
+        SV, $7, 2.0($4)
+        V+I, $4, 8.0
+        SV, $4, DTP
+        LV, $5, DRP
+        L(BU,18), DATX
+        ST(BU,18), 1.0($5)
+        KI(BU,18), 0
+        BAE, FD5
+        CM1111(BU,1), 1.24($5)       ! minus its first arc
+FD5     SV, $7, TMP
+        V+, $6, TMP
+        SV, $6, DATX
+        SV, $6, 0($5)
+        LV, $6, REFN
+        SV, $6, 2.0($5)
+        V+I, $5, 4.0
+        SV, $5, DRP
+        LVI, $3, TBL+33.0
+        B, FDCNT
+FDTAP   L(BU,12), ULET
+        KI(BU,12), (8)4200
+        BAE, FDBAD                   ! a binary tape
+        LV, $4, TRP
+        L(BU,64), UNUM
+        ST(BU,64), 0($4)
+        LV, $6, REFN
+        SV, $6, 1.0($4)
+        V+I, $4, 2.0
+        SV, $4, TRP
+        LVI, $3, TBL+98.0
+FDCNT   LV, $6, 0($3)                ! one more of its kind
+        KVI, $6, 8.0
+        BXE, FDBAD
+        V+I, $6, 1.0
+        SV, $6, 0($3)
+        LI(BU,1), 0
+        ST(BU,1), KFLG
+        B, FDPUT
+FDK     LI(BU,1), 1
+        ST(BU,1), KFLG
+FDPUT   LVI, $15, $+1.0
+        B, IODCRD
+        LVI, $3, OCRD
+        LVI, $15, $+1.0
+        B, PPUT
+        B, FD1
+FDPS    BZB, UOK, FDBAD
+        LV, $4, SDP
+        L(BU,64), UNUM
+        ST(BU,64), 0($4)
+        SV, $5, 1.0($4)
+        V+I, $4, 2.0
+        SV, $4, SDP
+        LV, $6, TBL+115.0
+        KVI, $6, 8.0
+        BXE, FDBAD
+        V+I, $6, 1.0
+        SV, $6, TBL+115.0
+        B, FD1
+! a REEL card: its IOD's reference number
+FDREEL  L(BU,8), LASTT
+        KI(BU,8), 1
+        BZAE, FDBAD
+        TI,15, CARD, OCRD
+        LVI, $15, $+1.0
+        B, REFCOL
+        LI(BU,24), 0                 ! columns 67-72 blank
+        ST(BU,24), OCRD+12.24
+        ST(BU,24), OCRD+12.48
+        ST(BU,24), OCRD+13.8
+        LVI, $3, OCRD
+        LVI, $15, $+1.0
+        B, PPUT
+        B, FD1
+FDBAD   LVI, $3, MIOD
+        LVI, $15, $+1.0
+        B, SAYBAD
+        B, FD1
+! the end of the deck: its tables as a STRAP II subprogram, to STRAP
+FDEND   LVI, $15, $+1.0
+        B, AOPEN
+        LVI, $11, FHEAD
+        LVI, $12, 7.0
+        LVI, $15, $+1.0
+        B, FCOPY
+        LVI, $11, TBL
+        LVI, $12, 132.0
+        LVI, $10, 0
+FE1     TI,10, FROW, ICARD
+        KVI, $11, TBL
+        BZXE, FE2
+        L(BU,64), FLAB
+        ST(BU,64), ICARD
+FE2     LVI, $9, ICARD+3.0           ! column 26
+        V+, $9, K8
+        SV, $11, TMP
+        LV, $8, TMP
+        L(BU,1), 0($8)
+        V+, $8, K1
+        LVI, $10, 22.0
+FE3     ST(BU,3), DGB+.4
+        L(BU,8), DGB
+        ST(BU,8), 0($9)
+        V+, $9, K8
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXE, FE4
+        L(BU,3), 0($8)
+        V+, $8, K3
+        B, FE3
+FE4     SV, $11, FESV
+        SV, $12, FESV+1.0
+        LVI, $3, ICARD
+        LVI, $15, $+1.0
+        B, APUT
+        LV, $11, FESV
+        LV, $12, FESV+1.0
+        V+I, $11, 1.0
+        V-I, $12, 1.0
+        KVI, $12, 0
+        BXH, FE1
+        LVI, $11, FTAIL
+        LVI, $12, 3.0
+        LVI, $15, $+1.0
+        B, FCOPY
+        LVI, $3, PTSTR
+        SV, $3, CREG+24.0
+        LVI, $15, $+1.0
+        B, ACLOSE
+        LI(BU,2), 0                  ! CHOSEN: neither listed nor punched
+        ST(BU,2), CREG+1.21
+        B, RUN
+FCOPY   SV, $15, FCSV
+FC1     SV, $11, FESV
+        SV, $12, FESV+1.0
+        LV, $3, FESV
+        LVI, $15, $+1.0
+        B, APUT
+        LV, $11, FESV
+        LV, $12, FESV+1.0
+        V+I, $11, 10.0
+        V-I, $12, 1.0
+        KVI, $12, 0
+        BXH, FC1
+        LV, $15, FCSV
+        B, 0($15)
+! UNIT: columns 2-9: UOK 1 for digits and at most a letter; UNUM the unit as a
+! FORTRAN integer (C22-6751 p.24: exponent 38), ULET the letter's punches.
+UNIT    LVI, $8, CARD
+        V+, $8, K12
+        LVI, $9, 8.0
+        LI(BU,1), 0
+        ST(BU,1), UOK
+        LI(BU,64), 0
+        ST(BU,64), ULET
+        ST(BU,64), NUMW
+UN1     L(BU,12), 0($8)
+        KI(BU,12), 0
+        BAE, UN3
+        LVI, $10, 0
+        LVI, $11, DIGT
+UN2     K(BU,12), 0($11)
+        BAE, UN2A
+        V+, $11, K12
+        V+I, $10, 1.0
+        KVI, $10, 10.0
+        BXL, UN2
+        ST(BU,12), ULET              ! a letter: the last
+        B, UN4
+UN2A    LI(BU,1), 1
+        ST(BU,1), UOK
+        L(BU,18), NUMW,3             ! times ten, and the digit
+        +(BU,18), NUMW,1
+        SV, $10, TMP
+        +(BU,18), TMP
+        ST(BU,18), NUMW
+UN3     V+, $8, K12
+        V-I, $9, 1.0
+        KVI, $9, 0
+        BXH, UN1
+UN4     L(BU,64), INTW
+        ST(BU,64), UNUM
+        L(BU,18), NUMW
+        ST(BU,18), UNUM+.32
+        B, 0($15)
+! NUMB: the decimal number at $8 (a field of a B card) into $7, n.0
+NUMB    LI(BU,64), 0
+        ST(BU,64), NUMW
+NB1     L(BU,12), 0($8)
+        LVI, $10, 0
+        LVI, $11, DIGT
+NB2     K(BU,12), 0($11)
+        BAE, NB3
+        V+, $11, K12
+        V+I, $10, 1.0
+        KVI, $10, 10.0
+        BXL, NB2
+        LV, $7, NUMW
+        B, 0($15)
+NB3     L(BU,18), NUMW,3
+        +(BU,18), NUMW,1
+        SV, $10, TMP
+        +(BU,18), TMP
+        ST(BU,18), NUMW
+        V+, $8, K12
+        B, NB1
+! IODCRD: OCRD the processed IOD card
+IODCRD  SV, $15, IOSV
+        LVI, $3, 14.0
+        LI(BU,64), 0
+IC1     ST(BU,64), OCRD($3)
+        V-I, $3, 1.0
+        KVI, $3, 0
+        BXH, IC1
+        ST(BU,64), OCRD
+        L(BU,12), CARD
+        ST(BU,12), OCRD
+        LVI, $8, CARD
+        V+, $8, K12
+        LVI, $9, OCRD
+        V+, $9, K12
+        LVI, $10, 8.0
+        BZB, KFLG, IC2
+        LI(BU,12), (8)2200           ! K
+        ST(BU,12), 0($9)
+        V+, $9, K12
+        LVI, $10, 7.0
+IC2     L(BU,12), 0($8)
+        ST(BU,12), 0($9)
+        V+, $8, K12
+        V+, $9, K12
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, IC2
+        LVI, $8, CARD                ! the statement
+        V+, $8, K108
+        LVI, $9, OCRD
+        V+, $9, K108
+        LVI, $10, 53.0
+        LVI, $11, 0                  ! commas so far
+IC3     L(BU,12), 0($8)
+        KI(BU,12), 0
+        BAE, IC6
+        KI(BU,12), (8)1102
+        BZAE, IC4
+        V+I, $11, 1.0
+        B, IC5
+IC4     KVI, $11, 2.0                ! in the exit field: deleted
+        BXE, IC5A
+IC5     ST(BU,12), 0($9)
+        V+, $9, K12
+IC5A    V+, $8, K12
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, IC3
+IC6     LVI, $15, $+1.0
+        B, REFCOL
+        LVI, $10, 6.0
+        LVI, $9, OCRD+12.0           ! columns 67-72: a void exit
+        V+, $9, K24
+        LI(BU,12), (8)1000
+IC7     ST(BU,12), 0($9)
+        V+, $9, K12
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, IC7
+        LV, $15, IOSV
+        B, 0($15)
+! REFCOL: REFN, four octal digits, in columns 63-66 of OCRD
+REFCOL  LVI, $9, OCRD+11.0
+        V+, $9, K40
+        LVI, $8, REFN
+        V+, $8, K6                   ! bits 6-17
+        LVI, $10, 4.0
+RC1     NOP
+        LI(BU,64), 0
+        ST(BU,64), TMP
+        L(BU,3), 0($8)
+        ST(BU,3), TMP+.15
+        LV, $11, TMP
+        LVI, $12, DIGT
+RC2     KVI, $11, 0
+        BXE, RC3
+        V-I, $11, 1.0
+        V+, $12, K12
+        B, RC2
+RC3     L(BU,12), 0($12)
+        ST(BU,12), 0($9)
+        V+, $9, K12
+        V+, $8, K3
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, RC1
+        B, 0($15)
+!
+! ======== CARDS ===========================================================
+! ISSUB: FOUND 1 if CARD is a T card, SUBTYPE
+ISSUB   LI(BU,1), 0
+        ST(BU,1), FOUND
+        L(BU,12), CARD
+        KI(BU,12), (8)1100           ! T
+        BZAE, RET
+        L(BU,36), CARD+1.44
+        K(BU,36), CSUB
+        BZAE, RET
+        LI(BU,1), 1
+        ST(BU,1), FOUND
+        B, 0($15)
+! FLDS: the places of the statement's first nine subfields (column 10 on, to a
+! blank or column 62) in FP; the commas made 0-3-8 (docs/lpc.md section 5).
+! A subfield that is not there is at BLANKS.
+FLDS    LVI, $8, BLANKS
+        LVI, $9, 0
+FL1     SV, $8, FP($9)
+        V+I, $9, 1.0
+        KVI, $9, 9.0
+        BXL, FL1
+        LVI, $8, CARD
+        V+, $8, K108
+        SV, $8, FP
+        LVI, $9, 0
+        LVI, $10, 53.0
+FL2     L(BU,12), 0($8)
+        KI(BU,12), 0
+        BAE, RET
+        KI(BU,12), (8)1102
+        BAE, FL3
+        KI(BU,12), (8)42             ! 4-8, Appendix F's comma
+        BZAE, FL5
+        LI(BU,12), (8)1102
+        ST(BU,12), 0($8)
+FL3     V+, $8, K12
+        V+I, $9, 1.0
+        KVI, $9, 9.0
+        BXE, RET
+        SV, $8, FP($9)
+        B, FL4
+FL5     V+, $8, K12
+FL4     V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, FL2
+        B, 0($15)
+! ISEND: FOUND 1 if CARD ends its source program; ANY 1 if it is a statement.
+! FORTRAN: columns 7-72 are END and blanks, no C in column 1.  STRAP and SMAC:
+! END in the operation field (column 10), column 1 no mark of a comment.
+ISEND   LI(BU,1), 0
+        ST(BU,1), FOUND
+        L(BU,8), CREG+14.8
+        ST(BU,8), KINDW
+        KI(BU,8), 1
+        BZAE, IE5
+        L(BU,12), CARD
+        KI(BU,12), (8)4100           ! C
+        BAE, RET
+        LVI, $8, CARD
+        LVI, $10, 6.0
+IE1     L(BU,12), 0($8)              ! columns 1-6
+        KI(BU,12), 0
+        BAE, IE1A
+        CM1111(BU,1), ANY
+IE1A    V+, $8, K12
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, IE1
+        LVI, $10, 66.0
+        LVI, $9, CEND
+        LVI, $11, 0
+IE2     L(BU,12), 0($8)
+        KI(BU,12), 0
+        BAE, IE3
+        CM1111(BU,1), ANY
+        KVI, $11, 3.0                ! more than END
+        BXE, RET
+        K(BU,12), 0($9)
+        BZAE, RET
+        V+, $9, K12
+        V+I, $11, 1.0
+IE3     V+, $8, K12
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, IE2
+        KVI, $11, 3.0
+        BZXE, RET
+        CM1111(BU,1), FOUND
+        B, 0($15)
+IE5     L(BU,36), CARD+1.44
+        KI(BU,36), 0
+        BAE, RET
+        CM1111(BU,1), ANY
+        K(BU,36), CEND
+        BZAE, RET
+        L(BU,12), CARD+2.16          ! column 13: a blank or a comma
+        KI(BU,12), 0
+        BAE, IE6
+        KI(BU,12), (8)42
+        BAE, IE6
+        KI(BU,12), (8)1102
+        BZAE, RET
+IE6     CM1111(BU,1), FOUND
+        B, 0($15)
+! TOIQS: CARD, 80 columns, to ICARD, 80 IQS characters.  A punch Appendix F
+! has not becomes a question mark.
+TOIQS   LVI, $8, CARD
+        LVI, $9, ICARD
+        LVI, $10, 80.0
+        LVI, $11, 0
+TQ1     L(BU,12), 0($8)
+        SV, $11, TMP
+        ST(BU,12), TMP+.9            ! eight bits a code
+        LV, $12, TMP
+        L(BU,8), CVT($12)
+        ST(BU,8), 0($9)
+        V+, $8, K12
+        V+, $9, K8
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, TQ1
+        B, 0($15)
+MKTAB   LVI, $3, 512.0
+        L(BU,64), QMARKS
+MT1     ST(BU,64), CVT-1.0($3)
+        V-I, $3, 1.0
+        KVI, $3, 0
+        BXH, MT1
+        LVI, $3, CTAB
+MT2     LI(BU,64), 0
+        ST(BU,64), TMP
+        L(BU,12), 0($3)
+        ST(BU,12), TMP+.9
+        LV, $12, TMP
+        L(BU,8), 0.16($3)
+        ST(BU,8), CVT($12)
+        V+I, $3, 1.0
+        KVI, $3, CTABE
+        BXL, MT2
+        B, 0($15)
+! JGET: the job's next card in CARD, or EOFB 1.  JUNG: it was not wanted yet.
+JGET    SV, $15, JGSV
+        LI(BU,1), 0
+        ST(BU,1), EOFB
+        LV, $3, CREG+17.0
+        KV, $3, CREG+18.0
+        BXL, JG1
+        CM1111(BU,1), EOFB
+        B, 0($15)
+JG1     LV, $1, CREG+15.0
+        KV, $1, JBARC
+        BXE, JG2
+        SV, $1, JBARC
+        LVI, $2, JB
+        LVI, $15, $+1.0
+        B, ARCRD
+JG2     LV, $4, CREG+20.0
+        TI,15, 0($4), CARD
+        V+I, $4, 15.0
+        LV, $3, CREG+17.0
+        V+I, $3, 1.0
+        SV, $3, CREG+17.0
+        LV, $5, CREG+16.0
+        V+I, $5, 1.0
+        KVI, $5, 34.0
+        BXL, JG3
+        LV, $1, CREG+15.0
+        V+I, $1, 1.0
+        SV, $1, CREG+15.0
+        LVI, $4, JB+2.0
+        LVI, $5, 0
+JG3     SV, $4, CREG+20.0
+        SV, $5, CREG+16.0
+        LV, $15, JGSV
+        B, 0($15)
+JUNG    LV, $3, CREG+17.0
+        V-I, $3, 1.0
+        SV, $3, CREG+17.0
+        LV, $4, CREG+20.0
+        LV, $5, CREG+16.0
+        KVI, $5, 0
+        BXH, JU1
+        LV, $1, CREG+15.0
+        V-I, $1, 1.0
+        SV, $1, CREG+15.0
+        LVI, $4, JB+512.0
+        LVI, $5, 34.0
+JU1     V-I, $4, 15.0
+        V-I, $5, 1.0
+        SV, $4, CREG+20.0
+        SV, $5, CREG+16.0
+        B, 0($15)
+! PPUT: the 15 words at $3 to the compiled program, 34 cards an arc after two
+! words, as MCP's loader reads it (listing p.332 ll.27-30)
+PPUT    SV, $15, PPSV
+        LV, $4, CREG+23.0
+        TI,15, 0($3), 0($4)
+        V+I, $4, 15.0
+        SV, $4, CREG+23.0
+        LV, $5, CREG+22.0
+        V+I, $5, 1.0
+        SV, $5, CREG+22.0
+        KVI, $5, 34.0
+        BXL, RET
+        LVI, $15, $+1.0
+        B, PFLUSH
+        LV, $1, CREG+21.0
+        V+I, $1, 1.0
+        SV, $1, CREG+21.0
+        KVI, $1, AJOB
+        BXE, TOOBIG
+        LVI, $4, PB+2.0
+        SV, $4, CREG+23.0
+        LVI, $5, 0
+        SV, $5, CREG+22.0
+        LVI, $3, 512.0
+        LI(BU,64), 0
+PP1     ST(BU,64), PB-1.0($3)
+        V-I, $3, 1.0
+        KVI, $3, 0
+        BXH, PP1
+        LV, $15, PPSV
+        B, 0($15)
+PFLUSH  LV, $5, CREG+22.0
+        KVI, $5, 0
+        BXE, RET
+        LV, $1, CREG+21.0
+        LVI, $2, PB
+        B, ARCWR
+! AOPEN, APUT, ACLOSE: work file A, IQS cards of ten words, 51 an arc
+AOPEN   LVI, $3, AWKA
+        SV, $3, AARC
+ANEW    LVI, $3, AB+2.0
+        SV, $3, APT
+        LVI, $3, 0
+        SV, $3, ANUM
+        B, 0($15)
+APUT    SV, $15, APSV                ! the ten words at $3
+        LV, $5, ANUM
+        KVI, $5, 51.0
+        BXL, AP1
+        SV, $3, APS3
+        LVI, $15, $+1.0
+        B, AHEAD
+        LV, $1, AARC
+        LVI, $2, AB
+        LVI, $15, $+1.0
+        B, ARCWR
+        LV, $1, AARC
+        V+I, $1, 1.0
+        SV, $1, AARC
+        KVI, $1, AWKB
+        BXE, TOOBIG
+        LVI, $15, $+1.0
+        B, ANEW
+        LV, $3, APS3
+AP1     LV, $4, APT
+        TI,10, 0($3), 0($4)
+        V+I, $4, 10.0
+        SV, $4, APT
+        LV, $5, ANUM
+        V+I, $5, 1.0
+        SV, $5, ANUM
+        LV, $15, APSV
+        B, 0($15)
+ACLOSE  SV, $15, APSV
+        LVI, $15, $+1.0
+        B, AHEAD
+        CM1111(BU,1), AB+.25         ! the last arc
+        LV, $1, AARC
+        LVI, $2, AB
+        LV, $15, APSV
+        B, ARCWR
+AHEAD   LI(BU,64), 0                 ! C22-6729 p.10's index word
+        ST(BU,64), AB
+        ST(BU,64), AB+1.0
+        L(BU,18), AARC
+        +I(BU,18), 1
+        ST(BU,18), AB
+        L(BU,18), ANUM
+        ST(BU,18), AB+.28
+        CM1111(BU,1), AB+.26         ! IQS
+        B, 0($15)
+!
+! ======== THE DISK AND THE PRINTER ========================================
+! ARCRD, ARCWR: arc $1 of TWS to or from the 512 words at $2
+ARCRD   LI(BU,1), 0
+        B, ARC1
+ARCWR   LI(BU,1), 1
+ARC1    ST(BU,1), ARWF
+        SV, $2, ARCCW
+        B, $MCP
+        , $LOCS
+        , TWSI
+        , 0($1)
+        BB, ARWF, ARC2
+        B, $MCP
+        , $RD
+        , TWSI
+        , ARCCW
+        B, ARC3
+ARC2    B, $MCP
+        , $W
+        , TWSI
+        , ARCCW
+ARC3    B, $MCP
+        , $WAIT
+        , TWSI
+        L(BU,5), TOE+1.9             ! EPGK UK EE EOP CS: EOP alone
+        KI(BU,5), 2
+        BAE, RET
+        B, $MCP                      ! the disk fails: MCP's dump
+        , $ABEOJ
+        B, $
+RET     B, 0($15)
+SAYBAD  CM1111(BU,1), CREG+14.16
+SAY     B, $MCP                      ! the line at $3
+        , $SPR
+        , 0($3)
+        , 1.0
+        B, 0($15)
+!
+! ======== DATA ============================================================
+        CNOP
+CREG    DR(BU,64), 25                ! the communication region
+TOE     DR(BU,64), 2                 ! TWS's table of exits: four $RETs
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+ARCCW   CW, WB, 512
+! words 9 to 13 for STRAP (C22-6729 pp.9-10; docs/lpc.md section 4)
+STRWDS  DD(BU,64), (16)0200003B3C00001E   ! listing: 2048, A8, disk, 60 lines, 30
+        DD(BU,64), (16)0240006B00000022   ! binary: 2304, binary, disk, 34
+        DD(BU,64), (16)033FC00000000000   ! 3327
+        DD(BU,64), (16)039FC00000000000   ! 3711
+        DD(BU,64), (16)03BFC00000000000   ! 3839
+EMLST   DD(BU,64), (16)0000024000000000   ! A8, last, no records
+EMBIN   DD(BU,64), (16)000008C000000000   ! binary, last, no records
+INTW    DD(BU,64), (16)04C0000000000000   ! a FORTRAN integer, zero
+QMARKS  DD(BU,64), (16)7777777777777777
+K1      XW, .1
+K3      XW, .3
+K6      XW, .6
+K8      XW, .8
+K12     XW, .12
+K24     XW, .24
+K40     XW, .40
+K108    XW, 1.44
+JBARC   DD(BU,64), 0                 ! the arc in JB
+TMP     DD(BU,64), 0
+FOUND   DD(BU,64), 0
+EOFB    DD(BU,64), 0
+ANY     DD(BU,64), 0
+KINDW   DD(BU,64), 0
+OUTARC  DD(BU,64), 0
+NARC    DD(BU,64), 0
+CNTR    DD(BU,64), 0
+WBP     DD(BU,64), 0
+ARWF    DD(BU,64), 0
+JGSV    DD(BU,64), 0
+PPSV    DD(BU,64), 0
+APSV    DD(BU,64), 0
+APS3    DD(BU,64), 0
+AARC    DD(BU,64), 0
+APT     DD(BU,64), 0
+ANUM    DD(BU,64), 0
+FCSV    DD(BU,64), 0
+IOSV    DD(BU,64), 0
+FESV    DD(BU,64), 0, 0
+REFN    DD(BU,64), 0
+DATX    DD(BU,64), 0
+LASTT   DD(BU,64), 0
+DRP     DD(BU,64), 0
+DTP     DD(BU,64), 0
+TRP     DD(BU,64), 0
+SDP     DD(BU,64), 0
+UNUM    DD(BU,64), 0
+ULET    DD(BU,64), 0
+UOK     DD(BU,64), 0
+DGB     DD(BU,64), (16)6000000000000000   ! an IQS digit: 60 and twice it
+NUMW    DD(BU,64), 0
+KFLG    DD(BU,64), 0
+BLANKS  DD(BU,64), 0
+FP      DR(BU,64), 9
+! The punches of Appendix F (C22-6678-1 p.56) and the IQS codes: bits 0-11, 16-23.
+CTAB    DD(BU,64), (16)90002D0000000000
+        DD(BU,64), (16)88002F0000000000
+        DD(BU,64), (16)8400310000000000
+        DD(BU,64), (16)8200330000000000
+        DD(BU,64), (16)8100350000000000
+        DD(BU,64), (16)8080370000000000
+        DD(BU,64), (16)8040390000000000
+        DD(BU,64), (16)80203B0000000000
+        DD(BU,64), (16)80103D0000000000
+        DD(BU,64), (16)50003F0000000000
+        DD(BU,64), (16)4800410000000000
+        DD(BU,64), (16)4400430000000000
+        DD(BU,64), (16)4200450000000000
+        DD(BU,64), (16)4100470000000000
+        DD(BU,64), (16)4080490000000000
+        DD(BU,64), (16)40404B0000000000
+        DD(BU,64), (16)40204D0000000000
+        DD(BU,64), (16)40104F0000000000
+        DD(BU,64), (16)2800510000000000
+        DD(BU,64), (16)2400530000000000
+        DD(BU,64), (16)2200550000000000
+        DD(BU,64), (16)2100570000000000
+        DD(BU,64), (16)2080590000000000
+        DD(BU,64), (16)20405B0000000000
+        DD(BU,64), (16)20205D0000000000
+        DD(BU,64), (16)20105F0000000000
+        DD(BU,64), (16)2000600000000000
+        DD(BU,64), (16)1000620000000000
+        DD(BU,64), (16)0800640000000000
+        DD(BU,64), (16)0400660000000000
+        DD(BU,64), (16)0200680000000000
+        DD(BU,64), (16)01006A0000000000
+        DD(BU,64), (16)00806C0000000000
+        DD(BU,64), (16)00406E0000000000
+        DD(BU,64), (16)0020700000000000
+        DD(BU,64), (16)0010720000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)8000210000000000
+        DD(BU,64), (16)4420220000000000
+        DD(BU,64), (16)0420230000000000
+        DD(BU,64), (16)4220240000000000
+        DD(BU,64), (16)2220250000000000
+        DD(BU,64), (16)3000260000000000
+        DD(BU,64), (16)8220270000000000
+        DD(BU,64), (16)24202A0000000000
+        DD(BU,64), (16)6000290000000000
+        DD(BU,64), (16)0220280000000000
+        DD(BU,64), (16)8420740000000000
+        DD(BU,64), (16)4000760000000000
+CTABE   SYN, $
+! Columns as punched.
+CSUB    DD(BU,64), (16)2802208800000000   ! SUB
+CDAT    DD(BU,64), (16)8209002400000000   ! DAT
+CFOR    DD(BU,64), (16)8084084010000000   ! FOR
+CA1     DD(BU,64), (16)9001000000000000   ! A1
+CSTR    DD(BU,64), (16)2802404010000000   ! STR
+CBIN    DD(BU,64), (16)8808014100000000   ! BIN
+CFIO    DD(BU,64), (16)8088014080000000   ! FIO
+CNOL    DD(BU,64), (16)4104084400000000   ! NOL
+CNPU    DD(BU,64), (16)4104084040000000   ! NOP
+CIOD    DD(BU,64), (16)8014088200000000   ! IOD
+CREE    DD(BU,64), (16)4018108100000000   ! REE
+CDIS    DD(BU,64), (16)8208012800000000   ! DIS
+CTAP    DD(BU,64), (16)2409004040000000   ! TAP
+CRD     DD(BU,64), (16)4424018100000000   ! $RE
+CPU     DD(BU,64), (16)4424042200000000   ! $PU
+CPR     DD(BU,64), (16)4424044010000000   ! $PR
+CEND    DD(BU,64), (16)8104108200000000   ! END
+DIGT    DD(BU,64), (16)2001000800400200   ! 0 to 9
+        DD(BU,64), (16)1000800400200100
+! The processors, A6 (docs/lpc.md section 2).
+PTFOR   DD(BU,64), (16)D93967E034100000   ! FTNPH3
+        DD(BU,64), (16)D93967E020500000   ! FTNPH21
+        DD(BU,64), (16)D93967E020900000   ! FTNPH22
+        DD(BU,64), (16)D93967E020D00000   ! FTNPH23
+        DD(BU,64), (16)D93967E014100000   ! FTNPH1
+        DD(BU,64), (16)493A719D04100000   ! STRAP
+PTA1    DD(BU,64), (16)4A4C734104100000   ! SMAC
+        DD(BU,64), (16)493A719D04100000   ! STRAP
+PTSTR   DD(BU,64), (16)493A719D04100000   ! STRAP
+NMSTR   DD(BU,64), (16)493A719D04100000
+NMBSS   DD(BU,64), (16)C924904104100000
+! The FORTRAN branch card, as STRAP II punches FEND (C28-6379 p.9 item 9).
+BRCARD  DD(BU,64), (16)01F29C0012BC0000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+! The IOD deck of a FORTRAN job in STRAP II, IQS (emu/iocs_mcp.strap).
+FHEAD   DD(BU,64), (16)0000000000000000   ! PUNREL
+        DD(BU,64), (16)004B55474F354300
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000   ! PUNFPC, LASTWRD, 0
+        DD(BU,64), (16)004B5547374B3128
+        DD(BU,64), (16)00432D5153594F33
+        DD(BU,64), (16)2800600000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)00373D4933000000   ! FIOD    ENTER, FIODQ
+        DD(BU,64), (16)00354753354F2800
+        DD(BU,64), (16)373D49334D000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000   ! XW, 0, 0
+        DD(BU,64), (16)005B592800602800
+        DD(BU,64), (16)6000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)00373D49334D0000   ! FIODQ   LVI, $1, FIODTB
+        DD(BU,64), (16)0043573D28002262
+        DD(BU,64), (16)2800373D4933532F
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000   ! B, 0.0($15)
+        DD(BU,64), (16)002F280060746025
+        DD(BU,64), (16)22626A2700000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000   ! CNOP
+        DD(BU,64), (16)003147494B000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+FTAIL   DD(BU,64), (16)0000000000000000   ! CNOP
+        DD(BU,64), (16)003147494B000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)00432D5153594F33   ! LASTWRD SYN, $
+        DD(BU,64), (16)00515D4728002200
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000   ! END
+        DD(BU,64), (16)0035473300000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+FROW    DD(BU,64), (16)0000000000000000   ! DD(BU,64,8), (8)
+        DD(BU,64), (16)003333252F55286C
+        DD(BU,64), (16)6828702728002570
+        DD(BU,64), (16)2700000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+        DD(BU,64), (16)0000000000000000
+FLAB    DD(BU,64), (16)00373D4933532F00   ! FIODTB
+! Messages: a carriage byte (double space) and A8.
+MBAD    DD(BU,64), (16)2121263210252613   ! JOB NOT RUN - ERRORS IN ITS SUBPROGRAMS
+        DD(BU,64), (16)1029142510201035
+        DD(BU,64), (16)2929262912103925
+        DD(BU,64), (16)1039131210121432
+        DD(BU,64), (16)2729263729312412
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+MSUB    DD(BU,64), (16)2114252225261625   ! UNKNOWN DECK DESCRIPTION ON A SUBTYPE CARD - DECK NOT PROCESSED
+        DD(BU,64), (16)1034353322103435
+        DD(BU,64), (16)1233293927133926
+        DD(BU,64), (16)2510262510311012
+        DD(BU,64), (16)1432131827351033
+        DD(BU,64), (16)3129341020103435
+        DD(BU,64), (16)3322102526131027
+        DD(BU,64), (16)2926333512123534
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+MIOD    DD(BU,64), (16)2131251039263410   ! AN IOD CARD THE FORTRAN SYSTEM HAS NO ROUTINE FOR
+        DD(BU,64), (16)3331293410133835
+        DD(BU,64), (16)1036262913293125
+        DD(BU,64), (16)1012181213352410
+        DD(BU,64), (16)3831121025261029
+        DD(BU,64), (16)2614133925351036
+        DD(BU,64), (16)2629101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+MBIG    DD(BU,64), (16)2113262610243125   ! TOO MANY CARDS, OR TOO LITTLE DISK, FOR THE LPC
+        DD(BU,64), (16)181033312934121B
+        DD(BU,64), (16)1026291013262610
+        DD(BU,64), (16)2339131323351034
+        DD(BU,64), (16)3912221B10362629
+        DD(BU,64), (16)1013383510232733
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+CARD    DR(BU,64), 15
+OCRD    DR(BU,64), 15
+ICARD   DR(BU,64), 10
+TBL     DR(BU,64), 132
+CVT     DR(BU,64), 512               ! a column's punches to IQS
+JB      DR(BU,64), 512
+PB      DR(BU,64), 512
+AB      DR(BU,64), 512
+WB      DR(BU,64), 512
+        END, LPC

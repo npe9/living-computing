@@ -1,0 +1,325 @@
+! STUBS FOR THE LPC's PROCESSORS.  TEST SIDE, OURS; nothing of IBM's.
+!
+! One deck, two programs by the bit ASTRAP:
+!   0  a phase (FTNPH3 ... FTNPH1, SMAC): copies its input file (region word 8)
+!      to its output file (word 10), arc by arc, and says it is the input's
+!      code.  A source whose first card begins CSTUBERR gets region bit 7.40.
+!      With the list option on it prints its name.
+!   1  STRAP: adds up the words of its input's records and looks the sum up in
+!      the type area STUBDIR (emu/lpc_system.py: the host has compiled and
+!      assembled the job's programs); the binary cards of the type area named
+!      there go to word 10's file, and one line to word 9's.  An unknown sum
+!      sets bit 7.42.
+! The interface is docs/lpc.md section 3's, to the letter: this is its check.
+TWSI    SYN, 1.0
+        SLC, (8)1000.0
+STUB    B, $MCP
+        , 34.32                      ! $FECRG
+        , CREG
+        B, $MCP
+        , $CHEX
+        , TWSI
+        , TOE
+        L(BU,4), CREG+8.28
+        KI(BU,4), 11
+        BZAE, BAD
+        L(BU,18), CREG+8.0
+        ST(BU,18), INARC
+        L(BU,18), CREG+10.0
+        ST(BU,18), OUT
+        LI(BU,64), 0
+        ST(BU,64), SUM
+        ST(BU,64), FIRST
+NXARC   LV, $1, INARC
+        LVI, $2, BUF
+        LVI, $15, $+1.0
+        B, RDARC
+        BB, FIRST, NX1
+        CM1111(BU,1), FIRST
+        L(BU,64), BUF+2.0
+        K(BU,64), ERRMRK
+        BZAE, NX1
+        CM1111(BU,1), CREG+7.40
+NX1     BB, ASTRAP, ADDUP
+        BZB, CREG+1.21, NX2
+        BB, SAID, NX2
+        CM1111(BU,1), SAID
+        B, $MCP                      ! which processor this is, in the listing
+        , $SPR
+        , PHN
+        , 1.0
+NX2     NOP
+        L(BU,18), BUF
+        ST(BU,18), INARC
+        L(BU,18), OUT
+        +I(BU,18), 1
+        ST(BU,18), BUF
+        LV, $1, OUT
+        LVI, $2, BUF
+        LVI, $15, $+1.0
+        B, WRARC
+        LV, $1, OUT
+        V+I, $1, 1.0
+        SV, $1, OUT
+        BZB, BUF+.25, NXARC
+        L(BU,3), CREG+8.25
+        ST(BU,3), CREG+10.25
+        L(BU,16), CREG+8.48
+        ST(BU,16), CREG+10.48
+DONE    B, $MCP
+        , 34.0                       ! $STRG
+        , CREG
+        B, $MCP
+        , $EOJ
+        B, $
+BAD     B, $MCP
+        , $ABEOJ
+        B, $
+! ---- STRAP
+ADDUP   L(BU,18), BUF+.28
+        ST(BU,18), TMP
+        LV, $5, TMP
+        LVI, $4, BUF+2.0
+AD1     KVI, $5, 0
+        BXE, AD3
+        LVI, $6, 10.0
+AD2     L(BU,64), SUM
+        +(BU,64), 0($4)
+        ST(BU,64), SUM
+        V+I, $4, 1.0
+        V-I, $6, 1.0
+        KVI, $6, 0
+        BXH, AD2
+        V-I, $5, 1.0
+        B, AD1
+AD3     L(BU,18), BUF
+        ST(BU,18), INARC
+        BZB, BUF+.25, NXARC
+        LX, $7, DIRNM
+        SX, $7, FTN
+        LVI, $7, DIR
+        LVI, $8, 0
+        LVI, $9, 512.0
+        LVI, $15, $+1.0
+        B, FETCH
+        LVI, $7, DIR
+LK1     L(BU,64), 1.0($7)            ! the area's name: zero ends the directory
+        KI(BU,64), 0
+        BAE, UNKN
+        L(BU,64), 0($7)
+        K(BU,64), SUM
+        BAE, LK2
+        V+I, $7, 3.0
+        B, LK1
+UNKN    CM1111(BU,1), CREG+7.42
+        TI,8, MSGU, BUF+2.0
+        TI,9, MSGU+8.0, BUF+10.0
+        LVI, $1, 1.0
+        B, LIST
+LK2     L(BU,64), 1.0($7)
+        ST(BU,64), FTN
+        LV, $5, 2.0($7)              ! its cards
+        LVI, $8, 0
+        LV, $1, OUT
+LK3     SV, $5, LEFT
+        SV, $8, FROM
+        SV, $1, OUT
+        LVI, $3, 34.0
+        KVI, $5, 34.0
+        BXH, LK4
+        LV, $3, LEFT
+LK4     SV, $3, NOW
+        LVI, $9, 0                   ! 15 words a card
+        LV, $6, NOW
+LK5     V+I, $9, 15.0
+        V-I, $6, 1.0
+        KVI, $6, 0
+        BXH, LK5
+        LVI, $7, BUF+2.0
+        LVI, $15, $+1.0
+        B, FETCH
+        L(BU,64), HDBIN
+        ST(BU,64), BUF
+        L(BU,18), NOW
+        ST(BU,18), BUF+.28
+        LV, $1, OUT                  ! the next arc
+        V+I, $1, 1.0
+        SV, $1, TMP
+        L(BU,18), TMP
+        ST(BU,18), BUF
+        LV, $5, LEFT
+        KVI, $5, 35.0
+        BXH, LK7
+        BXE, LK7
+        CM1111(BU,1), BUF+.25        ! the last
+LK7     LV, $1, OUT
+        LVI, $2, BUF
+        LVI, $15, $+1.0
+        B, WRARC
+        LV, $8, FROM
+        V+I, $8, 510.0
+        LV, $1, TMP
+        LV, $5, LEFT
+        V-I, $5, 34.0
+        BXVGZ, LK3
+        TI,8, MSG, BUF+2.0
+        TI,9, MSG+8.0, BUF+10.0
+LIST    LI(BU,64), 0                 ! the listing: two arcs, one line each
+        L(BU,64), HDLST
+        ST(BU,64), BUF
+        L(BU,18), CREG+9.0
+        ST(BU,18), TMP
+        +I(BU,18), 1
+        ST(BU,18), BUF
+        LV, $1, TMP
+        LVI, $2, BUF
+        LVI, $15, $+1.0
+        B, WRARC
+        CM1111(BU,1), BUF+.25
+        TI,8, MSG2, BUF+2.0
+        TI,9, MSG2+8.0, BUF+10.0
+        LV, $1, TMP
+        V+I, $1, 1.0
+        LVI, $2, BUF
+        LVI, $15, $+1.0
+        B, WRARC
+        B, DONE
+!
+FETCH   SV, $8, FT1                  ! $9 words from $8 of the area FTN to $7
+        SV, $7, FT2
+        SV, $9, FT3
+        CNOP
+        B, $MCP
+        , $FETCH
+FTN     DR(BU,64), 1
+FT1     , 0
+FT2     , 0
+FT3     , 0
+        , 0
+        B, 0($15)                    ! past its end: what there was
+        NOP
+        B, 0($15)
+RDARC   LI(BU,1), 0
+        B, ARC1
+WRARC   LI(BU,1), 1
+ARC1    ST(BU,1), RW
+        SV, $2, CWD
+        B, $MCP
+        , $LOCS
+        , TWSI
+        , 0($1)
+        BB, RW, ARC2
+        B, $MCP
+        , $RD
+        , TWSI
+        , CWD
+        B, ARC3
+ARC2    B, $MCP
+        , $W
+        , TWSI
+        , CWD
+ARC3    B, $MCP
+        , $WAIT
+        , TWSI
+        L(BU,5), TOE+1.9
+        KI(BU,5), 2
+        BZAE, BAD
+        B, 0($15)
+        CNOP
+CREG    DR(BU,64), 25
+TOE     DR(BU,64), 2
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+ASTRAP  DD(BU,64), 0                 ! set by emu/lpc_system.py
+CWD     CW, BUF, 512
+HDBIN   DD(BU,64), (16)0000088000000000   ! binary
+HDLST   DD(BU,64), (16)0000020000040000   ! A8, one line
+MSG     DD(BU,64), (16)2012131432101213
+        DD(BU,64), (16)2931271039391020
+        DD(BU,64), (16)1013383510333129
+        DD(BU,64), (16)3412102636101338
+        DD(BU,64), (16)3510382612132012
+        DD(BU,64), (16)1012132931271039
+        DD(BU,64), (16)3910362623232616
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+MSG2    DD(BU,64), (16)2012131432101213
+        DD(BU,64), (16)2931271039391020
+        DD(BU,64), (16)1012353326253410
+        DD(BU,64), (16)3129331026361013
+        DD(BU,64), (16)3835102339121339
+        DD(BU,64), (16)2537101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+MSGU    DD(BU,64), (16)2012131432101213
+        DD(BU,64), (16)2931271039391020
+        DD(BU,64), (16)1013383912101226
+        DD(BU,64), (16)1429333510272926
+        DD(BU,64), (16)3729312410391210
+        DD(BU,64), (16)2526131039251012
+        DD(BU,64), (16)1314323439291010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+ERRMRK  DD(BU,64), (16)315153552F354F4F   ! CSTUBERR
+DIRNM   DD(BU,64), (16)493532D39A500000   ! STUBDIR, A6
+PHN     DD(BU,64), (16)2010121314321027   ! STUB PROCESSOR and the name
+        DD(BU,64), (16)2926333512122629
+PHNAME  DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+        DD(BU,64), (16)1010101010101010
+SAID    DD(BU,64), 0
+RW      DD(BU,64), 0
+INARC   DD(BU,64), 0
+OUT     DD(BU,64), 0
+SUM     DD(BU,64), 0
+FIRST   DD(BU,64), 0
+TMP     DD(BU,64), 0
+LEFT    DD(BU,64), 0
+FROM    DD(BU,64), 0
+NOW     DD(BU,64), 0
+DIR     DR(BU,64), 512
+BUF     DR(BU,64), 512
+        END, STUB

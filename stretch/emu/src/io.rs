@@ -81,6 +81,9 @@ pub struct Io {
     /// `rewindcs`: a rewound unit is not ready until it has signalled; which
     /// units are rewinding.
     pub rewind_cs: bool,
+    /// `tapemarks`: a READ ends at a tape mark, and there is SPACE BLOCK, as
+    /// with --manual but without a note.
+    pub tape_marks: bool,
     pub rewinding: u32,
     pub switches: [u64; 3],
     /// What has been written to the operator's console, in order.
@@ -102,7 +105,7 @@ impl Io {
         Io { cw: [Cw(1 << READY); 5], scan: 0, reader: vec![0; 32], printer: vec![0; 32],
              reels: vec![Reel { img: vec![0; TAPE_WORDS], pos: 0 }], unit_reel: [0; 8], host: false, trace: false,
              disk: vec![0; DISK_WORDS], reader_pos: 0,
-             arc: 0, tape_unit: 0, tape_ready: 0xff, rewind_cs: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
+             arc: 0, tape_unit: 0, tape_ready: 0xff, rewind_cs: false, tape_marks: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
              con: Console::default(), log: false }
     }
     /// A -D HOST_TAPE build: reels and a full-size disk (host_tape.c).
@@ -240,6 +243,13 @@ impl Machine {
         let a2 = self.ea18(addr2, i2);
         let mut cw = self.io.cw(dev);
         let pos = self.io.reel().pos;
+        // CHANNEL BUSY REJECT (p.118; Figure 40): READ, WRITE, CONTROL and LOCATE
+        // while status bits wait in the control word.
+        if base < 4 && cw.0 & STATUS != 0 {
+            d.ind.put(CBJ, true);
+            if self.log { println!("StretchCore: channel busy reject, channel {ch}"); }
+            return;
+        }
         let mut start = |write, at, left, until_mark, fill| {
             d.io = Some(Xfer { dev, write, mem: 0, at, left, seop, skip: false, until_mark, fill, ipl: None })
         };
@@ -261,6 +271,20 @@ impl Machine {
                 (TAPE, 0o16 | 0o36 | 0o37 | 0o56 | 0o57 | 0o156 | 0o157) => cw.put(CW_EOP, cw.get(CW_EOP) || !seop),
                 (TAPE, 0o117) => { cw.put(CW_SEOP, true); start(true, pos, 1, false, true); }
                 (TAPE, 0o77) => { cw.put(CW_SEOP, true); start(false, pos, 1 << 18, true, false); }
+                (TAPE, 0o76) if self.io.tape_marks || self.differs("CONTROL 076 is SPACE BLOCK (p.132); the model does not have it") => {
+                    // SPACE BLOCK (Reference Manual p.132).  A reel image has no
+                    // gaps, so a block is taken to be all the words before the
+                    // next tape mark, which is right for a one-block file (a
+                    // label); a tape mark is a block itself: EE and EOP.
+                    let r = self.io.reel();
+                    if pos < r.img.len() && r.img[pos] == TAPE_MARK {
+                        r.pos = pos + 1;
+                        cw.put(CW_EE, true);
+                    } else {
+                        r.pos = r.img[pos.min(r.img.len())..].iter().position(|w| *w == TAPE_MARK).map_or(r.img.len(), |n| pos + n);
+                    }
+                    if !seop { cw.put(CW_EOP, true); }
+                }
                 (TAPE, 0o176) => {
                     if pos == 0 { cw.put(CW_EPGK, true); } else { self.io.reel().pos -= 1; }
                     if !seop { cw.put(CW_EOP, true); }
@@ -276,10 +300,16 @@ impl Machine {
                 if !seop { cw.put(CW_EOP, true); }
             }
             0b101 => {
+                // RELEASE SEOP turns off "any previously set EOP bits" (p.121).
                 for b in [CW_EPGK, CW_UK, CW_EE, CW_CS, CW_SEOP] { cw.put(b, false); }
-                if !seop { cw.put(CW_EOP, true); }
+                cw.put(CW_EOP, !seop);
             }
             0b100 => {
+                // Bit 18 is on "whenever the unit is in condition to accept an
+                // instruction" (p.107), which every unit but a tape always is here.
+                if !cw.get(READY) && dev != TAPE && self.differs("COPY CONTROL WORD gives Unit Ready as the unit is (p.107); the model gives what the last control word from storage had") {
+                    cw.put(READY, true);
+                }
                 if self.violates(a2) { d.ind.put(DS, true); } else { self.wr.push((a2, cw.0)); }
                 return;
             }
@@ -290,6 +320,7 @@ impl Machine {
                     cw.put(CW_EOP, true);
                 } else {
                     cw = Cw(self.read(a2));
+                    self.no_status(&mut cw);
                     cw.put(CW_SEOP, seop);
                     if dev == DISK {
                         for b in [CHAIN, MULTIPLE, SKIP] { cw.put(b, false); }
@@ -320,6 +351,14 @@ impl Machine {
         self.io.cw[TAPE] = cw;
         self.transfer(Xfer { dev: TAPE, write: false, mem: 4, at: 0, left: 1, seop: true, skip: false,
             until_mark: false, fill: false, ipl: Some(0) })
+    }
+
+    /// "When obtaining a control word from core storage, the exchange ignores"
+    /// its status bits "and treats them as if they were zero" (p.107).
+    fn no_status(&mut self, cw: &mut Cw) {
+        if cw.0 & STATUS != 0 && self.differs("the status bits of a control word from storage are ignored (p.107); the model keeps them") {
+            cw.0 &= !STATUS;
+        }
     }
 
     /// One data transmission, to its end (rl_io).
@@ -398,6 +437,17 @@ impl Machine {
                     _ => { self.io.reader_pos = x.at + 1; self.io.reader[x.at] }
                 };
                 mark = x.dev == TAPE && !x.skip && v == TAPE_MARK;
+                if x.dev == TAPE && v == TAPE_MARK && !x.until_mark && x.ipl.is_none()
+                    && (self.io.tape_marks || self.differs("a tape mark ends a READ with EE (p.135); the model reads it as a word")) {
+                    // A tape mark ends a READ: EE, with EOP unless the READ is
+                    // of multiple records; nothing is sent to storage and the
+                    // control word is not modified (Reference Manual p.135).
+                    cw.put(CW_EE, true);
+                    if !x.seop && !cw.get(MULTIPLE) { cw.put(CW_EOP, true); }
+                    cw.put(CW_SEOP, false);
+                    self.io.cw[TAPE] = cw;
+                    return Ok(());
+                }
                 if (!x.skip || x.dev == DISK) && !x.until_mark {
                     // p.126, p.35: the load's own store into word 4 keeps its data.
                     if x.ipl.is_some() { self.load(x.mem, v) } else { self.write(x.mem, v) }
@@ -412,6 +462,16 @@ impl Machine {
                 cw.put(CW_EE, true);
             } else if key != 0 {
                 if key == KBD_ERASE { cw.put(CW_EE, true); } // p.150
+            } else if x.write && x.dev == CONSOLE && self.io.con.out > 3 && (x.left > 0 || cw.get(CHAIN))
+                && self.io.typed.last().is_some_and(|w| w.to_be_bytes().contains(&KBD_END))
+                && self.differs("a console WRITE ends at its END code, whatever the count, or in the multiple-block mode begins anew (p.155); the model goes on") {
+                if cw.get(MULTIPLE) && x.left > 0 {
+                    let c = &mut self.io.con;
+                    (c.out, c.lights, c.display, c.bin) = (0, 0, 0, 0);
+                    self.io.cw[CONSOLE] = cw;
+                    continue;
+                }
+                cw.set_addr(cw.addr() + 2);
             } else if x.left > 0 {
                 self.io.cw[x.dev] = cw;
                 continue;
@@ -424,15 +484,27 @@ impl Machine {
                 continue;
             } else if cw.get(CHAIN) && !(x.dev == TAPE && x.fill) {
                 cw = Cw(self.read(cw.0 as u32 & A18));
+                self.no_status(&mut cw);
                 self.io.cw[x.dev] = cw;
-                if x.ipl.is_some() { x.ipl = Some(cw.addr()); }
+                // The start is at the address in the control word in location 4,
+                // the first one the load brought (p.126 step 5).
+                x.ipl = match x.ipl {
+                    Some(a) if a != 0 && a != cw.addr() && self.differs("a chained INITIAL PROGRAM LOAD starts at its first control word's address (p.126 step 5); the model starts at the last one's") => Some(a),
+                    Some(_) => Some(cw.addr()),
+                    None => None,
+                };
                 x.mem = cw.addr();
                 x.left = cw.words();
                 x.skip = cw.get(SKIP);
                 continue;
             } else {
                 if x.write && !x.fill { cw.set_addr(cw.addr() + 2); }
-                if x.dev == DISK { self.io.arc = x.at >> 9 & 0xfff; }
+                // The arc address register goes up "by one for each arc" used
+                // (p.161), and a READ that ends inside an arc has used it: MCP
+                // reckons its place so, "IF NOT, ROUND UP BY ONE" (listing p.129
+                // ll.14-24, p.160), and then gives no LOCATE.  The Bluespec
+                // leaves the register on that arc (2026-12-25).
+                if x.dev == DISK { self.io.arc = (x.at + 511) >> 9 & 0xfff; }
             }
             if !x.seop { cw.put(CW_EOP, true); }
             cw.put(CW_SEOP, false);

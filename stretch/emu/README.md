@@ -74,7 +74,9 @@ tape.
 
 A `TYPE,COMPILGO,FORTRAN` job is compiled ON THE HOST, and the output says so;
 it enters MCP as `TYPE,GO,FORTRAN`, and the reconstructed BSS, MCP's own loader and
-the program run on the emulated machine.
+the program run on the emulated machine. `--chain` sends the deck in as it is,
+through the reconstructed LPC and BSS with STUB processors (`docs/lpc.md`,
+`./check_lpc.py`); the translation is still the host's, and the output says so.
 
 What it prints: `CONSOLE` lines as MCP types them; then the output reel, which
 is where MCP puts a job's printing and punching, decoded by printed p.210's
@@ -153,15 +155,15 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-24, the 421 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-25, the 428 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
 | PASS, every argument checked | 306 |
-| PASS-PARTIAL, every check made passed, some argument SKIPPED | 114 |
+| PASS-PARTIAL, every check made passed, some argument SKIPPED | 120 |
 | FAIL | 0 |
-| UNSUPPORTED (`ecc_storage_word.strap`, `ECCFLIP=`) | 1 |
+| UNSUPPORTED (`ecc_storage_word.strap`, `fetch_alerts.strap`: `ECCFLIP=`) | 2 |
 
 Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 2-core machine; up to 85 ms under heavy load). The longest program tried,
@@ -229,25 +231,31 @@ revert:
 | 12 | a program store into word 4 keeps its data | 1 | MaintBitsStore |
 | 13 | the left-zeros count is one too many | 7 | VflSecondIdx P17Card P17Chan ConnCnt VflCrossSpecial VflWord7Store BuchB5 |
 | 14 | `BEW` never waits for an interruption | 1 | BewWait |
+| 15 | p.50: nothing is monitored under a disabled EX | 8 | BrInv ExicSubj ExicAddr ExExe ExBind ExUsa ExDis Ax5b162C |
+| 16 | p.52: a subject's branch address raises no IF | 1 | ExAlert |
+| 17 | p.51 d: a void, protected subject location is AD alone | 1 | ExAlert |
+| 18 | no channel busy reject | 1 | IoBusy |
+| 19 | RELEASE SEOP leaves a waiting EOP | 5 | TapeModes TapeMark ConLights ConKbd IoBusy |
+| 20 | an EX chain has no time limit | 1 | ExUsa |
 
-Numbers 15 to 24 are judged by `run_ipl_test.sh`, `check_tape_reels.py`,
+Numbers 21 to 30 are judged by `run_ipl_test.sh`, `check_tape_reels.py`,
 `run_tape_test.sh`, `run_mcp_start_test.sh` and `check_jobs.py` instead of the
 sweep. Observed 2026-12-24 (failing checks in each):
 
 | # | bug | ipl | reels | tape | MCP start | jobs |
 |---|---|---|---|---|---|---|
-| 15 | the oscillator never pulses | | | | 1 | |
-| 16 | the oscillator is eight times as fast | | | | 1 | |
-| 17 | a chained control word is not fetched | 5 | | 4 | 10 | 19 |
-| 18 | IPL's word 4 is stored as a program stores it | 6 | | | 10 | 19 |
-| 19 | every unit uses the common reel | | 14 | | | |
-| 20 | a WRITE ends one word further, not two | | | 2 | 8 | 19 |
-| 21 | the end of the medium is not reported | | | 2 | 5 | 19 |
-| 22 | the operator's channel signal is lost | | | | | 19 |
-| 24 | a card is read twice | | | | | 11 |
+| 21 | the oscillator never pulses | | | | 1 | |
+| 22 | the oscillator is eight times as fast | | | | 1 | |
+| 23 | a chained control word is not fetched | 5 | | 4 | 10 | 19 |
+| 24 | IPL's word 4 is stored as a program stores it | 6 | | | 10 | 19 |
+| 25 | every unit uses the common reel | | 14 | | | |
+| 26 | a WRITE ends one word further, not two | | | 2 | 8 | 19 |
+| 27 | the end of the medium is not reported | | | 2 | 5 | 19 |
+| 28 | the operator's channel signal is lost | | | | | 19 |
+| 30 | a card is read twice | | | | | 11 |
 
-Run again with the FORTRAN jobs and Example 4 in the checks, 2026-12-24: all 24
-caught. Number 23 is now a rewound unit that never signals, which only
+Run again with the FORTRAN jobs and Example 4 in the checks, 2026-12-24: all
+caught. Number 29 is now a rewound unit that never signals, which only
 `check_fortran_jobs.py chitran` catches (5 FAIL). The table's other rows are the
 earlier run's.
 
@@ -285,29 +293,40 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 
 | case | page | model |
 |---|---|---|
-| FP `KR`/`KMGR`, accumulator low, AH on | AE on **and AH off** (the AH paragraph is at the top of p.92; the model's comment cites p.91 only). Not low: AE unchanged | AH stays on; AE is written either way |
 | uninstalled data word: direct index operations, `R`/`RCZ`, `BB`, a `T`'s first word | AD, no operation (pp.21, 45; p.52 for `BB`) | reads 0, stores nothing, no AD |
 | protected source of a `T` | DF (p.33) | not monitored |
 | protected address in a `SWAP` | DS and DF (pp.33, 53) | DS |
 | protected level of an `LVE` | DF at each level (pp.32-33) | not monitored (its comment says so) |
 | DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
-| next instruction protected with IF masked on, or past the end of storage | suppressed; AD past the end (pp.32, 52) | executed |
+| next instruction protected with IF masked on | suppressed (pp.32, 52) | executed |
 | `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48"); `K`, `KMG`, `KR`, `KMGR` "as in ADD" (p.91) | PSH left alone |
-| `M+` of two operands with the same flagged exponent | the accumulator's is the result (pp.87, 89; IBM's F204A9) | the storage operand's |
-| `SRT(U)` of a number whose exponent is minus zero | no page; IBM's random root test wants minus zero | plus zero |
+| Unit Ready in COPY CONTROL WORD; status bits in a control word from storage | the unit's own state; ignored (p.107; IBM's SSIP and UC1A) | bit 18 as the program's word had it; kept |
+| a chained INITIAL PROGRAM LOAD | starts at the first control word's address (p.126 step 5; UC1A) | at the last one's |
+| the END code in a console WRITE | ends it, or in the multiple-block mode begins it anew (p.155; UC1A) | goes on to the count |
+| a tape mark met by a READ; CONTROL 076, SPACE BLOCK | EE, with EOP but in the multiple mode, and nothing stored (p.135); one block passed (p.132) | a word of data; EPGK |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 | product whose exponent sum underflows | not normalized (p.92) | normalized |
 | normalized `D/` remainder | normalized (p.100) | not normalized, beyond one place after a quotient overflow |
 
 `docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
-runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. 25
-sections of the sweep meet one of these. With `--manual` the sweep gives 304 PASS,
-114 PASS-PARTIAL, 2 FAIL, 1 UNSUPPORTED: only two pins tell the page
-from the model, `storage_protection_boundary.strap` (it stores by `BB1` past
-the end of storage and expects no AD) and `problem_3_8_no_eplus.strap` (the
-unsettled low-half sum). The FP `KR` and PSH cases are met by IBM's own
-`jb_af1c` blocks, some of
-which decide (`docs/model_vs_manual.md`).
+runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. Its
+cases 1, 12 and 13 (`KR` turning AH off, `M+` of equal flagged exponents, `SRT(U)`
+of a minus zero exponent) are the model's rule since 2026-12-25 and the default
+here. 27 sections of the sweep meet one of the others. With `--manual` the sweep
+gives 305 PASS, 119 PASS-PARTIAL, 6 FAIL, 2 UNSUPPORTED. The six pin the model's
+value where the page has another: `storage_protection_boundary` (a `BB1` past the end
+of storage, no AD), `problem_3_8_no_eplus` (the unsettled low-half sum),
+`console_keyboard` (Unit Ready off in a copied control word), and `io_tape_mark`,
+`io_tape_control_modes` and `io_channel_busy_reject` (a tape mark read as a word).
+
+`run_job.py` asks for the tape rules (`tapemarks`, `rewindcs`) without `--manual`, because
+MCP needs them.
+
+**Ahead of the model by default** (both found by running MCP, from the UPDATE-30 work;
+reviewed against the page images): `R` and `RCZ` set the index indicators from the
+index before the refill (p.23), and the disk's arc address register goes on to the next
+arc when a READ ends inside one (p.161 with the listing's p.129 ll.14-24). The Bluespec does
+neither.
 
 ## Files
 

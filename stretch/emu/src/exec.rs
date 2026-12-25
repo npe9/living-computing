@@ -26,8 +26,11 @@ pub struct Done {
     pub io: Option<crate::io::Xfer>,
 }
 
-/// What a branch would do, before any exception is looked at.
-struct Br { ind: Ind, ix: Option<(u8, Ix)>, target: Option<u32> }
+/// What a branch would do, before any exception is looked at.  For a subject
+/// instruction (exe_alerts): `cond`, where it would go when its condition is
+/// met, also when a protected refill address suppressed it, and `alarm`, the
+/// entry indicators with that address's DF.
+struct Br { ind: Ind, ix: Option<(u8, Ix)>, target: Option<u32>, cond: Option<u32>, alarm: Ind }
 
 impl Machine {
     /// A successful branch below word 32 or beyond storage is suppressed
@@ -35,7 +38,7 @@ impl Machine {
     fn bad_target(t: u32) -> bool { t >> 1 < 32 || t >> 1 >= WORDS }
 
     fn eval_branch(&self, d: &Instr, ind0: Ind, fall: u32) -> Br {
-        let mut o = Br { ind: ind0, ix: None, target: None };
+        let mut o = Br { ind: ind0, ix: None, target: None, cond: None, alarm: ind0 };
         match *d {
             // CB, CBR (pp.39-40): value, count, refill, then the test.
             Instr::CountBranch { addr, j, v, refill, if_zero, idx } => {
@@ -43,15 +46,19 @@ impl Machine {
                 match v { 1 => x.add(32, false), 2 => x.add(64, false), 3 => x.add(64, true), _ => {} }
                 x.step_count();
                 let mut new = x;
+                if (x.count == 0) == if_zero { o.cond = Some(self.ea19(addr, idx)); }
                 if refill && x.count == 0 {
-                    if self.df(x.refill, &mut o.ind) { return o; }
+                    let stop = self.df(x.refill, &mut o.ind);
+                    o.alarm = o.ind;
+                    if stop { return o; }
                     new = Ix::unpack(self.read(x.refill));
                 }
                 let df = o.ind.get(DF);
                 o.ind = index_ind(ind0, &x); // the index before the refill
                 o.ind.on(DF, df);
                 o.ix = Some((j, new));
-                if (x.count == 0) == if_zero { o.target = Some(self.ea19(addr, idx)); }
+                o.target = o.cond;
+                return o;
             }
             Instr::BranchInd { addr, ind, clear, on, idx } => {
                 if clear { o.ind.put(ind as u32, false); }
@@ -64,7 +71,33 @@ impl Machine {
             Instr::Branch { .. } => {}
             _ => o.ind.put(OP, true),
         }
+        o.cond = o.target;
         o
+    }
+
+    /// A subject instruction's successful branch (p.52): EXE, and the branch
+    /// address's own AD or IF, never both.
+    fn exe_alerts(&self, target: u32, mut ind: Ind) -> Ind {
+        ind.put(EXE, true);
+        if Self::bad_target(target) { ind.put(AD, true); }
+        else { ind.on(IF, self.violates(target >> 1)); }
+        ind
+    }
+    /// The location of a subject instruction that cannot be fetched (p.51 item
+    /// d, p.45 items 16 and 21): the operation ends there.  An EXIC's
+    /// protected subject is fetched and the pseudo-counter stepped first (p.53
+    /// example 2).  Below 32 nothing is monitored (p.50).
+    fn subject_stops(&self, sa: u32, exic: bool, ind: &mut Ind) -> bool {
+        let a = sa >> 1;
+        let prot = a >= 32 && self.monitoring() && self.prot_area(a);
+        if a >= WORDS {
+            ind.on(IF, prot);
+            ind.on(AD, !prot || !self.masked_on(IF));
+            return true;
+        }
+        let stop = prot && self.masked_on(IF) && !exic;
+        ind.on(IF, stop);
+        stop
     }
 
     pub fn exec(&mut self, pc: u32, len: u32, di: Instr, int_ic: Option<u32>, ind0: Ind) -> Result<Done, Stop> {
@@ -74,22 +107,35 @@ impl Machine {
         // instruction; a branch that would succeed under one sets EXE.
         let (mut di, mut under, mut links) = (di, false, 0);
         while let Instr::Misc { addr, code: code @ (2 | 3), idx } = di {
+            // While one is in progress addresses are monitored, the system
+            // enabled or not, but for the first pseudo-counter's (p.50).
+            let monitored = self.monitoring();
+            self.exec_op = true;
             links += 1;
-            if links > 10000 { return Err(Stop::Unsupported(format!("EX chain at half-word {} does not end", pc))); }
+            // A chain that goes on for a millisecond ends in USA (p.45 item
+            // 17).  No time here: 1000 links instead, as for LVE below.
+            if links > 1000 { d.ind.put(USA, true); return Ok(d); }
             let sa;
-            if code == 2 { sa = self.ea19(addr, idx); } else {
+            if code == 2 {
+                sa = self.ea19(addr, idx);
+                if self.subject_stops(sa, false, &mut d.ind) { return Ok(d); }
+            } else {
                 let pw = self.ea19(addr, idx) >> 1;
                 if pw < 16 { d.ind.put(AD, true); return Ok(d); }
-                if self.violates(pw) { d.ind.put(DS, true); return Ok(d); }
+                if self.violates_en(pw, monitored) { d.ind.put(DS, true); return Ok(d); }
                 let ps = self.read(pw);
                 sa = (ps >> 45) as u32;
                 if sa >> 1 < 32 { d.ind.put(AD, true); return Ok(d); }
+                if self.subject_stops(sa, true, &mut d.ind) { return Ok(d); }
                 // The pseudo instruction counter is stepped BEFORE the
                 // subject executes, so the subject sees it stepped.
                 let step = 1 + is_full(self.half(sa)) as u32;
                 let sub = (self.half(sa), self.half(sa + 1 & A19));
                 self.write(pw, ((sa + step & A19) as u64) << 45 | ps & ((1 << 45) - 1));
-                if sa >> 1 >= 32 && self.violates(sa >> 1) { d.ind.put(IF, true); }
+                if self.violates(sa >> 1) {
+                    d.ind.put(IF, true);
+                    if self.masked_on(IF) { return Ok(d); }
+                }
                 di = decode(sub.0, sub.1);
                 under = true;
                 continue;
@@ -108,7 +154,7 @@ impl Machine {
                 let o = self.eval_branch(&di, d.ind, fall);
                 let ad = o.target.is_some_and(Self::bad_target);
                 d.ind.on(AD, ad);
-                if under && o.target.is_some() { d.ind.put(EXE, true); }
+                if let (true, Some(t)) = (under, o.cond) { d.ind = self.exe_alerts(t, o.alarm); }
                 else {
                     if let Instr::Branch { code, .. } = di {
                         d.enable = match code { 0 | 4 => Some(true), 1 => Some(false), _ => None };
@@ -132,7 +178,15 @@ impl Machine {
                     Instr::Branch { code: 1, .. } => Some(false),
                     _ => None,
                 };
-                if under && o.target.is_some() { d.ind.put(EXE, true); d.ind.on(AD, ad); }
+                if let (true, Some(t)) = (under, o.cond) {
+                    d.ind = self.exe_alerts(t, o.alarm);
+                    // "The invalid effective SIC address [is] encountered
+                    // because the condition for branching is met" (p.52).
+                    let ha = self.ea24(addr, idx) >> 5;
+                    let void = ha < 32 || ha >> 1 >= WORDS;
+                    d.ind.on(AD, void);
+                    d.ind.on(DS, !void && self.violates(ha >> 1));
+                }
                 else if ad { d.ind.put(AD, true); d.enable = en; }
                 else {
                     d.ind = o.ind;
@@ -176,7 +230,7 @@ impl Machine {
                 let t = self.ea19(addr2, idx);
                 let would = tested == (abc & 1 == 1) && !no_test;
                 let exe = under && would;
-                d.ind.on(EXE, exe);
+                if exe { d.ind = self.exe_alerts(t, d.ind); }
                 let ad = would && Self::bad_target(t);
                 d.ind.on(AD, ad);
                 let take = would && !exe && !ad;
@@ -237,13 +291,20 @@ impl Machine {
         }
         if self.no_word(w, &mut d.ind) { return; }
         let x = Ix::unpack(self.read(w));
+        // p.23: "this indicator [XF] is set in the refill operations according to
+        // the index specified in the address field", the result indicators with it,
+        // and "in the operations REFILL and REFILL ON COUNT ZERO, also, the
+        // indicators describe the index before the refill".  MCP reads a chain of
+        // card buffers by it: R,VT1; BXF,VREQ4 (listing p.221 ll.31-32).  The
+        // Bluespec R / RCZ arm does not set them (2026-12-25).
         if (code == 0 || x.count == 0) && (x.refill == 0 || x.refill >= 16) {
             if self.df(x.refill, &mut d.ind) { return; }
+            d.ind = index_ind(d.ind, &x);
             let v = self.read(x.refill);
             if (16..32).contains(&w) { d.ix = Some(((w - 16) as u8, Ix::unpack(v))); }
             else if self.violates(w) { d.ind.put(DS, true); }
             else { self.wr.push((w, v)); }
-        }
+        } else { d.ind = index_ind(d.ind, &x); }
     }
 
     /// Direct index arithmetic (pp.22-30).
@@ -801,9 +862,9 @@ impl Machine {
             }
             SRT => {
                 let (mut n, ir, gen, prop) = sqrt(a48, abs, neg, norm);
-                if unnorm && !a48.ef && a48.es && a48.exp() == 0 && n.exp() == 0 && self.differs(ROOT_MINUS_ZERO) {
-                    n.es = true;
-                }
+                // A minus zero exponent stays minus (IBM's random root test,
+                // jb_af1c PDF pp.281-282).  SRT(N)'s is not decided.
+                if unnorm && !a48.ef && a48.es && a48.exp() == 0 { n.es = true; }
                 n.flags = (sb >> 56) as u8 & 7;
                 store = Some(n.to_word());
                 ind.on(IR, ir);
@@ -897,12 +958,9 @@ impl Machine {
                 let xfn = a48.xfn() && !op.ef || op.xfn() && !a48.ef;       // p.91: "as in ADD"
                 ind.on(PSH, apart || xfn && self.differs(PSH_XFN));
                 if matches!(code, K | KMG) { ind.put(AL, c < 0); ind.put(AE, c == 0); ind.put(AH, c > 0); }
-                else if ind.get(AH) {
-                    let changed = c < 0 || ind.get(AE);
-                    if changed && self.differs(KR_HIGH) {
-                        if c < 0 { ind.put(AE, true); ind.put(AH, false); }
-                    } else { ind.put(AE, c < 0); }
-                }
+                // COMPARE FOR RANGE after a COMPARE that left AH on: AE says
+                // low, and low turns AH off (pp.91-92; IBM's F202G7).
+                else if ind.get(AH) { ind.put(AE, c < 0); ind.put(AH, c >= 0); }
                 return;
             }
             STAR | D_STAR => {

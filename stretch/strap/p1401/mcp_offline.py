@@ -9,29 +9,22 @@ source must be the last card in the system card reader"), mounts the input tape
 on the first unit MCP names for off-line mode, readies the output reels when MCP
 waits for them, and stops when MCP asks for the next input reel.
 
-THE EMULATOR.  emu/ and the Bluespec model read across a tape mark as data and
-do not have SPACE BLOCK.  emu_tape_marks.patch adds both (Reference Manual
-pp.132, 135).  emu/ belongs to another stream, so a copy of it is patched and
-built under emu1401/target/, and emu/ is not touched.  Once emu/ has the rules
-itself the copy is built without the patch.
+THE EMULATOR.  The Bluespec model reads across a tape mark as data and does not
+have SPACE BLOCK (Reference Manual pp.132, 135); emu/ has both when it is told
+`tapemarks`, as here.
 
 ONE WORD OF MCP IS PUT IN BY HAND, 224727.40: decks/mcp_bootstrap_p228.strap
 leaves out its line 56, "SIC,(V P)", printed 000000.00 81, because the branch
 that follows is on p.229.  The tape switch at the end of an input tape runs it.
 """
-import hashlib
 import os
 import re
-import shutil
-import subprocess
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STRETCH = os.path.dirname(os.path.dirname(HERE))
 EMU = os.path.join(STRETCH, "emu")
-KEEP = os.path.join(STRETCH, "emu1401", "target")
-PATCH = os.path.join(HERE, "emu_tape_marks.patch")
 sys.path[:0] = [os.path.dirname(HERE)]
 from p1401 import tape                                                  # noqa: E402
 
@@ -43,45 +36,12 @@ class Offline(Exception):
     pass
 
 
-def emulator():
-    """The patched emulator, built once for each state of emu/src."""
-    h = hashlib.sha256(open(PATCH, "rb").read())
-    src = os.path.join(EMU, "src")
-    for n in sorted(os.listdir(src)):
-        h.update(n.encode() + open(os.path.join(src, n), "rb").read())
-    base = os.path.join(KEEP, "emu7030-" + h.hexdigest()[:16])
-    binary = os.path.join(base, "target", "release", "stretch-emu")
-    if os.path.exists(binary):
-        return binary
-    print("building the 7030 emulator with the tape-mark rules (once)", file=sys.stderr, flush=True)
-    os.makedirs(KEEP, exist_ok=True)
-    for old in os.listdir(KEEP):
-        if old.startswith("emu7030-"):
-            shutil.rmtree(os.path.join(KEEP, old), ignore_errors=True)
-    os.makedirs(base)
-    shutil.copytree(src, os.path.join(base, "src"))
-    for n in ("Cargo.toml", "Cargo.lock"):
-        shutil.copy(os.path.join(EMU, n), base)
-    with open(os.path.join(src, "io.rs")) as fh:
-        has_it = "A tape mark ends a READ" in fh.read()
-    if not has_it:
-        r = subprocess.run(["patch", "-p1", "-i", PATCH], cwd=base, capture_output=True, text=True)
-        if r.returncode:
-            raise Offline("emu_tape_marks.patch does not apply to emu/src/io.rs:\n" + r.stdout)
-    r = subprocess.run(["cargo", "build", "--release", "--quiet"], cwd=base, capture_output=True, text=True)
-    if r.returncode:
-        raise Offline(r.stderr)
-    return binary
-
-
 def job_module():
-    """emu/run_job.py with the patched emulator behind it."""
-    os.environ["STRETCH_EMU"] = emulator()
+    """emu/run_job.py."""
     sys.path[:0] = [EMU]
     import run_deck
     import run_job
     run_job.TIMER = run_deck.TIMER
-    run_job.KEEP = os.path.join(KEEP, "mcp")
     run_job.setup()
     return run_job
 
@@ -116,7 +76,7 @@ def run(scan, outputs, cap=100_000_000):
         outputs, phase, scan_unit = list(outputs), 0, None
         reel("scan", scan)
         while True:
-            lines = ["host", "log", "pctrail", "waitio", "rewindcs", f"timer {R.TIMER}", f"loadstate {state}",
+            lines = ["host", "log", "pctrail", "waitio", "rewindcs", "tapemarks", f"timer {R.TIMER}", f"loadstate {state}",
                      "word %d %016x" % MISSING, f"cap {cap - spent}"] + head + stops
             lines += [f"savestate {t('state')}"] + [f"savereel {u} {t('left' + u)}" for u in used]
             code, log = R.emulate("\n".join(lines) + "\n", env)

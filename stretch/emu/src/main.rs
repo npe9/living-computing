@@ -11,6 +11,7 @@
 //!   and disk, from its environment variables) / skipped TEXT
 //!   stopat HW[,HW...] NTH / pclog FIRST LAST / pctrail / optrail
 //!   rewindcs: a REWIND ends with the unit's channel signal (the manual; not the model)
+//!   tapemarks: a tape mark ends a READ, and SPACE BLOCK (the manual; not the model)
 //!   opsig HW CHANNEL [UNIT [NTH]] / tapeready MASK / reader I HEX
 //!   readerdeck PATH FIRST_N / refill HW NTH FIRST N / hopper PATH
 //!   key HW NTH NAME / type HW NTH HEX,HEX.. / setswitch HW NTH I HEX
@@ -75,6 +76,7 @@ fn main() {
             "trace" => m.trace = true,
             "manual" => m.manual = true,
             "rewindcs" => m.io.rewind_cs = true,
+            "tapemarks" => m.io.tape_marks = true,
             "waitio" => m.wait_io = true,
             "log" => { m.log = true; m.io.log = true; }
             "host" => m.io.mount_host(),
@@ -144,10 +146,6 @@ fn main() {
         Stop::Waiting(w) => {
             println!("FAIL: {w} (at half-word {}) -- checks below run against mid-execution state", m.pc);
             fails += 1;
-        }
-        Stop::Unsupported(w) => {
-            println!("UNSUPPORTED {w}, at half-word {} ({}.{})", m.pc, m.pc >> 1, if m.pc & 1 == 1 { "32" } else { "00" });
-            std::process::exit(3);
         }
     }
     if pc_trail { println!("PC TRAIL: last non-zero half-word address {}, after {} steps (instructions)", m.last_nonzero, m.steps); }
