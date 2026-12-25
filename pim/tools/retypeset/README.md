@@ -94,6 +94,21 @@ more than Vision, so TEXT and BREAK rows need reading by eye.  ImageMagick 6
 directory holding the scans and `PIM_RT_OUT` to a scratch output tree:
 `rt.py` writes a `.gitignore` holding `*` at its root.
 
+`figcheck.py` uses the same engine choice.  Under tesseract its baseline is
+`<doc>/figlabels_baseline.tesseract.tsv`, apart from the Vision ones.
+Tesseract reads small figure lettering on a 96-dpi scan badly (TM-1159: 778
+standing flags), so there the guard is mostly the second half of the check,
+the output PDF's own words against the baseline; review a first run on the
+overlay, not from the flags.  Planted and caught (2026-12-25): TR-0742 Fig 5
+MAR1/2 <-> MDR1/2 (4 DIFF/EXTRA, 2 CHANGED, 2 ADDED), TM-1159 Fig 2 the same
+swap and Table 1 409 -> 408.
+
+`rtcheck.py` prints each page's fitted translation (`shift x,y pt`, columns
+`shift_x_pt`, `shift_y_pt`, `SHIFT>2pt` when large): the affine fit would
+otherwise hide a whole-page offset.  Under tesseract its number pass also
+reads each column of a two-column page alone, in column order (TM-1159 p. 2:
+18 suspects before, 1 after).
+
 ## Per-document layout (disk-only)
 
 `pim/docs/nonlocal/retypeset/<doc>/` holds the following:

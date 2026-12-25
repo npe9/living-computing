@@ -34,3 +34,9 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             Planted faults: 4/4 caught (body digit: NUMBER? only). Checksums in MANIFEST.tsv; outputs in the private repo.
             Note: the TM-0862 and TR-0659 cover pages render 1 inch up and left (part_opts xoff/yoff "0in" with \hoffset=-1in);
             the checker's affine fit hides it. TR-0742 uses "1in".
+2026-12-25  TM-1159 checked (5 pp), cloud session on Linux. 0.7 h wall clock (21:36-22:18 UTC, includes the figcheck Linux port
+            and its TR-0742 test) = 0.14 h/page, two helper agents on the figure pages. Not TeX originally (Times DTP): cover and
+            printed pp.1-2 plain TeX with every line placed; pp.3-4 LaTeX 2.09 picture + bezier (8 figures, 4 tables; Figs 9, 10
+            scan crops). All lines and pages as printed; page shifts under 1 pt; figcheck 0 NEW against its tesseract baseline.
+            Planted faults 4/4 caught. Checksums in MANIFEST.tsv; outputs in the private repo.
+            figcheck.py ported to Linux; rtcheck.py reports page shift and reads columns in its number pass.

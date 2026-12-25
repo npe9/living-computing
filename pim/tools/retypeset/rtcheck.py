@@ -314,7 +314,7 @@ def digit_diff(scan_pdf, page, srows, out_pdf, op):
     ndl) against the output's own text layer, in reading order.  A number is
     SUSPECT when no engine reading agrees with the output at that place;
     read every SUSPECT on the page image.  Returns (n_out, suspects)."""
-    out = NUM.findall(" ".join(l["t"] for l in pdf_lines(out_pdf, op)))
+    olines = pdf_lines(out_pdf, op)
     readings = [[r[3] for r in srows]]
     try:
         rel = os.path.relpath(os.path.abspath(scan_pdf), ocr_lib.nonlocal_dir())
@@ -333,6 +333,16 @@ def digit_diff(scan_pdf, page, srows, out_pdf, op):
                                      os.path.join(td, "d%d" % dpi))[page]
                 readings.append([r[3] for r in ocr_lib.tesseract(
                     png, "eng", psm=psm, gapsplit=1.25)])
+            # a two-column page: each column read alone, left then right,
+            # which is the order of the output's text layer
+            png = ocr_lib.render(scan_pdf, page, page, 300, os.path.join(td, "c"))[page]
+            split = ocr_lib.columns(ocr_lib.tesseract(png, "eng", gapsplit=1.25))
+            if split:
+                cols = ocr_lib.tesseract_columns(png, split, td, lang="eng")
+                readings.append([r[3] for r in sorted(cols, key=lambda r: (r[1] >= split - 0.01, r[0]))])
+                mid = split * page_size(out_pdf, op)[0]
+                olines = sorted(olines, key=lambda l: (l["x0"] >= mid - 6, l["y0"]))
+    out = NUM.findall(" ".join(l["t"] for l in olines))
     ok = [False] * len(out)
     for txt in readings:
         sc = NUM.findall(" ".join(txt))
@@ -431,22 +441,27 @@ def main():
             for t in sus:
                 f.write("NUMBER?\t0\t0\t0\t0\t\t%s\n" % t)
         scale = (T[0] * T[4] - T[1] * T[3]) ** 0.5
+        # the fit absorbs a whole-page shift, so report it: how far the page
+        # centre moves from scan to output, in points
+        cx, cy = apply(T, SW / 2, SH / 2)
+        tx, ty = cx - SW / 2, cy - SH / 2
+        shifted = "  SHIFT>2pt" if max(abs(tx), abs(ty)) > 2 else ""
         summary.append((sp, op, len(rows), cnt["MATCH"], cnt["POS"] + cnt["VPOS"], cnt["BREAK"], cnt["TEXT"],
                         cnt["MISS"], len(extra), "%.3f" % o_in_s, "%.3f" % s_in_o,
                         "yes" if breaks_ok else "no", "yes" if page_ok else "no", "%.4f" % scale,
-                        nnum, len(sus)))
+                        nnum, len(sus), "%.2f" % tx, "%.2f" % ty))
         print("p%d->%d: lines %d match %d pos %d vpos %d break %d text %d miss %d extra %d | ink %.3f/%.3f "
-              "| lines-ok %s page-ok %s | numbers %d suspect %d | scale %.4f sx %.4f sy %.4f (%s)" % (
+              "| lines-ok %s page-ok %s | numbers %d suspect %d | scale %.4f sx %.4f sy %.4f (%s) | shift %.2f,%.2f pt%s" % (
                   sp, op, len(rows), cnt["MATCH"], cnt["POS"], cnt["VPOS"], cnt["BREAK"], cnt["TEXT"],
                   cnt["MISS"], len(extra), o_in_s, s_in_o, "yes" if breaks_ok else "no",
-                  "yes" if page_ok else "no", nnum, len(sus), scale, T[0], T[4], src))
+                  "yes" if page_ok else "no", nnum, len(sus), scale, T[0], T[4], src, tx, ty, shifted))
         for p in (spng, opng):
             os.remove(p)
     shutil.rmtree(tmp, ignore_errors=True)
     with open(os.path.join(a.work, "check.tsv"), "w") as f:
         f.write("scan_page\tout_page\tlines\tmatch\tpos\tbreak\ttext\tmiss\textra\t"
                 "ink_out_in_scan\tink_scan_in_out\tline_breaks_match\tpage_break_match\tscale\t"
-                "numbers\tnumbers_suspect\n")
+                "numbers\tnumbers_suspect\tshift_x_pt\tshift_y_pt\n")
         for r in summary:
             f.write("\t".join(str(v) for v in r) + "\n")
 
