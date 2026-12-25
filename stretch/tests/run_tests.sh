@@ -2551,11 +2551,12 @@ run "CHANNEL SIGNAL: the operator readies the tape unit, CS held, reported, take
 # gap) ended in EPGK + EOP on the output EOJ's $W.  Expected values derived
 # before the run: ready 0x0000200000000000, + EOP 0x0000220000000000,
 # + EPGK 0x0000320000000000.  MEASURED INJECTIONS: the deck's header.
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "TAPE CONTROL: density, mode and erase-long-gap functions accepted with EOP" ./run_program.sh ../decks/io_tape_control_modes.strap StretchTapeModesTb \
     "c0:320=0x0000200000000000" "c1:321=0x0000200000000000" "c2:322=0x0000220000000000" \
     "c3:323=0x0000220000000000" "c4:324=0x0000220000000000" "c5:325=0x0000220000000000" \
     "c6:326=0x0000220000000000" "c7:327=0x0000220000000000" "c8:328=0x0000220000000000" \
-    "c9:329=0x0000320000000000" "PC=424"
+    "c9:329=0x0000320000000000" "PC=440"
 
 # >>> WRITE TAPE MARK (729 IV control code 117), 2026-11-19. <<<
 # Reference Manual printed p.132 (PDF 135, read in the ink): "A standard
@@ -2564,10 +2565,11 @@ run "TAPE CONTROL: density, mode and erase-long-gap functions accepted with EOP"
 # ($WEF, printed p.156 l.14).  The mark is this model's tapeMarkWord, the
 # word SPACE FILE stops on.  Expected values derived before the run.
 # MEASURED INJECTIONS: the deck's header (decks/io_tape_mark.strap).
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "TAPE CONTROL: WRITE TAPE MARK writes the mark SPACE FILE finds, and advances" ./run_program.sh ../decks/io_tape_mark.strap StretchTapeMarkTb \
     "c1:323=0x0000200000000000" "c2:324=0x0000220000000000" \
     "b0:326=0x0f00000000000000" "b1:327=0x0f00000000000000" \
-    "b2:328=0x000000000012d687" "b3:329=0x0f00000000000000" "PC=406"
+    "b2:328=0x000000000012d687" "b3:329=0x0f00000000000000" "PC=418"
 
 # >>> LOCATE SELECTS A TAPE UNIT; UNIT READY IS THE SELECTED UNIT'S, 2026-11-19. <<<
 # Reference Manual printed p.120 (PDF 123, read in the ink): LOCATE selects
@@ -2579,10 +2581,11 @@ run "TAPE CONTROL: WRITE TAPE MARK writes the mark SPACE FILE finds, and advance
 # (tests/check_bss_mcp_go.py, stage 7).  TAPEREADY=1: only unit 0 ready at
 # the start; OPSIG=397,34,1: the operator readies unit 1 at WAIT1.  Expected
 # values derived before the run.  MEASURED INJECTIONS: the deck's header.
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "TAPE CONTROL: LOCATE selects a unit, and CCW's unit-ready bit is that unit's" ./run_program.sh ../decks/io_tape_unit_ready.strap StretchTapeUnitReadyTb \
     "TAPEREADY=1" "OPSIG=397,34,1" \
     "c0:320=0x0000200000000000" "c1:321=0x0" "c2:322=0x0000210000000000" \
-    "c3:323=0x0000010000000000" "c4:324=0x0000210000000000" "c5:325=0x0000210000000000" "PC=418"
+    "c3:323=0" "c4:324=0x0000200000000000" "c5:325=0x0000200000000000" "PC=420"
 
 # >>> EACH TAPE UNIT ITS OWN REEL AND POSITION, 2026-12-04 (owner decision). <<<
 # Reference Manual printed p.120 (PDF 123) and p.133 (PDF 136), read in the
@@ -2830,6 +2833,7 @@ run "ECC: SINGLE ERRORS CORRECTED, A DOUBLE ERROR SETS MK (R23-9695 p.43)" ./run
 #   word 3 raw (no FF/FE byte composed)  -> r2_composed (1 FAILED)
 #   CONTROL 017/116 lights not set       -> check_on (1 FAILED)
 #   ENTER does not enable, no END/ERASE arm -> passes (not this deck's)
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTROL (Ref. Man. pp.150-156)" ./run_program.sh ../decks/console_write_lights.strap StretchConLightsTb \
     "CSW=0,0xF0F0F0F0F0F0F0F0" "CSW=1,0x0123456789FFFFFF" "CSW=2,0xDEADBEEFFFFFFFFF" \
     "CNEUTRAL=0x00000000FFFFFFFF" \
@@ -2838,7 +2842,7 @@ run "CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTRO
     "CL:keylights:keylights=0xF0F0F0F09ABCDEF0" "CL:display:display=0x0123456789ABCDEF" \
     "CL:binlights:binlights=0xCAFEF00D" "CL:reserved_off:reserved=0" "CL:check_on:check=1" \
     "CL:gong_strokes:gongs=2" "CL:kbd_not_enabled:kbd=0" "CL:wait_off:wait=0" \
-    "CL:enter_off:enter=0" "PC=400"
+    "CL:enter_off:enter=0" "PC=412"
 # THE CONSOLE KEYBOARD (docs/console.md §1.2, §1.5, 2026-11-30): ENTER
 # enables it, the READ takes it after the three switch words, END closes
 # the word with zero fill and EOP, ERASE with EE and EOP, SIGNAL reads the
@@ -2854,11 +2858,12 @@ run "CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTRO
 #        ERASE READ still ends EE+EOP there by the capacity arm (the
 #        keyboard is no longer in use), so ERASE's own EE is shown by:
 #   ERASE sets no EE in that arm         -> ccx_erase_ee_eop (1)
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (Ref. Man. pp.150-156)" ./run_program.sh ../decks/console_keyboard.strap StretchConKbdTb \
     "CNEUTRAL=0xFFFFFFFFFFFFFFFF" \
     "CON=388,SW,1,0x9876543210FFFFFF" "CON=388,ENTER" "CON=388,TYPE,3b35434349006e606660fe" \
-    "CON=400,ENTER" "CON=400,TYPE,2d2f31f7" \
-    "CON=410,SW,2,0xFFFFFFFFFFFFFFFF" "CON=410,SIGNAL" \
+    "CON=402,ENTER" "CON=402,TYPE,2d2f31f7" \
+    "CON=412,SW,2,0xFFFFFFFFFFFFFFFF" "CON=412,SIGNAL" \
     "k0_keylights:336=0x1111" "k1_numswitches:337=0x9876543210FFFFFF" "k2_enabled_ff:338=0xFF" \
     "k3_hello70:339=0x3B35434349006E60" "k4_30_end_fill:340=0x6660FE0000000000" \
     "k5_untouched:341=0x5151515151515151" "cck_end_eop:328=0x554200000c0000" \
@@ -2866,7 +2871,7 @@ run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (
     "s2_disabled_fe:354=0xFFFFFFFF7F7F7FFE" "ccs_switches_only:330=0x58c20000000000" \
     "CL:keylights:keylights=0x4321" "CL:display_off:display=0" "CL:binlights_off:binlights=0" \
     "CL:wait_off:wait=0" "CL:enter_off:enter=0" "CL:kbd_disabled:kbd=0" "CL:reserved_on:reserved=1" \
-    "PC=422"
+    "PC=426"
 
 # A NEGATIVE EFFECTIVE ADDRESS IS USED BY ITS MAGNITUDE (RefMan printed
 # p.21 PDF 24, p.45 PDF 48; BR "absolute value" p.40 PDF 43), and LVE
@@ -2994,10 +2999,11 @@ run "DF APPLIES TO EVERY FETCH-TYPE VFL OPERATION (printed p.32, p.45 item 20)" 
 # (A9CLASS): 69 I-box level(s) loaded; a drain or the halt waited 4 clock(s)
 # behind I-box levels only (class 2); a due interruption waited 2 clock(s)
 # behind them (class 2).
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "A BRANCH TO AN INVALID ADDRESS IS A NO OPERATION, AD (printed p.21, p.39, p.52)" ./run_program.sh ../decks/branch_invalid_address.strap StretchBrInvTb \
-    "PC=4387" \
-    "CYCLES=1638+-0" \
-    "MEMREADS=169" \
+    "PC=4392" \
+    "CYCLES=1735+-0" \
+    "MEMREADS=178" \
     "RESAD:3136=0xef87000000000000" "RESFT:3137=0xffff800000000000" \
     "RESX:3138=0x0601000000000000" "RX3:3139=0x400000140000" \
     "RX4:3140=0x800000000000" "RX5:3141=0x400000040c04" "RSIC:3142=0" \
@@ -5530,6 +5536,20 @@ run "MCP printed p.98 -- the SYN cards, 18 rows bit-exact" python3 verify_mcp_bo
 # way -- p.39 only BRANCHES on them, and a branch never uses a
 # length.  And it retires p.71's note that DFREE is "not defined
 # anywhere this project has read": line 27 is that card.
+
+# CHANNEL BUSY REJECT, 2026-12-24 (fidelity_plan.md A13; Ref. Manual p.118,
+# PDF 121; Figure 40).  Values derived before the run.
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   (observed before the CYCLES and MEMREADS pins were added)
+#   CBJ off -> c0, c1, x0, x1, b1, s1-s4, s7
+#   RELEASE SEOP leaves the EOP on (the model before) -> c1, b0, b1, s10
+#   RELEASE and COPY CONTROL WORD rejected too -> c0, c1, b0, b1, s5, s6, s8,
+#     s9, s10
+run "CBJ: AN OPERATION WHILE STATUS BITS WAIT IS REJECTED; RELEASE SEOP CLEARS THEM (Ref. Man. pp.118, 121)" ./run_program.sh ../decks/io_channel_busy_reject.strap StretchIoBusyTb \
+    "PC=467" "CYCLES=935+-0" "MEMREADS=69" "c0:323=0x0000220000000000" "c1:324=0x0000200000000000" \
+    "x0:326=7" "x1:327=8" "b0:328=0x0f00000000000000" "b1:329=0x12d687" \
+    "s0:330=0" "s1:331=1" "s2:332=1" "s3:333=1" "s4:334=1" "s5:335=0" "s6:336=0" "s7:337=1" "s8:338=0" "s9:339=0" "s10:340=0"
+
 run "EKJ vs UNRJ -- no channel and no unit are different rejects" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \
     "PC=2070" \
     "unrj_for_installed_channel_with_no_unit:1056=1" \
@@ -13651,8 +13671,9 @@ run "IBOX-4 routine 1244: RNX's refill-address NOP gate (jb_ax4b PDF pp.90-98)" 
 run "IBOX-4 routine 1244 TEST 4, RUN: RNX no-ops for old and new names 1-31" ./run_program.sh ../decks/ibox4_rnx_run.strap StretchIbox4RnxRunTb PC=1410 STEPS=2000000 CYCLES=109428+-0
 run "IBOX-4 routine 1246: TRANSMIT and SWAP (jb_ax4b PDF pp.99-100, 112-113)" python3 verify_ax4b_1246_transmit_swap_listing.py
 run "IBOX-4 routine 1246 TEST 2A/2B: the forward-backward and direct-immediate modifiers (jb_ax4b PDF pp.109-111)" python3 verify_ax4b_1246_modifiers_listing.py
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "EXIC: the pseudo-instruction counter, and the step sized by the subject's length" ./run_program.sh ../decks/exic_subject.strap StretchExicSubjTb \
-    "PC=6223" \
+    "PC=6225" \
     "PSICA:3264=0x320280003302800" "PSICB:3265=0x320c80003306800" \
     "PSICC:3266=0x32168000330a800" "PSICD1:3267=0x32228000330e800" \
     "PSICD2:3268=0x322880003312800" "PSICE:3269=0x323280003316800" \
@@ -13755,8 +13776,9 @@ run "EX: the subject is fetched and executed, control returns after the EXECUTE"
 # NONE survived.  Each was applied by a substitution that exits with
 # ABORT unless its anchor occurs exactly once, printing the diff first.
 
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "EXIC: the two address restrictions, and the Data Store alarm on its own effective address" ./run_program.sh ../decks/exic_addr.strap StretchExicAddrTb \
-    "PC=7223" \
+    "PC=7231" \
     "RESA:3842=0x390080003901000" "RESA2:3843=0x29cbb829c" "RESC:3844=0x29cbb829c" \
     "PSICA_X0:16=0x390200000000000" "X15:31=0x3c0421000000000" \
     "PSICB:3713=0x7c8000007d000" "PSICC:3714=0x8280000081000" \
@@ -13830,8 +13852,9 @@ run "EX: the EXE indicator, and the whole subject operation suppressed" ./run_pr
 # enable change back above the guard leaves the machine ENABLED after a
 # subject BE, and the program catches it via DF.
 
+# 2026-12-24 (A13): pins moved by the deck's own change, cited in its header.
 run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" ./run_program.sh ../decks/ex_exe_bind.strap StretchExBindTb \
-    "PC=7697"
+    "PC=7701"
 # THIS PROGRAM EXISTS TO PIN AN INFERENCE SO A LATER DECK ROW CAN
 # CONTRADICT IT VISIBLY.  p.49's list of suppressed actions ends "and
 # so on" and does NOT name a branch-on-indicator's trailing-Z CLEAR.
@@ -13845,6 +13868,137 @@ run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" .
 # suppresses the branch but merges o.ind, so the clear lands, and the
 # program halts.  If p.92 is ever transcribed and disagrees, this is
 # the test that will fail rather than a comment nobody reads.
+
+# >>> THE REST OF THE INTERRUPT AND EXECUTE RULES, 2026-12-24
+# (docs/fidelity_plan.md A13).  Pages are the Reference Manual's, printed
+# (PDF).  Every expected value was derived before the run except CYCLES and
+# MEMREADS, which are MODEL. <<<
+#
+# USA ends an EX or EXIC at 1 ms (p.45 item 17, PDF 48).
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   USA never ends an EX / EXIC      -> no halt (step cap); x8-x11, psi2, save1-4
+#   the limit at 20 clocks, not 3334 -> CYCLES 720, MEMREADS 52
+#   the end of an execution operation gives no interruption while disabled
+#     (p.50's second exception off)  -> no halt; x8-x11, psi2, save1-4
+run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" ./run_program.sh ../decks/ex_usa.strap StretchExUsaTb \
+    "PC=4250" "CYCLES=10644+-0" "MEMREADS=1155" \
+    "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0x1c00000000000" "x11:27=0x400000000000" \
+    "psi2:3332=0x342400000000000" "save1:3328=1" "save2:3329=1" "save3:3330=1" "save4:3331=0"
+
+# p.50's two exceptions while the system is disabled (PDF 53).
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   exception 1 off (monitored only when enabled) -> rn / rr / ri 1-5, savei,
+#     psi4, psip, x8, x9, CYCLES, MEMREADS, PC (case 2 onwards never reached)
+#   exception 2 off      -> no halt in case 1; every record, savei, psi4,
+#     psip, x8, x9, CYCLES, MEMREADS, PC
+#   the boundary's flag never taken down -> the same set, no halt
+#   a first-level counter monitored too  -> no halt; rn 4-, rr and ri of every
+#     record, ... (the EXIC at PSIP interrupts, and the handler runs away)
+#   an EX subject's IF not stopped before the fetch -> MEMREADS 146 alone
+#     (execute() suppresses it all the same, one fetch later)
+#   (the five above before the LX was added; since then also)
+#   the monitoring kept for the clock after the operation (execOpOver) ->
+#     x14, savei, rn4, ri4, rn5, ri5, CYCLES, MEMREADS
+run "EX/EXIC WHILE DISABLED: MONITORED, AND INTERRUPTIBLE AT THE END (Ref. Man. p.50)" ./run_program.sh ../decks/exec_op_disabled.strap StretchExDisTb \
+    "PC=4284" "CYCLES=2487+-0" "MEMREADS=159" \
+    "rn0:3344=0x5400000000000" "rr0:3356=0x212400000000000" "ri0:3368=0x9000" \
+    "rn1:3345=0x5000000000000" "rr1:3357=0x212c00000000000" "ri1:3369=0x9000" \
+    "rn2:3346=0x4c00000000000" "rr2:3358=0x213400000000000" "ri2:3370=0x9000" \
+    "rn3:3347=0x4c00000000000" "rr3:3359=0x213c00000000000" "ri3:3371=0x9000" \
+    "rn4:3348=0xa400000000000" "rr4:3360=0x216600000000000" "ri4:3372=0x209020" \
+    "rn5:3349=0xa800000000000" "rr5:3361=0x217400000000000" "ri5:3373=0x9020" \
+    "rn6:3350=0x0" "rr6:3362=0x0" "ri6:3374=0x0" \
+    "rn7:3351=0x0" "rr7:3363=0x0" "ri7:3375=0x0" \
+    "rn8:3352=0x0" "rr8:3364=0x0" "ri8:3376=0x0" \
+    "rn9:3353=0x0" "rr9:3365=0x0" "ri9:3377=0x0" \
+    "rn10:3354=0x0" "rr10:3366=0x0" "ri10:3378=0x0" \
+    "rn11:3355=0x0" "rr11:3367=0x0" "ri11:3379=0x0" \
+    "savei:3329=0xa020" "psi4:3330=0x350a00000000000" "psip:3458=0x352280003521000" "psiq:3459=0x352080003521000" \
+    "protd:3457=5" "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0" "x14:30=5"
+
+# IBM's own test of the same two exceptions, its rows unchanged (routine
+# 1262 TEST 1CA, 1CB, 2CA, 2CB).  A failing test halts at PC 1416.
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   exception 1 off      -> sen, CYCLES, MEMREADS, PC 1416 (1CB's error exit)
+#   exception 2 off      -> no halt in 1CA; CYCLES, MEMREADS, PC
+#   an EXIC subject's IF does not stop it -> sen, CYCLES, PC 1416 (2CB)
+#   an EX subject's IF not stopped before the fetch -> MEMREADS 92 alone
+#   a first-level counter monitored too  -> CYCLES 1244, MEMREADS 89
+run "I-Box 5 routine 1262 TEST 1C and 2C RUN: p.50's two exceptions (jb_ax5b PDF pp.92, 103)" ./run_program.sh ../decks/ax5b_162_test_c_run.strap StretchAx5b162CTb \
+    "PC=20514" "CYCLES=1238+-0" "MEMREADS=91" "sen:712=0"
+
+# A Class S alert during a subject; p.51 item d; IF beside EXE (pp.50-53,
+# PDF 53-56).
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   EXE alone, no AD / IF beside it   -> ri0, ri2
+#   the SIC address not examined      -> rn0, ri0, CYCLES, MEMREADS
+#   the refill address's DF dropped   -> ri0
+#   protected AND void raises AD, not IF (p.51 item d) -> rn6, ri7
+#   an EXIC subject's IF does not stop it -> x10
+#   IF stops the subject with its mask zero too -> rn / rr / ri 7-10, psi11,
+#     t0, CYCLES, MEMREADS, PC
+#   USA's limit at 20 clocks          -> rn5, psi6b, CYCLES, MEMREADS
+#   an EX subject's IF not stopped before the fetch -> MEMREADS 270 alone
+run "EX/EXIC: A CLASS S ALERT DURING THE SUBJECT, AND THE ALERTS BESIDE EXE (Ref. Man. pp.50-53)" ./run_program.sh ../decks/ex_subject_alerts.strap StretchExAlertTb \
+    "PC=4299" "CYCLES=4062+-0" "MEMREADS=269" \
+    "rn0:3344=0x4000000000000" "rr0:3356=0x213800000000000" "ri0:3368=0x2c0000009000" \
+    "rn1:3345=0x5000000000000" "rr1:3357=0x214000000000000" "ri1:3369=0x9000" \
+    "rn2:3346=0x4800000000000" "rr2:3358=0x214800000000000" "ri2:3370=0x40000009000" \
+    "rn3:3347=0x5400000000000" "rr3:3359=0x215000000000000" "ri3:3371=0x9000" \
+    "rn4:3348=0x5400000000000" "rr4:3360=0x215800000000000" "ri4:3372=0x9000" \
+    "rn5:3349=0x5400000000000" "rr5:3361=0x216000000000000" "ri5:3373=0x9000" \
+    "rn6:3350=0x5400000000000" "rr6:3362=0x216800000000000" "ri6:3374=0x9000" \
+    "rn7:3351=0x4000000000000" "rr7:3363=0x217800000000000" "ri7:3375=0x40000009000" \
+    "rn8:3352=0x4000000000000" "rr8:3364=0x218000000000000" "ri8:3376=0x9000" \
+    "rn9:3353=0x4000000000000" "rr9:3365=0x218800000000000" "ri9:3377=0x9000" \
+    "rn10:3354=0x4c00000000000" "rr10:3366=0x219000000000000" "ri10:3378=0x9000" \
+    "rn11:3355=0x0" "rr11:3367=0x0" "ri11:3379=0x0" \
+    "psi5:3329=0x5fff600000000000" "psi6a:3330=0x352200000000000" "psi6b:3331=0x5fff600000000000" \
+    "psi10:3332=0x6020000000000000" "psi11:3333=0x352800000000000" "x10:26=0" \
+    "t0:98295=1" "t1:98296=0xaaaaaaaaaaaaaaaa"
+
+# An instruction its own fetch stops: the counter past the end of storage
+# (AD, or IF if protected; p.52's third example, PDF 55) and an
+# uncorrectable instruction word (IJ, not MK; R23-9732 printed 7-1, 7-11,
+# PDF 205, 215).
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   past the end, protected: AD, not IF  -> rn1
+#   no IJ for an uncorrectable instruction word -> rn3, rn4, rr3, rr4, x10,
+#     x11, CYCLES, MEMREADS, ECCUNC
+#   an identified operand raises MK, not IJ -> rn5, rn6, CYCLES, MEMREADS
+#   the counter always stepped a full word -> rr0, rr1, rr3, rr4, CYCLES,
+#     MEMREADS, ECCUNC
+#   MK kept for the 1Y / 2Y words too -> no halt; rn / rr / ri 3-6, ...
+run "INSTRUCTION FETCH: AD OR IF PAST THE END OF STORAGE, IJ FOR AN UNCORRECTABLE WORD (Ref. Man. p.52; R23-9732 7-1)" ./run_program.sh ../decks/fetch_alerts.strap StretchFetchAlertTb \
+    "PC=4284" "CYCLES=2726+-0" "MEMREADS=174" "ECCUNC=6" \
+    "ECCFLIP=3392:1,33" "ECCFLIP=3394:1,33" "ECCFLIP=3396:1,33" "ECCFLIP=2139:1,33" \
+    "rn0:3344=0x4000000000000" "rr0:3356=0x6000200000000000" "ri0:3368=0x9000" \
+    "rn1:3345=0x5400000000000" "rr1:3357=0x6000200000000000" "ri1:3369=0x9000" \
+    "rn2:3346=0x4000000000000" "rr2:3358=0x6000200000000000" "ri2:3370=0x9000" \
+    "rn3:3347=0x800000000000" "rr3:3359=0x350200000000000" "ri3:3371=0x9000" \
+    "rn4:3348=0x800000000000" "rr4:3360=0x350400000000000" "ri4:3372=0x9000" \
+    "rn5:3349=0x800000000000" "rr5:3361=0x215c00000000000" "ri5:3373=0x9000" \
+    "rn6:3350=0x800000000000" "rr6:3362=0x216400000000000" "ri6:3374=0x9000" \
+    "rn7:3351=0x0" "rr7:3363=0x0" "ri7:3375=0x0" \
+    "rn8:3352=0x0" "rr8:3364=0x0" "ri8:3376=0x0" \
+    "rn9:3353=0x0" "rr9:3365=0x0" "ri9:3377=0x0" \
+    "rn10:3354=0x0" "rr10:3366=0x0" "ri10:3378=0x0" \
+    "rn11:3355=0x0" "rr11:3367=0x0" "ri11:3379=0x0" \
+    "last:3329=0" "x9:25=0" "x10:26=0" "x11:27=0" "x12:28=0" "x14:30=0x14000000c0d44"
+
+# The instruction at the interruption address "may be of any type" (p.49,
+# PDF 52): an E-box-class one.
+# INJECTIONS, OBSERVED 2026-12-24 (A13; each run alone, reverted):
+#   rl_int_ebox off (rl_prepare takes the instruction) -> no halt; all values
+#   the level not exempt from IF (p.32)  -> no halt; r4, save4
+#   no wait for its own interruption (`settle`) -> CYCLES 868 alone
+#   NOT CAUGHT: its level leaving a recovery point (lastRet).  Nothing is
+#     prepared behind it, so the recovery has nothing to give back; the
+#     Invalid there is a guard, not a behaviour any check sees.
+run "AN E-BOX-CLASS INSTRUCTION AT THE INTERRUPTION ADDRESS (Ref. Man. p.49)" ./run_program.sh ../decks/int_ebox_instr.strap StretchIntEboxTb \
+    "PC=4282" "CYCLES=873+-0" "MEMREADS=70" \
+    "x8:24=0x800000000000" "x9:25=0x800000000000" "r1:3331=41" "save2:3332=5" \
+    "where3:3333=0x214000000000000" "r4:3334=41" "save4:3335=0x9120"
 
 run "EX: the subject location's address alarm, and p.50's below-32 carve-out" ./run_program.sh ../decks/ex_monitor.strap StretchExMonTb \
     "PC=6705" "MARKP:3392=0" "MARKB:3393=0" "MARKC:3394=0" "MARKD:3395=0"

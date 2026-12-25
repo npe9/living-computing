@@ -51,6 +51,10 @@
 !               status and the position are right, and only the word is
 !               wrong.  The other decks pass.
 !   Control: the unmodified model, all 7 checks pass.
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
         SLC, (8)300.0
 START   BD,  $+.32                   ! disabled: no report clears the word
@@ -59,11 +63,17 @@ START   BD,  $+.32                   ! disabled: no report clears the word
         CCW, 0($1), C1
         CTL, 0($1), 79               ! 117 write tape mark: pos 1
         CCW, 0($1), C2
+        REL(SEOP), 0($1), 0
         W, 0($1), CWW                ! DATA at pos 2
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 94               ! 136 rewind
+        REL(SEOP), 0($1), 0
         RD, 0($1), CWR               ! three words into B0..B2
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 94               ! 136 rewind
+        REL(SEOP), 0($1), 0
         CTL, 0($1), 63               ! 077 space file: past the first mark
+        REL(SEOP), 0($1), 0
         RD, 0($1), CWS               ! one word into B3
 PASS    BEW, $
         CNOP

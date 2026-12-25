@@ -35,8 +35,12 @@
 //   mkIndexStore   index storage's write-back port: the index word an
 //                  instruction leaves to be written in the next arm
 //                  clock (was the core's pendingIdxWrite; rl_idx_write).
+//   mkFetchAlert   the alerts of the instruction FETCH (A13, 2026-12-24):
+//                  AD, IF, IJ for an instruction that is not executed.
+//   mkIntEntry     an E-box-class instruction at the interruption address
+//                  (A13, 2026-12-24): loaded, drained, returned from.
 //
-// >>> STRUCTURE ONLY, BYTE-IDENTICAL. <<<  This is A8's part (a).  The
+// >>> STRUCTURE ONLY, BYTE-IDENTICAL (the stages above mkFetchAlert). <<<  This is A8's part (a).  The
 // stages are combinational value methods and action methods over the SAME
 // registers the core held (same kinds: mkReg throughout, as there), read
 // and written in the same clocks, so every clock is what it was: every
@@ -57,9 +61,12 @@
 
 package StretchIBoxStages;
 
+import ConfigReg::*;
 import StretchTypes::*;
 import StretchStorage::*;
 import StretchDecode::*;
+import StretchMemory::*;   // installed
+import StretchExecute::*;  // protAreaEn, setBit
 import StretchIBox::*;     // InstrBuffers, carryIndex, prepareExec, fetchesOperand
 
 // ---- Stage 1: the Y-to-Z transfer and decode ----
@@ -213,6 +220,91 @@ module mkIndexStore #(StretchStorage st) (IndexStore);
     let p = validValue(pendingIdxWrite);
     st.writeIndex(tpl_1(p), tpl_2(p));
     pendingIdxWrite <= tagged Invalid;
+  endmethod
+endmodule
+
+// ---- The alerts of the instruction fetch (fidelity_plan.md A13) ----
+// Valid when the instruction at `pc` is NOT to be executed because of its
+// own fetch: the indicator bits, and the length the instruction counter
+// steps by.  Asked by the core for the instruction it is about to prepare,
+// so a word fetched ahead and never reached raises nothing.
+//
+//   AD  the location does not exist.  Ref. Manual printed p.52 (PDF 55):
+//       "when the instruction counter contents are stepped in normal
+//       fashion beyond the limit of storage addresses, the instruction
+//       counter addresses a void location and indicator AD is actuated.
+//       If the address is protected, indicator IF is actuated, instead.
+//       The instruction is suppressed."  R23-9732 printed 7-2 (PDF 206)
+//       has AD for an address out of bounds "during instruction fetch",
+//       the interruption instruction's included.
+//   IF  that sentence's protected case.  Not at the interruption address,
+//       whose fetch cannot turn on IF (printed p.48, PDF 51): AD there.
+//   IJ  the word was uncorrectable: R23-9732 printed 7-1 item d (PDF 205)
+//       and Table 3.7.9 (printed 7-13, PDF 217).  Ref. Manual printed
+//       p.44 item 2 (PDF 47): the instruction is "executed as though it
+//       were a NO OPERATION" and the counter "contains the address of the
+//       next instruction".
+//
+// CHOSEN, no page: a void first word steps the counter a HALF-word (its
+// length bits do not exist); an instruction whose second word alone is
+// void steps by its own full word; an uncorrectable word's length is read
+// from the bits as they arrived.  At one location AD / IF come before IJ
+// (a void word is not read).
+interface FetchAlert;
+  method Maybe#(Tuple2#(InstrLen, Word64)) at(HWordAddr pc, Bool atIntAddr);
+endinterface
+
+module mkFetchAlert #(StretchStorage st, InstrBuffers ibuf, YZTransfer yz) (FetchAlert);
+  function Word64 voidAlert(WordAddr a, Bool atIntAddr) =
+    (!atIntAddr && a >= 32 && protAreaEn(st, a, st.irqEnabled())) ? setBit(0, ind_IF, 1)
+                                                                 : setBit(0, ind_AD, 1);
+  method Maybe#(Tuple2#(InstrLen, Word64)) at(HWordAddr pc, Bool atIntAddr);
+    HWordAddr pc1 = pc + 1;
+    WordAddr  a0  = pc[18:1];
+    WordAddr  a1  = pc1[18:1];
+    Maybe#(Tuple2#(InstrLen, Word64)) r = tagged Invalid;
+    if (!installed(a0)) r = tagged Valid tuple2(Half, voidAlert(a0, atIntAddr));
+    else if (yz.at(pc) matches tagged Valid {.len, .*}) begin
+      if (len == Full && !installed(a1)) r = tagged Valid tuple2(Full, voidAlert(a1, atIntAddr));
+      else if (ibuf.bad(a0) || (len == Full && ibuf.bad(a1)))
+        r = tagged Valid tuple2(len, setBit(0, ind_IJ, 1));
+    end
+    return r;
+  endmethod
+endmodule
+
+// ---- An E-box-class interruption instruction (fidelity_plan.md A13) ----
+// Ref. Manual printed p.49 (PDF 52): the instruction at the interruption
+// address "may be of any type"; printed p.48 (PDF 51): the instruction
+// counter is not stepped for it.  An E-box-class one goes through a
+// look-ahead level like any other, alone: `loaded` when its level is
+// loaded, `active` until it has retired and the interruption it may itself
+// raise is visible (`settle`, two clocks: the indicator's commit and the
+// interrupt latch, StretchStorage intDueCalc), then `finish`, and the core
+// returns to the interrupted program's counter.  CHOSEN: alone, and the
+// two clocks; no page gives this instruction's look-ahead occupancy.
+interface IntEntry;
+  method Bool   active;
+  method Action loaded;
+  method Bool   settled;
+  method Action settle;
+  method Action finish;
+endinterface
+
+module mkIntEntry (IntEntry);
+  Reg#(Bool)    on    <- mkConfigReg(False);
+  Reg#(Bit#(2)) wait_ <- mkReg(0);
+  method Bool active = on;
+  method Action loaded;
+    on <= True;
+    wait_ <= 2;
+  endmethod
+  method Bool settled = wait_ == 0;
+  method Action settle;
+    wait_ <= wait_ - 1;
+  endmethod
+  method Action finish;
+    on <= False;
   endmethod
 endmodule
 

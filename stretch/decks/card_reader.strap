@@ -22,6 +22,10 @@
 ! control word that happens to land on a half-word boundary is read
 ! from the word below it.  The first draft of this program put CTLW1
 ! at 000406.40 and the RD read word 406.  CNOP is what fixes it.
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
         SLC, (8)400.0
 
@@ -35,6 +39,7 @@ START   LVI, $1, 32          ! X1 = the card reader, channel 32.  LVI
         CCW, 0($1), STATUS   ! the status the transfer left behind
 
 ! ---- and the second, which must NOT be the first again ------------
+        REL(SEOP), 0($1), 0
         RD,  0($1), CTLW2
         CCW, 0($1), STATUS2
 

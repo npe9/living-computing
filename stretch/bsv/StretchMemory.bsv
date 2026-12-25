@@ -185,7 +185,7 @@ interface MBCU;
   // here, so they are not counted.
   method Bit#(32) readCount();
   // >>> THE ECC CHECK'S OUTCOMES, 2026-11-30 (fidelity_plan.md A10). <<<
-  // uncorrectedNow: True for the one clock after a read returned a word
+  // uncorrectedNow: set for the one clock after a read returned a word
   // the check found uncorrectable (a register, so a reader in another
   // rule needs no ordering against `route`).  StretchStorage ORs it into
   // indicator MK.  The two counts are for the testbench only (gen_tb's
@@ -194,7 +194,11 @@ interface MBCU;
   // the machine "recorded [it] on a maintenance output device"
   // (Buchholz, Planning a Computer System, §14.5) -- the count and the
   // "ECC CORRECTED" line `route` prints stand in for that device (OURS).
-  method Bool uncorrectedNow();
+  // One bit per return tag; and, beside a response still waiting in its
+  // slot, whether the check found THAT word uncorrectable (2026-12-24, A13:
+  // the identifiable route's IJ needs the word, not the clock).
+  method Bit#(NumTags) uncorrectedNow();
+  method Bool respBad(RetTag t);
   method Bit#(32) eccCorrectedCount();
   method Bit#(32) eccUncorrectableCount();
 endinterface
@@ -232,7 +236,8 @@ module mkMBCU(MBCU);
   Reg#(Bit#(32)) reads <- mkReg(0);   // readCount() below
   Reg#(Bit#(32)) eccCor <- mkReg(0);
   Reg#(Bit#(32)) eccUnc <- mkReg(0);
-  Reg#(Bool)     uncNow <- mkReg(False);
+  Reg#(Bit#(NumTags)) uncNow <- mkReg(0);
+  Vector#(NumTags, Reg#(Bool)) respUnc <- replicateM(mkReg(False));
   // The word address of each unit's read in progress, for the
   // maintenance record's message only.
   Vector#(NumUnits, Reg#(WordAddr)) unitAddr <- replicateM(mkReg(0));
@@ -256,7 +261,7 @@ module mkMBCU(MBCU);
     // charges this model pins, and its CONFLICTS are not modelled (A10
     // in fidelity_plan.md says why).  A single error is corrected and
     // the program told nothing; an uncorrectable one is passed on
-    // unaltered and raises MK (StretchStorage.commitIndicators).
+    // unaltered and raises MK or IJ (StretchStorage.commitIndicators).
     //
     // The core plane is NOT rewritten with the corrected word: the
     // unit regenerates from its own data register (Buchholz §14.1: each
@@ -266,6 +271,8 @@ module mkMBCU(MBCU);
     // INFERENCE from where the pages put the checker.
     Bit#(32) cor = 0;
     Bit#(32) unc = 0;
+    Bit#(NumTags) uncTags = 0;
+    Vector#(NumTags, Bool) ru = readVReg(respUnc);
     for (Integer i = 0; i < valueOf(NumUnits); i = i + 1)
       if (units[i].dataReady()) begin
         let w <- units[i].takeData();
@@ -275,13 +282,15 @@ module mkMBCU(MBCU);
           $display("ECC CORRECTED single error, word %0d", unitAddr[i]);
         end else if (st == EccUncorrectable) begin
           unc = unc + 1;
-          $display("ECC UNCORRECTABLE error, word %0d, channel %0d: MK set (the IJ/IK routes are NOT BUILT, fidelity_plan.md A10)", unitAddr[i], units[i].dataTag());
+          $display("ECC UNCORRECTABLE error, word %0d, channel %0d: IJ if an instruction or an identified I-box operand is used, else MK (fidelity_plan.md A10, A13)", unitAddr[i], units[i].dataTag());
+          uncTags[units[i].dataTag()] = 1;
         end
         r[units[i].dataTag()] = tagged Valid d;
+        ru[units[i].dataTag()] = (st == EccUncorrectable);
       end
     eccCor <= eccCor + cor;
     eccUnc <= eccUnc + unc;
-    uncNow <= (unc != 0);
+    uncNow <= uncTags;
     if (putW.wget matches tagged Valid .q) begin
       if (!q.write) reads <= reads + 1;
       if (installed(q.addr)) begin
@@ -292,9 +301,13 @@ module mkMBCU(MBCU);
         if (!q.write) unitAddr[unitOf(q.addr)] <= q.addr;
       end
       else if (!q.write)
+      begin
         r[q.tag] = tagged Valid 0;
+        ru[q.tag] = False;
+      end
     end
     writeVReg(resp, r);
+    writeVReg(respUnc, ru);
   endrule
 
   method Bool canAccept(WordAddr a);
@@ -309,7 +322,8 @@ module mkMBCU(MBCU);
     return validValue(resp[t]);
   endmethod
   method Bit#(32) readCount() = reads;
-  method Bool uncorrectedNow() = uncNow;
+  method Bit#(NumTags) uncorrectedNow() = uncNow;
+  method Bool respBad(RetTag t) = respUnc[t];
   method Bit#(32) eccCorrectedCount() = eccCor;
   method Bit#(32) eccUncorrectableCount() = eccUnc;
 endmodule

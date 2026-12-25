@@ -3743,6 +3743,23 @@ milestone for, found by the 2026-11-24 refresh; Ref. Manual pp.43-51):
 Exit: a deck per item, with its injection; §1a's interrupt and EXIC rows
 done.
 
+*Status, 2026-12-24.* Pages are Ref. Manual printed (PDF); the observed
+injections are at each deck's line in `tests/run_tests.sh`.
+
+| Item | State |
+|---|---|
+| IJ | **built** for an instruction word (1Y / 2Y; R23-9732 printed 7-1 item d and Table 3.7.9, PDF 205, 217) and for the I-box operands Table 3.7.7 names (PDF 215: EX / EXIC, R / RCZ, the direct index operations but RNX, the immediate ones). An uncorrectable instruction word no longer raises MK. `mkFetchAlert`, `identifiedOperand`; `decks/fetch_alerts.strap`. OPEN: an E-box operand's error (Ref. Manual p.128, PDF 131, "instruction-reject or instruction-check", no table), a bare CBR's refill and BRANCH ON BIT's word stay MK |
+| IK | **OPEN.** No page read says what sets it. Searched: R23-9732's Error Analysis (printed 7-1 to 7-4, PDF 205-208), which defines MK, IJ, AD, USA, IF and has no IK entry, and its whole OCR text, where IK is only an ALD line ("IND REG POS 01-IK INSTRUCTION CHECK", page 37.12.00.1) |
+| EK | **OPEN.** An exchange malfunction (p.111, PDF 114); the model has no exchange fault to report, and a planted one would be an invented source in `StretchIO.bsv` |
+| CBJ | **built** (`StretchExecute.busyRejects`; p.118, PDF 121; Figure 40, p.123, PDF 126): READ, WRITE, CONTROL and LOCATE while status bits wait in the control word. With it, RELEASE SEOP now turns off a waiting EOP as printed p.121 (PDF 124) says; the model left it on. `decks/io_channel_busy_reject.strap`. MCP's own bootstrap meets none (6,093,305 cycles, unchanged). Eleven of the project's I/O decks ran operation after operation disabled and were given a RELEASE SEOP between them (`io_tape_control_modes`, `io_tape_mark`, `io_tape_unit_ready`, `console_write_lights`, `console_keyboard`, `io_tape`, `io_disk`, `io_disk_image`, `io_reader_printer`, `card_reader`, `host_tape/io_tape_reels`). The "still connected" half cannot arise: a transfer holds the CPU |
+| E-box-class interruption instruction | **built.** `mkIntEntry`, `rl_int_ebox`; `decks/int_ebox_instr.strap` |
+| p.50's two exceptions | **built** (`execOpExceptions`): p.50 (PDF 53). `decks/exec_op_disabled.strap`, and IBM's own TEST 1CA / 1CB / 2CA / 2CB run (`decks/ax5b_162_test_c_run.strap`). Five decks read AD or EXE itself after a disabled EX / EXIC, which p.50 has turned off by then; they now read a mark their table entry leaves (`ex_exe`, `ex_exe_bind`, `exic_addr`, `exic_subject`, `branch_invalid_address`) |
+| Class S during a subject | **built**: p.53 (PDF 56) examples 2, 4 and item 2b. `decks/ex_subject_alerts.strap`. Example 1 (a protected SWAP address sets DS *and* DF) is NOT: `mkXmitBox` sets DS only (found here, not an A13 item) |
+| USA for EX / EXIC | **built** in `mkEBox.resume`; p.45 item 17 (PDF 48). `decks/ex_usa.strap`. R23-9732 printed 7-3 (PDF 207) gives the mechanism as two time-clock pulses (PUSA, then USA), so the real limit falls between one and two pulse periods; the model counts 1 ms from the start, as LVE does. A TRANSMIT subject running past 1 ms is not ended |
+| AD past the end of storage | **built**: AD, or IF if protected; p.52's third example (PDF 55). `rl_fetch_alert`; `decks/fetch_alerts.strap` |
+| p.51 item (d); IF beside EXE | **built**: `subjectStops`, `exeAlerts`; p.51 (PDF 54), p.52's SIC + CBR example. `decks/ex_subject_alerts.strap`. A main-program SIC whose own address is uninstalled is still not AD |
+| The stale IF comment | done |
+
 ## The board: the model must also FIT (added 2026-11-24)
 
 The project's target is the ULX3S-85F (`fpga_feasibility.md`), and this

@@ -1315,3 +1315,13 @@ until one has.
       strap_asm can do only by accepting duplicates silently corpus-wide
       and by an expected-failure mark in `verify_mcp_page.py`.  The
       `ZFRO5DUP` stand-in stays; `docs/NEXT.md` has the measurement.
+
+## OPEN: a DD with no dds (found 2026-12-24, A13)
+
+C28-6129 printed p.15 (PDF 19): the dds "must be written in every DD
+statement". STRAP II, given none, assigns N,64,4 and message 42, "STRAP
+ASSIGNED DDS" (C22-6729, chart CJ, MQDD Boxes 2 and 11, printed p.176), so
+`DD, 1` is the floating word 0x0028000000000000. `strap_asm` takes it as BU
+and gives 1, without a word. **`strap_asm` is wrong**; `strap2` is right.
+A datum of 0 is the same word either way, which is why the older decks'
+bare `DD, 0` hid it. Not changed here: the A13 decks write their dds.

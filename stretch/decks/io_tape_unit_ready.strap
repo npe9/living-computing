@@ -61,6 +61,10 @@
 !   nosel re-measured 2026-11-19 on the tree merged with batch48, in place
 !   (StretchExecute: selectTapeUnit(0)), reverted by reversing the exact
 !   patch: c1, c3 fail, as above.
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
         SLC, (8)300.0
 START   BD,  $+.32                   ! disabled throughout
@@ -76,6 +80,7 @@ WAIT1   V+I, $X4,  1.0               ! the operator readies unit 1 here
         KVI, $X4,  20.0
         BXL, WAIT1
         CCW, 0($X1), C2
+        REL(SEOP), 0($X1), 0
         LVI, $X2,  2.0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 2
         CCW, 0($X1), C3

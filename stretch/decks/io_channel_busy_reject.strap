@@ -1,0 +1,92 @@
+! CHANNEL BUSY REJECT, 2026-12-24 (docs/fidelity_plan.md A13 item 1;
+! StretchExecute busyRejects).
+!
+! Reference Manual printed p.118 (PDF 121): "While the status bits are in
+! the control word, further instructions for this channel are rejected by
+! means of a channel busy reject."  Figure 40 (printed p.123, PDF 126):
+! READ, WRITE, CONTROL and LOCATE; not COPY CONTROL WORD, not RELEASE
+! (printed p.121, PDF 124: "The RELEASE instruction is not subject to
+! channel busy reject"; and RELEASE SEOP turns off "any previously set EOP
+! bits in the control word").  Printed p.112 (PDF 115): a rejected
+! instruction is not executed.
+!
+! The program is DISABLED, so an operation's EOP stays in the control word.
+! S0..S10 = indicator CBJ (8) after each instruction below, cleared each
+! time by the branch.  C0: the first CONTROL's EOP, unchanged by the four
+! rejected operations.  The tape: a mark, then DATA, and nothing from the
+! rejected CONTROLs and WRITE between; X0..X1 untouched by the READ.
+! The observed injections are at the run line in tests/run_tests.sh.
+
+        SLC, (8)300.0
+START   BD,  $+.32
+        LVI, $1, 34                  ! the tape's channel (value 34<<5)
+        CTL, 0($1), 79               ! CONTROL: accepted, a tape mark at 0
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S0
+        BCBJZ, $+.32
+        CTL, 0($1), 79               ! CONTROL again: rejected
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S1
+        BCBJZ, $+.32
+        W,   0($1), CWX              ! WRITE: rejected
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S2
+        BCBJZ, $+.32
+        RD,  0($1), CWX              ! READ: rejected
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S3
+        BCBJZ, $+.32
+        LOC, 0($1), 0.0($X0)         ! LOCATE: rejected
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S4
+        BCBJZ, $+.32
+        CCW, 0($1), C0               ! COPY CONTROL WORD: not subject to it
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S5
+        BCBJZ, $+.32
+        REL, 0($1), 0                ! RELEASE: not subject to it; EOP on
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S6
+        BCBJZ, $+.32
+        CTL, 0($1), 79               ! ... so CONTROL: rejected
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S7
+        BCBJZ, $+.32
+        REL(SEOP), 0($1), 0          ! RELEASE SEOP: turns the EOP off
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S8
+        BCBJZ, $+.32
+        CCW, 0($1), C1               ! 
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S9
+        BCBJZ, $+.32
+        W(SEOP), 0($1), CWD          ! WRITE: accepted, DATA at 1
+        L(BU,1), $IND+.8, 0
+        ST(BU,64), S10
+        BCBJZ, $+.32
+        CTL(SEOP), 0($1), 94         ! rewind
+        RD(SEOP), 0($1), CWR
+        BEW, $
+        CNOP
+
+        SLC, (8)500.0
+CWX     CW, X, 2, 0
+CWD     CW, DATA, 1, 0
+CWR     CW, B0, 2, 0
+C0      DD(BU,64), 0
+C1      DD(BU,64), 0
+DATA    DD(BU,64), 1234567
+X       DD(BU,64), 7, 8
+B0      DD(BU,64), 0, 0
+S0      DD(BU,64), 9
+S1      DD(BU,64), 9
+S2      DD(BU,64), 9
+S3      DD(BU,64), 9
+S4      DD(BU,64), 9
+S5      DD(BU,64), 9
+S6      DD(BU,64), 9
+S7      DD(BU,64), 9
+S8      DD(BU,64), 9
+S9      DD(BU,64), 9
+S10     DD(BU,64), 9
+        END, START

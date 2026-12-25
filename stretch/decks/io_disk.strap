@@ -56,6 +56,10 @@
 ! right effective address is an arc address (p.160), and strap_asm.py's
 ! IO_OP branch skips the conversion for CTL and LOC for exactly this
 ! reason.
+! (2026-12-24, fidelity_plan.md A13: a RELEASE SEOP was put between the
+! operations.  This deck runs disabled, so the status bits of one operation
+! stay in the control word, and printed p.118 (PDF 121) rejects the next
+! with CBJ; printed p.121 (PDF 124) gives RELEASE SEOP to turn them off.)
 
 START   LVI, $1, 0         !X1 = disk channel 0.  LVI puts 0 in the value
                             !field, so the channel field is 0 << 5 = 0 --
@@ -71,6 +75,7 @@ START   LVI, $1, 0         !X1 = disk channel 0.  LVI puts 0 in the value
         W,   0($1), CTLW0      !5 words from SRC0 -> arc 0 words 0-4
 
 !   1-2. LOCATE arc 0, write three words, and read the control word back.
+        REL(SEOP), 0($1), 0
         LOC(SEOP), 0($1), 0    !seek to arc 0
         W,   0($1), CTLW1      !3 words from SRC1 -> arc 0 words 0-2;
                                 !the remaining 509 words of arc 0 are
@@ -79,10 +84,12 @@ START   LVI, $1, 0         !X1 = disk channel 0.  LVI puts 0 in the value
                                 !and chain/multiple/skip/refill ZEROED
 
 !   3. No LOCATE: the arc register advanced to 1 when arc 0 completed.
+        REL(SEOP), 0($1), 0
         W,   0($1), CTLW2      !2 words from SRC2 -> arc 1 words 0-1
         CCW, 0($1), CCWB
 
 !   4. Back to arc 0 and read five words: three data, two zero-fill.
+        REL(SEOP), 0($1), 0
         LOC(SEOP), 0($1), 0
         RD,  0($1), CTLW3      !5 words -> DEST1
         CCW, 0($1), CCWC
@@ -90,6 +97,7 @@ START   LVI, $1, 0         !X1 = disk channel 0.  LVI puts 0 in the value
 !   5. Arc 1, four words: two data, two zero-fill.  This is the step
 !      that makes step 3's claim stick -- the data is only here if the
 !      register really did advance.
+        REL(SEOP), 0($1), 0
         LOC(SEOP), 0($1), 1
         RD,  0($1), CTLW4      !4 words -> DEST2
         CCW, 0($1), CCWD
@@ -101,6 +109,7 @@ START   LVI, $1, 0         !X1 = disk channel 0.  LVI puts 0 in the value
 !      control word came out of memory with eop clear) and then
 !      LOCATEs with SEOP: eop must STAY 0.  Step 7 LOCATEs without it
 !      and eop must come on, with nothing else in the word moving.
+        REL(SEOP), 0($1), 0
         RD(SEOP), 0($1), CTLW5 !1 word -> DEST3, EOP suppressed
         LOC(SEOP), 0($1), 0
         CCW, 0($1), CCWE       !expect eop = 0
@@ -113,6 +122,7 @@ START   LVI, $1, 0         !X1 = disk channel 0.  LVI puts 0 in the value
 !      come back with EE and EOP on and the count exactly as issued.
 !      decks/io_tape.strap step 10 is the same test for the reel, and
 !      it is here for the same reason: the arm had no witness.
+        REL(SEOP), 0($1), 0
         LOC(SEOP), 0($1), 2    !an arc past the end of this disk
         RD,  0($1), CTLW6      !3 words -> DEST4, none of which arrive
         CCW, 0($1), CCWG       !expect ee=1, eop=1, count unchanged

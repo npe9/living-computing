@@ -1,0 +1,185 @@
+! AN ALERT OF CLASS S IN THE SUBJECT OF AN EXECUTION OPERATION, 2026-12-24
+! (docs/fidelity_plan.md A13 items 4 and 7).
+!
+! THE PAGES, all Ref. Manual 22-6530-2, read in the page images.
+!  (a) printed p.52 (PDF 55): SIC + COUNT, BRANCH AND REFILL as the
+!      subject of EXECUTE, the condition met, the SIC address invalid, the
+!      branch and refill addresses protected, the count zero: "the entire
+!      subject instruction [is] suppressed and ... all the indicators EXE,
+!      AD, IF, and DF" are actuated; "when ... the condition for branching
+!      is not met, the entire subject instruction is still suppressed but
+!      only indicator DF is actuated."  Cases 1, 2; case 3 is EXE + IF
+!      alone.
+!  (b) printed p.53 (PDF 56) example 2: a protected subject address of EXIC
+!      gives IF and suppression "except for the stepping of the pseudo-
+!      instruction counter that has already been stepped" (case 5);
+!      example 4: a second-level EXIC's, "both pseudo-instruction counters
+!      will remain stepped" (case 6).  Printed p.45 item 21 (PDF 48): IF
+!      with its mask one, "the fetch did not take place" (case 4, EX).
+!  (c) printed p.51 item d (PDF 54): a subject location both protected and
+!      invalid gives IF, and AD too only "if the IF mask bit is zero"
+!      (cases 7, 8).  Invalid alone: AD (cases 9 EX, 10 EXIC).
+!  (d) printed p.53 item 2b(2): prior transmissions of a TRANSMIT subject
+!      are kept, the pseudo-IC stays stepped (case 11).
+! INFERENCE, not a page: case 10's pseudo-IC is left unstepped (p.50 steps
+! it "after the subject instruction has been fetched").
+!
+! Storage is 98304 words, (8)300000.  The monitored area is (8)277770 to
+! (8)300100: the last eight words and the void behind them.
+! The observed injections are at the run line in tests/run_tests.sh.
+        SLC, (8)4100.0
+START   BD,  $+.32
+        LVI, $X13, (8)277770.0
+        SV,  $X13, $LB
+        LVI, $X13, (8)300100.0
+        SV,  $X13, $UB
+        BBZ, 3.57, $+1.0             ! signal INSIDE
+        BB1, 12.20, $+1.0            ! DF's mask bit
+        BB1, 12.21, $+1.0            ! IF's mask bit
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        LVI, $X13, PROT
+        SVA, $X13, PSI5
+        SVA, $X13, PSI6B
+        LVI, $X13, SUB6
+        SVA, $X13, PSI6A
+        LVI, $X13, (8)300200.0
+        SVA, $X13, PSI10
+        LVI, $X13, SUB11
+        SVA, $X13, PSI11
+        LX,  $X5, XONE
+        LX,  $X6, XONE
+        LVI, $X2, 0.0
+        BE,  $+.32
+! CASE 1: p.52's example, condition met: EXE, AD, IF, DF
+        LVI, $X3, C2
+        EX,  SUB1
+        B,   $                       ! hang: no interruption
+C2      NOP
+! CASE 2: p.52's example, condition not met: DF only
+        LVI, $X3, C3
+        EX,  SUB2
+        B,   $                       ! hang: no interruption
+C3      NOP
+! CASE 3: a branch into the area as subject: EXE and IF
+        LVI, $X3, C4
+        EX,  SUB3
+        B,   $                       ! hang: no interruption
+C4      NOP
+! CASE 4: EX of a protected subject, IF masked on
+        LVI, $X3, C5
+        EX,  PROT
+        B,   $                       ! hang: no interruption
+C5      NOP
+! CASE 5: EXIC of the same
+        LVI, $X3, C6
+        EXIC, PSI5
+        B,   $                       ! hang: no interruption
+C6      NOP
+! CASE 6: EXIC of an EXIC of the same
+        LVI, $X3, C7
+        EXIC, PSI6A
+        B,   $                       ! hang: no interruption
+C7      NOP
+! CASE 7: EX, void and protected, IF mask one
+        LVI, $X3, C8
+        EX,  (8)300010.0
+        B,   $                       ! hang: no interruption
+C8      NOP
+        BD,  $+.32
+        BBZ, 12.21, $+1.0            ! IF's mask bit := 0
+        BE,  $+.32
+! CASE 8: EX, void and protected, IF mask zero: IF and AD
+        LVI, $X3, C9
+        EX,  (8)300010.0
+        B,   $                       ! hang: no interruption
+C9      NOP
+! CASE 9: EX, void, not protected
+        LVI, $X3, C10
+        EX,  (8)300200.0
+        B,   $                       ! hang: no interruption
+C10     NOP
+! CASE 10: EXIC, void, not protected
+        LVI, $X3, C11
+        EXIC, PSI10
+        B,   $                       ! hang: no interruption
+C11     NOP
+! CASE 11: EXIC of a two-word TRANSMIT, second word protected
+        LVI, $X3, C12
+        EXIC, PSI11
+        B,   $                       ! hang: no interruption
+C12     NOP
+        BD,  $+.32
+        BEW, $
+!
+! THE TABLE: entry n is SIC,RET / BD,Hn, so the routine runs disabled with
+! the interrupted counter in RET.  Hn records n; COMM stores, for case k
+! (index $X2), RET, n and the whole indicator register, clears the
+! indicators, and goes to the next case, whose address the case left in
+! $X3.  The entry's own indicator is off by then (printed p.48): each
+! saved indicator word holds the OTHERS.
+COMM    SV,  $X1, RN($X2)
+        TI,1, RET, RR($X2)
+        TI,1, $IND, RI($X2)
+        V+I, $X2, 1.0
+        BIJZ, $+.32
+        BADZ, $+.32
+        BUSAZ, $+.32
+        BEXEZ, $+.32
+        BDSZ, $+.32
+        Z,   $IND                    ! 20-63
+        BE,  0.0($X3)
+H16     LVI, $X1, 16.0
+        B,   COMM
+H18     LVI, $X1, 18.0
+        B,   COMM
+H19     LVI, $X1, 19.0
+        B,   COMM
+H20     LVI, $X1, 20.0
+        B,   COMM
+H21     LVI, $X1, 21.0
+        B,   COMM
+        SLC, (8)6400.0
+RET     DD(BU,64), 0
+PSI5    DD(BU,64), 0
+PSI6A   DD(BU,64), 0
+PSI6B   DD(BU,64), 0
+PSI10   DD(BU,64), 0
+PSI11   DD(BU,64), 0
+XONE    XW,  0, 1, (8)277771         ! count 1: zero after this operation
+DATA    DD(BU,64), 1
+        DD(BU,64), 2
+        SLC, (8)6420.0
+RN      DRZ(BU,64), 12               ! the entry taken
+RR      DRZ(BU,64), 12               ! the counter stored
+RI      DRZ(BU,64), 12               ! the other indicators
+        SLC, (8)6500.0
+SUB1    SIC, (8)300200.0
+        CBRZ, $X5, PROT
+SUB2    SIC, (8)300200.0
+        CBR, $X6, PROT
+SUB3    B,   PROT
+        SLC, (8)6510.0
+SUB6    EXIC, PSI6B
+        SLC, (8)6511.0
+SUB11   TI,2, DATA, (8)277767.0
+        SLC, (8)7000.0
+TBL     DD(BU,64), 0
+        SLC, (8)7020.0
+        SIC, RET
+        BD,  H16
+        SLC, (8)7022.0
+        SIC, RET
+        BD,  H18
+        SLC, (8)7023.0
+        SIC, RET
+        BD,  H19
+        SLC, (8)7024.0
+        SIC, RET
+        BD,  H20
+        SLC, (8)7025.0
+        SIC, RET
+        BD,  H21
+        SLC, (8)277775.0
+PROT    LVI, $X10, 7                 ! must never run
+        END, START
