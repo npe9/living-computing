@@ -1738,6 +1738,25 @@ run "The 7030 SMAC on the model, against smac.py" python3 check_smac7030.py
 # THE GENERATOR LIBRARIES (strap/genlib.py; C22-6728-1 pp.229-250), host only.
 # Injections in the test's header.
 run "The generator libraries and UPDATE-30's librarian" python3 check_genlib.py
+# UPDATE-30 ITSELF (decks/update30.strap; C22-6728-1 pp.228-250; docs/update30.md), a
+# job under MCP on stretch/emu's binary: the system tape it writes, word for word
+# against the host's reckoning, booted, and used again; and its librarian, command by
+# command against strap/genlib.py.  EMULATOR ONLY, so they are not run when there is no
+# binary: the model lacks REFILL's indicators and the disk's arc register after a
+# part-arc READ.  About 1.5 minutes each.  Injections in the checks' headers.
+if [ -x "$TESTS_DIR/../emu/target/release/stretch-emu" ]; then
+  run "UPDATE-30 under MCP (emulator only): the new master tape, booted and updated again" python3 check_update30.py
+  run "UPDATE-30's generator librarian under MCP (emulator only), against strap/genlib.py" python3 check_update30_lib.py
+fi
+# RESTART (decks/restart.strap and restart_boot.strap, 33RESTRT; C22-6728-1 pp.102-106;
+# docs/restart.md): MCP is lost with a job's lines, cards and messages in its buffers;
+# Restart puts them out, checks PROSA's sum and starts MCP again from the disk, the same
+# MCP word for word as the tape IPL's; the next job runs.  It is not a checkpoint of the
+# job: the pages have none.  EMULATOR ONLY, and it needs UPDATE-30, which makes its
+# system tape.  About 40 seconds.  Injections in the check's header.
+if [ -x "$TESTS_DIR/../emu/target/release/stretch-emu" ]; then
+  run "Restart under MCP (emulator only): output saved and MCP started from the disk" python3 check_restart.py
+fi
 # THE 7030 SMAC FROM TSMACONE AND LSMACONE.  Injections in the shell, observed on
 # the emulator 2026-12-24:
 #   synonyms not followed: no halt in B only
