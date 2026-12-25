@@ -1,0 +1,128 @@
+! IOCS's last piece for a job under MCP: the job's I-O tables and the disk
+! through MCP.  With decks/fortran_lib's iocs_*.strap and stop.strap it makes
+! the library's IOCS subprogram (fortran_job.py links them).
+!
+! RECONSTRUCTION.  What is printed (read in the page images):
+!   C22-6751 p.29, p.30 Example 4: a compiled job's deck begins with the
+!         processed IOD cards and, before the first subprogram, a "binary deck
+!         produced by IOD compilation".  WHAT IS IN THAT DECK IS NOT PRINTED.
+!   C22-6751 p.23, p.25 rule 1 of the tape IOD: IOCS gives $CHEX "just before
+!         the first reference to the file", with its own table of exits.
+!   C22-6678-1 p.43: $LOC and $RD, $W: IODNAME(I), ARC.(J) or CTLWD.(J); EPGK
+!         "the arc number ... exceeds the number requested for IODNAME(I)", so
+!         arcs are numbered in the IOD's own file; EOP alone is completion.
+! CHOSEN:
+!   - The IOD deck is a subprogram of one entry, FIOD.  Called LVI,$15,$+1.0;
+!     B,FIOD it comes back to 0.0($15) with $1 the address of its tables: word
+!     0 their length, n.0, then FIOTBS's words as below.  A job without an IOD
+!     deck gets the library's, whose tables are empty.
+!   - The library's FISIP calls FIOINI before the program's first statement; it
+!     copies the tables here.  Another length fails loud (FLIBER).
+!   - FIOTBS: FIODRF, 8 disk files of 4 words: +0 the file's end in the
+!     numbering of FIOTAB +1 (iocs_bin.strap: files one after another from 0),
+!     n.0; +1 minus its first arc; +2 its I-O reference number, n.0, and bit 63
+!     once $CHEX has been given; +3 zero.  FIOTAB, 1 + 8 of 8 (iocs_bin);
+!     FIOREF, 1 + 8 of 2 (iocs_tape); FIOPSD, 1 + 8 of 2 (iocs_unit).
+!   - The disk uses iocs_tape.strap's IOTOE and IOTWT: "the I-O Table of Exits
+!     ... inside the IOCS Subroutine" (p.23) is one table.
+FIOPUT  B, IOUPUT
+FIOGET  B, IOUGET
+FIOGTT  B, IOTGET
+FIOREW  B, IOTREW
+FIOEFL  B, IOTEFL
+FIOBSP  B, IOTBSP
+FIOCLS  B, IOTCLS
+FIOEOF  B, FIEOF
+FLIBER  B, FISTP
+
+FIOINI  SX, $1, FIDSV
+        SX, $2, FIDSV+1.0
+        SX, $15, FIDSV+5.0
+        CNOP
+        LVI, $15, $+1.0
+        B, FIOD                         !the job's tables
+        LV, $2, 0($1)
+        KVI, $2, FIOTBN
+        BZXE, FIDERR
+        LVI, $2, 0
+FIOIN1  L(BU,64), 1.0($1)
+        ST(BU,64), FIOTBS($2)
+        V+I, $1, 1.0
+        V+I, $2, 1.0
+        KVI, $2, FIOTBN
+        BXL, FIOIN1
+        LX, $1, FIDSV
+        LX, $2, FIDSV+1.0
+        LX, $15, FIDSV+5.0
+        B, 0.0($15)
+
+! FIODSK: a1 the 512-word buffer, a2 IOBDA, the arc, with IOBDD after it,
+! bit 0 = 1 to write.
+FIODSK  SX, $1, FIDSV
+        SX, $2, FIDSV+1.0
+        SX, $3, FIDSV+2.0
+        SX, $4, FIDSV+3.0
+        SX, $5, FIDSV+4.0
+        SX, $15, FIDSV+5.0
+        LV, $1, 0.0($15)
+        SV, $1, FIDCW                   !the control word's address
+        LV, $1, 0.32($15)
+        LV, $2, 0($1)                   !the arc
+        L(BU,1), 1.0($1)
+        ST(BU,1), FIDW
+        LV, $3, FIOTAB                  !the files
+        LVI, $4, FIODRF
+FIDS1   KVI, $3, 0
+        BXE, FIDERR
+        KV, $2, 0($4)                   !before this file's end?
+        BXL, FIDS2
+        V+I, $4, 4.0
+        V-I, $3, 1.0
+        B, FIDS1
+FIDS2   V+, $2, 1.0($4)                 !the arc in the file
+        LV, $5, 2.0($4)                 !the reference number
+        BB, 2.63($4), FIDS3
+        B, $MCP
+        , $CHEX
+        , 0($5)
+        , IOTOE
+        CM1111(BU,1), 2.63($4)
+FIDS3   B, $MCP
+        , $LOCS
+        , 0($5)
+        , 0($2)
+        BB, FIDW, FIDWR
+        B, $MCP
+        , $RD
+        , 0($5)
+        , FIDCW
+        B, FIDWT
+FIDWR   B, $MCP
+        , $W
+        , 0($5)
+        , FIDCW
+FIDWT   CNOP
+        LVI, $3, $+1.0
+        B, IOTWT
+        KI(BU,5), 2                     !EOP alone
+        BZAE, FIDERR
+        LX, $1, FIDSV
+        LX, $2, FIDSV+1.0
+        LX, $3, FIDSV+2.0
+        LX, $4, FIDSV+3.0
+        LX, $5, FIDSV+4.0
+        LX, $15, FIDSV+5.0
+        B, 1.0($15)
+FIDERR  LX, $15, FIDSV+5.0
+        B, FLIBER
+
+        CNOP
+FIDSV   DR(N), (6)
+FIDCW   CW, 0, 512, 0
+FIDW    DD(BU,64), 0
+FIOTBN  SYN, 131.0
+FIOTBS  SYN, $
+FIODRF  DR(N), (32)
+FIOTAB  DR(N), (65)
+FIOREF  DR(N), (17)
+FIOPSD  DR(N), (17)

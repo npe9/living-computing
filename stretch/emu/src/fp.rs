@@ -140,7 +140,10 @@ pub struct Res {
 pub struct Differ { pub what: &'static str, pub n: Num, pub ls: bool, pub psh: bool, pub gen: bool }
 
 const LOW_HALF: &str = "a normalized single-precision sum whose high-order 48 bits and overflow bit are zero is an order-of-magnitude zero with LS (p.87); the model normalizes all 96 bits (docs/NEXT.md, UNSETTLED)";
-const PSH_XFN: &str = "PSH is on for an operand in the N range with one in the XFN range (p.87); the model leaves it off";
+const MEM_TIE: &str = "ADD TO MEMORY of two operands with the same flagged exponent gives the accumulator's (p.87, p.89; IBM's F204A9); the model gives the storage operand";
+/// No page says it: IBM's random root test decides (docs/model_vs_manual.md 13).
+pub const ROOT_MINUS_ZERO: &str = "STORE ROOT of a number whose exponent is minus zero keeps the minus (IBM's random root test); the model stores plus zero";
+pub const PSH_XFN: &str = "PSH is on for an operand in the N range with one in the XFN range (p.87); the model leaves it off";
 const MUL_UNDER: &str = "a product whose exponent sum underflows is not normalized (p.92); the model normalizes it";
 pub const KR_HIGH: &str = "COMPARE FOR RANGE turns AH off and AE on when the accumulator is low, and else changes neither (pp.91-92); the model never turns AH off, and turns AE off when it is not low";
 pub const REM_NORM: &str = "a normalized DIVIDE DOUBLE normalizes the remainder (p.100); the model does not";
@@ -163,12 +166,15 @@ pub fn add(mut a: Num, b: Num, norm: bool, noisy: bool, mag: bool, acc_is_b: boo
     if mag && !acc_is_b { a.sign = false; }
     let ok_sign = acc_is_b && a.sign;
     if a.ef || b.ef {
-        let mut x = add_flagged(&a, &b);
-        if mag && x.sign != ok_sign {
-            x.frac = 0;
-            x.sign = ok_sign;
-            if acc_is_b { x.take_exp(&a); }
-        }
+        let zeroed = |mut x: Num| {
+            if mag && x.sign != ok_sign {
+                x.frac = 0;
+                x.sign = ok_sign;
+                if acc_is_b { x.take_exp(&a); }
+            }
+            x
+        };
+        let mut x = zeroed(add_flagged(&a, &b));
         if !x.ef && norm {
             // A zero fraction leaves the exponent alone (fpNormalize96Wide).
             r.gen = if x.frac != 0 { x.normalize(96, noisy) } else { false };
@@ -178,6 +184,10 @@ pub fn add(mut a: Num, b: Num, norm: bool, noisy: bool, mag: bool, acc_is_b: boo
         r.n = x;
         if a.xfn() && !b.ef || b.xfn() && !a.ef {
             r.differ = Some(Differ { what: PSH_XFN, n: x, ls: r.ls, psh: true, gen: r.gen });
+        }
+        // A tie: both flagged alike, so both are of the same range.
+        if acc_is_b && a.ef && b.ef && a.es == b.es && a.exp() == b.exp() && zeroed(b) != x {
+            r.differ = Some(Differ { what: MEM_TIE, n: zeroed(b), ls: r.ls, psh: r.psh, gen: r.gen });
         }
         return r;
     }

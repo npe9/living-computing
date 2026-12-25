@@ -173,6 +173,55 @@
 !   C15 table capacities (64 entry points, 63 common definitions, 128
 !      transfer vectors, 60 printed lines): the guide gives none (G5).
 !
+! THE MCP SIDE (2026-12-24; MCPSW bit 0 = 1).  BSS as a job's chain runs it:
+! input from the reader, output on the disk.  PAGES READ IN THE INK for it:
+!   C28-6379-0 p.7   "Input is ... from system input if the BSS processor is
+!         running as a single processor.  In the latter case, the BSS processor
+!         places the subprograms on the disk, so that the MCP loader, in both
+!         cases, finds the input on the disk."  p.9 item 10: "IOD cards and REEL
+!         cards cause the amount of storage available to the problem program to
+!         be reduced by the BSS processor, which allocates necessary space to
+!         IOD tables.  All other B cards are ignored".
+!   C22-6728-1 p.208  a link asks for its input by system input; "References to
+!         temporary working storage by processors is made through the disk I-O
+!         pseudo-ops whose IODNAME is $TWS ... equivalent to: TWS IOD, TRACK";
+!         "it is the responsibility of each link to give to MCP the locations of
+!         its I-O Tables of Exits ... $CHEX"; $FECRG.  p.209: $STRG; the
+!         communication region (7.0 the arcs the compiled program occupies, 7.25
+!         the reject flag, 8.0 / 8.28 the problem program's limits, 9-13).
+!   C22-6678-1 p.10  the words "that must be reserved for tables above the upper
+!         limit of the problem program": K + 7I + 9U + 2R + 1.
+! CHOSEN:
+!   M1 BSS sits at BSSORG; for the system tape low in storage, since the
+!      relocation table goes to blank common's base (p.9), which can be
+!      anywhere above.
+!   M2 one card a $SCR.  The end return before a FORTRAN branch card is message
+!      3's INCORRECT CARD ORDER (p.9 item 9: "The job may not be run in the
+!      absence of such a card").
+!   M3 TWS as the loader reads it (L p.332 ll.27-30): 34 cards an arc after two
+!      words, here zero (G6).  Written: the IOD and REEL cards, which job
+!      control reads there before the program's (L p.387 ll.22-38, p.392 l.51),
+!      and every card but the other B cards, to the FORTRAN branch card.
+!   M4 $TWS's value as an IODNAME is not in the 1963 listing, whose tables start
+!      at reference number 1 (L p.177 ll.20-28).  So the PC area carries the
+!      equivalent IOD p.208 prints, and TWS is this chain's IOD number 1.  Its
+!      first arc is where MCP's own fetch of the compiled program looks:
+!      S SYRFT's (p.396 ll.18-21), and UPDATE-30's last dictionary entry,
+!      '))))))))', is "rounded up to the nearest track address" past PROSA
+!      (C22-6728-1 p.235, OCR).
+!   M5 the library's directory is a type area, LBDIRECT: three words an entry
+!      point, its name (48 bits); an XW whose value is the deck's place among
+!      the library's areas and whose count is its cards; the area's name, eight
+!      A6 characters.  Zero ends it.  Nothing says how IBM's BSS knew which
+!      entry is in which area, or the areas' order (p.9 "sorting").
+!   M6 a message sets the reject flag, stores the region, types its console line
+!      by $COMM if it has one, and leaves by $EOJ: MCP then goes on to the next
+!      job (L p.396 ll.43-48).
+!   M7 the upper limit U is MCP's lower boundary, S MCP (L p.99 on), less
+!      p.10's words with K = I, U = I (each IOD a unit), and R = the reels
+!      named, one more for each IOD; and less the 18 words of the chain's own
+!      IOD, whose tables are above BSS's upper limit while it writes at U.
+!
 ! REGISTERS: $4 the card, $5-$8 and $10-$14 table walkers, $9 the print
 ! position, $15 linkage (LVI,$15,$+1.0 / B,routine / B,0($15)); a routine
 ! that calls another saves $15 with SX and restores it with LX.
@@ -183,7 +232,8 @@
 !
 KSILO   SYN, (8)220451.0         ! L p.171 ll.42-43, K SILO DR(BU,64),(K QUANT)
 !
-        SLC, (8)200000.0
+BSSORG  SYN, (8)200000.0         ! where BSS sits (M1)
+        SLC, BSSORG
 ! ======== THE MAIN FLOW =================================================
 BSS     LVI, $15, $+1.0
         B, INIT
@@ -191,7 +241,10 @@ BSS     LVI, $15, $+1.0
         LV, $4, TWSA
         LI(BU,1), 0
         ST(BU,1), SCLIB
+        BZB, MCPSW, BSS1
         LVI, $15, $+1.0
+        B, INCARD                ! the system input's first card (M2)
+BSS1    LVI, $15, $+1.0
         B, SCAN
 ! Matching (p.9): every third-table name against the first table's entry
 ! points; a name not found is fetched from the library and scanned, which
@@ -222,6 +275,10 @@ MFETCH  LV, $4, 1.0($10)         ! the library deck (SCAFFOLD)
         ST(BU,18), SCLEFT
         LI(BU,1), 1
         ST(BU,1), SCLIB
+        BZB, MCPSW, MFET1
+        LVI, $15, $+1.0
+        B, LIBOPN                ! its type area (M5)
+MFET1   NOP
         LVI, $15, $+1.0
         B, SCAN
         B, MLOOP                 ! the same entry again: now found
@@ -352,7 +409,7 @@ TS3     L(BU,18), T2+1.28
         BAH, TS4
         L(BU,18), TT
 TS4     ST(BU,18), TMPB
-        L(BU,18), KSILO+8.28
+        L(BU,18), CREG+8.28
         K(BU,18), TMPB
         BAL, ERTL
         -(BU,18), TMPB
@@ -430,22 +487,22 @@ DO9     L(BU,18), TOP
         BAL, EOVL
 ! The communication region (Fig. 7, C12).
         LI(BU,18), (8)41
-        ST(BU,18), KSILO+8.0
+        ST(BU,18), CREG+8.0
         L(BU,18), BLKB
-        ST(BU,18), KSILO+9.0
-        ST(BU,18), KSILO+9.32
+        ST(BU,18), CREG+9.0
+        ST(BU,18), CREG+9.32
         LI(BU,6), 0
-        ST(BU,6), KSILO+9.18
-        ST(BU,6), KSILO+9.50
+        ST(BU,6), CREG+9.18
+        ST(BU,6), CREG+9.50
         LV, $8, MAINE
         L(BU,19), 1.0($8)
-        ST(BU,19), KSILO+10.0
-        ST(BU,19), KSILO+10.32
+        ST(BU,19), CREG+10.0
+        ST(BU,19), CREG+10.32
         LI(BU,5), 0
-        ST(BU,5), KSILO+10.19
-        ST(BU,5), KSILO+10.51
+        ST(BU,5), CREG+10.19
+        ST(BU,5), CREG+10.51
         LI(BU,24), 0
-        ST(BU,24), KSILO+11.0
+        ST(BU,24), CREG+11.0
 ! The relocation table at B (p.9), zeroed first.
         L(BU,18), BLKB
         ST(BU,18), WA
@@ -653,6 +710,12 @@ MP9     LVI, $15, $+1.0
         B, MP1
 MPX     LI(BU,8), 0
         ST(BU,8), ERRC
+        BZB, MCPSW, MPX1
+        L(BU,18), TWARC          ! the arcs TWS holds (M4)
+        ST(BU,18), CREG+7.0
+        CM0000(BU,1), CREG+7.25  ! not rejected
+MPX1    LVI, $15, $+1.0
+        B, CRPUT
 ! The normal end.  SPRSW bit 0 = 1 (under MCP): leave by $EOJ, "the
 ! normal method used by the programmer to terminate his job", calling
 ! sequence "B,$MCP" / ",$EOJ" (C22-6678-1 printed p.22, PDF 22, read in
@@ -737,7 +800,10 @@ SCEND   LVI, $15, $+1.0
         B, CLOSE
         LX, $15, SCSV
         B, 0($15)
-SCFB    LVI, $15, $+1.0
+SCFB    BZB, MCPSW, SCFB1
+        LVI, $15, $+1.0
+        B, TWEND                 ! TWS is complete, U is known (M3, M7)
+SCFB1   LVI, $15, $+1.0
         B, CLOSE
         LX, $15, SCSV
         B, 0($15)
@@ -774,6 +840,12 @@ SCPR1   SV, $4, TMPA
         ST(BU,24), TMPA
 SCPR1L  L(BU,18), TMPA
         ST(BU,18), DADR          ! C11, C9
+        BZB, MCPSW, SCPR1M
+        L(BU,18), TWOFF          ! the card's place on TWS (M3)
+        BZB, SCLIB, SCPR1N
+        L(BU,18), LIBNO          ! the deck's number in the directory (M5)
+SCPR1N  ST(BU,18), DADR
+SCPR1M  NOP
         LI(BU,8), 1
         ST(BU,8), SCST
         L(BU,18), T2P
@@ -976,7 +1048,8 @@ CL3     ST(BU,18), 1.28($8)
 CLX     B, 0($15)
 ! SCAFFOLD: the next card.  TWS: 15 words a card, 34 cards an arc of 512
 ! (p.332 ll.27-30); a library deck: contiguous.
-NEXTC   V+I, $4, 15.0
+NEXTC   BB, MCPSW, NEXTM
+        V+I, $4, 15.0
         L(BU,1), SCLIB
         KI(BU,1), 1
         BAE, NCX
@@ -1007,6 +1080,8 @@ F1HIT   LI(BU,1), 1
         B, 0($15)
 ! FINDL (SCAFFOLD): SNAME in the library directory; $10, FOUND.
 FINDL   LV, $10, LIBA
+        BZB, MCPSW, FLLP
+        LVI, $10, LDIR           ! the directory's type area, fetched (M5)
 FLLP    L(BU,64), 0($10)
         K(BU,64), ZEROW
         BAE, FLNO
@@ -1014,6 +1089,8 @@ FLLP    L(BU,64), 0($10)
         K(BU,48), SNAME
         BAE, FLHIT
         V+I, $10, 2.0
+        BZB, MCPSW, FLLP
+        V+I, $10, 1.0            ! three words an entry there
         B, FLLP
 FLNO    LI(BU,1), 0
         ST(BU,1), FOUND
@@ -1194,6 +1271,8 @@ INIT    SX, $15, INSV
         ST(BU,8), PXN
         LVI, $15, $+1.0
         B, PUTX
+        LVI, $15, $+1.0
+        B, CRGET                 ! the communication region
         LX, $15, INSV
         B, 0($15)
 ! ======== MESSAGES (C28 pp.22-23) =======================================
@@ -1308,10 +1387,265 @@ ENOMN   LVI, $10, TXNOM
         B, PRINT
         LI(BU,8), 10
 HALT    ST(BU,8), ERRC
+        BZB, MCPSW, HALTW
+        B, REJECT                ! under MCP: the job is rejected (M6)
 HALTW   BEW, $
 !
+! ======== THE MCP SIDE (M1-M7) ==========================================
+! CRGET, CRPUT: the communication region.  Without MCP only KSILO words 8-11,
+! which the scaffold plants and reads.
+CRGET   BB, MCPSW, CRG1
+        TI, 4, KSILO+8.0, CREG+8.0
+        B, 0($15)
+CRG1    B, $MCP
+        , XFECRG
+        , CREG
+        LI(BU,18), 19            ! p.10's 1, and the chain's own IOD's 18 (M7)
+        ST(BU,18), NRES
+        LI(BU,64), 0
+        ST(BU,18), TWOFF
+        ST(BU,18), TWARC
+        ST(BU,64), CREG+8.0
+        ST(BU,8), ARCJ
+        ST(BU,64), ARCB
+        ST(BU,64), ARCB+1.0
+        B, $MCP                  ! this link's table of exits (p.208)
+        , $CHEX
+        , TWSIOD
+        , TOE
+        LVI, $10, 0              ! the library's directory (M5)
+        SV, $10, FRW
+        LVI, $10, LDIR
+        SV, $10, FWA
+        L(BU,48), NMDIR
+        ST(BU,48), FNAM
+        LVI, $10, 510.0
+        SV, $10, FNW
+        SX, $15, CRSV
+        LI(BU,64), 0
+        ST(BU,64), LDIR
+        LVI, $15, $+1.0
+        B, FETCH
+        LX, $15, CRSV
+        B, 0($15)
+CRPUT   BB, MCPSW, CRP1
+        TI, 4, CREG+8.0, KSILO+8.0
+        B, 0($15)
+CRP1    B, $MCP
+        , XSTRG
+        , CREG
+        B, 0($15)
+! NEXTM: the next card, $4.  A library deck: from LIBB, 34 cards at a time.
+! The input: the card just scanned goes to TWS, the next comes by $SCR.
+NEXTM   SX, $15, NXSV
+        BZB, SCLIB, NXIN
+        V+I, $4, 15.0
+        KVI, $4, LIBB+510.0
+        BXL, NXX
+        LVI, $15, $+1.0
+        B, LIBGET
+        B, NXX
+NXIN    LVI, $15, $+1.0
+        B, TWPUT
+        LVI, $15, $+1.0
+        B, INCARD
+NXX     LX, $15, NXSV
+        B, 0($15)
+INCARD  LVI, $4, CARDB
+        B, $MCP                  ! $SCR (C22-6678-1 pp.19-20)
+        , $SCR
+        , CARDB
+        , 1.0
+        , 0
+        B, SCORD                 ! no more cards (M2)
+        B, 0($15)
+! TWPUT: CARDB to TWS (M3), unless it is a B card of no use to MCP there.
+TWPUT   L(BU,12), CARDB
+        KI(BU,12), (8)4200
+        BZAE, TWP1
+        SX, $15, TWSV
+        LVI, $15, $+1.0
+        B, BCARD
+        LX, $15, TWSV
+        BZB, FOUND, TWPX
+TWP1    LV, $10, ARCP
+        TI, 15, CARDB, 0($10)
+        V+I, $10, 15.0
+        SV, $10, ARCP
+        L(BU,18), TWOFF
+        +I(BU,18), 15
+        ST(BU,18), TWOFF
+        L(BU,8), ARCJ
+        +I(BU,8), 1
+        ST(BU,8), ARCJ
+        KI(BU,8), 34
+        BZAE, TWPX
+        L(BU,18), TWOFF
+        +I(BU,18), 2
+        ST(BU,18), TWOFF
+        B, ARCW
+TWPX    B, 0($15)
+! ARCW: the arc in ARCB to TWS's next arc, by $LOC, $W and $WAIT.
+ARCW    L(BU,18), TWARC
+        ST(BU,18), ARCLOC
+        LV, $10, ARCLOC
+        B, $MCP
+        , $LOCS
+        , TWSIOD
+        , 0($10)
+        B, $MCP
+        , $W
+        , TWSIOD
+        , ARCCW
+        B, $MCP
+        , $WAIT
+        , TWSIOD
+        L(BU,5), TOE+1.9         ! EPGK UK EE EOP CS: EOP alone
+        KI(BU,5), 2
+        BZAE, ARCERR
+        L(BU,18), TWARC
+        +I(BU,18), 1
+        ST(BU,18), TWARC
+        LVI, $10, ARCB+2.0       ! an empty arc
+        SV, $10, ARCP
+        LI(BU,8), 0
+        ST(BU,8), ARCJ
+        LVI, $10, 510.0
+        LI(BU,64), 0
+ARCZ    ST(BU,64), ARCB+1.0($10)
+        V-I, $10, 1.0
+        KVI, $10, 0
+        BXH, ARCZ
+        B, 0($15)
+ARCERR  LI(BU,8), 23             ! TWS cannot be written
+        B, HALT
+! BCARD: a B card's statement from column 10: FOUND 1 if it is an IOD or a
+! REEL card; the table words it costs (M7) added to NRES.
+BCARD   LVI, $10, CARDB
+        V+, $10, K108            ! column 10
+        LI(BU,8), 40
+        ST(BU,8), PXN
+BC1     L(BU,12), 0($10)         ! blanks before the statement
+        KI(BU,12), 0
+        BZAE, BC2
+        V+, $10, K12
+        L(BU,8), PXN
+        -I(BU,8), 1
+        ST(BU,8), PXN
+        KI(BU,8), 0
+        BZAE, BC1
+BCNO    LI(BU,1), 0
+        ST(BU,1), FOUND
+        B, 0($15)
+BC2     L(BU,36), 0($10)
+        K(BU,36), CDIOD
+        BZAE, BC3
+        L(BU,18), NRES           ! K + 7I + 9U, and a scratch reel's 2
+        +I(BU,18), 19
+        ST(BU,18), NRES
+        B, BCYES
+BC3     K(BU,36), CDREE
+        BZAE, BCNO
+        LI(BU,8), 60             ! 2R: two for every comma
+        ST(BU,8), PXN
+BC4     L(BU,12), 0($10)
+        KI(BU,12), (8)1102
+        BZAE, BC5
+        L(BU,18), NRES
+        +I(BU,18), 2
+        ST(BU,18), NRES
+BC5     V+, $10, K12
+        L(BU,8), PXN
+        -I(BU,8), 1
+        ST(BU,8), PXN
+        KI(BU,8), 0
+        BZAE, BC4
+BCYES   LI(BU,1), 1
+        ST(BU,1), FOUND
+        B, 0($15)
+! TWEND: the branch card is reached: it goes to TWS, and the last arc is
+! written.  Then U (M7), which the scaffold plants.
+TWEND   SX, $15, NXSV
+        LVI, $15, $+1.0
+        B, TWPUT
+        L(BU,8), ARCJ
+        KI(BU,8), 0
+        BAE, TWE1
+        LVI, $15, $+1.0
+        B, ARCW
+TWE1    LI(BU,18), (8)214514
+        -(BU,18), NRES
+        ST(BU,18), CREG+8.28
+        LX, $15, NXSV
+        B, 0($15)
+! LIBOPN: the library deck the directory entry at $10 names: its first cards.
+LIBOPN  L(BU,18), 1.0($10)
+        ST(BU,18), LIBNO
+        L(BU,48), 2.0($10)
+        ST(BU,48), FNAM
+        LVI, $4, 0
+        SV, $4, FRW
+        LVI, $4, 510.0
+        SV, $4, FNW
+        SX, $15, LBSV
+        LVI, $15, $+1.0
+        B, LIBGET
+        LX, $15, LBSV
+        B, 0($15)
+LIBGET  SX, $15, LGSV
+        LVI, $4, LIBB
+        SV, $4, FWA
+        LVI, $15, $+1.0
+        B, FETCH
+        LV, $4, FRW
+        V+I, $4, 510.0
+        SV, $4, FRW
+        LVI, $4, LIBB
+        LX, $15, LGSV
+        B, 0($15)
+! FETCH: $FETCH (C22-6678-1 pp.21-22, as L p.395 ll.50-56 gives it): the type
+! area FNAM from its word FRW, FNW words to FWA.  The end return (fewer words
+! than asked) is good; the error return is not.
+FETCH   SX, $10, FTSV
+        LV, $10, FRW
+        SV, $10, FTP1
+        LV, $10, FWA
+        SV, $10, FTP2
+        LV, $10, FNW
+        SV, $10, FTP3
+        L(BU,48), FNAM
+        ST(BU,48), FTNAM
+        LX, $10, FTSV
+        CNOP
+        B, $MCP
+        , $FETCH
+FTNAM   DR(BU,64), 1
+FTP1    , 0
+FTP2    , 0
+FTP3    , 0
+        , 0
+        B, FTERR
+        NOP
+        B, 0($15)
+FTERR   LI(BU,8), 24             ! no such type area
+        B, HALT
+! REJECT (M6).
+REJECT  CM1111(BU,1), CREG+7.25
+        LVI, $15, $+1.0
+        B, CRPUT
+        L(BU,8), ERRC
+        KI(BU,8), 3
+        BZAE, REJ1
+        B, $MCP
+        , $COMM
+        , CONQ
+        , 5.0
+REJ1    B, $MCP
+        , $EOJ
+        B, HALTW
+!
 ! ======== DATA ==========================================================
-        SLC, (8)204000.0
+        SLC, BSSORG+2048.0
 ERRC    DD(BU,64), (16)FF00000000000000   ! 255: never halted
 TWSA    XW, INPUT                ! SCAFFOLD: the TWS image (a test sets it)
 LIBA    XW, INPUT                ! SCAFFOLD: the library directory
@@ -1386,6 +1720,48 @@ INSV    DD(BU,64), 0
 MBSV    DD(BU,64), 0
 ZEROW   DD(BU,64), 0
 BLANKW  DD(BU,64), (16)1010101010101010
+! The MCP side's data.
+XFECRG  SYN, 34.32               ! $FECRG, $STRG (C22-6678-1 p.42)
+XSTRG   SYN, 34.0
+TWSIOD  SYN, 1.0                 ! M4
+CREG    DR(BU,64), 25            ! the communication region here
+        CNOP
+TOE     DR(BU,64), 2             ! TWS's table of exits: four $RETs
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+ARCCW   CW, ARCB, 512
+ARCP    XW, ARCB+2.0
+ARCLOC  DD(BU,64), 0
+TWARC   DD(BU,64), 0             ! arcs written
+TWOFF   DD(BU,64), 0             ! the next card's place on TWS
+NRES    DD(BU,64), 0
+LIBNO   DD(BU,64), 0
+FNAM    DD(BU,64), 0
+FRW     DD(BU,64), 0
+FWA     DD(BU,64), 0
+FNW     DD(BU,64), 0
+NXSV    DD(BU,64), 0
+TWSV    DD(BU,64), 0
+CRSV    DD(BU,64), 0
+LBSV    DD(BU,64), 0
+LGSV    DD(BU,64), 0
+FTSV    DD(BU,64), 0
+NMDIR   DD(BU,64), (16)8F2D39A75CD30000   ! LBDIRECT, A6
+CDIOD   DD(BU,64), (16)8014088200000000   ! the card columns I, O, D
+CDREE   DD(BU,64), (16)4018108100000000   ! R, E, E
+K108    XW, 1.44
+K12     XW, .12
+CONQ    DD(BU,64), (16)FD2F51510053354F   ! BSS TERMINATED JOB - PROGRAMMER ERROR, IQS
+        DD(BU,64), (16)453D472D53353300
+        DD(BU,64), (16)3F492F0076004B4F
+        DD(BU,64), (16)49394F2D4545354F
+        DD(BU,64), (16)00354F4F494FFE00
 K3      XW, .3
 K8      XW, .8
 K48     XW, .48
@@ -1494,6 +1870,10 @@ CONB    DR(BU,64), 5
 ! SPRSW bit 0: 0 print to OUTB and halt; 1 print through $SPR (PRINT)
 ! and end by $EOJ (MPX).  SPRL: one $SPR line, 17 words of A8 blanks (C22-6678-1 p.20).
 SPRSW   DD(BU,64), 0
+! MCPSW bit 0: 0 the scaffold's core images and the halt; 1 BSS under MCP
+! (THE MCP SIDE, above).  tests/bss_system.py sets both switches and BSSORG
+! when it punches BSS for the system tape.
+MCPSW   DD(BU,64), 0
 SPRL    DD(BU,64), (16)1010101010101010
         DD(BU,64), (16)1010101010101010
         DD(BU,64), (16)1010101010101010
@@ -1515,13 +1895,19 @@ SPRL    DD(BU,64), (16)1010101010101010
 ! The tables (C15).  T1: Fig. 1, 3 words an entry point.  T2: Fig. 2, 2
 ! words a common.  T3: Fig. 3, 3 words a transfer.  ORDT: the relocation
 ! table's order.  OUTB: the printed lines, 15 words each.
-T1      SYN, (8)205000.0
-T2      SYN, (8)205400.0
-T3      SYN, (8)205600.0
-ORDT    SYN, (8)206400.0
-OUTB    SYN, (8)206500.0
+T1      SYN, BSSORG+2560.0
+T2      SYN, BSSORG+2816.0
+T3      SYN, BSSORG+2944.0
+ORDT    SYN, BSSORG+3328.0
+OUTB    SYN, BSSORG+3392.0
 ! The input (SCAFFOLD): a test puts the TWS image, the library decks and
 ! their directory after INPUT and points TWSA and LIBA at them.
-        SLC, (8)210400.0
+        SLC, BSSORG+4352.0
+! Under MCP the same storage is the buffers: a card, an arc of TWS, 34 cards
+! of a library area, the library's directory.
+CARDB   SYN, BSSORG+4352.0
+ARCB    SYN, BSSORG+4368.0
+LIBB    SYN, BSSORG+4880.0
+LDIR    SYN, BSSORG+5392.0
 INPUT   SYN, $
         END, BSS

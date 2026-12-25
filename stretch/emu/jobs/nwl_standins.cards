@@ -1,0 +1,32 @@
+C     STAND-INS, OURS, NOT NWL'S: THE PLOT PACKAGE DOES NOTHING
+      SUBROUTINE GRF(A1,A2,A3,A4,A5,A6,A7,A8,A9,B1,B2,B3,B4,B5,B6,B7,B8,
+     1B9,C1)
+      RETURN
+      END
+      SUBROUTINE MOVE(V,A,N)
+C     N WORDS OF A BECOME V
+      DIMENSION A(2)
+      DO 1 I=1,N
+    1 A(I)=V
+      RETURN
+      END
+      SUBROUTINE SEND(N,A,B)
+C     N WORDS OF A ARE COPIED TO B
+      DIMENSION A(2),B(2)
+      DO 1 I=1,N
+    1 B(I)=A(I)
+      RETURN
+      END
+      SUBROUTINE SETIT
+      RETURN
+      END
+      SUBROUTINE CRTID(A)
+      RETURN
+      END
+      SUBROUTINE GRSI(A,B,C,D)
+      RETURN
+      END
+      SUBROUTINE INTVL(T)
+      T=0.
+      RETURN
+      END

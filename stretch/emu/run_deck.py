@@ -127,7 +127,7 @@ def script(g, argv, cap, trace, manual, bench=False):
     out.append(f"timer {TIMER}")
     if trace:
         out.append("trace")
-    if manual:
+    if manual or os.environ.get("STRETCH_EMU_MANUAL"):       # with_emu.sh --manual
         out.append("manual")
     if g["wait_for_io"]:
         out.append("waitio")

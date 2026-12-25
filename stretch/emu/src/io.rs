@@ -78,6 +78,10 @@ pub struct Io {
     pub arc: usize,
     pub tape_unit: u32,
     pub tape_ready: u32,
+    /// `rewindcs`: a rewound unit is not ready until it has signalled; which
+    /// units are rewinding.
+    pub rewind_cs: bool,
+    pub rewinding: u32,
     pub switches: [u64; 3],
     /// What has been written to the operator's console, in order.
     pub typed: Vec<u64>,
@@ -98,7 +102,7 @@ impl Io {
         Io { cw: [Cw(1 << READY); 5], scan: 0, reader: vec![0; 32], printer: vec![0; 32],
              reels: vec![Reel { img: vec![0; TAPE_WORDS], pos: 0 }], unit_reel: [0; 8], host: false, trace: false,
              disk: vec![0; DISK_WORDS], reader_pos: 0,
-             arc: 0, tape_unit: 0, tape_ready: 0xff, switches: [0; 3], typed: Vec::new(),
+             arc: 0, tape_unit: 0, tape_ready: 0xff, rewind_cs: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
              con: Console::default(), log: false }
     }
     /// A -D HOST_TAPE build: reels and a full-size disk (host_tape.c).
@@ -178,6 +182,17 @@ impl Io {
         Some((w, 0))
     }
     pub fn status_waiting(&self) -> bool { self.cw.iter().any(|c| c.0 & STATUS != 0) }
+    /// "When the operation is completed, the unit automatically becomes ready
+    /// and sends a channel-signal indication" (Reference Manual, REWIND): at
+    /// the first pulse of the oscillator that finds the tape channel's other
+    /// status reported.  REWIND AND UNLOAD never signals.  The Bluespec model
+    /// has no such signal, so only `rewindcs` asks for it.
+    pub fn rewound(&mut self) {
+        if self.rewinding == 0 || self.cw[TAPE].0 & STATUS != 0 { return; }
+        let u = self.rewinding.trailing_zeros();
+        self.rewinding &= !(1 << u);
+        self.operator_signal(CHANNELS[TAPE], Some(u));
+    }
     pub fn operator_signal(&mut self, ch: u32, unit: Option<u32>) {
         if let Some(u) = unit { self.tape_ready |= 1 << u; }
         if let Some(k) = CHANNELS.iter().position(|c| *c == ch) { self.cw[k].put(CW_CS, true); }
@@ -236,7 +251,13 @@ impl Machine {
                     match a2 { 0o16 => c.reserved = false, 0o17 => c.reserved = true, 0o116 => c.check = true,
                                _ => c.gongs = c.gongs.wrapping_add(1) }
                 }
-                (TAPE, 0o136 | 0o137) => { self.io.reel().pos = 0; cw.put(CW_EOP, cw.get(CW_EOP) || !seop); }
+                (TAPE, 0o136 | 0o137) => {
+                    self.io.reel().pos = 0;
+                    if self.io.rewind_cs && a2 == 0o136 {
+                        self.io.tape_ready &= !(1 << self.io.tape_unit);
+                        self.io.rewinding |= 1 << self.io.tape_unit;
+                    }
+                    cw.put(CW_EOP, cw.get(CW_EOP) || !seop); }
                 (TAPE, 0o16 | 0o36 | 0o37 | 0o56 | 0o57 | 0o156 | 0o157) => cw.put(CW_EOP, cw.get(CW_EOP) || !seop),
                 (TAPE, 0o117) => { cw.put(CW_SEOP, true); start(true, pos, 1, false, true); }
                 (TAPE, 0o77) => { cw.put(CW_SEOP, true); start(false, pos, 1 << 18, true, false); }

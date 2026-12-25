@@ -801,6 +801,9 @@ impl Machine {
             }
             SRT => {
                 let (mut n, ir, gen, prop) = sqrt(a48, abs, neg, norm);
+                if unnorm && !a48.ef && a48.es && a48.exp() == 0 && n.exp() == 0 && self.differs(ROOT_MINUS_ZERO) {
+                    n.es = true;
+                }
                 n.flags = (sb >> 56) as u8 & 7;
                 store = Some(n.to_word());
                 ind.on(IR, ir);
@@ -890,7 +893,9 @@ impl Machine {
             }
             K | KMG | KR | KMGR => {
                 let c = compare(a48, op, matches!(code, KMG | KMGR), norm, noisy);
-                ind.on(PSH, !a48.ef && !op.ef && (a48.exp() - op.exp()).abs() > 48);
+                let apart = !a48.ef && !op.ef && (a48.exp() - op.exp()).abs() > 48;
+                let xfn = a48.xfn() && !op.ef || op.xfn() && !a48.ef;       // p.91: "as in ADD"
+                ind.on(PSH, apart || xfn && self.differs(PSH_XFN));
                 if matches!(code, K | KMG) { ind.put(AL, c < 0); ind.put(AE, c == 0); ind.put(AH, c > 0); }
                 else if ind.get(AH) {
                     let changed = c < 0 || ind.get(AE);

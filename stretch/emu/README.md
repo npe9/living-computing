@@ -62,9 +62,19 @@ A card file is text, one card a line; `B JOB,NAME` and the other control cards
 are laid out and punched as MCP takes them, and `*FILE` includes a deck. A
 `.strap` file is assembled by the host STRAP II and goes in as punched (its
 TYPE card included); `.bin` is binary cards, 15 words each. `run_job.py -h`
-has the rest: `--tape REEL=FILE` for a data reel (written, NOT YET TRIED), `--punch FILE`, `--outpt
-FILE`, `--areas FILE` for more type areas on the system tape (a compiler, a
-library), `--bss` for the reconstructed BSS processor's.
+has the rest: `--tape REEL=FILE` and `--tape-text REEL=FILE` for a data reel,
+`--punch FILE`, `--outpt FILE`, `--areas FILE` for more type areas on the system
+tape.
+
+**FORTRAN**, `docs/fortran_jobs.md`:
+
+    ./run_job.py jobs/small.cards
+    ./run_job.py --bss jobs/example4.cards
+    ./check_fortran_jobs.py
+
+A `TYPE,COMPILGO,FORTRAN` job is compiled ON THE HOST, and the output says so;
+it enters MCP as `TYPE,GO,FORTRAN`, and the reconstructed BSS, MCP's own loader and
+the program run on the emulated machine.
 
 What it prints: `CONSOLE` lines as MCP types them; then the output reel, which
 is where MCP puts a job's printing and punching, decoded by printed p.210's
@@ -85,13 +95,14 @@ go through MCP's own job control and loader, and `$EOJ` through its own end of
 job. These three decks are OURS, not IBM's, and none has run on the Bluespec
 model.
 
-What does not run this way yet: `jobs/example4.cards` (`TYPE,GO,FORTRAN`, with
-`--bss`). MCP loads the reconstructed BSS processor from disk and enters it,
-and BSS halts at its own error halt (201417.40), because `bss_7030.strap` takes
-its input from words the tests plant and does not write TWS. The suite's two
-FORTRAN jobs, Example 4 and CHITRAN, run through their own checkers
-(`with_emu.sh check_bss_mcp_go.py`, `check_fortran_iocs_tape.py`), which carry
-that scaffolding.
+`jobs/` also has Example 4 of C28-6379 and three of the reports' FORTRAN decks,
+CHITRAN, Kolmogorov and BI-CHI, whose printed output `check_fortran_jobs.py`
+compares with the reports'.
+
+For these runs, not for the suite's benches, a REWIND makes the unit not ready
+and then ready with a channel signal (`rewindcs`), as Reference Manual p.132 says.
+The Bluespec model sends no such signal, and MCP then holds the next operation on
+that tape for ever.
 
 ## The clock is NOT 7030 time
 
@@ -142,12 +153,12 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-24, the 412 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-24, the 421 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
-| PASS, every argument checked | 297 |
+| PASS, every argument checked | 306 |
 | PASS-PARTIAL, every check made passed, some argument SKIPPED | 114 |
 | FAIL | 0 |
 | UNSUPPORTED (`ecc_storage_word.strap`, `ECCFLIP=`) | 1 |
@@ -157,7 +168,7 @@ Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 `run_ja_bm6a.sh PASS`, is 1.7 million instructions and takes about half a
 second.
 
-`./bench_sweep.py`, the 130 other sections that simulate, 2026-12-24: 111 pass
+`./bench_sweep.py`, the 152 other sections that simulate, 2026-12-24: 133 pass
 (21 of them with something SKIPPED) and 19 are UNSUPPORTED. No check that was
 made failed. Wall time is on the same machine with six agents at
 work (load 8 to 15), and is nearly all Python: assembling and merging MCP's
@@ -219,7 +230,7 @@ revert:
 | 13 | the left-zeros count is one too many | 7 | VflSecondIdx P17Card P17Chan ConnCnt VflCrossSpecial VflWord7Store BuchB5 |
 | 14 | `BEW` never waits for an interruption | 1 | BewWait |
 
-Numbers 15 to 23 are judged by `run_ipl_test.sh`, `check_tape_reels.py`,
+Numbers 15 to 24 are judged by `run_ipl_test.sh`, `check_tape_reels.py`,
 `run_tape_test.sh`, `run_mcp_start_test.sh` and `check_jobs.py` instead of the
 sweep. Observed 2026-12-24 (failing checks in each):
 
@@ -233,7 +244,12 @@ sweep. Observed 2026-12-24 (failing checks in each):
 | 20 | a WRITE ends one word further, not two | | | 2 | 8 | 19 |
 | 21 | the end of the medium is not reported | | | 2 | 5 | 19 |
 | 22 | the operator's channel signal is lost | | | | | 19 |
-| 23 | a card is read twice | | | | | 6 |
+| 24 | a card is read twice | | | | | 11 |
+
+Run again with the FORTRAN jobs and Example 4 in the checks, 2026-12-24: all 24
+caught. Number 23 is now a rewound unit that never signals, which only
+`check_fortran_jobs.py chitran` catches (5 FAIL). The table's other rows are the
+earlier run's.
 
 (19 in the last column is every check: MCP or its jobs did not run.) An
 earlier number 14, dropping only the "status is waiting" half of the test that
@@ -276,18 +292,22 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 | protected level of an `LVE` | DF at each level (pp.32-33) | not monitored (its comment says so) |
 | DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
 | next instruction protected with IF masked on, or past the end of storage | suppressed; AD past the end (pp.32, 52) | executed |
-| `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48") | PSH left alone |
+| `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48"); `K`, `KMG`, `KR`, `KMGR` "as in ADD" (p.91) | PSH left alone |
+| `M+` of two operands with the same flagged exponent | the accumulator's is the result (pp.87, 89; IBM's F204A9) | the storage operand's |
+| `SRT(U)` of a number whose exponent is minus zero | no page; IBM's random root test wants minus zero | plus zero |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 | product whose exponent sum underflows | not normalized (p.92) | normalized |
 | normalized `D/` remainder | normalized (p.100) | not normalized, beyond one place after a quotient overflow |
 
-Twenty sections of the sweep meet one of these. With `--manual` the sweep gives
-295 PASS, 114 PASS-PARTIAL, 2 FAIL, 1 UNSUPPORTED: only two pins tell the page
+`docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
+runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. 25
+sections of the sweep meet one of these. With `--manual` the sweep gives 304 PASS,
+114 PASS-PARTIAL, 2 FAIL, 1 UNSUPPORTED: only two pins tell the page
 from the model, `storage_protection_boundary.strap` (it stores by `BB1` past
 the end of storage and expects no AD) and `problem_3_8_no_eplus.strap` (the
 unsettled low-half sum). The FP `KR` and PSH cases are met by IBM's own
-`jb_af1c` blocks, which pass either way, so those do not decide them; no
-section meets any of the other cases.
+`jb_af1c` blocks, some of
+which decide (`docs/model_vs_manual.md`).
 
 ## Files
 

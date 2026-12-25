@@ -1,0 +1,46 @@
+B JOB,SMALL
+B TYPE,COMPILGO,FORTRAN
+T        SUBTYPE,FIOD
+B   6D   IOD,$READER
+B  11B   IOD,DISK,,,6
+         END
+T        SUBTYPE,FORTRAN
+C     OURS, NOT IBM'S.  SQUARES OF THE CARDS' NUMBERS, BY WAY OF THE DISK
+      COMMON X(3),SUM
+      COMMON /WORK/ Y(1500)
+      REWIND 11
+   10 READ (6,100) K,(X(I),I=1,3)
+  100 FORMAT (I5,3F10.4)
+      IF (K.EQ.0) GO TO 20
+      CALL FILL(K)
+      WRITE (11) Y
+      GO TO 10
+   20 REWIND 11
+      SUM=0.
+      DO 30 J=1,2
+      READ (11) Y
+      R=SQRT(Y(1500))
+      PRINT 200,J,Y(1),Y(700),Y(1500),R
+   30 SUM=SUM+Y(1500)
+  200 FORMAT (6H0CARD ,I2,3F12.4,F10.5)
+      PRINT 300,SUM
+  300 FORMAT (10H THE SUM  ,F12.4)
+      READ 100,K
+      PRINT 100,K
+      RETURN
+      END
+      SUBROUTINE FILL(K)
+      COMMON X(3),SUM
+      COMMON /WORK/ Y(1500)
+      DO 1 I=1,1500
+    1 Y(I)=X(3)
+      Y(1)=X(1)**2
+      Y(700)=X(2)*FLOAT(K)
+      RETURN
+      END
+T        SUBTYPE,DATA
+    7    1.5000    2.0000   16.0000
+    8   -2.5000    3.0000    6.2500
+    0
+B JOB,HELLO2
+*hello.strap
