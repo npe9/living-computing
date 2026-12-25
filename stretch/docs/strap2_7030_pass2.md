@@ -68,14 +68,14 @@ Read in the ink 2026-12-24: pp.8-12, 89-91 (INTOUT, chart IO), 138 and 143
 
 `python3 check_strap2_7030_disk.py SELF`, on the emulator:
 
-1. The program, assembled by the host, assembles its own source (13,294 cards with
-   the test's driver, comment cards left out as in every deck). It punches 901
+1. The program, assembled by the host, assembles its own source (13,599 cards with
+   the test's driver, comment cards left out as in every deck). It punches 922
    cards, equal in every column to the host STRAP II's.
-2. Read back by the card format, those cards hold the 19,093 words of the program
+2. Read back by the card format, those cards hold the 19,333 words of the program
    that made them.
 3. The program loaded from its own cards assembles five sample decks to the host's
    cards, p.48's among them against IBM's printed code, and
-4. its own source again, to the same 901 cards.
+4. its own source again, to the same 922 cards.
 
 Self-hosting shows that the program is consistent with the host it was written
 from. It is not evidence about IBM's STRAP II. The loading is done by the test
@@ -179,43 +179,51 @@ with its own page citations and CHOSENs, is followed card by card.
 - Column 2, "12 bits of $TC", is the cell PCLOK, set by the hand-off (0 in the
   tests).
 - PUNID: the unit's Ziotpt value field locates the eight A8 characters (p.27).
-- NOT WRITTEN: the control cards (TYPE,GO; LIM; IOD; REEL), which want NMCP and the
-  name file, and PUNREL's cards.
+- **The control cards** (NMCP, chart EA p.147, p.148; C22-6678-1 pp.8-10, read in the
+  ink 2026-12-24): `B` and `TYPE,GO` from column 10; `LIM,n1,n2`; each IOD as
+  submitted with its reference number in columns 63-66 and its exit's word in 67-72,
+  left blank if there is none (p.148); each REEL. They go out at their own units,
+  ahead of the binary card in process. CHOSEN: LIM's n1 is the lowest origin card's
+  origin, known only at the end, so the second card of the file is filled in then
+  (on the disk its arc is read again and rewritten). The name comes from the
+  dictionary's entry for the unit's vle. NOT WRITTEN: TYPE,GO,FORTRAN.
+- NOT WRITTEN: PUNREL's cards, and the symbol cards of PUNSYM, PUNALL and PUNSYN
+  (halt 227; the host passes them by without a word).
 
 ## Findings
 
-- **The host stops on a legal program.** `symtab.py` refuses an ADDORD once
-  ADDUNO has made a special symbol. An undefined symbol first met in Pass 2a
-  after a DD of unknown length is such an ADDORD. p.48 gives the outcome (the
-  entry is added by ADDUNO, and the error exit taken), and the 7030 TABMAN does
-  that. OPEN for the host; the tests use a table that follows p.48.
-- **The host stops on a bare immediate op**: `LI,5` is compiled as (BU,64,8), and
-  then refused for the bits below the top 24. p.140 says (BU,24,8). OPEN for the
-  host.
+- **Fixed in the host, 2026-12-24.** Each made the host stop, or punch wrongly,
+  where the page says what to do:
+  - an undefined symbol first met in Pass 2a after a special symbol was made: p.48,
+    ADDORD on the unordered table adds the entry by ADDUNO (`symtab.py`);
+  - a bare immediate op, `LI,5`: p.140 Box 5 rule 3, (BU,24,8) (`pass2.py`);
+  - a DR whose symbolic field length is not known in Pass 2a: p.34, a special
+    symbol, as a DD's (`pass2.py`). CHOSEN: the length's expression stands after
+    the dimensions' as one more factor. An unknown byte size does not matter to it;
+  - an IOD with no exit had 000000 in columns 67-72: p.148 leaves them blank;
+  - TYPE,GO and LIM stood at column 11: C22-6678-1 p.8 draws LIM at 10.
+  `check_strap2_7030_join.py`'s CONTROL and LATER hold them, against values worked by
+  hand, on both programs.
 - **The host punches far too much for an EXT of a DD.** `pass2.py` compiles the
   DD at location 0 and notes it as printed there, so `_punch_unit` punches every
   bit from 0 to the counter. OPEN for the host; no deck in the corpus has one.
 - **ZOFPU is never on in the generated tables.** `optab7030.py` reads
   `fp_default_u` off the entry, and `optable.py` never sets it. DECODE does not
   need it, because the skeleton of E and E+I has the bit on.
-- **The host stops on a DR whose symbolic field length is not known in Pass
-  2a** (`Unresolved`). p.34 gives it a special symbol, as it does a DD. OPEN for
-  the host.
 - Neither assembler of this repository gives message 117, "ONLY K FIELD ALLOW."
   (p.178): `BB,X,Y($15)` assembles, with the register cut to one bit.
 
 ## Not written (each halts with its own code; the deck's header lists them)
 
 The relocation pseudo-ops (PUNREL and the rest, 210); an EXT whose parameters are
-not known in Pass 2a (211); a DR whose symbolic field length is not known in Pass
-2a (213); a DDI in a floating mode, or with an alphabetic or negative datum (214).
+not known in Pass 2a (211); a negative dimension (213); the symbol cards (227); a DDI in a floating mode, or with an alphabetic or negative datum (214).
 
 Not written, and NOT halted on, because the binary cards do not show it: the
-listing, ERRPRT (messages are only recorded), PUNSYM, SEM, REM, NUNDSY,
-and the control cards.
+listing, ERRPRT (messages are only recorded), SEM, REM and NUNDSY.
 
-**Next step**, in this order: the control cards; then the listing (OPLIST, OEDIT, NAMEIN,
-NUNDSY, ERRPRT) against `strap2/listing.py`; then the relocation pseudo-ops.
+**Next step**, in this order: the relocation pseudo-ops (PUNREL and the rest,
+against `strap2/punch.py`); then the listing (GNLOAD, NAMEIN, OPLIST, OEDIT, NUNDSY,
+ERRPRT) against `strap2/listing.py` and p.48's printed page.
 
 ## Measured, on the emulator, 2026-12-24
 
@@ -225,7 +233,7 @@ from, not with IBM. Only the p.48 row below has an oracle of IBM's.
 | command (from `stretch/tests`) | result |
 |---|---|
 | `python3 check_strap2_7030_join.py ALL` | the WHOLE program, cards in and binary cards out, against the host: 922 of 924 decks equal in every column of 5,813 cards, the units' error flags and the messages (64,665 units, 385M instructions, the most 13.3M). op_ad_indicators differs (it writes CMI0000; IBM prints CM0000I). `strap2_7030.strap` does not fit in core |
-| `python3 check_strap2_7030_join.py DISK=3 ALL` | the same with the input, the units and the cards on the disk, three arcs a buffer: 923 of 924 decks equal, `strap2_7030.strap` among them (74,623 units, 6,495 cards, 551M instructions); op_ad_indicators as above |
+| `python3 check_strap2_7030_join.py DISK=3 ALL` | the same with the input, the units and the cards on the disk, three arcs a buffer: 923 of 924 decks equal, `strap2_7030.strap` among them (74,623 units, 8,341 cards with the control cards, 554M instructions); op_ad_indicators as above |
 | `../emu/with_emu.sh check_strap2_7030_disk.py` | 467 cards on the disk, 467 units in 5 buffers, 93 cards; 3.9M instructions |
 | `../emu/with_emu.sh check_strap2_7030_join.py` | C22-6678-1 p.48: IBM's 60 printed rows of machine code, read off the cards the 7030 punched, and nine symbols; 335,157 instructions |
 

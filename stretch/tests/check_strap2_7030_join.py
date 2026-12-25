@@ -34,6 +34,15 @@ host's, V VALUES, I INSTR, A DATA, B BADOP:
  14 Pass 2 does not count the units                       I A
  15 MSG1T: a message given again in 2b                    V
  16 P2UN not set                                          P D V I A B
+The control cards and Pass 2a's unknown lengths, C CONTROL, L LATER, U PUNSYM:
+ 17 NLIM: n2 not its own                                  D V I A C
+ 18 CORIG: the lowest origin not kept                     D V I A C
+ 19 NMCP: a missing exit punched as zeros                 C
+ 20 NMCP: the reference number not Zilpms                 I C
+ 21 NMCP: a REEL numbered                                 C
+ 22 PTCNV: 71 columns                                     I C
+ 23 NADR: an unknown field length's expression not kept   L
+ 24 PUNSYM passed over                                    U
 Not caught: $10 not kept around VALUE in Pass 1 (nothing of MAIN's is in it
 there); an op with no fill chain sent to INSERT (it has no field to insert); the
 stream not put back a unit (only a deck of over 1,000 words of binary fills it: ALL
@@ -61,6 +70,7 @@ import check_strap2_7030_p2_passes as P
 from check_strap2_7030 import iqs_words
 from check_strap2_7030_p2_lib import BitMem, check, deck_cards, strap_asm
 from check_strap2_punch import decode_and_load
+import cards as hollerith
 from strap2 import join7030 as J
 from strap2 import unit as U
 from strap2.a8 import A8
@@ -68,7 +78,7 @@ from strap2.a8 import A8
 MODULE = "StretchStrap2x7030JoinTb"
 # word addresses: the card file, under the tables; the input, the vle table,
 # the dictionary, the units
-PUNCH, PUNCHL = 18000, 32600
+PUNCH, PUNCHL = 20000, 32600
 CARDS, VLEA, DICTA, DICTL, UNITA, UNITL = 34200, 48500, 60000, 62050, 62100, 98300
 AREAS = dict(IUFWA="UNITA", IUFLM="UNITL", ISYMBA="DICTA", ISYMLM="DICTL", IVLEA="VLEA",
              CDST="PUNCH", CDLIM="PUNCHL")
@@ -275,7 +285,7 @@ def differences(img, mem, cards, disk=None):
     if p2.punch.unwritten:
         return [("host: " + str(p2.punch.unwritten)[:50], "")]
     bad = []
-    got, exp = cards_on_disk(disk) if disk else cards_out(img, mem), p2.punch.images()
+    got, exp = cards_on_disk(disk) if disk else cards_out(img, mem), p2.punch.deck_images()
     for k, (g, w) in enumerate(zip(got, exp)):
         if g != w:
             c = [i + 1 for i in range(80) if g[i] != w[i]]
@@ -348,6 +358,57 @@ BADOP = """
          END
 """
 
+# NMCP's cards (C22-6729 pp.147-148): GO and LIM; IODs with an exit, without one
+# (columns 67-72 blank), and one after code; a REEL
+CONTROL = """
+BRON      IOD,TAPE,EXIT,,,ODD,HD,CSAVE
+BLONGNAMEIOD,DISK,EXIT
+BBZ       IOD,PRINTER
+B         REEL,ABC,DEF
+          SLC,64.
+ EXIT     B,0
+          B,Q
+BEXITA    IOD,TAPE,EXIT+1.32
+          B,EXIT
+          END,0
+"""
+# lengths not known in Pass 2a (p.34), then an undefined symbol (p.48: ADDORD on
+# the table ADDUNO left unordered), and a bare immediate op (p.140: BU,24,8)
+LATER = """
+         SLC,100.0
+         B,X1
+X1       DR(BU,FL),(3,N)
+         B,X2
+X2       DR(BU,FL,BS),N
+X3       DR(BU,8,BS),3
+         B,X3
+Y        DR(BU,FL),2
+         B,Y
+Z        DD(BU,FL),1,2
+         B,NOWHERE
+IMM      LI,5
+FL       SYN,(Q-P)/.4
+BS       SYN,(Q-P)/.8
+N        SYN,(Q-P)/.32
+         SLC,200.0
+P        B,$
+Q        B,$
+         END,P
+"""
+CONTROLC = ["B        TYPE,GO", "B        LIM,000100,000103",
+            "BRON      IOD,TAPE,EXIT,,,ODD,HD,CSAVE".ljust(62) + "0001000100",
+            "BLONGNAMEIOD,DISK,EXIT".ljust(62) + "0002000100",
+            "BBZ       IOD,PRINTER".ljust(62) + "0003", "B         REEL,ABC,DEF"]
+CARD = {c: hollerith.column_bits(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789, "}
+# by hand: f.l. 8, b.s. 4, N 1; a B takes 32 bits at a half word
+LATERV = {"X1": 6432, "X2": 6496, "X3": 6504, "Y": 6560, "Z": 6624, "IMM": 6688, "P": 12800}
+
+
+def source_cards(name):
+    if name == "CONTROL":               # cards as punched, column 1 the first
+        return pad(CONTROL.strip("\n").split("\n"))
+    return pad(deck_cards(source(name)))
+
 
 def source(name):
     if name in ("INSTR", "DATA"):       # check_strap2_7030_p2_passes.py's, but for a
@@ -358,7 +419,13 @@ def source(name):
     return open(os.path.join(L.DECKS, name + ".strap")).read()
 
 
-SUITE = ["mcpref_example2", "VALUES", "INSTR", "DATA", "BADOP"]
+# a route not written halts with its code: PUNSYM's symbol cards, 227
+PUNSYM = """
+A        B,$
+         PUNSYM,A
+         END
+"""
+SUITE = ["mcpref_example2", "VALUES", "INSTR", "DATA", "CONTROL", "LATER", "BADOP", "PUNSYM"]
 
 
 def suite_run(cards, module, steps=10_000_000):
@@ -430,8 +497,12 @@ def printed(img, mem, cards=None):
 
 def main():
     for k, name in enumerate(SUITE):
-        cards = pad(deck_cards(source(name)))
+        cards = source_cards(name)
         img, mem, r = suite_run(cards, f"{MODULE}{k}")
+        if name == "PUNSYM":
+            m = re.search(r"ERRC = \d+ \(0x([0-9a-f]+)\)", r.stdout)
+            check("PUNSYM halts 227", int(m.group(1), 16) >> 40 if m else r.stdout[-300:], 227)
+            continue
         if r.returncode or "step cap" in r.stdout or not mem:
             check(f"{name}: the run", (r.stdout + r.stderr)[-600:], "ok")
             continue
@@ -445,6 +516,18 @@ def main():
                   (f"{got.get(100, 0):016X}", messages_out(img, mem)[0]),
                   (f"{want[100]:016X}", [(1, 1)]))
             continue
+        if name == "CONTROL":
+            text = {v: c for c, v in CARD.items()}
+            got = ["".join(text.get(v, "?") for v in c).rstrip() for c in cards_out(img, mem)[:6]]
+            check("NMCP: B TYPE,GO; LIM; the IODs with their reference numbers, exits or blanks; "
+                  "the REEL", got, CONTROLC)
+        if name == "LATER":
+            got = Loaded(img, mem)
+            check("a DR and a DD of a length not known in Pass 2a: the symbols after them",
+                  {k: got.symtab[k] for k in LATERV}, LATERV)
+            check("LI,5 is (BU,24,8): field length 24, byte size 0 for 8, address 5 in bits 0-23",
+                  tuple((got.words[104] << 64 | got.words[105]) >> 128 - 32 - a - n & (1 << n) - 1
+                        for a, n in ((0, 24), (35, 6), (41, 3))), (5, 24, 0))
         check(f"{name}: {len(cards)} cards in, {mem[img.word('UNITC')] >> 40} units, "
               f"{len(cards_out(img, mem))} binary cards out: every column, and the messages, the "
               "host's", differences(img, mem, cards), [])

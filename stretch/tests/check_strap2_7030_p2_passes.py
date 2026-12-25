@@ -121,16 +121,6 @@ class Host(L.Pass2):
         self.hilo = HiLo(p1.st)
         self.out = {}
 
-    def _establish(self, unit, e, dds, fields, explicit, final=True):
-        """p.140 Box 5 rule 3: "If op is clearly variable field length and an
-        immediate, it is compiled as (BU, 24, 8)."  The host gives 64 (OPEN for
-        the host: it stops on LI,5)."""
-        out, got = super()._establish(unit, e, dds, fields, explicit, final)
-        if dds is None and out.immediate and got == ("BU", 0, 8) and \
-                not (fields and fields[0].dds is not None):
-            got = ("BU", 24, 8)
-        return out, got
-
     def _punch_unit(self, unit, before):
         """What this unit put out: its printed record, and the bits from where
         the counter was to where it is."""
@@ -190,7 +180,7 @@ def cards_of(mem, lay):
 def compare_cards(p2, mem, lay):
     if p2.punch.unwritten:
         return []
-    want, got = p2.punch.images(), cards_of(mem, lay)
+    want, got = p2.punch.deck_images(), cards_of(mem, lay)
     for k, (g, w) in enumerate(zip(got, want)):
         if g != w:
             c = [i + 1 for i in range(80) if g[i] != w[i]]

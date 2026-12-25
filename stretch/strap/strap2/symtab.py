@@ -211,12 +211,20 @@ class SymbolTable:
         return None
 
     def addord(self, name, kind=KIND_LABEL):
-        """ADDORD: enter a new symbol.  Returns (function, already_there)."""
-        if self.t.get(self.cb, "TO"):
-            raise SymbolError("ADDORD on the symbol table after ADDUNO marked it "
-                              "unordered (p.49)")
+        """ADDORD: enter a new symbol.  Returns (function, already_there).
+
+        ADDUNO (special) marks the table unordered.  C22-6729 p.48: given an
+        unordered table, ADDORD adds the entry by ADDUNO and takes its error
+        exit; the entry is there.  So it is when a symbol is first met,
+        undefined, in Pass 2a after a DD of unknown length."""
         arg, al = argument(name)
         v = self.t.auvtab
+        if self.t.get(self.cb, "TO"):
+            f = self.search(name)
+            if f is not None:
+                return f, True
+            self.t.adduno(self.cb, arg, al, 0, FUNCTION_BITS)
+            return self._made(self._fx(), name, kind, v), False
         got = self.t.addord(self.cb, arg, al, 0, FUNCTION_BITS)
         if got == "already there":
             return self._fx(), True

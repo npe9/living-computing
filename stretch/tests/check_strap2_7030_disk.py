@@ -43,8 +43,8 @@ ERRC, or an endless loop); C: the cards differ or the card file is not whole.
  16 DSKIO: the arc not located                          R
 
 MEASURED 2026-12-24, on the emulator (not yet run on the Bluespec model): the
-suite's run 3.9M instructions.  SELF: 13,294 cards of source, 13,290 units,
-284,628,812 instructions, 901 binary cards, each time.
+suite's run 3.9M instructions.  SELF: 13,599 cards of source, 13,595 units,
+296,590,248 instructions, 922 cards out (GO and LIM among them), each time.
 """
 import os
 import re
@@ -194,7 +194,7 @@ def self_hosting():
     if made is None:
         return
     p2, want = T.host(source)
-    exp = p2.punch.images()
+    exp = p2.punch.deck_images()
     check(f"1. {len(source)} cards of its own source: {len(made)} binary cards, every column the "
           f"host STRAP II's (messages {want})", (len(made), made == exp), (len(exp), True))
     words, start, bad = words_of_cards(made)

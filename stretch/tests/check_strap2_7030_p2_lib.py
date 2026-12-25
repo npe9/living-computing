@@ -46,7 +46,7 @@ from strap2.bits import BitMem                      # noqa: E402
 from strap2.cards import deck_cards                 # noqa: E402
 from strap2.pass1 import Pass1                      # noqa: E402
 from strap2.pass2 import Pass2                      # noqa: E402
-from strap2.symtab import SymbolTable, SymbolError, argument, FUNCTION, SIGNED, FUNCTION_BITS  # noqa: E402
+from strap2.symtab import SymbolTable, SymbolError, FUNCTION, SIGNED  # noqa: E402
 from strap2.value import Value                    # noqa: E402
 import printed_ops                                  # noqa: E402
 
@@ -120,28 +120,8 @@ class Layout:
         self.limit_names, self.limit_units = names, units
 
 
-class Table(SymbolTable):
-    """The host's table, but for one case it refuses: an undefined symbol first
-    met after a special symbol was made.  ADDUNO has then marked the table
-    unordered, and symtab.py's addord raises.  C22-6729 p.48: given an
-    unordered table ADDORD adds the entry by ADDUNO and takes its error
-    exit, which is what the 7030 TABMAN does; the entry is there.  OPEN for
-    the host: such a program is legal and it stops on it."""
-
-    def addord(self, name, kind=0):
-        if not self.t.get(self.cb, "TO"):
-            return super().addord(name, kind)
-        f = self.search(name)
-        if f is not None:
-            return f, True
-        arg, al = argument(name)
-        v = self.t.auvtab
-        self.t.adduno(self.cb, arg, al, 0, FUNCTION_BITS)
-        return self._made(self._fx(), name, kind, v), False
-
-
 def host_pass1(cards, lay, ucb, cb):
-    st = Table(bottom=lay.vle * 64, ucb=ucb * 64, cb=cb * 64, fw=lay.fw * 64,
+    st = SymbolTable(bottom=lay.vle * 64, ucb=ucb * 64, cb=cb * 64, fw=lay.fw * 64,
                      limit=lay.fw * 64)
     p1 = Pass1(cards, symtab=st)
     p1.run()
@@ -427,7 +407,7 @@ class LongLayout(Layout):
     octal, and the units, without their print images (images = False: nothing
     in Pass 2 reads them yet), have the rest of the 96K words the model has."""
     images = False
-    LOW, HIGH, TOP = 18000, 0o77500, 96 * 1024
+    LOW, HIGH, TOP = 20000, 0o77500, 96 * 1024
 
     def __init__(self, names=1500, cards=700):
         self.vle = self.LOW

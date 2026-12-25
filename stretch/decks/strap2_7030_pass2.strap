@@ -34,8 +34,7 @@
 !  211 an EXT whose parameters are not known in Pass 2a (p.146's special
 !      symbol)
 !  212 an EXT with fewer than two of its three parameters
-!  213 a DR whose symbolic field length or byte size is not known in Pass 2a,
-!      or a negative dimension
+!  213 a DR's negative dimension
 !  214 a DDI in a floating mode, or with an alphabetic or negative datum
 !  215 an INDMK bit outside 0-63
 !  216 an immediate of more than 24 bits with ones below the field's top 24
@@ -48,6 +47,9 @@
 !  223 data or an SLC below the counter under PUNFUL
 !  224 a card with a skip both before and after loading
 !  225 the card file is full
+!  227 the symbol cards of PUNSYM, PUNALL and PUNSYN (NQBTP) are not written
+!  226 an IOD or REEL statement that does not fit columns 10-62 of one card, or
+!      a name of more than eight characters or defined twice
 !
 ! ======== SECTION A2: Pass 2's constants and work areas (p.174) ========
         CNOP
@@ -139,6 +141,8 @@ DFLP    DD(BU,64), 0
 DBSP    DD(BU,64), 0
 DCNT    DD(BU,64), 0
 DNDIM   DD(BU,64), 0
+DFLE    DD(BU,64), 0
+DVLE    XW, 0, 0, 0
 DLEN    DD(BU,64), 0
 DSIZE   DD(BU,64), 0
 ! DECODE's: the binary word, the fields, their count, the g.p.s and theirs;
@@ -225,6 +229,30 @@ INILK   DD(BU,64), 0
 INWLK   DD(BU,64), 0
 INXLK   DD(BU,64), 0
 PCLOK   DD(BU,64), 0
+! THE CONTROL CARDS' (NMCP): the A8 card image, where its card goes; GO and
+! LIM; the lowest origin punched; a number's digits; the links
+TXB     DRZ(BU,64), 10
+TXTO    XW, 0, 0, 0
+TXBLK   DD(BU,64), (16)1010101010101010
+TXGO    DD(BU,64), (16)3210101010101010
+        DD(BU,64), (16)10131827351B3726
+        DD(BU,64), (16)1010101010101010
+TXLIM   DD(BU,64), (16)3210101010101010
+        DD(BU,64), (16)102339241B101010
+LOWO    DD(BU,64), 0
+TXN     DD(BU,64), 0
+TXK     DD(BU,64), 0
+TXP     XW, 0, 0, 0
+TXCOM   DD(BU,64), (16)1B00000000000000
+TX104   XW, 1.40, 0, 0
+TX48    XW, .48, 0, 0
+VTHR    DD(BU,64), (16)0000030000000000
+TXONE   DD(BU,64), (16)FFFFFFFFFFFFFFFF
+TXCLK   DD(BU,64), 0
+TXVLK   DD(BU,64), 0
+TXPLK   DD(BU,64), 0
+TXOLK   DD(BU,64), 0
+GOLK    DD(BU,64), 0
 ! the unit's first record, the counter before it; the bits being taken in:
 ! where, how many, from where, this time's, the room; a record's location
 POSP    DD(BU,64), 0
@@ -360,6 +388,9 @@ PUTAB   XW, PUSLC, 0, PNSLC
         XW, PUPOR, 0, PNPUNORG
         XW, PUNSQ, 0, PNNOSEQ
         XW, PURSQ, 0, PNRESEQ
+        XW, PUSYM, 0, PNPUNSYM
+        XW, PUSYM, 0, PNPUNALL
+        XW, PUSYM, 0, PNPUNSYN
         XW, 0, 1, 0
 !
 ! ======== SECTION 2: Pass 2's subroutines (p.174) ======================
@@ -556,6 +587,8 @@ NPS3    LI(BU,1), 0
         B, PCLR
         SIC, CNLK
         B, CNCLR
+        SIC, GOLK
+        B, NMCPA
 NPSB    LI(BU,24), 0
         ST(BU,24), UNITC
         L(BU,24), AUVTAB+.32
@@ -1270,8 +1303,8 @@ NDIMV   LV, $8, AUVTAB
 !
 ! NADR: a DR or DRZ in Pass 2a: the field length times the dimensions
 ! (p.140 Boxes 20-21), or a special symbol (14J) with the dimensions'
-! expressions.  NOT WRITTEN: its symbolic field length not known, or a
-! negative dimension (halt 213; the host stops on both).
+! expressions, and its field length's if that is not known.  NOT WRITTEN: a
+! negative dimension (halt 213; the host stops on it).
 NADR    SIC, NDZLK
         B, NDRSZ
         BB, DNKD, NAR1
@@ -1286,13 +1319,36 @@ NAR1    L(BU,24), DDSP
         ST(BU,24), NMN
         L(BU,24), DNDIM
         ST(BU,24), NDIMC
-        SIC, NSPLK
+        BZB, DNKF, NAR2
+        +(BU,24), VONE
+        ST(BU,24), NDIMC
+NAR2    SIC, NSPLK
         B, NSPEC
         LV, $8, NSPF
         L(B,64,1), DLEN
         ST(BU,25), 4.43($8)
+        LV, $8, AUVTAB
+        SV, $8, DVLE
         SIC, NDVLK
         B, NDIMV
+        BZB, DNKF, NAR3
+! the field length's expression after the dimensions'
+        L(BU,24), DFLE
+        -(BU,24), DFLP
+        ST(BU,24), NMN
+        L(BU,24), DFLP
+        ST(BU,24), NMF
+        L(BU,24), AUVTAB
+        ST(BU,24), NMT
+        +(BU,24), NMN
+        ST(BU,24), AUVTAB
+        LV, $8, DVLE
+        L(BU,13), .1($8)
+        +(BU,24), NMN
+        ST(BU,13), .1($8)
+        SIC, NMLK
+        B, NMOV
+NAR3    SYN, $
         LVI, $4, 0
         LV, $6, NSPF
         B, NA21
@@ -1318,10 +1374,25 @@ NDRSZ   SIC, NDLK
         ST(BU,24), DDSP
 NDR0    SYN, $
         BZB, DNKF, NDR1
+! the field length is not known: its expression from DFLP to DFLE, one more
+! factor (CHOSEN, the host's).  An unknown byte size does not matter to a DR
+        L(BU,24), VALINX
+        ST(BU,24), UT8
+        L(BU,24), DFLP
+        ST(BU,24), VALINX
+        SIC, NVLK
+        B, NVAL
+        L(BU,24), VALINX
+        ST(BU,24), DFLE
+        L(BU,24), UT8
+        ST(BU,24), VALINX
+        LI(BU,1), 1
+        ST(BU,1), DNKD
+        LI(BU,24), 1
+        B, NDR2
 NDR9    LI(BU,24), 213
         B, ERROR
-NDR1    BB, DNKB, NDR9
-        L(BU,24), DFL
+NDR1    L(BU,24), DFL
         KI(BU,24), 0
         BZAE, NDR2
         LI(BU,24), 64
@@ -2238,6 +2309,8 @@ NPS2B   SIC, PCLK
         B, PCARD
         SIC, CDILK
         B, CDEND
+        SIC, GOLK
+        B, NLIM
         LV, $7, S2LK
         B, 0($7)
 !
@@ -3024,7 +3097,8 @@ VCHN    LV, $7, VFLK
 ! NOT WRITTEN: the control cards (GO, LIM, IOD, REEL) and PUNREL's cards.
 ! The unit's binary: the location counter before it is PUBEF.  Bits that
 ! rounding passed over are punched, as zeros if nothing filled them.
-PUNIT   BB, 1.60($3), PUDAT
+PUNIT   BB, .37($5), NMCP
+        BB, 1.60($3), PUDAT
         BZB, .36($5), PUDAT
         L(BU,19), 6.32($3)
         LVI, $8, PUTAB
@@ -3399,7 +3473,11 @@ PCL1    ST(BU,64), 0($8)
 !
 ! CORIG: an origin card (1.9, 1.10, 1.11): 5.0 zero, 5.1 after loading,
 ! 5.2-5.11 the bit count, 6-7 the origin, 8-9 the skip count, data from 10.8
-CORIG   LI(BU,3), 7
+CORIG   L(BU,64), CORG
+        K(BU,64), LOWO
+        BZAL, COR1
+        ST(BU,64), LOWO
+COR1    LI(BU,3), 7
         ST(BU,8), CKIND
         LI(BU,24), 116
         ST(BU,24), CDAT
@@ -3566,6 +3644,258 @@ CDIN1   LV, $8, CDST
         SV, $8, CDP
         LV, $8, CDILK
         B, 0($8)
+!
+! ---- NMCP (chart EA p.147, p.148; C22-6678-1 pp.8-10) ----
+! The control cards go out in the card code between the binary cards, with no
+! sequence number; the card in process is not disturbed.
+! NMCPA, chart EA's NMCPA1, at Pass 2b's start: "B" and "TYPE,GO" from column
+! 10, then the LIM card.  CHOSEN: LIM's n1 is the lowest origin card's origin
+! (strap2/punch.py), known only at the end, so NLIM fills the card in then.
+! NOT WRITTEN: TYPE,GO,FORTRAN (Boxes 6B-6C).
+NMCPA   L(BU,64), TXONE
+        ST(BU,64), LOWO
+        SIC, TXCLK
+        B, TXCLR
+        L(BU,64), TXGO
+        ST(BU,64), TXB
+        L(BU,64), TXGO+1.0
+        ST(BU,64), TXB+1.0
+        L(BU,64), TXGO+2.0
+        ST(BU,64), TXB+2.0
+        SIC, TXPLK
+        B, PTEXT
+        SIC, TXPLK
+        B, PTEXT
+        LV, $7, GOLK
+        B, 0($7)
+! NLIM: "LIM,n1,n2" from column 10 (p.8), each six octal digits: n1 the word of
+! the lowest bit, n2 the word after the highest (with the undefined symbols'
+! words, CHOSEN), into the second card of the file
+NLIM    SIC, TXCLK
+        B, TXCLR
+        L(BU,64), TXLIM
+        ST(BU,64), TXB
+        L(BU,64), TXLIM+1.0
+        ST(BU,64), TXB+1.0
+        L(BU,57), TOPW
+        ST(BU,64), TXK
+        L(BU,58), LOWO
+        ST(BU,64), TXN
+        L(BU,1), LOWO
+        KI(BU,1), 1
+        BZAE, NLI1
+        L(BU,64), TXK
+        ST(BU,64), TXN
+NLI1    LVI, $8, TXB
+        V+, $8, TX104
+        SV, $8, TXP
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+        L(BU,8), TXCOM
+        LV, $8, TXP
+        ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        L(BU,64), TXK
+        ST(BU,64), TXN
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+        BB, CDDSK, NLI2
+        LV, $8, CDST
+        V+I, $8, 15.0
+        SV, $8, TXTO
+        SIC, TXVLK
+        B, PTCNV
+        B, NLI9
+! on the disk: the file's first arc read, changed and written back
+NLI2    SIC, TXPLK
+        B, NLIA
+        SIC, DKLK
+        B, DKRD
+        LVI, $8, CDBUF+17.0
+        SV, $8, TXTO
+        SIC, TXVLK
+        B, PTCNV
+        SIC, TXPLK
+        B, NLIA
+        SIC, DKLK
+        B, DKWR
+NLI9    LV, $7, GOLK
+        B, 0($7)
+NLIA    L(BU,18), COMREC+10.0
+        ST(BU,18), DKARC
+        LVI, $8, CDBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        LV, $7, TXPLK
+        B, 0($7)
+! NMCP, an IOD or REEL unit in Pass 2b: the card as submitted (pp.9-10): "B",
+! the name in columns 2-9, the statement in 10-62; an IOD's reference number,
+! four octal digits, in 63-66 (Zilpms, MIOD's count), and its exit's word
+! address, six, in 67-72.  "If no table of exit address had been specified in
+! the source input, NMCP leaves the field blank" (p.148).  CHOSEN: the name is
+! taken from the dictionary's entry that locates the unit's vle.
+NMCP    SIC, TXCLK
+        B, TXCLR
+        LI(BU,8), (8)62
+        ST(BU,8), TXB
+        L(BU,24), USYM
+        KI(BU,24), 0
+        BAE, NMC4
+        -(BU,24), TBV32
+        ST(BU,24), TXN
+        LV, $8, TXN
+        L(BU,12), .20($8)
+        KI(BU,12), 0
+        BZAE, NMC9
+        LV, $8, SYMCB+2.0
+NMC1    L(BU,24), 1.3($8)
+        K(BU,24), TXN
+        BAE, NMC2
+        L(BU,24), $8
+        K(BU,24), SYMCB+2.32
+        BZAL, NMC9
+        V+I, $8, 1.32
+        B, NMC1
+NMC2    L(BU,64), .2($8)
+        ST(BU,64), TXB+.8
+! (a zero character punches as a blank does)
+! the statement, from the print image at the full word after the coded area; a
+! card mark only at its end
+NMC4    L(BU,25), 2.0($3)
+        +(BU,24), V63
+        ST(BU,24), UT1
+        LI(BU,6), 0
+        ST(BU,6), UT1+.18
+        LV, $8, $3
+        V+I, $8, 8.0
+        V+, $8, UT1
+        L(BU,25), 2.32($3)
+        ST(BU,24), DCNT
+        LVI, $7, TXB+1.0
+        V+, $7, VB8
+        LI(BU,24), 0
+        ST(BU,24), TXK
+NMC5    L(BU,24), DCNT
+        KI(BU,24), 0
+        BAE, NMC6
+        -(BU,24), VONE
+        ST(BU,24), DCNT
+        M+1(BU,24), TXK
+        L(BU,24), TXK
+        KI(BU,24), 53
+        BAH, NMC9
+        L(BU,8), 0($8)
+        KI(BU,8), (8)77
+        BAE, NMC9
+        ST(BU,8), 0($7)
+        V+, $8, VB8
+        V+, $7, VB8
+        B, NMC5
+! PUNSYM, PUNALL, PUNSYN (NQBTP's symbol cards): NOT WRITTEN, by the host
+! either: halt 227
+PUSYM   LI(BU,24), 227
+        B, ERROR
+NMC9    LI(BU,24), 226
+        B, ERROR
+NMC6    L(BU,19), 6.32($3)
+        KI(BU,19), PNREEL
+        BAE, NMC8
+        L(BU,25), 3.0($3)
+        ST(BU,64), TXN
+        LVI, $8, TXB+7.0
+        V+, $8, TX48
+        SV, $8, TXP
+        LCI, $8, 4
+        SIC, TXOLK
+        B, TXOCT
+        L(BU,18), 3.32($3)
+        KI(BU,18), 0
+        BAE, NMC8
+        SV, $3, VALINX
+        LV, $8, VALINX
+        V+I, $8, 8.0
+        SV, $8, VALINX
+        SIC, NVLK
+        B, NVAL
+        LI(BU,64), 0
+        BB, VONA, NMC7
+        L(B,25,1), SINW1
+        +(B,25,1), SINW1+.32
+        ST(BU,24), UT1
+        L(BU,18), UT1
+NMC7    ST(BU,64), TXN
+        LCI, $8, 6
+        SIC, TXOLK
+        B, TXOCT
+NMC8    SIC, TXPLK
+        B, PTEXT
+        B, PUX
+! TXCLR: the image blank
+TXCLR   LVI, $8, TXB
+        LCI, $8, 10
+        L(BU,64), TXBLK
+TXC1    ST(BU,64), 0($8)
+        V+IC, $8, 1.0
+        BZXCZ, TXC1
+        LV, $7, TXCLK
+        B, 0($7)
+! TXOCT: TXN's last digits at TXP in octal, TXP left after them; $8's count on
+! entry is how many
+TXOCT   SX, $8, UT2
+        LX, $7, UT2
+        LI(BU,24), 64
+        ST(BU,24), UT3
+TXO1    L(BU,24), UT3
+        -(BU,24), VTHR
+        ST(BU,24), UT3
+        C-I, $7, 1
+        BZXCZ, TXO1
+        LX, $7, UT2
+TXO2    LV, $8, VZERO
+        L(BU,24), UT3
+        ST(BU,24), $8
+        L(BU,3), TXN($8)
+        KI(BU,3), 0
+        BZAE, TXO3
+        LI(BU,8), (8)12
+TXO3    LV, $8, TXP
+        ST(BU,8), 0($8)
+        V+, $8, VB8
+        SV, $8, TXP
+        L(BU,24), UT3
+        +(BU,24), VTHR
+        ST(BU,24), UT3
+        C-I, $7, 1
+        BZXCZ, TXO2
+        LV, $7, TXOLK
+        B, 0($7)
+! PTEXT: the image as the next card of the file; PTCNV: into the card at TXTO,
+! in the card code
+PTEXT   LV, $8, CDP
+        SV, $8, TXTO
+        SIC, TXVLK
+        B, PTCNV
+        SIC, CNLK
+        B, CNEXT
+        LV, $7, TXPLK
+        B, 0($7)
+PTCNV   LVI, $9, TXB
+        LCI, $9, 80
+        LV, $8, TXTO
+PTC1    L(BU,8), 0($9)
+        LV, $7, VZERO
+        ST(BU,20), $7
+        L(BU,12), A8CC+.4($7)
+        ST(BU,12), 0($8)
+        V+, $8, VB12
+        V+C, $9, VB8
+        BZXCZ, PTC1
+        LV, $7, TXVLK
+        B, 0($7)
 !
 ! ---- the pseudo-ops (charts OR p.151, OS p.152, OU p.154) ----
 ! PNEWO: "turn on origin card indicator"
