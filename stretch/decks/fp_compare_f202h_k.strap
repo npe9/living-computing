@@ -1,0 +1,189 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routines F202H to F202K
+! (docs/jb_af1c_floating-point.pdf, PDF pp.46-49), octal
+! 012066.40-012177.00, verbatim:
+!   F202H1-8  KR with sign and modifier combinations (AH before, AH or AE
+!             after)
+!   F202I     KR with AH off: the data flag indicators are set all the same,
+!             and AL is not
+!   F202J1-8  KMGR, "as if the sign of the accumulator were positive"
+!   F202K     PSH is set by KMGR when the exponents are 50 apart
+! F202J3's SOURCE line, at 012142.00, is KMGRN and its remark says N, but the
+! CODE printed beside it is 22016.63 60, which is KMGRA (KMGRN would be .53,
+! as KMGN is on p.42).  Read at 400 dpi.  The cause is not known; the deck
+! follows the printed code and the test expects the same either way.
+!
+! Framework: SSIP is not here, so its entries are stand-ins at the addresses
+! the printed code gives: SERS (1304) is the FAIL halt; SEN (1310) scratch;
+! SSW (1301) returns through the word SIC,SENO+.32 has just filled in, which
+! is what SSIP does with no sense switch set, so the routines run on into
+! one another as they do in the listing.  PASS is a halt at the first
+! half-word after the last routine.
+! Observed on the functional emulator, default and --manual: halts at PASS.
+! (KR's AH bug is not seen here: H3, H4, H7, H8 look only at AE when the
+! accumulator is low.)  Not yet run on the Bluespec model.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     B, SENO+.32                 ! returns through SENO: SSIP's stand-in
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)1311.0
+SENO    DD(BU,32,8), 0              ! .32 is a branch SIC,SENO+.32 fills in
+        B, 0.0
+
+! -- constants (pools, PDF pp.176-179) --
+        SLC, (8)22010.0
+FPK3    DD(BU,64,8), (8)0000125252525252525240
+FPK4    DD(BU,64,8), (8)0000452525252525252520
+        SLC, (8)22016.0
+FPK9    DD(BU,64,8), (8)0000125252525252525000
+        SLC, (8)22032.0
+FPK21   DD(BU,64,8), (8)0031177777777777777767
+        SLC, (8)22052.0
+FPK37   DD(BU,64,8), (8)0031125252525252525240
+FPK38   DD(BU,64,8), (8)0031052525252525252520
+        SLC, (8)22213.0
+FK41    DD(BU,64,8), (8)0000125252525252525250
+FK42    DD(BU,64,8), (8)0000125252525252525010
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)12066.40
+F202H   BD, $+.32
+F202H1  BB1, $AH, $+1.
+        L(U), FPK3
+        KRA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202H2  BB1, $AH, $+1.
+        L(U), FPK3
+        KRNA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202H3  BB1, $AH, $+1.
+        L(U), FK41
+        KRA(U), FPK9
+        SIC, SEN
+            BZAE, SERS
+F202H4  BB1, $AH, $+1.
+        L(U), FK41
+        KRNA(U), FPK9
+        SIC, SEN
+            BZAE, SERS
+F202H5  BB1, $AH, $+1.
+        L(U), FPK3
+        KRA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202H6  BB1, $AH, $+1.
+        L(U), FPK3
+        KRNA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202H7  BB1, $AH, $+1.
+        L(U), FK41
+        KRA(U), FK42
+        SIC, SEN
+            BZAE, SERS
+F202H8  BB1, $AH, $+1.
+        L(U), FK41
+        KRNA(U), FK42
+        SIC, SEN
+            BZAE, SERS
+        B, $+1.0
+        B, F202H
+        SIC, SENO+.32
+        B, SSW
+! F202I: indicator test (PDF p.47)
+F202I   BD, $+.32
+        L(U), FPK38                 ! data flags TF, UF, VF, on condition
+        Z, $IND
+        KR(U), FPK21
+        SIC, SEN
+            BZTF, SERS
+        SIC, SEN
+            BZUF, SERS
+        SIC, SEN
+            BZVF, SERS
+        SIC, SEN
+            BAL, SERS
+        B, $+1.0
+        B, F202I
+        SIC, SENO+.32
+        B, SSW
+! F202J: compare magnitude for range (PDF pp.48-49)
+F202J   BD, $+.32
+F202J1  BB1, $AH, $+1.
+        L(U), FPK3
+        KMGRA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202J2  BB1, $AH, $+1.
+        L(U), FK41
+        KMGR(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAE, SERS
+F202J3  BB1, $AH, $+1.
+        L(U), FK41
+        KMGRA(U), FPK9              ! the page's SOURCE says KMGRN; its CODE is KMGRA's (see the header)
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAE, SERS
+F202J4  BB1, $AH, $+1.
+        L(U), FK41
+        KMGRNA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAE, SERS
+F202J5  BB1, $AH, $+1.
+        L(U), FK41
+        KMGR(U), FK42
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAE, SERS
+F202J6  BB1, $AH, $+1.
+        L(U), FPK3
+        KMGRNA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202J7  BB1, $AH, $+1.
+        L(U), FK41
+        KMGRA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAE, SERS
+F202J8  BB1, $AH, $+1.
+        L(U), FK41
+        KMGRNA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAE, SERS
+        B, $+1.0
+        B, F202J
+        SIC, SENO+.32
+        B, SSW
+! F202K: preparatory shift greater than 48, on condition (PDF p.49)
+F202K   BD, $+.32
+        Z, $IND
+        BB1, $AH, $+1.
+        L(U), FPK37
+        KMGR(U), FPK4
+        SIC, SEN
+            BZPSH, SERS
+        B, $+1.0
+        B, F202K
+        SIC, SENO+.32
+        B, SSW
+
+! -- PASS halt: the next address, 012177.40 --
+PASS    BEW, $
+
+        END, F202H

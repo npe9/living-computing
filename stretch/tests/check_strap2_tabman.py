@@ -332,8 +332,9 @@ check("symtab: a special symbol: 2^8-1, n, the fill (Fig. 21); its vle ID Y (Fig
 keys = [(st.t.argument(Y.CB, e, 64), st.t.rest(Y.CB, e)) for e in st.t.entries(Y.CB)]
 check("symtab: ADDUNO kept the table in order, the special last (p.13)",
       (keys == sorted(keys), st.t.get(Y.CB, "TO")), (True, 1))
-check("symtab: ADDORD after ADDUNO marked the table unordered is refused (p.49)",
-      refused(lambda: st.addord("ZZ")), "refused")
+zz, was = st.addord("ZZ")
+check("symtab: ADDORD on the table ADDUNO left unordered adds the entry by ADDUNO (p.48)",
+      (was, st.search("ZZ") == zz, st.addord("ZZ") == (zz, True)), (False, True, True))
 check("symtab: a name with a character that has no A8 code is refused",
       refused(lambda: Y.SymbolTable().addord("A_B")), "refused")
 check("a vle longer than Fig. 22's 13-bit length field is refused",

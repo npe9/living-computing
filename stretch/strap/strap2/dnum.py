@@ -23,6 +23,11 @@ class DnumError(FieldError):
     pass
 
 
+class NotPrinted(Exception):
+    """A numeric DD whose word, and whose message, no page gives: OUTPUT stops
+    the deck (punch.unwritten), with no message number invented."""
+
+
 class Dbl:
     """(-1)^neg * frac/2^96 * 2^exp, with 1/2 <= frac/2^96 < 1, or frac 0."""
     __slots__ = ("neg", "exp", "frac")
@@ -387,13 +392,22 @@ def final(mode, fl, bs, num, fn, sbits, xexp):
         f = _fixed(num, fn or 0, mode)
         if mode == "BU":
             return f & ((1 << fl) - 1)
-        data = fl - bs
+        if bs == 0:
+            # OPEN: C28-6129 p.16 treats a 7030 statement's byte size "modulo
+            # 8", and p.29 gives a null one as 1; neither is a DD(B)'s written 0.
+            raise NotPrinted("a numeric DD(B) of byte size 0: its sign byte is "
+                             "not printed (C28-6129 pp.15-16, 29)")
         sbyte = 0
         if neg:
             sbyte = 1 << (min(bs, 4) - 1)
         if sbits is not None:
             sbyte |= sbits
-        return ((f & ((1 << data) - 1)) << bs) | (sbyte & ((1 << bs) - 1))
+        # C28-6129 p.15: "The sign byte is the low order byte of the converted
+        # number", placed "with the unit position aligned with the rightmost
+        # bit", and high-order bits that do not fit are discarded.  DERIVED: so a
+        # field shorter than the byte size keeps the low bits of the sign byte,
+        # and no message is called for.
+        return ((f << bs) | (sbyte & ((1 << bs) - 1))) & ((1 << fl) - 1)
     if mode in ("D", "DU"):
         f = _fixed(num, 0, mode)
         if bs < 4:

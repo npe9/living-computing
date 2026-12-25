@@ -58,6 +58,11 @@ What is checked, and how strong each oracle is:
        SLCRCOM accepted outside PUNREL (no 136)     -> R21
        commons assembled into the program's image   -> the assembly raises
      The loader run (gen_loader_deck_tb.py rel) is the end-to-end check.
+  R22-R24, what compiled FORTRAN brought up, measured 2026-12-24:
+       a CNOP that fills not an instruction         -> R22, R23
+       the rounding before a unit punched when the
+         unit starts a new card                     -> R23
+       SLC clears the common before its card goes   -> R24
   E  the MCP cards, C22-6678-1 pp.7-10 read in the ink: GO and LIM first (guide
      p.157 boxes 15-16), the IOD of p.48 reproduced with its reference number and
      exit word, a REEL as submitted, the card code by hand from App. F p.56, and
@@ -302,7 +307,7 @@ if __name__ == "__main__":
                 print(f"   {base}: {detail}")
             if how == "unwritten":
                 unwritten.append((base, detail))
-    check("A1 decks whose cards load to their image", counts.get("same", 0), 910)   # 903: 748 with the fourteen C22-6578 ch.2 decks, then the nine Buchholz App. B decks (757), then the C22-6578 ch.3 and ch.4 decks (792), then index_after_index_store (793), then vfl_divide_box (794), then repro_cm_indicator_bit (795), then the four C22-6578 4.6 decks (799), then the two 4.7 decks (801), then problem_4_8 (802), then problem_4_5 (803), then problem_4_4 (804), then problem_4_3 (805), then problem_4_9_method2 (806), then vfl_srd (807), then vfl_decimal_add (808), then vfl_decimal_compare (809), then problem_2_8_komf8 and problem_2_8_corrected (811), then vfl_ltrs (812), then mcp_p329_reconstruction (813), then vfl_progressive_refill_once (814), then vfl_binary_add_indicators (815), then vfl_binary_memadd_indicators (816), then vfl_op_timing, vfl_pack_cross and vfl_index_ind_order (819), then rnx, ibox4_rnx_run, vfl_dcv and vfl_lft_decimal (823), then vfl_cross_tomemory (824), then vfl_store_cross_fetch (825), then vfl_cross_storewait, vfl_cross_protect and vfl_cross_special_words (828), then vfl_word7_store and vfl_refill_df (830), then prep_floor, fp_internal_operand and store_into_prepared_instr (833), then bss_7030 (834), then fp_to_memory_laar (835), then vfl_internal_operand and vfl_index_store_decode (837), then ibox_supply (838), then vfl_immediate_indexed (839), then cwf_address_invalid, cwf_progressive_x0 and cwf_data_fetch_suppress (842), then negative_effective_address (843), then cwf_df_fetch_type (844), then branch_invalid_address and fp_mplus_ds_not_df (846), then ax4b_148_immediate_indexed (847), then routine 148 TESTs 5B, 5A, 5I, 4 and 3 (ax4b_5b_immediate_unindexed, ax4b_5a_p_field_000, ax4b_5i_prog_ix_x0, ax4b_4_fp_18bit, ax4b_3_halfword_19bit) (852), then TESTs 5C/5D and 5G/5H (ax4b_5cd_prog_ix_v_plus, ax4b_5gh_prog_ix_v_minus) (854), then sic_bd_protected_store (855), then TESTs 1A, 1B, 1C, 2A and 2B (ax4b_1a_ifield_select, ax4b_1b_fp_load, ax4b_1c_vfl_basic, ax4b_2a_rhw_fullword, ax4b_2b_lhw_fullword) (860), then routine 1256 TESTs 1 and 2 (ax4b_156_test1_lvs, ax4b_156_test2_lve) (862), then io_channel_signal, io_tape_control_modes and io_tape_mark (865), then jb_ax5b routine 1260 TESTs 1A and 1B (ax5b_160_test1ab_mask) (866), then routine 1260 TEST 1C and TEST 2 (ax5b_160_test1c_mask, ax5b_160_test2_ia) (868), then ia_width_18bit (869), then io_tape_unit_ready (870), then boundary_width and other_cpu_width (872), then maintenance_bits_store (873), then fp_box_release_interlock and fp_box_interrupt_landing (875), then int_recovery_undo and int_recovery_resume (877), then int_recovery_store (878), then fp_box_hold_store (879), then io_disk_image (880), then div_box_release, dec_box_release and vfl_box_release (883), then ja_bp6a_memory_patterns (884), then ja_bm6a_unique_adr (885), then ja_bb6b_worst_pattern (886), then transmit_time_to_core and transmit_time_to_index (888), then branch_time_cb_bxl (889), then vfl_cross_store_laar (890), then vfl_cross_fetch_second_word (891), then ecc_storage_word (892), then console_write_lights and console_keyboard (894), then int_recovery_levels (895), then int_recovery_index_stores (896), then ibox_level_time (897), then ibox_multi_level_time (898), then store_fetch_forwarding (899), then ilev_guess_clear (900), then preclear_test_level (901), then int_recovery_exic (902), then store_row_levels (903), then ex_subject_alerts (904), then fetch_alerts and int_ebox_instr (906), then ex_usa, exec_op_disabled and ax5b_162_test_c_run (909), then io_channel_busy_reject (910)
+    check("A1 decks whose cards load to their image", counts.get("same", 0), 932)   # 932, 2026-12-25: 910 on master + 22 from stretch-software-up.  903: 748 with the fourteen C22-6578 ch.2 decks, then the nine Buchholz App. B decks (757), then the C22-6578 ch.3 and ch.4 decks (792), then index_after_index_store (793), then vfl_divide_box (794), then repro_cm_indicator_bit (795), then the four C22-6578 4.6 decks (799), then the two 4.7 decks (801), then problem_4_8 (802), then problem_4_5 (803), then problem_4_4 (804), then problem_4_3 (805), then problem_4_9_method2 (806), then vfl_srd (807), then vfl_decimal_add (808), then vfl_decimal_compare (809), then problem_2_8_komf8 and problem_2_8_corrected (811), then vfl_ltrs (812), then mcp_p329_reconstruction (813), then vfl_progressive_refill_once (814), then vfl_binary_add_indicators (815), then vfl_binary_memadd_indicators (816), then vfl_op_timing, vfl_pack_cross and vfl_index_ind_order (819), then rnx, ibox4_rnx_run, vfl_dcv and vfl_lft_decimal (823), then vfl_cross_tomemory (824), then vfl_store_cross_fetch (825), then vfl_cross_storewait, vfl_cross_protect and vfl_cross_special_words (828), then vfl_word7_store and vfl_refill_df (830), then prep_floor, fp_internal_operand and store_into_prepared_instr (833), then bss_7030 (834), then fp_to_memory_laar (835), then vfl_internal_operand and vfl_index_store_decode (837), then ibox_supply (838), then vfl_immediate_indexed (839), then cwf_address_invalid, cwf_progressive_x0 and cwf_data_fetch_suppress (842), then negative_effective_address (843), then cwf_df_fetch_type (844), then branch_invalid_address and fp_mplus_ds_not_df (846), then ax4b_148_immediate_indexed (847), then routine 148 TESTs 5B, 5A, 5I, 4 and 3 (ax4b_5b_immediate_unindexed, ax4b_5a_p_field_000, ax4b_5i_prog_ix_x0, ax4b_4_fp_18bit, ax4b_3_halfword_19bit) (852), then TESTs 5C/5D and 5G/5H (ax4b_5cd_prog_ix_v_plus, ax4b_5gh_prog_ix_v_minus) (854), then sic_bd_protected_store (855), then TESTs 1A, 1B, 1C, 2A and 2B (ax4b_1a_ifield_select, ax4b_1b_fp_load, ax4b_1c_vfl_basic, ax4b_2a_rhw_fullword, ax4b_2b_lhw_fullword) (860), then routine 1256 TESTs 1 and 2 (ax4b_156_test1_lvs, ax4b_156_test2_lve) (862), then io_channel_signal, io_tape_control_modes and io_tape_mark (865), then jb_ax5b routine 1260 TESTs 1A and 1B (ax5b_160_test1ab_mask) (866), then routine 1260 TEST 1C and TEST 2 (ax5b_160_test1c_mask, ax5b_160_test2_ia) (868), then ia_width_18bit (869), then io_tape_unit_ready (870), then boundary_width and other_cpu_width (872), then maintenance_bits_store (873), then fp_box_release_interlock and fp_box_interrupt_landing (875), then int_recovery_undo and int_recovery_resume (877), then int_recovery_store (878), then fp_box_hold_store (879), then io_disk_image (880), then div_box_release, dec_box_release and vfl_box_release (883), then ja_bp6a_memory_patterns (884), then ja_bm6a_unique_adr (885), then ja_bb6b_worst_pattern (886), then transmit_time_to_core and transmit_time_to_index (888), then branch_time_cb_bxl (889), then vfl_cross_store_laar (890), then vfl_cross_fetch_second_word (891), then ecc_storage_word (892), then console_write_lights and console_keyboard (894), then int_recovery_levels (895), then int_recovery_index_stores (896), then ibox_level_time (897), then ibox_multi_level_time (898), then store_fetch_forwarding (899), then ilev_guess_clear (900), then preclear_test_level (901), then int_recovery_exic (902), then store_row_levels (903), then ex_subject_alerts (904), then fetch_alerts and int_ebox_instr (906), then ex_usa, exec_op_disabled and ax5b_162_test_c_run (909), then io_channel_busy_reject (910)
     check("A2 none differ", counts.get("differs", 0), 0)
     check("A3 none stops", sorted(unwritten), [])
     # MCP's seven PUNFUL header cards: the BSP, IPL and MCP decks' (printed pp.2,
@@ -549,6 +554,33 @@ if __name__ == "__main__":
     ab3 = compile_cards([card("", "SLC,64."), card("", "SLCRCOM"), card("", "B,0"), card("", "END")])
     check("R21 SLCRCOM outside PUNREL mode: message 136",
           [n for n, *_ in ab3.msg.items], [136])
+    # R22-R24, found by the FORTRAN compiler's decks (strap/fortran4).
+    cn = compile_cards([card("", "PUNREL"), card("", "L(U),X"), card("", "CNOP"),
+                        card("", "LVI,$15,$+1.0"), card("", "B,X"), card("X", "DR(N),1"),
+                        card("", "END")])
+    ri = [c for c in cn.punch.cards if c.kind == "rinstr"]
+    check("R22 a CNOP that fills a half-word under PUNREL: the NOP is on the instruction card, "
+          "with the relocation bit 0 (6729 pp.33, 188)",
+          (cn.punch.unwritten, len(ri), ri[0].nbits, ri[0].value >> 64 & 0xFFFFFFFF, ri[0].codes)
+          if ri else None, (None, 1, 128, 0x1800, "1000" + "0" + "1000" + "1000"))
+    # 1000 a VF: 25 bits, 7 of rounding, 4 of relocation.  21 VFs are 20 x 32
+    # + 25 + 84 = 749 bits; a 22nd would make 785, over 63 columns' 756.  The
+    # 43rd is at 1344 = word 21.0, and the CNOP's NOP fills that word.
+    vf = compile_cards([card("", "PUNREL")] + [card("X" if k == 0 else "", "VF,X") for k in range(43)] +
+                       [card("", "CNOP"), card("", "END")])
+    ri = [c for c in vf.punch.cards if c.kind == "rinstr"]
+    check("R23 an instruction card full at a VF's rounding: the next one starts at the VF, on a "
+          "half-word (the loader's relocation sets go by half-words, printed p.325)",
+          (vf.punch.unwritten, [(c.origin, c.nbits, c.codes) for c in ri]),
+          (None, [(0, 665, "1000" * 21), (672, 665, "1000" * 21), (1344, 64, "10000")]))
+    sc = compile_cards([card("", "PUNCDC"), card("BL1", "COMBLOCK,1"), card("BL2", "COMBLOCK,1"),
+                        card("", "PUNREL"), card("Q", "B,Q"), card("LAST", "SYN,$"),
+                        card("", "SLCRCOM,BL2"), card("X", "DD(BU,64),7"), card("", "SLC,LAST"),
+                        card("", "END")])
+    check("R24 an SLC after a named common's data (App. C of C22-6751 ends so): the data card "
+          "keeps the common's loading base (6729 p.187, column 10)",
+          [(c.base, c.origin, c.nbits, c.value) for c in sc.punch.cards if c.kind == "rdata"],
+          [(2, 0, 64, 7)])
     check("R8 a branch on bit relocates both half-words: its bit address, and its branch address at bit 32",
           [c.codes for c in bb.punch.cards if c.kind == "rinstr"], ["1000" + "1000"])
 
@@ -563,7 +595,7 @@ if __name__ == "__main__":
     check("E1 p.48: GO, LIM, the IOD, then binary",
           [h for h, _ in deck[:4]], ["text", "text", "text", "binary"])
     check("E2 GO and LIM: B in 1, from 10; p.48 runs 41 to the word after 144",
-          [c for _, c in deck[:2]], ["B         TYPE,GO", "B         LIM,000041,000145"])
+          [c for _, c in deck[:2]], ["B        TYPE,GO", "B        LIM,000041,000145"])
     iod = next((c for h, c in deck if h == "text" and c.startswith("BRON")), "").ljust(80)
     check("E3 the IOD as submitted, reference 0001 in 63-66, EXIT's word 000114 in 67-72",
           (iod[:62].rstrip(), iod[62:66], iod[66:72], iod[72:].strip()),
@@ -584,12 +616,12 @@ if __name__ == "__main__":
           [x.ljust(80)[62:72] for x in t if "IOD" in x] + [x for x in t if "REEL" in x],
           ["0001000100", "0002000100", "B         REEL,ABC,DEF"])
     check("E7 LIM from the first origin; an undefined symbol's word counted",
-          [x for x in t if "LIM," in x], ["B         LIM,000100,000102"])
+          [x for x in t if "LIM," in x], ["B        LIM,000100,000102"])
 
     late = compile_cards([card("", "SLC,64."), card("EXIT", "B,0"), "B         REEL,ABC",
                           card("", "B,0"), card("", "END,0")])
     check("E8 a REEL after code goes out at its unit, ahead of the card still filling (CHOSEN)",
-          [h if h == "binary" else c[10:14] for h, c in late.punch.deck()],
+          [h if h == "binary" else c[9:].split()[0][:4] for h, c in late.punch.deck()],
           ["TYPE", "LIM,", "REEL", "binary", "binary"])
     big = compile_cards(["BX       IOD,TAPE,EXIT," + "A" * 40, card("EXIT", "B,0"), card("", "END,0")])
     check("E9 an IOD past column 62 is not written", (big.punch.unwritten or "").startswith("IOD"), True)

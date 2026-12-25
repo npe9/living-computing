@@ -1,0 +1,46 @@
+# AD0685715 IMSCAT deck: notes on single cells, read in the page image (PDF pp.74-101 = printed pp.66-93).
+# card = line of ad0685715_imscat.cards; col = card column (a-b for a range); reading = what the card file holds there ('_' = blank).
+# kind: faint|stray|drift explain a mismatch with the measured ink mask (verify_fortran_decks.py INK check);
+#       damaged = glyph broken, reading chosen from context; ambiguous = two readings possible, the one given is argued;
+#       asprinted = printed as given although it looks wrong, kept, not corrected.
+# The printer of this listing has & where the card has + (the 12 punch): every + in the card file is printed &. Its comment mark of
+# STRAP (an 8-4 punch) prints as a short comma-like stroke at the top of the line; the card file has '.
+# card	col	kind	reading	note
+7	46-49	asprinted	EPPS	PDF p.74: E and F print alike where the foot of the E is lost (all through this listing); E in PDF pp.78, 80, 101 and in PRINT 148
+13	35	stray	_	PDF p.74: a speck about 420 px below the first line, at the same place on six consecutive pages: the scanner, not the card
+65	18-20	ambiguous	120	PDF p.75: the 0 is two faint specks; label 120 is the next card and the same label stands before the comma
+67	19-20	damaged	00	PDF p.75: arcs only; 700 is the end of the DO 700 loop, the only label 7x0 of the unit
+67	23-24	damaged	00	PDF p.75: arcs only; as above
+73	35	stray	_	PDF p.75: a speck about 420 px below the first line, at the same place on six consecutive pages: the scanner, not the card
+81	78	stray	_	PDF p.75: speck to the right of the text
+107	11	faint	=	PDF p.75: only a short grey dash of the = is left; IMR and 2 stand on either side
+133	35	stray	_	PDF p.76: a speck about 420 px below the first line, at the same place on six consecutive pages: the scanner, not the card
+193	35	stray	_	PDF p.77: a speck about 420 px below the first line, at the same place on six consecutive pages: the scanner, not the card
+213	56	damaged	X	PDF p.78: grey fragment like a V; BRXT in the same COMMON card of every other unit
+274	35	stray	_	PDF p.79: a speck about 420 px below the first line, at the same place on six consecutive pages: the scanner, not the card
+309	35	stray	_	PDF p.80: a speck about 420 px below the first line, at the same place on six consecutive pages: the scanner, not the card
+398	41-51	asprinted	DERIVITIVES	PDF p.81: so spelled, followed by a comma, not a period (comment)
+433	71	stray	_	PDF p.82: speck to the right of the text
+503	23	damaged	S	PDF p.83: a tick only; RTSFCT, as on card 504
+540	43	damaged	P	PDF p.84: bowl only; the implied DO index is LP
+541	3-5	asprinted	540	PDF p.84: FORMAT 540 is not referred to: the PRINT three lines up says 440
+566	23	drift	L	PDF p.85: the L is printed about 6 px left of its cell, against the X (QMTXLR; the CALL for matrix T(4))
+596	17-22	ambiguous	TWFRTY	PDF p.86: T, W, F or E, R, T, Y: F on this card and on card 736, where the constant is 240 (TWo-FoRTY)
+599	10	ambiguous	E	PDF p.86: the ink has the F shape, the usual E of this listing with its foot lost: E-I is the machine's Subtract Immediate from Exponent (C28-6129 App. A); there is no F-I
+615	10-11	asprinted	FZ	PDF p.86: FZ here and F1 on card 714 are in no held list of STRAP II operations. Both set bit 20 of an SRD, its sign bit: C28-6129 p.50's CM0000 and CM1111 (DERIVED from use)
+632	10-12	asprinted	LMR	PDF p.86: Load Multiply Register, N28-1081 p.12 "New Instruction"; not on the 1961 machine of the Reference Manual
+683	36-39	asprinted	NMOD	PDF p.87: no blank, unlike the other seven N MOD 4 comments
+689	36	asprinted	'	PDF p.87: this comment mark stands in column 36, the others in 35
+702	34	asprinted	'	PDF p.88: this comment mark stands in column 34, the others in 35
+785	7-9	asprinted	END	PDF p.90: PRINTM ends in two END cards (this one and the next)
+866	10-17	asprinted	SLCRCOM,	PDF p.93: a comma with nothing after it; VECMUL (card 742) has SLCRCOM alone
+929	17-18	damaged	NB	PDF p.95: both letters broken; NBGR, the loop limit of the unit
+994	31	asprinted	I	PDF p.96: the ink prints RRI(K,I), an I with serifs on both sides at top and bottom as in the (K,I) beside it, not the 1 of RR1(K,J) on the same card (900 dpi). RRI is declared nowhere, so the listed card would be a call of a function RRI. The matrix wanted is Re(Q)(K,I)*Re(Q)(K,J): RR1. Kept as printed; the printed run (PDF pp.104-131) cannot have come from this card
+1021	30	faint	R	PDF p.97: cell blank in the ink; RI1(120,120) is the array this routine uses, and the EQUIVALENCE card above it prints RI1
+1022	25	drift	L	PDF p.97: the first L of ALL is off its cell (comment)
+1079	17	damaged	I	PDF p.98: a dot only; (IR,IC) as on the cards around it
+1080	17-18	faint	IC	PDF p.98: only a dot of the I is left; the three cards above read (IR,IC)
+1132	58-67	asprinted	INEGRATION	PDF p.100: INTEGRATION without its first T (comment)
+1145	38	faint	0	PDF p.100: two specks of a 0: 2.0
+1192	28	damaged	*	PDF p.101: fragment; the product of -CONK*(1.0-QB) and COS(QUAN2)
+1192	37	damaged	2	PDF p.101: top arc only; QUAN2 is set three cards above

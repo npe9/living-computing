@@ -1,0 +1,5 @@
+B JOB,CHITRAN
+B TYPE,COMPILGO,FORTRAN
+*../../decks/fortran/ad0646577_chitran.cards
+T        SUBTYPE,DATA
+*../../decks/fortran/ad0646577_chitran.data

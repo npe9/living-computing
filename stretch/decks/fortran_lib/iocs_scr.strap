@@ -25,8 +25,9 @@
 ! CHOSEN (fortran_bss_plan.md "R3d item 4, the system reader, step 3",
 ! written before coding):
 !   - One card a record, N = 1.0, M = 0 (as YTCSR).  The end return (no
-!     more cards for this job) fails loud through IOERR: CHITRAN never
-!     reads past its data.
+!     more cards for this job) goes to the loading deck's FIOEOF (since 2026-
+!     12-24): stop.strap's FIEOF, the good stop C22-6751 p.23 makes of it,
+!     or B,IOSERR to fail loud.
 !   - The column code: IOSTAB, one word an Appendix F character, the
 !     12-bit column (row 12 first, as the reader delivers it) in bits
 !     0-11 and the character's A8 code (strap/strap2/a8.py, the code
@@ -63,7 +64,7 @@ IOSRD   B, $MCP                         !$SCR (C22-6678-1 pp.19-20)
         , IOSBUF
         , 1.0
         , 0
-        B, IOSERR                       !end return: no card
+        B, FIOEOF                       !end return: no card
         LVI, $3, IOSBUF                 !column 1
         LVI, $4, 80.0                   !80 columns
 IOSCV   KVI, $4, 0

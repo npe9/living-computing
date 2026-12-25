@@ -1,0 +1,6 @@
+B JOB,KOLMOGOROV
+*../../decks/fortran/ad0665291_kolmogorov.cards 1-431
+T        SUBTYPE,FORTRAN
+*nwl_standins.cards
+T        SUBTYPE,DATA
+*../../decks/fortran/ad0665291_kolmogorov.data

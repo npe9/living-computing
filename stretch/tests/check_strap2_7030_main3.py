@@ -330,6 +330,9 @@ def main():
         statuses[st] = statuses.get(st, 0) + 1
         g = guide.box26(n, groups)
         g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *g, fields, ib=(ua + 8) * 64)
+        g_msgs = {k for k in g_msgs if k < 64}      # MMSG's word
+        if n == "IOD":                              # MIOD Boxes 10, 15: the first
+            g_unit[3] |= 1 << 39
         got_coded = "".join(bits_of(w, 64) for w in codew)
         want_ib = (ua + 8) * 64 + len(g_coded)
         got = (st, sorted(msgs), bop, r5, [hex(w) for w in unit], ibuffw,
@@ -340,10 +343,10 @@ def main():
             nf = min(len(fields), fill_limit(tb, g_loc))
             got += (mfield,)
             # a DD (MQDD Box 1 zeroes MFIELD, step 4d-ii) counts none
-            want += (0 if n in ("DD", "DDI") else nf + (len(fields) > nf),)
+            want += (0 if n in ("DD", "DDI", "REEL") else 1 if n == "IOD" else nf + (len(fields) > nf),)
         if got != want:
             bad_g.append((s, got, want))
-        if st != 0:
+        if st != 0 or n in ("IOD", "REEL"):
             continue
         # the host
         hm, hf, hz, he, hbits = host_unit(s)
@@ -413,8 +416,8 @@ def main():
           "passes Box 32 before Box 33) and LX", fiods, [0, 0, 1, 1])
     # since step 4d-ii's numeric DD, Box 33 routes DD to MQDD: status 0, and
     # message 42 for its missing dds (MQDD Box 11, p.176)
-    check("p.23 Boxes 30A, 33: IOD and REEL status 11 (MCP first), DD to MQDD (0, 42)",
-          (stat("IOD,1"), stat("REEL,A"), stat("DD,1")), ((11, []), (11, []), (0, [42])))
+    check("p.23 Boxes 30A, 33: IOD and REEL to MIOD (MCP first; its messages are over 64), DD to MQDD (42)",
+          (stat("IOD,1"), stat("REEL,A"), stat("DD,1")), ((0, []), (0, []), (0, [42])))
     check("p.176: LX with three fields is message 40, the unit standing with two",
           (stat("LX,$1,A,B"), unit_field(by["LX,$1,A,B"][HEAD:HEAD + 8], U.ZINFLD)),
           ((0, [40]), 2))

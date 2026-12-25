@@ -1,0 +1,412 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routine F200, the LOAD test
+! (docs/jb_af1c_floating-point.pdf, PDF pp.8-14), octal
+! 010001.40-010326.00, verbatim: the first routine of the diagnostic.
+!   F200A1-4   L(U) of zeros and ones; $R, $L 60-63 and $SB 0-3 unchanged;
+!              loads from $L and $R themselves
+!   F200B1-16  every combination of signs and the N and A modifiers
+!   F200C1-2   the flag bits of the sign byte cleared
+!   F200D1-11  L(N): shifts of 0 to 19 places, and a zero
+!   F200E1-2   the normalization modifier ignored for XFP and XFN
+!   F200F1-3   XPFP, XPH, XPL
+!   F200G1-2   LWF, flags zero and ones
+! F200B1-B4's four loads were already in tests/verify_fp_signmods.py.
+!
+! Framework: SSIP is not here, so its entries are stand-ins at the addresses
+! the printed code gives: SERS (1304) is the FAIL halt; SEN (1310) scratch;
+! SSW (1301) returns through the word SIC,SENO+.32 has just filled in, which
+! is what SSIP does with no sense switch set, so the routines run on into
+! one another as they do in the listing.  PASS is a halt at the first
+! half-word after the last routine.
+! Observed on the functional emulator, default and --manual: halts at PASS.
+! Not yet run on the Bluespec model.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     B, SENO+.32                 ! returns through SENO: SSIP's stand-in
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)1311.0
+SENO    DD(BU,32,8), 0              ! .32 is a branch SIC,SENO+.32 fills in
+        B, 0.0
+        SLC, (8)1306.40
+RET1    B, 0.0                      ! SIC,RET1 fills in the return
+        SLC, (8)1437.0
+DPET13  DD(BU,64,8), 0
+        SLC, (8)1443.0
+IDF1    B, RET1                     ! SSIP's ident typeout: returns
+        SLC, (8)21747.0
+IDF200  DD(BU,64,8), 0              ! the ident word: p.175, unreadable scan
+
+! -- constants (pools, PDF pp.176-179) --
+        SLC, (8)22005.0
+FPK0    DD(BU,64,8), (8)0000000000000000000000
+FPK1    DD(BU,64,8), (8)1777777777777777777777
+FPK2    DD(BU,64,8), (8)1777777777777777777760
+FPK3    DD(BU,64,8), (8)0000125252525252525240
+FPK4    DD(BU,64,8), (8)0000452525252525252520
+FPK5    DD(BU,64,8), (8)0001025252525252525240
+FPK6    DD(BU,64,8), (8)0000125252525252525200
+FPK7    DD(BU,64,8), (8)0001412525252525252520
+FPK8    DD(BU,64,8), (8)0002005252525252525240
+FPK9    DD(BU,64,8), (8)0000125252525252525000
+FPK10   DD(BU,64,8), (8)0002402525252525252520
+FPK11   DD(BU,64,8), (8)0003001252525252525240
+FPK12   DD(BU,64,8), (8)0000125252525252524000
+FPK13   DD(BU,64,8), (8)0003400525252525252520
+FPK14   DD(BU,64,8), (8)0006400005252525252520
+FPK15   DD(BU,64,8), (8)0000125252525252400000
+FPK16   DD(BU,64,8), (8)0011400000052525252520
+FPK17   DD(BU,64,8), (8)0000125252525240000000
+        SLC, (8)22040.0
+FPK27   DD(BU,64,8), (8)1777677777777777777760
+FPK28   DD(BU,64,8), (8)0200177777777777777760
+        SLC, (8)22167.0
+FK21    DD(BU,64,8), (8)1777403777777777777760
+FK22    DD(BU,64,8), (8)0400177777777777777760
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)10001.40
+FL1     BD, $+.32
+        L(BU), IDF200               ! the page's F200: update ident.
+        ST(BU), DPET13
+        SIC, RET1
+        B, IDF1
+        Z, $IND
+! F200A: arithmetic checks (PDF p.8)
+F200A1  C1111(BU,64), FPK1, 64      ! all ones to L
+        C1111(BU,64), FPK1          ! and to R
+        CM1111(BU,64), 10.0         ! $SB all ones
+        L(U), FPK0                  ! load zero operand
+        CT1010(BU,64), $R           ! does $R remain unchanged
+        SIC, SEN
+            BRGZ, SERS
+        CT1100(BU,4), 8.60          ! do bits 60-63 remain unchanged
+        SIC, SEN
+            BRGZ, SERS
+        CT1100(BU,4), $SB           ! do $SB's zone bits
+        SIC, SEN
+            BRGZ, SERS
+        CT0011(BU,60), $L           ! were all zeros loaded
+        SIC, SEN
+            BRGZ, SERS
+F200A2  Z, $L
+        Z, $R
+        Z, $SB
+        L(U), FPK1                  ! load ones
+        CT0101(BU,64), $R
+        SIC, SEN
+            BRGZ, SERS
+        CT0011(BU,4), 8.60
+        SIC, SEN
+            BRGZ, SERS
+        CT0011(BU,4), $SB
+        SIC, SEN
+            BRGZ, SERS
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+F200A3  C1111(BU,64), FPK1, 64
+        L(U), $L                    ! load ones from L to L
+        CT1100(BU,4), 8.60
+        SIC, SEN
+            BRGZ, SERS
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+F200A4  Z, $L
+        L(BU), FPK1
+        L(U), $R                    ! load ones from R to L
+        CT0011(BU,4), 8.60
+        SIC, SEN
+            BRGZ, SERS
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BD, $+1.0
+        B, FL1
+        SIC, SENO+.32
+        B, SSW
+! F200B: signs and modifiers (PDF pp.9-11)
+SAP1A   BD, $+.32
+F200B1  Z, $L
+        Z, $SB
+        L(U), FPK2
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        CT0011(BU,8), $SB
+        SIC, SEN
+            BRGZ, SERS
+F200B2  Z, $L
+        Z, $SB
+        LA(U), FPK2
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        CT0011(BU,8), $SB
+        SIC, SEN
+            BRGZ, SERS
+F200B3  Z, $L
+        Z, $SB
+        LN(U), FPK2
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B4  Z, $L
+        Z, $SB
+        LNA(U), FPK2
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B5  Z, $L
+        BB1, $SB+.4, $+1.
+        L(U), FPK2
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B6  Z, $L
+        BB1, $SB+.4, $+1.
+        LA(U), FPK2
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B7  Z, $L
+        BB1, $SB+.4, $+1.
+        LN(U), FPK2
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B8  Z, $L
+        BB1, $SB+.4, $+1.
+        LNA(U), FPK2
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B9  Z, $L
+        Z, $SB
+        L(U), FPK1
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B10 Z, $L
+        Z, $SB
+        LA(U), FPK1
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B11 Z, $L
+        Z, $SB
+        LN(U), FPK1
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B12 Z, $L
+        Z, $SB
+        LNA(U), FPK1
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B13 Z, $L
+        BB1, $SB+.4, $+1.
+        L(U), FPK1
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B14 Z, $L
+        BB1, $SB+.4, $+1.
+        LA(U), FPK1
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B15 Z, $L
+        BB1, $SB+.4, $+1.
+        LN(U), FPK1
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F200B16 Z, $L
+        BB1, $SB+.4, $+1.
+        LNA(U), FPK1
+        CT1100(BU,60), $L
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+! F200C: cleared registers (PDF p.11)
+F200C1  Z, 10.0
+        L(U), FPK1                  ! keeps the flag bits of $SB at zero
+        CT0011(BU,3), 10.5
+        SIC, SEN
+            BRGZ, SERS
+F200C2  CM1111(BU,8), $SB           ! $SB all ones
+        L(U), FPK1                  ! sets them to zero
+        CT0011(BU,3), 10.5
+        SIC, SEN
+            BRGZ, SERS
+        BD, $+1.0
+        B, SAP1A
+        SIC, SENO+.32
+        B, SSW
+! F200D: normalization (PDF pp.12-13)
+SAP1B   BD, $+.32
+F200D1  Z, $L
+        L(BU,64,8), FPK1            ! right accumulator all ones
+        L(N), FPK0
+        CT0011(BU,48), 8.12
+        SIC, SEN
+            BRGZ, SERS
+        CT0011(BU,11), 8.0
+        SIC, SEN
+            BRGZ, SERS
+F200D2  Z, $L
+        L(BU), FPK1
+        L(N), FPK3
+        CT0110(BU), FPK3, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D3  Z, $L
+        L(BU), FPK1
+        L(N), FPK4
+        CT0110(BU), FPK3, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D4  Z, $L
+        L(BU), FPK1
+        L(N), FPK5
+        CT0110(BU), FPK6, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D5  Z, $L
+        L(BU), FPK1
+        L(N), FPK7
+        CT0110(BU), FPK6, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D6  Z, $L
+        L(BU), FPK1
+        L(N), FPK8
+        CT0110(BU), FPK9, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D7  Z, $L
+        L(BU), FPK1
+        L(N), FPK10
+        CT0110(BU,64), FPK9, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D8  Z, $L
+        L(BU), FPK1
+        L(N), FPK11
+        CT0110(BU,64), FPK12, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D9  Z, $L
+        L(BU), FPK1
+        L(N), FPK13
+        CT0110(BU,64), FPK12, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D10 Z, $L
+        L(BU), FPK1
+        L(N), FPK14
+        CT0110(BU,64), FPK15, 64
+        SIC, SEN
+            BRGZ, SERS
+F200D11 Z, $L
+        L(BU), FPK1
+        L(N), FPK16
+        CT0110(BU,64), FPK17, 64
+        SIC, SEN
+            BRGZ, SERS
+        BD, $+1.0
+        B, SAP1B
+        SIC, SENO+.32
+        B, SSW
+! F200E: the normalization modifier ignored for XFP and XFN (PDF p.14)
+SAP1C   BD, $+.32
+F200E1  L(N), FK21
+        CT0110(BU,60), FK21, 68
+        SIC, SEN
+            BRGZ, SERS
+F200E2  L(N), FPK27
+        CT0110(BU,60), FPK27, 68
+        SIC, SEN
+            BRGZ, SERS
+! F200F: indicators
+F200F1  BBZ, 11.28, $+1.0           ! XPFP
+        L(U), FK21
+        BB, 11.28, $+2.
+        SIC, SEN
+            B, SERS
+F200F2  BBZ, 11.30, $+1.            ! XPH
+        L(U), FK22
+        BB, 11.30, $+2.
+        SIC, SEN
+            B, SERS
+F200F3  BBZ, 11.31, $+1.            ! XPL
+        L(U), FPK28
+        BB, 11.31, $+2.
+        SIC, SEN
+            B, SERS
+! F200G: load with flag
+F200G1  CM1111(BU,8), $SB
+        LWF(U), FPK2                ! zero flag bits
+        CT0011(BU,3), 10.5
+        SIC, SEN
+            BRGZ, SERS
+F200G2  Z, $SB
+        LWF(U), FPK1                ! flag bits ones
+        CT1100(BU,3), 10.5
+        SIC, SEN
+            BRGZ, SERS
+        BD, $+1.0
+        B, SAP1C
+        SIC, SENO+.32
+        B, SSW
+
+! -- PASS halt: the next address, 010326.40 --
+PASS    BEW, $
+
+        END, FL1

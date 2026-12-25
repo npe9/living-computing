@@ -19,7 +19,7 @@ before citing anything.
 | AD0646577 | 57 | CHITRAN, a 7030 chi-square program, NWL Dahlgren, 1967 | **A complete deck head**, around printed pp.45-46 (OCR page markers): class-B IOD and REEL cards (`IOD,DISK,...`), `SUBTYPE,FORTRAN,LMAP,DBIN`, then the source |
 | AD0663887 | 67 | BI-CHI, NWL Dahlgren, 1967 | the same kind of deck |
 | AD0665291 | 52 | Kolmogorov test, NWL Dahlgren, 1968 | the same kind of deck |
-| AD0642369 | 31 | helicopter armament suppression model, 1966 | listing in Appendix E |
+| AD0642369 | 31 | helicopter armament suppression model, 1966 | listing in Appendix E, read in the ink: `decks/dtic/README.md` |
 | AD0642495 | 80 | incomplete beta function, 1966 | STRAP / "absolute machine language" coding, described in prose; no listing found in the OCR |
 | AD0601171 | 68 | FORSIM IV, MITRE, 1964 | cites G. A. Fagan, "The STAPP System", MITRE TM-67, which is not found |
 
@@ -29,3 +29,22 @@ can be one IBM's users ran rather than one this project invented. The
 FORTRAN sources are also test input for a found or reconstructed
 FORTRAN IV (E7). Found by a delegated search; the archive.org records
 were re-checked by hand.
+
+## Which of them hold a program, ranked (2026-12-24)
+
+By completeness of listing, data and printed output. The listing pages named
+were looked at in the page image; "none" rests on the OCR of the whole report
+and its table of contents.
+
+| rank | report | listing | data | printed output | state |
+|---|---|---|---|---|---|
+| done | AD0646577 CHITRAN, AD0663887 BI-CHI, AD0665291 Kolmogorov | whole | whole | whole | `decks/fortran/` |
+| 1 | AD0685715 IMSCAT | whole, PDF pp.74-101, 1200 cards, with two STRAP subprograms | not printed; echoed by the run but for one number's digits | 28 pages, pp.104-131 | `decks/dtic/`: transcribed, runs, agrees |
+| 2 | AD0642369 HAS (helicopter armament suppression) | whole, pp.24-30, 177 cards | card layout p.19; echoed but for TOL, NAX, NAY | one page, p.20 | `decks/dtic/`: transcribed, runs, agrees |
+| 3 | AD0601171 FORSIM IV | the model program only, pp.59-61, about 150 cards, clean print | none (two READ FORMATs) | none | not transcribed. It calls about 20 FORSIM routines that are described (pp.21-42) and not listed: it can be compiled, not run |
+| - | AD0642331 XPSTC | **none**: "currently on file at The MITRE Corporation" (printed p.61). Flow charts, a memory map to the half-word (Table III) and the block formats | - | dump formats only | a STRAP II program known by its behaviour |
+| - | AD0658446 MERGE | **none**: tables, control words and card formats | - | - | |
+| - | AD0642495 incomplete beta function | **none**: flow charts, pp.45-54 | - | - | |
+
+XPSTC and MERGE were thought to hold listings; they do not. No SMAC program is in
+any of the nine.

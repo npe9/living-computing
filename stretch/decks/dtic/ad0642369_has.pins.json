@@ -1,0 +1,41 @@
+{
+ "sequence": false,
+ "no_fiod": true,
+ "type_extra": [
+  "PM"
+ ],
+ "list_opt_extra": [
+  "LMAP"
+ ],
+ "punch_opt_extra": [
+  "PUNCH"
+ ],
+ "functions_extra": [
+  "ERF"
+ ],
+ "subroutines_extra": [
+  "SETIT",
+  "INTVL"
+ ],
+ "undef_ok": [],
+ "unref": {},
+ "singletons": {
+  "MAIN": [
+   "HAS",
+   "SETIT"
+  ],
+  "HAS": [
+   "HAS",
+   "INTVL",
+   "IRUN"
+  ]
+ },
+ "why": {
+  "PM": "fourth field of the TYPE card (printed p.E-1), as in the Kolmogorov deck; not on C22-6751 p.28 Fig. 13",
+  "LMAP": "list option on both SUBTYPE cards (printed p.E-1), as in the other NWL decks",
+  "PUNCH": "punch option on both SUBTYPE cards (printed p.E-1), as in the Kolmogorov deck",
+  "ERF": "the error function, 2/sqrt(pi) times the integral of exp(-x**2) (defined printed p.A-2); a library routine not in C22-6751 pp.15/17 and not in the deck",
+  "SETIT": "CALL SETIT (printed p.E-1): starts the run timer INTVL reads; a system routine not in the deck, also called by BI-CHI and Kolmogorov",
+  "INTVL": "CALL INTVL(TSEC) (printed p.E-7): elapsed seconds for FORMAT 80; a system routine not in the deck"
+ }
+}

@@ -23,6 +23,25 @@ accumulate.
 
 
 
+## SOFTWARE BRING-UP ON THE EMULATOR -- 2026-12-24, branch `stretch-software-up`; what is open
+
+STRAP II, the SMAC libraries, a host-side FORTRAN IV compiler, its runtime
+library, BSS, and FORTRAN jobs under MCP. What passed on the model:
+`docs/bluespec_runs_2026-12-24.md`. Open, in order:
+
+1. The full suite on the branch, before any merge.
+2. The model bugs IBM's own code decides: `docs/model_vs_manual.md` cases 1, 12
+   and 13, then the page-decided ones; and `StretchIO`'s REWIND (Reference Manual
+   printed p.132: not ready, then ready with a channel signal), which MCP needs
+   (`docs/fortran_jobs.md`).
+3. STRAP II: the relocation pseudo-ops, which FORTRAN's output needs, then the
+   listing (`docs/strap2_7030_pass2.md`, "Next step"); then STRAP II as a job
+   under MCP in place of the host's.
+4. The FORTRAN phases as 7030 programs, and the LPC
+   (`docs/fortran4_compiler.md`, "Not done").
+5. IMSCAT's open zeros and the later release's DOUBLE PRECISION
+   (`decks/dtic/README.md`).
+
 ## MCP'S OWN DISK FETCH SERVES THE GO JOB -- DONE (fidelity M-a), 2026-11-24
 
 `tests/check_bss_mcp_go.py` no longer stubs `$FETCH`. Every
@@ -1597,6 +1616,29 @@ would be a weaker witness): 1,459 pages, no DD(N) with a decimal
 fraction found.  That OCR is poor (`DD(` seldom survives), so it is a
 finding aid that came up empty, not a proof of absence.
 
+**A printed use of an `(Fn)` entry with a decimal fraction, found
+2026-12-24: it does not decide (nothing changed).**  C22-6751 App. C,
+printed pp.34-35 (PDF the same, read in the page images), IBM's
+STRAP-coded subprogram for FORTRAN, defines `ONE (F10)DD(U), 1.0 X 38` for
+the fixed point integer one of p.24 (exponent 38, binary point at 49/50).
+strap2, by the chain above, makes it 04C0000000003FF0, 1 - 2^-10, where
+`(F10)DD(U), 1X38` gives 04C0000000004000, the integer.  The program counts
+I up by ONE and uses it twice in its loop, for I = 1 to 10:
+
+* as a value, `ST(U), ANAME3($1)` for `ANAME3(I) = I`: right only with the
+  exact word;
+* as a word address, `LV, $0, $L+0.32 / V+, $0, ARG1+0.32 / SV, $0, ARG1`,
+  COS's argument.  ARG1's second half is ANAME3, the first cell, so ANAME3(I)
+  needs I - 1.  The exact word gives I, one cell too far, every time; k
+  additions of ...3FF0 give k - 1, the right cell, for every k to 10.
+
+So with an exact `1.0` the printed program passes the wrong cell, and with
+the truncated one it passes the right cell holding a value 1/1024 low.
+Neither reading makes it right, and it is a source line, not a printed word.
+(First taken as evidence against the inference, before the address use was
+worked through.  The FORTRAN IV compiler writes its constants in octal and
+does not depend on the answer: `docs/fortran4_compiler.md`.)
+
 Effect: `problem_4_10..13` and `repro_fp_operand_location8` now
 assemble the same under both (strap2_compare: 757 the same; 758 with repro_cm_indicator_bit).
 `verify_problem_4_fp.py` assembles with strap_asm, so the chapter 4
@@ -1673,12 +1715,45 @@ under STRAP II, and a sign on a `BU` entry is ignored (it gave a two's
 complement).  Rule: C28-6129 printed pp.15, 27, 29.  Record:
 `tests/check_dd_binary_mode.py`'s header and `strap/README.md` "Next
 steps" item 10.  STILL OPEN, small:
-  - strap_asm refuses an `S` suffix on a `D`/`DU` entry (p.30 example b
-    writes `S7`), and a radix entry mode on `DD(N)`; STRAP II takes both.
-  - The host STRAP II raises a bare `ValueError` (negative shift count)
-    on a `DD(B)` whose field is shorter than its byte size, or whose byte
-    size is 0 with a minus; no message.  It also takes E under a radix
-    entry mode (`(8)DD(B,16,4),12E1`), which p.29 forbids.
+  - ~~strap_asm refuses an `S` suffix on a `D`/`DU` entry and a radix
+    entry mode on `DD(N)`.~~ Fixed 2026-12-23:
+    `tests/check_dd_s_suffix_radix_n.py`'s header.
+  - The host STRAP II refuses `DD(D,16,4),-(8)17` with message 67, though
+    C28-6129 printed p.30 gives `DD(D, FL, BS), +-(R) xx..xx Sn` as a
+    format; strap_asm takes it.  C22-6729's MQDD chart (p.98 Box 7) looks
+    for the parenthesis first, so whether STRAP II itself took the printed
+    form is OPEN.
+  - ~~The host STRAP II's bare `ValueError` on a `DD(B)` whose field is
+    shorter than its byte size.~~ Fixed 2026-12-23, in both assemblers:
+    p.15's rule covers it (DERIVED; `check_dd_binary_mode.py`'s header).
+  - OPEN: what a WRITTEN byte size 0 means on a `DD(B)`, and which message
+    it gets.  C28-6129 p.16 treats a 7030 statement's byte size "modulo
+    8", p.29 makes an omitted one 1, and neither speaks of a DD's written
+    0.  Both assemblers refuse it, the host by not writing the deck, with
+    no message number (it raised `ValueError` on a minus and compiled no
+    sign byte on a plus).
+  - NOT A HOST BUG: the host takes E under a radix (`(8)DD(B,16,4),12E1`
+    is 12 octal times ten).  C28-6129 p.29 tells the programmer not to,
+    but STRAP II's own chart does it with no error box (C22-6729 p.109,
+    DNUM Boxes 24, 27, 28), and the host models the program.  strap_asm
+    goes on refusing it.
+
+## FP `KR` / `KMGR` LEAVES AH ON WHEN THE ACCUMULATOR IS LOW -- OPEN, 2026-12-23
+
+A model bug, not fixed.  Reference Manual printed p.92 (page image, top
+left), COMPARE FOR RANGE, Accumulator High: "is set to zero when the
+accumulator operand is low".  StretchExecute.bsv's K / KMG / KR / KMGR arm
+leaves AH alone and says "AL and AH are NOT changed", citing p.91 only; the
+AH paragraph is on the next page.  So after `K` then `KR` with the operand
+in range the model has AE and AH both on, where p.92's programming note
+reads AE as "within the range" and AH as "above the range".  KMGR's
+indicators "are set as in COMPARE FOR RANGE" (p.92).  IBM's `jb_af1c`
+F202G block passes either way.  To fix: the arm, a deck that reads AH after
+an in-range KR, its injections, and the full suite.
+
+Found by reading the manual against `stretch/emu`, whose README ("manual"
+cases table) lists the other differences seen.  Those have been read in the
+OCR text only: check each on its page image before building on it.
 
 ## BUCHHOLZ APPENDIX B: WHAT THE WORKED PROGRAMS FOUND -- 2026-11-15
 

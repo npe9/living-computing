@@ -1,0 +1,29 @@
+# deck	pdf_page	printed_page	first_card	last_card	non_card_ink_lines	what the non-card lines are
+ad0685715_imscat	74	66	1	60	61	main program begins. line 61 the page number 66
+ad0685715_imscat	75	67	61	120	61,62	line 61 the page number 67; line 62 speck of the scan
+ad0685715_imscat	76	68	121	180	61	line 61 the page number 68
+ad0685715_imscat	77	69	181	202	23,24,25	line 23 the page number 69; lines 24, 25 specks of the scan
+ad0685715_imscat	78	70	203	261	60	RDDATA begins. line 60 the page number 70
+ad0685715_imscat	79	71	262	296	36	BESSEL begins. line 36 the page number 71
+ad0685715_imscat	80	72	297	351	56	GENLGP begins. line 56 the page number 72
+ad0685715_imscat	81	73	352	411	61	ADDPRC begins. line 61 the page number 73
+ad0685715_imscat	82	74	412	471	61	line 61 the page number 74
+ad0685715_imscat	83	75	472	531	61	line 61 the page number 75
+ad0685715_imscat	84	76	532	545	15,16	line 16 the page number 76; line 15 speck of the scan
+ad0685715_imscat	85	77	546	580	36	PRTRIT begins. line 36 the page number 77
+ad0685715_imscat	86	78	581	640	61	VECMUL (STRAP) begins. line 61 the page number 78
+ad0685715_imscat	87	79	641	700	61	line 61 the page number 79
+ad0685715_imscat	88	80	701	760	61	line 61 the page number 80
+ad0685715_imscat	89	81	761	764	5	line 5 the page number 81
+ad0685715_imscat	90	82	765	786	23	PRINTM begins. line 23 the page number 82
+ad0685715_imscat	91	83	787	846	61	GENBSL begins. line 61 the page number 83
+ad0685715_imscat	92	84	847	855	10	line 10 the page number 84
+ad0685715_imscat	93	85	856	868	14	DUMP (STRAP) begins. line 14 the page number 85
+ad0685715_imscat	94	86	869	928	61	PRCSSM begins. line 61 the page number 86
+ad0685715_imscat	95	87	929	988	61	line 61 the page number 87
+ad0685715_imscat	96	88	989	1013	26	line 26 the page number 88
+ad0685715_imscat	97	89	1014	1052	40	CNDTNQ begins. line 40 the page number 89
+ad0685715_imscat	98	90	1053	1109	58	NRMQMX begins. line 58 the page number 90
+ad0685715_imscat	99	91	1110	1130	22	PRNQOT begins. line 22 the page number 91
+ad0685715_imscat	100	92	1131	1167	38	CALENP begins. line 38 the page number 92
+ad0685715_imscat	101	93	1168	1200	34	GENKR begins. line 34 the page number 93
