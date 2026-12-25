@@ -32,6 +32,55 @@ joined program ends at word 42340 octal, below the tables at 77570.
 HOST's Pass 1 written out in the 7030's form (the library's header lists the
 fields that differ), so that a fault is found in its phase.
 
+## The disk
+
+Read in the ink 2026-12-24: pp.8-12, 89-91 (INTOUT, chart IO), 138 and 143
+(INTIN). COMREC says where each file is, as pp.9-10 lay it out.
+
+- **DSKIO is a stand-in for MCP** (CHOSEN): it drives channel 0 itself with LOCATE,
+  READ or WRITE, and COPY CONTROL WORD (Reference Manual pp.157-162). IBM's STRAP
+  II asked MCP, and went on while the disk worked. Here each operation is complete
+  before the next step, so the interrupt counters of the charts have nothing to
+  do. A status of program check, unit check or end exception halts 22. Arc numbers
+  are absolute (COMREC's are relative).
+- **The unit files.** Three buffers A, B and C lie one after another. INTOUT writes
+  each as it is filled and flags bit 25 of the last control word in it. A unit may
+  lie across two buffers. When C has no room the next unit starts in A. "A unit
+  occupies the same area each time it is in memory" (p.12), so the addresses that
+  a DD, a DR or a PUNID keeps in its own unit still hold. Pass 2a reads COMREC word
+  11's file and writes word 12's, and Pass 2b reads that one.
+  - CHOSEN: C must have 1,200 words left (IBROOM), where IBM's Box 4 asks for ten
+    and has IOFULL move a unit that runs out. So no unit is ever moved, and
+    IOFULL is not written. A unit longer than a buffer halts 18.
+  - CHOSEN: a buffer is 8 arcs (IBSAR), and a file goes toward arc zero a buffer
+    at a time (Fig. 2 draws the direction only).
+  - CHOSEN: an arc of 0 in COMREC word 11 keeps the units in core, as before.
+- **The input** (word 8, unit 11) and **the binary cards** (word 10, unit 11) are arcs
+  with p.10's index word, a dummy word and the records. 51 IQS cards of ten words,
+  or 34 binary cards of fifteen, fill an arc exactly. CHOSEN: the input has the
+  output's format, since p.9 gives none; the binary arcs follow one another, as no
+  listing goes between them yet.
+- NOT WRITTEN: the overlay (SCSTRAP2 over sections A1 and 1). It is not needed for
+  room: the program, the tables, the buffers and the symbol table of its own
+  source take 72,288 words of 98,304. The name file (GNLOAD) waits for the listing.
+
+## Self-hosting
+
+`python3 check_strap2_7030_disk.py SELF`, on the emulator:
+
+1. The program, assembled by the host, assembles its own source (13,294 cards with
+   the test's driver, comment cards left out as in every deck). It punches 901
+   cards, equal in every column to the host STRAP II's.
+2. Read back by the card format, those cards hold the 19,093 words of the program
+   that made them.
+3. The program loaded from its own cards assembles five sample decks to the host's
+   cards, p.48's among them against IBM's printed code, and
+4. its own source again, to the same 901 cards.
+
+Self-hosting shows that the program is consistent with the host it was written
+from. It is not evidence about IBM's STRAP II. The loading is done by the test
+(`check_strap2_punch.py`'s `decode_and_load`), not by a 7030 loader.
+
 ## Messages
 
 MSG gives the number to ERRPUT (pp.37-38): one list for both passes, by the
@@ -176,6 +225,8 @@ from, not with IBM. Only the p.48 row below has an oracle of IBM's.
 | command (from `stretch/tests`) | result |
 |---|---|
 | `python3 check_strap2_7030_join.py ALL` | the WHOLE program, cards in and binary cards out, against the host: 922 of 924 decks equal in every column of 5,813 cards, the units' error flags and the messages (64,665 units, 385M instructions, the most 13.3M). op_ad_indicators differs (it writes CMI0000; IBM prints CM0000I). `strap2_7030.strap` does not fit in core |
+| `python3 check_strap2_7030_join.py DISK=3 ALL` | the same with the input, the units and the cards on the disk, three arcs a buffer: 923 of 924 decks equal, `strap2_7030.strap` among them (74,623 units, 6,495 cards, 551M instructions); op_ad_indicators as above |
+| `../emu/with_emu.sh check_strap2_7030_disk.py` | 467 cards on the disk, 467 units in 5 buffers, 93 cards; 3.9M instructions |
 | `../emu/with_emu.sh check_strap2_7030_join.py` | C22-6678-1 p.48: IBM's 60 printed rows of machine code, read off the cards the 7030 punched, and nine symbols; 335,157 instructions |
 
 The rows below are Pass 2 alone, over the host's Pass 1, measured before the join

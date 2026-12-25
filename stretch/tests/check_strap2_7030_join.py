@@ -41,7 +41,10 @@ has them).
 
 RUN.  Without arguments, by run_program.sh (stretch/emu/with_emu.sh
 check_strap2_7030_join.py for the emulator).  With ALL or deck names, on the
-emulator's binary itself: every deck, the counts and the classes of failure.
+emulator's binary itself: every deck, the counts and the classes of failure;
+DISK=n before them puts the input, the units and the cards on the disk, with unit
+buffers of n arcs (check_strap2_7030_disk.py has the suite's disk run and the
+self-hosting).
 """
 import collections
 import contextlib
@@ -128,6 +131,95 @@ def on_emulator(img, cards, cap=2_000_000_000, timeout=600, dumps=None):
         " ".join(ln for ln in r.stdout.splitlines() if "MEMDUMP" not in ln)[-200:]
 
 
+# ---- the run with its files on the disk ------------------------------------------
+# COMREC words 8, 10, 11 and 12 (C22-6729 pp.9-10): the first arcs, and unit 11
+ARC = 512
+INARC, OUTARC, FILE1, FILE2 = 1, 600, 4000, 2500
+DISK = dict(VLEA=34000, DICTA=56000, DICTL=60000, UNITA=60000, UNITL=72288, PUNCH=1, PUNCHL=1)
+
+
+def disk_text(arcs, at, snap=()):
+    """The joined deck and a driver for the areas `at`, the unit buffers `arcs`
+    arcs each."""
+    text = J.joined(driver({k: f"{v}.0" for k, v in at.items()}, snap), end="START")
+    return text.replace("IBSAR   XW, 8.0, 0, 0\n", f"IBSAR   XW, {arcs}.0, 0, 0\n", 1)
+
+
+def comrec(img):
+    """COMREC in the image, as the pre-processor leaves it (p.8)."""
+    c = img.word("COMREC")
+    img.words[c + 8] = INARC << 46 | 5 << 36 | 11 << 32
+    img.words[c + 10] = OUTARC << 46 | 6 << 36 | 11 << 32
+    img.words[c + 11], img.words[c + 12] = FILE1 << 46, FILE2 << 46
+    return img
+
+
+def disk_image(arcs):
+    """For on_disk: the files on the disk, the areas of DISK."""
+    img = Image(disk_text(arcs, DISK))
+    assert max(a for a in img.words if a < 0o77570) < 0o77570 - 1
+    return comrec(img)
+
+
+def input_arcs(cards):
+    """The input file: arcs of 51 IQS cards after an index word and a dummy one."""
+    out, blocks = [], [cards[i:i + 51] for i in range(0, len(cards), 51)] or [[]]
+    for k, b in enumerate(blocks):
+        w = [(INARC + k + 1) << 46 | (k + 1 == len(blocks)) << 38 | 1 << 37 | len(b) << 18, 0]
+        w += [v for c in b for v in iqs_words(c)]
+        out += w + [0] * (ARC - len(w))
+    return out
+
+
+def input_disk(cards):
+    return bytes(8 * ARC * INARC) + b"".join(v.to_bytes(8, "big") for v in input_arcs(cards))
+
+
+def disk_reader(b):
+    """The words of an arc of the saved disk."""
+    return lambda arc: [int.from_bytes(b[i:i + 8], "big")
+                        for i in range(8 * ARC * arc, 8 * ARC * (arc + 1), 8)]
+
+
+def on_disk(img, cards, cap=20_000_000_000, timeout=600, dumps=None):
+    """(memory, instructions, the emulator's line, the disk after the run)"""
+    with tempfile.TemporaryDirectory() as tmp:
+        d0, d1 = os.path.join(tmp, "in.disk"), os.path.join(tmp, "out.disk")
+        with open(d0, "wb") as fh:
+            fh.write(input_disk(cards))
+        text = [f"word {a} {v & L.M64:x}" for a, v in img.words.items()]
+        text += ["host", f"start {img.start}", f"cap {cap}"]
+        text += [f"dump {a} {n}" for a, n in dumps or
+                 [(1024, 0o77570 - 1024), (DISK["VLEA"], DISK["UNITA"] - DISK["VLEA"])]]
+        env = dict(os.environ, STRETCH_DISK=d0, STRETCH_DISK_SAVE=d1)
+        r = subprocess.run([os.environ.get("STRETCH_EMU") or L.EMU], input="\n".join(text) + "\n",
+                           capture_output=True, text=True, timeout=timeout, env=env)
+        mem = {int(a): int(v, 16) for a, v in re.findall(r"MEMDUMP (\d+) ([0-9a-f]+)", r.stdout)}
+        with open(d1, "rb") as fh:
+            disk = disk_reader(fh.read())
+    n = re.search(r"(\d+) instructions", r.stderr)
+    return mem, int(n.group(1)) if n else 0, \
+        " ".join(ln for ln in r.stdout.splitlines() if "MEMDUMP" not in ln)[-200:], disk
+
+
+def cards_on_disk(disk):
+    """The binary file by its index words (p.10); each arc's own is checked."""
+    out, arc = [], OUTARC
+    while True:
+        w = disk(arc)
+        n = w[0] >> 18 & 0x3FFFF
+        # bits 20, "binary code", 24, "binary output", and 25 in the last only
+        assert (w[0] >> 36 & 0x3FF) in (0x88, 0x8C) and w[1] == 0 and n <= 34, hex(w[0])
+        for k in range(n):
+            v = 0
+            for x in w[2 + 15 * k:17 + 15 * k]:
+                v = v << 64 | x
+            out.append([v >> (12 * (79 - c)) & 0xFFF for c in range(80)])
+        if w[0] >> 38 & 1:
+            return out
+        arc = w[0] >> 46
+
+
 # ---- what a run left ----------------------------------------------------------
 def cards_out(img, mem):
     out = []
@@ -169,8 +261,9 @@ def host(cards):
     return p2, sorted((order.get(u, len(order)), n) for n, _t, u, _f in p2.msg.items)
 
 
-def differences(img, mem, cards):
-    """[(class, detail)]; [] when the cards and the messages are the host's."""
+def differences(img, mem, cards, disk=None):
+    """[(class, detail)]; [] when the cards, the units' flags (in core only) and
+    the messages are the host's."""
     if not mem:
         return [("the emulator", "no memory")]
     errc = mem.get(img.word("ERRC"), 0) >> 40
@@ -182,7 +275,7 @@ def differences(img, mem, cards):
     if p2.punch.unwritten:
         return [("host: " + str(p2.punch.unwritten)[:50], "")]
     bad = []
-    got, exp = cards_out(img, mem), p2.punch.images()
+    got, exp = cards_on_disk(disk) if disk else cards_out(img, mem), p2.punch.images()
     for k, (g, w) in enumerate(zip(got, exp)):
         if g != w:
             c = [i + 1 for i in range(80) if g[i] != w[i]]
@@ -190,7 +283,7 @@ def differences(img, mem, cards):
             break
     if len(got) != len(exp):
         bad.append(("count of cards", (len(got), len(exp))))
-    flags = [(k, g, p2.units.get(u, U.ZIFLAGS)) for k, (u, g) in
+    flags = [] if disk else [(k, g, p2.units.get(u, U.ZIFLAGS)) for k, (u, g) in
              enumerate(zip(p2.units.intin(), flags_out(img, mem)))]
     flags = [f for f in flags if f[1] != f[2]]
     if flags:
@@ -298,8 +391,8 @@ class Loaded:
     """The words on the cards, as listing_oracle.py reads a program, and the
     7030's own symbol table: a name of the dictionary, its value."""
 
-    def __init__(self, img, mem):
-        bits, self.branch, self.bad = decode_and_load(cards_out(img, mem))
+    def __init__(self, img, mem, cards=None):
+        bits, self.branch, self.bad = decode_and_load(cards or cards_out(img, mem))
         self.words, self.symtab, self.end_pc = {}, collections.defaultdict(lambda: -1), None
         for a, b in bits.items():
             self.words[a >> 6] = self.words.get(a >> 6, 0) | b << (63 - (a & 63))
@@ -317,12 +410,12 @@ class Loaded:
             e += 96
 
 
-def printed(img, mem):
+def printed(img, mem, cards=None):
     """p.48's rows and symbols against what the 7030 punched."""
     with contextlib.redirect_stdout(io.StringIO()):
         import verify_mcpref_example2_listing as V
         from listing_oracle import check_rows, render
-    prog = Loaded(img, mem)
+    prog = Loaded(img, mem, cards)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         n = check_rows(prog, V.ROWS, V.SYMBOLS, label="p.48 ")
@@ -359,15 +452,19 @@ def main():
         print(f"INFO {m.group(0) if m else '?'}")
 
 
-def corpus(names):
-    img = wide_image()
+def corpus(names, arcs=0):
+    """`arcs`: the files on the disk, the unit buffers of so many arcs."""
+    img = disk_image(arcs) if arcs else wide_image()
     classes, ok, steps, most, punched, units = collections.defaultdict(list), 0, 0, (0, ""), 0, 0
     for path in names:
         name = os.path.basename(path)
         cards = pad(deck_cards(open(path).read()))
         try:
-            mem, n, line = on_emulator(img, cards)
-            bad = differences(img, mem, cards)
+            if arcs:
+                mem, n, line, disk = on_disk(img, cards)
+            else:
+                (mem, n, line), disk = on_emulator(img, cards), None
+            bad = differences(img, mem, cards, disk)
         except AssertionError as x:
             bad, n, mem = [("not run: " + str(x), "")], 0, {}
         except subprocess.TimeoutExpired:
@@ -381,7 +478,7 @@ def corpus(names):
             print("DIFF", name, str(bad)[:500], flush=True)
         else:
             ok += 1
-            punched += len(cards_out(img, mem))
+            punched += len(cards_on_disk(disk) if disk else cards_out(img, mem))
             units += mem[img.word("UNITC")] >> 40
     print(f"INFO {len(names)} decks, {ok} equal: {units} units, {punched} cards punched; "
           f"{steps} instructions, the most {most}")
@@ -395,6 +492,9 @@ if __name__ == "__main__":
         main()
         L.finish()
     else:
+        arcs = 0
+        if args[0].startswith("DISK="):
+            arcs = int(args.pop(0)[5:])
         corpus(sorted(p for p in glob.glob(os.path.join(L.DECKS, "*.strap"))
                       if not p.endswith("strap2_7030_pass2.strap")) if args == ["ALL"] else
-               [os.path.join(L.DECKS, a) for a in args])
+               [os.path.join(L.DECKS, a) for a in args], arcs)

@@ -212,6 +212,18 @@ CDST    XW, 0, 0, 0
 CDP     XW, 0, 0, 0
 CDLIM   XW, 0, 0, 0
 CDCNT   DD(BU,64), 0
+! the card file on the disk (COMREC word 10's unit 11; pp.10-11): CDDSK on; the
+! arc to write, the cards in the buffer, the links; the buffer, an arc and
+! room for a card more and the next one, cleared
+CDDSK   DD(BU,64), 0
+CDARC   XW, 0, 0, 0
+CDINB   DD(BU,64), 0
+CDILK   DD(BU,64), 0
+CDWLK   DD(BU,64), 0
+CDBUF   DRZ(BU,64), 560
+INILK   DD(BU,64), 0
+INWLK   DD(BU,64), 0
+INXLK   DD(BU,64), 0
 PCLOK   DD(BU,64), 0
 ! the unit's first record, the counter before it; the bits being taken in:
 ! where, how many, from where, this time's, the room; a record's location
@@ -360,8 +372,8 @@ STRAP2  SIC, P1LK
         SV, $8, DOLFN
         LV, $8, IUFWA
         SV, $8, P2UN
-        LV, $8, CDST
-        SV, $8, CDP
+        SIC, CDILK
+        B, CDINI
         B, UITER
 !
 ! ======== UITER, between the passes (chart GB p.136; text pp.135, 137) =====
@@ -549,24 +561,115 @@ NPSB    LI(BU,24), 0
         L(BU,24), AUVTAB+.32
         ST(BU,24), NVP
         LV, $3, P2UN
+        BZB, DKUNS, NPSC
+        SIC, INILK
+        B, ININIT
+NPSC    SYN, $
         LI(BU,1), 1
         ST(BU,1), VHAVE
         B, NG6
 ! Box 5A NGUNTB, INTIN: the next unit is where this one's control word's
 ! refill field says (Fig. 20 p.189).  A control word with bit 26 on, "Last
-! Control Word In File", is no unit's (PASS1's Box 60).  CHOSEN: the units
-! stay in core (docs/strap2_7030.md "Environment"), so there is no buffer to
-! wait for.
+! Control Word In File", is no unit's (PASS1's Box 60).  With the units on
+! the disk (DKUNS) this is INTIN (charts II p.141, IJ p.142, text p.143): bit
+! 25 on, "the control word is the last in a buffer", and the buffer is
+! written on the other file (Pass 2a only: 2b changes nothing that is read
+! again, CHOSEN) and the next one of the file read into its place.  Three
+! buffers are read at the start, so the end of a unit that goes on into the
+! next buffer is there.
 NGUNT   L(BU,18), .46($3)
         ST(BU,18), UT6
-        LV, $3, UT6
+        BZB, DKUNS, NGU1
+        BZB, .25($3), NGU1
+        SIC, INWLK
+        B, INWR
+NGU1    LV, $3, UT6
         M+1(BU,24), UNITC
         B, NG6
 NGEOF   BZB, NP2IND, NPS2B
 ! Pass 2a: the counter at the end is a high-low candidate, then UITER
         SIC, NHLK
         B, NHILO
+        BZB, DKUNS, UITER
+        SIC, INXLK
+        B, INWB
         B, UITER
+! ININIT: the file from its first arc: three buffers, or all of a shorter one.
+! Pass 2a reads COMREC word 11's file and writes word 12's; Pass 2b reads
+! word 12's ("swap I-O data in COMREC", chart II Box 9)
+ININIT  L(BU,24), IBNB
+        ST(BU,24), INLFT
+        L(BU,18), COMREC+12.0
+        ST(BU,18), IFWA
+        BZB, NP2IND, INI1
+        L(BU,18), COMREC+11.0
+INI1    ST(BU,18), IFRA
+        L(BU,24), IUFWA
+        ST(BU,24), IBSL
+        LI(BU,24), 0
+        ST(BU,24), IBSLN
+INI2    SIC, INXLK
+        B, INRD
+        SIC, INXLK
+        B, INSTP
+        L(BU,24), IBSLN
+        KI(BU,24), 0
+        BZAE, INI2
+        LV, $8, INILK
+        B, 0($8)
+! INWR (Boxes 5-6, 18-19): the buffer in use done with
+INWR    BZB, NP2IND, INWR1
+        SIC, INXLK
+        B, INWB
+INWR1   SIC, INXLK
+        B, INRD
+        SIC, INXLK
+        B, INSTP
+        LV, $8, INWLK
+        B, 0($8)
+! INSTP: IBSL and IBSLN on to the next of the three
+INSTP   L(BU,24), IBSL
+        +(BU,24), IBSWD
+        ST(BU,24), IBSL
+        M+1(BU,24), IBSLN
+        L(BU,24), IBSLN
+        KI(BU,24), 3
+        BZAE, INST1
+        LI(BU,24), 0
+        ST(BU,24), IBSLN
+        L(BU,24), IUFWA
+        ST(BU,24), IBSL
+INST1   LV, $8, INXLK
+        B, 0($8)
+! INWB: the buffer at IBSL to the file at IFWA; INRD: the next of the file at
+! IFRA, if any is left, to IBSL
+INWB    L(BU,64), IBSCW
+        ST(BU,64), DKCW
+        L(BU,18), IBSL
+        ST(BU,18), DKCW
+        L(BU,18), IFWA
+        ST(BU,18), DKARC
+        -(BU,18), IBSAR
+        ST(BU,18), IFWA
+        SIC, DKLK
+        B, DKWR
+        B, INST1
+INRD    L(BU,24), INLFT
+        KI(BU,24), 0
+        BAE, INST1
+        -(BU,24), VONE
+        ST(BU,24), INLFT
+        L(BU,64), IBSCW
+        ST(BU,64), DKCW
+        L(BU,18), IBSL
+        ST(BU,18), DKCW
+        L(BU,18), IFRA
+        ST(BU,18), DKARC
+        -(BU,18), IBSAR
+        ST(BU,18), IFRA
+        SIC, DKLK
+        B, DKRD
+        B, INST1
 ! Box 6 (p.33): the flags zeroed, $5 the op index, the symbol's function
 ! CHOSEN: p.33's "the location of the function portion of the vle part of
 ! the symbol table is computed and saved" -- how is not said, and the unit
@@ -2133,6 +2236,8 @@ NB21    SIC, NFLK
 ! Box 31: the end.  A deck with no END has its last card punched here
 NPS2B   SIC, PCLK
         B, PCARD
+        SIC, CDILK
+        B, CDEND
         LV, $7, S2LK
         B, 0($7)
 !
@@ -3369,7 +3474,8 @@ CMK6    LV, $8, CDP
         LV, $7, CMLK
         B, 0($7)
 ! CNEXT: the card at CDP is out: the next fifteen words cleared
-CNEXT   LV, $8, CDP
+CNEXT   BB, CDDSK, CNXD
+CNXE    LV, $8, CDP
         V+I, $8, 15.0
         SV, $8, CDP
         LV, $7, CDP
@@ -3387,6 +3493,79 @@ CNX2    ST(BU,64), 0($8)
         BZXCZ, CNX2
         LV, $7, CNLK
         B, 0($7)
+! the card file on the disk: 34 cards of 15 words, the index word and the
+! dummy word fill an arc.  The arc is written when its 35th card is made, for
+! bit 25 of its index word says if it is the last
+CNXD    M+1(BU,24), CDINB
+        L(BU,24), CDINB
+        KI(BU,24), 35
+        BZAE, CNXE
+        LI(BU,24), 34
+        ST(BU,24), CDINB
+        SIC, CDWLK
+        B, CDWR
+        LCI, $8, 15
+        LVI, $8, CDBUF+512.0
+        LVI, $7, CDBUF+2.0
+CNXD1   L(BU,64), 0($8)
+        ST(BU,64)(V+I), 1.0($7)
+        V+IC, $8, 1.0
+        BZXCZ, CNXD1
+        LVI, $8, CDBUF+2.0
+        SV, $8, CDP
+        LI(BU,24), 1
+        ST(BU,24), CDINB
+        B, CNXE
+! CDWR: the arc written.  Its index word (p.10): 0-17 the next arc (CHOSEN, the
+! one after this: no listing goes between them yet), bit 20 "binary code", 24
+! "binary output", 28-45 the cards; CDEND puts bit 25 on
+CDWR    L(BU,18), CDINB+.6
+        ST(BU,18), CDBUF+.28
+        LI(BU,1), 1
+        ST(BU,1), CDBUF+.20
+        ST(BU,1), CDBUF+.24
+        LV, $8, CDARC
+        SV, $8, DKARC
+        V+I, $8, 1.0
+        SV, $8, CDARC
+        L(BU,18), CDARC
+        ST(BU,18), CDBUF
+        LVI, $8, CDBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKWR
+        LV, $8, CDWLK
+        B, 0($8)
+! CDEND: the last arc, with bit 25
+CDEND   BZB, CDDSK, CDEN1
+        LI(BU,1), 1
+        ST(BU,1), CDBUF+.25
+        SIC, CDWLK
+        B, CDWR
+CDEN1   LV, $8, CDILK
+        B, 0($8)
+! CDINI: the card file's first card
+CDINI   LI(BU,64), 0
+        ST(BU,64), CDDSK
+        ST(BU,64), CDINB
+        ST(BU,64), CDBUF
+        L(BU,4), COMREC+10.28
+        KI(BU,4), 11
+        BZAE, CDIN1
+        LI(BU,1), 1
+        ST(BU,1), CDDSK
+        L(BU,18), COMREC+10.0
+        ST(BU,18), CDARC
+        LVI, $8, CDBUF+2.0
+        SV, $8, CDST
+        LVI, $8, CDBUF+560.0
+        SV, $8, CDLIM
+CDIN1   LV, $8, CDST
+        SV, $8, CDP
+        LV, $8, CDILK
+        B, 0($8)
 !
 ! ---- the pseudo-ops (charts OR p.151, OS p.152, OU p.154) ----
 ! PNEWO: "turn on origin card indicator"

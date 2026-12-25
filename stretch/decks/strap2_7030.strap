@@ -55,6 +55,7 @@
 !      MQDEMB cannot read, a ninth level, an operation's (.n) entry mode
 !   18 PASS1: a unit that does not fit the unit buffer (step 4e)
 !   20 an op MAIN itself names is not in the op table (never)
+!   22 the disk: program check, unit check or end exception (DSKIO)
 !   21 more than 255 tails, or no room in the tail table
 !  100+n STRAP II message n outside GETFLD: 149 a symbol over 128 characters
 !      (P-mode, PUNSYM), 168 MQDEMB's number over 24 bits.  Inside GETFLD
@@ -76,6 +77,32 @@
 ! ======== SECTION 0: subroutines common to Pass 1 and Pass 2 (p.174) ===
 ERROR   ST(BU,24), ERRC
 HALTE   BEW, $
+!
+! DSKIO: A STAND-IN FOR MCP (CHOSEN).  IBM's STRAP II asked MCP for its disk
+! operations ($LOC, $R, $W and an EOP fix-up by interrupt, pp.89-91, 143).
+! MCP does not run jobs here yet, so this routine drives channel 0 itself
+! (Reference Manual printed pp.157-162: LOCATE sets the arc, a READ or WRITE
+! starts at its first word) and COPY CONTROL WORD brings the status back.  An
+! arc number is absolute here, where COMREC's are relative (pp.9-10).
+!   SIC,DKLK; B,DKRD (or DKWR): the arc in DKARC's value field, DKCW the
+! control word: the core address in bits 0-17, the words in bits 28-45.  $8
+! is used.
+DKRD    LV, $8, DKARC
+        LOC(SEOP), 0, 0($8)
+        RD(SEOP), 0, DKCW
+        B, DKST
+DKWR    LV, $8, DKARC
+        LOC(SEOP), 0, 0($8)
+        W(SEOP), 0, DKCW
+DKST    CCW, 0, DKCWB
+        L(BU,3), DKCWB+.19
+        KI(BU,3), 0
+        BAE, DKOK
+        LI(BU,24), 22
+        B, ERROR
+DKOK    M+1(BU,24), DKN
+        LV, $8, DKLK
+        B, 0($8)
 !
 ! TABMAN (pp.40-53, Chart RA p.43): SEARCH, ADDORD, ADDUNO.  Entered with
 ! LVI,15,$+1.0; B,<routine> and the calling sequence after the B (p.47-49):
@@ -2860,7 +2887,7 @@ XIN0    LI(BU,1), 0
         BAE, XINR
         LX, $13, INX
         KCI, $13, 0
-        BXE, XIN9
+        BXE, XIARN
         SV, $13, XCDA
         SIC, XICLK
         B, XICNV
@@ -2875,6 +2902,30 @@ XIN8    LI(BU,1), 1
         ST(BU,1), HAVEN
 XIN9    LV, $8, XINLK
         B, 0($8)
+! the block is used up: the next arc of the input, if it is on the disk.  An
+! arc is as STRAP II's own output has it (pp.10-11, Fig. 2; CHOSEN for the
+! input, whose format p.9 does not give): an index word, bits 0-17 the next
+! arc, 25 on in the last, 28-45 the cards in the arc; a dummy word; the cards,
+! ten words each, so 51 fill it
+XIARN   BZB, XIDSK, XIN9
+        BB, XILST, XIN9
+        LV, $8, XIARC
+        SV, $8, DKARC
+        LVI, $8, XIBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKRD
+        L(BU,18), XIBUF
+        ST(BU,18), XIARC
+        L(BU,1), XIBUF+.25
+        ST(BU,1), XILST
+        LVI, $13, XIBUF+2.0
+        SX, $13, INX
+        L(BU,18), XIBUF+.28
+        ST(BU,18), INX+.28
+        B, XIN0
 ! XICNV: the card at XCDA to GCNEXT, IQS to A8
 XICNV   LV, $13, XCDA
         LVI, $7, GCNEXT
@@ -4550,10 +4601,13 @@ CPS9    LV, $8, CPLTSZ
 !
 ! ======== STAND-INS FOR MCP (CHOSEN, docs/strap2_7030.md) ==============
 !
-! COMREC (pp.8-10): word 8, the input file; its code, bits 8.25-8.27, is 5,
-! IQS.  Set here, standing for the pre-processor (p.8: "This word must
-! always be set up by the pre-processor").  The other words wait for the
-! disk.
+! COMREC (pp.8-10), set by the pre-processor (p.8), here by whoever starts
+! STRAP II.  Word 8 the input: bits 0-17 its first arc, 25-27 the code (5,
+! IQS), 28-31 the unit (11 the disk; any other here is the card block in
+! core, INX: CHOSEN, for the System Input).  Word 10 the binary output, the
+! same fields (11 the disk; else the card file in core, CDST).  Words 11 and
+! 12 the first arcs of the intermediate files (CHOSEN: 0 in word 11 keeps the
+! units in core, for a small program and a machine without a disk).
         CNOP
 COMREC  DD(BU,64), 0
         DD(BU,64), 0
@@ -4565,6 +4619,40 @@ COMREC  DD(BU,64), 0
         DD(BU,64), 0
         DD(BU,64), (16)0000005000000000
         DRZ(BU,64), 16
+!
+! THE DISK'S CELLS.  DSKIO's; an arc's words and its count field
+        CNOP
+DKLK    DD(BU,64), 0
+DKARC   XW, 0, 0, 0
+DKCW    DD(BU,64), 0
+DKCWB   DD(BU,64), 0
+DKN     DD(BU,64), 0
+DKC512  DD(BU,18), 512
+        CNOP
+! the unit files (INTOUT pp.89-91, INTIN pp.141-143): DKUNS on when they are
+! on the disk; IBSAR the arcs of a buffer (CHOSEN, 8; the caller may change
+! it), IBSWD its words, IBSCW its control word; IBSL the buffer in use, IBSLN
+! its number (0-2: A, B, C); IFRA and IFWA the arc of the next buffer to read
+! and to write; IBNB the buffers written, INLFT those left to read; the links
+DKUNS   DD(BU,64), 0
+IBSAR   XW, 8.0, 0, 0
+IBSWD   XW, 0, 0, 0
+IBSCW   DD(BU,64), 0
+IBSL    XW, 0, 0, 0
+IBSLN   DD(BU,64), 0
+IFRA    XW, 0, 0, 0
+IFWA    XW, 0, 0, 0
+IBNB    DD(BU,64), 0
+INLFT   DD(BU,64), 0
+IOT     DD(BU,64), 0
+IOWLK   DD(BU,64), 0
+IOILK   DD(BU,64), 0
+IBROOM  XW, 1200.0, 0, 0
+! the input from the disk: the next arc, the last read, the arc
+XIARC   XW, 0, 0, 0
+XIDSK   DD(BU,64), 0
+XILST   DD(BU,64), 0
+XIBUF   DRZ(BU,64), 512
 ! ======== STEP 4b-i: MAIN, Boxes 2-24 (Chart AA p.14; text pp.19-22) ========
 ! Read in the ink 2026-11-15: Chart AA (p.14), AB (p.15), AC (p.16), and
 ! pp.19-23.  Entered SIC,MAINLK; B,MAIN, once per statement.  Returns to
@@ -10060,7 +10148,9 @@ GFNG1   SV, $3, GFC
 ! input block.  MAIN (Boxes 2-54) makes a unit; the loop here gives it its
 ! print image and writes it.  CHOSEN: Boxes 42-44 stand here, after MAIN's
 ! 45-53, which they do not touch.
-PASS1   SIC, XINLK
+PASS1   SIC, IOILK
+        B, IOINI
+        SIC, XINLK
         B, XINPUT
         SIC, STLK
         B, STINIT
@@ -10075,6 +10165,15 @@ PASS1   SIC, XINLK
         LV, $9, IUFWA
         SV, $9, IBUFFW
         LV, $9, IUFLM
+        SV, $9, IBUFLM
+        BZB, DKUNS, P1LOOP
+! the three buffers' end
+        LV, $9, IUFWA
+        V+, $9, IBSWD
+        V+, $9, IBSWD
+        V+, $9, IBSWD
+        KV, $9, IUFLM
+        BXH, P1FUL
         SV, $9, IBUFLM
 P1LOOP  L(BU,24), IBUFFW
         ST(BU,24), ICWA
@@ -10175,6 +10274,10 @@ P1END   LV, $9, IBUFFW
         ST(BU,64), 0($9)
         LI(BU,1), 1
         ST(BU,1), .26($9)
+        BZB, DKUNS, P1DOLR
+        SIC, IOWLK
+        B, IOWR2
+P1DOLR  SYN, $
 ! Box 61 (p.24): "MAIN enters the $ symbol into the symbol table after all
 ! the units have been processed ... $00, with the function portion ...
 ! containing a SYN-like coded expression made up of two datums, one for the
@@ -10243,10 +10346,19 @@ P1RND   LV, $9, IBUFFW
 ! full word.  Box 1: the control word (Fig. 15): the words in the unit
 ! (Ibuffw less Icwa), the next control word's address (Ibuffw), and the next
 ! word's address, the format's start.  The step of Ibuffw by one is MAIN's
-! Box 2's (it takes $6 from Ibuffw as it stands).  CHOSEN, until the disk:
-! one buffer holds the file, so Boxes 2-14 (three buffers, the writes, the
-! EOP count) have nothing to do and IOFULL is never reached; the buffer
-! full is P1FUL's halt, before the image is moved.
+! Box 2's (it takes $6 from Ibuffw as it stands).
+! With DKUNS on, the file is on the disk: three buffers, A, B and C, one after
+! another from IUFWA, "each being written on the disk as it is filled", and a
+! unit has the same place in core each time it is read (p.12), so an address
+! within it holds.  Boxes 2 and 11-14: Ibuffw past the buffer's end: bit 25 on
+! in this control word, "last control word in buffer", and the buffer written;
+! the end of a unit that goes on into the next buffer goes with that one.
+! CHOSEN: Box 4 wants IBROOM words left in C, where IBM's wants ten and has
+! IOFULL move a unit that then runs out: a unit never has to be moved.  With
+! less, the next control word is A's first (Boxes 8-10).  CHOSEN: each
+! operation is complete before the next step, so there is no Intcnt (Boxes 3,
+! 5-7).  A unit longer than a buffer halts 18, as does one past C's end
+! (P1FUL).
 INTOUT  LV, $9, ICWA
         LI(BU,64), 0
         ST(BU,64), 0($9)
@@ -10260,8 +10372,93 @@ INTOUT  LV, $9, ICWA
         L(BU,18), ICWA
         +(BU,18), MIONE
         ST(BU,18), 0($9)
-        LV, $9, INTOUZ
+        BZB, DKUNS, IOEX
+        L(BU,24), P1SQ
+        K(BU,24), IBSWD
+        BAH, P1FUL
+        L(BU,24), IBSLN
+        KI(BU,24), 2
+        BAE, IO4
+        L(BU,24), IBSL
+        +(BU,24), IBSWD
+        ST(BU,24), IOT
+        L(BU,24), IBUFFW
+        K(BU,24), IOT
+        BAL, IOEX
+        SIC, IOWLK
+        B, IOWRT
+        L(BU,24), IOT
+        ST(BU,24), IBSL
+        M+1(BU,24), IBSLN
+        L(BU,24), IBSLN
+        KI(BU,24), 2
+        BZAE, IOEX
+IO4     L(BU,24), IBUFLM
+        -(BU,24), IBUFFW
+        KI(BU,24), 0
+        BAL, IO8
+        K(BU,24), IBROOM
+        BZAL, IOEX
+IO8     LV, $9, ICWA
+        L(BU,18), IUFWA
+        ST(BU,18), .46($9)
+        SIC, IOWLK
+        B, IOWRT
+        L(BU,24), IUFWA
+        ST(BU,24), IBUFFW
+        ST(BU,24), IBSL
+        LI(BU,24), 0
+        ST(BU,24), IBSLN
+IOEX    LV, $9, INTOUZ
         B, 0($9)
+! IOWRT: the last control word flagged (Box 11), and the buffer at IBSL
+! written.  Fig. 2 p.11: the unit files go from their first arc toward arc
+! zero; CHOSEN, a buffer at a time, its own arcs upward.
+IOWRT   LV, $9, ICWA
+        LI(BU,1), 1
+        ST(BU,1), .25($9)
+IOWR2   L(BU,64), IBSCW
+        ST(BU,64), DKCW
+        L(BU,18), IBSL
+        ST(BU,18), DKCW
+        L(BU,18), IFWA
+        ST(BU,18), DKARC
+        -(BU,18), IBSAR
+        ST(BU,18), IFWA
+        M+1(BU,24), IBNB
+        SIC, DKLK
+        B, DKWR
+        LV, $8, IOWLK
+        B, 0($8)
+! IOINI: where the files are, from COMREC (pp.9-10)
+IOINI   LI(BU,64), 0
+        ST(BU,64), DKUNS
+        ST(BU,64), XIDSK
+        ST(BU,64), XILST
+        ST(BU,64), IBNB
+        ST(BU,64), IBSLN
+        L(BU,4), COMREC+8.28
+        KI(BU,4), 11
+        BZAE, IOI1
+        LI(BU,1), 1
+        ST(BU,1), XIDSK
+        L(BU,18), COMREC+8.0
+        ST(BU,18), XIARC
+        LI(BU,64), 0
+        ST(BU,64), INX
+IOI1    L(BU,18), COMREC+11.0
+        ST(BU,18), IFWA
+        KI(BU,18), 0
+        BAE, IOI9
+        LI(BU,1), 1
+        ST(BU,1), DKUNS
+        L(BU,9), IBSAR+.9
+        ST(BU,9), IBSWD
+        ST(BU,9), IBSCW+.28
+        L(BU,24), IUFWA
+        ST(BU,24), IBSL
+IOI9    LV, $8, IOILK
+        B, 0($8)
 ! MAIN's cells.  BOP is p.21's Bop, eight A8 characters.  QCOP is a
 ! question character block (p.20: "a 256-bit question block in which the
 ! bit(s) corresponding to the character(s) indicated have been permanently
