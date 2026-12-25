@@ -1,0 +1,230 @@
+# Retypeset: facsimiles of the held ICOT TR/TMs
+
+The tools here rebuild ICOT technical reports and memoranda as new PDFs that
+are meant to look **identical to the printed original**: same page size,
+margins, fonts, line breaks, page breaks, numbering, figures and tables.
+The owner asked for three things (relayed 2026-12-24):
+
+- use the typesetting tools of the period;
+- make the output identical to the original;
+- take most care over figures and code.
+
+Each document is typeset with what the original was most likely made with:
+
+- **LaTeX 2.09** where the scan shows LaTeX's Computer Modern and its
+  `article` layout;
+- **plain TeX** for ICOT's cover form and for originals that were not TeX
+  (typewriters, word processors, phototypesetting), placing the text at the
+  measured positions in a period font;
+- **pTeX / jLaTeX** for Japanese originals typeset in TeX.
+
+Every result is checked against the scan by machine, page by page.
+
+## Terms: outputs stay off git
+
+The scans come from the ICOT/AITEC FGCS Digital Archive. Its terms
+(`pim/docs/nonlocal/lit/web/www.airc.aist.go.jp/using-FGCSDA-E.html`, group
+A in `pim/docs/nonlocal/LIT_MANIFEST.md`) say AITEC "permits free use ...
+for academic purposes without changing any parts of the contents".
+
+A retypeset is a new rendering of the contents, so those terms do not
+clearly cover publishing it. TR-0733 is also a reprint from Mitsubishi
+Denki Giho, a vendor journal whose terms are not stated (group D). So
+**every output stays disk-only**:
+
+- the PDFs, the `.tex` sources, the redrawn figures and the notes all live
+  under `pim/docs/nonlocal/retypeset/`;
+- that directory is ignored by `pim/docs/nonlocal/.gitignore` and by its own
+  `.gitignore` (`*`).
+
+Git holds only this pipeline, `MANIFEST.tsv` (titles, checksums, page
+counts, the tool used, check results and the terms decision for each
+document), `BATCH.tsv` and `PROGRESS.txt`.
+
+## Downloads
+
+There is one download, and it is listed here and in `rt.py`:
+
+| File | URL | SHA-256 | Bytes |
+|---|---|---|---|
+| `latex209.tar.gz` (LaTeX 2.09 <25 March 1992>, the final 2.09 release) | `https://ftp.math.utah.edu/pub/ctan/tex-archive/obsolete/macros/latex209/distribs/latex209.tar.gz` (CTAN mirror; Last-Modified 1997-01-22) | `3140448f76bda75681a5315b4609cf1a49ab4021a8f195ce0123c4313b4fc5c6` | 273007 |
+
+`rt.py era` fetches it into a new empty directory, checks the SHA-256 and
+builds `lplain.fmt` with Knuth's `tex -ini`, using TeX Live's `hyphen.tex`.
+No code from the archive is run. Only its `.tex`/`.sty` macro files are read
+by TeX.
+
+Everything else comes from the local TeX Live 2024:
+
+- Knuth's `tex` (TeX 3.141592653), unchanged since the period;
+- the Computer Modern metrics;
+- the URW clones of the PostScript Times and Helvetica (`ptmr8r`, `phvr8r`,
+  `phvb8r`);
+- `dvipdfmx` and `qpdf`;
+- `ptex` and `platex` for Japanese.
+
+The pLaTeX2e 2.09 compatibility mode (`platex209` in `rt.py`) is a fallback
+only, and it is not used by any document so far. NTT jTeX (CTAN
+`obsolete/language/japanese/jtex/`) was not built.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `rt.py` | Driver. `era` builds the LaTeX 2.09 format. `build DOC` typesets each part with its tool, applies the scan's magnification in dvipdfmx and joins the parts with qpdf. `check DOC` runs `rtcheck.py`. `manifest` writes `MANIFEST.tsv`. `ocrdraft DOC` prints the held OCR as a draft. |
+| `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
+| `wpcheck.py` | Ink check for word-processor (fixed-pitch) pages, where `rtcheck.py`'s OCR pairing is noise: Vision splits letter-spaced words and a pasted-up, rotated page defeats its affine fit. For each column in `doc.json` `wp_columns` it fits a baseline grid on the (deskewed) scan and on the output, splits each line's ink into words, and reports words whose ink start or end is off by more than 6 px at 300 dpi, lines whose ink profile is shifted or correlates below 0.8, and baselines off the column's median. It exits 1 if anything is flagged, and an accepted document can have standing flags (TM-0858: 14 lines, from where the word processor put its leftover space), so a fault shows as new flags against the recorded baseline, not as a red/green gate. |
+| `wpjust.tex` | Plain-TeX macros for a 10-pitch word processor line: `\J{...}` justifies one printed line by the rule measured on TM-0858, `\P{...}` sets it at natural pitch, `\column` places a column at measured baselines. |
+| `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
+| `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
+| `icotcover.py` | Drafts the ICOT cover sheet in plain TeX from the scan's OCR boxes and rules. Fix the draft by hand against the page image. |
+| `MANIFEST.tsv` | Generated. One row per document. |
+| `BATCH.tsv` | Batch plan: priority, document, pages, kind, planned tool, estimate. |
+| `PROGRESS.txt` | Progress log of the batch. |
+
+## Running on Linux (cloud sessions)
+
+`rt.py era --archive latex209.tar.gz` (or `PIM_RT_LATEX209`) builds the format
+from a local copy, with the same SHA-256 check.  `rtcheck.py` reads both pages
+with macOS Vision on macOS and with tesseract elsewhere (`--engine`, or
+`PIM_OCR_ENGINE`).  Tesseract lines are split again at gaps wider than 1.25
+line heights, so two columns do not merge.  On a 96-dpi scan it misreads far
+more than Vision, so TEXT and BREAK rows need reading by eye.  ImageMagick 6
+(`convert`) is used when `magick` is absent.  Set `PIM_OCR_PDFROOT` to the
+directory holding the scans and `PIM_RT_OUT` to a scratch output tree:
+`rt.py` writes a `.gitignore` holding `*` at its root.
+
+## Per-document layout (disk-only)
+
+`pim/docs/nonlocal/retypeset/<doc>/` holds the following:
+
+- `doc.json`: the scan path, the parts and their tools, the magnification
+  and offsets, the figure and title pages, the tool record with its reason,
+  the per-page verdicts, the figure, table and listing counts, and the terms
+  decision;
+- the `.tex` sources, with one file per figure;
+- `notes.tex` / `notes.pdf`: the companion repair notes. They list readings
+  restored from the image, the original's own errors (which are kept),
+  inferences, forced breaks and known residual differences. They are kept
+  apart so that the facsimile itself stays identical to the print;
+- `check/`: the latest checker output.
+
+## Rules for a facsimile
+
+- Restore only what was printed. Correct OCR errors from the page image.
+  Never correct the original's typos or errors; list them in `notes.tex`.
+- First let TeX break lines and pages by itself. Where its break differs
+  from the print, force the printed break (`\linebreak`, `\pagebreak`),
+  mark it `%FORCED` in the source and count it in `notes.tex`.
+- Draw figures with the tools of the period: the LaTeX 2.09 `picture`
+  environment, `bezier.sty`, epic/eepic. Never use TikZ. Measure the
+  geometry on the scan (`segments.py`), overlay the result and record the
+  alignment for each figure. Check every number in tables, charts and
+  timing diagrams against a 300 dpi image.
+- Keep code listings exact to the character, in the original's font and
+  spacing. Diff them against held source where it exists (pimos.tar.Z,
+  vpim.tar.Z, KLIC, cal-esp).
+- Use a cropped scan only for photographs and handwriting, and mark it in
+  `doc.json` and the manifest.
+
+## How to read the checker
+
+On a pure text page, "lines yes, page yes" means every scan line was found
+at its place (MATCH, or POS within a few points), with the same first and
+last line. The remaining MISS and EXTRA pairs are mostly page numbers or
+short lines that Vision split. TEXT on figure and table pages is usually
+Vision misreading labels (µ, П, |). The final verdict for each page is
+written by hand in `doc.json` (`page_verdicts`) after reading
+`lines_pN.tsv` and the overlay. The manifest reports both the hand verdict
+and the checker's own counts.
+
+A line's MATCH is a text-similarity test with exact first and last words,
+so a changed digit in the middle of a line still MATCHes. Numbers are
+guarded by a separate pass:
+
+- every number on the page is read from each held scan OCR engine (Vision,
+  tesseract, NDL) and compared, in reading order, with the output's text
+  layer;
+- a number no engine agrees with is written as `NUMBER?` in `lines_pN.tsv`;
+- every `NUMBER?` must be read on the page image.
+
+On figure pages the reading orders differ, so `NUMBER?` there is mostly
+noise. Figure and table numbers are checked by eye at 300 dpi.
+
+Faults planted in the TM-0862 output and checked (2026-12-25):
+
+| Fault | Result |
+|---|---|
+| A body line break moved (`\linebreak`) | Caught: BREAK + TEXT, the page break moved |
+| A page break moved (`\pagebreak` before a reference) | Caught: 15 MISS, and the next page did not fit |
+| "23 cycles" set as "28 cycles" | Caught only by `NUMBER?`; the line itself still MATCHes |
+| Table 1 "1035" set as "1036" | Caught by `NUMBER?` (1 new suspect among the page's 9 standing ones) |
+
+Each fault was planted in a copy of the document and the copy was then
+deleted.
+
+The same four kinds of fault were planted in TR-0659 (2026-12-25), and all
+four were caught:
+
+| Fault | Result |
+|---|---|
+| A body line break moved | Caught: TEXT + MISS, page-ok no |
+| A page break moved (before reference [8]) | Caught: 23 MISS |
+| "130 KRPS" set as "180" | Caught only by `NUMBER?` |
+| Table 4 "128 KB" set as "126 KB" | Caught: BREAK + `NUMBER?` |
+
+TM-0858 (word-processor original, 2026-12-25): the line breaks are placed,
+not broken by TeX, so a moved break shows as a moved word. Results:
+
+| Fault | Result |
+|---|---|
+| A word moved to the next line ("the", left column) | Caught by `wpcheck.py` (2 lines, correlation 0.61 and 0.66, one shifted 16 px); `rtcheck.py` too noisy here to tell |
+| "1.28MLIPS" set as "1.23" | Caught only by `NUMBER?` (`wpcheck.py` passes it: same ink width) |
+| Table 1 "361 pin PGA" set as "381" | Caught: BREAK + `NUMBER?` |
+| Figure 2 labels MAR and MDR swapped | **Not caught** by either checker: figure labels are compared by eye on the overlay only |
+
+So for figures, a label swap of equal-width words passes `rtcheck.py` and
+`wpcheck.py`; `figcheck.py` (below) was written to close that gap.
+
+## Figure labels: `figcheck.py`
+
+Each document's `doc.json` lists its figure and table boxes
+(`fig_boxes`, 300-dpi scan pixels). `figcheck.py DOC` reads the labels in
+each box on the scan and on the retypeset with the same engine and
+compares words and positions; the first run's flags are read on the page
+image, and the accepted ones are stored with `--write-baseline` in
+`<doc>/figlabels_baseline.tsv` together with the output's own words. A
+run then exits 1 on any flag not in the baseline and on any output word
+changed or added since it.
+
+Baselines written 2026-12-25: TM-0858 90 flags (its 91-dpi scan reads
+poorly: 76 of 164 output words read the same on the scan), TM-0862 49
+(175 of 215),
+TR-0659 20 (264 of 282). Swaps planted after the baseline, each in a copy:
+
+| Fault | Result |
+|---|---|
+| TM-0862 Fig 3 MAR1/2 and MDR1/2 swapped | Caught: 2 DIFF against the scan, 2 CHANGED, 2 ADDED; nothing else NEW |
+| TM-0858 Fig 2 MAR and MDR swapped | Caught: 2 CHANGED, 2 ADDED, 2 EXTRA (the scan cannot be read there, so against the baseline only) |
+| TR-0659 Table 3 "60 nsec" and "65 nsec" swapped | Caught: 2 DIFF against the scan, 2 CHANGED, 2 ADDED |
+| TR-0659 Fig 2 "Router" set as "Ruoter" | Caught: DIFF against the scan, CHANGED, ADDED, and 1 EXTRA at the changed place |
+
+Where the scan is legible (TM-0862, TR-0659) a swap also shows on a first
+run with no baseline, as two DIFF flags against the scan. On TM-0858 the
+first-run review must read every EXTRA label by eye.
+
+First runs found one real fault: the TR-0659 Table 1 note
+"† : mini-clusters" was 0.75 in left of the print (fixed, 10.65em indent).
+The crops also showed an arrow missing from TM-0862 Figure 3
+(Addr. Calc. down to the R-stage Addr.), not a label fault; it is drawn now.
+
+## Word-processor originals
+
+Some memoranda (TM-0857/0858) are printed from a fixed-pitch word
+processor, not TeX. They are set in plain TeX with `wpjust.tex` (this directory; copy it into the document directory):
+Courier at 12 bp is exactly 10 characters to the inch, and the macros
+reproduce the word processor's measured justification rule (letter
+spacing in 1/120 in units, the rest in the word spaces), so the source
+holds the text one printed line per `\J{...}`, and the page is placed
+line by line at measured baselines. Measure on a deskewed copy of the
+scan; check with `wpcheck.py`, not the `lines-ok` verdict.

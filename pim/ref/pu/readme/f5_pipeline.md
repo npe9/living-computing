@@ -8,6 +8,12 @@ the memory unit under it: `f5_cu.md`. Sources as `docs/pim_architecture.md`
 PIM/m PU is: TM-862; read through `docs/psi_microword.md` §3b, printed pages).
 Labels as `pim/tools/agent_rules.md`.
 
+The specification from the design papers (stages, the cycle budget,
+interlocks, eop, the CU), with each point where this design differs:
+[`../../../docs/pimm_pipeline_spec.md`](../../../docs/pimm_pipeline_spec.md)
+(2026-12-25). It supersedes rows 3 and 16 (c)'s labels and contradicts row
+18 for I against D (its §12).
+
 ## What was built (2026-12-22)
 
 | Stage | Module | Does |

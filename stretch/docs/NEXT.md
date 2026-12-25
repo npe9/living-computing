@@ -6202,6 +6202,10 @@ design rather than an off-by-one.
 
 ## 5f. A MEASURED OFF-BY-ONE IN THE MEMORY MODEL — the cycle is 2.4 µs, not 2.1
 
+**FIXED 2026-12-25** (`fidelity_plan.md` A11a): the period is 7 clocks,
+measured by `tests/run_memcycle_test.sh`. The `memReadClocks` half is an
+owner decision recorded there. The text below is the finding as made.
+
 Found 2026-10-16 while sizing the SDRAM back end, and verified
 first-hand in `bsv/StretchMemory.bsv`'s `mkMemoryUnit`:
 
