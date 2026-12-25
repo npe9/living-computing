@@ -3696,6 +3696,14 @@ between readings the sources allow; every pin will move.
     and the store waits 5 clocks (periods 68 68 68 73; before, 68
     throughout, the store having won). It is a conflict on one unit, set
     by where GENER's body and operands lie. Fig. 9's overlap is A11's.
+  - The suite against batch70's (461 programs): 455 faster, 4 unmoved, 2
+    slower; no result, stop address or data check moved; the MCP boot
+    6,518,559 -> 6,513,123 clocks. 112 CYCLES pins and 3 MEMREADS pins
+    re-pinned, each with its old and new value at the run. The 2 slower
+    (`index_after_level` +4, `int_recovery_index_stores` +11) are traced
+    there: a request that now gets in a clock sooner is ahead of one it
+    used to follow. Injection counts written before this date are the
+    8-clock model's.
 - **THE READ LATENCY: NOT SETTLED. OWNER DECISION.** `memReadClocks`
   stays 5 and the fetch path is unchanged.
   - Two sources bear on it. R23-9732 printed 1-4 (PDF 275) has the data
