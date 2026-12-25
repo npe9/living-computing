@@ -11,6 +11,9 @@ DOC/doc.json "wp_columns":
     {"page": 1, "box": [x0, y0, x1, y1], "text": "src/left.txt",
      "deskew": -0.72, "pitch": 35.6, "th": 128}
 
+(optional for a Japanese word-processor page: "cells": true, "win": [-26, 4],
+"min_corr": 0.6 -- see below)
+
 (box in 300-dpi scan pixels of the deskewed scan; the same box is read on
 the output, which is square; pitch: the line pitch to search near, in
 px; th: the ink threshold, higher for a faint copy), it
@@ -24,6 +27,15 @@ px; th: the ink threshold, higher for a faint copy), it
   4. per line, the best horizontal shift and the correlation of the two
      ink profiles (catches lines the word split cannot pair), and the
      baseline difference after removing the column's median.
+
+A column with "cells": true is a Japanese word-processor grid (TM-0857):
+no word spaces, so each line is one "word", its first and last ink, and
+step 3 compares the line's two ends (a character dropped or added moves
+the end by a cell, 38 px on TM-0857; a substituted character of the same
+width is NOT caught).  "win" is the ink window about the baseline found
+(default -22..+2, for Latin x-height), "min_corr" the correlation floor
+(default 0.8; Mincho against the print's dot-matrix kanji gives 0.66-0.80
+on clean lines, so it is lowered there).
 
 It prints one line per column and every line or word out of tolerance:
 dx > TOL px (default 6 px = 2 pixels of a 96-dpi scan), shift > TOL, or
@@ -113,7 +125,7 @@ def gridfit(img, x0, x1, y0, y1, p0=35.6, th=128):
     return pitch, grid
 
 
-def analyse(img, box, lines, p0=35.6, th=128):
+def analyse(img, box, lines, p0=35.6, th=128, cells=False, win=(-22, 2)):
     x0, y0, x1, y1 = box
     pitch, grid = gridfit(img, x0, x1, y0, y1, p0, th)
     res = []
@@ -126,7 +138,7 @@ def analyse(img, box, lines, p0=35.6, th=128):
         if not vis.strip():
             res.append(dict(i=i, y=y, blank=True))
             continue
-        c = cols(img, x0, x1, y - 22, y + 2, th)
+        c = cols(img, x0, x1, y + win[0], y + win[1], th)
         gl = [(a + x0, b + x0) for a, b in runs(c)]
         ws = []
         for g in gl:
@@ -137,6 +149,9 @@ def analyse(img, box, lines, p0=35.6, th=128):
             else:
                 ws.append([g])
         tw = re.findall(r"\S+", vis)
+        if cells:               # one line, one "word": its two ends
+            ws = [gl] if gl else []
+            tw = [vis.strip()]
         res.append(dict(i=i, y=y, t=vis, prof=[1 if v else 0 for v in c], tw=tw,
                         words=[(w[0][0], w[-1][1]) for w in ws], ntw=len(tw)))
     return pitch, res
@@ -150,8 +165,10 @@ def corr(a, b, s):
 def check_column(scan_img, out_img, col, d, tol):
     lines = open(os.path.join(d, col["text"]), encoding="utf-8").read().rstrip("\n").split("\n")
     p0, th = col.get("pitch", 35.6), col.get("th", 128)
-    ps, A = analyse(scan_img, col["box"], lines, p0, th)
-    po, B = analyse(out_img, col["box"], lines, p0, th)
+    cells, win = col.get("cells", False), tuple(col.get("win", (-22, 2)))
+    min_corr = col.get("min_corr", 0.8)
+    ps, A = analyse(scan_img, col["box"], lines, p0, th, cells, win)
+    po, B = analyse(out_img, col["box"], lines, p0, th, cells, win)
     dxs, fails = [], []
     for ra, rb in zip(A, B):
         if ra.get("blank") or ra.get("missing") or rb.get("missing") or rb.get("blank"):
@@ -179,12 +196,12 @@ def check_column(scan_img, out_img, col, d, tol):
             bad.append("dy %+d px" % (dy - mdy))
         if abs(best) > tol:
             bad.append("shift %+d px" % best)
-        if c < 0.8:
+        if c < min_corr:
             bad.append("corr %.2f" % c)
         if len(ra["words"]) == ra["ntw"] == len(rb["words"]):
             for k, (wa, wb) in enumerate(zip(ra["words"], rb["words"])):
                 e0, e1 = wb[0] - wa[0] - m0, wb[1] - wa[1] - m1
-                if ra["tw"][k][-1] in ".,;:" and 0 < e1 <= 24:
+                if ra["tw"][k][-1] in ".,;:" and 0 < e1 <= 24 and not cells:
                     e1 = 0      # a final stop or comma is often lost on the scan
                 if max(abs(e0), abs(e1)) > tol:
                     bad.append("word %d dx %+.0f/%+.0f" % (k + 1, e0, e1))
