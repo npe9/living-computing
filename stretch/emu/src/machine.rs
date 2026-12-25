@@ -17,7 +17,7 @@ pub const A19: u32 = (1 << 19) - 1;
 pub const A24: u32 = (1 << 24) - 1;
 
 // Indicators, by number (pp.42-47).
-pub const TS: u32 = 4; pub const EKJ: u32 = 6; pub const UNRJ: u32 = 7;
+pub const TS: u32 = 4; pub const EKJ: u32 = 6; pub const UNRJ: u32 = 7; pub const CBJ: u32 = 8;
 pub const OP: u32 = 15; pub const AD: u32 = 16; pub const USA: u32 = 17; pub const EXE: u32 = 18;
 pub const DS: u32 = 19; pub const DF: u32 = 20; pub const IF: u32 = 21; pub const LC: u32 = 22;
 pub const PF: u32 = 23; pub const ZD: u32 = 24; pub const IR: u32 = 25; pub const LS: u32 = 26;
@@ -63,7 +63,7 @@ impl Ix {
 }
 
 #[derive(Debug)]
-pub enum Stop { Halt, StopAt, Cap, Unsupported(String), Waiting(&'static str) }
+pub enum Stop { Halt, StopAt, Cap, Waiting(&'static str) }
 
 /// What a scripted operator does (gen_tb.py's operator_signal,
 /// console_actions and reader_deck refills).
@@ -85,6 +85,9 @@ pub struct Machine {
     pub pc: u32,
     pub io: Io,
     pub steps: u64,
+    /// An execution operation (EX, EXIC) is in progress: p.50's exceptions
+    /// for a disabled interruption system.
+    pub exec_op: bool,
     /// Writes of the current instruction, made when it completes.
     pub wr: Vec<(u32, u64)>,
     /// The left-zeros and all-ones counts it sets (these win over a store
@@ -121,7 +124,7 @@ impl Machine {
     pub fn new() -> Machine {
         let mut r = [0; 32];
         r[12] = 0xfffff000_00000000; // indicators 0-19 are always monitored
-        Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, pc: 0, io: Io::new(), steps: 0,
+        Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, pc: 0, io: Io::new(), steps: 0, exec_op: false,
             wr: Vec::new(), lzc: None, aoc: None, trace: false, manual: false, notes: Vec::new(), wait_io: false,
             stop_at: Vec::new(), watch: Vec::new(), deck: Vec::new(), log: false, pc_log: Vec::new(),
             last_pc: u32::MAX, last_nonzero: 0, op_trail: (0, 0, 0, 0), osc: 0, osc_next: u64::MAX, armed: false }
@@ -188,14 +191,18 @@ impl Machine {
     pub fn note(&mut self, s: String) { if self.notes.len() < 20 && !self.notes.contains(&s) { self.notes.push(s); } }
 
     // ---- Address monitoring (pp.31-32) --------------------------------
-    pub fn violates_en(&self, a: u32, enabled: bool) -> bool {
+    pub fn violates_en(&self, a: u32, enabled: bool) -> bool { enabled && a < WORDS && self.prot_area(a) }
+    /// The boundary test alone: the location need not exist (p.52).
+    pub fn prot_area(&self, a: u32) -> bool {
         let b = self.r[3];
         let (upper, lower) = ((b >> 46) as u32, (b >> 14) as u32 & A18);
         let inside = a >= lower && a < upper;
-        enabled && a < WORDS
-            && if a < 32 { (1..=3).contains(&a) } else if b >> 6 & 1 == 1 { !inside } else { inside }
+        if a < 32 { (1..=3).contains(&a) } else if b >> 6 & 1 == 1 { !inside } else { inside }
     }
-    pub fn violates(&self, a: u32) -> bool { self.violates_en(a, self.enabled) }
+    /// Addresses are monitored while the system is enabled, and always
+    /// during an execution operation (p.50).
+    pub fn monitoring(&self) -> bool { self.enabled || self.exec_op }
+    pub fn violates(&self, a: u32) -> bool { self.violates_en(a, self.monitoring()) }
     pub fn masked_on(&self, n: u32) -> bool { self.r[12] >> (63 - n) & 1 == 1 }
     /// Data fetch: the signal, and whether the operation is suppressed.
     pub fn df(&self, a: u32, ind: &mut Ind) -> bool {
@@ -243,6 +250,19 @@ impl Machine {
         let full = is_full(hw0);
         let hw1 = if full { self.half(at + 1 & A19) } else { 0 };
         let di = decode(hw0, hw1);
+        // A location past the end of storage: AD, or IF instead if it is
+        // protected (never at the interruption address), and no operation
+        // (p.52's third example).  The counter steps a half-word for a void
+        // first word (CHOSEN in StretchIBoxStages mkFetchAlert).
+        let (w0, w1) = (at >> 1, (at + 1 & A19) >> 1);
+        if w0 >= WORDS || full && w1 >= WORDS {
+            let w = if w0 >= WORDS { w0 } else { w1 };
+            let mut ind = self.ind();
+            ind.put(if int_ic.is_none() && self.enabled && self.prot_area(w) { IF } else { AD }, true);
+            self.commit(at, ind);
+            if int_ic.is_none() { self.pc = at + if w0 >= WORDS { 1 } else { 2 } & A19; }
+            return Ok(false);
+        }
         let len = 1 + full as u32;
         if self.trace {
             eprintln!("{} {:6}.{} {:08x}{} {:<10} X={:?}", if int_ic.is_some() { "INT" } else { "   " }, at >> 1,
@@ -253,15 +273,12 @@ impl Machine {
         let mut ind = self.ind();
         // Instruction fetch monitoring; the interruption instruction's own
         // fetch is not monitored (p.31).
-        // Masked on, the instruction is suppressed (p.32, p.52); past the end
-        // of storage it is AD instead (p.52's third example).
+        // Masked on, the instruction is suppressed (p.32, p.52).
         if int_ic.is_none() {
             let if_v = at >> 1 >= 32 && self.violates(at >> 1);
             ind.on(IF, if_v);
-            let ad = at >> 1 >= WORDS;
-            if (ad || if_v && self.masked_on(IF))
-                && self.differs("an instruction in a protected word (IF masked on) or past the end of storage is suppressed, the latter with AD (p.32, p.52); the model executes it") {
-                ind.on(AD, ad);
+            if if_v && self.masked_on(IF)
+                && self.differs("an instruction in a protected word, IF masked on, is suppressed (p.32, p.52); the model executes it") {
                 self.commit(at, ind);
                 self.pc = at + len & A19;
                 return Ok(false);
@@ -332,7 +349,10 @@ impl Machine {
             self.report_io();
             // The leftmost indicator that is on and masked on interrupts
             // before the next instruction, and is turned off (pp.47-48).
-            let due = if self.enabled { self.r[11] & self.r[12] } else { 0 };
+            // At the end of an execution operation one is permitted though the
+            // system is disabled (p.50).
+            let due = if self.monitoring() { self.r[11] & self.r[12] } else { 0 };
+            self.exec_op = false;
             if halted && !(self.wait_io && self.enabled && (due != 0 || self.io.status_waiting())) {
                 return Stop::Halt;
             }

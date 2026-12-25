@@ -153,15 +153,15 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-24, the 421 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-25, the 428 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
 | PASS, every argument checked | 306 |
-| PASS-PARTIAL, every check made passed, some argument SKIPPED | 114 |
+| PASS-PARTIAL, every check made passed, some argument SKIPPED | 120 |
 | FAIL | 0 |
-| UNSUPPORTED (`ecc_storage_word.strap`, `ECCFLIP=`) | 1 |
+| UNSUPPORTED (`ecc_storage_word.strap`, `fetch_alerts.strap`: `ECCFLIP=`) | 2 |
 
 Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 2-core machine; up to 85 ms under heavy load). The longest program tried,
@@ -229,25 +229,31 @@ revert:
 | 12 | a program store into word 4 keeps its data | 1 | MaintBitsStore |
 | 13 | the left-zeros count is one too many | 7 | VflSecondIdx P17Card P17Chan ConnCnt VflCrossSpecial VflWord7Store BuchB5 |
 | 14 | `BEW` never waits for an interruption | 1 | BewWait |
+| 15 | p.50: nothing is monitored under a disabled EX | 8 | BrInv ExicSubj ExicAddr ExExe ExBind ExUsa ExDis Ax5b162C |
+| 16 | p.52: a subject's branch address raises no IF | 1 | ExAlert |
+| 17 | p.51 d: a void, protected subject location is AD alone | 1 | ExAlert |
+| 18 | no channel busy reject | 1 | IoBusy |
+| 19 | RELEASE SEOP leaves a waiting EOP | 5 | TapeModes TapeMark ConLights ConKbd IoBusy |
+| 20 | an EX chain has no time limit | 1 | ExUsa |
 
-Numbers 15 to 24 are judged by `run_ipl_test.sh`, `check_tape_reels.py`,
+Numbers 21 to 30 are judged by `run_ipl_test.sh`, `check_tape_reels.py`,
 `run_tape_test.sh`, `run_mcp_start_test.sh` and `check_jobs.py` instead of the
 sweep. Observed 2026-12-24 (failing checks in each):
 
 | # | bug | ipl | reels | tape | MCP start | jobs |
 |---|---|---|---|---|---|---|
-| 15 | the oscillator never pulses | | | | 1 | |
-| 16 | the oscillator is eight times as fast | | | | 1 | |
-| 17 | a chained control word is not fetched | 5 | | 4 | 10 | 19 |
-| 18 | IPL's word 4 is stored as a program stores it | 6 | | | 10 | 19 |
-| 19 | every unit uses the common reel | | 14 | | | |
-| 20 | a WRITE ends one word further, not two | | | 2 | 8 | 19 |
-| 21 | the end of the medium is not reported | | | 2 | 5 | 19 |
-| 22 | the operator's channel signal is lost | | | | | 19 |
-| 24 | a card is read twice | | | | | 11 |
+| 21 | the oscillator never pulses | | | | 1 | |
+| 22 | the oscillator is eight times as fast | | | | 1 | |
+| 23 | a chained control word is not fetched | 5 | | 4 | 10 | 19 |
+| 24 | IPL's word 4 is stored as a program stores it | 6 | | | 10 | 19 |
+| 25 | every unit uses the common reel | | 14 | | | |
+| 26 | a WRITE ends one word further, not two | | | 2 | 8 | 19 |
+| 27 | the end of the medium is not reported | | | 2 | 5 | 19 |
+| 28 | the operator's channel signal is lost | | | | | 19 |
+| 30 | a card is read twice | | | | | 11 |
 
-Run again with the FORTRAN jobs and Example 4 in the checks, 2026-12-24: all 24
-caught. Number 23 is now a rewound unit that never signals, which only
+Run again with the FORTRAN jobs and Example 4 in the checks, 2026-12-24: all
+caught. Number 29 is now a rewound unit that never signals, which only
 `check_fortran_jobs.py chitran` catches (5 FAIL). The table's other rows are the
 earlier run's.
 
@@ -291,7 +297,7 @@ None of these has been changed in the Bluespec; they are for its maintainers.
 | protected address in a `SWAP` | DS and DF (pp.33, 53) | DS |
 | protected level of an `LVE` | DF at each level (pp.32-33) | not monitored (its comment says so) |
 | DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
-| next instruction protected with IF masked on, or past the end of storage | suppressed; AD past the end (pp.32, 52) | executed |
+| next instruction protected with IF masked on | suppressed (pp.32, 52) | executed |
 | `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48"); `K`, `KMG`, `KR`, `KMGR` "as in ADD" (p.91) | PSH left alone |
 | `M+` of two operands with the same flagged exponent | the accumulator's is the result (pp.87, 89; IBM's F204A9) | the storage operand's |
 | `SRT(U)` of a number whose exponent is minus zero | no page; IBM's random root test wants minus zero | plus zero |

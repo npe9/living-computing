@@ -33,6 +33,12 @@ BUGS = [
     ("a program store into word 4 keeps its data", "machine.rs", "4 => self.r[4] = 0,", "4 => self.r[4] = v,"),
     ("the left-zeros count is one too many", "exec.rs", "(width - (128 - val.leading_zeros())) as u8", "(width + 1 - (128 - val.leading_zeros())) as u8"),
     ("BEW never waits for an interruption", "machine.rs", "if halted && !(self.wait_io", "if halted && !(false && self.wait_io"),
+    ("p.50: nothing is monitored under a disabled EX", "machine.rs", "{ self.enabled || self.exec_op }", "{ self.enabled }"),
+    ("p.52: a subject's branch address raises no IF", "exec.rs", "else { ind.on(IF, self.violates(target >> 1)); }", "else { }"),
+    ("p.51 d: a void, protected subject location is AD alone", "exec.rs", "ind.on(IF, prot);\n            ind.on(AD, !prot || !self.masked_on(IF));", "ind.on(AD, true);"),
+    ("no channel busy reject", "io.rs", "if base < 4 && cw.0 & STATUS != 0 {", "if false && base < 4 {"),
+    ("RELEASE SEOP leaves a waiting EOP", "io.rs", "cw.put(CW_EOP, !seop);\n            }\n            0b100", "if !seop { cw.put(CW_EOP, true); }\n            }\n            0b100"),
+    ("an EX chain has no time limit but 100,000 links", "exec.rs", "if links > 1000 { d.ind.put(USA, true); return Ok(d); }", "if links > 100000 { return Ok(d); }"),
 ]
 # The same for the machine MCP needs: each of these is judged by CHECKS, not
 # by the sweep.

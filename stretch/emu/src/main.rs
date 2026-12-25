@@ -145,10 +145,6 @@ fn main() {
             println!("FAIL: {w} (at half-word {}) -- checks below run against mid-execution state", m.pc);
             fails += 1;
         }
-        Stop::Unsupported(w) => {
-            println!("UNSUPPORTED {w}, at half-word {} ({}.{})", m.pc, m.pc >> 1, if m.pc & 1 == 1 { "32" } else { "00" });
-            std::process::exit(3);
-        }
     }
     if pc_trail { println!("PC TRAIL: last non-zero half-word address {}, after {} steps (instructions)", m.last_nonzero, m.steps); }
     if op_trail {

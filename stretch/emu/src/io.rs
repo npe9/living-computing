@@ -240,6 +240,13 @@ impl Machine {
         let a2 = self.ea18(addr2, i2);
         let mut cw = self.io.cw(dev);
         let pos = self.io.reel().pos;
+        // CHANNEL BUSY REJECT (p.118; Figure 40): READ, WRITE, CONTROL and LOCATE
+        // while status bits wait in the control word.
+        if base < 4 && cw.0 & STATUS != 0 {
+            d.ind.put(CBJ, true);
+            if self.log { println!("StretchCore: channel busy reject, channel {ch}"); }
+            return;
+        }
         let mut start = |write, at, left, until_mark, fill| {
             d.io = Some(Xfer { dev, write, mem: 0, at, left, seop, skip: false, until_mark, fill, ipl: None })
         };
@@ -276,8 +283,9 @@ impl Machine {
                 if !seop { cw.put(CW_EOP, true); }
             }
             0b101 => {
+                // RELEASE SEOP turns off "any previously set EOP bits" (p.121).
                 for b in [CW_EPGK, CW_UK, CW_EE, CW_CS, CW_SEOP] { cw.put(b, false); }
-                if !seop { cw.put(CW_EOP, true); }
+                cw.put(CW_EOP, !seop);
             }
             0b100 => {
                 if self.violates(a2) { d.ind.put(DS, true); } else { self.wr.push((a2, cw.0)); }
