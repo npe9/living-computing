@@ -97,11 +97,13 @@ only the region and TWS do.
    1.21 and 1.22 are set for each subprogram from its SUBTYPE card (list, punch).
 
 **STRAP II as a link.** Region 0.25 (last link flag) is off under the LPC: so its input
-is word 8, its listing word 9 and its binary word 10, "interspersed" from the arc in
-words 9 and 10 (p.11, Fig. 2; both words name the same first arc: the LPC finds the first
-arc of each kind by bit 24). It assembles **one program**, to its END card, each time it is called.
-The LPC takes the binary cards from the arcs with bit 24 on, following bits 0-17, to the
-one with bit 25. In a chain of its own (`TYPE,...,STRAP`, area `PCSTRAP`) STRAP is first
+is word 8, its listing begins at the arc in word 9 and its binary at the arc in word 10
+(2048 and 2049; pp.9-10), and further arcs of both are taken from 2050 up as they are needed,
+"interspersed" (p.11, Fig. 2). Bits 0-17 of an arc's index word lead to the next arc **of
+its own kind**, bit 25 is on in the last of each kind. It assembles **one program**, to its
+END card, each time it is called. The LPC follows both chains; before the call it writes an
+empty last arc (bit 25, no records) at both places, so a kind that is not wanted need not
+be written. In a chain of its own (`TYPE,...,STRAP`, area `PCSTRAP`) STRAP is first
 and last, and pp.8-9's other rules hold; the LPC has no part in it.
 
 **BSS as the last link** reads its cards from the disk (C28-6379 p.7), arc 0 on, in the
@@ -115,7 +117,7 @@ form MCP's loader reads: two words, then 34 cards.
 | 512-1023 | the job's cards as the LPC read them | |
 | 1024-1535 | work file A | 8 or 10 |
 | 1536-2047 | work file B | 10 or 8 |
-| 2048-2815 | STRAP's binary and listing | 9, 10 |
+| 2048-2815 | STRAP's listing (from 2048) and binary (from 2049), then both from 2050 | 9, 10 |
 | 2816-3327 | STRAP's intermediate file 1, from 3327 down | 11 |
 | 3328-3711 | intermediate file 2, from 3711 down | 12 |
 | 3712-3839 | the name file, from 3839 down | 13 |
