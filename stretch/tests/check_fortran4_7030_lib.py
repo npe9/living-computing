@@ -39,9 +39,19 @@ def macros():
 
 
 def cards(text):
-    """The repository's deck form (a name in column 1, '!' comments) as cards."""
-    return [' ' + l.split('  !')[0].rstrip() for l in text.splitlines()
-            if l.strip() and not l.startswith('!')]
+    """The repository's deck form (a name in column 1, '!' comments) as cards; a
+    statement past column 72 goes on a continuation card (J28-6128 p.2)."""
+    out = []
+    for l in text.splitlines():
+        if not l.strip() or l.startswith('!'):
+            continue
+        l = ' ' + l.split('  !')[0].rstrip()
+        while len(l) > 72:
+            k = l.rindex(', ', 0, 72) + 1
+            out.append(l[:k])
+            l = '*' + ' ' * 8 + l[k:].strip()
+        out.append(l)
+    return out
 
 
 class Program:
@@ -66,8 +76,11 @@ class Program:
         return self.syms[name] // 64
 
 
+PARTS = {'ph21': ('num',), 'ph1': ('num',)}
+
+
 def phase(name, edit=lambda text: text):
-    return Program(edit(deck('lib') + deck(name)))
+    return Program(edit(''.join(map(deck, ('lib',) + PARTS.get(name, ()) + (name,)))))
 
 
 # ---- records --------------------------------------------------------------
@@ -181,12 +194,12 @@ def units():
 CODES = [
     (1, 'a continuation card with no statement'),
     (2, 'columns 1-5 of a continuation card'), (3, 'more than nine continuation cards'),
-    (4, 'statement number .* *$'), (5, 'an alphameric field runs past'),
+    (4, "statement number '[^']*'$"), (5, 'an alphameric field runs past'),
     (6, 'parentheses do not balance'), (7, "cannot read ['\"]"), (8, 'the name .* more than six'),
     (9, '.* where .* is needed'), (10, '.* after an expression'), (11, 'two operators in sequence'),
     (12, 'a fixed point constant has more than 11'), (13, '.* where a quantity is needed'),
     (14, 'cannot read the list item'), (15, 'cannot read the indexing'),
-    (16, 'only variables may be listed .* *$'), (17, 'a DO parameter must be'),
+    (16, 'only variables may be listed .p.10.: '), (17, 'a DO parameter must be'),
     (18, 'an input-output unit must be a constant'), (19, 'a format must be'),
     (20, 'cannot read the declaration'), (21, 'more than three dimensions'),
     (22, 'cannot read the name'), (23, 'a logical IF may not hold'),
@@ -197,6 +210,32 @@ CODES = [
     (32, 'an EQUIVALENCE set has one entry'), (33, 'cannot read the DATA statement'),
     (34, 'a DATA list has no data'), (35, 'a DATA literal must be a constant'),
     (36, 'cannot read the GO TO or ASSIGN'),
+    (40, 'a statement after END'), (41, '.* is not the first statement'),
+    (42, 'a dummy argument is named twice'), (43, 'the dummy argument .* is in COMMON'),
+    (44, '.* is in COMMON twice'), (45, 'the program has no END'),
+    (46, 'a BLOCK DATA program holds'), (47, '.* is dimensioned twice'),
+    (48, 'the variable dimension'), (49, 'a dimension of zero'),
+    (50, '.* is not dimensioned, and not a statement function'), (51, 'the array .* has no subscript here'),
+    (52, 'the procedure .* is used as a variable'), (53, 'a minus sign before'),
+    (54, '.* joins quantities that'), (55, 'a fixed point quantity has a floating'),
+    (56, 'mixed expression'), (57, 'mixed relation'), (58, '.* needs logical quantities'),
+    (59, '.* dimensions and .* subscripts'), (60, 'a subscript of .* is not fixed point'),
+    (61, '.* is defined with .* arguments'), (62, 'an argument of .* wrong type .p.16'),
+    (63, '.* has .* arguments .p.15'), (64, 'an argument of .* wrong type .p.15'),
+    (65, '.* is a variable and has no DIMENSION'), (66, 'the subprogram .* in no EXTERNAL'),
+    (67, 'a logical and an arithmetic quantity'), (68, '.* must be a non-subscripted'),
+    (69, 'only variables may be listed .p.10.$'), (70, 'the format .* is not an array'),
+    (71, 'the left side is not a variable'), (72, 'an arithmetic IF needs'),
+    (73, 'IF needs a logical'), (74, '.* is not a subroutine'),
+    (75, '.* in COMMON has a variable dimension'), (76, 'the dummy argument .* is in an EQUIVALENCE'),
+    (77, 'the EQUIVALENCE of .* contradicts'), (78, 'an EQUIVALENCE joins two COMMON'),
+    (79, 'an EQUIVALENCE extends'), (80, '.* has \\d+ dimensions$'), (81, 'DATA in blank COMMON'),
+    (82, 'the array .* is not subscripted in a DATA'), (83, 'DATA for .*, which is not'),
+    (84, '.* in a DATA list is not a constant'), (85, 'fixed point constant .* 2..38'),
+    (86, 'floating point constant out of range'),
+    (90, 'statement number .* is not defined'), (91, 'FORMAT .* is not defined'),
+    (92, 'the index .* is already in use'), (93, 'a FORMAT without a statement number'),
+    (94, 'statement number .* is defined twice'), (95, 'the range of DO .* has no end'),
 ]
 
 
@@ -206,6 +245,69 @@ def code_of(text):
         if re.match(r, text):
             return n
     return None
+
+
+def program(text):
+    """A program's text as cards: a line that starts with a digit has its number
+    in columns 1-5."""
+    out = []
+    for l in text.strip().split('\n'):
+        m = re.match(r'\s*(\d+) (.*)', l)
+        out.append('%5s %s' % m.groups() if m else '      ' + l.strip())
+        while len(out[-1]) > 72:
+            out[-1:] = [out[-1][:72], '     1' + out[-1][72:]]
+    return out
+
+
+def phase_check(name, prev, good, bad, host, edit, use=lambda n, u: True):
+    """The phase `name` over the text of the one before it: the units, the programs
+    `good`, and the wrong ones of `bad`, [(code, text)].  host(cards) gives the text
+    going in and either what must come out or the host's CompileError."""
+    p = phase(name, edit)
+    wrong, steps, n = [], 0, 0
+    for unit, u in units():
+        if not use(unit, u):
+            continue
+        r, got = run_phase(p, getattr(u, prev))
+        want, steps, n = getattr(u, name), steps + r.steps, n + 1
+        if got != want:
+            wrong.append('%s (code %d at card %d): %s' % (unit, r.err, r.card, difference(got, want)[:300]))
+    result(not wrong, 'the decks and example programs: %d units, %d instructions%s'
+           % (n, steps, ''.join('\n  ' + b for b in wrong[:5])))
+    wrong = []
+    for k, t in enumerate(good):
+        inp, want = host(program(t))
+        if isinstance(want, Exception):
+            wrong.append('program %d: the host refuses it: %s' % (k, want))
+            continue
+        r, got = run_phase(p, inp)
+        if got != want:
+            wrong.append('program %d (code %d at card %d): %s'
+                         % (k, r.err, r.card, difference(got, want)[:300]))
+    result(not wrong, '%d programs of other forms%s' % (len(good), ''.join('\n  ' + b for b in wrong)))
+    wrong = []
+    for c, t in bad:
+        inp, want = host(program(t))
+        if not isinstance(want, Exception) or code_of(want.text) != c:
+            wrong.append('%r: the host says %s, not code %d' % (t, str(want)[:200], c))
+            continue
+        r, got = run_phase(p, inp)
+        if r.err != c or r.done or want.card is not None and str(want.card) != str(r.card):
+            wrong.append('%r: code %d at card %d, want %d at %s' % (t, r.err, r.card, c, want.card))
+    result(not wrong, '%d wrong programs, %d codes%s' % (len(bad), len({c for c, _ in bad}),
+                                                        ''.join('\n  ' + b for b in wrong)))
+
+
+def substitution(argv):
+    """--sub OLD NEW: an injection into the phase's source."""
+    if '--sub' not in argv:
+        return lambda text: text
+    old, new = (x.encode().decode('unicode_escape') for x in argv[-2:])
+
+    def edit(text):
+        assert text.count(old) == 1, text.count(old)
+        return text.replace(old, new)
+    return edit
 
 
 def difference(got, want):

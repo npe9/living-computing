@@ -97,6 +97,7 @@ RECA    MCELL
 BSP     MCELL
 BMK     MCELL
 !
+ERR207  MERR, 207
 ERROR   SV, $3, ERRC
 HALTE   BEW, $
 !
@@ -564,6 +565,52 @@ PUTA1   L(BU,64), AT($4)
         ST(BU,8)(V+I), .8($1)
         SV, $1, OP
         B, 0($15)
+!
+! RECBEG, then PUTX and PUTC, then PUTEND: a record in pieces.  PUTOCT: the word at $3
+! in 22 octal digits.  PUTSP a blank, PUTLP and PUTRP the parentheses.
+RECBEG  LV, $1, OP
+        SV, $1, RECA
+        V+I, $1, 1.0
+        SV, $1, OP
+        B, 0($15)
+PUTSP   LI(BU,8), 0
+        B, PUTC
+PUTLP   LI(BU,8), (8)45
+        B, PUTC
+PUTRP   LI(BU,8), (8)47
+        B, PUTC
+PUTOCT  LV, $1, OP
+        LCI, $3, 22
+        L(BU,1), 0($3)
+PUO1    ST(BU,3), PUOC+.4
+        L(BU,8), PUOC
+        ST(BU,8)(V+I), .8($1)
+        V+, $3, PUOB
+        L(BU,3), -.2($3)
+        CB, $3, PUO1
+        SV, $1, OP
+        B, 0($15)
+        CNOP
+PUOC    DD(BU,64), (8)0600000000000000000000
+PUOB    XW, .3, 0, 0
+! IMUL: the product of the integers $3 and $4 (code 206 past 131071)
+IMUL    SV, $3, IMA
+        SV, $4, IMB
+        L(BU,18), IMA
+        *(BU,18), IMB
+        ST(BU,64), IMC, 20
+        L(BU,47), IMC
+        K(BU,47), ZERO
+        BZAE, ATI9
+        L(BU,18), IMC+.46
+        ST(BU,18), IMD
+        LV, $3, IMD
+        B, 0($15)
+        CNOP
+IMA     MCELL
+IMB     MCELL
+IMC     MCELL
+IMD     MCELL
 !
 ! ======== the end of the part that stays
 LIBEND  SYN, $

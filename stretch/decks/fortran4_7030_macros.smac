@@ -630,6 +630,17 @@
          KV, $1, /5/
          BZXE, /6/
          MEGEN
+! MNEM,x,l: to l if the list x is empty
+=MNEM
+         MBGEN
+         MOUT,QPT1,SK
+         MEXIT
+ SK      MBSKL
+ /2/     LV, $1, /4/
+         LV, $1, 0($1)
+         KVI, $1, 0
+         BXE, /5/
+         MEGEN
 ! tag MCELL: a word of storage
 =MCELL
          MBGEN
@@ -692,12 +703,15 @@
  /2/     LV, $3, /4/
          B, 0($15)
          MEGEN
-! MDISP,r: to the place that is the atom r value
+! MDISP,r: to the place that is the value of the atom r; none is code 207
 =MDISP
          MBGEN
          MOUT,QPT1,SK
          MEXIT
  SK      MBSKL
- /2/     LV, $1, 2.0(/4/)
+ /2/     LV, $1, /4/
+         LV, $1, 2.0($1)
+         KVI, $1, 0
+         BXE, ERR207
          B, 0($1)
          MEGEN
