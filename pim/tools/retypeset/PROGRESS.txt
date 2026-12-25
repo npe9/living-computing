@@ -1,0 +1,8 @@
+Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/retypeset/<doc>/.
+
+2026-12-24  pipeline: rt.py, rtcheck.py, segments.py; LaTeX 2.09 <25 March 1992> format built from CTAN latex209.tar.gz (sha256 3140448f...).
+2026-12-25  TM-0862 checked (16 pp): body LaTeX 2.09 article 12pt,titlepage,bezier, mag 0.96; cover plain TeX Times/Helvetica.
+            Line and page breaks match on all 14 text-bearing pages (5 page breaks and 4 bibliography line breaks forced, marked %FORCED).
+            5 figures + 1 table redrawn in picture env and overlaid (figs 1,2,4,5 + table within 2 px at 200 dpi; fig 3 ~1% taller).
+            0 code listings. Repair notes: tm0862/notes.pdf.
+            Next: TR-0733, TM-0858 (see BATCH.tsv).

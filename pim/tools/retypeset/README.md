@@ -1,0 +1,123 @@
+# Retypeset: facsimiles of the held ICOT TR/TMs
+
+The tools here rebuild ICOT technical reports and memoranda as new PDFs that
+are meant to look **identical to the printed original**: same page size,
+margins, fonts, line breaks, page breaks, numbering, figures and tables.
+The owner asked for three things (relayed 2026-12-24):
+
+- use the typesetting tools of the period;
+- make the output identical to the original;
+- take most care over figures and code.
+
+Each document is typeset with what the original was most likely made with:
+
+- **LaTeX 2.09** where the scan shows LaTeX's Computer Modern and its
+  `article` layout;
+- **plain TeX** for ICOT's cover form and for originals that were not TeX
+  (typewriters, word processors, phototypesetting), placing the text at the
+  measured positions in a period font;
+- **pTeX / jLaTeX** for Japanese originals typeset in TeX.
+
+Every result is checked against the scan by machine, page by page.
+
+## Terms: outputs stay off git
+
+The scans come from the ICOT/AITEC FGCS Digital Archive. Its terms
+(`pim/docs/nonlocal/lit/web/www.airc.aist.go.jp/using-FGCSDA-E.html`, group
+A in `pim/docs/nonlocal/LIT_MANIFEST.md`) say AITEC "permits free use ...
+for academic purposes without changing any parts of the contents".
+
+A retypeset is a new rendering of the contents, so those terms do not
+clearly cover publishing it. TR-0733 is also a reprint from Mitsubishi
+Denki Giho, a vendor journal whose terms are not stated (group D). So
+**every output stays disk-only**:
+
+- the PDFs, the `.tex` sources, the redrawn figures and the notes all live
+  under `pim/docs/nonlocal/retypeset/`;
+- that directory is ignored by `pim/docs/nonlocal/.gitignore` and by its own
+  `.gitignore` (`*`).
+
+Git holds only this pipeline, `MANIFEST.tsv` (titles, checksums, page
+counts, the tool used, check results and the terms decision for each
+document), `BATCH.tsv` and `PROGRESS.txt`.
+
+## Downloads
+
+There is one download, and it is listed here and in `rt.py`:
+
+| File | URL | SHA-256 | Bytes |
+|---|---|---|---|
+| `latex209.tar.gz` (LaTeX 2.09 <25 March 1992>, the final 2.09 release) | `https://ftp.math.utah.edu/pub/ctan/tex-archive/obsolete/macros/latex209/distribs/latex209.tar.gz` (CTAN mirror; Last-Modified 1997-01-22) | `3140448f76bda75681a5315b4609cf1a49ab4021a8f195ce0123c4313b4fc5c6` | 273007 |
+
+`rt.py era` fetches it into a new empty directory, checks the SHA-256 and
+builds `lplain.fmt` with Knuth's `tex -ini`, using TeX Live's `hyphen.tex`.
+No code from the archive is run. Only its `.tex`/`.sty` macro files are read
+by TeX.
+
+Everything else comes from the local TeX Live 2024:
+
+- Knuth's `tex` (TeX 3.141592653), unchanged since the period;
+- the Computer Modern metrics;
+- the URW clones of the PostScript Times and Helvetica (`ptmr8r`, `phvr8r`,
+  `phvb8r`);
+- `dvipdfmx` and `qpdf`;
+- `ptex` and `platex` for Japanese.
+
+The pLaTeX2e 2.09 compatibility mode (`platex209` in `rt.py`) is a fallback
+only, and it is not used by any document so far. NTT jTeX (CTAN
+`obsolete/language/japanese/jtex/`) was not built.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `rt.py` | Driver. `era` builds the LaTeX 2.09 format. `build DOC` typesets each part with its tool, applies the scan's magnification in dvipdfmx and joins the parts with qpdf. `check DOC` runs `rtcheck.py`. `manifest` writes `MANIFEST.tsv`. `ocrdraft DOC` prints the held OCR as a draft. |
+| `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
+| `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
+| `icotcover.py` | Drafts the ICOT cover sheet in plain TeX from the scan's OCR boxes and rules. Fix the draft by hand against the page image. |
+| `MANIFEST.tsv` | Generated. One row per document. |
+| `BATCH.tsv` | Batch plan: priority, document, pages, kind, planned tool, estimate. |
+| `PROGRESS.txt` | Progress log of the batch. |
+
+## Per-document layout (disk-only)
+
+`pim/docs/nonlocal/retypeset/<doc>/` holds the following:
+
+- `doc.json`: the scan path, the parts and their tools, the magnification
+  and offsets, the figure and title pages, the tool record with its reason,
+  the per-page verdicts, the figure, table and listing counts, and the terms
+  decision;
+- the `.tex` sources, with one file per figure;
+- `notes.tex` / `notes.pdf`: the companion repair notes. They list readings
+  restored from the image, the original's own errors (which are kept),
+  inferences, forced breaks and known residual differences. They are kept
+  apart so that the facsimile itself stays identical to the print;
+- `check/`: the latest checker output.
+
+## Rules for a facsimile
+
+- Restore only what was printed. Correct OCR errors from the page image.
+  Never correct the original's typos or errors; list them in `notes.tex`.
+- First let TeX break lines and pages by itself. Where its break differs
+  from the print, force the printed break (`\linebreak`, `\pagebreak`),
+  mark it `%FORCED` in the source and count it in `notes.tex`.
+- Draw figures with the tools of the period: the LaTeX 2.09 `picture`
+  environment, `bezier.sty`, epic/eepic. Never use TikZ. Measure the
+  geometry on the scan (`segments.py`), overlay the result and record the
+  alignment for each figure. Check every number in tables, charts and
+  timing diagrams against a 300 dpi image.
+- Keep code listings exact to the character, in the original's font and
+  spacing. Diff them against held source where it exists (pimos.tar.Z,
+  vpim.tar.Z, KLIC, cal-esp).
+- Use a cropped scan only for photographs and handwriting, and mark it in
+  `doc.json` and the manifest.
+
+## How to read the checker
+
+On a pure text page, "lines yes, page yes" means every scan line was found
+at its place (MATCH, or POS within a few points), with the same first and
+last line. The remaining MISS and EXTRA pairs are mostly page numbers or
+short lines that Vision split. TEXT on figure and table pages is usually
+Vision misreading labels (µ, П, |). The final verdict for each page is
+written by hand in `doc.json` (`page_verdicts`) after reading
+`lines_pN.tsv` and the overlay.

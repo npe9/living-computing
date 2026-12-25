@@ -1,0 +1,24 @@
+# Batch plan for retypesetting the held PIM/m and PSI-III TR/TMs (see README.md).
+# Rate measured on the TM-0862 pilot: 16 pages in about 28 h wall clock (2026-12-24 12:37 to 2026-12-25 16:41 UTC),
+# including building the pipeline, the era format and the checker. Excluding tool building, about 1 h/page for an
+# English LaTeX paper with redrawn figures. Japanese and word-processor originals are NOT measured yet (no such
+# pilot finished): 1.5 h/page is a guess. Estimates below are agent hours.
+priority	doc	source	pages	kind	planned_tool	est_hours	status
+1	TM-0862	lit/trtm/tm0862.pdf	16	LaTeX 2.09 article 12pt + ICOT cover	latex209 + plaintex cover	(28 measured)	checked
+2	TR-0733	lit/trtm/tr0733.pdf	6	Mitsubishi Denki Giho phototypeset Japanese, 2 columns	ptex (Mincho/Gothic), absolute line placement	9	not started
+3	TM-0858	lit/trtm/tm0858.pdf	2	word processor, fixed pitch, 2 columns; pasted-up figures, 1 photo	plaintex, Courier (pcrr8r), picture env; photo as marked crop	4	not started
+4	TM-0857	lit/trtm/tm0857.pdf	2	ICOT cover for TM-0857/0858 + Japanese word-processor page	plaintex cover + ptex	3	not started
+5	TR-0564	tr/TR-0564.pdf	8	Japanese, 2 columns, probably jLaTeX	ptex / platex209 fallback	12	not started
+6	TM-1074	tm/TM-1074.pdf	25	Japanese word processor, fixed pitch	ptex, fixed-pitch Mincho grid	38	not started
+7	TR-0659	tr0659.pdf	10	LaTeX CM, English	latex209	10	not started
+8	TR-0742	tr/TR-0742.pdf	12	English (Architecture and Implementation of PIM/m)	to classify	12	not started
+9	TR-0799	tr/TR-0799.pdf	24	English (A VLSI Chip Set for a Large Scale Parallel Inference Machine)	to classify	24	not started
+10	TM-1159	tm/TM-1159.pdf	5	English (VLSI chip set, short)	to classify	5	not started
+11	TM-0850	lit/trtm/tm0850.pdf	2	Japanese (PIM/m PE architecture, convention paper)	ptex	3	not started
+12	TM-1021	lit/trtm/tm1021.pdf	2	Japanese (PIM/m FEP GC)	ptex	3	not started
+13	TM-1022	lit/trtm/tm1022.pdf	2	Japanese (PIM/m FEP performance)	ptex	3	not started
+14	TM-1213	lit/trtm/tm1213.pdf	2	Japanese (PIM/m maintenance architecture and CSP)	ptex	3	not started
+15	TM-0798	lit/trtm/tm0798.pdf	2	Japanese (KL1 GC with MRB)	ptex	3	not started
+16	TM-0918	lit/trtm/tm0918.pdf	2	Japanese (KL1 stream merge)	ptex	3	not started
+17	TM-0859	lit/trtm/tm0859.pdf	9	Japanese (PSI-II memory architecture)	ptex	14	not started
+# total remaining: 115 pages, about 149 agent hours at the rates above
