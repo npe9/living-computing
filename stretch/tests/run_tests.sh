@@ -18389,6 +18389,14 @@ if [ "${DTIC_LONG:-0}" = 1 ]; then
 fi
 rm -f "$BSV_DIR"/StretchDtic*Tb.bsv
 
+# THE 1401 SUPPORT PROGRAMS of the 7030 system, RECONSTRUCTED (docs/p1401.md):
+# Tape Labeling, SPI I and II, SPO, Symbolic Update, as executable
+# specifications in strap/p1401/, against C22-6728-1 pp.224-228, 250-259 and
+# C22-6678-1 pp.11, 39-40.  Pure Python, under a second.  The run of IBM's MCP
+# from a tape they make (--mcp) is on the functional emulator only and is not
+# here: the model reads a tape mark as data.  INJECTION RECORD: the header.
+run "1401 programs: the tapes, paper and cards of the five specifications" python3 check_p1401.py
+
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --
 rm -f "$BSV_DIR"/StretchProblem*Tb.bsv "$BSV_DIR"/StretchFigure*Tb.bsv "$BSV_DIR"/StretchXwRefillTb.bsv "$BSV_DIR"/StretchIoReaderPrinterTb.bsv "$BSV_DIR"/StretchIoTapeTb.bsv "$BSV_DIR"/StretchIoDiskTb.bsv "$BSV_DIR"/StretchXmitTb.bsv "$BSV_DIR"/StretchLvsTb.bsv "$BSV_DIR"/StretchIboxWenTb.bsv "$BSV_DIR"/StretchIboxCbTb.bsv "$BSV_DIR"/StretchIboxCbrTb.bsv "$BSV_DIR"/StretchLoaderDeckTb.bsv "$BSV_DIR"/StretchLoaderRelTb.bsv "$BSV_DIR"/StretchLoaderFortTb.bsv "$BSV_DIR"/StretchLoaderBssTb.bsv "$BSV_DIR"/StretchLoaderOctalTb.bsv
