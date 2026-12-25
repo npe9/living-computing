@@ -23,6 +23,25 @@ accumulate.
 
 
 
+## SOFTWARE BRING-UP ON THE EMULATOR -- 2026-12-24, branch `stretch-software-up`; what is open
+
+STRAP II, the SMAC libraries, a host-side FORTRAN IV compiler, its runtime
+library, BSS, and FORTRAN jobs under MCP. What passed on the model:
+`docs/bluespec_runs_2026-12-24.md`. Open, in order:
+
+1. The full suite on the branch, before any merge.
+2. The model bugs IBM's own code decides: `docs/model_vs_manual.md` cases 1, 12
+   and 13, then the page-decided ones; and `StretchIO`'s REWIND (Reference Manual
+   printed p.132: not ready, then ready with a channel signal), which MCP needs
+   (`docs/fortran_jobs.md`).
+3. STRAP II: the relocation pseudo-ops, which FORTRAN's output needs, then the
+   listing (`docs/strap2_7030_pass2.md`, "Next step"); then STRAP II as a job
+   under MCP in place of the host's.
+4. The FORTRAN phases as 7030 programs, and the LPC
+   (`docs/fortran4_compiler.md`, "Not done").
+5. IMSCAT's open zeros and the later release's DOUBLE PRECISION
+   (`decks/dtic/README.md`).
+
 ## MCP'S OWN DISK FETCH SERVES THE GO JOB -- DONE (fidelity M-a), 2026-11-24
 
 `tests/check_bss_mcp_go.py` no longer stubs `$FETCH`. Every
