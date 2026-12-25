@@ -94,6 +94,10 @@ interface SStage;
   method Action redo;                   // R / S again from the bundle (when done)
   method Action abort;                  // drop the bundle (takes effect the next cycle)
   method ActionValue#(Tuple2#(SRes, SLoad)) resp;
+  // F5 pipeline third step (f5_pipeline.md row 21): the held set-up as an
+  // offer to E's eop word, while it is done, with nothing it read written
+  // since and no stop (cur: the instruction E runs); else why not (Offer.why)
+  method Offer offerFor(Bit#(32) cur);
 endinterface
 
 // SWait: a read is out to the CU; its answer lands in `got`, then `cont`
@@ -626,6 +630,11 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
   method ActionValue#(Tuple2#(SRes, SLoad)) resp if (st == SDone && !abortReq);
     st <= SIdle; cellW[0] <= Invalid;
     return tuple2(SRes { start: start, stop: stop, idx: idx }, ld);
+  endmethod
+  method Offer offerFor(Bit#(32) cur);
+    Bit#(4) why = st == SIdle || abortReq ? 1 : st != SDone ? 2 : hz[0] ? 3 : hzI[0] ? 4 : stop != 0 ? 5 : 0;
+    return Offer { why: why, l: ld, start: start, cur: cur, npc: pc,
+                   wA: wA[0], wR: wR[0], ma: ma[0], mn: mn[0] };
   endmethod
 endmodule
 

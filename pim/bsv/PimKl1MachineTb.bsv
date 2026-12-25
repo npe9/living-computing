@@ -38,8 +38,12 @@ Bit#(32) eventBits = 'h00980000;            // pstr bits 19 (net), 20 (packet), 
 // 4 of them after pipeline_cancel, 5 flows with pipeline_cancel; F5 pipeline
 // second step: 6 R / S redone (the interlock: a register or cell it read
 // written by E after), 7 R / S begun while E ran, 8 R / S dropped (another
-// address, or its cells written), 9 cycles R / S waited on rf_lock
-typedef 10 NBench;
+// address, or its cells written), 9 cycles R / S waited on rf_lock; F5
+// pipeline third step (row 21), an eop word with no offer: 10 R / S holds no
+// bundle and D none ready, 11 R / S still working, 12 its result stale (the
+// interlock), 13 its bundle's cells written, 14 an S-stage stop, 15 the limit
+// or the idle cell, 16 R / S holds no bundle but D has one ready
+typedef 17 NBench;
 
 (* synthesize *)
 module mkPimKl1MachineTb(Empty);
@@ -171,6 +175,50 @@ module mkPimKl1MachineTb(Empty);
   endrule
   rule lockWait (st == MRun && !ss.busy && ds.ready && pu.rfLocked);
     bc[9] <= bc[9] + 1;
+  endrule
+
+  // F5 pipeline third step (f5_pipeline.md row 21): the set-up R / S holds
+  // offered to E each cycle, for an eop word to take in its own cycle; not
+  // when the next instruction would be the count asked for (the driver's
+  // limit) or at the idle cell (the idle test, which reads what the eop word
+  // may write): those keep the end rule.  Traced runs step a word: no offer
+  rule offerS (st == MRun && !trace);
+    Offer o = ss.offerFor(pc);
+    if (o.why == 0 && (count + 1 == limit || ss.bpc == idleCell)) o.why = 6;
+    if (o.why == 1 && ds.ready) o.why = 7;
+    pu.offer(o);
+  endrule
+  // an eop word that took no offer ends its run: the end rule's work in its
+  // own cycle (row 21; was the run rule, on the record, the cycle after)
+  rule endNow (st == MRun &&& pu.ended matches tagged Valid .e);
+    words <= words + zeroExtend(e.words);
+    if (e.cancelled) bc[5] <= bc[5] + 1;
+    if (!e.stkEmpty) event_(EvPending, 0, e.upc);
+    else if (e.r04 == pv('h26, pc + 1) || e.r04.k == KVal) begin
+      pc <= e.r04 == pv('h26, pc + 1) ? pc + 1 : e.wr4 ? e.r04.v - 1 : e.r04.v;
+      count <= count + 1;
+      pu_io_kind(zeroExtend(idx));
+      st <= MFetch;
+    end
+    else event_(EvNpc, 0, e.upc);
+  endrule
+  // why an eop word had no offer (the census; Offer.why 1-7 to counts 10-16)
+  rule eopWhy (pu.eopNoOffer matches tagged Valid .y &&& y != 0 &&& y != 15);
+    for (Integer i = 1; i <= 7; i = i + 1)        // static indices: a dynamic one conflicts with tick
+      if (y == fromInteger(i)) bc[9 + i] <= bc[9 + i] + 1;
+  endrule
+  // the eop word took it: the end rule's bookkeeping (the count, the
+  // decode entry's kind, the words, pipeline_cancel) and the next
+  // instruction's, in the same cycle; E runs on
+  rule chainEnd (st == MRun &&& pu.chained matches tagged Valid .c);
+    match {.r, .l} <- ss.resp;
+    words <= words + zeroExtend(c.words);
+    if (c.cancelled) bc[5] <= bc[5] + 1;
+    count <= count + 1;
+    pu_io_kind(zeroExtend(idx));
+    idx <= r.idx;
+    pc <= ss.bpc;
+    redirected <= False;
   endrule
 
   // E starts: the held set-up into E as F fetches the entry (the PU runs the

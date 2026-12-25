@@ -74,6 +74,12 @@ PIPE2_SEEN = dict(date='2026-12-24', i_hit=503805396, i_miss=8241897, stall=4970
                   bluesim=2373741739, e_cycles=1412075105, read_stall=286085429, queue_stall=31469673,
                   d_wait=418707992, rs=342732227, s_ahead=193981357, s_redo=23714191, s_drop=31071079,
                   s_lockwait=3944)
+# the third step (the instruction boundary, readme/f5_pipeline.md row 21), counted run 2026-12-25
+PIPE3_SEEN = dict(date='2026-12-25', i_hit=503635693, i_miss=8241817, stall=497062860, waited=484906123,
+                  bluesim=2284001637, e_cycles=1414633632, read_stall=286226144, queue_stall=33887485,
+                  d_wait=416826374, rs=452541631, chain=16467411, runs=200226415, no_offer=160399832,
+                  npc=13115538, own_write=10243634, s_ahead=189590805, s_redo=23438653, s_drop=31057234,
+                  s_lockwait=14034)
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
@@ -86,11 +92,17 @@ CU_BOUNDED = {'first': dict(i_miss=1878, d_read_miss=1837, d_read_stack_part=3, 
                             # cycles fall
                             p_cycles=251016, p_stall_read=61023, b_fetch=31541, b_setup=16931, b_refetch=1179,
                             b_s_redo=813, b_s_ahead=9295, b_s_drop=1631),
+              # re-pinned 2026-12-25 for the third step (the instruction boundary, row 21):
+              # the first stretch is traced (a word a step, no eop chain): unchanged; the
+              # last: no end record (b_run = p_cycles), 3004 eop words take S's set-up, E
+              # ends sooner so R / S and D are less hidden (b_setup, b_fetch up), the
+              # interlock's counts move with the earlier starts
               'last': dict(i_miss=7312, d_read_miss=5624, d_read_stack_part=2, d_write_miss=892,
-                           d_write_stack_noload=199, store_back=2598, stall_cycles=232529, wait_cycles=227920,
-                           bluesim=606756,
-                           p_cycles=412538, p_stall_read=123647, b_fetch=110356, b_setup=57447, b_refetch=3896,
-                           b_refetch_cancel=2108, b_cancel=2263, b_s_redo=2821, b_s_ahead=23759, b_s_drop=4647)}
+                           d_write_stack_noload=199, store_back=2598, stall_cycles=232529, wait_cycles=228179,
+                           bluesim=594586,
+                           p_cycles=412786, p_stall_read=123701, b_fetch=112319, b_setup=69481, b_refetch=3896,
+                           b_refetch_cancel=2108, b_cancel=2263, b_s_redo=2743, b_s_ahead=23098, b_s_drop=4620,
+                           b_run=412786, p_chain=3004, p_chain_nooffer=20496, p_chain_npc=1906, p_chain_hz=1009)}
 
 
 def cu_pinned(which, c):
@@ -349,10 +361,19 @@ CUCNT = 0x26
 # F5 pipeline: PimKl1Pu.bsv's pipeline counts (count(i), NPipeCount), after the CU's
 PIPE_NAMES = ('p_cycles', 'p_words', 'p_stall_read', 'p_spare', 'p_reads', 'p_cond_test',
               'p_cond_prev', 'p_runs',
+              # F5 pipeline third step (readme/f5_pipeline.md row 21): eop words that took
+              # S's offer (the next entry fetched in their own cycle); those that did not:
+              # no offer, a read, another next address, a write R / S read, the micro stack
+              'p_chain', 'p_chain_nooffer', 'p_chain_read', 'p_chain_npc', 'p_chain_hz', 'p_chain_stk',
               'b_fetch', 'b_setup', 'b_run', 'b_refetch', 'b_refetch_cancel', 'b_cancel',
               # F5 pipeline second step (readme/f5_pipeline.md row 16): R / S redone by the
               # interlock, begun while E ran, dropped, cycles held by rf_lock
-              'b_s_redo', 'b_s_ahead', 'b_s_drop', 'b_s_lockwait')
+              'b_s_redo', 'b_s_ahead', 'b_s_drop', 'b_s_lockwait',
+              # third step: an eop word with no offer: R / S holds no bundle (D none ready), is
+              # still working, its result is stale, its bundle's cells written, an S stop, the
+              # limit / idle cell, R / S holds no bundle but D has one ready
+              'b_eop_nos', 'b_eop_working', 'b_eop_hz', 'b_eop_stale', 'b_eop_stop', 'b_eop_other',
+              'b_eop_nos_dready')
 
 
 def cu_add(a, b):
@@ -391,7 +412,15 @@ def pipe_text(c):
                 c.get('b_fetch', 0), c.get('b_setup', 0), c.get('b_run', 0), c.get('b_refetch', 0),
                 c.get('b_refetch_cancel', 0), c.get('b_cancel', 0))
             + '; R / S while E ran: %d begun, %d redone (interlock), %d dropped; %d cycles held by rf_lock' % (
-                c.get('b_s_ahead', 0), c.get('b_s_redo', 0), c.get('b_s_drop', 0), c.get('b_s_lockwait', 0)))
+                c.get('b_s_ahead', 0), c.get('b_s_redo', 0), c.get('b_s_drop', 0), c.get('b_s_lockwait', 0))
+            + '; eop words: %d took S\'s offer; not: %d no offer, %d a read, %d another next address,'
+            ' %d a write R / S read, %d the micro stack' % (
+                c.get('p_chain', 0), c.get('p_chain_nooffer', 0), c.get('p_chain_read', 0),
+                c.get('p_chain_npc', 0), c.get('p_chain_hz', 0), c.get('p_chain_stk', 0))
+            + ' (no offer: %d R / S empty and D not ready, %d R / S empty and D ready, %d working, %d stale,'
+            ' %d cells written, %d a stop, %d limit or idle)' % (
+                c.get('b_eop_nos', 0), c.get('b_eop_nos_dready', 0), c.get('b_eop_working', 0),
+                c.get('b_eop_hz', 0), c.get('b_eop_stale', 0), c.get('b_eop_stop', 0), c.get('b_eop_other', 0)))
 
 
 TIMEOUT = [None]        # seconds a machine may live (f5_inject: an injected flow may never end)

@@ -26,9 +26,12 @@ E runs the flow by itself (`run`); traced runs step a word (`exec`) so that
 every record comes back.
 
 Since the second step (2026-12-24, below): R and S overlap E, with the
-interlock of row 16. Not yet as the documents describe (open, below): R and
-S are one module; the boundary still costs two cycles an instruction (E's
-end record, and F's fetch of the entry in a cycle of its own).
+interlock of row 16. Since the third step (2026-12-24, row 21): the eop word
+fetches the next instruction's entry in its own cycle when S has the set-up,
+and otherwise the run ends in the eop word's cycle (no end record the cycle
+after). Not yet as the documents describe (open, below): R and S are one
+module with one bundle, so R / S of the next instruction begins only when E
+starts the one before, and is not done at the eop of a short flow.
 
 ## The rows
 
@@ -54,6 +57,7 @@ end record, and F's fetch of the entry in a cycle of its own).
 | 18 | The CU's ports | E's D-port requests, R / S's reads (since the second step, its own port) and D's I-port reads queue apart; one served a cycle: E's first, then R / S's, then I | OURS; the D port first kept by the owner's decision of 2026-12-24 ("do recommended") | Harvard ports CITED for PSI-III (thesis pp. 123, 142); one access a cycle is the CU model's. E's requests made before an R / S read are served before it, so R / S sees E's earlier writes (rule 16 (c) covers the later ones) |
 | 19 | Rf_lock, deref_lock, f_jump | rf_lock holds R / S back (row 16 (b), since the second step); deref_lock and f_jump recorded only (no effect; the KL1 store has no deref_lock word) | as `pu.py`, but rf_lock: INFERENCE | rassy names (HELD-SOURCE) |
 | 20 | A device write (the driver's, at GO) over a cell in D's bundle | the CU drops the I line, and since the second step D is told too (`snoopDev` calls `ds.snoop`) | OURS | done as the owner decided 2026-12-24. D holds nothing at GO: `flushReq` clears D (and drops R / S's bundle) at every event, before the driver writes, so the call changes no run today and no injection can show it; it keeps D right if an event ever leaves a bundle in place. The CU's whole-boot count shows 4,032 I lines dropped by device writes |
+| 21 | The instruction boundary (eop) | since the third step (2026-12-24): a free run's eop word (JMPF 1, EM bit 3 and bit 2 clear: the sequencer's kind 4, 'end') takes the next instruction's set-up from S in its own cycle (`offerS`, `Offer`): F fetches the entry in the eop word's cycle and E runs its first word the next; the set-up goes into E over the eop word's own writes (`doChain`, as `sLoad` did after the end). Taken only when (a) the next address (`routine_check.held_npc` on R04 after the eop word, one past it when the word wrote R04) is the bundle's; (b) the eop word writes no register or cell R / S read nor the bundle's two cells (row 16 (a), (c), (d), checked for the eop word's own cycle, which `track` sees only after); (c) the eop word reads no memory; (d) the micro stack is empty after it; (e) S's result is done, not stale, with no S stop; (f) the next instruction is not the driver's limit nor the idle cell. Otherwise the run ends in the eop word's cycle (`endNow`: the end rule's work then, not on a record the cycle after) and E starts the cycle after S is done (`fetchGo` / `setup`, as before) | the mechanism CITED: M92 p. 428 (the second cycle "generates the jump address and fetches the microinstruction"); the eop word HELD-SOURCE: rassy's special_jump/8 (@30ec), keyed on EM3, prints 'eop' / 'return' for its arms (`pu.py` J1_CNDF_WORDS note), the sequencer's kind 4 = `mekbn.flow`'s 'end' (JMPF 1, EM bits 3 and 2 clear); supported by the thesis p. 113 / 117 (PSI-II JMPF "conditional eop", "eop / return selected by EM3"; `psi_microword.md` §2) and Fig. 3-25 (PSI-III JMPF); the entry CITED: M92 p. 428 (D's decode-table entry holds the routine's start address and the nano-code for the stages after) and thesis pp. 121, 125, 128 (A / R / S by nano-code; ODPF / MAF form the start address). (a), (b), (d), (e) INFERENCE: what the bench's end rule and boundary required, so the run's values are unchanged; (c) OURS (the hardware may let the read run under the next flow; the answer would land after the set-up); (f) OURS (the bench's events). No end record: INFERENCE (one microinstruction a cycle, M92 pp. 426, 428; TR-733 p. 4). Never reached on the boot, so no injection can show them: (c) (no eop word reads memory: 0 over the whole boot), (d) (0), the bundle's cells written (row 16 (d), 0); `b_run` = E cycles shows no run ended through the old record path |
 
 ## Counts
 
@@ -146,6 +150,72 @@ holds a bundle); D reads 195,086,649 / 13,478,330 (R / S's dropped and
 redone reads add 3.8 M); D writes 132,507,106 as before (128,921,561 hits / 3,585,545 misses: 3,281 more misses); CU busy 497,065,188
 (483,302,850 waited on).
 
+### The third step: the instruction boundary (2026-12-24 / 25)
+
+Row 21. The bounded check (`bsv/run_pu_machine.sh`, re-pinned in
+`f5_machine.CU_BOUNDED`; the first stretch is traced, a word a step, so no
+eop word takes an offer there and its pins are unchanged):
+
+| the last stretch (200,200,000 to the idle stop) | second step | third step |
+|---|---|---|
+| Bluesim cycles | 606,756 | 594,586 |
+| E (words and stalls; the run state now ends with E's last word) | 412,538 | 412,786 |
+| the end record (a cycle after E's last word, each run) | one a run (26,415 runs) | none (b_run = E) |
+| at D (with the start cycle when R / S was ready) | 110,356 | 112,319 |
+| in R / S (not hidden) | 57,447 | 69,481 |
+| eop words that took S's set-up | - | 3,004 of 26,415 |
+
+Why an eop word took no set-up, the last stretch (`p_chain_*`, `b_eop_*`):
+another next address 1,906 (a jump: the bundle is pc + 1's); the eop word
+writes what R / S read 1,009; no offer 20,496: R / S holds no bundle while D
+has one ready 9,558 (the bundle could not enter R / S before E began the
+instruction before: one R / S slot), R / S working 4,919, R / S empty and D
+not ready 3,317, an S-stage stop on the bundle 1,902 (a wrong-path cell,
+dropped later), stale 800; never a read on the eop word, never the micro
+stack. The 0-1,000,000 stretch (untraced, `--counted --to 1000000`): 85,167
+of 1,000,000 took the set-up; of the rest 444,366 R / S empty with D ready,
+239,954 working, 39,927 empty with D not ready, 72,792 another address,
+56,685 a stop, 31,642 an own write, 29,467 stale; 11,877,729 Bluesim cycles
+(the second step's code: 12,327,992).
+
+So the end record (0.183 a microinstruction) is gone, but most of it moves
+to R / S and D: E now reaches the eop sooner than R / S finishes. R / S
+begins the next instruction only when E starts the one before (one bundle,
+R and S in one module taking two cycles or more), so for a flow of one to
+three words it cannot be ready at the eop. The hardware's R and S are two
+one-cycle stages with their own latches (M92 p. 428; thesis p. 121): R of
+the next instruction runs while E runs the one before that. That is the
+open item "R and S as two modules", now the largest part of the boundary.
+
+The whole boot, `bsv/run_pu_machine.sh --counted --check` on 4286ceb4's
+Bluespec (unchanged since; run 2026-12-25, 6,165 s in the simulator): **PASS, equal to ref/pu
+at all 229 checkpoints and at the stop** (200,226,415 instructions,
+1,094,520,003 microinstructions, 219 kinds; the console ends `Good luck!`,
+`Shell>> `). **2,284,001,637 Bluesim cycles, 2.087 a microinstruction** (was
+2,373,741,739, 2.169).
+
+| A microinstruction's cycles, the whole boot | step 1 (39a13226) | step 2 (R / S overlap E) | step 3 (the boundary) |
+|---|---|---|---|
+| E: the word | 1.000 | 1.000 | 1.000 |
+| E: read stalls (row 8: the read wait, kept) | 0.255 | 0.261 | 0.262 |
+| E: CU queue stalls | 0.027 | 0.029 | 0.031 |
+| boundary: waiting for D (and the start cycle when R / S was ready) | 0.400 | 0.383 | 0.381 |
+| boundary: R and S not hidden (and the start cycle after them) | 0.591 | 0.313 | 0.413 |
+| boundary: E's end record | 0.183 | 0.183 | 0 |
+| **total** | **2.456** | **2.169** | **2.087** |
+
+Step 3's counts (the identity holds: Bluesim = E 1,414,633,632 + D
+416,826,374 + R / S 452,541,631): eop words that took S's set-up 16,467,411
+of 200,226,415 (8.2%); of the others, another next address 13,115,538, an
+own write to what R / S read 10,243,634, no offer 160,399,832 (R / S empty
+with D ready 84,334,317, R / S working 47,341,838, a stop on the bundle
+12,507,985, R / S empty and D not ready 10,634,733, stale 5,580,906, the
+idle cell 53); never a read on the eop word, never the micro stack. R and S
+begun while E ran 189,590,805, redone by the interlock 23,438,653, dropped
+31,057,234; held back by rf_lock 14,034 cycles. CU: I 503,635,693 hits /
+8,241,817 misses; D reads 195,073,595 / 13,478,266; D writes 128,921,565 /
+3,585,541; busy 497,062,860 (484,906,123 waited on).
+
 ## Injections
 
 `pypy3 ref/pu/f5_inject.py NAME ...`, each into a private copy. The value
@@ -187,6 +257,32 @@ timing ones are judged against the new pins. The new ones:
 | `pipe_rs_rflock_off` | timing: rule 16 (b) removed, R / S begins under rf_lock (rule (a) still holds the values) | caught by the pins, the first stretch (Bluesim 430,747 -> 430,749, b_s_redo 813 -> 814) |
 | `pipe_rs_after_e` | timing: no overlap (step 1's R / S after E) | caught by the pins, the first stretch (I misses 1,878 -> 1,766, ...) |
 
+**The third step (2026-12-25, on 8aa9511c with the re-pinned
+`CU_BOUNDED`, `--jobs 3`): 80 of 81 as expected.** (A first try without
+BLUESPECDIR in the environment had every stretch's simulator fail to start,
+which reads as "caught"; `f5_inject.py` now sets it as `run_pu_machine.sh`
+does.) The
+other, `npc_end_word_off`, NOT caught on the 52: its text was only in the
+bench's run rule, which free runs no longer reach (an eop word's end is
+`endNow`, or the PU's chain). The injection now edits all three places;
+re-run alone, caught as before, stretch 0 (instruction 1914). So 81 of 81;
+with the four for rule 21 (e) and (f) run after (two caught, two not caught
+and listed UNCAUGHT, below), 85 of 85. Every other injection caught or not caught as before; `pipe_d_drop_off`
+is now caught at instruction 18 (a decode-class stop; was a hang at 65), and
+the timing ones are judged against the new pins. The new ones:
+
+| Injection | What | Observed |
+|---|---|---|
+| `pipe_eop_own_write_off` | rule 21 (b) removed: the set-up taken though the eop word wrote what R / S read | caught, stretch 0 (instruction 59: R02 differs, an S-stage stop) |
+| `pipe_eop_any_npc` | rule 21 (a) removed: the set-up taken whatever the next address | caught, stretch 0 (instruction 23) |
+| `pipe_eop_r04_kept` | the set-up loaded but R04 left as the eop word had it (the load not over the word) | caught, stretch 0 (instruction 51) |
+| `pipe_eop_stale_offered` | rule 21 (e): the set-up offered though E wrote what R / S read since it read it | caught, stretch 0 (instruction 27) |
+| `pipe_eop_stop_offered` | rule 21 (e): the set-up offered though S stopped on the bundle | NOT caught on the 52, listed UNCAUGHT: every S stop in the boot is on a wrong-path bundle (one at the next address would end the run with an S-stage stop, which the boot never does), so (a) refuses it first |
+| `pipe_eop_past_limit` | rule 21 (f): offered when the next instruction is the driver's limit | caught, stretch 0 (the machine runs past the limit; killed after 180 s) |
+| `pipe_eop_idle_offered` | rule 21 (f): offered at the idle cell (its idle test skipped) | NOT caught on the 52, listed UNCAUGHT: no eop word finds the idle cell's bundle in R / S (the idle cell is entered by a jump, D fetches it again; its own eop jumps to itself while R / S holds the cell after it) |
+| `pipe_eop_chain_off` | timing: the eop word never takes the set-up | caught by the pins, the last stretch (Bluesim 594,586 -> 597,114, ...) |
+| `pipe_eop_end_late` | timing: the end record the cycle after the eop word (the second step's end) | caught by the pins, the last stretch (Bluesim 594,586 -> 601,593, ...) |
+
 The F5 and CU tables on the pipeline (step 1's run): the 44 F5 injections and
 the CU's 9 caught as before; `fama3_row_off`, `cu_timing_only`,
 `cu_i_stale_kept`, `cu_i_stale`, `cu_stack_part_off` and the control `none`
@@ -201,16 +297,32 @@ Decided 2026-12-24 (owner, "do recommended"): R and S overlap E (done, row
 16); the read wait kept (row 8); the D-port-first arbitration kept (row 18);
 `snoopDev` tells D (done, row 20).
 
-- The boundary's two cycles an instruction (0.366 a microinstruction over the
-  boot): E's end record and F's fetch of the entry in a cycle of its own.
-  The end word ("eop", thesis Fig. 3-25's branch kinds) could fetch the next
-  instruction's entry from S in its own cycle (M92 p. 428: the jump address
-  is formed and the word fetched in one cycle), which would remove both; not
-  modelled (the bench takes E's record, then starts the next flow). An owner
-  question: recommended next.
-- LKF (row 16): the nano-code's interlock field is not decoded; the model's
-  interlock is E's write itself. Decoding it (which RF entries, E, CP) would
-  let R / S wait on a flag instead of running again (23.7 M redone).
-- R and S as two modules.
+- The instruction boundary (row 21, done 2026-12-24 as the previous open
+  item recommended): the end record is gone, and the eop word fetches the
+  next entry in its own cycle when S has the set-up. What is left of the
+  boundary is R / S not hidden and D: see "The third step" for the census
+  of why an eop word found no set-up.
+- LKF (row 16): NOT decoded, a FINDING. The page image of p. 127 (PDF
+  67 right, read again 2026-12-25) gives the field's width (4 bits, Fig.
+  3-22) and its function only: the A stage holds an interlock flag for each
+  RF entry and for E and CP, and an instruction that updates them
+  interlocks through LKF; no code table (`psi_microword.md` §3: "No code
+  values are listed for any PSI-III field"). Four bits cannot be a mask
+  over 32 RF entries, E and CP, so the RF entry is presumably named by the
+  instruction's operand field and LKF says which kind (INFERENCE, not
+  used). The held KL1 entries' bits 43-40 take
+  the values 0, 2, 3, 4, 6, 7, 8, a, c (census in row 16). Reading the codes
+  from which registers the instructions happen to write would be fitting
+  usage, which the rules forbid; the model's interlock stays E's write
+  itself (R / S runs again, row 16 (a)).
+- R and S as two modules, each with its own latch (M92 p. 428; thesis p.
+  121): recommended next. After step 3 it is the largest part of the
+  boundary (R / S not hidden 0.413 a microinstruction): 84.3 M eop words
+  found R / S empty while D had the next bundle ready, and 47.3 M found it
+  still working, because the one R / S slot takes the next bundle only when
+  E starts the instruction before and needs two cycles or more. With R and
+  S apart (R of the instruction after next while S holds the next), the
+  eop word would find the set-up for short flows too. The interlock of row
+  16 would then watch two bundles.
 - rf_lock's state is not part of a checkpoint (a run started from one
   begins unlocked): timing only, no value.
