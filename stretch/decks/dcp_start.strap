@@ -1,15 +1,22 @@
 ! KA UA1, "DIAGNOSTIC CONTROL PROGRAM FOR 7030/7950 EDP SYSTEM BY J.C. HANNIGAN",
-! FEB 26,1962: THE START-UP, from EDCP1 to "read in diagnostic program", and what it
-! calls.  docs/ka_ua1_diagnostic_ctl_pgm.pdf; 24 of the listing's 134 pages.
+! FEB 26,1962: THE START-UP, from EDCP1 to "read in diagnostic program", and THE
+! SUPERVISION of a program in storage, with what they call.
+! docs/ka_ua1_diagnostic_ctl_pgm.pdf; 46 of the listing's 134 pages.
 ! IBM'S CODE, TRANSCRIBED (not reconstructed), 2026-12-25, from page images;
 ! tests/verify_dcp_start_listing.py compares every row of printed machine code
-! (959, 0 differ).
+! (1,640, 0 differ).
 !
 !   PDF pp.19-37    4000-5302    entries, control registers (ECTL1-4), equipment table
 !                                (EQAV1-12), F1/F1A: the three control halts, the search
 !                                for channels, storage size, channel numbers put in the
 !                                I/O instructions; tables for the AEC (Los Alamos),
 !                                Harvest, K1, K2 and K3-K5 machines; F1B's first page
+!   PDF pp.58-62    6604-7031    F1C sets a program up and starts it; F1E abandons it;
+!                                F2 makes its check sums
+!   PDF pp.63-71    7032-7760    F3 checks return points and check sums, F4 counts passes,
+!                                F5 ends the program
+!   PDF pp.72-75    7761-10237   F6 interruption table and routine
+!   PDF p.76        10237-10266  G1A-G1H loop and halt options
 !   PDF pp.77-82    10267-10701  G1J-G1L switch reading, G2A common halt, its display on
 !                                the operator's console, the halts' messages
 !   PDF p.94        12712-12746  G6, clearing the indicators
@@ -29,27 +36,14 @@
 !   * the control words 10607-10631 are CW on the page and XW here: this assembler's CW
 !     drops the bit address the page keeps.  10627 has a comma too many ("V" flagged by
 !     IBM's assembler: count 0, refill 1), kept.
-!   * SLC at 10267, 12712.4 and 13366, and END, are OURS: they stand for the pages
+!   * a channel, "32($X1)", is 16.0($X1); a field length left to
+!     STRAP (36 for $TC, 7 for $CA) is written out.
+!   * SLC at 6604.4, 12712.4 and 13366, and END, are OURS: they stand for the pages
 !     between.
 !   * %, lozenge, & and @ (comment) are written (, ), + and !.
 !
 ! ---- names of routines not transcribed, by address
 H4B     SYN, (8)14005.40
-F1F     SYN, (8)6712.0
-F2B     SYN, (8)6776.0
-F3A     SYN, (8)7032.0
-F3B     SYN, (8)7101.40
-F3C     SYN, (8)7123.40
-F3D     SYN, (8)7126.0
-F4A     SYN, (8)7641.0
-F5A     SYN, (8)7714.40
-F5B     SYN, (8)7734.40
-F5C     SYN, (8)7735.0
-G1A     SYN, (8)10237.40
-G1C     SYN, (8)10245.40
-G1F     SYN, (8)10253.40
-G1G     SYN, (8)10261.40
-G1H     SYN, (8)10265.40
 G3A     SYN, (8)10703.0
 G4      SYN, (8)10740.0
 G4B     SYN, (8)11065.0
@@ -71,10 +65,6 @@ H5A     SYN, (8)14151.40
 H6D     SYN, (8)14414.0
 H6B4    SYN, (8)14277.0
 H7A     SYN, (8)14460.0
-F1C     SYN, (8)6604.40
-F1C4    SYN, (8)6650.0
-F1CB    SYN, (8)6716.0
-F1E1    SYN, (8)6674.0
 F1B2    SYN, (8)6127.0
 F1B2A4  SYN, (8)6167.0
 F1B2A8  SYN, (8)6226.40
@@ -89,7 +79,6 @@ F1B1    SYN, (8)5302.40
 F1B1A1  SYN, (8)5306.40
 F1B1A2  SYN, (8)5313.0
 F1B1A3  SYN, (8)5327.0
-F6T     SYN, (8)7761.0
 H1AT    SYN, (8)13471.0
 H1BA    SYN, (8)13155.0
 H1C2    SYN, (8)13235.0
@@ -107,6 +96,24 @@ EQMEM   SYN, (8)4025.0
 MNTCTL  SYN, (8)4007.76
 ETAPCM  SYN, (8)4007.14
 EDPLOC  SYN, (8)4010.40
+H1C2A   SYN, (8)13241.40
+H3A3    SYN, (8)13717.0
+H6B     SYN, (8)14300.40
+H6B1    SYN, (8)14311.40
+H6B2    SYN, (8)14320.0
+H6BI    SYN, (8)14321.0
+G4AA    SYN, (8)11254.0
+G4AE    SYN, (8)12554.0
+G4AJ    SYN, (8)12567.0
+ACE     SYN, (8)4.0
+ACF     SYN, (8)5.0
+ACG     SYN, (8)6.0
+ACH     SYN, (8)7.0
+ADA     SYN, (8)10.0
+ADB     SYN, (8)11.0
+ADD     SYN, (8)13.0
+AIDNTA  SYN, (8)14.0
+EBMCON  SYN, (8)4006.04
 ! ---- PDF p.19
         SLC,(8)4000.0
         PUNID,KA UA1
@@ -235,7 +242,7 @@ ELUP1   BD,G1A
         BD,$                            ! ILLEGAL ENTRY LOCATION
 ELUP3   BD,G1C
         BD,$                            ! ILLEGAL ENTRY LOCATION
-ELUPE   BD,G1F
+ELUPE   BD,G1E
         BD,$                            ! ILLEGAL ENTRY LOCATION
 EHLTC   BD,G2A
 EHLTE   BD,G1G
@@ -1002,7 +1009,873 @@ F1B     BB,ECTL3+.04,F1A5A-1.0          ! GO TO SS HALT IF SS SELECTION
         V+,$X2,$X1
         SV,$X2,F1BD+.32
         B,F1B1A1                        ! GO READ C CARDS
-        SLC,(8)10267.0
+        SLC,(8)6604.40
+! ---- PDF p.58
+! PROGRAM IN, SET UP FOR OPERATION
+!
+F1C     Z,F4AD                          ! CLR PASS COUNTER
+        SIC,F4A5
+        B,F4A3                          ! GO DISPLAY PASS CNTR
+        LX,$X1,F1CA
+        T,$X1,F6T,0($X1)
+        SV,$X1,2.0                      ! SET INTERRUPT ADDRESS REGISTER
+!
+! SET UP MASK REGISTER
+        LV,$X1,EDPLOC
+        L(BU),ADD($X1)
+        ST(BU),12.0
+!
+        LI(BU,7,7),100
+        ST(BU,7,7),EXLUP
+        CNOP
+        BZB,ADA+.46($X1),$+5.0          ! IS THIS THE OPS CNSL PGM
+        BB1,ECTL2+.62,$+4.0             ! YES, IS OPS CNSL CTL AREA
+        BB1,ECTL3+.18,$+1.0             ! YES, XFER CTL TO MAINT CNSL
+        SIC,31.0
+        B,H1A1A
+        XW,F1CI4,(.48)F1CJ-F1CI4,0
+!
+! PRINT PROGRAM HEADING
+        BB,ECTL2+.38,$+3.0
+        TI,1,F1CB4,H1AH
+        SIC,H1C2A
+        B,H1C2
+        LX,$X2,AIDNTA($X1)
+        SX,$X2,F1C1
+        CNOP
+        BB1,ECTL3+.08,$+1.0
+        SIC,31.0
+        B,H1A1A2
+F1C1    XW,0,0,0
+!
+! SET UP DCP CONTROLS FOR PRINT
+        LX,$X1,F1CB1
+        LVI,$X1,F1CI1
+        BB,ECTL1,F1C2
+        V+I,$X1,.32
+        BB,ECTL1+.01,F1C2
+        V+I,$X1,.32
+F1C2    SX,$X1,F1CB1
+        LX,$X1,F1CB2
+        LVI,$X1,F1CI2
+        Z,$X2
+        LCI,$X2,5
+        BB,ECTL2+.07($X2),F1C3
+        V+I,$X1,.32
+        V+,$X2,H1V+1.0
+        CB,$X2,$-2.0
+F1C3    SX,$X1,F1CB2
+        LX,$X1,F1CB3
+        LVI,$X1,F1CI3
+        BB,ECTL2+.62,$+1.32
+        V+I,$X1,.32
+        SX,$X1,F1CB3
+        BB1,ECTL3+.08,$+1.0
+        CNOP
+        SIC,31.0
+        B,H1A1A2
+! ---- PDF p.59
+F1C4    XW,0,0,0
+!
+        Z,$X1                           ! SET TO CLEAR ALL CHANNELS
+        LCI,$X1,16.
+        BB,ECTL2.61,$+1.32              ! 16 CHAN SYSTEM
+        LCI,$X1,8.
+        REL(SEOP),16.0($X1)               ! LOW SPEED ONLY
+        CBH,$X1,$-1.
+! CLEAR INDICATOR REGISTER
+        SIC,31.0
+        B,G6A
+        SIC,F3A2B
+        B,F3A2A
+        BB1,ECTL3+.17,$+1.0
+!
+! IS A MANUAL INTERVENTION REQUESTED
+        Z,ESMI
+        LV,$X1,EDPLOC
+        LX,$X2,ADB($X1)
+        BXCZ,F1C9+1.0
+        SX,$X2,F1C9
+        CNOP
+        SIC,31.0
+        B,G3A                           ! GO TO MI ROUTINE
+F1C9    XW,0,0,0
+        L(BU,36),$TC
+        ST(BU,36),F1CJ                         ! SAVE CLOCK
+        B,ACE($X1)                      ! GO TO ACTIVATION ROUTINE IN DP
+!
+!
+!
+! ROUTINE TO CLEAR UNDESIRED BITS OF IX 15
+! AND INSURE SIC ON FULL WORD
+!
+F1D     SVA,$X15,$+.32
+        LVI,$X15,0.0
+        BZB,$X15+.18,$+1.32
+        V+I,$X15,.32
+F1D1    $B,0
+!
+!
+! DP DUMPED BY DCP DECISION
+F1E     SIC,F1E3
+        B,F1E2
+        B,F1B
+!
+! DP ABANDONED BY OPERATOR DECISION
+F1E1    SIC,F1E3
+        B,F1E2
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F1EI,48,0
+        B,F1B
+!
+F1E2    BZB,EBMCON,F1E3
+        TI,1,G2D+7.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        BBZ,EBMCON,$+1.0
+        LX,$X1,G4AA
+        BXVZ,F1E3
+        L(BU),F1EA
+        LX,$X1,G4AE
+        ST(BU),0($X1)
+! ---- PDF p.60
+        CNOP
+        SIC,31.0
+        B,H1A
+        XW,F1EI1,83,0
+        B,G4AA
+F1E3    $B,0
+!
+! ---- PDF p.61
+! ENTRY AFTER READ IN FROM IPL MODE
+!
+F1F     V-I,$X15,1.32
+        SV,$X15,EDPLOC
+        B,F1C
+!
+!
+        CNOP
+F1EA    B,F1E3
+        NOP
+!
+F1CA    XW,EINT,48,0                    ! TRANSMIT CW
+F1CB    XW,F1CI,14,F1CB1,4
+F1CB1   XW,F1CI1,4,F1CB2,4
+F1CB2   XW,F1CI2,4,F1CB3,4
+F1CB3   XW,F1CI3,4,0
+F1CB4   XW,F1CH,1,0
+F1CH    DD(BU,8),241,0,0,0,0,0,0,0
+F1CI1   (IQSZ)DD(BU,8,8),AUT Z
+        (IQSZ)DD(BU,8,8),MAI Z
+        (IQSZ)DD(BU,8,8),SUR Z
+F1CI2   (IQSZ)DD(BU,8,8), SCHZ
+        (IQSZ)DD(BU,8,8), SSHZ
+        (IQSZ)DD(BU,8,8), SSLZ
+        (IQSZ)DD(BU,8,8), SSCZ
+        (IQSZ)DD(BU,8,8), IPLZ
+        (IQSZ)DD(BU,8,8), SEQZ
+F1CI3   (IQSZ)DD(BU,8,8),  MCZ
+        (IQSZ)DD(BU,8,8),  OCZ
+F1CI    (IQSZ)DD(BU,8,8),  DCP1 MOD 0  Z
+F1CI4   (IQSZ)DD(BU),OPERATOR CONSOLE IS BEING TESTED. DCP Z
+        (IQSZ)DD(BU),TRANSFERRING CONTROL TO MAINTENANCE Z
+        (IQSZ)DD(BU),CONSOLE UNTIL TEST IS COMPLETED.Z
+F1CJ    DD(BU,36),0                     ! CLOCK STORAGE
+F1CJ1   (IQS*)DD(BU,,8),ELAPSED CLOCK STEPPINGS *
+F1CJ2   (IQS*)DD(BU,,8),000000000000*
+F1EI    (IQSZ)DD(BU,8,8),**PROGRAM IS BEING ABANDON BY OPERATOR Z
+        (IQSZ)DD(BU,8,8),DECISION.Z
+F1EI1   (IQSZ)DD(BU,8,8),THE FOLLOWING FAILURE PRINTS WERE OBTAINEDZ
+        (IQSZ)DD(BU,8,8), DURING MC PASSES BEFORE PGM ABANDONMENT.Z
+! ---- PDF p.62
+! CHECKSUM GENERATION ROUTINE
+!
+F2B     SIC,F2C1
+        B,F2C
+        Z,F3DC
+        LCI,$X5,199
+        T,$X5,F3DC,F3DC+1.0
+        LV,$X3,EDPLOC
+        LX,$X2,ACF($X3)
+        LV,$X4,0($X2)
+        SV,$X4,F3DA
+        Z,$X1
+        LR,$X1,$X2                      ! LOAD STARTING ADDRESS
+        SX,$X1,F3DB
+F2B1    SVA,$X2,$+2.0
+        LX,$X3,0.0($X2)
+        SX,$X3,F3DD($X1)
+        SC,$X3,F2B3
+        V-I,$X3,0.0
+        LC,$X2,$X3
+        Z,$L
+        Z,$R
+        +(BU,64,8),0.0($X2)
+        CB+,$X2,$-1.0
+        ST(BU,64,8),F3DC($X1)
+        LV,$X2,F2B3
+        BXVZ,F2B2                       ! CHECK GENERATION COMPLETE
+        V+I,$X1,1.0
+        B,F2B1
+!
+! SET UP FOR PASS ID PRINT
+F2B2    TI,2,F4AA,F4AB
+        Z,F4AD
+        BB1,ECTL3+.10,$+1.0             ! SET BIT FOR PRINT OF PASS IDENT
+        B,F3D3
+!
+! CHECK FOR SAVE OF MUL REG,K2 + ABOVE
+F2C     TI,9,7.0,FA1
+        SVA,$X15,$+.32
+        LVI,$X15,0.0
+        TI,16,16.0,FA1+9.0
+F2C1    $B,0
+!
+! CHECK FOR RESTORE OF MUL R,K2 + ABOVE
+F2D     L(BU,3,3),ECTL2
+        L(BU,20,8),FA1+4.0,44
+        SIC,G6A5
+        B,G6A1
+        TI,9,FA1,7.0
+        TI,16,FA1+9.0,16.0
+F2D1    $B,0
+F2B3    XW,0.0,0,0
+! ---- PDF p.63
+! ENTRY FROM DP TEST BLOCK
+!
+F3A     SIC,F2C1
+        B,F2C
+        BZB,EBMCON,F3A3                 ! BRANCH IF MARGINS OFF
+        LX,$X1,G4AA
+        BXVZ,F3B1                       ! BRANCH IF NO ERROR
+!
+! ERROR INDICATED, GO TO MC OFF HALT
+! CHECK CONTINUITY
+F3A1    KV,$X15,F3DA
+        BXE,F3A1A
+        BZB,$X15+.18,$+2.32
+        V+I,$X15,.32
+        KV,$X15,F3DA
+        BXE,F3A1A
+        LV,$X1,EDPLOC
+        BB,ADA+.25($X1),F3A1A           ! BYPASS BIT SET
+        SIC,F3D1A
+        B,F3D1                          ! GO TO PRINT FAILURE
+F3A1A   TI,1,G2D+7.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+!
+! MARGINS ARE OFF
+        BBZ,EBMCON,$+1.0
+        LX,$X1,G4AA
+        BXVZ,F3A2
+        LX,$X1,G4AE
+        L(BU),F3AA
+        ST(BU),0($X1)
+        B,G4AA
+!
+! CLEAR STORAGE OF REQUESTS
+F3A2    SIC,F3A2B
+        B,F3A2A
+        L(BU),ETINT
+        BRZ,F3A2A-.32
+        CNOP
+        SIC,31.0
+        B,H3A3
+        XW,ETINT,48,0
+        XW,F3AI,39,0
+        B,F3A5
+!
+F3A2A   Z,G4AA
+        LCI,$X1,(8)1312
+        T,$X1,G4AA,G4AA+1.0
+        TI,4,G4AJ,G4AE
+F3A2B   $B,0
+! ---- PDF p.64
+! A RELIABILITY PASS OR
+! UNCONTROLLED MARGINAL PASS
+!
+! CHECK CONTINUITY
+F3A3    KV,$X15,F3DA
+        BXE,F3A4
+        BZB,$X15+.18,$+2.32
+        V+I,$X15,.32
+        KV,$X15,F3DA
+        BXE,F3A4
+        LV,$X1,EDPLOC
+        BB,ADA+.25($X1),F3A4
+        SIC,F3D1A
+        B,F3D1                          ! GO TO PRINT FAILURE
+!
+! CHECK FOR LOOP ON 1ST OR 2ND LEVEL OPTION
+F3A4    SIC,31.0
+        B,G1B
+        B,F3D4-1.
+        NOP                             ! LOOP
+        SIC,31.0
+        B,G1A
+        B,F3D4-1.
+        NOP                             ! LOOP
+!
+! PREPARE TO RETURN TO DP ANALYSIS BLOCK
+F3A5    SIC,F2D1
+        B,F2D
+        LV,$X15,EDPLOC
+        LV,$X15,ACG($X15)
+        KVI,$X15,(8)20000.0
+        BXL,F4A
+        B,0($X15)                       ! RETURN TO ANALYSIS BLOCK
+! ---- PDF p.65
+! ENTRY FROM DP TEST BLOCK WITH
+! SUCCESS
+F3B     SIC,F2C1
+        B,F2C
+        BZB,EBMCON,F3A3                 ! BRANCH IF MARGINS ARE OFF
+! CHECK CONTINUITY
+F3B1    LV,$X15,FA1+24.0
+        M+1(BU),F4AD                    ! STEP BINARY COUNTER FOR DISPLAY
+        KV,$X15,F3DA
+        BXE,F3B1A
+        BZB,$X15+.18,$+2.32
+        V+I,$X15,.32
+        KV,$X15,F3DA
+        BXE,F3B1A
+        LV,$X1,EDPLOC
+        BB,ADA+.25($X1),F3B1A
+        SIC,F3D1A
+        B,F3D1
+        B,F3A1A
+F3B1A   SIC,G1J1
+        B,G1J
+        BB,ESSS+.52,F3A1A               ! TERMINATE MC
+        B,$+1.32
+!
+! PREPARE TO RETURN TO START OF TEST BLOCK
+        BB1,ECTL3+.10,$+1.0             ! SET TO PRINT NEW PASS ID
+F3A6    SIC,F4A5
+        B,F4A3                          ! DISPLAY PASS COUNT
+        LV,$X3,EDPLOC                   ! START LOC OF DIAG PGM
+        LX,$X2,ACF($X3)
+        SC,$X2,F3DA
+        Z,$X1
+        LR,$X1,$X2
+        SX,$X1,F3DB
+        B,F3D3
+!
+!
+!
+! ENTRY FROM DP TEST BLOCK WITH
+! FAILURE
+F3C     SIC,F2C1
+        B,F2C
+        BZB,EBMCON,F3A3                 ! BRANCH IF MC OFF
+        B,F3A1
+! ---- PDF p.66
+! CHECKSUM AND CONTINUITY CHECK ROUTINE
+F3D     SIC,F2C1
+        B,F2C
+        KV,$X15,F3DA                    ! CHECK CONTINUITY
+        BXE,F3D3A                       ! GOOD
+        BZB,$X15+.18,$+2.32
+        V+I,$X15,.32
+        KV,$X15,F3DA
+        BXE,F3D3A
+        LV,$X5,EDPLOC
+        BB,ADA+.25($X5),$+2.0
+        SIC,F3D1A
+        B,F3D1
+        BB,EBMCON,$+5.0
+        SIC,31.0
+        B,G1B                           ! DO WE LOOP 2ND LEVEL
+        B,F3D4-1.
+        NOP                             ! LOOP
+        SIC,31.0
+        B,G1A                           ! DO WE LOOP 1ST LEVEL
+        B,F3D4-1.
+        NOP                             ! LOOP
+        LV,$X15,FA1+24.0
+        LCI,$X15,2                      ! IS CONTIN CHK RECOVERABLE
+        Z,$X6
+        LCI,$X6,100
+        KV,$X15,F3DD($X6)
+        BXE,F3D3B
+        CB+,$X6,$-1.0
+        CBH,$X15,$-2.32                 ! TRY AGAIN HALF LOC HIGHER
+        B,F3D1B                         ! PREPARE TO ABANDON PROGRAM
+!
+F3D3A   BB,EBMCON,F3D3
+        SIC,31.0
+        B,G1B
+        B,F3D4-1.
+        NOP                             ! LOOP
+        SIC,31.0
+        B,G1A                           ! DO WE LOOP 1ST LEVEL
+        B,F3D4-1.
+        NOP                             ! LOOP
+        B,F3D3
+! ---- PDF p.67
+! COMPUTE NEW RETURN POINT
+!
+F3D3B   LX,$X7,F3DD($X6)                ! SET UP F3DB
+        Z,$X3
+        SC,$X7,$X2
+        LR,$X3,$X2
+        V+I,$X6,1.0
+        SV,$X6,$X3
+        SX,$X3,F3DB
+F3D3    LX,$X1,F3DB                     ! CONTINUE
+        SR,$X1,$X2
+        LX,$X3,0.0($X2)
+        L(BU,18,8),$X1+.46
+        ST(BU,18,8),$+1.0
+        V-I,$X3,0.0
+        LC,$X2,$X3
+        Z,$L
+        Z,$R
+        +(BU,64,8),0.0($X2)
+        CB+,$X2,$-1.0
+        KF(BU),F3DC($X1)                ! CHECKSUM COMPARE
+        BZAE,F3D2                       ! GO PRINT CKSM FAILURE
+!
+!
+! PREPARE FOR NEXT CKSM-RETURN TO DP
+F3D5    LX,$X5,F3DB
+        SR,$X5,$X2
+        V+I,$X2,1.0
+        SVA,$X2,F3D4
+        LX,$X2,F3DD($X1)
+        SV,$X2,F3DA
+        SC,$X3,$X5
+        BXCZ,F3D4-1.                    ! LOOP
+        LR,$X1,$X5
+        V+I,$X1,1.0
+        SX,$X1,F3DB
+        SIC,F2D1
+        B,F2D
+F3D4    $B,0.0
+!
+F3DA    XW,0.0,0,0                      ! COMPARE WORD
+F3DB    XW,0.0,0,0                      ! STARTING ADDRESS OF NEXT ROUTINE
+FA1     DR(BU,64,8),(26)
+F3DC    DR(BU,64,8),(100)                 ! TABLE OF CHECKSUMS
+F3DD    DR(BU,64,8),(100)                 ! TABLE OF CKSM BLOCK CWS
+! ---- PDF p.68
+! PRINT OUT CONTINUITY FAILURE
+!
+F3D1    SV,$X15,H6B2
+        SIC,H6B1
+        B,H6B
+        TI,1,H6BI,F3DI
+        LV,$X15,F3DA
+        SV,$X15,H6B2
+        SIC,H6B1
+        B,H6B
+        CNOP
+        SIC,31.0
+        B,H1A1A2
+        XW,F3DI1,61,F3DC1,4
+F3D1A   $B,0
+        CNOP
+!
+F3D1B   SIC,31.0
+        B,G4B
+        B,$+1.0
+        NOP
+        B,$+2.0
+        NOP
+        XW,F3DI3,73,0
+        B,F1E
+!
+!
+!
+! PRINT CKSM FAILURE
+F3D2    SR,$X1,H6B2
+        CNOP
+        SIC,H6B1
+        B,H6B
+        SIC,31.0
+        B,G4B
+        B,$+1
+        NOP
+        B,F3D5
+        NOP
+        XW,F3DI4,68,F3DC4,4
+!
+F3AI    (IQSZ)DD(BU,8,8),INDICATOR REGISTER AFTER MARGINAL PASS.Z
+F3DI    XW,0,0,0
+F3DI1   (IQSZ)DD(BU,8,8),**A CONTINUITY FAILURE OCCURRED. Z
+        (IQSZ)DD(BU,8,8),PROGRAM RETURNED CONTROL AT Z
+F3DI2   (IQSZ)DD(BU,8,8),. SHOULD HAVE BEEN LOCATION Z
+F3DI3   (IQSZ)DD(BU,8,8),**CAN NOT RECOVER FROM CONTINUITY FAILURE.Z
+        (IQSZ)DD(BU,8,8), CONTINUE WILL ABANDON PROGRAM.Z
+F3DI4   (IQSZ)DD(BU,8,8),**A CHECKSUM FAILURE OCCURRED AT CHECKSUMZ
+        (IQSZ)DD(BU,8,8), BLOCK STARTING AT ADDRESS Z
+F3DI5   (IQSZ)DD(BU,8,8),. CONTINUING, USING PROGRAM AS IS.Z
+F3DC1   XW,F3DI,8,F3DC2,4
+F3DC2   XW,F3DI2,28,F3DC3,4
+F3DC3   XW,H6BI,8,0
+F3DC4   XW,H6BI,8,F3DC5,4
+F3DC5   XW,F3DI5,34,0
+! ---- PDF p.69
+! ENTRY FROM DP ANALYSIS BLOCK
+!
+F4A     SIC,F2C1
+        B,F2C
+        BBZ,ECTL3+.10,$+1.0             ! CLEAR ID PRINT
+        BB1,ECTL3,$+1.0                 ! SET 1ST PASS COMPLETED
+        Z,ETINT
+        BB,EBAUTO,F4A2                  ! AUTOTEST MODE
+        BB,ECTL3+.14,F4A1               ! LAST PASS AN MC PASS
+        BB,ECTL3+.16,F4A1+1.0           ! UNCONTROLLED MARGINS IN PROGRESS
+        M+1(BU),F4AD
+        M+1(DU,63,8),F4AB
+        LV,$X15,EDPLOC
+        L(BU,18),ADA+.28($X15)
+        K(BU),F4AD
+        BAH,F3A6-1.0                    ! MORE RELIABILITY PASSES
+        SIC,F3A2B
+        B,F3A2A
+        BZB,ECTL1+.05,F4A1              ! UNCONTROLLED MARGINS NOT REQUESTED
+        BZB1,ECTL3+.16,$+2.32           ! SET UNC MARGINS IN PROGRESS
+        B,$+1.32
+!
+! CHECK FOR MARGINAL PASSES
+F4A1    BZB,ECTL3+.15,F4A2              ! NON MC ONLY
+        SIC,G1J1
+        B,G1J
+        BB,ESSS+.51,F4A2                ! TERMINATE MARGINAL PASSES
+        BZBZ,ECTL3+.14,$+4.0
+        M+1(BU),F4AD
+        M+1(DU,63,8),F4AC
+        BB,ECTL3+.16,F3A6-1.0           ! UNCONTROLLED MARGINS IN PROGRESS
+        TI,1,G2D+6.0,G2D1
+        SIC,31.0
+        B,G2A+.32                       ! GO TO MC ON HALT
+        BB,ESSS+.51,F4A2                ! TERMINATE MARGINAL PASSES
+        BB1,EBMCON,$+1.0
+        BB1,ECTL3+.14,$+1.0
+        B,F3A6-1.0
+! ---- PDF p.70
+!
+! PREPARE FOR A REPEAT FUNCTION
+! RETURN TO DP TERMINATE BLOCK
+F4A2    TI,2,F4AA,F4AB
+        BBZ,ECTL3+.14,$+1.0
+        BBZ,ECTL3+.16,$+1.0             ! CLEAR UNC MARGIN BIT
+        SIC,F2D1
+        B,F2D
+        LV,$X15,EDPLOC
+        LX,$X15,ACH($X15)
+        B,0($X15)
+!
+! ROUTINE TO DISPLAY PASS COUNT
+F4A3    L(BU,18,8),F4AD+.46
+        BB,ECTL2+.62,F4A4
+        ST(BU),G2D1
+        SIC,G2A7
+        B,G2A6X
+        SIC,G2A9
+        B,G2A8
+        B,F4A5
+!
+F4A4    L(BU,18,8),$LB
+        KI(BU,18,8),(8)4000
+        BAH,F4A5
+        L(BU),F4AD
+        ST(BU,18,8),$LB
+F4A5    $B,0
+!
+! ---- PDF p.71
+! ENTRY FROM DP TERMINATE BLOCK
+! ENTRY FOR TERMINATING PROGRAM
+!
+F5A     B,F5A1                          ! BYPASS DURING OPERATIONS
+! C-CARD ENTRY
+        L(BU,36),$TC                           ! COMPUTE TIME ELAPSED
+        -,F1CJ
+        ST(BU,36),F1CJ                         ! STORE FOR PRINT
+        L(BU,64,8),F1CJ2                         ! GET BCD IMAGE
+        $CI0100(BU,24,3),-1,1           ! CLEAR NUMBERS
+        +(BU),$R,64                     ! DOUBLE IMAGE
+        C0111(BU,36,3),F1CJ,1
+        ST(BU),F1CJ2,32
+        ST(BU,32),F1CJ2+1.              ! STORE IN MESSAGE
+        CNOP
+        SIC,$X15
+        B,H1A1A2                        ! PRINT ELPSED TIME
+        XW,F1CJ1,(.48)F1CJ2.96-F1CJ1
+F5A1    SIC,$X15
+        B,H1A1A2                        ! PRINT PROG FINISHED
+        XW,F5CI1,21,0
+        SIC,G1J1
+        B,G1J
+        BB,ESSS+.59,F1C+.32             ! RERUN THIS PROGRAM
+        B,F1B
+!
+!
+!
+! ENTRY FOR REPEAT FUNCTION
+F5B     B,F3A6-1.0
+!
+!
+!
+! ENTRY TO TERMINATE PGM BY DP REQUEST
+!
+F5C     BZB,EBMCON,$+3.0
+        TI,1,G2D+7.0,G2D1
+        SIC,31.0
+        B,G2A+.32
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,F5CI,44,0
+        B,F5A                           ! DETERMINE IF LOOPING ON DP IS DESIRED
+F3AA    B,F3A2
+        CNOP
+F4AA    (8)DD(BU,8),140,140,140,140,140,140,140,142! RESET REG
+F4AB    DD(BU),0                        ! DECIMAL REL PASS COUNTER
+F4AC    DD(BU),0                        ! DECIMAL MC PASS COUNTER
+F4AD    DD(BU),0                        ! BINARY PASS COUNTER
+F4AE    DD(BU),0
+F5CI    (IQSZ)DD(BU,8,8),PROGRAM IS BEING ABANDON BY IT OWN DECISION.Z
+F5CI1   (IQSZ)DD(BU),    PROGRAM FINISHED.Z
+! ---- PDF p.72
+! MASTER INTERRUPT TABLE
+        CNOP
+F6T     SIC,F6AT
+        BD,F6A
+        SIC,F6AT+.32
+        BD,F6A
+        SIC,F6AT+1.0
+        BD,F6A
+        SIC,F6AT+1.32
+        BD,F6A
+        NOP
+        NOP                             ! TIME SIGNAL
+        SIC,F6AT+2.32
+        BD,F6A
+        SIC,F6AT+3.0
+        BD,F6A
+        SIC,F6AT+3.32
+        BD,F6A
+        SIC,F6AT+4.0
+        BD,F6A
+        SIC,F6AT+4.32
+        BD,F6A
+        SIC,F6AT+5.0
+        BD,F6A
+        SIC,F6AT+5.32
+        BD,F6A
+        SIC,F6AT+6.0
+        BD,F6A
+        NOP
+        NOP                             ! CHANNEL SIGNAL
+        SIC,F6AT+7.0
+        BD,F6A
+        SIC,F6AT+7.32
+        BD,F6A
+        SIC,F6AT+8.0
+        BD,F6A
+        SIC,F6AT+8.32
+        BD,F6A
+        SIC,F6AT+9.0
+        BD,F6A
+        SIC,F6AT+9.32
+        BD,F6A
+        SIC,F6AT+10.0
+        BD,F6A
+        SIC,F6AT+10.32
+        BD,F6A
+        SIC,F6AT+11.0
+        BD,F6A
+        SIC,F6AT+11.32
+        BD,F6A
+! ---- PDF p.73
+        SIC,F6AT+12.0
+        BD,F6A
+        SIC,F6AT+12.32
+        BD,F6A
+        SIC,F6AT+13.0
+        BD,F6A
+        SIC,F6AT+13.32
+        BD,F6A
+        SIC,F6AT+14.0
+        BD,F6A
+        SIC,F6AT+14.32
+        BD,F6A
+        SIC,F6AT+15.0
+        BD,F6A
+        SIC,F6AT+15.32
+        BD,F6A
+        SIC,F6AT+16.0
+        BD,F6A
+        SIC,F6AT+16.32
+        BD,F6A
+        SIC,F6AT+17.0
+        BD,F6A
+        SIC,F6AT+17.32
+        BD,F6A
+        SIC,F6AT+18.0
+        BD,F6A
+        SIC,F6AT+18.32
+        BD,F6A
+        SIC,F6AT+19.0
+        BD,F6A
+        SIC,F6AT+19.32
+        BD,F6A
+        SIC,F6AT+20.0
+        BD,F6A
+        SIC,F6AT+20.32
+        BD,F6A
+        SIC,F6AT+21.0
+        BD,F6A
+        SIC,F6AT+21.32
+        BD,F6A
+        SIC,F6AT+22.0
+        BD,F6A
+        SIC,F6AT+22.32
+        BD,F6A
+        SIC,F6AT+23.0
+        BD,F6A
+        SIC,F6AT+23.32
+        BD,F6A
+! ---- PDF p.74
+! INTERRUPT ROUTINE
+!
+F6A     TI,9,7.0,F6AB
+        TI,16,16.0,F6AB+9.0
+F6B     LX,$X2,F6BT1
+        L(BU,32),F6AT($X2)
+        BZRZ,F6C
+        CBH,$X2,F6B+.32
+F6B1    LCI,$X2,23
+        Z,F6AT
+        T,$X2,F6AT,F6AT+1.0
+        LV,$X15,F6CTE
+        SVA,$X15,F6C-.32
+        TI,9,F6AB,7.0
+        TI,16.0,F6AB+9.0,16.0
+        BE,$                            ! RETURN
+!
+F6C     L(BU,19),$X2,104
+        LV,$X3,$L                       ! SET IND ETINT
+        BB1,ETINT($X3),$+1.0
+        LV,$X5,F6AT($X2)
+        SV,$X5,F6CTE
+! IF INRT IND 6,7,8, SUB ONE
+        KVI,$X2,6.0
+        BXL,$+2.0
+        KVI,$X2,8.0
+        BXH,$+1.0
+        V-I,$X5,1.0                     ! REJECT INRT--GET CORRECT ADDR
+        SV,$X5,H6B2                     ! STORE SO IT CAN BE CODED
+        L(BU,24),$X2+.01,103
+        LV,$X3,$L                       ! OBTAIN BIT ADDRESS OF IMAGE
+        L(BU,32),F6CTB($X3)
+        CM0101(BU,32,8),F6CT2+1.16          ! SET UP IND IMAGE
+        SIC,H6B1
+        B,H6B
+        L(BU),H6BI
+        CM0101(BU,64,8),F6CT1+2.24
+        Z,$X11
+        LCI,$X11,8
+        L(BU,32),F6AT+3.($X11)
+        BZRZ,F6CX                       ! BR-I/O INTRT--GET CA
+        CBH,$X11,$-1.32
+        B,F6C1                          ! BR-NO I/O INTRT
+F6CX    L(BU,7),$CA
+        SIC,$X15
+        B,H6D                           ! CONVERT TO DECIMAL BCD
+        ST(BU,24),F6CT2A.80             ! INSERT IN IMAGE
+        TI,1,F6CT4B,F6CT4               ! CHANGE CW
+        CNOP
+F6C1    SIC,31.0
+        B,H1A                           ! PRINT IMAGE
+        XW,F6CT1,27,F6CT4
+        TI,1,F6CT4A,F6CT4               ! RESTORE CW
+        B,F6B1
+! ---- PDF p.75
+! CHECK FOR SAVE OF MUL REG,K2 + ABOVE
+F6D     L(BU,3,3),ECTL2
+        B,0($X15)
+!
+! CHECK FOR RESTORE OF MUL R,K2 + ABOVE
+F6E     L(BU,3,3),ECTL2
+        L(BU,20,8),F6AB+4.0,44
+        B,0($X15)
+        CNOP
+F6CTE   DD(BU,64,8),0
+F6A36   DD(BU,64,8),0.0
+F6AB    DR(BU,64,8),(26)
+F6AT    DR(BU,64,8),(24)
+F6BT1   XW,0,48,0
+F6CT1   (IQSZ)DD(BU,8,8),INTERRUPT LOCATION         Z
+F6CT2   (IQSZ)DD(BU,8,8),INDICATOR     Z
+F6CT2A  (IQS*)DD(BU,8,8), CHAN ADDR 00*
+F6CT3   DD(DU),0
+F6CT4   XW,F6CT2,14,0
+F6CT4A  XW,F6CT2,(.48)F6CT2A-F6CT2
+F6CT4B  XW,F6CT2,(.48)F6CT3-F6CT2
+F6CTB   (IQSZ)DD(BU,8,8), MK  IK  IJ  EK  TS Z
+        (IQSZ)DD(BU,8,8), CPU EKJUNRJ CBJEPGKZ
+        (IQSZ)DD(BU,8,8), UK  EE EOP  CS      OP Z
+        (IQSZ)DD(BU,8,8), AD  USA EXE DS  DF Z
+        (IQSQ)DD(BU), IF  LC  PF  ZD  IR Q
+        (IQSZ)DD(BU,8,8), LS  PSHXPFP XPO XPH XPLZ
+        (IQSQ)DD(BU), XPU ZM  RU  TF  UF Q
+        (IQSZ)DD(BU,8,8), VF  BTR DTR PG0 PG1 PG2Z
+        (IQSZ)DD(BU,64,8), PG3 PG4 PG5 PG6Z
+! ---- PDF p.76
+! ENTRIES TO GENERAL SSW CONTROL
+!
+G1A     SIC,G1J1
+        B,G1J                           ! LOOP 1 OPTION
+        BB,ESSS+.56,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1B     SIC,G1J1
+        B,G1J                           ! LOOP 2 OPTION
+        BB,ESSS+.57,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1C     SIC,G1J1
+        B,G1J                           ! LOOP 3 OPTION
+        BB,ESSS+.58,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1D     SIC,G1J1
+        B,G1J                           ! LOOP 4 OPTION
+        BB,ESSS+.59,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1E     SIC,G1J1
+        B,G1J                           ! LOOP ON ERROR
+        BB,ESSS+.60,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1F     SIC,G1J1
+        B,G1J                           ! 100 X LOOP
+        BB,ESSS+.61,$+1.32
+        B,1.0($X15)                     ! CONTINUE
+        B,0.0($X15)                     ! LOOP
+!
+G1G     SIC,G1J1
+        B,G1J                           ! ERROR HALT
+        BB,ESSS+.55,$+1.32              ! HALT REQUESTED
+        B,0.0($X15)                     ! NO, RETURN TO PROGRAM
+        TI,1,G2D+9.0,G2D1               ! YES, TRANSMIT ERROR HALT INDICATOR
+        B,G2A+.32                       ! GO TO COMMON HALT ROUTINE
+!
+G1H     SIC,G1J1
+        B,G1J                           ! ROUTINE TO REREAD SSW FROM DP
+        B,0.0($X15)                     ! RETURN
 ! ---- PDF p.77
 ! GENERAL ROUTINE FOR SSW READ
 !

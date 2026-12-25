@@ -11,7 +11,7 @@ are on the functional emulator (`emu/`); none has been made on the Bluespec mode
 | SSIP, JA UA1 | `ja_ua1_ssip.pdf` PDF pp.9-52 | `decks/ssip.strap` | 1,318, 0 differ | runs JB AF1C routines |
 | Loader and tape write, KA UL1 | `ka_ul1_load_and_tape_write_util.pdf` PDF pp.7-18 | `decks/ul1.strap` | 432, 0 differ | loads a punched deck, writes an IPL tape that runs |
 | Maintenance tape control, JA UC1A, and TP LD1, JA UD1A | `ja_uc1a_maintenance_tape.pdf` PDF pp.11-21 | `decks/uc1a.strap` | 450, 0 differ | makes a tape of SSIP and JB AF1C and runs them from it |
-| Diagnostic Control Program, KA UA1, start-up only | `ka_ua1_diagnostic_ctl_pgm.pdf` PDF pp.19-37, 77-82, 94, 106 | `decks/dcp_start.strap` | 959, 0 differ | starts, and stops where the card loader begins |
+| Diagnostic Control Program, KA UA1, 46 of 134 pages | `ka_ua1_diagnostic_ctl_pgm.pdf` PDF pp.19-37, 58-82, 94, 106 | `decks/dcp_start.strap` | 1,640, 0 differ | starts; supervises a program in storage; cannot yet read one or print |
 
 How the pages were read: rendered at 200 dpi (scans are 400), the text rows cut
 out of the double-spaced page, deskewed and stacked, two pages a picture, and read
@@ -156,9 +156,9 @@ ink, not read). Map, from the first rows of every page:
 | 24-37 | F1, F1A: control halts, equipment, storage size; F1B's first page | yes |
 | 38-46 | F1B1 read from cards | |
 | 47-57 | F1B2 read from tape, F1B7 schedule | |
-| 58-62 | F1C-F1F, F2: start a program, end of a program | |
-| 63-75 | F3-F6: errors, passes, termination, interruptions | |
-| 76 | G1A-G1H loops | |
+| 58-62 | F1C-F1F, F2: start or abandon a program, make its check sums | yes |
+| 63-75 | F3-F6: returns and check sums, passes, termination, interruptions | yes |
+| 76 | G1A-G1H loops | yes |
 | 77-82 | G1J-G1L switches, G2 halts | yes |
 | 83-93 | G3-G5: display, compare and store, memory compare | |
 | 94 | G6 indicators | yes |
@@ -169,7 +169,7 @@ ink, not read). Map, from the first rows of every page:
 Five names are undefined in IBM's own assembly (X6, F1BH2, F1BH3, F2BI5, H6BCON, PDF
 p.18); it gave them 16501-16505.
 
-**What runs.** The start-up, from EDCP1 to F1B1, 1,084 instructions, with the three C cards
+**What runs: the start-up**, from EDCP1 to F1B1, 1,084 instructions, with the three C cards
 of the write-up's example (by hand, PDF p.16) in 4160-4162. `tests/check_dcp_start.py`:
 
 * Without C cards it stops at the initial control halt, number 1 in the display.
@@ -184,8 +184,36 @@ of the write-up's example (by hand, PDF p.16) in 4160-4162. `tests/check_dcp_sta
 
     cd stretch/emu; ./with_emu.sh check_dcp_start.py
 
-Two observations about IBM's code. The reserved light is turned on for the maintenance
+**What runs: a program under it.** `tests/check_dcp_run.py` puts a two-block program of
+OURS in storage, in the form the listing asks for, and starts the DCP with IBM's bit for
+"bypass reading". The DCP sums its blocks, starts it, checks at each return that it came
+from the right place and that the next block is unchanged, counts three passes on the
+console's display, sends it to its last address and goes to read the next program. The
+lines it asks its print routines for:
+
+    TEST OF OURS
+     K1 MACHINE  DCP1 MOD 0  SUR  SSC  OC
+        PROGRAM FINISHED.
+
+and, with a fault planted in the program, "**A CHECKSUM FAILURE OCCURRED AT CHECKSUM BLOCK
+STARTING AT ADDRESS" 20020.0, "**A CONTINUITY FAILURE OCCURRED. PROGRAM RETURNED CONTROL
+AT" 20043.0 ". SHOULD HAVE BEEN LOCATION" 20026.0, "INTERRUPT LOCATION" 20024.4
+"INDICATOR  AD". The print routines H1, G4 and H6 are not transcribed: stand-ins note
+the control words they are given, and the check reads the characters those point at.
+
+    cd stretch/emu; ./with_emu.sh check_dcp_run.py
+
+**Next.** H1 (PDF pp.95-105) prints these lines; then F1B1 (pp.38-46), the card loader,
+for which the project's STRAP II punches the deck (section 2). With those the DCP
+needs no stand-in for reading a program from cards and running it. After them G4
+(pp.84-91) and H6 (within pp.109-128) for error messages. No diagnostic written for the DCP
+(heading words ACA-AIDNTB) is among the transcribed decks.
+
+Observations about IBM's code. The reserved light is turned on for the maintenance
 console and off for the operator's; the comments beside it say the opposite (5006.0-
 5010.0). And the shift that closes gaps in the channel lists (4746-4761) moves the seven
 channel bits only: a tape channel's unit bits stay behind, and its old place is not
-cleared, so a shifted channel is listed twice.
+cleared, so a shifted channel is listed twice. The
+interruption routine takes one word off the location "IF INRT IND 6,7,8" (the three
+input-output rejects) but compares 6.0 and 8.0 with an index that steps half a word an
+indicator (10056.4-10060.4): it does so for indicators 12 to 16 instead.

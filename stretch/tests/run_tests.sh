@@ -10635,14 +10635,20 @@ run "TP LD1 makes a maintenance tape; its control routine runs SSIP and JB AF1C 
 # FINDING line is expected (docs/model_vs_manual.md case 16; the stand-ins for cases
 # 14 and 17 are in the header).  Run on the functional emulator only as of 2026-12-25.
 # INJECTION RECORD: the test's end.
-run "KA UA1, the DCP's start-up, 24 pages of the listing (encoding)" python3 verify_dcp_start_listing.py
-# decks/dcp_start.strap: 959 rows, 0 differing.
+run "KA UA1, the DCP's start-up and supervision, 46 pages of the listing (encoding)" python3 verify_dcp_start_listing.py
+# decks/dcp_start.strap: 1,640 rows, 0 differing.
 run "KA UA1, the DCP starts: control halts, machine tables, storage size, channel probe" python3 check_dcp_start.py
 # IBM's code from EDCP1 to the card loader, with the C cards of the write-up's own
 # example, for five machines, and with channels 32-35 probed.  Runs of about 1,100 to
 # 1,700 instructions, and three of 100,000 to 200,000 (the halt's loop, two FINDINGs).
 # Two FINDING lines are expected (docs/model_vs_manual.md cases 9 and 18).  Run on
 # the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
+run "KA UA1, the DCP starts a program, supervises three passes, ends it" python3 check_dcp_run.py
+# IBM's F1C, F2-F6, G1 and G2 around a two-block program of OURS: headings, pass counts,
+# check-sum and continuity failures, an interruption.  The print routines are not
+# transcribed; stand-ins note what they are asked for.  Four runs of about 2,100 to
+# 2,600 instructions.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
 # supervisor.  Its listing is PDF pp.7-52, 1-up fanfold with NO printed
