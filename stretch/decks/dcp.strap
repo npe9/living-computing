@@ -1,9 +1,9 @@
 ! KA UA1, "DIAGNOSTIC CONTROL PROGRAM FOR 7030/7950 EDP SYSTEM BY J.C. HANNIGAN",
-! FEB 26,1962: listing PDF pp.19-128 of docs/ka_ua1_diagnostic_ctl_pgm.pdf, octal
-! 4000-14753; the control routines, the helpers and the print routines, WHOLE.
+! FEB 26,1962: listing PDF pp.19-154 of docs/ka_ua1_diagnostic_ctl_pgm.pdf, octal
+! 4000-16500, WHOLE but for the compool, pp.129-130 (dcp_maintenance_compool.strap).
 ! IBM'S CODE, TRANSCRIBED (not reconstructed), 2026-12-25, from page images;
 ! tests/verify_dcp_listing.py compares every row of printed machine code
-! (4,167, 0 differ).
+! (4,991, 0 differ).
 !
 !   PDF pp.19-37    4000-5302    entries, control registers (ECTL1-4), equipment table
 !                                (EQAV1-12), F1/F1A: the three control halts, the search
@@ -26,34 +26,42 @@
 !                                H5 register compare
 !   PDF pp.120-124  14223-14457  H6 headings, addresses, registers, decimal, pass number
 !   PDF pp.125-128  14460-14753  H7 panel dump
+!   PDF p.131       14754-14762  J1A enters and leaves the utility section, picks a routine
+!   PDF pp.132-138  14762-15354  J2A-J2H make a master tape from cards: end of file, caller,
+!                                DCP, one record a program, check sums; read it back; messages
+!   PDF p.139       15355-15430  J3A the DCP CALLER, which is written on the tape first and
+!                                works at 100
+!   PDF pp.140-149  15431-16207  update a master tape: schedule cards, the copy from master to
+!                                output with decks from the reader put in; messages, constants
+!   PDF pp.150-154  16210-16500  check sums, waits, duplicating a tape, tape positioning
 !
-! NOT IN THIS DECK: the compool, PDF pp.129-130 (dcp_maintenance_compool.strap), and the
-! utility section J, pp.131-152.  Names those pages define are given by SYN below from the
-! addresses these pages' own codes print.  Four of the SYNs, F1BH2, F1BH3 and H6BCON at
-! 16502, 16503 and 16505, and X6 (row 12601.4) at 16501, are names IBM's own assembly found
-! undefined; the addresses are the ones it gave them.
+! NOT IN THIS DECK: the compool, PDF pp.129-130 (dcp_maintenance_compool.strap).  Names it
+! defines are given by SYN below from the addresses these pages' own codes print.  Four of
+! the SYNs, F1BH2, F1BH3, F2BI5 and H6BCON at 16502-16505, and X6 (row 12601.4) at 16501,
+! are names IBM's own assembly found undefined; the addresses are the ones it gave them.
 !
 ! WHAT IS NOT AS PRINTED:
-!   * CRDRUN(SEOP) is CTL(SEOP) with code 56, and so HD 36, LD 37, ECC 57, SP 76, ODDNEC
-!     157, BS 176; SF is CM0101 and LF is C0011; "$CNSL" is 19.32: as the page's codes say.
+!   * CRDRUN(SEOP) is CTL(SEOP) with code 56, and so HD 36, LD 37, SP 76, ECC
+!     and ODDECC 57, WEF 117, ODDNEC 157, BS 176; SF is CM0101 and LF is C0011; "$CNSL" is 19.32: as the page's codes say.
 !   * a field length left to a symbol's DD, or to STRAP (24 for an immediate, 36 for $TC, 7
 !     for $CA), is written out; the comma that ends a statement with nothing after it goes.
-!   * (8)EDCP1+14000. is EDCP1+(8)14000.: IBM's radix applies to the number after the
-!     name (20000 is printed); this assembler's does not.  (.6)36 is written in octal.  An
+!   * (8)EDCP1+14000. is EDCP1+(8)14000., (8)J3DC1+1.50 the same: IBM's radix
+!     applies to the number after the name (20000 is printed); this assembler's does not.  (.6)36 is written in octal.  An
 !     integer where an address is meant, +(8)200000, is written with a point.
 !   * the control words 10607-10631 are CW on the page and XW here: this assembler's CW
 !     drops the bit address the page keeps.  10627 has a comma too many ("V" flagged by
 !     IBM's assembler: count 0, refill 1), kept.
 !   * a channel, "32($X1)", is 16.0($X1).
-!   * SLC at 4000, and END, are OURS.
+!   * SLC at 4000 is OURS.  IBM's last card is END,F1 (4374.00 printed at 16500.40); here
+!     END names EDCP1.
+!   * two rows of pp.139 and 143 and one of p.141 are corrected on the page by hand; the
+!     deck says at each row whether it follows the print or the hand.
 !   * %, lozenge, & and @ (comment) are written (, ), + and !.  B and R, E and F look alike
 !     where the print has lost its lower edge; an operation is settled by its code, a name
 !     by the address its uses print.
 ! Comments in parentheses and capitals, "(THE NEXT ROW ...)", are ours, on the print.
 !
 ! ---- names not defined in the pages below, by address
-J1A     SYN, (8)14755.0
-J2AD1   SYN, (8)15247.0
 EBAUTO  SYN, (8)4006.0
 EQRDR1  SYN, (8)4012.0
 EQPUN1  SYN, (8)4013.0
@@ -74,13 +82,12 @@ ADB     SYN, (8)11.0
 ADD     SYN, (8)13.0
 AIDNTA  SYN, (8)14.0
 EBMCON  SYN, (8)4006.04
-J2AB1   SYN, (8)15237.0
 ETAPCO  SYN, (8)4007.54
 H6BCON  SYN, (8)16505.0
 F1BH2   SYN, (8)16502.0
 F1BH3   SYN, (8)16503.0
-J3DC1   SYN, (8)20000.0
 ETAPDM  SYN, (8)4007.23
+F2BI5   SYN, (8)16504.0
 ! ---- PDF p.19
         SLC,(8)4000.0
         PUNID,KA UA1
@@ -5270,4 +5277,1023 @@ H7BD    XW,0,0,0
 H7BE    XW,H7BI,4,0
 H7BI    DR(BU,64,8),(16)
 H7CA    (8)DD(BU,8),140,140,140,140,140,140,140,140
+        SLC,(8)14753.0
+! ---- PDF p.131
+!
+!
+! UTILITY CONTROL ROUTINE
+! CONTROLS ENTRY AND EXIT FROM UTILITY
+! SECTION AND CONTROLS SELECTION OF
+! UTILITY ROUTINES.
+J1A1    SIC,G1J1
+        B,G1J                           ! RETURN FROM UTILITY ROUTINES
+        BZB,ESSS+.48,F1B
+J1A     TI,1,G2D+16.0,G2D1              ! ENTRY FROM DCP
+        SIC,31.0
+        B,G2A+.32                       ! GO TO CONTROL HALT
+        BB,ESSS+.32,J2A                 ! GO TO UPDATE TAPE
+        BB,ESSS+.33,J2G                 ! GO TO LOAD TAPE
+        BB,ESSS+.34,J2X                 ! GO TO DUPLICATE TAPE
+        B,J1A1                          ! NO SELECTIONS, DO WE RETURN TO DCP
+! ---- PDF p.132
+! INITIAL LOAD OF MASTER TAPE
+!
+!
+J2G     SIC,$X15
+        B,J2AA                          ! GO LOCATE CHANNEL
+! AND DRIVE NUMBER
+        SIC,J2XN7
+        B,J2XN6                         ! GO REWIND MASTER
+!
+        CTL(SEOP),0($X1),(8)157.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+        CTL(SEOP),0($X1),(8)36.                 ! SET HI-DENSITY
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        W(SEOP),0($X1),J2AB2            ! WRITE DCP CALLER
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+!
+        CTL(SEOP),0($X1),(8)57.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+        W(SEOP),0($X1),J2AC4            ! WRITE DCP
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+        CTL(SEOP),0($X1),(8)56.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR SEOP
+        CTL(SEOP),0($X1),(8)117.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR S
+!
+        LX,$X4,J2AB4                    ! SET UP INDEX WORD FOR PRINT
+        SX,$X4,J2NCA1                   ! IN CASE OF I/O ERROR
+        Z,ESEQTB                        ! ZERO
+        LCI,$X3,59                      ! DCP TABLE
+        T,$X3,ESEQTB,ESEQTB+1.0
+        Z,F1TAPO                        ! 0 SYNC REG IN DCP
+        TI,3,F1TAPO,F1TAPO+1.0
+        BBZ,J2AD1+.03,$+1.0
+J2GG1   CM1111(BU,18),EDPLOC            ! SET UP SSC ROUTINE
+        Z,$R
+        ST(BU,12),F1BC3
+        ST(BU),F1BD
+!
+        SIC,J2MA2
+        B,J2AM1                         ! GO CLEAR MEMORY
+        LVI,$X1,18.0                    ! SELECT CARD READER
+        LVI,$X2,0                       ! CHANNEL FOR INPUT
+        LVI,$X9,J2G3
+        SVA,$X9,F1B1E
+!
+        LOC(SEOP),0($X1),0($X2)         ! SELECT CHANNEL
+        SIC,J2XW2
+        B,J2XW1
+        CTL(SEOP),0($X1),(8)37.                 ! PREPARE TO READ
+        SIC,J2XW2
+        B,J2XW1
+! ---- PDF p.133
+J2G2    REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+        BZB,J2AB1+.18,J2G2
+        RD(SEOP),0($X1),F1BB
+        SIC,J2XW2
+        B,J2XW1
+        SIC,31.0
+        B,F1B1B
+        B,J2G2
+!
+J2G3    LVI,$X9,F1C
+        SVA,$X9,F1B1E
+        L(BU,48),F1BI+7.32
+        KF(BU,48),J2AC2                 ! COMPARE TO TERM
+        BZAE,J2H
+        SIC,$X15
+        B,J2AA                          ! GO LOCATE MASTER
+        B,J2HT1                         ! GO REWRITE DCP + CHECK TAPE
+!
+J2H     SIC,J2SP5
+        B,J2SP1                         ! GO GEN CHECKSUM
+! STORE ID IN DCP TABLE
+J2H3    LX,$X3,J2NCA1
+        LV,$X7,J2AD2
+        L(BU,24,8),1.40($X7)
+        ST(BU,24),ESEQTB+.08($X3)       ! STORE INTO ID TABLE
+        CBH,$X3,$+.32
+        SX,$X3,J2NCA1
+!
+        BBZ,J2AD1+.03,J2HCH1            ! BR-DCP2 WAS LAST WRITTEN ON TAPE
+J2H4    SIC,$X15
+        B,J2AA                          ! LOCATE CHANNEL OF
+        CTL(SEOP),0($X1),(8)57.
+        SIC,J2XW2
+        B,J2XW1
+!
+        BBZ,J2AD1+.01,$+1.0
+        W(SEOP),0($X1),J2AD2            ! WRITE PROGRAM
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2ND2
+        B,J2ND1-1.0
+        SIC,$X15
+        B,J2H5                          ! WRITE WAS SUCCESSFUL
+        L(BU,24),ESEQTB-.24($X3)        ! IF PROG JUST
+        KF(BU,24),J2HCH2                ! WRITTEN IS DCP2-NEXT
+        BZAE,$+1.32                     ! PROGRAM MUST BE TEST LOW MEM
+        CM1111(BU,1,1),J2AD1+.03        ! SETBIT TO IND DCP2
+        B,J2GG1                         ! GO TO HALT-READ NEXT DP
+!
+! RESTORE BLOCK FOR INITIAL TAPE LOAD
+J2H5    BBZ,J2AD1,$+1.0                 ! CLEAR INDICATORS
+        BBZ,J2AD1+.01,$+1.0
+        B,0($X15)
+! ---- PDF p.134
+! ROUTINE TO WRITE CALLER AND
+! DCP ON MASTER TAPE
+!
+J2HT1   CTL(SEOP),0($X1),(8)117.
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2XN7
+        B,J2XN6                         ! GO REWIND MASTER
+        CTL(SEOP),0($X1),(8)076         ! SPACE OVER CALLER
+        SIC,J2XW2
+        B,J2XW1
+J2HT1X  L,FECTL2                        ! GET NORMAL OUTPUT TABLE
+        ST(BU,49),ESSSX+.05
+        CM1111(BU,1,8),ESSSX+.05        ! SET FOR AUTO TEST
+        Z,ESSSX+1.                      ! AND SEQ MODES
+        Z,ESSSX+2.0                     ! NORMAL SETUP IS-
+        L,ESSSXA                        ! NO TW--TAPE OUTPUT--
+        ST(BU,8),ESSSX+2.0              ! MAINT CNSL--REL PASSES
+        Z,EDCP1
+        LVI,$X8,EDCP1
+        SV,$X8,EDPLOC
+        LX,$X8,J2AC4
+        SC,$X8,$X7
+        V+,$X7,J2AC4
+        V+I,$X7,1.
+        SV,$X7,F1BD+.32
+        C+I,$X8,2.                      ! THAN PREVIOUS TIME
+        SX,$X8,J2AB1
+        SIC,J2SP5
+        B,J2SP1
+        W(SEOP),0($X1),J2AB1            ! WRITE DCP
+        CCW,0($X1),J3DC1                ! CCW OUTSIDE DCP TO
+        BB,J3DC1+.24,$-1.0              ! AVOID CHECKSUM ERROR
+        SIC,J2ND2
+        B,J2ND1-1.0
+        BBZ,J2AD1+.01,$+1.0
+!
+!
+!
+!
+! ROUTINE TO READ MASTER, CHECKSUM
+! FOR PROPER WRITE
+!
+J2HP    SIC,J2HP3A
+        B,J2HP3                         ! GO CHECK CALLER
+        CTL(SEOP),0($X1),(8)57.
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2HP4A
+        B,J2HP4
+        SPFL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+        REL(SEOP),0($X1)                ! RELEASE EE
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        LX,$X9,J2AB4
+        SX,$X9,J2NCA1                   ! STORE INDEXING FOR I/O CHECK
+J2HP1   RD(SEOP),0($X1),J2AB7
+        SIC,J2XW2
+        B,J2XW1
+! ---- PDF p.135
+        SIC,J2ND2
+        B,J2ND1                         ! CHECK FOR OTHER THAN EE
+        CT1100(BU,2,8),J2AB1+.21        ! IF BOTH EE + EOP
+        BRZ,J2HP2                       ! SET----WE READ AND END OF
+! FILE----TERMINATE CHECKING
+        SIC,J2SP5
+        B,J2SP2
+        L(BU,24),J3DC1+(8)1.50          ! SEE IF IT CORRESPONDS
+        KF(BU,24),ESEQTB+.08($X9)       ! TO DCP SCHEDULE TABLE
+        BAE,J2HP2-.32
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,(8)20001.40,4,J2AC5,4
+        CBH,$X9,J2HP1-.32
+! ---- PDF p.136
+! GO TO PRINT OUT
+J2HP2   L(BU,16),$X9+.03,48             ! GET CHARACTER COUNT
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+        REW(SEOP),0($X1)
+        Z,$X9
+        LC,$X9,$R
+        LVI,$X9,ESEQTB
+        SX,$X9,J2AC6
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,J2HP12,60,J2AC6
+        SIC,J2XW2
+        B,J2XW1
+        BZB,J2AB1+.18,$-1.0             ! WAIT UNTIL TAPE IS READY
+        REL(SEOP),0($X1)
+        B,J1A1                          ! RETURN TO UTILITY CONTROL
+!
+J2HP3   REW(SEOP),0($X1)
+        LCI,$X5,J3A6-J3A+2.0
+        T,$X5,J3A-1.0,63.0
+        CNOP
+        LVI,$X15,$+1.0
+        B,EMEMCI                        ! CHECK IF CALLER
+J2AB3   CW,63.0,J3A6-J3A+2.0,0          ! PROPERLY WRITTEN
+        SIC,J2XW2
+        B,J2XW1
+        BZB,J2AB1+.18,$-1.0
+        REL(SEOP),0($X1)                ! RELEASE CHANNEL SIGNAL
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        CTL(SEOP),0($X1),(8)157.
+        Z,64.0                          ! CLEAR CALLER OUT OF
+        T,$X5,64.0,65.0                 ! 100 AREA
+        SIC,J2XW2
+        B,J2XW1
+        RD(SEOP),0($X1),J2AB3
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2ND2
+        B,J2ND1-1.0
+        SIC,$X15
+        B,EMEMCR
+        CT0011(BU,16,8),G5BR4
+        BRZ,J2HP3A                      ! BR IF NO ERRORS
+        CNOP
+        SIC,$X15
+        B,H1A1A
+        XW,J2HP10,87,0
+        B,J2G                           ! GO START OVER
+J2HP3A  $B,0
+!
+! ---- PDF p.137
+J2HP4   RD(SEOP),0($X1),J2AB7           ! READ DCP
+        SIC,J2XW2
+        B,J2XW1
+        SIC,J2ND2
+        B,J2ND1                         ! CHECK ERRORS
+        SIC,J2SP5
+        B,J2SP2                         ! GO COMPARE DCP CHECKSUM
+J2HP4A  $B,0
+J2AA    L(BU,10,1),ECTL2+.12
+        LVI,$X1,0.0
+        LVI,$X2,0.0
+        CM0101(BU,7,8),$X1+.12,3
+        CM0101(BU,3),$X2+.15
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+        LOC(SEOP),0($X1),0($X2)         ! LOCATE
+        SIC,J2XW2
+        B,J2XW1
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        B,0($X15)
+! ROUTINE TO CLEAR MEMORY
+! ABOVE DCP
+J2AM1   TI,16,16.0,FA1+9.0
+        L(BU,18),EQMEM,46
+        LX,$X1,$R
+        V-I,$X1,EDCP1+13777.0
+        LC,$X1,$X1
+        LVI,$X1,EDCP1+13777.0
+        Z,0($X1)
+        T,$X1,00($X1),1.0($X1)
+        TI,16,FA1+9.0,16.0
+J2MA2   $B,0
+!
+! SEE IF UPPER MEM PROG FOLLOWS DCP2
+J2HCH1  LV,$X6,EDPLOC                   ! IF BIT 47 IS A ONE, IT
+        CT1100(BU,1,1),ADA+.47($X6)     ! IS THE CORRECT PROG
+        BRZ,J2H4                        ! CONTINUE
+        C0011(BU,1,1),ECTL2+.39
+        BBZ,ECTL2+.39,$+1.0             ! SET BIT TO PRINT ON TW
+        SIC,$X15
+        B,H1A1A
+        XW,J2HCH3,(.48)J2HCH2-J2HCH1
+        CM0101(BU,1,1),ECTL2+.39        ! RESTORE I/O SELECTION
+        V-I,$X3,.32                     ! RESTORE INDEXING
+        C+I,$X3,1.
+        CCW,0($X1),J2AB1                ! WAIT FOR CS FROM READER
+        BZB,J2AB1+.23,$-1.0
+        CM1111(BU,1,1),J2AD1+.03        ! SET BIT TO SHOW WAIT LOW MEM
+        B,J2GG1
+! ---- PDF p.138
+J2AB1   XW,0.0,0,0                      ! AREA FOR CCW
+J2AB2   CW,J3A-1.0,J3A6-J3A+2.0,0
+J2AB4   XW,0.0,120,0
+J2AB7   CW,J3DC1,(8)60000,0
+J2AC2   (8)DD(BU,12),1100,4020,2001,2040
+ESSSXA  (8)DD(BU,8),105
+J2AC4   CW,EDCP1,(8)13500,0
+J2AC5   XW,J2HP11,53,0
+J2AC6   XW,0,0,0
+J2AD1   DD(BU,64,8),0
+J2AD2   DD(BU,64,8),0
+J2HP10  (IQSZ)DD(BU,8),*CALLER IS NOT PROPERLY WRITTEN  Z
+        (IQSZ)DD(BU,8), RETURN TO INITIAL LOAD CONTROL Z
+        (IQSZ)DD(BU,8),HALT        START OVERZ
+J2HP11  (IQSZ)DD(BU),FAILED TO CHECK WITH ID STORED Z
+        (IQSZ)DD(BU),IN DCP SEQUENCE TABLE.Z
+J2HP12  (IQSZ)DD(BU),THE FOLLOWING PROGRAMS ARE ON THE Z
+        (IQSZ)DD(BU),MASTER TAPE FILE WITH DCP.Z
+J2HCH3  (IQSZ)DD(BU),**OPERATOR---THE TEST LOWER MEM PROG IS THEZ
+        (IQSZ)DD(BU), NEXT TO BE LOADED.    THE PROG JUST READZ
+        (IQSZ)DD(BU), HAS NOT BEEN WRITTEN ON TAPE.    PLACE THEZ
+        (IQSZ)DD(BU), TEST LOW MEMORY PROG IN THE READER, FOLLZ
+        (IQSZ)DD(BU),OWED BY ANY OTHERS IN THE ORDER DESIRED.    Z
+        (IQSZ)DD(BU),LOAD WILL CONTINUE WHEN THE READER ISZ
+        (IQSZ)DD(BU), OWED BY ANY OTHERS IN THE ORDER DESIRED.    Z
+        (IQSZ)DD(BU), LOAD WILL CONTINUE WHEN THE READER ISZ
+        (IQSZ)DD(BU), MADE READYZ
+J2HCH2  (IQSZ)DD(BU), UA2Z
+J3DC1   SYN,(8)20000.0
+J3DC5   SYN,(8)220000.
+J3DG1   SYN,(8)4000.0
+! ---- PDF p.139
+! DCP CALLER--WILL OPERATE AT LOC (8) 100.0
+! IF DCP FAILS TO READ IN CORRECTLY, CALLER
+! WILL HANG---TO CONTINUE, CHANGE BIT 63
+! OF MAINT KEYS OR REWIND TAPE +
+! IPL CALLER AGAIN
+        CNOP
+        CW,64.,J3A6-J3A+1,(8)765431     ! REFILL IS UNIQUE NMBR
+J3A     BD,(8)102.
+        NOP                             ! SET IC
+        NOP
+        NOP                             ! MAY BE USED FOR CKSUM
+        Z,J3A6-J3A+65.0
+        LCI,$X3,(8)20000-1.             ! ZERO READ IN
+        T,$X3,J3A6-J3A+65.0,J3A6-J3A+66.0! DCP CALLER
+        LCI,$X1,16.
+        LVI,$X1,32
+        LI,(8)765431                    ! LOOK FOR UNIQUE REFILL
+J3A1    CCW,($X1),J3A6-J3A+64.          ! IN ALL CONTRL WORDS
+        KF(BU,18),J3A6-J3A+64.46
+        BAE,$-J3A+65.32                 ! THIS CHAN IS MASTER
+        CBH,$X1,J3A1-J3A+64.
+        LVI,$X1,32                      ! USE 32
+J3A1A   CTL(SEOP),($X1),(8)57.              ! NORMALLY CALLER
+        CCW,0($X1),J3A6-J3A+64.0        ! IS READ NO ECC
+        BB,J3A6-J3A+64.0+.24,J3A2-2.0-J3A+64.0
+J3A2    RD(SEOP),0($X1),J3AA2-J3A+64.0  ! READ DCP
+        CCW,0($X1),J3A6-J3A+64.0
+        BB,J3A6-J3A+64.0+.24,J3A2-J3A+64.0+1.0
+J3A2A   LX,$X2,J3AA2-J3A+64.0           ! SET INDEXING TO
+        CB+,$X2,$-J3A+64.32             ! CHECKSUM DCP
+        L(BU),0($X2)
+! (ON THE PAGE "1%" IS CORRECTED BY HAND TO 1.0 AND THE CODE TO 1.00, WITH "C CARD";
+! THIS IS WHAT WAS ASSEMBLED, READ UNDER THE INK)
+        +(BU),1($X2)
+        CB+,$X2,$-J3A+63.0
+        +(BU),$L
+        KF(BU),J3DG1
+        BZAE,J3A3-J3A+64.               ! BR IF NO COMPARE
+J3A2A1  L(BU,19),$X1                    ! STORE MASTER CHANNEL
+        ST(BU,7),ETAPCM
+        CM0000(BU,1,8),ECTL3+.11        ! CLEAR BIT SO WE DO SPACE FILE
+        B,F1A
+J3A3    BB1,J3AA1-J3A+64.62,J3A3A-J3A+64.0! RECHECKSUM ONCE
+        B,J3A2A-J3A+64.0
+J3A3A   BB1,J3AA1-J3A+64.0+.63,J3AB3-J3A+64.0! HAVE WE TRIED SECOND
+        REL(SEOP),0($X1)
+        CCW,0($X1),J3A6-J3A+64.0
+        BB,J3A6-J3A+64.24,$-J3A+63.0
+        CTL(SEOP),0($X1),(8)176.                 ! READ-NO-BACKSPACE
+        CCW,0($X1),J3A6-J3A+64.0        ! + READ AGAIN
+        BB,J3A6-J3A+64.24,$-J3A+63.     ! WAIT FOR SEOP
+        B,J3A1A-J3
+J3AB3   LVI,$X0,0.0                     ! HALT ON 2 ERRORS
+        L(BU,1),$MB+.63                 ! WE CAN TRY AGAIN
+        CM1010(BU,1),J3AB4+.30-J3A+64.0 ! BY CALLER
+        L(BU,1),$MB+.63                 ! THROUGH IPL---/R
+J3AB4   BZRZ,$-J3A+63.0                 ! CONTINUE BY CHANGING
+        B,J3A2A1-J3A+64.0               ! BIT 63 OF THE MAINT KEYS
+        CNOP
+J3AA1   XW,16.0,0,0
+J3AA2   CW,J3DG1,(8)14000,0
+J3A6    DD(BU,64,8),0
+! ---- PDF p.140
+J3      SYN,J3A-64.0
+! UPDATE MASTER TAPE ROUTINE
+! OPERATOR WILL PLACE SCHEDULE CARDS
+! IN THE READER AND DCP WILL IDLE.
+! ON CONTINUE, THE ORDER IN WHICH
+! DECKS SHOULD BE PLACED IN READER WILL
+! BE PRINTED ON THE OPS CONSOLE
+J2A     SIC,J2M1
+        B,J2M                           ! GO SET UP
+        Z,J2ABF                         ! ZERO XREG STORAGE
+        BPG1Z,$+.32                     ! CLEAR IND
+        Z,J2AR1
+        LCI,$X11,59
+        T,$X11,J2AR1,J2AR1+1.0          ! ZERO SCHEDULE TABLE
+        CM0000(BU,1,8),J2AD1+.03        ! CLEAR DCP2 BIT
+        SIC,J2MD9
+        B,J2MD8                         ! GO LOCATE READER
+        LX,$X2,G2D+18.
+        SX,$X2,G2D1                     ! WAIT TILL OP HAS SCH CARDS
+        SIC,$X15
+        B,G2A+.32                       ! IN READER + READY
+! SET UP SCHEDULE TABLE FOR UPDATE
+J2ABC   RD(SEOP),0($X13),F1BB           ! READ SCH CARD
+        SIC,J2XW8
+        B,J2XW7                         ! WAIT FOR RDR
+        L(BU,48),F1BI+7.32              ! CHECK FOR TERM CARD
+        KF(BU,48),J2AC2                 ! IF IT IS GO PREPARE
+        BAE,J2ABD                       ! TO START UPDATING
+J2ABC1  SIC,F1B7E7
+        B,F1B7E6                        ! GO PROCESS SCH CARD
+        LX,$X1,J2ABF
+        L(BU),F1BQ1
+        BZBZ,J2AD1+.03,J2HCH6           ! BR IF LAST ONE NOT DCP2
+        KF(BU,24),F1BI5+.40,16
+        BAE,J2HCH6                      ! BR-TEST LOW MEM PROG
+        L(BU,24),F2BI5+.40
+        CM0101(BU,24),J2AR1+.08($X1)        ! STORE TEST LOW MEM
+        V+I,$X1,.32                     ! RESTORE ACC AND
+        L(BU),F1BQ1                     ! INDEX - CONTINUE
+J2HCH6  CM0101(BU,24),J2AR1+.08($X1),16
+        V+I,$X1,.32
+        SX,$X1,J2ABF                    ! SAVE INDEXING
+        KF(BU,24),J2HCH2,16             ! SEE IF IT IS DCP2
+        BZAE,$+1.32
+        CM1111(BU,1,1),J2AD1+.03        ! SET IND TO SHOW DCP2
+        B,J2ABC                         ! READ NEXT CARD
+! ---- PDF p.141
+J2ABD   SIC,J2L2
+        B,J2L1                          ! LOCATE OUTPUT
+        CTL(SEOP),0($X12),(8)157.            ! PREPARE FOR IPL
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT
+        W(SEOP),0($X12),J2AB2           ! WRITE CALLER
+        CNOP
+        SIC,$X15
+        B,H1A1A2                        ! PRINT INST TO OPERATOR
+        XW,J2ABD2,(.48)J2ABF-J2ABD2,J2XW7X
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT TILL CALLER IS WRITTEN
+        CTL(SEOP),0($X12),(8)57.
+        SIC,J2XW4
+        B,J2XW3
+        W(SEOP),0($X12),J2AC4           ! WRITE DCP
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT
+        CTL(SEOP),0($X12),(8)56.               ! ERASE GAP
+        SIC,J2XW4
+        B,J2XW3                         ! + WRITE END
+        CTL(SEOP),0($X12),(8)117.               ! OF FILE
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT UNTIL
+        LX,$X5,G2D+19.                  ! OPERATOR HAS
+        SX,$X5,G2D1                     ! DECKS IN THE
+        SIC,$X15
+        B,G2A+.32                       ! READER + IS READY
+! TO GO
+        LX,$X6,J2AB4
+        SX,$X6,J2ABF
+        SX,$X6,J2NCA1                   ! SET UP TAPE SYNCH LOC
+! READ FIRST CARD IN DECK +
+! STORE THE IDENTITY
+J2A1    BPG1,J2A3A
+        SIC,J2MD9
+        B,J2MD8                         ! GO LOCATE READER
+        RD(SEOP),0($X13),F1BB           ! READ FIRST CARD OF DECK
+        SIC,J2XW8
+        B,J2XW7                         ! CHECK READ
+        L(BU,48),F1BI+7.32
+        KF(BU,48),J2AC2                 ! CHECK FOR TERM CARD
+        BAE,J2A4                        ! BR IF END OF CARDS
+J2A2    LX,$X2,J2AB4                    ! SEE IF SAME PROGRAM IS
+        L(BU,19),$X6,46                 ! ALREADY ON TAPE
+        LC,$X2,$R
+        BXCZ,J2A3
+        L(BU,24),J2AR1+.08($X6)         ! LOAD ID OF NEXT TO GO ON TAPE
+        BRZ,J2C                         ! TERMINATE
+        KF(BU,24),J2AR1+.08($X2)        ! COMPARE WITH ALL PREVIOUS
+        BAE,J2B                         ! BR IF ALREADY ON NEW TAPE
+        CBH,$X2,$-1.32
+J2A3    L(BU,24),J2AR1+.08($X6)
+! (THE LAST DIGIT OF 3.28, AND .34 OF THE CODE, ARE WRITTEN OVER THE PRINT BY HAND; WHAT
+! IS UNDER THE INK CANNOT BE READ.  THIS IS THE CORRECTED ROW)
+        KF(BU,24),F1BI+3.28             ! ALREADY ON NEW TAPE
+        BAE,J2A2A                       ! IF EQUAL - READ CARD DECK
+! ---- PDF p.142
+! SEARCH TAPE FOR CORRECT
+! PORGRAM TO READ
+J2A3A   LX,$X5,J2AB4                    ! SEARCH FOR PROG TO
+        L(BU,24),J2AR1+.08($X6)         ! READ FROM TAPE
+        KF(BU,24),ESEQTB+.08($X5)
+        BAE,J2A3A1                      ! BR IF RIGHT ONE
+        CBH,$X5,$-1.32
+        B,$                             ! HANG IF NOT THERE
+J2A3A1  SIC,$X15
+        B,J2AA                          ! GO LOC MASTER
+        L(BU,19),J2NCA1,46
+        -(BU,19),$X5,46
+        BRZ,J2A3B2                      ! BACKSPACE ONE + READ
+        BRLZ,J2A3B3                     ! GO SPACE FORWARD
+        BRGZ,J2A3B1                     ! GO BACKSPACE
+        B,$                             ! HANG-SEEMS TO BE AN ERROR
+J2A3B1  LC,$X9,$R                       ! SET UP
+        C+I,$X9,1.0                     ! COUNT FOR BACKSPACE
+        CTL(SEOP),0($X1),(8)176.
+        SIC,J2XW2
+        B,J2XW1
+        CB,$X9,$-2.0
+        B,J2A3C1                        ! GO READ
+!
+!
+J2A3B3  LC,$X9,$R                       ! SET UP COUNT TO SPACE
+        C-I,$X9,1.0                     ! TO CORRECT RECORD
+        BXCZ,J2A3C1                     ! IF ZERO,THIS IS ONE TO READ
+        CTL(SEOP),0($X1),(8)76.
+        SIC,J2XW2
+        B,J2XW1
+        CB,$X9,$-2.0
+        B,J2A3C1                        ! GO READ ONE RECORD
+J2A3B2  CTL(SEOP),0($X1),(8)176.                 ! BACKSPACE ONCE + READ
+        SIC,J2XW2
+        B,J2XW1
+        B,J2A3C1                        ! GO READ THIS ONE
+! ---- PDF p.143
+! READ PROGRAM FROM TAPE, CHECKSUM
+! + WRITE ON NEW MASTER
+J2A3C1  SX,$X5,J2NCA1
+        SIC,$X15
+        B,J2AA
+        RD(SEOP),0($X1),J2AB7           ! READ MASTER
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        SIC,J2ND2
+        B,J2ND1-1.0                     ! CHECK READ
+        BBZ,J2AD1+.01,$+1.0
+        L(BU,24),J2AR1+.08($X6)         ! CHECK TO SEE IF
+        KF(BU,24),J3DC1+1.40            ! WE DID GET CORRECT ONE
+        BAE,$+1.0
+        B,$                             ! HANG-PROGRAM BUG
+        SIC,J2SP5
+        B,J2SP2                         ! GO COMPARE CHECKSUM
+        LX,$X7,J3DC1+2.0                ! LOAD SA + WC
+        LVI,$X7,J3DC1                   ! SET UP CW FOR WRITE
+        SX,$X7,J2A3CA
+        SIC,J2L2
+        B,J2L1                          ! LOC OUTPUT
+        W(SEOP),0($X12),J2A3CA          ! WRITE PROGRAM
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT
+        SIC,J2ND2
+        B,J2ND1-1.0                     ! GO CHECK WRITE
+        BBZ,J2AD1+.01,$+1.0
+        SIC,J2D2
+        B,J2D1                          ! GO UPDATE WRITE TABLE
+        CBH,$X6,J2A2                    ! BACK + CHECK NEXT PROGRAM
+! TERM CARD-NO MORE FROM RADER
+! (ON THE PAGE J2A2 IS MADE J2A3A BY HAND, AND THE CODE 15524.34 0C; THIS IS THE PRINT)
+J2A4    BZB1,$PG1,J2A2
+        B,$                             ! HANG-PROGRAM BUG
+! ---- PDF p.144
+! READ CARD DECK
+J2A2A   LVI,$X10,J2A2A1                 ! FIRST CARD IS STILL IN SSC
+        SVA,$X10,F1B1E                  ! LOC--GO PROCESS IT
+        SIC,J2MD7
+        B,J2MD6                         ! GO HOUSEKEEP SSC
+        SIC,$X15
+        B,F1B1B
+J2A2A1  LVI,$X10,J2A2A2                 ! SET UP SSC
+        SVA,$X10,F1B1E
+        SIC,J2MD9
+        B,J2MD8                         ! GO LOCATE READER
+J2A2B   RD(SEOP),0($X13),F1BB           ! READ ONE CARD
+        SIC,J2XW8
+        B,J2XW7                         ! WAIT
+        SIC,$15
+        B,F1B1B
+        B,J2A2B                         ! READ NEXT CARD
+!
+!
+! HAVE COMPLETED READING CARD DECK
+J2A2A2  LVI,$X10,F1C
+        SVA,$X10,F1B1E                  ! RESTORE SSC
+        SIC,J2SP5
+        B,J2SP1                         ! GO GENERATE CHECKSUM
+        SIC,J2L2
+        B,J2L1                          ! GO LOC OUTPUT
+        W(SEOP),0($X12),J2AD2           ! WRITE PROGRAM
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT
+        SIC,J2ND6
+        B,J2ND5-1.                      ! GO CHECK FOR ERRORS
+        BBZ,J2AD1+.01,$+1.0
+        SIC,J2D2
+        B,J2D1                          ! GO UPDATE WRITE TABLE
+        CM1111(BU),F1BI+3.              ! STORE ONES TO INSURE AGAINST
+! COMPARING TO ZEROS
+        CBH,$X6,J2A1                    ! GO READ FIRST CARD OF
+        B,$                             ! NEXT DECK
+! ---- PDF p.145
+! OPERATOR ERROR--DECKS WERE NOT PLACED IN
+! THE READER IN THE ORDER SPECIFIED
+J2B     L(BU,24),J2AR1+.08($X6)         ! LOAD ID
+        ST(BU,24),J2F2+.08              ! STORE IN IMAGE
+        CNOP
+        SIC,$X15
+        B,H1A1A2
+        XW,J2F1,(.48)J2F2-J2F1,J2F4
+        SVA,$X2,$+.32
+        V-I,$X6,0.0                     ! RESET XR6
+        LX,$X9,$X2                      ! OUTPUT MUST BE BACKSPACED
+        CTL(SEOP),0($X12),(8)176.
+        SIC,J2XW4
+        B,J2XW3
+        CB,$X9,$-2.0
+        L(BU,19),$X6,46
+        LC,$X2,$R                       ! WE WILL START AGAIN
+        LX,$X6,$X2
+        SV,$X6,G2D1
+        SIC,$X15
+        B,G2A+.32                       ! HANG TILL OP READY
+        B,J2A1                          ! GO CONTINUE
+! HAVE FINISHED--PREPARE TO TERMINATE
+J2C     LCI,$X6,60
+        T,$X6,J2AR1,ESEQTB              ! SET UP DCP TABLE
+        Z,J2AR1
+        CB,$X6,$+.32
+        T,$X6,J2AR1,J2AR1+1.0           ! CLEAR TABLE FOR UPDATE
+        SIC,J2L2
+        B,J2L1                          ! LOC OUTPUT
+        LX,$X1,$X12
+        LX,$X2,$X13
+        B,J2HT1                         ! GO TO INITIAL LOAD
+! TO CHECK TAPE
+! UPDATE WRITE TABLE ( J2AR1 )
+J2D1    BB1,J2AR1($X6),$+1.0            ! SET IND TO SHOW IT IS
+J2D2    B,$                             ! ON OUTPUT TAPE
+J2XW7   CCW,0($X13),J2AB1
+        BB,J2AB1+.24,$-1.0
+        BB,J2AB1+.18,J2XW8              ! NO BR IF RDR NOT READY
+        C0011(BU,1,1),ECTL2+.38         ! SET BIT TO GO
+        BB1,ECTL2+.38,$+1.0             ! OUT ON TYPEWRITER
+        CNOP
+        SIC,$X15
+        B,H1A1A
+        XW,J2XW7A,(.48)J2XW7X-J2XW7A
+        CM0101(BU,1,1),ECTL2+.38
+        CCW,0($X13),J2AB1               ! HANG TILL OPER
+        BZB,J2AB1+.18,$-1.0             ! MAKES READER RDY
+        CCW,0($X13),J2AB1
+        BZB,J2AB1+.18,$-1.0
+        REL(SEOP),0($X13)
+        CCW,0($X13),J2AB1
+        BB,J2AB1+.24,$-1.0
+! ---- PDF p.146
+        LV,$X9,J2XW8
+        V-I,$X9,1.0                     ! GO READ AGAIN
+        SVA,$X9,J2XW8
+J2XW8   B,$
+! ---- PDF p.147
+J2CH8   REL(SEOP),0($X12)               ! RELEASE OUTPUT
+        SX,$X4,J2NCA7                   ! SAVE XR 4
+        LX,$X4,J2NCA1                   ! STORE ID IN PRINT IMAGE
+        L(BU,24),ESEQTB+.08($X4)
+        ST(BU,24),J2NCA8
+        CNOP
+        SIC,$X15
+        B,H1A1A
+        XW,J2CH1,47,J2CH2,4
+        CBH,$X4,$+.32
+        SX,$X4,J2NCA1
+        LX,$X4,J2NCA7                   ! RESTORE XR 4
+        B,J2ND6
+!
+! CHECK IF WRITE WAS SUCCESSFUL
+        BB,J2AB1+.21,J2CH5
+J2ND1   BZB,J2AB1+.18,J2CH5
+        BB,J2AB1+.19,J2CH5
+        BB,J2AB1+.20,J2CH5
+J2ND2   $B,0                            ! WRITE WAS SUCCESSFUL
+!
+        BB,J2AB1+.21,J2CH9
+J2ND5   BZB,J2AB1+.18,J2CH9
+        BB,J2AB1+.19,J2CH9
+        BB,J2AB1+.20,J2CH9
+J2ND6   $B,0
+! (THE NEXT COMMENT IS PRINTED TWICE)
+! ROUTINE TO TRY AGAIN IF UNSUCCESSFUL
+! READ OR WRITE OF OUTPUT TAPE
+J2CH9   BB1,J2AD1+.01,J2CH8
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        CTL(SEOP),0($X12),(8)176.                ! BACKSPACE OUTPUT
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        SV,$X4,J2NCA7
+        LV,$X4,J2ND6
+        V-I,$X4,3.0                     ! SET UP TO TRY INST AGAIN
+        SVA,$X4,J2ND6
+        LV,$X4,J2NCA7
+        B,J2ND6
+! ---- PDF p.148
+! ROUTINE TO TRY AGAIN IF UNSUCCESSFUL
+! READ OR WRITE OF MASTER TAPE
+J2CH5   BB1,J2AD1+.01,J2CH6
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+        CTL(SEOP),0($X1),(8)176.                 ! BACKSPACE MASTER
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+        SV,$X5,J2NCA7                   ! SAVE XR 5
+        LV,$X5,J2ND2
+        V-I,$X5,3.0                     ! SET UP TO TRY INST AGAIN
+        SVA,$X5,J2ND2                   ! TRY AGAIN
+        LV,$X5,J2NCA7
+        B,J2ND2                         ! TRY AGAIN
+!
+!
+! ERROR OCCURED TWICE ON THE
+! SAME I/O OPERATION WITH
+! MASTER TAPE
+J2CH6   REL(SEOP),0($X1)                ! CLEAR IND
+        SX,$X4,J2NCA7                   ! SAVE XR4
+        LX,$X4,J2NCA1
+        L(BU,24),ESEQTB+.08($X4)        ! STORE ID
+        ST(BU,24),J2NCA8                ! IN PRINT IMAGE
+        CNOP
+        SIC,$X15
+        B,H1A1A                         ! PRINT ERROR
+        XW,J2CH1,47,J2CH2,4             ! + OMMIT PROG.
+        CBH,$X4,$+.32
+        SX,$X4,J2NCA1
+        LX,$X4,J2NCA7                   ! RESTORE XR4
+        B,J2ND2
+! CHECK IF ST I-O OP WAS SUCCESSFUL
+!
+!
+!
+!
+! ROUTINE TO LOCATE OUTPUT TAPE
+J2L1    L(BU,10,1),ECTL2+.44
+        LVI,$X12,0
+        LVI,$X13,0
+        CM0101(BU,7,8),$X12+.12,3           ! WILL LOC CHANNEL
+        CM0101(BU,3,8),$X13+.15             ! WILL LOC DRIVE
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        LOC(SEOP),0($X12),0($X13)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+J2L2    $B,0
+! ---- PDF p.149
+J2F1    (IQSZ)DD(BU),****OPERATOR ERROR         PLACE Z
+        (IQSZ)DD(BU),ALL PROGRAMS TO BE CHANGED AFTERZ
+J2F2    DD(BU,32),0
+J2F3    (IQSZ)DD(BU),  IN THE ORDER SPECIFIED ABOVEZ
+J2F4    XW,J2F2,4,J2F5,4
+J2F5    XW,J2F3,(.48)J2F4-J2F3,0,4
+J2A3CA  XW,,0
+! WAIT FOR RDR
+J2ABD2  (IQSZ)DD(BU),OPERATOR        THE FOLLOWING PROGRAMS Z
+        (IQSZ)DD(BU),WILL BE LOADED ON THE NEW MASTER Z
+        (IQSZ)DD(BU),TAPE        TO CORRECT ANY PROGRAM Z
+        (IQSZ)DD(BU),PLACE THE DECK IN THE READER (IN Z
+        (IQSZ)DD(BU),THE SAME ORDER IT APPEARS BELOW )Z
+J2ABF   XW,0
+        CNOP
+J2MBC2  DR(BU,64,8),(3)
+J2MBC3  ST(BU,64,1),(8)4000.0
+J2MBC6  DD(BU,64),0
+J2NB11  VF,0.0
+        CNOP
+J2MBC7  DRZ(BU,64,1),(5)
+J2MBC8  DR(BU),(2)
+J2NP10  DD(BU,64,1),0
+J2NP11  DD(BU,64,1),0
+J2NP12  DD(BU,64,1),0
+J3DC2   SYN,(8)100000.0
+        CNOP
+J2M4BC  DD(BU,64,8),0
+J2M4BD  DR(BU,64,8),(16)
+J2M4B4  VF,0.0
+        CNOP
+J2AR1   DR(BU,64,8),(60)                  ! TABLE FOR UPDATING
+J2MB10  DD(BU,64,8),0
+J2NCA1  DD(BU,64,8),0
+J2NCA4  CW,(8)20000.0,(8)40000,0        ! CW FOR READ FROM MASTER
+J2NCA5  DD(BU,64,8),0
+J2NCA7  DD(BU,64,8),0
+J2CH1   (IQSZ)DD(BU,8,8),ERROR OCCURED DURING I-O OPERATION Z
+        (IQSZ)DD(BU,8,8),MANIPULATING  Z
+J2NCA8  (IQSZ)DD(BU,8,8),     IT WILL BE OMITTEDZ
+J2CH2   XW,J2NCA8,23,0
+J2XW7A  (IQSZ)DD(BU),****OPERATOR---I AM TRYING TO READZ
+        (IQSZ)DD(BU), THE CARD READER FOR THE ABOVE REASONZ
+        (IQSZ)DD(BU),      WHY IS IT NOT READY  Z
+J2XW7X  XW,J2AR1,60,0
+!
+! ---- PDF p.150
+! ROUTINE TO GENERATE CHECKSUMS
+!
+J2SP1   TI,2,$L,J2MBC7
+        TI,3,$X4,J2MBC7+2.0
+        Z,$X4
+        LV,$X6,EDPLOC
+        SVA,$X6,$+1.0
+        LV,$X5,F1BD+.32
+        V-I,$X5,0
+        V+I,$X5,1.0
+        L(BU,6),$X5+.18
+        BRZ,$+1.0
+        V+I,$X5,1.0
+        LC,$X4,$X5
+        LV,$X4,EDPLOC
+        Z,0($X6)
+        SX,$X4,2.0($X6)
+        SX,$X4,J2AD2
+        SIC,J2SP4
+        B,J2SP3
+        CM0101(BU),0($X6)
+        TI,2,J2MBC7,$L
+        TI,3,J2MBC7+2.0,$X4
+J2SP5   $B,0
+! ENTRY TO COMPARE CHECKSUMS
+J2SP2   TI,2,$L,J2MBC7
+        TI,3,$X4,J2MBC7+2.0
+        LX,$X4,J3DC1+2.0                ! LOAD SA & WC
+        LVI,$X4,J3DC1                   ! ALL PROGRAMS READ IN FOR CHECK
+! WILL START AT 20000
+        SIC,J2SP4
+        B,J2SP3
+        KF(BU),J3DC1
+        BAE,J2SP5-2.0
+        CNOP
+        SIC,31.0
+        B,H1A1A
+        XW,(8)20001.40,4,J2SP6,4
+        B,J2SP5-2.0
+!
+J2SP3   Z,$R
+        Z,$L
+        CB+,$X4,$+.32
+        +(BU),0($X4)
+        CB+,$X4,$-1.0
+        +(BU),$L
+J2SP4   $B,0
+!
+J2SP6   XW,$+1.0,29,0
+        (IQSZ)DD(BU), FAILED TO CHECKSUM PROPERLY.Z
+! ---- PDF p.151
+! WAIT FOR MASTER TAPE SEOP
+J2XW1   CCW,0($X1),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2XW2   B,$
+! WAIT FOR OUTPUT TAPE SEOP
+J2XW3   CCW,0($X12),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2XW4   B,$
+! WAIT FOR SCRATCH TAPE SEOP
+J2XW5   CCW,0($X7),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2XW6   B,$
+J2HT24  DR(BU,64,8),(30)
+J2HT23  XW,J2HT22,98,0,4
+J2HT20  DR(BU,64,8),(30)
+J2HT21  DD(BU,64,8),0
+        CNOP                            ! CONSTANTS FOR SUBROUTINES
+J2KB3   CW,20000.0,50000,0
+J2KB2   CW,20000.0,0,0
+J2JJ1   DD(BU,64,8),0
+J2JJ3   DD(BU,64,8),0
+J2JJ4   DD(BU,64,8),0
+J2JJ2   VF,0.40
+J2HT22  (IQSZ)DD(BU,8,8),HAD AN UNCORRECTABLE ERROR Z
+        (IQSZ)DD(BU,8,8),   RESET CHANNEL TO READ PROGRAM Z
+        (IQSZ)DD(BU,8,8),AGAIN    USE FORMAT FOR Z
+        (IQSZ)DD(BU,8,8),UPDATING TAPE Z
+! ---- PDF p.152
+! DUPLICATE MASTER TAPE
+J2X     LCI,$X4,60.                     ! SET UP SCHEDULE TABLE
+        T,$X4,ESEQTB,J2AR1              ! IN UPDATE TAPE
+        SIC,J2M1
+        B,J2M                           ! GO SET UP FOR UPDATE
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        LX,$X6,J2AB4
+        SX,$X6,J2ABF
+        SX,$X6,J2NCA1                   ! SET UP TAPE SUNCH LOC
+        BB1,$PG1,$+1.0
+        B,J2A3A                         ! GO TO UPDATE
+! ---- PDF p.153
+! CHECK PROPER I-O ON MASTER
+!
+! ROUTINE TO WRITE ON OUTPUT
+J2XG1   W(SEOP),0($X12),J2XNB1
+        SIC,J2XW4
+        B,J2XW3
+! ROUTINE TO REWIND MASTER
+J2XN6   REW(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+        CCW,0($X1),J2AB1
+        BZB,J2AB1+.18,$-1.0
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+J2XN7   $B,0                            ! RETURN
+! SET OUTPUT ECC
+J2XG4   CTL(SEOP),0($X12),(8)57.
+        SIC,J2XW4
+        B,J2XW3
+J2XG5   $B,0                            ! RETURN
+! SET MASTER ECC
+J2XG6   CTL(SEOP),0($X1),(8)57.
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MA
+J2XG7   $B,0                            ! RETURN
+J2XG10  CTL(SEOP),0($X12),(8)117.
+        SIC,J2XW4
+        B,J2XW3
+J2XG11  $B,0
+        CNOP
+J2XNB1  CW,(8)20000.0,(8)60000,0        ! CONSTANT FOR
+! READING ONE PROGRAM
+J2XNB7  XW,0.0,0,0
+J2XNB8  VF,(8)0.40
+J2XNB9  XW,ESEQTB,0,0,4
+J2XNB5  (IQSZ)DD(BU,8,8),CHECKSUM ERROR      Z
+J2M     SIC,$X15
+        B,J2AA                          ! GO LOCATE MASTER
+        REW(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR MASTER
+        SIC,J2L2
+        B,J2L1                          ! LOC OUTPUT
+        REW(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3                         ! WAIT FOR OUTPUT
+        BZB,J2AB1+.18,$-1.0             ! WAIT TILL READY
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3
+        LOC(SEOP),0($X1),0($X2)         ! LOCATE MASTER
+        SIC,J2XW2
+        B,J2XW1
+        BZB,J2AB1+.18,$-1.0             ! WAIT TILL READY
+! ---- PDF p.154
+        REL(SEOP),0($X1)                ! REL MASTER
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT
+        SPFL(SEOP),0($X1)               ! SPACE BY CALLER & DCP
+        SIC,J2XW2
+        B,J2XW1                         ! WAIT FOR FINISH
+        REL(SEOP),0($X1)
+        SIC,J2XW2
+        B,J2XW1
+J2M1    B,$                             ! RETURN
+J2MD8   L(BU,7),EQRDR1,45               ! SET UP TO READ
+        LV,$X13,$R                      ! FROM CARD READER
+        Z,$X14
+        REL(SEOP),0($X13)
+        CCW,0($X13),J2AB1
+        BB,J2AB1+.24,$-1.0
+J2MD9   B,$                             ! RETURN
+J2MD6   CM1111(BU,18),EDPLOC            ! HOUSEKEEP AREA
+        Z,$R                            ! FOR SINGLE STEP
+        ST(BU,12),F1BC3
+        ST(BU),F1BD
+J2MD7   B,$
+! ROUTINE TO REWIND OUTPUT
+J2XN4   REW(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3
+        CCW,0($X12),J2AB1
+        BZB,J2AB1+.18,$-1.0
+        REL(SEOP),0($X12)
+        SIC,J2XW4
+        B,J2XW3
+        CNOP
+J2XN5   $B,0                            ! RETURN
         END, EDCP1
