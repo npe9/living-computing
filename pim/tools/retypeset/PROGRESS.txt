@@ -6,9 +6,17 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             5 figures + 1 table redrawn in picture env and overlaid (figs 1,2,4,5 + table within 2 px at 200 dpi; fig 3 ~1% taller).
             0 code listings. Repair notes: tm0862/notes.pdf.
             Next: TR-0733, TM-0858 (see BATCH.tsv).
-2026-12-25  TR-0659 checked (10 pp, scan incomplete: refs [16]-[27] pages missing). 1.8 h wall clock (17:20-19:10 UTC) = 0.18 h/page,
+2026-12-25  TR-0659 checked (10 pp, scan incomplete: refs [16]-[27] pages missing). 1.6 h wall clock (17:20-18:55 UTC, the commit) = 0.16 h/page,
             with the pipeline already built. Body LaTeX 2.09 article 10pt twoside, 6.12in, stretch 1.35 after \maketitle, mag 1.033;
             cover plain TeX Times/Helvetica. Line and page breaks match on all 9 text pages: 0 forced page breaks, 1 forced line break;
             the rest from measured float/title spacing (listed in notes.tex). 2 figures + 4 tables redrawn/overlaid; 0 listings.
             Planted faults: 4/4 caught (2 digit faults by NUMBER? only). Checker alone: lines-ok 6/10, page-ok 10/10.
-            Measured rate so far: TM-0862 ~28 h (incl. building the tools), TR-0659 0.18 h/page (English LaTeX, tools built).
+            Measured rate so far: TM-0862 ~28 h (incl. building the tools), TR-0659 0.16 h/page (English LaTeX, tools built).
+            (Corrected 2026-12-25: first recorded as 1.8 h / 0.18 h/page to 19:10; the work ended with its 18:55 commit.)
+2026-12-25  TM-0858 checked (2 pp, printed pages 2-3; cover and p. 1 are in tm0857.pdf). 1.4 h wall clock (19:00-20:25 UTC) = 0.7 h/page.
+            Word-processor original (10 cpi, 2 x 41 columns, reduced 0.719), 96-dpi scan. p.2 plain TeX Courier 12bp with wpjust.tex
+            (the measured justification rule: 93/95 justified lines follow it, 2 set by hand); p.3 LaTeX 2.09 + eepic. Lines placed,
+            not broken by TeX. New check wpcheck.py: 597 words paired, median offset < 2 px at 300 dpi, 19 words 7-11 px off.
+            Figs 1, 2, 4 + Table 1 redrawn (overlay within 3 px); Fig 3 (chip plot) is a marked scan crop. 0 listings.
+            Planted faults: 3/4 caught (word moved: wpcheck; body digit: NUMBER? only; table digit: BREAK+NUMBER?);
+            the Fig 2 MAR/MDR label swap is caught by neither checker.
