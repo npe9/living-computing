@@ -18396,6 +18396,13 @@ rm -f "$BSV_DIR"/StretchDtic*Tb.bsv
 # from a tape they make (--mcp) is on the functional emulator only and is not
 # here: the model reads a tape mark as data.  INJECTION RECORD: the header.
 run "1401 programs: the tapes, paper and cards of the five specifications" python3 check_p1401.py
+# THE SAME AS 1401 PROGRAMS (decks/p1401, OURS), assembled, loaded from their own
+# decks and run on a 1401 emulator (emu1401/, Rust, no dependencies): 53 runs and
+# 330 random ones equal to the specifications in paper, cards, stops and tapes.
+# INJECTION RECORD: the header.
+if command -v cargo >/dev/null; then
+  run "1401 programs: decks/p1401 on the 1401 emulator, against the specifications" python3 check_p1401_machine.py
+fi
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --

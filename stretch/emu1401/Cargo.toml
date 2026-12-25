@@ -1,0 +1,11 @@
+[package]
+name = "emu1401"
+version = "0.1.0"
+edition = "2021"
+description = "Functional (untimed) IBM 1401: only what decks/p1401's programs need"
+
+[dependencies]
+
+[profile.release]
+debug = 1
+overflow-checks = true

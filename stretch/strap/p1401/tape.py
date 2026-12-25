@@ -29,7 +29,7 @@ class Block(list):
         self.even, self.bad = even, bad
 
     def __eq__(self, other):
-        return other is not None and list(self) == list(other) and self.even == other.even
+        return other is not None and list(self) == list(other) and (self.even, self.bad) == (other.even, other.bad)
 
     __hash__ = None
 

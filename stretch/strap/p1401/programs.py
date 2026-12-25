@@ -171,12 +171,12 @@ def spi2(m):
     buf = []
 
     def read(name):
-        while True:
-            cols, c, err = m.read_card()
-            if not err:
-                return cols, c
-            m.say(SPI2_READER)
-            m.halt(name)
+        """A card, or None after a reader check and its halt."""
+        cols, c, err = m.read_card()
+        if not err:
+            return cols, c
+        m.say(SPI2_READER)
+        m.halt(name)
 
     def put(chars, even=False):
         """Written again until it is right: no page limits it (CHOSEN)."""
@@ -192,8 +192,8 @@ def spi2(m):
                 errors = 0
         if end:
             m.say(SPI2_REEL)
-            m.halt("ESTOP6")
-            raise Restart
+            while True:                         # "the entire tape must be rewritten"
+                m.halt("ESTOP6")
 
     def record():
         if buf:
@@ -219,6 +219,8 @@ def spi2(m):
             if m.last_card():
                 break
             card = read("ESTOP4")
+            if card is None:
+                continue
         cols, c = card                          # CNTL
         card = None
         m.print_line(c)
@@ -235,6 +237,8 @@ def spi2(m):
         if c[0] == SEMI and c[1] == CODE["R"]:
             while not m.last_card():            # READ
                 card = read("ESTOP5")
+                if card is None:
+                    continue
                 if card[1][0] == SEMI:
                     break
                 buf.append(image(card[0]))
@@ -275,7 +279,8 @@ def spi2(m):
         m.mark(3)
     m.mark(3)                                   # END
     m.rewind(3, unload=True)
-    m.halt("STOP1")
+    while True:                                 # "no recovery other than reloading"
+        m.halt("STOP1")
 
 
 # ---- System Peripheral Output, pp.256-257 and Figure 144 -------------------
