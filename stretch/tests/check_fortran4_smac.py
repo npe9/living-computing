@@ -121,12 +121,18 @@ def main():
         jobs += [('%s, part %d' % (name, k), *b) for k, b in enumerate(batches(both), 1)]
     c.result(set(lib.gens) <= used, 'every one of the %d operations is used%s'
              % (len(lib.gens), '' if set(lib.gens) <= used else ': not ' + ' '.join(set(lib.gens) - used)))
+    if not c.FULL:      # on the model (not the emulator): the smallest run alone
+        jobs = [min(jobs, key=lambda j: len(j[1]) + len(j[2]))]
+        print('INFO one run of the 7030 SMAC, %s; SMAC7030_FULL=1 makes them all' % jobs[0][0])
     with tempfile.TemporaryDirectory() as tmp:
         for i, (name, src, want) in enumerate(jobs):
             m = 'StretchFortran4Smac%dTb' % i
             c.STEPS[m] = 400000000
             h, qerr, got, note = c.run_7030(m, lib, src, len(want) + 20, tmp)
             c.compare('%s on the 7030 SMAC (QERR %s)' % (name, qerr), got, want, note)
+        if not c.FULL:
+            print('%d checks failed' % c.fails if c.fails else 'ALL CHECKS PASSED')
+            return 1 if c.fails else 0
         cards = [l for _, text in lib.sources for l in text.splitlines()]
         gens = [lib.gens[ops[0]] for ops, _ in lib.sources]
         q = c.build.shell_symbols()

@@ -18213,7 +18213,9 @@ run "FORTRAN IV compiler: Kolmogorov, BI-CHI and NECKLACE compiled and run" pyth
 run "FORTRAN IV compiler: CHITRAN loaded by reconstructed BSS and MCP's loader, and run" python3 check_fortran4_bss.py
 # PH1 as SMAC I generators (strap/fortran4/ph1.smac) on the 7030 SMAC: the five
 # decks' and the example programs' STRAP, card for card as smac1.py writes it.
-# 14,800 cards in, 23,200 out, eight runs.  Bluesim's time for it is not known.
+# 14,800 cards in, 23,200 out, eight runs on the emulator; on the model the
+# smallest run alone, unless SMAC7030_FULL=1 (the eight were stopped after 15 min
+# inside the first).
 # INJECTION RECORD: the test's header.
 run "FORTRAN IV compiler: PH1 as SMAC generators on the 7030 SMAC" python3 check_fortran4_smac.py
 rm -f "$BSV_DIR"/StretchFortran4*Tb.bsv

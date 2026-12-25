@@ -317,7 +317,7 @@ def main():
 
 def run_job(tmp, module, image, checks, d, iocs):
     os.environ['R2B_DUMP'] = '%o,%o' % (iocs['PRX'], J.PRINT + 17 * 370 - iocs['PRX'])
-    load.STEP_CAP = 40000000
+    load.CYCLE_BOUND = load.STEP_CAP = 200000000      # clocks on the model
     return load.run_mcp(tmp, module, image, checks, d)
 
 
