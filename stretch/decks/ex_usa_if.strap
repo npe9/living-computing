@@ -1,0 +1,42 @@
+! USA ENDS AN EXECUTE THAT ITSELF LIES IN A PROTECTED WORD: ITS OWN IF STAYS ON.
+! Reference Manual (22-6530-2) printed p.32, "The location of each instruction
+! to be executed" is monitored; p.45 item 21, with the IF mask bit zero the
+! instruction is executed and IF is on; p.45 item 17, after a millisecond the
+! operation "is terminated wherever it may be and the program proceeds".
+! mkEBox.resume's `stop` raised USA without the execute's own IF until
+! 2026-12-25; execute() raises it for every operation that runs to its end.
+!
+! The area is the one word PLO.  Its left half clears the indicators, its own
+! IF with them, so the only IF left is the EX's, in the right half; the next
+! word is outside.  FI is IF read there, 1; MARKU is entry 17's (USA), 1.
+! PREDICTED for the model before the fix: FI 0.  Hand-written, not IBM's code.
+        SLC, (8)4100.0
+START   BD,  $+.32
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        LVI, $X13, PLO
+        SV,  $X13, $LB
+        LVI, $X13, PHI
+        SV,  $X13, $UB
+        BBZ, 3.57, $+1.0             ! a signal inside it
+        BBZ, 12.21, $+1.0            ! IF's mask zero
+        BE,  PLO
+PASS    BEW, $
+        SLC, (8)4200.0
+PLO     Z,   $IND
+        EX,  LOOP1
+PHI     BD,  $+.32
+        L(BU,1), $IF
+        ST(BU,64), FI
+        B,   PASS
+        SLC, (8)4300.0
+FI      DD(BU,64,8), 9
+MARKU   DD(BU,64,8), 0
+ONEU    DD(BU,64,8), 1
+        SLC, (8)4310.0
+LOOP1   EX,  LOOP1
+        SLC, (8)5000.0
+TBL     DD(BU,64,8), 0
+        SLC, (8)5021.0
+        TI,1, ONEU, MARKU            ! entry 17 = USA
+        END, START

@@ -6,7 +6,11 @@
 !     (.11 + 2**-96) / .1, U: the quotient overflows, so the remainder has 49
 !     bits (p.100); it is 2**-96, whose one is the 49th: RM's fraction is 0
 !     and LC is on.  Then the same dividend without its last bit: LC off.
-! L1, L2 are LC; R1 is the remainder register's fraction, 0.
+! And only when unnormalized division is specified (p.101; Figure 30 example 1
+! loses a one in both its rows and has L in the U row alone): the dividend A3
+! over .11 leaves 2**48 + 1 of 49 bits, U then N: L3 is 1, L4 is 0.
+! OBSERVED before that rule (2026-12-25): L4 is 1.
+! L1 to L4 are LC; R1 is the remainder register's fraction, 0.
 ! OBSERVED before the fix of 2026-12-25 (emulator): L1 is 0, nothing else
 ! differs, LC having asked for a leading one.  Hand-written, not IBM's code.
         SLC, (8)4100.0
@@ -24,6 +28,16 @@ START   Z,   $SB
         D/(U), DV
         L(BU,1), $LC
         ST(BU,64), L2
+        TI,  2, A3, $L
+        Z,   $IND
+        D/(U), DW
+        L(BU,1), $LC
+        ST(BU,64), L3
+        TI,  2, A3, $L
+        Z,   $IND
+        D/(N), DW
+        L(BU,1), $LC
+        ST(BU,64), L4
 PASS    BEW, $
         SLC, (8)4200.0
 A1      DD(BU,64,8), (8)0000140000000000000000
@@ -31,9 +45,14 @@ A1      DD(BU,64,8), (8)0000140000000000000000
 A2      DD(BU,64,8), (8)0000140000000000000000
         DD(BU,64,8), 0
 DV      DD(BU,64,8), (8)0000100000000000000000
+A3      DD(BU,64,8), (8)0000140000000000000020
+        DD(BU,64,8), (8)0000000000000004000000
+DW      DD(BU,64,8), (8)0000140000000000000000
 R0      DD(BU,64,8), 0
         SLC, (8)4300.0
 L1      DD(BU,64,8), 9
 L2      DD(BU,64,8), 9
 R1      DD(BU,64,8), 9
+L3      DD(BU,64,8), 9
+L4      DD(BU,64,8), 9
         END, START

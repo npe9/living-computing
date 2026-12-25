@@ -1,6 +1,6 @@
 # Where the Bluespec model and the Reference Manual disagree
 
-**2026-12-25: every case but 10 and 11 is fixed**, in `bsv/StretchFP.bsv`,
+**2026-12-25: every case but 10 is fixed**, in `bsv/StretchFP.bsv`,
 `bsv/StretchExecute.bsv` and the emulator's default, and their decks are in
 `tests/run_tests.sh`. A section marked FIXED describes the model as it was.
 Settled on the way:
@@ -10,8 +10,7 @@ Settled on the way:
   follow p.87, which does not ask that.
 - **LC from D/(U)** was also wrong when the 49-bit remainder had leading zeros.
   Figure 30 example 3 prints -2.000 with L. `decks/fp_div_double_lost_bit.strap`.
-  LC from a NORMALIZED division is still case 11, open. Figure 30 marks no L in
-  either of its normalized rows that lose a bit or could (example 1's N loses one).
+  A NORMALIZED division never sets LC (case 11).
 
 The specification for the fixes. Written 2026-12-24 by the diagnostics
 stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12 and 13**, all
@@ -43,7 +42,7 @@ cited lines.
 | 8 | the next instruction protected (IF masked on) | page | **fixed 2026-12-25** |
 | 9 | an uninstalled operand of index, R/RCZ, BB, T | page | **fixed 2026-12-25** |
 | 10 | normalized single-precision sum, high 48 bits zero | page, against one remark in C22-6578 | the text is clear; the witnesses are not |
-| 11 | LC from a dropped 49th remainder bit, normalized D/ | the pages disagree with each other | OPEN |
+| 11 | LC from a dropped 49th remainder bit, normalized D/ | p.101 and Figure 30, against p.99 (the owner's choice) | **fixed 2026-12-25** |
 | 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | **fixed 2026-12-25** |
 | 13 | SRT of a number whose exponent is minus zero | IBM's random root test; no page says | **fixed 2026-12-25** |
 
@@ -278,7 +277,7 @@ raises the emulator's note for the case, and those now cover F200-F219 whole
 (PDF pp.8-174). The routines after them (the PAU gates and adder tests, pp.180-223)
 are not transcribed and might still hold one.
 
-## 11. LC and the 49th bit of a normalized remainder -- OPEN
+## 11. LC and the 49th bit of a normalized remainder -- FIXED
 
 Found while reading for case 4. p.99: "**In either case**, the remainder
 exponent and fraction are stored ... If the low-order 49th bit dropped in
@@ -289,7 +288,8 @@ Figure 30 example 1 marks L on the unnormalized remainder (-2.101) and not on
 the normalized one (-2.101), the same bit being lost. So two places say
 unnormalized only and one can be read as both. The model (`remDropped` in
 `fpDiv`) turns LC on for both, and its comment says that no block pins it.
-No deck was written; p.101 and the figure are the more specific.
+The owner chose p.101 and the figure, the more specific, on 2026-12-25.
+`decks/fp_div_double_lost_bit.strap`, L3 and L4.
 
 ## 12. ADD TO MEMORY with two operands of the same flagged exponent -- FIXED
 

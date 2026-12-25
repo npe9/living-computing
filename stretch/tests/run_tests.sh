@@ -12103,8 +12103,8 @@ run "an underflowed product is not normalized (pp.92, 97-98)" ./run_program.sh .
     W4300:0o4300=0x9611000000000000 W4301:0o4301=1 W4302:0o4302=0x9611000000000000 W4303:0o4303=1 W4304:0o4304=0x7d78000000000000 W4305:0o4305=0 W4306:0o4306=0x8058000000000000 W4307:0o4307=1
 run "D/(N) normalizes the whole remainder (p.100, Fig. 30)" ./run_program.sh ../decks/mvm_div_double_rem.strap StretchDivRemTb \
     W4300:0o4300=0x0008000000000000 W4301:0o4301=0x0bd8000000000000 W4302:0o4302=0 W4303:0o4303=0x000c000000000000 W4304:0o4304=0x0b38000000000000 W4305:0o4305=0 W4306:0o4306=0x000c000000000000 W4307:0o4307=0x0610000000000400 W4310:0o4310=0 W4311:0o4311=0x76dc000000000000 W4312:0o4312=0x81f8000000000000 W4313:0o4313=1
-run "D/(U)'s lost 49th remainder bit under leading zeros (Fig. 30 ex. 3)" ./run_program.sh ../decks/fp_div_double_lost_bit.strap StretchDivLostBitTb \
-    L1:0o4300=1 L2:0o4301=0 R1:0o4302=0
+run "LC from D/'s lost 49th remainder bit: U only, leading zeros or not (Fig. 30 ex. 1, 3)" ./run_program.sh ../decks/fp_div_double_lost_bit.strap StretchDivLostBitTb \
+    L1:0o4300=1 L2:0o4301=0 R1:0o4302=0 L3:0o4303=1 L4:0o4304=0
 run "SRT(U) keeps a minus zero exponent (IBM's random root test)" ./run_program.sh ../decks/fp_srt_minus_zero.strap StretchSrtMinusZeroTb \
     R1:0o4300=0x001e76773ab484e0 R2:0o4301=0x000e76773ab484e0
 run "FP store low order, negative exponents, jb_af1c F211A5-6 (encoding)" python3 verify_fp_arith_f211a5_6_listing.py
@@ -14302,6 +14302,8 @@ run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" .
 #     (p.50's second exception off)  -> no halt; x8-x11, psi2, save1-4
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 10644 -> 10639.
+run "USA keeps the IF of an EX in a protected word (Ref. Man. pp.32, 45)" ./run_program.sh ../decks/ex_usa_if.strap StretchExUsaIfTb \
+    fi:0o4300=1 marku:0o4301=1
 run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" ./run_program.sh ../decks/ex_usa.strap StretchExUsaTb \
     "PC=4250" "CYCLES=10639+-0" "MEMREADS=1155" \
     "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0x1c00000000000" "x11:27=0x400000000000" \

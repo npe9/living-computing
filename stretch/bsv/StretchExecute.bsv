@@ -10041,7 +10041,10 @@ module mkEBox #(StretchStorage st, StretchIO io) (EBox);
     end
 
     if (stop != 0) begin
-      if (rex.ifSig) stop = setBit(stop, ind_IF, 1);   // an earlier level's alarm, mask zero
+      // An earlier level's alarm with the mask zero, or the execution
+      // operation's own location's, which execute() would have raised.
+      if (rex.ifSig || (!isValid(h.intIC) && ifViolatesAfter(st, rpc[18:1], st.irqEnabled())))
+        stop = setBit(stop, ind_IF, 1);
       st.setIndicatorBits(st.readIndicators() | stop);
       held <= tagged Invalid;
       return tuple2(tagged Valid ExecDone{ next: rpc + ((rlen == Full) ? 2 : 1),

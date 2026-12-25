@@ -357,7 +357,7 @@ pub fn div(dvd: Num, dvs: Num, norm: bool, noisy: bool, dbl: bool) -> DivRes {
         let r49 = if ovf { rem + if q & 1 == 1 { vf } else { 0 } } else { rem << 1 };
         let nz = if norm && !flagged && r49 != 0 { r49.leading_zeros() as i32 - 15 } else { 0 };
         let rn = r49 << nz;
-        r.lc = rn & 1 == 1;
+        r.lc = !norm && rn & 1 == 1;       // unnormalized only (p.101, Figure 30 example 1)
         let mut z = Num { sign: dvd.sign, frac: ((rn >> 1) as u128) << 48, ..Default::default() };
         let g = z.set_exp(if flagged { dvd.exp_full() } else { de - 48 - nz });
         r.ru = g && z.es;

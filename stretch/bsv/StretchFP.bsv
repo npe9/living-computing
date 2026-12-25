@@ -1400,9 +1400,11 @@ function FpDivDblResult fpDivDouble(FpDouble dvd, FpNum dvs, Bool normalized, Bo
   Bit#(48) remFrac = rn[48:1];
   Int#(14) rexpAdj = -unpack(zeroExtend(pack(rz)));
   // The bit lost in storing.  The remainder need not have a leading one:
-  // Figure 30 example 3, unnormalized, is .000 with L beside it.  Whether
-  // a NORMALIZED division sets LC is disputed (docs/model_vs_manual.md 11).
-  Bool remDropped = (rn[0] == 1);
+  // Figure 30 example 3, unnormalized, is .000 with L beside it.  Only "when
+  // unnormalized division is specified" (p.101): Figure 30 example 1 loses a
+  // one in its N row too and has no L there.  p.99 reads as both; the owner
+  // chose p.101, 2026-12-25 (docs/model_vs_manual.md 11).
+  Bool remDropped = !normalized && (rn[0] == 1);
   if (ovf) begin de = de + 1; lzc = lzc + 1; end
 
   FpNum res = fpdHead(dvd);
