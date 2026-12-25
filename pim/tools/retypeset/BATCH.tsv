@@ -2,7 +2,7 @@
 # Rates measured: TM-0862 16 pages in about 28 h wall clock including building the pipeline; TR-0659 10 pages in
 # 1.6 h (0.16 h/page) with the tools built: English LaTeX with 2 figures and 4 tables. Estimates below use
 # 0.25 h/page for English LaTeX (TR-0659 plus margin for figure-heavy pages), and 0.6 h/page for Japanese and
-# word-processor originals (word processor MEASURED on TM-0858: 2 pages in 1.4 h = 0.7 h/page, figure-heavy;
+# word-processor originals (word processor MEASURED on TM-0858: 2 pages in 1.4 h = 0.70 h/page, figure-heavy;
 # the ptex route is untested, so its figure is a guess). Estimates are agent hours.
 priority	doc	source	pages	kind	planned_tool	est_hours	status
 1	TM-0862	lit/trtm/tm0862.pdf	16	LaTeX 2.09 article 12pt + ICOT cover	latex209 + plaintex cover	(28 measured)	checked

@@ -13,10 +13,11 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             Planted faults: 4/4 caught (2 digit faults by NUMBER? only). Checker alone: lines-ok 6/10, page-ok 10/10.
             Measured rate so far: TM-0862 ~28 h (incl. building the tools), TR-0659 0.16 h/page (English LaTeX, tools built).
             (Corrected 2026-12-25: first recorded as 1.8 h / 0.18 h/page to 19:10; the work ended with its 18:55 commit.)
-2026-12-25  TM-0858 checked (2 pp, printed pages 2-3; cover and p. 1 are in tm0857.pdf). 1.4 h wall clock (19:00-20:25 UTC) = 0.7 h/page.
-            Word-processor original (10 cpi, 2 x 41 columns, reduced 0.719), 96-dpi scan. p.2 plain TeX Courier 12bp with wpjust.tex
+2026-12-25  TM-0858 checked (2 pp, printed pages 2-3; cover and p. 1 are in tm0857.pdf). 1.4 h wall clock (19:00-20:25 UTC, the commit) = 0.70 h/page.
+            Word-processor original (10 cpi, 2 x 41 columns, reduced 0.719), ~91-dpi scan. p.2 plain TeX Courier 12bp with wpjust.tex
             (the measured justification rule: 93/95 justified lines follow it, 2 set by hand); p.3 LaTeX 2.09 + eepic. Lines placed,
-            not broken by TeX. New check wpcheck.py: 597 words paired, median offset < 2 px at 300 dpi, 19 words 7-11 px off.
-            Figs 1, 2, 4 + Table 1 redrawn (overlay within 3 px); Fig 3 (chip plot) is a marked scan crop. 0 listings.
+            not broken by TeX. New check wpcheck.py: 633 words paired, median offset < 2 px at 300 dpi, 20 words 7-11 px off
+            (14 lines flagged: a standing baseline, wpcheck exits 1 on the accepted document).
+            Figs 1, 2, 4 + Table 1 redrawn (2x overlays within about 3 px; every label read by eye); Fig 3 (chip plot) is a marked scan crop. 0 listings.
             Planted faults: 3/4 caught (word moved: wpcheck; body digit: NUMBER? only; table digit: BREAK+NUMBER?);
             the Fig 2 MAR/MDR label swap is caught by neither checker.
