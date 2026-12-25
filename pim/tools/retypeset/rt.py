@@ -23,6 +23,10 @@ pim/docs/nonlocal/retypeset/ (for example tm0862).  Each holds doc.json:
             originals matched with period means.
   ptex      ASCII pTeX (ptex) with plain/jplain macros, for Japanese
             originals that were not LaTeX.
+  jlatex209 the LaTeX 2.09 <25 March 1992> macros dumped by ASCII pTeX
+            (ptex -ini lplain.tex = jlplain.fmt): LaTeX 2.09 with Japanese
+            typesetting, the core of jLaTeX 2.09 without ASCII's j-styles
+            (not held).  For Japanese pages that need the picture environment.
   platex209 ASCII pLaTeX2e in 2.09 compatibility mode (\\documentstyle):
             FALLBACK for jLaTeX 2.09 originals (no jLaTeX 2.09 format held).
 "mag" is the photocopy reduction of the scan, measured by rtcheck (the
@@ -94,6 +98,13 @@ def era():
         subprocess.run(["tex", "-ini", "-no-shell-escape", "-interaction=nonstopmode",
                         "lplain.tex", "\\dump"], cwd=fmt, env=dict(os.environ, TEXINPUTS=".:"),
                        stdout=subprocess.DEVNULL, check=True)
+    if not os.path.exists(os.path.join(fmt, "jlplain.fmt")):
+        # the same LaTeX 2.09 macros dumped by ASCII pTeX: LaTeX 2.09 with
+        # Japanese typesetting, the core of ASCII's jLaTeX 2.09 (without its
+        # j-styles, which are not held)
+        subprocess.run(["ptex", "-ini", "-jobname=jlplain", "-no-shell-escape",
+                        "-interaction=nonstopmode", "lplain.tex", "\\dump"], cwd=fmt,
+                       env=dict(os.environ, TEXINPUTS=".:"), stdout=subprocess.DEVNULL, check=True)
     print("era: latex209 format", os.path.join(fmt, "lplain.fmt"))
     return fmt
 
@@ -114,6 +125,9 @@ def run_tex(d, tex, tool, fmtdir):
         cmd = ["tex"]
     elif tool == "ptex":
         cmd = ["ptex"]
+    elif tool == "jlatex209":
+        env["TEXINPUTS"] = ".:%s:" % fmtdir
+        cmd = ["ptex", "-fmt=%s/jlplain" % fmtdir]
     elif tool == "platex209":
         cmd = ["platex"]
     else:
@@ -153,8 +167,7 @@ def build(doc):
     else:
         subprocess.run(["qpdf", "--empty", "--pages"] + pdfs + ["--", out], check=True)
     if cfg.get("notes"):
-        dvi, _, _ = run_tex(d, cfg["notes"], "plaintex" if cfg.get("notes_tool") == "plaintex"
-                            else "latex209", fmtdir)
+        dvi, _, _ = run_tex(d, cfg["notes"], cfg.get("notes_tool", "latex209"), fmtdir)
         subprocess.run(["dvipdfmx", "-q", "-p", "a4", "-o", dvi[:-4] + ".pdf", dvi],
                        cwd=d, check=True)
     print("%s: %d pages, sha256 %s" % (out, ocr_lib.n_pages(out), sha256(out)[:16]))

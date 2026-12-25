@@ -26,3 +26,16 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             4/4 planted label faults caught (MAR/MDR swaps in TM-0858 and TM-0862, a 60/65 nsec swap in TR-0659 Table 3,
             "Ruoter" in TR-0659 Fig 2). First runs found the TR-0659 Table 1 note 0.75 in left of the print (fixed), and the
             crops showed a missing arrow in TM-0862 Fig 3 (drawn).
+2026-12-25  TM-0857 checked (2 pp: the ICOT cover for TM-0857/0858, and the Japanese version of TM-0858). 1.7 h wall clock
+            (21:31-23:15 UTC, the commit) = 0.87 h/page. Cover: ASCII pTeX, absolute placement (the TM-0862 \place macro put the
+            box top, not the baseline, at y; fixed here). Page: a Japanese word processor's fixed grid (cell 38.7 px, line 40.72 px
+            at 300 dpi, reduced 0.844), set with wpj.tex on jlplain.fmt (LaTeX 2.09 dumped by pTeX: new rt.py tool jlatex209),
+            every line placed. Table 1 and Figs 2, 4 reuse TM-0858's picture files at the measured 0.849 photo-reduction;
+            Fig 1 is a different drawing here and is redrawn from this scan; Fig 3 (chip plot) is a marked scan crop, placed
+            with the scan PDF's own image transform (96 ppi, drawn 562.5 bp wide with margins). 0 listings.
+            wpcheck gains a "cells" mode for the Japanese grid (line ends): 3 standing flags. figcheck baseline 136 flags
+            (Vision reads 5 of 137 output figure words the same on the 91-dpi scan: a regression check, labels read by eye).
+            Planted faults: 4/5 caught (Fig 2 MDR/MAR and Fig 1 Cache/Main swaps and Table 361->381: figcheck; a dropped kana:
+            wpcheck); body digit 1.28->1.23 MLIPS caught by no gate (one more NUMBER? suspect against the clean run only).
+            Found on the way: under jlplain 1zw is 0, so wpj.tex's narrow-glyph test centred every stop and bracket until it
+            compared against a kanji's em instead.

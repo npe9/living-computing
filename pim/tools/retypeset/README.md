@@ -63,8 +63,12 @@ Everything else comes from the local TeX Live 2024:
 - `dvipdfmx` and `qpdf`;
 - `ptex` and `platex` for Japanese.
 
-The pLaTeX2e 2.09 compatibility mode (`platex209` in `rt.py`) is a fallback
-only, and it is not used by any document so far. NTT jTeX (CTAN
+For Japanese pages that need LaTeX 2.09 (the `picture` environment), `rt.py
+era` also dumps the same LaTeX 2.09 macros with ASCII pTeX as `jlplain.fmt`
+(tool `jlatex209`): the core of ASCII's jLaTeX 2.09, whose j-styles are not
+held. First used on TM-0857. The pLaTeX2e 2.09 compatibility mode
+(`platex209` in `rt.py`) is a fallback only, and it is not used by any
+document so far. NTT jTeX (CTAN
 `obsolete/language/japanese/jtex/`) was not built.
 
 ## Files
@@ -73,7 +77,7 @@ only, and it is not used by any document so far. NTT jTeX (CTAN
 |---|---|
 | `rt.py` | Driver. `era` builds the LaTeX 2.09 format. `build DOC` typesets each part with its tool, applies the scan's magnification in dvipdfmx and joins the parts with qpdf. `check DOC` runs `rtcheck.py`. `manifest` writes `MANIFEST.tsv`. `ocrdraft DOC` prints the held OCR as a draft. |
 | `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
-| `wpcheck.py` | Ink check for word-processor (fixed-pitch) pages, where `rtcheck.py`'s OCR pairing is noise: Vision splits letter-spaced words and a pasted-up, rotated page defeats its affine fit. For each column in `doc.json` `wp_columns` it fits a baseline grid on the (deskewed) scan and on the output, splits each line's ink into words, and reports words whose ink start or end is off by more than 6 px at 300 dpi, lines whose ink profile is shifted or correlates below 0.8, and baselines off the column's median. It exits 1 if anything is flagged, and an accepted document can have standing flags (TM-0858: 14 lines, from where the word processor put its leftover space), so a fault shows as new flags against the recorded baseline, not as a red/green gate. |
+| `wpcheck.py` | Ink check for word-processor (fixed-pitch) pages, where `rtcheck.py`'s OCR pairing is noise: Vision splits letter-spaced words and a pasted-up, rotated page defeats its affine fit. For each column in `doc.json` `wp_columns` it fits a baseline grid on the (deskewed) scan and on the output, splits each line's ink into words, and reports words whose ink start or end is off by more than 6 px at 300 dpi, lines whose ink profile is shifted or correlates below 0.8, and baselines off the column's median. It exits 1 if anything is flagged, and an accepted document can have standing flags (TM-0858: 14 lines, from where the word processor put its leftover space), so a fault shows as new flags against the recorded baseline, not as a red/green gate. A column with `"cells": true` is a Japanese word-processor grid (TM-0857): no word spaces, so each line's two ink ends are compared (a dropped or added character moves the end by a cell), with its own ink window (`win`) and correlation floor (`min_corr`). |
 | `wpjust.tex` | Plain-TeX macros for a 10-pitch word processor line: `\J{...}` justifies one printed line by the rule measured on TM-0858, `\P{...}` sets it at natural pitch, `\column` places a column at measured baselines. |
 | `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
 | `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
@@ -174,6 +178,21 @@ not broken by TeX, so a moved break shows as a moved word. Results:
 So for figures, a label swap of equal-width words passes `rtcheck.py` and
 `wpcheck.py`; `figcheck.py` (below) was written to close that gap.
 
+TM-0857 (Japanese word-processor page, 2026-12-25; checked after
+`figcheck.py` existed):
+
+| Fault | Result |
+|---|---|
+| Figure 2 E-stage labels MDR and MAR swapped | Caught by `figcheck.py` (2 CHANGED, 2 ADDED, 2 EXTRA) |
+| Figure 1 labels Cache and Main swapped | Caught by `figcheck.py` (DIFF, EXTRA, 2 CHANGED, 2 ADDED) |
+| Table 1 "361 pin PGA" set as "381" | Caught by `figcheck.py` (DIFF against the scan, CHANGED, ADDED); `rtcheck.py`'s verdict unchanged |
+| One kana dropped from a body line | Caught by `wpcheck.py` cells mode (line end 38 px short) |
+| "1.28MLIPS" set as "1.23" | **Not caught** by any gate: one more `NUMBER?` suspect than the clean run (43 to 44), visible only by diffing against it |
+
+The 91-dpi scan defeats Vision on Japanese body text, so `rtcheck.py`
+cannot compare the words there; a same-width substitution in the body
+passes every checker.
+
 ## Figure labels: `figcheck.py`
 
 Each document's `doc.json` lists its figure and table boxes
@@ -188,7 +207,8 @@ changed or added since it.
 Baselines written 2026-12-25: TM-0858 90 flags (its 91-dpi scan reads
 poorly: 76 of 164 output words read the same on the scan), TM-0862 49
 (175 of 215),
-TR-0659 20 (264 of 282). Swaps planted after the baseline, each in a copy:
+TR-0659 20 (264 of 282), TM-0857 136 (5 of 137: its figures are smaller
+than TM-0858's, so the check there is against the accepted output only). Swaps planted after the baseline, each in a copy:
 
 | Fault | Result |
 |---|---|
@@ -216,3 +236,20 @@ spacing in 1/120 in units, the rest in the word spaces), so the source
 holds the text one printed line per `\J{...}`, and the page is placed
 line by line at measured baselines. Measure on a deskewed copy of the
 scan; check with `wpcheck.py`, not the `lines-ok` verdict.
+
+The Japanese word-processor page of TM-0857 is a fixed grid, not
+justified: each full-width character takes one cell (38.7 px at 300 dpi
+there), each ASCII character half a cell, lines 40.72 px apart. It is set
+with `tm0857/wpj.tex` (pTeX macros: `\W{...}` puts each character centred
+in its cell, opening brackets right and closing ones and stops left, as
+printed) on `jlplain.fmt`, every line placed at its grid row from a small
+generator kept in `tm0857/src/gen/`. Test a character's width against a
+kanji's em in the same font, not `1zw`: under `jlplain` there is no current
+Japanese font and `1zw` is 0, which silently centred every narrow glyph in
+the first builds. Figures that the Japanese and English versions share are
+the same artwork photo-reduced: TM-0857 reuses TM-0858's picture files
+under a scale (0.849, measured on the long lines), with the font sizes
+rescaled for the page's magnification. Scan crops: place them with the
+scan PDF's own image transform (`cm` in the page content); the ICOT scans
+are 96-ppi images drawn 562.5 bp wide with margins, not stretched across
+A4.
