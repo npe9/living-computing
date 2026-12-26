@@ -388,18 +388,32 @@ same. `last_error` and `inspect` then work (take).
   `work::where:dl` gives `Deadlock detected !!`,
   `Type : "[13] MRB-GC ( Suspend )"`, and the job is aborted (OBSERVED
   job).
-- A goal typed at the Listener that waits on a variable is not
-  reported: `where:w(_).` (OBSERVED dead) and `where:w(X).` (OBSERVED
-  lis_wx). HELD: a variable the Listener keeps in its pool, such as
-  `X`, is never a deadlock (e-listener.tex:1496-1507, "Effect of
-  variable pool"). Other deadlocks are found by the batch collector,
-  which you start with Control-C and then `g` (e-listener.tex:1454-1472).
-  Here `g` runs and the goal waits on, with no report, for both goals
-  (rows3-4 dead, lis_wx); Control-C and `a` then end it, and the
-  Listener answers again.
-- A merger deadlock (`exception(13)`) is not reported either. Control-C
-  gives the console back: the job is listed `stopped`, and `kill` ends
-  it (rows3-4 exc).
+- The batch collector finds the goals nobody can wake: Control-C,
+  then `g` (e-listener.tex:1454-1472, since 2026-12-24, rows15-52
+  gcdl). The manual's examples (e-listener.tex:1515-1550) print as they
+  do there: `shoen:raise(pimos_tag#task, general_request, _GR).` gives
+  ` *** Deadlock detected during GC.` and
+  ` Goal> pimos:: genreq_filter: genreq_filter(A,B,C,[])`;
+  `add(_,_,Y), divide(Y,_,Z), modulo(Z,_,_).` reports add alone
+  (` Builtin> C := D  + E`, ` Caller> pimos:: listener_cmd_builtin:
+  do_command/ 1`); `merge({_,[koichi],_,[nakao],_},OUT).` gives
+  ` *** Merger deadlock detected during GC.`, ` *** 3 merger inputs were
+  abandoned.`, ` Abandoned> {B,C,D}`, and `e` then
+  `B=[27], C=[10], D=[1961].` gives `OUT =[koichi,nakao,27,10,1961]`.
+  `where:w(_).` gives `Goal> where: w(A)`. After each report ` !!
+  Exception (N msec)?` asks; `a` aborts. OURS: the detector in
+  `ref/native/src/gc.rs` (`lost_goals`), after VPIM's
+  (`f_gc_in_cluster.psl.c` 600-886, HELD-SOURCE).
+- Not reported, **HELD behaviour**: a goal waiting on a variable you
+  named at the Listener, such as `where:w(X).` (OBSERVED lis_wx, still
+  so): X is in the Listener's variable table, so the goal can still be
+  woken (e-listener.tex:1496-1507, "Effect of variable pool"). For the
+  same reason the manual's `add(X,_,Y), ...` with a named X is not
+  reported here; write `_` for X.
+- `exception(13)` (ICOT's merger-deadlock test) in a shell job is still
+  not reported: the job waits until Control-C lists it `stopped`
+  (rows3-4 exc, OBSERVED again 2026-12-24). No collection runs in that
+  session, and the shell has no `g`.
 
 ### Long runs and Control-C
 
@@ -753,29 +767,49 @@ OBSERVED sy1, sy2, sys1, tune_*:
   `create(user(U))` and the like) answer `get_uid("pmpsi", _)`
   (`normal(102)`), `authenticate("pimos", "", _)` (`normal`),
   `get_login("pimos", _)`. Calls for the super user only answer
-  `abnormal`, as the manual says, and so does `register/3` (a
-  user-defined server): this console always logs in as `pimos`, uid 101
-  (OURS, `ref/pimm/fep.py` `LOGIN`).
+  `abnormal` to a general user, as the manual says, and so does
+  `register/3` (a user-defined server).
+- To log in as another user of the held `pimos.logins` (super_pimos uid
+  0, shutdown, pimos, pmpsi, me, kiyo; all with the empty password):
+  `demo.py none --shell --user super_pimos [--password P]` (OURS; since
+  2026-12-24, rows15-52 user). `who` then lists `super_pimos:  0` and a
+  task's `get_puid` gives `normal(0)`. A wrong password prints PIMOS's
+  `Login procedure starts.Login incorrect` and the session ends with
+  status 2 (rows15-52 baduser). As super_pimos, `register/3` succeeds
+  from a program (rows15-52 user, `regt.kl1`). Typed at the Listener it
+  prints nothing: the service stream stays open, so the Listener's task
+  does not end (HELD behaviour).
 - `system_defined_servers:modules(L)` gives `L = []`.
-- `change_password` prints `Old Password:` and then **stops the run**
-  (the stand-in's `pimos_standard_io_window` answers no flush, 112).
+- `change_password` (since 2026-12-24, rows15-52 passwd) asks
+  `Old Password:`, `New Password:`, `Retype New Password:` (nothing
+  echoed). A wrong old password prints `Sorry` (HELD). The right one
+  (`""`) prints `Sorry` too: the stand-in refuses to write
+  `pimos:pimos.logins` (OURS; a FEP that writes it would print nothing).
+  Control-C at a password prompt does not stop it: the next lines typed
+  are taken as passwords.
 - `rmonitor`, `pmeter`, `amonitor` **stop the run**:
-  `processor_profile ... is not ported`.
+  `processor_profile ... is not ported` (row 47). ParaGraph needs a
+  viewer on the host side, not written.
+- No network: PIMOS writes `CANNOT MAKE A TCPIP LOGIN SERVICE!!` at
+  every boot because the stand-in has no TCP/IP login service (HELD
+  message, row 52).
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types thirteen sessions as a person would,
+`ref/native/shell_check.py` types seventeen sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
 exception reports and ` ?? Interruption`, a shell job's error and
 stop, undefined modules and merger inputs, jobs and goals on other
 nodes, the Listener's trace and spy, the primer's pipe, `shutdown`, the profiler's counts,
-the clock, `Module!Local`, `ipl_versions`, packages and the calculator
-(`docs/native_full_support.md` rows 2, 3, 4, 7, 8, 11, 12, 13, 14, 22,
-23, 37, 43, 44, 45). It
+the clock, `Module!Local`, `ipl_versions`, packages, the calculator,
+the batch collector's deadlock reports, `change_password` and logging
+in as super_pimos (`docs/native_full_support.md` rows 2, 3, 4, 7, 8,
+11, 12, 13, 14, 15, 22, 23, 37, 43, 44, 45, 49, 50). It
 prints one line per session (`lis PASS`, `shell PASS`, `undef PASS`,
 `node PASS`, `trace PASS`, `pipe PASS`, `shutdown PASS`, `prof PASS`,
 `clock PASS`, `local PASS`, `versions PASS`, `package PASS`,
-`calc PASS`) and takes a few minutes on 4 threads; `--case prof` runs
+`calc PASS`, `gcdl PASS`, `passwd PASS`, `user PASS`,
+`baduser PASS`) and takes a few minutes on 4 threads; `--case prof` runs
 one:
 
     python3 ref/native/shell_check.py

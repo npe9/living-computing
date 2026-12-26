@@ -226,6 +226,23 @@ pub struct Machine {
     pub prof: Option<Box<crate::prof::Prof>>,
     pub dl_void: Option<HashSet<u32>>,
     pub dl_alone: Option<HashMap<u32, u32>>,
+    /// goal records suspended by suspend_goal since the last collection,
+    /// and the suspended records the last collection kept: the batch
+    /// collector's candidates for deadlock (gc.rs lost_goals; row 15,
+    /// OURS: VPIM sweeps the old area instead, which has no headers here)
+    pub susp_known: Vec<u32>,
+    /// the maximal deadlocked goals the last collection found, reported
+    /// after it (gc.rs report_lost)
+    pub gc_lost: Vec<u32>,
+    /// merger records made since the last collection and those it kept
+    /// with inputs left; the maximal perpetually suspended ones the last
+    /// collection found (row 15, as susp_known and gc_lost)
+    pub merger_known: Vec<u32>,
+    /// a built-in's wait record (builtin, below) -> the module and the
+    /// offset of the built-in instruction, the Mod and Offs a batch-GC
+    /// report names (row 15; relocated by gc.rs keep_known)
+    pub blt_sites: HashMap<u32, (u32, u32)>,
+    pub gc_lost_mergers: Vec<u32>,
     pub deadlocks: bool,
     pub dl_off: Vec<u32>,
     pub ahead: bool,
@@ -563,8 +580,17 @@ impl Machine {
             return Ok(());
         }
         if k == STRG {
-            if a.v != b.v {
-                return unimpl("unify of two string objects");
+            // two string objects: equal when their element size and
+            // elements are, else a unification failure (HELD-SOURCE,
+            // VPIM interpreter/klb_unify_bound.psl.c 286-291,
+            // f_IfStringEqual; functions/f_reduce_string_ope.psl.c
+            // 199-215 f_CompareString_Sub: descriptor, then the words).
+            // Refused before (2026-12-24, native_full_support row 50:
+            // change_password compares the new password with its
+            // retyping, server/user/pass_body.kl1 113).  ref/pimm/pimm.py
+            // still refuses
+            if a.v != b.v && self.string(a)? != self.string(b)? {
+                return Err(unify_fail(format!("unify {} {}", a.repr(), b.repr()), a, b));
             }
             return Ok(());
         }
@@ -733,6 +759,16 @@ impl Machine {
 
     // ---- goals --------------------------------------------------------
     pub fn record(&mut self, status: u32, code: u32, args: &[W], shoen: Option<u32>) -> R<u32> {
+        let g = self.record_base(status, code, args, shoen)?;
+        if status == SUSPENDED && self.deadlocks {
+            // row 15: a batch-GC deadlock candidate (gc.rs lost_goals),
+            // a goal's or a built-in's (instr.rs) suspension alike
+            self.susp_known.push(g);
+        }
+        Ok(g)
+    }
+
+    fn record_base(&mut self, status: u32, code: u32, args: &[W], shoen: Option<u32>) -> R<u32> {
         if self.prio.is_some() {
             return self.record_prio(status, code, args, shoen);
         }
@@ -1554,6 +1590,18 @@ impl Machine {
             }
         }
         self.counted()?;
+        if self.deadlocks {
+            // row 15: a batch-GC candidate, reported as a built-in at its
+            // site ({Type,Mod,Offs,ArgV}, PIMOS kernel/builtin/
+            // excpt_tbl.kl1 60, 252-258: the Listener prints Builtin>
+            // and Caller>, e-listener.tex 1526-1530)
+            self.susp_known.push(g);
+            if let Some(pc) = self.pc {
+                if let Ok((a, m)) = self.builtin_site(pc, EXC_DEADLOCK) {
+                    self.blt_sites.insert(g, (m, a - m));
+                }
+            }
+        }
         self.hook(g, wait[0])
     }
 
@@ -1714,6 +1762,63 @@ impl Machine {
         self.dl_alone.as_mut().unwrap().remove(&g);
         let sh = self.dl_shoen(g);
         self.ended(sh, 0)
+    }
+
+    /// Row 15: the deadlocked goals the batch collector found (gc.rs
+    /// lost_goals), reported as VPIM's f_ReportMaximalGoals_Sub does
+    /// (HELD-SOURCE, functions/f_gc_in_cluster.psl.c 765-816): each
+    /// maximal goal raises exception 11 (deadlock) with type 0
+    /// (_DEADLOCK_NORMAL_GOAL_BY_GC, f_reduce_exception_handler.psl.c
+    /// 2294) and Info {Type, PredInfo, ArgV}, no collector
+    /// (f_PerpetualSuspensionException_Sub, 237-336: the 4-element
+    /// vector), and ends: the foster parent's child count drops and the
+    /// record is reclaimed.  A goal whose shoen chain does not take the
+    /// deadlock exception stays suspended (OURS, as dl_suspend).
+    pub fn report_lost(&mut self) -> R<()> {
+        let lost = std::mem::take(&mut self.gc_lost);
+        for g in lost {
+            if self.get(g + G_STATUS).v & 3 != SUSPENDED {
+                continue;
+            }
+            let sh = self.dl_shoen(g);
+            if sh == 0 || !self.dl_accepts(sh, EXC_DEADLOCK) {
+                continue;
+            }
+            let a = self.dl_args(g);
+            let av = self.dl_vector(&a)?;
+            let slots = match self.blt_sites.remove(&g) {
+                Some((m, off)) => vec![w(MOD, m), w(INT, off), av],
+                None => vec![self.dl_code(g), av],
+            };
+            self.dl_raise(sh, EXC_DEADLOCK, 0, slots)?;
+            self.dl_end(g)?;
+        }
+        // a merger (f_MergerPerpetualSuspensionException_Sub, 387-470):
+        // exception 12 (merger_deadlock), type 0, Info {Type, Mod, Offs,
+        // Inputs} (PIMOS's kernel/builtin/excpt_tbl.kl1 63, 287-292),
+        // Inputs a vector of as many new inputs as the merger's count
+        // (VPIM allocates one MGHOK per lost input); the merger stays,
+        // so a substitute goal can bind the new inputs (e-listener.tex
+        // 1533-1547)
+        let mlost = std::mem::take(&mut self.gc_lost_mergers);
+        for rec in mlost {
+            let msh = self.get(rec + 2).v;
+            let n = self.get(rec + 1).v;
+            if msh == 0 || n == 0 || !self.dl_accepts(msh, EXC_MERGER_DEADLOCK) {
+                continue;
+            }
+            let mut ins = vec![];
+            for _ in 0..n.min(4096) {
+                let c = self.alloc(1)?;
+                self.put(c, w(MGHOK, rec))?;
+                ins.push(w(REF, c));
+            }
+            let iv = self.dl_vector(&ins)?;
+            let mut s = self.dl_merger_site(rec);
+            s.push(iv);
+            self.dl_raise(msh, EXC_MERGER_DEADLOCK, 0, s)?;
+        }
+        Ok(())
     }
 
     /// me: the reporting slots maker (pimm.py's me(collector)), mine:
