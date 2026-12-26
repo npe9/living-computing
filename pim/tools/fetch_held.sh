@@ -32,6 +32,8 @@ HELD=${1:-${PIM_HELD:-}}
 # full sums of the uncompressed pickles (their prefixes are in docs/oracle_suite.md)
 PROMPT_SHA=ae5b1415f2b2e4f41ca9bc6ced620daf2dedec92098564c43f6edd9af230529f
 LINK_SHA=0f15d680de0ad50616c24e5bd16757d743674f06e7e1eb9c7dc1937631e03e80
+# cmu/meta/SHA256SUMS itself (156 files listed, every file of meta/ but this one)
+META_SUMS_SHA=0c235e9a25b41761e9de3cdcf69d4e5a9dc31d46f5c87ff0f5601a68bab798b6
 
 die() { echo "fetch_held: $*" >&2; exit 1; }
 if command -v sha256sum >/dev/null 2>&1; then
@@ -53,7 +55,7 @@ if [ -z "$HELD" ]; then
     else
         T=${GH_TOKEN:-${GITHUB_TOKEN:-}}
         [ -n "$T" ] || die "no HELD_DIR, no gh and no GH_TOKEN/GITHUB_TOKEN"
-        git -c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$T" | base64 | tr -d '\n')" \
+        git -c credential.helper= -c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$T" | base64 | tr -d '\n')" \
             clone -q --depth 1 https://github.com/npe9/pim-held.git "$HELD"
     fi
 fi
@@ -83,6 +85,8 @@ done
 [ -e "$DEST/SHA256SUMS" ] || cp "$HELD/pim-checkpoints/SHA256SUMS" "$DEST/SHA256SUMS"
 
 M=$PIM/docs/nonlocal/cmu/meta
+[ "$(sha "$HELD/pim/docs/nonlocal/cmu/meta/SHA256SUMS")" = "$META_SUMS_SHA" ] \
+    || die "pim-held's cmu/meta/SHA256SUMS is not the pinned one"
 mkdir -p "$M"
 (cd "$HELD/pim/docs/nonlocal/cmu/meta" && find . -type f) | while read -r f; do
     src=$HELD/pim/docs/nonlocal/cmu/meta/$f
@@ -94,5 +98,7 @@ mkdir -p "$M"
     fi
 done
 (cd "$M" && shacheck SHA256SUMS) || die "cmu/meta SHA256SUMS check failed"
+n=$(cd "$M" && find . -type f ! -name SHA256SUMS ! -name .DS_Store | wc -l | tr -d ' ')
+[ "$n" = "$(wc -l <"$M/SHA256SUMS" | tr -d ' ')" ] || die "cmu/meta holds $n files, SHA256SUMS lists another count"
 echo "fetch_held: cmu/meta placed (SHA256SUMS ok)"
 echo "fetch_held: done; checkpoints in $DEST"
