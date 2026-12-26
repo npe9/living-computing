@@ -41,7 +41,7 @@ INJECT = {
     # rule (traced runs) and its endNow (an eop word's end); the PU's eop chain no longer
     # takes an eop word that writes R04, so the rule is not in it)
     'npc_end_word_off': [(T, "wrote ? r04.v - 1 : r04.v", "r04.v"),
-                         (T, "e.wr4 ? e.r04.v - 1 : e.r04.v", "e.r04.v")],
+                         (T, "endWr4 ? endR04.v - 1 : endR04.v", "endR04.v")],
     # --- the S stage
     'label_plus1': (M, "Bit#(32) label = pc + 2 + sx16;", "Bit#(32) label = pc + 1 + sx16;"),
     'c16_zero_ext': (M, "1: l.mdr1 = tagged Valid pv(zeroExtend(d.emo2), sx16);",
@@ -137,7 +137,14 @@ UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 
             'pipe_eop_idle_offered',
             # F5 CU Harvard step: no D write meets an I line in the boot (count
             # i_dropped_by_d 0), so none meets one refilled in the same cycle
-            'cu_same_cycle_drop_old'}
+            'cu_same_cycle_drop_old',
+            # F5 timing P3: the fold at E's start is not observable: the offer's cur only
+            # matters when R04 is not a value (rule 21 (a) falls back on R04, which then gives
+            # the same next address), a chain sets pc itself, and an end forms its next pc
+            # from endPc1 = the stale pc + 1, which differs from pc + 1 only where R04 equals
+            # the real pc + 1 and the eop word wrote it (never on the boot: 52 stretches equal,
+            # and the bounded check's timing pins equal, 2026-12-26)
+            'pipe_endpc_unfolded'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:
@@ -214,6 +221,19 @@ PIPE = {
     # F5 timing F1 (f5_timing.md): an eop word that writes R04 takes the offer on R04
     # before it (the take decided from the register, the word's own R04 ignored)
     'pipe_eop_wr4_taken': [(P, "Bool npcOk = !wr4 && (inSeq", "Bool npcOk = (inSeq")],
+    # F5 timing P1 (f5_timing.md "P1 and P3"): rule 21 (b) from the eop word's fields;
+    # the register flags dropped (only its cell is tested) ...
+    'pipe_eop_flag_regs_off': [(P, "Bool hit = (fam & ofr.wA) != 0 || (frm & ofr.wR) != 0;", "Bool hit = False;")],
+    # ... or the A[op / x / y / z] destination left out of the field decode
+    'pipe_eop_flag_opd_off': [(P, "        am[n[5:0]] = 1;\n      end\n      else rm[d] = 1;",
+                               "        am = am;\n      end\n      else rm[d] = 1;")],
+    # F5 timing P3: the eop word's write flag not kept for the pc formed the cycle after ...
+    'pipe_endpc_wr4_lost': [(T, "endR04 <= e.r04; endWr4 <= e.wr4;", "endR04 <= e.r04; endWr4 <= False;")],
+    # ... or R04 as the eop word left it not kept (the end as if it ran on in sequence)
+    'pipe_endpc_r04_lost': [(T, "endR04 <= e.r04; endWr4", "endR04 <= pv('h26, pc + 1); endWr4")],
+    # ... or the pc formed the cycle after not folded into pc at E's start (the run's offer
+    # and its end then work from the instruction before's pc; listed UNCAUGHT: no effect)
+    'pipe_endpc_unfolded': [(T, "      pc <= pcB; endPend <= False;\n      if (r.stop", "      if (r.stop")],
     # the set-up loaded but R04 left as the eop word wrote it (rule 21 (c): the load over the word)
     'pipe_eop_r04_kept': [(P, "      ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;\n      if (l.c8",
                            "      ir <= l.ir; dptIr <= l.dpt; if (!isValid(loadW.wget)) rr[4] <= l.r04;\n      if (l.c8")],
