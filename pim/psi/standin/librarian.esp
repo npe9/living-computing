@@ -167,6 +167,7 @@ printed(Name, T) :-
         :source(#library, Atom, Text), !,
         melt(#librarian!printed, Printed), freeze([Text | Printed], PrintedF),
         #librarian!printed := PrintedF,
+        :spooled(#printer_spooler, Name, Text),
         :putl(T, "Printed.");
 printed(_, T) :- :putl(T, "Not printed.");
 

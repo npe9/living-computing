@@ -148,16 +148,17 @@ psi/standin/as_pmacs_commands.esp	312	as_pmacs_commands:not_modified/1	INTERPOLA
 psi/standin/as_pmacs_commands.esp	317	as_pmacs_commands:insert_file/1	INTERPOLATED	block	-
 psi/standin/as_pmacs_commands.esp	324	as_pmacs_commands:find_file_read_only/1	INTERPOLATED	block	-
 psi/standin/as_pmacs_commands.esp	330	as_pmacs_commands:write_region/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	339	as_pmacs_commands:delete_window/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	343	as_pmacs_commands:scroll_other_window/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	348	as_pmacs_commands:move_to_window_line/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	358	as_pmacs_commands:what_cursor_position/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	363	as_pmacs_commands:what_line/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	367	as_pmacs_commands:count_lines_region/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	374	as_pmacs_commands:describe_key/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	385	as_pmacs_commands:universal_argument/1	OURS	block	-
-psi/standin/as_pmacs_commands.esp	388	as_pmacs_commands:digit_argument/1	INTERPOLATED	block	-
-psi/standin/as_pmacs_commands.esp	392	as_pmacs_commands:set_comment_column/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	339	as_pmacs_commands:print_buffer/1	INTERPOLATED	block	yes
+psi/standin/as_pmacs_commands.esp	346	as_pmacs_commands:delete_window/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	350	as_pmacs_commands:scroll_other_window/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	355	as_pmacs_commands:move_to_window_line/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	365	as_pmacs_commands:what_cursor_position/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	370	as_pmacs_commands:what_line/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	374	as_pmacs_commands:count_lines_region/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	381	as_pmacs_commands:describe_key/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	392	as_pmacs_commands:universal_argument/1	OURS	block	-
+psi/standin/as_pmacs_commands.esp	395	as_pmacs_commands:digit_argument/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	399	as_pmacs_commands:set_comment_column/1	INTERPOLATED	block	-
 psi/standin/as_program.esp	31	as_program:class create/2	PRINTED	block	yes
 psi/standin/as_program.esp	37	as_program:goal/1	PRINTED	block	yes
 psi/standin/as_program.esp	42	as_program:assign/1	PRINTED	block	yes
@@ -426,8 +427,10 @@ psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	53	date_time:get_count/3	INTERPOLATED	block	-
 psi/standin/date_time.esp	59	date_time:set_count/3	INTERPOLATED	block	-
 psi/standin/date_time.esp	70	date_time:get_value/8	INTERPOLATED	block	-
-psi/standin/debugger.esp	89	debugger:goal/1	INTERPOLATED	block	-
-psi/standin/debugger.esp	116	debugger:error_in/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/debugger.esp	95	debugger:goal/1	INTERPOLATED	block	-
+psi/standin/debugger.esp	123	debugger:break/1	DERIVED	block	-
+psi/standin/debugger.esp	134	debugger:error_in/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/debugger.esp	151	debugger:nested/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/debugger_error.esp	27	debugger_error:class raise/4	INTERPOLATED	block	-
 psi/standin/debugger_error.esp	29	debugger_error:class raise/5	INTERPOLATED	block	-
 psi/standin/debugger_error_with_retry.esp	21	debugger_error_with_retry:class raise/4	INTERPOLATED	block	-
@@ -435,6 +438,7 @@ psi/standin/debugger_gate.esp	26	debugger_gate:set/3	INTERPOLATED	block	-
 psi/standin/debugger_gate.esp	29	debugger_gate:get/3	INTERPOLATED	block	-
 psi/standin/debugger_listener_window.esp	38	debugger_listener_window:double_click/3	OURS	block	-
 psi/standin/debugger_listener_window.esp	43	debugger_listener_window:getl/2	OURS	block	-
+psi/standin/debugger_listener_window.esp	51	debugger_listener_window:put_line/2	OURS	block	-
 psi/standin/debugger_recorder.esp	20	debugger_recorder:class save/3	INTERPOLATED	block	-
 psi/standin/debugger_recorder.esp	28	debugger_recorder:restore/2	INTERPOLATED	block	-
 psi/standin/debugger_stop_watch.esp	23	debugger_stop_watch:class create/2	INTERPOLATED	block	-
@@ -552,7 +556,7 @@ psi/standin/file_accessor.esp	16	file_accessor:class create/3	PRINTED	block	yes
 psi/standin/file_accessor.esp	27	file_accessor:put_data/2	PRINTED	block	yes
 psi/standin/file_accessor.esp	31	file_accessor:get_data/2	PRINTED	block	yes
 psi/standin/file_accessor.esp	40	file_accessor:set_accessor/2	INTERPOLATED	block	-
-psi/standin/file_manipulator.esp	114	file_manipulator:goal/1	INTERPOLATED	block	-
+psi/standin/file_manipulator.esp	119	file_manipulator:goal/1	INTERPOLATED	block	-
 psi/standin/file_type.esp	32	file_type:goal/1	INTERPOLATED	block	-
 psi/standin/font.esp	30	font:class create/3	INTERPOLATED	block	-
 psi/standin/font.esp	45	font:pathname/2	INTERPOLATED	block	-
@@ -572,7 +576,7 @@ psi/standin/inferior_io_form.esp	74	inferior_io_form:put_line/2	INFERENCE	block	
 psi/standin/inferior_io_form.esp	90	inferior_io_form:put_codes/2	INFERENCE	block	yes
 psi/standin/inferior_io_form.esp	101	inferior_io_form:cell_at/5	OURS	block	-
 psi/standin/inspector.esp	29	inspector:class create/2	INFERENCE	block	-
-psi/standin/inspector.esp	39	inspector:inspect/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/inspector.esp	44	inspector:inspect/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/kana_kanji_dictionary.esp	43	kana_kanji_dictionary:class loaded/1	OURS	block	-
 psi/standin/kana_kanji_dictionary.esp	49	kana_kanji_dictionary:class candidates/3	OURS	block	-
 psi/standin/kana_kanji_dictionary.esp	61	kana_kanji_dictionary:class longest/4	OURS	block	-
@@ -996,6 +1000,7 @@ psi/standin/sorted_sequence.esp	33	sorted_sequence:add/2	INTERPOLATED	block	-
 psi/standin/sorted_sequence.esp	36	sorted_sequence:get_contents/2	INTERPOLATED	block	-
 psi/standin/sound_generator.esp	17	sound_generator:class get/2	INTERPOLATED	block	-
 psi/standin/sound_generator.esp	28	sound_generator:play/2	INTERPOLATED	block	-
+psi/standin/spooler_manipulator.esp	42	spooler_manipulator:goal/1	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	77	standard_choice_window:class create/3	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	81	standard_choice_window:class create/4	OURS	block	-
 psi/standin/standard_choice_window.esp	132	standard_choice_window:set_item_value/3	INTERPOLATED	block	-
@@ -1321,6 +1326,10 @@ psi/standin/user.esp	85	user:user_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	89	user:initial_mode/2	INTERPOLATED	block	-
 psi/standin/user.esp	93	user:login_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	100	user:passwords/3	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	19	virtual_printer:class create/3	INTERPOLATED	block	yes
+psi/standin/virtual_printer.esp	29	virtual_printer:putl/2	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	31	virtual_printer:putc/2	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	35	virtual_printer:close/1	INTERPOLATED	block	-
 psi/standin/waiting_queue.esp	19	waiting_queue:class create/2	INTERPOLATED	block	-
 psi/standin/waiting_queue.esp	28	waiting_queue:empty/1	INTERPOLATED	block	yes
 psi/standin/waiting_queue.esp	31	waiting_queue:hook/2	INTERPOLATED	block	-
@@ -1450,17 +1459,25 @@ psi/mendels_simpos.py	0	character:class is_special/2	INFERENCE	LABELS	-
 psi/tools_simpos.py	0	class_descriptor:check_info/2	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	class_descriptor:write_class_template/1	INTERPOLATED	LABELS	yes
 psi/simpos_files.py	0	date_time:get_string/3	INTERPOLATED	LABELS	-
+psi/simpos_shell.py	0	debugger:class cut_to/2	OURS	LABELS	-
 psi/simpos_shell.py	0	debugger:class goal_text/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/simpos_shell.py	0	debugger:class goal_text/5	RECONSTRUCTED-FROM-MANUAL	LABELS	-
 psi/simpos_shell.py	0	debugger:class macro_class/2	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class mark/2	OURS	LABELS	-
 psi/simpos_shell.py	0	debugger:class measure/2	OURS	LABELS	-
 psi/simpos_shell.py	0	debugger:class measured/4	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class not_spied/4	INFERENCE	LABELS	-
 psi/simpos_shell.py	0	debugger:class number_text/3	OURS	LABELS	-
 psi/kl0.py	0	debugger:class read_goal/4	OURS	docstring	yes
 psi/simpos_shell.py	0	debugger:class redo_answer/3	INFERENCE	LABELS	-
+psi/simpos_shell.py	0	debugger:class same_spy/3	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class settings/2	DERIVED	LABELS	-
+psi/simpos_shell.py	0	debugger:class spy_entry/3	DERIVED	LABELS	-
 psi/simpos_shell.py	0	debugger:class spy_selector/3	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class spy_text/3	DERIVED	LABELS	-
 psi/simpos_shell.py	0	debugger:class super_command/3	INFERENCE	LABELS	yes
 psi/simpos_shell.py	0	debugger:class trace_answer/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/simpos_shell.py	0	debugger:class tracer/2	OURS	LABELS	-
 psi/kl0.py	0	debugger:class variable_lines/3	OURS	docstring	yes
 psi/apps_simpos.py	0	directory:class change_directory/3	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	directory:class current_directory/3	INFERENCE	LABELS	-
@@ -1481,6 +1498,7 @@ psi/librarian_simpos.py	0	esp_macro_expander:expand_goals/3	INTERPOLATED	docstri
 psi/tools_simpos.py	0	file_manipulator:class appended/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
 psi/tools_simpos.py	0	file_manipulator:class copied/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/tools_simpos.py	0	file_manipulator:class dump_lines/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
+psi/tools_simpos.py	0	file_manipulator:class found_lines/5	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/tools_simpos.py	0	file_manipulator:class home/2	OURS	LABELS	-
 psi/tools_simpos.py	0	file_manipulator:class listing/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/tools_simpos.py	0	file_manipulator:class made_directory/3	INFERENCE	LABELS	yes
@@ -1489,7 +1507,10 @@ psi/tools_simpos.py	0	file_manipulator:class renamed/3	RECONSTRUCTED-FROM-MANUAL
 psi/tools_simpos.py	0	file_manipulator:class word_count/5	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/tools_simpos.py	0	file_manipulator:class yes/2	INFERENCE	LABELS	-
 psi/simpos_files.py	0	file_utility:class copy/3	INTERPOLATED	LABELS	-
+psi/simpos_shell.py	0	inspector:class set_slot/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/simpos_shell.py	0	inspector:class slot_items/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/simpos_shell.py	0	inspector:class slot_items/5	INFERENCE	LABELS	-
+psi/simpos_shell.py	0	inspector:class slot_name/4	OURS	LABELS	-
 psi/librarian_simpos.py	0	librarian:class load_held/1	OURS	docstring	-
 psi/tools_simpos.py	0	librarian_commands:class class_lines/2	OURS	LABELS	-
 psi/tools_simpos.py	0	librarian_commands:class package_lines/2	OURS	LABELS	-
@@ -1573,6 +1594,16 @@ psi/kl1graph_simpos.py	0	pmacs_window:class term_of_line/5	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_of_line/6	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/4	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/6	INFERENCE	LABELS	-
+psi/spooler.py	0	printer_spooler:class delete_job/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class job_name/3	OURS	LABELS	-
+psi/spooler.py	0	printer_spooler:class listing/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class mode/2	OURS	LABELS	-
+psi/spooler.py	0	printer_spooler:class move_job/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class parameters/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class set_mode/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class set_parameters/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class spooled/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class test_print/1	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/kl0.py	0	process:class give_way/1	OURS	docstring	-
 psi/tools_simpos.py	0	process:catch/5	INTERPOLATED	LABELS	-
 psi/kl0.py	0	process:exterminate/1	OURS	docstring	-

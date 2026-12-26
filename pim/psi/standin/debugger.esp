@@ -83,6 +83,12 @@ attribute leash := full, mode := cal, display := restrict,
         top_level_redo := off, display_variables := all,
         vars_window := on, heap_counter := off, timer := off,
         retrying := 0;
+% 2026-12-26 (psi/readme/simpos_shell.md "Below the typed goal"): the depth
+% of the box now traced; the gates set one by one (0: the leash level's),
+% {CALL, EXIT, REDO, FAIL}; the leash levels the settings file defines;
+% the lines typed, newest first; the break level.  OURS representation.
+attribute depth := 1, gates := 0, levels := [], inputs := [], break_level := 0,
+        said := 0;
 
 % :goal(D) -- INTERPOLATED (see above): the window `debugger_N` and its
 % Variable Window, then the listener's loop for ever.
@@ -102,7 +108,19 @@ attribute leash := full, mode := cal, display := restrict,
         D!name := Title,
         :show(V),
         :show(W),
+        :settings(#debugger, Settings), settings_made(D, Settings),
         loop(D);
+
+% :break(D, Where) -- 2026-12-26: a listener inside whatever the debugger is
+% doing (Where's Inspector or a trace port), until control#"z" is typed at
+% its prompt: `<< Break (level 1) >>`, then `<< Return (top level) >>` or
+% `<< Return (level N) >>`.
+% LABEL: DERIVED (the held CAL copy, deb2.12 break.esp:38-100, the lines and
+% the levels; control#"z" for its C-c C-z "exit from break", util.esp:213,
+% OURS: this window reads no control-c prefix)
+% INTERPOLATED (selector HELD COPY break.esp:29 with other arguments; body
+% DERIVED, see above)
+:break(D) :- broken(D);
 
 % :error_in(D, P, Lines) -- 2026-12-10: an error in the goal the debugger
 % ran (the error hook, psi/simpos_shell.py): SIMPOS's error window
@@ -119,7 +137,21 @@ attribute leash := full, mode := cal, display := restrict,
                {"Cancel this input", 0, cancel, ""},
                {"Kill this process", 0, kill, ""}], C),
         recovered(D, P, C),
+        D!break_level := 0,
         loop(D);
+
+% :nested(D, Goal) -- 2026-12-26: a send made by an interpretive class
+% below a goal being traced, handed over by the tracer (psi/simpos_shell.py
+% tracer): a box one deeper, or the send alone when nothing traces it.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-181 PDF p4 `(22)2 CALL> :putl(...) ?`
+% below `(17)1 CALL> :test($my_window) ?`; "trace works only in
+% interpretive code"; the ports of the box model, TR-057 p8 Fig 4-1, REDO
+% among them); the mechanism OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:nested(D, G) :- untraced(D, G), !, sent(G);
+:nested(D, G) :- D!tracing := step, Dp = D!depth, value(Dp + 1, Dq),
+        D!calls := D!calls + 1, N = D!calls,
+        nested_box(D, N, Dq, G), D!depth := Dp;
 
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
@@ -135,9 +167,69 @@ loop(D) :- loop(D);
 % one goal: the prompt, a line, the answer
 listen(D) :-
         W = D!window,
+        D!depth := 1, :tracer(#debugger, 0),
         :putt(W, ":- "),
         line_read(D, W, Line),
+        Line \== end_of_break,
+        noted(D, Line),
         answer(D, W, Line);
+
+% the prompt again when a menu command wrote in the window (a break, a
+% slot changed: they set `said`)
+prompt_again(D, W) :- D!said == 1, !, D!said := 0, :putt(W, ":- ");
+prompt_again(_, _);
+
+% the lines typed, for From last input and Input string (each once)
+noted(D, Line) :- string(Line, N, _), N > 0, !, melt(D!inputs, Ls), not_line(Ls, Line, Rest),
+        freeze([Line | Rest], LsF), D!inputs := LsF;
+noted(_, _);
+
+not_line([], _, []) :- !;
+not_line([L | Ls], Line, R) :- equal_string(L, Line), !, not_line(Ls, Line, R);
+not_line([L | Ls], Line, [L | R]) :- not_line(Ls, Line, R);
+
+value(V, V);
+
+% the break's listener
+broken(D) :- W = D!window, L0 = D!break_level, value(L0 + 1, L), D!break_level := L,
+        Dp = D!depth, T = D!tracing, D!tracing := off,
+        :get_number_string(#symbolizer, L, LS),
+        :putl(W, ""), :append(#string, ["<< Break (level ", LS, ") >>"], S), :putl(W, S),
+        :select_window(#coordinator, W),
+        break_loop(D),
+        D!break_level := L0, D!depth := Dp, D!tracing := T,
+        break_ended(W, L0), D!said := 1;
+
+break_loop(D) :- break_line(D, Line), Line \== end_of_break, !, answered_line(D, Line), break_loop(D);
+break_loop(_);
+
+break_line(D, Line) :- W = D!window, :tracer(#debugger, 0), :putt(W, ":- "),
+        line_read(D, W, Line), !;
+
+answered_line(D, Line) :- noted(D, Line), answer(D, D!window, Line), !;
+answered_line(_, _);
+
+break_ended(W, 0) :- !, :putl(W, ""), :putl(W, "<< Return (top level) >>");
+break_ended(W, L) :- :get_number_string(#symbolizer, L, LS), :putl(W, ""),
+        :append(#string, ["<< Return (level ", LS, ") >>"], S), :putl(W, S);
+
+% the settings file's settings (psi/simpos_shell.py settings/2, DERIVED
+% debug.tex:356-387)
+settings_made(_, []) :- !;
+settings_made(D, [S | Ss]) :- set_as(D, S), !, settings_made(D, Ss);
+settings_made(D, [_ | Ss]) :- settings_made(D, Ss);
+
+set_as(D, {debugger_size, X, Y}) :- :set_size(D!window, X, Y);
+set_as(D, {cal_sw, V}) :- D!mode := V;
+set_as(D, {display, V}) :- D!display := V;
+set_as(D, {leash, V}) :- D!leash := V;
+set_as(D, {print_depth, N}) :- D!print_depth := N;
+set_as(D, {print_length, N}) :- D!print_length := N;
+set_as(D, {macro, Mc}) :- macro_class(Mc), D!macro := Mc;
+set_as(_, {package, P}) :- :check_package(#library, P), :self(#process, Pr), :set_package(Pr, P);
+set_as(D, {font, F}) :- :create(#font, F, Fo), :set_font(D!window, Fo);
+set_as(D, {control_menu, off}) :- vars_window(D, off);
+set_as(D, {level, L, T, G}) :- melt(D!levels, Ls), freeze([{L, T, G} | Ls], LsF), D!levels := LsF;
 
 % 2026-12-13: a line, or the Debugger Menu when the window is double
 % clicked before anything is typed (standin/debugger_listener_window.esp),
@@ -147,8 +239,10 @@ line_read(D, W, Line) :-
         menu_or_line(D, W, L0, Line);
 
 menu_or_line(D, W, debugger_menu, Line) :- !,
+        D!said := 0,
         debugger_menu(D),
         :select_window(#coordinator, W),
+        prompt_again(D, W),
         line_read(D, W, Line);
 menu_or_line(_, _, Line, Line);
 
@@ -225,12 +319,20 @@ time_line(_, _, _);
 % point (LABEL: RECONSTRUCTED-FROM-MANUAL, TM-181 p4-5, TM-229 p7: see
 % traced/2 below), else as before
 exec(D, {and, A, B}) :- !, exec(D, A), exec(D, B);
-exec(D, G) :- D!tracing \== step, melt(D!spies, Spies), unspied(Spies, G), !, sent(G);
+exec(D, G) :- D!tracing \== step, melt(D!spies, Spies), unspied(Spies, G), !,
+        below(D, Spies, G);
 % 2026-12-13: a leash whose target leaves methods out traces no send
 % (every typed goal here is a method call): LABEL DERIVED (the target
 % {Builtin, Method, Predicate}, entry.esp:645-651, init.esp:704-708)
-exec(D, G) :- target(D!leash, {_, off, _}), melt(D!spies, Spies), unspied(Spies, G), !, sent(G);
+exec(D, G) :- targeted(D, {_, off, _}), melt(D!spies, Spies), unspied(Spies, G), !, sent(G);
 exec(D, G) :- traced(D, G);
+
+% with a spy point set, one below the goal may stop (2026-12-26)
+below(_, [], G) :- !, sent(G);
+below(D, _, G) :- D!depth := 1, :tracer(#debugger, D), sent(G), :tracer(#debugger, 0);
+
+untraced(D, G) :- D!tracing \== step, melt(D!spies, Spies), unspied(Spies, G), !;
+untraced(D, G) :- targeted(D, {_, off, _}), melt(D!spies, Spies), unspied(Spies, G);
 
 sent({send, Selector, Receiver, Arguments}) :- :refute(Receiver, Selector, Arguments);
 
@@ -271,14 +373,44 @@ box(D, N, G) :- D!retrying == N, !,
         box(D, N, G);
 
 after(D, N, G, fail) :- !, port(D, N, fail, G, B), moded(D, N, B), fail;
-after(D, N, G, A) :- moded(D, N, A), sent(G), !, port(D, N, exit, G, B), moded(D, N, B);
-after(D, N, G, _) :- D!retrying \== N, port(D, N, fail, G, B), moded(D, N, B), fail;
+after(D, N, G, A) :- moded(D, N, A), entered(D, A, 1), sent(G), !, D!depth := 1,
+        port(D, N, exit, G, B), moded(D, N, B);
+after(D, N, G, _) :- D!retrying \== N, D!depth := 1, port(D, N, fail, G, B), moded(D, N, B), fail;
+
+% `skip` traces nothing below the box; any other answer lets the tracer
+% hand over the sends below (DERIVED debug.tex:160-161)
+entered(D, skip, Dp) :- !, D!depth := Dp, :tracer(#debugger, 0);
+entered(D, _, Dp) :- D!depth := Dp, :tracer(#debugger, D);
+
+% a box below the typed goal, at depth Dp (2026-12-26).  It may exit more
+% than once: failing back into it shows REDO, then the next EXIT or FAIL.
+% `retry` at an EXIT takes the send's other solutions away first
+% (cut_to/2, OURS).
+nested_box(D, N, Dp, G) :-
+        D!depth := Dp, port(D, N, call, G, A), nested_after(D, N, Dp, G, A);
+nested_box(D, N, Dp, G) :- D!retrying == N, !, D!retrying := 0, nested_box(D, N, Dp, G);
+
+nested_after(D, N, Dp, G, fail) :- !, D!depth := Dp, port(D, N, fail, G, B), moded(D, N, B),
+        D!depth := Dp - 1, fail;
+nested_after(D, N, Dp, G, A) :- moded(D, N, A), :mark(#debugger, M), entered(D, A, Dp),
+        sent(G), redoing(D, N, Dp, G, A), D!depth := Dp, :tracer(#debugger, D),
+        port(D, N, exit, G, B), nested_moded(D, N, M, B);
+nested_after(D, N, Dp, G, _) :- D!retrying \== N, D!depth := Dp, :tracer(#debugger, D),
+        port(D, N, fail, G, B), moded(D, N, B), D!depth := Dp - 1, fail;
+
+% passed forward; failed back over, REDO, and the send's next solution
+redoing(_, _, _, _, _);
+redoing(D, N, Dp, G, A) :- D!retrying \== N, D!depth := Dp, port(D, N, redo, G, B), moded(D, N, B),
+        entered(D, A, Dp), fail;
+
+nested_moded(D, N, M, retry) :- !, D!retrying := N, :cut_to(#debugger, M), fail;
+nested_moded(D, N, _, B) :- moded(D, N, B);
 
 % a port when tracing step by step: by the leash's gate for it (DERIVED,
 % init.esp:710-714, gate(CALL, EXIT, REDO, FAIL)): `leash` shown and
 % answered, `trace` shown without ` ? ` and not answered, `off` not
 % shown; when not tracing step by step, not shown
-port(D, N, Port, G, A) :- D!tracing == step, gate(D!leash, Port, How), !,
+port(D, N, Port, G, A) :- D!tracing == step, gated(D, Port, How), !,
         ported(D, N, Port, G, How, A), !;
 port(_, _, _, _, continue);
 
@@ -309,6 +441,8 @@ answer_of(D, N, Port, G, debugger_menu, A) :- !,
         debugger_menu(D),
         :select_window(#coordinator, D!window),
         answered(D, N, Port, G, A);
+% control#"z" with no break to end: the port asked again
+answer_of(D, N, Port, G, end_of_break, A) :- !, answered(D, N, Port, G, A);
 answer_of(D, N, Port, G, Answer, A) :-
         :trace_answer(#debugger, Answer, A0),
         printed_or(D, N, Port, G, A0, A);
@@ -319,16 +453,25 @@ printed_or(D, N, Port, G, print, A) :- !,
         :putt(W, T),
         :putt(W, " ? "),
         answered(D, N, Port, G, A);
+% `break` at a port: a listener there, then the port asked again (INFERENCE:
+% the CAL copy's trace commands had it, commented out, create.esp:1386)
+printed_or(D, N, Port, G, break, A) :- !,
+        Dp = D!depth, broken(D), D!depth := Dp,
+        port_line(D, N, Port, G, L), W = D!window,
+        :append(#string, [L, " ? "], Q), :putt(W, Q),
+        answered(D, N, Port, G, A);
 printed_or(_, _, _, _, A, A);
 
 port_line(D, N, Port, G, L) :-
         :get_number_string(#symbolizer, N, NS),
         :goal_text(#debugger, G, D!print_depth, D!print_length, T),
         port_name(Port, PN),
-        :append(#string, ["(", NS, ")1 ", PN, "> ", T], L);
+        :get_number_string(#symbolizer, D!depth, DS),
+        :append(#string, ["(", NS, ")", DS, " ", PN, "> ", T], L);
 
 port_name(call, "CALL");
 port_name(exit, "EXIT");
+port_name(redo, "REDO");
 port_name(fail, "FAIL");
 
 % LABEL: DERIVED (cal-esp deb2.12 init.esp:704-714, agreeing with
@@ -341,6 +484,28 @@ target(half,  {off, off, on});
 target(loose, {off, on, off});
 target(no,    {off, off, off});
 
+% the gate of a port: set by itself in the Mode_Leash window, else the
+% leash level's, a level of the settings file before the built-in one
+gated(D, Port, How) :- G = D!gates, G \== 0, !, place_of(Port, I), vector_element(G, I, How);
+gated(D, Port, How) :- melt(D!levels, Ls), level_of(Ls, D!leash, {_, _, G}), !,
+        place_of(Port, I), vector_element(G, I, How);
+gated(D, Port, How) :- gate(D!leash, Port, How);
+
+targeted(D, T) :- melt(D!levels, Ls), level_of(Ls, D!leash, {_, T0, _}), !, T = T0;
+targeted(D, T) :- target(D!leash, T);
+
+level_of([{L, T, G} | _], L0, {L, T, G}) :- L == L0, !;
+level_of([_ | Ls], L0, R) :- level_of(Ls, L0, R);
+
+place_of(call, 0) :- !;
+place_of(exit, 1) :- !;
+place_of(redo, 2) :- !;
+place_of(fail, 3);
+
+gate(full,  redo, leash) :- !;
+gate(tight, redo, trace) :- !;
+gate(half,  redo, off) :- !;
+gate(loose, redo, off) :- !;
 gate(full,  call, leash) :- !;
 gate(full,  exit, leash) :- !;
 gate(full,  fail, leash) :- !;
@@ -364,7 +529,9 @@ moded(D, N, retry) :- !, D!retrying := N, fail;
 moded(_, _, _);
 
 unspied([], _) :- !;
-unspied([S | Ss], {send, Sel, R, A}) :- S \== Sel, unspied(Ss, {send, Sel, R, A});
+unspied([S | Ss], {send, Sel, R, A}) :- atom(S), !, S \== Sel, unspied(Ss, {send, Sel, R, A});
+unspied([S | Ss], {send, Sel, R, A}) :- :not_spied(#debugger, S, Sel, R),
+        unspied(Ss, {send, Sel, R, A});
 
 % the settings (2026-12-10; LABEL: INFERENCE, the typed forms OURS: see
 % the super_command/3 label in psi/simpos_shell.py); each answered
@@ -377,7 +544,7 @@ setting(D, W, {nospy, S}) :- !, melt(D!spies, Spies), without(Spies, S, R), to_s
         D!spies := SpiesF, done(W);
 setting(D, W, {nospy_all}) :- !, D!spies := [], done(W);
 setting(D, W, {inspect, Name}) :- melt(D!variables, Variables), value_of(Variables, Name, V), !,
-        :create(#inspector, I), :inspect(I, V), done(W);
+        :create(#inspector, I), I!debugger := D, :inspect(I, V), done(W);
 setting(_, W, {inspect, _}) :- !, :putl(W, "> Fail !!"), :putl(W, "");
 % `X := W.`: the macro expander's error window (TM-181 p5, PRINTED
 % screen); `Continue` answers `> Fail !!` and `Cancel this input` gives
@@ -394,7 +561,7 @@ setting(D, _, {macro_error, Lines}) :-
 done(W) :- :putl(W, "> Success !!"), :putl(W, "");
 
 without([], _, []) :- !;
-without([S | Ss], S0, R) :- S == S0, !, without(Ss, S0, R);
+without([S | Ss], S0, R) :- :same_spy(#debugger, S, S0), !, without(Ss, S0, R);
 without([S | Ss], S0, [S | R]) :- without(Ss, S0, R);
 
 recovered(_, P, kill) :- !, :exterminate(P);
@@ -467,6 +634,8 @@ debugger_menu(D) :-
                  {items_list, [{"Mode_Leash", 0, gate_window, ""},
                                {"State", 0, state_window, ""},
                                {"Set Spy", 0, spy_window, ""},
+                               {"From last input", 0, last_input, ""},
+                               {"Input string", 0, input_string, ""},
                                {"Inspector", 0, inspector, ""},
                                {"To whiteboard", 0, to_wb, ""},
                                {"From whiteboard", 0, from_wb, ""},
@@ -483,15 +652,22 @@ debugger_menu(_);
 % changes which ports stop (gate/3, target/2 above); mode and display
 % are kept and shown, with no effect here (OURS: they choose how CAL's
 % own code is traced and shown, debug.tex:178-185, and no CAL code runs
-% in this debugger).  The gate pane's per-port switches
-% (create.esp:1483-1505) are not built (OURS: the five levels only).
+% in this debugger).
+% 2026-12-26: the gate pane's per-port switches, a row a port (DERIVED
+% create.esp:1483-1505 gate_pane, where `trace :` and `leash :` switch
+% CALL, EXIT, REDO and FAIL; the one row of three values OURS); choosing
+% another level sets the ports to that level's gates.
 menu_command(D, gate_window) :- !,
+        How = [{"leash", leash}, {"trace", trace}, {"off", off}],
+        gated(D, call, Gc), gated(D, exit, Ge), gated(D, redo, Gr), gated(D, fail, Gf),
         :create(#standard_temporary_choice_window,
                 [{choice_list, [
                     {"mode: ", choose, cal_sw, [{"cal", cal}, {"all", all}], D!mode, ""},
                     {"display: ", choose, display, [{"restrict", restrict}, {"full", full}], D!display, ""},
                     {"leash:", choose, leash, [{"full", full}, {"tight", tight}, {"half", half},
-                                               {"loose", loose}, {"no", no}], D!leash, ""}]}], C),
+                                               {"loose", loose}, {"no", no}], D!leash, ""},
+                    {" CALL :", choose, call, How, Gc, ""}, {" EXIT :", choose, exit, How, Ge, ""},
+                    {" REDO :", choose, redo, How, Gr, ""}, {" FAIL :", choose, fail, How, Gf, ""}]}], C),
         :set_title(C, "Mode_Leash"),
         shown_choice(C), :read(C, R),
         leash_set(D, R);
@@ -518,17 +694,32 @@ menu_command(D, state_window) :- !,
         :set_title(C, "State window"),
         shown_choice(C), :read(C, R),
         state_set(D, R);
-% Set Spy: the spy window (DERIVED in part, debug.tex:285-339 `Spy
-% window`: `PREDICATE>` typed, then `set`, `reset`, `reset all`; its
-% PACKAGE>, CLASS> and the class/instance/local switches are not built,
-% OURS: a spy point here is a selector, as spy/1 typed); the spy points
-% listed above the field (the manual's lower pane, OURS place)
+% Set Spy: the spy window (DERIVED debug.tex:285-339 `Spy window`:
+% `PACKAGE>`, `CLASS>` with all / public / local classes, `PREDICATE>` with
+% all / own, the switches class, instance and local, the predicates spied
+% listed as `predicate(class)`, and set, reset, reset all, refresh, exit;
+% whole since 2026-12-26).  With no package and no class the spy point is
+% a selector, as spy/1 typed.  INFERENCE: an empty CLASS> means the
+% package's classes, all, the public or the others (`local classes`); an
+% empty PREDICATE> means every predicate of the class, its own only with
+% `own`; reset takes the entry typed as it was set; `local` is kept with no
+% effect (a local call is no send, so it is not traced here).  refresh
+% shows the window again; the choice window's abort is `exit` (OURS).
 menu_command(D, spy_window) :- !,
-        melt(D!spies, Spies), spy_lines(Spies, Ls),
+        melt(D!spies, Spies), spy_lines(Spies, Ls), YN = [{"yes", yes}, {"no", no}],
         :create(#standard_temporary_choice_window,
                 [{choice_list, [
+                    {"PACKAGE>", string, package, 20, "", ""},
+                    {"CLASS>", string, class_name, 20, "", ""},
+                    {" ", choose, classes, [{"all classes", all}, {"public classes", public},
+                                            {"local classes", local}], all, ""},
                     {"PREDICATE>", string, predicate, 20, "", ""},
-                    {"", choose, spy_command, [{"set", set}, {"reset", reset}, {"reset all", reset_all}], set, ""}
+                    {" ", choose, scope, [{"all", all}, {"own", own}], all, ""},
+                    {"class    :", choose, class_side, YN, yes, ""},
+                    {"instance :", choose, instance_side, YN, yes, ""},
+                    {"local    :", choose, local_side, YN, no, ""},
+                    {"", choose, spy_command, [{"set", set}, {"reset", reset}, {"reset all", reset_all},
+                                               {"refresh", refresh}], set, ""}
                     | Ls]}], C),
         :set_title(C, "Spy window"),
         shown_choice(C), :read(C, R),
@@ -542,6 +733,19 @@ menu_command(D, inspector) :- !,
         :create(#standard_popup_menu, [{title, "Inspector"}, {items_list, Is}], M),
         :show(M), :read(M, K),
         inspected(D, K);
+% From last input: the last line typed put after the prompt, to be edited
+% and entered.  Input string: the lines typed before in a pop-up, newest
+% first; the one chosen is put after the prompt; `Purge` forgets them.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the items SCREENSHOT (VHS) simpos.wmv
+% @129-137 and TM-126 PDF p6 Fig 3 `From Last Input`); DERIVED (the held
+% CAL copy, dmenu.esp:1042-1190: the strings saved, `As input string`,
+% `Purge`, `[Exit]`; create.esp:1395-1402); that `Purge` clears the list
+% OURS (CAL's drops the strings that are there twice, which this list never
+% has), and its several-lines-at-once choice is not built
+menu_command(D, last_input) :- !, melt(D!inputs, Ls), first_line(Ls, L), given_line(D, L);
+menu_command(D, input_string) :- !, melt(D!inputs, Ls), line_items(Ls, 1, Is),
+        :create(#standard_popup_menu, [{title, "Input string"}, {items_list, Is}], M),
+        :show(M), :read(M, K), input_chosen(D, K, Ls);
 % To whiteboard: a menu of the variables, each `name` then its value
 % from the eighth column, and [EXIT]; the value of the one chosen is
 % written to the coordinator's whiteboard (standin/whiteboard.esp); an
@@ -580,6 +784,19 @@ menu_command(D, display) :- !,
 % Abort and [EXIT]: back, nothing done (debug.tex:149 Abort "returns to
 % the debugger window without running a command")
 menu_command(_, _);
+
+first_line([L | _], L);
+
+line_items([], _, [{"Purge", 0, purge, ""}, {"[Exit]", 0, exit, ""}]) :- !;
+line_items([L | Ls], K, [{L, 0, K, ""} | Is]) :- line_items(Ls, K + 1, Is);
+
+input_chosen(D, purge, _) :- !, D!inputs := [];
+input_chosen(D, K, Ls) :- integer(K), nth_line(Ls, K, L), given_line(D, L);
+
+nth_line([L | _], 1, L) :- !;
+nth_line([_ | Ls], K, L) :- nth_line(Ls, K - 1, L);
+
+given_line(D, L) :- :put_line(D!window, L);
 
 to_wb_items([], _, [{"[EXIT]", 0, exit, ""}]) :- !;
 to_wb_items([[N, V] | Vs], K, [{T, 0, K, ""} | Is]) :-
@@ -632,7 +849,14 @@ shown_choice(C) :- :set_position(C, 360, 280), :activate(C);
 leash_set(_, abort) :- !;
 leash_set(D, R) :-
         value_in(R, cal_sw, M), value_in(R, display, Ds), value_in(R, leash, L),
+        value_in(R, call, Gc), value_in(R, exit, Ge), value_in(R, redo, Gr), value_in(R, fail, Gf),
+        gates_set(D, L, {Gc, Ge, Gr, Gf}),
         D!mode := M, D!display := Ds, D!leash := L;
+
+gates_set(D, L, _) :- L \== D!leash, !, D!gates := 0;
+gates_set(D, _, {Gc, Ge, Gr, Gf}) :- gated(D, call, Gc), gated(D, exit, Ge), gated(D, redo, Gr),
+        gated(D, fail, Gf), !;
+gates_set(D, _, G) :- freeze(G, GF), D!gates := GF;
 
 state_set(_, abort) :- !;
 state_set(D, R) :-
@@ -662,8 +886,12 @@ vars_window(D, _) :- D!vars_window := off, :hide(D!variable_window);
 
 spy_set(_, abort) :- !;
 spy_set(D, R) :- value_in(R, spy_command, reset_all), !, D!spies := [];
+spy_set(D, R) :- value_in(R, spy_command, refresh), !, menu_command(D, spy_window);
 spy_set(D, R) :-
-        value_in(R, predicate, P), :spy_selector(#debugger, P, S), !,
+        value_in(R, package, Pk), value_in(R, class_name, Cl), value_in(R, classes, Cs),
+        value_in(R, predicate, P), value_in(R, scope, Sc), value_in(R, class_side, Sc1),
+        value_in(R, instance_side, Si),
+        :spy_entry(#debugger, {Pk, Cl, Cs, P, Sc, Sc1, Si}, S), !,
         value_in(R, spy_command, Cmd),
         spied(D, Cmd, S);
 spy_set(_, _);
@@ -674,7 +902,7 @@ spied(D, reset, S) :- melt(D!spies, Spies), without(Spies, S, R), to_slot(R, Spi
 
 spy_lines([], []) :- !;
 spy_lines([S | Ss], [{T, string, no_select, no_select, 0, "", _} | Ls]) :-
-        :get_atom_string(#symbolizer, S, T),
+        :spy_text(#debugger, S, T),
         spy_lines(Ss, Ls);
 
 variable_items([], _, [{"exit", 0, exit, ""}]) :- !;
@@ -683,7 +911,7 @@ variable_items([[N, _] | Vs], K, [{T, 0, K, ""} | Is]) :-
         variable_items(Vs, K + 1, Is);
 
 inspected(D, K) :- integer(K), melt(D!variables, Variables), nth_variable(Variables, K, V), !,
-        :create(#inspector, I), :inspect(I, V);
+        :create(#inspector, I), I!debugger := D, :inspect(I, V);
 inspected(_, _);
 
 nth_variable([[_, V] | _], 1, V) :- !;

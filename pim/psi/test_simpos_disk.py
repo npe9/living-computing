@@ -33,7 +33,7 @@ cache ($SIMPOS_CACHE in a temporary directory); none touches ~/simpos-disk.
    repository's (`file_manipulator_1`); an edit that does not compile is
    passed over with a notice.
 4. TakeBack.no_double_write: the live loop (simpos_live.sessions) on a
-   stand-in viewer: Pmacs writes keep.txt (version 1), the spooler item is
+   stand-in viewer: Pmacs writes keep.txt (version 1), the pattern editor item is
    refused and taken back (the session boots again and replays), C-x C-s
    gives version 2; then a batch that saves and is refused in the same
    batch.  The disk holds keep.txt.1 and keep.txt.2, each written once,
@@ -337,7 +337,8 @@ class TakeBack(unittest.TestCase):
                 self.t = g[-1][0]
                 return g
         groups, t = [], 0
-        spooler = ['click r 640 560', 'click r 640 560', 'click l 730 669']
+        # (`spooler` until the spooler manipulator, 2026-12-26)
+        spooler = ['click r 640 560', 'click r 640 560', 'click l 730 685']
         (x1, y1), (x2, y2) = T.SWEEP7
         for lines in (['click r %d %d' % T.SYSTEM_MENU, 'click r %d %d' % T.SYSTEM_MENU],
                       ['click l %d %d' % T.PMACS_ITEM], ['click l %d %d' % (x1, y1)],

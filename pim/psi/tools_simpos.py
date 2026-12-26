@@ -157,6 +157,9 @@ LABELS = {
     ('simpos##file_manipulator', 'class', 'dump_lines', 3):
         'RECONSTRUCTED-FROM-MANUAL (IPSJ 114016 dump "output in hexadecimal"); form OURS: the first 64 '
         '16-bit codes, eight a line after the byte offset',
+    ('simpos##file_manipulator', 'class', 'found_lines', 5):
+        'RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7, TM-229 p8 name pattern search); a string, `*` any characters '
+        'within a line INFERENCE; the lines `<number> : <line>` and an empty pattern failing OURS',
     ('simpos##file_manipulator', 'class', 'yes', 2):
         'INFERENCE (kappa2 KFILMP.ESP read_yes_with_message, :915-925, a Y or y); OURS: y or yes, any case',
 }
@@ -635,7 +638,19 @@ def install(models, K):
         a = (text(m.x[0]) or '').strip().lower()
         return m.proceed() if a in ('y', 'yes') else m.fail()
 
+    def found_lines(m):
+        """:found_lines(#file_manipulator, Full, Pattern, ^Lines, ^N) -- LABELS"""
+        hit = file_at(m, str_arg(m, 0))
+        codes = codes_of(m, hit[1]) if hit else None
+        pat = str_arg(m, 1)
+        if codes is None or not pat.strip('*'):
+            return m.fail()
+        rx = re.compile('.*?'.join(re.escape(p) for p in pat.split('*')))
+        lines = ['%d : %s' % (i, ln) for i, ln in enumerate(FS.text_of(codes).split('\n'), 1) if rx.search(ln)]
+        return m.proceed() if m.unify(m.x[2], string_list(m, lines)) and m.unify(m.x[3], len(lines)) else m.fail()
+
     F = 'simpos##file_manipulator'
+    new[(F, 'class', 'found_lines', 5)] = found_lines
     new[(F, 'class', 'home', 2)] = home
     new[(F, 'class', 'listing', 3)] = listing
     new[(F, 'class', 'parent_path', 3)] = parent_path
@@ -777,6 +792,10 @@ def install(models, K):
         assert k not in models, 'tools_simpos: %r is modelled already' % (k,)
         assert k in LABELS, 'tools_simpos: %r has no label' % (k,)
         models[k] = f
+    # the printer spooler (2026-12-26)
+    import spooler
+    spooler.install(models, K, dict(lookup=lookup, made_dir=made_dir, files_named=files_named,
+                                    new_file=new_file, codes_of=codes_of))
     # packages, environments and the 5.0 menus (2026-12-26)
     import librarian50
     librarian50.install(models, K, dict(

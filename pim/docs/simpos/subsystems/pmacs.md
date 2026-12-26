@@ -626,7 +626,7 @@ methods (86 before): the ten new ones of §5.
 | the input cursor 「 | CIL workspace.tex:201-203 | the cursor is the window system's block (window.md), as the museum video shows it after the conversion (`人工知能█`, simpos.wmv@114, SCREENSHOT); owner decision 2 (2026-12-12) keeps the block cursor and draws the mark and the input start in reverse video beside it (§4.2) |
 | PF1, PF2, PF5, PF6 (MANAGE_KEY) | IPSJ 36239 p6 key help | what they do is not printed; they beep (§9.6 (b)). Owner decision O1 |
 | PF16, the candidate menu, in the keyboard handler | IPSJ 36239 p6 key help `MENU(PF16)` | the handler runs in the coordinator's event loop, which a menu read would block; it beeps. Pmacs's own conversion has the menu |
-| over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in bound 78 keys and menu items until 2026-12-26, and binds 110 commands since (§9.7). each command added belongs to a capability a source names |
+| over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in bound 78 keys and menu items until 2026-12-26, and binds 111 commands since (§9.7). each command added belongs to a capability a source names |
 
 ### 9.4 Injections, OBSERVED 2026-12-11
 
@@ -844,7 +844,7 @@ Emacs's or OURS.
 | brackets (IPSJ §2) | ESC C-k `kill_sexp/`; M-x `backward_kill_sexp/`; ESC C-t `transpose_sexps/`; ESC C-u `backward_up_list/`; ESC C-d `down_list/` |
 | search (CIL editor.tex:104) | ESC % `query_replace/`; M-x `replace_string/` |
 | buffers by name (IPSJ §3) | M-x `switch_to_buffer/`; C-x k `kill_buffer/`; M-x `insert_buffer/`, `rename_buffer/`, `revert_buffer/`; ESC ~ `not_modified/` |
-| files (CIL editor.tex:119) | C-x i `insert_file/`; C-x C-r `find_file_read_only/`; M-x `write_region/` |
+| files (CIL editor.tex:119) | C-x i `insert_file/`; C-x C-r `find_file_read_only/`; M-x `write_region/`, `print_buffer/` (to the spooler, IPSJ 114017) |
 | two windows, the page (CIL editor.tex:98, KWIC) | C-x 0 `delete_window/`; ESC C-v `scroll_other_window/`; ESC r `move_to_window_line/` |
 | told in the echo line | C-x = `what_cursor_position/`; M-x `what_line/`, `describe_key/`; ESC = `count_lines_region/` |
 | arguments and variables (IPSJ §5) | C-u `universal_argument/`, ESC digit `digit_argument/`; C-x ; `set_comment_column/`; C-g `keyboard_quit/` |

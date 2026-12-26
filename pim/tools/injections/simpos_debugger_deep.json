@@ -1,0 +1,195 @@
+{
+ "about": "psi/readme/simpos_shell.md 'Below the typed goal' (the debugger's trace below a goal, gates, spy window, inputs, break, settings file; the inspector's commands; 2026-12-26); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_simpos_shell.py"
+ ],
+ "injections": [
+  {
+   "name": "deep_not_traced",
+   "file": "psi/simpos_shell.py",
+   "old": "return bool(e and e.get('text') is not None and not e.get('compiled'))",
+   "new": "return False",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_break",
+    "test_gate_alone",
+    "test_inputs",
+    "test_redo",
+    "test_retry_below",
+    "test_skip",
+    "test_spy_class",
+    "test_tm181"
+   ]
+  },
+  {
+   "name": "skip_traces_below",
+   "file": "psi/standin/debugger.esp",
+   "old": "entered(D, skip, Dp) :- !, D!depth := Dp, :tracer(#debugger, 0);\n",
+   "new": "",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_skip"
+   ]
+  },
+  {
+   "name": "depth_not_restored",
+   "file": "psi/standin/debugger.esp",
+   "old": "        port(D, N, fail, G, B), moded(D, N, B), D!depth := Dp - 1, fail;\n\n% passed",
+   "new": "        port(D, N, fail, G, B), moded(D, N, B), fail;\n\n% passed",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_spy_class"
+   ]
+  },
+  {
+   "name": "no_redo",
+   "file": "psi/standin/debugger.esp",
+   "old": "D!depth := Dp, port(D, N, redo, G, B), moded(D, N, B),\n",
+   "new": "D!depth := Dp, B = B,\n",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_redo"
+   ]
+  },
+  {
+   "name": "retry_keeps_solutions",
+   "file": "psi/simpos_shell.py",
+   "old": "        del m.stack[K.deref(m.x[0]):]\n",
+   "new": "",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_break",
+    "test_gate_alone",
+    "test_retry_below",
+    "test_skip",
+    "test_spy_class"
+   ]
+  },
+  {
+   "name": "gate_of_level_only",
+   "file": "psi/standin/debugger.esp",
+   "old": "D!gates := GF;",
+   "new": "D!gates := 0;",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_break",
+    "test_gate_alone",
+    "test_skip",
+    "test_spy_class"
+   ]
+  },
+  {
+   "name": "spy_any_class",
+   "file": "psi/simpos_shell.py",
+   "old": "            hit = cid in order\n",
+   "new": "            hit = True\n",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_break",
+    "test_inspector_commands",
+    "test_spy_class"
+   ]
+  },
+  {
+   "name": "spy_never_reset",
+   "file": "psi/standin/debugger.esp",
+   "old": "without([S | Ss], S0, R) :- :same_spy(#debugger, S, S0), !, without(Ss, S0, R);\n",
+   "new": "",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_break",
+    "test_inputs",
+    "test_inspector_commands",
+    "test_spy_class"
+   ]
+  },
+  {
+   "name": "inputs_twice",
+   "file": "psi/standin/debugger.esp",
+   "old": "not_line([L | Ls], Line, R) :- equal_string(L, Line), !, not_line(Ls, Line, R);\n",
+   "new": "",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_inputs"
+   ]
+  },
+  {
+   "name": "last_input_not_put",
+   "file": "psi/standin/debugger.esp",
+   "old": "given_line(D, L) :- :put_line(D!window, L);",
+   "new": "given_line(_, _);",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_inputs"
+   ]
+  },
+  {
+   "name": "break_level_kept",
+   "file": "psi/standin/debugger.esp",
+   "old": "D!break_level := L0, D!depth := Dp, D!tracing := T,\n        break_ended(W, L0)",
+   "new": "D!depth := Dp, D!tracing := T,\n        break_ended(W, L)",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_break"
+   ]
+  },
+  {
+   "name": "change_not_made",
+   "file": "psi/simpos_shell.py",
+   "old": "        m.set_slot(o, n, v)\n        return m.proceed()\n\n    for key",
+   "new": "        return m.proceed()\n\n    for key",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_inspector_commands"
+   ]
+  },
+  {
+   "name": "settings_ignored",
+   "file": "psi/standin/debugger.esp",
+   "old": ":settings(#debugger, Settings), settings_made(D, Settings),",
+   "new": ":settings(#debugger, _),",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_settings_file"
+   ]
+  },
+  {
+   "name": "parameters_kept",
+   "file": "psi/standin/inspector.esp",
+   "old": "I!print_depth := Dp, I!print_length := Ln;",
+   "new": "I!print_depth := Dp;",
+   "tests": [
+    "psi/test_simpos_shell.py::Deep"
+   ],
+   "expect": [
+    "test_parameters"
+   ]
+  }
+ ]
+}

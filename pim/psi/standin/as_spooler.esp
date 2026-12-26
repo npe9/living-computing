@@ -1,0 +1,8 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The general spooling nature that a device's spooler
+% inherits (IPSJ 114017 p1, PROSE: to spool a new device, inherit
+% `as_spooler` and define its output method); nothing reaches a method of
+% its own here (2026-12-26; standin/printer_spooler.esp).
+
+class as_spooler has
+end.

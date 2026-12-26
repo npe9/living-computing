@@ -44,9 +44,19 @@ instance
         line(W, [], R), !,
         line_of(R, Line);
 
+% :put_line(W, String) -- 2026-12-26: String as if typed, not ended, so it
+% can be rubbed out and entered (the Debugger Menu's From last input).
+% INTERPOLATED (selector OURS; body OURS)
+% LABEL: OURS
+:put_line(W, S) :- string(S, N, _), typed_in(W, S, 0, N);
+
 local
 
+typed_in(_, _, I, N) :- I >= N, !;
+typed_in(W, S, I, N) :- string_element(S, I, C), :put(W!input, C), typed_in(W, S, I + 1, N);
+
 line_of(debugger_menu, debugger_menu) :- !;
+line_of(end_of_break, end_of_break) :- !;
 line_of(R, Line) :-
         reverse(R, [], Codes),
         count(Codes, 0, N),
@@ -57,6 +67,9 @@ line(W, R, Out) :- :get(W!input, C), rest(W, C, R, Out);
 
 rest(_, debugger_menu, [], debugger_menu) :- !;
 rest(W, debugger_menu, R, Out) :- !, line(W, R, Out);
+% control#"z" with nothing typed ends a break (debugger.esp break/1); at
+% the top level the prompt is given again
+rest(_, control#"z", [], end_of_break) :- !;
 rest(W, 13, R, R) :- !, echo(W, 13);
 % the whiteboard (2026-12-14): as standard_io_window.esp's line reader
 rest(W, control#"r", R, Out) :- !, pasted(W, R, R1), line(W, R1, Out);

@@ -384,8 +384,9 @@ class_shown(O, How, S, _) :- :for_class(#librarian_commands, O!librarian, How, S
 class_compiled(O, S, Id) :- :compile(#library, Id), !, said(O, ["Compiled ", S, "."]);
 class_compiled(O, _, _) :- said(O, ["Not compiled."]);
 
-class_printed(O, _, Id) :- :source(#library, Id, Text), !,
+class_printed(O, S, Id) :- :source(#library, Id, Text), !,
         melt(#librarian!printed, Ps), freeze([Text | Ps], PsF), #librarian!printed := PsF,
+        :spooled(#printer_spooler, S, Text),
         said(O, ["Printed."]);
 class_printed(O, _, _) :- said(O, ["Not printed."]);
 

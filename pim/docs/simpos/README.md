@@ -684,15 +684,15 @@ read from the page images.
 | Librarian | `FDD mount ok?`, `Input unit No. (0):` | TM-785 p3; TM-786 p4 | none | none: no floppy is modelled |
 | Librarian | inheritance and reference relations shown | IPSJ 118681 p1 §2 | none | done (ESP tool, OURS place) |
 | shell | `$ `, `call`, `alias`, a bound command with `+s`, `-t N`, `&source P`, `{ file` | TM-786 p5; kwic-esp INSTALL:91-99 | all | all |
-| shell | "UNIX-like shell": pipes, output redirection, other built-ins | TM-225 p7 (named only; no command printed) | help (OURS) | as before |
-| debugger | trace commands step, skip, leap, fail, retry, print, no trace; the ports | TM-181 p4-5; `debug.tex:153-172` | all, at depth 1 | as before |
-| debugger | Debugger Menu: Mode_Leash, State, Set Spy, Inspector, whiteboard items, Re-display, Abort | `debug.tex:127-151`; TM-126 p6 | all but From last input, Input string | as before |
-| debugger | the Spy window: PACKAGE>, CLASS>, PREDICATE>, class / instance / local, all / own, set, reset, reset all, refresh, exit | `debug.tex:285-339` | PREDICATE>, set, reset, reset all | as before |
-| debugger | leash: five levels, and a gate per port | `debug.tex:373-386` | five levels | as before |
-| inspector | slots as a menu, descend; `exit`, `parameters`, `break`, `from_WB`; the Memory pane; a value changed | TM-229 p7; IPSJ 36239 p6 | slots, descend, exit, from_WB | as before |
+| shell | "UNIX-like shell": pipes, output redirection, other built-ins | TM-225 p7 (named only; no command printed) | help (OURS) | as before: no held text names one |
+| debugger | trace commands step, skip, leap, fail, retry, print, no trace; the ports | TM-181 p4-5; `debug.tex:153-172` | all, at depth 1 | also below the typed goal in interpretive classes, with REDO; not `builtin>` goals or the clause ports |
+| debugger | Debugger Menu: Mode_Leash, State, Set Spy, Inspector, whiteboard items, Re-display, Abort | `debug.tex:127-151`; TM-126 p6 | all but From last input, Input string | all, with From last input and Input string |
+| debugger | the Spy window: PACKAGE>, CLASS>, PREDICATE>, class / instance / local, all / own, set, reset, reset all, refresh, exit | `debug.tex:285-339` | PREDICATE>, set, reset, reset all | all (`local` has no effect: a local call is not traced) |
+| debugger | leash: five levels, and a gate per port | `debug.tex:373-386` | five levels | levels and per-port gates; levels redefined in `me:debugger.ini` |
+| inspector | slots as a menu, descend; `exit`, `parameters`, `break`, `from_WB`; the Memory pane; a value changed | TM-229 p7; IPSJ 36239 p6 | slots, descend, exit, from_WB | all |
 | file manipulator | parent, refresh, make, abort; delete, rename, copy, append, describe, type, dump, word count, to whiteboard, purge | TM-134 p71; IPSJ 36239 p7; IPSJ 114016; TM-401 p11 | all | all |
-| file manipulator | pattern search | IPSJ 36239 p7; TM-229 p8 | `not stood in` | as before |
+| file manipulator | pattern search | IPSJ 36239 p7; TM-229 p8 | `not stood in` | done |
 | file manipulator | copy to fdd | IPSJ 36239 p7 | `not stood in` | none: no floppy is modelled |
 | file manipulator | `top menu`: listing, world, mount / dismount / initialize / copy volume, sync, MT utility, ipl maintenance | simpos.wmv@56-59 | none | none: what they do is not shown |
-| spooler manipulator | Direct, Spool, Test, Manipulate, Cancel, EXIT; the `Listing` of jobs; delete, output parameters, order | IPSJ 36239 p7; IPSJ 114017 (4D-12) p1-2 | none | as before |
-| pattern editor | named only, as a system-menu item | gog-esp `login.com:9-17` | none | as before |
+| spooler manipulator | Direct, Spool, Test, Manipulate, Cancel, EXIT; the `Listing` of jobs; delete, output parameters, order | IPSJ 36239 p7; IPSJ 114017 (4D-12) p1-2 | none | all (`../../psi/readme/simpos_tools.md` §1a); no remote printing |
+| pattern editor | named only, as a system-menu item | gog-esp `login.com:9-17` | none | none: what it edited is not held (owner question) |

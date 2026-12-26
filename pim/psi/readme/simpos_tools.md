@@ -62,8 +62,10 @@ What it does now (the drive, `simpos_files_<n>_<step>.png` in
 | 12 | make | `Directory Name > work`, `Made !`, `work>` listed |
 | 13 | abort | the manipulator's two windows taken away; the Pmacs window stays (its own process) |
 
-`copy to fdd` and `pattern search` answer `<item>: not
-stood in.` (OURS): there is no floppy or search dialogue. `to whiteboard`
+`copy to fdd` answers `copy to fdd: not stood in.` (OURS): there is no
+floppy. `pattern search` (2026-12-26) asks `<name> Pattern > ` and writes
+each line holding the string, `<number> : <line>`, then `Found : <n>`; `*`
+stands for any characters (INFERENCE). `to whiteboard`
 (2026-12-14) writes the file's full pathname to the SIMPOS whiteboard and
 answers `Written to the whiteboard` (the object INFERENCE; shell.md §2.5).
 `refresh` lists the directory again. A destination may be a name in the
@@ -88,6 +90,34 @@ Not built: the `top menu` pop-up seen in `file_manipulator_2` in the
 simpos.wmv video (`listing`, `world`, `mount volume`, ..., `MT utility`,
 `ipl maintenance`; `docs/simpos/subsystems/notes/video.md` §5): what opens
 it is not shown, and the volume operations have nothing to act on here.
+
+## 1a. The spooler manipulator and the printer's spooler (2026-12-26)
+
+The system menu's `spooler` opens the window `spooler manipulator` (IPSJ
+36239 p7, SCREENSHOT): a `Command` column with Direct, Spool, Test,
+Manipulate, Cancel and EXIT, and a `Listing` column with a job a line,
+`0 : psi::one.txt.1`. All of it works by mouse (IPSJ 114017 p2).
+
+| piece | file |
+|---|---|
+| the manipulator | `standin/spooler_manipulator.esp` |
+| what a user prints to | `standin/virtual_printer.esp` (IPSJ 114017 p1: a spool file, sent to the spooler on close) |
+| the spooler | `standin/printer_spooler.esp`, `as_spooler.esp`; models `psi/spooler.py`, each in `LABELS` |
+| test (11, with pattern search) and screens (`--png DIR`) | `psi/test_spooler.py`, `simpos_spooler_<n>_*.png` |
+| injections (12, all caught) | `tools/injections/spooler.json` |
+
+| command | what it does | grade |
+|---|---|---|
+| Direct, Spool | switch the mode, `*` before the one in force. In spool mode the jobs wait; Direct prints them in order, and then each job as it comes | the two modes RECONSTRUCTED-FROM-MANUAL; that spooled jobs wait for Direct OURS (no printer is attached) |
+| Test | a test page printed at once | RECONSTRUCTED-FROM-MANUAL; the page OURS |
+| Cancel | the first job, the one being printed, taken off | RECONSTRUCTED-FROM-MANUAL |
+| Manipulate, or a click on a job | delete, output parameters (copies, left margin), print first / earlier / later | the operations RECONSTRUCTED-FROM-MANUAL (114017 p2 (4)); which parameters INFERENCE |
+
+The jobs are kept on the disk alone, in `>sys>spool>management.file` and a
+spool file each, so they outlive a shut down (114017 p1). What is printed
+goes to `>sys>printer>NAME`, a version a copy (OURS). The Librarian's Print
+and Pmacs's `M-x print_buffer` spool a job. Not built: remote printing to
+another PSI (114017 p2), and the MT utility.
 
 ## 2. The Librarian: Execute, Save, Load, Classes, Info
 
@@ -229,5 +259,8 @@ stand-ins send one class a call.
 6. CHAL through the Librarian (Execute) vs INSTALL's `catalogue_and_save`
    through Pmacs: the Execute route is what the drive shows; INSTALL's
    route stays the Python loader's (`psi/chal.py`).
-7. The spooler manipulator (IPSJ 36239 p7 screen, IPSJ 114017): not built
-   (time). `spooler` stays a refused system-menu item.
+7. The spooler manipulator: built 2026-12-26 (section 1a). `pattern
+   editor` is now the one refused system-menu item.
+8. The Librarian's era: the 5.0 menu runs only with `me:librarian.init`
+   (section 2b). Recommended: keep the 1.5x pane as the default, which the
+   tutorial follows.

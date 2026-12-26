@@ -252,6 +252,17 @@ class PmacsCommands(TP.PmacsFeatures):
         self.assertEqual(FS.text_of(K.deref(self.m.get_slot(f, 'contents')).codes()), 'foo')
         self.assertEqual(self.buffer_name(), 'feat')
 
+    def test_print_buffer(self):
+        # the text spooled as a job named after the buffer
+        import simpos_fs as FS
+        self.assertEqual(self.after(*self.mx('print_buffer'))[3], 'Printed')
+        d = self.m10_node(self.m, '>sys>spool')
+        got = {FS.text_of(K.deref(K.deref(e).args[0]).codes()):
+               FS.text_of(K.deref(self.m.get_slot(K.deref(K.deref(e).args[1]), 'contents')).codes())
+               for e in self._walk(self.m.get_slot(d, 'entries'))}
+        self.assertEqual({k: v.rstrip('\n') for k, v in got.items()},
+                         {'job_0.spool': self.TEXT, 'management.file': 'mode spool\njob_0.spool 1 0 feat'})
+
     def test_not_modified(self):
         self.after('x')
         self.assertEqual(self.m.get_slot(self.buffer(self.m), 'modified'), 1)

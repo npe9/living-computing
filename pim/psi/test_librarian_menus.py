@@ -367,7 +367,11 @@ class LibrarianMenus(unittest.TestCase):
         s.type('unit')
         s.pick(SUB['Utility'], 'Save changed classes')
         s.pick(SUB['Utility'], 'Save changed classes')
+        s.pick(SUB['Utility'], 'Print')
+        s.type('unit')
         r = drive(s)
+        self.has(r, 'Class Name>unit', 'Printed.', RULE)
+        self.assertTrue(r.files('>sys>spool')['job_0.spool.1'].startswith('class unit has'))
         self.has(r, 'Class Name>unit', 'Compiling unit ...', 'Compiled unit.', RULE,
                  'Class Name>unit', 'PREDICATE', 'class:', '   one/2', 'instance:', 'local:', RULE)
         self.assertEqual(sum(t.startswith('Saving') for t in r.text), 3)

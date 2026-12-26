@@ -1,0 +1,113 @@
+{
+ "about": "psi/readme/simpos_tools.md §1a (the spooler manipulator and pattern search, 2026-12-26); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_spooler.py"
+ ],
+ "injections": [
+  {
+   "name": "direct_keeps_queue",
+   "file": "psi/spooler.py",
+   "old": "                print_job(m, j)\n            jobs = []\n",
+   "new": "                print_job(m, j)\n",
+   "expect": [
+    "test_direct"
+   ]
+  },
+  {
+   "name": "direct_still_spools",
+   "file": "psi/spooler.py",
+   "old": "        if mode == 'direct':",
+   "new": "        if mode == 'none':",
+   "expect": [
+    "test_direct"
+   ]
+  },
+  {
+   "name": "cancel_the_last",
+   "file": "psi/standin/spooler_manipulator.esp",
+   "old": ":delete_job(#printer_spooler, 0), !;",
+   "new": ":delete_job(#printer_spooler, 2), !;",
+   "expect": [
+    "test_cancel"
+   ]
+  },
+  {
+   "name": "later_is_earlier",
+   "file": "psi/standin/spooler_manipulator.esp",
+   "old": ":move_job(#printer_spooler, K, K + 1);",
+   "new": ":move_job(#printer_spooler, K, K);",
+   "expect": [
+    "test_order"
+   ]
+  },
+  {
+   "name": "copies_ignored",
+   "file": "psi/spooler.py",
+   "old": "for _ in range(copies):",
+   "new": "for _ in range(1):",
+   "expect": [
+    "test_parameters"
+   ]
+  },
+  {
+   "name": "margin_ignored",
+   "file": "psi/spooler.py",
+   "old": "' ' * margin + ln if ln else ln",
+   "new": "ln",
+   "expect": [
+    "test_parameters"
+   ]
+  },
+  {
+   "name": "spool_file_kept",
+   "file": "psi/spooler.py",
+   "old": "        drop(m, SPOOL, jobs[k][0])\n",
+   "new": "",
+   "expect": [
+    "test_cancel"
+   ]
+  },
+  {
+   "name": "test_page_spooled",
+   "file": "psi/spooler.py",
+   "old": "        printed(m, 'test_print', '\\n'.join(TEST_PAGE))\n",
+   "new": "        save(m, 'spool', state(m)[1])\n",
+   "expect": [
+    "test_test_print"
+   ]
+  },
+  {
+   "name": "mode_not_marked",
+   "file": "psi/standin/spooler_manipulator.esp",
+   "old": "marked(spool, spool, \"* Spool\") :- !;\n",
+   "new": "",
+   "expect": [
+    "test_panes"
+   ]
+  },
+  {
+   "name": "closed_still_written",
+   "file": "psi/standin/virtual_printer.esp",
+   "old": ":putl(P, S) :- P!closed == no, ",
+   "new": ":putl(P, S) :- "
+  },
+  {
+   "name": "pattern_dots_any",
+   "file": "psi/tools_simpos.py",
+   "old": "re.escape(p) for p in pat.split('*')",
+   "new": "p for p in pat.split('*')",
+   "expect": [
+    "test_none"
+   ]
+  },
+  {
+   "name": "pattern_star_literal",
+   "file": "psi/tools_simpos.py",
+   "old": "'.*?'.join(re.escape(p) for p in pat.split('*'))",
+   "new": "re.escape(pat)",
+   "expect": [
+    "test_wildcard"
+   ]
+  }
+ ]
+}

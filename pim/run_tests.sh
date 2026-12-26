@@ -176,6 +176,8 @@ echo "=== PSI side: SIMPOS's file manipulator and the Librarian's Execute/Save/L
 python3 -I psi/test_simpos_files.py
 echo "=== PSI side: the Librarian's 5.0 menus, packages and environments (psi/readme/simpos_tools.md §2b) ==="
 python3 -I psi/test_librarian_menus.py
+echo "=== PSI side: the spooler manipulator, virtual_printer, the file manipulator's pattern search (psi/readme/simpos_tools.md §1a) ==="
+python3 -I psi/test_spooler.py
 
 echo "=== PSI side: SIMPOS as a development environment: the apps' sources in the tree, the host disk (two sessions, take-back replay), the edit-recompile loop for CHAL and a stand-in (psi/readme/simpos_disk.md) ==="
 python3 -I psi/test_simpos_disk.py

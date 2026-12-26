@@ -332,6 +332,13 @@ after:push_to_yank(_, _, _);
         :new_buffer(#editor_text_buffer, "region", T), :insert_string(T, S),
         :write_file(E, T, A, _);
 
+% :print_buffer(Editor) -- M-x: the buffer's text given to the printer's
+% spooler through a virtual_printer, as IPSJ 114017 p1 has a user print.
+% INTERPOLATED (selector OURS, body INFERENCE; the route RECONSTRUCTED-
+% FROM-MANUAL, IPSJ 114017 p1): pmacs.md §9.7.
+:print_buffer(E) :- at(E, B, _), :get_name(B, Name), :contents(B, S),
+        :create(#virtual_printer, Name, P), :putl(P, S), :close(P), :message(E, "Printed");
+
 % VIEWS
 % :delete_window(Editor) -- C-x 0: of two views the active one taken
 % away, the other left.
