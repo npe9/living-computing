@@ -156,12 +156,12 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-25, the 440 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-26, the 441 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
-| PASS, every argument checked | 318 |
+| PASS, every argument checked | 319 |
 | PASS-PARTIAL, every check made passed, some argument SKIPPED | 120 |
 | FAIL | 0 |
 | UNSUPPORTED (`ecc_storage_word.strap`, `fetch_alerts.strap`: `ECCFLIP=`) | 2 |
@@ -171,11 +171,8 @@ Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 `run_ja_bm6a.sh PASS`, is 1.7 million instructions and takes about half a
 second.
 
-`./bench_sweep.py`, the 161 other sections that simulate, 2026-12-25: 120 pass, 21 more
-with something SKIPPED, 19 are UNSUPPORTED, and `check_ul1_tape.py` FAILS. Its operator
-refills the card reader with a channel signal while IBM's UL1 runs disabled, so the next
-READ meets a waiting status bit and is a channel busy reject (Reference Manual p.118). The
-Bluespec has that rule too since A13; the check is older than it. Wall time is on the same machine with six agents at
+`./bench_sweep.py`, the 165 other sections that simulate, 2026-12-26: 124 pass, 21 more
+with something SKIPPED, 20 are UNSUPPORTED, none fails. Wall time is on the same machine with six agents at
 work (load 8 to 15), and is nearly all Python: assembling and merging MCP's
 pages, most of it remembered between runs (`asm_cache.py`; the first run after
 a change of `strap/*.py` takes some 20 seconds of processor time more).
@@ -273,7 +270,7 @@ all caught:
 | 33 | EXE hides the refill address's DF | ExAlert |
 | 34 | AD beside IF whatever IF's mask bit | ExAlert |
 | 35 | no channel busy reject | IoBusy |
-| 36 | an EX chain has no time limit | ExUsa |
+| 36 | an EX chain has no time limit | ExUsa ExUsaIf |
 
 (In the table before this one, 19 in the last column is every check: MCP or its jobs did not run.) An
 earlier number 14, dropping only the "status is waiting" half of the test that
@@ -331,8 +328,11 @@ Twelve were fixed in both on 2026-12-25 and have left the table; one is open.
 
 `docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
 runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. With
-`--manual` the sweep gives 317 PASS, 120 PASS-PARTIAL, 1 FAIL, 2 UNSUPPORTED: the
-FAIL is `problem_3_8_no_eplus.strap`, the unsettled low-half sum.
+`--manual` the sweep gives 315 PASS, 119 PASS-PARTIAL, 5 FAIL, 2 UNSUPPORTED
+(2026-12-26). The five pin the model's value where the page has another:
+`problem_3_8_no_eplus` (the unsettled low-half sum), `console_keyboard` (Unit Ready
+off in a copied control word), and `io_tape_mark`, `io_tape_control_modes` and
+`io_channel_busy_reject` (a tape mark read as a word).
 
 `run_job.py` asks for the tape rules (`tapemarks`, `rewindcs`) and for one of the disk
 (`arcused`) without `--manual`, because MCP needs them.
