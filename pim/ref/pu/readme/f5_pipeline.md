@@ -245,7 +245,7 @@ re-run, caught as before at instruction 4714) and `pipe_d_snoop_off` (its row).
 | `pipe_jump_bubble` | timing: a taken jump costs a bubble | caught by the pins, the last stretch (643,331 -> 733,545 Bluesim cycles; the traced first stretch steps a word and has no bubble) |
 | `pipe_load_late` | timing: a read answered a cycle after the hit | caught by the pins, the first stretch (read stalls 59,033 -> 73,870) |
 | `pipe_no_prefetch` | timing: D does not fetch ahead | caught by the pins, the first stretch (I misses 1,766 -> 1,633) |
-| `pipe_cu_i_first` | timing: the CU serves the I port first | caught by the pins, the first stretch (Bluesim 448,120 -> 449,721) |
+| `pipe_cu_i_first` | timing: the CU serves the I port first | caught by the pins, the first stretch (Bluesim 448,120 -> 449,721). Removed 2026-12-25 with the one-port CU; its successors are `f5_cu.md`'s `cu_serial_ports`, `cu_both_miss_i_first`, `cu_mem_unshared` |
 
 **The second step (2026-12-24, on 2ea8ba46 with the re-pinned
 `CU_BOUNDED`, `--jobs 3`): 75 of 76 as expected**; the other,

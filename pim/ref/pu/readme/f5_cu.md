@@ -225,6 +225,29 @@ its start) until one differs. The control (`none`) is equal on all 52.
 | `cu_i_stale` | an I refill from main memory only, not through the D-cache | NOT caught on the 52, nor with `--whole` on all 230: no I refill took a word from a dirty D line that differed from memory in the whole boot (count 0) |
 | `cu_stack_part_off` | a read of a write_stack line's unwritten word gets the array's old word, no block load | NOT caught on the 52, nor with `--whole` on all 230 stretches of the boot to the stop: the boot's reads of such a word (1,436 to 200,000,000) change no register, stop, or cell at a checkpoint |
 
+### The Harvard step's injections (2026-12-25)
+
+`pypy3 ref/pu/f5_inject.py --jobs 3` on the Harvard CU (67ebec08 with the
+re-pinned `CU_BOUNDED` of aef07eaa), the whole table: **87 of 88 as
+expected**; the 88th, `cu_same_cycle_drop_old`, was NOT caught as predicted
+and was then added to `UNCAUGHT` (so the table now reads 88 of 88). Every
+F5, CU and pipeline injection caught before is caught again. Those whose
+text moved with the CU's rewrite (`cu_i_tag_off`, `cu_i_stale`,
+`cu_i_stale_kept`, `cu_stack_garbage`) plant the same fault in the new code.
+`pipe_cu_i_first` (the one-port CU's I-first order) is gone. The new ones:
+
+| Injection | What it plants | Observed |
+|---|---|---|
+| `cu_serial_ports` | the one-port CU's order: the I-cache serves only in a cycle the D-cache does not | caught by the pins, the first stretch (Bluesim 426,329 -> 426,373; stall 162,550 -> 162,576) |
+| `cu_both_miss_i_first` | H4 reversed: at a both-miss the I block load goes first, D's after it | caught by the pins, the first stretch (Bluesim 426,329 -> 426,380; stall 162,550 -> 162,296) |
+| `cu_mem_unshared` | H3 off: an I miss never waits for main memory | caught by the pins, the first stretch (Bluesim 426,329 -> 423,826; stall back to the one-port model's 158,997) |
+| `cu_same_cycle_drop_old` | H6's same-cycle case off: a D write's drop looks at the I-cache before this cycle's refill | NOT caught, 52 stretches equal, as predicted: no D write meets an I line in the whole boot (`i_dropped_by_d` 0) |
+
+The timing three are judged, like `cu_timing_only`'s kind, by the bounded
+check's pinned counts. `cu_both_miss_i_first` being slower than H4 on the
+first stretch (+51 Bluesim cycles over its 10 both-miss cycles) is a small
+measured point for D first, not a source.
+
 ## Open
 
 - (2026-12-22, `f5_pipeline.md`: E runs a word a cycle; a read is answered
