@@ -34,3 +34,47 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             Planted faults: 4/4 caught (body digit: NUMBER? only). Checksums in MANIFEST.tsv; outputs in the private repo.
             Note: the TM-0862 and TR-0659 cover pages render 1 inch up and left (part_opts xoff/yoff "0in" with \hoffset=-1in);
             the checker's affine fit hides it. TR-0742 uses "1in".
+2026-12-25  TM-0857 checked (2 pp: the ICOT cover for TM-0857/0858, and the Japanese version of TM-0858). 1.7 h wall clock
+            (21:31-23:15 UTC, the commit) = 0.87 h/page. Cover: ASCII pTeX, absolute placement (the TM-0862 \place macro put the
+            box top, not the baseline, at y; fixed here). Page: a Japanese word processor's fixed grid (cell 38.7 px, line 40.72 px
+            at 300 dpi, reduced 0.844), set with wpj.tex on jlplain.fmt (LaTeX 2.09 dumped by pTeX: new rt.py tool jlatex209),
+            every line placed. Table 1 and Figs 2, 4 reuse TM-0858's picture files at the measured 0.849 photo-reduction;
+            Fig 1 is a different drawing here and is redrawn from this scan; Fig 3 (chip plot) is a marked scan crop, placed
+            with the scan PDF's own image transform (96 ppi, drawn 562.5 bp wide with margins). 0 listings.
+            wpcheck gains a "cells" mode for the Japanese grid (line ends): 3 standing flags. figcheck baseline 136 flags
+            (Vision reads 5 of 137 output figure words the same on the 91-dpi scan: a regression check, labels read by eye).
+            Planted faults: 4/5 caught (Fig 2 MDR/MAR and Fig 1 Cache/Main swaps and Table 361->381: figcheck; a dropped kana:
+            wpcheck); body digit 1.28->1.23 MLIPS caught by no gate (one more NUMBER? suspect against the clean run only).
+            Found on the way: under jlplain 1zw is 0, so wpj.tex's narrow-glyph test centred every stop and bracket until it
+            compared against a kanji's em instead.
+2026-12-25  Page registration (coordinator, after the TR-0742 cloud session's finding): rtcheck.py reports the page-level offset
+            its fit absorbed and exits 1 past 3 pt (or on a page it cannot fit). Before the fix the covers read -72.7,-58.5
+            (TM-0862) and -71.5,-63.1 pt (TR-0659); now -0.0,+0.8 and -1.2,-0.0. Cause: xoff/yoff 0in under \hoffset=-1in, and
+            icotcover's \place set the box top at y (fixed in icotcover.py and both covers; 10 lines re-placed by measurement).
+            TM-0857 and TM-0858 pass on every page. Body pages were never registered: TM-0862 now yoff 1in+16.6pt and a
+            measured title-page skip, but x alternates -9.5/+13 pt by odd/even page (open, OFFSET on pp. 2-16); TR-0659 xoff
+            1in+5.15pt, OFFSET left on pp. 2, 5, 6, 7, 9, 10 (vertical spacing). Line/page verdicts unchanged (TM-0862 8 pages
+            lines-ok). TR-0659 figcheck baseline re-accepted (one new '.....' reading of a dotted line after the 5 pt move).
+2026-12-25  TM-1159 checked (5 pp), cloud session on Linux. 0.7 h wall clock (21:36-22:18 UTC, includes the figcheck Linux port
+            and its TR-0742 test) = 0.14 h/page, two helper agents on the figure pages. Not TeX originally (Times DTP): cover and
+            printed pp.1-2 plain TeX with every line placed; pp.3-4 LaTeX 2.09 picture + bezier (8 figures, 4 tables; Figs 9, 10
+            scan crops). All lines and pages as printed; page shifts under 1 pt; figcheck 0 NEW against its tesseract baseline.
+            Planted faults 4/4 caught. Checksums in MANIFEST.tsv; outputs in the private repo.
+            figcheck.py ported to Linux; rtcheck.py reports page shift and reads columns in its number pass.
+2026-12-25  TR-0799 checked (24 pp), cloud session on Linux. 0.6 h wall clock (21:36-22:10 UTC) = 0.025 h/page, with two
+            helper agents on figures. Line-placed text (textlines.py, new) + picture-environment figures and tables; two
+            scan crops (photographs). Page translation <= 0.48 pt on all 24 pages. Planted faults: 4/4 caught after an
+            rtcheck.py fix (a short word moved across a justified break had passed). figcheck.py not run (Linux port
+            branch not on the remote); labels read by eye. Output sha256 034c9157fb2e71999d2ce6c0df20f23b9ebabe731231c14cd981a1b23c2629e5. Outputs in the private repo.
+2026-12-25  Cloud branches merged (tm1159: figcheck on Linux, per-engine baseline, column-by-column number pass under
+            tesseract; tr0799: textlines.py, moved-short-word rule). One page-offset mechanism kept (OFFSET, 3 pt, exit 1);
+            the cloud's separate shift/SHIFT>2pt report folded into it. The moved-word rule counted tokens, so Vision's
+            "K1.1" for "KL1" made TR-0659 p4 a BREAK; it counts words at spaces now (verdicts as before on every page).
+            Planted faults re-run on copies after the merge and the layout work: TM-0857 4/5 (as before), TM-0858 4/4,
+            TM-0862 5/5, TR-0659 6/6 (the figcheck faults included). figcheck under Vision: 0 NEW on all four.
+            OFFSET on the cloud outputs, run here: TM-1159 and TR-0799 pass (max 1.4 and 2.0 pt); TR-0742 p5 -2.1,-3.5 (open).
+2026-12-25  Page registration fixed by measurement (coordinator: match the scan). TM-0862: twoside, mirrored margins from
+            the gate, \raggedbottom; p8 list \itemsep, \footskip, Figures 2 and 4 on their float pages: 10 of 16 pages pass,
+            p3, 6, 7, 10, 13 off 3.1-5.8 pt vertically (the print's vertical scale varies ~1% by page) and p8 -4.0 pt in x
+            (even pages spread 6.5 pt). TR-0659: margins, \topmargin, \footskip, \raggedbottom (its pages are not stretched),
+            the p6 float page: all 10 pages within 2.7 pt. Lines-ok/page-ok unchanged on every page of both. figcheck 0 NEW.
