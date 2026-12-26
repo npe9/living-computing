@@ -81,6 +81,7 @@ document so far. NTT jTeX (CTAN
 | `textlines.py` | Line-placed text for word-processor originals in a proportional font (TR-0799, Times): deskews and measures each scan line (`measure`), then sets `text.txt` (one printed line per line) at the measured baselines, edges and widths (`emit`). |
 | `wpjust.tex` | Plain-TeX macros for a 10-pitch word processor line: `\J{...}` justifies one printed line by the rule measured on TM-0858, `\P{...}` sets it at natural pitch, `\column` places a column at measured baselines. |
 | `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
+| `arrowcheck.py` | Arrowhead check. Reads `<doc>/arrows.tsv` (tip, page, direction per head, from the redraw's sources, reviewed by eye), renders scan and output at 600 dpi and the output again at the scan's 96 ppi, aligns them per figure box and measures each head's length, width and shaft on all three. NOHEAD (exit 1) means the output has no head at the tip; SIZE and SHAFT are for review. It is the only check that sees a missing or reversed head: see its header for the planted faults and the false NOHEADs still to compare against. |
 | `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
 | `icotcover.py` | Drafts the ICOT cover sheet in plain TeX from the scan's OCR boxes and rules. Fix the draft by hand against the page image. |
 | `MANIFEST.tsv` | Generated. One row per document. |
@@ -320,3 +321,24 @@ planted in TR-0799 (2026-12-25): a changed number in text and in a table
 moved across a justified line break.  The last was **not** caught at first:
 `rtcheck.py` accepted differing end words when the line agreed overall and the
 edges were in place; it now also requires the same word count.
+
+## Arrows, heads and joins in redrawn figures (2026-12-25)
+
+- A head is a solid wedge of rules (`\A`/`\AHEAD` macros in TM-1159's
+  `figpre.tex`, placed with `\put` so a tip may be fractional) or a tpic
+  filled triangle (`\AS`: `pa` x3, `sh 1`, `fp`). LaTeX's `\vector` heads
+  come from the arrow font and are about 16 px wide at 300 dpi, far wider
+  than the ICOT drawings' 9-10 px heads; do not use them for these figures.
+  Never assign a fractional coordinate to a count inside a picture: the
+  ".5" leaks into the hbox as text and shifts everything after it.
+- eepic's `\path` ends in tpic `fp`, which strokes the outline as well as
+  filling, so a filled box drawn over ruled sides doubles them. `\ipath`
+  (in TM-0858's and TM-0857's page files) ends in `ip`: fill only.
+- bezier.sty in 2.09 plots square dots, so a slanted line of thickness t is
+  t(|cos|+|sin|) wide across; divide t by |cos|+|sin| to match the scan.
+- Size heads against the scan with the output rendered at 96 ppi (what
+  `arrowcheck.py` calls out96): a measurement in the 96-ppi scan is
+  quantised to about 3 px at 300 dpi.
+- Where one artwork is printed twice (TM-1159 Figs 1/3/6/7 = TR-0799 Figs
+  1/6/7/8 at about 0.59; TM-0857 Figs 2/4 = TM-0858's at 0.849), take
+  head shapes and directions from the clearer sampling.
