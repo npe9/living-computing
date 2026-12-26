@@ -201,7 +201,11 @@ def main():
                 lo, hi = min(s[2], o[2]) - 10, max(s[3], o[3]) + 10
                 ps = smooth(cols(S, lo, hi, s[0], s[1] + 1))
                 po = smooth(cols(O, lo, hi, o[0], o[1] + 1))
-                sh, c = max(((k, corr(ps, po, k)) for k in range(-8, 9)), key=lambda t: t[1])
+                # search around zero and around the column's median offset: a column whose output sits
+                # more than 8 px off (a page fit TM-0862 p. 8 needs) would otherwise fail
+                # every line on correlation alone
+                k0 = round(mdl)
+                sh, c = max(((k, corr(ps, po, k)) for k in range(min(-8, k0 - 8), max(9, k0 + 9))), key=lambda t: t[1])
                 sh -= round(mdl)
                 why = []
                 if abs(dl) > a.tol: why.append("left %+.0f" % dl)
