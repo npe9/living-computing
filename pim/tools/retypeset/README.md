@@ -489,3 +489,36 @@ writes f4.tex and the arrows.tsv rows from one list of measured points).
 `arrowcheck.py` flags most heads SIZE on this scan (the 96-ppi heads
 measure 3-49 px long); NOHEAD is the gate, and the heads were read on 4x
 overlays.
+
+## Wide-spaced word-processor grids (TM-1074)
+
+The document's own tools are in `tm1074/src/gen/` of the private repository;
+its `README` there gives the commands. What carries over to TM-0859 and
+other fixed-pitch originals:
+
+- Fit the grid per line (left edge and half-cell width, least squares on the
+  glyphs' ink centres) on a deskewed page. Blur the page before searching the
+  skew angle: an unrotated 96-ppi image is sharper than any rotated one, so
+  angle 0 always won.
+- Set the page upright, and check with a copy of the output turned by the
+  measured skew, so that the checkers see the untouched scan.
+- Measure stroke weight on an output rendered at 768 dpi and averaged down.
+  At 96 dpi poppler widens each hairline to a whole pixel.
+- Tesseract splits a wide-spaced line into single characters and `rtcheck.py`
+  finds no fit. `rtlines.py` replaces only the page reader (one printed line at
+  a time, blanks closed, both sides alike); the fit and the gate are
+  `rtcheck.py`'s own.
+- `glyphcheck.py` compares each scan cell with the averages of all characters
+  in the same scan. It sees a same-width substitution, which ink ends cannot.
+
+Checker changes wanted (not made here):
+
+- `rtcheck.py`: `anchors()` needs a line of 16 characters, so a page holding
+  only a photograph and a caption is never fitted. A direct ink correlation as
+  fallback would cover it. `pdf_lines()` should fold full-width digits (NFKC)
+  and join characters placed singly, or every number is `NUMBER?`.
+- `arrowcheck.py`: on a double-headed arrow shorter than about 70 px the shaft
+  sample falls on the other head and gives a false NOHEAD (17 rows here). It
+  should stop at the opposite head. A baseline of accepted NOHEAD rows is needed.
+- `figcheck.py`: set `OMP_THREAD_LIMIT=1`; its parallel tesseract calls
+  otherwise compete for the cores and a run of 12 boxes did not finish in 20 min.
