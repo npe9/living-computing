@@ -415,3 +415,37 @@ Faults planted in a copy of TR-0733 (2026-12-26), each run through
 `rt.py check` (OFFSET gate) passed all five, as expected: it checks where
 pages are. A line dropped from or added to the transcription cannot build
 (body.py stops on the band count; by construction, not planted).
+
+## Running Japanese LaTeX (TM-0859): natural breaks on jlatex209
+
+TM-0859 is a jLaTeX original (Computer Modern, `article` 11pt two-column,
+hyphenated English, overfull lines), so it is running LaTeX 2.09 source on
+`jlatex209`, not placed lines. How to tell it from the other two kinds:
+Computer Modern letters, list and section shapes of `article`, and line ends
+that miss the margin where TeX left a line overfull. The author's style file
+is not held; what the scan gave, and what it took to get TeX's breaks:
+
+- fit kanji size, kanjiskip stretch and `\tolerance` by building a grid of
+  settings in parallel and counting the printed line starts that come out
+  (`tm0859/src/gen/grid.py`, `breakcheck.py`, cues in `breaks.txt`); about 3/4
+  of 357 came out unforced, and the rest are `%FORCED`, inserted at the first
+  wrong break of each paragraph and rebuilt until none is left (`force.py`);
+- the print sets stops and commas on a full cell: `jis`/`jisg` metrics with
+  the stop classes widened (`ppltotf`, the VF is a copy), plus
+  `\prebreakpenalty` for small kana, long marks and the middle dot;
+- each page is shifted whole through `\hoffset`/`\voffset` from a table
+  (`pageoff.tex`), read in the page head;
+- name the Japanese fonts with a `pdf:mapline` special: where the ptex map is
+  not set up (this cloud image), dvipdfmx otherwise writes UNEMBEDDED
+  Ryumin-Light/GothicBBB, and a viewer substitutes any font it likes
+  (TM-0850 and TM-1213 were built that way: `pdffonts` shows emb no).
+
+Faults planted in copies (2026-12-26):
+
+| Fault | Result |
+|---|---|
+| kana dropped (p. 5) | Caught: bandcheck (end 48 px short), textcheck, breakcheck |
+| body digit 96.2 -> 98.2 | Caught by textcheck only; rtcheck one more `NUMBER?` |
+| chart number 97.7 -> 97.1 (no tables) | Caught by figcheck only |
+| Fig 1 label swap | Caught by figcheck only |
+| Fig 1 arrow reversed | **Not** caught by arrowcheck (a circle at the old tip); caught by figcheck, since `\vector` heads are font characters |
