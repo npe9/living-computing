@@ -3300,7 +3300,13 @@ that break the S stage, the bind rows or the store (kl1_store,
 start_low15, tgt_52c0, tgt_col_tdpf, tgt_none, mul_cnd1_off, uw_off,
 uw_mdr1, uw_keep_tag, uw_new_mar1, gint_cnd1_off, gint_cnd1_borrow,
 sderef_off, gint_bind_off, undf_as_ref) now move GVCT2 too (tgt_52c0
-and gint_cnd1_off also the lockstep); none lost a pin.
+and gint_cnd1_off also the lockstep); none lost a pin (sixteenth: 99
+injections, 88 caught).
+
+kl0_count `--inject` (re-run 2026-12-26 on the kernel's new as default):
+102 injections, 89 caught, the same 13 not caught as at the sixteenth
+milestone (the fifteenth milestone's 12 and `route_guard_off`); none
+lost.
 
 ### The Python models (642, unchanged)
 
