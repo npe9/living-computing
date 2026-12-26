@@ -38,8 +38,24 @@
 //   HELD, answered by the event as a window's getl; 60 on the
 //   append-opened file (the syslog's, at PIMOS's end): [1]; {-1, 80}
 //   (terminate): no reply (fep.py notes Fep.terminated; nothing is kept
-//   here).  Nothing else fep.py answers is missing here: any other io on
-//   the window, or 80 on another device, is refused as fep.py raises.  The files of pimos: are
+//   here).  Any other io on the string-I/O window, or 80 on another
+//   device, is refused as fep.py raises.
+//   AND (2026-12-25, native_full_support rows 10 and 33, fep.py's
+//   Fep.window_request): what each window is (WinRec: its num and mouse
+//   step, title, font, buffer name, place, size), changed by 126, 127
+//   (four arguments), 130, 132 (one) and by 120, 124 (fep.WINDOW_PLACED,
+//   which fep.py answered since 2026-11-30 and this module did not) and
+//   answered by the gets 131 get_title, 133 get_font, 146 buffer_name
+//   ([1, the value as the set brought it, or the default:
+//   fep.WINDOW_FONT, "*window N*"]), 125 get_position, 122
+//   get_inside_size ([1, A, B]); the sets 113 beep, 145 clear, 144
+//   hide, 123 set_position_by_mouse, 140 select_buffer: [1]; 121
+//   set_inside_size [1], or [5] under 1 x 1; 102 create_with_buffer
+//   (a window on that buffer) [1]; 103 get_max_size [1, C, L] or [5]
+//   (no device stays).  STILL MISSING (fep.py answers, refused here):
+//   114 ungetb (its string put before the next getl's line; fep.py since
+//   2026-12-23), and 601 of paragraph##performance_meter with its io
+//   (fep.py since 2026-11-30).  The files of pimos: are
 //   whatever the card holds under those names (mkfepcard.py --held puts
 //   the held object directory there, as longrun_ipl.kernel_file serves
 //   it); a name not on the card is answered 5 (autoload.tbl, me:, the
@@ -145,7 +161,10 @@
 //   RECEIVE shorter than 8 bytes that would have to be cut; the user
 //   device's name at most HomeMax (32) bytes, and one such reply queued
 //   at a time; a card with no attributes or script answers 240 and the
-//   event with why 9.
+//   event with why 9; a window's title, font or buffer name longer than
+//   WinStrMax (64) bytes, or a place or size a set gave as strings, is
+//   answered [1] at the set and refused (why 8) at its get; one window
+//   string reply (SrcWin) queued at a time.
 // AND, DIFFERENT FROM ref_scsi.py's open_file, NOT fep.py: a name is
 //   matched byte for byte against the card's directory.  ref_scsi.py
 //   decodes it by asm/psdpim.py's JIS table first, which raises on a code
@@ -286,6 +305,55 @@ Int#(32) reqCreateWindow = 104;
 Int#(32) reqGetl       = 110;
 Int#(32) reqPutb       = 111;
 Int#(32) reqFlush      = 112;
+// the rest of the window device (fep.py 2026-12-25, pimos.vmac's codes)
+Int#(32) reqCreateWithBuffer = 102;
+Int#(32) reqGetMaxSize = 103;
+Int#(32) reqBeep       = 113;
+Int#(32) reqSetSize    = 120;
+Int#(32) reqSetInsideSize = 121;
+Int#(32) reqGetInsideSize = 122;
+Int#(32) reqSetPositionByMouse = 123;
+Int#(32) reqSetPosition = 124;
+Int#(32) reqGetPosition = 125;
+Int#(32) reqReshapeByMouse = 126;
+Int#(32) reqReshape    = 127;
+Int#(32) reqSetTitle   = 130;
+Int#(32) reqGetTitle   = 131;
+Int#(32) reqSetFont    = 132;
+Int#(32) reqGetFont    = 133;
+Int#(32) reqSelectBuffer = 140;
+Int#(32) reqHide       = 144;
+Int#(32) reqClear      = 145;
+Int#(32) reqBufferName = 146;
+// fep.MOUSE_SIZE, fep.MOUSE_POSITION, fep.MOUSE_STEP, fep.WINDOW_SIZE,
+// fep.SCREEN, fep.FONT_CELL (OURS there, kept exactly)
+Int#(32) mouseSizeC = 47;
+Int#(32) mouseSizeL = 14;
+Int#(32) mouseAt    = 200;
+UInt#(16) mouseStep = 24;
+Int#(32) winSizeC   = 6;
+Int#(32) winSizeL   = 7;
+String   winFont    = "font:test_11.font";   // fep.WINDOW_FONT
+// fep.jis of a letter, digit or the punctuation these names use: the
+// high byte, then the low
+function Bit#(8) jisHi(Bit#(8) c) =
+   ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)) ? 8'h23 : 8'h21;
+function Bit#(8) jisLo(Bit#(8) c);
+   Bit#(8) r = c;
+   if (jisHi(c) == 8'h21)
+      case (c)
+         32: r = 8'h21;    // ' '
+         46: r = 8'h25;    // '.'
+         58: r = 8'h27;    // ':'
+         95: r = 8'h32;    // '_'
+         42: r = 8'h76;    // '*'
+         default: r = 8'h00;
+      endcase
+   return r;
+endfunction
+function UInt#(32) pow10(UInt#(4) k) = case (k)
+   0: 1; 1: 10; 2: 100; 3: 1000; 4: 10000; 5: 100000; 6: 1000000; 7: 10000000;
+   8: 100000000; default: 1000000000; endcase;
 Int#(32) stNormal = 1;
 Int#(32) stEod    = 2;
 Int#(32) stAbnormal = 5;
@@ -306,7 +374,9 @@ typedef 8    ReplySlots;
 typedef 2    AppendSlots; // devices appending at once (OURS; the kernel opens one, its syslog)
 typedef 8    DevSlots;    // timers, string-I/O devices, windows (OURS; the kernel: 5 at most)
 typedef 4    HeldSlots;   // held requests (OURS; the kernel: 2)
-typedef 4    MaxArgs;     // arguments kept; more are parsed, not kept (no answer reads them)
+typedef 6    MaxArgs;     // arguments kept; more are parsed, not kept (no answer reads them;
+                          // 6 for get_max_size's long form, X and Y its 4th and 5th)
+typedef 64   WinStrMax;   // bytes of a window's title, font or buffer name kept (OURS)
 typedef 32   HomeMax;     // bytes of the user device's name (OURS)
 
 // ---------------------------------------------------------------
@@ -543,6 +613,30 @@ Bit#(32) heldLogin = 1;
 Bit#(32) heldGetl  = 2;
 typedef struct { Bool valid; Bit#(32) dev; Bit#(32) kind; } HeldSlot deriving (Bits, Eq, FShow);
 
+// What a window is (fep.Fep.window, 2026-12-25, native_full_support rows
+// 10 and 33), one for each DevSlot, the same index: what the gets answer.
+// A title, font or buffer name is the value the set brought: an integer
+// (WInt, v), a string of len bytes in the store wstr (WStr), a string
+// longer than WinStrMax (WLong: its get is refused, why 8), or the
+// default of a window just made (WDefault: fep.WINDOW_FONT, or the
+// buffer "*window N*", N its num).  A place or size that a set gave as
+// strings is not kept (atOk / sizeOk False: its get is refused, why 8)
+typedef enum { WDefault, WInt, WStr, WLong } WKind deriving (Bits, Eq, FShow);
+typedef struct { WKind kind; Bit#(32) v; UInt#(8) len; } WVal deriving (Bits, Eq, FShow);
+typedef struct {
+   UInt#(32) num;        // 1, 2, .. in the order made since configure, never reused
+   UInt#(16) mouse;      // its mouse place: (200 + mouse, 200 + mouse) dots
+   WVal      title;
+   WVal      font;
+   WVal      buffer;
+   Bool      atOk;
+   Int#(32)  atX;
+   Int#(32)  atY;
+   Bool      sizeOk;
+   Int#(32)  sizeC;
+   Int#(32)  sizeL;
+} WinRec deriving (Bits, Eq, FShow);
+
 // A queued reply, after the packet's 8-byte header:
 //   RStatus  [status]
 //   RString  [status, a string of dlen bytes]: the card's from `addr`
@@ -551,8 +645,13 @@ typedef struct { Bool valid; Bit#(32) dev; Bit#(32) kind; } HeldSlot deriving (B
 //   RDate    [status, fep.DATE + dlen (the whole days in the clock),
 //            `addr` (the time of day)]
 //   RRaw     dlen bytes of the card from `addr`, the whole message
-typedef enum { RStatus, RString, RDate, RRaw } ReplyKind deriving (Bits, Eq, FShow);
-typedef enum { SrcCard, SrcZero, SrcHome } StrSrc deriving (Bits, Eq, FShow);
+//   RPair    [status, dlen, addr], two integers as they are (a window's
+//            place, size, or get_max_size's answer)
+//   RInt1    [status, addr], one integer (a window's title, font or
+//            buffer when an integer set it)
+// and a string from SrcWin: the window snapshot wsnap (a get's string)
+typedef enum { RStatus, RString, RDate, RRaw, RPair, RInt1 } ReplyKind deriving (Bits, Eq, FShow);
+typedef enum { SrcCard, SrcZero, SrcHome, SrcWin } StrSrc deriving (Bits, Eq, FShow);
 typedef struct {
    Bit#(32)  dev;
    Int#(32)  status;
@@ -584,6 +683,8 @@ function UInt#(32) replyLen(ReplyDesc d) = case (d.kind)
    RStatus: 16;
    RString: 20 + d.dlen + pad4(d.dlen);
    RDate:   32;
+   RPair:   32;
+   RInt1:   24;
    default: 8 + d.dlen;
 endcase;
 
@@ -633,6 +734,27 @@ module mkPimmFepEmu(PimmFepEmu);
    Reg#(UInt#(32)) scrPos   <- mkReg(0);     // the script's next entry (fep.Fep.script[0])
    Vector#(HomeMax, Reg#(Bit#(8))) home <- replicateM(mkReg(0));
    Reg#(Bool)      homeBusy <- mkReg(False); // a SrcHome reply is queued
+   // the windows (fep.Fep.win): a record per DevSlot, their strings in
+   // one BRAM (slot, field: 0 title, 1 font, 2 buffer), the count of
+   // windows made and the next one's mouse step; a get's string is
+   // copied to wsnap when it is queued, one such reply queued at a time
+   Vector#(DevSlots, Reg#(WinRec)) wins <- replicateM(mkReg(unpack(0)));
+   BRAM_PORT#(Bit#(11), Bit#(8)) wstr <- mkBRAMCore1(valueOf(DevSlots) * 3 * valueOf(WinStrMax), False);
+   Reg#(UInt#(32)) nwin     <- mkReg(0);
+   Reg#(UInt#(16)) wstep    <- mkReg(0);
+   Vector#(WinStrMax, Reg#(Bit#(8))) wsnap <- replicateM(mkReg(0));
+   Reg#(UInt#(32)) wlen     <- mkReg(0);
+   Reg#(Bool)      winBusy  <- mkReg(False); // a SrcWin reply is queued
+   Reg#(WVal)      wv       <- mkReg(unpack(0));
+   Reg#(UInt#(32)) wq       <- mkReg(0);
+   Reg#(UInt#(4))  wd       <- mkReg(0);
+   Reg#(UInt#(4))  wdig     <- mkReg(0);
+   Reg#(Bool)      wlead    <- mkReg(False);
+   Reg#(Bool)      wok      <- mkReg(False);
+   Reg#(UInt#(32)) mx       <- mkReg(0);
+   Reg#(UInt#(32)) my       <- mkReg(0);
+   Reg#(UInt#(32)) qc       <- mkReg(0);
+   Reg#(UInt#(32)) ql       <- mkReg(0);
 
    // the command in hand
    Reg#(FepCmd)    cur   <- mkRegU;
@@ -771,6 +893,10 @@ module mkPimmFepEmu(PimmFepEmu);
    Bool isFile = isValid(slotOf(pdev));
    Bool isDir = isValid(dirSlotOf(pdev));
    Bool isHeld = isValid(heldOf(pdev));
+   // the device's DevSlot (its own, or the free one a create takes) and
+   // its window's record
+   UInt#(TLog#(DevSlots)) ws = validValue(devSlotOf(pdev));
+   WinRec wr = wins[ws];
    // fep.Fep.known
    Bool known = isFile || isAppending(pdev) || d.timer || d.strio != SNone || d.window || isDir;
 
@@ -811,11 +937,23 @@ module mkPimmFepEmu(PimmFepEmu);
          UInt#(32) p = skip + k - 8;
          if (p >= 8 && p < 12) x = byteOf(pack(r.status), p - 8);
          else if (p >= 12 && p < 16)
-            x = (p == 15) ? (r.kind == RString ? 1 : r.kind == RDate ? 2 : 0) : 0;
+            x = (p == 15) ? (r.kind == RString || r.kind == RInt1 ? 1
+                             : r.kind == RDate || r.kind == RPair ? 2 : 0) : 0;
          else if (r.kind == RString) begin
             if (p < 20) x = byteOf(pack(r.dlen), p - 16);
             else if (p < 20 + r.dlen && r.src == SrcHome)
                x = (p < 40) ? homePrefix(p - 20) : home[p - 40];
+            else if (p < 20 + r.dlen && r.src == SrcWin)
+               x = wsnap[p - 20];
+         end
+         else if (r.kind == RPair) begin
+            if (p < 24) x = 8'hff;
+            else if (p < 28) x = byteOf(pack(r.dlen), p - 24);
+            else x = byteOf(r.addr, p - 28);
+         end
+         else if (r.kind == RInt1) begin
+            if (p < 20) x = 8'hff;
+            else x = byteOf(r.addr, p - 20);
          end
          else if (r.kind == RDate) begin
             if (p < 24) x = 8'hff;
@@ -1034,6 +1172,115 @@ module mkPimmFepEmu(PimmFepEmu);
       else perr <= whyRequest;
    endseq;
 
+   // ---- the windows: fep.Fep.window_request's record (2026-12-25) ----
+   function Bit#(11) waddr(UInt#(2) f, UInt#(32) k) =
+      truncate((zeroExtend(pack(ws)) * 3 + zeroExtend(pack(f))) * fromInteger(valueOf(WinStrMax))
+               + pack(k));
+   function Action setW(UInt#(2) f, WVal v) = action
+      WinRec n = wins[ws];
+      case (f)
+         0: n.title = v;
+         1: n.font = v;
+         default: n.buffer = v;
+      endcase
+      wins[ws] <= n;
+   endaction;
+   // a window made (fep.Fep.window): the next num and mouse step
+   function Action newWin() = action
+      wins[ws] <= WinRec { num: nwin + 1, mouse: wstep,
+                           title: WVal { kind: WStr, v: 0, len: 0 },
+                           font: WVal { kind: WDefault, v: 0, len: 0 },
+                           buffer: WVal { kind: WDefault, v: 0, len: 0 },
+                           atOk: True, atX: 0, atY: 0,
+                           sizeOk: True, sizeC: winSizeC, sizeL: winSizeL };
+      nwin <= nwin + 1;
+      wstep <= (wstep + mouseStep >= 400) ? wstep + mouseStep - 400 : wstep + mouseStep;
+   endaction;
+   Int#(32) mouseXY = mouseAt + unpack(zeroExtend(pack(wr.mouse)));
+   // a set's value, as the set brought it, into field f
+   function Stmt storeArg(UInt#(2) f, MsgArg a) = seq
+      if (a.isInt) setW(f, WVal { kind: WInt, v: a.v, len: 0 });
+      else if (a.len > fromInteger(valueOf(WinStrMax))) setW(f, WVal { kind: WLong, v: 0, len: 0 });
+      else seq
+         j <= 0;
+         while (j < a.len) seq
+            bodyRd(unpack(a.v) + j, False);
+            action wstr.put(True, waddr(f, j), bw[7:0]); j <= j + 1; endaction
+         endseq
+         setW(f, WVal { kind: WStr, v: 0, len: truncate(a.len) });
+      endseq
+   endseq;
+   // a get of field f: [1, the value]; a string is copied to wsnap now,
+   // as fep.py makes the reply when the request comes
+   function Stmt answerStr(UInt#(2) f) = seq
+      wv <= (f == 0 ? wr.title : f == 1 ? wr.font : wr.buffer);
+      if (wv.kind == WInt)
+         queue(ReplyDesc { dev: pdev, status: stNormal, kind: RInt1, src: SrcZero, addr: wv.v,
+                           dlen: 0 });
+      else if (wv.kind == WLong || winBusy) perr <= whyLimit;
+      else seq
+         if (wv.kind == WStr) seq
+            j <= 0;
+            while (j < zeroExtend(wv.len)) seq
+               wstr.put(False, waddr(f, j), ?);
+               action wsnap[j] <= wstr.read; j <= j + 1; endaction
+            endseq
+            wlen <= zeroExtend(wv.len);
+         endseq
+         else if (f == 1) seq
+            // fep.WINDOW_FONT
+            j <= 0;
+            while (j < fromInteger(stringLength(winFont))) action
+               Bit#(8) c = charAt(winFont, j);
+               wsnap[2 * j] <= jisHi(c);
+               wsnap[2 * j + 1] <= jisLo(c);
+               j <= j + 1;
+            endaction
+            wlen <= 2 * fromInteger(stringLength(winFont));
+         endseq
+         else seq
+            // "*window N*", N the window's num in decimal (fep.Fep.window)
+            action
+               for (Integer k = 0; k < 8; k = k + 1) begin
+                  Bit#(8) c = charAt("*window ", fromInteger(k));
+                  wsnap[2 * k] <= jisHi(c);
+                  wsnap[2 * k + 1] <= jisLo(c);
+               end
+               wq <= wr.num; wd <= 10; wlen <= 16; wlead <= True;
+            endaction
+            while (wd != 0) seq
+               wdig <= 0;
+               while (wq >= pow10(wd - 1)) action
+                  wq <= wq - pow10(wd - 1);
+                  wdig <= wdig + 1;
+               endaction
+               action
+                  if (wdig != 0 || !wlead || wd == 1) begin
+                     wsnap[wlen] <= 8'h23;
+                     wsnap[wlen + 1] <= 8'h30 + zeroExtend(pack(wdig));
+                     wlen <= wlen + 2;
+                     wlead <= False;
+                  end
+                  wd <= wd - 1;
+               endaction
+            endseq
+            action wsnap[wlen] <= 8'h21; wsnap[wlen + 1] <= 8'h76; wlen <= wlen + 2; endaction
+         endseq
+         action
+            if (replies.notFull) winBusy <= True;
+            queue(ReplyDesc { dev: pdev, status: stNormal, kind: RString, src: SrcWin, addr: 0,
+                              dlen: wlen });
+         endaction
+      endseq
+   endseq;
+   // a get of a place or size: [1, A, B]; one a set gave as strings is
+   // refused (OURS, why 8: fep.py answers the strings)
+   function Action answerPair(Bool ok, Int#(32) a, Int#(32) b) = action
+      if (!ok) perr <= whyLimit;
+      else queue(ReplyDesc { dev: pdev, status: stNormal, kind: RPair, src: SrcZero, addr: pack(b),
+                             dlen: unpack(pack(a)) });
+   endaction;
+
    // ---- a request: fep.Fep.request, its tests in its order ---------
    Stmt serve = seq
       if (mcmd == reqReadOpen && nargs == 4 && !isFile) seq
@@ -1158,13 +1405,122 @@ module mkPimmFepEmu(PimmFepEmu);
          setDev(DevSlot { dev: pdev, timer: d.timer, strio: d.strio, window: True,
                           listening: d.listening },
                 plain(pdev, stNormal));
+         newWin;
       endaction
+      // create_with_buffer {W, 102, Node, User, Password, Buffer}: a
+      // window on that buffer, [1] (fep.py 2026-12-25)
+      else if (mcmd == reqCreateWithBuffer && nargs == 4 && !known) seq
+         action
+            setDev(DevSlot { dev: pdev, timer: d.timer, strio: d.strio, window: True,
+                             listening: d.listening },
+                   plain(pdev, stNormal));
+            newWin;
+         endaction
+         storeArg(2, args[3]);
+      endseq
+      // get_max_size {Id, 103, Node, [User, Password,] X, Y, Font}: [1,
+      // C, L], what is left of fep.SCREEN in fep.FONT_CELL cells from X,
+      // Y, or [5] when none is; no device stays
+      else if (mcmd == reqGetMaxSize && (nargs == 4 || nargs == 6) && !known) seq
+         action
+            MsgArg ax = nargs == 4 ? args[1] : args[3];
+            MsgArg ay = nargs == 4 ? args[2] : args[4];
+            Int#(32) x = unpack(ax.v);
+            Int#(32) y = unpack(ay.v);
+            if (!ax.isInt || !ay.isInt) perr <= whyRequest;   // a string's arithmetic raises
+            // (1280 - X) div 11 >= 1 and (944 - Y) div 14 >= 1
+            wok <= x >= 0 && y >= 0 && x <= 1269 && y <= 930;
+            mx <= unpack(pack(1280 - x));
+            my <= unpack(pack(944 - y));
+            qc <= 0; ql <= 0;
+         endaction
+         if (perr == 0 && !wok) queue(plain(pdev, stAbnormal));
+         else if (perr == 0) seq
+            while (mx >= 11) action mx <= mx - 11; qc <= qc + 1; endaction
+            while (my >= 14) action my <= my - 14; ql <= ql + 1; endaction
+            queue(ReplyDesc { dev: pdev, status: stNormal, kind: RPair, src: SrcZero,
+                              addr: pack(ql), dlen: qc });
+         endseq
+      endseq
       // the window calls answered [1]; putb's text is unjis'd (logged)
-      // there, so it must be a string
-      else if (windowAnswered(mcmd) && d.window && !isHeld) action
+      // there, so it must be a string.  At their exact lengths 127, 126,
+      // 130 and 132 also change the window's record
+      else if (windowAnswered(mcmd) && d.window && !isHeld) seq
          if (mcmd == reqPutb && (nargs < 1 || args[0].isInt)) perr <= whyRequest;
-         else queue(plain(pdev, stNormal));
+         else seq
+            if (mcmd == reqReshape && nargs == 4) action
+               WinRec n = wr;
+               n.atOk = args[0].isInt && args[1].isInt;
+               n.atX = unpack(args[0].v); n.atY = unpack(args[1].v);
+               n.sizeOk = args[2].isInt && args[3].isInt;
+               n.sizeC = unpack(args[2].v); n.sizeL = unpack(args[3].v);
+               wins[ws] <= n;
+            endaction
+            else if (mcmd == reqReshapeByMouse && nargs == 0) action
+               WinRec n = wr;
+               n.atOk = True; n.atX = mouseXY; n.atY = mouseXY;
+               n.sizeOk = True; n.sizeC = mouseSizeC; n.sizeL = mouseSizeL;
+               wins[ws] <= n;
+            endaction
+            else if ((mcmd == reqSetTitle || mcmd == reqSetFont) && nargs == 1)
+               storeArg(mcmd == reqSetTitle ? 0 : 1, args[0]);
+            queue(plain(pdev, stNormal));
+         endseq
+      endseq
+      // fep.WINDOW_PLACED: 124 a place, 120 the mouse's size: [1]
+      else if (mcmd == reqSetPosition && nargs == 2 && d.window && !isHeld) action
+         WinRec n = wr;
+         n.atOk = args[0].isInt && args[1].isInt;
+         n.atX = unpack(args[0].v); n.atY = unpack(args[1].v);
+         wins[ws] <= n;
+         queue(plain(pdev, stNormal));
       endaction
+      else if (mcmd == reqSetSize && nargs == 0 && d.window && !isHeld) action
+         WinRec n = wr;
+         n.sizeOk = True; n.sizeC = mouseSizeC; n.sizeL = mouseSizeL;
+         wins[ws] <= n;
+         queue(plain(pdev, stNormal));
+      endaction
+      // fep.WINDOW_SET: beep, clear, hide, set_position_by_mouse [1];
+      // select_buffer [1]; set_inside_size [1], or [5] under 1 x 1
+      else if (nargs == 0 && d.window && !isHeld
+               && (mcmd == reqBeep || mcmd == reqClear || mcmd == reqHide
+                   || mcmd == reqSetPositionByMouse)) action
+         if (mcmd == reqSetPositionByMouse) begin
+            WinRec n = wr;
+            n.atOk = True; n.atX = mouseXY; n.atY = mouseXY;
+            wins[ws] <= n;
+         end
+         queue(plain(pdev, stNormal));
+      endaction
+      else if (mcmd == reqSelectBuffer && nargs == 1 && d.window && !isHeld) seq
+         storeArg(2, args[0]);
+         queue(plain(pdev, stNormal));
+      endseq
+      else if (mcmd == reqSetInsideSize && nargs == 2 && d.window && !isHeld) action
+         // fep.py: `msg[1] < 1 or msg[2] < 1`, a string raising, the
+         // second not looked at when the first is under 1
+         Int#(32) c = unpack(args[0].v);
+         Int#(32) l = unpack(args[1].v);
+         if (args[0].isInt && c < 1) queue(plain(pdev, stAbnormal));
+         else if (!args[0].isInt || !args[1].isInt) perr <= whyRequest;
+         else if (l < 1) queue(plain(pdev, stAbnormal));
+         else begin
+            WinRec n = wr;
+            n.sizeOk = True; n.sizeC = c; n.sizeL = l;
+            wins[ws] <= n;
+            queue(plain(pdev, stNormal));
+         end
+      endaction
+      // fep.WINDOW_GET: get_title, get_font, buffer_name, get_position,
+      // get_inside_size
+      else if (nargs == 0 && d.window && !isHeld
+               && (mcmd == reqGetTitle || mcmd == reqGetFont || mcmd == reqBufferName))
+         answerStr(mcmd == reqGetTitle ? 0 : mcmd == reqGetFont ? 1 : 2);
+      else if (mcmd == reqGetPosition && nargs == 0 && d.window && !isHeld)
+         answerPair(wr.atOk, wr.atX, wr.atY);
+      else if (mcmd == reqGetInsideSize && nargs == 0 && d.window && !isHeld)
+         answerPair(wr.sizeOk, wr.sizeC, wr.sizeL);
       else if (mcmd == reqGetl && d.window && !isHeld)
          hold(heldGetl);                                // no reply: held
       // close of a string-I/O device or a window: [1] (a hold stays)
@@ -1293,6 +1649,8 @@ module mkPimmFepEmu(PimmFepEmu);
                else begin
                   if (replies.first.kind == RString && replies.first.src == SrcHome)
                      homeBusy <= False;
+                  if (replies.first.kind == RString && replies.first.src == SrcWin)
+                     winBusy <= False;
                   replies.deq; skip <= 8;
                end
             endaction
@@ -1386,6 +1744,8 @@ module mkPimmFepEmu(PimmFepEmu);
             replies.clear;
             skip <= 8; lagged <= False; partValid <= False; partLen <= 0;
             scrPos <= 0; homeBusy <= False;
+            for (Integer s = 0; s < valueOf(DevSlots); s = s + 1) wins[s] <= unpack(0);
+            nwin <= 0; wstep <= 0; winBusy <= False;
          endaction
          else if (idleF.notEmpty) seq
             idleF.deq;
