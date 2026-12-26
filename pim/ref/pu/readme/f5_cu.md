@@ -122,7 +122,12 @@ rule had the same coupling.
 2026-12-25, on this step's code): **PASS, equal to ref/pu at all 229
 checkpoints and at the idle stop**, 200,226,415 instructions, 1,094,520,003
 microinstructions, the console ending `Shell>> `; 11,425 s in the
-simulator at a load of 60-90.
+simulator at a load of 60-90. Run again twice with the same counts to
+the digit: on 499d7dd5 (the times and counts precomputed from registers,
+no arithmetic after a compare) and on ade5405c (master merged, with the
+critical-path agent's F1 in `PimKl1Pu.bsv`): PASS at all 229 checkpoints
+and the stop. The fit (`f5_timing.md` "The CU's Harvard step"): no-stops
+Fmax 11.21 -> 11.49 MHz, abc9 9.57 -> 10.49 MHz, no CU path longer.
 
 | Count, the whole boot | Before (third pipeline step, 2026-12-25) | Harvard | Change |
 |---|---|---|---|
@@ -246,6 +251,13 @@ text moved with the CU's rewrite (`cu_i_tag_off`, `cu_i_stale`,
 | `cu_both_miss_i_first` | H4 reversed: at a both-miss the I block load goes first, D's after it | caught by the pins, the first stretch (Bluesim 426,329 -> 426,380; stall 162,550 -> 162,296) |
 | `cu_mem_unshared` | H3 off: an I miss never waits for main memory | caught by the pins, the first stretch (Bluesim 426,329 -> 423,826; stall back to the one-port model's 158,997) |
 | `cu_same_cycle_drop_old` | H6's same-cycle case off: a D write's drop looks at the I-cache before this cycle's refill | NOT caught, 52 stretches equal, as predicted: no D write meets an I line in the whole boot (`i_dropped_by_d` 0) |
+
+After 499d7dd5 moved the timing arithmetic, the three timing injections
+were re-run (their texts follow the new lines with the same meaning): 3 of
+3 caught, every count as above to the digit. An early start of this table
+ran with `~/.cabal/bin/bluetcl` first on PATH: every stretch's simulator
+exited 126 and read as "caught"; it was stopped and re-run with the pinned
+bsc first, and the figures above are from that re-run only.
 
 The timing three are judged, like `cu_timing_only`'s kind, by the bounded
 check's pinned counts. `cu_both_miss_i_first` being slower than H4 on the

@@ -81,6 +81,7 @@ placement estimate, seeds 1-4 (mean). ns / µinstr = cycles / mean Fmax.
 | 5ce79a0c | pipeline 2: R / S overlap E, the interlock | 2.169 | 53,817 | 11,304 | 118 | 36.0 / 33 | 33.4 / 20 | 21.2 / 20 | 10.39, 9.93, 10.31, 10.47 (10.28) | 13.18, 13.04, 13.20, 12.56 (13.00) | 211 | 167 |
 | 091af5ee | pipeline 3: the eop word takes S's set-up | 2.087 | 56,835 | 12,136 | 118 | 31.6 / 28 | 42.8 / 27 | 34.2 / 30 | 10.33, 9.66, 8.83, 10.11 (9.73) | 8.96, 8.12, 8.32, 8.33 (8.43) | 214 | 248 |
 | F1 (below) | step 3 with the take decided without E's ALU result | 2.087 (the whole boot equal to the cycle) | 58,801 | 12,137 | 118 | 27.2 / 20 | 36.2 / 22 | 26.5 / 25 | 9.38, 10.05, 9.34, 9.52 (9.57) | 10.46, 11.29, 11.49, 11.59 (11.21) | 218 | 186 |
+| adee8b46 | the CU's Harvard step on F1: the I-cache beside the D-cache (`f5_cu.md` "Harvard"; stand-in's I port on its own copy) | 2.041 | 58,357 | 12,156 | 118 | 28.8 / 27 | 35.9 / 22 | 27.3 / 24 | 10.36, 10.54, 10.71, 10.36 (10.49) | 11.62, 11.56, 11.05, 11.74 (11.49) | 195 | 178 |
 
 (DP16KD: the WCS 112-114, the decode entries 2, stags 2, anext 1. The
 real PIM/m: one microinstruction in 65 ns.)
@@ -286,6 +287,38 @@ Proposals not made (each changes more than one rule or the bench):
   path.
 - The stop cone (all steps): hardware has no stops. If the fit ever goes
   to the board, `--nostop` is the build to place.
+
+## The CU's Harvard step (2026-12-26)
+
+The I-cache served beside the D-cache over a shared main memory
+(`f5_cu.md` "Harvard", owner's "yes" of 2026-12-25), measured against
+master 307337d8 (F1) with the same flow, seeds 1-4 each: master gave F1's
+row above to the digit (9.38, 10.05, 9.34, 9.52; no stops 10.46, 11.29,
+11.49, 11.59), so the F1 row is its baseline. The fit's CU is the stand-in:
+`kl1_fit_src.py` now keeps `PimKl1FitParts.bsv`'s HARVARD lines for a tree
+whose `mkPimCU` has the I-cache beside the D-cache, where `mkFitCu`'s I
+port reads its own copy of the test memory and `srvI` fires in the cycle
+`srvD` or `srvS` does (ONEPORT lines, the one-port order, otherwise).
+
+- Fmax, the rule's measure (no stops): 11.21 -> 11.49 MHz (+2.5%); abc9
+  9.57 -> 10.49 MHz (+9.6%). Not lengthened.
+- Cycles: 2.087 -> 2.041 a microinstruction (-2.2%, the whole counted
+  boot). ns a microinstruction: no stops 186 -> 178, abc9 218 -> 195.
+- Depth: abc9 27.2 / 20 -> 28.8 / 27, no stops 26.5 / 25 -> 27.3 / 24,
+  abc 36.2 / 22 -> 35.9 / 22. The deepest paths are inside the PU (F -> E,
+  E -> R / S, E -> E), which the step does not touch; the paths into and
+  out of the CU are not the deepest: abc9 F -> CU 27.4, CU -> E 27.1,
+  E -> CU 26.5 (master: F -> CU 27.2, E -> CU 27.1, CU -> CU 27.1, its
+  deepest); no stops the CU's deepest inputs are bench / R / S -> CU 17.9
+  (master D -> CU 20.9). The small depth rise elsewhere moves with abc's
+  mapping of the whole netlist (Fmax rose at the same time); no CU path
+  got longer.
+- Size: LUT4 58,801 -> 58,357, FF 12,137 -> 12,156 (the stand-in's second
+  memory copy is LUT RAM: TRELLIS_DPR16X4 176 -> 352).
+- The stand-in still has no tag compare (`f5_timing.md` "The CU"), so the
+  real CU's two compares are not in this fit; `f5_cu.md` "The same-cycle
+  paths" gives the structural reading (one queue mux level less on each
+  side, the times precomputed from registers).
 
 ## Reproduce
 
