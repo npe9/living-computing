@@ -7,7 +7,7 @@
 # Japanese pTeX is still untested, so its figure is a guess). Estimates are agent hours.
 priority	doc	source	pages	kind	planned_tool	est_hours	status
 1	TM-0862	lit/trtm/tm0862.pdf	16	LaTeX 2.09 article 12pt + ICOT cover	latex209 + plaintex cover	(28 measured)	checked
-2	TR-0733	lit/trtm/tr0733.pdf	6	Mitsubishi Denki Giho phototypeset Japanese, 2 columns	jlatex209 (pTeX + LaTeX 2.09), every line placed by src/gen/body.py; Century Schoolbook Latin; epic/eepic/bezier/tpic figures; Fig 1 photo = marked crop	(2.7 measured + 4.6 helper)	checked
+2	TR-0733	lit/trtm/tr0733.pdf	6	Mitsubishi Denki Giho phototypeset Japanese, 2 columns	jlatex209 (pTeX + LaTeX 2.09), every line placed by src/gen/body.py; Century Schoolbook Latin; epic/eepic/bezier/tpic figures; Fig 1 photo = marked crop	(2.3 measured + 4.6 helper)	checked
 3	TM-0858	lit/trtm/tm0858.pdf	2	word processor, fixed pitch, 2 columns; pasted-up figures, 1 photo	plaintex, Courier (pcrr8r), picture env; photo as marked crop	(1.4 measured)	checked
 4	TM-0857	lit/trtm/tm0857.pdf	2	ICOT cover for TM-0857/0858 + Japanese word-processor page	ptex cover + jlatex209 (wpj.tex grid), TM-0858 figures reused	(1.7 measured)	checked
 5	TR-0564	tr/TR-0564.pdf	8	Japanese, 2 columns, probably jLaTeX	ptex / platex209 fallback	5	not started
