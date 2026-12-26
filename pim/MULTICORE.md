@@ -128,8 +128,7 @@ Type these lines one at a time. The program is KLIC 2.002's
 
 `statistics.` makes the Listener print the reduction count after each
 goal. The count varies a little from run to run (153117246 on 1 PE and
-153186902 on 4 PEs in one check on 2026-12-26), because the order in which PEs
-hand work to each other is not fixed. The compiler prints more lines than are shown here, including
+153186902 on 4 PEs in one check on 2026-12-26); the answer is the same. The compiler prints more lines than are shown here, including
 warnings that are expected: "not included in the working packages :
 work" when the package is first made, and "no with_macro declaraion.
 assumed `pimos'" (PIMOS's spelling) for each KLIC file.
