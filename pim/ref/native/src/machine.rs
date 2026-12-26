@@ -48,6 +48,19 @@ pub type R<T> = Result<T, Exc>;
 /// threads.rs attention_check): PE 0 polls its waiting SCSI commands
 pub static ATTENTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// the console, as pe_native.py's answers to the FEP's commands say it
+/// (device.rs, only under `--shell`; row 3 of native_full_support, OURS):
+/// CONSOLE_BUSY; CONSOLE_WAITS, PIMOS has a getl held and no line is
+/// typed; CONSOLE_TYPED, a line is typed for the getl held
+pub static CONSOLE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(CONSOLE_BUSY);
+pub const CONSOLE_BUSY: u32 = 0;
+pub const CONSOLE_WAITS: u32 = 1;
+pub const CONSOLE_TYPED: u32 = 2;
+
+/// the run is to leave off with goals still to run (threads.rs
+/// background): every PE gives way at its next goal switch
+pub static PAUSE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// the interactive console (demo.py --shell; PIMNATIVE_ATTN set, row 3,
 /// OURS): a PE busy in one goal still takes interrupts.  Every 65,536
 /// instructions it looks: PE 0 polls the FEP when the attention key is
@@ -1406,13 +1419,17 @@ impl Machine {
     /// interactive(): the look every 65,536 instructions (OURS)
     pub fn interrupt_check(&mut self) -> R<()> {
         use std::sync::atomic::Ordering::SeqCst;
+        crate::threads::alive(self);
         if self.pe_no() == 0 {
             if ATTENTION.swap(false, SeqCst) {
                 self.scsi_poll()?;
                 self.rotate = true;
             }
+            if self.console_typed()? {
+                self.rotate = true;
+            }
         }
-        if self.mwh != 0 || self.mq != 0 || crate::threads::has_mail(self) {
+        if self.mwh != 0 || self.mq != 0 || crate::threads::has_mail(self) || PAUSE.load(SeqCst) {
             self.slit = true;
         }
         Ok(())
@@ -2194,6 +2211,19 @@ impl Machine {
     }
 
     // ---- the SCSI device ----------------------------------------------
+    /// a line typed while goals still run (a background job): the FEP
+    /// gives it to the getl it holds, as it does at quiescence, and the
+    /// waiting SCSI commands are polled (OURS)
+    pub fn console_typed(&mut self) -> R<bool> {
+        use std::sync::atomic::Ordering::SeqCst;
+        if CONSOLE.compare_exchange(CONSOLE_TYPED, CONSOLE_BUSY, SeqCst, SeqCst).is_err() {
+            return Ok(false);
+        }
+        self.dev.idle()?;
+        self.scsi_poll()?;
+        Ok(true)
+    }
+
     pub fn scsi_poll(&mut self) -> R<u32> {
         let mut n = 0;
         let cmds: Vec<ScsiCmd> = self.scsi_waiting.clone();

@@ -1,0 +1,9 @@
+<wait Shell>> 120>
+setenv pmeter:interval = 200
+<wait is 200 30>
+pmeter
+<wait-draws 10 90>
+<^C>
+<sleep 0.4>
+<^C>
+<wait-exit 30>

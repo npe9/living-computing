@@ -705,6 +705,8 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     # Several windows (row 10): windows.py's labelled lines.
     import windows
     wins = windows.Windows(d.dev)
+    # the window a typed line goes to, for pe_native.console_state (row 3 b)
+    d.dev.typed_into = lambda: wins.cur if getattr(d.dev, 'focus', None) is None else d.dev.focus
     nmsg = [len(d.dev.messages)]
     feplog = bool(os.environ.get('PIMNATIVE_FEPLOG'))
     command0 = d.dev.command
