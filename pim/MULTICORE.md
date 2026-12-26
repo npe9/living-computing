@@ -656,8 +656,9 @@ stream (OURS, `ref/native/windows.py`; the PSI's screen is not here):
   draws window 3 as a frame of its size and sends what you type, and
   Control-C, to it; `%window 0` goes back to the first window that waits
   for a line. A line typed for a window that does not wait is not sent;
-  this includes a password or `Really(yes/no)?` prompt, which comes on a
-  window of its own that `%window` does not list: type `%window 0` first.
+  this includes `change_password`'s prompts, which come on PIMOS's
+  string-I/O window, not one of those `%window` chooses: type `%window 0`
+  first (OBSERVED 2026-12-25; `shutdown`'s question uses the same window).
 
 Try `cat <= file("my.kl1") => window("out")` at `Shell>>`, and at the
 Listener `monitor_and_fork(S, f), G.` with a goal `G` that binds `S`: the
