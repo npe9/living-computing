@@ -86,7 +86,9 @@ def load(checkdir, held=None, layer=None):
     rows = []
     for f in sorted(glob.glob(os.path.join(checkdir, "lines_p*.tsv"))):
         p = int(re.search(r"lines_p(\d+)\.tsv$", f).group(1))
-        rs = list(csv.DictReader(open(f, encoding="utf-8"), delimiter="\t"))
+        # rtcheck writes these bare (no quoting): a scan line starting with '"'
+        # swallowed the rest of the page when read with csv quoting (TR-0742 p10)
+        rs = list(csv.DictReader(open(f, encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE))
         scans = [r["scan"] for r in rs if r.get("scan")]
         for r in rs:
             if r["status"].startswith("NUMBER"):
