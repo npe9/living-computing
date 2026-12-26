@@ -24,6 +24,10 @@ A line fails past --tol px on dl, dr, dy or the shift, or below
 0, line from 1, reason; tab-separated) are standing exceptions: printed
 ALLOWED, not counted.  Exit status 1 if any other line fails.
 
+Whole columns: each column's median offset is compared with a plane fitted
+over the page's column centres (the median below 4 columns); a column past
+--tol FAILs unless band_allow.tsv lists it as "page, col, C, reason".
+
 What it cannot see: a character dropped from a justified line keeps both
 line ends and, at 96 ppi, the profile too (tried on TR-0733); textcheck.py
 diffs the text.  From TR-0733's src/gen/bandcheck.py, made generic.
@@ -142,12 +146,16 @@ def main():
     pmap = dict((int(k), int(v)) for k, v in (x.split("=") for x in cfg.get("page_map", "").split(",") if x))
     allow = set()
     yallow = []  # unpaired lines: (page, col, top y within 10 px)
+    colallow = set()  # columns whose whole offset differs from the page's: (page, col)
+    colmed = []  # (page, col, median dl, median dy)
     af = os.path.join(d, "band_allow.tsv")
     if os.path.exists(af):
         for ln in open(af, encoding="utf-8"):
             f = ln.rstrip("\n").split("\t")
             if f[0] and not f[0].startswith("#") and f[0] != "page":
-                if f[2].startswith("y="):
+                if f[2] == "C":
+                    colallow.add((int(f[0]), int(f[1])))
+                elif f[2].startswith("y="):
                     yallow.append((int(f[0]), int(f[1]), int(f[2][2:])))
                 else:
                     allow.add((int(f[0]), int(f[1]), int(f[2])))
@@ -193,6 +201,7 @@ def main():
             mdl = statistics.median(o[2] - s[2] for s, o in zip(sb, ob))
             mdr = statistics.median(o[3] - s[3] for s, o in zip(sb, ob))
             mdy = statistics.median((o[0] + o[1] - s[0] - s[1]) / 2 for s, o in zip(sb, ob))
+            colmed.append((p, ci, mdl, mdy, (y0 + y1) / 2, (x0 + x1) / 2))
             nf = 0
             for i, (s, o) in enumerate(zip(sb, ob)):
                 total += 1
@@ -224,7 +233,50 @@ def main():
             bad += nf
             print("p%d col %d: %d lines, median offset dl %+.1f dr %+.1f dy %+.1f px, %d failing" % (
                 p, ci, len(sb), mdl, mdr, mdy, nf))
-    print("bandcheck: %d lines, %d failing, %d allowed (standing)" % (total, bad, nallow))
+    # each column's lines are compared after removing that column's median
+    # offset, so a whole paragraph or heading set off as one block would pass
+    # line by line; compare each column's median with the page's.  The copy
+    # is scaled and skewed page by page (rtcheck fits sy 0.99-1.01: up to 20 px
+    # of drift down a page), so with 4 or more columns the page's offset is a
+    # plane fitted over the column centres (offset = a + b*y + c*x), else the
+    # median.  Allow a column with "page col C reason".
+    def plane(pts):
+        # least squares z = a + b*y + c*x over (y, x, z); None if singular
+        n = len(pts)
+        sy = sum(q[0] for q in pts); sx = sum(q[1] for q in pts); sz = sum(q[2] for q in pts)
+        syy = sum(q[0] * q[0] for q in pts); sxx = sum(q[1] * q[1] for q in pts)
+        sxy = sum(q[0] * q[1] for q in pts); syz = sum(q[0] * q[2] for q in pts); sxz = sum(q[1] * q[2] for q in pts)
+        m = [[n, sy, sx, sz], [sy, syy, sxy, syz], [sx, sxy, sxx, sxz]]
+        for i in range(3):
+            piv = max(range(i, 3), key=lambda r: abs(m[r][i]))
+            if abs(m[piv][i]) < 1e-9:
+                return None
+            m[i], m[piv] = m[piv], m[i]
+            for r in range(3):
+                if r != i:
+                    k = m[r][i] / m[i][i]
+                    m[r] = [m[r][c] - k * m[i][c] for c in range(4)]
+        return [m[i][3] / m[i][i] for i in range(3)]
+    ncol = 0
+    for p in sorted({c[0] for c in colmed}):
+        cs = [c for c in colmed if c[0] == p]
+        if len(cs) < 2:
+            continue
+        fl = plane([(c[4], c[5], c[2]) for c in cs]) if len(cs) >= 4 else None
+        fy = plane([(c[4], c[5], c[3]) for c in cs]) if len(cs) >= 4 else None
+        for _, ci, ml, my, yc, xc in cs:
+            pl = fl[0] + fl[1] * yc + fl[2] * xc if fl else statistics.median(c[2] for c in cs)
+            py = fy[0] + fy[1] * yc + fy[2] * xc if fy else statistics.median(c[3] for c in cs)
+            if abs(ml - pl) > a.tol or abs(my - py) > a.tol:
+                ok = (p, ci) in colallow
+                print("p%d col %d: COLUMN offset dl %+.1f dy %+.1f px against the page's %+.1f %+.1f here: %s" % (
+                    p, ci, ml, my, pl, py, "ALLOWED" if ok else "FAIL"))
+                if ok:
+                    nallow += 1
+                else:
+                    ncol += 1
+    bad += ncol
+    print("bandcheck: %d lines, %d failing (%d whole columns), %d allowed (standing)" % (total, bad, ncol, nallow))
     sys.exit(1 if bad else 0)
 
 
