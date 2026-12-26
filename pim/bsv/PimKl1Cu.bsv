@@ -7,9 +7,15 @@
 // coherence protocol (TR659 p. 7 Table 4, OV92 p. 63 Table 4); the R stage
 // reads operands from the data cache (M92 p. 428).  The same CU (1 K / 4 K
 // direct-mapped, 610 K transistors, 1 um) is PSI-III's (Nakashima's 1991
-// thesis, p. 123).
+// thesis, p. 123).  Both caches have 4-word blocks (Giho91 pp. 108-109
+// (1160-1161)) and are accessed concurrently, the I-cache beside the D-cache
+// (thesis pp. 121, 142; Giho 65(6) p. 606): the F5 CU Harvard step
+// (2026-12-25) serves an I request and a D-cache request in one cycle, over
+// one shared main memory.  Each cache's 2-set 64-entry TLB (Giho91) is not
+// modelled: addresses are physical.
 // What is INFERENCE (from PSI-I / PSI-II in the thesis, and the held
-// microcode): 4-word lines; store back (write back) with write allocate;
+// microcode): store back (write back) with write allocate (a "Write Back"
+// block in Giho91 Fig. 8 is a figure label only);
 // write_stack (CCF 16 / 17) at a line's first word allocates the line with
 // no block load, elsewhere it is a plain write; a block load of BLOCK
 // machine cycles; the victim's store-back after the block load.
@@ -45,7 +51,7 @@ import PimKl1Pu::*;
 Integer blockLoad = 15;   // machine cycles of a block load (INFERENCE: PSI-II's 6 x 155 ns / 65 ns)
 Integer storeBack = 15;   // machine cycles of a victim's store-back, after the block load (INFERENCE)
 
-typedef 4 LineW;          // words a line (INFERENCE: PSI-I p. 72; new_module's misc commands a 4 words)
+typedef 4 LineW;          // words a line (CITED: Giho91 pp. 108-109, 4 words a block, both caches)
 // I-cache 1 K words: 256 lines; D-cache 4 K words: 1024 lines
 typedef Bit#(8) IIx;
 typedef Bit#(22) ITg;
@@ -82,7 +88,12 @@ Integer cStkLive = 16; Integer cBlock = 17;
 // with a request or an answer waiting (the cycles a requester waits beyond
 // a hit's); 13: the busy cycles beyond a request's first
 Integer cIFromD = 18; Integer cWait = 19;
-typedef 20 NCount;
+// F5 CU Harvard step: 20 cycles an I request and a D-cache request were
+// both served; 21 cycles an I miss and a D miss (or store-back) both wanted
+// main memory (the D-cache's went first); 22 / 23 the cycles an I / D miss
+// waited for main memory held by the other cache's miss
+Integer cDual = 20; Integer cBothMiss = 21; Integer cIMemWait = 22; Integer cDMemWait = 23;
+typedef 24 NCount;
 
 interface PimCU;
   interface PuMemPort iport;        // the D stage: instruction cells
@@ -103,7 +114,11 @@ endinterface
 
 (* synthesize *)
 module mkPimCU(PimCU);
-  RegFile#(IIx, IMeta) iMeta <- mkRegFileFull;
+  // the I-cache: its tags (a RegFile written only by an I refill) and its
+  // valid bits (a register, so that an I refill and a D write's drop of
+  // another I line may both land in one cycle); the D-cache as before
+  RegFile#(IIx, ITg) iTagF <- mkRegFileFull;
+  Reg#(Bit#(256)) iV <- mkReg(0);
   RegFile#(DIx, DMeta) dMeta <- mkRegFileFull;
   Vector#(LineW, RegFile#(IIx, PV)) iData <- replicateM(mkRegFileFull);
   Vector#(LineW, RegFile#(DIx, PV)) dData <- replicateM(mkRegFileFull);
@@ -113,34 +128,39 @@ module mkPimCU(PimCU);
   // with a plain FIFO the answer came a cycle later, hidden while the PU
   // took several cycles a word); two deep, as before
   FIFOF#(Q) rq <- mkSizedBypassFIFOF(2);
-  // F5 pipeline: the I port's reads queue apart (the D stage fetches ahead
-  // while E makes its requests); the CU still serves one request a cycle,
-  // the D port's first (OURS: one array access a cycle)
+  // F5 pipeline: the I port's reads queue apart (the D stage fetches ahead).
+  // F5 CU Harvard step (2026-12-25, the owner's "yes"): the I-cache serves
+  // its port in the same cycle as the D-cache serves E or R / S (CITED:
+  // thesis p. 121, p. 142; Giho 65(6) p. 606; f5_cu.md "Harvard")
   FIFOF#(Q) rqI <- mkSizedBypassFIFOF(2);
-  // F5 pipeline second step: R / S's reads queue apart too, served after E's
-  // requests and before the I port's (OURS, the owner's decision of
-  // 2026-12-24 keeps the D port first: f5_pipeline.md row 18); E's requests
-  // made before an R / S read are served before it, so R / S reads memory as
-  // E's earlier writes left it
+  // F5 pipeline second step: R / S's reads queue apart too, served on the
+  // D-cache after E's requests (OURS, kept: f5_pipeline.md row 18); E's
+  // requests made before an R / S read are served before it, so R / S reads
+  // memory as E's earlier writes left it
   FIFOF#(Q) rqS <- mkSizedBypassFIFOF(2);
   FIFOF#(PV) iResp <- mkFIFOF;
   FIFOF#(PV) dResp <- mkFIFOF;
   FIFOF#(PV) sResp <- mkFIFOF;
-  // the timing, against a free-running cycle count: the next request is
-  // served at busyTo, the held answer goes out at respAt
+  // the timing, against a free-running cycle count.  Each cache has its own:
+  // it serves its next request at xBusyTo, its held answer goes out at
+  // xRespAt.  Main memory (the block loads and store-backs) is shared: it is
+  // free again at memFree (f5_cu.md "Shared memory")
   Reg#(Bit#(64)) now <- mkReg(0);
-  Reg#(Bit#(64)) busyTo <- mkReg(0);
-  Reg#(Bit#(64)) respAt <- mkReg(0);
+  Reg#(Bit#(64)) iBusyTo <- mkReg(0);
+  Reg#(Bit#(64)) dBusyTo <- mkReg(0);
+  Reg#(Bit#(64)) memFree <- mkReg(0);
+  Reg#(Bit#(64)) iRespAt <- mkReg(0);
+  Reg#(Bit#(64)) dRespAt <- mkReg(0);
   Reg#(Bit#(64)) waited <- mkReg(0);        // count 19
-  Reg#(Bool) haveResp <- mkReg(False);
-  Reg#(Bit#(2)) respTo <- mkReg(0);        // whose the held answer is: 0 the D port, 1 I, 2 R / S
-  Reg#(PV) respV <- mkRegU;
+  Reg#(Bool) iHave <- mkReg(False);
+  Reg#(Bool) dHave <- mkReg(False);
+  Reg#(Bool) dRespS <- mkReg(False);        // the D-cache's held answer is R / S's (else E's)
+  Reg#(PV) iRespV <- mkRegU;
+  Reg#(PV) dRespV <- mkRegU;
   // the sweeps: 1 flush, 2 invalidate all; a line a cycle (OURS, bench)
   Reg#(Bit#(2)) sweep <- mkReg(2);          // invalid at reset: the arrays are not cleared
   Reg#(DIx) sx <- mkReg(0);
   Vector#(NCount, Reg#(Bit#(64))) cnt <- replicateM(mkReg(0));
-
-  function Action bump(Integer i, Bit#(64) n) = cnt[i]._write(cnt[i] + n);
 
   // the line of D-cache index ix with its words, stored back to memory ->
   // {a word never written (write_stack's line), and one over a cell that
@@ -158,145 +178,229 @@ module mkPimCU(PimCU);
       return holes;
     endactionvalue
   endfunction
+  function Bit#(64) maxT(Bit#(64) x, Bit#(64) y) = x > y ? x : y;
 
-  Bool busy = now < busyTo;
+  Bool iBusy = now < iBusyTo;
+  Bool dBusy = now < dBusyTo;
   (* fire_when_enabled, no_implicit_conditions *)
   rule clock;
     now <= now + 1;
   endrule
-  rule waiting (busy && (haveResp || rq.notEmpty || rqS.notEmpty || rqI.notEmpty));
-    waited <= waited + 1;
-  endrule
 
-  rule answer (haveResp && now >= respAt);
-    case (respTo) 1: iResp.enq(respV); 2: sResp.enq(respV); default: dResp.enq(respV); endcase
-    haveResp <= False;
-  endrule
+  // One rule a cycle for the whole CU: the held answers, the sweep, the
+  // D-cache's request and the I-cache's request.  One rule, so that the I
+  // refill's look at the D-cache (OURS coherence) and a D write's drop of an
+  // I line have a fixed same-cycle order (below) and neither cache blocks
+  // the other in the schedule.
+  rule serve;
+    Vector#(NCount, Bit#(64)) inc = replicate(0);
+    // main memory's times, from registers only: memAt the cycle it is next
+    // free; atD[k] the cycle it is free again after a D request whose memory
+    // use is k (0 none, 1 the victim's store-back, 2 the block load, 3 both),
+    // atDI[k] after an I block load behind it.  The D and I requests' tag
+    // compares then only select among these (no adder after a compare)
+    Bit#(64) memAt = maxT(now, memFree);
+    Vector#(4, Bit#(64)) atD = cons(memAt, cons(memAt + fromInteger(storeBack),
+                                 cons(memAt + fromInteger(blockLoad),
+                                 cons(memAt + fromInteger(storeBack + blockLoad), nil))));
+    function Bit#(64) plusBl(Bit#(64) x) = x + fromInteger(blockLoad);
+    Vector#(4, Bit#(64)) atDI = map(plusBl, atD);
+    // ... and the bench's counts of them, also from registers only, so that
+    // after a compare there is a select and the count's one add, as before
+    function Bit#(64) beyond(Bit#(64) x) = x - now - 1;
+    function Bit#(64) since(Bit#(64) x) = x - now;
+    function Bit#(64) less1(Bit#(64) x) = x - 1;
+    Vector#(4, Bit#(64)) stD = map(beyond, atD);     // a D request's busy cycles beyond its first
+    Vector#(4, Bit#(64)) stI = map(beyond, atDI);    // an I miss's, behind a D use k
+    Vector#(4, Bit#(64)) stDI = zipWith(\+ , stD, stI);
+    Vector#(4, Bit#(64)) wI = map(since, atD);       // an I miss's wait for main memory
+    Vector#(4, Bit#(64)) atDI1 = map(less1, atDI);   // an I miss's answer
+    Bit#(64) wD = memAt - now;                       // a D miss's wait for main memory
+    Bit#(2) dk = 0;
+    Bit#(64) wt = 0;
+    if (dBusy && (dHave || rq.notEmpty || rqS.notEmpty)) wt = wt + 1;
+    if (iBusy && (iHave || rqI.notEmpty)) wt = wt + 1;
 
-  rule doSweep (sweep != 0);
-    if (sweep == 1) begin
-      let m = dMeta.sub(sx);
-      if (m.v && m.dirty) begin
-        let h <- storeLine(sx, m);
-        m.dirty = False;
-        dMeta.upd(sx, m);
-        bump(cFlushWb, 1);
-        if (h != 0) bump(cStkHole, 1);
-        if (h[1] == 1) bump(cStkLive, 1);
-      end
+    // --- the held answers (a miss's word, at its time).  The answer FIFOs'
+    // fullness is left to the enq's implicit condition (-aggressive-conditions),
+    // as before: an explicit notFull here would order the CU's methods
+    // against the PU's answer deq and close a cycle in the bench's schedule
+    if (iHave && now >= iRespAt) begin iResp.enq(iRespV); iHave <= False; end
+    if (dHave && now >= dRespAt) begin
+      if (dRespS) sResp.enq(dRespV); else dResp.enq(dRespV);
+      dHave <= False;
     end
-    else begin
-      dMeta.upd(sx, DMeta { v: False, t: 0, dirty: False, wv: replicate(False) });
-      if (sx < 256) iMeta.upd(truncate(sx), IMeta { v: False, t: 0 });
-    end
-    sx <= sx + 1;
-    if (sx == maxBound) sweep <= 0;
-  endrule
 
-  rule serve (sweep == 0 && !busy && !haveResp && (rq.notEmpty || rqS.notEmpty || rqI.notEmpty));
-    Q q = ?;
-    if (rq.notEmpty) begin q = rq.first; rq.deq; end
-    else if (rqS.notEmpty) begin q = rqS.first; rqS.deq; end
-    else begin q = rqI.first; rqI.deq; end
+    // --- the I-cache's request: the look-up (I state only)
+    let ia = rqI.first.a;
+    IIx ix = iIdx(ia);
+    let io = wOff(ia);
+    IMeta im = IMeta { v: iV[ix] == 1, t: iTagF.sub(ix) };
+    Bool iLine = im.v && im.t == iTag(ia);
+    Bool iGo = sweep == 0 && !iBusy && !iHave && rqI.notEmpty;
+    Bool iFill = iGo && !iLine;
+
+    // --- the D-cache's request: E's first, then R / S's (row 18, kept)
+    Bool eq = rq.notEmpty;
+    Q q = eq ? rq.first : rqS.first;
     let a = q.a;
     DIx dx = dIdx(a);
-    IIx ix = iIdx(a);
     let o = wOff(a);
     let dm = dMeta.sub(dx);
-    let im = iMeta.sub(ix);
     Bool dLine = dm.v && dm.t == dTag(a);              // the D-cache holds a's line
-    Bool iLine = im.v && im.t == iTag(a);
+    Bool isCtl = q.k == QSnoop || q.k == QFlush || q.k == QInvAll || q.k == QClear;
+    // a bench operation waits for both caches to be quiet, as before
+    Bool dGo = sweep == 0 && !dBusy && !dHave && (eq || rqS.notEmpty)
+               && (!isCtl || (!iBusy && !iHave && !iGo));
+    // the I line at the D request's index as it stands after this cycle's
+    // I refill (a D write drops it: OURS coherence)
+    IIx dix = iIdx(a);
+    Bool iFillHere = iFill && ix == dix;
+    Bool iLineD = iFillHere ? iTag(ia) == iTag(a) : (iV[dix] == 1 && iTagF.sub(dix) == iTag(a));
+    Maybe#(IIx) iDrop = Invalid;
     Bit#(32) base = lineOf(a);
-    Vector#(NCount, Bit#(64)) inc = replicate(0);
-    inc[cServed] = 1;
-    case (q.k)
-      QIRead: begin
-        if (iLine) begin iResp.enq(iData[o].sub(ix)); inc[cIHit] = inc[cIHit] + 1; end
-        else begin
-          // the block load, each word from the D-cache when it holds it (OURS coherence)
-          Vector#(LineW, PV) ln = newVector;
-          for (Integer i = 0; i < valueOf(LineW); i = i + 1) begin
-            let c <- pu_mem_read(base | fromInteger(i));
-            ln[i] = dLine && dm.wv[i] ? dData[i].sub(dx) : unpackCell(c);
-            if (dLine && dm.wv[i] && dm.dirty && packCell(dData[i].sub(dx)) != c) inc[cIFromD] = inc[cIFromD] + 1;
-            iData[i].upd(ix, ln[i]);
-          end
-          iMeta.upd(ix, IMeta { v: True, t: iTag(a) });
-          respV <= ln[o]; respTo <= 1; haveResp <= True;
-          respAt <= now + fromInteger(blockLoad - 1); busyTo <= now + fromInteger(blockLoad);
-          inc[cStall] = fromInteger(blockLoad - 1);
-          inc[cIMiss] = inc[cIMiss] + 1;
+    Bool clr = False;
+    if (sweep != 0) begin
+      if (sweep == 1) begin
+        let m = dMeta.sub(sx);
+        if (m.v && m.dirty) begin
+          let h <- storeLine(sx, m);
+          m.dirty = False;
+          dMeta.upd(sx, m);
+          inc[cFlushWb] = 1;
+          if (h != 0) inc[cStkHole] = 1;
+          if (h[1] == 1) inc[cStkLive] = 1;
         end
       end
-      QDRead, QDWrite, QDWriteStack, QSRead: begin
-        Bool wr = q.k != QDRead && q.k != QSRead;
-        Bool sR = q.k == QSRead;
-        Bool hit = dLine && dm.wv[o];
-        DMeta nm = dm;
-        Vector#(LineW, Maybe#(PV)) put = replicate(Invalid);
-        UInt#(8) cost = 0;
-        Bool load = False;
-        if (!dLine) begin
-          // a miss: the victim stored back (after the block load: busy), the line loaded
-          if (dm.v && dm.dirty) begin
-            let h <- storeLine(dx, dm);
-            inc[cWb] = inc[cWb] + 1;
-            if (h != 0) inc[cStkHole] = inc[cStkHole] + 1;
-            if (h[1] == 1) inc[cStkLive] = 1;
-            cost = fromInteger(storeBack);
-          end
-          nm = DMeta { v: True, t: dTag(a), dirty: False, wv: replicate(False) };
-          if (q.k == QDWriteStack && o == 0) inc[cDWStk] = inc[cDWStk] + 1;   // no block load (PSI-II p. 111)
-          else begin load = True; if (wr) inc[cDWMiss] = 1; else inc[cDRMiss] = 1; end
-        end
-        else if (!hit && !wr) begin load = True; inc[cDRPart] = inc[cDRPart] + 1; end   // a write_stack line's unwritten word
-        else if (wr) inc[cDWHit] = 1; else inc[cDRHit] = 1;
-        if (load) begin
-          for (Integer i = 0; i < valueOf(LineW); i = i + 1)
-            if (!nm.wv[i]) begin
-              let c <- pu_mem_read(base | fromInteger(i));
-              put[i] = tagged Valid unpackCell(c);
-              nm.wv[i] = True;
+      else dMeta.upd(sx, DMeta { v: False, t: 0, dirty: False, wv: replicate(False) });
+      sx <= sx + 1;
+      if (sx == maxBound) sweep <= 0;
+    end
+    else if (dGo) begin
+      if (eq) rq.deq; else rqS.deq;
+      inc[cServed] = 1;
+      case (q.k)
+        QDRead, QDWrite, QDWriteStack, QSRead: begin
+          Bool wr = q.k != QDRead && q.k != QSRead;
+          Bool sR = q.k == QSRead;
+          Bool hit = dLine && dm.wv[o];
+          DMeta nm = dm;
+          Vector#(LineW, Maybe#(PV)) put = replicate(Invalid);
+          UInt#(8) cost = 0;
+          Bool load = False;
+          Bool vict = False;
+          if (!dLine) begin
+            // a miss: the victim stored back (after the block load: busy), the line loaded
+            if (dm.v && dm.dirty) begin
+              let h <- storeLine(dx, dm);
+              inc[cWb] = 1;
+              if (h != 0) inc[cStkHole] = 1;
+              if (h[1] == 1) inc[cStkLive] = 1;
+              cost = fromInteger(storeBack); vict = True;
             end
-          cost = cost + fromInteger(blockLoad);
-          inc[cBlock] = 1;
-        end
-        PV word = isValid(put[o]) ? validValue(put[o]) : dData[o].sub(dx);
-        if (wr) begin
-          put[o] = tagged Valid q.d;
-          nm.wv[o] = True; nm.dirty = True;
-          // a data write drops the I-cache line holding the cell (OURS coherence)
-          if (iLine) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD] = inc[cIInvD] + 1; end
-        end
-        for (Integer i = 0; i < valueOf(LineW); i = i + 1)
-          if (put[i] matches tagged Valid .v) dData[i].upd(dx, v);
-        dMeta.upd(dx, nm);
-        if (!wr) begin
-          if (!load) begin if (sR) sResp.enq(word); else dResp.enq(word); end
-          else begin
-            respV <= word; respTo <= sR ? 2 : 0; haveResp <= True;
-            respAt <= now + fromInteger(blockLoad - 1);
+            nm = DMeta { v: True, t: dTag(a), dirty: False, wv: replicate(False) };
+            if (q.k == QDWriteStack && o == 0) inc[cDWStk] = 1;   // no block load (PSI-II p. 111)
+            else begin load = True; if (wr) inc[cDWMiss] = 1; else inc[cDRMiss] = 1; end
+          end
+          else if (!hit && !wr) begin load = True; inc[cDRPart] = 1; end   // a write_stack line's unwritten word
+          else if (wr) inc[cDWHit] = 1; else inc[cDRHit] = 1;
+          if (load) begin
+            for (Integer i = 0; i < valueOf(LineW); i = i + 1)
+              if (!nm.wv[i]) begin
+                let c <- pu_mem_read(base | fromInteger(i));
+                put[i] = tagged Valid unpackCell(c);
+                nm.wv[i] = True;
+              end
+            cost = cost + fromInteger(blockLoad);
+            inc[cBlock] = 1;
+          end
+          PV word = isValid(put[o]) ? validValue(put[o]) : dData[o].sub(dx);
+          if (wr) begin
+            put[o] = tagged Valid q.d;
+            nm.wv[o] = True; nm.dirty = True;
+            // a data write drops the I-cache line holding the cell (OURS coherence)
+            if (iLineD) begin iDrop = tagged Valid dix; inc[cIInvD] = 1; end
+          end
+          for (Integer i = 0; i < valueOf(LineW); i = i + 1)
+            if (put[i] matches tagged Valid .v) dData[i].upd(dx, v);
+          dMeta.upd(dx, nm);
+          // main memory: a block load or a store-back waits until it is free
+          // (the I-cache's earlier miss may hold it); a D miss takes it before
+          // an I miss of the same cycle (INFERENCE: f5_cu.md "Harvard")
+          dk = { pack(load), pack(vict) };
+          if (!wr) begin
+            if (!load) begin if (sR) sResp.enq(word); else dResp.enq(word); end
+            else begin
+              dRespV <= word; dRespS <= sR; dHave <= True;
+              dRespAt <= memAt + fromInteger(blockLoad - 1);
+            end
+          end
+          // a write miss: the microinstruction goes on; the CU is busy (PSI-I p. 72-73)
+          if (cost != 0) begin
+            dBusyTo <= atD[dk];
+            inc[cStall] = stD[dk];
+            inc[cDMemWait] = wD;
           end
         end
-        // a write miss: the microinstruction goes on; the CU is busy (PSI-I p. 72-73)
-        if (cost != 0) begin busyTo <= now + zeroExtend(pack(cost)); inc[cStall] = zeroExtend(pack(cost)) - 1; end
-      end
-      QSnoop: begin
-        if (iLine) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cSnoop] = inc[cSnoop] + 1; end
-        if (dLine) begin
-          if (dm.dirty) inc[cSnoopDirty] = inc[cSnoopDirty] + 1;          // never after a flush
-          dMeta.upd(dx, DMeta { v: False, t: 0, dirty: False, wv: replicate(False) });
-          inc[cSnoop] = inc[cSnoop] + 1;
+        QSnoop: begin
+          if (iLineD) begin iDrop = tagged Valid dix; inc[cSnoop] = 1; end
+          if (dLine) begin
+            if (dm.dirty) inc[cSnoopDirty] = 1;          // never after a flush
+            dMeta.upd(dx, DMeta { v: False, t: 0, dirty: False, wv: replicate(False) });
+            inc[cSnoop] = inc[cSnoop] + 1;
+          end
         end
+        QFlush: begin sweep <= 1; sx <= 0; end
+        QInvAll: begin sweep <= 2; sx <= 0; end
+        default: noAction;                              // QClear: the counts, below
+      endcase
+      clr = q.k == QClear || q.k == QInvAll;
+    end
+
+    // --- the I-cache's request, served in the same cycle as the D-cache's
+    // (CITED: thesis pp. 121, 142; Giho 65(6) p. 606).  The refill looks at
+    // the D-cache as it stood before this cycle's D request (OURS order; a D
+    // write in this cycle to the refilled line drops it again, above)
+    Bit#(256) ivN = sweep == 2 ? 0 : iV;
+    Maybe#(Bit#(64)) iMemTo = Invalid;
+    if (iGo) begin
+      rqI.deq;
+      inc[cServed] = inc[cServed] + 1;
+      if (dGo && sweep == 0) inc[cDual] = 1;
+      if (iLine) begin iResp.enq(iData[io].sub(ix)); inc[cIHit] = 1; end
+      else begin
+        // the block load, each word from the D-cache when it holds it (OURS coherence)
+        DIx idx = dIdx(ia);
+        let idm = dMeta.sub(idx);
+        Bool dLineI = idm.v && idm.t == dTag(ia);
+        Bit#(32) ibase = lineOf(ia);
+        Vector#(LineW, PV) ln = newVector;
+        for (Integer i = 0; i < valueOf(LineW); i = i + 1) begin
+          let c <- pu_mem_read(ibase | fromInteger(i));
+          ln[i] = dLineI && idm.wv[i] ? dData[i].sub(idx) : unpackCell(c);
+          if (dLineI && idm.wv[i] && idm.dirty && packCell(dData[i].sub(idx)) != c) inc[cIFromD] = inc[cIFromD] + 1;
+          iData[i].upd(ix, ln[i]);
+        end
+        iTagF.upd(ix, iTag(ia));
+        ivN[ix] = 1;
+        // main memory: after this cycle's D miss, if any (INFERENCE, above)
+        Bit#(64) e = atDI[dk];
+        if (dk != 0) inc[cBothMiss] = 1;            // this cycle's D miss took it first
+        iRespV <= ln[io]; iHave <= True;
+        iRespAt <= atDI1[dk];
+        iBusyTo <= e; iMemTo = tagged Valid e;
+        inc[cStall] = dk != 0 ? stDI[dk] : stI[0];
+        inc[cIMemWait] = wI[dk];
+        inc[cIMiss] = 1;
       end
-      QFlush: begin sweep <= 1; sx <= 0; end
-      QInvAll: begin sweep <= 2; sx <= 0; end
-      default: noAction;                              // QClear: the counts, below
-    endcase
-    Bool clr = q.k == QClear || q.k == QInvAll;
+    end
+    if (iDrop matches tagged Valid .k) ivN[k] = 0;
+    iV <= ivN;
+    if (iMemTo matches tagged Valid .e) memFree <= e;
+    else if (dk != 0) memFree <= atD[dk];
     for (Integer i = 0; i < valueOf(NCount); i = i + 1)
       if (clr) cnt[i] <= 0; else if (inc[i] != 0) cnt[i] <= cnt[i] + inc[i];
-    if (clr) waited <= 0;
+    if (clr) waited <= 0; else if (wt != 0) waited <= waited + wt;
   endrule
 
   // pt: 0 the D port, 1 I, 2 R / S (reads only)
@@ -323,7 +427,8 @@ module mkPimCU(PimCU);
     let c <- pu_mem_read(a);
     return dm.v && dm.t == dTag(a) && dm.wv[wOff(a)] ? dData[wOff(a)].sub(dIdx(a)) : unpackCell(c);
   endmethod
-  method Bool idle = !rq.notEmpty && !rqS.notEmpty && !rqI.notEmpty && !busy && !haveResp && sweep == 0;
+  method Bool idle = !rq.notEmpty && !rqS.notEmpty && !rqI.notEmpty && !iBusy && !dBusy && !iHave && !dHave
+                     && sweep == 0;
   method Bool drained = !rq.notEmpty && !rqS.notEmpty && !rqI.notEmpty && sweep == 0;
   method Action flush = rq.enq(Q { k: QFlush, a: 0, d: pvNone });
   method Action invalidateAll = rq.enq(Q { k: QInvAll, a: 0, d: pvNone });

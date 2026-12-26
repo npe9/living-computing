@@ -45,15 +45,16 @@ printed pages; read from the page images); M92, OV92, TR659 as
 | Coherence protocol | none (one PE, one CU) | CITED | TR659 / OV92 Table 4 |
 | The R stage reads the D-cache | the S stage's operand reads on the D port | CITED | M92 p. 428 |
 | Same CU as PSI-III | 1 K / 4 K direct-mapped, 610 K transistors, 1 um, on both | CITED (the facts); that it is one design is INFERENCE | M92 p. 426; thesis p. 123 |
-| Separate I and D ports (Harvard) | two ports, two arrays | CITED for PSI-III | thesis p. 123, p. 142 |
-| Index | the low address bits: I a[9:2], D a[11:2]; tag the rest | INFERENCE | thesis p. 123 says direct mapping only; PSI-II's directory held the page-map address, equal to the physical one but for stack grey pages (pp. 110-111); PIM/m has no TLB in M92 |
-| Line size | 4 words | INFERENCE | PSI-I: 「ライン・サイズは4wであり」 (thesis p. 72, p. 211); PSI-II and PSI-III: not stated. The held microcode: new_module's misc commands 1edc-1ede step over the module's code 4 words a command ((length + 2) >> 2 commands, `pu.py` MISC_NOP_WORDS note, F4 twenty-fourth milestone), a per-line operation if the line is 4 words |
-| Write policy | store back (write back), write allocate | INFERENCE | PSI-I chose Store Back (p. 72; Store Through simulated 5% slower, p. 210); PSI-II re-confirmed it (p. 213, Fig. 5-14); PSI-III not stated. OV92 p. 63's "write-back" sentence is about the other PIMs' coherent caches (pim_architecture.md §6) and is not used |
+| Separate I and D ports (Harvard) | two ports, two arrays; since 2026-12-25 served in the same cycle ("Harvard" below) | CITED, PSI-III and PIM/m | thesis p. 121 (「命令キャッシュとデータ・キャッシュを分離して、並行にアクセスすることを可能とする」), p. 123, p. 142; Giho 65(6) p. 606 (「命令キャッシュとデータキャッシュが同時にアクセスされることもあり」); Giho91 Fig. 8 (separate blocks, their own comparators and READY lines), as `docs/pimm_pipeline_spec.md` 8.1 |
+| Index | the low address bits: I a[9:2], D a[11:2]; tag the rest | INFERENCE | thesis p. 123 says direct mapping only; PSI-II's directory held the page-map address, equal to the physical one but for stack grey pages (pp. 110-111). The I-cache's 256-word and the D-cache's 1 Kw tag memories (Giho91 pp. 108-109) fit one tag a 4-word block |
+| TLB | not modelled: the addresses are physical | CITED that both caches have one (not modelled) | each cache has a 2-set, 64-entry TLB (Giho91 pp. 108-109 (1160-1161); thesis p. 123); an earlier version of this row said "PIM/m has no TLB in M92", which was wrong: M92 is silent, Giho91 gives them |
+| Line size | 4 words | CITED | PIM/m: 「4ワード/blockのダイレクトマッピング方式」 for the I-cache and 4 words a block for the D-cache (Giho91 pp. 108-109 (1160-1161); `docs/pimm_pipeline_spec.md` 8.3, 8.4). Before that reading it was INFERENCE from PSI-I: 「ライン・サイズは4wであり」 (thesis p. 72, p. 211). The held microcode agrees: new_module's misc commands 1edc-1ede step over the module's code 4 words a command ((length + 2) >> 2 commands, `pu.py` MISC_NOP_WORDS note, F4 twenty-fourth milestone), a per-line operation if the line is 4 words |
+| Write policy | store back (write back), write allocate | INFERENCE (a "Write Back" block in Giho91 Fig. 8 is a figure label only: its policy and timing are not given) | PSI-I chose Store Back (p. 72; Store Through simulated 5% slower, p. 210); PSI-II re-confirmed it (p. 213, Fig. 5-14); PSI-III not stated. OV92 p. 63's "write-back" sentence is about the other PIMs' coherent caches (pim_architecture.md §6) and is not used |
 | write_stack (CCF 16, 17) | at a line's first word: the line allocated with no block load; elsewhere a plain write | INFERENCE | the held rassy names `write_stack ++ mar1 mdr1`, `write_stack ++ mar2 mdr2` (HELD-SOURCE, `pu.py` CCF_RASSY); the rule is PSI-II's: 「write-stackのアドレスがキャッシュ・ラインの境界でなければ、通常の書込とみなす」 (thesis p. 111); PSI-III keeps PSI-II object code (p. 121). Tested on the held boot: its 1,436 reads of a word such a line left unwritten change nothing when they get the array's old word (`cu_stack_part_off`, all 230 stretches); the whole-line store-back changes 16 cells and no register or stop by instruction 100,000 (`cu_stack_garbage`, its first stretch), which the bench's per-word valid bits keep equal to ref/pu's |
 | Block load (a miss) | 15 machine cycles before the word is answered | INFERENCE | PSI-II: 6 cycles (thesis p. 214's (1 - hit) x 6 x frequency); PSI-III: "block-load cycles grow in inverse proportion to the machine cycle, 2.5-3 times PSI-II's" (p. 215), 15-18; PIM/m: memory access time "not greatly evolved from Multi-PSI/v2" (M92 p. 433); 6 x 155 ns / 65 ns = 14.3, rounded up |
 | Victim store-back | after the block load, 15 cycles more before the CU serves the next request (the read is answered first) | INFERENCE | PSI-I: 「ブロック・ロードをストア・バックに先行して行う」 (p. 73); its cycles are not given anywhere: OURS that they equal a block load |
 | Load through (the read resumes at the word's arrival) | not modelled: the word is answered after the whole block load | OURS | PSI-I has it (p. 73); not stated for PSI-II / PSI-III |
-| A write miss | the microinstruction goes on; the CU is busy for the block load | INFERENCE | PSI-I: a miss stops the microinstruction only at the use of the data or the next memory access (pp. 72-73) |
+| A write miss | the microinstruction goes on; the D-cache is busy for the block load (since 2026-12-25 the D-cache alone, not the I-cache: H2) | INFERENCE | PSI-I: a miss stops the microinstruction only at the use of the data or the next memory access (pp. 72-73) |
 | A read | the commit waits for the answer (the PU is not pipelined yet) | OURS | the held CCF codes `wait_mdr1`, `wait_mdr2`, `wait` (HELD-SOURCE, rassy ccf/2) show that the hardware lets a read run under later words; that is the pipeline milestone's |
 | Hit | answered the next cycle (1 machine cycle) | INFERENCE | the R stage is one stage of the 65 ns pipeline (M92 p. 428); the external D-cache data RAM (15 ns) gives "the same machine cycle as on the chip" (thesis pp. 215-216) |
 | I-cache miss refill | through the D-cache: a word the D-cache holds comes from it | OURS | no coherence protocol is documented; the held software's own purge (if new_module's misc commands are one) is not modelled (`pu.py` MISC_NOP_WORDS) |
@@ -64,9 +65,94 @@ printed pages; read from the page images); M92, OV92, TR659 as
 | Cancel (CCF 0f) | no memory operation | as `pu.py` (INFERRED there) | PSI-II's cancel annuls the preceding read's exception and its block load (thesis pp. 111-112): no read is outstanding at a cancel in this model |
 
 Not stated anywhere searched (M92 pp. 425-435, OV92 pp. 53-54 / 61-63, TR659
-pp. 1-9, the thesis §3.1.6, §3.2.3, §3.2.6, §3.3.2, §3.3.5, §5.3): PIM/m's
-or PSI-III's line size, write policy, block-load cycles, hit latency, and an
-I/D coherence rule.
+pp. 1-9, the thesis §3.1.6, §3.2.3, §3.2.6, §3.3.2, §3.3.5, §5.3, Giho91):
+PIM/m's or PSI-III's write policy (beyond Giho91 Fig. 8's label), block-load
+cycles, hit latency, an I/D coherence rule, and which cache's miss goes to
+main memory first. The line size is CITED (Giho91, above).
+
+## Harvard: the I-cache beside the D-cache (2026-12-25)
+
+Owner, 2026-12-25: "yes" to serving the instruction-cache port alongside the
+data port, as the papers say (`docs/pimm_pipeline_spec.md` 8.1, §12 B5). It
+replaces the 2026-12-24 decision that kept one request a cycle, the D port
+first. `mkPimCU`'s one `serve` rule now holds two caches' worth of state
+and serves, each cycle, one request of the I port and one of the D-cache's
+users (E, else R / S). The rules and their labels:
+
+| # | Rule | Label | Source |
+|---|---|---|---|
+| H1 | The I-cache serves an I request in the same cycle as the D-cache serves E's or R / S's | CITED | thesis p. 121, p. 142 (8.2's estimate of the gain); Giho 65(6) p. 606; Giho91 Fig. 8 |
+| H2 | Each cache has its own busy time and its own held answer: an I miss's block load does not hold the D-cache, nor a D miss the I-cache; a hit on one is served under the other's miss | CITED in structure (separate comparators and READY lines, Giho91 Fig. 8); the cycles are the model's (the block-load row above) | |
+| H3 | Main memory (block loads and store-backs) is shared: one at a time; a miss waits until it is free (`memFree`) | INFERENCE | one main-memory interface in the CU, with its ECC, DRAM timing and the "Write Back" block (Giho91 Fig. 8, 109(1161); spec 8.5, 8.10); no source gives two memory paths |
+| H4 | When both caches want main memory in the same cycle, the D-cache's miss (or store-back) goes first and the I block load follows it | INFERENCE | no source names the order. Reasons: E waits for a D read at once (`f5_pipeline.md` row 8), while D fetches the I cells ahead of their use; and it keeps the old one-port model's D-first order where the two still meet |
+| H5 | The D-cache's users keep their order: E's request first, then R / S's (one D-cache request a cycle) | OURS, kept (`f5_pipeline.md` row 18) | the D-cache's one operand-address input (Giho91 Fig. 8; spec 8.9) |
+| H6 | An I read and a D write to the same cell in one cycle: the I read gets the old word; the D write then drops the I line, including a line the I-cache refilled in that cycle | OURS | the I / D coherence is OURS throughout ("I-cache miss refill", "A D write over an I-cache line" above); the whole boot has no D write over an I line (count 0) |
+| H7 | An I refill takes a word the D-cache holds from the D-cache as it stood before this cycle's D request | OURS | as H6 |
+| H8 | The bench's operations on the D queue (snoop, flush, invalidate-all, clear counts) wait until both caches are quiet | OURS (bench) | as before, when one queue served everything |
+| H9 | The I-cache's valid bits are a register (`iV`), its tags a RegFile written only by an I refill, so a refill and a D write's drop of another I line land in one cycle | OURS (the model's structure) | |
+
+Counts added (count 20-23, `f5_machine.CU_NAMES`): `cu_dual` cycles in
+which an I request and a D-cache request were both served; `cu_both_miss`
+cycles in which both caches wanted main memory (H4 decided); `i_mem_wait` /
+`d_mem_wait` the cycles an I / D miss waited for main memory held by the
+other cache. `stall_cycles` is now the sum over the two caches of the busy
+cycles beyond a request's first, a memory wait included; `wait_cycles`
+counts a cycle once for each cache that was busy with a request or an
+answer of its own waiting.
+
+**The same-cycle paths** (for `f5_timing.md`). The one-port `serve` put a
+three-way queue mux (E, R / S, I) in front of both tag compares. Now the
+I-cache's compare reads `rqI` alone and the D-cache's a two-way mux (E,
+R / S): one mux level less on each (expected shorter). Main memory's times
+and the bench's counts of them are formed from registers only (`memAt`,
+`atD`, `atDI`, `atDI1`, `stD`, `stI`, `stDI`, `wI`, `wD`: every sum and
+difference computed before any compare); after a tag compare there is a
+4-way select (H4 needs D's miss to pick I's times) and then only the
+count's own add, as the one-port model had. Two paths are new: the D
+write's drop of an I line (H6) also compares against the I request's tag
+(a mux on the `iV` write), and the bench operations' gate (H8) reads the I
+side's `iGo`, which is formed from registers and `rqI`'s notEmpty only. One
+coupling is not new: the answer FIFOs' fullness is the enq's implicit
+condition under `-aggressive-conditions`, so a hit's compare on either side
+gates the whole rule's firing when its answer FIFO is full (an explicit
+`notFull` closed a cycle in the bench's schedule, bsc G0041). The one-port
+rule had the same coupling.
+
+**The counted boot** (`bsv/run_pu_machine.sh --counted --check`,
+2026-12-25, on this step's code): **PASS, equal to ref/pu at all 229
+checkpoints and at the idle stop**, 200,226,415 instructions, 1,094,520,003
+microinstructions, the console ending `Shell>> `; 11,425 s in the
+simulator at a load of 60-90. Run again twice with the same counts to
+the digit: on 499d7dd5 (the times and counts precomputed from registers,
+no arithmetic after a compare) and on ade5405c (master merged, with the
+critical-path agent's F1 in `PimKl1Pu.bsv`): PASS at all 229 checkpoints
+and the stop. The fit (`f5_timing.md` "The CU's Harvard step"): no-stops
+Fmax 11.21 -> 11.49 MHz, abc9 9.57 -> 10.49 MHz, no CU path longer.
+
+| Count, the whole boot | Before (third pipeline step, 2026-12-25) | Harvard | Change |
+|---|---|---|---|
+| Bluesim cycles | 2,284,001,637 (2.087 a microinstruction) | 2,233,873,504 (2.041) | -50,128,133 (-2.2%) |
+| D waits (`b_fetch`: the bench waits for D's bundle) | 416,826,374 | 382,796,466 | -34,029,908 |
+| E's read stalls (`p_stall_read`) | 286,226,144 | 275,233,418 | -10,992,726 |
+| E's queue stalls | 33,887,485 | 35,294,389 | +1,406,904 |
+| E cycles | 1,414,633,632 | 1,405,047,810 | -9,585,822 |
+| R and S not hidden (`b_setup`) | 452,541,631 | 446,029,228 | -6,512,403 |
+| I hits / misses | 503,635,693 / 8,241,817 | 504,031,670 / 8,242,036 | |
+| eop words that took S's set-up | 16,467,411 | 17,119,113 | +651,702 |
+| cycles serving an I and a D request (`cu_dual`) | - | 52,332,772 | |
+| cycles both caches wanted main memory (`cu_both_miss`, H4) | - | 63,664 | |
+| main-memory waits: I / D (`i_mem_wait`, `d_mem_wait`) | - | 7,919,834 / 3,900,779 | |
+
+Where the saving came from: most of it (34.0 M) is the I fetch no longer
+waiting behind the D-cache (D's bundle ready sooner at the boundary); 11.0 M
+is E's reads no longer waiting behind an I block load (a D hit is served
+under an I miss); R and S, fed sooner, are 6.5 M less exposed. The shared
+memory costs back 7.9 M cycles of I misses and 3.9 M of D misses waiting
+for the other cache's block load or store-back, which the one-port model
+had as busy cycles of the whole CU. The bounded check's two stretches,
+re-pinned (`f5_machine.CU_BOUNDED`): 0-10,000 Bluesim 430,747 -> 426,329
+(the first stretch is traced, a word a step, so little overlaps);
+200,200,000 to the stop 594,586 -> 579,452.
 
 ## Counts
 
@@ -148,17 +234,47 @@ its start) until one differs. The control (`none`) is equal on all 52.
 | `cu_i_stale` | an I refill from main memory only, not through the D-cache | NOT caught on the 52, nor with `--whole` on all 230: no I refill took a word from a dirty D line that differed from memory in the whole boot (count 0) |
 | `cu_stack_part_off` | a read of a write_stack line's unwritten word gets the array's old word, no block load | NOT caught on the 52, nor with `--whole` on all 230 stretches of the boot to the stop: the boot's reads of such a word (1,436 to 200,000,000) change no register, stop, or cell at a checkpoint |
 
+### The Harvard step's injections (2026-12-25)
+
+`pypy3 ref/pu/f5_inject.py --jobs 3` on the Harvard CU (67ebec08 with the
+re-pinned `CU_BOUNDED` of aef07eaa), the whole table: **87 of 88 as
+expected**; the 88th, `cu_same_cycle_drop_old`, was NOT caught as predicted
+and was then added to `UNCAUGHT` (so the table now reads 88 of 88). Every
+F5, CU and pipeline injection caught before is caught again. Those whose
+text moved with the CU's rewrite (`cu_i_tag_off`, `cu_i_stale`,
+`cu_i_stale_kept`, `cu_stack_garbage`) plant the same fault in the new code.
+`pipe_cu_i_first` (the one-port CU's I-first order) is gone. The new ones:
+
+| Injection | What it plants | Observed |
+|---|---|---|
+| `cu_serial_ports` | the one-port CU's order: the I-cache serves only in a cycle the D-cache does not | caught by the pins, the first stretch (Bluesim 426,329 -> 426,373; stall 162,550 -> 162,576) |
+| `cu_both_miss_i_first` | H4 reversed: at a both-miss the I block load goes first, D's after it | caught by the pins, the first stretch (Bluesim 426,329 -> 426,380; stall 162,550 -> 162,296) |
+| `cu_mem_unshared` | H3 off: an I miss never waits for main memory | caught by the pins, the first stretch (Bluesim 426,329 -> 423,826; stall back to the one-port model's 158,997) |
+| `cu_same_cycle_drop_old` | H6's same-cycle case off: a D write's drop looks at the I-cache before this cycle's refill | NOT caught, 52 stretches equal, as predicted: no D write meets an I line in the whole boot (`i_dropped_by_d` 0) |
+
+After 499d7dd5 moved the timing arithmetic, the three timing injections
+were re-run (their texts follow the new lines with the same meaning): 3 of
+3 caught, every count as above to the digit. An early start of this table
+ran with `~/.cabal/bin/bluetcl` first on PATH: every stretch's simulator
+exited 126 and read as "caught"; it was stopped and re-run with the pinned
+bsc first, and the figures above are from that re-run only.
+
+The timing three are judged, like `cu_timing_only`'s kind, by the bounded
+check's pinned counts. `cu_both_miss_i_first` being slower than H4 on the
+first stretch (+51 Bluesim cycles over its 10 both-miss cycles) is a small
+measured point for D first, not a source.
+
 ## Open
 
 - (2026-12-22, `f5_pipeline.md`: E runs a word a cycle; a read is answered
   into its MDR before the next word, which waits for it; the I port has its
-  own queue, the D port served first.) Before that: the PU waited for each
+  own queue, the D port served first; since 2026-12-25 the I port beside it, "Harvard".) Before that: the PU waited for each
   read at its commit. The held CCF waits
   (`wait_mdr1`, `wait_mdr2`, `wait`) are where the hardware stops for a
   read's data; using them needs the pipeline (next).
-- The I and D ports share one request queue served in order (no Harvard
-  overlap); the timing of a miss on one port under a hit on the other is the
-  pipeline's.
+- (Done 2026-12-25, "Harvard" above.) The I and D ports shared one request
+  queue, served one a cycle; now the I-cache and the D-cache each serve a
+  request a cycle, over a shared main memory.
 - Load-through, the store-back's own cycles, and the I/D coherence are OURS.
 - Next (the owner's order, 2026-12-20): the PU pipeline, D/A/R/S/E at one
   microinstruction a 65 ns cycle (M92 p. 428). The CU's ports are ready for

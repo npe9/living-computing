@@ -225,7 +225,9 @@ WCS the same cycle), D fetches ahead; since 2026-12-24 R and S overlap E,
 behind an interlock on the registers and cells they read (row 16), and the
 eop word fetches the next instruction's entry in its own cycle when S has
 its set-up, with no end record (row 21; 2.087 cycles a microinstruction);
-[`readme/f5_pipeline.md`](readme/f5_pipeline.md).
+[`readme/f5_pipeline.md`](readme/f5_pipeline.md). Since 2026-12-25 the
+I-cache serves beside the D-cache over a shared main memory (2.041 cycles
+a microinstruction; `readme/f5_cu.md` "Harvard").
 The yardstick, the pipeline and timing as the design papers give them, with
 the Bluespec's deviations: [`../../docs/pimm_pipeline_spec.md`](../../docs/pimm_pipeline_spec.md).
 

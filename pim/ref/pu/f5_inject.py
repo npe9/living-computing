@@ -94,17 +94,21 @@ INJECT = {
     'cu_d_index_bits': (C, "function DIx dIdx(Bit#(32) a) = a[11:2];", "function DIx dIdx(Bit#(32) a) = a[12:3];"),
     'cu_i_index_bits': (C, "function IIx iIdx(Bit#(32) a) = a[9:2];", "function IIx iIdx(Bit#(32) a) = a[10:3];"),
     'cu_d_tag_off': (C, "Bool dLine = dm.v && dm.t == dTag(a);", "Bool dLine = dm.v;"),
-    'cu_i_tag_off': (C, "Bool iLine = im.v && im.t == iTag(a);", "Bool iLine = im.v;"),
+    'cu_i_tag_off': (C, "Bool iLine = im.v && im.t == iTag(ia);", "Bool iLine = im.v;"),
     'cu_line_base': (C, "Bit#(32) base = lineOf(a);", "Bit#(32) base = a;"),
     'cu_store_back_dropped': (C, "            let h <- storeLine(dx, dm);", "            Bit#(2) h = 0;"),
     'cu_dirty_not_set': (C, "nm.wv[o] = True; nm.dirty = True;", "nm.wv[o] = True;"),
     'cu_flush_off': (T, "    ds.clear; ss.abort; cu.flush; st <= MFlushW;", "    ds.clear; ss.abort; st <= MFlushW;"),
     'cu_snoop_off': (T, "if (a[32] == 1) begin cu.snoop(a[31:0]); ds.snoop(a[31:0]); end else",
                      "if (a[32] == 1) begin ds.snoop(a[31:0]); end else"),
-    'cu_i_stale': (C, "ln[i] = dLine && dm.wv[i] ? dData[i].sub(dx) : unpackCell(c);", "ln[i] = unpackCell(c);"),
-    'cu_i_stale_kept': (C, "if (iLine) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]", "if (False) begin iMeta.upd(ix, IMeta { v: False, t: 0 }); inc[cIInvD]"),
+    'cu_i_stale': (C, "ln[i] = dLineI && idm.wv[i] ? dData[i].sub(idx) : unpackCell(c);", "ln[i] = unpackCell(c);"),
+    'cu_i_stale_kept': (C, "if (iLineD) begin iDrop = tagged Valid dix; inc[cIInvD]", "if (False) begin iDrop = tagged Valid dix; inc[cIInvD]"),
+    # F5 CU Harvard step (f5_cu.md "Harvard"): a D write's drop of an I line looks at
+    # the I-cache as it stood before this cycle's I refill (a line refilled in the
+    # same cycle as a D write to it kept stale)
+    'cu_same_cycle_drop_old': (C, "Bool iLineD = iFillHere ? iTag(ia) == iTag(a) :", "Bool iLineD = False ? iTag(ia) == iTag(a) :"),
     'cu_stack_part_off': (C, "else if (!hit && !wr) begin load = True;", "else if (False) begin load = True;"),
-    'cu_stack_garbage': (C, "if (q.k == QDWriteStack && o == 0) inc[cDWStk] = inc[cDWStk] + 1;",
+    'cu_stack_garbage': (C, "if (q.k == QDWriteStack && o == 0) inc[cDWStk] = 1;",
                          "if (q.k == QDWriteStack && o == 0) begin inc[cDWStk] = 1; nm.wv = replicate(True); end"),
     'cu_timing_only': (C, "Integer blockLoad = 15;", "Integer blockLoad = 2;"),
 }
@@ -130,7 +134,10 @@ UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 
             # ... and no eop word in the 52 finds the idle cell's bundle in R / S: the
             # idle cell is entered by a jump (D fetches it again), and its own eop
             # jumps to itself while R / S holds the cell after it
-            'pipe_eop_idle_offered'}
+            'pipe_eop_idle_offered',
+            # F5 CU Harvard step: no D write meets an I line in the boot (count
+            # i_dropped_by_d 0), so none meets one refilled in the same cycle
+            'cu_same_cycle_drop_old'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:
@@ -164,11 +171,26 @@ PIPE = {
     # timing: D does not fetch ahead (waits for the boundary)
     'pipe_no_prefetch': [(M, "  method Action deq if (isReady) = go(fpc + 1);",
                           "  method Action deq if (isReady);\n    active <= False; iss <= 0; rcv <= 0;\n  endmethod")],
-    # timing: the CU serves the I port first
-    'pipe_cu_i_first': [(C, "    if (rq.notEmpty) begin q = rq.first; rq.deq; end\n    else if (rqS.notEmpty) begin q = rqS.first; rqS.deq; end\n"
-                            "    else begin q = rqI.first; rqI.deq; end",
-                         "    if (rqI.notEmpty) begin q = rqI.first; rqI.deq; end\n    else if (rq.notEmpty) begin q = rq.first; rq.deq; end\n"
-                         "    else begin q = rqS.first; rqS.deq; end")],
+    # --- F5 CU Harvard step (f5_cu.md "Harvard"; timing, judged by CU_BOUNDED)
+    # timing: the old one-port CU: the I-cache serves only in a cycle the D-cache does not
+    'cu_serial_ports': [(C, "    if (iGo) begin\n      rqI.deq;", "    if (iGo && !(dGo && sweep == 0)) begin\n      rqI.deq;"),
+                        (C, "    Bool iFill = iGo && !iLine;", "    Bool iFill = False;")],
+    # timing: at a both-miss the I-cache's block load goes first (D's waits for it)
+    'cu_both_miss_i_first': [(C, "            dBusyTo <= atD[dk];", "            dBusyTo <= iFill ? atDI[dk] : atD[dk];"),
+                             (C, "              dRespAt <= memAt + fromInteger(blockLoad - 1);",
+                              "              dRespAt <= memAt + fromInteger(blockLoad - 1) + (iFill ? fromInteger(blockLoad) : 0);"),
+                             (C, "        Bit#(64) e = atDI[dk];", "        Bit#(64) e = atDI[0];"),
+                             (C, "        iRespAt <= atDI1[dk];", "        iRespAt <= atDI1[0];"),
+                             (C, "        inc[cStall] = dk != 0 ? stDI[dk] : stI[0];", "        inc[cStall] = inc[cStall] + stI[0];"),
+                             (C, "        inc[cIMemWait] = wI[dk];", "        inc[cIMemWait] = wI[0];"),
+                             (C, "    if (iMemTo matches tagged Valid .e) memFree <= e;",
+                              "    if (iMemTo matches tagged Valid .e) memFree <= dk != 0 ? atDI[dk] : e;")],
+    # timing: main memory not shared (an I miss never waits for the D-cache's block load)
+    'cu_mem_unshared': [(C, "        Bit#(64) e = atDI[dk];", "        Bit#(64) e = now + fromInteger(blockLoad);"),
+                        (C, "        iRespAt <= atDI1[dk];", "        iRespAt <= e - 1;"),
+                        (C, "        inc[cStall] = dk != 0 ? stDI[dk] : stI[0];", "        inc[cStall] = inc[cStall] + (e - now - 1);"),
+                        (C, "        inc[cIMemWait] = wI[dk];", "        inc[cIMemWait] = 0;"),
+                        (C, "        iBusyTo <= e; iMemTo = tagged Valid e;", "        iBusyTo <= e;")],
     # --- F5 pipeline second step (row 16): R / S while E runs
     # the interlock removed: R / S's result kept though E wrote an An / R register it read
     'pipe_rs_reg_interlock_off': [(M, "    Bool h = (aw & wA[1]) != 0 || (rw & wR[1]) != 0;", "    Bool h = False;")],
@@ -211,7 +233,8 @@ PIPE = {
     # timing: the end record the cycle after the eop word (the second step's end)
     'pipe_eop_end_late': [(P, "      else if (eop && isValid(offerW.wget)) begin", "      else if (False) begin")],
 }
-PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch', 'pipe_cu_i_first',
+PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch',
+               'cu_serial_ports', 'cu_both_miss_i_first', 'cu_mem_unshared',
                'pipe_rs_rflock_off', 'pipe_rs_after_e', 'pipe_eop_chain_off', 'pipe_eop_end_late'}
 for _k, _v in PIPE.items():
     INJECT[_k] = _v

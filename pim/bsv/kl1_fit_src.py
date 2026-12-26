@@ -96,14 +96,19 @@ def main():
                     '(* descending_urgency = "srvD, srvI" *)')
         parts = sub(parts, r' && !qS\.notEmpty', '', 2)
         parts = sub(parts, r' && !rS\.notEmpty', '')
+    # the CU's Harvard step (f5_cu.md "Harvard"): the I-cache beside the D-cache
+    harvard = re.search(r'RegFile#\(IIx, ITg\) iTagF', cu) is not None
+    drop = '// ONEPORT' if harvard else '// HARVARD'
+    parts = '\n'.join(ln for ln in parts.split('\n') if not ln.rstrip().endswith(drop))
     bypass = re.search(r'FIFOF#\(Q\) rq <- mkSizedBypassFIFOF\(2\);', cu) is not None
     if not bypass and not re.search(r'FIFOF#\(Q\) rq <- mkFIFOF;', cu):
         sys.exit('kl1_fit_src: the CU request queue is neither mkFIFOF nor mkSizedBypassFIFOF(2)')
     parts = sub(parts, r'FITREQQ', 'mkSizedBypassFIFOF(2)' if bypass else 'mkFIFOF', 2)
     open(os.path.join(out, 'PimKl1FitParts.bsv'), 'w').write(parts)
     shutil.copy(os.path.join(flow, 'PimKl1Fit.bsv'), out)
-    print('kl1_fit_src: %s -> %s (R / S port: %s; CU request queues: %s)'
-          % (src, out, 'yes' if sport else 'no', 'bypass' if bypass else 'plain'))
+    print('kl1_fit_src: %s -> %s (R / S port: %s; CU request queues: %s; I beside D: %s)'
+          % (src, out, 'yes' if sport else 'no', 'bypass' if bypass else 'plain',
+             'yes' if harvard else 'no'))
 
 
 if __name__ == '__main__':
