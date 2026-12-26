@@ -1,0 +1,18 @@
+%% regt.kl1 (OURS, 2026-12-24): row 49 of docs/native_full_support.md,
+%% register/3 (e-server-m.tex 115-165) from a program, run as super_pimos.
+%% The result is read and the service stream closed, so the Listener's
+%% goal ends; register typed at the Listener itself leaves the stream
+%% open, and the Listener waits on (its task does not end).
+:- module regt.
+:- public reg/1, reg2/1.
+reg(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, [register(probe_srv, {0,0,7}, X)]),
+    w(X, R).
+w(normal(S, _, _), R) :- true | S = [], R = normal_closed.
+otherwise.
+w(X, R) :- true | R = got(X).
+% the general request device's answer itself
+reg2(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [register(probe_srv2, {0,0,7}, X)],
+    w(X, R).

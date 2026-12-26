@@ -426,7 +426,8 @@ run "Storage protection: the address boundary registers" ./run_program.sh ../dec
 run "TRANSMIT's source is DF, a protected SWAP address DS and DF (pp.32-33, 53)" ./run_program.sh ../decks/mvm_xmit_protect.strap StretchXmitProtTb \
     W4300:0o4300=1 W4301:0o4301=2 W4302:0o4302=72 W4303:0o4303=73 W4304:0o4304=9007199254740992 W4305:0o4305=2 W4306:0o4306=82 W4307:0o4307=81 W4310:0o4310=3 W4311:0o4311=27021597764222976 W4312:0o4312=1 W4313:0o4313=81 W4314:0o4314=3 W4315:0o4315=4 W4316:0o4316=1 W4317:0o4317=0
 run "DF at each LVE level, and at a progressive index's refill (pp.22, 32-33, 53)" ./run_program.sh ../decks/mvm_lve_refill_df.strap StretchLveDfTb \
-    W4300:0o4300=47006321111990278 W4301:0o4301=9007199254740992 W4302:0o4302=47006321111990278 W4303:0o4303=9007199254740992 W4304:0o4304=99 W4305:0o4305=9007199254740992 W4306:0o4306=153826074772637953
+    W4300:0o4300=47006321111990278 W4301:0o4301=9007199254740992 W4302:0o4302=47006321111990278 W4303:0o4303=9007199254740992 W4304:0o4304=99 W4305:0o4305=9007199254740992 W4306:0o4306=153826074772637953 \
+    A5:0o4307=198 A6:0o4310=198 A7:0o4311=0x232000000040901 A8:0o4312=99
 run "a protected next instruction is not executed when IF is masked on (pp.32, 45)" ./run_program.sh ../decks/mvm_ifetch.strap StretchIfetchTb \
     W4300:0o4300=0 W4301:0o4301=1 W4302:0o4302=351843720888320 W4303:0o4303=1 W4304:0o4304=1
 run "AD for an uninstalled operand of the index, R/RCZ, BB and T operations (pp.21, 45, 52)" ./run_program.sh ../decks/mvm_uninstalled_data.strap StretchUninstTb \
@@ -14325,8 +14326,14 @@ run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" .
 #     x14, savei, rn4, ri4, rn5, ri5, CYCLES, MEMREADS
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 2487 -> 2482.
+# RE-PINNED 2026-12-26: CYCLES 2482 -> 2489, MEMREADS 159 -> 158 (and the 146
+# above, against 159, is not re-measured).  Case 3, EX of a TRANSMIT into the
+# area: DS is now raised before the first word is read (xmitAlerts), so its
+# source is not read; and the EX, no longer ended by the transfer unit, is
+# charged its own preparation time, the 19 clocks cases 2, 5 and 6 always
+# were (waveforms of both models compared).
 run "EX/EXIC WHILE DISABLED: MONITORED, AND INTERRUPTIBLE AT THE END (Ref. Man. p.50)" ./run_program.sh ../decks/exec_op_disabled.strap StretchExDisTb \
-    "PC=4284" "CYCLES=2482+-0" "MEMREADS=159" \
+    "PC=4284" "CYCLES=2489+-0" "MEMREADS=158" \
     "rn0:3344=0x5400000000000" "rr0:3356=0x212400000000000" "ri0:3368=0x9000" \
     "rn1:3345=0x5000000000000" "rr1:3357=0x212c00000000000" "ri1:3369=0x9000" \
     "rn2:3346=0x4c00000000000" "rr2:3358=0x213400000000000" "ri2:3370=0x9000" \

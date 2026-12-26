@@ -1669,9 +1669,15 @@ endfunction
 // crossing field -- and the trailing block then refused the operation:
 // the prefetch held two words.  It holds three now (NPrefetch), so a
 // crossing field's refill word is the third.)
-function Bool vflRefillOutstanding(Bool needsRefill, Bit#(2) prefetchCount,
-                                   Bit#(2) readsUsed) =
-  needsRefill && prefetchCount < readsUsed + 1;
+//
+// A refill that DF, masked on, suppresses is never asked for, so nothing
+// waits for it: "the variable field length portion having been executed
+// already" (Ref. Manual printed p.22).  Until 2026-12-26 this still said
+// true, and L(V+ICR) with its refill word protected loaded nothing
+// (decks/mvm_lve_refill_df.strap, measured).
+function Bool vflRefillOutstanding(StretchStorage st, IndexWord px1, Bool needsRefill,
+                                   Bit#(2) prefetchCount, Bit#(2) readsUsed) =
+  needsRefill && !dfSuppresses(st, zeroExtend(px1.refill)) && prefetchCount < readsUsed + 1;
 
 // Data flags, printed p.59: "set according to the data flag bits, if any,
 // of the storage operand", and off if none were obtained from storage.
@@ -2787,7 +2793,8 @@ function Tuple2#(Word64, FpCommit)
           // on and the accumulator low, AE "is set to one" and AH "is
           // set to zero"; AL is never changed.  Otherwise nothing
           // changes: AH "remains one if the accumulator operand is
-          // equal or high".  jb_af1c F202G7 takes its error exit if AH
+          // equal or high", and AE is left on if it was (the VFL form's
+          // note, PDF p.70).  jb_af1c F202G7 takes its error exit if AH
           // is still on (decks/fp_compare_f202g1_10.strap); F202G11-18
           // agree (decks/fp_compare_f202g.strap).
           ind = setBit(ind, ind_AE, 1);
@@ -3656,7 +3663,7 @@ function VflArm vflLoadAddFamily(StretchStorage st, VflCtx cx, VflArm a0);
               Bit#(8) offDec = offSh & 8'hFC;
               match {.ldDig, .ldHi} = decCompact(sm.mag[63:0], bsz);
               Bool ldPf = ldHi || (offDec != 0 && (ldDig >> (8'd128 - offDec)) != 0);
-              if (vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+              if (vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
                 // the trailing block asks for the refill word (or refuses)
               end else if (decOf(boxResult) matches tagged Valid .dr) begin
                 SM128 shifted = SM128 { sign: sm.sign, mag: dr.r };
@@ -3671,7 +3678,7 @@ function VflArm vflLoadAddFamily(StretchStorage st, VflCtx cx, VflArm a0);
                                                                  steps: vflDecAddSteps(cx, offDec, False) });
                 needsRead = tagged Valid 0;
               end
-            end else if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            end else if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
               SM128 sm = fieldToSM(raw, len_, bsz, vi.m.unsign, vi.m.invert);
               // PF "as in ADD" (printed p.61; p.60's rule), 2026-11-16:
               // the operand shifted wide, any bit past the left end
@@ -3787,7 +3794,7 @@ function VflArm vflLoadAddFamily(StretchStorage st, VflCtx cx, VflArm a0);
               SM128 acc = readAcc(st);
               SM128 accUsed = magnitude ? SM128 { sign: 0, mag: acc.mag } : acc;
               Bool dSub = (accUsed.sign != opnd.sign);
-              if (vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+              if (vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
                 // the trailing block asks for the refill word (or refuses)
               end else if (decOf(boxResult) matches tagged Valid .dr) begin
                 // smAdd's sign rule, in the box's terms (StretchDecBox's
@@ -3811,7 +3818,7 @@ function VflArm vflLoadAddFamily(StretchStorage st, VflCtx cx, VflArm a0);
                                                                  steps: vflDecAddSteps(cx, offDec, magnitude) });
                 needsRead = tagged Valid 0;
               end
-            end else if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            end else if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
               SM128 opnd = fieldToSM(raw, len_, bsz, vi.m.unsign, vi.m.invert);
               ind = setDataFlagsF(ind, immediate ? 0 : fieldFlags(raw, bsz, vi.m.unsign));
               ind = setBit(ind, ind_MOP, 0);
@@ -4900,7 +4907,7 @@ function VflArm vflMulDivFamily(StretchStorage st, VflCtx cx, VflArm a0);
             Bit#(64) raw = vf.raw;
             vflReadsUsed = vf.used;
             if (vf.read matches tagged Valid .ra) needsRead = tagged Valid ra;
-            if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
               SM128 opnd = fieldToSM(raw, len_, bsz, vi.m.unsign, vi.m.invert);
               SM128 acc = readAcc(st);
               // "the accumulator field specified by the offset"
@@ -4970,7 +4977,7 @@ function VflArm vflMulDivFamily(StretchStorage st, VflCtx cx, VflArm a0);
             Bit#(64) raw = vf.raw;
             vflReadsUsed = vf.used;
             if (vf.read matches tagged Valid .ra) needsRead = tagged Valid ra;
-            if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
               SM128 opnd = fieldToSM(raw, len_, bsz, vi.m.unsign, vi.m.invert);
               ind = setDataFlagsF(ind, immediate ? 0 : fieldFlags(raw, bsz, vi.m.unsign));
               ind = setBit(ind, ind_MOP, 0);
@@ -5111,7 +5118,7 @@ function VflArm vflMulDivFamily(StretchStorage st, VflCtx cx, VflArm a0);
             Bit#(64) raw = vf.raw;
             vflReadsUsed = vf.used;
             if (vf.read matches tagged Valid .ra) needsRead = tagged Valid ra;
-            if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
               SM128 opnd = fieldToSM(raw, len_, bsz, vi.m.unsign, vi.m.invert);
               ind = setDataFlagsF(ind, immediate ? 0 : fieldFlags(raw, bsz, vi.m.unsign));
               ind = setBit(ind, ind_MOP, 0);
@@ -5257,7 +5264,7 @@ function VflArm vflConvertFamily(StretchStorage st, VflCtx cx, VflArm a0);
             Bit#(64) raw = vf.raw;
             vflReadsUsed = vf.used;
             if (vf.read matches tagged Valid .ra) needsRead = tagged Valid ra;
-            if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
               // THE CONVERSION IS mkCvtBox's (StretchSAU.bsv), 2026-11-17,
               // as DCV's is: asked for once every word this instruction
               // reads is in hand, by the NeedBox bail, and NOTHING is
@@ -5433,7 +5440,7 @@ function VflArm vflConvertFamily(StretchStorage st, VflCtx cx, VflArm a0);
             // THE CONVERSION IS mkCvtBox's, 2026-11-17 (DCV's arm below
             // has the shape): the bail asks it, the re-run takes the
             // answer, nothing is written on the run that bails.
-            if (!vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            if (!vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
             SM128 acc = readAcc(st);
             // "the accumulator sign is taken as-is ... as positive
             // ... inverted" (p.73's Modifiers)
@@ -5553,7 +5560,7 @@ function VflArm vflConvertTransitFamily(StretchStorage st, VflCtx cx, VflArm a0)
             Bit#(64) raw = vf.raw;
             vflReadsUsed = vf.used;
             if (vf.read matches tagged Valid .ra) needsRead = tagged Valid ra;
-            if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
               Bool    signed_ = (vi.m.unsign == 0);
               Bit#(7) sbBits  = zeroExtend(bsz);
               Bit#(7) numBits = !signed_ ? len_
@@ -5666,7 +5673,7 @@ function VflArm vflConvertTransitFamily(StretchStorage st, VflCtx cx, VflArm a0)
             //
             // ORACLE: Reference Manual Figure 19 (printed p.74), the
             // radix-conversion example, run whole in decks/vfl_dcv.strap.
-            if (!vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            if (!vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
             SM128 acc = readAcc(st);
             Bit#(1) sgn = (vi.m.unsign == 1 ? 0 : acc.sign) ^ vi.m.invert;
             Bool toDec = (vi.m.decimal == 0);
@@ -5792,7 +5799,7 @@ function VflArm vflDecimalFamily(StretchStorage st, VflCtx cx, VflArm a0);
             Bit#(64) raw = vf.raw;
             vflReadsUsed = vf.used;
             if (vf.read matches tagged Valid .ra) needsRead = tagged Valid ra;
-            if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+            if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
               SM128 opnd = fieldToSM(raw, len_, bsz, vi.m.unsign, vi.m.invert);
               Bit#(128) num = opnd.mag;
               Bool numHi = False;
@@ -6490,7 +6497,7 @@ function ActionValue#(VflOutcome)
           if (vf.read matches tagged Valid .ra) needsRead = tagged Valid ra;
           if (cn.suffix == conn_CM && vf.used >= 1) mHiWord = prefetch[0];
           if (cn.suffix == conn_CM && vf.used == 2) mLoWord = prefetch[1];
-          if (!isValid(needsRead) && !vflRefillOutstanding(vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
+          if (!isValid(needsRead) && !vflRefillOutstanding(st, vflPx1, vflNeedsRefill, prefetchCount, vflReadsUsed)) begin
             SM128 acc = readAcc(st);
             // p.75's byte expansion.  `maskVec` marks exactly which
             // bits take part: every bit of every full byte, and only

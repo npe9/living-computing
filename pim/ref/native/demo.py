@@ -8,7 +8,7 @@ answers printed; one command, the System kept in the server.
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--home DIR]
-          [--sim-clock]
+          [--sim-clock] [--user NAME [--password P]]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
         for you and nothing is judged (--file: served as HOME>my.kl1;
@@ -16,7 +16,8 @@ answers printed; one command, the System kept in the server.
         default a new ~/pim-checkpoints/home/session-* directory, removed
         if nothing was written; ref/pimm/fep_fs.py);
         PIMOS's system console shows as `PEnn console>` lines, and
-        `shutdown`, `yes` ends the session with status 0
+        `shutdown`, `yes` ends the session with status 0;
+        --user logs in as another user of pimos.logins (default pimos)
         (the machine's clock is the wall clock, so PIMOS shows today's
         date and time: src/clock.rs; --sim-clock keeps the
         instruction-counted clock, the same on every run)
@@ -403,7 +404,8 @@ def run(argv):
         lr.add_home_file(os.path.basename(path), raw)
         say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
     if '--shell' in argv:
-        return shell(blob, loaded, n, quota, heap, det, opt(argv, '--home', None))
+        return shell(blob, loaded, n, quota, heap, det, opt(argv, '--home', None),
+                     opt(argv, '--user', None), opt(argv, '--password', ''))
     if 'far' in goals:
         # the far goals' module, served only when they run (so --shell's
         # home directory and `ls` are unchanged)
@@ -658,7 +660,7 @@ def run(argv):
 HOMES = os.path.join(os.path.expanduser('~'), 'pim-checkpoints', 'home')
 
 
-def shell(blob, loaded, n, quota, heap, det, home=None):
+def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     """--shell: boot PIMOS on n PE threads, then type each line read from
     the terminal at it and print what PIMOS writes, until end of input
     (Ctrl-D) or `quit` typed on a line of its own (never passed to PIMOS).
@@ -667,13 +669,25 @@ def shell(blob, loaded, n, quota, heap, det, home=None):
     The files you write (OURS, ref/pimm/fep_fs.py) go under `home` on the
     host (--home DIR, kept, and served again next time), or else under a
     new directory of its own in ~/pim-checkpoints/home/, removed at the
-    end if nothing was written in it.  Never in the repository."""
+    end if nothing was written in it.  Never in the repository.
+
+    user, password (--user, --password): the PIMOS user the login names,
+    in place of fep.LOGIN's "pimos" and "" (2026-12-24,
+    native_full_support row 49, OURS: the held pimos.logins has
+    super_pimos, shutdown, pimos, pmpsi, me and kiyo, each with an empty
+    password; PIMOS's own login server checks the name and password,
+    login.kl1)."""
+    import fep as fepm
     say('PIM/m on multi-core: N = %d PE %s, heap_limit %d cells a PE; booting PIMOS 3.6' % (
         n, 'threads (deterministic round-robin)' if det else 'threads (one OS thread a PE)', heap))
     fresh = home is None
     if fresh:
         home = os.path.join(HOMES, 'session-%s-%d' % (time.strftime('%Y%m%d-%H%M%S'), os.getpid()))
     d = Demo(blob, loaded, n, quota, heap, home=home)
+    if user is not None:
+        assert d.dev.script[0][0] == 'login', d.dev.script[:1]
+        d.dev.script[0] = ('login', dict(fepm.LOGIN, un=user, up=password))
+        say('login as %r' % user)
 
     def files_left():
         if fresh and not d.fs.written:
@@ -789,6 +803,13 @@ def shell(blob, loaded, n, quota, heap, det, home=None):
     signal.signal(signal.SIGINT, on_int)
 
     show([])
+    # a refused login (row 49): PIMOS's login server writes `Login
+    # incorrect` through the replier (HELD, server/login/login/login.kl1 1088)
+    # and waits for the next login, which this stand-in never makes
+    # (OURS): the session ends, exit status 2
+    if user is not None and 'Login incorrect' in ''.join(x for _d, x in d.dev.log):
+        sys.stderr.write('    [the login as %r was refused; the session ends]\n' % user)
+        return 2
     while True:
         try:
             at_prompt[0] = True

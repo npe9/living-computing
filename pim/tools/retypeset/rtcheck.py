@@ -36,7 +36,11 @@ otherwise) it
      inch up and left for a day because the fit hid it).  On figure and
      title pages (--fig) the fit is a translation from one or two lines,
      so there the offset is those lines' offset; a page with no fit
-     (NOFIT) fails the gate too, since its place was not checked;
+     (NOFIT) fails the gate too, since its place was not checked.
+     --allow FILE lists standing exceptions, page by page (TSV: page,
+     max_dx, max_dy, reason): a listed page passes up to its own limits
+     (never below --max-offset) and prints ALLOWED; every other page
+     keeps the global limit, so new drift still fails;
   7. writes WORKDIR/check.tsv (one row per page), WORKDIR/lines_pN.tsv
      (one row per scan line) and, with --keep, WORKDIR/overlay_pN.png
      (scan red, output cyan, agreement black).
@@ -385,6 +389,8 @@ def main():
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--max-offset", type=float, default=3.0,
                     help="largest page-level offset (pt) the fit may absorb before OFFSET")
+    ap.add_argument("--allow", help="per-page offset allowances (TSV: page, max_dx, max_dy, reason): "
+                    "standing exceptions measured and recorded in the document's notes")
     ap.add_argument("--fig", default="", help="figure pages (scan numbering), e.g. 4,5,7: "
                     "aligned on the caption alone (translation), labels are checked, not fitted")
     ap.add_argument("--engine", choices=("vision", "tesseract"),
@@ -410,6 +416,15 @@ def main():
     os.makedirs(tmp, exist_ok=True)
     summary = []
     offset_fail = []
+    # standing exceptions: page<TAB>max_dx<TAB>max_dy<TAB>reason, limits in pt
+    # (never below --max-offset); a page not listed keeps the global limit
+    allow, allow_file = {}, os.path.basename(a.allow or "")
+    if a.allow:
+        for line in open(a.allow):
+            f = line.rstrip("\n").split("\t")
+            if not f[0] or f[0].startswith("#") or f[0] == "page":
+                continue
+            allow[int(f[0])] = (max(a.max_offset, float(f[1])), max(a.max_offset, float(f[2])))
     for sp in pages:
         op = pmap[sp]
         spng = ocr_lib.render(a.scan, sp, sp, a.dpi, os.path.join(tmp, "s"))[sp]
@@ -461,7 +476,9 @@ def main():
         cx, cy = SW / 2.0, SH / 2.0
         ox, oy = apply(T, cx, cy)
         ox, oy = ox - OW / 2.0, oy - OH / 2.0
-        off_ok = abs(ox) <= a.max_offset and abs(oy) <= a.max_offset
+        lx, ly = allow.get(sp, (a.max_offset, a.max_offset))
+        off_ok = abs(ox) <= lx and abs(oy) <= ly
+        allowed = off_ok and sp in allow and not (abs(ox) <= a.max_offset and abs(oy) <= a.max_offset)
         if not off_ok:
             offset_fail.append(sp)
         summary.append((sp, op, len(rows), cnt["MATCH"], cnt["POS"] + cnt["VPOS"], cnt["BREAK"], cnt["TEXT"],
@@ -474,7 +491,7 @@ def main():
                   sp, op, len(rows), cnt["MATCH"], cnt["POS"], cnt["VPOS"], cnt["BREAK"], cnt["TEXT"],
                   cnt["MISS"], len(extra), o_in_s, s_in_o, "yes" if breaks_ok else "no",
                   "yes" if page_ok else "no", nnum, len(sus), scale, T[0], T[4], ox, oy,
-                  "" if off_ok else " OFFSET", src))
+                  " ALLOWED (standing, %s)" % allow_file if allowed else "" if off_ok else " OFFSET", src))
         for p in (spng, opng):
             os.remove(p)
     shutil.rmtree(tmp, ignore_errors=True)
@@ -485,7 +502,7 @@ def main():
         for r in summary:
             f.write("\t".join(str(v) for v in r) + "\n")
     if offset_fail:
-        print("OFFSET: page(s) %s placed more than %.1f pt from the scan's place, or not fitted" % (
+        print("OFFSET: page(s) %s placed more than %.1f pt (or a listed page's allowance) from the scan's place, or not fitted" % (
             ",".join(str(p) for p in offset_fail), a.max_offset))
         sys.exit(1)
 

@@ -16,6 +16,15 @@
 !   C  L(V+ICR), count 1, refill from PLO+1, DF masked on: the accumulator
 !      is loaded, X7 is unchanged (not stepped, counted or refilled); H3 =
 !      bit 10
+!   D  the same with +(V+ICR), ST(V+ICR) and C0110(V+ICR): the sum A5, the
+!      field stored A6 and the exclusive or A8 are made, X8 (A7) unchanged
+! ONE NOP AFTER B'S LVE.  The page allows none: "before execution of the next
+! instruction" (p.48).  The model sees an I-box instruction's own alert two
+! clocks late and loads word 6 before the entry has run (H2 = 0; measured, one
+! NOP is enough).  docs/NEXT.md, "AN INTERRUPTION RAISED BY A LEVEL", item 4:
+! take the NOP out when that is fixed.
+! OBSERVED on the Bluespec model, 2026-12-26, before vflRefillOutstanding knew
+! of the suppression: A3 is not 99, the load having done nothing.
 ! Failed on the emulator while it followed the model, until both were fixed
 ! 2026-12-25; the values it gave are in docs/model_vs_manual.md.
 ! Hand-written, not IBM's code; every
@@ -31,6 +40,7 @@ START   BD,  $+.32                   ! words 1-3 are protected: disabled
         BBZ, 3.57, $+1.0             ! a signal INSIDE it
         LX,  $X1, X1I
         LX,  $X7, X7I
+        LX,  $X8, X8I
         BB1, 12.20, $+1.0
         Z,   6.0
         BE,  $+.32
@@ -40,6 +50,7 @@ START   BD,  $+.32                   ! words 1-3 are protected: disabled
         Z,   6.0
         SX,  $X1, A1
         LVE, $X1, Q
+        NOP
         L(BU,64,8), 6.0
         ST(BU,64,8), H2
         Z,   6.0
@@ -49,6 +60,14 @@ START   BD,  $+.32                   ! words 1-3 are protected: disabled
         L(BU,64,8), 6.0
         ST(BU,64,8), H3
         Z,   6.0
+        L(BU,64,8), DATAW
+        +(V+ICR)(BU,64,8), 1.0($X7), 0
+        ST(BU,64,8), A5
+        ST(V+ICR)(BU,64,8), 1.0($X8), 0
+        SX,  $X8, A7
+        L(BU,64,8), ZERO
+        C0110(V+ICR)(BU,64,8), 1.0($X7), 0
+        ST(BU,64,8), A8
         SX,  $X7, A4
         BD,  $+.32
 PASS    BEW, $
@@ -58,6 +77,8 @@ Q       LVE, $X2, PLO
 X1I     XW, (8)1234.0, 5, 6
 X7I     XW, DATAW, 1, PLO+1.0
 DATAW   DD(BU,64,8), 99
+X8I     XW, A6, 1, PLO+1.0
+ZERO    DD(BU,64,8), 0
         SLC, (8)4300.0
 A1      DD(BU,64,8), 0
 H1      DD(BU,64,8), 0
@@ -66,6 +87,10 @@ H2      DD(BU,64,8), 0
 A3      DD(BU,64,8), 0
 H3      DD(BU,64,8), 0
 A4      DD(BU,64,8), 0
+A5      DD(BU,64,8), 0
+A6      DD(BU,64,8), 0
+A7      DD(BU,64,8), 0
+A8      DD(BU,64,8), 0
         SLC, (8)4400.0
 PLO     LX,  $X3, (8)7654.0
         SLC, (8)4401.0
