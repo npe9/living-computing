@@ -376,6 +376,20 @@ def digit_diff(scan_pdf, page, srows, out_pdf, op):
     return len(out), sus
 
 
+def ink_fit(spng, opng, dpi):
+    """Translation (scan pt -> output pt) that lays the output page's ink on
+    the scan's: figcheck.offset over the scan's inked area, +-240 px at the
+    render dpi.  None for a blank page."""
+    import figcheck
+    A, B = figcheck.pgm(spng), figcheck.pgm(opng)
+    box = figcheck.inkbox(A, 0, 0, A[0], A[1])
+    if box is None:
+        return None
+    dx, dy = figcheck.offset(A, B, box)
+    k = 72.0 / dpi
+    return (1.0, 0.0, dx * k, 0.0, 1.0, dy * k)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scan")
@@ -435,11 +449,29 @@ def main():
         orows = ocr_lib.read_pages([opng], langs)[opng]
         sb, ob = boxes(srows, SW, SH), boxes(orows, OW, OH)
         if sp in figpages:
-            cap = [s for s in sb if re.match(r"\s*(Figure|Fig\.|Table)\s*\d", s["t"])] or \
+            cap = [s for s in sb if re.match(r"\s*(Figure|Fig\.|Table|図|表)\s*\d", s["t"])] or \
                 sorted(sb, key=lambda s: -len(norm(s["t"])))[:1]     # title pages: longest line
             T = robust_fit(anchors(cap, ob)[:2]) if cap and ob else None
+            # a figure page's caption may be unread on either side (TM-1074:
+            # Vision drops the output's letterspaced 図 captions) or matched to
+            # a label (falling back to the longest line): measure the page's
+            # translation by ink correlation (figcheck.offset) and use it when
+            # there is no caption fit or the caption fit disagrees with it by
+            # more than the gate
+            Ti = ink_fit(spng, opng, a.dpi)
+            if Ti is not None and (T is None or abs(T[2] - Ti[2]) > a.max_offset
+                                   or abs(T[5] - Ti[5]) > a.max_offset):
+                T, src = Ti, src + ", ink fit"
         else:
-            T = robust_fit(anchors(sb, ob)) if sb and ob else None
+            an = anchors(sb, ob) if sb and ob else []
+            T = robust_fit(an) if an else None
+            # a short page (TM-0859's last, 5 lines) leaves the affine fit
+            # ill-conditioned (scale 1.02 x 0.97, offset 11 pt): with fewer
+            # than 8 scan lines the translation comes from the ink
+            if len(sb) < 8:
+                Ti = ink_fit(spng, opng, a.dpi)
+                if Ti is not None:
+                    T, src = Ti, src + ", ink fit (%d lines)" % len(sb)
         if T is None:
             summary.append((sp, op, len(sb), 0, 0, 0, 0, 0, len(ob), "-", "-", "NOFIT", "-"))
             print("p%d: no fit (scan %d lines, out %d lines): offset NOT checked" % (sp, len(sb), len(ob)))

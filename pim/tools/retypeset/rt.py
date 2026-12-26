@@ -228,6 +228,8 @@ def manifest():
         if not os.path.exists(j):
             continue
         d, cfg = load(doc)
+        if cfg.get("status") == "check copy":
+            continue  # a turned copy used only by the checkers (tm1074sk, tm0859sk)
         out = os.path.join(d, cfg["output"])
         scan = scan_path(cfg)
         rows.append([cfg["id"], cfg["title"], cfg["scan"], sha256(scan),
