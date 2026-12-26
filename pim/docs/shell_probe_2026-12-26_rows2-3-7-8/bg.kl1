@@ -1,0 +1,14 @@
+% bg.kl1: row 3 of docs/native_full_support.md, background jobs (OURS)
+:- module bg.
+:- public slow/2, lp/0, far/1.
+
+% slow(N, T): count to N, then print done(T) through io:outstream
+% (klicshim): a job long enough to finish while the prompt waits
+slow(N, T) :- true | c(N, 0, R), show(R, T).
+show(R, T) :- wait(R) | io:outstream([print(done(T, R)), nl]).
+c(0, A, R) :- true | R = A.
+c(N, A, R) :- N > 0 | N1 := N - 1, A1 := A + 1, c(N1, A1, R).
+
+% lp: for ever; far(K): lp on node K
+lp :- true | lp.
+far(K) :- true | lp@node(K).

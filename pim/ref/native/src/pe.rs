@@ -1999,6 +1999,10 @@ pub struct System {
     pub threads: bool,
     /// S4: the threads' jitter seed (PE_NATIVE_JITTER; None: none)
     pub jitter: Option<u64>,
+    /// how a drive on threads may leave off (serve.rs GO; row 3)
+    pub leave: crate::threads::Leave,
+    /// the last drive left off with goals still to run
+    pub left_off: bool,
 }
 
 unsafe impl Send for System {}
@@ -2025,7 +2029,8 @@ impl System {
             m.multi = true;
         }
         ctx.pes = pes.iter_mut().map(|m| &mut **m as *mut Machine).collect();
-        System { pes, ctx, rng: None, threads: false, jitter: None }
+        System { pes, ctx, rng: None, threads: false, jitter: None,
+                 leave: crate::threads::Leave::Never, left_off: false }
     }
 
     pub fn n(&self) -> usize {

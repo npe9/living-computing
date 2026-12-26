@@ -41,6 +41,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import weakref
 from collections import deque
 
@@ -104,12 +105,77 @@ class Server:
 
             def pre():
                 signal.signal(signal.SIGINT, signal.SIG_IGN)
+            os.mkdir(os.path.join(self.dir, 'bg'))
+        self.pump = None                # the background GO's thread
+        self.pumped = None              # what its last GO gave (go.json)
+        self.pump_error = None
         self.proc = subprocess.Popen([BINARY, 'serve'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      text=True, bufsize=1, env=env, preexec_fn=pre)
         self.bases = set()
         self.ids = 0
 
     def ask(self, line, fep=None, tape=None):
+        if self.attn is None:
+            return self._ask(line, fep, tape)
+        self.pump_stop()
+        go = line.startswith('GO ')
+        if go:
+            line += ' console'
+        a = self._ask(line, fep, tape)
+        if go:
+            self.go_done(line.split(' '), fep, tape)
+        return a
+
+    # ---- a job in the background (row 3 of docs/native_full_support.md,
+    # OURS): under demo.py --shell a GO ends when PIMOS waits for the next
+    # line, though a job (`&`, `back`) still runs (src/threads.rs Leave).
+    # While the person types nothing, `pump` goes on with the run in a
+    # second GO on a thread of its own, the FEP served from there (so what
+    # the job prints shows as it comes); the next request stops it first
+    LEFT_OFF = 'goals still run in the background'
+
+    def go_done(self, f, fep, tape):
+        """a GO's go.json: the pump's console lines put before its own,
+        the pump's error in place of its stop; the pump started when the
+        run left off with goals to run"""
+        path = os.path.join(f[2], 'go.json')
+        with open(path) as h:
+            r = json.load(h)
+        old, self.pumped = self.pumped, None
+        if old is not None:
+            r['console'] = [a + b for a, b in zip(old['console'], r['console'])]
+            if old['exc'] is not None:
+                r['exc'], r['stop'] = old['exc'], None
+            with open(path, 'w') as h:
+                json.dump(r, h)
+        if r['exc'] is None and self.LEFT_OFF in (r['stop'] or ''):
+            f = ['GO', f[1], os.path.join(self.dir, 'bg'), f[3], f[4], 'bg']
+            self.pump = threading.Thread(target=self.pump_run, args=(' '.join(f), fep, tape), daemon=True)
+            self.pump.start()
+
+    def pump_run(self, line, fep, tape):
+        try:
+            self._ask(line, fep, tape)
+            path = os.path.join(self.dir, 'bg', 'go.json')
+            with open(path) as h:
+                self.pumped = json.load(h)
+            os.unlink(path)
+        except BaseException as e:      # raised again by pump_stop
+            self.pump_error = e
+
+    def pump_stop(self):
+        if self.pump is None:
+            return
+        stop = self.attn + '.stop'
+        open(stop, 'w').close()
+        self.pump.join()
+        self.pump = None
+        os.unlink(stop)
+        if self.pump_error is not None:
+            e, self.pump_error = self.pump_error, None
+            raise e
+
+    def _ask(self, line, fep=None, tape=None):
         p = self.proc
         p.stdin.write(line + '\n')
         p.stdin.flush()
@@ -120,10 +186,18 @@ class Server:
             a = a.rstrip('\n')
             if a in ('OK', 'RAN'):
                 return a
-            p.stdin.write(fep_answer(a, fep, tape) + '\n')
+            r = fep_answer(a, fep, tape)
+            if self.attn and a.startswith('CMD '):
+                r += console_state(fep)
+            p.stdin.write(r + '\n')
             p.stdin.flush()
 
     def close(self):
+        if self.pump is not None:
+            open(self.attn + '.stop', 'w').close()
+            self.pump.join(timeout=3)
+            if self.pump.is_alive():
+                self.proc.kill()
         try:
             self.proc.stdin.close()
             if self.attn:
@@ -139,6 +213,18 @@ class Server:
         except Exception:
             pass
         shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def console_state(dev):
+    """put after the answer to a FEP command under demo.py --shell
+    (src/device.rs CONSOLE): ' WAITS', PIMOS has a getl held (a console
+    wants its next line) and none is typed; ' TYPED', the next scripted
+    event is a line for it; '' otherwise"""
+    if 'getl' not in dev.held.values():
+        return ''
+    if not dev.script:
+        return ' WAITS'
+    return ' TYPED' if dev.script[0][0] == 'getl' else ''
 
 
 def fep_answer(line, dev, tape):

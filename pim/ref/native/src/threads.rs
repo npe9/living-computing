@@ -65,6 +65,58 @@ fn attention_file() -> Option<&'static str> {
     P.get_or_init(|| std::env::var("PIMNATIVE_ATTN").ok().filter(|x| !x.is_empty())).as_deref()
 }
 
+/// When a drive on threads may leave off before the System is quiet
+/// (row 3 of docs/native_full_support.md, a background job; OURS).  A
+/// real console takes the next line while a job runs; here a line comes
+/// with a GO, so GO must end while the job still has goals to run, and
+/// the next GO goes on with them
+#[derive(Clone, Copy, PartialEq)]
+pub enum Leave {
+    /// run to quiescence (every run but demo.py --shell's)
+    Never,
+    /// leave when PIMOS has had a getl held, no line typed, for
+    /// CONSOLE_SETTLE ticks of the watcher (GO)
+    Console,
+    /// leave when told to: the file PIMNATIVE_ATTN + ".stop" (GO .. bg,
+    /// pe_native.py's pump while the person has typed nothing)
+    Told,
+}
+
+/// 0.3 s in the watcher's 20 ms ticks: what PIMOS still does after its
+/// prompt is done well before
+const CONSOLE_SETTLE: u32 = 15;
+
+/// drive's stop when it left off; demo.py takes a stop that begins
+/// "nothing left" as the console's turn
+pub const LEFT_OFF: &str = "nothing left to run at the console, goals still run in the background";
+
+/// a PE inside one long goal is making progress (the watchdog's beat)
+pub fn alive(m: &Machine) {
+    let c = m.ctx();
+    if !c.sh.is_null() {
+        let sh: &Shared = unsafe { &*c.sh };
+        sh.net.beat(m.pe_no(), 1);
+    }
+}
+
+fn leave_check(sh: &Shared, leave: Leave, waits: &mut u32) {
+    if sh.net.pausing() {
+        return;
+    }
+    let go = match leave {
+        Leave::Never => false,
+        Leave::Console => {
+            *waits = if CONSOLE.load(SeqCst) == CONSOLE_WAITS { *waits + 1 } else { 0 };
+            *waits >= CONSOLE_SETTLE
+        }
+        Leave::Told => attention_file().map_or(false, |p| std::path::Path::new(&format!("{}.stop", p)).exists()),
+    };
+    if go {
+        PAUSE.store(true, SeqCst);
+        sh.net.set_pause();
+    }
+}
+
 /// packets or requests wait for this PE (interactive(): Machine::
 /// interrupt_check); false off threads
 pub fn has_mail(m: &Machine) -> bool {
@@ -416,6 +468,14 @@ pub fn run(sys: &mut System, limit: u64, drive: bool) -> R<(Vec<u64>, Option<Str
     let quiet_s: f64 = std::env::var("PE_NATIVE_WATCHDOG").ok().and_then(|x| x.parse().ok()).unwrap_or(300.0);
     let mut switches = vec![0u64; n];
     let mut stalled = None;
+    let leave = if drive { sys.leave } else { Leave::Never };
+    PAUSE.store(false, SeqCst);
+    if std::mem::replace(&mut sys.left_off, false) && leave == Leave::Console {
+        // the line this GO brings: the System is not quiet, so PE 0
+        // asks the FEP for it at once
+        CONSOLE.store(CONSOLE_TYPED, SeqCst);
+    }
+    let mut waits = 0;
     std::thread::scope(|scope| {
         let mut hs = vec![];
         for (k, m) in sys.pes.iter_mut().enumerate() {
@@ -437,6 +497,7 @@ pub fn run(sys: &mut System, limit: u64, drive: bool) -> R<(Vec<u64>, Option<Str
         }
         stalled = watch(&sh.net, || {
             attention_check(&sh);
+            leave_check(&sh, leave, &mut waits);
             ended.load(SeqCst) == n
         }, stall, quiet_s);
         for (k, h) in hs.into_iter().enumerate() {
@@ -484,7 +545,11 @@ pub fn run(sys: &mut System, limit: u64, drive: bool) -> R<(Vec<u64>, Option<Str
     if let Some((_k, e)) = sh.err.lock().unwrap().take() {
         return Err(e);
     }
-    let stop = if drive {
+    PAUSE.store(false, SeqCst);
+    sys.left_off = sh.net.all_left();
+    let stop = if sys.left_off {
+        Some(LEFT_OFF.to_string())
+    } else if drive {
         let s: i64 = sys.pes.iter().map(|m| m.nsusp).sum();
         Some(format!("nothing left to run, {} goals waiting", s))
     } else {
@@ -578,12 +643,20 @@ fn pe_thread_run(m: &mut Machine, k: usize, sh: &Shared, limit: u64, drive: bool
             if sh.net.is_quiet() {
                 break;
             }
+            if sh.net.pausing() {
+                sh.net.leave(k, |r| serve(m, sh, r));
+                m.shoen = 0;
+                return Ok(sw);
+            }
             while let Some(r) = sh.net.take_req(k) {
                 serve(m, sh, r);
             }
             if k == 0 && ATTENTION.load(SeqCst) {
                 ATTENTION.store(false, SeqCst);
                 m.scsi_poll()?;
+            }
+            if k == 0 {
+                m.console_typed()?;
             }
             deliver(m, k, sh)?;
             if m.goal_switch(limit)? {

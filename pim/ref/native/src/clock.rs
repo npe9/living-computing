@@ -51,8 +51,16 @@ pub fn wall_ticks() -> Option<u64> {
 }
 
 /// an alarm `ticks` ahead, with nothing else to run: sleep until it is
-/// due (at most an hour at a time)
+/// due (at most an hour at a time), or until the run is to leave off
+/// (PAUSE: the console wants its next line, a job sleeps on)
 pub fn alarm_wait(ticks: u32) {
     let us = (ticks as u64 * 1000 / 16).min(3_600_000_000);
-    std::thread::sleep(Duration::from_micros(us + 1));
+    let end = std::time::Instant::now() + Duration::from_micros(us + 1);
+    loop {
+        let left = end.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() || crate::machine::PAUSE.load(std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        std::thread::sleep(left.min(Duration::from_millis(20)));
+    }
 }

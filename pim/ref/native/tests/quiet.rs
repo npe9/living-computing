@@ -142,3 +142,65 @@ fn quiet_no_wait_caught() {
     eprintln!("no quiescence wait: {} right, {} stalled, {} lost", ok, stalled, lost);
     assert!(lost > 0, "no quiescence wait must lose or leave items");
 }
+
+/// a run told to leave off (set_pause; a background job under demo.py
+/// --shell, native_full_support row 3): n items passed on for ever, some
+/// PEs asleep; every PE leaves, none by quiescence, and the n items are
+/// all still in the inboxes.  OBSERVED 2026-12-26 with idle()'s look at
+/// pausing() removed: FAIL (`every PE leaves`, the watchdog's no progress)
+#[test]
+fn quiet_leave() {
+    for trial in 0..40u64 {
+        let n = [2, 4, 8, 16][trial as usize % 4];
+        let items = 1 + trial as usize % n;
+        let net: Net<u64, (), ()> = Net::new(n, 0);
+        for k in 0..items {
+            net.preload((k + 1) % n, k, hash(trial * 100 + k as u64));
+        }
+        let ended = AtomicUsize::new(0);
+        let mut stall = None;
+        let t0 = std::time::Instant::now();
+        std::thread::scope(|s| {
+            for k in 0..n {
+                let (net, ended) = (&net, &ended);
+                s.spawn(move || {
+                    loop {
+                        if net.aborted() || net.is_quiet() {
+                            break;
+                        }
+                        if net.pausing() {
+                            net.leave(k, |_| ());
+                            break;
+                        }
+                        if let Some(b) = net.take(k) {
+                            let mut c = 0;
+                            for (_src, q) in b {
+                                for id in q {
+                                    c += 1;
+                                    let next = hash(id);
+                                    net.send(k, (k + 1 + next as usize % (n - 1)) % n, next);
+                                }
+                            }
+                            net.handled(k, c);
+                            continue;
+                        }
+                        match net.idle(k) {
+                            Wake::Work => continue,
+                            _ => break,
+                        }
+                    }
+                    ended.fetch_add(1, SeqCst);
+                });
+            }
+            stall = watch(&net, || {
+                if t0.elapsed().as_millis() > 10 {
+                    net.set_pause();
+                }
+                ended.load(SeqCst) == n
+            }, 0.5, 5.0);
+        });
+        let left: usize = net.drain().iter().map(|x| x.2.len()).sum();
+        assert!(stall.is_none() && net.all_left(), "every PE leaves: {:?}", stall);
+        assert_eq!(left, items, "every item kept");
+    }
+}
