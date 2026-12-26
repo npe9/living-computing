@@ -108,3 +108,16 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             measured place; 5 figures redrawn; rtcheck offsets under 1 pt on all 6 pages. Planted faults: 3/3 label swaps caught
             (figcheck); 3 dropped kana and 3 changed numbers caught by no scan-based gate, only by a text-layer diff against
             accepted.txt (NUMBER? rose by one for each number). Needs texlive-pictures for epic/eepic.
+2026-12-26  Quality pass on the six cloud memos (TM-0850, TM-1021, TM-1022, TM-1213, TM-0798, TM-0918), against the scan:
+            new bandcheck.py, textcheck.py (from TR-0733) and ocrvote.py. Text and layout fixes: TM-0850 footer block size;
+            \Fit 3.08 bp drift (TM-0850/1021/1022); TM-1021 two headings; TM-1022 leading parens, circled digits; TM-0918
+            Gothic title, code 8.75->9.25 pt; title and footnote rule weights measured (TM-1213/0798/0918). Figures by a
+            helper agent: line weights (eepic pen), square corners, heads sized to the scan, one reversed head (TM-0850
+            Fig 2, INFERENCE), TM-0918 dashed pointer and algorithm-box arrows. No transcription error found: every two-
+            engine disagreement was read on the scan (TM-1022's Table 1 digits stay READ-UNCERTAIN, notes). Planted dropped
+            kana + changed digit per memo: 12/12 caught by textcheck against the scan, 11/12 by ocrvote, 0 by rtcheck.
+            figcheck 0 NEW (Vision baselines), rtcheck offsets <= 0.7 pt. About 2.3 h wall (23:14-01:30 EST), plus the
+            figure agent's 1.7 h in parallel.
+2026-12-26  figcheck Vision baselines: TR-0742 54 flags, TR-0799 73 (fig_boxes added for Figs 1-9, Tables 1-5), TM-1159
+            327 (replacing the Linux tesseract one); every figure read on the 600 dpi crops, labels identical.
+
