@@ -10,9 +10,24 @@ a report, SHUTDOWN, TERMINATE.  What the manual prints as a result is
 compared (RUNS-MATCHES): Table A's Case 1 and Case 2 (6.2.1 (b)) and the
 records of 5.3.2, each read from the archive or typed from its figure.
 
-Injections, OBSERVED (OBSERVED_LINE; spec tools/injections/kappa2.json,
+Injections, OBSERVED (2026-12-26, 6/6 caught; spec tools/injections/kappa2.json,
 python3 tools/inject_run.py tools/injections/kappa2.json):
-OBSERVED_TABLE
+  retyped_part_low_half_first: a part of a page reread as 32-bit elements
+    low half first -> all eight Session tests
+  vector_part_copied: a subvector of a heap vector a copy, not its cells ->
+    all eight Session tests
+  disk_write_lost: a page written to the disk model as zeros -> all eight
+    Session tests
+  short_source_refused: a short string copied into a page refused -> all
+    eight Session tests
+  empty_string_kept: the loader's `"" => nil' not done ->
+    test_records_read_back
+  condition_without_braces: Case 2's condition as the manual's line has it
+    -> test_table_a_cases, and what comes after it: test_report,
+    test_shutdown, test_runs_to_terminate
+Two more were NOT caught, so the session does not check these: the 2-3
+tree's put_contents/4 dropping its last pair, and hash_index
+put_contents_with_key/2 putting no pairs.
 """
 import json
 import os

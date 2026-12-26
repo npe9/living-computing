@@ -66,21 +66,28 @@
    "file": "psi/kappa2_example.esp",
    "old": "``('Table A' ::: {'Attr21' = 'Value21-12'})",
    "new": "``('Table A' ::: 'Attr21' = 'Value21-12')",
-   "expect": []
-  },
-  {
-   "name": "pairs_not_put",
-   "file": "psi/kappa2_esp/ext_system.esp",
-   "old": ":put_contents_with_key(H, L) :- :clear(H), :add_contents_with_key(H, L);",
-   "new": ":put_contents_with_key(H, L) :- :clear(H);",
-   "expect": []
+   "expect": [
+    "test_report",
+    "test_runs_to_terminate",
+    "test_shutdown",
+    "test_table_a_cases"
+   ]
   },
   {
    "name": "short_source_refused",
    "file": "psi/kappa2_simpos.py",
    "old": "    m.short_source = True ",
    "new": "    m.short_source = False ",
-   "expect": []
+   "expect": [
+    "test_records_read_back",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_schema_read_back",
+    "test_shutdown",
+    "test_table_a_cases",
+    "test_table_list",
+    "test_user"
+   ]
   }
  ]
 }

@@ -124,6 +124,14 @@ own CSP code, which stopped there before (`test_csp.py`).
 - The network server (`kernel/net`) is not in the held catalogue.
 - Floppy, tape and cartridge devices are not modelled.
 
+## The test
+
+`psi/test_kappa2.py` runs the whole session once and compares the text of
+its windows. Six injected faults are caught (its header). Two are not: the
+2-3 tree's `put_contents/4` dropping a pair, and `hash_index`
+`put_contents_with_key/2` putting none. The session reaches both methods
+but no result depends on them, so they are unchecked INFERENCE.
+
 ## Findings and questions for the owner
 
 1. `get_atom_token/3` of `symbolizer` answers a list of character codes in
