@@ -19,8 +19,8 @@ priority	doc	source	pages	kind	planned_tool	est_hours	status
 11	TM-0850	lit/trtm/tm0850.pdf	2	Japanese (PIM/m PE architecture, convention paper)	jlatex209	1.5	checked (cloud 2026-12-26, 0.25 h/page)
 12	TM-1021	lit/trtm/tm1021.pdf	2	Japanese word-processor paper (PIM/m FEP GC)	jlatex209	1.5	checked (cloud 2026-12-26, 0.18 h/page)
 13	TM-1022	lit/trtm/tm1022.pdf	2	Japanese word-processor paper (PIM/m FEP performance)	jlatex209	1.5	checked (cloud 2026-12-26, 0.18 h/page)
-14	TM-1213	lit/trtm/tm1213.pdf	2	Japanese (PIM/m maintenance architecture and CSP)	ptex	1.5	not started
-15	TM-0798	lit/trtm/tm0798.pdf	2	Japanese (KL1 GC with MRB)	ptex	1.5	not started
-16	TM-0918	lit/trtm/tm0918.pdf	2	Japanese (KL1 stream merge)	ptex	1.5	not started
+14	TM-1213	lit/trtm/tm1213.pdf	2	Japanese convention-paper page, two columns (classified 2026-12-26)	jlatex209, every line placed	(0.13 h/page measured)	checked
+15	TM-0798	lit/trtm/tm0798.pdf	2	Japanese convention-paper page, two columns (classified 2026-12-26)	jlatex209, every line placed	(0.13 h/page measured)	checked
+16	TM-0918	lit/trtm/tm0918.pdf	2	Japanese convention-paper page, two columns (classified 2026-12-26)	jlatex209, every line placed	(0.13 h/page measured)	checked
 17	TM-0859	lit/trtm/tm0859.pdf	9	Japanese (PSI-II memory architecture)	ptex	5.5	not started
 # total remaining: 14 documents, 93 pages, about 49 agent hours at the rates above

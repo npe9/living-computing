@@ -103,3 +103,8 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             digits READ-UNCERTAIN). jlatex209, lines placed at measured boxes; all 6 pages within 0.5 pt (OFFSET gate).
             Planted faults 9/9 caught (dropped kana by wpcheck; table number and label swap by figcheck against the accepted
             output; rtcheck NUMBER? caught none). Outputs in icot-retypeset tm0850/, tm1021/, tm1022/.
+2026-12-26  TM-1213, TM-0798, TM-0918 checked (2 pp each, cloud). All three are convention-proceedings pages (two-column jLaTeX
+            print), not word-processor grids. 0.13 h/page (6 pages, about 0.8 h). LaTeX 2.09 on pTeX, every line placed at its
+            measured place; 5 figures redrawn; rtcheck offsets under 1 pt on all 6 pages. Planted faults: 3/3 label swaps caught
+            (figcheck); 3 dropped kana and 3 changed numbers caught by no scan-based gate, only by a text-layer diff against
+            accepted.txt (NUMBER? rose by one for each number). Needs texlive-pictures for epic/eepic.
