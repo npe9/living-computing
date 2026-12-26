@@ -1,0 +1,13 @@
+amonitor, PEs 2 x 2, interval 200 msec, item 111, colour 1
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%
+calculation 100% transmission 0% receipt 0% GC 0%

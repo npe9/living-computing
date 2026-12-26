@@ -568,34 +568,95 @@ and rtcheck's advisory page-ok count. Counts: lines checked / failing /
 standing for bandcheck; NEW differences for textcheck; vote rows left
 unreviewed (reviewed rows in `ocrvote_allow.tsv`) for ocrvote; NEW flags
 for figcheck; NOHEAD for arrowcheck. Every output PDF's sha256 matches
-`MANIFEST.tsv` and the private repository's copy (17/17); no PDF has an
+`MANIFEST.tsv` and the private repository's copy (17/17, re-checked after the second pass, private 7e4a1fd); no PDF has an
 unembedded font.
 
 | Document | Pages | rt.py check | bandcheck / wpcheck | textcheck | ocrvote | figcheck | arrowcheck | Standing exceptions | Open readings and gaps |
 |---|---|---|---|---|---|---|---|---|---|
-| TM-0798 | 2 | pass; page-ok 0/2 | 141 / 0 / 2 | 0 | 0 (3) | 0 of 10 | 0 of 7 | band 2, vote 3, fig 32 | none |
-| TM-0850 | 2 | pass; 0/2 | 129 / 0 / 3; wp 1 line (ref. [3], -28 px) | 0 | 0 (8) | 0 of 41 | 1 of 36 (accepted 12-25) | band 3, vote 8, fig 136 | wpcheck line of ref. [3] |
-| TM-0857 | 2 | pass; 1/2 | wp grid: 0 lines flagged | 214 (no baseline yet) | 0 (7) | 0 of 138 | 1 of 67 | vote 7, fig 339 | cover fixed here (TM-0857.0858, February. 1990); text baseline to review; strokes lighter than the dot-matrix print (TM-1074's weight.py not applied) |
-| TM-0858 | 2 | pass; 0/2 | wp grid: 0 lines flagged | 262 (no baseline yet) | 0 (6) | 0 of 92 | 1 of 57 | vote 6, fig 314 | text baseline to review |
-| TM-0859 | 9 | pass; 5/9 | 414 / 0 / 8 (tm0859sk) | 0 (baseline: p. 2 and the figures' digit rows read on crops; other rows accepted by category) | 0 (30) | 0 of 110 | 1 of 17 (head present at 600 dpi) | band 8, vote 30, fig 110 | Fig 8 legend: a faint dot after "Area Oriented-I", not set; 惨澹, 彰純 (notes) |
-| TM-0862 | 16 | pass; 14/16 | no text_columns | 0 (baseline written here; digit rows read on crops, the rest accepted as OCR noise) | 0 (23) | 0 of 43 | no arrows.tsv | vote 23, fig 801 | text_columns and arrows.tsv not made |
-| TM-0918 | 2 | pass; 2/2 | 160 / 0 / 7 | 0 | 0 (5) | 0 of 13 | 0 of 10 | band 7, vote 5, fig 36 | none |
-| TM-1021 | 2 | pass; 1/2 | 129 / 0 / 2; wp 1 line (+11 px) | 0 | 0 (32) | 0 of 55 | 0 of 7 | band 2, vote 32, fig 153 | wpcheck title line |
-| TM-1022 | 2 | pass; 2/2 | 126 / 0 / 4; wp 1 line (+7 px) | 0 | 0 (40) | 0 of 151 | no arrows.tsv | band 4, vote 40, fig 333 | none |
-| TM-1074 | 25 | pass; 15/25 (figure pages by ink fit) | 240 / 0 / 3 (tm1074sk); wp 0 flagged | 0 (baseline: pp. 10-14, Table 1, Figure 3's labels and the p. 9 reference read on crops; other rows, body digits included, accepted by category) | 0 (46) | 0 of 82 | 17 of 110, each looked at at 600 dpi: heads present | band 3, vote 46, fig 82 | none |
-| TM-1159 | 5 | pass; 5/5 | no text_columns | 322 (no baseline yet) | 45 | 0 of 327 | 10 of 130 | fig 916 | vote and text review; 261K (two engines read 25…) is confirmed by TM-1074's Table 1, which prints the same NU figures legibly (329K, 261K, 68K; read at 400 dpi) |
-| TM-1213 | 2 | pass; 1/2 | 171 / 0 / 14 | 0 | 0 (3) | 0 of 12 | 0 of 21 | band 14, vote 3, fig 58 | none |
-| TR-0564 | 8 | pass; 6/8 | 447 / 0 / 10 | 0 | 0 (23) | 0 of 118 | 0 of 50 | band 10, vote 23, fig 338 | see its notes |
-| TR-0659 | 10 | pass; 10/10 | no text_columns | 125 (no baseline yet) | 12 | 0 of 22 | no arrows.tsv | fig 330 | vote and text review |
-| TR-0733 | 6 | pass; 2/6 | no text_columns | 654 (no baseline yet) | 51 | 0 of 284 | no arrows.tsv | fig 1052 | vote and text review |
-| TR-0742 | 12 | pass; 1/12 | no text_columns | 888 (no baseline yet) | 193 | 0 of 54 | no arrows.tsv | fig 193 | vote and text review |
-| TR-0799 | 24 | pass; 18/24 | no text_columns | 209 (no baseline yet) | 26 | 0 of 73 | 17 of 246 | fig 684 | vote and text review |
+| TM-0798 | 2 | pass; page-ok 0/2 | 141 / 0 / 2 | 0 | 0 (3) | 0 of 10 | 0 of 7 | band 2, vote 3, fig 10 | none |
+| TM-0850 | 2 | pass; 0/2 | 129 / 0 / 3; wpcheck 32 lines flagged (the 5 at 20 px or more cropped: the title block's three lines and refs. [2], [3], where wpcheck's box spans lines of another pitch; all as printed; the other 27 are 7-15 px start shifts on lines bandcheck passes, not cropped one by one) | 0 | 0 (8) | 0 of 41 | 1 of 36 (accepted 12-25) | band 3, vote 8, fig 41 | wpcheck line of ref. [3] |
+| TM-0857 | 2 | pass; 1/2 | wpcheck 3 lines flagged (8-10 px; the same 3 before the review) | 0 (all digit rows and 131 others read on crops; 65 accepted by category) | 0 (8) | 0 of 138 | 1 of 67 (faint head on the print) | vote 8, fig 138 | strokes lighter than the dot-matrix print; folio dashes 37 px against the print's 24-28 |
+| TM-0858 | 2 | pass; 0/2 | wpcheck 14 lines flagged (single words 7-11 px in justified lines, 3 lines corr 0.70-0.74; not cropped one by one) | 0 (digit rows read; 142 accepted by category) | 0 (6) | 0 of 91 | 1 of 57 (head a blob on the print) | vote 6, fig 91 | folio dashes as TM-0857 |
+| TM-0859 | 9 | pass; 4/9 | 414 / 0 / 8 (tm0859sk) | 0 (p. 2 and the figures' digit rows read on crops; the rest by category) | 0 (30) | 0 of 110 | 1 of 17 (head present at 600 dpi) | band 8, vote 30, fig 110 | Fig 8 legend dot; 惨澹, 彰純 (notes); folio digits heavier than cmr10 |
+| TM-0862 | 16 | pass; 14/16 | 212 / 0 / 10 (text_columns added; p. 8 fixed in the second pass, below) | 0 | 0 (23) | 0 of 43 | 9 of 43, each looked at at 600 dpi: heads present (arrows.tsv added) | band 10, vote 23, fig 43 | ragged last lines 13-14 px short on pp. 6, 9 (cause not settled); cover face narrower than Times: at the Telex line's 10.45pt the phone line is 14% too wide, at 9.15pt it fits the width and stands smaller |
+| TM-0918 | 2 | pass; 2/2 | 160 / 0 / 7 | 0 | 0 (5) | 0 of 13 | 0 of 10 | band 7, vote 5, fig 13 | none |
+| TM-1021 | 2 | pass; 1/2 | 129 / 0 / 2; wpcheck 11 lines flagged (7-12 px, line starts of the full-width grid; not cropped one by one) | 0 | 0 (32) | 0 of 55 | 0 of 7 | band 2, vote 32, fig 55 | wpcheck title line; folio dashes 4 px shorter than the print's |
+| TM-1022 | 2 | pass; 2/2 | 126 / 0 / 4; wpcheck 10 lines flagged (the one at 27 px cropped: the scan's line ends in a speck after －; the rest 7-10 px) | 0 | 0 (40) | 0 of 151 | no arrowheads (tables only) | band 4, vote 40, fig 151 | none |
+| TM-1074 | 25 | pass; 15/25 (figure pages by ink fit) | 240 / 0 / 3 (tm1074sk); wpcheck 5 lines flagged (the two at 37 and 166 px cropped: a speck at the scan's line end; the rest 7-8 px) | 0 (pp. 10-14, Table 1, Figure 3's labels and the p. 9 reference read on crops; the rest by category) | 0 (46) | 0 of 82 | 17 of 110, heads present | band 3, vote 46, fig 82 | none |
+| TM-1159 | 5 | pass; 5/5 | 75 / 0 / 57 (text_columns added; 57 lines the 9-pt leading lets bandcheck not separate, allowed by category, 15 crops) | 0 (45 digit rows and 141 others read; 136 by category) | 0 (45) | 0 of 327 | 10 of 130, heads drawn | band 57, vote 45, fig 327 | folio digits 1.4x our ink (bolder face?) |
+| TM-1213 | 2 | pass; 1/2 | 171 / 0 / 14 | 0 | 0 (3) | 0 of 12 | 0 of 21 | band 14, vote 3, fig 12 | none |
+| TR-0564 | 8 | pass; 6/8 | 447 / 0 / 11 (one whole-column row: the p. 8 folio) | 0 | 0 (23) | 0 of 118 | 0 of 50 | band 11, vote 23, fig 118 | see its notes |
+| TR-0659 | 10 | pass; 10/10 | 215 / 0 / 5 (text_columns added; 31 skew rows pruned once they passed under the median-centred search; 2 whole-column rows) | 0 (58 by category) | 0 (10) | 0 of 21 | 0 of 3 (arrows.tsv added) | band 5, vote 10, fig 21 | folios 8-31 px right, as the copy's skew of each foot; on p. 3 the column offsets grow 12-16 px down the page in both x and y (the output 0.7% larger than the copy, or the copy reduced: not settled); fig_boxes labels "Table 2"/"Table 3" swapped in doc.json (checker data only) |
+| TR-0733 | 6 | pass; 2/6 | 297 / 0 / 11 (text_columns added; 2 unused rows pruned) | 0 (383 lines read) | 0 (51) | 0 of 284 | 1 of 63, head present (arrows.tsv added) | band 11, vote 51, fig 284 | heading kana 10-12 px left (pitch 41 against 39); Fig 6 mark after 解釈され; Fig 8 |
+| TR-0742 | 12 | pass; 2/12 | 761 / 0 / 28 (text_columns added) | 0 (rows read on crops) | 0 (185 by category: 122 letter confusions, 40 line-end marks, 13 marks or bullets, 10 citation brackets) | 0 of 225 | 2 of 68, heads present (arrows.tsv added; scan heads counted for Figs 6, 8, 9 only) | band 28, vote 185, fig 225 | folio face (cmbx12 INFERENCE); OCR fragments p4 "154 g", p7 "*28535"; Fig 10 legend mark; register-list dot leaders; Figs 7/10 label weight |
+| TR-0799 | 24 | pass; 18/24 | 321 / 0 / 1 (text_columns added) | 0 (33 digit rows, 72 others read; 104 by category) | 0 (26) | 0 of 73 | 17 of 246, heads drawn | band 1, vote 26, fig 73 | none |
 
-"No baseline yet" means a header-only `text_baseline.tsv`, written so the gate
-runs. Its NEW rows are scan misreadings and real differences mixed together,
-and nobody has read them yet. Where a document has no `text_columns`, its line
-ends have no bandcheck. `cols.py`-style boxes (the scan's gutter, figures cut
-out, the folio skipped) are the next step there.
+Every row's text and vote rows were read against the scan in the closing
+review (second round, below); "by category" counts are rows accepted as
+OCR confusions of a kind named in the document's notes.tex, not each read
+on a crop.
+
+Closing review, second round (2026-12-26). The seven unread documents
+were read by two helpers (TM-0857, TM-0858, TM-1159, TR-0659, TR-0799; TR-0733,
+TR-0742) and checked again here; every gate re-run on all 17 afterwards.
+
+- Faults fixed: TM-0857's folio was a Mincho full-width digit between heavy
+  rules (now Times digit and dashes, as TM-0858's; ink ratio 1.62 against
+  TM-0858's 1.60) and its cover phone line was closed up; TM-0858's Figure 1
+  caption restored to the print's own "Configulation"; TR-0659's forced
+  "eval-uated" hyphen, footnote rule, heading and title sizes, header
+  spacing and the places of Figure 1 and Tables 1-4; TR-0733's reference
+  list (Latin font, commas, ref. (1)), two wave-dash ranges, a split author
+  line, running heads, the Fig 5 colon, (株)/(財) kerning and the p. 2
+  footnote parentheses; TR-0742's ten line breaks as printed, a line-high
+  section on p. 6, the paragraph indent (1.5em; 45 of 80 band failures),
+  p. 4's page offset (13-18 px), and its folios (cmbx12, INFERENCE, each within
+  0.5 px); TM-0862's list spacing (p. 6 itemize 5.1pt, p. 13 enumerate) and
+  title-page gaps; TM-0798 p. 18's folio (54 px right: the measured box had
+  missed the left dash); TM-1021's folio digits (9.9bp, 26 px as printed),
+  their height, and p. 35's missing right dash; the closed-up "3191~5" on the
+  covers of TM-0859, TM-0862 (also 14% too wide) and TR-0564.
+- Tools: bandcheck searches the profile correlation around the column's
+  median offset as well as zero; textcheck writes its baseline quoted and
+  reads rtcheck's line files unquoted, which brought 43 never-compared lines
+  into view (TR-0659 p. 3: 32, TR-0742 p. 10: 11), all read, no fault.
+- text_columns added to TM-0862, TM-1159, TR-0659, TR-0733, TR-0742 and
+  TR-0799; arrows.tsv to TM-0862, TR-0659, TR-0733 and TR-0742 (TM-1022 has
+  tables only).
+- Folio sweep closed: TM-0798 p. 2 and TM-1021 fixed (above); TM-0857
+  replaced; TM-1159, TR-0799 within 2-4 px; TR-0659 8-31 px right as each
+  page's foot is skewed in the copy (same face, not moved); TR-0742 re-set.
+- Correction to the first round's table: its wpcheck figures came from the
+  last box of each run only (TM-0857 and TM-0858 "0 flagged"). The figures
+  above are each document's total of flagged lines, re-run 2026-12-26; every
+  flag at 20 px or more was cropped (8: title-block pairing in TM-0850, specks
+  at line ends in TM-1022 and TM-1074), the smaller ones are not read one by
+  one.
+- bandcheck compares whole columns (2026-12-26): each column's lines are
+  judged after its own median offset is removed, so a paragraph or heading
+  set off as a block passed line by line. Each column's median is now
+  compared with a plane fitted over the page's column centres (the copy's
+  scale and skew drift up to 20 px down a page), the median where a page has
+  fewer than 4 columns; past --tol it FAILs, `page col C reason` allows it.
+  It found TM-0862 p. 8 (the text after the list 11 px low against the list:
+  fixed, `\vspace{-2.7pt}`; an over-correction to -29 px also FAILed) and
+  three one-line boxes, allowed with reasons (TR-0564's p. 8 folio, absolute
+  within 2 px; TR-0659's running head and one p. 5 list line on the skewed
+  copy). The dropped-kana plant re-run on a TM-0859 copy with this bandcheck:
+  caught (p. 5 right -36 px), no other row changed.
+- TM-0862's notes had lost every word after "p. 8," of the closing-review
+  item: a bare `%FORCED-PAGE` in the text commented out the rest of the
+  line (now `\verb`). The other notes files have only `\%`.
+- TM-0859's page-ok 4/9 (5/9 in the first round): p. 9 reads its folio
+  "ー7-" (TEXT) with one line end 2.5 pt (POS); folio cropped, as printed.
+- 43 lines that textcheck had never compared were read on 100-110 dpi page
+  views, not on crops.
+
+- The short-page ink fit (rtcheck, fewer than 8 scan lines) is planted on
+  TM-0859's last page (5 lines) in a copy: baseline +0.6,+0.1 pt; shifted
+  x +14 px gives +3.8 pt, x +20 px +5.3, y +20 px +4.7, and y +60 px (one
+  line pitch, where a regular pattern could lock on) +14.5: rt.py check rc 1
+  each time.
 
 Changes made in this audit:
 

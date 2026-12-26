@@ -1,0 +1,48 @@
+% pptest.kl1 (OURS): PIMOS's profiling device asked by a program, the
+% messages rmonitorio.kl1 make_p_meter/7 and prof_msg.kl1 go_prof_msg/10
+% send (HELD).  go(Items, N, R): N samples of 100 msec, then stop, the
+% sample the stop makes, and the end of the data.  gc(Items, N, R) the
+% same, every PE asked to collect garbage before each sample after the
+% first (the installed records are the collector's roots).
+:- module pptest.
+:- public go/3, gc/3.
+:- with_macro pimos.
+
+go(Items, N, R) :- true | start(Items, N, no, R).
+gc(Items, N, R) :- true | start(Items, N, yes, R).
+
+start(Items, N, G, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, [request(profiling_device, _, St)]),
+    dev(St, Items, N, G, R).
+
+dev(normal(P), Items, N, G, R) :- true |
+    P = [create(100, Items, C)],
+    made(C, N, G, R).
+otherwise.
+dev(X, _, _, _, R) :- true | R = no_device(X).
+
+made(normal(D, _, _), N, G, R) :- true |
+    D = [get(S)|D1],
+    loop(S, N, G, D1, R).
+otherwise.
+made(X, _, _, R) :- true | R = not_made(X).
+
+loop(normal(Data), N, G, D, R) :- N > 1 |
+    R = [Data|R1],
+    collect(G),
+    D = [get(S)|D1],
+    N1 := N - 1,
+    loop(S, N1, G, D1, R1).
+loop(normal(Data), 1, _, D, R) :- true |
+    D = [stop(S), get(S1), get(S2)],
+    R = [Data, stop(S), S1, S2].
+
+collect(no) :- true | true.
+collect(yes) :- true | current_node(_, N), each(0, N).
+
+each(N, N) :- true | true.
+otherwise.
+each(K, N) :- true | one@node(K), K1 := K + 1, each(K1, N).
+
+% as shell/utils/gc.kl1 44 (HELD)
+one :- collect_garbage | true.

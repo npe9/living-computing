@@ -156,9 +156,9 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/sysio.rs`, `src/serve.rs` | a System's state in and out (base, put, get) and the server `pe_native.py` talks to; `drive`, m5_boot's loop |
 | `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
 | `tests/pes.rs` | `cargo test`: the same loop on every PE of a System, 20 randomized schedules, `PyDict`'s order, `System: Send` |
-| `src/threads.rs` | S4: the System on OS threads, one a PE (`PE_NATIVE_THREADS=1`), the threaded drive, WEC at each quiescence, the watchdog |
+| `src/threads.rs` | S4: the System on OS threads, one a PE (`PE_NATIVE_THREADS=1`), the threaded drive, WEC at each quiescence, the watchdog; `Leave`: a drive that ends while a background job runs (row 3) |
 | `src/trace.rs` | row 7 of `docs/native_full_support.md`: trace and spy modes (`apply_tracing`, `apply_spying`, exception 13), native only, not in pimm.py |
-| `src/quiet.rs` | S4: the inboxes (a FIFO per sender), the quiescence count, the abortable barrier, the `Q_*` injections |
+| `src/quiet.rs` | S4: the inboxes (a FIFO per sender), the quiescence count, the abortable barrier, the `Q_*` injections, the way out of a run that leaves off (`leave`) |
 | `tests/quiet.rs` | `cargo test`: the network and detector alone under N threads, the control and the three `Q_*` faults; no checkpoint |
 | `pe_threads.py` | S4's answer-level checks: seeded and threaded runs judged by answers, the injections, `--speed` |
 | `pe_native.py` | pimm_pe.System.run (and m5/m6's drive loop) on the native System, in-process patches only |
@@ -251,13 +251,13 @@ and the FEP's log (the window), and judged.
 
 ## Not ported
 
-`processor_profile` only, refused loud with `native: processor_profile
-at PC is not ported`. The console's `rmonitor`, `pmeter` and `amonitor`
-reach it (docs/native_full_support.md row 47; port pimm.py
-`i_processor_profile` and its helpers); no other run here reaches it (a histogram of every
-instruction pimm.py executed over the 21 KLIC programs, 2026-12-10:
-about 150 distinct, not it; nor do the 117 PDSS programs). Everything
-else of pimm.py's instruction set is here, the floats included
+Nothing, since 2026-12-26 (`src/instr.rs` `NOT_PORTED` is empty; a name
+put there is refused loud). The last was `processor_profile` (row 47 of
+docs/native_full_support.md): PIMOS's meters typed at `Shell>>` give
+whole traces identical to pimm_pe.py's
+(`docs/shell_probe_2026-12-26_row47/crosscheck.py`). As in pimm.py,
+nothing is measured while the profile is on. All
+of pimm.py's instruction set is here, the floats included
 (`src/float.rs`, checked by `f32diff.py` and by the PDSS float tests,
 `t_b_f_*`, identical).
 
@@ -650,6 +650,10 @@ the console text, the commands to reproduce it, and what it is not.
 - `GO`: S4's `DRIVE` with no memory copied before the drive and none
   sent back after it, only a summary of counts;
 - `STAT`: the same summary, with no drive.
+
+(Since 2026-12-26 `GO` takes `console` or `bg` at the end, sent only for
+`demo.py --shell` on threads: a background job, row 3 of
+`docs/native_full_support.md`.)
 
 `PUT`, `RUN` and `DRIVE` are unchanged, so the deterministic mode is
 unchanged. The System is put once, after it is built, and stays in the

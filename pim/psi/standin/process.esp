@@ -464,6 +464,15 @@
             fail ),
         ! ;
 
+    % F6 sixteenth milestone (2026-12-26, decision F6-28, OURS): after the
+    % printed suspend/2 has succeeded, the kernel's dispatcher
+    % (kernel_dispatch/1, the local at the end) gives the processor away
+    % if the running process is now suspended.  This is the step kl0.py's
+    % Python model of suspend/2 used to add after the printed body (step
+    % 3j; KERNEL_CHG_ESP at the fifteenth milestone).  TM-100 Fig. 3.4
+    % elides SIMPOS's own (`%RELEASE PROCESSOR ...`); not held.
+    after:suspend(Process, Reason) :- kernel_dispatch(#process) ;
+
     % :add_program(Process, Program) -- push Program onto the process's
     % invocation stack.
     % INTERPOLATED (step 3e) from: the printed as_program:assign/1 (TM-100
@@ -726,6 +735,31 @@
         Ctx = Process!context, Ctx \== nil, Ctx \== 0, !,
         :release(Ctx) ;
     give_back_context(Process) ;
+
+    % kernel_dispatch(Class) -- F6 sixteenth (decision F6-28, OURS; was
+    % kl0.py's KERNEL_CHG_ESP, F6 fifteenth), run by the after demon of
+    % suspend/2 above: if the running process is
+    % suspended, the first process of the ready queue (its elements frozen
+    % in one slot, list.esp) that is not it and is ready gets the
+    % processor, by change_process/1 with its context's number
+    % (context.esp).  It mirrors kl0.py's dispatcher (yield_processor),
+    % which stays the oracle: blt 99 refuses another N.  SIMPOS's
+    % dispatcher is not held (TM-100 Fig. 3.4 elides `%RELEASE
+    % PROCESSOR ...`).
+    % When no process is ready, the processor waits for an interrupt: the
+    % KL0 built-ins inhibit_interrupt/0 and allow_interrupt/0 (blt 9a /
+    % 9b, a pair, as the held alowINT needs: 45b9-45bd take exception
+    % 682c, code 4, when the mask count is already 0); kl0.py's blt 9b
+    % then runs the idle hook, or refuses 'would suspend' (OURS).
+    kernel_dispatch(Class) :- L = Class!current, L \== 0, L!status == suspended,
+        Q = Class!ready_queue, F = Q!elements, melt(F, Es),
+        kernel_pick(Es, L, P), !,
+        C = P!context, N = C!number, change_process(N) ;
+    kernel_dispatch(Class) :- L = Class!current, L \== 0, L!status == suspended, !,
+        inhibit_interrupt, allow_interrupt ;
+    kernel_dispatch(_) ;
+    kernel_pick([P | _], L, P) :- P \== L, P!status == ready, ! ;
+    kernel_pick([_ | Es], L, P) :- kernel_pick(Es, L, P) ;
 
     % the newest mode set for Name (the Librarian step, OURS; see
     % set_library_environment/3)

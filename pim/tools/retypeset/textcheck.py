@@ -86,7 +86,9 @@ def load(checkdir, held=None, layer=None):
     rows = []
     for f in sorted(glob.glob(os.path.join(checkdir, "lines_p*.tsv"))):
         p = int(re.search(r"lines_p(\d+)\.tsv$", f).group(1))
-        rs = list(csv.DictReader(open(f, encoding="utf-8"), delimiter="\t"))
+        # rtcheck writes these bare (no quoting): a scan line starting with '"'
+        # swallowed the rest of the page when read with csv quoting (TR-0742 p10)
+        rs = list(csv.DictReader(open(f, encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE))
         scans = [r["scan"] for r in rs if r.get("scan")]
         for r in rs:
             if r["status"].startswith("NUMBER"):
@@ -126,10 +128,13 @@ def main():
         return [ocrvote.norm(r[4]) for r in ocrvote.out_lines(pdf, pmap.get(p, p))]
     rows = load(checkdir, held, layer)
     if "--write" in sys.argv:
-        with open(BASE, "w", encoding="utf-8") as f:
-            f.write("page\tscan\tdiffs\n")
+        # csv quoting: a scan line that starts with '"' (Vision) swallowed the
+        # rows after it when written bare, and the reader then crashed (TM-1159)
+        with open(BASE, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, delimiter="\t", lineterminator="\n")
+            w.writerow(["page", "scan", "diffs"])
             for p, s, o in rows:
-                f.write("%d\t%s\t%s\n" % (p, s, json.dumps(diffs(s, o), ensure_ascii=False)))
+                w.writerow([p, s, json.dumps(diffs(s, o), ensure_ascii=False)])
         print("textcheck: baseline written, %d lines" % len(rows))
         return
     base = {}

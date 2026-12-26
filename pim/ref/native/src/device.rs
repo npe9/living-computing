@@ -4,8 +4,9 @@
 //! ref/native/README.md "The FEP bridge"); `NoDevice` is for runs
 //! without one (cargo test).
 
-use crate::machine::Exc;
+use crate::machine::{Exc, CONSOLE, CONSOLE_BUSY, CONSOLE_TYPED, CONSOLE_WAITS};
 use std::io::{BufRead, Write};
+use std::sync::atomic::Ordering::SeqCst;
 
 pub trait Device: Send {
     /// fep.MAX_BUFFER
@@ -136,6 +137,18 @@ impl Device for ShareDevice {
         self.commands += 1;
         let a = self.ask(&format!("CMD {} {} {} {} {} {} {}", unit, lun, hex(cdb), length, dir, ticks,
                                   if out.is_empty() { "-".to_string() } else { hex(out) }))?;
+        // under --shell the answer ends in the console's state (OURS,
+        // pe_native.py console_state)
+        let a = if let Some(x) = a.strip_suffix(" WAITS") {
+            CONSOLE.store(CONSOLE_WAITS, SeqCst);
+            x.to_string()
+        } else if let Some(x) = a.strip_suffix(" TYPED") {
+            CONSOLE.store(CONSOLE_TYPED, SeqCst);
+            x.to_string()
+        } else {
+            CONSOLE.store(CONSOLE_BUSY, SeqCst);
+            a
+        };
         if a == "NONE" {
             return Ok(None);
         }
@@ -146,6 +159,10 @@ impl Device for ShareDevice {
         Ok(Some((r, if d == "-" { vec![] } else { unhex(d) })))
     }
     fn idle(&mut self) -> Result<bool, Exc> {
-        Ok(self.ask("IDLE")? == "1")
+        let given = self.ask("IDLE")? == "1";
+        if given {
+            CONSOLE.store(CONSOLE_BUSY, SeqCst);
+        }
+        Ok(given)
     }
 }

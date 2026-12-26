@@ -1341,8 +1341,16 @@ class Machine:
         if cid == 'simpos##undefined_method' and name == 'raise' and arity == 2:
             # the receiver is last (register 1), the information first
             raise Raised(resolve(self.x[0]))
-        model = self.models.get((cid, section, name, arity))
-        if model is None and cid in self.lib.templates:
+        model = None
+        routed = KERNEL_ROUTE[0] and section == 'instance' and (name, arity) == ('suspend', 2) and \
+            cid in self.lib.templates and PROCESS in self.lib.build(cid).order
+        if routed:
+            # F6 sixteenth (decision F6-28): the printed suspend/2 runs as
+            # sent; the stand-in's after demon dispatches (OURS)
+            self.suspend_guard()
+        else:
+            model = self.models.get((cid, section, name, arity))
+        if model is None and cid in self.lib.templates and not routed:
             # step 3i: a modelled method is inherited (the census process is
             # a boot_process, which inherits process's suspend/2): the first
             # class in the receiver's inheritance order with a model, unless
@@ -1923,6 +1931,22 @@ class Machine:
                           'symbolizer get_ch_string_string/3 on %r' % (a,))
         text = '"' + a.text.replace('"', '""') + '"'
         return self.proceed() if self.unify(self.x[1], Str(text)) else self.fail()
+
+    def suspend_guard(self):
+        """:suspend(Process, Reason) with KERNEL_ROUTE (F6 sixteenth): the
+        printed body runs as sent, and the stand-in's after demon of
+        suspend/2 gives the processor away (psi/standin/process.esp
+        kernel_dispatch).
+        Kept from process_suspend below, as a Python guard that computes
+        nothing: a process the supervisor does not know (status neither
+        ready nor suspended, e.g. the census's boot process) refuses, cause
+        'would suspend', where the printed body would fail.  OURS."""
+        reason = resolve(self.x[0])
+        proc = deref(self.x[1])
+        st = self.get_slot(proc, 'status') if isinstance(proc, Instance) else None
+        if st not in (ATOM_READY, ATOM_SUSPENDED):
+            raise Refusal('would suspend', 'process suspend/2 on %r: the process is not under the '
+                          'supervisor (status %r), so nothing can resume it' % (reason, st))
 
     def process_suspend(self):
         """:suspend(Process, Reason), refused (step 3g, OURS).  The printed
@@ -4973,7 +4997,19 @@ class Machine:
         # no interrupts are modelled, so there is nothing to hold off (OURS)
         self.nxt(code, off)
 
-    op_allow_interrupt = op_inhibit_interrupt
+    def op_allow_interrupt(self, code, off, a, b, c, v):
+        """blt 9b, allow_interrupt/0: a no-op (OURS, as blt 9a), except with
+        KERNEL_ROUTE (F6 sixteenth, decision F6-28): when the running
+        process is suspended (the stand-in's after demon of suspend/2, its
+        kernel_dispatch having found no ready process), the processor
+        waits for an interrupt: the dispatcher
+        (yield_processor) runs the idle hook, or refuses 'would suspend'.
+        The process goes on after this cell when it is resumed.  OURS."""
+        self.nxt(code, off)
+        if KERNEL_ROUTE[0] and PROCESS in self.lib.templates:
+            run = self.running_process()
+            if isinstance(run, Instance) and self.get_slot(run, 'status') == ATOM_SUSPENDED:
+                self.yield_processor(run, False)
 
     def _put_vector(self, code, off, a, n):
         new = Vec([Var() for _ in range(n)])
@@ -5782,7 +5818,12 @@ def make_instance(m, cid):
 # compiled code calls blt 1e (0 of 87,473 blt cells, ref/psi3/README.md).
 # Off by default: on, every new/2 takes more instructions (the counted
 # boot: +4,864 for its 88), so it is switched on only by the counted run (ref/psi3/kl0_count.py
-# run_simpos), whose pins it moves; the boot's other pins stay.
+# run_simpos), whose pins it moves; the boot's other pins stay.  F6
+# sixteenth milestone (2026-12-26): tried on by default, it changed what
+# 13 PSI test files see, not only their step counts (windows left empty in
+# CIL, KWIC, DISC, KNOV, CAL, Utter, the shell; census outcome categories
+# in test_csp): FINDING 13, ref/psi3/README.md "Sixteenth milestone".
+# Kept off until that is understood.
 KERNEL_NEW = [False]
 KERNEL_CID = 'simpos##kernel_new'
 KERNEL_ESP = """class kernel_new has
@@ -5807,6 +5848,15 @@ end.
 # not held.  Switched on only by the counted run (ref/psi3/kl0_count.py
 # run_simpos), as KERNEL_NEW.
 KERNEL_CHG = [False]
+# F6 sixteenth (2026-12-26, decision F6-28): suspend/2 is no longer a Python
+# model.  The printed body runs as sent (a Python guard, suspend_guard, keeps
+# the refusal for a process the supervisor does not know), and the
+# dispatcher above moved into the stand-in (psi/standin/process.esp
+# kernel_dispatch/1), run by an after demon of suspend/2; blt 9b waits for
+# an interrupt when nothing is ready.  On by default (every PSI test runs it);
+# off, the fifteenth milestone's model routes the send (kl0_count injection
+# 'kernel_route_off').
+KERNEL_ROUTE = [True]
 KERNEL_CHG_CID = 'simpos##kernel_dispatch'
 KERNEL_CHG_ESP = """class kernel_dispatch has
 local
