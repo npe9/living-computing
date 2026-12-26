@@ -1758,6 +1758,25 @@ run "The 7030 SMAC on the model, against smac.py" python3 check_smac7030.py
 # THE GENERATOR LIBRARIES (strap/genlib.py; C22-6728-1 pp.229-250), host only.
 # Injections in the test's header.
 run "The generator libraries and UPDATE-30's librarian" python3 check_genlib.py
+# UPDATE-30 ITSELF (decks/update30.strap; C22-6728-1 pp.228-250; docs/update30.md), a
+# job under MCP on stretch/emu's binary: the system tape it writes, word for word
+# against the host's reckoning, booted, and used again; and its librarian, command by
+# command against strap/genlib.py.  EMULATOR ONLY, so they are not run when there is no
+# binary: the model lacks REFILL's indicators and the disk's arc register after a
+# part-arc READ.  About 1.5 minutes each.  Injections in the checks' headers.
+if [ -x "$TESTS_DIR/../emu/target/release/stretch-emu" ]; then
+  run "UPDATE-30 under MCP (emulator only): the new master tape, booted and updated again" python3 check_update30.py
+  run "UPDATE-30's generator librarian under MCP (emulator only), against strap/genlib.py" python3 check_update30_lib.py
+fi
+# RESTART (decks/restart.strap and restart_boot.strap, 33RESTRT; C22-6728-1 pp.102-106;
+# docs/restart.md): MCP is lost with a job's lines, cards and messages in its buffers;
+# Restart puts them out, checks PROSA's sum and starts MCP again from the disk, the same
+# MCP word for word as the tape IPL's; the next job runs.  It is not a checkpoint of the
+# job: the pages have none.  EMULATOR ONLY, and it needs UPDATE-30, which makes its
+# system tape.  About 40 seconds.  Injections in the check's header.
+if [ -x "$TESTS_DIR/../emu/target/release/stretch-emu" ]; then
+  run "Restart under MCP (emulator only): output saved and MCP started from the disk" python3 check_restart.py
+fi
 # THE 7030 SMAC FROM TSMACONE AND LSMACONE.  Injections in the shell, observed on
 # the emulator 2026-12-24:
 #   synonyms not followed: no halt in B only
@@ -1853,6 +1872,12 @@ run "The whole 7030 STRAP II: cards in, binary cards out; C22-6678-1 p.48 agains
 # The self-hosting is behind the flag SELF (0.6G instructions, the emulator only).
 # Passed on the emulator; not yet run on the Bluespec model.
 run "The 7030 STRAP II with its files on the disk: input, unit files (INTOUT, INTIN) and binary cards, against the host's cards" python3 check_strap2_7030_disk.py
+# ITS LISTING (OEDIT, NAMEIN, OPLIST, GNLOAD, NUNDSY, ERRPRT), against IBM's printed
+# lines: C22-6678-1 p.48, C28-6129 Fig. 3, N28-1081 App. E and MCP p.265 ll.7-8; and
+# the EXT, DR, DDI, SLC and relocation statements in error, against the host.  1.6M
+# instructions.  Injections in the test's header; ALL is every deck, the emulator only.
+# Passed on the emulator; not yet run on the Bluespec model.
+run "The 7030 STRAP II's listing: every line IBM printed of three programs, and an EXT's two lines (docs/strap2_7030_pass2.md)" python3 check_strap2_7030_listing.py
 # THE 7030 STRAP II'S PASS 2 (decks/strap2_7030_pass2.strap, sections A2 and
 # 2 of C22-6729 p.174; docs/strap2_7030_pass2.md), phase by phase: the joined
 # deck from UITER on; check_strap2_7030_p2_lib.py checks the join.  Pass 1 is the
@@ -10737,6 +10762,58 @@ run "The interruption mechanism (fire, one instruction, return)" ./run_program.s
 # interruption arriving before the counter's own next instruction, which
 # is p.48's programming note in one block.
 
+run "SSIP, the whole listing (ja_ua1_ssip, encoding)" python3 verify_ssip_listing.py
+# JA UA1, the supervisor of the I-Box and floating-point diagnostics, PDF
+# pp.9-52: 1,318 rows of IBM's printed machine code, 0 differing at the first
+# assembly.  decks/ssip.strap; docs/diagnostic_system.md.
+run "SSIP runs JB AF1C F200-F202 and types its messages" python3 check_ssip_run.py
+# IBM's floating-point routines under IBM's supervisor instead of the decks'
+# stand-ins; the typewriter's lines against the write-up's formats.  About 5,000
+# instructions a run, ten runs; --long adds 0.6 M (switch 34, the error count).
+# Two FINDING lines are expected: docs/model_vs_manual.md cases 14 and 15.
+# Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+rm -f "$BSV_DIR"/StretchSsipRunTb.bsv
+run "KA UL1, the loader and tape write utility, whole listing (encoding)" python3 verify_ul1_listing.py
+# IBM's own card loader for the diagnostics, 432 rows, 0 differing.
+run "KA UL1 loads a punched deck, writes an IPL tape; the tape is IPLed" python3 check_ul1_tape.py
+# decks/ul1.strap reads 158 cards of SSIP and JB AF1C F200-F202 as STRAP II's
+# absolute punch makes them, writes 8,725 words, and INITIAL PROGRAM LOAD from that
+# reel runs the program again.  About 80,000 instructions a run, four runs.
+# One FINDING line is expected.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+rm -f "$BSV_DIR"/StretchUl1TapeTb.bsv
+run "JA UC1A, maintenance tape control and TP LD1, whole listing (encoding)" python3 verify_uc1a_listing.py
+# 450 rows, 0 differing.
+run "TP LD1 makes a maintenance tape; its control routine runs SSIP and JB AF1C from it" python3 check_uc1a_tape.py
+# IBM's four programs together: decks/uc1a.strap writes SSIP and F200-F202 on a
+# reel, 6,365 words compared, and the control routine at the head of each record
+# loads and runs them in turn.  The bench refills the reader 192 times.  One
+# FINDING line is expected (docs/model_vs_manual.md case 16; the stand-ins for cases
+# 14 and 17 are in the header).  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
+run "KA UA1, the Diagnostic Control Program, whole listing, 134 pages (encoding)" python3 verify_dcp_listing.py
+# decks/dcp.strap: 4,991 rows, 0 differing.
+run "KA UA1, the DCP starts: control halts, machine tables, storage size, channel probe" python3 check_dcp_start.py
+# IBM's code from EDCP1 to the card loader, with the C cards of the write-up's own
+# example, for five machines, and with channels 32-35 probed.  Runs of about 1,100 to
+# 1,700 instructions, and three of 100,000 to 200,000 (the halt's loop, two FINDINGs).
+# Two FINDING lines are expected (docs/model_vs_manual.md cases 9 and 18).  Run on
+# the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
+run "KA UA1, the DCP loads programs from cards, supervises them and prints" python3 check_dcp_run.py
+# Programs of OURS punched by STRAP II, read by IBM's loader: headings, pass counts,
+# check-sum and continuity failures, an interruption, "101 ERRORS IN 100 PASSES", and the
+# sample outputs of the write-up's Appendix C on printer and typewriter.  Twelve runs of
+# 5,000 to 65,000 instructions.  One FINDING line is expected (IBM's own slip at 14106.0).
+# Run on the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
+run "KA UA1, the DCP writes its own master tape and is IPLed from it" python3 check_dcp_tape.py
+# The utility section puts the caller, the DCP and two programs of OURS on a reel, reads
+# them back and lists them; INITIAL PROGRAM LOAD of the reel starts the DCP, which runs both
+# programs, twice round.  6,241 words, two marks.  Runs of 295,000 instructions (twice),
+# 22,000 and 200,000 (the FINDING).  One FINDING line is expected: IBM's caller needs the
+# correction IBM wrote on the page (15400.40).  Stand-ins for a tape without blocks:
+# docs/model_vs_manual.md case 19.  Run on the functional emulator only as of 2026-12-25.
+# INJECTION RECORD: the test's end.
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
 # supervisor.  Its listing is PDF pp.7-52, 1-up fanfold with NO printed
@@ -18556,6 +18633,16 @@ rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
 run "FORTRAN IV library: EXP SIN COS TANH and ** (decks/fortran_lib)" python3 check_fortran_lib_math.py
 rm -f "$BSV_DIR"/StretchFortranLibMathTb.bsv
 
+# LISP 1.5 for the 7030 (docs/lisp7030.md): decks/lisp7030.strap, a new
+# interpreter written in 2026 from the LISP 1.5 Programmer's Manual, NOT
+# MITRE's.  Run without MCP on cards laid in storage: 144 doublets, the error
+# numbers, a theorem prover, a differentiator, and the prover again in 3000 cells
+# so that the garbage collector runs.  Five runs, about 3 million instructions
+# in all.  --long and --mcp (the emulator only) do more.  INJECTION RECORD: the
+# test's header.  Not yet run on the Bluespec model.
+run "LISP 1.5 for the 7030 (decks/lisp7030.strap)" python3 check_lisp7030.py
+rm -f "$BSV_DIR"/StretchLisp7030Tb.bsv
+
 # What the printed runs pin about library routines nobody holds (host only):
 # NECKLACE's 12 POWERs are a cubic spline of its data (SPLIN1, SPLIN2), and
 # BI-CHI's RANGE OVERFLOW lines are one for each GRF call with a point out of
@@ -18650,6 +18737,13 @@ run "FORTRAN IV compiler: CHITRAN loaded by reconstructed BSS and MCP's loader, 
 # inside the first).
 # INJECTION RECORD: the test's header.
 run "FORTRAN IV compiler: PH1 as SMAC generators on the 7030 SMAC" python3 check_fortran4_smac.py
+# The compiler itself as a 7030 program (decks/fortran4_7030_*.smac, a RECONSTRUCTION
+# written from strap/fortran4; docs/fortran4_7030.md): one small subroutine through the
+# five phases of C22-6729 p.7 Fig. 1, each given the words the last left in core, against the
+# host compiler's text, record for record.  About 459,000 instructions.  78 program units, the
+# chain into the 7030 SMAC and the job under MCP are check_fortran4_7030_ph*.py, _chain.py,
+# _smac.py and _lpc.py, which need the emulator (emu/).
+run "FORTRAN IV compiler: its five phases as 7030 programs" python3 check_fortran4_7030_model.py
 rm -f "$BSV_DIR"/StretchFortran4*Tb.bsv
 
 # Two more real user programs from the DTIC reports (decks/dtic/README.md),
@@ -18666,6 +18760,21 @@ if [ "${DTIC_LONG:-0}" = 1 ]; then
   run "DTIC user program: IMSCAT, AD0685715, FORTRAN and STRAP, its printed matrices" python3 check_dtic_imscat.py
 fi
 rm -f "$BSV_DIR"/StretchDtic*Tb.bsv
+
+# THE 1401 SUPPORT PROGRAMS of the 7030 system, RECONSTRUCTED (docs/p1401.md):
+# Tape Labeling, SPI I and II, SPO, Symbolic Update, as executable
+# specifications in strap/p1401/, against C22-6728-1 pp.224-228, 250-259 and
+# C22-6678-1 pp.11, 39-40.  Pure Python, under a second.  The run of IBM's MCP
+# from a tape they make (--mcp) is on the functional emulator only and is not
+# here: the model reads a tape mark as data.  INJECTION RECORD: the header.
+run "1401 programs: the tapes, paper and cards of the five specifications" python3 check_p1401.py
+# THE SAME AS 1401 PROGRAMS (decks/p1401, OURS), assembled, loaded from their own
+# decks and run on a 1401 emulator (emu1401/, Rust, no dependencies): 53 runs and
+# 330 random ones equal to the specifications in paper, cards, stops and tapes.
+# INJECTION RECORD: the header.
+if command -v cargo >/dev/null; then
+  run "1401 programs: decks/p1401 on the 1401 emulator, against the specifications" python3 check_p1401_machine.py
+fi
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --

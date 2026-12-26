@@ -89,22 +89,29 @@ def punch(strap):
     return [card_words(c) for c in assembly.assemble(strap).punch.images(clock=0)]
 
 
-def iod_deck(disk=(), tape=(), pseudo=()):
-    """The "binary deck produced by IOD compilation" (CHOSEN: iocs_mcp.strap).
+def iod_deck(*files):
+    """The "binary deck produced by IOD compilation"."""
+    return punch(iod_source(*files))
+
+
+def iod_source(disk=(), tape=(), pseudo=()):
+    """Its STRAP II source, as decks/lpc_7030.strap writes it too (CHOSEN: iocs_mcp.strap).
     disk: (u, reference number, arcs); tape: (u, reference); pseudo: (u, device)."""
     from fortran4.common import int_word
-    zero, xw = "        XW, 0, 0, 0", "        XW, %d.0, 0, 0"
-    unit = lambda u: "        DD(BU,64,8), (8)%022o" % int_word(u)
-    ref, tab, at = [], [xw % len(disk)], 0
+    xw = lambda n: abs(n) << 46 | (n < 0) << 39         # n.0, an index word's value
+    ref, tab, at = [], [xw(len(disk))], 0
     for u, r, n in disk:
-        ref += [xw % (at + n), xw % -at, xw % r, zero]
-        tab += [unit(u), xw % at, xw % n] + [zero] * 5
+        ref += [xw(at + n), xw(-at), xw(r), 0]
+        tab += [int_word(u), xw(at), xw(n)] + [0] * 5
         at += n
-    rows = ref + [zero] * (4 * MOST - len(ref)) + tab + [zero] * (1 + 8 * MOST - len(tab))
+    rows = ref + [0] * (4 * MOST - len(ref)) + tab + [0] * (1 + 8 * MOST - len(tab))
     for t in (tape, pseudo):
-        rows += [xw % len(t)] + [l for u, r in t for l in (unit(u), xw % r)] + [zero] * 2 * (MOST - len(t))
-    text = "FIOD    LVI, $1, FIODTB\n        B, 0.0($15)\n        CNOP\nFIODTB  XW, %d.0, 0, 0\n" % len(rows)
-    return punch(subprogram(["FIOD"], text + "\n".join(rows)))
+        rows += [xw(len(t))] + [w for u, r in t for w in (int_word(u), xw(r))] + [0] * 2 * (MOST - len(t))
+    return "\n".join(
+        ["        PUNREL", "        PUNFPC, LASTWRD, 0", "FIOD    ENTER, FIODQ", "        XW, 0, 0",
+         "FIODQ   LVI, $1, FIODTB", "        B, 0.0($15)", "        CNOP"]
+        + ["%-8sDD(BU,64,8), (8)%022o" % ("" if k else "FIODTB", w) for k, w in enumerate([xw(len(rows))] + rows)]
+        + ["        CNOP", "LASTWRD SYN, $", "        END"]) + "\n"
 
 
 def frag(path):
@@ -132,8 +139,9 @@ def fields(card):
     return card[1:9].strip(), [f.strip() for f in re.split(r"[,\\]", card[9:72].strip())]
 
 
-def fiod(cards, reels):
-    """The FIOD subprogram: (the IOD and REEL cards as text, its binary deck)."""
+def fiod(cards, reels, source=False):
+    """The FIOD subprogram: (the IOD and REEL cards as text, its binary deck);
+    or its STRAP II source alone."""
     import iocd
     out, disk, tape, pseudo, ref, last = [], [], [], [], 0, None
     for c in cards:
@@ -164,6 +172,8 @@ def fiod(cards, reels):
         out.append(iocd.iod_card_text(name if u else "K" + name, kind, "", f[3:], ref_number=ref))
     if max(len(disk), len(tape), len(pseudo)) > MOST:
         raise Refused("more than %d IODs of a kind (CHOSEN limit, iocs_mcp.strap)" % MOST)
+    if source:
+        return iod_source(disk, tape, pseudo)
     return out, iod_deck(disk, tape, pseudo)
 
 

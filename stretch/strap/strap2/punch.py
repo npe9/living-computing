@@ -87,10 +87,10 @@ loading base is the common's number; in blank common nothing is punched
 (N28-1081 page 3).  A reference to a symbol defined in a common is relocated
 as an upper address relative to it (6729 pp.185, 188).  CHOSEN: an SLC
 leaves the common.
-NOT WRITTEN: a field with more than one location-counter symbol (message
-123; what IBM punched for it is UNSPECIFIED); PUNREL after absolute output;
+A field with more than one location-counter symbol is message 123 and is not
+relocated (CHOSEN; what IBM punched for it is not printed).  NOT WRITTEN: PUNREL after absolute output;
 an instruction in a named common (the instruction card has no loading
-base); SLCRCOM of a name not a COMBLOCK's; a COMBLOCK without a name; a relocatable value in a field with no relocation position;
+base); a relocatable value in a field with no relocation position;
 a low SLC under PUNFUL.  The assembly goes on; the punch stops at the first,
 `unwritten` names it, and `images` refuses.
 `mcp` counts the IOD and REEL units.  `images` is the binary cards alone;
@@ -159,6 +159,7 @@ class Punch:
         self._ri_clear()
         self.group = None       # PUNFPC or PUNCDC mode: the card being filled
         self.region = None      # after SLCRCOM: 0 blank common, k named common k
+        self.fortran = False    # a PUNFPC in PUNREL mode: TYPE,GO,FORTRAN
         self.ncommon = 0        # named commons (COMBLOCKs), for the i field's width
 
     def _ri_clear(self):
@@ -327,6 +328,7 @@ class Punch:
         c = Card(kind)
         c.size, c.common, c.entries = size, common, []
         self.group = c
+        self.fortran = self.fortran or kind == "fprog"
 
     def group_add(self, unit, kind, name, value):
         """An ENTER or COMBLOCK: False if not in its mode (messages 138, 137).
@@ -370,8 +372,6 @@ class Punch:
         an SLCRCOM": nothing is punched in blank common."""
         self._punch(unit)
         self._new_origin()
-        if region == "bad":
-            self.unwritten = self.unwritten or "SLCRCOM of a name that is not a COMBLOCK's"
         self.region = region
 
     def _in_common(self, unit, what):
@@ -667,8 +667,12 @@ class Punch:
         """The whole deck in order: ("text", card) or ("binary", Card)."""
         if self.unwritten:
             raise PunchError(f"{self.unwritten}: its cards are not written, so the deck stops there")
-        out = [("text", "B        TYPE,GO")]
-        if self.lim is not None:
+        # p.147 Boxes 6B-6C: a FORTRAN job's first card is TYPE,GO,FORTRAN.
+        # CHOSEN: a FORTRAN job is a deck in PUNREL mode with a PUNFPC, whose
+        # cards BSS loads; the LIM card, which is of absolute words, is left
+        # out of it.
+        out = [("text", "B        TYPE,GO" + ",FORTRAN" * self.fortran)]
+        if self.lim is not None and not self.fortran:
             out.append(("text", f"B        LIM,{self.lim[0]:06o},{self.lim[1]:06o}"))
         k = 0
         for at, text in self.control + [(len(self.cards), None)]:

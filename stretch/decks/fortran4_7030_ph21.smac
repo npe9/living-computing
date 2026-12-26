@@ -1,0 +1,1681 @@
+! fortran4_7030_ph21.smac -- PH2-1, DATA GLEAN (C22-6729 p.7 Fig. 1), as a 7030
+! program: the declarations are gathered, every name gets its class, type and
+! place, every expression its types.
+!
+! >>> A RECONSTRUCTION, 2026-12, after strap/fortran4/glean.py, whose output it
+! >>> must match record for record; the pages are C22-6751's.  Not IBM's code; none
+! >>> is known to survive. <<<
+!
+! The input is read twice.  The first time the declarations are gathered; the
+! second time each executable statement is typed and put out, HROOM words up in
+! the output file, since the tables that go before it (UNIT, SYM, BLOCK, STFN) are
+! known only at the end.  Then the statements are moved down behind the tables.
+!
+! A NODE, one to a name, found from its atom's AP: half-words of
+NNAM    SYN, 0
+NTYP    SYN, 0.32
+NCLS    SYN, 1.0
+NDIM    SYN, 1.32
+NBLK    SYN, 2.0
+NBAS    SYN, 2.32
+NOFF    SYN, 3.0
+NIN     SYN, 3.32
+NPAR    SYN, 4.0
+NPAO    SYN, 4.32
+NTYD    SYN, 5.0
+NDUM    SYN, 5.32
+NXTN    SYN, 6.0
+NCOM    SYN, 6.32
+NMEM    SYN, 7.0
+NLAS    SYN, 7.32
+NSIZ    SYN, 8.0
+NLO     SYN, 8.32
+NHI     SYN, 9.0
+NSF     SYN, 9.32
+NLOC    SYN, 10.0
+NINI    SYN, 10.32
+NINL    SYN, 11.0
+NLAB    SYN, 11.32
+NENV    SYN, 12.0
+NENF    SYN, 12.32
+NROT    SYN, 13.0
+NRO     SYN, 13.32
+NEV     SYN, 14.0
+NODEL   SYN, 15.0
+! the name, its type, its class (0 none yet), its dimensions, the COMMON block, its
+! storage block's label and its place there; in the symbol table; the
+! EQUIVALENCE: joined to this node, so many words up; its type was declared, a
+! dummy argument, in an EXTERNAL statement; a COMMON block's own node, its first
+! or its next member, its last; a block's size, lowest and highest place; a
+! statement function; a statement function's dummy, for now; the DATA of a block
+! and the last put there; the label; a DATA index's value and that it has one;
+! the root of the EQUIVALENCE and the place above it; named in one.
+!
+HROOM   SYN, 9000.0
+TABN    SYN, 499.0
+!
+KIND    MCELL
+UNAME   MCELL
+UTYPE   MCELL
+UDUM    MCELL
+ORDE    MCELL
+COME    MCELL
+EVE     MCELL
+DATE    MCELL
+SFE     MCELL
+GRPE    MCELL
+NREC    MCELL
+ENDED   MCELL
+BODY1   MCELL
+OPEN    MCELL
+WPTR    MCELL
+WEND    MCELL
+!
+PHASE   MPROC
+        MMOV, KMAIN, KIND
+        MMOV, KSMAIN, UNAME
+        MMOV, KMI, UTYPE
+        MSET, UDUM, NIL
+        MSET, ORDE, ORDT
+        MSET, COME, COMT
+        MSET, EVE, EVT
+        MSET, DATE, DATT
+        MSET, SFE, SFT
+        MSET, GRPE, GRPT
+        MSET, NREC, 0
+        MSET, ENDED, 0
+        MSET, BODY1, 0
+! ======== the first reading: the declarations
+PHA1    MCALL, RDREC
+        MIE, $3, 0, PHA5
+        LV, $7, $X3
+        MCALL, ATINT, E1($7)
+        SV, $3, ERCARD
+        MZE, ENDED, PHA2
+        MERR, 40
+PHA2    LV, $8, E3($7)
+        LV, $1, E0($8)
+        LV, $1, AV($1)
+        KVI, $1, 0
+        BXE, PHA3
+        KVI, $1, DECLE
+        BZXL, PHA3
+        KVI, $1, DECLB
+        BXL, PHA3
+        LV, $3, $X8
+        LV, $4, $X7
+        SIC, $15
+        B, 0($1)
+        MMOV, HP, HBASE
+        B, PHA4
+! an executable statement or a FORMAT: only seen to be there
+PHA3    MNZ, BODY1, PHA31
+        MMOV, ERCARD, BODY1
+PHA31   MMOV, HBASE, HP
+PHA4    LV, $3, NREC
+        V+I, $3, 1.0
+        SV, $3, NREC
+        B, PHA1
+PHA5    MNZ, ENDED, PHA6
+        MERR, 45
+PHA6    MCN, KIND, KBLOD, PHA7
+        MZE, BODY1, PHA7
+        MMOV, BODY1, ERCARD
+        MERR, 46
+! the names that DATA lists
+PHA7    LVI, $7, DATT
+PHA71   MBNL, $7, DATE, PHB
+        LV, $8, .32($7)
+        MCALL, DATNAM, E0($8)
+        V+I, $7, 1.0
+        B, PHA71
+! ======== the second reading: the statements
+PHB     MMOV, HP, HBASE
+        MCALL, BODYB
+        MCALL, REWND
+        MSET, OPEN, 1.0
+PHB1    MCALL, RDREC
+        MIE, $3, 0, PHC
+        LV, $7, $X3
+        MCALL, ATINT, E1($7)
+        SV, $3, ERCARD
+        LV, $8, E3($7)
+        LV, $9, E0($8)
+        LV, $1, AV($9)
+        KVI, $1, DECLB
+        BXL, PHB3
+        KVI, $1, DECLE
+        BZXL, PHB3
+! an END with a number is a CONTINUE
+        MBN, $9, KEND, PHB9
+        MCE, E2($7), K0, PHB9
+        MLIST, $8, KCONT
+        B, PHB4
+PHB3    MZE, OPEN, PHB4
+        MCALL, STFNC, $X8
+        MIE, $3, 0, PHB31
+        MMOV, HP, HBASE
+        B, PHB1
+PHB31   MBE, $9, KFORM, PHB4
+        MSET, OPEN, 0
+PHB4    MCALL, STMNT, $X8
+        LV, $8, $X3
+        MEMIT, KSTMT, E1($7), E2($7), $X8
+PHB9    MMOV, HBASE, HP
+        B, PHB1
+! ======== storage, then the tables before the statements
+PHC     MCALL, ALLOC
+        MCALL, INITD
+        MCALL, HEADB
+        MCALL, HEADR
+        MCALL, JOINF
+        MRET
+!
+! ======== the declarations: $3 the statement (OP ...), $4 the record
+DECLB   SYN, $
+DSUB    MPROC
+        MMOV, KSUBR, KIND
+        LV, $7, $X3
+        MCALL, FIRST
+        MMOV, E1($7), UNAME
+        MMOV, E2($7), UDUM
+        B, DSUB1
+DFUN    MPROC
+        MMOV, KFUNC, KIND
+        LV, $7, $X3
+        MCALL, FIRST
+        MMOV, E2($7), UNAME
+        MMOV, E3($7), UDUM
+        MCALL, SYM, UNAME
+        LV, $8, $X3
+        LV, $9, E1($7)
+        MBE, $9, KMI, DSUB1
+        SV, $9, NTYP($8)
+        MSET, NTYD($8), 1.0
+DSUB1   MITER, $8, UDUM, 0, DSUB9
+DSUB2   MCALL, NODE, 0($8)
+        MZE, NDUM($3), DSUB3
+        MERR, 42
+DSUB3   MSET, NDUM($3), 1.0
+        MCALL, SYM, 0($8)
+        MNEXT, $8, DSUB2
+DSUB9   MRET
+DBLK    MPROC
+        MMOV, KBLOD, KIND
+        MCALL, FIRST
+        MMOV, KSBLK, UNAME
+        MRET
+FIRST   MZE, NREC, RET15
+        MERR, 41
+! a FREQUENCY statement does nothing (p.20)
+DFRE    B, 0($15)
+! INTEGER REAL LOGICAL
+DTYP    MPROC
+        LV, $7, $X3
+        MITER, $8, $X7, 2, DTYP9
+DTYP1   MCALL, SYM, 0($8)
+        MMOV, E1($7), NTYP($3)
+        MSET, NTYD($3), 1.0
+        MNEXT, $8, DTYP1
+DTYP9   MRET
+DDIM    MPROC
+        MITER, $8, $X3, 1, DDIM9
+DDIM1   MCALL, DIMEN, 0($8)
+        MNEXT, $8, DDIM1
+DDIM9   MRET
+! COMMON (p.19)
+DCOM    MPROC
+        MITER, $8, $X3, 1, DCOM9
+DCOM1   LV, $9, 0($8)
+        MCALL, COMN, E0($9)
+        LV, $10, $X3
+        MITER, $11, $X9, 1, DCOM8
+DCOM2   LV, $9, 0($11)
+        MCALL, SYM, E0($9)
+        LV, $12, $X3
+        MZE, NDUM($12), DCOM3
+        MERR, 43
+DCOM3   MZE, NBLK($12), DCOM4
+        MERR, 44
+DCOM4   SV, $10, NBLK($12)
+        LV, $3, NLAS($10)
+        SV, $12, NLAS($10)
+        MIE, $3, 0, DCOM5
+        SV, $12, NMEM($3)
+        B, DCOM6
+DCOM5   SV, $12, NMEM($10)
+DCOM6   MCE, 0($9), KN1, DCOM7
+        MCALL, DIMEN, $X9
+DCOM7   MNEXT, $11, DCOM2
+DCOM8   MNEXT, $8, DCOM1
+DCOM9   MRET
+! COMN: the node of the COMMON block $3
+COMN    LVI, $4, COMT
+COMN1   KV, $4, COME
+        BZXL, COMN2
+        LV, $5, 0($4)
+        LV, $1, NNAM($5)
+        KV, $1, $X3
+        BXE, COMN3
+        V+I, $4, .32
+        B, COMN1
+COMN2   MPROC
+        LV, $7, $X3
+        MCALL, NEWNOD, $X7
+        MSET, NCOM($3), 1.0
+        LV, $4, COME
+        SV, $3, 0($4)
+        V+I, $4, .32
+        SV, $4, COME
+        MIL, $4, COMT+30.0, COMN4
+        MERR, 209
+COMN4   MRET
+COMN3   MRETL, $X5
+DEVI    MPROC
+        MITER, $8, $X3, 1, DEVI9
+DEVI1   LV, $9, EVE
+        MMOV, ERCARD, 0($9)
+        MMOV, 0($8), .32($9)
+        V+I, $9, 1.0
+        SV, $9, EVE
+        MIL, $9, EVT+200.0, DEVI2
+        MERR, 209
+DEVI2   LV, $9, 0($8)
+        MITER, $10, $X9, 0, DEVI4
+DEVI3   LV, $11, 0($10)
+        MCALL, NODE, E0($11)
+        MSET, NEV($3), 1.0
+        MNEXT, $10, DEVI3
+DEVI4   MNEXT, $8, DEVI1
+DEVI9   MRET
+DEXT    MPROC
+        MITER, $8, $X3, 1, DEXT9
+DEXT1   MCALL, NODE, 0($8)
+        MSET, NXTN($3), 1.0
+        MNEXT, $8, DEXT1
+DEXT9   MRET
+DDAT    MPROC
+        MITER, $8, $X3, 1, DDAT9
+DDAT1   LV, $9, DATE
+        MMOV, ERCARD, 0($9)
+        MMOV, 0($8), .32($9)
+        V+I, $9, 1.0
+        SV, $9, DATE
+        MIL, $9, DATT+300.0, DDAT2
+        MERR, 209
+DDAT2   MNEXT, $8, DDAT1
+DDAT9   MRET
+DEND    MSET, ENDED, 1.0
+        LV, $1, E2($4)
+        KV, $1, K0
+        BXE, RET15
+        MNZ, BODY1, RET15
+        MMOV, ERCARD, BODY1
+        B, 0($15)
+DECLE   SYN, $
+!
+! DIMEN: (NAME d1 ...): the dimensions of a name (p.18)
+DIMEN   MPROC
+        LV, $7, $X3
+        MCALL, SYM, E0($7)
+        LV, $8, $X3
+        MNEM, NDIM($8), DIME1
+        MERR, 47
+DIME1   MBEG
+        MITER, $9, $X7, 1, DIME8
+DIME2   LV, $10, 0($9)
+        MCALL, ISNUM, $X10
+        MIE, $3, 0, DIME3
+        MCALL, ATINT, $X10
+        MIN, $3, 0, DIME5
+        MERR, 49
+DIME3   MZE, NDUM($8), DIME4
+        MCALL, NODE, $X10
+        MNZ, NDUM($3), DIME5
+DIME4   MERR, 48
+DIME5   MPUSH, $X10
+        MNEXT, $9, DIME2
+DIME8   MEND
+        SV, $3, NDIM($8)
+        MRET
+!
+! ISNUM: is the atom $3 all digits?  0 if not
+ISNUM   LV, $1, $X3
+        V+I, $1, AT
+        LV, $2, $X1
+        V+, $2, AL($3)
+        KV, $1, $X2
+        BZXL, ISN0
+ISN1    L(BU,8), 0($1)
+        KI(BU,8), (8)140
+        BAL, ISN0
+        KI(BU,8), (8)162
+        BAH, ISN0
+        V+, $1, C8
+        KV, $1, $X2
+        BXL, ISN1
+        MRETL, KN1
+ISN0    MRETL, ZERO
+!
+! ======== nodes
+NODE    LV, $1, AP($3)
+        KVI, $1, 0
+        BXE, NODE1
+        MRETL, $X1
+NODE1   SV, $15, NDLK
+        LV, $5, $X3
+        MCALL, NEWNOD, $X5
+        SV, $3, AP($5)
+        LV, $15, NDLK
+        B, 0($15)
+! NEWNOD: a node for the atom $3, no more
+NEWNOD  LV, $4, $X3
+        LV, $3, APTR
+        LV, $2, $X3
+        LCI, $2, 15
+        L(BU,64), ZERO
+NEWN1   ST(BU,64)(V+I), 1.0($2)
+        CB, $2, NEWN1
+        SV, $2, APTR
+        SV, $4, NNAM($3)
+        MSET, NDIM($3), NIL
+        KVI, $2, HEAP-100.0
+        BXL, RET15
+        MERR, 202
+        CNOP
+NDLK    MCELL
+SYLK    MCELL
+KN1     XW, 1.0, 0, 0
+! SYM: the node of the name $3, put in the symbol table if it is not there
+SYM     SV, $15, SYLK
+        MCALL, NODE, $X3
+        LV, $15, SYLK
+        LV, $1, NIN($3)
+        KVI, $1, 0
+        BZXE, RET15
+        MSET, NIN($3), 1.0
+        MSET, NCLS($3), 0
+        MSET, NBLK($3), 0
+        MSET, NDIM($3), NIL
+        LV, $4, NNAM($3)
+        MCALL, IMPLI
+        SV, $4, NTYP($3)
+        LV, $4, ORDE
+        SV, $3, 0($4)
+        V+I, $4, .32
+        SV, $4, ORDE
+        LV, $15, SYLK
+        KVI, $4, ORDT+TABN
+        BXL, RET15
+        MERR, 209
+! IMPLI: the type of the name $4 by its first letter (p.5): I to N fixed point
+IMPLI   L(BU,8), AT($4)
+        LV, $4, KR
+        KI(BU,8), (8)75
+        BAL, IMPL9
+        KI(BU,8), (8)107
+        BAH, IMPL9
+        LV, $4, KI
+IMPL9   B, 0($15)
+!
+! ======== statement functions (p.16)
+! STFNC: is the statement $3 one?  Then it is kept, and $3 is not 0
+STFNC   MPROC
+        LV, $7, $X3
+        MCN, E0($7), KASGN, STF0
+        LV, $8, E1($7)
+        MATM, $8, STF0
+        MCN, E0($8), KREF, STF0
+        MCALL, NODE, E1($8)
+        LV, $9, $X3
+        MNEM, NDIM($9), STF1
+STF0    MRET, ZERO
+STF1    LV, $10, NTYP($9)
+        MNZ, NIN($9), STF2
+        LV, $4, NNAM($9)
+        MCALL, IMPLI
+        LV, $10, $X4
+! the dummies: (cell type) each, known by it while the expression is read
+STF2    MBEG
+        MITER, $11, $X8, 2, STF5
+STF3    LV, $12, 0($11)
+        MATM, $12, STF4
+STF50   MERR, 50
+STF4    MCALL, NODE, $X12
+        LV, $14, $X3
+        MNZ, NLOC($14), STF50
+        LV, $4, $X12
+        MCALL, IMPLI
+        SV, $4, STFT
+        MZE, NTYD($14), STF41
+        MMOV, NTYP($14), STFT
+STF41   MCALL, TXBEG
+        MCALL, TXATM, NNAM($9)
+        MCALL, TXCHR, KKPT
+        MCALL, TXATM, $X12
+        MCALL, TXEND
+        SV, $3, STFC
+        MLIST, $3, STFC, STFT
+        SV, $3, NLOC($14)
+        MPUSH, $X3
+        MNEXT, $11, STF3
+STF5    MEND
+        LV, $11, $X3
+        MCALL, ARITH, E2($7)
+        LV, $12, $X3
+        MITER, $14, $X8, 2, STF7
+STF6    MCALL, NODE, 0($14)
+        MSET, NLOC($3), 0
+        MNEXT, $14, STF6
+STF7    MCALL, ASSIBL, $X10, $X12
+        MNZ, NSF($9), STF8
+        LV, $4, SFE
+        SV, $9, 0($4)
+        V+I, $4, .32
+        SV, $4, SFE
+        MIL, $4, SFT+100.0, STF8
+        MERR, 209
+STF8    MLIST, $3, $X10, $X11, $X12
+        SV, $3, NSF($9)
+! the name is no variable
+        MZE, NIN($9), STF99
+        MSET, NIN($9), 0
+        LVI, $3, ORDT
+STF9    LV, $4, 0($3)
+        V+I, $3, .32
+        KV, $4, $X9
+        BZXE, STF9
+        LVI, $4, 0
+        SV, $4, -.32($3)
+STF99   MRET, KN1
+        CNOP
+STFC    MCELL
+STFT    MCELL
+KKPT    XW, CHPT, 0, 0
+!
+! ======== expressions
+! TYPEOF: the type of the typed expression $3.  The second value of its first atom:
+! 1 L, 2 H, 3 P (a procedure), none the item after it
+TYPEOF  LV, $1, E0($3)
+        LV, $1, AW($1)
+        KVI, $1, 0
+        BZXE, TYP1
+        MRETL, E1($3)
+TYP1    KVI, $1, 2.0
+        BXL, TYPL
+        BXE, TYPH
+        MRETL, KP
+TYPL    MRETL, KL
+TYPH    MRETL, KH
+! NUMER: is the type $3 I or R?  $1 is 0 if so
+NUMER   LVI, $1, 0
+        KV, $3, KI
+        BXE, RET15
+        KV, $3, KR
+        BXE, RET15
+        LVI, $1, 1.0
+        B, 0($15)
+!
+! ARITH: the expression $3 typed
+ARITH   MPROC
+        LV, $7, $X3
+        MLST, $7, ARI5
+        MCALL, NODE, $X7
+        LV, $8, $X3
+        LV, $9, NLOC($8)
+        MIE, $9, 0, ARI1
+        MZE, NXTN($8), ARI11
+        MERR, 52
+ARI11   MLIST, $3, KVV, E1($9), E0($9)
+        MRET
+ARI1    MCALL, SYM, $X7
+        MNEM, NDIM($8), ARI2
+        MERR, 51
+ARI2    MNZ, NXTN($8), ARI52
+        LV, $3, NCLS($8)
+        MBE, $3, KPROC, ARI52
+        MBE, $3, KDPRO, ARI52
+        MIN, $3, 0, ARI4
+        LV, $3, KSCAL
+        MZE, NDUM($8), ARI3
+        LV, $3, KDSCA
+ARI3    SV, $3, NCLS($8)
+ARI4    MLIST, $3, KVV, NTYP($8), $X7
+        MRET
+ARI52   MERR, 52
+ARI5    MDISP, E0($7)
+XCON    LV, $8, E0($7)
+        MLIST, $3, KCC, $X8, E1($7)
+        MRET
+XHOL    MLIST, $3, KHH, E1($7)
+        MRET
+XREF    MCALL, REFER, $X7
+        MRET
+XNEG    MCALL, ARITH, E1($7)
+        LV, $8, $X3
+        MCALL, TYPEOF, $X8
+        LV, $9, $X3
+        MCALL, NUMER, $X9
+        MZE, $X1, XNEG1
+        MERR, 53
+XNEG1   MLIST, $3, KNEGL, $X9, $X8
+        MRET
+! + - * / **
+XOP     MCALL, XTWO
+        MIE, $6, 0, XOP1
+        MERR, 54
+XOP1    MCN, E0($7), KPOW, XOP2
+        MBN, $10, KI, XOP3
+        MBN, $11, KR, XOP3
+        MERR, 55
+XOP2    MBE, $10, $X11, XOP3
+        MERR, 56
+XOP3    LV, $12, E0($7)
+        MLIST, $3, KOP, $X10, $X12, $X8, $X9
+        MRET
+XREL    MCALL, XTWO
+        MIN, $6, 0, XREL1
+        MBE, $10, $X11, XREL2
+XREL1   MERR, 57
+XREL2   LV, $12, E0($7)
+        MLIST, $3, KREL, $X10, $X12, $X8, $X9
+        MRET
+XNOT    MCALL, ARITH, E1($7)
+        LV, $8, $X3
+        MCALL, TYPEOF, $X8
+        MBN, $3, KL, XLO58
+        MLIST, $3, KNOTL, $X8
+        MRET
+XAND    LV, $12, KANDL
+        B, XLOG
+XOR     LV, $12, KORL
+XLOG    MCALL, XTWO
+        MBN, $10, KL, XLO58
+        MBN, $11, KL, XLO58
+        MLIST, $3, $X12, $X8, $X9
+        MRET
+XLO58   MERR, 58
+! XTWO: the two operands of $7 to $8 and $9, their types to $10 and $11; $6 is 0 if
+! both are arithmetic.  Not a procedure: it answers in its caller's registers
+XTWO    SV, $15, 0($13)
+        V+I, $13, 1.0
+        MCALL, ARITH, E1($7)
+        LV, $8, $X3
+        MCALL, ARITH, E2($7)
+        LV, $9, $X3
+        MCALL, TYPEOF, $X8
+        LV, $10, $X3
+        MCALL, NUMER, $X10
+        LV, $6, $X1
+        MCALL, TYPEOF, $X9
+        LV, $11, $X3
+        MCALL, NUMER, $X11
+        V+, $6, $X1
+        V-I, $13, 1.0
+        LV, $15, 0($13)
+        B, 0($15)
+!
+! ARRCL, PROCL: the class of the node $3, an array or a procedure
+ARRCL   LV, $4, KARRA
+        LV, $1, NDUM($3)
+        KVI, $1, 0
+        BXE, ARRC1
+        LV, $4, KDARR
+ARRC1   SV, $4, NCLS($3)
+        B, 0($15)
+PROCL   LV, $4, KPROC
+        LV, $1, NDUM($3)
+        KVI, $1, 0
+        BXE, PROC1
+        LV, $4, KDPRO
+PROC1   SV, $4, NCLS($3)
+        B, 0($15)
+!
+! REFER: (REF NAME a ...), an element, a statement function, a built-in function of
+! p.15 Fig. 2 or a closed one
+REFER   MPROC
+        LV, $7, $X3
+        LV, $8, E1($7)
+        MCALL, NODE, $X8
+        LV, $9, $X3
+        LV, $10, 0($7)
+        V-I, $10, 2.0
+        MNZ, NLOC($9), REF2
+        MZE, NIN($9), REF2
+        MNEM, NDIM($9), REF2
+! an element
+        LV, $3, NDIM($9)
+        MCE, 0($3), $X10, REF1
+        MERR, 59
+REF1    MBEG
+        MPUSH, KEE
+        MPUSH, NTYP($9)
+        MPUSH, $X8
+        LVI, $12, 0
+        MITER, $11, $X7, 2, REF12
+REF11   MCALL, ARITH, 0($11)
+        LV, $14, $X3
+        MPUSH, $X14
+        MCALL, TYPEOF, $X14
+        MBE, $3, KI, REF111
+        LVI, $12, 1.0
+REF111  MNEXT, $11, REF11
+REF12   MIE, $12, 0, REF13
+        MERR, 60
+REF13   MCALL, ARRCL, $X9
+        MEND
+        MRET
+REF2    LV, $12, NSF($9)
+        MIE, $12, 0, REF3
+! a statement function
+        LV, $3, E1($12)
+        MCE, 0($3), $X10, REF21
+        MERR, 61
+REF21   MBEG
+        MPUSH, KSS
+        MPUSH, E0($12)
+        MPUSH, $X8
+        LV, $12, E1($12)
+        V+I, $12, .32
+        MITER, $11, $X7, 2, REF24
+REF22   MCALL, ARGUM, 0($11)
+        LV, $14, $X3
+        MPUSH, $X14
+        MCALL, TYPEOF, $X14
+        MBE, $3, KH, REF23
+        LV, $4, 0($12)
+        MBE, $3, E1($4), REF23
+        MERR, 62
+REF23   V+I, $12, .32
+        MNEXT, $11, REF22
+REF24   MEND
+        MRET
+REF3    LV, $12, AW($8)
+        MIE, $12, 0, REF5
+        MIH, $12, 10.0, REF5
+        MNZ, NXTN($9), REF5
+        MNZ, NDUM($9), REF5
+! a built-in function: its mode in FIG2
+        V+I, $12, FIG2-1.0
+        LV, $12, 0($12)
+        MBL, $10, 1.0($12), REF63
+        MBNH, $10, 1.32($12), REF31
+REF63   MERR, 63
+REF31   MBEG
+        MPUSH, KBB
+        MPUSH, .32($12)
+        MPUSH, $X8
+        MITER, $11, $X7, 2, REF63
+REF32   MCALL, ARITH, 0($11)
+        LV, $14, $X3
+        MCALL, TYPEOF, $X14
+        MBE, $3, 0($12), REF35
+        MBN, $3, KI, REF64
+        MCN, 0($12), KR, REF64
+        MLIST, $14, KBB, KR, KFLOA, $X14
+        B, REF35
+REF64   MERR, 64
+REF35   MPUSH, $X14
+        MNEXT, $11, REF32
+        MEND
+        MRET
+! a closed function
+REF5    MCALL, SYM, $X8
+        MBE, $8, UNAME, REF65
+        MNZ, NDUM($9), REF6
+        LV, $3, NCLS($9)
+        MBE, $3, KSCAL, REF65
+        MBN, $3, KDSCA, REF6
+REF65   MERR, 65
+REF6    MCALL, PROCL, $X9
+        MBEG
+        MPUSH, KFF
+        MPUSH, NTYP($9)
+        MPUSH, $X8
+        MITER, $11, $X7, 2, REF7
+REF61   MCALL, ARGUM, 0($11)
+        MPUSH, $X3
+        MNEXT, $11, REF61
+REF7    MEND
+        MRET
+        CNOP
+! Fig. 2's modes: argument, result, least and most arguments
+FIG2    XW, FG1, 0, 0
+        XW, FG2, 0, 0
+        XW, FG3, 0, 0
+        XW, FG4, 0, 0
+        XW, FG5, 0, 0
+        XW, FG6, 0, 0
+        XW, FG7, 0, 0
+        XW, FG8, 0, 0
+        XW, FG9, 0, 0
+        XW, FG10, 0, 0
+!
+! ARGUM (p.17): a constant, a variable, an expression, nH text, an array, or a
+! subprogram named in an EXTERNAL statement
+ARGUM   MPROC
+        LV, $7, $X3
+        MLST, $7, ARG9
+        MCALL, NODE, $X7
+        LV, $8, $X3
+        MNZ, NLOC($8), ARG9
+        MCALL, SYM, $X7
+        MZE, NXTN($8), ARG1
+        MCALL, PROCL, $X8
+        B, ARG3
+ARG1    LV, $3, NCLS($8)
+        MBE, $3, KPROC, ARG2
+        MBN, $3, KDPRO, ARG4
+ARG2    MNZ, NDUM($8), ARG3
+        MERR, 66
+ARG3    MLIST, $3, KPP, $X7
+        MRET
+ARG4    MNEM, NDIM($8), ARG9
+        MCALL, ARRCL, $X8
+        MLIST, $3, KAA, NTYP($8), $X7
+        MRET
+ARG9    MCALL, ARITH, $X7
+        MRET
+!
+! ASSIBL: may the expression $4 be assigned to the type $3 (p.7)?
+ASSIBL  MPROC
+        LV, $7, $X3
+        MCALL, TYPEOF, $X4
+        MBE, $3, KP, ASS67
+        MBE, $3, KL, ASS1
+        MBE, $7, KL, ASS67
+        MRET
+ASS1    MBE, $7, KL, ASS2
+ASS67   MERR, 67
+ASS2    MRET
+!
+! SCALI: a DO index or parameter, a GO TO variable, a unit
+SCALI   MPROC
+        MCALL, ARITH, $X3
+        LV, $4, E0($3)
+        MBE, $4, KVV, SCA1
+        MBN, $4, KCC, SCA68
+SCA1    MCE, E1($3), KI, SCA2
+SCA68   MERR, 68
+SCA2    MRET
+!
+! LISTED: an item of an input-output list
+LISTED  MPROC
+        LV, $7, $X3
+        MATM, $7, LSD5
+        LV, $8, E0($7)
+        MBN, $8, KDO, LSD3
+        MBEG
+        MITER, $9, E1($7), 0, LSD2
+LSD1    MCALL, LISTED, 0($9)
+        MPUSH, $X3
+        MNEXT, $9, LSD1
+LSD2    MEND
+        LV, $9, $X3
+        MCALL, SCALI, E2($7)
+        LV, $10, $X3
+        MCALL, SCALI, E3($7)
+        LV, $11, $X3
+        MCALL, SCALI, E4($7)
+        LV, $12, $X3
+        MCALL, SCALI, E5($7)
+        LV, $14, $X3
+        MLIST, $3, KDO, $X9, $X10, $X11, $X12, $X14
+        MRET
+LSD3    MBN, $8, KLIST, LSD6
+        MBEG
+        MPUSH, KLIST
+        MITER, $9, $X7, 1, LSD42
+LSD41   MCALL, LISTED, 0($9)
+        MPUSH, $X3
+        MNEXT, $9, LSD41
+LSD42   MEND
+        MRET
+LSD5    MCALL, SYM, $X7
+        LV, $8, $X3
+        MNEM, NDIM($8), LSD6
+        MCALL, ARRCL, $X8
+        MLIST, $3, KAA, NTYP($8), $X7
+        MRET
+LSD6    MCALL, ARITH, $X7
+        LV, $4, E0($3)
+        MBE, $4, KVV, LSD9
+        MBE, $4, KEE, LSD9
+        MERR, 69
+LSD9    MRET
+!
+! ======== the executable statements
+STMNT   MPROC
+        LV, $7, $X3
+        LV, $8, E0($7)
+        MDISP, $8
+SSAME   MRET, $X7
+SASG    MCALL, ARITH, E1($7)
+        LV, $8, $X3
+        LV, $4, E0($8)
+        MBE, $4, KVV, SASG1
+        MBE, $4, KEE, SASG1
+        MERR, 71
+SASG1   MCALL, ARITH, E2($7)
+        LV, $9, $X3
+        MCALL, ASSIBL, E1($8), $X9
+        MLIST, $3, KASGN, $X8, $X9
+        MRET
+SAIF    MCALL, ARITH, E1($7)
+        LV, $8, $X3
+        MCALL, TYPEOF, $X8
+        MCALL, NUMER, $X3
+        MZE, $X1, SAIF1
+        MERR, 72
+SAIF1   MLIST, $3, KAIF, $X8, E2($7), E3($7), E4($7)
+        MRET
+SLIF    MCALL, ARITH, E1($7)
+        LV, $8, $X3
+        MCALL, TYPEOF, $X8
+        MBE, $3, KL, SLIF1
+        MERR, 73
+SLIF1   MCALL, STMNT, E2($7)
+        LV, $9, $X3
+        MLIST, $3, KLIF, $X8, $X9
+        MRET
+SGO     MCALL, SCALI, E1($7)
+        LV, $9, $X3
+        MLIST, $3, $X8, $X9, E2($7)
+        MRET
+SASN    MCALL, SCALI, E2($7)
+        LV, $9, $X3
+        MLIST, $3, $X8, E1($7), $X9
+        MRET
+SDO     MCALL, SCALI, E2($7)
+        LV, $8, $X3
+        MCALL, SCALI, E3($7)
+        LV, $9, $X3
+        MCALL, SCALI, E4($7)
+        LV, $10, $X3
+        MCALL, SCALI, E5($7)
+        LV, $11, $X3
+        MLIST, $3, KDO, E1($7), $X8, $X9, $X10, $X11
+        MRET
+SIO     LV, $9, E1($7)
+        MATM, $9, SIO1
+        MCE, E0($9), KSYS, SIO2
+SIO1    MCALL, SCALI, $X9
+        LV, $9, $X3
+SIO2    LV, $10, E2($7)
+        MLST, $10, SIO3
+        MCALL, SYM, $X10
+        LV, $11, $X3
+        MNEM, NDIM($11), SIO70
+        MCALL, ARRCL, $X11
+        LV, $12, $X10
+        MLIST, $10, KAA, NTYP($11), $X12
+SIO3    MBEG
+        MITER, $11, E3($7), 0, SIO5
+SIO4    MCALL, LISTED, 0($11)
+        MPUSH, $X3
+        MNEXT, $11, SIO4
+SIO5    MEND
+        LV, $11, $X3
+        MLIST, $3, $X8, $X9, $X10, $X11
+        MRET
+SIO70   MERR, 70
+SREW    MCALL, SCALI, E1($7)
+        LV, $9, $X3
+        MLIST, $3, $X8, $X9
+        MRET
+SCAL    MCALL, SYM, E1($7)
+        LV, $9, $X3
+        MNEM, NDIM($9), SCAL1
+        B, SCA74
+SCAL1   MNZ, NDUM($9), SCAL2
+        LV, $3, NCLS($9)
+        MBE, $3, KSCAL, SCA74
+        MBN, $3, KDSCA, SCAL2
+SCA74   MERR, 74
+SCAL2   MCALL, PROCL, $X9
+        MBEG
+        MITER, $11, E2($7), 0, SCAL4
+SCAL3   MCALL, ARGUM, 0($11)
+        MPUSH, $X3
+        MNEXT, $11, SCAL3
+SCAL4   MEND
+        LV, $11, $X3
+        MLIST, $3, KCALL, E1($7), $X11
+        MRET
+!
+! ======== storage (pp.18-20, 32)
+! SIZEOF: the words of the node $3
+SIZEOF  MPROC
+        LVI, $8, 1.0
+        MITER, $7, NDIM($3), 0, SIZ9
+SIZ1    MCALL, ATINT, 0($7)
+        MCALL, IMUL, $X3, $X8
+        LV, $8, $X3
+        MNEXT, $7, SIZ1
+SIZ9    MRET, $X8
+!
+! FIND: the root of the node $3, and in $4 the place above it
+FIND    LVI, $4, 0
+FIN1    LV, $1, NPAR($3)
+        KVI, $1, 0
+        BXE, RET15
+        V+, $4, NPAO($3)
+        LV, $3, $X1
+        B, FIN1
+!
+! ELEM: the place in the array $3 of the element whose subscripts are the list $4 of
+! integers, by columns (p.32)
+ELEM    MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MCN, 0($8), KN1, ELE1
+        LV, $3, E0($8)
+        V-I, $3, 1.0
+        MRET
+ELE1    LV, $9, NDIM($7)
+        LV, $1, 0($9)
+        KV, $1, 0($8)
+        BXE, ELE2
+        MERR, 80
+ELE2    LVI, $10, 0
+        LVI, $11, 1.0
+        MITER, $12, $X8, 0, ELE9
+        V+I, $9, .32
+ELE3    LV, $3, 0($12)
+        V-I, $3, 1.0
+        MCALL, SMUL, $X3, $X11
+        V+, $10, $X3
+        MCALL, ATINT, 0($9)
+        MCALL, IMUL, $X3, $X11
+        LV, $11, $X3
+        V+I, $9, .32
+        MNEXT, $12, ELE3
+ELE9    MRET, $X10
+!
+! the next node of the symbol table, $7 its place, or to ALN0 at the end
+ALLOC   MPROC
+! a: the classes still open
+        LVI, $7, ORDT
+ALA1    MBNL, $7, ORDE, ALB
+        LV, $8, 0($7)
+        V+I, $7, .32
+        MIE, $8, 0, ALA1
+        MNZ, NCLS($8), ALA1
+        MNEM, NDIM($8), ALA2
+        MCALL, ARRCL, $X8
+        B, ALA1
+ALA2    MZE, NXTN($8), ALA3
+        MMOV, KPROC, NCLS($8)
+        B, ALA1
+ALA3    MZE, NDUM($8), ALA4
+        MMOV, KDSCA, NCLS($8)
+        B, ALA1
+ALA4    MNZ, NBLK($8), ALA5
+        MCE, NNAM($8), UNAME, ALA5
+        MZE, NEV($8), ALA1
+ALA5    MMOV, KSCAL, NCLS($8)
+        B, ALA1
+! b: the COMMON blocks' members
+ALB     LVI, $7, COMT
+ALB1    MBNL, $7, COME, ALC
+        LV, $8, 0($7)
+        LVI, $9, 0
+        LV, $10, NMEM($8)
+ALB2    MIE, $10, 0, ALB9
+        SV, $8, NPAR($10)
+        SV, $9, NPAO($10)
+        MITER, $11, NDIM($10), 0, ALB4
+ALB3    MCALL, ISNUM, 0($11)
+        MIN, $3, 0, ALB31
+        MERR, 75
+ALB31   MNEXT, $11, ALB3
+ALB4    MCALL, SIZEOF, $X10
+        V+, $9, $X3
+        LV, $10, NMEM($10)
+        B, ALB2
+ALB9    SV, $9, NSIZ($8)
+        V+I, $7, .32
+        B, ALB1
+! c: the EQUIVALENCE sets
+ALC     LVI, $7, EVT
+ALC1    MBNL, $7, EVE, ALD
+        MMOV, 0($7), ERCARD
+        LVI, $11, 0
+        MITER, $8, .32($7), 0, ALC9
+ALC2    LV, $9, 0($8)
+        MCALL, NODE, E0($9)
+        LV, $10, $X3
+        MNZ, NIN($10), ALC3
+        MCALL, SYM, E0($9)
+        MMOV, KSCAL, NCLS($10)
+ALC3    MZE, NDUM($10), ALC4
+        MERR, 76
+ALC4    MNZ, NCLS($10), ALC5
+        MMOV, KSCAL, NCLS($10)
+ALC5    LVI, $14, 0
+        MCE, 0($9), KN1, ALC6
+        MBEG
+        MITER, $12, $X9, 1, ALC6
+ALC51   MCALL, ATINT, 0($12)
+        MPUSH, $X3
+        MNEXT, $12, ALC51
+        MEND
+        LV, $14, $X3
+        MCALL, ELEM, $X10, $X14
+        LV, $14, $X3
+ALC6    MCALL, FIND, $X10
+        LV, $9, $X3
+        V+, $14, $X4
+! $9 the root, $14 the place; ALR and ALO those of the first
+        MIN, $11, 0, ALC7
+        LVI, $11, 1.0
+ALC61   SV, $9, ALR
+        SV, $14, ALO
+        B, ALC8
+ALC7    MCN, ALR, $X9, ALC71
+        MCE, ALO, $X14, ALC8
+        MERR, 77
+ALC71   LV, $10, ALR
+        MZE, NCOM($9), ALC72
+        MZE, NCOM($10), ALC73
+        MERR, 78
+ALC73   SV, $9, NPAR($10)
+        LV, $3, $X14
+        MSUB, $3, ALO
+        SV, $3, NPAO($10)
+        B, ALC61
+ALC72   SV, $10, NPAR($9)
+        LV, $3, ALO
+        MSUB, $3, $X14
+        SV, $3, NPAO($9)
+ALC8    MNEXT, $8, ALC2
+ALC9    V+I, $7, 1.0
+        B, ALC1
+! d: one block to a class: every variable's root, and how far each block reaches
+ALD     LVI, $7, ORDT
+ALD1    MBNL, $7, ORDE, ALE
+        MCALL, STORED
+        MIE, $8, 0, ALD1
+        MCALL, FIND, $X8
+        LV, $9, $X3
+        LV, $10, $X4
+        SV, $9, NROT($8)
+        SV, $10, NRO($8)
+        MNZ, NCOM($9), ALD3
+        MNZ, NENF($9), ALD3
+        MSET, NENF($9), 1.0
+        LV, $4, GRPE
+        SV, $9, 0($4)
+        V+I, $4, .32
+        SV, $4, GRPE
+        SV, $10, NLO($9)
+        SV, $10, NHI($9)
+ALD3    MBNL, $10, NLO($9), ALD4
+        SV, $10, NLO($9)
+ALD4    MCALL, SIZEOF, $X8
+        V+, $3, $X10
+        MBNH, $3, NHI($9), ALD1
+        SV, $3, NHI($9)
+        B, ALD1
+! e: their labels
+ALE     LVI, $7, COMT
+        LVI, $9, 0
+ALE1    MBNL, $7, COME, ALE4
+        LV, $8, 0($7)
+        LVI, $1, 0
+        KV, $1, NLO($8)
+        BZXH, ALE2
+        MERR, 79
+ALE2    MCALL, TXBEG
+        MCALL, TXATM, KCM
+        MCALL, TXNUM5, $X9
+        MCALL, TXEND
+        SV, $3, NLAB($8)
+        LV, $3, NHI($8)
+        MBNH, $3, NSIZ($8), ALE3
+        SV, $3, NSIZ($8)
+ALE3    V+I, $9, 1.0
+        V+I, $7, .32
+        B, ALE1
+ALE4    LVI, $7, ORDT
+ALE5    MBNL, $7, ORDE, ALF
+        MCALL, STORED
+        MIE, $8, 0, ALE5
+        LV, $9, NROT($8)
+        MNZ, NLAB($9), ALE7
+        MCN, NRO($8), NLO($9), ALE5
+        LV, $3, NNAM($8)
+        MBN, $3, UNAME, ALE6
+        LV, $3, KRESU
+ALE6    SV, $3, NLAB($9)
+        LV, $3, NHI($9)
+        MSUB, $3, NLO($9)
+        SV, $3, NSIZ($9)
+ALE7    B, ALE5
+! f: each variable's place
+ALF     LVI, $7, ORDT
+ALF1    MBNL, $7, ORDE, ALF9
+        LV, $8, 0($7)
+        V+I, $7, .32
+        MIE, $8, 0, ALF1
+        MZE, NCLS($8), ALF1
+        LV, $9, NROT($8)
+        MIE, $9, 0, ALF3
+        MMOV, NLAB($9), NBAS($8)
+        LV, $3, NRO($8)
+        MNZ, NCOM($9), ALF2
+        MSUB, $3, NLO($9)
+ALF2    SV, $3, NOFF($8)
+        B, ALF1
+ALF3    MMOV, NNAM($8), NBAS($8)
+        B, ALF1
+ALF9    MRET
+        CNOP
+ALR     MCELL
+ALO     MCELL
+! STORED: the node at $7 to $8 if it is a variable of the program, else 0; $7 the next
+STORED  LV, $8, 0($7)
+        V+I, $7, .32
+        KVI, $8, 0
+        BXE, RET15
+        LV, $1, NCLS($8)
+        KV, $1, KSCAL
+        BXE, RET15
+        KV, $1, KARRA
+        BXE, RET15
+        LVI, $8, 0
+        B, 0($15)
+!
+! ======== DATA (pp.20-21)
+! DATNAM: the names of the list $3 are put in the symbol table before anything else
+DATNAM  MPROC
+        MITER, $7, $X3, 0, DTN9
+DTN1    LV, $8, 0($7)
+        MLST, $8, DTN3
+        MCALL, SYM, $X8
+        MNZ, NCLS($3), DTN8
+        LV, $4, KSCAL
+        MNEM, NDIM($3), DTN2
+        LV, $4, KARRA
+DTN2    SV, $4, NCLS($3)
+        B, DTN8
+DTN3    MCN, E0($8), KREF, DTN4
+        MCALL, SYM, E1($8)
+        B, DTN8
+DTN4    MCN, E0($8), KDO, DTN5
+        MCALL, DATNAM, E1($8)
+        B, DTN8
+! (LIST a b ...)
+DTN5    MITER, $9, $X8, 1, DTN8
+DTN6    MLIST, $3, 0($9)
+        MCALL, DATNAM, $X3
+        MNEXT, $9, DTN6
+DTN8    MNEXT, $7, DTN1
+DTN9    MRET
+!
+INITD   MPROC
+        LVI, $7, DATT
+IND1D   MBNL, $7, DATE, IND9D
+        MMOV, 0($7), ERCARD
+        LV, $8, .32($7)
+! the values to the room behind the lists, a word each
+        LV, $3, HP
+        V+I, $3, 1.0
+        SV, $3, INW
+        LV, $9, INW
+        LI(BU,8), 0
+        ST(BU,6), INW+.18
+        LV, $9, INW
+        SV, $9, WPTR
+        MITER, $10, E1($8), 0, IND5
+IND2D   LV, $11, 0($10)
+        MCALL, ATINT, E0($11)
+        LV, $12, $X3
+        LV, $3, E1($11)
+        LV, $14, $X9
+        MBE, $3, KH, INIH
+        MBE, $3, KI, INII
+        MBE, $3, KR, INIR
+        L(BU,64), ZERO
+        ST(BU,64), NUMW
+        MCN, E2($11), K1, INIW
+        LI(BU,1), 1
+        ST(BU,1), NUMW+.59
+        B, INIW
+INII    MCALL, INTW, E2($11)
+        B, INIW
+INIR    MCALL, REALW, E2($11)
+INIW    L(BU,64), NUMW
+        ST(BU,64), 0($9)
+        V+I, $9, 1.0
+        B, IND3D
+INIH    MCALL, TEXTW, E2($11), $X9
+        LV, $9, $X4
+! $14 up to $9 is one value; $12 of them are wanted
+IND3D   LV, $11, $X9
+        MIN, $12, 0, IND30
+        LV, $9, $X14
+        B, IND4
+IND30   V-I, $12, 1.0
+        MINH, $12, 0, IND4
+        LV, $4, $X14
+IND31   L(BU,64), 0($4)
+        ST(BU,64), 0($9)
+        V+I, $4, 1.0
+        V+I, $9, 1.0
+        MIH, $9, HEAPE-20.0, IND203
+        MBL, $4, $X11, IND31
+        B, IND30
+IND4    MNEXT, $10, IND2D
+IND5    SV, $9, WEND
+        SV, $9, HP
+! the places, as the list names them
+        MITER, $10, E0($8), 0, IND8
+IND6    MCALL, PLACE, 0($10)
+        MNEXT, $10, IND6
+IND8    MMOV, HBASE, HP
+        V+I, $7, 1.0
+        B, IND1D
+IND203  MERR, 203
+IND9D   MRET
+        CNOP
+INW     MCELL
+!
+! DSYM: the node of the name $3, a variable of the program
+DSYM    MPROC
+        MCALL, NODE, $X3
+        MZE, NIN($3), DSY83
+        LV, $4, NCLS($3)
+        MBE, $4, KSCAL, DSY1
+        MBE, $4, KARRA, DSY1
+DSY83   MERR, 83
+DSY1    MRET
+!
+! PLACE: the next words go to the places of the list item $3
+PLACE   MPROC
+        LV, $7, $X3
+        MLST, $7, PLA2
+        MCALL, DSYM, $X7
+        LV, $8, $X3
+        MNEM, NDIM($8), PLA1
+        MERR, 82
+PLA1    MCALL, STORE, $X8, ZERO
+        MRET
+PLA2    MCN, E0($7), KLIST, PLA4
+        MITER, $8, $X7, 1, PLA39
+PLA3    MCALL, PLACE, 0($8)
+        MNEXT, $8, PLA3
+PLA39   MRET
+PLA4    MCN, E0($7), KDO, PLA6
+        MCALL, DVAL, E3($7)
+        LV, $9, $X3
+        MCALL, DVAL, E4($7)
+        LV, $10, $X3
+        MCALL, DVAL, E5($7)
+        LV, $11, $X3
+        MCALL, NODE, E2($7)
+        LV, $12, $X3
+        LV, $14, NENV($12)
+        MPUSH, NENF($12)
+PLA41   SV, $9, NENV($12)
+        MSET, NENF($12), 2.0
+        MITER, $8, E1($7), 0, PLA43
+PLA42   MCALL, PLACE, 0($8)
+        MSET, NENF($12), 2.0
+        MNEXT, $8, PLA42
+PLA43   V+, $9, $X11
+        MBNH, $9, $X10, PLA41
+        SV, $14, NENV($12)
+        LV, $3, BSP
+        V-I, $3, .32
+        SV, $3, BSP
+        MMOV, 0($3), NENF($12)
+        MRET
+! an element
+PLA6    MCALL, DSYM, E1($7)
+        LV, $8, $X3
+        MBEG
+        MITER, $9, $X7, 2, PLA8
+PLA7    MCALL, DVAL, 0($9)
+        MPUSH, $X3
+        MNEXT, $9, PLA7
+PLA8    MEND
+        LV, $9, $X3
+        LV, $4, NDIM($8)
+        MCE, 0($4), 0($9), PLA9
+        MERR, 80
+PLA9    MCALL, ELEM, $X8, $X9
+        LV, $9, $X3
+        MCALL, STORE, $X8, $X9
+        MRET
+!
+! DVAL: the integer value of the subscript or parameter $3
+DVAL    MPROC
+        LV, $7, $X3
+        MLST, $7, DVA2
+        MCALL, NODE, $X7
+        MCE, NENF($3), KN2, DVA1
+        MERR, 84
+DVA1    MRET, NENV($3)
+DVA2    LV, $8, E0($7)
+        MBN, $8, KI, DVA3
+        MCALL, ATINT, E1($7)
+        MRET
+DVA3    MCALL, DVAL, E1($7)
+        LV, $9, $X3
+        MCALL, DVAL, E2($7)
+        MBE, $8, KPL, DVA4
+        MBE, $8, KMI, DVA5
+        MBE, $8, KST, DVA6
+        B, ERR207
+DVA4    V+, $3, $X9
+        MRET
+DVA5    MSUB, $9, $X3
+        MRET, $X9
+DVA6    LV, $10, $X3
+        MCALL, SMUL, $X9, $X10
+        MRET
+        CNOP
+KN2     XW, 2.0, 0, 0
+!
+! STORE: the next word, if one is left (p.20), to the place $4 of the node $3.  A
+! block's words are a chain in the order of their places: the next, the place,
+! the word
+STORE   MCE, WPTR, WEND, RET15
+        MPROC
+        LV, $7, NROT($3)
+        V+, $4, NOFF($3)
+        LV, $8, $X4
+        MCN, NNAM($7), KBLNK, STO1
+        MZE, NCOM($7), STO1
+        MERR, 81
+STO1    LV, $3, NINL($7)
+        MIE, $3, 0, STO2
+        MBNL, $8, .32($3), STO3
+STO2    LV, $3, $X7
+        V+I, $3, NINI
+        MZE, 0($3), STO5
+        LV, $4, 0($3)
+        MBL, $8, .32($4), STO5
+        LV, $3, $X4
+! $3 is not after the place: go on while the next is not either
+STO3    LV, $4, 0($3)
+        MIE, $4, 0, STO4
+        MBL, $8, .32($4), STO4
+        LV, $3, $X4
+        B, STO3
+STO4    MCN, .32($3), $X8, STO5
+        LV, $9, $X3
+        B, STO6
+STO5    LV, $9, APTR
+        L(BU,64), ZERO
+        ST(BU,64), 0($9)
+        MMOV, 0($3), 0($9)
+        SV, $9, 0($3)
+        SV, $8, .32($9)
+        LV, $4, $X9
+        V+I, $4, 2.0
+        SV, $4, APTR
+        MIL, $4, HEAP-100.0, STO6
+        MERR, 202
+STO6    LV, $4, WPTR
+        L(BU,64), 0($4)
+        ST(BU,64), 1.0($9)
+        V+I, $4, 1.0
+        SV, $4, WPTR
+        SV, $9, NINL($7)
+        MRET
+!
+! ======== the tables
+HEADR   MPROC
+        MCN, KIND, KFUNC, HEA1
+        MCALL, NODE, UNAME
+        MMOV, NTYP($3), UTYPE
+HEA1    MEMIT, KUNIT, KIND, UNAME, UTYPE, UDUM
+        LVI, $7, ORDT
+HEA2    MBNL, $7, ORDE, HEA3
+        LV, $8, 0($7)
+        V+I, $7, .32
+        MIE, $8, 0, HEA2
+        MZE, NCLS($8), HEA2
+        MCALL, INTAT, NOFF($8)
+        LV, $9, $X3
+        MEMIT, KSYM, NNAM($8), NTYP($8), NCLS($8), NBAS($8), $X9, NDIM($8)
+        MMOV, HBASE, HP
+        B, HEA2
+HEA3    LVI, $7, COMT
+HEA4    MBNL, $7, COME, HEA5
+        MCALL, HBLOK, 0($7)
+        V+I, $7, .32
+        B, HEA4
+HEA5    LVI, $7, GRPT
+HEA6    MBNL, $7, GRPE, HEA7
+        MCALL, HBLOK, 0($7)
+        V+I, $7, .32
+        B, HEA6
+HEA7    LVI, $7, SFT
+HEA8    MBNL, $7, SFE, HEA9
+        LV, $8, 0($7)
+        LV, $9, NSF($8)
+        MEMIT, KSTFN, NNAM($8), E0($9), E1($9), E2($9)
+        V+I, $7, .32
+        B, HEA8
+HEA9    MRET
+! HBLOK: the block whose node is $3
+HBLOK   MPROC
+        LV, $7, $X3
+        LV, $8, KLOCA
+        MZE, NCOM($7), HBL1
+        LV, $8, KBLNK
+        MCE, NNAM($7), KBLNK, HBL1
+        MCALL, TXBEG
+        MCALL, TXCHR, KKSL
+        MCALL, TXATM, NNAM($7)
+        MCALL, TXCHR, KKSL
+        MCALL, TXEND
+        LV, $8, $X3
+HBL1    MCALL, RECBEG
+        MCALL, PUTLP
+        MCALL, PUTX, KBLOK
+        MCALL, PUTSP
+        MCALL, PUTX, NLAB($7)
+        MCALL, PUTSP
+        MCALL, PUTX, $X8
+        MCALL, PUTSP
+        MCALL, INTAT, NSIZ($7)
+        MCALL, PUTX, $X3
+        MCALL, PUTSP
+        MCALL, PUTLP
+        LV, $9, NINI($7)
+        MIE, $9, 0, HBL8
+HBL2    MCALL, PUTLP
+        LV, $10, .32($9)
+        MCALL, INTAT, $X10
+        MCALL, PUTX, $X3
+HBL3    MCALL, PUTSP
+        LV, $3, $X9
+        V+I, $3, 1.0
+        MCALL, PUTOCT, $X3
+        LV, $9, 0($9)
+        MIE, $9, 0, HBL7
+        V+I, $10, 1.0
+        MCE, .32($9), $X10, HBL3
+        LV, $10, .32($9)
+        MCALL, PUTRP
+        MCALL, PUTSP
+        B, HBL2
+HBL7    MCALL, PUTRP
+HBL8    MCALL, PUTRP
+        MCALL, PUTRP
+        MCALL, PUTEND
+        MRET
+        CNOP
+KKSL    XW, CHSL, 0, 0
+! argument, result, least, most arguments
+FG1     VF, KR
+        VF, KR
+        VF, 1.0
+        VF, 1.0
+FG2     VF, KI
+        VF, KI
+        VF, 1.0
+        VF, 1.0
+FG3     VF, KR
+        VF, KI
+        VF, 1.0
+        VF, 1.0
+FG4     VF, KR
+        VF, KR
+        VF, 2.0
+        VF, 2.0
+FG5     VF, KI
+        VF, KI
+        VF, 2.0
+        VF, 2.0
+FG6     VF, KI
+        VF, KR
+        VF, 2.0
+        VF, 99.0
+FG7     VF, KR
+        VF, KR
+        VF, 2.0
+        VF, 99.0
+FG8     VF, KI
+        VF, KI
+        VF, 2.0
+        VF, 99.0
+FG9     VF, KR
+        VF, KI
+        VF, 2.0
+        VF, 99.0
+FG10    VF, KI
+        VF, KR
+        VF, 1.0
+        VF, 1.0
+!
+! ======== the words this phase knows.  Value: the place for an operator or a
+! statement; the second: a typed expression's type (TYPEOF), or p.15 Fig. 2's
+! mode (FIG2) for a built-in function
+        CNOP
+ATOMB   SYN, $
+KSTMT   MATOM, STMT
+KUNIT   MATOM, UNIT
+KSYM    MATOM, SYM
+KBLOK   MATOM, BLOCK
+KSTFN   MATOM, STFN
+KLOCA   MATOM, LOCAL
+KBLNK   MATOM, //
+KCM     MATOM, CM
+KRESU   MATOM, RESULTS
+KSMAIN  MATOM, *MAIN*
+KSBLK   MATOM, *BLOCK*
+KMAIN   MATOM, MAIN
+KSCAL   MATOM, SCALAR
+KARRA   MATOM, ARRAY
+KDSCA   MATOM, DSCALAR
+KDARR   MATOM, DARRAY
+KDPRO   MATOM, DPROC
+KPROC   MATOM, PROC
+KLIST   MATOM, LIST
+KSYS    MATOM, SYS
+K0      MATOM, 0
+K1      MATOM, 1
+KP      MATOM, P
+KVV     MATOM, v
+KCC     MATOM, c
+KEE     MATOM, e
+KFF     MATOM, f
+KSS     MATOM, s
+KBB     MATOM, b
+KAA     MATOM, a
+KNEGL   MATOM, neg
+KOP     MATOM, op
+KHH     MATOM, h, 0, 2
+KPP     MATOM, p, 0, 3
+KNOTL   MATOM, not, 0, 1
+KANDL   MATOM, and, 0, 1
+KORL    MATOM, or, 0, 1
+KREL    MATOM, rel, 0, 1
+KI      MATOM, I, XCON
+KR      MATOM, R, XCON
+KL      MATOM, L, XCON
+KH      MATOM, H, XHOL
+KREF    MATOM, REF, XREF
+KNEG    MATOM, NEG, XNEG
+KPL     MATOM, +, XOP
+KMI     MATOM, -, XOP
+KST     MATOM, *, XOP
+KSL     MATOM, /, XOP
+KPOW    MATOM, **, XOP
+KGT     MATOM, GT, XREL
+KGE     MATOM, GE, XREL
+KLT     MATOM, LT, XREL
+KLE     MATOM, LE, XREL
+KEV     MATOM, EQ, XREL
+KNE     MATOM, NE, XREL
+KNOT    MATOM, NOT, XNOT
+KAND    MATOM, AND, XAND
+KOR     MATOM, OR, XOR
+KSUBR   MATOML, SUBROUTINE, DSUB
+KFUNC   MATOM, FUNCTION, DFUN
+KBLOD   MATOML, BLOCKDATA, DBLK
+KFREV   MATOML, FREQUENCY, DFRE
+KTYPE   MATOM, TYPE, DTYP
+KDIME   MATOML, DIMENSION, DDIM
+KCOMM   MATOM, COMMON, DCOM
+KEVIV   MATOML, EQUIVALENCE, DEVI
+KEXTE   MATOM, EXTERNAL, DEXT
+KDATA   MATOM, DATA, DDAT
+KEND    MATOM, END, DEND
+KASGN   MATOM, ASSIGN, SASG
+KAIF    MATOM, AIF, SAIF
+KLIF    MATOM, LIF, SLIF
+KCGO    MATOM, CGOTO, SGO
+KAGO    MATOM, AGOTO, SGO
+KASG    MATOM, ASG, SASN
+KDO     MATOM, DO, SDO
+KPRIN   MATOM, PRINT, SIO
+KPUNC   MATOM, PUNCH, SIO
+KREAD   MATOM, READ, SIO
+KWRIT   MATOM, WRITE, SIO
+KREWI   MATOM, REWIND, SREW
+KBACK   MATOML, BACKSPACE, SREW
+KENDF   MATOM, ENDFILE, SREW
+KCALL   MATOM, CALL, SCAL
+KGOTO   MATOM, GOTO, SSAME
+KCONT   MATOM, CONTINUE, SSAME
+KRETU   MATOM, RETURN, SSAME
+KSTOP   MATOM, STOP, SSAME
+KPAUS   MATOM, PAUSE, SSAME
+KFORM   MATOM, FORMAT, SSAME
+KFLOA   MATOM, FLOAT, 0, 10
+KB1     MATOM, ABS, 0, 1
+KB2     MATOM, AINT, 0, 1
+KB3     MATOM, SQRT, 0, 1
+KB4     MATOM, IABS, 0, 2
+KB5     MATOM, INT, 0, 3
+KB6     MATOM, IFIX, 0, 3
+KB7     MATOM, AMOD, 0, 4
+KB8     MATOM, SIGN, 0, 4
+KB9     MATOM, DIM, 0, 4
+KB10    MATOM, MOD, 0, 5
+KB11    MATOM, ISIGN, 0, 5
+KB12    MATOM, IDIM, 0, 5
+KB13    MATOM, AMAX0, 0, 6
+KB14    MATOM, AMIN0, 0, 6
+KB15    MATOM, AMAX1, 0, 7
+KB16    MATOM, AMIN1, 0, 7
+KB17    MATOM, MAX0, 0, 8
+KB18    MATOM, MIN0, 0, 8
+KB19    MATOM, MAX1, 0, 9
+KB20    MATOM, MIN1, 0, 9
+ATOME   SYN, $
+!
+ORDT    DR(BU,64), 501
+COMT    DR(BU,64), 31
+EVT     DR(BU,64), 201
+DATT    DR(BU,64), 301
+SFT     DR(BU,64), 101
+GRPT    DR(BU,64), 501
+PHTOP   SYN, $
+        END, START

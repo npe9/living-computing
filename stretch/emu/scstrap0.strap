@@ -1,0 +1,45 @@
+! scstrap0.strap -- the type area SCSTRAP0, STRAP II's bootstrap.
+!
+! A RECONSTRUCTION, 2026-12, from C22-6729 (the STRAP II guide) printed pp.174 and 208
+! and C22-6678-1 printed p.21 ($FETCH).  Not IBM's code; none is known to survive.
+!
+! p.208: the processor-control area PCSTRAP names SCSTRAP0, whose binary deck MCP
+! loads as it does a program's; the other areas are "LOAD" areas, a deck already
+! loaded and put down as a core image.  The page does not say what the bootstrap
+! does.  CHOSEN: it fetches SCSTRAP1 in its two pieces, the program and the
+! operation tables at their fixed place, and goes to it.  SCAT, SCN, TBAT, TBN and
+! SCGO, sizes and places, are strap_job.py's to fill in.
+!
+SCAT    SYN, 1024.0
+SCN     SYN, 0.0
+TBAT    SYN, 0.0
+TBN     SYN, 0.0
+SCGO    SYN, 0.0
+        SLC, (8)100.0
+BOOT    B, $MCP
+        , $FETCH
+        (A*)DD(BU,48,6),SCSTRAP1*
+        CNOP
+        , 0
+        , SCAT
+        , SCN
+        , 0
+        B, BOOTX
+        B, BOOTX
+        CNOP
+        B, $MCP
+        , $FETCH
+        (A*)DD(BU,48,6),SCSTRAP1*
+        CNOP
+        , SCN
+        , TBAT
+        , TBN
+        , 0
+        B, BOOTX
+        B, BOOTX
+        B, SCGO
+! no such area: MCP's own end for a job that cannot go on
+BOOTX   B, $MCP
+        , $ABEOJ
+        BEW, $
+        END, BOOT

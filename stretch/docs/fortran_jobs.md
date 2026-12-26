@@ -23,7 +23,8 @@ model.** The BSS processor, the library and the compiler are RECONSTRUCTIONS.
 deck `run_job.py` compiles on the host (`strap/fortran4`, `strap/strap2`), prints
 that it did, and gives MCP the deck a compilation would have punched, as
 `TYPE,GO,FORTRAN`. The chain LPC, STRAP II, LPC, BSS (C22-6729 p.7) does not run: of
-it only STRAP II's phases and BSS exist here as 7030 programs, and there is no LPC.
+it the LPC and BSS exist here as 7030 programs and run, with stubs for the processors:
+`run_job.py --chain`, `docs/lpc.md`.
 
 ## How a GO,FORTRAN job goes
 

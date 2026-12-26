@@ -1,0 +1,4017 @@
+! update30.strap -- A RECONSTRUCTION, 2026-12, of UPDATE-30, the 7030's master
+! update program, from the MCP Systems Analysis Guide, C22-6728 printed pp.215-233
+! and C22-6728-1 printed pp.228-250, all read in the page image.  Not IBM's code;
+! none is known to survive.  What the pages say is cited; what they leave open is
+! marked CHOSEN and listed in docs/update30.md.  "p.N" is a page of C22-6728-1.
+!
+! WHAT IT DOES (p.228): it "merges the current system on PROSA with changes read
+! from system input ($SCR) or a specially prepared change tape, and the updated
+! system is written on a new master tape".  It is an ordinary problem program.
+!
+! LABELS named on the pages or in Figs. 129-140 are used for the same boxes.
+! FOUR ROUTINES ARE IBM'S OWN, copied from the MCP listing: p.239, Table 9,
+! says UPDATE-30 "uses three standard MCP conversion routines: SAxIQS, SCAx,
+! and SBRK8".  See the end of this deck.
+!
+! ITS IOD CARDS (p.229; the host lays them out, tests/update30_host.py):
+!   B DSK  IOD,TRACK,DSKEX          the disk past PROSA
+!   B NMT  IOD,TAPE,NMTEX,,,ODD,HD,SAVE    B REEL,NULNWIPL
+!   B CHT  IOD,TAPE,CHTEX,,,ODD,HD         the change tape, when there is one
+!
+! REGISTERS: a routine is called SIC,name'X ; B,name and may use $1-$9.  What
+! must last is in storage.  SCAx spoils $1-$6.
+!
+DSK     SYN, 1.0
+NMT     SYN, 2.0
+CHT     SYN, 3.0
+MARCS   SYN, 39.0                ! arcs of the buffer written at a time: as many
+!                                  as the bootstrap reads (listing p.14)
+MWDS    SYN, 19968.0             ! those arcs' words
+LWDS    SYN, 23040.0             ! the buffer: 15 x 512 x 3 (C22-6728 p.218)
+!
+        SLC, (8)12400.0          ! C22-6728 p.218
+! ======== START, Fig. 129 ===============================================
+START   B, $MCP                  ! the dump limits for $ABEOJ (C22-6678-1 p.24):
+        , $EDUMP                 ! the storage words, and the last card
+        , DLIMS
+        LVI, $1, MCW             ! the control words for the new master
+        LCI, $1, 39
+        L(BU,64), MCWT
+STA1    ST(BU,64)(V+I), 1.0($1)
+        +(BU,64), MCWI
+        CB, $1, STA1
+        SIC, CLRLX
+        B, CLRL
+        SIC, READ1X
+        B, READ1
+        BZB, EOFBT, STA2
+        CM0000(BU,1), EOFBT      ! not on $SCR: the change tape
+        CM0000(BU,1), HEDBT
+        CM1111(BU,1), CHTSW
+        SIC, READ1X
+        B, READ1
+        BB, EOFBT, ERR1
+STA2    BB, HEDBT, ERR2
+        L(BU,48), CARD+.12       ! columns 2-5
+        K(BU,48), CCOMM
+        BZAE, STA3
+        CM1111(BU,1), COMBT
+STA3    SIC, OCARDX              ! columns 10-14, xx/yy
+        B, OCARD
+        L(BU,16), CTX+1.8
+        ST(BU,16), NDATE
+        L(BU,16), CTX+1.32
+        ST(BU,16), NDATE+.16
+        SIC, FBOOTX              ! the bootstrap, for the previous date
+        B, FBOOT
+        L(BU,32), BSBUF+3.0
+        ST(BU,32), ODATE
+        LVI, $9, TXT1
+        SIC, PUTSX
+        B, PUTS
+        LVI, $8, ODATE
+        SIC, PUTDX
+        B, PUTD
+        LVI, $9, TXT2
+        SIC, PUTSX
+        B, PUTS
+        LVI, $8, NDATE
+        SIC, PUTDX
+        B, PUTD
+        LI(BU,8), 1              ! a new page
+        ST(BU,8), LINE
+        SIC, PRTX
+        B, PRT
+        SIC, TYPX
+        B, TYP
+        SIC, READ1X
+        B, READ1
+        BZB, HEDBT, ERR4
+! ======== HEDCTL, Fig. 130 ==============================================
+HEDCTL  CM0000(BU,1), HEDBT
+        BB, EOFBT, ECTL
+        SIC, PCARDX              ! the HED card as it appears
+        B, PCARD
+        LVI, $15, $+1.0
+        B, SCA6
+        VF, CARD
+        CF, 80
+        VF, CBF1
+        L(BU,64), BLNK6
+        LVI, $1, CBF2
+        LCI, $1, 12
+HED1    ST(BU,64)(V+I), 1.0($1)
+        CB, $1, HED1
+        LVI, $15, $+1.0
+        B, SBRK8
+        VF, CBF1+.54             ! columns 10-62, as MCP breaks its cards
+        CF, 53
+        VF, CBF2
+        VF, 0
+        B, ERR5
+        L(BU,48), CBF2+2.0       ! the type area
+        ST(BU,48), NAME
+        KF(BU,48), BLNK6
+        BAE, ERR5
+        L(BU,48), CBF2+1.0
+        K(BU,48), OPLIB
+        BAE, STARTA
+        K(BU,48), OPADD
+        BAE, ACTL
+        K(BU,48), OPREP
+        BAE, RCTL
+        K(BU,48), OPDEL
+        BZAE, ERR5
+DCTL    LI(BU,2), 2
+        ST(BU,2), XX
+        LI(BU,24), 0
+        ST(BU,24), WCNT
+        SIC, CHADX
+        B, CHAD
+        SIC, READ1X
+        B, READ1
+        BB, HEDBT, HEDCTL
+        B, ERR6
+ACTL    LI(BU,2), 1
+        B, RCTL0
+RCTL    LI(BU,2), 0
+RCTL0   ST(BU,2), XX
+        SIC, CLRBX
+        B, CLRB
+        L(BU,48), CBF2+3.0
+        K(BU,48), OPLOAD
+        BAE, RCTL2
+        SIC, READAX              ! the deck in card image
+        B, READA
+RCTL1   L(BU,18), WCNT           ! no words
+        KI(BU,18), 0
+        BAE, ERR7
+        SIC, CHADX
+        B, CHAD
+        B, HEDCTL
+RCTL2   SIC, LDINX               ! the deck is loaded
+        B, LDIN
+RCTL3   SIC, READ1X
+        B, READ1
+        BB, HEDBT, RCTL4
+        SIC, ALOADX
+        B, ALOADR
+        B, RCTL3
+RCTL4   LV, $1, HIWD             ! the words from the first origin on
+        L(BU,24), LOWD
+        ST(BU,24), NEGV
+        V+, $1, NEGV
+        V+, $1, K63
+        SV, $1, T1
+        L(BU,18), T1
+        LI(BU,24), 0
+        ST(BU,24), WCNT
+        L(BU,18), T1
+        ST(BU,18), WCNT
+        LVI, $1, LBUF
+        SV, $1, DADR
+        ST(BU,18), DCNT
+        KI(BU,18), 0
+        BAE, ERR7
+        SIC, DWRX
+        B, DWR
+        B, RCTL1
+!
+! CHAD: an entry of the change dictionary (p.239), NAME, XX and WCNT.
+CHAD    LV, $1, CHP
+        KVI, $1, CHDIC+1022.0    ! the last is kept for the dummy
+        BXH, ERR17
+        BXE, ERR17
+        LI(BU,64), 0
+        ST(BU,64), 0($1)
+        ST(BU,64), 1.0($1)
+        L(BU,48), NAME
+        ST(BU,48), 0($1)
+        L(BU,2), XX
+        ST(BU,2), .48($1)
+        L(BU,18), WCNT
+        ST(BU,18), 1.28($1)
+        V+I, $1, 2.0
+        SV, $1, CHP
+CHADX   B, $
+!
+! ======== READ1, READA, Fig. 131 ========================================
+READ1   BB, CHTSW, READ4
+        B, $MCP
+        , $SCR
+        , CARD
+        , 1.0
+        , 0
+        B, READ3
+READ1B  L(BU,12), CARD
+        KI(BU,12), (8)4200       ! B
+        BZAE, READ1X
+READ2   L(BU,48), CARD+1.44      ! columns 10-13
+        K(BU,48), CHED
+        BZAE, READ1X
+        CM1111(BU,1), HEDBT
+        B, READ1X
+READ3   CM1111(BU,1), HEDBT
+        CM1111(BU,1), EOFBT
+READ1X  B, $
+READ4   LVI, $9, 10              ! p.230: ten times for the change tape
+        SV, $9, RTRY
+REA41   B, $MCP
+        , $RD
+        , CHT
+        , CHCW
+        B, $MCP
+        , $WAIT
+        , CHT
+        L(BU,5), CHTEX+1.9       ! EPGK UK EE EOP CS
+        KI(BU,5), 2
+        BAE, READ1B
+        KI(BU,5), 6              ! EE, EOP: the tape mark
+        BAE, READ3
+        LVI, $9, TXCHT
+        KI(BU,5), 10             ! UK, EOP: a data error
+        BZAE, ERRH
+        B, $MCP
+        , $BSP
+        , CHT
+        B, $MCP
+        , $WAIT
+        , CHT
+        LV, $9, RTRY
+        V-I, $9, 1
+        SV, $9, RTRY
+        BZXVZ, REA41
+        B, ERRC2
+! READA: a deck to the disk in card image, from arc NXARC; WCNT its words.
+! The buffer holds 1536 cards, which are 45 whole arcs.
+READA   LI(BU,24), 0
+        ST(BU,24), WCNT
+        LVI, $1, LBUF
+        SV, $1, BUFP
+REA1    SIC, READ1X
+        B, READ1
+        BB, HEDBT, READE
+        LV, $1, BUFP
+        TI, 15, CARD, 0($1)
+        V+I, $1, 15.0
+        SV, $1, BUFP
+        L(BU,18), WCNT
+        +I(BU,18), 15
+        ST(BU,18), WCNT
+        KVI, $1, LBUF+LWDS
+        BZXE, REA1
+        LVI, $1, LBUF
+        SV, $1, DADR
+        SV, $1, BUFP
+        LI(BU,18), 23040
+        ST(BU,18), DCNT
+        SIC, DWRX
+        B, DWR
+        SIC, CLRBX
+        B, CLRB
+        B, REA1
+READE   LVI, $1, LBUF
+        SV, $1, DADR
+        LV, $1, BUFP
+        V-I, $1, LBUF
+        BXVZ, READAX
+        SV, $1, T1
+        L(BU,18), T1
+        ST(BU,18), DCNT
+        SIC, DWRX
+        B, DWR
+READAX  B, $
+!
+! ======== the disk =======================================================
+! DWR: DCNT words from DADR to the new type areas' next arc, NXARC; the arc
+! after them is then the next.  DRDA: DCNT words to DADR from arc ARCLOC.
+DWR     L(BU,18), NXARC
+        ST(BU,18), ARCLOC
+        L(BU,24), DOPW
+        ST(BU,24), DSKOP
+        SIC, DIOX
+        B, DIO
+        L(BU,18), DCNT           ! arcs: words + 511 over 512
+        +I(BU,18), 511
+        ST(BU,18), T1
+        L(BU,9), T1
+        +(BU,18), NXARC
+        ST(BU,18), NXARC
+DWRX    B, $
+DRDA    L(BU,24), DOPR
+        ST(BU,24), DSKOP
+        SIC, DIOX
+        B, DIO
+DRDAX   B, $
+DIO     LVI, $9, 3               ! p.230: three times for the disk
+        SV, $9, RTRY
+        L(BU,18), DADR
+        ST(BU,18), DCW
+        L(BU,18), DCNT
+        ST(BU,18), DCW+.28
+DIO1    LV, $9, ARCLOC           ! p.235: always located first
+        B, $MCP
+        , $LOC
+        , DSK
+        , 0($9)
+        B, $MCP
+        , $WAIT
+        , DSK
+        LVI, $9, TXDSK
+        L(BU,5), DSKEX+1.9
+        KI(BU,5), 1              ! CS: $LOC completed (C22-6678-1 p.43)
+        BZAE, ERRH
+        B, $MCP
+DSKOP   , $W
+        , DSK
+        , DCW
+        B, $MCP
+        , $WAIT
+        , DSK
+        L(BU,5), DSKEX+1.9
+        KI(BU,5), 2
+        BAE, DIOX
+        KI(BU,5), 10
+        BZAE, ERRH
+        LV, $9, RTRY
+        V-I, $9, 1
+        SV, $9, RTRY
+        BZXVZ, DIO1
+        B, ERRC1
+DIOX    B, $
+!
+! ======== the new master =================================================
+! NMW: ARCN arcs of the buffer, 1 to 39.  Every record is 513 words, an arc and
+! the first word of the next (listing p.14 reads it so); the last of a write is
+! 512, as the bootstrap's own last control word has it.  CHOSEN: docs/update30.md.
+NMW     LV, $1, ARCN
+        V-I, $1, 1.0
+        L(BU,64), MCW($1)
+        ST(BU,64), MCWS
+        CM0000(BU,3), MCW+.25($1)
+        LI(BU,18), 512
+        ST(BU,18), MCW+.28($1)
+        LVI, $9, MCW
+        SV, $9, NCWA
+        SIC, NIOX
+        B, NIO
+        LV, $1, ARCN
+        L(BU,64), MCWS
+        ST(BU,64), MCW-1.0($1)
+NMWX    B, $
+! NIO: $W by the control words at NCWA.
+NIO     LVI, $9, 3
+        SV, $9, RTRY
+NIO1    LV, $9, NCWA
+        B, $MCP
+        , $W
+        , NMT
+        , 0($9)
+        B, $MCP
+        , $WAIT
+        , NMT
+        LVI, $9, TXNMT
+        L(BU,5), NMTEX+1.9
+        KI(BU,5), 2
+        BAE, NIOX
+        KI(BU,5), 6              ! EE: the end of the reel
+        BAE, ERRC3
+        KI(BU,5), 4
+        BAE, ERRC3
+        KI(BU,5), 10             ! UK, EOP: a data error
+        BZAE, ERRH
+        B, $MCP                  ! WRITTEN, NOT RUN: nothing here makes one
+        , $BSP
+        , NMT
+        B, $MCP
+        , $WAIT
+        , NMT
+        LV, $9, RTRY
+        V-I, $9, 1
+        SV, $9, RTRY
+        BZXVZ, NIO1
+        B, $MCP                  ! p.230: then a long gap, and on
+        , $ERG
+        , NMT
+        B, $MCP
+        , $WAIT
+        , NMT
+        B, NIO
+NIOX    B, $
+NEF     B, $MCP
+        , $WEF
+        , NMT
+        B, $MCP
+        , $WAIT
+        , NMT
+        LVI, $9, TXNMT
+        L(BU,5), NMTEX+1.9
+        KI(BU,5), 2
+        BAE, NEFX
+        KI(BU,5), 6
+        BAE, ERRC3
+        B, ERRH
+NEFX    B, $
+!
+! ======== ECTL, ARCNST, SORT, Fig. 130 ===================================
+ECTL    LV, $1, CHP              ! the dummy last entry
+        LI(BU,64), 0
+        ST(BU,64), 0($1)
+        ST(BU,64), 1.0($1)
+        L(BU,48), DUMMY
+        ST(BU,48), 0($1)
+ARCNST  LVI, $1, CHDIC           ! the new type areas lie end to end, from arcs
+        LI(BU,24), 0
+        ST(BU,24), T1
+ARC1    L(BU,48), 0($1)
+        K(BU,48), DUMMY
+        BAE, SORT
+        L(BU,24), T1
+        ST(BU,12), .52($1)
+        L(BU,18), 1.28($1)
+        +I(BU,24), 511
+        ST(BU,24), T2
+        L(BU,15), T2
+        +(BU,24), T1
+        ST(BU,24), T1
+        V+I, $1, 2.0
+        B, ARC1
+SORT    KV, $1, K2CH             ! $1 at the dummy: one entry or none is sorted
+        BXL, MERGE
+        BXE, MERGE
+        V-I, $1, 2.0
+        SV, $1, T3               ! the last entry
+SOR1    LVI, $1, CHDIC
+        LI(BU,1), 0
+        ST(BU,1), SWBT
+SOR2    L(BU,48), 0($1)
+        K(BU,48), 2.0($1)
+        BAL, SOR3
+        BAE, ERR10
+        SWAPI, 2, 0($1), 2.0($1)
+        CM1111(BU,1), SWBT
+SOR3    V+I, $1, 2.0
+        KV, $1, T3
+        BXL, SOR2
+        BB, SWBT, SOR1
+!
+! ======== MERGE, CHECK, Fig. 132 =========================================
+MERGE   L(BU,48), NMDIC
+        ST(BU,48), FNAM
+        LVI, $9, 0
+        SV, $9, FREL
+        SV, $9, FNW
+        LVI, $9, BUFF
+        SV, $9, FFWA
+        SIC, FETCHX
+        B, FETCH
+        LV, $9, FRET             ! the end return, or it could not be had
+        KVI, $9, 1.0
+        BZXE, ERR11
+        LV, $9, FM
+        V+I, $9, BUFF
+        SV, $9, CEND
+        LVI, $1, CHDIC
+        LVI, $2, BUFF
+        LVI, $3, NEWDIC
+MRG1    KV, $2, CEND
+        BZXL, MRG2
+        L(BU,48), 0($2)
+        KI(BU,48), 0
+        BZAE, MRG3
+        V+I, $2, 2.0             ! a blank entry, at the end of an arc
+        B, MRG1
+MRG2    L(BU,48), DUMMY
+MRG3    ST(BU,48), CNAM
+MRG4    KVI, $3, NEWDIC+4096.0
+        BXE, ERR18
+        L(BU,48), CNAM
+        K(BU,48), 0($1)
+        BAL, MRG5
+        BAE, MRG6
+        BB, .49($1), MRG8        ! not on PROSA: an add
+        B, ERR12
+MRG5    L(BU,48), 0($2)          ! no change
+        LI(BU,64), 0
+        ST(BU,64), 0($3)
+        ST(BU,64), 1.0($3)
+        L(BU,48), 0($2)
+        ST(BU,48), 0($3)
+        L(BU,21), 1.0($2)
+        ST(BU,21), 1.0($3)
+        L(BU,18), 1.28($2)
+        ST(BU,18), 1.28($3)
+        V+I, $2, 2.0
+        V+I, $3, 2.0
+        B, MRG1
+MRG6    K(BU,48), DUMMY
+        BAE, MRG9
+        BB, .49($1), ERR9        ! an add of what is on PROSA
+        V+I, $2, 2.0
+        BZB, .48($1), MRG7
+        V+I, $1, 2.0             ! a delete
+        B, MRG1
+MRG7    SIC, MRGNX
+        B, MRGN
+        B, MRG1
+MRG8    SIC, MRGNX
+        B, MRGN
+        B, MRG4
+MRGN    TI, 2, 0($1), 0($3)      ! the change entry; its ARC-WORD is zero
+        V+I, $1, 2.0
+        V+I, $3, 2.0
+MRGNX   B, $
+MRG9    TI, 2, 0($1), 0($3)      ! the dummy last entry
+        SV, $3, NDLAST
+CHECK   LVI, $1, 0               ! the first four (p.231)
+        LVI, $2, 0
+CHK1    L(BU,48), NEWDIC($1)
+        K(BU,48), FOUR($2)
+        BZAE, ERR13
+        V+I, $1, 2.0
+        V+I, $2, 1.0
+        KVI, $2, 4.0
+        BXL, CHK1
+!
+! ======== BSTRAP, Fig. 132 ===============================================
+BSTRAP  LVI, $1, NEWDIC
+BS1     L(BU,48), 0($1)
+        K(BU,48), DUMMY
+        BAE, ERR3
+        K(BU,48), NMBSP
+        BAE, BS2
+        V+I, $1, 2.0
+        B, BS1
+BS2     SV, $1, BSENT
+        L(BU,18), 1.28($1)
+        KI(BU,18), 2048
+        BAH, ERR3
+        ST(BU,18), DCNT
+        L(BU,21), 1.0($1)
+        KI(BU,21), 0
+        BZAE, BS3
+        LI(BU,24), 0             ! a new bootstrap
+        ST(BU,24), ARCLOC
+        L(BU,12), .52($1)
+        ST(BU,18), ARCLOC
+        LVI, $9, BSBUF
+        SV, $9, DADR
+        SIC, DRDAX
+        B, DRDA
+        B, BS4
+BS3     SIC, FBOOTX
+        B, FBOOT
+BS4     L(BU,32), NDATE
+        ST(BU,32), BSBUF+3.0
+        LV, $1, BSENT
+        L(BU,18), 1.28($1)
+        ST(BU,18), BSCW+.28
+        ST(BU,18), DCNT
+        LVI, $9, BSCW
+        SV, $9, NCWA
+        SIC, NIOX
+        B, NIO
+        SIC, NEFX
+        B, NEF
+! The dated bootstrap is put on the disk as a new type area, so that it goes on
+! the tape like the others.  CHOSEN: Fig. 133 stores the date after it is in the
+! buffer, which fails if the buffer fills inside its first four words.
+        LV, $1, BSENT
+        LI(BU,64), 0
+        ST(BU,16), .48($1)
+        ST(BU,21), 1.0($1)
+        L(BU,18), NXARC
+        ST(BU,12), .52($1)
+        LVI, $9, BSBUF
+        SV, $9, DADR
+        SIC, DWRX
+        B, DWR
+!
+! ======== IND, IND1, Fig. 132 ============================================
+IND     SIC, CLRBX
+        B, CLRB
+        LVI, $1, NEWIND
+        LCI, $1, 42
+        LI(BU,64), 0
+IND0    ST(BU,64)(V+I), 1.0($1)
+        CB, $1, IND0
+        LVI, $1, NEWDIC
+        LVI, $2, BUFF
+        LVI, $3, NEWIND
+        LVI, $4, 0               ! areas in this type
+        LI(BU,12), 0
+        ST(BU,12), CTYP
+IND1    L(BU,12), 0($1)
+        K(BU,12), CTYP
+        BAE, IND15
+        SIC, IND4X
+        B, IND4
+        V+I, $3, 1.0
+        KVI, $3, NEWIND+41.0
+        BXE, ERR15
+        L(BU,12), 0($1)
+        ST(BU,12), CTYP
+        ST(BU,12), 0($3)
+        SIC, TAWAX
+        B, TAWA
+        LVI, $4, 0
+        B, IND2
+IND15   KVI, $4, 256.0
+        BXE, ERR14
+        SV, $2, T1               ! is the buffer arc exhausted
+        L(BU,18), T1
+        -(BU,18), BUFFW
+        ST(BU,18), T1
+        L(BU,9), T1+.9
+        KI(BU,9), 0
+        BZAE, IND2
+IND3    LV, $5, LTYP             ! the type goes to the new arc whole
+        KV, $5, $2
+        BXE, IND2
+        SV, $2, LTYP
+        SV, $2, T3
+IND31   L(BU,64), 0($5)
+        ST(BU,64), 0($2)
+        LI(BU,64), 0
+        ST(BU,64), 0($5)
+        V+I, $5, 1.0
+        V+I, $2, 1.0
+        KV, $5, LTYP
+        BXL, IND31
+        LV, $5, $2
+        LV, $2, T3
+        SIC, TAWAX
+        B, TAWA
+        LV, $2, $5
+IND2    L(BU,48), 0($1)          ! the entry; XX and ARC-ADDRESS are not moved
+        ST(BU,48), 0($2)
+        L(BU,18), 1.28($1)
+        ST(BU,18), 1.28($2)
+        V+I, $2, 2.0
+        V+I, $4, 1.0
+        KV, $1, NDLAST           ! the dummy too is in the index: listing p.316
+        BXE, IND5                ! finds )))))))) by it.  CHOSEN
+        V+I, $1, 2.0
+        B, IND1
+IND4    SV, $4, T1               ! the areas counted go to the last index entry
+        L(BU,18), T1
+        ST(BU,8), .56($3)
+IND4X   B, $
+TAWA    SV, $2, T1               ! ARC-WORD of the entry at $2 to $3's TAWA
+        SV, $2, LTYP
+        L(BU,18), T1
+        -(BU,18), BUFFW
+        ST(BU,21), .32($3)
+TAWAX   B, $
+IND5    SIC, IND4X
+        B, IND4
+        LI(BU,64), 0             ! the zero word before the index
+        ST(BU,64), NEWIND
+        SV, $2, T1               ! the dictionary in whole arcs
+        L(BU,18), T1
+        -(BU,18), BUFFW
+        +I(BU,18), 511
+        ST(BU,18), T1
+        CM0000(BU,9), T1+.9
+        L(BU,24), T1
+        ST(BU,24), DICSZ
+        CM0000(BU,6), DICSZ+.18
+!
+! ======== TAAD, Fig. 133 =================================================
+TAAD    LVI, $9, TXT3
+        SIC, PUTSX
+        B, PUTS
+        SIC, PRTCX
+        B, PRTC
+        L(BU,18), DICSZ
+        ST(BU,18), BUFF+1.28
+        LI(BU,18), 40
+        ST(BU,18), BUFF+3.28
+        LI(BU,24), 0
+        ST(BU,24), AWA
+        LVI, $1, BUFF
+        SV, $1, DICP
+TAAD1   LV, $1, DICP
+        L(BU,18), 1.28($1)
+        KI(BU,18), 0
+        BAE, TAAD3
+        L(BU,24), AWA
+        ST(BU,21), 1.0($1)
+        +(BU,18), 1.28($1)
+        ST(BU,24), AWA
+        SIC, TAAD2X
+        B, TAAD2
+TAAD5   LV, $1, DICP
+        V+I, $1, 2.0
+        SV, $1, DICP
+        L(BU,24), DICSZ
+        ST(BU,24), NEGV
+        V+, $1, NEGV
+        KVI, $1, BUFF
+        BXL, TAAD1
+        B, ERR16
+TAAD3   L(BU,48), 0($1)
+        K(BU,48), DUMMY
+        BAE, TAAD4
+        KI(BU,48), 0
+        BZAE, ERR16
+        SV, $1, T1               ! a blank entry: the next dictionary arc
+        L(BU,18), T1
+        -(BU,18), BUFFW
+        +I(BU,18), 512
+        ST(BU,18), T1
+        CM0000(BU,9), T1+.9
+        L(BU,18), T1
+        +(BU,18), BUFFW
+        ST(BU,18), T1
+        LV, $1, T1
+        V-I, $1, 2.0
+        SV, $1, DICP
+        B, TAAD5
+TAAD4   L(BU,24), AWA            ! PROSA's arcs, and the next disk track
+        +I(BU,24), 511
+        ST(BU,24), T1
+        LI(BU,24), 0
+        ST(BU,24), PARCS
+        L(BU,15), T1
+        ST(BU,18), PARCS
+        +I(BU,18), 7
+        ST(BU,18), T1
+        CM0000(BU,3), T1+.15
+        L(BU,18), T1
+        ST(BU,12), 1.0($1)
+        SIC, TAAD2X
+        B, TAAD2
+        LV, $1, DICSZ            ! the index follows the dictionary
+        V+I, $1, BUFF
+        TI, 16, NEWIND+1.0, 0($1)
+        TI, 16, NEWIND+17.0, 16.0($1)
+        TI, 8, NEWIND+33.0, 32.0($1)
+        V+I, $1, 40.0
+        SV, $1, BUFP
+        LVI, $1, NEWDIC+4.0
+        SV, $1, NDP
+        B, ENTRY
+! TAAD2: a line of the new dictionary: name, arc, word, size, in octal.
+TAAD2   LV, $1, DICP
+        L(BU,48), 0($1)
+        ST(BU,48), NAME
+        SIC, PUTNX
+        B, PUTN
+        LV, $1, DICP
+        LI(BU,24), 0
+        L(BU,12), 1.0($1)
+        ST(BU,24), OCTV
+        LVI, $9, 4.0
+        SIC, PUTOX
+        B, PUTO
+        LV, $1, DICP
+        L(BU,9), 1.12($1)
+        ST(BU,24), OCTV
+        LVI, $9, 3.0
+        SIC, PUTOX
+        B, PUTO
+        LV, $1, DICP
+        L(BU,18), 1.28($1)
+        ST(BU,24), OCTV
+        LVI, $9, 6.0
+        SIC, PUTOX
+        B, PUTO
+        SIC, PRTCX
+        B, PRTC
+TAAD2X  B, $
+!
+! ======== ENTRY, Figs. 133 and 134 =======================================
+! The type areas, in NEWDIC's order, into the buffer; the buffer, when it is
+! full, onto the new master.  BUFP is where the next word goes.
+ENTRY   LV, $1, NDP
+        L(BU,48), 0($1)
+        ST(BU,48), NAME
+        K(BU,48), DUMMY
+        BAE, END
+        LI(BU,64), 0             ! the sign too: COPY3 may leave one
+        ST(BU,64), TAC
+        L(BU,18), 1.28($1)
+        ST(BU,18), TAC
+        L(BU,48), NAME
+        K(BU,48), NMCHK          ! the check sum type area
+        BZAE, ENT1
+        LV, $2, TAC              ! it is the last, and the buffer has room for
+        KVI, $2, 2.0             ! it past what is written: never split
+        BXL, ERR16
+        KVI, $2, 1024.0
+        BXH, ERR16
+        CM1111(BU,1), VABIT
+        LV, $2, BUFP
+        SV, $2, CHKP
+ENT1    LV, $2, BUFP
+        SV, $2, TASTRT
+        L(BU,21), 1.0($1)
+        KI(BU,21), 0
+        BZAE, FETCHO
+COPY    L(BU,24), ZERO           ! a new type area: from the disk
+        ST(BU,24), ARCA
+        L(BU,12), .52($1)
+        ST(BU,18), ARCA
+COPY0   SIC, BREMSX
+        B, BREMS
+        L(BU,18), ARCA
+        ST(BU,18), ARCLOC
+        LV, $1, BUFP
+        SV, $1, DADR
+        BB, VABIT, COPYL
+        LV, $1, TAC
+        KV, $1, BREM
+        BXH, COPY2
+COPYL   L(BU,18), TAC
+        ST(BU,18), DCNT
+        SIC, DRDAX
+        B, DRDA
+        LV, $1, BUFP
+        V+, $1, TAC
+        SV, $1, BUFP
+        B, ENTRYN
+COPY2   L(BU,18), BREM           ! arcs until the buffer is full
+        +I(BU,18), 511
+        ST(BU,18), T4
+        CM0000(BU,15), T4+.9
+        L(BU,18), T4
+        ST(BU,18), DCNT
+        SIC, DRDAX
+        B, DRDA
+        L(BU,9), T4              ! the arcs read
+        +(BU,18), ARCA
+        ST(BU,18), ARCA
+        SIC, COPY1X
+        B, COPY1
+        LV, $1, T4               ! the spill-over to the top of the buffer
+        L(BU,24), BREM
+        ST(BU,24), NEGV
+        V+, $1, NEGV
+        SV, $1, T2
+        BXVZ, COPY3
+        LC, $1, T2
+        LVI, $1, 0
+COP21   L(BU,64), BUFF+MWDS($1)
+        ST(BU,64), BUFF($1)
+        V+I, $1, 1.0
+        C-I, $1, 1
+        BZXCZ, COP21
+COPY3   LV, $1, TAC              ! was the end of the area in it
+        L(BU,24), T4
+        ST(BU,24), NEGV
+        V+, $1, NEGV
+        SV, $1, TAC
+        BXVGZ, COPY4
+        LVI, $2, BUFF
+        V+, $2, T2
+        V+, $2, TAC              ! TAC is not above zero here
+        SV, $2, BUFP
+        B, ENTRYN
+COPY4   LVI, $2, BUFF
+        V+, $2, T2
+        SV, $2, BUFP
+        B, COPY0
+! COPY1: the buffer, all 39 arcs of it, is written.
+COPY1   SIC, VBETSX
+        B, VBETS
+        LVI, $1, MARCS
+        SV, $1, ARCN
+        SIC, NMWX
+        B, NMW
+        LVI, $1, BUFF
+        SV, $1, BUFP
+        CM1111(BU,1), WRITBT
+COPY1X  B, $
+BREMS   LVI, $1, BUFF+MWDS       ! the words the buffer still takes
+        L(BU,24), BUFP
+        ST(BU,24), NEGV
+        V+, $1, NEGV
+        SV, $1, BREM
+BREMSX  B, $
+!
+FETCHO  CM0000(BU,1), FETBT      ! from the current PROSA
+        LVI, $9, 0
+        SV, $9, FREL
+        SV, $9, TOTF
+        L(BU,48), NAME
+        ST(BU,48), FNAM
+FET1    SIC, BREMSX
+        B, BREMS
+        LV, $9, BREM
+        BZB, VABIT, FET1A
+        LV, $9, TAC
+FET1A   SV, $9, FNW
+        LV, $9, BUFP
+        SV, $9, FFWA
+        SIC, FETCHX
+        B, FETCH
+        LV, $9, FRET
+        KVI, $9, 1.0
+        BXL, FETCHE
+        BXE, FETCH2
+        BB, VABIT, FETCHV
+        LV, $9, FREL             ! the normal return: the buffer is full
+        V+, $9, BREM
+        SV, $9, FREL
+        SV, $9, TOTF
+        CM1111(BU,1), FETBT
+        SIC, COPY1X
+        B, COPY1
+        B, FET1
+FETCHV  LV, $9, BUFP
+        V+, $9, TAC
+        SV, $9, BUFP
+        B, ENTRYN
+FETCHE  BZB, FETBT, ERR16        ! any previous normal return
+        B, FETC3
+FETCH2  LV, $9, TOTF
+        V+, $9, FM
+        SV, $9, TOTF
+        LV, $9, BUFP
+        V+, $9, FM
+        SV, $9, BUFP
+FETC3   LV, $9, TOTF             ! the words the dictionary says
+        KV, $9, TAC
+        BZXE, ERR16
+ENTRYN  L(BU,48), NAME
+        K(BU,48), NMIPL
+        BZAE, ENT9
+        SIC, IPL1X
+        B, IPL1
+ENT9    LV, $1, NDP
+        V+I, $1, 2.0
+        SV, $1, NDP
+        B, ENTRY
+! IPL1: PROSA's arcs into the initializing program (listing p.15 l.16), and its
+! control cards printed.  Its first half-word is where they begin (l.15).
+IPL1    BB, WRITBT, ERR16        ! it is no longer in the buffer
+        LV, $1, TASTRT
+        L(BU,24), PARCS
+        ST(BU,24), .32($1)
+        LV, $2, 0($1)
+        V+, $2, $1
+        SV, $2, IPLC
+IPL11   LV, $2, IPLC
+        V+I, $2, 15.0
+        KV, $2, BUFP
+        BXH, IPL1X
+        TI, 15, -15.0($2), CARD
+        SV, $2, IPLC
+        L(BU,12), CARD
+        KI(BU,12), (8)4200
+        BZAE, IPL11
+        SIC, CTEXTX
+        B, CTEXT
+        SIC, PRTCX
+        B, PRTC
+        B, IPL11
+IPL1X   B, $
+!
+! VBETS: the check sum of what BUFF to BUFF+39 arcs holds.  CHOSEN: the sum of
+! the words, modulo 2 to the 64th (p.235 says only that one is made).
+VBETS   LVI, $1, BUFF
+        LCI, $1, 19968
+        L(BU,64), CKSUM
+VBE1    +(BU,64)(V+I), 1.0($1)
+        CB, $1, VBE1
+        ST(BU,64), CKSUM
+VBETSX  B, $
+!
+! ======== END, Fig. 134 ==================================================
+END     SIC, FLUSHX
+        B, FLUSH
+        SIC, NEFX
+        B, NEF
+        LVI, $9, TXDON
+        SIC, PUTSX
+        B, PUTS
+        SIC, PRTX
+        B, PRT
+        SIC, TYPX
+        B, TYP
+        SIC, LEAVEX
+        B, LEAVE
+        B, $MCP
+        , $EOJ
+! LEAVE: a last $FETCH, of the dictionary.  The listed MCP's DISK FETCH does not
+! locate the disk when it is asked twice running for the same type area and the
+! same first arc (pp.314-315, CFAST to CNOLOC): it reads on from where the disk is.
+! The last area on PROSA is 22$EOJ, or may be, and MCP fetches that next, for
+! $EOJ.  Without this the job ended in rubbish.  CHOSEN.
+LEAVE   L(BU,48), NMDIC
+        ST(BU,48), FNAM
+        LVI, $9, 0
+        SV, $9, FREL
+        LVI, $9, 1.0
+        SV, $9, FNW
+        LVI, $9, CARD
+        SV, $9, FFWA
+        SIC, FETCHX
+        B, FETCH
+LEAVEX  B, $
+! FLUSH: what is left in the buffer, in whole arcs, the rest of the last cleared;
+! the check sum area, if PROSA has one, gets the sum and the arc count first.
+FLUSH   LV, $1, BUFP
+        SV, $1, T1
+        L(BU,18), T1
+        -(BU,18), BUFFW
+        +I(BU,18), 511
+        ST(BU,18), T4
+        LI(BU,24), 0
+        ST(BU,24), T5
+        L(BU,9), T4
+        ST(BU,18), T5            ! arcs, 0 when a write was just done
+        KI(BU,18), 0
+        BAE, FLUSHX
+        CM0000(BU,15), T4+.9
+        LV, $2, T4
+        V+I, $2, BUFF
+FLU1    KV, $1, $2
+        BZXL, FLU2
+        LI(BU,64), 0
+        ST(BU,64), 0($1)
+        V+I, $1, 1.0
+        B, FLU1
+FLU2    BZB, VABIT, FLU4
+        LV, $3, CHKP
+        LI(BU,64), 0
+        ST(BU,64), 0($3)
+        L(BU,64), PARCS
+        ST(BU,64), 1.0($3)
+        LVI, $1, BUFF
+        L(BU,64), CKSUM
+FLU3    +(BU,64)(V+I), 1.0($1)
+        KV, $1, $2
+        BXL, FLU3
+        ST(BU,64), 0($3)
+FLU4    LV, $1, T5
+        KVI, $1, MARCS
+        BZXH, FLU5
+        SIC, COPY1X              ! the check sum area went past the 39 arcs
+        B, COPY1
+        LVI, $1, 0
+FLU6    L(BU,64), BUFF+MWDS($1)
+        ST(BU,64), BUFF($1)
+        V+I, $1, 1.0
+        KVI, $1, 1536.0
+        BXL, FLU6
+        LV, $1, T5
+        V-I, $1, MARCS
+FLU5    SV, $1, ARCN
+        SIC, NMWX
+        B, NMW
+FLUSHX  B, $
+!
+! ======== $FETCH =========================================================
+! FETCH: FNAM from its word FREL, FNW words (0: all) to FFWA.  FRET 0 the error
+! return, 1.0 the end return, FM the words had; 2.0 the normal return.
+FETCH   L(BU,48), FNAM
+        ST(BU,48), FTNAM
+        LV, $9, FREL
+        SVA, $9, FTP1
+        LV, $9, FFWA
+        SVA, $9, FTP2
+        LV, $9, FNW
+        SVA, $9, FTP3
+        LVI, $9, 0
+        SVA, $9, FTP4
+        CNOP
+        B, $MCP
+        , $FETCH
+FTNAM   DD(BU,64), 0
+FTP1    , 0
+FTP2    , 0
+FTP3    , 0
+FTP4    , 0
+        B, FTERR
+        B, FTEND
+        LVI, $9, 2.0
+        B, FTX
+FTERR   LVI, $9, 0
+        B, FTX
+FTEND   LVI, $9, 1.0
+FTX     SV, $9, FRET
+        L(BU,24), ZERO
+        ST(BU,24), FM
+        L(BU,18), FTP4
+        ST(BU,18), FM
+FETCHX  B, $
+! FBOOT: the current bootstrap to BSBUF.
+FBOOT   L(BU,48), NMBSP
+        ST(BU,48), FNAM
+        LVI, $9, 0
+        SV, $9, FREL
+        LVI, $9, 2048.0
+        SV, $9, FNW
+        LVI, $9, BSBUF
+        SV, $9, FFWA
+        SIC, FETCHX
+        B, FETCH
+        LV, $9, FRET
+        KVI, $9, 1.0
+        BZXE, ERR3
+FBOOTX  B, $
+!
+! ======== the print line ==================================================
+! LINE is $SPR's 17 words: a carriage control character and 132 more, A8.  LINP
+! is where the next character goes.
+CLRL    LVI, $9, LINE
+        LCI, $9, 17
+        L(BU,64), BLNK8
+CLR1    ST(BU,64)(V+I), 1.0($9)
+        CB, $9, CLR1
+        LV, $9, KLIN1
+        SV, $9, LINP
+CLRLX   B, $
+! PUTS: the text at $9, to its 377.
+PUTS    LV, $8, LINP
+PUT1    L(BU,8)(V+I), .8($9)
+        KI(BU,8), 255
+        BAE, PUT2
+        ST(BU,8)(V+I), .8($8)
+        B, PUT1
+PUT2    SV, $8, LINP
+PUTSX   B, $
+! PUTN: NAME, eight A6 characters.
+PUTN    LV, $8, LINP
+        LVI, $9, NAME
+        LCI, $9, 8
+PUTN1   L(BU,6)(V+I), .6($9)
+        ST(BU,8)(V+I), .8($8)
+        CB, $9, PUTN1
+        SV, $8, LINP
+PUTNX   B, $
+! PUTD: the date at $8, four A8 digits, as xx/yy.
+PUTD    LV, $9, LINP
+        L(BU,16)(V+I), .16($8)
+        ST(BU,16)(V+I), .16($9)
+        LI(BU,8), 17
+        ST(BU,8)(V+I), .8($9)
+        L(BU,16)(V+I), .16($8)
+        ST(BU,16)(V+I), .16($9)
+        SV, $9, LINP
+PUTDX   B, $
+! PUTO: two blanks and the last $9 octal digits of OCTV (24 bits).
+PUTO    SV, $9, T1
+        LC, $9, T1
+        LV, $8, LINP
+        V+, $8, K16B
+        LVI, $7, OCTV+.32        ! back from the right end
+        L(BU,24), OCTV
+        ST(BU,24), OCTW+.8
+PUTO1   LV, $6, KOCT             ! digit k from the left of $9: skip 8 - $9
+        LCI, $7, 8
+        SC, $9, T2
+        SX, $9, T3
+        LV, $6, KOCT
+PUTO2   KC, $7, T2
+        BXE, PUTO3
+        V+, $6, K3B
+        C-I, $7, 1
+        B, PUTO2
+PUTO3   L(BU,3), 0($6)
+        BZRZ, PUTO4
+        LI(BU,8), 10
+PUTO4   ST(BU,8)(V+I), .8($8)
+        V+, $6, K3B
+        CB, $9, PUTO3
+        SV, $8, LINP
+PUTOX   B, $
+! CTEXT: the card at CARD as 80 characters; the rest of the line is as it was.
+CTEXT   LVI, $15, $+1.0
+        B, SCA8
+        VF, CARD
+        CF, 80
+        VF, LINE+.8
+        LV, $9, KLIN81
+        SV, $9, LINP
+CTEXTX  B, $
+PCARD   SIC, CTEXTX
+        B, CTEXT
+        SIC, PRTX
+        B, PRT
+        SIC, CLRLX
+        B, CLRL
+PCARDX  B, $
+! PRT: $SPR.  TYP: the same line's first 80 characters by $COMM, then blanks.
+! PRTC: both, the second only when the date card says COMM (p.230).
+PRT     B, $MCP
+        , $SPR
+        , LINE
+        , 1.0
+PRTX    B, $
+TYP     LVI, $15, $+1.0
+        B, SA8IQS
+        VF, LINE+.8
+        CF, 80
+        VF, COMB
+        LV, $9, LINP             ! only the words in use
+        L(BU,24), KLIN1
+        ST(BU,24), NEGV
+        V+, $9, NEGV
+        V+, $9, K63
+        SV, $9, T1
+        L(BU,18), T1
+        ST(BU,18), COMN
+        KI(BU,18), 10
+        BZAH, TYP1
+        LI(BU,18), 10
+        ST(BU,18), COMN
+TYP1    LV, $9, COMN
+        B, $MCP
+        , $COMM
+        , COMB
+        , 0($9)
+        SIC, CLRLX
+        B, CLRL
+TYPX    B, $
+PRTC    SIC, PRTX
+        B, PRT
+        BZB, COMBT, PRTC1
+        SIC, TYPX
+        B, TYP
+        B, PRTCX
+PRTC1   SIC, CLRLX
+        B, CLRL
+PRTCX   B, $
+! CLRB: the buffer to zeros (Fig. 130; p.239 says the contrary: docs/update30.md).
+CLRB    LVI, $9, BUFF
+        LCI, $9, 23040
+        LI(BU,64), 0
+CLB1    ST(BU,64)(V+I), 1.0($9)
+        CB, $9, CLB1
+CLRBX   B, $
+!
+! ======== the loader, p.235 and p.239 ====================================
+! "A version of the standard MCP relocatable loader": it follows listing
+! pp.320-331 (docs/bss_loader_spec.md 5), and loads into the buffer.  An address
+! on a card is absolute: the first card loaded gives LOWD, the word at the
+! buffer's first; BIAS is the buffer less LOWD.
+LDIN    CM0000(BU,16), LDFLG
+        LI(BU,24), 0
+        ST(BU,24), HIWD
+        ST(BU,24), LOWD
+        ST(BU,24), LCTR
+        ST(BU,24), OCTC
+        ST(BU,12), SEQN
+        ST(BU,24), LSEQ
+        LVI, $9, LWDS
+        SV, $9, LLIM
+        LVI, $9, TXR1            ! what each routine says; JLOAD has its own words
+        SV, $9, LTX1
+        LVI, $9, TXR2
+        SV, $9, LTX2
+        LVI, $9, TXR4
+        SV, $9, LTX4
+        LVI, $9, TXR5
+        SV, $9, LTX5
+        LVI, $9, TXR6
+        SV, $9, LTX6
+LDINX   B, $
+!
+ALOADR  L(BU,12), CARD
+        LVI, $1, ATBL
+        LCI, $1, 15
+ALD1    K(BU,12)(V+I), .32($1)
+        BAE, ALD2
+        CB, $1, ALD1
+        LVI, $9, TXR3
+        B, ERR8
+ALD2    SC, $1, T1
+        LV, $1, T1
+        LI(BU,24), 0
+        ST(BU,24), T2
+        L(BU,18), T1             ! the count left, 1 to 15: n.0; half of it
+        ST(BU,18), T2+.1
+        LV, $1, T2
+        CM0000(BU,1), T2
+        B, ATYPE($1)
+ALBAD   LVI, $9, TXR3
+        B, ERR8
+ALBSS   LVI, $9, TXR9            ! p.235: "but not BSS decks"
+        B, ERR8
+!
+! LBND: is $1, an absolute bit address, and the NBIT bits from it, in the area.
+! The first origin sets the lower bound.
+LBND    BB, ORGBT, LBN1
+        SV, $1, LOWD
+        CM0000(BU,6), LOWD+.18
+        CM1111(BU,1), ORGBT
+        LVI, $9, LBUF
+        L(BU,24), LOWD
+        ST(BU,24), NEGV
+        V+, $9, NEGV
+        SV, $9, BIAS
+LBN1    KV, $1, LOWD
+        LV, $9, LTX4
+        BXL, ERR8
+        LV, $9, $1
+        V+, $9, NBIT
+        L(BU,24), LOWD
+        ST(BU,24), NEGV
+        V+, $9, NEGV
+        KV, $9, LLIM
+        BZXH, LBNDX
+        LV, $9, LTX5
+        B, ERR8
+LBNDX   B, $
+! LSEQC: the sequence number, column 3.  The first binary card and the one after a
+! T card set it; a super T card ends the test.
+LSEQC   L(BU,12), CARD+.24
+        ST(BU,12), T1
+        BZB, SEQBT, LSQ1         ! the first since
+        BB, STCBT, LSQ2
+        L(BU,12), SEQN
+        +I(BU,12), 1
+        ST(BU,12), T2
+        L(BU,12), T2
+        K(BU,12), T1
+        LV, $9, LTX2
+        BZAE, ERR8
+LSQ1    CM1111(BU,1), SEQBT
+        L(BU,12), T1
+        ST(BU,12), SEQN
+LSQ2    B, LSEQCX
+LSEQCX  B, $
+! LSUM: the check sum, column 4: columns 1-3 and 5-71 (listing p.322 l.48 on).
+LSUM    L(BU,12), CARD+.36
+        KI(BU,12), 0
+        BAE, LSU9
+        LVI, $9, CARD
+        LCI, $9, 71
+        LI(BU,24), 0
+        ST(BU,24), T1
+LSU1    L(BU,12)(V+I), .12($9)
+        +(BU,24), T1
+        ST(BU,24), T1
+        CB, $9, LSU1
+        L(BU,24), T1
+        -(BU,12), CARD+.36
+        ST(BU,24), T1
+        L(BU,12), T1+.12         ! the low 12 bits, the high 12, the carry
+        +(BU,12), T1
+        ST(BU,24), T2
+        L(BU,12), T2+.12
+        +(BU,12), T2
+        ST(BU,12), T3
+        L(BU,12), T3
+        K(BU,12), CARD+.36
+        LV, $9, LTX1
+        BZAE, ERR8
+LSU9    LI(BU,24), 0             ! the last correct card
+        L(BU,12), CARD+.24
+        ST(BU,24), LSEQ
+LSUMX   B, $
+! LDB: NBIT bits from $4 to the absolute $1.  LDZ: NBIT zero bits.  $1 advances.
+LDB     SV, $1, T3
+        V+, $1, BIAS
+        LC, $4, NBIT
+        BXCZ, LDB2
+LDB1    L(BU,64)(V+I), 1.0($4)
+        ST(BU,64)(V+I), 1.0($1)
+        CB, $4, LDB1
+LDB2    L(BU,6), NBIT+.18
+        ST(BU,6), T2
+LDB3    L(BU,6), T2
+        KI(BU,6), 0
+        BAE, LDB4
+        -I(BU,6), 1
+        ST(BU,6), T2
+        L(BU,1)(V+I), .1($4)
+        ST(BU,1)(V+I), .1($1)
+        B, LDB3
+LDB4    LV, $1, T3
+        V+, $1, NBIT
+        SIC, LHIGHX
+        B, LHIGH
+LDBX    B, $
+LDZ     SV, $1, T3
+        V+, $1, BIAS
+        LC, $1, NBIT
+        LI(BU,64), 0
+        BXCZ, LDZ2
+LDZ1    ST(BU,64)(V+I), 1.0($1)
+        CB, $1, LDZ1
+LDZ2    L(BU,6), NBIT+.18
+        ST(BU,6), T2
+LDZ3    L(BU,6), T2
+        KI(BU,6), 0
+        BAE, LDZ4
+        -I(BU,6), 1
+        ST(BU,6), T2
+        LI(BU,1), 0
+        ST(BU,1)(V+I), .1($1)
+        B, LDZ3
+LDZ4    LV, $1, T3
+        V+, $1, NBIT
+        SIC, LHIGHX
+        B, LHIGH
+LDZX    B, $
+LHIGH   KV, $1, HIWD
+        BXL, LHIGHX
+        SV, $1, HIWD
+LHIGHX  B, $
+!
+! An origin card (7,8,9), and the end of a relocatable data card.
+LORIG   L(BU,24), CARD+.60
+        ST(BU,24), T4
+        LV, $1, T4
+LORI1   L(BU,24), CARD+1.20
+        ST(BU,24), SKIPN
+        LI(BU,24), 0
+        L(BU,10), CARD+.50
+        ST(BU,24), DATAN
+        +(BU,24), SKIPN
+        ST(BU,24), NBIT
+        SV, $1, T4
+        SIC, LBNDX
+        B, LBND
+        SIC, LSEQCX
+        B, LSEQC
+        SIC, LSUMX
+        B, LSUM
+        SIC, LORDX
+        B, LORD
+        B, ALOADX
+LORD    LV, $1, T4               ! the card's bits, and those skipped or zeroed
+        BB, CARD+.49, LORI2
+        SIC, LSKPX
+        B, LSKP
+LORI2   L(BU,24), DATAN
+        ST(BU,24), NBIT
+        LV, $4, LORSRC
+        SIC, LDBX
+        B, LDB
+        BZB, CARD+.49, LORI3
+        SIC, LSKPX
+        B, LSKP
+LORI3   SV, $1, LCTR
+LORDX   B, $
+LSKP    L(BU,24), SKIPN          ! zero the bits, or pass them
+        ST(BU,24), NBIT
+        BZB, CARD+.48, LSKP1
+        SIC, LDZX
+        B, LDZ
+        B, LSKPX
+LSKP1   V+, $1, NBIT
+LSKPX   B, $
+LORG    LV, $4, KC152
+        SV, $4, LORSRC
+        B, LORIG
+! A flow card (7,9): 25 half-words after the last card.
+LFLOW   BZB, ORGBT, LNOOR
+        LV, $4, K800
+        SV, $4, NBIT
+        LV, $1, LCTR
+        SIC, LBNDX
+        B, LBND
+        SIC, LSEQCX
+        B, LSEQC
+        SIC, LSUMX
+        B, LSUM
+        LV, $1, LCTR
+        LV, $4, KC52
+        SIC, LDBX
+        B, LDB
+        SV, $1, LCTR
+        B, ALOADX
+LNOOR   LVI, $9, TXR8
+        B, ERR8
+! A branch card (6,7,9): "ignored", but its sequence and sum are looked at.
+LBRAN   SIC, LSEQCX
+        B, LSEQC
+        SIC, LSUMX
+        B, LSUM
+        B, ALOADX
+! T and super T.
+LTCRD   CM0000(BU,1), SEQBT
+        B, LPRNT
+LSUPT   CM1111(BU,1), STCBT
+LPRNT   SIC, PCARDX              ! p.230: T, C, D and P cards are printed
+        B, PCARD
+        B, ALOADX
+! A loader adjustment card (11,6): the origin of a relocatable subprogram.
+LADJ    SIC, OCARDX
+        B, OCARD
+        LVI, $5, 0
+        SV, $5, OCTO
+        LVI, $5, OCTO
+        LCI, $6, 6
+        SIC, OCTX
+        B, OCT
+        LVI, $1, 0
+        SV, $1, NBIT
+        LV, $1, OCTO
+        SIC, LBNDX
+        B, LBND
+        SV, $1, LCTR
+        SV, $1, RELO
+        B, ALOADX
+! Relocatable data (6,7,8,9): the loading base must be the program's.
+LRDAT   L(BU,12), CARD+1.44
+        KI(BU,12), 0
+        BZAE, ALBSS
+        LV, $1, RELO
+        BXVZ, LNOOR
+        CM0000(BU,1), SEQBT      ! no sequence test: listing p.326 l.30
+        L(BU,24), CARD+.60
+        ST(BU,24), T4
+        V+, $1, T4
+        LV, $4, KC156
+        SV, $4, LORSRC
+        B, LORI1
+! Relocatable instructions (5,7,9): the relocation bits after them, a set for
+! each half-word: 0, or 1x00 the left address, 1x10 the right one; 1xx1 is common.
+LRINS   LV, $1, RELO
+        BXVZ, LNOOR
+        L(BU,24), CARD+.60
+        ST(BU,24), T4
+        V+, $1, T4
+        LI(BU,24), 0
+        L(BU,10), CARD+.50
+        ST(BU,24), NBIT
+        SV, $1, T4
+        SIC, LBNDX
+        B, LBND
+        SIC, LSUMX
+        B, LSUM
+        LV, $1, T4
+        V+, $1, BIAS
+        LV, $4, KC132
+        LV, $5, $4
+        V+, $5, NBIT             ! the relocation bits
+        LV, $6, NBIT
+LRI1    KVI, $6, 0
+        BXE, LRI9
+        LCI, $7, 32              ! this field's bits
+        V-I, $6, .32
+        BXVLZ, LRI8
+        L(BU,32)(V+I), .32($4)
+        ST(BU,32), T1
+        SIC, LRELX
+        B, LREL
+        L(BU,32), T1
+        ST(BU,32)(V+I), .32($1)
+        B, LRI1
+LRI8    V+I, $6, .32             ! fewer than 32: their left address or none
+        SV, $6, T3
+        LI(BU,32), 0
+        ST(BU,32), T1
+        LVI, $7, T1
+        SIC, LRI8X
+        B, LMOVB
+        SIC, LRELX
+        B, LREL
+        LVI, $4, T1
+        LV, $7, $1
+        SV, $6, T3
+        SIC, LRI8X
+        B, LMOVB
+LRI9    LV, $1, T4
+        V+, $1, NBIT
+        SIC, LHIGHX
+        B, LHIGH
+        LV, $9, HIWD             ! the program's high word: to a half-word
+        B, ALOADX
+LMOVB   LV, $9, T3               ! T3 bits from $4 to $7
+LMO1    KVI, $9, 0
+        BXE, LRI8X
+        L(BU,1)(V+I), .1($4)
+        ST(BU,1)(V+I), .1($7)
+        L(BU,24), KBIT
+        ST(BU,24), NEGV
+        V+, $9, NEGV
+        B, LMO1
+LRI8X   B, $
+LREL    L(BU,1)(V+I), .1($5)
+        KI(BU,1), 0
+        BAE, LRELX
+        L(BU,3)(V+I), .3($5)
+        ST(BU,3), T2
+        BB, T2+.2, ALBSS
+        L(BU,18), T1
+        BZB, T2+.1, LRE1
+        L(BU,18), T1+.14
+        +(BU,18), RELO
+        ST(BU,18), T1+.14
+        B, LRELX
+LRE1    +(BU,18), RELO
+        ST(BU,18), T1
+LRELX   B, $
+! A B card, other than JOB, COMD and HED: its image from the first full word past
+! the highest location loaded.
+LBCRD   BB, PCDBT, ERR19         ! C22-6728-1's message 16
+        LV, $1, HIWD
+        V+, $1, K63
+        SV, $1, T4
+        CM0000(BU,6), T4+.18
+        LV, $1, T4
+        LV, $4, K960
+        SV, $4, NBIT
+        SIC, LBNDX
+        B, LBND
+        LVI, $4, CARD
+        SIC, LDBX
+        B, LDB
+        SV, $1, LCTR
+ALOADX  B, $
+!
+! C and P cards, C28-6379 p.21: an octal origin in columns 2-9, blank on a
+! continuation, and four half-words, xxxxxx.xx HH, from columns 12, 28, 44, 60.
+! Read by their characters, so an A to F is 12-1 to 12-6.  A blank half-word loads
+! nothing and is stepped over.  CHOSEN: the ignore punch is C OR P MISPUNCHED.
+LCCRD   SIC, PCRDSX
+        B, PCRDS
+        KI(BU,8), 16
+        BAE, LCC1
+        SIC, OORGX
+        B, OORG
+        B, LCC2
+LCC1    LV, $1, OCTC             ! a continuation
+        BXVZ, LCNOO
+        SV, $1, OCTO
+LCC2    LVI, $1, 0
+        SV, $1, NBIT
+        LV, $1, OCTO
+        SIC, LBNDX
+        B, LBND
+        SIC, OHALFX
+        B, OHALF
+        LV, $1, OCTO
+        SV, $1, OCTC
+        B, ALOADX
+LCNOO   LVI, $9, TXR7
+        B, ERR8
+! PCRDS: the card printed, and its characters at CTX; the 2nd in the accumulator.
+PCRDS   SIC, PCARDX
+        B, PCARD
+        SIC, OCARDX
+        B, OCARD
+        L(BU,8), CTX+.8
+PCRDSX  B, $
+OCARD   LVI, $15, $+1.0
+        B, SCA8
+        VF, CARD
+        CF, 80
+        VF, CTX
+        LV, $3, KCTX1
+OCARDX  B, $
+! OORG: columns 2-9 to OCTO.
+OORG    LVI, $1, 0
+        SV, $1, OCTO
+        LV, $3, KCTX1
+        LVI, $5, OCTO
+        LCI, $6, 6
+        SIC, OCTX
+        B, OCT
+        SIC, OPTX
+        B, OPT
+        LCI, $6, 1
+        SIC, OCTX
+        B, OCT
+OORGX   B, $
+! OCT: C($6) octal digits at $3 to the 3-bit places at $5.  OPT: the point.
+OCT     L(BU,8)(V+I), .8($3)
+        KI(BU,8), 16             ! a blank is a zero (listing p.327 l.50)
+        BAE, OCT1
+        KI(BU,8), 10
+        BAE, OCT1
+        KI(BU,8), 7
+        BAH, OCTB
+        KI(BU,8), 0
+        BAE, OCTB
+        ST(BU,3), 0($5)
+        B, OCT2
+OCT1    LI(BU,3), 0
+        ST(BU,3), 0($5)
+OCT2    V+, $5, K3B
+        CB, $6, OCT
+OCTX    B, $
+OCTB    LV, $9, LTX6
+        B, ERR8
+OPT     L(BU,8)(V+I), .8($3)
+        KI(BU,8), 59
+        BZAE, OCTB
+OPTX    B, $
+! OHALF: the four half-words to the buffer from OCTO on, which is advanced.
+OHALF   LV, $3, KCTX11
+        LVI, $9, 4.0
+        SV, $9, OHN
+OHA1    SV, $3, OHP
+        L(BU,64), 0($3)          ! is it blank
+        K(BU,64), BLNK8
+        BZAE, OHA2
+        L(BU,32), 1.0($3)
+        K(BU,32), BLNK8
+        BAE, OHA3
+OHA2    LVI, $5, OCTH
+        LCI, $6, 6
+        SIC, OCTX
+        B, OCT
+        SIC, OPTX
+        B, OPT
+        LCI, $6, 2
+        SIC, OCTX
+        B, OCT
+        V+, $3, K8B
+        LCI, $6, 2
+        LV, $5, KOCH24
+OHX1    L(BU,8)(V+I), .8($3)
+        KI(BU,8), 9
+        BZAH, OHX3
+        KI(BU,8), 10
+        BAE, OHX2
+        KI(BU,8), 16
+        BAE, OHX2
+        KI(BU,8), 49
+        BAL, OCTB
+        KI(BU,8), 54
+        BAH, OCTB
+        -I(BU,8), 39
+        B, OHX3
+OHX2    LI(BU,8), 0
+OHX3    ST(BU,4), 0($5)
+        V+, $5, K4B
+        CB, $6, OHX1
+        LVI, $1, .32
+        SV, $1, NBIT
+        LV, $1, OCTO
+        SIC, LBNDX
+        B, LBND
+        LVI, $4, OCTH
+        SIC, LDBX
+        B, LDB
+OHA3    LV, $1, OCTO
+        V+I, $1, .32
+        SV, $1, OCTO
+        LV, $3, OHP
+        V+, $3, K128
+        LV, $9, OHN
+        V-I, $9, 1.0
+        SV, $9, OHN
+        BZXVZ, OHA1
+OHALFX  B, $
+! P: C28-6379 p.4.  The instruction at the origin is replaced by a branch to the
+! patch area, above all that is loaded; there go that instruction, the card's
+! half-words and a branch back.  D: the same with a call of $DUMP, whose limits
+! and format the card has.  As the listing pp.329-330 has it (p.329, lost, is
+! decks/mcp_p329_reconstruction.strap).
+LPCRD   CM1111(BU,1), PCDBT
+        CM0000(BU,1), DCDBT
+        B, LPD
+LDCRD   CM1111(BU,1), DCDBT
+LPD     SIC, PCRDSX
+        B, PCRDS
+        ST(BU,8), T4
+        LV, $1, HIWD
+        BXVZ, LCNOO
+        L(BU,8), T4
+        KI(BU,8), 16
+        BAE, LPCON
+        SIC, OORGX
+        B, OORG
+        LVI, $1, 0
+        SV, $1, NBIT
+        LV, $1, OCTO
+        SIC, LBNDX
+        B, LBND
+        LV, $9, HIWD             ! the patch area, from a half-word
+        V+, $9, K31
+        SV, $9, T5
+        CM0000(BU,5), T5+.19
+        LV, $2, $1
+        V+, $2, BIAS             ! the instruction
+        LV, $1, T5
+        L(BU,32), 0($2)
+        ST(BU,32), T6
+        SIC, LPUTHX
+        B, LPUTH
+        L(BU,32), PBRCH
+        ST(BU,32), 0($2)
+        LV, $9, T5
+        SVA, $9, 0($2)
+        V+I, $2, .32
+        LV, $9, OCTO
+        V+I, $9, .32
+        L(BU,4), T6+.24          ! a full word one has 8 there
+        KI(BU,4), 8
+        BZAE, LPD2
+        L(BU,32), 0($2)
+        ST(BU,32), T6
+        L(BU,32), PNOP
+        ST(BU,32), 0($2)
+        V+I, $9, .32
+        SV, $9, PBACK
+        SIC, LPUTHX
+        B, LPUTH
+        LV, $9, PBACK
+LPD2    SV, $9, PBACK
+        B, LPD3
+LPCON   LV, $1, OCTC             ! a continuation: over the branch back
+        BXVZ, LCNOO
+        V-I, $1, .32
+        SV, $1, T4
+        V+, $1, BIAS
+        LV, $9, 0($1)
+        SV, $9, PBACK
+        LV, $1, T4
+LPD3    SV, $1, OCTO
+        BZB, DCDBT, LPD4
+        L(BU,32), PDMP
+        ST(BU,32), T6
+        SIC, LPUTHX
+        B, LPUTH
+        L(BU,32), PDMP+.32
+        ST(BU,32), T6
+        SIC, LPUTHX
+        B, LPUTH
+        L(BU,32), PDMP+1.0       ! the address of the parameters, past a branch
+        ST(BU,32), T6
+        LV, $9, $1
+        V+I, $9, 1.0
+        SVA, $9, T6
+        SIC, LPUTHX
+        B, LPUTH
+        L(BU,32), PBRCH          ! and back to the program
+        ST(BU,32), T6
+        LV, $9, PBACK
+        SVA, $9, T6
+        SIC, LPUTHX
+        B, LPUTH
+        SV, $1, OCTO
+LPD4    SIC, OHALFX
+        B, OHALF
+        LV, $1, HIWD
+        L(BU,32), PBRCH
+        ST(BU,32), T6
+        LV, $9, PBACK
+        SVA, $9, T6
+        SIC, LPUTHX
+        B, LPUTH
+        SV, $1, OCTC
+        B, ALOADX
+! LPUTH: T6's half-word at $1.
+LPUTH   LVI, $9, .32
+        SV, $9, NBIT
+        LV, $9, $1
+        V+, $9, BIAS
+        L(BU,32), T6
+        ST(BU,32), 0($9)
+        V+I, $1, .32
+        SIC, LHIGHX
+        B, LHIGH
+LPUTHX  B, $
+!
+! ======== THE GENERATOR LIBRARIAN, pp.240-250, Figs. 135-140 ==============
+! strap/genlib.py is its specification, command by command; its header has what the
+! pages leave open (G1-G8).  The table of contents, TOFC, is three words an entry
+! after TCTLD (Fig. 135); names are in IQS.  BUFF is free here, and holds the new
+! library as ZPUT blocks it.
+!
+STARTA  LV, $1, KLIBS            ! is the library name valid
+        LVI, $2, 0
+STB1    L(BU,48), CBF2+2.0
+        K(BU,48), 0($1)
+        BAE, STB2
+        V+I, $1, 2.0
+        V+I, $2, 1.0
+        KVI, $2, 4.0
+        BXL, STB1
+        LVI, $9, TL1
+        B, ERLN
+STB2    SV, $2, T1
+        LVI, $9, TL2
+        BB, LIBDN($2), ERLN      ! once per update run (p.240)
+        CM1111(BU,8), LIBDN($2)
+        L(BU,64), 0($1)
+        ST(BU,64), LIBNAM
+        L(BU,64), 1.0($1)
+        ST(BU,64), TOCNAM
+        LI(BU,64), 0
+        ST(BU,64), PG            ! PG bits are initialized to zero
+        ST(BU,64), PUTER
+        ST(BU,64), NENT
+        ST(BU,64), OLDMAX
+        ST(BU,64), ZWDS
+        ST(BU,64), TCTLD
+        LVI, $9, BUFF
+        SV, $9, ZPTR
+        LV, $9, KZNONE
+        SV, $9, ZBLK
+        SV, $9, ZREC
+        L(BU,48), TOCNAM
+        ST(BU,48), FNAM
+        LVI, $9, 0
+        SV, $9, FREL
+        LVI, $9, 902.0
+        SV, $9, FNW
+        LVI, $9, TCTLD
+        SV, $9, FFWA
+        SIC, FETCHX
+        B, FETCH
+        LV, $9, FRET
+        KVI, $9, 1.0
+        BXL, STB3
+        BXH, ERR16
+        L(BU,18), TCTLD+.28      ! the entries; the old records' last number
+        ST(BU,18), NENT
+        SIC, OLDMX
+        B, OLDM
+        B, RETURN
+STB3    CM1111(BU,1), PG20       ! no such area: a new library
+! RETURN: a card, converted; the command decides.  With a HED card, or none, EXIT.
+RETURN  SIC, WHATX
+        B, WHAT
+        BB, HEDBT, EXIT
+        CM1111(BU,1), PG30       ! a change was asked for
+        LVI, $1, COMDS
+        LVI, $2, 0
+RET1    L(BU,64), AXX+1.8
+        K(BU,64), 0($1)
+        BAE, RET2
+        V+I, $1, 1.0
+        V+I, $2, .32
+        KVI, $2, 3.32
+        BXL, RET1
+        B, WRNGP
+RET2    L(BU,8), AXX+2.8         ! a comma or a blank after it
+        KI(BU,8), 0
+        BAE, RET3
+        KI(BU,8), 40
+        BZAE, WRNGP
+        LV, $9, KARG
+        B, RET4
+RET3    LV, $9, KAXEND           ! no parameters
+RET4    SV, $9, SCANP
+        B, RETBR($2)
+RETBR   B, ADDA
+        B, REPLC
+        B, DELETE
+        B, SYNM
+        B, UPDAT
+        B, RENAME
+        B, ARANG
+!
+! ADDA, Fig. 137.
+ADDA    SIC, NNFDRX
+        B, NNFDR
+        SIC, FDTNMX
+        B, FDTNM
+        BB, FOUND, WRNGL
+        SIC, JLOADX
+        B, JLOAD
+        SIC, ABUFX
+        B, ABUFZ
+        CM1111(BU,1), ABUF+1.48
+        SIC, PUTTX
+        B, PUTT
+        SIC, ADNTYX
+        B, ADNTY
+        CM1111(BU,1), PG1
+        CM1111(BU,1), PG7
+        BB, PG5, ARERR
+        B, RETURN
+! REPLC, Fig. 137.
+REPLC   SIC, NNFDRX
+        B, NNFDR
+        BB, PG20, WRNGL
+        SIC, NEEDX
+        B, NEED
+        BB, 1.48($3), WRNGL
+        BB, 1.49($3), WRNGL
+        BB, 1.53($3), WRNGL
+        SV, $3, ENTP
+        SIC, JLOADX
+        B, JLOAD
+        SIC, PUTTX
+        B, PUTT
+        LV, $3, ENTP
+        L(BU,18), PUTER
+        ST(BU,18), 1.0($3)
+        L(BU,18), IOWN
+        ST(BU,18), 2.28($3)
+        CM1111(BU,1), 1.49($3)
+        CM1111(BU,1), PG1
+        CM1111(BU,1), PG11
+        BB, PG5, ARERR
+        B, RETURN
+! DELETE and DEL4, Fig. 137.  A renamed entry that is deleted is no longer listed as
+! renamed (G9 of strap/genlib.py): its bit 1.51 goes off.
+DELETE  SIC, NNFDRX
+        B, NNFDR
+        SIC, NEEDX
+        B, NEED
+        BB, 1.48($3), WRNGL
+        BB, 1.49($3), WRNGL
+        BB, 1.50($3), WRNGL
+        CM1111(BU,1), 1.47($3)
+        CM0000(BU,1), 1.51($3)
+        CM1111(BU,1), PG14
+        LVI, $3, TOFC
+        LV, $4, NENT
+DEL4    KVI, $4, 0
+        BXE, RETURN
+        BZB, 1.53($3), DEL5
+        BB, 1.47($3), DEL5
+        L(BU,64), SYNM5
+        K(BU,64), 2.0($3)
+        BZAE, DEL5
+        CM1111(BU,1), 1.47($3)
+        CM0000(BU,1), 1.51($3)
+DEL5    V+I, $3, 3.0
+        V-I, $4, 1.0
+        B, DEL4
+! SYNM, Fig. 138.
+SYNM    SIC, ONFDRX
+        B, ONFDR
+        SIC, NEEDX
+        B, NEED
+        SV, $3, ENTP
+        L(BU,64), SYNM5
+        ST(BU,64), OLDNM
+        SIC, NNFDRX
+        B, NNFDR
+        SIC, FDTNMX
+        B, FDTNM
+        BB, FOUND, WRNGL
+        LV, $3, ENTP
+        BB, 1.53($3), WRNGL      ! the parent may not be a synonym (p.244)
+        CM1111(BU,1), 1.52($3)
+        SIC, ABUFX
+        B, ABUFZ
+        CM1111(BU,1), ABUF+1.50
+        CM1111(BU,1), ABUF+1.53
+        L(BU,64), OLDNM
+        ST(BU,64), ABUF+2.0
+        SIC, ADNTYX
+        B, ADNTY
+        CM1111(BU,1), PG13
+        B, RETURN
+! UPDAT, Fig. 137.
+UPDAT   SIC, ONFDRX
+        B, ONFDR
+        SIC, NEEDX
+        B, NEED
+        BB, 1.53($3), WRNGL
+        LV, $1, SCANP            ! 1 to 4 digits, then a blank
+        LVI, $2, 0
+        LI(BU,24), 0
+        ST(BU,24), T1
+UPD1    KV, $1, KAXEND
+        BZXL, UPD2
+        L(BU,8)(V+I), .8($1)
+        KI(BU,8), 0
+        BAE, UPD2
+        KI(BU,8), 96             ! IQS 0 to 9 are 140 to 162, even
+        BAL, WRNGP
+        KI(BU,8), 114
+        BAH, WRNGP
+        ST(BU,8), T2
+        BB, T2+.7, WRNGP
+        -I(BU,8), 96
+        ST(BU,8), T2
+        SIC, TIMTX              ! ten times, and the digit
+        B, TIMT
+        L(BU,7), T2
+        +(BU,24), T1
+        ST(BU,24), T1
+        V+I, $2, 1.0
+        KVI, $2, 4.0
+        BXH, WRNGP
+        B, UPD1
+UPD2    L(BU,24), T1
+        KI(BU,24), 0
+        BAE, WRNGP
+        KI(BU,24), 1000
+        BAH, WRNGP
+        ST(BU,18), 1.28($3)
+        B, RETURN
+TIMT    L(BU,24), T1             ! T1 is 8 T1 + 2 T1
+        +(BU,24), T1
+        ST(BU,24), T4
+        +(BU,24), T4
+        ST(BU,24), T3
+        +(BU,24), T3
+        +(BU,24), T4
+        ST(BU,24), T1
+TIMTX   B, $
+! RENAME, Fig. 138.  The new name is in the old entry's third word (p.242).
+RENAME  SIC, ONFDRX
+        B, ONFDR
+        SIC, NEEDX
+        B, NEED
+        SV, $3, ENTP
+        L(BU,64), SYNM5
+        ST(BU,64), OLDNM
+        SIC, NNFDRX
+        B, NNFDR
+        SIC, FDTNMX
+        B, FDTNM
+        BB, FOUND, WRNGL
+        LV, $3, ENTP
+        BB, 1.48($3), WRNGL
+        BB, 1.49($3), WRNGL
+        BB, 1.50($3), WRNGL
+        BB, 1.51($3), WRNGL
+        TI, 3, 0($3), ABUF
+        L(BU,64), SYNM5
+        ST(BU,64), ABUF
+        CM1111(BU,1), ABUF+1.51
+        SIC, ADNTYX
+        B, ADNTY
+        LV, $3, ENTP
+        CM1111(BU,1), 1.47($3)
+        CM1111(BU,1), 1.51($3)
+        L(BU,64), SYNM5
+        ST(BU,64), 2.0($3)
+        CM1111(BU,1), PG10
+        LVI, $3, TOFC            ! the synonyms of the old name
+        LV, $4, NENT
+REN1    KVI, $4, 0
+        BXE, RETURN
+        BZB, 1.53($3), REN2
+        L(BU,64), 2.0($3)
+        K(BU,64), OLDNM
+        BZAE, REN2
+        L(BU,64), SYNM5
+        ST(BU,64), 2.0($3)
+REN2    V+I, $3, 3.0
+        V-I, $4, 1.0
+        B, REN1
+! ARANG, Fig. 137.
+ARANG   BB, PG1, ARERR
+        BB, PG20, ARERR
+        CM1111(BU,1), PG5
+        B, RETURN
+ARERR   LVI, $9, TL3
+        B, ERLT
+!
+! ---- the scan and table subroutines, p.249 -------------------------------
+! WHAT: a card to AXX, 72 columns in IQS; CTX has it in A8.
+WHAT    SIC, READ1X
+        B, READ1
+        BB, HEDBT, WHATX
+        SIC, OCARDX
+        B, OCARD
+        LVI, $15, $+1.0
+        B, SA8IQS
+        VF, CTX
+        CF, 72
+        VF, AXX
+WHATX   B, $
+! NNFDR, ONFDR: the next name at SCANP to SYNM5, ended by a blank, by a comma.
+NNFDR   LI(BU,8), 0
+        ST(BU,8), ENDCH
+        SIC, NAMEX
+        B, NAMES
+NNFDRX  B, $
+ONFDR   LI(BU,8), 40
+        ST(BU,8), ENDCH
+        SIC, NAMEX
+        B, NAMES
+ONFDRX  B, $
+NAMES   LV, $1, SCANP
+        LVI, $2, SYNM5
+        LVI, $3, 0
+        LI(BU,64), 0
+        ST(BU,64), SYNM5
+NAM1    KV, $1, KAXEND
+        BZXL, NAM2
+        L(BU,8)(V+I), .8($1)
+        K(BU,8), ENDCH
+        BAE, NAM2
+        KVI, $3, 8.0
+        BXE, WRNGP
+        ST(BU,8)(V+I), .8($2)
+        V+I, $3, 1.0
+        B, NAM1
+NAM2    SV, $1, SCANP
+        L(BU,8), SYNM5           ! none, or it begins with a blank
+        KI(BU,8), 0
+        BAE, WRNGP
+NAMEX   B, $
+! FDTNM: SYNM5 in the table: FOUND, and $3 at the entry.  Deleted ones are passed.
+FDTNM   CM0000(BU,1), FOUND
+        LVI, $3, TOFC
+        LV, $4, NENT
+FDT1    KVI, $4, 0
+        BXE, FDTNMX
+        BB, 1.47($3), FDT2
+        L(BU,64), SYNM5
+        K(BU,64), 0($3)
+        BAE, FDT3
+FDT2    V+I, $3, 3.0
+        V-I, $4, 1.0
+        B, FDT1
+FDT3    CM1111(BU,1), FOUND
+FDTNMX  B, $
+NEED    SIC, FDTNMX
+        B, FDTNM
+        BZB, FOUND, WRNGL
+NEEDX   B, $
+ABUFZ   LI(BU,64), 0
+        ST(BU,64), ABUF+1.0
+        ST(BU,64), ABUF+2.0
+        L(BU,64), SYNM5
+        ST(BU,64), ABUF
+ABUFX   B, $
+! ADNTY: the entry in ABUF to the end of the table.
+ADNTY   LV, $3, NENT
+        KVI, $3, 300.0           ! pp.241, 249
+        LVI, $9, TL7
+        BZXL, ERLN
+        LVI, $4, TOFC
+        V+, $4, $3
+        V+, $4, $3
+        V+, $4, $3
+        TI, 3, ABUF, 0($4)
+        V+I, $3, 1.0
+        SV, $3, NENT
+ADNTYX  B, $
+! OLDM: the last record number of the old library.
+OLDM    LVI, $3, TOFC
+        LV, $4, NENT
+OLD1    KVI, $4, 0
+        BXE, OLDMX
+        BB, 1.53($3), OLD2
+        L(BU,18), 1.0($3)
+        K(BU,18), OLDMAX
+        BAL, OLD2
+        ST(BU,18), OLDMAX
+OLD2    V+I, $3, 3.0
+        V-I, $4, 1.0
+        B, OLD1
+OLDMX   B, $
+! PUTT: the record of IOWN words at IOWRD to the new library; its number is PUTER,
+! and goes with its size to ABUF.
+PUTT    CM1111(BU,1), PG8
+        LV, $1, PUTER
+        V+I, $1, 1.0
+        SV, $1, PUTER
+        SVA, $1, ABUF+1.0
+        L(BU,18), IOWN
+        ST(BU,18), ABUF+2.28
+        LI(BU,64), 0
+        L(BU,18), IOWN
+        ST(BU,64), IOWRD         ! G1: its words, exclusive of this one (p.244)
+        SIC, ZPUTX
+        B, ZPUT
+PUTTX   B, $
+! ZPUT: IOWRD, 1 + IOWN words, to the buffer; full, it goes to the disk.
+ZPUT    LVI, $1, IOWRD
+        LV, $2, IOWN
+        V+I, $2, 1.0
+        SV, $2, ZCNT
+        LV, $9, ZWDS
+        V+, $9, ZCNT
+        SV, $9, ZWDS
+ZPU1    LV, $3, ZPTR
+        LV, $2, ZCNT
+ZPU2    KVI, $2, 0
+        BXE, ZPU4
+        KVI, $3, BUFF+LWDS
+        BXE, ZPU3
+        L(BU,64)(V+I), 1.0($1)
+        ST(BU,64)(V+I), 1.0($3)
+        V-I, $2, 1.0
+        B, ZPU2
+ZPU3    SV, $2, ZCNT
+        SV, $1, ZSRC
+        LVI, $9, BUFF
+        SV, $9, DADR
+        SV, $9, ZPTR
+        LI(BU,18), 23040
+        ST(BU,18), DCNT
+        SIC, DWRX
+        B, DWR
+        LV, $1, ZSRC
+        B, ZPU1
+ZPU4    SV, $3, ZPTR
+ZPUTX   B, $
+! ZENDF: ZENDFILE, "forces the write-out of a block even though it is partially empty".
+ZENDF   LV, $1, ZPTR
+        V-I, $1, BUFF
+        BXVZ, ZENDFX
+        SV, $1, T1
+        L(BU,18), T1
+        ST(BU,18), DCNT
+        LVI, $9, BUFF
+        SV, $9, DADR
+        SIC, DWRX
+        B, DWR
+ZENDFX  B, $
+! ZTAKE: record ZWANT of the old library to IOWRD, IOWN its words.  Records are found
+! by stepping over the ones before, from where the last search ended.
+ZTAKE   LV, $1, ZWANT
+        KV, $1, ZREC
+        BZXL, ZTK1
+        LVI, $9, 1.0
+        SV, $9, ZREC
+        LVI, $9, 0
+        SV, $9, ZPOS
+ZTK1    SIC, GETWX
+        B, GETW
+        LV, $1, ZREC
+        KV, $1, ZWANT
+        BXE, ZTK2
+        L(BU,64), ZWORD          ! over it
+        KI(BU,64), 0
+        BAE, ERR16
+        +I(BU,24), 1
+        ST(BU,18), ZSTEP
+        LV, $9, ZPOS
+        V+, $9, ZSTEP
+        SV, $9, ZPOS
+        V+I, $1, 1.0
+        SV, $1, ZREC
+        B, ZTK1
+ZTK2    L(BU,64), ZWORD
+        ST(BU,18), IOWN
+        L(BU,24), ZWORD+.40
+        KI(BU,24), 3000
+        BAH, ERR16
+        KI(BU,24), 0
+        BAE, ERR16
+        LV, $1, ZPOS
+        SV, $1, ZKEEP
+        LVI, $2, IOWRD+1.0
+        LV, $3, IOWN
+        SV, $3, ZCNT
+ZTK3    LV, $1, ZPOS
+        V+I, $1, 1.0
+        SV, $1, ZPOS
+        SV, $2, ZSRC
+        SIC, GETWX
+        B, GETW
+        LV, $2, ZSRC
+        L(BU,64), ZWORD
+        ST(BU,64)(V+I), 1.0($2)
+        LV, $3, ZCNT
+        V-I, $3, 1.0
+        SV, $3, ZCNT
+        BZXVZ, ZTK3
+        LV, $1, ZKEEP
+        SV, $1, ZPOS
+ZTAKEX  B, $
+! GETW: word ZPOS of the old library to ZWORD, by the block in BLKB, 2045 words, that
+! starts at ZBLK.
+GETW    LV, $4, ZPOS
+        LV, $5, ZBLK
+        KV, $4, ZBLK
+        BXL, GTW2
+        V+I, $5, 2045.0
+        SV, $5, T1
+        KV, $4, T1
+        BZXL, GTW2
+GTW1    L(BU,24), ZBLK
+        ST(BU,24), NEGV
+        V+, $4, NEGV
+        L(BU,64), BLKB($4)
+        ST(BU,64), ZWORD
+        B, GETWX
+GTW2    LVI, $5, 0               ! the block that holds it
+GTW3    V+I, $5, 2045.0
+        SV, $5, T1
+        KV, $4, T1
+        BZXL, GTW3
+        V-I, $5, 2045.0
+        SV, $5, ZBLK
+        SV, $5, FREL
+        L(BU,48), LIBNAM
+        ST(BU,48), FNAM
+        LVI, $9, 2045.0
+        SV, $9, FNW
+        LVI, $9, BLKB
+        SV, $9, FFWA
+        SIC, FETCHX
+        B, FETCH
+        LV, $9, FRET
+        KVI, $9, 0
+        BXE, ERR16
+        LV, $4, ZPOS
+        B, GTW1
+GETWX   B, $
+!
+! ---- JLOAD, the generator loader, p.249 ----------------------------------
+! Origin, flow, C and transfer cards, from word 1000 to 3045.  The routines are the
+! system loader's; what they reject is said in the librarian's words (p.231).
+JLOAD   SIC, LDINX
+        B, LDIN
+        CM1111(BU,1), JLDBT
+        CM1111(BU,1), ORGBT
+        LVI, $9, 1000.0
+        SV, $9, LOWD
+        LVI, $9, IOWRD+1.0
+        L(BU,24), LOWD
+        ST(BU,24), NEGV
+        V+, $9, NEGV
+        SV, $9, BIAS
+        LVI, $9, 2045.0
+        SV, $9, LLIM
+        LVI, $1, IOWRD
+        LCI, $1, 2050
+        LI(BU,64), 0
+JLO1    ST(BU,64)(V+I), 1.0($1)
+        CB, $1, JLO1
+        CM0000(BU,1), FSTBT
+JLO2    SIC, READ1X
+        B, READ1
+        BB, HEDBT, JER9
+        L(BU,12), CARD
+        LVI, $9, JT6
+        KI(BU,12), (8)4100
+        BAE, JCCRD
+        KI(BU,12), (8)4200
+        BAE, JER9
+        LVI, $9, JT8
+        KI(BU,12), (8)0007
+        BAE, JSEQ
+        KI(BU,12), (8)0005
+        BAE, JSEQ
+        KI(BU,12), (8)0015
+        BZAE, ERR8
+JSEQ    LVI, $9, JT1
+        SV, $9, LTX2
+        SIC, LSEQCX
+        B, LSEQC
+        LVI, $9, JT2
+        SV, $9, LTX1
+        L(BU,24), LSEQ           ! the sum is looked at before a card counts
+        ST(BU,24), JLSEQ
+        SIC, LSUMX
+        B, LSUM
+        L(BU,24), JLSEQ
+        ST(BU,24), LSEQ
+        L(BU,12), CARD
+        KI(BU,12), (8)0007
+        BAE, JORIG
+        KI(BU,12), (8)0005
+        BAE, JFLOW
+        LV, $1, HIWD             ! the transfer card: the generator's words
+        BXVZ, JER4
+        L(BU,24), LOWD
+        ST(BU,24), NEGV
+        V+, $1, NEGV
+        V+, $1, K63
+        SV, $1, T1
+        L(BU,24), ZERO
+        ST(BU,24), IOWN
+        L(BU,18), T1
+        ST(BU,18), IOWN
+        SIC, LFINX
+        B, LFIN
+JLOADX  B, $
+JER4    LVI, $9, JT4
+        B, ERR8
+JER9    LVI, $9, JT9
+        B, ERR8
+JORIG   LI(BU,24), 0
+        L(BU,10), CARD+.50
+        KI(BU,24), 736
+        LVI, $9, JT3
+        BAH, ERR8
+        ST(BU,24), DATAN
+        L(BU,24), CARD+.60
+        ST(BU,24), T4
+        LV, $1, T4
+        LVI, $9, JT4
+        BB, FSTBT, JOR1
+        KV, $1, LOWD
+        BZXE, ERR8
+JOR1    CM1111(BU,1), FSTBT
+        SV, $9, LTX4
+        SV, $9, LTX5
+        LV, $9, KBIT             ! the origin itself is in range
+        SV, $9, NBIT
+        SIC, LBNDX
+        B, LBND
+        LVI, $9, JT7
+        SV, $9, LTX4
+        SV, $9, LTX5
+        L(BU,24), CARD+1.20
+        ST(BU,24), SKIPN
+        +(BU,24), DATAN
+        ST(BU,24), NBIT
+        SIC, LBNDX
+        B, LBND
+        LV, $9, KC152
+        SV, $9, LORSRC
+        SV, $1, T4
+        SIC, LORDX
+        B, LORD
+        SV, $1, OCTC
+        B, JCNT
+JFLOW   LVI, $9, JT5
+        LV, $1, LCTR
+        BXVZ, ERR8
+        SV, $9, LTX4
+        SV, $9, LTX5
+        LV, $4, K800
+        SV, $4, NBIT
+        SIC, LBNDX
+        B, LBND
+        LV, $4, KC52
+        SIC, LDBX
+        B, LDB
+        SV, $1, LCTR
+        SV, $1, OCTC
+JCNT    SIC, LFINX
+        B, LFIN
+        B, JLO2
+LFIN    LI(BU,24), 0             ! the last correct sequence number
+        L(BU,12), CARD+.24
+        ST(BU,24), LSEQ
+LFINX   B, $
+JCCRD   LVI, $9, JT6
+        SV, $9, LTX4
+        SV, $9, LTX5
+        LVI, $9, JT8
+        SV, $9, LTX6
+        SIC, OCARDX
+        B, OCARD
+        L(BU,64), CTX+.8
+        K(BU,64), BLNK8
+        BAE, JCC1
+        SIC, OORGX
+        B, OORG
+        B, JCC2
+JCC1    LV, $1, OCTC
+        LVI, $9, JT6
+        BXVZ, ERR8
+        SV, $1, OCTO
+JCC2    SIC, OHALFX
+        B, OHALF
+        LV, $1, OCTO
+        SV, $1, OCTC
+        SV, $1, LCTR
+        B, JLO2
+!
+! ======== EXIT, Fig. 139: the changes printed; ALPH, TAPMRG or ARNG, RAPUP ====
+EXIT    LVI, $9, TH1             ! RENAMED: old and new
+        LVI, $8, LSTR
+        SIC, LISTX
+        B, LIST
+        LVI, $9, TH2             ! ALPH: DELETED
+        LVI, $8, LSTD
+        SIC, LISTX
+        B, LIST
+        LVI, $1, TOFC            ! packed
+        LVI, $2, TOFC
+        LV, $4, NENT
+        LVI, $5, 0
+ALP1    KVI, $4, 0
+        BXE, ALP3
+        BB, 1.47($1), ALP2
+        TI, 3, 0($1), 0($2)
+        V+I, $2, 3.0
+        V+I, $5, 1.0
+ALP2    V+I, $1, 3.0
+        V-I, $4, 1.0
+        B, ALP1
+ALP3    SV, $5, NENT
+        LVI, $9, TL6             ! UPD17
+        KVI, $5, 0
+        BXE, ERLN
+        SV, $2, T3               ! and alphabetized
+ALP4    LVI, $1, TOFC
+        CM0000(BU,1), SWBT
+ALP5    LV, $2, $1
+        V+I, $2, 3.0
+        KV, $2, T3
+        BZXL, ALP7
+        L(BU,64), 0($1)
+        K(BU,64), 0($2)
+        BZAH, ALP6
+        SWAPI, 3, 0($1), 0($2)
+        CM1111(BU,1), SWBT
+ALP6    LV, $1, $2
+        B, ALP5
+ALP7    BB, SWBT, ALP4
+        LVI, $1, TOFC            ! 1.52 goes off where no synonym is left
+        LV, $4, NENT
+ALP8    BZB, 1.52($1), ALP11
+        LVI, $2, TOFC
+        LV, $5, NENT
+ALP9    BZB, 1.53($2), ALP10
+        L(BU,64), 2.0($2)
+        K(BU,64), 0($1)
+        BAE, ALP11
+ALP10   V+I, $2, 3.0
+        V-I, $5, 1.0
+        BZXVZ, ALP9
+        CM0000(BU,1), 1.52($1)
+ALP11   V+I, $1, 3.0
+        V-I, $4, 1.0
+        BZXVZ, ALP8
+        LVI, $9, TH3
+        LVI, $8, LSTP
+        SIC, LISTX
+        B, LIST
+        LVI, $9, TH4
+        LVI, $8, LSTA
+        SIC, LISTX
+        B, LIST
+        LVI, $9, TH5
+        LVI, $8, LSTS
+        SIC, LISTX
+        B, LIST
+        BZB, PG30, REVUE         ! no command: a review only (p.229)
+        BB, PG20, RAPUP
+        BB, PG5, ARNG
+! TAPMRG, Fig. 140: the old records that are left, in their order, after the new.
+TAPMRG  LVI, $1, 0
+        SV, $1, RNUM
+TAP1    LV, $1, RNUM
+        KV, $1, OLDMAX
+        BZXL, RAPUP
+        V+I, $1, 1.0
+        SV, $1, RNUM
+        LVI, $3, TOFC
+        LV, $4, NENT
+TAP2    KVI, $4, 0
+        BXE, TAP1
+        L(BU,18), 1.0($3)
+        K(BU,18), RNUM
+        BZAE, TAP3
+        BB, 1.48($3), TAP3
+        BB, 1.49($3), TAP3
+        BB, 1.53($3), TAP3
+        BB, 1.55($3), TAP3
+        SIC, MOVRX
+        B, MOVR
+        B, TAP1
+TAP3    V+I, $3, 3.0
+        V-I, $4, 1.0
+        B, TAP2
+MOVR    SV, $3, ENTP             ! the entry's record from the old file to the new
+        L(BU,18), 1.0($3)
+        ST(BU,18), ZWANT
+        SIC, ZTAKEX
+        B, ZTAKE
+        SIC, PUTTX
+        B, PUTT
+        LV, $3, ENTP
+        L(BU,18), PUTER
+        ST(BU,18), 1.0($3)
+        CM1111(BU,1), 1.55($3)
+MOVRX   B, $
+! ARNG, Fig. 139: by ascending sort fields, the table being alphabetical.
+ARNG    LVI, $1, 0
+        SV, $1, RNUM
+ARN1    LVI, $3, TOFC
+        LV, $4, NENT
+ARN2    KVI, $4, 0
+        BXE, ARN4
+        BB, 1.53($3), ARN3
+        L(BU,18), 1.28($3)
+        K(BU,18), RNUM
+        BZAE, ARN3
+        SV, $4, ARNC
+        SIC, MOVRX
+        B, MOVR
+        LV, $4, ARNC
+ARN3    V+I, $3, 3.0
+        V-I, $4, 1.0
+        B, ARN2
+ARN4    LV, $1, RNUM
+        V+I, $1, 1.0
+        SV, $1, RNUM
+        KVI, $1, 1000.0
+        BZXH, ARN1
+! RAPUP: the library's end to the disk, the table of contents, two change entries.
+RAPUP   SIC, ZENDFX
+        B, ZENDF
+        L(BU,48), LIBNAM
+        ST(BU,48), NAME
+        L(BU,18), ZWDS
+        SIC, LIBCHX
+        B, LIBCH
+        SIC, TEMPX
+        B, TEMPS
+        LV, $1, NENT
+        LVI, $2, 1.0
+        V+, $2, $1
+        V+, $2, $1
+        V+, $2, $1
+        SV, $2, T1
+        LI(BU,64), 0             ! TCTLD: G3
+        ST(BU,64), TCTLD
+        LVI, $2, 1.0
+        SVA, $2, TCTLD
+        L(BU,18), NENT
+        ST(BU,18), TCTLD+.28
+        L(BU,18), T1
+        ST(BU,18), DCNT
+        ST(BU,18), ZWDS
+        LVI, $9, TCTLD
+        SV, $9, DADR
+        SIC, DWRX
+        B, DWR
+        L(BU,48), TOCNAM
+        ST(BU,48), NAME
+        L(BU,18), ZWDS
+        SIC, LIBCHX
+        B, LIBCH
+! REVUE: the library's contents.
+REVUE   SIC, TEMPX
+        B, TEMPS
+        L(BU,48), LIBNAM
+        ST(BU,48), NAME
+        SIC, PUTNTX
+        B, PUTNT
+        LVI, $9, TL10
+        SIC, PUTSX
+        B, PUTS
+        SIC, PRTX
+        B, PRT
+        SIC, CLRLX
+        B, CLRL
+        LVI, $1, TOFC
+        SV, $1, ENTP
+        LV, $4, NENT
+        SV, $4, ARNC
+REV1    LVI, $9, TX2B
+        SIC, PUTSX
+        B, PUTS
+        LV, $9, ENTP
+        SIC, GNAMEX
+        B, GNAME
+        LV, $1, ENTP
+        BZB, 1.53($1), REV2
+        LVI, $9, TX2S
+        SIC, PUTSX
+        B, PUTS
+        LV, $9, ENTP
+        V+I, $9, 2.0
+        SIC, GNAMEX
+        B, GNAME
+        B, REV3
+REV2    LVI, $9, TX2R
+        SIC, PUTSX
+        B, PUTS
+        LV, $1, ENTP
+        LI(BU,24), 0
+        L(BU,18), 1.0($1)
+        SIC, PUTIX
+        B, PUTI
+        LVI, $9, TX2F
+        SIC, PUTSX
+        B, PUTS
+        LV, $1, ENTP
+        LI(BU,24), 0
+        L(BU,18), 1.28($1)
+        SIC, PUTIX
+        B, PUTI
+        LVI, $9, TX2Z
+        SIC, PUTSX
+        B, PUTS
+        LV, $1, ENTP
+        LI(BU,24), 0
+        L(BU,18), 2.28($1)
+        SIC, PUTIX
+        B, PUTI
+REV3    SIC, PRTX
+        B, PRT
+        SIC, CLRLX
+        B, CLRL
+        LV, $1, ENTP
+        V+I, $1, 3.0
+        SV, $1, ENTP
+        LV, $4, ARNC
+        V-I, $4, 1.0
+        SV, $4, ARNC
+        BZXVZ, REV1
+        BZB, PG30, HEDCTL
+        L(BU,48), LIBNAM         ! FINAL
+        ST(BU,48), NAME
+        SIC, PUTNTX
+        B, PUTNT
+        LVI, $9, TL11
+        SIC, PUTSX
+        B, PUTS
+        SIC, PRTX
+        B, PRT
+        SIC, TYPX
+        B, TYP
+        B, HEDCTL
+TEMPS   LVI, $1, TOFC            ! the temporary bits of p.242, 1.47-1.51, 54, 55
+        LV, $4, NENT
+TEM1    CM0000(BU,5), 1.47($1)
+        CM0000(BU,2), 1.54($1)
+        V+I, $1, 3.0
+        V-I, $4, 1.0
+        BZXVZ, TEM1
+TEMPX   B, $
+LIBCH   ST(BU,18), WCNT          ! as if by a replace, or for a new library an add
+        LI(BU,2), 0
+        BZB, PG20, LIBC1
+        LI(BU,2), 1
+LIBC1   ST(BU,2), XX
+        SIC, CHADX
+        B, CHAD
+LIBCHX  B, $
+! LIST: a heading, text $9, and a line for each entry that the test at $8 takes.
+LIST    SV, $9, LSTH
+        SV, $8, LSTT
+        LVI, $1, TOFC
+        SV, $1, ENTP
+        LV, $4, NENT
+        SV, $4, ARNC
+LIS1    LV, $4, ARNC
+        KVI, $4, 0
+        BXE, LISTX
+        LV, $3, ENTP
+        LV, $8, LSTT
+        B, 0($8)
+LSTR    BZB, 1.51($3), LIS4      ! renamed: the old entry
+        BZB, 1.47($3), LIS4
+        B, LIS2
+LSTD    BZB, 1.47($3), LIS4
+        BB, 1.51($3), LIS4
+        B, LIS2
+LSTP    BZB, 1.49($3), LIS4
+        B, LIS2
+LSTA    BZB, 1.48($3), LIS4
+        B, LIS2
+LSTS    BZB, 1.50($3), LIS4
+LIS2    LV, $9, LSTH             ! the heading, before the first
+        BXVZ, LIS3
+        SIC, PUTSX
+        B, PUTS
+        SIC, PRTCX
+        B, PRTC
+        LVI, $9, 0
+        SV, $9, LSTH
+LIS3    LVI, $9, TX2B
+        SIC, PUTSX
+        B, PUTS
+        LV, $9, ENTP
+        SIC, GNAMEX
+        B, GNAME
+        LV, $8, LSTT             ! two names: a new synonym, a renamed entry
+        KVI, $8, LSTR
+        BXE, LIS5
+        KVI, $8, LSTS
+        BZXE, LIS6
+LIS5    LVI, $9, TX1B
+        SIC, PUTSX
+        B, PUTS
+        LV, $9, ENTP
+        V+I, $9, 2.0
+        SIC, GNAMEX
+        B, GNAME
+LIS6    SIC, PRTCX
+        B, PRTC
+LIS4    LV, $3, ENTP
+        V+I, $3, 3.0
+        SV, $3, ENTP
+        LV, $4, ARNC
+        V-I, $4, 1.0
+        SV, $4, ARNC
+        B, LIS1
+LISTX   B, $
+! GNAME: the IQS name at $9 as eight characters of the line, A8 (GRAPHO, p.249).
+GNAME   SV, $9, GNIN
+        LV, $9, LINP
+        SV, $9, GNOUT
+        LVI, $15, $+1.0
+        B, SIQSA8
+GNIN    VF, 0
+        CF, 8
+GNOUT   VF, 0
+        LV, $9, LINP
+        V+I, $9, 1.0
+        SV, $9, LINP
+GNAMEX  B, $
+! PUTI: the accumulator, 24 bits, in decimal.  PUTOI: in octal.
+PUTI    ST(BU,24), OCTV
+        LVI, $6, KDEC
+        B, PUI1
+PUTOI   ST(BU,24), OCTV
+        LVI, $6, KOCTT
+PUI1    LV, $8, LINP
+        LVI, $5, 0               ! no digit yet
+PUI2    LVI, $7, 0
+PUI3    L(BU,24), OCTV
+        K(BU,24), 0($6)
+        BAL, PUI4
+        -(BU,24), 0($6)
+        ST(BU,24), OCTV
+        V+I, $7, 1.0
+        B, PUI3
+PUI4    L(BU,24), 0($6)          ! the last place is always written
+        KI(BU,24), 1
+        BAE, PUI5
+        KVI, $7, 0
+        BZXE, PUI5
+        KVI, $5, 0
+        BXE, PUI7
+PUI5    LVI, $5, 1.0
+        SV, $7, T1
+        L(BU,18), T1
+        KI(BU,18), 0
+        BZAE, PUI6
+        LI(BU,18), 10
+PUI6    ST(BU,8)(V+I), .8($8)
+PUI7    L(BU,24), 0($6)
+        KI(BU,24), 1
+        BAE, PUI8
+        V+I, $6, 1.0
+        B, PUI2
+PUI8    SV, $8, LINP
+PUTIX   B, $
+!
+! ---- the librarian's errors, p.231 ---------------------------------------
+WRNGP   LVI, $9, TL4
+        B, WRONG
+WRNGL   LVI, $9, TL5
+! WRONG prints "the entire command", then the message.
+WRONG   SV, $9, ETX
+        SIC, CLRLX
+        B, CLRL
+        LVI, $15, $+1.0
+        B, SCA8
+        VF, CARD
+        CF, 80
+        VF, LINE+.8
+        LV, $9, KLIN81
+        SV, $9, LINP
+        SIC, PRTX
+        B, PRT
+        SIC, TYPX
+        B, TYP
+        LV, $9, ETX
+        SIC, PUTSX
+        B, PUTS
+        B, FINI
+ERLT    SV, $9, ETX
+        SIC, CLRLX
+        B, CLRL
+        LV, $9, ETX
+        SIC, PUTSX
+        B, PUTS
+        B, FINI
+ERLN    SV, $9, ETX              ! the message, and the library's name after it
+        SIC, CLRLX
+        B, CLRL
+        LV, $9, ETX
+        SIC, PUTSX
+        B, PUTS
+        L(BU,48), CBF2+2.0
+        ST(BU,48), NAME
+        LVI, $9, TX1B
+        SIC, PUTSX
+        B, PUTS
+        SIC, PUTNTX
+        B, PUTNT
+FINI    SIC, PRTX
+        B, PRT
+        SIC, TYPX
+        B, TYP
+        LVI, $9, TL12
+        B, ERRB
+ERRJ    SV, $9, ETX              ! ERROR IN BINARY reason
+        SIC, CLRLX
+        B, CLRL
+        LVI, $9, TL8
+        SIC, PUTSX
+        B, PUTS
+        LV, $9, ETX
+        SIC, PUTSX
+        B, PUTS
+        SIC, PRTX
+        B, PRT
+        SIC, TYPX
+        B, TYP
+        LVI, $9, TL9
+        SIC, PUTSX
+        B, PUTS
+        L(BU,24), LSEQ
+        SIC, PUTIX
+        B, PUTOI
+        B, FINI
+!
+! ---- its storage ---------------------------------------------------------
+        CNOP
+PG      DD(BU,64), 0             ! the PG bits (p.242)
+PG1     SYN(BU,1), PG+.1
+PG5     SYN(BU,1), PG+.5
+PG7     SYN(BU,1), PG+.7
+PG8     SYN(BU,1), PG+.8
+PG10    SYN(BU,1), PG+.10
+PG11    SYN(BU,1), PG+.11
+PG13    SYN(BU,1), PG+.13
+PG14    SYN(BU,1), PG+.14
+PG20    SYN(BU,1), PG+.20
+PG30    SYN(BU,1), PG+.30        ! ours: there was a command
+FOUND   SYN(BU,1), PG+.31        ! ours
+FSTBT   SYN(BU,1), PG+.32        ! ours: JLOAD has had its first origin
+KLIBS   VF, LIBTAB
+        CNOP
+KZNONE  VF, 262000.0             ! no block is in BLKB
+        CNOP
+KARG    VF, AXX+2.16
+        CNOP
+KAXEND  VF, AXX+9.0
+        CNOP
+KDEC    DD(BU,24), 100000
+        CNOP
+        DD(BU,24), 10000
+        CNOP
+        DD(BU,24), 1000
+        CNOP
+        DD(BU,24), 100
+        CNOP
+        DD(BU,24), 10
+        CNOP
+        DD(BU,24), 1
+        CNOP
+KOCTT   DD(BU,24), 512
+        CNOP
+        DD(BU,24), 64
+        CNOP
+        DD(BU,24), 8
+        CNOP
+        DD(BU,24), 1
+        CNOP
+!
+! ======== the error messages, pp.230-231 =================================
+! Each is printed and typed, and the job ends by $ABEOJ.
+ERR1    LVI, $9, TE1
+        B, ERRA
+ERR2    LVI, $9, TE2
+        B, ERRA
+ERR3    LVI, $9, TE3
+        B, ERRA
+ERR4    LVI, $9, TE4
+        B, ERRA
+ERR5    SIC, CLRLX               ! HED,op,name IS ILLEGAL.
+        B, CLRL
+        LVI, $9, TE5
+        SIC, PUTSX
+        B, PUTS
+        L(BU,48), CBF2+1.0
+        ST(BU,48), NAME
+        SIC, PUTNTX
+        B, PUTNT
+        L(BU,48), CBF2+2.0
+        ST(BU,48), NAME
+        KF(BU,48), BLNK6
+        BAE, ERR51
+        LVI, $9, TECMA
+        SIC, PUTSX
+        B, PUTS
+        SIC, PUTNTX
+        B, PUTNT
+ERR51   LVI, $9, TE5B
+        B, ERRB
+ERR6    LVI, $9, TE6
+        LVI, $8, TEDOT
+        B, ERRN
+ERR7    LVI, $9, TE7
+        LVI, $8, TE7B
+        B, ERRN
+ERR8    BB, JLDBT, ERRJ
+        SV, $9, ETX              ! LOADER REJECTED reason, on two lines
+        SIC, CLRLX
+        B, CLRL
+        LVI, $9, TE8
+        SIC, PUTSX
+        B, PUTS
+        LV, $9, ETX
+        SIC, PUTSX
+        B, PUTS
+        LVI, $9, TEDOT
+        SIC, PUTSX
+        B, PUTS
+        SIC, PRTX
+        B, PRT
+        SIC, TYPX
+        B, TYP
+        LVI, $9, TE8B
+        SIC, PUTSX
+        B, PUTS
+        L(BU,24), LSEQ
+        ST(BU,24), OCTV
+        LVI, $9, 4.0
+        SIC, PUTOX
+        B, PUTO
+        LVI, $9, TEDOT
+        B, ERRB
+ERR9    L(BU,48), 0($1)
+        ST(BU,48), NAME
+        LVI, $9, TE9
+        LVI, $8, TE9B
+        B, ERRN
+ERR10   L(BU,48), 0($1)
+        ST(BU,48), NAME
+        LVI, $9, TE10
+        LVI, $8, TEDOT
+        B, ERRN
+ERR11   LVI, $9, TE11
+        B, ERRA
+ERR12   L(BU,48), 0($1)
+        ST(BU,48), NAME
+        LVI, $9, TE12
+        LVI, $8, TE12B
+        B, ERRN
+ERR13   SIC, CLRLX
+        B, CLRL
+        LVI, $9, TE13
+        SIC, PUTSX
+        B, PUTS
+        LVI, $7, NEWDIC
+ER131   SV, $7, T1
+        L(BU,48), 0($7)
+        ST(BU,48), NAME
+        SIC, PUTNTX
+        B, PUTNT
+        LV, $7, T1
+        V+I, $7, 2.0
+        KVI, $7, NEWDIC+8.0
+        BXE, ER132
+        LVI, $9, TECMA
+        SIC, PUTSX
+        B, PUTS
+        LV, $7, T1
+        V+I, $7, 2.0
+        B, ER131
+ER132   LVI, $9, TEDOT
+        B, ERRB
+ERR14   L(BU,48), BLNK6
+        ST(BU,48), NAME
+        L(BU,12), CTYP
+        ST(BU,12), NAME
+        LVI, $9, TE14
+        LVI, $8, TE14B
+        B, ERRN
+ERR15   LVI, $9, TE15
+        B, ERRA
+ERR16   LVI, $9, TE16
+        B, ERRA
+ERR17   LVI, $9, TE17
+        B, ERRA
+ERR18   LVI, $9, TE18
+        B, ERRA
+ERR19   LVI, $9, TE19
+        B, ERRA
+ERRC1   LVI, $9, TEC1
+        B, ERRA
+ERRC2   LVI, $9, TEC2
+        B, ERRA
+ERRC3   LVI, $9, TEC3
+        B, ERRA
+ERRH    SV, $9, ETX
+        SIC, CLRLX
+        B, CLRL
+        LVI, $9, TEC4
+        SIC, PUTSX
+        B, PUTS
+        LV, $9, ETX
+        B, ERRB
+! ERRN: text $9, NAME, text $8.
+ERRN    SV, $9, ETX
+        SV, $8, ETX2
+        SIC, CLRLX
+        B, CLRL
+        LV, $9, ETX
+        SIC, PUTSX
+        B, PUTS
+        SIC, PUTNTX
+        B, PUTNT
+        LV, $9, ETX2
+        B, ERRB
+ERRA    SV, $9, ETX
+        SIC, CLRLX
+        B, CLRL
+        LV, $9, ETX
+ERRB    SIC, PUTSX
+        B, PUTS
+ERRP    SIC, PRTX
+        B, PRT
+        SIC, TYPX
+        B, TYP
+        SIC, LEAVEX
+        B, LEAVE
+        B, $MCP
+        , $ABEOJ
+! PUTNT: NAME without its last blanks.
+PUTNT   LV, $8, LINP
+        LVI, $9, NAME
+        LCI, $9, 8
+PUTT1   L(BU,6)(V+I), .6($9)
+        KI(BU,6), 16
+        BAE, PUTT2
+        ST(BU,8)(V+I), .8($8)
+        CB, $9, PUTT1
+PUTT2   SV, $8, LINP
+PUTNTX  B, $
+!
+! ======== data ===========================================================
+! The switches, Table 10 (p.240).
+        CNOP
+FLAGS   DD(BU,64), 0
+HEDBT   SYN(BU,1), FLAGS
+EOFBT   SYN(BU,1), FLAGS+.1
+COMBT   SYN(BU,1), FLAGS+.2
+CHTSW   SYN(BU,1), FLAGS+.3
+FETBT   SYN(BU,1), FLAGS+.4
+VABIT   SYN(BU,1), FLAGS+.5
+WRITBT  SYN(BU,1), FLAGS+.6
+SWBT    SYN(BU,1), FLAGS+.7
+LDFLG   DD(BU,64), 0
+ORGBT   SYN(BU,1), LDFLG
+SEQBT   SYN(BU,1), LDFLG+.1
+STCBT   SYN(BU,1), LDFLG+.2
+PCDBT   SYN(BU,1), LDFLG+.3
+DCDBT   SYN(BU,1), LDFLG+.4
+JLDBT   SYN(BU,1), LDFLG+.5
+ZERO    DD(BU,64), 0
+NEGV    DD(BU,64), (16)0000008000000000   ! 24 bits stored here are a negative value
+MCWT    CW(CDSC), BUFF, 513, MCW+1.0
+MCWI    XW, 512.0, 0, 1
+MCWS    DD(BU,64), 0
+BSCW    CW(CR), BSBUF, 0
+DCW     CW, 0, 0
+CHCW    CW, CARD, 15
+DLIMS   , FLAGS
+        , CTX
+        NOP, 0
+DOPW    , $W
+DOPR    , $RD
+        CNOP
+DSKEX   DR(BU,64), 2             ! the tables of exits (p.235)
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+NMTEX   DR(BU,64), 2
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+CHTEX   DR(BU,64), 2
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+        B, $MCP
+        , $RET
+CHP     VF, CHDIC
+        CNOP
+K2CH    VF, CHDIC+2.0
+        CNOP
+BUFFW   VF, BUFF
+        CNOP
+KLIN1   VF, LINE+.8
+        CNOP
+KLIN81  VF, LINE+10.8
+        CNOP
+KCTX1   VF, CTX+.8
+        CNOP
+KCTX11  VF, CTX+1.24
+        CNOP
+KOCT    VF, OCTV
+        CNOP
+KOCH24  VF, OCTH+.24
+        CNOP
+KC152   VF, CARD+1.52
+        CNOP
+KC156   VF, CARD+1.56
+        CNOP
+KC132   VF, CARD+1.32
+        CNOP
+KC52    VF, CARD+.52
+        CNOP
+KBIT    VF, .1
+        CNOP
+K3B     VF, .3
+        CNOP
+K4B     VF, .4
+        CNOP
+K8B     VF, .8
+        CNOP
+K16B    VF, .16
+        CNOP
+K31     VF, .31
+        CNOP
+K63     VF, .63
+        CNOP
+K128    VF, 2.0
+        CNOP
+K800    VF, 12.32
+        CNOP
+K960    VF, 15.0
+        CNOP
+DADR    DD(BU,64), 0
+DCNT    DD(BU,64), 0
+ARCLOC  DD(BU,64), 0
+NXARC   DD(BU,64), 0
+ARCN    DD(BU,64), 0
+NCWA    DD(BU,64), 0
+RTRY    DD(BU,64), 0
+BUFP    DD(BU,64), 0
+BREM    DD(BU,64), 0
+TAC     DD(BU,64), 0
+ARCA    DD(BU,64), 0
+TASTRT  DD(BU,64), 0
+CHKP    DD(BU,64), 0
+IPLC    DD(BU,64), 0
+NDP     DD(BU,64), 0
+DICP    DD(BU,64), 0
+DICSZ   DD(BU,64), 0
+AWA     DD(BU,64), 0
+PARCS   DD(BU,64), 0
+LTYP    DD(BU,64), 0
+CTYP    DD(BU,64), 0
+CNAM    DD(BU,64), 0
+CEND    DD(BU,64), 0
+NDLAST  DD(BU,64), 0
+BSENT   DD(BU,64), 0
+FNAM    DD(BU,64), 0
+FREL    DD(BU,64), 0
+FFWA    DD(BU,64), 0
+FNW     DD(BU,64), 0
+FRET    DD(BU,64), 0
+FM      DD(BU,64), 0
+TOTF    DD(BU,64), 0
+NAME    DD(BU,64), 0
+XX      DD(BU,64), 0
+WCNT    DD(BU,64), 0
+HIWD    DD(BU,64), 0
+LOWD    DD(BU,64), 0
+LCTR    DD(BU,64), 0
+RELO    DD(BU,64), 0
+BIAS    DD(BU,64), 0
+NBIT    DD(BU,64), 0
+SKIPN   DD(BU,64), 0
+DATAN   DD(BU,64), 0
+LORSRC  DD(BU,64), 0
+OCTC    DD(BU,64), 0
+OCTO    DD(BU,64), 0
+OCTH    DD(BU,64), 0
+OHN     DD(BU,64), 0
+OHP     DD(BU,64), 0
+PBACK   DD(BU,64), 0
+SEQN    DD(BU,64), 0
+LSEQ    DD(BU,64), 0
+OCTV    DD(BU,64), 0
+OCTW    DD(BU,64), 0
+NDATE   DD(BU,64), 0
+ODATE   DD(BU,64), 0
+LINP    DD(BU,64), 0
+COMN    DD(BU,64), 0
+ETX     DD(BU,64), 0
+ETX2    DD(BU,64), 0
+CKSUM   DD(BU,64), 0
+LIBNAM  DD(BU,64), 0
+TOCNAM  DD(BU,64), 0
+PUTER   DD(BU,64), 0
+OLDMAX  DD(BU,64), 0
+ZPTR    DD(BU,64), 0
+ZBLK    DD(BU,64), 0
+ZPOS    DD(BU,64), 0
+ZREC    DD(BU,64), 0
+ZWANT   DD(BU,64), 0
+ZWORD   DD(BU,64), 0
+ZSTEP   DD(BU,64), 0
+ZKEEP   DD(BU,64), 0
+ZCNT    DD(BU,64), 0
+ZSRC    DD(BU,64), 0
+ZWDS    DD(BU,64), 0
+NENT    DD(BU,64), 0
+SCANP   DD(BU,64), 0
+ENDCH   DD(BU,64), 0
+SYNM5   DD(BU,64), 0
+OLDNM   DD(BU,64), 0
+ENTP    DD(BU,64), 0
+IOWN    DD(BU,64), 0
+RNUM    DD(BU,64), 0
+ARNC    DD(BU,64), 0
+LSTH    DD(BU,64), 0
+LSTT    DD(BU,64), 0
+LTX1    DD(BU,64), 0
+LTX2    DD(BU,64), 0
+LTX4    DD(BU,64), 0
+LTX5    DD(BU,64), 0
+LTX6    DD(BU,64), 0
+LLIM    DD(BU,64), 0
+JLSEQ   DD(BU,64), 0
+ABUF    DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), 0
+LIBDN   DR(BU,64), 4            ! the libraries updated in this run
+T1      DD(BU,64), 0
+T2      DD(BU,64), 0
+T3      DD(BU,64), 0
+T4      DD(BU,64), 0
+T5      DD(BU,64), 0
+T6      DD(BU,64), 0
+CCOMM   DD(BU,64), (16)8404084204200000   ! the card columns C O M M
+CHED    DD(BU,64), (16)8028108202420000   ! H E D ,
+DUMMY   (AX)DD(BU,6,6),))))))))X
+        CNOP
+NMDIC   (AX)DD(BU,6,6),11A11DICX
+        CNOP
+NMBSP   (AX)DD(BU,6,6),11E11BSPX
+        CNOP
+NMIPL   (AX)DD(BU,6,6),11C11IPLX
+        CNOP
+NMCHK   (AX)DD(BU,6,6),))))))).X
+        CNOP
+OPLIB   (AX)DD(BU,6,6),LIB     X
+        CNOP
+OPADD   (AX)DD(BU,6,6),ADD     X
+        CNOP
+OPREP   (AX)DD(BU,6,6),REP     X
+        CNOP
+OPDEL   (AX)DD(BU,6,6),DEL     X
+        CNOP
+OPLOAD  (AX)DD(BU,6,6),LOAD    X
+        CNOP
+FOUR    (AX)DD(BU,6,6),11A11DICX
+        CNOP
+        (AX)DD(BU,6,6),11B11INDX
+        CNOP
+        (AX)DD(BU,6,6),11C11IPLX
+        CNOP
+        (AX)DD(BU,6,6),11D11MCPX
+        CNOP
+BLNK6   DD(BU,64), (16)4104104104104104
+BLNK8   DD(BU,64), (16)1010101010101010
+PBRCH   B, 0
+PNOP    NOP
+PDMP    B, $MCP
+        , $DUMP
+        , 0
+        CNOP
+! ATBL (listing p.331): column 1 of the fifteen cards; ATYPE from the last.
+ATBL    DD(BU,12), (8)0007
+        DD(BU,20), 0             ! origin
+        DD(BU,12), (8)0005
+        DD(BU,20), 0             ! flow
+        DD(BU,12), (8)0037
+        DD(BU,20), 0             ! FORTRAN branch
+        DD(BU,12), (8)0017
+        DD(BU,20), 0             ! relocatable data
+        DD(BU,12), (8)0025
+        DD(BU,20), 0             ! relocatable instructions
+        DD(BU,12), (8)2010
+        DD(BU,20), 0             ! loader adjustment
+        DD(BU,12), (8)0027
+        DD(BU,20), 0             ! common definition
+        DD(BU,12), (8)0035
+        DD(BU,20), 0             ! FORTRAN program
+        DD(BU,12), (8)4040
+        DD(BU,20), 0             ! D
+        DD(BU,12), (8)0015
+        DD(BU,20), 0             ! branch
+        DD(BU,12), (8)1100
+        DD(BU,20), 0             ! T
+        DD(BU,12), (8)2004
+        DD(BU,20), 0             ! P
+        DD(BU,12), (8)1300
+        DD(BU,20), 0             ! super T
+        DD(BU,12), (8)4100
+        DD(BU,20), 0             ! C
+        DD(BU,12), (8)4200
+        DD(BU,20), 0             ! B
+        CNOP
+ATYPE   B, ALBAD
+        B, LBCRD
+        B, LCCRD
+        B, LSUPT
+        B, LPCRD
+        B, LTCRD
+        B, LBRAN
+        B, LDCRD
+        B, ALBSS
+        B, ALBSS
+        B, LADJ
+        B, LRINS
+        B, LRDAT
+        B, ALBSS
+        B, LFLOW
+        B, LORG
+! The texts, A8, each to a 377.  TE and TR: as printed on pp.230-231.  TXT, the
+! column heads and the words between: CHOSEN.
+        CNOP
+TXT1    (A*)DD(BU,8,8),UPDATE-30.  DATE OF CURRENT SYSTEM *
+        (8)DD(BU,8,8),377
+        CNOP
+TXT2    (A*)DD(BU,8,8),, OF NEW IPL TAPE *
+        (8)DD(BU,8,8),377
+        CNOP
+TXT3    (A*)DD(BU,8,8),NAME       ARC   WORD SIZE*
+        (8)DD(BU,8,8),377
+        CNOP
+TXDON   (A*)DD(BU,8,8),UPDATE COMPLETED.*
+        (8)DD(BU,8,8),377
+        CNOP
+TXDSK   (A*)DD(BU,8,8),(DISK)*
+        (8)DD(BU,8,8),377
+        CNOP
+TXCHT   (A*)DD(BU,8,8),(CHANGE TAPE)*
+        (8)DD(BU,8,8),377
+        CNOP
+TXNMT   (A*)DD(BU,8,8),(NEW MASTER TAPE)*
+        (8)DD(BU,8,8),377
+        CNOP
+TECMA   (A*)DD(BU,8,8),,*
+        (8)DD(BU,8,8),377
+        CNOP
+TEDOT   (A*)DD(BU,8,8),.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE1     (A*)DD(BU,8,8),NO INPUT CHANGE DECK.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE2     (A*)DD(BU,8,8),FIRST CARD IS NOT DATE CARD.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE3     (A*)DD(BU,8,8),UNABLE TO FETCH CURRENT BOOTSTRAP.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE4     (A*)DD(BU,8,8),SECOND CARD IS NOT A HED CARD.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE5     (A*)DD(BU,8,8),HED,*
+        (8)DD(BU,8,8),377
+        CNOP
+TE5B    (A*)DD(BU,8,8), IS ILLEGAL.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE6     (A*)DD(BU,8,8),NO HED CARD AFTER DELETE *
+        (8)DD(BU,8,8),377
+        CNOP
+TE7     (A*)DD(BU,8,8),NEW TYPE AREA *
+        (8)DD(BU,8,8),377
+        CNOP
+TE7B    (A*)DD(BU,8,8), HAS ZERO WORD COUNT.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE8     (A*)DD(BU,8,8),LOADER REJECTED *
+        (8)DD(BU,8,8),377
+        CNOP
+TE8B    (A*)DD(BU,8,8),SEQUENCE NO. OF LAST CORRECT BINARY CARD WAS*
+        (8)DD(BU,8,8),377
+        CNOP
+TE9     (A*)DD(BU,8,8),TRIED TO ADD *
+        (8)DD(BU,8,8),377
+        CNOP
+TE9B    (A*)DD(BU,8,8),, ALREADY ON PROSA.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE10    (A*)DD(BU,8,8),TWO HED CARDS HAVE TYPE AREA NAME *
+        (8)DD(BU,8,8),377
+        CNOP
+TE11    (A*)DD(BU,8,8),UNABLE TO FETCH CURRENT DICTIONARY.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE12    (A*)DD(BU,8,8),DELETE OR REPLACE *
+        (8)DD(BU,8,8),377
+        CNOP
+TE12B   (A*)DD(BU,8,8),, NOT ON PROSA.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE13    (A*)DD(BU,8,8),FIRST FOUR TYPE AREAS ARE *
+        (8)DD(BU,8,8),377
+        CNOP
+TE14    (A*)DD(BU,8,8),TOO MANY TYPE AREAS IN TYPE *
+        (8)DD(BU,8,8),377
+        CNOP
+TE14B   (A*)DD(BU,8,8),. MAX IS 256.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE15    (A*)DD(BU,8,8),TOO MANY TYPES. MAX IS 40.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE16    (A*)DD(BU,8,8),NEW DIC IS MISFORMED. PROGRAM OR MACHINE ERROR.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE17    (A*)DD(BU,8,8),CHDIC BUFFER WAS EXCEEDED.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE18    (A*)DD(BU,8,8),NEW DIC BUFFER WAS EXCEEDED.*
+        (8)DD(BU,8,8),377
+        CNOP
+TE19    (A*)DD(BU,8,8),P CARD PRIOR TO IOCD CARDS.*
+        (8)DD(BU,8,8),377
+        CNOP
+TEC1    (A*)DD(BU,8,8),REPEATED DATA ERRORS ON DISK.*
+        (8)DD(BU,8,8),377
+        CNOP
+TEC2    (A*)DD(BU,8,8),REPEATED READ ERRORS ON CHANGE TAPE.*
+        (8)DD(BU,8,8),377
+        CNOP
+TEC3    (A*)DD(BU,8,8),END OF REEL ON NEW MASTER TAPE.*
+        (8)DD(BU,8,8),377
+        CNOP
+TEC4    (A*)DD(BU,8,8),I-O HARDWARE FAILURE. *
+        (8)DD(BU,8,8),377
+        CNOP
+TXR1    (A*)DD(BU,8,8),CHECK SUM ERROR*
+        (8)DD(BU,8,8),377
+        CNOP
+TXR2    (A*)DD(BU,8,8),SEQUENCE ERROR*
+        (8)DD(BU,8,8),377
+        CNOP
+TXR3    (A*)DD(BU,8,8),ILLEGAL CARD TYPE*
+        (8)DD(BU,8,8),377
+        CNOP
+TXR4    (A*)DD(BU,8,8),CARD BELOW 1ST ORIGIN*
+        (8)DD(BU,8,8),377
+        CNOP
+TXR5    (A*)DD(BU,8,8),DECK EXCEEDED BUFFER*
+        (8)DD(BU,8,8),377
+        CNOP
+TXR6    (A*)DD(BU,8,8),C OR P CARD MISPUNCHED*
+        (8)DD(BU,8,8),377
+        CNOP
+TXR7    (A*)DD(BU,8,8),NO ORIGIN ON 1ST CARD*
+        (8)DD(BU,8,8),377
+        CNOP
+TXR8    (A*)DD(BU,8,8),NO ORIGIN CARD*
+        (8)DD(BU,8,8),377
+        CNOP
+TXR9    (A*)DD(BU,8,8),BSS FUNCTION ILLEGAL*
+        (8)DD(BU,8,8),377
+
+! The librarian's texts.  TL1-9 and JT: as printed on p.231.  The rest: strap/genlib.py's.
+        CNOP
+TL1     (A*)DD(BU,8,8),ILLEGAL CONDITION, LIBRARY DOES NOT EXIST.*
+        (8)DD(BU,8,8),377
+        CNOP
+TL2     (A*)DD(BU,8,8),ILLEGAL CONDITION, LIBRARY HAS ALREADY BEEN UPDATED.*
+        (8)DD(BU,8,8),377
+        CNOP
+TL3     (A*)DD(BU,8,8),SMARANGE MAY NOT BE REQUESTED WITH SMADDMAC OR SMREPLAC.*
+        (8)DD(BU,8,8),377
+        CNOP
+TL4     (A*)DD(BU,8,8),PARAMETER ERROR. NOT EXECUTABLE.*
+        (8)DD(BU,8,8),377
+        CNOP
+TL5     (A*)DD(BU,8,8),LOGICAL ERROR. NOT EXECUTABLE.*
+        (8)DD(BU,8,8),377
+        CNOP
+TL6     (A*)DD(BU,8,8),ILLEGAL SITUATION -- LIBRARY IS EMPTY.*
+        (8)DD(BU,8,8),377
+        CNOP
+TL7     (A*)DD(BU,8,8),TABLE OVERFLOW. LIMIT IS 200 ENTRIES PER LIBRARY.*
+        (8)DD(BU,8,8),377
+        CNOP
+TL8     (A*)DD(BU,8,8),ERROR IN BINARY *
+        (8)DD(BU,8,8),377
+        CNOP
+TL9     (A*)DD(BU,8,8),LAST CORRECT SEQUENCE NUMBER WAS *
+        (8)DD(BU,8,8),377
+        CNOP
+TL10    (A*)DD(BU,8,8), CONTENTS*
+        (8)DD(BU,8,8),377
+        CNOP
+TL11    (A*)DD(BU,8,8), LIBRARY UPDATE WAS SUCCESSFUL*
+        (8)DD(BU,8,8),377
+        CNOP
+TL12    (A*)DD(BU,8,8),UPDATE TERMINATED.*
+        (8)DD(BU,8,8),377
+        CNOP
+TH1     (A*)DD(BU,8,8),RENAMED*
+        (8)DD(BU,8,8),377
+        CNOP
+TH2     (A*)DD(BU,8,8),DELETED*
+        (8)DD(BU,8,8),377
+        CNOP
+TH3     (A*)DD(BU,8,8),REPLACED*
+        (8)DD(BU,8,8),377
+        CNOP
+TH4     (A*)DD(BU,8,8),ADDED*
+        (8)DD(BU,8,8),377
+        CNOP
+TH5     (A*)DD(BU,8,8),SYNONYMS*
+        (8)DD(BU,8,8),377
+        CNOP
+TX1B    (A*)DD(BU,8,8), *
+        (8)DD(BU,8,8),377
+        CNOP
+TX2B    (A*)DD(BU,8,8),  *
+        (8)DD(BU,8,8),377
+        CNOP
+TX2S    (A*)DD(BU,8,8), SYNONYM OF *
+        (8)DD(BU,8,8),377
+        CNOP
+TX2R    (A*)DD(BU,8,8), RECORD *
+        (8)DD(BU,8,8),377
+        CNOP
+TX2F    (A*)DD(BU,8,8),  SORT *
+        (8)DD(BU,8,8),377
+        CNOP
+TX2Z    (A*)DD(BU,8,8),  SIZE *
+        (8)DD(BU,8,8),377
+        CNOP
+JT1     (A*)DD(BU,8,8),A CARD IS OUT OF SEQUENCE.*
+        (8)DD(BU,8,8),377
+        CNOP
+JT2     (A*)DD(BU,8,8),CHECKSUM ERROR.*
+        (8)DD(BU,8,8),377
+        CNOP
+JT3     (A*)DD(BU,8,8),BITS TO LOAD GREATER THAN 23 HALF WORDS.*
+        (8)DD(BU,8,8),377
+        CNOP
+JT4     (A*)DD(BU,8,8),ORIGIN IS OUT OF RANGE.*
+        (8)DD(BU,8,8),377
+        CNOP
+JT5     (A*)DD(BU,8,8),FLOW CARD IS OUT OF RANGE.*
+        (8)DD(BU,8,8),377
+        CNOP
+JT6     (A*)DD(BU,8,8),C CARD OUT OF RANGE.*
+        (8)DD(BU,8,8),377
+        CNOP
+JT7     (A*)DD(BU,8,8),(ORIGIN PLUS MODIFIERS) IS OUT OF RANGE.*
+        (8)DD(BU,8,8),377
+        CNOP
+JT8     (A*)DD(BU,8,8),UNIDENTIFIABLE CARD.*
+        (8)DD(BU,8,8),377
+        CNOP
+JT9     (A*)DD(BU,8,8),NO TRANSFER CARD.*
+        (8)DD(BU,8,8),377
+! The commands, IQS, in RETBR's order; the libraries and their tables of contents, A6.
+        CNOP
+COMDS   (IQS*)DD(BU,8,8),SMADDMAC*
+        (IQS*)DD(BU,8,8),SMREPLAC*
+        (IQS*)DD(BU,8,8),SMDELETE*
+        (IQS*)DD(BU,8,8),SMYNONYM*
+        (IQS*)DD(BU,8,8),SMUPDATE*
+        (IQS*)DD(BU,8,8),SMRENAME*
+        (IQS*)DD(BU,8,8),SMARANGE*
+        CNOP
+LIBTAB  (AX)DD(BU,6,6),LFORTRANX
+        CNOP
+        (AX)DD(BU,6,6),TFORTRANX
+        CNOP
+        (AX)DD(BU,6,6),LPASSONEX
+        CNOP
+        (AX)DD(BU,6,6),TPASSONEX
+        CNOP
+        (AX)DD(BU,6,6),LPASSTWOX
+        CNOP
+        (AX)DD(BU,6,6),TPASSTWOX
+        CNOP
+        (AX)DD(BU,6,6),LSMACONEX
+        CNOP
+        (AX)DD(BU,6,6),TSMACONEX
+!
+! ======== IBM'S ROUTINES =================================================
+! COPIED FROM THE MCP LISTING, March 1963, as transcribed in
+! decks/mcp_bootstrap_p260 to p264.strap: this part is IBM's code, not ours.  Its
+! line numbers follow.  Left out: TAIL and UNTAIL.
+!
+! SAxIQS, printed p.260.
+        CNOP
+SA8IQS  TI,2,GOSMI,GKRUH         ! line  5-SET LOOP FOR 8BIT BCD
+        B,$+1.32                 ! line  6
+SA6IQS  TI,2,GSEST,GKRUH         ! line  7  -SET LOOP FOR 6BIT BCD
+        SX,$13,GULOZX            ! line  8  -SAVE ORIGINAL INDEX REGISTERS
+        SX,$14,GULOZX+1.0        ! line  9
+        SX,$15,GULOZX+2.0        ! line 10
+        LV,$14,0.0($15)          ! line 11  -PUT *IN* IN VF OF $14
+        LC,$14,.32($15)          ! line 12  -PUT *N* IN CF OF $14
+        BXCZ,GPRYC               ! line 13
+        LV,$13,1.0($15)          ! line 14  -PUT *OUT* IN VF OF $13
+        CNOP                     ! line 15
+GKRUH   DRZ(BU,64),(2)           ! line 16  -RESERVE 2 FULL WORDS
+GSKOK   LV,$15,$R                ! line 17-PUT BIT ADDRESS*8 IN $15
+        L(BU,8),GRADA($15)       ! line 18  -LOAD 8BIT CODE IQS CHARACTER
+        ST(V+I)(BU,8),.8($13)    ! line 19  -STORE SAME
+        CB,$14,GKRUH             ! line 20
+GPRYC   LX,$13,GULOZX            ! line 21  -RESTORE INDEX REGISTERS
+        LX,$14,GULOZX+1.0        ! line 22
+        LX,$15,GULOZX+2.0        ! line 23
+        B,1.32($15)              ! line 24
+        CNOP                     ! line 25  -BACK TO RETURN
+GOSMI   L(V+I)(BU,8),.8($14),43  ! line 26  -FOR 8BIT BCD
+        C0000(BU,2),0.0,49       ! line 27
+GSEST   L(V+I)(BU,6),.6($14),43  ! line 28  -FOR 6BIT BCD
+        B,GSKOK                  ! line 29
+        NOP                      ! line 30
+GULOZX  DRZ(BU,64),(3)           ! line 31  -RESERVE 3 FULL WORDS FOR INDEXES
+GRADA   (IQS*)DD(BU,8,8),/1234567890=* ! line 32
+        (2)DD(BU,8,8),00101010   ! line 33  -QUOTATION
+        (IQS*)DD(BU,8,8),/// /STUVWXYZ* ! line 34
+        (2)DD(BU,8,8),01110101   ! line 35  -COLON
+        (IQS*)DD(BU,8,8),,(///-JKLMNOPQR* ! line 36
+        (IQS*)DD(BU,8,8),/*      ! line 37  - SEMICOLON
+        (IQSY)DD(BU,8,8),$*///+ABCDEFGHI/.)///Y ! line 38
+! SIQSA8, printed p.259, for GRAPHO, which "converts a given number of IQS words to A8
+! format" (p.249).
+        CNOP
+SIQSA8  TI,1,FA8INS,FINSTR       ! line  4  - 8 BIT OUTPUT
+        B,SIQSA6+1.0             ! line  5
+SIQSA6  TI,1,FA6INS,FINSTR       ! line  6  - 6 BIT OUTPUT
+        SX,$15,FSVE              ! line  7  -SAVE INDEX REGISTERS
+        SX,$14,FSVE+1.0          ! line  8
+        SX,$13,FSVE+2.0          ! line  9
+        LV,$14,0.0($15)          ! line 10  -PUT *IN* INTO VF OF $14
+        LC,$14,.32($15)          ! line 11  -PUT *N* IN CF OF $14
+        BXCZ,FDONE               ! line 12  -CHECK IF COUNT = 0
+        LV,$13,1.0($15)          ! line 13  -PUT. *OUT* IN VF OF $13
+FLOOP   L(V+I)(BU,8,8),.8($14),43 ! line 14  -LOAD IQS CHARACTER
+        LV,$15,$R                ! line 15  -CRRECT TABLE POSITION X
+        L(BU,8,8),FTABLE($15)    ! line 16  -1ST ENTRY 8BITS NOW IN $15
+        CNOP                     ! line 17
+FINSTR  ST(BU,64),0.0            ! line 18  -STORE CONVERTED CHARACTER
+        CB,$14,FLOOP             ! line 19  -CONVERSION DONE
+FDONE   LX,$15,FSVE              ! line 20  -RESTORE INDEX REGISTERS
+        LX,$14,FSVE+1.0          ! line 21
+        LX,$13,FSVE+2.0          ! line 22
+        B,1.32($15)              ! line 23  -RETURN
+        CNOP                     ! line 24
+FA8INS  ST(V+I)(BU,8,1),.8($13)  ! line 25  -INSTRUCTION FOR 8BIT OPTION
+FA6INS  ST(V+I)(BU,6,1),.6($13)  ! line 26  -INSTRUCTION FOR 6BIT OPTION
+FSVE    DRZ(BU,64),(3)           ! line 27
+FTABLE  (AZ)DD(BU,8,8), +$=*(/),Z ! line 29
+        (8)DD(BU,8,8),20,14,20   ! lines 30-32  -SEMICOLON, SINGLE QUOTE, DOUBLE
+        (AZ)DD(BU,8,8),AABBCCDDEEFFGGHHIIJJZ ! line 33
+        (AZ)DD(BU,8,8),++$=*(/),Z ! line 34
+        (8)DD(BU,8,8),20,14,20   ! lines 35-37  -SEMICOLON, SINGLE QUOTE, DOUBLE
+        (AZ)DD(BU,8,8),AABBCCDDEEFFGGHHIIJJZ ! line 38
+        (AZ)DD(BU,8,8),KKLLMMNNOOPPQQRRZ ! line 39
+        (A*)DD(BU,8,8),SSTTUUVVWWXXYYZZ* ! line 40
+        (AZ)DD(BU,8,8),00112233445566778899.Z ! line 41
+        (8)DD(BU,8,8),32,40,20   ! lines 42-44  -COLON, MINUS, QUESTION
+        (AZ)DD(BU,8,8),++$=*(/)Z ! line 45
+        (AZ)DD(BU,8,8),KKLLMMNNOOPPQQRRZ ! line 46
+        (A*)DD(BU,8,8),SSTTUUVVWWXXYYZZ* ! line 47
+        (AZ)DD(BU,8,8),00112233445566778899.Z ! line 48
+        (8)DD(BU,8,8),32,40,20   ! lines 49-51  -COLON, MINUS, QUESTION
+        (AZ)DD(BU,8,8),++$=*(/)Z ! line 52
+        (AZ)DD(BU,8,8),KKLLMMNNOOPPQQRRZ ! line 53
+        (A*)DD(BU,8,8),SSTTUUVVWWXXYYZZ* ! line 54
+        (AZ)DD(BU,8,8),KKLLMMNNOOPPQQRRZ ! line 55
+        (A*)DD(BU,8,8),SSTTUUV WWX    Z* ! line 56
+! SCAx, printed pp.261-262.
+        CNOP
+SCA6    Z,$R                     ! line  6  -SET UP FOR A-6 CONVERSION
+        B,QGO                   ! line  7
+SCA8    LI(BU,24),1.32,40        ! line  9  -SETUP FOR A-8 TYPE CONVERSION
+QGO     LVE,4,0($15)             ! line 11
+        LV,$1,$R                 ! line 12
+        LC,$4,.32($15)           ! line 13
+        BXCZ,QFIN                ! line 14
+        LV,$5,1.0($15)           ! line 15
+QP      CT0011(V+I)(BU,3),.3($4) ! line 19
+        L(BU,7),$LZC,45          ! line 20
+        LV,$2,$R                 ! line 21
+        LC,$2,7.32               ! line 22
+        LF(V+I)(BU,9),.9($4)     ! line 23
+        C+I,$2,0                 ! line 24
+        BZXCZ,QER                ! line 25  -YES
+        LV,$2,QTB($2)            ! line 26
+        LC,$3,7.32               ! line 27
+        LF(BU,7),$LZC,45         ! line 28
+        LV,$3,$R                 ! line 29
+        BXCZ,QOK                 ! line 32  -IF NO TRIPLE OR MORE PUNCHES
+        KFI(BU,9),(2)001000010   ! line 34  -CHECK FOR AN 8-3 COMBO
+        BZAE,QNO                 ! line 35  -NO
+        LVI,$3,5.0               ! line 36
+        B,QOK                    ! line 37
+QNO     KFI(BU,9),(2)000100010   ! line 39  -CHECK FOR AN 8-4 COMBO
+        BZAE,QNOZ                ! line 40  -NO
+        LVI,$3,5.32              ! line 41
+        B,QOK                    ! line 42
+QNOZ    KFI(BU,9),(2)010000010   ! line 44  -CHECK FOR AN 8-I COMBO
+        LVI,$3,6.0               ! line 45
+        BAE,QOK                  ! line 46  -OK MUST BE A COLON
+QER     LVI,$3,6.0               ! line 47
+        LVI,$2,0                 ! line 48
+QOK     LVE,$6,QFLD($3)          ! line  2
+        LF(BU,6,6),Q($6)         ! line  3
+        B,QST($1)                ! line  4
+QST     ST(V+I)(BU,6,6),.6($5)   ! line  6
+        B,QCHK                   ! line  7
+        ST(V+I)(BU,8,8),.8($5)   ! line  8
+QCHK    CB,$4,QP                 ! line  9
+QFIN    B,1.32($15)              ! line 11
+QFLD    ,0($2)                   ! line 15
+        ,.6($2)                  ! line 16
+        ,.12($2)                 ! line 17
+        ,.18($2)                 ! line 18
+        ,.24($2)                 ! line 19
+        ,.30($2)                 ! line 20
+        ,.36($2)                 ! line 21
+        ,.42($2)                 ! line 22
+        ,.48($2)                 ! line 23
+        ,.54($2)                 ! line 24
+        ,.60($2)                 ! line 25
+        ,.66($2)                 ! line 26
+        ,0.72($2)                ! line 27
+        CNOP                     ! line 31
+Q       (AX)DD(BU,6,6),ABCDEFGHI+.)/X ! line 32
+        (AX)DD(BU,6,6),JKLMNOPQR-$*/X ! line 33
+        (AA)DD(BU,6,6),/STUVWXYZ0,(A ! line 34
+        DD(BU,6,6),(8)32         ! line 35  -SPECIAL FOR COLON
+        (AX)DD(BU,6,6),123456789 =-/X ! line 36
+        CNOP                     ! line 38
+QTB     VF,0                     ! line 40  -FOR 12 ZONE
+        VF,78                    ! line 41  -FOR THE 11 ZONE
+        VF,156                   ! line 42  -FOR THE ZERO ZONE
+        VF,234                   ! line 43  -FOR THE NO ZONE
+! SBRK8, printed pp.263-264.  QKSIZ, its character size, is written out as 6.
+        CNOP
+SBRK8   SX,QXINN,QSAV1           ! line 10  -SAVE INDEX REGISTERS
+        SX,QXOUT,QSAV2           ! line 11
+        SX,QXCF9,QSAV3           ! line 12
+        LV,QXINN,0.($15)         ! line 13  -INITIALIZE IN
+        LC,QXINN,.32($15)        ! line 14  -INITIALIZE N
+        LV,QXOUT,1.($15)         ! line 15  -INITIALIZE OUT
+        LX,QXCF9,QWCF9           ! line 16  -COUNT CHARS IN STORED FIELD
+        CM0000(BU,18,8),1.32($15) ! line 17  -INITIALIZE FIELD COUNT  ()
+        L(BU,24),QCOUNT,64 ! line 18
+QNEXT   LF(V+I)(BU,6),.6(QXINN) ! line 19  -LOAD INPUT CHAR. STEP X
+        KF,QCMA                  ! line 20  -IS THIS A COMMA
+        BAE,QIFC                 ! line 21
+        KF,QBLNK                 ! line 22  -IS THIS A BLANK
+        BAE,QSTEP                ! line 23
+        CBRZ,QXCF9,Q2BIG         ! line 24  -TEST FOR OVERSIZED FIELD
+        SF(V+I)(BU,6),.6(QXOUT) ! line 25  -STORE CHAR. STEP X
+QSTEP   CB,QXINN,QNEXT           ! line 26  -TEST FOR LAST INPUT CHAR
+        M+1(BU,18),1.32($15)     ! line 27  -COUNT LAST FIELD
+QBL     CBZ,QXCF9,QRSTR          ! line 28  -STORE R.H. BLANKS AT END OF LAST FIELD
+        SF(V+I)(BU,6),.6(QXOUT),64 ! line 29  -IF NECESSARY
+        B,QBL                    ! line 30
+QIFC    M+1(BU,18),1.32($15)     ! line 32  -COUNT THIS FIELD
+        CBRZ,QXCF9,QREDY         ! line 33  -TEST FOR SHORT INPUT FIELD
+QZERO   SF(V+I)(BU,6),.6(QXOUT),64 ! line 34  -STORE RIGHT-HAND
+        CBR,QXCF9,QZERO          ! line 35  -  BLANKS AFTER SHORT FIELDS
+QREDY   V+,QXOUT,QSKIP           ! line 36  -SKIP TO BEG OF NEXT OUTPUT FIELD
+        KF(BU,18),1.32($15),70 ! line 37
+        BZAH,QRSTR               ! line 38
+        CB,QXINN,QNEXT           ! line 39  -TEST FOR LAST INPUT CHAR
+QRSTR   LX,QXINN,QSAV1           ! line 41  -RESTORE INDEX REGISTERS
+        LX,QXOUT,QSAV2           ! line 42
+        LX,QXCF9,QSAV3           ! line 43
+        B,2.32($15)              ! line 44  -NORMAL RETURN
+Q2BIG   M+1(BU,18),1.32($15)     ! line 46  -COUNT THIS FIELD
+        SWAPI,1,QXINN,QSAV1      ! line 47  -RESTORE INDEXES BUT SAVE THE
+        SWAPI,1,QXOUT,QSAV2      ! line 48  -  PRESENT VALUES FOR RE-ENTRY
+        SWAPI,1,QXCF9,QSAV3      ! line  1  -   AT QBRK8
+        TI,2,$L,QSAV4            ! line  2  -SAVE $L AND $R
+        SX,$15,QSAV6             ! line  3
+        B,2.($15)                ! line  4  -ERROR RETURN  ()
+QBRK8   SWAPI,1,QXINN,QSAV1      ! line  8  -RESET INDEXES
+        SWAPI,1,QXOUT,QSAV2      ! line  9
+        SWAPI,1,QXCF9,QSAV3      ! line 10
+        TI,2,QSAV4,$L            ! line 11  -RESET $L AND $R
+        LX,$15,QSAV6             ! line 12
+        V+,QXOUT,QSKIP           ! line 13  -SKIP TO BEG OF NEXT OUTPUT FIELD
+QSPAC   CBZ,QXINN,QRSTR          ! line 14  -TEST FOR LAST INPUT CHARACTER.
+        KF,QCMA                  ! line 15  -TEST FOR COMMA. FIRST CHAR READ
+        BAE,QNEXT                ! line 17
+        LF(V+I)(BU,6),.6(QXINN) ! line 18  -LOAD NEXT CHAR. STEP X
+        B,QSPAC                  ! line 19
+QSAV1   XW,                      ! line 22  -STORE INDEXES
+QSAV2   XW,                      ! line 23
+QSAV3   XW,                      ! line 24
+QSAV4   XW,                      ! line 25  -STORE $L
+        XW                       ! line 26  -STORE $R
+QSAV6   XW,                      ! line 27  -STORE $15
+QXINN   SYN,$1                   ! line 28
+QXOUT   SYN,$2                   ! line 29
+QXCF9   SYN,$3                   ! line 30
+QWCF9   XW,0.,9,QWCF9            ! line 34  -NO. OF CHARS PER OUTPUT FIELD +1 (label)
+QSKIP   VF,.16                   ! line 35  -NO. OF BIT BETWEEN STORAGE FIELDS
+QCMA    (A*)DD(BU,6,6),,* ! line 36  -COMMA
+QCOUNT  DD(BU,18),(8)000014      ! line 37  -MAX. NO. FIELDS IN BREAKOUT
+QBLNK   (A*)DD(BU,6,6), * ! line 38  -BLANK
+!
+! ======== the buffers ====================================================
+        CNOP
+CARD    DR(BU,64), 15
+CBF1    DR(BU,64), 10            ! a control card in A6
+CBF2    DR(BU,64), 13            ! and its fields, as SBRK8 leaves them
+CTX     DR(BU,64), 11
+LINE    DR(BU,64), 18
+COMB    DR(BU,64), 11
+MCW     DR(BU,64), 40
+NEWIND  DR(BU,64), 42            ! the new index (p.239)
+CHDIC   DR(BU,64), 1026          ! the change dictionary, 512 entries (p.239)
+NEWDIC  DR(BU,64), 4098          ! the new one, 2048 entries (p.239)
+BSBUF   DR(BU,64), 2048
+AXX     DR(BU,64), 10            ! a command card in IQS (p.244)
+TCTLD   DR(BU,64), 1             ! the table of contents (Fig. 135): 300 entries
+TOFC    DR(BU,64), 903
+IOWRD   DR(BU,64), 3002          ! a generator, behind its length (p.244)
+BLKB    DR(BU,64), 2048          ! a block of the old library
+BUFF    DR(BU,64), 23041
+LBUF    SYN, BUFF
+        END, START

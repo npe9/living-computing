@@ -74,7 +74,9 @@ tape.
 
 A `TYPE,COMPILGO,FORTRAN` job is compiled ON THE HOST, and the output says so;
 it enters MCP as `TYPE,GO,FORTRAN`, and the reconstructed BSS, MCP's own loader and
-the program run on the emulated machine.
+the program run on the emulated machine. `--chain` sends the deck in as it is,
+through the reconstructed LPC and BSS with STUB processors (`docs/lpc.md`,
+`./check_lpc.py`); the translation is still the host's, and the output says so.
 
 What it prints: `CONSOLE` lines as MCP types them; then the output reel, which
 is where MCP puts a job's printing and punching, decoded by printed p.210's
@@ -169,9 +171,11 @@ Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 `run_ja_bm6a.sh PASS`, is 1.7 million instructions and takes about half a
 second.
 
-`./bench_sweep.py`, the 152 other sections that simulate, 2026-12-24: 133 pass
-(21 of them with something SKIPPED) and 19 are UNSUPPORTED. No check that was
-made failed. Wall time is on the same machine with six agents at
+`./bench_sweep.py`, the 161 other sections that simulate, 2026-12-25: 120 pass, 21 more
+with something SKIPPED, 19 are UNSUPPORTED, and `check_ul1_tape.py` FAILS. Its operator
+refills the card reader with a channel signal while IBM's UL1 runs disabled, so the next
+READ meets a waiting status bit and is a channel busy reject (Reference Manual p.118). The
+Bluespec has that rule too since A13; the check is older than it. Wall time is on the same machine with six agents at
 work (load 8 to 15), and is nearly all Python: assembling and merging MCP's
 pages, most of it remembered between runs (`asm_cache.py`; the first run after
 a change of `strap/*.py` takes some 20 seconds of processor time more).
@@ -252,7 +256,7 @@ caught. Number 23 is now a rewound unit that never signals, which only
 `check_fortran_jobs.py chitran` catches (5 FAIL). The table's other rows are the
 earlier run's.
 
-Numbers 25 to 34 are the execute, interruption and channel rules of
+Numbers 25 to 36 are the execute, interruption and channel rules of
 `docs/fidelity_plan.md` A13 (below), judged by the sweep. Observed 2026-12-25,
 all caught:
 
@@ -268,6 +272,8 @@ all caught:
 | 32 | EXE hides the branch address's AD and IF | ExAlert BrInv |
 | 33 | EXE hides the refill address's DF | ExAlert |
 | 34 | AD beside IF whatever IF's mask bit | ExAlert |
+| 35 | no channel busy reject | IoBusy |
+| 36 | an EX chain has no time limit | ExUsa |
 
 (In the table before this one, 19 in the last column is every check: MCP or its jobs did not run.) An
 earlier number 14, dropping only the "status is waiting" half of the test that
@@ -316,12 +322,23 @@ Twelve were fixed in both on 2026-12-25 and have left the table; one is open.
 
 | case | page | model |
 |---|---|---|
+| Unit Ready in COPY CONTROL WORD; status bits in a control word from storage | the unit's own state; ignored (p.107; IBM's SSIP and UC1A) | bit 18 as the program's word had it; kept |
+| a chained INITIAL PROGRAM LOAD | starts at the first control word's address (p.126 step 5; UC1A) | at the last one's |
+| the END code in a console WRITE | ends it, or in the multiple-block mode begins it anew (p.155; UC1A) | goes on to the count |
+| a tape mark met by a READ; CONTROL 076, SPACE BLOCK | EE, with EOP but in the multiple mode, and nothing stored (p.135); one block passed (p.132) | a word of data; EPGK |
+| a READ of part of an arc | no page is clear; MCP's own reckoning (listing p.129 ll.14-24) has the arc address register on the next arc | on that arc |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
 
 `docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
 runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. With
 `--manual` the sweep gives 317 PASS, 120 PASS-PARTIAL, 1 FAIL, 2 UNSUPPORTED: the
 FAIL is `problem_3_8_no_eplus.strap`, the unsettled low-half sum.
+
+`run_job.py` asks for the tape rules (`tapemarks`, `rewindcs`) and for one of the disk
+(`arcused`) without `--manual`, because MCP needs them.
+
+**Ahead of the model by default** (found by running MCP; the page image read again): `R`
+and `RCZ` set the index indicators from the index before the refill (p.23). The Bluespec does not.
 
 ## Files
 

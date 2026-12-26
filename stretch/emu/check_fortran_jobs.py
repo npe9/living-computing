@@ -92,6 +92,8 @@ def job(*args):
         cmd = ["-c", INJECT, HERE] + SUB + list(args)
     r = subprocess.run([sys.executable] + cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        text=True, timeout=600)
+    if SUB and "INJECTED 0\n" in r.stdout:
+        raise SystemExit("--sub: the text is not there")
     return r.returncode, r.stdout
 
 

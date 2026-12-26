@@ -1,0 +1,138 @@
+* SYSTEM PERIPHERAL OUTPUT.  A RECONSTRUCTION, 2026-12, from C22-6728-1
+* pp.256-257, Figure 144, p.259, and the record formats of C22-6678-1 pp.39-40.
+* Not IBM's code; none is known to survive.  Specification:
+* strap/p1401/programs.py spo.  START, NEXT, PUN3 and the stops are Figure 144's
+* names.  Syntax: strap/p1401/asm1401.py.  4,000 positions, Column Binary.
+*
+* The record: P or C, then 12 lines of 133 characters or 10 cards of 160.
+BUF      EQU  2388
+LINE1    EQU  BUF+133          units position of line 1
+LINE12   EQU  BUF+1596
+CARD1    EQU  BUF+160          units position of card 1
+CARD10   EQU  BUF+1600
+         ORG  600
+BEGIN    CS   80
+         BIN  ESTOPL,?         a check while this deck was read
+         SW   200,401          the line with its control character; the card
+START    RT   2,BUF            READ AND IGNORE LABEL FILE
+         BEF  NEXT
+         B    START
+NEXT     RTB  2,BUF            READ TAPE RECORD
+         BEF  EOF
+         MCW  K0,MARK
+         BER  TERR
+         MCW  K0,ERR
+         BCE  PUNCH,BUF,C      IS THIS A PUNCH RECORD
+* Twelve lines.  Position 200 receives the form control character.
+         MCW  ALINE1,PA
+PRINT    MCW  PA,MOVE+3
+MOVE     MCW  0,332
+         BCE  SINGLE,200,-     single space: the 1403 always spaces
+         MN   200,SPACE+1
+         MZ   200,SPACE+1
+SPACE    CC   1
+SINGLE   W
+         BIN  LERR,|
+LAST     C    PA,ALINE12       HAS LAST LINE BEEN PRINTED
+         BU   MORE
+         B    NEXT
+MORE     A    K133,PA          INCREMENT PRINT ADDRESS + 133
+         B    PRINT
+LERR     MCW  AM3,SAYM+3
+         MCW  ALERR2,SAYX+3
+         B    SAY
+LERR2    CC   1
+STOP3    H
+         B    LAST
+* Ten cards.
+PUNCH    MCW  ACARD1,PA        SETUP CARD ADDRESS IN THE INSTRUCTION
+PUN3     MCW  PA,PMOVE+3
+PMOVE    MBC  0,580            MOVE THE DATA TO THE PUNCH AREA
+         PCB
+         BIN  PERR,!
+         SS   8
+LASTC    MCW  K0,ERR
+         C    PA,ACARD10       HAS LAST CARD BEEN PUNCHED
+         BU   MOREC
+         B    NEXT
+MOREC    A    K160,PA          INCREMENT PUNCH ADDRESS + 160
+         B    PUN3
+PERR     A    K1,ERR           the card falls into NP
+         BCE  PERR5,ERR,5      TRIED 5 TIMES
+         B    PUN3
+PERR5    MCW  AM4,SAYM+3
+         MCW  ASTOP4,SAYX+3
+         B    SAY
+STOP4    H
+         B    LASTC
+* A tape mark: an extra card behind the last one, a separator, the carriage.
+EOF      BCE  TRAILR,MARK,1    CHECK SECOND EOF
+         MCW  K1,MARK
+         CC   1
+         CS   480
+         CS   580
+         SW   401
+         PCB
+         BIN  EOF2,!
+EOF2     R                     PASS SEPARATOR
+         SS   2
+         BIN  NEXT,?
+         B    NEXT
+TRAILR   RTB  2,BUF            READ TRAILER RECORD
+         MCW  AMEND,SAYM+3
+         BCE  EOF3,BUF,@ @     IS IT BLANK
+         MCW  AMCONT,SAYM+3
+EOF3     MCW  AEOF4,SAYX+3
+         B    SAY
+EOF4     RWU  2
+         MCW  K0,MARK
+STOP1    H
+         B    START
+* TAPE ERROR
+TERR     A    K1,ERR           ADD ONE TO ERROR COUNTER
+         BCE  TERR5,ERR,5      TRIED 5 TIMES
+         BSP  2
+         B    NEXT
+TERR5    MCW  K0,ERR
+         MCW  AM2,SAYM+3
+         MCW  ASTOP2,SAYX+3
+         B    SAY
+STOP2    H
+         B    NEXT
+* A message on the right side of the page.
+SAY      CS   332
+         CS
+SAYM     MCW  0,332
+         W
+         CS   332
+         CS
+         SW   200
+SAYX     B    0
+ESTOPL   H    ESTOPL           the deck itself was misread: load it again
+PA       DCW  #3
+MARK     DCW  @0@              1: the last block was a tape mark
+ERR      DCW  @0@
+K0       DCW  @0@
+K1       DCW  @1@
+K133     DCW  @133@
+K160     DCW  @160@
+ALINE1   DSA  LINE1
+ALINE12  DSA  LINE12
+ACARD1   DSA  CARD1
+ACARD10  DSA  CARD10
+ALERR2   DSA  LERR2
+ASTOP2   DSA  STOP2
+ASTOP4   DSA  STOP4
+AEOF4    DSA  EOF4
+AM2      DSA  M2
+AM3      DSA  M3
+AM4      DSA  M4
+AMEND    DSA  MEND
+AMCONT   DSA  MCONT
+* p.256's messages
+M2       DCW  @BAD TAPE RECORD, IF START IS PUSHED, NEXT TAPE RECORD WILL BE READ.@
+M3       DCW  @PREVIOUS LINE HAD A PRINT CHECK - PUSH START TO PROCESS NEXT LINE.@
+M4       DCW  @PUNCH GOOFED 5 TIMES ON THE SAME CARD - IF START IS PUSHED, NEXT CARD WILL BE PUNCHED.@
+MEND     DCW  @TAPE END@
+MCONT    DCW  @TAPE END - JOB CONT ON NEXT PAGE@
+         END  BEGIN
