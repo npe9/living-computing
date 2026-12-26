@@ -626,6 +626,26 @@ Methods and rules:
     subtree.tree, tool.graph's dmng handlers) and the FGCS'94 paper's
     module list (2.3-2.5, 3); (b) stop here. Recommended: (a), the next
     GRAPE round, under the goal rule.
+    **Scoped 2026-12-26, not taken this round** (the six-app round of
+    "fix all the missing pieces"; time went to Utter, DISC and GOG).
+    What (a) needs, from the call sites:
+    - average_tree's slots `ko_index` (a hash_index from a window node
+      number to its children, read by get_contents_at/3 in
+      datamng.grape:286/291 open_node_window/close_node_window) and
+      `id_priority_list` (a hash_index of list_index, :524);
+    - make_oyako_relation/2 and make_node_tree/2 (:202-203): the
+      parent/child pairs of the average tree's fork nodes (tree.tree's
+      `node` and `arc` indexes, get_tree/3), then one held `node`
+      instance per fork (node.tree: oya, ko, id), indexed for
+      get_window_node/3 (:101, :205 and 20 more sites);
+    - get_name_tree/2, get_same_att_index_contents/2,
+      get_att_index_contents/2, get_fork_node_id/2 (:124-134, the
+      get_predata replies the coordinator's phases start from);
+    - init_priority/1 (:236) and write_priority/2 (:493) for AHP.
+    Past make_node_tree, each phase is driven by the user in the held
+    node windows (tool.graph's dmng handlers). README 5 names the
+    phases, but no held screen shows their input, so the clicks there
+    would be OURS. Recommendation unchanged: (a), as its own GRAPE round.
 
 ## Screens
 
