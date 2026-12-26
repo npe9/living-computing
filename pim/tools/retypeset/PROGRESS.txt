@@ -92,3 +92,9 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             New per-document checks: bandcheck.py (281/297 body lines, 16 standing in band_allow.tsv: Latin word places in mixed
             lines and substituted-glyph line ends) and textcheck.py (OCR char diff vs reviewed baseline). Planted faults: see README.
             Not the original: glyph shapes (phototypesetter faces substituted). Readings marked INFERENCE in notes.tex.
+2026-12-26  TM-0862, TR-0742 figure review at 600 dpi (owner: "pointers and not clear bends and arrows"). TR-0742: every traced
+            arrowhead (rule stacks) replaced by a filled tpic triangle; 6 heads in Fig 5 pointed the wrong way (now down, as the scan
+            and TM-0862 Fig 3); heads in Figs 5, 7, 9, 4 moved 0.75-2.5 bp to the scan; Fig 5 MDR1/2 line restored; corner gaps/overshoots
+            closed. TM-0862: 29 picture-mode L-corners squared (\tmcnr), Fig 3 lower bus shortened to the MDR1/2 edge, missing MDR
+            up-head added. Text layers unchanged (pdftotext -bbox diff 0 lines); rt.py check exit 0 both; figcheck TM-0862 0 NEW,
+            TR-0742 52 -> 54 (Vision re-reading MAR1/2, MDR1/2 beside the restored line; no baseline there yet). About 5 h (agent).
