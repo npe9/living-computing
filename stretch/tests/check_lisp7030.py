@@ -28,8 +28,8 @@ WHAT IS CHECKED
   --mcp   the same decks as jobs under MCP, by emu/run_job.py: the printer lines
           must be OUTB's.  EMULATOR ONLY.
 
-RUN 2026-12-25 ON THE EMULATOR ONLY (emu/with_emu.sh); not yet run on the
-Bluespec model.  215 checks pass, 229 with --long --mcp.
+RUN 2026-12-25 on the emulator (emu/with_emu.sh), 215 checks, 229 with --long
+--mcp; and 2026-12-26 on the Bluespec model, the 215.
 
 INJECTIONS, OBSERVED 2026-12-25 on the emulator (--sub on the temporary deck;
 no file is touched): the number of checks that fail, and which.

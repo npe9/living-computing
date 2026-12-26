@@ -251,6 +251,9 @@ STILL OPEN, in order:
    interruption (WHEREL 0, X7 = X8 = 1; measured), because the trail ran
    beside the 17-clock walk and the BD arrived in those clocks. The deck
    carries two NOPs; a fix should take them out and watch case L hold.
+   IBM'S OWN DCP SHOWS IT TOO (tests/check_dcp_run.py case "int", 2026-12-26): L of an
+   uninstalled word, then BD: the AD is not taken in that pass but after the next pass's
+   BE, one word early. Two NOPs there as well; the same fix should take them out.
 4. **OTHER SOURCES.** An interruption due for any reason other than the
    level that just completed (an I/O report, the timer, an I-box
    instruction's own indicator, one due before the level completed) is

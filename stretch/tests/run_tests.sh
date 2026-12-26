@@ -1886,7 +1886,7 @@ run "The 7030 STRAP II with its files on the disk: input, unit files (INTOUT, IN
 # lines: C22-6678-1 p.48, C28-6129 Fig. 3, N28-1081 App. E and MCP p.265 ll.7-8; and
 # the EXT, DR, DDI, SLC and relocation statements in error, against the host.  1.6M
 # instructions.  Injections in the test's header; ALL is every deck, the emulator only.
-# Passed on the emulator; not yet run on the Bluespec model.
+# On the Bluespec model since 2026-12-26.
 run "The 7030 STRAP II's listing: every line IBM printed of three programs, and an EXT's two lines (docs/strap2_7030_pass2.md)" python3 check_strap2_7030_listing.py
 # THE 7030 STRAP II'S PASS 2 (decks/strap2_7030_pass2.strap, sections A2 and
 # 2 of C22-6729 p.174; docs/strap2_7030_pass2.md), phase by phase: the joined
@@ -10781,7 +10781,7 @@ run "SSIP runs JB AF1C F200-F202 and types its messages" python3 check_ssip_run.
 # stand-ins; the typewriter's lines against the write-up's formats.  About 5,000
 # instructions a run, ten runs; --long adds 0.6 M (switch 34, the error count).
 # Two FINDING lines are expected: docs/model_vs_manual.md cases 14 and 15.
-# Run on the functional emulator only as of 2026-12-25.
+# On the Bluespec model since 2026-12-26.
 # INJECTION RECORD: the test's end.
 rm -f "$BSV_DIR"/StretchSsipRunTb.bsv
 run "KA UL1, the loader and tape write utility, whole listing (encoding)" python3 verify_ul1_listing.py
@@ -10790,7 +10790,7 @@ run "KA UL1 loads a punched deck, writes an IPL tape; the tape is IPLed" python3
 # decks/ul1.strap reads 158 cards of SSIP and JB AF1C F200-F202 as STRAP II's
 # absolute punch makes them, writes 8,725 words, and INITIAL PROGRAM LOAD from that
 # reel runs the program again.  About 80,000 instructions a run, four runs.
-# One FINDING line is expected.  Run on the functional emulator only as of 2026-12-25.
+# One FINDING line is expected.  On the Bluespec model since 2026-12-26.
 # INJECTION RECORD: the test's end.
 rm -f "$BSV_DIR"/StretchUl1TapeTb.bsv
 run "JA UC1A, maintenance tape control and TP LD1, whole listing (encoding)" python3 verify_uc1a_listing.py
@@ -10800,7 +10800,7 @@ run "TP LD1 makes a maintenance tape; its control routine runs SSIP and JB AF1C 
 # reel, 6,365 words compared, and the control routine at the head of each record
 # loads and runs them in turn.  The bench refills the reader 192 times.  One
 # FINDING line is expected (docs/model_vs_manual.md case 16; the stand-ins for cases
-# 14 and 17 are in the header).  Run on the functional emulator only as of 2026-12-25.
+# 14 and 17 are in the header).  On the Bluespec model since 2026-12-26.
 # INJECTION RECORD: the test's end.
 run "KA UA1, the Diagnostic Control Program, whole listing, 134 pages (encoding)" python3 verify_dcp_listing.py
 # decks/dcp.strap: 4,991 rows, 0 differing.
@@ -10808,21 +10808,21 @@ run "KA UA1, the DCP starts: control halts, machine tables, storage size, channe
 # IBM's code from EDCP1 to the card loader, with the C cards of the write-up's own
 # example, for five machines, and with channels 32-35 probed.  Runs of about 1,100 to
 # 1,700 instructions, and two of 100,000 to 200,000 (the halt's loop, the FINDING).
-# One FINDING line is expected (docs/model_vs_manual.md case 18).  Run on
-# the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
+# One FINDING line is expected (docs/model_vs_manual.md case 18).  On the
+# Bluespec model since 2026-12-26.  INJECTION RECORD: the test's end.
 run "KA UA1, the DCP loads programs from cards, supervises them and prints" python3 check_dcp_run.py
 # Programs of OURS punched by STRAP II, read by IBM's loader: headings, pass counts,
 # check-sum and continuity failures, an interruption, "101 ERRORS IN 100 PASSES", and the
 # sample outputs of the write-up's Appendix C on printer and typewriter.  Twelve runs of
 # 5,000 to 65,000 instructions.  One FINDING line is expected (IBM's own slip at 14106.0).
-# Run on the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
+# On the Bluespec model since 2026-12-26.  INJECTION RECORD: the test's end.
 run "KA UA1, the DCP writes its own master tape and is IPLed from it" python3 check_dcp_tape.py
 # The utility section puts the caller, the DCP and two programs of OURS on a reel, reads
 # them back and lists them; INITIAL PROGRAM LOAD of the reel starts the DCP, which runs both
 # programs, twice round.  6,241 words, two marks.  Runs of 295,000 instructions (twice),
 # 22,000 and 200,000 (the FINDING).  One FINDING line is expected: IBM's caller needs the
 # correction IBM wrote on the page (15400.40).  Stand-ins for a tape without blocks:
-# docs/model_vs_manual.md case 19.  Run on the functional emulator only as of 2026-12-25.
+# docs/model_vs_manual.md case 19.  On the Bluespec model since 2026-12-26.
 # INJECTION RECORD: the test's end.
 run "SSIP SIP16/SIP17 reset blocks (ja_ua1_ssip, encoding)" python3 verify_ssip_sip17_listing.py
 # FIRST TRANSCRIPTION FROM ja_ua1_ssip, the System Test Program's
@@ -18649,7 +18649,7 @@ rm -f "$BSV_DIR"/StretchFortranLibMathTb.bsv
 # numbers, a theorem prover, a differentiator, and the prover again in 3000 cells
 # so that the garbage collector runs.  Five runs, about 3 million instructions
 # in all.  --long and --mcp (the emulator only) do more.  INJECTION RECORD: the
-# test's header.  Not yet run on the Bluespec model.
+# test's header.  On the Bluespec model since 2026-12-26.
 run "LISP 1.5 for the 7030 (decks/lisp7030.strap)" python3 check_lisp7030.py
 rm -f "$BSV_DIR"/StretchLisp7030Tb.bsv
 

@@ -48,8 +48,8 @@ line below says OBSERVED.
            first message only.  A FINDING, case 14; reported, not checked.
 
 INJECTIONS (observed): at the end of this file.
-Passes on the functional emulator (../emu/with_emu.sh check_ssip_run.py); not yet
-run on the Bluespec model.
+Passes on the functional emulator (../emu/with_emu.sh check_ssip_run.py)
+and, 2026-12-26, on the Bluespec model.
 """
 import os
 import subprocess

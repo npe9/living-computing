@@ -149,6 +149,10 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     to wait for, the program does not stop for the refill: choose a half-word
     that it passes after one card's READ has ended and well before the next
     READ (the copy takes n + 1 clocks).
+    A fifth element "empty" signals, and counts an arrival only when every word
+    in the reader has been read and no refill is under way: for a half-word in
+    the program's own loop that waits for the signal, which the model goes round
+    several times during the copy (and the emulator, having no time, once).
 
     console_checks: optional list of (label:str, device_index:int,
     expected:int) -- the same against core.io.readConsoleReq/Resp, for what
@@ -561,7 +565,13 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     if refills:
         lines.append("    rfLastPc <= core.getPC();")
     for k, (hw, nth, f0, n, _signal) in enumerate(refills):
-        lines.append(f"    if (core.getPC() == {hw} && rfLastPc != {hw}) begin")
+        empty = ""
+        if _signal == "empty":
+            before = refills[k - 1] if k else None
+            empty = f" && core.io.readerPos() >= {before[3] if before else reader_deck[2]}" + (
+                f" && rfDone{k - 1}" if before else "")
+            nth = 1         # of those counted here; the emulator counts from the start
+        lines.append(f"    if (core.getPC() == {hw} && rfLastPc != {hw}{empty}) begin")
         lines.append(f"      if (rfHits{k} != '1) rfHits{k} <= rfHits{k} + 1;")
         lines.append(f"      if (rfHits{k} + 1 == {nth}) rfGo{k} <= True;")
         lines.append("    end")

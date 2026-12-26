@@ -12,8 +12,8 @@ table of the compiler has something in it.
 >>> RECONSTRUCTIONS on both sides, one written from the other: agreement says nothing of
 >>> IBM's compiler. <<<
 
-GREEN 2026-12-25 on the emulator, 458,837 instructions in all; NOT YET RUN ON THE BLUESPEC
-MODEL.
+GREEN 2026-12-25 on the emulator, 458,837 instructions in all; on the
+Bluespec model 2026-12-26.
 
 INJECTION, OBSERVED (--sub ph23 'LV, $12, KAXC' 'LV, $12, KLXC': a dummy array's address
 loaded, not added): PH23 FAIL and PH1 FAIL, which is given PH23's words; the other 3 pass.

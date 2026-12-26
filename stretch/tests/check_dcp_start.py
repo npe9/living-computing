@@ -33,8 +33,8 @@ The FINDING line is the code without the stand-in for case 18.  (IBM finds the e
 storage with LR and AD, model_vs_manual.md case 9; until 2026-12-26 that needed a
 stand-in too.)
 INJECTIONS (observed): at the end of this file.
-Passes on the functional emulator (../emu/with_emu.sh check_dcp_start.py); not yet
-run on the Bluespec model.
+Passes on the functional emulator (../emu/with_emu.sh check_dcp_start.py)
+and, 2026-12-26, on the Bluespec model.
 """
 import re
 import sys
@@ -117,7 +117,7 @@ def main():
         fails += not ok
         print(f"{'PASS' if ok else 'FAIL'} {what}" + (f": {detail}" if detail else ""))
 
-    def run(prog, words, stop=F1B1, cap=200_000, **kw):
+    def run(prog, words, stop=F1B1, cap=8_000_000, **kw):
         """{address: value} of `words` at the stop, whether it stopped, the log."""
         log = ul1.bench(prog, [(f"w{a}", str(a), 0) for a in words], pc_check=None, step_cap=cap,
                         stop_at_pc=stop, console_switches=[KEYS], **kw)
@@ -185,7 +185,7 @@ def main():
     expect("probe: reached F1B1", stopped)
     compare("probe", got, want)
 
-    got, stopped, _ = run(program(cards(channels=channels)), [0o4012, 0o4014, 0o4015, 0o4017], cap=100_000)
+    got, stopped, _ = run(program(cards(channels=channels)), [0o4012, 0o4014, 0o4015, 0o4017])
     print("FINDING case 18 (not checked): with the program checks looked for in the indicators, the lists are "
           + " ".join(f"{got[a]:016x}" for a in (0o4012, 0o4014, 0o4015, 0o4017)))
     if fails:

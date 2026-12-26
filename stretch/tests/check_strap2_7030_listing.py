@@ -44,7 +44,7 @@ to eight (they print the same); NDR4 keeping a dimension's sign (the product is 
 without one).
 
 RUN by run_program.sh (stretch/emu/with_emu.sh check_strap2_7030_listing.py for the
-emulator).  Not yet run on the Bluespec model.  With ALL, every deck's listing on
+emulator).  On the Bluespec model since 2026-12-26.  With ALL, every deck's listing on
 the disk against the host's, on the emulator's binary itself; N=n every nth.
 """
 import difflib

@@ -10,8 +10,9 @@ no evidence about IBM's compiler.
 Page numbers of C22-6751 are the host modules', which were read in the page images when
 those were written; they were not read again for this. C22-6729 p.7 and C22-6728-1 p.240 were.
 
-Everything here ran on the functional emulator (`emu/`) only. **None of it has
-been run on the Bluespec model.**
+Everything here ran on the functional emulator (`emu/`). On the Bluespec model only one
+small subroutine has been through the five phases (2026-12-26,
+`tests/check_fortran4_7030_model.py`).
 
 ## 1. Status, 2026-12-25
 

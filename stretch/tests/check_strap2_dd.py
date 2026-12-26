@@ -337,8 +337,9 @@ r = strap2.compile_cards(["         PUNREL", " K       DDI(BU,24), (8)7777", "  
 check("a DDI's value is an integer: under PUNREL it is not relocated",
       [c.codes for c in r.punch.cards if c.kind == "rinstr"], ["00"])
 r = strap2.compile_cards(["         SLC,(8)100.0", " F       DDI(N), 5", "         END"])
-check("p.17: a floating point use mode is not acceptable: the deck refuses",
-      bool(r.punch.unwritten), True)
+check("p.17: a floating point use mode is not acceptable: message 132, CANNOT EVALUATE DDI, "
+      "and the value is zero (CHOSEN; before 2026-12-25 the deck refused)",
+      ([n for n, *_ in r.msg.items], r.val.symbol_value(r.st.search("F"))[1]), ([132], 0))
 
 print("ALL CHECKS PASSED" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

@@ -39,8 +39,8 @@ every second card (at LDR2+2.0, the READ over), since the model's reader holds 3
 no channel signal, as the real hopper would not have run out (gen_tb.py, `refills`).
 
 INJECTIONS (observed): at the end of this file.
-Passes on the functional emulator (../emu/with_emu.sh check_ul1_tape.py); not yet
-run on the Bluespec model.
+Passes on the functional emulator (../emu/with_emu.sh check_ul1_tape.py)
+and, 2026-12-26, on the Bluespec model.
 """
 import os
 import re

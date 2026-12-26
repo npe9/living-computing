@@ -45,8 +45,8 @@ look for the last record by sequence number, not control word (210.4-214.4, 543.
 and on an empty reader release it and take the program as read (334.0, 541.0-542.0).
 
 INJECTIONS (observed): at the end of this file.
-Passes on the functional emulator (../emu/with_emu.sh check_uc1a_tape.py); not yet
-run on the Bluespec model.
+Passes on the functional emulator (../emu/with_emu.sh check_uc1a_tape.py)
+and, 2026-12-26, on the Bluespec model.
 """
 import os
 import re
@@ -169,7 +169,7 @@ def main():
     for ident, at, words in progs:
         stream += control_card(ident, at) + words
     stream += card("E")
-    refills = [(sym("RDWT1"), k, ROOM * k, len(stream[ROOM * k:ROOM * k + ROOM]))
+    refills = [(sym("RDWT1"), k, ROOM * k, len(stream[ROOM * k:ROOM * k + ROOM]), "empty")
                for k in range(1, (len(stream) + ROOM - 1) // ROOM)]
     print(f"the reader's hopper: {len(stream)} words, refilled {len(refills)} times")
 

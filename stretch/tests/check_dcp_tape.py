@@ -36,8 +36,8 @@ NOT EXERCISED: updating and duplicating a tape (J2A, J2X), a failing check sum, 
 single step and schedule from tape, the programs UA2 and BA2, output on tape.
 
 INJECTIONS (observed): at the end of this file.
-Passes on the functional emulator (../emu/with_emu.sh check_dcp_tape.py); not yet run on the
-Bluespec model.
+Passes on the functional emulator (../emu/with_emu.sh check_dcp_tape.py)
+and, 2026-12-26, on the Bluespec model.
 """
 import os
 import re
@@ -183,7 +183,7 @@ def make(prog, programs):
         reel = os.path.join(tmp, "blank.tape")
         with open(reel, "wb") as fh:
             fh.write(bytes(8 * 32768))
-        log = ul1.bench(prog, [], pc_check=None, step_cap=1_000_000, stop_at_pc=s("J1A1"),
+        log = ul1.bench(prog, [], pc_check=None, step_cap=40_000_000, stop_at_pc=s("J1A1"),
                         reader_deck=(os.path.join(tmp, "deck.hex"), deck, 30, refills), console_switches=[keys],
                         console_actions=[(s("G2A2"), 1, ("sw", 0, keys | 1))],
                         env={"STRETCH_TAPE": reel, "STRETCH_TAPE_TRACE": "1"})
@@ -191,7 +191,7 @@ def make(prog, programs):
     return "STOPPED DELIBERATELY" in log, typed(log), [image.get(a, 0) for a in range(max(image, default=-1) + 1)], log
 
 
-def ipl(prog, reel, rounds, cap=200_000):
+def ipl(prog, reel, rounds, cap=8_000_000):
     """(stopped, printed lines, typed lines, the log)."""
     ptr, skip = assemble(TAP).symtab["PTR"] // 64, prog.symtab["F1CH"] // 64
     names = [(f"w{ptr}", str(ptr), 0)] + [(f"t{a}", str(a), 0) for a in range(run.LOG, run.LOG + run.WORDS * run.LINES)]
@@ -250,7 +250,8 @@ def main():
         r = record(at, size)
         same = len(r) == size and all(r[a - low] == v for a, v in p.words.items() if a - low not in (0, 2))
         expect(f"make: {name}: sum, start and count, and the cards' words", same and good(r, 0o20000))
-    ok, printed, on_console, log = ipl(prog, reel, 2)
+    # Storage is cleared before each program, 90,111 words, some 1.3M clocks of the model.
+    ok, printed, on_console, log = ipl(prog, reel, 2, cap=40_000_000)
     expect("ipl: the DCP came up from the tape and ran the table twice", ok, steps(log))
     expect("ipl: the printer", printed == PRINTED + PRINTED[:-1],
            f"{len(printed)} lines" if printed == PRINTED + PRINTED[:-1] else repr(printed))

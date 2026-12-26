@@ -6,8 +6,8 @@ no code of IBM's Pass 2 survives. This file records its conventions, as
 `strap2_7030.md` does for Pass 1. Page numbers are C22-6729's unless another
 document is named. "Host" is `strap/strap2/`, the executable specification.
 
-Everything here has been run on the emulator (`stretch/emu`) only. **It is not
-yet run on the Bluespec model.**
+Everything here has been run on the emulator (`stretch/emu`). On the Bluespec model
+the listing check has run (2026-12-26), and what `bluespec_runs_2026-12-24.md` lists.
 
 ## The join
 

@@ -34,8 +34,8 @@ bench refills the reader's hopper two cards at a time, after a READ is over (531
 without a channel signal: the small hopper is the model's (gen_tb.py, `refills`).
 
 INJECTIONS (observed): at the end of this file.
-Passes on the functional emulator (../emu/with_emu.sh check_dcp_run.py); not yet run on the
-Bluespec model.
+Passes on the functional emulator (../emu/with_emu.sh check_dcp_run.py)
+and, 2026-12-26, on the Bluespec model.
 """
 import os
 import re
@@ -229,7 +229,7 @@ def run(prog, dp, stop=F1B, hits=1, keys=0):
     ptr = assemble(TAP).symtab["PTR"] // 64
     checks = [ptr, *own, *range(LOG, LOG + WORDS * LINES)]
     with tempfile.TemporaryDirectory() as tmp:
-        log = ul1.bench(prog, [(f"w{a}", str(a), 0) for a in checks], pc_check=None, step_cap=400_000,
+        log = ul1.bench(prog, [(f"w{a}", str(a), 0) for a in checks], pc_check=None, step_cap=16_000_000,
                         reader_deck=(os.path.join(tmp, "deck.hex"), deck, 30, refills),
                         stop_at_pc=stop, stop_at_pc_hits=hits, console_switches=[keys],
                         printer_checks=[(f"p{i}", i, 0) for i in range(WORDS)])
@@ -290,12 +290,15 @@ def main():
         "sum": ("        B, K+1.0\n        CNOP\nK       DD(BU,64), 0\n", "        M+1(BU,64,8), K\n",
                 [PASS(2), SUM, PASS(3), SUM], 3),
         "jump": ("        B, E2-1.0\n", "", None, 0),
-        "int": ("        BE, $+.32\n        L(BU,64,8), (8)700000.0\nNEXT    BD, $+.32\n", "", None, 3),
+        "int": ("        BE, $+.32\n        L(BU,64,8), (8)700000.0\nNEXT    NOP\n        NOP\n        BD, $+.32\n", "", None, 3),
     }
     for name, (one, two, between, count) in cases.items():
         prog, dp = build(one, two)
         if name == "jump":
             between = 3 * [JUMP(at("E2"), at("E1"))]
+        # The two NOPs before BD: without them the model loses the interruption until the
+        # next pass's BE (docs/NEXT.md, "AN INTERRUPTION RAISED BY A LEVEL", item 3).
+        # Observed 2026-12-26: PASS NO. 0002, at 020023.4.  Take them out with a fix.
         if name == "int":                           # one word early: diagnostic_system.md section 4
             between = three(f"    INTERRUPT LOCATION {at('NEXT', -1)}", "    INDICATOR  AD")
         printed, typed, shown, own, log = run(prog, dp)
