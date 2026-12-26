@@ -98,3 +98,8 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             closed. TM-0862: 29 picture-mode L-corners squared (\tmcnr), Fig 3 lower bus shortened to the MDR1/2 edge, missing MDR
             up-head added. Text layers unchanged (pdftotext -bbox diff 0 lines); rt.py check exit 0 both; figcheck TM-0862 0 NEW,
             TR-0742 52 -> 54 (Vision re-reading MAR1/2, MDR1/2 beside the restored line; no baseline there yet). About 5 h (agent).
+2026-12-26  TM-0850, TM-1021, TM-1022 checked (cloud): 2 pages each, 0.25 / 0.18 / 0.18 h/page. TM-0850 is a jLaTeX-style
+            two-column convention paper; TM-1021 and TM-1022 are Japanese word-processor papers (TM-1022 tables dot matrix,
+            digits READ-UNCERTAIN). jlatex209, lines placed at measured boxes; all 6 pages within 0.5 pt (OFFSET gate).
+            Planted faults 9/9 caught (dropped kana by wpcheck; table number and label swap by figcheck against the accepted
+            output; rtcheck NUMBER? caught none). Outputs in icot-retypeset tm0850/, tm1021/, tm1022/.
