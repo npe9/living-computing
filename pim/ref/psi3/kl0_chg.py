@@ -136,7 +136,8 @@ RESTORED_R = (0x01, 0x02, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x17, 0x18, 0x19, 
 TAG_ZEROED = (0x01,)        # saved / restored with tag 00 (7b7b / 7ab7): the value compared
 # R07 := PCB word 74 (7ab9), the word the save fills from R0e's (79ee-79ef),
 # the argument-register mask the shallow failure puts back in R07 (08c8):
-# not compared, the held value kept (INFERENCE)
+# the held value kept (INFERENCE), and compared with the context's saved R0e
+# (decision F6-33, 2026-12-26; Lock.chg_r07, the 'process switches' line)
 HELD_KEPT_R = (0x07,)
 RESTORED_W = (0x1d,)
 RCOND = ('alf_zero alf_sign alf_carry alf_overflow alf_same_tag alf_equal alf_less alf_high alf_less_zero '
@@ -291,10 +292,12 @@ def lay_pcb(lock, n, regs, pos):
         v = r.get(reg)
         if v is not None and not K.PU.is_stale(v):
             lo[b + k] = v
-    for k, reg in ((0x71, 0x01), (0x74, 0x07)):
+    # word 74: the save fills it from R0e (79ee-79ef), so a new context's
+    # is its R0e (decision F6-33; Lock.enter gives R07 and R0e both {06, 0})
+    for k, reg in ((0x71, 0x01), (0x74, 0x0e)):
         v = r.get(reg)
         if v is not None and not K.PU.is_stale(v):
-            lo[b + k] = (K.INT, v[1])
+            lo[b + k] = (K.INT, v[1] + (k == 0x74 and 'chg_pcb74_wrong' in K.INJ))
     v = w.get(0x1d)
     if v is not None and not K.PU.is_stale(v):
         lo[b + 0x6c] = v
@@ -439,12 +442,25 @@ def switch(lock, m, at, cell=None):
     low = {a: lo.get(a) for a, _k in LO_RESTORED}
     lock.chg += 1
     nxt_pos = run_cell(lock, pos, n_in, word)
+    if 'chg_save74_wrong' in K.INJ:
+        lo[pcb(lo, n_out) + 0x74] = (K.INT, 0x55)   # injection: the save's R0e word overwritten
     # the leaving context keeps its own registers (the oracle when it runs again)
     out.an, out.r, out.w, out.flags, out.trb = keep
     out.pos, out.chg_n = pos + 1, n_out
     # compare what the held restore loaded with the incoming context's own
     an, r, w = dict(pu.an), dict(pu.r), dict(pu.w)
     bad = []
+    # decision F6-33 (owner question 6 of the fifteenth milestone): R07 :=
+    # PCB word 74, which the held save fills from R0e, is the held rule
+    # (INFERENCE); R07 is compared, by value (7ab9 zeroes the tag), with
+    # the R0e the incoming context had when it was saved (a new context:
+    # Lock.enter's R0e; one never set: 0, as seed_out gives the save)
+    v = want[1].get(0x0e)
+    r0e = 0 if v is None or K.PU.is_stale(v) else v[1]
+    got = r.get(0x07)
+    lock.chg_r07.append((first, got and got[1], r0e))
+    if got is None or got[1] != r0e:
+        bad.append('R07 %s, the context\'s saved R0e is %x' % (got, r0e))
     for i in range(32):
         v = want[0].get(i)
         if v is not None and not K.PU.is_stale(v) and (cell is not None or i != OPREG) and an.get(i) != v:
@@ -496,6 +512,17 @@ def switch(lock, m, at, cell=None):
         raise K.Diff('change_process to context %d: the held words go on at %x, the context at %s, the model at %s'
                      % (n_in, nxt_pos, want[5] and '%x' % want[5], lock.show(lock.addr(m.pc))))
     lock.pos = nxt_pos
+
+
+def r07_line(lock):
+    """The pinned line of decision F6-33: R07 against the saved R0e, the
+    first runs and the resumes apart (crePROC moves only the first runs)."""
+    def part(xs):
+        return '%d of %d (%s)' % (sum(g == e for _f, g, e in xs), len(xs),
+                                  ' '.join('%x' % g if g == e else '%s/%x' % (g, e) for _f, g, e in xs))
+    rs = lock.chg_r07
+    return 'process switches: R07 equals the saved R0e at resumes %s, at first runs %s' % (
+        part([x for x in rs if not x[0]]), part([x for x in rs if x[0]]))
 
 
 def context_number(m, proc):

@@ -939,6 +939,7 @@ class Lock(object):
         self.chg = self.chg_words = self.chg_kept = self.chg_cells = 0
         self.chg_upcs = set()
         self.chg_pending = None
+        self.chg_r07 = []           # F6 sixteenth: (first run?, R07 loaded, the saved R0e) per switch
 
     # -- addresses -----------------------------------------------------------
     def atom(self, a):
@@ -2554,6 +2555,7 @@ def summary(which='all'):
                        k.knew, k.chg, k.chg_cells, k.chg_words, len(k.chg_upcs), k.chg_kept, sum(k.refused.values()),
                        k.chains,
                        ' '.join(str(i[0]) for i in idle), why[:230]))
+        out.append(kl0_chg.r07_line(k))
     if which == 'all':
         out += kl0_chg.census_lines()     # chgPROC once, the PCB census (F6 fifteenth)
     return out
@@ -2578,6 +2580,8 @@ PINS = [
     'steps 1279; Python models 649; the kernel\'s new 88; change_process 7 (6 blt 99, 5398 held words, 279 '
     'distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 30724 71564; would suspend: '
     'no process is ready: <simpos##process> is suspended',
+    # F6 sixteenth (decision F6-33): R07 against the saved R0e
+    'process switches: R07 equals the saved R0e at resumes 2 of 2 (7 7), at first runs 5 of 5 (0 0 0 0 0)',
 ]
 PINS += kl0_chg.CENSUS_PINS
 
@@ -2624,14 +2628,16 @@ def injections():
             'kernel_chg_off', 'chg_sblt_off', 'chg_r1_off', 'chg_r2_off', 'chg_r3_off', 'chg_r4_off',
             'chg_r5_jump', 'chg_r6_off', 'chg_r6read_off', 'chg_r8_off', 'chg_made_off',
             'chg_pcb_offset', 'chg_heap_unlaid', 'chg_low_unlaid', 'chg_opreg', 'chg_pc_off',
-            'chg_r_offset', 'kernel_dispatch_off', 'chg_operand_wrong'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'chg_r_offset', 'kernel_dispatch_off', 'chg_operand_wrong',
+            # sixteenth milestone: R07 at a switch (decision F6-33)
+            'chg_save74_wrong', 'chg_pcb74_wrong'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
 def caught_on(line):
     """Whose compiled code a changed summary line ran: the freeze / melt
     program is OURS, and so is the boot where it stops in a simpos class."""
-    if line.startswith(('freeze', 'search_string', 'chgPROC', 'save:', 'restore:', 'low memory')):
+    if line.startswith(('freeze', 'search_string', 'chgPROC', 'save:', 'restore:', 'low memory', 'process switches')):
         return 'our cells'
     if line.startswith('our'):
         m = re.search(r'(\w+)##', line)

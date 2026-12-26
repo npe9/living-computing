@@ -2886,6 +2886,55 @@ and apps_plan.md E5 (built-ins espc lacks 104 -> 103).
    accept R07 := the saved R0e as the held words' rule (INFERENCE), and
    compare R07 with the context's R0e at the next milestone.
 
+## Sixteenth milestone (2026-12-26)
+
+### Owner decisions F6-28..F6-33 (2026-12-26, "do recommended" on the fifteenth milestone's questions)
+
+F6-28. **The suspend/2 model stays the route for now**, decided together
+    with the kernel's new as kl0.py's default (both move the same step
+    pins). Below, "The kernel's new by default".
+F6-29. **The device stubs are OURS**: exec_misc_read gives 0 (r6read) and
+    a special register never written reads 0 (r8). No held source names
+    the misc unit's data.
+F6-30. **One heap**: [31] = 3f00 in every PCB, the live heap top laid
+    before each switch, as kl0.py has one heap, until a held source shows
+    how SIMPOS divides it.
+F6-31. **r5 stays INFERENCE** (7b7d-7b8d read special register 1a by
+    index); an indexed wcs model belongs to ref/pu, out of this directory.
+F6-32. **crePROC for the first runs**: run the held crePROC (blt 98,
+    1889 -> 4630) for the five processes the boot starts, so that the
+    harness lays no PCB by hand. Below, "crePROC".
+F6-33. **R07 := the saved R0e** (PCB word 74, filled from R0e at
+    79ee-79ef, loaded into R07 at 7ab9) is accepted as the held words'
+    rule, INFERENCE, and R07 is compared with the context's R0e at every
+    switch. DONE (below, "R07 at a switch").
+
+### R07 at a switch (decision F6-33, `kl0_chg.switch`, `Lock.chg_r07`)
+
+At every chgPROC switch the R07 the held restore loads is compared, by
+value (7ab9 zeroes the tag), with the R0e the incoming context had when
+the held save ran (for a resumed process, the context's registers kept
+at its last switch; for a new one, `Lock.enter`'s R0e; a register never
+set counts as 0, which `seed_out` gives the save). A difference is a
+Diff. A new process's PCB word 74 is now laid from its R0e, not its R07
+(`lay_pcb`; both are {06, 0} from `Lock.enter`, so no value moved).
+MEASURED, pinned (`kl0_count --check`, a new line after the SIMPOS line):
+
+    process switches: R07 equals the saved R0e at resumes 2 of 2 (7 7), at first runs 5 of 5 (0 0 0 0 0)
+
+The two resumes (the 4th and 6th switches, processes 1 and 2) load
+R07 = 7, the R0e each had when it left; the context's own R07 was 0
+then. So the held words' rule holds on both round trips the boot makes.
+(The fifteenth milestone's text gave R07 = (0, 3) at the 4th switch,
+measured at steps 1-2, before the kernel's dispatcher moved the switch
+into the ESP code; on the current boot it is 7.) The resumes and the
+first runs are separate fields, so crePROC can move only the first runs.
+
+| Injection | What it breaks | Outcome (OBSERVED, `--summary NAME`) |
+|---|---|---|
+| `chg_save74_wrong` | after each held save, PCB word 74 of the leaving process overwritten with 0x55 | caught: Diff at the first resume (context 1): the restore loaded R07 (0, 85), the saved R0e is 7; the line reads resumes 0 of 1 (85/7) |
+| `chg_pcb74_wrong` | a new process's word 74 laid as R0e + 1 | caught: Diff at the first switch: R07 (0, 1), the saved R0e is 0; first runs 0 of 1 (1/0) |
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
