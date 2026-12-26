@@ -695,11 +695,25 @@ e-iores.tex, e-ioctrl.tex; OBSERVED io1-io5, wm_*, fm_*, dm_*):
 | file | `open(F, read(R))`, `pathname`, `attributes`, `getb`, `end_of_file`, `prompt`, `ungetb`; `abnormal` for a missing file; open for write and append, `unload:do` (since 2026-12-23, pg1 in `docs/shell_probe_2026-12-23_rows5-6/`) | |
 | directory | `listing("*.*", L)`, and since 2026-12-23 `pathname` (`normal("PSI::>sys>user>pmpsi")`), `listing("*.kl1")`, `delete`, `undelete`, `deleted`, `purge`, `expunge`, `make_directory` (io1_dirpath, dm_* there) | |
 | window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter`; since 2026-12-25 `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `set_position(mouse)`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name`, and the request device's `get_max_size` (winmsg in `docs/shell_probe_2026-12-25_rows10-33/`; the Bluespec FEP emulator gives the same answers, `bsv/run_fepemu.sh`) | |
-| string I/O | | `create` of an ESP class (`create_string_io`; two tried, io2 and lg): the manual's answer for a missing class is `abnormal` |
+| string I/O | since 2026-12-26 `create` of an ESP class the FEP does not have answers `abnormal`, the manual's answer, and the program goes on (it stopped the run); the manual's own example, `create("my_device_package##string_io_example")`, works: see "The manual's string I/O device" (strio in `docs/shell_probe_2026-12-26_row27/`) | a device class of your own: no ESP runs here, so `abnormal` |
 
 For how a window shows see "Windows". The pure-KL1
 utilities work: `buffer:character_pool`, `variable:pool2`,
 `variable:wrap` / `unwrap` (io1).
+
+**The manual's string I/O device** (since 2026-12-26,
+`native_full_support.md` row 27). `e-strio.tex` prints a whole example:
+an ESP class for the FEP, with a menu and an echo window, and the KL1
+program that drives it. The KL1 program runs unchanged; the ESP class is
+a stand-in in Python that does what each clause of the printed text does
+(OURS, `ref/pimm/fep.py` `Fep.example_io`). Start with
+`--file docs/shell_probe_2026-12-26_row27/strio.kl1`, compile `strio`
+into `work`, and type `work::string_io_example:go` at `Shell>>`. The
+menu comes as window `MENU`, one item a line: type an item's name
+(`test`, `analysis`, `manipulate`, `check`) in place of the mouse's
+click, and the answer shows in `[N ECHO WINDOW]`; `exit` ends it. A word
+that is no item chooses nothing. Control-C at the menu goes to the
+shell, which stops the job as it does any other.
 
 **The clock** (since 2026-12-24, `native_full_support.md` row 11).
 At `--shell` the machine's system timer reads the wall clock (OURS,
@@ -859,7 +873,7 @@ OBSERVED sy1, sy2, sys1, tune_*:
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types twenty-eight sessions as a person would,
+`ref/native/shell_check.py` types twenty-nine sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
 exception reports and ` ?? Interruption`, a shell job's error and
 stop, undefined modules and merger inputs, jobs and goals on other
@@ -867,16 +881,16 @@ nodes, the Listener's trace and spy, the primer's pipe, `shutdown`, the profiler
 the clock, `Module!Local`, `ipl_versions`, packages, the calculator,
 the batch collector's deadlock reports, `change_password`, logging
 in as super_pimos, windows and the window messages, the performance
-meters, background jobs, the fork spy and Control-C while profiling
-(`docs/native_full_support.md` rows 2, 3, 4, 7, 8, 10,
-11, 12, 13, 14, 15, 22, 23, 33, 37, 43, 44, 45, 47, 49, 50). It
+meters, background jobs, the fork spy, Control-C while profiling and
+the manual's string I/O device (`docs/native_full_support.md` rows 2, 3, 4, 7, 8, 10,
+11, 12, 13, 14, 15, 22, 23, 27, 33, 37, 43, 44, 45, 47, 49, 50). It
 prints one line per session (`lis PASS`, `shell PASS`, `undef PASS`,
 `node PASS`, `trace PASS`, `pipe PASS`, `shutdown PASS`, `prof PASS`,
 `clock PASS`, `local PASS`, `versions PASS`, `package PASS`,
 `calc PASS`, `gcdl PASS`, `passwd PASS`, `user PASS`,
 `baduser PASS`, `windows PASS`, `winmsg PASS`, `rmon PASS`, `amon PASS`,
 `pmon PASS`, `prdev PASS`, `noderep PASS`, `killstop PASS`, `back PASS`,
-`sf PASS`, `profint PASS`) and takes a few minutes on 4 threads; `--case prof` runs
+`sf PASS`, `profint PASS`, `strio PASS`) and takes a few minutes on 4 threads; `--case prof` runs
 one:
 
     python3 ref/native/shell_check.py
