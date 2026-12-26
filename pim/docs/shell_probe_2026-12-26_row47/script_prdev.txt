@@ -1,0 +1,22 @@
+<wait Shell>> 120>
+compile
+!package work
+pptest
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+print_depth(20).
+print_length(60).
+<sleep 1>
+pptest:gc([idling_time,encoded_message_frequency,decoded_message_frequency,local_gc,log_event,message_handling_time],3,R).
+<wait end_of_data 60>
+X = ok1.
+<wait ok1 60>
+exit.
+<wait Shell>> 60>
+cn
+<wait Number 60>
+quit

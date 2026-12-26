@@ -1,0 +1,9 @@
+<wait Shell>> 120>
+setenv pmeter:interval = 100
+<wait is 100 30>
+rmonitor
+<wait-draws 110 90>
+<^C>
+<sleep 0.4>
+<^C>
+<wait-exit 30>

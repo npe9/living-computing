@@ -251,13 +251,13 @@ and the FEP's log (the window), and judged.
 
 ## Not ported
 
-`processor_profile` only, refused loud with `native: processor_profile
-at PC is not ported`. The console's `rmonitor`, `pmeter` and `amonitor`
-reach it (docs/native_full_support.md row 47; port pimm.py
-`i_processor_profile` and its helpers); no other run here reaches it (a histogram of every
-instruction pimm.py executed over the 21 KLIC programs, 2026-12-10:
-about 150 distinct, not it; nor do the 117 PDSS programs). Everything
-else of pimm.py's instruction set is here, the floats included
+Nothing, since 2026-12-26 (`src/instr.rs` `NOT_PORTED` is empty; a name
+put there is refused loud). The last was `processor_profile` (row 47 of
+docs/native_full_support.md): PIMOS's meters typed at `Shell>>` give
+whole traces identical to pimm_pe.py's
+(`docs/shell_probe_2026-12-26_row47/crosscheck.py`). As in pimm.py,
+nothing is measured while the profile is on. All
+of pimm.py's instruction set is here, the floats included
 (`src/float.rs`, checked by `f32diff.py` and by the PDSS float tests,
 `t_b_f_*`, identical).
 

@@ -787,29 +787,44 @@ OBSERVED sy1, sy2, sys1, tune_*:
   `pimos:pimos.logins` (OURS; a FEP that writes it would print nothing).
   Control-C at a password prompt does not stop it: the next lines typed
   are taken as passwords.
-- `rmonitor`, `pmeter`, `amonitor` **stop the run**:
-  `processor_profile ... is not ported` (row 47). ParaGraph needs a
-  viewer on the host side, not written.
+- `rmonitor`, `pmeter`, `amonitor` run since 2026-12-26 (row 47,
+  `docs/shell_probe_2026-12-26_row47/`), with four limits.
+  - **They always show full load.** Each sample says run time = the
+    interval, idle time 0, no GC, whatever the PEs do: like the
+    reference model, `ref/native` does not measure idle, message or GC
+    time while the profile is on.
+  - **No window here.** `demo.py`'s FEP stand-in takes the samples and
+    draws nothing. Start with `PIMNATIVE_FEPLOG=1` to log its packets on
+    stderr; `python3 ref/native/meter.py LOG` decodes them (4 PEs at most).
+  - **A meter holds the console**, `&` or not, because `demo.py` waits
+    for quiet and a meter always has an alarm set. Control-C twice ends
+    the session.
+  - `setenv pmeter:interval = N`: N from 100 msec (HELD,
+    `server/profiler/rdevice.kl1` 128). A smaller N stops the run
+    (`reduction failure of arity 7 inside a shoen`).
+- ParaGraph (`paragraph`) needs a viewer on the host side, not written
+  (row 47).
 - No network: PIMOS writes `CANNOT MAKE A TCPIP LOGIN SERVICE!!` at
   every boot because the stand-in has no TCP/IP login service (HELD
   message, row 52).
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types seventeen sessions as a person would,
+`ref/native/shell_check.py` types twenty-one sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
 exception reports and ` ?? Interruption`, a shell job's error and
 stop, undefined modules and merger inputs, jobs and goals on other
 nodes, the Listener's trace and spy, the primer's pipe, `shutdown`, the profiler's counts,
 the clock, `Module!Local`, `ipl_versions`, packages, the calculator,
-the batch collector's deadlock reports, `change_password` and logging
-in as super_pimos (`docs/native_full_support.md` rows 2, 3, 4, 7, 8,
-11, 12, 13, 14, 15, 22, 23, 37, 43, 44, 45, 49, 50). It
+the batch collector's deadlock reports, `change_password`, logging
+in as super_pimos and the performance meters (`docs/native_full_support.md` rows 2, 3, 4, 7, 8,
+11, 12, 13, 14, 15, 22, 23, 37, 43, 44, 45, 47, 49, 50). It
 prints one line per session (`lis PASS`, `shell PASS`, `undef PASS`,
 `node PASS`, `trace PASS`, `pipe PASS`, `shutdown PASS`, `prof PASS`,
 `clock PASS`, `local PASS`, `versions PASS`, `package PASS`,
 `calc PASS`, `gcdl PASS`, `passwd PASS`, `user PASS`,
-`baduser PASS`) and takes a few minutes on 4 threads; `--case prof` runs
+`baduser PASS`, `rmon PASS`, `amon PASS`, `pmon PASS`,
+`prdev PASS`) and takes a few minutes on 4 threads; `--case prof` runs
 one:
 
     python3 ref/native/shell_check.py

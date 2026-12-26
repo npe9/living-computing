@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 2, 3, 4, 7, 8, 11, 12, 13, 14, 15, 22, 23, 37, 43, 44, 45, 49 and 50 of docs/native_full_support.md, checked
+"""shell_check.py: rows 2, 3, 4, 7, 8, 11, 12, 13, 14, 15, 22, 23, 37, 43, 44, 45, 47, 49 and 50 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -15,7 +15,8 @@ output in order; a check '!TEXT' means TEXT must not show between the
 checks either side of it.  '<wait-exit S>' waits (at most S seconds)
 for the session to end by itself, stdin still open; a case with an exit
 status (third element) must end so, with that status.  '<kill-stopped>' types `kill N`, N the job
-`status` last listed as stopped.  --out DIR keeps each session's script, output and
+`status` last listed as stopped.  '<wait-draws K S>' waits (at most S seconds) until a
+performance meter has sent the FEP K samples (row 47).  --out DIR keeps each session's script, output and
 stderr (DIR/script_NAME.txt, out_NAME.txt, err_NAME.txt).  Prints one
 line per case and exits non-zero if any failed.
 
@@ -256,6 +257,41 @@ whose README has the held sources):
            before a closed window): NOT caught, every flow tried found a
            held getl; so the change was reverted (2026-12-24).
 
+Row 47 (2026-12-26; docs/shell_probe_2026-12-26_row47/), the performance
+meters.  Their samples are read from the FEP's packets on stderr
+(PIMNATIVE_FEPLOG=1; meter.py decodes and checks them):
+  rmon     `setenv pmeter:interval = 100`, `rmonitor`: 110 samples, each
+           PE's run time the interval (the median within 0.9 to 1.5 of
+           it), idle time and GC flag 0; Control-C twice ends the
+           session, status 130.
+  amon, pmon  `amonitor` (every sample 100% calculation) and `pmeter`
+           (as rmon), 10 samples at 200 msec.
+  prdev    at the Listener pptest:gc: a program asks the profiling device
+           for six kinds of record, 3 samples and the stop's, every PE
+           collecting between them: run = stop - start, each sample
+           starts where the last stopped, the heap top falls.
+  What they show is full load whatever the load: processor_profile
+  measures nothing between two calls, here as in pimm.py.
+  Injections, OBSERVED (2026-12-26, N = 4, checkpoint
+  pimos36-slim-c05ec9cb; each planted in a private copy of the crate and
+  run through PIMNATIVE_BIN):
+  norun    instr.rs profile_terminate does not write the run time: all
+           four FAIL (run time 0, amonitor 0%).
+  nostart  profile_init writes 0 for idle's start time: all four FAIL
+           (run times of 100 million msec; amonitor 99% in 2 samples).
+  noidx    idle's index not moved onto the stop time: all four FAIL, no
+           sample comes (`SYSTEM Server Aborted`).
+  noterm   the replaced records not terminated: all four FAIL, the same.
+  gcidx    local_gc's index not moved: all four FAIL, the same.
+  keepold  the new records not installed over old ones: rmon, pmon (run
+           times grow) and prdev FAIL; amon PASS (a ratio does not see it).
+  noroot   gc.rs the records moved by a collection not put back: prdev
+           alone FAILs (`a memory cell never written`).
+  guard    threads.rs the 100-alarm stop kept under the wall clock: rmon
+           alone FAILs, at 100 samples.
+  nocopy   the caller's record installed, not a copy: NOT caught (PIMOS's
+           records are fresh and reached only through Next).
+
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
 docs/shell_probe_2026-12-23_rows3-4/run.sh and
@@ -270,6 +306,9 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import meter        # noqa: E402 (row 47)
+
 PIM = os.path.dirname(os.path.dirname(HERE))
 WHERE = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23', 'where.kl1')
 
@@ -288,6 +327,9 @@ CASE_ARGS_1552 = {'user': ['--user', 'super_pimos'],
 # a heap limit low enough for junk/2 to make the PEs collect (prof)
 CASE_ARGS = {'prof': ['--heap', '4000000']}
 CASE_ARGS.update(CASE_ARGS_1552)
+# row 47 (2026-12-26); the FEP's packets on stderr, the meter's samples among them
+CASE_FILE['prdev'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_row47', 'pptest.kl1')
+CASE_ENV = {k: {'PIMNATIVE_FEPLOG': '1'} for k in ('rmon', 'amon', 'pmon')}
 
 COMPILE_WHERE = ['compile', '!package work', 'klicshim', 'where', '!exit',
                  '<wait COMPILE> 300>']
@@ -310,6 +352,12 @@ def compile_listener(mod):
     return ['<wait Shell>> 120>', 'compile', '!package work', mod, '!exit',
             '<wait COMPILE> 300>', 'listener', '<wait [1] 120>',
             'default_package(work).', '<wait [2] 60>']
+
+def meter_session(name, interval, draws):
+    """a meter typed at Shell>>, `draws` samples waited for"""
+    return ['<wait Shell>> 120>', 'setenv pmeter:interval = %d' % interval, '<wait is %d 30>' % interval,
+            name, '<wait-draws %d 90>' % draws, '<^C>', '<sleep 0.4>', '<^C>', '<wait-exit 30>']
+
 
 CASES = {
     'lis': (COMPILE_WHERE + [
@@ -737,7 +785,26 @@ CASES = {
     # session ends, status 2 (demo.py says why on stderr)
     'baduser': (['<wait-exit 120>'],
                 ['Login procedure starts.Login incorrect'], 2),
+    # row 47: the performance meters.  A meter draws for ever and the
+    # console waits for quiet, so Control-C twice ends the session (130).
+    # rmonitor past its 100th sample (100 alarms in a row, all waited for)
+    'rmon': (meter_session('rmonitor', 100, 110), ['pmeter: interval is 100'], 130),
+    'amon': (meter_session('amonitor', 200, 10), ['pmeter: interval is 200'], 130),
+    'pmon': (meter_session('pmeter', 200, 10), ['pmeter: interval is 200'], 130),
+    # the profiling device from a program, a collection before each sample
+    'prdev': (compile_listener('pptest') + [
+        'print_depth(20).', 'print_length(60).', '<sleep 1>',
+        'pptest:gc([idling_time,encoded_message_frequency,decoded_message_frequency,local_gc,'
+        'log_event,message_handling_time],3,R).', '<wait end_of_data 60>',
+        'X = ok1.', '<wait ok1 60>',
+        'exit.', '<wait Shell>> 60>', 'cn', '<wait Number 60>', 'quit'],
+        ['R =[[{0,', 'stop normal', 'normal(end_of_data)', 'X = ok1', 'Number of node']),
 }
+# checks on a session's whole output and stderr: f(out, err, n), what failed
+CASE_CHECK = {'rmon': meter.check_meter('rmonitor', 100, 110),
+              'amon': meter.check_meter('amonitor', 200, 10),
+              'pmon': meter.check_meter('pmeter', 200, 10),
+              'prdev': meter.check_device(3, 100)}
 
 
 def drive(name, n, out_dir, verbose, where=None):
@@ -751,6 +818,7 @@ def drive(name, n, out_dir, verbose, where=None):
     with open(os.path.join(out_dir, 'script_%s.txt' % name), 'w') as f:
         f.write('\n'.join(script) + '\n')
     env = dict(os.environ)
+    env.update(CASE_ENV.get(name, {}))
     env.setdefault('M5_CACHE', os.path.expanduser('~/pim-checkpoints/slim.pkl'))
     cmd = [sys.executable, '-u', os.path.join(HERE, 'demo.py'), 'none', '--shell',
            '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)] + CASE_ARGS.get(name, [])
@@ -776,6 +844,17 @@ def drive(name, n, out_dir, verbose, where=None):
                 except subprocess.TimeoutExpired:
                     why = 'the session did not end by itself within %ss' % m.group(1)
                 break
+            m = re.match(r'<wait-draws (\d+) (\S+)>$', line)
+            if m:
+                k, end = int(m.group(1)), time.time() + float(m.group(2))
+                while len(meter.samples(meter.from_log(open(err).read()))[2]) < k:
+                    if p.poll() is not None or time.time() > end:
+                        why = 'no %d meter samples within %ss' % (k, m.group(2))
+                        break
+                    time.sleep(0.5)
+                if why:
+                    break
+                continue
             m = re.match(r'<sleep (\S+)>$', line)
             if m:
                 time.sleep(float(m.group(1)))
@@ -831,6 +910,10 @@ def drive(name, n, out_dir, verbose, where=None):
             missing.append(c)
         else:
             k = i + len(c)
+    if name in CASE_CHECK:
+        found = CASE_CHECK[name](text, open(err).read(), n)
+        if found:
+            why = (why + '; ' if why else '') + '; '.join(found)
     secs = time.time() - t0
     if why or missing:
         return False, '%s FAIL (%.0fs): %s%s' % (

@@ -639,7 +639,10 @@ fn pe_thread_run(m: &mut Machine, k: usize, sh: &Shared, limit: u64, drive: bool
                 Next::Resume
             } else if sh.armed.load(SeqCst) > 0 {
                 skips += 1;
-                if skips > 100 {
+                // the wall clock's alarms are real waits (src/clock.rs),
+                // not a clock run on by itself: a performance meter's
+                // (row 47) come for as long as it is open
+                if skips > 100 && crate::clock::epoch().is_none() {
                     return unimpl("100 alarms in a row with nothing else to do");
                 }
                 Next::Alarms

@@ -1,0 +1,54 @@
+crosscheck: rmonitor N=2: traces IDENTICAL, 9295952 instructions; per PE {'0': 9238691, '1': 57261}
+crosscheck: 151 and 151 FEP packets, IDENTICAL
+pimm_pe.py
+    rmonitor, PEs 2 x 1, interval 100 msec, item 111, colour 1
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+ref/native
+    rmonitor, PEs 2 x 1, interval 100 msec, item 111, colour 1
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+crosscheck: amonitor N=2: traces IDENTICAL, 9333052 instructions; per PE {'0': 9275791, '1': 57261}
+crosscheck: 151 and 151 FEP packets, IDENTICAL
+pimm_pe.py
+    amonitor, PEs 2 x 1, interval 100 msec, item 111, colour 1
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+ref/native
+    amonitor, PEs 2 x 1, interval 100 msec, item 111, colour 1
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+    calculation 100% transmission 0% receipt 0% GC 0%
+crosscheck: pmeter N=2: traces IDENTICAL, 9293333 instructions; per PE {'0': 9236072, '1': 57261}
+crosscheck: 151 and 151 FEP packets, IDENTICAL
+pimm_pe.py
+    pmeter, PEs 2 x 1, interval 100 msec, item 111, colour 1
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+ref/native
+    pmeter, PEs 2 x 1, interval 100 msec, item 111, colour 1
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
+    PE0 run 100 idle 0 gc 0  PE1 run 0 idle 0 gc 0
