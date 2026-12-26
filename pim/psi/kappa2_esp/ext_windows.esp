@@ -39,6 +39,15 @@ instance
 :activate(W, mouse) :- W!pane == 0, !, :mouse_position(#coordinator, X, Y),
         :set_position(W, X, Y), :activate(W), :select_window(#coordinator, W);
 :activate(W, _) :- :activate(W), :select_window(#coordinator, W);
+% MOPWINDOW.ESP success_message/1 `:read(Message_window,_,_,_,_,_)`: the
+% input's parts (as_input's buffer keeps {Data,Code,X,Y,Window}); only the
+% code here (INFERENCE, the others left unbound: every use passes `_`).
+:read(W, _, Code, _, _, _) :- :read(W, Code);
+% MOPWINDOW.ESP writes its environment and monitor windows with
+% :move_cursor/3 and :write_line/2 (as_output's, window.md): on the window
+% inside its superior; a top window keeps no cursor place (OURS).
+:move_cursor(W, X, Y) :- I = W!inner, I \== 0, !, :move_cursor(I, X, Y);
+:move_cursor(_, _, _);
 end.
 
 class x_basic_window has
@@ -46,6 +55,17 @@ instance
 % LVM.ESP:399 `:beep(Error)`, and most message windows (OURS: silent; the
 % bell is with_bell's count where a window has it).
 :beep(W);
+% FCWIN.ESP `:select(Window)`: the window takes the keyboard (window.md);
+% here the coordinator selects the top window it is in, whose keys go to
+% the inferior that reads (OURS).
+:select(W) :- top(W, T), :select_window(#coordinator, T);
+% DBIPR.ESP create_top_menu/2: `:set_font(Menu,Font)` on a menu made with
+% no size: it takes the size of its items in that font (INFERENCE, as
+% regrow_menu/1's for items added).
+:set_font(W, F) :- W!font := F, :regrow_menu(W), :redraw(W);
+local
+top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
+top(W, W);
 end.
 
 class x_pmacs_window has
@@ -53,4 +73,56 @@ instance
 % ITRERI.ESP `:putt(Window,Supplement,[])`: with no variables named
 % (INFERENCE from the list of names putt/4 takes).
 :putt(W, T, []) :- :putt(W, T);
+end.
+
+class x_as_output has
+instance
+% write_line/2 ends its line, write_lines/2 does not: INFERENCE from
+% FMP.ESP:560-575 (`:write_lines(Window,"  Volume     : "),
+% :write_line(Window,VolName), :write_lines(Window,"  Start page : ")`,
+% then read_characters/2 after a prompt) and MOPWINDOW.ESP
+% display_information/2 (a line a string).  The shared stand-in ends
+% neither (MENDELS's use), so it is changed for Kappa-II only.
+:write_line(W, S) :- :write_lines(W, S), :write(W, 10);
+end.
+
+% i_NAME: as x_NAME, but only for a window inside a superior (its slot
+% `inner' set); a top window's are the stand-in's own.
+class i_standard_io_window has
+instance
+% DBIWD.ESP item_input/4 `:move_cursor(W,X,Y), :getl(W,Line)`: a line typed
+% into the window inside its superior, echoed at the cursor (the shared
+% stand-in refuses it, getl_of_an_inferior).  Delete rubs out (OURS).
+:getl(W, Line) :- line(W!inner, [], 0, Cs, N), new_string(Line, N, 16), filled(Cs, Line, N - 1);
+local
+line(I, Cs, N, All, Total) :- :read(I, C), taken(C, I, Cs, N, All, Total);
+taken(13, I, Cs, N, All, Total) :- !, :write(I, 10), All = Cs, Total = N;
+taken(C, I, Cs, N, All, Total) :- rubout(C), !, rubbed(I, Cs, N, All, Total);
+taken(C, I, Cs, N, All, Total) :- integer(C), !, :write(I, C), line(I, [C | Cs], N + 1, All, Total);
+taken(_, I, Cs, N, All, Total) :- line(I, Cs, N, All, Total);
+rubout(8);
+rubout(127);
+rubbed(I, [], N, All, Total) :- !, line(I, [], N, All, Total);
+rubbed(I, [_ | Cs], N, All, Total) :-
+        :get_cursor_position(I, X, Y), :move_cursor(I, X - 1, Y),
+        :write_lines(I, " "), :move_cursor(I, X - 1, Y),
+        line(I, Cs, N - 1, All, Total);
+filled([], _, _);
+filled([C | Cs], S, K) :- set_string_element(S, K, C), filled(Cs, S, K - 1);
+end.
+
+class x_temporary_standard_io_window has
+instance
+% MOPWINDOW.ESP get_message_window/2 writes `---- success ----' into its
+% message window, then success_message/1 activates it: what was written
+% before the window is on the screen is drawn when it comes up, and a
+% temporary window takes the keyboard (OURS; the shared stand-in draws
+% only what is written after).
+:activate(W) :- W!pane == 0, !, W!active := 1, :show(W), melt(W!written, Ws), again(Ws, W);
+:activate(W) :- W!active := 1, :show(W);
+local
+again([], _);
+again([{How, S} | Ws], W) :- again(Ws, W), put(How, W!pane, S);
+put(string, P, S) :- :put_string(P, S);
+put(line, P, S) :- :put_string(P, S), :new_line(P);
 end.

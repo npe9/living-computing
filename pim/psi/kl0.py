@@ -272,6 +272,41 @@ class Vec:
         return '{%s}' % ','.join(repr(deref(a)) for a in self.args)
 
 
+class HeapPart:
+    """The elements of a subvector of a HEAP vector: the vector's own cells
+    from POS, so an element set through either is seen in both (Kappa-II,
+    2026-12-26).  KNOWN-PLAINTEXT that they are shared: kappa2 kernel/flm/
+    KPEXTENT.ESP set_info/4, set_extents/5 fill a new heap vector only
+    through `subvector(Heap, 1, 2*L+1, Subvector)` and set_vector_element/3
+    on it, and get_size/2, get_address/3 read the heap vector.  As SubStr
+    for strings.  (A stack vector's subvector keeps its own list: its
+    elements are terms, shared as before)"""
+    __slots__ = ('root', 'pos', 'n')
+
+    def __init__(self, args, pos, n):
+        if isinstance(args, HeapPart):
+            args, pos = args.root, args.pos + pos
+        self.root, self.pos, self.n = args, pos, n
+
+    def __len__(self):
+        return self.n
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return self.root[self.pos:self.pos + self.n][i]
+        if not -self.n <= i < self.n:
+            raise IndexError(i)
+        return self.root[self.pos + (i if i >= 0 else self.n + i)]
+
+    def __setitem__(self, i, v):
+        if not 0 <= i < self.n:
+            raise IndexError(i)
+        self.root[self.pos + i] = v
+
+    def __iter__(self):
+        return iter(self.root[self.pos:self.pos + self.n])
+
+
 class Flt:
     """A floating-point number (MENDELS, 2026-11-27).  A pool cell of tag
     0a holds one in 32 bits (asm/ptfdump.py, MEASURED: paragraph
@@ -4658,6 +4693,14 @@ class Machine:
         if d.type != s.type:
             raise Refusal('built-in', 'copy_string_elements from a %d-bit into a %d-bit string: unwitnessed'
                           % (s.type, d.type))
+        if p >= 0 and n >= 0 and 0 <= i <= len(sc) < i + n and p + n <= len(dc):
+            # a source with fewer elements left: those are copied, the rest
+            # of the range left as it is (Kappa-II, 2026-12-26).  INFERENCE
+            # from held use: kappa2 DBDDEF.ESP:269 `set_substring(Buffer,
+            # @dbd_database_name,16,Obj!database_name)` with a name of any
+            # length typed, read back to its first 0 element (length/3);
+            # refused until then
+            n = len(sc) - i
         if min(p, n, i) < 0 or p + n > len(dc) or i + n > len(sc):
             raise Refusal('built-in', 'copy_string_elements %d+%d of %d into %d of %d' % (i, n, len(sc), p, len(dc)))
         d.set_slice(p, sc[i:i + n])
@@ -5079,8 +5122,12 @@ class Machine:
         vec = whole.args
         p, n = self._int(self.x[b], 'set_subvector'), self._int(self.x[c], 'set_subvector')
         sub = self._vec(self.x[s], 'set_subvector').args
-        if p < 0 or n < 0 or p + n > len(vec) or len(sub) != n:
+        # a longer source gives its first N elements (Kappa-II, 2026-12-26,
+        # HELD use: kappa2 SVUSLOG.ESP:446-458 moves Move_length elements
+        # through a 1,024-element work table); a shorter one refused
+        if p < 0 or n < 0 or p + n > len(vec) or len(sub) < n:
             raise Refusal('built-in', 'set_subvector %d+%d of %d from %d' % (p, n, len(vec), len(sub)))
+        sub = list(sub)          # the two may be one vector's parts
         for i in range(n):
             vec[p + i] = heap_value(sub[i], 'set_subvector') if whole.heap else deref(sub[i])
         self.nxt(code, off, 2)
@@ -5116,8 +5163,18 @@ class Machine:
         p, n = self._int(self.x[b], 'subvector'), self._int(self.x[c], 'subvector')
         if p < 0 or n < 0 or p + n > len(vec):
             raise Refusal('built-in', 'subvector %d+%d of %d' % (p, n, len(vec)))
-        self.x[r] = Vec(vec[p:p + n])
+        self.x[r] = self.vector_part(self.x[a], p, n)
         self.nxt(code, off, 2)
+
+    def vector_part(self, t, p, n):
+        """Elements P..P+N-1 of the vector T: a heap vector's own cells
+        (HeapPart), a stack vector's terms"""
+        t = deref(t)
+        if not t.heap or getattr(t, 'frozen', False):
+            return Vec(t.args[p:p + n])
+        v = Vec((), heap=True)
+        v.args = HeapPart(t.args, p, n)
+        return v
 
     def op_vector_tail(self, code, off, a, b, c, v):
         # blt 31 (KNOV, 2026-12-09; kl0_opcodes.tsv): vector_tail(V, P,
@@ -5126,7 +5183,7 @@ class Machine:
         p = self._int(self.x[b], 'vector_tail')
         if not 0 <= p <= len(vec):
             raise Refusal('built-in', 'vector_tail at %d of %d' % (p, len(vec)))
-        self.x[c] = Vec(vec[p:])
+        self.x[c] = self.vector_part(self.x[a], p, len(vec) - p)
         self.nxt(code, off)
 
     def op_put_vector_0(self, code, off, a, b, c, v):

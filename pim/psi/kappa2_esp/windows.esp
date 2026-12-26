@@ -36,3 +36,27 @@ attribute id := 0,
         (width := W :- :default_font(#bitmap_display, _, W, _)),
         (height := H :- :default_font(#bitmap_display, _, _, H));
 end.
+
+% date: the class beside time (SVCML.ESP:287 `:now(#date,D)`, ITRTIM.ESP
+% :27 `:get_value(Date,Y,M,D)`, VOL2.ESP:42 make_value/5, KFILMP.ESP:260
+% make_string/5).  INFERENCE: date_time's date part; make_string as the
+% status band writes a date (20-May-93).
+class date has
+:create(Class, D) :- :new(Class, D);
+:now(Class, D) :- :new(Class, D), :present(#date_time, C, _), D!count := C;
+:make_value(Class, Count, Y, M, Day) :- :new(Class, D), D!count := Count, :get_value(D, Y, M, Day);
+:make_string(_, String, Y, M, D) :- month(M, Sm),
+        :get_number_string(#symbolizer, D, Sd), :get_number_string(#symbolizer, Y, Sy),
+        :append(#string, [Sd, "-", Sm, "-", Sy], String);
+instance
+attribute count := 0;
+:set_count(D, C) :- D!count := C;
+:get_count(D, C) :- C = D!count;
+% the year's last two figures: ITRTIM.ESP:36-42 puts it in two characters
+:get_value(D, Y, M, Day) :- :create(#date_time, T), :set_count(T, D!count, 0),
+        :get_value(T, Y4, M, Day, _, _, _, _), Y = Y4 mod 100;
+local
+month(1, "Jan"); month(2, "Feb"); month(3, "Mar"); month(4, "Apr");
+month(5, "May"); month(6, "Jun"); month(7, "Jul"); month(8, "Aug");
+month(9, "Sep"); month(10, "Oct"); month(11, "Nov"); month(12, "Dec");
+end.

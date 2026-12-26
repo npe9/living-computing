@@ -67,6 +67,11 @@ instance
 attribute index := 0, next := 0;
 :reset(T) :- T!next := 0;
 :get(T, X) :- :get_contents(T!index, L), nth(L, T!next, Y), T!next := T!next + 1, X = Y;
+% SVUSSET.ESP:436-456 `:get_except_void(Tap,Set_object)`, the next object,
+% failing at the end, and `:see_key(Tap,Set_ID)` before it, that object's
+% key without moving on.  INFERENCE: an index holds no void.
+:get_except_void(T, X) :- :get(T, X);
+:see_key(T, K) :- :get_keys(T!index, L), nth(L, T!next, K);
 local
 nth([X | _], 0, X) :- !;
 nth([_ | L], N, X) :- N > 0, nth(L, N - 1, X);

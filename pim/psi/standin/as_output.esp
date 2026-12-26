@@ -141,9 +141,11 @@ row_codes([[R, Cs] | _], Row, Cs) :- R == Row, !;
 row_codes([_ | Rs], Row, Cs) :- row_codes(Rs, Row, Cs);
 row_codes([], _, []);
 
-% Old padded with spaces to N codes (kept whole if longer)
+% Old padded with spaces to N codes (kept whole if longer): the JIS space
+% (until 2026-12-26 the code 32, which no font holds: a box drawn, met in
+% Kappa-II's DATABASE INIT form)
 padded(Old, N, Old) :- count(Old, 0, K), K >= N, !;
-padded(Old, N, P) :- appended(Old, [32], O1), padded(O1, N, P);
+padded(Old, N, P) :- appended(Old, [#" "], O1), padded(O1, N, P);
 
 first(_, 0, []) :- !;
 first([], _, []) :- !;

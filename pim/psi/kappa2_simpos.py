@@ -39,7 +39,7 @@ def install(m):
         """:transfer(Unit, Command, Buffer, Page, ^Error), the body of
         disk_unit's execute/2 (kappa2_esp/disk.esp): one page a 2,048-word
         part of the buffer"""
-        u, cmd, buf, page = (K.deref(m.x[i]) for i in range(4))
+        cmd, buf, page, _e, u = (K.deref(m.x[i]) for i in range(5))
         name, pages = K.deref(m.get_slot(u, 'name')).text, m.get_slot(u, 'pages')
         disk = m.kappa_disk.setdefault(name, {})
         err = 'normal'
@@ -57,8 +57,12 @@ def install(m):
             raise K.Refusal('simpos', 'disk_io_request command %r' % cmd)
         if err == 'normal':
             m.kappa_io[cmd.name] += n
-        return m.proceed() if m.unify(m.x[4], K.Atom(err)) else m.fail()
+        return m.proceed() if m.unify(m.x[3], K.Atom(err)) else m.fail()
     m.models[('simpos##disk_unit', 'instance', 'transfer', 5)] = transfer
+    symbolizer(m)
+    P = ('simpos##process', 'instance')
+    m.models[P + ('exterminate_core', 1)] = m.models[P + ('exterminate', 1)]
+    m.models[P + ('die_core', 1)] = K.Machine.process_die
     loaded = m.models[('simpos##library', 'class', 'check_info', 3)]
 
     def check_info(m):
@@ -71,10 +75,70 @@ def install(m):
     extensions(m)
 
 
+# classes whose own sends of a method keep the shared stand-in's:
+# inferior_io_form breaks its lines itself around write_line/2
+SENDERS_OWN = {('simpos##as_output', 'write_line', 2): ('simpos##inferior_io_form',)}
 # methods a class of psi/standin/ has that Kappa-II sends to a sister class
 # (INFERENCE: the same behaviour): (to, name, arity): from
 BORROWED = {
 }
+
+
+def codes_list(K, codes):
+    out = K.NIL
+    for c in reversed(codes):
+        out = K.Cons(c, out)
+    return out
+
+
+def symbolizer(m):
+    """The symbolizer's tokens: lists of character codes.  HELD USAGE:
+    kappa2 user_if/pb/pool.esp:140-147 `:get_atom_token(#symbolizer,Atom1,
+    List), List = [#"s"|Tail], :enter_atom(#symbolizer,Atom2,Tail)`,
+    KP_MDMTCR.ESP:5279-5296 (each token compared with an asterisk),
+    HLCAPROUT.ESP:478-499 get_number_token/3, enter_atom/3 and in/2 (is
+    there an atom of that token).  FINDING: the shared model
+    (kl0 symbolizer_get_atom_token, decision F6-9) answers the atom's
+    number, read from CAL's use; Kappa-II's cannot be a number.  So this
+    reading is for Kappa-II's machine only."""
+    import kl0 as K
+    S = 'simpos##symbolizer'
+    old_enter = m.models[(S, 'class', 'enter_atom', 3)]
+
+    def codes_of(t):
+        out, t = [], K.deref(t)
+        while isinstance(t, K.Cons):
+            out.append(K.deref(t.args[0]))
+            t = K.deref(t.args[1])
+        return out
+
+    def name_of(t):
+        s = K.Str('')
+        s.set_codes(codes_of(t))
+        return s
+
+    def get_atom_token(m):
+        a = K.deref(m.x[0])
+        if not isinstance(a, K.Atom):
+            raise K.Refusal('built-in', 'symbolizer get_atom_token/3 on %r' % (a,))
+        return m.proceed() if m.unify(m.x[1], codes_list(K, K._decode(a.name))) else m.fail()
+
+    def get_number_token(m):
+        n = K.deref(m.x[0])
+        if not isinstance(n, int) or isinstance(n, bool):
+            raise K.Refusal('built-in', 'symbolizer get_number_token/3 on %r' % (n,))
+        return m.proceed() if m.unify(m.x[1], codes_list(K, K._decode(str(n)))) else m.fail()
+
+    def enter_atom(m):
+        if isinstance(K.deref(m.x[1]), K.Cons):
+            m.x[1] = name_of(m.x[1])
+        return old_enter(m)
+
+    def known(m):
+        return m.proceed() if name_of(m.x[0]).text in K.Atom.numbers else m.fail()
+    for (n, a), f in {('get_atom_token', 3): get_atom_token, ('get_number_token', 3): get_number_token,
+                      ('enter_atom', 3): enter_atom, ('in', 2): known}.items():
+        m.models[(S, 'class', n, a)] = f
 
 
 def extensions(m):
@@ -83,18 +147,30 @@ def extensions(m):
     the receiver) does not define the method, and it runs with the receiver
     as sent."""
     for cid, t in list(m.lib.templates.items()):
-        if not cid.startswith('simpos##x_'):
+        if not cid.startswith(('simpos##x_', 'simpos##i_')):
             continue
+        to = 'simpos##' + cid[len('simpos##x_'):]
         for sec, preds in (('class', t.class_preds), ('instance', t.instance_preds)):
             for p in preds:
-                m.models[('simpos##' + cid[len('simpos##x_'):], sec, p.name, p.arity)] = \
-                    as_method_of(cid, sec, p.name, p.arity)
+                m.models[(to, sec, p.name, p.arity)] = as_method_of(
+                    cid, sec, p.name, p.arity, cid.startswith('simpos##i_'),
+                    SENDERS_OWN.get((to, p.name, p.arity), ()))
     for (to, name, n), frm in BORROWED.items():
         m.models[('simpos##' + to, 'instance', name, n)] = as_method_of('simpos##' + frm, 'instance', name, n)
 
 
-def as_method_of(cid, sec, name, n):
+def as_method_of(cid, sec, name, n, inferior=False, own=()):
+    """The method NAME/N of class CID run on the receiver of the send.
+    INFERIOR: only when its slot `inner' is set; OWN: not for a send from
+    code of these classes.  Otherwise the receiver's class's own method"""
+    import kl0 as K
+
     def run(m):
-        co = m.lib.build(cid)
+        c = cid
+        recv = K.deref(m.x[n - 1])
+        if (inferior and m.get_slot(recv, 'inner') == 0) or (
+                own and m.pc is not None and m.pc[0].id in own):
+            c = recv.cid
+        co = m.lib.build(c)
         return m.run_combined(co, m.lib.send(co, sec, name, n), None)
     return run

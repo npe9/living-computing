@@ -263,13 +263,14 @@ def install(models, K):
                 # "\.s => ", the workspace's answer `A => ...`): as none
                 # (INFERENCE: an empty parameter takes its default)
                 ps = ''
-            if d == 'b' and '.' in ps:
+            if d in 'bn' and '.' in ps:
                 # `\N.Mb`: the count is the product of the parameters
-                # (window.md, `\.@b`), an empty one 1 (INFERENCE)
+                # (window.md, `\.@b`), an empty one 1 (INFERENCE); `\.2n`
+                # the same (Kappa-II, 2026-12-26: DBIWD.ESP's heading)
                 cnt = 1
                 for q in ps.split('.'):
                     cnt *= int(q) if q else 1
-                out.append(' ' * cnt)
+                out.append((' ' if d == 'b' else '\n') * cnt)
                 i = mt.end()
                 continue
             left = '<' in mods

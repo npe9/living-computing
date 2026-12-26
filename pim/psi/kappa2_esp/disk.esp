@@ -72,3 +72,14 @@ instance
 attribute command := 0, buffer := 0, page := 0, error := normal, detail := normal;
 :get_status(R, R!error, R!detail, 0);
 end.
+
+% access_status: the nature of kappaSTO_status.  VOL1.ESP:178-191 sends
+% set_io_status/2 (the request), set_status/2 (a list) and error_process/2;
+% VOL2.ESP reads the slot io_status.  INFERENCE: it keeps them.
+class access_status has
+instance
+attribute io_status := nil, access_error := [];
+:set_io_status(S, Request) :- S!io_status := Request;
+:set_status(S, L) :- freeze(L, F), S!access_error := F;
+:error_process(_, _);
+end.

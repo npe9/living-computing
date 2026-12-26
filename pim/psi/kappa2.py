@@ -182,6 +182,9 @@ def install(m):
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     kappa2_simpos.install(m)
+    # a menu made for a dummy item takes the size of those added after
+    # (MOPWINDOW.ESP get_main_menu/3; basic_window.esp's switch)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
     m.reset()
     U = K.ClassRef('simpos##user')
     for _ in m.solve_send(U, 'register', [K.Str('kappa'), K.Str('kappa'), K.Atom('super'), U]):
@@ -236,6 +239,10 @@ def typed(line):
     return [('text', line), 'key enter', 'quiet']
 
 
+# the Kappa Message Window selected with a click, then its `Hit RETURN Key'
+RETURN = ['click l 640 600', 'quiet', 'key enter', 'quiet']
+
+
 def from_menu(item):
     return MENU + [('pick', item)]
 
@@ -250,10 +257,41 @@ VOLUME = [                              # manual 8.4
     ('volume_ok', ['key enter', 'quiet']),
     ('volume_exit', [('pick', 'EXIT')]),
 ]
+# manual 7.2: the log files' normal sizes; the database's (OURS) the sum of
+# DB_SIZES below
+DB_SIZES = [('control', 200), ('index', 600), ('record', 1000), ('temporary', 200)]
+KAPPA_FILES = [('database.kappa', sum(n for _, n in DB_SIZES)), ('recovery_log.kappa', 1000),
+               ('buffer_swap.kappa', 200), ('command_log.kappa', 200)]
+FILES = [                               # manual 8.5, 8.6
+    ('fmp', from_menu('FILE MANIPULATOR')),
+    ('fmp_key', ['key enter', 'quiet']),        # "Hit any key !"
+    ('volume_init', [('pick', 'VOLUME INIT')]),
+    ('volume_init_yes', typed('yes')),
+    ('volume_init_all', [('pick', 'ALL')]),
+    ('volume_init_done', ['key enter', 'quiet']),
+] + [stage for name, size in KAPPA_FILES for stage in [
+    ('create_' + name.split('.')[0],
+     # VOLUME FREE EXTENT comes up over it: the window selected again
+     [('pick', 'CREATE FILE')] + typed(name) + ['click l 500 500', 'quiet'] + typed(str(size)) + typed('yes')),
+    ('created_' + name.split('.')[0], ['key enter', 'quiet'])]] + [
+    ('fmp_exit', [('pick', 'EXIT')]),
+]
 START = [                               # manual 3.2, with no volume yet: 3.3
     ('mop', from_menu('MANIPULATOR')),
+    ('mop_return', RETURN),
 ]
-SESSION = START + VOLUME
+DATABASE = [                            # manual 8.7
+    ('dbi', from_menu('DATABASE INIT')),
+    ('dbi_initialize', [('pick', 'INITIALIZE')]),
+    ('dbi_sizes', typed('kappadb') + typed('kappa') + [s for _, n in DB_SIZES for s in typed(str(n))]),
+    ('dbi_yes', typed('yes')),
+    ('dbi_done', ['key enter', 'quiet']),
+    ('dbi_exit', [('pick', 'EXIT')]),
+    # the first click selects the MANIPULATOR's window
+    ('running', ['click l 300 200', 'quiet', ('pick', 'RUNNING')]),
+    ('running_success', ['key enter', 'quiet']),
+]
+SESSION = START + VOLUME + FILES + DATABASE
 
 
 def script():

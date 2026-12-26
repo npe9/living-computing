@@ -99,7 +99,10 @@ attribute first := '$$void';
 :count(Index, N) :- :get_contents(Index, L), length_of(L, 0, N);
 % INTERPOLATED from: the selector get_contents_at/3 (classes.tsv) and
 % KPPOOL.ESP get_all/3: every object under Key, in chain order.
-:get_contents_at(Index, List, Key) :- all_at(Index!first, List, Key);
+% (Kappa-II, 2026-12-26: the list made, then unified: kappa2 FILEM2.ESP:54
+% asks `:get_contents_at(Pool,[],File_name)`, is there none; given [], the
+% walk passed over the key's entries and answered yes)
+:get_contents_at(Index, List, Key) :- all_at(Index!first, L, Key), !, List = L;
 % INTERPOLATED from: the selector put_contents_with_key/2 (classes.tsv;
 % paragraph's list_index_buffer has the same selector, p_buf.esp:74,
 % clearing first): replaces the contents by the {Object, Key} pairs.

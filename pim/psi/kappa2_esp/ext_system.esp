@@ -18,7 +18,26 @@ end.
 
 class x_hash_index has
 instance
+% PATCH.ESP:676 `:add_contents_with_key(Hash,DB_File)`, DB_File the
+% {File_object, File_name} pairs SVINI.ESP get_kappa_file/3 makes: each
+% object added at its key (INFERENCE).
+:add_contents_with_key(_, []) :- !;
+:add_contents_with_key(H, [{X, K} | L]) :- :add_at(H, X, K), :add_contents_with_key(H, L);
 :stick_tap(I, T) :- :create(#index_tap, T, I);
+% The bucket of a key: hash(Key, V), V mod the size.  HELD: SVHSH_IDX.ESP
+% :80-92 get_list_index/4 finds it so in kappaSVM_hash_index, whose add_at,
+% put_at and remove_at go by it while its get_at is hash_index's own, so
+% hash_index does the same.  (The shared stand-in, older than the hash
+% built-in's row, keeps every key in bucket 0.)  A key that is an object
+% goes to bucket 0 (OURS).
+:add_at(H, X, K) :- bucket(H, K, L), :add_at(L, X, K);
+:get_at(H, X, K) :- bucket(H, K, L), :get_at(L, X, K);
+:remove_at(H, X, K) :- bucket(H, K, L), :remove_at(L, X, K);
+:get_contents_at(H, Xs, K) :- bucket(H, K, L), :get_contents_at(L, Xs, K);
+local
+bucket(H, K, L) :- (integer(K) ; atom(K) ; string(K, _, _)), !,
+        hash(K, V), P = V mod (H!size), vector_element(H!vector, P, L);
+bucket(H, _, L) :- vector_element(H!vector, 0, L);
 end.
 
 class x_list_index has
@@ -80,4 +99,58 @@ instance
 % SVUSR.ESP check_user and SVTRS.ESP check_transaction, run once).
 :wait(W) :- W!from == 0, !, W!from := waited;
 :wait(_) :- :create(#stream, S), :get(S, _);
+end.
+
+class x_as_program has
+instance
+% MOPWINDOW.ESP get_main_window/2: the state `save_state' of the system
+% menu kept for the program (MOPMANAGER.ESP:104-108's note).  None is
+% saved here, so it fails (INFERENCE).
+:initiation_table(_, _) :- fail;
+end.
+
+% The date and time classes.  VOL2.ESP:41-43 `:present(#date_time,Date,Time),
+% :make_value(#date,Date,Year,Month,Day), :make_value(#time,Time,Hour,
+% Minute,Second,_)`: the counts now and their parts.  INFERENCE: the counts
+% are get_count/3's of the stand-in date_time.
+class x_date_time has
+:present(Class, Date, Time) :- :now(Class, D), :get_count(D, Date, Time);
+end.
+
+class x_time has
+:make_value(Class, Count, H, M, S, Ms) :- :create(Class, T), :set_count(T, Count),
+        :get_value(T, H, M, S, Ms);
+% KFILMP.ESP:261 `:make_string(#time,Stime,Hour,Minute,Second,0)`, listed
+% beside a file's size: HH:MM:SS (the form PRINTED in KNOV's Fig. 4-11).
+:make_string(_, String, H, M, S, _) :- two(H, Sh), two(M, Sm), two(S, Ss),
+        :append(#string, [Sh, ":", Sm, ":", Ss], String);
+local
+two(N, S) :- :get_number_string(#symbolizer, N, S0),
+        (N < 10, !, :append(#string, ["0", S0], S) ; S = S0);
+end.
+
+class x_process has
+instance
+% DBIPR.ESP:262 exit_rtn/1 `:self(#process,Process), :die(Process)`, inside
+% a repeat: the calling process ends there and does not come back (kl0's
+% process_die, CIL's reading).  A process that ends gives back what it
+% holds: the windows it made go (the coordinator's owners, as its kill
+% does), and its program's class is told by :cut_off/1 where it has one
+% (FMP.ESP, DBIPR.ESP, MOPWINDOW.ESP `:cut_off(Class) :- :unlock(Class)`,
+% sent by nothing in Kappa-II).  LABEL: INFERENCE; when, and the order, OURS
+:exterminate(P) :- given_back(P), :exterminate_core(P);
+:die(P) :- given_back(P), :die_core(P);
+local
+given_back(P) :- told(P), C = #coordinator, melt(C!owners, Os), closed(Os, P);
+told(P) :- :get_first(P!invocation_stack, Prog), :class_object(Prog, C), :method(C, cut_off, 1), !,
+        :cut_off(C);
+told(_);
+closed([], _);
+closed([[W, P1] | Os], P) :- P1 == P, !, :kill(W), closed(Os, P);
+closed([_ | Os], P) :- closed(Os, P);
+end.
+
+class x_list_tap has
+instance
+:get_except_void(T, X) :- :get(T, X);
 end.
