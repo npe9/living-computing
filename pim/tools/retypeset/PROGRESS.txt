@@ -84,3 +84,11 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             --allow, wired in rt.py check; the global 3 pt limit unchanged (tightening or omitting a page fails, checked).
             Note: under Vision on this machine TR-0742's two-column pages read lines-ok no everywhere (the output text
             layer joins lines across the columns); the cloud's verdicts were under tesseract. Not changed here.
+2026-12-26  TR-0733 checked (6 pp: ICOT cover + Mitsubishi Denki Giho pp. 74-78, phototypeset Japanese, 2 columns). 2.7 h wall clock
+            (01:06-03:50 UTC) on this branch, plus 4.6 h of three parallel figure agents (Figs 2-8 + Table 1) = about 1.2 h/page of work.
+            pTeX route proven (README "Phototypeset Japanese"): jlatex209, each printed line placed at its measured place by
+            tr0733/src/gen/body.py (27 cells of 33.49 px, jis 8.352bp; Latin Century Schoolbook 8.0bp). Fig 1 photo = marked scan crop;
+            Figs 2-8 + Table 1 redrawn (epic/eepic, bezier.sty, tpic fills; residuals 2-5 px). Offsets: every page within 1.2 pt.
+            New per-document checks: bandcheck.py (281/297 body lines, 16 standing in band_allow.tsv: Latin word places in mixed
+            lines and substituted-glyph line ends) and textcheck.py (OCR char diff vs reviewed baseline). Planted faults: see README.
+            Not the original: glyph shapes (phototypesetter faces substituted). Readings marked INFERENCE in notes.tex.
