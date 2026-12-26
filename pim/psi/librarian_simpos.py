@@ -209,6 +209,11 @@ def install(models, K):
             cur = getattr(m, 'catalogue_current', None)
             if cur in hits:
                 return cur
+            # 2026-12-26: else the default package's (psi/librarian50.py)
+            import librarian50
+            cur = '%s##%s' % (librarian50.process_package(m, K), name)
+            if cur in hits:
+                return cur
             raise K.Refusal('simpos', 'library: %s names %s' % (name, ' '.join(hits)))
         return hits[0] if hits else None
 
@@ -367,6 +372,10 @@ def install(models, K):
         # psi/chal.py prepare), the same INFERENCE
         known = {c.split('##', 1)[1]: c for c in list(m.lib.templates) + list(state(m))
                  if c != cid and c.split('##', 1)[0] == pkg}
+        # 2026-12-26: then the public classes the package's environment
+        # inherits (psi/librarian50.py; none until one is made public)
+        import librarian50
+        known = dict(librarian50.public_names(m, pkg), **known)
         ts, failed = espc.compile_text(e['text'], pkg, known=known, path=e['file'] or cid)
         e['refused'] = [(t.id, k, why) for t in ts for k, why, _d in t.refusals]
         e['failed'] = failed

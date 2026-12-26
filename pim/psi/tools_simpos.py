@@ -268,6 +268,11 @@ def install(models, K):
         if '##' in t.name:
             return t.name if t.name in known else None
         hits = sorted(c for c in known if c.split('##', 1)[-1] == t.name)
+        if len(hits) > 1:       # 2026-12-26: the default package's first
+            import librarian50
+            cur = '%s##%s' % (librarian50.process_package(m, K), t.name)
+            if cur in hits:
+                return cur
         own = [c for c in hits if c.startswith('user##')]
         return own[0] if own else (hits[0] if len(hits) == 1 else None)
 
@@ -772,6 +777,11 @@ def install(models, K):
         assert k not in models, 'tools_simpos: %r is modelled already' % (k,)
         assert k in LABELS, 'tools_simpos: %r has no label' % (k,)
         models[k] = f
+    # packages, environments and the 5.0 menus (2026-12-26)
+    import librarian50
+    librarian50.install(models, K, dict(
+        class_id_of=class_id_of, lookup=lookup, made_dir=made_dir, files_named=files_named,
+        new_file=new_file, codes_of=codes_of, template_file=template_file))
     # the one model this module wraps rather than adds (LABELS), kl0's
     # library check_info/3, is put in a machine's own model table by
     # templates_seen/1 when Save writes a template file there, not here

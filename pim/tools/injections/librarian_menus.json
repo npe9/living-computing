@@ -1,0 +1,203 @@
+{
+ "about": "psi/readme/simpos_tools.md §2b (the Librarian's 5.0 menus, packages and environments, 2026-12-26); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_librarian_menus.py"
+ ],
+ "injections": [
+  {
+   "name": "menus_unhooked",
+   "file": "psi/standin/librarian.esp",
+   "old": ":goal(L) :- :start(#librarian_menus, L), !;\n",
+   "new": "",
+   "expect": [
+    "test_menu_is_the_figures"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_menu_is_the_figures"
+   ]
+  },
+  {
+   "name": "title_without_package",
+   "file": "psi/standin/librarian_menus.esp",
+   "old": "\" ( default: \", PS, \" )\"], S)",
+   "new": "\" )\"], S)",
+   "expect": [
+    "test_menu_is_the_figures",
+    "test_packages",
+    "test_state"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_menu_is_the_figures,test_packages,test_state"
+   ]
+  },
+  {
+   "name": "undefined_command_silent",
+   "file": "psi/standin/librarian_menus.esp",
+   "old": "said(O, [\"Command \", S, \" is not defined.\"]), ruled(O);",
+   "new": "ruled(O);",
+   "expect": [
+    "test_edited_menu"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_edited_menu"
+   ]
+  },
+  {
+   "name": "abolish_drops_entry",
+   "file": "psi/standin/librarian_delete.esp",
+   "old": ":abolish(#library, Id), :putf",
+   "new": "(:abolish(#library, Id), ! ; true), :forget(#library, Id), :putf",
+   "expect": [
+    "test_abolish_forget_delete"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_abolish_forget_delete"
+   ]
+  },
+  {
+   "name": "all_but_is_do_it",
+   "file": "psi/standin/librarian_menus.esp",
+   "old": "rest_of(Cs, Marked, Ids);\npicked_on(from",
+   "new": "reversed(Marked, [], Ids);\npicked_on(from",
+   "expect": [
+    "test_class_name_popup"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_class_name_popup"
+   ]
+  },
+  {
+   "name": "mark_not_undone",
+   "file": "psi/standin/librarian_menus.esp",
+   "old": "turned(C, Marked, M1) :- in(C, Marked), !, without(Marked, C, M1);",
+   "new": "turned(C, Marked, Marked) :- in(C, Marked), !;",
+   "expect": [
+    "test_class_name_popup"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_class_name_popup"
+   ]
+  },
+  {
+   "name": "no_type_added",
+   "file": "psi/librarian50.py",
+   "old": "                p += '.esp'\n",
+   "new": "",
+   "expect": [
+    "test_catalogue_and_check",
+    "test_catalogue_wildcard"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_catalogue_and_check,test_catalogue_wildcard"
+   ]
+  },
+  {
+   "name": "delete_package_unasked",
+   "file": "psi/standin/librarian_menus.esp",
+   "old": "emptied(_) :- really;",
+   "new": "emptied(_);",
+   "expect": [
+    "test_delete_package"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_delete_package"
+   ]
+  },
+  {
+   "name": "env_in_use_deleted",
+   "file": "psi/librarian50.py",
+   "old": "        if any(env_of(m, p) == name for p in m.lib.packages):\n            return m.fail()\n",
+   "new": "",
+   "expect": [
+    "test_delete_package"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_delete_package"
+   ]
+  },
+  {
+   "name": "private_class_seen",
+   "file": "psi/librarian50.py",
+   "old": "[c for c in public if c.startswith(p + '##')]",
+   "new": "[c for c in m.lib.templates if c.startswith(p + '##')]",
+   "expect": [
+    "test_public_class"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_public_class"
+   ]
+  },
+  {
+   "name": "template_without_environment",
+   "file": "psi/librarian50.py",
+   "old": "        info['attrs']['environment'] = mt.group(2)\n",
+   "new": "",
+   "expect": [
+    "test_package_template"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_package_template"
+   ]
+  },
+  {
+   "name": "return_loads_anyway",
+   "file": "psi/standin/librarian_menus.esp",
+   "old": "recovered(_, _, _, no);",
+   "new": "recovered(_, _, _, yes);",
+   "expect": [
+    "test_package_template"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_package_template"
+   ]
+  },
+  {
+   "name": "state_not_read",
+   "file": "psi/standin/librarian_menus.esp",
+   "old": "atom(P), !, O!package := P;",
+   "new": "atom(P), !;",
+   "expect": [
+    "test_state"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_state"
+   ]
+  },
+  {
+   "name": "save_all_in_one_call",
+   "file": "psi/standin/librarian_package.esp",
+   "old": "saved_each(UT, Ids);\n\nlocal",
+   "new": ":save(UT, Ids);\n\nlocal",
+   "expect": [
+    "test_command_file"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_command_file"
+   ]
+  },
+  {
+   "name": "changed_is_all",
+   "file": "psi/librarian50.py",
+   "old": "if e.get('text') is not None and (f is None or",
+   "new": "if e.get('text') is not None and (True or",
+   "expect": [
+    "test_utility"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_utility"
+   ]
+  },
+  {
+   "name": "referred_in_comment",
+   "file": "psi/librarian50.py",
+   "old": "code_only(e['text'])",
+   "new": "e['text']",
+   "expect": [
+    "test_public_class"
+   ],
+   "tests": [
+    "psi/test_librarian_menus.py::test_public_class"
+   ]
+  }
+ ]
+}

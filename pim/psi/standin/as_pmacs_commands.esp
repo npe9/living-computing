@@ -1,0 +1,760 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: Pmacs is lost (docs/simpos/subsystems/pmacs.md).
+% Further Pmacs commands (2026-12-26, pmacs.md §9.7), a nature of the
+% stand-in standard_editor, kept in a class of their own so that file
+% changes by one line.
+%
+% WHAT IS HELD.  IPSJ 114007 §2 (PROSE): Pmacs has over 100 commands,
+% editing by character, word, line, page and so on, with comments, case,
+% paren matching, narrowing and auto-save; the ESP manual's overview (PDF
+% p25): Pmacs is "an editor based on Emacs".  The CIL manual's command
+% list (cil man/editor.tex:62-125) prints about thirty of them; those are
+% standard_editor's.  The full list is held nowhere.
+%
+% WHAT IS INFERRED.  Every command here is one of Emacs's basic commands,
+% of a kind those pages name (by character, word, line, sentence, term;
+% kill and yank; brackets; buffers; files; views; search), under Emacs's
+% key and Emacs's name.  Each is INFERENCE (Emacs analogy).  The words
+% shown in the echo line are Emacs's or OURS.  Where a key differs from
+% Emacs's, its note says so.
+%
+% `ESC x` below is the meta key's x (pmacs.md §3.3); a code typed is JIS
+% (16#"23xx" letters and digits) as in standard_editor's escape table.
+
+class as_pmacs_commands has
+
+instance
+
+% INTERPOLATED (representation OURS): append_next_kill/1's flag; the
+% digit typed after ESC (digit_argument/1).
+attribute append_kill := 0, digit := 0;
+
+% :command(Editor, Input, Method) -- the keys (Emacs's), after
+% standard_editor's own.
+% INTERPOLATED (form HELD, bindings INFERENCE, Emacs): pmacs.md §9.7.
+:command(_, control#"g", keyboard_quit);
+:command(_, control#"o", open_line);
+:command(_, control#"t", transpose_characters);
+:command(_, control#"q", quoted_insert);
+:command(_, control#"u", universal_argument);
+:command(_, key#lf, newline_and_indent);
+:command(_, key#tab, tab_to_tab_stop);
+
+% INTERPOLATED (form HELD, bindings INFERENCE, Emacs): pmacs.md §9.7.
+:control_x(_, #"0", delete_window);
+:control_x(_, #"i", insert_file);
+:control_x(_, #"k", kill_buffer);
+:control_x(_, #"=", what_cursor_position);
+:control_x(_, #";", set_comment_column);
+:control_x(_, control#"o", delete_blank_lines);
+:control_x(_, control#"r", find_file_read_only);
+:control_x(_, control#"t", transpose_lines);
+:control_x(_, key#del, backward_kill_sentence);
+
+% INTERPOLATED (selector OURS, bindings INFERENCE, Emacs): pmacs.md §9.7.
+:escape(_, #"t", transpose_words);
+:escape(_, #"k", kill_sentence);
+:escape(_, #"y", yank_pop);
+:escape(_, #"z", zap_to_char);
+:escape(_, #"m", back_to_indentation);
+:escape(_, #"g", goto_line);
+:escape(_, #"r", move_to_window_line);
+:escape(_, #"h", mark_paragraph);
+:escape(_, #"@", mark_word);
+:escape(_, #"^", delete_indentation);
+:escape(_, #"~", not_modified);
+:escape(_, #"%", query_replace);
+:escape(_, #"=", count_lines_region);
+:escape(_, #"(", insert_parentheses);
+:escape(_, 16#"2121", just_one_space);
+:escape(_, 32, just_one_space);
+:escape(_, control#"a", beginning_of_term);
+:escape(_, control#"e", end_of_term);
+:escape(_, control#"h", mark_term);
+:escape(_, control#"k", kill_sexp);
+:escape(_, control#"@", mark_sexp);
+:escape(_, control#"t", transpose_sexps);
+:escape(_, control#"u", backward_up_list);
+:escape(_, control#"d", down_list);
+:escape(_, control#"w", append_next_kill);
+:escape(_, control#"v", scroll_other_window);
+:escape(E, X, digit_argument) :- digit(X, D), E!digit := D;
+
+% :keyboard_quit(Editor) -- C-g with nothing to give up: `Quit`.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:keyboard_quit(E) :- :beep(E!window), :message(E, "Quit");
+
+% BY CHARACTER
+% :open_line(Editor) -- C-o: a new line after the point, which stays.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:open_line(E) :- at(E, B, P), writable(E, B), :insert_code(B, 10), :move_to(B, P);
+% :newline_and_indent(Editor) -- C-j: a new line begun with the blanks
+% the line left begins with.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:newline_and_indent(E) :-
+        at(E, B, P), writable(E, B), line_ends(B, P, S, _), first_text(B, S, P, F),
+        value(F - S, N), :insert_code(B, 10), blanks_in(B, N);
+% :tab_to_tab_stop(Editor) -- TAB: blanks up to the next column that is a
+% multiple of eight (blanks, not the tab code: OURS).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:tab_to_tab_stop(E) :-
+        at(E, B, P), writable(E, B), line_ends(B, P, S, _), value(P - S, C),
+        stop_after(C, 8, T), blanks_in(B, T - C);
+% :transpose_characters(Editor) -- C-t: the characters on the two sides
+% of the point change places, the point after both; at a line's end the
+% two before it.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:transpose_characters(E) :-
+        at(E, B, P), writable(E, B), line_ends(B, P, S, L), between(P, L, Q), Q > S,
+        value(Q - 1, Q0), value(Q + 1, Q1),
+        exchanged(B, Q0, Q, Q, Q1);
+% :quoted_insert(Editor) -- C-q: the next key's code put in the text,
+% whatever command it is bound to.  Only a code with a glyph, or a
+% newline, goes in; any other beeps (OURS: a control code has no glyph
+% here and would show as a box).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:quoted_insert(E) :-
+        :message(E, "C-q"), key(E, X), :message(E, ""), has_glyph(X),
+        at(E, B, _), writable(E, B), :insert_code(B, X);
+% :insert_parentheses(Editor) -- ESC (: `()`, the point between them.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:insert_parentheses(E) :-
+        at(E, B, P), writable(E, B), :insert_string(B, "()"), :move_to(B, P + 1);
+
+% BLANKS AND LINES
+% :just_one_space(Editor) -- ESC space: the blanks around the point made
+% one.  :delete_horizontal_space(Editor) (M-x; Emacs's ESC \ is the
+% kana-kanji conversion here, IPSJ 36239 p6): made none.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:just_one_space(E) :- at(E, B, P), writable(E, B), no_blanks(B, P), blanks_in(B, 1);
+% INTERPOLATED (selector OURS, body INFERENCE): see just_one_space/1.
+:delete_horizontal_space(E) :- at(E, B, P), writable(E, B), no_blanks(B, P);
+% :back_to_indentation(Editor) -- ESC m: the line's first character that
+% is not a blank.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:back_to_indentation(E) :-
+        at(E, B, P), line_ends(B, P, S, L), first_text(B, S, L, F), :move_to(B, F);
+% :delete_indentation(Editor) -- ESC ^: the line joined to the one before
+% it, one blank between them.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:delete_indentation(E) :-
+        at(E, B, P), writable(E, B), line_ends(B, P, S, _), S > 0,
+        value(S - 1, S0), :delete(B, S0, S), :move_to(B, S0),
+        no_blanks(B, S0), :current_position(B, Q), line_ends(B, Q, QS, QE),
+        joining_blank(B, Q, QS, QE);
+% :delete_blank_lines(Editor) -- C-x C-o: on an empty line, the empty
+% lines around it made one, or the one taken out when it is alone; on a
+% line of text, the empty lines after it taken out.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:delete_blank_lines(E) :-
+        at(E, B, P), writable(E, B), line_ends(B, P, S, L), first_text(B, S, L, F),
+        blank_lines(B, P, S, L, F);
+% :transpose_lines(Editor) -- C-x C-t: the line and the one before it
+% change places, the point after both.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:transpose_lines(E) :-
+        at(E, B, P), writable(E, B), line_ends(B, P, S, L), S > 0,
+        value(S - 1, E0), line_ends(B, E0, S0, _),
+        exchanged(B, S0, E0, S, L), past_newline(B, L);
+% :goto_line(Editor) -- ESC g: the start of the line whose number is
+% typed (the first line 1); past the end, the last line.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:goto_line(E) :-
+        :read_with_prompt(E!window, ["Goto line:"], A), number_typed(A, N), N > 0,
+        at(E, B, _), :move_to_cell(B, N - 1, 0), :beginning_of_line(B);
+
+% MOVES AND KILLS BY WORD, SENTENCE, PARAGRAPH, TERM AND BRACKET, each
+% from standard_editor's own moves
+% :transpose_words(Editor), :transpose_sexps(Editor) -- ESC t, ESC C-t:
+% the word (bracketed group) before the point and the one after it change
+% places, the point after both.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:transpose_words(E) :- transposed(E, forward_word, backward_word);
+% INTERPOLATED (selector OURS, body INFERENCE): see transpose_words/1.
+:transpose_sexps(E) :- transposed(E, forward_sexp, backward_sexp);
+% :kill_sentence(Editor), :backward_kill_sentence(Editor), :kill_sexp(
+% Editor), :kill_paragraph(Editor), :backward_kill_sexp(Editor),
+% :backward_kill_paragraph(Editor) -- ESC k, C-x DEL, ESC C-k, and the
+% others by M-x: what the move of that name goes over, killed.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:kill_sentence(E) :- killed_over(E, forward_sentence, forward);
+% INTERPOLATED (selector OURS, body INFERENCE): see kill_sentence/1.
+:backward_kill_sentence(E) :- killed_over(E, backward_sentence, backward);
+% INTERPOLATED (selector OURS, body INFERENCE): see kill_sentence/1.
+:kill_sexp(E) :- killed_over(E, forward_sexp, forward);
+% INTERPOLATED (selector OURS, body INFERENCE): see kill_sentence/1.
+:backward_kill_sexp(E) :- killed_over(E, backward_sexp, backward);
+% INTERPOLATED (selector OURS, body INFERENCE): see kill_sentence/1.
+:kill_paragraph(E) :- killed_over(E, forward_paragraph, forward);
+% INTERPOLATED (selector OURS, body INFERENCE): see kill_sentence/1.
+:backward_kill_paragraph(E) :- killed_over(E, backward_paragraph, backward);
+% :zap_to_char(Editor) -- ESC z: the text up to the next character typed,
+% that character too, killed.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:zap_to_char(E) :-
+        :message(E, "Zap to char: "), key(E, X), :message(E, ""),
+        at(E, B, P), writable(E, B), codes_from(B, P, Cs), offset_of(Cs, X, 0, N),
+        cut(E, B, P, P + N + 1, forward);
+% :append_next_kill(Editor) -- ESC C-w: the next text killed joins the
+% newest in the yank buffer instead of being a new one (after it, or
+% before it when killed backward).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:append_next_kill(E) :- E!append_kill := 1,
+        :message(E, "If the next command is a kill, it will append");
+% The kill after append_next_kill/1: the two newest texts made one.
+% INTERPOLATED (selector HELD, my_delete.esp.1:48; the demon OURS, body
+% INFERENCE): pmacs.md §9.7.
+after:push_to_yank(E, _, D) :- E!append_kill == 1, !, E!append_kill := 0, joined_kills(D);
+after:push_to_yank(_, _, _);
+% :yank_pop(Editor) -- ESC y just after C-y or ESC y: the text just
+% yanked replaced by the one killed before it, round the yank buffer;
+% fails when the region is not the newest text.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:yank_pop(E) :-
+        at(E, B, P), writable(E, B), :get_mark(B, M), M < P,
+        :see_position(B, M, P - M, S),
+        melt(#standard_editor!yanks, Ys), [Top, Next | R] = Ys, equal_string(S, Top),
+        appended([Next | R], [Top], Ys1), freeze(Ys1, YsF), #standard_editor!yanks := YsF,
+        :delete(B, M, P), :move_to(B, M), :insert_string(B, Next), :set_mark_at(B, M);
+
+% THE REGION BY WORD, TERM, BRACKET
+% :mark_word(Editor), :mark_sexp(Editor) -- ESC @, ESC C-@: the mark at
+% the end of the next word (bracketed group), the point kept.
+% :mark_paragraph(Editor) -- ESC h: the point at the paragraph's start,
+% the mark at its end.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:mark_word(E) :- marked_over(E, forward_word);
+% INTERPOLATED (selector OURS, body INFERENCE): see mark_word/1.
+:mark_sexp(E) :- marked_over(E, forward_sexp);
+% INTERPOLATED (selector OURS, body INFERENCE): see mark_word/1.
+:mark_paragraph(E) :-
+        paragraph_end(E), at(E, B, Q), :backward_paragraph(E), :set_mark_at(B, Q),
+        :message(E, "Mark set");
+% :mark_term(Editor) -- ESC C-h: the ESP term ending after the point made
+% the region (next_term/1, Emacs's mark-defun).
+% :beginning_of_term(Editor), :end_of_term(Editor) -- ESC C-a, ESC C-e:
+% the start of the last term begun before the point; the end of the term
+% it is in (Emacs's beginning-of-defun and end-of-defun on ESP's terms).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:mark_term(E) :- :next_term(E), :message(E, "Mark set");
+% INTERPOLATED (selector OURS, body INFERENCE): see mark_term/1.
+:beginning_of_term(E) :-
+        at(E, B, P), P > 0, back_over(B, P, Q), less(Q, 2, Q0),
+        term_before(B, P, Q0);
+% INTERPOLATED (selector OURS, body INFERENCE): see mark_term/1.
+:end_of_term(E) :-
+        at(E, B, _), :term_region(B, _, T), back_over(B, T, Q), :move_to(B, Q);
+% :backward_up_list(Editor), :down_list(Editor) -- ESC C-u, ESC C-d: back
+% to the bracket that encloses the point; past the next opening one.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:backward_up_list(E) :-
+        at(E, B, P), codes_before(B, P, Rev), enclosing(Rev, P, 0, S), :move_to(B, S);
+% INTERPOLATED (selector OURS, body INFERENCE): see backward_up_list/1.
+:down_list(E) :-
+        at(E, B, P), codes_from(B, P, Cs), next_open(Cs, P, S), :move_to(B, S + 1);
+
+% REPLACING
+% :replace_string(Editor) -- M-x: every string typed first, from the
+% point to the end, replaced by the one typed second.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:replace_string(E) :-
+        asked_two(E, "Replace string:", Old, New), at(E, B, P), writable(E, B),
+        replaced(E, B, P, Old, New, all, 0, N), said_replaced(E, N);
+% :query_replace(Editor) -- ESC %: the same, asking at each one: space or
+% `y` replaces it, DEL or `n` leaves it, `!` replaces it and all after
+% it, `.` replaces it and ends, ESC, `q` or RETURN ends.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:query_replace(E) :-
+        asked_two(E, "Query replace:", Old, New), at(E, B, P), writable(E, B),
+        replaced(E, B, P, Old, New, ask, 0, N), said_replaced(E, N);
+
+% BUFFERS AND FILES
+% :switch_to_buffer(Editor) -- M-x: the buffer whose name is typed, made
+% when there is none (as select_buffer/2, man15 PDF p75).  Emacs's key C-x b
+% goes to the next buffer here (standard_editor).
+% INTERPOLATED (selector OURS, body RECONSTRUCTED-FROM-MANUAL that a
+% buffer is reached by its name, IPSJ 114007 §3, man15 PDF p75; the
+% prompt INFERENCE): pmacs.md §9.7.
+:switch_to_buffer(E) :-
+        :read_with_prompt(E!window, ["Switch to buffer:"], A), not_empty(A),
+        named_buffer(E, A, B), :select_buffer(E, B);
+% :insert_buffer(Editor) -- M-x: the text of the buffer named put in at
+% the point, the mark after it.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:insert_buffer(E) :-
+        :read_with_prompt(E!window, ["Insert buffer:"], A), pooled(E, A, F),
+        :contents(F, S), text_put(E, S);
+% :kill_buffer(Editor) -- C-x k: the buffer named (none typed: the one
+% shown) taken out of the pool, the next one shown; asks first when its
+% text is not saved.  The last buffer is kept.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:kill_buffer(E) :-
+        at(E, B, _), :get_name(B, Name),
+        :read_with_prompt(E!window, ["Kill buffer(", Name, "):"], A),
+        victim(E, A, B, V), may_go(E, V), taken_out(E, V), !, :message(E, "");
+% :rename_buffer(Editor) -- M-x: the buffer given the name typed, when no
+% other has it.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:rename_buffer(E) :-
+        :read_with_prompt(E!window, ["Rename buffer to:"], A), not_empty(A),
+        unnamed(E, A), at(E, B, _), B!name := A;
+% :revert_buffer(Editor) -- M-x: the file's text read again, after a
+% `yes`; the point as near as it can be to where it was.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:revert_buffer(E) :-
+        at(E, B, P), F = B!file, F \== 0,
+        :read_with_prompt(E!window, ["Revert buffer from file ", F!full_name, "? (yes or no) "], A),
+        equal_string(A, "yes"),
+        :load_file(B, F), :end_of_buffer(B, L), smaller(P, L, Q), :move_to(B, Q),
+        joined_message(E, ["Read: ", F!full_name]);
+% :not_modified(Editor) -- ESC ~: the buffer taken as saved.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:not_modified(E) :- at(E, B, _), B!modified := 0,
+        :message(E, "Modification-flag cleared");
+% :insert_file(Editor) -- C-x i: the file's text put in at the point, the
+% mark after it.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:insert_file(E) :-
+        :read_with_prompt(E!window, ["Insert File:"], A), not_empty(A),
+        :retrieve(#directory, F, A, _), :not_directory(F),
+        text_put(E, F!contents);
+% :find_file_read_only(Editor) -- C-x C-r: C-x C-f's, the buffer then
+% read-only.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:find_file_read_only(E) :-
+        :read_with_prompt(E!window, ["Find File:"], A), not_empty(A),
+        :find_file(E, A), :read_only_buffer(E);
+% :write_region(Editor) -- M-x: the region written as a new version of
+% the file named; the buffer still visits its own file.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:write_region(E) :-
+        :see_region(E, S), :read_with_prompt(E!window, ["Write Region:"], A), not_empty(A),
+        :new_buffer(#editor_text_buffer, "region", T), :insert_string(T, S),
+        :write_file(E, T, A, _);
+
+% VIEWS
+% :delete_window(Editor) -- C-x 0: of two views the active one taken
+% away, the other left.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:delete_window(E) :- W = E!window, :exchange_window(W), :unsplit(W);
+% :scroll_other_window(Editor) -- ESC C-v: the view that is not active a
+% page forward.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:scroll_other_window(E) :-
+        W = E!window, :exchange_window(W), paged(W, R), :exchange_window(W), R == ok;
+% :move_to_window_line(Editor) -- ESC r: the start of the line in the
+% middle of the view.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:move_to_window_line(E) :-
+        W = E!window, D = W!display, D \== 0, at(E, B, _),
+        :view_rows(D, W!active, _, H, Top), half(H, M), :move_to_cell(B, Top + M, 0),
+        :beginning_of_line(B);
+
+% TOLD IN THE ECHO LINE
+% :what_cursor_position(Editor) -- C-x =: the point, the text's length,
+% the line and the column.  :what_line(Editor) (M-x).
+% INTERPOLATED (selector OURS, body INFERENCE; the words OURS): pmacs.md
+% §9.7.
+:what_cursor_position(E) :-
+        at(E, B, P), :end_of_buffer(B, L), line_no(B, P, N), :column(B, C),
+        numbers([P, L, N, C], [PS, LS, NS, CS]),
+        joined_message(E, ["point=", PS, " of ", LS, " line ", NS, " column ", CS]);
+% INTERPOLATED (selector OURS, body INFERENCE): see what_cursor_position/1.
+:what_line(E) :-
+        at(E, B, P), line_no(B, P, N), numbers([N], [NS]), joined_message(E, ["Line ", NS]);
+% :count_lines_region(Editor) -- ESC =: the region's lines and characters.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:count_lines_region(E) :-
+        :see_region(E, S), string(S, N, _), list_of(S, 0, N, Cs), lines_in(Cs, 0, K),
+        numbers([K, N], [KS, NS]),
+        joined_message(E, ["Region has ", KS, " lines, ", NS, " characters"]);
+% :describe_key(Editor) -- M-x: the command the next key (after C-x, C-c
+% or ESC, the next two) runs.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:describe_key(E) :-
+        :message(E, "Describe key: "), key(E, X), described(E, X, M), !,
+        :get_atom_string(#symbolizer, M, S), joined_message(E, ["runs the command ", S]);
+:describe_key(E) :- :message(E, "Undefined key");
+
+% ARGUMENTS
+% :universal_argument(Editor), :digit_argument(Editor) -- C-u, ESC and a
+% digit: the next command run as many times as the number typed, four
+% times when C-u has none, sixteen after two.  A command that asks for
+% something asks each time (OURS: no command here reads the number).
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:universal_argument(E) :- argued(E, 4, none);
+% The digit typed after ESC is kept by the escape table's own clause.
+% INTERPOLATED (selector OURS, body INFERENCE): see universal_argument/1.
+:digit_argument(E) :- argued(E, E!digit, yes);
+% :set_comment_column(Editor) -- C-x ;: the state variable comment_column
+% made the point's column.
+% INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
+:set_comment_column(E) :- at(E, B, _), :column(B, C), E!comment_column := C,
+        numbers([C], [S]), joined_message(E, ["comment-column set to ", S]);
+
+local
+
+value(V, V);
+
+at(E, B, P) :- :current_buffer(E, B), :current_position(B, P);
+
+% a read-only buffer refuses the change (as self_insert/2)
+writable(E, B) :- B!read_only == on, !,
+        :beep(E!window), :message(E, "Buffer is read-only"), fail;
+writable(_, _);
+
+key(E, X) :- :refresh(E!window), :get_interpreter(E!window, I), :next_input(I, X);
+
+joined_message(E, Parts) :- :append(#string, Parts, S), :message(E, S);
+
+numbers([], []);
+numbers([N | Ns], [S | Ss]) :- :get_number_string(#symbolizer, N, S), numbers(Ns, Ss);
+
+not_empty(S) :- string(S, N, _), N > 0;
+
+smaller(A, B, A) :- A =< B, !;
+smaller(_, B, B);
+
+less(Q, N, R) :- Q > N, !, value(Q - N, R);
+less(_, _, 0);
+
+between(P, L, P) :- P < L, !;
+between(P, _, Q) :- value(P - 1, Q);
+
+half(H, M) :- value(H / 2, M);
+
+% codes: a string's, the text's from P on, the text's before P (the
+% nearest first)
+list_of(_, I, N, []) :- I >= N, !;
+list_of(S, I, N, [C | Cs]) :- string_element(S, I, C), list_of(S, I + 1, N, Cs);
+
+codes_from(B, P, Cs) :- :text(B, T), dropped(T, P, Cs);
+
+dropped(T, 0, T) :- !;
+dropped([], _, []) :- !;
+dropped([_ | T], N, R) :- dropped(T, N - 1, R);
+
+codes_before(B, P, Rev) :- :text(B, T), turned(T, P, [], Rev);
+
+turned(_, 0, Acc, Acc) :- !;
+turned([], _, Acc, Acc) :- !;
+turned([C | T], N, Acc, Rev) :- turned(T, N - 1, [C | Acc], Rev);
+
+appended([], L, L);
+appended([X | Xs], L, [X | T]) :- appended(Xs, L, T);
+
+blank(32) :- !;
+blank(9) :- !;
+blank(16#"2121");
+
+layout(10) :- !;
+layout(13) :- !;
+layout(C) :- blank(C);
+
+digit(C, D) :- C >= 16#"2330", C =< 16#"2339", !, value(C - 16#"2330", D);
+digit(C, D) :- C >= 48, C =< 57, value(C - 48, D);
+
+number_typed(S, X) :- string(S, N, _), N > 0, list_of(S, 0, N, Cs), number_of(Cs, 0, X);
+
+number_of([], X, X);
+number_of([C | Cs], X0, X) :- digit(C, D), number_of(Cs, X0 * 10 + D, X);
+
+typable(X) :- integer(X), X >= 32, X < 127, !;
+typable(X) :- integer(X), X >= 16#"2121", X =< 16#"7e7e";
+
+has_glyph(10) :- !;
+has_glyph(X) :- typable(X);
+
+% the start S and the end L of the line P is on
+line_ends(B, P, S, L) :-
+        :move_to(B, P), :beginning_of_line(B), :current_position(B, S),
+        :end_of_line(B), :current_position(B, L), :move_to(B, P);
+
+% the first position from S on that holds no blank, L if none
+first_text(B, S, L, F) :- codes_from(B, S, Cs), text_at(Cs, S, L, F);
+
+text_at(_, I, L, L) :- I >= L, !;
+text_at([C | Cs], I, L, F) :- blank(C), !, text_at(Cs, I + 1, L, F);
+text_at(_, I, _, I);
+
+blanks_in(_, N) :- N =< 0, !;
+blanks_in(B, N) :- new_string(S, N, 16), filled(S, 0, N), :insert_string(B, S);
+
+filled(_, I, N) :- I >= N, !;
+filled(S, I, N) :- set_string_element(S, I, 16#"2121"), filled(S, I + 1, N);
+
+stop_after(C, T, T) :- T > C, !;
+stop_after(C, T0, T) :- stop_after(C, T0 + 8, T);
+
+% the blanks around P taken out, the point left there
+no_blanks(B, P) :-
+        codes_before(B, P, Rev), blanks_of(Rev, 0, N1), codes_from(B, P, Cs), blanks_of(Cs, 0, N2),
+        value(P - N1, From), value(P + N2, To), gone(B, From, To), :move_to(B, From);
+
+blanks_of([C | Cs], K, N) :- blank(C), !, blanks_of(Cs, K + 1, N);
+blanks_of(_, N, N);
+
+gone(_, From, To) :- From >= To, !;
+gone(B, From, To) :- :delete(B, From, To);
+
+joining_blank(_, Q, Q, _) :- !;
+joining_blank(_, Q, _, Q) :- !;
+joining_blank(B, Q, _, _) :- blanks_in(B, 1), :move_to(B, Q);
+
+% the text From .. To
+piece(_, From, To, "") :- From >= To, !;
+piece(B, From, To, S) :- :see_position(B, From, To - From, S);
+
+% the texts S1 .. E1 and S2 .. E2 change places, the point after both
+exchanged(B, S1, E1, S2, E2) :-
+        piece(B, S1, E1, One), piece(B, E1, S2, Mid), piece(B, S2, E2, Two),
+        :append(#string, [Two, Mid, One], S),
+        :delete(B, S1, E2), :move_to(B, S1), :insert_string(B, S);
+
+transposed(E, F, Bk) :-
+        at(E, B, P), writable(E, B), pair_at(E, B, F, Bk, S1, E1, S2, E2, P), !,
+        exchanged(B, S1, E1, S2, E2);
+
+pair_at(E, B, F, Bk, S1, E1, S2, E2, _) :-
+        moved(E, B, F, E2), moved(E, B, Bk, S2), moved(E, B, Bk, S1), moved(E, B, F, E1),
+        E1 =< S2, !;
+pair_at(_, B, _, _, _, _, _, _, P) :- :move_to(B, P), fail;
+
+moved(E, B, M, P) :- :refute(E, M, {}), !, :current_position(B, P);
+
+% From .. To killed, joined to the newest text after append_next_kill/1
+cut(E, B, From, To, D) :-
+        From < To, :see_position(B, From, To - From, S), :delete(B, From, To),
+        :push_to_yank(E, S, D);
+
+killed_over(E, M, D) :-
+        at(E, B, P), writable(E, B), moved(E, B, M, Q), ends(P, Q, From, To),
+        cut(E, B, From, To, D);
+
+ends(P, Q, P, Q) :- P =< Q, !;
+ends(P, Q, Q, P);
+
+marked_over(E, M) :-
+        at(E, B, P), moved(E, B, M, Q), :move_to(B, P), :set_mark_at(B, Q),
+        :message(E, "Mark set");
+
+% (at the text's end there is no paragraph to go forward over)
+paragraph_end(E) :- :forward_paragraph(E), !;
+paragraph_end(_);
+
+joined_kills(D) :-
+        melt(#standard_editor!yanks, Ys), [New, Old | R] = Ys, !, joined(D, Old, New, S),
+        freeze([S | R], YsF), #standard_editor!yanks := YsF;
+joined_kills(_);
+
+joined(backward, Old, New, S) :- !, :append(#string, [New, Old], S);
+joined(_, Old, New, S) :- :append(#string, [Old, New], S);
+
+offset_of([C | _], C, N, N) :- !;
+offset_of([_ | Cs], X, I, N) :- offset_of(Cs, X, I + 1, N);
+
+past_newline(B, L) :- :end_of_buffer(B, E), L < E, !, :move_to(B, L + 1);
+past_newline(B, L) :- :move_to(B, L);
+
+% delete_blank_lines/1: P's line S .. L, its first text F (L: none)
+blank_lines(B, _, S, L, L) :- !,
+        blank_above(B, S, S0), blank_below(B, L, E0), one_left(B, S, L, S0, E0);
+blank_lines(B, P, _, L, _) :- blank_below(B, L, E0), gone(B, L, E0), :move_to(B, P);
+
+one_left(B, S, L, S, L) :- !, line_gone(B, S, L);
+one_left(B, _, _, S0, E0) :- gone(B, S0, E0), :move_to(B, S0);
+
+line_gone(B, S, L) :- :end_of_buffer(B, E), L < E, !, :delete(B, S, L + 1), :move_to(B, S);
+line_gone(B, S, L) :- S > 0, value(S - 1, S1), :delete(B, S1, L), :move_to(B, S1);
+
+blank_above(B, S, S0) :- S > 0, value(S - 1, L1), line_ends(B, L1, S1, _),
+        first_text(B, S1, L1, F), F == L1, !, blank_above(B, S1, S0);
+blank_above(_, S, S);
+
+blank_below(B, L, E0) :- :end_of_buffer(B, E), L < E, value(L + 1, S1), line_ends(B, S1, _, L1),
+        first_text(B, S1, L1, F), F == L1, !, blank_below(B, L1, E0);
+blank_below(_, L, L);
+
+% terms: P moved back over the layout before it
+back_over(B, P, Q) :- codes_before(B, P, Rev), layouts_of(Rev, P, Q);
+
+layouts_of([C | Cs], I, Q) :- layout(C), !, layouts_of(Cs, I - 1, Q);
+layouts_of(_, I, I);
+
+% the point to the start of the last term begun before P: from Q, two
+% codes before the last text (the period that ends a term is then after
+% the point, as papyrus my_syntax.esp.1:35 steps back), and line by line
+% further back while no term begins before P there
+term_before(B, P, Q) :- :move_to(B, Q), :term_region(B, S, T), S < P, !,
+        later_term(B, P, S, T);
+term_before(B, P, 0) :- !, :move_to(B, P), fail;
+term_before(B, P, Q) :- line_ends(B, Q - 1, S, _), term_before(B, P, S);
+
+later_term(B, P, _, T) :- T < P, :move_to(B, T), :term_region(B, S1, T1), S1 < P, T1 > T, !,
+        later_term(B, P, S1, T1);
+later_term(B, _, S, _) :- :move_to(B, S);
+
+% brackets, ASCII or JIS
+open_code(40) :- !;
+open_code(91) :- !;
+open_code(123) :- !;
+open_code(16#"214a") :- !;
+open_code(16#"214e") :- !;
+open_code(16#"2150");
+
+close_code(41) :- !;
+close_code(93) :- !;
+close_code(125) :- !;
+close_code(16#"214b") :- !;
+close_code(16#"214f") :- !;
+close_code(16#"2151");
+
+enclosing([C | Cs], I, D, S) :- close_code(C), !, enclosing(Cs, I - 1, D + 1, S);
+enclosing([C | _], I, 0, S) :- open_code(C), !, value(I - 1, S);
+enclosing([C | Cs], I, D, S) :- open_code(C), !, enclosing(Cs, I - 1, D - 1, S);
+enclosing([_ | Cs], I, D, S) :- enclosing(Cs, I - 1, D, S);
+
+next_open([C | _], I, I) :- open_code(C), !;
+next_open([_ | Cs], I, S) :- next_open(Cs, I + 1, S);
+
+% replacing
+asked_two(E, Q, Old, New) :-
+        :read_with_prompt(E!window, [Q], Old), not_empty(Old),
+        :read_with_prompt(E!window, [Q, Old, " with:"], New);
+
+replaced(E, B, P, Old, New, Mode, N0, N) :-
+        string(Old, K, _), list_of(Old, 0, K, Pat), codes_from(B, P, Cs),
+        match(Cs, P, Pat, E!distinguish_case, S), !, value(S + K, T), :move_to(B, T),
+        decided(E, Mode, Old, New, Do, Next),
+        done_at(B, S, T, New, Do, Q, N0, N1),
+        replaced_on(E, B, Q, Old, New, Next, N1, N);
+replaced(_, _, _, _, _, _, N, N);
+
+replaced_on(_, _, _, _, _, stop, N, N) :- !;
+replaced_on(E, B, P, Old, New, Mode, N0, N) :- replaced(E, B, P, Old, New, Mode, N0, N);
+
+done_at(B, S, T, New, yes, Q, N0, N) :- !,
+        :delete(B, S, T), :move_to(B, S), put_in(B, New), :current_position(B, Q),
+        value(N0 + 1, N);
+done_at(_, _, T, _, _, T, N, N);
+
+put_in(B, S) :- not_empty(S), !, :insert_string(B, S);
+put_in(_, _);
+
+decided(_, all, _, _, yes, all) :- !;
+decided(E, ask, Old, New, Do, Next) :-
+        joined_message(E, ["Query replacing ", Old, " with ", New, ":"]),
+        key(E, X), answered(X, Do, Next);
+
+answered(X, yes, ask) :- yes_key(X), !;
+answered(X, no, ask) :- no_key(X), !;
+answered(#"!", yes, all) :- !;
+answered(#".", yes, stop) :- !;
+answered(_, no, stop);
+
+yes_key(32) :- !;
+yes_key(16#"2121") :- !;
+yes_key(#"y");
+
+no_key(key#del) :- !;
+no_key(key#bs) :- !;
+no_key(#"n");
+
+said_replaced(E, N) :- numbers([N], [S]), joined_message(E, ["Replaced ", S, " occurrences"]);
+
+match(Cs, I, Pat, Case, I) :- begins(Pat, Cs, Case), !;
+match([_ | Cs], I, Pat, Case, S) :- match(Cs, I + 1, Pat, Case, S);
+
+begins([], _, _) :- !;
+begins([P | Ps], [C | Cs], Case) :- alike(P, C, Case), begins(Ps, Cs, Case);
+
+alike(C, C, _) :- !;
+alike(P, C, 0) :- folded(P, F), folded(C, F);
+
+folded(C, U) :- C >= 16#"2361", C =< 16#"237a", !, value(C - 32, U);
+folded(C, U) :- C >= 97, C =< 122, !, value(C - 32, U);
+folded(C, C);
+
+% buffers
+pooled(E, Name, B) :- :buffer_pool(E, H), :get_buffer_instance_in(#editor_text_buffer, H, Name, B);
+
+named_buffer(E, Name, B) :- pooled(E, Name, B), !;
+named_buffer(E, Name, B) :- :buffer_pool(E, H), :create_in(#editor_text_buffer, H, B, Name, 0);
+
+unnamed(E, Name) :- pooled(E, Name, _), !, fail;
+unnamed(_, _);
+
+text_put(E, S) :-
+        at(E, B, P), writable(E, B), put_in(B, S), :current_position(B, Q),
+        :set_mark_at(B, Q), :move_to(B, P);
+
+victim(_, A, B, B) :- string(A, 0, _), !;
+victim(E, A, _, V) :- pooled(E, A, V);
+
+may_go(E, V) :- V!modified == 1, V!file \== 0, !, :get_name(V, Name),
+        :read_with_prompt(E!window, ["Buffer ", Name, " modified; kill anyway? (yes or no) "], A),
+        equal_string(A, "yes");
+may_go(_, _);
+
+taken_out(E, V) :-
+        :buffer_pool(E, H), melt(H!pool, L), left(L, V, Rest), Rest \== [], !,
+        freeze(Rest, RestF), H!pool := RestF, [N | _] = Rest, :current_buffer(E, B),
+        W = E!window, view_cleared(W, V, N), shown_instead(E, B, V, N);
+taken_out(E, _) :- :message(E, "Only one buffer"), fail;
+
+left([], _, []);
+left([B | Bs], V, Rest) :- B == V, !, left(Bs, V, Rest);
+left([B | Bs], V, [B | Rest]) :- left(Bs, V, Rest);
+
+view_cleared(W, V, _) :- W!hidden == V, !, W!hidden := 0;
+view_cleared(W, V, N) :- W!other == V, !, W!other := N;
+view_cleared(_, _, _);
+
+shown_instead(E, B, V, N) :- B == V, !, :select_buffer(E, N);
+shown_instead(_, _, _, _);
+
+paged(W, ok) :- :view_next_screen(W), !;
+paged(_, no);
+
+line_no(B, P, N) :- codes_before(B, P, Rev), lines_in(Rev, 1, N);
+
+lines_in([], N, N);
+lines_in([10 | Cs], N0, N) :- !, lines_in(Cs, N0 + 1, N);
+lines_in([_ | Cs], N0, N) :- lines_in(Cs, N0, N);
+
+described(E, X, M) :- :command(E, X, P), !, described_in(E, P, M);
+described(_, X, self_insert) :- typable(X);
+
+described_in(E, control_x, M) :- !, key(E, Y), :control_x(E, Y, M), !;
+described_in(E, control_c, M) :- !, key(E, Y), :control_c(E, Y, M), !;
+described_in(E, escape, M) :- !, key(E, Y), :escape(E, Y, M), !;
+described_in(_, M, M);
+
+% the number typed so far N, Seen `yes` once a digit was
+argued(E, N, Seen) :- numbers([N], [S]), joined_message(E, ["Arg: ", S]),
+        key(E, X), argument_key(E, N, Seen, X);
+
+argument_key(E, _, none, X) :- digit(X, D), !, argued(E, D, yes);
+argument_key(E, N, yes, X) :- digit(X, D), !, argued(E, N * 10 + D, yes);
+argument_key(E, N, none, control#"u") :- !, argued(E, N * 4, none);
+argument_key(E, N, yes, control#"u") :- !, key(E, X), run_times(E, N, X);
+argument_key(E, _, _, control#"g") :- !, :keyboard_quit(E);
+argument_key(E, N, _, X) :- run_times(E, N, X);
+
+run_times(E, N, X) :- :message(E, ""), sequence(E, X, Keys),
+        :get_interpreter(E!window, I), times(I, N, Keys);
+
+sequence(E, X, [X, Y]) :- :command(E, X, P), prefix(P), !, key(E, Y);
+sequence(_, X, [X]);
+
+prefix(control_x) :- !;
+prefix(control_c) :- !;
+prefix(escape);
+
+times(_, N, _) :- N =< 0, !;
+times(I, N, Keys) :- dispatched(I, Keys), times(I, N - 1, Keys);
+
+dispatched(_, []);
+dispatched(I, [K | Ks]) :- :dispatch(I, K), dispatched(I, Ks);
+
+end.

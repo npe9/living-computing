@@ -80,6 +80,9 @@
 
 class standard_editor has
 
+% Further commands (2026-12-26, pmacs.md §9.7): as_pmacs_commands.esp.
+nature as_pmacs_commands;
+
 % PMACS RECONSTRUCTION (2026-11-27): THE YANK BUFFER (pmacs.md §4.3).
 % INFERENCE that the killed texts are one store for every editor: the
 % ESP manual overview (PDF p25) says "the system manages the text buffer

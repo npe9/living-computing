@@ -660,3 +660,39 @@ Also in `subsystems/`:
 - `classes_added.tsv`: classes found beyond `printed/` and `required/`;
 - `notes/`, `listings/`, `coverage/` and `tools/`: the evidence and
   the measurement against `required/`.
+
+### 7.1 SIMPOS's own programs: documented commands against the stand-ins (2026-12-26)
+
+One row per group of commands a held page documents. "Before" is the
+state at master 95ab25e5; "now" is the current state, kept up to date.
+Page numbers are PDF pages. The IPSJ papers are not in the public
+checkout; they are cited through `subsystems/notes/ipsj.md`, which was
+read from the page images.
+
+| program | documented commands | source | before | now |
+|---|---|---|---|---|
+| PMACS | about 30 commands with their keys: moves, region, kill and yank, two windows, incremental search, files, exit | CIL manual `editor.tex:62-125` | all | all |
+| PMACS | "over 100 commands": by character, word, line and page, comments, case, paren matching, narrowing, auto-save; the list is not printed | IPSJ 114007 §2 | 78 bound commands | 110 bound commands (`subsystems/pmacs.md` §9.7, INFERENCE) |
+| PMACS | a buffer reached by its name | IPSJ 114007 §3; man15 p75 | from programs only | also `M-x switch_to_buffer`, C-x k |
+| PMACS | the EDITOR MENU's 8 items; M-x set_size, set_package, catalogue_and_save; kana-kanji conversion | IPSJ 36239 p5-6; chal INSTALL:5-11 | all, but PF1, PF2, PF5, PF6 beep (what they do is not printed) | the same |
+| Librarian | the 12 commands of 1.5x: Check, Catalogue, Compile, Uncompile, Save, Load, Delete, Print, Info, Classes, Predicates, Execute | TM-143 p3 | all | all |
+| Librarian | the 5.0 menu from an initialization file (`menu_list`), with submenus: Set up, Save state, Check menu item, Abolish, Forget, Delete resource | IPSJ 118681 p1-2 Figs. 1-2 | none | all (`../../psi/readme/simpos_tools.md` §2b) |
+| Librarian | the package menu: Set default package, Define / Delete package, Define / Delete environment, Retrieve, Other command (Load package template, Load one package) | IPSJ 118681 p1 Fig. 1; utter INSTALL:40-58; papyrus INSTALL:39-41 | none | all |
+| Librarian | the `CLASS NAME` pop-up; `File Name>`, `Class Name>`; wildcard and comma lists | IPSJ 36239 p5; euod INSTALL:43-50 | none | all |
+| Librarian | command-file items make_environment, save_environment, make_package, save_package, use_package, fxds, save_all_classes, fxd, fdd, command | gog-esp `cgscmp.com:2-215`; kappa2 `CATALOG.COM` | make_package, use_package, fxd, command; the others ignored | all but fdd from a floppy |
+| Librarian | the error window for a package that exists, `Really?` ERASE / STOP | TM-785 p3 | none | done |
+| Librarian | `FDD mount ok?`, `Input unit No. (0):` | TM-785 p3; TM-786 p4 | none | none: no floppy is modelled |
+| Librarian | inheritance and reference relations shown | IPSJ 118681 p1 §2 | none | done (ESP tool, OURS place) |
+| shell | `$ `, `call`, `alias`, a bound command with `+s`, `-t N`, `&source P`, `{ file` | TM-786 p5; kwic-esp INSTALL:91-99 | all | all |
+| shell | "UNIX-like shell": pipes, output redirection, other built-ins | TM-225 p7 (named only; no command printed) | help (OURS) | as before |
+| debugger | trace commands step, skip, leap, fail, retry, print, no trace; the ports | TM-181 p4-5; `debug.tex:153-172` | all, at depth 1 | as before |
+| debugger | Debugger Menu: Mode_Leash, State, Set Spy, Inspector, whiteboard items, Re-display, Abort | `debug.tex:127-151`; TM-126 p6 | all but From last input, Input string | as before |
+| debugger | the Spy window: PACKAGE>, CLASS>, PREDICATE>, class / instance / local, all / own, set, reset, reset all, refresh, exit | `debug.tex:285-339` | PREDICATE>, set, reset, reset all | as before |
+| debugger | leash: five levels, and a gate per port | `debug.tex:373-386` | five levels | as before |
+| inspector | slots as a menu, descend; `exit`, `parameters`, `break`, `from_WB`; the Memory pane; a value changed | TM-229 p7; IPSJ 36239 p6 | slots, descend, exit, from_WB | as before |
+| file manipulator | parent, refresh, make, abort; delete, rename, copy, append, describe, type, dump, word count, to whiteboard, purge | TM-134 p71; IPSJ 36239 p7; IPSJ 114016; TM-401 p11 | all | all |
+| file manipulator | pattern search | IPSJ 36239 p7; TM-229 p8 | `not stood in` | as before |
+| file manipulator | copy to fdd | IPSJ 36239 p7 | `not stood in` | none: no floppy is modelled |
+| file manipulator | `top menu`: listing, world, mount / dismount / initialize / copy volume, sync, MT utility, ipl maintenance | simpos.wmv@56-59 | none | none: what they do is not shown |
+| spooler manipulator | Direct, Spool, Test, Manipulate, Cancel, EXIT; the `Listing` of jobs; delete, output parameters, order | IPSJ 36239 p7; IPSJ 114017 (4D-12) p1-2 | none | as before |
+| pattern editor | named only, as a system-menu item | gog-esp `login.com:9-17` | none | as before |

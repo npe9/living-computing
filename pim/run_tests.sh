@@ -174,6 +174,8 @@ python3 -I psi/test_chal.py
 
 echo "=== PSI side: SIMPOS's file manipulator and the Librarian's Execute/Save/Load/Classes/Info, from the system menu (psi/readme/simpos_tools.md) ==="
 python3 -I psi/test_simpos_files.py
+echo "=== PSI side: the Librarian's 5.0 menus, packages and environments (psi/readme/simpos_tools.md §2b) ==="
+python3 -I psi/test_librarian_menus.py
 
 echo "=== PSI side: SIMPOS as a development environment: the apps' sources in the tree, the host disk (two sessions, take-back replay), the edit-recompile loop for CHAL and a stand-in (psi/readme/simpos_disk.md) ==="
 python3 -I psi/test_simpos_disk.py
@@ -210,6 +212,8 @@ echo "=== PSI side: Pmacs's documented features (IPSJ 114007, the CIL manual's c
 python3 -I psi/test_pmacs.py
 echo "=== PSI side: Pmacs's kana-kanji conversion (IPSJ 114007 §4, SKK-JISYO as the dictionary) and its mark drawn (docs/simpos/subsystems/pmacs.md §9 row J, §4.2) ==="
 python3 -I psi/test_pmacs_kanji.py
+echo "=== PSI side: Pmacs's further commands (docs/simpos/subsystems/pmacs.md §9.7) ==="
+python3 -I psi/test_pmacs_commands.py
 echo "=== PSI side: the Pmacs follow-ups: the converted text underlined, the keyboard handler's conversion in every window (PF10, PF0-PF6), pmacs_window set_label_font/2 on the inferior form, the visited buffer flashed (docs/simpos/subsystems/pmacs.md §9.6) ==="
 python3 -I psi/test_pmacs_followups.py
 echo "=== PSI side: the font sweep: no missing-glyph box, the default font's partner, the band's kanji, the committed screens (psi/fonts/README.md) ==="

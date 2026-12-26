@@ -147,6 +147,58 @@ Load (INFERENCE). Tests: `test_simpos_files.py` Librarian
 test_check_screen, test_uncompile_makes_interpretive, test_predicates,
 test_delete; six injections, all caught (its header).
 
+## 2b. The 5.0 menus, packages and environments (2026-12-26)
+
+When `me:librarian.init` exists, the system menu's `librarian` starts the
+Librarian in its SIMPOS 5.0 form: the command menu is read from that file
+(IPSJ 118681 Fig. 2, PRINTED: `menu_list := [(Label, Command), (Label,
+Name, [Item, ...]), ...]`), and the title is Fig. 1's `librarian <n> (
+default: <package> )`. Without the file the 1.5x pane of section 2 runs,
+unchanged. A ready file, Fig. 2's text completed from Fig. 1, is
+`psi/tutorial/librarian.init`. The file's name and place are OURS (the
+paper gives none).
+
+| piece | file |
+|---|---|
+| the menus, questions, pop-ups | `standin/librarian_menus.esp` |
+| package and environment methods of the library_utility | `standin/librarian_package.esp` |
+| Abolish, Forget, Delete resource | `standin/librarian_delete.esp` |
+| the models, each in `LABELS` | `psi/librarian50.py` |
+| test (15) and screens (`--png DIR`) | `psi/test_librarian_menus.py`, `simpos_librarian50_<n>_*.png` |
+| injections (16, all caught) | `tools/injections/librarian_menus.json` |
+
+| command | what it does | grade |
+|---|---|---|
+| Set up; Save state; Check menu item | read the file again; write a new version of it with the default package; list the items and their commands | names PRINTED Fig. 2; meanings INFERENCE |
+| Check, Catalogue, Save, Load, Execute | `Class Name>` / `File Name>` (SCREENSHOT IPSJ 36239 p5), then the held library_utility. Names may be a comma list, files may have `*` (PROSE euod INSTALL:43-50), and `.esp` is added | RECONSTRUCTED-FROM-MANUAL |
+| an empty `Class Name>` | the pop-up `CLASS NAME`: DO IT, EXIT, ALL BUT SELECTED, FROM WHITE BOARD, the package's classes, `x` before those chosen | items SCREENSHOT IPSJ 36239 p5; that an empty answer opens it INFERENCE |
+| Delete, Abolish, Forget, Delete resource | both halves; the object only; the catalogue entry only; the template files | names PRINTED Fig. 2; meanings INFERENCE |
+| Package: Set default package, Define package, Define environment, Delete package, Delete environment, Retrieve | the items of Fig. 1 | names SCREENSHOT; dialogues OURS |
+| Other command: Load package template | `Directory Name>`, then a pop-up with LOAD ALL (PROSE utter INSTALL:40-58). A package that exists gives TM-785 p3's error window and `Really?` ERASE / STOP | RECONSTRUCTED-FROM-MANUAL |
+| Other command: Load one package, Save package template, Save environment, Define public class | PROSE papyrus INSTALL:39-41, cal-esp INSTALL:32-33; cgscmp.com:3-5 | places INFERENCE |
+| Utility, ESP tool | no page shows them open: here the 1.5x commands the 5.0 top menu lacks, Save changed classes, and the inheritance and reference relations of IPSJ 118681 §2 | INFERENCE |
+
+A command file run by Execute now does what gog-esp's `cgscmp.com` asks:
+make_environment, save_environment, make_package, save_package,
+use_package, fxds and save_all_classes (they were ignored in silence, as
+the held command/2 ignores an unknown item). The `.ptf` and `.env` files
+written are OURS text forms, not SIMPOS's compiled ones, so a held `.ptf`
+is not read by them.
+
+A class name with no package is now looked up in the default package
+first when several packages hold it (librarian.md §1.4, rule 1), and then
+among the public classes of the packages the environment inherits (rule
+2). Before, two classes of one name were refused.
+
+FINDING (kl0 semantics, not changed here): the held save/2, given several
+classes, saves the later ones again and again. It is a failure-driven loop
+(ds_bep.esp:2072-2081) over display_response_time/6, which both
+library_utility (:3341-3345) and its nature librarian_read_term (:2485)
+define, each `:- !`. On kl0 the two primaries are alternatives, and the
+first one's cut does not drop the second. SIMPOS ran this code, so either
+a cut there covered the inherited primaries or the 6.1 file differed. The
+stand-ins send one class a call.
+
 ## 3. Shared files touched
 
 - `psi/apps_simpos.py`: two lines at the end of `install()` import

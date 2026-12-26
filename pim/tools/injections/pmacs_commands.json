@@ -1,0 +1,204 @@
+{
+ "about": "docs/simpos/subsystems/pmacs.md §9.7 (Pmacs's further commands, 2026-12-26): bugs planted in psi/standin/as_pmacs_commands.esp, each run against the cases that type the command; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_pmacs_commands.py"
+ ],
+ "injections": [
+  {
+   "name": "open_line_point_moves",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": ":insert_code(B, 10), :move_to(B, P);",
+   "new": ":insert_code(B, 10);",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_open_line"
+   ],
+   "expect": [
+    "test_open_line"
+   ]
+  },
+  {
+   "name": "transpose_wrong_order",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "[Two, Mid, One], S)",
+   "new": "[One, Mid, Two], S)",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_transpose_characters,test_transpose_lines,test_transpose_sexps,test_transpose_words"
+   ],
+   "expect": [
+    "test_transpose_characters",
+    "test_transpose_lines",
+    "test_transpose_sexps",
+    "test_transpose_words"
+   ]
+  },
+  {
+   "name": "quoted_control_code_in",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": ":message(E, \"\"), has_glyph(X),",
+   "new": ":message(E, \"\"),",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_quoted_insert"
+   ],
+   "expect": [
+    "test_quoted_insert"
+   ]
+  },
+  {
+   "name": "kill_append_order",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "joined(_, Old, New, S) :- :append(#string, [Old, New], S);",
+   "new": "joined(_, Old, New, S) :- :append(#string, [New, Old], S);",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_append_next_kill"
+   ],
+   "expect": [
+    "test_append_next_kill"
+   ]
+  },
+  {
+   "name": "append_flag_kept",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "E!append_kill == 1, !, E!append_kill := 0,",
+   "new": "E!append_kill == 1, !,",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_append_next_kill"
+   ],
+   "expect": [
+    "test_append_next_kill"
+   ]
+  },
+  {
+   "name": "yank_pop_not_rotated",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "appended([Next | R], [Top], Ys1)",
+   "new": "appended([Top, Next | R], [], Ys1)",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_yank_pop"
+   ],
+   "expect": [
+    "test_yank_pop"
+   ]
+  },
+  {
+   "name": "first_term_of_the_line",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "S < P, !,\n        later_term(B, P, S, T);",
+   "new": "S < P, !,\n        :move_to(B, S);",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_terms"
+   ],
+   "expect": [
+    "test_terms"
+   ]
+  },
+  {
+   "name": "enclosing_ignores_depth",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "enclosing(Cs, I - 1, D + 1, S);",
+   "new": "enclosing(Cs, I - 1, D, S);",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_lists"
+   ],
+   "expect": [
+    "test_lists"
+   ]
+  },
+  {
+   "name": "query_no_replaces",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "answered(X, no, ask) :- no_key(X), !;",
+   "new": "answered(X, yes, ask) :- no_key(X), !;",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_query_replace"
+   ],
+   "expect": [
+    "test_query_replace"
+   ]
+  },
+  {
+   "name": "replace_from_start",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "at(E, B, P), writable(E, B),\n        replaced(E, B, P, Old, New, all, 0, N)",
+   "new": "at(E, B, _), writable(E, B),\n        replaced(E, B, 0, Old, New, all, 0, N)",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_replace_string"
+   ],
+   "expect": [
+    "test_replace_string"
+   ]
+  },
+  {
+   "name": "killed_buffer_stays",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "freeze(Rest, RestF), H!pool := RestF,",
+   "new": "freeze(Rest, RestF),",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_switch_and_kill_buffer"
+   ],
+   "expect": [
+    "test_switch_and_kill_buffer"
+   ]
+  },
+  {
+   "name": "revert_without_asking",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "        equal_string(A, \"yes\"),\n        :load_file",
+   "new": "        :load_file",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_revert_buffer"
+   ],
+   "expect": [
+    "test_revert_buffer"
+   ]
+  },
+  {
+   "name": "read_only_ignored",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "writable(E, B) :- B!read_only == on, !,",
+   "new": "writable(E, B) :- B!read_only == never, !,",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_find_file_read_only,test_read_only_kept"
+   ],
+   "expect": [
+    "test_find_file_read_only",
+    "test_read_only_kept"
+   ]
+  },
+  {
+   "name": "delete_other_view",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "W = E!window, :exchange_window(W), :unsplit(W);",
+   "new": "W = E!window, :unsplit(W);",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_delete_window"
+   ],
+   "expect": [
+    "test_delete_window"
+   ]
+  },
+  {
+   "name": "argument_times_one_less",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "times(I, N, Keys) :- dispatched(I, Keys), times(I, N - 1, Keys);",
+   "new": "times(I, N, Keys) :- N > 1, dispatched(I, Keys), times(I, N - 1, Keys);\ntimes(_, _, _);",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_universal_argument"
+   ],
+   "expect": [
+    "test_universal_argument"
+   ]
+  },
+  {
+   "name": "blank_lines_all_gone",
+   "file": "psi/standin/as_pmacs_commands.esp",
+   "old": "one_left(B, _, _, S0, E0) :- gone(B, S0, E0)",
+   "new": "one_left(B, _, _, S0, E0) :- gone(B, S0, E0 + 1)",
+   "tests": [
+    "psi/test_pmacs_commands.py::test_delete_blank_lines"
+   ],
+   "expect": [
+    "test_delete_blank_lines"
+   ]
+  }
+ ]
+}
