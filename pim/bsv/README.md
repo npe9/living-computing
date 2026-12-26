@@ -623,6 +623,19 @@ then the prompt, on both models; the FEP emulator serves the same
 (`PimmFepEmu.bsv`, a card entry flagged a directory), checked by the
 "direct kernel" tape's section 12 (`run_fepemu.sh`).
 
+Windows (2026-12-25, `../docs/native_full_support.md` rows 10 and 33):
+`ref/pimm/fep.py` serves the whole window device (`Fep.window_request`),
+and `PimmFepEmu.bsv` follows: a record per window (`WinRec`: num, mouse
+step, title, font, buffer name, place, size), the gets 131 133 146 125
+122, the sets 113 145 144 123 140 121, 102 create_with_buffer, 103
+get_max_size, and 120/124, which fep.py answered since 2026-11-30 and
+the emulator had not. The direct kernel tape's section 10c, a
+many-windows section and 22 error probes check it; the one probe that
+had been an error, 131 on a window, now asks 150. Its limits (a string
+over 64 bytes, a place or size set as strings: refused at the get) and
+what is still missing (114 ungetb, the pmeter's 601) are in its header;
+the injections in `PimmFepEmuTb.bsv`'s.
+
 (2026-11-25) compile_missing typed `sample1` until the home directory
 served the primer's `sample1.kl1` (`longrun_ipl.HOME_FILES`, 221 and
 222 in `fep.py`); it now types `sample2`, which the home lacks, the

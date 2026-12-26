@@ -667,6 +667,8 @@ def direct_login_sections(std):
         [window(28), sd(28, 120, 1)],
         [window(28), sd(28, fepm.GETL), sd(28, 131)],            # held
         [window(28), sd(28, fepm.GETL), sd(28, 145)],
+        [window(28), sd(28, fepm.GETL), sd(28, 125)],            # added when an injection
+        [window(28), sd(28, fepm.GETL), sd(28, 122)],            # went unnoticed (held 125)
         [sd(28, 131)],                                           # not a window
         [sd(28, 113)],
         [window(28), sd(28, fepm.CLOSE), sd(28, 125)],           # closed

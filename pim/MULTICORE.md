@@ -655,7 +655,9 @@ stream (OURS, `ref/native/windows.py`; the PSI's screen is not here):
 - `%window` lists the windows; `%window 3` (or `%window out`, its title)
   draws window 3 as a frame of its size and sends what you type, and
   Control-C, to it; `%window 0` goes back to the first window that waits
-  for a line. A line typed for a window that does not wait is not sent.
+  for a line. A line typed for a window that does not wait is not sent;
+  this includes a password or `Really(yes/no)?` prompt, which comes on a
+  window of its own that `%window` does not list: type `%window 0` first.
 
 Try `cat <= file("my.kl1") => window("out")` at `Shell>>`, and at the
 Listener `monitor_and_fork(S, f), G.` with a goal `G` that binds `S`: the
@@ -676,7 +678,7 @@ e-iores.tex, e-ioctrl.tex; OBSERVED io1-io5, wm_*, fm_*, dm_*):
 | timer | `get_date_time` (today: `R ={46013,7049136,"24-Dec-2026","01:57:29"}` from `clk:now(R)`), `get_count`, `where`, `get_time_unit`, `set_time_unit`, `on_after` and `on_at` (they take real time: `on_after(3000, _)` wakes after 3 s), `reset/1`; `timer_utility:*` (`get_date_string`, `get_time_string`). See "The clock" below | |
 | file | `open(F, read(R))`, `pathname`, `attributes`, `getb`, `end_of_file`, `prompt`, `ungetb`; `abnormal` for a missing file; open for write and append, `unload:do` (since 2026-12-23, pg1 in `docs/shell_probe_2026-12-23_rows5-6/`) | |
 | directory | `listing("*.*", L)`, and since 2026-12-23 `pathname` (`normal("PSI::>sys>user>pmpsi")`), `listing("*.kl1")`, `delete`, `undelete`, `deleted`, `purge`, `expunge`, `make_directory` (io1_dirpath, dm_* there) | |
-| window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter`; since 2026-12-25 `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `set_position(mouse)`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name`, and the request device's `get_max_size` (winmsg in `docs/shell_probe_2026-12-25_rows10-33/`) | |
+| window | `create`, `activate`, `set_title`, `putb`, `flush`, `deactivate`, `show`, `set_position(at(X,Y))`, `reshape`, `set_font`, `prompt`; `buffer:interaction_filter`; since 2026-12-25 `beep`, `clear`, `hide`, `select_buffer`, `set_size`, `set_position(mouse)`, `get_title`, `get_char_size`, `get_position`, `get_font`, `get_buffer_name`, and the request device's `get_max_size` (winmsg in `docs/shell_probe_2026-12-25_rows10-33/`; the Bluespec FEP emulator gives the same answers, `bsv/run_fepemu.sh`) | |
 | string I/O | | `create` of an ESP class (`create_string_io`; two tried, io2 and lg): the manual's answer for a missing class is `abnormal` |
 
 For how a window shows see "Windows". The pure-KL1

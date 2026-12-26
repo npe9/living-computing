@@ -157,6 +157,33 @@
 //                                          408 409
 // Nothing injected passed unnoticed.
 //
+// Observed fault injections, 2026-12-25, the window device (fep.py's
+// Fep.window_request, native_full_support rows 10 and 33; record_fep.py
+// direct_kernel section 10c, the many-windows section and the error
+// probes after them), each planted in PimmFepEmu.bsv in place, built
+// into build_inj, run on the file bench (F) alone, then the file put
+// back from a copy and `cmp` equal; every other tape PASS in each:
+//   "*window N*" digits one too high      direct_kernel 390 460 474 592
+//   leading zeros kept in N               direct_kernel 390 460 474 592
+//   the mouse step wraps at 420           direct_kernel 596 only (the
+//                                          18th window's place)
+//   121 tests for a string before c < 1   direct_kernel 429-434
+//   a place or size answered B, A         direct_kernel 394 406 408 412
+//                                          416 420
+//   get_max_size takes X up to 1270       direct_kernel 499 only
+//   get_max_size's long form reads X at   direct_kernel 495 only
+//     the short form's place
+//   124 not served (its length wrong)     direct_kernel 413-418 (refused,
+//                                          then every one after)
+//   130 stored as the font                direct_kernel 398 464 467 510
+//   127 with six arguments kept           direct_kernel 412 only
+//   an integer title or font kept as ""   direct_kernel 402 446 464 467
+//                                          510
+//   get_position served on a held window  NOT caught at first (no probe
+//                                          asked it); with the probes
+//                                          added, direct_kernel 621 only
+// Nothing injected passed unnoticed but that one, now caught.
+//
 // (Of 2026-11-24:) The four characters added to
 // unjisChar (" ( ) =) cannot be seen on a tape: no name compared holds
 // them, and a typed line reaches the emulator as card bytes.
