@@ -1412,13 +1412,16 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
       // F5 pipeline third step (f5_pipeline.md row 21): a free run's eop
       // word (JMPF kind 4) takes the S stage's set-up for the next
       // instruction when the bench's end would have taken it: the next
-      // address (routine_check.held_npc, as the bench's run rule: R04 after
-      // this word, one past it if this word wrote R04) is the bundle's, the
+      // address (routine_check.held_npc on R04) is the bundle's, the
       // word writes nothing R / S read nor the bundle's cells (the S stage's
       // track, for this cycle's writes), reads no memory (its answer would
       // land after the set-up: kept the bench's), and leaves the micro stack
       // empty.  Then F fetches the next entry in this cycle and E runs it the
-      // next (M92 p. 428), the set-up loaded over this word's writes (doChain)
+      // next (M92 p. 428), the set-up loaded over this word's writes (doChain).
+      // F5 timing (ref/pu/readme/f5_timing.md, F1): the next address from R04
+      // before this word, a register, not from the ALU's R04 after it: an
+      // eop word that writes R04 takes no offer (it ends, endNow), so the
+      // decision does not wait on E's result (no cycle lost on 0-1,000,000)
       Bool eop = free && !isValid(r.nxt);
       Bool ch = False;
       Bit#(16) fa = validValue(r.nxt);                  // F's address this cycle
@@ -1428,9 +1431,9 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
       Bool stkOk = res.drop || sp == 0;
       if (eop) begin
         if (offerW.wget matches tagged Valid .ofr &&& ofr.why == 0) begin
-          Bool inSeq = r04 == pv('h26, ofr.cur + 1);
-          Bit#(32) npc = inSeq ? ofr.cur + 1 : wr4 ? r04.v - 1 : r04.v;
-          Bool npcOk = (inSeq || r04.k == KVal) && npc == ofr.npc;
+          Bool inSeq = rr[4] == pv('h26, ofr.cur + 1);
+          Bit#(32) npc = inSeq ? ofr.cur + 1 : rr[4].v;
+          Bool npcOk = !wr4 && (inSeq || rr[4].k == KVal) && npc == ofr.npc;
           Bool hit = (am & ofr.wA) != 0 || (rm & ofr.wR) != 0;
           if (q.memw matches tagged Valid {.wa, .*}) begin
             for (Integer i = 0; i < 4; i = i + 1)

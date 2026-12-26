@@ -80,7 +80,7 @@ placement estimate, seeds 1-4 (mean). ns / µinstr = cycles / mean Fmax.
 | 011ed0fb | pipeline 1: D/A/R/S/E, E a word a cycle | 2.456 | 51,909 | 10,332 | 117 | 30.7 / 21 | 33.2 / 21 | 24.7 / 22 | 10.39, 10.46, 10.18, 10.59 (10.41) | 12.11, 12.86, 12.31, 12.19 (12.37) | 236 | 199 |
 | 5ce79a0c | pipeline 2: R / S overlap E, the interlock | 2.169 | 53,817 | 11,304 | 118 | 36.0 / 33 | 33.4 / 20 | 21.2 / 20 | 10.39, 9.93, 10.31, 10.47 (10.28) | 13.18, 13.04, 13.20, 12.56 (13.00) | 211 | 167 |
 | 091af5ee | pipeline 3: the eop word takes S's set-up | 2.087 | 56,835 | 12,136 | 118 | 31.6 / 28 | 42.8 / 27 | 34.2 / 30 | 10.33, 9.66, 8.83, 10.11 (9.73) | 8.96, 8.12, 8.32, 8.33 (8.43) | 214 | 248 |
-| F1 (below) | step 3 with the take decided without E's ALU result | 2.087 (equal on 0-1,000,000) | 58,801 | 12,137 | 118 | 27.2 / 20 | 36.2 / 22 | 26.5 / 25 | 9.38, 10.05, 9.34, 9.52 (9.57) | 10.46, 11.29, 11.49, 11.59 (11.21) | 218 | 186 |
+| F1 (below) | step 3 with the take decided without E's ALU result | 2.087 (the whole boot equal to the cycle) | 58,801 | 12,137 | 118 | 27.2 / 20 | 36.2 / 22 | 26.5 / 25 | 9.38, 10.05, 9.34, 9.52 (9.57) | 10.46, 11.29, 11.49, 11.59 (11.21) | 218 | 186 |
 
 (DP16KD: the WCS 112-114, the decode entries 2, stags 2, anext 1. The
 real PIM/m: one microinstruction in 65 ns.)
@@ -243,16 +243,24 @@ Bool npcOk = !wr4 && (inSeq || rr[4].k == KVal) && npc == ofr.npc;
 ```
 
 When the eop word does not write R04 this is the old test exactly (R04
-after the word is R04 before it). Results (measured on the scratch build
-before it went into the PU; the commit that applies it records its own
-checks):
+after the word is R04 before it). Applied in the PU (the commit after the
+flow's); checks on it:
 
-- **Cycles:** none lost on the first million instructions
-  (`run_pu_machine.sh --counted --to 1000000`, both builds): 11,877,729
-  Bluesim cycles, 85,167 eop words took the offer, 72,792 another next
-  address, equal count for count. No chained eop word there wrote R04: an
+- **Cycles: none lost.** The counted whole boot (`run_pu_machine.sh
+  --counted --check`): PASS at all 229 checkpoints and the stop (200,226,415
+  instructions, Shell>>), 2,284,001,637 Bluesim cycles, the same as step 3
+  to the cycle, and every pipeline count the same (16,467,411 eop words took
+  the offer, 13,115,538 another next address, 10,243,634 a write R / S
+  read). So no eop word in the boot that wrote R04 ever took the offer: an
   eop word that writes R04 is a jump, whose target is not the bundle D
-  fetched at pc + 1 (INFERENCE).
+  fetched at pc + 1 (INFERENCE from the counts). The bounded check's pins
+  (`CU_BOUNDED`, first and last stretch) unchanged.
+- **Injections.** New `pipe_eop_wr4_taken` (the `!wr4` dropped: the
+  decision on R04 before a word that writes R04): caught, stretch 0
+  (instruction 2839). `npc_end_word_off` now edits the two places the rule
+  is left (the bench's run rule and `endNow`): caught, stretch 0
+  (instruction 1914), as before. The whole injection table (`f5_inject.py --jobs 4`): 86 of 86
+  as expected. `run_pu_lockstep.sh`: PASS (23 runs).
 - **Depth:** no stops 34.2 -> 26.5 (-23%), abc 42.8 -> 36.2 (-15%), abc9
   31.6 -> 27.2 (-14%); the fetch address (E -> F) 31.7 -> 23.5, E -> R / S
   34.2 -> 25.1, E -> bench 33.7 -> 24.8.
