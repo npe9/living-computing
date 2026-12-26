@@ -952,7 +952,9 @@ pimos_window_editor NAME/N`), and what `fep.py` does:
 The forms of the requests and replies are HELD-SOURCE
 (`bios/fep_module/win_dvc.kl1`, §2.6). Checked by
 `ref/pimm/test_fep_windows.py` and, with PIMOS,
-`ref/native/shell_check.py` cases `windows` and `winmsg`.
+`ref/native/shell_check.py` cases `windows` and `winmsg`. The Bluespec
+FEP emulator (`bsv/PimmFepEmu.bsv`) does not serve the rows it did not
+serve before: 143, 126 and 127 it answers, the others here it refuses.
 
 ### 6.9 The login dialogue on the PSI's screen
 

@@ -1,5 +1,5 @@
 # direct kernel: recorded by ref/pimm/record_fep.py (OURS); the commands only
-# 2026-11-24: fep.py answers 60 on the append-opened file, the string-I/O window pimos_standard_io_window and {-1, 80}; their sections added, the close on an appending device out of the errors
+# 2026-11-24: fep.py answers 60 on the append-opened file, the string-I/O window pimos_standard_io_window and {-1, 80}; their sections added, the close on an appending device out of the errors; 2026-12-26: the refused window call is 128, not 131 (fep.py serves it)
 part direct_kernel
 files pimos:
 script login getl=dir login getl=x
@@ -366,7 +366,7 @@ cmd 7 0 1 40 0a00000028 0000001c000000000000006800000003000000000000000a00000000
 cmd 7 0 1 24 0a00000018 0000001c000000000000006f00000001ffffffff00000005
 config getb_unit=1 getb_bytes=0 lag=0 max_buffer=16000
 cmd 7 0 1 40 0a00000028 0000001c000000000000006800000003000000000000000a000000002370236d2370237323690000
-cmd 7 0 1 16 0a00000010 0000001c000000000000008300000000
+cmd 7 0 1 16 0a00000010 0000001c000000000000008000000000
 config getb_unit=1 getb_bytes=0 lag=0 max_buffer=16000
 cmd 7 0 1 40 0a00000028 0000001c000000000000006800000003000000000000000a000000002370236d2370237323690000
 cmd 7 0 1 16 0a00000010 0000001c000000000000006e00000000

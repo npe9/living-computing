@@ -563,7 +563,9 @@ def direct_login_sections(std):
         [window(28), window(28)],
         [window(28), sd(28, fepm.PUTB)],                         # putb, no text
         [window(28), sd(28, fepm.PUTB, 5)],                      # an integer text
-        [window(28), sd(28, 131)],                               # a call fep.py does not answer
+        # no window call at all (pimos.vmac has none with this number; it
+        # was 131, get_title, until fep.py served that, 2026-12-25)
+        [window(28), sd(28, 128)],
         [window(28), sd(28, fepm.GETL), sd(28, fepm.GETL)],      # held
         [window(28), sd(28, fepm.GETL), sd(28, fepm.PUTB, b'')],
         [window(28), sd(28, fepm.CLOSE, 0)],
@@ -778,7 +780,8 @@ NOTES = {
     'small buffer': 'Re-recorded 2026-11-24: the clock (ticks) lines added; the commands as before',
     'direct kernel': '2026-11-24: fep.py answers 60 on the append-opened file, the '
                      'string-I/O window pimos_standard_io_window and {-1, 80}; their '
-                     'sections added, the close on an appending device out of the errors',
+                     'sections added, the close on an appending device out of the errors; '
+                     '2026-12-26: the refused window call is 128, not 131 (fep.py serves it)',
     'kernel': 'Re-recorded 2026-11-24 after the merger change (the merger acts at '
               'unification, docs/pimm_semantics.md merge: the conversation moves), and '
               'to PIMOS END: --kernel PKL --type shutdown --type yes; and again with '

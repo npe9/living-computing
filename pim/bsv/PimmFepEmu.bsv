@@ -37,7 +37,9 @@
 //   HELD, answered by the event as a window's getl; 60 on the
 //   append-opened file (the syslog's, at PIMOS's end): [1]; {-1, 80}
 //   (terminate): no reply (fep.py notes Fep.terminated; nothing is kept
-//   here).  Nothing else fep.py answers is missing here: any other io on
+//   here).  Missing here, of what fep.py answers: the window calls 102,
+//   103, 113, 120-125, 131, 133, 140, 144-146 and ungetb 114 (fep.py
+//   Fep.window_request; refused, why 7), and fep_fs.py's.  Any other io on
 //   the window, or 80 on another device, is refused as fep.py raises.  The files of pimos: are
 //   whatever the card holds under those names (mkfepcard.py --held puts
 //   the held object directory there, as longrun_ipl.kernel_file serves
