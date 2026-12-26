@@ -36,28 +36,27 @@ click; the menu's place; the echo window's 400 x 190 dots shown as
 36 x 13 characters of an 11 x 14 cell; both windows gone when the device
 closes; `:trace_string_io` does nothing.
 
-## The Bluespec FEP emulator: a change still to make
+## The Bluespec FEP emulator (done at the merge, 2026-12-26)
 
-There is no `bsc` in the sandbox this was made in, so
-`bsv/PimmFepEmu.bsv` is NOT changed. `ref/pimm/record_fep.py` and
-`fep_tapes/direct_kernel.tape` follow fep.py, so **`bsv/run_fepemu.sh`
-is expected to fail on `direct_kernel` until this is done**: at the first
-601 of an unknown name the emulator refuses (why 7) where the tape has
-`{Id, 5}`. The change:
+The cloud sandbox this was made in had no `bsc`, so the branch left
+`bsv/PimmFepEmu.bsv` unchanged and `bsv/run_fepemu.sh` failed on
+`direct_kernel` (observed at the merge: commands 381-386, the first 601
+of an unknown name refused why 7 where the tape has `{Id, 5}`, then why
+10). The change was made when the branch was merged:
 
-1. In the `create_string_io` branch (`mcmd == reqCreateStrIo`), split
-   the refusal: an integer name stays `perr <= whyRequest`; a string
-   that matches none of `nm[0]`, `nm[1]`, `nm[2]`, `nm[5]` is answered
-   `queue(plain(pdev, stAbnormal))`, with no `setDev` (`local` and
-   `tcpip`, `nm[3]` and `nm[4]`, are no classes, so they too are 5).
+1. In the `create_string_io` branch an integer name stays
+   `perr <= whyRequest`; a string that names none of `nm[0]`, `nm[1]`,
+   `nm[2]`, `nm[5]` is answered `queue(plain(pdev, stAbnormal))`, with
+   no `setDev` (`local` and `tcpip`, `nm[3]` and `nm[4]`, are no
+   classes, so they too are 5).
 2. fep.py serves two names the emulator does not have,
    `paragraph##performance_meter` and
-   `my_device_package##string_io_example`. With step 1 alone they would
-   be answered 5, which is not fep.py's answer. To keep them refused as
-   a limit of the emulator (`whyLimit`), add both to `nameOf` (`NNames`
-   6 to 8), to the `while` condition in `names`, and add `#` (JIS 21 74)
-   to `unjisChar`, which does not decode it now.
-3. The header comment: 601 of another name, and the example class under
-   STILL MISSING.
+   `my_device_package##string_io_example`; they are `nameOf` 6 and 7
+   (`NNames` 6 to 8, both in the `while` of `names`, `#` (JIS 21 74)
+   added to `unjisChar`) and stay refused as a limit of the emulator
+   (`whyLimit`), not answered 5.
+3. The header comment says both.
 
 Neither name of step 2 is on a tape, so the tapes check step 1 only.
+`bsv/run_fepemu.sh` after the change: PASS (9 tapes, on the three
+builds).
