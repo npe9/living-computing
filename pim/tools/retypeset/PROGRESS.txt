@@ -137,6 +137,8 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             （2個）. Cover date corrected to "May. 1990" (three OCR engines; full stop on the print). Figs 1-6 + Table 1
             redrawn (Fig 2 from src/gen/fig2.py; Figs 3-6/Table 1 by a figure agent, generators in src/figgen/).
             bandcheck 437/447 + 10 allowed (each read on crops), textcheck 0 NEW (baseline reviewed), ocrvote 0 (23 allow
-            rows read on crops), figcheck 117 baseline 0 NEW, arrowcheck 50 heads 0 NOHEAD. Planted on a copy: 2 kana
+            rows read on crops), figcheck 118 baseline 0 NEW, arrowcheck 50 heads 0 NOHEAD. Planted on a copy: 2 kana
             (justified, natural) + 2 digits (body, reference): textcheck 4/4 at the planted line, ocrvote 3/4, rtcheck
-            and bandcheck 0/4.
+            and bandcheck 0/4. Every Table 1 and Fig 6 number read on 600 dpi crops. Open for the owner: Fig 3's
+            collectable box drawn as one heavy rule (legend may show two nested frames) and the direction of Fig 4's
+            connector marks: neither is settled at 96 ppi.
