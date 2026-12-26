@@ -2935,6 +2935,87 @@ first runs are separate fields, so crePROC can move only the first runs.
 | `chg_save74_wrong` | after each held save, PCB word 74 of the leaving process overwritten with 0x55 | caught: Diff at the first resume (context 1): the restore loaded R07 (0, 85), the saved R0e is 7; the line reads resumes 0 of 1 (85/7) |
 | `chg_pcb74_wrong` | a new process's word 74 laid as R0e + 1 | caught: Diff at the first switch: R07 (0, 1), the saved R0e is 0; first runs 0 of 1 (1/0) |
 
+### iniPROC at the first runs, crePROC read (decision F6-32; `kl0_chg.ini_first`, `kl0_chg.py --ini`)
+
+**What the held words do** (MEASURED, `kl0_chg.py --ini`, pinned after
+the chgPROC census):
+
+- blt 97 iniPROC (decode entry 197, 1888 -> 4664) and blt 98 crePROC
+  (198, 1889 -> 4630) have INTE?'s S stage (`_one`): the decode entries
+  equal entry 101 in every routing field, and a non-integer N takes the
+  |4 entries 188c / 188d, then 188f -> 682c (W10 2, W11 1). INFERENCE
+  (the twin); `kl0_count._ini_s`.
+- iniPROC N, Code: Code must carry tag 0c (CODE; 4666 -> 46f2-46f4, any
+  other tag takes code 2); the PCB at [5] + N << 8 must be made (word 0
+  bit 29; clear: exception at 4725, W10 0x18, chgPROC's 462a code). It
+  then writes PCB words 60-80, bf and e0-e7 (95 microcycles, 74
+  distinct words) and ends (no jump: the next instruction):
+  60 R10 {06, c000000c}, 61 R11 {1c, 400}, 62 R12 {06, c0000000}, 63 R13
+  {06, a0000020}, 64 R14 {34, 1}, 67 R17 {06, e0000000}, 70 {1c, Code},
+  7c (sw) 10, e0-e7 the eight areas' bases {06, 80000000}, {06,
+  90000000}, ... {06, f0000000} (e2 a0000020, e4 c000000c as R02 / R1d),
+  every other word 0. These are the KL0 boot's constants (0410-0430) that
+  `Lock.enter` already gave a new context. 467e-4680: with W1b's tag 00
+  it ends; otherwise it writes a hook {0a, R06} at [W1b]. W1b is written
+  by crePROC (4702); crePROC is not run, so the boot seeds W1b {00, 0}
+  (OURS).
+- crePROC N, Code, Vector: N above [2b] or a made PCB (word 0 bit 29)
+  take code 1 (4640); PCB words f8-ff must all be negative (4639 / 4640
+  otherwise). Its own error exit 4714-471c rewrites e8-f7 := 0 and
+  f8-ff := ffffffff: that is the held free image, laid by the census.
+  At 4642-4646 it reads a WCS word: 4642 is a JMPF 1 EM 7fff (S9) word
+  (load_jr 7ff9 by ref/pu's console reading) and 4643 / 4645 read
+  special registers wcs3 / wcs2 with EM3 c, which ref/pu reads as `goto
+  JR + N` (to 06b9). The value is a firmware variable no held source
+  gives. Then Vector (tag 17, a stack vector) is walked from 46fb: its
+  words are used as addresses (4700-4713, eight entries into f8-ff,
+  W1b, W1c, W1d): the process's page map, which kl0_count does not
+  model (one memory per process, OURS). **So crePROC is not run on the
+  boot**: the census pins where it stops (4642, S9 special form
+  UNKNOWN, after 31 microcycles), and the arms. Owner question 1 below.
+
+**At the boot's five first runs** the harness still lays the PCB from
+`Lock.enter`'s registers (the hand image, as before), then lays a PCB that
+is only made (zeros, word 0 bit 29, the live low words), runs the held
+iniPROC on it as a cell of OURS (N and Code in A1e / A1f, Code = the
+address `Lock.enter` gives the process: OURS registers), and compares
+every word it wrote with the hand image. Pinned (`kl0_count --check`):
+
+    iniPROC at first runs: 5, 475 held words, 74 distinct; PCB words it writes equal to the hand image 27 (60 62 63 64 65 66 68 69 6a 6b 6c 6d 6e 6f 70 72 73 74 75 7d 7e 7f 80 bf e2 e4 e6), differ 2 (61 71) [61={1c,400}/{1c,30002900} 71={00,0}/{00,a0000020}], held only 6 (67 7c e1 e3 e5 e7), live low words 7; laid by hand still 2 (40 41)
+
+- **Equal (27):** R10, R12, R13, R14, word 70 (the start address), R1a,
+  word 74 (R0e), W1d, e2 / e4 / e6 (R02 / R1d / R1f) and the zero words.
+  So the registers the harness took from the boot words are the ones the
+  held iniPROC lays.
+- **Differ (2), the hand image kept (OURS):** word 61, R11, the
+  continuation: iniPROC gives {1c, 400}, a code address of the held
+  firmware's (what a process returns to when its goal ends: INFERENCE),
+  where the harness has its HALT stub (30002900), which kl0_count needs
+  to end a process. Word 71, R01: iniPROC 0, the harness a0000020 (the
+  global stack, `Lock.enter`'s R01). FINDING 12: R01's start value;
+  owner question 2.
+- **Held only (6), iniPROC's kept:** R17 {06, e0000000}, sw (7c) 10, and
+  the bases of areas 1, 3, 5, 7. The restore loads them; no context
+  compares them (the model has no R17), so the boot does not move.
+- **Live low words (7)** (0-7 of them written by iniPROC are laid again
+  from the live low memory, decision F6-30), and **laid by hand still
+  (2):** A0, A1, the process's arguments, which neither built-in writes
+  (a kernel's set_pcb/3 would: not held, OURS).
+
+The boot itself does not move (71,564 instructions, all equal; 7
+switches; 0 stores refused): the comparison is the new evidence. Python
+models stay 649 (no model was a PCB layer).
+
+| Injection | What it breaks | Outcome (OBSERVED, `--inject`, 2026-12-26) |
+|---|---|---|
+| `kernel_ini_off` | iniPROC not run | caught: the first-runs line reads 0 |
+| `ini_sblt_off` | no S stage for blt 97 / 98 | caught: Gap at the first switch (boot 3,446 instructions); census lines Gap |
+| `ini_sblt_no4` | stFRST's `_vec1` (no \|4 entry) | caught: only the arms line (an atom N runs on: 97 ends at 467f, 98 reaches 4642); the boot's N are all integers |
+| `ini_code_off` | Code one past the process's address | caught: word 70 moves to differ ({1c, 24000064} / {1c, 24000063}) |
+| `ini_w1b_off` | W1b not seeded | caught: Gap at 467f, the end tests a STALE W1b (boot 3,446) |
+| `ini_tag_46ab` | 46ab stamps 07 (R13's word) | caught: word 63 differs ({07, a0000020}); census write line |
+| `ini_store_46ac` | 46ac neither writes nor steps | caught: 63, 64, 70 differ, the later words one lower; census line |
+
 ## INFERENCE list
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and

@@ -307,7 +307,11 @@ class _Word(object):
 # not stepped is 'nwobj_top_restored', in Lock.made: 23a8's destination
 # field also names the count 23cb-23d1 loops on, so a field change there
 # loops instead.)
-WORD_INJ = {'nwobj_tag_0e': (0x23a4, 'EM1', 0x0e), 'nwobj_header_kept': (0x23ac, 'CCF', 0), 'nwobj_stamp_26': (0x23a3, 'EM1', 0x26)}
+WORD_INJ = {'nwobj_tag_0e': (0x23a4, 'EM1', 0x0e), 'nwobj_header_kept': (0x23ac, 'CCF', 0), 'nwobj_stamp_26': (0x23a3, 'EM1', 0x26),
+            # F6 sixteenth, iniPROC: 46ab stamps R13's word (PCB 63) 07, not 06;
+            # 46ac (R14's word, PCB 64) neither writes nor steps MAR1, so the
+            # words after it land one lower
+            'ini_tag_46ab': (0x46ab, 'EM1', 0x07), 'ini_store_46ac': (0x46ac, 'CCF', 0)}
 
 
 class CPU(K0.KL0PU):
@@ -882,6 +886,25 @@ def _chg_s(pu, nc, a, b, c, start, col):
 S_BLT[0x99] = _chg_s
 
 
+# F6 sixteenth: iniPROC (blt 97) and crePROC (blt 98) have INTE?'s S stage
+# (_one: MDR1 := A[a] dereferenced, the |4 entry unless an integer): decode
+# entries 197 / 198 equal 101 in every routing field (ACF 5, DFF 0, ODPF 0,
+# OS1F 0, OS2F 0, ODSF 0, TDPF 0, EMO1 0, EMO2 0; `sysidat.py --row 197`),
+# their |4 entries 188c / 188d take exception 682c with code 2, argument 1
+# (MEASURED, kl0_chg.py --ini), and the start words 1888 / 1889 read MDR1
+# (W10 := MDR1).  INFERENCE (the twin); injections 'ini_sblt_off',
+# 'ini_sblt_no4' (stFRST's _vec1: no |4 entry).
+def _ini_s(pu, nc, a, b, c, start, col):
+    if 'ini_sblt_off' in INJ:
+        raise Gap('no S-stage form')
+    if 'ini_sblt_no4' in INJ:
+        return _vec1(pu, nc, a, b, c, start, col)     # injection: no |4 entry for a non-integer
+    return _one(pu, nc, a, b, c, start, col)
+
+
+S_BLT[0x97] = S_BLT[0x98] = _ini_s
+
+
 # --------------------------------------------------------------------------
 class Regs(dict):
     """The argument registers: one never set reads as an unknown word (the
@@ -940,6 +963,10 @@ class Lock(object):
         self.chg_upcs = set()
         self.chg_pending = None
         self.chg_r07 = []           # F6 sixteenth: (first run?, R07 loaded, the saved R0e) per switch
+        self.ini = self.ini_words = 0   # F6 sixteenth: iniPROC at first runs (kl0_chg.ini_first)
+        self.ini_upcs = set()
+        self.ini_cmp = collections.defaultdict(set)
+        self.ini_diff = {}
 
     # -- addresses -----------------------------------------------------------
     def atom(self, a):
@@ -2325,6 +2352,7 @@ def run_simpos(limit=None, ahead=False):
     kl0.KERNEL_NEW[0] = 'kernel_new_off' not in INJ
     kl0_chg.KERNEL_CHG[0] = 'kernel_chg_off' not in INJ
     kl0.KERNEL_CHG[0] = kl0_chg.KERNEL_CHG[0] and 'kernel_dispatch_off' not in INJ
+    kl0_chg.KERNEL_INI[0] = kl0_chg.KERNEL_CHG[0] and 'kernel_ini_off' not in INJ
     S_BLT[0x1e] = _nwobj_swapped if 'nwobj_operands_swapped' in INJ else _size
 
     def exchange(out):
@@ -2341,6 +2369,7 @@ def run_simpos(limit=None, ahead=False):
         kl0.KERNEL_NEW[0] = False
         kl0_chg.KERNEL_CHG[0] = False
         kl0.KERNEL_CHG[0] = False
+        kl0_chg.KERNEL_INI[0] = False
     LOCK[0] = None
     return lock, why, idle
 
@@ -2556,8 +2585,10 @@ def summary(which='all'):
                        k.chains,
                        ' '.join(str(i[0]) for i in idle), why[:230]))
         out.append(kl0_chg.r07_line(k))
+        out.append(kl0_chg.ini_line(k))
     if which == 'all':
         out += kl0_chg.census_lines()     # chgPROC once, the PCB census (F6 fifteenth)
+        out += kl0_chg.ini_census_lines()     # iniPROC and crePROC once (F6 sixteenth)
     return out
 
 
@@ -2582,8 +2613,10 @@ PINS = [
     'no process is ready: <simpos##process> is suspended',
     # F6 sixteenth (decision F6-33): R07 against the saved R0e
     'process switches: R07 equals the saved R0e at resumes 2 of 2 (7 7), at first runs 5 of 5 (0 0 0 0 0)',
+    # F6 sixteenth (decision F6-32): iniPROC at the first runs, against the hand-laid PCB
+    'iniPROC at first runs: 5, 475 held words, 74 distinct; PCB words it writes equal to the hand image 27 (60 62 63 64 65 66 68 69 6a 6b 6c 6d 6e 6f 70 72 73 74 75 7d 7e 7f 80 bf e2 e4 e6), differ 2 (61 71) [61={1c,400}/{1c,30002900} 71={00,0}/{00,a0000020}], held only 6 (67 7c e1 e3 e5 e7), live low words 7; laid by hand still 2 (40 41)',
 ]
-PINS += kl0_chg.CENSUS_PINS
+PINS += kl0_chg.CENSUS_PINS + kl0_chg.INI_PINS
 
 
 ESPC = {'espc_shallow': 'SHALLOW_ARGS', 'espc_unsafe': 'UNSAFE_KEPT', 'espc_try_f': 'TRY_KIND', 'espc_local_dc': 'LOCAL_CUT', 'espc_class_loc': 'CLASS_LOC',
@@ -2630,14 +2663,17 @@ def injections():
             'chg_pcb_offset', 'chg_heap_unlaid', 'chg_low_unlaid', 'chg_opreg', 'chg_pc_off',
             'chg_r_offset', 'kernel_dispatch_off', 'chg_operand_wrong',
             # sixteenth milestone: R07 at a switch (decision F6-33)
-            'chg_save74_wrong', 'chg_pcb74_wrong'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'chg_save74_wrong', 'chg_pcb74_wrong',
+            # sixteenth milestone: iniPROC at first runs (decision F6-32)
+            'kernel_ini_off', 'ini_sblt_off', 'ini_sblt_no4', 'ini_code_off', 'ini_w1b_off'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
 def caught_on(line):
     """Whose compiled code a changed summary line ran: the freeze / melt
     program is OURS, and so is the boot where it stops in a simpos class."""
-    if line.startswith(('freeze', 'search_string', 'chgPROC', 'save:', 'restore:', 'low memory', 'process switches')):
+    if line.startswith(('freeze', 'search_string', 'chgPROC', 'save:', 'restore:', 'low memory', 'process switches',
+                         'iniPROC', 'crePROC', 'arms:')):
         return 'our cells'
     if line.startswith('our'):
         m = re.search(r'(\w+)##', line)
