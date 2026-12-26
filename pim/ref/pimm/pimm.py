@@ -4873,6 +4873,29 @@ class Machine:
         self.builtin('set_string_element', [x, y, z, w4], f)
         return pc + 2
 
+    def i_copy_string_elements(self, pc, x, y, z, c16):
+        # copy_string_elements(S1, P1, Length, S2, P2, ^N1, ^N2), 22:D7 r7
+        # (assembler/inst_tab.kl1): N1 is S1 with its Length elements from
+        # P1 replaced by those of S2 from P2, N2 is S2 (PRINTED, the PIMOS
+        # manual e-builtin.tex, "copy_string_elements"; met 2026-12-26 in
+        # argus_v's utility8.kl1).  A new string always, as set_element.
+        # The manual's six exceptions are refused, as search_character's
+        w = self.cells[pc + 1][1]
+        ops = [x, y, z] + [w >> k & 0xff for k in (24, 16, 8, 0)]
+
+        def f(s1, p1, n, s2, p2):
+            (size, e1), (size2, e2) = self.need_string(s1), self.need_string(s2)
+            p1, n, p2 = self.need_int(p1), self.need_int(n), self.need_int(p2)
+            if size != size2:
+                raise Unimplemented('built-in exception: copy_string_elements widths')
+            if not (0 <= p1 and 0 <= p2 and 0 <= n and p1 + n <= len(e1) and p2 + n <= len(e2)):
+                raise Unimplemented('built-in exception: copy_string_elements range')
+            e1 = list(e1)
+            e1[p1:p1 + n] = e2[p2:p2 + n]
+            return [self.make_string(size, e1), s2]
+        self.builtin('copy_string_elements', ops, f)
+        return pc + 2
+
     def i_new_vector(self, pc, x, y, z, c16):
         # new_vector(Size, ^V): n cells of integer 0 (PIMOS manual)
         def f(n):

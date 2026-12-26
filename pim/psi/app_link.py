@@ -1,0 +1,505 @@
+#!/usr/bin/env python3
+"""The harness shared by the PIMOS applications with an ESP front end of
+their own (docs/apps_plan.md section 3 item 3, kind (b)): the KL1 half on
+PIMOS (the native emulator, psi/native_pim.py), the ESP half compiled by
+psi/espc.py on psi/kl0.py, linked by the FEP's string I/O (601/620) as
+psi/mendels.py and psi/kl1graph.py link theirs.  OURS.
+
+An application is a module with one App (psi/argus_v.py is the first).
+Every one takes the same commands (App.main):
+
+    python3 psi/<app>.py compile [-v]           the ESP half's report
+    python3 psi/<app>.py live SNAP [--record TAPE] [--shots PREFIX]
+    python3 psi/<app>.py replay TAPE [--shots PREFIX] [--lenient]
+
+SNAP is ref/native/export_image.py's snapshot of PROMPT.pkl (native_pim).
+A live run types the documented lines in PIMOS and on the PSI, in the
+order of App.actions; a replay runs the PSI side alone against the
+recorded packets, each packet the PSI sends compared.
+
+An action is (event, gate, label, citation).  It is given at the first
+moment neither side has anything to do and its GATE holds: a function of
+the PsiSide, or None for "at once".  EVENT:
+  ['pimos', LINE, ...]    lines typed in the PIMOS window that asks for one
+  ['keys', TEXT]          TEXT and RETURN typed on the PSI
+  ['raw', TEXT]           TEXT alone typed on the PSI
+  ['mouse', B, X, Y], ['select', LABEL], ['move', X, Y]   fep_bridge.event
+  ['click', B, X, Y]      the button B at (X, Y) of the window there, after a
+                          left click that selects it when another window is
+                          the selected one (TM-115 p111: the first click on a
+                          window only selects it)
+  ['type', X, Y, TEXT]    TEXT and RETURN typed in the window at (X, Y),
+                          selected first in the same way
+  ['batch', EVENT, ...]   several of these at one moment
+  ['check']               nothing: a gate that must come true (a wait)
+An action whose gate never holds ends the run, and result['left'] names it:
+a drive that did not reach its end is never silent."""
+import json
+import os
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+for _p in (HERE, os.path.join(HERE, '..', 'ref', 'pimm'), os.path.join(HERE, '..', 'asm')):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+T0 = time.time()
+
+
+def say(text):
+    if os.environ.get('APP_LINK_VERBOSE'):
+        print('%6.0fs %s' % (time.time() - T0, text), file=sys.stderr, flush=True)
+
+
+# -- gates ----------------------------------------------------------------------
+
+def waits_in(*ids):
+    """some waiting process's chain of calls holds every code id of IDS"""
+    def gate(psi):
+        import mendels as M
+        return any(all(i in c for i in ids) for c in M.waiting_chains(psi.m))
+    return gate
+
+
+def pimos_shows(text, after=0):
+    """TEXT is in PIMOS's windows (beyond the first AFTER characters)"""
+    return lambda psi: text in psi.pimos_window()[after:]
+
+
+def both(*gates):
+    return lambda psi: all(g(psi) for g in gates)
+
+
+def place_file(m, path, data, codes=None):
+    """a file of bytes DATA (a binary file) or of 16-bit codes CODES (a
+    text file) in the PSI's tree at PATH, its directories made (OURS
+    placement, as kanji_font.install and mendels.install_row_files)"""
+    import kl0 as K
+    import kanji_font as KF
+    import simpos_fs as FS
+    d = m.get_slot(K.ClassRef('simpos##directory'), 'root')
+    parts = path.strip('>').split('>')
+    for i, part in enumerate(parts[:-1]):
+        have = dict(KF._entries(m, d))
+        if part not in have:
+            raise ValueError('%s: no directory %s (App.psi_dirs)' % (path, '>'.join(parts[:i + 1])))
+        d = have[part]
+    name = parts[-1]
+    f = K.make_instance(m, 'simpos##binary_file')
+    FS.PLACED[path] = data
+    m.set_slot(f, 'name', K.Str(name))
+    m.set_slot(f, 'version', 1)
+    m.set_slot(f, 'size', len(data))
+    m.set_slot(f, 'full_name', K.Str('%s.%d' % (path, 1)))
+    m.set_slot(f, 'directory', d)
+    m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), m.get_slot(d, 'entries')))
+    return f
+
+
+def install_italic(m):
+    """font:italic.font, which SIMPOS had and no archive holds (argus_v
+    names it): the held test_11.font slanted, each row moved right by a
+    quarter of its height above the baseline's row, in the same 11 x 14
+    cell, a dot that would leave the cell kept in its last column.  OURS
+    (agent_rules "Fonts": a held font's glyphs, transformed)"""
+    import font_files
+    import simpos_fs as FS
+    font = font_files.decode_f822(FS.raw_of(FS.FONT + '>test_11.font'))
+    for g in font.glyphs.values():
+        for r in range(g.h):
+            by = (g.h - 1 - r) // 4 - 1
+            row, out = g.rows[r], 0
+            for x in range(g.w):
+                if row >> (g.w - 1 - x) & 1:
+                    out |= 1 << (g.w - 1 - min(max(x + by, 0), g.w - 1))
+            g.rows[r] = out
+    place_file(m, FS.FONT + '>italic.font', font_files.encode_f822(font))
+
+
+# -- the seed fill's search, on the host --
+
+SEEDS = """        dot_at(Pane, Rows, X, Y, V),
+        seeds(Pane, Rows, Spans, V, [{X, Y}]),
+"""
+REGION = """        :paint_region(#bitmap_display, Pane!left, Pane!top, Pane!iw, H, X, Y, Spans),
+"""
+
+
+def fast_paint():
+    """standin/window_pane.esp with paint_in/5's search (its local seeds/5,
+    a KL0 step or more a dot) asked of the device in one send, and the
+    device's method: argus_v paints a 1,245 x 938 window, some 10^8 steps.
+    The region is the same one (the dots 4-connected to the seed with its
+    value, inside the pane) and the drawing (painted/5) is unchanged:
+    test_app_link.py Paint compares the two.  OURS, for app_link runs only;
+    the stand-in itself is not changed.  -> (template, models)"""
+    import espc
+    import kl0 as K
+    import windev
+    with open(os.path.join(espc.STANDIN, 'window_pane.esp'), 'rb') as f:
+        text, _e = espc.esplex.decode(f.read())
+    if text.count(SEEDS) != 1:
+        raise ValueError('app_link: window_pane.esp paint_in/5 has changed')
+    (t,), failed = espc.compile_text(text.replace(SEEDS, REGION), 'simpos')
+    assert not failed, failed
+    t.standin = True
+
+    def paint_region(m):
+        left, top, iw, ih, x, y = [K.deref(m.x[i]) for i in range(6)]
+        spans = K.deref(m.x[6])
+        fr = windev.device(m).frame
+        # each row as an int, bit iw-1 the leftmost dot; `same` the dots of
+        # the seed's value (get_rect: the surface the device reads from)
+        rows = fr.get_rect(fr.src, left, top, iw, ih)
+        full = (1 << iw) - 1
+        if not rows[y] >> (iw - 1 - x) & 1:
+            rows = [~r & full for r in rows]
+        found = [[] for _ in range(ih)]
+        done, stack = [0] * ih, [(x, y)]
+        while stack:
+            x, y = stack.pop()
+            b = iw - 1 - x
+            if done[y] >> b & 1:
+                continue
+            row = rows[y]
+            # the maximal run of ones about bit b: up to the next zero
+            up = ~(row >> b)
+            hi = b + ((up & -up).bit_length() - 1) - 1
+            low = ~row & ((1 << b) - 1)
+            lo = low.bit_length()
+            run = ((1 << (hi - lo + 1)) - 1) << lo
+            done[y] |= run
+            found[y].append((iw - 1 - hi, iw - 1 - lo))
+            for y1 in (y - 1, y + 1):
+                if 0 <= y1 < ih:
+                    left_in = rows[y1] & run & ~done[y1]
+                    while left_in:
+                        top_bit = left_in.bit_length() - 1
+                        stack.append((iw - 1 - top_bit, y1))
+                        gap = ~left_in & ((1 << top_bit) - 1)
+                        left_in &= (1 << gap.bit_length()) - 1
+        for y, row in enumerate(found):
+            if row:
+                lst = K.NIL
+                for a, b in row:
+                    lst = K.Cons(K.Vec([a, b]), lst)
+                spans.args[y] = K.frozen_copy(lst)
+        return m.proceed()
+    return t, {('simpos##bitmap_display', 'class', 'paint_region', 8): paint_region}
+
+
+# -- the application -------------------------------------------------------------
+
+class App:
+    """name: the module's; archive: under docs/nonlocal/ifs; esp: a regex
+    of its ESP members; package: the PSI package they are catalogued into;
+    serve: ifs_sweep serve entries, the KL1 half's files; psi_files: (path,
+    archive member) placed in the PSI's tree; lines: typed in PIMOS before
+    anything else; actions(): the drive; codes: the FEP codes whose devices
+    are the PSI's (fep_bridge.BridgeFep.BRIDGED)"""
+    name = archive = esp = None
+    package = 'user'
+    serve = ()
+    lines = ()
+    psi_files = ()
+    psi_dirs = ()
+    codes = (601,)
+    heap_limit = 40_000_000
+    budget = 3 * 10 ** 10
+    max_steps = 400_000_000
+    # OURS source changes to an ESP or KL1 member: {member: [(old, new)]},
+    # each `old` found exactly once, each reason in the application's module
+    mends = {}
+    string_set = 'copy'
+
+    def actions(self):
+        return []
+
+    def members(self):
+        import ifs_sweep as X
+        files = X.archive(self.archive)
+        out = {}
+        for n, raw in files.items():
+            for old, new in self.mends.get(n, ()):
+                if raw.count(old) != 1:
+                    raise ValueError('%s: %s: %r is there %d times' % (self.name, n, old, raw.count(old)))
+                raw = raw.replace(old, new)
+            out[n] = raw
+        return out
+
+    def esp_sources(self):
+        """{member: text} of the ESP half, read in memory"""
+        from espc import esplex
+        return {n: esplex.decode(raw)[0] for n, raw in sorted(self.members().items())
+                if re.search(self.esp, n)}
+
+    def compile_esp(self):
+        """the ESP half as one unit of self.package, nothing dropped
+        silently (mendels.compile_package's report)"""
+        import espc
+        defs, dropped = [], []
+        for name, text in self.esp_sources().items():
+            d, nerr = espc.parse_text(text, name)
+            for line in espc.source_refusals(d, name):
+                dropped.append('%s: %s' % (name, line))
+            if nerr and not any(x.startswith(name) for x in dropped):
+                dropped.append('%s: %d items not parsed' % (name, nerr))
+            defs += d
+        ts, failed = espc.compile_classes(defs, self.package)
+        refused = [(t.id, k, why, str(detail)) for t in ts for k, why, detail in t.refusals]
+        return ts, dict(dropped=dropped, failed={c: str(e) for c, e in failed.items()},
+                        refused=refused)
+
+    def row(self):
+        return dict(name=self.name, archive=self.archive, serve=list(self.serve))
+
+    def install(self, m):
+        """the application's own preparation of the PSI (default: none)"""
+
+    # -- the runs --
+
+    def live(self, snap, record=None, actions=None):
+        import ifs_sweep as X
+        import fep_bridge as FB
+        import native_pim as N
+        mend = X.mend
+
+        def mended(row, n, raw):
+            return self.members()[n] if n in self.mends else mend(row, n, raw)
+        X.mend = mended
+        cls = type('AppFep', (FB.BridgeFep,), dict(BRIDGED=tuple(self.codes)))
+        pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=N.row_prepare(self.row()),
+                          budget=self.budget, heap_limit=self.heap_limit)
+        X.mend = mend
+        psi, tape = PsiSide(self, actions), []
+
+        def ask(from_psi, typed=()):
+            for raw in from_psi:
+                say('psi > pim %.300r' % (FB.show(raw),))
+                pim.dev.from_psi(raw)
+            pim.type(*typed)
+            at = len(pim.dev.log)
+            to_psi = pim.run()
+            for raw in to_psi:
+                say('pim > psi %.300r' % (FB.show(raw),))
+            shown = ''.join(t for _d, t in pim.dev.log[at:])
+            tape.append(dict(from_psi=[r.hex() for r in from_psi], to_psi=[r.hex() for r in to_psi],
+                             typed=list(typed), shown=shown))
+            return to_psi, shown
+        psi.ask = ask
+        end = psi.run()
+        done = None
+        try:
+            done = pim.finish()
+        except Exception as e:      # the stop below already says why
+            say('finish: %r' % e)
+        result = dict(end, pimos=(done or {}).get('stop'),
+                      instructions=(done or {}).get('instructions'), exchanges=len(tape),
+                      not_typed=[ln for _k, ln in pim.dev.script])
+        if record:
+            with open(record, 'w') as f:
+                json.dump(dict(app=self.name, exchanges=tape, result=result), f, indent=0)
+        return result, psi, pim
+
+    def replay(self, path, lenient=False, actions=None):
+        """the PSI side alone.  LENIENT: once the PSI's packets leave the
+        tape's, PIMOS is silent (psi.diverged: the exchange)"""
+        with open(path) as f:
+            t = json.load(f)
+        psi, left = PsiSide(self, actions), list(t['exchanges'])
+        psi.diverged = None
+
+        def ask(from_psi, typed=()):
+            import fep_bridge as FB
+            got = [r.hex() for r in from_psi]
+            if psi.diverged is None and left and got == left[0]['from_psi'] and list(typed) == left[0]['typed']:
+                e = left.pop(0)
+                return [bytes.fromhex(r) for r in e['to_psi']], e['shown']
+            if not lenient:
+                raise AssertionError('exchange %d: the PSI sent %.400r, typed %r; the live run %.400r, typed %r' % (
+                    len(t['exchanges']) - len(left), [FB.show(r) for r in from_psi], list(typed),
+                    [FB.show(bytes.fromhex(r)) for r in left[0]['from_psi']] if left else None,
+                    left[0]['typed'] if left else None))
+            if psi.diverged is None:
+                psi.diverged = len(t['exchanges']) - len(left)
+            return [], ''
+        psi.ask = ask
+        return psi.run(), psi, left, t
+
+    def main(self, argv):
+        def opt(name):
+            return argv[argv.index(name) + 1] if name in argv else None
+        if len(argv) > 1 and argv[1] == 'compile':
+            ts, rep = self.compile_esp()
+            print('classes compiled: %d; failed: %d; dropped: %d; predicates refused: %d' % (
+                len(ts), len(rep['failed']), len(rep['dropped']), len(rep['refused'])))
+            if '-v' in argv:
+                for x in list(rep['failed'].items()) + rep['dropped'] + rep['refused']:
+                    print('  %.200s' % (x,))
+            return 0
+        if len(argv) > 2 and argv[1] in ('live', 'replay'):
+            left = None
+            if argv[1] == 'live':
+                res, psi, pim = self.live(argv[2], record=opt('--record'))
+                if opt('--window'):
+                    with open(opt('--window'), 'w') as f:
+                        f.write(pim.window())
+            else:
+                res, psi, left, _t = self.replay(argv[2], lenient='--lenient' in argv)
+            for k, v in res.items():
+                print('%s: %.1500r' % (k, v))
+            if left is not None:
+                print('exchanges left: %d; diverged: %r' % (len(left), psi.diverged))
+            if '--waits' in argv:
+                import mendels as M
+                for c in M.waiting_chains(psi.m):
+                    print('waits: ' + ' < '.join(map(str, c[:14])))
+            if opt('--shots'):
+                for p in psi.write_shots(opt('--shots')):
+                    print('shot: ' + p)
+            return 0
+        print(sys.modules[type(self).__module__].__doc__)
+        return 2
+
+
+# -- the PSI side ----------------------------------------------------------------
+
+class PsiSide:
+    """fep_bridge's PSI side (the boot program, the held front end, the
+    coordinator) with the application's ESP classes; no login typed: the
+    checkpoint's PIMOS is logged in, and pmpsi is registered with its
+    password (mendels.CHECKPOINT_PASSWORD)"""
+
+    def __init__(self, app, actions=None):
+        import espc
+        import fep_bridge as FB
+        import kl0 as K
+        import mendels as M
+        import simpos_fs as FS
+        ts, failed = espc.compile_text(FB.BOOT, 'simpos')
+        assert not failed
+        self.app = app
+        self.esp, self.report = app.compile_esp()
+        lib = K.load_six()
+        pane, models = fast_paint()
+        for t in [t for t in espc.standins() if t.id != pane.id] + [pane] + ts + self.esp:
+            lib.add(t)
+        m = K.Machine(lib, max_steps=app.max_steps)
+        m.models = dict(m.models)
+        m.models.update(models)
+        FS.mount(m)
+        M.install_fonts(m)
+        m.reset()
+        U = K.ClassRef('simpos##user')
+        for _ in m.solve_send(U, 'register', [K.Str(FS.USER), K.Str(M.CHECKPOINT_PASSWORD),
+                                              K.Atom('general'), U]):
+            break
+        # the stand-in's OURS scope switch: `set` draws a string's whole cells
+        # (standard_io_window.esp string_set; the evidence is argus_v's)
+        m.set_slot(K.ClassRef('simpos##standard_io_window'), 'string_set', K.Atom(app.string_set))
+        app.install(m)
+        (prog,) = K.call_class_method(m, 'simpos##b3n_boot', 'create', [K.Var()])[0]
+        (fi,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
+        (fo,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
+        inner = self.inner = FB.PsiSide.__new__(FB.PsiSide)
+        inner.fe_in, inner.fe_out, inner.m, inner.prog = fi[0], fo[0], m, prog
+        m.set_slot(prog, 'fe_in', fi[0])
+        m.set_slot(prog, 'fe_out', fo[0])
+        inner.script = dict(login=[], shell=[])
+        inner.user, inner.shell, inner.user_at, inner.shell_at = [], [], None, None
+        inner.windows, inner.getl, inner.exchanges = set(), False, 0
+        self.actions = list(app.actions() if actions is None else actions)
+        self.given, self.shots, self.shown = [], [], []
+        self.m, self.prog, self.ask = m, prog, None
+
+    def pimos_window(self):
+        """what PIMOS's own windows have shown so far"""
+        return ''.join(self.shown)
+
+    def events(self, j):
+        import fep_bridge as FB
+        import kl0 as K
+        if j[0] == 'batch':
+            return [e for x in j[1:] for e in self.events(x)]
+        if j[0] == 'keys':
+            return [FB.event(e) for e in FB.key_script(j[1])]
+        if j[0] == 'raw':
+            return [FB.event(['key', c]) for c in K.Str(j[1]).codes()]
+        if j[0] in ('click', 'type'):
+            x, y = j[-2:] if j[0] == 'click' else j[1:3]
+            ev = [] if self.selected_at(x, y) else [FB.event(['mouse', 'l', x, y])]
+            if j[0] == 'click':
+                return ev + [FB.event(['mouse', j[1], x, y])]
+            return ev + [FB.event(e) for e in FB.key_script(j[3])]
+        return [FB.event(j)]
+
+    def selected_at(self, x, y):
+        """the coordinator's selected window is under (X, Y)"""
+        import kl0 as K
+        w = K.deref(self.m.get_slot(K.ClassRef('simpos##coordinator'), 'selected'))
+        if not isinstance(w, K.Instance):
+            return False
+        p = K.deref(self.m.get_slot(w, 'pane'))
+        if not isinstance(p, K.Instance):
+            return False
+        px, py, pw, ph = [K.deref(self.m.get_slot(p, n)) for n in ('x', 'y', 'w', 'h')]
+        return px <= x < px + pw and py <= y < py + ph
+
+    def shot(self, label):
+        import windev
+        self.shots.append((label, windev.png_bytes(windev.device(self.m).frame)))
+
+    def write_shots(self, prefix):
+        out = []
+        for i, (label, data) in enumerate(self.shots):
+            p = '%s_%d_%s.png' % (prefix, i, label)
+            with open(p, 'wb') as f:
+                f.write(data)
+            out.append(p)
+        return out
+
+    def run(self):
+        """-> dict(stop, where, given, left, screen)"""
+        import fep_bridge as FB
+        import native_pim as N
+        ended = []
+
+        def ask(from_psi, typed=()):
+            got, shown = self.ask(from_psi, typed)
+            self.shown.append(shown)
+            return got
+
+        def exchange(from_psi):
+            if ended:
+                return []
+            try:
+                out = ask(from_psi)
+                while not out and not self.inner.user and self.actions:
+                    j, gate, what = self.actions[0][:3]
+                    if gate is not None and not gate(self):
+                        break
+                    self.actions.pop(0)
+                    self.given.append((self.inner.exchanges + 1, what))
+                    say('action %s' % what)
+                    self.shot(what)
+                    if j[0] == 'pimos':
+                        out = ask([], j[1:])
+                    elif j[0] != 'check':
+                        self.inner.user = self.events(j)
+            except (N.Stopped, RuntimeError) as e:
+                ended.append('%s: %s' % (type(e).__name__, e))
+                return []
+            return out
+        try:
+            stop = self.inner.run(exchange)
+            stop = '%s: %s' % (stop.cause, stop.detail) if stop else None
+        except AssertionError:
+            raise
+        except Exception as e:
+            stop = '%s: %s' % (type(e).__name__, e)
+        self.shot('end')
+        return dict(stop=stop, ended=ended[0] if ended else None, where=self.inner.where(),
+                    given=self.given, left=[a[2] for a in self.actions],
+                    screen=FB.screen(self.inner))

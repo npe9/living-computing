@@ -240,6 +240,11 @@ def key_constant(family, b):
     # others.
     if family in MODIFIED_BASE and b[0] == 'str' and len(b[1]) == 1 and ord(b[1]) < 0x80:
         return ('int', MODIFIED_BASE[family] + ord(b[1]))
+    # argus_v (IFS No.31, 2026-12-26): a modified named key, meta#del
+    # (if_util.esp io_line write/2, the line editor's word delete): the
+    # family's base + key#N's ASCII code, as the characters above (OURS)
+    if family in MODIFIED_BASE and KEY_CODES.get(name, 0x80) < 0x80:
+        return ('int', MODIFIED_BASE[family] + KEY_CODES[name])
     return None
 
 
