@@ -83,8 +83,8 @@ document so far. NTT jTeX (CTAN
 | `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
 | `arrowcheck.py` | Arrowhead check. Reads `<doc>/arrows.tsv` (tip, page, direction per head, from the redraw's sources, reviewed by eye), renders scan and output at 600 dpi and the output again at the scan's 96 ppi, aligns them per figure box and measures each head's length, width and shaft on all three. NOHEAD (exit 1) means the output has no head at the tip; SIZE and SHAFT are for review. It is the only check that sees a missing or reversed head: see its header for the planted faults and the false NOHEADs still to compare against. |
 | `bandcheck.py` | Line-by-line ink check against the scan. For each `doc.json` `text_columns` box it cuts scan and output into line bands (a band over 1.6 times the column's median height, two lines joined by the 96-ppi blur, is split at its lightest row), pairs them by centre, reports a line present on one side only, and per line the left and right ink ends, the centre and the smoothed ink profile after the column's median offset. Reviewed standing lines go in `<doc>/band_allow.tsv` (`y=TOP` for an unpaired one). It cannot see a character dropped from a justified line; it does see a dropped line (a 4-character line dropped from a TM-1021 copy was reported). |
-| `textcheck.py` | Character check against the scan through `rtcheck.py`'s OCR (`<doc>/check/lines_pN.tsv`): difflib edits from each scan line to its output line, after folding glyphs Vision confuses, against `<doc>/text_baseline.tsv` (`--write` once the pairs were reviewed). A new edit exits 1. On the six memos and TR-0733 it caught every planted dropped kana and changed digit, at the planted line. |
-| `ocrvote.py` | Triage of the transcription against three independent readings of the scan (the held Vision, NDL OCR and tesseract pages under `ocr/lit/trtm/<doc>/`): the output PDF's text layer, line by line, against each engine's reading at the same place; prints the edits two engines make alike (known confusions folded). Reviewed lines go in `<doc>/ocrvote_allow.tsv`, keyed by the line's text, so a later change to an allowed line shows again. Caught 11 of 12 planted faults on the memos (not `PIM[1]`->`PIM[7]`, where the engines disagree on the bracket). |
+| `textcheck.py` | Character check against the scan: Vision's reading of each scan line (`<doc>/check/lines_pN.tsv`, from `rt.py check`) diffed with the output PDF's own text layer for that line (difflib, after folding glyphs Vision confuses), against `<doc>/text_baseline.tsv` (`--write` once the pairs were reviewed). A line rtcheck left unpaired is found inside the scan reading Vision joined it into, or, where Vision read nothing (TM-1022 p.2's left column), in the held NDL and tesseract readings. A new edit exits 1. On the six memos it caught 15 of 15 planted dropped kana and changed digits at the planted line. Before 2026-12-26 its output side was Vision's reading of the output and unpaired lines were diffed against nothing; it then missed a dropped 令 that Vision had already misread on the clean output. |
+| `ocrvote.py` | Triage of the transcription against three independent readings of the scan (the held Vision, NDL OCR and tesseract pages under `ocr/lit/trtm/<doc>/`): the output PDF's text layer, line by line, against each engine's reading at the same place; prints the edits two engines make alike (known confusions folded). Reviewed lines go in `<doc>/ocrvote_allow.tsv`, keyed by the line's text, so a later change to an allowed line shows again. Caught 13 of 15 planted faults on the memos (not `PIM[1]`->`PIM[7]`, where the engines disagree on the bracket, and not a dropped 令 in a column only NDL reads). |
 | `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
 | `icotcover.py` | Drafts the ICOT cover sheet in plain TeX from the scan's OCR boxes and rules. Fix the draft by hand against the page image. |
 | `MANIFEST.tsv` | Generated. One row per document. |
@@ -376,10 +376,20 @@ accepted transcription, never against the print. For every document now:
    DOC` and its allow list.
 4. `figcheck.py` and `arrowcheck.py`, and the figures at 600 dpi.
 5. Plant one dropped kana and one changed digit on a copy (`DOCf`, removed
-   after) and record what caught them: on all six memos textcheck caught
-   both at the planted line, ocrvote 11 of 12, rtcheck and bandcheck none.
+   after), at least one of them on a line rtcheck could not pair, and
+   record what caught them: on the six memos textcheck caught 15 of 15 at
+   the planted line, ocrvote 13 of 15, rtcheck none, bandcheck only
+   incidentally.
+6. Read every row of `ocrvote_allow.tsv` on a crop of the scan, digits
+   first (a contact sheet of scan and output line pairs does it quickly),
+   and look at the tables' characters, not only their digits: TM-1022's
+   tables are half-width kana on the print, which no check flags because
+   the words are the same.
 
-Pitfalls found on the way: `\linethickness` does not reach eepic's tpic
+Pitfalls found on the way: align.py's per-character shifts moved interior
+full-width parens 4-14 px right, onto the next character (TM-1022/1021
+gen.py PAREN now places them); a line-final 。 hung 12 px past the print's
+edge (TM-0850); `\linethickness` does not reach eepic's tpic
 pen (only `\allinethickness` does), so lines came out at 0.36 bp; `\Scaled`
 in the memos' `rtl.tex` read `\decn=#1 ` and left that space in the box
 when `#1` was a register, putting every `\Fit` item 3.08 bp right (now
