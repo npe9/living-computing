@@ -64,6 +64,10 @@ pointer.
 
 ## The rule for "done"
 
+(Owner, 2026-12-25: "We want to get it completely done." A proposed
+whole-project definition, software and console included, and an order for the
+work left are in `lessons_learned.md`, not yet confirmed by the owner. The rule here is the machine's part.)
+
 The model matches the documented architecture when all of these hold:
 
 1. Every §1a row is **done**, or is recorded as having no source (with
@@ -3718,8 +3722,9 @@ between readings the sources allow; every pin will move.
     step 8 decks' "pages' values" are data checks, and none moved.
     Injection counts written before this date are the
     8-clock model's.
-- **THE READ LATENCY: NOT SETTLED. OWNER DECISION.** `memReadClocks`
-  stays 5 and the fetch path is unchanged.
+- **THE READ LATENCY: LEFT AS BUILT (owner, 2026-12-25).** The sources
+  do not settle it. `memReadClocks` stays 5 and the fetch path is
+  unchanged. Reopen only if a page fixes the CE figures' pulse 0.
   - Two sources bear on it. R23-9732 printed 1-4 (PDF 275) has the data
     pulses at 1Y and at look-ahead level 4 overlap the 6th SP pulse after
     gate I (Fig 4.1.1; drawn alike on PDF 279). Buchholz p.206 (PDF 231): 1.6 µs to return the
@@ -3734,9 +3739,9 @@ between readings the sources allow; every pin will move.
     PDF 66); mean |residual| 1.206 -> 1.211. `memReadClocks` 4 was tried
     2026-11-18 (`atlas_oracle.md` item 15), with a mixed result too.
     The atlas does not arbitrate.
-  - The choice: (a) leave both, which is what is built; (b) take the 2
-    clocks off the instruction path, on the CE figures' reading.
-    Recommended: (a), until a page fixes pulse 0.
+  - The choice was: (a) leave both, which is what is built; (b) take
+    the 2 clocks off the instruction path, on the CE figures' reading.
+    The owner took the recommendation, (a), until a page fixes pulse 0.
 - **Moved to A11**, because both are about the bus and not the cycle:
   the transmit's overlap of a read with the write before it (A7's note,
   the destination unit shared with the next source word), and the A
@@ -3749,7 +3754,11 @@ between readings the sources allow; every pin will move.
 - The disk synchronizer's timing (`disk_subsystem.md` §4).
 - I/O stops being a synchronous state machine.
 - Exit:
-  - `ka_ex1` (BX-0) passes;
+  - `ka_ex1` (BX-0) passes. It has no instruction stream: an operator works
+    it from the exchange's maintenance console (KA EX1 printed p.2). So a
+    Bluespec bench does the operator's part through methods for that
+    console's functions, and checks the printed outcomes of its forty or so
+    tests (`bx0_exchange_decks.md` §5, §8, §9);
   - a deck shows computing continue under a tape read, with the
     printed cycle-stealing cost;
   - the MCP boot still passes.

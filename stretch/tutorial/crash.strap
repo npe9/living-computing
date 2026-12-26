@@ -1,0 +1,9 @@
+!       crash.strap -- OURS.  Stores outside its own area on purpose, so that
+!       MCP ends the job and dumps the registers and storage.
+!       1000 is decimal: look for 001750 (octal) in the dump.
+        SLC,(8)200000.0
+START   ST(U),1000.0
+        B,$MCP
+        ,$EOJ
+        CNOP
+        END,START

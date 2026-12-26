@@ -1,0 +1,87 @@
+%% wpjust.tex -- a 10-pitch word processor's line, in plain TeX.
+%%
+%% Measured on TM-0858 (scan p. 1, 111 body lines; see pim/tools/retypeset/README.md and the TM-0858
+%% notes): the original is a fixed-pitch (10 cpi, 12 units of 1/120 in a
+%% character) face, justified line by line to 41 characters.  A justified
+%% line with e spare characters and n characters after its indent gets
+%%     inc = min(2, floor(12e / (n-1)))   units of 1/120 in
+%% added after every character (letters and spaces alike); what is left
+%% over goes into the word spaces.  Lines of 38-41 characters keep the
+%% natural 21.5 px pitch (inc 0), 36-37 show 23.3 px (inc 1), 35 and
+%% shorter 25.0 px (inc 2): 93 of the 95 justified lines fit; the two others
+%% are set with \inc (below).  The last line of a paragraph and the headings
+%% are set at natural pitch.
+%%
+%%   \J{text}   justified line        \P{text}   natural (unjustified) line
+%%   |...|      Courier Oblique (the original's italic) inside a line
+%%   leading spaces in the text are the indent (fixed, not stretched)
+%%
+%% Courier at 12bp is exactly 10 cpi (600/1000 x 12bp = 0.1in).
+\font\wp=pcrr8r at 12bp \font\wpi=pcrro8r at 12bp
+\newdimen\cell \cell=0.1in
+\newdimen\unit \unit=\cell \divide\unit by 12
+\newdimen\colw \colw=41\cell
+\newdimen\Jshift \newdimen\Jshear \def\shear{0}
+\newdimen\Jind \newdimen\Jinc \newcount\Jn \newcount\Ju \newskip\Jsk
+\newif\ifJit
+\def\Jsp{\space}\def\Jend{JEND}
+{\catcode`\ =13 \gdef\Jsetup{\catcode`\ =13 \let =\Jsp}}
+\def\Jcountlead#1{\ifx#1\Jsp\advance\Jind\cell\expandafter\Jcountlead
+  \else\expandafter\Jcount\expandafter#1\fi}
+\def\Jcount#1{\ifx#1\Jend\let\Jgo\relax\else
+  \ifx#1|\let\Jgo\Jcount\else
+  \ifx#1\Jsp\advance\Jn1 \let\Jgo\Jcount\else
+  \ifcat\noexpand#1\relax\let\Jgo\Jskip\else
+  \advance\Jn1 \let\Jgo\Jcount\fi\fi\fi\fi\Jgo}
+\def\Jskip#1{\Jcount}            % a command's argument: not a character
+\def\Jsetlead#1{\ifx#1\Jsp\expandafter\Jsetlead
+  \else\expandafter\Jset\expandafter#1\fi}
+\def\Jset#1{\ifx#1\Jend\let\Jgo\relax\else
+  \ifx#1|\Jtoggle\let\Jgo\Jset\else
+  \ifx#1\Jsp\kern\cell\kern\Jinc\hskip\Jsk\relax\let\Jgo\Jset\else
+  \ifcat\noexpand#1\relax\let\Jgo#1\else
+  #1\kern\Jinc\kern\Jadj\let\Jgo\Jset\fi\fi\fi\fi\Jgo}
+% Commands inside a line (each takes one argument, n in units of 1/120 in,
+% and is not counted as a character); for the few places where the print
+% departs from the rule, measured on the scan:
+%   \inc{n}  letter increment n for this line instead of the rule's
+%   \adj{n}  add n to the following letters' increment (0 ends it)
+%   \sk{n}   an extra space of n units here
+\newdimen\Jadj
+\def\inc#1{\Jinc=#1\unit\Jset}
+\def\adj#1{\Jadj=#1\unit\Jset}
+\def\sk#1{\kern#1\unit\Jset}
+\def\Jtoggle{\ifJit\Jitfalse\wp\else\Jittrue\wpi\fi}
+\def\Jprep#1{\def\Jtext{#1}\Jind=0pt \Jn=0 \Jadj=0pt
+  \expandafter\Jcountlead\Jtext\Jend}
+\def\J#1{\Jprep{#1}%
+  \dimen0=\colw \advance\dimen0 -\Jind \advance\dimen0 -\Jn\cell
+  \Ju=\dimen0 \divide\Ju\unit            % 12e, in units
+  \count255=\Jn \advance\count255 -1
+  \ifnum\count255>0 \divide\Ju\count255 \else\Ju=0 \fi
+  \ifnum\Ju>2 \Ju=2 \fi \ifnum\Ju<0 \Ju=0 \fi
+  \Jinc=\Ju\unit \Jsk=0pt plus 1fil
+  \moveright\Jshift\hbox to\colw{\kern\Jind\wp\Jitfalse\expandafter\Jsetlead\Jtext\Jend\unkern}\Jnext}
+\def\P#1{\Jprep{#1}\Jinc=0pt \Jsk=0pt
+  \moveright\Jshift\hbox to\colw{\kern\Jind\wp\Jitfalse\expandafter\Jsetlead\Jtext\Jend\hss}\Jnext}
+\def\B{\hbox{}\Jnext}
+% \Jw{n}{text}: a line the print justifies n characters past the margin
+\def\Jw#1#2{{\advance\colw#1\cell \J{#2}}}
+% a column pasted up slightly askew: \def\shear{d} moves each line d bp
+% right of the one above (d < 0: leftwards); 0 for a square column
+\def\Jnext{\advance\Jshift\Jshear}
+% \putat{x}{baseline}: box 0 with its reference point at (x, baseline),
+% design bp from the page's top left
+\def\putat#1#2{\setbox2=\hbox to0pt{\kern#1bp\box0\hss}\ht2=0pt \dp2=0pt
+  \vbox to0pt{\kern#2bp\box2\vss}\nointerlineskip}
+% a column: \column{x}{first baseline}{baselineskip}{lines}.  Read its
+% lines with \Jsetup in force (spaces active), e.g. inside a group.
+\long\def\column#1#2#3#4{\Jshift=0pt \Jshear=\shear bp
+  \setbox0=\hbox{\vtop{\baselineskip=#3bp
+  \lineskip=0pt\lineskiplimit=-\maxdimen\parskip=0pt\hsize=\colw #4}}%
+  \putat{#1}{#2}}
+% a centred natural-pitch line: \centreat{centre x}{baseline}{text}
+\def\centreat#1#2#3{\Jprep{#3}\Jinc=0pt \Jsk=0pt
+  \setbox0=\hbox{\wp\Jitfalse\expandafter\Jsetlead\Jtext\Jend}%
+  \dimen0=#1bp \advance\dimen0 -.5\wd0
+  \setbox0=\hbox{\kern\dimen0\box0}\putat{0}{#2}}

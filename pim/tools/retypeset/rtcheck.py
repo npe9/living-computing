@@ -28,7 +28,16 @@ otherwise) it
   5. warps the scan into the output frame, thresholds both, and measures
      ink agreement: the share of output ink within 2 px of scan ink at
      the check dpi, and the reverse;
-  6. writes WORKDIR/check.tsv (one row per page), WORKDIR/lines_pN.tsv
+  6. reports the page-level offset the fit absorbed: where the scan
+     page's centre lands on the output page, minus the centre.  The
+     affine fit is there to pair lines, not to excuse a misplaced page: an
+     offset over --max-offset pt (default 3) in either direction prints
+     OFFSET and the run exits 1 (TM-0862 and TR-0659 covers rendered an
+     inch up and left for a day because the fit hid it).  On figure and
+     title pages (--fig) the fit is a translation from one or two lines,
+     so there the offset is those lines' offset; a page with no fit
+     (NOFIT) fails the gate too, since its place was not checked;
+  7. writes WORKDIR/check.tsv (one row per page), WORKDIR/lines_pN.tsv
      (one row per scan line) and, with --keep, WORKDIR/overlay_pN.png
      (scan red, output cyan, agreement black).
 
@@ -46,6 +55,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -246,29 +256,29 @@ def ink(scan_png, out_png, T, W, H, dpi, work, n, keep):
     aff = "%f,%f,%f,%f,%f,%f" % (a, d, b, e, c * k, f * k)
     wx, wy = int(round(W * k)), int(round(H * k))
     warped = os.path.join(work, "w%d.png" % n)
-    subprocess.run(["magick", scan_png, "-virtual-pixel", "white", "-define",
+    subprocess.run([ocr_lib.im_cmd(), scan_png, "-virtual-pixel", "white", "-define",
                     "distort:viewport=%dx%d+0+0" % (wx, wy), "-distort",
                     "AffineProjection", aff, "+repage", "-threshold", "60%", warped],
                    check=True)
     outb = os.path.join(work, "o%d.png" % n)
-    subprocess.run(["magick", out_png, "-resize", "%dx%d!" % (wx, wy), "-threshold", "60%",
+    subprocess.run([ocr_lib.im_cmd(), out_png, "-resize", "%dx%d!" % (wx, wy), "-threshold", "60%",
                     outb], check=True)
 
     def frac(a_png, b_png):
         # share of a's ink (black) that lies within 1 px of b's ink
         r = subprocess.run(
-            ["magick", a_png, "-negate", "(", b_png, "-negate", "-morphology", "Dilate",
+            [ocr_lib.im_cmd(), a_png, "-negate", "(", b_png, "-negate", "-morphology", "Dilate",
              "Disk:2", ")", "-compose", "Multiply", "-composite", "-format",
              "%[fx:mean]", "info:"], capture_output=True, text=True, check=True)
         both = float(r.stdout)
-        r2 = subprocess.run(["magick", a_png, "-negate", "-format", "%[fx:mean]", "info:"],
+        r2 = subprocess.run([ocr_lib.im_cmd(), a_png, "-negate", "-format", "%[fx:mean]", "info:"],
                             capture_output=True, text=True, check=True)
         tot = float(r2.stdout)
         return both / tot if tot > 0 else 1.0
     o_in_s = frac(outb, warped)
     s_in_o = frac(warped, outb)
     if keep:
-        subprocess.run(["magick", warped, outb, "(", warped, outb, "-compose", "Lighten",
+        subprocess.run([ocr_lib.im_cmd(), warped, outb, "(", warped, outb, "-compose", "Lighten",
                         "-composite", ")", "-channel", "RGB", "-combine",
                         os.path.join(work, "overlay_p%d.png" % n)], check=True)
     for p in (warped, outb):
@@ -302,7 +312,7 @@ def scan_rows(scan_pdf, page, png, lang):
             return ocr_lib.read_tsv(p), "cached"
     except Exception:
         pass
-    return ocr_lib.vision([png], lang)[png], "vision"
+    return ocr_lib.read_pages([png], lang)[png], ocr_lib.engine()
 
 
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -323,6 +333,15 @@ def digit_diff(scan_pdf, page, srows, out_pdf, op):
                 readings.append([r[3] for r in ocr_lib.read_tsv(pth)])
     except Exception:
         pass
+    if ocr_lib.engine() == "tesseract":
+        # no held Vision/NDL readings on Linux: two more tesseract readings
+        # of the scan at other sizes, so one slip is not a suspect
+        with tempfile.TemporaryDirectory() as td:
+            for dpi, psm in ((288, 3), (384, 4)):
+                png = ocr_lib.render(scan_pdf, page, page, dpi,
+                                     os.path.join(td, "d%d" % dpi))[page]
+                readings.append([r[3] for r in ocr_lib.tesseract(
+                    png, "eng", psm=psm, gapsplit=1.25)])
     ok = [False] * len(out)
     for txt in readings:
         sc = NUM.findall(" ".join(txt))
@@ -350,9 +369,16 @@ def main():
     ap.add_argument("--lang", default="en")
     ap.add_argument("--tol", type=float, default=2.5)
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--max-offset", type=float, default=3.0,
+                    help="largest page-level offset (pt) the fit may absorb before OFFSET")
     ap.add_argument("--fig", default="", help="figure pages (scan numbering), e.g. 4,5,7: "
                     "aligned on the caption alone (translation), labels are checked, not fitted")
+    ap.add_argument("--engine", choices=("vision", "tesseract"),
+                    help="OCR engine for both sides (default: vision on macOS, "
+                    "tesseract elsewhere; or $PIM_OCR_ENGINE)")
     a = ap.parse_args()
+    if a.engine:
+        os.environ["PIM_OCR_ENGINE"] = a.engine
     langs = "en-US,ja-JP" if a.lang == "en" else "ja-JP,en-US"
     os.makedirs(a.work, exist_ok=True)
     ns = ocr_lib.n_pages(a.scan)
@@ -369,6 +395,7 @@ def main():
     tmp = os.path.join(a.work, "_png")
     os.makedirs(tmp, exist_ok=True)
     summary = []
+    offset_fail = []
     for sp in pages:
         op = pmap[sp]
         spng = ocr_lib.render(a.scan, sp, sp, a.dpi, os.path.join(tmp, "s"))[sp]
@@ -376,7 +403,7 @@ def main():
         SW, SH = page_size(a.scan, sp)
         OW, OH = page_size(a.out, op)
         srows, src = scan_rows(a.scan, sp, spng, langs)
-        orows = ocr_lib.vision([opng], langs)[opng]
+        orows = ocr_lib.read_pages([opng], langs)[opng]
         sb, ob = boxes(srows, SW, SH), boxes(orows, OW, OH)
         if sp in figpages:
             cap = [s for s in sb if re.match(r"\s*(Figure|Fig\.|Table)\s*\d", s["t"])] or \
@@ -386,7 +413,8 @@ def main():
             T = robust_fit(anchors(sb, ob)) if sb and ob else None
         if T is None:
             summary.append((sp, op, len(sb), 0, 0, 0, 0, 0, len(ob), "-", "-", "NOFIT", "-"))
-            print("p%d: no fit (scan %d lines, out %d lines)" % (sp, len(sb), len(ob)))
+            print("p%d: no fit (scan %d lines, out %d lines): offset NOT checked" % (sp, len(sb), len(ob)))
+            offset_fail.append(sp)      # a page the gate cannot see does not pass it
             continue
         rows, extra = classify(sb, ob, T, a.tol)
         # second reading of the OUTPUT side: its own text layer.  A scan line
@@ -416,24 +444,36 @@ def main():
             for t in sus:
                 f.write("NUMBER?\t0\t0\t0\t0\t\t%s\n" % t)
         scale = (T[0] * T[4] - T[1] * T[3]) ** 0.5
+        cx, cy = SW / 2.0, SH / 2.0
+        ox, oy = apply(T, cx, cy)
+        ox, oy = ox - OW / 2.0, oy - OH / 2.0
+        off_ok = abs(ox) <= a.max_offset and abs(oy) <= a.max_offset
+        if not off_ok:
+            offset_fail.append(sp)
         summary.append((sp, op, len(rows), cnt["MATCH"], cnt["POS"] + cnt["VPOS"], cnt["BREAK"], cnt["TEXT"],
                         cnt["MISS"], len(extra), "%.3f" % o_in_s, "%.3f" % s_in_o,
                         "yes" if breaks_ok else "no", "yes" if page_ok else "no", "%.4f" % scale,
-                        nnum, len(sus)))
+                        nnum, len(sus), "%+.1f,%+.1f" % (ox, oy), "yes" if off_ok else "no"))
         print("p%d->%d: lines %d match %d pos %d vpos %d break %d text %d miss %d extra %d | ink %.3f/%.3f "
-              "| lines-ok %s page-ok %s | numbers %d suspect %d | scale %.4f sx %.4f sy %.4f (%s)" % (
+              "| lines-ok %s page-ok %s | numbers %d suspect %d | scale %.4f sx %.4f sy %.4f "
+              "| offset %+.1f,%+.1f pt%s (%s)" % (
                   sp, op, len(rows), cnt["MATCH"], cnt["POS"], cnt["VPOS"], cnt["BREAK"], cnt["TEXT"],
                   cnt["MISS"], len(extra), o_in_s, s_in_o, "yes" if breaks_ok else "no",
-                  "yes" if page_ok else "no", nnum, len(sus), scale, T[0], T[4], src))
+                  "yes" if page_ok else "no", nnum, len(sus), scale, T[0], T[4], ox, oy,
+                  "" if off_ok else " OFFSET", src))
         for p in (spng, opng):
             os.remove(p)
     shutil.rmtree(tmp, ignore_errors=True)
     with open(os.path.join(a.work, "check.tsv"), "w") as f:
         f.write("scan_page\tout_page\tlines\tmatch\tpos\tbreak\ttext\tmiss\textra\t"
                 "ink_out_in_scan\tink_scan_in_out\tline_breaks_match\tpage_break_match\tscale\t"
-                "numbers\tnumbers_suspect\n")
+                "numbers\tnumbers_suspect\toffset_pt\toffset_ok\n")
         for r in summary:
             f.write("\t".join(str(v) for v in r) + "\n")
+    if offset_fail:
+        print("OFFSET: page(s) %s placed more than %.1f pt from the scan's place, or not fitted" % (
+            ",".join(str(p) for p in offset_fail), a.max_offset))
+        sys.exit(1)
 
 
 if __name__ == "__main__":

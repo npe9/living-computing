@@ -16,7 +16,10 @@ y, x, w, h normalised to the full page, y from the top, rows sorted by
 """
 import os
 import re
+import shutil
 import subprocess
+import sys
+import tempfile
 import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -120,13 +123,42 @@ def png_size(png):
     return struct.unpack(">II", head[16:24])
 
 
+def im_cmd():
+    """ImageMagick 7 is 'magick'; ImageMagick 6 (Debian/Ubuntu) is 'convert'."""
+    return "magick" if shutil.which("magick") else "convert"
+
+
+def engine():
+    """The facsimile checker's reader: $PIM_OCR_ENGINE ('vision' or
+    'tesseract'), else Vision on macOS and tesseract elsewhere."""
+    e = os.environ.get("PIM_OCR_ENGINE")
+    if e and e not in ("vision", "tesseract"):
+        raise ValueError("PIM_OCR_ENGINE must be vision or tesseract, not " + e)
+    return e or ("vision" if sys.platform == "darwin" else "tesseract")
+
+
+def read_pages(pngs, langs):
+    """{png: [row]} by the chosen engine.  Tesseract joins text across a
+    column gutter into one line, so its lines are split again at any gap
+    wider than 1.25 line heights (the same rule for scan and render)."""
+    if engine() == "vision":
+        return vision(pngs, langs)
+    lang = "+".join(dict.fromkeys({"en-US": "eng", "ja-JP": "jpn"}[x]
+                                  for x in langs.split(",")))
+    have = subprocess.run(["tesseract", "--list-langs"], capture_output=True,
+                          text=True).stdout.split()
+    lang = "+".join(x for x in lang.split("+") if x in have)
+    return {p: tesseract(p, lang, psm=3, gapsplit=1.25) for p in pngs}
+
+
 def magick(src, dst, ops):
-    subprocess.run(["magick", src] + ops + [dst], check=True, timeout=300,
+    subprocess.run([im_cmd(), src] + ops + [dst], check=True, timeout=300,
                    stderr=subprocess.DEVNULL)
     return dst
 
 
-def tesseract(png, lang, psm=3, tessdata=None, config=(), frame=None):
+def tesseract(png, lang, psm=3, tessdata=None, config=(), frame=None,
+              gapsplit=None):
     """tesseract word TSV grouped into lines, in the Vision row format.
     tessdata: a --tessdata-dir (None = the installed models); config: extra
     -c settings; frame (x0, y0, w, h, W, H) maps a crop's pixels back to
@@ -166,8 +198,22 @@ def tesseract(png, lang, psm=3, tessdata=None, config=(), frame=None):
     if not W:
         return rows
     fx, fy, FW, FH = (frame[0], frame[1], frame[4], frame[5]) if frame else (0, 0, W, H)
+    groups = []
     for ws in lines.values():
         ws.sort()
+        if not gapsplit:
+            groups.append(ws)
+            continue
+        hs = sorted(w[3] for w in ws)
+        gap = gapsplit * hs[len(hs) * 3 // 4]
+        cur = [ws[0]]
+        for w in ws[1:]:
+            if w[0] - (cur[-1][0] + cur[-1][2]) > gap:
+                groups.append(cur)
+                cur = []
+            cur.append(w)
+        groups.append(cur)
+    for ws in groups:
         x0 = min(w[0] for w in ws); y0 = min(w[1] for w in ws)
         x1 = max(w[0] + w[2] for w in ws); y1 = max(w[1] + w[3] for w in ws)
         conf = sum(w[4] for w in ws) / len(ws) / 100.0
