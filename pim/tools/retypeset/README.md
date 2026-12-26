@@ -78,6 +78,7 @@ document so far. NTT jTeX (CTAN
 | `rt.py` | Driver. `era` builds the LaTeX 2.09 format. `build DOC` typesets each part with its tool, applies the scan's magnification in dvipdfmx and joins the parts with qpdf. `check DOC` runs `rtcheck.py`. `manifest` writes `MANIFEST.tsv`. `ocrdraft DOC` prints the held OCR as a draft. |
 | `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay, and reports the page-level offset the fit absorbed (where the scan page's centre lands on the output page): over `--max-offset` pt (default 3) in x or y, or a page it could not fit, prints OFFSET and exits 1, so `rt.py check` fails. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
 | `wpcheck.py` | Ink check for word-processor (fixed-pitch) pages, where `rtcheck.py`'s OCR pairing is noise: Vision splits letter-spaced words and a pasted-up, rotated page defeats its affine fit. For each column in `doc.json` `wp_columns` it fits a baseline grid on the (deskewed) scan and on the output, splits each line's ink into words, and reports words whose ink start or end is off by more than 6 px at 300 dpi, lines whose ink profile is shifted or correlates below 0.8, and baselines off the column's median. It exits 1 if anything is flagged, and an accepted document can have standing flags (TM-0858: 14 lines, from where the word processor put its leftover space), so a fault shows as new flags against the recorded baseline, not as a red/green gate. A column with `"cells": true` is a Japanese word-processor grid (TM-0857): no word spaces, so each line's two ink ends are compared (a dropped or added character moves the end by a cell), with its own ink window (`win`) and correlation floor (`min_corr`). |
+| `textlines.py` | Line-placed text for word-processor originals in a proportional font (TR-0799, Times): deskews and measures each scan line (`measure`), then sets `text.txt` (one printed line per line) at the measured baselines, edges and widths (`emit`). |
 | `wpjust.tex` | Plain-TeX macros for a 10-pitch word processor line: `\J{...}` justifies one printed line by the rule measured on TM-0858, `\P{...}` sets it at natural pitch, `\column` places a column at measured baselines. |
 | `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
 | `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
@@ -97,6 +98,22 @@ more than Vision, so TEXT and BREAK rows need reading by eye.  ImageMagick 6
 (`convert`) is used when `magick` is absent.  Set `PIM_OCR_PDFROOT` to the
 directory holding the scans and `PIM_RT_OUT` to a scratch output tree:
 `rt.py` writes a `.gitignore` holding `*` at its root.
+
+`figcheck.py` uses the same engine choice.  Under tesseract its baseline is
+`<doc>/figlabels_baseline.tesseract.tsv`, apart from the Vision ones.
+Tesseract reads small figure lettering on a 96-dpi scan badly (TM-1159: 778
+standing flags), so there the guard is mostly the second half of the check,
+the output PDF's own words against the baseline; review a first run on the
+overlay, not from the flags.  Planted and caught (2026-12-25): TR-0742 Fig 5
+MAR1/2 <-> MDR1/2 (4 DIFF/EXTRA, 2 CHANGED, 2 ADDED), TM-1159 Fig 2 the same
+swap and Table 1 409 -> 408.
+
+`rtcheck.py` reports each page's fitted translation as the OFFSET gate
+(`offset x,y pt`, columns `offset_pt`, `offset_ok`; see "Page registration"
+below; the cloud branch's separate `shift`/`SHIFT>2pt` report was folded
+into it at the merge).  Under tesseract its number pass also
+reads each column of a two-column page alone, in column order (TM-1159 p. 2:
+18 suspects before, 1 after).
 
 ## Per-document layout (disk-only)
 
@@ -219,9 +236,18 @@ re-placed by measurement) and register within 1.2 pt. Run on the rest:
 | Document | Pages over 3 pt | What it is |
 |---|---|---|
 | TM-0857, TM-0858 | none | placed absolutely from the start |
-| TM-0862 | 2-16 | after a yoff fix for the mean (16.6 pt) and a title-page skip, x alternates about -9.5 / +13 pt by odd/even scan page (mirrored margins on the print or the scanner): open |
-| TR-0659 | 2, 5, 6, 7, 9, 10 | after an xoff fix (5.15 pt), per-page vertical placement off by 3-20 pt (float and title spacing): open |
-| TR-0742, TR-0799, TM-1159 | not run | cloud documents, not on this machine |
+| TM-0862 | 3, 6, 7, 8, 10, 13 (3.1-5.8 pt) | twoside with mirrored margins measured from the gate (odd 49.31 pt, even 25.94 pt) and `\raggedbottom`, so twoside's `\flushbottom` does not move the breaks; p. 8's list spacing, the footskip and two float pages re-measured. Left: the print's vertical scale varies about 1% page to page (line pitch drifts in opposite directions across pp. 10 and 13) and its page numbers wander 1.6 pt; even-page x spreads 6.5 pt (p. 8 -4.0, p. 6 +2.5) |
+| TR-0659 | none (max 2.7 pt) | odd/even margins, `\topmargin`, `\footskip` re-measured, `\raggedbottom` (the print's pages are not stretched: under `\flushbottom` pp. 5 and 9 drifted 7-35 pt down at headings and lists, and the lines lie flat without it); Table 1 and Figure 2 placed on the p. 6 float page by two blanks solved together against 2.09's fil glue |
+| TM-1159 | none (max 1.4 pt) | cloud; run here 2026-12-25 |
+| TR-0799 | none (max 2.0 pt) | cloud; run here 2026-12-25 |
+| TR-0742 | 5 (-2.1, -3.5 pt) | cloud; run here 2026-12-25, not fixed yet |
+
+All the fixes above left every page's lines-ok and page-ok verdict as it
+was. On a float page (`[p]`), 2.09 centres the floats with fil glue: a
+blank of +b at the head of a float and -b at its foot moves it down by b
+without changing its height; two floats on one page need the two blanks
+solved together (each blank moves the floats by a quarter, a half or three
+quarters of b, depending on where it is).
 
 ## Figure labels: `figcheck.py`
 
@@ -283,3 +309,14 @@ rescaled for the page's magnification. Scan crops: place them with the
 scan PDF's own image transform (`cm` in the page content); the ICOT scans
 are 96-ppi images drawn 562.5 bp wide with margins, not stretched across
 A4.
+
+## Proportional word-processor originals (TR-0799)
+
+Lines are placed with `textlines.py`; figures and tables are placed in page
+coordinates in the `picture` environment.  Check the page translation without
+any fit (the checker's affine fit can hide a whole-page shift).  Faults
+planted in TR-0799 (2026-12-25): a changed number in text and in a table
+(`NUMBER?`), a page shifted 3 pt (translation measure), and a two-letter word
+moved across a justified line break.  The last was **not** caught at first:
+`rtcheck.py` accepted differing end words when the line agreed overall and the
+edges were in place; it now also requires the same word count.

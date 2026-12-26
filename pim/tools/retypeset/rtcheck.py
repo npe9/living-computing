@@ -235,8 +235,12 @@ def classify(sb, ob, T, tol):
             (ts[0] == to[0] and ts[-1] == to[-1]) or
             (tok_eq(ts[0], to[0]) and tok_eq(ts[-1], to[-1]) and abs(dx1) <= 3 * tol) or
             # short end tokens ("I/0" for "I/O", "Al" for "AI"): accept when the
-            # whole line agrees and both edges are where they should be
-            (r >= 0.95 and abs(dx0) <= tol and abs(dx1) <= tol))
+            # whole line agrees, both edges are where they should be and no
+            # word was gained or lost (a short word moved to the next line of
+            # a justified paragraph keeps the edges).  Words are counted at
+            # spaces, not tokens: "KL1" read as "K1.1" is one word, two tokens
+            (r >= 0.95 and len(s["t"].split()) == len(ot.split()) and
+             abs(dx0) <= tol and abs(dx1) <= tol))
         if r >= 0.90 and ends:
             st = "MATCH" if max(abs(dx0), abs(dx1), abs(dy)) <= tol else "POS"
         elif r >= 0.75 and not ends:
@@ -323,7 +327,7 @@ def digit_diff(scan_pdf, page, srows, out_pdf, op):
     ndl) against the output's own text layer, in reading order.  A number is
     SUSPECT when no engine reading agrees with the output at that place;
     read every SUSPECT on the page image.  Returns (n_out, suspects)."""
-    out = NUM.findall(" ".join(l["t"] for l in pdf_lines(out_pdf, op)))
+    olines = pdf_lines(out_pdf, op)
     readings = [[r[3] for r in srows]]
     try:
         rel = os.path.relpath(os.path.abspath(scan_pdf), ocr_lib.nonlocal_dir())
@@ -342,6 +346,16 @@ def digit_diff(scan_pdf, page, srows, out_pdf, op):
                                      os.path.join(td, "d%d" % dpi))[page]
                 readings.append([r[3] for r in ocr_lib.tesseract(
                     png, "eng", psm=psm, gapsplit=1.25)])
+            # a two-column page: each column read alone, left then right,
+            # which is the order of the output's text layer
+            png = ocr_lib.render(scan_pdf, page, page, 300, os.path.join(td, "c"))[page]
+            split = ocr_lib.columns(ocr_lib.tesseract(png, "eng", gapsplit=1.25))
+            if split:
+                cols = ocr_lib.tesseract_columns(png, split, td, lang="eng")
+                readings.append([r[3] for r in sorted(cols, key=lambda r: (r[1] >= split - 0.01, r[0]))])
+                mid = split * page_size(out_pdf, op)[0]
+                olines = sorted(olines, key=lambda l: (l["x0"] >= mid - 6, l["y0"]))
+    out = NUM.findall(" ".join(l["t"] for l in olines))
     ok = [False] * len(out)
     for txt in readings:
         sc = NUM.findall(" ".join(txt))
