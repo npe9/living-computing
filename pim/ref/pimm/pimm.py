@@ -3209,8 +3209,26 @@ class Machine:
         # normalize_with_priority_or_alloc as its fourth argument,
         # newnorm.kl1 893-901)
         n = self.cells[pc + 1][1] >> 24
-        if self.reg[x][0] & ~1 != INT:
-            raise Unimplemented('enqueue_goal_with_priority %r, %d arguments' % (self.reg[x], n))
+        w = self.reg[x] if self.reg[x][0] & ~1 == INT else self.deref(self.reg[x])
+        if self.unbound(w) and self.prio is None and n <= pimm_stubs.TO_PROCESSOR_MAX:
+            # an unbound priority (2026-12-26, aligndp's makeGrid:
+            # `getPri(..,Pri), call_p_I00(..)@priority(*,Pri)`): waited
+            # for, as VPIM waits (HELD-SOURCE klb_fork.psl.c 919-993
+            # i_Enqueue_Sub: a pragma not bound suspends a D-code goal
+            # enqueue_with_priority).  The priority is dropped here and the node is
+            # this one, so the waiting goal is the stub to_processor N's
+            # (i_enqueue_goal_to_processor below: it waits for an integer
+            # and makes the goal here).  OURS, the stub shared; the
+            # multi-PE model has priorities and a wait of its own
+            # (pimm_pe.py, PRIO_VAR)
+            self.argv[n + 1] = w
+            self.argv[n + 2] = (INT, self.load + pc + 2 + sx16(c16))
+            g = self.record(SUSPENDED, self.stubs['$to_processor%d' % n]['addr'], self.argv[1:n + 3])
+            self.nsusp += 1
+            self.hook(g, w[1])
+            return pc + 2
+        if w[0] & ~1 != INT:
+            raise Unimplemented('enqueue_goal_with_priority %r, %d arguments' % (w, n))
         self.spread_args(n, 'enqueue_goal_with_priority')
         self.record(READY, pc + 2 + sx16(c16), self.argv[1:n + 1])
         return pc + 2
@@ -4871,6 +4889,52 @@ class Machine:
             self.need_string(s)
             return [self.set_element(s, self.need_int(i), self.need_int(e))]
         self.builtin('set_string_element', [x, y, z, w4], f)
+        return pc + 2
+
+    def i_move_string_elements(self, pc, x, y, z, c16):
+        # move_string_elements(S, Position, Length, ShiftCount, ^S1),
+        # 22:D8 r5 (assembler/inst_tab.kl1 16#"d8"): S1 is S with its
+        # Length elements from Position written ShiftCount positions
+        # further (left when negative) (PIMOS manual e-builtin.tex
+        # 1193-1211); the elements moved are S's own, also where the two
+        # runs overlap, and the others stay (HELD, pimos.vmac:281-282:
+        # the string operation s2 on S from P + ShiftCount with S from
+        # P).  A copy, as set_element's.  A run outside S either way: the
+        # built-in's exception, refused.  Met in alignsa's move
+        # (2026-12-26)
+        w4, w5 = self.cells[pc + 1][1] >> 24, self.cells[pc + 1][1] >> 16 & 0xff
+
+        def f(s, p, n, d):
+            size, elems = self.need_string(s)
+            p, n, d = self.need_int(p), self.need_int(n), self.need_int(d)
+            if min(p, n, p + d) < 0 or max(p, p + d) + n > len(elems):
+                raise Unimplemented('built-in exception: move_string_elements(%d of them, '
+                                    '%d, %d, %d)' % (len(elems), p, n, d))
+            new = list(elems)
+            new[p + d:p + d + n] = elems[p:p + n]
+            return [self.make_string(size, new)]
+        self.builtin('move_string_elements', [x, y, z, w4, w5], f)
+        return pc + 2
+
+    def i_copy_string_elements(self, pc, x, y, z, c16):
+        # copy_string_elements(S1, P1, Length, S2, P2, ^New1, ^New2),
+        # 22:D7 r7: New1 is S1 with its Length elements from P1 replaced
+        # by S2's from P2, New2 is S2 (PIMOS manual e-builtin.tex
+        # 1131-1147).  The rest as move_string_elements above.  Met in
+        # alignsa's move (2026-12-26)
+        c = self.cells[pc + 1][1]
+
+        def f(a, p1, n, b, p2):
+            (size1, s1), (size2, s2) = self.need_string(a), self.need_string(b)
+            p1, n, p2 = self.need_int(p1), self.need_int(n), self.need_int(p2)
+            if size1 != size2 or min(p1, n, p2) < 0 or p1 + n > len(s1) or p2 + n > len(s2):
+                raise Unimplemented('built-in exception: copy_string_elements(%d of them, %d, '
+                                    '%d, %d of them, %d)' % (len(s1), p1, n, len(s2), p2))
+            new = list(s1)
+            new[p1:p1 + n] = s2[p2:p2 + n]
+            return [self.make_string(size1, new), b]
+        self.builtin('copy_string_elements', [x, y, z, c >> 24, c >> 16 & 0xff,
+                                              c >> 8 & 0xff, c & 0xff], f)
         return pc + 2
 
     def i_new_vector(self, pc, x, y, z, c16):
