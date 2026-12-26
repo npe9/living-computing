@@ -218,7 +218,7 @@ class App:
     """name: the module's; archive: under docs/nonlocal/ifs; esp: a regex
     of its ESP members; package: the PSI package they are catalogued into;
     serve: ifs_sweep serve entries, the KL1 half's files; psi_files: (path,
-    archive member) placed in the PSI's tree; psi_dirs: directories made
+    archive member, or the bytes of an OURS file) placed in the PSI's tree; psi_dirs: directories made
     in it first; lines: typed in PIMOS before
     anything else; actions(): the drive; codes: the FEP codes whose devices
     are the PSI's (fep_bridge.BridgeFep.BRIDGED)"""
@@ -289,7 +289,8 @@ class App:
         files = self.members() if self.psi_files else {}
         out = []
         for path, member in self.psi_files:
-            data = L.home_bytes(X.jis_to_euc(files[member]))
+            raw = member if isinstance(member, bytes) else files[member]
+            data = L.home_bytes(X.jis_to_euc(raw))
             out.append((path, FS.codes_of(data)))
         return out
 
@@ -452,6 +453,8 @@ class PsiSide:
         m = K.Machine(lib, max_steps=app.max_steps)
         m.models = dict(m.models)
         m.models.update(models)
+        import linked_simpos
+        m.models.update(linked_simpos.linked_models(K))
         saved = FS.EMPTY_DIRS
         FS.EMPTY_DIRS = list(saved) + list(app.psi_dirs)
         try:

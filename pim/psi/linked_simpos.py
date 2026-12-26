@@ -15,6 +15,43 @@ LABELS = {
 }
 
 
+# Models of app_link's runs only (App machines' own model table), where
+# they differ from the shared ones.  FINDING (2026-12-26): kl0's
+# get_atom_token/3 answers the atom's interning number (decision F6-9, from
+# cal2.12's four uses, which only order by it); every other held program
+# that sends it takes a LIST OF CHARACTER CODES: pax trans.esp:138
+# `:enter_atom(Class,H1,[#"t",#"_"|Token])`, icotext henkan_dict.esp:156-159
+# and node_make.esp:168-175 (`ap_token(Token,[9323],Data), %[9323] = る`),
+# kwic fncSPutf.esp:249, cbcdss recovery.esp:603, desq utilit.esp:304,
+# examds make_node.esp:242 and k_prolog.esp:242 (Prolog's name/2).
+LINKED_LABELS = {
+    ('simpos##symbolizer', 'class', 'get_atom_token', 3):
+        'HELD-SOURCE (the uses above): the atom\'s characters as a list of 16-bit codes, the converse of '
+        'enter_atom/3 on a list',
+    ('simpos##symbolizer', 'class', 'get_number_token', 3):
+        'INFERENCE (as get_atom_token/3; USAGE examds k_prolog.esp:244, name/2 of a number): the codes of the '
+        'number written as get_number_string/3 writes it',
+}
+
+
+def linked_models(K):
+    """LINKED_LABELS' methods"""
+    def codes(m, what):
+        a = K.deref(m.x[0])
+        if what == 'atom' and not isinstance(a, K.Atom) or \
+                what == 'number' and (not isinstance(a, int) or isinstance(a, bool)):
+            raise K.Refusal('unbound argument' if isinstance(a, K.Var) else 'built-in',
+                            'symbolizer get_%s_token/3 on %r' % (what, a))
+        out = K.NIL
+        for c in reversed(K.Str(a.name if what == 'atom' else str(a)).codes()):
+            out = K.Cons(c, out)
+        return m.proceed() if m.unify(m.x[1], out) else m.fail()
+    out = {('simpos##symbolizer', 'class', 'get_%s_token' % w, 3): (lambda m, w=w: codes(m, w))
+           for w in ('atom', 'number')}
+    assert set(out) == set(LINKED_LABELS)
+    return out
+
+
 def install(models, K):
     """Add the methods to kl0's SIMPOS_MODELS."""
     import windev
