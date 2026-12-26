@@ -13,10 +13,14 @@
 //!                            scripted event)                  -> RAN
 //!   TRACE id path|- [pre]    the whole trace of every PE to path,
 //!                            each line after "PREk " (k the PE) -> OK
-//!   GO id dir quota limit    DRIVE with no pre-copy and no get:
+//!   GO id dir quota limit [console|bg]
+//!                            DRIVE with no pre-copy and no get:
 //!                            dir/go.json, a summary (S5), and
 //!                            "console": each PE's display_console
 //!                            C/S lines new since the last GO  -> RAN
+//!                            console: may leave off while a job runs,
+//!                            PIMOS waiting for a line; bg: goes on with
+//!                            it until told (threads.rs Leave)
 //!   STAT id dir              that summary, no drive           -> OK
 //!   FREE id                  System id forgotten              -> OK
 //!
@@ -269,6 +273,11 @@ pub fn serve() {
                 let quota: u64 = f[3].parse().unwrap();
                 let limit: u64 = f[4].parse().unwrap();
                 let t0 = Instant::now();
+                sys.leave = match f.get(5) {
+                    Some(&"console") => crate::threads::Leave::Console,
+                    Some(&"bg") => crate::threads::Leave::Told,
+                    _ => crate::threads::Leave::Never,
+                };
                 let r = catch(|| drive(sys, quota, limit));
                 let secs = t0.elapsed().as_secs_f64();
                 let (stop, exc) = match r {
