@@ -544,8 +544,6 @@ def direct_login_sections(std):
         [sd(17, fepm.GET_DATE_TIME)],                            # not a timer
         [sd(17, fepm.CREATE_TIMER, b'', 0, 0), sd(17, fepm.GET_DATE_TIME, 0)],
         [sd(17, fepm.CREATE_TIMER, b'', 0, 0), sd(17, fepm.CLOSE, 0)],
-        [strio(23, 'pimos_remote_login_replies')],               # another name
-        [strio(23, 'pimos')],
         [sd(23, fepm.CREATE_STRING_IO, b'', 0, 0, 5)],           # an integer name
         [sd(23, fepm.CREATE_STRING_IO, b'', 0, fj(fepm.REPLIER))],    # three arguments
         [strio(23, fepm.REPLIER), strio(23, fepm.SERVER)],       # known
@@ -611,6 +609,22 @@ def direct_login_sections(std):
         strio(31, fepm.STD_WINDOW), r,
         io(31, 112, b''), r,                                      # held
         sd(31, fepm.ABORT), r]))
+    # 10b2. (2026-12-26, native_full_support row 27) 601 of a class the
+    # FEP does not have: abnormal, and no device stays (HELD, e-ioctrl.tex
+    # 1014): its id takes a right name next, an io or a close on it is
+    # refused (below).  Until then the names were error probes.  Not on
+    # the tape, as fep.PMETER is not: fep.EXAMPLE, the manual's class,
+    # which the emulator does not have
+    s.append((std, [
+        strio(23, 'pimos_remote_login_replies'), r,               # one letter off
+        strio(23, 'pimos'), r,                                    # shorter
+        strio(23, 'pimos_standard_io_windows'), r,                # longer
+        strio(23, 'local'), r,                                    # a server's kind, no class
+        strio(23, 'user##esp_io_kl1'), r,                         # package##class
+        strio(23, ''), r,
+        strio(23, fepm.REPLIER), r, io(23, 0, b''), r, sd(23, fepm.CLOSE), r]))
+    s.append((std, [strio(23, 'pimos'), r, io(23, 0, b'')]))
+    s.append((std, [strio(23, 'pimos'), r, sd(23, fepm.CLOSE)]))
     # 10c. (2026-12-25, native_full_support rows 10 and 33) the rest of
     # the window device, fep.Fep.window_request: a window's record as
     # the gets answer it (title, font, buffer, place, size; defaults,
@@ -688,7 +702,6 @@ def direct_login_sections(std):
         [strio(31, fepm.STD_WINDOW), io(31, b'', b'')],          # a string command
         [strio(31, fepm.STD_WINDOW), io(31, 110, b''), io(31, 104, b'')],   # held
         [strio(31, fepm.STD_WINDOW), sd(31, fepm.PUTB, fj('x'))],  # a window's putb: not one
-        [strio(31, 'pimos_standard_io_windows')],                # another name
         [sd(5, fepm.TERMINATE)],                                 # not device -1
         [sd(-1, fepm.TERMINATE, 0)],                             # an argument
     ]

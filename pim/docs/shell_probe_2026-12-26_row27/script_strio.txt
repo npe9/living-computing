@@ -1,0 +1,63 @@
+<wait Shell>> 120>
+compile
+!package work
+strio
+!exit
+<wait COMPILE> 300>
+<wait Shell>> 60>
+work::string_io_example:go
+<wait [now in window 60>
+<sleep 1>
+tset
+<wait nothing chosen 60>
+test
+<wait test start 60>
+<sleep 1>
+analysis
+<wait analysis start 60>
+<sleep 1>
+manipulate
+<wait manipulate start 60>
+<sleep 1>
+check
+<wait check start 60>
+<sleep 1>
+%window ECHO WINDOW
+%window 0
+exit
+<wait Shell>> 60>
+work::string_io_example:go
+<wait [now in window 60>
+<sleep 1>
+<^C>
+<wait Shell>> 60>
+<sleep 1>
+status
+<wait stopped 60>
+<sleep 1>
+<kill-stopped>
+<wait aborted 60>
+cn
+<wait Number 60>
+listener
+<wait [1] 60>
+default_package(work).
+<wait [2] 60>
+siot:missing(string#"paragraph##receiver", R).
+<wait R = 60>
+siot:early(R).
+<wait R = 60>
+siot:edges(R).
+<wait R = 60>
+<sleep 1>
+siot:twice(R).
+<wait [now in window 60>
+<sleep 1>
+check
+<wait [now in window 60>
+<sleep 1>
+analysis
+<wait R = 60>
+exit.
+<wait Shell>> 60>
+quit

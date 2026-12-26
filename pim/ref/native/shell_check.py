@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 2, 3, 4, 7, 8, 10, 11, 12, 13, 14, 15, 22, 23, 33, 37, 43, 44, 45, 49 and 50 of docs/native_full_support.md, checked
+"""shell_check.py: rows 2, 3, 4, 7, 8, 10, 11, 12, 13, 14, 15, 22, 23, 27, 33, 37, 43, 44, 45, 49 and 50 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -303,6 +303,36 @@ Rows 10 and 33 (2026-12-25; docs/shell_probe_2026-12-25_rows10-33/, wmt.kl1):
   noclose  a closed window stays the one typed into: windows 1 (the
            Listener's answer labelled as another window's).
 
+Row 27 (2026-12-26; docs/shell_probe_2026-12-26_row27/, strio.kl1):
+  strio    a string I/O device: the manual's KL1 program (e-strio.tex
+           155-198, unchanged) on the stand-in for its ESP class: the
+           menu, a word that is no item, each item's answer in the echo
+           window, `exit`; the same job stopped at the menu by Control-C
+           and killed; at the Listener, create of a class the FEP does
+           not have (abnormal) and then of the manual's on the same
+           request device, commands before the initialization, too short
+           an initialization, a command with no clause, two devices at
+           once.
+  Injections, OBSERVED (2026-12-26, N = 4, each in a private copy of pim/;
+  also ref/pimm/test_fep_strio.py, `unit`).  fep.py:
+  noclass  an unknown class raises FepError, as before: strio FAIL from
+           'R =[abnormal,made]' on (the run stops); unit stops.
+  anyclass a class of any package is made: strio FAIL from 'R =[abnormal,
+           made]' on (no answer comes), unit stops after 'no such class'.
+  swapbyte the item's value low byte first: strio FAIL from '[3 ECHO
+           WINDOW] analysis start ... end' on (test, 0, is right), unit 4.
+  anyitem  a word that is no item chooses the first: strio FAIL from '[2
+           MENU: no such item, nothing chosen]' on, unit 7.
+  nohold   read_from_menu answers 0 at once: strio FAIL at the first menu
+           (the program loops on `test`), unit stops.
+  noclause a command with no clause answers "": strio 2 ('R =[abnormal,
+           abnormal,abnormal]' and siot:edges's R), unit 2.
+  noexit   no pimos_user_exit: strio 2 (both 'Terminate Device'), unit 1.
+  shortinit  too short an initialization taken: strio 7 (siot:edges's R and
+           the window numbers after it), unit 3.
+  keytomenu  the attention key goes to the menu's window: strio FAIL from
+           '[now in window 1 PIMOS CONSOLE]' after Control-C on, unit
+           stops (no such device id fits a packet).
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
 docs/shell_probe_2026-12-23_rows3-4/run.sh and
@@ -846,6 +876,56 @@ CASES['winmsg'] = (compile_listener('wmt') + [
      'normal("notes"),', 'normal(107,60)]',
      'R =[normal,normal(296,296),normal,normal(47,14)]',
      'R =[abnormal,normal(6,7)]'])
+
+# row 27 (2026-12-26), strio.kl1
+CASE_FILE['strio'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_row27', 'strio.kl1')
+CASES['strio'] = (['<wait Shell>> 120>', 'compile', '!package work', 'strio', '!exit',
+                   '<wait COMPILE> 300>', '<wait Shell>> 60>',
+                   'work::string_io_example:go', '<wait [now in window 60>', '<sleep 1>',
+                   'tset', '<wait nothing chosen 60>',
+                   'test', '<wait test start 60>', '<sleep 1>',
+                   'analysis', '<wait analysis start 60>', '<sleep 1>',
+                   'manipulate', '<wait manipulate start 60>', '<sleep 1>',
+                   'check', '<wait check start 60>', '<sleep 1>',
+                   '%window ECHO WINDOW', '%window 0',
+                   'exit', '<wait Shell>> 60>',
+                   'work::string_io_example:go', '<wait [now in window 60>', '<sleep 1>',
+                   '<^C>', '<wait Shell>> 60>', '<sleep 1>', 'status', '<wait stopped 60>',
+                   '<sleep 1>', '<kill-stopped>', '<wait aborted 60>',
+                   'cn', '<wait Number 60>',
+                   'listener', '<wait [1] 60>', 'default_package(work).', '<wait [2] 60>',
+                   'siot:missing(string#"paragraph##receiver", R).', '<wait R = 60>',
+                   'siot:early(R).', '<wait R = 60>',
+                   'siot:edges(R).', '<wait R = 60>', '<sleep 1>',
+                   'siot:twice(R).', '<wait [now in window 60>', '<sleep 1>',
+                   'check', '<wait [now in window 60>', '<sleep 1>', 'analysis', '<wait R = 60>',
+                   'exit.', '<wait Shell>> 60>', 'quit'],
+                  ['"work:: string_io_example" Loaded',
+                   '[2 MENU: opened, 10 x 5 at (224,224)]',
+                   '[2 MENU] test', '[2 MENU] analysis', '[2 MENU] manipulate',
+                   '[2 MENU] check', '[2 MENU] exit',
+                   '[3 ECHO WINDOW: opened, 36 x 13 at (180,0)]',
+                   '[3 ECHO WINDOW] PLEASE SELECT MENU', '[now in window 2 MENU]',
+                   '[2 MENU: no such item, nothing chosen]',
+                   '[3 ECHO WINDOW] test start ... end', '[3 ECHO WINDOW] PLEASE SELECT MENU',
+                   '[3 ECHO WINDOW] analysis start ... end',
+                   '[3 ECHO WINDOW] manipulate start ... end',
+                   '[3 ECHO WINDOW] check start ... end',
+                   '|test start ... end ',
+                   '[3 ECHO WINDOW] SESSION END', '[3 ECHO WINDOW] Terminate Device',
+                   '[2 MENU: closed]', '[3 ECHO WINDOW: closed]',
+                   '[now in window 1 PIMOS CONSOLE]',
+                   '[now in window 4 MENU]', '[now in window 1 PIMOS CONSOLE]',
+                   'stopped work:: string_io_example: go',
+                   '[5 ECHO WINDOW] Terminate Device', '[4 MENU: closed]', 'was aborted',
+                   'Number of node',
+                   'R =[abnormal,made]',
+                   'R =[abnormal,abnormal,abnormal]',
+                   '[9 ECHO WINDOW] a line', '[9 ECHO WINDOW] another',
+                   'R =[abnormal,normal(""),normal(""),abnormal,normal("")]',
+                   '[11 ECHO WINDOW] first', '[13 ECHO WINDOW] second',
+                   '[now in window 10 MENU]', '[now in window 12 MENU]',
+                   'R =[3,1]', '[now in window 1 PIMOS CONSOLE]'])
 
 
 def drive(name, n, out_dir, verbose, where=None):
