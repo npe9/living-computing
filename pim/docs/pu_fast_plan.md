@@ -779,6 +779,12 @@ suite at the end.
   read (thesis p. 127's interlock flags, LKF not decoded) and rf_lock. The
   boot to `Shell>> ` equal at every checkpoint and the stop, 2.169 Bluesim
   cycles a microinstruction (2.456 before; 8.54 on the F5 CU alone).
+- Status (2026-12-25, F5 CU Harvard step, `ref/pu/readme/f5_cu.md`
+  "Harvard"; owner's "yes" the same day): the I-cache serves beside the
+  D-cache (thesis pp. 121, 142; Giho 65(6) p. 606) over a shared main
+  memory, a D miss first when both miss (INFERENCE). The boot to `Shell>> `
+  equal at every checkpoint and the stop, 2.041 Bluesim cycles a
+  microinstruction (2.087 after the instruction-boundary step).
 
 **F6. U5, the same method for the PSI-III.**
 - The higher-level model is `psi/`'s KL0 machine.

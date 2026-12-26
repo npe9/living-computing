@@ -54,7 +54,7 @@ printed pages; read from the page images); M92, OV92, TR659 as
 | Block load (a miss) | 15 machine cycles before the word is answered | INFERENCE | PSI-II: 6 cycles (thesis p. 214's (1 - hit) x 6 x frequency); PSI-III: "block-load cycles grow in inverse proportion to the machine cycle, 2.5-3 times PSI-II's" (p. 215), 15-18; PIM/m: memory access time "not greatly evolved from Multi-PSI/v2" (M92 p. 433); 6 x 155 ns / 65 ns = 14.3, rounded up |
 | Victim store-back | after the block load, 15 cycles more before the CU serves the next request (the read is answered first) | INFERENCE | PSI-I: 「ブロック・ロードをストア・バックに先行して行う」 (p. 73); its cycles are not given anywhere: OURS that they equal a block load |
 | Load through (the read resumes at the word's arrival) | not modelled: the word is answered after the whole block load | OURS | PSI-I has it (p. 73); not stated for PSI-II / PSI-III |
-| A write miss | the microinstruction goes on; the CU is busy for the block load | INFERENCE | PSI-I: a miss stops the microinstruction only at the use of the data or the next memory access (pp. 72-73) |
+| A write miss | the microinstruction goes on; the D-cache is busy for the block load (since 2026-12-25 the D-cache alone, not the I-cache: H2) | INFERENCE | PSI-I: a miss stops the microinstruction only at the use of the data or the next memory access (pp. 72-73) |
 | A read | the commit waits for the answer (the PU is not pipelined yet) | OURS | the held CCF codes `wait_mdr1`, `wait_mdr2`, `wait` (HELD-SOURCE, rassy ccf/2) show that the hardware lets a read run under later words; that is the pipeline milestone's |
 | Hit | answered the next cycle (1 machine cycle) | INFERENCE | the R stage is one stage of the 65 ns pipeline (M92 p. 428); the external D-cache data RAM (15 ns) gives "the same machine cycle as on the chip" (thesis pp. 215-216) |
 | I-cache miss refill | through the D-cache: a word the D-cache holds comes from it | OURS | no coherence protocol is documented; the held software's own purge (if new_module's misc commands are one) is not modelled (`pu.py` MISC_NOP_WORDS) |
@@ -104,15 +104,19 @@ answer of its own waiting.
 three-way queue mux (E, R / S, I) in front of both tag compares. Now the
 I-cache's compare reads `rqI` alone and the D-cache's a two-way mux (E,
 R / S): one mux level less on each (expected shorter). Main memory's times
-are formed from registers only (`memAt`, `atD`, `atDI`: every sum computed
-before any compare) and the two compares only select among them (H4 needs
-D's miss to pick I's times: a 4-way select, no adder after the compare).
-Two paths are new: the D write's drop of an I line (H6) now also compares
-against the I request's tag (a mux on the `iV` write), and the bench
-operations' gate (H8) reads the I side's `iGo`, which is formed from
-registers and `rqI`'s notEmpty only, no compare. Apart from the OURS
-coherence drop (H6, which the one-port model had too), no tag compare of
-one cache feeds the other cache's array writes or queue dequeue.
+and the bench's counts of them are formed from registers only (`memAt`,
+`atD`, `atDI`, `atDI1`, `stD`, `stI`, `stDI`, `wI`, `wD`: every sum and
+difference computed before any compare); after a tag compare there is a
+4-way select (H4 needs D's miss to pick I's times) and then only the
+count's own add, as the one-port model had. Two paths are new: the D
+write's drop of an I line (H6) also compares against the I request's tag
+(a mux on the `iV` write), and the bench operations' gate (H8) reads the I
+side's `iGo`, which is formed from registers and `rqI`'s notEmpty only. One
+coupling is not new: the answer FIFOs' fullness is the enq's implicit
+condition under `-aggressive-conditions`, so a hit's compare on either side
+gates the whole rule's firing when its answer FIFO is full (an explicit
+`notFull` closed a cycle in the bench's schedule, bsc G0041). The one-port
+rule had the same coupling.
 
 **The counted boot** (`bsv/run_pu_machine.sh --counted --check`,
 2026-12-25, on this step's code): **PASS, equal to ref/pu at all 229
@@ -252,11 +256,11 @@ measured point for D first, not a source.
 
 - (2026-12-22, `f5_pipeline.md`: E runs a word a cycle; a read is answered
   into its MDR before the next word, which waits for it; the I port has its
-  own queue, the D port served first.) Before that: the PU waited for each
+  own queue, the D port served first; since 2026-12-25 the I port beside it, "Harvard".) Before that: the PU waited for each
   read at its commit. The held CCF waits
   (`wait_mdr1`, `wait_mdr2`, `wait`) are where the hardware stops for a
   read's data; using them needs the pipeline (next).
-- (Done 2026-12-25, "Harvard" below.) The I and D ports shared one request
+- (Done 2026-12-25, "Harvard" above.) The I and D ports shared one request
   queue, served one a cycle; now the I-cache and the D-cache each serve a
   request a cycle, over a shared main memory.
 - Load-through, the store-back's own cycles, and the I/D coherence are OURS.

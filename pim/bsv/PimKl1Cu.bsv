@@ -205,6 +205,17 @@ module mkPimCU(PimCU);
                                  cons(memAt + fromInteger(storeBack + blockLoad), nil))));
     function Bit#(64) plusBl(Bit#(64) x) = x + fromInteger(blockLoad);
     Vector#(4, Bit#(64)) atDI = map(plusBl, atD);
+    // ... and the bench's counts of them, also from registers only, so that
+    // after a compare there is a select and the count's one add, as before
+    function Bit#(64) beyond(Bit#(64) x) = x - now - 1;
+    function Bit#(64) since(Bit#(64) x) = x - now;
+    function Bit#(64) less1(Bit#(64) x) = x - 1;
+    Vector#(4, Bit#(64)) stD = map(beyond, atD);     // a D request's busy cycles beyond its first
+    Vector#(4, Bit#(64)) stI = map(beyond, atDI);    // an I miss's, behind a D use k
+    Vector#(4, Bit#(64)) stDI = zipWith(\+ , stD, stI);
+    Vector#(4, Bit#(64)) wI = map(since, atD);       // an I miss's wait for main memory
+    Vector#(4, Bit#(64)) atDI1 = map(less1, atDI);   // an I miss's answer
+    Bit#(64) wD = memAt - now;                       // a D miss's wait for main memory
     Bit#(2) dk = 0;
     Bit#(64) wt = 0;
     if (dBusy && (dHave || rq.notEmpty || rqS.notEmpty)) wt = wt + 1;
@@ -327,8 +338,8 @@ module mkPimCU(PimCU);
           // a write miss: the microinstruction goes on; the CU is busy (PSI-I p. 72-73)
           if (cost != 0) begin
             dBusyTo <= atD[dk];
-            inc[cStall] = atD[dk] - now - 1;
-            inc[cDMemWait] = memAt - now;
+            inc[cStall] = stD[dk];
+            inc[cDMemWait] = wD;
           end
         end
         QSnoop: begin
@@ -373,14 +384,13 @@ module mkPimCU(PimCU);
         iTagF.upd(ix, iTag(ia));
         ivN[ix] = 1;
         // main memory: after this cycle's D miss, if any (INFERENCE, above)
-        Bit#(64) st = atD[dk];
         Bit#(64) e = atDI[dk];
         if (dk != 0) inc[cBothMiss] = 1;            // this cycle's D miss took it first
         iRespV <= ln[io]; iHave <= True;
-        iRespAt <= e - 1;
+        iRespAt <= atDI1[dk];
         iBusyTo <= e; iMemTo = tagged Valid e;
-        inc[cStall] = inc[cStall] + (e - now - 1);
-        inc[cIMemWait] = st - now;
+        inc[cStall] = dk != 0 ? stDI[dk] : stI[0];
+        inc[cIMemWait] = wI[dk];
         inc[cIMiss] = 1;
       end
     end

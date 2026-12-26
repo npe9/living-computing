@@ -180,13 +180,17 @@ PIPE = {
     'cu_both_miss_i_first': [(C, "            dBusyTo <= atD[dk];", "            dBusyTo <= iFill ? atDI[dk] : atD[dk];"),
                              (C, "              dRespAt <= memAt + fromInteger(blockLoad - 1);",
                               "              dRespAt <= memAt + fromInteger(blockLoad - 1) + (iFill ? fromInteger(blockLoad) : 0);"),
-                             (C, "        Bit#(64) st = atD[dk];\n        Bit#(64) e = atDI[dk];",
-                              "        Bit#(64) st = atD[0];\n        Bit#(64) e = atDI[0];"),
+                             (C, "        Bit#(64) e = atDI[dk];", "        Bit#(64) e = atDI[0];"),
+                             (C, "        iRespAt <= atDI1[dk];", "        iRespAt <= atDI1[0];"),
+                             (C, "        inc[cStall] = dk != 0 ? stDI[dk] : stI[0];", "        inc[cStall] = inc[cStall] + stI[0];"),
+                             (C, "        inc[cIMemWait] = wI[dk];", "        inc[cIMemWait] = wI[0];"),
                              (C, "    if (iMemTo matches tagged Valid .e) memFree <= e;",
                               "    if (iMemTo matches tagged Valid .e) memFree <= dk != 0 ? atDI[dk] : e;")],
     # timing: main memory not shared (an I miss never waits for the D-cache's block load)
-    'cu_mem_unshared': [(C, "        Bit#(64) st = atD[dk];\n        Bit#(64) e = atDI[dk];",
-                         "        Bit#(64) st = now;\n        Bit#(64) e = now + fromInteger(blockLoad);"),
+    'cu_mem_unshared': [(C, "        Bit#(64) e = atDI[dk];", "        Bit#(64) e = now + fromInteger(blockLoad);"),
+                        (C, "        iRespAt <= atDI1[dk];", "        iRespAt <= e - 1;"),
+                        (C, "        inc[cStall] = dk != 0 ? stDI[dk] : stI[0];", "        inc[cStall] = inc[cStall] + (e - now - 1);"),
+                        (C, "        inc[cIMemWait] = wI[dk];", "        inc[cIMemWait] = 0;"),
                         (C, "        iBusyTo <= e; iMemTo = tagged Valid e;", "        iBusyTo <= e;")],
     # --- F5 pipeline second step (row 16): R / S while E runs
     # the interlock removed: R / S's result kept though E wrote an An / R register it read
@@ -314,11 +318,17 @@ def job(a):
 def bluespecdir():
     """the simulators need BLUESPECDIR (bsv/run_pu_machine.sh sets it for its own
     run, not for the stretches run here): without it every stretch's simulator
-    fails to start, which reads as 'caught' (2026-12-25)"""
-    if os.environ.get('BLUESPECDIR'):
-        return
+    fails to start, which reads as 'caught' (2026-12-25).  The simulator's
+    wrapper also asks bluetcl for BLUESPECDIR: a stale bluetcl first on PATH
+    (~/.cabal/bin) makes every stretch fail to start the same way (exit
+    126; 2026-12-25, the CU's Harvard step), so the pinned bsc's directory
+    goes first on PATH too"""
     import glob
     b = os.environ.get('BSC_BIN') or (sorted(glob.glob('/opt/homebrew/Cellar/bsc/*/bin/bsc')) or [''])[-1]
+    if b:
+        os.environ['PATH'] = os.path.dirname(b) + os.pathsep + os.environ.get('PATH', '')
+    if os.environ.get('BLUESPECDIR'):
+        return
     d = os.path.normpath(os.path.join(os.path.dirname(b), '..', 'libexec', 'lib')) if b else ''
     if not d or not os.path.isdir(os.path.join(d, 'tcllib')):
         raise SystemExit('f5 injections: BLUESPECDIR not set and no bsc found (set BSC_BIN)')
