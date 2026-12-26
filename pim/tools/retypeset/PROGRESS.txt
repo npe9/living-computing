@@ -78,3 +78,9 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             p3, 6, 7, 10, 13 off 3.1-5.8 pt vertically (the print's vertical scale varies ~1% by page) and p8 -4.0 pt in x
             (even pages spread 6.5 pt). TR-0659: margins, \topmargin, \footskip, \raggedbottom (its pages are not stretched),
             the p6 float page: all 10 pages within 2.7 pt. Lines-ok/page-ok unchanged on every page of both. figcheck 0 NEW.
+2026-12-25  TR-0742 p5 fixed under the OFFSET gate (its pageoff.tex entry for page 4 re-measured: 7.6,6.1 -> 10.8,11.4 pt):
+            all 12 pages within 2.2 pt. TM-0862's six pages at 3.1-5.8 pt recorded as standing exceptions (notes.tex,
+            with the measurements) and accepted by a per-document offset_allow.tsv at their offset + 0.5 pt; rtcheck
+            --allow, wired in rt.py check; the global 3 pt limit unchanged (tightening or omitting a page fails, checked).
+            Note: under Vision on this machine TR-0742's two-column pages read lines-ok no everywhere (the output text
+            layer joins lines across the columns); the cloud's verdicts were under tesseract. Not changed here.

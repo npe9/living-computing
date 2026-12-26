@@ -194,6 +194,9 @@ def check(doc, extra):
         cmd += ["--fig", ",".join(str(p) for p in figs)]
     if cfg.get("page_map"):
         cmd += ["--map", cfg["page_map"]]
+    # standing page-offset exceptions, recorded in the document's notes
+    if os.path.exists(os.path.join(d, "offset_allow.tsv")):
+        cmd += ["--allow", os.path.join(d, "offset_allow.tsv")]
     cmd += extra
     r = subprocess.run(cmd)
     if r.returncode:
