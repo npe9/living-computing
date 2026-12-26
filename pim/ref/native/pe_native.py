@@ -119,6 +119,12 @@ class Server:
             return self._ask(line, fep, tape)
         self.pump_stop()
         go = line.startswith('GO ')
+        if go and self.pumped is not None and self.pumped['exc'] is not None:
+            # the job's run stopped on an error: that is this GO's answer
+            old, self.pumped = self.pumped, None
+            with open(os.path.join(line.split(' ')[2], 'go.json'), 'w') as h:
+                json.dump(old, h)
+            return 'RAN'
         if go:
             line += ' console'
         a = self._ask(line, fep, tape)
@@ -135,17 +141,14 @@ class Server:
     LEFT_OFF = 'goals still run in the background'
 
     def go_done(self, f, fep, tape):
-        """a GO's go.json: the pump's console lines put before its own,
-        the pump's error in place of its stop; the pump started when the
-        run left off with goals to run"""
+        """a GO's go.json: the pump's console lines put before its own;
+        the pump started when the run left off with goals to run"""
         path = os.path.join(f[2], 'go.json')
         with open(path) as h:
             r = json.load(h)
         old, self.pumped = self.pumped, None
         if old is not None:
             r['console'] = [a + b for a, b in zip(old['console'], r['console'])]
-            if old['exc'] is not None:
-                r['exc'], r['stop'] = old['exc'], None
             with open(path, 'w') as h:
                 json.dump(r, h)
         if r['exc'] is None and self.LEFT_OFF in (r['stop'] or ''):

@@ -256,6 +256,42 @@ whose README has the held sources):
            before a closed window): NOT caught, every flow tried found a
            held getl; so the change was reverted (2026-12-24).
 
+Rows 2, 3, 7 and 8, what 2026-12-23 left open (2026-12-26;
+docs/shell_probe_2026-12-26_rows2-3-7-8/, whose README has the sources):
+  noderep  row 2's hang: 60 Listener lines with @node goals under --det
+           --quota 4, PE_NATIVE_SEED=3 (the seeded round-robin), so the
+           schedule is the same every run; then X = done1.
+  killstop row 3 (a): a stopped job's `kill N` aborts it with no second
+           Control-C; status lists nothing after it; cn answers.
+  back     row 3 (b), bg.kl1: `work::bg:lp &` gives the prompt back; cn
+           and status answer beside it; stop, back, fore, Control-C and
+           kill act on it; a loop on node 1 beside the Listener; a count
+           that ends while nothing is typed, its output held until
+           `fore` (HELD, e-shell.tex 71).
+  sf       row 7, where.kl1 and bg.kl1: the fork spy (sf., sf(Goals),
+           `sf` and `sf 1` at the tracer), a spied goal below goals not
+           spied.
+  profint  row 8: Control-C and `a`, once each, on profile(loop) and on
+           a profiled loop on node 1, print the profile.
+  Injections, OBSERVED (2026-12-26, N = 4, checkpoint
+  pimos36-slim-c05ec9cb; each in a private copy of the crate or of the
+  tree, only the case named run):
+  no_prio  PE_NATIVE_INJECT=no_prio (no PIM/m priorities, row 9): noderep
+           FAIL (15 lines answer, then the prompt [17] and no line more:
+           the hang; the answers after it missing); killstop FAIL from 'stopped work::
+           where: lp' on; profint FAIL at every check but one (the first
+           'reductions' is in demo.py's own help text).
+  noleave  threads.rs leave_check never leaves for the console: back FAIL
+           from the first 'Number of node' on.
+  notyped  machine.rs console_typed never asks the FEP: back FAIL, the
+           same checks.
+  nopump   pe_native.py go_done never starts the pump: back FAIL at
+           'done(a,15000000)' and the check after it only.
+  nospy    trace.rs spy_match never matches: sf FAIL from '<1> where:
+           count/ 2 -->' on (all but {SpyFork} and the first X answer).
+  nospyq   trace.rs spy_enqueue enqueues a plain goal: sf FAIL at the
+           second 'mid/ 2' and its c(1,0, only.
+
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
 docs/shell_probe_2026-12-23_rows3-4/run.sh and

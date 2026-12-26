@@ -1,0 +1,75 @@
+compile
+!package work
+klicshim
+where
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 60>
+default_package(work).
+<wait [2] 60>
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+atom_table:get_atom_name(abc, S)@node(3).
+where:show@node(3).
+cn:go@node(2).
+X = done1.
+<wait done1 60>
+exit.
+<wait Shell>> 60>
+quit

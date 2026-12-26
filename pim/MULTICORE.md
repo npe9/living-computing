@@ -215,7 +215,7 @@ each, are in e-shutil.tex and `pimos/src/shell/utils/*.kl1`.
 |---|---|---|
 | `help` | lists the built-in commands (e-shell.tex:339-341) | works; prints the list (basic1) |
 | `status` | lists this shell's jobs (e-shell.tex:297-309) | works; empty with no job; after `cn &` it printed `1 --> running cn` (sh_21) |
-| `stop`, `fore`, `back`, `kill N` | job control (e-shell.tex:268-290) | accepted, nothing printed with no job (sh_27, sh_13). Not useful here: a running job keeps the console busy (see "Long runs") |
+| `stop`, `fore`, `back`, `kill N` | job control (e-shell.tex:268-290) | work on a job started with `&` or stopped by Control-C (rows2-3-7-8 back, see "Long runs"); accepted, nothing printed with no job (sh_27, sh_13) |
 | `set hl=20`, `history` | the history; its length is 0 by default (e-shell.tex:355-370) | works (shell3) |
 | `!!`, `!str`, `!N` | put an old line back on the input line (e-shell.tex:374-397) | works (since 2026-12-23; sessions in `docs/shell_probe_2026-12-23_rows5-6/`). The line comes back as typed but not yet entered: press Return (an empty line) to run it, or type more and it is added at the end (sh_14a, sh_32a, sh_33a; `!!` then ` &` ran `cn &`). A line typed after `!cn` is appended to it: `!cn` then `cn` gives `cncn` (sh_32). Set `hl` first: its default is 0, and then `!!` puts back an empty line (sh_14). OURS: the window's `ungetb` puts the string in front of the next line typed (`ref/pimm/fep.py` UNGETB) |
 | `get`, `set Key = Value` | shell variables (e-shell.tex:335-337, 399-470) | works; `get` prints 12 values, e.g. `node 0`, `rscinc infinite`, `pd 20` (shell1a) |
@@ -324,10 +324,15 @@ bugs, all OURS, each fixed to what VPIM does (HELD-SOURCE,
   stopped the run (`code at ... has no predicate head`): the compiler
   run with `set node = 1` sends one. Its low bit is the tag, not an MRB.
 
-Still open: once in 40 runs of the check (OBSERVED), the Listener line
-typed after `where:show@node(3).` runs nothing and never answers, though
-the Listener has printed its next prompt.
-The cause is not found (rows2-7 fail_node_run17).
+Once in 40 runs of the check (OBSERVED 2026-12-23) the Listener line
+typed after `where:show@node(3).` ran nothing and never answered. Found
+on 2026-12-26: the ending task's abort of the window's device came after
+the Listener had asked for the next line, and took that request away.
+PIMOS keeps the two in order by priority (HELD, `listener.kl1`:89,
+`@relative_priority(-96)`), and the emulator had no priorities then. With
+them (row 9) the hang is gone: 0 in 796 replays, against 6 in 306
+before (rows2-3-7-8 README; `shell_check.py` case `noderep`, on a fixed
+schedule where it comes every time without priorities).
 
 The goals on the remote PE still raise PIMOS's `raise` exception from
 inside the foster parent, as the rows 3-4 probe saw; that part was right.
@@ -430,16 +435,25 @@ same. `last_error` and `inspect` then work (take).
   (e-shell.tex:320-322): `status` lists it as `N --> stopped`, `fore`
   runs it again, `kill N` ends it.
 - `kill N` on a stopped job first starts it again, then aborts it (HELD,
-  `shell/main/comexe.kl1` 74-78). Here the restarted job holds its PE
-  and the shell waits behind it: press Control-C once more and the
-  shell prints `Job N was aborted .` (OURS: the emulator has no
-  ready-queue priorities yet, `docs/native_full_support.md` row 9).
-- A job started in the background with `&` (or sent there with `back`)
-  does not give the console back: the driver still waits for quiet
-  (OBSERVED job2), and Control-C does not help either, as no job is in
-  the foreground (OBSERVED 2026-12-23, `work::where:lp &` then `cn` and
-  Control-C: nothing more printed). Press Control-C twice to end the
-  session.
+  `shell/main/comexe.kl1` 74-78): `Job N was aborted .` (since the
+  ready queue has priorities, no second Control-C is needed;
+  rows2-3-7-8 killstop, `shell_check.py` case `killstop`).
+- **A job in the background** (`&`, or `back N`) gives the console back
+  (since 2026-12-26; rows2-3-7-8 back, `shell_check.py` case `back`):
+  `work::bg:lp &`, then `cn` answers beside it, `status` lists
+  `2 --> running`, and `stop 2`, `back 2`, `fore 2` (then Control-C)
+  and `kill 2` act on it. Every command is a job, so take N from
+  `status`. The job runs on while you type nothing. Two rules are
+  PIMOS's own (HELD): what a background job writes to the shell's window
+  waits until you `fore` it (e-shell.tex 71); and a job that never
+  stops on node 0 outranks what PIMOS runs at a lower priority there,
+  the Listener's task manager (`listener.kl1`:89), so `listener` does not
+  start beside it (rows2-3-7-8 bgheld). Start such a job on another node:
+  `set node = 1`, the job with `&`, `set node = 0`. OURS, how: the
+  driver's run ends when PIMOS has waited 0.3 s for a line, though goals
+  still run, and goes on by itself until you press Return
+  (`ref/native/src/threads.rs` `Leave`, `pe_native.py` `pump`). With
+  `--det` a background job still holds the console.
 - Checked on 2026-12-23 (`--shell --n 4`): with the key in place, 13
   queens still answers 73712, `where:work(4, 100000, R).` and
   `where:count(50000, X)@node(1).` answer, a loop on node 1
@@ -484,8 +498,9 @@ OBSERVED lis1 unless named. Defaults from `environment.`: print depth
 | `inspect(T).` | works: the inspector prompt `f(a,[1,2],"str")>`; `me` shows the elements, a number goes down, `up`, `exit` (lis_insp) |
 | `spy(where, here, 1).`, `spying.` | set and listed. Without `sr.` (or `sf`) the goal runs without stopping (lis_spy) |
 | `trace.`, then a goal | works since 2026-12-23 (row 7): each reduction prints in the form e-listener.tex 4227-4240 shows, `@0@4096   1   sample: qsort([5,1,4,2,3],L)`, its body built-ins (`C := 2- 1`, `current_node(B,C)`), unifications (`B =[1|F]`) and numbered child goals, then waits at `?`. Return traces the marked children, `ntr` ends tracing and lets the goal finish, `notrace.` leaves the mode (rows2-7 tr_sample, check_trace). Goals thrown with `@node(K)` are traced on their node: `@1@4096   5   where: here(G)` (rows2-7 tr_node). `where:show.` traces through to its I/O (external calls, `shoen:raise`). Two differences from the manual's lines: the clause number `#N` shows only for code compiled with profile on, and the child goals come in the order the compiler emitted them, newest first as the firmware pushes them (HELD, VPIM `f_reduce_trace_handler.psl.c` f_PushSubGoalList); the manual's own qsort lists append first and part last, ours (`sample.kl1`, OURS, the manual's source is not held) part first |
-| `spy(M, P, A).`, `sr.` (spy_reduction), then a goal | works since 2026-12-23: the reduction of a spied goal is reported as `<1> sample: qsort/ 2 -->`, `@0@4096     + part([1,2],3,B,C)`, then traced (rows2-7 sp_sample, check_trace). Not working: a spy point on a goal thrown with `@node(K)`: the Listener job fails with `Reduction failure` in `listener_tracer_manager:spy_reduction` (rows2-7 tr_node). The held Listener's tracer turns the report into a `{node, ...}` goal for PIM/m (`tracer.kl1` 153-156) and `man_tr.kl1` 217-231 has no `spy_reduction` clause for that form (HELD; the firmware's report on PIM/m is INFERENCE, from VPIM). `sf` (spy_fork) and the trace commands other than Return and `ntr` have not been tried |
-| `profile(G).` | works (since 2026-12-23, rows8-22 lisprof): ` 1: proftest: cnt(1000,X)`, `1005 reductions`, `2 msec`, as e-listener.tex Examples 1-3; `interval(3000).` is taken. A failure in the goal (Example 5) gives `Failure>`, and after an empty line the profile's lines (rows8-22 proferr). Control-C and `a` (Example 6) end a profiled loop, but the profile's lines come only after the key is pressed once more, and a profiled loop on another node gives nothing more after the key (rows8-22 profint; the cause is not established: the same loops unprofiled end after one key and `a`, and a node inside one long goal does answer a `profile` sent by a program, rows8-22 profrem). The data goes to the Listener's pool for ParaGraph, which does not run here (`paragraph` stops the run, `native_full_support.md` row 47) |
+| `spy(M, P, A).`, `sr.` (spy_reduction), then a goal | works since 2026-12-23: the reduction of a spied goal is reported as `<1> sample: qsort/ 2 -->`, `@0@4096     + part([1,2],3,B,C)`, then traced (rows2-7 sp_sample, check_trace). Not working: a spy point on a goal thrown with `@node(K)`: the Listener job fails with `Reduction failure` in `listener_tracer_manager:spy_reduction` (rows2-7 tr_node). The held Listener's tracer turns the report into a `{node, ...}` goal for PIM/m (`tracer.kl1` 153-156) and `man_tr.kl1` 217-231 has no `spy_reduction` clause for that form (HELD; the firmware's report on PIM/m is INFERENCE, from VPIM). The trace commands other than Return, `ntr`, `n` and `sf` have not been tried |
+| `sf.` (spy_fork), `sf(Goals).`, then a goal | works (OBSERVED 2026-12-26, rows2-3-7-8 sf, `shell_check.py` case `sf`): the reduction of the goal that calls a spied one is reported, `<1> where: count/ 2 -->`, `@0@4096       count/ 2`, `   2   + * (1)  c(1,0,B)?`, as e-listener.tex 3429-3442, also through goals not spied. At the tracer, `sf` runs all the child goals so, `sf 1` the first only, the others traced as marked (e-listener.tex 4925-4970) |
+| `profile(G).` | works (since 2026-12-23, rows8-22 lisprof): ` 1: proftest: cnt(1000,X)`, `1005 reductions`, `2 msec`, as e-listener.tex Examples 1-3; `interval(3000).` is taken. A failure in the goal (Example 5) gives `Failure>`, and after an empty line the profile's lines (rows8-22 proferr). Control-C and `a` (Example 6) end a profiled loop: `Attention accepted`, then the profile's lines, for a loop here or on another node (rows2-3-7-8 profint, `shell_check.py` case `profint`; before the ready queue had priorities it took a second key). The data goes to the Listener's pool for ParaGraph, which does not run here (`paragraph` stops the run, `native_full_support.md` row 47) |
 | `G@priority($,-1).`, `G@relative_priority(50).` typed at the Listener | work: `where:go(L)@priority($,-1).` answers (lis_prio, lis_prio2 in `docs/shell_probe_2026-12-23_rows9-20-21/`). The Listener's priority is computed by another goal, so the goal waits for it as VPIM's does |
 | `exit.` | back to `Shell>>` |
 
@@ -796,20 +811,22 @@ OBSERVED sy1, sy2, sys1, tune_*:
 
 ## Checking that it works, without typing
 
-`ref/native/shell_check.py` types seventeen sessions as a person would,
+`ref/native/shell_check.py` types twenty-two sessions as a person would,
 Control-C included, and checks PIMOS's answers: the Listener's
 exception reports and ` ?? Interruption`, a shell job's error and
 stop, undefined modules and merger inputs, jobs and goals on other
 nodes, the Listener's trace and spy, the primer's pipe, `shutdown`, the profiler's counts,
 the clock, `Module!Local`, `ipl_versions`, packages, the calculator,
-the batch collector's deadlock reports, `change_password` and logging
-in as super_pimos (`docs/native_full_support.md` rows 2, 3, 4, 7, 8,
+the batch collector's deadlock reports, `change_password`, logging
+in as super_pimos, background jobs, the fork spy and Control-C while
+profiling (`docs/native_full_support.md` rows 2, 3, 4, 7, 8,
 11, 12, 13, 14, 15, 22, 23, 37, 43, 44, 45, 49, 50). It
 prints one line per session (`lis PASS`, `shell PASS`, `undef PASS`,
 `node PASS`, `trace PASS`, `pipe PASS`, `shutdown PASS`, `prof PASS`,
 `clock PASS`, `local PASS`, `versions PASS`, `package PASS`,
 `calc PASS`, `gcdl PASS`, `passwd PASS`, `user PASS`,
-`baduser PASS`) and takes a few minutes on 4 threads; `--case prof` runs
+`baduser PASS`, `noderep PASS`, `killstop PASS`, `back PASS`, `sf PASS`,
+`profint PASS`) and takes a few minutes on 4 threads; `--case prof` runs
 one:
 
     python3 ref/native/shell_check.py

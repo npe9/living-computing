@@ -1,0 +1,72 @@
+<wait Shell>> 120>
+compile
+!package work
+klicshim
+where
+bg
+!exit
+<wait "work:: bg" Loaded 60>
+listener
+<wait [1] 60>
+default_package(work).
+<wait [2] 60>
+spy(where, c, *).
+<wait Spypoint 30>
+sf.
+<wait {SpyFork} 30>
+where:count(1, X).
+<wait ? 30>
+
+<sleep 1>
+
+<sleep 1>
+
+<wait X = 30>
+notrace.
+<wait [6] 30>
+sf( where:count(1, Y) ).
+<wait ? 30>
+n
+<wait Y = 30>
+trace( where:count(1, Z) ).
+<wait wait_c(D,B,Z)? 30>
+sf
+<wait ? 30>
+
+<sleep 1>
+
+<sleep 1>
+<wait Z = 30>
+trace( where:count(1, W) ).
+<wait wait_c(D,B,W)? 30>
+sf 1
+<wait ? 30>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<wait W = 30>
+spy(bg, c, *).
+<wait bg:c/ 30>
+sf( bg:top(1, V) ).
+<wait ? 30>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<sleep 1>
+
+<wait V = 30>
+X = ok1.
+<wait ok1 30>
+exit.
+<wait Shell>> 30>
+quit
