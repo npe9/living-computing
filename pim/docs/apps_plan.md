@@ -398,8 +398,13 @@ source, on stand-in classes. Ordered:
    `psi/readme/utter.md`): done bar reached 2026-12-26 on the OURS
    repair route (owner decision (b)): RUNS-NO-ORACLE through USAGE 4.4,
    two turns and `halt`, the debugger's `> Success !!`; the held route
-   ends at the held code's own exception. DISC (No.50, `psi/readme/disc.md`) runs in
-   part (2026-12-09; `docs/run_everything_plan.md` §1 has their class);
+   ends at the held code's own exception. DISC (No.50, `psi/readme/disc.md`): done bar
+   (RUNS-MATCHES on INSTALL 3's second route, to its end); since
+   2026-12-26 the first route (ex_bunkaiseki on Data:test.doc) runs too:
+   held, it stops in held sentence.esp on the held file (FINDING); with
+   an OURS third empty line per title the unilingua grammar parses all
+   12 sentences and through reaches the display (RUNS-NO-ORACLE)
+   (`docs/run_everything_plan.md` §1 has their class);
    the next is the first row of the line after them. GRAPE (No.29,
    `psi/readme/fuzclust.md`: the one-PSI party to the participant's
    report, the average tree (INTERPOLATED), the similarity matrix and

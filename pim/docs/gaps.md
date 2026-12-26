@@ -18,7 +18,7 @@ the source file has the detail.
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 94 | 0 | 0 | 94 |
 | apps both | 27 | 0 | 0 | 27 |
-| apps SIMPOS | 15 | 0 | 0 | 15 |
+| apps SIMPOS | 14 | 0 | 0 | 14 |
 | apps other | 3 | 0 | 0 | 3 |
 | census classes | 1 | 93 | 0 | 94 |
 | census built-ins | 113 | 0 | 0 | 113 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **292** | **363** | **73** | **728** |
+| **all** | **291** | **363** | **73** | **727** |
 
 ## What next, in order (across tracks)
 
@@ -336,7 +336,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:pax | pax (No. 39) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README:23-25); no t... | simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README; ESP half: B1 + 0 SIMPOS classes / 0 built-ins... | `docs/run_everything_plan.md` |
 | APP-S:helic2 | helic2 (No. 54) | BUILD | NEEDS-OTHER: NEEDS-OTHER: damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com, CBR>BG>*.exe,... | damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com,; ESP half: B1 + 1 SIMPOS classes / 2 built-ins... | `docs/run_everything_plan.md` |
 
-### apps SIMPOS (15)
+### apps SIMPOS (14)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -350,7 +350,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-E:icotext | A Support System for Generating Controled Jpanese Text and S (No. 46) | BUILD | PARTIAL: compiles whole; from the system menu (OURS item) all windows open; the semantic-structure window, reopened from its (... | LAX/SAX parked by the owner 2026-12-10 (option (a)); which ict_gen INSTALL keeps: owner (psi/readme/icotext.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:kwic_esp | A Sentence Retrieval Tool: KWIC(on ESP) (No. 47) | BUILD | PARTIAL: espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, 151 predicates refused (160 w... | the keyword editor (kwman.tex 2.2.2) after the sheet, then the other top-menu items (psi/readme/kwic_esp.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:txtstrct | Text Structure Analysis System (No. 49) | BUILD | PARTIAL: in CTX's window make_txt and make_wmdata run from the held example; from the held .txt the .init is the held one line... | the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md, t... | `docs/run_everything_plan.md` |
-| APP-E:disc | An Experimental Discourse Analyzer (No. 50) | BUILD | PARTIAL: compiles whole; INSTALL 3's second route runs from the system menu and writes display1.data, display2.data and bunmya... | the display's other commands not driven: psi/readme/disc.md, then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-E:gog_esp | Go Playing Game System "GOG"(The Sequential Version) (No. 52) | BUILD | PARTIAL: 227 classes compile (cgscmp.com's list, HELD; 17 predicates refused, 2026-12-10, the joseki learning tool among them)... | OPERATION.e 7's [exit] (in the setup menu the replay does not show); the score route's next move (psi/readme/gog_esp.md), then RUNS-NO-OR... | `docs/run_everything_plan.md` |
 | APP-C:41 | The Syntactic Analyzer (No. 41) | BUILD | NOT-RUN: SIMPOS entry held under unix/ (apps_plan.md §4) | B1, then an ESP census row, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-U:paragraph | PIMOS src_util/paragraph | BUILD | NOT-RUN: held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9); esp 83, kl... | B1, then run on kl0, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |

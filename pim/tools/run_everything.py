@@ -372,14 +372,19 @@ def build():
             nxt = ('USAGE 2\'s Package menu and 3\'s trace menu not driven (the debugger stand-in has no '
                    'menu); F6-11\'s sign from the held schSTdf words run (psi/readme/utter.md)')
         if name == 'disc':
-            # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
-            cls = 'PARTIAL'
+            # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py); done bar and route 1, 2026-12-26
+            cls = 'DONE'
             st = ('compiles whole; INSTALL 3\'s second route runs from the system menu and writes '
                   'display1.data, display2.data and bunmyaku.view as the held ones (RUNS-MATCHES, one '
                   'final newline); with the owner\'s decisions of 2026-12-09 (create/3 with an unbound '
                   'pathname an OURS scratch file; a scrolling menu\'s inside in characters, INFERENCE) '
-                  'on to the display, its chapter and paragraph, waiting for input')
-            nxt = 'the display\'s other commands not driven: psi/readme/disc.md'
+                  'on to the display, its chapter and paragraph, waiting for input (INSTALL 3\'s end); '
+                  'INSTALL 3\'s first route (2026-12-26): ex_bunkaiseki on the held Data:test.doc stops in '
+                  'the held sentence.esp (`is` on an unbound operand after two empty lines: FINDING); OURS '
+                  '--route syntax_repair (a third empty line) parses all 12 sentences with unilingua '
+                  '(builtin class INFERENCE) and runs through to the display (RUNS-NO-ORACLE)')
+            nxt = ('the display\'s other commands not driven; owner question: keep syntax_repair past the '
+                   'held stop: psi/readme/disc.md')
         if name == 'icotext':
             # 2026-12-09, 2026-12-10 (psi/readme/icotext.md, psi/test_icotext.py)
             cls = 'PARTIAL'

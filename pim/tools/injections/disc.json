@@ -115,6 +115,27 @@
    "expect": [
     "test_route"
    ]
+  },
+  {
+   "name": "eq_not_builtin",
+   "file": "psi/disc.py",
+   "old": "    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)}",
+   "new": "    return out | {(n, 1) for n in espc.LEVEL_CUTS}",
+   "expect": ["test_builtin", "test_repair_route"]
+  },
+  {
+   "name": "test_doc_not_repaired",
+   "file": "psi/disc.py",
+   "old": "    return text.replace('\\n\\n\\n\\u25cf', '\\n\\n\\n\\n\\u25cf')",
+   "new": "    return text",
+   "expect": ["test_repair_route", "test_repaired_test_doc"]
+  },
+  {
+   "name": "exception_not_the_stop",
+   "file": "psi/disc.py",
+   "old": "        stop = 'exception: %r' % (e.info,)",
+   "new": "        raise",
+   "expect": ["test_held_stop"]
   }
  ]
 }
