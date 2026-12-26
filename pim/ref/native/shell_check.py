@@ -293,7 +293,7 @@ R2378 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_rows2-3-7-8')
 CASE_FILE.update(back=os.path.join(R2378, 'bg.kl1'), profint=PROFTEST)
 # noderep: the seeded round-robin (src/pe.rs System::run), turns of 1..4
 # goal switches
-CASE_ARGS.update(noderep=['--det', '--quota', '4'])
+CASE_ARGS.update(noderep=['--det', '--quota', '4'], sf=['--file', os.path.join(R2378, 'bg.kl1')])
 CASE_ENV = {'noderep': {'PE_NATIVE_SEED': '3'}}
 
 COMPILE_WHERE = ['compile', '!package work', 'klicshim', 'where', '!exit',
@@ -809,7 +809,8 @@ CASES = {
     # row 7: fork spy (e-listener.tex 3418-3442, 4925-4970): the mode,
     # sf(Goals), and at the tracer `sf` (all the child goals) and `sf 1`
     # (the first only: wait_c, the second, stays traced)
-    'sf': (COMPILE_WHERE + [
+    'sf': (['<wait Shell>> 120>',
+            'compile', '!package work', 'klicshim', 'where', 'bg', '!exit', '<wait "work:: bg" Loaded 60>',
         'listener', '<wait [1] 60>',
         'default_package(work).', '<wait [2] 60>',
         'spy(where, c, *).', '<wait Spypoint 30>',
@@ -825,6 +826,11 @@ CASES = {
         'trace( where:count(1, W) ).', '<wait wait_c(D,B,W)? 30>',
         'sf 1', '<wait ? 30>',
         '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>', '', '<wait W = 30>',
+        # a spied goal two calls down, through a goal not spied
+        'spy(bg, c, *).', '<wait bg:c/ 30>',
+        'sf( bg:top(1, V) ).', '<wait ? 30>',
+        '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>',
+        '', '<sleep 1>', '', '<wait V = 30>',
         'X = ok1.', '<wait ok1 30>',
         'exit.', '<wait Shell>> 30>', 'quit'],
         ['{SpyFork}',
@@ -836,6 +842,7 @@ CASES = {
          '<1> where: count/ 2 -->', '+ * (1)  c(1,0,B)?', '!where: c(', 'Y ={0,1}',
          'wait_c(D,B,Z)?', 'where: c(1,0,D)', '!where: wait_c(', 'Z ={0,1}',
          'wait_c(D,B,W)?', 'where: c(1,0,D)', 'where: wait_c(1,0,W)', 'W ={0,1}',
+         '<1> bg: top/ 2 -->', 'mid/ 2', '+ * (1)  c(1,0,', 'mid/ 2', '+ * (1)  c(1,0,', 'V ={1,1}',
          'X = ok1']),
     # row 8: e-listener.tex Example 6, Control-C and `a` once each on a
     # profiled loop, here and on node 1

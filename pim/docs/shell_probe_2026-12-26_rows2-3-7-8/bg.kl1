@@ -1,6 +1,7 @@
-% bg.kl1: row 3 of docs/native_full_support.md, background jobs (OURS)
+% bg.kl1: rows 3 and 7 of docs/native_full_support.md, background jobs
+% and the fork spy (OURS)
 :- module bg.
-:- public slow/2, lp/0, far/1.
+:- public slow/2, lp/0, far/1, top/2.
 
 % slow(N, T): count to N, then print done(T) through io:outstream
 % (klicshim): a job long enough to finish while the prompt waits
@@ -12,3 +13,10 @@ c(N, A, R) :- N > 0 | N1 := N - 1, A1 := A + 1, c(N1, A1, R).
 % lp: for ever; far(K): lp on node K
 lp :- true | lp.
 far(K) :- true | lp@node(K).
+
+% top(N, X): the spied c/3 is the child of mid/2, not spied itself; the
+% fork spy must follow both mid/2, the one executed and the one
+% enqueued (sf)
+top(N, X) :- true | mid(N, Y), mid(N, Z), fin(Y, Z, X).
+mid(N, Y) :- true | c(N, 0, Y).
+fin(Y, Z, X) :- wait(Y), wait(Z) | X = {Y, Z}.
