@@ -647,6 +647,28 @@ fn and(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     }
 }
 
+// pimm.py i_complement (2026-12-15; ported 2026-12-26)
+fn complement(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    match m.g_int(x) {
+        Some(a) => {
+            m.set_reg(y, w(INT, !(a as u32)));
+            ok()
+        }
+        None => m.guard_fail(),
+    }
+}
+
+// pimm.py i_or (2026-12-26)
+fn or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    match (m.g_int(x), m.g_int(y)) {
+        (Some(a), Some(b)) => {
+            m.set_reg(z, w(INT, (a | b) as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
 fn shift_right(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     match (m.g_int(x), m.g_int(y)) {
         (Some(a), Some(b)) if (0..32).contains(&b) => {
@@ -3488,6 +3510,8 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_floating_point_divide" => b_floating_point_arith,
         "exclusive_or" => exclusive_or,
         "and" => and,
+        "or" => or,
+        "complement" => complement,
         "shift_right" => shift_right,
         "shift_left" => shift_left,
         "modulo" => modulo,

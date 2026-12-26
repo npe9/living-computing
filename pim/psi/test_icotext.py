@@ -103,10 +103,12 @@ class Compile(unittest.TestCase):
         self.assertEqual(len(rep['dropped']), 1)
         self.assertTrue(rep['dropped'][0].startswith('src/ki_dat.esp'))
         self.assertEqual(rep['failed'], {})
+        # 6 -> 3 (DESQ, 2026-12-26: espc puts a variable that no goal before
+        # a built-in could bind as a new variable): bunkatu's
+        # doushi_shikaku and imi_draw_win's $or$109 and $or$111 compile
         self.assertEqual(sorted((r[0], r[1][0]) for r in rep['refused']), [
-            ('ict4##bunkatu', 'doushi_shikaku'), ('ict4##imi_draw_win', '$or$100'),
-            ('ict4##imi_draw_win', '$or$109'), ('ict4##imi_draw_win', '$or$111'),
-            ('ict4##imi_draw_win', '$or$99'), ('ict4##imi_draw_win', 'dummy')])
+            ('ict4##imi_draw_win', '$or$100'), ('ict4##imi_draw_win', '$or$99'),
+            ('ict4##imi_draw_win', 'dummy')])
         self.assertEqual(len(rep['replaced']), 9)
 
 

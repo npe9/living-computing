@@ -217,7 +217,9 @@ def fast_paint():
 class App:
     """name: the module's; archive: under docs/nonlocal/ifs; esp: a regex
     of its ESP members; package: the PSI package they are catalogued into;
-    serve: ifs_sweep serve entries, the KL1 half's files; psi_files: (path,
+    serve: ifs_sweep serve entries, the KL1 half's files; serve_raw:
+    (member, home name) of files PIMOS reads byte for byte (INSTALL's
+    "transferred by Image mode"); psi_files: (path,
     archive member, or the bytes of an OURS file) placed in the PSI's tree; psi_dirs: directories made
     in it first; lines: typed in PIMOS before
     anything else; actions(): the drive; codes: the FEP codes whose devices
@@ -225,10 +227,12 @@ class App:
     name = archive = esp = None
     package = 'user'
     serve = ()
+    serve_raw = ()
     lines = ()
     psi_files = ()
     psi_dirs = ()
     codes = (601,)
+    memory = None               # cells, where the snapshot's do not do
     heap_limit = 40_000_000
     budget = 3 * 10 ** 10
     max_steps = 400_000_000
@@ -236,6 +240,10 @@ class App:
     # each `old` found exactly once, each reason in the application's module
     mends = {}
     string_set = 'copy'
+    # as_output.esp's: move_cursor/3 in dots where the units are 1 dot
+    dot_cursor = 'on'
+    # as_graphics.esp's: a window copied from off the screen keeps its dots
+    canvas = 'on'
     # {label: file name}: the shots committed to docs/simpos/screens (the
     # shot taken just before that action, or `end`)
     screens = {}
@@ -324,8 +332,14 @@ class App:
             return self.members()[n] if n in self.mends else mend(row, n, raw)
         X.mend = mended
         cls = type('AppFep', (FB.BridgeFep,), dict(BRIDGED=tuple(self.codes)))
-        pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=N.row_prepare(self.row()),
-                          budget=self.budget, heap_limit=self.heap_limit)
+        row_files = N.row_prepare(self.row())
+
+        def prepare(dev):
+            row_files(dev)
+            for member, home in self.serve_raw:
+                X.serve_binary(home, self.members()[member])
+        pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
+                          budget=self.budget, heap_limit=self.heap_limit, size=self.memory)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 
@@ -472,6 +486,8 @@ class PsiSide:
         # (standard_io_window.esp string_set; the evidence is argus_v's)
         m.set_slot(K.ClassRef('simpos##standard_io_window'), 'string_set', K.Atom(app.string_set))
         m.set_slot(K.ClassRef('simpos##standard_io_window'), 'keep_dots', K.Atom('on'))
+        m.set_slot(K.ClassRef('simpos##as_output'), 'dot_cursor', K.Atom(app.dot_cursor))
+        m.set_slot(K.ClassRef('simpos##as_graphics'), 'keep_canvas', K.Atom(app.canvas))
         app.install(m)
         (prog,) = K.call_class_method(m, 'simpos##b3n_boot', 'create', [K.Var()])[0]
         (fi,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])

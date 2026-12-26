@@ -28,6 +28,8 @@ const PROCEED: u32 = 96;
 const MULTIPLY: u32 = 246;
 const SUBTRACT: u32 = 245;
 const JUMP: u32 = 103;
+const OR: u32 = 235;
+const COMPLEMENT: u32 = 237;
 
 fn program() -> Vec<W> {
     vec![
@@ -48,7 +50,7 @@ fn machine(code: Vec<W>) -> pimnative::machine::Machine {
     let mut key = String::new();
     for (op, n) in [(PUT_INTEGER, "put_integer"), (TRY_ME_ELSE, "try_me_else"), (WAIT_INTEGER, "wait_integer"),
                     (DISPLAY_CONSOLE, "display_console"), (PROCEED, "proceed"), (MULTIPLY, "multiply"),
-                    (SUBTRACT, "subtract"), (JUMP, "jump"), (1, "not_ported_here")] {
+                    (SUBTRACT, "subtract"), (JUMP, "jump"), (OR, "or"), (COMPLEMENT, "complement"), (1, "not_ported_here")] {
         if !key.is_empty() {
             key.push(',');
         }
@@ -144,4 +146,25 @@ fn copy_string_elements_makes_a_new_string() {
     assert_eq!(run(0, 3, 0), (Some(vec![10, 20, 30, 4, 5]), true, true));
     assert_eq!(run(3, 2, 1), (Some(vec![1, 2, 3, 20, 30]), true, true));
     assert_eq!(run(5, 0, 3), (Some(vec![1, 2, 3, 4, 5]), true, true));
+}
+
+/// the guards or/3 (23:EB) and complement/2 (23:ED), 2026-12-26, as
+/// ref_ifs_stops.py parts 8 and 6: the values, and a non-integer failing
+#[test]
+fn or_and_complement() {
+    let run = |op: u32, x: W, y: W| {
+        let (a, b, c) = if op == OR { (1, 2, 3) } else { (1, 3, 0) };
+        let mut m = machine(vec![ins(op, a, b, c), ins(PROCEED, 0, 0, 0)]);
+        m.spawn(0, &[]).unwrap();
+        m.reg[1] = x;
+        m.reg[2] = y;
+        let ok = m.run(1_000).is_ok() && m.reductions == 1;
+        if ok { Some(m.reg[3]) } else { None }
+    };
+    let i = |v: i32| w(INT, v as u32);
+    assert_eq!(run(OR, i(5), i(3)), Some(i(7)));
+    assert_eq!(run(OR, i(0x12340000), i(0x5678)), Some(i(0x12345678)));
+    assert_eq!(run(OR, i(1), w(ATOM, 9)), None);
+    assert_eq!(run(COMPLEMENT, i(5), i(0)), Some(i(-6)));
+    assert_eq!(run(COMPLEMENT, w(ATOM, 9), i(0)), None);
 }

@@ -270,6 +270,10 @@ are all, both models):
    c(3, 2, 1) and P = 1; N1 is S1: c(0, 3, 0), c(3, 2, 1) and P = 1;
    N2 is S1: the three values; no range check: past S1, past S2; no
    width check: two widths.  ref/native's is tests/tiny.rs.
+8. The guard `or` (logisim's table_cmp: `or at ..`, 2026-12-26), 23:EB
+   r_r_r, or(Integer1, Integer2, ^NewInteger) (PIMOS manual, e-builtin.tex).
+   Injections, OBSERVED (as 7's): absent: 6 parts; `and` for `or`: three
+   values and Y = 7; exclusive or: o(5, 3, R).
 """
 import os
 import sys
@@ -725,6 +729,41 @@ def check_complement(name, make):
     return bad
 
 
+OCODE = [klb(0x68, c16=2),                  # try_me_else, as KCODE
+         (KLB, 0xeb << 24 | 0 << 16 | 1 << 8 | 3),  # or r0, r1, r3
+         klb(0xbc, 3, 2),                    # get_value r3, r2
+         klb(0x60),                          # proceed
+         klb(0x69, 3, c16=-6)]               # suspend 3, the entry
+ONAMES = ['try_me_else', 'or', 'get_value', 'proceed', 'suspend']
+
+
+def check_or(name, make):
+    """o(X, Y, R) :- or(X, Y, Z) | R = Z, else suspend: the bits of both,
+    a non-integer failing the guard, an unbound one waited on"""
+    bad = []
+    m = make()
+    o = place(m, OCODE, ONAMES)
+    for x, y, want in ((5, 3, 7), (0x12340000, 0x5678, 0x12345678), (0, 0, 0), (-0x80000000, 1, -0x7fffffff)):
+        r = m.new_var()
+        out = go(m, o, [I(x), I(y), r])
+        if out is not None or term(m, r) != want:
+            bad.append((name, 'o(%d, %d, R)' % (x, y), term(m, r), out))
+    r = m.new_var()
+    out = go(m, o, [I(1), (pimm.ATOM, 0x55), r])
+    if not (out or '').startswith('failed') or term(m, r) is not None:
+        bad.append((name, 'o(1, a, R) must fail', term(m, r), out))
+    y, r = m.new_var(), m.new_var()
+    out = go(m, o, [I(8), y, r])
+    if not (out or '').startswith('Suspend') or term(m, r) is not None:
+        bad.append((name, 'o(8, Y, R), waiting', term(m, r), out))
+    else:
+        m.unify(y, I(7))
+        out = go(m, None, [])
+        if out is not None or term(m, r) != 15:
+            bad.append((name, 'o(8, Y, R), Y = 7', term(m, r), out))
+    return bad
+
+
 XCODE = [(0x22, 0xd7 << 24 | 0 << 16 | 1 << 8 | 2),  # copy_string_elements r0, r1, r2,
          (pimm.INT, 3 << 24 | 4 << 16 | 7 << 8 | 8),  # r3, r4, r7, r8
          klb(0xbc, 7, 5),                   # get_value r7, r5
@@ -773,7 +812,7 @@ def main():
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
             + check_sve(name, make) + check_complement(name, make) \
-            + check_copy_string(name, make)
+            + check_copy_string(name, make) + check_or(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -785,8 +824,8 @@ def main():
           'records installed and terminated as VPIM\'s firmware does, through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
           'firmware gives them, Old and V1 left to the handler; the guard complement inverting '
           'every bit, failing on a non-integer, waiting on a variable; copy_string_elements making '
-          'a new string, refusing a range or width mismatch, waiting on a position; on pimm.py and pimm_pe.py, '
-          '100 parts)')
+          'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; on pimm.py '
+          'and pimm_pe.py, 114 parts)')
     return 0
 
 

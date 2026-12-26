@@ -2545,6 +2545,15 @@ class Machine:
             return self.guard_fail()
         self.reg[z] = (INT, (a & b) & 0xffffffff)
 
+    def i_or(self, pc, x, y, z, c16):            # guard arithmetic
+        # or(Integer1, Integer2, ^NewInteger), beside and and exclusive_or
+        # (PIMOS manual, e-builtin.tex); met 2026-12-26 in logisim's
+        # table_cmp.kl1, whose guards join two 16-bit halves
+        a, b = self.g_int(x), self.g_int(y)
+        if a is None or b is None:
+            return self.guard_fail()
+        self.reg[z] = (INT, (a | b) & 0xffffffff)
+
     def i_shift_right(self, pc, x, y, z, c16):   # guard arithmetic, logical
         a, b = self.g_int(x), self.g_int(y)
         if a is None or b is None or not 0 <= b < 32:

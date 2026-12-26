@@ -17,6 +17,9 @@ Injections, OBSERVED (2026-12-26, each in a private copy of psi/):
 | the click's place on the screen, not in the inside | test_middle_click |
 | a replay does not compare | test_a_tape_is_compared |
 | italic not slanted | test_italic |
+| a dotted line solid; the clear of a canvas left out | test_canvas |
+| a transfer on the canvas, or a line leaving it, not cut | test_canvas, test_an_unmet_gate_is_named |
+| a copy not cut to the canvas | test_canvas, test_an_unmet_gate_is_named |
 
 Not told apart: paint_region leaving out the last row (the pane's last
 row is under no probe region).
@@ -48,6 +51,21 @@ attribute w := 0, back := 0;
 :put_away(C) :- :deactivate(C!w), :draw_filled_rectangle(C!w, 130, 40, 30, 40, reset);
 :again(C) :- :show(C!w);
 :wait_click(C) :- :read_click_with_position(C!w, mouse#m, X, Y), C!back := X * 1000 + Y;
+end.
+class canvas_window has nature as_output, as_graphics, inferior_window; end.
+class canvas has
+attribute shown := 0, kept := 0, x := 0, y := 0;
+:drawn(C) :-
+    :create(#canvas_window, [size(120, 60), position(400, 100)], W), :set_inside_units(W, 1, 1),
+    :set_permission(W, out), :activate(W), C!shown := W,
+    :inside_rectangle(W, X, Y, _, _), C!x := X, C!y := Y,
+    :create(#canvas_window, [size(100, 40), position(10, 10)], K), :set_inside_units(K, 1, 1), C!kept := K,
+    :copy(W, K, 0, 0, 0, 0, 100, 40, copy),
+    :draw_line(K, 10, 30, 50, -10, 1, solid, set),
+    :draw_line(K, 90, 0, 90, 30, 1, dotted, set),
+    :transfer(K, 0, 0, -5, 0, 100, 40, copy),
+    :copy(W, K, 0, 0, 0, 0, 100, 41, copy);
+:cleared(C) :- :clear(C!kept), :copy(C!shown, C!kept, 0, 0, 0, 0, 100, 40, copy);
 end.'''
 
 
@@ -62,6 +80,8 @@ class Probe(A.App):
             (['type', 900, 150, ':%s(#probe).' % g], None, g, '')
             for g in ('paint_it', 'put_away', 'again', 'wait_click')] + [
             (['click', 'l', 60, 60], None, 'left', ''), (['click', 'm', 50, 70], None, 'middle', ''),
+            (['type', 900, 150, ':drawn(#canvas).'], None, 'drawn', ''),
+            (['type', 900, 150, ':cleared(#canvas).'], None, 'cleared', ''),
             (['check'], lambda psi: False, 'never', '')]
 
 
@@ -105,6 +125,23 @@ class Harness(unittest.TestCase):
         """a bound Click passes over the left click; the place is the
         inside's"""
         self.assertEqual(self.psi.slot('user##probe', 'back'), (50 - 13) * 1000 + 70 - 30)
+
+    def test_canvas(self):
+        """a window copied from while never shown (as_graphics.esp
+        keep_canvas): a slanted line cut at its edge, a dotted one, both
+        moved left past the edge by a transfer, the copy cut to the
+        smaller window; then cleared"""
+        import windev
+        import winfb
+        x0, y0 = (self.psi.slot('user##canvas', s) for s in 'xy')
+
+        def ink(label):
+            fr = windev.png_rows(self.shots[label])
+            return {(x, y) for x in range(100) for y in range(41)
+                    if fr[y0 + y] >> (winfb.W - 1 - x0 - x) & 1}
+        want = {(10 + i - 5, 30 - i) for i in range(31)} | {(85, y) for y in range(0, 31, 2)}
+        self.assertEqual(ink('cleared'), want)
+        self.assertEqual(ink('never' if 'never' in self.shots else 'end'), set())
 
     def test_an_unmet_gate_is_named(self):
         self.assertEqual(self.res['left'], ['never'])
