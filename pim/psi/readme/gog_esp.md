@@ -71,6 +71,44 @@ through a game: DEMO, start, a black move, a white move, black's pass,
   waits for a click on the board (RUNS-NO-ORACLE: OPERATION.e says the
   game is over). Screen `gog_esp_10_score_pass2.png`.
 
+### OPERATION.e 4, 6.2, 7 and 8 (2026-12-26)
+
+- **`--route operation`** (RUNS-NO-ORACLE): after the black and white
+  moves, 6.2's [etc] opens the menu (analyze, analyze2, undo, small),
+  [undo] takes back white's stone ("2nd move white" again) and white
+  plays the same point again; then pass, [end], [yes] (the game starts
+  again, decision 8). A second [end] and [yes] bring back the setup
+  Menu (start, restart, setup, exit). **FINDING:** 7's [exit] then does
+  nothing. The main process waits in `cgs##display_board1 @30c`, from
+  `demo_taikyoku:select_input/2 @8`: select_input's *second* primary
+  (DISPB1.ESP:114-120), entered on backtracking under TM-388 p.43's OR.
+  It reads DISPB1's standard board, which demo creates hidden beside
+  DISPBIG's big one (two go_disp_window and two menu_disp_window
+  instances), so the visible menu's click goes to a stream no one reads.
+  DISPBIG's primary has its own cut (`Obj!big_d_flag=yes,!`,
+  DISPBIG.ESP:144), local to it under TM-388. 8's [QUIT] is behind 7.
+- **`--route setup`**: OPERATION.e 4's [setup] opens the setup sheet
+  (black / white man GOG IGO3 LIA, handicap, boardsize, sound, status,
+  remote node, do_it / abort); white: GOG, then [do_it]. set_up/2's
+  `repeat` (INITIATE_P.ESP:29-36) runs the items (System Setup shows
+  "white: GOG") and kills the sheet. **FINDING:** the process then waits in
+  `cgs##initiate_play @2a` again, and 5's [start] is not taken; the same
+  backtracking reaches a second set_up read.
+- **`--route operation_commit` / `setup_commit`** (OURS, opt-in, for the
+  owner question below): `kl0.COMMIT_PRIMARIES` makes a combined method
+  commit to the first primary that answers. This is decision 8's
+  rejected alternative, and it stays off everywhere else. Two session-only
+  models are added on these routes: DISPB1 close_board's unguarded
+  `:resign(Buf)` (DISPB1.ESP:72) succeeds on a buffer the process does
+  not hold (the as_resource stand-in fails there; psi/cil.py's model,
+  INFERENCE from OPERATION.e 7 closing the board), and the class's
+  `kill/2` by name (:74, not in the stand-in) succeeds, leaving the
+  buffer in the pool (OURS). With them, **the whole of OPERATION.e runs in
+  order**: [yes] brings back the setup Menu at once, [exit] closes the
+  board back to the GOG menu, [QUIT] ends the program (empty desk); and
+  setup (white: GOG), do_it and [start] begin a game in which GOG
+  computes white's move and black's click on the centre is taken.
+
 ## What runs
 
 - **Compile.** `cgscmp.com`'s list, in order (HELD), gives 227 classes.
@@ -274,6 +312,17 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
    semantics. Reaching OPERATION.e 7's [exit] would then mean playing on
    through the replay. The alternative is to treat a cut in a primary as
    cutting the later primaries, which TM-388 p.43 does not say.
+8b. (2026-12-26, OPEN) **Decision 8 blocks OPERATION.e 4, 7 and 8.**
+   Under the printed OR, backtracking enters select_input's DISPB1
+   primary, which reads a hidden board, so [exit], [QUIT] and [start]
+   after setup are never taken (verdict, "OPERATION.e 4, 6.2, 7 and 8").
+   (a) Keep decision 8 and record the FINDING (the present default).
+   (b) Make the `_commit` routes the done bar: OPERATION.e (HELD)
+   documents these steps working, and with commit they all run.
+   Recommend (b) as an opt-in for GOG only, with decision 8 unchanged for
+   kl0. That GOG on the PSI behaved like (b) suggests the held binary
+   combined methods differently from TM-388 p.43's text, or the session
+   differs elsewhere. Neither is known.
 9. Taken 2026-12-10 (option (a), above).
 10. (Taken 2026-12-10: its own milestone, see above.) **espc has no first-argument indexing** (its header: "the held code
     indexes"). So espc-compiled fact tables and the stand-ins' list
@@ -301,6 +350,19 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
 - `gog_esp_9_yes.png`: the board cleared, "1st move black" again.
 - `gog_esp_10_score_pass2.png` (`--route score`, F6 eleventh milestone):
   after both passes, the judgement table and "white 5.5 ahead".
+- `gog_esp_11_etc.png` (`--route operation`): the etc menu (analyze,
+  analyze2, undo, small).
+- `gog_esp_12_undo.png`: white's stone taken back, "2nd move white".
+- `gog_esp_13_yes2.png`: the setup Menu (start, restart, setup, exit)
+  after the second [yes].
+- `gog_esp_14_setup.png` (`--route setup`): the setup sheet.
+- `gog_esp_15_white_gog.png`: white: GOG chosen on the sheet.
+- `gog_esp_16_commit_exit.png` (`--route operation_commit`, OURS flag):
+  after [exit], the GOG menu alone.
+- `gog_esp_17_commit_quit.png`: after [QUIT], the empty desk.
+- `gog_esp_18_commit_start.png` (`--route setup_commit`): System Setup
+  "white: GOG", GOG's move and "2nd move white computing".
+- `gog_esp_19_commit_move.png`: black's stone on the centre.
 
 ## Injections
 

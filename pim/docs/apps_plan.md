@@ -411,7 +411,11 @@ source, on stand-in classes. Ordered:
    the fuzzy clustering's tree (RECONSTRUCTED-FROM-MANUAL); stop at
    make_oyako_relation/2, held nowhere),
    GOG (No.52, `psi/readme/gog_esp.md`: a game from DEMO to [end] and
-   [yes]), ICOTEXT (No.46, stop at LAX, not held for PSI), EUODHILOS
+   [yes], 6.2's undo, 4's setup sheet; 2026-12-26 FINDING: under
+   decision 8 the main process reads DISPB1's hidden board after a
+   backtrack, so 4's [start], 7's [exit] and 8's [QUIT] are not taken;
+   the OURS opt-in `_commit` routes run all of OPERATION.e to QUIT,
+   owner question 8b), ICOTEXT (No.46, stop at LAX, not held for PSI), EUODHILOS
    (No.28, `psi/readme/euod.md`: a logic's syntax defined, its parser
    generated and tested; stop at read_with_code/4), PAPYRUS (No.23,
    2026-12-10, `psi/readme/papyrus.md`: the held .pak files run; manual

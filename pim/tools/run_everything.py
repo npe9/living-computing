@@ -507,8 +507,12 @@ def build():
                   'display, which shows the territories, komi and "white 5.5 ahead" as OPERATION.e 6.3 '
                   'describes (putf\'s \\N.Md and ~ modifier, F6 eleventh milestone, INFERENCE from kwic-esp '
                   'fncSPutf.esp), then waits for the 5th move')
-            nxt = ('OPERATION.e 7\'s [exit] (in the setup menu the replay does not show); the score route\'s '
-                   'next move (psi/readme/gog_esp.md)')
+            st += ('; 2026-12-26: OPERATION.e 6.2\'s undo and 4\'s setup sheet run; under decision 8 '
+                   'the main process reads DISPB1\'s hidden board after a backtrack, so 4\'s [start], 7\'s '
+                   '[exit] and 8\'s [QUIT] are not taken (FINDING); the opt-in routes operation_commit / '
+                   'setup_commit (kl0.COMMIT_PRIMARIES, OURS) run OPERATION.e to [QUIT]')
+            nxt = ('owner question 8b: make the _commit routes GOG\'s done bar (recommended) or keep the '
+                   'FINDING; the score route\'s next move (psi/readme/gog_esp.md)')
         if name == 'euod':
             # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'
