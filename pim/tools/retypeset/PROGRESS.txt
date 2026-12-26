@@ -66,3 +66,15 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             scan crops (photographs). Page translation <= 0.48 pt on all 24 pages. Planted faults: 4/4 caught after an
             rtcheck.py fix (a short word moved across a justified break had passed). figcheck.py not run (Linux port
             branch not on the remote); labels read by eye. Output sha256 034c9157fb2e71999d2ce6c0df20f23b9ebabe731231c14cd981a1b23c2629e5. Outputs in the private repo.
+2026-12-25  Cloud branches merged (tm1159: figcheck on Linux, per-engine baseline, column-by-column number pass under
+            tesseract; tr0799: textlines.py, moved-short-word rule). One page-offset mechanism kept (OFFSET, 3 pt, exit 1);
+            the cloud's separate shift/SHIFT>2pt report folded into it. The moved-word rule counted tokens, so Vision's
+            "K1.1" for "KL1" made TR-0659 p4 a BREAK; it counts words at spaces now (verdicts as before on every page).
+            Planted faults re-run on copies after the merge and the layout work: TM-0857 4/5 (as before), TM-0858 4/4,
+            TM-0862 5/5, TR-0659 6/6 (the figcheck faults included). figcheck under Vision: 0 NEW on all four.
+            OFFSET on the cloud outputs, run here: TM-1159 and TR-0799 pass (max 1.4 and 2.0 pt); TR-0742 p5 -2.1,-3.5 (open).
+2026-12-25  Page registration fixed by measurement (coordinator: match the scan). TM-0862: twoside, mirrored margins from
+            the gate, \raggedbottom; p8 list \itemsep, \footskip, Figures 2 and 4 on their float pages: 10 of 16 pages pass,
+            p3, 6, 7, 10, 13 off 3.1-5.8 pt vertically (the print's vertical scale varies ~1% by page) and p8 -4.0 pt in x
+            (even pages spread 6.5 pt). TR-0659: margins, \topmargin, \footskip, \raggedbottom (its pages are not stretched),
+            the p6 float page: all 10 pages within 2.7 pt. Lines-ok/page-ok unchanged on every page of both. figcheck 0 NEW.
