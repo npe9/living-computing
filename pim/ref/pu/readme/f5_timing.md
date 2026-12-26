@@ -199,9 +199,13 @@ the PIM/m plausibly did it in one cycle.
   from 512 to 236 ns. The one-cycle E is what the sources describe (#1,
   #2); most of its depth is bench instrumentation (the stop cone: no stops
   24.7 against 30.7) and the word scopes. (The a14e19c2 no-stops row is
-  not comparable: there the four stop tests sit in E's five rule-cycles,
-  and making them false let bsc merge rules whose stops kept them apart;
-  the build grew 27% in LUT4. Its depth is still the lowest of all.)
+  odd and not explained: with its four stop tests (in E's five
+  rule-cycles) made false the build grew 27% in LUT4 (56,855 against
+  44,894) and its placement estimate fell to 12.15 MHz against 16.68,
+  although its logic depth is the lowest of all, 17.3 / 17. The cause is
+  not established. It shows a limit of the method: the placement estimate
+  follows size and congestion as well as depth, so a depth figure and an
+  Fmax figure can disagree.)
 - **Step 2 did not.** abc9 +17%, abc +1%, no stops -14%: within the mapping
   noise; Fmax 10.41 -> 10.28 (abc9, -1%) and 12.37 -> 13.00 (no stops,
   +5%), inside the seed spread. Its new cross-stage paths (#8-#11) end at
@@ -286,15 +290,15 @@ Proposals not made (each changes more than one rule or the bench):
 ## Reproduce
 
 ```
-bsv/run_kl1_fit.sh                     # this tree: bsc, yosys, paths, nextpnr seed 1
-bsv/run_kl1_fit.sh --rev 5ce79a0c      # another commit (git archive, its own tables)
-KL1_FIT_SEED=2 bsv/run_kl1_fit.sh --pnr
-python3 bsv/kl1_fit_src.py SRC_BSV bsv OUT --nostop    # the no-stops sources
+bsv/run_kl1_fit.sh                         # this tree: bsc, yosys, paths, nextpnr seed 1
+bsv/run_kl1_fit.sh --rev 5ce79a0c          # another commit (git archive, its own tables)
+KL1_FIT_SEED=2 bsv/run_kl1_fit.sh --pnr    # another placement seed of the last build
+KL1_FIT_NOSTOP=1 bsv/run_kl1_fit.sh        # the no-stops build (build/kl1_fit/tree-nostop)
+KL1_FIT_ABC=1 bsv/run_kl1_fit.sh --no-pnr  # the abc (-noabc9) mapping (tree-abc)
 python3 bsv/kl1_fit_paths.py build/kl1_fit/tree/kl1_fit_top.json --path 'm_ss_hzI$'
 ```
 
-About 6 min of bsc, 3 min of yosys and 7 min of placement a commit on this
-machine under load. The abc and no-stops builds of this page were made with
-the same scripts (`synth_ecp5 -noabc9`; `kl1_fit_src.py --nostop`). The
-netlists hold held words: `build/kl1_fit` is gitignored; delete a
-`--rev` tree when done.
+About 6 min of bsc, 3 min of yosys and 7 min of placement a build on this
+machine under load. The netlists hold held words: `build/kl1_fit` is
+gitignored; delete `build/kl1_fit/<rev>*` when done (a `--rev` tree with its
+builds takes a few hundred MB).

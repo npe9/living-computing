@@ -16,13 +16,20 @@
 #                                      (router2, or KL1_FIT_ROUTER=router1;
 #                                      neither converged in 40-60 min)
 #   ... --yosys                        yosys and the path report again only
+#   KL1_FIT_NOSTOP=1                   the no-stops build: E's loud stops
+#                                      (bench instrumentation) made false
+#                                      (kl1_fit_src.py --nostop); to
+#                                      build/kl1_fit/<rev or tree>-nostop
+#   KL1_FIT_ABC=1                      synth_ecp5 -noabc9 (the other
+#                                      mapping); directory suffix -abc
 #
 # Everything goes to build/kl1_fit/<rev or tree> (gitignored).  The tables
 # (the held WCS and decode table) come from the tree's own
 # ref/pu/f5_machine.tables(), so every netlist, config and log there holds
 # held words: never commit any of them (the repository is public).
 # A --rev tree is a git archive of the commit's pim/ (docs/nonlocal linked
-# to this tree's, read only); delete build/kl1_fit/<rev> when done.
+# to this tree's, read only) in build/kl1_fit/<rev>/tree; delete
+# build/kl1_fit/<rev>* when done.
 set -eu
 cd "$(dirname "$0")/.."
 PIM=$(pwd)
@@ -47,11 +54,16 @@ SEED=${KL1_FIT_SEED:-1}
 # KL1_FIT_ROUTE=1 routes too
 NOROUTE=--no-route
 [ "${KL1_FIT_ROUTE:-0}" = 1 ] && NOROUTE=
+NOSTOP=
+SYNTH=
+SUF=
+[ "${KL1_FIT_NOSTOP:-0}" = 1 ] && NOSTOP=--nostop && SUF=$SUF-nostop
+[ "${KL1_FIT_ABC:-0}" = 1 ] && SYNTH=-noabc9 && SUF=$SUF-abc
 if [ -n "$REV" ]; then
-  B=$PIM/build/kl1_fit/$REV
-  T=$B/tree
+  B=$PIM/build/kl1_fit/$REV$SUF
+  T=$PIM/build/kl1_fit/$REV/tree     # one archive per commit, shared by the variants
 else
-  B=$PIM/build/kl1_fit/tree
+  B=$PIM/build/kl1_fit/tree$SUF
   T=$PIM
 fi
 mkdir -p "$B"
@@ -75,9 +87,10 @@ p, m, o = M.at(SEG.counted(), 0)
 M.tables(p)" > "$B/tables.log" 2>&1) || { tail -20 "$B/tables.log"; exit 1; }
   fi
   rm -rf "$B/src" "$B/bsc" "$B/v" "$B/work"
+  rm -f "$B"/nextpnr_* "$B"/kl1_fit_top_*.config    # an older build's placement
   mkdir -p "$B/src" "$B/bsc" "$B/v" "$B/work/build" "$B/work/generated"
   printf '0\n0\n' > "$B/work/generated/program.hex"    # bsv/RegFileLoad.v's default image
-  python3 bsv/kl1_fit_src.py "$T/bsv" bsv "$B/src"
+  python3 bsv/kl1_fit_src.py "$T/bsv" bsv "$B/src" $NOSTOP
   ln -s "$T/build/f5_machine/tables" "$B/work/build/pu"   # RegFileLoad's build/pu/*.hex
   echo "== bsc -verilog mkKl1Fit"
   bsc +RTS -K2G -RTS -verilog -u -aggressive-conditions -show-schedule -show-rule-rel \* \* \
@@ -93,7 +106,7 @@ if [ "$MODE" != pnr ]; then
     read_verilog ../v/mkKl1Fit.v $PIM/bsv/Kl1FitTop.v
     read_verilog $PIM/bsv/RegFileLoad.v $LIBS
     hierarchy -top kl1_fit_top
-    synth_ecp5 -top kl1_fit_top -json ../kl1_fit_top.json
+    synth_ecp5 $SYNTH -top kl1_fit_top -json ../kl1_fit_top.json
     tee -o ../stat.txt stat
 " > ../yosys.console 2>&1) || { tail -40 "$B/yosys.console"; exit 1; }
   echo "== path report (bsv/kl1_fit_paths.py)"
