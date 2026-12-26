@@ -263,6 +263,13 @@ are all, both models):
   the result to the z field            k(5), k(0), k(2^31-1) and X = 7
                                         (8; k(-1)'s 0 matches by chance)
   an unbound X not noted               k(X, R) fails, not waiting (2)
+7. `copy_string_elements` (argus_v's utility8: `copy_string_elements at
+   ..`, 2026-12-26), 22:D7 r7: the PIMOS manual's (e-builtin.tex).
+   Injections, OBSERVED (private copies of pimm.py, both models each):
+   absent: all 8 parts but the bind after the wait (7); P2 ignored:
+   c(3, 2, 1) and P = 1; N1 is S1: c(0, 3, 0), c(3, 2, 1) and P = 1;
+   N2 is S1: the three values; no range check: past S1, past S2; no
+   width check: two widths.  ref/native's is tests/tiny.rs.
 """
 import os
 import sys
@@ -718,11 +725,55 @@ def check_complement(name, make):
     return bad
 
 
+XCODE = [(0x22, 0xd7 << 24 | 0 << 16 | 1 << 8 | 2),  # copy_string_elements r0, r1, r2,
+         (pimm.INT, 3 << 24 | 4 << 16 | 7 << 8 | 8),  # r3, r4, r7, r8
+         klb(0xbc, 7, 5),                   # get_value r7, r5
+         klb(0xbc, 8, 6),                   # get_value r8, r6
+         klb(0x60)]                          # proceed
+XNAMES = ['copy_string_elements', None, 'get_value', 'get_value', 'proceed']
+
+
+def check_copy_string(name, make):
+    """c(S1, P1, N, S2, P2, N1, N2) :- copy_string_elements(...): N1 is S1
+    with N elements replaced, S1 itself unchanged, N2 is S2; outside the
+    strings or of two widths refused; an unbound position waited on"""
+    bad = []
+    m = make()
+    c = place(m, XCODE, XNAMES)
+    s1, s2 = m.make_string(16, [1, 2, 3, 4, 5]), m.make_string(16, [10, 20, 30])
+
+    def text(w):
+        w = m.deref(w)
+        return None if m.unbound(w) else list(m.string(w)[1])
+    for p1, n, p2, want in ((0, 3, 0, [10, 20, 30, 4, 5]), (3, 2, 1, [1, 2, 3, 20, 30]),
+                            (5, 0, 3, [1, 2, 3, 4, 5])):
+        r, q = m.new_var(), m.new_var()
+        out = go(m, c, [s1, I(p1), I(n), s2, I(p2), r, q])
+        if out is not None or text(r) != want or text(s1) != [1, 2, 3, 4, 5] or m.deref(q)[1] != s2[1]:
+            bad.append((name, 'c(%d, %d, %d)' % (p1, n, p2), text(r), text(s1), out))
+    for label, args in (('past S1', [s1, I(4), I(2), s2, I(0)]), ('past S2', [s1, I(0), I(2), s2, I(2)]),
+                        ('two widths', [s1, I(0), I(1), m.make_string(8, [7]), I(0)])):
+        out = go(m, c, args + [m.new_var(), m.new_var()])
+        if 'built-in exception: copy_string_elements' not in (out or ''):
+            bad.append((name, label, out))
+    p, r = m.new_var(), m.new_var()
+    out = go(m, c, [s1, p, I(1), s2, I(2), r, m.new_var()])
+    if not (out or '').startswith('Suspend') or text(r) is not None:
+        bad.append((name, 'c(S1, P, ...), waiting', text(r), out))
+    else:
+        m.unify(p, I(1))
+        out = go(m, None, [])
+        if out is not None or text(r) != [1, 30, 3, 4, 5]:
+            bad.append((name, 'c(S1, P, ...), P = 1', text(r), out))
+    return bad
+
+
 def main():
     bad = []
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
-            + check_sve(name, make) + check_complement(name, make)
+            + check_sve(name, make) + check_complement(name, make) \
+            + check_copy_string(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -733,8 +784,9 @@ def main():
           'and a failing; processor_profile on and off, waiting, its slots checked, its '
           'records installed and terminated as VPIM\'s firmware does, through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
           'firmware gives them, Old and V1 left to the handler; the guard complement inverting '
-          'every bit, failing on a non-integer, waiting on a variable; on pimm.py and pimm_pe.py, '
-          '84 parts)')
+          'every bit, failing on a non-integer, waiting on a variable; copy_string_elements making '
+          'a new string, refusing a range or width mismatch, waiting on a position; on pimm.py and pimm_pe.py, '
+          '100 parts)')
     return 0
 
 

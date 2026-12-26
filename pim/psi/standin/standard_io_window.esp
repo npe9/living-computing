@@ -141,6 +141,12 @@ class standard_io_window has
 attribute font_options := off;
 % argus_v (2026-12-26): see "OURS scope switch" at the instance slot aside
 attribute string_set := set;
+% argus_v (2026-12-26), OURS scope switch: `on` when a deactivated window
+% keeps its dots for the next activate/1 or show/1 (aside, below).  `off`,
+% the default, erases them as before: MENDELS pins what its deactivated
+% windows leave in the save memory (test_mendels.py).  psi/app_link.py
+% sets it `on`.
+attribute keep_dots := off;
 
 instance
 
@@ -167,11 +173,16 @@ attribute permission := out;
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :deactivate(W) :- inner(W, I), !, W!active := 0, :deactivate(I);
 :deactivate(W) :- W!active := 0, put_aside(W), :remove_window(#coordinator, W);
+% INTERPOLATED (selector and body OURS): the kept dots of a deactivated
+% window given up (popup_standard_io_window.esp makes a new pane at the
+% next activate/1 when the window's size or place is set meanwhile)
+:drop_kept(W) :- W!aside == on, !, gone(W);
+:drop_kept(_);
 % argus_v (2026-12-26, OURS): `on` while the window is deactivated and its
 % dots are kept (coordinator.esp put_aside/2)
 attribute aside := off;
-% argus_v (2026-12-26), OURS scope switch: the operation a string drawn with
-% `set` takes.  `set` (the default) leaves the dots between the strokes as
+% The class slot string_set (above), OURS scope switch: the operation a
+% string drawn with `set` takes.  `set` (the default) leaves the dots between the strokes as
 % they were; `copy` draws the whole cells.  argus_v's line editor and its
 % scrolling display write blanks with `set` over old text to take it away
 % (if_util.esp io_line write/2 key#del, clear_line/1; HELD-SOURCE), so in
@@ -312,7 +323,8 @@ attribute name := 0;
 % window,...]), each of its three device processes assigned in turn; a method of
 % every window made with that option, INFERENCE).  A no-op, as pmacs_window's
 % and with_shared_window's: here any process may read any window.
-% LABEL: INFERENCE (selector USAGE; the no-op OURS)
+% INTERPOLATED (selector USAGE; body OURS)
+% LABEL: INFERENCE (the no-op OURS)
 :assign_window(_, _);
 
 % MENDELS (2026-11-27): erase_cursor/1, INTERPOLATED (selector USAGE
@@ -618,6 +630,7 @@ attribute superior := 0;
 % middle button and the double click on a window read for clicks
 :middle_click(W, X, Y) :- W!clicks \== 0, !, clicked(W, 'mouse#m', X, Y);
 :middle_click(_, _, _);
+% INTERPOLATED (selector and body OURS): as middle_click/3
 :double_click(W, X, Y) :- W!clicks \== 0, !, clicked(W, 'mouse#ll', X, Y);
 :double_click(_, _, _);
 % OURS: the clicks' stream (0: the window is not read for clicks)
@@ -1200,11 +1213,9 @@ position([{position, manipulator} | _], manipulator, 0) :- !;
 position([_ | Os], X, Y) :- !, position(Os, X, Y);
 position(_, manipulator, 0);
 
-drawn_title(W) :- W!aside == on, !, open(W), drawn_title(W), put_aside(W);
 drawn_title(W) :- W!pane \== 0, W!title \== 0, !, :set_title(W!pane, W!title);
 drawn_title(_);
 
-drawn(W, What) :- W!aside == on, !, open(W), drawn(W, What), put_aside(W);
 drawn(W, What) :- W!pane \== 0, !, pane_do(What, W!pane);
 drawn(_, _);
 
@@ -1220,15 +1231,14 @@ erased(_);
 % the title step (MENDELS, 2026-11-28; OURS): erased/1 for a window that
 % leaves the screen for good (kill/1, deactivate/1): off the stack before
 % the windows above it are laid back (coordinator.esp take_away/2)
+gone(W) :- W!aside == on, !, W!aside := off, :free(W!pane), W!pane := 0;
 gone(W) :- P = W!pane, P \== 0, P!surface \== 0, !, :free(P), W!pane := 0;
-gone(W) :- W!aside == on, !, W!aside := off, P = W!pane, melt(P!image, Image),
-        :free(#save_memory, Image), W!pane := 0;
 gone(W) :- W!pane \== 0, !, :take_away(#coordinator, W);
 gone(_);
 
 % argus_v (2026-12-26, OURS): deactivated, the pane's dots kept
 put_aside(W) :- W!aside == on, !;
-put_aside(W) :- P = W!pane, P \== 0, P!surface == 0, !, W!aside := on, :put_aside(#coordinator, W);
+put_aside(W) :- #standard_io_window!keep_dots == on, P = W!pane, P \== 0, P!surface == 0, !, W!aside := on, :put_aside(#coordinator, W);
 put_aside(W) :- gone(W);
 
 % the cells of size C that fit in N dots, at least 1
@@ -1239,7 +1249,7 @@ value(V, V);
 
 % window M8 (OURS, see "Window M8" above)
 pane_of(W, _) :- W!inner \== 0, !, :graphics_refused(W, inferior);
-pane_of(W, _) :- W!aside == on, !, :graphics_refused(W, deactivated);
+pane_of(W, P) :- W!aside == on, !, P = W!pane;
 pane_of(W, P) :- P = W!pane, P \== 0, !, surface_use(W, P);
 % window M8's stops, step 3 (OURS): a window drawn on before it is shown
 % draws into a surface pane (window_pane.esp create_surface/5), its inside

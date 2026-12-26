@@ -254,6 +254,8 @@ attribute frame := no;
 % (save_memory.esp [Id, Base, Size]; 0: the pane is on the frame) and its
 % words a row.
 attribute surface := 0, pitch := 0;
+% argus_v (2026-12-26, OURS): kept_aside/1's place on the screen, or 0
+attribute aside := 0;
 % MENDELS's title (2026-11-27), OURS: the inside shown inverted (yes after
 % invert/1, the window's background black): text is drawn white on black.
 attribute inverted := no;
@@ -298,8 +300,32 @@ attribute underlines := [], udrawn := [];
 % device's surfaces set to the pane's: its area, or the frame.
 % INTERPOLATED (selector and body OURS): aim; basis at create_surface/5.
 :aim(Pane) :- melt(Pane!surface, Surface), Surface = [_, Base, _], !,
-        :surface(#bitmap_display, Base, Pane!pitch, Pane!iw, Pane!ih);
+        :surface(#bitmap_display, Base, Pane!pitch, Pane!w, Pane!h);
 :aim(_) :- :surface(#bitmap_display, frame);
+
+% :kept_aside(Pane) and :brought_back(Pane) -- argus_v (IFS No.31,
+% 2026-12-26; selectors and bodies OURS): a deactivated window's pane, its
+% own dots saved by lift/1, becomes a surface pane on that save area (the
+% whole pane, border and title too), so what the program draws in the
+% window meanwhile goes into its kept image; brought back, it is a lifted
+% pane at its place again (lay/1 follows).  Until then drawing in a
+% deactivated window wrote on the screen where it had been: argus_v sets
+% its rule buttons' status (if_window.esp set_status/2) while its Apply
+% Rules window is deactivated.
+% INTERPOLATED (selectors and bodies OURS): see above.
+:kept_aside(Pane) :-
+        X = Pane!x, Y = Pane!y,
+        Pane!surface := Pane!image, Pane!image := 0,
+        value((Pane!w + 15) / 16, N), Pane!pitch := N,
+        freeze([X, Y], At), Pane!aside := At,
+        Pane!left := Pane!left - X, Pane!top := Pane!top - Y,
+        Pane!x := 0, Pane!y := 0;
+% INTERPOLATED (selector and body OURS): see kept_aside/1.
+:brought_back(Pane) :-
+        melt(Pane!aside, At), At = [X, Y], Pane!aside := 0,
+        Pane!left := Pane!left + X, Pane!top := Pane!top + Y,
+        Pane!x := X, Pane!y := Y,
+        Pane!image := Pane!surface, Pane!surface := 0;
 
 % :shown_in(Pane, Q) -- window M8's stops, step 3 (selector and body OURS):
 % the surface pane's dots copied into the inside of the shown pane Q (cut
@@ -1168,7 +1194,7 @@ white_words(S, Base, N, M, K) :-
 
 % a pane's image origin (see save_image_in/6): (3, 8) above-left of a
 % surface pane's inside (MEASURED), the inside's top-left on the screen
-image_origin(Pane, 3, 8) :- melt(Pane!surface, Surface), Surface = [_, _, _], !;
+image_origin(Pane, 3, 8) :- Pane!aside == 0, melt(Pane!surface, Surface), Surface = [_, _, _], !;
 image_origin(_, 0, 0);
 
 % window M8's rest, images (OURS, see image_in/6)

@@ -10,7 +10,8 @@ Every one takes the same commands (App.main):
 
     python3 psi/<app>.py compile [-v]           the ESP half's report
     python3 psi/<app>.py live SNAP [--record TAPE] [--shots PREFIX]
-    python3 psi/<app>.py replay TAPE [--shots PREFIX] [--lenient]
+    python3 psi/<app>.py replay TAPE [--shots PREFIX] [--lenient] [--seen]
+            [--write-screens]       App.screens written to docs/simpos/screens
 
 SNAP is ref/native/export_image.py's snapshot of PROMPT.pkl (native_pim).
 A live run types the documented lines in PIMOS and on the PSI, in the
@@ -21,6 +22,9 @@ An action is (event, gate, label, citation).  It is given at the first
 moment neither side has anything to do and its GATE holds: a function of
 the PsiSide, or None for "at once".  EVENT:
   ['pimos', LINE, ...]    lines typed in the PIMOS window that asks for one
+  ['listener', LINE, ...] the same, in the newest window whose text ends at a
+                          Listener's prompt, `[N] ` (the user's click on that
+                          window: fep.py Fep.focus)
   ['keys', TEXT]          TEXT and RETURN typed on the PSI
   ['raw', TEXT]           TEXT alone typed on the PSI
   ['mouse', B, X, Y], ['select', LABEL], ['move', X, Y]   fep_bridge.event
@@ -45,12 +49,30 @@ for _p in (HERE, os.path.join(HERE, '..', 'ref', 'pimm'), os.path.join(HERE, '..
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
 T0 = time.time()
 
 
 def say(text):
     if os.environ.get('APP_LINK_VERBOSE'):
         print('%6.0fs %s' % (time.time() - T0, text), file=sys.stderr, flush=True)
+
+
+def listener_window(dev, log0):
+    """the newest PIMOS window whose text ends at a Listener's prompt"""
+    text = {}
+    for d, t in dev.log[log0:]:
+        text[d] = text.get(d, '') + t
+    at = [d for d in sorted(text) if re.search(r'\[\d+\]\s*$', text[d])]
+    if not at:
+        raise ValueError('no Listener waits: %r' % {d: t[-40:] for d, t in text.items()})
+    return at[-1]
+
+
+# the system menu opened and its first item, `debugger`, chosen
+# (fep_bridge.MENU_AT; test_boot_route.py DEBUGGER_ITEM_AT): the SIMPOS
+# debugger every one of these INSTALLs types its first goal in
+DEBUGGER = ['batch', ['mouse', 'rr', 640, 560], ['mouse', 'l', 700, 589]]
 
 
 # -- gates ----------------------------------------------------------------------
@@ -196,7 +218,8 @@ class App:
     """name: the module's; archive: under docs/nonlocal/ifs; esp: a regex
     of its ESP members; package: the PSI package they are catalogued into;
     serve: ifs_sweep serve entries, the KL1 half's files; psi_files: (path,
-    archive member) placed in the PSI's tree; lines: typed in PIMOS before
+    archive member) placed in the PSI's tree; psi_dirs: directories made
+    in it first; lines: typed in PIMOS before
     anything else; actions(): the drive; codes: the FEP codes whose devices
     are the PSI's (fep_bridge.BridgeFep.BRIDGED)"""
     name = archive = esp = None
@@ -213,6 +236,9 @@ class App:
     # each `old` found exactly once, each reason in the application's module
     mends = {}
     string_set = 'copy'
+    # {label: file name}: the shots committed to docs/simpos/screens (the
+    # shot taken just before that action, or `end`)
+    screens = {}
 
     def actions(self):
         return []
@@ -255,8 +281,35 @@ class App:
     def row(self):
         return dict(name=self.name, archive=self.archive, serve=list(self.serve))
 
+    def placed_files(self):
+        """psi_files as mendels.install_row_files takes them"""
+        import ifs_sweep as X
+        import longrun_ipl as L
+        import simpos_fs as FS
+        files = self.members() if self.psi_files else {}
+        out = []
+        for path, member in self.psi_files:
+            data = L.home_bytes(X.jis_to_euc(files[member]))
+            out.append((path, FS.codes_of(data)))
+        return out
+
+    def watch(self, psi):
+        """what the application shows now, as text: kept in psi.seen under
+        each action's label (taken just before it) and `end`"""
+        return None
+
     def install(self, m):
         """the application's own preparation of the PSI (default: none)"""
+
+    def screens_differ(self, psi):
+        """the committed screens the run's own shots do not equal"""
+        shots = dict(psi.shots)
+        out = []
+        for label, name in self.screens.items():
+            with open(os.path.join(SCREENS, name), 'rb') as f:
+                if shots.get(label) != f.read():
+                    out.append(name)
+        return out
 
     # -- the runs --
 
@@ -275,10 +328,12 @@ class App:
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 
-        def ask(from_psi, typed=()):
+        def ask(from_psi, typed=(), listener=False):
             for raw in from_psi:
                 say('psi > pim %.300r' % (FB.show(raw),))
                 pim.dev.from_psi(raw)
+            if typed:
+                pim.dev.focus = listener_window(pim.dev, pim.log0) if listener else None
             pim.type(*typed)
             at = len(pim.dev.log)
             to_psi = pim.run()
@@ -311,7 +366,7 @@ class App:
         psi, left = PsiSide(self, actions), list(t['exchanges'])
         psi.diverged = None
 
-        def ask(from_psi, typed=()):
+        def ask(from_psi, typed=(), listener=False):
             import fep_bridge as FB
             got = [r.hex() for r in from_psi]
             if psi.diverged is None and left and got == left[0]['from_psi'] and list(typed) == left[0]['typed']:
@@ -356,6 +411,14 @@ class App:
                 import mendels as M
                 for c in M.waiting_chains(psi.m):
                     print('waits: ' + ' < '.join(map(str, c[:14])))
+            if '--seen' in argv:
+                for k, v in psi.seen.items():
+                    print('seen %s: %r' % (k, v))
+            if '--write-screens' in argv:
+                shots = dict(psi.shots)
+                for label, name in self.screens.items():
+                    with open(os.path.join(SCREENS, name), 'wb') as f:
+                        f.write(shots[label])
             if opt('--shots'):
                 for p in psi.write_shots(opt('--shots')):
                     print('shot: ' + p)
@@ -389,8 +452,14 @@ class PsiSide:
         m = K.Machine(lib, max_steps=app.max_steps)
         m.models = dict(m.models)
         m.models.update(models)
-        FS.mount(m)
+        saved = FS.EMPTY_DIRS
+        FS.EMPTY_DIRS = list(saved) + list(app.psi_dirs)
+        try:
+            FS.mount(m)
+        finally:
+            FS.EMPTY_DIRS = saved
         M.install_fonts(m)
+        M.install_row_files(m, app.placed_files())
         m.reset()
         U = K.ClassRef('simpos##user')
         for _ in m.solve_send(U, 'register', [K.Str(FS.USER), K.Str(M.CHECKPOINT_PASSWORD),
@@ -399,6 +468,7 @@ class PsiSide:
         # the stand-in's OURS scope switch: `set` draws a string's whole cells
         # (standard_io_window.esp string_set; the evidence is argus_v's)
         m.set_slot(K.ClassRef('simpos##standard_io_window'), 'string_set', K.Atom(app.string_set))
+        m.set_slot(K.ClassRef('simpos##standard_io_window'), 'keep_dots', K.Atom('on'))
         app.install(m)
         (prog,) = K.call_class_method(m, 'simpos##b3n_boot', 'create', [K.Var()])[0]
         (fi,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
@@ -411,8 +481,37 @@ class PsiSide:
         inner.user, inner.shell, inner.user_at, inner.shell_at = [], [], None, None
         inner.windows, inner.getl, inner.exchanges = set(), False, 0
         self.actions = list(app.actions() if actions is None else actions)
-        self.given, self.shots, self.shown = [], [], []
+        self.given, self.shots, self.shown, self.seen = [], [], [], {}
         self.m, self.prog, self.ask = m, prog, None
+
+    def slot(self, obj, *names):
+        """the slot NAMES[0] of OBJ, its slot NAMES[1], ... (OBJ an
+        instance or a class id); a string as its text"""
+        import kl0 as K
+        import simpos_fs as FS
+        x = K.ClassRef(obj) if isinstance(obj, str) else K.deref(obj)
+        for n in names:
+            if not isinstance(x, (K.Instance, K.ClassRef)):
+                return None
+            x = K.deref(self.m.get_slot(x, n))
+        return FS.text_of(x.codes()) if isinstance(x, K.Str) else x
+
+    def text(self, s):
+        import kl0 as K
+        import simpos_fs as FS
+        return FS.text_of(K.deref(s).codes())
+
+    def file_text(self, path):
+        """the text of the file at PATH of the PSI's tree, or None"""
+        import kanji_font as KF
+        import kl0 as K
+        import simpos_fs as FS
+        d = self.m.get_slot(K.ClassRef('simpos##directory'), 'root')
+        for part in path.strip('>').split('>'):
+            d = dict(KF._entries(self.m, d)).get(part)
+            if d is None:
+                return None
+        return FS.text_of(K.deref(self.m.get_slot(d, 'contents')).codes())
 
     def pimos_window(self):
         """what PIMOS's own windows have shown so far"""
@@ -436,20 +535,24 @@ class PsiSide:
         return [FB.event(j)]
 
     def selected_at(self, x, y):
-        """the coordinator's selected window is under (X, Y)"""
+        """the top window at (X, Y) is the coordinator's selected one"""
         import kl0 as K
-        w = K.deref(self.m.get_slot(K.ClassRef('simpos##coordinator'), 'selected'))
-        if not isinstance(w, K.Instance):
-            return False
-        p = K.deref(self.m.get_slot(w, 'pane'))
-        if not isinstance(p, K.Instance):
-            return False
-        px, py, pw, ph = [K.deref(self.m.get_slot(p, n)) for n in ('x', 'y', 'w', 'h')]
-        return px <= x < px + pw and py <= y < py + ph
+        m, C = self.m, K.ClassRef('simpos##coordinator')
+        selected = K.deref(m.get_slot(C, 'selected'))
+        ws = K.deref(m.get_slot(C, 'windows'))
+        while isinstance(ws, K.Cons):
+            w, ws = K.deref(ws.args[0]), K.deref(ws.args[1])
+            p = K.deref(m.get_slot(w, 'pane'))
+            if isinstance(p, K.Instance):
+                px, py, pw, ph = [K.deref(m.get_slot(p, n)) for n in ('x', 'y', 'w', 'h')]
+                if px <= x < px + pw and py <= y < py + ph:
+                    return w is selected
+        return False
 
     def shot(self, label):
         import windev
         self.shots.append((label, windev.png_bytes(windev.device(self.m).frame)))
+        self.seen[label] = self.app.watch(self)
 
     def write_shots(self, prefix):
         out = []
@@ -466,8 +569,8 @@ class PsiSide:
         import native_pim as N
         ended = []
 
-        def ask(from_psi, typed=()):
-            got, shown = self.ask(from_psi, typed)
+        def ask(from_psi, typed=(), listener=False):
+            got, shown = self.ask(from_psi, list(typed), listener)
             self.shown.append(shown)
             return got
 
@@ -484,8 +587,8 @@ class PsiSide:
                     self.given.append((self.inner.exchanges + 1, what))
                     say('action %s' % what)
                     self.shot(what)
-                    if j[0] == 'pimos':
-                        out = ask([], j[1:])
+                    if j[0] in ('pimos', 'listener'):
+                        out = ask([], j[1:], j[0] == 'listener')
                     elif j[0] != 'check':
                         self.inner.user = self.events(j)
             except (N.Stopped, RuntimeError) as e:

@@ -240,7 +240,6 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## argus_v
 
 - archive: `solver-prover/pimos/argus-v.tar.Z`; 91 members
-- refusals by construct: constant macro meta# 1
 - missing (0): -
 - provided (10): character, font, monogyny_list_index, pathname, process, standard_io_buffer, standard_io_window, standard_output_file, string, symbolizer
 - held packages: pimfep##as_pimos_string_io_device

@@ -409,7 +409,7 @@ attribute click_readers := [];
 :put_aside(Class, W) :-
         melt(Class!windows, Windows), above(Windows, W, Above),
         peel(W!pane, Above, Lifted),
-        :lift(W!pane),
+        :lift(W!pane), :kept_aside(W!pane),
         melt(Class!windows, Windows1), without(Windows1, W, Ws),
         to_slot(Ws, WindowsF), Class!windows := WindowsF,
         unpeel(Lifted),
@@ -420,7 +420,7 @@ attribute click_readers := [];
         Class!windows := WindowsF,
         :self(#process, P),
         melt(Class!owners, Owners), freeze([[W, P] | Owners], OwnersF), Class!owners := OwnersF,
-        :lay(W!pane);
+        :brought_back(W!pane), :lay(W!pane);
 
 % :peel(#coordinator, W, Lifted) and :unpeel(#coordinator, Lifted) --
 % window M7 (selectors and bodies OURS): every window above W lifted, top
