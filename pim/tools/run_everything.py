@@ -515,7 +515,7 @@ def build():
                    'next move (psi/readme/gog_esp.md)')
         if name == 'euod':
             # 2026-12-10; the documented session's end 2026-12-26 (psi/readme/euod.md, psi/test_euod.py)
-            cls = 'DONE'
+            cls = 'PARTIAL'
             st = ('compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to '
                   'f822; no manual held: from "EUODHILOS" (OURS item) the RECONSTRUCTED top level (LOGIC '
                   'menu, 1989 slides p106/p109), ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
@@ -524,9 +524,9 @@ def build():
                   'formula1, formula2 ... success. (p105); INFERENCE_RULE, ** new **: the rule >E '
                   '(A, A>B / B, p105) written and saved; SHEET_OF_THOUGHT, ** new **: [A] and [A>B] '
                   'assumed, both from-clicked, RETURN, >E chosen: B derived under them, (>E{1,2}) '
-                  '(p107; RUNS-MATCHES the slides\' printed result), the end of the documented session')
-            nxt = ('none (the reconstructed top level and the per-session window switches: '
-                   'psi/readme/euod.md open decisions)')
+                  '(RUNS-MATCHES p107\'s printed forward derivation)')
+            nxt = ('p107\'s backward derivation (&I), the interpolated one and joining proof fragments '
+                   '(psi/readme/euod.md)')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
                         'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp', 'euod') else 'RUNS-NO-ORACLE',

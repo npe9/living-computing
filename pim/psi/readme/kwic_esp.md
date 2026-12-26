@@ -236,7 +236,10 @@ Each of these would have moved other apps' pins if made in a shared file.
   - `directory` make/3 (TR-524 PDF p36 Table 3) and
     retrieve_with_wildcard/3.
   - `standard_temporary_scrolling_menu`, drawn as standard_temporary_menu
-    is, without scrolling (INFERENCE).
+    is, without scrolling (INFERENCE). Since 2026-12-26 a shared stand-in
+    (`standin/standard_temporary_scrolling_menu.esp`, the same nature
+    list), which EUODHILOS's sheet of thought needs too; no longer in the
+    driver.
   - `as_inferior` set_mode/2. Only `exposed` is modelled, by running the
     window's expose/1 (INFERENCE; HELD USAGE always passes `exposed`).
   - Reading a KWIC file with no operator pool uses the system operators

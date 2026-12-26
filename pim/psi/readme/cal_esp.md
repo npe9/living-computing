@@ -346,7 +346,8 @@ locals that call those are refused too. Also missing: debugger_indicator,
 as_debugger_heap_indicator, debugger_variable_with_name, dummy_debugger,
 kl0_compiler, purs_builtin, trace_exception_handler,
 standard_temporary_multi_select_menu and
-standard_temporary_scrolling_menu.
+standard_temporary_scrolling_menu (a shared stand-in since 2026-12-26,
+EUODHILOS; not re-run for the debugger here).
 
 Tests: `test_cal_esp.py` classes Debugger (3) and DebuggerUnits (5);
 7 injections, all caught (its header).

@@ -19,16 +19,19 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-MATCHES on the slides' printed result (2026-12-26). The run goes
-from the system menu through defining a logic's syntax, generating its
-parser and testing it, defining the inference rule ⊃E (p105), and
-deriving B from the assumptions A and A⊃B forward with it on a sheet of
-thought (p107), to the end of the documented session.** What matches
-the slides: the p105 syntax test's `success.`, p105's ⊃E rule as
-written, and p107's forward derivation (A, A⊃B; key RETURN; the rule
-chosen from the menu; B under them). What has no printed oracle: the
-screens' layout (no 1989 screen of these windows is legible enough to
-compare dot for dot).
+**RUNS-MATCHES on p107's forward derivation (2026-12-26); p107's other
+operations not yet driven. The run goes from the system menu through
+defining a logic's syntax, generating its parser and testing it,
+defining the inference rule ⊃E (p105), and deriving B from the
+assumptions A and A⊃B forward with it on a sheet of thought.** p107
+prints that instance: `A  A⊃B → 規則を指定 (⊃E) → A A⊃B / B`; the run
+draws B under [A] [A>B] with (>E{1,2}). Also as printed: p105's syntax
+and its ⊃E rule (A, A⊃B / B). Not driven yet, each printed on p107:
+the backward derivation (A & B, 規則を指定 (&I): A B above it), the
+interpolated one (規則を探索 (&I)), and joining/separating proof
+fragments at B; and p107's 仮定入力/定理入力 with quantifiers. The
+screens' layout has no oracle (no 1989 screen of these windows is
+legible enough to compare dot for dot).
 
 - Compiled from the held source by espc. The archive holds no compiled
   code: 162 classes, 0 failed, 42 refused predicates (36 since 2026-12-15: espc's set_slot/3 row, added for CIL, compiles kk_delete). The repairs are
@@ -82,7 +85,7 @@ compare dot for dot).
 | 25 | apply_rule | `>E` chosen: **`B` under the premises, with `(>E{1,2})`** (p107) |
 
 **The end.** Every process waits for input
-(`would suspend: no process is ready`): the documented session is over.
+(`would suspend: no process is ready`) after the forward derivation.
 The bar under the premises is short and the rule's name is drawn over
 its right part; that is the held layout (PROOF/proof1.esp:498-521
 calculate_line: the name starts at the node's width less its own), not
@@ -254,7 +257,10 @@ INFERENCE):
    `package :- X .`; EUODHILOS answers it with a session model.
    Recommended: have the login stand-in set the process's package from
    login.com for every session (it moves no other run that does not
-   catalogue classes, but it is a shared change).
+   catalogue classes, but it is a shared change). Note: the model sits
+   in kl0's module-wide SIMPOS_MODELS, so it also answers for any machine
+   built later in the same Python process (the tests run euod.py in a
+   child process; nothing else shares one with it today).
 6. **The two class switches.** font_cell_units and right_button are
    per-session because turning them on for every run moves other apps'
    screens (font_cell_units for every window blanked Pmacs's SYNTAX
@@ -339,8 +345,8 @@ table above; euod_14 drawn again 2026-12-26, the panes a cell high).
 
 ## Injections
 
-`python3 tools/inject_run.py tools/injections/euod.json`: **38
-injections, all caught** (OBSERVED 2026-12-26; 23 from 2026-12-10, 15
+`python3 tools/inject_run.py tools/injections/euod.json`: **40
+injections, all caught** (OBSERVED 2026-12-26; 23 from 2026-12-10, 17
 new). The failed set is in the JSON's `expect` for each. In short:
 - the route (`test_route`, `test_sheet_of_thought`, and
   `test_theory_files` where the run stops before the rule is saved)
@@ -352,6 +358,10 @@ new). The failed set is in the JSON's `expect` for each. In short:
   get_title, the sheet's cell size, the popup menu's nature) fail
   `test_route` and `test_sheet_of_thought` but not `test_theory_files`:
   the rule is saved before them;
+- two route injections check the result, not a stop: the rule's
+  conclusion typed `A` (route_conclusion_a) and the second from-click
+  dropped (route_second_from_click_dropped) each fail `test_route` and
+  `test_sheet_of_thought`;
 - the units catch set, operator_pool, monogyny_hash_index, messenger,
   the markers, espc, the reader and putt;
 - `standard_window_without_markers` is caught by the unit only. The

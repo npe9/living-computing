@@ -16,8 +16,8 @@ inference_rule); SHEET_OF_THOUGHT, its PROOF menu, ** new **: the sheet
 sheet_1; two assumptions written, [A] and [A>B] (numbered 1 and 2); the
 p107 forward derivation: both marked with the right button (from-click),
 RETURN, the rule menu (INFERENCE_RULE >E, REWRITING_RULE, DERIVED_RULE,
-COMMAND), >E chosen: B drawn under them with (>E{1,2}).  The end: every
-process waits for input (the documented session is over).
+COMMAND), >E chosen: B drawn under them with (>E{1,2}) (p107 prints
+that instance).  The end: every process waits for input.
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the session

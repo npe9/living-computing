@@ -423,6 +423,26 @@
     "test_route",
     "test_sheet_of_thought"
    ]
+  },
+  {
+   "name": "route_conclusion_a",
+   "file": "psi/euod.py",
+   "old": "('conclusion', _write_at(POS['rule_conclusion'], 'B')),",
+   "new": "('conclusion', _write_at(POS['rule_conclusion'], 'A')),",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "route_second_from_click_dropped",
+   "file": "psi/euod.py",
+   "old": "                        'click r %d %d' % POS['sheet_ab'], 'quiet', 'key enter', 'quiet']),",
+   "new": "                        'key enter', 'quiet']),",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
   }
  ]
 }
