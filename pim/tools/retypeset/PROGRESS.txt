@@ -115,10 +115,12 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             helper agent: line weights (eepic pen), square corners, heads sized to the scan, one reversed head (TM-0850
             Fig 2, INFERENCE), TM-0918 dashed pointer and algorithm-box arrows. Second pass (same day): TM-0850's 18 lines
             ending in 。 hung 12 px right (gen.py); interior full-width parens moved onto the next character (TM-1022/1021,
-            gen.py PAREN); TM-1022's tables are half-width kana on the print (transcribed full-width); rules everywhere drawn
+            gen.py PAREN); TM-1022's tables and TM-1021's 1ｽﾃｯﾌﾟ are half-width kana on the print (transcribed
+            full-width; wpj.tex \Wh, spec.py F); TM-1022's brackets unified to ［］ (one printed shape); rules everywhere drawn
             at the measured weight (\linethickness never reached eepic's pen); TM-0798 title Gothic, TM-0918 title Latin
             sans; TM-1213 "IntI." -> "Intl." (OCR slip). All 85 ocrvote allow rows and 11 one-sided runs read on scan
-            crops; TM-1022's Table 1 digits and its bracket shape stay READ-UNCERTAIN (notes). textcheck now diffs the scan
+            crops, and the baseline's digit and kana edits outside TM-1022's tables; TM-1022's Table 1 digits stay
+            READ-UNCERTAIN (notes). textcheck now diffs the scan
             reading with the PDF text layer and pairs the lines rtcheck left unpaired (62 on TM-1022, which had been diffed
             against nothing). Planted dropped kana + changed digit per memo, plus 3 on formerly unpaired TM-1022 lines:
             15/15 caught by textcheck at the planted line, 13/15 by ocrvote, 0 by rtcheck.
