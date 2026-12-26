@@ -564,7 +564,7 @@ def direct_login_sections(std):
         [window(28), window(28)],
         [window(28), sd(28, fepm.PUTB)],                         # putb, no text
         [window(28), sd(28, fepm.PUTB, 5)],                      # an integer text
-        [window(28), sd(28, 131)],                               # a call fep.py does not answer
+        [window(28), sd(28, 150)],                               # a call fep.py does not answer
         [window(28), sd(28, fepm.GETL), sd(28, fepm.GETL)],      # held
         [window(28), sd(28, fepm.GETL), sd(28, fepm.PUTB, b'')],
         [window(28), sd(28, fepm.CLOSE, 0)],
@@ -611,6 +611,77 @@ def direct_login_sections(std):
         strio(31, fepm.STD_WINDOW), r,
         io(31, 112, b''), r,                                      # held
         sd(31, fepm.ABORT), r]))
+    # 10c. (2026-12-25, native_full_support rows 10 and 33) the rest of
+    # the window device, fep.Fep.window_request: a window's record as
+    # the gets answer it (title, font, buffer, place, size; defaults,
+    # values as the set brought them, integers too), 120 and 124
+    # (fep.WINDOW_PLACED, answered since 2026-11-30, now in the emulator
+    # too), the WINDOW_SET requests, create_with_buffer, get_max_size and
+    # its edges; window numbers and mouse places counted, not reused.
+    # Until then [window(28), 131] was an error probe below
+    s.append((std, [
+        window(45), r,
+        sd(45, 131), r, sd(45, 133), r, sd(45, 146), r,          # "", the font, *window 1*
+        sd(45, 125), r, sd(45, 122), r,                           # 0, 0; 6 x 7
+        sd(45, 130, fj('out')), r, sd(45, 131), r,
+        sd(45, 132, 5), r, sd(45, 133), r,                        # an integer font, as it came
+        sd(45, 127, 10, 20, 30, 40), r, sd(45, 125), r, sd(45, 122), r,
+        sd(45, 127, 1, 2, 3, 4, 5, 6), r, sd(45, 125), r,        # six: nothing kept
+        sd(45, 124, 34, 12), r, sd(45, 125), r,
+        sd(45, 120), r, sd(45, 122), r,                           # 47 x 14
+        sd(45, 121, 33, 7), r, sd(45, 122), r,
+        sd(45, 121, 0, 7), r, sd(45, 121, 3, -1), r,              # [5], nothing kept
+        sd(45, 121, 0, b''), r, sd(45, 122), r,                   # the second not looked at
+        sd(45, 113), r, sd(45, 145), r, sd(45, 144), r,
+        sd(45, 140, fj('notes')), r, sd(45, 146), r,
+        sd(45, 140, 9), r, sd(45, 146), r,
+        sd(45, 123), r, sd(45, 125), r,                           # the mouse: 200, 200
+        window(46), r, sd(46, 126), r, sd(46, 125), r, sd(46, 122), r,   # 224, 224; 47 x 14
+        sd(46, 146), r, sd(46, 130, 7), r, sd(46, 131), r,
+        sd(46, 131), sd(46, 125), r, r,                           # a string, then a pair, queued
+        sd(45, fepm.CLOSE), r, window(45), r, sd(45, 146), r,    # *window 3*
+        sd(45, 132, fj('font:kanji_16.font')), r, sd(45, 133), receive(30), r,  # cut
+        sd(47, 102, b'', 0, 0, fj('shared')), r, sd(47, 146), r, sd(47, 131), r,
+        sd(47, 122), r, sd(47, 123), r, sd(47, 125), r,          # the fourth: 272, 272
+        sd(48, 103, b'', 100, 50, fj('font:test_11.font')), r,
+        sd(48, 103, b'', 0, 0, 1000, 900, b''), r,               # the long form
+        sd(48, 103, b'', 1269, 930, b''), r, sd(48, 103, b'', 1270, 0, b''), r,
+        sd(48, 103, b'', 0, 931, b''), r, sd(48, 103, b'', -1, 0, b''), r,
+        sd(48, 103, b'', 2000, 0, b''), r,
+        sd(46, fepm.GETL), sd(46, fepm.ABORT), r,                 # held, then 6
+        sd(46, 131), r,
+        sd(45, fepm.CLOSE), r, sd(46, fepm.CLOSE), r, sd(47, fepm.CLOSE), r]))
+    # many windows made: the numbers past 9 and the mouse's step past 400
+    many = []
+    for k in range(18):
+        many += [window(50), r, sd(50, fepm.CLOSE), r]
+    s.append((std, many + [window(50), r, sd(50, 146), r, sd(50, 126), r, sd(50, 125), r]))
+    errs = [
+        [window(28), sd(28, 131, 0)],                            # a get, an argument
+        [window(28), sd(28, 113, 0)],                            # beep, an argument
+        [window(28), sd(28, 140)],                               # select_buffer, none
+        [window(28), sd(28, 121, b'', 7)],                       # a string size
+        [window(28), sd(28, 121, 5, b'')],
+        [window(28), sd(28, 121, 5)],
+        [window(28), sd(28, 124, 1)],                            # 124, one argument
+        [window(28), sd(28, 120, 1)],
+        [window(28), sd(28, fepm.GETL), sd(28, 131)],            # held
+        [window(28), sd(28, fepm.GETL), sd(28, 145)],
+        [window(28), sd(28, fepm.GETL), sd(28, 125)],            # added when an injection
+        [window(28), sd(28, fepm.GETL), sd(28, 122)],            # went unnoticed (held 125)
+        [sd(28, 131)],                                           # not a window
+        [sd(28, 113)],
+        [window(28), sd(28, fepm.CLOSE), sd(28, 125)],           # closed
+        [window(28), sd(28, 102, b'', 0, 0, fj('b'))],           # known
+        [window(28), sd(28, 103, b'', 0, 0, b'')],
+        [sd(48, 103, b'', b'', 0, b'')],                         # a string place
+        [sd(48, 103, b'', 0, b'', b'')],
+        [sd(48, 103, b'', 0, 0, b'', 0)],                        # five arguments
+        [sd(48, 102, b'', 0, 0)],                                # 102, three
+        [strio(31, fepm.STD_WINDOW), sd(31, 131)],               # string-I/O, not a window
+    ]
+    for e in errs:
+        s.append((std, e))
     errs = [
         [strio(31, fepm.STD_WINDOW), io(31, 111, 5)],            # an integer text
         [strio(31, fepm.STD_WINDOW), io(31, 127, b'')],

@@ -130,3 +130,40 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             327 (replacing the Linux tesseract one); every box read on the 600 dpi crops (TR-0799's Figs 1, 2, 4, 7, 9 and
             Tables 1, 2 on a second look), labels identical.
 
+2026-12-26  TR-0564 done (8 pages, jLaTeX original): every line placed by body.py at its measured place with jLaTeX's
+            own glue and fonts at the 0.949 reduction (min10/goth10 9.98 bp, cmr10 10.35 bp). Era-format findings
+            measured on the scan: kinsoku.tex in the format (xkanjiskip round parens), 〜 spaced both sides, xkanjiskip
+            after %, line-final ，。 keep their cell and ・ its glue; bold cmbx10 except two cmb10 words; full-width
+            （2個）. Cover date corrected to "May. 1990" (three OCR engines; full stop on the print). Figs 1-6 + Table 1
+            redrawn (Fig 2 from src/gen/fig2.py; Figs 3-6/Table 1 by a figure agent, generators in src/figgen/).
+            bandcheck 437/447 + 10 allowed (each read on crops), textcheck 0 NEW (baseline reviewed), ocrvote 0 (23 allow
+            rows read on crops), figcheck 118 baseline 0 NEW, arrowcheck 50 heads 0 NOHEAD. Planted on a copy: 2 kana
+            (justified, natural) + 2 digits (body, reference): textcheck 4/4 at the planted line, ocrvote 3/4, rtcheck
+            and bandcheck 0/4. Every Table 1 and Fig 6 number read on 600 dpi crops. Open for the owner: Fig 3's
+            collectable box drawn as one heavy rule (legend may show two nested frames) and the direction of Fig 4's
+            connector marks: neither is settled at 96 ppi.
+2026-12-26  TM-1074 checked (cloud): 25 pages in 1.1 h, 0.04 h/page. Japanese word-processor grid (half cell 32.8 px, line pitch
+            121.7 px at 300 dpi, mag 1). Every character stands in its fitted cell on the deskewed scan; glyph places and stroke
+            weight fitted to the print (median 0.5 px, 95% within 2.5 px). 8 figures and 2 tables redrawn, 3 photographs cropped,
+            110 arrowheads reviewed at 600 dpi. OFFSET gate: 21 pages within 0.9 pt; pp. 18, 19, 22, 24 cannot be fitted by
+            rtcheck (no printed line of 16 characters), a direct ink correlation puts all 25 pages within 0.64 pt. Planted
+            faults 5/5 caught (kana: wpcheck, bandcheck, textcheck, glyphcheck; digit: textcheck, glyphcheck; table number and
+            label swap: figcheck; reversed arrow: arrowcheck). Standing: 17 arrowcheck NOHEAD on short double-headed arrows,
+            3 wpcheck lines (2 are scan specks). Output sha256 73c4251c369bafa3..., in icot-retypeset tm1074/.
+2026-12-26  TM-0859 checked (9 pp), cloud session on Linux. 1.1 h wall clock (04:17-05:20 UTC) = 0.12 h/page, no helper agents.
+            A jLaTeX original (article 11pt two-column, CM): running LaTeX 2.09 source on jlatex209, not placed lines. 357/357
+            checked line starts and all column ends as printed; about 3/4 are TeX's own, 81 line and 12 column breaks %FORCED.
+            8 figures redrawn (picture, epic/eepic), no scan crops, no tables, no listings; 17 arrowheads reviewed.
+            OFFSET gate: all 9 pages under 2 pt. bandcheck 407/415 lines in tolerance, 8 standing; textcheck baseline (tesseract
+            reads 6832 of 9284 scan characters the same on both sides, the rest read by eye); figcheck baseline 253 flags.
+            Planted faults 5/5 caught (kana: bandcheck, textcheck; digit: textcheck; chart number, label swap: figcheck;
+            reversed arrow: figcheck only, arrowcheck passes it). Outputs in icot-retypeset tm0859/.
+2026-12-26  TM-1074 and TM-0859 re-checked locally against the scan, then the closing audit of all 17 (README "Status of
+            all documents"). TM-1074: 28 glyph classes re-measured (482 -> 34 narrow glyphs off by >6 px), cover
+            parentheses onto the scan's ink; bandcheck 240/0/3 on tm1074sk, textcheck/ocrvote/figcheck baselines, 17
+            NOHEAD reviewed at 600 dpi (heads present); its 4 "cannot be fitted" pages now fitted by rtcheck's ink fit;
+            planted kana, digit (textcheck + vote) and a shifted figure page (OFFSET) caught. TM-0859: tm0859sk turned
+            copy (lean 0.03-0.42 deg), text_columns, bandcheck 414/0/8, ref [6] break as printed (357/357 starts),
+            cover February. 1990; planted kana (textcheck, vote, bandcheck) and digit (textcheck, vote) caught.
+            Audit: every rt.py check passes; manifest 17/17 = disk = private repo; 7 documents still lack a reviewed text
+            baseline or vote review, 7 lack text_columns (table).

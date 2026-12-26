@@ -52,6 +52,9 @@ def out_lines(pdf, page):
                        capture_output=True, text=True, check=True).stdout
     x = re.sub(r"<!DOCTYPE[^>]*>", "", x)
     x = x.replace('xmlns="http://www.w3.org/1999/xhtml"', "")
+    # a font slot with no Unicode mapping comes out as a C0 control (TM-0857/0858:
+    # ESC), which is not XML: keep the word, as U+FFFD
+    x = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "\ufffd", x)
     root = ET.fromstring(x)
     out = []
     for ln in root.iter("line"):
@@ -125,7 +128,7 @@ def main():
     sys.path.insert(0, HERE)
     import rt  # noqa: E402
     global OCR
-    OCR = os.path.join(os.path.dirname(rt.scan_path(cfg_of(rt, a.doc))).replace("/lit/", "/ocr/lit/"))
+    OCR = os.path.join(rt.ocr_lib.nonlocal_dir(), "ocr", os.path.dirname(cfg_of(rt, a.doc)["scan"]))
     d, cfg = rt.load(a.doc)
     name = os.path.splitext(os.path.basename(cfg["scan"]))[0]
     pdf = os.path.join(d, cfg["output"])

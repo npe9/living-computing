@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 2, 3, 4, 7, 8, 11, 12, 13, 14, 15, 22, 23, 37, 43, 44, 45, 49 and 50 of docs/native_full_support.md, checked
+"""shell_check.py: rows 2, 3, 4, 7, 8, 10, 11, 12, 13, 14, 15, 22, 23, 33, 37, 43, 44, 45, 49 and 50 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -165,6 +165,13 @@ the patch reversed and the file compared with its copy):
           stops ('KeyError ... a memory cell never written') in the
           junk/2 profile: 15 FAIL, from mk/ 2 on.
 
+  Intermittent, OBSERVED 2026-12-25: on a loaded machine prof can FAIL at
+  p5's 'profiling_rejected,info({1,0},1,0,' alone.  p5 sends its second
+  `profile` hoping node 1 has not yet answered the first; the PEs are OS
+  threads, and when node 1 is first the second is accepted, as it should
+  be.  With 3 other processes busy on 4 cores: 2 of 16 runs at 091af5ee,
+  1 of 16 with rows 10 and 33 added.  Run the case again alone.
+
 Rows 11, 12, 37, 43 and 44 (2026-12-24; docs/shell_probe_2026-12-24_rows11-44/,
 whose README has the held sources):
   clock    row 11, at the Listener with clk.kl1: a timer's get_date_time
@@ -256,6 +263,46 @@ whose README has the held sources):
            before a closed window): NOT caught, every flow tried found a
            held getl; so the change was reverted (2026-12-24).
 
+Rows 10 and 33 (2026-12-25; docs/shell_probe_2026-12-25_rows10-33/, wmt.kl1):
+  windows  row 10: a shell job's `=> window("out")` as window 2, the
+           Listener's own window, two windows of a program written in
+           turn, one text buffer in two windows (`%window b2` draws it),
+           a line typed into a program's window, monitor/2 reporting in
+           the Listener's window and monitor_and_fork/2 in its own,
+           answered there after `%window`.
+  winmsg   row 33: every window message of e-ioctrl.tex 413-580 with its
+           answer, get_max_size, set_position(mouse), a refused size.
+  Injections, OBSERVED (2026-12-25, N = 4, each in a private copy of pim/,
+  the file restored and compared; also ref/pimm/test_fep_windows.py,
+  `unit`).  fep.py:
+  title    set_title not kept: windows FAIL (the wait for `[2 out:
+           closed]`, all after it), winmsg 10 checks, unit 5.
+  unserved WINDOW_SET's requests not served, as before: the run stops
+           (FepError); windows FAIL from '[4 left: opened' on, winmsg
+           from '[3 set: beep]' on, unit stops.
+  nosize   set_inside_size not kept: windows 8 (the sizes, the panes),
+           winmsg 3 ('33 x 7', normal(33,7), normal(40,9)), unit 2.
+  swappos  get_position answers Y, X: winmsg 'normal(12,34),', unit 1.
+  noclear  clear leaves the text buffer: unit 2 ONLY (windows, winmsg
+           PASS: no session looks into a cleared buffer).
+  ownbuf   a buffer of its own for each window: windows 2 (the panes),
+           unit 1.
+  nobufsel select_buffer keeps the old buffer: windows '|in shared   |',
+           winmsg 2 (text buffer notes, normal("notes")), unit 2.
+  nofont   set_font not kept: winmsg 'normal("font:kanji_16.font"),', unit 1.
+  zerosize a size of 0 taken: winmsg 'R =[abnormal,normal(6,7)]', unit 1.
+  nobeep   a beep not noted: windows 1, winmsg 1, unit 1.
+  nohide   a hide not noted: winmsg 1, unit 1.
+  nofocus  the chosen window ignored: windows FAIL (the Listener gets the
+           line; the wait for '== []', 6 checks), unit 4.
+  mouse0   set_position(mouse) moves nothing: winmsg 1.
+  maxsize  get_max_size with the cell turned: winmsg 'normal(107,60)]', unit 1.
+  windows.py:
+  oneconsole  every window's text as the console's (as before row 10):
+           windows 26 checks, winmsg '[3 set] before' and 'after', unit 2.
+  noclose  a closed window stays the one typed into: windows 1 (the
+           Listener's answer labelled as another window's).
+
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
 docs/shell_probe_2026-12-23_rows3-4/run.sh and
@@ -277,6 +324,8 @@ UMTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows3-4', 'umtest.kl1
 PROFTEST = os.path.join(PIM, 'docs', 'shell_probe_2026-12-23_rows8-22', 'proftest.kl1')
 CASE_FILE = {'undef': UMTEST, 'prof': PROFTEST}
 # rows 11-44 (2026-12-24)
+R1033 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-25_rows10-33', 'wmt.kl1')
+CASE_FILE.update(windows=R1033, winmsg=R1033)
 R1144 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-24_rows11-44')
 CASE_FILE.update(clock=os.path.join(R1144, 'clk.kl1'), local=os.path.join(R1144, 'lcl.kl1'))
 # rows 15-52 (2026-12-24)
@@ -738,6 +787,65 @@ CASES = {
     'baduser': (['<wait-exit 120>'],
                 ['Login procedure starts.Login incorrect'], 2),
 }
+
+
+# rows 10 and 33 (2026-12-25), wmt.kl1; compile_listener's prompts
+CASES['windows'] = (['<wait Shell>> 120>', 'compile', '!package work', 'wmt', '!exit',
+                     '<wait COMPILE> 300>', '<wait Shell>> 60>',
+                     # e-shell.tex 161: a shell job's output in a window
+                     'cat <= file("wmt.kl1") => window("out")', '<wait [2 out: closed] 60>',
+                     'listener', '<wait [1] 120>',
+                     'default_package(work).', '<wait [2] 60>',
+                     'wmt:two(R).', '<wait [3] 60>',
+                     'wmt:buf(R).', '<wait [now in window 60>', '<sleep 1>',
+                     '%window', '%window b2', 'a line', '<wait [4] 60>',
+                     '%window 0',
+                     'wmt:talk(R).', '<wait name? 60>', '<sleep 1>', 'Ann', '<wait [5] 60>',
+                     # e-inspecto.tex, the monitor: in the Listener's window ..
+                     'monitor(S, s), wmt:late(S).', '<wait == [a 60>', '<sleep 1>', '',
+                     '<wait == [] 60>', '<sleep 1>', '', '<wait [6] 60>',
+                     # .. and in one of its own
+                     'monitor_and_fork(S, f), wmt:late(S).', '<wait == [a 60>', '<sleep 4>',
+                     '%window INSPECTOR: 1 f _', '', '<wait == [] 60>', '<sleep 1>',
+                     '%window 0', 'X = done.', '<wait X = done 60>', '<sleep 1>',
+                     'exit.', '<wait Shell>> 60>', 'quit'],
+                    ['[2 out: opened, 47 x 14 at (224,224)]',
+                     '[2 out] % wmt.kl1 (OURS', '[2 out] :- module wmt.', '[2 out: closed]',
+                     '[3 KL1 Listener: opened,', '[now in window 3 KL1 Listener]',
+                     '[4 left: opened, 20 x 3', '[5 right: opened, 20 x 3',
+                     '[4 left] one', '[5 right] two', '[4 left] three', '[5 right] four',
+                     'R =[normal,normal]',
+                     '[now in window 7 b2]', '[6 b1] in shared',
+                     '[6 b1] 12 x 2 at (0,0), off the screen',
+                     '[7 b2] 12 x 2 at (0,0), shown, waits for a line',
+                     '+- 7 b2 -----+', '|in shared   |', '[7 b2: closed]',
+                     '[now in window 3 KL1 Listener]', 'R =[normal,normal]',
+                     '[now in window 8 talk]', 'name? hello Ann', '[8 talk: closed]',
+                     'R =["Ann',
+                     '>monitor:1 s started', 'aq:1 s C == [a,b|B] ?', 'aq:1 s D == [] ?',
+                     '>monitor:1 s terminated', 'S =[a,b]',
+                     '[9 INSPECTOR: 1 f _: opened, 40 x 10', '[9 INSPECTOR: 1 f _] >monitor:1 f started',
+                     '[9 INSPECTOR: 1 f _: beep]', '[9 INSPECTOR: 1 f _] aq:1 f B == [a,b|A] ?',
+                     '|aq:1 f B == [a,b|A] ?', '[now in window 9 INSPECTOR: 1 f _]', 'aq:1 f C == [] ?',
+                     '[now in window 3 KL1 Listener]', 'X = done',
+                     '[3 KL1 Listener: closed]', '[now in window 1 PIMOS CONSOLE]'])
+CASES['winmsg'] = (compile_listener('wmt') + [
+    'print_depth(20).', 'print_length(60).',
+    'wmt:set(R).', '<wait R =[ 60>', '<sleep 1>',
+    'wmt:asks(R).', '<wait R =[ 60>', '<sleep 1>',
+    'wmt:mouse(R).', '<wait R =[ 60>', '<sleep 1>',
+    'wmt:bad(R).', '<wait R =[ 60>', '<sleep 1>',
+    'exit.', '<wait Shell>> 60>', 'quit'],
+    ['[3 set: opened, 20 x 5 at (30,40)]', '[3 set: beep]', '[3 set] before', '[3 set: cleared]',
+     '[3 set: under the other windows]', '[3 set: 33 x 7 at (30,40)]', '[3 set: shown]',
+     '[3 set] after',
+     'R =[normal,normal,normal,normal,normal,normal,normal,normal,normal,normal(33,7),normal,normal]',
+     '[4 asks: text buffer notes]',
+     # get_title, get_char_size, get_position, get_font, get_buffer_name, get_max_size
+     'R =[normal("asks"),', 'normal(40,9),', 'normal(12,34),', 'normal("font:kanji_16.font"),',
+     'normal("notes"),', 'normal(107,60)]',
+     'R =[normal,normal(296,296),normal,normal(47,14)]',
+     'R =[abnormal,normal(6,7)]'])
 
 
 def drive(name, n, out_dir, verbose, where=None):

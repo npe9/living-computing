@@ -249,6 +249,9 @@ so (§6.4).
   the next getl's line, as the PSI's `pimos_window_editor ungetb/4`
   inserts it into the input region (§6.2's table); what is typed next
   follows it (OURS).
+- Every row above is served by `fep.py` since 2026-12-25 (rows 10 and
+  33 of native_full_support; `Fep.window_request`); what each does is
+  in §6.8a.
 - Interrupt: a reply `{Id, 3}` at any time is the window's attention
   (control-C), not an answer; one more reply is then still owed
   (`scsi_fep.kl1`:573-577, `fep_rcvr.kl1`:75-80).
@@ -923,6 +926,33 @@ SETTLED. `pimos_window_editor` inherits `simpos##standard_editor`
 and `pimos_window` `simpos##pmacs_window`: the window is a PMACS
 editor buffer, which is where echo and line editing come from (not
 held).
+
+### 6.8a The window commands the stand-in serves (2026-12-25)
+
+READ in `pimos_window_editor` (`python3 -I psi/fepread/ptfread.py pimfep
+pimos_window_editor NAME/N`), and what `fep.py` does:
+
+| Command | The PSI's method (READ) | `fep.py` |
+|---|---|---|
+| 113 beep | `beep/1` of the window; `{Id, 1}` | noted for the display |
+| 145 clear | `reset/1` of the interpreter's `original_buffer`, `flash/1` of the window; `{Id, 1}` | the text buffer emptied |
+| 144 hide | the window activated, then `hide/1`; `{Id, 1}` | under the others |
+| 143 show | activated, then `show/1` | shown |
+| 140 select_buffer | the `editor_text_buffer` of that name (`get_buffer_instance/3`), else one made (`create/4`), set as the input buffer | a buffer by name, one for all windows (HELD also in e-ioctrl.tex) |
+| 121 set_inside_size | `set_text_size/3`, `has_been_reshaped/1` | the size kept; under 1 x 1 `{Id, 5}`, OURS |
+| 122 get_inside_size | `get_text_size/3`: `{Id, 1, Char, Lines}` | the size last set; at first 6 x 7, DERIVED from the window's creation `{size, 70, 110}` in dots (READ) and test_11's 11 x 14 cell |
+| 125 get_position | `get_position/3`: `{Id, 1, X, Y}` | the place last set; at first (0,0), OURS |
+| 131 get_title | `get_title/2`: `{Id, 1, String}` | the title as set; at first empty, OURS |
+| 133 get_font | `pathname/2` of the window's font: `{Id, 1, Pathname}` | the pathname as set, OURS (the font object's own pathname is not held); at first `font:test_11.font` |
+| 146 buffer_name | `get_name/2` of the `original_buffer`: `{Id, 1, Name}` | the buffer selected: the manual's meaning, INFERENCE for the binary; at first `*window N*`, OURS |
+| 103 get_max_size | a server command, no device | what is left of a 1280 x 944 screen in 11 x 14 cells, OURS |
+| 102 create_with_buffer | `pimos_window_process`, as 104 | a window on that buffer |
+| 120, 123, 126 by the mouse | the window's own | OURS: 47 x 14 at (200,200), PIMOS's console's values, each further window 24 dots on |
+
+The forms of the requests and replies are HELD-SOURCE
+(`bios/fep_module/win_dvc.kl1`, §2.6). Checked by
+`ref/pimm/test_fep_windows.py` and, with PIMOS,
+`ref/native/shell_check.py` cases `windows` and `winmsg`.
 
 ### 6.9 The login dialogue on the PSI's screen
 

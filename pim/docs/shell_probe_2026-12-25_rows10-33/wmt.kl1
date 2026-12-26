@@ -1,0 +1,82 @@
+% wmt.kl1 (OURS, 2026-12-25): rows 10 and 33 of
+% docs/native_full_support.md, windows and the window messages of
+% e-ioctrl.tex 413-580, for ref/native/shell_check.py cases windows and
+% winmsg.  Compiled as work::wmt.
+:- module wmt.
+:- with_macro pimos.
+:- public set/1, asks/1, mouse/1, buf/1, two/1, late/1, talk/1, bad/1.
+
+dev(W, Rest) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [window(normal(WR, _, _))], WR = [create(normal(W, _, _))|Rest].
+
+% every set message of row 33, each answered normal
+set(R) :- true |
+    dev(W, []),
+    W = [set_title("set", A), reshape(at(30, 40), char(20, 5), B), show(C),
+         putb("before", D), beep(E), clear(F), putb("after", G), hide(H),
+         set_size(char(33, 7), I), get_char_size(J), show(K), flush(L)],
+    R = [A, B, C, D, E, F, G, H, I, J, K, L].
+
+% every question of row 33 after its set message
+asks(R) :- true |
+    dev(W, [get_max_size(100, 104, "font:test_11.font", M)]),
+    W = [set_title("asks", _), set_position(at(12, 34), _),
+         set_size(char(40, 9), _), set_font("font:kanji_16.font", _),
+         select_buffer("notes", _),
+         get_title(T), get_char_size(S), get_position(P), get_font(F),
+         get_buffer_name(B)],
+    R = [T, S, P, F, B, M].
+
+% a place by the mouse; a size under 1 x 1 is refused
+mouse(R) :- true |
+    dev(W, []),
+    W = [set_position(mouse, A), get_position(P), set_size(mouse, B),
+         get_char_size(S)],
+    R = [A, P, B, S].
+bad(R) :- true |
+    dev(W, []),
+    W = [set_size(char(0, 9), A), get_char_size(S)], R = [A, S].
+
+% a text buffer is one buffer for every window, kept by name
+buf(R) :- true |
+    dev(W, []),
+    W = [set_title("b1", _), set_size(char(12, 2), _), select_buffer("shared", _),
+         putb("in shared", A), flush(B)|W1],
+    buf1(B, W1, A, R).
+buf1(normal, W, A, R) :- true |
+    dev(V, []),
+    V = [set_title("b2", _), set_size(char(12, 2), _), select_buffer("shared", _),
+         show(C), getb(20, L)],
+    buf2(L, W, A, C, R).
+buf2(normal(_), W, A, C, R) :- true | W = [], R = [A, C].
+
+% two windows written in turn
+two(R) :- true |
+    dev(W, []), dev(V, []),
+    W = [set_title("left", _), set_size(char(20, 3), _), show(_)|W1],
+    V = [set_title("right", _), set_size(char(20, 3), _), show(_)|V1],
+    buffer:interaction_filter(I, W1), buffer:interaction_filter(J, V1),
+    I = [putl("one"), flush(A)|I0], J = [putl("two"), flush(B)|J0],
+    two1(A, B, I0, J0, R).
+two1(normal, normal, I, J, R) :- true |
+    I = [putl("three"), flush(A)|I0], two2(A, I0, J, R).
+two2(normal, I, J, R) :- true |
+    J = [putl("four"), flush(B)], I = [], R = [normal, B].
+
+% S is bound after 1.5 s, for the Listener's monitor
+late(S) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [timer(normal(TR, _, _))], TR = [create(normal(T, _, _))],
+    T = [on_after(1500, A), on_after(1500, B)], late1(A, B, S).
+late1(normal(_), B, S) :- true | S = [a, b|S1], late2(B, S1).
+late2(normal(_), S) :- true | S = [].
+
+% a line read in a window of its own
+talk(R) :- true |
+    dev(W, []),
+    W = [set_title("talk", _), reshape(at(5, 6), char(30, 4), _), show(_),
+         putb("name? ", _), getb(80, L)|W1],
+    talk1(L, W1, R).
+talk1(normal(L), W, R) :- true |
+    W = [putb("hello ", _), putb(L, _), flush(S)], R = [L, S].

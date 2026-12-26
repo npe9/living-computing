@@ -1,0 +1,27 @@
+<wait Shell>> 120>
+compile
+!package work
+wmt
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+print_depth(20).
+print_length(60).
+wmt:set(R).
+<wait R =[ 60>
+<sleep 1>
+wmt:asks(R).
+<wait R =[ 60>
+<sleep 1>
+wmt:mouse(R).
+<wait R =[ 60>
+<sleep 1>
+wmt:bad(R).
+<wait R =[ 60>
+<sleep 1>
+exit.
+<wait Shell>> 60>
+quit

@@ -92,7 +92,14 @@ OURS, each for want of the FEP's own code:
     directory (204) on any directory, a directory's pathname (221),
     listing_all (237) with wildcards, delete (231), undelete (232),
     purge (233), expunge (235), deleted_all (238), kill (239); see
-    fep_fs.py.  Without fs every one of these but 114 raises as before.
+    fep_fs.py.  Without fs every one of these but 114 raises as before;
+  - (2026-12-25, native_full_support rows 10 and 33) the rest of the
+    window device: beep, clear, hide, select_buffer, set_inside_size,
+    set_position_by_mouse, get_title, get_inside_size, get_position,
+    get_font, buffer_name, get_max_size, create_with_buffer, and what
+    each window is (its title, size, place, font, text buffer), so that
+    a presentation can show several windows (WINDOW_SET and
+    Fep.window_request below; ref/native/windows.py shows them).
 Anything else (another unit or LUN, another CDB, another command)
 raises FepError: nothing is guessed.
 
@@ -150,6 +157,41 @@ WINDOW_ANSWERED = (126, 127, 130, 132, 141, 142, 143, PUTB, FLUSH)  # reshape_by
 # Fep.placed, not asked again by anything run
 SET_SIZE, SET_POSITION = 120, 124
 WINDOW_PLACED = {SET_SIZE: 1, SET_POSITION: 3}
+# The rest of the window device (2026-12-25, native_full_support rows 10
+# and 33; pimos.vmac's codes, docs/fep_services.md 2.6 and 6.8a).
+# The requests' and replies' forms are HELD-SOURCE:
+# bios/fep_module/win_dvc.kl1 22-44 (102, 103), 325 (113), 330 (121),
+# 347 (123), 377 (140), 383 (146), 404 (144), 409 (145), 414 (122), 420
+# (125), 425 (131), 431 (133); a string answer is widened from 8-bit
+# elements to 16 (fep_utility:str8_to_str16), so it is sent as the
+# 16-bit JIS bytes the set request brought.  The replies' vectors are
+# also READ in the PSI's pimos_window_editor (psi/fepread/ptfread.py
+# pimfep pimos_window_editor): {Id, 1} and the values, in that order.
+# What each does is Fep.window_request's.
+BEEP, SET_INSIDE_SIZE, GET_INSIDE_SIZE = 113, 121, 122
+SET_POSITION_BY_MOUSE, GET_POSITION = 123, 125
+RESHAPE_BY_MOUSE, RESHAPE, SET_TITLE, GET_TITLE, SET_FONT, GET_FONT = 126, 127, 130, 131, 132, 133
+SELECT_BUFFER, ACTIVATE, DEACTIVATE, SHOW, HIDE, CLEAR, BUFFER_NAME = 140, 141, 142, 143, 144, 145, 146
+CREATE_WITH_BUFFER, GET_MAX_SIZE = 102, 103
+# request -> its length (the command counted) of the set requests that
+# window_request answers {Id, 1} itself (the others are answered in
+# Fep.request, WINDOW_ANSWERED and WINDOW_PLACED)
+WINDOW_SET = {BEEP: 1, CLEAR: 1, HIDE: 1, SELECT_BUFFER: 2, SET_INSIDE_SIZE: 3,
+              SET_POSITION_BY_MOUSE: 1}
+WINDOW_GET = (GET_TITLE, GET_INSIDE_SIZE, GET_POSITION, GET_FONT, BUFFER_NAME)
+# A window before it is told anything.  OURS but for the size: the PSI
+# makes it {size, 70, 110} (READ, pimos_window create_pimos_window/3),
+# in dots, which is 6 x 7 whole characters of test_11's 11 x 14 dot cell
+# (HELD, psi/fonts/README.md; DERIVED, the frame not counted).  The font
+# is the one PIMOS's own windows use (HELD, login.kl1 1104-1106)
+WINDOW_SIZE, WINDOW_FONT, FONT_CELL = (6, 7), 'font:test_11.font', (11, 14)
+# "mouse" for a place or a size: no mouse here, so OURS: the place and
+# size of PIMOS's own console when no pimos.init says otherwise (HELD
+# values, login.kl1 1169-1173), each further window 24 dots on
+MOUSE_SIZE, MOUSE_POSITION, MOUSE_STEP = (47, 14), (200, 200), 24
+SCREEN = (1280, 944)               # the PSI's screen in dots (psi/font_editor.py 518-520)
+WINDOW_KEEP = 100000               # characters of text kept a buffer (OURS)
+
 ABORTED = 6                        # fep#aborted (pimos.vmac)
 CONTROL_C = 3                      # fep#control_c = fep#attention (pimos.vmac:20)
 # Text as the PSI keeps it: 16-bit JIS X 0208, two bytes a character,
@@ -556,6 +598,8 @@ class Fep:
         device has asked a getl yet."""
         held = [d for d, k in sorted(self.held.items()) if k == 'getl']
         dev = held[0] if held else getattr(self, 'last_getl', None)
+        if getattr(self, 'focus', None) in self.windows:
+            dev = self.focus        # the window the user chose (getl_device)
         if dev is None:
             return False
         self.attentions = getattr(self, 'attentions', 0) + 1
@@ -581,14 +625,173 @@ class Fep:
                 del self.held[dev]
                 self.answer(dev, [NORMAL, login_record(**what)])
                 return True
-            if k == kind == 'getl':
+            if k == kind == 'getl' and dev == self.getl_device():
                 self.script.pop(0)
                 del self.held[dev]
+                if dev in self.windows:
+                    self.window_text(dev, what + '\n')
                 # after an ungetb, the line is what it put back followed by
                 # what is typed (UNGETB)
                 self.answer(dev, [NORMAL, self.__dict__.setdefault('unget', {}).pop(dev, b'') + jis(what)])
                 return True
         return False
+
+    # ---- the windows (rows 10 and 33 of docs/native_full_support.md) ----
+
+    def window(self, dev):
+        """What the window of this device id is: a dict num (1, 2, .. in
+        the order made, never used again), title, font (bytes as set),
+        size (characters, lines), at (dots), buffer (its name, bytes),
+        state ('hidden' under the others, 'shown', 'off').  OURS, the
+        stand-in's record; made at 104, or at the first question about a
+        window of a Fep saved before 2026-12-25."""
+        win = self.__dict__.setdefault('win', {})
+        if dev not in win:
+            self.nwindows = n = self.__dict__.get('nwindows', 0) + 1
+            step = MOUSE_STEP * (n - 1) % 400
+            win[dev] = dict(num=n, title=b'', font=jis(WINDOW_FONT), size=WINDOW_SIZE, at=(0, 0),
+                            mouse=(MOUSE_POSITION[0] + step, MOUSE_POSITION[1] + step),
+                            buffer=jis('*window %d*' % n), state='off')
+        return win[dev]
+
+    def buffer(self, name):
+        """[text] of the text buffer of that name (bytes), made if there
+        is none: READ, pimos_window_editor select_buffer/4 ($or$2/2:
+        simpos##editor_text_buffer get_buffer_instance, else create), so
+        a name is one buffer for every window, as e-ioctrl.tex's
+        select_buffer also says ("If the specified buffer does not
+        exist, a new buffer is created with the same name")."""
+        return self.__dict__.setdefault('buffers', {}).setdefault(name, [''])
+
+    def window_note(self, dev, what):
+        """Something other than text happened to a window: kept in order
+        with Fep.log, as (len(log), dev, what, a copy of its record), for
+        whoever shows the windows (OURS)."""
+        self.__dict__.setdefault('window_notes', []).append(
+            (len(self.log), dev, what, dict(self.window(dev))))
+
+    def window_text(self, dev, text):
+        """text comes into the window's text buffer (OURS: at its end;
+        PMACS's cursor is not modelled)"""
+        b = self.buffer(self.window(dev)['buffer'])
+        b[0] = (b[0] + text)[-WINDOW_KEEP:]
+
+    def window_request(self, dev, msg):
+        """A window request: its reply, or None when it is not one or
+        when Fep.request answers it as before (then only the window's
+        record is kept here).  The meanings are e-ioctrl.tex 413-580's
+        (HELD), the replies' forms HELD-SOURCE (WINDOW_SET's comment);
+        marked OURS below: what has no screen, mouse or bell here."""
+        cmd, n = msg[0], len(msg)
+        if cmd == CREATE_WINDOW and n == 4 and not self.known(dev):
+            self.__dict__.setdefault('win', {}).pop(dev, None)
+            self.window_note(dev, 'create')
+            return None
+        if cmd == CREATE_WITH_BUFFER and n == 5 and not self.known(dev):
+            # {W, 102, Node, User, Password, Buffer}: a window on that buffer
+            self.windows.add(dev)
+            self.__dict__.setdefault('win', {}).pop(dev, None)
+            self.window(dev)['buffer'] = msg[4]
+            self.buffer(msg[4])
+            self.window_note(dev, 'create')
+            return [NORMAL]
+        if cmd == GET_MAX_SIZE and n in (5, 7) and not self.known(dev):
+            # {Id, 103, Node, [User, Password,] X, Y, Font}: the most
+            # characters and lines a window at X, Y may have; no device
+            # stays.  OURS: what is left of the screen in cells of
+            # test_11, whatever the font; no room is abnormal
+            c, ln = [(whole - at) // cell for whole, at, cell in zip(SCREEN, msg[-3:-1], FONT_CELL)]
+            return [NORMAL, c, ln] if min(c, ln, *msg[-3:-1]) >= 0 and c and ln else [ABNORMAL]
+        if cmd == CLOSE and n == 1 and dev in self.windows:
+            self.window_note(dev, 'close')
+            del self.win[dev]
+            return None
+        if dev not in self.windows or dev in self.held:
+            return None
+        w = self.window(dev)
+        if cmd == PUTB and n == 2:
+            self.window_text(dev, unjis(msg[1]))
+        elif cmd == UNGETB and n == 2:
+            self.window_text(dev, unjis(msg[1]))
+        elif cmd == SET_POSITION and n == 3:
+            w['at'] = (msg[1], msg[2])
+        elif cmd == RESHAPE and n == 5:
+            w['at'], w['size'] = (msg[1], msg[2]), (msg[3], msg[4])
+            self.window_note(dev, 'size')
+        elif cmd == RESHAPE_BY_MOUSE and n == 1:
+            w['at'], w['size'] = w['mouse'], MOUSE_SIZE         # OURS
+            self.window_note(dev, 'size')
+        elif cmd == SET_SIZE and n == 1:
+            w['size'] = MOUSE_SIZE                              # OURS
+            self.window_note(dev, 'size')
+        elif cmd == SET_TITLE and n == 2:
+            w['title'] = msg[1]
+            self.window_note(dev, 'title')
+        elif cmd == SET_FONT and n == 2:
+            w['font'] = msg[1]
+        elif cmd in (SHOW, ACTIVATE, DEACTIVATE) and n == 1:
+            # READ: show/3 activates the window, then shows it.  An
+            # activate of a window under others leaves it there
+            # (pimos_window_editor activate/1 does nothing when its
+            # activity_flag is `activated`)
+            old = w['state']
+            w['state'] = ('off' if cmd == DEACTIVATE else 'shown' if cmd == SHOW or old == 'off' else old)
+            if w['state'] != old:
+                self.window_note(dev, w['state'])
+        elif WINDOW_SET.get(cmd) == n:
+            return self.window_set(dev, w, msg)
+        elif cmd in WINDOW_GET and n == 1:
+            # {W, 1, ..}: a string goes as the bytes that set it.  For
+            # the font the PSI answers its font object's own pathname
+            # (READ, get_font/3), whose form is not held: the pathname
+            # as set, OURS.  For the buffer it answers the name of the
+            # window's original_buffer (READ, buffer_name/3); that this
+            # is the selected one is the manual's word (e-ioctrl.tex
+            # get_buffer_name) and an INFERENCE for the binary
+            return [NORMAL] + {GET_TITLE: [w['title']], GET_FONT: [w['font']],
+                               BUFFER_NAME: [w['buffer']], GET_POSITION: list(w['at']),
+                               GET_INSIDE_SIZE: list(w['size'])}[cmd]
+        return None
+
+    def window_set(self, dev, w, msg):
+        """The set requests of rows 10 and 33, each answered {W, 1}."""
+        cmd = msg[0]
+        if cmd == BEEP:
+            self.window_note(dev, 'beep')
+        elif cmd == CLEAR:
+            # the text buffer emptied (e-ioctrl.tex clear; READ, clear/3:
+            # reset of the original_buffer, then flash)
+            self.buffer(w['buffer'])[0] = ''
+            self.window_note(dev, 'clear')
+        elif cmd == HIDE:
+            # under the others; READ, hide/3 activates it first
+            w['state'] = 'hidden'
+            self.window_note(dev, 'hidden')
+        elif cmd == SELECT_BUFFER:
+            w['buffer'] = msg[1]
+            self.buffer(msg[1])
+            self.window_note(dev, 'buffer')
+        elif cmd == SET_POSITION_BY_MOUSE:
+            w['at'] = w['mouse']                                # OURS
+        elif cmd == SET_INSIDE_SIZE:
+            # the least size "which PIMOS can generate" (e-ioctrl.tex
+            # set_size) is not given: under 1 x 1 is abnormal, OURS
+            if msg[1] < 1 or msg[2] < 1:
+                return [ABNORMAL]
+            w['size'] = (msg[1], msg[2])
+            self.window_note(dev, 'size')
+        return [NORMAL]
+
+    def getl_device(self):
+        """The console device the next typed line goes to, or None: the
+        window chosen by the user (Fep.focus, OURS: the place of the
+        PSI's mouse click) and no other while it is set, else the first
+        that waits in a getl, as before."""
+        held = [d for d, k in sorted(self.held.items()) if k == 'getl']
+        focus = getattr(self, 'focus', None)
+        if focus is not None and focus in self.windows:
+            return focus if focus in held else None
+        return held[0] if held else None
 
     def packet(self, data):
         if len(data) < 8:
@@ -612,6 +815,9 @@ class Fep:
             got = fs.request(self, dev, msg)
             if got is not fs.PASS:
                 return got
+        got = self.window_request(dev, msg)
+        if got is not None:
+            return got
         if cmd == READ_OPEN and len(msg) == 5 and dev not in self.files:
             # {Id, 201, "", User, Password, Path}
             data = self.open_file(msg[4])

@@ -114,7 +114,7 @@ def main():
     checkdir = os.path.join(d, "check")
     BASE = os.path.join(d, "text_baseline.tsv")
     import ocrvote  # noqa: E402
-    ocrvote.OCR = os.path.dirname(rt.scan_path(cfg)).replace("/lit/", "/ocr/lit/")
+    ocrvote.OCR = os.path.join(rt.ocr_lib.nonlocal_dir(), "ocr", os.path.dirname(cfg["scan"]))
     name = os.path.splitext(os.path.basename(cfg["scan"]))[0]
     pmap = dict((int(k), int(v)) for k, v in (x.split("=") for x in cfg.get("page_map", "").split(",") if x))
     pdf = os.path.join(d, cfg["output"])
