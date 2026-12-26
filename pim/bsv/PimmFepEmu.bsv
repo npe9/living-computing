@@ -34,6 +34,7 @@
 //   1.4 "A command typed"): 601 of fep.STD_WINDOW, the string-I/O window
 //   "pimos_standard_io_window" that shutdown_body's question opens; io 620
 //   on it: 104, 130, 141 and 111 (putb, a string) [1, ""], 110 (getl)
+//   and 112 (getl_without_echo there, pass_body.kl1:88; 2026-12-24)
 //   HELD, answered by the event as a window's getl; 60 on the
 //   append-opened file (the syslog's, at PIMOS's end): [1]; {-1, 80}
 //   (terminate): no reply (fep.py notes Fep.terminated; nothing is kept
@@ -990,8 +991,11 @@ module mkPimmFepEmu(PimmFepEmu);
             if (ioCmd == reqPutb && args[1].isInt) perr <= whyRequest;
             else queue(zeros(pdev, 0));
          endaction
-      // its getl (110): held until the next scripted line, as a window's
-      else if (ioInt && d.strio == SStdWindow && ioCmd == reqGetl)
+      // its getl (110) and getl_without_echo (112, HELD-SOURCE
+      // server/user/pass_body.kl1:88,99,101 io(112,"",Old); fep.py
+      // 2026-12-24, native_full_support row 50): held until the next
+      // scripted line, as a window's
+      else if (ioInt && d.strio == SStdWindow && (ioCmd == reqGetl || ioCmd == reqFlush))
          hold(heldGetl);                                // no reply: held
       else if (ioInt && d.strio == SUserDevice && ioCmd == 0) seq
          // [len Name, len Pass] ++ Name ++ Pass: the reply ">sys>user>"
