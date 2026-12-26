@@ -11,6 +11,7 @@
    "new": "logic(new_unwired, Menu) :-\n    :ask_name(",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -20,7 +21,9 @@
    "old": "    K.SIMPOS_MODELS[(PACKAGE + '##kk_qsort', 'class', 'quick_sort', 3)] = quick_sort",
    "new": "    pass",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
    ]
   },
   {
@@ -30,6 +33,7 @@
    "new": "    pass\n",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -40,6 +44,7 @@
    "new": ":get_text_from_buffer_unused(Class, Buffer, Text) :-",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -50,6 +55,7 @@
    "new": ":initialize_input_unused(Obj, Theory_name) :-",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -60,6 +66,7 @@
    "new": ":receive_unused(Set, Message) :- :get(Set, Message);",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -71,6 +78,7 @@
    "expect": [
     "test_messenger_show",
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -81,6 +89,7 @@
    "new": ":create_unused(Class, Message) :- :new(Class, Message);",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -92,6 +101,7 @@
    "expect": [
     "test_operator_pool_remove_operator_3",
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -103,6 +113,7 @@
    "expect": [
     "test_hash_put_contents_with_key",
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -114,6 +125,7 @@
    "expect": [
     "test_route",
     "test_set_put_contents_in",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -125,6 +137,7 @@
    "expect": [
     "test_route",
     "test_set_put_contents_in",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -144,7 +157,9 @@
    "new": "",
    "expect": [
     "test_route",
-    "test_standard_window_markers"
+    "test_sheet_of_thought",
+    "test_standard_window_markers",
+    "test_theory_files"
    ]
   },
   {
@@ -154,6 +169,7 @@
    "new": ":command(Editor, meta#\"<\", goto_beginning_unused);",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -164,6 +180,7 @@
    "new": "",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -174,6 +191,7 @@
    "new": "",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -184,6 +202,7 @@
    "new": "",
    "expect": [
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -194,7 +213,9 @@
    "new": "            if False and len(el) == 2 and 'postfix' in d:",
    "expect": [
     "test_putt_postfix",
-    "test_route"
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
    ]
   },
   {
@@ -204,7 +225,9 @@
    "new": "|'((?:[^']|'')+)'x)\\s+has",
    "expect": [
     "test_reader_quoted_class_head",
-    "test_route"
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
    ]
   },
   {
@@ -216,6 +239,7 @@
     "setUpClass",
     "test_compile",
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -228,6 +252,7 @@
     "test_compile",
     "test_espc_meta_key_and_newline",
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
    ]
   },
@@ -239,7 +264,164 @@
    "expect": [
     "test_compile",
     "test_route",
+    "test_sheet_of_thought",
     "test_theory_files"
+   ]
+  },
+  {
+   "name": "read_with_code_4_missing",
+   "file": "psi/standin/as_superior.esp",
+   "old": ":read_with_code(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});",
+   "new": ":read_with_code_x(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "font_cell_units_off",
+   "file": "psi/euod.py",
+   "old": "'font_cell_units', K.Atom('on')",
+   "new": "'font_cell_units', K.Atom('off')",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "right_button_off",
+   "file": "psi/euod.py",
+   "old": "'right_button', K.Atom('on')",
+   "new": "'right_button', K.Atom('off')",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "get_atom_model_missing",
+   "file": "psi/euod.py",
+   "old": "('simpos##symbolizer', 'class', 'get_atom', 3)",
+   "new": "('simpos##symbolizer', 'class', 'get_atom_x', 3)",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "default_package_model_missing",
+   "file": "psi/euod.py",
+   "old": "('simpos##process', 'instance', 'get_package', 2)] = default_package",
+   "new": "('simpos##process', 'instance', 'get_package_x', 2)] = default_package",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "two_three_tree_not_installed",
+   "file": "psi/euod.py",
+   "old": "    two_three_tree.install(m)\n",
+   "new": "    pass\n",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "sheet_kick_missing",
+   "file": "psi/euod_esp/euodhilos.esp",
+   "old": ":activate_proof_name_menu(E, 0),",
+   "new": "",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "list_add_after_missing",
+   "file": "psi/standin/list.esp",
+   "old": ":add_after(List, X, N) :-",
+   "new": ":add_after_x(List, X, N) :-",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "list_tap_get_except_void_missing",
+   "file": "psi/standin/list_tap.esp",
+   "old": ":get_except_void(Tap, X) :-",
+   "new": ":get_except_void_x(Tap, X) :-",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought",
+    "test_theory_files"
+   ]
+  },
+  {
+   "name": "retrieve_all_strings_missing",
+   "file": "psi/standin/as_menu.esp",
+   "old": ":retrieve_all_strings(W, Strings) :-",
+   "new": ":retrieve_all_strings_x(W, Strings) :-",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "get_marker_type_missing",
+   "file": "psi/standin/as_markers.esp",
+   "old": ":get_marker_type(W, M, T) :-",
+   "new": ":get_marker_type_x(W, M, T) :-",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "reshape_marker_missing",
+   "file": "psi/standin/as_markers.esp",
+   "old": ":reshape_marker(W, M, X, Y, Wd, Ht, T) :-",
+   "new": ":reshape_marker_x(W, M, X, Y, Wd, Ht, T) :-",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "get_title_missing",
+   "file": "psi/standin/labeled_sash.esp",
+   "old": ":get_title(W, T) :- T = W!title;",
+   "new": ":get_title_x(W, T) :- T = W!title;",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "sheet_inside_size_in_dots",
+   "file": "psi/standin/essential_window.esp",
+   "old": ":get_inside_size(W, Iw, Ih) :- #basic_window!font_cell_units == on, W!units == 0, !,",
+   "new": ":get_inside_size(W, Iw, Ih) :- #basic_window!font_cell_units == on_x, W!units == 0, !,",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
+   ]
+  },
+  {
+   "name": "popup_scrolling_menu_no_menu",
+   "file": "psi/standin/standard_popup_scrolling_menu.esp",
+   "old": "nature\n        temporary_menu;",
+   "new": "nature\n        as_inferior;",
+   "expect": [
+    "test_route",
+    "test_sheet_of_thought"
    ]
   }
  ]

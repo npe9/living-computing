@@ -97,6 +97,31 @@ attribute elements := [];
 % use; census row list get_at/3).  Fails past the end.
 % LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
 :get_at(List, X, N) :- integer(N), melt(List!elements, Elements), nth(Elements, N, X);
+% :add_after(List, X, N), :add_before(List, X, N), :remove_at(List, ^X, N)
+% -- EUODHILOS (IFS No.28, 2026-12-26): the rule editor's premises
+% (RULED/ruled1.esp:22-96 write_command/5, delete_command/4).
+% PRINTED interface: TR-056 PDF pp7-8 (folio 5-6), "To add an object at a
+% position :add_after(Pool,Object,Position)", ":add_before(Pool,Object,
+% Position)", "To remove an object at a position :remove_at(Pool,Object,
+% Position)", positions from 0 (its Figure 3.2).  Failing when no element
+% is at N is INFERENCE from the held caller, which falls back from
+% `:add_after(L,D,Number-1)` to `:add_first(L,D)` at Number 0 and from
+% add_before to add_after(Number-2) (ruled1.esp:35-42).
+% INTERPOLATED (PRINTED: TR-056 pp7-8 the selectors and argument order;
+% the failure INFERENCE; body OURS)
+% LABEL: PRINTED (selectors and argument order) / INFERENCE (the failure;
+% body OURS)
+:add_after(List, X, N) :- integer(N), N >= 0, melt(List!elements, E0),
+        insert_after(E0, N, X, E), to_slot(E, ElementsF), List!elements := ElementsF;
+% INTERPOLATED: add_before/3, see add_after/3 just above.
+% LABEL: PRINTED (TR-056 pp7-8) / INFERENCE (the failure; body OURS)
+:add_before(List, X, N) :- integer(N), N >= 0, melt(List!elements, E0),
+        nth(E0, N, _), !, insert_after(E0, N - 1, X, E1),
+        to_slot(E1, ElementsF), List!elements := ElementsF;
+% INTERPOLATED: remove_at/3, see add_after/3 above.
+% LABEL: PRINTED (TR-056 pp7-8) / INFERENCE (the failure; body OURS)
+:remove_at(List, X, N) :- integer(N), N >= 0, melt(List!elements, E0),
+        remove_nth(E0, N, X, E), to_slot(E, ElementsF), List!elements := ElementsF;
 
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
@@ -111,6 +136,11 @@ delete([X|A], X, A) :- !;
 delete([Y|A], X, [Y|B]) :- delete(A, X, B);
 len([], N, N) :- !;
 len([_|A], K, N) :- len(A, K+1, N);
+insert_after(E, -1, X, [X|E]) :- !;
+insert_after([Y|A], 0, X, [Y,X|A]) :- !;
+insert_after([Y|A], N, X, [Y|B]) :- N > 0, insert_after(A, N - 1, X, B);
+remove_nth([X|A], 0, X, A) :- !;
+remove_nth([Y|A], N, X, [Y|B]) :- N > 0, remove_nth(A, N - 1, X, B);
 nth([X|_], 0, X) :- !;
 nth([_|A], N, X) :- N > 0, nth(A, N - 1, X);
 member(X, [X|_]);

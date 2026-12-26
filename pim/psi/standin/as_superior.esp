@@ -128,6 +128,20 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % LABEL: INFERENCE (the meaning from the one held caller)
 :read_with_code(S, Data, Code) :- :get(S!buffer, {_, Data, Code, _, _});
 
+% :read_with_code(S, ^Source, ^Data, ^Code) -- EUODHILOS (IFS No.28) and
+% KWIC (IFS No.47), 2026-12-26.  INTERPOLATED (selector USAGE: TM-125's
+% menu list read_with_code/3,4, subsystems/notes/ifs_window.md:171; three
+% held callers agree on the order source, data, code: euod RULED/
+% ruled1.esp:855 `:read_with_code(Window!window,Source_window,Code,Click)`,
+% whose command/5 takes the source's name, a key or mouse code
+% (key#cr, mouse#l) and then a mouse code (mouse#m, mouse#mm)
+% (ruled1.esp:967-1040); kwic-esp inEditor1.esp:120 `(KeW, Source, Data,
+% Code)`; kwic-esp kwMan.esp:163 `(Man, Menu, Code, Type)`, whose Code is
+% the menu's item id (set_item_status(Menu, Code, on)); body OURS):
+% read/6 without the dot.
+% LABEL: INFERENCE (the meaning from the three held callers)
+:read_with_code(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});
+
 % :read_sense(S, ^Source, ^Data, ^Code, ^X, ^Y) -- MENDELS's census-30
 % gaps (2026-12-01).  INTERPOLATED (selector USAGE MENDELS garnet_win.esp
 % :743 read_window/3 `:read_sense(Base,Source_win,Data,InData,_,_)` in a

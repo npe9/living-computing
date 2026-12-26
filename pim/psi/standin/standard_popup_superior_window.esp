@@ -1,0 +1,28 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_popup_superior_window`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §0.3, §1.6).
+% EUODHILOS (IFS No.28, 2026-12-26): the sheet of thought's command menus,
+% PROOF/proof2.esp:81 `:create(#standard_popup_superior_window,
+% [label_flag(off),size(W,H)],Menu)`, then four menus set_superior/2'd into
+% it side by side (:82-92) and, :3332-3340, the axiom and theorem menus the
+% same way.  The census (docs/simpos/required/classes.tsv) has it in
+% EUODHILOS alone.
+%
+% THE NATURE LIST IS INFERENCE: no composite's list is printed (window.md
+% §1.6).  From the name: standard_superior_window.esp's list (standard_:
+% a label and a border; as_superior: inferiors, TM-125 p8) with
+% popup_window (TM-125 p11 [10]; popup_window.esp) in place of
+% inferior_window, as standard_popup_window.esp does for the plain window.
+% It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class standard_popup_superior_window has
+
+nature
+        labeled_sash,
+        as_superior,
+        as_input,
+        as_mouse_input,
+        popup_window;
+
+end.

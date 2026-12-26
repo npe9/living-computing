@@ -194,6 +194,16 @@ attribute menu_background := white, help_click := off;
 % merged in, OURS)
 :retrieve_all_items(W, Items) :- melt(W!items, Items1), Items = Items1;
 
+% :retrieve_all_strings(W, ^Strings) -- EUODHILOS (IFS No.28, 2026-12-26).
+% INTERPOLATED (selector USAGE euod DEF/def.esp:2394-2398
+% get_item_position/4: the strings, less the "** new **" items, sorted
+% with the new name to find its place in the rule and logic name menus,
+% ruled2.esp:277, def.esp:560; body OURS): each item's string (its first
+% field), in the items' order, every column in turn.
+% LABEL: INFERENCE (USAGE euod; the order OURS)
+:retrieve_all_strings(W, Strings) :- melt(W!items, Items), columns(Items, Cs),
+        item_strings(Cs, Strings);
+
 % INTERPOLATED (selector and arguments USAGE `(M, Id, ^Vector)`, window.md
 % §2.9, cal-esp astree.esp:216; MENDELS extern.esp:131, :344
 % `not(:retrieve_item(E_i_w,String,_))`, garnet_ed.esp:349, graph_sel.esp
@@ -379,6 +389,9 @@ find_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), K == Id, !;
 find_in([_ | Is], Id, I) :- find_in(Is, Id, I);
 
 % retrieve_item/3's search: a string id by its characters (see there)
+item_strings([], []) :- !;
+item_strings([[] | Cs], Ss) :- !, item_strings(Cs, Ss);
+item_strings([[I | Is] | Cs], [S | Ss]) :- vector_element(I, 0, S), item_strings([Is | Cs], Ss);
 found([C | _], Id, I) :- found_in(C, Id, I), !;
 found([_ | Cs], Id, I) :- found(Cs, Id, I);
 

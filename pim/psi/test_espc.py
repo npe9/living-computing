@@ -2638,6 +2638,10 @@ class Standins(unittest.TestCase):
         'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',
         'simpos##as_debugger_goal_input', 'simpos##as_debugger_input_buffer_processing',
         'simpos##whiteboard',                                               # the whiteboard (2026-12-14)
+        # EUODHILOS's sheet of thought (2026-12-26): nature lists only
+        'simpos##standard_popup_superior_window', 'simpos##standard_popup_scrolling_menu',
+        'simpos##standard_popup_multi_select_scrolling_menu',
+        'simpos##standard_temporary_scrolling_menu',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -3614,7 +3618,12 @@ end.''', 'simpos')
         # set_key_assign/4, get_insert_code/2, input_window/2,
         # change_input_window/2 success, get1/2 refused (a slot constant):
         # 1,691, 895 / 274 / 504
-        self.assertEqual((len(rows), out), (1691, {'success': 895, 'failure': 274, 'refused': 504, 'exception': 17,
+        # EUODHILOS's sheet of thought (2026-12-26, row by row against
+        # master 95ab25e5): 3 new rows inherited by pimscsi##scsi_device from
+        # list, nothing else: add_after/3, add_before/3, remove_at/3, failure
+        # (the census's unbound position is not an integer): 1,694, 895 /
+        # 277 / 504
+        self.assertEqual((len(rows), out), (1694, {'success': 895, 'failure': 277, 'refused': 504, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3856,7 +3865,9 @@ end.''', 'simpos')
         # CIL follow-ups (2026-12-16): test_fep_census's 5 new rows; with
         # the recipes get1/2 would suspend at the key read: 1,691, 962 /
         # 322 / 389
-        self.assertEqual((len(rows), out), (1691, {'success': 962, 'failure': 322, 'refused': 389,
+        # EUODHILOS's sheet of thought (2026-12-26): test_fep_census's 3 new
+        # list rows, failure here too: 1,694, 962 / 325 / 389
+        self.assertEqual((len(rows), out), (1694, {'success': 962, 'failure': 325, 'refused': 389,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -4130,7 +4141,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1691)       # 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1694)       # 1,691 before EUODHILOS's 3 list rows (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

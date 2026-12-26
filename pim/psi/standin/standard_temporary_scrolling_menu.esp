@@ -1,0 +1,24 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_temporary_scrolling_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §1.6, the scrolling
+% menus; tier A, simpos## in compiled packages: docs/simpos/required/
+% classes.tsv: euod, kappa2, kwic-esp, 64 sends of create/3, activate/1,
+% add_items/3, clear_items/1, hide/1, kill/1, read/2, show/1).  EUODHILOS
+% (IFS No.28, 2026-12-26): the sheet of thought's proof name menu,
+% PROOF/proof2.esp:2782 `:create(#standard_temporary_scrolling_menu,
+% [size(ch(20),ch(10)),title("proof_name"),items_list([]),font(Font)],
+% Menu)`.
+%
+% THE NATURE LIST IS INFERENCE (window.md §1.6): as
+% temporary_single_scrolling_menu.esp, a temporary single-select menu that
+% scrolls (the scrolling not modelled, OURS), with standard_ (a label: the
+% held caller gives it a title) as standard_temporary_menu.esp is
+% temporary_menu.  It has no method of its own.
+% LABEL: INFERENCE (the composition; every body the natures')
+
+class standard_temporary_scrolling_menu has
+
+nature
+        temporary_menu;
+
+end.

@@ -91,6 +91,24 @@ attribute markers := [];
 :set_marker_position(W, M, X, Y) :- S = M!shown,
         :erase_marker(W, M), M!x := X, M!y := Y, again(W, M, S);
 
+% :get_marker_type(W, M, ^Type), :reshape_marker(W, M, X, Y, Wd, Ht, Type)
+% -- EUODHILOS (IFS No.28, 2026-12-26): the sheet of thought's and the wff
+% editor's markers, PROOF/proof1.esp:395-397 and WFFED/wffed1.esp
+% :2232-2236, `:get_marker_type(Win,Marker,Type), :reshape_marker(Win,
+% Marker,X,Y,W,H,Type), :draw_marker(Win,Marker)`: the type read back and
+% the marker given a new place and size with it.  INTERPOLATED (selectors
+% and arguments USAGE euod; TM-125 p17 lists set_marker_size,
+% set_marker_type and the marker's place; body OURS): the type kept by
+% create_marker/7 and set_marker_type/3; the place, size and type set at
+% once, a shown marker taken off and drawn again, as set_marker_size/4.
+% LABEL: INFERENCE (USAGE euod; the body OURS)
+:get_marker_type(W, M, T) :- T = M!type;
+% INTERPOLATED: reshape_marker/7, see get_marker_type/3 just above.
+% LABEL: INFERENCE (USAGE euod; the body OURS)
+:reshape_marker(W, M, X, Y, Wd, Ht, T) :- marker_type(T), S = M!shown,
+        :erase_marker(W, M), M!x := X, M!y := Y, M!w := Wd, M!h := Ht, M!type := T,
+        again(W, M, S);
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS, see the head): draw the marker (exclusive_or).
 % LABEL: INFERENCE (the drawing OURS)

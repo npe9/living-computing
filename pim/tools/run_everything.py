@@ -514,20 +514,22 @@ def build():
             nxt = ('OPERATION.e 7\'s [exit] (in the setup menu the replay does not show); the score route\'s '
                    'next move (psi/readme/gog_esp.md)')
         if name == 'euod':
-            # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
-            cls = 'PARTIAL'
+            # 2026-12-10; the documented session's end 2026-12-26 (psi/readme/euod.md, psi/test_euod.py)
+            cls = 'DONE'
             st = ('compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to '
                   'f822; no manual held: from "EUODHILOS" (OURS item) the RECONSTRUCTED top level (LOGIC '
                   'menu, 1989 slides p106/p109), ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
                   'make: the held generator writes the parser, unparser and fb classes and the held '
                   'Librarian copy catalogues them (" Generated "); test parses A&(A>B) as formula, '
-                  'formula1, formula2 (RUNS-NO-ORACLE); INFERENCE_RULE, ** new **: the rule window drawn '
-                  'with the held icons; stops at labeled_superior_window read_with_code/4 (not stood in)')
-            nxt = ('read_with_code/4 on the rule window, then the rule notation (no manual): '
-                   'psi/readme/euod.md')
+                  'formula1, formula2 ... success. (p105); INFERENCE_RULE, ** new **: the rule >E '
+                  '(A, A>B / B, p105) written and saved; SHEET_OF_THOUGHT, ** new **: [A] and [A>B] '
+                  'assumed, both from-clicked, RETURN, >E chosen: B derived under them, (>E{1,2}) '
+                  '(p107; RUNS-MATCHES the slides\' printed result), the end of the documented session')
+            nxt = ('none (the reconstructed top level and the per-session window switches: '
+                   'psi/readme/euod.md open decisions)')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp') else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp', 'euod') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row

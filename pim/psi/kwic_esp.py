@@ -519,18 +519,13 @@ end.
 # the date_time stand-in holds (standin/date_time.esp, its class slot date).
 # LABEL: OURS (selector HELD USAGE)
 #
-# standard_temporary_scrolling_menu (missing from the stand-ins; window.md
-# §2 lists it with the scrolling menus, census row c:create/3): KWIC makes
-# its sheet command window (inSheet1.esp:362, fiKwInSheetCom) and its
-# feature-value windows (:418) with it.  INFERENCE: drawn as the
-# standard_temporary_menu stand-in (nature temporary_menu), with no
-# scrolling; here for this session only, as as_menu_input above.
-# LABEL: OURS (class name HELD USAGE)
-SIMPOS_SRC = """class standard_temporary_scrolling_menu has
-nature
-temporary_menu;
-end.
-class as_menu_input has
+# standard_temporary_scrolling_menu: KWIC makes its sheet command window
+# (inSheet1.esp:362, fiKwInSheetCom) and its feature-value windows (:418)
+# with it.  Defined here for this session until 2026-12-26, when
+# EUODHILOS's sheet of thought needed it too: now the shared stand-in
+# psi/standin/standard_temporary_scrolling_menu.esp, the same nature list
+# (temporary_menu, no scrolling; INFERENCE).
+SIMPOS_SRC = """class as_menu_input has
 instance
 :read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 end.

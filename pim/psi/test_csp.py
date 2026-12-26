@@ -349,7 +349,15 @@ class Census(unittest.TestCase):
         # (success), save_full_color_image/6 (step limit: unbound sizes) and
         # restore_full_color_image/6 (trap, subtract on an unbound Y)
         # inherited by csp_boot_redio_back_window; none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11225, 280))
+        # EUODHILOS's sheet of thought (2026-12-26, row by row against
+        # master 95ab25e5, variable names normalised): 19 rows more, none
+        # gone, none changed: the new labeled_sash get_title/2 (6, success)
+        # and as_menu retrieve_all_strings/2 (7, success) on the csp menus;
+        # as_superior read_with_code/4 (4, refused: get/2 to the slot
+        # constant 0, as read_with_code/3's rows); as_markers
+        # get_marker_type/3 and reshape_marker/7 (2, refused, unbound
+        # receiver) on csp_boot_redio_back_window
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11244, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -435,7 +443,9 @@ class Census(unittest.TestCase):
         # refused +3
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5813, 'step limit': 30,
+        # EUODHILOS's sheet of thought (2026-12-26, test_totals' 19 rows):
+        # success +13, refused +6
+        self.assertEqual(dict(out), {'success': 3963, 'failure': 1399, 'refused': 5819, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -527,7 +537,9 @@ class Census(unittest.TestCase):
         # live fault (g) (test_totals' 2 new rows): run +2
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
-        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5566, 'standin': 53, 'machine': 8,
+        # EUODHILOS's sheet of thought (test_totals' 19 new rows): run +13,
+        # artefact +6
+        self.assertEqual(dict(cats), {'run': 5395, 'artefact': 5572, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -107,6 +107,25 @@ class basic_window has
 % other runs, whose windows are pinned in test_11 cells (the font sweep's
 % to take everywhere).
 attribute font_13_cells := off;
+% EUODHILOS (IFS No.28, 2026-12-26), OURS scope switch: `on` when a window
+% with no inside units set answers get_inside_units/3 with its font's cell,
+% not 1 dot.  window.md's version table: "inside unit default | font_13
+% cell (TM-115) vs 1 dot (TM-125) | per version".  EUODHILOS's held code
+% takes the TM-115 reading: its rule editor sizes its panes as lines of
+% get_inside_units (RULED/ruled1.esp:710-716 reshape_size/2), draws its rule
+% line at UH*3+UH/2 and reads get_mouse_position/3 as text rows 0-4
+% (ruled1.esp:195-200, 288-311), and its calculator sets (1,1) on purpose
+% where it wants dots (CALC/calc.esp:415).  psi/euod.py install sets it;
+% off for the other runs, whose windows are pinned in dots.
+attribute font_cell_units := off;
+% EUODHILOS (IFS No.28, 2026-12-26), OURS scope switch: `on` when the
+% right button on a window that binds nothing to it (right_click/3 below)
+% is that window's input, the code 'mouse#r' with the dot, as the left
+% button's 'mouse#l' (TM-125 p18 2), the mouse codes).  EUODHILOS's rule
+% editor and sheet of thought bind mouse#r to their from-click
+% (RULED/ruled1.esp:987, PROOF/proof1.esp:1120); psi/euod.py install sets
+% it; off for the other runs, whose right clicks on windows do nothing.
+attribute right_button := off;
 % GRAPE (fuzclust, 2026-12-12), OURS scope switch: `on` when a menu made
 % with no size grows to its items as add_item/3 and add_items/3 add them
 % (regrow_menu/1 below).  syncer.grape:68-77 makes its state window a
@@ -328,7 +347,8 @@ attribute drawings := [];
 % buffer.esp); the drawing and the hit tests below ask this one.
 % INTERPOLATED (selector and body OURS)
 % LABEL: OURS
-:get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, !, :get_inside_size(W, Iw, Ih);
+:get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, #basic_window!font_cell_units \== on, !,
+        :get_inside_size(W, Iw, Ih);
 :get_inside_dots(W, Iw, Ih) :-
         insets(W, L, T, R, B),
         Iw = W!w - L - R, Ih = W!h - T - B;
@@ -415,6 +435,10 @@ attribute drawings := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1, the default; the body
 % OURS)
 :get_inside_units(W, UX, UY) :- melt(W!units, Units), Units = [UX, UY], !;
+% EUODHILOS (2026-12-26): the font's cell under the switch font_cell_units
+% (see the head).  LABEL: INFERENCE (TM-115's default, held usage)
+:get_inside_units(W, UX, UY) :- #basic_window!font_cell_units == on,
+        W!inside_in == dots, !, ch_cell(W!font, UX, UY);
 :get_inside_units(W, 1, 1) :- W!inside_in == dots;
 
 % INTERPOLATED (selector USAGE MENDELS mendel_win.esp:273, 724-729
@@ -609,6 +633,14 @@ attribute drawings := [];
 % to the window it is the form of (source/2 below: the pmacs window)
 % LABEL: OURS (the coordinator protocol)
 :right_click(W, X, Y) :- under(W, X, Y, U), U \== W, !, source(U, S), :right_click(S, X, Y);
+% EUODHILOS (2026-12-26): under the switch right_button (see the head),
+% 'mouse#r' to the window, as clicked/3's 'mouse#l'.
+% LABEL: INFERENCE (TM-125 p18 2) lists the right button's code; the held
+% bindings above; the routing OURS)
+:right_click(W, X, Y) :- #basic_window!right_button == on, W!menu \== yes, !,
+        keys_owned(W),
+        inside_origin(W, AX, AY),
+        delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);
 :right_click(_, _, _);
 % INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
 % the left button's double click on a selected top window: the code
