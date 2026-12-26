@@ -114,6 +114,37 @@ registers and `rqI`'s notEmpty only, no compare. Apart from the OURS
 coherence drop (H6, which the one-port model had too), no tag compare of
 one cache feeds the other cache's array writes or queue dequeue.
 
+**The counted boot** (`bsv/run_pu_machine.sh --counted --check`,
+2026-12-25, on this step's code): **PASS, equal to ref/pu at all 229
+checkpoints and at the idle stop**, 200,226,415 instructions, 1,094,520,003
+microinstructions, the console ending `Shell>> `; 11,425 s in the
+simulator at a load of 60-90.
+
+| Count, the whole boot | Before (third pipeline step, 2026-12-25) | Harvard | Change |
+|---|---|---|---|
+| Bluesim cycles | 2,284,001,637 (2.087 a microinstruction) | 2,233,873,504 (2.041) | -50,128,133 (-2.2%) |
+| D waits (`b_fetch`: the bench waits for D's bundle) | 416,826,374 | 382,796,466 | -34,029,908 |
+| E's read stalls (`p_stall_read`) | 286,226,144 | 275,233,418 | -10,992,726 |
+| E's queue stalls | 33,887,485 | 35,294,389 | +1,406,904 |
+| E cycles | 1,414,633,632 | 1,405,047,810 | -9,585,822 |
+| R and S not hidden (`b_setup`) | 452,541,631 | 446,029,228 | -6,512,403 |
+| I hits / misses | 503,635,693 / 8,241,817 | 504,031,670 / 8,242,036 | |
+| eop words that took S's set-up | 16,467,411 | 17,119,113 | +651,702 |
+| cycles serving an I and a D request (`cu_dual`) | - | 52,332,772 | |
+| cycles both caches wanted main memory (`cu_both_miss`, H4) | - | 63,664 | |
+| main-memory waits: I / D (`i_mem_wait`, `d_mem_wait`) | - | 7,919,834 / 3,900,779 | |
+
+Where the saving came from: most of it (34.0 M) is the I fetch no longer
+waiting behind the D-cache (D's bundle ready sooner at the boundary); 11.0 M
+is E's reads no longer waiting behind an I block load (a D hit is served
+under an I miss); R and S, fed sooner, are 6.5 M less exposed. The shared
+memory costs back 7.9 M cycles of I misses and 3.9 M of D misses waiting
+for the other cache's block load or store-back, which the one-port model
+had as busy cycles of the whole CU. The bounded check's two stretches,
+re-pinned (`f5_machine.CU_BOUNDED`): 0-10,000 Bluesim 430,747 -> 426,329
+(the first stretch is traced, a word a step, so little overlaps);
+200,200,000 to the stop 594,586 -> 579,452.
+
 ## Counts
 
 `bsv/run_pu_machine.sh --counted --check`, 2026-12-22, one run from

@@ -576,6 +576,14 @@ def pu_lines():
                     ' queue %d), D waits %d, R and S not hidden %d; eop words that took S\'s set-up %d of %d'
                     % (p3['date'], p3['bluesim'], p3['bluesim'] / cs['words'], p3['e_cycles'], p3['read_stall'],
                        p3['queue_stall'], p3['d_wait'], p3['rs'], p3['chain'], p3['runs']))
+    p4 = getattr(FM, 'PIPE4_SEEN', None)
+    if p4:
+        out[-1] += ('; since %s the CU\'s Harvard step (f5_cu.md "Harvard": the I-cache served beside the'
+                    ' D-cache, shared main memory, a D miss first), equal at every checkpoint and the stop, %d'
+                    ' Bluesim cycles (%.3f a microinstruction): E %d (read stalls %d, queue %d), D waits %d,'
+                    ' R and S not hidden %d; cycles serving I and D together %d, both missing %d'
+                    % (p4['date'], p4['bluesim'], p4['bluesim'] / cs['words'], p4['e_cycles'], p4['read_stall'],
+                       p4['queue_stall'], p4['d_wait'], p4['rs'], p4['dual'], p4['both_miss']))
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
          len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
          len(F4.INJECT))

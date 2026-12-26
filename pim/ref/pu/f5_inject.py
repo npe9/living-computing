@@ -135,7 +135,10 @@ UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 
             # ... and no eop word in the 52 finds the idle cell's bundle in R / S: the
             # idle cell is entered by a jump (D fetches it again), and its own eop
             # jumps to itself while R / S holds the cell after it
-            'pipe_eop_idle_offered'}
+            'pipe_eop_idle_offered',
+            # F5 CU Harvard step: no D write meets an I line in the boot (count
+            # i_dropped_by_d 0), so none meets one refilled in the same cycle
+            'cu_same_cycle_drop_old'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:

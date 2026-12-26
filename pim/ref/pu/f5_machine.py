@@ -80,29 +80,40 @@ PIPE3_SEEN = dict(date='2026-12-25', i_hit=503635693, i_miss=8241817, stall=4970
                   d_wait=416826374, rs=452541631, chain=16467411, runs=200226415, no_offer=160399832,
                   npc=13115538, own_write=10243634, s_ahead=189590805, s_redo=23438653, s_drop=31057234,
                   s_lockwait=14034)
+# the CU's Harvard step (readme/f5_cu.md "Harvard": the I-cache served beside the D-cache over a
+# shared main memory), counted run 2026-12-25
+PIPE4_SEEN = dict(date='2026-12-25', i_hit=504031670, i_miss=8242036, stall=508885438, waited=467078519,
+                  bluesim=2233873504, e_cycles=1405047810, read_stall=275233418, queue_stall=35294389,
+                  d_wait=382796466, rs=446029228, chain=17119113, runs=200226415, dual=52332772,
+                  both_miss=63664, i_mem_wait=7919834, d_mem_wait=3900779)
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
 CU_BOUNDED = {'first': dict(i_miss=1878, d_read_miss=1837, d_read_stack_part=3, d_write_miss=786,
-                            d_write_stack_noload=7627, store_back=6760, stall_cycles=158997, wait_cycles=146544,
-                            bluesim=430747,
+                            d_write_stack_noload=7627, store_back=6760, stall_cycles=162550, wait_cycles=147999,
+                            bluesim=426329,
                             # F5 pipeline: the timing oracle (ref/pu/readme/f5_pipeline.md); re-pinned
                             # 2026-12-24 for the second step (R / S overlap E, row 16): the
                             # I misses rise (D two ahead while R / S holds a bundle), R / S
                             # cycles fall
-                            p_cycles=251016, p_stall_read=61023, b_fetch=31541, b_setup=16931, b_refetch=1179,
-                            b_s_redo=813, b_s_ahead=9295, b_s_drop=1631),
+                            p_cycles=247486, p_stall_read=57676, b_fetch=30701, b_setup=16883, b_refetch=1178,
+                            b_s_redo=769, b_s_ahead=9294, b_s_drop=1631,
+                            # re-pinned 2026-12-25 for the CU's Harvard step (f5_cu.md "Harvard"):
+                            # the I-cache served beside the D-cache over a shared main memory
+                            cu_dual=1283, cu_both_miss=10, i_mem_wait=1850, d_mem_wait=1703),
               # re-pinned 2026-12-25 for the third step (the instruction boundary, row 21):
               # the first stretch is traced (a word a step, no eop chain): unchanged; the
               # last: no end record (b_run = p_cycles), 3004 eop words take S's set-up, E
               # ends sooner so R / S and D are less hidden (b_setup, b_fetch up), the
               # interlock's counts move with the earlier starts
-              'last': dict(i_miss=7312, d_read_miss=5624, d_read_stack_part=2, d_write_miss=892,
-                           d_write_stack_noload=199, store_back=2598, stall_cycles=232529, wait_cycles=228179,
-                           bluesim=594586,
-                           p_cycles=412786, p_stall_read=123701, b_fetch=112319, b_setup=69481, b_refetch=3896,
-                           b_refetch_cancel=2108, b_cancel=2263, b_s_redo=2743, b_s_ahead=23098, b_s_drop=4620,
-                           b_run=412786, p_chain=3004, p_chain_nooffer=20496, p_chain_npc=1906, p_chain_hz=1009)}
+              'last': dict(i_miss=7314, d_read_miss=5624, d_read_stack_part=2, d_write_miss=892,
+                           d_write_stack_noload=199, store_back=2598, stall_cycles=246759, wait_cycles=235326,
+                           bluesim=579452,
+                           p_cycles=396441, p_stall_read=108215, b_fetch=113447, b_setup=69564, b_refetch=3957,
+                           b_refetch_cancel=2108, b_cancel=2263, b_s_redo=2654, b_s_ahead=23019, b_s_drop=4534,
+                           b_run=396441, p_chain=3027, p_chain_nooffer=20447, p_chain_npc=1902, p_chain_hz=1039,
+                           # the CU's Harvard step, 2026-12-25 (as 'first')
+                           cu_dual=8168, cu_both_miss=92, i_mem_wait=7457, d_mem_wait=6745)}
 
 
 def cu_pinned(which, c):
