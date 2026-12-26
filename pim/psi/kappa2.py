@@ -220,8 +220,9 @@ def install(m):
     m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
     m.reset()
     U = K.ClassRef('simpos##user')
-    for _ in m.solve_send(U, 'register', [K.Str('kappa'), K.Str('kappa'), K.Atom('super'), U]):
-        break
+    for name in ('gip', 'kappa'):       # gip: manual 8.8 (c), a super user
+        for _ in m.solve_send(U, 'register', [K.Str(name), K.Str(name), K.Atom('super'), U]):
+            break
     txtstrct.put_file(m, HOME, 'login.com', text('kappa2/login.com'))
     for n in ('KP_ADDOPE.INC', 'KP_REMOPE.INC', 'ipl.com', 'start_up.kappa'):
         txtstrct.put_file(m, SYS_KAPPA, n, text('kappa2/init/' + n))
@@ -352,6 +353,10 @@ def place_examples(m):
     import txtstrct
     data = [s + ' .' if s.strip() == '}' else s for s in M.records()]
     txtstrct.put_file(m, '>sys>user>gip>schema', 'gene.schema', '\n'.join(M.schema()))
+    # the sample's max_size(10000) is more than this database holds (Kappa-II
+    # refuses it: max_user_area_size_over_than_db_size, db_size(2000))
+    user = '\n'.join(M.user_definition()).replace('max_size(10000)', 'max_size(1000)')
+    txtstrct.put_file(m, HOME, 'user.def', user)
     txtstrct.put_file(m, '>sys>user>gip>schema', 'table_a.schema', TABLE_A)
     txtstrct.put_file(m, '>sys>user>gip>data', 'bct_gene.vl', '\n'.join(data))
 
@@ -368,6 +373,9 @@ METADATA = [                            # manual 5.2
     # Table A of 6.2.1 (b), for TABLE_A below
     ('table_a_read', ['click l 300 300', 'quiet', 'ctrlkey x', 'ctrlkey f', 'quiet'] + typed(TABLE_A_FILE)),
     ('table_a_do_it', [('pick', 'TABLE', 0, 0, 820), ('pick', 'ENTRY SCHEMA'), ('pick', 'do_it')]),
+    # 8.8 (e), (f): the sample file, then M-x entry_user_def
+    ('user_def_read', ['ctrlkey x', 'ctrlkey f', 'quiet'] + typed('user:kappa>user.def')),
+    ('user_def', ['key esc', 'type x', 'quiet'] + typed('entry_user_def')),
     ('mdu_exit', [('pick', 'EXIT', 0, 0, 820)]),
     ('mdu_end', [('pick', 'YES')]),
 ]
@@ -380,7 +388,14 @@ LOADING = [                             # manual 5.4.3, Appendix A and B
 EXAMPLE = [                             # manual 6.2.1 (b), 6.6
     ('table_a', ['click l 300 250', 'quiet'] + typed('call kappa##table_a_example')),
 ]
-SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING + EXAMPLE
+CLOSE = [                               # manual 3.4
+    ('shutdown', ['click l 640 350', 'quiet', ('pick', 'SHUTDOWN')]),
+    ('shutdown_ok', [('pick', 'OK')]),
+    ('shutdown_success', RETURN),
+    ('terminate', ['click l 640 350', 'quiet', ('pick', 'TERMINATE')]),
+    ('terminate_ok', [('pick', 'OK')]),
+]
+SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING + EXAMPLE + CLOSE
 
 
 def script():

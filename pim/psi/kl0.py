@@ -4727,6 +4727,8 @@ class Machine:
         self.x[r] = SubStr(s, p, n)
         self.nxt(code, off, 2)
 
+    short_source = False                # copy_string_elements/5, below
+
     def op_copy_string_elements(self, code, off, a, b, c, v):
         # step 3m: blt 35 (kappa2 TERMCODE.ESP:174, :176; kl0_opcodes.tsv)
         src, q, low = self.ext_cell(code, off, 'copy_string_elements')
@@ -4739,13 +4741,14 @@ class Machine:
         if d.type != s.type:
             raise Refusal('built-in', 'copy_string_elements from a %d-bit into a %d-bit string: unwitnessed'
                           % (s.type, d.type))
-        if p >= 0 and n >= 0 and 0 <= i <= len(sc) < i + n and p + n <= len(dc):
+        if self.short_source and p >= 0 and n >= 0 and 0 <= i <= len(sc) < i + n and p + n <= len(dc):
             # a source with fewer elements left: those are copied, the rest
             # of the range left as it is (Kappa-II, 2026-12-26).  INFERENCE
             # from held use: kappa2 DBDDEF.ESP:269 `set_substring(Buffer,
             # @dbd_database_name,16,Obj!database_name)` with a name of any
             # length typed, read back to its first 0 element (length/3);
-            # refused until then
+            # refused elsewhere, a loud sign of a wrong source (test_csp_
+            # after_start's log/1): short_source is Kappa-II's machine's
             n = len(sc) - i
         if min(p, n, i) < 0 or p + n > len(dc) or i + n > len(sc):
             raise Refusal('built-in', 'copy_string_elements %d+%d of %d into %d of %d' % (i, n, len(sc), p, len(dc)))

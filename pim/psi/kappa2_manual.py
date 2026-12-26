@@ -76,6 +76,14 @@ def records():
     return ls[at:] + more[:end + 1]
 
 
+def user_definition():
+    """8.8 (e): the sample file "user:kappa>user.def\""""
+    ls = lines(31)
+    at = next(i for i, s in enumerate(ls) if s.strip().startswith('user_definition('))
+    end = next(i for i in range(at, len(ls)) if ls[i].strip() == ')')
+    return outdented(ls[at:end + 1])
+
+
 def outdented(ls):
     n = min(len(s) - len(s.lstrip()) for s in ls if s.strip())
     return [s[n:] for s in ls]

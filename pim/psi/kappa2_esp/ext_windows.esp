@@ -206,9 +206,15 @@ instance
 % before the window is on the screen is drawn when it comes up, and a
 % temporary window takes the keyboard (OURS; the shared stand-in draws
 % only what is written after).
-:activate(W) :- W!pane == 0, !, W!active := 1, :show(W), melt(W!written, Ws), again(Ws, W);
+:activate(W) :- unshown(W), !, W!pane := 0, W!active := 1, :show(W), melt(W!written, Ws), again(Ws, W);
 :activate(W) :- W!active := 1, :show(W);
 local
+% never drawn, or taken away by deactivate/1 (success_message/1's window is
+% used again at every success), which leaves its pane
+unshown(W) :- W!pane == 0, !;
+unshown(W) :- C = #coordinator, melt(C!windows, Ws), without(Ws, W);
+without([], _);
+without([X | Xs], W) :- X \== W, without(Xs, W);
 again([], _);
 again([{How, S} | Ws], W) :- again(Ws, W), put(How, W!pane, S);
 put(string, P, S) :- :put_string(P, S);

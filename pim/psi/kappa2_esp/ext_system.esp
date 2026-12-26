@@ -95,6 +95,13 @@ without([Y | L], X, [Y | R]) :- without(L, X, R);
 end.
 
 class x_user has
+% USER.ESP:449-452 `:user_list(#user,UserList), :get_at(UserList,User,
+% User_nameS)`, then `:initial_mode(User,I_mode)`: the registered users
+% keyed by name (INFERENCE; an index of the stand-in's).
+:user_list(_, L) :- :create(#list_index, L), U = #user, melt(U!users, Us), keyed(Us, L);
+local
+keyed([], _);
+keyed([U | Us], L) :- :local_name(U, N), :add_at(L, U, N), keyed(Us, L);
 instance
 % ITRUTL.ESP:239 `:node(User,Node)`: the user's node.  INFERENCE: this one.
 :node(_, Node) :- :get_my_node(#network_node_name, Node);

@@ -31,6 +31,7 @@ def install(m):
     m.models = dict(m.models)
     m.kappa_disk = {}           # {volume name: {page: [2048 words]}}
     m.kappa_io = {'read': 0, 'write': 0}
+    m.short_source = True               # kl0 op_copy_string_elements
     two_three_tree.install(m)
     m.models[('simpos##two_three_tree', 'class', 'put_contents', 4)] = put_contents
     import cil
@@ -74,6 +75,8 @@ def install(m):
         return loaded(m)
     m.models[('simpos##library', 'class', 'check_info', 3)] = check_info
     m.models[('simpos##standard_io_buffer', 'instance', 'begun_with', 2)] = begun_with
+    B = ('simpos##standard_io_buffer', 'instance', 'gett', 2)
+    m.models[B] = with_layout(m.models[B])
     m.models[('simpos##gip_macro_expander', 'instance', 'expand_goals', 3)] = gip_expand
     extensions(m)
 
@@ -130,14 +133,35 @@ def gip_expand(m):
 
 def begun_with(m):
     """:begun_with(Buffer, String) (OURS, ext_system.esp create/3): the
-    string as the buffer's text.  A string of 16-bit codes writes a line
-    feed `<000a>` (kl0 _letter); the buffer's reader takes the character."""
-    import re
+    string as the buffer's text."""
     import kl0 as K
     t = K.Str('')
-    t.text = re.sub('<00(09|0a|0d)>', lambda g: chr(int(g.group(1), 16)), K.deref(m.x[0]).text)
+    t.text = K.deref(m.x[0]).text
     m.set_slot(K.deref(m.x[1]), 'text', t)
     return m.proceed()
+
+
+def with_layout(gett):
+    """gett/2 on a buffer whose text came from the editor (MDUCONV.ESP:406,
+    :710): a string of 16-bit codes writes a line feed `<000a>` (kl0
+    _letter), which the reader does not take as layout; it is given the
+    character."""
+    import re
+    import kl0 as K
+
+    def plain(t):
+        return re.sub('<00(09|0a|0d)>', lambda g: chr(int(g.group(1), 16)), t)
+
+    def model(m):
+        b = K.deref(m.x[1])
+        text, pos = K.deref(m.get_slot(b, 'text')).text, K.deref(m.get_slot(b, 'position'))
+        if '<00' in text:
+            t = K.Str('')
+            t.text = plain(text[:pos]) + plain(text[pos:])
+            m.set_slot(b, 'text', t)
+            m.set_slot(b, 'position', len(plain(text[:pos])))
+        return gett(m)
+    return model
 
 
 def codes_list(K, codes):
