@@ -10,9 +10,14 @@ DISPB1's hidden board after a backtrack; --route operation_commit and
 setup_commit run under kl0.COMMIT_PRIMARIES (OURS, opt-in, owner
 question 8b) and reach [QUIT] and a game against GOG.
 
-Injections, OBSERVED (tools/injections/gog_esp.json, the entries with
-"tests": ["psi/test_gog_esp_ops.py"]): see the json's expect lists;
-listed here once run.
+Injections, OBSERVED 2026-12-26 on cf0ccf34 (tools/inject_run.py
+tools/injections/gog_esp.json --only ..., the entries with "tests":
+["psi/test_gog_esp_ops.py"]; 3 of 3 caught as documented):
+  undo_row_missed               test_operation_commit_route, test_operation_route
+  commit_keeps_alternatives     test_commit_primaries, test_operation_commit_route, test_setup_commit_route
+  close_board_resign_held_only  test_operation_commit_route
+The 33 older entries run against psi/test_gog_esp.py, which these routes
+left unchanged.
 """
 import os
 import sys

@@ -366,6 +366,11 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
 
 ## Injections
 
+2026-12-26 (the OPERATION.e routes, `psi/test_gog_esp_ops.py`), OBSERVED on
+cf0ccf34, 3 of 3 caught as documented: undo_row_missed (both operation
+routes), commit_keeps_alternatives (test_commit_primaries and both
+commit routes), close_board_resign_held_only (operation_commit).
+
 F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
 putf_tilde_not_a_modifier and putf_nmd_removed each fail test_score_route
 (OBSERVED); gog_esp.json's three putf entries re-run after the change, as
