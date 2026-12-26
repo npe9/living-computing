@@ -88,3 +88,8 @@ Two things that look like faults are PIMOS's (HELD):
   PIMOS runs below it there, the Listener's task manager among them
   (`listener.kl1` 89; session bgheld). On another node it does not
   (session back).
+
+Checked too (OBSERVED 2026-12-26): `quit`, end of input and Control-C
+twice while `work::bg:lp &` runs each end the session within 2 s and
+leave no process behind; a background job that fills the heap stops the
+run, and the next line typed says so (`heap full`, exit status 1).

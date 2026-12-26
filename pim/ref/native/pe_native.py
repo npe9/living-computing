@@ -201,6 +201,7 @@ class Server:
             self.pump.join(timeout=3)
             if self.pump.is_alive():
                 self.proc.kill()
+            self.pump = None            # close comes twice (demo.py, atexit)
         try:
             self.proc.stdin.close()
             if self.attn:
