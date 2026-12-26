@@ -1,0 +1,13 @@
+pmeter, PEs 2 x 2, interval 200 msec, item 111, colour 1
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
+PE0 run 200 idle 0 gc 0  PE1 run 200 idle 0 gc 0  PE2 run 200 idle 0 gc 0  PE3 run 200 idle 0 gc 0
