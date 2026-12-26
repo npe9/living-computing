@@ -77,3 +77,21 @@ shared(W) :- S = W!superior, S \== 0, W!input_to == superior, !,
         I = W!interpreter, I!input := S!buffer;
 shared(_);
 end.
+
+% The menus the utilities make over the tables, users and volumes there are
+% (TABLE.ESP:146-165, USER.ESP:157-175, `items_list', then add_items/3 of
+% the commands): the temporary menus of window.md, scrolling when the
+% items do not fit.  INFERENCE: chosen and read as temporary_menu; every
+% item is drawn (OURS: nothing here is long enough to scroll).
+class standard_temporary_scrolling_menu has
+nature temporary_menu;
+end.
+class temporary_scrolling_menu has
+nature temporary_menu;
+end.
+class standard_temporary_multi_select_menu has
+nature temporary_multiple_select_menu;
+end.
+class standard_temporary_multi_select_scrolling_menu has
+nature temporary_multiple_select_menu;
+end.

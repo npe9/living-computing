@@ -73,6 +73,7 @@ def install(m):
         return loaded(m)
     m.models[('simpos##library', 'class', 'check_info', 3)] = check_info
     m.models[('simpos##standard_io_buffer', 'instance', 'begun_with', 2)] = begun_with
+    m.models[('simpos##gip_macro_expander', 'instance', 'expand_goals', 3)] = gip_expand
     extensions(m)
 
 
@@ -84,6 +85,34 @@ SENDERS_OWN = {('simpos##as_output', 'write_line', 2): ('simpos##inferior_io_for
 BORROWED = {
 }
 
+
+
+def gip_expand(m):
+    """expand_goals/3 with LDTPR.SHELL's macro bank, `"" => nil`: each
+    empty string of the record read is the atom nil (manual 5.3.1: the null
+    string of an indexed attribute is written `nil'); then
+    esp_macro_expander's own (which refuses the macro forms it lacks)."""
+    import kl0 as K
+
+    def ex(t):
+        t = K.deref(t)
+        if isinstance(t, K.Str):
+            if '\n' in t.text:     # a line end inside a string: code 10,
+                s = K.Str('')       # as the file has it (kl0 _decode)
+                s.text = t.text.replace('\n', '<000a>')
+                t = s
+            return K.Atom('nil') if not t.code_list() else t
+        if isinstance(t, K.Vec):
+            return K.Vec([ex(a) for a in t.args], t.heap)
+        cells = []
+        while isinstance(t, K.Cons):
+            cells.append(ex(t.args[0]))
+            t = K.deref(t.args[1])
+        for c in reversed(cells):
+            t = K.Cons(c, t)
+        return t
+    m.x[0] = ex(m.x[0])
+    return m.models[('simpos##esp_macro_expander', 'instance', 'expand_goals', 3)](m)
 
 
 def begun_with(m):

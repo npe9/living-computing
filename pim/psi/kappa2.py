@@ -198,10 +198,11 @@ def install(m):
 
 # ---------------------------------------------------------------- the session
 
-def find_text(dev, label, nth=0, below=0):
+def find_text(dev, label, nth=0, below=0, right=0):
     """The place (x, y of its middle) where LABEL is drawn on the frame, in
     any font loaded: its glyphs' dots looked for row by row (OURS).  NTH of
-    several, from the top; BELOW: only at y >= BELOW.  None if not drawn."""
+    several, from the top; BELOW, RIGHT: only at
+    y >= BELOW, x >= RIGHT.  None if not drawn."""
     import winfb
     import espc
     rows = [format(r, '0%db' % winfb.W) for r in dev.frame.rows]
@@ -226,7 +227,7 @@ def find_text(dev, label, nth=0, below=0):
                     if all(0 <= y + i - i0 < len(rows) and rows[y + i - i0][k:k + w] == p for i, p in pat):
                         found.add((y - i0 + (pat[0][0] + pat[-1][0]) // 2, k + w // 2))
                     k = row.find(p0, k + 1)
-    found = sorted(p for p in found if p[0] >= below)
+    found = sorted(p for p in found if p[0] >= below and p[1] >= right)
     return (found[nth][1], found[nth][0]) if len(found) > nth else None
 
 
@@ -318,8 +319,17 @@ METADATA = [                            # manual 5.2
     ('table_menu', [('pick', 'TABLE')]),
     ('entry_schema', [('pick', 'ENTRY SCHEMA')]),
     ('entry_do_it', [('pick', 'do_it')]),
+    ('table_list', [('pick', 'TABLE', 0, 0, 820), ('pick', 'GET LIST')]),
+    ('get_schema', [('pick', 'TABLE', 0, 0, 820), ('pick', 'GET SCHEMA')]),
+    ('schema_shown', [('pick', 'gene', 0, 60, 820)]),
+    ('mdu_exit', [('pick', 'EXIT', 0, 0, 820)]),
+    ('mdu_end', [('pick', 'YES')]),
 ]
-SESSION = START + VOLUME + FILES + DATABASE + METADATA
+LOADING = [                             # manual 5.4.3, Appendix A and B
+    ('shell', from_menu('shell')),
+    ('loading', typed('loading gene { ' + DATA_FILE)),
+]
+SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING
 
 
 def script():

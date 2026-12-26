@@ -177,3 +177,33 @@ class x_coordinator has
 % String_user_name)`: the login user's name, a string (INFERENCE).
 :login_user(Class, Name) :- :user(#user, U), :local_name(U, Name);
 end.
+
+class x_symbolizer has
+% symbolizer get_number_string/4 with a radix that is not 10: the shared
+% stand-in sends this.  PRINTED: `16#"FFFF"` (program-e.tex:6758-6762).
+% HELD: MDUCONV.ESP:520-525 make_permission/2 reads the radix 2 string
+% from its last digit back to place 3, past `2#"`, which is that form.
+:radix_number_string(_, N, R, S) :- integer(N), N >= 0, !,
+        digits(N, R, [], Ds), :get_number_string(#symbolizer, R, Rs),
+        length(Ds, 0, K), new_string(D, K, 16), filled(Ds, D, 0),
+        new_string(Q, 1, 16), set_string_element(Q, 0, 16#"2149"),
+        :append(#string, [Rs, "#", Q, D, Q], S);
+local
+digits(N, R, Ds, All) :- N < R, !, digit(N, C), All = [C | Ds];
+digits(N, R, Ds, All) :- digit(N mod R, C), digits(N / R, R, [C | Ds], All);
+digit(N, C) :- V = N, V < 10, !, C = #"0" + V;
+digit(N, C) :- C = #"A" + N - 10;
+length([], N, N);
+length([_ | L], K, N) :- length(L, K + 1, N);
+filled([], _, _);
+filled([C | Cs], S, K) :- set_string_element(S, K, C), filled(Cs, S, K + 1);
+end.
+
+% LDTPR.SHELL:6-12 `macro_bank gip_macro_expander has nature
+% esp_macro_expander; "" => nil; end.`: the class its :new/2 makes (espc
+% compiles no template for a macro bank).  expand_goals/3 is
+% psi/kappa2_simpos.py gip_expand: the bank's one macro (HELD), applied to
+% every element of the term.
+class gip_macro_expander has
+nature esp_macro_expander;
+end.

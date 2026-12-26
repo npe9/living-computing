@@ -129,13 +129,22 @@ instance
 % stand-in keeps the message, not drawn): the last row of the window,
 % written over the text (OURS), until another message.
 :refresh(W) :- :current_buffer(W, B), :redisplay(B), echo_row(W!inner, W!echo);
+% TABLE.ESP:367 `:set_current_buffer(Editor,New_buffer)`: another buffer's
+% text in place of the one shown (the shared stand-in writes it after it).
+:set_input_buffer(W, B) :- :set_buffer(W!interpreter, B), :clear(W!inner),
+        :set_pane(B, W!inner), :refresh(W);
 :get_with_prompt(W, P, Code) :- :echo(W, P), :refresh(W), :next_input(W!interpreter, X), code(X, Code),
         :echo(W, "");
 local
 echo_row(_, S) :- S == 0, !;
 echo_row(_, S) :- string(S, 0, _), !;
 echo_row(I, S) :- :get_inside_size(I, _, Ih), height(I, Ch), last_row(Ih - Ch, Ch, 0, R),
-        :move_cursor(I, 0, R), :clear_line(I), :write_lines(I, S);
+        above(I, R), :get_cursor_position(I, X, Y),
+        :move_cursor(I, 0, R), :clear_line(I), :write_lines(I, S), :move_cursor(I, X, Y);
+% the text is moved up a row when it has reached the message's
+above(I, R) :- :get_cursor_position(I, X, Y), Y >= R, !, :move_cursor(I, 0, R),
+        :put_codes(I, [10]), :move_cursor(I, X, R - 1);
+above(_, _);
 height(I, Ch) :- I!font == 0, !, :default_font(#bitmap_display, _, _, Ch);
 height(I, Ch) :- F = I!font, Ch = F!height;
 last_row(H, Ch, K, R) :- H < Ch, !, value(K, R);
@@ -169,6 +178,18 @@ end.
 % the point (Size codes; the caller puts the point back, so whether see/3
 % moves it does not show), and the mark of an unsaved change taken off.
 class x_editor_text_buffer has
+% MDU.ESP:213, :382 `:kill(#editor_text_buffer,Buffer)`, the names its
+% commands made (add_last(Editor!buffer_list,"kap@TA")): the buffer of the
+% name taken out of the pool (INFERENCE; none of it: nothing).
+:kill(Class, Name) :- C = #editor_text_buffer, melt(C!pool, P), left(P, Name, R),
+        kept(R, F), C!pool := F;
+local
+kept([], []) :- !;
+kept(L, F) :- freeze(L, F);
+left([], _, []);
+left([B | Bs], Name, R) :- string(Name, _, _), N = B!name, string(N, _, _),
+        equal_string(N, Name), !, left(Bs, Name, R);
+left([B | Bs], Name, [B | R]) :- left(Bs, Name, R);
 instance
 :size(B, N) :- N = B!length;
 :see(B, N, S) :- P = B!point, at_most(N, B!length - P, M), :see_position(B, P, M, S);
