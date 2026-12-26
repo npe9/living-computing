@@ -449,19 +449,22 @@ def main():
         orows = ocr_lib.read_pages([opng], langs)[opng]
         sb, ob = boxes(srows, SW, SH), boxes(orows, OW, OH)
         if sp in figpages:
-            cap = [s for s in sb if re.match(r"\s*(Figure|Fig\.|Table|図|表)\s*\d", s["t"])] or \
-                sorted(sb, key=lambda s: -len(norm(s["t"])))[:1]     # title pages: longest line
+            realcap = [s for s in sb if re.match(r"\s*(Figure|Fig\.|Table|図|表)\s*\d", s["t"])]
+            cap = realcap or sorted(sb, key=lambda s: -len(norm(s["t"])))[:1]     # title pages: longest line
             T = robust_fit(anchors(cap, ob)[:2]) if cap and ob else None
             # a figure page's caption may be unread on either side (TM-1074:
-            # Vision drops the output's letterspaced 図 captions) or matched to
-            # a label (falling back to the longest line): measure the page's
-            # translation by ink correlation (figcheck.offset) and use it when
-            # there is no caption fit or the caption fit disagrees with it by
-            # more than the gate
-            Ti = ink_fit(spng, opng, a.dpi)
-            if Ti is not None and (T is None or abs(T[2] - Ti[2]) > a.max_offset
-                                   or abs(T[5] - Ti[5]) > a.max_offset):
-                T, src = Ti, src + ", ink fit"
+            # Vision drops the output's letterspaced 図 captions), and the
+            # longest-line fallback can land on a label (TM-1074 p17, -20.5 pt):
+            # then measure the page's translation by ink correlation
+            # (figcheck.offset).  A fit on a caption the scan reading names is
+            # kept: the ink search can lock onto a shifted copy of a regular
+            # pattern (TR-0659 pp. 3 and 7: +16.8 and -3.2 pt against +0.6
+            # and -0.6 from the caption)
+            if T is None or not realcap:
+                Ti = ink_fit(spng, opng, a.dpi)
+                if Ti is not None and (T is None or abs(T[2] - Ti[2]) > a.max_offset
+                                       or abs(T[5] - Ti[5]) > a.max_offset):
+                    T, src = Ti, src + ", ink fit"
         else:
             an = anchors(sb, ob) if sb and ob else []
             T = robust_fit(an) if an else None

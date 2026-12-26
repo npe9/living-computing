@@ -158,3 +158,12 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             reads 6832 of 9284 scan characters the same on both sides, the rest read by eye); figcheck baseline 253 flags.
             Planted faults 5/5 caught (kana: bandcheck, textcheck; digit: textcheck; chart number, label swap: figcheck;
             reversed arrow: figcheck only, arrowcheck passes it). Outputs in icot-retypeset tm0859/.
+2026-12-26  TM-1074 and TM-0859 re-checked locally against the scan, then the closing audit of all 17 (README "Status of
+            all documents"). TM-1074: 28 glyph classes re-measured (482 -> 34 narrow glyphs off by >6 px), cover
+            parentheses onto the scan's ink; bandcheck 240/0/3 on tm1074sk, textcheck/ocrvote/figcheck baselines, 17
+            NOHEAD reviewed at 600 dpi (heads present); its 4 "cannot be fitted" pages now fitted by rtcheck's ink fit;
+            planted kana, digit (textcheck + vote) and a shifted figure page (OFFSET) caught. TM-0859: tm0859sk turned
+            copy (lean 0.03-0.42 deg), text_columns, bandcheck 414/0/8, ref [6] break as printed (357/357 starts),
+            cover February. 1990; planted kana (textcheck, vote, bandcheck) and digit (textcheck, vote) caught.
+            Audit: every rt.py check passes; manifest 17/17 = disk = private repo; 7 documents still lack a reviewed text
+            baseline or vote review, 7 lack text_columns (table).

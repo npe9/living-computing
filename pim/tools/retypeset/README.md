@@ -515,7 +515,7 @@ Checker changes wanted (not made here):
 
 - `rtcheck.py`: `anchors()` needs a line of 16 characters, so a page holding
   only a photograph and a caption is never fitted. A direct ink correlation as
-  fallback would cover it. `pdf_lines()` should fold full-width digits (NFKC)
+  fallback would cover it. (Done 2026-12-26: see "Status of all documents".) `pdf_lines()` should fold full-width digits (NFKC)
   and join characters placed singly, or every number is `NUMBER?`.
 - `arrowcheck.py`: on a double-headed arrow shorter than about 70 px the shaft
   sample falls on the other head and gives a false NOHEAD (17 rows here). It
@@ -556,3 +556,66 @@ Faults planted in copies (2026-12-26):
 | chart number 97.7 -> 97.1 (no tables) | Caught by figcheck only |
 | Fig 1 label swap | Caught by figcheck only |
 | Fig 1 arrow reversed | **Not** caught by arrowcheck (a circle at the old tip); caught by figcheck, since `\vector` heads are font characters |
+
+## Status of all documents (closing audit, 2026-12-26)
+
+Every gate run from the main checkout's `pim/docs/nonlocal/retypeset/`
+(`PIM_RT_OUT` set to it, the tools of this branch). bandcheck, figcheck and arrowcheck
+run on the turned check copy where one exists (`tm1074sk`, `tm0859sk`: the
+output turned page by page by the copier's skew, `status: check copy`, never
+a deliverable). "rt.py check" is the exit code with the OFFSET gate (3 pt)
+and rtcheck's advisory page-ok count. Counts: lines checked / failing /
+standing for bandcheck; NEW differences for textcheck; vote rows left
+unreviewed (reviewed rows in `ocrvote_allow.tsv`) for ocrvote; NEW flags
+for figcheck; NOHEAD for arrowcheck. Every output PDF's sha256 matches
+`MANIFEST.tsv` and the private repository's copy (17/17); no PDF has an
+unembedded font.
+
+| Document | Pages | rt.py check | bandcheck / wpcheck | textcheck | ocrvote | figcheck | arrowcheck | Standing exceptions | Open readings and gaps |
+|---|---|---|---|---|---|---|---|---|---|
+| TM-0798 | 2 | pass; page-ok 0/2 | 141 / 0 / 2 | 0 | 0 (3) | 0 of 10 | 0 of 7 | band 2, vote 3, fig 32 | none |
+| TM-0850 | 2 | pass; 0/2 | 129 / 0 / 3; wp 1 line (ref. [3], -28 px) | 0 | 0 (8) | 0 of 41 | 1 of 36 (accepted 12-25) | band 3, vote 8, fig 136 | wpcheck line of ref. [3] |
+| TM-0857 | 2 | pass; 1/2 | wp grid: 0 lines flagged | 214 (no baseline yet) | 0 (7) | 0 of 138 | 1 of 67 | vote 7, fig 339 | cover fixed here (TM-0857.0858, February. 1990); text baseline to review; strokes lighter than the dot-matrix print (TM-1074's weight.py not applied) |
+| TM-0858 | 2 | pass; 0/2 | wp grid: 0 lines flagged | 262 (no baseline yet) | 0 (6) | 0 of 92 | 1 of 57 | vote 6, fig 314 | text baseline to review |
+| TM-0859 | 9 | pass; 5/9 | 414 / 0 / 8 (tm0859sk) | 0 | 0 (30) | 0 of 110 | 1 of 17 (head present at 600 dpi) | band 8, vote 30, fig 110 | Fig 8 legend: a faint dot after "Area Oriented-I", not set; 惨澹, 彰純 (notes) |
+| TM-0862 | 16 | pass; 14/16 | no text_columns | 0 (baseline written here) | 0 (23) | 0 of 43 | no arrows.tsv | vote 23, fig 801 | text_columns and arrows.tsv not made |
+| TM-0918 | 2 | pass; 2/2 | 160 / 0 / 7 | 0 | 0 (5) | 0 of 13 | 0 of 10 | band 7, vote 5, fig 36 | none |
+| TM-1021 | 2 | pass; 1/2 | 129 / 0 / 2; wp 1 line (+11 px) | 0 | 0 (32) | 0 of 55 | 0 of 7 | band 2, vote 32, fig 153 | wpcheck title line |
+| TM-1022 | 2 | pass; 2/2 | 126 / 0 / 4; wp 1 line (+7 px) | 0 | 0 (40) | 0 of 151 | no arrows.tsv | band 4, vote 40, fig 333 | none |
+| TM-1074 | 25 | pass; 15/25 (figure pages by ink fit) | 240 / 0 / 3 (tm1074sk); wp 0 flagged | 0 | 0 (46) | 0 of 83 | 17 of 110, each looked at at 600 dpi: heads present | band 3, vote 46, fig 83 | none |
+| TM-1159 | 5 | pass; 5/5 | no text_columns | 322 (no baseline yet) | 45 | 0 of 327 | 10 of 130 | fig 916 | vote and text review (the digit rows read: 261K holds, 329 = 261 + 68) |
+| TM-1213 | 2 | pass; 1/2 | 171 / 0 / 14 | 0 | 0 (3) | 0 of 12 | 0 of 21 | band 14, vote 3, fig 58 | none |
+| TR-0564 | 8 | pass; 6/8 | 447 / 0 / 10 | 0 | 0 (23) | 0 of 118 | 0 of 50 | band 10, vote 23, fig 338 | see its notes |
+| TR-0659 | 10 | pass; 10/10 | no text_columns | 125 (no baseline yet) | 12 | 0 of 22 | no arrows.tsv | fig 330 | vote and text review |
+| TR-0733 | 6 | pass; 2/6 | no text_columns | 654 (no baseline yet) | 51 | 0 of 284 | no arrows.tsv | fig 1052 | vote and text review |
+| TR-0742 | 12 | pass; 1/12 | no text_columns | 888 (no baseline yet) | 193 | 0 of 54 | no arrows.tsv | fig 193 | vote and text review |
+| TR-0799 | 24 | pass; 18/24 | no text_columns | 209 (no baseline yet) | 26 | 0 of 73 | 17 of 246 | fig 684 | vote and text review |
+
+"No baseline yet" means a header-only `text_baseline.tsv`, written so the gate
+runs. Its NEW rows are scan misreadings and real differences mixed together,
+and nobody has read them yet. Where a document has no `text_columns`, its line
+ends have no bandcheck. `cols.py`-style boxes (the scan's gutter, figures cut
+out, the folio skipped) are the next step there.
+
+Changes made in this audit:
+
+- `rtcheck.py`: on a figure page whose caption the scan reading does not name,
+  or that has no caption fit, the translation comes from ink correlation
+  (`figcheck.offset`). The same applies to a page of fewer than 8 lines.
+  A fit on a caption the scan reading does name is kept: the first version of
+  the rule also replaced it whenever the two fits disagreed, and the ink search
+  locked onto a shifted copy of a regular pattern on TR-0659 pp. 3 and 7
+  (+16.8, -3.2 pt against +0.6, -0.6 pt). The final rule was re-run on all 17
+  documents, and all pass. A Figure 4 page of TM-1074 shifted by 40 px fails
+  the gate.
+- `ocrvote.py`: an unmapped font slot (a `\vector` head is ESC in TM-0857/0858's
+  text layer) is replaced before XML parsing; textcheck and ocrvote crashed on
+  both.
+- `rt.py manifest` skips check copies. The regenerated MANIFEST lost 5
+  duplicate rows from the cloud merges, and three stale shas were refreshed
+  (TM-0857, TM-0858, TR-0659: rebuilt by the 2026-12-25 arrow pass without a
+  manifest).
+- TM-0857's cover: TM-0857.0858 and February. 1990 (baseline dots on the
+  800-dpi crop; all three OCR engines agree). TM-0859's cover gets the same
+  reading.
+
