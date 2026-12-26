@@ -27,7 +27,10 @@ pub struct Done {
 }
 
 /// What a branch would do, before any exception is looked at.
-struct Br { ind: Ind, ix: Option<(u8, Ix)>, target: Option<u32> }
+/// `cond` and `alarm` are for a subject instruction (exe_alerts): the branch
+/// address when the condition is met, even if a protected refill address
+/// suppressed the operation, and the indicators with that address's DF alone.
+struct Br { ind: Ind, ix: Option<(u8, Ix)>, target: Option<u32>, cond: Option<u32>, alarm: Ind }
 
 impl Machine {
     /// A successful branch below word 32 or beyond storage is suppressed
@@ -35,7 +38,7 @@ impl Machine {
     fn bad_target(t: u32) -> bool { t >> 1 < 32 || t >> 1 >= WORDS }
 
     fn eval_branch(&self, d: &Instr, ind0: Ind, fall: u32) -> Br {
-        let mut o = Br { ind: ind0, ix: None, target: None };
+        let mut o = Br { ind: ind0, ix: None, target: None, cond: None, alarm: ind0 };
         match *d {
             // CB, CBR (pp.39-40): value, count, refill, then the test.
             Instr::CountBranch { addr, j, v, refill, if_zero, idx } => {
@@ -43,28 +46,54 @@ impl Machine {
                 match v { 1 => x.add(32, false), 2 => x.add(64, false), 3 => x.add(64, true), _ => {} }
                 x.step_count();
                 let mut new = x;
+                if (x.count == 0) == if_zero { o.cond = Some(self.ea19(addr, idx)); }
                 if refill && x.count == 0 {
-                    if self.df(x.refill, &mut o.ind) { return o; }
+                    let supp = self.df(x.refill, &mut o.ind);
+                    o.alarm = o.ind;
+                    if supp { return o; }
                     new = Ix::unpack(self.read(x.refill));
                 }
                 let df = o.ind.get(DF);
                 o.ind = index_ind(ind0, &x); // the index before the refill
                 o.ind.on(DF, df);
                 o.ix = Some((j, new));
-                if (x.count == 0) == if_zero { o.target = Some(self.ea19(addr, idx)); }
+                o.target = o.cond;
             }
             Instr::BranchInd { addr, ind, clear, on, idx } => {
                 if clear { o.ind.put(ind as u32, false); }
                 if ind0.get(ind as u32) == on { o.target = Some(self.ea19(addr, idx)); }
+                o.cond = o.target;
             }
             Instr::Branch { addr, code, idx } if code != 6 => {
                 let t = self.ea19(addr, idx);
                 o.target = Some(if code == 3 { fall + t & A19 } else { t });
+                o.cond = o.target;
             }
             Instr::Branch { .. } => {}
             _ => o.ind.put(OP, true),
         }
         o
+    }
+
+    /// A subject instruction whose branch condition is met: EXE, and with it
+    /// whatever else the branch address raises, AD if it is invalid, else IF
+    /// if it is protected (p.49, p.52; the model's exeAlerts).
+    fn exe_alerts(&self, t: u32, ind: &mut Ind) {
+        ind.put(EXE, true);
+        if Self::bad_target(t) { ind.put(AD, true); } else { ind.on(IF, self.violates(t >> 1)); }
+    }
+
+    /// The location of a subject instruction that cannot be fetched (the
+    /// model's subjectStops): whether the operation is suppressed there.
+    /// Not in storage: AD, or IF if protected, and AD too only with IF's
+    /// mask bit zero (p.51 item d).  Protected, IF masked on: IF; but an
+    /// EXIC's counter is stepped first (p.53 example 2), by the caller.
+    fn subject_stops(&self, w: u32, exic: bool, ind: &mut Ind) -> bool {
+        let prot = w >= 32 && self.in_area(w);
+        let on = self.masked_on(IF);
+        ind.on(IF, prot);
+        ind.on(AD, w >= WORDS && !(prot && on));
+        w >= WORDS || prot && on && !exic
     }
 
     pub fn exec(&mut self, pc: u32, len: u32, di: Instr, int_ic: Option<u32>, ind0: Ind) -> Result<Done, Stop> {
@@ -75,26 +104,35 @@ impl Machine {
         let (mut di, mut under, mut links) = (di, false, 0);
         while let Instr::Misc { addr, code: code @ (2 | 3), idx } = di {
             links += 1;
-            if links > 10000 { return Err(Stop::Unsupported(format!("EX chain at half-word {} does not end", pc))); }
+            // USA after a millisecond (p.45 item 17), the counters left
+            // stepped (p.52).  No time here: 1000 links instead, as for LVE.
+            if links > 1000 { d.ind.put(USA, true); return Ok(d); }
             let sa;
-            if code == 2 { sa = self.ea19(addr, idx); } else {
+            if code == 2 {
+                self.in_exec_op = true;
+                sa = self.ea19(addr, idx);
+                if self.subject_stops(sa >> 1, false, &mut d.ind) { return Ok(d); }
+            } else {
                 let pw = self.ea19(addr, idx) >> 1;
                 if pw < 16 { d.ind.put(AD, true); return Ok(d); }
+                // The first level's counter is monitored only while the
+                // system is enabled (p.50).
                 if self.violates(pw) { d.ind.put(DS, true); return Ok(d); }
+                self.in_exec_op = true;
                 let ps = self.read(pw);
                 sa = (ps >> 45) as u32;
                 if sa >> 1 < 32 { d.ind.put(AD, true); return Ok(d); }
+                if self.subject_stops(sa >> 1, true, &mut d.ind) { return Ok(d); }
                 // The pseudo instruction counter is stepped BEFORE the
                 // subject executes, so the subject sees it stepped.
                 let step = 1 + is_full(self.half(sa)) as u32;
                 let sub = (self.half(sa), self.half(sa + 1 & A19));
                 self.write(pw, ((sa + step & A19) as u64) << 45 | ps & ((1 << 45) - 1));
-                if sa >> 1 >= 32 && self.violates(sa >> 1) { d.ind.put(IF, true); }
+                if self.in_area(sa >> 1) && self.masked_on(IF) { return Ok(d); }
                 di = decode(sub.0, sub.1);
                 under = true;
                 continue;
             }
-            if sa >> 1 >= 32 && self.violates(sa >> 1) { d.ind.put(IF, true); }
             di = decode(self.half(sa), self.half(sa + 1 & A19));
             under = true;
         }
@@ -108,7 +146,7 @@ impl Machine {
                 let o = self.eval_branch(&di, d.ind, fall);
                 let ad = o.target.is_some_and(Self::bad_target);
                 d.ind.on(AD, ad);
-                if under && o.target.is_some() { d.ind.put(EXE, true); }
+                if let (true, Some(t)) = (under, o.cond) { d.ind = o.alarm; self.exe_alerts(t, &mut d.ind); }
                 else {
                     if let Instr::Branch { code, .. } = di {
                         d.enable = match code { 0 | 4 => Some(true), 1 => Some(false), _ => None };
@@ -132,7 +170,14 @@ impl Machine {
                     Instr::Branch { code: 1, .. } => Some(false),
                     _ => None,
                 };
-                if under && o.target.is_some() { d.ind.put(EXE, true); d.ind.on(AD, ad); }
+                if let (true, Some(t)) = (under, o.cond) {
+                    // p.52's example: the SIC address is met as well.
+                    d.ind = o.alarm;
+                    self.exe_alerts(t, &mut d.ind);
+                    let ha = self.ea24(addr, idx) >> 5;
+                    if ha < 32 || ha >> 1 >= WORDS { d.ind.put(AD, true); }
+                    else if self.violates(ha >> 1) { d.ind.put(DS, true); }
+                }
                 else if ad { d.ind.put(AD, true); d.enable = en; }
                 else {
                     d.ind = o.ind;
@@ -157,7 +202,7 @@ impl Machine {
                 let x = Xmit { src: self.ea24(addr1, i1) >> 6, dst: self.ea19(addr2, i2) >> 1, n, back: backward, swap };
                 if !swap {
                     // The first word's exceptions suppress the instruction.
-                    if self.xmit_stops(&x, true, &mut d.ind) { return Ok(d); }
+                    if self.xmit_stops(&x, &mut d.ind) { return Ok(d); }
                 }
                 d.xmit = Some(x);
             }
@@ -176,7 +221,7 @@ impl Machine {
                 let t = self.ea19(addr2, idx);
                 let would = tested == (abc & 1 == 1) && !no_test;
                 let exe = under && would;
-                d.ind.on(EXE, exe);
+                if exe { self.exe_alerts(t, &mut d.ind); }
                 let ad = would && Self::bad_target(t);
                 d.ind.on(AD, ad);
                 let take = would && !exe && !ad;
@@ -209,13 +254,12 @@ impl Machine {
     /// AD for a data word that is not installed: the instruction is executed
     /// as a NO OPERATION (p.21, p.45 item 16).
     pub fn no_word(&mut self, w: u32, ind: &mut Ind) -> bool {
-        let bad = w >= WORDS && self.differs("an uninstalled data word of an index, REFILL or BRANCH ON BIT instruction is AD and no operation (p.45, p.52); the model reads 0 and ignores a store");
+        let bad = w >= WORDS;
         ind.on(AD, bad);
         bad
     }
     fn df_level(&mut self, w: u32, ind: &mut Ind) -> bool {
-        self.violates(w) && self.differs("a protected level of LOAD VALUE EFFECTIVE is DF (pp.32-33); the model does not monitor it")
-            && self.df(w, ind)
+        self.violates(w) && self.df(w, ind)
     }
 
     fn put_half(&mut self, h: u32, v: u32) {
@@ -459,8 +503,7 @@ impl Machine {
         if let Some(x) = v.px {
             // An exception here suppresses the indexing portion only
             // (p.22, p.53 item 3).
-            if v.refill.is_some() && self.df(x.refill, &mut d.ind)
-                && self.differs("DF, masked on, at a progressive index's refill suppresses the indexing (p.53); the model makes it") { return; }
+            if v.refill.is_some() && self.df(x.refill, &mut d.ind) { return; }
             d.ind = index_ind(d.ind, &x);
             d.ix = Some((v.a.i1, v.refill.map_or(x, Ix::unpack)));
         }
@@ -801,9 +844,6 @@ impl Machine {
             }
             SRT => {
                 let (mut n, ir, gen, prop) = sqrt(a48, abs, neg, norm);
-                if unnorm && !a48.ef && a48.es && a48.exp() == 0 && n.exp() == 0 && self.differs(ROOT_MINUS_ZERO) {
-                    n.es = true;
-                }
                 n.flags = (sb >> 56) as u8 & 7;
                 store = Some(n.to_word());
                 ind.on(IR, ir);
@@ -894,15 +934,9 @@ impl Machine {
             K | KMG | KR | KMGR => {
                 let c = compare(a48, op, matches!(code, KMG | KMGR), norm, noisy);
                 let apart = !a48.ef && !op.ef && (a48.exp() - op.exp()).abs() > 48;
-                let xfn = a48.xfn() && !op.ef || op.xfn() && !a48.ef;       // p.91: "as in ADD"
-                ind.on(PSH, apart || xfn && self.differs(PSH_XFN));
+                ind.on(PSH, apart || psh_flagged(&a48, &op, false));        // p.91: "as in ADD"
                 if matches!(code, K | KMG) { ind.put(AL, c < 0); ind.put(AE, c == 0); ind.put(AH, c > 0); }
-                else if ind.get(AH) {
-                    let changed = c < 0 || ind.get(AE);
-                    if changed && self.differs(KR_HIGH) {
-                        if c < 0 { ind.put(AE, true); ind.put(AH, false); }
-                    } else { ind.put(AE, c < 0); }
-                }
+                else if ind.get(AH) && c < 0 { ind.put(AE, true); ind.put(AH, false); }   // pp.91-92
                 return;
             }
             STAR | D_STAR => {
@@ -919,8 +953,7 @@ impl Machine {
             SLASH | R_SLASH | D_SLASH => {
                 let dbl = code == D_SLASH;
                 let (x, y) = match code { SLASH => (a48, op), R_SLASH => (op, a48), _ => (a96, op) };
-                let mut q = div(x, y, norm, noisy, dbl);
-                if let Some((n, ru)) = q.rem_page { if self.differs(REM_NORM) { q.rem = n; q.ru = ru; } }
+                let q = div(x, y, norm, noisy, dbl);
                 if q.zd { ind.put(ZD, true); return; }
                 if dbl {
                     self.wr.push((8, q.n.head() | q.n.f48() << 4 | (q.q49 as u64) << 3));

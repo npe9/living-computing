@@ -140,18 +140,19 @@ pub struct Res {
 pub struct Differ { pub what: &'static str, pub n: Num, pub ls: bool, pub psh: bool, pub gen: bool }
 
 const LOW_HALF: &str = "a normalized single-precision sum whose high-order 48 bits and overflow bit are zero is an order-of-magnitude zero with LS (p.87); the model normalizes all 96 bits (docs/NEXT.md, UNSETTLED)";
-const MEM_TIE: &str = "ADD TO MEMORY of two operands with the same flagged exponent gives the accumulator's (p.87, p.89; IBM's F204A9); the model gives the storage operand";
-/// No page says it: IBM's random root test decides (docs/model_vs_manual.md 13).
-pub const ROOT_MINUS_ZERO: &str = "STORE ROOT of a number whose exponent is minus zero keeps the minus (IBM's random root test); the model stores plus zero";
-pub const PSH_XFN: &str = "PSH is on for an operand in the N range with one in the XFN range (p.87); the model leaves it off";
-const MUL_UNDER: &str = "a product whose exponent sum underflows is not normalized (p.92); the model normalizes it";
-pub const KR_HIGH: &str = "COMPARE FOR RANGE turns AH off and AE on when the accumulator is low, and else changes neither (pp.91-92); the model never turns AH off, and turns AE off when it is not low";
-pub const REM_NORM: &str = "a normalized DIVIDE DOUBLE normalizes the remainder (p.100); the model does not";
 
-/// Which exponent-flagged operand an addition returns (p.86-87).
-fn add_flagged(a: &Num, b: &Num) -> Num {
+/// PSH with a flagged operand: one in the N range, one in the XFN range
+/// (p.87; COMPARE p.91 "as in ADD").  ADD TO MEMORY (p.89) wants the
+/// exponents more than 48 apart as well.
+pub fn psh_flagged(a: &Num, b: &Num, to_mem: bool) -> bool {
+    (a.xfn() && !b.ef || b.xfn() && !a.ef) && (!to_mem || (a.exp_full() - b.exp_full()).abs() > 48)
+}
+
+/// Which exponent-flagged operand an addition returns (p.86-87).  On a tie
+/// the accumulator's, `b` for ADD TO MEMORY (IBM's F204A9).
+fn add_flagged(a: &Num, b: &Num, acc_is_b: bool) -> Num {
     if (a.xfp() && b.xfp()) || (a.xfn() && b.xfn()) {
-        if b.exp() > a.exp() { *b } else { *a }
+        if b.exp() > a.exp() || acc_is_b && b.exp() == a.exp() { *b } else { *a }
     } else if a.xfp() || b.xfp() {
         if a.xfp() { *a } else { *b }
     } else if !a.ef { *a } else { *b }
@@ -174,7 +175,7 @@ pub fn add(mut a: Num, b: Num, norm: bool, noisy: bool, mag: bool, acc_is_b: boo
             }
             x
         };
-        let mut x = zeroed(add_flagged(&a, &b));
+        let mut x = zeroed(add_flagged(&a, &b, acc_is_b));
         if !x.ef && norm {
             // A zero fraction leaves the exponent alone (fpNormalize96Wide).
             r.gen = if x.frac != 0 { x.normalize(96, noisy) } else { false };
@@ -182,13 +183,7 @@ pub fn add(mut a: Num, b: Num, norm: bool, noisy: bool, mag: bool, acc_is_b: boo
         }
         r.prop = x.ef;
         r.n = x;
-        if a.xfn() && !b.ef || b.xfn() && !a.ef {
-            r.differ = Some(Differ { what: PSH_XFN, n: x, ls: r.ls, psh: true, gen: r.gen });
-        }
-        // A tie: both flagged alike, so both are of the same range.
-        if acc_is_b && a.ef && b.ef && a.es == b.es && a.exp() == b.exp() && zeroed(b) != x {
-            r.differ = Some(Differ { what: MEM_TIE, n: zeroed(b), ls: r.ls, psh: r.psh, gen: r.gen });
-        }
+        r.psh = psh_flagged(&a, &b, acc_is_b);
         return r;
     }
     let diff = a.exp() - b.exp();
@@ -291,15 +286,11 @@ pub fn mul(a: Num, b: Num, norm: bool, noisy: bool, width: u32) -> Res {
             // A zero product keeps the exponent sum; past the range, 1024.
             if e.abs() > 1023 { x.ef = true; x.em = 0; x.es = e < 0; r.gen = true; } else { x.set_exp(e); }
             r.zm = norm && e > -1024;
-        } else if norm {
+        } else if norm && e > -1024 {
+            // An exponent sum that underflows suppresses this (pp.92, 97-98).
             let nz = p.leading_zeros() - 32;
             x.frac = p << nz | if noisy { (1u128 << nz) - 1 } else { 0 };
             r.gen = x.set_exp(e - nz as i32);
-            if e < -1023 && nz > 0 {
-                let mut n = Num { frac: if width == 48 { p >> 48 << 48 } else { p }, ..x };
-                n.set_exp(e);
-                r.differ = Some(Differ { what: MUL_UNDER, n, ls: false, psh: false, gen: true });
-            }
         } else {
             r.gen = x.set_exp(e);
         }
@@ -314,8 +305,6 @@ pub struct DivRes {
     pub n: Num, pub rem: Num, pub q49: bool,
     pub zd: bool, pub pf: bool, pub lc: bool, pub ru: bool, pub lzc: u8,
     pub gen: bool, pub prop: bool,
-    /// The normalized remainder p.100 asks for, when the model's is not one.
-    pub rem_page: Option<(Num, bool)>,
 }
 
 /// DIVIDE, RECIPROCAL DIVIDE (`dbl` false, p.93) and DIVIDE DOUBLE (`dbl`
@@ -362,22 +351,17 @@ pub fn div(dvd: Num, dvs: Num, norm: bool, noisy: bool, dbl: bool) -> DivRes {
     if dbl {
         // The 49th quotient bit and the remainder (pp.98-99).
         r.q49 = if ovf { q & 1 == 1 } else { rem * 2 >= vf };
-        let mut radj = 0;
-        let rf;
-        if !ovf { rf = rem; } else {
-            let r48 = rem + if q & 1 == 1 { vf } else { 0 };
-            if r48 >> 48 == 1 { rf = r48 >> 1; r.lc = r48 & 1 == 1; }
-            else if norm && r48 != 0 { rf = r48; radj = -1; }
-            else { rf = r48 >> 1; }
-        }
-        let mut z = Num { sign: dvd.sign, frac: (rf as u128) << 48, ..Default::default() };
-        let g = z.set_exp(if flagged { dvd.exp_full() } else { de - 48 + radj });
+        // 49 bits; a 48-bit remainder has a zero below it.  Normalized by as
+        // many places as it takes (p.100, Figure 30), unless an operand was
+        // flagged; the bit lost in storing is LC's (Figure 30, example 3).
+        let r49 = if ovf { rem + if q & 1 == 1 { vf } else { 0 } } else { rem << 1 };
+        let nz = if norm && !flagged && r49 != 0 { r49.leading_zeros() as i32 - 15 } else { 0 };
+        let rn = r49 << nz;
+        r.lc = !norm && rn & 1 == 1;       // unnormalized only (p.101, Figure 30 example 1)
+        let mut z = Num { sign: dvd.sign, frac: ((rn >> 1) as u128) << 48, ..Default::default() };
+        let g = z.set_exp(if flagged { dvd.exp_full() } else { de - 48 - nz });
         r.ru = g && z.es;
         r.rem = z;
-        if norm && !flagged && rf != 0 && rf >> 47 == 0 {
-            let g = z.normalize(96, false);
-            r.rem_page = Some((z, g && z.es));
-        }
     }
     r
 }
@@ -391,6 +375,9 @@ pub fn sqrt(a: Num, abs: bool, neg: bool, norm: bool) -> (Num, bool, bool, bool)
     let mut x = Num { sign: neg, flags: a.flags, frac: (q as u128) << 48, ..Default::default() };
     let mut gen = x.set_exp(if a.ef { e } else { e >> 1 });
     if norm && !a.ef && q != 0 { gen |= x.normalize(96, false); }
+    // SRT(U) keeps a minus zero exponent: no page, IBM's random root test
+    // (docs/model_vs_manual.md 13).
+    if !norm && !a.ef && a.es && a.exp() == 0 { x.es = true; }
     (x, a.sign && !abs, gen, a.ef)
 }
 

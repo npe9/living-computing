@@ -3,8 +3,8 @@
 COPY of the emulator's source, build the copy, sweep, and print which
 sections stop passing.  The work tree and its build are never touched.
 
-Usage: ./inject.py [NUMBER ...]     (all of them by default; the ones after the
-first group are judged by the MCP and tape checks, not by the sweep)
+Usage: ./inject.py [NUMBER ...]     (all of them by default; the second
+group, 15-24, is judged by the MCP and tape checks, not by the sweep)
 Results as observed are recorded in README.md.
 """
 import os
@@ -48,6 +48,19 @@ MCP_BUGS = [
     ("a rewound unit never signals", "io.rs", "self.operator_signal(CHANNELS[TAPE], Some(u));", "let _ = u;"),
     ("a card is read twice", "io.rs", "self.io.reader_pos = x.at + 1;", "self.io.reader_pos = x.at / 30 * 30;"),
 ]
+# Reference Manual pp.50-53, 118, 121 (fidelity_plan.md A13): judged by the sweep.
+A13_BUGS = [
+    ("LOCATE is not rejected by a busy channel", "io.rs", "if base < 4 &&", "if base < 3 &&"),
+    ("RELEASE SEOP leaves a waiting EOP", "io.rs", "cw.put(CW_EOP, !seop);", "if !seop { cw.put(CW_EOP, true); }"),
+    ("no interruption after an EX while disabled", "machine.rs", "if self.enabled || ended {", "if self.enabled || ended && false {"),
+    ("no monitoring in an EX while disabled", "machine.rs", "self.enabled || self.in_exec_op)", "self.enabled)"),
+    ("the first level's counter is monitored too", "exec.rs", "if self.violates(pw) {", "if self.in_area(pw) {"),
+    ("EX runs a protected subject, IF masked on", "exec.rs", "|| prot && on && !exic", "|| false"),
+    ("EXIC runs a protected subject, IF masked on", "exec.rs", "if self.in_area(sa >> 1) && self.masked_on(IF) {", "if false {"),
+    ("EXE hides the branch address's AD and IF", "exec.rs", "ind.put(EXE, true);\n        if ", "ind.put(EXE, true);\n        if true {} else if "),
+    ("EXE hides the refill address's DF", "exec.rs", "                    o.alarm = o.ind;\n", ""),
+    ("AD beside IF whatever IF's mask bit", "exec.rs", "w >= WORDS && !(prot && on)", "w >= WORDS"),
+]
 CHECKS = [["with_emu.sh", "run_ipl_test.sh"], ["with_emu.sh", "check_tape_reels.py"],
           ["with_emu.sh", "run_tape_test.sh"], ["with_emu.sh", "run_mcp_start_test.sh"], ["check_jobs.py"],
           ["check_fortran_jobs.py", "chitran"]]
@@ -77,10 +90,11 @@ def checks(binary=None):
 
 
 def main():
-    ALL = BUGS + MCP_BUGS
+    ALL = BUGS + MCP_BUGS + A13_BUGS
+    by_checks = range(len(BUGS) + 1, len(BUGS + MCP_BUGS) + 1)
     want = [int(a) for a in sys.argv[1:]] or range(1, len(ALL) + 1)
-    base = sweep() if min(want) <= len(BUGS) else {}
-    if max(want) > len(BUGS):
+    base = sweep() if any(k not in by_checks for k in want) else {}
+    if any(k in by_checks for k in want):
         good = checks()
         print("control: " + ", ".join(f"{k} {v}" for k, v in good.items()), flush=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -101,7 +115,7 @@ def main():
             if r.returncode:
                 raise SystemExit(f"{what}: does not build\n{r.stderr}")
             binary = os.path.join(tmp, "target", "release", "stretch-emu")
-            if k > len(BUGS):
+            if k in by_checks:
                 got = checks(binary)
                 print(f"{k}. {what}: " + (", ".join(f"{c} {v}" for c, v in got.items() if v != good[c]) or "NOT CAUGHT"), flush=True)
                 continue

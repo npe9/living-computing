@@ -30,8 +30,8 @@ library, BSS, and FORTRAN jobs under MCP. What passed on the model:
 `docs/bluespec_runs_2026-12-24.md`. Open, in order:
 
 1. (Done with the merge that brings this file.) The full suite on the branch.
-2. The model bugs the manual's pages decide: `docs/model_vs_manual.md` cases 2-9
-   (1, 12 and 13, which IBM's own code decides, were fixed 2026-12-25); and `StretchIO`'s REWIND (Reference Manual
+2. `docs/model_vs_manual.md` case 10, the one still open;
+   and `StretchIO`'s REWIND (Reference Manual
    printed p.132: not ready, then ready with a channel signal), which MCP needs
    (`docs/fortran_jobs.md`).
 3. STRAP II: the relocation pseudo-ops, which FORTRAN's output needs, then the
@@ -253,7 +253,12 @@ STILL OPEN, in order:
 4. **OTHER SOURCES.** An interruption due for any reason other than the
    level that just completed (an I/O report, the timer, an I-box
    instruction's own indicator, one due before the level completed) is
-   still taken after the levels drain, with no recovery.
+   still taken after the levels drain, with no recovery.  REACHED by
+   decks/mvm_lve_refill_df.strap case B (2026-12-26): a second-level LVE's DF
+   lands one instruction late, so the deck has a NOP after it; take it out to
+   test a fix.  Candidate, not built: hold rl_prepare while a masked-on
+   indicator is on and the system enabled, as armExecHold does disabled (item
+   3's BD too).
 5. **THE TIME.** Housecleaning is not charged (no page found gives a
    number; Perf. Char. Vol. 1 PDF 11 and 63 list its steps). The
    recovery's refetch at the restored counter is discarded by
@@ -1740,7 +1745,7 @@ steps" item 10.  STILL OPEN, small:
 
 ## FP `KR` / `KMGR` LEFT AH ON; M+'S TIE; SRT'S MINUS ZERO -- fixed 2026-12-25
 
-`docs/model_vs_manual.md` cases 1, 12, 13. Its other cases are open.
+`docs/model_vs_manual.md` cases 1, 12, 13; every other case but 10 the same day.
 
 ## BUCHHOLZ APPENDIX B: WHAT THE WORKED PROGRAMS FOUND -- 2026-11-15
 

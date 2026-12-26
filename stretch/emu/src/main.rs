@@ -19,8 +19,8 @@
 //!   check ADDR HEX LABEL / pcheck I HEX LABEL / ccheck I HEX LABEL
 //!   tcheck I HEX LABEL / lamp WHAT HEX LABEL / consoledump N
 //!   dump FIRST COUNT / pc HW / lastpc HW
-//! Exit: 0 all checks pass, 1 a check failed or no halt, 2 bad input,
-//! 3 the program needs something this emulator does not have.
+//! Exit: 0 all checks pass, 1 a check failed or no halt, 2 bad input.
+//! (run_deck.py's 3, UNSUPPORTED, is decided before this program is run.)
 
 mod decode;
 mod exec;
@@ -144,10 +144,6 @@ fn main() {
         Stop::Waiting(w) => {
             println!("FAIL: {w} (at half-word {}) -- checks below run against mid-execution state", m.pc);
             fails += 1;
-        }
-        Stop::Unsupported(w) => {
-            println!("UNSUPPORTED {w}, at half-word {} ({}.{})", m.pc, m.pc >> 1, if m.pc & 1 == 1 { "32" } else { "00" });
-            std::process::exit(3);
         }
     }
     if pc_trail { println!("PC TRAIL: last non-zero half-word address {}, after {} steps (instructions)", m.last_nonzero, m.steps); }

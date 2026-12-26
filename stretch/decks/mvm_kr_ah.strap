@@ -10,7 +10,9 @@
 !     R3  2.0       within      2      R6  -2.0 by KMG, KMGR     2
 ! Until 2026-12-25 the model gave 3 (AE and AH) for R3 and R6.
 ! IBM's own check of the same rule is fp_compare_f202g1_10.strap, G7.
-! Registered in tests/run_tests.sh.  Hand-written, not IBM's code; every
+! Failed on the emulator while it followed the model, until both were fixed
+! 2026-12-25; the values it gave are in docs/model_vs_manual.md.
+! Hand-written, not IBM's code; every
 ! expected value is worked from the page quoted.
         SLC, (8)4100.0
 START   Z,   $SB

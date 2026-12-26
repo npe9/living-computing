@@ -1,11 +1,16 @@
 # Where the Bluespec model and the Reference Manual disagree
 
-**Cases 1, 12 and 13 were fixed in the model on 2026-12-25** (`fpAddPrep`,
-`fpSqrt`, the K/KR arm). F202G1-10 and F204A1-9 now run to PASS on it, with
-`mvm_kr_ah` and `fp_srt_minus_zero`; all are in `tests/run_tests.sh`. What the
-sections below call "the model" for those three is the model before that date.
-AE when the accumulator is not low, and SRT(N) of an exponent of minus zero,
-are unchanged and open.
+**2026-12-25: every case but 10 is fixed**, in `bsv/StretchFP.bsv`,
+`bsv/StretchExecute.bsv` and the emulator's default, and their decks are in
+`tests/run_tests.sh`. A section marked FIXED describes the model as it was.
+Settled on the way:
+
+- **PSH in ADD TO MEMORY** (case 2) follows p.89's own sentence: an N and an
+  XFN operand must also be more than 48 apart. ADD, ADD DOUBLE and COMPARE
+  follow p.87, which does not ask that.
+- **LC from D/(U)** was also wrong when the 49-bit remainder had leading zeros.
+  Figure 30 example 3 prints -2.000 with L. `decks/fp_div_double_lost_bit.strap`.
+  A NORMALIZED division never sets LC (case 11).
 
 The specification for the fixes. Written 2026-12-24 by the diagnostics
 stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12 and 13**, all
@@ -17,8 +22,8 @@ page + 3).
 Each case says what the page says, what the model does and where, what IBM's
 own code expects if any code held here reaches the case, and which deck
 decides it. The decks are `decks/mvm_*.strap`: hand-written, expected values
-worked from the page, **failing on the model today and therefore not in
-`tests/run_tests.sh`**. Register each with its fix.
+worked from the page, **failing on the model until its case is
+fixed, and registered in `tests/run_tests.sh` with the fix**.
 
 "Observed" results are the functional emulator's: its default follows the
 Bluespec by construction, `--manual` follows the page. **No deck here has been
@@ -27,25 +32,25 @@ cited lines.
 
 | # | case | decided by | verdict |
 |---|---|---|---|
-| 1 | KR/KMGR leave AH on when the accumulator is low | page AND IBM's F202G7 | fix the model |
-| 2 | PSH with an N and an XFN operand, in ADD and COMPARE | page | fix the model |
-| 3 | an underflowed product is normalized | page, twice | fix the model |
-| 4 | the D/(N) remainder is normalized one place at most | page and its Figure 30 | fix the model |
-| 5 | a protected TRANSMIT source; DF in SWAP | page | fix the model |
-| 6 | a protected level of LVE | page | fix the model |
-| 7 | DF at a progressive index's refill | page, twice | fix the model |
-| 8 | the next instruction protected (IF masked on) | page | fix the model |
-| 9 | an uninstalled operand of index, R/RCZ, BB, T | page | fix the model |
+| 1 | KR/KMGR leave AH on when the accumulator is low | page AND IBM's F202G7 | **fixed 2026-12-25** |
+| 2 | PSH with an N and an XFN operand, in ADD and COMPARE | page | **fixed 2026-12-25** |
+| 3 | an underflowed product is normalized | page, twice | **fixed 2026-12-25** |
+| 4 | the D/(N) remainder is normalized one place at most | page and its Figure 30 | **fixed 2026-12-25** |
+| 5 | a protected TRANSMIT source; DF in SWAP | page | **fixed 2026-12-25** |
+| 6 | a protected level of LVE | page | **fixed 2026-12-25** |
+| 7 | DF at a progressive index's refill | page, twice | **fixed 2026-12-25** |
+| 8 | the next instruction protected (IF masked on) | page | **fixed 2026-12-25** |
+| 9 | an uninstalled operand of index, R/RCZ, BB, T | page | **fixed 2026-12-25** |
 | 10 | normalized single-precision sum, high 48 bits zero | page, against one remark in C22-6578 | the text is clear; the witnesses are not |
-| 11 | LC from a dropped 49th remainder bit, normalized D/ | the pages disagree with each other | OPEN |
-| 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | fix the model |
-| 13 | SRT of a number whose exponent is minus zero | IBM's random root test; no page says | fix the model |
+| 11 | LC from a dropped 49th remainder bit, normalized D/ | p.101 and Figure 30, against p.99 (the owner's choice) | **fixed 2026-12-25** |
+| 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | **fixed 2026-12-25** |
+| 13 | SRT of a number whose exponent is minus zero | IBM's random root test; no page says | **fixed 2026-12-25** |
 
 The command lines are run from `stretch/emu`; on the model, replace
 `./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
 octal 4300, and so on; each deck's header says what each one is.
 
-## 1. COMPARE FOR RANGE and the AH indicator
+## 1. COMPARE FOR RANGE and the AH indicator -- FIXED
 
 **Page.** p.91: "Accumulator Equal (AE). This indicator is set to one if the
 accumulator operand is low when compared with the addressed operand", AL "is
@@ -73,7 +78,7 @@ low. The model writes it either way. After a COMPARE that left AH on, AE is
 already off, so no ordinary program can tell; the page's wording favours
 leaving it alone, and no deck here pins that.
 
-## 2. PREPARATORY SHIFT GREATER THAN 48 with an XFN operand
+## 2. PREPARATORY SHIFT GREATER THAN 48 with an XFN operand -- FIXED
 
 **Page.** p.87, ADD: "When both operands are values in the N range and the
 algebraic difference of the exponents is greater than 48, **or if one operand
@@ -102,7 +107,7 @@ default: W4300, W4301, W4304, W4306 are 0. With `--manual` W4304 is still 0:
 **the emulator's `--manual` does not have the COMPARE half of this case**
 (`exec.rs`, the `K | KMG | KR | KMGR` arm).
 
-## 3. A product whose exponent sum underflows
+## 3. A product whose exponent sum underflows -- FIXED
 
 **Page.** p.92, MULTIPLY: "With underflow, when EF of 1 and ES of 1 are part
 of the result exponent, normalization of the result fraction, if specified, is
@@ -124,7 +129,7 @@ runs never raise the emulator's note).
 
 Observed by default: W4300 and W4302 are 9678000000000000 (exponent -1203).
 
-## 4. The remainder of a normalized DIVIDE DOUBLE
+## 4. The remainder of a normalized DIVIDE DOUBLE -- FIXED
 
 **Page.** p.99: "In normalized operation, the entire remainder is normalized".
 p.100: "When normalized operation is specified, the remainder is normalized
@@ -148,7 +153,7 @@ comment asks for. A zero remainder is not normalized (F217WA4), as now.
 
 Observed by default: W4301, W4304, W4312 unnormalized, W4313 (RU) 0.
 
-## 5. Address monitoring of TRANSMIT's source and of SWAP
+## 5. Address monitoring of TRANSMIT's source and of SWAP -- FIXED
 
 **Page.** p.33, items 4 and 5 of "Address monitoring for Data Fetch": "All
 addresses encountered during the SWAP operation" and "Each address from which
@@ -171,7 +176,7 @@ a T or SWAP.
 
 Observed by default: all four words are moved, no DF; the SWAP gives DS alone.
 
-## 6. Address monitoring of LVE's levels
+## 6. Address monitoring of LVE's levels -- FIXED
 
 **Page.** p.32, item 2 for Data Fetch: "The effective address at each level of
 the LOAD VALUE EFFECTIVE operation with the exception of the final effective
@@ -189,7 +194,7 @@ still not modelled"; the chain is followed in mkEBox's resume().
 
 W4300-W4303 are this case. Observed by default: X1 is loaded, no DF.
 
-## 7. DF, masked on, at a progressive index's refill
+## 7. DF, masked on, at a progressive index's refill -- FIXED
 
 **Page.** p.22: "if an exception condition is detected during the index
 modification portion of the operation, only this portion will be suppressed,
@@ -207,7 +212,7 @@ index is refilled. (V+ICR, CBR, R and RCZ do ask `dfSuppresses`.)
 The deck is case 6's; W4304-W4306 are this case. Observed by default: W4306 is
 the refilled index word.
 
-## 8. The next instruction is in protected storage
+## 8. The next instruction is in protected storage -- FIXED
 
 **Page.** p.32: "When an address alarm is caused by the location of the
 instruction which is to be executed next, indicator IF is turned on. If the
@@ -231,7 +236,7 @@ part that runs off the end of storage passes either way: the void word reads as
 zero, a `BE,0`, which is AD by itself. So the AD half has no deck that
 discriminates.
 
-## 9. An operand past the end of storage
+## 9. An operand past the end of storage -- FIXED
 
 **Page.** p.21: "When an effective word address is obtained which does not
 correspond to a core storage location that is physically available in a
@@ -272,7 +277,7 @@ raises the emulator's note for the case, and those now cover F200-F219 whole
 (PDF pp.8-174). The routines after them (the PAU gates and adder tests, pp.180-223)
 are not transcribed and might still hold one.
 
-## 11. LC and the 49th bit of a normalized remainder -- OPEN
+## 11. LC and the 49th bit of a normalized remainder -- FIXED
 
 Found while reading for case 4. p.99: "**In either case**, the remainder
 exponent and fraction are stored ... If the low-order 49th bit dropped in
@@ -283,9 +288,10 @@ Figure 30 example 1 marks L on the unnormalized remainder (-2.101) and not on
 the normalized one (-2.101), the same bit being lost. So two places say
 unnormalized only and one can be read as both. The model (`remDropped` in
 `fpDiv`) turns LC on for both, and its comment says that no block pins it.
-No deck was written; p.101 and the figure are the more specific.
+The owner chose p.101 and the figure, the more specific, on 2026-12-25.
+`decks/fp_div_double_lost_bit.strap`, L3 and L4.
 
-## 12. ADD TO MEMORY with two operands of the same flagged exponent
+## 12. ADD TO MEMORY with two operands of the same flagged exponent -- FIXED
 
 **Page.** p.87, ADD: "If the operands have both exponents in the XFP range or
 both in the XFN range, the result is the operand in the same range having the
@@ -311,7 +317,7 @@ Observed, default and `--manual`: stops at SERS from A9. With the tie given to
 the accumulator when `accIsB`, in a copy of the emulator, it reaches PASS and
 all 123 sections of the sweep that match `fp_` still pass.
 
-## 13. STORE ROOT of a number whose exponent is minus zero
+## 13. STORE ROOT of a number whose exponent is minus zero -- FIXED
 
 **Page.** None says it. p.95: "The exponent is divided by two." p.83 says that
 a floating-point operation leaves a minus zero exponent *in the accumulator*

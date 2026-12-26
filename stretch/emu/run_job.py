@@ -207,8 +207,23 @@ def strap_cards(path):
         p2 = compile_cards(deck_cards(src))
     except (StrapError, AssemblerError) as e:
         bad(f"{path}: {e}")
-    if p2.msg.items or p2.punch.unwritten:
-        bad(f"{path}: {p2.punch.unwritten or p2.msg.items[:5]}")
+    if p2.punch.unwritten:
+        bad(f"{path}: {p2.punch.unwritten}")
+    # N28-1081 page 7: with undefined or multiply defined symbols or contagious
+    # errors (COMREC 7.41), or serious messages (7.42), STRAP sets the reject
+    # bit of a COMPILGO, and "MCP will reject the GO portion of the job".  STRAP
+    # runs on the host here, so the host does; the words are ours, no page
+    # prints IBM's.  Any other message is printed and the job runs, unless the
+    # host could not assemble the statement (its `fatal`).
+    text = [f"message {n}: {t}" for n, t, _unit, _fatal in p2.msg.items]
+    bits = p2.comrec_errors()
+    if 41 in bits:
+        text.append("symbols in error: " + ", ".join(
+            f"{n} ({k})" for k, v in p2.lists.items() if k != "unused" for n, _ in v))
+    if bits & {41, 42} or any(m[3] for m in p2.msg.items):
+        bad(f"{path}: GO rejected, " + "; ".join(text))
+    for t in text:
+        print(f"HOST     STRAP II {t}")
     out = []
     for (how, c), cols in zip(p2.punch.deck(), p2.punch.deck_images()):
         out.append(text_card(c.rstrip()) if how == "text" else pack(cols))
