@@ -81,6 +81,17 @@ the line at once (`src/machine.rs` `console_typed`). `ref/pimm/fep.py`
 and `demo.py` are unchanged. With `--det` there are no threads, and a
 background job still holds the console.
 
+Merged with rows 10 and 33 (windows, 2026-12-26): the getl that ends a
+run must be the one in the window typed into (`demo.py` sets
+`Fep.typed_into` to windows.py's choice, `%window` or the last window
+typed into; `pe_native.py` `console_state`). A getl in another window,
+such as the inspector's that `monitor_and_fork` opens while the
+Listener's goal runs, lets the run go on to quiet as before, so the
+window does not take the typing from the Listener mid-goal. With any
+getl ending the run, `shell_check.py` case `windows` failed 3 of 3
+(table in its header); `back`, `killstop`, `profint`, `sf` pass either
+way.
+
 Two things that look like faults are PIMOS's (HELD):
 - a background job's output to the shell's window waits until the job is
   brought to the foreground (e-shell.tex 71);

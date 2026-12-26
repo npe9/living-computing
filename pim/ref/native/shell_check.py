@@ -303,6 +303,14 @@ Rows 10 and 33 (2026-12-25; docs/shell_probe_2026-12-25_rows10-33/, wmt.kl1):
            windows 26 checks, winmsg '[3 set] before' and 'after', unit 2.
   noclose  a closed window stays the one typed into: windows 1 (the
            Listener's answer labelled as another window's).
+  pe_native.py (after row 3 (b), 2026-12-26, the merge of rows 47 and
+  2-3-7-8 onto rows 10/33):
+  anygetl  a getl held in ANY window ends the GO (console_state without
+           dev.typed_into, as the rows 2-3-7-8 branch had it): windows
+           FAIL, '[9 INSPECTOR: 1 f _] aq:1 f B == [a,b|A] ?' and
+           '[now in window 9 INSPECTOR: 1 f _]' (the inspector's window
+           taken as the one typed into while the Listener's goal still
+           runs; 3 of 3 runs); back, killstop, profint, sf PASS.
 
 Row 47 (2026-12-26; docs/shell_probe_2026-12-26_row47/), the performance
 meters.  Their samples are read from the FEP's packets on stderr

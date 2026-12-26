@@ -223,8 +223,19 @@ def console_state(dev):
     """put after the answer to a FEP command under demo.py --shell
     (src/device.rs CONSOLE): ' WAITS', PIMOS has a getl held (a console
     wants its next line) and none is typed; ' TYPED', the next scripted
-    event is a line for it; '' otherwise"""
-    if 'getl' not in dev.held.values():
+    event is a line for it; '' otherwise.  The console is the window
+    typed into when demo.py names it (dev.typed_into, windows.py's
+    choice): a getl held in another window, such as a program's or the
+    inspector's while the Listener's goal still runs, does not end the
+    GO, which runs on to quiet as before row 3 (b), so that window
+    becomes the one typed into only when nothing else is going on
+    (shell_check.py case windows)"""
+    into = getattr(dev, 'typed_into', None)
+    w = into() if into is not None else None
+    if w is not None and w in dev.windows:
+        if dev.held.get(w) != 'getl':
+            return ''
+    elif 'getl' not in dev.held.values():
         return ''
     if not dev.script:
         return ' WAITS'
