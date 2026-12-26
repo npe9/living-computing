@@ -1,0 +1,56 @@
+<wait Shell>> 120>
+compile
+!package work
+klicshim
+bg
+!exit
+<wait Total 300>
+<wait Shell>> 60>
+work::bg:lp &
+<sleep 1>
+cn
+<wait Number 30>
+status
+<wait running 30>
+stop 2
+<sleep 1>
+status
+<wait stopped 30>
+back 2
+<sleep 1>
+status
+<wait running 30>
+fore 2
+<sleep 2>
+<^C>
+<wait Shell>> 30>
+<sleep 1>
+status
+<wait stopped 30>
+kill 2
+<wait was aborted 30>
+set node = 1
+<wait node is 1 30>
+work::bg:lp &
+<sleep 1>
+set node = 0
+<wait node is 0 30>
+listener
+<wait [1] 60>
+X = ok1.
+<wait ok1 30>
+exit.
+<wait Shell>> 30>
+kill 4
+<wait was aborted 30>
+work::bg:slow(15000000, a) &
+<sleep 13>
+cn
+<wait Number 30>
+fore 6
+<wait done(a, 2>
+status
+<sleep 1>
+cn
+<wait Number 30>
+quit

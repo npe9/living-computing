@@ -339,6 +339,42 @@ meters.  Their samples are read from the FEP's packets on stderr
   nocopy   the caller's record installed, not a copy: NOT caught (PIMOS's
            records are fresh and reached only through Next).
 
+Rows 2, 3, 7 and 8, what 2026-12-23 left open (2026-12-26;
+docs/shell_probe_2026-12-26_rows2-3-7-8/, whose README has the sources):
+  noderep  row 2's hang: 60 Listener lines with @node goals under --det
+           --quota 4, PE_NATIVE_SEED=3 (the seeded round-robin), so the
+           schedule is the same every run; then X = done1.
+  killstop row 3 (a): a stopped job's `kill N` aborts it with no second
+           Control-C; status lists nothing after it; cn answers.
+  back     row 3 (b), bg.kl1: `work::bg:lp &` gives the prompt back; cn
+           and status answer beside it; stop, back, fore, Control-C and
+           kill act on it; a loop on node 1 beside the Listener; a count
+           that ends while nothing is typed, its output held until
+           `fore` (HELD, e-shell.tex 71).
+  sf       row 7, where.kl1 and bg.kl1: the fork spy (sf., sf(Goals),
+           `sf` and `sf 1` at the tracer), a spied goal below goals not
+           spied.
+  profint  row 8: Control-C and `a`, once each, on profile(loop) and on
+           a profiled loop on node 1, print the profile.
+  Injections, OBSERVED (2026-12-26, N = 4, checkpoint
+  pimos36-slim-c05ec9cb; each in a private copy of the crate or of the
+  tree, only the case named run):
+  no_prio  PE_NATIVE_INJECT=no_prio (no PIM/m priorities, row 9): noderep
+           FAIL (15 lines answer, then the prompt [17] and no line more:
+           the hang; the answers after it missing); killstop FAIL from 'stopped work::
+           where: lp' on; profint FAIL at every check but one (the first
+           'reductions' is in demo.py's own help text).
+  noleave  threads.rs leave_check never leaves for the console: back FAIL
+           from the first 'Number of node' on.
+  notyped  machine.rs console_typed never asks the FEP: back FAIL, the
+           same checks.
+  nopump   pe_native.py go_done never starts the pump: back FAIL at
+           'done(a,15000000)' and the check after it only.
+  nospy    trace.rs spy_match never matches: sf FAIL from '<1> where:
+           count/ 2 -->' on (all but {SpyFork} and the first X answer).
+  nospyq   trace.rs spy_enqueue enqueues a plain goal: sf FAIL at the
+           second 'mid/ 2' and its c(1,0, only.
+
 --script FILE NAME drives one more session from a script file (same
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
 docs/shell_probe_2026-12-23_rows3-4/run.sh and
@@ -379,6 +415,13 @@ CASE_ARGS.update(CASE_ARGS_1552)
 # row 47 (2026-12-26); the FEP's packets on stderr, the meter's samples among them
 CASE_FILE['prdev'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_row47', 'pptest.kl1')
 CASE_ENV = {k: {'PIMNATIVE_FEPLOG': '1'} for k in ('rmon', 'amon', 'pmon')}
+# rows 2, 3, 7, 8 (2026-12-26)
+R2378 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_rows2-3-7-8')
+CASE_FILE.update(back=os.path.join(R2378, 'bg.kl1'), profint=PROFTEST)
+# noderep: the seeded round-robin (src/pe.rs System::run), turns of 1..4
+# goal switches
+CASE_ARGS.update(noderep=['--det', '--quota', '4'], sf=['--file', os.path.join(R2378, 'bg.kl1')])
+CASE_ENV['noderep'] = {'PE_NATIVE_SEED': '3'}
 
 COMPILE_WHERE = ['compile', '!package work', 'klicshim', 'where', '!exit',
                  '<wait COMPILE> 300>']
@@ -848,6 +891,121 @@ CASES = {
         'X = ok1.', '<wait ok1 60>',
         'exit.', '<wait Shell>> 60>', 'cn', '<wait Number 60>', 'quit'],
         ['R =[[{0,', 'stop normal', 'normal(end_of_data)', 'X = ok1', 'Number of node']),
+
+    # rows 2, 3, 7, 8, the open items of 2026-12-23 (2026-12-26)
+    # row 2: the Listener's lines with @node goals, 60 of them, on a
+    # seeded deterministic schedule (CASE_ENV, CASE_ARGS): the hang that
+    # came once in 40 runs on threads comes there every time without
+    # PIM/m's priorities
+    'noderep': (COMPILE_WHERE + [
+        'listener', '<wait [1] 60>',
+        'default_package(work).', '<wait [2] 60>'] + [
+        'atom_table:get_atom_name(abc, S)@node(3).',
+        'where:show@node(3).',
+        'cn:go@node(2).'] * 20 + [
+        'X = done1.', '<wait done1 60>',
+        'exit.', '<wait Shell>> 60>', 'quit'],
+        ['S = normal("abc")', '[{0,', 'Current node   = 2'] * 20 + ['X = done1']),
+    # row 3 (a): `kill N` of a stopped job, no second Control-C
+    'killstop': (COMPILE_WHERE + [
+        'work::where:lp', '<sleep 3>',
+        '<^C>', '<wait Shell>> 60>', '<sleep 1>',
+        'status', '<wait stopped 30>',
+        '<kill-stopped>', '<wait was aborted 30>',
+        'status', '<sleep 1>',
+        'cn', '<wait Number 30>',
+        'quit'],
+        ['stopped work:: where: lp', 'was aborted', '!stopped', 'Number of node']),
+    # row 3 (b): jobs in the background (every command is a job: the
+    # compile 1, lp 2, cn 3, lp on node 1 4, the Listener 5, slow 6)
+    'back': (['<wait Shell>> 120>',
+              'compile', '!package work', 'klicshim', 'bg', '!exit', '<wait Total 300>', '<wait Shell>> 60>',
+              # the prompt comes back while job 2 loops; stop, back
+              'work::bg:lp &', '<sleep 1>',
+              'cn', '<wait Number 30>',
+              'status', '<wait running 30>',
+              'stop 2', '<sleep 1>',
+              'status', '<wait stopped 30>',
+              'back 2', '<sleep 1>',
+              'status', '<wait running 30>',
+              # fore, and the attention key puts it back, stopped
+              'fore 2', '<sleep 2>',
+              '<^C>', '<wait Shell>> 30>', '<sleep 1>',
+              'status', '<wait stopped 30>',
+              'kill 2', '<wait was aborted 30>',
+              # a loop on node 1, the Listener beside it on node 0
+              'set node = 1', '<wait node is 1 30>',
+              'work::bg:lp &', '<sleep 1>',
+              'set node = 0', '<wait node is 0 30>',
+              'listener', '<wait [1] 60>',
+              'X = ok1.', '<wait ok1 30>',
+              'exit.', '<wait Shell>> 30>',
+              'kill 4', '<wait was aborted 30>',
+              # a job that ends its count while nothing is typed, its
+              # output held until `fore` (HELD, e-shell.tex 71)
+              'work::bg:slow(15000000, a) &', '<sleep 13>',
+              'cn', '<wait Number 30>',
+              'fore 6', '<wait done(a, 2>',
+              'status', '<sleep 1>',
+              'cn', '<wait Number 30>',
+              'quit'],
+             ['"work:: bg" Loaded',
+              'Number of node', '2 --> running work:: bg: lp', '2 --> stopped', '2 --> running', '2 --> stopped',
+              'Job 2 was aborted',
+              'The value of node is 0', 'X = ok1', 'Job 4 was aborted',
+              '!done(', 'Number of node', 'done(a,15000000)', '!running', 'Number of node']),
+    # row 7: fork spy (e-listener.tex 3418-3442, 4925-4970): the mode,
+    # sf(Goals), and at the tracer `sf` (all the child goals) and `sf 1`
+    # (the first only: wait_c, the second, stays traced)
+    'sf': (['<wait Shell>> 120>',
+            'compile', '!package work', 'klicshim', 'where', 'bg', '!exit', '<wait "work:: bg" Loaded 60>',
+        'listener', '<wait [1] 60>',
+        'default_package(work).', '<wait [2] 60>',
+        'spy(where, c, *).', '<wait Spypoint 30>',
+        'sf.', '<wait {SpyFork} 30>',
+        'where:count(1, X).', '<wait ? 30>',
+        '', '<sleep 1>', '', '<sleep 1>', '', '<wait X = 30>',
+        'notrace.', '<wait [6] 30>',
+        'sf( where:count(1, Y) ).', '<wait ? 30>',
+        'n', '<wait Y = 30>',
+        'trace( where:count(1, Z) ).', '<wait wait_c(D,B,Z)? 30>',
+        'sf', '<wait ? 30>',
+        '', '<sleep 1>', '', '<sleep 1>', '<wait Z = 30>',
+        'trace( where:count(1, W) ).', '<wait wait_c(D,B,W)? 30>',
+        'sf 1', '<wait ? 30>',
+        '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>', '', '<wait W = 30>',
+        # a spied goal two calls down, through a goal not spied
+        'spy(bg, c, *).', '<wait bg:c/ 30>',
+        'sf( bg:top(1, V) ).', '<wait ? 30>',
+        '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>', '', '<sleep 1>',
+        '', '<sleep 1>', '', '<wait V = 30>',
+        'X = ok1.', '<wait ok1 30>',
+        'exit.', '<wait Shell>> 30>', 'quit'],
+        ['{SpyFork}',
+         '<1> where: count/ 2 -->',
+         '@0@4096       count/ 2',
+         '+ * (1)  c(1,0,B)?',
+         'where: c(1,0,B)',
+         'X ={0,1}',
+         '<1> where: count/ 2 -->', '+ * (1)  c(1,0,B)?', '!where: c(', 'Y ={0,1}',
+         'wait_c(D,B,Z)?', 'where: c(1,0,D)', '!where: wait_c(', 'Z ={0,1}',
+         'wait_c(D,B,W)?', 'where: c(1,0,D)', 'where: wait_c(1,0,W)', 'W ={0,1}',
+         '<1> bg: top/ 2 -->', 'mid/ 2', '+ * (1)  c(1,0,', 'mid/ 2', '+ * (1)  c(1,0,', 'V ={1,1}',
+         'X = ok1']),
+    # row 8: e-listener.tex Example 6, Control-C and `a` once each on a
+    # profiled loop, here and on node 1
+    'profint': (compile_listener('proftest') + [
+        'profile(proftest:loop).', '<sleep 3>',
+        '<^C>', '<wait Interruption 60>', 'a',
+        '<wait reductions 30>', '<wait [3] 30>',
+        'X = after1.', '<wait after1 30>',
+        'profile(proftest:farloop).', '<sleep 3>',
+        '<^C>', '<wait Interruption 60>', 'a',
+        '<wait reductions 30>', '<wait [5] 30>',
+        'X = after2.', '<wait after2 30>',
+        'exit.', '<wait Shell>> 30>', 'quit'],
+        ['?? Interruption', 'Attention accepted', '1: proftest: loop', 'reductions', 'X = after1',
+         '?? Interruption', 'Attention accepted', '2: proftest: farloop', 'reductions', 'X = after2']),
 }
 # checks on a session's whole output and stderr: f(out, err, n), what failed
 CASE_CHECK = {'rmon': meter.check_meter('rmonitor', 100, 110),
@@ -928,6 +1086,7 @@ def drive(name, n, out_dir, verbose, where=None):
     env = dict(os.environ)
     env.update(CASE_ENV.get(name, {}))
     env.setdefault('M5_CACHE', os.path.expanduser('~/pim-checkpoints/slim.pkl'))
+    env.update(CASE_ENV.get(name, {}))
     cmd = [sys.executable, '-u', os.path.join(HERE, 'demo.py'), 'none', '--shell',
            '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)] + CASE_ARGS.get(name, [])
     t0 = time.time()
