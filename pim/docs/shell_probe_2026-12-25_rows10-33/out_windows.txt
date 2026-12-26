@@ -1,0 +1,142 @@
+   0.1s home file wmt.kl1 (3298 bytes) from <repo>/pim/docs/shell_probe_2026-12-25_rows10-33/wmt.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+PIMOS opens windows (the Listener has one): what you type goes to the one
+last named by `[now in window N]`; another window's text comes as
+`[N title]` lines.  %window lists the windows, %window 3 shows window 3
+and types into it, %window 0 ends that.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+PE00 console> PIMOS V 3.600 20-May-93
+PE00 console> LOCAL  LOGIN SERVICE STARTS ***
+PE00 console> (  INTo) 00 00000000
+PE00 console> CANNOT MAKE A TCPIP LOGIN SERVICE!!
+PE00 console> (  INTo) 00 00000000
+Shell>> ** KL1 Compiler **
+COMPILE> Package : work
+!WARNING! not included in the working packages : work
+COMPILE> Compile File : PSI::>sys>user>pmpsi>wmt.kl1.1
+[wmt.kl1@0] Compile Module : wmt
+=>  :- module wmt .
+Compile Succeeded : wmt
+
+"work:: wmt" Loaded
+Compilation(s) Succeeded
+COMPILE> Shell>> 
+[2 out: opened, 47 x 14 at (224,224)]
+[2 out] % wmt.kl1 (OURS, 2026-12-25): rows 10 and 33 of
+[2 out] % docs/native_full_support.md, windows and the window messages of
+[2 out] % e-ioctrl.tex 413-580, for ref/native/shell_check.py cases windows and
+[2 out] % winmsg.  Compiled as work::wmt.
+[2 out] :- module wmt.
+[2 out] :- with_macro pimos.
+[2 out] :- public set/1, asks/1, mouse/1, buf/1, two/1, late/1, talk/1, bad/1.
+[2 out: closed]
+Shell>> 
+[3 KL1 Listener: opened, 47 x 14 at (248,248)]
+[3 KL1 Listener] *** KL1 LISTENER (V 3.600 20-May-93) ***
+[3 KL1 Listener] DEFAULT PACKAGE   : pimos
+[3 KL1 Listener] CURRENT DIRECTORY : >sys>user>pmpsi
+[3 KL1 Listener] 
+[now in window 3 KL1 Listener]
+[1] 
+[2] 
+[4 left: opened, 20 x 3 at (0,0)]
+[5 right: opened, 20 x 3 at (0,0)]
+[4 left] one
+[5 right] two
+[4 left] three
+[5 right] four
+[5 right: closed]
+[4 left: closed]
+ R =[normal,normal]
+
+[3] 
+[6 b1: opened, 12 x 2 at (0,0)]
+[6 b1: text buffer shared]
+[7 b2: opened, 12 x 2 at (0,0)]
+[7 b2: text buffer shared]
+[7 b2: shown]
+[now in window 7 b2]
+[6 b1] in shared
+  [1 PIMOS CONSOLE] 47 x 14 at (200,200), shown
+  [3 KL1 Listener] 47 x 14 at (248,248), shown
+  [6 b1] 12 x 2 at (0,0), off the screen
+  [7 b2] 12 x 2 at (0,0), shown, waits for a line
++- 7 b2 -----+
+|in shared   |
+|            |
++------------+
+    [what you type goes to window 7 b2; %window 0 ends that]
+[7 b2: closed]
+[6 b1: closed]
+[now in window 3 KL1 Listener]
+ R =[normal,normal]
+
+[4]     [what you type goes to the first window that waits]
+[8 talk: opened, 30 x 4 at (5,6)]
+[now in window 8 talk]
+name? hello Ann
+[8 talk: closed]
+[now in window 3 KL1 Listener]
+ R =["Ann
+",normal]
+
+[5] >monitor:1 s started
+aq:1 s C == [a,b|B] ? aq:1 s D == [] ? >monitor:1 s terminated
+ S =[a,b]
+
+[6] 
+[9 INSPECTOR: 1 f _: opened, 40 x 10 at (392,392)]
+[9 INSPECTOR: 1 f _] >monitor:1 f started
+[9 INSPECTOR: 1 f _: beep]
+ S =[a,b]
+
+[9 INSPECTOR: 1 f _] aq:1 f B == [a,b|A] ? 
+[7] +- 9 INSPECTOR: 1 f _ -------------------+
+|>monitor:1 f started                    |
+|aq:1 f B == [a,b|A] ?                   |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
++----------------------------------------+
+    [what you type goes to window 9 INSPECTOR: 1 f _; %window 0 ends that]
+[now in window 9 INSPECTOR: 1 f _]
+[9 INSPECTOR: 1 f _: beep]
+aq:1 f C == [] ?     [what you type goes to the first window that waits]
+[now in window 3 KL1 Listener]
+ X = done
+
+[8] 
+[9 INSPECTOR: 1 f _: closed]
+[3 KL1 Listener: closed]
+[now in window 1 PIMOS CONSOLE]
+Shell>> 
