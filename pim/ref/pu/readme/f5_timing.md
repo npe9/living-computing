@@ -82,6 +82,9 @@ placement estimate, seeds 1-4 (mean). ns / µinstr = cycles / mean Fmax.
 | 091af5ee | pipeline 3: the eop word takes S's set-up | 2.087 | 56,835 | 12,136 | 118 | 31.6 / 28 | 42.8 / 27 | 34.2 / 30 | 10.33, 9.66, 8.83, 10.11 (9.73) | 8.96, 8.12, 8.32, 8.33 (8.43) | 214 | 248 |
 | F1 (below) | step 3 with the take decided without E's ALU result | 2.087 (the whole boot equal to the cycle) | 58,801 | 12,137 | 118 | 27.2 / 20 | 36.2 / 22 | 26.5 / 25 | 9.38, 10.05, 9.34, 9.52 (9.57) | 10.46, 11.29, 11.49, 11.59 (11.21) | 218 | 186 |
 | adee8b46 | the CU's Harvard step on F1: the I-cache beside the D-cache (`f5_cu.md` "Harvard"; stand-in's I port on its own copy) | 2.041 | 58,357 | 12,156 | 118 | 28.8 / 27 | 35.9 / 22 | 27.3 / 24 | 10.36, 10.54, 10.71, 10.36 (10.49) | 11.62, 11.56, 11.05, 11.74 (11.49) | 195 | 178 |
+| P1 + P3 (below) | step 3 + F1 + Harvard, rule 21 (b) from the eop word's fields, the end's pc the cycle after | 2.041 (every count equal to Harvard's) | 55,886 | 12,232 | 118 | 30.0 / 24 | 41.5 / 26 | 24.9 / 24 | 10.45, 9.90, 10.04, 10.38 (10.19) | 11.89, 11.10, 12.05, 11.67 (11.68); seeds 5-8: 11.19, 11.85, 12.41, 12.22 (8 seeds 11.80) | 200 | 175 (8 seeds 173) |
+| chain dropped (measure only) | the same tree with the eop chain dropped (`offerS`'s guard `False`: step 2's boundary on F1 + Harvard) | 2.132 (scaled by the plain runs) | 52,156 (no stops) | - | 118 | - | - | 24.5 / 23 | - | 12.31, 13.11, 11.51, 11.71 (12.16); seeds 5-8: 13.12, 12.07, 11.80, 12.21 (8 seeds 12.23) | - | 175 (8 seeds 174) |
+| end kept (measure only) | no chain (doE's offer test `&&& False`), but the run still ends in the eop word's cycle (`endNow` with P3) | 2.055 (scaled) | - | - | 118 | - | - | - | - | 10.66, 10.09, 10.64, 10.57 (10.49) | - | 196 |
 
 (DP16KD: the WCS 112-114, the decode entries 2, stags 2, anext 1. The
 real PIM/m: one microinstruction in 65 ns.)
@@ -226,7 +229,8 @@ the PIM/m plausibly did it in one cycle.
   (+25%), 186 ns a microinstruction against step 2's 167. In the default
   build F1 is noise (9.57 against 9.73). What is left is #13 (b), #17 and
   #18; P1-P3 below are the candidates.
-- **Owner decision.** Either keep step 3 and do P1 and P3 (each changes
+- **Owner decision** (taken 2026-12-26 by the rule below: kept, with P1
+  and P3; see "P1 and P3 (2026-12-26): the decision"). Either keep step 3 and do P1 and P3 (each changes
   more than one rule; their gain is not measured), or drop the eop chain
   and go back to step 2's 2.169 cycles: in both views step 2 already gives
   the shorter time a microinstruction (211 against 214 ns abc9, 167 against
@@ -319,6 +323,92 @@ port reads its own copy of the test memory and `srvI` fires in the cycle
   real CU's two compares are not in this fit; `f5_cu.md` "The same-cycle
   paths" gives the structural reading (one queue mux level less on each
   side, the times precomputed from registers).
+
+## P1 and P3 (2026-12-26): the decision
+
+The owner's plan ("Owner decision" above): try P1 and P3 and keep the eop
+chain if the no-stops Fmax comes within 10% of step 2's (13.00 MHz, so
+11.70 MHz or more), else drop it; either way the result must have the best
+time a microinstruction of the options measured.
+
+**P1: rule 21 (b) from flags** (`bsv/PimKl1Pu.bsv` `fieldWrites`, doE).
+The eop word's own writes are no longer taken from `commit`'s register
+writes (`res.regw`, after decode and the word scopes) and its memory write
+from `q.memw` (the address phase 2 forms). Instead:
+- the registers it may write, from its fields and registers only: DSTF
+  (with WRBF: R(d) or R(10 | EM1); without: A[rfar] and R06, R(10 | EM1),
+  A[op / x / y / z] from IR, R(d)), MCF 10 / 20 / 30 (R03, R02, R01), the
+  S1 / S2 '++ rfar' step (R06): ANDed with S's watch (`wA`, `wR`);
+- the cell, from CCF (10-17 by MAR1 / MAR2, 1b by MAR2) and MAR as it is (a
+  register) against the watch's cells and the bundle's two.
+INFERENCE: these are the A stage's interlock flags of thesis p. 127 (a flag
+per RF entry, set through the instruction's LKF field, CITED) for the eop
+word's own cycle; the earlier words' writes were already flags (`track`, the
+cycle after, row 16). OURS: a superset where a word scope picks between two
+names (SEL_D_LOW_R_WORDS, SPECIAL_DST_WORDS, MCF_30_SR_WORDS,
+ECR_WRITE_WORDS, TIMER_HIGH_WORDS: both readings count), so an offer the old
+test refused stays refused.
+
+**P3: the end's pc the cycle after** (`bsv/PimKl1MachineTb.bsv` `endNow`,
+`pcB`). An eop word that takes no offer leaves R04 as it wrote it, whether
+it wrote it, and pc + 1 (from pc, a register) in registers (`endR04`,
+`endWr4`, `endPc1`); the next pc (`routine_check.held_npc`) is formed from
+them the cycle after by `pcB`, which every reader of pc at the boundary
+uses, and E's start (`startE`) folds it into pc, so in a run pc is the
+register again (`offerS` reads pc). The count and the npc event test only
+R04's kind (`pv('h26, pc + 1)` is a KVal too, so the old test was the kind
+test). INFERENCE: the A stage takes R04 the cycle after the eop (thesis p.
+127: PC has no interlock flag). No cycle moves: the boundary waits for S at
+least that cycle (fetchGo needs S done), and pcB is a mux of registers.
+
+**What they cost: no cycle.** The counted whole boot (`run_pu_machine.sh
+--counted --check`, private checkpoint set): PASS at all 229 checkpoints
+and the stop, 200,226,415 instructions, 1,094,520,003 microinstructions,
+2,233,873,504 Bluesim cycles (2.041 a microinstruction), and every count of
+the run equal to master's to the unit (master's own `--check` run on the
+same day gives the same line; `f5_machine.PIPE5_SEEN`): 17,119,113 eop words
+took S's set-up, 13,038,198 another next address, 10,635,213 a write R / S
+read. So the superset refuses no offer the old test took, and P3 moves no
+cycle, as designed. The bounded check's two stretches equal their pins
+(`CU_BOUNDED` unchanged). The options below were compared in plain
+`--counted` runs (no `--check`, so no stop at the checkpoints), which give
+a slightly different cycle count for the same code: P1 + P3 2,234,915,068,
+the chain dropped 2,334,030,920, no chain with the end kept 2,250,624,044
+(MASTER_NOCHECK); the table uses those ratios.
+
+**Depth** (no stops): 27.3 / 24 -> 24.9 / 24. The deepest paths are E's
+own word (E -> E, E -> F, F -> E, 24.8-24.9), as in the no-chain build
+(24.5); E -> R / S 23.9, E -> bench 23.8. A first P3 (pcB read by `offerS`
+in the run, and pc + 1 formed at the boundary) put pcB in front of the
+boundary's whole logic: bench (pc) -> CU 26.0, the deepest path; folding at
+E's start and registering pc + 1 removed it (bench -> CU 24.5). abc9 28.8 ->
+30.0, abc 35.9 -> 41.5 (the stop cone sets those builds; within the mapping
+noise seen before, `Verdict`).
+
+**The options, no stops** (ns a microinstruction = cycles / mean Fmax; four
+seeds as the rule asks, and eight for the two close ones):
+
+| Option | Cycles / µinstr | Fmax, seeds 1-4 | ns | Fmax, seeds 1-8 | ns |
+|---|---|---|---|---|---|
+| step 2, 5ce79a0c (before F1 and Harvard: not an option on this tree) | 2.169 | 13.00 | 167 | - | - |
+| master 35c2291f (= adee8b46's netlist: master changed no PU file) | 2.041 | 11.49 | 178 | - | - |
+| **P1 + P3 (kept)** | **2.041** | **11.68** | **175** | **11.80** | **173** |
+| chain dropped (`offerS` off) | 2.132 | 12.16 | 175 | 12.23 | 174 |
+| no chain, end in the eop cycle | 2.055 | 10.49 | 196 | - | - |
+
+**Decision: keep step 3 with P1 and P3.** P1 + P3 has the best time a
+microinstruction of the options measured on this tree (175 ns against the
+dropped chain's 175.4 at four seeds; 173 against 174 at eight). Against the
+10% gate it is on the line: 11.68 MHz at four seeds, 0.02 MHz under 11.70;
+11.80 at eight, over it. The two clauses of the rule do not disagree at
+eight seeds; at four they part by 0.2%, inside the 5-10% seed noise, and the
+binding clause (the best ns) picks P1 + P3. The gap to the chain-dropped
+machine (4% in Fmax, the same ns) is the cost of the chain's own muxes
+(`doChain`'s load over E's registers, `ch` into F's address); step 2's 13.00
+was measured before F1 and the Harvard step, and its 167 ns is not on offer
+here: the same boundary on this tree gives 174-175 ns. The third option
+(no chain, the end kept in the eop cycle) is the slowest: its depth is not
+reported (one build), its Fmax 10.5 MHz.
 
 ## Reproduce
 

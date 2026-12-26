@@ -584,6 +584,15 @@ def pu_lines():
                     ' R and S not hidden %d; cycles serving I and D together %d, both missing %d'
                     % (p4['date'], p4['bluesim'], p4['bluesim'] / cs['words'], p4['e_cycles'], p4['read_stall'],
                        p4['queue_stall'], p4['d_wait'], p4['rs'], p4['dual'], p4['both_miss']))
+    p5 = getattr(FM, 'PIPE5_SEEN', None)
+    if p5:
+        out[-1] += ('; since %s F5 timing\'s P1 and P3 (f5_timing.md "P1 and P3": the eop word\'s own writes'
+                    ' from its fields, the end\'s pc the cycle after; the eop chain kept by the owner\'s rule),'
+                    ' equal at every checkpoint and the stop, %d Bluesim cycles (%.3f a microinstruction): E %d'
+                    ' (read stalls %d, queue %d), D waits %d, R and S not hidden %d; eop words that took S\'s'
+                    ' set-up %d of %d'
+                    % (p5['date'], p5['bluesim'], p5['bluesim'] / cs['words'], p5['e_cycles'], p5['read_stall'],
+                       p5['queue_stall'], p5['d_wait'], p5['rs'], p5['chain'], p5['runs']))
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
          len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
          len(F4.INJECT))

@@ -86,6 +86,14 @@ PIPE4_SEEN = dict(date='2026-12-25', i_hit=504031670, i_miss=8242036, stall=5088
                   bluesim=2233873504, e_cycles=1405047810, read_stall=275233418, queue_stall=35294389,
                   d_wait=382796466, rs=446029228, chain=17119113, runs=200226415, dual=52332772,
                   both_miss=63664, i_mem_wait=7919834, d_mem_wait=3900779)
+# F5 timing's P1 and P3 (readme/f5_timing.md "P1 and P3": rule 21 (b) from the eop word's
+# fields, the end's pc the cycle after), counted run --check 2026-12-26: every count equal to
+# PIPE4_SEEN's (the two changes move no cycle)
+PIPE5_SEEN = dict(date='2026-12-26', i_hit=504031670, i_miss=8242036, stall=508885438, waited=467078519,
+                  bluesim=2233873504, e_cycles=1405047810, read_stall=275233418, queue_stall=35294389,
+                  d_wait=382796466, rs=446029228, chain=17119113, runs=200226415, dual=52332772,
+                  both_miss=63664, i_mem_wait=7919834, d_mem_wait=3900779, npc=13038198,
+                  own_write=10635213)
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
