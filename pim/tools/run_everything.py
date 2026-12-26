@@ -358,28 +358,19 @@ def build():
                   'once each (the manual prints XX: no oracle)')
             nxt = 'hypothesis Save and the debug inference mode not driven: psi/readme/knov.md'
         if name == 'utter':
-            # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py); re-run 2026-12-10
-            cls = 'PARTIAL'
-            st = ('the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.2 on kl0 with the stand-ins; the first '
-                  'turn runs to its utterances (RUNS-NO-ORACLE: no printed dialogue) and into the surface '
-                  'generator fts2/5, then stops in the held fts##estimate @274: vector_element index 0 of 0 '
-                  '(EST2.esp sort_est_vector/2 on an empty estimate vector; the held knowledge_evaluater '
-                  'compares an unbound variable, the less by TM-388 p.67, so only the root is evaluated)')
-            st += ('; opt-in OURS --route repair (owner decision (b), 2026-12-10: knowledge_evaluater '
-                   'recompiled from its held source with Eval passed on) writes the generator\'s input for '
-                   'four nodes, passes KL0 row blt e5 (F6 sixth milestone) and fts##estimate @359\'s blt f4 '
-                   'on two floats (F6 seventh milestone: f4 compares as blt 66), qxt\'s first_location / '
-                   'set_location_element (F6 eighth milestone: blt 39, 2d rows, kl0.Loc) and writes the '
-                   'turn\'s qxt terms (m_content / m_gen); with font:kanji_28.font entered for kanji_16\'s '
-                   'file (OURS-SUBSTITUTE, 2026-12-11) sancho_driver\'s window is made and sancho2\'s '
-                   'generator runs; with kl0 reading a pool\'s 0c00 code reference as one cell '
-                   '(2026-12-12) its constants agree with sancho5.esp; with blt 6a '
-                   'search_string_difference/3 (F6 tenth milestone, decision F6-11, its sign INFERENCE) the '
-                   'generator writes the turn\'s three sentences in pmacs window 6 (RUNS-NO-ORACLE); the '
-                   'next turn\'s double click (USAGE 4.3) stops at the window stand-ins\' save memory, full '
-                   '(bitmap_display save/7 refuses word 66,930: a stand-in FINDING)')
-            nxt = ('the window stand-ins\' lay/1 to save_under\'s rule, then the next turn\'s menu item; '
-                   'F6-11\'s sign from the held schSTdf words run (psi/readme/utter.md)')
+            # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py); re-run 2026-12-10; done bar 2026-12-26
+            cls = 'DONE'
+            st = ('the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.4 on kl0 with the stand-ins. Held route '
+                  '(default): the first turn to its utterances, then the held fts##estimate @274 '
+                  'vector_element index 0 of 0 (the held knowledge_evaluater\'s slip; the held program\'s '
+                  'own exception). OURS --route repair (owner decision (b), 2026-12-10: knowledge_evaluater '
+                  'recompiled from its held source with Eval passed on): the generator writes the first '
+                  'turn\'s three sentences (F6 rows e5, f4, 39, 2d, 6a; kanji_28 OURS-SUBSTITUTE), the second '
+                  'turn (USAGE 4.3) gives an empty utterance list, and USAGE 4.4\'s halt (2026-12-26) writes '
+                  '`halt system !!` / `return debugger`; the debugger prints `> Success !!` (RUNS-NO-ORACLE: '
+                  'USAGE prints no dialogue)')
+            nxt = ('USAGE 2\'s Package menu and 3\'s trace menu not driven (the debugger stand-in has no '
+                   'menu); F6-11\'s sign from the held schSTdf words run (psi/readme/utter.md)')
         if name == 'disc':
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
             cls = 'PARTIAL'

@@ -228,17 +228,41 @@ class RepairRoute(unittest.TestCase):
         # create/7 save only the part that holds other windows
         # (save_memory.esp save_under_laid/7, TM-225 p10): the menu opens
         # (menu_ll_2), それで is chosen (item_2), RETURN (turn_2), and
-        # every process waits for the next input
+        # every process waits for the next input.
+        # 2026-12-26: USAGE 4.4 "Quiting the System" follows (menu_3, halt,
+        # turn_3; test_repair_halt); every process waits after it too, the
+        # debugger's listener at its prompt
         stop, r = session('repair')
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['stages'][-4:], ['menu_2', 'menu_ll_2', 'item_2', 'turn_2'])
+        self.assertEqual(r['stages'][-7:], ['menu_2', 'menu_ll_2', 'item_2', 'turn_2',
+                                            'menu_3', 'halt', 'turn_3'])
         # the generated text (window 6): three sentences, 85 characters
         # (OBSERVED 2026-12-12); the rival sign (kl0.SSD_SIGN_SWAPPED)
         # writes the second sentence's verb in the plain form, 83
         w6 = r['pmacs'][6]
         self.assertEqual((w6.count('\n'), len(w6)), (3, 85))
         self.assertTrue(all(ln.endswith('.') for ln in w6.split('\n')[:3]), w6.encode('unicode_escape'))
+
+    def test_repair_halt(self):
+        # USAGE 4.4 (2026-12-26): a double click in the dialogue window
+        # (menu_3; the window is still selected after turn_2, so one
+        # double click opens the editor's menu), "halt" (its eighth row),
+        # RETURN.  The held tour package's tt_top_level (PTF/tour.ptf,
+        # HELD object code) answers `halt system !!` / `return debugger`
+        # in the dialogue window, :start(#tt_top_level) succeeds, and the
+        # debugger prints its `> Success !!` and a new prompt: the
+        # documented session's end (RUNS-NO-ORACLE, USAGE prints no
+        # screen).  OBSERVED 2026-12-26.
+        stop, r = session('repair')
+        d = dialogue(r)
+        tail = [ln.strip() for ln in d.split('\n') if ln.strip()][-7:]
+        self.assertEqual(ascii_lines('\n'.join(tail)),
+                         ['>>###.', '[bel(system,###)]', 'utterances=', '[]',
+                          '>>halt.', 'halt system !!', 'return debugger'])
+        out = standard_output(r)
+        self.assertTrue(out.rstrip().endswith('> Success !!:-'), out[-80:].encode('unicode_escape'))
+        self.assertEqual(out.count('Success !!'), 1)
 
     def test_repair_sancho(self):
         # since 2026-12-11 font:kanji_28.font is kanji_16's file entered
@@ -311,10 +335,12 @@ class RepairRoute(unittest.TestCase):
         # the turn ends: the next prompt `>>` follows it.  Since the window
         # clean-up milestone (2026-12-13) the next turn runs too (USAGE
         # 4.3: the menu's それで, RETURN): the belief and an empty
-        # utterance list, then the next prompt (OBSERVED; RUNS-NO-ORACLE)
+        # utterance list, then the next prompt (OBSERVED; RUNS-NO-ORACLE);
+        # and since 2026-12-26 USAGE 4.4's halt (test_repair_halt)
         stop, r = session('repair')
         self.assertEqual(dialogue(r), dialogue(session()[1]) + '>>'
-                         + 'それで.\n[bel(system,それで)]\nutterances=\n[]\n\n>>')
+                         + 'それで.\n[bel(system,それで)]\nutterances=\n[]\n\n>>'
+                         + 'halt.\nhalt system !!\nreturn debugger\n')
         ls = ascii_lines(standard_output(r))
         tail = ls[:-1] if ls[-1] == '' else ls
         i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')

@@ -20,6 +20,25 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
+**Done bar reached on the repair route (2026-12-26): RUNS-NO-ORACLE to
+USAGE's last step.** `python3 -I psi/utter.py run --route repair` runs
+USAGE 1-4.4: the first turn (current_goal_and_plan; the generator's three
+sentences), the second (それで: `[bel(system,それで)]`, `utterances=`
+`[]`), then USAGE 4.4 "Quiting the System": a double click in the
+dialogue window opens the editor's menu, `halt` (its eighth row) and
+RETURN. The held tt_top_level (PTF/tour.ptf, held object code) writes
+`halt system !!` and `return debugger`, `:start(#tt_top_level)` succeeds
+and the debugger prints `> Success !!` and its prompt (screens
+`utter_10_menu_3.png` to `utter_12_turn_3.png`; pinned by
+`RepairRoute.test_repair_halt`). USAGE prints no screen, so nothing is
+compared. Not done as USAGE words them: step 2 (the debugger's
+Package menu, then "tour"; the debugger stand-in has no menu, the class
+is found by name, OURS) and step 3's trace menu ("select NO"; it did not
+appear on our run, so nothing was chosen). The held route (default)
+still ends at the held code's own exception below; its done bar is that
+exception, since the slip is in held code.
+
+Before (2026-12-13):
 **RUNS-NO-ORACLE through the first turn's utterance selection and into
 the surface generator; then it stops in the held fts##estimate on an
 empty input, with the cause in the held code.** That is the default
@@ -498,8 +517,13 @@ Stand-ins (`psi/standin/`, each method labelled):
   menu (選択メニュー) open over the dialogue window after the double
   click, the item それで chosen, and the turn: `>>それで.`,
   `[bel(system,それで)]`, `utterances=`, `[]`, the next `>>`.
+- `utter_10_menu_3.png` to `utter_12_turn_3.png` (2026-12-26): USAGE
+  4.4, the editor's menu after one double click (the dialogue window is
+  still selected), `>>halt.` chosen, and after RETURN `halt system !!`,
+  `return debugger` (the debugger's `> Success !!` is in its window,
+  under the dialogue window).
 
 ## Injections
 
 `python3 tools/inject_run.py tools/injections/utter.json`. The OBSERVED
-failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route; re-observed after the F6 e5 row, 2026-12-11: float_slot_zero and flash_missing now also fail the repair tests; re-observed after the F6 eighth milestone, 2026-12-11: no_standard_output's OLD text brought to the shell merge's debugger.esp `exec(D, Goal)`; output_end_unused, double_click_passed_over, accessor_writes_nothing and c7_const_other_swapped no longer fail test_repair_stop (the repair route now ends at the same situation-menu idle), float_slot_zero also fails test_repair_output, dynamic_fact_args_from_0 also test_repair_stop, unbound_greatest also test_dialogue; 18 of 18 still caught). Re-observed after the F6 tenth milestone (2026-12-12): ssd_sign_swapped added (test_repair_stop), unbound_greatest also fails test_repair_output; 21 of 21 caught.
+failed set of each injection is recorded there, under "expect": 18 of 18 caught (2026-12-10; three added 2026-12-09 with less_than and flash/1: unbound_least_off, unbound_greatest, flash_missing; repair_off added 2026-12-10 with the repair route; re-observed after the F6 e5 row, 2026-12-11: float_slot_zero and flash_missing now also fail the repair tests; re-observed after the F6 eighth milestone, 2026-12-11: no_standard_output's OLD text brought to the shell merge's debugger.esp `exec(D, Goal)`; output_end_unused, double_click_passed_over, accessor_writes_nothing and c7_const_other_swapped no longer fail test_repair_stop (the repair route now ends at the same situation-menu idle), float_slot_zero also fails test_repair_output, dynamic_fact_args_from_0 also test_repair_stop, unbound_greatest also test_dialogue; 18 of 18 still caught). Re-observed after the F6 tenth milestone (2026-12-12): ssd_sign_swapped added (test_repair_stop), unbound_greatest also fails test_repair_output; 21 of 21 caught. 2026-12-26: halt_row_missed added (the halt click on the menu's next row, exit), and no_standard_output's OLD brought to debugger.esp's present run/4 (F6-22 had moved `exec`); the table's results are in the json's expect lists.

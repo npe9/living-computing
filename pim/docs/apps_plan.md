@@ -395,7 +395,10 @@ source, on stand-in classes. Ordered:
    new stand-in classes and the methods on `psi/readme/knov.md`; test
    `psi/test_knov.py`. Census row now 2/4.
 5. The rest in the order of that generated line. Utter (No.48,
-   `psi/readme/utter.md`) and DISC (No.50, `psi/readme/disc.md`) run in
+   `psi/readme/utter.md`): done bar reached 2026-12-26 on the OURS
+   repair route (owner decision (b)): RUNS-NO-ORACLE through USAGE 4.4,
+   two turns and `halt`, the debugger's `> Success !!`; the held route
+   ends at the held code's own exception. DISC (No.50, `psi/readme/disc.md`) runs in
    part (2026-12-09; `docs/run_everything_plan.md` §1 has their class);
    the next is the first row of the line after them. GRAPE (No.29,
    `psi/readme/fuzclust.md`: the one-PSI party to the participant's
