@@ -30,13 +30,10 @@ timed machine is the Bluespec model; see "How long would it really have taken?".
 
 ## Set up, once
 
-The emulator is on a branch that is not merged yet, so check it out beside this
-repository. From the repository's top folder:
+From the repository's top folder:
 
     export STRETCH=$PWD/stretch
-    git fetch origin
-    git worktree add --detach ../stretch-emu origin/stretch-software-up
-    cd ../stretch-emu/stretch/emu
+    cd $STRETCH/emu
     cargo build --release
 
 Stay in that `emu` folder, in the same terminal, for the rest of the tutorial.
@@ -435,9 +432,3 @@ From `$STRETCH/tests`:
 - Run the shield on the timed model: that has not been tried.
 
 `docs/lessons_learned.md` says what is left and why it matters.
-
-## Tidy up
-
-    cd $STRETCH/.. && git worktree remove ../stretch-emu
-
-Git refuses if you have saved decks of your own there; move them out first.

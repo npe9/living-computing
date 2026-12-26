@@ -1,0 +1,422 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routines F201C, F201D and
+! F201E of the ADD test (docs/jb_af1c_floating-point.pdf, PDF pp.24-29),
+! octal 010765.40-011275.00, verbatim:
+!   F201C1-6   what an ADD leaves alone: $R, $SB 0-3 and 5-7, $L 60-63
+!   F201D1-21  the indicators of ADD: flags, MOP, RLZ RZ RGZ RN, LC, LS,
+!              PSH, and XPFP XPO XPH XPL XPU, each on and the others off
+!   F201E1-10  the sign of a zero sum with unequal exponents: "the modified
+!              sign of the fraction with greater exponent"
+! F201D15 has PSH off for an XFP operand with an N one, as printed p.87 says.
+! D18 and D19 add an N and an XFN operand, for which p.87 has PSH ON, but
+! test only the exponent range indicators: they do not decide that case
+! (docs/model_vs_manual.md 2).
+!
+! Framework: SSIP is not here, so its entries are stand-ins at the addresses
+! the printed code gives: SERS (1304) is the FAIL halt; SEN (1310) scratch;
+! SSW (1301) returns through the word SIC,SENO+.32 has just filled in, which
+! is what SSIP does with no sense switch set, so the routines run on into
+! one another as they do in the listing.  PASS is a halt at the first
+! half-word after the last routine.
+! Observed on the functional emulator, default and --manual: halts at PASS.
+! Not yet run on the Bluespec model.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     B, SENO+.32                 ! returns through SENO: SSIP's stand-in
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)1311.0
+SENO    DD(BU,32,8), 0              ! .32 is a branch SIC,SENO+.32 fills in
+        B, 0.0
+
+! -- constants (pools, PDF pp.176-179) --
+        SLC, (8)22005.0
+FPK0    DD(BU,64,8), (8)0000000000000000000000
+FPK1    DD(BU,64,8), (8)1777777777777777777777
+FPK2    DD(BU,64,8), (8)1777777777777777777760
+FPK3    DD(BU,64,8), (8)0000125252525252525240
+FPK4    DD(BU,64,8), (8)0000452525252525252520
+        SLC, (8)22014.0
+FPK7    DD(BU,64,8), (8)0001412525252525252520
+        SLC, (8)22017.0
+FPK10   DD(BU,64,8), (8)0002402525252525252520
+        SLC, (8)22027.0
+FPK18   DD(BU,64,8), (8)0003176525252525252520
+FPK19   DD(BU,64,8), (8)0000525252525252525240
+        SLC, (8)22032.0
+FPK21   DD(BU,64,8), (8)0031177777777777777767
+FPK22   DD(BU,64,8), (8)0000577777777777777760
+FPK23   DD(BU,64,8), (8)0000525252525252525250
+        SLC, (8)22036.0
+FPK25   DD(BU,64,8), (8)0001560000000000000000
+        SLC, (8)22040.0
+FPK27   DD(BU,64,8), (8)1777677777777777777760
+FPK28   DD(BU,64,8), (8)0200177777777777777760
+        SLC, (8)22157.0
+FK13    DD(BU,64,8), (8)0001037777777777777760
+        SLC, (8)22170.0
+FK22    DD(BU,64,8), (8)0400177777777777777760
+        SLC, (8)22173.0
+FK25    DD(BU,64,8), (8)1577777777777777777760
+        SLC, (8)22177.0
+FK29    DD(BU,64,8), (8)0001037777777777777770
+        SLC, (8)22205.0
+FK35    DD(BU,64,8), (8)1777400000000000000000
+FK36    DD(BU,64,8), (8)1000177777777777777760
+FK37    DD(BU,64,8), (8)0737577777777777777760
+FK38    DD(BU,64,8), (8)0777572525252525252520
+FK39    DD(BU,64,8), (8)0777625252525252525240
+        SLC, (8)22304.0
+FK99    DD(BU,64,8), (8)0000177777777777777700
+        SLC, (8)22311.0
+FK104   DD(BU,64,8), (8)0003640000000000000010
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)10765.40
+! F201C: unchanged registers (PDF p.24)
+SAP2B   BD, $+.32
+F201C1  Z, $R
+        L(U), FPK4
+        +(U), FPK19
+        CT0101(BU), FPK0            ! does $R remain unchanged
+        SIC, SEN
+            BRGZ, SERS
+F201C2  L(BU), FPK1
+        L(U), FPK4
+        +(U), FPK19
+        CT1010(BU), FPK1            ! does $R remain unchanged
+        SIC, SEN
+            BRGZ, SERS
+F201C3  Z, $SB
+        Z, $L
+        +(U), FPK21                 ! flag eq 7
+        CT0011(BU), $SB             ! do $SB 0-3, 5-7 remain the same
+        SIC, SEN
+            BRGZ, SERS
+F201C4  CM1111(BU), $SB             ! sign byte to ones
+        Z, $L
+        -(U), FPK3                  ! effective sign negative
+        CT1100(BU,8), $SB           ! do $SB 0-3, 5-7 remain the same
+        SIC, SEN
+            BRGZ, SERS
+F201C5  C1111(BU,64), FPK1, 64      ! ones to LACC
+        L(U), FPK3
+        +(U), FPK7
+        CT0110(BU,4), 8.60          ! do L 60-63 remain ones
+        SIC, SEN
+            BRGZ, SERS
+F201C6  Z, $L
+        +(U), FPK3
+        CT0011(BU,4), 8.60          ! do L 60-63 remain zeros
+        SIC, SEN
+            BRGZ, SERS
+        BD, $+1.0
+        B, SAP2B
+        SIC, SENO+.32
+        B, SSW
+! F201D: indicators (PDF pp.25-28)
+SAP2C   BD, $+.32
+F201D1  Z, $IND                     ! flag indicators on
+        Z, $L
+        +(U), FPK1                  ! flags = 7
+        SIC, SEN
+            BZTF, SERS
+        SIC, SEN
+            BZUF, SERS
+        SIC, SEN
+            BZVF, SERS
+F201D2  Z, $L                       ! turn off flags
+        BB1, $TF, $+1.
+        BB1, $UF, $+1.
+        BB1, $VF, $+1.
+        +(U), FPK2                  ! flags = 0
+        SIC, SEN
+            BTF, SERS
+        SIC, SEN
+            BUF, SERS
+        SIC, SEN
+            BVF, SERS
+F201D3  BB1, $MOP, $+1.0
+        Z, $L
+        +(U), FPK3
+        SIC, SEN
+            BMOP, SERS
+F201D4  Z, $L                       ! RLZ and RN on
+        BB1, $RGZ, $+1.
+        BB1, $RZ, $+1.
+        BRLZZ, $+1
+        BRNZ, $+1
+        +(U), FK104
+        SIC, SEN
+            BZRLZ, SERS
+        SIC, SEN
+            BZRN, SERS
+        SIC, SEN
+            BRGZ, SERS
+        SIC, SEN
+            BRZ, SERS
+F201D5  Z, $L                       ! RN and RZ on
+        BB1, 10.4, $+1.0
+        BB1, $RGZ, $+1.
+        BB1, $RLZ, $+1.
+        BRNZ, $+1
+        BRZZ, $+1
+        -(U), FPK0
+        SIC, SEN
+            BZRN, SERS
+        SIC, SEN
+            BZRZ, SERS
+        SIC, SEN
+            BRLZ, SERS
+        SIC, SEN
+            BRGZ, SERS
+F201D6  Z, $L                       ! RZ on
+        BB1, $RLZ, $+1.
+        BB1, $RN, $+1.
+        BB1, $RGZ, $+1.
+        BRZZ, $+1
+        BBZ, 10.4, $+1.0
+        +(U), FPK0
+        SIC, SEN
+            BZRZ, SERS
+        SIC, SEN
+            BRLZ, SERS
+        SIC, SEN
+            BRN, SERS
+        SIC, SEN
+            BRGZ, SERS
+F201D7  Z, $L                       ! RGZ on
+        BB1, $RLZ, $+1.
+        BB1, $RZ, $+1.
+        BB1, $RN, $+1.
+        BRGZZ, $+1
+        +(U), FPK28
+        SIC, SEN
+            BZRGZ, SERS
+        SIC, SEN
+            BRLZ, SERS
+        SIC, SEN
+            BRN, SERS
+        SIC, SEN
+            BRZ, SERS
+F201D8  BLCZ, $+1                   ! lost carry
+        L(U), FPK22                 ! all ones fraction
+        +(U), FPK22
+        SIC, SEN
+            BZLC, SERS
+F201D9  BLSZ, $+1                   ! LS off
+        L(U), FPK0                  ! both operands all zeros
+        +(U), FPK0
+        SIC, SEN
+            BLS, SERS
+F201D10 BLSZ, $+1                   ! LS on
+        L(U), FPK21
+        -(U), FPK21
+        SIC, SEN
+            BZLS, SERS
+F201D11 BLSZ, $+1
+        L(U), FPK21
+        +(U), FPK25
+        SIC, SEN
+            BZLS, SERS
+! the result contains a propagated exponent flag
+F201D12 BLSZ, $+1                   ! LS off
+        L(U), FK35                  ! exponent flag = 1
+        +(U), FPK28
+        CT0110(BU,60), FK35, 68     ! result fraction = 0
+        SIC, SEN
+            BRGZ, SERS
+        SIC, SEN
+            BLS, SERS
+F201D13 BPSHZ, $+1                  ! PSH on
+        L(U), FPK0                  ! exp = +0
+        +(U), FPK21                 ! exp = +50
+        SIC, SEN
+            BZPSH, SERS
+F201D14 BPSHZ, $+1                  ! PSH off
+        L(U), FPK10                 ! exp = 5
+        +(U), FPK18                 ! exp = 6
+        SIC, SEN
+            BPSH, SERS
+! the result has a propagated exponent flag
+F201D15 BPSHZ, $+1                  ! PSH off
+        L(U), FK36
+        +(U), FK37
+        SIC, SEN
+            BPSH, SERS
+F201D16 L(U), FK36                  ! XPFP on
+        Z, $IND
+        +(U), FK37
+        BB, 11.28, $+2.             ! XPFP must be on
+        SIC, SEN
+            B, SERS
+        BZB, 11.29, $+2.            ! and the others off
+        SIC, SEN
+            B, SERS
+        BZB, 11.30, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.31, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.32, $+2.
+        SIC, SEN
+            B, SERS
+F201D17 L(U), FK38                  ! exponent overflow on
+        Z, $IND
+        +(N), FK38                  ! normalization generates EF = 1
+        BB, 11.29, $+2.             ! XPO must be on
+        SIC, SEN
+            B, SERS
+        BZB, 11.28, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.30, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.31, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.32, $+2.
+        SIC, SEN
+            B, SERS
+F201D18 L(U), FK22                  ! exponent range high on
+        Z, $IND
+        +(U), FK25
+        BB, 11.30, $+2.             ! XPH must be on
+        SIC, SEN
+            B, SERS
+        BZB, 11.28, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.29, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.31, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.32, $+2.
+        SIC, SEN
+            B, SERS
+F201D19 L(U), FPK28                 ! exponent range low on
+        Z, $IND
+        +(U), FPK27
+        BB, 11.31, $+2.             ! XPL must be on
+        SIC, SEN
+            B, SERS
+        BZB, 11.28, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.29, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.30, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.32, $+2.
+        SIC, SEN
+            B, SERS
+F201D20 L(U), FK39                  ! exponent underflow on
+        Z, $IND
+        +(N), FK39
+        BB, 11.32, $+2.             ! XPU must be on
+        SIC, SEN
+            B, SERS
+        BZB, 11.28, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.29, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.30, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.31, $+2.
+        SIC, SEN
+            B, SERS
+F201D21 L(U), FK25                  ! exponent flag negative
+        Z, $IND
+        +(U), FPK27
+        BZB, 11.28, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.29, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.30, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.31, $+2.
+        SIC, SEN
+            B, SERS
+        BZB, 11.32, $+2.
+        SIC, SEN
+            B, SERS
+        BD, $+1.0
+        B, SAP2C
+        SIC, SENO+.32
+        B, SSW
+! F201E: sign of zero sum, "the modified sign of the fraction with the
+! greater exponent" (PDF p.29)
+SAP2D   BD, $+.32
+F201E1  L(U), FK99
+        -(U), FK13
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E2  L(U), FK99
+        -A(U), FK13
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E3  LN(U), FK99
+        +(U), FK13
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E4  LN(U), FK99
+        +A(U), FK13
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E5  L(U), FK99
+        +(U), FK29
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E6  L(U), FK99
+        -A(U), FK29
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E7  LN(U), FK99
+        +A(U), FK29
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E8  LN(U), FK99
+        -(U), FK29
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E9  L(U), FK29
+        +(U), FK99
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201E10 L(U), FPK23
+        +(U), FPK19
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+        BD, $+1.0
+        B, SAP2D
+        SIC, SENO+.32
+        B, SSW
+
+! -- PASS halt: the next address, 011275.40 --
+PASS    BEW, $
+
+        END, SAP2B

@@ -33,6 +33,21 @@
 !      decimal exponent counted down from there, so it always prints "-".
 !   F  [-]i.ddd rounded; a positive value below 1 prints 0.ddd but a
 !      negative one -.ddd (-.5953, 0.305; zero prints 0. under F7.0).
+!      The 0 goes when w has no column for it: Kolmogorov's F14.13 prints
+!      .2510053769633 beside its F14.12's 0.251005376963 (FORMAT 1020,
+!      since 2026-12-24).
+!   A MINUS ZERO PRINTS ITS SIGN, under E and F: NECKLACE's DULEAK
+!      -.000000E 00 (0 times a negative flow), and -.00000000E 00 /
+!      -.000000 where BI-CHI and Kolmogorov echo blank input fields
+!      (decks/fortran/ la3115_necklace, ad0663887_bichi, ad0665291_
+!      kolmogorov .output; since 2026-12-24).  Under I it does not
+!      (CHOSEN: no output shows one).
+!   sP (p.12, since 2026-12-24)  F: the value times 10**s.  E: s digits
+!      before the point, d after it, the exponent less s: NECKLACE's
+!      1P8E14.6 prints 9.000000E-03, and a zero still as .000000E 00.  A
+!      zero exponent's sign keeps the rule above.  A negative s under E is
+!      not defined by p.12 ("a positive scale factor may also be used with
+!      E-type conversion") and fails loud.
 !   I  [-]n, the value truncated (Q, an INTEGER, prints under I4; the
 !      routine takes any floating value, FORTRAN integers being
 !      unnormalized with exponent 38, C22-6751 p.24).
@@ -177,11 +192,8 @@ IOCE    LVI, $4, IOTXT
         ST(BU,8), 0($4)
         V+, $4, IOK8
         V+I, $8, 1
-IOCE1   LI(BU,8), 59                    !.
-        ST(BU,8), 0($4)
-        V+, $4, IOK8
-        V+I, $8, 1
-        LVI, $7, 0                      !|E|, half-words
+IOCE1   BB, IOSCN, IOERR                !-nP under E: p.12 defines only a
+        LVI, $7, 0                      !positive one.  $7 = |E|, half-words
         LI(BU,1), 0
         ST(BU,1), IOCBF
         BZB, IOA+0.11, IOCEA0           !binary exponent >= 0: |x| >= 1/2
@@ -212,6 +224,14 @@ IOCS3   /(N), IOP10($5)                 ![.1, 1)
         LV, $3, IOFD
         SV, $3, IOT1
         V+, $3, IOT1                    !d, in words
+        SV, $3, IODW
+        V-I, $3, 1.0
+        SV, $3, IOPTX                   !the point before digit d-1
+        LV, $3, IODW
+        V+, $3, IOSCM
+        V+, $3, IOSCM                   !d + s digits in all (p.12)
+        KVI, $3, 21.0
+        BZXL, IOERR
         *(N), IOP10($3)
         +(N), IOHLF                     !rounded
         K(N), IOP10($3)
@@ -223,17 +243,40 @@ IOCS3   /(N), IOP10($5)                 ![.1, 1)
         V+I, $7, 1
         B, IOCE4
 IOCE3   V-I, $7, 1
-IOCE4   LVI, $5, 1000.0
-        SV, $5, IOPTX                   !no point among the digits
-        CNOP
+IOCE4   CNOP
         LVI, $13, $+1.0
-        B, IODIGS                       !d digits
+        B, IODIGS                       !s digits, the point, d digits
+        LV, $3, IODW
+        KVI, $3, 0
+        BZXE, IOCE8
+        LI(BU,8), 59                    !d = 0: the point last
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+IOCE8   BZB, IOCBF, IOCE9               !the printed exponent, E - s:
+        V+, $7, IOSCM                   !E = -$7
+        LI(BU,1), 1
+        B, IOCE11
+IOCE9   LV, $5, IOSCM                   !E = $7: count s off
+IOCE12  KVI, $5, 0
+        BXE, IOCE13                     !E >= s: plus
+        KVI, $7, 0
+        BXE, IOCE10
+        V-I, $5, 1
+        V-I, $7, 1
+        B, IOCE12
+IOCE10  SV, $5, IOT1                    !s - E is left: minus
+        LV, $7, IOT1
+        LI(BU,1), 1
+        B, IOCE11
+IOCE13  LI(BU,1), 0
+IOCE11  ST(BU,1), IOESN
         LI(BU,8), 53                    !E
         ST(BU,8), 0($4)
         V+, $4, IOK8
         V+I, $8, 1
         LI(BU,8), 48                    !+
-        BZB, IOCBF, IOCE5
+        BZB, IOESN, IOCE5
         LI(BU,8), 32                    !-
 IOCE5   ST(BU,8), 0($4)
         V+, $4, IOK8
@@ -255,7 +298,14 @@ IOCE7   L(BU,8), IODCH($3)
         V+, $4, IOK8
         V+I, $8, 1
         B, IOCPUT
-IOCEZ   LI(BU,8), 59                    !zero: .000...E 00
+IOCEZ   L(BU,1), 0.60($6)               !zero: .000...E 00, a minus zero
+        KI(BU,1), 1                     !with its sign
+        BZAE, IOCEZ0
+        LI(BU,8), 32                    !-
+        ST(BU,8), 0($4)
+        V+, $4, IOK8
+        V+I, $8, 1
+IOCEZ0  LI(BU,8), 59
         ST(BU,8), 0($4)
         V+, $4, IOK8
         V+I, $8, 1
@@ -288,12 +338,9 @@ IOCF    LVI, $4, IOTXT
         LV, $6, IOITM
         LA(N), 0($6)
         ST(U), IOA
-        LI(BU,1), 0
-        ST(BU,1), IOCBF                 !the sign
-        BZB, IOA+0.12, IOCF1            !zero is positive
         L(BU,1), 0.60($6)
-        ST(BU,1), IOCBF
-IOCF1   BZB, IOCBF, IOCF2
+        ST(BU,1), IOCBF                 !the sign, a minus zero's too
+        BZB, IOCBF, IOCF2
         LI(BU,8), 32                    !-
         ST(BU,8), 0($4)
         V+, $4, IOK8
@@ -305,9 +352,19 @@ IOCF2   LV, $3, IOFD
         V-I, $3, 1.0
         SV, $3, IOPTX                   !the point before digit d-1
         LV, $3, IODW
+        LV, $5, IOSCM
+        V+, $5, IOSCM                   !s, in words
+        KVI, $5, 21.0
+        BZXL, IOERR
         L(N), IOA
         *(N), IOP10($3)
-        +(N), IOHLF                     !rounded
+        KVI, $5, 0
+        BXE, IOCF9
+        BB, IOSCN, IOCF8
+        *(N), IOP10($5)                 !times 10**s (p.12)
+        B, IOCF9
+IOCF8   /(N), IOP10($5)
+IOCF9   +(N), IOHLF                     !rounded
         LVI, $5, 0
 IOCF3   K(N), IOP10($5)                 !k digits
         BAL, IOCF4
@@ -319,6 +376,10 @@ IOCF4   KV, $5, IODW
         BXH, IOCF6                      !an integer part: k digits
         LV, $5, IODW                    !none: d digits, after 0 if positive
         BB, IOCBF, IOCF6
+        LV, $3, IOFD                    !and if w holds it: d + 2 columns
+        V+I, $3, 1
+        KV, $3, IOFW
+        BXE, IOCF6
         V+I, $5, 1.0
 IOCF6   SV, $5, IOT1
         LV, $3, IOT1

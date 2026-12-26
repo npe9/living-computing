@@ -35,10 +35,27 @@
 !     the decimal point is punched in the card, its position overrides".
 ! The value is the digit string M (exact, < 2**48) times 10**(exponent -
 ! places): M is multiplied by the positive part and divided by the
-! negative part, 10**16 at a time, each one 7030 floating operation
-! (truncating: Reference Manual, CHOSEN in the order).  An I field is M
+! negative part, 10**16 at a time, and THE RESULT IS ROUNDED TO THE NEAREST
+! WORD (since 2026-12-24: a DIVIDE DOUBLE's 49-bit quotient, then STORE
+! ROUNDED; before, each step truncated).  CHOSEN, with a printed oracle:
+! CHITRAN's bin edges.  With truncated input four of test 4's 40 printed
+! FREQUENCY cells came out wrong; with rounded input all 40 are as the 7030
+! printed them (check_fortran_iocs_bin.py; the plan's "CHITRAN test 4's
+! FREQ_DIFFER").  p.13's "no rounding" is said of the digits dropped, and
+! those past 14 are still dropped.  A step of 10**16 still truncates.  An I field is M
 ! made a FORTRAN integer, unnormalized with exponent 38 (C22-6751 p.24),
 ! by an unnormalized add of a zero with exponent 38.
+!   A BLANK E OR F FIELD: THE PRINTED RUNS DISAGREE ON ITS SIGN.  BI-CHI
+!     (NWL 1967, READ 166, 5E14.8) and Kolmogorov (NWL 1968, READ 150,
+!     5F14.6) echo blank fields as -.00000000E 00 and -.000000, minus
+!     zeros, where a punched 0 echoes .00000000E 00; NECKLACE (LASL,
+!     READ(ITP,2)TPWR, 6E12.7) echoes them as .000000E 00, and that same
+!     run prints -.000000E 00 elsewhere, so its zeros were plus.  p.13 says
+!     only "regarded as zeros".  So it is a switch, IOBLZ's first bit: 1,
+!     minus, the DEFAULT, for the DTIC decks' release (CHOSEN, as R3a's LVI
+!     is); 0, plus, for LASL's.  Why they differ is not known.
+!   A scale factor P with an E or F field on input fails loud: p.12 defines
+!     it by the printed number only, and no deck reads under one.
 !   A: w <= 8 characters stored from the left of the word and the rest
 ! blank; w > 8 skips w-8 and stores the last 8 (CHOSEN, as FORTRAN II).
 
@@ -221,6 +238,12 @@ IOVSX   LI(BU,1), 1
 IOVNE   L(BU,8), IOFC
         KI(BU,8), 57
         BAE, IOVI
+        L(BU,38), IOSCM
+        BZRZ, IOERR                     !a scale factor on input: not built
+        BB, IOSTD, IOVNF
+        L(BU,1), IOBLZ                  !a blank field: see IOBLZ
+        ST(BU,1), IOSGF
+IOVNF   NOP
         BB, IOPTF, IOVN2
         LV, $6, IOFD                    !no point: d places implied
         SV, $6, IOT1
@@ -239,7 +262,7 @@ IOVN5   KVI, $4, 16                     !times 10**($4)
         B, IOVN5
 IOVN6   SV, $4, IOT1
         V+, $4, IOT1
-        *(N), IOP10($4)
+        D*(N), IOP10($4)                !exact, in 96 bits
 IOVN7   KVI, $5, 16                     !over 10**($5)
         BXL, IOVN8
         /(N), IOP16
@@ -247,10 +270,13 @@ IOVN7   KVI, $5, 16                     !over 10**($5)
         B, IOVN7
 IOVN8   SV, $5, IOT1
         V+, $5, IOT1
-        /(N), IOP10($5)
+        D/(N), IOP10($5)                !a 49-bit quotient (Ref. Man. p.98)
+        LV, $6, IOITM
+        SRD(N), 0($6)                   !rounded to the nearest word
+        B, IOVSG
 IOVST   LV, $6, IOITM
         ST(U), 0($6)
-        BZB, IOSGF, IOCPX
+IOVSG   BZB, IOSGF, IOCPX
         LI(BU,1), 1
         ST(BU,1), 0.60($6)              !the sign
         B, IOCPX
@@ -268,6 +294,7 @@ IOVI    BB, IOPTF, IOERR                !I: no point, no exponent
         CNOP                            !the data on full words
 IOM     DD(BU,64), 0
 IOZER   DD(BU,64), 0
+IOBLZ   DD(BU,64,8), (8)1000000000000000000000   !bit 0: a blank E or F field's sign
 IOVFL   DD(BU,64), 0                    !the five flags, bits 0-4:
 IOSGF   SYN, IOVFL+0.0
 IOSTD  SYN, IOVFL+0.1

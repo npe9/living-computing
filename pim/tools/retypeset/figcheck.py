@@ -17,8 +17,9 @@ ink inside it) it
   1. renders the scan page and the matching output page at 600 dpi;
   2. finds the output's offset for that box (ink correlation, searched
      +-240 px at 600 dpi), so a figure placed a few points off still pairs;
-  3. reads both crops with the same engine (macOS Vision, language
-     correction off, DOC's language) and splits each reading into words,
+  3. reads both crops with the same engine (ocr_lib.engine(): macOS
+     Vision, language correction off, DOC's language; tesseract elsewhere
+     or with PIM_OCR_ENGINE=tesseract) and splits each reading into words,
      each word given its share of the line's box by character count;
   4. pairs every scan word with the output word whose centre is nearest,
      within one word height across and 0.6 of it down, and flags
@@ -28,7 +29,9 @@ ink inside it) it
 
 The scan's own misreadings give standing flags.  --write-baseline stores
 the current flags as DOC/figlabels_baseline.tsv once they have been read
-on the page image and accepted; later runs print every flag, mark those
+on the page image and accepted (under tesseract the file is
+DOC/figlabels_baseline.tesseract.tsv, so it does not clash with a Vision
+baseline); later runs print every flag, mark those
 not in the baseline NEW, and exit 1 only if there is a NEW one.  A DIFF
 or EXTRA flag is standing when the baseline holds the same OUTPUT word
 within 20 px (300 dpi) of the same place in the same box (Vision's
@@ -52,6 +55,7 @@ standing (the engine varied, the page did not).  The scan comparison
 is the review done once, when the baseline is accepted; after that
 every change to a label is caught exactly.
 """
+import concurrent.futures
 import json
 import os
 import re
@@ -69,11 +73,37 @@ K = DPI / 300.0
 
 
 def pgm(path):
-    o = subprocess.run(["magick", path, "-colorspace", "gray", "-depth", "8", "pgm:-"],
+    o = subprocess.run([ocr_lib.im_cmd(), path, "-colorspace", "gray", "-depth", "8", "pgm:-"],
                        capture_output=True, check=True).stdout
     parts = o.split(b"\n", 3)
     w, h = map(int, parts[1].split())
     return w, h, parts[3]
+
+
+def read(pngs, langs, single=False):
+    """{png: [row]} by ocr_lib.engine(), as rtcheck.py does: macOS Vision as
+    before; elsewhere tesseract, sparse text (psm 11) on a figure crop, one
+    line (psm 7) on a single word read again."""
+    if ocr_lib.engine() == "vision":
+        return ocr_lib.vision(pngs, langs)
+    lang = "+".join(dict.fromkeys({"en-US": "eng", "ja-JP": "jpn"}[x] for x in langs.split(",")))
+    have = subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True).stdout.split()
+    lang = "+".join(x for x in lang.split("+") if x in have)
+    def one(p):
+        try:
+            return ocr_lib.tesseract(p, lang, psm=7 if single else 11, gapsplit=1.25)
+        except RuntimeError:
+            if not single:          # a failed crop read is never an empty one
+                raise
+            return []               # a sliver (a rule read as a word): nothing to read
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 1) as ex:
+        return dict(zip(pngs, ex.map(one, pngs)))
+
+
+def baseline_name():
+    """One baseline per engine: the engines misread differently."""
+    e = ocr_lib.engine()
+    return "figlabels_baseline.tsv" if e == "vision" else "figlabels_baseline.%s.tsv" % e
 
 
 def render(pdf, page, out):
@@ -241,7 +271,7 @@ def main():
     out = os.path.join(d, cfg["output"])
     pmap = dict(p.split("=") for p in cfg.get("page_map", "").split(",") if p)
     lang = "ja-JP,en-US" if cfg.get("lang", "en") == "ja" else "en-US"
-    bl_path = os.path.join(d, "figlabels_baseline.tsv")
+    bl_path = os.path.join(d, baseline_name())
     baseline, snap = set(), []
     have_bl = os.path.exists(bl_path)
     if have_bl:
@@ -286,7 +316,7 @@ def main():
                 x, y = lx - dx, ly - dy          # into the scan's frame
                 if bx[0] <= x < bx[2] and bx[1] <= y < bx[3]:
                     layer.append((fb["name"], t, round(x / K), round(y / K)))
-        res = ocr_lib.vision([c[1] for c in crops] + [c[2] for c in crops], lang) if crops else {}
+        res = read([c[1] for c in crops] + [c[2] for c in crops], lang) if crops else {}
         per = []
         recheck = []
         for ci, (fb, sc, oc, w, h, dx, dy, bx) in enumerate(crops):
@@ -307,7 +337,7 @@ def main():
                     pair_.append(wc)
                 recheck.append((ci, fi, pair_[0], pair_[1]))
             per.append(flags)
-        rr = ocr_lib.vision([r[2] for r in recheck] + [r[3] for r in recheck], lang) if recheck else {}
+        rr = read([r[2] for r in recheck] + [r[3] for r in recheck], lang, single=True) if recheck else {}
 
         def text(png):
             return " ".join(r[3].strip() for r in sorted(rr[png], key=lambda r: r[1])).strip()

@@ -23,28 +23,24 @@ uncounted. Census as of 2026-12-02. Five decks, 2539 cards:
 | `la3115_necklace` | LA-3115-MS, NECKLACE NEK-4, LASL | 465 | main, PWR, QINTGL, RADMAS, CP |
 | `la3428_hotflo` | LA-3428-MS, HOTFLO, LASL | 494 | main, 5 SUBROUTINEs, GRAFCP |
 
-Not transcribed, with what is there recorded:
-- **AD0685715 IMSCAT** (MITRE 1968, 134 pp.) prints its FORTRAN IV
-  listing as Appendix II, PDF pp.73-101 (printed from p.65). It has about
-  20 subprograms behind `T SUBTYPE,FORTRAN,LMAP,LSTRAP` cards, plus
-  **STRAP subprograms** behind `SUBTYPE,STRAP`: PDF pp.86-89 and
-  p.93. Appendix III, from PDF p.103, is the sphere-cone-sphere
-  numerical example. Page map confirmed in the image (contact sheet of
-  PDF pp.72-104 at 30 dpi, 2026-12-03): p.73 is the Appendix II title
-  page, the listing runs pp.74-101, p.102 is a BLANK PAGE sheet and
-  p.103 the Appendix III title. The STRAP pages were only located at that
-  resolution; read them at 300 dpi or more before transcribing.
+**Added 2026-12-24, in `decks/dtic/`:** `ad0685715_imscat` (AD0685715, MITRE 1968,
+1200 cards, 14 FORTRAN units and 2 STRAP subprograms) and `ad0642369_has`
+(AD0642369, NWL 1966, 177 cards, 2 units). The tables below count the five decks
+above; `--census` prints the two as well. What the two add to the language used:
 
-  The page map comes from the OCR finding aid. These boundary pages
-  were confirmed in the page image (2026-12-02, 60 dpi):
-  - PDF 73 = printed 65, the Appendix II title page;
-  - PDF 86 = printed 78, `SUBTYPE,STRAP`, "A ROUTINE TO GET THE F1,G1
-    AND F2,G2 VECTORS", `ENTER,SVXRS`;
-  - PDF 93 = printed 85, `SUBTYPE,STRAP`, "A ROUTINE TO DUMP CORE";
-  - PDF 101 = printed 93, the last listing page, the FORTRAN routine
-    GENKR ending in END;
-  - PDF 103 = printed 95, the Appendix III title page.
-  The pages in between were not read.
+| item | deck | note |
+|---|---|---|
+| DOUBLE PRECISION, D exponents, DABS | IMSCAT | not in C22-6751 (p.20: three type statements) |
+| ATAN2 | IMSCAT | not in C22-6751; compiled here from a test function on ATAN |
+| STRAP subprograms in the job, sharing labelled COMMON | IMSCAT | C22-6751 App. C's form |
+| the end of the cards as the normal stop (READ past the last card, p.23) | IMSCAT | `GO TO 20` after the last case |
+| variable dimensions, `DIMENSION T(NIX,NIY)` with the sizes as arguments | HAS | C22-6751 p.34, Additions 5 |
+| STOP in a logical IF, a COMMON variable reused as a DO index | HAS | K, the number of targets, is spoiled by `DO 50 K` after its last use |
+| ERF | HAS | the error function, as FREQ a library routine not in C22-6751 |
+
+Both compile, run and print what their reports print: `decks/dtic/README.md`.
+
+Not transcribed, with what is there recorded:
 - **LA-3416** (LASL, 109 pp.) has these appendices:
   - Appendix G, PDF pp.71-72: "Listing of input cards and printed
     output" for the FITA example (Fig. 4).

@@ -17,19 +17,22 @@
 !
 ! Failure codes after the shell's 15, through QFAIL:
 !   16 MBSKL: no tag, or no MEGEN follows
-!   17 MBSKL: a continuation card in a skeleton (not done in this version)
-!   18 MBSKL: every end mark occurs in the text
+!   17 MBSKL: more than nine continuation cards in a skeleton (p.2)
+!   18 MBSKL: every end mark occurs in the text (a guard: there are 41 marks and
+!      40 characters)
 !   19 MOUTF or MOUTV: the wrong number of arguments (pp.7, 10)
 !   20 MOUTV: more than one M is N (p.10)
 !   21 a compare's characters are not one to eight (p.6)
-!   22 a count passes 99, or a skeleton passes 99 statements
+! and two of the shell's: 22, a count or a skeleton passes 999 (QNUMB), and 23, a
+! pointer is not QPT1-QPT5 (QPTCK).  A parameter number, or MMVPT's "positive
+! number" N (p.5), goes through MGETL, so a negative one is its error, 15.
 !
 !!OP MBGEN
          MBGEN
          MOUT,QPT1,SK
          MEXIT
 SK       MBSKL
-         SLC, 0.0
+         SLC, 1000.0
          DD(BU,64), 0
          SIC, $15
          B, QBGEN($2)
@@ -47,10 +50,15 @@ SK       MBSKL
          MEXIT
 SK       MBSKL
 !!SYNS
-         END, 0.0
+         END, 1001.0
          MEGEN
 !!OP MGETL
          MBGEN
+         SIC, $15
+         B, QPTCK($2)
+         , QPT1
+         , 4
+         MGETL,QPT1,5
          MOUT,QPT1,SK
          MEXIT
 SK       MBSKL
@@ -61,7 +69,16 @@ SK       MBSKL
          MEGEN
 !!OP MMVPT
          MBGEN
+         SIC, $15
+         B, QPTCK($2)
+         , QPT1
+         , 4
+         SIC, $15
+         B, QPTCK($2)
+         , QPT1
+         , 6
          MKPEQI,QPT1,5,QCN,ISQ
+         MGETL,QPT1,5
          MOUT,QPT1,SKN
          MEXIT
 ISQ      MOUT,QPT1,SKQ
@@ -81,52 +98,25 @@ SKQ      MBSKL
          MEGEN
 !!OP MOUT
          MBGEN
+         SIC, $15
+         B, QPTCK($2)
+         , QPT1
+         , 4
          L(BU,24), QCOUNT($2)
          -(BU,24), C4($1)
-         ST(BU,24), WK($1)
-         K(BU,24), C100($1)
-         BZAL, BIG($1)
-         LI(BU,8), (8)140
-         ST(BU,8), DT($1)
-DG1      L(BU,24), WK($1)
-         K(BU,24), C10($1)
-         BAL, DG2($1)
-         -(BU,24), C10($1)
-         ST(BU,24), WK($1)
-         L(BU,8), DT($1)
-         +(BU,8), C2B($1)
-         ST(BU,8), DT($1)
-         B, DG1($1)
-DG2      L(BU,8), WK+.16($1)
-         +(BU,8), WK+.16($1)
-         +(BU,8), C140($1)
-         ST(BU,8), SKH+32.32($1)
-         L(BU,8), DT($1)
-         ST(BU,8), SKH+32.24($1)
+         SIC, $15
+         B, QNUMB($2)
+         ST(BU,24), SKH+32.24($1)
          MOUTV,1,SKH,1,N,SKN,1
          MEXIT
-BIG      LI(BU,24), 22
-         B, QFAIL($2)
-         CNOP
-WK       DD(BU,24), 0
          CNOP
 C4       DD(BU,24), 4
-         CNOP
-C10      DD(BU,24), 10
-         CNOP
-C100     DD(BU,24), 100
-         CNOP
-DT       DD(BU,8), 0
-         CNOP
-C2B      DD(BU,8), 2
-         CNOP
-C140     DD(BU,8), (8)140
          CNOP
 SKH      MBSKL
 /2/      SIC, $15
          B, QOUT($2)
          , /4/
-         , 00
+         , 000
 SKN      MBSKL
          , /1/
          MEGEN
@@ -151,23 +141,9 @@ F1       L(BU,24), TOT($1)
 F2       L(BU,24), WK($1)
          K(BU,24), C16($1)
          BZAL, BAD($1)
-         LI(BU,8), (8)140
-         ST(BU,8), DT($1)
-DG1      L(BU,24), WK($1)
-         K(BU,24), C10($1)
-         BAL, DG2($1)
-         -(BU,24), C10($1)
-         ST(BU,24), WK($1)
-         L(BU,8), DT($1)
-         +(BU,8), C2B($1)
-         ST(BU,8), DT($1)
-         B, DG1($1)
-DG2      L(BU,8), WK+.16($1)
-         +(BU,8), WK+.16($1)
-         +(BU,8), C140($1)
-         ST(BU,8), SKH+22.32($1)
-         L(BU,8), DT($1)
-         ST(BU,8), SKH+22.24($1)
+         SIC, $15
+         B, QNUMB($2)
+         ST(BU,24), SKH+22.24($1)
          MOUTV,1,SKH,0,N,SKP,1
          MEXIT
 BAD      LI(BU,24), 19
@@ -183,20 +159,12 @@ C2       DD(BU,24), 2
          CNOP
 C3       DD(BU,24), 3
          CNOP
-C10      DD(BU,24), 10
-         CNOP
 C16      DD(BU,24), 16
-         CNOP
-DT       DD(BU,8), 0
-         CNOP
-C2B      DD(BU,8), 2
-         CNOP
-C140     DD(BU,8), (8)140
          CNOP
 SKH      MBSKL
 /2/      SIC, $15
          B, QOUTF($2)
-         , 00
+         , 000
 SKP      MBSKL
          , /1/
          MEGEN
@@ -221,25 +189,9 @@ V1       L(BU,24), TOT($1)
          B, V1($1)
 V2       L(BU,24), WK($1)
          ST(BU,24), NSET($1)
-         K(BU,24), C100($1)
-         BZAL, BIG($1)
-         LI(BU,8), (8)140
-         ST(BU,8), DT($1)
-DG1      L(BU,24), WK($1)
-         K(BU,24), C10($1)
-         BAL, DG2($1)
-         -(BU,24), C10($1)
-         ST(BU,24), WK($1)
-         L(BU,8), DT($1)
-         +(BU,8), C2B($1)
-         ST(BU,8), DT($1)
-         B, DG1($1)
-DG2      L(BU,8), WK+.16($1)
-         +(BU,8), WK+.16($1)
-         +(BU,8), C140($1)
-         ST(BU,8), SKH+22.32($1)
-         L(BU,8), DT($1)
-         ST(BU,8), SKH+22.24($1)
+         SIC, $15
+         B, QNUMB($2)
+         ST(BU,24), SKH+22.24($1)
          MOUT,QPT1,SKH
          MMVPT,QPT1,3,QPT2
 V3       L(BU,24), NSET($1)
@@ -263,8 +215,6 @@ BAD      LI(BU,24), 19
          B, QFAIL($2)
 TWON     LI(BU,24), 20
          B, QFAIL($2)
-BIG      LI(BU,24), 22
-         B, QFAIL($2)
          CNOP
 TOT      DD(BU,24), 0
          CNOP
@@ -278,20 +228,10 @@ C1       DD(BU,24), 1
          CNOP
 C3       DD(BU,24), 3
          CNOP
-C10      DD(BU,24), 10
-         CNOP
-C100     DD(BU,24), 100
-         CNOP
-DT       DD(BU,8), 0
-         CNOP
-C2B      DD(BU,8), 2
-         CNOP
-C140     DD(BU,8), (8)140
-         CNOP
 SKH      MBSKL
 /2/      SIC, $15
          B, QOUTV($2)
-         , 00
+         , 000
 SKS      MBSKL
          , /1/
          , /2/
@@ -303,6 +243,11 @@ SKN      MBSKL
          MEGEN
 !!OP MKPEQ MKPEQI MKPNEQ MKPNEQI MKCEQ MKCEQI MKCNEQ MKCNEQI
          MBGEN
+         SIC, $15
+         B, QPTCK($2)
+         , QPT1
+         , 4
+         MGETL,QPT1,5
          MKCEQI,QPT1,3,MKPE,H1
          MKCEQI,QPT1,3,MKPN,H2
          MKCEQI,QPT1,3,MKCE,H3
@@ -323,11 +268,9 @@ T        SIC, $15
          BXH, BAD($1)
          SC, $9, CW($1)
          L(BU,18), CW($1)
-         ST(BU,24), WK($1)
-         L(BU,8), WK+.16($1)
-         +(BU,8), WK+.16($1)
-         +(BU,8), C140($1)
-         ST(BU,8), SKT+22.32($1)
+         SIC, $15
+         B, QNUMB($2)
+         ST(BU,24), SKT+22.24($1)
 ! the characters, blank filled, as the hexadecimal of two half-words
          L(BU,64), ZERO($1)
          ST(BU,64), W8($1)
@@ -369,11 +312,7 @@ BAD      LI(BU,24), 21
 ZERO     DD(BU,64), 0
 W8       DD(BU,64), 0
 CW       DD(BU,64), 0
-WK       DD(BU,64), 0
 TMP      DD(BU,64), 0
-         CNOP
-C140     DD(BU,8), (8)140
-         CNOP
 TAB      (IQS*)DD(BU,128,8),0123456789ABCDEF*
          CNOP
 SK1      MBSKL
@@ -391,7 +330,7 @@ SK4      MBSKL
 SKT      MBSKL
          , /4/
          , /5/
-         , 00
+         , 000
          , /7/
          DD(BU,32), (16)00000000
          DD(BU,32), (16)00000000
@@ -411,6 +350,7 @@ SKT      MBSKL
          LX, $10, QINPT($2)
          LI(BU,24), 0
          ST(BU,24), NCT($1)
+         ST(BU,24), NCN($1)
 S1       KCI, $10, 0
          BXE, NOEND($1)
          SIC, CLLK($1)
@@ -427,29 +367,14 @@ S2       V+I, $10, 10.0
          C-I, $10, 1
          B, S1($1)
 S3       L(BU,24), NCT($1)
-         ST(BU,24), WK($1)
-         K(BU,24), C100($1)
-         BZAL, BIG($1)
-         LI(BU,8), (8)140
-         ST(BU,8), DT($1)
-DG1      L(BU,24), WK($1)
-         K(BU,24), C10($1)
-         BAL, DG2($1)
-         -(BU,24), C10($1)
-         ST(BU,24), WK($1)
-         L(BU,8), DT($1)
-         +(BU,8), C2B($1)
-         ST(BU,8), DT($1)
-         B, DG1($1)
-DG2      L(BU,8), WK+.16($1)
-         +(BU,8), WK+.16($1)
-         +(BU,8), C140($1)
-         ST(BU,8), SKA+13.48($1)
-         L(BU,8), DT($1)
-         ST(BU,8), SKA+13.40($1)
+         SIC, $15
+         B, QNUMB($2)
+         ST(BU,24), SKA+13.32($1)
          MOUT,QPT1,SKA
 ! now the text
          LX, $10, QINPT($2)
+         LI(BU,24), 0
+         ST(BU,24), NCN($1)
 E1       SIC, CLLK($1)
          B, CLASS($1)
          L(BU,8), CLS($1)
@@ -474,6 +399,8 @@ E9       SX, $10, QINPT($2)
          MEXIT
 ! ---- CLASS: the card at $10.  CLS 0 no statement, 1 a statement, 2 MBSKL or
 ! ---- MEGEN.  A comment card or a blank one is no statement, as in smac.py.
+! ---- A continuation card is a card of the skeleton (p.12, p.2), and NCN counts
+! ---- those in a row, at most nine; its columns 2-9 are not examined (p.1).
 CLASS    LI(BU,8), 0
          ST(BU,8), CLS($1)
          SV, $10, TMP2($1)
@@ -489,11 +416,18 @@ CL2      L(BU,8), 0($10)
          BAE, CL3($1)
          KI(BU,8), (8)44
          BZAE, CL9($1)
+         L(BU,24), NCN($1)
+         +(BU,24), C1($1)
+         ST(BU,24), NCN($1)
+         KI(BU,24), 10
+         BAL, CL4($1)
          LI(BU,24), 17
          B, QFAIL($2)
 CL3      L(BU,8), .8($10)
          KI(BU,8), (8)52
          BAE, CL9($1)
+         LI(BU,24), 0
+         ST(BU,24), NCN($1)
          L(BU,40), 1.8($10)
          K(BU,40), KMB($1)
          BAE, CL5($1)
@@ -523,7 +457,7 @@ P1       L(BU,8)(V+I), .8($9)
          CB, $9, P1($1)
          LVI, $9, MKS
          V+, $9, $X1
-         LCI, $9, 5
+         LCI, $9, 41
 P2       L(BU,8)(V+I), .8($9)
          ST(BU,8), CAND($1)
          LVI, $11, BUF+3.32
@@ -547,8 +481,6 @@ P4       CB, $9, P2($1)
          B, QFAIL($2)
 NOEND    LI(BU,24), 16
          B, QFAIL($2)
-BIG      LI(BU,24), 22
-         B, QFAIL($2)
          CNOP
 CLLK     DD(BU,64), 0
 PTLK     DD(BU,64), 0
@@ -558,13 +490,9 @@ ZERO     DD(BU,64), 0
          CNOP
 NCT      DD(BU,24), 0
          CNOP
-WK       DD(BU,24), 0
+NCN      DD(BU,24), 0
          CNOP
 C1       DD(BU,24), 1
-         CNOP
-C10      DD(BU,24), 10
-         CNOP
-C100     DD(BU,24), 100
          CNOP
 C320     DD(BU,24), 320
          CNOP
@@ -572,18 +500,15 @@ CLS      DD(BU,8), 0
          CNOP
 CAND     DD(BU,8), 0
          CNOP
-DT       DD(BU,8), 0
-         CNOP
-C2B      DD(BU,8), 2
-         CNOP
-C140     DD(BU,8), (8)140
-         CNOP
 KMB      (IQS*)DD(BU,40,8),MBSKL*
          CNOP
 KME      (IQS*)DD(BU,40,8),MEGEN*
          CNOP
-! the end marks, ?"&:= in IQS: every one of them cannot be in one literal
+! the end marks.  C28-6129 p.16 lets any card character serve but ) ' ; and
+! blank.  These are ?"&:= (in IQS), then the digits and the letters: 41, so one
+! of them is always missing from forty characters.
 MKS      DD(BU,40), (16)772b207523
+         (IQS*)DD(BU,288,8),0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ*
          CNOP
 BUF      (IQS*)DD(BU,320,8),         (IQS?)DD(BU,320,8),            *
          (IQS*)DD(BU,320,8),                            ?           *

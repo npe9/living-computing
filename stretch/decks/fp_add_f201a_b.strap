@@ -1,0 +1,569 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routines F201A and F201B of
+! the ADD test (docs/jb_af1c_floating-point.pdf, PDF pp.15-23), octal
+! 010326.40-010765.00, verbatim:
+!   F201A1-19   unnormalized sums of alternating patterns with exponents
+!               0 to 512 apart, either operand first: the fraction must be
+!               all ones and the exponent the larger
+!   F201A20-28  the flagged ranges: which operand is the result, and that
+!               the normalization modifier is ignored for XFP+XFP, XFP+N,
+!               XFP+XFN and XFN+XFN
+!   F201A29     N+XFN, normalized: the N operand comes back NORMALIZED
+!   F201A30     N+N, normalized
+!   F201B1-16   every combination of signs and the N and A modifiers, with
+!               either operand the larger
+!
+! Framework: SSIP is not here, so its entries are stand-ins at the addresses
+! the printed code gives: SERS (1304) is the FAIL halt; SEN (1310) scratch;
+! SSW (1301) returns through the word SIC,SENO+.32 has just filled in, which
+! is what SSIP does with no sense switch set, so the routines run on into
+! one another as they do in the listing.  PASS is a halt at the first
+! half-word after the last routine.
+! Observed on the functional emulator, default and --manual: halts at PASS.
+! Not yet run on the Bluespec model.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     B, SENO+.32                 ! returns through SENO: SSIP's stand-in
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)1311.0
+SENO    DD(BU,32,8), 0              ! .32 is a branch SIC,SENO+.32 fills in
+        B, 0.0
+        SLC, (8)1306.40
+RET1    B, 0.0                      ! SIC,RET1 fills in the return
+        SLC, (8)1437.0
+DPET13  DD(BU,64,8), 0
+        SLC, (8)1443.0
+IDF1    B, RET1                     ! SSIP's ident typeout: returns
+        SLC, (8)21750.0
+IDF201  DD(BU,64,8), 0              ! the ident word: p.175, unreadable scan
+
+! -- constants (pools, PDF pp.176-179) --
+        SLC, (8)22007.0
+FPK2    DD(BU,64,8), (8)1777777777777777777760
+FPK3    DD(BU,64,8), (8)0000125252525252525240
+FPK4    DD(BU,64,8), (8)0000452525252525252520
+FPK5    DD(BU,64,8), (8)0001025252525252525240
+        SLC, (8)22014.0
+FPK7    DD(BU,64,8), (8)0001412525252525252520
+FPK8    DD(BU,64,8), (8)0002005252525252525240
+        SLC, (8)22017.0
+FPK10   DD(BU,64,8), (8)0002402525252525252520
+        SLC, (8)22022.0
+FPK13   DD(BU,64,8), (8)0003400525252525252520
+FPK14   DD(BU,64,8), (8)0006400005252525252520
+        SLC, (8)22027.0
+FPK18   DD(BU,64,8), (8)0003176525252525252520
+FPK19   DD(BU,64,8), (8)0000525252525252525240
+FPK20   DD(BU,64,8), (8)0015177777777525252520
+FPK21   DD(BU,64,8), (8)0031177777777777777767
+FPK22   DD(BU,64,8), (8)0000577777777777777760
+FPK23   DD(BU,64,8), (8)0000525252525252525250
+FPK24   DD(BU,64,8), (8)0000452525252525252530
+        SLC, (8)22041.0
+FPK28   DD(BU,64,8), (8)0200177777777777777760
+        SLC, (8)22053.0
+FPK38   DD(BU,64,8), (8)0031052525252525252520
+        SLC, (8)22167.0
+FK21    DD(BU,64,8), (8)1777403777777777777760
+        SLC, (8)22171.0
+FK23    DD(BU,64,8), (8)1777525252525252525240
+FK24    DD(BU,64,8), (8)1577452525252525252520
+FK25    DD(BU,64,8), (8)1577777777777777777760
+FK26    DD(BU,64,8), (8)1777412525252525252520
+FK27    DD(BU,64,8), (8)1577405252525252525240
+FK28    DD(BU,64,8), (8)0031005252525252525240
+        SLC, (8)22200.0
+FK30    DD(BU,64,8), (8)1577617777777777777760
+FK31    DD(BU,64,8), (8)1777612525252525252520
+FK32    DD(BU,64,8), (8)0027125252525252525000
+FK33    DD(BU,64,8), (8)0000525252525252524400
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)10326.40
+FA1     BD, $+.32
+        L(BU), IDF201               ! the page's F201: update ident.
+        ST(BU), DPET13
+        SIC, RET1
+        B, IDF1
+! F201A: arithmetic check and exponent handling (PDF pp.15-19)
+F201A1  Z, $L
+        Z, $R
+        L(U), FPK4
+        +(U), FPK19
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK4, 116    ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A2  Z, $L
+        Z, $R
+        L(U), FPK18
+        +(U), FPK10
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A3  Z, $L
+        Z, $R
+        L(U), FPK10
+        +(U), FPK18
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A4  Z, $L
+        Z, $R
+        L(U), FPK18
+        +(U), FPK8
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A5  Z, $L
+        Z, $R
+        L(U), FPK8
+        +(U), FPK18
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A6  Z, $L
+        Z, $R
+        L(U), FPK18
+        +(U), FPK7
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A7  Z, $L
+        Z, $R
+        L(U), FPK7
+        +(U), FPK18
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A8  Z, $L
+        Z, $R
+        L(U), FPK18
+        +(U), FPK5
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A9  Z, $L
+        Z, $R
+        L(U), FPK5
+        +(U), FPK18
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A10 Z, $L
+        Z, $R
+        L(U), FPK18
+        +(U), FPK4
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A11 Z, $L
+        Z, $R
+        L(U), FPK4
+        +(U), FPK18
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A12 Z, $L
+        Z, $R
+        L(U), FPK18
+        +(U), FPK3
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A13 Z, $L
+        Z, $R
+        L(U), FPK3
+        +(U), FPK18
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK18, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A14 Z, $L
+        Z, $R
+        L(U), FPK20
+        +(U), FPK14
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK20, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A15 Z, $L
+        Z, $R
+        L(U), FPK20
+        +(U), FPK7
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK20, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A16 Z, $L
+        Z, $R
+        L(U), FPK3
+        +(U), FPK21
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK21, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A17 Z, $L
+        Z, $R
+        L(U), FPK21
+        +(U), FPK3
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK21, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A18 Z, $L
+        Z, $R
+        L(U), FPK21
+        +(U), FPK28
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK28, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A19 Z, $L
+        Z, $R
+        L(U), FPK28
+        +(U), FPK21
+        CT1100(BU,48), $L+.12       ! is the fraction all ones
+        SIC, SEN
+            BRGZ, SERS
+        CT0110(BU,12), FPK28, 116   ! the exponent
+        SIC, SEN
+            BRGZ, SERS
+F201A20 L(U), FK23
+        +(U), FK24
+        CT0110(BU,60), FK23, 68
+        SIC, SEN
+            BRGZ, SERS
+F201A21 L(U), FK23
+        +(U), FPK38
+        CT0110(BU,60), FK23, 68
+        SIC, SEN
+            BRGZ, SERS
+F201A22 L(U), FK23
+        +(U), FPK2
+        CT0110(BU,60), FK23, 68
+        SIC, SEN
+            BRGZ, SERS
+F201A23 L(U), FPK2
+        +(U), FPK38
+        CT0110(BU,60), FPK38, 68
+        SIC, SEN
+            BRGZ, SERS
+F201A24 L(U), FPK2
+        +(U), FK25
+        CT0110(BU,60), FK25, 68
+        SIC, SEN
+            BRGZ, SERS
+! the normalization modifier is ignored for XFP+XFP, XFP+N, XFP+XFN, XFN+XFN
+F201A25 L(U), FK26
+        +(N), FK27
+        CT0110(BU,60), FK26, 68
+        SIC, SEN
+            BRGZ, SERS
+F201A26 L(U), FK28
+        +(N), FK26
+        CT0110(BU,60), FK26, 68
+        SIC, SEN
+            BRGZ, SERS
+F201A27 L(U), FK21
+        +(N), FK30
+        CT0110(BU,60), FK21, 68
+        SIC, SEN
+            BRGZ, SERS
+F201A28 L(U), FK31
+        +(N), FK30
+        CT0110(BU,60), FK30, 68
+        SIC, SEN
+            BRGZ, SERS
+! and is not for N+XFN and N+N
+F201A29 L(U), FK28
+        +(N), FK31
+        CT0110(BU,60), FK32, 68
+        SIC, SEN
+            BRGZ, SERS
+F201A30 L(U), FPK13
+        +(N), FPK10
+        CT0110(BU,60), FK33, 68
+        SIC, SEN
+            BRGZ, SERS
+        BD, $+1.0
+        B, FA1
+        SIC, SENO+.32
+        B, SSW
+! F201B: signs and modifiers (PDF pp.20-23)
+SAP2A   BD, $+.32
+F201B1  Z, $L
+        L(U), FPK4
+        +(U), FPK19
+        CT0110(BU,60), FPK22, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B2  Z, $L
+        L(U), FPK4
+        +A(U), FPK19
+        CT0110(BU,60), FPK22, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B3  Z, $L
+        L(U), FPK19
+        -(U), FPK4
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B3A Z, $L
+        L(U), FPK4
+        -(U), FPK19
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B4  Z, $L
+        L(U), FPK19
+        -A(U), FPK4
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B4A Z, $L
+        L(U), FPK4
+        -A(U), FPK19
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B5  Z, $L
+        LN(U), FPK4
+        +(U), FPK19
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B5A Z, $L
+        LN(U), FPK19
+        +(U), FPK4
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B6  Z, $L
+        LN(U), FPK4
+        +A(U), FPK19
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B6A Z, $L
+        LN(U), FPK19
+        +A(U), FPK4
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B7  Z, $L
+        LN(U), FPK4
+        -(U), FPK19
+        CT0110(BU,60), FPK22, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B8  Z, $L
+        LN(U), FPK4
+        -A(U), FPK19
+        CT0110(BU,60), FPK22, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B9  Z, $L
+        L(U), FPK19
+        +(U), FPK24
+        CT0110(BU,60), FPK24, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B9A Z, $L
+        L(U), FPK4
+        +(U), FPK23
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B10 Z, $L
+        L(U), FPK4
+        +A(U), FPK23
+        CT0110(BU,60), FPK22, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B11 Z, $L
+        L(U), FPK4
+        -(U), FPK23
+        CT0110(BU,60), FPK22, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B12 Z, $L
+        L(U), FPK19
+        -A(U), FPK24
+        CT0110(BU,60), FPK24, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B12A Z, $L
+        L(U), FPK4
+        -A(U), FPK23
+        CT0110(BU,60), FPK4, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B13 Z, $L
+        L(U), FPK23
+        +(U), FPK24
+        CT0110(BU,60), FPK22, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B14 Z, $L
+        L(U), FPK24
+        +A(U), FPK23
+        CT0110(BU,60), FPK24, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B14A Z, $L
+        L(U), FPK23
+        +A(U), FPK24
+        CT0110(BU,60), FPK24, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B15 Z, $L
+        L(U), FPK24
+        -(U), FPK23
+        CT0110(BU,60), FPK24, 68
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B15A Z, $L
+        L(U), FPK23
+        -(U), FPK24
+        CT0110(BU,60), FPK24, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+F201B16 Z, $L
+        L(U), FPK23
+        -A(U), FPK24
+        CT0110(BU,60), FPK22, 68
+        SIC, SEN
+            BRGZ, SERS
+        BB, 10.4, $+2.0
+        SIC, SEN
+            B, SERS
+        BD, $+1.0
+        B, SAP2A
+        SIC, SENO+.32
+        B, SSW
+
+! -- PASS halt: the next address, 010765.40 --
+PASS    BEW, $
+
+        END, FA1

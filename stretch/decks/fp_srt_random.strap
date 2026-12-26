@@ -1,0 +1,130 @@
+! IBM 7030 floating-point diagnostic JB AF1C, the random square root test
+! (docs/jb_af1c_floating-point.pdf, PDF pp.281-282), octal
+! 032034.00-032123.40, verbatim but for two spellings noted below.  The page:
+!   "THIS ROUTINE GENERATES A PSEUDO-RANDOM NUMBER WHOSE SQUARE ROOT IS TAKEN
+!   BY A FP SRT INSTRUCTION.  USING VFL SUBTRACT, THE ROOT OF THE SAME NUMBER
+!   IS FORMED AND COMPARED WITH THE FP ROOT. ... 64000 ITERATIONS ARE DONE."
+! The two roots share no arithmetic, so this is an independent check of SRT.
+! On an error the radicand, the SRT root and the programmed root are left at
+! RORRE, RORRE+1 and RORRE+2.
+!
+! TWO THINGS IT SHOWS.
+! 1. THE MODEL'S SRT IS WRONG FOR AN EXPONENT OF MINUS ZERO.  At pass 5945 the
+!    radicand is 001d12bdc8d64968, exponent -0.  The program wants the root's
+!    exponent to be -0 too; the model gives +0.  docs/model_vs_manual.md 13.
+! 2. THE ROW AT 032050.00 IS CORRECTED IN INK, and the ink is right.  Printed
+!    it is C0011(BU,10),8.,117 (012072.46 70), struck out; over it in ink is
+!    CM0101(BU,11),8.,118 (013073.12 F0), which this deck has.  As printed the
+!    program itself goes wrong at an odd exponent of +1023: E+I makes 1024,
+!    which has the exponent flag, and ten bits leave the flag behind.  First
+!    at pass 4001 (run and seen).  So the listing's owner ran this past pass
+!    4001 on a machine; there are 21 such radicands in the 64,000, and 24 with
+!    exponent -0, so a machine that gave +0 would not have gone unnoticed.
+!
+! Spellings: TRS5 is XW,(8)-.40 on the page, which strap_asm does not read;
+! -(8).40 gives the printed code.  RRND, PRRT and RORRE are DR(U) there.
+! The test is skipped if maintenance bit 47 (word 4) is off, so word 4 is
+! loaded with it on; and BB,4.49 (loop on an error) prints on the torn last
+! line of p.281, its code read under the tear.
+!
+! SSW returns through SENO, SERS (1304) is the FAIL halt, PASS a halt after
+! the exit.
+!
+! Observed on the functional emulator: as it is, SERS at pass 5945; with the
+! exponent sign kept, all 64,000 passes agree, PASS, 32,311,014 instructions.
+! tests/check_fp_srt_random.py runs it with a smaller count.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     B, SENO+.32                 ! returns through SENO: SSIP's stand-in
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)1311.0
+SENO    DD(BU,32,8), 0              ! .32 is a branch SIC,SENO+.32 fills in
+        B, 0.0
+        SLC, (8)4.0
+MB4     DD(BU,64,8), (8)200000        ! maintenance bit 47 on: run the test
+
+! -- constants (pools, PDF pp.176-179) --
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)32034.0
+        BZB, $MB+.47, ROSA2         ! not if maintenance bit 47 is off
+NIGEB   LX, $X3, TRS1
+        L(BU), TRS2
+        ST(BU), RRND
+TXEN    BZB, $MB+.47, ROSA2
+        L(BU,60), RRND
+        *(BU,48), RRND
+        ST(BU,60), RRND, 50         ! -THE RADICAND FOR THIS PASS IS
+        L(BU,60), RRND, 68          ! -NOW IN RRND
+        SRT(U), RRND+1.
+        DL(U), RRND
+        BZB, 8.10, TKRT             ! -IS RADICAND EXPONENT EVEN
+        BB, 8.0, HM1-1.0
+        E+I(U), 1                   ! -ADD ONE TO THE EXPONENT
+        CM0101(BU,11), 8., 118      ! -HALVE THE EXPONENT (in ink: see above)
+        CM0101(BU,12), PRRT, 116    ! -PRESERVE THE COMPUTED ROOT EXPONENT
+HM1     SHFR(U), 1                  ! -EXP IS ODD,ADJUST THE FRACTION
+        B, HM2
+TKRT    BB, 8.0, $+2.               ! -IS THE EXPONENT FLAG ON
+        C0011(BU,10), 8., 117       ! -NO FLAG,SO HALVE THE EXPONENT
+HM2     CM0101(BU,12), PRRT, 116
+        C0000(BU,12), TKRT, 116
+        BBZ, 10.4, $+1.             ! -MAKE ACC POS
+        LX, $X1, TRS3
+        LV, $X2, TRS5
+        LV, $X3, TRS1
+        CM0000(BU,48), PRRT+.12     ! -INITIALIZE ROOT FRACTION TO 0
+        BB1, PRRT+.13, $+1.
+PLRNI   -(BU,48), PRRT+.12, 69($X2) ! -TRIAL SUBTRACTION OF PARTIAL ROOT
+        BRN, OVDRW
+        BB1, PRRT+.11($X3), $+1.    ! -NO OVERDRAW, THIS ROOT BIT IS 1
+        BBZ, PRRT+.12($X3), $+1.
+PUTES   BB1, PRRT+.13($X1), $+1.    ! -SETS UP NEXT TRIAL ROOT
+        V+, $X1, TRS3
+        V+, $X2, TRS5
+        V+, $X3, TRS1
+        CB, $X1, PLRNI
+        BBZ, PRRT+.61, $+1.
+        B, MESSA
+OVDRW   +(BU,48), PRRT+.12, 69($X2) ! -RESTORE PARTIAL REMAINDER
+        BBZ, PRRT+.11($X3), $+1.    ! -PUT 0 IN THIS ROOT POSITION
+        BBZ, PRRT+.12($X3), $+1.
+        B, PUTES
+MESSA   L(U), RRND+1.               ! -NOW COMPARE PROGRAMMED ROOT WITH SRT ROOT
+        KF(BU,60,8), PRRT, 68
+        BAE, ODER
+        ST(U), RORRE+1.
+        L(U), PRRT
+        ST(U), RORRE+2.
+        L(U), RRND
+        ST(U), RORRE
+        BB, 4.49, TXEN+3.           ! -LOOP ON THIS OPERAND IF KEY 49 IS DOWN
+        SIC, SEN
+        B, SERS
+ODER    CB, $X3, TXEN
+        BD, ROSA2
+        CNOP
+! RRND, PRRT and RORRE print 2.00, 1.00 and 3.00, the words they reserve
+RRND    DR(BU,64), (2)
+PRRT    DR(BU,64), (1)
+RORRE   DR(BU,64), (3)
+        SLC, (8)32115.0
+TRS1    XW, .1, 64000               ! 64,000 passes
+TRS2    DD(BU,64,8), (8)1617437607747577141610! the first number
+TRS3    XW, .1, 48
+TRS5    XW, -(8).40                 ! the page: XW,(8)-.40
+        NOP
+        NOP
+ROSA2   BD, $+1.0
+        B, NIGEB
+        SIC, SENO+.32
+        B, SSW
+
+! -- PASS halt: the next address, 032124.00 --
+PASS    BEW, $
+
+        END, NIGEB

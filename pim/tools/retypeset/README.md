@@ -78,8 +78,10 @@ document so far. NTT jTeX (CTAN
 | `rt.py` | Driver. `era` builds the LaTeX 2.09 format. `build DOC` typesets each part with its tool, applies the scan's magnification in dvipdfmx and joins the parts with qpdf. `check DOC` runs `rtcheck.py`. `manifest` writes `MANIFEST.tsv`. `ocrdraft DOC` prints the held OCR as a draft. |
 | `rtcheck.py` | Facsimile check. It renders the scan and the output at the same DPI, OCRs both with macOS Vision, fits an affine map on the long lines (on figure and title pages, on the caption or the longest line only), and classifies every scan line (MATCH, POS, VPOS, BREAK, TEXT, MISS, plus EXTRA output lines). The output side is read a second time from its own text layer, so Vision's slips on the clean render do not count as differences. It also computes the ink agreement of a dilated overlay, and reports the page-level offset the fit absorbed (where the scan page's centre lands on the output page): over `--max-offset` pt (default 3) in x or y, or a page it could not fit, prints OFFSET and exits 1, so `rt.py check` fails. Results go to `WORKDIR/check.tsv`, `lines_pN.tsv`, and `overlay_pN.png` with `--keep`. |
 | `wpcheck.py` | Ink check for word-processor (fixed-pitch) pages, where `rtcheck.py`'s OCR pairing is noise: Vision splits letter-spaced words and a pasted-up, rotated page defeats its affine fit. For each column in `doc.json` `wp_columns` it fits a baseline grid on the (deskewed) scan and on the output, splits each line's ink into words, and reports words whose ink start or end is off by more than 6 px at 300 dpi, lines whose ink profile is shifted or correlates below 0.8, and baselines off the column's median. It exits 1 if anything is flagged, and an accepted document can have standing flags (TM-0858: 14 lines, from where the word processor put its leftover space), so a fault shows as new flags against the recorded baseline, not as a red/green gate. A column with `"cells": true` is a Japanese word-processor grid (TM-0857): no word spaces, so each line's two ink ends are compared (a dropped or added character moves the end by a cell), with its own ink window (`win`) and correlation floor (`min_corr`). |
+| `textlines.py` | Line-placed text for word-processor originals in a proportional font (TR-0799, Times): deskews and measures each scan line (`measure`), then sets `text.txt` (one printed line per line) at the measured baselines, edges and widths (`emit`). |
 | `wpjust.tex` | Plain-TeX macros for a 10-pitch word processor line: `\J{...}` justifies one printed line by the rule measured on TM-0858, `\P{...}` sets it at natural pitch, `\column` places a column at measured baselines. |
 | `figcheck.py` | Figure-label check. For each box in `doc.json` `fig_boxes` it renders scan and output at 600 dpi, aligns the output on the box's ink, reads both crops with Vision, splits the readings into words with positions, and flags a word that reads differently at the same place (DIFF), a scan word with no output word there (MISS) and the reverse (EXTRA). Each flagged word is re-read alone on both images before it is reported. Accepted flags (the engine misreading the scan) go into `<doc>/figlabels_baseline.tsv` with `--write-baseline`; later runs exit 1 on any flag not in it. Once a baseline exists it also diffs the output PDF's own words in each box against the accepted ones, so later label changes are caught exactly even where Vision cannot read the scan. |
+| `arrowcheck.py` | Arrowhead check. Reads `<doc>/arrows.tsv` (tip, page, direction per head, from the redraw's sources, reviewed by eye), renders scan and output at 600 dpi and the output again at the scan's 96 ppi, aligns them per figure box and measures each head's length, width and shaft on all three. NOHEAD (exit 1) means the output has no head at the tip; SIZE and SHAFT are for review. It is the only check that sees a missing or reversed head: see its header for the planted faults and the false NOHEADs still to compare against. |
 | `segments.py` | Measures the horizontal and vertical rules of a figure region in points, for redrawing figures in the `picture` environment at the printed geometry. |
 | `icotcover.py` | Drafts the ICOT cover sheet in plain TeX from the scan's OCR boxes and rules. Fix the draft by hand against the page image. |
 | `MANIFEST.tsv` | Generated. One row per document. |
@@ -97,6 +99,22 @@ more than Vision, so TEXT and BREAK rows need reading by eye.  ImageMagick 6
 (`convert`) is used when `magick` is absent.  Set `PIM_OCR_PDFROOT` to the
 directory holding the scans and `PIM_RT_OUT` to a scratch output tree:
 `rt.py` writes a `.gitignore` holding `*` at its root.
+
+`figcheck.py` uses the same engine choice.  Under tesseract its baseline is
+`<doc>/figlabels_baseline.tesseract.tsv`, apart from the Vision ones.
+Tesseract reads small figure lettering on a 96-dpi scan badly (TM-1159: 778
+standing flags), so there the guard is mostly the second half of the check,
+the output PDF's own words against the baseline; review a first run on the
+overlay, not from the flags.  Planted and caught (2026-12-25): TR-0742 Fig 5
+MAR1/2 <-> MDR1/2 (4 DIFF/EXTRA, 2 CHANGED, 2 ADDED), TM-1159 Fig 2 the same
+swap and Table 1 409 -> 408.
+
+`rtcheck.py` reports each page's fitted translation as the OFFSET gate
+(`offset x,y pt`, columns `offset_pt`, `offset_ok`; see "Page registration"
+below; the cloud branch's separate `shift`/`SHIFT>2pt` report was folded
+into it at the merge).  Under tesseract its number pass also
+reads each column of a two-column page alone, in column order (TM-1159 p. 2:
+18 suspects before, 1 after).
 
 ## Per-document layout (disk-only)
 
@@ -219,9 +237,27 @@ re-placed by measurement) and register within 1.2 pt. Run on the rest:
 | Document | Pages over 3 pt | What it is |
 |---|---|---|
 | TM-0857, TM-0858 | none | placed absolutely from the start |
-| TM-0862 | 2-16 | after a yoff fix for the mean (16.6 pt) and a title-page skip, x alternates about -9.5 / +13 pt by odd/even scan page (mirrored margins on the print or the scanner): open |
-| TR-0659 | 2, 5, 6, 7, 9, 10 | after an xoff fix (5.15 pt), per-page vertical placement off by 3-20 pt (float and title spacing): open |
-| TR-0742, TR-0799, TM-1159 | not run | cloud documents, not on this machine |
+| TM-0862 | none failing; 3, 6, 7, 8, 10, 13 (3.1-5.8 pt) ALLOWED as standing exceptions | twoside with mirrored margins measured from the gate (odd 49.31 pt, even 25.94 pt) and `\raggedbottom`, so twoside's `\flushbottom` does not move the breaks; p. 8's list spacing, the footskip and two float pages re-measured. Left: the print's vertical scale varies about 1% page to page (line pitch drifts in opposite directions across pp. 10 and 13) and its page numbers wander 1.6 pt; even-page x spreads 6.5 pt (p. 8 -4.0, p. 6 +2.5) |
+| TR-0659 | none (max 2.7 pt) | odd/even margins, `\topmargin`, `\footskip` re-measured, `\raggedbottom` (the print's pages are not stretched: under `\flushbottom` pp. 5 and 9 drifted 7-35 pt down at headings and lists, and the lines lie flat without it); Table 1 and Figure 2 placed on the p. 6 float page by two blanks solved together against 2.09's fil glue |
+| TM-1159 | none (max 1.4 pt) | cloud; run here 2026-12-25 |
+| TR-0799 | none (max 2.0 pt) | cloud; run here 2026-12-25 |
+| TR-0742 | none (max 2.2 pt) | cloud; p. 5 (-2.1, -3.5 pt) fixed here by re-measuring its entry in `pageoff.tex` (page 4: 10.8, 11.4 pt) |
+
+Standing exceptions: a page whose offset comes from the scanned copy (not
+the setting) can be listed in `<doc>/offset_allow.tsv` (page, max_dx,
+max_dy, reason; `rt.py check` passes it as `--allow`). A listed page passes
+up to its own limits and prints ALLOWED; the limits are its measured offset
+plus 0.5 pt, recorded with the measurements in the document's notes. Every
+other page keeps the 3 pt limit, so new drift still fails (checked: with
+TM-0862 p. 3's allowance tightened to 3.5 pt, or p. 13 left out of the
+file, the run exits 1). Only TM-0862 has one (pp. 3, 6, 7, 8, 10, 13).
+
+All the fixes above left every page's lines-ok and page-ok verdict as it
+was. On a float page (`[p]`), 2.09 centres the floats with fil glue: a
+blank of +b at the head of a float and -b at its foot moves it down by b
+without changing its height; two floats on one page need the two blanks
+solved together (each blank moves the floats by a quarter, a half or three
+quarters of b, depending on where it is).
 
 ## Figure labels: `figcheck.py`
 
@@ -283,3 +319,99 @@ rescaled for the page's magnification. Scan crops: place them with the
 scan PDF's own image transform (`cm` in the page content); the ICOT scans
 are 96-ppi images drawn 562.5 bp wide with margins, not stretched across
 A4.
+
+## Proportional word-processor originals (TR-0799)
+
+Lines are placed with `textlines.py`; figures and tables are placed in page
+coordinates in the `picture` environment.  Check the page translation without
+any fit (the checker's affine fit can hide a whole-page shift).  Faults
+planted in TR-0799 (2026-12-25): a changed number in text and in a table
+(`NUMBER?`), a page shifted 3 pt (translation measure), and a two-letter word
+moved across a justified line break.  The last was **not** caught at first:
+`rtcheck.py` accepted differing end words when the line agreed overall and the
+edges were in place; it now also requires the same word count.
+
+## Arrows, heads and joins in redrawn figures (2026-12-25)
+
+- A head is a solid wedge of rules (`\A`/`\AHEAD` macros in TM-1159's
+  `figpre.tex`, placed with `\put` so a tip may be fractional) or a tpic
+  filled triangle (`\AS`: `pa` x3, `sh 1`, `fp`). LaTeX's `\vector` heads
+  come from the arrow font and are about 16 px wide at 300 dpi, far wider
+  than the ICOT drawings' 9-10 px heads; do not use them for these figures.
+  Never assign a fractional coordinate to a count inside a picture: the
+  ".5" leaks into the hbox as text and shifts everything after it.
+- eepic's `\path` ends in tpic `fp`, which strokes the outline as well as
+  filling, so a filled box drawn over ruled sides doubles them. `\ipath`
+  (in TM-0858's and TM-0857's page files) ends in `ip`: fill only.
+- bezier.sty in 2.09 plots square dots, so a slanted line of thickness t is
+  t(|cos|+|sin|) wide across; divide t by |cos|+|sin| to match the scan.
+- Size heads against the scan with the output rendered at 96 ppi (what
+  `arrowcheck.py` calls out96): a measurement in the 96-ppi scan is
+  quantised to about 3 px at 300 dpi.
+- Where one artwork is printed twice (TM-1159 Figs 1/3/6/7 = TR-0799 Figs
+  1/6/7/8 at about 0.59; TM-0857 Figs 2/4 = TM-0858's at 0.849), take
+  head shapes and directions from the clearer sampling.
+
+## Phototypeset Japanese (TR-0733): the pTeX route
+
+TR-0733 is a Mitsubishi Denki Giho reprint, phototypeset in two columns.
+It was not set by TeX, so nothing is re-broken: every printed line is set by
+ASCII pTeX (LaTeX 2.09 macros, `jlatex209`) at its measured place. The
+document's own generator `tr0733/src/gen/body.py` cuts each column of the
+300-dpi scan into ink bands, pairs them in order with the transcription
+(`src/pN.txt`, one line per printed line; it stops if the counts differ, so
+a dropped or extra line cannot build) and writes one picture-mode `\put` per
+line. Tags in the transcription: a plain line is justified to the measure
+(the phototypesetter's inter-character spacing, kanjiskip `0pt plus 1fil
+minus 1fil`); `text$` keeps its natural width (spread to its printed extent
+when it holds Latin); `text^` hangs its last character; `text<N` stops N px
+short (punctuation set half-width); `@h` Gothic heading, spread to its
+extent; `@i` from its own ink left (numbered items at the hang); `@rule`,
+`@skip`, `@col NAME X0 X1 Y0 Y1 [UNITS [LEFT]]`.
+
+What was measured, and what it took:
+
+- the cell: 27 characters of 33.49 px in a 904 px measure, so `jis` at
+  8.352 bp (zw = 0.962216 em). A first guess of 26 cells at 34.78 px fitted
+  the full lines (kanjiskip shrank) but put every short line 10-30 px long;
+- the Latin face is a Century, 1.15-1.2 x Times: Century Schoolbook
+  (`pncr8r`, one of the 35 standard PostScript faces) at 8.0 bp; reference
+  lines that are mostly Latin are placed word by word (only where the ink
+  splits into as many words, each about as wide as its text: equal counts
+  alone paired the wrong words). Doing the same for mixed Japanese/Latin
+  lines paired wrong pieces more often than right ones, so those are set
+  whole and their Latin words sit up to ~15 px from the print's;
+- pTeX starts in `\noautospacing` under jlplain: without `\autospacing`
+  no kanjiskip is inserted and justified lines overflow;
+- a `\put` box ending in `\rlap` (the hung comma) needs `\noautospacing`
+  outside, or the kanjiskip's infinite shrink pulls the rlap back.
+
+Checks beyond `rt.py check` (all in `tr0733/src/gen/`): `bandcheck.py`
+(ink of every body line, scan vs output: band count, ends, centre, profile;
+standing exceptions in `band_allow.tsv`) and `textcheck.py` (character diff
+of the OCR of every line, scan vs output, against a reviewed baseline, with
+the confusions no 96-ppi reading can settle folded). Ink alone cannot see a
+kana dropped from a justified line at 96 ppi (both ends stay, and the cell
+rhythm too: tried, profile and per-cell density correlation both missed
+it); the OCR diff does.
+
+Verdict for TR-0564, TM-1074 and TM-0859: the route works with era tools
+(pTeX + LaTeX 2.09 + epic/eepic/bezier.sty/tpic + dvipdfmx). What is not the
+original is the glyph shapes: the phototypesetter's Mincho, Gothic and
+Century are substituted (Harano Aji, URW Century Schoolbook, Helvetica).
+Positions are the scan's.
+
+Faults planted in a copy of TR-0733 (2026-12-26), each run through
+`rt.py check`, `bandcheck.py`, `textcheck.py` and `figcheck.py`:
+
+| Fault | Result |
+|---|---|
+| kana dropped from a justified line (p. 2, とどまるところ -> とどまるとこ) | Caught by textcheck only: 1 NEW (delete ろ); bandcheck and rtcheck pass it |
+| digit in body (p. 3, 530K -> 580K LIPS) | Caught by textcheck only: 1 NEW (3 -> 8) |
+| a line replaced by the next one (p. 5) | Caught: bandcheck 1 FAIL, textcheck 3 NEW |
+| Fig 2 label CU -> PU | Caught by figcheck only: 3 NEW |
+| Fig 8 code get_bound_value -> get_bound_valve | Caught: figcheck 3 NEW, textcheck 1 NEW |
+
+`rt.py check` (OFFSET gate) passed all five, as expected: it checks where
+pages are. A line dropped from or added to the transcription cannot build
+(body.py stops on the band count; by construction, not planted).

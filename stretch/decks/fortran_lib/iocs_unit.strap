@@ -1,0 +1,178 @@
+! IOCS UNIT DISPATCH, THE SYSTEM PRINTER AND THE SYSTEM PUNCH: where a
+! formatted record goes to or comes from, by the unit's value at object
+! time.  A LIBRARY FRAGMENT: no SLC and no END.  The loading deck's FIOPUT is
+! B,IOUPUT and its FIOGET B,IOUGET; it needs iocs_fmt, iocs_out, iocs_scr and
+! iocs_tape beside it, and the loading deck's FIOPSD.  Plan and record: docs/
+! reading_notes/fortran_bss_plan.md "R3d item 5".  Checked by
+! tests/check_fortran_iocs_units.py.
+!
+! RECONSTRUCTION.  What is printed (read in the page images):
+!   C22-6751 p.13  READ f, PRINT f and PUNCH f name no unit; p.24 Group 1:
+!         "the System reader, the System printer and the System punch".
+!   C22-6751 p.14  "The actual I-O device actuated by this statement depends
+!         upon the running time value of 'unit'".
+!   C22-6751 p.27  Figure 11: a pseudo-IOD, IOD,$READER / $PUNCH / $PRINTER,
+!         links a READ (u,f) or WRITE (u,f) to the system devices.
+!   C22-6751 p.11  "A punched card with a maximum of 72 characters".
+!   C22-6678-1 p.20  $SPR: B,$MCP / ,$SPR / ,FWA / ,N; pp.20-21 $SPU: B,$MCP /
+!         ,$SPU / ,FWA / ,N, a card being 15 words, 80 twelve-bit columns,
+!         row 12 first.
+!   C22-6678-1 p.56, Appendix F: each character's punches (iocs_scr.strap's
+!         IOSTAB, read here the other way).
+!
+! CHOSEN:
+!   - The statement's a2 (iocs_out.strap, iocs_in.strap): 0 for READ f and
+!     PRINT f, 1.0 for PUNCH f (no variable can stand at word 1), else the
+!     address of the unit, a FORTRAN integer.
+!   - FIOPSD, the loading deck's table of pseudo-IODs: word 0 their number,
+!     n.0; then 2 words each: +0 the unit, a FORTRAN integer; +1 the device,
+!     1.0 $READER, 2.0 $PUNCH, 3.0 $PRINTER.
+!   - A unit in FIOPSD is that device; any other goes to iocs_tape.strap,
+!     which fails loud on one with no tape IOD.  The non-system printer (p.27
+!     Fig. 10) is NOT BUILT, so it fails loud there.  A READ of the punch or
+!     the printer and a WRITE to the reader fail loud (p.23, "illegal").
+!   - A punched card is the FORTRAN record from its first character, which is
+!     no carriage control here, in columns 1-72; more than 72 fail loud.
+!
+! REGISTERS: $3-$7 and $15 are saved and restored.
+
+IOUGET  SX, $4, IOUSV+1.0
+        SX, $5, IOUSV+2.0
+        SX, $15, IOUSV+5.0
+        CNOP
+        LVI, $15, $+1.0
+        B, IOUDEV                       !the device into $5
+        KVI, $5, 1.0
+        BXE, IOUGE1
+        KVI, $5, 4.0
+        BZXE, IOUERR                    !the punch or the printer
+        LX, $4, IOUSV+1.0
+        LX, $5, IOUSV+2.0
+        LX, $15, IOUSV+5.0
+        B, IOTGET
+IOUGE1  LVI, $4, 0                      !the system reader, as READ f
+        SV, $4, IOUNIT
+        LX, $4, IOUSV+1.0
+        LX, $5, IOUSV+2.0
+        LX, $15, IOUSV+5.0
+        B, IOSGET
+
+IOUPUT  SX, $3, IOUSV
+        SX, $4, IOUSV+1.0
+        SX, $5, IOUSV+2.0
+        SX, $6, IOUSV+3.0
+        SX, $7, IOUSV+4.0
+        SX, $15, IOUSV+5.0
+        CNOP
+        LVI, $15, $+1.0
+        B, IOUDEV
+        KVI, $5, 3.0
+        BXE, IOUPR
+        KVI, $5, 2.0
+        BXE, IOUPU
+        KVI, $5, 4.0
+        BZXE, IOUERR                    !the reader
+        CNOP
+        LVI, $15, $+1.0
+        B, IOUEND
+        B, IOTPUT
+! PRINT: $SPR of one line, its carriage byte already $SPR's (iocs_fmt)
+IOUPR   B, $MCP                         !$SPR (C22-6678-1 p.20)
+        , $SPR
+        , IOLINE
+        , 1.0
+        B, IOUOUT
+! PUNCH: the record as Appendix F's columns, then $SPU of one card
+IOUPU   LVI, $3, 0
+        L(BU,64), IOUZW
+IOUPU1  ST(BU,64), IOUCRD($3)
+        V+I, $3, 1.0
+        KVI, $3, 15.0
+        BXL, IOUPU1
+        LV, $3, IORLN
+        KV, $3, IOU72
+        BXH, IOUERR                     !more than 72 characters (p.11)
+        LVI, $3, IOUCRD                 !column 1
+        LVI, $6, IOLINE
+        KV, $6, IORLN
+        BXE, IOUPUX                     !an empty record: a blank card
+        L(BU,8), IOCCH                  !its first character as written
+        ST(BU,8), IOLINE
+IOUPU2  LVI, $5, IOSTAB
+        LV, $7, IOSTBN
+IOUPU3  KVI, $7, 0
+        BXE, IOUERR                     !a character Appendix F has not
+        L(BU,8), 0($6)
+        K(BU,8), 0.16($5)
+        BAE, IOUPU4
+        V+I, $5, 1.0
+        V-I, $7, 1.0
+        B, IOUPU3
+IOUPU4  L(BU,12), 0($5)
+        ST(BU,12), 0($3)
+        V+, $3, IOSK12
+        V+, $6, IOSK8
+        KV, $6, IORLN
+        BXL, IOUPU2
+IOUPUX  B, $MCP                         !$SPU (pp.20-21)
+        , $SPU
+        , IOUCRD
+        , 1.0
+IOUOUT  CNOP
+        LVI, $15, $+1.0
+        B, IOUEND
+        B, 1.0($15)
+IOUERR  CNOP
+        LVI, $15, $+1.0
+        B, IOUEND
+        B, IOERR
+! the caller's registers back, then the half word at the link (its own $15
+! is among them).
+IOUEND  SVA, $15, IOUENB
+        LX, $3, IOUSV
+        LX, $4, IOUSV+1.0
+        LX, $5, IOUSV+2.0
+        LX, $6, IOUSV+3.0
+        LX, $7, IOUSV+4.0
+        LX, $15, IOUSV+5.0
+IOUENB  B, 0
+! IOUDEV: $5 = 1.0 reader, 2.0 punch, 3.0 printer, 4.0 another unit, for the
+! statement's IOUNIT; $4 lost.  0 is the reader or the printer, by IODIRF.
+IOUDEV  LV, $4, IOUNIT
+        KVI, $4, 0
+        BZXE, IOUDE1
+        LVI, $5, 1.0
+        BB, IODIRF, IOUDEX
+        LVI, $5, 3.0
+        B, IOUDEX
+IOUDE1  LVI, $5, 2.0
+        KVI, $4, 1.0
+        BXE, IOUDEX
+        LV, $5, FIOPSD
+        SV, $5, IOUN
+        LVI, $5, FIOPSD+1.0
+IOUDE2  L(BU,18), IOUN
+        KI(BU,18), 0
+        BAE, IOUDE4
+        L(N), 0($4)
+        K(N), 0($5)
+        BAE, IOUDE3
+        V+I, $5, 2.0
+        LV, $4, IOUN
+        V-I, $4, 1.0
+        SV, $4, IOUN
+        LV, $4, IOUNIT
+        B, IOUDE2
+IOUDE3  LV, $5, 1.0($5)
+        B, 0($15)
+IOUDE4  LVI, $5, 4.0
+IOUDEX  B, 0($15)
+
+        CNOP
+IOUSV   DD(BU,64), 0
+        DR(N), (5)
+IOUN    DD(BU,64), 0
+IOUZW   DD(BU,64), 0
+IOU72   XW, IOLINE+9.0, 0, 0            !after character 72
+IOUCRD  DD(BU,64), 0                    !the card's columns
+        DR(N), (14)

@@ -1,0 +1,11 @@
+B JOB,BICHI
+B TYPE,COMPILGO,FORTRAN
+T        SUBTYPE,FIOD
+B   5D   IOD,$READER
+         END
+T        SUBTYPE,FORTRAN
+*../../decks/fortran/ad0663887_bichi.cards
+T        SUBTYPE,FORTRAN
+*nwl_standins.cards
+T        SUBTYPE,DATA
+*../../decks/fortran/ad0663887_bichi.data

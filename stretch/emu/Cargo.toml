@@ -1,0 +1,11 @@
+[package]
+name = "stretch-emu"
+version = "0.1.0"
+edition = "2021"
+description = "Functional (untimed) IBM 7030 emulator: a development aid, not a verdict"
+
+[dependencies]
+
+[profile.release]
+debug = 1
+overflow-checks = true

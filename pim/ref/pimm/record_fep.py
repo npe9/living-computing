@@ -82,9 +82,10 @@ after a refusal; and every FepError (or Python error) next to them.
 Then (2026-11-24, fep.py's answers for a typed shutdown) the string-I/O
 window pimos_standard_io_window: 104, 130, 141, 111 (and cut), getl
 held and answered by the event, close; {-1, 80} twice (no reply); and
-the FepErrors next to them (an integer putb text, io 112 and 127, a
+the FepErrors next to them (an integer putb text, io 127, a
 string command, io while held, a window's own putb, another name, 80
-on device 5, 80 with an argument).
+on device 5, 80 with an argument); 112 there held since 2026-12-24
+(getl_without_echo, pass_body.kl1:88), its abort answering it.
 
 Then (2026-11-25, R7) a home file, the primer's sample1.kl1
 (longrun_ipl.HOME_FILES): read_open as the compiler asks (the names
@@ -602,9 +603,16 @@ def direct_login_sections(std):
         sd(-1, fepm.TERMINATE), r, r,                             # nothing comes
         tur_at(7), sd(-1, fepm.TERMINATE), r,                     # again: noted again
         sd(24, fepm.ABORT), r]))
+    # 10b. (2026-12-24, native_full_support row 50) 112 on that window
+    # is getl_without_echo (HELD-SOURCE server/user/pass_body.kl1:88,
+    # 99, 101 io(112, "", Old)), held as its getl; abort answers the
+    # held request.  Until then it was an error probe below
+    s.append((std, [
+        strio(31, fepm.STD_WINDOW), r,
+        io(31, 112, b''), r,                                      # held
+        sd(31, fepm.ABORT), r]))
     errs = [
         [strio(31, fepm.STD_WINDOW), io(31, 111, 5)],            # an integer text
-        [strio(31, fepm.STD_WINDOW), io(31, 112, b'')],          # not answered
         [strio(31, fepm.STD_WINDOW), io(31, 127, b'')],
         [strio(31, fepm.STD_WINDOW), io(31, b'', b'')],          # a string command
         [strio(31, fepm.STD_WINDOW), io(31, 110, b''), io(31, 104, b'')],   # held

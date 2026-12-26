@@ -1,0 +1,100 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routine F304's random multiply
+! test (docs/jb_af1c_floating-point.pdf, PDF pp.261-263), octal
+! 030267.00-030330.00 and 030410.00-030412.00, verbatim but for one spelling.
+! The page: "THE NEXT TEST GENERATES PSEUDO RANDOM NUMBERS AND FORMS THEIR
+! PRODUCT USING FP MULTIPLY.  USING THE SAME OPERANDS, THEIR PRODUCT IS FORMED
+! BY REPEATED VFL ADDITION THE TWO PRODUCTS ARE THEN COMPARED ... 64000 SUCH
+! PRODUCTS ARE GENERATED."  D*(U), all 96 bits, against shift and add.
+!
+! The carry save adder tests before it (CSA1-CSA19, pp.259-261) and their
+! constants DCSA0-38 are not here.  CSARS is this deck's name for the first
+! instruction, which has none; CSADR1 (030132), where the routine loops, is
+! outside the block.  DMYP4 is XW,(8)-0.01 on the page, which strap_asm does
+! not read.  RI and the words after it are DR(BU) there.
+! The test is skipped if maintenance bit 46 (word 4) is off, so word 4 is
+! loaded with it on.
+!
+! SSW returns through SENO, SERS (1304) is the FAIL halt, PASS a halt after the
+! exit.
+! Observed on the functional emulator, default and --manual: all 64,000
+! products agree.  tests/check_fp_mul_random.py runs it with a smaller count.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     B, SENO+.32                 ! returns through SENO: SSIP's stand-in
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)1311.0
+SENO    DD(BU,32,8), 0              ! .32 is a branch SIC,SENO+.32 fills in
+        B, 0.0
+        SLC, (8)4.0
+MB4     DD(BU,64,8), (8)400000        ! maintenance bit 46 on: run the test
+CSADR1  SYN, (8)30132.0
+
+! -- constants (pools, PDF pp.176-179) --
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)30267.0
+CSARS   BZB, $MB+.46, CSAR3         ! not if maintenance bit 46 is off
+        LX, $X3, DMYP3
+        L(BU), DMYP0
+        ST(BU,48), RI+.12           ! - INITIALIZE PSEUDO RANDOM NUMBER
+        B, CSAR1A
+CSAR1   BZB, $MB+.46, CSAR3
+        L(BU), RI+1.
+        ST(BU), RI
+CSAR1A  L(BU,48), RI+.12
+        *(BU,48), RI+.12
+        ST(BU,48), RI+1.12, 50      ! -RI+1. GETS NEXT NUMBER
+        DL(U), RI                   ! -RI CONTAINS MULTIPLIER
+        D*(U), RI+1.                ! -FORM FP PRODUCT
+        ST(U), PR1
+        SLO(U), PR2                 ! -THESE PRESERVE THE PRODUCT
+        LX, $X1, DMYP1
+        LX, $X2, DMYP1
+        L(BU), 0                    ! -NOW GENERATE THE SAME
+CSAR    BZB, RI+.59($X1), $+2.      ! -PRODUCT BY VFL
+        +(BU,48), RI+1.12, 20($X2)  ! -ADDITION
+        V+, $X1, DMYP4
+        V+, $X2, DMYP5
+        CB, $X1, CSAR               ! -LOOK AT NEXT MULTIPLIER BIT
+        CT0110(BU,48), PR2+.12, 20  ! -NOW COMPARE RESULTS
+        BRGZ, RRE
+        CT0110(BU,48), PR1+.12, 68
+        BRGZ, RRE
+CSAR2   CB, $X3, CSAR1              ! -THIS RESULT WAS CORRECT
+        B, CSAR3
+RRE     ST(BU,48), PRES1+.12, 68    ! -AN ERROR WAS DISCOVERED
+        ST(BU,48), PRES1+2.12, 20   ! -HIGH ORDER VFL FRACTION IN PRES1
+        L(BU), PR1                  ! -HIGH ORDER FP FRACTION IN PRES1+1.
+        ST(BU), PRES1+1.            ! -LOW ORDER VFL FRACTION IN PRES1+2.
+        L(BU), PR2                  ! -LOW ORDER FP FRACTION IN PRES1+3.
+        ST(BU), PRES1+3.
+        SIC, SEN
+        B, SERS
+        B, CSAR2
+        CNOP
+! PDF p.263
+DMYP0   DD(BU,64,8), (8)0000137257433562103540! the first number
+DMYP1   XW, 0, 48
+DMYP3   XW, 0, 64000                ! 64,000 products
+DMYP4   XW, -(8)0.01                ! the page: XW,(8)-0.01
+DMYP5   XW, (8)0.40
+! RI, PRES1, PR1 and PR2 print 2.00, 4.00, 1.00, 1.00, the words they reserve
+RI      DR(BU,64), (2)
+PRES1   DR(BU,64), (4)
+PR1     DR(BU,64), (1)
+PR2     DR(BU,64), (1)
+        SLC, (8)30410.0
+CSAR3   NOP
+        BD, $+1.0
+        B, CSADR1
+        SIC, SENO+.32
+        B, SSW
+
+! -- PASS halt: the next address, 030412.40 --
+PASS    BEW, $
+
+        END, CSARS

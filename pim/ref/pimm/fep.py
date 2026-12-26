@@ -108,6 +108,7 @@ import struct
 
 TEST_UNIT_READY, RECEIVE, SEND, INQUIRY = 0x00, 0x08, 0x0a, 0x12
 READ_OPEN, APPEND_OPEN, GETB, CLOSE, ABORT, TERMINATE = 201, 203, 210, 60, 70, 80
+WRITE_OPEN = 202   # pimos.vmac:68 fep#write_open
 PATHNAME, ATTRIBUTES_OF = 221, 222   # pimos.vmac:77 fep#pathname, :138 fep#attributes
 DIRECTORY, LISTING_ALL = 204, 237  # fep#directory, fep#listing_all (docs/fep_services.md 2.3)
 CREATE_TIMER = 310                 # pimos.vmac:146 fep#create_timer
@@ -437,9 +438,16 @@ class Fep:
             if command == 111:
                 self.log.append((dev, unjis(data)))
             return [NORMAL, b'']
-        if name == STD_WINDOW and command == 110:
+        if name == STD_WINDOW and command in (110, 112):
             # getl: held, as the window's 110, until the next typed line
-            # (Fep.idle answers it [1, LINE], the form of 620's reply)
+            # (Fep.idle answers it [1, LINE], the form of 620's reply).
+            # 112 on this device is getl_without_echo, not flush (the
+            # FEP's own code table, scsi_fep_macro:expand/7,
+            # binary_reverse_engineering.md "getl_without_echo=112";
+            # change_password_body expects normal(Password) from
+            # io(112, "", Old), server/user/pass_body.kl1 89-111): held
+            # the same way (2026-12-24, native_full_support row 50);
+            # the typed line is not logged (no echo)
             self.held[dev] = 'getl'
             self.last_getl = dev
             return None
@@ -611,6 +619,17 @@ class Fep:
                 return [ABNORMAL]
             self.files[dev] = [data, 0]
             return [NORMAL]
+        if cmd == WRITE_OPEN and len(msg) == 5 and fs is not None and not self.known(dev):
+            # {Id, 202, "", User, Password, Path}: fep#write_open
+            # (macro/pimos/pimos/pimos.vmac:68; docs/fep_services.md 2.3
+            # row 202; bios/fep_module/file_dvc.kl1
+            # device_create/5, the reply as read_open's).  This stand-in
+            # writes no files: refused, [5], as a FEP refuses a file it
+            # cannot create (OURS; met as change_password's write of
+            # pimos:pimos.logins, row 50): a path the fep_fs (rows 5-6,
+            # above) passed, such as pimos:; without fs= it raises, as
+            # every file service does there (test_fep_fs)
+            return [ABNORMAL]
         if cmd == PATHNAME and len(msg) == 1 and dev in self.files \
                 and isinstance(self.files[dev][0], FileData):
             # {Id, 221}: {Id, 1, Pathname} (bios/fep_module/file_dvc.kl1:

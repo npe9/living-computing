@@ -109,6 +109,25 @@ a temporary copy; the fragment on disk untouched), every one caught.
   B9 REWIND does not reset the previous-segment count: 2 FAILs, the
      layout of units 12 and 15 (refill 125 and 2 at word 0).
 
+END FILE AND BACKSPACE (2026-12-24; run on the emulator only, not yet on the
+Bluespec model).  Unit 16, three arcs: BACKSPACE at its start fails loud;
+records of 20, 1000 (over two arcs) and 0 words, the mark, 7 words; back and
+forth over all of them, the words read back compared; a WRITE over record 2
+ends the file there, and a second mark; the image parsed with its mark.
+READing the mark fails loud.  END FILE 99 and BACKSPACE 99 go to the deck's
+FIOEFL and FIOBSP, here IOERR.
+Test 4's pooled FREQUENCY now agrees in all 40 cells (FREQ_DIFFER below).
+INJECTIONS, OBSERVED 2026-12-24 on the emulator, FAIL lines:
+  B10 END FILE does not move the end of the data: 1, unit 16's image
+  B11 BACKSPACE stays in the arc: 5, unit 16's image, the FLIBER counts and
+      three of the four read-backs
+  B12 BACKSPACE stops at the last segment, not the first: 5, the same
+  B13 BACKSPACE goes on past a mark: 1, the FLIBER counts
+  B14 the mark written as a one-segment empty record: 5, as B11
+  B15 the input conversion's quotient truncated to 48 bits: 1, test 4's
+      FREQUENCY
+  B16 its result stored, not rounded: 1, the same
+
 --sub OLD NEW replaces the one occurrence of OLD in the assembled source
 in a temporary copy ("\\n" is a newline); --asm-only prints the source.
 """
@@ -139,23 +158,19 @@ POOLED = {4: (137, 138, 139), 8: (318, 319, 320)}
 # The disk files: (unit, first arc SCAFFOLD, arcs reserved).  12B and 10B
 # are CHITRAN's IOD cards (deck lines 6-7), placed in card order; 14 and
 # 77 are the synthetic files.
-FILES = [(12, 0, 2899), (10, 2899, 101), (14, 3000, 5), (77, 3005, 2), (15, 3007, 1)]
+FILES = [(12, 0, 2899), (10, 2899, 101), (14, 3000, 5), (77, 3005, 2), (15, 3007, 1), (16, 3008, 3)]
 # the image: (first absolute arc, arcs held) -> slots in order
-IMAGE = [(0, 2), (2899, 2), (3000, 5), (3005, 2), (3007, 1)]
+IMAGE = [(0, 2), (2899, 2), (3000, 5), (3005, 2), (3007, 1), (3008, 3)]
 SYN_SIZES = [300, 300, 1000, 440, 1, 0]
 LIMIT_N = 1023
-# FINDING, pinned (MEASURED 2026-12-03): the pooled FREQUENCY cells where
-# the model's count differs from the printed one, {test: {row: (printed,
-# model)}}.  The disk is not the cause: every word READ(12) brings back is
-# checked bit for bit against what WRITE(12) wrote, and test 8's 40 cells
-# all agree.  Two test-4 observations land one interval higher on the
-# model than on the 7030, twice (rows 12-13 and 36-37): the model's
-# floating point, or the CHOSEN reading of the compiled
-# JJ=(OBSERV(IFG)-MIN)/DELTA, differs at a bin edge.  The IEEE host replay
-# (check_fortran_iocs_out.py INDEP_DIFFER, lines 143-144 and 151-152)
-# differs at rows 4-5 and 12-13.  Open: decks/fortran/README.md "a
-# fingerprint of 7030 floating point".
-FREQ_DIFFER = {4: {12: ('12.', 10), 13: ('14.', 16), 36: ('3.', 2), 37: ('2.', 3)}, 8: {}}
+# The pooled FREQUENCY cells where the count differs from the printed one,
+# {test: {row: (printed, counted)}}: none.  Until 2026-12-24 test 4 differed
+# in rows 12-13 (10 and 16 for 12 and 14) and 36-37 (2 and 3 for 3 and 2),
+# pinned here as a FINDING: 11.4 (twice) and 22.8 lie exactly on a bin edge
+# and fell one bin low on the 7030.  The plan's host study said a rounded
+# input conversion would do that; iocs_in.strap now rounds, and all 40 cells
+# are as printed.
+FREQ_DIFFER = {4: {}, 8: {}}
 
 
 def slot_of(arc):
@@ -207,11 +222,18 @@ def parse_file(dump, base_word, unit_entry, slots_of_file):
         mid = (cw >> 36) & 0xF
         flags = (cw >> 18) & 0x3FFFF
         refill = cw & 0x3FFFF
-        if low6 or mid or flags & ~3:
+        if low6 or mid or flags & ~3 and (flags, n) != (4, 0):
             probs.append('word %d: control word %016x has bits outside its fields' % (pos, cw))
         if refill != prev:
             probs.append('word %d: refill %d, the previous segment held %d' % (pos, refill, prev))
         first, last = flags & 1, flags & 2
+        if flags == 4:                          # END FILE's mark
+            if cur is not None:
+                probs.append('word %d: a mark inside a record' % pos)
+            recs.append('MARK')
+            prev, cur = n, None
+            pos += 1
+            continue
         if first:
             if cur is not None:
                 probs.append('word %d: a first segment inside a record' % pos)
@@ -448,10 +470,31 @@ def main():
     L += errsnap(5)
     L += call('IOREW', 'U99')                                   # no disk IOD
     L += errsnap(6)
+    # ---- END FILE and BACKSPACE, unit 16 (three arcs) ----
+    U16 = 'U16'
+    L += call('IOBSP', U16) + errsnap(7)                        # at the start: fails
+    L += bwrite(U16, [(None, 'SRC', 20)])                       # record 1
+    L += bwrite(U16, [(None, 'SRC+20.0', 1000)])                # record 2: over two arcs
+    L += bwrite(U16, [])                                        # record 3, empty
+    L += call('IOEFL', U16)                                     # the mark
+    L += bwrite(U16, [(None, 'SRC+1020.0', 7)])                 # a record after it
+    L += call('IOBSP', U16) + bread(U16, [(None, 'DB1', 7)])    # back over it
+    L += call('IOBSP', U16) + call('IOBSP', U16) + call('IOBSP', U16)   # rec, mark, rec 3
+    L += bread(U16, []) + call('IOBRS', U16) + errsnap(8)           # record 3, then the mark: fails
+    L += call('IOBSP', U16) + call('IOBSP', U16)                # record 3, record 2
+    L += bread(U16, [(None, 'DB2', 1000)])                      # whole
+    L += call('IOBSP', U16) + bread(U16, [(None, 'DB3', 3)])    # after a short read
+    L += call('IOBSP', U16) + call('IOBSP', U16)                # records 2, 1
+    L += bread(U16, [(None, 'DB4', 20)])
+    L += call('IOBSP', U16) + call('IOBSP', U16) + errsnap(9)   # the start again: fails
+    L += bread(U16, []) + bwrite(U16, [(None, 'SRC', 2)])       # a WRITE over record 2
+    L += call('IOEFL', U16) + call('IOBRS', U16) + errsnap(10)      # nothing after the mark
+    L += call('IOEFL', 'U99') + call('IOBSP', 'U99') + errsnap(11)
     L += ['        SX, $0, XOUT'] + ['        SX, $%d, XOUT+%d.0' % (r, r) for r in range(1, 15)]
     L += ['HALT    BEW, $']
     # ---- the loading deck's hooks (SCAFFOLD) ----
     L += ['FIOREW  B, IOERR                    !no decimal tape IOD here: REWIND 99 fails',
+          'FIOEFL  B, IOERR', 'FIOBSP  B, IOERR',
           'FLIBER  SX, $14, ERS14              !SCAFFOLD error exit: count it',
           '        LX, $14, ERRN', '        V+I, $14, 1', '        SX, $14, ERRN',
           '        LX, $14, ERS14', '        B, 1.0($15)',
@@ -510,7 +553,7 @@ def main():
           'DKX     LX, $12, DKS12', '        LX, $13, DKS13', '        LX, $14, DKS14',
           '        B, 1.0($15)']
     for name in ('IOWS', 'IOWI', 'IOWE', 'IORS', 'IORI', 'IORE', 'IOBWS', 'IOBWI', 'IOBWE',
-                 'IOBRS', 'IOBRI', 'IOBRE', 'IOREW', 'ALOG'):
+                 'IOBRS', 'IOBRI', 'IOBRE', 'IOREW', 'IOEFL', 'IOBSP', 'ALOG'):
         L += ['        CNOP', 'TV%-6sB, %s' % (name, name), '        NOP']
     # data
     Dd = ['        CNOP']
@@ -532,7 +575,7 @@ def main():
            'DKRN    XW, 0, 0, 0', 'DKWN    XW, 0, 0, 0', 'DKBAD   XW, 0, 0, 0']
     Dd += words('ONE', [fword(1)])
     Dd += words('Z38', [38 << 53])
-    for u in (10, 12, 14, 15, 77, 99):
+    for u in (10, 12, 14, 15, 16, 77, 99):
         Dd += words('U%d' % u, [iword(u)])
     # FIOTAB: the number of files, then 8 words per disk IOD
     Dd += ['FIOTAB  XW, %d.0, 0, 0' % len(FILES)]
@@ -550,14 +593,15 @@ def main():
         Dd += ['%-7s DD(BU,64), 0' % name]
     arrays = [('FORM', 10), ('POOLID', 10), ('IT', 12), ('INTERP', 100), ('INTER0', 100),
               ('INTER1', 100), ('IDENT0', 10), ('IDENT1', 10), ('OBS0', nobs[0]),
-              ('OBS1', nobs[1]), ('LOBS0', nobs[0]), ('LOBS1', nobs[1]), ('ESNAP', 7),
+              ('OBS1', nobs[1]), ('LOBS0', nobs[0]), ('LOBS1', nobs[1]), ('ESNAP', 12),
               ('FRQ0', 41), ('FRQ1', 41)]
     for t in range(2):
         for s in range(2):
             arrays += [('RN%d%d' % (t, s), 1), ('RV%d%d' % (t, s), 1), ('RK%d%d' % (t, s), 1),
                        ('RI%d%d' % (t, s), 100), ('OBP%d%d' % (t, s), nobs[s]),
                        ('RB%d%d' % (t, s), nobs[s])]
-    arrays += [('DST1', 300), ('DST2', 5), ('DST3', 1000), ('DST6', 301), ('DST7', LIMIT_N)]
+    arrays += [('DST1', 300), ('DST2', 5), ('DST3', 1000), ('DST6', 301), ('DST7', LIMIT_N),
+               ('DB1', 7), ('DB2', 1000), ('DB3', 3), ('DB4', 20)]
     for name, n in arrays:
         Dd += ['%-7s DD(BU,64), 0' % name] + (['        DR(N), (%d)' % (n - 1)] if n > 1 else [])
     Dd += words('SRC', src)
@@ -665,6 +709,7 @@ def main():
         14: [],
         77: [src[:LIMIT_N - 1]],
         15: [src[:2]],
+        16: [src[:20], src[:2], 'MARK'],
     }
     off = 0
     for n in SYN_SIZES:
@@ -688,11 +733,21 @@ def main():
           'crossings) read back whole')
     check(rd('DST5', 1) == src[2040:2041], 'unit 14: record 5 (1 word; its control word on '
           'an arc\'s last word) after record 4 spaced over by an empty list')
-    es = [hw(dump[w('ESNAP') + k]) for k in range(7)]
+    es = [hw(dump[w('ESNAP') + k]) for k in range(12)]
+    check(es[7:] == [6, 7, 8, 9, 11], 'FLIBER counts after: BACKSPACE at unit 16\'s start '
+          '(6), a READ meeting the mark (7), BACKSPACE at the start again (8), a READ past the '
+          'second mark (9), END FILE 99 and BACKSPACE 99 (11): %s' % es[7:])
+    es = es[:7]
     check(es == [0, 1, 2, 3, 4, 4, 5], 'FLIBER counts after: the reads (0), a READ past the end '
           '(1), a list longer than its record (2), unit 15 rewritten shorter and read past its new '
           'end, onto the old record (3), unit 77\'s 1023rd word beyond its 2 arcs (4), the 1022 '
           'read back (4), REWIND 99 (5): %s' % es)
+    for name, a, n, what in (
+            ('DB1', 1020, 7, 'the record after the mark, READ again after one BACKSPACE'),
+            ('DB2', 20, 1000, 'record 2, over two arcs, after five BACKSPACEs (one the mark)'),
+            ('DB3', 20, 3, 'record 2 again, a short list, after one'),
+            ('DB4', 0, 20, 'record 1 after two')):
+        check(rd(name, n) == src[a:a + n], 'unit 16: ' + what)
     check(rd('DST7', LIMIT_N - 1) == src[:LIMIT_N - 1], 'unit 77: the 1022 words that fit, '
           'read back whole after the abnormal end')
     print('check_fortran_iocs_bin: %d checks failed' % len(fails))

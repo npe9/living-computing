@@ -1,0 +1,740 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routines F202A to F202F
+! (docs/jb_af1c_floating-point.pdf, PDF pp.30-32 and 35-43; pp.33 and 34
+! are the same sheet as p.32, scanned again), octal 011275.40-012001.00:
+! the whole COMPARE and COMPARE MAGNITUDE half of the compare test,
+! verbatim, every printed half-word.
+!   F202A1-41  K over zero, N, XFP and XFN operands of either sign: the
+!              whole of the Reference Manual's Figure 27 (printed p.91)
+!              but its two N/N entries, all three of AL, AE, AH each time
+!   F202B1-16  K with every combination of signs and the N, A modifiers
+!   F202C1-3   the accumulator is unchanged by a compare
+!   F202D1-2   the data flag indicators, on and off; PSH on
+!   F202E1-2   the arithmetic result and exponent range indicators are
+!              not changed
+!   F202F1-16  KMG with every combination of signs and modifiers
+! A1-A6 and A15-A20 were already in fp_compare_f202a1 and fp_compare_f202a.
+!
+! Framework: SSIP is not here, so its entries are stand-ins at the addresses
+! the printed code gives: SERS (1304) is the FAIL halt; SEN (1310) scratch;
+! SSW (1301) returns through the word SIC,SENO+.32 has just filled in, which
+! is what SSIP does with no sense switch set, so the routines run on into
+! one another as they do in the listing.  PASS is a halt at the first
+! half-word after the last routine.
+! Observed on the functional emulator (stretch/emu), default and --manual:
+! halts at PASS.  Not yet run on the Bluespec model.  The injections are
+! recorded in tests/verify_fp_compare_f202a_f_listing.py.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     B, SENO+.32                 ! returns through SENO: SSIP's stand-in
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)1311.0
+SENO    DD(BU,32,8), 0              ! .32 is a branch SIC,SENO+.32 fills in
+        B, 0.0
+        SLC, (8)1306.40
+RET1    B, 0.0                      ! SIC,RET1 fills in the return
+        SLC, (8)1437.0
+DPET13  DD(BU,64,8), 0
+        SLC, (8)1443.0
+IDF1    B, RET1                     ! SSIP's ident typeout: returns
+        SLC, (8)21751.0
+IDF202  DD(BU,64,8), 0              ! the ident word: p.175, unreadable scan
+
+! -- constants (pools, PDF pp.176-179) --
+        SLC, (8)22005.0
+FPK0    DD(BU,64,8), (8)0000000000000000000000
+FPK1    DD(BU,64,8), (8)1777777777777777777777
+FPK2    DD(BU,64,8), (8)1777777777777777777760
+FPK3    DD(BU,64,8), (8)0000125252525252525240
+FPK4    DD(BU,64,8), (8)0000452525252525252520
+        SLC, (8)22016.0
+FPK9    DD(BU,64,8), (8)0000125252525252525000
+        SLC, (8)22031.0
+FPK20   DD(BU,64,8), (8)0015177777777525252520
+FPK21   DD(BU,64,8), (8)0031177777777777777767
+        SLC, (8)22034.0
+FPK23   DD(BU,64,8), (8)0000525252525252525250
+        SLC, (8)22037.0
+FPK26   DD(BU,64,8), (8)1777577777777777777760
+FPK27   DD(BU,64,8), (8)1777677777777777777760
+FPK28   DD(BU,64,8), (8)0200177777777777777760
+        SLC, (8)22052.0
+FPK37   DD(BU,64,8), (8)0031125252525252525240
+        SLC, (8)22054.0
+FPK39   DD(BU,64,8), (8)0001052525252525252520
+FPK40   DD(BU,64,8), (8)0001052525252525252530
+        SLC, (8)22060.0
+FPK43   DD(BU,64,8), (8)0031125252525252525250
+        SLC, (8)22065.0
+FPK48   DD(BU,64,8), (8)1577777777777777777770
+        SLC, (8)22170.0
+FK22    DD(BU,64,8), (8)0400177777777777777760
+FK23    DD(BU,64,8), (8)1777525252525252525240
+FK24    DD(BU,64,8), (8)1577452525252525252520
+FK25    DD(BU,64,8), (8)1577777777777777777760
+        SLC, (8)22200.0
+FK30    DD(BU,64,8), (8)1577617777777777777760
+FK31    DD(BU,64,8), (8)1777612525252525252520
+        SLC, (8)22204.0
+FK34    DD(BU,64,8), (8)0200377777777777777770
+        SLC, (8)22206.0
+FK36    DD(BU,64,8), (8)1000177777777777777760
+        SLC, (8)22210.0
+FK38    DD(BU,64,8), (8)0777572525252525252520
+        SLC, (8)22212.0
+FK40    DD(BU,64,8), (8)1777577777777777777770
+FK41    DD(BU,64,8), (8)0000125252525252525250
+FK42    DD(BU,64,8), (8)0000125252525252525010
+        SLC, (8)22312.0
+FK105   DD(BU,64,8), (8)0030000000000000000000
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)11275.40
+FC1     BD, $+.32
+        L(BU), IDF202               ! the page's F202: update ident.
+        ST(BU), DPET13
+        SIC, RET1
+        B, IDF1
+! F202A: compare indicators AL, AE, AH (PDF pp.30-37; pp.33 and 34 are
+! re-scans of p.32, not further pages)
+F202A1  L(U), FPK0                  ! 0 / 0: AE
+        Z, $IND
+        K(U), FPK0
+        SIC, SEN
+            BZAE, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAH, SERS
+F202A2  L(U), FPK3                  ! + / 0: AH
+        Z, $IND
+        K(U), FPK0
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A3  L(U), FPK0                  ! 0 / +: AL
+        Z, $IND
+        K(U), FPK3
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A4  L(U), FPK3                  ! fractions: AH
+        Z, $IND
+        K(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A5  L(U), FPK9                  ! fractions: AL
+        Z, $IND
+        K(U), FPK3
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A6  L(U), FPK3                  ! memory operand higher: AL
+        Z, $IND
+        K(U), FPK21
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A7  L(U), FPK0                  ! AE ON: AE
+        Z, $IND
+        K(U), FK105
+        SIC, SEN
+            BZAE, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAH, SERS
+F202A8  L(U), FK23                  ! XFP, + / XFP, +: AE
+        Z, $IND
+        K(U), FK24
+        SIC, SEN
+            BZAE, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAH, SERS
+F202A9  L(U), FK23                  ! XFP, + / N, +: AH
+        Z, $IND
+        K(U), FK22
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A10 L(U), FK23                  ! XFP, + / XFN, +: AH
+        Z, $IND
+        K(U), FPK2
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A11 L(U), FK23                  ! XFP, + / XFN, -: AH
+        Z, $IND
+        K(U), FPK1
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A12 L(U), FK23                  ! XFP, + / N, -: AH
+        Z, $IND
+        K(U), FPK43
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A13 L(U), FK23                  ! XFP, + / XFP, -: AH
+        Z, $IND
+        K(U), FK40
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A14 L(U), FPK21                 ! N, + / XFP, +: AL
+        Z, $IND
+        K(U), FK23
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A15 L(U), FPK21                 ! N, + / XFN, +: AH
+        Z, $IND
+        K(U), FPK27
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A16 L(U), FPK21                 ! N, + / XFN, -: AH
+        Z, $IND
+        K(U), FPK1
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A17 L(U), FPK21                 ! N, + / N, -: AH
+        Z, $IND
+        K(U), FK34
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A18 L(U), FPK21                 ! N, + / XFP, -: AH
+        Z, $IND
+        K(U), FK40
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A19 L(U), FPK2                  ! XFN, + / XFP, +: AL
+        Z, $IND
+        K(U), FPK26
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A20 L(U), FPK2                  ! XFN, + / N, +: AL
+        Z, $IND
+        K(U), FPK21
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A21 L(U), FPK2                  ! XFN, + / XFN, +: AE
+        Z, $IND
+        K(U), FK25
+        SIC, SEN
+            BZAE, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAH, SERS
+F202A22 L(U), FPK2                  ! XFN, + / XFN, -: AH
+        Z, $IND
+        K(U), FPK48
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A23 L(U), FK30                  ! XFN, + / N, -: AH
+        Z, $IND
+        K(U), FK34
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A24 L(U), FK31                  ! XFN, + / XFP, -: AH
+        Z, $IND
+        K(U), FK40
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A25 L(U), FPK48                 ! XFN, - / XFP, +: AL
+        Z, $IND
+        K(U), FK36
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A26 L(U), FPK1                  ! XFN, - / N, +: AL
+        Z, $IND
+        K(U), FPK4
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A27 L(U), FPK1                  ! XFN, - / XFN, +: AL
+        Z, $IND
+        K(U), FK25
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A28 L(U), FPK1                  ! XFN, - / XFN, -: AE
+        Z, $IND
+        K(U), FPK48
+        SIC, SEN
+            BZAE, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAH, SERS
+F202A29 L(U), FPK1                  ! XFN, - / N, -: AH
+        Z, $IND
+        K(U), FPK23
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A30 L(U), FPK48                 ! XFN, - / XFP, -: AH
+        Z, $IND
+        K(U), FK40
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A31 L(U), FPK43                 ! N, - / XFP, + (the page's remark says XFN): AL
+        Z, $IND
+        K(U), FPK26
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A32 L(U), FPK43                 ! N, - / N, +: AL
+        Z, $IND
+        K(U), FPK39
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A33 L(U), FPK40                 ! N, - / XFN, +: AL
+        Z, $IND
+        K(U), FPK27
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A34 L(U), FPK40                 ! N, - / XFN, -: AL
+        Z, $IND
+        K(U), FPK1
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A35 L(U), FPK40                 ! N, - / XFP, -: AH
+        Z, $IND
+        K(U), FK40
+        SIC, SEN
+            BZAH, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAE, SERS
+F202A36 L(U), FK40                  ! XFP, - / XFP, +: AL
+        Z, $IND
+        K(U), FK23
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A37 L(U), FK40                  ! XFP, - / N, +: AL
+        Z, $IND
+        K(U), FK38
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A38 L(U), FK40                  ! XFP, - / XFN, +: AL
+        Z, $IND
+        K(U), FK30
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A39 L(U), FK40                  ! XFP, - / XFN, -: AL
+        Z, $IND
+        K(U), FPK1
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A40 L(U), FK40                  ! XFP, - / N, -: AL
+        Z, $IND
+        K(U), FPK23
+        SIC, SEN
+            BZAL, SERS
+        SIC, SEN
+            BAE, SERS
+        SIC, SEN
+            BAH, SERS
+F202A41 L(U), FK40                  ! XFP, - / XFP, -: AE
+        Z, $IND
+        K(U), FK40
+        SIC, SEN
+            BZAE, SERS
+        SIC, SEN
+            BAL, SERS
+        SIC, SEN
+            BAH, SERS
+        BD, $+1.0
+        B, FC1
+        SIC, SENO+.32
+        B, SSW                      ! to SSIP
+! F202B: compare, sign and modifier combinations (PDF pp.38-39)
+F202B   BD, $+.32
+F202B1  L(U), FPK3
+        Z, $IND
+        K(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202B2  L(U), FPK3
+        Z, $IND
+        KA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202B3  L(U), FPK3
+        Z, $IND
+        KN(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202B4  L(U), FPK3
+        Z, $IND
+        KNA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202B5  L(U), FK41
+        Z, $IND
+        K(U), FPK9
+        SIC, SEN
+            BZAL, SERS
+F202B6  L(U), FK41
+        L(U), FK41                  ! printed twice
+        Z, $IND
+        KA(U), FPK9
+        SIC, SEN
+            BZAL, SERS
+F202B7  L(U), FK41
+        Z, $IND
+        KN(U), FPK9
+        SIC, SEN
+            BZAL, SERS
+F202B8  L(U), FK41
+        Z, $IND
+        KNA(U), FPK9
+        SIC, SEN
+            BZAL, SERS
+F202B9  L(U), FPK3
+        Z, $IND
+        K(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202B10 L(U), FPK3
+        Z, $IND
+        KA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202B11 L(U), FPK3
+        Z, $IND
+        KN(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202B12 L(U), FPK3
+        Z, $IND
+        KNA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202B13 L(U), FK41
+        Z, $IND
+        K(U), FK42
+        SIC, SEN
+            BZAL, SERS
+F202B14 L(U), FK41
+        Z, $IND
+        KA(U), FK42
+        SIC, SEN
+            BZAL, SERS
+F202B15 L(U), FK41
+        Z, $IND
+        KN(U), FK42
+        SIC, SEN
+            BZAL, SERS
+F202B16 L(U), FK41
+        Z, $IND
+        KNA(U), FK42
+        SIC, SEN
+            BZAL, SERS
+        B, $+1.0
+        B, F202B
+        SIC, SENO+.32
+        B, SSW                      ! to SSIP
+! F202C: unchanged registers (PDF p.40)
+F202C   BD, $+.32
+        C1111(BU,64), FPK1, 64
+        C1111(BU,64), FPK1
+        L(U), FPK3
+        Z, $IND
+        K(U), FPK9
+F202C1  CT0110(BU,60), FPK3, 68     ! L 0-59 the original operand
+        SIC, SEN
+            BRGZ, SERS
+F202C2  CT1010(BU,4), FPK1, 64      ! L 60-63 still ones
+        SIC, SEN
+            BRGZ, SERS
+F202C3  CT1010(BU,64), FPK1         ! R 0-63 still ones
+        SIC, SEN
+            BRGZ, SERS
+        B, $+1.0
+        B, F202C
+        SIC, SENO+.32
+        B, SSW
+! F202D: indicators (PDF p.40)
+F202D   BD, $+.32
+F202D1A L(U), FPK20                 ! data flags, on condition
+        Z, $IND
+        K(U), FPK21
+        SIC, SEN
+            BZTF, SERS
+        SIC, SEN
+            BZUF, SERS
+        SIC, SEN
+            BZVF, SERS
+F202D1B L(U), FPK21                 ! data flags, off condition
+        Z, $IND
+        BB1, $TF, $+1.
+        BB1, $UF, $+1.
+        BB1, $VF, $+1.
+        K(U), FPK20
+        SIC, SEN
+            BTF, SERS
+        SIC, SEN
+            BUF, SERS
+        SIC, SEN
+            BVF, SERS
+F202D2  L(U), FPK4                  ! preparatory shift > 48
+        Z, $IND
+        K(U), FPK37
+        SIC, SEN
+            BZPSH, SERS
+        B, $+1.0
+        B, F202D
+        SIC, SENO+.32
+        B, SSW
+! F202E: unchanged indicators (PDF p.41)
+F202E   BD, $+.32
+F202E1  L(U), FPK3                  ! arithmetic result indicators
+        Z, $IND
+        K(U), FPK9
+        SIC, SEN
+            BRGZ, SERS
+        SIC, SEN
+            BRLZ, SERS
+        SIC, SEN
+            BRZ, SERS
+        SIC, SEN
+            BRN, SERS
+F202E2  L(U), FPK28                 ! exponent range indicators
+        Z, $IND
+        K(U), FPK28
+        BZB, 11.28, $+2.
+        SIC, SEN
+        B, SERS
+        BZB, 11.29, $+2.
+        SIC, SEN
+        B, SERS
+        BZB, 11.30, $+2.
+        SIC, SEN
+        B, SERS
+        BZB, 11.31, $+2.
+        SIC, SEN
+        B, SERS
+        BZB, 11.32, $+2.
+        SIC, SEN
+        B, SERS
+        B, $+1.0
+        B, F202E
+        SIC, SENO+.32
+        B, SSW
+! F202F: compare magnitude (PDF pp.42-43)
+F202F   BD, $+.32
+F202F1  L(U), FPK3
+        Z, $IND
+        KMG(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202F2  L(U), FPK3
+        Z, $IND
+        KMGA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202F3  L(U), FPK3
+        Z, $IND
+        KMGN(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202F4  L(U), FPK3
+        Z, $IND
+        KMGNA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202F5  L(U), FK41
+        Z, $IND
+        KMG(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202F6  L(U), FK41
+        Z, $IND
+        KMGA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202F7  L(U), FK41
+        Z, $IND
+        KMGN(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202F8  L(U), FK41
+        Z, $IND
+        KMGNA(U), FPK9
+        SIC, SEN
+            BZAH, SERS
+F202F9  L(U), FPK3
+        Z, $IND
+        KMG(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202F10 L(U), FPK3
+        Z, $IND
+        KMGA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202F11 L(U), FPK3
+        Z, $IND
+        KMGN(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202F12 L(U), FPK3
+        Z, $IND
+        KMGNA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202F13 L(U), FK41
+        Z, $IND
+        KMG(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202F14 L(U), FK41
+        Z, $IND
+        KMGA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202F15 L(U), FK41
+        Z, $IND
+        KMGN(U), FK42
+        SIC, SEN
+            BZAH, SERS
+F202F16 L(U), FK41
+        Z, $IND
+        KMGNA(U), FK42
+        SIC, SEN
+            BZAH, SERS
+        B, $+1.0
+        B, F202F
+        SIC, SENO+.32
+        B, SSW
+
+! -- PASS halt: the next address, 012001.40 --
+PASS    BEW, $
+
+        END, FC1

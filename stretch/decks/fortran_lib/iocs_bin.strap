@@ -1,8 +1,8 @@
 ! IOCS BINARY DISK: READ (u) list, WRITE (u) list and REWIND u on a disk
 ! IOD, the disk as a pseudo tape.  A LIBRARY FRAGMENT: no SLC and no END;
 ! it needs iocs_fmt.strap and iocs_out.strap beside it (IOSAVE, IOXIT,
-! IOERR, IOSV, IOFP, IOLP), and the loading deck's FIOTAB, FIODSK, FIOREW
-! and FLIBER.  Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 3".
+! IOERR, IOSV, IOFP, IOLP), and the loading deck's FIOTAB, FIODSK, FIOREW,
+! FIOEFL, FIOBSP and FLIBER.  Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 3".
 ! Checked by tests/check_fortran_iocs_bin.py.
 !
 ! RECONSTRUCTION.  What is printed, C22-6751 (read in the page images
@@ -26,10 +26,11 @@
 ! next arc.  The control word, in index-word fields:
 !   value  (bits 0-23)   the segment's data words, n.0
 !   count  (bits 28-45)  1 the record's first segment, 2 its last;
-!                        4 a pseudo tape mark (RESERVED: END FILE is not
-!                        built; a READ meeting one fails loud)
+!                        4 a pseudo tape mark: a segment of no words (END
+!                        FILE, since 2026-12-24; a READ meeting one fails
+!                        loud: the language has no end-of-file test)
 !   refill (bits 46-63)  the previous segment's data words (0 at the
-!                        file's start), for BACKSPACE (not built)
+!                        file's start), for BACKSPACE
 ! The end of the data is the table entry's, not on the disk.  A READ at or
 ! past it, a list longer than its record, a unit with no disk IOD, and a
 ! write past the reserved arcs fail loud through FLIBER.
@@ -43,6 +44,15 @@
 !          (a unit with no disk IOD: the loading deck's FIOREW, entered
 !          as IOREW was, so a decimal tape's REWIND is iocs_tape.strap's
 !          IOTREW; R3d item 4, CHOSEN)
+!   IOEFL  a1 = the unit's address                       END FILE u
+!   IOBSP  a1 = the unit's address                       BACKSPACE u
+!          (since 2026-12-24; a unit with no disk IOD: FIOEFL, FIOBSP)
+! END FILE writes the mark at the position, and the data end after it, as a
+! WRITE ends them.  BACKSPACE goes to the start of the logical record before
+! the position (p.27), a mark counting as one, by the refill fields; the end
+! of the data stays where it was.  At the file's start it fails loud (CHOSEN:
+! p.23's "erroneous ... I-O operation"; C22-6678-1 p.44 gives a tape's as
+! EPGK, "Tape at load point").
 !
 ! FIOTAB, the loading deck's file table (CHOSEN): word 0 the number of
 ! files, n.0; then 8 words per disk IOD:
@@ -215,6 +225,8 @@ IOREW   SX, $14, IOSV+9.0
         LVI, $14, $+1.0
         B, IOSAVE
         LV, $6, 0.0($15)                !a1, the unit
+        LVI, $8, FIOREW
+        SVA, $8, IORWTB
         CM1111(BU,1), IOBRWF            !a unit with no disk IOD: FIOREW
         CNOP
         LVI, $13, $+1.0
@@ -226,8 +238,92 @@ IOREW   SX, $14, IOSV+9.0
         SV, $3, 7.0($1)                 !no segment before it
         B, IOBX
 
-! REWIND of a unit with no disk IOD: the caller's registers back, then
-! the loading deck's FIOREW with the caller's link in $15 (a decimal tape:
+! END FILE u: a segment of no words, flagged as the mark, and the data end.
+IOEFL   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the unit
+        LVI, $8, FIOEFL
+        SVA, $8, IORWTB
+        CM1111(BU,1), IOBRWF            !a unit with no disk IOD: FIOEFL
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBFND
+        CM0000(BU,1), IOBRWF
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBNRM                       !beyond the file: fails loud (p.26)
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBRD
+        LI(BU,3), 4
+        ST(BU,3), IOBFLG                !the mark
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBOPN
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBCLS
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBWR
+        SV, $3, 5.0($1)
+        SV, $2, 6.0($1)
+        B, IOBX
+
+! BACKSPACE u: segment by segment, back to a record's first, or over a mark.
+IOBSP   SX, $14, IOSV+9.0
+        CNOP
+        LVI, $14, $+1.0
+        B, IOSAVE
+        LV, $6, 0.0($15)                !a1, the unit
+        LVI, $8, FIOBSP
+        SVA, $8, IORWTB
+        CM1111(BU,1), IOBRWF            !a unit with no disk IOD: FIOBSP
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBFND
+        CM0000(BU,1), IOBRWF
+        LV, $3, 3.0($1)
+        LV, $2, 4.0($1)
+IOBSP1  KVI, $2, 0
+        BZXE, IOBSP2
+        KVI, $3, 0
+        BXE, IOERR                      !the file's start: nothing before it
+        V-I, $3, 1.0                    !the arc before, which is full
+        LVI, $2, 512.0
+IOBSP2  LV, $4, 7.0($1)                 !its last segment's words
+IOBSP3  KVI, $4, 0
+        BXE, IOBSP4
+        V-I, $2, 1.0
+        V-I, $4, 1.0
+        B, IOBSP3
+IOBSP4  V-I, $2, 1.0                    !its control word
+        CNOP
+        LVI, $13, $+1.0
+        B, IOBRD
+        SV, $2, IOBCP
+        LV, $5, IOBCP
+        LV, $4, 7.0($1)
+        KV, $4, IOBBUF($5)
+        BZXE, IOERR                     !not a control word of this layout
+        L(BU,3), IOBBUF+0.43($5)
+        ST(BU,3), IOBFLG
+        L(BU,64), IOBZW
+        ST(BU,64), IOBT
+        L(BU,18), IOBBUF+0.46($5)
+        ST(BU,18), IOBT
+        LV, $4, IOBT
+        SV, $4, 7.0($1)                 !the segment before this one
+        SV, $3, 3.0($1)
+        SV, $2, 4.0($1)
+        BB, IOBMK, IOBX
+        BB, IOBFST, IOBX
+        B, IOBSP1                       !a later segment of the record
+
+! A unit with no disk IOD: the caller's registers back, then
+! the loading deck's FIOREW (or FIOEFL, FIOBSP) with the caller's link in $15 (a decimal tape:
 ! iocs_tape.strap's IOTREW; none: IOERR, the bad stop).  CHOSEN, R3d item 4.
 IORWT   CM0000(BU,1), IOBRWF
         LX, $1, IOSV
@@ -241,7 +337,7 @@ IORWT   CM0000(BU,1), IOBRWF
         LX, $13, IOSV+8.0
         LX, $14, IOSV+9.0
         LX, $15, IOSV+10.0
-        B, FIOREW
+IORWTB  B, FIOREW                       !SVA'd by the entry
 
 IOBX    LV, $1, IOFP                    !leave the FORMAT state as it was
         LV, $2, IOLP
@@ -260,7 +356,7 @@ IOBFN1  KVI, $8, 0
         B, IOBFN1
 IOBFN2  SV, $1, IOBFE
         B, 0($13)
-IOBFNM  BB, IOBRWF, IORWT               !REWIND: the deck's FIOREW
+IOBFNM  BB, IOBRWF, IORWT               !REWIND and its like: the deck's
         B, IOERR                        !READ or WRITE: fails loud
 
 ! ---- IOBNRM: the position into $3, $2, stepping past a full arc; past
@@ -331,7 +427,7 @@ IOBCW   SV, $2, IOBCP
         LV, $5, IOBCP
         L(BU,3), IOBBUF+0.43($5)
         ST(BU,3), IOBFLG
-        BB, IOBMK, IOERR                !a pseudo tape mark: not built
+        BB, IOBMK, IOERR                !a pseudo tape mark: no record
         LV, $4, IOBBUF($5)
         SV, $4, IOBSN
         SV, $4, 7.0($1)

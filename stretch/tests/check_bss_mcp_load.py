@@ -419,10 +419,14 @@ def build_mcp(subs, lib_used, bss_mem, exp, tamper=None):
     return image, checks, d
 
 
+# In clocks on the model.  check_fortran4_bss.py raises both for a whole job.
+CYCLE_BOUND, STEP_CAP = 20000000, 4000000
+
+
 def run_mcp(tmp, module, image, checks, d):
     hexf = os.path.join(tmp, module + ".hex")
     src = generate(module, image, checks, pc_check=d.symtab["DONE"] // 32,
-                   cycle_bound=20000000, step_cap=4000000, fast_load=hexf,
+                   cycle_bound=CYCLE_BOUND, step_cap=STEP_CAP, fast_load=hexf,
                    mem_dump=(tuple(int(x, 8) for x in os.environ["R2B_DUMP"].split(","))
                              if os.environ.get("R2B_DUMP") else None))
     bsv = os.path.join(BSV, module + ".bsv")

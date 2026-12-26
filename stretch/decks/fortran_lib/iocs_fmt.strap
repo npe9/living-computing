@@ -30,9 +30,19 @@
 !     address of its "(" (leading blanks skipped).
 !   - Alphameric text read under wH replaces the H text in the FORMAT
 !     (p.11): done here, so the FORMAT must be writable.
-!   - P (scale factors, p.12) is NOT BUILT: it fails loud, as does any
-!     other letter, a group nested deeper, or a FORMAT with no list field
-!     that has list items to place (it would loop).
+!   - nP, -nP and P (scale factors, p.12, since 2026-12-24): "once a
+!     value has been given, it will hold for all E- and F-type conversions
+!     following the scale factor within the same FORMAT statement ... a
+!     subsequent scale factor of zero in the same FORMAT statement must be
+!     specified by P".  Read as: P alone, or 0P, is zero; a rescan keeps the
+!     scale ("both single-record and multiple-record formats").  IOSCM is
+!     its magnitude, IOSCN its sign; a statement starts at zero.
+!   - $text$ is text, as nH ("$" to the next "$"), on output only.  NOT IN
+!     C22-6751: LASL's HOTFLO punches it (decks/fortran/la3428_hotflo.cards
+!     27-35), so a later release took it.  That no "$" can stand in such a
+!     text is an assumption; no output of that deck is held.
+!   - Any other letter, a group nested deeper, or a FORMAT with no list
+!     field that has list items to place (it would loop) fails loud.
 !
 ! THE RECORD is IOLINE, 17 full words (136 eight-bit bytes), the shape of
 ! MCP's $SPR print line (C22-6678-1 printed p.20, read in the ink: byte 0
@@ -44,7 +54,9 @@
 ! 00000001 "1"; "L" is Quadruple, as FORMAT 2050 of CHITRAN uses it),
 ! and the record is handed to FIOPUT, which the loading deck defines (here
 ! tests/check_fortran_iocs*.py's capture; under MCP, $SPR).  The line is
-! then blanked again.  Input: FIOGET fills IOLINE with the next record
+! then blanked again.  IOCCH keeps the untranslated first character and
+! IORLN the record's end for the devices that are not $SPR (a decimal tape,
+! the punch: iocs_tape.strap, iocs_unit.strap).  Input: FIOGET fills IOLINE with the next record
 ! (an 80-column card or tape record, blanks beyond).  A field past
 ! character 133 fails loud.
 !
@@ -90,6 +102,8 @@ IONX0   L(BU,8), 0($1)
         BAE, IONH
         KI(BU,8), 23                    !nX
         BAE, IONX
+        KI(BU,8), 39                    !nP
+        BAE, IONP
 IONN0   KI(BU,8), 28                    !n( or (
         BAE, IONGP
         KI(BU,8), 60                    !)
@@ -104,7 +118,40 @@ IONN0   KI(BU,8), 28                    !n( or (
         BAE, IONFIA
         KI(BU,8), 49                    !A
         BAE, IONFIA
-        B, IOERR                        !P, or anything else: not built
+        KI(BU,8), 39                    !P alone: a scale factor of zero
+        BAE, IONPZ
+        KI(BU,8), 32                    !-nP
+        BAE, IONPM
+        KI(BU,8), 43                    !$
+        BAE, IOND
+        B, IOERR                        !anything else: not built
+! nP, -nP, P: the scale factor (p.12)
+IONPM   V+, $1, IOK8
+        LVI, $4, 0
+        CNOP
+        LVI, $13, $+1.0
+        B, IOPNUM
+        KI(BU,8), 39
+        BZAE, IOERR                     !a minus sign belongs to P only
+        LI(BU,1), 1
+        B, IONPS
+IONPZ   LVI, $4, 0
+IONP    LI(BU,1), 0
+IONPS   ST(BU,1), IOSCN
+        SV, $4, IOSCM
+        V+, $1, IOK8
+        B, IONX0
+! $text$
+IOND    BB, IODIRF, IOERR
+IOND1   V+, $1, IOK8
+        L(BU,8), 0($1)
+        KI(BU,8), 43
+        BAE, IONSK
+        ST(BU,8), 0($2)
+        V+, $2, IOK8
+        KV, $2, IOLMX
+        BXH, IOERR                      !no closing $ ends here too
+        B, IOND1
 ! nH: n characters of text, to the record (output) or from it (input)
 IONH    V+, $1, IOK8
 IONH1   KVI, $4, 0
@@ -263,12 +310,16 @@ IOSTF1  KI(BU,8), 28                    !(
         LI(BU,1), 0
         ST(BU,1), IODSF
         ST(BU,1), IOENDF
+        ST(BU,1), IOSCN
+        SV, $4, IOSCM                   !scale factor zero (p.12)
         LVI, $2, IOLINE
         B, 0($13)
 
 ! ---- IOREC: end the record.  Link $13. --------------------------------
 IOREC   BB, IODIRF, IORECI
+        SV, $2, IORLN                   !where the record ends
         L(BU,8), IOLINE                 !the carriage character (p.13)
+        ST(BU,8), IOCCH                 !as written, for a tape or the punch
         KI(BU,8), 16                    !blank: single space
         BZAE, IOREC1
         LI(BU,8), 32                    !$SPR Single, 00100000
@@ -333,6 +384,9 @@ IOREP   XW, 0, 0, 0                     !repeats of the field left
 IOFC    DD(BU,64), 0                    !field letter (bits 0-7)
 IOFW    XW, 0, 0, 0                     !w
 IOFD    XW, 0, 0, 0                     !d
+IOSCM   XW, 0, 0, 0                     !the scale factor's magnitude
+IORLN   XW, 0, 0, 0                     !the output record's end, a bit address
+IOCCH   DD(BU,64), 0                    !its first character, untranslated
 IOT1    DD(BU,64), 0
 IOT2    DD(BU,64), 0
 IODIG   DD(BU,64), 0                    !bits 19-23 stay 0
@@ -340,3 +394,5 @@ IOFLG   DD(BU,64), 0                    !the flags, one bit each:
 IODSF   SYN, IOFLG+0.0                  !  a list field since the (re)scan
 IOENDF  SYN, IOFLG+0.1                  !  the list is exhausted
 IODIRF  SYN, IOFLG+0.2                  !  1 input, 0 output
+IOSCN   SYN, IOFLG+0.4                  !  the scale factor is negative
+IOESN   SYN, IOFLG+0.5                  !  an exponent prints -

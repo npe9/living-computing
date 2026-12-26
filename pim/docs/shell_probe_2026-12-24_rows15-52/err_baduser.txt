@@ -1,0 +1,3 @@
+
+    [0.170 s on 4 PE threads, 395844 reductions]
+    [the login as 'super_pimos' was refused; the session ends]

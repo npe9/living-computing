@@ -1,0 +1,92 @@
+! ADDRESS MONITORING OF LVE'S LEVELS, and A PROGRESSIVE INDEX'S REFILL FROM A
+! PROTECTED WORD.  docs/model_vs_manual.md, 6 and 7.
+! Reference Manual printed p.32, "Address monitoring for Data Fetch includes
+! ... 2. The effective address at each level of the LOAD VALUE EFFECTIVE
+! operation with the exception of the final effective address"; p.33, "If the
+! LOAD VALUE EFFECTIVE operation is terminated at any level because of DF, the
+! specified index is not loaded and remains unchanged".
+! printed p.22, "if an exception condition is detected during the index
+! modification portion of the operation, only this portion will be suppressed,
+! the variable field length portion having been executed already"; p.53, "An
+! alert of Class S during progressive indexing suppresses only the indexing
+! portion of the operation".
+!   A  LVE of an instruction in the protected word PLO, DF masked on: X1 is
+!      unchanged; H1 = bit 10 of the note word (entry 20)
+!   B  LVE through an LVE at Q to PLO, the second level: the same
+!   C  L(V+ICR), count 1, refill from PLO+1, DF masked on: the accumulator
+!      is loaded, X7 is unchanged (not stepped, counted or refilled); H3 =
+!      bit 10
+! FAILS ON THE BLUESPEC MODEL AND ON THE EMULATOR'S DEFAULT (which follows
+! it) AS OF 2026-12-24, passes with the emulator's --manual.  NOT registered
+! in tests/run_tests.sh: it is the acceptance test for the fix.  The command
+! line is in docs/model_vs_manual.md.  Hand-written, not IBM's code; every
+! expected value is worked from the page quoted.
+        SLC, (8)4100.0
+START   BD,  $+.32                   ! words 1-3 are protected: disabled
+        LVI, $X13, TBL
+        SV,  $X13, $IA
+        LVI, $X13, PLO
+        SV,  $X13, $LB               ! the area is PLO ...
+        LVI, $X13, PHI
+        SV,  $X13, $UB               ! ... up to but not including PHI
+        BBZ, 3.57, $+1.0             ! a signal INSIDE it
+        LX,  $X1, X1I
+        LX,  $X7, X7I
+        BB1, 12.20, $+1.0
+        Z,   6.0
+        BE,  $+.32
+        LVE, $X1, PLO
+        L(BU,64,8), 6.0
+        ST(BU,64,8), H1
+        Z,   6.0
+        SX,  $X1, A1
+        LVE, $X1, Q
+        L(BU,64,8), 6.0
+        ST(BU,64,8), H2
+        Z,   6.0
+        SX,  $X1, A2
+        L(V+ICR)(BU,64,8), 1.0($X7), 0
+        ST(BU,64,8), A3
+        L(BU,64,8), 6.0
+        ST(BU,64,8), H3
+        Z,   6.0
+        SX,  $X7, A4
+        BD,  $+.32
+PASS    BEW, $
+        SLC, (8)4200.0
+Q       LVE, $X2, PLO
+        SLC, (8)4210.0
+X1I     XW, (8)1234.0, 5, 6
+X7I     XW, DATAW, 1, PLO+1.0
+DATAW   DD(BU,64,8), 99
+        SLC, (8)4300.0
+A1      DD(BU,64,8), 0
+H1      DD(BU,64,8), 0
+A2      DD(BU,64,8), 0
+H2      DD(BU,64,8), 0
+A3      DD(BU,64,8), 0
+H3      DD(BU,64,8), 0
+A4      DD(BU,64,8), 0
+        SLC, (8)4400.0
+PLO     LX,  $X3, (8)7654.0
+        SLC, (8)4401.0
+        XW, (8)3333.0, 7, 8
+PHI     DD(BU,64,8), 5
+!
+! ---- the interruption table: entry n notes itself in bit n-10 of word
+! 6, the other CPU register, whose bits 0-18 hold what is stored and which is
+! never monitored (p.31).  It does not branch, so the program goes on where
+! it was interrupted.
+        SLC, (8)5017.0
+        BB1, 6.5, $+1.0
+        SLC, (8)5020.0
+        BB1, 6.6, $+1.0
+        SLC, (8)5023.0
+        BB1, 6.9, $+1.0
+        SLC, (8)5024.0
+        BB1, 6.10, $+1.0
+        SLC, (8)5025.0
+        BB1, 6.11, $+1.0
+        SLC, (8)5000.0
+TBL     DD(BU,64,8), 0
+        END, START

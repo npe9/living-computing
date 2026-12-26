@@ -1,9 +1,11 @@
-! IOCS DECIMAL TAPE READ THROUGH MCP: READ (u,f) list on a decimal tape
-! IOD, the record brought in by MCP's own $CHEX, $RD and $WAIT; and REWIND
-! u, MCP's $REW (IOTREW, below).  A LIBRARY FRAGMENT: no SLC and no END; it
-! serves iocs_fmt.strap's FIOGET call and iocs_bin.strap's IOREW (through
-! the deck's FIOREW), and needs iocs_out.strap beside it (IOERR) and the
-! loading deck's FIOREF.
+! IOCS DECIMAL TAPE THROUGH MCP: READ (u,f) list on a decimal tape IOD, the
+! record brought in by MCP's own $CHEX, $RD and $WAIT; REWIND u, MCP's $REW
+! (IOTREW, below); and, since 2026-12-24, WRITE (u,f) list ($W), END FILE u
+! ($WEF), BACKSPACE u ($BSP) and the closing-out at the job's end (IOTPUT,
+! IOTEFL, IOTBSP, IOTCLS, below).  A LIBRARY FRAGMENT: no SLC and no END; it
+! serves iocs_fmt.strap's FIOGET and FIOPUT calls and iocs_bin.strap's IOREW,
+! IOEFL and IOBSP (through the deck's FIOREW, FIOEFL, FIOBSP), and needs
+! iocs_out.strap beside it (IOERR) and the loading deck's FIOREF.
 ! Plan: docs/reading_notes/fortran_bss_plan.md "R3d item 4".  Checked by
 ! tests/check_fortran_iocs_tape.py, which runs it under MCP from the
 ! post-IPL image.
@@ -46,7 +48,8 @@
 !   - FIOREF, the loading deck's table: word 0 the number of entries, n.0;
 !     then 2 words a decimal tape IOD: +0 the unit, a FORTRAN integer (the
 !     IOD name's u), +1 its reference number, n.0, in the value field, and
-!     bit 63 of +1 set once $CHEX has been given for it.
+!     bit 63 of +1 set once $CHEX has been given for it, bit 62 while the
+!     last activity on the tape was a WRITE.
 !   - IOTOE, IOCS's one table of exits: four $RETs, as Fig. 4's.  The
 !     status is judged after the $WAIT: EOP alone is a record; anything
 !     else (EPGK, UK, EE, a missing EOP) fails loud through IOERR (FLIBER,
@@ -126,7 +129,9 @@ IOTCV1  ST(BU,8), 0($6)
         V+, $6, IOTK8
         V-I, $4, 1.0
         B, IOTCV
-IOTEND  LX, $3, IOTSV
+IOTEND  LV, $5, IOTENT
+        CM0000(BU,1), 1.62($5)          !the last activity: not a WRITE
+IOTEN1  LX, $3, IOTSV
         LX, $4, IOTSV+1.0
         LX, $5, IOTSV+2.0
         LX, $6, IOTSV+3.0
@@ -156,6 +161,159 @@ IOTRW1  B, $MCP                         !$REW (p.45)
         , 0($5)
 IOTRW2  B, IOTEND                       !back to the program
 
+! ---- IOTPUT: one record of a WRITE (u,f) list ---------------------------
+! The loading deck's FIOPUT for a decimal tape unit: a1 the line, a2
+! IOUNIT.  CHOSEN (written before coding, the plan's "R3d item 5"):
+!   - The record is the FORTRAN record from its FIRST character on, the
+!     carriage character as the program wrote it (p.13: "a BCD tape which can
+!     be used to obtain off-line printed output", its first character read by
+!     the 1401's program), not $SPR's code: IOCCH.
+!   - Character i is frame i, the low six bits of its A8 code (as IOTGET).
+!   - A tape record is a whole number of words (p.26: "from 1 to 17 words in
+!     length"): blanks fill the last word's whole frames, zeros the bits left.
+!     An empty record (a FORMAT's "//") is one word of blanks.  In six-bit
+!     frames 133 characters are 13 words; p.26's 17 are the A8 line's 133
+!     bytes, or another packing.  OPEN.
+!   - $W, $WAIT, EOP alone; anything else fails loud (C22-6678-1 p.43).
+IOTPUT  SX, $3, IOTSV
+        SX, $4, IOTSV+1.0
+        SX, $5, IOTSV+2.0
+        SX, $6, IOTSV+3.0
+        SX, $15, IOTSV+4.0
+        LV, $6, 0.0($15)                !a1, the record (IOLINE)
+        LV, $4, 0.32($15)               !a2, IOUNIT's address
+        LV, $4, 0($4)
+        LVI, $3, IOTWR
+        SV, $3, IOTCON
+        B, IOTFND
+IOTWR   LVI, $3, 0
+        L(BU,64), IOTZW
+IOTWR1  ST(BU,64), IOTBUF($3)
+        V+I, $3, 1.0
+        KVI, $3, 17.0
+        BXL, IOTWR1
+        LVI, $3, IOTBUF
+        KV, $6, IORLN
+        BXE, IOTWRB                     !an empty record
+        L(BU,8), IOCCH
+        B, IOTWR3
+IOTWR2  KV, $6, IORLN
+        BZXL, IOTWRF
+        L(BU,8), 0($6)
+IOTWR3  ST(BU,6), 0($3)
+        V+, $3, IOTK6
+        V+, $6, IOTK8
+        B, IOTWR2
+IOTWRF  SV, $3, IOTT                    !blanks to the word's last whole frame
+        L(BU,6), IOTT+0.18              !the bit within the word
+        KI(BU,6), 0
+        BAE, IOTWRC
+        KI(BU,6), 58
+        BAH, IOTWRR
+IOTWRB  LI(BU,6), 16
+        ST(BU,6), 0($3)
+        V+, $3, IOTK6
+        B, IOTWRF
+IOTWRR  V+, $3, IOTK63                  !up to the next word
+IOTWRC  V-I, $3, IOTBUF
+        SV, $3, IOTT
+        L(BU,18), IOTT                  !the words
+        ST(BU,18), IOTWCW+0.28
+        B, $MCP                         !$W (C22-6678-1 p.43)
+        , $W
+        , 0($5)
+        , IOTWCW
+        CNOP
+        LVI, $3, $+1.0
+        B, IOTWT
+        KI(BU,5), 2                     !EOP alone
+        BZAE, IOTERR
+        LV, $5, IOTENT
+        CM1111(BU,1), 1.62($5)          !the last activity: a WRITE
+        B, IOTEN1
+
+! ---- IOTEFL / IOTBSP: END FILE u, BACKSPACE u of a decimal tape ---------
+! Entered from iocs_bin.strap's IOEFL and IOBSP as IOTREW is.  $WEF (C22-
+! 6678-1 p.45), EOP alone; $BSP (p.44), EOP, or EE and EOP, "completed by
+! backspacing across tape mark".  Each record on the tape is a logical one
+! (p.26), so one $BSP is C22-6751 p.14's "one logical record"; a mark counts
+! as one, as it does for $BSP.  At the load point $BSP is EPGK: fails loud.
+IOTEFL  SX, $3, IOTSV
+        SX, $4, IOTSV+1.0
+        SX, $5, IOTSV+2.0
+        SX, $6, IOTSV+3.0
+        SX, $15, IOTSV+4.0
+        LV, $4, 0.0($15)                !a1, the unit's address
+        LVI, $3, IOTEF1
+        SV, $3, IOTCON
+        B, IOTFND
+IOTEF1  B, $MCP                         !$WEF (p.45)
+        , $WEF
+        , 0($5)
+        CNOP
+        LVI, $3, $+1.0
+        B, IOTWT
+        KI(BU,5), 2
+        BZAE, IOTERR
+        B, IOTEND
+IOTBSP  SX, $3, IOTSV
+        SX, $4, IOTSV+1.0
+        SX, $5, IOTSV+2.0
+        SX, $6, IOTSV+3.0
+        SX, $15, IOTSV+4.0
+        LV, $4, 0.0($15)                !a1, the unit's address
+        LVI, $3, IOTBS1
+        SV, $3, IOTCON
+        B, IOTFND
+IOTBS1  B, $MCP                         !$BSP (p.44)
+        , $BSP
+        , 0($5)
+        CNOP
+        LVI, $3, $+1.0
+        B, IOTWT
+        KI(BU,5), 2                     !EOP
+        BAE, IOTEND
+        KI(BU,5), 6                     !EE EOP: back over a tape mark
+        BAE, IOTEND
+        B, IOTERR
+! wait for the unit in $5; the status bits, EPGK UK EE EOP CS, in $L.
+! Link $3.
+IOTWT   B, $MCP                         !$WAIT (p.17)
+        , $WAIT
+        , 0($5)
+        L(BU,5), IOTOE+1.9
+        B, 0($3)
+
+! ---- IOTCLS: the job's end (stop.strap's FIOCLS) -------------------------
+! "The closing-out of any files on which the last activity was a WRITE"
+! (C22-6751 p.23): CHOSEN, a tape mark on each such decimal tape.  Entered
+! LVI,$15,$+1.0;B,FIOCLS; returns B,0.0($15).  A mark that cannot be written
+! is not judged: the job is ending.  A binary disk file has nothing pending:
+! iocs_bin.strap writes its arc back at every WRITE's end.
+IOTCLS  SX, $4, IOTSV+1.0
+        SX, $5, IOTSV+2.0
+        SX, $6, IOTSV+3.0
+        LV, $4, FIOREF
+        LVI, $6, FIOREF+1.0
+IOTCL1  KVI, $4, 0
+        BXE, IOTCL3
+        BZB, 1.62($6), IOTCL2
+        CM0000(BU,1), 1.62($6)
+        LV, $5, 1.0($6)
+        B, $MCP
+        , $WEF
+        , 0($5)
+        B, $MCP
+        , $WAIT
+        , 0($5)
+IOTCL2  V+I, $6, 2.0
+        V-I, $4, 1.0
+        B, IOTCL1
+IOTCL3  LX, $4, IOTSV+1.0
+        LX, $5, IOTSV+2.0
+        LX, $6, IOTSV+3.0
+        B, 0.0($15)
+
 IOTERR  LX, $3, IOTSV
         LX, $4, IOTSV+1.0
         LX, $5, IOTSV+2.0
@@ -175,6 +333,7 @@ IOTOE   DR(N), 2                        !the table of exits (C22-6678-1 p.15)
         B, $MCP                         !normal
         , $RET
 IOTCW   CW, IOTBUF, 8, 0                !SCAFFOLD count: see the header
+IOTWCW  CW, IOTBUF, 1, 0                !$W's: the count is stored
 IOTBUF  DD(BU,64), 0                    !p.26's 17 words at most
         DR(N), (16)
 IOTSV   DD(BU,64), 0
@@ -183,3 +342,6 @@ IOTENT  XW, 0, 0, 0
 IOTCON  XW, 0, 0, 0                     !where the search goes on: IOTRD/IOTRW1
 IOTK6   XW, 0.6, 0, 0                   !one frame
 IOTK8   XW, 0.8, 0, 0                   !one A8 character
+IOTK63  XW, 0.63, 0, 0
+IOTT    DD(BU,64), 0
+IOTZW   DD(BU,64), 0

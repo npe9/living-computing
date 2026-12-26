@@ -137,7 +137,7 @@ We cannot promise the lost originals. "Complete" means complete against what sur
 
 | | step | why |
 |---|---|---|
-| 1 | Land `stretch-software-up` with a green suite | the emulator, assembler, FORTRAN and the tutorial depend on it |
+| 1 | Done with this merge: `stretch-software-up` landed | the emulator, assembler, FORTRAN and the tutorial depend on it |
 | 2 | Check, then fix, the 11 places where that branch's `model_vs_manual.md` reads the model as wrong; settle its 2 open ones; make tape REWIND signal when it finishes | that file says IBM's own code decides three of them; its test decks have not been run on the Bluespec model |
 | 3 | A11: I/O that shares memory with running programs | the largest missing mechanism |
 | 4 | IBM's exchange test BX-0, about forty named tests | it was worked by hand from the exchange's maintenance panel, so a test bench has to do the operator's part (`bx0_exchange_decks.md`) |

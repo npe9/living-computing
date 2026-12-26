@@ -1,0 +1,92 @@
+! TANH, the FORTRAN IV closed library hyperbolic tangent, as a STRAP
+! subprogram called by the 7030 FORTRAN convention.  A LIBRARY FRAGMENT:
+! no SLC and no END; it needs exp.strap beside it (EXCAL).  Checked by
+! tests/check_fortran_lib_math.py.
+!
+! RECONSTRUCTION, ALL OF IT but the EXP kernel it uses (C22-6578 Problem
+! 4.11's printed code, exp.strap).  C22-6751 printed p.17 [INK] lists
+! "TANH  Hyperbolic Tangent" among the closed functions; IBM's code is not
+! held and C22-6578 prints no hyperbolic function.  No deck in
+! decks/fortran/ calls it, so no printed value pins it.
+!
+! THE CONVENTION is the R3a ruling (docs/reading_notes/fortran_bss_plan.md
+! R3a): $X15 = the address of the argument word; a1 read only; tanh x in
+! $L; $1, $14, $15 restored; return B,1.0($15).  No error exit.
+!
+! THE METHOD (CHOSEN).  a = |x|.
+!   a < 2**-26: x itself (x**3/3 is below a unit).
+!   a < .35: Lambert's continued fraction, a/(1 + y/(3 + y/(5 + y/(7 +
+!     y/(9 + y/(11 + y/13)))))), y = a*a: the tail left out is below 1E-19
+!     there.
+!   a <= 18: 1 - 2/(e**2a + 1), e**2a from EXCAL.  At a = .35 the
+!     subtraction loses under two bits.
+!   a > 18: 1 (1 - tanh 18 = 4.6E-16, below a unit of 2**-48).
+!   The sign of x is put on last.
+
+TANH    SX, $1, THSV1
+        SX, $14, THSV14
+        SX, $15, THSV15
+        LV, $1, 0.0($15)                !a1, the argument's address
+        L(N), 0($1)
+        ST(U), THX
+        BZB, THX+0.12, THSML            !a zero, whatever its exponent
+        LA(N), THX
+        ST(U), THA
+        K(N), THTNY
+        BAL, THSML
+        K(N), THBIG
+        BAH, THONE
+        K(N), THLIM
+        BAL, THFRC
+        E+I, 1                          !2a
+        ST(U), THR
+        DL(N), THR
+        CNOP
+        LVI, $15, $+1.0
+        B, EXCAL
+        B, THONE; NOP                   !cannot happen: 2a <= 36
+        +(N), THUNI
+        R/(N), THTWO                    !2/(e**2a + 1)
+        ST(U), THR
+        L(N), THUNI
+        -(N), THR
+        B, THSGN
+THONE   L(N), THUNI
+        B, THSGN
+THFRC   *(N), THA
+        ST(U), THY                      !y = a*a
+        LVI, $1, 0
+        L(N), THY
+        /(N), THCON                     !y/13
+THFR1   +(N), THCON+1.0($1)
+        R/(N), THY                      !y/(c + ...)
+        V+I, $1, 1.0
+        KVI, $1, 5.0
+        BXL, THFR1
+        +(N), THUNI
+        R/(N), THA                      !a/(1 + ...)
+THSGN   ST(U), THR
+        BZB, THX+0.60, THPOS
+        LN(N), THR
+        B, THRET
+THPOS   L(N), THR
+        B, THRET
+THSML   L(N), THX
+THRET   LX, $1, THSV1
+        LX, $14, THSV14
+        LX, $15, THSV15
+        B, 1.0($15)
+        CNOP                            !a DD(BU) is not aligned by itself
+THTNY   DD(BU,64,8), (8)0014700000000000000000   !2**-26 (.5, exponent -25)
+THLIM   DD(N), .35
+THBIG   DD(N), 18
+THUNI   DD(N), 1
+THTWO   DD(N), 2
+THCON   DD(N), 13, 11, 9, 7, 5, 3
+THX     DR(N), (1)
+THA     DR(N), (1)
+THY     DR(N), (1)
+THR     DR(N), (1)
+THSV1   DR(N), (1)
+THSV14  DR(N), (1)
+THSV15  DR(N), (1)

@@ -1,0 +1,95 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routine F202G sub-tests 1-10
+! (docs/jb_af1c_floating-point.pdf, PDF p.44, the last two rows on p.45),
+! octal 012001.40-012036.00: COMPARE FOR RANGE (KR), verbatim.  Sub-tests
+! 11-18 are fp_compare_f202g.strap.
+!
+! F202G7 IS IBM'S OWN ANSWER ON KR AND THE AH INDICATOR.  It turns AH on,
+! loads FK22 (N range), does KR with FK23 (XFP range, so the accumulator is
+! LOW), and takes the error exit if AE is off AND ALSO IF AH IS STILL ON:
+!     KR(U),FK23 / SIC,SEN / BZAE,SERS / SIC,SEN / BAH,SERS
+! That is the Reference Manual, printed p.92: "This indicator is set to
+! zero when the accumulator operand is low".  See docs/model_vs_manual.md 1.
+!
+! Framework: SERS (1304) is the FAIL halt, SEN (1310) scratch, PASS a halt
+! at the first half-word after the block.
+!
+! Observed on the functional emulator: with --manual, halts at PASS; by
+! default (which follows the Bluespec model) halts at SERS from F202G7's
+! BAH, SEN's address field 012026.40.  So the RUN is not registered in
+! tests/run_tests.sh until the model's KR is fixed; the encoding check is.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+
+! -- constants (pools, PDF pp.176-179) --
+        SLC, (8)22005.0
+FPK0    DD(BU,64,8), (8)0000000000000000000000
+        SLC, (8)22170.0
+FK22    DD(BU,64,8), (8)0400177777777777777760
+FK23    DD(BU,64,8), (8)1777525252525252525240
+FK24    DD(BU,64,8), (8)1577452525252525252520
+FK25    DD(BU,64,8), (8)1577777777777777777760
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)12001.40
+F202G   BD, $+.32
+F202G1  BB1, $AH, $+1.0             ! AH on
+        L(U), FK23
+        KR(U), FK24
+        SIC, SEN
+            BZAH, SERS
+F202G2  L(U), FK23                  ! AH off
+        Z, $IND
+        KR(U), FK24
+        SIC, SEN
+            BAE, SERS
+F202G3  BB1, $AH, $+1.              ! AH on
+        L(U), FK23
+        KR(U), FK22
+        SIC, SEN
+            BZAH, SERS
+F202G4  L(U), FK23                  ! AH off
+        Z, $IND
+        KR(U), FK22
+        SIC, SEN
+            BAH, SERS
+F202G5  BB1, $AH, $+1.              ! AH on
+        L(U), FK23
+        KR(U), FK25
+        SIC, SEN
+            BZAH, SERS
+F202G6  L(U), FK23                  ! AH off
+        Z, $IND
+        KR(U), FK25
+        SIC, SEN
+            BAH, SERS
+F202G7  BB1, $AH, $+1.              ! AH on, accumulator LOW
+        L(U), FK22
+        KR(U), FK23
+        SIC, SEN
+            BZAE, SERS              ! AE must be on
+        SIC, SEN
+            BAH, SERS               ! and AH must have been turned OFF
+F202G8  L(U), FK22                  ! AH off
+        Z, $IND
+        KR(U), FK23
+        SIC, SEN
+            BAL, SERS
+F202G9  BB1, $AH, $+1.              ! AH on
+        L(U), FPK0
+        KR(U), FPK0
+        SIC, SEN
+            BZAH, SERS
+F202G10 L(U), FPK0                  ! AH off
+        Z, $IND
+        KR(U), FPK0
+        SIC, SEN
+            BAE, SERS
+
+! -- PASS halt: the next address, 012036.40 --
+PASS    BEW, $
+
+        END, F202G

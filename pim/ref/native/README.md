@@ -252,12 +252,33 @@ and the FEP's log (the window), and judged.
 ## Not ported
 
 `processor_profile` only, refused loud with `native: processor_profile
-at PC is not ported`: no run here reaches it (a histogram of every
+at PC is not ported`. The console's `rmonitor`, `pmeter` and `amonitor`
+reach it (docs/native_full_support.md row 47; port pimm.py
+`i_processor_profile` and its helpers); no other run here reaches it (a histogram of every
 instruction pimm.py executed over the 21 KLIC programs, 2026-12-10:
 about 150 distinct, not it; nor do the 117 PDSS programs). Everything
 else of pimm.py's instruction set is here, the floats included
 (`src/float.rs`, checked by `f32diff.py` and by the PDSS float tests,
 `t_b_f_*`, identical).
+
+## The batch GC's deadlock reports (row 15, 2026-12-24)
+
+`src/gc.rs` `lost_goals` (OURS after VPIM `f_gc_in_cluster.psl.c`
+600-886, HELD-SOURCE). Candidates are the suspended records made since
+the last collection: `Machine::record` with SUSPENDED, a built-in's
+wait, and `merge`'s merger records; also the ones the last collection
+kept (`keep_known`; `Machine.susp_known`, `merger_known`, `blt_sites`).
+A candidate the scan did not reach, whose shoen is alive, is copied, and
+the maximal ones (reached from no other candidate through hooks, nor
+from a lost merger's output) go to `Machine.gc_lost` /
+`gc_lost_mergers`. `Machine::report_lost` raises them after the
+collection: exception 11 type 0 `{Code, ArgV}`, a built-in's wait
+`{Mod, Offs, ArgV}`, a merger exception 12 `{Mod, Offs, Inputs}` with one
+new input per open input. Only while `Machine.deadlocks` is set (it is by default).
+Also new for row 15: a TAKEN goal record is copied without its
+arguments.
+Checked at the console: `shell_check.py --case gcdl`
+(`docs/shell_probe_2026-12-24_rows15-52/`).
 
 ## Discriminating checks (inject.py, OBSERVED 2026-12-10)
 

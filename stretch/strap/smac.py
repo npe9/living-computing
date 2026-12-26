@@ -83,6 +83,13 @@ CHOSEN, each marked where it is used
      used".
   C5 MGETL's literal: decimal digits, with an optional trailing ".".
      The bulletin says only "converted to a binary integer" (p.6).
+  C6 a continued statement in a skeleton (p.12: skeletons are "in
+     accordance with the SMAC language restrictions specified above",
+     so p.2's nine continuation cards are allowed) goes out card for
+     card, each substituted in its own columns, the "*" kept.  If it is
+     a SMAC statement its cards are joined, as a source statement's are.
+     A comment card in a skeleton is not a skeleton card, so a "*" after
+     one continues the statement before it.
 """
 import re
 import sys
@@ -211,7 +218,15 @@ class Generator:
                 self.skeletons[current] = []
                 continue
             if current is not None:
-                self.skeletons[current].append(b)
+                # CHOSEN C6: statements, each a list of cards as punched.
+                sk = self.skeletons[current]
+                for c in b["cards"]:
+                    if c.col1 == "*" and sk:
+                        if len(sk[-1]) >= 10:
+                            raise SmacError("more than nine continuation cards (p.2)")
+                        sk[-1].append(c)
+                    else:
+                        sk.append([c])
                 continue
             if b["tag"]:
                 self.labels[b["tag"]] = len(self.logic)
@@ -312,15 +327,22 @@ class Processor:
         self.QGUB.add(id(g))
         self.QMACBIT = self.QINBIT = False
 
-    def put(self, col1, tag, var, depth):
-        """A skeleton statement after substitution.  If it is itself a
-        SMAC statement it is expanded (an inner macro, QINBIT p.13)."""
-        stmt, _ = split_comment(var)
+    def put(self, cards, depth):
+        """A skeleton statement's cards after substitution.  If it is itself
+        a SMAC statement it is expanded (an inner macro, QINBIT p.13).  The
+        operation is all on the first card (p.1)."""
+        stmt, com = split_comment(cards[0].var)
         op = split_args(stmt)[0] if stmt.strip() else ""
+        images = [c.image() for c in cards]
         if op in self.lib:
-            self.expand(col1, tag, stmt.strip(), depth + 1)
+            text = stmt.strip()
+            for c in cards[1:]:
+                if com is None:
+                    stmt, com = split_comment(c.var)
+                    text += stmt.strip()
+            self.expand(cards[0].col1, cards[0].tag.strip(), text, depth + 1)
         else:
-            self.out.append(Card(col1, tag, var).image())
+            self.out.extend(i.rstrip() for i in images)
 
 
 class Execution:
@@ -447,13 +469,25 @@ class Execution:
     def put_skeleton(self, name, base):
         if name not in self.g.skeletons:
             raise SmacError(f"{self.g.ops}: no skeleton {name}")
-        for b in self.g.skeletons[name]:
-            col1 = self.subst(b["col1"], base)
-            tag = self.subst(b["tag"], base)
-            var = self.subst(b["var"], base)
-            if b["in_comment"]:
-                var += "'" + b["comment_text"]
-            self.p.put(col1, tag, var, self.depth)
+        for group in self.g.skeletons[name]:
+            cards, in_comment = [], False
+            for k, c in enumerate(group):
+                # A continuation card's columns 2-9 are not examined (p.1).
+                tag = c.src[1:9].rstrip()
+                if k == 0:
+                    tag = self.subst(tag, base)
+                if in_comment:
+                    var = c.var
+                else:
+                    stmt, com = split_comment(c.var)
+                    if com is not None:        # keep the blanks before "'"
+                        stmt = c.var[:c.var.index("'")]
+                        in_comment = True
+                    var = self.subst(stmt, base)
+                    if com is not None:
+                        var += "'" + com
+                cards.append(Card(c.col1, tag, var.rstrip()))
+            self.p.put(cards, self.depth)
 
     def subst(self, text, base):
         """p.12: /n/ inserts parameter n (counted from the pointer),

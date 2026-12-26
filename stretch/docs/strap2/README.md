@@ -344,6 +344,11 @@ sign, since the figure has no place for it; MQLL4 as an exact quotient truncated
 bits rather than p.111's three steps; a quotient counts as a fraction unless whole;
 the system constants as 96-bit truncations; `$INF` refused.
 
+**DERIVED:** a `DD(B)` field shorter than the byte size keeps the low bits of the sign
+byte (C28-6129 p.15). **OPEN:** a `DD(B)` with byte size 0 written: the deck is not
+written and no message is numbered. E under a radix is taken, as DNUM's chart draws it
+(C22-6729 p.109 Boxes 24, 27, 28), though C28-6129 p.29 forbids it to the programmer.
+
 **A lead, not a result: MCP p.359 lines 41-42.** 1.E512 and 9.99999E615 both print
 exponent `3246+`, which is 1702 as eleven bits: twice 851, the exponent of 10**256. So
 the 10**512 table entry seems to keep the square's exponent, unnormalized, with the

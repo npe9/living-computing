@@ -1,0 +1,53 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routine F211A sub-tests 5 and
+! 6 (docs/jb_af1c_floating-point.pdf, PDF pp.113-114), octal
+! 016201.00-016216.40, verbatim: STORE LOW ORDER of N-range numbers whose
+! exponent, less 48, is negative: +2 gives -46 and -46 gives -94; ZM off.
+! They stand between fp_arith_f211a3_4 and fp_arith_f211a7_10.
+!
+! Framework: SERS (1304) is the FAIL halt, SEN (1310) scratch, ROS a word of
+! storage at 022355, PASS a halt where F211A7 begins.
+! Observed on the functional emulator, default and --manual: halts at PASS.
+! Not yet run on the Bluespec model.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)22355.0
+ROS     DR(BU,64), (1)
+
+! -- constants (pools, PDF pp.176-179) --
+        SLC, (8)22045.0
+FPK32   DD(BU,64,8), (8)0001177777777777777760
+        SLC, (8)22062.0
+FPK45   DD(BU,64,8), (8)0027377777777777777760
+FPK46   DD(BU,64,8), (8)0057377777777777777760
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)16201.0
+F211A5  DL(U), FPK32                ! accumulator exponent +2
+        C0011(BU,48), FPK32+.12, 20
+        SLO(U), ROS
+        L(BU), FPK45
+        CT0110(BU,60), ROS, 4       ! exponent -46, fraction ones
+        SIC, SEN
+            BRGZ, SERS
+        BZB, ROS+.60, $+2.0
+        SIC, SEN
+        B, SERS
+F211A6  DL(U), FPK45                ! accumulator exponent -46
+        C0011(BU,48), FPK45+.12, 20
+        SLO(U), ROS
+        L(BU), FPK46
+        CT0110(BU,60), ROS, 4       ! exponent -94, fraction ones
+        SIC, SEN
+            BRGZ, SERS
+        BZB, 11.33, $+2.0           ! ZM must be off
+        SIC, SEN
+        B, SERS
+
+! -- PASS halt: the next address, 016217.00 --
+PASS    BEW, $
+
+        END, F211A5

@@ -8,11 +8,10 @@
 ! >>> host-side STRAP II, strap/strap2/. <<<
 !
 ! STEP 1 (docs/strap2_7030.md "The order of work"): XINPUT and GETCHA.
-! STEP 2 begun: GETFLD (see below).
-! MAIN is not written yet.  The test's driver (tests/strap2_7030_drive.strap,
-! NOT part of this reconstruction) is assembled after this deck and stands in
-! for MAIN: it calls GETCHA to the end of the input and records what GETCHA
-! gives.  tests/check_strap2_7030.py runs it on the model against strap2.
+! Steps 2 to 4 follow: GETFLD, TABMAN, MAIN.  PASS1 (step 4e) is the whole of
+! Pass 1: SIC, P1LK; B, PASS1.  What it leaves for Pass 2 is in
+! docs/strap2_7030.md, "The interface at the end of Pass 1".  The tests'
+! drivers are not part of this reconstruction; they are assembled after it.
 !
 ! LAYOUT: C22-6729 p.174 and Fig. 30 p.209.  SCSTRAP1 is sections 0, A0, A1
 ! and 1 in that order; SCSTRAP2 (A2, 2) will overlay A1 and 1; A3 holds the
@@ -39,7 +38,6 @@
 !    1 COMREC word 8's code is not 5, IQS (only IQS input is written)
 !    2 a name longer than 64 characters (CHOSEN size of NAMEB; strap2 has no
 !      limit)
-!    9 a form GETFLD does not write yet (a tail, step 4's TAILOR)
 !   10 GETFLD's work areas full: parentheses deeper than 7, more than 8
 !      items in one, an item over its 2048-bit slot (CHOSEN sizes)
 !   11 the coded expression past Bcfxtx (Box 55 GFLONG "CHECK FOR ROOM IN
@@ -49,20 +47,22 @@
 !      or a vle for a table whose ADDL cannot hold its address (p.44: 25 bits)
 !   13 the symbol table full (MAIN Box 52, step 4c, CHOSEN)
 !   14 MULTI: an old entry of kind 2, undefined; ADDORD's error exit (4c)
-!   15 MULTI Box 13: two SYN values only VALUE can compare (step 4d's
-!      stand-in, MSVEQ; VALUE is step 5)
-!   16 MQDD Box 4, MQDALF Box 12: the unit past Bcfxtx (IOFULL, which
-!      moves the unit to the buffer's start, p.100, is not written:
-!      CHOSEN, a halt); or an alphabetic DD's absolute byte size 0
+!   16 MQDD Box 4, MQDALF Box 12, and MPUNID, MQP and MQM (4d): the unit past
+!      Bcfxtx (IOFULL, which moves the unit to the buffer's start, p.100, has
+!      nowhere to move it while INTOUT has one buffer, 4e: CHOSEN, a halt);
+!      or an alphabetic DD's absolute byte size 0
 !   17 a numeric DD form not written yet (step 4d-ii): a parenthesis
 !      MQDEMB cannot read, a ninth level, an operation's (.n) entry mode
-!  100+n STRAP II message n, until the error routine is written (p.176-178):
-!      149 a symbol over 128 characters, 156 a system symbol not found
-!      (MBSPEC's 129 and CPLTNM's 63, a digit too large for the radix, are
-!      notes: NOTEC, NOTEL; p.71: the digit is still used), 166 SYNTAX
-!      ERROR, 167 INAPPROPRIATE CHARACTER, 168 a number over 24 bits or
-!      a g.p.'s n over 63 (68 GP ERROR, as strap2 since G3.3; the (.0) g.p.'s
-!      82 is a note)
+!   18 PASS1: a unit that does not fit the unit buffer (step 4e)
+!   20 an op MAIN itself names is not in the op table (never)
+!   22 the disk: program check, unit check or end exception (DSKIO)
+!   21 more than 255 tails, or no room in the tail table
+!  100+n STRAP II message n outside GETFLD: 149 a symbol over 128 characters
+!      (P-mode, PUNSYM), 168 MQDEMB's number over 24 bits.  Inside GETFLD
+!      these and 156 (a system symbol not found), 166 SYNTAX ERROR and 167
+!      INAPPROPRIATE CHARACTER are messages 49, 68, 56, 66, 67 and a null
+!      coded expression since step 4b-iv (GFERR); 129, 63 and 82 are messages
+!      and notes too (NOTEC, NOTEL; p.71: the digit is still used)
 !
 ! STEP 2, sub-slice a (docs/strap2_7030.md): GETFLD (Charts BI-BK
 ! pp.80-82) over numbers (CPLTNM, Chart BD p.70, in floating point as Box 1
@@ -77,6 +77,32 @@
 ! ======== SECTION 0: subroutines common to Pass 1 and Pass 2 (p.174) ===
 ERROR   ST(BU,24), ERRC
 HALTE   BEW, $
+!
+! DSKIO: A STAND-IN FOR MCP (CHOSEN).  IBM's STRAP II asked MCP for its disk
+! operations ($LOC, $R, $W and an EOP fix-up by interrupt, pp.89-91, 143).
+! MCP does not run jobs here yet, so this routine drives channel 0 itself
+! (Reference Manual printed pp.157-162: LOCATE sets the arc, a READ or WRITE
+! starts at its first word) and COPY CONTROL WORD brings the status back.  An
+! arc number is absolute here, where COMREC's are relative (pp.9-10).
+!   SIC,DKLK; B,DKRD (or DKWR): the arc in DKARC's value field, DKCW the
+! control word: the core address in bits 0-17, the words in bits 28-45.  $8
+! is used.
+DKRD    LV, $8, DKARC
+        LOC(SEOP), 0, 0($8)
+        RD(SEOP), 0, DKCW
+        B, DKST
+DKWR    LV, $8, DKARC
+        LOC(SEOP), 0, 0($8)
+        W(SEOP), 0, DKCW
+DKST    CCW, 0, DKCWB
+        L(BU,3), DKCWB+.19
+        KI(BU,3), 0
+        BAE, DKOK
+        LI(BU,24), 22
+        B, ERROR
+DKOK    M+1(BU,24), DKN
+        LV, $8, DKLK
+        B, 0($8)
 !
 ! TABMAN (pp.40-53, Chart RA p.43): SEARCH, ADDORD, ADDUNO.  Entered with
 ! LVI,15,$+1.0; B,<routine> and the calling sequence after the B (p.47-49):
@@ -683,6 +709,1290 @@ TBMBS   ST(BU,64), 0($7)
 TBMVX   LV, $3, TBMLK
         B, 0($3)
 !
+! ERR, the error message routine (pp.37-38, Figs. 3-5; read in the ink
+! 2026-12-24).
+! p.38: STRAP II "performs an instruction of the type -- EX, A -- where A is
+! the address of a CW instruction which locates the message"; the execute
+! exception goes to MCP, and through $15's table of exits to ERR.  "Once
+! ERR obtains the location of the control word, its rank in the table of
+! control words is obtained by a simple subtraction."  MCP does not run here,
+! so (CHOSEN) ERR is called:  SIC,$15; B,ERR; ,ERRTAB+n.0; normal (.32).
+! ERRTAB is the table of control words, one a message; the messages are not
+! in the deck yet, so the words are zero (Pass 1 prints nothing).
+! The entry, Fig. 3: Unit (20), Field (4), the number (8), at Errfwa, to
+! Errtop; the list's first entry, Fig. 5, counts (24 bits) the errors that
+! did not fit.  UNIT is Box 58's count, so the first unit's is 0; FIELD is
+! MAIN's field counter, its low four bits.
+! ERR also turns on bit n of the three words at MMSG, zeroed at Box 2: the
+! statement's messages, for whoever tests one statement (CHOSEN).
+! It keeps every index register but $15 and leaves the accumulator 1.
+ERR     SX, $8, ERSV8
+        LVE, $8, 0($15)
+        SV, $8, ERRA
+        L(BU,24), ERRA
+        -(BU,24), ERTABX
+        ST(BU,24), ERRA
+        L(BU,18), ERRA
+        ST(BU,24), ERRN
+        SIC, ERRLK
+        B, ERRPUT
+        LX, $8, ERSV8
+        B, .32($15)
+! ERRPUT: message ERRN.  Uses $8 (saved by ERR) and the accumulator
+ERRPUT  LV, $8, ERRN
+        LI(BU,1), 1
+        ST(BU,1), MMSG($8)
+        L(BU,20), UNITC+.4
+        ST(BU,20), ERRE
+        L(BU,4), MFIELD+.20
+        ST(BU,4), ERRE+.20
+        L(BU,8), ERRN+.16
+        ST(BU,8), ERRE+.24
+        L(BU,24), ERRFWA
+        K(BU,24), ERRTOP
+        BZAL, ERRP2
+        LV, $8, ERRFWA
+        L(BU,32), ERRE
+        ST(BU,32)(V+I), .32($8)
+        SV, $8, ERRFWA
+        B, ERRP3
+ERRP2   M+1(BU,24), ERRL
+ERRP3   LI(BU,1), 1
+        LV, $8, ERRLK
+        B, 0($8)
+!
+! MSG: the message whose number is in the accumulator, through ERRPUT:
+! SIC,MSGLK; B,MSG.  MSG1T gives a message once for a unit: Pass 2 meets an
+! expression in 2a and again in 2b.  MSGQ is VALUE's, once too: one met in
+! the definition of a symbol belongs to the defining statement, and is
+! dropped here (the host, value.py symbol_value).  $8 is used.
+MSGQ    ST(BU,24), ERRN
+        L(BU,64), VDEFN
+        KI(BU,24), 0
+        BZAE, MSGX
+        L(BU,24), ERRN
+MSG1T   ST(BU,24), ERRN
+        LV, $8, ERRLA
+        V+I, $8, .32
+MSG2    KV, $8, ERRFWA
+        BZXL, MSG3
+        L(BU,8), .24($8)
+        K(BU,24), ERRN
+        BZAE, MSG2A
+        L(BU,20), 0($8)
+        K(BU,24), UNITC
+        BAE, MSGX
+MSG2A   V+I, $8, .32
+        B, MSG2
+MSG     ST(BU,24), ERRN
+MSG3    SIC, ERRLK
+        B, ERRPUT
+MSGX    LV, $8, MSGLK
+        B, 0($8)
+!
+! VALUE (chart RD p.54, text pp.55-60, read in the ink 2026-12-24).
+!   LVI,15,$+1.0; B,VALUE; B,fix-up (break return); normal return
+! VALINX locates the expression, and on exit the first bit after its g.p.
+! chain.  CHOSEN, the host's reading (strap2/value.py): VALUE goes through
+! the whole expression, evaluating a symbol not yet complete from its own
+! definition as it meets it, so it recurses where IBM's returned to UITER
+! through Vbreak.  It takes the break return once, at the end, when some
+! part has no value; there is no Vrtrn or Vpunt, and no Vcb bits.
+! $9-$11 and $15 are used; $10 and $11 are VALUE's (p.175).
+! VSKIP (p.55) is VALUE with either return.
+VALUE   SV, $15, VLK15
+        LV, $11, VSTKA
+        LV, $10, VSTKA
+        LV, $9, VALINX
+        LI(BU,24), 0
+        ST(BU,64), VLEV
+        ST(BU,64), GPCNT
+        ST(BU,64), VDEFN
+        SIC, VFLK
+        B, VFLD
+        SV, $9, VALINX
+        L(BU,64), VZERO
+        ST(BU,64), SINW1
+        ST(BU,64), SINW2
+        L(B,64,1), VOB
+        KI(BU,24), 0
+        BAE, VAL1
+        ST(B,25,1), SINW1
+VAL1    L(B,64,1), VOI
+        KI(BU,24), 0
+        BAE, VAL2
+        ST(B,25,1), SINW1+.32
+VAL2    L(BU,24), VOSYM
+        ST(BU,24), SINW2
+        L(BU,24), VODIM
+        ST(BU,24), SINW2+.32
+        L(BU,5), VOX
+        ST(BU,1), SINW2+.58
+        L(BU,4), VOX
+        ST(BU,4), SINW2+.28
+        L(BU,3), VODDS+.51
+        ST(BU,3), SINW2+.25
+        L(BU,1), VODDS
+        ST(BU,1), SINW2+.57
+        L(BU,4), VFLAGS+.1
+        ST(BU,4), SINW2+.59
+        LV, $15, VLK15
+        BZB, VONA, VAL3
+        B, 0($15)
+VAL3    B, .32($15)
+!
+! VPUSH: a new heading on the push list (pp.57, 60: "a 'push' type list").
+! CHOSEN: twelve words, uniform, for every routine that recurses: 0 the
+! return (VVE), 1 the heading below (VVHDN), 2 and 3 $9 and $8 saved, 4-11
+! the routine's own, zeroed.  $7 the return; SIC,VPLK; B,VPUSH.
+! VPOP: back to the heading below and the caller; VPOPR restores $9 first.
+VPUSH   SV, $7, 0($11)
+        SV, $10, 1.0($11)
+        SV, $9, 2.0($11)
+        SV, $8, 3.0($11)
+        L(BU,64), VZERO
+        ST(BU,64), 4.0($11)
+        ST(BU,64), 5.0($11)
+        ST(BU,64), 6.0($11)
+        ST(BU,64), 7.0($11)
+        ST(BU,64), 8.0($11)
+        ST(BU,64), 9.0($11)
+        ST(BU,64), 10.0($11)
+        ST(BU,64), 11.0($11)
+        SV, $11, $10
+        V+I, $11, 12.0
+        KV, $11, VSTKLM
+        BXL, VPU1
+        LI(BU,24), 201
+        B, ERROR
+VPU1    LV, $7, VPLK
+        B, 0($7)
+VPOPR   LV, $9, 2.0($10)
+VPOP    SV, $10, $11
+        LV, $7, 0($10)
+        LV, $10, 1.0($10)
+        B, 0($7)
+!
+! VFLD: a whole field at $9: the expression, then its g.p. chain (Appendix C
+! p.198 item 4A).  The result in VOB ... VONUL; $9 the bit after.
+! Heading: 4-11 the outer result while a g.p.'s value is evaluated.
+VFLD    LV, $7, VFLK
+        SIC, VPLK
+        B, VPUSH
+        M+1(BU,24), VLEV
+        BB, 0($9), VF1
+        LI(BU,24), 202
+        B, ERROR
+VF1     V+, $9, VB1
+        L(BU,3), 0($9)
+        V+, $9, VB3
+        KI(BU,3), 0
+        BAE, VF2
+        KI(BU,3), 7
+        BAE, VF3
+        LI(BU,24), 203
+        B, ERROR
+VF2     SIC, VNLK
+        B, VNORM
+        B, VF4
+! null (Box 8, 111): it ends at its first 0; zero in the list
+VF3     L(BU,64), VZERO
+        ST(BU,64), VOB
+        ST(BU,64), VOI
+        ST(BU,64), VOX
+        ST(BU,64), VODDS
+        ST(BU,64), VOSYM
+        ST(BU,64), VODIM
+        ST(BU,64), VOLC
+        ST(BU,64), VONA
+        LI(BU,1), 1
+        ST(BU,1), VONUL
+VF3A    BZB, 0($9), VF3B
+        V+, $9, VB1
+        B, VF3A
+VF3B    V+, $9, VB1
+! the g.p. chain: 1, n in six bits, the value's expression; ended by a 0
+VF4     BB, 0($9), VF5
+        V+, $9, VB1
+        L(BU,24), VLEV
+        -(BU,24), VONE
+        ST(BU,24), VLEV
+        B, VPOP
+VF5     V+, $9, VB1
+        SIC, VGLK
+        B, VOSAV
+        L(BU,6), 0($9)
+        ST(BU,24), 11.0($10)
+        V+, $9, VB6
+        L(BU,4), 0($9)
+        V+, $9, VB4
+        KI(BU,4), 15
+        BAE, VF6
+        SIC, VNLK
+        B, VNORM
+        L(B,64,1), VOB
+        +(B,64,1), VOI
+        ST(B,64,1), VT1
+        L(BU,1), VONA
+        ST(BU,1), 11.63($10)
+        B, VF7
+VF6     LI(BU,64), 0
+        ST(BU,64), VT1
+VF6A    BZB, 0($9), VF6B
+        V+, $9, VB1
+        B, VF6A
+VF6B    V+, $9, VB1
+! only the expression VALUE was given has its g.p.s kept
+VF7     L(BU,24), VLEV
+        KI(BU,24), 1
+        BZAE, VF8
+        LV, $8, GPCNT
+        L(BU,24), 11.0($10)
+        ST(BU,24), GPTAB($8)
+        L(B,64,1), VT1
+        ST(B,25,1), GPTAB+.32($8)
+        V+I, $8, 1.0
+        SV, $8, GPCNT
+VF8     SIC, VGLK
+        B, VORES
+        BZB, 11.63($10), VF4
+        LI(BU,1), 1
+        ST(BU,1), VONA
+        B, VF4
+! VOSAV, VORES: the result to and from words 4-10 of the heading
+VOSAV   L(BU,64), VOB
+        ST(BU,64), 4.0($10)
+        L(BU,64), VOI
+        ST(BU,64), 5.0($10)
+        L(BU,64), VODDS
+        ST(BU,64), 6.0($10)
+        L(BU,64), VOSYM
+        ST(BU,64), 7.0($10)
+        L(BU,64), VODIM
+        ST(BU,64), 8.0($10)
+        L(BU,64), VOLC
+        ST(BU,64), 9.0($10)
+        L(BU,64), VOX
+        ST(BU,64), 10.0($10)
+        L(BU,1), VONA
+        ST(BU,1), 10.62($10)
+        L(BU,1), VONUL
+        ST(BU,1), 10.63($10)
+        LV, $8, VGLK
+        B, 0($8)
+VORES   L(BU,64), 4.0($10)
+        ST(BU,64), VOB
+        L(BU,64), 5.0($10)
+        ST(BU,64), VOI
+        L(BU,64), 6.0($10)
+        ST(BU,64), VODDS
+        L(BU,64), 7.0($10)
+        ST(BU,64), VOSYM
+        L(BU,64), 8.0($10)
+        ST(BU,64), VODIM
+        L(BU,64), 9.0($10)
+        ST(BU,64), VOLC
+        L(BU,64), 10.0($10)
+        ST(BU,64), VOX
+        L(BU,1), 10.62($10)
+        ST(BU,1), VONA
+        L(BU,1), 10.63($10)
+        ST(BU,1), VONUL
+        LV, $8, VGLK
+        B, 0($8)
+!
+! VNORM: a normal expression after its prefix (chart RD's VB): the data,
+! each with its subscripts and index (p.198 item 2E), then the operators.
+! Heading: 3 the current datum's place; 4 the count of data; 5 the index;
+! 6 the dds; 7 the symbol; 8 the location counter symbols; 9 the current
+! datum's function address, .32 its subscripts' count; 10 the dimensions'
+! symbol; 11 not available.
+! Workspace: four words a datum: B; I; .0 the first and .32 the last datum
+! of the segment it stands for; not used.  Then, while a datum is read, two
+! words a subscript or index: B, I, and not available in bit 63 of I's
+! place taken by a third word.
+! CHOSEN: B and I are integers (B,64,1), where Fig. 10 has normalized
+! floating point words: * and / are then exact and truncate as the host's.
+VNORM   LV, $7, VNLK
+        SIC, VPLK
+        B, VPUSH
+VN1     BZB, 0($9), VNOPS
+        V+, $9, VB1
+        L(BU,64), VZERO
+        ST(BU,64), 0($11)
+        ST(BU,64), 1.0($11)
+        ST(BU,64), 9.0($10)
+        SV, $11, 3.0($10)
+        M+1(BU,24), 4.0($10)
+        L(BU,24), 4.0($10)
+        ST(BU,24), 2.0($11)
+        ST(BU,24), 2.32($11)
+        V+I, $11, 4.0
+        KV, $11, VSTKLM
+        BXL, VN2
+        LI(BU,24), 201
+        B, ERROR
+VN2     LV, $8, 3.0($10)
+        L(BU,2), 0($9)
+        V+, $9, VB2
+        KI(BU,2), 0
+        BAE, VNSY
+        KI(BU,2), 2
+        BAE, VNAB
+        KI(BU,2), 3
+        BZAE, VN9
+! 111--: the long prefix; 00 a system symbol, its value and its dds
+        L(BU,2), 0($9)
+        V+, $9, VB2
+        KI(BU,2), 0
+        BZAE, VN9
+        L(BU,24), 0($9)
+        ST(B,64,1), 0($8)
+        V+, $9, VB24
+        L(BU,13), 0($9)
+        ST(BU,64), 6.0($10)
+        LI(BU,1), 1
+        ST(BU,1), 6.0($10)
+        V+, $9, VB13
+        B, VNSUB
+VN9     LI(BU,24), 204
+        B, ERROR
+! 110: 24 bits, an integer
+VNAB    L(BU,24), 0($9)
+        ST(B,64,1), 1.0($8)
+        V+, $9, VB24
+        B, VNSUB
+! 100: a symbol.  '$' and two zero characters is the location counter
+! (Fig. 14 p.76, Fig. 21 p.190)
+VNSY    L(BU,7), 0($9)
+        V+, $9, VB7
+        ST(BU,64), VNUM
+        KI(BU,7), 3
+        BZAE, VNS1
+        L(BU,16), .8($9)
+        KI(BU,16), 0
+        BZAE, VNS1
+        V+, $9, VB24
+        M+1(BU,24), 8.0($10)
+        BB, VHAVE, VNS0
+        LI(BU,1), 1
+        ST(BU,1), 11.0($10)
+        B, VNSUB
+VNS0    L(BU,64), VABSC
+        ST(BU,64), VCA
+        L(BU,64), VSYMC
+        ST(BU,64), VCS
+        SIC, VCLK
+        B, VCTR
+        BZB, VRF, VNNA
+        L(BU,64), VRB
+        LV, $8, 3.0($10)
+        ST(BU,64), 0($8)
+        B, VNSUB
+VNNA    LI(BU,1), 1
+        ST(BU,1), 11.0($10)
+        B, VNSUB
+! Box 10 SEARCH.  The argument: the characters where they stand, or under
+! eight of them moved to VARG and filled with zeros (Pass 1's MSKEY; a bare
+! length would match a longer name it begins)
+VNS1    L(BU,64), VZERO
+        ST(BU,64), VALN
+        ST(BU,64), VARG
+        L(BU,24), VNUM+.40
+        ST(BU,21), VALN
+        SV, $9, VT1
+        L(BU,24), VALN
+        KI(BU,24), 64
+        BZAL, VNS2
+        ST(BU,6), VNSL+.35
+        ST(BU,6), VNSS+.35
+VNSL    L(BU,64), 0($9)
+VNSS    ST(BU,64), VARG
+        LVI, $8, VARG
+        SV, $8, VT1
+VNS2    V+, $9, VALN
+        L(BU,24), VALN
+        KI(BU,24), 64
+        BZAL, VNS3
+        LI(BU,24), 64
+        ST(BU,24), VALN
+VNS3    LV, $7, VT1
+        LV, $8, VALN
+        LVI, $15, $+1.0
+        B, SEARCH
+        , SYMCB
+        , 0($7)
+        , 0($8)
+        B, VNS4
+        B, VNS6
+! Box 15: may VALUE enter it?  Box 19 ADDORD, kind 2, undefined.  Its error
+! return is an unordered table: ADDUNO has entered it (p.48), so both of
+! the last returns have FX at the new function.
+VNS4    BZB, VCUNDF, VNNA
+        LVI, $15, $+1.0
+        B, ADDORD
+        , SYMCB
+        , 0($7)
+        , 0($8)
+        , VUDFN
+        , 349
+        B, VNS6
+        B, VNS6
+VNS6    LV, $8, SYMCB
+        SV, $8, 9.0($10)
+! p.33: marked as referenced from an address field
+        LI(BU,1), 1
+        ST(BU,1), .24($8)
+        SIC, VSLK
+        B, VSYMV
+        BB, VRF, VNS7
+        LI(BU,1), 1
+        ST(BU,1), 11.0($10)
+        B, VNS8
+VNS7    LV, $8, 3.0($10)
+        L(BU,64), VRB
+        ST(BU,64), 0($8)
+        L(BU,64), VRI
+        ST(BU,64), 1.0($8)
+        BZB, VRX+.4, VNS8
+        L(BU,64), VRX
+        ST(BU,64), 5.0($10)
+! the symbol's error flags (p.25)
+VNS8    LV, $8, 9.0($10)
+        SIC, VKLK
+        B, VSFLG
+        SIC, VDLK
+        B, VSYMD
+        L(BU,64), VZERO
+        ST(BU,64), 6.0($10)
+        BZB, VDQ, VNS9
+        L(BU,64), VDD
+        ST(BU,64), 6.0($10)
+        LI(BU,1), 1
+        ST(BU,1), 6.0($10)
+VNS9    L(BU,24), 9.0($10)
+        ST(BU,24), 7.0($10)
+! 2E: the subscripts and the index, each a normal expression after "1000",
+! pushed as they come; ended by a 0
+VNSUB   BZB, 0($9), VNSX
+        V+, $9, VB4
+        SIC, VNLK
+        B, VNORM
+        L(BU,64), VOB
+        ST(BU,64), 0($11)
+        L(BU,64), VOI
+        ST(BU,64), 1.0($11)
+        L(BU,64), VONA
+        ST(BU,64), 2.0($11)
+        V+I, $11, 3.0
+        M+1(BU,24), 9.32($10)
+        B, VNSUB
+VNSX    V+, $9, VB1
+        L(BU,24), 9.0($10)
+        KI(BU,24), 0
+        BAE, VNIX
+        LV, $8, 9.0($10)
+        SIC, VALK
+        B, VARY
+        L(BU,8), VAQ
+        KI(BU,8), 0
+        BAE, VNIX
+        KI(BU,8), 2
+        BAE, VNAR
+        LI(BU,1), 1
+        ST(BU,1), 11.0($10)
+! no dimensions: each one is an index, the last given standing
+VNIX    LV, $8, 3.0($10)
+        V+I, $8, 4.0
+VNI1    KV, $8, $11
+        BZXL, VNI9
+        BZB, 2.0($8), VNI2
+        LI(BU,1), 1
+        ST(BU,1), 11.0($10)
+        B, VNI5
+VNI2    SIC, VGLK
+        B, VINDX
+VNI5    V+I, $8, 3.0
+        B, VNI1
+VNI9    LV, $11, 3.0($10)
+        V+I, $11, 4.0
+        B, VN1
+! VINDX: the entry at $8 as an index: a bit address gives its word's number
+! (32.0-... are $0-$15), an integer the register's own
+VINDX   L(BU,63), 0($8)
+        KI(BU,24), 0
+        BAE, VIN1
+        L(BU,4), .53($8)
+        B, VIN2
+VIN1    L(BU,4), 1.59($8)
+VIN2    ST(BU,4), 5.0($10)
+        LI(BU,1), 1
+        ST(BU,1), 5.4($10)
+        LV, $7, VGLK
+        B, 0($7)
+! a symbol with dimensions (C28-6129 printed p.40, the host's reading: a
+! last entry in bit style is the index, the integers are subscripts)
+VNAR    L(BU,24), 4.0($10)
+        KI(BU,24), 1
+        BZAE, VNA1
+        BB, 0($9), VNA1
+        L(BU,24), 9.0($10)
+        ST(BU,24), 10.0($10)
+        L(BU,24), VAFL+.39
+        ST(BU,24), 10.32($10)
+VNA1    L(BU,24), 9.32($10)
+        KI(BU,24), 0
+        BAE, VNI9
+        SV, $11, VT1
+        LV, $8, VT1
+        V-I, $8, 3.0
+        BZB, 2.0($8), VNA2
+        LI(BU,1), 1
+        ST(BU,1), 11.0($10)
+        B, VNIX
+VNA2    L(BU,63), 0($8)
+        KI(BU,24), 0
+        BZAE, VNA3
+        L(BU,24), 9.32($10)
+        -(BU,24), VONE
+        K(BU,24), VAN
+        BAL, VNA4
+        BAE, VNA5
+        LI(BU,24), 76
+        SIC, MSGLK
+        B, MSGQ
+        L(BU,24), VAN
+        ST(BU,24), 9.32($10)
+        B, VNA6
+VNA4    L(BU,24), 9.32($10)
+        K(BU,24), VAN
+        BAE, VNA6
+        LI(BU,24), 77
+        SIC, MSGLK
+        B, MSGQ
+        B, VNA6
+VNA5    LI(BU,24), 75
+        SIC, MSGLK
+        B, MSGQ
+        SV, $11, VT1
+        LV, $8, VT1
+        V-I, $8, 3.0
+! the last entry is the index
+VNA3    SIC, VGLK
+        B, VINDX
+        L(BU,24), 9.32($10)
+        -(BU,24), VONE
+        ST(BU,24), 9.32($10)
+        K(BU,24), VAN
+        BAE, VNA6
+        KI(BU,24), 0
+        BAE, VNI9
+        K(BU,24), VAN
+        BAL, VNA7
+        LI(BU,24), 76
+        SIC, MSGLK
+        B, MSGQ
+        L(BU,24), VAN
+        ST(BU,24), 9.32($10)
+        B, VNA6
+VNA7    LI(BU,24), 77
+        SIC, MSGLK
+        B, MSGQ
+! B := B + FL x (q + q'L + q''LL' + ...)
+VNA6    L(BU,64), VAFL
+        ST(BU,64), VT2
+        LVI, $7, VADM
+        LV, $8, 3.0($10)
+        V+I, $8, 4.0
+VNA8    L(BU,24), 9.32($10)
+        KI(BU,24), 0
+        BAE, VNI9
+        -(BU,24), VONE
+        ST(BU,24), 9.32($10)
+        BZB, 2.0($8), VNA9
+        LI(BU,1), 1
+        ST(BU,1), 11.0($10)
+        B, VNAA
+VNA9    L(BU,63), 0($8)
+        KI(BU,24), 0
+        BAE, VNAB1
+        LI(BU,24), 206
+        B, ERROR
+VNAB1   L(B,64,1), 1.0($8)
+        *(B,64,1), VT2
+        ST(B,64,1), VT3, 20
+        SV, $8, VT4
+        LV, $8, 3.0($10)
+        L(B,64,1), VT3
+        +(B,64,1), 0($8)
+        ST(B,64,1), 0($8)
+        LV, $8, VT4
+VNAA    L(B,64,1), VT2
+        *(B,64,1), 0($7)
+        ST(B,64,1), VT2, 20
+        V+I, $7, 1.0
+        V+I, $8, 3.0
+        B, VNA8
+!
+! Boxes 4-5: the operators, each 1, a code of three bits (p.198 item 3) and
+! the number of the datum it follows, in the order performed; ended by a 0
+VNOPS   V+, $9, VB1
+VNO1    BZB, 0($9), VNEND
+        V+, $9, VB1
+        L(BU,64), VZERO
+        ST(BU,64), VOP
+        ST(BU,64), VT1
+        ST(BU,64), VT2
+        L(BU,3), 0($9)
+        ST(BU,19), VOP
+        V+, $9, VB3
+        L(BU,5), 0($9)
+        ST(BU,24), VNUM
+        ST(BU,16), VT1
+        V+, $9, VB5
+        LV, $7, VOP
+        B, VOPT($7)
+! .L (110), and .+ (111) with no datum after it: words
+VODP    L(BU,24), VNUM
+        K(BU,24), 4.0($10)
+        BZAE, VODPB
+VODL    SIC, VKLK
+        B, VOPA
+        L(B,64,1), 9.0($7), 6
+        +(B,64,1), 8.0($7)
+        ST(B,64,1), 8.0($7)
+        L(BU,64), VZERO
+        ST(BU,64), 9.0($7)
+        B, VNO1
+! .R (101): bits
+VODR    SIC, VKLK
+        B, VOPC
+        L(B,64,1), 8.0($8)
+        +(B,64,1), 9.0($8)
+        ST(B,64,1), 8.0($8)
+        L(BU,64), VZERO
+        ST(BU,64), 9.0($8)
+        B, VNO1
+! unary minus (100)
+VOUM    SIC, VKLK
+        B, VOPC
+        LN(B,64,1), 8.0($8)
+        ST(B,64,1), 8.0($8)
+        LN(B,64,1), 9.0($8)
+        ST(B,64,1), 9.0($8)
+        B, VNO1
+! a.b: words and bits
+VODPB   SIC, VKLK
+        B, VOPB
+        L(B,64,1), 9.0($7), 6
+        +(B,64,1), 8.0($7)
+        +(B,64,1), 9.0($8)
+        +(B,64,1), 8.0($8)
+        ST(B,64,1), 8.0($7)
+        L(BU,64), VZERO
+        ST(BU,64), 9.0($7)
+        B, VOMRG
+VOPLS   SIC, VKLK
+        B, VOPB
+        L(B,64,1), 8.0($7)
+        +(B,64,1), 8.0($8)
+        ST(B,64,1), 8.0($7)
+        L(B,64,1), 9.0($7)
+        +(B,64,1), 9.0($8)
+        ST(B,64,1), 9.0($7)
+        B, VOMRG
+VOMIN   SIC, VKLK
+        B, VOPB
+        L(B,64,1), 8.0($7)
+        -(B,64,1), 8.0($8)
+        ST(B,64,1), 8.0($7)
+        L(B,64,1), 9.0($7)
+        -(B,64,1), 9.0($8)
+        ST(B,64,1), 9.0($7)
+        B, VOMRG
+! * and /: CHOSEN, the host's: a factor or a divisor that is an integer
+! applies to both parts; the quotient by a bit address is an integer
+VOMUL   SIC, VKLK
+        B, VOPB
+        L(BU,63), 8.0($8)
+        KI(BU,24), 0
+        BZAE, VOML1
+        L(B,64,1), 8.0($7)
+        *(B,64,1), 9.0($8)
+        ST(B,64,1), 8.0($7), 20
+        L(B,64,1), 9.0($7)
+        *(B,64,1), 9.0($8)
+        ST(B,64,1), 9.0($7), 20
+        B, VOMRG
+VOML1   L(BU,63), 8.0($7)
+        KI(BU,24), 0
+        BZAE, VOML2
+        L(B,64,1), 8.0($8)
+        *(B,64,1), 9.0($7)
+        ST(B,64,1), 8.0($7), 20
+        L(B,64,1), 9.0($8)
+        *(B,64,1), 9.0($7)
+        ST(B,64,1), 9.0($7), 20
+        B, VOMRG
+VOML2   L(B,64,1), 8.0($8)
+        +(B,64,1), 9.0($8)
+        ST(B,64,1), VT5
+        L(B,64,1), 8.0($7)
+        +(B,64,1), 9.0($7)
+        *(B,64,1), VT5
+        ST(B,64,1), 8.0($7), 20
+        L(BU,64), VZERO
+        ST(BU,64), 9.0($7)
+        B, VOMRG
+VODIV   SIC, VKLK
+        B, VOPB
+        L(B,64,1), 8.0($8)
+        +(B,64,1), 9.0($8)
+        ST(B,64,1), VT5
+        L(BU,63), VT5
+        KI(BU,24), 0
+        BZAE, VODV1
+        LI(BU,24), 2
+        ST(BU,64), VT5
+        SV, $8, VT4
+        LI(BU,24), 78
+        SIC, MSGLK
+        B, MSGQ
+        LV, $8, VT4
+VODV1   L(BU,63), 8.0($8)
+        KI(BU,24), 0
+        BZAE, VODV2
+        L(B,64,1), 8.0($7)
+        /(B,64,1), VT5
+        ST(B,64,1), 8.0($7)
+        L(B,64,1), 9.0($7)
+        /(B,64,1), VT5
+        ST(B,64,1), 9.0($7)
+        B, VOMRG
+VODV2   L(B,64,1), 8.0($7)
+        +(B,64,1), 9.0($7)
+        /(B,64,1), VT5
+        ST(B,64,1), 9.0($7)
+        L(BU,64), VZERO
+        ST(BU,64), 8.0($7)
+! the two segments become one, at the first one's place
+VOMRG   L(BU,24), 10.32($8)
+        ST(BU,24), 10.32($7)
+        ST(BU,16), VT2
+        LV, $8, VT2
+        V+, $8, $10
+        L(BU,24), 10.0($7)
+        ST(BU,24), 10.0($8)
+        B, VNO1
+! VOPB: both operands; VOPA, VOPC one.  $7 the segment that ends at datum
+! VNUM, $8 the one that starts at the next.  A datum's words are at 8.0
+! past the heading plus four words a datum number.
+VOPB    LV, $8, VT1
+        V+, $8, $10
+        V+I, $8, 4.0
+VOPA    LV, $7, VT1
+        V+, $7, $10
+        L(BU,24), 10.0($7)
+        ST(BU,16), VT2
+        LV, $7, VT2
+        V+, $7, $10
+VOPX    LV, $15, VKLK
+        B, 0($15)
+VOPC    LV, $8, VT1
+        V+, $8, $10
+        V+I, $8, 4.0
+        B, VOPX
+! Box 6: the result.  With no datum (a field that is only a g.p.) zero
+VNEND   V+, $9, VB1
+        L(BU,64), VZERO
+        ST(BU,64), VOB
+        ST(BU,64), VOI
+        ST(BU,64), VONUL
+        L(BU,24), 4.0($10)
+        KI(BU,24), 0
+        BAE, VNE1
+        L(BU,64), 12.0($10)
+        ST(BU,64), VOB
+        L(BU,64), 13.0($10)
+        ST(BU,64), VOI
+VNE1    L(BU,64), 5.0($10)
+        ST(BU,64), VOX
+        L(BU,64), 6.0($10)
+        ST(BU,64), VODDS
+        L(BU,64), 7.0($10)
+        ST(BU,64), VOSYM
+        L(BU,64), 10.0($10)
+        ST(BU,64), VODIM
+        L(BU,64), 8.0($10)
+        ST(BU,64), VOLC
+        L(BU,64), 11.0($10)
+        ST(BU,64), VONA
+        B, VPOP
+!
+! VSFLG: the flags a reference to the symbol at $8 raises, into VFLAGS (p.25
+! and C28-6129 pp.20-21; ZST1, 22, 23, 4 and the host's contagious bit 5).
+! CHOSEN: the April 1963 reading (N28-1081 page 7, the host's default
+! edition): a symbol multiply defined with contradictions gives CONTAG.
+VSFLG   BB, .1($8), VSF1
+        L(BU,2), .41($8)
+        KI(BU,2), 2
+        BZAE, VSF2
+VSF1    LI(BU,1), 1
+        ST(BU,1), VFLAGS
+VSF2    BZB, .22($8), VSF3
+        LI(BU,1), 1
+        ST(BU,1), VFLAGS+.1
+VSF3    BZB, .4($8), VSF4
+        LI(BU,1), 1
+        ST(BU,1), VFLAGS+.3
+VSF4    BB, .23($8), VSF5
+        BZB, .5($8), VSF6
+VSF5    LI(BU,1), 1
+        ST(BU,1), VFLAGS+.4
+VSF6    LV, $7, VKLK
+        B, 0($7)
+!
+! VSYMV: the value of the symbol whose function is at $8: VRF on and VRB,
+! VRI, VRX when it has one.  A symbol with ZST26 on has it; a label (kind 0)
+! has one once Pass 2a has put its counters in (ZCTR); a SYN (1) and a
+! special symbol (3) are worked out from their definitions, ZST17 on
+! meanwhile.  Met again with ZST17 on, a symbol is the base of a circular
+! chain, and gets zero (p.32; C28-6129 p.21's A SYN,B; B SYN,A+5).
+! Heading: 3 the function; 4 VFLAGS, 5-7 VABSC, VSYMC, VHAVE saved; 8-10 a
+! SYN's B, I and index, or a special symbol's location in 8 and its count
+! of dimensions in 9.
+VSYMV   L(BU,64), VZERO
+        ST(BU,64), VRF
+        BB, .26($8), VSVE
+        L(BU,2), .41($8)
+        KI(BU,2), 2
+        BAE, VSVX
+        KI(BU,2), 0
+        BZAE, VSV1
+        BZB, 2.56($8), VSVX
+        LV, $7, VSLK
+        SIC, VPLK
+        B, VPUSH
+        SIC, VELK
+        B, VSCTR
+        SIC, VCLK
+        B, VCTR
+        BZB, VRF, VPOPR
+        LV, $8, 3.0($10)
+        L(BU,64), VZERO
+        ST(BU,64), VRI
+        ST(BU,64), VRX
+        SIC, VELK
+        B, VENT
+        B, VPOPR
+VSV1    BZB1, .17($8), VSV2
+        LI(BU,1), 1
+        ST(BU,1), .4($8)
+        L(BU,64), VZERO
+        ST(BU,64), VRB
+        ST(BU,64), VRI
+        ST(BU,64), VRX
+        SIC, VELK
+        B, VENT
+VSVX    LV, $7, VSLK
+        B, 0($7)
+! ZST26: the value as entered.  ZVALB and ZVALI have the sign first
+! (symtab.py), so it is moved to the end
+VSVE    L(BU,24), 1.16($8)
+        ST(B,64,1), VRB
+        L(BU,1), 1.15($8)
+        ST(BU,1), VRB+.63
+        L(BU,24), 1.41($8)
+        ST(B,64,1), VRI
+        L(BU,1), 1.40($8)
+        ST(BU,1), VRI+.63
+        L(BU,64), VZERO
+        ST(BU,64), VRX
+        L(BU,5), 2.1($8)
+        ST(BU,5), VRX
+        LI(BU,1), 1
+        ST(BU,1), VRF
+        B, VSVX
+! VSCTR: the function's own counters to VCA and VCS
+VSCTR   L(BU,24), 2.7($8)
+        ST(B,64,1), VCA
+        L(BU,24), 2.32($8)
+        ST(BU,64), VCS
+        LV, $7, VELK
+        B, 0($7)
+! VENT: the value VRB, VRI, VRX entered in the function at $8, ZST26 on
+VENT    L(BU,24), VRB+.39
+        ST(BU,24), 1.16($8)
+        KI(BU,24), 0
+        BZAE, VEN1
+        LI(BU,1), 0
+        B, VEN2
+VEN1    L(BU,1), VRB+.63
+VEN2    ST(BU,1), 1.15($8)
+        L(BU,24), VRI+.39
+        ST(BU,24), 1.41($8)
+        KI(BU,24), 0
+        BZAE, VEN3
+        LI(BU,1), 0
+        B, VEN4
+VEN3    L(BU,1), VRI+.63
+VEN4    ST(BU,1), 1.40($8)
+        L(BU,5), VRX
+        ST(BU,5), 2.1($8)
+        LI(BU,1), 1
+        ST(BU,1), .26($8)
+        ST(BU,1), VRF
+        LV, $7, VELK
+        B, 0($7)
+! a SYN or a special symbol
+VSV2    LV, $7, VSLK
+        SIC, VPLK
+        B, VPUSH
+        L(BU,64), VFLAGS
+        ST(BU,64), 4.0($10)
+        L(BU,64), VZERO
+        ST(BU,64), VFLAGS
+        M+1(BU,24), VDEFN+.40
+        L(BU,2), .41($8)
+        KI(BU,2), 3
+        BAE, VSPE
+! its "$" is the counter at the SYN's own unit (NSYN keeps it)
+        L(BU,64), VABSC
+        ST(BU,64), 5.0($10)
+        L(BU,64), VSYMC
+        ST(BU,64), 6.0($10)
+        L(BU,64), VHAVE
+        ST(BU,64), 7.0($10)
+        SIC, VELK
+        B, VSCTR
+        L(BU,64), VCA
+        ST(BU,64), VABSC
+        L(BU,64), VCS
+        ST(BU,64), VSYMC
+        L(BU,1), 2.56($8)
+        ST(BU,1), VHAVE
+        LV, $9, VZERO
+        L(BU,24), 3.3($8)
+        ST(BU,24), $9
+        SIC, VFLK
+        B, VFLD
+        L(BU,64), 5.0($10)
+        ST(BU,64), VABSC
+        L(BU,64), 6.0($10)
+        ST(BU,64), VSYMC
+        L(BU,64), 7.0($10)
+        ST(BU,64), VHAVE
+        LV, $8, 3.0($10)
+        BB, .26($8), VSNO
+        BB, VONA, VSNO
+! C22-6531 p.31: "dds transferred to A", when A has none of its own
+        BB, .3($8), VSS1
+        BZB, VODDS, VSS1
+        L(BU,13), VODDS+.51
+        ST(BU,13), .43($8)
+        LI(BU,1), 1
+        ST(BU,1), .3($8)
+! C28-6129 p.40: the dimensions carried along.  CHOSEN: ZDIMX and ZDIMN are
+! the other symbol's, and ZFLM the length of its element (p.127's
+! "dimension reference address")
+VSS1    L(BU,24), VODIM
+        KI(BU,24), 0
+        BAE, VSS2
+        LV, $7, VODIM
+        L(BU,30), 4.13($7)
+        ST(BU,30), 4.13($8)
+        L(BU,24), VODIM+.32
+        ST(BU,25), 4.43($8)
+VSS2    L(BU,64), VOB
+        ST(BU,64), 8.0($10)
+        L(BU,64), VOI
+        ST(BU,64), 9.0($10)
+        L(BU,64), VOX
+        ST(BU,64), 10.0($10)
+! chart RE Boxes 20-22: an index the earlier definition gave holds
+        L(BU,24), 5.5($8)
+        KI(BU,24), 0
+        BAE, VSS3
+        LV, $7, VZERO
+        ST(BU,24), $7
+        SV, $7, $8
+        SIC, VSLK
+        B, VSYMV
+        BZB, VRF, VSS3
+        BZB, VRX+.4, VSS3
+        L(BU,64), VRX
+        ST(BU,64), 10.0($10)
+VSS3    LV, $8, 3.0($10)
+        L(BU,64), 8.0($10)
+        ST(BU,64), VRB
+        L(BU,64), 9.0($10)
+        ST(BU,64), VRI
+        L(BU,64), 10.0($10)
+        ST(BU,64), VRX
+        SIC, VELK
+        B, VENT
+! p.32: defined in terms of an error symbol, contagious
+        L(BU,5), VFLAGS
+        KI(BU,5), 0
+        BAE, VSFIN
+        LI(BU,1), 1
+        ST(BU,1), .5($8)
+        B, VSFIN
+! no value: but a circular chain may have given this one its zero
+VSNO    L(BU,64), VZERO
+        ST(BU,64), VRF
+VSFIN   LV, $8, 3.0($10)
+        LI(BU,1), 0
+        ST(BU,1), .17($8)
+        L(BU,64), 4.0($10)
+        ST(BU,64), VFLAGS
+        L(BU,24), VDEFN+.40
+        -(BU,24), VONE
+        ST(BU,64), VDEFN
+        L(BU,64), VZERO
+        ST(BU,64), VRF
+        LV, $7, 0($10)
+        SV, $7, VSLK
+        LV, $9, 2.0($10)
+        SV, $10, $11
+        LV, $10, 1.0($10)
+        BB, .26($8), VSVE
+        B, VSVX
+! a special symbol (p.34): the counters it was made at; the length of a DD
+! or DR not known then (its dimensions' product times ZFLM); an SLC's
+! address instead (ZEXPR); and p.33's rounding (ZROUND 1 half, 2 full word)
+VSPE    SIC, VELK
+        B, VSCTR
+        SIC, VCLK
+        B, VCTR
+        BZB, VRF, VSNO
+        L(BU,64), VRB
+        ST(BU,64), 8.0($10)
+        LV, $8, 3.0($10)
+        L(BU,5), 4.38($8)
+        KI(BU,5), 0
+        BAE, VSP3
+        ST(BU,24), 9.0($10)
+        L(BU,24), 4.44($8)
+        ST(B,64,1), 10.0($10)
+        LV, $9, VZERO
+        L(BU,24), 4.14($8)
+        ST(BU,24), $9
+VSP1    SIC, VFLK
+        B, VFLD
+        BB, VONA, VSNO
+        L(B,64,1), VOB
+        +(B,64,1), VOI
+        ST(B,64,1), VT5
+        L(B,64,1), 10.0($10)
+        *(B,64,1), VT5
+        ST(B,64,1), 10.0($10), 20
+        L(BU,24), 9.0($10)
+        -(BU,24), VONE
+        ST(BU,24), 9.0($10)
+        KI(BU,24), 0
+        BZAE, VSP1
+        L(B,64,1), 8.0($10)
+        +(B,64,1), 10.0($10)
+        ST(B,64,1), 8.0($10)
+        LV, $8, 3.0($10)
+VSP3    L(BU,24), 3.3($8)
+        KI(BU,24), 0
+        BAE, VSP4
+        LV, $9, VZERO
+        ST(BU,24), $9
+        SIC, VFLK
+        B, VFLD
+        BB, VONA, VSNO
+        L(B,64,1), VOB
+        +(B,64,1), VOI
+        ST(B,64,1), 8.0($10)
+        LV, $8, 3.0($10)
+VSP4    L(BU,2), 2.57($8)
+        KI(BU,2), 0
+        BAE, VSP6
+        KI(BU,2), 1
+        BAE, VSP5
+        L(B,64,1), 8.0($10)
+        +(BU,24), V63
+        ST(B,64,1), 8.0($10)
+        LI(BU,6), 0
+        ST(BU,6), 8.57($10)
+        B, VSP6
+VSP5    L(B,64,1), 8.0($10)
+        +(BU,24), V31
+        ST(B,64,1), 8.0($10)
+        LI(BU,5), 0
+        ST(BU,5), 8.58($10)
+VSP6    L(BU,64), 8.0($10)
+        ST(BU,64), VRB
+        L(BU,64), VZERO
+        ST(BU,64), VRI
+        ST(BU,64), VRX
+        SIC, VELK
+        B, VENT
+        B, VSFIN
+!
+! VCTR: location = the value of the special symbol VCS, if any, plus VCA
+! (p.13): VRB with VRF on, or VRF off.  Heading: 4 VCA.
+VCTR    LV, $7, VCLK
+        SIC, VPLK
+        B, VPUSH
+        L(BU,64), VCA
+        ST(BU,64), 4.0($10)
+        L(BU,24), VCS+.40
+        KI(BU,24), 0
+        BAE, VCT1
+        LV, $8, VZERO
+        ST(BU,24), $8
+        SIC, VSLK
+        B, VSYMV
+        BZB, VRF, VPOPR
+        L(B,64,1), VRB
+        +(B,64,1), VRI
+        +(B,64,1), 4.0($10)
+        ST(B,64,1), VRB
+        B, VPOPR
+VCT1    L(BU,64), 4.0($10)
+        ST(BU,64), VRB
+        LI(BU,1), 1
+        ST(BU,1), VRF
+        B, VPOPR
+!
+! VSYMD: the dds the symbol at $8 carries: VDQ on and VDD (13 bits, right
+! justified), its symbolic field length and byte size evaluated; or VDQ off.
+! Heading: 3 the function; 4 the dds.
+VSYMD   L(BU,64), VZERO
+        ST(BU,64), VDQ
+        LV, $7, VDLK
+        SIC, VPLK
+        B, VPUSH
+        BB, .3($8), VSD1
+        L(BU,2), .41($8)
+        KI(BU,2), 1
+        BZAE, VPOPR
+        SIC, VSLK
+        B, VSYMV
+        L(BU,64), VZERO
+        ST(BU,64), VDQ
+        LV, $8, 3.0($10)
+        BZB, .3($8), VPOPR
+VSD1    L(BU,13), .43($8)
+        ST(BU,64), 4.0($10)
+        L(BU,24), 3.28($8)
+        KI(BU,24), 0
+        BAE, VSD2
+        LV, $9, VZERO
+        ST(BU,24), $9
+        SIC, VFLK
+        B, VFLD
+        BB, VONA, VSDN
+        L(B,64,1), VOB
+        +(B,64,1), VOI
+        ST(BU,6), 4.54($10)
+        LV, $8, 3.0($10)
+VSD2    L(BU,24), 3.53($8)
+        KI(BU,24), 0
+        BAE, VSD3
+        LV, $9, VZERO
+        ST(BU,24), $9
+        SIC, VFLK
+        B, VFLD
+        BB, VONA, VSDN
+        L(B,64,1), VOB
+        +(B,64,1), VOI
+        ST(BU,4), 4.60($10)
+VSD3    L(BU,64), 4.0($10)
+        ST(BU,64), VDD
+        LI(BU,1), 1
+        ST(BU,1), VDQ
+        B, VPOPR
+VSDN    L(BU,64), VZERO
+        ST(BU,64), VDQ
+        B, VPOPR
+!
+! VARY: the dimensions of the symbol at $8 (C28-6129 printed p.40): VAQ, and
+! when it is 2 VAFL (B,64,1), VAN and VADM.  Heading: 3 the function; 4 the
+! count of dimensions; 5 those left.  The dimensions go on the push list,
+! since evaluating one may come back here.
+VARY    L(BU,64), VZERO
+        ST(BU,64), VAQ
+        LV, $7, VALK
+        SIC, VPLK
+        B, VPUSH
+        L(BU,2), .41($8)
+        KI(BU,2), 3
+        BAE, VPOPR
+        L(BU,5), 4.38($8)
+        KI(BU,5), 0
+        BZAE, VAR1
+        L(BU,2), .41($8)
+        KI(BU,2), 1
+        BZAE, VPOPR
+        BB, .26($8), VPOPR
+        SIC, VSLK
+        B, VSYMV
+        L(BU,64), VZERO
+        ST(BU,64), VAQ
+        LV, $8, 3.0($10)
+        L(BU,5), 4.38($8)
+        KI(BU,5), 0
+        BAE, VPOPR
+VAR1    ST(BU,24), 4.0($10)
+        ST(BU,24), 5.0($10)
+        LV, $9, VZERO
+        L(BU,24), 4.14($8)
+        ST(BU,24), $9
+VAR2    SIC, VFLK
+        B, VFLD
+        BB, VONA, VARN
+        L(B,64,1), VOB
+        +(B,64,1), VOI
+        ST(B,64,1), 0($11)
+        V+I, $11, 1.0
+        L(BU,24), 5.0($10)
+        -(BU,24), VONE
+        ST(BU,24), 5.0($10)
+        KI(BU,24), 0
+        BZAE, VAR2
+        LV, $8, 3.0($10)
+        SIC, VDLK
+        B, VSYMD
+        BZB, VDQ, VARN
+        L(BU,6), VDD+.54
+        KI(BU,6), 0
+        BZAE, VAR3
+        LI(BU,24), 64
+VAR3    ST(B,64,1), VAFL
+! a SYN's: the length of the element it took over
+        LV, $8, 3.0($10)
+        L(BU,2), .41($8)
+        KI(BU,2), 1
+        BZAE, VAR4
+        L(BU,24), 4.44($8)
+        ST(B,64,1), VAFL
+VAR4    L(BU,24), 4.0($10)
+        ST(BU,24), VAN
+        ST(BU,24), 5.0($10)
+        LVI, $7, VADM
+        SV, $10, $8
+        V+I, $8, 12.0
+VAR5    L(BU,64), 0($8)
+        ST(BU,64), 0($7)
+        V+I, $7, 1.0
+        V+I, $8, 1.0
+        L(BU,24), 5.0($10)
+        -(BU,24), VONE
+        ST(BU,24), 5.0($10)
+        KI(BU,24), 0
+        BZAE, VAR5
+        LI(BU,8), 2
+        ST(BU,8), VAQ
+        B, VPOPR
+VARN    LI(BU,8), 1
+        ST(BU,8), VAQ
+        B, VPOPR
+!
 ! ======== SECTION A0: common constants and work areas, the I-O work
 ! ======== areas, the messages (p.174) ==================================
         CNOP
@@ -1238,6 +2548,148 @@ AZZS    DD(BU,64), 0
 TBTWO   DD(BU,64), (16)0000020000000000
 TBV32   DD(BU,64), (16)0000200000000000
 !
+! SYMCB, the symbol table's control block (Fig. 8 p.44): both passes'.  STINIT
+! (Pass 1) makes the table.
+SYMCB   DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), (16)0000602400000000
+        DD(BU,64), (16)0060004000190000
+! UNITC (p.38's Unit): Pass 1 counts the units with it, and Pass 2 has the
+! number of the unit in process there; MFIELD is p.38's Field
+MFIELD  DD(BU,64), 0
+MMSG    DD(BU,64), 0
+! MMSG2: messages 64-127, bit n-64 (step 4d-ii: MQDALF's 84 and 125, p.177-178)
+MMSG2   DD(BU,64), 0
+! MMSG3: messages 128-191, bit n-128.  MMSG, MMSG2 and MMSG3 are together:
+! ERR sets bit n from MMSG
+MMSG3   DD(BU,64), 0
+! ERR's cells (4b-iv): UNITC and MFIELD are p.38's Unit and Field; Errfwa
+! the next entry's place, Errtop the first bit after the list; ERRL the list
+! (Fig. 5's initial entry, then 199 of Fig. 3's; CHOSEN size)
+UNITC   DD(BU,64), 0
+ERRA    DD(BU,64), 0
+ERRN    DD(BU,64), 0
+ERRE    DD(BU,64), 0
+ERRLK   DD(BU,64), 0
+ERSV8   DD(BU,64), 0
+ERTABX  XW, ERRTAB, 0, 0
+ERRLA   XW, ERRL, 0, 0
+ERRFWA  XW, ERRL+.32, 0, 0
+ERRTOP  XW, ERRL+100.0, 0, 0
+ERRL    DRZ(BU,64), 100
+ERRTAB  DRZ(BU,64), 192
+MSGLK   DD(BU,64), 0
+!
+! VALUE's (pp.54-60)
+! bit counts as index values
+VB1     XW, .1, 0, 0
+VB2     XW, .2, 0, 0
+VB3     XW, .3, 0, 0
+VB4     XW, .4, 0, 0
+VB5     XW, .5, 0, 0
+VB6     XW, .6, 0, 0
+VB7     XW, .7, 0, 0
+VB13    XW, .13, 0, 0
+VB24    XW, .24, 0, 0
+VZERO   DD(BU,64), 0
+!
+! VALUE'S INTERFACE (pp.55-58).  VALINX locates the expression.  VCUNDF on:
+! VALUE may make an undefined symbol's entry (p.57).  SINW1 and SINW2 are
+! Fig. 9's two words, Sinb and Sini (B,25), Sinx, Sinxq, Sinser.
+!   CHOSEN: Sindds (Fig. 9's reference address) is the function address of
+!   the last datum's symbol, or 0, and Sindim that of the symbol whose
+!   dimensions a SYN carries; the dds itself, 13 bits as ZIDDS, is in
+!   VODDS with bit 0 on when there is one; Sinser holds the last four of
+!   the five flags of VFLAGS, since Fig. 9 gives it four bits.  A value
+!   over 24 bits loses its high-order bits (mcp_bootstrap_p226.strap has
+!   one: an address past the end of storage).
+! GPTAB: the g.p. chain of the expression last evaluated from outside, a
+! word a g.p.: n in bits 0-23, the value (B,25) in bits 32-56.  GPCNT the
+! count, in bits 0-17.
+VALINX  XW, 0, 0, 0
+VCUNDF  DD(BU,64), 0
+SINW1   DD(BU,64), 0
+SINW2   DD(BU,64), 0
+GPCNT   DD(BU,64), 0
+GPTAB   DRZ(BU,64), 64
+! VFLAGS: the error symbols met, five bits in ZIFLAGS's order (Fig. 20
+! ZIOPX 25-29; UNDEF, QUEST, MULTI, PSEUDO, CONTAG).  The caller zeroes it.
+VFLAGS  DD(BU,64), 0
+! the location counter a "$" stands for: VHAVE on when there is one, VABSC
+! the absolute portion, VSYMC the symbolic
+VHAVE   DD(BU,64), 0
+VABSC   DD(BU,64), 0
+VSYMC   DD(BU,64), 0
+! VALUE's result while it works: B, I (B,64,1); the index and "given"
+! (4 and 1 bits); the dds; the symbol; the dimensions' symbol; count of
+! location counter symbols; not available; null field
+VOB     DD(BU,64), 0
+VOI     DD(BU,64), 0
+VOX     DD(BU,64), 0
+VODDS   DD(BU,64), 0
+VOSYM   DD(BU,64), 0
+VODIM   DD(BU,64), 0
+VOLC    DD(BU,64), 0
+VONA    DD(BU,64), 0
+VONUL   DD(BU,64), 0
+! VSYMV's result: found, B, I, index and given.  VSYMD's: found, the dds.
+VRF     DD(BU,64), 0
+VRB     DD(BU,64), 0
+VRI     DD(BU,64), 0
+VRX     DD(BU,64), 0
+VDQ     DD(BU,64), 0
+VDD     DD(BU,64), 0
+! VARY's result: 0 none, 1 not known, 2 known; the element's length; the
+! number of dimensions; the dimensions (31 at most, ZDIMN's five bits)
+VAQ     DD(BU,64), 0
+VAFL    DD(BU,64), 0
+VAN     DD(BU,64), 0
+VADM    DRZ(BU,64), 32
+VCA     DD(BU,64), 0
+VCS     DD(BU,64), 0
+VONE    DD(BU,64), (16)0000010000000000
+V63     DD(BU,64), (16)00003F0000000000
+V31     DD(BU,64), (16)00001F0000000000
+VLEV    DD(BU,64), 0
+VDEFN   DD(BU,64), 0
+VT1     DD(BU,64), 0
+VT2     DD(BU,64), 0
+VT3     DD(BU,64), 0
+VT4     DD(BU,64), 0
+VT5     DD(BU,64), 0
+VT6     DD(BU,64), 0
+VNUM    DD(BU,64), 0
+VOP     DD(BU,64), 0
+VARG    DRZ(BU,64), 2
+VALN    XW, 0, 0, 0
+VUDFN   DD(BU,64), (16)0000000000400000
+        DRZ(BU,64), 5
+VLK15   DD(BU,64), 0
+VPLK    DD(BU,64), 0
+VNLK    DD(BU,64), 0
+VFLK    DD(BU,64), 0
+VSLK    DD(BU,64), 0
+VELK    DD(BU,64), 0
+VCLK    DD(BU,64), 0
+VDLK    DD(BU,64), 0
+VALK    DD(BU,64), 0
+VGLK    DD(BU,64), 0
+VKLK    DD(BU,64), 0
+VOPT    B, VOMIN
+        B, VOPLS
+        B, VODIV
+        B, VOMUL
+        B, VOUM
+        B, VODR
+        B, VODL
+        B, VODP
+! VALUE's push list (Fig. 10): CHOSEN, 3,000 words here; VSTKA its first
+! word, VSTKLM the first past it
+        CNOP
+VSTKA   XW, VSTK, 0, 0
+VSTKLM  XW, VSTK+3000.0, 0, 0
+VSTK    DRZ(BU,64), 3000
+!
 ! ======== SECTION A1: Pass 1's constants and work areas (p.174) =======
 GCEND   SYN, GCCARD+9.0
 ! LVI loads a half-word address (the bits below .32 are dropped;
@@ -1430,9 +2882,52 @@ XINPUT  L(BU,3), COMREC+8.25
         B, ERROR
 XIN0    LI(BU,1), 0
         ST(BU,1), HAVEN
+        L(BU,1), XREPM
+        KI(BU,1), 1
+        BAE, XINR
         LX, $13, INX
         KCI, $13, 0
-        BXE, XIN9
+        BXE, XIARN
+        SV, $13, XCDA
+        SIC, XICLK
+        B, XICNV
+        LX, $13, INX
+        C-I, $13, 1
+        V+I, $13, 10.0
+        SX, $13, INX
+        L(BU,1), XSP3
+        KI(BU,1), 1
+        BAE, XINS
+XIN8    LI(BU,1), 1
+        ST(BU,1), HAVEN
+XIN9    LV, $8, XINLK
+        B, 0($8)
+! the block is used up: the next arc of the input, if it is on the disk.  An
+! arc is as STRAP II's own output has it (pp.10-11, Fig. 2; CHOSEN for the
+! input, whose format p.9 does not give): an index word, bits 0-17 the next
+! arc, 25 on in the last, 28-45 the cards in the arc; a dummy word; the cards,
+! ten words each, so 51 fill it
+XIARN   BZB, XIDSK, XIN9
+        BB, XILST, XIN9
+        LV, $8, XIARC
+        SV, $8, DKARC
+        LVI, $8, XIBUF
+        SV, $8, DKCW
+        L(BU,18), DKC512
+        ST(BU,18), DKCW+.28
+        SIC, DKLK
+        B, DKRD
+        L(BU,18), XIBUF
+        ST(BU,18), XIARC
+        L(BU,1), XIBUF+.25
+        ST(BU,1), XILST
+        LVI, $13, XIBUF+2.0
+        SX, $13, INX
+        L(BU,18), XIBUF+.28
+        ST(BU,18), INX+.28
+        B, XIN0
+! XICNV: the card at XCDA to GCNEXT, IQS to A8
+XICNV   LV, $13, XCDA
         LVI, $7, GCNEXT
         LCI, $8, 80
 XIN1    L(BU,8)(V+I), .8($13)
@@ -1441,13 +2936,70 @@ XIN1    L(BU,8)(V+I), .8($13)
         L(BU,8), IQSA8($9)
         ST(BU,8)(V+I), .8($7)
         CB, $8, XIN1
-        LX, $13, INX
-        C-I, $13, 1
-        V+I, $13, 10.0
-        SX, $13, INX
+        LV, $8, XICLK
+        B, 0($8)
+! p.27, the duplicating mode (MDUP turned on Xsp3): "XINPUT will stack each
+! of the next n card images in a special memory block before giving each of
+! these n card images to GETCHA."  N28-1081 page 1: a name "will not be
+! included in the duplicated cards; however, a comment character in the
+! name field will be included": the stacked copy's columns 2-9 are blanked
+! unless the comment character is in columns 1-9 (CHOSEN, the host's).
+XINS    LV, $9, XCDA
+        LV, $7, XSTKP
+        LCI, $8, 10
+XINS1   L(BU,64)(V+I), 1.0($9)
+        ST(BU,64)(V+I), 1.0($7)
+        CB, $8, XINS1
+        LVI, $7, GCNEXT
+        LCI, $8, 9
+XINS2   L(BU,8)(V+I), .8($7)
+        KI(BU,8), (8)14
+        BAE, XINS3
+        CB, $8, XINS2
+        LV, $7, XSTKP
+        LI(BU,64), 0
+        ST(BU,64), .8($7)
+XINS3   LV, $7, XSTKP
+        V+I, $7, 10.0
+        SV, $7, XSTKP
+        M-1(BU,24), XSTKN
+        L(BU,24), XSTKN
+        KI(BU,24), 0
+        BZAE, XIN8
+        LI(BU,1), 0
+        ST(BU,1), XSP3
         LI(BU,1), 1
-        ST(BU,1), HAVEN
-XIN9    LV, $8, XINLK
+        ST(BU,1), XREPM
+        SIC, XICLK
+        B, XINRS
+        B, XIN8
+! "After XINPUT has stacked n card images, then ZINPUT gets the next n times
+! d card images from its own duplicating block rather than from the regular
+! input source."
+XINR    LX, $13, XRPX
+        SV, $13, XCDA
+        SIC, XICLK
+        B, XICNV
+        LX, $13, XRPX
+        V+I, $13, 10.0
+        C-I, $13, 1
+        SX, $13, XRPX
+        KCI, $13, 0
+        BZXE, XIN8
+        SIC, XICLK
+        B, XINRS
+        M-1(BU,24), XREP2
+        L(BU,24), XREP2
+        KI(BU,24), 0
+        BZAE, XIN8
+        LI(BU,1), 0
+        ST(BU,1), XREPM
+        B, XIN8
+! XINRS: XRPX at the stack's first card, n cards
+XINRS   LVI, $13, XDUPB
+        LC, $13, XREPLX
+        SX, $13, XRPX
+        LV, $8, XICLK
         B, 0($8)
 !
 ! GETCHA (Charts BG, BH pp.77-78; p.79).  One character to $3 per call.
@@ -1485,14 +3037,17 @@ GC2     SIC, GCOLK
 ! column 1 (box 10): the comment character makes the card block a comment
         L(BU,8), GCCARD
         KI(BU,8), (8)14
-        BAE, GC5
+        BZAE, GC2A
+        LV, $7, KNAME
+        B, GC5
+GC2A    SYN, $
 ! columns 2-9 (boxes 14-16): a comment character there makes the block a
 ! comment (p.79); otherwise they are the name
         LV, $7, KNAME
         LCI, $8, 8
 GC3     L(BU,8)(V+I), .8($7)
         KI(BU,8), (8)14
-        BAE, GC5
+        BAE, GC4
         CB, $8, GC3
         LI(BU,18), 8
         ST(BU,18), GCNC
@@ -1511,7 +3066,23 @@ GC3     L(BU,8)(V+I), .8($7)
         ST(BU,1), FNAME
 GC2N    LV, $14, KSTMT
         B, GC10
-GC5     LI(BU,1), 1
+! p.79: the card's characters go to Bsyst, not through $3: from column 2 for
+! a comment character in column 1, else the statement field (the name part
+! that has the comment character is dropped), without its trailing blanks
+! (CHOSEN, the host's)
+GC4     LV, $7, KSTMT
+GC5     SIC, GCALK
+        B, GCAPC
+GC5A    LV, $8, BSYSTX
+        KVI, $8, BSYST
+        BXE, GC5B
+        V+, $8, KM8
+        L(BU,8), 0($8)
+        KI(BU,8), (8)20
+        BZAE, GC5B
+        SV, $8, BSYSTX
+        B, GC5A
+GC5B    LI(BU,1), 1
         ST(BU,1), GCCOM
         LI(BU,18), 0
         ST(BU,18), NAMEL
@@ -1534,6 +3105,12 @@ GC10    KVI, $14, GCEND
         BZAE, GC15
         SIC, GCOLK
         B, GCOPN
+! CHOSEN: Bsyst has a mark, 0o77 (no A8 character), where a continuation
+! card starts, as the host keeps the cards apart for the listing
+        LV, $8, BSYSTX
+        LI(BU,8), (8)77
+        ST(BU,8)(V+I), .8($8)
+        SV, $8, BSYSTX
 ! a comment block from the initial card: nothing of it to MAIN (p.79:
 ! "without giving them out to main flow through $3")
         L(BU,1), GCCOM
@@ -1585,6 +3162,9 @@ GC19    L(BU,1), GCCMC
 ! MAIN gets the comment character "in $3 as usual"
         LI(BU,1), 1
         ST(BU,1), GCCMC
+        LV, $7, KSTMT
+        SIC, GCALK
+        B, GCAPC
         LVI, $14, GCEND
         LI(BU,8), (8)14
         SIC, GCPLK
@@ -1592,7 +3172,10 @@ GC19    L(BU,1), GCCMC
         B, GCX
 GC12    LV, $14, KSTMT
         B, GC10
-GC14    LVI, $14, GCEND
+GC14    LV, $7, KSTMT
+        SIC, GCALK
+        B, GCAPC
+        LVI, $14, GCEND
         B, GC10
 ! the end of the card block (box 38): the false semicolon
 GC15    LI(BU,1), 1
@@ -1604,7 +3187,12 @@ GC15    LI(BU,1), 1
         B, GCPUT
         B, GCX
 GC20    L(BU,8)(V+I), .8($14)
-        KI(BU,8), (8)20
+        LV, $8, BSYSTX
+        KV, $8, BSYSTE
+        BZXL, GC20F
+        ST(BU,8)(V+I), .8($8)
+        SV, $8, BSYSTX
+GC20A   KI(BU,8), (8)20
         BZAE, GC21
         L(BU,1), GCAZ
         KI(BU,1), 1
@@ -1614,6 +3202,34 @@ GC21    SIC, GCPLK
         B, GCPUT
 GCX     LV, $8, GETCHZ
         B, 0($8)
+! Bsyst full: the character is dropped from the print image; message 10
+! STATEMENT BUFFER EXCEEDED once a statement (CHOSEN place and size, 4,096)
+GC20F   L(BU,1), BSYFUL
+        KI(BU,1), 1
+        BAE, GC20G
+        SIC, $15
+        B, ERR
+        , ERRTAB+10.0
+        LI(BU,1), 1
+        ST(BU,1), BSYFUL
+GC20G   SV, $14, GCTMP
+        LV, $9, GCTMP
+        V+, $9, KM8
+        L(BU,8), 0($9)
+        B, GC20A
+!
+! GCAPC: GCCARD's columns from $7 to 72 to Bsyst
+GCAPC   LV, $8, BSYSTX
+GCA1    KVI, $7, GCEND
+        BZXL, GCA9
+        KV, $8, BSYSTE
+        BZXL, GCA9
+        L(BU,8)(V+I), .8($7)
+        ST(BU,8)(V+I), .8($8)
+        B, GCA1
+GCA9    SV, $8, BSYSTX
+        LV, $9, GCALK
+        B, 0($9)
 !
 ! GCPUT: the accumulator's byte to $3's value field
 GCPUT   ST(BU,8), GCTMP+.16
@@ -1666,6 +3282,11 @@ GCN3    CB, $8, GCN1
 ! system symbols.  Not yet: g.p. and radix (sub-slice d).
 GETFLD  SX, $2, GFSAV2
         LV, $2, BCFLDX
+        SV, $2, GFBEG
+        LI(BU,1), 0
+        ST(BU,1), GFINF
+        LI(BU,1), 1
+        ST(BU,1), GFACT
         L(BU,24), BCFXTX
         ST(BU,24), GFLIM
         LI(BU,6), 0
@@ -1893,7 +3514,7 @@ GFEN2   L(BU,1), GFGP
         KI(BU,8), (8)74
         BAE, GFZA
         LI(BU,24), 167
-        B, ERROR
+        B, GFERR
 ! GFZA (Boxes 43, 60): the end of the data, the operators, no more
 ! operators, and no g.p. (Box 46: "the bit at the end ... set to zero").
 ! After a g.p. (Boxes 37-38): 1, n in 6 bits, then its value, an expression
@@ -1931,8 +3552,11 @@ GFZ2    L(BU,1), GFGP
         ST(BU,2)(V+I), .2($2)
 GFX     SIC, GFLLK
         B, GFLONG
-        SV, $2, BCFLDX
+GFXA    SV, $2, BCFLDX
         LX, $2, GFSAV2
+        LI(BU,1), 0
+        ST(BU,1), GFACT
+        ST(BU,1), GFNOGP
         LV, $8, GETFLZ
         B, 0($8)
 GFZ3    LI(BU,1), 0
@@ -1987,7 +3611,7 @@ GFNULL  LI(BU,6), (8)74
         ST(BU,6)(V+I), .6($2)
         B, GFX
 GFSYN   LI(BU,24), 166
-        B, ERROR
+        B, GFERR
 !
 ! GFPRIM: a number (Boxes 8, 16-17) or a programmer symbol (Boxes 7, 15,
 ! 25-27), into the coded expression with the end of its datum (2E, 0)
@@ -2137,7 +3761,7 @@ GFITEM  SV, $3, GFC
         KI(BU,8), (8)74
         BAE, GFIT1
         LI(BU,24), 167
-        B, ERROR
+        B, GFERR
 GFIT1   SV, $2, GFT
         L(BU,24), GFT
         -(BU,24), GFSLS
@@ -2289,9 +3913,12 @@ GFCGP   L(BU,24), GFGPN
         M+1(BU,24), NOTEC
         LI(BU,24), 82
         ST(BU,24), NOTEL
+        SIC, $15
+        B, ERR
+        , ERRTAB+82.0
         B, GFCGQ
 GFCG68  LI(BU,24), 168
-        B, ERROR
+        B, GFERR
 ! a g.p.: its items' operators spent (GFOPS back to the first item's
 ! start), the outer context back, at depth 0 only; the field's operators
 ! are put and its value read (GFEND, GFZA); after a point the .L stays
@@ -2312,6 +3939,10 @@ GFCGQ   LI(BU,8), 0
         L(BU,8), GFDEP
         KI(BU,8), 0
         BZAE, GFSYN
+! Boxes 36, 45, 50 (p.85): Gfnogp, a g.p. not allowed on this field
+        L(BU,1), GFNOGP
+        KI(BU,1), 1
+        BAE, GFNGP
         LI(BU,1), 1
         ST(BU,1), GFGP
         SIC, GETCHZ
@@ -2631,6 +4262,9 @@ GFMB3   LI(BU,8), 1
         M+1(BU,24), NOTEC
         LI(BU,24), 129
         ST(BU,24), NOTEL
+        SIC, $15
+        B, ERR
+        , ERRTAB+129.0
 ! the found entry's value word, by LLXW
 GFSVL   LV, $9, LLXW
         L(BU,64), 0($9)
@@ -2648,7 +4282,7 @@ GFSYS   SIC, GFZLK
         ST(BU,1), GFLKA
         B, GFPE
 GFNF    LI(BU,24), 156
-        B, ERROR
+        B, GFERR
 ! Boxes 28-29, Fig. 14 p.76: $ alone is the symbol $ and two zero bytes,
 ! then an absolute zero, with .L and + put at once (p.24: "the coded $ is
 ! datum $00 ... and an absolute datum of 24 zeros, operator .L and plus").
@@ -2891,6 +4525,9 @@ CPN3    SV, $3, GFC
         M+1(BU,24), NOTEC
         LI(BU,24), 63
         ST(BU,24), NOTEL
+        SIC, $15
+        B, ERR
+        , ERRTAB+63.0
         L(BU,8), CHVAL($9)
 CPN6    ST(BU,8), CPDIGF+.52
         ST(BU,8), CPDD+.16
@@ -2922,7 +4559,7 @@ CPN9    L(U), CPPR
         KI(BU,24), 0
         BAE, CPN10
         LI(BU,24), 168
-        B, ERROR
+        B, GFERR
 CPN10   L(BU,24), CPWRK+.36
         ST(BU,24), CPLV
         LV, $8, CPLTNZ
@@ -2930,14 +4567,14 @@ CPN10   L(BU,24), CPWRK+.36
 !
 ! CPLTSY (Chart BE p.72, pp.74-75), a programmer symbol: each alphameric
 ! character to BSYMBX (Boxes 2-9), at most 128 (Box 3, message 49).  A
-! tail ($ after the symbol, Box 15) is not written yet.
+! tail ($ after the symbol, Box 15) or a TAIL in effect is CPLTAL's.
 CPLTSY  LI(BU,8), 0
         ST(BU,8), CPLEN
 CPS2    L(BU,8), CPLEN
         KI(BU,8), 128
         BZAE, CPS3
         LI(BU,24), 149
-        B, ERROR
+        B, GFERR
 CPS3    M+1(BU,8), CPLEN
         SV, $3, GFC
         L(BU,8), GFC+.16
@@ -2955,18 +4592,22 @@ CPS3    M+1(BU,8), CPLEN
         BAL, CPS2
         L(BU,8), GFC+.16
         KI(BU,8), (8)53
-        BZAE, CPS9
-        LI(BU,24), 9
-        B, ERROR
+        BAE, CPLTAL
+        L(BU,24), TLUSE
+        KI(BU,24), 0
+        BZAE, CPLTAL
 CPS9    LV, $8, CPLTSZ
         B, 0($8)
 !
 ! ======== STAND-INS FOR MCP (CHOSEN, docs/strap2_7030.md) ==============
 !
-! COMREC (pp.8-10): word 8, the input file; its code, bits 8.25-8.27, is 5,
-! IQS.  Set here, standing for the pre-processor (p.8: "This word must
-! always be set up by the pre-processor").  The other words wait for the
-! disk.
+! COMREC (pp.8-10), set by the pre-processor (p.8), here by whoever starts
+! STRAP II.  Word 8 the input: bits 0-17 its first arc, 25-27 the code (5,
+! IQS), 28-31 the unit (11 the disk; any other here is the card block in
+! core, INX: CHOSEN, for the System Input).  Word 10 the binary output, the
+! same fields (11 the disk; else the card file in core, CDST).  Words 11 and
+! 12 the first arcs of the intermediate files (CHOSEN: 0 in word 11 keeps the
+! units in core, for a small program and a machine without a disk).
         CNOP
 COMREC  DD(BU,64), 0
         DD(BU,64), 0
@@ -2978,38 +4619,61 @@ COMREC  DD(BU,64), 0
         DD(BU,64), 0
         DD(BU,64), (16)0000005000000000
         DRZ(BU,64), 16
+!
+! THE DISK'S CELLS.  DSKIO's; an arc's words and its count field
+        CNOP
+DKLK    DD(BU,64), 0
+DKARC   XW, 0, 0, 0
+DKCW    DD(BU,64), 0
+DKCWB   DD(BU,64), 0
+DKN     DD(BU,64), 0
+DKC512  DD(BU,18), 512
+        CNOP
+! the unit files (INTOUT pp.89-91, INTIN pp.141-143): DKUNS on when they are
+! on the disk; IBSAR the arcs of a buffer (CHOSEN, 8; the caller may change
+! it), IBSWD its words, IBSCW its control word; IBSL the buffer in use, IBSLN
+! its number (0-2: A, B, C); IFRA and IFWA the arc of the next buffer to read
+! and to write; IBNB the buffers written, INLFT those left to read; the links
+DKUNS   DD(BU,64), 0
+IBSAR   XW, 8.0, 0, 0
+IBSWD   XW, 0, 0, 0
+IBSCW   DD(BU,64), 0
+IBSL    XW, 0, 0, 0
+IBSLN   DD(BU,64), 0
+IFRA    XW, 0, 0, 0
+IFWA    XW, 0, 0, 0
+IBNB    DD(BU,64), 0
+INLFT   DD(BU,64), 0
+IOT     DD(BU,64), 0
+IOWLK   DD(BU,64), 0
+IOILK   DD(BU,64), 0
+IBROOM  XW, 1200.0, 0, 0
+! the input from the disk: the next arc, the last read, the arc
+XIARC   XW, 0, 0, 0
+XIDSK   DD(BU,64), 0
+XILST   DD(BU,64), 0
+XIBUF   DRZ(BU,64), 512
 ! ======== STEP 4b-i: MAIN, Boxes 2-24 (Chart AA p.14; text pp.19-22) ========
 ! Read in the ink 2026-11-15: Chart AA (p.14), AB (p.15), AC (p.16), and
 ! pp.19-23.  Entered SIC,MAINLK; B,MAIN, once per statement.  Returns to
 ! MAINLK with MSTAT:
-!   0  a unit: Boxes 2-23 done, Box 24 found no modifier
+!   0  a unit
 !   1  the end of the input (GETCHA's FEOF at Box 5)
-!   2  an illegal character (Box 6 at the start, Box 13 in the op): AA.9's
-!      "enter coprocessor", not written
-!   3  ( first: Box 11 met the end of the card block (or of the input)
-!      before the ): message 32 (4d-ii item 1; before it, every entry mode
-!      but A, CC and IQS was status 3)
-!   4  ' or ; or $ first: AB.17, AB.11 and the suppress character, not written
-!   5  Box 18 not found: MIBA (Box 19) and MBSPEC (Box 22) are not written,
-!      so the branch-on-indicator family and a misspelling end here; so does
-!      a ninth op character (CHOSEN: p.21 collects "eight characters ... or
-!      up to the next separator"; the host gives message 1)
-!   6  Box 25: a modifier on EXT.  Its parameters are the EXT pseudo-op
-!      subroutine's (p.22), step 4d.  Box 26 is not entered
-!   7  Box 26 gave a serious message of p.176, its number's bit on in MMSG
-!      (2, 4, 5, 33, 35), or Box 27 message 3 (an entry mode on an op not
-!      DD, step 4d-ii).  The unit is as it stood when the message came
-!   9  Box 26: a dds mode that is no mode (CHOSEN: pp.176-178 name no MAIN
-!      message for it.  The host says 91, which p.177 gives to DECODE)
+!   2  an illegal character: Box 6 at the start (message 29), or Box 13 in the
+!      op (AA.9's "enter coprocessor": not written)
+!   3  Box 11 met the end of the card block (or of the input) before the ):
+!      message 32
+!   5  not in the primary table, nor a branch on indicator (MIBA), nor so
+!      after MBSPEC, or a ninth op character (CHOSEN): message 1
+!   7  Box 26: message 2, 4, 5, 33 or 35; or Box 27's 3 (an entry mode on an
+!      op not DD, whose unit is made all the same)
+!   9  Box 26: a dds mode that is no mode (91, CHOSEN)
 !   10 Box 26: a dds field VALUE must evaluate and this stand-in cannot
-!      (step 5): more than one integer or one programmer symbol
-!   11 Box 30A: an MCP op; MIOD (Box 31) is not written
-!   12 Box 33: a pseudo-op whose route on chart AE (Box 63 ff.) is not
-!      written yet.  Step 4d writes them one at a time: SYN (MQS) and the
-!      alphabetic DD and DDI (MQDD, MQDALF) are status 0, their units made;
-!      a numeric DD is still 12
+!      (step 5): more than one integer or one programmer symbol.  No unit
+! (4, 6, 11 and 12 were routes not written yet, until step 4d's last.)
+! 2, 3, 5, 9 and 7 (but for 3's) make the illegal op's unit (MILLU).
 ! Status 0 has run Boxes 27-39 (step 4b-iii): the address fields encoded
-! and Ibuffw past them.  Every status but 0 and 1 collects the rest of the
+! and Ibuffw past them.  Every status but 1 collects the rest of the
 ! statement through its semicolon (Box 38 MEDAF, AC p.16).
 ! REGISTERS (p.12, p.20, p.22): $3 the character (GETCHA), $5 the op index's
 ! location, $6 the unit's fixed format.  CHOSEN: $10 the next Bop position.
@@ -3045,6 +4709,8 @@ MAIN    LV, $6, IBUFFW
         LI(BU,24), 0
         ST(BU,24), MSTAT
         ST(BU,24), MOPN
+! p.115: "Field is also zeroed during the initialization of each instruction"
+        ST(BU,24), MFIELD
 ! Box 2, p.19: "Next MAIN updates Ibuffw to address the available area
 ! after the fixed format where the coded expression(s), if any, followed by
 ! the statement field characters will be put" and "The upper limit of the
@@ -3059,6 +4725,13 @@ MAIN    LV, $6, IBUFFW
         L(BU,64), MZERO
         ST(BU,64), MMSG
         ST(BU,64), MMSG2
+        ST(BU,64), MMSG3
+        ST(BU,64), LLBTS
+        ST(BU,64), MBHLP
+        ST(BU,64), FENDOP
+        ST(BU,64), MNOGP
+        ST(BU,64), MDPRE
+        ST(BU,64), BSYFUL
         ST(BU,64), BEM
         ST(BU,64), BEM+1.0
         ST(BU,64), MSECN
@@ -3067,6 +4740,14 @@ MAIN    LV, $6, IBUFFW
         ST(BU,64), MWASA
         ST(BU,64), MSFLL
         ST(BU,64), MSBSL
+! GETCHA's Bsyst starts afresh with each instruction (p.79 item 4), and the
+! second of an EXT's two units is marked (MX Box 11)
+        LVI, $9, BSYST
+        SV, $9, BSYSTX
+        L(BU,1), FEXT2
+        ST(BU,1), 5.31($6)
+        LI(BU,1), 0
+        ST(BU,1), FEXT2
 ! Boxes 3-4 (p.20): GETCHA's Fblend (FEND here), "initially on", says the
 ! previous instruction ended a card block: Fblena on, Fblend off
         L(BU,1), FEND
@@ -3087,7 +4768,11 @@ MA5     SIC, GETCHZ
         B, MAX
 ! Box 6: a legal op character goes to Box 12, by p.20's question
 ! character block, "addressed by the A8 character in the value field of $3"
-MA6     BB, QCOP($3), MA12
+! p.20: the card ID (columns 73-80), "the ID of the card on which the
+! instruction started" (PASS1 puts it in the unit)
+MA6     L(BU,64), GCCARD+9.0
+        ST(BU,64), MCDID
+        BB, QCOP($3), MA12
         SV, $3, MTMP
         L(BU,8), MTMP+.16
 ! Box 10: ( is the entry mode, Box 11 (step 4d-ii)
@@ -3098,31 +4783,63 @@ MA6     BB, QCOP($3), MA12
 MA8     KI(BU,8), (8)33
         BAE, MA17
         KI(BU,8), (8)14
-        BAE, MA4
+        BAE, MA7
         KI(BU,8), (8)35
         BAE, MA9H
         KI(BU,8), (8)53
-        BAE, MA4
+        BAE, MA7S
+! p.176: 29 IMPROPER 1ST CHAR
+        SIC, $15
+        B, ERR
+        , ERRTAB+29.0
         LI(BU,24), 2
         B, MAST
-MA4     LI(BU,24), 4
-        B, MAST
+! p.25: "whether the suppress error message, $, appeared before the
+! instruction": Box 54's sixth flag, bit 30 of ZIOPX's word (Fig. 20's p),
+! on here; the next character is Box 6's.  A second $ is 30 MORE THAN ONE $
+! (p.176; CHOSEN: passed over).
+MA7S    L(BU,1), 5.30($6)
+        KI(BU,1), 1
+        BZAE, MA7T
+        SIC, $15
+        B, ERR
+        , ERRTAB+30.0
+MA7T    LI(BU,1), 1
+        ST(BU,1), 5.30($6)
+        B, MA5
 ! Boxes 9H-9G (chart AB p.15; p.21): a semicolon first.  With Fblend on
 ! and Fblena off it is GETCHA's false one after a real one already ended the
 ! card block: no unit is made, the block's symbol table entry goes in now
 ! (Boxes 50-53, step 4c), and MAIN goes back to Box 2 (CHOSEN: Ibuffw back
 ! where Box 2 found it, since this Box 2 made no unit).  The other cases
-! (the DRZ(N),1 unit, the comment unit; docs/strap2/pass1.md) are not
-! written: status 4.
-MA9H    L(BU,1), FEND
+! (step 4e): a name is Box 9C's DRZ(N),1 (MDRZ); with none, the first
+! instruction of a card block is the comment unit, "a blank line on the
+! listing" (MCMT).  A real semicolon after the block's first instruction:
+! p.21's table, "More than one semicolon has been specified after an
+! instruction ... STRAP II makes up a -- DRZ(N), 1 -- instruction for this
+! unit" (chart AB Box 9B's YES line runs to Box 9D, the comment unit: the
+! table is followed, as in the host).
+! CHOSEN: a semicolon right after an EXT's ) ends that statement (MX left it
+! there): no unit, and the next one is still the EXT's second.
+MA9H    L(BU,1), 5.31($6)
         KI(BU,1), 1
-        BZAE, MA4
+        BZAE, MA9I
+        ST(BU,1), FEXT2
+        L(BU,1), FEND
+        KI(BU,1), 1
+        BZAE, MA9J
+MA9I    L(BU,1), FNAME
+        KI(BU,1), 1
+        BAE, MDRZ
         L(BU,1), FBLENA
-        KI(BU,1), 0
-        BZAE, MA4
+        KI(BU,1), 1
+        BAE, MCMT
+        L(BU,1), FEND
+        KI(BU,1), 1
+        BZAE, MDRZ
         SIC, MSALK
         B, MSADD
-        SV, $6, IBUFFW
+MA9J    SV, $6, IBUFFW
         B, MAIN
 ! Box 11 MAB (chart AA p.14; p.21, step 4d-ii): "For a (, Pass 1 determines
 ! the type of entry mode before having the characters of the op collected.
@@ -3290,16 +5007,18 @@ MA11T   ST(BU,3), BEM+1.61
 ! 31: the mode dropped (Bem+1 zero), on to Box 12
 MA11X   L(BU,64), MZERO
         ST(BU,64), BEM+1.0
-        LI(BU,1), 1
-        ST(BU,1), MMSG+.31
+        SIC, $15
+        B, ERR
+        , ERRTAB+31.0
 MA11Z   SIC, GETCHZ
         B, GETCHA
         BB, QCOP($3), MA12
         LI(BU,24), 2
         B, MAST
 ! 32: the block or the input ended before the )
-MA11E   LI(BU,1), 1
-        ST(BU,1), MMSG+.32
+MA11E   SIC, $15
+        B, ERR
+        , ERRTAB+32.0
 MA3     LI(BU,24), 3
         B, MAST
 ! Box 12: collect the op characters into Bop
@@ -3338,7 +5057,7 @@ MA17    L(BU,64), BOP
         SIC, $15
         B, BOPSER
         , OPCB
-        B, MA19
+        B, MIBA
 ! Box 23: the skeleton and the op index's location into the unit, and $5
         LV, $9, LLXW
         L(BU,64), 0.0($9)
@@ -3349,8 +5068,17 @@ MA17    L(BU,64), BOP
         LI(BU,18), 0
         ST(BU,18), 6.0($6)
         LV, $5, MLOC
+! p.93: a search successful after MBSPEC changed the op: 129
+MA24    L(BU,1), MBHLP
+        KI(BU,1), 1
+        BZAE, MA24A
+        LI(BU,1), 0
+        ST(BU,1), MBHLP
+        SIC, $15
+        B, ERR
+        , ERRTAB+129.0
 ! Box 24
-        L(BU,1), FMODIF
+MA24A   L(BU,1), FMODIF
         KI(BU,1), 1
         BZAE, ME
 ! ======== STEP 4b-ii: MAIN, Boxes 25-26 (Chart AA p.14; text pp.22-23) ======
@@ -3361,8 +5089,7 @@ MA17    L(BU,64), BOP
         L(BU,64), BOP
         K(BU,64), MEXT
         BZAE, MB26
-        LI(BU,24), 6
-        B, MAST
+        B, ME
 ! Box 26 (pp.22-23), once for each parenthesis after the op.  $3 holds its
 ! (.  p.22: "However if the character after the ( is one of the characters
 ! in the question character block which contains the legal first
@@ -3420,10 +5147,8 @@ MS4     SIC, GETCHZ
 ! secondary op.  For these operations, MAIN would attempt to look up the
 ! corresponding argument 1SEOPbbb or 4V+Ibbbb, respectively, in the
 ! secondary op table.  Since neither argument is in the table, the illegal
-! op would be detected without further cross checking."  (p.22: "Once
-! again MBSPEC may be called upon to help" -- MBSPEC is not written, as at
-! Box 22.)
-        L(BU,64), BOP2
+! op would be detected without further cross checking."
+MS5     L(BU,64), BOP2
         ST(BU,64), SECKEY
         SIC, $15
         B, BOPSER
@@ -3432,7 +5157,15 @@ MS4     SIC, GETCHZ
 ! found: the entry's second word is the skeleton bits it adds (Fig. 24
 ! p.192, "SKELETON BIT PATTERN").  CHOSEN: they are added to the unit's
 ! skeleton now.  The fields are apart, so the sum is the OR.
-        LV, $9, LLXW
+        L(BU,1), MBHLP
+        KI(BU,1), 1
+        BZAE, MS5A
+        LI(BU,1), 0
+        ST(BU,1), MBHLP
+        SIC, $15
+        B, ERR
+        , ERRTAB+129.0
+MS5A    LV, $9, LLXW
         L(BU,64), 0.0($9)
         ST(BU,64), MSKEL
         BB, .38($5), MS7
@@ -3455,7 +5188,29 @@ MS7     LI(BU,1), 1
 MS8     +(BU,64), MSKEL
         ST(BU,64), 6.0($6)
         B, MB26N
-MS6     LI(BU,1), 1
+! not found: MBSPEC on its characters (p.22: "Once again MBSPEC may be
+! called upon to help"), the code byte kept; 129 when one is found
+MS6     L(BU,1), MBHLP
+        KI(BU,1), 1
+        BAE, MS6A
+        LI(BU,64), 0
+        ST(BU,64), LLBTS
+        LI(BU,1), 1
+        ST(BU,1), MBHLP
+        L(BU,56), BOP2+.8
+        ST(BU,56), MBS2W
+        LI(BU,8), (8)20
+        ST(BU,8), MBS2W+.56
+MS6A    SIC, $15
+        B, MBSPEC
+        , MBS2W
+        B, MS6B
+        L(BU,56), MBS2W
+        ST(BU,56), BOP2+.8
+        B, MS5
+MS6B    LI(BU,1), 0
+        ST(BU,1), MBHLP
+        LI(BU,1), 1
         ST(BU,1), MSECB
 ! after a parenthesis's ): another ( is Box 26 again
 MB26N   SIC, GETCHZ
@@ -3587,11 +5342,14 @@ MJ7     SV, $3, MTMP
         L(BU,24), MJK
         KI(BU,24), 2
         BAE, MJ7S
+        SIC, MJBLK
+        B, MJB38
         L(BU,24), MJVAL
         KI(BU,24), 65
         BAL, MJ7A
-        LI(BU,1), 1
-        ST(BU,1), MMSG+.36
+        SIC, $15
+        B, ERR
+        , ERRTAB+36.0
 MJ7A    L(BU,6), MJVAL+.18
         ST(BU,24), MJFL
         LI(BU,1), 1
@@ -3624,11 +5382,23 @@ MJ8     SV, $3, MTMP
         L(BU,24), MJK
         KI(BU,24), 2
         BAE, MJ8S
+        SIC, MJBLK
+        B, MJB38
+! C28-6129 printed p.30 (PDF 34): "If the byte size is omitted in entry mode
+! CC, BS = 12 is implied": the card code's twelve rows, so 12 is legal for
+! it, and 37 is for others (as in the host; MCP prints (CC*)DD(BU,,12))
         L(BU,24), MJVAL
         KI(BU,24), 9
         BAL, MJ8A
-        LI(BU,1), 1
-        ST(BU,1), MMSG+.37
+        KI(BU,24), 12
+        BAH, MJ8E
+        L(BU,3), BEM+1.61
+        KI(BU,3), 5
+        BAE, MJ8A
+MJ8E    SYN, $
+        SIC, $15
+        B, ERR
+        , ERRTAB+37.0
 MJ8A    L(BU,4), MJVAL+.20
         ST(BU,8), MMBS
         LI(BU,1), 1
@@ -3729,27 +5499,18 @@ MJP     SV, $3, MTMP
         LI(BU,1), 0
         ST(BU,1), 3.25($6)
         B, MB26N
-! MJFLD: one dds field.  GETFLD encodes it at Ibuffw (p.23).  Then,
-! STANDING IN FOR VALUE (step 5), MJK says what it was:
-!   0  null (the prefix 1111, p.198)
-!   1  one integer and nothing else (1000, 110 and 24 bits, then 0000: no
-!      subscript, no more data, no operator, no g.p.; p.198 items 1A-1B,
-!      2A-2C, 2E, 2A, 3A, 4A): MJVAL is its value, and the
-!      expression is erased, Ibuffw as it was
-!   2  one programmer symbol and nothing else (1000, 100, its length in 7
-!      bits, its characters, then 0000).  Ibuffw spaces over it and Zifall
-!      goes off; MJXL is its length in bits (Box 49 carries it over).
-!      SETTLED in step 4c, standing in for VALUE's look-up: the symbol is
-!      SEARCHed in the symbol table (p.55 ff.: VALUE "looks up" a symbol).
-!      Not found, it cannot be evaluated in Pass 1 (p.33: "it was allowable
-!      for VALUE not to find the symbol in the symbol table since the
-!      symbol table was incomplete during Pass 1").  Found, VALUE "marks the
-!      symbol as having been referenced from an address field" (p.33):
-!      ZST24, the host's bit (symtab.py).  A label found cannot be evaluated
-!      either: its location is Pass 2's (p.33 Boxes 5A-6, the counters).
-!      Any other kind (a SYN, MQS's in step 4d) is status 10, VALUE's
-!      (step 5), never taken as not evaluable.
-! Anything else is status 10.
+! MJFLD: one dds field (or an absolute parameter, MQM, MDUP).  GETFLD encodes
+! it at Ibuffw and VALUE evaluates it (p.23).  MJK says what it was:
+!   0  null, with no g.p.
+!   1  a value, and no g.p.: MJVAL, bits and integer combined (p.137: "(Bit
+!      and integer values are combined.)"); MJBIT not zero if part of it was
+!      in bit style.  The expression is erased, Ibuffw as it was
+!   2  no value yet (p.33: "it was allowable for VALUE not to find the symbol
+!      in the symbol table since the symbol table was incomplete during Pass
+!      1"), or a g.p. (p.23).  Ibuffw spaces over the expression, MJXL its
+!      length in bits (Box 49 carries it over), and Zifall goes off.
+! VCUNDF is off: an undefined symbol makes no entry in Pass 1.  $10 and $11
+! are VALUE's (p.175), and MAIN's here: saved.
 MJFLD   LV, $9, IBUFFW
         SV, $9, BCFLDX
         LI(BU,1), 0
@@ -3757,56 +5518,30 @@ MJFLD   LV, $9, IBUFFW
         SIC, GETFLZ
         B, GETFLD
         LV, $9, IBUFFW
-        L(BU,4), 0.0($9)
-        KI(BU,4), 15
-        BZAE, MJF1
+        SV, $9, VALINX
+        SIC, MJVLK
+        B, MJVAX
+        L(BU,64), VZERO
+        ST(BU,64), MJBIT
+        BB, GPCNT+.17, MJFS
+        L(BU,17), GPCNT
+        KI(BU,17), 0
+        BZAE, MJFS
+        BZB, VONUL, MJF1
         LI(BU,24), 0
         B, MJFX
-MJF1    L(BU,7), 0.0($9)
-        KI(BU,7), 70
-        BZAE, MJF2
-        L(BU,4), .31($9)
-        KI(BU,4), 0
-        BZAE, MM10
-        L(BU,24), .7($9)
+MJF1    BB, VONA, MJFS
+        L(BU,24), SINW1
+        ST(BU,24), MJBIT
+        L(B,25,1), SINW1
+        +(B,25,1), SINW1+.32
         ST(BU,24), MJVAL
         LI(BU,24), 1
         B, MJFX
-MJF2    KI(BU,7), 68
-        BZAE, MM10
-        LI(BU,24), 0
-        ST(BU,24), MTMP2
-        L(BU,7), .7($9)
-        ST(BU,7), MTMP2+.14
-        LV, $8, MTMP2
-        V+, $8, IBUFFW
-        L(BU,4), .14($8)
-        KI(BU,4), 0
-        BZAE, MM10
-        L(BU,24), BCFLDX
+MJFS    L(BU,24), BCFLDX
         -(BU,24), IBUFFW
         ST(BU,24), MJXL
-        L(BU,7), .7($9)
-        ST(BU,24), MSYN
-        L(BU,24), IBUFFW
-        +(BU,24), MJ14
-        ST(BU,24), MSMF
-        SIC, MSKLK
-        B, MSKEY
-        LV, $8, MSYALX
-        LVI, $15, $+1.0
-        B, SEARCH
-        , SYMCB
-        , MSYARG
-        , 0($8)
-        B, MJF3
-        LV, $8, SYMCB
-        L(BU,2), .41($8)
-        KI(BU,2), 0
-        BZAE, MM10
-        LI(BU,1), 1
-        ST(BU,1), .24($8)
-MJF3    L(BU,24), BCFLDX
+        L(BU,24), BCFLDX
         ST(BU,24), IBUFFW
         LI(BU,1), 0
         ST(BU,1), 3.25($6)
@@ -3814,27 +5549,58 @@ MJF3    L(BU,24), BCFLDX
 MJFX    ST(BU,24), MJK
         LV, $8, MJFLK
         B, 0($8)
+! MJVAX: VALUE at VALINX for Pass 1: SIC,MJVLK; B,MJVAX.  Either return;
+! no location counter; $10 and $11 kept
+MJVAX   SX, $10, MJV10
+        SX, $11, MJV11
+        L(BU,64), VZERO
+        ST(BU,64), VFLAGS
+        ST(BU,64), VHAVE
+        ST(BU,64), VCUNDF
+        LVI, $15, $+1.0
+        B, VALUE
+        B, MJVA1
+MJVA1   LX, $10, MJV10
+        LX, $11, MJV11
+        LV, $8, MJVLK
+        B, 0($8)
+! MJB38: message 38, BIT STYLE NO. IN DDS (p.176)
+MJB38   L(BU,24), MJBIT
+        KI(BU,24), 0
+        BAE, MJB39
+        SIC, $15
+        B, ERR
+        , ERRTAB+38.0
+MJB39   LV, $8, MJBLK
+        B, 0($8)
 ! Box 26's messages (p.176), standing in for the error message routine
 ! (4b-iv): the number's bit in MMSG, and status 7
-MM2     LI(BU,1), 1
-        ST(BU,1), MMSG+.2
+MM2     SIC, $15
+        B, ERR
+        , ERRTAB+2.0
         B, MM7
-MM4     LI(BU,1), 1
-        ST(BU,1), MMSG+.4
+MM4     SIC, $15
+        B, ERR
+        , ERRTAB+4.0
         B, MM7
-MM5     LI(BU,1), 1
-        ST(BU,1), MMSG+.5
+MM5     SIC, $15
+        B, ERR
+        , ERRTAB+5.0
         B, MM7
-MM33    LI(BU,1), 1
-        ST(BU,1), MMSG+.33
+MM33    SIC, $15
+        B, ERR
+        , ERRTAB+33.0
         B, MM7
-MM35    LI(BU,1), 1
-        ST(BU,1), MMSG+.35
+MM35    SIC, $15
+        B, ERR
+        , ERRTAB+35.0
 MM7     LI(BU,24), 7
         B, MAST
-MM9     LI(BU,24), 9
-        B, MAST
-MM10    LI(BU,24), 10
+! CHOSEN, the host's number: 91 (p.177, DECODE's MODE INCONSISTENT WITH OP)
+MM9     SIC, $15
+        B, ERR
+        , ERRTAB+91.0
+        LI(BU,24), 9
         B, MAST
 ! ======== STEP 4b-iii: MAIN, Boxes 27-39 (Charts AB p.15, AC p.16; text
 ! ======== pp.23-25, read in the ink 2026-12-02) ===========================
@@ -3858,17 +5624,17 @@ ME27P   L(BU,19), 6.32($6)
         BAE, ME27A
         KI(BU,19), PNDDI
         BAE, ME27A
-ME27M   LI(BU,1), 1
-        ST(BU,1), MMSG+.3
+ME27M   SIC, $15
+        B, ERR
+        , ERRTAB+3.0
         LI(BU,24), 7
-        B, MAST
+        ST(BU,24), MSTAT
 ME27A   SV, $9, BCFLDX
 ! Boxes 30A, 31 (p.23): "Tests are made for a master control program op or
 ! a pseudo-op now because the processing of the address fields of each is
 ! handled by specialized subroutines."  The MCP op is ZOMCP, bit 37 of the
-! op index (p.97, optab7030.py).  MIOD (Box 31, "MAIN's IOD, etc.
-! processing") is not written: status 11, and the rest of the statement is
-! collected (AC.23 to Box 38).  IOD and REEL are pseudo-ops too, so MCP is
+! op index (p.97, optab7030.py); Box 31 is MIOD, "MAIN's IOD, etc.
+! processing" (ME31).  IOD and REEL are pseudo-ops too, so MCP is
 ! tested first, as the chart draws it.
         BB, .37($5), ME31
 ! Box 30B, a comment.  CHOSEN: never true here: a statement that starts
@@ -3963,7 +5729,9 @@ ME35V   LVI, $5, OPIVFL
 ! Box 36A MEDAD: GETFLD encodes the field at Bcfldx and moves Bcfldx past
 ! it (p.83).  $3 holds the comma, so GETFLD reads the field's first
 ! character itself (Gfchar off).  GETFLD keeps $5 and $6.
-ME36    L(BU,24), MFIELD
+ME36    L(BU,1), MNOGP
+        ST(BU,1), GFNOGP
+        L(BU,24), MFIELD
         ST(BU,18), 3.32($6)
         LI(BU,1), 0
         ST(BU,1), 3.25($6)
@@ -3971,8 +5739,9 @@ ME36    L(BU,24), MFIELD
         SIC, GETFLZ
         B, GETFLD
         B, ME37
-ME40    LI(BU,1), 1
-        ST(BU,1), MMSG+.40
+ME40    SIC, $15
+        B, ERR
+        , ERRTAB+40.0
 ! Box 38 MEDAF (p.24): "MAIN accomplishes this by relooping into GETCHA
 ! until GETCHA gives MAIN a semicolon in the value field of $3", real or
 ! false.
@@ -4018,7 +5787,7 @@ ME39    L(BU,24), BCFLDX
 ME41    L(BU,24), MCKDG
         ST(BU,4), 3.28($6)
 ! Boxes 42-44 (the symbolic statement in the unit, ZILSST, ZILCFD) need
-! GETCHA's statement buffer Bsyst (p.79), not written: NOT WRITTEN here.
+! GETCHA's statement buffer Bsyst (p.79): PASS1 does them (step 4e).
 ! Box 45 (chart AD p.17): the first instruction of a card block (Fblena).
 ! CHOSEN: Fblena goes off once tested (the chart draws no box for it;
 ! docs/strap2/pass1.md section 8 item 9).
@@ -4063,8 +5832,6 @@ ME50    L(BU,1), FEND
         SIC, MSALK
         B, MSADD
         B, MAX
-ME31    LI(BU,24), 11
-        B, MAST
 ! ======== STEP 4d: the pseudo-ops by chart AE's routes (p.18; Boxes 63-67,
 ! ======== pp.26-27; read in the ink 2026-12-03) ===========================
 ! Box 67 (p.26): "Using the pseudo-op number and a digit-select-type branch
@@ -4073,8 +5840,7 @@ ME31    LI(BU,24), 11
 ! (Box 23 put the entry's second word there; optab7030.py, PROVISIONAL
 ! numbering), compared with the generated PN symbols.  CHOSEN: a compare a
 ! route stands for the digit select while the routes are being written (the
-! three digits' meanings are not printed, p.22).  A route not written yet is
-! status 12, as before.  Box 63 "DD" (p.26: "Even though a DDI unit is
+! three digits' meanings are not printed, p.22).  Box 63 "DD" (p.26: "Even though a DDI unit is
 ! marked as such, the unit of a DDI receives the same processing as that of
 ! a DD during Pass 1") and Box 64 "TYPE OF DD" (step 4d-ii): alphabetic, an
 ! A, CC or IQS entry mode in Bem (Bemt, Box 11), goes to MQDD (chart CJ
@@ -4089,8 +5855,57 @@ ME33    L(BU,19), 6.32($6)
         BAE, MQDD
         KI(BU,19), PNSYN
         BAE, MQS
-        LI(BU,24), 12
-        B, MAST
+        KI(BU,19), PNDR
+        BAE, MQR
+        KI(BU,19), PNDRZ
+        BAE, MQR
+        KI(BU,19), PNSLC
+        BAE, MQL
+        KI(BU,19), PNSLCR
+        BAE, MQL
+        KI(BU,19), PNTLB
+        BAE, MQL
+        KI(BU,19), PNEND
+        BAE, MQLEN
+        KI(BU,19), PNFEND
+        BAE, MQFEND
+        KI(BU,19), PNEXT
+        BAE, MX
+        KI(BU,19), PNPUNID
+        BAE, MPUNID
+        KI(BU,19), PNPUNSYM
+        BAE, MQP
+        KI(BU,19), PNPUNSYN
+        BAE, MQP
+        KI(BU,19), PNTAIL
+        BAE, MQTAIL
+        KI(BU,19), PNUNTAIL
+        BAE, MQT
+        KI(BU,19), PNSEM
+        BAE, MQM
+        KI(BU,19), PNREM
+        BAE, MQM
+        KI(BU,19), PNLINK
+        BAE, MQLINK
+        KI(BU,19), PNDUPLI
+        BAE, MDUP
+        KI(BU,19), PNREPEAT
+        BAE, MDUP
+        KI(BU,19), PNORIGIN
+        BAE, MQL
+        KI(BU,19), PNENTER
+        BAE, MQL
+        KI(BU,19), PNCOMBLOCK
+        BAE, MQL
+        KI(BU,19), PNSLCRCOM
+        BAE, MQL
+        KI(BU,19), PNPUNFPC
+        BAE, MQL
+! the rest (PUNFUL, PUNNOR, PUNORG, PRNS, PRND, PRNID, SKIP, NOPUN, NOPRNT,
+! PRNOR, PUNALL, SPNUS, PRNTALL, NOSEQ, RESEQ: p.27, "all that MAIN has yet
+! to do ... is to collect the statement characters"; CHOSEN, the host's: CNOP,
+! which p.27 keeps out of the branch table, PUNREL and PUNCDC): Box 38
+        B, ME38
 !
 ! MQDD, MAIN's DD processing (chart CJ pp.98-99, text p.100, p.26, read in
 ! the ink 2026-12-03), step 4d-ii: Boxes 1-5 and the alphabetic DD.  Entered
@@ -4138,8 +5953,9 @@ MQDD    LI(BU,1), 1
         BZAE, MQD11
         LI(BU,13), (8)12210
         B, MQD17
-MQD11   LI(BU,1), 1
-        ST(BU,1), MMSG+.42
+MQD11   SIC, $15
+        B, ERR
+        , ERRTAB+42.0
         LI(BU,13), (8)6004
 MQD17   ST(BU,13), 3.50($6)
         LI(BU,1), 1
@@ -4149,7 +5965,16 @@ MQD17   ST(BU,13), 3.50($6)
 ! at which the coded expression of the DD is placed."  Box 27 made Bcfldx
 ! Ibuffw, so it is the same location; the 25-bit field (bits 32-56) covers
 ! the pseudo-op number Box 67 read.
-MQDDAA  L(BU,24), IBUFFW
+! CHOSEN: Ziotpt.28 on marks a DDI, since Zifdd is on for a DD too and the
+! number is gone (Pass 2: NADD).
+MQDDAA  LI(BU,1), 0
+        ST(BU,1), 6.28($6)
+        L(BU,19), 6.32($6)
+        KI(BU,19), PNDDI
+        BZAE, MQDDAB
+        LI(BU,1), 1
+        ST(BU,1), 6.28($6)
+MQDDAB  L(BU,24), IBUFFW
         ST(BU,25), 6.32($6)
 ! Box 4, "ENOUGH ROOM IN BUFFER FOR UNIT".  NOT WRITTEN: Box 12 IOFULL
 ! ("move unit", p.100: "IOFULL is used to move the previously set up
@@ -4204,8 +6029,9 @@ MQDALF  LI(BU,24), 0
         L(BU,4), 3.59($6)
         KI(BU,4), 12
         BAE, MQA4X
-        LI(BU,1), 1
-        ST(BU,1), MMSG2+.20
+        SIC, $15
+        B, ERR
+        , ERRTAB+84.0
         B, MQA4X
 MQA4S   LI(BU,24), 8
         ST(BU,24), MQAN
@@ -4290,8 +6116,9 @@ MQAST   ST(BU,8), 0($9)
 ! Then Gcaz off and the next character to $3: "the next non-blank character
 ! after the terminating character" (p.102).  Ended by the card block, $3
 ! keeps the false semicolon (p.26).
-MQA17N  LI(BU,1), 1
-        ST(BU,1), MMSG2+.61
+MQA17N  SIC, $15
+        B, ERR
+        , ERRTAB+125.0
         B, MQA17A
 MQA17   LI(BU,1), 0
         ST(BU,1), GCAZ
@@ -4542,8 +6369,9 @@ MQD26S  ST(BU,10), MQNXV+.1
         LI(BU,1), 1
         ST(BU,1), MQNHX
         B, MQDN25
-MQD26F  LI(BU,1), 1
-        ST(BU,1), MMSG2+.49
+MQD26F  SIC, $15
+        B, ERR
+        , ERRTAB+113.0
         LI(BU,24), 1023
         B, MQD26S
 ! Box 27 MQDK "IS NEXT CHARACTER A DECIMAL POINT" (chart CK p.99, read in
@@ -4582,8 +6410,9 @@ MQD27P  LI(BU,1), 0
 MQD36   L(BU,1), MQDGP
         KI(BU,1), 1
         BAE, MQDN23
-        LI(BU,1), 1
-        ST(BU,1), MMSG2+.1
+        SIC, $15
+        B, ERR
+        , ERRTAB+65.0
         B, MQDN29D
 ! Box 23 MQDH "GETFLD, GET CODED EXPRESSION FOR G.P.": d = 1, n and the
 ! g.p.'s value through GETFLD (GETFGP below), which takes any further
@@ -4633,8 +6462,9 @@ MQDN30  KI(BU,8), (8)35
         BAE, MQDN34
         KI(BU,8), (8)14
         BAE, MQDN34
-        LI(BU,1), 1
-        ST(BU,1), MMSG2+.3
+        SIC, $15
+        B, ERR
+        , ERRTAB+67.0
         SIC, GETCHZ
         B, GETCHA
         B, MQDN29
@@ -4687,8 +6517,9 @@ MQDST   ST(U), MQNW0
         BBZ, $XPO, MQDSTM
         BBZ, $XPU, MQDSTM
         B, MQDSTF
-MQDSTM  LI(BU,1), 1
-        ST(BU,1), MMSG+.45
+MQDSTM  SIC, $15
+        B, ERR
+        , ERRTAB+45.0
 MQDSTF  L(BU,1), MQNW0+.11
         KI(BU,1), 1
         BAE, MQDSTZ
@@ -5165,8 +6996,9 @@ MQV34   SIC, MQVC1Z
         ST(BU,1), MQNDT
         B, MQV18
 ! Box 40: no mate, message 66, Box 42 with the ')' in $3
-MQV40   LI(BU,1), 1
-        ST(BU,1), MMSG2+.2
+MQV40   SIC, $15
+        B, ERR
+        , ERRTAB+66.0
         B, MQV42
 ! Box 39 "PROPER ENDING HERE": the g.p. bit, or , ; quote S X, at level 0
 MQV39   L(BU,24), MQNSP
@@ -5188,11 +7020,13 @@ MQV39   L(BU,24), MQNSP
         BAE, MQV42
 ! Box 38 "ERROR MESSAGE" (66; from Box 13, 56), Box 41 "SET UP ZERO
 ! RESULTS"
-MQV38   LI(BU,1), 1
-        ST(BU,1), MMSG2+.2
+MQV38   SIC, $15
+        B, ERR
+        , ERRTAB+66.0
         B, MQV41
-MQV38S  LI(BU,1), 1
-        ST(BU,1), MMSG+.56
+MQV38S  SIC, $15
+        B, ERR
+        , ERRTAB+56.0
 MQV41   DL(U), MZERO
         B, MQDNX3
 ! Box 42 "SET UP RESULTS FOR USER PROGRAM": the first order's result
@@ -5505,8 +7339,9 @@ DNQ1    SV, $3, MTMP
 DN12    ST(BU,8), DNDV
         K(BU,24), DRAD
         BAL, DN13
-        LI(BU,1), 1
-        ST(BU,1), MMSG+.47
+        SIC, $15
+        B, ERR
+        , ERRTAB+47.0
 ! Box 13
 DN13    L(BU,64), CPZ48
         ST(BU,64), DNDIG
@@ -5547,8 +7382,9 @@ DNPER   L(BU,8), MTMP+.16
         L(BU,1), DNIND
         KI(BU,1), 1
         BZAE, DN23
-        LI(BU,1), 1
-        ST(BU,1), MMSG+.48
+        SIC, $15
+        B, ERR
+        , ERRTAB+48.0
         B, DN13X
 DN23    LI(BU,1), 1
         ST(BU,1), DNIND
@@ -5603,8 +7439,9 @@ DN27    SV, $3, MTMP
 ! DNUM's), no box: CHOSEN, as Box 20's 48 for a second point, the E is
 ! passed over (Box 10, GETCHA) and the digits after it go on into the
 ! specified exponent: "5E2E3" is 5E23.
-DN27E   LI(BU,1), 1
-        ST(BU,1), MMSG+.50
+DN27E   SIC, $15
+        B, ERR
+        , ERRTAB+50.0
         B, DN13X
 ! Box 30 (B on), Box 31; Boxes 32-34.  The exponent, specified less
 ! running, at exponent 48 unnormalized (D+(U) aligns the specified one,
@@ -5854,8 +7691,9 @@ MQLL4   LI(BU,64), 0
         L(BU,48), 0.12($8)
         KI(BU,48), 0
         BZAE, MQLL4Q
-        LI(BU,1), 1
-        ST(BU,1), MMSG2+.14
+        SIC, $15
+        B, ERR
+        , ERRTAB+78.0
         ST(BU,1), MQLB2+.1
 MQLL4Q  L(BU,48), 1.12($8)
         KI(BU,48), 0
@@ -5921,8 +7759,9 @@ MQ3     LVI, $7, MQONE
 MQDDPP  L(BU,48), 0.12($7)
         KI(BU,48), 0
         BZAE, MQDP2
-        LI(BU,1), 1
-        ST(BU,1), MMSG2+.48
+        SIC, $15
+        B, ERR
+        , ERRTAB+112.0
         DL(U), MZERO
         B, MQDPX
 MQDP2   L(BU,64), 0.0($7)
@@ -5939,8 +7778,9 @@ MQDP2   L(BU,64), 0.0($7)
         L(BU,30), MQPW+.12
         KI(BU,30), 0
         BAE, MQDP5
-        LI(BU,1), 1
-        ST(BU,1), MMSG2+.49
+        SIC, $15
+        B, ERR
+        , ERRTAB+113.0
         LI(BU,18), (8)777777
         ST(BU,18), MQPW+.42
 MQDP5   L(BU,18), MQPW+.42
@@ -6024,6 +7864,10 @@ MQDPX   LV, $9, MQDDPW
 ! the coded expression.
 GETFGP  SX, $2, GFSAV2
         LV, $2, BCFLDX
+        SV, $2, GFBEG
+        LI(BU,1), 1
+        ST(BU,1), GFINF
+        ST(BU,1), GFACT
         L(BU,24), BCFXTX
         ST(BU,24), GFLIM
         LI(BU,6), 0
@@ -6052,8 +7896,9 @@ MQS     LI(BU,24), 0
         L(BU,1), FNAME
         KI(BU,1), 1
         BAE, MQS2
-        LI(BU,1), 1
-        ST(BU,1), MMSG+.43
+        SIC, $15
+        B, ERR
+        , ERRTAB+43.0
         B, ME38
 ! Boxes 2-3 (p.122: "MQS, not MAIN, initially sets up Msyte for the name on
 ! the SYN instruction.  Thus all the work area has to be zeroed before MQS
@@ -6150,8 +7995,9 @@ MQSF    SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)33
         BAE, MQSH
-        LI(BU,1), 1
-        ST(BU,1), MMSG+.44
+        SIC, $15
+        B, ERR
+        , ERRTAB+44.0
         L(BU,24), MSYFL
         ST(BU,24), MSYOE
         LVI, $9, MQSZE
@@ -6201,6 +8047,8 @@ MQSH    L(BU,24), BCFLDX
         M+1(BU,24), MFIELD
 ! Box 12: GETFLD encodes the address field ($3 holds the comma: Gfchar
 ! off), and the vle grows by it
+        LI(BU,1), 1
+        ST(BU,1), GFNOGP
         LI(BU,1), 0
         ST(BU,1), GFCHAR
         SIC, GETFLZ
@@ -6318,8 +8166,18 @@ MSF2    L(BU,1), 2.30($6)
         +(BU,24), MSBSL
         ST(BU,24), MSYFL
         B, MSFX
-! no dds in the unit: MFDTAB by Bop, else (BU, ZILBO, 8)
-MSF4    LVI, $9, MFDTAB
+! no dds in the unit: MFDTAB by Bop, else (BU, ZILBO, 8).  Step 4d: a
+! pseudo-op (Zopo) has none: p.25, "A special (or "phoney") symbol table
+! entry is set up for a pseudo op which should not have a name but yet does
+! have one"; p.204: "If a name is attached to an operation which does not
+! produce binary output and which is not an MCP op, a SYN, DR, nor a DDI op
+! ... the instruction will receive an error message for the unnecessary
+! name": 41 SHOULD HAVE NO NAME (p.176).  The entry is a label's with no
+! dds (CHOSEN, the host's; the "special mark" is not printed).  CHOSEN: no
+! 41 for CNOP and EXT, which come out as binary, for ENTER and COMBLOCK,
+! which need a name (p.186), nor for the MCP ops (105 is MIOD's).
+MSF4    BB, .36($5), MSF9
+        LVI, $9, MFDTAB
 MSF5    L(BU,64), 0.0($9)
         KI(BU,64), 0
         BAE, MSF6
@@ -6342,8 +8200,36 @@ MSF6    LI(BU,3), 5
         ST(BU,4), MSYTE+.52
 MSF8    LI(BU,1), 1
         ST(BU,1), MSYTE+.3
-MSFX    LV, $9, MSYLK
+! a DR's dimensions (p.119: "MAIN inserts the dimension reference address in
+! the field reserved for it in the function portion"): ZDIMN their number,
+! ZDIMX CHOSEN the first one's coded expression, 6 bits after the dimension
+! information (the host's field), when MDIMRT has made the D vle
+MSFX    L(BU,1), MDNAM
+        KI(BU,1), 1
+        BZAE, MSFX1
+        LI(BU,1), 0
+        ST(BU,1), MDNAM
+        L(BU,24), MDVLE
+        +(BU,24), MD6B
+        ST(BU,25), MSYTE+4.13
+        L(BU,24), MDCNT
+        ST(BU,5), MSYTE+4.38
+MSFX1   LV, $9, MSYLK
         B, 0($9)
+MSF9    BB, .37($5), MSFX
+        L(BU,19), 6.32($6)
+        KI(BU,19), PNCNOP
+        BAE, MSFX
+        KI(BU,19), PNEXT
+        BAE, MSFX
+        KI(BU,19), PNENTER
+        BAE, MSFX
+        KI(BU,19), PNCOMBLOCK
+        BAE, MSFX
+        SIC, $15
+        B, ERR
+        , ERRTAB+41.0
+        B, MSFX
 ! MSXP: MSMF := the unit's coded area ($6 + 8.0), MSMT := Msyte + MSYFL
 MSXP    SV, $6, MSMF
         L(BU,24), MSMF
@@ -6366,15 +8252,14 @@ MSXP    SV, $6, MSMF
 ! symtab.py and docs/strap2_7030.md: a bare length would match a longer
 ! name it begins); over eight characters, p.44's third form.  The function:
 ! Msyte, MSYFL bits.  Box 52B: ADDORD's "already there" is MULTI (52C).
-! NOT WRITTEN: the tail a TAIL pseudo-op appends (MQTAIL, 4d; no TAIL is in
-! effect before it), Box 53 GNLOAD (the name file, step 6).  The halts (ERRC
+! NOT WRITTEN: Box 53 GNLOAD (the name file, step 6).  The halts (ERRC
 ! 13, CHOSEN): the dictionary would pass SYMDLM, or the vle table has reached
 ! the dictionary (the host refuses that too, symtab.py _check_room).
 MSADD   L(BU,1), FNOSYM
         KI(BU,1), 0
         BZAE, MSAX
         LVI, $9, MSNAM
-        LCI, $8, 8
+        LCI, $8, 10
         L(BU,64), MZERO
 MSA0    ST(BU,64)(V+I), 1.0($9)
         CB, $8, MSA0
@@ -6398,11 +8283,31 @@ MSA1    L(BU,24), MSYK
         M+1(BU,24), MSYN
 MSA2    M+1(BU,24), MSYK
         B, MSA1
-MSA3    LVI, $9, MSNAM
+! p.25: "The internal STRAP II characters indicating the tails in effect will
+! be appended to the symbol before ADDORD inserts the entire entry": the
+! asterisk and TLUSE levels from MQTAIL's string (p.125)
+MSA3    L(BU,24), TLUSE
+        KI(BU,24), 0
+        BAE, MSA5
+        +(BU,24), CPONE
+        ST(BU,24), CPTN
+        L(BU,24), MSYN
+        ST(BU,21), MTMP2
+        LV, $9, MTMP2
+        V+, $9, KMSNAM
+        LVI, $8, TLSTR
+MSA4    L(BU,8)(V+I), .8($8)
+        ST(BU,8)(V+I), .8($9)
+        M+1(BU,24), MSYN
+        M-1(BU,24), CPTN
+        L(BU,24), CPTN
+        KI(BU,24), 0
+        BZAE, MSA4
+MSA5    LVI, $9, MSNAM
         SV, $9, MSMF
         SIC, MSKLK
         B, MSKEY
-        L(BU,24), SYMCB+2.32
+MSADDX  L(BU,24), SYMCB+2.32
         +(BU,16), SYMCB+3.0
         +(BU,16), SYMCB+3.0
         K(BU,24), SYMDLM
@@ -6595,14 +8500,14 @@ MULT20  L(BU,24), SYMCB
 ! MSVEQ, MULTI Box 13 "ARE VALUES EQUAL" in Pass 1.  p.127 gives the
 ! values' equality "during assembly time" (A SYN,32.0 and A SYN(BU,32),
 ! 32.0($2)); how MULTI decides it in Pass 1 is not printed
-! (docs/strap2/pass1.md gap 6).  STANDING IN FOR VALUE (step 5), as MJFLD:
+! (docs/strap2/pass1.md gap 6).  CHOSEN, the host's:
 ! the new value's coded expression (the last in Msyte, from MSYOE) is
 ! compared bit for bit with the old's (at its ZEXPR); coded expressions are
 ! self-delimiting (p.198), so equal bits are equal expressions, and equal
-! (MSVE 1).  Unequal, and both one absolute datum and nothing else (1000,
-! 110, 24 bits, 0000; MJFLD's reading of p.198): two different numbers,
-! not equal (MSVE 0).  Anything else needs VALUE: halt 15 (fails loud;
-! the host's VALUE finds p.127's example equal).  Uses $8, $9.
+! (MSVE 1).  Unequal, VALUE evaluates both: equal if both have a value and
+! the bits and integers combined agree (p.127's example), else not (MSVE 0).
+! SYMCB still names the old entry on exit, and the statement's flags are
+! as they were.  Uses $8, $9.
 MSVEQ   LI(BU,1), 0
         ST(BU,1), MSVE
         LV, $8, SYMCB
@@ -6645,24 +8550,37 @@ MSVK    K(BU,64), 0($9)
 MSVY    LI(BU,1), 1
         ST(BU,1), MSVE
         B, MSVX
-MSVN    LV, $8, MSCA
-        L(BU,7), 0($8)
-        KI(BU,7), 70
-        BZAE, MSVH
-        L(BU,4), .31($8)
-        KI(BU,4), 0
-        BZAE, MSVH
-        LV, $8, MSCB
-        L(BU,7), 0($8)
-        KI(BU,7), 70
-        BZAE, MSVH
-        L(BU,4), .31($8)
-        KI(BU,4), 0
-        BZAE, MSVH
+MSVN    L(BU,64), SYMCB
+        ST(BU,64), MSVS0
+        L(BU,64), SYMCB+1.0
+        ST(BU,64), MSVS1
+        LV, $9, MSCA
+        SV, $9, VALINX
+        SIC, MJVLK
+        B, MJVAX
+        L(BU,64), VONA
+        ST(BU,64), MSVA0
+        L(B,25,1), SINW1
+        +(B,25,1), SINW1+.32
+        ST(B,64,1), MSVV0
+        LV, $9, MSCB
+        SV, $9, VALINX
+        SIC, MJVLK
+        B, MJVAX
+        BB, MSVA0, MSVZ
+        BB, VONA, MSVZ
+        L(B,25,1), SINW1
+        +(B,25,1), SINW1+.32
+        K(B,64,1), MSVV0
+        BZAE, MSVZ
+        LI(BU,1), 1
+        ST(BU,1), MSVE
+MSVZ    L(BU,64), MSVS0
+        ST(BU,64), SYMCB
+        L(BU,64), MSVS1
+        ST(BU,64), SYMCB+1.0
 MSVX    LV, $8, MSVLK
         B, 0($8)
-MSVH    LI(BU,24), 15
-        B, ERROR
 !
 ! MSKEY: the argument for SEARCH and ADDORD.  MSYN A8 characters from MSMF
 ! to MSYARG (16 words: CPLTSY's 128, p.74), zero filled; MSYALX's value
@@ -6743,31 +8661,51 @@ STINIT  L(BU,24), ISYMBA
         ST(BU,24), MCKDG
         LI(BU,1), 1
         ST(BU,1), FNOSYM
+! the tail table empty (p.32: "its own control block for the table management
+! subroutines"), no tail in effect
+        LVI, $9, TAILT
+        SV, $9, MTMP2
+        L(BU,24), MTMP2
+        ST(BU,24), TAILCB+2.0
+        -(BU,24), MS64
+        ST(BU,24), TAILCB+2.32
+        LI(BU,16), 0
+        ST(BU,16), TAILCB+3.48
+        LI(BU,24), 0
+        ST(BU,24), TLUSE
+        ST(BU,24), TLCNT
+        L(BU,64), TLSTR0
+        ST(BU,64), TLSTR
+        L(BU,64), MZERO
+        ST(BU,64), TLSTR+1.0
         LV, $9, STLK
         B, 0($9)
-! Boxes 19-22 stand-in: not found
-MA19    LI(BU,24), 5
+! Box 19's error exit, or a ninth op character: 1 ILLEGAL OP CODE (p.176)
+MA19    SIC, $15
+        B, ERR
+        , ERRTAB+1.0
+        LI(BU,24), 5
+! A statement that makes no unit of its own: MSTAT, the illegal op's unit
+! (MILLU), and Box 38 on, so its name and its print image are kept.  Status
+! 10 (VALUE's, step 5) only collects the rest: PASS1 halts on it.
 MAST    ST(BU,24), MSTAT
-! Box 38 MEDAF: the rest of the statement, through its semicolon; a false
-! one leaves GETCHA's Fblend on for the next Box 3 (p.20)
+        KI(BU,24), 10
+        BAE, MA38
+        SIC, MILLK
+        B, MILLU
+        B, ME38
 MA38    L(BU,1), FEOF
         KI(BU,1), 1
         BAE, MAX
         SV, $3, MTMP
         L(BU,8), MTMP+.16
         KI(BU,8), (8)35
-        BAE, MAW
+        BAE, MA39
         SIC, GETCHZ
         B, GETCHA
         B, MA38
-! A statement that stopped before Box 40 (statuses 2-12) still passes
-! Boxes 45 and 50 (step 4c).  CHOSEN until its route is written (4b-iv,
-! 4d): as the first unit of a block it forms no entry (Box 47, Fnosym on,
-! and Fname off), so a named pseudo-op makes no symbol yet (p.25: "the set
-! up symbol table entry for a SYN or a MCP op has already been made in their
-! respective pseudo-op subroutines"); as the last, Box 50 enters what an
-! earlier unit of the block formed.
-MAW     L(BU,1), FBLENA
+! as the first unit of its block it forms no entry (Box 47)
+MA39    L(BU,1), FBLENA
         KI(BU,1), 1
         BZAE, ME50
         LI(BU,1), 0
@@ -6779,6 +8717,1748 @@ MAW     L(BU,1), FBLENA
 MAX     LV, $9, MAINLK
         B, 0($9)
 !
+! ======== STEP 4d, the rest of chart AE's routes; Boxes 7-9 and 19-22; the
+! ======== MCP ops (charts AE p.18, AB p.15; pp.24-27, 32, read in the ink
+! ======== 2026-12-24; pp.20-22 in the scan's text) =========================
+!
+! MLKOP: Boxes 17 and 23 for an op the program itself names (the key in
+! OPKEY): the entry's skeleton and op index location into the unit, and $5.
+MLKOP   SIC, $15
+        B, BOPSER
+        , OPCB
+        B, MLKNO
+        LV, $9, LLXW
+        L(BU,64), 0.0($9)
+        ST(BU,64), 6.0($6)
+        L(BU,18), 0.0($9)
+        ST(BU,18), 5.0($6)
+        ST(BU,18), MLOC
+        LI(BU,18), 0
+        ST(BU,18), 6.0($6)
+        LV, $5, MLOC
+        LV, $9, MLKLK
+        B, 0($9)
+MLKNO   LI(BU,24), 20
+        B, ERROR
+!
+! Box 7B MAABAB (chart AB p.15): a comment character first.  A named unit is
+! Box 9C's DRZ(N),1, an unnamed one Box 9D's comment unit.
+MA7     L(BU,1), FNAME
+        KI(BU,1), 1
+        BAE, MDRZ
+! Box 9D.  p.21: "First, $5 is set up with the location of the appropriate
+! op index.  Second, since the usual encoding of GETFLD will not take place
+! for this DR, index word Bcfldx must be adjusted so that later redefinition
+! of Ibuffw by Bcfldx will be correct.  Third, Fiod is turned on".  CHOSEN,
+! the host's: a comment unit's op index is PRNOR's (it prints, and does
+! nothing; no comment index is printed), and Fiod is not turned on for a
+! comment (p.23: "comments excepted"; chart AB Box 30B).
+MCMT    L(BU,64), MKPRNO
+        ST(BU,64), OPKEY
+        SIC, MLKLK
+        B, MLKOP
+        L(BU,24), IBUFFW
+        ST(BU,24), BCFLDX
+        B, ME38
+! Box 9C "MAKE A UNIT FOR A 'DRZ(N),1'" (p.21: "MAIN moves a precoded -
+! DRZ(N), 1 - unit into the current unit").  CHOSEN: the unit is built as
+! MQR would build it for that statement written, the dimension in the vle
+! table when the block has a name (chart DB Boxes 4-5), its expression
+! precoded (MDPRE) instead of GETCHA's and GETFLD's.
+MDRZ    L(BU,64), MKDRZ
+        ST(BU,64), OPKEY
+        SIC, MLKLK
+        B, MLKOP
+        L(BU,24), IBUFFW
+        ST(BU,24), BCFLDX
+        LI(BU,13), (8)6004
+        ST(BU,13), 3.50($6)
+        LI(BU,1), 1
+        ST(BU,1), FIOD
+        ST(BU,1), 2.25($6)
+        ST(BU,1), 2.31($6)
+        ST(BU,1), MDPRE
+        LI(BU,24), 0
+        ST(BU,24), MFIELD
+        B, MQRAAB
+!
+! Box 19, MIBA (chart CA p.94, text p.95): "If the op does not start with
+! the character, B, or is not a legally specified BI-type op, the operation
+! will receive the STRAP error op treatment here in MIBA."  MIBB is the
+! original op, MOPN its length.  A stripped mnemonic is looked up by TABMAN's
+! SEARCH in BITCB's table (Fig. 21 p.190's "Table of IBM 7030 Indicators":
+! 32 bits of mnemonic, 6 of number).  CHOSEN: one of over four characters is
+! not looked up ("The maximum mnemonic for an indicator contains four
+! characters", p.95); the chart tests that only at Boxes 4 and 15C.  Box 15C
+! as drawn passes over a six-character op, but BZXVLZ has six and is legal
+! (C28-6129 Appendix C's BZIND, IND any indicator): CHOSEN, over six.
+MIBA    L(BU,64), BOP
+        ST(BU,64), MIBB
+        L(BU,8), BOP
+        KI(BU,8), (8)62
+        BZAE, MIBNO
+! Boxes 3-6: BI, the op less its first character; bit 30 of the skeleton
+        L(BU,24), MOPN
+        KI(BU,24), 5
+        BAH, MIBD
+        L(BU,32), MIBB+.8
+        SIC, MISLK
+        B, MISRCH
+        LI(BU,3), 2
+        ST(BU,3), MIBTS
+        L(BU,1), MIHIT
+        KI(BU,1), 1
+        BAE, MIBC
+! Boxes 11-14 MIBD: BIZ, a last Z taken off (blanked in the temporary)
+MIBD    L(BU,24), MOPN
+        ST(BU,21), MITX
+        LV, $9, MITX
+        L(BU,64), MIBB
+        ST(BU,64), MIBT
+        L(BU,8), MIBB-.8($9)
+        KI(BU,8), (8)31
+        BZAE, MIBE
+        LI(BU,8), (8)20
+        ST(BU,8), MIBT-.8($9)
+        L(BU,24), MOPN
+        KI(BU,24), 6
+        BAH, MIBE
+        L(BU,32), MIBT+.8
+        SIC, MISLK
+        B, MISRCH
+! CHOSEN: bits 29 and 30 for BIZ, 28's place 29 alone for BZIZ, as the
+! machine has them (the host's opcodes; p.95: "the setting for bits 29 and
+! 30"); chart CA prints 29 for BIZ and 28 for BZIZ.
+        LI(BU,3), 6
+        ST(BU,3), MIBTS
+        L(BU,1), MIHIT
+        KI(BU,1), 1
+        BAE, MIBC
+! Boxes 15A-16 MIBE: BZI.  A second character not Z goes to Box 17 in the
+! chart, which would read BXAEZ as BZIZ of AE: CHOSEN, an error (Box 21).
+MIBE    L(BU,8), MIBB+.8
+        KI(BU,8), (8)31
+        BZAE, MIBNO
+        L(BU,24), MOPN
+        KI(BU,24), 6
+        BAH, MIBF
+        L(BU,32), MIBB+.16
+        SIC, MISLK
+        B, MISRCH
+        LI(BU,3), 0
+        ST(BU,3), MIBTS
+        L(BU,1), MIHIT
+        KI(BU,1), 1
+        BAE, MIBC
+! Boxes 17-20 MIBF: BZIZ
+MIBF    L(BU,24), MOPN
+        ST(BU,21), MITX
+        LV, $9, MITX
+        L(BU,8), MIBB-.8($9)
+        KI(BU,8), (8)31
+        BZAE, MIBNO
+        L(BU,24), MOPN
+        KI(BU,24), 7
+        BAH, MIBNO
+        L(BU,32), MIBT+.16
+        SIC, MISLK
+        B, MISRCH
+        LI(BU,3), 4
+        ST(BU,3), MIBTS
+        L(BU,1), MIHIT
+        KI(BU,1), 1
+        BZAE, MIBNO
+! Boxes 7-8 MIBC: the op code (bit 25), the indicator's number (bits 19-24)
+! and the two bits into the skeleton; the op index (MIBIX) into the unit
+! and $5
+MIBC    LI(BU,64), 0
+        ST(BU,64), 6.0($6)
+        L(BU,24), MINUM
+        ST(BU,6), 6.19($6)
+        LI(BU,1), 1
+        ST(BU,1), 6.25($6)
+        L(BU,3), MIBTS
+        ST(BU,3), 6.29($6)
+        LVI, $5, MIBIX
+        SV, $5, MLOC
+        L(BU,18), MLOC
+        ST(BU,18), 5.0($6)
+        B, MA24
+! Boxes 9-10, 21-23: not one.  MBSPEC may help: MAIN looks the changed op up
+! again (Box 17).  CHOSEN: message 129 is given once, when a changed op is
+! found (p.93: "On a later successful search"), not at each change.
+MIBNO   SIC, $15
+        B, MBSPEC
+        , BOP
+        B, MA19
+        LI(BU,1), 1
+        ST(BU,1), MBHLP
+        B, MA17
+! MISRCH: SEARCH for the accumulator's 32 bits; MIHIT, MINUM
+MISRCH  ST(BU,32), MIARG
+        LI(BU,1), 0
+        ST(BU,1), MIHIT
+        LVI, $15, $+1.0
+        B, SEARCH
+        , BITCB
+        , MIARG
+        , .32
+        B, MISRX
+        LV, $9, BITCB
+        L(BU,6), 0($9)
+        ST(BU,24), MINUM
+        LI(BU,1), 1
+        ST(BU,1), MIHIT
+MISRX   LV, $9, MISLK
+        B, 0($9)
+!
+! MBSPEC (chart BL p.92, text p.93), for a primary or secondary op:
+!   SIC,$15; B,MBSPEC; ,test word(I); B,no further help; normal, a possible
+!   help.  The user zeros Llbts before a symbol.  Eight indicators, one a
+! character, step as a binary counter, the first character lowest; each
+! step changes one character of 0/O, 1/I, 2/Z, 5/S to its partner (or back),
+! and Llbts.8 tells that one was changed (as strap2/optable.py mbspec).
+! GETFLD's system symbols keep their own copy (GFMS0).
+MBSPEC  LVE, $8, 0($15)
+        SV, $8, MBTW
+        LI(BU,1), 0
+        ST(BU,1), LLBTS+.8
+        LI(BU,24), 0
+        ST(BU,24), MBI
+MBS1    L(BU,24), MBI
+        KI(BU,24), 8
+        BAE, MBS9
+        ST(BU,21), MITX
+        LV, $9, MITX
+        V+, $9, MBTW
+        L(BU,8), 0($9)
+        ST(BU,8), CHXT+.13
+        LV, $7, CHXT
+        L(BU,8), MBPAIR($7)
+        KI(BU,8), 0
+        BAE, MBS3
+        ST(BU,8), 0($9)
+        LV, $8, MBI
+        L(BU,1), LLBTS($8)
+        KI(BU,1), 0
+        BAE, MBS2
+        LI(BU,1), 0
+        ST(BU,1), LLBTS($8)
+MBS3    M+1(BU,24), MBI
+        B, MBS1
+MBS2    LI(BU,1), 1
+        ST(BU,1), LLBTS($8)
+        ST(BU,1), LLBTS+.8
+        B, 1.0($15)
+MBS9    B, .32($15)
+!
+! The illegal op (p.22: "If subsequent retries on looking up each new
+! variation of the op fails, there is an error condition, and the unit is
+! set up as a -- SIC, $15; BE, 0 -- instruction").  CHOSEN, the host's: the
+! same unit after the other messages of p.176 that leave MAIN without one
+! (2, 4, 5, 29, 32, 33, 35, and a mode that is no mode).  The unit's dds
+! and expressions are dropped; MILIX is its op index: a full word (two half
+! word instructions), nothing for DECODE.
+MILLU   L(BU,64), MZERO
+        ST(BU,64), 1.0($6)
+        ST(BU,64), 2.0($6)
+        ST(BU,64), 3.0($6)
+        LI(BU,1), 1
+        ST(BU,1), 3.25($6)
+        ST(BU,1), 1.59($6)
+        LI(BU,7), 64
+        ST(BU,7), 1.25($6)
+        L(BU,64), MILWD
+        ST(BU,64), 6.0($6)
+        LVI, $5, MILIX
+        SV, $5, MLOC
+        L(BU,18), MLOC
+        ST(BU,18), 5.0($6)
+        SV, $6, MTMP2
+        L(BU,24), MTMP2
+        +(BU,24), MS512
+        ST(BU,24), IBUFFW
+        ST(BU,24), BCFLDX
+        LI(BU,1), 0
+        ST(BU,1), FMSYTE
+        ST(BU,1), MDNAM
+        LV, $9, MILLK
+        B, 0($9)
+!
+! MQL (p.27; not charted): "For the pseudo-ops, TLB, SLC, END, and SLCR,
+! Pass 1 has the Pass 2 indicators set on and then has the statement field
+! of the op encoded by GETFLD.  Note since there is not a set of INSERT
+! index words for these pseudo-ops, this subroutine sets up here the counter
+! for the number of times to go to GETFLD."  The Pass 2 indicators: ZIFP2
+! on (Fig. 20's d, "DECODE gets unit") and ZIFALL off.  (The host leaves
+! ZIFP2 off: pinned.)  The counter: one, and CHOSEN two for PUNFPC (p.186:
+! "both sizes").  Boxes 35-38 do the rest.  CHOSEN: the relocation ops that
+! have an address (ORIGIN, ENTER, COMBLOCK, SLCRCOM, PUNFPC), which chart AE
+! does not draw, come here as in the host; what pp.186-187 add for them (the
+! common's symbol table entries) is NOT WRITTEN.  FEND (N28-1081 page 3:
+! "Either END or FEND may terminate a FORTRAN program or subprogram") is
+! written with no address: it ends the file (Box 59), and is only collected.
+MQFEND  LI(BU,1), 1
+        ST(BU,1), FENDOP
+        B, ME38
+MQLEN   LI(BU,1), 1
+        ST(BU,1), FENDOP
+MQL     LI(BU,24), 1
+        ST(BU,24), MFLIM
+        L(BU,19), 6.32($6)
+        KI(BU,19), PNPUNFPC
+        BZAE, MQL1
+        LI(BU,24), 2
+        ST(BU,24), MFLIM
+MQL1    LI(BU,1), 1
+        ST(BU,1), 1.58($6)
+        ST(BU,1), MNOGP
+        LI(BU,1), 0
+        ST(BU,1), 3.25($6)
+        LI(BU,24), 0
+        ST(BU,24), MFIELD
+        B, ME37
+!
+! MQR (chart DB p.116, text p.117, p.27).  Box 1: no dds given is Boxes 7-9,
+! message 46 "DR OR DD WITHOUT DDS" and N,64,4 filled in, FPDDS on ("dds is
+! pseudo-defined"; nothing reads it yet).  CHOSEN: a P-mode dds counts as
+! given (as MQDD).
+MQR     LI(BU,24), 0
+        ST(BU,24), MFIELD
+        L(BU,1), 2.31($6)
+        KI(BU,1), 1
+        BAE, MQRAAA
+        L(BU,1), 2.26($6)
+        KI(BU,1), 1
+        BAE, MQRAAA
+        LI(BU,1), 1
+        ST(BU,1), FPDDS
+        SIC, $15
+        B, ERR
+        , ERRTAB+46.0
+        LI(BU,13), (8)6004
+        ST(BU,13), 3.50($6)
+        LI(BU,1), 1
+        ST(BU,1), 2.31($6)
+! Box 2: no field, EXIT.  CHOSEN, the host's: ZIFBO on for a DR (it takes
+! storage; OUTPUT, not DECODE, has its length).
+MQRAAA  LI(BU,1), 1
+        ST(BU,1), 1.59($6)
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, ME38
+! Box 3: Pass 2 will process it (ZIFP2 on, ZIFALL off)
+MQRAAB  LI(BU,1), 1
+        ST(BU,1), 1.58($6)
+        ST(BU,1), 1.59($6)
+        LI(BU,1), 0
+        ST(BU,1), 3.25($6)
+! Box 4: a name: Box 5 MQRAA, MDIMRT; none: Boxes 10-12, MDIMRF over MAIN's
+! own index words, which then pass over the dimensions
+        L(BU,1), FNAME
+        KI(BU,1), 1
+        BAE, MQRAA
+        L(BU,24), BCFLDX
+        ST(BU,24), MDIMRX
+        SIC, MDIMRZ
+        B, MDIMRF
+        L(BU,24), MDIMRX
+        ST(BU,24), BCFLDX
+        B, MQR6
+MQRAA   SIC, MDIMRZ
+        B, MDIMRT
+! Box 6 (p.117): "Before going to VDIMEN, the location of the dimension
+! information is saved in a special field of the unit" (p.27: ZIOTPT's value
+! field).  NOT WRITTEN: VDIMEN, "a special subroutine of VALUE", which would
+! try to evaluate the dimensions now; the negative sign that marks them
+! computed (p.32) is never set in Pass 1, and Pass 2a evaluates them (NADR).
+MQR6    SV, $1, MTMP2
+        L(BU,24), MTMP2
+        ST(BU,24), 6.0($6)
+        L(BU,24), MFIELD
+        ST(BU,18), 3.32($6)
+        B, ME38
+!
+! MDIMRF and MDIMRT (chart DD p.118, text pp.119-120, Fig. 27 p.194): the
+! primitive dimension entry: the number of dimensions (5 bits), the
+! if-evaluated indicator (0) and a coded expression a dimension, each at
+! least 24 bits.  SIC,Mdimrz; B,MDIMRF puts it at Mdimrx; MDIMRT makes a vle
+! of it, Fig. 27's head (0, 13 bits of length, ID D), no dictionary entry.
+! $3 is the character before the dimension, and on exit the one after; $1
+! the location of the dimension information (its 5-bit count).
+! CHOSEN: MDIMRT builds in MDBUF and moves the entry to Auvtab at Box 24
+! ("MDIMRT get these bounds from the table management control block"): a tail
+! written in a dimension may make a vle of its own on the way.
+! CHOSEN: Box 7's NO goes to Box 11 (the character in $3 is the field's
+! first; the chart's line meets the loop above Box 10, which would lose it),
+! and one field is counted for the parenthesis or for the one dimension
+! without it (Box 9 is drawn only for the parenthesis).
+MDIMRT  L(BU,24), BCFLDX
+        ST(BU,24), MDBCF
+        LVI, $9, MDBUF
+        SV, $9, MDIMRX
+        LVI, $9, MDBUF+64.0
+        SV, $9, BCFXTX
+        LI(BU,1), 1
+        ST(BU,1), LPFLGB
+        ST(BU,1), MDNAM
+        B, MD4
+MDIMRF  LI(BU,1), 0
+        ST(BU,1), LPFLGB
+! Boxes 4-5
+MD4     L(BU,24), MDIMRX
+        ST(BU,24), MDLOC
+        LV, $9, MDLOC
+        LI(BU,6), 0
+        ST(BU,6)(V+I), .6($9)
+        SV, $9, MDIMRX
+        LI(BU,24), 0
+        ST(BU,24), MDCNT
+        LI(BU,1), 0
+        ST(BU,1), LPFLGA
+! a made-up DRZ(N),1 (Box 9C): the precoded expression of 1
+        L(BU,1), MDPRE
+        KI(BU,1), 1
+        BZAE, MD6
+        LI(BU,1), 0
+        ST(BU,1), MDPRE
+        M+1(BU,24), MFIELD
+        LVI, $9, MDONE
+        SV, $9, MSMF
+        L(BU,24), MDIMRX
+        ST(BU,24), MSMT
+        L(BU,24), MQS35
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MDIMRX
+        +(BU,24), MQS35
+        ST(BU,24), MDIMRX
+        M+1(BU,24), MDCNT
+        B, MD26
+! Boxes 6-10
+MD6     SIC, GETCHZ
+        B, GETCHA
+        M+1(BU,24), MFIELD
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)34
+        BZAE, MD11
+        LI(BU,1), 1
+        ST(BU,1), LPFLGA
+MD10    SIC, GETCHZ
+        B, GETCHA
+! Boxes 11-13: "SHOW 1ST CHAR HAS BEEN FETCHED, NO GP IS ALLOWED"
+MD11    L(BU,24), MDIMRX
+        ST(BU,24), MDEXP
+        ST(BU,24), BCFLDX
+        LI(BU,1), 1
+        ST(BU,1), GFCHAR
+        ST(BU,1), GFNOGP
+        SIC, GETFLZ
+        B, GETFLD
+        LI(BU,1), 0
+        ST(BU,1), GFCHAR
+! Boxes 14-15: under 24 bits it is padded (only a null field is that short:
+! p.197, 1111 "is followed by padding as in padded and special signed value
+! cases (i.e., it terminates at the first 0-bit)": 1111, 18 ones, 0, and the
+! no-g.p. 0)
+        L(BU,24), BCFLDX
+        -(BU,24), MDEXP
+        KI(BU,24), 24
+        BZAL, MD16
+        LV, $9, MDEXP
+        LI(BU,24), (8)77777774
+        ST(BU,24)(V+I), .24($9)
+        SV, $9, BCFLDX
+! Box 16
+MD16    M+1(BU,24), MDCNT
+        L(BU,24), BCFLDX
+        ST(BU,24), MDIMRX
+! Boxes 17-19: 52 MULTIPLE DIMENSIONS NOT IN PAREN
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MD20
+        L(BU,1), LPFLGA
+        KI(BU,1), 1
+        BAE, MD10
+        SIC, $15
+        B, ERR
+        , ERRTAB+52.0
+        B, MD10
+! Boxes 20-23: 54 DIMENSION NOT CLOSED BY RIGHT PAREN
+MD20    L(BU,1), LPFLGA
+        KI(BU,1), 1
+        BZAE, MD26
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)74
+        BAE, MD23
+        SIC, $15
+        B, ERR
+        , ERRTAB+54.0
+        B, MD26
+MD23    SIC, GETCHZ
+        B, GETCHA
+! Boxes 26, 24, 25
+MD26    LV, $9, MDLOC
+        L(BU,24), MDCNT
+        ST(BU,5), 0($9)
+        LV, $1, MDLOC
+        L(BU,1), LPFLGB
+        KI(BU,1), 1
+        BZAE, MD25
+        LV, $9, AUVTAB
+        LI(BU,20), 0
+        ST(BU,20), 0($9)
+        LI(BU,6), (8)64
+        ST(BU,6), .14($9)
+        L(BU,24), AUVTAB
+        +(BU,24), MD20B
+        ST(BU,24), MSMT
+        ST(BU,24), MDVLE
+        L(BU,24), MDLOC
+        ST(BU,24), MSMF
+        L(BU,24), MDIMRX
+        -(BU,24), MDLOC
+        ST(BU,24), MSMN
+        +(BU,24), MD20B
+        ST(BU,13), .1($9)
+        ST(BU,24), MDLEN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), AUVTAB
+        +(BU,24), MDLEN
+        ST(BU,24), AUVTAB
+        L(BU,24), IBUFLM
+        ST(BU,24), BCFXTX
+        L(BU,24), MDBCF
+        ST(BU,24), BCFLDX
+        LV, $1, MDVLE
+MD25    LV, $9, MDIMRZ
+        B, 0($9)
+!
+! MX (chart DI p.128, text p.129; p.27): "For the pseudo-op, EXT, STRAP II
+! forms two internal processing units."  Entered with the ( in $3; C28-6129
+! prints EXT,(I,J,N) too (strap_asm's _ext_params), so a comma before it is
+! passed over (CHOSEN, the host's).  Box 1: ZIFP2 on, ZIFALL off (p.129);
+! ZIFBO on (CHOSEN, the host's).
+MX      LI(BU,1), 1
+        ST(BU,1), 1.58($6)
+        ST(BU,1), 1.59($6)
+        LI(BU,1), 0
+        ST(BU,1), 3.25($6)
+        LI(BU,24), 0
+        ST(BU,24), MFIELD
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MX0
+        SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+MX0     KI(BU,8), (8)34
+        BZAE, MX14
+! Boxes 2-9: L, LP and N
+MX3     M+1(BU,24), MFIELD
+        L(BU,24), MFIELD
+        ST(BU,18), 3.32($6)
+        LI(BU,1), 1
+        ST(BU,1), GFNOGP
+        LI(BU,1), 0
+        ST(BU,1), GFCHAR
+        SIC, GETFLZ
+        B, GETFLD
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MX12
+        L(BU,24), MFIELD
+        KI(BU,24), 3
+        BAL, MX3
+        B, MX14
+! Boxes 10, 12: the ) after N, or after LP: Box 13, "MAKE UP SPECIAL
+! ENCODING FOR THE UNSPECIFIED N PARAMETER FIELD": CHOSEN, a null coded
+! expression (p.197's 1111), and ZINFLD stays 2, the fields written
+MX12    KI(BU,8), (8)74
+        BZAE, MX14
+        L(BU,24), MFIELD
+        KI(BU,24), 3
+        BAE, MX11
+        KI(BU,24), 2
+        BZAE, MX14
+        LV, $9, BCFLDX
+        LI(BU,6), (8)74
+        ST(BU,6)(V+I), .6($9)
+        SV, $9, BCFLDX
+! Box 11: "ADJUST TO ENTER MAIN FLOW SO MAIN WILL SET UP NEW UNIT FOR INST.
+! TO BE EXT."  p.129: "the statement to be included in the first unit is
+! considered complete after the right parenthesis", so Box 38 is passed
+! over; FEXT2 marks the next unit as the second (unit.py's ZIEXT2, CHOSEN)
+MX11    LI(BU,1), 1
+        ST(BU,1), FEXT2
+        B, ME39
+! Boxes 14-16: 107 EXT NOT FOLLOWED BY CORRECT PARTITION CHAR.; the unit is
+! SIC,$15; BE,0 and the rest is collected (chart DI prints the next No-g.p.
+! box at 14 where p.178's message must be)
+MX14    SIC, $15
+        B, ERR
+        , ERRTAB+107.0
+        SIC, MILLK
+        B, MILLU
+        B, ME38
+!
+! MPUNID (p.27; chart AE prints NPUNID): "gets the characters from the
+! address field for the ID from GETCHA and stores them in the available work
+! area of the current unit.  The value field of Ziotpt in the unit is set to
+! contain the location of the ID ... Blanks are significant ... so MPUNID
+! has the Gcaz indicator on ... An ID of less than eight characters is
+! padded with blanks."  No comma: 55.  CHOSEN: characters past the eighth
+! are not in the ID (C28-6129 p.13: "the first 8 characters").
+MPUNID  SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BAE, MPU0
+        SIC, $15
+        B, ERR
+        , ERRTAB+55.0
+        B, ME38
+MPU0    L(BU,24), BCFLDX
+        +(BU,24), MS64
+        K(BU,24), BCFXTX
+        BAH, MQDFUL
+        L(BU,64), MBLANK
+        ST(BU,64), MPUBF
+        LI(BU,1), 1
+        ST(BU,1), GCAZ
+        LI(BU,24), 0
+        ST(BU,24), MPUN
+MPU2    SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)35
+        BAE, MPU4
+        L(BU,24), MPUN
+        KI(BU,24), 8
+        BZAL, MPU3
+        ST(BU,21), MITX
+        LV, $9, MITX
+        L(BU,8), MTMP+.16
+        ST(BU,8), MPUBF($9)
+MPU3    M+1(BU,24), MPUN
+        B, MPU2
+MPU4    LI(BU,1), 0
+        ST(BU,1), GCAZ
+        LV, $9, BCFLDX
+        L(BU,64), MPUBF
+        ST(BU,64)(V+I), 1.0($9)
+        L(BU,24), BCFLDX
+        ST(BU,24), 6.0($6)
+        SV, $9, BCFLDX
+        B, ME38
+!
+! MQP (chart DA p.114, text p.115; p.32), PUNSYM: each symbol "preceded by
+! its character length", eight bits, in the unit's variable part.
+MQP     LI(BU,24), 0
+        ST(BU,24), MFIELD
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, ME38
+! Boxes 1-2, 11: a symbol starts with a letter; a number is 64, skipped
+MQP1    SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 36
+        BZAL, MQP8
+        KI(BU,8), 10
+        BAL, MQP12
+! Boxes 3-7
+        L(BU,24), BCFLDX
+        +(BU,24), MQP800
+        K(BU,24), BCFXTX
+        BAH, MQDFUL
+        L(BU,24), BCFLDX
+        +(BU,24), MQP8B
+        ST(BU,24), BSYMBX
+        SIC, CPLTSZ
+        B, CPLTSY
+        LV, $9, BCFLDX
+        L(BU,8), CPLEN
+        ST(BU,8), 0($9)
+        L(BU,24), BSYMBX
+        ST(BU,24), BCFLDX
+        M+1(BU,24), MFIELD
+        L(BU,24), MFIELD
+        ST(BU,18), 3.32($6)
+! Boxes 8-10: 64 ILLEGAL CHARACTER IN PUNSYM
+MQP8    SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BAE, MQP1
+        KI(BU,8), (8)35
+        BAE, ME38
+        KI(BU,8), (8)14
+        BAE, ME38
+        SIC, $15
+        B, ERR
+        , ERRTAB+64.0
+        B, ME38
+! Boxes 12-15
+MQP12   SIC, $15
+        B, ERR
+        , ERRTAB+64.0
+MQP13   SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BAE, MQP1
+        KI(BU,8), (8)35
+        BAE, ME38
+        KI(BU,8), (8)14
+        BAE, ME38
+        B, MQP13
+!
+! MQM (p.32; not charted), SEM and REM: "a four word intermediate error
+! message mask is set up in the unit ... each bit in the mask will correspond
+! to the status of the corresponding numbered message ... The location of
+! the intermediate message mask in the variable part of the unit is in the
+! value field at Ziotpt.  The SEM-REM subroutine in Pass 1 uses GETFLD and
+! VALUE to establish the number of each message".  Bit n is message n.
+! CHOSEN: a 1 is a message the statement names, for a REM too (the op says
+! which way); no field (C28-6129 p.39: "all error messages") is all ones,
+! and so is SEM,;  MJFLD stands in for VALUE, as at Box 26: a number not to
+! be had now, or 0, or over 191 (CHOSEN: MMSG3's end) is 111 "ERR MESSAGE
+! SPECIFIED IS UNKNOWN" and is passed over.
+MQM     LI(BU,24), 0
+        ST(BU,24), MFIELD
+        L(BU,24), BCFLDX
+        +(BU,24), MQM320
+        K(BU,24), BCFXTX
+        BAH, MQDFUL
+        L(BU,24), BCFLDX
+        ST(BU,24), 6.0($6)
+        ST(BU,24), MQMAT
+        LV, $9, BCFLDX
+        L(BU,64), MZERO
+        ST(BU,64)(V+I), 1.0($9)
+        ST(BU,64)(V+I), 1.0($9)
+        ST(BU,64)(V+I), 1.0($9)
+        ST(BU,64)(V+I), 1.0($9)
+        SV, $9, BCFLDX
+        SV, $9, IBUFFW
+        SV, $9, MQMIB
+        LI(BU,24), 0
+        ST(BU,24), MQMC
+MQM1    SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MQM5
+        M+1(BU,24), MFIELD
+        L(BU,24), MFIELD
+        ST(BU,18), 3.32($6)
+        SIC, MJFLK
+        B, MJFLD
+        L(BU,24), MQMIB
+        ST(BU,24), IBUFFW
+        L(BU,24), MJK
+        KI(BU,24), 0
+        BAE, MQM1
+        KI(BU,24), 1
+        BZAE, MQM3
+        L(BU,24), MJVAL
+        KI(BU,24), 0
+        BAE, MQM3
+        KI(BU,24), 191
+        BAH, MQM3
+        M+1(BU,24), MQMC
+        LV, $9, MQMAT
+        V+, $9, MJVAL
+        LI(BU,1), 1
+        ST(BU,1), 0($9)
+        B, MQM1
+MQM3    M+1(BU,24), MQMC
+        SIC, $15
+        B, ERR
+        , ERRTAB+111.0
+        B, MQM1
+MQM5    L(BU,24), MQMIB
+        ST(BU,24), BCFLDX
+        LI(BU,1), 1
+        ST(BU,1), 3.25($6)
+        L(BU,24), MQMC
+        KI(BU,24), 0
+        BZAE, ME38
+        LV, $9, MQMAT
+        LCI, $8, 32
+        LI(BU,8), 255
+MQM6    ST(BU,8)(V+I), .8($9)
+        CB, $8, MQM6
+        B, ME38
+!
+! MQLINK (p.32): "the corresponding coded expression of the instruction --
+! LVI, 15, $+2 -- into the LINK unit.  The location of the op question bits,
+! which is carried both in the unit and in $5, is changed in both places to
+! address the op index of an LVI type instruction.  Processing indicators
+! for Pass 2 are turned on in the unit: Zifbo, Zifall, and Zifp2."  CHOSEN:
+! ZIFALL is turned OFF, as for any instruction with expressions left (its
+! meaning, Fig. 20's n and p.24; on, Pass 2a would never evaluate $+2).
+! MLNKC is the two fields' coded expressions as GETFLD makes them, 160 bits.
+MQLINK  L(BU,64), MKLVI
+        ST(BU,64), OPKEY
+        SIC, MLKLK
+        B, MLKOP
+        L(BU,7), .47($5)
+        ST(BU,7), 1.25($6)
+        LI(BU,1), 1
+        ST(BU,1), 1.58($6)
+        ST(BU,1), 1.59($6)
+        LI(BU,1), 0
+        ST(BU,1), 3.25($6)
+        LI(BU,24), 2
+        ST(BU,24), MFIELD
+        ST(BU,18), 3.32($6)
+        LV, $9, BCFLDX
+        L(BU,64), MLNKC
+        ST(BU,64)(V+I), 1.0($9)
+        L(BU,64), MLNKC+1.0
+        ST(BU,64)(V+I), 1.0($9)
+        L(BU,32), MLNKC+2.0
+        ST(BU,32)(V+I), .32($9)
+        SV, $9, BCFLDX
+        B, ME38
+!
+! MDUP (p.27; not charted), DUPLI,n,d (REPEAT, N28-1081 page 1): saves n and
+! d, turns on Xsp3, and XINPUT stacks the next n cards and gives them d times
+! more.  The card GETCHA has read ahead (GCNEXT) is the first of the n, so
+! the input is stepped back over it.  96 "NO FIELDS, STATEMENT IGNORED", 106
+! "MISSING FIELD" (also CHOSEN for a field that is not a written number: "X
+! and Y must both be absolute numbers"), 145 "FIELD IS ZERO", 146 within a
+! repeat, 147 n over the stack (CHOSEN, 50 cards): the statement is ignored.
+MDUP    LI(BU,24), 0
+        ST(BU,24), MFIELD
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BAE, MDU1
+        SIC, $15
+        B, ERR
+        , ERRTAB+96.0
+        B, ME38
+MDU1    SIC, MJFLK
+        B, MJFLD
+        L(BU,24), MJK
+        KI(BU,24), 1
+        BZAE, MDU6
+        L(BU,24), MJVAL
+        ST(BU,24), MDUN
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MDU6
+        SIC, MJFLK
+        B, MJFLD
+        L(BU,24), MJK
+        KI(BU,24), 1
+        BZAE, MDU6
+        L(BU,24), MJVAL
+        KI(BU,24), 0
+        BAE, MDU5
+        L(BU,24), MDUN
+        KI(BU,24), 0
+        BAE, MDU5
+        KI(BU,24), 50
+        BAH, MDU7
+        L(BU,1), XSP3
+        KI(BU,1), 1
+        BAE, MDU4
+        L(BU,1), XREPM
+        KI(BU,1), 1
+        BAE, MDU4
+        L(BU,24), MJVAL
+        ST(BU,24), XREP2
+        L(BU,24), MDUN
+        ST(BU,24), XREPL
+        ST(BU,18), XREPLX
+        ST(BU,24), XSTKN
+        LVI, $9, XDUPB
+        SV, $9, XSTKP
+        LI(BU,1), 1
+        ST(BU,1), XSP3
+        L(BU,1), HAVEN
+        KI(BU,1), 1
+        BZAE, MDUX
+        LX, $13, INX
+        V-I, $13, 10.0
+        C+I, $13, 1
+        SX, $13, INX
+        SIC, XINLK
+        B, XINPUT
+        B, MDUX
+MDU4    SIC, $15
+        B, ERR
+        , ERRTAB+146.0
+        B, MDUX
+MDU5    SIC, $15
+        B, ERR
+        , ERRTAB+145.0
+        B, MDUX
+MDU6    SIC, $15
+        B, ERR
+        , ERRTAB+106.0
+        B, MDUX
+MDU7    SIC, $15
+        B, ERR
+        , ERRTAB+147.0
+MDUX    SV, $6, MTMP2
+        L(BU,24), MTMP2
+        +(BU,24), MS512
+        ST(BU,24), BCFLDX
+        LI(BU,1), 1
+        ST(BU,1), 3.25($6)
+        B, ME38
+!
+! MIOD (chart CB p.96, text p.97), Box 31: IOD and REEL, legal only before
+! any other instruction (102, FIOD).  p.97's settings are followed against
+! the chart's Boxes 11 and 14 (docs/strap2/pass1.md section 8 item 16): ZIFP2 off
+! "so the NMCP subroutine and not DECODE will get control", ZIFALL on.
+! Box 16's labels too: it is a NAMED REEL that gets 105 and the phoney entry.
+ME31    L(BU,1), FIOD
+        KI(BU,1), 1
+        BZAE, MIOD1
+        SIC, $15
+        B, ERR
+        , ERRTAB+102.0
+MIOD1   LI(BU,24), 0
+        ST(BU,24), MFIELD
+        L(BU,19), 6.32($6)
+        KI(BU,19), PNREEL
+        BZAE, MIOD4
+! Boxes 16-19
+        L(BU,1), FNAME
+        KI(BU,1), 1
+        BZAE, ME38
+        SIC, $15
+        B, ERR
+        , ERRTAB+105.0
+        B, ME38
+! Boxes 4-7: 103, the type field spaced over (encoded and erased), 104
+MIOD4   L(BU,1), FNAME
+        KI(BU,1), 1
+        BAE, MIOD6
+        SIC, $15
+        B, ERR
+        , ERRTAB+103.0
+MIOD6   L(BU,24), BCFLDX
+        ST(BU,24), MIOBX
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MIOD7
+        LI(BU,1), 0
+        ST(BU,1), GFCHAR
+        SIC, GETFLZ
+        B, GETFLD
+        M+1(BU,24), MFIELD
+        L(BU,24), MIOBX
+        ST(BU,24), BCFLDX
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BAE, MIOD8
+MIOD7   SIC, $15
+        B, ERR
+        , ERRTAB+104.0
+        B, MIOD10
+! Boxes 8-9: the exit address; a null one is 143 and not kept (CHOSEN, the
+! host's)
+MIOD8   LI(BU,1), 0
+        ST(BU,1), GFCHAR
+        SIC, GETFLZ
+        B, GETFLD
+        M+1(BU,24), MFIELD
+        LV, $9, MIOBX
+        L(BU,4), 0($9)
+        KI(BU,4), 15
+        BZAE, MIOD9
+        L(BU,24), MIOBX
+        ST(BU,24), BCFLDX
+        SIC, $15
+        B, ERR
+        , ERRTAB+143.0
+        B, MIOD10
+MIOD9   LI(BU,18), 1
+        ST(BU,18), 3.32($6)
+! Boxes 10-15: the reference number, in ZILPMS.  Box 13: the name's entry in
+! Msyte, as MQS makes a SYN's; its value the reference number as a word
+! address (DERIVED, the host's: C22-6678-1 p.48 line 11 prints ",RON" as
+! 000001.00 80 for the first IOD), MIOEX with the number put in (GETFLD's
+! coding of "n.")
+MIOD10  M+1(BU,24), MREFN
+        L(BU,24), MREFN
+        ST(BU,25), 3.0($6)
+        L(BU,1), FNAME
+        KI(BU,1), 1
+        BZAE, ME38
+        SIC, MSZLK
+        B, MSYZER
+        LI(BU,2), 1
+        ST(BU,2), MSYTE+.41
+        LI(BU,1), 1
+        ST(BU,1), FMSYTE
+        L(BU,64), MIOEX
+        ST(BU,64), MSYTE+5.29
+        L(BU,24), MREFN
+        ST(BU,24), MSYTE+5.36
+        L(BU,24), MSYFL
+        ST(BU,24), MSYOE
+        +(BU,24), MIO44
+        ST(BU,24), MSYFL
+        B, ME38
+! MSYZER: Msyte zeroed, its vle's control at the start
+MSYZER  LVI, $9, MSYTE
+        LCI, $8, 40
+        L(BU,64), MZERO
+MSYZ1   ST(BU,64)(V+I), 1.0($9)
+        CB, $8, MSYZ1
+        LI(BU,24), 349
+        ST(BU,24), MSYFL
+        LI(BU,24), 0
+        ST(BU,24), MSYOF
+        ST(BU,24), MSYOB
+        ST(BU,24), MSYOE
+        LV, $9, MSZLK
+        B, 0($9)
+!
+! TAILOR: MQTAIL and MQT (charts DF, DG pp.123-124, text p.125; p.32).
+! TLSTR is p.125's string: an A8 asterisk, then ten 8-bit bytes, the number
+! of the tail at each level; TLUSE the count of levels in use; TLCNT the
+! number most recently given.  The tails are in their own ordered table
+! (TAILCB; Fig. 21: 32 bits of the tail, 25 of its number).  CHOSEN: the
+! switch in MAIN and CPLTSY (Boxes 3, 8, 33A, 47A) is TLUSE not zero, which
+! Box 31's scan settles ("This scan determines ... whether or not Pass 1
+! should continue appending the tailing configuration ..., and second how
+! many"); so Box 47A, drawn for a level at or over the tailed one, cannot
+! stop tails that are still there.
+MQTAIL  LI(BU,24), 0
+        ST(BU,24), MFIELD
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MQT9
+! Boxes 1-2: a semicolon or a quote: 59 NULL TAIL, then as UNTAIL of level 1
+        SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)35
+        BAE, MQT9
+        KI(BU,8), (8)14
+        BZAE, MQT4
+MQT9    SIC, $15
+        B, ERR
+        , ERRTAB+59.0
+        B, MQT34
+! Boxes 4-5, 10-18: the level, (n) or (), else 1
+MQT4    LI(BU,24), 1
+        ST(BU,24), TLLEV
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)34
+        BZAE, MQT5
+        SIC, TLNLK
+        B, TLNUM
+        L(BU,1), TLNOK
+        KI(BU,1), 1
+        BZAE, MQT6
+        B, MQT19
+MQT5    ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 36
+        BAL, MQT19
+        SIC, $15
+        B, ERR
+        , ERRTAB+62.0
+        B, MQTXIT
+! Box 6: 60 not closed, 61 not a level, by TLNUM
+MQT6    B, MQTXIT
+! Boxes 19-24 (TLGET collects the tail and gives its number, 0 for none:
+! p.125's "(TAIL(6),;)", a blank tail at a level)
+MQT19   SIC, TLGLK
+        B, TLGET
+        L(BU,24), TLLEV
+        ST(BU,21), MITX
+        LV, $9, MITX
+        L(BU,24), TLNO
+        ST(BU,8), TLSTR($9)
+        B, MQTXIT
+!
+! MQT, UNTAIL
+MQT     LI(BU,24), 0
+        ST(BU,24), MFIELD
+        LI(BU,24), 1
+        ST(BU,24), TLLEV
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)33
+        BZAE, MQT34
+        SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)35
+        BAE, MQT34
+        KI(BU,8), (8)14
+        BAE, MQT34
+        KI(BU,8), (8)34
+        BZAE, MQT29
+        SIC, TLNLK
+        B, TLNUM
+        L(BU,1), TLNOK
+        KI(BU,1), 1
+        BZAE, MQTXIT
+        B, MQT36
+! Boxes 29-30: a digit without parentheses; else 61
+MQT29   ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 0
+        BAE, MQT30
+        KI(BU,8), 10
+        BZAL, MQT30
+        ST(BU,24), TLLEV
+        B, MQT36
+MQT30   SIC, $15
+        B, ERR
+        , ERRTAB+61.0
+        B, MQTXIT
+! Box 34 MQTFIR: level 1
+MQT34   LI(BU,24), 1
+        ST(BU,24), TLLEV
+! Boxes 36-38, 44-45: 10 zeros all ten levels, 9 the first nine, else the one
+MQT36   L(BU,24), TLLEV
+        KI(BU,24), 9
+        BAL, MQT38
+        BAE, MQT44
+        LI(BU,8), 0
+        ST(BU,8), TLSTR+1.16
+MQT44   LVI, $9, TLSTR
+        LCI, $8, 9
+MQT45   L(BU,8)(V+I), .8($9)
+        LI(BU,8), 0
+        ST(BU,8), 0($9)
+        CB, $8, MQT45
+        B, MQTXIT
+MQT38   ST(BU,21), MITX
+        LV, $9, MITX
+        LI(BU,8), 0
+        ST(BU,8), TLSTR($9)
+! Boxes 39, 46: 58 UNTAIL LEVEL MORE THAN TAIL
+        L(BU,24), TLLEV
+        K(BU,24), TLUSE
+        BZAH, MQTXIT
+        SIC, $15
+        B, ERR
+        , ERRTAB+58.0
+! Boxes 31-33, 33B: the levels still tailed, from the last one back
+MQTXIT  LVI, $9, TLSTR
+        SV, $9, TLPA
+        SIC, TLSLK
+        B, TLSCN
+        L(BU,24), TLN
+        ST(BU,24), TLUSE
+        B, ME38
+!
+! TLSCN: TLN := the highest level not zero in the string at TLPA
+TLSCN   LI(BU,24), 10
+TLSC1   ST(BU,24), TLN
+        KI(BU,24), 0
+        BAE, TLSC9
+        ST(BU,21), MITX
+        LV, $9, MITX
+        V+, $9, TLPA
+        L(BU,8), 0($9)
+        KI(BU,8), 0
+        BZAE, TLSC9
+        M-1(BU,24), TLN
+        L(BU,24), TLN
+        B, TLSC1
+TLSC9   LV, $9, TLSLK
+        B, 0($9)
+!
+! TLNUM: a level after a ( (Boxes 10-18, 35, 42-43): a digit, 1 to 9, or 10
+! (p.125: "GETCHA will be called upon twice to collect the level number
+! whose first digit is one"); a ) alone is level 1.  TLNOK on and $3 the
+! character after the ), or off and the message given: 61 ILLEGAL TAIL LEVEL
+! CHARACTER, 60 TAIL LEVEL NOT CLOSED BY RIGHT PAREN.
+TLNUM   LI(BU,1), 0
+        ST(BU,1), TLNOK
+        SIC, GETCHZ
+        B, GETCHA
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)74
+        BAE, TLNU5
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 0
+        BAE, TLNU61
+        KI(BU,8), 10
+        BZAL, TLNU61
+        ST(BU,24), TLLEV
+        SIC, GETCHZ
+        B, GETCHA
+        L(BU,24), TLLEV
+        KI(BU,24), 1
+        BZAE, TLNU3
+        SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)12
+        BZAE, TLNU3
+        LI(BU,24), 10
+        ST(BU,24), TLLEV
+        SIC, GETCHZ
+        B, GETCHA
+TLNU3   SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        KI(BU,8), (8)74
+        BZAE, TLNU60
+TLNU5   LI(BU,1), 1
+        ST(BU,1), TLNOK
+        SIC, GETCHZ
+        B, GETCHA
+        B, TLNU9
+TLNU60  SIC, $15
+        B, ERR
+        , ERRTAB+60.0
+        B, TLNU9
+TLNU61  SIC, $15
+        B, ERR
+        , ERRTAB+61.0
+TLNU9   LV, $9, TLNLK
+        B, 0($9)
+!
+! TLGET (Boxes 19-23; CPLTSY's Boxes 19, 25-27, p.74): the alphameric
+! characters from $3 on are a tail (at most 32, CHOSEN: the rest dropped);
+! ADDORD gives it the next number, or finds the one it has.  TLNO is the
+! number, 0 for no characters.  CHOSEN: over 255 tails (the string's 8-bit
+! bytes) halts 21.
+TLGET   L(BU,64), MZERO
+        ST(BU,64), TLBUF
+        ST(BU,64), TLBUF+1.0
+        ST(BU,64), TLBUF+2.0
+        ST(BU,64), TLBUF+3.0
+        LI(BU,24), 0
+        ST(BU,24), TLLEN
+        ST(BU,24), TLNO
+TLG1    SV, $3, MTMP
+        L(BU,8), MTMP+.16
+        ST(BU,8), CHXT+.13
+        LV, $9, CHXT
+        L(BU,8), CHVAL($9)
+        KI(BU,8), 36
+        BZAL, TLG3
+        L(BU,24), TLLEN
+        KI(BU,24), 32
+        BZAL, TLG2
+        ST(BU,21), MITX
+        LV, $9, MITX
+        L(BU,8), MTMP+.16
+        ST(BU,8), TLBUF($9)
+        M+1(BU,24), TLLEN
+TLG2    SIC, GETCHZ
+        B, GETCHA
+        B, TLG1
+TLG3    L(BU,24), TLLEN
+        KI(BU,24), 0
+        BAE, TLG9
+        KI(BU,24), 4
+        BZAL, TLG4
+        LI(BU,24), 4
+TLG4    ST(BU,21), TLALX
+        M+1(BU,24), TLCNT
+        L(BU,24), TLCNT
+        KI(BU,24), 255
+        BAH, TLGFL
+        ST(BU,25), TLFUN
+        LV, $8, TLALX
+        LVI, $15, $+1.0
+        B, ADDORD
+        , TAILCB
+        , TLBUF
+        , 0($8)
+        , TLFUN
+        , .25
+        B, TLG5
+        B, TLGFL
+        L(BU,24), TLCNT
+        ST(BU,24), TLNO
+        B, TLG9
+TLG5    M-1(BU,24), TLCNT
+        LV, $9, TAILCB
+        L(BU,25), 0($9)
+        ST(BU,24), TLNO
+TLG9    LV, $9, TLGLK
+        B, 0($9)
+TLGFL   LI(BU,24), 21
+        B, ERROR
+!
+! CPLTAL, CPLTSY's Boxes 14-31 (charts BE, BF pp.72-73, text pp.74-75): the
+! levels in effect copied (Box 14), a tail written on the symbol for each $
+! ("Any tail specified with a programmer symbol overrules any existing tail
+! on the same level"; the first $ is level 1, the next 2), then the asterisk
+! and the levels appended to the symbol (Box 31).  A $ with no characters
+! zeros its level (Box 24), message 59 NULL TAIL (Box 23 draws an ERROR
+! MESSAGE; the host gives none: pinned).  CHOSEN: any character but an
+! alphameric or $ ends the tail with no message (Box 21 draws one for a
+! character that is not a "terminating" one, but A$T+1 is legal).  83
+! SYMBOL TOO LONG FOR SPECIFIED TAIL when the symbol and its tails pass 128:
+! none is appended (p.75: "none, some, or all of the tails in effect can be
+! indicated": CHOSEN, none).
+CPLTAL  L(BU,64), TLSTR
+        ST(BU,64), CPTL
+        L(BU,64), TLSTR+1.0
+        ST(BU,64), CPTL+1.0
+        LI(BU,24), 1
+        ST(BU,24), CPTLV
+CPT15   SV, $3, GFC
+        L(BU,8), GFC+.16
+        KI(BU,8), (8)53
+        BZAE, CPT30
+        SIC, GETCHZ
+        B, GETCHA
+        SIC, TLGLK
+        B, TLGET
+        L(BU,24), TLNO
+        KI(BU,24), 0
+        BZAE, CPT27
+        SIC, $15
+        B, ERR
+        , ERRTAB+59.0
+CPT27   L(BU,24), CPTLV
+        KI(BU,24), 10
+        BAH, CPT15
+        ST(BU,21), MITX
+        LV, $9, MITX
+        L(BU,24), TLNO
+        ST(BU,8), CPTL($9)
+        M+1(BU,24), CPTLV
+        B, CPT15
+CPT30   LVI, $9, CPTL
+        SV, $9, TLPA
+        SIC, TLSLK
+        B, TLSCN
+        L(BU,24), TLN
+        KI(BU,24), 0
+        BAE, CPT39
+        +(BU,24), CPONE
+        ST(BU,24), CPTN
+        +(BU,8), CPLEN
+        KI(BU,24), 128
+        BZAH, CPT31
+        SIC, $15
+        B, ERR
+        , ERRTAB+83.0
+        B, CPT39
+CPT31   ST(BU,8), CPLEN
+        LV, $9, BSYMBX
+        LVI, $8, CPTL
+CPT32   L(BU,8)(V+I), .8($8)
+        ST(BU,8)(V+I), .8($9)
+        M-1(BU,24), CPTN
+        L(BU,24), CPTN
+        KI(BU,24), 0
+        BZAE, CPT32
+        SV, $9, BSYMBX
+CPT39   B, CPS9
+!
+!
+! GFERR: a syntax error in GETFLD or its CPLTNM and CPLTSY (p.83: "If the
+! combination of datums is specified in an illegal manner, GETFLD encodes a
+! null coded expression which will be evaluated later as zero for the
+! field"), the number + 100 in the accumulator.  CHOSEN: the rest of the
+! statement is passed over, $3 left at its semicolon, as p.85 has it for a
+! g.p. that is not allowed (Boxes 36, 45, 50); a field after the error is
+! not looked for.  In GETFGP (MQDD's g.p.) the null is the "no g.p." 0.
+! Outside GETFLD (MQDEMB's CPLTNM) the number is still a halt.
+GFERR   ST(BU,24), GFERN
+        L(BU,1), GFACT
+        KI(BU,1), 1
+        BAE, GFER1
+        L(BU,24), GFERN
+        B, ERROR
+GFER1   L(BU,24), GFERN
+        -(BU,24), K100
+        ST(BU,24), ERRN
+        SIC, ERRLK
+        B, ERRPUT
+GFER2   SV, $3, GFC
+        L(BU,8), GFC+.16
+        KI(BU,8), (8)35
+        BAE, GFER3
+        L(BU,1), FEOF
+        KI(BU,1), 1
+        BAE, GFER3
+        SIC, GETCHZ
+        B, GETCHA
+        B, GFER2
+GFER3   LV, $2, GFBEG
+        L(BU,1), GFINF
+        KI(BU,1), 1
+        BAE, GFER4
+        LI(BU,6), (8)74
+        ST(BU,6)(V+I), .6($2)
+        B, GFXA
+GFER4   LI(BU,1), 0
+        ST(BU,1)(V+I), .1($2)
+        B, GFXA
+! GFNGP: a g.p. on a field that does not allow one (Gfnogp): 108 GP IS NOT
+! ALLOWED, the rest of the statement passed over (p.85), the expression as
+! it stands without the g.p.
+GFNGP   LI(BU,24), 108
+        ST(BU,24), ERRN
+        SIC, ERRLK
+        B, ERRPUT
+GFNG1   SV, $3, GFC
+        L(BU,8), GFC+.16
+        KI(BU,8), (8)35
+        BAE, GFEND
+        L(BU,1), FEOF
+        KI(BU,1), 1
+        BAE, GFEND
+        SIC, GETCHZ
+        B, GETCHA
+        B, GFNG1
+!
+! ======== STEP 4e: PASS1, Boxes 42-44 and 57-62 (charts AC p.16, AD p.17;
+! ======== pp.24-26; INTOUT chart IO p.89, pp.90-91; read in the ink
+! ======== 2026-12-24) =====================================================
+! PASS1: a whole Pass 1.  SIC,P1LK; B,PASS1, once these are set (as STINIT):
+! ISYMBA, ISYMLM, IVLEA the symbol table's areas; IUFWA, IUFLM the first bit
+! of the unit buffer (a full word) and the first after it; COMREC and the
+! input block.  MAIN (Boxes 2-54) makes a unit; the loop here gives it its
+! print image and writes it.  CHOSEN: Boxes 42-44 stand here, after MAIN's
+! 45-53, which they do not touch.
+PASS1   SIC, IOILK
+        B, IOINI
+        SIC, XINLK
+        B, XINPUT
+        SIC, STLK
+        B, STINIT
+        LI(BU,1), 1
+        ST(BU,1), FPASS1
+        LI(BU,1), 0
+        ST(BU,1), FPASS2
+        ST(BU,1), FIOD
+        LI(BU,24), 0
+        ST(BU,24), UNITC
+        ST(BU,24), MREFN
+        LV, $9, IUFWA
+        SV, $9, IBUFFW
+        LV, $9, IUFLM
+        SV, $9, IBUFLM
+        BZB, DKUNS, P1LOOP
+! the three buffers' end
+        LV, $9, IUFWA
+        V+, $9, IBSWD
+        V+, $9, IBSWD
+        V+, $9, IBSWD
+        KV, $9, IUFLM
+        BXH, P1FUL
+        SV, $9, IBUFLM
+P1LOOP  L(BU,24), IBUFFW
+        ST(BU,24), ICWA
+        SIC, MAINLK
+        B, MAIN
+        L(BU,24), MSTAT
+        KI(BU,24), 1
+        BAE, P1EOF
+! Box 42 (p.25): the length of the statement GETCHA built up in Bsyst: "The
+! blanks following the last non-blank character in the statement field do
+! not go into the statement buffer.  Furthermore, MAIN adjusts the symbolic
+! statement to eliminate the semicolon".  A card mark (GCMARK) at the end
+! goes as a blank does; one semicolon, and the blanks before it.
+        L(BU,24), BSYSTX
+        ST(BU,24), P1SP
+        LI(BU,1), 0
+        ST(BU,1), P1SEM
+P1S2    L(BU,24), P1SP
+        K(BU,24), KBSYST
+        BZAH, P1S4
+        -(BU,24), MQP8B
+        ST(BU,24), P1SQ
+        LV, $9, P1SQ
+        L(BU,8), 0($9)
+        KI(BU,8), (8)20
+        BAE, P1S3
+        KI(BU,8), (8)77
+        BAE, P1S3
+        KI(BU,8), (8)35
+        BZAE, P1S4
+        L(BU,1), P1SEM
+        KI(BU,1), 1
+        BAE, P1S4
+        LI(BU,1), 1
+        ST(BU,1), P1SEM
+P1S3    L(BU,24), P1SQ
+        ST(BU,24), P1SP
+        B, P1S2
+P1S4    L(BU,24), P1SP
+        -(BU,24), KBSYST
+        ST(BU,24), P1SLN
+        L(BU,21), P1SLN
+        ST(BU,25), 2.32($6)
+! Box 44 MEDC: ZILCFD, the coded fields' bits (dds expressions among them),
+! before the rounding
+        SV, $6, MTMP2
+        L(BU,24), IBUFFW
+        -(BU,24), MTMP2
+        -(BU,24), MS512
+        ST(BU,25), 2.0($6)
+! the unit must fit: CHOSEN, with one buffer, halt 18 (179's XERR "THE SIZE
+! OF THE INSTRUCTION IS TOO LARGE" is INTOUT's)
+        L(BU,24), IBUFFW
+        +(BU,24), P1SLN
+        +(BU,24), MS128
+        K(BU,24), IBUFLM
+        BAH, P1FUL
+! Box 43: "Ibuffw, is rounded to a full word location so that the symbolic
+! statement will go into the unit at a full word location"; the bits passed
+! over, and those after the image, are zeroed (CHOSEN)
+        SIC, P1RLK
+        B, P1RND
+        L(BU,24), KBSYST
+        ST(BU,24), MSMF
+        L(BU,24), IBUFFW
+        ST(BU,24), MSMT
+        L(BU,24), P1SLN
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), IBUFFW
+        +(BU,24), P1SLN
+        ST(BU,24), IBUFFW
+        SIC, P1RLK
+        B, P1RND
+! p.20: the card ID (columns 73-80) of the card the instruction started on
+        L(BU,64), MCDID
+        ST(BU,64), 4.0($6)
+! Boxes 57-59
+        SIC, INTOUZ
+        B, INTOUT
+        M+1(BU,24), UNITC
+        L(BU,1), FENDOP
+        KI(BU,1), 1
+        BZAE, P1LOOP
+        B, P1END
+! the input ended with no END: CHOSEN (the host's no_end), the file ends
+! here, the unit MAIN had begun dropped
+P1EOF   L(BU,24), ICWA
+        ST(BU,24), IBUFFW
+! Box 60 (p.26): "INTOUT terminates the file of units with an index word of
+! particular format.  This end-of-file indication enables INTIN to know when
+! the last unit has been processed": CHOSEN, a control word of its own, bit
+! 26 on (Fig. 15's "Last Control Word In File"), the rest zero, where the
+! last unit's refill points
+P1END   LV, $9, IBUFFW
+        LI(BU,64), 0
+        ST(BU,64), 0($9)
+        LI(BU,1), 1
+        ST(BU,1), .26($9)
+        BZB, DKUNS, P1DOLR
+        SIC, IOWLK
+        B, IOWR2
+P1DOLR  SYN, $
+! Box 61 (p.24): "MAIN enters the $ symbol into the symbol table after all
+! the units have been processed ... $00, with the function portion ...
+! containing a SYN-like coded expression made up of two datums, one for the
+! symbolic portion and one for the absolute portion of the current Pass 2
+! setting of the running location counter", which "Pass 2 OR's into the
+! fields": so both are zero here.  The argument is Fig. 21's 11111111 and
+! n = 0.  CHOSEN: ADDORD, not ADDUNO: 2**8-1 is above every A8 character, so
+! the entry goes last either way, and ADDUNO would mark the table unordered
+! (p.49).  ZKIND 3; the vle's ID is Y (Fig. 22, "internal STRAP II symbol").
+! P1DOL is GETFLD's coding of $ (GFDOL) with its symbol zero, 88 bits.
+        SIC, MSZLK
+        B, MSYZER
+        LI(BU,2), 3
+        ST(BU,2), MSYTE+.41
+        LVI, $9, P1DOL
+        SV, $9, MSMF
+        LVI, $9, MSYTE
+        SV, $9, MSMT
+        L(BU,24), MSMT
+        +(BU,24), MSYFL
+        ST(BU,24), MSMT
+        L(BU,24), MSYFL
+        ST(BU,24), MSYOE
+        L(BU,24), P1DLN
+        ST(BU,24), MSMN
+        SIC, MSMLK
+        B, MSMOV
+        L(BU,24), MSYFL
+        +(BU,24), P1DLN
+        ST(BU,24), MSYFL
+        L(BU,64), P1DAR
+        ST(BU,64), MSYARG
+        L(BU,24), MS64
+        ST(BU,24), MSYALX
+        SIC, MSALK
+        B, MSADDX
+        L(BU,24), MSYFA
+        -(BU,24), K18B
+        ST(BU,24), MTMP2
+        LV, $9, MTMP2
+        LI(BU,6), (8)30
+        ST(BU,6), 0($9)
+! Box 62 ZZXY: Fpass1 off, Fpass2 on; the overlay (MCP) and the console
+! display are not written
+        LI(BU,1), 0
+        ST(BU,1), FPASS1
+        LI(BU,1), 1
+        ST(BU,1), FPASS2
+        LV, $9, P1LK
+        B, 0($9)
+P1FUL   LI(BU,24), 18
+        B, ERROR
+! P1RND: IBUFFW up to a full word, the bits passed over zeroed
+P1RND   LV, $9, IBUFFW
+        LI(BU,64), 0
+        ST(BU,64), 0($9)
+        L(BU,24), IBUFFW
+        +(BU,24), K63B
+        ST(BU,24), IBUFFW
+        LI(BU,6), 0
+        ST(BU,6), IBUFFW+.18
+        LV, $9, P1RLK
+        B, 0($9)
+!
+! INTOUT (chart IO p.89, pp.90-91): SIC,Intouz; B,INTOUT, Ibuffw the next
+! full word.  Box 1: the control word (Fig. 15): the words in the unit
+! (Ibuffw less Icwa), the next control word's address (Ibuffw), and the next
+! word's address, the format's start.  The step of Ibuffw by one is MAIN's
+! Box 2's (it takes $6 from Ibuffw as it stands).
+! With DKUNS on, the file is on the disk: three buffers, A, B and C, one after
+! another from IUFWA, "each being written on the disk as it is filled", and a
+! unit has the same place in core each time it is read (p.12), so an address
+! within it holds.  Boxes 2 and 11-14: Ibuffw past the buffer's end: bit 25 on
+! in this control word, "last control word in buffer", and the buffer written;
+! the end of a unit that goes on into the next buffer goes with that one.
+! CHOSEN: Box 4 wants IBROOM words left in C, where IBM's wants ten and has
+! IOFULL move a unit that then runs out: a unit never has to be moved.  With
+! less, the next control word is A's first (Boxes 8-10).  CHOSEN: each
+! operation is complete before the next step, so there is no Intcnt (Boxes 3,
+! 5-7).  A unit longer than a buffer halts 18, as does one past C's end
+! (P1FUL).
+INTOUT  LV, $9, ICWA
+        LI(BU,64), 0
+        ST(BU,64), 0($9)
+        L(BU,24), IBUFFW
+        -(BU,24), ICWA
+        ST(BU,24), P1SQ
+        L(BU,18), P1SQ
+        ST(BU,18), .28($9)
+        L(BU,18), IBUFFW
+        ST(BU,18), .46($9)
+        L(BU,18), ICWA
+        +(BU,18), MIONE
+        ST(BU,18), 0($9)
+        BZB, DKUNS, IOEX
+        L(BU,24), P1SQ
+        K(BU,24), IBSWD
+        BAH, P1FUL
+        L(BU,24), IBSLN
+        KI(BU,24), 2
+        BAE, IO4
+        L(BU,24), IBSL
+        +(BU,24), IBSWD
+        ST(BU,24), IOT
+        L(BU,24), IBUFFW
+        K(BU,24), IOT
+        BAL, IOEX
+        SIC, IOWLK
+        B, IOWRT
+        L(BU,24), IOT
+        ST(BU,24), IBSL
+        M+1(BU,24), IBSLN
+        L(BU,24), IBSLN
+        KI(BU,24), 2
+        BZAE, IOEX
+IO4     L(BU,24), IBUFLM
+        -(BU,24), IBUFFW
+        KI(BU,24), 0
+        BAL, IO8
+        K(BU,24), IBROOM
+        BZAL, IOEX
+IO8     LV, $9, ICWA
+        L(BU,18), IUFWA
+        ST(BU,18), .46($9)
+        SIC, IOWLK
+        B, IOWRT
+        L(BU,24), IUFWA
+        ST(BU,24), IBUFFW
+        ST(BU,24), IBSL
+        LI(BU,24), 0
+        ST(BU,24), IBSLN
+IOEX    LV, $9, INTOUZ
+        B, 0($9)
+! IOWRT: the last control word flagged (Box 11), and the buffer at IBSL
+! written.  Fig. 2 p.11: the unit files go from their first arc toward arc
+! zero; CHOSEN, a buffer at a time, its own arcs upward.
+IOWRT   LV, $9, ICWA
+        LI(BU,1), 1
+        ST(BU,1), .25($9)
+IOWR2   L(BU,64), IBSCW
+        ST(BU,64), DKCW
+        L(BU,18), IBSL
+        ST(BU,18), DKCW
+        L(BU,18), IFWA
+        ST(BU,18), DKARC
+        -(BU,18), IBSAR
+        ST(BU,18), IFWA
+        M+1(BU,24), IBNB
+        SIC, DKLK
+        B, DKWR
+        LV, $8, IOWLK
+        B, 0($8)
+! IOINI: where the files are, from COMREC (pp.9-10)
+IOINI   LI(BU,64), 0
+        ST(BU,64), DKUNS
+        ST(BU,64), XIDSK
+        ST(BU,64), XILST
+        ST(BU,64), IBNB
+        ST(BU,64), IBSLN
+        L(BU,4), COMREC+8.28
+        KI(BU,4), 11
+        BZAE, IOI1
+        LI(BU,1), 1
+        ST(BU,1), XIDSK
+        L(BU,18), COMREC+8.0
+        ST(BU,18), XIARC
+        LI(BU,64), 0
+        ST(BU,64), INX
+IOI1    L(BU,18), COMREC+11.0
+        ST(BU,18), IFWA
+        KI(BU,18), 0
+        BAE, IOI9
+        LI(BU,1), 1
+        ST(BU,1), DKUNS
+        L(BU,9), IBSAR+.9
+        ST(BU,9), IBSWD
+        ST(BU,9), IBSCW+.28
+        L(BU,24), IUFWA
+        ST(BU,24), IBSL
+IOI9    LV, $8, IOILK
+        B, 0($8)
 ! MAIN's cells.  BOP is p.21's Bop, eight A8 characters.  QCOP is a
 ! question character block (p.20: "a 256-bit question block in which the
 ! bit(s) corresponding to the character(s) indicated have been permanently
@@ -6822,9 +10502,157 @@ MEXT    DD(BU,64), (16)3517131010101010
 KBOP2   XW, BOP2+.8, 0, 0
 BOP2    DD(BU,64), 0
 IBUFLM  DD(BU,64), 0
-MMSG    DD(BU,64), 0
-! MMSG2: messages 64-127, bit n-64 (step 4d-ii: MQDALF's 84 and 125, p.177-178)
-MMSG2   DD(BU,64), 0
+K100    DD(BU,64), (16)0000640000000000
+! chart AE's routes' cells
+MLKLK   DD(BU,64), 0
+MILLK   DD(BU,64), 0
+MKPRNO  DD(BU,64), (16)2729252629101010
+MKDRZ   DD(BU,64), (16)3429191010101010
+MKLVI   DD(BU,64), (16)2315391010101010
+FENDOP  DD(BU,64), 0
+MNOGP   DD(BU,64), 0
+FEXT2   DD(BU,64), 0
+FPDDS   DD(BU,64), 0
+! MIBA's and MBSPEC's: the original op, the temporary, the search argument,
+! the skeleton's bits 29-31, a hit and its number; Llbts (p.93), the test
+! word's address, the character's rank, a help used
+MIBB    DD(BU,64), 0
+MIBT    DD(BU,64), 0
+MIARG   DD(BU,64), 0
+MIBTS   DD(BU,64), 0
+MIHIT   DD(BU,64), 0
+MINUM   DD(BU,64), 0
+MITX    DD(BU,64), 0
+MISLK   DD(BU,64), 0
+LLBTS   DD(BU,64), 0
+MBTW    DD(BU,64), 0
+MBI     DD(BU,64), 0
+MBHLP   DD(BU,64), 0
+MBS2W   DD(BU,64), 0
+! the illegal op's unit: SIC,$15; BE,0, and its op index (kind 0, 64 bits
+! long, half word alignment, no fields)
+MILWD   DD(BU,64), (16)0007C08000000000
+MILIX   DD(BU,64), (16)0000000000010100
+! MDIMRF's (chart DD): Mdimrx; LPFLGA, LPFLGB; the information's place, the
+! count, an expression's start; the vle's; MDNAM on: a D vle made for this
+! block's name (Box 49 puts its location in Msyte); MDPRE a precoded 1
+MDIMRX  XW, 0, 0, 0
+MDIMRZ  DD(BU,64), 0
+LPFLGA  DD(BU,64), 0
+LPFLGB  DD(BU,64), 0
+MDLOC   DD(BU,64), 0
+MDCNT   DD(BU,64), 0
+MDEXP   DD(BU,64), 0
+MDBCF   DD(BU,64), 0
+MDVLE   DD(BU,64), 0
+MDLEN   DD(BU,64), 0
+MDNAM   DD(BU,64), 0
+MDPRE   DD(BU,64), 0
+MD20B   DD(BU,64), (16)0000140000000000
+MD6B    DD(BU,64), (16)0000060000000000
+MDONE   DD(BU,64), (16)8C00000200000000
+MDBUF   DRZ(BU,64), 80
+! MPUNID, MQP, MQM, MQLINK, MDUP, MIOD
+MPUBF   DD(BU,64), 0
+MPUN    DD(BU,64), 0
+MQP8B   DD(BU,64), (16)0000080000000000
+MQP800  DD(BU,64), (16)0004100000000000
+MQMAT   DD(BU,64), 0
+MQM320  DD(BU,64), (16)0001400000000000
+MQMIB   DD(BU,64), 0
+MQMC    DD(BU,64), 0
+MLNKC   DD(BU,64), (16)8C00001E11019580
+        DD(BU,64), (16)0030000003000001
+        DD(BU,64), (16)1C290C8800000000
+MDUN    DD(BU,64), 0
+MIOBX   DD(BU,64), 0
+MREFN   DD(BU,64), 0
+MIOEX   DD(BU,64), (16)8C00000070400000
+MIO44   DD(BU,64), (16)00002C0000000000
+MIONE   DD(BU,64), (16)0000400000000000
+MSZLK   DD(BU,64), 0
+! TAILOR's (p.125) and CPLTSY's copy; the tail table's control block (Fig. 8;
+! ID T, EL 64, AL 32, ADDL 25; STINIT sets FW and LW) and its area (CHOSEN:
+! 255 entries)
+TLSTR   DD(BU,64), (16)2C00000000000000
+        DD(BU,64), 0
+TLUSE   DD(BU,64), 0
+TLCNT   DD(BU,64), 0
+TLLEV   DD(BU,64), 0
+TLNO    DD(BU,64), 0
+TLN     DD(BU,64), 0
+TLPA    DD(BU,64), 0
+TLNOK   DD(BU,64), 0
+TLLEN   DD(BU,64), 0
+TLALX   DD(BU,64), 0
+TLFUN   DD(BU,64), 0
+TLBUF   DRZ(BU,64), 4
+TLNLK   DD(BU,64), 0
+TLGLK   DD(BU,64), 0
+TLSLK   DD(BU,64), 0
+CPTL    DD(BU,64), 0
+        DD(BU,64), 0
+CPTLV   DD(BU,64), 0
+CPTN    DD(BU,64), 0
+CPONE   DD(BU,64), (16)0000010000000000
+TAILCB  DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), (16)0000002600000000
+        DD(BU,64), (16)0040002000190000
+TAILT   DRZ(BU,64), 256
+! PASS1's: the areas its caller gives; Icwa the current unit's control word;
+! the card ID; the image's end, a place in it, its length; p.26's Fpass1 and
+! Fpass2; $00's coded expression and argument
+P1LK    DD(BU,64), 0
+P1RLK   DD(BU,64), 0
+INTOUZ  DD(BU,64), 0
+IUFWA   DD(BU,64), 0
+IUFLM   DD(BU,64), 0
+ICWA    DD(BU,64), 0
+MCDID   DD(BU,64), 0
+P1SP    DD(BU,64), 0
+P1SQ    DD(BU,64), 0
+P1SLN   DD(BU,64), 0
+P1SEM   DD(BU,64), 0
+FPASS1  DD(BU,64), 0
+FPASS2  DD(BU,64), 0
+K63B    DD(BU,64), (16)00003F0000000000
+MS128   DD(BU,64), (16)0000800000000000
+P1DLN   DD(BU,64), (16)0000580000000000
+P1DAR   DD(BU,64), (16)FF00000000000000
+P1DOL   DD(BU,64), (16)880C000001800000
+        DD(BU,64), (16)0E14840000000000
+KBSYST  XW, BSYST, 0, 0
+K18B    DD(BU,64), (16)0000120000000000
+KMSNAM  XW, MSNAM, 0, 0
+! XINPUT's duplicating mode (p.27, MDUP): Xsp3 on, stacking; XREPM on,
+! giving from the stack; Xrepl n, Xrep2 d; the cards still to stack and the
+! place; the cards of this round (an index word); the stack, 50 cards (CHOSEN)
+XSP3    DD(BU,64), 0
+XREPM   DD(BU,64), 0
+XREPL   DD(BU,64), 0
+XREP2   DD(BU,64), 0
+XSTKN   DD(BU,64), 0
+XSTKP   DD(BU,64), 0
+XRPX    XW, 0, 0, 0
+XREPLX  DD(BU,64), 0
+XICLK   DD(BU,64), 0
+XCDA    DD(BU,64), 0
+XDUPB   DRZ(BU,64), 500
+! GETCHA's Bsyst (p.79 item 4): the statement field's characters, the next
+! place, the end, "full" noted; GCAPC's link
+BSYSTX  XW, BSYST, 0, 0
+BSYSTE  XW, BSYST+512.0, 0, 0
+BSYFUL  DD(BU,64), 0
+GCALK   DD(BU,64), 0
+GFBEG   DD(BU,64), 0
+GFACT   DD(BU,64), 0
+GFINF   DD(BU,64), 0
+GFNOGP  DD(BU,64), 0
+GFERN   DD(BU,64), 0
+BSYST   DRZ(BU,64), 520
+KM8     XW, -.8, 0, 0
+TLSTR0  DD(BU,64), (16)2C00000000000000
 ! MQDD's and MQDALF's cells (step 4d-ii): the characters' count, the D
 ! field's first bit, the width of a byte, the table index
 MQACN   DD(BU,64), 0
@@ -7057,7 +10885,6 @@ MTMP2   DD(BU,64), 0
 MSKEL   DD(BU,64), 0
 ! Boxes 27-39's cells: MFIELD MAIN's field counter (p.24), MFLIM its
 ! maximum, FIOD the Fiod switch (p.23).
-MFIELD  DD(BU,64), 0
 MFLIM   DD(BU,64), 0
 MLIMLK  DD(BU,64), 0
 FIOD    DD(BU,64), 0
@@ -7076,6 +10903,11 @@ FNOSYM  DD(BU,64), (16)8000000000000000
 MSFLL   DD(BU,64), 0
 MSBSL   DD(BU,64), 0
 MJXL    DD(BU,64), 0
+MJBIT   DD(BU,64), 0
+MJVLK   DD(BU,64), 0
+MJBLK   DD(BU,64), 0
+MJV10   DD(BU,64), 0
+MJV11   DD(BU,64), 0
 MJ14    DD(BU,64), (16)00000E0000000000
 MS512   DD(BU,64), (16)0002000000000000
 MSYFL   DD(BU,64), 0
@@ -7097,6 +10929,10 @@ MQS35   DD(BU,64), (16)0000230000000000
 ! MULTI's legal case (MULTB, MSVEQ): MSVE Box 13's answer, MSVLK its link,
 ! MSCA and MSCB the old and new expressions, MSRL the name's rest in bits
 MSVE    DD(BU,64), 0
+MSVS0   DD(BU,64), 0
+MSVS1   DD(BU,64), 0
+MSVA0   DD(BU,64), 0
+MSVV0   DD(BU,64), 0
 MSVLK   DD(BU,64), 0
 MSCA    DD(BU,64), 0
 MSCB    DD(BU,64), 0
@@ -7119,10 +10955,6 @@ ISYMBA  DD(BU,64), 0
 ISYMLM  DD(BU,64), 0
 IVLEA   DD(BU,64), 0
 SYMDLM  DD(BU,64), 0
-SYMCB   DD(BU,64), 0
-        DD(BU,64), 0
-        DD(BU,64), (16)0000602400000000
-        DD(BU,64), (16)0060004000190000
 MFDTAB  DD(BU,64), (16)1716101010101010   ! XW
         DD(BU,64), (16)8000000000001408
         DD(BU,64), (16)1536101010101010   ! VF
@@ -7136,9 +10968,88 @@ MFDTAB  DD(BU,64), (16)1716101010101010   ! XW
         DD(BU,64), (16)3925342422101010   ! INDMK
         DD(BU,64), 0
         DD(BU,64), 0
-MSNAM   DRZ(BU,64), 8
+MSNAM   DRZ(BU,64), 10
 MSYARG  DRZ(BU,64), 16
 MSYTE   DRZ(BU,64), 40
+! BITCB: the table of the 7030's indicators for MIBA (p.95: "one entry with
+! the mnemonic for the indicator and its associated indicator number"; Fig.
+! 21 p.190: the delete and vle bits, 32 bits of mnemonic, 6 of number).
+! CHOSEN: 64-bit entries, the mnemonic in A8 blank-filled, sorted; the names
+! are the host's (strap_asm.INDICATOR_BITS).  Its control block (Fig. 8) is
+! static, so the origin is fixed.  MIBIX is the op index of a branch on
+! indicator (the host's entry for one).  Generated, 2026-12-24;
+! check_strap2_7030_main12.py regenerates and compares.
+        SLC, (8)77570.0
+BITCB   DD(BU,64), 0
+        DD(BU,64), 0
+        DD(BU,64), (16)1FE000001FEFC000
+        DD(BU,64), (16)0040002000060040
+MIBIX   DD(BU,64), (16)2108400000008100
+        DRZ(BU,64), 3
+BITAB   DD(BU,64), (16)04C4840404000000   ! TS 4
+        DD(BU,64), (16)04CD840423000000   ! TF 35
+        DD(BU,64), (16)05048C4411000000   ! USA 17
+        DD(BU,64), (16)050884040A000000   ! UK 10
+        DD(BU,64), (16)05094A4847000000   ! UNRJ 7
+        DD(BU,64), (16)050D840424000000   ! UF 36
+        DD(BU,64), (16)054D840425000000   ! VF 37
+        DD(BU,64), (16)05C5464432000000   ! XVZ 50
+        DD(BU,64), (16)05C548C671000000   ! XVLZ 49
+        DD(BU,64), (16)05C54DC673000000   ! XVGZ 51
+        DD(BU,64), (16)05C8C40434000000   ! XL 52
+        DD(BU,64), (16)05C9C50420000000   ! XPU 32
+        DD(BU,64), (16)05C9C8C41F000000   ! XPL 31
+        DD(BU,64), (16)05C9C9841D000000   ! XPO 29
+        DD(BU,64), (16)05C9CD89DC000000   ! XPFP 28
+        DD(BU,64), (16)05C9CE041E000000   ! XPH 30
+        DD(BU,64), (16)05CCC64430000000   ! XCZ 48
+        DD(BU,64), (16)05CD440435000000   ! XE 53
+        DD(BU,64), (16)05CD840426000000   ! XF 38
+        DD(BU,64), (16)05CE040436000000   ! XH 54
+        DD(BU,64), (16)0649040421000000   ! ZM 33
+        DD(BU,64), (16)064D040418000000   ! ZD 24
+        DD(BU,64), (16)08C484041A000000   ! LS 26
+        DD(BU,64), (16)08CCC40416000000   ! LC 22
+        DD(BU,64), (16)0908840400000000   ! MK 0
+        DD(BU,64), (16)090989C437000000   ! MOP 55
+        DD(BU,64), (16)094904043F000000   ! NM 63
+        DD(BU,64), (16)0989C4040F000000   ! OP 15
+        DD(BU,64), (16)09C48E041B000000   ! PSH 27
+        DD(BU,64), (16)09CD840417000000   ! PF 23
+        DD(BU,64), (16)09CDC0442A000000   ! PG1 42
+        DD(BU,64), (16)09CDC0842B000000   ! PG2 43
+        DD(BU,64), (16)09CDC0C42C000000   ! PG3 44
+        DD(BU,64), (16)09CDC1042D000000   ! PG4 45
+        DD(BU,64), (16)09CDC1442E000000   ! PG5 46
+        DD(BU,64), (16)09CDC1842F000000   ! PG6 47
+        DD(BU,64), (16)09CDC28429000000   ! PG0 41
+        DD(BU,64), (16)0A45040422000000   ! RU 34
+        DD(BU,64), (16)0A46440439000000   ! RZ 57
+        DD(BU,64), (16)0A48C64438000000   ! RLZ 56
+        DD(BU,64), (16)0A4944043B000000   ! RN 59
+        DD(BU,64), (16)0A4DC6443A000000   ! RGZ 58
+        DD(BU,64), (16)0C48C4043C000000   ! AL 60
+        DD(BU,64), (16)0C4D040410000000   ! AD 16
+        DD(BU,64), (16)0C4D44043D000000   ! AE 61
+        DD(BU,64), (16)0C4E04043E000000   ! AH 62
+        DD(BU,64), (16)0C84CA4427000000   ! BTR 39
+        DD(BU,64), (16)0CC484040D000000   ! CS 13
+        DD(BU,64), (16)0CC9C50405000000   ! CPU 5
+        DD(BU,64), (16)0CC9C50485000000   ! CPUS 5
+        DD(BU,64), (16)0CCC884408000000   ! CBJ 8
+        DD(BU,64), (16)0D04840413000000   ! DS 19
+        DD(BU,64), (16)0D04CA4428000000   ! DTR 40
+        DD(BU,64), (16)0D0D840414000000   ! DF 20
+        DD(BU,64), (16)0D45CD4412000000   ! EXE 18
+        DD(BU,64), (16)0D48840403000000   ! EK 3
+        DD(BU,64), (16)0D48884406000000   ! EKJ 6
+        DD(BU,64), (16)0D4989C40C000000   ! EOP 12
+        DD(BU,64), (16)0D49CDC889000000   ! EPGK 9
+        DD(BU,64), (16)0D4D44040B000000   ! EE 11
+        DD(BU,64), (16)0E48440402000000   ! IJ 2
+        DD(BU,64), (16)0E48840401000000   ! IK 1
+        DD(BU,64), (16)0E4A440419000000   ! IR 25
+        DD(BU,64), (16)0E4D840415000000   ! IF 21
 ! >>> OPTAB: generated, do not edit (strap/strap2/optab7030.py) <<<
 ! The 7030 STRAP II's operation tables (C22-6729 Figs. 23, 24 p.192;
 ! p.22's op index; Fig. 11 p.67's control blocks), GENERATED by

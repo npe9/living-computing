@@ -54,7 +54,8 @@ ALSO CHECKED: synthetic cases the output does not reach (CARRY: a value
 that rounds up to the next power of ten under E, F and I; negative I;
 A10; a group repeat and the rescan from the last top-level group; "/"),
 each against the string the conventions above give; three errors that
-must fail loud through FLIBER (P scale factor, a field too narrow, an
+must fail loud through FLIBER ("P5", which has no list
+field once P is read as a zero scale factor, 2026-12-24; a field too narrow; an
 exponent past 99) and leave IOCS usable; $0-$14 unchanged across all
 the calls.
 

@@ -1978,6 +1978,9 @@ fn merge(m: &mut Machine, pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     m.put(rec + 2, w(FPREC, m.shoen))?;
     m.put(rec + 3, w(MOD, md))?;
     m.put(rec + 4, w(INT, a - md))?;
+    if m.deadlocks {
+        m.merger_known.push(rec);    // row 15: a batch-GC candidate (gc.rs lost_goals)
+    }
     let c = m.alloc(1)?;
     m.put(c, w(MGHOK, rec))?;
     m.set_reg(y, w(REF, c));

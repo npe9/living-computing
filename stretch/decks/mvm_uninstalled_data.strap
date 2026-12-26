@@ -1,0 +1,80 @@
+! AN OPERAND PAST THE END OF STORAGE IS AD AND NO OPERATION, for the
+! instructions that do not ask.  docs/model_vs_manual.md, 9.
+! Reference Manual printed p.21, "When an effective word address is obtained
+! which does not correspond to a core storage location that is physically
+! available in a particular installation, indicator AD, address invalid, is
+! turned on.  An instruction with an invalid data address is executed as a NO
+! OPERATION instruction"; p.52, "an invalid effective bit address in BRANCH ON
+! BIT causes the actuation of indicator AD and the suppression of the
+! instruction, since no bit can be tested to complete its execution".
+! The interruption system is disabled, so AD stays on until it is read (D1-D8)
+! and turned off.  UN is octal 300000, the first word past the 98,304 the model
+! has installed.
+!     D1 A1  LX,$X1,UN     X1 unchanged     D5  R,UN
+!     D2 A2  LV,$X1,UN     X1 unchanged     D6  BB1,UN.0: AD
+!     D3     SX,$X1,UN                      D7 A7  BZB,UN.0: no branch
+!     D4     Z,UN                           D8 A8  TI,1,UN,A8: A8 unchanged
+! FAILS ON THE BLUESPEC MODEL AND ON THE EMULATOR'S DEFAULT (which follows
+! it) AS OF 2026-12-24, passes with the emulator's --manual.  NOT registered
+! in tests/run_tests.sh: it is the acceptance test for the fix.  The command
+! line is in docs/model_vs_manual.md.  Hand-written, not IBM's code; every
+! expected value is worked from the page quoted.
+        SLC, (8)4100.0
+START   BD,  $+.32
+        LX,  $X1, X1I
+        LX,  $X1, UN
+        L(BU,1), $AD
+        ST(BU,64), D1
+        BADZ, $+.32
+        SX,  $X1, A1
+        LV,  $X1, UN
+        L(BU,1), $AD
+        ST(BU,64), D2
+        BADZ, $+.32
+        SX,  $X1, A2
+        SX,  $X1, UN
+        L(BU,1), $AD
+        ST(BU,64), D3
+        BADZ, $+.32
+        Z,   UN
+        L(BU,1), $AD
+        ST(BU,64), D4
+        BADZ, $+.32
+        R,   UN
+        L(BU,1), $AD
+        ST(BU,64), D5
+        BADZ, $+.32
+        BB1, UN.0, $+1.0
+        L(BU,1), $AD
+        ST(BU,64), D6
+        BADZ, $+.32
+        BZB, UN.0, BAD
+        B,   GOOD
+BAD     BB1, A7.63, $+1.0
+GOOD    NOP
+        L(BU,1), $AD
+        ST(BU,64), D7
+        BADZ, $+.32
+        TI,  1, UN, A8
+        L(BU,1), $AD
+        ST(BU,64), D8
+        BADZ, $+.32
+PASS    BEW, $
+        SLC, (8)4200.0
+X1I     XW, (8)1234.0, 5, 6
+        SLC, (8)4300.0
+D1      DD(BU,64,8), 0
+D2      DD(BU,64,8), 0
+D3      DD(BU,64,8), 0
+D4      DD(BU,64,8), 0
+D5      DD(BU,64,8), 0
+D6      DD(BU,64,8), 0
+D7      DD(BU,64,8), 0
+D8      DD(BU,64,8), 0
+A1      DD(BU,64,8), 0
+A2      DD(BU,64,8), 0
+A7      DD(BU,64,8), 0
+A8      DD(BU,64,8), 77
+        SLC, (8)300000.0
+UN      DR(BU,64), (1)
+        END, START

@@ -1,0 +1,95 @@
+! STOP, RETURN from a main program, and the end of the system input: the
+! ways a FORTRAN job ends.  A LIBRARY FRAGMENT: no SLC and no END.  It needs
+! iocs_fmt.strap beside it (FIEOF prints), and the loading deck's FIOPUT and
+! FIOCLS.  Plan and record: docs/reading_notes/fortran_bss_plan.md R3e.
+! Checked by tests/check_fortran_iocs_job.py.
+!
+! RECONSTRUCTION.  What is printed (page images, 2026-12-24):
+!   C22-6751 p.9   STOP "causes an 'Abnormal End-of-Job' return to MCP
+!         ('Normal End-of-Job' return to MCP is accomplished by the RETURN
+!         statement ...)".  p.18: RETURN "should also be used to terminate
+!         normal execution of a main program".
+!   C22-6751 p.23  "GOOD STOPS": the I-O buffers emptied, "the closing-out of
+!         any files on which the last activity was a WRITE", a tape mark on
+!         the system output tape, the equipment released, messages.  Reached
+!         by RETURN in a main program; by "an attempt to read data from the
+!         system input tape, when all data from that source has been
+!         exhausted"; by operator action after PAUSE.  "BAD STOPS": all that
+!         and a memory dump; reached by STOP "in a subprogram at any level",
+!         by "an erroneous, illegal, or undefined I-O operation", by operator
+!         action after PAUSE.
+!   C22-6678-1 p.22  $EOJ (B,$MCP / ,$EOJ) completes the output, writes the
+!         tape mark, unloads and unassigns the units; $ABEOJ does the same
+!         "and in addition, an error dump will be taken".
+! So the tape mark, the release, the messages and the dump are MCP's; what is
+! left to the library is the closing-out, FIOCLS, before either.
+!
+! THE ENTRIES, names CHOSEN; none returns:
+!   FIRET  RETURN in a main program: FIOCLS, $EOJ.
+!   FISTP  STOP: FIOCLS, $ABEOJ.  FLIBER, the library's error exit (R3a item
+!          7), is this one too in a real deck.
+!   FIEOF  iocs_scr.strap's end return (no card left): a line, then FIRET.
+!          BI-CHI's run ends with it: decks/fortran/ad0663887_bichi.output's
+!          last line, " EOF ON $READER" after a double space.  THAT THE LINE
+!          IS IOCS's is an INFERENCE: it is not a FORMAT of the deck, the held
+!          MCP listing and manuals do not have the text, and $READER is the
+!          pseudo-IOD's name (C22-6751 p.27 Fig. 11).
+! The loading deck's FIOCLS: called LVI,$15,$+1.0;B,FIOCLS, returns
+! B,0.0($15).  A deck with no file to close points it at FIONCL.
+!
+! NOT HERE, because they are compiled in line:
+!   PAUSE  B,$MCP / ,$HOLD (C22-6678-1 p.23).  C22-6751 p.9's "temporary halt
+!          ... the contents of the instruction counter are displayed on the
+!          console numerical display" is $HOLD's own effect, "displayed ... in
+!          the right half of the console numeric display"; from a closed
+!          routine the operator would see the routine's address, not the
+!          statement's.  Resuming goes on after it; abandoning is a console
+!          command to MCP.
+!   END    p.10: it "does not affect the flow of control".  No code.
+!   RETURN in a subprogram: B,n.0($15) (R3a).
+
+FIRET   CNOP
+        LVI, $15, $+1.0
+        B, FIOCLS                       !close what was written last
+        B, $MCP
+        , $EOJ                          !the good stop
+FISTP   CNOP
+        LVI, $15, $+1.0
+        B, FIOCLS
+        B, $MCP
+        , $ABEOJ                        !the bad stop, with MCP's dump
+FIEOF   LVI, $1, 0
+FIEOF1  L(BU,64), FIEOL($1)
+        ST(BU,64), IOLINE($1)
+        V+I, $1, 1.0
+        KVI, $1, 17.0
+        BXL, FIEOF1
+        LVI, $1, 0
+        SV, $1, IOUNIT                  !the system printer
+        LI(BU,1), 0
+        ST(BU,1), IODIRF                !a line out, though a READ came here
+        CNOP
+        LVI, $15, $+1.0
+        B, FIOPUT
+        VF, IOLINE; VF, IOUNIT
+        B, FIRET
+FIONCL  B, 0.0($15)
+        CNOP
+! byte 0 Double (C22-6678-1 p.20), then " EOF ON $READER" and blanks
+FIEOL   DD(BU,64,8), (8)0204201522306604023045
+        DD(BU,64,8), (8)0100531223246115032451
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020
+        DD(BU,64,8), (8)0100200401002004010020

@@ -179,7 +179,7 @@ def run_params(params, only=None):
     for deck, pages in by.items():
         if only and deck != only:
             continue
-        out = os.path.join(root, 'decks', 'fortran', deck + '.ink.tsv')
+        out = os.path.join(os.path.dirname(os.path.abspath(params)), deck + '.ink.tsv')
         with open(out, 'w') as f:
             f.write('# %s: ink layout measured by tests/fortran_ink_layout.py '
                     '(generated; do not edit)\n' % deck)

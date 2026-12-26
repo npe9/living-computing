@@ -1,0 +1,43 @@
+        SLC,(8)200000.0
+START   B,$MCP
+        ,$SPR
+        ,LINE
+        ,2.
+        B,$MCP
+        ,$EOJ
+        CNOP
+LINE    (A*)DD(BU,64,8),-HELLO F*
+        (A*)DD(BU,64,8),ROM A JO*
+        (A*)DD(BU,64,8),B UNDER *
+        (A*)DD(BU,64,8),MCP     *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),-SECOND *
+        (A*)DD(BU,64,8),LINE    *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        (A*)DD(BU,64,8),        *
+        END,START

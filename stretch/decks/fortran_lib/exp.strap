@@ -1,0 +1,123 @@
+! EXP, the FORTRAN IV closed library exponential, as a STRAP subprogram
+! called by the 7030 FORTRAN convention.  A LIBRARY FRAGMENT: no SLC and
+! no END; tests/check_fortran_lib_math.py places it behind a driver.
+!
+! LABELS.  C22-6751 printed p.17 [INK]: "EXP  Exponential", among the
+! closed functions distributed in the library.  IBM's library EXP is not
+! held.  THE KERNEL IS IBM's CODE AS PRINTED in C22-6578 Problem 4.11,
+! "EXPONENTIAL OF x", Method 1, printed pp.45-46, transcribed and checked
+! as decks/problem_4_11.strap (its header reads every instruction and
+! records the two misprints, which run as printed here too: the first
+! CONST entry is 1/(10*15!), under one unit, and the error exit's
+! exponent-sign connective).  EXKER .. B, 0.0($15) below are
+! problem_4_11's EXP .. B, 0.0($15) with the labels prefixed EX (as
+! freq.strap prefixes them FQ).  Entry, exits and EXCAL: RECONSTRUCTION.
+!
+! THE CONVENTION is the R3a ruling (docs/reading_notes/fortran_bss_plan.md
+! R3a): $X15 = the address of the argument word; a1 read only; e**x left
+! in $L; $1, $14 and $15 restored; return B,1.0($15).
+!
+! THE RANGE (CHOSEN; C22-6751 names no error of a closed function).  The
+! kernel refuses |x| > 1024 ln2 and "a 0.0($15) return with the exponent
+! flag on is sufficient" (C22-6578 p.45).  Here: a result past the format's
+! top (exponent flag, positive) leaves by FLIBER; one below its bottom is
+! a floating zero.  e**x for 709.09 < x <= 709.78 passes the kernel's own
+! test and overflows in its last E+, so the flag bit is tested as well.
+! A zero argument gives 1 without the kernel: C22-6751 p.24 [INK] warns that
+! "a number having a zero fraction part and an arbitrary exponent may be
+! generated", and the kernel's KMG judges such a zero by its exponent
+! (MEASURED: a zero with exponent 300 took the error exit, flagged).
+!
+! ACCURACY is the kernel's: RLN2 is one word, so e**x is off by up to 1.39
+! |x| units of the 48-bit fraction, plus a few (problem_4_11's header
+! derives it): the bound checked is 8 + 2|x| units.
+
+EXP     SX, $1, EXSV1
+        SX, $14, EXSV14
+        SX, $15, EXSV15
+        LV, $1, 0.0($15)                !a1, the argument's address
+        DL(N), 0($1)                    !x, as C22-6578 4.11 enters EXP
+        CNOP
+        LVI, $15, $+1.0
+        B, EXCAL
+        B, EXERR; NOP                   !past the top of the range
+        LX, $1, EXSV1
+        LX, $14, EXSV14
+        LX, $15, EXSV15
+        B, 1.0($15)                     !e**x in $L
+EXERR   LX, $1, EXSV1
+        LX, $14, EXSV14
+        LX, $15, EXSV15
+        B, FLIBER
+! ---- EXCAL: the kernel with its range closed.  x in the accumulator;
+! link LVI,$15,$+1.0;B,EXCAL; return 0.0($15) on overflow, else 1.0($15)
+! with e**x (or a zero) in $L.  $14 is altered, as the kernel's page
+! permits.  TANH (tanh.strap) and real**real (power.strap) use it too.
+EXCAL   SX, $15, EXLNK
+        ST(U), EXX
+        BZB, EXX+0.12, EXUNI            !a zero, whatever its exponent
+        CNOP
+        LVI, $15, $+1.0
+        B, EXKER
+        B, EXBIG; NOP                   !|x| > 1024 ln2
+        LX, $15, EXLNK
+        ST(U), EXR
+        BB, EXR, EXFLG                  !exponent flag: out of the format
+        B, 1.0($15)
+EXFLG   BB, EXR+0.11, EXZRO             !exponent sign minus: underflow
+        B, 0.0($15)
+EXBIG   LX, $15, EXLNK
+        BB, EXX+0.60, EXZRO             !x < 0: underflow
+        B, 0.0($15)
+EXZRO   DL(U), EXZER
+        B, 1.0($15)
+EXUNI   DL(N), EXCON+14.0               !e**0 = 1
+        B, 1.0($15)
+
+! ---- C22-6578 printed p.46, Method 1 (decks/problem_4_11.strap) ----
+EXKER   KMG(N), EXKMP
+        BAH,EXEX1
+        D*(N), EXRL2                    !1/LN2
+        D+(U), EXE11
+        ST(B,12,1), EXTEX, 128-12-11    !I as exponent
+        SHFL,11
+        *(N), EXL2X                     !LN2X-11
+        LX, $14, EXX14
+        ST(U), EXTPF
+        D*(N), EXCON($14)
+EXDPL   D+(N), EXCON+1.0($14)
+        D*(N), EXTPF
+        CB+, $14, EXDPL
+        D+(N), EXCON($14)
+        E+(N), EXTEX
+        B, 1.0($15)                     !normal return
+EXEX1   C0011(BU,1),10.4,128-11         !exponent sign
+        LA(U), $L                       !remove sign
+        C1111(BU,1), $L, 127            !insert exponent flag
+        B, 0.0($15)
+! printed: KOMP DD(N), 1024*$N
+EXKMP   DD(N), 709.7827128933839968432456924
+! printed: RLN2 DD(N), 1/$N
+EXRL2   DD(N), 1.442695040888963407359924681
+! printed: E11 DD(N), 0X11
+EXE11   DD(BU,64,8), (8)0005400000000000000000
+! printed: LN2X DD(N), $NX-11
+EXL2X   DD(N), .6931471805599453094172321215X-11
+EXX14   XW,0,14,$
+! printed: CONST DD(N), 1/13076743680000,1/87178291200
+!          DD(N), 1/6227020800, 1/479001600, 1/39916800
+!          DD(N), 1/3628800, 1/362880, 1/40320, 1/5040, 1/720
+!          DD(N), 1/120, 1/24, 1/6, 1/2, 1
+EXCON   DD(N), 7.647163731819816475901131986E-14, 1.147074559772972471385169798E-11
+        DD(N), 1.605904383682161459939237717E-10, 2.087675698786809897921009032E-9, 2.505210838544171877505210839E-8
+        DD(N), 2.755731922398589065255731922E-7, 2.755731922398589065255731922E-6, 2.480158730158730158730158730E-5, 1.984126984126984126984126984E-4, 1.388888888888888888888888889E-3
+        DD(N), 8.333333333333333333333333333E-3, 4.166666666666666666666666667E-2, 1.666666666666666666666666667E-1, .5, 1
+EXZER   DD(BU,64), 0                    !floating zero
+EXTEX   DR(N), (1)
+EXTPF   DR(N), (1)
+EXX     DR(N), (1)
+EXR     DR(N), (1)
+EXSV1   DR(N), (1)
+EXSV14  DR(N), (1)
+EXSV15  DR(N), (1)
+EXLNK   DR(N), (1)

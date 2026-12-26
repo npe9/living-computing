@@ -33,6 +33,12 @@ DEVIATION of sample 1 (CHI lines 122-150) are printed by iocs_out under
 FORMAT 30.  See docs/reading_notes/fortran_bss_plan.md "R3d item 4" for
 the readings and the CHOSEN rules, and decks/fortran_lib/README.md.
 
+NOT RE-RUN SINCE 2026-12-24.  iocs_fmt, iocs_in, iocs_tape, iocs_scr and
+iocs_bin have changed (fortran_bss_plan.md "R3d item 5": WRITE, END FILE,
+BACKSPACE, the scale factor, input rounded to the nearest word), and this
+deck gained the hooks FIOEFL, FIOBSP and FIOEOF.  The program and every tamper
+ASSEMBLE; the run needs the MCP bench, which the functional emulator has not.
+
 THE ORACLES.
   - IDENT = "SAMPLE NO. 1", the tape's first record, exactly (A8).
   - Every observation within 1 unit of the decimal punched on the tape,
@@ -528,6 +534,8 @@ def iocs_program(data, fm30, nobs):
           # entered.  Its hook for the other units:
           "FIOGTT  B, IOTGET                   !IOSGET's other units",
           "FIOREW  B, IOTREW                   !REWIND of a decimal tape: iocs_tape.strap",
+          "FIOEFL  B, IOTEFL", "FIOBSP  B, IOTBSP",
+          "FIOEOF  B, IOSERR                   !no card left: fail loud",
           "FIODSK  B, IOERR                    !no disk IOD in this job's FIOTAB",
           "FIOPUT  SX, $13, PUTS13             !SCAFFOLD printer: capture the line",
           "        LV, $13, 0.0($15)"]
@@ -602,7 +610,7 @@ TAMPERS = {
     "nowait": [("        B, $MCP                         !$WAIT (p.17)\n"
                 "        , $WAIT\n        , 0($5)\n",
                 "        NOP\n        NOP\n        NOP\n")],
-    "frame8": [("        V+, $3, IOTK6\n", "        V+, $3, IOTK8\n")],
+    "frame8": [("        V+, $3, IOTK6\n        V+, $6, IOTK8\n        V-I,", "        V+, $3, IOTK8\n        V+, $6, IOTK8\n        V-I,")],
     "refno": [("        XW, %d.0, 0, 0\n" % REF_5D, "        XW, 2.0, 0, 0\n")],
     # REWIND (R3d item 4, second slice)
     "norew": [("IOTRW1  B, $MCP                         !$REW (p.45)\n"

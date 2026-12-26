@@ -421,9 +421,13 @@ function FpAddPrep fpAddPrep(FpNum a, FpNum b, Bool normalized, Bool noisy, Bool
     else if (isXFP(a) || isXFP(b)) res = isXFP(a) ? a : b;   // XFP dominates N and XFN
     else res = isN(a) ? a : b;                        // N dominates XFN
     // "the result is the operand in the same range having the
-    // algebraically larger exponent" for equal ranges:
+    // algebraically larger exponent" for equal ranges.  "When both
+    // operands have the same exponent, the operand initially in the
+    // accumulator is the result" (p.87): that is `b` for M+ and M+MG,
+    // which got `a`, storage's, until 2026-12-25.  jb_af1c F204A9 halts
+    // on that (docs/model_vs_manual.md case 12).
     if ((isXFP(a) && isXFP(b)) || (isXFN(a) && isXFN(b)))
-      res = (fpExp(b) > fpExp(a)) ? b : a;
+      res = (fpExp(b) > fpExp(a) || (accIsB && fpExp(b) == fpExp(a))) ? b : a;
     Bool gen = False;
     if (addMag && (accIsB ? (res.sign != a.sign) : (res.sign == 1))) begin
       // ADD TO MAGNITUDE's forced zero (p.83) reached with a flagged
@@ -1228,6 +1232,12 @@ function FpSqrtResult fpSqrt(FpNum a, Bit#(1) absSign, Bit#(1) negSign,
   Int#(14) re = flagged ? e : (e >> 1);   // arithmetic shift: e is even here
   let {h, gen} = fpMakeExp(re, q, negSign, a.flags);
   FpNum res = h;
+  // HALF OF MINUS ZERO IS MINUS ZERO.  The exponent went through an integer,
+  // which has one zero.  No page says it; IBM's random square root test
+  // (jb_af1c PDF pp.281-282, SRT(U)) compares all 60 bits and wants the sign
+  // kept (docs/model_vs_manual.md case 13: DERIVED).  SRT(N) of such a number
+  // is not decided by that test and is as it was.
+  if (!normalized && !flagged && a.em == 0) res.es = a.es;
   if (normalized && !flagged && res.frac != 0) begin
     // "No noisy mode 1-bits are entered when normalizing and noisy
     // mode are specified", so this normalization is never noisy.

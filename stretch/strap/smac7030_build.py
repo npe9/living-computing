@@ -12,9 +12,9 @@ the input cards.
 
 CHOSEN (docs/smac_7030.md): core above the deck holds the inner-macro stack.
 A Generator Language statement compiles to
-SIC,$15 / B,Qxxx($2) / half-word arguments.  A generator is assembled at
-origin 0, so that every reference inside it is its offset from X1 (p.3,
-p.13 item 2).  It can load anywhere.
+SIC,$15 / B,Qxxx($2) / half-word arguments.  Not chosen: a generator is
+assembled at origin 1000(10) (C22-6728-1 pp.241, 249), and X1 is where it lies
+less that, so it can load anywhere (J28-6128 p.3, p.13 item 2).
 """
 import os
 import sys
@@ -32,11 +32,21 @@ Q_SYMBOLS = ("QEXIT", "QBGEN", "QOUTF", "QOUTV", "QMVPT", "QOUT", "QGETL",
              "QKPEQ", "QKPNE", "QKCEQ", "QKCNE", "QDBUGB", "QMIBIT", "QCIBIT",
              "QMACBIT", "QINBIT", "QERRBIT", "QERR", "QCOUNT", "QPT1", "QPT2",
              "QPT3", "QPT4", "QPT5", "QLIT", "QCN", "QGUB",
-             "QPARM", "QPUTC", "QFAIL", "QINPT")
+             "QPARM", "QPUTC", "QFAIL", "QNUMB", "QPTCK", "QINPT")
 POINTERS = ("QPT1", "QPT2", "QPT3", "QPT4", "QPT5")
 COMPARES = {"MKPEQ": "QKPEQ", "MKPEQI": "QKPEQ", "MKPNEQ": "QKPNE", "MKPNEQI": "QKPNE",
             "MKCEQ": "QKCEQ", "MKCEQI": "QKCEQ", "MKCNEQ": "QKCNE", "MKCNEQI": "QKCNE"}
-MARKS = "?\"&:="         # an (IQSx) end mark must not occur in its text
+# An (IQSx) end mark must not occur in its text.  C28-6129 p.16: "any legal card
+# code character except ), ' (8-4), ;(11-0), and blank".  41 of them, so that a
+# 40-column part always has one free.
+MARKS = "?\"&:=0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+ORIGIN = 1000            # words, decimal: C22-6728-1 pp.241, 249 (docs/smac_7030.md)
+
+
+# the cells that build() puts after the shell
+STUB = "".join(f"{n:<8}DD(BU,64), 0\n" for n in (
+    "OPTX", "QINP0", "QOUTP", "FP", "OUTCNT", "LIBSW", "TCTLD", "LSIZE", "LAREA", "BUFF",
+    "POOLP")) + "        END, START\n"
 
 
 class BuildError(Exception):
@@ -85,13 +95,20 @@ def pointer(name):
     return name
 
 
+def number(n, what):
+    n = int(n)
+    if n < 0:
+        raise BuildError(f"{what} is negative")
+    return n
+
+
 def compile_generator(gen, q, library=None):
-    """A generator's source -> STRAP text, assembled at origin 0.  Word 0 is
+    """A generator's source -> STRAP text, assembled at origin 1000(10).  Word 0 is
     the generator's usage bit, behind QGUB (p.13).  A STRAP statement in the
     logic is assembled as it stands, which is why p.13 items 2-3 make its
     references go through X1 and X2.  A SMAC statement in the logic (p.12)
     is expanded first.  The SYN cards come last, as MEGEN puts them (p.5)."""
-    out = ["        SLC, 0.0", "        DD(BU,64), 0",
+    out = [f"        SLC, {ORIGIN}.0", "        DD(BU,64), 0",
            "        SIC, $15", "        B, QBGEN($2)"]
 
     def call(tag, q_name, *args):
@@ -122,19 +139,18 @@ def compile_generator(gen, q, library=None):
             call(tag, "QOUTV", *args)
         elif op == "MMVPT":
             src, n, dst = a
-            if n != "QCN" and int(n) < 0:
-                raise BuildError("MMVPT: N must be positive (p.5)")
-            call(tag, "QMVPT", pointer(src), NFLAG if n == "QCN" else int(n), pointer(dst))
+            call(tag, "QMVPT", pointer(src),
+                 NFLAG if n == "QCN" else number(n, "MMVPT's N (p.5: positive)"), pointer(dst))
         elif op == "MOUT":
             call(tag, "QOUT", pointer(a[0]), len(a) - 1, *a[1:])
         elif op == "MGETL":
-            call(tag, "QGETL", pointer(a[0]), int(a[1]))
+            call(tag, "QGETL", pointer(a[0]), number(a[1], "MGETL's N"))
         elif op in COMPARES:
             ptr, n, chars, target = a
             if not 1 <= len(chars) <= 8 or "," in chars or " " in chars:
                 raise BuildError(f"{op}: one to eight characters, no comma or blank (p.6)")
             words = card_words(chars.ljust(8))[0]
-            call(tag, COMPARES[op], pointer(ptr), int(n), len(chars), target)
+            call(tag, COMPARES[op], pointer(ptr), number(n, f"{op}'s N"), len(chars), target)
             out.append(f"        DD(BU,32), (16){words >> 32:x}")
             out.append(f"        DD(BU,32), (16){words & 0xffffffff:x}")
         elif library is not None and op in library:
@@ -152,13 +168,12 @@ def compile_generator(gen, q, library=None):
     for b in gen.logic:
         tags = [t for t, pc in gen.labels.items() if gen.logic[pc] is b]
         logic_statement(tags[0] if tags else "", b["var"])
-    for name, blocks in gen.skeletons.items():
-        out += ["        CNOP", f"{name:<8}DD(BU,24), {len(blocks)}", "        CNOP"]
-        for b in blocks:
-            var = b["var"] + ("'" + b["comment_text"] if b["in_comment"] else "")
-            out.append(iqs_card((b["col1"] or " ") + b["tag"].ljust(8) + var))
+    for name, statements in gen.skeletons.items():
+        cards = [c for group in statements for c in group]
+        out += ["        CNOP", f"{name:<8}DD(BU,24), {len(cards)}", "        CNOP"]
+        out += [iqs_card(c.src[:80].rstrip()) for c in cards]
     out += [f"{k:<8}SYN, {fmt_bits(q[k])}" for k in Q_SYMBOLS]
-    out.append("        END, 0.0")
+    out.append(f"        END, {ORIGIN + 1}.0")
     return "\n".join(out) + "\n"
 
 
@@ -167,13 +182,14 @@ def link_generator(text):
     words = dict(p.words)
     if not words:
         raise BuildError("an empty generator")
-    return [words.get(i, 0) for i in range(max(words) + 1)]
+    if min(words) != ORIGIN:
+        raise BuildError(f"a generator starts at {min(words)}, not {ORIGIN}")
+    return [words.get(i, 0) for i in range(ORIGIN, max(words) + 1)]
 
 
 def shell_symbols():
     """The branch table's symbols, from the shell as it stands."""
-    stub = ("OPTX    DD(BU,64), 0\nQINP0   DD(BU,64), 0\nQOUTP   DD(BU,64), 0\n"
-            "FP      DD(BU,64), 0\nOUTCNT  DD(BU,64), 0\n        END, START\n")
+    stub = STUB
     sym = strap_asm.assemble(open(SHELL).read() + stub).symtab
     return {k: sym[k] for k in Q_SYMBOLS}
 
@@ -222,21 +238,43 @@ def split_compiled(cards):
     return texts
 
 
-def build(library, ops, cards, out_cards, uniq_start=None):
+def library_cells(areas):
+    """The cells of the shell's library half.  areas is None, or the table of
+    contents and the library as type areas hold them (strap/genlib.py), from
+    which the shell then takes its generators; it has no table of its own."""
+    if areas is None:
+        return [f"{n:<8}DD(BU,64), 0" for n in
+                ("LIBSW", "TCTLD", "LSIZE", "LAREA", "BUFF", "POOLP")]
+    table, lib = areas
+    # An in-core copy ends where the type area does, and FETCH reads a whole
+    # block, so the copy is filled out with zeros to one.
+    fill = -len(lib) % 2045
+    return ["LIBSW   DD(BU,1), 1", "        CNOP",
+            f"LSIZE   DD(BU,24), {len(lib)}", "        CNOP", "TCTLD   SYN, $",
+            *[f"        DD(BU,64), (16){w:x}" for w in table],
+            "LAREA   SYN, $", *[f"        DD(BU,64), (16){w:x}" for w in lib],
+            f"        DRZ(BU,64), {fill}" if fill else "        CNOP",
+            "BUFF    DRZ(BU,64), 2045",
+            "POOLP   XW, POOL, 0, 0", f"POOL    DRZ(BU,64), {len(lib)}"]
+
+
+def build(library, ops, cards, out_cards, uniq_start=None, areas=None):
     """The whole deck.  Returns (deck text, dict of the build's facts).
     uniq_start sets the /Q/ counter's four digits, so a test can reach its
-    carries and its limit without ten thousand executions."""
+    carries and its limit without ten thousand executions.  With areas (see
+    library_cells) library and ops are not used."""
     shell = open(SHELL).read()
     if uniq_start:
         if shell.count("Q0000?") != 1:
             raise BuildError("the shell's /Q/ counter has moved")
         shell = shell.replace("Q0000?", f"Q{uniq_start}?")
-    stub = ("OPTX    DD(BU,64), 0\nQINP0   DD(BU,64), 0\nQOUTP   DD(BU,64), 0\n"
-            "FP      DD(BU,64), 0\nOUTCNT  DD(BU,64), 0\n        END, START\n")
+    stub = STUB
     sym = strap_asm.assemble(shell + stub).symtab
     q = {k: sym[k] for k in Q_SYMBOLS}
 
     images, seen = [], {}
+    if areas is not None:
+        ops = []
     for op in ops:
         g = library.gens[op]
         if id(g) not in seen:
@@ -256,7 +294,7 @@ def build(library, ops, cards, out_cards, uniq_start=None):
     tail += ["        CNOP", f"OPTX    XW, OPTAB, {len(ops)}, 0",
              f"QINP0   XW, INBUF, {len(cards)}, 0",
              "QOUTP   XW, OUTBUF, 0, 0", "FP      XW, STACK, 0, 0",
-             "LIB     SYN, $"]
+             *library_cells(areas), "        CNOP", "LIB     SYN, $"]
     image = [w for im in images for w in im]
     for w in image:
         tail.append(f"        DD(BU,64), (16){w:x}")

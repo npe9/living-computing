@@ -17,7 +17,7 @@ from .optable import ENTRIES, lookup, dds13, dds_parts, DEFAULT_BS, MODE_NAME
 from .symtab import KIND_LABEL, KIND_SYN, KIND_UNDEF, KIND_SPECIAL, FUNCTION
 from .unit import *             # noqa: F401,F403
 from .value import V, F_UNDEF, F_QUEST, F_MULTI, F_PSEUDO, F_CONTAG
-from .dnum import final, load_entry, DnumError
+from .dnum import final, load_entry, DnumError, NotPrinted
 from .punch import Punch, PunchError
 
 ABS_START = 0o41 * 64           # p.33: 41 octal, or 0 in PUNREL mode
@@ -568,20 +568,40 @@ class Pass2:
         return size
 
     def advance_dr(self, unit):
-        size = self.dr_size(unit)
-        if size is not None:
+        flx = ""                    # a field length not known yet
+        try:
+            size = self.dr_size(unit)
+            if size is not None:
+                self.abs += size
+                return
+            mode, fl, bs = self.dd_dds(unit)
+        except Unresolved:
+            # p.34: "if the op is a DD or a DR, the length of the binary output
+            # could very easily still be unestablished".  An unknown byte size
+            # does not touch a DR's length.
+            mode, fl, bs = dds_parts(self.units.get(unit, ZIDDS))
+            if self.units.get(unit, ZIFSFL):
+                v = self.val.read_field(self.mem, unit + FIXED_BITS)
+                fl = v.total & 63
+                if not v.avail:
+                    fl, flx = 1, coded(self, unit + FIXED_BITS, v.next)
+        # 14J: a dimension or the field length needs a symbol Pass 2a does not
+        # yet have.  CHOSEN: the field length's expression stands after the
+        # dimensions' as one more factor.
+        p, n = self._dr_dims(unit)
+        end, size = p, fl or 64
+        for _k in range(n):
+            v = self.val.read_field(self.mem, end)
+            end = v.next
+            size = size * v.total if size is not None and v.avail else None
+        if not flx and size is not None:
             self.abs += size
             return
-        # 14J: the dimension needs a symbol Pass 2a does not yet have.
-        mode, fl, bs = self.dd_dds(unit)
-        p, n = self._dr_dims(unit)
-        end = p
-        for _k in range(n):
-            end = self.val.read_field(self.mem, end).next
+        dims, n = coded(self, p, end) + flx, n + bool(flx)
         f = self.st.special()
         self.st.put(f, "ZABS", self.abs)
         self.st.put(f, "ZSYM", self.sym)
-        self.st.put(f, "ZDIMX", self.st.dimension(coded(self, p, end), n))
+        self.st.put(f, "ZDIMX", self.st.dimension(dims, n))
         self.st.put(f, "ZDIMN", n)
         self.st.put(f, "ZFLM", fl or 64)
         self.abs, self.sym = 0, f
@@ -667,9 +687,9 @@ class Pass2:
         if e.kind == "fp":
             return e, dds
         if dds is None:
-            dds = ("BU", 0, 8)     # p.140: (BU,64,8); immediate (BU,24,8) below
-            if e.immediate:
-                dds = ("BU", 0, 8)
+            # p.140 Box 5 rule 3: (BU,64,8), "If op is clearly variable field
+            # length and an immediate, it is compiled as (BU, 24, 8)."
+            dds = ("BU", 24 if e.immediate else 0, 8)
         if dds[0] in ("N", "U") and not e.is_conn:
             if implicit:
                 dds = ("BU", 0, 8)
@@ -1150,9 +1170,11 @@ class Pass2:
             n = self.running - start
             if n > 0:
                 if pu.rel:
-                    at = printed[1]
+                    # A CNOP that adjusts leaves no print record of its own;
+                    # what it filled is a NOP (6729 p.33), an instruction.
+                    at = printed[1] if printed else start
                     pu.rel_data(unit, start, n, self._image_bits(start, n),
-                                kind == "INSTR",
+                                kind == "INSTR" or e.name == "CNOP",
                                 [(at + b, side, reg) for b, side, reg in self.reloc.get(unit, ())])
                 else:
                     pu.data(unit, start, n, self._image_bits(start, n))
@@ -1238,8 +1260,10 @@ class Pass2:
     def mcp_card(self, unit, e):
         """An IOD or REEL card as submitted (C22-6678-1 pp.9-10): B, the name in
         2-9, the statement in 10-62; an IOD's reference number and exit word
-        address in 63-66 and 67-72, octal.  CHOSEN: a null exit punches 000000,
-        and an exit not on a full word punches the word holding it."""
+        address in 63-66 and 67-72, octal.  "If no table of exit address had
+        been specified in the source input, NMCP leaves the field blank"
+        (C22-6729 p.148).  CHOSEN: an exit not on a full word punches the word
+        holding it, and one without a value 000000."""
         name = (self.p1.print_names.get(unit, ("",))[0] or "")
         lines = [t.rstrip() for t in self.statement_text(unit).split("\n") if t.strip()]
         if len(name) > 8 or len(lines) != 1 or len(lines[0]) > 53:
@@ -1247,11 +1271,10 @@ class Pass2:
         text = "B" + name.ljust(8) + lines[0].ljust(53)
         if e.name == "IOD":
             u = self.units
-            exit_ = 0
+            text += f"{u.get(unit, ZILPMS) & 0o7777:04o}"
             if u.get(unit, ZINFLD):
                 v = self.val.read_field(self.mem, unit + FIXED_BITS)
-                exit_ = v.total // 64 if v.avail else 0
-            text += f"{u.get(unit, ZILPMS) & 0o7777:04o}{exit_ & 0o777777:06o}"
+                text += f"{(v.total // 64 if v.avail else 0) & 0o777777:06o}"
         return text.rstrip()
 
     def _image_bits(self, at, n):
@@ -1438,6 +1461,8 @@ class Pass2:
                 self.image.deposit(pos, fl, final(mode, fl, bs, num, fn, sbits or None, xexp))
             except DnumError as err:
                 self.msg.add(err.number, str(err), unit)
+            except NotPrinted as err:
+                self.punch.unwritten = self.punch.unwritten or str(err)
             for bit, value in every + gps:
                 self.image.or_into(pos, bit + 1, value)
             pos += fl

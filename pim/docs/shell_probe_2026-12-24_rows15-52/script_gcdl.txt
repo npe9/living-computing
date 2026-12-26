@@ -1,0 +1,59 @@
+<wait Shell>> 120>
+compile
+!package work
+gcdl
+!exit
+<wait COMPILE> 300>
+listener
+<wait [1] 120>
+default_package(work).
+<wait [2] 60>
+shoen:raise(pimos_tag#task, general_request, _GR).
+<sleep 5>
+<^C>
+<wait Interruption 60>
+g
+<wait Exception ( 60>
+a
+<wait [3] 60>
+add(_,_,Y), divide(Y,_,Z), modulo(Z,_,_).
+<sleep 5>
+<^C>
+<wait Interruption 60>
+g
+<wait Exception ( 60>
+<sleep 3>
+a
+<wait [4] 60>
+gcdl:dl2.
+<sleep 5>
+<^C>
+<wait Interruption 60>
+g
+<wait Exception ( 60>
+<sleep 3>
+a
+<wait [5] 60>
+gcdl:w(_).
+<sleep 5>
+<^C>
+<wait Interruption 60>
+g
+<wait Exception ( 60>
+a
+<wait [6] 60>
+merge({_,[koichi],_,[nakao],_},OUT).
+<sleep 5>
+<^C>
+<wait Interruption 60>
+g
+<wait Exception ( 60>
+e
+<wait substitutive 60>
+B=[27], C=[10], D=[1961].
+<wait 1961] 60>
+X = ok.
+<wait ok 60>
+exit.
+<wait Shell>> 60>
+quit
