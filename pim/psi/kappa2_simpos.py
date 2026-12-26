@@ -32,6 +32,7 @@ def install(m):
     m.kappa_disk = {}           # {volume name: {page: [2048 words]}}
     m.kappa_io = {'read': 0, 'write': 0}
     two_three_tree.install(m)
+    m.models[('simpos##two_three_tree', 'class', 'put_contents', 4)] = put_contents
     import cil
     m.models[('simpos##library', 'class', 'make_package', 2)] = cil.library_make_package
 
@@ -85,6 +86,18 @@ SENDERS_OWN = {('simpos##as_output', 'write_line', 2): ('simpos##inferior_io_for
 BORROWED = {
 }
 
+
+
+def put_contents(m):
+    """:put_contents(#two_three_tree, Tree1, [{Key, Object}, ...], ^Tree2)
+    (USAGE PCPUNNEST.ESP:249-257, Tree1 [], the keys attribute numbers):
+    the pairs get_contents/3 gives, put in Tree1, each as put_at/5
+    (INFERENCE)"""
+    import kl0 as K
+    import two_three_tree as T
+    new = T._items(m.x[1])
+    old = [x for x in T._items(m.x[0]) if not any(T._same(x[0], y[0]) for y in new)]
+    return m.proceed() if m.unify(m.x[2], T._term(old + new)) else m.fail()
 
 
 def gip_expand(m):

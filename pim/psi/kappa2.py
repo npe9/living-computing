@@ -129,7 +129,13 @@ def compile_package():
         last = {(d['kw'], d['name']): i for i, d in enumerate(defs)}
         again = sorted({d['name'] for i, d in enumerate(defs) if last[d['kw'], d['name']] != i})
         defs = [d for i, d in enumerate(defs) if last[d['kw'], d['name']] == i]
-        ts, failed = espc.compile_classes(defs, PACKAGE)
+        # a class whose head the ESP reader misses (a comment between its
+        # name and `has', PCPNEST.ESP:18): the held template too
+        have = {d['name'] for d in defs}
+        unread = {c: name for name in order
+                  for c in re.findall(r'^class\s+(\w+)', text(name), re.M) if c not in have}
+        known = {c: '%s##%s' % (PACKAGE, c) for c in unread}
+        ts, failed = espc.compile_classes(defs, PACKAGE, known)
         for t in ts:
             why.setdefault(t.name, []).extend('%s: %s %s' % ('%s/%d' % k[:2], w, det)
                                               for k, w, det in t.refusals if 'refused local' not in w)
@@ -148,6 +154,11 @@ def compile_package():
             else:
                 out.append(t)
                 lost[t.name] = why[t.name]
+        for c, name in sorted(unread.items()):
+            t = held_lib.templates.get('%s##%s' % (PACKAGE, c))
+            (taken if t else lost)[c] = ['its head is not read (%s)' % name]
+            if t:
+                out.append(t)
         _COMPILED = out, dict(files=order, missing=missing, held=taken, lost=lost, again=again)
     return _COMPILED
 
@@ -168,6 +179,28 @@ def standins():
     return out
 
 
+def example():
+    """The manual's class access_kappa (6.6, typed as typeset pages 19-20
+    print it) and kappa2_example.esp's -> templates of the package kappa,
+    which is the login file's `package :- kappa .'"""
+    import espc
+    import plaintext
+    import kappa2_manual as M
+    lines = M.lines(19) + M.lines(20)
+    at = next(i for i, ln in enumerate(lines) if ln.startswith('include('))
+    with open(os.path.join(HERE, 'kappa2_example.esp'), encoding='utf-8') as h:
+        ours = h.read()
+    files = {'manual_6_6.esp': '\n'.join(lines[at:]).encode(), 'table_a.esp': ours.encode(),
+             'KP_ADDOPE.INC': archive()['kappa2/init/KP_ADDOPE.INC']}
+    defs = []
+    for name, segs in plaintext.parse_program('kappa2_example', files)[0]:
+        defs += espc.class_defs(segs, name)
+    ts, failed = espc.compile_classes(defs, PACKAGE)
+    refused = [r for t in ts for r in t.refusals]
+    assert len(ts) == 2 and not failed and not refused, (len(ts), failed, refused)
+    return ts
+
+
 def install(m):
     """INSTALL 2.1 on machine M: the user kappa (manual 8.2: a super user),
     the files, the classes"""
@@ -178,7 +211,7 @@ def install(m):
     ts, _rep = compile_package()
     if not hasattr(m, 'catalogue'):
         m.catalogue = {}
-    for t in standins() + ts:
+    for t in standins() + ts + example():
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     kappa2_simpos.install(m)
@@ -303,6 +336,15 @@ DATABASE = [                            # manual 8.7
 # full stop of 5.4.2 (OURS: that the examples are these files' text)
 SCHEMA_FILE = 'user:gip>schema>gene.schema'
 DATA_FILE = 'user:gip>data>bct_gene.vl'
+# Table A (6.2.1 (b)): Attr1, Attr2(R) = Attr21, Attr22(R), R a repeating
+# attribute; list, the types and the index on Attr21 OURS (the manual's
+# conditions search Attr21 by index)
+TABLE_A_FILE = 'user:gip>schema>table_a.schema'
+TABLE_A = """'Table A'(primitive,
+    'Attr1'( type(atom) ),
+    'Attr2'( list,
+        'Attr21'( type(atom), access(index) ),
+        'Attr22'( list, type(atom) ) ))"""
 
 
 def place_examples(m):
@@ -310,6 +352,7 @@ def place_examples(m):
     import txtstrct
     data = [s + ' .' if s.strip() == '}' else s for s in M.records()]
     txtstrct.put_file(m, '>sys>user>gip>schema', 'gene.schema', '\n'.join(M.schema()))
+    txtstrct.put_file(m, '>sys>user>gip>schema', 'table_a.schema', TABLE_A)
     txtstrct.put_file(m, '>sys>user>gip>data', 'bct_gene.vl', '\n'.join(data))
 
 
@@ -322,14 +365,22 @@ METADATA = [                            # manual 5.2
     ('table_list', [('pick', 'TABLE', 0, 0, 820), ('pick', 'GET LIST')]),
     ('get_schema', [('pick', 'TABLE', 0, 0, 820), ('pick', 'GET SCHEMA')]),
     ('schema_shown', [('pick', 'gene', 0, 60, 820)]),
+    # Table A of 6.2.1 (b), for TABLE_A below
+    ('table_a_read', ['click l 300 300', 'quiet', 'ctrlkey x', 'ctrlkey f', 'quiet'] + typed(TABLE_A_FILE)),
+    ('table_a_do_it', [('pick', 'TABLE', 0, 0, 820), ('pick', 'ENTRY SCHEMA'), ('pick', 'do_it')]),
     ('mdu_exit', [('pick', 'EXIT', 0, 0, 820)]),
     ('mdu_end', [('pick', 'YES')]),
 ]
 LOADING = [                             # manual 5.4.3, Appendix A and B
     ('shell', from_menu('shell')),
     ('loading', typed('loading gene { ' + DATA_FILE)),
+    # the loading utility's window took the keyboard: the shell again
+    ('unloading', ['click l 300 250', 'quiet'] + typed('unloading gene')),
 ]
-SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING
+EXAMPLE = [                             # manual 6.2.1 (b), 6.6
+    ('table_a', ['click l 300 250', 'quiet'] + typed('call kappa##table_a_example')),
+]
+SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING + EXAMPLE
 
 
 def script():
