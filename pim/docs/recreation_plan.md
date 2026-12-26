@@ -520,7 +520,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   Uncompile, Delete and Predicates answer `not stood in.`; the class
   object is made by espc, not by the held `librarian_class_generator`
   (L3's second half). The host loader `psi/librarian.py` (OURS) stays
-  the reference.
+  the reference. Since 2026-12-26 also in its 5.0 form, with the menus of IPSJ 118681, packages and environments (`psi/readme/simpos_tools.md` §2b).
 - Route / oracle: §1.3 L1-L3. Oracles: Fig. 6-4, TM-143 messages, and
   the loader's own results as a cross-check.
 - Size: L.
@@ -574,7 +574,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   the mark and the input start drawn in reverse video (owner decision 2,
   `pmacs.md` §4.2).
 - Open (`pmacs.md` §9.3): the rest of the "over 100 commands" (the list
-  is not printed); the 「 cursor (the block cursor is kept).
+  is not printed); the 「 cursor (the block cursor is kept). Since 2026-12-26 111 bound commands (`pmacs.md` §9.7).
 - Route / oracle: §1.3 P1, then the open items, each from `pmacs.md`.
   Oracles: TM-229 p6's menu; TM-134 T3 (the saved file equals the
   transcription).
@@ -603,9 +603,11 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   CALL / EXIT / FAIL lines with step, skip_predicate, leap, fail and
   no_trace; `spy(Sel).` (TM-229 p7); TM-181 p5's error window word for
   word. RECONSTRUCTED-FROM-MANUAL from the manuals, not compiled from
-  deb2.12. Not built: leash, the Debugger Menu, the state window, the
-  whiteboard, and a trace below a typed send (compiled classes are one
-  box; simpos_shell.md open decision 2).
+  deb2.12. The leash, the Debugger Menu, the state window and the
+  whiteboard items followed (2026-12-13, -14), and on 2026-12-26 the trace
+  below a typed send in interpretive classes, a gate per port, the Spy
+  window whole, break, the inputs and a settings file. Not built: the
+  clause ports and built-in goals.
 - Route / oracle: compile deb2.12 with espc. Strip the CAL edits (dated
   1990-91), labelled. The oracle is debug.tex's menus and the trace line
   of TM-181 p4.
@@ -624,7 +626,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   one item per slot `name = value`, `exit`, descending into an object
   slot (RECONSTRUCTED-FROM-MANUAL from that screen; the pop-up form and
   the typed goal OURS). Not stood in: changing a value, `parameters`,
-  `break`, `from_WB`, the Memory pane.
+  `break`, `from_WB`, the Memory pane. Since 2026-12-26 also parameters, break, Memory and change.
 - Route / oracle: the screen above; more only from §7 (a3), the 1988
   操作説明書.
 - Verdict: **partial** (was **not** until the 2.50 screen was read,
@@ -674,7 +676,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   directories; a file's pop-up copies, renames, deletes, describes,
   counts words, dumps, or types it in a Pmacs window; `copy to fdd`,
   `pattern search` and `to whiteboard` answer `not stood in.`
-  (SCAFFOLDING: no program held).
+  (SCAFFOLDING: no program held). Pattern search since 2026-12-26.
 - Route / oracle: from screens only, so most of it would be OURS.
 - Size: M. Unblocks: file handling by hand in a tutorial.
 - Verdict: **partial** (thin). U3 D1 S3.
@@ -808,7 +810,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - What: the held `login.com` item `spooler_manipulator`; HARDCOPY.
 - Docs: `overview-e.tex` (format control, spooling); menu names.
 - Completeness: name and one paragraph.
-- Today: nothing.
+- Today: runs (2026-12-26, `psi/readme/simpos_tools.md` §1a, `psi/test_spooler.py`): the manipulator from the system menu, `virtual_printer`, the queue in a management file. Not built: remote printing, a printer device, HARDCOPY.
 - Route / oracle: IPSJ 33rd convention 4D-12 (`lit/ipsj/114017_KJ00001330823.pdf` pp. 1-2, read 2026-12-12): `virtual_printer`, `printer_spooler` inheriting `as_spooler`, a management file that survives shut-down, the manipulator's four functions; `overview-e.tex` 1271-1273, 1432-1435. Survey grade B (`reconstruction_survey.md`, 2026-12-12).
 - Verdict: **partial** (was **not** until the 4D-12 paper was read, 2026-12-12). U1 D2.
 

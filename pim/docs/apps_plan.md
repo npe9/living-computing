@@ -453,7 +453,9 @@ INFERENCE/OURS (the owner allows this: memory "Infer what's missing").
   editor (named in the held `login.com`; FGCS'84 SIM paper). Partly
   stood in already for MENDELS (`pmacs_window`, the Librarian's
   loader). Reverse-engineer the ones applications call, from the 24
-  SIMPOS reports held (`environment_audit.md` §G).
+  SIMPOS reports held (`environment_audit.md` §G). State 2026-12-26: all
+  run but the pattern editor, whose name is all that is held;
+  `simpos/README.md` §7.1 has each one's documented commands against ours.
 - **The CAL cross system** (a SIMPOS program that built `.kbn` up to
   PIMOS 2.5; the commented-out menu entry in `login.com`). Not needed by
   any application; record only.

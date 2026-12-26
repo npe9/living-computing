@@ -161,8 +161,8 @@
   {
    "name": "catalogue_current_ignored",
    "file": "psi/librarian_simpos.py",
-   "old": "            if cur in hits:\n                return cur",
-   "new": "            if cur in hits and False:\n                return cur",
+   "old": "            cur = getattr(m, 'catalogue_current', None)\n            if cur in hits:\n                return cur",
+   "new": "            cur = getattr(m, 'catalogue_current', None)\n            if cur in hits and False:\n                return cur",
    "expect": [
     "test_manual_route",
     "test_route"
