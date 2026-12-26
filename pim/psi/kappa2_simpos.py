@@ -77,6 +77,8 @@ def install(m):
     m.models[('simpos##standard_io_buffer', 'instance', 'begun_with', 2)] = begun_with
     B = ('simpos##standard_io_buffer', 'instance', 'gett', 2)
     m.models[B] = with_layout(m.models[B])
+    B = ('simpos##standard_io_buffer', 'instance', 'getl', 2)
+    m.models[B] = failing_at_end(m.models[B])
     m.models[('simpos##gip_macro_expander', 'instance', 'expand_goals', 3)] = gip_expand
     extensions(m)
 
@@ -139,6 +141,20 @@ def begun_with(m):
     t.text = K.deref(m.x[0]).text
     m.set_slot(K.deref(m.x[1]), 'text', t)
     return m.proceed()
+
+
+def failing_at_end(getl):
+    """getl/2 on a buffer read to its end FAILS: with_kappaREP_database
+    copies the report's lines into the editor in a loop that ends only so
+    (INFERENCE from that held loop; the shared model gives empty lines)."""
+    import kl0 as K
+
+    def model(m):
+        b = K.deref(m.x[1])
+        if K.deref(m.get_slot(b, 'position')) >= len(K.deref(m.get_slot(b, 'text')).text):
+            return m.fail()
+        return getl(m)
+    return model
 
 
 def with_layout(gett):
@@ -222,7 +238,11 @@ def symbolizer(m):
     def known(m):
         return m.proceed() if name_of(m.x[0]).text in K.Atom.numbers else m.fail()
     for (n, a), f in {('get_atom_token', 3): get_atom_token, ('get_number_token', 3): get_number_token,
-                      ('enter_atom', 3): enter_atom, ('in', 2): known}.items():
+                      ('enter_atom', 3): enter_atom, ('in', 2): known,
+                      # DBCCOMW.ESP:446, IXMUPDTMN.ESP:742: the atom of a
+                      # name, which SIMPOS answers only for one entered
+                      # before (program-e.tex:6748); here for any (OURS)
+                      ('get_atom', 3): enter_atom}.items():
         m.models[(S, 'class', n, a)] = f
 
 

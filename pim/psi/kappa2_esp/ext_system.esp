@@ -61,6 +61,8 @@ instance
 % SVCML.ESP:55-56 `:set_max_length(IO_BUFF,-1), :set_max_depth(IO_BUFF,-1)`:
 % no limit on a list's elements or a term's depth written (INFERENCE); the
 % stand-in writes whole terms, so nothing to do (another limit is loud).
+% with_kappaREP_database: putf/3 with no arguments (INFERENCE).
+:putf(B, F) :- :putf(B, F, []);
 :set_max_length(_, -1);
 :set_max_depth(_, -1);
 end.
@@ -82,6 +84,9 @@ instance
 :get_at(Seq, X, N) :- melt(Seq!elements, L), nth(L, N, X, _);
 :remove_at(Seq, X, N) :- melt(Seq!elements, L), nth(L, N, X, R), !, kept(R, F), Seq!elements := F;
 :empty(Seq) :- Seq!elements == [];
+% DBCCOMPL.ESP:46 `:in(O!sorted_pool,Command_name)`, DBCDUPCH.ESP:257: X is
+% one of the elements (INFERENCE).
+:in(Seq, X) :- melt(Seq!elements, L), without(L, X, _), !;
 local
 nth([Y | L], K, X, R) :- K =:= 0, !, X = Y, R = L;
 nth([Y | L], K, X, [Y | R]) :- nth(L, K - 1, X, R);
@@ -98,6 +103,9 @@ class x_user has
 % USER.ESP:449-452 `:user_list(#user,UserList), :get_at(UserList,User,
 % User_nameS)`, then `:initial_mode(User,I_mode)`: the registered users
 % keyed by name (INFERENCE; an index of the stand-in's).
+% pb_kappa_command_manager `:login_user(#user,...)': the user logged in
+% (INFERENCE; user/2's).
+:login_user(_, U) :- :user(#user, U);
 :user_list(_, L) :- :create(#list_index, L), U = #user, melt(U!users, Us), keyed(Us, L);
 local
 keyed([], _);
@@ -213,4 +221,11 @@ end.
 % every element of the term.
 class gip_macro_expander has
 nature esp_macro_expander;
+end.
+
+% fdd_volume: BCKUIF1.ESP:270 `:get_physical_units(#fdd_volume,Units)`, which
+% (:358-380) takes 1, 2 or 3; the PSI has one drive built in (OURS; its
+% transfers are not modelled).
+class fdd_volume has
+:get_physical_units(_, 1);
 end.

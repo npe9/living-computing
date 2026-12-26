@@ -228,6 +228,13 @@ def install(m):
         txtstrct.put_file(m, SYS_KAPPA, n, text('kappa2/init/' + n))
     place_examples(m)
     mendels.install_fonts(m)
+    # the fonts of the archive's font directory (manual 8.3 (c)); opicon,
+    # pb_mk, pb_op, pb_rs, demo_font, fgcs_demo_font and kanji_28 are not held
+    import euod
+    import simpos_fs as FS
+    for n in ('opicon2.font', 'scroll.font', 'tiny_7.font', 'ui1.icon'):
+        data = archive()['kappa2/font/' + n]
+        euod.place_file(m, FS.FONT, n, data)
 
 
 # ---------------------------------------------------------------- the session
@@ -388,6 +395,12 @@ LOADING = [                             # manual 5.4.3, Appendix A and B
 EXAMPLE = [                             # manual 6.2.1 (b), 6.6
     ('table_a', ['click l 300 250', 'quiet'] + typed('call kappa##table_a_example')),
 ]
+REPORT = [                              # manual 9
+    ('report', from_menu('REPORTING') + [('pick', 'DATABASE'), ('pick', 'PHYSICAL')]),
+    ('report_abort', [('pick', '[ABORT]')]),
+    ('report_exit', [('pick', 'EXIT')]),
+    ('report_end', [('pick', 'YES')]),
+]
 CLOSE = [                               # manual 3.4
     ('shutdown', ['click l 640 350', 'quiet', ('pick', 'SHUTDOWN')]),
     ('shutdown_ok', [('pick', 'OK')]),
@@ -395,7 +408,7 @@ CLOSE = [                               # manual 3.4
     ('terminate', ['click l 640 350', 'quiet', ('pick', 'TERMINATE')]),
     ('terminate_ok', [('pick', 'OK')]),
 ]
-SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING + EXAMPLE + CLOSE
+SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING + EXAMPLE + REPORT + CLOSE
 
 
 def script():

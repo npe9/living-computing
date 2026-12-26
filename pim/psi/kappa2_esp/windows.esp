@@ -95,3 +95,10 @@ end.
 class standard_temporary_multi_select_scrolling_menu has
 nature temporary_multiple_select_menu;
 end.
+
+% BCKUIF1.ESP:204 `:create(#temporary_choice_window,[choice_list(..),
+% label_font(F),font(F),title(..)],W)`: standard_ is the complete, labelled
+% form of the same window (window.md 1.6; INFERENCE: one behaviour).
+class temporary_choice_window has
+nature standard_temporary_choice_window;
+end.

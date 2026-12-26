@@ -33,6 +33,12 @@ end.
 
 class x_standard_io_window has
 instance
+% pb_manager `:putt(Window,Term)': the term written, a line (INFERENCE, as
+% pmacs_window's putt/2).
+:putt(W, T) :- :putf(W, "\q\n", [T]);
+% pbm.esp:779 `*** Hit any key ***', `:getc(Window,_)': the next key's code
+% (INFERENCE, read/2).
+:getc(W, C) :- :read(W, C);
 % LVM.ESP:319, :493 `:activate(Check,mouse)` after :putl/2 to it: at the
 % mouse when nothing has drawn it, else where it is (OURS: the stand-in
 % shows a window at its first output).
