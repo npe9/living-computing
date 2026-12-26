@@ -9,42 +9,21 @@
    "file": "psi/standin/pmacs_window.esp",
    "old": "input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 =< P, !, F = F0;",
    "new": "input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 < L, !, F = F0;",
-   "expect": [
-    "test_dialogue",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "double_click_passed_over",
    "file": "psi/standin/pmacs_window.esp",
    "old": "line_key(Window, B, From, N, 'mouse#ll') :-",
    "new": "line_key(Window, B, From, N, 'mouse#xx') :-",
-   "expect": [
-    "test_dialogue",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "accessor_writes_nothing",
    "file": "psi/standin/standard_output_text_buffer_accessor.esp",
    "old": "        :term_text(#pmacs_window, 0, T, S),\n        :insert_string(A!buffer, S), :redisplay(A!buffer);",
    "new": "        :term_text(#pmacs_window, 0, T, S),\n        :redisplay(A!buffer);",
-   "expect": [
-    "test_dialogue",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "object_with_package",
@@ -61,28 +40,14 @@
    "file": "psi/kl0.py",
    "old": "self.pc = (code, const if isinstance(t, (Atom, int)) else other)",
    "new": "self.pc = (code, other if isinstance(t, (Atom, int)) else const)",
-   "expect": [
-    "test_dialogue",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "get_integer_word_float_as_int",
    "file": "psi/kl0.py",
    "old": "            k = Flt(w[3])\n        elif w[1] == 0x00 and w[3] < 1 << 31:",
    "new": "            k = w[3]\n        elif w[1] == 0x00 and w[3] < 1 << 31:",
-   "expect": [
-    "test_dialogue",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "float_slot_zero",
@@ -101,28 +66,14 @@
    "file": "psi/standin/debugger.esp",
    "old": "run(D, W, Goal, Names) :- :self(#process, P), :set_standard_output(P, W),",
    "new": "run(D, W, Goal, Names) :- :self(#process, P),",
-   "expect": [
-    "test_dialogue",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "wildcard_unsorted",
    "file": "psi/apps_simpos.py",
    "old": "for name, obj in sorted(hits, reverse=True):",
    "new": "for name, obj in sorted(hits):",
-   "expect": [
-    "test_dialogue",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "asserta_at_end",
@@ -147,15 +98,7 @@
    "file": "psi/kl0.py",
    "old": "if not self.unify(self.x[i], t.args[i + 1]):",
    "new": "if not self.unify(self.x[i], t.args[i]):",
-   "expect": [
-    "test_dialogue",
-    "test_dynamic_facts",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_dialogue", "test_dynamic_facts", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "putt_term_as_string",
@@ -201,47 +144,28 @@
    "file": "psi/standin/debugger_window.esp",
    "old": ":flash(_);\n",
    "new": "",
-   "expect": [
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop",
-    "test_standard_output",
-    "test_stop"
-   ]
+   "expect": ["test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop", "test_standard_output", "test_stop"]
   },
   {
    "name": "repair_off",
    "file": "psi/utter.py",
    "old": "        recompile_evaluater(m.lib, route == 'repair')",
    "new": "        recompile_evaluater(m.lib, False)",
-   "expect": [
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop"
-   ]
+   "expect": ["test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop"]
   },
   {
    "name": "kanji_28_not_substituted",
    "file": "psi/utter.py",
    "old": "    mendels.substitute_font(m, 'kanji_28.font', 'kanji_16.font')\n",
    "new": "",
-   "expect": [
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop"
-   ]
+   "expect": ["test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop"]
   },
   {
    "name": "pool_code_ref_split",
    "file": "psi/kl0.py",
    "old": "POOL_CODE_REF = True\n",
    "new": "POOL_CODE_REF = False\n",
-   "expect": [
-    "test_pool_code_ref",
-    "test_repair_output",
-    "test_repair_sancho",
-    "test_repair_stop"
-   ]
+   "expect": ["test_pool_code_ref", "test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop"]
   },
   {
    "name": "ssd_sign_swapped",
@@ -253,18 +177,11 @@
    ]
   },
   {
-   "name": "lay_saves_whole",
-   "file": "psi/standin/window_pane.esp",
-   "old": "        :save_under_laid(#save_memory, Pane, Pane!x, Pane!y, Pane!w, Pane!h, Under),",
-   "new": "        :save(#save_memory, Pane!x, Pane!y, Pane!w, Pane!h, Under),",
-   "expect": ["test_repair_output", "test_repair_stop"]
-  },
-  {
    "name": "halt_row_missed",
    "file": "psi/utter.py",
    "old": "    'halt': (686, 277),",
    "new": "    'halt': (686, 295),",
-   "expect": ["test_repair_halt", "test_repair_output", "test_repair_stop"]
+   "expect": ["test_repair_halt", "test_repair_output", "test_repair_sancho", "test_repair_stop"]
   }
  ]
 }

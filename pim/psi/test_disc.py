@@ -22,20 +22,23 @@ source).  The session ends with the display waiting for input.
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-09 (python3 tools/inject_run.py
-tools/injections/disc.json; 11 of 11 caught, each failed set as listed
-there; R = test_route, D = test_display):
+Injections, OBSERVED 2026-12-26 on 10ceef5e (python3 tools/inject_run.py
+tools/injections/disc.json; 14 of 14 caught, each failed set as listed
+there; R = test_route, D = test_display, S = test_repair_route):
   unquote_atom_ignored          test_unquote_atom
-  title_not_put                 R, D
-  load_id_term_refused          R, D
-  superior_window_not_superior  R, D
-  typed_not_to_superior         R, D
-  choice_window_at_origin       test_choice_window_position, R, D
-  menu_clear_missing            R, D
-  less_than_not_builtin         test_compile, R, D
-  create_unbound_name_fails     test_create_unbound_pathname, R, D
-  menu_inside_in_dots           test_menu_inside_in_characters, R, D
-  get_font_missing              R
+  title_not_put                 R, D, test_pool_route_parsed
+  load_id_term_refused          R, D, S
+  superior_window_not_superior  R, D, S
+  typed_not_to_superior         R, D, S
+  choice_window_at_origin       test_choice_window_position, R, D, S
+  menu_clear_missing            R, D, S
+  less_than_not_builtin         test_compile, R, D, S, test_held_stop, test_pool_route_parsed
+  create_unbound_name_fails     test_create_unbound_pathname, R, D, S
+  menu_inside_in_dots           test_menu_inside_in_characters, R, D, S
+  get_font_missing              R, S
+  eq_not_builtin                test_builtin, S
+  test_doc_not_repaired         test_repaired_test_doc, S
+  exception_not_the_stop        test_held_stop
 """
 import json
 import os

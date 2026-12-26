@@ -41,17 +41,18 @@ route's whole report (RepairRoute).
 Units: the KL0 rows and the stand-in and writer rules Utter needed, each
 against its source (labels in the code), and the repair's text change.
 
-Injections, OBSERVED 2026-12-10, re-observed 2026-12-12 twice (python3 tools/inject_run.py
-tools/injections/utter.json; 21 of 21 caught, each failed set as listed
-there; S = test_dialogue, test_repair_output, test_repair_sancho,
-  test_repair_stop, test_standard_output, test_stop):
+Injections, OBSERVED 2026-12-26 (python3 tools/inject_run.py
+tools/injections/utter.json, run on 10ceef5e; 22 of 22 caught, each failed
+set as listed there; S = test_dialogue, test_repair_halt, test_repair_output,
+test_repair_sancho, test_repair_stop, test_standard_output, test_stop;
+R = test_repair_halt, test_repair_output, test_repair_sancho, test_repair_stop):
   output_end_unused              S
   double_click_passed_over       S
   accessor_writes_nothing        S
   object_with_package            test_dialogue, test_unparse_object
   c7_const_other_swapped         S
   get_integer_word_float_as_int  S
-  float_slot_zero                test_float_slot, test_repair_output, test_repair_sancho, test_repair_stop (repair_sancho and repair_stop since 2026-12-12)
+  float_slot_zero                test_float_slot, test_repair_output, test_repair_sancho, test_repair_stop
   no_standard_output             S
   wildcard_unsorted              S
   asserta_at_end                 test_dynamic_facts
@@ -60,12 +61,17 @@ there; S = test_dialogue, test_repair_output, test_repair_sancho,
   putt_term_as_string            test_repair_output, test_standard_output
   new_line_nothing               test_repair_output, test_standard_output
   unbound_least_off              test_control_is_held, test_less_than_unbound, test_standard_output, test_stop (the refusal's address differs between held and espc code)
-  unbound_greatest               test_less_than_unbound, test_repair_output, test_standard_output, test_stop (the repair route binds Eval; test_repair_output since F6-11: the turn's `>>` is missing)
+  unbound_greatest               test_dialogue, test_less_than_unbound, test_repair_output, test_standard_output, test_stop
   flash_missing                  S but test_dialogue
-  repair_off                     test_repair_output, test_repair_sancho, test_repair_stop (the held stop comes back)
-  kanji_28_not_substituted       test_repair_output, test_repair_sancho, test_repair_stop (no substitute: sancho never runs)
-  pool_code_ref_split            test_pool_code_ref, test_repair_output, test_repair_sancho, test_repair_stop (0c00 0546 as two cells: a string asserted, 16 runs)
+  repair_off                     R (the held stop comes back)
+  kanji_28_not_substituted       R (no substitute: sancho never runs)
+  pool_code_ref_split            R + test_pool_code_ref (0c00 0546 as two cells: a string asserted, 16 runs)
   ssd_sign_swapped               test_repair_stop (F6-11's rival sign: the second sentence's verb in the plain form)
+  halt_row_missed                R (the halt click on the menu's next row)
+Dropped 2026-12-26: lay_saves_whole (window_pane's save_under_laid as a
+plain save) was NOT caught on master 95ab25e5 already, and the repair
+route's twelve screens are byte-identical with it planted: nothing on
+this route lays a window over another, so no Utter test can see it.
 """
 import collections
 import json
