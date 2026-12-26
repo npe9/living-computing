@@ -52,8 +52,8 @@ THE ORACLES.
     OPEN for the host.
   6 (A*)B,1: the deck's message 3 (p.176, "ENTRY MODE WITH NON DD OPER.",
     serious: status 7); the host gives none.  OPEN for the host.
-  7 (CC*)DD(BU,,12): Box 26's message 37 (b.s. over 8, check_strap2_7030_
-    main2.py's guide); the host makes 12 legal for CC (C28-6129 p.30).
+  7 (settled 2026-12-24, for the host) (CC*)DD(BU,,12) had Box 26's message
+    37; C28-6129 p.30 makes 12 legal for CC, and now it has none.
     OPEN for the deck's Box 26.
 
 THE CASES.  No dds; b.s. 6 with an embedded blank; IQS; CC with b.s. 12
@@ -368,6 +368,7 @@ def main():
         msgs_w = set(g_msgs)
         if mode == "CC":
             n = 12
+            msgs_w.discard(37)              # C28-6129 p.30: 12 is legal for CC
             if not symbolic and (g_unit[3] >> 1) & 15 != 12:
                 msgs_w.add(84)
         elif symbolic:
@@ -392,6 +393,7 @@ def main():
         w6 |= (0 if symbolic else 1) << (63 - 24)
         w6 |= (1 if mode == "CC" else 0) << (63 - 26)
         w6 |= (1 if symbolic else 0) << (63 - 27)
+        w6 |= (1 if op == "DDI" else 0) << (63 - 28)         # CHOSEN (MQDD): a DDI
         g_unit[6] = w6
         data = "".join(bits_of(code_of(mode, c), n) for c in chars)
         want_bits = g_coded + data
@@ -434,10 +436,10 @@ def main():
           "characters; the deck's ZILPMS 0", all(all(t) for t in pins.get("2", [])), True)
     check("PINNED 3: (CC*)DD(BU,24,8): message 84 on the deck, none in the host's Pass 1",
           pins.get("3"), (True, False))
-    check("PINNED 7: (CC*)DD(BU,,12): Box 26's message 37 on the deck, none in the host",
-          pins.get("7"), (True, False))
-    want_st = {0: ndd + 4, 7: 1, 12: 1}
-    check("statuses: the DDs, B,1, B, 1, (F7)DD,1 and the numeric DD 0, (A*)B,1 7, END 12",
+    check("C28-6129 p.30: (CC*)DD(BU,,12) is no message 37, on the deck (Box 26, since "
+          "2026-12-24; PINNED 7 before) or in the host", pins.get("7"), (False, False))
+    want_st = {0: ndd + 5, 7: 1}
+    check("statuses: the DDs, B,1, B, 1, (F7)DD,1, the numeric DD and END 0, (A*)B,1 7",
           statuses, want_st)
 
     # -- the table -----------------------------------------------------------

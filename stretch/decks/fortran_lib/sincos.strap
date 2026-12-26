@@ -1,0 +1,155 @@
+! SIN and COS, the FORTRAN IV closed library sine and cosine, as STRAP
+! subprograms called by the 7030 FORTRAN convention: two entries of one
+! fragment.  No SLC and no END; tests/check_fortran_lib_math.py places it
+! behind a driver.
+!
+! LABELS.  C22-6751 printed p.17 [INK]: "SIN  Trigonometric Sine", "COS
+! Trigonometric Cosine".  IBM's library code is not held.  THE COSINE
+! KERNEL IS IBM's CODE, C22-6578 Problem 4.9 Method 1, printed pp.42-43
+! (decks/problem_4_9_method1.strap): "Given a number -1/8 <= x <= 1/8 in the
+! accumulator.  Create [cos] 2 pi x".  SCKER to D-(N), SCWON are its COSF ..
+! D-(N), WON with the labels prefixed SC; its last card, "SRDN,$L", which
+! as printed compiles to a VFL store and loses the cosine (that header),
+! is SRDN(N), SCR here.  Everything else is RECONSTRUCTION: the argument
+! reduction, the sine series (written to the shape of the cosine's loop),
+! the entries and the exits.
+!
+! THE CONVENTION is the R3a ruling (docs/reading_notes/fortran_bss_plan.md
+! R3a): $X15 = the address of the argument word; a1 read only; the result
+! in $L; $1 and $2 restored; return B,1.0($15).
+!
+! THE METHOD (CHOSEN).  a = |x|.
+!   a < 2**-26: sin x = x, cos x = 1 (x*x/6 is below half a unit).
+!   a >= 2.5E11: no accurate reduction in this scheme: FLIBER.  C22-6751
+!   states no domain; 2.5E11 (2/pi) is under 2**38, the FORTRAN integer.
+!   t = a (2/pi) in quadrants, n = t rounded to an integer, f = t - n,
+!   |f| <= 1/2.  2/pi is held in two words, C1 + C2, 96 bits: a C1 is
+!   exact in the double-length accumulator, a C1 - n is exact, and a C2 is
+!   added by MULTIPLY AND ADD, so f keeps full relative accuracy where x is
+!   close to a multiple of pi/2 (SIN(3.14159265358979) is checked).
+!   q = n for SIN, n + 1 for COS, modulo 4.  q odd: cos(f pi/2) = the
+!   kernel at f/4.  q even: sin(f pi/2) = A - A y/6 (1 - y/20 (1 - ...
+!   y/272)), A = f pi/2, y = A*A; the first term left out, A**18/19!, is
+!   below 1E-18.  q's 2-bit negates, and x's sign negates a sine.
+
+SIN     SX, $1, SCSV1
+        SX, $2, SCSV2
+        LI(BU,2), 0                     !SIN: q = n
+        B, SCENT
+COS     SX, $1, SCSV1
+        SX, $2, SCSV2
+        LI(BU,2), 1                     !COS: q = n + 1
+SCENT   ST(BU,2), SCOFF
+        LV, $1, 0.0($15)                !a1, the argument's address
+        L(N), 0($1)
+        ST(U), SCX                      !x
+        BZB, SCX+0.12, SCSML            !a zero, whatever its exponent
+        LA(N), SCX
+        ST(U), SCA                      !a
+        K(N), SCTNY
+        BAL, SCSML
+        K(N), SCBIG
+        BZAL, SCERR
+        *(N), SCC1
+        +(N), SCHLF
+        D+(U), SCE48                    !the integer part in bits 12-59
+        ST(U), SCNU                     !n, exponent 48, unnormalized
+        L(BU,2), SCNU+0.58              !n modulo 4
+        +(BU,2), SCOFF
+        ST(BU,2), SCQ
+        L(N), SCNU
+        ST(U), SCN                      !n normalized
+        L(N), SCA
+        D*(N), SCC1                     !a C1, exact
+        BZB, SCN+0.12, SCN0             !n = 0: nothing to subtract
+        D-(N), SCN
+SCN0    LFT(N), SCA
+        *+(N), SCC2                     !f = a C1 - n + a C2
+        SRD(N), SCF
+        L(N), SCF
+        BB, SCQ+0.1, SCKER
+! sin(f pi/2)
+        *(N), SCPI2                     !A
+        SRD(N), SCANG
+        L(N), SCANG
+        D*(N), $L
+        SRD(N), SCTMP                   !y = A*A
+        LX, $2, SCXW2
+SCSML1  D*N(N), SCSCN($2)
+        D+(N), SCWON
+        D*(N), SCTMP
+        CB+, $2, SCSML1
+        D*N(N), SCSCN($2)               !- y/6 (1 - y/20 (...))
+        D*(N), SCANG
+        D+(N), SCANG
+        SRD(N), SCR
+        B, SCSGN
+! cos(f pi/2) = cos 2 pi (f/4): C22-6578 printed p.43, Method 1
+SCKER   E-I, 2                          !f/4, a fraction of a turn
+        *(N), SCTPI                     !2*$PI
+        D*(N),$L                        !square
+        SRD(N), SCTMP
+        LX, $2, SCXW2
+SCDML   D*N(N), SCCON($2)
+        D+(N), SCWON
+        D*(N),SCTMP
+        CB+, $2, SCDML
+        E-I, 1
+        D-(N), SCWON
+        SRDN(N), SCR                    !printed: SRDN,$L
+! the sign: q's 2-bit, and for SIN x's
+SCSGN   BZB, SCQ, SCSG1
+        BBN,  SCR+0.60, SCSG1           !complement the sign bit
+SCSG1   BB, SCOFF+0.1, SCRET
+        BZB, SCX+0.60, SCRET
+        BBN,  SCR+0.60, SCRET
+SCRET   L(N), SCR
+SCRT1   LX, $1, SCSV1
+        LX, $2, SCSV2
+        B, 1.0($15)
+SCSML   BB, SCOFF+0.1, SCSM1
+        L(N), SCX                       !sin x = x
+        B, SCRT1
+SCSM1   L(N), SCWON                     !cos x = 1
+        B, SCRT1
+SCERR   LX, $1, SCSV1
+        LX, $2, SCSV2
+        B, FLIBER
+        CNOP                            !a DD(BU) is not aligned by itself
+SCTNY   DD(BU,64,8), (8)0014700000000000000000   !2**-26 (.5, exponent -25)
+SCBIG   DD(N), 2.5E11
+SCHLF   DD(N), .5
+SCE48   DD(BU,64,8), (8)0030000000000000000000   !a zero, exponent 48
+SCPI2   DD(N), 1.570796326794896619231321692    !pi/2
+! 2/pi = C1 + C2: the first 48 bits, then the next 48 (normalized)
+SCC1    DD(BU,64,8), (8)0000121371406671162100
+SCC2    DD(BU,64,8), (8)0031724517702352764360
+! printed: TPI DD(N), 2*$PI
+SCTPI   DD(N), 6.283185307179586476925286766559
+SCXW2   XW, 0, 7, $
+! printed: CONST DD(N), 1/16*1/15, 1/14*1/13, 1/12*1/11,1/10*1/9
+SCCON   DD(N), 4.166666666666666666666666666667E-3, 5.494505494505494505494505494505E-3
+        DD(N), 7.575757575757575757575757575758E-3, 1.111111111111111111111111111111E-2
+! printed: DD(N), 1/8*1/7, 1/6*1/5, 1/4*1/3
+        DD(N), 1.785714285714285714285714285714E-2, 3.333333333333333333333333333333E-2
+        DD(N), 8.333333333333333333333333333333E-2
+! the sine's: 1/(17 16), 1/(15 14), 1/(13 12), 1/(11 10), 1/(9 8),
+! 1/(7 6), 1/(5 4), 1/(3 2)
+SCSCN   DD(N), 3.676470588235294117647058823529E-3, 4.761904761904761904761904761905E-3
+        DD(N), 6.410256410256410256410256410256E-3, 9.090909090909090909090909090909E-3
+        DD(N), 1.388888888888888888888888888889E-2, 2.380952380952380952380952380952E-2
+        DD(N), .05, .1666666666666666666666666666667
+! printed: WON DD(N), 1, 0
+SCWON   DD(N), 1
+SCX     DR(N), (1)
+SCA     DR(N), (1)
+SCNU    DR(N), (1)
+SCN     DR(N), (1)
+SCF     DR(N), (1)
+SCANG   DR(N), (1)
+SCTMP   DR(N), (1)
+SCR     DR(N), (1)
+SCQ     DD(BU,64), 0
+SCOFF   DD(BU,64), 0
+SCSV1   DR(N), (1)
+SCSV2   DR(N), (1)

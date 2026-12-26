@@ -1,0 +1,167 @@
+! THE ** HELPERS of FORTRAN IV, as STRAP subprograms called by the 7030
+! FORTRAN convention: XPII (integer ** integer), XPRI (real ** integer),
+! XPRR (real ** real).  A LIBRARY FRAGMENT: no SLC and no END; XPRR needs
+! alog.strap and exp.strap beside it.  Checked by
+! tests/check_fortran_lib_math.py.
+!
+! RECONSTRUCTION, ALL OF IT.  That ** went to closed routines at all is an
+! INFERENCE: C22-6751 names none (p.15 Fig. 2's open functions and p.17's
+! closed list have no **).  What the manual does fix, read in the ink:
+!   p.6 rule 4: "Exponentiation of an expression does not affect the type
+!     of the expression; however, a fixed point expression may not be given
+!     a floating point exponent."  So three cases, and no integer ** real.
+!   p.24: an integer is an unnormalized floating word, exponent 38, the
+!     integer in bits 12-49; "the fixed exponent of +38 is always
+!     preserved, including the case of zero"; and the product of two
+!     integers needs double precision.
+!   p.7: a real put into an integer is truncated.
+! THE NAMES ARE CHOSEN: XPII, XPRI, XPRR.  The compiler must call the
+! names agreed with it; nothing here depends on them but the labels.
+!
+! THE CALL (R3a): two argument words, a1 = the base's address, then the
+! exponent's; the result in $L; every index register changed is restored;
+! return B,2.0($15).
+!
+! THE RULES (CHOSEN where C22-6751 is silent, which is everywhere but the
+! three quotations above):
+!   exponent 0: 1, also for a zero base (XPII, XPRI: the empty product).
+!   XPII, XPRI multiply by the binary method, low bit of |J| first, and do
+!     not square past the last bit (that square could overflow unused).
+!   XPRI, J < 0: 1/(A**|J|).  Out of range: the exponent flag of the
+!     arithmetic stays in the result, as an in-line product would leave it.
+!   XPII: products are kept modulo 2**38 in magnitude, the rule p.13 prints
+!     for integer input.  J < 0: 1/I**|J| truncated, i.e. 0 unless I is 1
+!     or -1.
+!   XPRR: A > 0: e**(B ln A), ALOG's double-length result times B into
+!     EXCAL.  A = 0 and B > 0: 0.  Overflow: FLIBER; underflow: 0 (as EXP).
+!   FLIBER: a zero base with a negative exponent; XPRR with A < 0, or with
+!     A = 0 and B <= 0 (the logarithm does not exist).
+!
+! ACCURACY.  XPRI: each product is truncated, up to two units of the
+! result, weighted by how often it is squared: 2(|J| + 1) units in all.  XPRR: ALOG's
+! error (4 units of its larger part) times |B|, plus EXP's 8 + 2 |B ln A|
+! units.  XPII is exact.
+
+! ---- real ** integer --------------------------------------------------
+XPRI    SX, $1, XPSV1
+        LV, $1, 0.0($15)
+        L(N), 0($1)
+        ST(U), XPA                      !A
+        LV, $1, 1.0($15)
+        L(U), 0($1)
+        ST(U), XPJ                      !J; its magnitude in bits 12-49
+        L(N), XPONE
+        ST(U), XPR                      !R = 1
+        L(BU,38), XPJ+0.12
+        ST(BU,38), XPN
+        BRZ,   XPRI9                    !J = 0: 1
+        BZB, XPA+0.12, XPRIZ            !a zero base
+XPRI1   BZB, XPN+0.37, XPRI2
+        L(N), XPR
+        *(N), XPA
+        ST(U), XPR
+XPRI2   L(BU,37), XPN                   !|J| shifted right one place
+        ST(BU,38), XPN
+        BRZ,   XPRI3
+        L(N), XPA
+        *(N), XPA
+        ST(U), XPA
+        B, XPRI1
+XPRI3   L(N), XPR
+        BZB, XPJ+0.60, XPRI8
+        R/(N), XPONE                    !J < 0: 1/A**|J|
+        ST(U), XPR
+        B, XPRI8
+XPRIZ   BB, XPJ+0.60, XPERR             !0**(-n)
+        L(N), XPZER
+        B, XPRI8
+XPRI9   L(N), XPONE
+XPRI8   LX, $1, XPSV1
+        B, 2.0($15)
+XPERR   LX, $1, XPSV1
+        B, FLIBER
+
+! ---- integer ** integer -------------------------------------------------
+XPII    SX, $1, XPSV1
+        LV, $1, 0.0($15)
+        L(U), 0($1)
+        ST(U), XPA                      !I
+        LV, $1, 1.0($15)
+        L(U), 0($1)
+        ST(U), XPJ                      !J
+        L(U), XPI1
+        ST(U), XPR                      !R = 1, a FORTRAN integer
+        L(BU,38), XPJ+0.12
+        ST(BU,38), XPN
+        BRZ,   XPII9                    !J = 0: 1
+        BZB, XPJ+0.60, XPII1
+        L(BU,38), XPA+0.12              !J < 0: only I = 1, -1 give a
+        BRZ,   XPERR                    !nonzero integer; 0**(-n) none
+        LA(U), XPA
+        K(U), XPI1
+        BZAE, XPIIZ
+XPII1   BZB, XPN+0.37, XPII2
+        L(U), XPR
+        D*(U), XPA                      !exponent 76, units in bit 87
+        SHFL, 38                        !units to bit 49, modulo 2**38
+        E-I(U), 38 
+        ST(U), XPR
+XPII2   L(BU,37), XPN
+        ST(BU,38), XPN
+        BRZ,   XPII9
+        L(U), XPA
+        D*(U), XPA
+        SHFL, 38
+        E-I(U), 38 
+        ST(U), XPA
+        B, XPII1
+XPIIZ   L(U), XPI0
+        B, XPII8
+XPII9   L(U), XPR
+XPII8   LX, $1, XPSV1
+        B, 2.0($15)
+
+! ---- real ** real ---------------------------------------------------------
+XPRR    SX, $1, XPSV1
+        SX, $14, XPSV14
+        SX, $15, XPSV15
+        LV, $1, 0.0($15)
+        L(N), 0($1)
+        ST(U), XPA                      !A
+        LV, $1, 1.0($15)
+        L(N), 0($1)
+        ST(U), XPJ                      !B
+        BZB, XPA+0.12, XPRRZ
+        BB, XPA+0.60, XPRRE             !A < 0
+        CNOP
+        LVI, $15, $+1.0
+        B, ALOG
+        VF, XPA; VF, XPA
+        D*(N), XPJ                      !B ln A
+        CNOP
+        LVI, $15, $+1.0
+        B, EXCAL
+        B, XPRRE; NOP                   !past the top of the range
+XPRRX   LX, $1, XPSV1
+        LX, $14, XPSV14
+        LX, $15, XPSV15
+        B, 2.0($15)
+XPRRZ   BZB, XPJ+0.12, XPRRE            !0**0
+        BB, XPJ+0.60, XPRRE             !0**(-b)
+        L(N), XPZER
+        B, XPRRX
+XPRRE   LX, $1, XPSV1
+        LX, $14, XPSV14
+        LX, $15, XPSV15
+        B, FLIBER
+XPONE   DD(N), 1
+XPZER   DD(BU,64), 0                    !floating zero
+XPI0    DD(BU,64,8), (8)0023000000000000000000   !integer 0, exponent 38
+XPI1    DD(BU,64,8), (8)0023000000000000040000   !integer 1, bit 49
+XPA     DR(N), (1)
+XPJ     DR(N), (1)
+XPR     DR(N), (1)
+XPN     DD(BU,64), 0                    !|J| in bits 0-37
+XPSV1   DR(N), (1)
+XPSV14  DR(N), (1)
+XPSV15  DR(N), (1)

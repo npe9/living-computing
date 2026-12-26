@@ -201,6 +201,12 @@ run "DCP Maintenance Compool" python3 verify_dcp_maintenance_compool.py
 # -- 0c. SLC pseudo-op (strap_asm.py, pure Python -- see test_slc.py) --
 run "SLC pseudo-op" python3 test_slc.py
 run "FORTRAN IV user decks (decks/fortran, C22-6751)" python3 verify_fortran_decks.py
+# The host-side 7030 FORTRAN IV compiler, strap/fortran4, a RECONSTRUCTION
+# (docs/fortran4_compiler.md), on the host only: the same five decks compiled,
+# PH3's statement kinds against the classifier above, every program unit's
+# STRAP II source assembled by strap/strap2 with no message and by strap_asm
+# to the same words.  INJECTION RECORD: the test's header.
+run "FORTRAN IV compiler: the five user decks compile and assemble (strap/fortran4)" python3 check_fortran4_decks.py
 
 # -- 0d. I-Box 1 WEN2/WEN/VEN assembled VERBATIM at the listing's own
 # octal addresses (via SLC) and compared bit-for-bit against the
@@ -1711,7 +1717,61 @@ run "An I-box index instruction behind a pending store into its index word" ./ru
 #   a column 1 comment rejected as a continuation: H2 QERR 17, MCOMNT's run
 #   (shell) QPARM off by one: MMVPT, MOUTV, compares; H4 codes 16, 21
 # Control: part H passes before and after; decks checked by cmp.
+# THE LIMITS RESOLVED and the generator origin 1000(10), 2026-12-24
+# (docs/smac_7030.md).  NOT YET RUN ON THE MODEL: everything from here to the end
+# of the SMAC checks was observed on the emulator (emu/with_emu.sh), which also
+# compiles all 78 MCP generators where the model compiles six.  Injections, in a
+# copy of the tree, observed there:
+#   MBGEN's SLC back to 0: the link refuses, "a generator starts at 0, not 1000"
+#   X1 not less 1000.0: no halt in part A
+#   a skeleton's "*" cards not seen, or their columns 2-9 substituted: FAIL C, QERR
+#     4 and its compare
+#   a comment not carried to the next "*" card: FAIL C, QERR 5 and its compare
+#   an inner macro's later cards not joined: FAIL C compare only
+#   MBSKL's limit of nine gone: FAIL H4's code 17 only
+#   MBSKL's count of "*" cards not cleared: FAIL H2 edge cases, QERR 17; this passed
+#     everything until MTWO was added for it
+#   only the first five end marks: FAIL H2 edge cases, QERR 18
+#   QNUMB without hundreds: FAIL H2 edge cases (MMANY); without its limit: H4's code
+#     22 only.  Both cases are long, so on the model they need SMAC7030_FULL=1.
+#   PUSHF saving no parameters: FAIL C compare only
+#   QPTCK without its upper digit, lower digit, length or letters: FAIL H4's QPT6,
+#     QPT0, QPT12 or SPT2 only (SPT2 was added for the last)
+#   MMVPT's N not sent through MGETL: FAIL H4's MMVPT code 15 only
+#   ERROR keeping the last code: FAIL D's p.13 (8, want 5) and H4's code 17 (14)
+#   ERROR leaving DEPTH and FP: FAIL D's p.13 compare only; this passed everything
+#     until MWRAP was added for it
+#   ERROR stopping at once: FAIL D's p.13 compare only (5 cards, want 13)
+# Control: all pass.
 run "The 7030 SMAC on the model, against smac.py" python3 check_smac7030.py
+# THE GENERATOR LIBRARIES (strap/genlib.py; C22-6728-1 pp.229-250), host only.
+# Injections in the test's header.
+run "The generator libraries and UPDATE-30's librarian" python3 check_genlib.py
+# THE 7030 SMAC FROM TSMACONE AND LSMACONE.  Injections in the shell, observed on
+# the emulator 2026-12-24:
+#   synonyms not followed: no halt in B only
+#   a ninth letter not looked at: FAIL C compare only; this passed everything until
+#     MLONGNAM was added for it
+#   the memory address not kept: FAIL B, C, D compares (core past the pool)
+#   ZTAKE never going back to record 1: FAIL A, C, E, QERR 24
+#   GETW never fetching an earlier block: FAIL A to E, QERR 24
+#   a zero length not taken as the end: no halt in F only
+#   $FETCH's END return gone: FAIL F2 only
+#   TCTLD not given the table's address: FAIL every compare, F and F2
+#   records numbered from 0: FAIL A to E
+#   NOT DETECTABLE: a block of 2,044 words for 2,045.  The block is only how much
+#     is fetched at a time.
+# Control: all pass.
+run "The 7030 SMAC, its generators from a library's type areas" python3 check_smac7030_library.py
+# SMAC TO STRAP II, against C22-6678-1 p.48's printed code.  Observed 2026-12-24 on
+# the emulator:
+#   smac_mcp's general skeleton loses its tag: FAIL A, B, undefined symbols and the
+#     rows that use them
+#   ZTAKE one record late: FAIL 63 checks, the first $RDS for $RD
+#   a copied card loses its column 1: FAIL A and B's cards, A's dropped cards, and
+#     STRAP II's messages on JOB, TYPE and SUBTYPE
+# Control: all pass.
+run "The 7030 SMAC's cards through STRAP II, against p.48's code" python3 check_smac7030_strap2.py
 
 # THE 7030 STRAP II, ON THE MODEL (decks/strap2_7030.strap, docs/strap2_7030.md),
 # assembled by the host STRAP II and loaded from its own binary deck
@@ -1751,7 +1811,7 @@ run "The 7030 STRAP II on the model: MAIN Boxes 2-24, every op name's fixed form
 run "The 7030 STRAP II on the model: MAIN Boxes 25-26, every op name with secondaries and data descriptions, against the tables and the host Pass 1 (step 4b-ii)" python3 check_strap2_7030_main2.py
 run "The 7030 STRAP II on the model: MAIN Boxes 27-39, the address fields (GETFLD at bit offsets, the fill limit, message 40, Fiod, MCP and pseudo-ops), against the host Pass 1 (step 4b-iii)" python3 check_strap2_7030_main3.py
 run "The 7030 STRAP II on the model: MAIN Boxes 40-53, the symbol entry (ADDORD through the 7030 TABMAN, MULTI, the dds look-up), its symbol table against the host's bit for bit (step 4c)" python3 check_strap2_7030_main4.py
-run "The 7030 STRAP II on the model: MAIN's SYN route (chart AE, MQS chart DE, MULTI's legal case), its symbol table against the host's bit for bit, and the MULTI halt 15 (step 4d)" python3 check_strap2_7030_main5.py
+run "The 7030 STRAP II on the model: MAIN's SYN route (chart AE, MQS chart DE, MULTI's legal case), its symbol table against the host's bit for bit, and p.127's example (step 4d)" python3 check_strap2_7030_main5.py
 run "The 7030 STRAP II on the model: MAIN's alphabetic DD route (Box 11's entry mode, chart AE Boxes 63-64, MQDD Boxes 1-5, MQDALF), against the pages and the host Pass 1, its symbol table bit for bit (step 4d-ii)" python3 check_strap2_7030_main6.py
 run "The 7030 STRAP II on the model: MAIN's numeric DD route (MQDD Boxes 6-37, MQDEMB, MQDNUM and DNUM for an integer, MQ2), Fig. 26's entries against the pages and the host Pass 1's bit for bit (step 4d-ii)" python3 check_strap2_7030_main7.py
 run "The 7030 STRAP II on the model: MQDDPA (MQ1, MQ2, MQLL4 as RefMan Figure 31, MQ3, MQDDPP, messages 112-113) called directly, against the exact results and the host dnum.py, the low-order differences pinned (step 4d-ii item 3)" python3 check_strap2_7030_mqddpa.py
@@ -1759,6 +1819,40 @@ run "The 7030 STRAP II on the model: DNUM's point, E and running exponent (DNADJ
 run "The 7030 STRAP II on the model: MQDNUM's levels, operators (+ - * / ** */) and system symbols (\$PI \$E \$M \$N, MQCTAB) in numeric DDs, Fig. 26 entries against the chart worked exactly and the host Pass 1's, the low-order differences and the host's other readings pinned (step 4d-ii item 1)" python3 check_strap2_7030_main9.py
 run "The 7030 STRAP II on the model: MAIN Box 11's numeric entry modes (Fn, (r), (.n)) and messages 31, 32 and 3, C28-6129's printed examples, Fig. 26 entries against the guide and the host Pass 1's, and the (.n) halt 17 (step 4d-ii)" python3 check_strap2_7030_main10.py
 run "The 7030 STRAP II on the model: the numeric DD's edges (a '(' after a datum or X, Box 27's point, messages 65 and 67), Fig. 26 entries against the guide and the host Pass 1's (step 4d-ii)" python3 check_strap2_7030_main11.py
+# THE REST OF PASS 1 (steps 4d, 4b-iv, 4e; 2026-12-24).  main12 runs 80 card
+# blocks through PASS1, the deck's whole Pass 1 (INTOUT's unit file, $00), and
+# compares every word of its 94 units, its message list (Figs. 3, 5) and its
+# symbol table with values worked from the pages: MIOD, MQL, MQR and MDIMRF, MX,
+# MPUNID, MQP, MQM, MQLINK, TAILOR, MDUP, MIBA, MBSPEC.  pass1 runs four whole
+# decks (C22-6678-1 p.48's example first) and compares the units and the
+# symbol table with the host Pass 1's; "--all" runs every deck, on
+# stretch/emu's binary only.  Developed on the emulator: about 0.3M
+# instructions for main12, 0.93M for pass1.
+run "The 7030 STRAP II on the model: the rest of chart AE's routes, MIBA, MBSPEC, TAILOR, the error message routine and PASS1 (INTOUT, END, \$00), against the pages (steps 4d, 4b-iv, 4e)" python3 check_strap2_7030_main12.py
+run "The 7030 STRAP II on the model: whole decks through its Pass 1 (C22-6678-1 p.48 first), units and symbol table against the host Pass 1's (the acceptance for Pass 1)" python3 check_strap2_7030_pass1.py
+# THE WHOLE 7030 STRAP II (strap/strap2/join7030.py): cards in, binary cards
+# out, Pass 1 to Pass 2b with no pass of the host's.  p.48's cards are read back
+# and compared with the code IBM printed; the others with the host's cards,
+# column by column.  2.3M instructions.  Injections in the test's header.
+# Written and passed on the emulator; not yet run on the Bluespec model.
+run "The whole 7030 STRAP II: cards in, binary cards out; C22-6678-1 p.48 against IBM's printed machine code (docs/strap2_7030_pass2.md)" python3 check_strap2_7030_join.py
+# THE SAME WITH ITS FILES ON THE DISK (COMREC words 8, 10-12): the input, the
+# unit files of INTOUT and INTIN round three buffers, the binary cards in p.10's
+# arcs.  A -D HOST_TAPE build, for the 353 of host_tape.c.  3.9M instructions.
+# The self-hosting is behind the flag SELF (0.6G instructions, the emulator only).
+# Passed on the emulator; not yet run on the Bluespec model.
+run "The 7030 STRAP II with its files on the disk: input, unit files (INTOUT, INTIN) and binary cards, against the host's cards" python3 check_strap2_7030_disk.py
+# THE 7030 STRAP II'S PASS 2 (decks/strap2_7030_pass2.strap, sections A2 and
+# 2 of C22-6729 p.174; docs/strap2_7030_pass2.md), phase by phase: the joined
+# deck from UITER on; check_strap2_7030_p2_lib.py checks the join.  Pass 1 is the
+# HOST's, its symbol table and units written out in the 7030's formats, so
+# these do not wait for the 7030 Pass 1.  Written and passed on the emulator
+# (stretch/emu); not yet run on the Bluespec model.
+run "The 7030 STRAP II's Pass 2: the join of its text with Pass 1's and the tables" python3 check_strap2_7030_p2_lib.py
+run "The 7030 STRAP II's Pass 2: VALUE (C22-6729 pp.54-60), every coded expression of a deck in four states of the symbol table against the host's (step 5)" python3 check_strap2_7030_p2_value.py
+run "The 7030 STRAP II's Pass 2: UITER, Pass 2a and Pass 2b (DECODE, INSERT, the DD's), against the host phase by phase: table, counters, flags, binary, messages (steps 5-6)" python3 check_strap2_7030_p2_passes.py
+run "The 7030 STRAP II's Pass 2: the binary cards (origin, flow, branch and full cards, every punch pseudo-op), every column against the host's (step 6)" python3 check_strap2_7030_p2_punch.py
+run "The 7030 STRAP II's Pass 2 on whole decks: C22-6678-1 p.48 against IBM's printed machine code, and three decks against the host (step 6)" python3 check_strap2_7030_p2_decks.py
 run "STRAP II mnemonics: IBM's printed operation set (C28-6129 Apps. A, C; N28-1081; the guide's App. B) against the host table, both ways" python3 check_strap2_mnemonics.py
 run "STRAP II takes IBM's spellings (*A+, +NMG, CBZR, SU, xxxSEOP, -A, NOPRINT; App. C pp.47-53, N28-1081) and FP \"-\" keeps its sign" python3 check_ibm_spellings.py
 run "An op and a dds that disagree are refused, not guessed (C28-6129 printed p.7, \"the operation overrules\")" python3 check_op_dds_overrule.py
@@ -11957,6 +12051,58 @@ run "FP compare block (jb_af1c F202G KR range, encoding)" python3 verify_fp_comp
 run "FP compare block (jb_af1c F202G KR range on the model)" ./run_program.sh ../decks/fp_compare_f202g.strap StretchFpCmpGTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202g.strap").read()).symtab["PASS"]//32)')"
 
+# -- 1i'''a. THE REST OF jb_af1c's LOAD, ADD, COMPARE AND STORE TESTS
+# (PDF pp.8-53): F200, F201, F202A-F whole, F202G1-10, F202H-K, F203, F204A
+# and F211A5-6, 2,183 half-word or full-word rows, all bit-exact against the printed code.  The
+# routines run into one another as in the listing, through a stand-in for
+# SSIP's SSW return.  F202G1-10 IS AN ENCODING CHECK ONLY: its G7 is IBM's own
+# test that KR turns AH OFF when the accumulator is low (Reference Manual
+# printed p.92), which the model does not do, so the run fails until that is
+# fixed (docs/model_vs_manual.md 1).  Passed on the functional emulator
+# (stretch/emu) 2026-12-24, not yet run on the Bluespec model.  INJECTION
+# RECORD: the verify scripts' headers.
+run "FP load test jb_af1c F200 (encoding)" python3 verify_fp_load_f200_listing.py
+run "FP load test jb_af1c F200 (on the model)" ./run_program.sh ../decks/fp_load_f200.strap StretchFpLoadF200Tb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_load_f200.strap").read()).symtab["PASS"]//32)')"
+run "FP add arithmetic, ranges and signs jb_af1c F201A-B (encoding)" python3 verify_fp_add_f201a_b_listing.py
+run "FP add arithmetic, ranges and signs jb_af1c F201A-B (on the model)" ./run_program.sh ../decks/fp_add_f201a_b.strap StretchFpAddABTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_add_f201a_b.strap").read()).symtab["PASS"]//32)')"
+run "FP compare tests jb_af1c F202A-F (encoding)" python3 verify_fp_compare_f202a_f_listing.py
+run "FP compare tests jb_af1c F202A-F (on the model)" ./run_program.sh ../decks/fp_compare_f202a_f.strap StretchFpCmpAFTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202a_f.strap").read()).symtab["PASS"]//32)')"
+run "FP compare for range jb_af1c F202G1-10 (encoding; the run awaits the KR fix)" python3 verify_fp_compare_f202g1_10_listing.py
+run "FP compare for range tests jb_af1c F202H-K (encoding)" python3 verify_fp_compare_f202h_k_listing.py
+run "FP compare for range tests jb_af1c F202H-K (on the model)" ./run_program.sh ../decks/fp_compare_f202h_k.strap StretchFpCmpHKTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202h_k.strap").read()).symtab["PASS"]//32)')"
+run "FP add registers, indicators and zero sums jb_af1c F201C-E (encoding)" python3 verify_fp_add_f201c_e_listing.py
+run "FP add registers, indicators and zero sums jb_af1c F201C-E (on the model)" ./run_program.sh ../decks/fp_add_f201c_e.strap StretchFpAddCETb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_add_f201c_e.strap").read()).symtab["PASS"]//32)')"
+# F204A whole is an encoding check only too: A9 wants the ACCUMULATOR operand
+# stored when both are XFN with equal exponents (p.87), and the model stores the
+# other (docs/model_vs_manual.md 12).
+run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (encoding; the run awaits the tie fix)" python3 verify_fp_arith_f204a1_9_listing.py
+run "FP store low order, negative exponents, jb_af1c F211A5-6 (encoding)" python3 verify_fp_arith_f211a5_6_listing.py
+run "FP store low order, negative exponents, jb_af1c F211A5-6 (on the model)" ./run_program.sh ../decks/fp_arith_f211a5_6.strap StretchFpSloA56Tb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f211a5_6.strap").read()).symtab["PASS"]//32)')"
+run "FP store test jb_af1c F203 (encoding)" python3 verify_fp_store_f203_listing.py
+run "FP store test jb_af1c F203 (on the model)" ./run_program.sh ../decks/fp_store_f203.strap StretchFpStoreTb \
+    "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_store_f203.strap").read()).symtab["PASS"]//32)')"
+
+# jb_af1c's RANDOM SQUARE ROOT TEST (PDF pp.281-282): the FP box's SRT against
+# a root taken with VFL subtraction, and against Python's.  40 of its 64,000
+# passes: at pass 5945 the exponent is minus zero and the model is wrong
+# (docs/model_vs_manual.md 13).  With that fixed, `ALL` agrees on the emulator;
+# not yet run on the Bluespec model.  INJECTION RECORD: the test's header.
+run "FP random square roots jb_af1c pp.281-282 (encoding)" python3 verify_fp_srt_random_listing.py
+run "FP random square roots jb_af1c pp.281-282, 40 passes" python3 check_fp_srt_random.py
+
+# jb_af1c F304's RANDOM MULTIPLY TEST (PDF pp.261-263): D*(U), all 96 bits,
+# against shift-and-add in VFL, and against Python's product.  40 of its 64,000
+# passes; `ALL` agrees on the emulator.  Not yet run on the Bluespec model.
+# INJECTION RECORD: the test's header.
+run "FP random products jb_af1c F304 pp.261-263 (encoding)" python3 verify_fp_mul_random_listing.py
+run "FP random products jb_af1c F304 pp.261-263, 40 passes" python3 check_fp_mul_random.py
+
 # -- 1i''''. FP Add-to-Memory arithmetic checks (jb_af1c F204A1-3, p.53):
 # ENCODING only. The transcription assembles bit-for-bit against the
 # page (M+, CT0110, VFL BU load/store). The model run reaches PASS but
@@ -13634,6 +13780,25 @@ run "IBOX-5 routine 1260 TEST 2 IA bits 0-17 hold a one, ON THE MODEL (I6041)" .
     PC=1410 "SEN:712=0" "IA:2=0x400000000000" \
     "X1:addrIndex(1)=0x4800000000000" "X2:addrIndex(2)=0x6c00000000000" \
     "X3:addrIndex(3)=0x400000000000" STEPS=2000000 CYCLES=2090+-0
+
+# ---- jb_ax5b routine 1260, TEST 3 (2026-12-24) ----
+# "CHECK THE ABILITY TO INTERRUPT" (PDF pp.24-25): IBM's own test of when an
+# interruption is taken: enabled with indicator and mask on, and not with the
+# system disabled, the indicator off or the mask off.  Passed on the functional
+# emulator, not yet run on the Bluespec model, so no CYCLES is pinned.
+# INJECTION RECORD: the verify script's header.
+run "IBOX-5 routine 1260 TEST 3 (interruption), bit-exact (jb_ax5b PDF pp.24-25)" python3 verify_ax5b_160_test3_interrupt_listing.py
+run "IBOX-5 routine 1260 TEST 3 when the system interrupts, ON THE MODEL (I6033)" ./run_program.sh ../decks/ax5b_160_test3_interrupt.strap StretchAx5b160T3Tb \
+    PC=1410 "SEN:712=0" "I6035:6562=0x0670a4000669c301" "MASK:12=0xfffff00000000000" STEPS=2000000
+
+# ---- jb_ax5b routine 1260, TEST 4 (2026-12-24) ----
+# A one, then a zero, in every indicator a program can store (20-63), PDF
+# pp.26-37; 26 and 27, which no index field reaches, by executing what comes
+# back.  Passed on the functional emulator, not yet run on the Bluespec model,
+# so no CYCLES is pinned.  INJECTION RECORD: the verify script's header.
+run "IBOX-5 routine 1260 TEST 4 (indicator bits), bit-exact (jb_ax5b PDF pp.26-37)" python3 verify_ax5b_160_test4_indicators_listing.py
+run "IBOX-5 routine 1260 TEST 4 indicators 20-63 set and cleared, ON THE MODEL (I6044)" ./run_program.sh ../decks/ax5b_160_test4_indicators.strap StretchAx5b160T4Tb \
+    PC=1410 "SEN:712=0" "I60DMP:9921=0xffffff8000000000" "MASK:12=0xfffff00000000000" STEPS=2000000
 
 # ---- THE IA REGISTER IS 18 BITS (2026-11-19) ----
 # Reference Manual printed p.35 (PDF p.38): "Bits 0-17 of location 2 form
@@ -17179,6 +17344,7 @@ run "strap_asm: a decimal-mode DD is decimal (C28-6129 printed p.15)" ./run_prog
     "DS4:1013=0x1238000000000000" "BU_control:1014=0x000C000000000000"
 run "strap_asm and STRAP II agree on a D/DU DD (C28-6129 printed pp.15, 29-30)" python3 check_dd_decimal_mode.py
 run "strap_asm and STRAP II agree on a B/BU DD: B's sign byte, BU's ignored sign (C28-6129 printed pp.15, 27, 29)" python3 check_dd_binary_mode.py
+run "strap_asm and STRAP II agree on S on a D/DU DD and a radix on DD(N) (C28-6129 printed pp.27, 30; C22-6729 pp.98, 108-109)" python3 check_dd_s_suffix_radix_n.py
 # The same deck through the host STRAP II: the rule's own values.
 run "host STRAP II: a decimal-mode DD is decimal" ./run_program.sh ../decks/repro_dd_decimal_mode.strap StretchReproDdDec2Tb "ASM=strap2" "PC=2000" \
     "DU8:1010=0x0102000000000000" "DU4:1011=0x1234000000000000" "DUE:1012=0x0000000102050000" \
@@ -18347,6 +18513,37 @@ run "JA BB6B worst pattern: one whole pass (PASS)" ./run_ja_bb6b.sh PASS
 run "FORTRAN IV library routines CHITRAN calls (decks/fortran_lib)" python3 check_fortran_lib.py
 rm -f "$BSV_DIR"/StretchFortranLibTb.bsv
 
+# FORTRAN IV runtime library, the rest of its closed functions (fortran_bss_plan.md
+# R3c): decks/fortran_lib/ EXP, SIN, COS, TANH and the ** helpers XPII, XPRI,
+# XPRR, called by the R3a convention, against 120-digit host values and the
+# numbers the 7030 printed for NECKLACE (R(I) = RA3A**B and the specific heats
+# of FUNCTION CP).  INJECTION RECORD: the test's header.
+run "FORTRAN IV library: EXP SIN COS TANH and ** (decks/fortran_lib)" python3 check_fortran_lib_math.py
+rm -f "$BSV_DIR"/StretchFortranLibMathTb.bsv
+
+# What the printed runs pin about library routines nobody holds (host only):
+# NECKLACE's 12 POWERs are a cubic spline of its data (SPLIN1, SPLIN2), and
+# BI-CHI's RANGE OVERFLOW lines are one for each GRF call with a point out of
+# range.  Record: fortran_bss_plan.md "The routines nobody holds".
+run "FORTRAN IV: what the decks pin of SPLIN1/SPLIN2 and GRF" python3 check_fortran_lib_missing.py
+
+# FORTRAN IV job beginning and ends (fortran_bss_plan.md R3b, R3e): the
+# initializing routine's stand-in (its mask is MCP's; FORTRAN's is not held),
+# RETURN, STOP, PAUSE and the end of the system input, behind a SCAFFOLD MCP.
+run "FORTRAN IV job: initializing stand-in, STOP, RETURN, PAUSE, end of input" python3 check_fortran_iocs_job.py
+rm -f "$BSV_DIR"/StretchFortranIocsJobTb.bsv
+
+# FORTRAN IV IOCS forms (fortran_bss_plan.md R3d item 5): the scale factor, minus
+# zeros, tight F fields, blank input fields, against every printed record of
+# NECKLACE, BI-CHI and Kolmogorov, and C22-6751 p.12's examples.
+run "FORTRAN IV IOCS forms: NECKLACE, BI-CHI and Kolmogorov's printed records" python3 check_fortran_iocs_forms.py
+rm -f "$BSV_DIR"/StretchFortranIocsFormsTb.bsv
+
+# FORTRAN IV IOCS by unit (fortran_bss_plan.md R3d item 5): pseudo-IODs, PUNCH,
+# decimal tape WRITE, END FILE, BACKSPACE, closing-out, behind a SCAFFOLD MCP.
+run "FORTRAN IV IOCS by unit: reader, printer, punch, decimal tape" python3 check_fortran_iocs_units.py
+rm -f "$BSV_DIR"/StretchFortranIocsUnitsTb.bsv
+
 # FORTRAN IV IOCS, formatted output (fortran_bss_plan.md R3d item 1):
 # decks/fortran_lib/iocs_fmt.strap and iocs_out.strap on the model, CHITRAN's
 # PRINT statements replayed one R3a call per item, every printed line compared
@@ -18394,6 +18591,46 @@ rm -f "$BSV_DIR"/StretchFortranIocsBinTb.bsv
 # test's header.
 run "FORTRAN IV IOCS decimal tape through MCP: CHITRAN's READ(TAPE,...) (decks/fortran_lib)" python3 check_fortran_iocs_tape.py
 rm -f "$BSV_DIR"/StretchIocsTapeTb.bsv
+
+# The FORTRAN IV compiler's object programs (strap/fortran4, a RECONSTRUCTION;
+# docs/fortran4_compiler.md), loaded by tests/fortran4_job.py (SCAFFOLD for
+# BSS and MCP) with decks/fortran_lib and run.  First C22-6751's example
+# statements in eight programs (131,000 instructions), against values worked by
+# hand from the page.  Then CHITRAN's 16 units on its cards and tape (2.8M
+# instructions), and Kolmogorov, BI-CHI and NECKLACE's parameter block (0.9M,
+# 2.2M, 0.3M), against the reports' printed lines; every
+# difference is pinned with its reason.  Run on the functional emulator only
+# as of 2026-12-24.  INJECTION RECORD: the tests' headers.
+run "FORTRAN IV compiler: C22-6751's example statements, compiled and run" python3 check_fortran4_language.py
+run "FORTRAN IV compiler: CHITRAN compiled and run, its printed output" python3 check_fortran4_chitran.py
+run "FORTRAN IV compiler: Kolmogorov, BI-CHI and NECKLACE compiled and run" python3 check_fortran4_reports.py
+# CHITRAN's punched cards and the library's through reconstructed BSS and
+# MCP's own loader (printed pp.320-334) in place of fortran4_job.py's loader;
+# the job then prints the same.  INJECTION RECORD: the test's header.
+run "FORTRAN IV compiler: CHITRAN loaded by reconstructed BSS and MCP's loader, and run" python3 check_fortran4_bss.py
+# PH1 as SMAC I generators (strap/fortran4/ph1.smac) on the 7030 SMAC: the five
+# decks' and the example programs' STRAP, card for card as smac1.py writes it.
+# 14,800 cards in, 23,200 out, eight runs on the emulator; on the model the
+# smallest run alone, unless SMAC7030_FULL=1 (the eight were stopped after 15 min
+# inside the first).
+# INJECTION RECORD: the test's header.
+run "FORTRAN IV compiler: PH1 as SMAC generators on the 7030 SMAC" python3 check_fortran4_smac.py
+rm -f "$BSV_DIR"/StretchFortran4*Tb.bsv
+
+# Two more real user programs from the DTIC reports (decks/dtic/README.md),
+# compiled and run the same way against their printed output.  NWL's
+# helicopter armament suppression model (AD0642369): the whole page, 0.19M
+# instructions.  Run on the functional emulator only as of 2026-12-24.
+# INJECTION RECORD: the test's header.
+run "DTIC user program: HAS, AD0642369, compiled and run, its printed page" python3 check_dtic_has.py
+# MITRE's IMSCAT (AD0685715): 14 FORTRAN units and MITRE's own STRAP
+# subprograms VECMUL and DUMP; 276 printed matrix values digit for digit, the
+# final sums to 1E-5.  44M instructions, over the 10M a section should take on
+# Bluesim, so it is behind DTIC_LONG=1 there.  INJECTION RECORD: the header.
+if [ "${DTIC_LONG:-0}" = 1 ]; then
+  run "DTIC user program: IMSCAT, AD0685715, FORTRAN and STRAP, its printed matrices" python3 check_dtic_imscat.py
+fi
+rm -f "$BSV_DIR"/StretchDtic*Tb.bsv
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are
 # not meant to be committed (see .gitignore) --

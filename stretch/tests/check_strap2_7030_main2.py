@@ -79,7 +79,12 @@ its unit (mqdd_numeric(): MQDD Boxes 1-4, 11 and Fig. 26's entry; message
 42 with no dds, none for a P-mode one; check_strap2_7030_main7.py).
 
 The run is cut into eight chunks, each its own testbench, run side by
-side: 80.8M model steps in all (68.6M before 4b-iii).  Run from stretch/tests with
+side: 80.8M model steps in all (68.6M before 4b-iii).  SINCE STEP 4d's LAST ROUTES (2026-12-24, on the emulator; not yet run on the
+Bluespec model): statuses 6, 11 and 12 are gone (route(), and MIOD in
+boxes27_39()); a statement that stops with status 7 or 9 has the illegal op's
+unit (illegal_unit()); EXT, TAIL and UNTAIL are check_strap2_7030_main12.py's.
+
+Run from stretch/tests with
 PYTHONDONTWRITEBYTECODE=1.  About 10 minutes on a loaded machine.
 
 MEASURED INJECTIONS, 2026-11-16, into Box 26 in a copy of the deck (the
@@ -135,10 +140,11 @@ from strap2.pass1 import Pass1                      # noqa: E402
 from check_strap2_7030 import BSV, card, iqs_words  # noqa: E402
 import printed_ops                                  # noqa: E402
 
-DECK = os.path.join(HERE, "..", "decks", "strap2_7030.strap")
+DECK = os.environ.get("STRAP2_7030_DECK",
+                      os.path.join(HERE, "..", "decks", "strap2_7030.strap"))
 MODULE = "StretchStrap2x7030Main2Tb"
 STEPS = 200000000
-UNITW = 12                  # the unit's eight words and four coded words
+UNITW = 16                  # the unit's eight words and eight coded words
 REC = 5 + UNITW             # status, Bop, $5, MMSG, Ibuffw, the unit
 CHUNKS = 8
 fails = 0
@@ -261,6 +267,11 @@ MODES = {"BU": (5, 8, 0), "B": (7, 1, 0), "DU": (4, 4, 0), "D": (6, 4, 0),
 FLAG = {"DDS": 25, "PMN": 26, "FLF": 27, "SFL": 28, "BSF": 29, "SBS": 30, "DSF": 31}
 
 
+# dds fields that are not one integer: the value, and whether it is in bit
+# style.  $1 is location 17.0 (Reference Manual), 17 words of 64 bits.
+VALUED = {"4+4": (8, False), "$1": (17 * 64, True)}
+
+
 class Guide:
     def __init__(self, tb):
         self.tb = tb
@@ -290,8 +301,6 @@ class Guide:
             w[6] = sk
             return w
 
-        if groups and name == "EXT":
-            return 6, msgs, loc, unit(), coded
         for g in groups:
             if g[:1] in ("V", "S", "C"):                # p.22: a secondary
                 secn += 1
@@ -341,8 +350,10 @@ class Guide:
                 if text == "":
                     continue
                 anything = True
-                if text.isdigit():
-                    v = int(text)
+                if text.isdigit() or text in VALUED:
+                    v, bits = VALUED[text] if text in VALUED else (int(text), False)
+                    if bits:                            # p.176: BIT STYLE NO. IN DDS
+                        msgs.add(38)
                     if which == "FL":
                         if v > 64:
                             msgs.add(36)
@@ -353,12 +364,10 @@ class Guide:
                             msgs.add(37)
                         bs = v & 15
                         flags.add("BSF")
-                elif text.isalnum() and text[0].isalpha():
-                    coded += "1000100" + bits_of(len(text), 7) + a8_bits(text) + "0000"
+                else:                                   # p.23: VALUE cannot, now
+                    coded += field_bits(text)
                     flags.add("SFL" if which == "FL" else "SBS")
                     zifall = 0
-                else:
-                    return 10, msgs, loc, unit(), coded
             if anything:
                 dds = (code << 10) | (fl << 4) | bs
                 flags |= {"DDS", "DSF"}
@@ -448,11 +457,132 @@ def mqdd_numeric(words, coded, msgs, fields, ib):
     return 0, msgs, words, coded
 
 
+_DECK_SYMS = {}
+
+
+def deck_word(name):
+    """The word address of one of the deck's own symbols, the deck assembled
+    alone (nothing a test appends moves it); kept in a file by its digest."""
+    if not _DECK_SYMS:
+        import hashlib
+        import pickle
+        with open(DECK) as fh:
+            text = fh.read()
+        keep = os.path.join(tempfile.gettempdir(), "strap2_7030_syms_" +
+                            hashlib.sha1(text.encode()).hexdigest() + ".pkl")
+        if os.path.exists(keep):
+            with open(keep, "rb") as fh:
+                _DECK_SYMS.update(pickle.load(fh))
+        else:
+            p2 = strap2.compile_cards(deck_cards(text), strap_asm.DEFAULT_ORIGIN_BITS)
+            _DECK_SYMS.update({n: p2.val.symbol_value(p2.st.search(n))[0]
+                               for n in p2.st.sorted_names()})
+            with open(keep, "wb") as fh:
+                pickle.dump(dict(_DECK_SYMS), fh)
+    return _DECK_SYMS[name] // 64
+
+
+def illegal_unit(words):
+    """p.22's unit of an illegal op, SIC,$15; BE,0 (MILLU): (its op index's
+    location, the eight words).  The ID and the suppress flag stay."""
+    loc = deck_word("MILIX")
+    w = [0] * 8
+    w[1] = 64 << 32 | 1 << 4                            # ZILBO, ZIFBO
+    w[3] = 1 << 38                                      # ZIFALL
+    w[4] = words[4]
+    w[5] = loc << O.LOC_SHIFT | words[5] & 1 << 33
+    w[6] = 0x0007C08000000000
+    return loc, w
+
+
+MQL_OPS = ("SLC", "SLCR", "TLB", "END", "ORIGIN", "ENTER", "COMBLOCK", "SLCRCOM",
+           "PUNFPC")
+
+
+def route(guide, name, msgs, loc, words, coded, fields, ib):
+    """Chart AE's routes but SYN and the DDs, for an unnamed unit (step 4d,
+    2026-12-24): MQL, MQR with MDIMRF, MPUNID, MQP, MQM, MQLINK, MDUP and
+    the ops only collected."""
+    words, msgs = list(words), set(msgs)
+
+    def zinfld(n):
+        words[3] = words[3] & ~(((1 << 18) - 1) << 14) | n << 14
+
+    def vf(at):
+        words[6] = words[6] & (1 << 40) - 1 | at << 40
+    here = ib + len(coded) if ib is not None else None
+    if name in MQL_OPS:
+        words[1] |= 1 << 5                              # ZIFP2
+        words[3] &= ~(1 << 38)                          # ZIFALL
+        limit = 2 if name == "PUNFPC" else 1
+        if len(fields) > limit:
+            msgs.add(40)
+        for f in fields[:limit]:
+            coded += field_bits(f)
+        zinfld(len(fields[:limit]))
+    elif name in ("DR", "DRZ"):
+        if not words[2] >> (63 - 31) & 1 and not words[2] >> (63 - 26) & 1:
+            msgs.add(46)
+            words[3] = words[3] & ~(0x1FFF << 1) | 0o6004 << 1
+            words[2] |= 1 << (63 - 31)
+        words[1] |= 1 << 4                              # ZIFBO
+        if fields:
+            words[1] |= 1 << 5
+            words[3] &= ~(1 << 38)
+            dims = [field_bits(f) for f in fields]
+            coded += bits_of(len(dims), 5) + "0" + "".join(dims)
+            zinfld(1)
+            vf(here)
+    elif name == "PUNID":
+        coded += "".join(bits_of(w, 8) for w in a8_codes(",".join(fields)[:8].ljust(8)))
+        vf(here)
+    elif name in ("PUNSYM", "PUNSYN"):
+        good = [f for f in fields if f[:1].isalpha()]
+        msgs |= {64} if any(f[:1].isdigit() for f in fields) else set()
+        coded += "".join(bits_of(len(f), 8) + a8_bits(f) for f in good)
+        zinfld(len(good))
+    elif name in ("SEM", "REM"):
+        mask = 0
+        for f in fields:
+            if f.isdigit() and 0 < int(f) < 192:
+                mask |= 1 << (255 - int(f))
+            else:
+                msgs.add(111)
+        coded += bits_of(mask if fields else (1 << 256) - 1, 256)
+        zinfld(len(fields))
+        vf(here)
+    elif name == "LINK":
+        w2 = guide.word2["LVI"]
+        loc = w2 >> O.LOC_SHIFT
+        words[1] |= 32 << 32 | 1 << 5 | 1 << 4
+        words[3] &= ~(1 << 38)
+        words[5], words[6] = w2 & LOCMASK, w2 & ~LOCMASK
+        coded += field_bits("15") + field_bits("$+2")
+        zinfld(2)
+    elif name in ("DUPLI", "REPEAT"):
+        assert len(fields) < 2, "a real DUPLI changes the input"
+        msgs.add(106 if fields else 96)
+        coded = ""
+    elif name == "EXT":
+        msgs.add(107)                                   # no parenthesis: Boxes 14-16
+        loc, words = illegal_unit(words)
+        coded = ""
+    elif name in ("TAIL", "UNTAIL"):
+        raise ValueError("TAIL is main12's: it changes the statements after it")
+    return 0, msgs, loc, words, coded
+
+
+def a8_codes(text):
+    return [int(a8_bits(c), 2) for c in text]
+
+
 def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False, ib=None):
     """After Box 26 (or Box 24), the deck's Boxes 27-39 over the address
-    fields `fields` (texts): (status, messages, loc, words, coded).  Status
-    11 an MCP op, 12 a pseudo-op whose route is not written (the unit as Box
-    26 left it, no field encoded); otherwise Box 34's ZILBO (not for an op
+    fields `fields` (texts): (status, messages, loc, words, coded).  A status
+    but 0 and 10: the illegal op's unit (MILLU; 2026-12-24).  An IOD or REEL
+    (MIOD, unnamed): 103 for an IOD, 104 with no exit address, the type
+    field erased, ZIFP2 off, ZIFALL on; its ZILPMS is left to the caller, and
+    so is 102.  Another pseudo-op is route()'s.  Otherwise Box 34's ZILBO (not for an op
     still ambiguous), ZIFP2, ZIFBO; each field up to the fill limit encoded,
     ZINFLD counting them, ZIFALL off with the first; a second field makes an
     ambiguous op VFL; a field past the limit is message 40 and ends the
@@ -466,18 +596,28 @@ def boxes27_39(guide, status, msgs, loc, words, coded, fields, named=False, ib=N
     the unit's coded expressions are erased (coded "", Ibuffw just past the
     fixed format)."""
     if status != 0:
-        return status, msgs, loc, words, coded
+        loc, words = illegal_unit(words)
+        return status, set(msgs) | ({91} if status == 9 else set()), loc, words, ""
     words, msgs = list(words), set(msgs)
     ix = guide.index(loc)
     if O.field(ix, 37, 1):
-        return 11, msgs, loc, words, coded
+        if O.field(words[6], 32, 19) == guide.tb.pseudo_number["REEL"]:
+            return 0, msgs, loc, words, coded
+        msgs |= {103} | ({104} if len(fields) < 2 else set())
+        if len(fields) > 1:
+            coded += field_bits(fields[1])
+            words[3] |= 1 << 14
+        return 0, msgs, loc, words, coded
     if O.field(ix, 36, 1):
         pn = O.field(words[6], 32, 19)
         if pn in (guide.tb.pseudo_number["DD"], guide.tb.pseudo_number["DDI"]):
             st, msgs, words, coded = mqdd_numeric(words, coded, msgs, fields, ib)
+            if pn == guide.tb.pseudo_number["DDI"]:         # CHOSEN (MQDD): Ziotpt.28
+                words[6] |= 1 << 35
             return st, msgs, loc, words, coded
         if pn != guide.tb.pseudo_number["SYN"]:
-            return 12, msgs, loc, words, coded
+            name = next(n for n, k in guide.tb.pseudo_number.items() if k == pn)
+            return route(guide, name, msgs, loc, words, coded, fields, ib)
         if not named:
             return 0, msgs | {43}, loc, words, coded
         if fields:
@@ -557,11 +697,9 @@ CASES = [
     ("L", ["N,X"]),
     # P-mode
     ("+", ["P,A"]), ("L", ["P,ALPHA1"]), ("DD", ["P,Q9"]),
-    # two dds (message 5), a mode that is none (9), a field for VALUE (10)
+    # two dds (message 5), a mode that is none (9), a field VALUE works out
     ("+", ["BU,8", "BU,4"]), ("+", ["XX"]), ("+", ["BUX"]), ("+", ["BU,4+4"]),
     ("+", ["BU,$1"]), ("+", ["BU,8,A+1"]),
-    # EXT (Box 25)
-    ("EXT", ["BU,8"]),
 ]
 ILL_FORMED = [
     ("+(V+I,0", 7, {33}, "p.176: 33, the secondary not closed"),
@@ -581,6 +719,10 @@ ILL_FORMED = [
 # half, so on the 7030 they stay as their entry has them.  Which is IBM's
 # table is not settled here; the statements that differ are pinned so a
 # change shows.
+# The coded area of these is the guide oracle's alone: the host puts the
+# dimensions without Fig. 27's head, PUNID's characters in ASCII and nothing
+# for the others (check_strap2_7030_pass1.py's PINNED list).
+GUIDE_ONLY = {"DR", "DRZ", "PUNID", "PUNSYM", "PUNSYN", "SEM", "REM"}
 ONE_FAMILY = {"M+N", "M+NMG", "+N", "+NMG"}
 ONE_FAMILY_DIFFERS = [
     "M+N(V+I),0", "M+N(BU,8),0", "M+N(B,24,8),0",
@@ -605,7 +747,7 @@ def text_of(name, groups):
 def main():
     tb = O.Tables(printed_ops.optab_names()).layout()
     guide = Guide(tb)
-    names = [n for n in tb.order if n not in ("", "EXT")]
+    names = [n for n in tb.order if n not in ("", "EXT", "TAIL", "UNTAIL")]
     items = [(n, g) for n in names for g in SWEEP] + CASES
     stmts = [text_of(n, g) for n, g in items] + [s for s, *_ in ILL_FORMED]
     n_sweep = len(names) * len(SWEEP)
@@ -625,7 +767,7 @@ def main():
     uas = [res[1] for res in results for _ in res[0]]    # each record's unit address
     steps = sum(res[2] for res in results)
 
-    bad_g = {"sweep": [], "cases": []}
+    bad_g, iods = {"sweep": [], "cases": []}, []
     bad_h = {"sweep": [], "cases": []}
     nh = {"sweep": 0, "cases": 0}
     host_only, statuses, known = [], {}, []
@@ -641,10 +783,14 @@ def main():
         g_st, g_msgs, g_loc, g_unit, g_coded = boxes27_39(guide, *guide.box26(n, groups), ["0"],
                                                           ib=(ua + 8) * 64)
         statuses[st] = statuses.get(st, 0) + 1
+        g_msgs = {k for k in g_msgs if k < 64}          # MMSG's word
+        if n == "IOD" and g_st == 0:                    # Boxes 10, 15: a count
+            iods.append(unit_field(unit, U.ZILPMS))
+            unit[3] &= (1 << 39) - 1
         got_coded = "".join(bits_of(w, 64) for w in codew)[:len(g_coded)]
         got = (st, sorted(msgs), bop, [hex(w) for w in unit])
         want = (g_st, sorted(g_msgs), O.name_word(n), [hex(w) for w in g_unit])
-        if st in (0, 7, 11, 12):    # $5, Ibuffw and the coded bits: where Box 26 ran on
+        if st in (0, 7):    # $5, Ibuffw and the coded bits: where Box 26 ran on
             got += (r5, ibuffw, got_coded)
             want += (g_loc << 6, (ua + 8) * 64 + len(g_coded), g_coded)
         if got != want:
@@ -654,7 +800,7 @@ def main():
         if s in HOST_DIFFERS:
             host_only.append((s, "differs: " + HOST_DIFFERS[s]))
             continue
-        if st in (9, 10):
+        if st == 9:
             host_only.append((s, f"the 7030 stand-in stops, status {st}"))
             continue
         if h is None or not (set(h[0]) <= {36, 37} or h[0] in ([2], [4])):
@@ -666,7 +812,7 @@ def main():
         diff = []
         if set(hmsgs) != msgs:
             diff.append(("messages", sorted(msgs), hmsgs))
-        if st in (0, 11, 12) and not set(hmsgs) & {2, 4}:
+        if st == 0 and not set(hmsgs) & {2, 4}:
             pmode = unit_field(unit, U.ZIFPMN)
             for f in HOSTF:
                 if pmode and f in ("ZIDDS", "ZIFDSF"):
@@ -695,7 +841,7 @@ def main():
                 counted["op index"] += 1
                 if key != hkey:
                     diff.append(("op index", key, hkey))
-            if not pmode and got_coded != hbits(len(g_coded)):
+            if not pmode and n not in GUIDE_ONLY and got_coded != hbits(len(g_coded)):
                 diff.append(("coded", got_coded, hbits(len(g_coded))))
         if diff and n in ONE_FAMILY:
             known.append(s)
@@ -754,7 +900,8 @@ def main():
     check("CHOSEN: +(,8) makes the ambiguous op VFL, as +(BU,8): ZIOPX, $5 and ZIOTPT",
           (by["+(,8),0"][10], by["+(,8),0"][2], hex(by["+(,8),0"][11])),
           (by["+(BU,8),0"][10], by["+(BU,8),0"][2], hex(by["+(BU,8),0"][11])))
-    check("Box 25: EXT(BU,8) is status 6 and the unit Box 23's", got("EXT(BU,8),0"), (6, []))
+    check("MIOD Boxes 10, 15: the reference numbers of each chunk's IODs count up from 1",
+          all(b in (a + 1, 1) for a, b in zip(iods, iods[1:])) and iods[:1] == [1], True)
     print(f"INFO host rows compared: {counted} (messages for every row; the dds fields where "
           "the unit stands, status 0 and no 2 or 4; ZIOTPT but for pseudo-ops; the op index "
           "but where the unit is still ambiguous with no dds or secondary, and LINK)")

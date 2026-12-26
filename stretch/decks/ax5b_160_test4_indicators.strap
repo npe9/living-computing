@@ -1,0 +1,658 @@
+! IBM 7030 I-Box 5 (docs/jb_ax5b_ibox-5.pdf), routine 1260, TEST 4, "CHK IND
+! REG BITS 20-63" (PDF pp.26-37), octal 014710.00-015235.40, verbatim.  A walk
+! of a single one through every bit of the indicator register a program can
+! store into: each must hold the one, and then the zero a Z,$IND puts there.
+!   20-24  through the value field of $X0, bit 24 (the sign) a special case
+!   25     through BXF, the index flag
+!   28-45  through the count field: KC,$X3,BIT0($X1)
+!   46-63  through the refill field, moved up by SR,$X3,$X3
+!   26-27  bits no index field reaches: the word is loaded from the register,
+!          half of it completed from the original, stored at I6056 (I6057,
+!          I6060) and EXECUTED.  Bits 26-27 of the half-word are operation code
+!          bits: K2 is SX, K3 C+I, K4 SV, and what lands in I60DMP tells which
+!          came back.
+! The error tables I60B7 to I60B12 have three rows a bit for each of its two states.
+! The subroutine I60S1 and the constants are other pages' rows, verified with
+! the decks that carry them.
+!
+! SSW (1301) is the PASS halt, SERS (1304) the FAIL halt, SEN (1310) holds the
+! failing test's return address.
+!
+! Observed on the functional emulator, default and --manual: halts at SSW with
+! SEN zero and I60DMP holding what the last SV stores.  Not yet run on the
+! Bluespec model.  The four rows after the exit do not run.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     BEW, $                      ! PASS: the return to SSIP
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+SENO    DD(BU,64,8), 0
+
+! -- routine 1260's data, at the listing's addresses (PDF pp.83, 86) --
+        SLC, (8)22737.0
+IC260   DD(BU,64,8), 0
+        SLC, (8)23043.0
+I60K2   SX,  $X1, I60DMP
+        NOP
+        SLC, (8)23044.0
+I60K3   C+I, $X1, I60DMP
+        NOP
+        SLC, (8)23045.0
+I60K4   SV,  $X1, I60DMP
+        NOP
+        SLC, (8)23057.0
+I60K14  XW, -0.1, 0, 0
+        SLC, (8)23301.0
+I60DMP  DD(BU,64,8), 0
+!
+! -- the common constants, as ax5b_bit_table.strap has them (PDF pp.114-116) --
+        SLC, (8)24503.0
+I00O    DD(BU,64,8),(8)1777777777777777777777
+        SLC, (8)24522.0
+BIT0    XW,(8)400000.00,0,0
+BIT1    XW,(8)200000.00,0,0
+BIT2    XW,(8)100000.00,0,0
+BIT3    XW,(8)40000.00,0,0
+BIT4    XW,(8)20000.00,0,0
+BIT5    XW,(8)10000.00,0,0
+BIT6    XW,(8)4000.00,0,0
+BIT7    XW,(8)2000.00,0,0
+BIT8    XW,(8)1000.00,0,0
+BIT9    XW,(8)400.00,0,0
+BIT10   XW,(8)200.00,0,0
+BIT11   XW,(8)100.00,0,0
+BIT12   XW,(8)40.00,0,0
+BIT13   XW,(8)20.00,0,0
+BIT14   XW,(8)10.00,0,0
+BIT15   XW,(8)4.00,0,0
+BIT16   XW,(8)2.00,0,0
+BIT17   XW,(8)1.00,0,0
+BIT18   XW,(8).40,0,0
+BIT19   XW,(8).20,0,0
+BIT20   XW,(8).10,0,0
+BIT21   XW,(8)0.04,0,0
+BIT22   XW,(8)0.02,0,0
+BIT23   XW,(8)0.01,0,0
+BIT24   DD(BU),(8)0000000010000000000000
+BIT25   XW,0,0,0,4
+BIT26   XW,0,0,0,2
+BIT27   XW,0,0,0,1
+BIT28   XW,0,131072,0
+BIT29   XW,0,65536,0
+BIT30   XW,0,32768,0
+BIT31   XW,0,16384,0
+BIT32   XW,0,8192,0
+BIT33   XW,0,4096,0
+BIT34   XW,0,2048,0
+BIT35   XW,0,1024,0
+BIT36   XW,0,512,0
+BIT37   XW,0,256,0
+BIT38   XW,0,128,0
+BIT39   XW,0,64,0
+BIT40   XW,0,32,0
+BIT41   XW,0,16,0
+BIT42   XW,0,8,0
+BIT43   XW,0,4,0
+BIT44   XW,0,2,0
+BIT45   XW,0,1,0
+BIT46   XW,0,0,131072
+BIT47   XW,0,0,65536
+BIT48   XW,0,0,32768
+BIT49   XW,0,0,16384
+BIT50   XW,0,0,8192
+BIT51   XW,0,0,4096
+BIT52   XW,0,0,2048
+BIT53   XW,0,0,1024
+BIT54   XW,0,0,512
+BIT55   XW,0,0,256
+BIT56   XW,0,0,128
+BIT57   XW,0,0,64
+BIT58   XW,0,0,32
+BIT59   XW,0,0,16
+BIT60   XW,0,0,8
+BIT61   XW,0,0,4
+BIT62   XW,0,0,2
+BIT63   XW,0,0,1
+! -- subroutine I60S1 and its tail I60SX1 (PDF pp.83-85), as
+! ax5b_160s1_clr_inds.strap and ax5b_160s1_tail.strap have them --
+        SLC, (8)22741.0
+I60S1  SX,  $X1, I60DMP        ! -SUBROUTINE TO CLR INDS 0-19,
+        BMKZ, $+.32              ! -AND CHK THAT THEY ARE CLRD.
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)400000.0
+        BXL, $+1.32
+        SIC, SEN
+        B,   SERS
+        BIKZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)200000.0
+        BXL, $+1.32
+        SIC, SEN
+        B,   SERS
+        BIJZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)100000.0
+        BXL, $+1.32
+        SIC, SEN
+        B,   SERS
+        BEKZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)40000.0
+        SIC, SEN
+        BZXL, SERS
+        LVI, $X1, (8)777777.40
+        SV,  $X1, 1.0
+        BTSZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)20000.0
+        SIC, SEN
+        BZXL, SERS
+        B,   $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)10000.0
+        SIC, SEN
+        BZXL, SERS
+        BEKJZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)4000.0
+        SIC, SEN
+        BZXL, SERS
+        BUNRJZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)2000.0
+        SIC, SEN
+        BZXL, SERS
+        BCBJZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)1000.0
+        SIC, SEN
+        BZXL, SERS
+        BEPGKZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)400.0
+        SIC, SEN
+        BZXL, SERS
+        BUKZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)200.0
+        SIC, SEN
+        BZXL, SERS
+        BEEZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)100.0
+        SIC, SEN
+        BZXL, SERS
+        BEOPZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)40.0
+        SIC, SEN
+        BZXL, SERS
+        BCSZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)20.0
+        SIC, SEN
+        BZXL, SERS
+        CNOP
+        XW,  $+1.07, (8)300000, (8)014000, 4
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)10.0
+        SIC, SEN
+        BZXL, SERS
+        SLC, (8)23021.40
+        BOPZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)4.0
+        SIC, SEN                   ! -UNABLE OT CLR OP OR ABOVE IND.
+        BZXL, SERS
+        BADZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, 2.0
+        SIC, SEN                   ! -UNABLE TO CLR AD OR ABOVE IND.
+        BZXL, SERS
+        BUSAZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, 1.0
+        SIC, SEN                   ! -UNABLE TO CLR USA OR ABOVE IND.
+        BZXL, SERS
+        BEXEZ, $+.32
+        TI,  1, 11.0, $X1
+        KVI, $X1, (8)0.40
+        SIC, SEN                   ! -UNABLE TO CLR EXE OR ABOVE IND.
+        BZXL, SERS
+        BDSZ, $+.32
+        TI,  1, 11.0, $X1
+        KV,  $X1, BIT19
+        SIC, SEN                   ! -UNABLE TO CLR DS OR ABOVE IND.
+        BZXL, SERS
+        LX,  $X1, I60DMP
+I60SX1 BD,  0                     ! listing: "$BD,0"; SIC plants the address
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)14710.0
+! PDF p.26: bits 20-24
+I6044   LVI, $X1, 0.0               ! -TEST 4, CHK IND REG BITS 20-63,
+        LVI, $X2, 0.0               ! -CHK 20-24.
+        LCI, $X1, 5
+        TI, 1, 0, 12.0
+I6045   LX, $X0, BIT20($X1)
+        SIC, I60SX1
+        BD, I60S1
+        SX, $X0, 11.0
+        NOP
+        NOP
+        LX, $X0, 11.0
+        KVI, $X1, 4.0               ! -BIT 24 SPECIAL CASE.
+        BXE, I6045A
+        KV, $X0, BIT20($X1)
+I6045B  BXE, I6046
+        B, I60B7($X2)
+I6045A  LX, $X0, I60K14
+        SX, $X0, 11.0
+        Z, $X0
+        LX, $X0, 11.0
+        KV, $X0, I60K14
+        B, I6045B
+I6046   Z, $IND
+        NOP
+        NOP
+        KVI, $X1, 4.0               ! -BIT 24 SPECIAL CASE.
+        BXE, I6046A
+        LX, $X0, 11.0
+        KV, $X0, BIT20($X1)
+I6046B  BXL, I6047
+        BD, I60B8($X2)
+I6046A  KVI, $X0, 1.0
+        B, I6046B
+I6047   V+I, $X2, 1.32
+        CB+, $X1, I6045
+        BD, I6048
+I60B7   SIC, SEN                    ! -CANT SET TO 1 IND BIT 20.
+        B, SERS
+        B, I6046
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 21.
+        B, SERS
+        B, I6046
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 22.
+        B, SERS
+        B, I6046
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 23.
+        B, SERS
+        B, I6046
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 24.
+        B, SERS
+        B, I6046
+! PDF p.27
+I60B8   SIC, SEN                    ! -CANT SET TO 0 IND BIT 20.
+        B, SERS
+        B, I6047
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 21.
+        B, SERS
+        B, I6047
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 22.
+        B, SERS
+        B, I6047
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 23.
+        B, SERS
+        B, I6047
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 24.
+        B, SERS
+        B, I6047
+I6048   LX, $X1, BIT25              ! -CHK 25.
+        SX, $X1, 11.0
+        NOP
+        NOP
+        Z, $X1
+        LX, $X1, 11.0
+        BXF, $+1.32
+        SIC, SEN
+        B, SERS                     ! -CANT SET IND BIT 25 TO ONE.
+        Z, $IND
+        LX, $X1, BIT25
+        LX, $X1, $IND
+        BZXF, $+1.32
+        SIC, SEN
+        B, SERS                     ! -CANT SET IND BIT 25 TO ZERO.
+        LVI, $X1, 0.0               ! -CHK 28-45.
+        LCI, $X1, 18
+        LVI, $X2, 0.0
+        SIC, I60SX1
+        B, I60S1
+I6049   Z, $IND
+        TI, 1, BIT28($X1), $IND
+        NOP
+        NOP
+        NOP
+        NOP
+        TI, 1, $IND, $X3
+        KC, $X3, BIT0($X1)
+        BXE, $+1.0
+        B, I60B9($X2)               ! -LOST BIT.
+I6049A  Z, $IND
+        NOP
+        NOP
+        TI, 1, $IND, $X3
+        KC, $X3, BIT0($X1)
+        BXL, $+1.0
+        B, I60B10($X2)              ! -SPUR BIT.
+! PDF p.28
+I6050   V+I, $X2, 1.32
+        CB+, $X1, I6049
+        BD, I6051
+I60B9   SIC, SEN                    ! -CANT SET TO 1 IND BIT 28.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 29.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 30.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 31.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 32.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 33.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 34.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 35.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 36.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 37.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 38.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 39.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 40.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 41.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 42.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 43.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 44.
+        B, SERS
+        B, I6049A
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 45.
+        B, SERS
+        B, I6049A
+! PDF pp.29-30
+I60B10  SIC, SEN                    ! -CANT SET TO 0 IND BIT 28.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 29.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 30.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 31.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 32.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 33.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 34.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 35.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 36.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 37.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 38.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 39.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 40.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 41.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 42.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 43.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 44.
+        B, SERS
+        B, I6050
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 45.
+        B, SERS
+        B, I6050
+! PDF p.31: bits 46-63
+I6051   LVI, $X1, 0.0               ! -CHK 46-63.
+        LCI, $X1, 18
+        LVI, $X2, 0.0
+        SIC, I60SX1
+        B, I60S1
+        TI, 1, 0, 12.0
+I6052   LX, $X0, BIT46($X1)
+        TI, 1, $X0, 11.0
+        NOP
+        NOP
+        TI, 1, 11.0, $X3
+        SR, $X3, $X3
+        NOP
+        NOP
+        KV, $X3, BIT0($X1)
+        BXE, $+1.0
+        B, I60B11($X2)              ! -LOST BIT.
+I6053   Z, $IND
+        TI, 1, $IND, $X3
+        SR, $X3, $X3
+        NOP
+        NOP
+        KV, $X3, BIT0($X1)
+        BXL, $+1.0
+        B, I60B12($X2)
+I6054   V+I, $X2, 1.32
+        CB+, $X1, I6052
+        BD, I6055
+I60B11  SIC, SEN                    ! -CANT SET TO 1 IND BIT 46.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 47.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 48.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 49.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 50.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 51.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 52.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 53.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 54.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 55.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 56.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 57.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 58.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 59.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 60.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 61.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 62.
+        B, SERS
+        B, I6053
+        SIC, SEN                    ! -CANT SET TO 1 IND BIT 63.
+        B, SERS
+        B, I6053
+! PDF pp.33-34
+I60B12  SIC, SEN                    ! -CANT SET TO 0 IND BIT 46.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 47.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 48.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 49.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 50.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 51.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 52.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 53.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 54.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 55.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 56.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 57.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 58.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 59.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 60.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 61.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 62.
+        B, SERS
+        B, I6054
+        SIC, SEN                    ! -CANT SET TO 0 IND BIT 63.
+        B, SERS
+        B, I6054
+! PDF p.36: bits 26 and 27, by running what comes back
+I6055   LX, $X0, I60K2
+        TI, 1, $X0, 11.0
+        LX, $X1, I00O
+        Z, I60DMP
+        Z, $X0
+        TI, 1, 11.0, $X0
+        LV, $X0, I60K2
+        SX, $X0, I6056
+        LV, $X0, I60K2+.32
+        SV, $X0, I6056+.32
+        CNOP
+I6056   XW, 0, 0, 0                 ! the tested instruction lands here
+        LX, $X0, I60DMP
+        BZXVZ, $+1.32
+        SIC, SEN
+        B, SERS                     ! -UNABLE TO SET IND BIT 27 TO 1.
+        LX, $X0, I60K3
+        TI, 1, $X0, 11.0
+        LX, $X1, I00O
+        Z, I60DMP
+        Z, $X0
+        TI, 1, 11.0, $X0
+        LV, $X0, I60K3
+        SX, $X0, I6057
+        LV, $X0, I60K3+.32
+        SV, $X0, I6057+.32
+        CNOP
+I6057   XW, 0, 0, 0                 ! the tested instruction lands here
+        LX, $X0, I60DMP
+        BXVZ, I6059                 ! -ALL OK
+        BXCZ, I6058                 ! -BOTH SPUR
+        SIC, SEN
+        B, SERS                     ! -IND REG BIT 27 SPUR.
+        B, $+1.32
+I6058   SIC, SEN
+        B, SERS                     ! -IND REG BITS 26 AND 27 SPUR.
+I6059   LX, $X0, I60K4
+        TI, 1, $X0, 11.0
+        LX, $X1, I00O
+        Z, I60DMP
+        Z, $X0
+        TI, 1, 11.0, $X0
+        LV, $X0, I60K4
+        SX, $X0, I6060
+        LV, $X0, I60K4+.32
+        SV, $X0, I6060+.32
+        CNOP
+I6060   XW, 0, 0, 0                 ! the tested instruction lands here
+        LX, $X0, I60DMP
+        BXCZ, $+2.0
+        SIC, SEN
+        B, SERS                     ! -CANT SET IND REG BIT 26 TO 1.
+        B, $+2.0
+        BZXVZ, $+1.32
+        SIC, SEN                    ! -IND REG BITS 26 AND 27 UNABLE TO
+        B, SERS                     ! -BE SET TO 1.
+        B, $+1.0
+! PDF p.37
+        BD, I6044
+        SIC, SENO+.32
+        B, SSW                      ! -TO SSIP
+        BD, $+.32
+        LX, $X13, IC260             ! -UPDATE CONTINUITY CHECK.
+        V+, $X13, BIT5
+        SX, $X13, IC260
+
+        END, I6044

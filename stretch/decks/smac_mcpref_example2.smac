@@ -1,0 +1,50 @@
+! smac_mcpref_example2.smac -- C22-6678-1 printed p.48's program ("PROGRAMMING
+! EXAMPLE 2: CARD-TO-TAPE ROUTINE") with its MCP calling sequences written back as
+! the macro-instructions they are the expansions of (p.14: "MOP, parameter 1,
+! parameter 2, etc.").
+!
+! >>> NOT IBM'S SOURCE.  IBM printed p.48 as STRAP with the sequences coded by
+! >>> hand (TYPE,COMPILGO,STRAP).  This deck exists so that SMAC's output for a
+! >>> whole program can be compared with code IBM printed, word for word
+! >>> (tests/check_smac7030_strap2.py).  Everything else is p.48's own text, from
+! >>> decks/mcpref_example2.strap, in SMAC's card columns. <<<
+!
+! The $SCR sequence at START stays in STRAP: its third half-word is LVE,,CW+1.0,
+! and MSCR (p.20) can only write ",FWA".  The B IOD card is p.48's line 1.
+B RON    IOD,TAPE,EXIT,,,ODD,HD,CSAVE
+         PRNS
+ START   B,$MCP'
+         ,$SCR'
+         LVE,,CW+1.0'
+         ,1.0'
+         ,0'
+         B,EOJ'
+         MWAIT,RON'
+         SWAPI,1,CW,CW+1.0'
+         MWS,RON,CW'
+         B,START'
+ EOJ     MWEFS,RON'            ASSUME SUCCESS ON $WEF
+         MEOJ'
+ CW      CW,BUF1,15'
+         CW,BUF2,15'
+ BUF1    DR(N),15'
+ BUF2    DR(N),15'
+ EXIT    DR(N),2'
+         B,UK'
+         NOP'
+         MEOJ'
+         MABEOJ'
+         MRET'
+ UK      BB,EXIT+1.09,EPGK'
+         MBSPS,RON'
+         MERGS'
+         MW,RON,CW'
+         MWAIT,RON'
+ EPGK    MUNLDS,RON'
+         MIODEF,RON,MESG'
+         MCOMM,MESG,3.0'       TELL OPERATOR TO INSERT RING
+         MW,RON,CW'
+         MWAIT,RON'
+ MESG    DR(N),1'
+         (IQS*)DD(BU), REQUIRES A RING*'
+         MEND,START'

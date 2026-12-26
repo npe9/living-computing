@@ -1,0 +1,154 @@
+! IBM 7030 floating-point diagnostic JB AF1C, routine F204A, the ADD TO
+! MEMORY arithmetic checks, whole (docs/jb_af1c_floating-point.pdf, PDF
+! pp.53-54), octal 012325.40-012411.40, verbatim: M+ for all nine pairs of
+! operand ranges, storage XFP, N or XFN with accumulator XFP, N or XFN.
+! Which operand is stored is Figure 23 of the Reference Manual.
+! A1-A3 were in fp_arith_f204a (encoding only) and A5 in fp_arith_f204a5;
+! A4 and A6-A9 are new.
+!
+! Framework: SSIP is not here, so its entries are stand-ins at the addresses
+! the printed code gives: SERS (1304) is the FAIL halt; SEN (1310) scratch;
+! SSW (1301) returns through the word SIC,SENO+.32 has just filled in, which
+! is what SSIP does with no sense switch set, so the routines run on into
+! one another as they do in the listing.  PASS is a halt at the first
+! half-word after the last routine.
+! ROS is one word of storage at 022355.
+!
+! A9 IS IBM'S OWN ANSWER ON EQUAL FLAGGED EXPONENTS, AND THE MODEL FAILS IT.
+! Storage has FK25 and the accumulator FK30: both XFN, both exponent -1791,
+! with different fractions.  The check, CT0110(BU,64),ROS,64, wants what is
+! stored to be the ACCUMULATOR's operand, as the Reference Manual, printed
+! p.87, says of ADD: "When both operands have the same exponent, the operand
+! initially in the accumulator is the result."  The model keeps the storage
+! operand.  docs/model_vs_manual.md, 12.
+!
+! Observed on the functional emulator, default and --manual alike (neither
+! has the rule): A1-A8 pass and A9 halts at SERS, SEN's address field
+! 012410.00.  So the RUN is not registered in tests/run_tests.sh until the
+! model is fixed; the encoding check is.  With the tie given to the
+! accumulator in a copy of the emulator it halts at PASS, and every other
+! jb_af1c section still passes.
+
+! -- SSIP framework substitutes, at the real listed addresses --
+        SLC, (8)1301.0
+SSW     B, SENO+.32                 ! returns through SENO: SSIP's stand-in
+        SLC, (8)1304.0
+SERS    BEW, $                      ! the FAIL halt
+        SLC, (8)1310.0
+SEN     DD(BU,64,8), 0              ! scratch: the failing test's address
+        SLC, (8)1311.0
+SENO    DD(BU,32,8), 0              ! .32 is a branch SIC,SENO+.32 fills in
+        B, 0.0
+        SLC, (8)1306.40
+RET1    B, 0.0                      ! SIC,RET1 fills in the return
+        SLC, (8)1437.0
+DPET13  DD(BU,64,8), 0
+        SLC, (8)1443.0
+IDF1    B, RET1                     ! SSIP's ident typeout: returns
+        SLC, (8)21753.0
+IDF204  DD(BU,64,8), 0              ! the ident word: p.175, unreadable scan
+        SLC, (8)22355.0
+ROS     DR(BU,64), (1)
+
+! -- constants (pools, PDF pp.176-179) --
+        SLC, (8)22007.0
+FPK2    DD(BU,64,8), (8)1777777777777777777760
+        SLC, (8)22037.0
+FPK26   DD(BU,64,8), (8)1777577777777777777760
+        SLC, (8)22041.0
+FPK28   DD(BU,64,8), (8)0200177777777777777760
+        SLC, (8)22045.0
+FPK32   DD(BU,64,8), (8)0001177777777777777760
+        SLC, (8)22050.0
+FPK35   DD(BU,64,8), (8)0001125252525252525240
+        SLC, (8)22053.0
+FPK38   DD(BU,64,8), (8)0031052525252525252520
+FPK39   DD(BU,64,8), (8)0001052525252525252520
+        SLC, (8)22171.0
+FK23    DD(BU,64,8), (8)1777525252525252525240
+FK24    DD(BU,64,8), (8)1577452525252525252520
+FK25    DD(BU,64,8), (8)1577777777777777777760
+        SLC, (8)22200.0
+FK30    DD(BU,64,8), (8)1577617777777777777760
+
+! -- code (verbatim, at the listing's addresses) --
+        SLC, (8)12325.40
+FAME1   BD, $+.32
+        L(BU), IDF204               ! the page's F204: update ident.
+        ST(BU), DPET13
+        SIC, RET1
+        B, IDF1
+F204A1  L(BU), FK23                 ! storage, accumulator: XFP, XFP
+        ST(BU,64), ROS
+        L(U), FK24
+        M+(U), ROS
+        CT0110(BU,64), ROS
+        SIC, SEN
+            BRGZ, SERS
+F204A2  L(BU), FK23                 ! storage, accumulator: XFP, N
+        ST(BU,64), ROS
+        L(U), FPK38
+        M+(U), ROS
+        CT0110(BU,64), ROS
+        SIC, SEN
+            BRGZ, SERS
+F204A3  L(BU), FK23                 ! storage, accumulator: XFP, XFN
+        ST(BU,64), ROS
+        L(U), FK25
+        M+(U), ROS
+        CT0110(BU,64), ROS
+        SIC, SEN
+            BRGZ, SERS
+F204A4  L(BU), FPK38                ! storage, accumulator: N, XFP
+        ST(BU,64), ROS
+        L(U), FK23
+        M+(U), ROS
+        CT0110(BU,64), ROS, 64
+        SIC, SEN
+            BRGZ, SERS
+F204A5  L(BU), FPK35                ! storage, accumulator: N, N: exponent +2, fraction ones
+        ST(BU,64), ROS
+        L(U), FPK39
+        M+(U), ROS
+        L(BU,64), FPK32
+        CT0110(BU,64), ROS
+        SIC, SEN
+            BRGZ, SERS
+F204A6  L(BU), FPK28                ! storage, accumulator: N, XFN
+        ST(BU,64), ROS
+        L(U), FPK2
+        M+(U), ROS
+        CT0110(BU,64), ROS
+        SIC, SEN
+            BRGZ, SERS
+F204A7  L(BU), FPK2                 ! storage, accumulator: XFN, XFP
+        L(BU,64), FPK2              ! printed twice
+        ST(BU,64), ROS
+        L(U), FPK26
+        M+(U), ROS
+        CT0110(BU,64), ROS, 64
+        SIC, SEN
+            BRGZ, SERS
+F204A8  L(BU), FPK2                 ! storage, accumulator: XFN, N
+        ST(BU,64), ROS
+        L(U), FPK32
+        M+(U), ROS
+        CT0110(BU,64), ROS, 64
+        SIC, SEN
+            BRGZ, SERS
+F204A9  L(BU), FK25                 ! storage, accumulator: XFN, XFN
+        ST(BU,64), ROS
+        L(U), FK30
+        M+(U), ROS
+        CT0110(BU,64), ROS, 64
+        SIC, SEN
+            BRGZ, SERS
+        BD, $+1.0
+        B, FAME1
+        SIC, SENO+.32
+        B, SSW
+
+! -- PASS halt: the next address, 012412.00 --
+PASS    BEW, $
+
+        END, FAME1

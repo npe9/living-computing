@@ -76,9 +76,10 @@ sys.path.insert(0, STRAP)
 
 TRUNC = "    return pr[0], pr[1] >> (_D96 - 48)"
 ROUND = "    return (lambda q: (q[0], q[1] >> 48))(_d96_norm(pr[0], pr[1] + (1 << 47)))"
-SCALE = "        pr = _d96_mul(pr, _d96_pow10(scale))"
-DIVIDE = ("        pr = _d96_mul(pr, _d96_pow10(scale)) if scale > 0 else _d96_norm("
-          "pr[0] - _d96_pow10(-scale)[0] - 2, (pr[1] << 98) // _d96_pow10(-scale)[1])")
+SCALE = "        pr = _d96_mul(pr, _d96_pow(radix, scale))"
+DIVIDE = ("        pr = _d96_mul(pr, _d96_pow(radix, scale)) if scale > 0 else _d96_norm("
+          "pr[0] - _d96_pow(radix, -scale)[0] - 2, "
+          "(pr[1] << 98) // _d96_pow(radix, -scale)[1])")
 ROUTE = "    if mode == 'N':\n        return _dd_normalized(field, lineno)\n"
 EPATH = "    if dec is not None and not dec[2] and dec[1].denominator == 1:"
 ALIGN = "return (64 if _fmode in ('N', 'U') else 0), \\"
