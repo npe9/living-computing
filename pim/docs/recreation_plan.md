@@ -625,8 +625,9 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `psi/test_simpos_shell.py`) opens a pop-up `Inspector`: the object,
   one item per slot `name = value`, `exit`, descending into an object
   slot (RECONSTRUCTED-FROM-MANUAL from that screen; the pop-up form and
-  the typed goal OURS). Not stood in: changing a value, `parameters`,
-  `break`, `from_WB`, the Memory pane. Since 2026-12-26 also parameters, break, Memory and change.
+  the typed goal OURS). `from_WB` since
+  2026-12-14; changing a value, `parameters`, `break` and the objects of
+  the Memory pane since 2026-12-26.
 - Route / oracle: the screen above; more only from §7 (a3), the 1988
   操作説明書.
 - Verdict: **partial** (was **not** until the 2.50 screen was read,
