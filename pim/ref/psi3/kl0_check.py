@@ -236,10 +236,17 @@ def workload():
                                 pool, None if self.S is None else 'write' if len(self.S) > 2 else 'read'))
         self.trace = tr
     kl0.Machine.__init__ = init
+    # seventeenth milestone: the workload is the held code, so class
+    # `class`'s new/2 runs as before (kl0.class_new), not the kernel's new
+    # (KERNEL_NEW, now kl0.py's default): its make/4 and fill/3 are OURS
+    # ESP, compiled by espc, and their cells would join the held census
+    # (the counted run, kl0_count, checks the kernel's new; OURS choice)
+    knew, kl0.KERNEL_NEW[0] = kl0.KERNEL_NEW[0], False
     try:
         kl0.census()
     finally:
         kl0.Machine.__init__ = orig
+        kl0.KERNEL_NEW[0] = knew
     return out
 
 
@@ -262,6 +269,7 @@ def workload():
 # choice point and is undone with its cells).
 VAR_AREA = 0x40000000
 TRAIL_TOP = 0x60000000
+VEC2_TAG = 0x12            # seventeenth milestone: GVCT2's EMO2 (sysidat entry 032)
 HEAP_TOP = 0x50000000     # fifth milestone: R02, where get_list builds its cell (OURS)
 ENV_BASE = 0x48000000     # sixth milestone: R10, the environment get_variable_p writes in (OURS)
 BOUNDARY = {'above': 0, 'below': M32}     # the cell is above / below the boundary
@@ -278,7 +286,7 @@ ARMS = [(t, b) for t in (kl0_pu.GUNDF, kl0_pu.LUNDF) for b in ('above', 'below')
 # an unbound variable the instruction does not bind (an arithmetic
 # operand): the two tags only, no boundary
 TAG_ARMS = [(kl0_pu.GUNDF, None), (kl0_pu.LUNDF, None)]
-DEREF_FORMS = ('xy_imm', 'x_c8', 'x_c16_tag', 'x_tag0', 'x_pool')     # the forms that use kl0_pu.sderef
+DEREF_FORMS = ('xy_imm', 'x_c8', 'x_c16_tag', 'x_tag0', 'x_pool', 'vec_w')     # the forms that use kl0_pu.sderef
 # seventh milestone: blt f4 / f5 ('xy_br') run on two integers only; their
 # other shapes are counted, not run (the non-integer arm, LESST's words, is
 # read: kl0_pu 'xy_br').  Injection 'br_all_shapes' runs them (STOP)
@@ -368,6 +376,13 @@ def run_one(cell_tag, v, pre, post, went_on=True, flags=None, vars=None, arm=Non
                     # fifth milestone: get_list in write mode binds the
                     # variable to a new list cell at the heap top (R02, OURS)
                     want_mem[VAR_AREA + w[1]] = (kl0_pu.LIST_TAG, HEAP_TOP)
+                if cell_tag == 0x20 and v >> 24 == 0x32 and isinstance(s1[1], kl0.Vec) \
+                        and len(s1[1].args) == 2:
+                    # seventeenth milestone: get_vector_2 in write mode binds
+                    # the variable to {vector 12, the heap top} (VEC2_TAG:
+                    # GVCT2's EMO2, the tag the S stage tests; the cell at
+                    # R02 = HEAP_TOP, OURS, as get_list)
+                    want_mem[VAR_AREA + w[1]] = (VEC2_TAG, HEAP_TOP)
                 if cell_tag == 0x20 and v >> 24 == 0x29:
                     # eighth milestone: get_short_constant binds A to the pool
                     # constant: the model's binding must be the constant
@@ -800,6 +815,12 @@ def seq_report(samples, top=3):
             continue
         seen.add(key)
         m, stop = lockstep(st)
+        if stop is None and st[-1][6] is True and not (nxt and nxt[1] == st[-1][1] + 1):
+            # seventeenth milestone: the model's next cell was the next one
+            # (went_on: the trace sees every cell), but it is not a sample:
+            # a cell that is not pmi / blt (kl0.py: an atom cell, tag 60, or
+            # a hash table, tag a0; @5d is atom 60 4c, unify draw_line)
+            stop = 'STOP @%x: a cell that is not pmi / blt (not sampled)' % (st[-1][1] + 1)
         if stop is None:
             stop = 'STOP @%x: %s, no set-up form' % (nxt[1], name(kind(nxt))) if nxt else 'end'
         out.append((st[0][0], st[0][1], len(st), m, stop))
@@ -1176,6 +1197,15 @@ PINNED = {
     # thirteenth milestone, new kind: put_value_p ('y_env'): all 403 held
     # samples equal, the one word 0c01 (A := the Y cell's word)
     'pmi a2 PVALP': (403, 403, 0, 0, 0, 1, 1, '0c01'),
+    # seventeenth milestone, new kind: get_vector_2 ('vec_w'): all 39 held
+    # samples, an unbound A bound to a new 2-vector (write mode), equal in
+    # the four arms: 0055 (entry | 4) takes TDAR into get_integer's bind
+    # rows, which write {12, R02} at A's cell (12 = GVCT2's EMO2) and push
+    # the trail below the boundary, as get_list's
+    'pmi 32 GVCT2': (39, 39, 0, 0, 0, 1, 1, '4/above 0055 0014 002d -> bind'
+                     ' | 4/below 0055 0014 002d 002e -> bind + trail'
+                     ' | 5/above 0055 0012 002d -> bind'
+                     ' | 5/below 0055 0012 002d 002e -> bind + trail'),
     # eighth milestone, new kind: get_short_constant ('x_pool'): all 44 held
     # samples (an unbound A bound to a pool string, 42, or list, 2), equal
     # in all four arms: A's cell := {ref, the pool cell} (0316 / 031e, CCF
@@ -1239,7 +1269,7 @@ SYNTH_REFUSED_PINNED = {}
 # 67 (an unbound operand is the less), so the census row scroll_bar_icon
 # code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
 # 7791: + f4 8, + f5 1, + ALLOC 2,095
-PINNED_TOTAL = (24884, 98, 10149)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44; thirteenth: + UVART 1911, PVALP 403)
+PINNED_TOTAL = (24884, 98, 10188)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44; thirteenth: + UVART 1911, PVALP 403; seventeenth: + GVCT2 39)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
@@ -1251,8 +1281,12 @@ PINNED_TOTAL = (24884, 98, 10149)     # executed, kinds executed, executed with 
 # Thirteenth milestone: unify_variable_t @5a and @5b run (write mode, the
 # heap top carried from get_list's R02); the next, pmi 32 get_vector_2,
 # has no form
-PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 35, 35,
-               'STOP @5c: pmi 32 GVCT2, no set-up form')]
+# Seventeenth milestone: get_vector_2 @5c runs (write mode: A5 is
+# unify_variable_t's new element, {ref, its cell}, followed to {gundf,
+# cell}; the vector at the carried heap top); the next cell, @5d, is an
+# atom cell (unify draw_line), which the workload does not sample
+PINNED_SEQ = [('paragraph##predicate_bottom_icon', 0x39, 36, 36,
+               'STOP @5d: a cell that is not pmi / blt (not sampled)')]
 # fifth milestone: get_list's arms one at a time ({arm: (run, equal, STOP)});
 # sixth: the lundf arms equal
 GLIST_ARMS_PINNED = {'4/above': (40, 40, 0), '4/below': (40, 40, 0),
@@ -1296,6 +1330,12 @@ INJECTIONS = {
     'alloc_mdr1_ours': lambda: setattr(kl0_pu, 'ALLOC_MDR1', (0, 0x00c0de00)),
     'uvar_row_read': lambda: setattr(kl0_pu, 'UVAR_W_ROW', False),
     'uvar_lundf': lambda: setattr(kl0_pu, 'UVAR_NEW_TAG', kl0_pu.LUNDF),
+    # seventeenth milestone: get_vector_2 (kl0_pu 'vec_w', README "Seventeenth milestone")
+    'gvct2_form_off': lambda: kl0_pu.FORMS0.pop(0x032),
+    'gvct2_mdr2_stale': lambda: setattr(kl0_pu, 'VEC_MDR2_HEAP', False),
+    'gvct2_row_entry': lambda: setattr(kl0_pu, 'VEC_W_ROW', 0),
+    'gvct2_no_ref_deref': lambda: setattr(kl0_pu, 'VEC_REF_DEREF', False),
+    'gvct2_tag_list': lambda: globals().update(VEC2_TAG=kl0_pu.LIST_TAG),
     'gsc_code_above': lambda: setattr(kl0_pu, 'CODE_PC', 0x7f000000),
     'gsc_cnd1_off': lambda: kl0_pu.KL0_WORDS['CND1_WORDS'].difference_update({0x0203, 0x0205}),
     'gsc_j1_off': lambda: kl0_pu.KL0_WORDS['J1_CNDF_WORDS'].difference_update({0x0316, 0x031e}),
@@ -1481,8 +1521,8 @@ def fmt_paths(ps):
 # (no case's rounding add differs under it):
 # the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
-    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 20 GVARP, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 41 UVART, pmi 5f ALLOC, pmi a2 PVALP, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms, unbound, floats',
-    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 26 GNIL, pmi 2a GLIST, pmi 41 UVART, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, glist arms, unbound, floats',
+    'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 20 GVARP, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, pmi 41 UVART, pmi 5f ALLOC, pmi a2 PVALP, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms, unbound, floats',
+    'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 26 GNIL, pmi 2a GLIST, pmi 32 GVCT2, pmi 41 UVART, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, glist arms, unbound, floats',
     'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, blt f5 jmpILET, pmi 20 GVARP, pmi 21 GVART, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 41 UVART, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused, unbound, floats',
     'opd_xy_swap': 'pmi 21 GVART, pmi 41 UVART, pmi a2 PVALP, pmi a3 PVALT, pmi a7 PINT, seq, floats',
     'c16_unsigned': 'pmi a7 PINT, synth pmi 27 GINT 2700ffff',
@@ -1493,13 +1533,13 @@ INJ_OBSERVED = {
     'c8_in_mdr1': 'blt 45 ADDcnst, blt 46 SUBcnst, seq, synth blt 46 SUBcnst 46020107, unbound',
     'no_scope_guard': '',
     'opaque_guard_off': '',
-    'tgt_52c0': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
-    'tgt_col_tdpf': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
-    'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
+    'tgt_52c0': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
+    'tgt_col_tdpf': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
+    'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
     'cnd5_ne': 'pmi 27 GINT, pmi 29 GSCNST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'leave_off': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, unbound',
     'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, pmi 41 UVART, seq, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'mul_cnd1_off': 'blt 48 MULcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, glist arms, floats',
+    'mul_cnd1_off': 'blt 48 MULcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, glist arms, floats',
     'mul_shift_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'mul_jr_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
     'div_prior_off': 'blt 49 DIVcnst, synth blt 43 DIVIDE 43010201, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, floats',
@@ -1525,17 +1565,17 @@ INJ_OBSERVED = {
     # fourth milestone (2026-12-10): every set re-observed; the new kind
     # GNIL joins the sets that move get_integer's rows, leave_off moves the
     # unbound-operand FINDINGs, and these are new
-    'uw_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms',
-    'uw_mdr1': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
-    'uw_keep_tag': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
-    'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
-    'gint_cnd1_off': 'pmi 26 GNIL, pmi 27 GINT',
-    'gint_cnd1_borrow': 'pmi 26 GNIL, pmi 27 GINT',
-    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms, unbound',
-    'gint_bind_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms',
+    'uw_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms',
+    'uw_mdr1': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
+    'uw_keep_tag': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
+    'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
+    'gint_cnd1_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 32 GVCT2, seq',
+    'gint_cnd1_borrow': 'pmi 26 GNIL, pmi 27 GINT, pmi 32 GVCT2',
+    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms, unbound',
+    'gint_bind_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms',
     'gnil_row_entry': 'pmi 26 GNIL, pmi 2a GLIST, glist arms',
     'nil_serial': 'pmi 26 GNIL',
-    'undf_as_ref': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, seq, glist arms',
+    'undf_as_ref': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms',
     # fifth milestone (2026-12-10): every set re-observed.  The new pin
     # keys 'glist arms' and 'unbound' join the sets of the injections that
     # move get_list's gundf arms and the unbound-operand cells; these are new
@@ -1606,6 +1646,12 @@ INJ_OBSERVED = {
     'uvar_lundf': 'pmi 41 UVART',
     'pvalp_form_off': 'pmi a2 PVALP, total',
     'alloc_mdr1_ours': '',
+    # seventeenth milestone (README "Seventeenth milestone", OBSERVED 2026-12-26)
+    'gvct2_form_off': 'pmi 32 GVCT2, seq, total',
+    'gvct2_mdr2_stale': 'pmi 32 GVCT2, seq',
+    'gvct2_row_entry': 'pmi 32 GVCT2',
+    'gvct2_no_ref_deref': 'seq',
+    'gvct2_tag_list': 'pmi 32 GVCT2',
 }
 
 

@@ -8,7 +8,7 @@ The second form re-pins ref/psi3/kl0_count.py's PINS from `--check`: for
 each `FAIL  pinned: OLD` / `got: NEW` pair, the words that differ (difflib
 on the space-split lines) are replaced in the source lines of that pin only
 (the pin's string pieces, from the line holding its first 40 characters to
-the first line ending in "',"), and each change is printed.  A pin whose
+the first line ending in "'," or '",'), and each change is printed.  A pin whose
 pieces do not give NEW back afterwards is NOT RE-PINNED.
 
 Runs each test file and reads its unittest failures.  Two kinds of pin are
@@ -70,12 +70,13 @@ def kl0_count(write):
     bad = 0
     for old, new in pairs:
         head = old[:40]
-        i = next((k for k, x in enumerate(src) if "'" + head in x), None)
+        # a pin piece is quoted with ' or, when it holds a ', with " (F6 seventeenth)
+        i = next((k for k, x in enumerate(src) if "'" + head in x or '"' + head in x), None)
         if i is None:
             bad += 1
             print('NOT RE-PINNED (pin not found in the source): %s' % old[:100])
             continue
-        j = next(k for k in range(i, len(src)) if src[k].rstrip().endswith("',"))
+        j = next(k for k in range(i, len(src)) if src[k].rstrip().endswith(("',", '",')))
         ow, nw = old.split(' '), new.split(' ')
         seen = set()
         for tag, a, b, c, d in difflib.SequenceMatcher(None, ow, nw, autojunk=False).get_opcodes():

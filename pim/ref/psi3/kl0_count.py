@@ -2601,6 +2601,11 @@ def summary(which='all'):
 
 
 # --check, 2026-12-20; the SIMPOS line 2026-12-24 (change_process, F6 fifteenth)
+# F6 seventeenth (2026-12-26, decision F6-37): the kernel's new is kl0.py's
+# default, so the freeze-and-melt and held-census methods make their objects
+# by blt 1e / set_slot/3 on the held words too: freeze and melt 321 -> 546
+# instructions, the held census 28,504 -> 31,258 of 98 -> 99 kinds (the
+# same outcomes); re-pinned by tools/repin.py --kl0-count
 PINS = [
     'paragraph##predicate_bottom_icon draw_box/7: returns a list of 6; 109 instructions, 13 kinds, 195 '
     'held words, 28 distinct',
@@ -2608,12 +2613,12 @@ PINS = [
     'words, 109 distinct',
     "freeze and melt: 1 [[a,_],[_|_],{1,_,{3,_}},<simpos##zf>,string#'abc',{1,2,3,4,5,6,7}], 2 [1,_], "
     "3 7, 4 {1,_,[_]}, 5 [3,nil,[],string#'s'], 11 refused on both sides, 12 refused on both sides, 13 "
-    'refused on both sides, 14 refused on both sides; 321 instructions, 4459 held words, 467 distinct',
+    'refused on both sides, 14 refused on both sides; 546 instructions, 5575 held words, 538 distinct',
     'search_string_difference: 1 -3 value equal, tag 03, 2 2 value equal, tag 03, 3 -3 value equal, tag 0e, '
     '4 2 value equal, tag 0e, 5 fails on both sides, 6 0 value equal, tag 03, 7 -1 value equal, tag 03, '
     '8 -8 value equal, tag 03, 9 7 value equal, tag 03',
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
-    '522 end alike with no store refused; 28504 instructions of 98 kinds, 196250 held words, 657 '
+    '522 end alike with no store refused; 31258 instructions of 99 kinds, 209678 held words, 711 '
     'distinct; 192 stores refused',
     'our recreated SIMPOS: 71580 instructions of 105 kinds, 336876 held words, 986 distinct; combined '
     'steps 1291; Python models 642; the kernel\'s new 88; change_process 7 (6 blt 99, 5398 held words, 279 '
