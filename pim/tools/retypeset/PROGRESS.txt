@@ -108,3 +108,11 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             measured place; 5 figures redrawn; rtcheck offsets under 1 pt on all 6 pages. Planted faults: 3/3 label swaps caught
             (figcheck); 3 dropped kana and 3 changed numbers caught by no scan-based gate, only by a text-layer diff against
             accepted.txt (NUMBER? rose by one for each number). Needs texlive-pictures for epic/eepic.
+2026-12-26  TM-1074 checked (cloud): 25 pages in 1.1 h, 0.04 h/page. Japanese word-processor grid (half cell 32.8 px, line pitch
+            121.7 px at 300 dpi, mag 1). Every character stands in its fitted cell on the deskewed scan; glyph places and stroke
+            weight fitted to the print (median 0.5 px, 95% within 2.5 px). 8 figures and 2 tables redrawn, 3 photographs cropped,
+            110 arrowheads reviewed at 600 dpi. OFFSET gate: 21 pages within 0.9 pt; pp. 18, 19, 22, 24 cannot be fitted by
+            rtcheck (no printed line of 16 characters), a direct ink correlation puts all 25 pages within 0.64 pt. Planted
+            faults 5/5 caught (kana: wpcheck, bandcheck, textcheck, glyphcheck; digit: textcheck, glyphcheck; table number and
+            label swap: figcheck; reversed arrow: arrowcheck). Standing: 17 arrowcheck NOHEAD on short double-headed arrows,
+            3 wpcheck lines (2 are scan specks). Output sha256 73c4251c369bafa3..., in icot-retypeset tm1074/.

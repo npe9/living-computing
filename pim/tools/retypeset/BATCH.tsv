@@ -11,7 +11,7 @@ priority	doc	source	pages	kind	planned_tool	est_hours	status
 3	TM-0858	lit/trtm/tm0858.pdf	2	word processor, fixed pitch, 2 columns; pasted-up figures, 1 photo	plaintex, Courier (pcrr8r), picture env; photo as marked crop	(1.4 measured)	checked
 4	TM-0857	lit/trtm/tm0857.pdf	2	ICOT cover for TM-0857/0858 + Japanese word-processor page	ptex cover + jlatex209 (wpj.tex grid), TM-0858 figures reused	(1.7 measured)	checked
 5	TR-0564	tr/TR-0564.pdf	8	Japanese, 2 columns, probably jLaTeX	ptex / platex209 fallback	5	not started
-6	TM-1074	tm/TM-1074.pdf	25	Japanese word processor, fixed pitch	ptex, fixed-pitch Mincho grid	15	not started
+6	TM-1074	tm/TM-1074.pdf	25	Japanese word processor, fixed pitch	jlatex209 (pTeX + LaTeX 2.09), every character in its measured grid cell; picture/tpic figures; Figs 5, 9, 11 photos = marked crops	(1.1 measured)	checked
 7	TR-0659	tr0659.pdf	10	LaTeX 2.09 article 10pt twoside + ICOT cover	latex209 + plaintex cover	(1.6 measured)	checked
 8	TR-0742	tr/TR-0742.pdf	12	English (Architecture and Implementation of PIM/m)	LaTeX 2.09 article 12pt twocolumn, mag 0.66; cover plain TeX	1.1	checked 2026-12-25 (cloud trial)
 9	TR-0799	tr/TR-0799.pdf	24	English (A VLSI Chip Set for a Large Scale Parallel Inference Machine)	word-processor original: line-placed (textlines.py), LaTeX 2.09 picture	6	done 2026-12-25 (cloud): 24/24 pages, 0.6 h
