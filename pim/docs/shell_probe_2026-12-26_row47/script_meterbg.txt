@@ -1,0 +1,13 @@
+<wait Shell>> 120>
+setenv pmeter:interval = 200
+<wait is 200 30>
+rmonitor &
+<sleep 4>
+status
+<sleep 4>
+cn
+<wait Number 60>
+<^C>
+<sleep 0.4>
+<^C>
+<wait-exit 30>

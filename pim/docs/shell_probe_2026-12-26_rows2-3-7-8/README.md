@@ -66,6 +66,7 @@ lines of the `node` case, run from a copy of the System at the prompt
 | 307337d8, 9 seeded schedules (some 250 lines each) | 9 | 0 |
 | 307337d8 with `no_prio`, the same 9 schedules | 9 | 9 |
 | this branch, `shell_check.py --case node` | 50 | 0 |
+| merged with rows 10/33 and 47 (f53206ee), `--case node`, released `pimos36-slim-c05ec9cb.pkl` | 50 | 0 |
 
 ## Row 3 (b): a job in the background
 

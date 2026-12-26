@@ -843,9 +843,11 @@ OBSERVED sy1, sy2, sys1, tune_*:
   - **No window here.** `demo.py`'s FEP stand-in takes the samples and
     draws nothing. Start with `PIMNATIVE_FEPLOG=1` to log its packets on
     stderr; `python3 ref/native/meter.py LOG` decodes them (4 PEs at most).
-  - **A meter holds the console**, `&` or not, because `demo.py` waits
-    for quiet and a meter always has an alarm set. Control-C twice ends
-    the session.
+  - **A meter typed without `&` holds the console**, because `demo.py`
+    waits for quiet and a meter always has an alarm set. Control-C twice
+    ends the session. `rmonitor &` gives the console back (row 3 (b)):
+    `status` and other commands are answered while it samples
+    (`docs/shell_probe_2026-12-26_row47/` session meterbg).
   - `setenv pmeter:interval = N`: N from 100 msec (HELD,
     `server/profiler/rdevice.kl1` 128). A smaller N stops the run
     (`reduction failure of arity 7 inside a shoen`).

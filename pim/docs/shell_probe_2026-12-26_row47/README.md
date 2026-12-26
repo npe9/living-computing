@@ -53,10 +53,15 @@ PIMOS is unchanged. Its callers: `debugger/paragraph/processor/rmonitorio.kl1`
 1. Real load. The PE threads would have to log idle, message and GC time
    into the installed records. `pimm.py` needs the same first, or the two
    part.
-2. A meter holds the console, `&` or not: `demo.py` waits for quiet, and a
-   meter always has an alarm set. After Control-C the meter's timer goes
-   on, so only a second Control-C (the session's end) helps. `demo.py`
-   would have to take typed lines while the System runs.
+2. A meter typed without `&` holds the console: `demo.py` waits for
+   quiet, and a meter always has an alarm set. After Control-C the
+   meter's timer goes on, so only a second Control-C (the session's end)
+   helps. With `&` it no longer does since row 3 (b) was merged
+   (2026-12-26, `docs/shell_probe_2026-12-26_rows2-3-7-8/`): session
+   meterbg (script only, no checks; OBSERVED on 4 PEs) types
+   `rmonitor &`, then `status` (`1 --> running rmonitor`) and `cn`,
+   both answered while the meter goes on: 43 samples in about 9 s at
+   200 msec (`samples_meterbg.txt`).
 3. No window under `demo.py`: the FEP stand-in answers the samples and
    draws nothing. The held window class draws in `psi/pmeter.py`.
 4. An interval under 100 msec: PIMOS refuses it (HELD,
