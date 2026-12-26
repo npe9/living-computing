@@ -125,7 +125,7 @@ def main():
     sys.path.insert(0, HERE)
     import rt  # noqa: E402
     global OCR
-    OCR = os.path.join(os.path.dirname(rt.scan_path(cfg_of(rt, a.doc))).replace("/lit/", "/ocr/lit/"))
+    OCR = os.path.join(rt.ocr_lib.nonlocal_dir(), "ocr", os.path.dirname(cfg_of(rt, a.doc)["scan"]))
     d, cfg = rt.load(a.doc)
     name = os.path.splitext(os.path.basename(cfg["scan"]))[0]
     pdf = os.path.join(d, cfg["output"])

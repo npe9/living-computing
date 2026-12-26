@@ -130,3 +130,15 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             327 (replacing the Linux tesseract one); every box read on the 600 dpi crops (TR-0799's Figs 1, 2, 4, 7, 9 and
             Tables 1, 2 on a second look), labels identical.
 
+2026-12-26  TR-0564 done (8 pages, jLaTeX original): every line placed by body.py at its measured place with jLaTeX's
+            own glue and fonts at the 0.949 reduction (min10/goth10 9.98 bp, cmr10 10.35 bp). Era-format findings
+            measured on the scan: kinsoku.tex in the format (xkanjiskip round parens), 〜 spaced both sides, xkanjiskip
+            after %, line-final ，。 keep their cell and ・ its glue; bold cmbx10 except two cmb10 words; full-width
+            （2個）. Cover date corrected to "May. 1990" (three OCR engines; full stop on the print). Figs 1-6 + Table 1
+            redrawn (Fig 2 from src/gen/fig2.py; Figs 3-6/Table 1 by a figure agent, generators in src/figgen/).
+            bandcheck 437/447 + 10 allowed (each read on crops), textcheck 0 NEW (baseline reviewed), ocrvote 0 (23 allow
+            rows read on crops), figcheck 118 baseline 0 NEW, arrowcheck 50 heads 0 NOHEAD. Planted on a copy: 2 kana
+            (justified, natural) + 2 digits (body, reference): textcheck 4/4 at the planted line, ocrvote 3/4, rtcheck
+            and bandcheck 0/4. Every Table 1 and Fig 6 number read on 600 dpi crops. Open for the owner: Fig 3's
+            collectable box drawn as one heavy rule (legend may show two nested frames) and the direction of Fig 4's
+            connector marks: neither is settled at 96 ppi.
