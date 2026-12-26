@@ -37,12 +37,11 @@ INJECT = {
     # --- the D and A stages
     'dpt_as_ir': (M, "DB { pc: fpc, ir: c0, dpt: c1,", "DB { pc: fpc, ir: c0, dpt: c0,"),
     'anext_off': (M, "pc[31:10] == 0 && an33[32] == 1 ? an33[31:0] : pc + 1", "pc + 1"),
-    # (the rule lives in three places since the F5 pipeline third step: the bench's run
-    # rule (traced runs), its endNow (an eop word's end) and the PU's eop chain)
+    # (the rule lives in two places since F5 timing's F1 (f5_timing.md): the bench's run
+    # rule (traced runs) and its endNow (an eop word's end); the PU's eop chain no longer
+    # takes an eop word that writes R04, so the rule is not in it)
     'npc_end_word_off': [(T, "wrote ? r04.v - 1 : r04.v", "r04.v"),
-                         (T, "e.wr4 ? e.r04.v - 1 : e.r04.v", "e.r04.v"),
-                         (P, "Bit#(32) npc = inSeq ? ofr.cur + 1 : wr4 ? r04.v - 1 : r04.v;",
-                          "Bit#(32) npc = inSeq ? ofr.cur + 1 : r04.v;")],
+                         (T, "e.wr4 ? e.r04.v - 1 : e.r04.v", "e.r04.v")],
     # --- the S stage
     'label_plus1': (M, "Bit#(32) label = pc + 2 + sx16;", "Bit#(32) label = pc + 1 + sx16;"),
     'c16_zero_ext': (M, "1: l.mdr1 = tagged Valid pv(zeroExtend(d.emo2), sx16);",
@@ -190,6 +189,9 @@ PIPE = {
     'pipe_eop_own_write_off': [(P, "          else if (hit) pc[pcChainHz]", "          else if (False) pc[pcChainHz]")],
     # the offer taken whatever the next address (rule 21 (a): the bundle need not be the next)
     'pipe_eop_any_npc': [(P, "          else if (!npcOk) pc[pcChainNpc]", "          else if (False) pc[pcChainNpc]")],
+    # F5 timing F1 (f5_timing.md): an eop word that writes R04 takes the offer on R04
+    # before it (the take decided from the register, the word's own R04 ignored)
+    'pipe_eop_wr4_taken': [(P, "Bool npcOk = !wr4 && (inSeq", "Bool npcOk = (inSeq")],
     # the set-up loaded but R04 left as the eop word wrote it (rule 21 (c): the load over the word)
     'pipe_eop_r04_kept': [(P, "      ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;\n      if (l.c8",
                            "      ir <= l.ir; dptIr <= l.dpt; if (!isValid(loadW.wget)) rr[4] <= l.r04;\n      if (l.c8")],
@@ -295,11 +297,17 @@ def job(a):
 def bluespecdir():
     """the simulators need BLUESPECDIR (bsv/run_pu_machine.sh sets it for its own
     run, not for the stretches run here): without it every stretch's simulator
-    fails to start, which reads as 'caught' (2026-12-25)"""
-    if os.environ.get('BLUESPECDIR'):
-        return
+    fails to start, which reads as 'caught' (2026-12-25).  The simulator's
+    wrapper (sim_machine) asks the bluetcl first on PATH for BLUESPECDIR, so
+    the pinned bsc's bin goes first on PATH too: another bluetcl earlier on
+    PATH (a development build) answered '' and every stretch failed to start
+    (F5 timing, 2026-12-25)"""
     import glob
     b = os.environ.get('BSC_BIN') or (sorted(glob.glob('/opt/homebrew/Cellar/bsc/*/bin/bsc')) or [''])[-1]
+    if b:
+        os.environ['PATH'] = os.path.dirname(b) + os.pathsep + os.environ.get('PATH', '')
+    if os.environ.get('BLUESPECDIR'):
+        return
     d = os.path.normpath(os.path.join(os.path.dirname(b), '..', 'libexec', 'lib')) if b else ''
     if not d or not os.path.isdir(os.path.join(d, 'tcllib')):
         raise SystemExit('f5 injections: BLUESPECDIR not set and no bsc found (set BSC_BIN)')
