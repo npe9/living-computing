@@ -55,3 +55,8 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             measured title-page skip, but x alternates -9.5/+13 pt by odd/even page (open, OFFSET on pp. 2-16); TR-0659 xoff
             1in+5.15pt, OFFSET left on pp. 2, 5, 6, 7, 9, 10 (vertical spacing). Line/page verdicts unchanged (TM-0862 8 pages
             lines-ok). TR-0659 figcheck baseline re-accepted (one new '.....' reading of a dotted line after the 5 pt move).
+2026-12-26  TM-0850, TM-1021, TM-1022 checked (cloud): 2 pages each, 0.25 / 0.18 / 0.18 h/page. TM-0850 is a jLaTeX-style
+            two-column convention paper; TM-1021 and TM-1022 are Japanese word-processor papers (TM-1022 tables dot matrix,
+            digits READ-UNCERTAIN). jlatex209, lines placed at measured boxes; all 6 pages within 0.5 pt (OFFSET gate).
+            Planted faults 9/9 caught (dropped kana by wpcheck; table number and label swap by figcheck against the accepted
+            output; rtcheck NUMBER? caught none). Outputs in icot-retypeset tm0850/, tm1021/, tm1022/.
