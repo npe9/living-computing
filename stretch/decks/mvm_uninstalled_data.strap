@@ -14,10 +14,9 @@
 !     D2 A2  LV,$X1,UN     X1 unchanged     D6  BB1,UN.0: AD
 !     D3     SX,$X1,UN                      D7 A7  BZB,UN.0: no branch
 !     D4     Z,UN                           D8 A8  TI,1,UN,A8: A8 unchanged
-! FAILS ON THE BLUESPEC MODEL AND ON THE EMULATOR'S DEFAULT (which follows
-! it) AS OF 2026-12-24, passes with the emulator's --manual.  NOT registered
-! in tests/run_tests.sh: it is the acceptance test for the fix.  The command
-! line is in docs/model_vs_manual.md.  Hand-written, not IBM's code; every
+! Failed on the emulator while it followed the model, until both were fixed
+! 2026-12-25; the values it gave are in docs/model_vs_manual.md.
+! Hand-written, not IBM's code; every
 ! expected value is worked from the page quoted.
         SLC, (8)4100.0
 START   BD,  $+.32

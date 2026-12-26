@@ -1086,16 +1086,12 @@ module mkXmitBox #(StretchStorage st) (XmitBox);
     end else begin
       Word64 v <- st.readWordResp();
       readIssued <= False;
-      // A SWAP WRITES BOTH ENDS, so BOTH are protection-checked, in phase
-      // 0, before anything has been written for this word.
-      Bool protBad = protViolates(st, x.dst)
-                     || (x.swap && protViolates(st, x.src));
-      if (!installed(x.src) || !installed(x.dst)) begin
-        st.setIndicatorBits(setBit(st.readIndicators(), ind_AD, 1));
-        pending <= tagged Invalid;
-        swapPhase <= 0;
-      end else if (protBad) begin
-        st.setIndicatorBits(setBit(st.readIndicators(), ind_DS, 1));
+      // The word's alerts (StretchExecute xmitAlerts).  A SWAP writes both
+      // ends, so both are asked about, in phase 0, before anything has been
+      // written for this word; the later phases ask again and find nothing.
+      match {.stop, .xInd} = xmitAlerts(st, x.src, x.dst, x.swap, st.readIndicators());
+      if (xInd != st.readIndicators()) st.setIndicatorBits(xInd);
+      if (stop) begin
         pending <= tagged Invalid;
         swapPhase <= 0;
       end else if (x.swap && swapPhase == 0) begin

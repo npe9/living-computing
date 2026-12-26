@@ -140,8 +140,9 @@ Not in it:
 * **time**: `CYCLES` and every other clock count (see above for the timer);
 * `MEMREADS`, ECC counts, planted ECC errors (`ECCFLIP=`), machine check;
 * the maintenance console, and the model's build variants (`DISK_WRITE_STALL`);
-* the one-millisecond limit (USA) as a time: an `LVE` chain ends after 1,000
-  links instead, and an `EX` chain that does not end is UNSUPPORTED;
+* the one-millisecond limit (USA) as a time: an `LVE` or `EX` /
+  `EXIC` chain ends after 1,000 links instead (the model gets there after
+  3,334 clocks, so a finite chain of some hundreds of links can differ);
 * a READ of the console keyboard for which no typing was scripted: the run
   stops there with a FAIL, where the model would wait for its step cap.
 
@@ -153,15 +154,15 @@ some pinned checks read it. That is nothing about the machine.
 
 ## Measured
 
-`./sweep.sh`, 2026-12-24, the 421 `run_program.sh` sections of
+`./sweep.sh`, 2026-12-25, the 440 `run_program.sh` sections of
 `tests/run_tests.sh`, with the expected values pinned there:
 
 | outcome | sections |
 |---|---|
-| PASS, every argument checked | 306 |
-| PASS-PARTIAL, every check made passed, some argument SKIPPED | 114 |
+| PASS, every argument checked | 318 |
+| PASS-PARTIAL, every check made passed, some argument SKIPPED | 120 |
 | FAIL | 0 |
-| UNSUPPORTED (`ecc_storage_word.strap`, `ECCFLIP=`) | 1 |
+| UNSUPPORTED (`ecc_storage_word.strap`, `fetch_alerts.strap`: `ECCFLIP=`) | 2 |
 
 Time per section: median 16 to 24 ms, nearly all of it assembling (on a shared
 2-core machine; up to 85 ms under heavy load). The longest program tried,
@@ -251,7 +252,24 @@ caught. Number 23 is now a rewound unit that never signals, which only
 `check_fortran_jobs.py chitran` catches (5 FAIL). The table's other rows are the
 earlier run's.
 
-(19 in the last column is every check: MCP or its jobs did not run.) An
+Numbers 25 to 34 are the execute, interruption and channel rules of
+`docs/fidelity_plan.md` A13 (below), judged by the sweep. Observed 2026-12-25,
+all caught:
+
+| # | bug | sections (`Stretch...Tb`) |
+|---|---|---|
+| 25 | LOCATE is not rejected by a busy channel | IoBusy |
+| 26 | RELEASE SEOP leaves a waiting EOP | IoBusy TapeModes TapeMark ConLights ConKbd |
+| 27 | no interruption after an EX while disabled | ExDis ExUsa Ax5b162C BrInv ExicSubj ExicAddr ExExe ExBind |
+| 28 | no monitoring in an EX while disabled | ExDis |
+| 29 | the first level's counter is monitored too | ExDis |
+| 30 | EX runs a protected subject, IF masked on | ExDis Ax5b162C ExAlert |
+| 31 | EXIC runs a protected subject, IF masked on | Ax5b162C ExAlert |
+| 32 | EXE hides the branch address's AD and IF | ExAlert BrInv |
+| 33 | EXE hides the refill address's DF | ExAlert |
+| 34 | AD beside IF whatever IF's mask bit | ExAlert |
+
+(In the table before this one, 19 in the last column is every check: MCP or its jobs did not run.) An
 earlier number 14, dropping only the "status is waiting" half of the test that
 keeps a waiting machine running, was NOT caught by anything: the status is
 reported before that test is made, so it hardly ever matters.
@@ -276,38 +294,34 @@ compares, multiplies and conversions, the connectives, `L`/`ST`/`SRD`/`SLO`/
 `SHF`/`E+` in floating point, and all of I/O. The decimal `L` that assimilates
 a non-digit is C22-6578 p.15, as `StretchExecute.bsv` quotes it.
 
+**The A13 rules, 2026-12-25**, ported from `execOpExceptions`, `xEnd`,
+`busyRejects`, `subjectStops`, `exeAlerts` and `mkEBox.resume`; pages 50, 52
+and 118 were read as page images against them:
+
+* `EX` / `EXIC` (p.50): addresses are monitored during one even while the
+  system is disabled, but for the first level's pseudo-instruction counter; and
+  at its end, a transmission it started included, the leftmost indicator that
+  is on and masked on interrupts, once, enabled or not.
+* A subject instruction that cannot be fetched, or whose branch condition is
+  met, raises everything it encounters (pp.51-53).
+* Channel busy reject (p.118; Figure 40, p.123): `RD`, `W`, `CTL`, `LOC` while
+  status bits wait in the control word. `REL(SEOP)` clears a waiting EOP (p.121).
+
 ## Manual and model
 
 That reading found cases where the page and the Bluespec model disagree. The
 emulator does what the MODEL does, because that is what a deck is judged on,
 and prints a NOTE when a program meets one. `--manual` does what the page says.
-None of these has been changed in the Bluespec; they are for its maintainers.
+Twelve were fixed in both on 2026-12-25 and have left the table; one is open.
 
 | case | page | model |
 |---|---|---|
-| FP `KR`/`KMGR`, accumulator low, AH on | AE on **and AH off** (the AH paragraph is at the top of p.92; the model's comment cites p.91 only). Not low: AE unchanged | AH stays on; AE is written either way |
-| uninstalled data word: direct index operations, `R`/`RCZ`, `BB`, a `T`'s first word | AD, no operation (pp.21, 45; p.52 for `BB`) | reads 0, stores nothing, no AD |
-| protected source of a `T` | DF (p.33) | not monitored |
-| protected address in a `SWAP` | DS and DF (pp.33, 53) | DS |
-| protected level of an `LVE` | DF at each level (pp.32-33) | not monitored (its comment says so) |
-| DF, masked on, at a progressive index's refill | the indexing is suppressed (pp.22, 53) | the index is refilled |
-| next instruction protected with IF masked on, or past the end of storage | suppressed; AD past the end (pp.32, 52) | executed |
-| `+` family, one operand N and the other XFN | PSH on (p.87; p.89 adds "greater than 48"); `K`, `KMG`, `KR`, `KMGR` "as in ADD" (p.91) | PSH left alone |
-| `M+` of two operands with the same flagged exponent | the accumulator's is the result (pp.87, 89; IBM's F204A9) | the storage operand's |
-| `SRT(U)` of a number whose exponent is minus zero | no page; IBM's random root test wants minus zero | plus zero |
 | normalized 48-bit sum with only low-order bits left | order-of-magnitude zero, LS (p.87) | normalized; known, UNSETTLED in `docs/NEXT.md` |
-| product whose exponent sum underflows | not normalized (p.92) | normalized |
-| normalized `D/` remainder | normalized (p.100) | not normalized, beyond one place after a quotient overflow |
 
 `docs/model_vs_manual.md` has the pages and a deck for each; `check_manual.py`
-runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. 25
-sections of the sweep meet one of these. With `--manual` the sweep gives 304 PASS,
-114 PASS-PARTIAL, 2 FAIL, 1 UNSUPPORTED: only two pins tell the page
-from the model, `storage_protection_boundary.strap` (it stores by `BB1` past
-the end of storage and expects no AD) and `problem_3_8_no_eplus.strap` (the
-unsettled low-half sum). The FP `KR` and PSH cases are met by IBM's own
-`jb_af1c` blocks, some of
-which decide (`docs/model_vs_manual.md`).
+runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. With
+`--manual` the sweep gives 317 PASS, 120 PASS-PARTIAL, 1 FAIL, 2 UNSUPPORTED: the
+FAIL is `problem_3_8_no_eplus.strap`, the unsettled low-half sum.
 
 ## Files
 

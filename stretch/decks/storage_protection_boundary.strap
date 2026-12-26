@@ -142,7 +142,12 @@ START   BD, $+.32                    ! disable: word 3 is protected
 ! monitoring (p.32).  Outside the area, so a missing exemption raises
 ! DS here.
         BB1, (8)300000.0, $+1.0
-        BB,  6.0, $                  ! the store must NOT have been suppressed
+        BB,  6.0, $                  ! DS must NOT have come on ...
+        BZB, 6.1, $                  ! ... AD must: "an invalid effective bit
+!                                      address in BRANCH ON BIT causes the
+!                                      actuation of indicator AD" (p.52).
+!                                      Not asked until 2026-12-25, when the
+!                                      model first did it.
         B, PASS
 PASS    BEW, $
 !
@@ -170,6 +175,8 @@ WABOVE  DD, 0                        ! == the upper boundary, first word out
 ! the carve-out works, so the marker uses a different one.)
         SLC, (8)4500.0
 TBL     DD, 0                        ! entry N is at TBL+N words
+        SLC, (8)4520.0
+        BB1, 6.1, $+1.0              ! entry 16 = AD
         SLC, (8)4523.0
 DSRTN   BB1, 6.0, $+1.0              ! entry 19 = DS
         END, START

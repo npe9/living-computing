@@ -52,7 +52,7 @@ see "4 listing" s2 1 '4- 200001.00    200003.00 80  *,LINE'
 see "4 LINNE flagged" s3 1 '^ *UNDEF$'
 see "4 LINNE listed" s3 1 '^LINNE  200024.00'
 see "4 LINE not used" s3 1 'DEFINED BUT NOT USED'
-see "4 LINNE run" a3 1 'JOB TERMINATED'
+see "4 LINNE rejected" a3 1 'GO rejected, symbols in error: LINNE (undefined)'
 see "4 dump is the listing" a2 1 '200000  000040.10 00    000103.40 80    200003.00 80    000001.00 80'
 see "5 shield" shield 3 'THROUGH'
 python3 "$T/check_shield.py" "$W/shield" || fail=1

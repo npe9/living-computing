@@ -400,6 +400,17 @@ endfunction
 // (M-A of +1/3 with +1/3: the accumulator, negated by N, gives -0; with
 // the storage operand's sign the model stored +0 and the sign check
 // branched to SERS).
+// PSH with exponent-flagged operands.  p.87 (ADD): it is turned on "if one
+// operand is a value in the N range while the other operand is a value in
+// the XFN range", and for no other pair with a flag.  COMPARE sets it "as in
+// ADD" (p.91), ADD DOUBLE too.  ADD TO MEMORY (p.89) asks as well that the
+// exponents differ by more than 48: `toMem`.
+function Bool fpPshFlagged(FpNum a, FpNum b, Bool toMem);
+  Int#(14) d = fpExpFull(a) - fpExpFull(b);
+  return ((isN(a) && isXFN(b)) || (isXFN(a) && isN(b)))
+      && (!toMem || d > 48 || d < -48);
+endfunction
+
 function FpAddPrep fpAddPrep(FpNum a, FpNum b, Bool normalized, Bool noisy, Bool addMag, Bool accIsB);
   FpAddPrep p = FpAddPrep { viaDp: False, early: fpNoResult(a), dp: unpack(0), ctx: unpack(0) };
   FpResult r = fpNoResult(a);
@@ -485,6 +496,7 @@ function FpAddPrep fpAddPrep(FpNum a, FpNum b, Bool normalized, Bool noisy, Bool
     end
     r.res = res; r.propagated = (res.ef == 1); r.generated = gen;
     r.ls = False;
+    r.psh = fpPshFlagged(a, b, accIsB);
     p.early = r;
     return p;
   end else begin
@@ -687,6 +699,7 @@ function FpdAddPrep fpAddDoublePrep(FpDouble a, FpDouble b, Bool normalized, Boo
       gen = g;
     end
     r.res = res; r.propagated = (res.ef == 1); r.generated = gen;
+    r.psh = fpPshFlagged(ha, hb, False);
     p.early = r;
     return p;
   end else begin
@@ -854,7 +867,10 @@ function FpResult fpMulProd(FpNum a, FpNum b, Bool normalized, Bool noisy,
     return r;
   end else begin
     Int#(14) e = signExtend(fpExp(a)) + signExtend(fpExp(b));
-    let {frac48, adj, lc} = fpNormalize96(0, p, normalized, noisy);
+    // p.92: "With underflow, when EF of 1 and ES of 1 are part of the result
+    // exponent, normalization of the result fraction, if specified, is
+    // suppressed in order to prevent occurrence of a double carry."
+    let {frac48, adj, lc} = fpNormalize96(0, p, normalized && e > -1024, noisy);
     Bool zero = (p == 0);
     let {res, gen} = fpMakeExp(e + (zero ? 0 : adj), frac48, sign, a.flags);
     if (zero) begin
@@ -1113,7 +1129,8 @@ function FpdResult fpMulDoubleProd(FpNum a, FpNum b, Bool normalized, Bool noisy
     return r;
   end else begin
     Int#(14) e = signExtend(fpExp(a)) + signExtend(fpExp(b));
-    let {frac96, adj, lc} = fpNormalize96Wide(0, p, normalized, noisy);
+    // Suppressed on underflow, as in fpMulProd (pp.97-98).
+    let {frac96, adj, lc} = fpNormalize96Wide(0, p, normalized && e > -1024, noisy);
     Bool zero = (p == 0);
     let {h, gen} = fpMakeExp(e + (zero ? 0 : adj), 48'b0, sign, a.flags);
     if (zero) begin
@@ -1371,34 +1388,26 @@ function FpDivDblResult fpDivDouble(FpDouble dvd, FpNum dvs, Bool normalized, Bo
   // store the residue left AFTER the 49th bit was taken, which is a
   // different number and is what F219Y caught.
   Bit#(49) r48 = {1'b0, rem[47:0]} + ((ovf && q[0] == 1) ? {1'b0, vf} : 49'b0);
-  Bit#(48) remFrac;
-  Bool remDropped = False;
-  Int#(14) rexpAdj = 0;
-  if (!ovf) remFrac = rem[47:0];
-  else if (r48[48] == 1) begin
-    // 49 significant bits: p.99 discards the low-order one and LC
-    // records whether it was a one.  This is the case F219Y reaches
-    // and the only one any transcribed block pins.
-    remFrac = r48[48:1];
-    remDropped = (r48[0] == 1);
-  end else if (normalized && r48 != 0) begin
-    // Fewer than 49 significant bits, with normalization asked for:
-    // one shift brings the leading bit up.  A remainder with MORE
-    // than one leading zero would need more, which "the entire
-    // remainder is normalized" calls for and nothing transcribed
-    // reaches -- left at one place deliberately rather than guessed.
-    remFrac = r48[47:0];
-    rexpAdj = -1;
-  end else begin
-    // Unnormalized operation, or a zero remainder, which is not
-    // normalized any more than a zero fraction is anywhere else.
-    // p.99: "In unnormalized operation, the 48 high-order bits of the
-    // remainder are stored."  F217WA4 is exactly this -- a D/(U)
-    // whose remainder is zero -- and it caught the first version of
-    // this fix, which shifted its exponent from -46 to -47 by
-    // normalizing a zero.
-    remFrac = r48[48:1];
-  end
+  // p.100: "When the divisor fraction is equal to or smaller than the 48
+  // high-order bits of the dividend fraction, a remainder of 49 bits is
+  // obtained.  Otherwise a 48-bit remainder fraction is obtained."  Held
+  // as 49 bits either way; a 48-bit one has a zero below it.
+  Bit#(49) r49 = ovf ? r48 : { rem[47:0], 1'b0 };
+  // "When normalized operation is specified, the remainder is normalized"
+  // (p.100), by as many places as it takes: Figure 30 example 3 moves it
+  // three.  No ones enter in noisy mode (Figure 30 example 1, nm-N, -4.110).
+  // With a propagated EF normalization "is suppressed" (p.100).  A zero
+  // remainder is left alone (jb_af1c F217WA4).
+  UInt#(6) rz = (normalized && !flagged && r49 != 0) ? countZerosMSB(r49) : 0;
+  Bit#(49) rn = r49 << rz;
+  Bit#(48) remFrac = rn[48:1];
+  Int#(14) rexpAdj = -unpack(zeroExtend(pack(rz)));
+  // The bit lost in storing.  The remainder need not have a leading one:
+  // Figure 30 example 3, unnormalized, is .000 with L beside it.  Only "when
+  // unnormalized division is specified" (p.101): Figure 30 example 1 loses a
+  // one in its N row too and has no L there.  p.99 reads as both; the owner
+  // chose p.101, 2026-12-25 (docs/model_vs_manual.md 11).
+  Bool remDropped = !normalized && (rn[0] == 1);
   if (ovf) begin de = de + 1; lzc = lzc + 1; end
 
   FpNum res = fpdHead(dvd);

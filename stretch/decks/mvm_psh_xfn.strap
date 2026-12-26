@@ -10,11 +10,9 @@
 !     R1  N + XFN   1      R4  XFN + XFN  0      R7  M+ N to XFN  1
 !     R2  XFN + N   1      R5  K N, XFN   1
 !     R3  XFP + N   0      R6  K XFP, N   0
-! FAILS ON THE BLUESPEC MODEL AND ON THE EMULATOR'S DEFAULT (which follows
-! it) AS OF 2026-12-24, passes with the emulator's --manual
-! except R5, which --manual does not implement yet.  NOT registered
-! in tests/run_tests.sh: it is the acceptance test for the fix.  The command
-! line is in docs/model_vs_manual.md.  Hand-written, not IBM's code; every
+! Failed on the emulator while it followed the model, until both were fixed
+! 2026-12-25; the values it gave are in docs/model_vs_manual.md.
+! Hand-written, not IBM's code; every
 ! expected value is worked from the page quoted.
         SLC, (8)4100.0
 START   Z,   $SB

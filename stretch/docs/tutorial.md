@@ -254,9 +254,13 @@ The line above that card now says `UNDEF`, and the listing ends with
     LINE  200003.00
 
 Nothing defines `LINNE`, so the assembler gave it the first word after your program, as
-IBM's did (C28-6129, on the UNDEF flag). Run the job and MCP stops it, because there is no
-line of text there. IBM's assembler marked such a job to be rejected before it ran; our
-job runner does not do that yet.
+IBM's did (C28-6129, on the UNDEF flag). Now run the job. It is turned away before it
+starts:
+
+    run_job.py: .../hello.strap: GO rejected, symbols in error: LINNE (undefined)
+
+IBM's assembler told MCP to reject such a job too, "since it would be of questionable
+value to execute" it (N28-1081, page 7). The wording here is ours.
 
 **See your code in the machine.** Run the version without the blank cards and look at the
 last lines of the dump:

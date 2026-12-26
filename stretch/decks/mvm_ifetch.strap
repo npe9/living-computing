@@ -16,10 +16,9 @@
 !   C  control runs off the last word of the 98,304: entry 16.  M3 = 1.  This
 !      part does not separate the two: the void word reads as zero, a BE,0,
 !      which is AD of itself
-! FAILS ON THE BLUESPEC MODEL AND ON THE EMULATOR'S DEFAULT (which follows
-! it) AS OF 2026-12-24, passes with the emulator's --manual.  NOT registered
-! in tests/run_tests.sh: it is the acceptance test for the fix.  The command
-! line is in docs/model_vs_manual.md.  Hand-written, not IBM's code; every
+! Failed on the emulator while it followed the model, until both were fixed
+! 2026-12-25; the values it gave are in docs/model_vs_manual.md.
+! Hand-written, not IBM's code; every
 ! expected value is worked from the page quoted.
         SLC, (8)4100.0
 START   BD,  $+.32                   ! words 1-3 are protected: disabled
