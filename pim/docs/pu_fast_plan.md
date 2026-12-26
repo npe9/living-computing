@@ -1885,6 +1885,13 @@ F6-26. **Then suspend/2 and the process switch on change_process** (and
     ESP and blt 99, the model still routes the send and refuses for a
     process not under the supervisor (ref/psi3/README.md "Fifteenth
     milestone", owner question 1).
+    **Status (sixteenth milestone, 2026-12-26):** step 3 done for the
+    send: suspend/2 runs its printed body, and the stand-in's after demon
+    runs the dispatcher (ESP, change_process/1); a Python guard keeps the
+    refusal. Python models 649 -> 642. The 5 first runs lay their PCB by
+    the held iniPROC (blt 97); crePROC (blt 98) is read to 4642. The
+    kernel's new by default is not kept: FINDING 13 (ref/psi3/README.md
+    "Sixteenth milestone").
 
 F6-27. **F6-11's sign stays INFERENCE**; no time spent on it (owner,
     2026-12-22).

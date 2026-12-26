@@ -66,7 +66,22 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   not reached this milestone); pmi ce with a vector element 0 (PAPYRUS's
   new stop).
 
-## Current state (2026-12-24, fifteenth milestone)
+## Current state (2026-12-26, sixteenth milestone)
+
+- **Counted run** (`kl0_count --check`): 0 stores refused, the same
+  stop, 71,580 instructions of 105 kinds, all equal to kl0.py. The 5
+  first runs lay their PCB by the held iniPROC (blt 97), compared word
+  by word with the hand-laid image (27 equal, 2 differ, 6 held only).
+  crePROC (blt 98) runs in a census, to a WCS read at 4642. R07 equals
+  the saved R0e at all 7 switches.
+- **suspend/2 is no longer a Python model** (all PSI tests, not only the
+  counted run): the printed body runs, and the stand-in's after demon
+  runs the dispatcher (`kernel_dispatch/1`, ESP, change_process/1).
+  **Python models 649 -> 642.**
+- The kernel's new by default: tried, not kept. It empties windows in 13
+  PSI test files (FINDING 13).
+
+## State at the fifteenth milestone (2026-12-24)
 
 - **Counted run** (`kl0_count --check`): 0 stores refused, the same
   stop; its 7 process switches run the held chgPROC (blt 99, 5,398 held
@@ -2892,7 +2907,9 @@ and apps_plan.md E5 (built-ins espc lacks 104 -> 103).
 
 F6-28. **The suspend/2 model stays the route for now**, decided together
     with the kernel's new as kl0.py's default (both move the same step
-    pins). Below, "The kernel's new by default".
+    pins). Done below: the route moved into the stand-in (the brief's
+    step 3), and the kernel's new by default was tried and not kept
+    (FINDING 13): "suspend/2 no longer a Python model".
 F6-29. **The device stubs are OURS**: exec_misc_read gives 0 (r6read) and
     a special register never written reads 0 (r8). No held source names
     the misc unit's data.
@@ -3016,7 +3033,122 @@ models stay 649 (no model was a PCB layer).
 | `ini_tag_46ab` | 46ab stamps 07 (R13's word) | caught: word 63 differs ({07, a0000020}); census write line |
 | `ini_store_46ac` | 46ac neither writes nor steps | caught: 63, 64, 70 differ, the later words one lower; census line |
 
+### suspend/2 no longer a Python model: the dispatcher in the stand-in (decision F6-28; `psi/standin/process.esp`, `kl0.KERNEL_ROUTE`)
+
+Until now kl0.py sent suspend/2 to its Python model, which ran the
+printed body and then the OURS dispatcher (the fifteenth milestone's
+`KERNEL_CHG_ESP`, a Syn frame `simpos##process:suspend/2 + dispatcher`).
+Now (`KERNEL_ROUTE`, on by default) a suspend/2 sent to a process runs
+as compiled:
+
+- **The printed body as sent**, a combined method, with a Python guard
+  in front (`Machine.suspend_guard`, OURS): it refuses `would suspend`
+  for a process whose status is neither ready nor suspended (the model's
+  old refusal; owner question 3).
+- **An after demon in the stand-in** (`after:suspend(Process, Reason) :-
+  kernel_dispatch(#process)`, OURS). It runs `kernel_dispatch/1`, the
+  dispatcher moved out of kl0.py into `process.esp`. If the running
+  process is now suspended, the first ready process in the ready queue
+  (not the running one) gets the processor by change_process/1 (blt 99).
+  If none is ready, it runs inhibit_interrupt/0 then allow_interrupt/0
+  (blt 9a / 9b, a pair: the held alowINT 45b9-45bd takes exception 682c,
+  code 4, when the mask count is already 0). kl0.py's blt 9b then waits:
+  the idle hook, or the refusal `would suspend: no process is ready`.
+  TM-100 Fig. 3.4 elides SIMPOS's own dispatcher (`%RELEASE PROCESSOR
+  ...`), so it is not held.
+- **espc.py**: a bare zero-arity built-in goal (`inhibit_interrupt`,
+  `allow_interrupt`) compiles to the built-in cell, as held: KNOWN-PLAINTEXT
+  kappa2 TERMCODE.ESP:181-193 holds bare 9a / 9b cells.
+
+A first try put the dispatcher in the stand-in's `:allow_interrupt/1`.
+That broke 9 PSI test files: every critical section that closed while a
+process was suspended now yielded (inside the idle interrupt's handler,
+and in Window tests after `m.reset()`). The after demon runs only after
+a suspend, which is what the model did. That try is not kept.
+
+**Counted boot** (`kl0_count --check`, re-pinned by `tools/repin.py
+--kl0-count`): 71,564 -> 71,580 instructions (+16), held words 336,873
+-> 336,876, distinct 987 -> 986, combined steps 1,279 -> 1,291 (+12, the
+demon's combined method), quiet at 30,724 -> 30,729, the same stop, 0
+stores refused, every clause 1. **Python models 649 -> 642** (the
+suspend/2 model on 7 process classes). The iniPROC line's HALT stub
+moves 30002900 -> 30002940: the stand-in grew, so the stubs after it
+shift.
+
+**PSI test pins moved** (by `tools/repin.py --write`, each explained in
+the test):
+
+- `test_csp_pmp` create8: 5,463 -> 5,488 steps (+25): activate/1's
+  suspend runs the printed body and the demon in place of the model.
+- `test_papyrus` route / manual route: the first waiting frame
+  `simpos##process:suspend/2 + dispatcher @4` -> `simpos##process @47e`,
+  kernel_dispatch/1 at its blt 9b. The other 5 frames are unchanged.
+- `test_mendels_drive` doit: each waiting chain now has two frames
+  (`simpos##process`, `simpos##process:suspend/2`) where it had the one
+  Syn, so the DOIT_CHAIN slice moves from c[3:8] to c[4:9]. The chain is
+  unchanged. This slice was changed by hand: it is a slice, not a pin
+  value repin.py reads.
+
+**The kernel's new by default: tried, not kept (FINDING 13).** With
+`KERNEL_NEW` on by default (and with the route on or off), 13 PSI test
+files fail on behaviour, not only on step counts:
+
+- windows left empty: CIL's install transcript, the KWIC aliases,
+  DISC's menus (`disc.py run` reports `menus: []`), KNOV's windows,
+  CAL's `CAL ver1.4` lines, Utter's answers, the shell's
+  standard_popup_menu / error_window;
+- test_csp's census categories move (refused 5,783; the mixin artefacts
+  2,158 / 2,125 -> 2,177 / 2,144);
+- test_csp_pmp create8: 5,463 -> 6,907 steps.
+
+The counted boot, the one run with it on, ends the same. So some new/2
+outside the boot does not give what `class_new` gives. A likely place:
+a slot initialised by `is Class` or by code, or a class whose
+new/2 is a combined method. Not yet found. `KERNEL_NEW` stays off
+outside the counted run (owner question 4).
+
+| Injection | What it breaks | Outcome (OBSERVED, `--inject`, 2026-12-26) |
+|---|---|---|
+| `kernel_route_off` | the Python suspend/2 model again | caught: models 649, 71,564 instructions |
+| `kernel_dispatch_off` | the counted run's chgPROC off | caught: 0 blt 99, 71,293 instructions |
+| `kl0_dispatch_n_plus1` | the stand-in passes N+1 to change_process | caught: refused change_process(2) at 3,448 instructions |
+| `route_no_alow` | the dispatcher's idle wait without blt 9a / 9b | caught: Gap 0d56 (STALE MDR2), models 681 |
+| `route_no_demon` | no after demon | caught: Diff at b3n_boot @26 at 4,152 instructions |
+| `route_pick_self` | the dispatcher may pick the running process | caught: 71,572 instructions, distinct 982 |
+| `route_guard_off` | `suspend_guard` a no-op | NOT CAUGHT on the counted boot (no suspend there has another status); caught by `psi/test_csp.py` test_categories, test_totals (`tools/inject_run.py`, the guard's `if` made `if False`; test_kl0, test_csp_pmp, test_boot_route pass): the census's boot-process suspends then reach the printed body |
+
+kl0_count, the full table (`--inject`, re-run 2026-12-26): **102
+injections, 89 caught** (fifteenth: 88, 76). The 14 new ones (R07, iniPROC,
+the route) are all caught on the counted boot except `route_guard_off`
+(caught by test_csp, above). The other 88 keep caught / not caught as
+before, none lost.
+Not caught (13): the fifteenth milestone's 12 and `route_guard_off`.
+
+### Owner questions (sixteenth milestone)
+
+1. **crePROC's WCS read and page map.** Recommended: read the firmware
+   variable at 4642 from syspsi's WCS image (a held word, not a guess),
+   and model the page map only when a created process needs one. Until
+   then, keep the iniPROC route for the first runs.
+2. **R01 / R11 at a first run** (FINDING 12): iniPROC gives R01 0 and R11
+   {1c, 400}; the harness keeps a0000020 and its HALT stub. Recommended:
+   keep the hand values as OURS (kl0_count needs the stub to end a
+   process), and record iniPROC's as the held reading.
+3. **suspend_guard stays a Python guard** (it computes nothing; the
+   census's boot process needs it). Recommended: keep it, and count it
+   as a guard, not a model.
+4. **The kernel's new by default** (FINDING 13). Recommended: keep it
+   off outside the counted run until FINDING 13 is found, then switch it
+   on with a scripted re-pin.
+
 ## INFERENCE list
+
+- (sixteenth) The stand-in's dispatcher, `kernel_dispatch/1` (OURS, run
+  by an after demon of suspend/2): the first ready process in the queue.
+  SIMPOS's own is not held (TM-100 Fig. 3.4). The pair blt 9a / 9b for
+  the idle wait (the held alowINT's mask count).
+- (sixteenth) R07 := the saved R0e at a switch (decision F6-33), and r5
+  (decision F6-31).
 
 - Packing and field reading: the KL1 table's 56-bit nano-code and
   `setup.NANO` (Fig. 3-22 right-aligned), carried to sysidat. The 496
@@ -3111,11 +3243,17 @@ models stay 649 (no model was a PCB layer).
 
 ## Next
 
-- The suspend/2 model's route (owner question 1 of the fifteenth
-  milestone); crePROC for a new process's PCB (question 5); R07 at a
-  resume (question 6).
-- The kernel's new as kl0.py's default (an owner question: it moves the
-  step pins of the other tests).
+- FINDING 13: which new/2 the kernel's new gets wrong outside the boot
+  (start from `disc.py run --report`, `menus: []`), then the kernel's new
+  as kl0.py's default.
+- crePROC past 4642: the firmware variable it reads from WCS, and the
+  page map it walks (a tag-17 vector), so that a created process's PCB
+  comes from blt 98 (owner question 1).
+- R01's and R11's start values at a first run (FINDING 12, owner
+  question 2).
+- Done at the sixteenth milestone: the suspend/2 route (now the
+  stand-in's after demon), crePROC / iniPROC for the first runs, R07 at a
+  resume.
 - new_word (blt 1f): a kl0.py row when a program needs it (cal-esp
   pmod.esp:570).
 - get_vector_2 (pmi 32 GVCT2): the lockstep's next stop (@5c).

@@ -3581,6 +3581,14 @@ class ClassCompiler:
                 # emits its own `!, fail` forms (d5, or a cut then fail):
                 # OURS.  txtstrct (2026-12-08) has 31
                 return [Goal('cut', vars={}), Goal('fail', vars={})]
+            if (n, 0) in BUILTINS and (n, 0) not in self.locals_:
+                # a zero-argument built-in as a bare atom goal (F6 sixteenth,
+                # 2026-12-26): KNOWN-PLAINTEXT, kappa2 TERMCODE.ESP:181-193
+                # `..., inhibit_interrupt, value(...), ..., allow_interrupt,
+                # ...` held as bare 9a / 9b cells (kappa##term_code
+                # str8_to_str16/1 @106 @10a @114 @118).  Before, espc
+                # refused the goal as an unknown local predicate.
+                return [Goal('builtin', name=n, args=[], vars={})]
             return [self.local_call(n, [])]
         if k == 'var':
             raise CompileRefusal('call/1', 'a variable as a goal')
