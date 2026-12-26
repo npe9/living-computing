@@ -101,6 +101,8 @@ def bench(prog, checks, **kw):
                PATH=BSC_DIR + "/bin:" + os.environ.get("PATH", ""))
     env = {k: v for k, v in env.items() if not k.startswith("STRETCH_TAPE")}
     env.update(kw.pop("env", {}))
+    if not kw.get("ipl"):       # an image in a `case` takes bsc many minutes (gen_tb.py, FASTLOAD)
+        kw.setdefault("fast_load", os.path.join(BSV, MODULE + ".hex"))
     with open(os.path.join(BSV, MODULE + ".bsv"), "w") as fh:
         fh.write(generate(MODULE, prog, checks, **kw))
     bd, sd = "build-hosttape", "simbuild-hosttape"
@@ -117,7 +119,7 @@ def bench(prog, checks, **kw):
         r = subprocess.run(["./" + MODULE + "_sim"], cwd=BSV, env=env, capture_output=True, text=True)
         return r.stdout + r.stderr
     finally:
-        for name in (MODULE + ".bsv", MODULE + "_sim", MODULE + "_sim.so"):
+        for name in (MODULE + ".bsv", MODULE + ".hex", MODULE + "_sim", MODULE + "_sim.so"):
             p = os.path.join(BSV, name)
             if os.path.exists(p):
                 os.remove(p)

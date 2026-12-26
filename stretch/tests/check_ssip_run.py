@@ -88,7 +88,7 @@ def run(name, keys=0, plant=None, ready=True, cap=200_000, stopat=None):
         deck = os.path.join(d, "ssip_run.strap")
         with open(deck, "w") as fh:
             fh.write(di.strap(words, start))
-        r = subprocess.run(["./run_program.sh", deck, "StretchSsipRunTb", f"PC={stop}",
+        r = subprocess.run(["./run_program.sh", deck, "StretchSsipRunTb", f"PC={stop}", "FASTLOAD=" + deck + ".hex",
                             f"STEPS={cap * 40}"]
                            + ([f"STOPAT={stopat[0]},{stopat[1]}"] if stopat else []), cwd=HERE, capture_output=True, text=True)
     log = r.stdout + r.stderr
