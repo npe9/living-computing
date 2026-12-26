@@ -237,8 +237,10 @@ def classify(sb, ob, T, tol):
             # short end tokens ("I/0" for "I/O", "Al" for "AI"): accept when the
             # whole line agrees, both edges are where they should be and no
             # word was gained or lost (a short word moved to the next line of
-            # a justified paragraph keeps the edges)
-            (r >= 0.95 and len(ts) == len(to) and abs(dx0) <= tol and abs(dx1) <= tol))
+            # a justified paragraph keeps the edges).  Words are counted at
+            # spaces, not tokens: "KL1" read as "K1.1" is one word, two tokens
+            (r >= 0.95 and len(s["t"].split()) == len(ot.split()) and
+             abs(dx0) <= tol and abs(dx1) <= tol))
         if r >= 0.90 and ends:
             st = "MATCH" if max(abs(dx0), abs(dx1), abs(dy)) <= tol else "POS"
         elif r >= 0.75 and not ends:
