@@ -1,11 +1,10 @@
-! STORE ROOT(U) keeps the minus of an exponent of minus zero.
-! docs/model_vs_manual.md, 13.  No page says it: IBM's random square root
-! test (jb_af1c PDF pp.281-282, decks/fp_srt_random.strap) wants it, at pass
-! 5945 of 64,000, which is some 60M clocks on the model.  This deck takes
-! that pass's radicand alone.  Hand-written; the expected words are IBM's
-! program's own root (VFL subtraction), as recorded in the document.
-!     R1  001d12bdc8d64968, exponent -0   001e76773ab484e0
-!     R2  the same fraction, exponent +0  000e76773ab484e0  (the control)
+! STORE ROOT, UNNORMALIZED, OF A NUMBER WHOSE EXPONENT IS MINUS ZERO keeps the
+! minus.  No page of the Reference Manual says it (docs/model_vs_manual.md 13);
+! IBM's random square root test does (jb_af1c PDF pp.281-282,
+! decks/fp_srt_random.strap): the operand here is its pass 5945, the first
+! with that exponent, and R1 the root that program demands.  R2 is the control:
+! the same fraction with exponent plus zero.  The two differ in ES alone.
+! OBSERVED before the fix of 2026-12-25 (emulator): R1 is 000e76773ab484e0.
         SLC, (8)4100.0
 START   Z,   $SB
         L(U), A1
@@ -14,9 +13,9 @@ START   Z,   $SB
         SRT(U), R2
 PASS    BEW, $
         SLC, (8)4200.0
-A1      DD(BU,64,8), (16)001D12BDC8D64968
-A2      DD(BU,64,8), (16)000D12BDC8D64968
+A1      DD(BU,64,8), (8)0000350453671065444550
+A2      DD(BU,64,8), (8)0000150453671065444550
         SLC, (8)4300.0
-R1      DD(BU,64,8), 0
-R2      DD(BU,64,8), 0
+R1      DD(BU,64,8), 9
+R2      DD(BU,64,8), 9
         END, START

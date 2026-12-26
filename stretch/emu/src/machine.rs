@@ -17,7 +17,7 @@ pub const A19: u32 = (1 << 19) - 1;
 pub const A24: u32 = (1 << 24) - 1;
 
 // Indicators, by number (pp.42-47).
-pub const TS: u32 = 4; pub const EKJ: u32 = 6; pub const UNRJ: u32 = 7;
+pub const TS: u32 = 4; pub const EKJ: u32 = 6; pub const UNRJ: u32 = 7; pub const CBJ: u32 = 8;
 pub const OP: u32 = 15; pub const AD: u32 = 16; pub const USA: u32 = 17; pub const EXE: u32 = 18;
 pub const DS: u32 = 19; pub const DF: u32 = 20; pub const IF: u32 = 21; pub const LC: u32 = 22;
 pub const PF: u32 = 23; pub const ZD: u32 = 24; pub const IR: u32 = 25; pub const LS: u32 = 26;
@@ -63,7 +63,7 @@ impl Ix {
 }
 
 #[derive(Debug)]
-pub enum Stop { Halt, StopAt, Cap, Unsupported(String), Waiting(&'static str) }
+pub enum Stop { Halt, StopAt, Cap, Waiting(&'static str) }
 
 /// What a scripted operator does (gen_tb.py's operator_signal,
 /// console_actions and reader_deck refills).
@@ -82,6 +82,12 @@ pub struct Machine {
     pub mem: Vec<u64>,
     pub r: [u64; 32],
     pub enabled: bool, // the interruption system, reset DISABLED (p.53)
+    /// An EX or EXIC is in progress: its addresses are monitored even while
+    /// the system is disabled (p.50; the model's execOp).
+    pub in_exec_op: bool,
+    /// One has just ended: the next interruption is permitted even while the
+    /// system is disabled (p.50; the model's xEnd).
+    exec_op_ended: bool,
     pub pc: u32,
     pub io: Io,
     pub steps: u64,
@@ -121,7 +127,7 @@ impl Machine {
     pub fn new() -> Machine {
         let mut r = [0; 32];
         r[12] = 0xfffff000_00000000; // indicators 0-19 are always monitored
-        Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, pc: 0, io: Io::new(), steps: 0,
+        Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, in_exec_op: false, exec_op_ended: false, pc: 0, io: Io::new(), steps: 0,
             wr: Vec::new(), lzc: None, aoc: None, trace: false, manual: false, notes: Vec::new(), wait_io: false,
             stop_at: Vec::new(), watch: Vec::new(), deck: Vec::new(), log: false, pc_log: Vec::new(),
             last_pc: u32::MAX, last_nonzero: 0, op_trail: (0, 0, 0, 0), osc: 0, osc_next: u64::MAX, armed: false }
@@ -188,14 +194,15 @@ impl Machine {
     pub fn note(&mut self, s: String) { if self.notes.len() < 20 && !self.notes.contains(&s) { self.notes.push(s); } }
 
     // ---- Address monitoring (pp.31-32) --------------------------------
-    pub fn violates_en(&self, a: u32, enabled: bool) -> bool {
+    pub fn violates_en(&self, a: u32, enabled: bool) -> bool { enabled && a < WORDS && self.in_area(a) }
+    /// The boundary test alone, for a location that need not exist (p.51 item d).
+    pub fn in_area(&self, a: u32) -> bool {
         let b = self.r[3];
         let (upper, lower) = ((b >> 46) as u32, (b >> 14) as u32 & A18);
         let inside = a >= lower && a < upper;
-        enabled && a < WORDS
-            && if a < 32 { (1..=3).contains(&a) } else if b >> 6 & 1 == 1 { !inside } else { inside }
+        if a < 32 { (1..=3).contains(&a) } else if b >> 6 & 1 == 1 { !inside } else { inside }
     }
-    pub fn violates(&self, a: u32) -> bool { self.violates_en(a, self.enabled) }
+    pub fn violates(&self, a: u32) -> bool { self.violates_en(a, self.enabled || self.in_exec_op) }
     pub fn masked_on(&self, n: u32) -> bool { self.r[12] >> (63 - n) & 1 == 1 }
     /// Data fetch: the signal, and whether the operation is suppressed.
     pub fn df(&self, a: u32, ind: &mut Ind) -> bool {
@@ -259,8 +266,7 @@ impl Machine {
             let if_v = at >> 1 >= 32 && self.violates(at >> 1);
             ind.on(IF, if_v);
             let ad = at >> 1 >= WORDS;
-            if (ad || if_v && self.masked_on(IF))
-                && self.differs("an instruction in a protected word (IF masked on) or past the end of storage is suppressed, the latter with AD (p.32, p.52); the model executes it") {
+            if ad || if_v && self.masked_on(IF) {
                 ind.on(AD, ad);
                 self.commit(at, ind);
                 self.pc = at + len & A19;
@@ -283,6 +289,10 @@ impl Machine {
             self.arrive();
             self.transfer(x)?;
         }
+        // The end of an execution operation, its transmission included,
+        // however it ended (p.50).
+        self.in_exec_op = false;
+        self.exec_op_ended = matches!(di, Instr::Misc { code: 2 | 3, .. });
         if self.trace && self.r[11] != ind.0 {
             eprintln!("      ind {:016x}  acc {:016x} {:016x} {:02x}", self.r[11], self.r[8], self.r[9], self.r[10] >> 56);
         }
@@ -332,7 +342,10 @@ impl Machine {
             self.report_io();
             // The leftmost indicator that is on and masked on interrupts
             // before the next instruction, and is turned off (pp.47-48).
-            let due = if self.enabled { self.r[11] & self.r[12] } else { 0 };
+            // At the end of an EX or EXIC that is permitted while disabled too,
+            // for this one indicator (p.50).
+            let ended = std::mem::take(&mut self.exec_op_ended);
+            let due = if self.enabled || ended { self.r[11] & self.r[12] } else { 0 };
             if halted && !(self.wait_io && self.enabled && (due != 0 || self.io.status_waiting())) {
                 return Stop::Halt;
             }
@@ -363,20 +376,19 @@ impl Machine {
     /// The exceptions of one word's transmission: a word not installed (AD);
     /// a protected destination (DS); a protected TRANSMIT source (DF, p.33
     /// item 5); any protected address of a SWAP (DS and DF, p.33, p.53).
-    pub fn xmit_stops(&mut self, x: &crate::exec::Xmit, first: bool, ind: &mut Ind) -> bool {
-        if (x.src >= WORDS || x.dst >= WORDS)
-            && (!first || self.differs("an uninstalled first word of a TRANSMIT is AD and no operation (p.45); the model moves it")) {
+    pub fn xmit_stops(&mut self, x: &crate::exec::Xmit, ind: &mut Ind) -> bool {
+        if x.src >= WORDS || x.dst >= WORDS {
             ind.put(AD, true);
             return true;
         }
         let (s, t) = (self.violates(x.src), self.violates(x.dst));
         if x.swap {
             ind.on(DS, s || t);
-            if (s || t) && self.differs("a protected SWAP address is DS and DF (p.33, p.53); the model sets DS alone") { ind.put(DF, true); }
+            ind.on(DF, s || t);
             return s || t;
         }
         ind.on(DS, t);
-        t || s && self.differs("a protected TRANSMIT source is DF (p.33); the model does not monitor it") && self.df(x.src, ind)
+        t || s && self.df(x.src, ind)
     }
 
     /// The words of a TRANSMIT or a SWAP (p.103).
@@ -387,7 +399,7 @@ impl Machine {
         while x.n > 0 {
             let mut i = self.ind();
             // exec() has looked at a TRANSMIT's first word.
-            let stop = !(first && !x.swap) && self.xmit_stops(&x, false, &mut i);
+            let stop = !(first && !x.swap) && self.xmit_stops(&x, &mut i);
             first = false;
             self.r[11] = i.0;
             if stop { return; }

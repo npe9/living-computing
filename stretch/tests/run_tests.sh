@@ -420,7 +420,18 @@ run "Storage protection, gated on the interrupt enable bit" ./run_program.sh ../
 # transcribed distinguishes them.
 
 run "Storage protection: the address boundary registers" ./run_program.sh ../decks/storage_protection_boundary.strap StretchProtBndTb \
-    "PC=4305"          # 004150.40; hand-written, not a listing fact
+    "PC=4307"          # 004151.40; hand-written, not a listing fact
+# The monitoring and address-invalid cases of docs/model_vs_manual.md, fixed
+# 2026-12-25.  Each deck failed on the emulator while it followed the model.
+run "TRANSMIT's source is DF, a protected SWAP address DS and DF (pp.32-33, 53)" ./run_program.sh ../decks/mvm_xmit_protect.strap StretchXmitProtTb \
+    W4300:0o4300=1 W4301:0o4301=2 W4302:0o4302=72 W4303:0o4303=73 W4304:0o4304=9007199254740992 W4305:0o4305=2 W4306:0o4306=82 W4307:0o4307=81 W4310:0o4310=3 W4311:0o4311=27021597764222976 W4312:0o4312=1 W4313:0o4313=81 W4314:0o4314=3 W4315:0o4315=4 W4316:0o4316=1 W4317:0o4317=0
+run "DF at each LVE level, and at a progressive index's refill (pp.22, 32-33, 53)" ./run_program.sh ../decks/mvm_lve_refill_df.strap StretchLveDfTb \
+    W4300:0o4300=47006321111990278 W4301:0o4301=9007199254740992 W4302:0o4302=47006321111990278 W4303:0o4303=9007199254740992 W4304:0o4304=99 W4305:0o4305=9007199254740992 W4306:0o4306=153826074772637953 \
+    A5:0o4307=198 A6:0o4310=198 A7:0o4311=0x232000000040901 A8:0o4312=99
+run "a protected next instruction is not executed when IF is masked on (pp.32, 45)" ./run_program.sh ../decks/mvm_ifetch.strap StretchIfetchTb \
+    W4300:0o4300=0 W4301:0o4301=1 W4302:0o4302=351843720888320 W4303:0o4303=1 W4304:0o4304=1
+run "AD for an uninstalled operand of the index, R/RCZ, BB and T operations (pp.21, 45, 52)" ./run_program.sh ../decks/mvm_uninstalled_data.strap StretchUninstTb \
+    W4300:0o4300=1 W4301:0o4301=1 W4302:0o4302=1 W4303:0o4303=1 W4304:0o4304=1 W4305:0o4305=1 W4306:0o4306=1 W4307:0o4307=1 W4310:0o4310=47006321111990278 W4311:0o4311=47006321111990278 W4312:0o4312=0 W4313:0o4313=77
 
 run "DS terminates the whole operation: a suppressed BB does not branch" ./run_program.sh ../decks/ds_terminates_branch.strap StretchDsTermTb \
     "PC=4262"          # 004123.00; hand-written, not a listing fact
@@ -12045,7 +12056,7 @@ run "FP compare block (jb_af1c F202A1-6 on the model)" ./run_program.sh ../decks
 # -- 1i'''. KR Compare-for-Range (jb_af1c F202G11-18, p.45): eight
 # sub-tests pairing AH-on (BB1,$AH gate) with AH-off (Z,$IND gate) over
 # five operand pairs. Encoding bit-for-bit, then the model run halts at
-# PASS iff KR obeys p.91 (sets AE=acc-low when AH on, leaves AL/AH).
+# PASS iff KR obeys pp.91-92 (AH on and the accumulator low: AE on, AH off).
 # Injection (KR AE forced off): halts at SERS at G15.
 run "FP compare block (jb_af1c F202G KR range, encoding)" python3 verify_fp_compare_g_listing.py
 run "FP compare block (jb_af1c F202G KR range on the model)" ./run_program.sh ../decks/fp_compare_f202g.strap StretchFpCmpGTb \
@@ -12055,11 +12066,9 @@ run "FP compare block (jb_af1c F202G KR range on the model)" ./run_program.sh ..
 # (PDF pp.8-53): F200, F201, F202A-F whole, F202G1-10, F202H-K, F203, F204A
 # and F211A5-6, 2,183 half-word or full-word rows, all bit-exact against the printed code.  The
 # routines run into one another as in the listing, through a stand-in for
-# SSIP's SSW return.  F202G1-10's G7 is IBM's own test that KR turns AH OFF when
-# the accumulator is low (Reference Manual printed p.92): it stopped the run
-# until that was fixed, 2026-12-25 (docs/model_vs_manual.md 1; mvm_kr_ah is the
-# same rule worked by hand from the page).  Passed on the functional emulator
-# (stretch/emu) 2026-12-24, not yet run on the Bluespec model.  INJECTION
+# SSIP's SSW return.  F202G7 is IBM's own test that KR turns AH OFF when the
+# accumulator is low (Reference Manual printed p.92); the model did not until
+# 2026-12-25 (docs/model_vs_manual.md 1), and stopped at SERS there.  INJECTION
 # RECORD: the verify scripts' headers.
 run "FP load test jb_af1c F200 (encoding)" python3 verify_fp_load_f200_listing.py
 run "FP load test jb_af1c F200 (on the model)" ./run_program.sh ../decks/fp_load_f200.strap StretchFpLoadF200Tb \
@@ -12071,23 +12080,34 @@ run "FP compare tests jb_af1c F202A-F (encoding)" python3 verify_fp_compare_f202
 run "FP compare tests jb_af1c F202A-F (on the model)" ./run_program.sh ../decks/fp_compare_f202a_f.strap StretchFpCmpAFTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202a_f.strap").read()).symtab["PASS"]//32)')"
 run "FP compare for range jb_af1c F202G1-10 (encoding)" python3 verify_fp_compare_f202g1_10_listing.py
-run "FP compare for range jb_af1c F202G1-10 (on the model)" ./run_program.sh ../decks/fp_compare_f202g1_10.strap StretchFpCmpG1Tb \
+run "FP compare for range jb_af1c F202G1-10 (on the model)" ./run_program.sh ../decks/fp_compare_f202g1_10.strap StretchFpCmpG110Tb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202g1_10.strap").read()).symtab["PASS"]//32)')"
-run "FP compare for range turns AH off when low (Ref. Manual pp.91-92)" ./run_program.sh ../decks/mvm_kr_ah.strap StretchMvmKrAhTb \
-    W4300:2240=4 W4301:2241=2 W4302:2242=2 W4303:2243=1 W4304:2244=1 W4305:2245=2
-run "FP store root keeps an exponent of minus zero (IBM's random root test, pass 5945's radicand)" ./run_program.sh ../decks/fp_srt_minus_zero.strap StretchFpSrtMzTb \
-    R1:2240=0x001E76773AB484E0 R2:2241=0x000E76773AB484E0
 run "FP compare for range tests jb_af1c F202H-K (encoding)" python3 verify_fp_compare_f202h_k_listing.py
 run "FP compare for range tests jb_af1c F202H-K (on the model)" ./run_program.sh ../decks/fp_compare_f202h_k.strap StretchFpCmpHKTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202h_k.strap").read()).symtab["PASS"]//32)')"
 run "FP add registers, indicators and zero sums jb_af1c F201C-E (encoding)" python3 verify_fp_add_f201c_e_listing.py
 run "FP add registers, indicators and zero sums jb_af1c F201C-E (on the model)" ./run_program.sh ../decks/fp_add_f201c_e.strap StretchFpAddCETb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_add_f201c_e.strap").read()).symtab["PASS"]//32)')"
-# F204A's A9 wants the ACCUMULATOR operand stored when both are XFN with equal
-# exponents (p.87); it stopped the run until 2026-12-25 (docs/model_vs_manual.md 12).
+# F204A9 wants the ACCUMULATOR operand stored when both are XFN with equal
+# exponents (p.87); the model stored the other until 2026-12-25
+# (docs/model_vs_manual.md 12).
 run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (encoding)" python3 verify_fp_arith_f204a1_9_listing.py
 run "FP add to memory, the nine pairs of ranges, jb_af1c F204A (on the model)" ./run_program.sh ../decks/fp_arith_f204a1_9.strap StretchFpMemA19Tb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f204a1_9.strap").read()).symtab["PASS"]//32)')"
+# The FP cases of docs/model_vs_manual.md, fixed 2026-12-25.  Each deck failed on
+# the emulator while it followed the model before the fix (observed values there).
+run "KR/KMGR turn AH off when the accumulator is low (pp.91-92)" ./run_program.sh ../decks/mvm_kr_ah.strap StretchKrAhTb \
+    W4300:0o4300=4 W4301:0o4301=2 W4302:0o4302=2 W4303:0o4303=1 W4304:0o4304=1 W4305:0o4305=2
+run "PSH with an N and an XFN operand (pp.87, 89, 91)" ./run_program.sh ../decks/mvm_psh_xfn.strap StretchPshXfnTb \
+    W4300:0o4300=1 W4301:0o4301=1 W4302:0o4302=0 W4303:0o4303=0 W4304:0o4304=1 W4305:0o4305=0 W4306:0o4306=1
+run "an underflowed product is not normalized (pp.92, 97-98)" ./run_program.sh ../decks/mvm_mul_underflow.strap StretchMulUnderTb \
+    W4300:0o4300=0x9611000000000000 W4301:0o4301=1 W4302:0o4302=0x9611000000000000 W4303:0o4303=1 W4304:0o4304=0x7d78000000000000 W4305:0o4305=0 W4306:0o4306=0x8058000000000000 W4307:0o4307=1
+run "D/(N) normalizes the whole remainder (p.100, Fig. 30)" ./run_program.sh ../decks/mvm_div_double_rem.strap StretchDivRemTb \
+    W4300:0o4300=0x0008000000000000 W4301:0o4301=0x0bd8000000000000 W4302:0o4302=0 W4303:0o4303=0x000c000000000000 W4304:0o4304=0x0b38000000000000 W4305:0o4305=0 W4306:0o4306=0x000c000000000000 W4307:0o4307=0x0610000000000400 W4310:0o4310=0 W4311:0o4311=0x76dc000000000000 W4312:0o4312=0x81f8000000000000 W4313:0o4313=1
+run "LC from D/'s lost 49th remainder bit: U only, leading zeros or not (Fig. 30 ex. 1, 3)" ./run_program.sh ../decks/fp_div_double_lost_bit.strap StretchDivLostBitTb \
+    L1:0o4300=1 L2:0o4301=0 R1:0o4302=0 L3:0o4303=1 L4:0o4304=0
+run "SRT(U) keeps a minus zero exponent (IBM's random root test)" ./run_program.sh ../decks/fp_srt_minus_zero.strap StretchSrtMinusZeroTb \
+    R1:0o4300=0x001e76773ab484e0 R2:0o4301=0x000e76773ab484e0
 run "FP store low order, negative exponents, jb_af1c F211A5-6 (encoding)" python3 verify_fp_arith_f211a5_6_listing.py
 run "FP store low order, negative exponents, jb_af1c F211A5-6 (on the model)" ./run_program.sh ../decks/fp_arith_f211a5_6.strap StretchFpSloA56Tb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_arith_f211a5_6.strap").read()).symtab["PASS"]//32)')"
@@ -14283,6 +14303,8 @@ run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" .
 #     (p.50's second exception off)  -> no halt; x8-x11, psi2, save1-4
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 10644 -> 10639.
+run "USA keeps the IF of an EX in a protected word (Ref. Man. pp.32, 45)" ./run_program.sh ../decks/ex_usa_if.strap StretchExUsaIfTb \
+    fi:0o4300=1 marku:0o4301=1
 run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" ./run_program.sh ../decks/ex_usa.strap StretchExUsaTb \
     "PC=4250" "CYCLES=10639+-0" "MEMREADS=1155" \
     "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0x1c00000000000" "x11:27=0x400000000000" \
@@ -14304,8 +14326,14 @@ run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" .
 #     x14, savei, rn4, ri4, rn5, ri5, CYCLES, MEMREADS
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 2487 -> 2482.
+# RE-PINNED 2026-12-26: CYCLES 2482 -> 2489, MEMREADS 159 -> 158 (and the 146
+# above, against 159, is not re-measured).  Case 3, EX of a TRANSMIT into the
+# area: DS is now raised before the first word is read (xmitAlerts), so its
+# source is not read; and the EX, no longer ended by the transfer unit, is
+# charged its own preparation time, the 19 clocks cases 2, 5 and 6 always
+# were (waveforms of both models compared).
 run "EX/EXIC WHILE DISABLED: MONITORED, AND INTERRUPTIBLE AT THE END (Ref. Man. p.50)" ./run_program.sh ../decks/exec_op_disabled.strap StretchExDisTb \
-    "PC=4284" "CYCLES=2482+-0" "MEMREADS=159" \
+    "PC=4284" "CYCLES=2489+-0" "MEMREADS=158" \
     "rn0:3344=0x5400000000000" "rr0:3356=0x212400000000000" "ri0:3368=0x9000" \
     "rn1:3345=0x5000000000000" "rr1:3357=0x212c00000000000" "ri1:3369=0x9000" \
     "rn2:3346=0x4c00000000000" "rr2:3358=0x213400000000000" "ri2:3370=0x9000" \
