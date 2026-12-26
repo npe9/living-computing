@@ -165,7 +165,7 @@ def install(app, pkl, out, budget=2_000_000_000, heap=None):
         stop = 'BUDGET: %s' % e
     except Exception as e:      # the model's or the FEP's refusal, kept with the window
         stop = '%s: %s' % (type(e).__name__, e)
-    res = dict(app=app.name, typed=list(app.install), stop=stop,
+    res = dict(app=app.name, typed=list(app.install), stop=stop, in_place=pim.m.in_place,
                instructions=pim.m.tr.instructions, seconds=round(time.time() - t),
                window=pim.window(),
                written={p: base64.b64encode(b).decode() for p, b in pim.dev.written.items()})
@@ -184,21 +184,26 @@ def set_element_in_place(m):
     """set_string_element on a string reached with its MRB off written in
     place (OURS, this runner's; pimm.py's set_element always copies).  M92
     p. 430, "providing the path to the vector is single", the rule pimm.py's
-    set_vector_element follows already.  Without it an unload, which writes
-    an object file's string element by element, copies the string for each:
-    15 minutes in one goal, not ended, for colodex's 152 modules.  OBSERVED
-    2026-12-26: lsirout's install with it and without gives the same object
-    file, window and instruction count (227,168,907)"""
+    set_vector_element follows.  pimm.py's new strings carry the MRB, so the
+    first write copies, and its copy, which nothing else holds, is answered
+    with the MRB off.  Without it an unload, which writes an object file's
+    string element by element, copies the string for each: 15 minutes in one
+    goal, not ended, for colodex's 152 modules.  m.in_place counts the
+    writes in place.  OBSERVED 2026-12-26: lsirout's install with it (142,430
+    writes in place) and without gives the same object file, window and
+    instruction count (227,168,907)"""
     import pimm
-    copied = m.set_element
+    copied, m.in_place = m.set_element, 0
 
     def set_element(s, i, e):
         size, n = m.string_length(s)
         if s[0] & 1 or not 0 <= i < n:
-            return copied(s, i, e)
+            t = copied(s, i, e)
+            return (t[0] & ~1, t[1])
         per = 32 // size
         a, sh, mask = s[1] + 1 + i // per, size * (per - 1 - i % per), (1 << size) - 1
         m.mem[a] = (pimm.INT, m.mem[a][1] & ~(mask << sh) & 0xffffffff | (e & mask) << sh)
+        m.in_place += 1
         return s
     m.set_element = set_element
 

@@ -38,7 +38,7 @@ machinery is MENDELS's ([mendels_link.md](mendels_link.md)); what differs:
   (`set_element_in_place`; the rule pimm.py's `set_vector_element` follows,
   M92 p. 430): with the copy, an unload of 152 modules did not end in 15
   minutes. lsirout's install gives the same object file, window and
-  instruction count either way.
+  instruction count either way, 142,430 writes made in place.
 - `PASSIVE_FRAMES` 65,536 (512, VPIM's bound, not PIM/m's): the compiler
   passes it on colodex's samples.
 

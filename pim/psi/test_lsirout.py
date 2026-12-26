@@ -98,8 +98,11 @@ class InPlace(unittest.TestCase):
                     t = m.set_element((s[0] | mrb, s[1]), i, e)
                     r = ref.set_element(r, i, e)
                     self.assertEqual(m.string(t), ref.string(r))
-                    self.assertEqual(t[1] == s[1], not mrb)
+                    # a new string has its MRB on (pimm.py make_string)
+                    self.assertEqual(t[1] == s[1], not mrb and i != 0)
+                    self.assertEqual(t[0], pimm.STRG)
                     s = t
+                self.assertEqual(m.in_place, 0 if mrb else 3)
                 self.assertRaises(pimm.Unimplemented, m.set_element, s, 7, 0)
 
 
