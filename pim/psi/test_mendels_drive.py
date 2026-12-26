@@ -1378,7 +1378,12 @@ class Drives(unittest.TestCase):
         sig, given, psi = D.run(DOIT)
         self.assertEqual((sig, given), (DOIT_STOP, len(DOIT)))
         chains = [[x for x in c if isinstance(x, str)] for c in mendels.waiting_chains(psi.m)]
-        self.assertTrue(any(c[3:8] == DOIT_CHAIN for c in chains), chains)
+        # c[3:8] until the F6 sixteenth milestone (2026-12-26, decision
+        # F6-28): every waiting chain now starts with two frames where it had
+        # one, the stand-in's kernel_dispatch/1 ('simpos##process') and the
+        # combined suspend/2 ('simpos##process:suspend/2'), in place of the
+        # Syn 'suspend/2 + dispatcher'; the chain below them is unchanged
+        self.assertTrue(any(c[4:9] == DOIT_CHAIN for c in chains), chains)
         fr = windev.device(psi.m).frame
         self.assertEqual((windev.pbm_sha256(fr), fr.count()), DOIT_FRAME)
         with open(DOIT_PNG, 'rb') as f:

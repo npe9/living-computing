@@ -136,7 +136,8 @@ RESTORED_R = (0x01, 0x02, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x17, 0x18, 0x19, 
 TAG_ZEROED = (0x01,)        # saved / restored with tag 00 (7b7b / 7ab7): the value compared
 # R07 := PCB word 74 (7ab9), the word the save fills from R0e's (79ee-79ef),
 # the argument-register mask the shallow failure puts back in R07 (08c8):
-# not compared, the held value kept (INFERENCE)
+# the held value kept (INFERENCE), and compared with the context's saved R0e
+# (decision F6-33, 2026-12-26; Lock.chg_r07, the 'process switches' line)
 HELD_KEPT_R = (0x07,)
 RESTORED_W = (0x1d,)
 RCOND = ('alf_zero alf_sign alf_carry alf_overflow alf_same_tag alf_equal alf_less alf_high alf_less_zero '
@@ -291,10 +292,12 @@ def lay_pcb(lock, n, regs, pos):
         v = r.get(reg)
         if v is not None and not K.PU.is_stale(v):
             lo[b + k] = v
-    for k, reg in ((0x71, 0x01), (0x74, 0x07)):
+    # word 74: the save fills it from R0e (79ee-79ef), so a new context's
+    # is its R0e (decision F6-33; Lock.enter gives R07 and R0e both {06, 0})
+    for k, reg in ((0x71, 0x01), (0x74, 0x0e)):
         v = r.get(reg)
         if v is not None and not K.PU.is_stale(v):
-            lo[b + k] = (K.INT, v[1])
+            lo[b + k] = (K.INT, v[1] + (k == 0x74 and 'chg_pcb74_wrong' in K.INJ))
     v = w.get(0x1d)
     if v is not None and not K.PU.is_stale(v):
         lo[b + 0x6c] = v
@@ -303,6 +306,96 @@ def lay_pcb(lock, n, regs, pos):
         v = r.get(reg)
         if v is not None and not K.PU.is_stale(v):
             lo[b + k] = (K.INT, v[1])
+
+
+# --------------------------------------------------------------------------
+# F6 sixteenth (decision F6-32): iniPROC (blt 97, decode entry 197, 1888 ->
+# 4664) for a process's first run.  MEASURED (kl0_chg.py --ini): on a made
+# PCB (word 0 bit 29) iniPROC N, Code writes PCB words 60-80, bf and e0-e7:
+# the registers a new process starts with, and word 70 := {1c, Code}.  Its
+# values are the KL0 boot's (0410-0430, the ones Lock.enter gives) but for
+# R11 and the words Lock.enter does not set.
+KERNEL_INI = [False]        # on only in kl0_count.run_simpos
+INI = 0x97
+INI_REGS = (0x1e, 0x1f)     # OURS: the registers the harness gives N and Code in
+# PCB words that the one-low-memory rule (lay_live_low, OURS) lays after the
+# held words: iniPROC's values there are overwritten, so not compared
+LIVE_WORDS = frozenset([0, 1] + [k for _a, k in LO_RESTORED])
+# compared by value: the hand image lays them as {00, v} (e2 e4 e6, 71 74)
+BY_VALUE = frozenset((0x71, 0x74, 0xe2, 0xe4, 0xe6))
+
+
+def ini_first(lock, n, pos):
+    """A process's first run: the harness's PCB (lay_pcb, from Lock.enter's
+    registers) is the oracle; the held iniPROC lays its own on a PCB that is
+    only made (zeros, word 0 bit 29, the live low words), and every word it
+    writes is compared with the hand image.  Words that differ keep the
+    hand image's value (the model's continuation is the harness's HALT);
+    the words iniPROC does not write keep the hand image's (the A
+    registers and the rest: OURS).  Both counted (Lock.ini)."""
+    import kl0_count as K
+    pu, lo = lock.pu, lock.pu.mem.lo
+    b = pcb(lo, n)
+    hand = {k: lo[b + k] for k in range(PCB_SIZE)}
+    for k in range(PCB_SIZE):
+        lo[b + k] = (K.INT, 0)
+    lay_live_low(lo, b)
+    keep = (dict(pu.an), dict(pu.r), dict(pu.w), dict(pu.flags), list(pu.trb), dict(pu.sreg))
+    pu.an[INI_REGS[0]] = (K.INT, n)
+    pu.an[INI_REGS[1]] = (K.CODE, pos + ('ini_code_off' in K.INJ))
+    # W1b: crePROC writes it (4702, from its area vector); iniPROC's last
+    # words (467e-4680) end when its tag is 00, else write a hook {0a, R06}
+    # at it.  crePROC is not run (decision F6-32's open part), so W1b is
+    # seeded {00, 0}: OURS, as r8's unwritten registers
+    if 'ini_w1b_off' not in K.INJ:
+        pu.w[0x1b] = (K.INT, 0)
+    word = (0x21, INI << 24 | INI_REGS[0] << 16 | INI_REGS[1] << 8)
+    CHG_ON[0] = True
+    upcs, ours, at = set(lock.upcs), lock.ours_words, lock.pos
+    try:
+        lock.cellrun(pos, word, ours=True)
+    finally:
+        CHG_ON[0] = False
+        lock.ini_upcs.update(a for a, _ in pu.trace)
+        lock.upcs, lock.ours_words, lock.pos = upcs, ours, at
+        pu.an, pu.r, pu.w, pu.flags, pu.trb, pu.sreg = keep
+        c = lock.ctx
+        c.an, c.r, c.w, c.flags, c.trb = pu.an, pu.r, pu.w, pu.flags, pu.trb
+    lock.ini_words += len(pu.trace)
+    wrote = sorted({a - b for _u, a, _d in pu.writes if b <= a < b + PCB_SIZE})
+    lock.ini += 1
+    for k in wrote:
+        got, h = lo[b + k], hand[k]
+        if k in LIVE_WORDS:
+            lock.ini_cmp['live'].add(k)
+            continue
+        same = got[1] == h[1] if k in BY_VALUE else got == h
+        if same:
+            lock.ini_cmp['equal'].add(k)
+        elif h == (K.INT, 0):
+            lock.ini_cmp['held only'].add(k)
+        else:
+            lock.ini_cmp['differ'].add(k)
+            lock.ini_diff.setdefault(k, (got, h))
+            lo[b + k] = h           # the hand image's (OURS, counted)
+    for k in range(PCB_SIZE):
+        if k not in wrote and hand[k] != (K.INT, 0) and k not in LIVE_WORDS:
+            lock.ini_cmp['hand only'].add(k)
+            lo[b + k] = hand[k]
+    lay_live_low(lo, b)
+
+
+def ini_line(lock):
+    """The pinned line of decision F6-32."""
+    c = lock.ini_cmp
+
+    def ks(name):
+        return '%d (%s)' % (len(c[name]), ' '.join('%02x' % k for k in sorted(c[name])))
+    return ('iniPROC at first runs: %d, %d held words, %d distinct; PCB words it writes equal to the hand '
+            'image %s, differ %s [%s], held only %s, live low words %d; laid by hand still %s' % (
+                lock.ini, lock.ini_words, len(lock.ini_upcs), ks('equal'), ks('differ'),
+                ' '.join('%02x={%02x,%x}/{%02x,%x}' % ((k,) + g + h) for k, (g, h) in sorted(lock.ini_diff.items())),
+                ks('held only'), len(c['live']), ks('hand only')))
 
 
 def lay_live_low(lo, b):
@@ -406,6 +499,8 @@ def switch(lock, m, at, cell=None):
         want = snapshot(pu) + (lock.pos,)
         lock.switch(out)
         lay_pcb(lock, n_in, want[:3], want[5])
+        if KERNEL_INI[0]:
+            ini_first(lock, n_in, want[5])
     else:
         want = (inc.an, inc.r, inc.w, inc.flags, inc.trb, inc.pos)
         if getattr(inc, 'chg_n', None) != n_in:
@@ -439,12 +534,25 @@ def switch(lock, m, at, cell=None):
     low = {a: lo.get(a) for a, _k in LO_RESTORED}
     lock.chg += 1
     nxt_pos = run_cell(lock, pos, n_in, word)
+    if 'chg_save74_wrong' in K.INJ:
+        lo[pcb(lo, n_out) + 0x74] = (K.INT, 0x55)   # injection: the save's R0e word overwritten
     # the leaving context keeps its own registers (the oracle when it runs again)
     out.an, out.r, out.w, out.flags, out.trb = keep
     out.pos, out.chg_n = pos + 1, n_out
     # compare what the held restore loaded with the incoming context's own
     an, r, w = dict(pu.an), dict(pu.r), dict(pu.w)
     bad = []
+    # decision F6-33 (owner question 6 of the fifteenth milestone): R07 :=
+    # PCB word 74, which the held save fills from R0e, is the held rule
+    # (INFERENCE); R07 is compared, by value (7ab9 zeroes the tag), with
+    # the R0e the incoming context had when it was saved (a new context:
+    # Lock.enter's R0e; one never set: 0, as seed_out gives the save)
+    v = want[1].get(0x0e)
+    r0e = 0 if v is None or K.PU.is_stale(v) else v[1]
+    got = r.get(0x07)
+    lock.chg_r07.append((first, got and got[1], r0e))
+    if got is None or got[1] != r0e:
+        bad.append('R07 %s, the context\'s saved R0e is %x' % (got, r0e))
     for i in range(32):
         v = want[0].get(i)
         if v is not None and not K.PU.is_stale(v) and (cell is not None or i != OPREG) and an.get(i) != v:
@@ -498,6 +606,17 @@ def switch(lock, m, at, cell=None):
     lock.pos = nxt_pos
 
 
+def r07_line(lock):
+    """The pinned line of decision F6-33: R07 against the saved R0e, the
+    first runs and the resumes apart (crePROC moves only the first runs)."""
+    def part(xs):
+        return '%d of %d (%s)' % (sum(g == e for _f, g, e in xs), len(xs),
+                                  ' '.join('%x' % g if g == e else '%s/%x' % (g, e) for _f, g, e in xs))
+    rs = lock.chg_r07
+    return 'process switches: R07 equals the saved R0e at resumes %s, at first runs %s' % (
+        part([x for x in rs if not x[0]]), part([x for x in rs if x[0]]))
+
+
 def context_number(m, proc):
     """The process's hardware context number: Process!context!number
     (context.esp, the printed create/2's Context_number)."""
@@ -512,7 +631,8 @@ def context_number(m, proc):
 # --------------------------------------------------------------------------
 # --census: chgPROC once on a scratch PU, from process 2 (PCB at 100200) to
 # process 5 (100500, every word a marker 60000 + offset)
-def census():
+def scratch():
+    """A scratch PU, as the census's (process 2 running, PCB at 100200)."""
     import kl0_count as K
     lock = K.Lock()
     K.install_rules()
@@ -549,6 +669,12 @@ def census():
     for i, name in enumerate(SREG_SEEDS):
         pu.sreg[name] = (K.INT, 0x5b00 + i)
     pu.sreg['wcs2'] = (K.INT, 0x5b00 + len(SREG_SEEDS))
+    return lock
+
+
+def census():
+    import kl0_count as K
+    lock = scratch()
     pos = 0x24000100
     lock.chg_words = 0
     why = None
@@ -557,6 +683,74 @@ def census():
     except (K.Gap, K.Diff, K.PU.Unmodelled) as e:
         nxt, why = None, '%s: %s' % (type(e).__name__, e)
     return lock, nxt, why
+
+
+# --ini: iniPROC and crePROC once each on the scratch PU (F6 sixteenth)
+FREE_IMAGE = tuple((k, 0) for k in range(0xe8, 0xf8)) + tuple((k, 0xffffffff) for k in range(0xf8, 0x100))
+CRE_CODE = 0x24000040
+
+
+def ini_cell(op, regs, vals, pcb_words):
+    """One blt 97 / 98 cell on the scratch PU, PCB 5 laid from PCB_WORDS
+    (the rest 0); -> (lock, the next address or None, why, PCB 5's writes)."""
+    import kl0_count as K
+    lock = scratch()
+    pu, lo = lock.pu, lock.pu.mem.lo
+    for o in range(PCB_SIZE):
+        lo[0x100500 + o] = (K.INT, 0)
+    for k, v in pcb_words:
+        lo[0x100500 + k] = (K.INT, v)
+    pu.w[0x1b] = (K.INT, 0)         # as the boot's iniPROC cell (ini_first)
+    word = op << 24
+    for i, (r, v) in enumerate(zip(regs, vals)):
+        pu.an[r] = v
+        word |= r << (16 - 8 * i)
+    CHG_ON[0] = True
+    why = nxt = None
+    try:
+        nxt = lock.cellrun(0x24000100, (0x21, word), ours=True)
+    except (K.Gap, K.Diff, K.PU.Unmodelled) as e:
+        why = '%s: %s' % (type(e).__name__, e)
+    finally:
+        CHG_ON[0] = False
+    w = {a - 0x100500: d for _u, a, d in pu.writes if 0x100500 <= a < 0x100600}
+    return lock, nxt, why, w
+
+
+def ini_census_lines():
+    import kl0_count as K
+    out = []
+    # iniPROC 5, Code on a made PCB (word 0 bit 29), W1b {00, 0} as the boot's
+    lock, nxt, why, w = ini_cell(INI, (1, 2), ((K.INT, 5), (K.CODE, CRE_CODE)), ((0, MADE),))
+    t = lock.pu.trace
+    out.append('iniPROC 5 on a made PCB: %s; %d microcycles, %d distinct words; writes %s' % (
+        why or 'goes on at %x' % nxt, len(t), len({a for a, _ in t}),
+        ' '.join('%02x={%02x,%x}' % ((k,) + w[k]) for k in sorted(w) if w[k] != (0, 0)) +
+        '; %d words 0' % sum(1 for k in w if w[k] == (0, 0))))
+    # crePROC 5, Code, a stack vector on a PCB in the held free image
+    # (4714-471c: e8-f7 0, f8-ff ffffffff), not made
+    lock, nxt, why, w = ini_cell(INI + 1, (1, 2, 3), ((K.INT, 5), (K.CODE, CRE_CODE), (K.SVECT, 0x1000)),
+                                 FREE_IMAGE)
+    t = lock.pu.trace
+    out.append('crePROC 5 on a free PCB: %s; %d microcycles, %d distinct words, last %s' % (
+        why or 'goes on at %x' % nxt, len(t), len({a for a, _ in t}), ' '.join('%x' % a for a, _ in t[-4:]) or '-'))
+    # the arms: a non-integer N (the |4 entries), a made PCB, a PCB not free
+    arms = []
+    for name, op, pw, n in (('97 N atom', INI, ((0, MADE),), (K.ATOM, 5)),
+                            ('98 N atom', INI + 1, FREE_IMAGE, (K.ATOM, 5)),
+                            ('97 not made', INI, (), (K.INT, 5)),
+                            ('98 made', INI + 1, FREE_IMAGE + ((0, MADE),), (K.INT, 5)),
+                            ('98 f9 not free', INI + 1, FREE_IMAGE[:-7] + ((0xf9, 0),) + FREE_IMAGE[-6:], (K.INT, 5))):
+        lock, nxt, why, w = ini_cell(op, (1, 2, 3), (n, (K.CODE, CRE_CODE), (K.SVECT, 0x1000)), pw)
+        wr = {}
+        for cy in lock.pu.cycles:
+            wr.update(cy['reg_writes'])
+        arms.append('%s: %s at %x, W10 %x W11 %x' % (
+            name, 'exception' if why and '682c' in why else why or 'ends',
+            lock.pu.trace[-1][0] if lock.pu.trace else 0,
+            wr.get(('W', 0x10), (0, 0))[1], wr.get(('W', 0x11), (0, 0))[1]))
+    out.append('arms: ' + '; '.join(arms))
+    return out
 
 
 def name_of(v):
@@ -620,9 +814,21 @@ CENSUS_PINS = [
 ]
 
 
+# kl0_count --check pins these after CENSUS_PINS (F6 sixteenth)
+INI_PINS = [
+    'iniPROC 5 on a made PCB: goes on at 24000101; 95 microcycles, 74 distinct words; writes 60={06,c000000c} 61={1c,400} 62={06,c0000000} 63={06,a0000020} 64={34,1} 67={06,e0000000} 70={1c,24000040} 7c={00,10} e0={06,80000000} e1={06,90000000} e2={06,a0000020} e3={06,b0000000} e4={06,c000000c} e5={06,d0000000} e6={06,e0000000} e7={06,f0000000}; 26 words 0',
+    'crePROC 5 on a free PCB: Gap: 4642: JMPF 1 EM 7fff (S9, special form UNKNOWN); 31 microcycles, 18 distinct words, last 463e 463f 463e 4641',
+    'arms: 97 N atom: exception at 188f, W10 2 W11 1; 98 N atom: exception at 188f, W10 2 W11 1; 97 not made: exception at 4725, W10 18 W11 0; 98 made: exception at 4639, W10 2 W11 1; 98 f9 not free: exception at 4639, W10 2 W11 1',
+]
+
+
 def main(argv):
     if argv[:1] == ['--census']:
         for x in census_lines():
+            print(x)
+        return 0
+    if argv[:1] == ['--ini']:
+        for x in ini_census_lines():
             print(x)
         return 0
     print(__doc__.strip())

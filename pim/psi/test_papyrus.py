@@ -135,7 +135,11 @@ def live():
 # the end of both routes since the filter-class milestone (2026-12-14):
 # execute has written "fail!" and the main editor waits for a key
 WAIT = 'would suspend: no process is ready: <simpos##process> is suspended'
-WAITING = ['simpos##process:suspend/2 + dispatcher @4', 'simpos##stream @78',
+# The first frame: the Syn 'simpos##process:suspend/2 + dispatcher @4' until
+# the F6 sixteenth milestone (2026-12-26, decision F6-28); since then the
+# stand-in's kernel_dispatch/1 (process.esp), waiting at its blt 9b
+# (re-pinned by tools/repin.py; the other frames unchanged)
+WAITING = ['simpos##process @47e', 'simpos##stream @78',
            # (@291 before espc.SHALLOW_ARGS, 2026-12-20: the same instruction)
            'simpos##stream @54', 'simpos##editor_command_interpreter @2b3',
            'simpos##editor_command_interpreter @f4', 'papyrus##main_editor_window @f2']
