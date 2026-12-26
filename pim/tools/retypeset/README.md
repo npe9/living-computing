@@ -577,13 +577,13 @@ unembedded font.
 | TM-0850 | 2 | pass; 0/2 | 129 / 0 / 3; wp 1 line (ref. [3], -28 px) | 0 | 0 (8) | 0 of 41 | 1 of 36 (accepted 12-25) | band 3, vote 8, fig 136 | wpcheck line of ref. [3] |
 | TM-0857 | 2 | pass; 1/2 | wp grid: 0 lines flagged | 214 (no baseline yet) | 0 (7) | 0 of 138 | 1 of 67 | vote 7, fig 339 | cover fixed here (TM-0857.0858, February. 1990); text baseline to review; strokes lighter than the dot-matrix print (TM-1074's weight.py not applied) |
 | TM-0858 | 2 | pass; 0/2 | wp grid: 0 lines flagged | 262 (no baseline yet) | 0 (6) | 0 of 92 | 1 of 57 | vote 6, fig 314 | text baseline to review |
-| TM-0859 | 9 | pass; 5/9 | 414 / 0 / 8 (tm0859sk) | 0 (baseline: p. 2 and every digit row read; other rows accepted by category) | 0 (30) | 0 of 110 | 1 of 17 (head present at 600 dpi) | band 8, vote 30, fig 110 | Fig 8 legend: a faint dot after "Area Oriented-I", not set; 惨澹, 彰純 (notes) |
+| TM-0859 | 9 | pass; 5/9 | 414 / 0 / 8 (tm0859sk) | 0 (baseline: p. 2 and the figures' digit rows read on crops; other rows accepted by category) | 0 (30) | 0 of 110 | 1 of 17 (head present at 600 dpi) | band 8, vote 30, fig 110 | Fig 8 legend: a faint dot after "Area Oriented-I", not set; 惨澹, 彰純 (notes) |
 | TM-0862 | 16 | pass; 14/16 | no text_columns | 0 (baseline written here; digit rows read on crops, the rest accepted as OCR noise) | 0 (23) | 0 of 43 | no arrows.tsv | vote 23, fig 801 | text_columns and arrows.tsv not made |
 | TM-0918 | 2 | pass; 2/2 | 160 / 0 / 7 | 0 | 0 (5) | 0 of 13 | 0 of 10 | band 7, vote 5, fig 36 | none |
 | TM-1021 | 2 | pass; 1/2 | 129 / 0 / 2; wp 1 line (+11 px) | 0 | 0 (32) | 0 of 55 | 0 of 7 | band 2, vote 32, fig 153 | wpcheck title line |
 | TM-1022 | 2 | pass; 2/2 | 126 / 0 / 4; wp 1 line (+7 px) | 0 | 0 (40) | 0 of 151 | no arrows.tsv | band 4, vote 40, fig 333 | none |
-| TM-1074 | 25 | pass; 15/25 (figure pages by ink fit) | 240 / 0 / 3 (tm1074sk); wp 0 flagged | 0 (baseline: pp. 10-14 and every digit row read; other rows accepted by category) | 0 (46) | 0 of 82 | 17 of 110, each looked at at 600 dpi: heads present | band 3, vote 46, fig 83 | none |
-| TM-1159 | 5 | pass; 5/5 | no text_columns | 322 (no baseline yet) | 45 | 0 of 327 | 10 of 130 | fig 916 | vote and text review; open reading: Table's 261K (two engines read 25…; 800 dpi does not settle the third digit, only 329 = 261 + 68 supports 6) |
+| TM-1074 | 25 | pass; 15/25 (figure pages by ink fit) | 240 / 0 / 3 (tm1074sk); wp 0 flagged | 0 (baseline: pp. 10-14, Table 1, Figure 3's labels and the p. 9 reference read on crops; other rows, body digits included, accepted by category) | 0 (46) | 0 of 82 | 17 of 110, each looked at at 600 dpi: heads present | band 3, vote 46, fig 82 | none |
+| TM-1159 | 5 | pass; 5/5 | no text_columns | 322 (no baseline yet) | 45 | 0 of 327 | 10 of 130 | fig 916 | vote and text review; 261K (two engines read 25…) is confirmed by TM-1074's Table 1, which prints the same NU figures legibly (329K, 261K, 68K; read at 400 dpi) |
 | TM-1213 | 2 | pass; 1/2 | 171 / 0 / 14 | 0 | 0 (3) | 0 of 12 | 0 of 21 | band 14, vote 3, fig 58 | none |
 | TR-0564 | 8 | pass; 6/8 | 447 / 0 / 10 | 0 | 0 (23) | 0 of 118 | 0 of 50 | band 10, vote 23, fig 338 | see its notes |
 | TR-0659 | 10 | pass; 10/10 | no text_columns | 125 (no baseline yet) | 12 | 0 of 22 | no arrows.tsv | fig 330 | vote and text review |
@@ -623,11 +623,21 @@ Changes made in this audit:
   stop at the frame (snapping to the copy's ink took them 1-2 px past).
 - TM-0858's folios: the digit of p. 2 sat 71 px (300 dpi) right of the
   print's and p. 3's 16 px; both moved onto the scan's digit.
-- A folio-position sweep over all 17 documents (100 dpi, digit centre)
-  leaves residuals of 10-57 px on 20 pages of TM-0798, TM-0857, TM-0859,
-  TM-1021, TM-1074, TM-1159, TR-0659, TR-0742 and TR-0799. Most are the
-  copy's speckle or dashes the sweep cannot separate from the digit; they
-  are not yet read one by one (open).
+- TM-0859's folios: on printed pp. 1-6 the folio stood 14-22 px (300 dpi)
+  right of the scan's (the page fit follows the text, not the foot), and on
+  pp. 4-6 up to 12 px off in height. `\FOLOFF` in its jmac.tex places each
+  on the scan's digit (re-measured: 0 px), and all gates were re-run.
+- A folio-position sweep over all 17 documents (100 dpi, centre of the ink
+  in the middle third of the foot) flagged 20 more pages. Read on 300-dpi
+  crops: TM-1074 pp. 15, 18 and 24 are 2, 2 and 10 px off (2.4 pt at most).
+  The others (TM-0798 p. 2, TM-0857, TM-1021 p. 2, TM-1159 p. 2, TR-0659,
+  TR-0742, TR-0799) are not read one by one (open). TR-0742's output folio
+  is set much lighter than the scan's, and p. 5's sits about 16 px right
+  and 22 px low.
+- Folio weight (open): the scan's folio digits print heavier than the
+  body's on TM-0857, TM-0858 and TM-0859, and TM-0857's output dashes are
+  thicker than the print's. That could be copier gain or a bold face; no
+  font was changed on this evidence.
 - Coverage is stated per document above: a "baseline written" text gate
   freezes what was read, and rows not read on a crop are named as such.
 
