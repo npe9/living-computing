@@ -9,34 +9,77 @@
    "file": "psi/kl0.py",
    "old": "                e = e << r | y & ((1 << r) - 1)",
    "new": "                e = e >> r | (y & ((1 << r) - 1)) << (self.type - r)",
-   "expect": []
+   "expect": [
+    "test_records_read_back",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_schema_read_back",
+    "test_shutdown",
+    "test_table_a_cases",
+    "test_table_list",
+    "test_user"
+   ]
   },
   {
    "name": "vector_part_copied",
    "file": "psi/kl0.py",
    "old": "        if not t.heap or getattr(t, 'frozen', False):\n            return Vec(t.args[p:p + n])",
    "new": "        if True:\n            return Vec(t.args[p:p + n], heap=t.heap)",
-   "expect": []
+   "expect": [
+    "test_records_read_back",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_schema_read_back",
+    "test_shutdown",
+    "test_table_a_cases",
+    "test_table_list",
+    "test_user"
+   ]
   },
   {
    "name": "empty_string_kept",
    "file": "psi/kappa2_simpos.py",
    "old": "            return K.Atom('nil') if not t.code_list() else t",
    "new": "            return t",
-   "expect": []
-  },
-  {
-   "name": "tree_drops_last",
-   "file": "psi/kappa2_simpos.py",
-   "old": "    new = T._items(m.x[1])\n",
-   "new": "    new = T._items(m.x[1])[:-1]\n",
-   "expect": []
+   "expect": [
+    "test_records_read_back"
+   ]
   },
   {
    "name": "disk_write_lost",
    "file": "psi/kappa2_simpos.py",
    "old": "                disk[page + k] = ws[k * PAGE:(k + 1) * PAGE]",
    "new": "                disk[page + k] = [0] * PAGE",
+   "expect": [
+    "test_records_read_back",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_schema_read_back",
+    "test_shutdown",
+    "test_table_a_cases",
+    "test_table_list",
+    "test_user"
+   ]
+  },
+  {
+   "name": "condition_without_braces",
+   "file": "psi/kappa2_example.esp",
+   "old": "``('Table A' ::: {'Attr21' = 'Value21-12'})",
+   "new": "``('Table A' ::: 'Attr21' = 'Value21-12')",
+   "expect": []
+  },
+  {
+   "name": "pairs_not_put",
+   "file": "psi/kappa2_esp/ext_system.esp",
+   "old": ":put_contents_with_key(H, L) :- :clear(H), :add_contents_with_key(H, L);",
+   "new": ":put_contents_with_key(H, L) :- :clear(H);",
+   "expect": []
+  },
+  {
+   "name": "short_source_refused",
+   "file": "psi/kappa2_simpos.py",
+   "old": "    m.short_source = True ",
+   "new": "    m.short_source = False ",
    "expect": []
   }
  ]

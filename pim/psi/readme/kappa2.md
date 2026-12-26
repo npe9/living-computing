@@ -1,0 +1,138 @@
+# Kappa-II: the nested relational database system on SIMPOS (2026-12-26)
+
+Kappa-II (IFS No.12, `kbms-clp/simpos/kappa2.tar.Z`, ICOT 1992, version
+V4.2) is a database management system for nested (non-normal-form)
+relations, written in ESP for SIMPOS alone (`docs/apps_plan.md` §4, the
+last of its list). Code: `psi/kappa2.py` (compile, run, report),
+`psi/kappa2_manual.py` (the manual's examples), `psi/kappa2_simpos.py`
+(SIMPOS methods as kl0 models), `psi/kappa2_esp/` (stand-in classes loaded
+for this application only), `psi/kappa2_example.esp` (Table A); test
+`psi/test_kappa2.py`. The archive is read in memory only.
+
+Labels as in `tools/agent_rules.md`: HELD, PRINTED, KNOWN-PLAINTEXT,
+RECONSTRUCTED-FROM-MANUAL, INFERENCE, OURS; HELD-COMPILED is a class taken
+from the held package `kappa.ptf` instead of our compilation of its source.
+
+**Verdict: RUNS-MATCHES.** The manual's session runs from the login to
+TERMINATE, and what the manual prints as results comes out.
+
+## The route
+
+    python3 -I psi/kappa2.py run --png DIR      # about 70 s
+    python3 -I psi/kappa2.py run --upto STAGE
+
+The manual is `kappa2.doc.ps` in the archive (typeset pages below).
+
+| Stages | Manual | What is done |
+|---|---|---|
+| `login` | 8.2 | the user `kappa`, a super user, with the held `login.com` |
+| `mop` | 3.3 | MANIPULATOR with no volume: the error window `volume_not_found` |
+| `volume` .. | 8.4 | VOLUME MANIPULATOR: the logical volume DK0, 20,000 pages |
+| `fmp` .. | 8.5, 8.6 | FILE MANIPULATOR: the volume initialized, four files made |
+| `dbi` .. | 8.7 | DATABASE INIT: control 200, index 600, record 1,000, temporary 200 pages |
+| `running` | 3.4 | MANIPULATOR, RUNNING |
+| `mdu` .. | 5.1.3, 5.2 | META DATA: the manual's schema `gene` opened with C-x C-f, ENTRY SCHEMA, GET LIST, GET SCHEMA |
+| `table_a_*` | 6.2.1 (b) | the schema of Table A |
+| `user_def` | 8.8 | the sample user entered with M-x `entry_user_def` |
+| `loading` | 5.4.3 | in the shell, `loading gene { user:gip>data>bct_gene.vl` |
+| `unloading` | - | in the shell, `unloading gene`: the records written back |
+| `table_a` | 6.2.1 (b), 6.6 | the manual's class `access_kappa` searches Table A |
+| `report` .. | 9 | REPORTING, DATABASE, PHYSICAL |
+| `shutdown` .. `terminate_ok` | 3.4 | SHUTDOWN, then TERMINATE: the kernel's process ends |
+
+The session writes 356 pages to the disk model and reads 154.
+
+## What matches the manual
+
+1. **Table A (6.2.1 (b)).** The figure gives the results of two searches
+   for `Attr21 = Value21-12`. Case 1 (on the attribute) answers the
+   matching group alone, Case 2 (on the table) the whole record; ours are
+   the figure's, value for value. The class that searches is the manual's
+   (6.6, compiled as typeset); the class that enters the records and calls
+   it is OURS.
+2. **The records of 5.3.2.** Loaded and unloaded, both records come back
+   with every value as printed, but `""`, which is `nil`: the held loading
+   utility's macro bank says so (`"" => nil`, LDTPR.SHELL:6-12). This is a
+   round trip: the manual's records are also the input.
+3. **The error window of 3.3**: the summary `volume_not_found` and the
+   supplement `[volume_name("DK0")]`.
+
+Kappa-II also checks its input: the manual's sample user asks for 10,000
+pages, and on this 2,000-page database the kernel answers
+`max_user_area_size_over_than_db_size`, `[db_size(2000)]`. The session
+enters 1,000.
+
+## Differences from the manual
+
+- The error window's detail is `simpos_volume_not_found`; the manual
+  prints `nil` (another version: HELD source V4.2).
+- The menu says `VOLUME INIT` where the manual says `DISK INIT`.
+- Case 2's condition needs braces, `Table ::: {Condition}`. The manual's
+  line has none (its Case 1 line ends with a `}` too many). Every use in
+  the held source has them, and its own error message prints that form.
+  As the manual prints it, the search refuses the attribute.
+- `unloading` writes `{nil,[..]}` as `nil([..])`, the shared `\q` format's
+  form of the same term.
+- Page counts, dates and the clock are the stand-ins' (OURS).
+
+## The compilation
+
+The held CATALOG.COMs, read in order through the held login.com's logical
+names, name 649 files: 770 classes. 18 are HELD-COMPILED: 15 whose source
+has a slip espc refuses, and three whose `class` line has a comment before
+`has`, which the reader misses (kappaPCM_nest, _unnest,
+_unnest_nest_converter). One class has two slot values that are not
+constants (kappaLUU_SIMPOS_MT_interface, the tape). `CATALOG1.COM` and
+`CATALOG2.COM` of `utility/` are not in the archive (order INFERENCE).
+`python3 -I psi/kappa2.py compile` lists all of it.
+
+espc's rows for Kappa-II's built-ins raise its score against `kappa.ptf`
+from 2,284 to 2,310 predicates equal cell for cell (19,892 to 20,512
+compared; none lost), and clear refusals elsewhere: EUODHILOS 36 to 10,
+GOG 7 to 0, KWIC 151 to 148. The nine new opcode rows (blt 92, 4d, 6b,
+11, 57, 58, 5b, 7d, 7f) are KNOWN-PLAINTEXT. blt 7d also runs in ICOT's
+own CSP code, which stopped there before (`test_csp.py`).
+
+## What is stood in
+
+- **The disk** (`kappa2_esp/disk.esp`, `transfer/5`): Kappa-II bypasses
+  the file system and sends page requests to `disk_unit`. OURS body on the
+  held messages; pages live in memory for the run.
+- **Page parts share storage** (kl0 `HeapPart`, `SubStr`): Kappa-II edits
+  a page through parts of it, and rereads a part as 16- or 32-bit elements
+  by writing its descriptor word (KP_BFMOM.ESP; KNOWN-PLAINTEXT).
+- **The editor window** inside META DATA and REPORTING, with its prompts
+  and messages on its last row (OURS look).
+- Hash, sorted and expandable containers, the 2-3 tree, users, alarm
+  clocks, the temporary menus and choice windows: selectors USAGE, bodies
+  OURS or INFERENCE, each with its source line.
+- Fonts `opicon`, `pb_*`, `demo_font`, `fgcs_demo_font`, `kanji_28` are
+  not held; Kappa-II falls back to `font_13`, stood in by `test_11`.
+
+## Where it stops, and what is missing
+
+- **NF2 TABLE USER I/F** (`pb_manager`): after its `FONT NO
+  RELEASE` warnings, its window's select notice runs before the program has given
+  the window its manager (`receiver a slot constant`, pbwin.esp:72).
+  INFERENCE: SIMPOS sends that notice later, from the window's process;
+  the shared coordinator sends it at once.
+- **BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE, DATABASE CHECKER** open and
+  wait for input; not driven. The checker's `check a al` returns to its
+  prompt with nothing written (cause not looked into).
+- `kappa2d1`, `d2`, `d3` (sample databases, `.luu` images) wait for
+  LOAD/UNLOAD. Their contents have no printed result.
+- The network server (`kernel/net`) is not in the held catalogue.
+- Floppy, tape and cartridge devices are not modelled.
+
+## Findings and questions for the owner
+
+1. `get_atom_token/3` of `symbolizer` answers a list of character codes in
+   Kappa-II (pool.esp:140-147). Decision F6-9 reads it as the atom's
+   number, from CAL. Each reading fits its own program; Kappa-II's is
+   loaded for Kappa-II only. Is there one that fits both?
+2. `write_line/2` ends its line here (FMP.ESP:560-575); the shared
+   stand-in does not (MENDELS). Kept apart as well.
+3. A select notice sent later, from the window's process, would pass the
+   NF2 stop but changes the shared coordinator. Wanted?
+4. The hash function's value is OURS (the PSI's is not printed). It fixes
+   only the order in which a hash index lists its contents.

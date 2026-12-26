@@ -616,9 +616,9 @@ ORDER = [
      'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, '
      'value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor shows no window, '
      'psi/readme/kwic_esp.md), CIL (cil_install\'s SPEC compiler to its end; the workspace in the cil environment '
-     'answers the manual\'s goal, from the command menu\'s clicks; bind_hook/2 binds, psi/readme/cil.md), Kappa-II last; each takes the class and built-in rows it needs, one row per '
+     'answers the manual\'s goal, from the command menu\'s clicks; bind_hook/2 binds, psi/readme/cil.md), Kappa-II done (the manual\'s session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',
-     ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
+     ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', '@CLS', '@BLT']),
     ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 '
      'done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string; KWIC\'s questions F6-13..F6-15: the '
      '`##` term, class_name/2, espc new_atom/1 and value/2, value/2\'s meaning on an atom open), the pool\'s cell image (8c00 / 8b00 '

@@ -1,8 +1,17 @@
 """The SIMPOS methods Kappa-II needs as kl0 models, installed on a machine
-of psi/kappa2.py only.  OURS; one label a method in LABELS."""
+of psi/kappa2.py only.  OURS; one label a method in LABELS.
+The methods written in ESP are in kappa2_esp/ext_*.esp, each with its source."""
 
 LABELS = {
     'disk_unit transfer/5': 'OURS (the pages of a logical volume, kept on the machine; a page never written is zero)',
+    'library check_info/3': 'INFERENCE (the kind `template\' answered as `object\'; what is loaded OURS)',
+    'standard_io_buffer begun_with/2': 'OURS (create/3 with a string, USAGE MDUCONV.ESP:406)',
+    'standard_io_buffer gett/2': 'INFERENCE (a line feed is layout; the shared model otherwise)',
+    'standard_io_buffer getl/2': 'INFERENCE (fails at the end, with_kappaREP_database write_window/2)',
+    'gip_macro_expander expand_goals/3': 'HELD (LDTPR.SHELL:6-12, the macro `"" => nil\'; the walk OURS)',
+    'two_three_tree put_contents/4': 'INFERENCE (USAGE PCPUNNEST.ESP:249-257)',
+    'symbolizer get_atom_token/3, get_number_token/3, enter_atom/3, in/2, get_atom/3':
+        'INFERENCE (tokens as code lists, USAGE pool.esp:140-147; an atom entered is itself, KP_ARO.ESP:81)',
 }
 PAGE = 2048             # 16-bit elements (manual 7: 4,096 bytes)
 
