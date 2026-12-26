@@ -1,0 +1,43 @@
+{
+ "about": "psi/readme/kappa2.md (Kappa-II, IFS No.12, 2026-12-26): the machine rules, stand-ins and models Kappa-II's session needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kappa2.py::Session"
+ ],
+ "injections": [
+  {
+   "name": "retyped_part_low_half_first",
+   "file": "psi/kl0.py",
+   "old": "                e = e << r | y & ((1 << r) - 1)",
+   "new": "                e = e >> r | (y & ((1 << r) - 1)) << (self.type - r)",
+   "expect": []
+  },
+  {
+   "name": "vector_part_copied",
+   "file": "psi/kl0.py",
+   "old": "        if not t.heap or getattr(t, 'frozen', False):\n            return Vec(t.args[p:p + n])",
+   "new": "        if True:\n            return Vec(t.args[p:p + n], heap=t.heap)",
+   "expect": []
+  },
+  {
+   "name": "empty_string_kept",
+   "file": "psi/kappa2_simpos.py",
+   "old": "            return K.Atom('nil') if not t.code_list() else t",
+   "new": "            return t",
+   "expect": []
+  },
+  {
+   "name": "tree_drops_last",
+   "file": "psi/kappa2_simpos.py",
+   "old": "    new = T._items(m.x[1])\n",
+   "new": "    new = T._items(m.x[1])[:-1]\n",
+   "expect": []
+  },
+  {
+   "name": "disk_write_lost",
+   "file": "psi/kappa2_simpos.py",
+   "old": "                disk[page + k] = ws[k * PAGE:(k + 1) * PAGE]",
+   "new": "                disk[page + k] = [0] * PAGE",
+   "expect": []
+  }
+ ]
+}

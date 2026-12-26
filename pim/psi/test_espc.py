@@ -2347,7 +2347,12 @@ end.'''
         # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
         # 2,022 -> 2,220 exact (198 from moves and environment; 90 more of
         # those -> registers; no row moves the other way)
-        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2284))
+        # Kappa-II's built-in rows (2026-12-26: hash/2, type/2, system_clock/2,
+        # subtract_extended/4, word/3, set_word/3, substring/7, and_string,
+        # move_string_elements/5 ...; row by row against 95ab25e5): 637
+        # refused or uncompared rows are compared, 2,284 -> 2,310 exact (21
+        # refused and 5 $or$ rows of them), no exact row lost
+        self.assertEqual((c['pred compared'], c['pred exact']), (20512, 2310))
         # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
         # ShallowArguments; -> 2,284: UnsafeLoads; none lost
         self.assertNotIn('built-in equal/2', r['refusals'])

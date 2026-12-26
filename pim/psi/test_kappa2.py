@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Kappa-II (IFS No.12, the nested relational database management system,
+ICOT 1992) on kl0 with the SIMPOS stand-ins: psi/kappa2.py,
+docs/apps_plan.md §4, psi/readme/kappa2.md.
+
+The session is the held manual's (kappa2.doc.ps), from SIMPOS's login: a
+logical volume, the four files, the database, RUNNING, the manual's schema
+gene, its two records loaded and read back, its Table A searched, a user,
+a report, SHUTDOWN, TERMINATE.  What the manual prints as a result is
+compared (RUNS-MATCHES): Table A's Case 1 and Case 2 (6.2.1 (b)) and the
+records of 5.3.2, each read from the archive or typed from its figure.
+
+Injections, OBSERVED (OBSERVED_LINE; spec tools/injections/kappa2.json,
+python3 tools/inject_run.py tools/injections/kappa2.json):
+OBSERVED_TABLE
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import kappa2  # noqa: E402
+import kappa2_manual  # noqa: E402
+
+LIMIT = 900      # s; the session takes about 70 s alone (2026-12-26)
+_RUN = []
+
+
+def session():
+    """kappa2.report() of the whole session, run once in a child process
+    killed after LIMIT s"""
+    if not _RUN:
+        try:
+            p = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'kappa2.py'), 'report'],
+                               capture_output=True, text=True, timeout=LIMIT)
+            _RUN.append(json.loads(p.stdout) if p.returncode == 0 else
+                        {'stop': 'crashed: ' + p.stderr[-800:], 'stages': [], 'texts': {}, 'io': {}})
+        except subprocess.TimeoutExpired:
+            _RUN.append({'stop': 'timeout after %d s' % LIMIT, 'stages': [], 'texts': {}, 'io': {}})
+    return _RUN[0]
+
+
+def shown(stage, cls=None):
+    """the text of the windows at the end of STAGE"""
+    r = session()
+    if stage not in r['texts']:
+        raise AssertionError('stage %s not reached: %s' % (stage, r['stop']))
+    return '\n'.join(t for c, t in r['texts'][stage] if cls in (None, c))
+
+
+def term(text):
+    """the value list TEXT as a Python value; `nil([..])' is putf \\q's
+    writing of {nil,[..]}"""
+    import esp_reader
+    import kl0 as K
+
+    def value(t):
+        t = K.deref(t)
+        if isinstance(t, K.Vec):
+            return tuple(value(a) for a in t.args)
+        if isinstance(t, K.Cons) or t == K.NIL:
+            out = []
+            while isinstance(t, K.Cons):
+                out.append(value(t.args[0]))
+                t = K.deref(t.args[1])
+            return out
+        if isinstance(t, K.Str):
+            return 'string ' + t.text.replace('<000a>', '\n')
+        return t.name if isinstance(t, K.Atom) else t
+    return [value(t) for t in esp_reader.read_terms(K, text)]
+
+
+def nulls(t):
+    """"" is nil: LDTPR.SHELL's macro bank, `"" => nil' (HELD)"""
+    if isinstance(t, (tuple, list)):
+        return type(t)(nulls(x) for x in t)
+    return 'nil' if t == 'string ' else t
+
+
+class Package(unittest.TestCase):
+    def test_compile(self):
+        # the files the held CATALOG.COMs name; 18 classes from kappa.ptf
+        # (HELD-COMPILED), one with two slot values not constant
+        ts, rep = kappa2.compile_package()
+        self.assertEqual((len(rep['files']), len(ts), len(rep['held']), sorted(rep['lost'])),
+                         (649, 770, 18, ['kappaLUU_SIMPOS_MT_interface']))
+        self.assertEqual(rep['held']['kappaPCM_unnest'],
+                         ['its head is not read (kappa2/kernel/pcm/PCPUNNEST.ESP)'])
+
+    def test_manual(self):
+        # the examples read from the typeset manual
+        self.assertEqual(kappa2_manual.schema()[:2], ['gene(primitive,', '    article_id( type(integer) ),'])
+        self.assertEqual(len(kappa2_manual.schema()), 40)
+        self.assertEqual(len([s for s in kappa2_manual.records() if s.strip() == '}']), 2)
+        self.assertIn('    max_size(10000),     %  maximum page the usercan  use', kappa2_manual.user_definition())
+
+    def test_example(self):
+        # the manual's class of 6.6 compiles as typed
+        self.assertEqual([t.id for t in kappa2.example()], ['kappa##access_kappa', 'kappa##table_a_example'])
+
+
+class Session(unittest.TestCase):
+    def test_runs_to_terminate(self):
+        r = session()
+        self.assertEqual(r['stages'][-1:], ['terminate_ok'], r['stop'])
+        self.assertIn('has ended', r['stop'])           # TERMINATE ends the kernel
+
+    def test_table_a_cases(self):
+        # RUNS-MATCHES: manual 6.2.1 (b)'s figure, `? - Attr21 =
+        # Value21-12': Case 1 the group found, Case 2 the whole record
+        text = shown('table_a', 'simpos##shell_window')
+        case1, case2 = text[text.index('Case 1'):].split('Case 2')
+        self.assertEqual(term(case1[len('Case 1'):]),
+                         [('Value1-1', [('Value21-12', ['Value22-121', 'Value22-122'])])])
+        self.assertEqual(term(case2[:case2.index('$')]),
+                         [('Value1-1', [('Value21-11', ['Value22-111', 'Value22-112']),
+                                        ('Value21-12', ['Value22-121', 'Value22-122']),
+                                        ('Value21-13', ['Value22-131'])])])
+
+    def test_records_read_back(self):
+        # RUNS-MATCHES: the two records of 5.3.2, loaded, then written by
+        # the held unloading utility
+        text = shown('unloading', 'simpos##shell_window')
+        got = term(text[text.index('{1,'):text.rindex('$')])
+        want = term('\n'.join(s + ' .' if s.strip() == '}' else s for s in kappa2_manual.records()))
+        self.assertEqual(len(want), 2)
+        self.assertEqual(got, nulls(want))
+
+    def test_table_list(self):
+        text = shown('table_list')
+        self.assertIn('> gene / kappa / 11111 / 20-May-93 / No / 0', text)
+        self.assertIn('> schema_table / kappa / 10010 / 20-May-93 / No / 6', text)
+        self.assertIn('Execute success !', text)
+
+    def test_schema_read_back(self):
+        # gene as stored: the attributes of 5.1.3 in order, the defaults
+        # filled in (gene and article_id are scrolled off the top)
+        import re
+        text = shown('schema_shown')
+        names = [m.group(1) for m in re.finditer(r'(\w+)\(type\(', text)]
+        want = [a for a in re.findall(r'^ *(\w+)', '\n'.join(kappa2_manual.schema()), re.M)]
+        groups = {'gene', 'locus', 'date', 'segment', 'source', 'organism', 'refblock', 'base_count',
+                  'sequence', 'block', 'accession', 'key_words', 'org_level'}
+        self.assertEqual([n for n in names if n not in groups],
+                         [n for n in want if n not in groups and n != 'article_id'])
+        self.assertIn('key_words(list,type(string),unique(no),access(index),value(nil))', text)
+        self.assertIn('queue(type(integer),unique(no),access(no),value(nil))', text)
+
+    def test_user(self):
+        # 8.8: accepted at 1000 pages (at the sample's 10000 the kernel
+        # answers max_user_area_size_over_than_db_size, OBSERVED)
+        self.assertIn('Execute success !', shown('user_def'))
+
+    def test_report(self):
+        text = shown('report')
+        for line in ('Database name           :          kappadb', 'Database size           :   2000',
+                     'Index area size         : 600', 'Record area size        : 1000',
+                     'Temporary area size     : 200', '... report end !'):
+            self.assertIn(line, text)
+
+    def test_shutdown(self):
+        # RUNNING names the database file, the shutdown state does not
+        self.assertIn('DB_file : database.kappa', shown('running_success'))
+        self.assertNotIn('DB_file', shown('shutdown_success'))
+        io = session()['io']
+        self.assertGreater(min(io['read'], io['write']), 100)       # the pages go to the disk model
+
+
+if __name__ == '__main__':
+    unittest.main()

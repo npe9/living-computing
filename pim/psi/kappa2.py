@@ -8,6 +8,8 @@ management system, an ESP application for SIMPOS alone (docs/apps_plan.md
         the package `kappa`; what is taken from the held templates instead
     python3 -I psi/kappa2.py run [--upto STAGE] [--png DIR]
         the manual's session (kappa2.doc.ps), from SIMPOS's login
+    python3 -I psi/kappa2.py report [--upto STAGE]
+        the same, the text of every window at each stage, as JSON
 
 psi/readme/kappa2.md has the route, the verdict and the labels.
 
@@ -471,6 +473,59 @@ def run(upto=None, stages=None, each=None):
     return sess, stop, frames
 
 
+def window_texts(m):
+    """[[class, text], ...] of the windows on the screen and those inside
+    them, as they hold it: an editor's buffer, a text window's rows, else
+    the lines written to it (a top standard_io_window's history)"""
+    import kl0 as K
+    import knov
+
+    def elements(t):
+        t = K.deref(t)
+        while isinstance(t, K.Cons):
+            yield K.deref(t.args[0])
+            t = K.deref(t.args[1])
+
+    def slot(o, name):
+        try:
+            return K.deref(m.get_slot(K.deref(o), name))
+        except (K.Refusal, AttributeError):
+            return None
+
+    def text(w):
+        buf = slot(slot(w, 'interpreter'), 'original_buffer')
+        if isinstance(buf, K.Instance):
+            c, g, e, n = [slot(buf, k) for k in ('buf', 'gap', 'gap_end', 'length')]
+            c = c.codes() if isinstance(c, K.Str) else []
+            return knov.jis_text((c[:g] + c[e:])[:n])
+        rows = [(r.args[0], [c for c in elements(r.args[1].args[0])]) for r in elements(slot(w, 'text_rows'))]
+        if rows:
+            return '\n'.join(knov.jis_text(c) for _i, c in sorted(rows, key=lambda r: K.deref(r[0])))
+        out = ''
+        for e in reversed(list(elements(slot(w, 'history')))):
+            t = knov.jis_text(e.codes()) if isinstance(e, K.Str) else ''
+            out += t if t.endswith((' ', '\n')) else t + '\n'
+        return out
+    out, todo = [], list(elements(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows')))
+    while todo:
+        w = todo.pop(0)
+        if isinstance(w, K.Instance):
+            out.append([w.cid, text(w)])
+            todo += elements(slot(w, 'inferiors'))
+    return out
+
+
+def report(upto=None):
+    """The session run to UPTO -> {stop, stages, texts: {stage: windows},
+    unloaded, io} (psi/test_kappa2.py)"""
+    texts = {}
+
+    def each(sess, name):
+        texts[name] = window_texts(sess.m)
+    sess, stop, frames = run(upto, each=each)
+    return dict(stop=str(stop), stages=[n for n in frames if n != 'end'], texts=texts, io=sess.m.kappa_io)
+
+
 def main(argv):
     if argv and argv[0] == 'compile':
         ts, rep = compile_package()
@@ -480,6 +535,10 @@ def main(argv):
         for k in ('held', 'lost'):
             for c, w in rep[k].items():
                 print(k, c, '; '.join(w)[:200])
+        return 0
+    if argv and argv[0] == 'report':
+        import json
+        print(json.dumps(report(argv[argv.index('--upto') + 1] if '--upto' in argv else None)))
         return 0
     if argv and argv[0] == 'run':
         import disc
