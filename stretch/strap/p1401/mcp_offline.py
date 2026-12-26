@@ -12,10 +12,6 @@ waits for them, and stops when MCP asks for the next input reel.
 THE EMULATOR.  The Bluespec model reads across a tape mark as data and does not
 have SPACE BLOCK (Reference Manual pp.132, 135); emu/ has both when it is told
 `tapemarks`, as run_job.py's emulate() does.
-
-ONE WORD OF MCP IS PUT IN BY HAND, 224727.40: decks/mcp_bootstrap_p228.strap
-leaves out its line 56, "SIC,(V P)", printed 000000.00 81, because the branch
-that follows is on p.229.  The tape switch at the end of an input tape runs it.
 """
 import os
 import re
@@ -28,7 +24,6 @@ EMU = os.path.join(STRETCH, "emu")
 sys.path[:0] = [os.path.dirname(HERE)]
 from p1401 import tape                                                  # noqa: E402
 
-MISSING = (0o224727, 0x4AB2870100000081)        # LVI,VU,VST (printed 225312.07 01); SIC,(VP)
 IDLE = 4000             # arrivals at job control's poll with nothing to do, CHOSEN
 
 
@@ -77,7 +72,7 @@ def run(scan, outputs, cap=100_000_000):
         reel("scan", scan)
         while True:
             lines = ["host", "log", "pctrail", "waitio", "rewindcs", f"timer {R.TIMER}", f"loadstate {state}",
-                     "word %d %016x" % MISSING, f"cap {cap - spent}"] + head + stops
+                     f"cap {cap - spent}"] + head + stops
             lines += [f"savestate {t('state')}"] + [f"savereel {u} {t('left' + u)}" for u in used]
             code, log = R.emulate("\n".join(lines) + "\n", env)
             state, env, head = t("state"), {}, []

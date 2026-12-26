@@ -3,7 +3,10 @@
 2026-12-25. Three kinds, never to be confused:
 
 * **ORIGINAL**: IBM's or a site's own program, transcribed from a printed listing
-  and checked against the machine code printed beside it.
+  and checked against what is printed: for an assembly listing, the machine code
+  beside it; for a FORTRAN listing, which has none, the sequence numbers and the
+  printed output. Where a site's library routines are not held, stand-ins of ours
+  are compiled with it, and its document says which.
 * **RECREATION**: written here in 2026 from a manual that describes the lost
   program. What the manual says is followed and cited; the rest is CHOSEN and
   listed in the program's own document. **Not IBM's code.** That a recreation
@@ -21,7 +24,10 @@ have not.**
 | MCP (March 1963) | ORIGINAL | its listing | printed code; boots and runs jobs | `boot_plan.md` |
 | DCP (KA UA1) + | ORIGINAL | its listing, pp.19-154 | 4,991 rows, 0 differ; runs from its own tape | `diagnostic_system.md` |
 | SSIP, UL1, UC1A + | ORIGINAL | their listings | 2,200 rows, 0 differ; run IBM's FP tests | `diagnostic_system.md` |
-| CHITRAN, BI-CHI, Kolmogorov, NECKLACE, HOTFLO, IMSCAT, HAS | ORIGINAL | DTIC reports | the reports' printed output | `../decks/fortran/README.md`, `../decks/dtic/README.md` |
+| CHITRAN, IMSCAT, HAS | ORIGINAL | DTIC reports | the reports' printed output; the differences are listed in the documents | `../decks/fortran/README.md`, `../decks/dtic/README.md` |
+| Kolmogorov, BI-CHI | ORIGINAL | DTIC reports | the printed output but for the plots: the plot package is a stand-in | `fortran4_compiler.md` |
+| NECKLACE | ORIGINAL | LASL LA-3115-MS | the printed output to the end of the parameter block; there it stops for LASL's sort and spline routines, not held | `fortran4_compiler.md` |
+| HOTFLO | ORIGINAL | LASL LA-3428 | the source cards only: not run (14 LASL routines not held), and no output is printed | `fortran4_compiler.md` |
 | STRAP II | RECREATION | C22-6729, C28-6129 | IBM's printed code and listing, C22-6678-1 p.48; assembles itself | `strap2_7030.md`, `strap2_7030_pass2.md` |
 | STRAP II as an MCP job, relocation, listing + | RECREATION | the same | as above | `strap2_7030_pass2.md` |
 | SMAC I and its libraries | RECREATION | J28-6128, C22-6728-1 | the MCP listing's generated code | `smac_7030.md` |

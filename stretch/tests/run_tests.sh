@@ -1761,12 +1761,20 @@ run "The generator libraries and UPDATE-30's librarian" python3 check_genlib.py
 # UPDATE-30 ITSELF (decks/update30.strap; C22-6728-1 pp.228-250; docs/update30.md), a
 # job under MCP on stretch/emu's binary: the system tape it writes, word for word
 # against the host's reckoning, booted, and used again; and its librarian, command by
-# command against strap/genlib.py.  EMULATOR ONLY, so they are not run when there is no
-# binary: the model lacks REFILL's indicators and the disk's arc register after a
-# part-arc READ.  About 1.5 minutes each.  Injections in the checks' headers.
-if [ -x "$TESTS_DIR/../emu/target/release/stretch-emu" ]; then
+# command against strap/genlib.py.  EMULATOR ONLY, because the
+# model lacks REFILL's indicators and the disk's arc register after a part-arc READ.
+#  About 1.5 minutes each.  Injections in the checks' headers.
+# The binary is built here; without cargo the log says SKIPPED, in the section's name.
+EMU_BIN="$TESTS_DIR/../emu/target/release/stretch-emu"
+if command -v cargo >/dev/null; then
+  emu_rc=0; (cd "$TESTS_DIR/../emu" && cargo build --release -q) || emu_rc=$?
+  run "The functional emulator builds (emu/)" test "$emu_rc" -eq 0
+fi
+if [ -x "$EMU_BIN" ]; then
   run "UPDATE-30 under MCP (emulator only): the new master tape, booted and updated again" python3 check_update30.py
   run "UPDATE-30's generator librarian under MCP (emulator only), against strap/genlib.py" python3 check_update30_lib.py
+else
+  run "SKIPPED, no cargo: UPDATE-30 and its librarian" true
 fi
 # RESTART (decks/restart.strap and restart_boot.strap, 33RESTRT; C22-6728-1 pp.102-106;
 # docs/restart.md): MCP is lost with a job's lines, cards and messages in its buffers;
@@ -1774,8 +1782,10 @@ fi
 # MCP word for word as the tape IPL's; the next job runs.  It is not a checkpoint of the
 # job: the pages have none.  EMULATOR ONLY, and it needs UPDATE-30, which makes its
 # system tape.  About 40 seconds.  Injections in the check's header.
-if [ -x "$TESTS_DIR/../emu/target/release/stretch-emu" ]; then
+if [ -x "$EMU_BIN" ]; then
   run "Restart under MCP (emulator only): output saved and MCP started from the disk" python3 check_restart.py
+else
+  run "SKIPPED, no cargo: Restart" true
 fi
 # THE 7030 SMAC FROM TSMACONE AND LSMACONE.  Injections in the shell, observed on
 # the emulator 2026-12-24:
@@ -10797,8 +10807,8 @@ run "KA UA1, the Diagnostic Control Program, whole listing, 134 pages (encoding)
 run "KA UA1, the DCP starts: control halts, machine tables, storage size, channel probe" python3 check_dcp_start.py
 # IBM's code from EDCP1 to the card loader, with the C cards of the write-up's own
 # example, for five machines, and with channels 32-35 probed.  Runs of about 1,100 to
-# 1,700 instructions, and three of 100,000 to 200,000 (the halt's loop, two FINDINGs).
-# Two FINDING lines are expected (docs/model_vs_manual.md cases 9 and 18).  Run on
+# 1,700 instructions, and two of 100,000 to 200,000 (the halt's loop, the FINDING).
+# One FINDING line is expected (docs/model_vs_manual.md case 18).  Run on
 # the functional emulator only as of 2026-12-25.  INJECTION RECORD: the test's end.
 run "KA UA1, the DCP loads programs from cards, supervises them and prints" python3 check_dcp_run.py
 # Programs of OURS punched by STRAP II, read by IBM's loader: headings, pass counts,
@@ -18774,6 +18784,8 @@ run "1401 programs: the tapes, paper and cards of the five specifications" pytho
 # INJECTION RECORD: the header.
 if command -v cargo >/dev/null; then
   run "1401 programs: decks/p1401 on the 1401 emulator, against the specifications" python3 check_p1401_machine.py
+else
+  run "SKIPPED, no cargo: decks/p1401 on the 1401 emulator" true
 fi
 
 # -- cleanup: generated .bsv testbenches and Bluesim build products are

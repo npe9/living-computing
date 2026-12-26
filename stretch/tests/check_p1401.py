@@ -8,8 +8,8 @@ C22-6678-1 pp.11, 39-40 say must be on the tapes, the paper and the cards.
                               that IBM's MCP reads as its system input tape in the
                               off-line overlapped mode -> OUTPT -> SPO
 
---mcp IS EMULATOR ONLY, and not in run_tests.sh: neither emu/ nor the Bluespec
-model ends a READ at a tape mark, so it runs a patched copy of emu/
+--mcp IS EMULATOR ONLY, and not in run_tests.sh: the Bluespec model
+does not end a READ at a tape mark; emu/ does when told `tapemarks`
 (strap/p1401/mcp_offline.py).  Not run on the Bluespec model.
 
 The expected values are written from the pages and from the decks, not from a

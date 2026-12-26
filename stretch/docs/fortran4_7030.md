@@ -28,13 +28,13 @@ All five boxes of Fig. 1 run on the machine: source cards in, STRAP II source ou
 | the chain: cards, five phases, the 7030 SMAC, STRAP II source | CHITRAN's 16 units: the host compiler's 3,124 cards. With `ALL`, all 78 units the same | `../emu/with_emu.sh check_fortran4_7030_chain.py [ALL]` |
 | the compiler's own source through the 7030 SMAC with its own macros | 7,726 cards to 17,070, as `strap/smac.py` gives them | `../emu/with_emu.sh check_fortran4_7030_smac.py` |
 | the phases by `run_program.sh` (for the model) | one small subroutine | `../emu/with_emu.sh check_fortran4_7030_model.py` |
-| as links of MCP's chain, under the reconstructed LPC | a small job and CHITRAN compile, load and print; a job with errors is given up with a line for each | `python3 check_fortran4_7030_lpc.py`; needs branch `stretch-emu-mcp` |
+| as links of MCP's chain, under the reconstructed LPC | a small job and CHITRAN compile, load and print; a job with errors is given up with a line for each | `python3 check_fortran4_7030_lpc.py` |
 
 "The same" is record for record, or column for column of the cards. The 78 units are
 C22-6751's example programs, the five decks of `decks/fortran`, and HAS and IMSCAT
 of `decks/dtic` (IMSCAT with the changes `check_dtic_imscat.py` makes).
 
-**In the LPC run STRAP is still a stub** (`emu/lpc_stub.strap`). It knows a source
+**In that run STRAP is a stub** (`emu/lpc_stub.strap`). It knows a source
 program by the sum of its words and gives the cards the host STRAP II punched for it.
 The sums are the host compiler's, so a program is found only if the 7030's source has
 the same sum. That is weaker than the card-for-card comparison of the chain check.
@@ -92,7 +92,7 @@ checks; the 7030 SMAC gives the same cards.
 
 ## 4. As links of MCP's chain
 
-`docs/lpc.md` (branch `stretch-emu-mcp`) fixes the interface, and `link` follows its
+`docs/lpc.md` fixes the interface, and `link` follows its
 section 3. The type areas are its names: FTNPH3, FTNPH21, FTNPH22, FTNPH23, FTNPH1. That
 settles the storage plan: each phase is loaded whole, with nothing left in core from the
 last. An overlay on a resident part is not needed.
@@ -200,8 +200,7 @@ errors the two compilers may name different ones.
 ## 8. Not done, in order
 
 1. The Bluespec model: `check_fortran4_7030_model.py` first.
-2. The 7030 STRAP II in the stub's place under the LPC. Then a FORTRAN job is compiled with
-   nothing of the host's in it. Its relocatable cards are on branch `stretch-strap2-pass2`.
+2. (Done: the 7030 STRAP II in the stub's place under the LPC, `emu/check_no_host.py`.)
 3. Assembling these sources with the 7030 STRAP II, which would make the compiler wholly the
    machine's own work.
 4. The listing of the source program, and errors past the first.

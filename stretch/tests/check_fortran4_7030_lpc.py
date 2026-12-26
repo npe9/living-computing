@@ -107,9 +107,6 @@ def job(name, *args):
 
 
 def main():
-    if not os.path.exists(os.path.join(EMUDIR, 'lpc_system.py')):
-        print('SKIPPED no emu/lpc_system.py: the LPC is on branch stretch-emu-mcp')
-        return 0
     sys.path.insert(0, EMUDIR)
     import check_fortran_jobs as F
     cases = ['small', 'chitran', 'errors']

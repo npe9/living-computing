@@ -270,9 +270,9 @@ same path and are not each tested.
 
 **IBM's code needs it** (added 2026-12-25). The Diagnostic Control Program finds the
 end of storage with `LR,$X1,0($X1)` in steps of 4,096 words and then back one word at
-a time, waiting for AD (`BZAD,$-1.0`, KA UA1 PDF p.32, 4762.0-4766.0). On the model
-AD never comes and it never ends; with `--manual` it stops at 98,303, the last word.
-`./with_emu.sh [--manual] check_dcp_start.py`, its FINDING line.
+a time, waiting for AD (`BZAD,$-1.0`, KA UA1 PDF p.32, 4762.0-4766.0). Before the
+fix AD never came and it never ended; now it stops at 98,303, the last word:
+`tests/check_dcp_start.py`, "last word of storage".
 
 ## 10. A normalized single-precision sum with nothing in its high 48 bits
 

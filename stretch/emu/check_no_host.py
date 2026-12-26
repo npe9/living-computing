@@ -64,11 +64,7 @@ def errors(d):
 
 def main():
     import lpc_system
-    try:
-        lpc_system.real_areas()
-    except ImportError as e:
-        print("SKIPPED a processor is not in this tree: %s" % e)
-        return 0
+    lpc_system.real_areas()         # an ImportError: a processor is not in this tree
     only = sys.argv[1:]
     if "--sub" in only:
         i = only.index("--sub")

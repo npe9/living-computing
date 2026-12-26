@@ -24,14 +24,14 @@ card loader begins (check_dcp_run.py goes on from there).
 STAND-INS, in the running copies only:
   channel  start: the console is 35, not 39, in K1's table and in three LVIs; bit 18
            set in the two console control words (docs/model_vs_manual.md case 14).
-  case 9   IBM finds the end of storage with LR, whose address check the model lacks.
-           The two LRs (4763.4, 4765.4) are L(N) here, which has it.
   case 18  probe: the DCP runs disabled and tests EPGK with BEPGKZ; the page says the
            indicator cannot come on then.  Four of the tests go to a patch at 15000
            that reads the status bit with COPY CONTROL WORD, as the page advises.
 OURS: 4160-4162 are set by the bench as C cards would leave them; words 0-15 are zero.
 
-The two FINDING lines are the code without the stand-ins for cases 9 and 18.
+The FINDING line is the code without the stand-in for case 18.  (IBM finds the end of
+storage with LR and AD, model_vs_manual.md case 9; until 2026-12-26 that needed a
+stand-in too.)
 INJECTIONS (observed): at the end of this file.
 Passes on the functional emulator (../emu/with_emu.sh check_dcp_start.py); not yet
 run on the Bluespec model.
@@ -83,13 +83,9 @@ def patch_probe(words):
             put(words, hw, v)
 
 
-def program(cards, console=39, size=True, probe=False):
+def program(cards, console=39, probe=False):
     prog = di.load("dcp")
     w = prog.words
-    if size:
-        lr = assemble("        SLC, 64.0\n        L(N), 0.0($X1)\n        END, 64.0\n").words[64] >> 32
-        for word in (0o4763, 0o4765):
-            put(w, 2 * word + 1, lr)
     if console != 39:
         for hw in (0o5005 * 2 + 1, 0o10302 * 2 + 1, 0o10441 * 2):
             assert w[hw // 2] >> (0 if hw & 1 else 32) & 0xFFFFFFFF == 0x04E301, oct(hw)   # LVI,$X1,19.32
@@ -189,9 +185,6 @@ def main():
     expect("probe: reached F1B1", stopped)
     compare("probe", got, want)
 
-    _, stopped, _ = run(program(cards(), size=False), [], cap=100_000)
-    print("FINDING case 9 (not checked): IBM's own search for the end of storage "
-          + ("ends" if stopped else "never ends"))
     got, stopped, _ = run(program(cards(channels=channels)), [0o4012, 0o4014, 0o4015, 0o4017], cap=100_000)
     print("FINDING case 18 (not checked): with the program checks looked for in the indicators, the lists are "
           + " ".join(f"{got[a]:016x}" for a in (0o4012, 0o4014, 0o4015, 0o4017)))

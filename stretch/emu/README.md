@@ -315,7 +315,7 @@ and 118 were read as page images against them:
 That reading found cases where the page and the Bluespec model disagree. The
 emulator does what the MODEL does, because that is what a deck is judged on,
 and prints a NOTE when a program meets one. `--manual` does what the page says.
-Twelve were fixed in both on 2026-12-25 and have left the table; one is open.
+Twelve were fixed in both on 2026-12-25 and have left the table; these are open.
 
 | case | page | model |
 |---|---|---|

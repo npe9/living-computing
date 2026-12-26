@@ -167,8 +167,9 @@ CHOSEN, each at its place in `strap2_mcp.strap` (S1-S7):
 - A halt prints `STRAP II STOPPED, CODE n`, rejects the job and leaves by $EOJ.
 - 44 lines a page, as p.48 has. SEM does not keep a message from 7.43.
 
-NOT DONE: STRAP II as a later link of a chain. COMREC's words are then the
-pre-processor's and are left alone, but no such link exists here to test it. The TYPE card's
+STRAP II as a later link of a chain: COMREC's words are then the
+pre-processor's and are left alone. `emu/check_no_host.py` runs it so, after the FORTRAN
+phases (`docs/lpc.md`). NOT DONE: the TYPE card's
 options NRL and SEQ, and PUNREL decks as a COMPILGO job (they need BSS as the next link).
 
 Measured 2026-12-25, on the emulator:

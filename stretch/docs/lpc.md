@@ -180,8 +180,7 @@ host-compiled jobs':
 | CHITRAN | 98,880,820 |
 | BI-CHI | 121,856,973 |
 
-The host still assembles the system tape these programs come from. The processors are on
-branches of their own as of 2026-12-25; `check_no_host.py` says SKIPPED in a tree without them.
+The host still assembles the system tape these programs come from. 
 STRAP II needs one line for its place in the middle of a chain: at `MLST` in
 `emu/strap2_mcp.strap`, `BZB, COMREC+.25, XMPUN`, since only the last link prints the listing
 itself (C22-6729 p.9). Without it every listing is printed twice.
