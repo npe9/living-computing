@@ -72,3 +72,20 @@ PIMOS is unchanged. Its callers: `debugger/paragraph/processor/rmonitorio.kl1`
 
 Nine, in `ref/native/shell_check.py`'s header (OBSERVED): eight caught,
 `nocopy` not.
+
+## Checks run (Linux, 4 cores, 16 GB, CPython; the full suite not run)
+
+- `cargo test` passes; `shell_check.py --n 4` 21 of 21 cases.
+- `pe_tracediff.py` N = 2 boot IDENTICAL (8,566,717 instructions).
+- M1-M4 on `pimm_pe.py` and natively: stdout IDENTICAL (21, 54, 38, 82
+  lines). `m_native.py --diff` itself did M1 only: for M2-M4 the server
+  keeps every System of the run and passes 13 GB, so they were run with a
+  wrapper that frees each System when the next is put (nothing in the
+  repo changed for it).
+- `pe_tracediff.py --check`'s two sides for M3 and M4, the native one with
+  the same wrapper: whole traces IDENTICAL (51,892 and 112,378 lines).
+- `demo.py --n 16` in one run does NOT fit in 16 GB (killed at nq13).
+  In parts, with `--heap 6000000`, at N = 16: `cn,hist,files,nq13,nq12,nq14`
+  PASS, `mgtp` PASS, `sched` PASS; `far` gives both answers, but its
+  child demo (a second 16-PE machine) was killed for memory. `far` PASSes
+  at N = 4. The whole run at N = 16 is still to be done on a larger machine.
