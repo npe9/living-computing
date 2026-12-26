@@ -60,3 +60,20 @@ month(1, "Jan"); month(2, "Feb"); month(3, "Mar"); month(4, "Apr");
 month(5, "May"); month(6, "Jun"); month(7, "Jul"); month(8, "Aug");
 month(9, "Sep"); month(10, "Oct"); month(11, "Nov"); month(12, "Dec");
 end.
+
+% editor_main_window: MDU.ESP:285-300 kappaMDU_editor_main_window, natures
+% as_input, with_superior_input_buffer, editor_main_window, its slot
+% `editor' the class of its editor.  INFERENCE: the Pmacs window's text part
+% without the echo area and mode line of its own; pmacs_window stands for
+% it, which takes the editor's class from that slot and a superior.  With
+% the nature with_superior_input_buffer its commands come from the
+% superior's input buffer (TM-125 p11; MDU.ESP's menu beside it, with the
+% same nature, gives `table', `access' ... as the editor's commands).
+class editor_main_window has
+nature pmacs_window;
+after :create(_, _, W) :- shared(W);
+local
+shared(W) :- S = W!superior, S \== 0, W!input_to == superior, !,
+        I = W!interpreter, I!input := S!buffer;
+shared(_);
+end.

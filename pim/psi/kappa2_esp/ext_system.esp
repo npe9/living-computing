@@ -23,6 +23,10 @@ instance
 % object added at its key (INFERENCE).
 :add_contents_with_key(_, []) :- !;
 :add_contents_with_key(H, [{X, K} | L]) :- :add_at(H, X, K), :add_contents_with_key(H, L);
+% ITRSET's kappaITR_set_table copies one with get_contents_with_key/2 then
+% put_contents_with_key/2: those pairs and no others (INFERENCE, as
+% sorted_sequence's put_contents/2).
+:put_contents_with_key(H, L) :- :clear(H), :add_contents_with_key(H, L);
 :stick_tap(I, T) :- :create(#index_tap, T, I);
 % The bucket of a key: hash(Key, V), V mod the size.  HELD: SVHSH_IDX.ESP
 % :80-92 get_list_index/4 finds it so in kappaSVM_hash_index, whose add_at,
@@ -46,6 +50,13 @@ instance
 end.
 
 class x_standard_io_buffer has
+% MDUCONV.ESP:406 `:create(#standard_io_buffer,MDU,IO)`, MDU the schema's
+% text, then :gett/2 reads its terms: a string is the buffer's first text,
+% a number its size (the stand-in's create/3; INFERENCE from the two uses).
+:create(_, S, B) :- :create(#standard_io_buffer, B), first(S, B);
+local
+first(S, B) :- string(S, _, _), !, :begun_with(B, S);
+first(_, _);
 instance
 % SVCML.ESP:55-56 `:set_max_length(IO_BUFF,-1), :set_max_depth(IO_BUFF,-1)`:
 % no limit on a list's elements or a term's depth written (INFERENCE); the
@@ -66,8 +77,14 @@ instance
 :remove_first(Seq, X) :- melt(Seq!elements, [Y | L]), kept(L, F), Seq!elements := F, X = Y;
 :remove(Seq, X) :- melt(Seq!elements, L), without(L, X, R), !, kept(R, F), Seq!elements := F;
 :put_contents(Seq, L) :- kept(L, F), Seq!elements := F;
+% SVCMD.ESP:300-309 select_user_command_sub: the element at a place, from 0
+% (its loop starts there and stops when get_at/3 fails past the end).
+:get_at(Seq, X, N) :- melt(Seq!elements, L), nth(L, N, X, _);
+:remove_at(Seq, X, N) :- melt(Seq!elements, L), nth(L, N, X, R), !, kept(R, F), Seq!elements := F;
 :empty(Seq) :- Seq!elements == [];
 local
+nth([Y | L], K, X, R) :- K =:= 0, !, X = Y, R = L;
+nth([Y | L], K, X, [Y | R]) :- nth(L, K - 1, X, R);
 kept([], []) :- !;
 kept(L, F) :- freeze(L, F);
 placed(_, [], X, [X]);
@@ -153,4 +170,10 @@ end.
 class x_list_tap has
 instance
 :get_except_void(T, X) :- :get(T, X);
+end.
+
+class x_coordinator has
+% ITRUTL.ESP:236 (a comment) and KAPIF.ESP:24 `:login_user(#coordinator,
+% String_user_name)`: the login user's name, a string (INFERENCE).
+:login_user(Class, Name) :- :user(#user, U), :local_name(U, Name);
 end.

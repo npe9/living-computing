@@ -111,6 +111,73 @@ filled([], _, _);
 filled([C | Cs], S, K) :- set_string_element(S, K, C), filled(Cs, S, K - 1);
 end.
 
+% the Pmacs window inside its superior (editor_main_window, windows.esp).
+class i_pmacs_window has
+instance
+% standard_editor.esp's C-x C-f, TABLE.ESP read_with_prompt/4: the prompt
+% and the line typed after it on the window's echo line, as pmacs_window
+% does for a window of its own (the shared stand-in refuses it for an
+% inferior).  RETURN ends the line, Delete rubs out, C-g gives up (OURS).
+:read_with_prompt(W, Parts, Answer) :- :append(#string, Parts, P), asked(W, P, [], Cs),
+        length(Cs, 0, N), new_string(Answer, N, 16), filled(Cs, Answer, 0);
+% MDU.ESP:157 `:get_with_prompt(Window,string#"Do you really finish
+% (yes(y)/no(n)) ? ",Code)`: the code of one key (its callers compare it
+% with key#...; INFERENCE).
+% TABLE.ESP:512-545 `:message(Window,"Now converting...")': the echo line.
+:message(W, S) :- :echo(W, S), :refresh(W);
+% the form inside a superior has no echo line of its own (the shared
+% stand-in keeps the message, not drawn): the last row of the window,
+% written over the text (OURS), until another message.
+:refresh(W) :- :current_buffer(W, B), :redisplay(B), echo_row(W!inner, W!echo);
+:get_with_prompt(W, P, Code) :- :echo(W, P), :refresh(W), :next_input(W!interpreter, X), code(X, Code),
+        :echo(W, "");
+local
+echo_row(_, S) :- S == 0, !;
+echo_row(_, S) :- string(S, 0, _), !;
+echo_row(I, S) :- :get_inside_size(I, _, Ih), height(I, Ch), last_row(Ih - Ch, Ch, 0, R),
+        :move_cursor(I, 0, R), :clear_line(I), :write_lines(I, S);
+height(I, Ch) :- I!font == 0, !, :default_font(#bitmap_display, _, _, Ch);
+height(I, Ch) :- F = I!font, Ch = F!height;
+last_row(H, Ch, K, R) :- H < Ch, !, value(K, R);
+last_row(H, Ch, K, R) :- last_row(H - Ch, Ch, K + 1, R);
+value(V, V);
+asked(W, P, Typed, Cs) :- reversed(Typed, [], Rs), length(Rs, 0, N),
+        new_string(S, N, 16), filled(Rs, S, 0), :append(#string, [P, S], Line),
+        :echo(W, Line), :refresh(W), :next_input(W!interpreter, X), code(X, C),
+        key(C, W, P, Typed, Cs);
+% the superior's buffer keeps {Data,Code,X,Y,Window} (as_input.esp)
+code({_, C, _, _, _}, Code) :- !, Code = C;
+code(C, C);
+key(13, _, _, Typed, Cs) :- !, reversed(Typed, [], Cs);
+key(7, W, _, _, _) :- !, :echo(W, "Quit"), fail;
+key(X, W, P, Typed, Cs) :- rubout(X), !, less(Typed, Ts), asked(W, P, Ts, Cs);
+key(X, W, P, Typed, Cs) :- integer(X), X >= 32, !, asked(W, P, [X | Typed], Cs);
+key(_, W, P, Typed, Cs) :- asked(W, P, Typed, Cs);
+rubout(8);
+rubout(127);
+less([], []);
+less([_ | T], T);
+reversed([], R, R);
+reversed([X | Xs], A, R) :- reversed(Xs, [X | A], R);
+length([], N, N);
+length([_ | L], K, N) :- length(L, K + 1, N);
+filled([], _, _);
+filled([C | Cs], S, K) :- set_string_element(S, K, C), filled(Cs, S, K + 1);
+end.
+
+% TABLE.ESP:512-545 entry_table_def/1: the buffer's length, its text from
+% the point (Size codes; the caller puts the point back, so whether see/3
+% moves it does not show), and the mark of an unsaved change taken off.
+class x_editor_text_buffer has
+instance
+:size(B, N) :- N = B!length;
+:see(B, N, S) :- P = B!point, at_most(N, B!length - P, M), :see_position(B, P, M, S);
+:reset_modify_flag(B) :- B!modified := 0;
+local
+at_most(N, Max, N) :- N =< Max, !;
+at_most(_, Max, M) :- M = Max;
+end.
+
 class x_temporary_standard_io_window has
 instance
 % MOPWINDOW.ESP get_message_window/2 writes `---- success ----' into its

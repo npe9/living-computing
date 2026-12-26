@@ -72,6 +72,7 @@ def install(m):
             m.x[1] = K.Atom('object')
         return loaded(m)
     m.models[('simpos##library', 'class', 'check_info', 3)] = check_info
+    m.models[('simpos##standard_io_buffer', 'instance', 'begun_with', 2)] = begun_with
     extensions(m)
 
 
@@ -82,6 +83,19 @@ SENDERS_OWN = {('simpos##as_output', 'write_line', 2): ('simpos##inferior_io_for
 # (INFERENCE: the same behaviour): (to, name, arity): from
 BORROWED = {
 }
+
+
+
+def begun_with(m):
+    """:begun_with(Buffer, String) (OURS, ext_system.esp create/3): the
+    string as the buffer's text.  A string of 16-bit codes writes a line
+    feed `<000a>` (kl0 _letter); the buffer's reader takes the character."""
+    import re
+    import kl0 as K
+    t = K.Str('')
+    t.text = re.sub('<00(09|0a|0d)>', lambda g: chr(int(g.group(1), 16)), K.deref(m.x[0]).text)
+    m.set_slot(K.deref(m.x[1]), 'text', t)
+    return m.proceed()
 
 
 def codes_list(K, codes):
@@ -132,6 +146,11 @@ def symbolizer(m):
     def enter_atom(m):
         if isinstance(K.deref(m.x[1]), K.Cons):
             m.x[1] = name_of(m.x[1])
+        elif isinstance(K.deref(m.x[1]), K.Atom):
+            # an atom is its own atom: KP_ARO.ESP:81 enters the owner's
+            # name, an atom when KP_MDMAR.ESP:724's list comes from
+            # KP_MDMTCR (INFERENCE: ENTRY SCHEMA goes through there)
+            return m.proceed() if m.unify(m.x[0], m.x[1]) else m.fail()
         return old_enter(m)
 
     def known(m):

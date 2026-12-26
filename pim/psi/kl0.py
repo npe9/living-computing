@@ -444,6 +444,46 @@ class SubStr(Str):
         self._text = self._codes = None
         self.type = parent.type
 
+    # Kappa-II (2026-12-26, OURS): a substring whose descriptor set_word/2
+    # changed (KP_BFMOM.ESP string_type_16_to_32, on a part of a page) reads
+    # the root's bits as elements of its own size, the high part first;
+    # `pos` is in its own elements
+    def _bits(self):
+        r, t = self.root.type, self.type
+        if t > r:
+            k = t // r
+            return k, self.root.code_list()[self.pos * k:(self.pos + self.n) * k]
+        k = r // t
+        a, z = self.pos // k, (self.pos + self.n + k - 1) // k
+        out = [y >> t * j & ((1 << t) - 1) for y in self.root.code_list()[a:z] for j in range(k - 1, -1, -1)]
+        return k, out[self.pos - a * k:self.pos - a * k + self.n]
+
+    def _other_size(self):
+        k, raw = self._bits()
+        if self.type < self.root.type:
+            return raw
+        out, r = [], self.root.type
+        for i in range(0, len(raw), k):
+            e = 0
+            for y in raw[i:i + k]:
+                e = e << r | y & ((1 << r) - 1)
+            out.append(e)
+        return out
+
+    def _put_other_size(self, p, codes):
+        r, t = self.root.type, self.type
+        if t > r:
+            k = t // r
+            self.root.set_slice((self.pos + p) * k,
+                                [e >> r * j & ((1 << r) - 1) for e in codes for j in range(k - 1, -1, -1)])
+            return
+        k = r // t
+        for i, e in enumerate(codes):
+            at, j = divmod(self.pos + p + i, k)
+            sh = t * (k - 1 - j)
+            y = self.root.code_list()[at]
+            self.root.set_code(at, y & ~(((1 << t) - 1) << sh) | (e & ((1 << t) - 1)) << sh)
+
     @property
     def text(self):
         return _encode(self.code_list())
@@ -453,19 +493,25 @@ class SubStr(Str):
         self.set_codes(_decode(v))
 
     def code_list(self):
+        if self.type != self.root.type:
+            return self._other_size()
         return self.root.code_list()[self.pos:self.pos + self.n]
 
     def set_code(self, i, e):
         if not 0 <= i < self.n:
             raise IndexError(i)
+        if self.type != self.root.type:
+            return self._put_other_size(i, [e])
         self.root.set_code(self.pos + i, e)
 
     def set_codes(self, codes):
         if len(codes) != self.n:
             raise Refusal('built-in', 'a shared substring of %d elements given %d' % (self.n, len(codes)))
-        self.root.set_slice(self.pos, list(codes))
+        self.set_slice(0, list(codes))
 
     def set_slice(self, p, codes):
+        if self.type != self.root.type:
+            return self._put_other_size(p, codes)
         self.root.set_slice(self.pos + p, codes)
 
 
@@ -4925,8 +4971,14 @@ class Machine:
         is the same bits (high half first, as substring/7)"""
         size = {n: k for k, n in STR_WORD.items()}.get(w >> 24)
         n = w & 0xffffff
-        if size is None or isinstance(s, SubStr):
+        if size is None:
             raise Refusal('built-in', 'set_word(%x) on the descriptor of %r' % (w, s))
+        if isinstance(s, SubStr):
+            if s.pos * s.type % size or n * size > s.n * s.type:
+                raise Refusal('built-in', 'set_word: %d elements of %d bits from %d of %d at %d' % (
+                    n, size, s.n, s.type, s.pos))
+            s.pos, s.n, s.type = s.pos * s.type // size, n, size
+            return
         old, out = s.code_list(), []
         if size == s.type:
             out = old[:n]

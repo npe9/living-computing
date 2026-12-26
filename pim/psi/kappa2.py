@@ -192,6 +192,7 @@ def install(m):
     txtstrct.put_file(m, HOME, 'login.com', text('kappa2/login.com'))
     for n in ('KP_ADDOPE.INC', 'KP_REMOPE.INC', 'ipl.com', 'start_up.kappa'):
         txtstrct.put_file(m, SYS_KAPPA, n, text('kappa2/init/' + n))
+    place_examples(m)
     mendels.install_fonts(m)
 
 
@@ -291,7 +292,34 @@ DATABASE = [                            # manual 8.7
     ('running', ['click l 300 200', 'quiet', ('pick', 'RUNNING')]),
     ('running_success', ['key enter', 'quiet']),
 ]
-SESSION = START + VOLUME + FILES + DATABASE
+
+
+# Appendix B.1 and B.2: the schema and the data of the Loading Utility's
+# example, `user:gip>schema>gene.schema', `user:gip>data>bct_gene.vl'.
+# Neither file is held; what the manual prints of them is (5.1.3 "Example
+# of Schema" gene(primitive, ...), 5.3.2 "Example of Value List", two
+# records of gene), so the files hold that, each record ended with the
+# full stop of 5.4.2 (OURS: that the examples are these files' text)
+SCHEMA_FILE = 'user:gip>schema>gene.schema'
+DATA_FILE = 'user:gip>data>bct_gene.vl'
+
+
+def place_examples(m):
+    import kappa2_manual as M
+    import txtstrct
+    data = [s + ' .' if s.strip() == '}' else s for s in M.records()]
+    txtstrct.put_file(m, '>sys>user>gip>schema', 'gene.schema', '\n'.join(M.schema()))
+    txtstrct.put_file(m, '>sys>user>gip>data', 'bct_gene.vl', '\n'.join(data))
+
+
+METADATA = [                            # manual 5.2
+    ('mdu', from_menu('META DATA')),
+    ('schema_read', ['click l 300 300', 'quiet', 'ctrlkey x', 'ctrlkey f', 'quiet'] + typed(SCHEMA_FILE)),
+    ('table_menu', [('pick', 'TABLE')]),
+    ('entry_schema', [('pick', 'ENTRY SCHEMA')]),
+    ('entry_do_it', [('pick', 'do_it')]),
+]
+SESSION = START + VOLUME + FILES + DATABASE + METADATA
 
 
 def script():
