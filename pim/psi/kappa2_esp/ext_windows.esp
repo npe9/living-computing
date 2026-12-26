@@ -1,0 +1,56 @@
+% SCAFFOLDING: methods Kappa-II sends that the shared stand-ins of
+% psi/standin/ do not answer.  A class x_NAME gives them to simpos##NAME on
+% Kappa-II's machine only (psi/kappa2_simpos.py extensions): the body runs
+% with the receiver as sent, so its slots are NAME's.  Selectors USAGE (the
+% file cited), bodies OURS.
+
+class x_standard_choice_window has
+instance
+% LVM.ESP:213 `:set_title(Input,Title)` before activate/2.
+:set_title(W, T) :- W!title := T;
+% LVM.ESP:222-226 `:add_items(Input,[Item, ...],Position)`: the items
+% inserted before row Position, the first row 0 (as temporary_menu's
+% add_items/3; INFERENCE: its calls are at 2 on a sheet of two lines, then
+% at 5 after those three).
+:add_items(W, New, At) :-
+        melt(W!items, Is), inserted(Is, New, At, All),
+        :create(#standard_choice_window, [{choice_list, All}, {font, W!font}], N),
+        W!items := N!items, W!values := N!values, W!rows := N!rows, W!cols := N!cols;
+% LVM.ESP:227 `:activate(Input,mouse)`: at the mouse (as the stand-in
+% popup_standard_io_window's), moved up or left to fit (OURS).
+:activate(W, mouse) :- :mouse_position(#coordinator, X, Y), :get_size(W, Wd, Ht),
+        fits(X, Wd, 1280, X1), fits(Y, Ht, 940, Y1),
+        freeze([X1, Y1], F), W!at := F, :activate(W);
+local
+fits(X, W, Max, X) :- X + W =< Max, !;
+fits(_, W, Max, X) :- X = Max - W;
+inserted(L, New, At, R) :- At =< 0, !, joined(New, L, R);
+inserted([], New, _, New);
+inserted([X | L], New, At, [X | R]) :- inserted(L, New, At - 1, R);
+joined([], L, L);
+joined([X | Xs], L, [X | R]) :- joined(Xs, L, R);
+end.
+
+class x_standard_io_window has
+instance
+% LVM.ESP:319, :493 `:activate(Check,mouse)` after :putl/2 to it: at the
+% mouse when nothing has drawn it, else where it is (OURS: the stand-in
+% shows a window at its first output).
+:activate(W, mouse) :- W!pane == 0, !, :mouse_position(#coordinator, X, Y),
+        :set_position(W, X, Y), :activate(W), :select_window(#coordinator, W);
+:activate(W, _) :- :activate(W), :select_window(#coordinator, W);
+end.
+
+class x_basic_window has
+instance
+% LVM.ESP:399 `:beep(Error)`, and most message windows (OURS: silent; the
+% bell is with_bell's count where a window has it).
+:beep(W);
+end.
+
+class x_pmacs_window has
+instance
+% ITRERI.ESP `:putt(Window,Supplement,[])`: with no variables named
+% (INFERENCE from the list of names putt/4 takes).
+:putt(W, T, []) :- :putt(W, T);
+end.

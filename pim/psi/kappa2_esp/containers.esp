@@ -1,0 +1,73 @@
+% SCAFFOLDING: SIMPOS container classes Kappa-II makes that psi/standin/
+% has not.  Compiled by psi/kappa2.py into simpos for its own runs only.
+% Selectors USAGE, bodies OURS over the stand-ins array and hash_index.
+
+% RDMCOPY.ESP:33 `:create(#expandable_array,STBL,@string_table_size),
+% :put_at(STBL,0,0)`: an array that grows when put past its end.
+class expandable_array has
+:create(Class, A, Size) :- :new(Class, A), new_heap_vector(V, Size),
+        void(V, 0, Size), A!elements := V;
+instance
+attribute elements := 0;
+:put_at(A, Value, Index) :- V = A!elements, heap_vector(V, N), Index < N, !,
+        set_vector_element(V, Index, Value);
+:put_at(A, Value, Index) :- V = A!elements, heap_vector(V, N),
+        New = (Index + 1) * 2, new_heap_vector(W, New),
+        copied(V, W, 0, N), void(W, N, New), A!elements := W,
+        set_vector_element(W, Index, Value);
+:get_at(A, Value, Index) :- V = A!elements, heap_vector(V, N), Index < N,
+        vector_element(V, Index, X), X \== '$$void', Value = X;
+:size(A, N) :- heap_vector(A!elements, N);
+:clear(A) :- V = A!elements, heap_vector(V, N), void(V, 0, N);
+local
+void(_, N, N) :- !;
+void(V, I, N) :- set_vector_element(V, I, '$$void'), void(V, I + 1, N);
+copied(_, _, N, N) :- !;
+copied(V, W, I, N) :- vector_element(V, I, X), set_vector_element(W, I, X), copied(V, W, I + 1, N);
+end.
+
+% IVTFILE.ESP:400 `:create(#sparse_array,SA,1)`.
+class sparse_array has
+nature expandable_array;
+end.
+
+% HLCJOINHSH.ESP:190 `:create(#extensible_hash_index,Hash,Size)`,
+% HLCPROJECT.ESP:151 with four more numbers (its limits and steps).
+class extensible_hash_index has
+nature hash_index;
+:create(Class, H, Size, _, _, _, _) :- :create(Class, H, Size);
+end.
+
+% channel_set: SVMSG.ESP:34-60 `:create(#channel_set,Set), :add(Set,
+% Channel)`, `:receive(Set,Message)`, `:try_to_get(Set,Message)`,
+% `:remove(Set,Channel)`.  INFERENCE: stream_set (Giho) over channels, as
+% the stand-in port_set.
+class channel_set has
+nature stream_set;
+instance
+:receive(Set, Message) :- :get(Set, Message);
+:try_to_get(Set, Message) :- melt(Set!streams, Ss), first_of(Ss, Message);
+:remove(Set, Channel) :- melt(Set!streams, Ss), without(Ss, Channel, Rs),
+        freeze(Rs, F), Set!streams := F;
+local
+first_of([S | _], M) :- :try_to_get(S, M), !;
+first_of([_ | Ss], M) :- first_of(Ss, M);
+without([], _, []);
+without([S | Ss], C, Ss) :- S == C, !;
+without([S | Ss], C, [S | Rs]) :- without(Ss, C, Rs);
+end.
+
+% The tap of an index (SVMSG.ESP:43 `:stick_tap(USIDX,TAP)`, :101-106
+% `:reset(TAP)`, `:get(TAP,HEAP)` till it fails).  INFERENCE: the contents
+% in turn, as the stand-in list_tap over a list (read again at each get/2,
+% so the elements themselves are given).
+class index_tap has
+:create(Class, T, Index) :- :new(Class, T), T!index := Index;
+instance
+attribute index := 0, next := 0;
+:reset(T) :- T!next := 0;
+:get(T, X) :- :get_contents(T!index, L), nth(L, T!next, Y), T!next := T!next + 1, X = Y;
+local
+nth([X | _], 0, X) :- !;
+nth([_ | L], N, X) :- N > 0, nth(L, N - 1, X);
+end.

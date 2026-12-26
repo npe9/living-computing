@@ -1,0 +1,38 @@
+% SCAFFOLDING: SIMPOS window classes Kappa-II names that no stand-in of
+% psi/standin/ gives.  Compiled by psi/kappa2.py into simpos for its own
+% runs only.  Selectors USAGE (the file cited), bodies OURS.
+
+% LVM.ESP:396-460, FMP: a message window without a scroll bar.
+% INFERENCE: standard_temporary_window's features.
+class essential_temporary_window has
+nature standard_temporary_window;
+instance
+:put_line(W, S) :- :write_line(W, S);
+end.
+
+% as_global_object: LVM.ESP:43-47 `:new(#as_global_object,User),
+% :owner_name(User,User_name), string_tail(User_name,9,Login_user),
+% equal_string(Login_user,"kappa")`: the login user's name after nine
+% characters.  INFERENCE: `NODE:NAME` with an ICOT node name of eight
+% (icpsi200, MOPKAPPA.ESP's first line).
+class as_global_object has
+instance
+:owner_name(_, Name) :- :user(#user, U), :local_name(U, N),
+        :append(#string, ["icpsi200:", N], Name);
+end.
+
+% str_machine_id: VOL1.ESP:119 `:me_psi(#str_machine_id),!, % Now PSI/UX`.
+% The machine here is a PSI-III under SIMPOS, so it fails (OURS).
+class str_machine_id has
+:me_psi(Class) :- fail;
+end.
+
+% font_13: the system's 13-dot font, named as a class where a font object
+% is taken (MOPMANAGER.ESP:130-143 `font(#font_13)`, `:draw_string(Window,
+% 10,10,Line1,#font_13)`).  Its glyphs are not held: the display's default
+% font (test_11, HELD) stands for it (OURS-SUBSTITUTE).
+class font_13 has
+attribute id := 0,
+        (width := W :- :default_font(#bitmap_display, _, W, _)),
+        (height := H :- :default_font(#bitmap_display, _, _, H));
+end.

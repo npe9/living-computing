@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Kappa-II (IFS No.12, ICOT 1992): the nested relational database
+management system, an ESP application for SIMPOS alone (docs/apps_plan.md
+§4), run on kl0 with the SIMPOS stand-ins.  OURS.
+
+    python3 -I psi/kappa2.py compile
+        the files the held CATALOG.COMs name, compiled by psi/espc.py into
+        the package `kappa`; what is taken from the held templates instead
+    python3 -I psi/kappa2.py run [--upto STAGE] [--png DIR]
+        the manual's session (kappa2.doc.ps), from SIMPOS's login
+
+psi/readme/kappa2.md has the route, the verdict and the labels.
+
+Third-party files: the archive (docs/nonlocal/ifs/kbms-clp/simpos/
+kappa2.tar.Z, IFS_MANIFEST.md) is read in memory only.
+"""
+import os
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
+
+PACKAGE = 'kappa'
+HOME = '>sys>user>kappa'                # INSTALL 2.1 (1) (HELD)
+SYS_KAPPA = '>sys>kappa'                # INSTALL 2.1 (1) (HELD)
+ESP = os.path.join(HERE, 'kappa2_esp')  # the Kappa-local stand-ins
+MAX_STEPS = int(os.environ.get('KAPPA2_STEPS', 2000000000))
+T0 = time.time()
+
+
+def say(text):
+    print('%6.0fs %s' % (time.time() - T0, text), file=sys.stderr, flush=True)
+
+
+_FILES = None
+
+
+def archive():
+    """{member: bytes} of kappa2.tar.Z, read in memory"""
+    global _FILES
+    if _FILES is None:
+        import held
+        _FILES = held.src_files('kappa2')
+    return _FILES
+
+
+def text(member):
+    import espc
+    return espc.esplex.decode(archive()[member])[0]
+
+
+# -------------------------------------------------------------- the catalogue
+
+# The archive has no utility/CATALOG1.COM nor CATALOG2.COM, which the top
+# CATALOG.COM runs before and after the kernel's: utility/tool/ holds two
+# files of those names, and each other utility directory its own CATALOG.COM.
+# INFERENCE: the tool ones are the first (LOADER) and, with the utilities'
+# own, the second.
+CATALOG2 = ['bck', 'dbc', 'dbi', 'fmp', 'ivt', 'luu', 'lvm', 'mdu', 'mop', 'rcopy', 'rep', 'tgt']
+
+
+def catalogue():
+    """-> (files in catalogue order, names the archive does not hold): what
+    kappa2/CATALOG.COM (INSTALL 2.1 (3)) names, through login.com's logical
+    names (HELD)"""
+    files = archive()
+    low = {k.lower(): k for k in files}
+
+    def plain(member):
+        return re.sub(r'%.*', '', text(member))
+    names = dict(re.findall(r'"([^"]+)"\s*:=\s*\[\s*"user:kappa>([^"]+)"', plain('kappa2/login.com')))
+    order, missing = [], []
+
+    def find(d, f):
+        p = 'kappa2/%s/%s' % (names[d].replace('>', '/'), f.replace('>', '/'))
+        # KAPPA_PURGE.ESP is held as KAPPA_PURGE.ES (a truncated name)
+        return low.get(p.lower()) or low.get(p.lower()[:-1])
+
+    def run(member):
+        for d, f in re.findall(r'"([^":]+):([^"]+)"', plain(member)):
+            if d == 'utility':
+                if f == 'CATALOG2.COM':
+                    for u in CATALOG2:
+                        run('kappa2/utility/%s/CATALOG.COM' % u)
+                run('kappa2/utility/tool/' + f)
+                continue
+            p = find(d, f)
+            if p is None:
+                missing.append('%s:%s' % (d, f))
+            elif p.upper().endswith('.COM'):
+                run(p)
+            elif p not in order:
+                order.append(p)
+    run('kappa2/CATALOG.COM')
+    return order, missing
+
+
+_COMPILED = None
+
+
+def compile_package():
+    """The package `kappa` -> (templates, report).  A class with an item
+    espc does not read or a predicate it refuses (slips in the held source)
+    is taken whole from the held package template file, kappa.ptf, ICOT's
+    own compiled code (HELD-COMPILED); report['held'] lists them with the
+    causes."""
+    global _COMPILED
+    if _COMPILED is None:
+        import espc
+        import librarian as LB
+        import plaintext
+        order, missing = catalogue()
+        by = dict(plaintext.parse_program('kappa2', {n: archive()[n] for n in archive()
+                                                     if n in order or n.lower().endswith('.inc')})[0])
+        defs, why = [], {}
+        for name in order:
+            for d in espc.class_defs(by.get(name, []), name):
+                bad = espc.source_refusals([d], name)
+                if bad:
+                    why.setdefault(d['name'], []).extend(bad[:1])
+                defs.append(d)
+        # a class catalogued again replaces the one before (INFERENCE; ten
+        # names; compile_classes keeps the first of a name)
+        last = {(d['kw'], d['name']): i for i, d in enumerate(defs)}
+        again = sorted({d['name'] for i, d in enumerate(defs) if last[d['kw'], d['name']] != i})
+        defs = [d for i, d in enumerate(defs) if last[d['kw'], d['name']] == i]
+        ts, failed = espc.compile_classes(defs, PACKAGE)
+        for t in ts:
+            why.setdefault(t.name, []).extend('%s: %s %s' % ('%s/%d' % k[:2], w, det)
+                                              for k, w, det in t.refusals if 'refused local' not in w)
+        for c, e in failed.items():
+            why.setdefault(c, []).append(str(e))
+        why = {c: w for c, w in why.items() if w}
+        held_lib = LB.Librarian()
+        held_lib.load_held(pkgs=[PACKAGE])
+        out, taken, lost = [], {}, {}
+        for t in ts:
+            if t.name not in why:
+                out.append(t)
+            elif t.id in held_lib.templates:
+                out.append(held_lib.templates[t.id])
+                taken[t.name] = why[t.name]
+            else:
+                out.append(t)
+                lost[t.name] = why[t.name]
+        _COMPILED = out, dict(files=order, missing=missing, held=taken, lost=lost, again=again)
+    return _COMPILED
+
+
+# ---------------------------------------------------------------- the machine
+
+def standins():
+    """the Kappa-local stand-ins (psi/kappa2_esp/*.esp), compiled into
+    simpos; a refusal is loud"""
+    import espc
+    out = []
+    for f in sorted(os.listdir(ESP)):
+        with open(os.path.join(ESP, f), encoding='utf-8') as h:
+            ts, failed = espc.compile_text(h.read(), 'simpos', path=f)
+        refused = [r for t in ts for r in t.refusals]
+        assert not failed and not refused, (f, failed, refused)
+        out += ts
+    return out
+
+
+def install(m):
+    """INSTALL 2.1 on machine M: the user kappa (manual 8.2: a super user),
+    the files, the classes"""
+    import kl0 as K
+    import mendels
+    import txtstrct
+    import kappa2_simpos
+    ts, _rep = compile_package()
+    if not hasattr(m, 'catalogue'):
+        m.catalogue = {}
+    for t in standins() + ts:
+        m.lib.add(t)
+        m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+    kappa2_simpos.install(m)
+    m.reset()
+    U = K.ClassRef('simpos##user')
+    for _ in m.solve_send(U, 'register', [K.Str('kappa'), K.Str('kappa'), K.Atom('super'), U]):
+        break
+    txtstrct.put_file(m, HOME, 'login.com', text('kappa2/login.com'))
+    for n in ('KP_ADDOPE.INC', 'KP_REMOPE.INC', 'ipl.com', 'start_up.kappa'):
+        txtstrct.put_file(m, SYS_KAPPA, n, text('kappa2/init/' + n))
+    mendels.install_fonts(m)
+
+
+# ---------------------------------------------------------------- the session
+
+def find_text(dev, label, nth=0, below=0):
+    """The place (x, y of its middle) where LABEL is drawn on the frame, in
+    any font loaded: its glyphs' dots looked for row by row (OURS).  NTH of
+    several, from the top; BELOW: only at y >= BELOW.  None if not drawn."""
+    import winfb
+    import espc
+    rows = [format(r, '0%db' % winfb.W) for r in dev.frame.rows]
+    found = set()
+    codes = [espc.jis_code(c) for c in label]
+    for font in dev.fonts or [winfb.test_11()]:
+        if any(c not in font.records for c in codes):
+            continue
+        for stride in range(6, 21):         # the window's cell, dots a character
+            f = winfb.Frame(font)
+            for i, c in enumerate(codes):
+                f.glyph(0, c, i * stride, 0, 0)
+            w = len(codes) * stride
+            pat = [format(r, '0%db' % winfb.W)[:w] for r in f.rows[:40]]
+            pat = [(i, p) for i, p in enumerate(pat) if '1' in p]
+            if not pat:
+                continue
+            i0, p0 = max(pat, key=lambda q: q[1].count('1'))
+            for y, row in enumerate(rows):
+                k = row.find(p0)
+                while k >= 0:
+                    if all(0 <= y + i - i0 < len(rows) and rows[y + i - i0][k:k + w] == p for i, p in pat):
+                        found.add((y - i0 + (pat[0][0] + pat[-1][0]) // 2, k + w // 2))
+                    k = row.find(p0, k + 1)
+    found = sorted(p for p in found if p[0] >= below)
+    return (found[nth][1], found[nth][0]) if len(found) > nth else None
+
+
+# A stage is (name, [step, ...]); a step is a tools/simpos_live.py script
+# line, ('text', LINE) typed, or ('pick', LABEL[, nth]): the left button
+# clicked where LABEL is drawn.  Every step but typing ends in a quiet.
+MENU = ['click r 640 560', 'click r 640 560', 'quiet']
+
+
+def typed(line):
+    return [('text', line), 'key enter', 'quiet']
+
+
+def from_menu(item):
+    return MENU + [('pick', item)]
+
+
+VOLUME = [                              # manual 8.4
+    ('volume', from_menu('VOLUME MANIPULATOR')),
+    ('volume_create', [('pick', 'CREATE VOLUME')]),
+    ('volume_dk0', [('pick', 'DK0')]),
+    ('volume_pages', [('pick', 'Start page')] + typed('0') + [('pick', 'Make pages')] + typed('20000')),
+    ('volume_do_it', [('pick', 'do_it')]),
+    ('volume_yes', typed('yes')),
+    ('volume_ok', ['key enter', 'quiet']),
+    ('volume_exit', [('pick', 'EXIT')]),
+]
+START = [                               # manual 3.2, with no volume yet: 3.3
+    ('mop', from_menu('MANIPULATOR')),
+]
+SESSION = START + VOLUME
+
+
+def script():
+    import tutorial
+    return list(tutorial.login_script('kappa', 'kappa')) + SESSION
+
+
+class NotDrawn(Exception):
+    pass
+
+
+def run(upto=None, stages=None, each=None):
+    """Run the session -> (session, stop, {stage: frame rows}).  EACH(sess,
+    name) is called at each stage's end."""
+    import simpos_live as SL
+    import tutorial
+    steps = []
+    for name, lines in stages or script():
+        steps += [(None, ln) for ln in lines] + [(name, None)]
+        if name == upto:
+            break
+    inp = SL.Input()
+    sess = SL.Session(SL.Screen(None), max_steps=MAX_STEPS, typed_login=True)
+    install(sess.m)
+    say('installed')
+    frames, state = {}, {'t': 0, 'pos': None}
+    todo = []
+
+    def next_batch():
+        while todo or steps:
+            while todo:
+                ev = todo.pop(0)
+                if ev[1] == 'Q':
+                    return inp.quiet(ev[0])
+                inp.take(ev)
+            if not steps:
+                break
+            name, ln = steps.pop(0)
+            if name:
+                frames[name] = list(sess.dev.frame.rows)
+                say('stage %s' % name)
+                if each:
+                    each(sess, name)
+                continue
+            lines = [ln]
+            if isinstance(ln, tuple) and ln[0] == 'pick':
+                at = find_text(sess.dev, *ln[1:])
+                if at is None:
+                    frames['not_drawn'] = list(sess.dev.frame.rows)
+                    raise NotDrawn('%r is not on the screen' % (ln[1],))
+                lines = ['click l %d %d' % at, 'quiet']
+            ev, state['t'], state['pos'] = tutorial.compile_lines(lines, state['t'], state['pos'])
+            todo.extend(ev)
+        return None
+    try:
+        stop = sess.run(next_batch)
+    except NotDrawn as e:
+        stop = str(e)
+    frames['end'] = list(sess.dev.frame.rows)
+    return sess, stop, frames
+
+
+def main(argv):
+    if argv and argv[0] == 'compile':
+        ts, rep = compile_package()
+        print('%d files, %d classes, %d from the held templates' % (len(rep['files']), len(ts), len(rep['held'])))
+        print('not in the archive:', rep['missing'])
+        print('defined twice:', rep['again'])
+        for k in ('held', 'lost'):
+            for c, w in rep[k].items():
+                print(k, c, '; '.join(w)[:200])
+        return 0
+    if argv and argv[0] == 'run':
+        import disc
+        import tutorial
+        upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
+        sess, stop, frames = run(upto)
+        print('stop:', stop)
+        for w in disc.where(sess)[:12]:
+            print('  at', w)
+        if '--png' in argv:
+            out = argv[argv.index('--png') + 1]
+            os.makedirs(out, exist_ok=True)
+            for i, name in enumerate(frames):
+                tutorial.png(frames[name], os.path.join(out, 'kappa2_%d_%s.png' % (i + 1, name)))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

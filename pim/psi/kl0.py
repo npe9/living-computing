@@ -556,6 +556,28 @@ class Template:
         return '<template %s>' % self.cid
 
 
+class StrAddr:
+    """The address of a string's descriptor word, value/2's answer for a
+    string (Kappa-II, 2026-12-26).  Its one held use reads the word with
+    word/3 and writes it back with set_word/3 with another element type
+    (TERMCODE.ESP:181-193, KP_BFMOM.ESP:202-237), so only those two take
+    it.  OURS form: the string itself"""
+    __slots__ = ('s',)
+
+    def __init__(self, s):
+        self.s = s
+
+    def __repr__(self):
+        return '<address of %r>' % (self.s,)
+
+
+# a string's descriptor word: the element type in bits 24-26, the length
+# below (KNOWN-PLAINTEXT, TERMCODE.ESP:189 16#"04000000" + Len for 16-bit,
+# KP_BFMOM.ESP:210 16#"05000000" for 32-bit; 03 for 8-bit INFERENCE, the
+# step below)
+STR_WORD = {8: 3, 16: 4, 32: 5}
+
+
 class Loc:
     """A location: one element cell of a vector (F6 eighth milestone,
     2026-12-11; utter's repair route).  PRINTED that the term exists: the
@@ -837,6 +859,11 @@ def build(code, x):
         return Atom(x[1])
     if k == 'str':
         return Str(x[1])
+    if k == 'str8':
+        # an 8-bit string constant (espc's ascii#"..", bytes#{..}; Kappa-II)
+        t = Str('', 8)
+        t.set_codes(x[1])
+        return t
     if k == 'classref':
         return ClassRef(code.lib.resolve(x[1], code.t.package)[1])
     if k == 'flt':
@@ -4268,6 +4295,9 @@ class Machine:
         if not VALUE_REFUSES and not isinstance(t, bool) and isinstance(t, (int, Atom)):
             self.x[b] = t if isinstance(t, int) else Atom.numbers[t.name]
             return self.nxt(code, off)
+        if not VALUE_REFUSES and isinstance(t, Str):
+            self.x[b] = StrAddr(t)      # Kappa-II: for word/3, set_word/3
+            return self.nxt(code, off)
         raise Refusal('built-in', 'value/2 of %r: the word\'s value part (an address) '
                       'is not modelled' % (t,))
 
@@ -4844,8 +4874,138 @@ class Machine:
                           self._int(self.x[c], 'write_pe_word'), self._int(self.x[r3], 'write_pe_word'))
         self.nxt(code, off, 2)
 
+    # Kappa-II (IFS No.12, 2026-12-26): built-ins its kernel runs, each
+    # row KNOWN-PLAINTEXT from kappa2's source against kappa.ptf
+    # (kl0_opcodes.tsv); what is INFERENCE or OURS is said there.
+    def retype_string(self, s, w):
+        """The string S re-read by a new descriptor word W: its storage
+        is the same bits (high half first, as substring/7)"""
+        size = {n: k for k, n in STR_WORD.items()}.get(w >> 24)
+        n = w & 0xffffff
+        if size is None or isinstance(s, SubStr):
+            raise Refusal('built-in', 'set_word(%x) on the descriptor of %r' % (w, s))
+        old, out = s.code_list(), []
+        if size == s.type:
+            out = old[:n]
+        elif size > s.type:
+            k = size // s.type
+            for i in range(0, len(old) - k + 1, k):
+                e = 0
+                for y in old[i:i + k]:
+                    e = e << s.type | y & ((1 << s.type) - 1)
+                out.append(e)
+        else:
+            k = s.type // size
+            for y in old:
+                out += [y >> size * j & ((1 << size) - 1) for j in range(k - 1, -1, -1)]
+        if len(out) != n:
+            raise Refusal('built-in', 'set_word: %d elements of %d bits from %d of %d' % (n, size, len(old), s.type))
+        s.type = size
+        s.set_codes(out)
+
+    def op_system_clock(self, code, off, a, b, c, v):
+        # blt 92 ^H, ^L.  OURS: a count that steps by 16 at each reading,
+        # so a run repeats (KP_TIMER.ESP:49 takes the count >> 4)
+        self.clock = getattr(self, 'clock', 0) + 16
+        self.x[a], self.x[b] = self.clock >> 32, self.clock & 0x7fffffff
+        self.nxt(code, off)
+
+    def op_subtract_extended(self, code, off, a, b, c, v):
+        # blt 4d A, B, ^H; next cell ^L << 24: A - B on unsigned words, H 1
+        # on a borrow else 0 (KP_TIMER.ESP:59-66: H == 0 takes L as it is)
+        lo, z, low = self.ext_cell(code, off, 'subtract_extended')
+        if z or low:
+            raise Refusal('operand', 'subtract_extended operand cell with low bytes set: unwitnessed')
+        d = self._word32(self.x[a], 'subtract_extended') - self._word32(self.x[b], 'subtract_extended')
+        h, d = int(d < 0), d & 0xffffffff
+        self.x[c], self.x[lo] = h, d - (1 << 32) if d >> 31 else d
+        self.nxt(code, off, 2)
+
+    def op_hash(self, code, off, a, b, c, v):
+        # blt 6b K, ^H: a value fixed by K's contents, not negative (the
+        # callers mask it, KP_MDMTBL.ESP:18).  OURS: not the PSI's function
+        if c:
+            raise Refusal('operand', 'hash third byte %02x: unwitnessed' % c)
+        t = deref(self.x[a])
+        if isinstance(t, bool) or not isinstance(t, (int, Atom, Str)):
+            raise Refusal('built-in', 'hash of %r: not modelled' % (t,))
+        if isinstance(t, int):
+            h = t & 0x7fffffff
+        else:
+            h = 0
+            for x in (_decode(t.name) if isinstance(t, Atom) else t.code_list()):
+                h = (h * 31 + x) & 0x7fffffff
+        self.x[b] = h
+        self.nxt(code, off)
+
+    def op_type(self, code, off, a, b, c, v):
+        # blt 11 X, ^T: the tag; the integer's 00 and the float's 0a are
+        # witnessed (CONVERTER.ESP:53, :64), the others refused
+        t = deref(self.x[a])
+        if isinstance(t, Flt):
+            self.x[b] = 0x0a
+        elif isinstance(t, int) and not isinstance(t, bool):
+            self.x[b] = 0
+        else:
+            raise Refusal('built-in', 'type of %r: its tag is not witnessed' % (t,))
+        self.nxt(code, off)
+
+    def op_move_string_elements(self, code, off, a, b, c, v):
+        # blt 57 S, P, N; next cell D << 24: S's N elements from P moved to
+        # P + D of the same string, as if through a copy
+        r, z, low = self.ext_cell(code, off, 'move_string_elements')
+        if z or low:
+            raise Refusal('operand', 'move_string_elements operand cell with low bytes set: unwitnessed')
+        s = self._str(self.x[a], 'move_string_elements')
+        p, n, d = (self._int(self.x[k], 'move_string_elements') for k in (b, c, r))
+        cl = s.code_list()
+        if min(p, n, p + d) < 0 or max(p, p + d) + n > len(cl):
+            raise Refusal('built-in', 'move_string_elements %d+%d by %d in %d' % (p, n, d, len(cl)))
+        s.set_slice(p + d, list(cl[p:p + n]))
+        self.nxt(code, off, 2)
+
+    def op_and_string_elements(self, code, off, a, b, c, v):
+        # blt 58 S, P, N; next cell T << 24 | Q << 16: elements P.. of S
+        # and-ed with T's from Q; past T's end 0 (every held use has T "",
+        # to clear)
+        t, q, low = self.ext_cell(code, off, 'and_string_elements')
+        if low:
+            raise Refusal('operand', 'and_string_elements operand cell with low bytes set: unwitnessed')
+        s, u = self._str(self.x[a], 'and_string_elements'), self._str(self.x[t], 'and_string_elements')
+        p, n, i = (self._int(self.x[k], 'and_string_elements') for k in (b, c, q))
+        cl, ul = s.code_list(), u.code_list()
+        if min(p, n, i) < 0 or p + n > len(cl):
+            raise Refusal('built-in', 'and_string_elements %d+%d of %d' % (p, n, len(cl)))
+        s.set_slice(p, [cl[p + k] & (ul[i + k] if i + k < len(ul) else 0) for k in range(n)])
+        self.nxt(code, off, 2)
+
+    def op_complement_string(self, code, off, a, b, c, v):
+        # blt 5b S, P, N: elements P..P+N-1 of S complemented in its type
+        s = self._str(self.x[a], 'complement_string')
+        p, n = self._int(self.x[b], 'complement_string'), self._int(self.x[c], 'complement_string')
+        cl, mask = s.code_list(), (1 << s.type) - 1
+        if min(p, n) < 0 or p + n > len(cl):
+            raise Refusal('built-in', 'complement_string %d+%d of %d' % (p, n, len(cl)))
+        s.set_slice(p, [~x & mask for x in cl[p:p + n]])
+        self.nxt(code, off)
+
+    def op_put_console(self, code, off, a, b, c, v):
+        # blt 7d C, blt 7f S: the CSP's console (OURS: kept in console_out)
+        if not hasattr(self, 'console_out'):
+            self.console_out = []
+        t = deref(self.x[a])
+        self.console_out += t.codes() if isinstance(t, Str) else [self._int(t, 'put_console')]
+        self.nxt(code, off)
+
+    op_display_console = op_put_console
+
     def op_physical_word(self, code, off, a, b, c, v):
         # blt 72 A, ^T, ^V: physical word A, tag to A_T, value to A_V
+        # (Kappa-II: word/3 on a string's descriptor, StrAddr)
+        t = deref(self.x[a])
+        if isinstance(t, StrAddr):
+            self.x[b], self.x[c] = 0x03, STR_WORD[t.s.type] << 24 | len(t.s.code_list())
+            return self.nxt(code, off)
         csp = self._csp(code, off, '72')
         t, val = csp.read_physical(self._int(self.x[a], 'physical_word'))
         self.x[b], self.x[c] = t, val
@@ -4853,6 +5013,18 @@ class Machine:
 
     def op_set_physical_word(self, code, off, a, b, c, v):
         # blt 73 A, T, V: physical word A := (T, V)
+        # (Kappa-II: set_word/3 on a string's descriptor or a location)
+        t = deref(self.x[a])
+        if isinstance(t, StrAddr):
+            self.retype_string(t.s, self._int(self.x[c], 'set_word'))
+            return self.nxt(code, off)
+        if isinstance(t, Loc):
+            tag, x = self._int(self.x[b], 'set_word'), deref(self.x[c])
+            bits = x.bits if isinstance(x, Flt) else self._word32(x, 'set_word')
+            if tag not in (0x00, 0x0a):
+                raise Refusal('built-in', 'set_word with tag %x: only integer and float are witnessed' % tag)
+            t.vec.args[t.index] = Flt(bits) if tag else bits - (1 << 32) if bits >> 31 else bits
+            return self.nxt(code, off)
         csp = self._csp(code, off, '73')
         csp.write_physical(self._int(self.x[a], 'set_physical_word'), self._int(self.x[b], 'set_physical_word'),
                            self._int(self.x[c], 'set_physical_word'))

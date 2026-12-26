@@ -1,0 +1,83 @@
+% SCAFFOLDING: as ext_windows.esp, for classes that are not windows.
+
+class x_as_class_with_lock has
+% MOPMANAGER.ESP:47-53 `:locked(#kappaMOP_window_manager,Useing_process),!,
+% :activate_window(...), :resume(Useing_process,dummy), fail`: the process
+% that holds the lock.  Not kept by the stand-in's count: left unbound, so
+% resuming it is loud (OURS).
+:locked(C, _) :- :locked(C);
+end.
+
+class x_channel has
+instance
+% SVMSG.ESP `:send(Channel,Message_object)`, ITR `:receive(Channel,Message)`:
+% the forms without a sender.  INFERENCE: put and get.
+:send(C, M) :- :put(C, M);
+:receive(C, M) :- :get(C, M);
+end.
+
+class x_hash_index has
+instance
+:stick_tap(I, T) :- :create(#index_tap, T, I);
+end.
+
+class x_list_index has
+instance
+:stick_tap(I, T) :- :create(#index_tap, T, I);
+end.
+
+class x_standard_io_buffer has
+instance
+% SVCML.ESP:55-56 `:set_max_length(IO_BUFF,-1), :set_max_depth(IO_BUFF,-1)`:
+% no limit on a list's elements or a term's depth written (INFERENCE); the
+% stand-in writes whole terms, so nothing to do (another limit is loud).
+:set_max_length(_, -1);
+:set_max_depth(_, -1);
+end.
+
+% sorted_sequence with the order a method of the element pool: SVCMTSQ.ESP
+% defines `:bigger(POOL,BIG,LESS)` over the nature's; SVCMD.ESP sends add,
+% get_first, remove, put_contents, get_contents.  INFERENCE: ascending, an
+% equal one after those before it; numbers by default, as the stand-in.
+class x_sorted_sequence has
+instance
+:bigger(_, X, Y) :- number(X), number(Y), X >= Y;
+:add(Seq, X) :- melt(Seq!elements, L), placed(Seq, L, X, R), kept(R, F), Seq!elements := F;
+:get_first(Seq, X) :- melt(Seq!elements, [Y | _]), X = Y;
+:remove_first(Seq, X) :- melt(Seq!elements, [Y | L]), kept(L, F), Seq!elements := F, X = Y;
+:remove(Seq, X) :- melt(Seq!elements, L), without(L, X, R), !, kept(R, F), Seq!elements := F;
+:put_contents(Seq, L) :- kept(L, F), Seq!elements := F;
+:empty(Seq) :- Seq!elements == [];
+local
+kept([], []) :- !;
+kept(L, F) :- freeze(L, F);
+placed(_, [], X, [X]);
+placed(Seq, [Y | L], X, [Y | R]) :- :bigger(Seq, X, Y), !, placed(Seq, L, X, R);
+placed(_, L, X, [X | L]);
+without([Y | L], X, L) :- Y == X, !;
+without([Y | L], X, [Y | R]) :- without(L, X, R);
+end.
+
+class x_user has
+instance
+% ITRUTL.ESP:239 `:node(User,Node)`: the user's node.  INFERENCE: this one.
+:node(_, Node) :- :get_my_node(#network_node_name, Node);
+end.
+
+class x_network_node_name has
+% RITRUTL.ESP:28-29's comments: "icpsi349" ==> remote_node, "icpsi208"
+% (its own) ==> local_node.  LABEL: INFERENCE
+:node_type(Class, Name, Type) :- equal_string(Name, Class!my_node), !, Type = local_node;
+:node_type(Class, _, remote_node);
+end.
+
+class x_alarm_watch has
+instance
+% SVTIMER.ESP's loop waits on one watch again and again (every 10 seconds:
+% the kernel's check for time limits).  No time passes here while SIMPOS
+% waits for the user, so the first wait on a watch is over at once, as the
+% stand-in's, and a second one on it does not end (OURS; the time limits,
+% SVUSR.ESP check_user and SVTRS.ESP check_transaction, run once).
+:wait(W) :- W!from == 0, !, W!from := waited;
+:wait(_) :- :create(#stream, S), :get(S, _);
+end.

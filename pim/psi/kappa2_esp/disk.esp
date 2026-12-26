@@ -1,0 +1,74 @@
+% SCAFFOLDING: the SIMPOS disk classes Kappa-II drives, disk_unit,
+% disk_io_message and disk_io_request.  Not held.  Compiled by
+% psi/kappa2.py into simpos for its own runs only.
+% Each selector is USAGE (kappa2 kernel/flm/VOL1.ESP, FILEM1.ESP,
+% utility/lvm/LVM.ESP); the bodies are OURS.  A page is 4,096 bytes, 2,048
+% 16-bit elements (manual 7; VOL2.ESP @page).
+
+% disk_unit: a logical volume of the PSI's disks.  The free area is one
+% extensional 300 M byte disk (manual 2.1: 307 M bytes of Kappa volumes
+% there): 76,800 pages (OURS: the start 0).
+class disk_unit has
+attribute units := [], disk_pages := 76800;
+% :get(#disk_unit, ^Unit, Name) fails when there is no such volume
+% (FILEM1.ESP:367-373, volume_not_found).  LABEL: INFERENCE
+:get(Class, Unit, Name) :- melt(Class!units, Us), named(Us, Name, U), !, Unit = U;
+% :create(#disk_unit, ^Unit, Name, Start, Pages) -- LVM.ESP do_set_do/3
+% ("Set volume failed !" when it fails).  LABEL: INFERENCE
+:create(Class, Unit, Name, Start, Pages) :-
+        Pages > 0, Start >= 0, Start + Pages =< Class!disk_pages,
+        melt(Class!units, Us), no_name(Us, Name), clear(Us, Start, Start + Pages),
+        :new(Class, Unit),
+        Unit!name := Name, Unit!start := Start, Unit!pages := Pages,
+        placed(Us, Unit, New), freeze(New, F), Class!units := F;
+% :get_free_map_with_unit(#disk_unit, ^Lists) -- LVM.ESP set_extent_list/3:
+% a list a physical disk of {Start, End}.  LABEL: INFERENCE
+:get_free_map_with_unit(Class, [Free]) :-
+        melt(Class!units, Us), free(Us, 0, Class!disk_pages, Free);
+instance
+attribute name := 0, start := 0, pages := 0;
+:get_pages(U, U!pages);
+:name(U, U!name);
+% :execute(Unit, Message) -- VOL1.ESP request3/6: runs the message's
+% request; done when it returns (OURS: no interrupt).  LABEL: INFERENCE
+:execute(U, Message) :- :get_request(Message, R),
+        :transfer(U, R!command, R!buffer, R!page, Error), set_error(R, Error);
+local
+set_error(R, normal) :- !, R!error := normal, R!detail := normal;
+set_error(R, E) :- R!error := hard_error, R!detail := E;
+named([U | _], Name, U) :- equal_string(U!name, Name), !;
+named([_ | Us], Name, U) :- named(Us, Name, U);
+no_name(Us, Name) :- named(Us, Name, _), !, fail;
+no_name(_, _);
+clear([], _, _);
+clear([U | Us], S, E) :- S1 = U!start, E1 = S1 + U!pages, apart(S, E, S1, E1), !, clear(Us, S, E);
+apart(_, E, S1, _) :- E =< S1, !;
+apart(S, _, _, E1) :- E1 =< S;
+placed([], U, [U]);
+placed([V | Vs], U, [U, V | Vs]) :- U!start < V!start, !;
+placed([V | Vs], U, [V | Ws]) :- placed(Vs, U, Ws);
+free([], S, E, []) :- S >= E, !;
+free([], S, E, [{S, L}]) :- L = E - 1;
+free([U | Us], S, E, F) :- U!start =< S, !, S1 = U!start + U!pages, free(Us, S1, E, F);
+free([U | Us], S, E, [{S, L} | F]) :- L = U!start - 1, S1 = U!start + U!pages, free(Us, S1, E, F);
+end.
+
+class disk_io_message has
+:create(Class, M) :- :new(Class, M);
+:take(Class, M) :- :new(Class, M);
+instance
+attribute request := 0, sender := 0;
+:initialize(M) :- M!request := 0;
+:set_request(M, R) :- M!request := R;
+:get_request(M, M!request);
+:set_sender(M, C) :- M!sender := C;
+end.
+
+class disk_io_request has
+:take(Class, R, Command) :- :new(Class, R), R!command := Command;
+:take(Class, R, Command, Buffer, Unit, Page, _) :- :new(Class, R),
+        R!command := Command, R!buffer := Buffer, R!page := Page;
+instance
+attribute command := 0, buffer := 0, page := 0, error := normal, detail := normal;
+:get_status(R, R!error, R!detail, 0);
+end.
