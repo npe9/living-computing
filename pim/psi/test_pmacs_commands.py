@@ -204,6 +204,13 @@ class PmacsCommands(TP.PmacsFeatures):
         self.assertEqual((t, self.buffer_name()), ('other text', 'other'))
         t = self.after(*self.mx('switch_to_buffer', 'fresh') + ['abc'])[0]
         self.assertEqual((t, self.buffer_name()), ('abc', 'fresh'))
+        # C-x b: the name asked for, the next buffer its default
+        t, _, _, e = self.after(C_X, 'b')
+        self.assertRegex(e, r'^Switch to buffer\(\w+\):$')
+        self.assertEqual(self.after(C_X, 'b', 'other', RET)[0], 'other text')
+        d = e[len('Switch to buffer('):-2]
+        self.after(C_X, 'b', RET)
+        self.assertEqual(self.buffer_name(), d)
         # the one shown killed: another shown, and its name is free
         self.after(C_X, 'k', RET)
         self.assertNotEqual(self.buffer_name(), 'feat')

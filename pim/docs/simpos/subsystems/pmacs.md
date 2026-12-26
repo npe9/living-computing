@@ -843,7 +843,7 @@ Emacs's or OURS.
 | ESP terms (`next_term/`, HELD) | ESC C-h `mark_term/`; ESC C-a `beginning_of_term/`; ESC C-e `end_of_term/` |
 | brackets (IPSJ §2) | ESC C-k `kill_sexp/`; M-x `backward_kill_sexp/`; ESC C-t `transpose_sexps/`; ESC C-u `backward_up_list/`; ESC C-d `down_list/` |
 | search (CIL editor.tex:104) | ESC % `query_replace/`; M-x `replace_string/` |
-| buffers by name (IPSJ §3) | M-x `switch_to_buffer/`; C-x k `kill_buffer/`; M-x `insert_buffer/`, `rename_buffer/`, `revert_buffer/`; ESC ~ `not_modified/` |
+| buffers by name (IPSJ §3) | C-x b and M-x `switch_to_buffer/` (`Switch to buffer(<next>):`; owner decision 2026-12-26: until then C-x b went to the next one unasked); C-x k `kill_buffer/`; M-x `insert_buffer/`, `rename_buffer/`, `revert_buffer/`; ESC ~ `not_modified/` |
 | files (CIL editor.tex:119) | C-x i `insert_file/`; C-x C-r `find_file_read_only/`; M-x `write_region/`, `print_buffer/` (to the spooler, IPSJ 114017) |
 | two windows, the page (CIL editor.tex:98, KWIC) | C-x 0 `delete_window/`; ESC C-v `scroll_other_window/`; ESC r `move_to_window_line/` |
 | told in the echo line | C-x = `what_cursor_position/`; M-x `what_line/`, `describe_key/`; ESC = `count_lines_region/` |
@@ -853,8 +853,6 @@ The keys are bound in the class's own `command/`, `control_x/` and
 `escape/` clauses, which come after standard_editor's.
 
 Differences from Emacs, all OURS:
-- C-x b still goes to the next buffer (window M10); a buffer is chosen by
-  name with M-x switch_to_buffer.
 - ESC \ is the kana-kanji conversion (§9.2 row J), so
   delete_horizontal_space has no key.
 - C-q puts in only a code that has a glyph, or a newline. A control code

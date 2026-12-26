@@ -2641,6 +2641,7 @@ class Standins(unittest.TestCase):
         'simpos##as_pmacs_commands',                                        # Pmacs's further commands (2026-12-26)
         'simpos##spooler_manipulator', 'simpos##printer_spooler', 'simpos##as_spooler',
         'simpos##virtual_printer',                                          # the printer's spooler (2026-12-26)
+        'simpos##pattern_editor',                                           # the font editor by its later name (2026-12-26)
         'simpos##librarian_menus',                                          # the Librarian's 5.0 menus (2026-12-26)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
@@ -3865,7 +3866,7 @@ end.''', 'simpos')
         # 322 / 389
         # Pmacs's further commands (pmacs.md §9.7, 2026-12-26): +55 rows,
         # all pimos_window_editor's inherited methods, no old row changed
-        self.assertEqual((len(rows), out), (1746, {'success': 975, 'failure': 350, 'refused': 403,
+        self.assertEqual((len(rows), out), (1746, {'success': 975, 'failure': 351, 'refused': 402,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3928,7 +3929,7 @@ end.''', 'simpos')
         # KL1 development (2026-12-14): 45, pimos_window_editor
         # reshape_by_mouse/3 (waiting for the user's sweep, above)
         # 46 since CIL's get1/2 (2026-12-16, pimos_window: the key read)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 60)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 59)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))
@@ -6572,8 +6573,10 @@ end.
         # until 2026-12-10, when the shell was made, psi/readme/
         # simpos_shell.md, then `spooler` until 2026-12-26, when the spooler
         # manipulator was made: now `pattern editor` (pattern_editor), the
-        # last row, whose class is not loaded)
-        m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626)])
+        # last row, its class hidden for the test)
+        import simpos_tools
+        with simpos_tools.class_not_loaded('pattern_editor'):
+            m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626)])
         self.assertEqual((stop.cause, stop.detail),
                          ('simpos', 'library get_class_object/3: simpos##pattern_editor is not loaded'))
         self.assertEqual(closed.rows, before.rows)
@@ -9530,7 +9533,7 @@ end."""),
         # my_mode_changer, not loaded: an empty class here).
         # Injections, OBSERVED: the table after test_win_m10_keys (P1).
         k = self.m10_key
-        m, fr, stop = self.pmacs_run('select', [k(self.C_X)] + self.m10_keys('b'))
+        m, fr, stop = self.pmacs_run('select', [k(self.C_X)] + self.m10_keys('b') + [k(13)])
         w = self.m10_window(m)
         E = K.deref(m.get_slot(w, 'editor'))
         self.assertEqual(E.cid, 'simpos##my_buffer_selecter')

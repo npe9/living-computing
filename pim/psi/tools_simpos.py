@@ -130,6 +130,9 @@ LABELS = {
         'meaning UNKNOWN); body OURS)',
     # the file manipulator (psi/standin/file_manipulator.esp; its head
     # gives the sources)
+    ('simpos##pattern_editor', 'class', 'load_editor', 1):
+        'OURS (selector and body: the reconstructed font editor, psi/font_editor.py, put on the machine the first '
+        'time, as :load_held(#librarian) does the held Librarian)',
     ('simpos##file_manipulator', 'class', 'home', 2):
         'OURS (selector and body: the directory the manipulator lists first, the user\'s home '
         '>sys>user>pmpsi, psi/simpos_fs.py ME)',
@@ -648,6 +651,15 @@ def install(models, K):
         rx = re.compile('.*?'.join(re.escape(p) for p in pat.split('*')))
         lines = ['%d : %s' % (i, ln) for i, ln in enumerate(FS.text_of(codes).split('\n'), 1) if rx.search(ln)]
         return m.proceed() if m.unify(m.x[2], string_list(m, lines)) and m.unify(m.x[3], len(lines)) else m.fail()
+
+    def load_editor(m):
+        """:load_editor(#pattern_editor) -- LABELS"""
+        if getattr(m, 'font_editor', None) is None:
+            import font_editor
+            made_dir(m, font_editor.FONT_DIR)       # (made here without running the machine)
+            font_editor.install_program(m)
+        return m.proceed()
+    new[('simpos##pattern_editor', 'class', 'load_editor', 1)] = load_editor
 
     F = 'simpos##file_manipulator'
     new[(F, 'class', 'found_lines', 5)] = found_lines

@@ -613,6 +613,19 @@ class Instance:
         return '<%s>' % self.cid
 
 
+# The parts of a combined method (TM-388 §3.4) whose cut drops the
+# alternatives of the whole method (owner decision 2026-12-26).  PRINTED for
+# an after-demon: TM-388 p.43 (2), PDF p.55, "If a principal predicate has
+# alternatives (i.e., multiple solutions), they may be limited to one of them
+# by an after-demon predicate"; ESPtex program-e.tex:6317-6339, Example 4,
+# `after :q(_,_) :- !;` leaves :q(#ex4,X) no alternative.  Until then such a
+# cut was the demon's own.  'primary' is not in it: TM-388 p.43 combines
+# whole predicates, `(p1;p2;p3;fail)`, so a cut in p1 is p1's; tried
+# (2026-12-26), it lost the held CSP's `start(0)` (test_csp_after_start) and
+# moved test_cal_esp's trees.  () restores the behaviour before.
+METHOD_CUT = ('after',)
+
+
 class Barrier:
     """The cut barrier a predicate finds in register A_arity on entry
     (kappa##kappaDBC_interface pic/1: `20 01 00` saves A1, `dd 01 01`
@@ -1534,7 +1547,7 @@ class Machine:
         n = m.selector[1] if m else 2
         ops = [('save', n)]
         for cid, p in before:
-            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset)]
+            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset, 'before')]
         if not primaries:
             ops.append(('fail',))
         heads, jumps = [], []
@@ -1544,7 +1557,7 @@ class Machine:
                 ops.append(('try', None) if k == 0 else (('retry', None) if k + 1 < len(primaries) else ('trust',)))
             ops.append(('restore', n))
             ops.append(('new', co.id) if cid == 'class' else ('refuse', p) if cid == 'refused'
-                       else ('call', cid, p.offset))
+                       else ('call', cid, p.offset, 'primary'))
             jumps.append(len(ops))
             ops.append(('jump', None))
         for k in range(len(primaries) - 1):
@@ -1552,7 +1565,7 @@ class Machine:
         for j in jumps:
             ops[j] = ('jump', len(ops))
         for cid, p in after:
-            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset)]
+            ops += [('restore', n), ('refuse', p) if cid == 'refused' else ('call', cid, p.offset, 'after')]
         ops.append(('return',))
         self.pc = (Syn('%s:%s/%d' % (co.id, m.selector[0] if m else 'new', n), ops), 0)
 
@@ -1630,6 +1643,11 @@ class Machine:
             self.cont = (code, off + 1, self.env, self.b0)
             c = self.code(op[1])
             self.enter_pred(c.preds[op[2]])
+            if len(op) > 3 and op[3] in METHOD_CUT:
+                # the cut of a part of a combined method reaches the whole
+                # method (METHOD_CUT)
+                self.b0 = Level(self.env.b0, self.b0.up)
+                self.x[c.preds[op[2]].arity] = Barrier(self.b0)
             self.pc = (c, op[2])
             return
         if k == 'new':

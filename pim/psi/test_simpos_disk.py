@@ -253,7 +253,7 @@ class Sources(unittest.TestCase):
         # 225 since master's kana_kanji_keyboard.esp (2026-12-14), 226
         # since the whiteboard stand-in (2026-12-15); each new one exact
         # 227 and 226 since with_character.esp (2026-12-18, pmeter)
-        self.assertEqual((len(same), sum(same)), (233, 232))      # 227, 226 before the six stand-ins of 2026-12-26
+        self.assertEqual((len(same), sum(same)), (234, 233))      # 227, 226 before the seven stand-ins of 2026-12-26
 
 
 class Loop(unittest.TestCase):
@@ -353,7 +353,9 @@ class TakeBack(unittest.TestCase):
         root = fresh_disk()
         with Attached(root) as dsk:
             v = FakeViewer(groups)
-            self.assertEqual(L.sessions(v, [], []), 2)
+            import simpos_tools
+            with simpos_tools.class_not_loaded('pattern_editor'):
+                self.assertEqual(L.sessions(v, [], []), 2)
             home = os.path.join(root, 'sys', 'user', 'pmpsi')
             self.assertEqual([os.path.relpath(p, home) for p in dsk.written], ['keep.txt.1', 'keep.txt.2'])
             self.assertEqual(sorted(f for f in os.listdir(home) if f.startswith('keep')),

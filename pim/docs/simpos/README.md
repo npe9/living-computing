@@ -673,7 +673,7 @@ read from the page images.
 |---|---|---|---|---|
 | PMACS | about 30 commands with their keys: moves, region, kill and yank, two windows, incremental search, files, exit | CIL manual `editor.tex:62-125` | all | all |
 | PMACS | "over 100 commands": by character, word, line and page, comments, case, paren matching, narrowing, auto-save; the list is not printed | IPSJ 114007 §2 | 78 bound commands | 110 bound commands (`subsystems/pmacs.md` §9.7, INFERENCE) |
-| PMACS | a buffer reached by its name | IPSJ 114007 §3; man15 p75 | from programs only | also `M-x switch_to_buffer`, C-x k |
+| PMACS | a buffer reached by its name | IPSJ 114007 §3; man15 p75 | from programs only | also C-x b, C-x k |
 | PMACS | the EDITOR MENU's 8 items; M-x set_size, set_package, catalogue_and_save; kana-kanji conversion | IPSJ 36239 p5-6; chal INSTALL:5-11 | all, but PF1, PF2, PF5, PF6 beep (what they do is not printed) | the same |
 | Librarian | the 12 commands of 1.5x: Check, Catalogue, Compile, Uncompile, Save, Load, Delete, Print, Info, Classes, Predicates, Execute | TM-143 p3 | all | all |
 | Librarian | the 5.0 menu from an initialization file (`menu_list`), with submenus: Set up, Save state, Check menu item, Abolish, Forget, Delete resource | IPSJ 118681 p1-2 Figs. 1-2 | none | all (`../../psi/readme/simpos_tools.md` §2b) |
@@ -695,4 +695,4 @@ read from the page images.
 | file manipulator | copy to fdd | IPSJ 36239 p7 | `not stood in` | none: no floppy is modelled |
 | file manipulator | `top menu`: listing, world, mount / dismount / initialize / copy volume, sync, MT utility, ipl maintenance | simpos.wmv@56-59 | none | none: what they do is not shown |
 | spooler manipulator | Direct, Spool, Test, Manipulate, Cancel, EXIT; the `Listing` of jobs; delete, output parameters, order | IPSJ 36239 p7; IPSJ 114017 (4D-12) p1-2 | none | all (`../../psi/readme/simpos_tools.md` §1a); no remote printing |
-| pattern editor | named only, as a system-menu item | gog-esp `login.com:9-17` | none | none: what it edited is not held (owner question) |
+| pattern editor | named only, as a system-menu item | gog-esp `login.com:9-17` | none | runs the font editor, taken as the same program renamed (owner decision 2026-12-26, INFERENCE) |

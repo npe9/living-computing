@@ -269,15 +269,10 @@ after:push_to_yank(_, _, _);
         replaced(E, B, P, Old, New, ask, 0, N), said_replaced(E, N);
 
 % BUFFERS AND FILES
-% :switch_to_buffer(Editor) -- M-x: the buffer whose name is typed, made
-% when there is none (as select_buffer/2, man15 PDF p75).  Emacs's key C-x b
-% goes to the next buffer here (standard_editor).
-% INTERPOLATED (selector OURS, body RECONSTRUCTED-FROM-MANUAL that a
-% buffer is reached by its name, IPSJ 114007 §3, man15 PDF p75; the
-% prompt INFERENCE): pmacs.md §9.7.
-:switch_to_buffer(E) :-
-        :read_with_prompt(E!window, ["Switch to buffer:"], A), not_empty(A),
-        named_buffer(E, A, B), :select_buffer(E, B);
+% :switch_to_buffer(Editor) -- M-x: C-x b's command by Emacs's name.
+% INTERPOLATED (selector OURS, body standard_editor's select_buffer/1):
+% pmacs.md §9.7.
+:switch_to_buffer(E) :- :select_buffer(E);
 % :insert_buffer(Editor) -- M-x: the text of the buffer named put in at
 % the point, the mark after it.
 % INTERPOLATED (selector OURS, body INFERENCE): pmacs.md §9.7.
@@ -684,9 +679,6 @@ folded(C, C);
 
 % buffers
 pooled(E, Name, B) :- :buffer_pool(E, H), :get_buffer_instance_in(#editor_text_buffer, H, Name, B);
-
-named_buffer(E, Name, B) :- pooled(E, Name, B), !;
-named_buffer(E, Name, B) :- :buffer_pool(E, H), :create_in(#editor_text_buffer, H, B, Name, 0);
 
 unnamed(E, Name) :- pooled(E, Name, _), !, fail;
 unnamed(_, _);
