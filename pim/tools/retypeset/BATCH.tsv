@@ -22,5 +22,5 @@ priority	doc	source	pages	kind	planned_tool	est_hours	status
 14	TM-1213	lit/trtm/tm1213.pdf	2	Japanese convention-paper page, two columns (classified 2026-12-26)	jlatex209, every line placed	(0.13 h/page measured)	checked
 15	TM-0798	lit/trtm/tm0798.pdf	2	Japanese convention-paper page, two columns (classified 2026-12-26)	jlatex209, every line placed	(0.13 h/page measured)	checked
 16	TM-0918	lit/trtm/tm0918.pdf	2	Japanese convention-paper page, two columns (classified 2026-12-26)	jlatex209, every line placed	(0.13 h/page measured)	checked
-17	TM-0859	lit/trtm/tm0859.pdf	9	Japanese (PSI-II memory architecture)	ptex	5.5	not started
+17	TM-0859	lit/trtm/tm0859.pdf	9	jLaTeX original, article 11pt two-column (classified 2026-12-26)	jlatex209, running source, natural breaks + %FORCED	(0.12 h/page measured)	checked
 # total remaining: 14 documents, 93 pages, about 49 agent hours at the rates above

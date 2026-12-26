@@ -150,3 +150,11 @@ Retypeset batch progress (newest last). Outputs disk-only in pim/docs/nonlocal/r
             faults 5/5 caught (kana: wpcheck, bandcheck, textcheck, glyphcheck; digit: textcheck, glyphcheck; table number and
             label swap: figcheck; reversed arrow: arrowcheck). Standing: 17 arrowcheck NOHEAD on short double-headed arrows,
             3 wpcheck lines (2 are scan specks). Output sha256 73c4251c369bafa3..., in icot-retypeset tm1074/.
+2026-12-26  TM-0859 checked (9 pp), cloud session on Linux. 1.1 h wall clock (04:17-05:20 UTC) = 0.12 h/page, no helper agents.
+            A jLaTeX original (article 11pt two-column, CM): running LaTeX 2.09 source on jlatex209, not placed lines. 357/357
+            checked line starts and all column ends as printed; about 3/4 are TeX's own, 81 line and 12 column breaks %FORCED.
+            8 figures redrawn (picture, epic/eepic), no scan crops, no tables, no listings; 17 arrowheads reviewed.
+            OFFSET gate: all 9 pages under 2 pt. bandcheck 407/415 lines in tolerance, 8 standing; textcheck baseline (tesseract
+            reads 6832 of 9284 scan characters the same on both sides, the rest read by eye); figcheck baseline 253 flags.
+            Planted faults 5/5 caught (kana: bandcheck, textcheck; digit: textcheck; chart number, label swap: figcheck;
+            reversed arrow: figcheck only, arrowcheck passes it). Outputs in icot-retypeset tm0859/.
