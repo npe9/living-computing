@@ -29,6 +29,11 @@
 // compare and a 4 K-word data array: the CU side of such a path is a
 // lower bound (f5_timing.md "The CU").  Nothing here is run.  Lines marked SPORT exist only for commits whose PimCU has the R / S
 // port (F5 pipeline second step on); kl1_fit_src.py drops them otherwise.
+// Lines marked HARVARD exist only for commits whose mkPimCU serves the I
+// port beside the D-cache (the CU's Harvard step, f5_cu.md "Harvard"):
+// the I port then reads its own copy of the test memory (mI, written by
+// every D write), so srvI fires in the same cycle as srvD or srvS; lines
+// marked ONEPORT exist only for the others (kl1_fit_src.py).
 package PimKl1FitParts;
 
 import RegFile::*;
@@ -60,6 +65,8 @@ typedef enum { FI, FD, FS } FitPort deriving (Bits, Eq);
 
 module mkFitCu(PimCU);
   RegFile#(Bit#(FitMemBits), PV) m <- mkRegFileFull;
+  RegFile#(Bit#(FitMemBits), PV) mI <- mkRegFileFull;   // HARVARD
+  Reg#(Bit#(64)) servedI <- mkReg(0);                    // HARVARD
   FIFOF#(MemReq) qI <- FITREQQ;
   FIFOF#(MemReq) qD <- FITREQQ;
   FIFOF#(MemReq) qS <- FITREQQ;           // SPORT
@@ -72,7 +79,10 @@ module mkFitCu(PimCU);
     action
       let x = q.first; q.deq;
       if (x.op == MRead) r.enq(m.sub(truncate(x.a)));
-      else m.upd(truncate(x.a), x.d);
+      else begin
+        m.upd(truncate(x.a), x.d);
+        mI.upd(truncate(x.a), x.d);                       // HARVARD
+      end
       served <= served + 1;
     endaction
   endfunction
@@ -80,7 +90,12 @@ module mkFitCu(PimCU);
   (* descending_urgency = "srvD, srvS, srvI" *)    // SPORT
   rule srvD; serve(qD, rD); endrule
   rule srvS; serve(qS, rS); endrule       // SPORT
-  rule srvI; serve(qI, rI); endrule
+  rule srvI; serve(qI, rI); endrule                     // ONEPORT
+  rule srvI;                                            // HARVARD
+    let x = qI.first; qI.deq;                           // HARVARD
+    rI.enq(mI.sub(truncate(x.a)));                      // HARVARD
+    servedI <= servedI + 1;                             // HARVARD
+  endrule                                               // HARVARD
 
   function PuMemPort port(FIFOF#(MemReq) q, FIFOF#(PV) r);
     return (interface PuMemPort;
@@ -103,7 +118,8 @@ module mkFitCu(PimCU);
   method Action invalidateAll = noAction;
   method Action snoop(Bit#(32) a) = noAction;
   method Action clearCounts = noAction;
-  method Bit#(64) count(Bit#(5) i) = served;
+  method Bit#(64) count(Bit#(5) i) = served;            // ONEPORT
+  method Bit#(64) count(Bit#(5) i) = served + servedI;  // HARVARD
 endmodule
 
 endpackage
