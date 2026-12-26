@@ -19,6 +19,14 @@ machinery is MENDELS's ([mendels_link.md](mendels_link.md)); what differs:
 - **PIMOS runs in slices** (`PimSide.SLICE`, OURS): the PSI gets PIMOS's
   packets while PIMOS computes, so a display follows a long computation.
 
+- **A process's windows go when it ends**, in this package only
+  (`PROCESS_ENDED`): PRINTED by aligndp's DEMO ("then, disappear DEMO
+  windows"); one rule for PIMOS's windows and the ESP half's is INFERENCE.
+  The shared stand-ins keep them, an owner question
+  ([mendels_drives.md](mendels_drives.md) "The closed PIMOS windows").
+- **CTRL-C** reaches PIMOS through the held window's attention packet; from
+  then on PIMOS's oldest goals run first ([alignsa.md](alignsa.md)).
+
 ## Runner settings, OURS
 
 - `HEAP_INSURANCE` 4,000,000 cells for these runs (4,096 in pimm.py): the
@@ -26,6 +34,11 @@ machinery is MENDELS's ([mendels_link.md](mendels_link.md)); what differs:
   allocates more than that between two (dulcinea's stop in
   `docs/ifs_apps.md` §9). It changes when a collection is made, not what is
   computed. The model's default and its pins are untouched.
+- `set_string_element` in place when the string's reference is single
+  (`set_element_in_place`; the rule pimm.py's `set_vector_element` follows,
+  M92 p. 430): with the copy, an unload of 152 modules did not end in 15
+  minutes. lsirout's install gives the same object file, window and
+  instruction count either way.
 - `PASSIVE_FRAMES` 65,536 (512, VPIM's bound, not PIM/m's): the compiler
   passes it on colodex's samples.
 

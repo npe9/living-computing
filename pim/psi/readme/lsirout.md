@@ -28,7 +28,8 @@ INSTALL and README print no result.
    left button; "* SET UP COMPLETED !!" (`_2_set_up`); the middle button
    twice starts the routing; "* ROUTING COMPLETED !!" (`_3_routed`,
    `_4_route`); the middle button twice ends it, and the Listener prints
-   `A ={1.606250E-2,1,0,1000}` (`_5_end`): the time in seconds, nets
+   `A ={1.606250E-2,1,0,1000}` (`_5_end`, the program's windows gone with
+   its process, [pimos_esp.md](pimos_esp.md)): the time in seconds, nets
    routed, not routed, 100.0 % (part3.kl1).
 
 The held data are one net, (2,2) to (0,4), in a spiral of blocks. The

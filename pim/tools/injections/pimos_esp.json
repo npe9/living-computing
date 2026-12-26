@@ -193,6 +193,9 @@
    "new": "if False:",
    "tests": [
     "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
    ]
   },
   {
@@ -202,6 +205,96 @@
    "new": "w = self.reg[x]\n        if self.unbound(w) and self.prio",
    "tests": [
     "ref/pimm/ref_string_move.py"
+   ],
+   "expect": [
+    "CRASH ref_string_move.py rc=1"
+   ]
+  },
+  {
+   "name": "font_cell",
+   "file": "psi/pimos_esp_standin/font_13.esp",
+   "old": ":get_max_size(_, 13, 19);",
+   "new": ":get_max_size(_, 11, 17);",
+   "tests": [
+    "psi/test_aligndp.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "window_place",
+   "file": "psi/pimos_esp.py",
+   "old": "placed(Os, [{position, 0, 0} | Os]) :- dots_size(Os), !;",
+   "new": "",
+   "tests": [
+    "psi/test_aligndp.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "windows_kept",
+   "file": "psi/pimos_esp.py",
+   "old": "                inner.user = [K.Atom('process_ended')]",
+   "new": "                pass",
+   "tests": [
+    "psi/test_aligndp.py",
+    "psi/test_lsirout.py"
+   ],
+   "expect": [
+    "test_replay",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "copy_source",
+   "file": "psi/pimos_esp_simpos.py",
+   "old": "            sx, sy, dx, dy, w, h = ints(a[1:7])",
+   "new": "            dx, dy, sx, sy, w, h = ints(a[1:7])",
+   "tests": [
+    "psi/test_aligndp.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "superior_pairs",
+   "file": "psi/pimos_esp_standin/colour_canvas.esp",
+   "old": "!, W!pairs_of := superior;",
+   "new": "!;",
+   "tests": [
+    "psi/test_alignsa.py"
+   ],
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "held_dropped",
+   "file": "psi/pimos_esp.py",
+   "old": "                out, self.held = self.held, []\n",
+   "new": "                out, self.held = [], []\n",
+   "tests": [
+    "psi/test_alignsa.py"
+   ],
+   "expect": [
+    "test_replay",
+    "test_screens"
+   ]
+  },
+  {
+   "name": "ctrl_c_first",
+   "file": "psi/pimos_esp.py",
+   "old": "            return self.pim.sent.get(g[1], 0) >= g[2]",
+   "new": "            return self.pim.sent.get(g[1], 0) >= 1",
+   "tests": [
+    "psi/test_alignsa.py"
+   ],
+   "expect": [
+    "setUpClass"
    ]
   }
  ]

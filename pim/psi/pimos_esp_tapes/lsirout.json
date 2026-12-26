@@ -194,14 +194,18 @@
   {
    "from_psi": [],
    "to_psi": []
+  },
+  {
+   "from_psi": [],
+   "to_psi": []
   }
  ],
  "result": {
   "stop": "would suspend: no process is ready: <simpos##process> is suspended",
-  "where": "['simpos##process @47e', 'simpos##process:suspend/2 @6', 'simpos##stream @78', 'simpos##stream @54', 'simpos##editor_command_interpreter @2b3', 'simpos##editor_command_interpreter @f4', 'pimfep##pimos_window_process @1a8', 'pimfep##pimos_window_process @1c6', 'pimfep##pimos_window_process:goal/1 @4', 'simpos##as_program @74', 'simpos##as_program @6a', '<simpos##process> ends @0']",
+  "where": "['simpos##process @47e', 'simpos##process:suspend/2 @6', 'simpos##stream @78', 'simpos##stream @54', 'simpos##coordinator_program @3a', 'simpos##coordinator_program:goal/1 @4', 'simpos##as_program @74', 'simpos##as_program @6a', '<simpos##process> ends @0']",
   "window": "Shell>>  The value of task: package is haisen . \nShell>>  The value of task: directory is \">sys>user>haisen>KL1\" . \nShell>> Load File : PSI::>sys>user>haisen>KL1>router.sav.1\n\"haisen:: lines\" Loaded\n\"haisen:: utilities\" Loaded\n\"haisen:: part1\" Loaded\n\"haisen:: part2\" Loaded\n\"haisen:: terminals\" Loaded\n\"haisen:: part3\" Loaded\n\"haisen:: top_level\" Loaded\n\"haisen:: master_lines\" Loaded\n\"haisen:: distributors\" Loaded\n\"haisen:: top_process\" Loaded\nLoad Succeeded\nShell>> ",
   "instructions": 8337379,
-  "exchanges": 27,
+  "exchanges": 28,
   "given": [
    [
     3,

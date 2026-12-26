@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lsirout  # noqa: E402
+import pimos_esp as P  # noqa: E402
 import pimos_esp_check as C  # noqa: E402
 
 
@@ -21,7 +22,7 @@ class Lsirout(C.Session):
     SHOTS = {'do_it': 'lsirout_1_data_pathname.png', 'select_1': 'lsirout_2_set_up.png',
              'select_2': 'lsirout_3_routed.png', 'end_routing': 'lsirout_4_route.png',
              'stop': 'lsirout_5_end.png'}
-    PINS = dict(exchanges=27, instructions=8337379)
+    PINS = dict(exchanges=28, instructions=8337379)
 
     def test_block_bin(self):
         """INSTALL 2(3): block.bin, five words a block of the held blocklist"""
@@ -79,6 +80,27 @@ end.
     def test_result(self):
         """the Listener's answer: time, 1 net routed, 0 not, 100.0 %"""
         self.assertIn('A ={1.606250E-2,1,0,1000}', self.console('KL1 Listener'))
+
+
+class InPlace(unittest.TestCase):
+    def test_set_element(self):
+        """pimos_esp.set_element_in_place: a string reached with its MRB off is
+        written where it is, one reached with it on is copied; the elements
+        are pimm.py's either way, the pad and the neighbours untouched"""
+        import pimm
+        for size in (1, 8, 16, 32):
+            for mrb in (0, 1):
+                m, ref = pimm.Machine(), pimm.Machine()
+                P.set_element_in_place(m)
+                elems = [k & 1 if size == 1 else k + 1 for k in range(7)]
+                s, r = m.make_string(size, elems), ref.make_string(size, elems)
+                for i, e in ((0, 0), (3, 1), (6, 0), (5, 0x1ff)):
+                    t = m.set_element((s[0] | mrb, s[1]), i, e)
+                    r = ref.set_element(r, i, e)
+                    self.assertEqual(m.string(t), ref.string(r))
+                    self.assertEqual(t[1] == s[1], not mrb)
+                    s = t
+                self.assertRaises(pimm.Unimplemented, m.set_element, s, 7, 0)
 
 
 if __name__ == '__main__':

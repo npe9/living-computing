@@ -61,12 +61,13 @@ class App:
 
     def __init__(self, name, archive, esp, package, serve, install, session, actions,
                  psi_files=None, setup=None, heap_limit=40_000_000,
-                 adapters=(), rewrite=None):
+                 adapters=(), rewrite=None, served=None):
         self.name, self.archive, self.esp, self.package = name, archive, esp, package
         self.serve, self.install, self.session, self.actions = serve, install, session, actions
         self.psi_files, self.setup, self.heap_limit = psi_files, setup, heap_limit
         # [(member's regex, held text, ours)]: each held text is found once
         self.adapters = adapters
+        self.served = served or {}          # {member: (held bytes, ours)}, KL1 side
         self.rewrite = rewrite              # text -> text, a macro expanded by hand
 
     def members(self):
@@ -140,7 +141,13 @@ def serve_files(app, extra=()):
     files = app.members()
     for pat, to in app.serve:
         for n in sorted(n for n in files if re.search(pat, n)):
-            X.serve_abs(to + os.path.basename(n) if to.endswith('>') else to, files[n])
+            raw = files[n]
+            if n in app.served:
+                held, ours = app.served[n]
+                if raw.count(held) != 1:
+                    raise ValueError('%s: the held text is not found once' % n)
+                raw = raw.replace(held, ours)
+            X.serve_abs(to + os.path.basename(n) if to.endswith('>') else to, raw)
     for path, raw in extra:
         X.serve_abs(path, raw)
     X.install_listing()
@@ -173,16 +180,55 @@ def installed_files(path):
     return [(p, base64.b64decode(b)) for p, b in res['written'].items()]
 
 
-def local(serve):
-    """a file or directory asked for with this FEP's own node name before
-    it (`PSI::>sys>user>dulcinea>rosi>Compile`, the Listener after a cd: the
-    name is the FEP's answer to 221) is the one without (OURS)"""
-    import fep as fepm
-    node = fepm.jis('PSI::')
+def set_element_in_place(m):
+    """set_string_element on a string reached with its MRB off written in
+    place (OURS, this runner's; pimm.py's set_element always copies).  M92
+    p. 430, "providing the path to the vector is single", the rule pimm.py's
+    set_vector_element follows already.  Without it an unload, which writes
+    an object file's string element by element, copies the string for each:
+    15 minutes in one goal, not ended, for colodex's 152 modules.  OBSERVED
+    2026-12-26: lsirout's install with it and without gives the same object
+    file, window and instruction count (227,168,907)"""
+    import pimm
+    copied = m.set_element
 
-    def served(path):
-        return serve(path[len(node):] if path.startswith(node) else path)
-    return served
+    def set_element(s, i, e):
+        size, n = m.string_length(s)
+        if s[0] & 1 or not 0 <= i < n:
+            return copied(s, i, e)
+        per = 32 // size
+        a, sh, mask = s[1] + 1 + i // per, size * (per - 1 - i % per), (1 << size) - 1
+        m.mem[a] = (pimm.INT, m.mem[a][1] & ~(mask << sh) & 0xffffffff | (e & mask) << sh)
+        return s
+    m.set_element = set_element
+
+
+def install_paths(dev):
+    """The paths PIMOS asks its FEP for, made this runner's (OURS): this
+    FEP's own node name taken off (`PSI::>sys>user>dulcinea>rosi>Compile`,
+    the Listener after a cd: the name is the FEP's answer to 221), `..`
+    resolved (`..>save>metalib`), and a file PIMOS wrote in this run served
+    when it is read again (load after unload)"""
+    import fep as fepm
+    import ifs_sweep as X
+    node, opened, listed, asked = fepm.jis('PSI::'), dev.open_file, dev.list_dir, dev.request
+
+    def plain(path):
+        path = path[len(node):] if path.startswith(node) else path
+        return fepm.jis(X.resolve_parent(fepm.unjis(path))) if fepm.jis('>..') in path else path
+
+    def open_file(path):
+        path = plain(path)
+        name = fepm.unjis(path)
+        if dev.written.get(name):
+            X.serve_abs(name, dev.written[name])
+        return opened(path)
+
+    def request(d, msg):
+        if msg[0] == X.WRITE_OPEN and len(msg) == 5 and isinstance(msg[4], bytes):
+            msg = list(msg[:4]) + [plain(msg[4])]
+        return asked(d, msg)
+    dev.open_file, dev.list_dir, dev.request = open_file, lambda p: listed(plain(p)), request
 
 
 class PimSide:
@@ -203,42 +249,75 @@ class PimSide:
         assert kind == 'prompt'
         m.ahead, m.heap_limit, m.gc_paths = False, heap or app.heap_limit, None
         m.PASSIVE_FRAMES = FRAMES
+        set_element_in_place(m)
         serve_files(app, extra)
         dev = m.fep
         dev.__class__ = type('AppFep', (FB.BridgeFep,), {} if bridged is None
                              else dict(BRIDGED=bridged))
         dev.bridged, dev.to_psi = set(), []
-        dev.open_file, dev.list_dir = local(L.kernel_file), local(L.home_listing)
+        dev.open_file, dev.list_dir = L.kernel_file, L.home_listing
         X.install_write_files(dev)
+        install_paths(dev)
         dev.script = [('getl', ln) for ln in (lines or app.session)]
         m.tr = X.Capped(budget)
         self.m, self.dev, self.log0 = m, dev, len(dev.log)
         self._window = M.PimSide.window
 
     # PIMOS runs on while the PSI draws (OURS): the packets for the PSI are
-    # given it after at most SLICE goal switches, not only when PIMOS has
+    # given it after at most SLICE instructions, not only when PIMOS has
     # nothing left to run (alignsa computes for hours between two waits),
-    # and the device is asked for its answers every POLL switches
-    SLICE, POLL = 20_000, 1_000
-    said = 0
+    # and the device is asked for its answers every POLL instructions, both
+    # at the next goal switch
+    SLICE, POLL = 1_000_000, 100_000
+    said, ages = 0, (0, {})
+    attention = None        # the device whose CTRL-C PIMOS was sent
+
+    def oldest_first(self):
+        """The ready queue in the order its goals were first found waiting
+        (OURS): on PIM/m PIMOS's own goals run at a higher priority than a
+        user's; this model drops priorities, and its queue is a stack, so a
+        program that never waits keeps PIMOS's FEP receiver from running,
+        and with it CTRL-C (OBSERVED, alignsa: no RECEIVE outstanding for
+        200M instructions).  KL1 promises no order.  Only from an attention on
+        (the abort that the Listener's question leads to waits for its turn
+        in the same way)"""
+        import pimm
+        m, queue = self.m, []
+        g = m.rq
+        while g:
+            queue.append(g)
+            g = m.mem[g + pimm.G_LINK][1]
+        if getattr(m, 'gc_count', 0) != self.ages[0]:       # the records have moved
+            self.ages = (getattr(m, 'gc_count', 0), {})
+        old, now = self.ages[1], len(self.ages[1])
+        age = {g: old.get(g, now + i) for i, g in enumerate(reversed(queue))}
+        queue.sort(key=age.get)
+        self.ages = (self.ages[0], {g: i for i, g in enumerate(queue)})
+        for g, nxt in zip(queue, queue[1:] + [0]):
+            m.mem[g + pimm.G_LINK] = (pimm.INT, nxt)
+        m.rq = queue[0] if queue else 0
 
     def run(self):
         """mendels.PimSide.run, sliced"""
         import pimm
-        m, dev = self.m, self.dev
-        skips = n = 0
+        m, dev, tr = self.m, self.dev, self.m.tr
+        skips, start, polled = 0, tr.instructions, tr.instructions
         while True:
             while m.goal_switch(1 << 60):
-                n += 1
-                if m.tr.instructions - self.said > 100_000_000:
-                    self.said = m.tr.instructions
-                    say('pim: %d instructions, %d cells' % (self.said, len(m.mem)))
-                if n % self.POLL == 0:
-                    m.shoen = 0         # what is bound between goals is the root's
-                    m.scsi_poll()
-                    if n >= self.SLICE and dev.to_psi:
-                        out, dev.to_psi = dev.to_psi, []
-                        return out
+                n = tr.instructions
+                if n - polled < (self.POLL if not self.attention else self.POLL // 10):
+                    continue
+                polled = n
+                m.shoen = 0             # what is bound between goals is the root's
+                m.scsi_poll()
+                if self.attention:
+                    self.oldest_first()
+                if n - self.said > 100_000_000:
+                    self.said = n
+                    say('pim: %d instructions, %d cells' % (n, len(m.mem)))
+                if n - start >= self.SLICE and dev.to_psi:
+                    out, dev.to_psi = dev.to_psi, []
+                    return out
             m.shoen = 0
             if m.scsi_poll():
                 skips = 0
@@ -375,6 +454,26 @@ middle_twice(Class, W, X, Y) :- S = Class!selected, S == W, !,
 middle_twice(Class, W, _, _) :- :select_window(Class, W);
 """)
 
+# A process's windows leave the screen when it ends.  PRINTED: aligndp's
+# DEMO 3), "END> q [RETURN] then, disappear DEMO windows"; those are
+# PIMOS's two windows, which the held pimfep does not take down when PIMOS
+# closes them, and the ESP half's own, which no held code kills
+# (psi/readme/mendels_drives.md "The closed PIMOS windows").  INFERENCE:
+# one rule for all three, SIMPOS's end of a process; the shared stand-ins
+# keep the windows (an owner question).  PsiSide.run puts the event
+PROCESS_ENDED = ("""handle(Class, {move, X, Y}) :- !,
+""", """handle(Class, process_ended) :- !,
+        melt(Class!owners, Owners), gone_with_it(Owners);
+handle(Class, {move, X, Y}) :- !,
+""")
+PROCESS_ENDED_LOCAL = ("""click(_, _, _, _);
+""", """click(_, _, _, _);
+
+gone_with_it([]) :- !;
+gone_with_it([[W, P] | R]) :- P!status == nil, !, :deactivate(W), gone_with_it(R);
+gone_with_it([_ | R]) :- gone_with_it(R);
+""")
+
 
 # pmacs_window as dul_if.esp uses it (this package's copy only)
 PMACS_INSTANCE = '''
@@ -426,7 +525,7 @@ def local_standins():
             (held, "        placed(Options, Options1),\n"
              + held.replace('to_slot(Options,', 'to_slot(Options1,')),
             ('\nlocal\n', '\n' + SIO_PAIRS)]),
-        patched('coordinator.esp', [MIDDLE_TWICE]),
+        patched('coordinator.esp', [MIDDLE_TWICE, PROCESS_ENDED, PROCESS_ENDED_LOCAL]),
         patched('pmacs_window.esp', [('\ninstance\n', '\ninstance\n' + PMACS_INSTANCE),
                                      GETC_LINE, ('\nlocal\n', '\nlocal\n' + GETC_LOCAL)]),
         patched('standard_io_buffer.esp', (), BUFFER_INSTANCE),
@@ -443,6 +542,22 @@ def local_standins():
             t.standin = True
             out.append(t)
     return out
+
+
+def live_exchange(pim, tape):
+    """mendels.pim_exchange, PIMOS told of an attention (a packet of status
+    3, fep#control_c)"""
+    import fep_bridge as FB
+    import mendels as M
+    inner = M.pim_exchange(pim, tape)
+
+    def exchange(from_psi):
+        for raw in from_psi:
+            p = FB.show(raw)
+            if p[2:] == [3]:
+                pim.attention = p[0]
+        return inner(from_psi)
+    return exchange
 
 
 class Windows:
@@ -527,7 +642,7 @@ class PsiSide:
         inner.user_at = inner.shell_at = None
         inner.windows, inner.getl, inner.exchanges = set(), False, 0
         self.actions = [list(a) for a in (app.actions if actions is None else actions)]
-        self.given, self.shots, self.pim, self.held = [], [], Windows(), []
+        self.given, self.shots, self.pim, self.held, self.late = [], [], Windows(), [], []
         self.m, self.prog = m, prog
         if app.setup:
             app.setup(self)
@@ -560,6 +675,20 @@ class PsiSide:
     def shot(self, label):
         self.shots.append((label, self.frame_png()))
 
+    def ended(self):
+        """whether a window on the screen is one of a process that has ended
+        (its status nil; PROCESS_ENDED above)"""
+        import kl0 as K
+        m = self.m
+        t = m.get_slot(K.ClassRef('simpos##coordinator'), 'owners')
+        t = K.deref(getattr(t, 'term', t))
+        while isinstance(t, K.Cons):
+            p = K.deref(K.deref(K.deref(K.deref(t.args[0]).args[1])).args[0])
+            if getattr(K.deref(m.get_slot(p, 'status')), 'name', None) == 'nil':
+                return True
+            t = K.deref(t.args[1])
+        return False
+
     def run(self, exchange):
         import fep_bridge as FB
         inner = self.inner
@@ -569,7 +698,14 @@ class PsiSide:
                 p = FB.show(raw)
                 if self.pim.reads.get(p[0]):
                     self.pim.reads[p[0]] -= 1 if len(p) > 3 else 0
-            out, self.held = self.held + exchange(from_psi), []
+            if self.held:
+                # the packets held back while the user acted, given to the
+                # PSI now; what the PSI sent goes with the next exchange
+                out, self.held = self.held, []
+                self.late += from_psi
+                return out
+            late, self.late = self.late, []
+            out = exchange(late + from_psi)
             for raw in out:
                 self.pim.to_psi(FB.show(raw))
             now = self.actions and self.actions[0][0][0] == 'sent'
@@ -583,6 +719,9 @@ class PsiSide:
                 self.pim.sweeps = 0
                 inner.user = self.events(js)
                 self.given.append([inner.exchanges + 1, label])
+            elif not out and not inner.user and self.ended():
+                import kl0 as K
+                inner.user = [K.Atom('process_ended')]
             return out
         stop = inner.run(wrapped)
         self.shot('stop')
@@ -607,7 +746,7 @@ def live(app, pkl, installed, record=None, budget=2_000_000_000, actions=None, h
     pim = PimSide(app, pkl, installed_files(installed), budget, heap)
     tape = []
     try:
-        stop = psi.run(M.pim_exchange(pim, tape))
+        stop = psi.run(live_exchange(pim, tape))
         stop = '%s: %s' % (stop.cause, stop.detail) if stop else None
     except Exception as e:      # the PIM/m side's stop (a FepError, the budget)
         stop = '%s: %s' % (type(e).__name__, e)
