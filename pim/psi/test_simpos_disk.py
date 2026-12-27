@@ -253,7 +253,9 @@ class Sources(unittest.TestCase):
         # 225 since master's kana_kanji_keyboard.esp (2026-12-14), 226
         # since the whiteboard stand-in (2026-12-15); each new one exact
         # 227 and 226 since with_character.esp (2026-12-18, pmeter)
-        self.assertEqual((len(same), sum(same)), (227, 226))
+        # 234 and 233 since GRAPE's seven (2026-12-26: chained_*.esp,
+        # list_index_tap.esp, with_cell_units.esp)
+        self.assertEqual((len(same), sum(same)), (234, 233))
 
 
 class Loop(unittest.TestCase):

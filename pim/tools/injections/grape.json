@@ -9,294 +9,417 @@
    "file": "psi/fuzclust.py",
    "old": "    deepest([Ko],_,Pairs,Last) :- !, deepest(Ko,Pairs,Last);\n",
    "new": "",
-   "expect": []
+   "expect": [
+    "test_index_contents",
+    "test_node_tree",
+    "test_oyako_relation",
+    "test_whole_route",
+    "test_write_priority"
+   ]
   },
   {
    "name": "oyako_bound_pattern",
    "file": "psi/fuzclust.py",
    "old": "        children_of(Id,Pairs,Kos),\n        deepest(Kos,Id,Pairs,Last);\n",
    "new": "        children_of(Id,Pairs,[Ko]),!,\n        deepest(Ko,Pairs,Last);\n    deepest(Id,_,Id);\n",
-   "expect": []
+   "expect": [
+    "test_node_tree",
+    "test_oyako_relation",
+    "test_whole_route",
+    "test_write_priority"
+   ]
   },
   {
    "name": "ko_index_missing",
    "file": "psi/fuzclust.py",
    "old": "        :add_at(Obj!ko_index,Ko,Id),\n",
    "new": "",
-   "expect": []
+   "expect": [
+    "test_node_tree",
+    "test_whole_route",
+    "test_write_priority"
+   ]
   },
   {
    "name": "oya_not_set",
    "file": "psi/fuzclust.py",
    "old": "        :set_slot(KoNode,oya,Node),\n",
    "new": "",
-   "expect": []
+   "expect": [
+    "test_node_tree"
+   ]
   },
   {
    "name": "object_not_named",
    "file": "psi/fuzclust.py",
    "old": "        :set_slot(Node,daitaian_name,Name);\n",
    "new": "        true;\n",
-   "expect": []
+   "expect": [
+    "test_node_tree",
+    "test_whole_route"
+   ]
   },
   {
    "name": "name_tree_levels_flat",
    "file": "psi/fuzclust.py",
    "old": "        next_ids(Ids,Pairs,Next),\n",
    "new": "        Next=[],\n",
-   "expect": []
+   "expect": [
+    "test_name_tree",
+    "test_whole_route"
+   ]
   },
   {
    "name": "same_att_contents_empty",
    "file": "psi/fuzclust.py",
    "old": "        :get_keys(Node!same_att,Atts),\n",
    "new": "        Atts=[],\n",
-   "expect": []
+   "expect": [
+    "test_index_contents",
+    "test_whole_route"
+   ]
   },
   {
    "name": "att_contents_empty",
    "file": "psi/fuzclust.py",
    "old": "        :get_keys(Node!att,Atts),\n",
    "new": "        Atts=[],\n",
-   "expect": []
+   "expect": [
+    "test_index_contents",
+    "test_whole_route"
+   ]
   },
   {
    "name": "forks_first_first",
    "file": "psi/fuzclust.py",
    "old": "        fork_ids(Obj,Ids1),\n        with_sub_tree(Ids1,Obj,Ids),!;",
    "new": "        fork_ids(Obj,Ids1),\n        with_sub_tree(Ids1,Obj,[Id|Ids2]),\n        append(Ids2,[Id],Ids),!;",
-   "expect": []
+   "expect": [
+    "test_index_contents",
+    "test_whole_route"
+   ]
   },
   {
    "name": "forks_without_sub_tree",
    "file": "psi/fuzclust.py",
    "old": "        Node!sub_tree \\\\== 0,!,\n",
    "new": "        !,\n",
-   "expect": []
+   "expect": [
+    "test_index_contents"
+   ]
   },
   {
    "name": "priority_not_composed",
    "file": "psi/fuzclust.py",
    "old": "        V = Value * P,\n",
    "new": "        V = P,\n",
-   "expect": []
+   "expect": [
+    "test_whole_route",
+    "test_write_priority"
+   ]
   },
   {
    "name": "priority_not_rounded",
    "file": "psi/fuzclust.py",
    "old": "        floating_point_to_integer(V100+0.5,V),\n",
    "new": "        floating_point_to_integer(V100,V),\n",
-   "expect": []
+   "expect": [
+    "test_whole_route",
+    "test_write_priority"
+   ]
   },
   {
    "name": "init_priority_missing",
    "file": "psi/fuzclust.py",
    "old": "        :set_slot(Obj,id_priority_list,Index),!;\n",
    "new": "        true,!;\n",
-   "expect": []
+   "expect": [
+    "test_whole_route",
+    "test_write_priority"
+   ]
   },
   {
    "name": "ahp_end_not_sent",
    "file": "psi/fuzclust.py",
    "old": "        :send_data(Sender,ahp(N,end),end),\n",
    "new": "",
-   "expect": []
+   "expect": [
+    "test_whole_route"
+   ]
   },
   {
    "name": "ahp_phase_end_not_sent",
    "file": "psi/fuzclust.py",
    "old": "        :send_data(Sender,ahp,end),!;\n",
    "new": "        true,!;\n",
-   "expect": []
+   "expect": [
+    "test_whole_route"
+   ]
   },
   {
    "name": "ahp_resolves_to_simpos",
    "file": "psi/fuzclust.py",
    "old": "\n              'ahp': PACKAGE + '##ahp'}",
    "new": "}",
-   "expect": []
+   "expect": [
+    "test_bindings",
+    "test_whole_route"
+   ]
   },
   {
    "name": "pools_not_bound",
    "file": "psi/fuzclust.py",
    "old": "        bind_pools(defs)\n",
    "new": "",
-   "expect": []
+   "expect": [
+    "test_bindings",
+    "test_cell_units",
+    "test_extended_ism",
+    "test_point_and_opaque_text",
+    "test_whole_route"
+   ]
   },
   {
    "name": "cell_units_not_bound",
    "file": "psi/fuzclust.py",
    "old": "        if d['name'] in ADDED_NATURES:\n",
    "new": "        if False:\n",
-   "expect": []
+   "expect": [
+    "test_cell_units",
+    "test_point_and_opaque_text",
+    "test_whole_route"
+   ]
   },
   {
    "name": "font_refit_switch_off",
    "file": "psi/fuzclust.py",
    "old": "'font_refit', K.Atom('on'))",
    "new": "'font_refit', K.Atom('off'))",
-   "expect": []
+   "expect": [
+    "test_whole_route"
+   ]
   },
   {
    "name": "right_button_switch_off",
    "file": "psi/fuzclust.py",
    "old": "'right_button', K.Atom('on'))",
    "new": "'right_button', K.Atom('off'))",
-   "expect": []
+   "expect": [
+    "test_whole_route"
+   ]
   },
   {
    "name": "buffer_keeps_pane",
    "file": "psi/standin/pmacs_window.esp",
    "old": "!, :set_pane(B, 0);\nbuffer_let_go(_, _);",
    "new": "!, true;\nbuffer_let_go(_, _);",
-   "expect": []
+   "expect": [
+    "test_closed_pmacs_window",
+    "test_whole_route"
+   ]
   },
   {
    "name": "font_refit_ignored",
    "file": "psi/standin/pmacs_window.esp",
    "old": "        text_fits(Window, W, Window!height);\nfitted_again(_);",
    "new": "        true;\nfitted_again(_);",
-   "expect": []
+   "expect": [
+    "test_font_refit",
+    "test_whole_route"
+   ]
   },
   {
    "name": "contents_at_bound_list",
    "file": "psi/standin/list_index.esp",
    "old": "all_at(Index!first, All, Key), List = All;",
    "new": "all_at(Index!first, List, Key);",
-   "expect": []
+   "expect": [
+    "test_index",
+    "test_whole_route"
+   ]
   },
   {
    "name": "remove_at_first_only",
    "file": "psi/standin/list_index.esp",
    "old": "        equal_key(K, Key),\n        second(E, Object), !,\n",
    "new": "        equal_key(K, Key), !,\n        second(E, Object),\n",
-   "expect": []
+   "expect": [
+    "test_index",
+    "test_whole_route"
+   ]
   },
   {
    "name": "index_tap_key_ignored",
    "file": "psi/standin/list_index_tap.esp",
    "old": ":set_key(T, Key) :- T!key := Key, T!keyed := yes;",
    "new": ":set_key(T, Key) :- T!key := Key;",
-   "expect": []
+   "expect": [
+    "test_extended_ism",
+    "test_index",
+    "test_whole_route"
+   ]
   },
   {
    "name": "hash_put_contents_missing",
    "file": "psi/standin/hash_index.esp",
    "old": ":put_contents_with_key(Hash, List) :-",
    "new": ":put_contents_with_key_off(Hash, List) :-",
-   "expect": []
+   "expect": [
+    "test_index",
+    "test_whole_route"
+   ]
   },
   {
    "name": "monogyny_put_twice",
    "file": "psi/standin/hash_index.esp",
    "old": "        Hash!one_a_key == no, :clear(Hash)",
    "new": "        :clear(Hash)",
-   "expect": []
+   "expect": [
+    "test_index"
+   ]
   },
   {
    "name": "set_remove_missing",
    "file": "psi/standin/set.esp",
    "old": ":remove(Set, X) :-",
    "new": ":remove_off(Set, X) :-",
-   "expect": []
+   "expect": [
+    "test_extended_ism",
+    "test_whole_route"
+   ]
   },
   {
    "name": "add_before_at_front",
    "file": "psi/standin/chained_pool.esp",
    "old": ":add_before(P, X, N) :- at_position(N,",
    "new": ":add_before(P, X, N0) :- N = 0, at_position(N,",
-   "expect": []
+   "expect": [
+    "test_chained_list",
+    "test_chained_set_and_sequence"
+   ]
   },
   {
    "name": "chain_last_not_kept",
    "file": "psi/standin/chained_pool.esp",
    "old": "end_moved('$$void', Prev, P) :- !, P!last := Prev;",
    "new": "end_moved('$$void', Prev, P) :- !;",
-   "expect": []
+   "expect": [
+    "test_chained_list"
+   ]
   },
   {
    "name": "remove_same_first_only",
    "file": "psi/standin/chained_pool.esp",
    "old": "unlink(Prev, C, P), remove_all(Next, Prev, X, P);",
    "new": "unlink(Prev, C, P);",
-   "expect": []
+   "expect": [
+    "test_chained_list"
+   ]
   },
   {
    "name": "sequence_unsorted",
    "file": "psi/standin/chained_sequence.esp",
    "old": "second(C, Y), X < Y, !;",
    "new": "second(C, Y), X < Y, fail, !;",
-   "expect": []
+   "expect": [
+    "test_chained_set_and_sequence"
+   ]
   },
   {
    "name": "set_keeps_twice",
    "file": "psi/standin/chained_set.esp",
    "old": ":add(P, X) :- :in(P, X), !;\n",
    "new": "",
-   "expect": []
+   "expect": [
+    "test_chained_set_and_sequence"
+   ]
   },
   {
    "name": "dashes_refused",
    "file": "psi/standin/as_graphics.esp",
    "old": "dashes(dotted, [(2, 2)]);\n",
    "new": "",
-   "expect": []
+   "expect": [
+    "test_dashes",
+    "test_whole_route"
+   ]
   },
   {
    "name": "dashes_solid",
    "file": "psi/standin/as_graphics.esp",
    "old": "dashes(broken, [(8, 4)]);",
    "new": "dashes(broken, [(8, 0)]);",
-   "expect": []
+   "expect": [
+    "test_dashes",
+    "test_whole_route"
+   ]
   },
   {
    "name": "point_value_inverted",
    "file": "psi/standin/basic_window.esp",
    "old": "        V is 1 - V0;\n",
    "new": "        V is V0;\n",
-   "expect": []
+   "expect": [
+    "test_point_and_opaque_text"
+   ]
   },
   {
    "name": "mouse_r_dropped",
    "file": "psi/standin/basic_window.esp",
    "old": "        delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);\n",
    "new": "        integer(AX), integer(AY);\n",
-   "expect": []
+   "expect": [
+    "test_right_button",
+    "test_whole_route"
+   ]
   },
   {
    "name": "put_line_moves_on",
    "file": "psi/standin/as_output.esp",
    "old": "W!col := C, W!row := R, W!line_start := C;",
    "new": "W!line_start := C, W!row := R;",
-   "expect": []
+   "expect": [
+    "test_put_line"
+   ]
   },
   {
    "name": "line_feed_to_column_0",
    "file": "psi/standin/as_output.esp",
    "old": "W!col := W!line_start, W!row := W!row + 1;",
    "new": "W!col := 0, W!row := W!row + 1;",
-   "expect": []
+   "expect": [
+    "test_put_line",
+    "test_whole_route"
+   ]
   },
   {
    "name": "text_under_drawings",
    "file": "psi/standin/with_cell_units.esp",
    "old": "attribute text_replaces := yes;",
    "new": "attribute text_replaces := no;",
-   "expect": []
+   "expect": [
+    "test_point_and_opaque_text",
+    "test_whole_route"
+   ]
   },
   {
    "name": "ln_wrong_scale",
    "file": "psi/standin/mathematical_functions.esp",
    "old": "        R = S + 2.0 * T;\n",
    "new": "        R = S + T;\n",
-   "expect": []
+   "expect": [
+    "test_ln_exp"
+   ]
   },
   {
    "name": "exp_no_reduction_square",
    "file": "psi/standin/mathematical_functions.esp",
    "old": "exp_of(F, R) :- F > 0.5, !, F1 = F / 2.0, exp_of(F1, H), R = H * H;",
    "new": "exp_of(F, R) :- F > 0.5, !, F1 = F / 2.0, exp_of(F1, H), R = H;",
-   "expect": []
+   "expect": [
+    "test_ln_exp",
+    "test_whole_route"
+   ]
   }
  ]
 }

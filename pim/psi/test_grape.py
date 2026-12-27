@@ -12,7 +12,54 @@ GRAPE-local average_tree's messages (INTERPOLATED), the held Extended ISM
 on the chained pool stand-ins, and each stand-in rule the phases needed.
 Only ASCII fragments and counts are pinned.
 
-@INJ@
+Injections, OBSERVED 2026-12-26, 42, each caught (python3
+tools/inject_run.py tools/injections/grape.json; W = test_whole_route;
+put_line_moves_on was first NOT caught, so test_put_line reads the cursor
+since):
+  oyako_repeated_kept        test_index_contents, test_node_tree, test_oyako_relation, W,
+                             test_write_priority
+  oyako_bound_pattern        test_node_tree, test_oyako_relation, W, test_write_priority
+  ko_index_missing           test_node_tree, W, test_write_priority
+  oya_not_set                test_node_tree
+  object_not_named           test_node_tree, W
+  name_tree_levels_flat      test_name_tree, W
+  same_att_contents_empty    test_index_contents, W
+  att_contents_empty         test_index_contents, W
+  forks_first_first          test_index_contents, W
+  forks_without_sub_tree     test_index_contents
+  priority_not_composed      W, test_write_priority
+  priority_not_rounded       W, test_write_priority
+  init_priority_missing      W, test_write_priority
+  ahp_end_not_sent           W
+  ahp_phase_end_not_sent     W
+  ahp_resolves_to_simpos     test_bindings, W
+  pools_not_bound            test_bindings, test_cell_units, test_extended_ism,
+                             test_point_and_opaque_text, W
+  cell_units_not_bound       test_cell_units, test_point_and_opaque_text, W
+  font_refit_switch_off      W
+  right_button_switch_off    W
+  buffer_keeps_pane          test_closed_pmacs_window, W
+  font_refit_ignored         test_font_refit, W
+  contents_at_bound_list     test_index, W
+  remove_at_first_only       test_index, W
+  index_tap_key_ignored      test_extended_ism, test_index, W
+  hash_put_contents_missing  test_index, W
+  monogyny_put_twice         test_index
+  set_remove_missing         test_extended_ism, W
+  add_before_at_front        test_chained_list, test_chained_set_and_sequence
+  chain_last_not_kept        test_chained_list
+  remove_same_first_only     test_chained_list
+  sequence_unsorted          test_chained_set_and_sequence
+  set_keeps_twice            test_chained_set_and_sequence
+  dashes_refused             test_dashes, W
+  dashes_solid               test_dashes, W
+  point_value_inverted       test_point_and_opaque_text
+  mouse_r_dropped            test_right_button, W
+  put_line_moves_on          test_put_line
+  line_feed_to_column_0      test_put_line, W
+  text_under_drawings        test_point_and_opaque_text, W
+  ln_wrong_scale             test_ln_exp
+  exp_no_reduction_square    test_ln_exp, W
 """
 import json
 import os
@@ -428,6 +475,7 @@ class Windows(Unit):
         self.send(w, 'move_cursor', 1, 3)
         for s in ('rice', 'bread'):
             self.assertEqual(self.send(w, 'put_line', K.Str(s)), 1)
+            self.assertEqual(self.m.get_slot(w, 'col'), 1)
             self.send(w, 'write', 10)
             self.send(w, 'write', 10)
         rows = py(self.m.get_slot(w, 'text_rows'))

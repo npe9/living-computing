@@ -806,6 +806,10 @@ test_11) is still the font sweep's.
 
 ## Injections
 
+The later phases (2026-12-26): `tools/injections/grape.json`, 42, each
+caught; the table of the observed failures is `psi/test_grape.py`'s
+header. The rest of this section is `test_fuzclust.py`'s.
+
 `tools/injections/fuzclust.json`, OBSERVED 2026-12-10 (`python3
 tools/inject_run.py tools/injections/fuzclust.json`), each caught as
 listed there (S = test_route, R = test_self_route); 30 injections, all
