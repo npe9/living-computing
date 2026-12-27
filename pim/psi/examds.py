@@ -12,8 +12,9 @@ for _p in (HERE, os.path.join(HERE, '..', 'ref', 'pimm'), os.path.join(HERE, '..
 
 ARCHIVE = 'exper-apps/pimos/examds.tar.Z'
 ESP_PACKAGE = 'dilex2'
-# the application's own classes the archive lost, reconstructed (examds_standin/)
-LOST = ('learn_control.esp',)
+# compiled into dilex2 with its classes (examds_standin/): the class the archive
+# lost, and examds's own standard_io_window
+LOST = ('learn_control.esp', 'standard_io_window.esp')
 
 # demo_comp.esp compile_files/2 (HELD-SOURCE): the wildcards of each module
 CATALOGUE = [
@@ -273,7 +274,7 @@ class PsiSide:
     """kl1graph.PsiSide's shape for examds: fep_bridge's PSI side with the
     package dilex2, the archive's files under `me:`, and scripted actions"""
 
-    def __init__(self, actions=(), max_steps=50_000_000):
+    def __init__(self, actions=(), max_steps=4_000_000_000):
         import espc
         import examds_simpos
         import fep_bridge as FB
@@ -331,6 +332,7 @@ class PsiSide:
                 if gate is None or gate(self.m):
                     self.actions.pop(0)
                     self.shot(what)
+                    ev = ev(self.m) if callable(ev) else ev
                     inner.user = [FB.event(e) for e in (FB.key_script(ev[1]) if ev[0] == 'keys' else [ev])]
                     self.given.append((inner.exchanges + 1, what))
             return out
@@ -342,7 +344,96 @@ class PsiSide:
         return self.inner.where(24)
 
 
-def live(snap, actions=(), record=None, budget=20_000_000_000):
+def waits_in(m, *ids):
+    """some waiting process's chain (mendels.waiting_chains) holds every
+    code id in IDS"""
+    import mendels as M
+    return any(all(any(str(c).startswith(i) for c in ch) for i in ids) for ch in M.waiting_chains(m))
+
+
+def at_menu(cls):
+    """the gate of a pick in the menu of the class CLS (OURS)"""
+    return lambda m: waits_in(m, 'dilex2##' + cls)
+
+
+def pick(cls, item):
+    """the click on the item whose id is ITEM of the shown window of the class
+    CLS: its row's centre, from as_menu.esp's layout (OURS: the program is
+    asked nothing, the stand-in's geometry is read)"""
+    return lambda m: ['mouse', 'l'] + item_place(m, shown_window(m, cls), item)
+
+
+def items(t):
+    import kl0 as K
+    t, out = K.deref(t), []
+    while isinstance(t, K.Cons):
+        out.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    return out
+
+
+def shown_window(m, cls):
+    """the activated instance of dilex2##CLS, in the coordinator's windows
+    and their inferiors"""
+    import kl0 as K
+    seen, todo = [], items(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows'))
+    while todo:
+        w = K.deref(todo.pop(0))
+        if isinstance(w, K.Instance) and not any(w is s for s in seen):
+            seen.append(w)
+            try:
+                todo += items(m.get_slot(w, 'inferiors'))
+            except (KeyError, LookupError, K.Refusal):
+                pass
+    hits = [w for w in seen if w.cid == 'dilex2##' + cls and K.deref(m.get_slot(w, 'active')) == 1]
+    if not hits:
+        raise LookupError('no %s on the screen: %r' % (cls, [w.cid for w in seen]))
+    return hits[-1]
+
+
+def inside_origin(m, w):
+    """basic_window.esp's inside_origin/3, read from the slots"""
+    import kl0 as K
+
+    def g(o, s):
+        return K.deref(m.get_slot(o, s))
+    s = g(w, 'superior')
+    if not isinstance(s, K.Instance):
+        p = g(w, 'pane')
+        return g(p, 'left'), g(p, 'top')
+    x, y = inside_origin(m, s)
+    on = K.Atom('on')
+    bo = g(w, 'border_width') if g(w, 'border_flag') == on else 0
+    mg = 1 if g(w, 'margin_flag') == on else 0
+    f = g(w, 'label_font')
+    lh = 0 if g(w, 'label_flag') != on else (g(f, 'height') if isinstance(f, K.Instance) else 14) + 4
+    return x + g(w, 'x') + bo + mg, y + g(w, 'y') + bo + lh + mg
+
+
+def item_place(m, w, item):
+    import kl0 as K
+    f = K.deref(m.get_slot(w, 'font'))
+    cw, ch = (K.deref(m.get_slot(f, s)) for s in ('width', 'height')) if isinstance(f, K.Instance) else (11, 14)
+    x, y = inside_origin(m, w)
+    its = items(m.get_slot(w, 'items'))
+    for col in (its if its and isinstance(its[0], K.Cons) else [its]):
+        col = col if isinstance(col, list) else items(col)
+        for i, it in enumerate(col):
+            k = K.deref(it.args[2])
+            if (k.name if isinstance(k, K.Atom) else k.text if isinstance(k, K.Str) else k) == item:
+                return [x + 2 * cw, y + i * (ch + 2) + ch // 2]
+        x += (max([len(K.deref(it.args[0]).codes()) for it in col] or [0]) + 2) * cw
+    raise LookupError('no item %r' % (item,))
+
+
+# The session (OURS input; no document scripts the clicks): the main menu
+# (main/demo_menu.esp), its items' ids edit, sim, diag, exit
+ACTIONS = [
+    (pick('demo_menu', 'diag'), at_menu('demo_menu'), 'main_menu'),
+]
+
+
+def live(snap, actions=ACTIONS, record=None, budget=20_000_000_000):
     import examds_native as N
     import fep_bridge as FB
     import fep as fepm

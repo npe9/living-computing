@@ -49,6 +49,9 @@ LABELS = {
     ('simpos##wildcard', 'class', 'remote_or_local', 6):
         'INTERPOLATED (USAGE load_data.esp:116, 352: the fourth argument the path then opened); body OURS as '
         'pathname remote_or_local/6: a path with no node prefix is local, its own local part',
+    ('dilex2##standard_io_window', 'class', 'shrunk', 11):
+        'OURS (examds_standin/standard_io_window.esp copy/9): an image of 1 = white words, W1 x H1 dots of a '
+        'W x H area, scaled by A and E below 1, nearest dot',
 }
 
 
@@ -269,3 +272,24 @@ def install(m):
     models[(S, 'class', 'in', 2)] = in_table
     models[('simpos##mathematical_functions', 'class', 'ln', 3)] = ln
     models[('simpos##wildcard', 'class', 'remote_or_local', 6)] = local_path
+
+    def shrunk(m):
+        w1, h1, w, h = (K.deref(m.x[i]) for i in (1, 2, 3, 4))
+        a, e = (K.deref(m.x[i]).value for i in (5, 6))
+        src = K.deref(m.x[0]).codes()
+        n1 = (w1 + 15) // 16
+        w2, h2 = max(1, int(w * a)), max(1, int(h * e))
+        n2, out = (w2 + 15) // 16, []
+        for y in range(h2):
+            sy, row = int(y / e), [0] * n2
+            for x in range(w2):
+                sx = int(x / a)
+                white = sx >= w1 or sy >= h1 or src[sy * n1 + sx // 16] >> (15 - sx % 16) & 1
+                if white:
+                    row[x // 16] |= 1 << (15 - x % 16)
+            out += row
+        s = K.Str('')
+        s.set_codes(out)
+        return m.proceed() if (m.unify(m.x[7], s) and m.unify(m.x[8], w2) and m.unify(m.x[9], h2)) else m.fail()
+
+    models[('dilex2##standard_io_window', 'class', 'shrunk', 11)] = shrunk

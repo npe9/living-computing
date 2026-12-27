@@ -96,6 +96,13 @@ attribute background := white;
 :draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);
 :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [line, X1, Y1, X2, Y2, Wd, Op]);
+% examds (IFS No.67, 2026-12-27): the style `dotted` at any width (PRINTED
+% TM-785 p40; USAGE editor2/pwin.esp draw_l/7 `:draw_line(Win, ..., 2, dotted,
+% exclusive_or)`): Width dots on, Width off, from the first end.  THE DOTS
+% ARE OURS.
+% LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, dotted, Op) :- drawing(Wd, Op), !,
+        kept(W, [dashes, X1, Y1, X2, Y2, Wd, Op]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
@@ -551,8 +558,15 @@ high(_, B, B);
 low(A, B, A) :- A =< B, !;
 low(_, B, B);
 
+shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :-
+        leaves(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Op), !,
+        extent(X1, X2, Lx), extent(Y1, Y2, Ly), high(Lx, Ly, N),
+        dashes(P, 0, N, 1, Wd, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
         :draw_line_in(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Wd, Op);
+shape(P, DX, DY, [dashes, X1, Y1, X2, Y2, Wd, Op]) :- !,
+        extent(X1, X2, Lx), extent(Y1, Y2, Ly), high(Lx, Ly, N),
+        dashes(P, 0, N, Wd + Wd, Wd, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
 shape(P, DX, DY, [frame, X, Y, Wd, Ht, L, Op]) :- !,
         :frame_in(P, X + DX, Y + DY, Wd, Ht, L, Op);
 shape(P, DX, DY, [fill, X, Y, Wd, Ht, Op]) :- !,
@@ -590,6 +604,25 @@ shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,
 shape(P, DX, DY, [font, X, Y, C, F, Op]) :-
         new_string(S, 1, 16), set_string_element(S, 0, C),
         :string_in(P, X + DX, Y + DY, S, F, Op);
+
+% a dotted line's dots (examds), by steps along its longer side
+dashes(P, _, 0, _, Wd, X, Y, _, _, Op) :- !, :fill_in(P, X, Y, Wd, Wd, Op);
+dashes(_, I, N, _, _, _, _, _, _, _) :- I > N, !;
+dashes(P, I, N, Step, Wd, X, Y, Ex, Ey, Op) :-
+        :fill_in(P, X + Ex * I / N, Y + Ey * I / N, Wd, Wd, Op),
+        dashes(P, I + Step, N, Step, Wd, X, Y, Ex, Ey, Op);
+% a slanted line with an end outside the pane's inside (which window_pane.esp
+% draw_line_in/7 refuses): drawn dot by dot, the dots outside cut (examds
+% pwin.esp:437-470, its PSI's lower edge; as a window cuts any drawing: OURS).
+% `set` or `reset` only: overlapping dots would undo an exclusive_or
+leaves(P, X1, Y1, X2, Y2, Op) :- X1 =\= X2, Y1 =\= Y2, Op \== exclusive_or,
+        (off_pane(P, X1, Y1) ; off_pane(P, X2, Y2)), !;
+off_pane(_, X, _) :- X < 0, !;
+off_pane(_, _, Y) :- Y < 0, !;
+off_pane(P, X, _) :- X >= P!iw, !;
+off_pane(P, _, Y) :- Y >= P!ih;
+extent(A, B, D) :- A >= B, !, D = A - B;
+extent(A, B, D) :- D = B - A;
 
 shifted([], _, _, []);
 shifted([Pt | R], DX, DY, [Q | S]) :- Pt = (X, Y),
