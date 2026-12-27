@@ -231,6 +231,7 @@ python3 ref/pimm/ref_scsi.py
 
 echo "=== The FEP stand-in alone: the window's ungetb (history recall) and the user's files on the host (ref/pimm/fep_fs.py: write, versions, wildcards, directories, delete/undelete/purge/expunge) ==="
 python3 ref/pimm/test_fep_fs.py
+python3 -I ref/pimm/test_uncovered_ops.py
 
 echo "=== The FEP stand-in alone: the window device (titles, sizes, places, fonts, text buffers, who gets a typed line) and how ref/native/windows.py shows several windows ==="
 python3 ref/pimm/test_fep_windows.py

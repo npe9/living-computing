@@ -455,6 +455,13 @@ impl Machine {
             }
             if used > self.heap_limit as i64 - HEAP_INSURANCE as i64 {
                 self.gc_request = true;
+                // the collection is made at the next goal switch: a chain
+                // that would run past the limit before it (gav's string
+                // loops, IFS 94, 2026-12-27) ends at its next execute
+                // instead, the slit check (sched.rs; pimm.py alloc)
+                if self.multi && used > self.heap_limit as i64 - HEAP_INSURANCE as i64 / 2 {
+                    self.slit_at = 0;
+                }
             }
         }
         self.hp += n;

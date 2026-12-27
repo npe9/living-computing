@@ -144,3 +144,22 @@ fn a_system_can_move_to_a_thread() {
     fn send<T: Send>() {}
     send::<System>();
 }
+
+/// The export entries wrap at 2^20 over those in use (CMGTP QG5-13, IFS
+/// 92, 2026-12-27: more than 2^20 exports by one PE, few live at once).
+/// Injected, OBSERVED: no wrap (refused `out of range`), and no test for
+/// an entry in use (3 given out again): this test alone fails.
+#[test]
+fn export_entries_wrap_over_those_in_use() {
+    use pimnative::pe::{id_entry, ENTRIES};
+    let mut s = system(2);
+    let m = &mut s.pes[1];
+    let got: Vec<u32> = (0..5).map(|k| id_entry(m.new_export(w(INT, k), false).unwrap())).collect();
+    assert_eq!(got, vec![1, 2, 3, 4, 5]);
+    for e in [1, 2, 4, 5] {
+        m.free_entry(e).unwrap();
+    }
+    m.pe.as_deref_mut().unwrap().next_export = ENTRIES - 1;
+    let got: Vec<u32> = (0..4).map(|k| id_entry(m.new_export(w(INT, k), false).unwrap())).collect();
+    assert_eq!(got, vec![ENTRIES - 1, 1, 2, 4]);
+}

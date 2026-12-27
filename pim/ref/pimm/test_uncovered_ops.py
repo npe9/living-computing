@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""The instructions and the export table's wrap that the rows of
+ifs_rows_uncovered.py asked for (2026-12-27), on pimm.py and pimm_pe.py,
+no checkpoint:
+
+    python3 -I ref/pimm/test_uncovered_ops.py
+
+The same cases as ref/native/tests/tiny.rs a_string_shifted_over_itself,
+the_guard_or and tests/pes.rs export_entries_wrap_over_those_in_use.  A
+bare Machine is made here (memory, registers); `builtin` is replaced by
+the call of the operation itself, so the stub's waiting is not checked.
+
+Injected into a private copy, OBSERVED 2026-12-27 (python3 -B: a patch of
+the same size in the same second is hidden by a stale .pyc):
+  Pos1 taken for Pos2 in the shifting form    shift right, shift left
+  `a | b` made `a ^ b`                        or
+  no wrap past the last entry                 export wrap
+  no test for an entry in use                 export wrap
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pimm      # noqa: E402
+import pimm_pe   # noqa: E402
+
+INT, ATOM = pimm.INT, pimm.ATOM
+
+
+class Mem(list):
+    def block(self, a, cells):
+        self[a:a + len(cells)] = cells
+
+
+def bare(cls):
+    m = object.__new__(cls)
+    m.mem = Mem([(INT, 0)] * 4096)
+    m.load, m.size, m.hp = 0, 4096, 1024
+    m.reg = [(INT, 0)] * 256
+    return m
+
+
+def shift(p1, n, p2):
+    m = bare(pimm.Machine)
+    old = m.make_string(8, list(b'abcdefgh'))
+    v = m.alloc(4)
+    m.mem[v:v + 4] = [(INT, p1), old, (INT, n), (INT, p2)]
+    m.cells = [(0, 0), (0, 0)]
+    out = []
+    m.builtin = lambda name, regs, f, elements=None: out.extend(f((INT, 3), (pimm.VECT0 + 8, v)))
+    m.i_string_operation(0, 0, 1, 2, 0)
+    return [bytes(m.need_string(x)[1]).decode() for x in (out[0], old)]
+
+
+def guard_or(a, b):
+    m = bare(pimm.Machine)
+    m.reg[0], m.reg[1] = a, b
+    m.guard_fail = lambda: 'fail'
+    return m.i_or(0, 0, 1, 2, 0) or m.reg[2]
+
+
+def wrap():
+    p = object.__new__(pimm_pe.PE)
+    p.pe, p.exports, p.next_export = 1, {}, 1
+    got = []
+
+    def take():
+        e = p.next_entry()
+        p.exports[e] = 1
+        got.append(e)
+    for _ in range(5):
+        take()
+    for e in (1, 2, 4, 5):
+        del p.exports[e]
+    p.next_export = pimm_pe.ENTRIES - 1
+    for _ in range(4):
+        take()
+    return got
+
+
+def main():
+    bad = []
+
+    def check(what, got, want):
+        if got != want:
+            bad.append(what)
+            print('FAIL %s: %r, not %r' % (what, got, want))
+    check('shift right', shift(2, 5, 1), ['abbcdefh', 'abcdefgh'])
+    check('shift left', shift(1, 6, 2), ['acdefghh', 'abcdefgh'])
+    check('shift nothing', shift(0, 0, 0), ['abcdefgh', 'abcdefgh'])
+    check('or', guard_or((INT, 0xc), (INT, 0xa)), (INT, 0xe))
+    check('or of an atom', guard_or((ATOM, 0xc), (INT, 0xa)), 'fail')
+    check('export wrap', wrap(), [1, 2, 3, 4, 5, pimm_pe.ENTRIES - 1, 1, 2, 4])
+    print('test_uncovered_ops: %s' % ('FAIL (%d)' % len(bad) if bad else 'PASS (6 checks)'))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

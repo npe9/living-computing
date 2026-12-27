@@ -637,6 +637,17 @@ fn exclusive_or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) ->
     }
 }
 
+/// or(Integer1, Integer2, ^NewInteger), 23:EB r_r_r (pimm.py i_or)
+fn or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    match (m.g_int(x), m.g_int(y)) {
+        (Some(a), Some(b)) => {
+            m.set_reg(z, w(INT, (a | b) as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
 fn and(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     match (m.g_int(x), m.g_int(y)) {
         (Some(a), Some(b)) => {
@@ -1579,7 +1590,7 @@ fn string_op(op: u32, a: u32, b: u32) -> u32 {
 fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     let w4 = m.cell(pc + 1).v >> 24;
     m.builtin("string_operation", &[x, y, z, w4], &[], Some(|m, v| {
-        if matches!(m.vsize(v[1]), Some(3) | Some(5)) {
+        if matches!(m.vsize(v[1]), Some(3..=5)) {
             m.unbound_elements(v[1])
         } else {
             Ok(vec![])
@@ -1588,7 +1599,7 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let op = m.need_int(v[0])?;
         let vv = v[1];
         let n = m.vsize(vv);
-        if !matches!(n, Some(3) | Some(5)) || !(0..=15).contains(&op) {
+        if !matches!(n, Some(3..=5)) || !(0..=15).contains(&op) {
             return unimpl(format!("string_operation {} on {}", op, vv.repr()));
         }
         let n = n.unwrap();
@@ -1596,6 +1607,11 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let mut e: Vec<W> = (0..n).map(|i| m.deref(m.get(base + i))).collect();
         if e.len() == 3 {
             e.push(e[0]);
+            e.push(e[1]);
+        }
+        if e.len() == 4 {
+            // {Pos1, Str1, Len, Pos2}: shifting_string_operation, both
+            // operands in Str1 as it was before the operation (pimm.py)
             e.push(e[1]);
         }
         let p1 = m.need_int(e[0])?;
@@ -3463,6 +3479,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_floating_point_divide" => b_floating_point_arith,
         "exclusive_or" => exclusive_or,
         "and" => and,
+        "or" => or,
         "shift_right" => shift_right,
         "shift_left" => shift_left,
         "modulo" => modulo,

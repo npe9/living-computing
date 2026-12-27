@@ -290,8 +290,11 @@ class Prio:
         return self.mask.bit_length() - 1 if self.mask else None
 
 
+ENTRIES = 1 << 20       # an external ID's entry numbers: VPIM's 20-bit export offset
+
+
 def ext_id(pe, entry):
-    if not (0 <= pe < 256 and 0 < entry < 1 << 20):
+    if not (0 <= pe < 256 and 0 < entry < ENTRIES):
         raise Unimplemented('an external reference ID out of range: PE %d, entry %d' % (pe, entry))
     return pe << 24 | entry
 
@@ -312,7 +315,7 @@ class PE(pimm.Machine):
         self.system = system
         self.pe = pe
         self.exports = {}           # entry -> the exported word
-        self.next_export = 1        # entries are never reused
+        self.next_export = 1        # next_entry: reused only past the last number
         self.wec = {}               # black entry -> its WEC (negative: what it gave out)
         self.black = {}             # (tag, address) of a black entry's word -> entry
         self.imports = {}           # entry -> {'id', 'cell', 'read', 'tag', 'black', 'wec'}
@@ -850,8 +853,7 @@ class PE(pimm.Machine):
         root of the collector, holds the record."""
         h = self.homes.get(sh)
         if h is None:
-            e = self.next_export
-            self.next_export += 1
+            e = self.next_entry()
             w = (SHREC, sh)
             self.exports[e] = w
             self.wec[e] = 0
@@ -1317,8 +1319,7 @@ class PE(pimm.Machine):
             e = self.black[key(w)]
             self.ran('black entry again')
         else:
-            e = self.next_export
-            self.next_export += 1
+            e = self.next_entry()
             self.exports[e] = w
             if black:
                 self.black[key(w)] = e
@@ -1327,6 +1328,23 @@ class PE(pimm.Machine):
         if black:
             self.wec[e] -= WEC_UNIT
         return ext_id(self.pe, e)
+
+    def next_entry(self):
+        """The next free export entry: upward from the last one, and past
+        the last number from 1 again, over the entries still in use (pe.rs
+        next_entry; OURS, the machine kept a free list)."""
+        if len(self.exports) >= ENTRIES - 1:
+            raise Unimplemented('the export table of PE %d is full: %d entries in use' % (
+                self.pe, len(self.exports)))
+        e = self.next_export
+        while True:
+            if e >= ENTRIES:
+                e = 1
+            if e not in self.exports:
+                break
+            e += 1
+        self.next_export = e + 1
+        return e
 
     def free_entry(self, e):
         w = self.exports.pop(e)

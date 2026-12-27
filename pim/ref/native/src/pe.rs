@@ -282,6 +282,10 @@ pub struct SysCtx {
     pub seq_anom: Vec<u64>,
     pub seq_placed: Vec<u64>,
     pub seq_prog: Vec<u64>,
+    /// serve.rs GO (demo.py) reads none of log, placed and prog: with
+    /// `quiet` they are not kept (a tuple a message; the server grew from 4.2 to 7.3 GB in five minutes
+    /// of CMGTP QG5-13, OBSERVED 2026-12-27).  The anomalies always are
+    pub quiet: bool,
     /// the jitter's state (threads, PE_NATIVE_JITTER): 0 none
     pub jit: u64,
     /// threads: the quiescences met and the WEC checks made at them
@@ -310,6 +314,7 @@ impl SysCtx {
             seq_anom: vec![],
             seq_placed: vec![],
             seq_prog: vec![],
+            quiet: false,
             jit: 0,
             quiescences: 0,
             wec_checks: 0,
@@ -333,6 +338,9 @@ impl SysCtx {
     }
 
     pub fn push_log(&mut self, v: PV) {
+        if self.quiet {
+            return;
+        }
         if let Some(t) = self.stamp() {
             self.seq_log.push(t);
         }
@@ -345,12 +353,18 @@ impl SysCtx {
         self.anomalies.push(v);
     }
     pub fn push_placed(&mut self, v: (usize, usize, u32)) {
+        if self.quiet {
+            return;
+        }
         if let Some(t) = self.stamp() {
             self.seq_placed.push(t);
         }
         self.placed.push(v);
     }
     pub fn push_prog(&mut self, k: usize) {
+        if self.quiet {
+            return;
+        }
         if let Some(t) = self.stamp() {
             self.seq_prog.push(t);
         }
@@ -358,8 +372,12 @@ impl SysCtx {
     }
 }
 
+/// the entry numbers of an external ID (VPIM's 20-bit export offset,
+/// f_int_cl_msg_type.psl.c; docs/multi_pe.md)
+pub const ENTRIES: u32 = 1 << 20;
+
 pub fn ext_id(pe: usize, entry: u32) -> R<u32> {
-    if !(pe < 256 && 0 < entry && entry < 1 << 20) {
+    if !(pe < 256 && 0 < entry && entry < ENTRIES) {
         return unimpl(format!("an external reference ID out of range: PE {}, entry {}", pe, entry));
     }
     Ok((pe as u32) << 24 | entry)
@@ -750,9 +768,8 @@ impl Machine {
         if self.p().homes.contains_key(&sh) {
             return Ok(());
         }
+        let e = self.next_entry()?;
         let p = self.pm();
-        let e = p.next_export;
-        p.next_export += 1;
         let wd = w(SHREC, sh);
         p.exports.insert(e, wd);
         p.wec.insert(e, 0);
@@ -1295,9 +1312,8 @@ impl Machine {
             e = *self.p().black.get(&key(x)).unwrap();
             self.ran("black entry again");
         } else {
+            e = self.next_entry()?;
             let p = self.pm();
-            e = p.next_export;
-            p.next_export += 1;
             p.exports.insert(e, x);
             if black {
                 p.black.insert(key(x), e);
@@ -1309,6 +1325,31 @@ impl Machine {
             *self.pm().wec.get_mut(&e).unwrap() -= WEC_UNIT;
         }
         ext_id(self.pe_no(), e)
+    }
+
+    /// The next free export entry: upward from the last one, and past the
+    /// last number from 1 again, over the entries still in use.  A
+    /// released entry is so taken again only after every number after it
+    /// (OURS: the machine kept a free list; the longest wait keeps a
+    /// message to a released entry an error, not another word).
+    pub fn next_entry(&mut self) -> R<u32> {
+        let k = self.pe_no();
+        let p = self.pm();
+        if p.exports.len() as u32 >= ENTRIES - 1 {
+            return unimpl(format!("the export table of PE {} is full: {} entries in use", k, p.exports.len()));
+        }
+        let mut e = p.next_export;
+        loop {
+            if e >= ENTRIES {
+                e = 1;
+            }
+            if !p.exports.contains_key(&e) {
+                break;
+            }
+            e += 1;
+        }
+        p.next_export = e + 1;
+        Ok(e)
     }
 
     pub fn free_entry(&mut self, e: u32) -> R<()> {

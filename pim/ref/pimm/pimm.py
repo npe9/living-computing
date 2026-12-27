@@ -528,6 +528,11 @@ class Machine:
                 raise RuntimeError('heap full: past the heap limit')
             if used > self.heap_limit - HEAP_INSURANCE:
                 self.gc_request = True
+                # on a PE (pimm_pe.py), a chain that would run past the
+                # limit before the goal switch that collects ends at its
+                # next execute, the slit check (machine.rs alloc)
+                if used > self.heap_limit - HEAP_INSURANCE // 2:
+                    self.slit_at = 0
         self.hp += n
         return a
 
@@ -2545,6 +2550,16 @@ class Machine:
             return self.guard_fail()
         self.reg[z] = (INT, (a & b) & 0xffffffff)
 
+    def i_or(self, pc, x, y, z, c16):            # guard arithmetic
+        # or(Integer1, Integer2, ^NewInteger), 23:EB r_r_r
+        # (assembler/inst_tab.kl1:198), as `and`: a non-integer fails the
+        # guard, an unbound one is noted.  Met in a guard's `\/`
+        # (ref/native/fgcs92/pentomino.kl1, 2026-12-27)
+        a, b = self.g_int(x), self.g_int(y)
+        if a is None or b is None:
+            return self.guard_fail()
+        self.reg[z] = (INT, (a | b) & 0xffffffff)
+
     def i_shift_right(self, pc, x, y, z, c16):   # guard arithmetic, logical
         a, b = self.g_int(x), self.g_int(y)
         if a is None or b is None or not 0 <= b < 32:
@@ -3540,7 +3555,17 @@ class Machine:
         # binary one with String1 and Position1 in place of the second
         # string's ("Dummy"), so op(e, e) for each element; NewS2 gets
         # Str1 here (OURS: VPIM's unary built-in has no such output).
-        # The vector of four (the shifting form) is refused.  An
+        # The vector of four is the shifting form,
+        # shifting_string_operation(Op, Str1, Pos1, Len, Pos2, NewS1):
+        # {Pos1, Str1, Len, Pos2} (blt.kl1:934-936), both operands in
+        # Str1; the elements at Pos2 are read as they were before the
+        # operation, the ranges overlapping or not (manual,
+        # e-builtin.tex 995-1015: "elements in String1 starting at
+        # Position2"; the overlap HELD-SOURCE: VPIM's
+        # f_ShiftingStringOpe_Sub goes forward or backward so that a
+        # replaced element is not read, f_reduce_string_ope.psl.c 1077;
+        # builtin#move_string_elements, a shift, is made of it).  NewS2
+        # gets Str1, as in the unary form (OURS).  An
         # element of the vector that is not yet a value is waited for
         # (the manual says the built-in waits; builtin_utility:
         # append_string/2 gives it a new_string whose length is not
@@ -3550,11 +3575,13 @@ class Machine:
 
         def f(op, v):
             op = self.need_int(op)
-            if self.vsize(v) not in (3, 5) or not 0 <= op <= 15:
+            if self.vsize(v) not in (3, 4, 5) or not 0 <= op <= 15:
                 raise Unimplemented('string_operation %d on %r' % (op, v))
             e = [self.deref(self.mem[self.vbase(v) + i]) for i in range(self.vsize(v))]
             if len(e) == 3:
                 e = e + [e[0], e[1]]
+            if len(e) == 4:
+                e = e + [e[1]]
             p1, n, p2 = self.need_int(e[0]), self.need_int(e[2]), self.need_int(e[3])
             size1, s1 = self.need_string(e[1])
             size2, s2 = self.need_string(e[4])
@@ -3572,7 +3599,7 @@ class Machine:
                                | (fn(s1[p1 + i], s2[p2 + i]) & mask) << sh)
             return [new, e[4]]
         self.builtin('string_operation', [x, y, z, w4], f, elements=lambda op, v: (
-            self.unbound_elements(v) if self.vsize(v) in (3, 5) else []))
+            self.unbound_elements(v) if self.vsize(v) in (3, 4, 5) else []))
         return pc + 2
 
     def i_multiply_bignum_word(self, pc, x, y, z, c16):

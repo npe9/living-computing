@@ -278,7 +278,9 @@ pub fn serve() {
                     Some(&"bg") => crate::threads::Leave::Told,
                     _ => crate::threads::Leave::Never,
                 };
+                sys.ctx.quiet = true;       // nobody reads the logs of a GO
                 let r = catch(|| drive(sys, quota, limit));
+                sys.ctx.quiet = false;
                 let secs = t0.elapsed().as_secs_f64();
                 let (stop, exc) = match r {
                     Ok(s) => (json::quote(&s), "null".to_string()),

@@ -1,0 +1,12 @@
+% fgcs92.kl1: goals for the FGCS'92 PIM/m benchmarks (OURS;
+% docs/fgcs92_benchmarks.md).
+:- module fgcs92.
+:- public bestpath/6.
+:- with_macro pimos.
+
+% UX x UY units of U x U vertices, from vertex Start: {vertices reached,
+% the sum of their least costs, the greatest}, and the path to the last
+% vertex; the random numbers as PDSS's driver gives them
+bestpath(UX,UY,U,Start,T,Path) :- Size:=UX*UY*U*U |
+    bp:bp(UX,UY,U,{13,13,13,99,99,100},Start,all,Rs,[]),
+    bp:sum(Rs,{0,0,0},T), bp:path(Rs,Size,Size,Path).
