@@ -426,7 +426,7 @@ class Fep:
         fs, a fep_fs.FepFs: the user's files and directories on the host
         (write, make and change directories, wildcards, delete ..),
         asked before anything else; None: as before (OURS);
-        targets, {unit: scsi_targets.Disk or Tape}: other devices on the
+        targets, {unit: scsi_targets.Disk or Tape, or fep_multi.Unit}: other devices on the
         same bus, at units 0 to 5 (OURS); none: those units are absent."""
         self.open_file = open_file
         self.list_dir = list_dir
@@ -619,7 +619,10 @@ class Fep:
             return None
         target = self.__dict__.get('targets', {}).get(unit)     # none in an older pickle
         if target is not None:
-            result, got = target.command(lun, cdb, length, direction, data)
+            done = target.command(lun, cdb, length, direction, data)
+            if done is None:
+                return None         # not finished yet (another FEP, fep_multi.py)
+            result, got = done
             self.wire.append(('unit %d' % unit, cdb, data, got))
             return result, got
         if unit in self.ABSENT and len(cdb) == 5 and cdb[0] == TEST_UNIT_READY \

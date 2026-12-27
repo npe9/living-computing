@@ -309,6 +309,8 @@ python3 ref/pimm/test_fep_windows.py
 python3 ref/pimm/test_fep_strio.py
 echo "=== The SCSI disk and tape over image files (ref/pimm/scsi_targets.py), command by command ==="
 python3 ref/pimm/test_scsi_targets.py
+echo "=== Several FEPs and a remote one (ref/pimm/fep_multi.py): the bus scan, 900-903 between FEPs ==="
+python3 ref/pimm/fep_multi.py
 
 echo "=== PIM/m reference models alone, one PE and several: wait_value on modules, codes and shoen handles; get_heap_size; X = X, @node, set_heap_alert; @priority of 12 arguments, list, unification_failure; clause_info, @node of 13 arguments waiting; calculate_priority_from_minimum against the held firmware's values ==="
 python3 ref/pimm/ref_wait_value.py

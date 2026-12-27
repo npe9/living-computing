@@ -196,11 +196,12 @@ def stamp(t):
 class FepFs:
     PASS = PASS
 
-    def __init__(self, root, home, base_file=None, base_names=None):
+    def __init__(self, root, home, base_file=None, base_names=None, node='PSI'):
         """root: the host directory (made when first written); home: the
         user's home, '>sys>user>pmpsi'; base_file(name) -> fep.FileData
         or None, base_names() -> the names of the served home files."""
         self.root = os.path.abspath(root)
+        self.node = node        # this FEP's node name, in front of the pathnames it gives
         self.home = self.comps(home)
         self.base_file = base_file or (lambda name: None)
         self.base_names = base_names or (lambda: [])
@@ -316,7 +317,7 @@ class FepFs:
         with open(p, 'rb') as f:
             data = text_to_jis(f.read())
         d, t = stamp(os.path.getmtime(p))
-        return fepm.FileData(data, 'PSI::%s.%d' % (self.simpos(comps, stem), v),
+        return fepm.FileData(data, '%s::%s.%d' % (self.node, self.simpos(comps, stem), v),
                              fepm.attribute_string('pmpsi', 'pmpsi', d, t, d, t, 1, len(data), 0))
 
     def find(self, path):
@@ -372,7 +373,7 @@ class FepFs:
             v = max(list(vs) + list(self.deleted(d).get(stem, {})) + [0]) + 1
             os.makedirs(self.host(d), exist_ok=True)
             p = self.host(d, '%s.%d' % (stem, v))
-        w = [p, 'PSI::%s.%d' % (self.simpos(d, stem), v), bytearray(data)]
+        w = [p, '%s::%s.%d' % (self.node, self.simpos(d, stem), v), bytearray(data)]
         self.save(w)
         self.written.append(p)
         return w
@@ -524,7 +525,7 @@ class FepFs:
                 # `>sys>user>me>SAMPLE` (PRINTED, e-listener.tex), where
                 # this gives `PSI::>sys>user>me>SAMPLE`: the code is
                 # followed, and the sample read as written without the node
-                return [N, name_jis('PSI::' + self.simpos(c))]
+                return [N, name_jis(self.node + '::' + self.simpos(c))]
             if cmd == fepm.CLOSE and n == 1:
                 del self.dirs[dev]
                 return [N]

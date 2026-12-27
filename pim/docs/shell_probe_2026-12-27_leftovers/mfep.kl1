@@ -1,0 +1,58 @@
+% mfep.kl1 (2026-12-27, OURS): a program that uses more than one FEP
+% through PIMOS's own general request device (HELD: server/fep/fep/
+% fep_sv.kl1, confirm.kl1, bios/boot/bios.kl1 fep_manager/3;
+% e-rsc.tex "How to acquire a request device"): FEP number 1, and the
+% node FAR behind FEP 0.  ref/pimm/fep_multi.py is the other end.
+:- module mfep.
+:- public n/1, host/2, conn/2, write/3, read/2, over/1, win/2, mix/1.
+:- with_macro pimos.
+
+% gr(W, GR): the general request device of W: own, F (a FEP number),
+% {F, Node} (a node behind it)
+gr(own, GR) :- true | shoen:raise(pimos_tag#task, general_request, GR).
+gr(F, GR) :- integer(F) | shoen:raise(pimos_tag#task, general_request(F, "pmpsi", ""), GR).
+gr({F, Node}, GR) :- true | shoen:raise(pimos_tag#task, general_request(F, Node, "pmpsi", ""), GR).
+
+n(R) :- true | gr(own, GR), GR = [number_of_feps(R)].
+host(W, R) :- true | gr(W, GR), GR = [fep_attributes(X)], host1(X, R).
+host1(normal(_, _, Host, _, _, _, _), R) :- true | R = Host.
+otherwise.
+host1(X, R) :- true | R = X.
+conn(W, R) :- true | gr(W, GR), GR = [connection(R)].
+
+% write(W, Text, R), read(W, R): the file >sys>user>pmpsi>who.txt there
+write(W, Text, R) :- true | gr(W, GR), GR = [file(X)], write1(X, Text, R).
+write1(normal(FR, _, _), Text, R) :- true |
+    FR = [open(">sys>user>pmpsi>who.txt", write(F))], write2(F, Text, R).
+otherwise.
+write1(X, _, R) :- true | R = file(X).
+write2(normal(F, _, _), Text, R) :- true | F = [putb(Text, S), pathname(P)], R = {S, P}.
+otherwise.
+write2(X, _, R) :- true | R = open(X).
+read(W, R) :- true | gr(W, GR), GR = [file(X)], read1(X, R).
+read1(normal(FR, _, _), R) :- true |
+    FR = [open(">sys>user>pmpsi>who.txt", read(F))], read2(F, R).
+otherwise.
+read1(X, R) :- true | R = file(X).
+read2(normal(F, _, _), R) :- true | F = [getb(40, S)], R = S.
+otherwise.
+read2(X, R) :- true | R = open(X).
+
+% over(R): rewrite FEP 1's file and see that FAR's is still its own
+over(R) :- true | write(1, "again", W), over1(W, R).
+over1({S, _}, R) :- wait(S) | read(1, A), read({0, "FAR"}, B), R = {A, B}.
+
+% win(W, R): a window there; the line typed at it
+win(W, R) :- true | gr(W, GR), GR = [window(X)], win1(X, R).
+win1(normal(WR, _, _), R) :- true | WR = [create(X)], win2(X, R).
+otherwise.
+win1(X, R) :- true | R = window(X).
+win2(normal(V, _, _), R) :- true |
+    V = [set_size(char(40, 5), _), set_position(at(100, 100), _), show(_),
+         putb("name? ", _), flush(_), getb(3, L), putb("thanks", _), flush(_)], R = L.
+otherwise.
+win2(X, R) :- true | R = create(X).
+
+% mix(R): both FEPs and the far node used at once
+mix(R) :- true | host(own, A), host(1, B), host({0, "FAR"}, C), read(1, D), read({0, "FAR"}, E),
+    R = {A, B, C, D, E}.

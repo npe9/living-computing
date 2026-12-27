@@ -390,6 +390,11 @@ scsi.kl1; injections OBSERVED in ref/pimm/test_scsi_targets.py's header):
             scan's configuration, blocks written and read, errors, tape
             records, filemarks, spacing; then the images' bytes checked
             on the host
+  mfep      two FEPs on the SCSI and a remote one (mfep.kl1;
+            demo.py --fep, --node): number_of_feps 2, each FEP's own
+            node name, files and window through general_request(1, ..)
+            and general_request(0, "FAR", ..); a node nobody has and a
+            FEP number past the last are abnormal
   scsiuser  the same request by user pimos is refused (HELD, the
             server's protection)
 
@@ -1240,6 +1245,29 @@ def scsi_images(text, _err, _n):
 
 
 CASE_CHECK['scsi'] = scsi_images
+
+# more than one FEP (2026-12-27), mfep.kl1: FEP number 1 on the SCSI and
+# the node FAR behind FEP 0 (ref/pimm/fep_multi.py), their files afresh
+CASE_FILE['mfep'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-27_leftovers', 'mfep.kl1')
+CASE_ARGS['mfep'] = ['--home', '{out}/mfep_home', '--fep', 'SLAVE', '--node', 'FAR']
+CASE_FRESH['mfep'] = tuple('mfep_home-fep/%s/sys/user/pmpsi/who.txt.%d' % (n, v)
+                           for n in ('SLAVE', 'FAR') for v in (1, 2))
+_MFEP = [('n(R)', 'R = normal(2)'), ('host(own,R)', 'R ="PSI"'), ('host(1,R)', 'R ="SLAVE"'),
+         ('host({0,"FAR"},R)', 'R ="FAR"'), ('host({0,"NONE"},R)', 'R = abnormal'),
+         ('host(2,R)', 'R = abnormal'),
+         ('write(1,"on one",R)', 'R = normal(normal("SLAVE::>sys>user>pmpsi>who.txt.1"))'),
+         ('write({0,"FAR"},"on far",R)', 'R = normal(normal("FAR::>sys>user>pmpsi>who.txt.1"))'),
+         ('read(own,R)', 'R = open(abnormal)'), ('read(1,R)', 'R = normal("on one")'),
+         ('read({0,"FAR"},R)', 'R = normal("on far")'), ('read(2,R)', 'R = file(abnormal)'),
+         ('conn(1,R)', 'R = normal(1)'), ('over(R)', 'R ={normal("again"),normal("on far")}'),
+         ('mix(R)', 'R ={"PSI","SLAVE","FAR",normal("again"),normal("on far")}')]
+CASES['mfep'] = (compile_listener('mfep') + [x for g, _r in _MFEP
+                                             for x in ('mfep:%s.' % g, '<wait R 15>', '<sleep 0.5>')] +
+                 ['mfep:win(1,R).', '<wait [FEP SLAVE] name? 15>', '%fep SLAVE bob', '<wait normal("bob") 15>',
+                  'mfep:win({0,"FAR"},R).', '<wait [FEP FAR] name? 15>', '%fep FAR amy',
+                  '<wait normal("amy") 15>', 'exit.', '<wait Shell>> 15>', 'quit'],
+                 [r for _g, r in _MFEP] + ['[FEP SLAVE] name?', 'R = normal("bob")', '[FEP SLAVE] thanks',
+                                           '[FEP FAR] name?', 'R = normal("amy")', '[FEP FAR] thanks'])
 
 
 def drive(name, n, out_dir, verbose, where=None):
