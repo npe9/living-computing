@@ -354,7 +354,7 @@ PROVE = [('goal_select', ['click r 300 54', 'quiet']),
          # 3(b) (3.6): execute (y 525, MEASURED): "Put program to executor
          # ..." and "fail!": p_term_execute put/2 needs the P_TERM execution
          # system's string-io device open ("if the execution system is
-         # created", manual p30), which nothing here starts (papyrus.md)
+         # created", manual p30), which psi/papyrus_link.py runs on PIMOS
          ('execute', ['click l 63 525', 'quiet'])]
 # the logic system(nj) (papyrus.init): since the F6 eleventh milestone its
 # held type and macro data are read (kl0.load_held_clauses), so Load asks

@@ -463,8 +463,8 @@ source, on stand-in classes. Ordered:
    (No.28, `psi/readme/euod.md`: a logic's syntax defined, its parser
    generated and tested; stop at read_with_code/4), PAPYRUS (No.23,
    2026-12-10, `psi/readme/papyrus.md`: the held .pak files run; manual
-   3.9 to "Proving start ..."; stop in the held nj_prover at pmi c6, a
-   kl0.py question) and COGITO (sum, No.45, 2026-12-10,
+   3.9 to its end since 2026-12-27, its P_TERM execution system on PIMOS,
+   and the held proof primes run; Save and press stop) and COGITO (sum, No.45, 2026-12-10,
    `psi/readme/sum.md`: the analysis and :eval run to `> Success !!` on
    GOLF by the OURS `.con` route, none held; RUNS-NO-ORACLE; the 63
    built-ins beyond are 51 dynamic locals the census miscounts, 7
