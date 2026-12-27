@@ -2,8 +2,8 @@
 """Record the SCSI commands the IPL gives the FEP, as tapes for the
 Bluespec FEP emulator's bench (bsv/PimmFepEmuTb.bsv, bsv/run_fepemu.sh).
 
-    python3 ref/pimm/record_fep.py            record every part (slow: it
-                                              runs ref_scsi.py's parts, ~3 min)
+    python3 ref/pimm/record_fep.py            record every part (it runs
+                                              ref_scsi.py's parts, ~15 s)
     python3 ref/pimm/record_fep.py --part odd one part
     python3 ref/pimm/record_fep.py --check    the tapes on disk are what a
                                               recording gives now
@@ -860,9 +860,11 @@ def script_words(script):
 
 # why a tape last changed, as its header says (OURS)
 NOTES = {
-    'late': 'Re-recorded 2026-11-24 after the merger change (the merger acts at '
-            'unification, docs/pimm_semantics.md merge): RECEIVE retries move; and '
-            'the clock (ticks) lines added',
+    'late': 'Re-recorded 2026-12-27: stale since the firmware merger (6aa1e127, '
+            '2026-12-01) moved pimm.py\'s instruction counts, so the clock (ticks) '
+            'and the RECEIVE retries move; the 31 answered commands as before.  '
+            '2026-11-24: after the merger change (the merger acts at unification, '
+            'docs/pimm_semantics.md merge), and the clock (ticks) lines added',
     'one file': 'Re-recorded 2026-11-24: the clock (ticks) lines added; the commands as before',
     'two files': 'Re-recorded 2026-11-24: the clock (ticks) lines added; the commands as before',
     'characters': 'Re-recorded 2026-11-24: the clock (ticks) lines added; the commands as before',

@@ -47,11 +47,13 @@ build mkPimmFepEmuSpiTb PimmFepEmuSpiTb.bsv sim_fepemu_spi
 build mkPimmFepEmuSpiSdscTb PimmFepEmuSpiTb.bsv sim_fepemu_spi_sdsc
 SIMS="$SIMS $B/sim_fepemu_spi $B/sim_fepemu_spi_sdsc"
 
-echo "== the direct tapes are what record_fep.py makes now (the kernel tape needs"
-echo "   a saved machine: record_fep.py --kernel PKL --type shutdown --type yes --check,"
-echo "   by hand)"
-python3 ../ref/pimm/record_fep.py --check --part direct
-python3 ../ref/pimm/record_fep.py --check --part direct_kernel
+echo "== every tape but the kernel's is what record_fep.py makes now: ref_scsi's six"
+echo "   parts, direct and direct kernel (~15 s; the kernel tape needs a saved machine:"
+echo "   record_fep.py --kernel PKL --type shutdown --type yes --check, by hand)"
+# All parts, not only the direct ones (2026-12-27): late.tape follows
+# pimm.py's clock, and went stale unseen at the merger replacement
+# (6aa1e127) while this step checked direct and direct kernel only.
+python3 ../ref/pimm/record_fep.py --check
 
 status=0
 for sim in $SIMS; do
