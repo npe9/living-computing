@@ -94,6 +94,8 @@ attribute title := 0, items := [], label_flag := on, font := 0,
           beeps := 0;
 % USAGE disc util.esp:145-148 (see the head): yes until kill/1.
 attribute alive := yes;
+% cbcdss, OURS: set_size/3's
+attribute size := 0;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16-17;
 % body OURS): show, the menu at the mouse (TM-125 p6-7, p7).
@@ -160,6 +162,21 @@ attribute alive := yes;
 % LABEL: INFERENCE (a font object, disc system_data.esp:87; drawing with it
 % OURS-omitted)
 :set_font(M, Font) :- M!font := Font;
+
+% :get_size(M, ^Width, ^Height) and :set_size(M, Width, Height) -- cbcdss.
+% INTERPOLATED (selectors PRINTED-INTERFACE TM-115 p50, TM-125 p15 on
+% windows; USAGE adviser.esp set_size/5, `:set_size(Menu, X, ch(Y_Size))`
+% before the items are added; bodies OURS).  A pop-up here is always as
+% large as its items and title (menu_pane.esp made/9), which is what that
+% caller computes, so the size answered is that one in dots, and the size
+% set is kept only for the next get_size/3.
+% LABEL: INFERENCE (USAGE; the bodies OURS)
+:get_size(M, W, H) :- melt(M!size, Size), Size = [Wd, Ht], !,
+        cell(M!font, Cw, Ch), dots(Wd, Cw, W), dots(Ht, Ch + 2, H);
+:get_size(M, W, H) :- title(M!title, T), string(T, N0, _), melt(M!items, Items),
+        size_of(Items, N0, N, 0, Rows), cell(M!font, Cw, Ch),
+        dots(ch(N + 2), Cw, W), dots(ch(Rows + 1), Ch + 2, H);
+:set_size(M, W, H) :- freeze([W, H], SizeF), M!size := SizeF;
 
 % INTERPOLATED (selector USAGE, window.md §2.14; body OURS): set_label_font.
 % LABEL: INFERENCE (as set_font/2, for the label: the title drawn with it)
@@ -251,6 +268,19 @@ shown(M) :-
         M!shown := yes,
         :temporary_menu(#coordinator, M, T, M!label_flag, [C], M!font,
                         M!label_font);
+
+% cbcdss, OURS: get_size/3's cell, dots, and the longest label and count
+cell(0, 11, 14) :- !;
+cell(F, F!width, F!height);
+dots(ch(N), C, D) :- !, N1 = N, times(N1, C, 0, D);
+dots(D, _, D);
+times(N, _, P, P) :- N =< 0, !;
+times(N, C, P0, P) :- times(N - 1, C, P0 + C, P);
+size_of([], N, N, R, R) :- !;
+size_of([I | Is], N0, N, R0, R) :- vector_element(I, 0, L), string(L, K, _),
+        longer(K, N0, N1), size_of(Is, N1, N, R0 + 1, R);
+longer(A, B, A) :- A > B, !;
+longer(_, B, B);
 
 title(0, "") :- !;
 title(T, T);

@@ -936,6 +936,15 @@ attribute superior := 0;
 :draw_polygon(W, Ps) :- polyline(W, Ps, 1, 1, solid, exclusive_or);
 :draw_polygon(W, A1, A2, A3, A4, A5, A6, A7, A8) :- inner(W, I), !, :draw_polygon(I, A1, A2, A3, A4, A5, A6, A7, A8);
 :draw_polygon(W, Ps, _, _, _, _, Wd, St, Op) :- polyline(W, Ps, 1, Wd, St, Op);
+% cbcdss, INTERPOLATED (selector USAGE circuit.esp operation/6 `:get_mouse_
+% dot_position(ViewW,Sx,Sy)`, nil off the window; body OURS): the inferior
+% form's is basic_window.esp's; a top window's pane is asked here.
+% LABEL: INFERENCE (USAGE; body OURS)
+:get_mouse_dot_position(W, X, Y) :- inner(W, I), !, :get_mouse_dot_position(I, X, Y);
+:get_mouse_dot_position(W, X, Y) :- W!pane \== 0, P = W!pane, P!surface == 0, C = #coordinator,
+        value(C!mouse_x - P!left, X0), value(C!mouse_y - P!top, Y0),
+        X0 >= 0, Y0 >= 0, X0 < P!iw, Y0 < P!ih, !, X = X0, Y = Y0;
+:get_mouse_dot_position(_, nil, nil);
 % the mouse in the window's inside, in dots (the window's units: no
 % set_inside_units/3 is stood in)
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;

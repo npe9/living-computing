@@ -426,6 +426,13 @@ class PsiSide:
                 1 if it['selected'] else 2)
         elif kind == 'keys':
             ev = FB.key_script(act[1])
+        elif kind == 'select':
+            # a click on the window's label selects it, so the keys go to it
+            at = label_of(self.m, act[1])
+            if at is None:
+                self.ended = 'no window %r on the screen' % act[1]
+                return []
+            ev = [['move'] + list(at), ['mouse', 'l'] + list(at)]
         elif kind == 'leave':
             # the mouse taken off a temporary window ("マウスをはずすまで",
             # message_w.esp wait/1): to the first screen corner clear of it
@@ -467,6 +474,19 @@ def on_temporary(m, x, y):
     return False
 
 
+def label_of(m, title):
+    """a dot of the label strip of the window titled TITLE, or None"""
+    import kl0 as K
+    for w in items_of(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows')):
+        try:
+            p, t = K.deref(m.get_slot(w, 'pane')), K.deref(m.get_slot(w, 'title'))
+        except K.Refusal:
+            continue                    # a pop-up, no title
+        if isinstance(p, K.Instance) and isinstance(t, K.Str) and label_text(t) == title:
+            return K.deref(m.get_slot(p, 'x')) + 8, K.deref(m.get_slot(p, 'y')) + 8
+    return None
+
+
 def items_of(t):
     """a kl0 list (frozen or not) as a Python list"""
     import kl0 as K
@@ -477,12 +497,16 @@ def items_of(t):
     return out
 
 
+# kanji_16.font's arrows, row 0x2B (esplex.PUA_2B; cir_w_man.esp's menu)
+ARROWS = {0x2b21: '\u2192', 0x2b22: '\u2190', 0x2b23: '\u2191', 0x2b24: '\u2193'}
+
+
 def label_text(s):
     """a string's JIS cells as text, the full-width letters, digits and
     signs as ASCII (unicodedata NFKC; the PSI has one code for both)"""
     import kanji_font
     import unicodedata
-    return ''.join(unicodedata.normalize('NFKC', kanji_font.char(c) or '?')
+    return ''.join(unicodedata.normalize('NFKC', ARROWS.get(c) or kanji_font.char(c) or '?')
                    for c in s.codes()).replace('\u2212', '-').strip()
 
 
@@ -604,14 +628,17 @@ SESSIONS = {
     # car.doc 3.5: a block diagram made from the case base (create, case) and
     # shown (monitor, load)
     'graphic': [['pick', 'graphic'], ['pick', 'create'], ['pick', 'case'], ['pick', 'REF10'],
-                ['keys', 'REF10a'], ['keys', 'REF10b']] + 5 * [['keys', '']] +
+                ['select', 'I/O WINDOW'], ['keys', 'REF10a'], ['keys', 'REF10b']] + 5 * [['keys', '']] +
                [['pick', 'ABORT'], ['pick', 'EXIT'], ['pick', 'monitor'], ['pick', 'yes'],
-                ['pick', 'load'], ['pick', 'case'], ['pick', 'REF10a']],
+                ['pick', 'load'], ['pick', 'case'], ['pick', 'REF10a'], ['pick', 'offset'],
+                ['pick', '10%'], ['pick', '\u2192'], ['pick', '\u2193'],
+                ['mouse', 'l', 420, 131], ['pick', '障害登録'], ['pick', 'advise']],
     # car.doc 3.4.3.4 translation of circuit.rule (its 163 rules to KL1 modules,
     # each compiled by PIMOS), then 3.4.3.7 unload: the network saved as
     # data>system>circuit.exe and .exeF.  About 10 minutes
     'translate': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'translation'],
                                           ['pick', 'circuit.rule'], ['pick', 'unload'],
+                                          ['select', 'I/O WINDOW'],
                                           ['keys', 'circuit.exe'], ['pick', '[EXIT]']] + EXIT,
 }
 
@@ -667,6 +694,14 @@ def written(m, directory, name):
     return txtstrct.file_versions(m, '%s>%s' % (DATA, directory), name)
 
 
+def names_in(m, directory):
+    """the names of the files of DATA>DIRECTORY on the PSI"""
+    import kl0 as K
+    import txtstrct
+    d = txtstrct.directory(m, '%s>%s' % (DATA, directory))
+    return sorted({K.deref(e.args[0]).text for e in items_of(m.get_slot(d, 'entries'))})
+
+
 def written_words(m, directory, name):
     """the 16-bit words of the newest DATA>DIRECTORY>NAME on the PSI"""
     import kl0 as K
@@ -715,6 +750,14 @@ def main(argv):
             print('ended: %s' % psi.ended)
             print('where: %r' % (psi.where(),))
             print('exchanges left: %d; given %r' % (len(left), psi.given))
+        if '--keep' in argv:            # DIRECTORY of data>, its new files' words to OUT/NAME.gz
+            d, out = option(argv, '--keep').split('=')
+            for n in names_in(psi.m, d):
+                if n not in {x for e, x, _ in data_files() if e == d}:
+                    ws = written_words(psi.m, d, n)
+                    with gzip.GzipFile(os.path.join(out, n + '.gz'), 'wb', mtime=0) as f:
+                        f.write(b''.join(w.to_bytes(2, 'big') for w in ws))
+                    print('kept: %s, %d words' % (n, len(ws)))
         if '--file' in argv:            # DIRECTORY/NAME of data>, to stdout
             d, n = option(argv, '--file').split('/')
             for v, t in written(psi.m, d, n):
