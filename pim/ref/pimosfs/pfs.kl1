@@ -1,0 +1,408 @@
+% pfs.kl1: the PIMOS file system, OURS (README.md): the service.
+% go/0, a job of super_pimos's, registers `pimos_file` with PIMOS (the
+% name and the calls by file number HELD: Kappa-P's io_pimos.kl1,
+% request(pimos_file, _, R), create(LVN, FileNo, Mode, St), open(LVN,
+% FileNo, R); a file's read, write, file_size, sync).  By path name: the
+% requests of TM-1254 4.5.1, their arguments OURS.
+%
+%   create(Path, Mode, ^St)  mkdir(Path, Mode, ^St)  open(Path, ^R)
+%   list(Path, ^R)  link(Old, New, ^St)  unlink(Path, ^St)
+%   rmdir(Path, ^St)  move(Old, New, ^St)  attributes(Path, ^R)
+%   change_owner, change_group, change_permission, change_time(Path, X, ^St)
+% and for user 0:
+%   format(Unit, Block, {Groups, GroupSize, LogBlocks, Files}, ^St)
+%   mount(LVN, Unit, Block, ^St)   the first is the system's root
+%   connect(LVN, Path, ^St)        a logical volume link
+%   dismount(LVN, ^St)  syncall(LVN, ^St)  left(LVN, ^R)  stop(^St)
+% A path is ">a>b"; ".." goes up, from a volume's root too.
+:- module pfs.
+:- public go/0, filter/3, start/1.
+:- with_macro pimos.
+
+go :- true | start(Fs), merge(Fs1, Fs),
+    shoen:raise(pimos_tag#task, general_request, GRD),
+    GRD = [register(pimos_file, {0, 0, 2#"111"}, R)], reg(R, Fs1).
+reg(normal(S, Ab, _), Fs) :- true |
+    predicate_to_code(module#pfs, filter, 3, C), S = [get_request(C, "pimos_file", Rq)|S1],
+    Fs = {F1, F2}, F1 = [stopped(Sp)], serve(Rq, S1, Ab, Sp, C, F2).
+otherwise.
+reg(X, Fs) :- display_console(X) | Fs = [].
+serve(_, S, Ab, Sp, _, Fs) :- wait(Sp) | S = [], Ab = abort, Fs = [].
+alternatively.
+serve(general_request(Ct, Ab1, At, {U, G, _, Nd}, Fi, User), S, Ab, Sp, C, Fs) :- true |
+    Fi = Nd, S = [get_request(C, "pimos_file", Rq)|S1], Fs = {F1, F2}, serve(Rq, S1, Ab, Sp, C, F2),
+    internal_handler:get_relative_node(Nd, N), use(Ab1),
+    F1 = [root(Rt), cache(N, Cs)|F3], device(User, At, Ct, {U, G}, Rt, Cs, F3)@node(N).
+otherwise.
+serve(X, S, _, _, _, Fs) :- atom(X) | S = [], Fs = [].
+use(_) :- true | true.
+filter(N, User, Dv) :- wait(N) | pass(User, Dv)@node(N).
+pass([M|U], D) :- wait(M) | D = [M|D1], pass(U, D1).
+pass([], D) :- true | D = [].
+
+clock(Ck) :- true |
+    shoen:raise(pimos_tag#task, general_request, GRD), GRD = [timer(R)], clock1(R, Ck).
+clock1(normal(T, _, _), Ck) :- true | T = [create(R)], clock2(R, Ck).
+otherwise.
+clock1(_, Ck) :- true | noclock(Ck).
+clock2(normal(T, _, _), Ck) :- true | clock3(Ck, T).
+otherwise.
+clock2(_, Ck) :- true | noclock(Ck).
+clock3([now(T)|Ck], Tm) :- true | Tm = [get_date_time(R)|Tm1], clock4(R, T), clock3(Ck, Tm1).
+clock3([], Tm) :- true | Tm = [].
+clock4(normal(D, M), T) :- true | T = {D, M}.
+otherwise.
+clock4(_, T) :- true | T = {0, 0}.
+noclock([now(T)|Ck]) :- true | T = {0, 0}, noclock(Ck).
+noclock([]) :- true | true.
+
+% ==== the volumes: fs(In, Volumes, Nodes, Root, Clock, Self, Stopped)
+% Volumes = [{LVN, {Server, Data, Root, Up}}, ..], Up the directory the
+% volume is linked to; Nodes = [{Node, Caches}, ..]
+start(Fs) :- true | merge({Fs, S0}, In), merge(S, S0), clock(Ck0), merge(Ck, Ck0), fs(In, [], [], none, Ck, S, _).
+fs([to(LV, M, R)|In], Vs, Ns, Rt, Ck, S, Z) :- true | send(Vs, LV, M, R, Vs1), fs(In, Vs1, Ns, Rt, Ck, S, Z).
+fs([data(LV, M)|In], Vs, Ns, Rt, Ck, S, Z) :- true | datum(Vs, LV, M, Vs1), fs(In, Vs1, Ns, Rt, Ck, S, Z).
+fs([root(R)|In], Vs, Ns, Rt, Ck, S, Z) :- true | R = Rt, fs(In, Vs, Ns, Rt, Ck, S, Z).
+fs([cache(N, C)|In], Vs, Ns, Rt, Ck, S, Z) :- true |
+    cache(Ns, N, C, Ns1, New, S, S1), tellnew(New, N, Vs, Vs1), fs(In, Vs1, Ns1, Rt, Ck, S1, Z).
+fs([format(U, B, G, Cr, R)|In], Vs, Ns, Rt, Ck, S, Z) :- true |
+    Ck = [now(T)|Ck1], pfsd:open(U, D, St), format(St, D, B, G, Cr, T, R), fs(In, Vs, Ns, Rt, Ck1, S, Z).
+fs([mount(LV, U, B, R)|In], Vs, Ns, Rt, Ck, S, Z) :- true |
+    has(Vs, LV, H), Ck = {C1, C2}, mount(H, LV, U, B, C1, Ns, Ns1, V, R),
+    mounted(V, LV, Vs, Vs1, Rt, Rt1), fs1(V, In, Vs1, Ns1, Rt1, C2, S, Z).
+fs([connect(LV, {L0, F}, R)|In], Vs, Ns, Rt, Ck, S, Z) :- true |
+    connect(Vs, LV, L0, F, R, Vs1), fs1(R, In, Vs1, Ns, Rt, Ck, S, Z).
+fs([dismount(LV, R)|In], Vs, Ns, Rt, Ck, S, Z) :- true |
+    dismount(Vs, LV, R, Vs1, Ns, Ns1), unroot(R, Rt, LV, Rt1), fs1(R, In, Vs1, Ns1, Rt1, Ck, S, Z).
+fs([syncall(LV, R)|In], Vs, Ns, Rt, Ck, S, Z) :- true | datum(Vs, LV, syncall(R), Vs1), fs(In, Vs1, Ns, Rt, Ck, S, Z).
+fs([stopped(X)|In], Vs, Ns, Rt, Ck, S, Z) :- true | X = Z, fs(In, Vs, Ns, Rt, Ck, S, Z).
+fs([stop(R)|_], [], Ns, _, Ck, S, Z) :- true | R = normal, Z = stop, Ck = [], S = [], closes(Ns).
+fs([stop(R)|In], [V|Vs], Ns, Rt, Ck, S, Z) :- true | R = abnormal(volumes_mounted), fs(In, [V|Vs], Ns, Rt, Ck, S, Z).
+fs1(X, In, Vs, Ns, Rt, Ck, S, Z) :- wait(X) | fs(In, Vs, Ns, Rt, Ck, S, Z).
+closes([{_, C}|Ns]) :- true | C = [], closes(Ns).
+closes([]) :- true | true.
+
+send([{LV, {Sv, Dt, Rt, Up}}|Vs], LV, M, _, Vs1) :- true | Sv = [M|Sv1], Vs1 = [{LV, {Sv1, Dt, Rt, Up}}|Vs].
+otherwise.
+send([V|Vs], LV, M, R, Vs1) :- true | Vs1 = [V|Vs2], send(Vs, LV, M, R, Vs2).
+send([], _, _, R, Vs1) :- true | R = abnormal(no_volume), Vs1 = [].
+datum([{LV, {Sv, Dt, Rt, Up}}|Vs], LV, M, Vs1) :- true | Dt = [M|Dt1], Vs1 = [{LV, {Sv, Dt1, Rt, Up}}|Vs].
+otherwise.
+datum([V|Vs], LV, M, Vs1) :- true | Vs1 = [V|Vs2], datum(Vs, LV, M, Vs2).
+datum([], _, M, Vs1) :- true | Vs1 = [], nodata(M).
+nodata(attach(_, _, _, To)) :- true | To = [].
+nodata(syncall(R)) :- true | R = abnormal(no_volume).
+has([{LV, _}|_], LV, H) :- true | H = yes.
+otherwise.
+has([_|Vs], LV, H) :- true | has(Vs, LV, H).
+has([], _, H) :- true | H = no.
+
+% a node's caches, made when it first asks; every volume is told of it
+cache([{N, C}|Ns], N, X, Ns1, New, S, S1) :- true | C = {X, C1}, Ns1 = [{N, C1}|Ns], New = none, S = S1.
+otherwise.
+cache([E|Ns], N, X, Ns1, New, S, S1) :- true | Ns1 = [E|Ns2], cache(Ns, N, X, Ns2, New, S, S1).
+cache([], N, X, Ns1, New, S, S1) :- true |
+    merge({X, C1, Iv}, C), S = {S2, S1}, Ns1 = [{N, C1}], New = new(Iv), pfsc:node(C, N, S2)@node(N).
+tellnew(none, _, Vs, Vs1) :- true | Vs1 = Vs.
+tellnew(new(C), N, Vs, Vs1) :- true | telln(Vs, C, N, Vs1).
+telln([{LV, {Sv, Dt, Rt, Up}}|Vs], C, N, Vs1) :- true |
+    C = {C1, C2}, Sv = [node(N, Str)|Sv1], invs(Str, LV, C1), Vs1 = [{LV, {Sv1, Dt, Rt, Up}}|Vs2], telln(Vs, C2, N, Vs2).
+telln([], C, _, Vs1) :- true | C = [], Vs1 = [].
+invs([inv(K, A)|Str], LV, C) :- true | C = [inv(LV, K, A)|C1], invs(Str, LV, C1).
+invs([], _, C) :- true | C = [].
+
+base([rd(B, N, R)|In], X, D) :- B1 := B + X | D = [rd(B1, N, R)|D1], base(In, X, D1).
+base([wr(B, S, R)|In], X, D) :- B1 := B + X | D = [wr(B1, S, R)|D1], base(In, X, D1).
+base([], _, D) :- true | D = [].
+format(normal, D, B, G, {U, Gs}, T, R) :- G = {A, Z, L, N}, A > 0, Z mod 32 =:= 0, Z >= 32, Z =< 4096,
+    L >= 64, L mod 8 =:= 0, N > 0, N mod 32 =:= 0, L / 2 + 1 + N / 8 + 8 < Z |
+    base(D1, B, D), gid(Gs, Gd), pfsv:format(D1, G, U, Gd, T, [], R).
+otherwise.
+format(normal, D, _, _, _, _, R) :- true | D = [], R = abnormal(bad_shape).
+otherwise.
+format(X, D, _, _, _, _, R) :- true | D = [], R = X.
+gid([G|_], X) :- true | X = G.
+gid([], X) :- true | X = 0.
+otherwise.
+gid(G, X) :- true | X = G.
+
+mount(yes, _, _, _, C, Ns, Ns1, V, R) :- true | C = [], Ns1 = Ns, V = none, R = abnormal(exists).
+mount(no, LV, U, B, C, Ns, Ns1, V, R) :- true |
+    pfsd:open(U, D, St), base(D1, B, D), mount1(St, D1, LV, C, Ns, Ns1, V, R).
+mount1(normal, D, LV, C, Ns, Ns1, V, R) :- true |
+    D = [rd(0, 1, S)|D1], pfsv:super(S, X), mount2(X, D1, LV, C, Ns, Ns1, V, R).
+otherwise.
+mount1(X, D, _, C, Ns, Ns1, V, R) :- true | D = [], C = [], Ns1 = Ns, V = none, R = X.
+mount2(none, D, _, C, Ns, Ns1, V, R) :- true | D = [], C = [], Ns1 = Ns, V = none, R = abnormal(no_file_system).
+mount2({Geo, Cl, Root}, D, LV, C, Ns, Ns1, V, R) :- true |
+    merge({Sv, Sd}, In), merge(Dt, Dt0), Dt = {D1, D2}, pfsv:serve(In, D, Geo, Cl, Root, C, D1, R0), pool:keyed_set(P),
+    pfsc:data(Dt0, Sd, P), nodes(Ns, LV, Sv, Sv1, Ns1), mount3(R0, Cl, {Sv1, D2, Root, none}, V, R).
+mount3(normal, 1, V0, V, R) :- true | V = V0, R = normal.
+mount3(normal, 0, V0, V, R) :- true | V = V0, R = normal(recovered).
+otherwise.
+mount3(X, _, {S, D, _, _}, V, R) :- true | S = [], D = [], V = none, R = X.
+nodes([{N, C}|Ns], LV, Sv, Sv1, Ns1) :- true |
+    C = {C1, C2}, Sv = [node(N, Str)|Sv2], invs(Str, LV, C1), Ns1 = [{N, C2}|Ns2], nodes(Ns, LV, Sv2, Sv1, Ns2).
+nodes([], _, Sv, Sv1, Ns1) :- true | Sv = Sv1, Ns1 = [].
+mounted(none, _, Vs, Vs1, Rt, Rt1) :- true | Vs1 = Vs, Rt1 = Rt.
+otherwise.
+mounted(V, LV, [], Vs1, _, Rt1) :- V = {_, _, R, _} | Vs1 = [{LV, V}], Rt1 = {LV, R}.
+otherwise.
+mounted(V, LV, Vs, Vs1, Rt, Rt1) :- true | Vs1 = [{LV, V}|Vs], Rt1 = Rt.
+
+connect(Vs, LV, L0, F, R, Vs1) :- true |
+    where(Vs, LV, W), connect1(W, LV, L0, F, R, Vs, Vs1).
+where([{LV, {_, _, Rt, Up}}|_], LV, W) :- true | W = {Rt, Up}.
+otherwise.
+where([_|Vs], LV, W) :- true | where(Vs, LV, W).
+where([], _, W) :- true | W = none.
+connect1({Rt, none}, LV, L0, F, R, Vs, Vs1) :- LV \= L0 |
+    send(Vs, L0, link_volume(F, {LV, Rt}, S), S, Vs2), connect2(S, LV, L0, F, R, Vs2, Vs1).
+connect1(none, _, _, _, R, Vs, Vs1) :- true | R = abnormal(no_volume), Vs1 = Vs.
+otherwise.
+connect1(_, _, _, _, R, Vs, Vs1) :- true | R = abnormal(already_connected), Vs1 = Vs.
+connect2(normal, LV, L0, F, R, Vs, Vs1) :- true | up(Vs, LV, {L0, F}, Vs1), R = normal.
+otherwise.
+connect2(S, _, _, _, R, Vs, Vs1) :- true | R = S, Vs1 = Vs.
+up([{LV, {Sv, Dt, Rt, _}}|Vs], LV, O, Vs1) :- true | Sv = [origin(O)|Sv1], Vs1 = [{LV, {Sv1, Dt, Rt, O}}|Vs].
+otherwise.
+up([V|Vs], LV, O, Vs1) :- true | Vs1 = [V|Vs2], up(Vs, LV, O, Vs2).
+
+% a volume with one linked below it cannot go (TM-1254 4.1)
+dismount(Vs, LV, R, Vs1, Ns, Ns1) :- true |
+    send(Vs, LV, mounts(N), N, Vs2), dism1(N, LV, R, Vs2, Vs1, Ns, Ns1).
+dism1(0, LV, R, Vs, Vs1, Ns, Ns1) :- true |
+    datum(Vs, LV, syncall(A), Vs2), dism2(A, LV, R, Vs2, Vs1, Ns, Ns1).
+otherwise.
+dism1(N, _, R, Vs, Vs1, Ns, Ns1) :- integer(N) | R = abnormal(volumes_mounted), Vs1 = Vs, Ns1 = Ns.
+otherwise.
+dism1(X, _, R, Vs, Vs1, Ns, Ns1) :- true | R = X, Vs1 = Vs, Ns1 = Ns.
+dism2(A, LV, R, Vs, Vs1, Ns, Ns1) :- wait(A) |
+    out(Vs, LV, {Sv, Dt, Rt, Up}, Vs2), unlink(Up, {LV, Rt}, A1, Vs2, Vs1), dism3(A1, Sv, Dt, R),
+    forget(Ns, LV, Ns1).
+dism3(A, Sv, Dt, R) :- wait(A) | Sv = [dismount(R)], Dt = [].
+out([{LV, V}|Vs], LV, X, Vs1) :- true | X = V, Vs1 = Vs.
+otherwise.
+out([V|Vs], LV, X, Vs1) :- true | Vs1 = [V|Vs2], out(Vs, LV, X, Vs2).
+unlink(none, _, A, Vs, Vs1) :- true | A = normal, Vs1 = Vs.
+unlink({L0, F}, X, A, Vs, Vs1) :- true | send(Vs, L0, unlink_volume(F, X, A), A, Vs1).
+forget([{N, C}|Ns], LV, Ns1) :- true | C = [forget(LV)|C1], Ns1 = [{N, C1}|Ns2], forget(Ns, LV, Ns2).
+forget([], _, Ns1) :- true | Ns1 = [].
+unroot(normal, {LV, _}, LV, Rt) :- true | Rt = none.
+otherwise.
+unroot(_, R, _, Rt) :- true | Rt = R.
+
+% ==== a request device, on its user's node: Cr = {Uid, Gids}, Rt the
+% system's root, Cs this node's caches
+device(_, At, Ct, _, _, Cs, Fs) :- wait(At) | Ct = [], Cs = [], Fs = [].
+alternatively.
+device([], _, Ct, _, _, Cs, Fs) :- true | Ct = [], Cs = [], Fs = [].
+device([M|User], At, Ct, Cr, Rt, Cs, Fs) :- true |
+    Cs = {C1, C2}, Fs = {F1, F2, F3}, F2 = [root(Rt1)], req(M, Cr, Rt, C1, F1, Z), next(Z, Rt1, User, At, Ct, Cr, C2, F3).
+next(Z, Rt, User, At, Ct, Cr, Cs, Fs) :- wait(Z) | device(User, At, Ct, Cr, Rt, Cs, Fs).
+
+% req(Message, .., ^Done)
+req(create(P, Md, R), Cr, Rt, C, F, Z) :- string(P, _, _) | parent(P, Cr, Rt, C, X), make(X, create, Md, Cr, F, R), Z = R.
+req(mkdir(P, Md, R), Cr, Rt, C, F, Z) :- true | parent(P, Cr, Rt, C, X), make(X, mkdir, Md, Cr, F, R), Z = R.
+req(unlink(P, R), Cr, Rt, C, F, Z) :- true | parent(P, Cr, Rt, C, X), unmake(X, 1, F, R), Z = R.
+req(rmdir(P, R), Cr, Rt, C, F, Z) :- true | parent(P, Cr, Rt, C, X), unmake(X, 2, F, R), Z = R.
+req(link(P, Q, R), Cr, Rt, C, F, Z) :- true |
+    C = {C1, C2}, find(P, Cr, Rt, C1, X), parent(Q, Cr, Rt, C2, Y), link(X, Y, F, R), Z = R.
+req(move(P, Q, R), Cr, Rt, C, F, Z) :- true |
+    C = {C1, C2}, parent(P, Cr, Rt, C1, X), parent(Q, Cr, Rt, C2, Y), move(X, Y, F, R), Z = R.
+req(list(P, R), Cr, Rt, C, F, Z) :- true | find(P, Cr, Rt, C, X), list(X, Cr, F, R), Z = R.
+req(attributes(P, R), Cr, Rt, C, F, Z) :- true | F = [], find(P, Cr, Rt, C, X), attributes(X, R), Z = R.
+req(change_owner(P, X, R), Cr, Rt, C, F, Z) :- true | find(P, Cr, Rt, C, Y), change(Y, owner, X, Cr, F, R), Z = R.
+req(change_group(P, X, R), Cr, Rt, C, F, Z) :- true | find(P, Cr, Rt, C, Y), change(Y, group, X, Cr, F, R), Z = R.
+req(change_permission(P, X, R), Cr, Rt, C, F, Z) :- true | find(P, Cr, Rt, C, Y), change(Y, permission, X, Cr, F, R), Z = R.
+req(change_time(P, X, R), Cr, Rt, C, F, Z) :- true | find(P, Cr, Rt, C, Y), change(Y, time, X, Cr, F, R), Z = R.
+req(open(P, R), Cr, Rt, C, F, Z) :- string(P, _, _) |
+    C = {C1, C2}, find(P, Cr, Rt, C1, X), open(X, Cr, C2, F, R), Z = R.
+req(create(LV, N, Md, R), {U, G}, _, C, F, Z) :- integer(N) |
+    C = [], gid(G, Gd), F = [to(LV, create_number(N, {U, Gd, Md}, R1), R1)], one(R1, R), Z = R.
+req(open(LV, N, R), Cr, _, C, F, Z) :- integer(N) |
+    C = {C1, C2}, C1 = [info(LV, N, A)], byno(A, LV, N, X), open(X, Cr, C2, F, R), Z = R.
+req(format(U, B, G, R), Cr, _, C, F, Z) :- Cr = {0, _} | C = [], F = [format(U, B, G, Cr, R)], Z = R.
+req(mount(LV, U, B, R), {0, _}, _, C, F, Z) :- true | C = [], F = [mount(LV, U, B, R)], Z = R.
+req(connect(LV, P, R), Cr, Rt, C, F, Z) :- Cr = {0, _} | find(P, Cr, Rt, C, X), connect(X, LV, F, R), Z = R.
+req(dismount(LV, R), {0, _}, _, C, F, Z) :- true | C = [], F = [dismount(LV, R)], Z = R.
+req(syncall(LV, R), _, _, C, F, Z) :- true | C = [], F = [syncall(LV, R)], Z = R.
+req(left(LV, R), _, _, C, F, Z) :- true | C = [], F = [to(LV, left(R), R)], Z = R.
+req(stop(R), {0, _}, _, C, F, Z) :- true | C = [], F = [stop(R)], Z = R.
+otherwise.
+req(M, _, _, C, F, Z) :- vector(M, N), N > 1 |
+    C = [], F = [], set_vector_element(M, ~(N-1), R, 0, _), R = abnormal(refused), Z = done.
+otherwise.
+req(_, _, _, C, F, Z) :- true | C = [], F = [], Z = done.
+one(normal(_), R) :- true | R = normal.
+otherwise.
+one(X, R) :- true | R = X.
+
+% ---- path names, walked in this node's caches with the user's rights
+names(P, L) :- string(P, N, 16) | names(0, 0, N, P, L).
+otherwise.
+names(_, L) :- true | L = bad.
+names(I, B, N, P, L) :- I < N, string_element(P, I, #">") | part(B, I, P, L, L1), I1 := I + 1, names(I1, I1, N, P, L1).
+otherwise.
+names(I, B, N, P, L) :- I < N | names(~(I+1), B, N, P, L).
+otherwise.
+names(N, B, _, P, L) :- true | part(B, N, P, L, []).
+part(B, I, P, L, L1) :- B < I | pfsd:sub(P, B, ~(I-B), S), change_element_size(S, 8, S8), L = [S8|L1].
+part(B, B, _, L, L1) :- true | L = L1.
+find(P, Cr, Rt, C, X) :- true | names(P, L), walk(L, Rt, Cr, C, X).
+walk(bad, _, _, C, X) :- true | C = [], X = abnormal(bad_name).
+otherwise.
+walk(_, none, _, C, X) :- true | C = [], X = abnormal(no_volume).
+otherwise.
+walk(L, {LV, F}, Cr, C, X) :- true | C = [info(LV, F, A)|C1], walk1(A, L, LV, F, Cr, C1, X).
+walk1(mount(I), L, _, _, Cr, C, X) :- true | walk(L, I, Cr, C, X).
+walk1(normal(A), [], LV, F, _, C, X) :- true | C = [], X = {LV, F, A}.
+walk1(normal(A), [Nm|L], LV, F, Cr, C, X) :- true | allow(A, Cr, 1, Ok), walk2(Ok, A, Nm, L, LV, F, Cr, C, X).
+otherwise.
+walk1(E, _, _, _, _, C, X) :- true | C = [], X = E.
+walk2(yes, {2, _, _, _, _, _, _}, Nm, L, LV, F, Cr, C, X) :- true | C = [name(LV, F, Nm, R)|C1], walk3(R, Nm, L, LV, Cr, C1, X).
+otherwise.
+walk2(yes, _, _, _, _, _, _, C, X) :- true | C = [], X = abnormal(no_directory).
+walk2(no, _, _, _, _, _, _, C, X) :- true | C = [], X = abnormal(no_permission).
+walk3(normal(F), _, L, LV, Cr, C, X) :- true | walk(L, {LV, F}, Cr, C, X).
+walk3(origin({LV, F}), Nm, L, _, Cr, C, X) :- true | C = [name(LV, F, Nm, R)|C1], walk3(R, Nm, L, LV, Cr, C1, X).
+otherwise.
+walk3(E, _, _, _, _, C, X) :- true | C = [], X = E.
+% parent: the directory a name is to be made in or taken from, which the
+% user must be able to write: {LV, Dir, Name}
+parent(P, Cr, Rt, C, X) :- true | names(P, L), parent1(L, Cr, Rt, C, X).
+parent1([N|L], Cr, Rt, C, X) :- true | split(L, N, D, Nm), walk(D, Rt, Cr, C, Y), parent2(Y, Nm, Cr, X).
+otherwise.
+parent1(_, _, _, C, X) :- true | C = [], X = abnormal(bad_name).
+split([], N, D, Nm) :- true | D = [], Nm = N.
+split([M|L], N, D, Nm) :- true | D = [N|D1], split(L, M, D1, Nm).
+parent2({LV, F, A}, Nm, Cr, X) :- true | allow(A, Cr, 2, Ok), parent3(Ok, A, LV, F, Nm, X).
+otherwise.
+parent2(E, _, _, X) :- true | X = E.
+parent3(yes, {2, _, _, _, _, _, _}, LV, F, Nm, X) :- true | X = {LV, F, Nm}.
+otherwise.
+parent3(yes, _, _, _, _, X) :- true | X = abnormal(no_directory).
+parent3(no, _, _, _, _, X) :- true | X = abnormal(no_permission).
+% allow(Attributes, Cr, Bit): 4 read, 2 write, 1 search
+allow(_, {0, _}, _, R) :- true | R = yes.
+otherwise.
+allow({_, P, U, _, _, _, _}, {U, _}, B, R) :- true | allow1(~((P >> 6) /\ B), R).
+otherwise.
+allow({_, P, _, G, _, _, _}, {_, Gs}, B, R) :- true | member(Gs, G, M), allow2(M, P, B, R).
+allow2(yes, P, B, R) :- true | allow1(~((P >> 3) /\ B), R).
+allow2(no, P, B, R) :- true | allow1(~(P /\ B), R).
+allow1(0, R) :- true | R = no.
+otherwise.
+allow1(_, R) :- true | R = yes.
+member([G|_], G, M) :- true | M = yes.
+member(G, G, M) :- integer(G) | M = yes.
+otherwise.
+member([_|L], G, M) :- true | member(L, G, M).
+otherwise.
+member(_, _, M) :- true | M = no.
+
+make({LV, D, Nm}, W, Md, {U, G}, F, R) :- true | gid(G, Gd), make1(W, D, Nm, {U, Gd, Md}, R1, M), F = [to(LV, M, R1)], one(R1, R).
+otherwise.
+make(E, _, _, _, F, R) :- true | F = [], R = E.
+make1(create, D, Nm, Cr, R, M) :- true | M = create(D, Nm, Cr, R).
+make1(mkdir, D, Nm, Cr, R, M) :- true | M = mkdir(D, Nm, Cr, R).
+unmake({LV, D, Nm}, K, F, R) :- true | F = [to(LV, unlink(D, Nm, K, R), R)].
+otherwise.
+unmake(E, _, F, R) :- true | F = [], R = E.
+link({LV, F, _}, {LV, D, Nm}, Fs, R) :- integer(F), integer(D) | Fs = [to(LV, link(D, Nm, F, R), R)].
+otherwise.
+link({_, _, _}, {_, _, _}, Fs, R) :- true | Fs = [], R = abnormal(other_volume).
+otherwise.
+link({_, _, _}, E, Fs, R) :- true | Fs = [], R = E.
+otherwise.
+link(E, _, Fs, R) :- true | Fs = [], R = E.
+move({LV, A, N}, {LV, B, M}, Fs, R) :- true | Fs = [to(LV, move(A, N, B, M, R), R)].
+otherwise.
+move({_, _, _}, {_, _, _}, Fs, R) :- true | Fs = [], R = abnormal(other_volume).
+otherwise.
+move({_, _, _}, E, Fs, R) :- true | Fs = [], R = E.
+otherwise.
+move(E, _, Fs, R) :- true | Fs = [], R = E.
+list({LV, F, A}, Cr, Fs, R) :- true | allow(A, Cr, 4, Ok), list1(Ok, LV, F, Fs, R).
+otherwise.
+list(E, _, Fs, R) :- true | Fs = [], R = E.
+list1(yes, LV, F, Fs, R) :- true | Fs = [to(LV, list(F, X), X)], list2(X, R).
+list1(no, _, _, Fs, R) :- true | Fs = [], R = abnormal(no_permission).
+list2(normal(L), R) :- true | list3(L, X), R = normal(X).
+otherwise.
+list2(E, R) :- true | R = E.
+list3([{N, F}|L], X) :- true | change_element_size(N, 16, S), X = [{S, F}|X1], list3(L, X1).
+list3([], X) :- true | X = [].
+attributes({_, F, {K, P, U, G, L, T, N}}, R) :- integer(F) | sort(K, S), R = normal({S, F, P, U, G, L, T, N}).
+otherwise.
+attributes(E, R) :- true | R = E.
+sort(1, S) :- true | S = data.
+sort(2, S) :- true | S = directory.
+change({LV, F, {_, _, U, _, _, _, _}}, W, X, {U, _}, Fs, R) :- true | Fs = [to(LV, change(F, W, X, R), R)].
+change({LV, F, _}, W, X, {0, _}, Fs, R) :- true | Fs = [to(LV, change(F, W, X, R), R)].
+otherwise.
+change({_, _, _}, _, _, _, Fs, R) :- true | Fs = [], R = abnormal(no_permission).
+otherwise.
+change(E, _, _, _, Fs, R) :- true | Fs = [], R = E.
+connect({L0, F, _}, LV, Fs, R) :- true | Fs = [connect(LV, {L0, F}, R)].
+otherwise.
+connect(E, _, Fs, R) :- true | Fs = [], R = E.
+byno(normal(A), LV, N, X) :- true | X = {LV, N, A}.
+otherwise.
+byno(E, _, _, X) :- true | X = E.
+
+% ==== an open file, on its user's node.  Offsets and sizes in bytes
+open({LV, F, A}, Cr, C, Fs, R) :- true |
+    allow(A, Cr, 4, Rd), allow(A, Cr, 2, Wr), open1(Rd, Wr, LV, F, C, Fs, R).
+otherwise.
+open(E, _, C, Fs, R) :- true | C = [], Fs = [], R = E.
+open1(no, no, _, _, C, Fs, R) :- true | C = [], Fs = [], R = abnormal(no_permission).
+otherwise.
+open1(Rd, Wr, LV, F, C, Fs, R) :- true | Fs = [to(LV, open(F, X), X)|Fs1], open2(X, Rd, Wr, LV, F, C, Fs1, R).
+open2(normal(_), Rd, Wr, LV, F, C, Fs, R) :- true | R = normal(S), merge(S, S1), file(S1, LV, F, Rd, Wr, C, Fs, normal).
+otherwise.
+open2(E, _, _, _, _, C, Fs, R) :- true | C = [], Fs = [], R = E.
+file([read(O, N, B, _, R)|S], LV, F, yes, Wr, C, Fs, Z) :- wait(Z), O >= 0, N >= 0 |
+    Fs = [to(LV, length(F, L), L)|Fs1], read(L, O, N, B, LV, F, C, C1, R), file(S, LV, F, yes, Wr, C1, Fs1, R).
+file([write(O, N, B, _, R)|S], LV, F, Rd, yes, C, Fs, Z) :- wait(Z), O >= 0, string(B, M, 8), N =< M, N > 0, T := O + N |
+    Fs = [to(LV, extend(F, T, L), L)|Fs1], write(L, O, N, B, LV, F, C, C1, R), file(S, LV, F, Rd, yes, C1, Fs1, R).
+file([file_size(R)|S], LV, F, Rd, Wr, C, Fs, Z) :- wait(Z) | Fs = [to(LV, length(F, R), R)|Fs1], file(S, LV, F, Rd, Wr, C, Fs1, R).
+file([sync(R)|S], LV, F, Rd, Wr, C, Fs, Z) :- wait(Z) | Fs = [data(LV, sync(F, R))|Fs1], file(S, LV, F, Rd, Wr, C, Fs1, R).
+file([], LV, F, _, _, C, Fs, Z) :- wait(Z) | C = [], Fs = [to(LV, close(F), _)].
+otherwise.
+file([M|S], LV, F, Rd, Wr, C, Fs, Z) :- vector(M, N), N > 1 |
+    set_vector_element(M, ~(N-1), R, 0, _), R = abnormal(refused), file(S, LV, F, Rd, Wr, C, Fs, Z).
+
+read(normal(L), O, N, B, LV, F, C, C1, R) :- string(B, M, 8), M >= N |
+    least(N, ~(L-O), K), get(O, K, LV, F, C, C1, Ss, normal, A), read1(A, K, Ss, B, R).
+otherwise.
+read(normal(_), _, _, _, _, _, C, C1, R) :- true | C = C1, R = abnormal(short_buffer).
+otherwise.
+read(E, _, _, _, _, _, C, C1, R) :- true | C = C1, R = E.
+least(A, B, C) :- B =< 0 | C = 0.
+least(A, B, C) :- B > 0, A =< B | C = A.
+least(A, B, C) :- B > 0, A > B | C = B.
+get(_, 0, _, _, C, C1, Ss, A, Z) :- true | C = C1, Ss = [], Z = A.
+get(O, K, LV, F, C, C1, Ss, A, Z) :- K > 0, I := O / 4096, P := O mod 4096 |
+    least(K, ~(4096-P), M), C = [block(LV, F, I, rd(D))|C2], cut(D, P, M, S, A, A1), Ss = [S|Ss1],
+    get(~(O+M), ~(K-M), LV, F, C2, C1, Ss1, A1, Z).
+cut(D, P, M, S, A, A1) :- string(D, _, 8) | pfsd:sub(D, P, M, S), A1 = A.
+otherwise.
+cut(_, _, _, S, _, A1) :- true | pfsd:zeros(0, S), A1 = abnormal.
+read1(normal, 0, _, B, R) :- true | R = normal(0, B).
+read1(normal, K, Ss, B, R) :- K > 0 | builtin#append_string(Ss, X), pfsd:paste(B, 0, X, B1), R = normal(K, B1).
+otherwise.
+read1(E, _, _, _, R) :- true | R = E.
+write(normal(_), O, N, B, LV, F, C, C1, R) :- true | wput(O, 0, N, B, LV, F, C, C1, normal, A), write1(A, N, B, R).
+otherwise.
+write(E, _, _, _, _, _, C, C1, R) :- true | C = C1, R = E.
+wput(_, N, N, _, _, _, C, C1, A, Z) :- wait(A) | C = C1, Z = A.
+wput(O, J, N, B, LV, F, C, C1, A, Z) :- J < N, I := O / 4096, P := O mod 4096 |
+    least(~(N-J), ~(4096-P), M), pfsd:sub(B, J, M, S), C = [block(LV, F, I, wr(P, S, X))|C2], both(A, X, A1),
+    wput(~(O+M), ~(J+M), N, B, LV, F, C2, C1, A1, Z).
+both(normal, X, A) :- true | A = X.
+otherwise.
+both(E, _, A) :- true | A = E.
+write1(normal, N, B, R) :- true | R = normal(N, B).
+otherwise.
+write1(E, _, _, R) :- true | R = E.

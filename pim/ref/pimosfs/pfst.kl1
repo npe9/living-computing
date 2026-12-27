@@ -1,0 +1,220 @@
+% pfst.kl1: the PIMOS file system used by a KL1 program (OURS), through
+% PIMOS: the service `pimos_file` is asked for at the general request
+% device.  Each goal of shell_check.py's cases pfs and pfs2 (pfsk.kl1's: pfskappa).
+:- module pfst.
+:- public one/2, two/3, fill/2, tree/1, many/3, less/3, big/1, back/1, share/1, share2/1, race/2,
+          names/1, dirty/1, open/1, busy/1, hold/1, full/1, buf/3, sm/6.
+:- with_macro pimos.
+
+fs(S) :- true | shoen:raise(pimos_tag#task, general_request, GRD), GRD = [request(pimos_file, _, R)], fs1(R, S).
+fs1(normal(S), S0) :- true | S0 = S.
+fs1(normal(S, _, _), S0) :- true | S0 = S.
+otherwise.
+fs1(X, S0) :- true | no(S0, X).
+no([M|S], X) :- vector(M, N), N > 1 | set_vector_element(M, ~(N-1), R, 0, _), R = no_service(X), no(S, X).
+no([], _) :- true | true.
+
+% one(Message, R): one request with its result added at the end
+one(M, R) :- vector(M, N) | new_vector(V, ~(N+1)), copy(0, N, M, V, R, V1), fs(S), S = [V1].
+copy(I, N, M, V, R, V1) :- I < N | vector_element(M, I, E, M1), set_vector_element(V, I, _, E, V2), copy(~(I+1), N, M1, V2, R, V1).
+copy(N, N, _, V, R, V1) :- true | set_vector_element(V, N, _, R, V1).
+% two(Message, Message, R)
+two(A, B, R) :- true | one(A, X), two1(X, B, Y), R = [X, Y].
+two1(X, B, Y) :- wait(X) | one(B, Y).
+
+% bytes: byte i is (i * 7 + K) mod 251
+buf(N, K, B) :- true | new_string(B0, N, 8), bf(0, N, K, B0, B).
+bf(I, N, K, B, B1) :- I < N, E := (I * 7 + K) mod 251 | set_string_element(B, I, E, B2), bf(~(I+1), N, K, B2, B1).
+bf(N, N, _, B, B1) :- true | B1 = B.
+same(normal(N, B), O, K, R) :- true | sm(0, N, O, K, B, R).
+otherwise.
+same(X, _, _, R) :- true | R = X.
+sm(I, N, O, K, B, R) :- I < N, string_element(B, I, E), E =:= ((I + O) * 7 + K) mod 251 | sm(~(I+1), N, O, K, B, R).
+sm(N, N, _, _, _, R) :- true | R = same(N).
+otherwise.
+sm(I, _, _, _, B, R) :- true | string_element(B, I, E, _), R = differs(I, E).
+short(normal(N, _), R) :- true | R = N.
+otherwise.
+short(X, R) :- true | R = X.
+
+% fill(Path, R): a file made, 3,000 bytes in it by two writes, read back
+fill(P, R) :- true | one(create(P, 420), C), fill1(C, P, R).
+fill1(C, P, R) :- wait(C) | one(open(P), X), fill2(X, C, R).
+fill2(normal(F), C, R) :- true |
+    buf(1000, 5, A), buf(3000, 5, B), new_string(B1, 5000, 8), new_string(B2, 100, 8),
+    F = [write(0, 1000, A, 0, W1), write(0, 3000, B, 0, W2), read(0, 5000, B1, 0, X1),
+         read(2950, 100, B2, 0, X2), file_size(Z), sync(Y)],
+    short(W1, S1), short(W2, S2), same(X1, 0, 5, S3), same(X2, 2950, 5, S4), R = [C, S1, S2, S3, S4, Z, Y].
+otherwise.
+fill2(X, C, R) :- true | R = [C, X].
+
+% tree(R): directories, a link, a move, and what each refuses
+tree(R) :- true |
+    fs(S), S = [mkdir(">a", 493, A1), mkdir(">a>b", 493, A2), create(">a>x", 420, A3), link(">a>x", ">a>b>y", A4),
+        attributes(">a>b>y", A5), mkdir(">a", 493, A6), rmdir(">a", A7), move(">a>b", ">a>b>c", A8),
+        move(">a>b", ">c", A9), list(">c", A10), list(">c>..", A11), unlink(">a>x", B1), unlink(">a>x", B2), attributes(">c>y", B3),
+        rmdir(">c", B4), unlink(">c>y", B5), rmdir(">c", B6), rmdir(">a", B7), list(">", B8), unlink(">none>x", B9)],
+    lk(A5, C5), lk(B3, C3), nm(A10, C10), nm(A11, C11), nm(B8, C8),
+    R = [{A1, A2, A3, A4}, C5, {A6, A7, A8, A9}, C10, C11, {B1, B2}, C3, {B4, B5, B6, B7}, C8, B9].
+lk(normal({K, _, _, _, _, L, _, N}), R) :- true | R = {K, L, N}.
+otherwise.
+lk(X, R) :- true | R = X.
+nm(normal(L), R) :- true | nm1(L, R).
+otherwise.
+nm(X, R) :- true | R = X.
+nm1([{N, _}|L], R) :- true | R = [N|R1], nm1(L, R1).
+nm1([], R) :- true | R = [].
+
+% many(Dir, N, R): N files in one directory; less: all but every tenth gone
+path(D, I, P) :- A := I / 100, B := (I / 10) mod 10, C := I mod 10 |
+    new_string(X0, 3, 16), set_string_element(X0, 0, ~(A + 16#"2330"), X1), set_string_element(X1, 1, ~(B + 16#"2330"), X2),
+    set_string_element(X2, 2, ~(C + 16#"2330"), X3), builtin#append_string([D, ">file", X3], P).
+many(D, N, R) :- true | fs(S), S = [mkdir(D, 493, A)|S1], many1(0, N, D, S1, S2, 0, K), S2 = [list(D, L)], cn(L, C), R = {A, K, C}.
+many1(I, N, D, S, S1, K, K1) :- I < N | path(D, I, P), S = [create(P, 420, R)|S2], ok(R, K, K2), many1(~(I+1), N, D, S2, S1, K2, K1).
+many1(N, N, _, S, S1, K, K1) :- true | S = S1, K1 = K.
+ok(normal, K, K1) :- true | K1 := K + 1.
+otherwise.
+ok(X, K, K1) :- wait(X) | K1 = K.
+cn(normal(L), C) :- true | cn1(L, 0, C).
+otherwise.
+cn(X, C) :- true | C = X.
+cn1([_|L], K, C) :- K1 := K + 1 | cn1(L, K1, C).
+cn1([], K, C) :- true | C = K.
+less(D, N, R) :- true | fs(S), less1(0, N, D, S, S1, 0, K), S1 = [list(D, L), attributes(D, A)], lk(A, A1), cn(L, C), R = {K, C, A1}.
+less1(I, N, D, S, S1, K, K1) :- I < N, I mod 10 =\= 0 | path(D, I, P), S = [unlink(P, R)|S2], ok(R, K, K2), less1(~(I+1), N, D, S2, S1, K2, K1).
+less1(I, N, D, S, S1, K, K1) :- I < N, I mod 10 =:= 0 | less1(~(I+1), N, D, S, S1, K, K1).
+less1(N, N, _, S, S1, K, K1) :- true | S = S1, K1 = K.
+
+% big(R): past the sixteen blocks of the map, into an indirect one
+big(R) :- true | one(create(">big", 420), C), big1(C, R).
+big1(C, R) :- wait(C) | one(open(">big"), X), big2(X, C, R).
+big2(normal(F), C, R) :- true |
+    buf(6000, 9, A), buf(6000, 77, B), new_string(B1, 6000, 8), new_string(B2, 6000, 8), new_string(B3, 10, 8),
+    F = [write(63000, 6000, A, 0, W1), write(100000, 6000, B, 0, W2), read(63000, 6000, B1, 0, X1),
+         read(100000, 6000, B2, 0, X2), read(80000, 10, B3, 0, X3), file_size(Z), sync(Y)],
+    short(W1, S1), short(W2, S2), same(X1, 0, 9, S3), same(X2, 0, 77, S4), zero(X3, S5), R = [C, S1, S2, S3, S4, S5, Z, Y].
+otherwise.
+big2(X, C, R) :- true | R = [C, X].
+zero(normal(N, B), R) :- true | zr(0, N, B, R).
+otherwise.
+zero(X, R) :- true | R = X.
+zr(I, N, B, R) :- I < N, string_element(B, I, 0) | zr(~(I+1), N, B, R).
+zr(N, N, _, R) :- true | R = zeros(N).
+otherwise.
+zr(I, _, _, R) :- true | R = differs(I).
+% back(R): the same in a later session
+back(R) :- true | one(open(">big"), X), back1(X, R1), one(open(">f"), Y), back2(Y, R2), R = {R1, R2}.
+back1(normal(F), R) :- true |
+    new_string(B1, 6000, 8), new_string(B2, 6000, 8), F = [read(63000, 6000, B1, 0, X1), read(100000, 6000, B2, 0, X2), file_size(Z)],
+    same(X1, 0, 9, S1), same(X2, 0, 77, S2), R = [S1, S2, Z].
+otherwise.
+back1(X, R) :- true | R = X.
+back2(normal(F), R) :- true | new_string(B, 5000, 8), F = [read(0, 5000, B, 0, X)], same(X, 0, 5, R).
+otherwise.
+back2(X, R) :- true | R = X.
+
+% share(R): one file open on every node.  A write on any node is what
+% every node reads next (Unix semantics): node I writes byte I, all read
+share(R) :- true | current_node(_, N), one(create(">sh", 438), C), sh0(C, N, R).
+sh0(C, N, R) :- wait(C) | sh(0, N, normal, [], R0), rv(R0, [], R).
+sh(I, N, Z, L, R) :- wait(Z), I < N |
+    wrt(I, I, W)@node(I), rds(0, N, I, W, Vs), al(Vs, N, X), sh(~(I+1), N, X, [Vs|L], R).
+sh(N, N, Z, L, R) :- wait(Z) | R = L.
+wrt(I, V, W) :- true | one(open(">sh"), X), wr1(X, I, V, W).
+wr1(normal(F), I, V, W) :- true | new_string(B, 1, 8), set_string_element(B, 0, ~(V+1), B1), F = [write(I, 1, B1, 0, Y)], short(Y, W).
+otherwise.
+wr1(X, _, _, W) :- true | W = X.
+rds(J, N, I, W, Vs) :- wait(W), J < N | rdb(I, V)@node(J), Vs = [V|Vs1], rds(~(J+1), N, I, W, Vs1).
+rds(N, N, _, _, Vs) :- true | Vs = [].
+rdb(I, V) :- true | one(open(">sh"), X), rdb1(X, I, V).
+rdb1(normal(F), I, V) :- true | new_string(B, 1, 8), F = [read(I, 1, B, 0, Y)], rdb2(Y, V).
+otherwise.
+rdb1(X, _, V) :- true | V = X.
+rdb2(normal(_, B), V) :- true | string_element(B, 0, V, _).
+otherwise.
+rdb2(X, V) :- true | V = X.
+al([V|Vs], N, X) :- wait(V) | al(Vs, N, X).
+al([], _, X) :- true | X = normal.
+rv([X|L], A, R) :- true | rv(L, [X|A], R).
+rv([], A, R) :- true | R = A.
+share2(R) :- true | current_node(_, N), all(0, N, N, R).
+all(I, N, M, R) :- I < N | rdb(I, V)@node(~(N-1-I)), R = [V|R1], all(~(I+1), N, M, R1).
+all(N, N, _, R) :- true | R = [].
+
+% race(K, R): every node at once adds its own bytes to one block, K
+% times each; none may be lost, and the sum is what must be there
+race(K, R) :- true | current_node(_, N), one(create(">race", 438), C), rc0(C, K, N, R).
+rc0(C, K, N, R) :- wait(C) | rcs(0, N, K, Ds), al(Ds, N, Z), rc1(Z, N, K, R).
+rcs(I, N, K, Ds) :- I < N | rc(I, N, K, D)@node(I), Ds = [D|Ds1], rcs(~(I+1), N, K, Ds1).
+rcs(N, N, _, Ds) :- true | Ds = [].
+rc(I, N, K, D) :- true | one(open(">race"), X), rc2(X, I, N, K, D).
+rc2(normal(F), I, N, K, D) :- true | rc3(0, K, I, N, F, normal, D).
+otherwise.
+rc2(X, _, _, _, D) :- true | D = X.
+rc3(J, K, I, N, F, Z, D) :- wait(Z), J < K, O := J * N + I | 
+    new_string(B, 1, 8), set_string_element(B, 0, ~(I+1), B1), new_string(B2, 8, 8),
+    F = [write(O, 1, B1, 0, _), read(0, 8, B2, 0, Y)|F1], short(Y, S), rc3(~(J+1), K, I, N, F1, S, D).
+rc3(K, K, _, _, F, Z, D) :- wait(Z) | F = [sync(D)].
+rc1(Z, N, K, R) :- wait(Z) | one(open(">race"), X), rc4(X, N, K, R).
+rc4(normal(F), N, K, R) :- M := N * K | new_string(B, M, 8), F = [read(0, M, B, 0, Y)], rc5(Y, N, K, R).
+otherwise.
+rc4(X, _, _, R) :- true | R = X.
+rc5(normal(M, B), N, _, R) :- true | rc6(0, M, N, B, R).
+otherwise.
+rc5(X, _, _, R) :- true | R = X.
+rc6(I, M, N, B, R) :- I < M, string_element(B, I, E), E =:= I mod N + 1 | rc6(~(I+1), M, N, B, R).
+rc6(M, M, _, _, R) :- true | R = kept(all).
+otherwise.
+rc6(I, _, _, B, R) :- true | string_element(B, I, E, _), R = lost(I, E).
+
+% names(R): a name taken away on one node is gone on every other, whose
+% caches had it; a new file of that name is the one then found
+names(R) :- true | fs(S), S = [create(">n1", 420, A)], nm2(A, R).
+nm2(A, R) :- wait(A) | current_node(_, N), looks(0, N, L1), al(L1, N, Z1), nm3(Z1, N, L1, R).
+nm3(Z, N, L1, R) :- wait(Z) | one(unlink(">n1"), U)@node(~(N-1)), nm4(U, N, L1, R).
+nm4(U, N, L1, R) :- wait(U) | looks(0, N, L2), al(L2, N, Z), nm5(Z, N, U, L1, L2, R).
+nm5(Z, N, U, L1, L2, R) :- wait(Z) | one(mkdir(">n1", 493), M), nm6(M, N, U, L1, L2, R).
+nm6(M, N, U, L1, L2, R) :- wait(M) | looks(0, N, L3), one1(L3, rmdir(">n1"), X), R = [L1, U, L2, M, L3, X].
+looks(I, N, L) :- I < N | one(attributes(">n1"), X)@node(I), lk(X, Y), kd(Y, K), L = [K|L1], looks(~(I+1), N, L1).
+looks(N, N, L) :- true | L = [].
+kd({K, _, _}, R) :- true | R = K.
+otherwise.
+kd(X, R) :- true | R = X.
+one1([A|L], M, X) :- wait(A) | one1(L, M, X).
+one1([], M, X) :- true | one(M, X).
+
+% dirty(R): written and not synchronized: lost if the machine stops
+% now, but the file and its length are there
+dirty(R) :- true | one(create(">late", 420), C), dt1(C, R).
+dt1(C, R) :- wait(C) | one(open(">late"), X), dt2(X, C, R).
+dt2(normal(F), C, R) :- true | buf(500, 3, A), F = [write(0, 500, A, 0, W)], short(W, S), R = [C, S].
+otherwise.
+dt2(X, C, R) :- true | R = [C, X].
+open(R) :- true | one(attributes(">late"), X), lk(X, R).
+
+% busy(R): a file taken away while open is read to the end, and its
+% blocks come back only when it is closed
+busy(R) :- true | one(left(r), L0), bs1(L0, R).
+bs1(L0, R) :- wait(L0) | fill(">b", F), bs2(F, L0, R).
+bs2([A, B, C, D, E, Z, Y], L0, R) :- wait(Y) | one(open(">b"), X), bs3(X, L0, R).
+bs3(normal(F), L0, R) :- true | one(unlink(">b"), U), bs4(U, F, L0, R).
+bs4(U, F, L0, R) :- wait(U) |
+    new_string(B, 5000, 8), F = [read(0, 5000, B, 0, X)|F1], same(X, 0, 5, S), one1([S], left(r), L1),
+    bs5(L1, F1), one1([L1], attributes(">b"), A), one1([A], create(">b2", 420), W), one1([W], unlink(">b2"), W2),
+    one1([W2], left(r), L2), D1 := L1 - L0, D2 := L2 - L0, R = [U, S, D1, A, D2].
+bs5(L, F) :- wait(L) | F = [].
+hold(R) :- true | one(open(">big"), X), hd(X, R).
+hd(normal(F), R) :- true | F = [read(0, 1, B, 0, X)], new_string(B, 1, 8), short(X, R).
+otherwise.
+hd(X, R) :- true | R = X.
+
+% full(R): the volume filled; the last write is refused and what was
+% there stays
+full(R) :- true | one(create(">f1", 420), C), fl1(C, R).
+fl1(C, R) :- wait(C) | one(open(">f1"), X), fl2(X, R).
+fl2(normal(F), R) :- true | buf(8000, 1, B), F = [write(0, 8000, B, 0, W)|F1], short(W, S), fl3(S, 8000, F1, R).
+fl3(8000, O, F, R) :- O < 4000000 | buf(8000, 1, B), F = [write(O, 8000, B, 0, W)|F1], short(W, S), fl3(S, ~(O+8000), F1, R).
+otherwise.
+fl3(E, _, F, R) :- true |
+    new_string(B, 8000, 8), F = [read(0, 8000, B, 0, X)], same(X, 0, 1, S), one1([S], create(">f2", 420), C),
+    one1([C], unlink(">f1"), U), one1([U], unlink(">f2"), U2), one1([U2], left(r), L), R = [E, S, C, U, U2, L].

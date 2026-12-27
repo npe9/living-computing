@@ -444,6 +444,8 @@ class PE(pimm.Machine):
             self.counted()
         if status == READY:
             self.push_ready(g)
+        elif status == SUSPENDED and self.deadlocks:
+            self.dl_known('susp_known', g)
         return g
 
     def ready_base(self, g):
@@ -2066,6 +2068,7 @@ class PECollector(pimm_gc.Collector):
     bench holds (PE.roots) is a root too, and the suspended goals are
     counted again from the copy."""
     VAR_TAGS = pimm_gc.Collector.VAR_TAGS + (EXREF, EXVAL, EUNDF, EHOOK)
+    OPEN_TAGS = pimm_gc.Collector.OPEN_TAGS + tuple(EX_TAGS) + (EUNDF, EHOOK)
 
     def word(self, w):
         if w[0] in EX_TAGS or w[0] & ~1 == EUNDF or w[0] == PRIO_CELL or w[0] == PRIO_VAR:
@@ -2146,18 +2149,11 @@ class PECollector(pimm_gc.Collector):
         if pe.prio is not None:
             self.new_heads = [self.goals(h) if h else 0 for h in pe.prio.heads]
 
-    def goal(self, g):
-        """pimm_gc's, with the priority cell after the arguments (one
-        cell, or PRIO_VAR and its variable) moved with them."""
-        if self.where(g) != 'from':
-            return g
-        n = G_ARGS + self.now(g + G_ARGN)[1]
+    def record_tail(self, g, n):
+        """The priority cell after a record's arguments (one cell, or
+        PRIO_VAR and its variable), moved with them."""
         t = dict.get(self.mem, g + n, (0, 0))[0]
-        if t == PRIO_CELL:
-            n += 1
-        elif t == PRIO_VAR:
-            n += 2
-        return self.block(g, n, 'a goal record', 'goal', (pimm_gc.GCHDR, pimm_gc.K_GOAL << 24 | n))
+        return 1 if t == PRIO_CELL else 2 if t == PRIO_VAR else 0
 
 
 PE.Collector = PECollector

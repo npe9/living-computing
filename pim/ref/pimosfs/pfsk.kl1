@@ -1,0 +1,23 @@
+% pfsk.kl1: the PIMOS file system under Kappa-P's own client (OURS, the
+% client HELD; shell_check.py's case pfskappa).
+:- module pfsk.
+:- public kappa/1, kappa2/1.
+:- with_macro pimos.
+
+% kappa(R): Kappa-P's own client (HELD, io_pimos.kl1 with
+% file_info_pimos.kl1 of kappa-p.tar.Z) on a volume named 'k': its file
+% "..k>CA000" is number 0 of the volume.  Pages of 4,096 bytes
+kappa(R) :- true |
+    kappa_file_io_pimos:create("disk:k>CA000", F, C), page(1, P1), page(2, P2),
+    F = [get_size(Z0, _), expand(12288, E), get_size(Z1, _), write(0, P1, W0), write(2, P2, W2), read(2, X2, Y2),
+         read(0, X0, Y0), read(3, _, Y3), sync(Y)],
+    pg(X0, 1, S0), pg(X2, 2, S2), out(Y3, S3), R = [C, Z0, E, Z1, W0, W2, {Y0, S0}, {Y2, S2}, S3, Y].
+kappa2(R) :- true |
+    kappa_file_io_pimos:create("disk:k>CA000", F, C), F = [get_size(Z, _), read(2, X, Y)], pg(X, 2, S), R = [C, Z, Y, S].
+page(K, P) :- true | pfst:buf(4096, K, B), change_element_size(B, 16, P).
+pg(P, K, R) :- string(P, _, 16) | change_element_size(P, 8, B), pfst:sm(0, 4096, 0, K, B, R).
+otherwise.
+pg(X, _, R) :- true | R = X.
+out(abnormal(_, _), R) :- true | R = out_of_bounds.
+otherwise.
+out(X, R) :- true | R = X.
