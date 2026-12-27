@@ -62,6 +62,9 @@ LABELS = {
     ('simpos##directory', 'instance', 'purge', 2):
         'INTERPOLATED (selector USAGE cbcdss analyzer.esp:745-748: a dictionary written again, then '
         '`:purge(Dir,Obj!pred_name)`; the meaning INFERENCE, purge/1 for the files of one name; body OURS)',
+    ('simpos##directory', 'instance', 'remove', 3):
+        'INTERPOLATED (selector and arguments HELD, pimos_file remove/2 @1e4-1ea; the meaning INFERENCE from '
+        'write_open/4, which makes the file again after it; body OURS)',
     ('simpos##directory', 'instance', 'expunge', 1):
         'INTERPOLATED (selector HELD, pimos_directory expunge/3 @13f-142; TR-524 Table 3 :expunge/i; body OURS)',
     ('simpos##directory', 'class', 'parent_directory', 5):
@@ -601,6 +604,27 @@ def install(models, K):
                 or only is not None and K.deref(e.args[0]).text != only
                 or newest[K.deref(e.args[0]).text][1] is K.deref(e.args[1])]
         m.set_slot(d, 'entries', as_list(keep))
+
+    def remove(m):
+        """:remove(Dir, It, _) (cbcdss, 2026-12-27, LABELS): PIMOS writes a
+        file whose name is taken (`unload` of the same network again).  HELD
+        call site: pimos_file remove/2 @1e4-1ea, Dir and It
+        parent_directory/5's (It the file's pathname), the third argument
+        not looked at; write_open/4 then sends make_only/3 again, which must
+        find the name free.  OURS: every version of the name goes to the
+        directory's deleted list, as delete_with_wildcard/3's, and the third
+        argument is the list of the files.  No such file: fails."""
+        d = directory(m, 2)
+        base = string_arg(m, 0, 'remove/3 name').rsplit('>', 1)[-1]
+        es = items(m.get_slot(d, 'entries'))
+        gone = [e for e in es if K.deref(e.args[0]).text == base
+                and K.deref(e.args[1]).cid == 'simpos##binary_file']
+        if not gone:
+            return m.fail()
+        m.set_slot(d, 'entries', as_list([e for e in es if e not in gone]))
+        old = K.deref(m.get_slot(d, 'deleted'))
+        m.set_slot(d, 'deleted', as_list(gone + (items(old) if isinstance(old, K.Cons) else [])))
+        return m.proceed() if m.unify(m.x[1], as_list([K.deref(e.args[1]) for e in gone])) else m.fail()
 
     def expunge(m):
         """:expunge(Dir).  HELD call site: pimos_directory expunge/3
@@ -1253,6 +1277,7 @@ def install(models, K):
         (('simpos##directory', 'instance', 'find_with_wildcard', 3), find_with_wildcard),
         (('simpos##directory', 'instance', 'delete_with_wildcard', 3), delete_with_wildcard),
         (('simpos##directory', 'instance', 'expunge', 1), expunge),
+        (('simpos##directory', 'instance', 'remove', 3), remove),
         (('simpos##directory', 'instance', 'purge', 1), purge),
         (('simpos##directory', 'instance', 'purge', 2), purge2),
         (('simpos##directory', 'class', 'delete', 4), class_delete),

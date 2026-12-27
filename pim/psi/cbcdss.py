@@ -372,7 +372,7 @@ class PsiSide:
     registered with the checkpoint's password as MENDELS registers it.  The
     boot lines are kl1graph.PsiSide's."""
 
-    def __init__(self, actions=(), max_steps=2_000_000_000):
+    def __init__(self, actions=(), max_steps=2_000_000_000, network=False):
         import espc
         import fep_bridge as FB
         import kl0 as K
@@ -401,7 +401,7 @@ class PsiSide:
         M.substitute_font(m, 'kanji_28.font', 'kanji_16.font')
         windev.device(m).fallback = True
         M.install_row_files(m, [('%s>%s>%s' % (DATA, d, n), w)
-                                 for d, n, w in data_files() + network_files()])
+                                 for d, n, w in data_files() + (network_files() if network else [])])
         m.reset()
         U = K.ClassRef('simpos##user')
         for _ in m.solve_send(U, 'register', [K.Str(FS.USER), K.Str(CHECKPOINT_PASSWORD),
@@ -696,17 +696,22 @@ SESSIONS = {
     'build': [['pick', 'build'], ['pick', 'merge_case'], ['pick', 'MERGE ALL'],
               ['pick', 'MERGE ALL'], ['pick', 'yes'], ['keys', 'ALL'],
               ['pick', '-EXIT-'], ['pick', 'yes']] + EXIT,
-    'trace': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
+    'whole': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'translation'],
+                                      ['pick', 'circuit.rule'], ['pick', 'unload'],
+                                      ['select', 'I/O WINDOW'], ['keys', 'circuit.exe'],
                                       ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
                                       ['pick', 'demo_trans'], ['pick', 'make'], ['pick', '開始'],
-                                      ['pick', 'combination'], ['select', 'I/O WINDOW'], ['keys', 't'],
-                                      ['keys', ''], ['keys', ''], ['keys', 'wm'], ['keys', 'cs'], ['keys', '']],
+                                      ['pick', 'combination'], ['select', 'I/O WINDOW'],
+                                      ['until', 'DO_IT', 'n']],
     'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
                                         ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
                                         ['pick', 'demo_trans'], ['pick', 'make'],
                                         ['pick', '開始'], ['pick', 'combination'],
                                         ['select', 'I/O WINDOW'], ['until', 'DO_IT', 'n']],
 }
+
+
+NEEDS_NETWORK = {'combine'}       # sessions that load network_files()
 
 
 def live(pkl, snap, session='start', record=None):
@@ -716,7 +721,7 @@ def live(pkl, snap, session='start', record=None):
     snapshot(pkl, snap)
     with ThreadPoolExecutor(1) as ex:       # the compile runs in the binary meanwhile
         started = ex.submit(NativePim, snap)
-        psi = PsiSide(SESSIONS[session])
+        psi = PsiSide(SESSIONS[session], network=session in NEEDS_NETWORK)
         pim = started.result()
     tape = []
     try:
@@ -747,7 +752,8 @@ def replay(path, session=None, lenient=False):
     """the PSI side alone, fed the tape's packets.  -> (stop, psi, left)"""
     import mendels as M
     tape = load_tape(path)
-    psi = PsiSide(SESSIONS[session or tape['session']])
+    name = session or tape['session']
+    psi = PsiSide(SESSIONS[name], network=name in NEEDS_NETWORK)
     left = list(tape['exchanges'])
     stop = psi.run(M.tape_exchange(psi.inner, left, lenient))
     return stop, psi, left

@@ -287,6 +287,35 @@ class t_window has nature as_graphics, basic_window''', 0, 0, 80, 50)
         self.assertIs(K.deref(fs[0]), K.deref(fs[1]))
         self.assertIsNot(K.deref(fs[0]), K.deref(fs[2]))
 
+    def test_directory_purge_and_remove(self):
+        # analyzer.esp:745-748 :purge(Dir, Name); PIMOS writing a file again
+        # (pimos_file remove/2): :remove(Dir, Pathname, _)
+        import mendels as M
+        import simpos_fs as FS
+        import txtstrct
+        lib = K.load_six()
+        for t in espc.standins():
+            lib.add(t)
+        m = K.Machine(lib, max_steps=2000000)
+        FS.mount(m)
+        home = '>sys>user>pmpsi'
+        M.install_row_files(m, [('%s>%s' % (home, n), [1]) for n in ('a.dat', 'b.dat', 'a.dat')])
+        d = txtstrct.directory(m, home)
+        m.set_slot(K.deref(C.items_of(m.get_slot(d, 'entries'))[0].args[1]), 'version', 2)
+
+        def files():
+            return sorted((K.deref(e.args[0]).text, m.get_slot(K.deref(e.args[1]), 'version'))
+                          for e in C.items_of(m.get_slot(d, 'entries')))
+        before = [f for f in files() if f[0] in ('a.dat', 'b.dat')]
+        self.assertEqual(before, [('a.dat', 1), ('a.dat', 2), ('b.dat', 1)])
+        next(iter(m.solve_send(d, 'purge', [K.Str('b.dat'), d])))
+        self.assertEqual([f for f in files() if f in before], before)
+        next(iter(m.solve_send(d, 'purge', [K.Str('a.dat'), d])))
+        self.assertEqual([f for f in files() if f in before], [('a.dat', 2), ('b.dat', 1)])
+        next(iter(m.solve_send(d, 'remove', [K.Str(home + '>a.dat'), K.Var(), d])))
+        self.assertEqual([f for f in files() if f in before], [('b.dat', 1)])
+        self.assertEqual(list(m.solve_send(d, 'remove', [K.Str(home + '>a.dat'), K.Var(), d])), [])
+
     def test_models_labelled(self):
         import cbcdss_simpos as S
         mine = {}

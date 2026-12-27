@@ -1441,7 +1441,8 @@ OURS).
   DirPath)`, `:make_only(#binary_file, F, Path)`, `:open(F, shared,
   suppress)` and `:accessor(F, A)`. A taken name goes to remove/2:
   `:retrieve(#directory, X, It, _)`, `is_directory/1`, then `:remove(Dir,
-  It, _)`, which is not stood in and is refused loudly. 111 `putb/4`:
+  It, _)` (stood in since 2026-12-27, `psi/simpos_files.py`: the old
+  versions go to the deleted list), then `make_only` again. 111 `putb/4`:
   `request_data_size/2` (in bytes), `write_data/2` and `write_next/1` for
   each piece of 1,984 characters.
 - 201 `read_open/10`: `check_file_size/1` (`retrieve/3`,
