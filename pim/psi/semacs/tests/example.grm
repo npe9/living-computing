@@ -1,0 +1,17 @@
+% TM-784 p13 Fig. 3-1 (TM-639 p2 Fig. 2.1-1), PRINTED; `:=` as Fig. 3-2
+% and TM-639 have it (Fig. 3-1's copy shows '=').
+top_category::=program.
+program::=list(statement,';').
+statement::=t(name),':=',expr |
+        'if',test,'then',statement,['else',statement] |
+        'while',test,'do',statement |
+        'read',t(name) |
+        'write',t(name) |
+        '(',program,')'.
+test::=expr,c_op,expr.
+expr::=expr,op2,expr1|expr1.
+expr1::=expr1,op1,expr0|expr0.
+expr0::=t(name)|t(integer)|'(',expr,')'.
+c_op::='='|'>'|'<'.
+op1::='*'|'/'.
+op2::='+'|'-'.
