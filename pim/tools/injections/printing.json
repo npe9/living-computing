@@ -1,0 +1,111 @@
+{
+ "about": "psi/readme/spooler.md: HARDCOPY, printer, remote print (REC-S18); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_printing.py"
+ ],
+ "injections": [
+  {
+   "name": "covering_window_printed",
+   "file": "psi/standin/printer.esp",
+   "old": "        :uncover(#coordinator, P, Lifted),\n        :image_text(Class, X1, Y1, Wd, Ht, S),",
+   "new": "        :image_text(Class, X1, Y1, Wd, Ht, S),\n        :uncover(#coordinator, P, Lifted),",
+   "expect": [
+    "test_covered_window_whole"
+   ]
+  },
+  {
+   "name": "windows_not_laid_back",
+   "file": "psi/standin/printer.esp",
+   "old": "        :unpeel(#coordinator, Lifted),\n",
+   "new": "",
+   "expect": [
+    "test_covered_window_whole"
+   ]
+  },
+  {
+   "name": "part_from_the_corner",
+   "file": "psi/standin/printer.esp",
+   "old": "value(P!x + X, X1)",
+   "new": "value(P!x + 0, X1)",
+   "expect": [
+    "test_from_a_program"
+   ]
+  },
+  {
+   "name": "dots_inverted",
+   "file": "psi/printing.py",
+   "old": "r in range(y, y + h)]\n        out",
+   "new": "r in range(y, y + h)]\n        page = page[:2] + [ln.translate({48: 49, 49: 48}) for ln in page[2:]]\n        out",
+   "expect": [
+    "test_covered_window_whole",
+    "test_from_a_program"
+   ]
+  },
+  {
+   "name": "menu_item_misplaced",
+   "file": "psi/standin/coordinator.esp",
+   "old": "{\"HARDCOPY\", hardcopy}, {\"EXIT\", exit}",
+   "new": "{\"EXIT\", exit}, {\"HARDCOPY\", hardcopy}",
+   "expect": [
+    "test_covered_window_whole"
+   ]
+  },
+  {
+   "name": "new_page_lost",
+   "file": "psi/standin/printer.esp",
+   "old": ":new_page(P) :- :putc(P!output, 12);",
+   "new": ":new_page(P) :- :putc(P!output, 10);",
+   "expect": [
+    "test_held_sends"
+   ]
+  },
+  {
+   "name": "dest_ignored",
+   "file": "psi/standin/printer.esp",
+   "old": "dest([dest(N) | _], N) :- !;",
+   "new": "dest([dest(_) | _], none) :- !;",
+   "expect": [
+    "test_outlives_shut_down",
+    "test_sent_when_up",
+    "test_waits_for_the_node"
+   ]
+  },
+  {
+   "name": "sent_though_not_up",
+   "file": "psi/printing.py",
+   "old": "            if node in up:",
+   "new": "            if True:",
+   "expect": [
+    "test_outlives_shut_down",
+    "test_waits_for_the_node"
+   ]
+  },
+  {
+   "name": "job_kept_after_sending",
+   "file": "psi/printing.py",
+   "old": "for j in jobs(m) if j[0] != f)",
+   "new": "for j in jobs(m) if j[0] == 'x')+ 'net_9.spool a b'",
+   "expect": [
+    "test_sent_when_up"
+   ]
+  },
+  {
+   "name": "own_name_remote",
+   "file": "psi/standin/virtual_printer.esp",
+   "old": "        not_equal_string(N, M), !, :print",
+   "new": "        string(M, _, _), !, :print",
+   "expect": [
+    "test_own_name_is_local"
+   ]
+  },
+  {
+   "name": "blocks_drop_the_rest",
+   "file": "psi/standin/net_print.esp",
+   "old": ":put(C, {data, B}), blocks(S, I + L, N, C);",
+   "new": ":put(C, {data, B}), blocks(S, N, N, C);",
+   "expect": [
+    "test_sent_when_up"
+   ]
+  }
+ ]
+}

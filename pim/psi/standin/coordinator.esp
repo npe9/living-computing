@@ -136,8 +136,8 @@
 %     geometry is set).  Output to a covered window: permission `out`
 %     for every window (uncover/3, window_pane.esp's head).
 % Window M7's rest (2026-11-26): EXPAND, MENU, PERMISSION and EXIT added
-% in TM-125 p8's order (HARDCOPY, SUPERIOR, INFERIOR not offered: no
-% printer or window hierarchy; ATTRIBUTE, not offered until window M9, is
+% in TM-125 p8's order (HARDCOPY since 2026-12-27, the printer system;
+% SUPERIOR, INFERIOR not offered: no window hierarchy; ATTRIBUTE, not offered until window M9, is
 % a choice window: manipulate/3; psi/readme/window_m0-m7.md "Window M7's rest", window_m8-m11.md "Window
 % M9"); the four output permissions ("OUTPUT PERMISSION"
 % below); an open pop-up and a sweep's outline kept on top of a writing
@@ -180,6 +180,9 @@ attribute shut := no, collections := 0;
 % 2026-12-14, OURS: the whiteboard (whiteboard/2) and the instance
 % get_instance/2 answers, 0 until first asked for.
 attribute whiteboard := 0, instance := 0;
+% 2026-12-27, OURS: the e_process_pool that manages the experts of TR-061
+% (psi/coordinator/experts.esp), 0 when no expert was ever made.
+attribute manager := 0;
 % Step 3m, OURS: `keyboard`, a stream of the character codes typed (the
 % keyboard handler's output, B4: its class is lost), read by the selected
 % window (standard_io_window.esp) until window M7, since then holding only
@@ -540,6 +543,13 @@ attribute whiteboard := 0, instance := 0;
 :get_instance(Class, C) :- Class!instance == 0, !,
         :new(Class, C), Class!instance := C;
 :get_instance(Class, C) :- C = Class!instance;
+% :manage(#coordinator, Pool) -- 2026-12-27 (psi/readme/coordinator.md):
+% Pool, an e_process_pool, takes the meta-commands {Name, Expert, X, Y} (TR-061
+% PDF p5: "implemented to be an active object for processing special
+% commands") and the clicks on its experts' windows.
+% LABEL: OURS (selector and body)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:manage(Class, Pool) :- Class!manager := Pool;
 % :host_clipboard(#coordinator, String) -- OURS (selector and body): the
 % live view's bridge (tools/simpos_live.py, OURS): the Mac's clipboard
 % text, a string, written to the whiteboard as an object of the host.
@@ -585,6 +595,9 @@ handle(Class, {mouse, Button, X, Y}) :- !,
 handle(Class, {move, X, Y}) :- !,
         Class!mouse_x := X, Class!mouse_y := Y,
         melt(Class!dialogue, Dialogue), moved(Class, Class!menu_pane, Dialogue, X, Y);
+% 2026-12-27: a meta-command of TR-061 (PDF p7-p8, p13), for the manager
+handle(Class, {Name, E, X, Y}) :- M = Class!manager, M \== 0,
+        :meta_command(M, {Name, E, X, Y});
 
 settled(Class) :- wake(Class), offer(Class);
 
@@ -1024,7 +1037,7 @@ manipulator(Class, Ws, X, Y) :- under_mouse(Ws, X, Y, W), not_choice(Class, W), 
                 [[{"SHOW", show}, {"HIDE", hide}, {"RESHAPE", reshape},
                   {"MOVE", move}, {"EXPAND", expand}, {"MENU", menu},
                   {"PERMISSION", permission}, {"ATTRIBUTE", attribute},
-                  {"EXIT", exit}]], X, Y, M),
+                  {"HARDCOPY", hardcopy}, {"EXIT", exit}]], X, Y, M),
         Class!menu_pane := M,
         freeze([manipulator, W], DialogueF), Class!dialogue := DialogueF;
 manipulator(_, _, _, _);
@@ -1070,6 +1083,9 @@ manipulate(Class, attribute, W) :- !,
         :set_position(M, Class!mouse_x, Class!mouse_y),
         freeze([W, M], SheetF), Class!sheet := SheetF,
         :activate(M);
+% 2026-12-27: HARDCOPY "take the window's hardcopy" (TM-125 PDF p8 9)): a
+% job for the printer's spooler (standin/printer.esp)
+manipulate(_, hardcopy, W) :- !, :window_hardcopy(#printer, W);
 manipulate(_, exit, _) :- !;
 manipulate(_, _, _);
 
@@ -1305,6 +1321,9 @@ attribute_set(W, [{permission, P}]) :- :set_permission(W, P);
 % window a selection
 clicked(Class, W, X, Y) :- melt(Class!choices, Choices), member(W, Choices), !,
         :choose(W, X, Y);
+% 2026-12-27: a click on an expert's window goes through its translation
+% table (TR-061 PDF p13: mouse#l is visit)
+clicked(Class, W, _, _) :- M = Class!manager, M \== 0, :mouse_command(M, W, 'mouse#l'), !;
 % pmacs.md §4.6 (2026-11-27, OURS): a click on the window already
 % selected goes to it (a Pmacs window's mouse#l), then is a selection
 % again as before (raise, selected/1, the waiters woken); the first one

@@ -18,12 +18,17 @@ class virtual_printer has
 % arguments and body OURS):
 :create(Class, Name, P) :- :new(Class, P), P!name := Name,
         :new_buffer(#editor_text_buffer, Name, B), P!data := B;
+% :create(#virtual_printer, Name, Node, P) -- 2026-12-27: the printer of
+% the PSI called Node; none, or this PSI's own name, the local one.
+% INTERPOLATED (the node's name RECONSTRUCTED-FROM-MANUAL, IPSJ 114017 p2;
+% the argument's place and body OURS):
+:create(Class, Name, Node, P) :- :create(Class, Name, P), P!node := Node;
 
 instance
 
 % the job's name, its data so far (the spool file's text), closed or not
 % INTERPOLATED (representation OURS)
-attribute name := 0, data := 0, closed := no;
+attribute name := 0, data := 0, closed := no, node := none;
 
 % INTERPOLATED (selector INFERENCE, a window's; body OURS): a line.
 :putl(P, S) :- P!closed == no, :insert_string(P!data, S), :insert_code(P!data, 10);
@@ -33,6 +38,11 @@ attribute name := 0, data := 0, closed := no;
 % INTERPOLATED (selector and meaning RECONSTRUCTED-FROM-MANUAL, IPSJ
 % 114017 p1; body OURS):
 :close(P) :- P!closed == no, P!closed := yes, :contents(P!data, S),
-        :spooled(#printer_spooler, P!name, S);
+        given(P!node, P!name, S);
+
+local
+given(N, Name, S) :- string(N, _, _), :get_my_node(#network_node_name, M),
+        not_equal_string(N, M), !, :print(#net_print, N, Name, S);
+given(_, Name, S) :- :spooled(#printer_spooler, Name, S);
 
 end.

@@ -1,0 +1,11 @@
+% SCAFFOLDING stand-in for SIMPOS's class `laser_printer`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS (2026-12-27;
+% psi/readme/spooler.md).  USAGE: kappa2 user_if/pb/pcn.esp:3038 takes
+% `#laser_printer` where the output is not `serial` (then `#printer`) and
+% sends it the same get/3; euod DEF/def.esp:910 `:hardcopy(W,
+% laser_printer)`.  IPSJ 114017 p1 Fig. 1 (PRINTED labels): `printer` and
+% `laser_printer` inside the spooler.  Here (OURS) both print to the one
+% spooler.
+class laser_printer has
+nature printer;
+end.

@@ -116,8 +116,9 @@ Manipulate, Cancel and EXIT, and a `Listing` column with a job a line,
 The jobs are kept on the disk alone, in `>sys>spool>management.file` and a
 spool file each, so they outlive a shut down (114017 p1). What is printed
 goes to `>sys>printer>NAME`, a version a copy (OURS). The Librarian's Print
-and Pmacs's `M-x print_buffer` spool a job. Not built: remote printing to
-another PSI (114017 p2), and the MT utility.
+and Pmacs's `M-x print_buffer` spool a job. Remote printing to
+another PSI (114017 p2), HARDCOPY and the class `printer`: since
+2026-12-27, [`spooler.md`](spooler.md). Not built: the MT utility.
 
 ## 2. The Librarian: Execute, Save, Load, Classes, Info
 
