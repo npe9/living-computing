@@ -10,8 +10,7 @@ defined twice, the later kept).  The session (psi/disc.py run): INSTALL
 then through.  The held through runs bun_cut .. struct, struct_io's view,
 wadai, preio_for_display out and convert; the three files it writes again
 (display1.data, display2.data, bunmyaku.view) are the archive's copies
-of the 1992 run's, text for text but for the held copy's final newline
-(RUNS-MATCHES on them).  Then preio_for_display in opens a second input
+of the 1992 run's, text for text (RUNS-MATCHES on them).  Then preio_for_display in opens a second input
 file with an unbound name (demo_disp.esp:164): the stand-in's create/3
 binds a scratch file and keeps the bound Obj (the owner's decision
 2026-12-09, OURS), so the held route goes on to context_disp's display.
@@ -22,9 +21,10 @@ source).  The session ends with the display waiting for input.
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-26 on 10ceef5e (python3 tools/inject_run.py
-tools/injections/disc.json; 14 of 14 caught, each failed set as listed
-there; R = test_route, D = test_display, S = test_repair_route):
+Injections, OBSERVED 2026-12-27 (gap G2; python3 tools/inject_run.py
+tools/injections/disc.json; 17 of 17 caught, each failed set as listed
+there; R = test_route, D = test_display, S = test_repair_route, C =
+test_getl_through_held_copy, E = test_chapter_end_is_three_empty_lines):
   unquote_atom_ignored          test_unquote_atom
   title_not_put                 R, D, test_pool_route_parsed
   load_id_term_refused          R, D, S
@@ -32,13 +32,18 @@ there; R = test_route, D = test_display, S = test_repair_route):
   typed_not_to_superior         R, D, S
   choice_window_at_origin       test_choice_window_position, R, D, S
   menu_clear_missing            R, D, S
-  less_than_not_builtin         test_compile, R, D, S, test_held_stop, test_pool_route_parsed
+  less_than_not_builtin         test_compile, R, D, S, C, E, test_held_stop, test_pool_route_parsed
   create_unbound_name_fails     test_create_unbound_pathname, R, D, S
   menu_inside_in_dots           test_menu_inside_in_characters, R, D, S
   get_font_missing              R, S
   eq_not_builtin                test_builtin, S
   test_doc_not_repaired         test_repaired_test_doc, S
   exception_not_the_stop        test_held_stop
+  getl_pair_of_empty_lines_as_three  test_held_stop, C, E, S (a reader
+                                "fixed" to give the held route its third
+                                empty line)
+  getl_empty_lines_skipped      test_held_stop, C, E, S
+  unbound_operand_is_zero       test_held_stop, E
 """
 import json
 import os

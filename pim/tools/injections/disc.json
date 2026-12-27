@@ -60,7 +60,7 @@
    "file": "psi/espc.py",
    "old": "                    ('less_than', 2): '<'}",
    "new": "                    }",
-   "expect": ["test_compile", "test_display", "test_held_stop", "test_pool_route_parsed", "test_repair_route", "test_route"]
+   "expect": ["test_chapter_end_is_three_empty_lines", "test_compile", "test_display", "test_getl_through_held_copy", "test_held_stop", "test_pool_route_parsed", "test_repair_route", "test_route"]
   },
   {
    "name": "create_unbound_name_fails",
@@ -109,21 +109,21 @@
    "file": "psi/simpos_files.py",
    "old": "        m.set_slot(s, 'chars', min(end + 1, len(codes)))\n        return m.proceed() if m.unify(m.x[0], line) else m.fail()\n\n    term_end",
    "new": "        input_getl.n = getattr(input_getl, 'n', 0) + (at == end)\n        m.set_slot(s, 'chars', at if at == end and input_getl.n % 3 == 2 else min(end + 1, len(codes)))\n        return m.proceed() if m.unify(m.x[0], line) else m.fail()\n\n    term_end",
-   "expect": []
+   "expect": ["test_chapter_end_is_three_empty_lines", "test_getl_through_held_copy", "test_held_stop", "test_repair_route"]
   },
   {
    "name": "getl_empty_lines_skipped",
    "file": "psi/simpos_files.py",
    "old": "        at = m.get_slot(s, 'chars')\n        if at >= len(codes):\n            return m.fail()\n        end = codes.index(0x0a, at)",
    "new": "        at = m.get_slot(s, 'chars')\n        while at < len(codes) - 1 and codes[at] == 0x0a:\n            at += 1\n        if at >= len(codes):\n            return m.fail()\n        end = codes.index(0x0a, at)",
-   "expect": []
+   "expect": ["test_chapter_end_is_three_empty_lines", "test_getl_through_held_copy", "test_held_stop", "test_repair_route"]
   },
   {
    "name": "unbound_operand_is_zero",
    "file": "psi/kl0.py",
    "old": "            return self._int(t, what)\n        raise Trapped('illegal_input', '%s on %r' % (what, t))",
    "new": "            return self._int(t, what)\n        return 0",
-   "expect": []
+   "expect": ["test_chapter_end_is_three_empty_lines", "test_held_stop"]
   }
  ]
 }

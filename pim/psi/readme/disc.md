@@ -284,9 +284,11 @@ was (no longer rendered).
 
 ## Injections
 
-14 of 14 caught (`python3 tools/inject_run.py tools/injections/disc.json`,
-re-observed 2026-12-26 on 10ceef5e); the observed sets are in
-`psi/test_disc.py`'s header. 2026-12-26: three added for route syntax
+17 of 17 caught (`python3 tools/inject_run.py tools/injections/disc.json`,
+re-observed 2026-12-27); the observed sets are in
+`psi/test_disc.py`'s header. 2026-12-27 (gap G2): three added, two of
+them the tempting false fixes (getl/2 giving three `""` for two empty
+lines; an unbound operand taken as 0). 2026-12-26: three added for route syntax
 (eq_not_builtin, test_doc_not_repaired, exception_not_the_stop); the
 earlier eleven now also fail the new route tests (test_repair_route, and
 title_not_put / less_than_not_builtin test_pool_route_parsed).
