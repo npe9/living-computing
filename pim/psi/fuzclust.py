@@ -1001,6 +1001,33 @@ def loopback_ports(m):
     return out[::-1]
 
 
+def decision(sess):
+    """{fork id: [[child id, its weight in the fork], ...]}: what
+    set_priority/3 (datamng.grape:520) kept in the average tree, from which
+    write_priority/2 composes the objective decision tree ({} before AHP)"""
+    import gc
+    import kl0 as K
+    m = sess.m
+
+    def pairs(index):
+        v = K.Var()
+        got = [K.deref(v) for _ in m.solve_send(index, 'get_contents_with_key', [v, index])]
+        t, out = got[0], []
+        while isinstance(t, K.Cons):
+            p = K.deref(t.args[0])
+            out.append((K.deref(p.args[1]), K.deref(p.args[0])))
+            t = K.deref(t.args[1])
+        return out
+    gc.unfreeze()
+    for o in gc.get_objects():
+        if type(o) is K.Instance and o.cid == PACKAGE + '##average_tree':
+            index = m.get_slot(o, 'id_priority_list')
+            if isinstance(index, K.Instance):
+                return {str(i): [[k, round(w.value, 3)] for k, w in pairs(li)]
+                        for i, li in sorted(pairs(index))}
+    return {}
+
+
 def where(sess):
     import disc
     return disc.where(sess)
@@ -1018,7 +1045,7 @@ def main(argv):
             # the dots set on each stage's screen (the screens' drawn content)
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
             r = dict(stages=list(frames), where=where(sess), dots=dots,
-                     ports=loopback_ports(sess.m))
+                     ports=loopback_ports(sess.m), decision=decision(sess))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:
