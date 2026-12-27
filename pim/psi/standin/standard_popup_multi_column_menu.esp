@@ -8,6 +8,8 @@
 % as in standard_popup_scrolling_menu.esp; multi_column_ as
 % standard_multi_column_menu.esp, items_list a list of columns.
 
+% with_bell: data_flow.esp:1428 `:beep(Menu)` (USAGE; INFERENCE).
+
 class standard_popup_multi_column_menu has
 
 nature
@@ -16,6 +18,7 @@ nature
         as_multiple_column,
         as_single_select,
         as_mouse_input,
+        with_bell,
         popup_window;
 
 instance

@@ -463,12 +463,18 @@ known_attribute(documentation(_));
 changed(I, As, New) :- vector_element(I, 0, S0), vector_element(I, 1, T0),
         vector_element(I, 2, K), documented(I, D0), fifth(I, St),
         changed(As, S0, T0, D0, S, T, D),
-        impure_items([{S, T, K, D, St}], [New]);
+        new_status(As, St, St1),
+        impure_items([{S, T, K, D, St1}], [New]);
 changed([], S, T, D, S, T, D) :- !;
 changed([item_string(S1) | As], _, T0, D0, S, T, D) :- !, changed(As, S1, T0, D0, S, T, D);
 changed([item_type(T1) | As], S0, _, D0, S, T, D) :- !, changed(As, S0, T1, D0, S, T, D);
 changed([documentation(D1) | As], S0, T0, _, S, T, D) :- !, changed(As, S0, T0, D1, S, T, D);
 changed([_ | As], S0, T0, D0, S, T, D) :- changed(As, S0, T0, D0, S, T, D);
+% the status is kept in the item too: data_flow.esp:1429-1431, 1448-1450
+% reads it back with retrieve_item/3 and retrieve_all_items/2 (HELD-SOURCE)
+new_status([], S, S) :- !;
+new_status([item_status(S) | _], _, S) :- !;
+new_status([_ | As], S0, S) :- new_status(As, S0, S);
 documented(I, D) :- size_of(I, N), N >= 4, !, vector_element(I, 3, D);
 documented(_, "");
 

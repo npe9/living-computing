@@ -265,6 +265,91 @@ end.
 ''' % self.WINDOW
         self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var(), K.Var()])], ['mouse#r', 'yes'])
 
+    def test_status_in_item(self):
+        # data_flow.esp:1429-1450: change_item's item_status read back from
+        # the item with retrieve_item/3
+        src = '''class t has
+:go(C, S, S2) :- :create(#standard_popup_multi_column_menu,
+                [items_list([[{"a", common, a, _, off}], [{"b", common, b, _, off}]])], W),
+        :change_item(W, b, [item_string("B"), item_status(on)]),
+        :retrieve_item(W, b, {_, _, _, _, S}), :retrieve_item(W, a, {_, _, _, _, S2}), :beep(W);
+end.
+'''
+        self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var(), K.Var()])], ['on', 'off'])
+
+    def test_titles_read_back(self):
+        # constraint.esp:386 label_check/2 on a pop-up and on a scrolling
+        # menu made without a title, then with one
+        src = '''class t has
+:go(C, A, B, D, E) :- :create(#standard_temporary_menu, [items_list([])], M), :get_title(M, A),
+        :set_title(M, "new"), :get_title(M, B),
+        :create(#standard_scrolling_menu, [items_list([]), size(100, 100)], N), :get_title(N, D),
+        :set_title(N, "sash"), :get_title(N, E);
+end.
+'''
+        self.assertEqual([x.text for x in solve(src, 'go', [K.Var() for _ in range(4)])],
+                         ['', 'new', '', 'sash'])
+
+    def test_read_with_click(self):
+        # data_flow.esp:1867 reads a menu's item and the button from the
+        # superior window
+        src = '''class t has
+:go(C, D, Code, Same) :- :create(#standard_superior_window, [size(300, 200), %s], S),
+        :create(#standard_menu, [size(100, 100), superior(S), label_flag(off), margin_flag(off),
+             border_flag(off), position(50, 60), nature([with_superior_input_buffer]),
+             items_list([{"one", common, one, _}])], V),
+        :activate(S), :activate(V), :left_click(S, 60, 65), :read_with_click(S, W, D, Code),
+        ( W == V, !, Same = yes ; Same = no );
+end.
+''' % self.WINDOW
+        self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var() for _ in range(3)])],
+                         ['one', 'mouse#l', 'yes'])
+
+    def test_small_check(self):
+        # data_flow.esp:1861 gakubuchi(FW,17,small_check)
+        got = self.drawn(''':create(#standard_io_window, [size(100, 60), %s], V), :activate(V),
+          :draw_filled_rectangle(V, 0, 0, 8, 8, 0, small_check, set)''' % self.WINDOW, 0, 0, 100, 60)
+        rows = [r for r in got if '##..##' in r or '..##..' in r]
+        self.assertEqual(len(rows), 8)
+        self.assertEqual([r[3:11] for r in rows], (['##..##..'] * 2 + ['..##..##'] * 2) * 2)
+
+    def test_inherited_component_slot(self):
+        # draw_tree.esp:46 `:set_slot(Obj,x_,V)` on its own component, the
+        # object function.esp's, which inherits it; of two inherited classes
+        # with the name, refused
+        src = '''class t has
+nature base;
+:go(C, X) :- :new(C, O), :put(O, 7), :got(O, X);
+end.
+class base has
+instance
+component v;
+:put(O, X) :- :set_slot(O, v, X);
+:got(O, X) :- :get_slot(O, v, Y), X is Y + O!v;
+end.
+class two has
+nature base, other;
+:go(C, X) :- :new(C, O), :put(O, 7), :got(O, X);
+end.
+class other has
+instance
+component v;
+end.
+'''
+        self.assertEqual(solve(src, 'go', [K.Var()]), [14])
+        with self.assertRaises(K.Refusal):
+            solve(src, 'go', [K.Var()], cid='t##two')
+
+    def test_class_named_in_kanji(self):
+        # function.esp creClass/3 writes a class named by a function into a
+        # buffer and catalogues it: read as one term (made and called in the
+        # session edit)
+        import mendels_simpos as MS
+        name = espc.atom_text('時刻を計る')
+        text = 'class %s has\n:a(C);\nend.\nrest.' % name
+        t, after = MS.read_one(K, text)
+        self.assertEqual((K.resolve(t.args[1]).args[1].name, after), (name, '\nrest.'))
+
     def test_temporary_menu_size(self):
         # adviser.esp set_size/5 reads and sets a pop-up's size before its items
         src = '''class t has
@@ -484,6 +569,18 @@ class Sessions(unittest.TestCase):
                           for k in ('size(1087,555).', 'block1(', 'block2(', 'line(')], [1, 18, 6, 20])
         (_v, saved), = C.written(psi.m, 'system', 'smeant.dat')
         self.assertIn('delay', saved)
+
+    def test_edit(self):
+        # car.doc 3.2.3, each command of the analyzer: `save` right after
+        # `load` writes the authors' Aircon6.a_save again (the ORACLE);
+        # the function tree's class is made at run time
+        # (test_class_named_in_kanji); no change is kept
+        psi, tape = self.ends('edit')
+        self.assertTrue(tape['result']['window'].endswith('Shell>> '))
+        held = {n: w for d, n, w in C.data_files() if d == 'save'}['Aircon6.a_save']
+        got = C.written_words(psi.m, 'save', 'saved.a_save')
+        self.assertEqual(len(got), 104994)
+        self.assertEqual(got, held)
 
     def test_refer(self):
         # car.doc 3.5.3.2 and 3.5.3.4: solution 1's diagram shown, the source

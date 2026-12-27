@@ -494,6 +494,21 @@ class PsiSide:
                 if not self.actions:
                     return []
                 act = self.actions[0]
+        if act[0] == 'each':
+            # ['each', MARK, DONE]: every item whose label begins with MARK
+            # picked, then DONE, until neither is on the screen (data_flow's
+            # select component menu comes once for each shared function)
+            labels = [i['label'] for i in menu_items(self.m)]
+            it = next((x for x in labels if x.startswith(act[1])), None) or (
+                act[2] if act[2] in labels else None)
+            if it is not None:
+                act = ['pick', it]
+                self.actions.insert(0, act)
+            else:
+                self.actions.pop(0)
+                if not self.actions:
+                    return []
+                act = self.actions[0]
         kind = act[0]
         what = ' '.join(str(x) for x in act)
         if kind == 'pick':
@@ -717,6 +732,26 @@ REFER = [['pick', 'graphic'], ['pick', 'monitor'], ['pick', 'yes'], ['pick', 'lo
          ['pick', 'exit'], ['pick', 'yes'], ['leave']]
 
 
+# car.doc 3.2.3, each command of the analyzer on the held saved problem:
+# save (nothing changed yet: the ORACLE is the held file), specification
+# (modify; its table of every specification), function (the hierarchy tree
+# in its editor), data_flow (the flow table, the analysis, the shared
+# components chosen, the target browser declined), control (its five
+# special functions given up, the latest data flow), constraint (one
+# medium's fact looked at)
+EDIT = [['pick', 'save'], ['keys', 'saved'],
+        ['pick', 'specification'], ['pick', 'modify'], ['keys', ''], ['pick', '全仕様'], ['leave'],
+        ['pick', 'exit'], ['pick', 'yes'], ['pick', 'no'],
+        ['pick', 'function'], ['pick', 'modify'], ['pick', '→'], ['pick', 'exit'], ['pick', 'yes'],
+        ['pick', 'no'],
+        ['pick', 'constraint'], ['pick', 'input'], ['pick', 'f10同期信号パルス'],
+        ['pick', 'f10同期信号パルスの同期信号パルス'], ['pick', 'exit'], ['pick', 'exit'],
+        ['pick', 'EXIT'],
+        ['pick', 'control'], ['pick', 'input'], ['pick', 'exit'], ['pick', 'yes']] + \
+    5 * [['pick', 'abort']] + [['pick', 'exit'], ['pick', 'yes'], ['pick', 'no'],
+                               ['pick', '-EXIT-'], ['pick', 'yes']]
+
+
 SESSIONS = {
     # start, then EXIT (ioDevice.esp exit_check/1 asks `exit?`)
     'start': EXIT,
@@ -726,6 +761,8 @@ SESSIONS = {
     'analyze': INITIALIZE + [['pick', 'analyze'], ['pick', 'load'], ['pick', 'Aircon6'], ['leave'],
                              ['pick', 'create'], ['keys', 'ours'], ['pick', '-EXIT-'],
                              ['pick', 'yes']] + EXIT,
+    'edit': INITIALIZE + [['pick', 'analyze'], ['pick', 'load'], ['pick', 'Aircon6'], ['leave']] +
+            EDIT + EXIT,
     # car.doc 3.3
     'retrieve': INITIALIZE + RETRIEVE + EXIT,
     # car.doc 3.4: the coordinator's set_up is left at its start values; the
