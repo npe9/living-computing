@@ -40,6 +40,9 @@ instance
 % received_size: OURS (2026-12-10), for the methods below.
 attribute first_argument := 0, second_argument := 0,
           data := 0, send_size := 0, received_size := 0;
+% LIA-net (2026-12-27, docs/lia_net.md §5.1), OURS: the event a read
+% brought, its group, its status; 0 while no NCP read has filled the buffer
+attribute event := 0, group := 0, status := 0;
 
 % :data_buffer(Buffer, ^String) -- the string a sender writes its message
 % into.  USAGE (HELD-SOURCE callers): fuzclust ctl.grape:290-291 `:data_
@@ -71,6 +74,17 @@ attribute first_argument := 0, second_argument := 0,
 % and R_size its size in bytes (INFERENCE, the /2 of a 16-bit string).
 % The four last arguments are never read by a held caller: left unbound
 % (UNKNOWN).  Body OURS.
+% LIA-net (2026-12-27): after a network_listener's read the held
+% pimfep##pimos_remote_login_server (@39f, @585) and as_pimos_login_requester
+% (@58c) read all four: ^Event (connected, read_additional_completion or
+% disconnected), ^Group, ^Status (0) and a last one that must be 0, its
+% meaning UNKNOWN.  A string shorter than the buffer leaves the rest.
+% INTERPOLATED (selector and arguments HELD-CALLER, above; body OURS)
+% LABEL: INFERENCE
+:convert(Buffer, String, Bytes, Event, Group, Status, 0) :-
+        Buffer!event \== 0, !,
+        :data_buffer(Buffer, String), Bytes = Buffer!received_size,
+        Event = Buffer!event, Group = Buffer!group, Status = Buffer!status;
 % INTERPOLATED (selector and arguments USAGE, above; body OURS)
 % LABEL: INFERENCE
 :convert(Buffer, String, Bytes, _, _, _, _) :-
@@ -98,5 +112,27 @@ attribute first_argument := 0, second_argument := 0,
         :data_buffer(Buffer, String),
         set_substring(String, 0, Bytes * 8 / Buffer!second_argument, Data),
         Buffer!received_size := Bytes;
+
+% :take_message(Buffer, Message, ^Rest) -- OURS (selector and body), for the
+% NCP (network_plug.esp): the event of the network message Message, and its
+% data as far as the buffer holds it; Rest is a message with what is left,
+% 0 when nothing is
+% INTERPOLATED (none: an OURS helper of the NCP)
+% LABEL: OURS
+:take_message(Buffer, M, Rest) :-
+        Buffer!event := M!event, Buffer!group := M!group, Buffer!status := M!status,
+        Room = Buffer!first_argument * Buffer!second_argument / 8,
+        filled(M!size, Room, Buffer, M, Rest);
+
+local
+
+filled(0, _, B, _, 0) :- !, B!received_size := 0;
+filled(N, Room, B, M, 0) :- N =< Room, !, :set_received_data(B, M!data, N);
+filled(N, Room, B, M, R) :- value(Room / 2, W), value((N - Room + 1) / 2, V),
+        new_string(D, W, 16), substring(M!data, 0, W, X), set_substring(D, 0, W, X),
+        :set_received_data(B, D, Room),
+        :create(#network_message, event, R), R!event := M!event, R!group := M!group,
+        new_string(E, V, 16), substring(M!data, W, V, Y), set_substring(E, 0, V, Y),
+        R!data := E, R!size := N - Room;
 
 end.

@@ -1,0 +1,59 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `lia_command`: a command to the LIA (IPSJ 33rd 4D-9: "LIA command
+% objects" the network manager sends to the LIB handler), and a packet that
+% came from it.  THE FRAME IS OURS (docs/lia_net.md §7.2): ten 16-bit words,
+%   0-1 to, 2-3 from (32-bit process addresses, TM-401 PDF p8), 4 kind,
+%   5 flags (1: more of the message follows), 6 to-circuit, 7 from-circuit,
+%   8 sequence, 9 length in bytes,
+% then the data, at most 1400 bytes (IPSJ 33rd 4D-8).
+
+class lia_command has
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:create(Class, Kind, To, From, F) :- :new(Class, F), F!kind := Kind, F!to := To, F!from := From;
+
+% INTERPOLATED (selector and body OURS): the packet as the LIB hands it over
+% LABEL: OURS
+:decode(Class, S, F) :-
+        string(S, N, 16), N >= 10, :new(Class, F),
+        word(S, 0, A), F!to := A, word(S, 2, B), F!from := B,
+        string_element(S, 4, K), F!kind := K,
+        string_element(S, 5, G), F!flags := G,
+        string_element(S, 6, T), F!to_circuit := T,
+        string_element(S, 7, U), F!from_circuit := U,
+        string_element(S, 8, Q), F!sequence := Q,
+        string_element(S, 9, Z), F!size := Z,
+        N =:= 10 + (Z + 1) / 2, body(S, N - 10, F);
+
+instance
+
+attribute kind := 0, to := 0, from := 0, flags := 0, to_circuit := 0, from_circuit := 0,
+          sequence := 0, size := 0, data := 0, message := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:encode(F, S) :-
+        value((F!size + 1) / 2, N), new_string(S, 10 + N, 16),
+        put_word(S, 0, F!to), put_word(S, 2, F!from),
+        set_string_element(S, 4, F!kind), set_string_element(S, 5, F!flags),
+        set_string_element(S, 6, F!to_circuit), set_string_element(S, 7, F!from_circuit),
+        set_string_element(S, 8, F!sequence), set_string_element(S, 9, F!size),
+        filled(S, N, F);
+
+local
+
+word(S, I, A) :- string_element(S, I, H), string_element(S, I + 1, L), A = (H << 16) \/ L;
+
+put_word(S, I, A) :- H = (A >> 16) /\ 16#"FFFF", L = A /\ 16#"FFFF",
+        set_string_element(S, I, H), set_string_element(S, I + 1, L);
+
+filled(_, 0, _) :- !;
+filled(S, N, F) :- set_substring(S, 10, N, F!data);
+
+body(_, 0, _) :- !;
+body(S, N, F) :- new_string(D, N, 16), substring(S, 10, N, P), set_substring(D, 0, N, P), F!data := D;
+
+end.

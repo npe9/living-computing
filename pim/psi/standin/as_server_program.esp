@@ -1,0 +1,51 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `as_server_program`: the nature of a program that net_spawn_user starts on
+% this PSI.  Selectors from held source (GRAPE input.talk and output.talk,
+% gog REMOTE_P.ESP, kappa2 REMUSR.ESP).
+
+class as_server_program has
+
+nature as_program;
+
+instance
+
+attribute line := 0, con_node := 0, con_type := 0, con_user := 0, con_message := nil, answer := 0;
+
+% INTERPOLATED: output.talk `:convert_con_req(OBJ,Node,Type,User,_,_)`, its
+% comment: type 1 a PSI, 0 a VAX; REMUSR.ESP names the last two Answer and
+% Message and gives no answer when Answer is 1
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:convert_con_req(P, Node, Type, User, Answer, Message) :- Node = P!con_node, Type = P!con_type,
+        User = P!con_user, Answer = P!answer, Message = P!con_message;
+
+% INTERPOLATED: `:give_answer(OBJ, success, nil)`, `invalid_user`; the reply
+% goes to the net_spawn_user that waits (its layout: net_spawn_user.esp)
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:give_answer(P, Status, Message) :- P!answer == 0, P!answer := 1,
+        :get_atom_string(#symbolizer, Status, T), text(Message, M),
+        string(T, N1, _), string(M, N2, _),
+        :create(#network_listener_buffer, B, 512, 16), :data_buffer(B, S),
+        set_string_element(S, 0, 1), set_string_element(S, 1, 6),
+        set_string_element(S, 2, N1), set_string_element(S, 3, N2),
+        put(S, 4, N1, T), put(S, 4 + N1, N2, M),
+        :set_send_data_size(B, (4 + N1 + N2) * 2), sent(P!line, B);
+
+% INTERPOLATED: `:get_line(OBJ,Line)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:get_line(P, Line) :- Line = P!line;
+
+local
+
+% a caller that has gone is found at the next receive
+sent(L, B) :- :send(L, B), !;
+sent(_, _);
+
+text(T, T) :- string(T, _, _), !;
+text(_, "");
+
+put(_, _, 0, _) :- !;
+put(S, P, N, T) :- set_substring(S, P, N, T);
+
+end.

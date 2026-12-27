@@ -1,0 +1,85 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_spawn_server`: the process `spawn` of a PSI (HELD name of the
+% process: nclia.dat's `icpsi108::spawn ,89,7C,01,01;`, pimosman
+% Eman/e-network.tex; net_config.dat's `2000,spawn;`).  It listens, takes a
+% request (net_spawn_user.esp) and starts the program asked for in a
+% process of its own.  Which programs: the table `processes`, whose form is
+% that of net_config.dat's `@@process 5,simpos##talk_input;` (HELD for
+% TCP/IP; INFERENCE that LIA-net's spawn used the same numbers).
+
+class network_spawn_server has
+
+nature as_program;
+
+attribute processes := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:start(Class) :- :create(#list, L), Class!processes := L,
+        :register(Class, 5, "talk_input", #talk_input), :register(Class, 6, "talk_output", #talk_output),
+        :register(Class, 10, "login_users", #login_user_server),
+        :create(Class, S), :create(#process, P), :activate(P, S);
+
+% INTERPOLATED (selector and body OURS): a later line of a name wins
+% LABEL: OURS
+:register(Class, N, Name, C) :- :new(#network_spawn_entry, E), E!number := N, E!name := Name,
+        E!program := C, :add_first(Class!processes, E);
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- :get_my_node(#network_node_name, Node), :append(#string, [Node, "::spawn"], Name),
+        :create(#network_listener, L, notify, 0),
+        :get_user_profile(#user_process_profile, Name, 1, P, 0), :attach_user_profile(L, P, 0),
+        loop(L);
+
+local
+
+loop(L) :- :listen(L, 0), :set_waiting_time(L, off, 0), read(L, connected, _, G),
+        :set_waiting_time(L, 1, 0), served(L, G), !, loop(L);
+loop(L) :- loop(L);
+
+read(L, Event, B, G) :- :create(#network_listener_buffer, B, 512, 16), :submit_read(L, B, R, 0),
+        :wait(L, R, [{_, St} | _]), St == 0, B!event == Event, G = B!group;
+
+served(L, G) :- read(L, read_additional_completion, B, G1), G1 == G, !,
+        :granted(#nline, L, G, Line), started(B, Line);
+served(L, G) :- :disconnect(L, G, _);
+
+started(B, Line) :- :convert(B, S, _, _, _, _, _),
+        string_element(S, 1, Type), string_element(S, 2, N1), string_element(S, 3, N2),
+        string_element(S, 4, N3), string_element(S, 5, N4), string_element(S, 6, K),
+        sub(S, 7, N1, Node), sub(S, 7 + N1, N2, User), sub(S, 7 + N1 + N2, N3, Name),
+        sub(S, 7 + N1 + N2 + N3, N4, Comment), program(K, Name, C, Known),
+        :new(C, X), X!line := Line, X!con_node := Node, X!con_type := Type, X!con_user := User,
+        comment(N4, Comment, X), run(Known, X);
+
+comment(0, _, _) :- !;
+comment(_, T, X) :- X!con_message := T;
+
+run(no, X) :- !, :give_answer(X, invalid_process, nil), :free(X!line);
+run(_, X) :- :create(#process, P), :activate(P, X);
+
+program(K, Name, C, yes) :- :get_contents(#network_spawn_server!processes, L), entry(L, K, Name, C), !;
+program(_, _, #as_server_program, no);
+
+entry([E | _], 0, Name, C) :- equal_string(E!name, Name), !, C = E!program;
+entry([E | _], K, _, C) :- K \== 0, E!number == K, !, C = E!program;
+entry([_ | L], K, Name, C) :- entry(L, K, Name, C);
+
+sub(_, _, 0, "") :- !;
+sub(S, P, N, T) :- new_string(T, N, 16), substring(S, P, N, X), set_substring(T, 0, N, X);
+
+end.
+
+% one line of the table (OURS)
+class network_spawn_entry has
+
+instance
+
+attribute number := 0, name := 0, program := 0;
+
+end.

@@ -28,7 +28,23 @@ attribute my_node := "psi";
 :get_my_node(Class, Node) :- Node = Class!my_node;
 
 % INTERPOLATED from: fep_node_table local_node_name/2 (see above).
-:node_name(Class, Node) :- Node = Class!my_node;
+:node_name(Class, Node) :- unbound(Node), !, Node = Class!my_node;
+% LIA-net (2026-12-27, docs/lia_net.md §5.1): as_pimos_login_requester
+% get_fep_address/4 @6dd sends it with the name the user typed: a test that
+% a node has this name (INFERENCE: its other clause writes "Unknown FEP
+% node name.")
+% INTERPOLATED (selector and arguments HELD-CALLER; body OURS)
+% LABEL: INFERENCE
+:node_name(Class, Node) :- :node_full_name(Class, Node, _);
+
+% :network_type(#network_node_name, Node, ^Type) -- LIA-net (2026-12-27):
+% as_pimos_login_requester @6e3 and pimfep##network_process_name @1e; Type is
+% `lia` or `tcpip` (HELD, the callers' switches).  Here `lia` for a node of
+% the address table; it fails for any other (no TCP/IP is modelled).
+% INTERPOLATED (selector and arguments HELD-CALLER; body OURS)
+% LABEL: INFERENCE
+:network_type(_, Node, lia) :- :is_installed(#network_subsystem),
+        :machine(#network_address_table, Node, _);
 
 % :node_full_name(#network_node_name, Name, Full) -- step 3l,
 % INTERPOLATED (INFERENCE) from its two held senders in
@@ -46,5 +62,9 @@ attribute my_node := "psi";
 :node_full_name(Class, Name, Full) :-
         equal_string(Name, Class!my_node), !,
         Full = Class!my_node;
+% LIA-net (2026-12-27): a node of the network's address table
+% LABEL: INFERENCE (as above)
+:node_full_name(Class, Name, Full) :- :is_installed(#network_subsystem),
+        :machine(#network_address_table, Name, _), Full = Name;
 
 end.
