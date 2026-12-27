@@ -310,6 +310,7 @@ def start(backend, every, limit, inject, prog, text=None):
     env = dict(os.environ)
     env.pop('PSI_ENGINE', None)
     env['PYTHONHASHSEED'] = '0'
+    env['PSI_GC'] = 'off'       # kl0's collector shortens the trail; the engine has none (psi/psigc.py)
     if backend == 'native':
         env['PSI_ENGINE'] = 'native'
     if text:

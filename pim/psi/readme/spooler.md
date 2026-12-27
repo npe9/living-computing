@@ -138,7 +138,11 @@ manipulator and HARDCOPY's menu.
 | printer_7_kwic_output_to.png | KWIC: 出力先指定 |
 | printer_8_kwic_page_1.png | KWIC: page 1 of 53 |
 
-## Open decisions (recommendation first)
+## Decisions (recommendation first)
+
+**Owner, 2026-12-27: "do recommended"**, for all four. 1 to 3 are as built.
+4 is decided and not made yet; it also answers Kappa-II's question
+(`kappa2.md` 2): `write_line/2` ends its line.
 
 1. **The left margin's unit.** Keep 1/10 inch columns until a printed sheet
    or manual page says otherwise; the rival is mm. One constant

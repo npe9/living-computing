@@ -43,6 +43,9 @@ WORK.update({
     'kappa2': ['psi/kappa2.py', 'run'],
     'test_helic2': ['psi/test_helic2.py'],
     'gog:setup': ['psi/gog_esp.py', 'run', '--route', 'setup'],
+    'gog:sound': ['psi/gog_esp.py', 'run', '--route', 'sound'],
+    'sum:edit': ['psi/sum.py', 'run', '--route', 'con', '--session', 'edit'],
+    'euod:print': ['psi/euod.py', 'run', '--route', 'print'],
 })
 
 
