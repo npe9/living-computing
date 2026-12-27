@@ -17,20 +17,23 @@
 
 class sam_galois has
 
-:multiply(_, P, A, B, C) :- !, mul(A, B, P, C);
+% (A method finds its result in Out and only then unifies it with the
+% argument, so that a call may give the result it expects.)
+
+:multiply(_, P, A, B, C) :- !, mul(A, B, P, Out), C = Out;
 :divide(_, P, A, B, Q, R) :- !, B \== [], divide(A, B, P, Q, R);
-:gcd(_, P, A, B, G) :- !, gcd(A, B, P, G);
+:gcd(_, P, A, B, G) :- !, gcd(A, B, P, Out), G = Out;
 % S * A + T * B = 1 (A, B with no common factor), degree S < degree B
 :bezout(_, P, A, B, S, T) :- !, bezout(A, B, P, S, T);
-:inverse(_, P, X, Y) :- !, inverse(X, P, Y);
-:derivative(_, P, A, B) :- !, derivative(A, P, B);
-:value(_, P, A, X, Y) :- !, value(A, X, P, 0, Y);
-:monic(_, P, A, B) :- !, monic(A, P, B);
+:inverse(_, P, X, Y) :- !, inverse(X, P, Out), Y = Out;
+:derivative(_, P, A, B) :- !, derivative(A, P, Out), B = Out;
+:value(_, P, A, X, Y) :- !, value(A, X, P, 0, Out), Y = Out;
+:monic(_, P, A, B) :- !, monic(A, P, Out), B = Out;
 % square-free, tested by the derivative
 :square_free(_, P, A) :- !, derivative(A, P, D), gcd(A, D, P, G), G = [_];
 % the number of irreducible factors of a square-free monic A: the
 % dimension of Kernel(Pi - I), n minus the rank (TM-698 §4-1 step 1)
-:count(_, P, A, R) :- !, frobenius(A, P, Q), less_identity(Q, P, M), kernel(M, P, B), length(B, 0, R);
+:count(_, P, A, R) :- !, frobenius(A, P, Q), less_identity(Q, P, M), kernel(M, P, B), length(B, 0, Out), R = Out;
 % the irreducible factors [{F, E}, ...] of A, F monic; C the coefficient
 :factor(_, P, A, C, Fs) :- !, A = [C | _], monic(A, P, A1), square_free_parts(A1, P, 1, Ss),
         factor_parts(Ss, P, Fs, []);
@@ -39,10 +42,10 @@ class sam_galois has
 :degrees(_, P, A, Chi, Ts) :- !, monic(A, P, A1), frobenius(A1, P, Q), characteristic(Q, P, Chi),
         length(Chi, -1, N), decomposition_numbers(N, Chi, P, Ts);
 % the GCD of degree W by linear equations (TR-194 p. 12)
-:gcd_with_degree(_, P, G, H, W, D) :- !, known_degree_gcd(G, H, W, P, D);
+:gcd_with_degree(_, P, G, H, W, D) :- !, known_degree_gcd(G, H, W, P, Out), D = Out;
 
 % Res(A, B) (sam_polynomial's modular resultant)
-:resultant(_, P, A, B, R) :- !, resultant(A, B, P, R);
+:resultant(_, P, A, B, R) :- !, resultant(A, B, P, Out), R = Out;
 
 local
 
@@ -69,8 +72,8 @@ add(D, A, B, P, C) :- D1 = 0 - D, add(D1, B, A, P, C);
 add_lower(0, A, B, P, C) :- !, add_same(A, B, P, C);
 add_lower(D, [X | A], B, P, [X | T]) :- D1 = D - 1, add_lower(D1, A, B, P, T);
 
-add_same([], [], _, []) :- !;
-add_same([X | A], [Y | B], P, [Z | C]) :- S = X + Y, reduce(S, P, Z), add_same(A, B, P, C);
+add_same([X | A], [Y | B], P, [Z | C]) :- !, S = X + Y, reduce(S, P, Z), add_same(A, B, P, C);
+add_same([], [], _, []);
 
 reduce(S, P, S) :- S < P, !;
 reduce(S, P, Z) :- Z = S - P;
@@ -85,8 +88,8 @@ scale(_, 1, _, A, A) :- !;
 scale([], _, _, _, []) :- !;
 scale(A, K, P, _, B) :- times(A, K, P, B);
 
-times([], _, _, []) :- !;
-times([X | T], K, P, [Y | R]) :- Y = (X * K) mod P, times(T, K, P, R);
+times([X | T], K, P, [Y | R]) :- !, Y = (X * K) mod P, times(T, K, P, R);
+times([], _, _, []);
 
 mul([], _, _, []) :- !;
 mul(_, [], _, []) :- !;
@@ -96,9 +99,9 @@ mul([X | A], B, P, [Y | C]) :- mul_more(A, B, P, T), row(B, X, [0 | T], P, [Y | 
 mul_more([X], B, P, C) :- !, times(B, X, P, C);
 mul_more([X | A], B, P, C) :- mul_more(A, B, P, T), row(B, X, [0 | T], P, C);
 
+row([Y | B], X, [T | Ts], P, [Z | R]) :- !, Z = (X * Y + T) mod P, row(B, X, Ts, P, R);
 row([], _, T, _, T) :- !;
-row([Y | B], X, [], P, [Z | R]) :- !, Z = (X * Y) mod P, row(B, X, [], P, R);
-row([Y | B], X, [T | Ts], P, [Z | R]) :- Z = (X * Y + T) mod P, row(B, X, Ts, P, R);
+row([Y | B], X, _, P, [Z | R]) :- Z = (X * Y) mod P, row(B, X, [], P, R);
 
 divide(A, B, P, Q, R) :- length(A, 0, Na), length(B, 0, Nb), D = Na - Nb, divide(D, A, B, P, Q, R);
 
@@ -110,8 +113,8 @@ quotient(D, [0 | A], B, K, P, Q, R) :- !, Q = [0 | Qs], D1 = D - 1, quotient(D1,
 quotient(D, [X | A], B, K, P, [Y | Q], R) :- Y = (X * K) mod P, M = P - Y, row_down(B, M, A, P, A1),
         D1 = D - 1, quotient(D1, A1, B, K, P, Q, R);
 
-row_down([], _, T, _, T) :- !;
-row_down([Y | B], X, [T | Ts], P, [Z | R]) :- Z = (X * Y + T) mod P, row_down(B, X, Ts, P, R);
+row_down([Y | B], X, [T | Ts], P, [Z | R]) :- !, Z = (X * Y + T) mod P, row_down(B, X, Ts, P, R);
+row_down([], _, T, _, T);
 
 remainder(A, B, P, R) :- divide(A, B, P, _, R);
 
@@ -141,12 +144,12 @@ bezout(A, B, S0, S1, T0, T1, P, S, T) :- divide(A, B, P, Q, R),
 
 derivative(A, P, B) :- length(A, -1, N), derivative(A, N, P, L), strip(L, B);
 
-derivative([], _, _, []) :- !;
 derivative([_], _, _, []) :- !;
-derivative([X | T], N, P, [Y | R]) :- K = N mod P, Y = (X * K) mod P, N1 = N - 1, derivative(T, N1, P, R);
+derivative([X | T], N, P, [Y | R]) :- !, K = N mod P, Y = (X * K) mod P, N1 = N - 1, derivative(T, N1, P, R);
+derivative([], _, _, []);
 
-value([], _, _, Y, Y) :- !;
-value([C | T], X, P, Y0, Y) :- Y1 = (Y0 * X + C) mod P, value(T, X, P, Y1, Y);
+value([C | T], X, P, Y0, Y) :- !, Y1 = (Y0 * X + C) mod P, value(T, X, P, Y1, Y);
+value([], _, _, Y, Y);
 
 resultant([], _, _, 0) :- !;
 resultant(_, [], _, 0) :- !;
@@ -207,8 +210,8 @@ shifts(0, V, _, _, V) :- !;
 shifts(N, [0 | V], F, P, V1) :- !, append(V, [0], W), N1 = N - 1, shifts(N1, W, F, P, V1);
 shifts(N, [X | V], F, P, V1) :- shift_row(F, X, V, P, W), N1 = N - 1, shifts(N1, W, F, P, V1);
 
-shift_row([C], X, [], P, [Z]) :- !, Z = (X * C) mod P;
-shift_row([C | F], X, [T | V], P, [Z | W]) :- Z = (X * C + T) mod P, shift_row(F, X, V, P, W);
+shift_row([C | F], X, [T | V], P, [Z | W]) :- !, Z = (X * C + T) mod P, shift_row(F, X, V, P, W);
+shift_row([C], X, _, P, [Z]) :- Z = (X * C) mod P;
 
 less_identity(Q, P, M) :- less_identity(Q, 0, P, M);
 
@@ -226,8 +229,8 @@ kernel(M, P, B) :- transpose(M, T), echelon(T, P, Es), null_vectors(Es, P, B, _)
 transpose([[] | _], []) :- !;
 transpose(M, [C | T]) :- heads(M, C, M1), transpose(M1, T);
 
-heads([], [], []) :- !;
-heads([[X | R] | M], [X | C], [R | M1]) :- heads(M, C, M1);
+heads([[X | R] | M], [X | C], [R | M1]) :- !, heads(M, C, M1);
+heads([], [], []);
 
 % one entry per column: free, or the pivot row's tail after a leading 1
 echelon([[] | _], _, []) :- !;
@@ -263,8 +266,8 @@ put_zero([V | B], [[0 | V] | C]) :- put_zero(B, C);
 put_products([], _, _, []) :- !;
 put_products([V | B], R, P, [[X | V] | C]) :- product(R, V, P, 0, S), X = (P - S) mod P, put_products(B, R, P, C);
 
-product([], _, _, S, S) :- !;
-product([X | R], [Y | V], P, S0, S) :- S1 = (X * Y + S0) mod P, product(R, V, P, S1, S);
+product([X | R], [Y | V], P, S0, S) :- !, S1 = (X * Y + S0) mod P, product(R, V, P, S1, S);
+product([], _, _, S, S);
 
 element(0, [X | _], X) :- !;
 element(I, [_ | T], X) :- I1 = I - 1, element(I1, T, X);
@@ -520,8 +523,8 @@ last_place([], _, I, I) :- !;
 last_place([0 | T], K, I0, I) :- !, K1 = K + 1, last_place(T, K1, I0, I);
 last_place([_ | T], K, _, I) :- K1 = K + 1, last_place(T, K1, K, I);
 
-at_places([], _, []) :- !;
-at_places([I | Is], U, [X | Xs]) :- element(I, U, X), at_places(Is, U, Xs);
+at_places([I | Is], U, [X | Xs]) :- !, element(I, U, X), at_places(Is, U, Xs);
+at_places([], _, []);
 
 % "Algorithm Distinct Power Decomposition of G0" (p. 15): H_i = H_(i-1) /
 % K_(i-1), K_i = GCD(K_(i-1), H_i), G_i = K_(i-1) / K_i

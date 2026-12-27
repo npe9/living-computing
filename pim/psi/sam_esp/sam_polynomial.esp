@@ -1,0 +1,578 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_polynomial, polynomials in any
+% number of variables with integer coefficients.
+%
+% DOCUMENTED: IFS 27 abstract, "Polynomials and rational functions",
+% "Greatest common divisor computation of polynomials", "Resultant of
+% polynomials", "Symbolic differentiation"; TM-475 p. 1 (the group's C
+% prototype: the four operations on polynomials, the GCD) and p. 2 (the
+% structure is kept simple).
+%   - gcd/3 with two or more variables: TM-418 p. 2 (4)(4), a large integer
+%     put for a variable, the GCD of the values taken and its coefficients
+%     read back as digits of that radix, |digit| < a / 2.  The report takes
+%     a above a bound; here a starts above twice the smaller polynomial's
+%     largest coefficient and grows until the result divides both (trial
+%     division, TM-418 p. 1 (1)(4)): INFERENCE.
+%   - gcd/3 with one variable: images modulo primes (TM-418's title and p. 1;
+%     the combination by the Chinese remainder theorem is OURS).
+%   - resultant/4: the reports use resultants throughout (TR-329 §3.5, TM-698
+%     p. 6) and say nothing on how; values modulo primes, interpolation and
+%     the Chinese remainder theorem for at most one variable left, else the
+%     subresultant sequence: OURS.
+% OURS: the representation.  An integer, or {p, V, [{E, C}, ...]}: V the
+% main variable's number (the smaller the more main), the exponents E
+% falling, the C not 0 and only in variables numbered above V, and not
+% only an {0, C} term.  The printed form of TM-698 Fig. 4 is recursive in
+% the same way.
+% LABEL: RECONSTRUCTED-FROM-MANUAL for gcd/3's multivariate step, OURS else
+
+class sam_polynomial has
+
+% (A method finds its result in Out and only then unifies it with the
+% argument, so that a call may give the result it expects.)
+
+:add(_, A, B, C) :- !, add(A, B, Out), C = Out;
+:subtract(_, A, B, C) :- !, negate(B, B1), add(A, B1, Out), C = Out;
+:multiply(_, A, B, C) :- !, mul(A, B, Out), C = Out;
+:negate(_, A, B) :- !, negate(A, Out), B = Out;
+:power(_, A, N, B) :- !, power(A, N, Out), B = Out;
+:variable(_, V, {p, V, [{1, 1}]}) :- !;
+% Q = A / B when B divides A, else failure
+:exact(_, A, B, Q) :- !, B \== 0, exact(A, B, Out), Q = Out;
+% L * A = Q * B + R, L a power of B's leading coefficient, in V
+:pseudo_remainder(_, V, A, B, R) :- !, to_front(V, A, W, A1), to_front(V, B, _, B1),
+        pseudo_remainder(W, A1, B1, R1), substitute(W, {p, V, [{1, 1}]}, R1, Out), R = Out;
+:gcd(_, A, B, G) :- !, gcd(A, B, Out), G = Out;
+:derivative(_, V, A, B) :- !, derivative(V, A, Out), B = Out;
+% A with G for V
+:substitute(_, V, G, A, B) :- !, substitute(V, G, A, Out), B = Out;
+:resultant(_, V, A, B, R) :- !, to_front(V, A, W, A1), to_front(V, B, _, B1), resultant(W, A1, B1, Out), R = Out;
+% as a polynomial in V: the degree, the leading coefficient, all of them
+% ([C_n, ..., C_0]) and back
+:degree(_, V, A, D) :- !, degree_in(V, A, 0, Out), D = Out;
+:leading(_, V, A, C) :- !, to_front(V, A, W, A1), in_variable(W, A1, [{_, C} | _]);
+:coefficients(_, V, A, Cs) :- !, to_front(V, A, W, A1), coefficients(W, A1, Out), Cs = Out;
+:from_coefficients(_, V, Cs, A) :- !, length(Cs, -1, D), sparse(Cs, D, Ts), digit_terms(Ts, V, 0, Out), A = Out;
+:terms(_, V, A, Ts) :- !, to_front(V, A, W, A1), in_variable(W, A1, Out), Ts = Out;
+:from_terms(_, V, Ts, A) :- !, digit_terms(Ts, V, 0, Out), A = Out;
+% the variables' numbers, rising
+:variables(_, A, Vs) :- !, variables(A, [], Out), Vs = Out;
+% the greatest common divisor of the integer coefficients (>= 0), A / it
+:content(_, A, C, B) :- !, primitive(A, C, B);
+% the same with A's first integer coefficient made positive in B
+:primitive(_, A, C, B) :- !, signed_primitive(A, C, B);
+% content in V: the GCD of the coefficients, and A / it
+:content(_, V, A, C, B) :- !, to_front(V, A, W, A1), content(W, A1, C, _), over_content(C, A, B);
+:first_integer(_, A, C) :- !, first_integer(A, Out), C = Out;
+% the largest absolute value, and the sum, of the integer coefficients
+:largest(_, A, N) :- !, largest(A, 0, Out), N = Out;
+:norm(_, A, N) :- !, norm(A, 0, Out), N = Out;
+:prime_below(_, N, P) :- !, prime_below(N, P);
+
+local
+
+% ---- integers with the small case here (sam_integer has the rest)
+
+zadd(A, B, C) :- integer(A), integer(B), C1 = A + B, C1 < 100000000, -100000000 < C1, !, C = C1;
+zadd(A, B, C) :- :add(#sam_integer, A, B, C);
+
+zmul(A, B, C) :- integer(A), integer(B), A < 10000, -10000 < A, B < 10000, -10000 < B, !, C = A * B;
+zmul(A, B, C) :- :multiply(#sam_integer, A, B, C);
+
+number({big, _, _}) :- !;
+number(N) :- integer(N);
+
+% ---- terms
+
+from_terms([], _, 0) :- !;
+from_terms([{0, C}], _, C) :- !;
+from_terms(Ts, V, {p, V, Ts});
+
+in_variable(V, {p, V, Ts}, Ts1) :- !, Ts1 = Ts;
+in_variable(_, 0, []) :- !;
+in_variable(_, A, [{0, A}]);
+
+degree(V, {p, V, [{E, _} | _]}, D) :- !, D = E;
+degree(_, _, 0);
+
+% V, when a more main variable stands above it in A, made the variable 0,
+% which no name has (the numbers start at 1), so that it comes first
+to_front(V, A, 0, B) :- substitute(V, {p, 0, [{1, 1}]}, A, B);
+
+coefficients(V, A, Cs) :- in_variable(V, A, Ts), degree(V, A, D), fill(D, Ts, Cs);
+
+fill(-1, _, []) :- !;
+fill(D, [{D, C} | Ts], [C | Cs]) :- !, D1 = D - 1, fill(D1, Ts, Cs);
+fill(D, Ts, [0 | Cs]) :- D1 = D - 1, fill(D1, Ts, Cs);
+
+from_coefficients(V, Cs, A) :- length(Cs, -1, D), sparse(Cs, D, Ts), from_terms(Ts, V, A);
+
+sparse([], _, []) :- !;
+sparse([0 | Cs], D, Ts) :- !, D1 = D - 1, sparse(Cs, D1, Ts);
+sparse([C | Cs], D, [{D, C} | Ts]) :- D1 = D - 1, sparse(Cs, D1, Ts);
+
+length([], N, N) :- !;
+length([_ | T], N0, N) :- N1 = N0 + 1, length(T, N1, N);
+
+% ---- the ring operations
+
+add(0, B, B) :- !;
+add(A, 0, A) :- !;
+add({p, V, S}, {p, W, T}, C) :- !, compare(V, W, R), add(R, V, S, W, T, C);
+add({p, V, S}, B, {p, V, S1}) :- !, add_constant(S, B, S1);
+add(A, {p, V, T}, {p, V, T1}) :- !, add_constant(T, A, T1);
+add(A, B, C) :- zadd(A, B, C);
+
+compare(V, V, 0) :- !;
+compare(V, W, -1) :- V < W, !;
+compare(_, _, 1);
+
+add(0, V, S, _, T, C) :- !, add_terms(S, T, R), from_terms(R, V, C);
+add(-1, V, S, W, T, {p, V, S1}) :- !, add_constant(S, {p, W, T}, S1);
+add(_, V, S, W, T, {p, W, T1}) :- add_constant(T, {p, V, S}, T1);
+
+add_constant([{0, C}], B, S) :- !, add(C, B, D), put(0, D, [], S);
+add_constant([], B, [{0, B}]) :- !;
+add_constant([T | S], B, [T | S1]) :- add_constant(S, B, S1);
+
+put(_, 0, S, S) :- !;
+put(E, C, S, [{E, C} | S]);
+
+add_terms([], T, T) :- !;
+add_terms(S, [], S) :- !;
+add_terms([{E, C} | S], [{F, D} | T], R) :- compare(E, F, K), add_terms(K, E, C, S, F, D, T, R);
+
+add_terms(0, E, C, S, _, D, T, R) :- !, add(C, D, X), put(E, X, R1, R), add_terms(S, T, R1);
+add_terms(1, E, C, S, F, D, T, [{E, C} | R]) :- !, add_terms(S, [{F, D} | T], R);
+add_terms(_, E, C, S, F, D, T, [{F, D} | R]) :- add_terms([{E, C} | S], T, R);
+
+negate({p, V, S}, R) :- !, negate_terms(S, T), R = {p, V, T};
+negate(A, B) :- integer(A), !, B = 0 - A;
+negate(A, B) :- :negate(#sam_integer, A, B);
+
+negate_terms([{E, C} | S], [{E, D} | T]) :- !, negate(C, D), negate_terms(S, T);
+negate_terms([], []);
+
+mul(0, _, 0) :- !;
+mul(_, 0, 0) :- !;
+mul(1, B, B) :- !;
+mul(A, 1, A) :- !;
+mul({p, V, S}, {p, W, T}, C) :- !, compare(V, W, R), mul(R, V, S, W, T, C);
+mul({p, V, S}, B, {p, V, S1}) :- !, scale(S, B, S1);
+mul(A, {p, V, T}, {p, V, T1}) :- !, scale(T, A, T1);
+mul(A, B, C) :- zmul(A, B, C);
+
+mul(0, V, S, _, T, C) :- !, mul_terms(S, T, R), from_terms(R, V, C);
+mul(-1, V, S, W, T, {p, V, S1}) :- !, scale(S, {p, W, T}, S1);
+mul(_, V, S, W, T, {p, W, T1}) :- scale(T, {p, V, S}, T1);
+
+scale([], _, []) :- !;
+scale([{E, C} | S], B, [{E, D} | T]) :- mul(C, B, D), scale(S, B, T);
+
+mul_terms([], _, []) :- !;
+mul_terms([{E, C} | S], T, R) :- mul_terms(S, T, R1), shifted(T, E, C, R1, R);
+
+% C x^E T + R
+shifted([], _, _, R, R) :- !;
+shifted([{F, D} | T], E, C, R, R2) :- G = E + F, mul(C, D, X), above(R, G, R2, R3, Y, R1), add(X, Y, Z),
+        put(G, Z, R4, R3), shifted(T, E, C, R1, R4);
+
+% the terms of R above G to the front of R2; Y the one at G, R1 the rest
+above([{F, D} | R], G, R2, R3, Y, R1) :- F > G, !, R2 = [{F, D} | R4], above(R, G, R4, R3, Y, R1);
+above([{G, D} | R], G, R3, R3, D, R) :- !;
+above(R, _, R3, R3, 0, R);
+
+power(_, 0, 1) :- !;
+power(A, 1, A) :- !;
+power(A, N, B) :- divide_with_remainder(N, 2, M, R), power(A, M, C), mul(C, C, D), odd(R, A, D, B);
+
+odd(0, _, D, D) :- !;
+odd(_, A, D, B) :- mul(A, D, B);
+
+% ---- division
+
+exact(0, _, 0) :- !;
+exact(A, 1, A) :- !;
+exact({p, V, S}, {p, W, T}, Q) :- !, compare(V, W, R), exact(R, V, S, T, {p, W, T}, Q);
+exact({p, V, S}, B, {p, V, S1}) :- !, exact_terms(S, B, S1);
+exact(_, {p, _, _}, _) :- !, fail;
+exact(A, B, Q) :- :exact(#sam_integer, A, B, Q);
+
+exact(0, V, S, T, _, Q) :- !, T = [{E, C} | T1], quotient(S, E, C, T1, R), from_terms(R, V, Q);
+exact(-1, V, S, _, B, {p, V, S1}) :- exact_terms(S, B, S1);
+
+exact_terms([], _, []) :- !;
+exact_terms([{E, C} | S], B, [{E, D} | T]) :- exact(C, B, D), exact_terms(S, B, T);
+
+quotient([], _, _, _, []) :- !;
+quotient([{F, D} | S], E, C, T, [{G, X} | R]) :- G = F - E, G >= 0, exact(D, C, X), negate(X, Y),
+        shifted(T, G, Y, S, S1), quotient(S1, E, C, T, R);
+
+pseudo_remainder(V, A, B, R) :- in_variable(V, A, S), in_variable(V, B, [{E, C} | T]),
+        pseudo(S, E, C, T, S1), from_terms(S1, V, R);
+
+pseudo([{F, D} | S], E, C, T, R) :- F >= E, !, G = F - E, scale(S, C, S1), negate(D, Y),
+        shifted(T, G, Y, S1, S2), pseudo(S2, E, C, T, R);
+pseudo(S, _, _, _, S);
+
+% ---- contents
+
+first_integer({p, _, [{_, C} | _]}, N) :- !, first_integer(C, N);
+first_integer(N, N);
+
+integer_gcd({p, _, S}, G0, G) :- !, integer_gcd_terms(S, G0, G);
+integer_gcd(N, G0, G) :- :gcd(#sam_integer, N, G0, G);
+
+integer_gcd_terms(_, 1, 1) :- !;
+integer_gcd_terms([], G, G) :- !;
+integer_gcd_terms([{_, C} | S], G0, G) :- integer_gcd(C, G0, G1), integer_gcd_terms(S, G1, G);
+
+primitive(A, C, B) :- integer_gcd(A, 0, C), over(C, A, B);
+
+over(0, A, A) :- !;
+over(1, A, A) :- !;
+over(C, A, B) :- exact(A, C, B);
+
+signed_primitive(A, C, B) :- primitive(A, C1, B1), first_integer(B1, N), :sign(#sam_integer, N, S),
+        signed(S, C1, B1, C, B);
+
+signed(-1, C1, B1, C, B) :- !, negate(C1, C), negate(B1, B);
+signed(_, C, B, C, B);
+
+content(V, A, C, B) :- in_variable(V, A, Ts), content_terms(Ts, 0, C), over_content(C, A, B);
+
+over_content(0, A, A) :- !;
+over_content(C, A, B) :- exact(A, C, B);
+
+content_terms(_, 1, 1) :- !;
+content_terms([], G, G) :- !;
+content_terms([{_, C} | Ts], G0, G) :- gcd(C, G0, G1), content_terms(Ts, G1, G);
+
+largest({p, _, S}, N0, N) :- !, largest_terms(S, N0, N);
+largest(C, N0, N) :- :abs(#sam_integer, C, D), :compare(#sam_integer, D, N0, R), larger(R, D, N0, N);
+
+largest_terms([], N, N) :- !;
+largest_terms([{_, C} | S], N0, N) :- largest(C, N0, N1), largest_terms(S, N1, N);
+
+larger(1, D, _, D) :- !;
+larger(_, _, N, N);
+
+norm({p, _, S}, N0, N) :- !, norm_terms(S, N0, N);
+norm(C, N0, N) :- :abs(#sam_integer, C, D), zadd(D, N0, N);
+
+norm_terms([], N, N) :- !;
+norm_terms([{_, C} | S], N0, N) :- norm(C, N0, N1), norm_terms(S, N1, N);
+
+variables({p, V, S}, Vs0, Vs) :- !, insert(Vs0, V, Vs1), variables_terms(S, Vs1, Vs);
+variables(_, Vs, Vs);
+
+variables_terms([], Vs, Vs) :- !;
+variables_terms([{_, C} | S], Vs0, Vs) :- variables(C, Vs0, Vs1), variables_terms(S, Vs1, Vs);
+
+insert([], V, [V]) :- !;
+insert([V | T], V, [V | T]) :- !;
+insert([W | T], V, [V, W | T]) :- V < W, !;
+insert([W | T], V, [W | R]) :- insert(T, V, R);
+
+% ---- the greatest common divisor, its first integer coefficient positive
+
+gcd(0, B, G) :- !, signed_primitive(B, C, B1), :abs(#sam_integer, C, C1), mul(C1, B1, G);
+gcd(A, 0, G) :- !, gcd(0, A, G);
+gcd(A, B, G) :- number(A), !, integer_gcd(B, A, G);
+gcd(A, B, G) :- number(B), !, integer_gcd(A, B, G);
+gcd(A, B, G) :- signed_primitive(A, Ca, A1), signed_primitive(B, Cb, B1), :gcd(#sam_integer, Ca, Cb, C),
+        gcd_primitive(A1, B1, G1), mul(C, G1, G);
+
+gcd_primitive(A, A, G) :- !, G = A;
+gcd_primitive({p, V, S}, {p, W, T}, G) :- compare(V, W, R), gcd_primitive(R, V, {p, V, S}, W, {p, W, T}, G);
+
+% a variable in one only: the GCD divides every coefficient in it
+gcd_primitive(-1, _, A, _, B, G) :- !, A = {p, _, S}, content_terms(S, B, G);
+gcd_primitive(1, _, A, _, B, G) :- !, B = {p, _, T}, content_terms(T, A, G);
+gcd_primitive(_, V, A, _, B, G) :- variables(A, [], Vs), variables(B, Vs, Ws), last(Ws, W),
+        gcd_in(W, V, A, B, G);
+
+last([X], X) :- !;
+last([_ | T], X) :- last(T, X);
+
+gcd_in(V, V, A, B, G) :- !, coefficients(V, A, As), coefficients(V, B, Bs), modular_gcd(As, Bs, V, A, B, G);
+gcd_in(W, V, A, B, G) :- largest(A, 0, Na), largest(B, 0, Nb), :compare(#sam_integer, Na, Nb, R),
+        larger(R, Nb, Na, N), limbs(N, L), variables(A, [], Vs), variables(B, Vs, Ws), size(Ws, V, A, B, L, K),
+        gcd_by(K, W, V, N, A, B, G);
+
+% The values' length in limbs of 4 digits: times the degree + 1 for each
+% variable put a number for.  Above 700 limbs the remainder sequence is used
+% instead (TM-475 p. 3: "First we made the one by PRS"; the limit is OURS).
+size([], _, _, _, K, K) :- !;
+size([V | Ws], V, A, B, K0, K) :- !, size(Ws, V, A, B, K0, K);
+size([W | Ws], V, A, B, K0, K) :- degree_in(W, A, 0, D), degree_in(W, B, D, E), K1 = K0 * (E + 1),
+        size(Ws, V, A, B, K1, K);
+
+limbs({big, _, L}, N) :- !, length(L, 0, N);
+limbs(_, 2);
+
+% the degree in a variable wherever it stands
+degree_in(W, {p, W, [{E, _} | _]}, D0, D) :- !, larger_of(E, D0, D);
+degree_in(W, {p, V, S}, D0, D) :- V < W, !, degree_in_terms(S, W, D0, D);
+degree_in(_, _, D, D);
+
+degree_in_terms([], _, D, D) :- !;
+degree_in_terms([{_, C} | S], W, D0, D) :- degree_in(W, C, D0, D1), degree_in_terms(S, W, D1, D);
+
+gcd_by(K, W, _, N, A, B, G) :- K =< 700, !, zmul(N, 2, N2), zadd(N2, 29, X), by_value(W, X, A, B, G);
+gcd_by(_, _, V, _, A, B, G) :- content(V, A, Ca, A1), content(V, B, Cb, B1), gcd(Ca, Cb, C),
+        degree(V, A1, N), degree(V, B1, M), by_remainders(N, M, V, A1, B1, G1), mul(C, G1, G2), signed_primitive(G2, _, G);
+
+% the primitive polynomial remainder sequence
+by_remainders(N, M, V, A, B, G) :- N < M, !, by_remainders(M, N, V, B, A, G);
+by_remainders(_, 0, _, _, _, 1) :- !;
+by_remainders(_, M, V, A, B, G) :- pseudo_remainder(V, A, B, R), by_remainder(R, M, V, B, G);
+
+by_remainder(0, _, _, B, G) :- !, G = B;
+by_remainder(R, M, V, B, G) :- content(V, R, _, R1), degree(V, R1, K), by_remainders(M, K, V, B, R1, G);
+
+% TM-418 (4)(4)
+by_value(W, X, A, B, G) :- substitute(W, X, A, Ax), substitute(W, X, B, Bx), Ax \== 0, Bx \== 0,
+        gcd(Ax, Bx, Gx), digits(Gx, W, X, G0), signed_primitive(G0, _, G1),
+        exact(A, G1, _), exact(B, G1, _), !, G = G1;
+by_value(W, X, A, B, G) :- zmul(X, 3, X1), zadd(X1, 1, X2), by_value(W, X2, A, B, G);
+
+% the polynomial in W whose value at W = X is A, its coefficients' integers
+% in (-X/2, X/2]
+digits(A, W, X, G) :- value_digits(A, 0, X, Ts), digit_terms(Ts, W, 0, G);
+
+value_digits(0, _, _, []) :- !;
+value_digits(A, E, X, [{E, D} | Ts]) :- symmetric(A, X, D), negate(D, D1), add(A, D1, A1), exact(A1, X, A2),
+        E1 = E + 1, value_digits(A2, E1, X, Ts);
+
+symmetric({p, V, S}, X, R) :- !, symmetric_terms(S, X, T), from_terms(T, V, R);
+symmetric(N, X, R) :- :symmetric(#sam_integer, N, X, R);
+
+symmetric_terms([], _, []) :- !;
+symmetric_terms([{E, C} | S], X, T) :- symmetric(C, X, D), put(E, D, T1, T), symmetric_terms(S, X, T1);
+
+digit_terms([], _, G, G) :- !;
+digit_terms([{E, D} | Ts], W, G0, G) :- weight(E, W, M), mul(D, M, D1), add(G0, D1, G1), digit_terms(Ts, W, G1, G);
+
+weight(0, _, 1) :- !;
+weight(E, W, {p, W, [{E, 1}]});
+
+% one variable: the images modulo primes, the leading coefficient made that
+% of the GCD of the two leading ones; combined until one divides both
+modular_gcd(As, Bs, V, A, B, G) :- As = [La | _], Bs = [Lb | _], :gcd(#sam_integer, La, Lb, L),
+        modular_gcd(32768, L, As, Bs, V, A, B, none, 1, G);
+
+modular_gcd(N, L, As, Bs, V, A, B, G0, M, G) :- prime_below(N, P), :residue(#sam_integer, L, P, Lp),
+        modular_gcd(Lp, P, L, As, Bs, V, A, B, G0, M, G);
+
+modular_gcd(0, P, L, As, Bs, V, A, B, G0, M, G) :- !, modular_gcd(P, L, As, Bs, V, A, B, G0, M, G);
+modular_gcd(Lp, P, L, As, Bs, V, A, B, G0, M, G) :- residues(As, P, Ap), residues(Bs, P, Bp),
+        :gcd(#sam_galois, P, Ap, Bp, Gp), image(Gp, Lp, P, L, As, Bs, V, A, B, G0, M, G);
+
+image([_], _, _, _, _, _, _, _, _, _, _, G) :- !, G = 1;
+image(Gp, Lp, P, L, As, Bs, V, A, B, G0, M, G) :- :multiply(#sam_galois, P, [Lp], Gp, Hp),
+        combined(G0, M, Hp, P, G1, M1, Same), image_try(Same, G1, V, A, B, G), !;
+image(Gp, Lp, P, L, As, Bs, V, A, B, G0, M, G) :- :multiply(#sam_galois, P, [Lp], Gp, Hp),
+        combined(G0, M, Hp, P, G1, M1, _), modular_gcd(P, L, As, Bs, V, A, B, G1, M1, G);
+
+image_try(yes, G1, V, A, B, G) :- from_coefficients(V, G1, G2), signed_primitive(G2, _, G),
+        exact(A, G, _), exact(B, G, _);
+
+combined(none, _, Hp, P, G1, P, no) :- !, symmetrics(Hp, P, G1);
+combined(G0, M, Hp, P, G1, M1, Same) :- length(G0, 0, N0), length(Hp, 0, N), compare(N, N0, R),
+        combined(R, G0, M, Hp, P, G1, M1, Same);
+
+combined(-1, _, _, Hp, P, G1, P, no) :- !, symmetrics(Hp, P, G1);
+combined(1, G0, M, _, _, G0, M, no) :- !;
+combined(_, G0, M, Hp, P, G1, M1, Same) :- remainders(G0, M, Hp, P, G1, M1, Same);
+
+% :remainders: G1 = G0 mod M and = Hp mod P, symmetric; Same = yes when G0
+% already was
+remainders(G0, M, Hp, P, G1, M1, Same) :- :residue(#sam_integer, M, P, Mp), :inverse(#sam_galois, P, Mp, K),
+        zmul(M, P, M1), chinese(G0, Hp, M, K, P, G1, yes, Same);
+
+chinese([], [], _, _, _, [], Same, Same) :- !;
+chinese([X | G0], [H | Hp], M, K, P, [Y | G1], S0, Same) :- :residue(#sam_integer, X, P, Xp),
+        D = ((H + P - Xp) mod P) * K, E = D mod P, chinese_step(E, X, M, P, Y, S0, S1),
+        chinese(G0, Hp, M, K, P, G1, S1, Same);
+
+chinese_step(0, X, _, _, X, S, S) :- !;
+chinese_step(E, X, M, P, Y, _, no) :- E + E > P, !, F = E - P, zmul(M, F, Z), zadd(X, Z, Y);
+chinese_step(E, X, M, _, Y, _, no) :- zmul(M, E, Z), zadd(X, Z, Y);
+
+symmetrics([], _, []) :- !;
+symmetrics([X | T], P, [Y | R]) :- half(X, P, Y), symmetrics(T, P, R);
+
+half(X, P, Y) :- X + X > P, !, Y = X - P;
+half(X, _, X);
+
+residues(As, P, Bs) :- residue_list(As, P, L), strip(L, Bs);
+
+residue_list([X | T], P, [Y | R]) :- !, :residue(#sam_integer, X, P, Y), residue_list(T, P, R);
+residue_list([], _, []);
+
+strip([0 | T], L) :- !, strip(T, L);
+strip(L, L);
+
+% the largest prime below N (N =< 32768), by trial division
+prime_below(N, P) :- N1 = N - 1, prime(N1), !, P = N1;
+prime_below(N, P) :- N > 2, N1 = N - 1, prime_below(N1, P);
+
+prime(2) :- !;
+prime(N) :- N > 2, 1 = N mod 2, no_divisor(3, N);
+
+no_divisor(D, N) :- D * D > N, !;
+no_divisor(D, N) :- R = N mod D, R > 0, D1 = D + 2, no_divisor(D1, N);
+
+% ---- differentiation and substitution
+
+derivative(V, {p, V, S}, B) :- !, derivative_terms(S, T), from_terms(T, V, B);
+derivative(V, {p, W, S}, B) :- W < V, !, derivative_each(S, V, T), from_terms(T, W, B);
+derivative(_, _, 0);
+
+derivative_terms([], []) :- !;
+derivative_terms([{0, _}], []) :- !;
+derivative_terms([{E, C} | S], [{F, D} | T]) :- F = E - 1, mul(E, C, D), derivative_terms(S, T);
+
+derivative_each([], _, []) :- !;
+derivative_each([{E, C} | S], V, T) :- derivative(V, C, D), put(E, D, T1, T), derivative_each(S, V, T1);
+
+substitute(V, G, {p, V, [{E, C} | S]}, B) :- !, horner(S, E, C, G, B);
+substitute(V, G, {p, W, S}, B) :- W < V, !, substitute_terms(S, V, G, W, 0, B);
+substitute(_, _, A, A);
+
+horner([], E, B0, G, B) :- !, power(G, E, X), mul(B0, X, B);
+horner([{F, C} | S], E, B0, G, B) :- D = E - F, power(G, D, X), mul(B0, X, B1), add(B1, C, B2), horner(S, F, B2, G, B);
+
+substitute_terms([], _, _, _, B, B) :- !;
+substitute_terms([{E, C} | S], V, G, W, B0, B) :- substitute(V, G, C, D), weight(E, W, M), mul(D, M, D1),
+        add(B0, D1, B1), substitute_terms(S, V, G, W, B1, B);
+
+% ---- the resultant in V
+
+resultant(_, 0, _, 0) :- !;
+resultant(_, _, 0, 0) :- !;
+resultant(V, A, B, R) :- degree(V, A, N), degree(V, B, M), resultant(N, M, V, A, B, R);
+
+resultant(0, M, _, A, _, R) :- !, power(A, M, R);
+resultant(N, 0, _, _, B, R) :- !, power(B, N, R);
+resultant(N, M, V, A, B, R) :- variables(A, [], Vs), variables(B, Vs, Ws), except(Ws, V, Us),
+        resultant_by(Us, N, M, V, A, B, R);
+
+except([], _, []) :- !;
+except([V | T], V, T) :- !;
+except([W | T], V, [W | R]) :- except(T, V, R);
+
+resultant_by([], N, M, V, A, B, R) :- !, resultant_by([1000000], N, M, V, A, B, R);
+resultant_by([U], N, M, V, A, B, R) :- !, coefficients(V, A, As), coefficients(V, B, Bs),
+        top_degree(As, U, 0, Da), top_degree(Bs, U, 0, Db), D = Da * M + Db * N,
+        norm(A, 0, Na), norm(B, 0, Nb), :power(#sam_integer, Na, M, X), :power(#sam_integer, Nb, N, Y),
+        zmul(X, Y, Z), zmul(Z, 2, Bound), lists(As, U, Al), lists(Bs, U, Bl),
+        by_primes(32768, Al, Bl, D, Bound, none, 1, Cs), from_coefficients(U, Cs, R);
+resultant_by(_, N, M, V, A, B, R) :- subresultants(N, M, V, A, B, R);
+
+top_degree([], _, D, D) :- !;
+top_degree([C | Cs], U, D0, D) :- degree(U, C, E), larger_of(E, D0, D1), top_degree(Cs, U, D1, D);
+
+larger_of(E, D, E) :- E > D, !;
+larger_of(_, D, D);
+
+lists([], _, []) :- !;
+lists([C | Cs], U, [L | Ls]) :- coefficients(U, C, L), lists(Cs, U, Ls);
+
+% by the Chinese remainder theorem until the modulus is above the bound
+by_primes(N, As, Bs, D, Bound, G0, M, G) :- :compare(#sam_integer, M, Bound, -1), !, prime_below(N, P),
+        by_prime(P, As, Bs, D, G0, M, G1, M1), by_primes(P, As, Bs, D, Bound, G1, M1, G);
+by_primes(_, _, _, _, _, G, _, G1) :- strip(G, G2), at_least(G2, G1);
+
+at_least([], [0]) :- !;
+at_least(G, G);
+
+% a prime that divides a leading coefficient is passed over
+by_prime(P, As, Bs, D, G0, M, G1, M1) :- residue_lists(As, P, Ap), residue_lists(Bs, P, Bp),
+        Ap = [La | _], Bp = [Lb | _], La \== [], Lb \== [], !, values(D, 0, Ap, Bp, P, Xs, Ys),
+        interpolate(Xs, Ys, P, Cs), pad(Cs, D, Hp), first_or_more(G0, M, Hp, P, G1, M1);
+by_prime(_, _, _, _, G0, M, G0, M);
+
+first_or_more(none, _, Hp, P, G1, P) :- !, symmetrics(Hp, P, G1);
+first_or_more(G0, M, Hp, P, G1, M1) :- remainders(G0, M, Hp, P, G1, M1, _);
+
+pad(Cs, D, Hp) :- length(Cs, 0, N), K = D + 1 - N, zeros(K, Cs, Hp);
+
+zeros(0, T, T) :- !;
+zeros(K, T, [0 | R]) :- K1 = K - 1, zeros(K1, T, R);
+
+residue_lists([], _, []) :- !;
+residue_lists([L | Ls], P, [R | Rs]) :- residues(L, P, R), residue_lists(Ls, P, Rs);
+
+% D + 1 points where no leading coefficient vanishes
+values(-1, _, _, _, _, [], []) :- !;
+values(D, X, Ap, Bp, P, Xs, Ys) :- at(Ap, X, P, A), at(Bp, X, P, B), X1 = X + 1,
+        value_there(A, B, D, X, X1, Ap, Bp, P, Xs, Ys);
+
+value_there([0 | _], _, D, _, X1, Ap, Bp, P, Xs, Ys) :- !, values(D, X1, Ap, Bp, P, Xs, Ys);
+value_there(_, [0 | _], D, _, X1, Ap, Bp, P, Xs, Ys) :- !, values(D, X1, Ap, Bp, P, Xs, Ys);
+value_there(A, B, D, X, X1, Ap, Bp, P, [X | Xs], [Y | Ys]) :- :resultant(#sam_galois, P, A, B, Y), D1 = D - 1,
+        values(D1, X1, Ap, Bp, P, Xs, Ys);
+
+at([], _, _, []) :- !;
+at([C | Cs], X, P, [Y | Ys]) :- :value(#sam_galois, P, C, X, Y), at(Cs, X, P, Ys);
+
+% Newton's interpolation modulo P -> the coefficients, highest first
+interpolate(Xs, Ys, P, Cs) :- differences(Xs, Xs, Ys, P, Ds), turned(Xs, [], Rx), turned(Ds, [], Rd),
+        Rx = [_ | Rx1], Rd = [C | Rd1], newton(Rx1, Rd1, P, [C], Cs1), strip(Cs1, Cs);
+
+turned([], R, R) :- !;
+turned([X | T], S, R) :- turned(T, [X | S], R);
+
+differences(_, _, [], _, []) :- !;
+differences(Xs, Zs, [Y | Ys], P, [Y | Ds]) :- Zs = [_ | Zs1], difference_row(Ys, Y, Xs, Zs1, P, 1, 1, Ys1),
+        differences(Xs, Zs1, Ys1, P, Ds);
+
+% K0 = 1 / E0, the last distance: the points mostly follow one another, so
+% it is mostly the next one too
+difference_row([], _, _, _, _, _, _, []) :- !;
+difference_row([Y1 | Ys], Y0, [X0 | Xs], [X1 | Zs], P, E0, K0, [D | Ds]) :- E = X1 - X0, inverse(E, E0, K0, P, K),
+        D = ((Y1 + P - Y0) * K) mod P, difference_row(Ys, Y1, Xs, Zs, P, E, K, Ds);
+
+inverse(E, E, K, _, K) :- !;
+inverse(E, _, _, P, K) :- :inverse(#sam_galois, P, E, K);
+
+% C := C * (x - X) + D
+newton([], _, _, C, C) :- !;
+newton([X | Xs], [D | Ds], P, C0, C) :- K = (P - X) mod P, linear(C0, 0, K, D, P, C1), newton(Xs, Ds, P, C1, C);
+
+linear([], T, _, D, P, [Y]) :- !, Y = (T + D) mod P;
+linear([C | Cs], T, K, D, P, [Y | Ys]) :- Y = (T + C) mod P, T1 = (C * K) mod P, linear(Cs, T1, K, D, P, Ys);
+
+% more variables: the subresultant sequence
+subresultants(N, M, V, A, B, R) :- N < M, !, subresultants(M, N, V, B, A, R1), O = (N * M) mod 2, signed_by(O, R1, R);
+subresultants(N, M, V, A, B, R) :- sequence(V, A, B, N, M, 1, 1, 1, R);
+
+signed_by(0, R, R) :- !;
+signed_by(_, R1, R) :- negate(R1, R);
+
+% G the last leading coefficient, H the subresultants' divisor, S the sign
+sequence(V, A, B, N, M, G, H, S, R) :- O = (N * M) mod 2, signed_by(O, S, S1), pseudo_whole(V, A, B, N, M, C0),
+        D = N - M, sequence_step(C0, V, B, M, D, G, H, S1, R);
+
+sequence_step(0, _, _, _, _, _, _, _, 0) :- !;
+sequence_step(C0, V, B, M, D, G, H, S, R) :- power(H, D, X), mul(G, X, Y), exact(C0, Y, C),
+        in_variable(V, B, [{_, L} | _]), next_divisor(D, L, H, H1), degree(V, C, K),
+        sequence_next(K, V, B, C, M, L, H1, S, R);
+
+sequence_next(0, _, _, C, M, _, H, S, R) :- !, next_divisor(M, C, H, Z), mul(S, Z, R);
+sequence_next(K, V, B, C, M, L, H, S, R) :- sequence(V, B, C, M, K, L, H, S, R);
+
+% h := l^d / h^(d-1)
+next_divisor(0, _, H, H) :- !;
+next_divisor(D, L, H, H1) :- power(L, D, X), D1 = D - 1, power(H, D1, Y), exact(X, Y, H1);
+
+% L^(N-M+1) A mod B (pseudo/5 stops early when terms are missing)
+pseudo_whole(V, A, B, N, M, R) :- in_variable(V, A, S), in_variable(V, B, [{E, C} | T]), K = N - M + 1,
+        pseudo_count(S, E, C, T, K, K1, S1), power(C, K1, X), scale(S1, X, S2), from_terms(S2, V, R);
+
+pseudo_count([{F, D} | S], E, C, T, K0, K, R) :- F >= E, !, G = F - E, scale(S, C, S1), negate(D, Y),
+        shifted(T, G, Y, S1, S2), K1 = K0 - 1, pseudo_count(S2, E, C, T, K1, K, R);
+pseudo_count(S, _, _, _, K, K, S);
+
+end.

@@ -1,0 +1,328 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_algebraic, algebraic extension
+% fields of the rationals.
+%
+% DOCUMENTED: IFS 27 abstract, "Algebraic extension fields of the rational
+% number field, (sqrt 2, and sqrt -1 for example.)".
+%   - A field Q(a, b, ...) as polynomials in the generators modulo their
+%     minimal polynomials: TR-329 §2.1, §2.2 (pp. 2-3).
+%   - Factorisation over Q(a) by norms: TM-475 p. 3 ("the one by norm is
+%     implemented"); the steps are Trager's, which TR-329 cites.
+%   - primitive/8: TR-329 algorithm 2 (trial and linear equations), 3 (the
+%     minimal polynomial by linear equations) and 5 (a and b by the
+%     primitive element), pp. 15-17.
+%   - trial/6: algorithm 1 (trial and resultant), p. 15.
+%   - splitting/4: algorithm 8 (the improved algorithm), p. 24, r from the
+%     bounds of §3.4 (p. 10) and §4.1 (p. 18).
+%   - over_closure/5: TR-463 pp. 4-5, a homogeneous polynomial in two
+%     variables by the splitting field of f(x, 1) (lemma 6), and one that
+%     its homogenisation makes linear in z, irreducible (lemma 7).  The
+%     general case (lemmas 1 to 3) is not done: the report itself calls it
+%     "often impossible to compute".
+% OURS: the linear algebra (integers, fraction-free) and the field's
+% inverse (Euclid's algorithm on pseudo-remainders).
+% Rules: the generators as [{V, M}, ...], the latest first; M is monic in
+% the variable V, its other variables are generators later in the list.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-329, TR-463, TM-475), OURS as said
+
+class sam_algebraic has
+
+% (A method finds its result in Out and only then unifies it with the
+% argument, so that a call may give the result it expects.)
+
+:reduce(_, Rules, A, B) :- !, reduce(Rules, A, Out), B = Out;
+% S * A = R modulo the Rules, R without generators; fails when A divides 0
+:inverse(_, Rules, A, S, R) :- !, inverse(Rules, Rules, A, S, R);
+% polynomials in X over Q(V) with one rule
+:gcd(_, Rule, X, A, B, G) :- !, gcd(Rule, X, A, B, Out), G = Out;
+:factor(_, Rule, X, A, Fs) :- !, factor(Rule, X, A, Fs);
+% A(a) = 0 and B(b; a) = 0: T with c = a + T b primitive, M its minimal
+% polynomial in C, a = Ra / Da and b = Rb / Db in c
+:primitive(_, {Va, A}, {Vb, B}, C, T, M, {Ra, Da}, {Rb, Db}) :- !, primitive(1, Va, A, Vb, B, C, T, M, Ra, Da, Rb, Db);
+:trial(_, {Va, A}, {Vb, B}, C, T, M) :- !, trial(1, Va, A, Vb, B, C, T, M);
+% G in X the minimal polynomial of a primitive element of the splitting
+% field of F, irreducible and monic in X; A a variable not in F; R the r
+:splitting(_, X, A, F, R, G) :- !, bound(X, F, R), degree(X, F, N), splitting(X, A, F, F, N, R, R, G);
+% the irreducible factors over the algebraic closure of F, irreducible over
+% Q, in X and Y: M in V the minimal polynomial of the field they need (1:
+% none)
+:over_closure(_, F, X, Y, V, M, Fs) :- !, over_closure(F, X, Y, V, M, Fs);
+
+local
+
+degree(V, A, D) :- :degree(#sam_polynomial, V, A, D);
+add(A, B, C) :- :add(#sam_polynomial, A, B, C);
+subtract(A, B, C) :- :subtract(#sam_polynomial, A, B, C);
+mul(A, B, C) :- :multiply(#sam_polynomial, A, B, C);
+exact(A, B, C) :- :exact(#sam_polynomial, A, B, C);
+substitute(V, G, A, B) :- :substitute(#sam_polynomial, V, G, A, B);
+primitive_part(A, B) :- :primitive(#sam_polynomial, A, _, B);
+resultant(V, A, B, C) :- :resultant(#sam_polynomial, V, A, B, C);
+derivative(V, A, B) :- :derivative(#sam_polynomial, V, A, B);
+
+number({big, _, _}) :- !;
+number(N) :- integer(N);
+
+length([], N, N) :- !;
+length([_ | T], N0, N) :- N1 = N0 + 1, length(T, N1, N);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+% ---- the field
+
+reduce([], A, A) :- !;
+reduce([{V, M} | Rules], A, B) :- degree(V, A, D), degree(V, M, E), reduce_by(D, E, V, M, A, A1), reduce(Rules, A1, B);
+
+reduce_by(D, E, _, _, A, A) :- D < E, !;
+reduce_by(_, _, V, M, A, B) :- :pseudo_remainder(#sam_polynomial, V, A, M, B);
+
+inverse([], _, A, 1, A) :- !, A \== 0;
+inverse([{V, M} | Rules], All, A, S, R) :- degree(V, A, D), inverse(D, V, M, Rules, All, A, S, R);
+
+inverse(0, _, _, Rules, All, A, S, R) :- !, inverse(Rules, All, A, S, R);
+inverse(_, V, M, Rules, All, A, S, R) :- euclid(V, M, 0, A, 1, Rules, S1, A1), inverse(Rules, All, A1, S2, R),
+        mul(S1, S2, S3), reduce(All, S3, S);
+
+% R0 = S0 A, R1 = S1 A modulo M: on until R1 is free of V
+euclid(V, _, _, R1, S1, _, S, R) :- degree(V, R1, 0), !, R1 \== 0, S = S1, R = R1;
+euclid(V, R0, S0, R1, S1, Rules, S, R) :- degree(V, R0, N), degree(V, R1, K), D = N - K + 1,
+        :leading(#sam_polynomial, V, R1, L), :power(#sam_polynomial, L, D, Lk), mul(Lk, R0, X),
+        :pseudo_remainder(#sam_polynomial, V, X, R1, Y), pseudo_quotient(V, X, Y, R1, Q, C),
+        mul(C, Lk, F), mul(F, S0, S2), mul(Q, S1, S3), subtract(S2, S3, S4), reduce(Rules, Y, Y1), reduce(Rules, S4, S5),
+        :gcd(#sam_polynomial, Y1, S5, G), exact(Y1, G, Y2), exact(S5, G, S6), euclid(V, R1, S1, Y2, S6, Rules, S, R);
+
+% C X = Q B + Y (Y from the pseudo-remainder, C the power it used)
+pseudo_quotient(V, X, Y, B, Q, C) :- :leading(#sam_polynomial, V, B, L), pseudo_quotient(1, L, X, Y, B, Q, C);
+
+pseudo_quotient(C, _, X, Y, B, Q, C) :- mul(C, X, X1), subtract(X1, Y, D), exact(D, B, Q), !;
+pseudo_quotient(C0, L, X, Y, B, Q, C) :- mul(C0, L, C1), pseudo_quotient(C1, L, X, Y, B, Q, C);
+
+% ---- polynomials in X over Q(V)
+
+% A times the inverse of its leading coefficient, primitive: the leading
+% coefficient is then an integer
+normal(_, _, 0, 0) :- !;
+normal({V, M}, X, A, B) :- :leading(#sam_polynomial, X, A, L), number(L), !, primitive_part(A, B);
+normal({V, M}, X, A, B) :- :leading(#sam_polynomial, X, A, L), inverse([{V, M}], [{V, M}], L, S, _), mul(A, S, A1),
+        reduce([{V, M}], A1, A2), primitive_part(A2, B);
+
+gcd(Rule, X, A, B, G) :- normal(Rule, X, A, A1), normal(Rule, X, B, B1), degree(X, A1, N), degree(X, B1, K), gcd(N, K, Rule, X, A1, B1, G);
+
+gcd(N, K, Rule, X, A, B, G) :- N < K, !, gcd(K, N, Rule, X, B, A, G);
+gcd(_, _, _, _, A, 0, G) :- !, G = A;
+gcd(_, 0, _, _, _, _, G) :- !, G = 1;
+gcd(_, K, Rule, X, A, B, G) :- :pseudo_remainder(#sam_polynomial, X, A, B, R), reduce([Rule], R, R1), normal(Rule, X, R1, R2),
+        degree(X, R2, D), gcd(K, D, Rule, X, B, R2, G);
+
+% A / B, B's leading coefficient an integer, up to a rational factor
+quotient(Rule, X, A, B, Q) :- :leading(#sam_polynomial, X, B, L),
+        degree(X, A, N), degree(X, B, K), D = N - K + 1, division(D, X, L, A, B, 0, Rule, Q0), primitive_part(Q0, Q);
+
+% A = Q B + (what is left 0 modulo the rule), by the leading terms
+division(0, _, _, _, _, Q, Rule, Q1) :- !, reduce([Rule], Q, Q1);
+division(D, X, L, A, B, Q0, Rule, Q) :- D1 = D - 1, degree(X, B, K), E = K + D1, coefficient(X, E, A, C),
+        :from_terms(#sam_polynomial, X, [{D1, C}], T), mul(L, A, A1), mul(T, B, U), subtract(A1, U, A2), reduce([Rule], A2, A3),
+        mul(L, Q0, Q1), add(Q1, T, Q2), division(D1, X, L, A3, B, Q2, Rule, Q);
+
+coefficient(X, E, A, C) :- :terms(#sam_polynomial, X, A, Ts), member_term(Ts, E, C);
+
+member_term([], _, 0) :- !;
+member_term([{E, C} | _], E, C1) :- !, C1 = C;
+member_term([_ | Ts], E, C) :- member_term(Ts, E, C);
+
+% the irreducible factors [{G, E}, ...] over Q(V): square-free first
+factor(Rule, X, A, Fs) :- normal(Rule, X, A, A1), derivative(X, A1, D), gcd(Rule, X, A1, D, G), quotient(Rule, X, A1, G, W),
+        by_norm(Rule, X, W, Hs), powers(Hs, Rule, X, A1, Fs);
+
+powers([], _, _, _, []) :- !;
+powers([H | Hs], Rule, X, A, [{H, E} | Fs]) :- power(Rule, X, H, A, 0, E), powers(Hs, Rule, X, A, Fs);
+
+power(Rule, X, H, A, E0, E) :- :pseudo_remainder(#sam_polynomial, X, A, H, R), reduce([Rule], R, 0), !, quotient(Rule, X, A, H, B),
+        E1 = E0 + 1, power(Rule, X, H, B, E1, E);
+power(_, _, _, _, E, E);
+
+% the factors N_i of Norm(A(X - s a)) over Q, when that is square-free,
+% give the factors GCD(A, N_i(X + s a))
+by_norm(_, X, A, [A]) :- degree(X, A, 1), !;
+by_norm(_, X, A, []) :- degree(X, A, 0), !;
+by_norm({V, M}, X, A, Hs) :- norm(1, V, M, X, A, S, Fs), by_norms(Fs, S, V, M, X, A, Hs);
+
+norm(S, V, M, X, A, S1, Fs) :- shift(X, V, S, -1, A, B), resultant(V, M, B, N), :factor(#sam_factor, N, _, Fs), simple(Fs), !, S1 = S;
+norm(S, V, M, X, A, S1, Fs) :- S2 = S + 1, norm(S2, V, M, X, A, S1, Fs);
+
+simple([]) :- !;
+simple([{_, 1} | Fs]) :- simple(Fs);
+
+% A(X + Sign S V)
+shift(X, V, S, Sign, A, B) :- K = S * Sign, :from_terms(#sam_polynomial, V, [{1, K}], T), :variable(#sam_polynomial, X, U),
+        add(U, T, W), substitute(X, W, A, B);
+
+by_norms([_], _, _, _, _, A, [A]) :- !;
+by_norms([], _, _, _, _, _, []) :- !;
+by_norms([{N, _} | Fs], S, V, M, X, A, [G | Gs]) :- by_norms_factor(N, S, V, M, X, A, G), quotient({V, M}, X, A, G, B),
+        by_norms(Fs, S, V, M, X, B, Gs);
+
+by_norms_factor(N, S, V, M, X, A, G) :- shift(X, V, S, 1, N, B), reduce([{V, M}], B, C), gcd({V, M}, X, A, C, G);
+
+% ---- primitive elements
+
+% algorithm 2: T = 1, 2, ... until the minimal polynomial of a + T b
+% (algorithm 3) has the degree of the field; then algorithm 5 on the same rows
+primitive(T0, Va, A, Vb, B, C, T, M, Ra, Da, Rb, Db) :- degree(Va, A, N), degree(Vb, B, K), D = N * K,
+        minimal(T0, Va, A, Vb, B, N, K, C, Rows, M0), degree(C, M0, D), !, T = T0, M = M0,
+        :variable(#sam_polynomial, Va, Xa), vector(Xa, Va, N, Vb, K, V), express(Rows, V, C, Ra, Da),
+        :variable(#sam_polynomial, C, Xc), mul(Da, Xc, U), subtract(U, Ra, Rb0), mul(Da, T, Db0), lowest(Rb0, Db0, Rb, Db);
+primitive(T0, Va, A, Vb, B, C, T, M, Ra, Da, Rb, Db) :- T1 = T0 + 1, primitive(T1, Va, A, Vb, B, C, T, M, Ra, Da, Rb, Db);
+
+lowest(R, D, R1, D1) :- :gcd(#sam_polynomial, R, D, G), exact(R, G, R1), exact(D, G, D1);
+
+% the vector of the coefficients of a^i b^j, j from K - 1, i from N - 1 down
+vector(P, Va, N, Vb, K, Vs) :- K1 = K - 1, N1 = N - 1, vector_rows(K1, P, Va, N1, Vb, Vs);
+
+vector_rows(-1, _, _, _, _, []) :- !;
+vector_rows(J, P, Va, N1, Vb, Vs) :- coefficient(Vb, J, P, C), vector_row(N1, C, Va, Vs, Vs1), J1 = J - 1, vector_rows(J1, P, Va, N1, Vb, Vs1);
+
+vector_row(-1, _, _, Vs, Vs) :- !;
+vector_row(I, C, Va, [X | Vs], Tail) :- coefficient(Va, I, C, X), I1 = I - 1, vector_row(I1, C, Va, Vs, Tail);
+
+% algorithm 3: the first linear relation between 1, c, c^2, ... as vectors;
+% each row {I, Row, P}: Row = P(c), its first non-zero place I
+minimal(T, Va, A, Vb, B, N, K, C, Rows, M) :- :from_terms(#sam_polynomial, Vb, [{1, T}], X), :variable(#sam_polynomial, Va, Y),
+        add(Y, X, G), minimal_steps(1, 1, G, [{Vb, B}, {Va, A}], Va, N, Vb, K, C, [], Rows, M);
+
+minimal_steps(H, P, G, Rules, Va, N, Vb, K, C, Rows0, Rows, M) :- vector(H, Va, N, Vb, K, V), eliminate(Rows0, V, P, W, Q),
+        minimal_step(W, Q, H, P, G, Rules, Va, N, Vb, K, C, Rows0, Rows, M);
+
+minimal_step(W, Q, H, P, G, Rules, Va, N, Vb, K, C, Rows0, Rows, M) :- first_place(W, 0, I), !, append(Rows0, [{I, W, Q}], Rows1),
+        mul(H, G, H1), reduce(Rules, H1, H2), :variable(#sam_polynomial, C, X), mul(P, X, P1),
+        minimal_steps(H2, P1, G, Rules, Va, N, Vb, K, C, Rows1, Rows, M);
+minimal_step(_, Q, _, _, _, _, _, _, _, _, _, Rows, Rows, M) :- primitive_part(Q, M);
+
+first_place([X | _], I, I) :- X \== 0, !;
+first_place([_ | T], I0, I) :- I1 = I0 + 1, first_place(T, I1, I);
+
+element(0, [X | _], X) :- !;
+element(I, [_ | T], X) :- I1 = I - 1, element(I1, T, X);
+
+% V made 0 at every row's place, P following it, their common content out
+eliminate([], V, P, V, P) :- !;
+eliminate([{I, R, Q} | Rows], V, P, W, S) :- element(I, V, X), eliminate_row(X, I, R, Q, V, P, V1, P1), eliminate(Rows, V1, P1, W, S);
+
+eliminate_row(0, _, _, _, V, P, V, P) :- !;
+eliminate_row(X, I, R, Q, V, P, V2, P2) :- element(I, R, Y), combine(V, R, X, Y, V1), mul(P, Y, A), mul(Q, X, B), subtract(A, B, P1),
+        :content(#sam_polynomial, P1, C, _), contents(V1, C, G), over(V1, G, V2), exact(P1, G, P2);
+
+combine([], [], _, _, []) :- !;
+combine([V | Vs], [R | Rs], X, Y, [W | Ws]) :- mul(V, Y, A), mul(R, X, B), subtract(A, B, W), combine(Vs, Rs, X, Y, Ws);
+
+contents(_, 1, 1) :- !;
+contents([], G, G) :- !;
+contents([X | A], G0, G) :- :gcd(#sam_integer, X, G0, G1), contents(A, G1, G);
+
+over(A, 1, A) :- !;
+over([], _, []) :- !;
+over([X | A], C, [Y | B]) :- exact(X, C, Y), over(A, C, B);
+
+% algorithm 5: the vector V as R(c) / D.  The variable 0 stands for V.
+express(Rows, V, _, R, D) :- :variable(#sam_polynomial, 0, Z), eliminate(Rows, V, Z, _, P), coefficient(0, 1, P, D1),
+        coefficient(0, 0, P, R1), :negate(#sam_polynomial, R1, R2), :sign(#sam_integer, D1, S), mul(S, D1, D), mul(S, R2, R);
+
+% algorithm 1: G(x) = Res_a(A(a), T^m B((x - a) / T; a)), square-free or T + 1
+trial(T0, Va, A, Vb, B, C, T, M) :- degree(Vb, B, K), :terms(#sam_polynomial, Vb, B, Ts), :variable(#sam_polynomial, C, X),
+        :variable(#sam_polynomial, Va, Y), subtract(X, Y, Z), scaled_terms(Ts, K, T0, Z, 0, G), resultant(Va, A, G, N),
+        derivative(C, N, D), :gcd(#sam_polynomial, N, D, 1), !, T = T0, primitive_part(N, M);
+trial(T0, Va, A, Vb, B, C, T, M) :- T1 = T0 + 1, trial(T1, Va, A, Vb, B, C, T, M);
+
+% the sum of C T^(K-E) Z^E
+scaled_terms([], _, _, _, G, G) :- !;
+scaled_terms([{E, C} | Ts], K, T, Z, G0, G) :- F = K - E, :power(#sam_integer, T, F, P), :power(#sam_polynomial, Z, E, Q),
+        mul(C, P, A), mul(A, Q, B), add(G0, B, G1), scaled_terms(Ts, K, T, Z, G1, G);
+
+% ---- splitting fields
+
+% r > 4 V W (p. 18, p. 24): V above the roots, 1 / W below their distances;
+%   V = min(|F| + 1, ||F||),
+%   W = min((2V)^(n(n-1)/2-1) / |D|^(1/2), n^((n+1)/2) |F|^(n-1) / (3|D|)^(1/2))
+% (p. 10), each rounded up to an integer (OURS), D the discriminant
+bound(X, F, R) :- degree(X, F, N), :largest(#sam_polynomial, F, L), :add(#sam_integer, L, 1, V1),
+        :coefficients(#sam_polynomial, X, F, Cs), squares(Cs, 0, S), root_up(S, V2), smaller(V1, V2, V),
+        derivative(X, F, F1), resultant(X, F, F1, D0), :abs(#sam_integer, D0, D), :square_root(#sam_integer, D, Q1),
+        E = N * (N - 1) / 2 - 1, :multiply(#sam_integer, V, 2, V3), :power(#sam_integer, V3, E, A1), divided_up(A1, Q1, W1),
+        N1 = N + 1, N2 = N - 1, :power(#sam_integer, N, N1, B1), root_up(B1, B2), :power(#sam_integer, L, N2, B3),
+        :multiply(#sam_integer, B2, B3, A2), :multiply(#sam_integer, D, 3, D3), :square_root(#sam_integer, D3, Q2),
+        divided_up(A2, Q2, W2), smaller(W1, W2, W), :multiply(#sam_integer, V, W, X1), :multiply(#sam_integer, X1, 4, X2),
+        :add(#sam_integer, X2, 1, R);
+
+squares([], S, S) :- !;
+squares([C | Cs], S0, S) :- :multiply(#sam_integer, C, C, D), :add(#sam_integer, S0, D, S1), squares(Cs, S1, S);
+
+root_up(A, R) :- :square_root(#sam_integer, A, R0), :multiply(#sam_integer, R0, R0, B), root_up(B, A, R0, R);
+
+root_up(A, A, R, R) :- !;
+root_up(_, _, R0, R) :- :add(#sam_integer, R0, 1, R);
+
+divided_up(A, B, Q) :- :divide(#sam_integer, A, B, Q0, R), rounded_up(R, Q0, Q);
+
+rounded_up(0, Q, Q) :- !;
+rounded_up(_, Q0, Q) :- :add(#sam_integer, Q0, 1, Q);
+
+smaller(A, B, C) :- :compare(#sam_integer, A, B, S), smaller(S, A, B, C);
+
+smaller(1, _, B, B) :- !;
+smaller(_, A, _, A);
+
+% algorithm 8: h_i a factor of the largest degree of Norm(h_(i-1)(x -
+% r^(i-1) a)); done when the degree stays.  Ri = r^(i-1).
+splitting(X, A, F, H, N, R, Ri, G) :- :variable(#sam_polynomial, X, U), :from_terms(#sam_polynomial, A, [{1, Ri}], T), subtract(U, T, W),
+        substitute(X, W, H, B), :variable(#sam_polynomial, A, Y), substitute(X, Y, F, Fa), resultant(A, Fa, B, Nm),
+        :factor(#sam_factor, Nm, _, Fs), highest(Fs, X, 0, H, H1, N1), splitting_next(N1, N, X, A, F, H, H1, R, Ri, G);
+
+splitting_next(N, N, _, _, _, H, _, _, _, H) :- !;
+splitting_next(N1, _, X, A, F, _, H1, R, Ri, G) :- :multiply(#sam_integer, R, Ri, R2), splitting(X, A, F, H1, N1, R, R2, G);
+
+highest([], _, D, H, H, D) :- !;
+highest([{G, _} | Fs], X, D0, _, H, D) :- degree(X, G, E), E > D0, !, highest(Fs, X, E, G, H, D);
+highest([_ | Fs], X, D0, H0, H, D) :- highest(Fs, X, D0, H0, H, D);
+
+% ---- factors over the algebraic closure (TR-463)
+
+over_closure(F, X, Y, _, 1, [F]) :- total_degrees(F, X, Y, Low, High), linear(F, X, Y, Low, High), !;
+over_closure(F, X, Y, V, M, Fs) :- total_degrees(F, X, Y, D, D), !, substitute(Y, 1, F, G0), monic_form(X, G0, L, G),
+        :splitting(#sam_algebraic, X, V, G, _, S), :variable(#sam_polynomial, V, U), substitute(X, U, S, M),
+        by_norm({V, M}, X, G, Hs), homogeneous(Hs, X, Y, L, Fs);
+
+% linear in x, in y, or in the z of the homogenisation (lemma 7)
+linear(_, _, _, Low, High) :- 1 = High - Low, !;
+linear(F, X, _, _, _) :- degree(X, F, D), D =< 1, !;
+linear(F, _, Y, _, _) :- degree(Y, F, D), D =< 1;
+
+% the least and the greatest degree of a term in X and Y together
+total_degrees(F, X, Y, Low, High) :- :terms(#sam_polynomial, X, F, Ts), total_degrees(Ts, Y, 1000000, 0, Low, High), !;
+
+total_degrees([], _, L, H, L, H) :- !;
+total_degrees([{E, C} | Ts], Y, L0, H0, L, H) :- :terms(#sam_polynomial, Y, C, Us), inner_degrees(Us, E, L0, H0, L1, H1),
+        total_degrees(Ts, Y, L1, H1, L, H);
+
+inner_degrees([], _, L, H, L, H) :- !;
+inner_degrees([{E, _} | Us], D, L0, H0, L, H) :- S = D + E, less_of(S, L0, L1), more_of(S, H0, H1), inner_degrees(Us, D, L1, H1, L, H);
+
+less_of(A, B, A) :- A < B, !;
+less_of(_, B, B);
+
+more_of(A, B, A) :- A > B, !;
+more_of(_, B, B);
+
+% L^(n-1) G(X / L), monic, L the leading coefficient (TR-365 (4.1))
+monic_form(X, G, L, H) :- :coefficients(#sam_polynomial, X, G, [L | Cs]), monic_coefficients(Cs, L, 1, Ds),
+        :from_coefficients(#sam_polynomial, X, [1 | Ds], H);
+
+monic_coefficients([], _, _, []) :- !;
+monic_coefficients([C | Cs], L, P, [D | Ds]) :- mul(C, P, D), mul(P, L, P1), monic_coefficients(Cs, L, P1, Ds);
+
+% X - c, a factor of the monic form, as L X - c Y, primitive
+homogeneous([], _, _, _, []) :- !;
+homogeneous([H | Hs], X, Y, L, [G | Gs]) :- coefficient(X, 1, H, A), coefficient(X, 0, H, C), mul(A, L, B),
+        :from_terms(#sam_polynomial, X, [{1, B}], T), :from_terms(#sam_polynomial, Y, [{1, C}], U), add(T, U, W), primitive_part(W, G),
+        homogeneous(Hs, X, Y, L, Gs);
+
+end.
