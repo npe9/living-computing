@@ -1,0 +1,127 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  The tree display (p37-45):
+% the area as boxes joined by lines, commands along the foot of the window.
+% Names and behaviour the manual's, sizes and bodies OURS.
+
+class semacs_tree_window has
+
+nature labeled_sash, as_output, as_graphics, as_mouse_input, inferior_window;
+
+% the place and size are given with the mouse, the first time only (p37)
+:create(C, W) :-
+        :create(#stream, S), :sweep_window(#coordinator, S), :get(S, {X, Y, Wd, H}),
+        :create(C, [title("area window"), position(X, Y), size(Wd, H)], W);
+
+instance
+
+% the box in view of the drawing, and what is shown of the tree
+attribute left := 0, top := 0, root := [], shown_boxes := [], used := 0;
+
+% :edit(W, G, Tree, ^New): shown until `exit`; New the tree with what the
+% guide put in it, or none (Fig. 5-2)
+:edit(W, G, T, N) :- W!left := 0, W!top := 0, W!root := [], freeze(T, F), W!used := F,
+        :activate(W), :show(W), :own_middle(#coordinator, W, m), :own_middle(#coordinator, W, mm),
+        :select_window(#coordinator, W), drawn(W, G), loop(W, G), asked(R),
+        ( R == yes, !, melt(W!used, N) ; N = none ), :hide(W);
+
+:right_click(W, X, Y) :- given(W, 'mouse#r', X, Y);
+:middle_click(W, mm, X, Y) :- !, given(W, 'mouse#mm', X, Y);
+:middle_click(W, _, X, Y) :- given(W, 'mouse#m', X, Y);
+
+% :boxes(W, ^L): what is in the drawing, {Path, Name, Column, Row in half
+% rows} (for the tests)
+:boxes(W, L) :- melt(W!shown_boxes, L);
+
+% :layout(W, G, Tree, ^Boxes, ^Rows)
+:layout(_, T, Bs, N) :- laid(T, [], 0, 0, N, Bs, [], _), !;
+
+local
+given(W, C, X, Y) :- :inside_rectangle(W, X0, Y0, _, _), :delivered(W, C, C, X - X0, Y - Y0);
+asked(R) :- :create(#temporary_menu, [{title, "文法案内の結果を反映しますか？"}, {items_list, [{"はい", select, yes, ""}, {"いいえ", select, no, ""}]}], M),
+        :show(M), :read(M, R);
+
+loop(W, G) :- repeat, :get(W!buffer, {_, _, C, X, Y}), turn(C, W, G, X, Y, R), R == stop, !;
+turn(C, W, G, X, Y, R) :- integer(X), :get_inside_size(W, _, H), Y >= H - 24, !, X8 = (X - 4) / 11, command(X8, W, C, G, R);
+turn('mouse#l', _, _, _, _, go) :- !;
+turn('mouse#m', W, G, X, Y, go) :- !, ( hit(W, X, Y, P, _), P \== leaf, !, rooted(W, P) ; W!root := [] ),
+        W!left := 0, W!top := 0, drawn(W, G);
+turn('mouse#r', W, _, X, Y, go) :- hit(W, X, Y, _, {A, _}), !, full(A, S), :create(#temporary_menu, [{title, "name"}, {items_list, [{S, no_select, 0, ""}]}], M),
+        :show(M), :read(M, _);
+turn('mouse#mm', W, G, X, Y, go) :- hit(W, X, Y, P, _), guided(W, G, P), !, drawn(W, G);
+turn(_, _, _, _, _, go);
+
+% -- the commands (Fig. 5-1): `>` `<` `^` `v` go to the last node that way
+% (p41)
+command(X, W, _, G, go) :- X < 4, !, wide(W, V), extent(W, E, _), W!left := V, most(E - V, 0, L), W!left := L, drawn(W, G);
+command(X, W, _, G, go) :- X < 8, !, W!left := 0, drawn(W, G);
+command(X, W, _, G, go) :- X < 12, !, W!top := 0, drawn(W, G);
+command(X, W, _, G, go) :- X < 16, !, high(W, V), extent(W, _, E), most(E - V, 0, T), W!top := T, drawn(W, G);
+% the hard copy: no printer here
+command(X, W, _, _, go) :- X < 23, !, :beep(W);
+command(_, _, _, _, stop);
+most(A, B, A) :- A > B, !;
+most(_, B, B);
+wide(W, V) :- :get_inside_size(W, V, _);
+high(W, V) :- :get_inside_size(W, _, H), V = H - 24;
+
+% -- the drawing: a column of 76 dots a depth, a row of 28 a leaf (OURS); at most
+% 14 deep and 60 leaves (p38)
+rooted(W, P) :- melt(W!root, R), :append(#semacs_util, R, P, Q), :kept(#semacs_util, Q, F), W!root := F;
+subtree(W, N) :- melt(W!used, T), melt(W!root, R), :at(#semacs_tree, T, R, N);
+drawn(W, _) :- subtree(W, N), :layout(W, N, Bs, _), freeze(Bs, F), W!shown_boxes := F,
+        :clear(W), boxes(Bs, W), joined(Bs, W), foot(W);
+extent(W, X, Y) :- melt(W!shown_boxes, Bs), farthest(Bs, 0, 0, X, Y);
+farthest([], X, Y, X, Y) :- !;
+farthest([B | Bs], X0, Y0, X, Y) :- corner(B, A, D), most(A + 66, X0, X1), most(D + 26, Y0, Y1), farthest(Bs, X1, Y1, X, Y);
+corner({_, _, C, R}, X, Y) :- X = 4 + 76 * C, Y = 4 + 14 * R;
+
+% {Path, {Name codes, Depth}, Column, twice the row}
+laid(_, _, D, N, N, Bs, Bs, N) :- D >= 14, !;
+laid(_, _, _, N, N, Bs, Bs, N) :- N >= 60, !;
+laid({n, C, [K | Ks], _}, P, D, N0, N, [{P, {Cs, D}, D, R} | Bs], Bt, R) :- !, :symbol(#semacs_tree, {n, C, [], off}, S),
+        :symbol_text(#semacs_util, S, tree, Cs), E = D + 1, :append(#semacs_util, P, [1], Q), laid(K, Q, E, N0, N1, Bs, Bu, R1),
+        others(Ks, 2, P, E, N1, N, Bu, Bt, R1, R2), S2 = R1 + R2, R = S2 / 2;
+laid({t, T, A}, P, D, N0, N, [{P, {Cs, D}, D, R}, {leaf, {As, E}, E, R} | Bs], Bs, R) :- !, :symbol_text(#semacs_util, {t, T}, tree, Cs),
+        :atom_codes(#semacs_util, A, As), E = D + 1, N = N0 + 1, R = N0 * 2;
+laid(X, P, D, N0, N, [{P, {Cs, D}, D, R} | Bs], Bs, R) :- :symbol(#semacs_tree, X, S), :symbol_text(#semacs_util, S, tree, As),
+        ( X = {e, _}, !, Cs = [#"$" | As] ; Cs = As ), N = N0 + 1, R = N0 * 2;
+others([], _, _, _, N, N, Bs, Bs, R, R) :- !;
+others([K | Ks], I, P, D, N0, N, Bs, Bt, _, R) :- :append(#semacs_util, P, [I], Q), laid(K, Q, D, N0, N1, Bs, Bu, R1),
+        J = I + 1, others(Ks, J, P, D, N1, N, Bu, Bt, R1, R);
+
+boxes([], _) :- !;
+boxes([B | Bs], W) :- box(B, W), boxes(Bs, W);
+box(B, W) :- B = {_, {Cs, _}, _, _}, corner(B, X0, Y0), X = X0 - W!left, Y = Y0 - W!top, inside(W, X, Y), inside(W, X + 62, Y + 22), !,
+        :draw_rectangle(W, X, Y, 62, 22), short(Cs, 5, Ds), :string_of(#semacs_util, Ds, S), :draw_string(W, X + 4, Y + 3, S);
+box(_, _);
+inside(W, X, Y) :- wide(W, V), high(W, H), X >= 0, X < V, Y >= 0, Y < H;
+% a name of six or more ends in `*` at the fifth place (Fig. 5-4); 77 in
+% the window of the full name (p40)
+short(Cs, N, Cs) :- :length(#semacs_util, Cs, L), L =< N, !;
+short(Cs, N, Ds) :- M = N - 1, first(Cs, M, Ds);
+first(_, 0, [#"*"]) :- !;
+first([C | Cs], N, [C | Ds]) :- M = N - 1, first(Cs, M, Ds);
+full(Cs, S) :- short(Cs, 77, Ds), :string_of(#semacs_util, Ds, S);
+
+% a line from each box to the box it is under: the nearest before it one
+% column to the left
+joined(Bs, W) :- lines(Bs, [], W);
+lines([], _, _) :- !;
+lines([B | Bs], Before, W) :- B = {_, _, C, _}, ( above(Before, C, A), !, line(A, B, W) ; true ), lines(Bs, [B | Before], W);
+above([{P, N, D, R} | _], C, {P, N, D, R}) :- D =:= C - 1, !;
+above([_ | L], C, A) :- above(L, C, A);
+line(A, B, W) :- corner(A, X0, Y0), corner(B, X1, Y1), Xa = X0 + 62 - W!left, Ya = Y0 + 11 - W!top, Xb = X1 - W!left, Yb = Y1 + 11 - W!top,
+        inside(W, Xa, Ya), inside(W, Xb, Yb), !, :draw_line(W, Xa, Ya, Xb, Yb);
+line(_, _, _);
+foot(W) :- high(W, H), wide(W, V), :draw_line(W, 0, H, V, H), :draw_string(W, 4, H + 3, ">   <   ^   v   print  exit");
+
+hit(W, X, Y, P, N) :- melt(W!shown_boxes, Bs), XX = X + W!left, YY = Y + W!top, under(Bs, XX, YY, P, N);
+under([B | _], X, Y, P, N) :- B = {P0, N0, _, _}, corner(B, X0, Y0), X >= X0, X < X0 + 62, Y >= Y0, Y < Y0 + 22, !, P = P0, N = N0;
+under([_ | Bs], X, Y, P, N) :- under(Bs, X, Y, P, N);
+
+% §5.5: not on a keyword, a terminal or an optional part (Table 5-1)
+guided(W, G, P) :- P \== leaf, subtree(W, T), :at(#semacs_tree, T, P, N), :symbol(#semacs_tree, N, S), on(S, W, G, P);
+on({o, _}, _, _, _) :- !, :nothing(#semacs_guide, "optional");
+on({c, C}, W, G, P) :- :guide(#semacs_guide, G, C, yes, M),
+        ( M == none, ! ; melt(W!root, R), :append(#semacs_util, R, P, Q), melt(W!used, T),
+          :put(#semacs_tree, T, Q, M, U), freeze(U, F), W!used := F );
+end.

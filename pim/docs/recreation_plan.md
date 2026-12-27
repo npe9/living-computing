@@ -553,7 +553,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
     `man15`, the KWIC manual, held call sites);
   - TM-229 p6, p7-8 (menu screenshot; kana-kanji);
   - TM-181 p4; TM-225 p7;
-  - TM-639 p9: SEMACS, 93 classes, about 14,300 lines (via
+  - TM-639 p8: Pmacs, 93 classes, about 14,300 lines (via
     `notes/trtm_progsys.md`).
 - Completeness: behaviour and screens.
 - Today: **the documented feature set runs** (2026-12-11, `pmacs.md`

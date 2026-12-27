@@ -1,0 +1,85 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  WINDOW.ESP and
+% INPUT.ESP: the standard-I/O window (appendix 3, p12), its line input with
+% the reuse of earlier lines (p7 §5-3), and the menu on a click (p7).
+
+class fghc_text_window has
+nature debugger_window;
+instance
+% the end of a line is kept in the window's history too (OURS, for the log
+% of what was shown)
+after:putl(W, _) :- melt(W!history, H), freeze([10 | H], F), W!history := F;
+end.
+
+class fghc_window has
+
+nature fghc_text_window;
+
+instance
+
+% the lines typed, newest first; the one shown while reusing
+attribute lines := [], shown_line := 0;
+
+% one click in standard-I/O opens the system menu (p7)
+:left_click(W, _, _) :- :put(W!input, fghc_menu);
+
+% :line(W, ^L): a string, or the atom fghc_menu for a click before
+% anything is typed
+:line(W, L) :- W!shown_line := 0, read(W, [], R), !, ended(R, W, L);
+
+local
+ended(fghc_menu, _, fghc_menu) :- !;
+ended(R, W, L) :- :reverse(#fghc_util, R, Cs), :string_of(#fghc_util, Cs, L), kept(Cs, W, L);
+kept([], _, _) :- !;
+kept(_, W, L) :- melt(W!lines, Ls), freeze([L | Ls], F), W!lines := F;
+
+read(W, R, Out) :- :get(W!input, C), taken(C, W, R, Out);
+taken(fghc_menu, _, [], fghc_menu) :- !;
+taken(fghc_menu, W, R, Out) :- !, read(W, R, Out);
+taken(13, W, R, R) :- !, shown(W, 13);
+taken(8, W, R, Out) :- !, rubbed(W, R, R1), read(W, R1, Out);
+taken(127, W, R, Out) :- !, rubbed(W, R, R1), read(W, R1, Out);
+% ^u all, ^w a word (p7)
+taken(21, W, R, Out) :- !, all_rubbed(W, R), read(W, [], Out);
+taken(23, W, R, Out) :- !, word_rubbed(W, R, R1), read(W, R1, Out);
+% ^x starts reusing with the newest line; ^p goes to the one before, ^n to
+% the one after (the guide prints "次の候補を一つ表示" for both: FINDING;
+% ^p and ^n as Pmacs's, INFERENCE)
+taken(24, W, R, Out) :- !, W!shown_line := 1, reused(W, R, Out);
+taken(16, W, R, Out) :- !, W!shown_line := W!shown_line + 1, reused(W, R, Out);
+taken(14, W, R, Out) :- !, W!shown_line := W!shown_line - 1, reused(W, R, Out);
+taken(C, W, R, Out) :- shown(W, C), read(W, [C | R], Out);
+
+reused(W, R, Out) :- melt(W!lines, Ls), nth(Ls, W!shown_line, L), !,
+        all_rubbed(W, R), :codes(#fghc_util, L, Cs), all_shown(Cs, W),
+        :reverse(#fghc_util, Cs, R1), read(W, R1, Out);
+reused(W, R, Out) :- :beep(W), within(W), read(W, R, Out);
+within(W) :- W!shown_line < 1, !, W!shown_line := 1;
+within(W) :- W!shown_line := W!shown_line - 1;
+nth([L | _], 1, L) :- !;
+nth([_ | Ls], N, L) :- N > 1, M = N - 1, nth(Ls, M, L);
+
+all_shown([], _) :- !;
+all_shown([C | Cs], W) :- shown(W, C), all_shown(Cs, W);
+all_rubbed(_, []) :- !;
+all_rubbed(W, [C | Cs]) :- rubbed(W, [C | Cs], R), all_rubbed(W, R);
+word_rubbed(W, [C | Cs], R) :- C == #" ", !, rubbed(W, [C | Cs], R1), word_rubbed(W, R1, R);
+word_rubbed(W, R0, R) :- letters(W, R0, R);
+letters(_, [], []) :- !;
+letters(_, [C | Cs], [C | Cs]) :- C == #" ", !;
+letters(W, R0, R) :- rubbed(W, R0, R1), letters(W, R1, R);
+
+rubbed(_, [], []) :- !;
+rubbed(W, [_ | R], R) :- history(W, 8), ( W!pane \== 0, !, :rub_out(W!pane) ; true );
+shown(W, C) :- history(W, C), P = W!pane,
+        ( P == 0, ! ; C == 13, !, :new_line(P) ; :put_code(P, C) );
+history(W, C) :- melt(W!history, H), freeze([C | H], F), W!history := F;
+end.
+
+class fghc_input has
+
+% :parse(C, Line, ^Term): a line read with the system's operators
+:parse(_, Line, T) :-
+        :create(#standard_io_buffer, B),
+        :get_parsing_operator(B, P), :add(#fghc_operator, P),
+        :putl(B, Line), :reread(B), :gett(B, T);
+end.

@@ -1,0 +1,11 @@
+% OURS, read off the screens of TM-784 Figs. 4-2 and 5-1: `(` and `)` each
+% on a new line, three columns in
+class pp_information_for_test has
+:pp_info(Class, Category, PP_info) :-
+        pp_info(Category, PP_info);
+local
+pp_info(function, [{functor, dum},
+                   {s('('), nltab(3)},
+                   {argument, dum},
+                   {s(')'), nltab(3)}]);
+end.

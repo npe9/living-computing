@@ -1,0 +1,210 @@
+{
+ "about": "psi/readme/semacs.md (RCN-semacs, SEMACS rebuilt from TM-784 and TM-639, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_semacs.py"
+ ],
+ "injections": [
+  {
+   "name": "optional_always_there",
+   "file": "psi/semacs/generator.esp",
+   "old": "forms(Is, As), forms(R, Bs), crossed(As, Bs, Fs, Bs);",
+   "new": "forms(Is, As), forms(R, Bs), crossed(As, Bs, Fs, []);",
+   "expect": [
+    "test_box_reset",
+    "test_figure_4_2",
+    "test_figure_5_1",
+    "test_figure_5_7",
+    "test_guided",
+    "test_modes",
+    "test_nearest_if",
+    "test_round_trip",
+    "test_structure_file"
+   ]
+  },
+  {
+   "name": "else_to_the_first_if",
+   "file": "psi/semacs/parser.esp",
+   "old": "followed({_, Bs}, Ns, At, Reach, D, C, N, Out) :- branch(Bs, Ns, At, Reach, D, C, N, Out);\nfollowed({Es, _}, Ns, At, Reach, _, C, N, At) :- ended(Es, Reach, C, Sh),\n        :reverse(#semacs_util, Ns, Ms), shaped(Sh, Ms, Ks, []), N = {n, C, Ks, off};",
+   "new": "followed({Es, _}, Ns, At, Reach, _, C, N, At) :- ended(Es, Reach, C, Sh),\n        :reverse(#semacs_util, Ns, Ms), shaped(Sh, Ms, Ks, []), N = {n, C, Ks, off};\nfollowed({_, Bs}, Ns, At, Reach, D, C, N, Out) :- branch(Bs, Ns, At, Reach, D, C, N, Out);",
+   "expect": [
+    "test_nearest_if"
+   ]
+  },
+  {
+   "name": "keyword_as_a_name",
+   "file": "psi/semacs/parser.esp",
+   "old": "not_in(A, Ws) :- :member(#semacs_util, A, Ws), !, fail;\n",
+   "new": "",
+   "expect": [
+    "test_refused"
+   ]
+  },
+  {
+   "name": "keyword_runs_on",
+   "file": "psi/semacs/parser.esp",
+   "old": "apart(yes, [C | _]) :- :alnum(#semacs_util, C), !, fail;\n",
+   "new": "",
+   "expect": [
+    "test_refused"
+   ]
+  },
+  {
+   "name": "blank_after_symbols",
+   "file": "psi/semacs/printer.esp",
+   "old": "kind(_, sym);",
+   "new": "kind(_, word);",
+   "expect": [
+    "test_box_reset",
+    "test_figure_4_2",
+    "test_guided",
+    "test_keywords",
+    "test_kill_and_yank",
+    "test_lists",
+    "test_modes",
+    "test_moves",
+    "test_search",
+    "test_structure_file"
+   ]
+  },
+  {
+   "name": "new_line_from_the_margin",
+   "file": "psi/semacs/printer.esp",
+   "old": "wants({nltab, N}, {_, C}, {at, M}) :- !, M = C + N;",
+   "new": "wants({nltab, N}, {_, _}, {at, M}) :- !, M = N + 0;",
+   "expect": [
+    "test_figure_4_2",
+    "test_keywords"
+   ]
+  },
+  {
+   "name": "list3_as_list1",
+   "file": "psi/semacs/printer.esp",
+   "old": "S1, Cs, Ct), set(S1, dum, S);\nbetween(_, Sep",
+   "new": "S1, Cs, Ct), set(S1, {at, C}, S);\nbetween(_, Sep",
+   "expect": [
+    "test_keywords"
+   ]
+  },
+  {
+   "name": "only_child_is_an_area",
+   "file": "psi/semacs/tree.esp",
+   "old": "N == 1, !, :append(#semacs_util, P, [1], P1)",
+   "new": "N == 0, !, :append(#semacs_util, P, [1], P1)",
+   "expect": [
+    "test_guided",
+    "test_modes",
+    "test_replace"
+   ]
+  },
+  {
+   "name": "yank_anywhere",
+   "file": "psi/semacs/tree.esp",
+   "old": "connected(N, S, N) :- :symbol(#semacs_tree, N, S), !;",
+   "new": "connected(N, _, N) :- !;",
+   "expect": [
+    "test_kill_and_yank"
+   ]
+  },
+  {
+   "name": "optional_is_kept",
+   "file": "psi/semacs/editor.esp",
+   "old": "emptied(_, B, T, P, {n, optional, _, _}, _) :- !, :removed",
+   "new": "emptied(_, B, T, P, {n, optional, Ks, H}, _) :- !, pushed({n, optional, Ks, H}), fail;\nemptied(_, B, T, P, {n, optl, _, _}, _) :- !, :removed",
+   "expect": [
+    "test_optional_goes"
+   ]
+  },
+  {
+   "name": "list_element_replaced",
+   "file": "psi/semacs/editor.esp",
+   "old": "( :element(#semacs_tree, G, T, P, _), !, :up(#semacs_tree, P, U, A)",
+   "new": "( P == none, :element(#semacs_tree, G, T, P, _), !, :up(#semacs_tree, P, U, A)",
+   "expect": [
+    "test_yank_in_a_list"
+   ]
+  },
+  {
+   "name": "meta_yank_any_time",
+   "file": "psi/semacs/editor.esp",
+   "old": ":meta_yank_area(E) :- E!before == yank_area, !,",
+   "new": ":meta_yank_area(E) :- !,",
+   "expect": [
+    "test_yank_in_a_list"
+   ]
+  },
+  {
+   "name": "replace_does_not_go_on",
+   "file": "psi/semacs/editor.esp",
+   "old": "replaced(B, T, P, X), E!taken := K;",
+   "new": "replaced(B, T, P, X), E!taken := 0;",
+   "expect": [
+    "test_replace"
+   ]
+  },
+  {
+   "name": "holophrast_by_two",
+   "file": "psi/semacs/editor.esp",
+   "old": "held_at(H, L) :- H \\== off, L = H + 1;",
+   "new": "held_at(H, L) :- H \\== off, L = H + 2;",
+   "expect": [
+    "test_holophrast"
+   ]
+  },
+  {
+   "name": "box_stays_behind",
+   "file": "psi/semacs/buffer.esp",
+   "old": "P =< B!box_to, !, B!box_to := B!box_to + N ; true );",
+   "new": "P =< B!box_to, !, true ; true );",
+   "expect": [
+    "test_modes"
+   ]
+  },
+  {
+   "name": "search_forgets",
+   "file": "psi/semacs/editor.esp",
+   "old": "sought(E, D) :- ( series(E), ! ;",
+   "new": "sought(E, D) :- ( E == 0, ! ;",
+   "expect": [
+    "test_search"
+   ]
+  },
+  {
+   "name": "structure_saved_as_text",
+   "file": "psi/semacs/buffer.esp",
+   "old": ":contents(B, S) :- B!kind == structure, !,",
+   "new": ":contents(B, S) :- B!kind == other, !,",
+   "expect": [
+    "test_guided",
+    "test_structure_file"
+   ]
+  },
+  {
+   "name": "pmacs_keys_in_structure_mode",
+   "file": "psi/semacs/editor.esp",
+   "old": "( after_x(X, M), ! ; M = no_command ), noted(E, M);",
+   "new": "after_x(X, M), !, noted(E, M);",
+   "expect": [
+    "test_no_pmacs_in_structure_mode"
+   ]
+  },
+  {
+   "name": "tree_parent_by_the_first_child",
+   "file": "psi/semacs/treewin.esp",
+   "old": "S2 = R1 + R2, R = S2 / 2;",
+   "new": "S2 = R2, R = R1;",
+   "expect": [
+    "test_figure_5_1"
+   ]
+  },
+  {
+   "name": "menu_click_not_told_apart",
+   "file": "psi/standin/coordinator.esp",
+   "old": ":chosen(M, {'mouse#mm', Id});",
+   "new": ":chosen(M, Id);",
+   "expect": [
+    "test_figure_5_7",
+    "test_guided"
+   ]
+  }
+ ]
+}

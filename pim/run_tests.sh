@@ -220,6 +220,14 @@ echo "=== PSI side: CAL in ESP (IFS No.19): espc over cal2.12, the CAL window, F
 python3 -I psi/test_cal_esp.py
 echo "=== PSI side: the PSI font editor (REC-S19) rebuilt from TM-112 and TM-115: the system-menu item, TM-112 ch. 3's first trip, screens vs PDF p25, a glyph saved and read back equal (psi/readme/font_editor.md) ==="
 python3 -I psi/test_font_editor.py
+echo "=== PSI side: ASTRON (RCN-astron) rebuilt from TM-587: the ATMS and rule solver, Figs. 9-11 node for node, labels against brute force (psi/readme/astron.md) ==="
+python3 -I psi/test_astron.py
+echo "=== PSI side: the FGHC system v1.33 (RCN-fghc_system) rebuilt from TM-177: the guide's session, Compiler window, tracer and algorithmic debugger (psi/readme/fghc.md) ==="
+python3 -I psi/test_fghc.py
+echo "=== PSI side: SEMACS (RCN-semacs) rebuilt from TM-784 and TM-639: the manual's worked examples, screens, guide and tree window on our Pmacs (psi/readme/semacs.md) ==="
+python3 -I psi/test_semacs.py
+echo "=== KL1: FLIB v1.0 (RCN-flib) rebuilt from TR-529: every predicate of the manual's index and section 9's printed programs, on PDSS (skipped unless ref/pdss/modern.sh native made it) and, with FLIB_SNAP, PIMOS (ref/flib/README.md) ==="
+python3 -I ref/flib/test_flib.py
 echo "=== PSI side: KWIC in ESP (IFS No.47): espc over kwic-esp-002, the top menu and its exit, INSTALL (4) dtc in the shell, the keyword sheet's stop (psi/readme/kwic_esp.md) ==="
 python3 -I psi/test_kwic_esp.py
 echo "=== PSI side: CIL v4.0 and SPEC (IFS No.40): espc over the held source, cil_install's SPEC compiler to its end, the workspace in the cil environment and the manual's goal A => {a/1}, B => 1 (psi/readme/cil.md) ==="

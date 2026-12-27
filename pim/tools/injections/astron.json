@@ -1,0 +1,122 @@
+{
+ "about": "psi/readme/astron.md (RCN-astron, ASTRON rebuilt from TM-587, 2026-12-27): the labels, the rule engine's order and the readings of the rule form; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_astron.py"
+ ],
+ "injections": [
+  {
+   "name": "label_not_minimal",
+   "file": "psi/astron/node.esp",
+   "old": "        without(L0, E, L1), without(N0, E, N1),",
+   "new": "        L1 = L0, N1 = N0,",
+   "expect": [
+    "test_random_networks"
+   ]
+  },
+  {
+   "name": "nogood_superset_kept",
+   "file": "psi/astron/nogood.esp",
+   "old": "marked([X | Es], E) :- :subset(#environment, E, X), !, X!contradictory",
+   "new": "marked([X | Es], E) :- X == E, !, X!contradictory",
+   "expect": [
+    "test_random_networks",
+    "test_solver"
+   ]
+  },
+  {
+   "name": "new_superset_of_nogood_consistent",
+   "file": "psi/astron/environment.esp",
+   "old": "inherited(E) :- :covers(#nogood, E), !, E!contradictory := yes;\n",
+   "new": "",
+   "expect": [
+    "test_random_networks"
+   ]
+  },
+  {
+   "name": "not_form_unread",
+   "file": "psi/astron/util.esp",
+   "old": ":normal(_, X, Y) :- stack_vector(X, N), N > 2,",
+   "new": ":normal(_, X, Y) :- stack_vector(X, N), N > 9,",
+   "expect": [
+    "test_fig10_finn",
+    "test_route"
+   ]
+  },
+  {
+   "name": "out_facts_match",
+   "file": "psi/astron/inference.esp",
+   "old": "        status_check(A, in),\n        rule_match_check5(P, A, C),\n        rule_match_check4(Ps, C, As);",
+   "new": "        rule_match_check5(P, A, C),\n        rule_match_check4(Ps, C, As);",
+   "expect": [
+    "test_fig11_logic"
+   ]
+  },
+  {
+   "name": "wm1_last_in_first_out",
+   "file": "psi/astron/inference.esp",
+   "old": ":append(#basic, W0, [A], W), freeze(W, F),\n        C!working_memory1 := F;",
+   "new": "W = [A | W0], freeze(W, F),\n        C!working_memory1 := F;",
+   "expect": [
+    "test_fig11_logic",
+    "test_justify_choose_labels",
+    "test_pmac"
+   ]
+  },
+  {
+   "name": "rules_newest_first",
+   "file": "psi/astron/translator.esp",
+   "old": ":append(#basic, PM0, [{Key, R}], PM), freeze(PM, F)",
+   "new": "freeze([{Key, R} | PM0], F)",
+   "expect": [
+    "test_fig11_logic"
+   ]
+  },
+  {
+   "name": "default_without_antecedents",
+   "file": "psi/astron/interface_atre.esp",
+   "old": "        :append(#basic, Ns, [T], Ns1),",
+   "new": "        Ns1 = [T],",
+   "expect": [
+    "test_fig10_finn",
+    "test_justify_choose_labels"
+   ]
+  },
+  {
+   "name": "inequality_always",
+   "file": "psi/astron/inference.esp",
+   "old": "rule_match_check5(P, A, C) :- C!inequality == on, melt",
+   "new": "rule_match_check5(P, A, _) :- melt",
+   "expect": [
+    "test_inequality_switch"
+   ]
+  },
+  {
+   "name": "expression_not_expanded",
+   "file": "psi/astron/util.esp",
+   "old": "computed((*), A, B, V) :- !, V = A * B;",
+   "new": "computed((*), A, B, V) :- !, V = A + B;",
+   "expect": [
+    "test_constraints"
+   ]
+  },
+  {
+   "name": "command_file_one_pass",
+   "file": "psi/astron.py",
+   "old": "command_file(SOLVER + ATMS + SOLVER)",
+   "new": "command_file(SOLVER)",
+   "expect": [
+    "test_pmac",
+    "test_route"
+   ]
+  },
+  {
+   "name": "variable_condition_keyed",
+   "file": "psi/astron/util.esp",
+   "old": ":key(_, X, _) :- unbound(X), !, fail;",
+   "new": ":key(_, X, K) :- unbound(X), !, K = p;",
+   "expect": [
+    "test_variable_condition_skipped"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+%% FLIB (TR-529), RECONSTRUCTED-FROM-MANUAL.  Module matrix (section 4,
+%% pp. 12-13): integer matrices, a vector of columns, each a vector of
+%% rows; both counted from 0.  Bodies OURS.
+
+:- module matrix.
+:- public matrix/4, new_matrix/3, matrix_element/5, set_matrix_element/6, matrix_col/4,
+          set_matrix_col/5, matrix_line/4, set_matrix_line/5, add/5, sub/5, mult/5,
+          transpose/3, trace/3, matrix_to_vector/2, version/2.
+
+% -- 4.1 Type checking and creation
+matrix(M, C, Row, Col) :- vector(M, N), vector_element(M, 0, V), vector(V, R) | C = M, Row = R, Col = N.
+new_matrix(M, Row, Col) :- wait(Row) | new_vector(M0, Col), new_cols(M0, Row, M).
+new_cols(M0, Row, M) :- vector(M0, N) | new_cols(0, N, Row, M0, M).
+new_cols(I, N, Row, M0, M) :- I < N |
+    new_vector(V, Row), set_vector_element(M0, I, _, V, M1), I1 := I + 1, new_cols(I1, N, Row, M1, M).
+new_cols(N, N, _, M0, M) :- true | M = M0.
+
+% -- 4.2 Element access: "synchronous w.r.t. the elements they access" (p. 12)
+matrix_element(M, R, Col, E, C) :- vector_element(M, Col, V), vector_element(V, R, X), wait(X) | E = X, C = M.
+set_matrix_element(M, R, Col, O, New, NM) :- true |
+    set_vector_element(M, Col, V, V1, NM), set_vector_element(V, R, O, New, V1).
+matrix_col(M, Col, V, C) :- vector_element(M, Col, X), vector(X, N) | ready(0, N, X, D), col1(D, X, V, M, C).
+ready(I, N, X, D) :- I < N, vector_element(X, I, E), wait(E) | I1 := I + 1, ready(I1, N, X, D).
+ready(N, N, _, D) :- true | D = done.
+col1(done, X, V, M, C) :- true | V = X, C = M.
+set_matrix_col(M, Col, O, New, NM) :- true | set_vector_element(M, Col, O, New, NM).
+matrix_line(M, R, L, C) :- vector(M, N) | new_vector(L0, N), line(0, N, R, M, L0, L), known(L, M, C).
+known(L, M, C) :- wait(L) | C = M.
+line(I, N, R, M, L0, L) :- I < N, vector_element(M, I, V), vector_element(V, R, X), wait(X) |
+    set_vector_element(L0, I, _, X, L1), I1 := I + 1, line(I1, N, R, M, L1, L).
+line(N, N, _, _, L0, L) :- true | L = L0.
+set_matrix_line(M, R, O, New, NM) :- vector(M, N) | matrix_line(M, R, O, M1), setl(M1, N, R, New, NM).
+setl(M, N, R, New, NM) :- wait(M) | setl(0, N, R, New, M, NM).
+setl(I, N, R, New, M0, M) :- I < N, vector_element(New, I, X) |
+    set_vector_element(M0, I, V, V1, M1), set_vector_element(V, R, _, X, V1), I1 := I + 1,
+    setl(I1, N, R, New, M1, M).
+setl(N, N, _, _, M0, M) :- true | M = M0.
+
+% -- 4.3 Basic matrix operations
+add(A, CA, B, CB, R) :- vector(A, N) | CA = A, CB = B, cols(0, N, add, A, B, A, R).
+sub(A, CA, B, CB, R) :- vector(A, N) | CA = A, CB = B, cols(0, N, sub, A, B, A, R).
+cols(I, N, Op, A, B, R0, R) :- I < N, vector_element(A, I, VA), vector_element(B, I, VB) |
+    col(Op, VA, VB, V), set_vector_element(R0, I, _, V, R1), I1 := I + 1, cols(I1, N, Op, A, B, R1, R).
+cols(N, N, _, _, _, R0, R) :- true | R = R0.
+col(add, A, B, V) :- true | vect:vector_add(A, B, V).
+col(sub, A, B, V) :- true | vect:vector_sub(A, B, V).
+% A of L rows and M columns, B of M rows and N columns: element (i,j) is
+% line i of A by column j of B
+mult(A, CA, B, CB, R) :- true | CA = A, CB = B, transpose(A, _, T), mult1(T, B, R).
+mult1(T, B, R) :- vector(T, L), vector(B, N) | multc(0, N, L, T, B, B, R).
+multc(J, N, L, T, B, R0, R) :- J < N, vector_element(B, J, V) |
+    new_vector(C0, L), multl(0, L, T, V, C0, C), set_vector_element(R0, J, _, C, R1), J1 := J + 1,
+    multc(J1, N, L, T, B, R1, R).
+multc(N, N, _, _, _, R0, R) :- true | R = R0.
+multl(I, L, T, V, C0, C) :- I < L, vector_element(T, I, A) |
+    vect:vector_scal_product(A, V, X), set_vector_element(C0, I, _, X, C1), I1 := I + 1,
+    multl(I1, L, T, V, C1, C).
+multl(L, L, _, _, C0, C) :- true | C = C0.
+transpose(M, C, T) :- true | matrix(M, C, Row, _), new_vector(T0, Row), lines(T0, M, T).
+lines(T0, M, T) :- vector(T0, N) | lines(0, N, M, T0, T).
+lines(I, N, M, T0, T) :- I < N |
+    matrix_line(M, I, L, _), set_vector_element(T0, I, _, L, T1), I1 := I + 1, lines(I1, N, M, T1, T).
+lines(N, N, _, T0, T) :- true | T = T0.
+trace(M, C, T) :- vector(M, N) | C = M, diag(0, N, M, 0, T).
+diag(I, N, M, T0, T) :- I < N, vector_element(M, I, V), vector_element(V, I, X) |
+    T1 := T0 + X, I1 := I + 1, diag(I1, N, M, T1, T).
+diag(N, N, _, T0, T) :- true | T = T0.
+
+% -- 4.4 Data conversion
+matrix_to_vector(M, V) :- vector(M, 1), vector_element(M, 0, X) | V = X.
+matrix_to_vector(M, V) :- vector(M, N), N =\= 1 | matrix_line(M, 0, V, _).
+
+version(Num, Comment) :- true |
+    Num = {1,0}, Comment = "FLIB 1.0 matrix, reconstructed from TR-529".

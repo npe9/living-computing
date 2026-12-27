@@ -1,0 +1,57 @@
+% ASTRON (TM-587) §8.1 ATMS file (6), RECONSTRUCTED-FROM-MANUAL (bodies OURS).
+% An environment is a set of assumptions (p6 (3)).  Each set is one object;
+% env1 is the empty one, so the first assumption's is env2, as Fig. 10
+% (p40) writes ENV2 for the environment of ASS1.
+
+class environment has
+
+attribute environments := [], counter := 0;
+
+:clear(C) :- C!environments := [], C!counter := 0, :of(C, [], _);
+
+% :of(C, Assumptions, ^E) -- the environment of that set (sorted by index)
+:of(C, As, E) :- melt(C!environments, Es), same(Es, As, E), !;
+:of(C, As, E) :-
+        :new(C, E),
+        C!counter := C!counter + 1,
+        E!index := C!counter,
+        :new_name(#basic, "env", C!counter, N), E!name := N,
+        :kept(#basic, As, AF), E!assumptions := AF,
+        melt(C!environments, Es0), :append(#basic, Es0, [E], Es), freeze(Es, EF),
+        C!environments := EF,
+        inherited(E);
+
+:union(C, E1, E2, E) :- E1 == E2, !, E = E1;
+:union(C, E1, E2, E) :-
+        melt(E1!assumptions, A1), melt(E2!assumptions, A2),
+        merge(A1, A2, A), :of(C, A, E);
+
+% E1 is a subset of E2
+:subset(_, E1, E2) :- melt(E1!assumptions, A1), melt(E2!assumptions, A2), sub(A1, A2), !;
+
+% :check_environment(#environment, Name) -- p36: refer to one environment
+:check_environment(C, Name) :-
+        melt(C!environments, Es), :named(#basic, Name, Es, E), :environment(#print, E);
+
+instance
+attribute name := 0, index := 0, assumptions := [], contradictory := no;
+
+:status(E, S) :- E!contradictory == no, !, S = consistent;
+:status(_, nogood);
+
+local
+same([E | _], As, E) :- melt(E!assumptions, Bs), equal_sets(As, Bs), !;
+same([_ | Es], As, E) :- same(Es, As, E);
+equal_sets([], []) :- !;
+equal_sets([A | As], [B | Bs]) :- A == B, equal_sets(As, Bs);
+merge([], L, L) :- !;
+merge(L, [], L) :- !;
+merge([A | As], [B | Bs], [A | Cs]) :- A == B, !, merge(As, Bs, Cs);
+merge([A | As], [B | Bs], [A | Cs]) :- A!index < B!index, !, merge(As, [B | Bs], Cs);
+merge(As, [B | Bs], [B | Cs]) :- merge(As, Bs, Cs);
+sub([], _) :- !;
+sub([A | As], Bs) :- :member(#basic, A, Bs), sub(As, Bs);
+% a new superset of a known nogood is itself nogood
+inherited(E) :- :covers(#nogood, E), !, E!contradictory := yes;
+inherited(_);
+end.

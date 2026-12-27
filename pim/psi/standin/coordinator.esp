@@ -173,6 +173,9 @@ attribute waiters := [];
 % Window M9, OURS: the shown choice windows (standard_choice_window.esp),
 % whose left clicks go to their choose/3, not to a selection.
 attribute choices := [];
+% SEMACS (2026-12-27), OURS: the windows that take a middle button's
+% clicks themselves, [{Window, m or mm} ...] (own_middle/3).
+attribute middles := [];
 % Window M9, OURS: the manipulator's open ATTRIBUTE sheet ([W, Sheet]; []
 % none).
 attribute sheet := [];
@@ -524,6 +527,14 @@ attribute click_readers := [];
 % INTERPOLATED (selector and body OURS): sweep_window; basis above.
 :sweep_window(Class, S) :- freeze([window_sweep, S], DialogueF), Class!dialogue := DialogueF;
 
+% :own_middle(#coordinator, W, Click) -- SEMACS (RCN-semacs, 2026-12-27;
+% selector and body OURS): the middle button's Click (m or mm) on W goes to
+% W's middle_click(W, Click, X, Y), not to the manipulator (TM-784 p32-45:
+% mouse#mm the grammar guide, mouse#m on the tree window).
+% LABEL: OURS (the clicks RECONSTRUCTED-FROM-MANUAL)
+% INTERPOLATED (selector and body OURS): basis above.
+:own_middle(Class, W, B) :- melt(Class!middles, L), freeze([{W, B} | L], F), Class!middles := F;
+
 % :draw_status(#coordinator) -- window M6 (selector and body OURS): the
 % status band (status_band.esp).
 % INTERPOLATED (selector and body OURS): draw_status; basis above and in
@@ -673,6 +684,15 @@ click(Class, m, X, Y) :- Class!menu_pane == 0, Class!dialogue == [],
         S = Class!selected, S == W,
         melt(Class!click_readers, Rs), member(W, Rs), !,
         :middle_click(W, X, Y);
+% SEMACS (2026-12-27): own_middle/3; and mouse#mm on a temporary_menu's
+% item, which answers {mouse#mm, Id} (TM-784 p32, Fig. 4-7: the guide's
+% menu tells the two clicks apart).  Before, mouse#mm did nothing
+click(Class, B, X, Y) :- middle(B), Class!menu_pane == 0, Class!dialogue == [],
+        melt(Class!middles, Middles), Middles \== [], melt(Class!windows, Windows),
+        under_mouse(Windows, X, Y, W), owned(Middles, W, B), !, :middle_click(W, B, X, Y);
+click(Class, mm, X, Y) :- Class!menu_pane \== 0, melt(Class!dialogue, [temporary_menu, M]),
+        :item_at(Class!menu_pane, X, Y, _, {item, Id}), !,
+        close_menu(Class), Class!dialogue := [], :chosen(M, {'mouse#mm', Id});
 click(Class, m, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
         manipulator(Class, Windows, X, Y);
 % kl1graph (2026-12-03, OURS): the left button's double click `mouse#ll`
@@ -687,6 +707,11 @@ click(Class, ll, X, Y) :- Class!menu_pane == 0, Class!dialogue == [], !,
 click(Class, r, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
         right(Class, Windows, X, Y);
 click(_, _, _, _);
+
+middle(m);
+middle(mm);
+owned([{W0, B0} | _], W, B) :- W0 == W, B0 == B, !;
+owned([_ | L], W, B) :- owned(L, W, B);
 
 right(Class, Ws, X, Y) :- under_mouse(Ws, X, Y, W), not_choice(Class, W), !,
         :right_click(W, X, Y);
