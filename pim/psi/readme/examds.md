@@ -68,9 +68,16 @@ the program names it.
    claimed for this mode.
 6. 終了, Yes, 終了, Yes: `kl1_main` sends its last `io(2,"start")` and closes
    the device. Without a diagnosis before it the listener then prints
-   `S =[io(1,"start",normal("exit")),io(2,"start",abnormal)]`; after one,
-   about 160 of the program's own goals are left suspended and it prints
-   nothing (OBSERVED; the held supervisor has no `io` 2, hence `abnormal`).
+   `S =[io(1,"start",normal("exit")),io(2,"start",abnormal)]`; after one it
+   prints nothing, since goals of the program are left suspended (OBSERVED;
+   the held supervisor has no `io` 2, hence `abnormal`).
+
+Each diagnosis leaves goals of `hyoka_calc` waiting for ever. When PIMOS
+collects garbage, late in the session, its listener reports them one by one
+(`*** Deadlock detected during GC.`, then `!! Exception (N msec)?`). The
+runner answers `c`, the listener's *continue* (the PIMOS manual,
+e-listener.tex, whose own example of several errors is a batch collection's),
+and only at that prompt: seven times in the tape (`continued`).
 
 ## The learning (`examds_tapes/learn.json`)
 
@@ -94,7 +101,10 @@ instructions with the compile.
   `model_main:run` reads the files as they are.
 - ReadMe.doc's own command gives its work to PEs 1 to 9. With one PE none is
   left (`check_pe_list/3`) and it computes without end (8G instructions
-  spent), so the goals here name PE 0. README_PES_HERE
+  spent), so the goals here name PE 0. On
+  four PE threads (`examds.py learn-pes LINK.pkl`) it is typed as printed and
+  answers: `init_tree([800,100,..`, the 100 kinds and 800 observations of
+  `obs_DB.dat`. ReadMe.doc prints no answer: no oracle.
 
 ## The simulator (`examds_tapes/simulator.json`)
 

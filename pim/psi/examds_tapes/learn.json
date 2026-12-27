@@ -6,5 +6,11 @@
  "written": {
   "mdl_tree3": "e8a1ad241158882fa8f0ff3dd8815800430fafc287531758e5a468cd69ea03b8",
   "mdl_tree4": "e8a1ad241158882fa8f0ff3dd8815800430fafc287531758e5a468cd69ea03b8"
+ },
+ "readme_4_pes": {
+  "pes": 4,
+  "succeeded": 23,
+  "errors": 0,
+  "answer": "[1]  Trace =[init_tree([800,100,'[' &  ']']),min_tree([ & ,[],'[' &  ']','[' &  ']']),local_cut([[],temperature,0]),local_cut([[],temperature,0]),local_cut([[],temperature,0]),local_cut(['[' &  ']',vibration,0]),local_cut([[],age,0]),local_cut(['[' &  ']',temperature,0]),local_cut(['[' &  ']',vibration,0]),local_cut(['[' &  ']',vibration,0]), ... ]"
  }
 }

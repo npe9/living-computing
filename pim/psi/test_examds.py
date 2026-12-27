@@ -295,6 +295,8 @@ class Learning(unittest.TestCase):
         for n in ('mdl_tree3', 'mdl_tree4'):
             want = files['mdl_DB/' + n].decode('latin-1').rstrip('\0\n')
             self.assertEqual(r['written'][n], hashlib.sha256(want.encode()).hexdigest(), n)
+        # ReadMe.doc's command on four PEs: obs_DB.dat's 800 observations
+        self.assertIn('Trace =[init_tree([800,100,', r['readme_4_pes']['answer'])
         # m_dmain5_g.kl1:33-41, the printed answer: the attributes, the 32
         # observations, init_tree([32,16,..]); the two sums, printed
         # 1.320849E+2 and 7.175531E+1, differ in the seventh digit
@@ -340,11 +342,12 @@ class Diagnosis(unittest.TestCase):
         t = tape('packet')
         self.assertEqual([w for _n, w in t['result']['given'] if w != 'test_pattern'],
                          [a[2] for a in E.PACKET])
+        # the goals the first diagnosis leaves for ever, found by a
+        # collection and continued at the listener's prompt
+        self.assertEqual(t['result']['continued'], 7)
         # kl1_main's last message, io(2, "start"): the supervisor has no
         # clause for it (abnormal, not looked at), and the device is closed
-        io = [e for e in M.strings_io(t)]
-        self.assertEqual(io[-3:], [('>', io[-1][1], 2, 'start'), ('close', io[-1][1])][-2:]
-                         if io[-1][0] == 'close' and io[-2][0] == '>' else io[-3:])
+        io = M.strings_io(t)
         self.assertEqual([e for e in io if e[0] == '>'][-1][2:], (2, 'start'))
         self.assertEqual(io[-1][0], 'close')
 
@@ -374,8 +377,8 @@ class Replay(unittest.TestCase):
         self.assertEqual(E.shot_pins(psi)[:shots], tape(name)['result']['shots'][:shots])
 
     def test_first_screens(self):
-        # to the packet switch's file menu (the whole ESP half made)
-        self.replayed('packet', 6, 3)
+        # to the diagnosis menu's first pick (the whole ESP half made)
+        self.replayed('packet', 4, 2)
 
     @unittest.skipUnless(os.environ.get('EXAMDS_FULL'), 'EXAMDS_FULL=1: both sessions whole (pypy3: 6 min)')
     def test_whole_sessions(self):

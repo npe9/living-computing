@@ -1,6 +1,22 @@
 #!/usr/bin/env python3
 """examds (IFS No.67, the Experimental Adaptive Model-based Diagnostic
-System, "DILEX2", ICOT 1992) on PIMOS and SIMPOS together.  OURS."""
+System, "DILEX2", ICOT 1992) on PIMOS and SIMPOS together.  OURS.
+
+    pypy3 psi/examds.py live SNAP [--session packet|simulator] [--record TAPE] [--shots PREFIX]
+        PIMOS on the native emulator from SNAP (ref/native/export_image.py's
+        directory of PROMPT.pkl): INSTALL's compile and `kl1_main:start(S).`;
+        the ESP half on the PSI, its clicks PACKET or SIMULATOR below
+    pypy3 psi/examds.py replay TAPE [--session ..] [--shots PREFIX]
+        the PSI side alone, fed PIMOS's packets from TAPE
+    python3 psi/examds.py learn SNAP [--record PIN]
+        the learning module (KL1 alone), against the archive's results
+    M5_CACHE=SLIM pypy3 psi/examds.py learn-pes LINK.pkl
+        its ReadMe.doc's command on four PE threads
+    python3 psi/examds.py install SNAP | compile
+        the KL1 half's, the ESP half's compile alone
+
+The archive (docs/nonlocal/ifs/exper-apps/pimos/examds.tar.Z) is read in
+memory only.  Page: psi/readme/examds.md; tests psi/test_examds.py."""
 import json
 import os
 import sys
@@ -923,6 +939,12 @@ def main(argv):
         for n, ok in learned(r):
             print('%s: %s' % (n, 'as the archive\'s file' if ok else 'DIFFERS'))
         return 0 if all(ok for _n, ok in learned(r)) else 1
+    if argv[1:2] == ['learn-pes']:
+        r = learn_pes(argv[2], [README_GOAL])
+        win = r.pop('window')
+        print(r)
+        print(win[win.rfind('KL1 LISTENER'):])
+        return 0 if '\n[2] ' in win else 1
     if argv[1:2] == ['compile']:
         ts, rep = compile_esp()
         print('classes %d failed %r' % (len(ts), rep['failed']))
