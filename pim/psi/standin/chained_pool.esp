@@ -26,31 +26,49 @@ instance
 
 attribute first := '$$void', last := '$$void';
 
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :add_last(P, X) :- cell(X, '$$void', C), join(P!last, C, P), P!last := C;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :add_first(P, X) :- cell(X, P!first, C), P!first := C, last_if_alone(P, C);
 % before the cell at position N, from 0 (froms.eism:326-333: the count of
 % the cells a tap has passed)
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :add_before(P, X, N) :- at_position(N, '$$void', P!first, Prev, Next), !,
         cell(X, Next, C), next_of(Prev, C, P), last_if_alone(P, C);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :add_contents(P, L) :- list_of(L), add_all(L, P);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :put_contents(P, L) :- :clear(P), :add_contents(P, L);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :get_contents(P, L) :- objects(P!first, Xs), L = Xs;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :get_first(P, X) :- C = P!first, C \== '$$void', second(C, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :get_last(P, X) :- C = P!last, C \== '$$void', second(C, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :remove_first(P, X) :- C = P!first, C \== '$$void', second(C, X), unlink('$$void', C, P);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :remove_last(P, X) :- C = P!last, C \== '$$void', second(C, X),
         before(P!first, '$$void', C, Prev), unlink(Prev, C, P);
 % the first X (fails when there is none, as list.esp's)
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :remove(P, X) :- find(P!first, '$$void', X, Prev, C), !, unlink(Prev, C, P);
 % the object at position N, from 0 (froms.eism remove_jouchou/4)
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :remove_at(P, X, N) :- at_position(N, '$$void', P!first, Prev, C), !,
         C \== '$$void', second(C, X), unlink(Prev, C, P);
 % every X (froms.eism:241: the '$$void' a tap's update/2 left)
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :remove_same(P, X) :- remove_all(P!first, '$$void', X, P);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :in(P, X) :- find(P!first, '$$void', X, _, _), !;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :empty(P) :- P!first == '$$void';
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :clear(P) :- P!first := '$$void', P!last := '$$void';
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :count(P, N) :- counted(P!first, 0, N);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :stick_tap(P, T) :- :new(#chained_tap, T), T!at := P!first;
 
 local

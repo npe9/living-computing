@@ -9,10 +9,12 @@
 class chained_sequence has
 nature chained_pool;
 
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :create(Class, P) :- :new(Class, P);
 
 instance
 
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :add(P, X) :- place(P!first, 0, X, N), :add_before(P, X, N);
 
 local

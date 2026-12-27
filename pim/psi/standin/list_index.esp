@@ -128,7 +128,9 @@ attribute first := '$$void';
 % uti.eism:36 on a uti_list_index, cyclic.eism:511 (then set_key/2); a tap
 % on the entries in chain order (list_index_tap.esp).
 % LABEL: INFERENCE (USAGE fuzclust; census row stick_index_tap/2; body OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :stick_tap(Index, Tap) :- :new(#list_index_tap, Tap), Tap!at := Index!first;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :stick_index_tap(Index, Tap) :- :stick_tap(Index, Tap);
 
 local

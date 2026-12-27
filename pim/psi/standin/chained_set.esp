@@ -7,11 +7,13 @@
 class chained_set has
 nature chained_pool;
 
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :create(Class, P) :- :new(Class, P);
 :create(Class, P, L) :- list_of(L), :new(Class, P), :add_contents(P, L);
 
 instance
 
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :add(P, X) :- :in(P, X), !;
 :add(P, X) :- :add_last(P, X);
 

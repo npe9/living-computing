@@ -116,6 +116,7 @@ attribute background := white;
 % USAGE).  FINDING: standard_io_window.esp's get_point_value/4 has the
 % other sense (1 = white, INFERENCE from the saved images); not changed.
 % LABEL: INFERENCE (the sense HELD USAGE; the body OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :get_point_value(W, X, Y, V) :- :dot_set(W, X, Y, V);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body

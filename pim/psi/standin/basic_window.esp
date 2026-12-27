@@ -687,6 +687,7 @@ attribute drawings := [];
 % when the inside's dot (X, Y) is set on the screen, else 0, read from the
 % top window's pane (window_pane.esp point_in/4, whose 1 is a dot not set).
 % LABEL: OURS
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :dot_set(W, X, Y, V) :-
         inside_origin(W, AX, AY), top_pane(W, P),
         :point_in(P, AX + X - P!left, AY + Y - P!top, V0),

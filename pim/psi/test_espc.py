@@ -2638,6 +2638,10 @@ class Standins(unittest.TestCase):
         'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',
         'simpos##as_debugger_goal_input', 'simpos##as_debugger_input_buffer_processing',
         'simpos##whiteboard',                                               # the whiteboard (2026-12-14)
+        # GRAPE's later phases (2026-12-26, psi/readme/fuzclust.md)
+        'simpos##chained_list', 'simpos##chained_pool', 'simpos##chained_sequence',
+        'simpos##chained_set', 'simpos##chained_tap', 'simpos##list_index_tap',
+        'simpos##with_cell_units',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

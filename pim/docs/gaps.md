@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (174 files with methods) | 1399 | 98 | 79 | 2 | 75 | 616 | 272 | 0 | 4 | 0 | 253 | 0 | block 1327, group 31, header 41 |
+| ESP stand-ins (174 files with methods) | 1399 | 98 | 79 | 2 | 75 | 655 | 233 | 0 | 4 | 0 | 253 | 0 | block 1367, group 31, header 1 |
 | Python models | 188 | 2 | 1 | 0 | 15 | 87 | 33 | 0 | 0 | 0 | 50 | 0 | LABELS 128, docstring 40, module 20 |
 
 60 of the 234 stand-in files define no method of their own (natures and slots only).
@@ -656,11 +656,11 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-call_counter | call_counter: 1 of 39 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 37, HELD 1, RECONSTRUCTED-FROM-MANUAL 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/call_counter.esp` |
 | SI-cascade | cascade: 10 of 10 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 10 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/cascade.esp` |
 | SI-cascade_index | cascade_index: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/cascade_index.esp` |
-| SI-chained_list | chained_list: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_list.esp` |
-| SI-chained_pool | chained_pool: 18 of 18 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 18 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_pool.esp` |
-| SI-chained_sequence | chained_sequence: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_sequence.esp` |
-| SI-chained_set | chained_set: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_set.esp` |
-| SI-chained_tap | chained_tap: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_tap.esp` |
+| SI-chained_list | chained_list: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_list.esp` |
+| SI-chained_pool | chained_pool: 18 of 18 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 18 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_pool.esp` |
+| SI-chained_sequence | chained_sequence: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_sequence.esp` |
+| SI-chained_set | chained_set: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_set.esp` |
+| SI-chained_tap | chained_tap: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/chained_tap.esp` |
 | SI-choice_window | choice_window: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/choice_window.esp` |
 | SI-choice_window_with_no_execute | choice_window_with_no_execute: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/choice_window_with_no_execute.esp` |
 | SI-common_network | common_network: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/common_network.esp` |
@@ -705,7 +705,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-list | list: 17 of 17 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 16, READ 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list.esp` |
 | SI-list_bucket | list_bucket: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list_bucket.esp` |
 | SI-list_index | list_index: 16 of 16 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 13, INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list_index.esp` |
-| SI-list_index_tap | list_index_tap: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 7 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list_index_tap.esp` |
+| SI-list_index_tap | list_index_tap: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 7 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list_index_tap.esp` |
 | SI-list_stack | list_stack: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list_stack.esp` |
 | SI-list_tap | list_tap: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/list_tap.esp` |
 | SI-local_binary_file | local_binary_file: 1 of 4 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 3, INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/local_binary_file.esp` |
@@ -786,7 +786,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-window_subsystem | window_subsystem: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_subsystem.esp` |
 | SI-with_bell | with_bell: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_bell.esp` |
 | SI-with_border | with_border: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_border.esp` |
-| SI-with_cell_units | with_cell_units: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_cell_units.esp` |
+| SI-with_cell_units | with_cell_units: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_cell_units.esp` |
 | SI-with_icon | with_icon: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_icon.esp` |
 | SI-with_label | with_label: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_label.esp` |
 | SI-with_lock | with_lock: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_lock.esp` |

@@ -64,6 +64,7 @@ class mathematical_functions has
 % LABEL: INFERENCE (the names and the call sites; the numerics OURS)
 :ln(_Class, X, R) :- float(X, F), F > 0.0, ln_of(F, 0.0, R);
 % (above) LABEL: INFERENCE (the name and the call site; the numerics OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :exp(_Class, X, R) :- float(X, F), exp_of(F, R);
 
 local

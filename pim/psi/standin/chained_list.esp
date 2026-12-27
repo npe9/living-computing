@@ -7,6 +7,7 @@
 class chained_list has
 nature chained_pool;
 
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :create(Class, P) :- :new(Class, P);
 % froms.eism's own create/3 takes an atom third: no list, so this one,
 % inherited, fails on it
@@ -14,6 +15,7 @@ nature chained_pool;
 
 instance
 
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :add(P, X) :- :add_last(P, X);
 
 local

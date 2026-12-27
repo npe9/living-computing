@@ -14,14 +14,21 @@ instance
 
 attribute at := '$$void', keyed := no, key := 0;
 
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :set_key(T, Key) :- T!key := Key, T!keyed := yes;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :get(T, X) :- here(T, E), second(E, X0), first(E, Next), T!at := Next, X = X0;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :get_with_key(T, X, Key) :- here(T, E), second(E, X0), vector_element(E, 2, K),
         first(E, Next), T!at := Next, X = X0, Key = K;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :see(T, X) :- here(T, E), second(E, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :see_key(T, Key) :- T!keyed == yes, !, Key = T!key;
 :see_key(T, Key) :- here(T, E), vector_element(E, 2, Key);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :proceed(T) :- here(T, E), first(E, Next), T!at := Next;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :at_end(T) :- here(T, _), !, fail;
 :at_end(_);
 

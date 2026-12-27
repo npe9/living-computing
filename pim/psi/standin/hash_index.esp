@@ -92,6 +92,7 @@ attribute size := 0,
 % LABEL: INTERPOLATED (selector USAGE fuzclust; replace as list_index's; body OURS)
 % one_a_key (OURS): yes in monogyny_hash_index, which has its own.
 attribute one_a_key := no;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
 :put_contents_with_key(Hash, List) :-
         Hash!one_a_key == no, :clear(Hash), put_pairs(List, Hash);
 

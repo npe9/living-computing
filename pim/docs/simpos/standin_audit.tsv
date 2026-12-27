@@ -25,34 +25,34 @@ psi/standin/as_graphics.esp	85	as_graphics:draw_line/5	INFERENCE	block	yes
 psi/standin/as_graphics.esp	86	as_graphics:draw_line/6	INFERENCE	group	-
 psi/standin/as_graphics.esp	88	as_graphics:draw_line/7	INFERENCE	group	-
 psi/standin/as_graphics.esp	89	as_graphics:draw_line/8	INFERENCE	group	-
-psi/standin/as_graphics.esp	119	as_graphics:get_point_value/4	INFERENCE	block	yes
-psi/standin/as_graphics.esp	131	as_graphics:draw_rectangle/5	INFERENCE	block	yes
-psi/standin/as_graphics.esp	132	as_graphics:draw_rectangle/7	INFERENCE	group	-
-psi/standin/as_graphics.esp	133	as_graphics:draw_rectangle/8	INFERENCE	group	-
-psi/standin/as_graphics.esp	153	as_graphics:draw_filled_rectangle/6	INFERENCE	block	yes
-psi/standin/as_graphics.esp	156	as_graphics:draw_filled_rectangle/8	INFERENCE	group	-
-psi/standin/as_graphics.esp	166	as_graphics:draw_circle/7	INFERENCE	block	-
-psi/standin/as_graphics.esp	179	as_graphics:draw_ellipse/8	INFERENCE	block	-
-psi/standin/as_graphics.esp	189	as_graphics:draw_arc/9	INFERENCE	block	-
-psi/standin/as_graphics.esp	197	as_graphics:draw_filled_circle/5	INFERENCE	block	-
-psi/standin/as_graphics.esp	200	as_graphics:draw_filled_circle/7	INFERENCE	group	-
-psi/standin/as_graphics.esp	207	as_graphics:draw_filled_fan/9	INFERENCE	block	-
-psi/standin/as_graphics.esp	218	as_graphics:draw_polygon/5	INFERENCE	block	-
-psi/standin/as_graphics.esp	231	as_graphics:draw_graph/5	INFERENCE	block	-
-psi/standin/as_graphics.esp	242	as_graphics:paint/5	INFERENCE	block	-
-psi/standin/as_graphics.esp	255	as_graphics:draw_font/6	INFERENCE	block	yes
-psi/standin/as_graphics.esp	268	as_graphics:draw_string/6	INFERENCE	block	-
-psi/standin/as_graphics.esp	280	as_graphics:draw_string/4	INFERENCE	block	-
-psi/standin/as_graphics.esp	281	as_graphics:draw_string/5	INFERENCE	group	-
-psi/standin/as_graphics.esp	292	as_graphics:transfer/8	INFERENCE	block	-
-psi/standin/as_graphics.esp	300	as_graphics:drawings_again/1	OURS	block	-
-psi/standin/as_graphics.esp	323	as_graphics:clear/1	INFERENCE	block	-
-psi/standin/as_graphics.esp	331	as_graphics:draw_filled_ellipse/8	INFERENCE	block	yes
-psi/standin/as_graphics.esp	347	as_graphics:copy/9	INFERENCE	block	-
-psi/standin/as_graphics.esp	370	as_graphics:draw_filled_polygon/5	INFERENCE	block	-
-psi/standin/as_graphics.esp	382	as_graphics:execute_graphics_command/2	INFERENCE	block	-
-psi/standin/as_graphics.esp	406	as_graphics:save_full_color_image/6	INFERENCE	block	-
-psi/standin/as_graphics.esp	418	as_graphics:restore_full_color_image/6	INTERPOLATED	block	-
+psi/standin/as_graphics.esp	120	as_graphics:get_point_value/4	INFERENCE	block	yes
+psi/standin/as_graphics.esp	132	as_graphics:draw_rectangle/5	INFERENCE	block	yes
+psi/standin/as_graphics.esp	133	as_graphics:draw_rectangle/7	INFERENCE	group	-
+psi/standin/as_graphics.esp	134	as_graphics:draw_rectangle/8	INFERENCE	group	-
+psi/standin/as_graphics.esp	154	as_graphics:draw_filled_rectangle/6	INFERENCE	block	yes
+psi/standin/as_graphics.esp	157	as_graphics:draw_filled_rectangle/8	INFERENCE	group	-
+psi/standin/as_graphics.esp	167	as_graphics:draw_circle/7	INFERENCE	block	-
+psi/standin/as_graphics.esp	180	as_graphics:draw_ellipse/8	INFERENCE	block	-
+psi/standin/as_graphics.esp	190	as_graphics:draw_arc/9	INFERENCE	block	-
+psi/standin/as_graphics.esp	198	as_graphics:draw_filled_circle/5	INFERENCE	block	-
+psi/standin/as_graphics.esp	201	as_graphics:draw_filled_circle/7	INFERENCE	group	-
+psi/standin/as_graphics.esp	208	as_graphics:draw_filled_fan/9	INFERENCE	block	-
+psi/standin/as_graphics.esp	219	as_graphics:draw_polygon/5	INFERENCE	block	-
+psi/standin/as_graphics.esp	232	as_graphics:draw_graph/5	INFERENCE	block	-
+psi/standin/as_graphics.esp	243	as_graphics:paint/5	INFERENCE	block	-
+psi/standin/as_graphics.esp	256	as_graphics:draw_font/6	INFERENCE	block	yes
+psi/standin/as_graphics.esp	269	as_graphics:draw_string/6	INFERENCE	block	-
+psi/standin/as_graphics.esp	281	as_graphics:draw_string/4	INFERENCE	block	-
+psi/standin/as_graphics.esp	282	as_graphics:draw_string/5	INFERENCE	group	-
+psi/standin/as_graphics.esp	293	as_graphics:transfer/8	INFERENCE	block	-
+psi/standin/as_graphics.esp	301	as_graphics:drawings_again/1	OURS	block	-
+psi/standin/as_graphics.esp	324	as_graphics:clear/1	INFERENCE	block	-
+psi/standin/as_graphics.esp	332	as_graphics:draw_filled_ellipse/8	INFERENCE	block	yes
+psi/standin/as_graphics.esp	348	as_graphics:copy/9	INFERENCE	block	-
+psi/standin/as_graphics.esp	371	as_graphics:draw_filled_polygon/5	INFERENCE	block	-
+psi/standin/as_graphics.esp	383	as_graphics:execute_graphics_command/2	INFERENCE	block	-
+psi/standin/as_graphics.esp	407	as_graphics:save_full_color_image/6	INFERENCE	block	-
+psi/standin/as_graphics.esp	419	as_graphics:restore_full_color_image/6	INTERPOLATED	block	-
 psi/standin/as_input.esp	33	as_input:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/as_input.esp	40	as_input:clear_buffer/1	INFERENCE	block	-
 psi/standin/as_input_buffer.esp	25	as_input_buffer:read/2	INTERPOLATED	block	yes
@@ -97,11 +97,11 @@ psi/standin/as_output.esp	65	as_output:write_line/3	INFERENCE	block	-
 psi/standin/as_output.esp	70	as_output:write_line/4	INFERENCE	block	-
 psi/standin/as_output.esp	75	as_output:write_lines/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/as_output.esp	81	as_output:move_cursor/3	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/as_output.esp	92	as_output:put_line/2	INFERENCE	block	-
-psi/standin/as_output.esp	100	as_output:get_cursor_position/3	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/as_output.esp	105	as_output:clear_line/1	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/as_output.esp	114	as_output:clear/1	INFERENCE	block	-
-psi/standin/as_output.esp	119	as_output:draw_text/1	OURS	block	-
+psi/standin/as_output.esp	93	as_output:put_line/2	INFERENCE	block	-
+psi/standin/as_output.esp	101	as_output:get_cursor_position/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/as_output.esp	106	as_output:clear_line/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/as_output.esp	115	as_output:clear/1	INFERENCE	block	-
+psi/standin/as_output.esp	120	as_output:draw_text/1	OURS	block	-
 psi/standin/as_program.esp	31	as_program:class create/2	PRINTED	block	yes
 psi/standin/as_program.esp	37	as_program:goal/1	PRINTED	block	yes
 psi/standin/as_program.esp	42	as_program:assign/1	PRINTED	block	yes
@@ -192,8 +192,8 @@ psi/standin/basic_window.esp	662	basic_window:drawn/1	OURS	block	-
 psi/standin/basic_window.esp	670	basic_window:redraw/1	OURS	block	-
 psi/standin/basic_window.esp	677	basic_window:outer_rectangle/5	OURS	block	-
 psi/standin/basic_window.esp	683	basic_window:inside_rectangle/5	OURS	block	-
-psi/standin/basic_window.esp	690	basic_window:dot_set/4	OURS	block	-
-psi/standin/basic_window.esp	705	basic_window:clip_inside/5	INFERENCE	block	yes
+psi/standin/basic_window.esp	691	basic_window:dot_set/4	OURS	block	-
+psi/standin/basic_window.esp	706	basic_window:clip_inside/5	INFERENCE	block	yes
 psi/standin/binary_file.esp	54	binary_file:class make/3	INTERPOLATED	block	yes
 psi/standin/binary_file.esp	77	binary_file:read/4	PRINTED	block	yes
 psi/standin/binary_file.esp	81	binary_file:add/4	PRINTED	block	yes
@@ -314,37 +314,37 @@ psi/standin/cascade_index.esp	38	cascade_index:add_at/3	INTERPOLATED	block	-
 psi/standin/cascade_index.esp	45	cascade_index:get_at/3	INTERPOLATED	block	-
 psi/standin/cascade_index.esp	50	cascade_index:remove_at/3	INTERPOLATED	block	-
 psi/standin/cascade_index.esp	55	cascade_index:remove/3	INTERPOLATED	block	-
-psi/standin/chained_list.esp	10	chained_list:class create/2	INFERENCE	header	-
-psi/standin/chained_list.esp	13	chained_list:class create/3	INFERENCE	header	-
-psi/standin/chained_list.esp	17	chained_list:add/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	29	chained_pool:add_last/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	30	chained_pool:add_first/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	33	chained_pool:add_before/3	INFERENCE	header	-
-psi/standin/chained_pool.esp	35	chained_pool:add_contents/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	36	chained_pool:put_contents/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	37	chained_pool:get_contents/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	38	chained_pool:get_first/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	39	chained_pool:get_last/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	40	chained_pool:remove_first/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	41	chained_pool:remove_last/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	44	chained_pool:remove/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	46	chained_pool:remove_at/3	INFERENCE	header	-
-psi/standin/chained_pool.esp	49	chained_pool:remove_same/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	50	chained_pool:in/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	51	chained_pool:empty/1	INFERENCE	header	-
-psi/standin/chained_pool.esp	52	chained_pool:clear/1	INFERENCE	header	-
-psi/standin/chained_pool.esp	53	chained_pool:count/2	INFERENCE	header	-
-psi/standin/chained_pool.esp	54	chained_pool:stick_tap/2	INFERENCE	header	-
-psi/standin/chained_sequence.esp	12	chained_sequence:class create/2	INFERENCE	header	-
-psi/standin/chained_sequence.esp	16	chained_sequence:add/2	INFERENCE	header	-
-psi/standin/chained_set.esp	10	chained_set:class create/2	INFERENCE	header	-
-psi/standin/chained_set.esp	11	chained_set:class create/3	INFERENCE	group	-
-psi/standin/chained_set.esp	15	chained_set:add/2	INFERENCE	header	-
-psi/standin/chained_tap.esp	16	chained_tap:get/2	INFERENCE	header	-
-psi/standin/chained_tap.esp	17	chained_tap:see/2	INFERENCE	header	-
-psi/standin/chained_tap.esp	18	chained_tap:proceed/1	INFERENCE	header	-
-psi/standin/chained_tap.esp	19	chained_tap:update/2	INFERENCE	header	-
-psi/standin/chained_tap.esp	20	chained_tap:at_end/1	INFERENCE	header	-
+psi/standin/chained_list.esp	11	chained_list:class create/2	INTERPOLATED	block	-
+psi/standin/chained_list.esp	14	chained_list:class create/3	INFERENCE	header	-
+psi/standin/chained_list.esp	19	chained_list:add/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	30	chained_pool:add_last/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	32	chained_pool:add_first/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	36	chained_pool:add_before/3	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	39	chained_pool:add_contents/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	41	chained_pool:put_contents/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	43	chained_pool:get_contents/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	45	chained_pool:get_first/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	47	chained_pool:get_last/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	49	chained_pool:remove_first/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	51	chained_pool:remove_last/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	55	chained_pool:remove/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	58	chained_pool:remove_at/3	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	62	chained_pool:remove_same/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	64	chained_pool:in/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	66	chained_pool:empty/1	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	68	chained_pool:clear/1	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	70	chained_pool:count/2	INTERPOLATED	block	-
+psi/standin/chained_pool.esp	72	chained_pool:stick_tap/2	INTERPOLATED	block	-
+psi/standin/chained_sequence.esp	13	chained_sequence:class create/2	INTERPOLATED	block	-
+psi/standin/chained_sequence.esp	18	chained_sequence:add/2	INTERPOLATED	block	-
+psi/standin/chained_set.esp	11	chained_set:class create/2	INTERPOLATED	block	-
+psi/standin/chained_set.esp	12	chained_set:class create/3	INTERPOLATED	group	-
+psi/standin/chained_set.esp	17	chained_set:add/2	INTERPOLATED	block	-
+psi/standin/chained_tap.esp	17	chained_tap:get/2	INTERPOLATED	block	-
+psi/standin/chained_tap.esp	19	chained_tap:see/2	INTERPOLATED	block	-
+psi/standin/chained_tap.esp	21	chained_tap:proceed/1	INTERPOLATED	block	-
+psi/standin/chained_tap.esp	23	chained_tap:update/2	INTERPOLATED	block	-
+psi/standin/chained_tap.esp	25	chained_tap:at_end/1	INTERPOLATED	block	-
 psi/standin/channel.esp	37	channel:send/3	PRINTED	block	yes
 psi/standin/channel.esp	42	channel:receive/3	PRINTED	block	yes
 psi/standin/choice_window.esp	29	choice_window:class create/3	INFERENCE	block	-
@@ -544,7 +544,7 @@ psi/standin/hash_index.esp	71	hash_index:get_contents/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	75	hash_index:get_contents_with_key/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	78	hash_index:get_keys/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	86	hash_index:count/2	INTERPOLATED	block	-
-psi/standin/hash_index.esp	95	hash_index:put_contents_with_key/2	INTERPOLATED	header	-
+psi/standin/hash_index.esp	96	hash_index:put_contents_with_key/2	INTERPOLATED	block	-
 psi/standin/inferior_io_form.esp	74	inferior_io_form:put_line/2	INFERENCE	block	-
 psi/standin/inferior_io_form.esp	90	inferior_io_form:put_codes/2	INFERENCE	block	yes
 psi/standin/inferior_io_form.esp	101	inferior_io_form:cell_at/5	OURS	block	-
@@ -614,15 +614,15 @@ psi/standin/list_index.esp	104	list_index:count/2	INTERPOLATED	block	-
 psi/standin/list_index.esp	110	list_index:get_contents_at/3	INTERPOLATED	block	-
 psi/standin/list_index.esp	114	list_index:put_contents_with_key/2	INTERPOLATED	block	-
 psi/standin/list_index.esp	124	list_index:put_contents/2	INFERENCE	block	-
-psi/standin/list_index.esp	131	list_index:stick_tap/2	INFERENCE	block	-
-psi/standin/list_index.esp	132	list_index:stick_index_tap/2	INTERPOLATED	header	-
-psi/standin/list_index_tap.esp	17	list_index_tap:set_key/2	INFERENCE	header	-
-psi/standin/list_index_tap.esp	18	list_index_tap:get/2	INFERENCE	header	-
-psi/standin/list_index_tap.esp	19	list_index_tap:get_with_key/3	INFERENCE	header	-
-psi/standin/list_index_tap.esp	21	list_index_tap:see/2	INFERENCE	header	-
-psi/standin/list_index_tap.esp	22	list_index_tap:see_key/2	INFERENCE	header	-
-psi/standin/list_index_tap.esp	24	list_index_tap:proceed/1	INFERENCE	header	-
-psi/standin/list_index_tap.esp	25	list_index_tap:at_end/1	INFERENCE	header	-
+psi/standin/list_index.esp	132	list_index:stick_tap/2	INFERENCE	block	-
+psi/standin/list_index.esp	134	list_index:stick_index_tap/2	INTERPOLATED	block	-
+psi/standin/list_index_tap.esp	18	list_index_tap:set_key/2	INTERPOLATED	block	-
+psi/standin/list_index_tap.esp	20	list_index_tap:get/2	INTERPOLATED	block	-
+psi/standin/list_index_tap.esp	22	list_index_tap:get_with_key/3	INTERPOLATED	block	-
+psi/standin/list_index_tap.esp	25	list_index_tap:see/2	INTERPOLATED	block	-
+psi/standin/list_index_tap.esp	27	list_index_tap:see_key/2	INTERPOLATED	block	-
+psi/standin/list_index_tap.esp	30	list_index_tap:proceed/1	INTERPOLATED	block	-
+psi/standin/list_index_tap.esp	32	list_index_tap:at_end/1	INTERPOLATED	block	-
 psi/standin/list_stack.esp	19	list_stack:class create/2	INTERPOLATED	block	-
 psi/standin/list_stack.esp	32	list_stack:push/2	INTERPOLATED	block	-
 psi/standin/list_stack.esp	35	list_stack:pop/2	INTERPOLATED	block	-
@@ -656,7 +656,7 @@ psi/standin/mathematical_functions.esp	51	mathematical_functions:class sin/3	INF
 psi/standin/mathematical_functions.esp	54	mathematical_functions:class cos/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	57	mathematical_functions:class atan/4	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	65	mathematical_functions:class ln/3	INFERENCE	block	-
-psi/standin/mathematical_functions.esp	67	mathematical_functions:class exp/3	INFERENCE	block	-
+psi/standin/mathematical_functions.esp	68	mathematical_functions:class exp/3	INFERENCE	block	-
 psi/standin/menu_pane.esp	57	menu_pane:class create/6	OURS	block	-
 psi/standin/menu_pane.esp	65	menu_pane:class create/7	OURS	block	-
 psi/standin/menu_pane.esp	74	menu_pane:class create/9	OURS	block	yes
@@ -946,8 +946,8 @@ psi/standin/set.esp	41	set:clear/1	INTERPOLATED	block	-
 psi/standin/set.esp	44	set:get_contents/2	INTERPOLATED	block	-
 psi/standin/set.esp	51	set:put_contents/2	INTERPOLATED	block	-
 psi/standin/set.esp	57	set:in/2	INTERPOLATED	block	-
-psi/standin/set.esp	63	set:add_contents/2	INFERENCE	block	-
-psi/standin/set.esp	65	set:remove/2	INFERENCE	block	-
+psi/standin/set.esp	64	set:add_contents/2	INFERENCE	block	-
+psi/standin/set.esp	67	set:remove/2	INFERENCE	block	-
 psi/standin/shell.esp	60	shell:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/shell.esp	77	shell:top_level/1	OURS	block	-
 psi/standin/shell.esp	85	shell:error_in/3	INFERENCE	block	yes
@@ -1377,8 +1377,8 @@ psi/standin/window_subsystem.esp	21	window_subsystem:class add_icon/4	INFERENCE	
 psi/standin/with_bell.esp	21	with_bell:beep/1	INTERPOLATED	block	-
 psi/standin/with_border.esp	29	with_border:set_border_flag/2	INFERENCE	block	-
 psi/standin/with_border.esp	33	with_border:get_border_width/2	INFERENCE	block	yes
-psi/standin/with_cell_units.esp	27	with_cell_units:get_inside_size/3	INFERENCE	header	-
-psi/standin/with_cell_units.esp	31	with_cell_units:get_inside_units/3	INFERENCE	header	-
+psi/standin/with_cell_units.esp	28	with_cell_units:get_inside_size/3	INTERPOLATED	block	-
+psi/standin/with_cell_units.esp	33	with_cell_units:get_inside_units/3	INTERPOLATED	block	-
 psi/standin/with_icon.esp	35	with_icon:close/1	INFERENCE	block	-
 psi/standin/with_icon.esp	41	with_icon:set_icon/2	INFERENCE	block	-
 psi/standin/with_label.esp	37	with_label:set_title/2	RECONSTRUCTED-FROM-MANUAL	block	yes

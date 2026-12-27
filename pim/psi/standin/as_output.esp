@@ -89,6 +89,7 @@ attribute text_replaces := no;
 % back also fits MENDELS's titles put again and again on one row, which
 % inferior_io_form.esp's own put_line/2 reads as a wrap).
 % LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
 :put_line(W, S) :- C = W!col, R = W!row,
         :write_line(W, S), W!col := C, W!row := R, W!line_start := C;
 
