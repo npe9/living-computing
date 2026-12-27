@@ -1,0 +1,75 @@
+% host_pdss.kl1: what the POOL system takes from its host, for PDSS.  OURS.
+%
+% window(W,Title), open_in(S,File,Status), open_out(S,File,Status) take
+%   putb(String) putq(Term) nl flush getl(Line) / get(Term,Status) / putb putq nl
+% apply(Module,Predicate,Args)   a goal; call(M,P,Args,End): the same
+%   watched, End = ok, or failed when it failed (it is then stopped)
+% exists(M,P,Arity,YesNo);  esp(Stream): the calls of esp_link
+
+:- module pool_host.
+:- public window/2, open_in/3, open_out/3, apply/3, call/4, exists/4, esp/1.
+
+window(W,Title) :- true | window:create(D,Title), D=[show|D1], out(W,D1).
+
+out([],D) :- true | D=[].
+out([putb(S)|W],D) :- true | D=[putb(S)|D1], out(W,D1).
+out([putq(T)|W],D) :- true | D=[puttq(T,100000,100000)|D1], out(W,D1).
+out([nl|W],D) :- true | D=[nl|D1], out(W,D1).
+out([flush|W],D) :- true | D=[flush(_)|D1], out(W,D1).
+out([getl(L)|W],D) :- true | D=[getl(L)|D1], out(W,D1).
+
+open_in(S,File,Status) :- true | file:create(D,File,r,St), open_in1(St,S,D,Status).
+
+open_in1(success,S,D,Status) :- true | Status=success, in(S,D).
+otherwise.
+open_in1(_,_,D,Status) :- true | D=[], Status=fail.
+
+in([],D) :- true | D=[].
+in([get(T,St)|S],D) :- true | D=[getft(T,_,St)|D1], in(S,D1).
+
+open_out(S,File,Status) :- true | file:create(D,File,w,St), open_out1(St,S,D,Status).
+
+open_out1(success,S,D,Status) :- true | Status=success, out(S,D).
+otherwise.
+open_out1(_,_,D,Status) :- true | D=[], Status=fail.
+
+apply(M,P,Args) :- vector(Args,N) | apply({M,P,N},Args).
+
+exists(M,P,N,YN) :- true | predicate_to_code(M,P,N,Code), exists1(Code,YN).
+
+exists1([],YN) :- true | YN=no.
+otherwise.
+exists1(Code,YN) :- wait(Code) | YN=yes.
+
+% The mask has every bit but 16-18, Micro PIMOS's own requests (src/macro/
+% pdss shoen_tag): a method may open a window or a file.
+call(M,P,Args,End) :- vector(Args,N) |
+    'Sho-en':execute({M,P,N},Args,0,4096,-458753,C,R),
+    C=[start,add_resource(100000000)|C1], watch(R,C1,End).
+
+watch([terminated|R],C,End) :- true | End=ok, C=[], drain(R).
+watch([exception(_,_,NC,_)|R],C,End) :- true | NC=[], stop(R,C,End).
+watch([deadlock(_,_)|R],C,End) :- true | stop(R,C,End).
+watch([resource_low|R],C,End) :- true |
+    C=[add_resource(100000000),allow_resource_report|C1], watch(R,C1,End).
+otherwise.
+watch([_|R],C,End) :- true | watch(R,C,End).
+
+stop(R,C,End) :- true | C=[abort], stopped(R,End).
+
+stopped([terminated|R],End) :- true | End=failed, drain(R).
+stopped([],End) :- true | End=failed.
+otherwise.
+stopped([_|R],End) :- true | stopped(R,End).
+
+drain([]) :- true | true.
+drain([_|R]) :- true | drain(R).
+
+% There is no SIMPOS beside PDSS: every call into ESP answers fail.
+esp([]) :- true | true.
+esp([G|S]) :- true | esp1(G), esp(S).
+
+esp1(esp_class_call(_,_,_,F)) :- true | F=fail.
+esp1(esp_call(_,_,_,F)) :- true | F=fail.
+esp1(esp_class_waitcall(_,_,_,_,F)) :- true | F=fail.
+esp1(esp_waitcall(_,_,_,_,F)) :- true | F=fail.

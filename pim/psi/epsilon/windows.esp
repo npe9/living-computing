@@ -1,0 +1,163 @@
+% EPSILON/One (RCN-epsilon), RECONSTRUCTED-FROM-MANUAL: its windows.  Compiled
+% by psi/espc.py into the package `epsilon` (psi/epsilon.py).  NOT ICOT's code:
+% the program is lost.  The design note, with every label, is
+% psi/readme/epsilon.md.
+%
+% SOURCE: TM-746, "EPSILON/One 操作マニュアル" (docs/nonlocal/lit/trtm/
+% tm0746.pdf); page numbers are its printed ones.
+% RM: the windows and their titles (p. 4), the arrows and `end` under the tree
+% window (p. 8).  The class names and natures, the places in dots and the
+% drawing are OURS.
+
+% the one window over all (p. 4: "EPSILON/One (Version 1.0)")
+class epsilon_top has
+nature as_superior, as_input_buffer, labeled_sash, inferior_window;
+instance
+:next_input(W, Source, Data, X, Y) :- :get(W!buffer, {Source, Data, _, X, Y});
+end.
+
+% a pane of things to click: the selection window, the tree window, the menus
+% at the right.  A spot is {Id, X, Y, Width, Height}, in dots from the inside's
+% corner; {.., Text} what is written there (Text and the slots ox, oy, the
+% inside's corner on the screen, are for the driver, psi/epsilon.py: OURS).
+class epsilon_pane has
+nature with_superior_input_buffer, labeled_sash, as_output, as_graphics,
+       as_mouse_input, inferior_window;
+instance
+attribute pane_id := 0, spots := [], ox := 0, oy := 0;
+:pane_id(W, N) :- N = W!pane_id;
+:set_pane_id(W, N) :- W!pane_id := N;
+:wipe(W) :- W!spots := [], :inside_rectangle(W, X, Y, _, _), W!ox := X, W!oy := Y, :clear(W);
+:right_click(W, X, Y) :- !, :delivered(W, 'mouse#r', 'mouse#r', X, Y);
+% :item(W, Id, X, Y, String, Style, Font) -- one line of 20 dots.  Style:
+% plain; black (white on black); box (a frame); node (a frame, no gap)
+:item(W, Id, X, Y, S, Style, Font) :-
+        string(S, N, _), Wd = N * 16 + 8,
+        :words(W, X + 4, Y, S, Font),
+        styled(W, Style, X, Y, Wd),
+        :spot(W, Id, X, Y, Wd, 20, S);
+:words(W, X, Y, S, Font) :- :draw_string(W, X, Y, S, Font, exclusive_or);
+:spot(W, Id, X, Y, Wd, Ht, S) :-
+        melt(W!spots, Ss), freeze([{Id, X, Y, Wd, Ht, S} | Ss], F), W!spots := F;
+% :vertical(W, X, Y, String, Font) -- a word written downwards (p. 46)
+:vertical(W, X, Y, S, Font) :- string(S, N, _), down(W, X, Y, S, 0, N, Font);
+% :spot_at(W, X, Y, ^Id) -- fails where nothing is
+:spot_at(W, X, Y, Id) :- melt(W!spots, Ss), hit(Ss, X, Y, Id);
+local
+down(_, _, _, _, N, N, _) :- !;
+down(W, X, Y, S, I, N, F) :- substring(S, I, 1, C), :words(W, X, Y, C, F), down(W, X, Y + 18, S, I + 1, N, F);
+styled(_, plain, _, _, _) :- !;
+styled(W, black, X, Y, Wd) :- !, :draw_filled_rectangle(W, X, Y, Wd, 20, exclusive_or);
+styled(W, box, X, Y, Wd) :- !, :draw_rectangle(W, X, Y, Wd, 20, 1, solid, exclusive_or);
+styled(_, _, _, _, _);
+hit([{Id, X0, Y0, Wd, Ht, _} | _], X, Y, Id) :-
+        X >= X0, Y >= Y0, X < X0 + Wd, Y < Y0 + Ht, !;
+hit([_ | Ss], X, Y, Id) :- hit(Ss, X, Y, Id);
+end.
+
+% the input/output window (p. 4 入出力ウインドウ): lines, the last at the
+% bottom, and lines typed
+class epsilon_io has
+nature as_standard_io_window, inferior_io_form;
+instance
+attribute said := [];
+:putl(W, S) :- kept(W, S), written(W, S), :put_codes(W, [10]);
+:puts(W, S) :- kept(W, S), written(W, S);
+:getl(W, L) :- typed(W, [], Cs), string_of(Cs, L), kept(W, L);
+local
+% what was put and typed, the last first (for the tests: OURS)
+kept(W, S) :- melt(W!said, H), freeze([S | H], F), W!said := F;
+written(W, S) :- string(S, N, _), codes(S, 0, N, Cs), :put_codes(W, Cs);
+codes(_, I, N, []) :- I >= N, !;
+codes(S, I, N, [C | Cs]) :- string_element(S, I, C), codes(S, I + 1, N, Cs);
+typed(W, Acc, Cs) :- :read(W, C), typed(W, C, Acc, Cs);
+typed(W, 13, Acc, Cs) :- !, reversed(Acc, [], Cs), :put_codes(W, [10]);
+typed(W, C, [_ | Acc], Cs) :- rubout(C), !,
+        W!col := W!col - 1, :put_codes(W, [8481]), W!col := W!col - 1,
+        typed(W, Acc, Cs);
+typed(W, C, [], Cs) :- rubout(C), !, typed(W, [], Cs);
+typed(W, C, Acc, Cs) :- integer(C), !, :put_codes(W, [C]), typed(W, [C | Acc], Cs);
+typed(W, _, Acc, Cs) :- typed(W, Acc, Cs);
+rubout(8);
+rubout(127);
+reversed([], R, R);
+reversed([X | L], R0, R) :- reversed(L, [X | R0], R);
+string_of(Cs, S) :- count(Cs, 0, N), new_string(S, N, 16), fill(Cs, S, 0);
+count([], N, N);
+count([_ | R], N0, N) :- count(R, N0 + 1, N);
+fill([], _, _);
+fill([C | R], S, I) :- set_string_element(S, I, C), fill(R, S, I + 1);
+end.
+
+% strings put together: the library's append/3 takes its width from the first
+% string (OURS)
+class epsilon_letters has
+:joined(Class, Ss, S) :- total(Ss, 0, N), new_string(S, N, 16), put_all(Ss, S, 0);
+local
+total([], N, N);
+total([S | Ss], N0, N) :- string(S, K, _), total(Ss, N0 + K, N);
+put_all([], _, _);
+put_all([S | Ss], T, P) :- string(S, K, _), put_one(S, T, 0, K, P, P1), put_all(Ss, T, P1);
+put_one(_, _, K, K, P, P) :- !;
+put_one(S, T, I, K, P0, P) :- string_element(S, I, C), set_string_element(T, P0, C),
+        put_one(S, T, I + 1, K, P0 + 1, P);
+end.
+
+% A term as text and back, for the files: vectors, lists, atoms in quotes,
+% whole numbers and reals (six figures after the point).  Kanji pass as they
+% are, 16 bits each.  OURS (the manual does not give the files' form).
+class epsilon_text has
+:term_text(Class, T, S) :- term(T, Ss, []), :joined(#epsilon_letters, Ss, S);
+:text_term(Class, S, T) :- string(S, N, _), codes(S, 0, N, Cs), read(Cs, T, _), !;
+local
+term([], ["[]" | R], R) :- !;
+term(T, ["[" | Ss], R) :- list(T), !, T = [X | L], term(X, Ss, R1), rest(L, R1, R);
+term(T, [S | R], R) :- integer(T), !, :get_number_string(#symbolizer, T, S);
+term(T, Ss, R) :- floating_point(T), !, real(T, Ss, R);
+term(T, ["'", S, "'" | R], R) :- atom(T), !, :get_atom_string(#symbolizer, T, S);
+term(T, ["{" | Ss], R) :- stack_vector(T, N), vector_element(T, 0, X), term(X, Ss, R1), elements(T, 1, N, R1, R);
+rest([], ["]" | R], R) :- !;
+rest([X | L], ["," | Ss], R) :- term(X, Ss, R1), rest(L, R1, R);
+elements(_, N, N, ["}" | R], R) :- !;
+elements(T, I, N, ["," | Ss], R) :- vector_element(T, I, X), term(X, Ss, R1), elements(T, I + 1, N, R1, R);
+real(T, ["-" | Ss], R) :- T < 0.0, !, value(0.0 - T, U), real(U, Ss, R);
+real(T, [S, "." | Ss], R) :- floating_point_to_integer(T, I), integer_to_floating_point(I, J), whole(I, J, T, K),
+        integer_to_floating_point(K, F), value(T - F, G), :get_number_string(#symbolizer, K, S), figures(6, G, Ss, R);
+% the whole part, whether the machine cuts or rounds
+whole(I, J, T, K) :- J > T, !, value(I - 1, K);
+whole(I, _, _, I);
+figures(0, _, R, R) :- !;
+figures(N, G, [S | Ss], R) :- value(G * 10.0, H), floating_point_to_integer(H, I), integer_to_floating_point(I, J), whole(I, J, H, K),
+        integer_to_floating_point(K, F), value(H - F, G1), :get_number_string(#symbolizer, K, S), figures(N - 1, G1, Ss, R);
+codes(_, N, N, []) :- !;
+codes(S, I, N, [C | Cs]) :- string_element(S, I, C), codes(S, I + 1, N, Cs);
+% JIS codes, as every SIMPOS string: 8481 space, 8519 ', 8526 [, 8527 ], 8528 {, 8529 }, 8484 ,, 8541 -, 8485 .
+read([8481 | Cs], T, R) :- !, read(Cs, T, R);
+read([8526, 8527 | R], [], R) :- !;
+read([8526 | Cs], L, R) :- !, read_all(Cs, 8527, L, R);
+read([8528 | Cs], V, R) :- !, read_all(Cs, 8529, L, R), length(L, 0, N), new_stack_vector(V, N), put_in(L, V, 0);
+read([8519 | Cs], A, R) :- !, quoted(Cs, Ds, R), string_of(Ds, S), :enter_atom(#symbolizer, A, S);
+read([8541 | Cs], N, R) :- !, read(Cs, M, R), value(0 - M, N);
+read(Cs, N, R) :- digits(Cs, 0, I, R0), decimals(R0, I, N, R);
+read_all(Cs, E, [X | L], R) :- read(Cs, X, R0), read_on(R0, E, L, R);
+read_on([8481 | Cs], E, L, R) :- !, read_on(Cs, E, L, R);
+read_on([E | R], E, [], R) :- !;
+read_on([8484 | Cs], E, L, R) :- read_all(Cs, E, L, R);
+quoted([8519 | R], [], R) :- !;
+quoted([C | Cs], [C | Ds], R) :- quoted(Cs, Ds, R);
+digits([C | Cs], N0, N, R) :- C >= 9008, C =< 9017, !, value(N0 * 10 + C - 9008, N1), digits(Cs, N1, N, R);
+digits(R, N, N, R);
+decimals([8485 | Cs], I, F, R) :- !, integer_to_floating_point(I, G), decimals(Cs, G, 0.1, F, R);
+decimals(R, I, I, R);
+decimals([C | Cs], F0, U, F, R) :- C >= 9008, C =< 9017, !, value(C - 9008, D), integer_to_floating_point(D, E),
+        value(F0 + E * U, F1), value(U * 0.1, U1), decimals(Cs, F1, U1, F, R);
+decimals(R, F, _, F, R);
+length([], N, N);
+length([_ | L], N0, N) :- length(L, N0 + 1, N);
+put_in([], _, _);
+put_in([X | L], V, I) :- vector_element(V, I, X), put_in(L, V, I + 1);
+string_of(Cs, S) :- length(Cs, 0, N), new_string(S, N, 16), fill(Cs, S, 0);
+fill([], _, _);
+fill([C | R], S, I) :- set_string_element(S, I, C), fill(R, S, I + 1);
+value(X, X);
+end.

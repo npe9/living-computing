@@ -173,7 +173,7 @@ under `docs/nonlocal/lit/` unless said.
 | `NNH: Parallel SUP-INF linear-inequality solver` | `RCN-supinf` | **A** | parallel SUP-INF linear-inequality solver | Multi-PSI / KL1 (TM-882 p. 2) | TM-882 `trtm/tm0882.pdf` (11 pp., READ on the image): p. 2 "並列SUP-INF法による線形不等式制約ソルバー・ユーザーズマニュアル": six modules (supinf, put_in_dic, assign_value, formula_proc, s_util, supgo), the top-level `supgo(ExampleNum,PEs,FileN,Sw)`, the input format; p. 3 `example(21,...)` and the argument lists of `supinf/8`; pp. 4-6 the algorithm (SUP, INF, the cases of Shostak's method); pp. 7-9 the parallel process tree and sharing of partial results (figures); TM-825 `trtm/tm0825.pdf` (8 pp.): the parallel method | FLIB `fel:open_file` (TM-882 p. 3; FLIB is graded A here), KL1 | not stated | example 21's bounds on x and y, checked by an independent LP solve (DERIVED) |
 | `NNH: Concurrent Prolog interpreters and compiler` | `RCN-concurrent_prolog` | **B** | Concurrent Prolog interpreters and compiler (Shapiro's interpreter printed whole) | other (DEC-10 Prolog) | TR-003 `trtm/tr0003.pdf` (78 pp.): Shapiro's subset of Concurrent Prolog, its programs, and appendix I pp. 64-72 the full interpreter listing (with trace and statistics); TR-092 (14 pp.): the Ueda-Chikayama compiler on Prolog, its scheme and figures; TM-071 (17 pp.): a sequential interpreter's and-/or-process model; TM-1260 pp. 41-43 | a Prolog | not stated | TR-003's programs run on its printed interpreter |
 | `NNH: DUALS (discourse understanding)` | `RCN-duals` | **B** | DUALS I-III | UNKNOWN for DUALS I (1985); DUALS-III on LTB (`88eIRT-7.pdf`) | TM-118 `trtm/tm0118.pdf` (13 pp.): the overview and its example story; TM-122 (11 pp.): implementation and module algorithms; TM-123 (7 pp.): the situation-semantics basis; TR-117 (22 pp., p. 2 READ on the image): the object-identification module, its heuristics and examples (pp. 5-21); TM-110 (46 pp., p. 2 READ on the image): question answering, question classes, implementation, appendix run examples (pp. 10-46); TM-414 (7 pp.): the third version's plan; TM-683 (54 pp., p. 2 READ on the image): DUALS III semantic-description minutes, the meanings written for the target texts (自然を守る, 82 sentences; キュリー夫人, the first 20); `88eIRT-7.pdf`; the held "Disambiguation filter for DUALS-3.5" | LAX and LTB (partly held: IFS 37, 43, 47) | not stated | TM-110's appendix runs; TM-683's written meanings |
-| `NNH: EPSILON, EPSILON/One, EPSILON/EM (knowledge acquisition)` | `RCN-epsilon` | **A** | EPSILON/One (graded at it; EPSILON and EPSILON/EM: C) | UNKNOWN (a window system; host not stated in the pages read) | TM-746 `trtm/tm0746.pdf` (52 pp., READ): "知識獲得支援システム EPSILON/One 操作マニュアル": functions, configuration, install, start, the windows, every extraction, input, output, select, classify, sort, combine, convert, evaluation operation, structure display / save / load (p. 3 contents; commands pp. 7-8, 18, 36, 43-44; screen p. 7); TR-253 `trtm/tr0253.pdf` (7 pp.): EPSILON's expert model; `88eRandD-6.pdf` pp. 15-16; TM-688 not in the archive | a window toolkit | not stated | the manual's operation sequence |
+| `NNH: EPSILON, EPSILON/One, EPSILON/EM (knowledge acquisition)` | `RCN-epsilon` | **A** | EPSILON/One (graded at it; EPSILON and EPSILON/EM: C) | PSI-II / SIMPOS (TM-746 p. 3) | TM-746 `trtm/tm0746.pdf` (52 pp., READ): "知識獲得支援システム EPSILON/One 操作マニュアル": functions, configuration, install, start, the windows, every extraction, input, output, select, classify, sort, combine, convert, evaluation operation, structure display / save / load (p. 3 contents; commands pp. 7-8, 18, 36, 43-44; screen p. 7); TR-253 `trtm/tr0253.pdf` (7 pp.): EPSILON's expert model; `88eRandD-6.pdf` pp. 15-16; TM-688 not in the archive | a window toolkit | not stated | the manual's operation sequence |
 | `NNH: CTAS, CTAS2 (knowledge acquisition)` | `RCN-ctas` | **B** | CTAS, CTAS2 | UNKNOWN | TM-669 `trtm/tm0669.pdf` (24 pp.): CTAS's evaluation, example problems (pp. 3-4), a screen (p. 17), appendices; TM-511 (9 pp.): CTAS2's design (domain models, fault trees, three refinement methods); `88eRandD-6.pdf` §7.2 pp. 16-17 | - | not stated | TM-669's example problems |
 | `NNH: KNOA (DNA sequence knowledge base)` | `RCN-knoa` | **B** | KNOA | other (CHI-II; `88jDEMO13.pdf`) | TM-819 `trtm/tm0819.pdf` (11 pp.): the system, examples, appendices; TM-739, TM-759 (7 pp. each): the logic-programming approach and algorithms (pp. 2-6); demo sheet `88jDEMO13.pdf` | a Prolog | not stated | TM-819's examples |
 | `NNH: MECHANICOT (mechanical-design tool builder)` | `RCN-mechanicot` | **B** | MECHANICOT | UNKNOWN | TR-424 `trtm/tr0424.pdf` (13 pp.): the tool builder's structure and an example in figures (pp. 4-12); `88eIRT-8.pdf` §7 p. 15 | - | not stated | TR-424's example |
@@ -369,30 +369,28 @@ FLIB, SUP-INF, POOL, EPSILON/One, Qute.
    across PEs and sharing partial results by message (pp. 7-9). Test:
    example 21 (p. 3: y =< x+5, x+y =< 5, y+2x =< 10, y >= 2x-14,
    x+y+5 >= 0) against an independent LP solve of each bound (DERIVED).
-   RECONSTRUCTED-FROM-MANUAL.
+   RECONSTRUCTED-FROM-MANUAL. BUILT 2026-12-27 (§4a).
 9. **POOL** (`RCN-pool`; TM-803). A parallel object-oriented language
    translated to KL1, with ESCOPS, a cooperative portfolio-selection
    program, as its test. Sketch: the translator from appendix 1's syntax
    and appendix 2's sample coding, its error messages (appendices 3, 4),
    the run-time on PDSS ("Pseudo Multi-PSI": INFERENCE), and ESCOPS's
    operation (§3). Test: the sample coding translates and runs; the
-   error-message tables. RECONSTRUCTED-FROM-MANUAL.
+   error-message tables. RECONSTRUCTED-FROM-MANUAL. BUILT 2026-12-27
+   (§4a), ESCOPS's screens as text.
 10. **EPSILON/One** (`RCN-epsilon`; TM-746). Knowledge-acquisition
     support: extraction of operation names, pre/post relations, types,
     source and input element groups, classification items and
     evaluation expressions, then input, output, select, classify, sort,
-    combine, convert, and structure display, save and load (p. 3). The
-    host is not stated in the pages read: a SIMPOS window program is
-    INFERENCE. Test: the manual's operation sequence and screens.
-    RECONSTRUCTED-FROM-MANUAL.
+    combine, convert, and structure display, save and load (p. 3). Host: a
+    PSI-II under SIMPOS (its p. 3). Test: the manual's operation sequence
+    and screens. RECONSTRUCTED-FROM-MANUAL. BUILT 2026-12-27 (§4a).
 11. **Qute** (`REC-A4`; TR-106, TR-016). A functional language based on
     unification, off this machine (DEC-2060). Sketch: Part 1's syntax,
     unification and rewriting semantics; Part 2's top level (start,
     function definition, run, errors, the log), the debugger commands
     and built-ins. Test: TR-106's debugger session and program
-    examples. RECONSTRUCTED-FROM-MANUAL. `tools/gaps.py` ORDER still
-    lists QUTE under the owner-letter acquisition item; with TR-106 held
-    that item is stale for Qute (outside this edit's scope).
+    examples. RECONSTRUCTED-FROM-MANUAL. BUILT 2026-12-27 (§4a).
 
 **The B list, in order.**
 1. The spooler manipulator and printer system (`REC-S18`): a system-menu
@@ -432,6 +430,17 @@ FLIB, SUP-INF, POOL, EPSILON/One, Qute.
     extended causal ordering, EBG, Occam-to-CMOS, YAGLR, Drit), whose
     hosts are UNKNOWN or not this machine.
 
+## 4a. Built
+
+`tools/gaps.py` reads these lines into the register's "today" column. A
+rebuilt program keeps its row and its grade: an original from a holder
+would still replace it.
+
+- `REC-A4`: built 2026-12-27 (`psi/readme/qute.md`): Qute 1.0 as a standalone interpreter (host OURS); TR-106's debugger session, error dialogues and seven example programs run, five of the seven results as printed, two differing from the print only in the report's own slips.
+- `RCN-supinf`: built 2026-12-27 (`ref/rcn/readme/supinf.md`): TM-882's six KL1 modules (its printed clauses, the rest from its rules) on PIMOS and PDSS; example 21 and 80 random systems agree with an exact elimination.
+- `RCN-pool`: built 2026-12-27 (`ref/rcn/readme/pool.md`): TM-803's translator and run-time system on PIMOS and PDSS; the sample class runs, 11 of 13 translator and 12 of 20 run-time messages, Fig. 21's money with the pairs given; ESCOPS as text, its ESP screens not built.
+- `RCN-epsilon`: built 2026-12-27 (`psi/readme/epsilon.md`): EPSILON/One in ESP on SIMPOS's stand-ins; every command of TM-746 runs, the gear model is given by hand in kanji, evaluated, saved and simulated, and the PSI network dialogue is as printed.
+
 ## 5. Dependencies shared across the list
 
 - **Window drawing and bitmaps** (`as_graphics`, the window classes): font
@@ -461,8 +470,8 @@ written were fetched on 2026-12-12 (§8); the grades above include them.
   HELD key, and `RCN-meta_library` went with the B grade. They need
   BUILD rows (transcribe the printed source, label PRINTED, run on
   PIMOS / PDSS); adding hand-kept rows is outside the survey's edit.
-- `tools/gaps.py` ORDER's acquisition item still names QUTE; TR-106 (an
-  operating manual) is now held.
+- `tools/gaps.py` ORDER's acquisition item no longer names QUTE
+  (2026-12-27: TR-106 is held and Qute is built, §4a).
 
 ## 8. The naming reports fetched (2026-12-12)
 

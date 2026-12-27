@@ -1,0 +1,38 @@
+% escops_io.kl1: ESCOPS's screen as lines of one text window.  OURS: the
+% report's windows (figures 14-25) were ESP programs on SIMPOS, called by
+% esp_link; the words here are translations of theirs.
+:- module escops_io.
+:- public say/1, say/2, ask/2, number/2, word/3.
+
+% say(List): a line of strings and terms; say(List,Done) says when
+say(L) :- true | say(L,_).
+say(L,Done) :- true | pool_host:window(W,"ESCOPS"), line(L,W,Done).
+
+line([],W,Done) :- true | W=[nl], Done=done.
+line([X|L],W,Done) :- string(X,_,_) | W=[putb(X)|W1], line(L,W1,Done).
+line([percent(N)|L],W,Done) :- N>=0 |
+    A:=N/100, B:=(N mod 100)/10, C:=N mod 10,
+    W=[putq(A),putb("."),putq(B),putq(C),putb(" %")|W1], line(L,W1,Done).
+line([months(N)|L],W,Done) :- N>=0 |
+    A:=N/12, B:=N mod 12,
+    W=[putq(A),putb(" y "),putq(B),putb(" m")|W1], line(L,W1,Done).
+otherwise.
+line([X|L],W,Done) :- wait(X) | W=[putq(X)|W1], line(L,W1,Done).
+
+ask(Prompt,L) :- true | pool_host:window(W,"ESCOPS"), W=[putb(Prompt),getl(L)].
+
+% number(Line,N): N is `none` when the line is not a number
+number(L,N) :- string(L,K,W), K>0 | pool_util:zero(W,Z), digits(0,K,Z,L,0,N).
+otherwise.
+number(L,N) :- wait(L) | N=none.
+digits(K,K,_,_,N0,N) :- true | N=N0.
+digits(I,K,Z,L,N0,N) :- I<K, string_element(L,I,C), C>=Z, C=<Z+9 |
+    N1:=N0*10+C-Z, I1:=I+1, digits(I1,K,Z,L,N1,N).
+otherwise.
+digits(_,_,_,_,_,N) :- true | N=none.
+
+% word(Line,[String-Atom,...],Atom), `none` for another word
+word(L,[],W) :- wait(L) | W=none.
+word(L,[L-A|_],W) :- true | W=A.
+otherwise.
+word(L,[_|Ws],W) :- true | word(L,Ws,W).

@@ -1,0 +1,105 @@
+% pool_util.kl1: odds and ends of the POOL system.  OURS.
+
+:- module pool_util.
+:- public append/3, member/3, is_list/2, functor/3, concat/2, unquote/2,
+          list_to_vector/2, number_name/3, user_method/1, snapshot/2,
+          zero/2, same/3.
+
+% Figure 11 (p. 17) prints user_method_32314_58866755/5, and appendix 4 (p.
+% 39) the form user_method_ddddd_tttttttt: digits that read as a day number
+% (32314 days from 1900 is June 1988) and the time of the day in ms
+% (INFERENCE).  The printed ones are used always, so that a translation is
+% the same every time (OURS).
+user_method(X) :- true | X=user_method_32314_58866755.
+
+append([],Y,Z) :- true | Z=Y.
+append([H|X],Y,Z) :- true | Z=[H|Z1], append(X,Y,Z1).
+
+member(_,[],YN) :- true | YN=no.
+member(X,[X|_],YN) :- true | YN=yes.
+otherwise.
+member(X,[_|Ys],YN) :- true | member(X,Ys,YN).
+
+is_list([],YN) :- true | YN=yes.
+is_list([_|X],YN) :- true | is_list(X,YN).
+otherwise.
+is_list(X,YN) :- wait(X) | YN=no.
+
+functor(X,F,A) :- atom(X) | F=X, A=0.
+functor(X,F,A) :- vector(X,N), N>0, vector_element(X,0,E) | F=E, A:=N-1.
+otherwise.
+functor(X,F,A) :- wait(X) | F=X, A= -1.
+
+list_to_vector(L,V) :- true | length(L,0,N), new_vector(V0,N), fill(L,0,V0,V).
+
+length([],N0,N) :- true | N=N0.
+length([_|L],N0,N) :- true | N1:=N0+1, length(L,N1,N).
+
+fill([],_,V0,V) :- true | V=V0.
+fill([X|L],I,V0,V) :- true |
+    set_vector_element(V0,I,_,X,V1), I1:=I+1, fill(L,I1,V1,V).
+
+% concat(Strings,String).  A string between quotes has 8 bits a character
+% (ASCII) in PDSS and 16 (JIS) in PIMOS; the first string's width is kept.
+concat([S0|Ss],S) :- string(S0,_,W) | chars([S0|Ss],Cs), to_string(Cs,W,S).
+
+to_string(Cs,W,S) :- true |
+    length(Cs,0,N), new_string(S0,N,W), fill_s(Cs,0,S0,S).
+
+chars([],Cs) :- true | Cs=[].
+chars([S|Ss],Cs) :- string(S,N,_) | chars1(0,N,S,Cs,Cs1), chars(Ss,Cs1).
+
+chars1(N,N,_,Cs,Cs1) :- true | Cs=Cs1.
+chars1(I,N,S,Cs,Cs1) :- I<N, string_element(S,I,C) |
+    I1:=I+1, Cs=[C|Cs2], chars1(I1,N,S,Cs2,Cs1).
+
+fill_s([],_,S0,S) :- true | S=S0.
+fill_s([C|Cs],I,S0,S) :- true |
+    set_string_element(S0,I,C,S1), I1:=I+1, fill_s(Cs,I1,S1,S).
+
+% a path name may be typed between quotes (p. 16)
+unquote(L,S) :- string(L,N,W), N>2, string_element(L,0,C) |
+    quote(W,Q), unquote(C,Q,N,W,L,S).
+otherwise.
+unquote(L,S) :- wait(L) | S=L.
+
+unquote(Q,Q,N,W,L,S) :- true |
+    chars1(1,M,L,Cs,[]), M:=N-1, to_string(Cs,W,S).
+otherwise.
+unquote(_,_,_,_,L,S) :- true | S=L.
+
+% the codes of ' and 0: ASCII, or JIS 2147 and 2330 (hexadecimal)
+quote(8,Q)  :- true | Q=39.
+quote(16,Q) :- true | Q=8519.
+zero(8,Z)  :- true | Z=48.
+zero(16,Z) :- true | Z=9008.
+
+% number_name("ODL_Sys",12,"ODL_Sys12")
+number_name(P,N,S) :- string(P,_,W) |
+    zero(W,Z), digits(N,Z,[],Ds), chars([P],Cs), append(Cs,Ds,Es),
+    to_string(Es,W,S).
+
+digits(N,Z,Ds0,Ds) :- N<10 | D:=N+Z, Ds=[D|Ds0].
+digits(N,Z,Ds0,Ds) :- N>=10 |
+    D:=(N mod 10)+Z, N1:=N/10, digits(N1,Z,[D|Ds0],Ds).
+
+% the same term or not, whole terms (diff/2 is for atoms and numbers)
+same(X,X,YN) :- true | YN=yes.
+otherwise.
+same(X,Y,YN) :- wait(X), wait(Y) | YN=no.
+
+% snapshot(X,Y): Y is X as it stands, '_' in place of what has no value: an
+% error message is to be printed now.
+snapshot(X,Y) :- wait(X) | snap(X,Y).
+alternatively.
+snapshot(_,Y) :- true | Y='_'.
+
+snap([H|T],Y) :- true | Y=[H1|T1], snapshot(H,H1), snapshot(T,T1).
+snap(X,Y) :- vector(X,N) | snap_v(0,N,X,Y).
+otherwise.
+snap(X,Y) :- true | Y=X.
+
+snap_v(N,N,X,Y) :- true | Y=X.
+snap_v(I,N,X,Y) :- I<N |
+    set_vector_element(X,I,E,E1,X1), snapshot(E,E1), I1:=I+1,
+    snap_v(I1,N,X1,Y).

@@ -1,0 +1,217 @@
+% supinf.kl1: the main module, the SUP-INF algorithm (TM-882 p. 1).
+%
+% PRINTED (TM-882 pp. 2-3, transcribed from the page image): supinf/7,
+%   supinf/8, supinf1, sup_inf, sup_inf2, sup_inf3.  One line is added in
+%   sup_inf, where the print has only the comment "get a stream for
+%   DataStream" (OURS: data_stream/2).
+% RECONSTRUCTED-FROM-MANUAL: sup, inf and all they call ("the programs are
+%   left out": p. 3), from the rules s1-s6, i1-i6 of p. 6, supp of p. 5, and
+%   the working memory and messages of pp. 8-9.
+%
+% A linear form is lin(C, [t(A,X),...]) = C + A*X + ...; also the atoms
+% infinite and minus_infinite.  A mini-linear form is a list, its minimum
+% meant; a maxi-linear form is a list, its maximum meant (OURS layout).
+
+:- module supinf.
+:- public supinf/7, supinf/8.
+
+supinf(Exps,Vars,Start_PE,PEs,RegSw,Result,Dic) :-
+    wait(Exps), wait(Vars) |
+        supinf(Exps,Vars,Start_PE,PEs,RegSw,nil/0,Result,Dic).
+
+supinf(Exps,Vars,Start_PE,PEs,RegSw,Dic1,Result,Dic2) :- true |
+        put_in_dic:normalize(Exps,NormExps,Dic1,Dic11),
+        supinf1(NormExps,Vars,Start_PE,PEs,RegSw,Dic11,Result,Dic2).
+
+supinf1(NormExps,Vars,Start_PE,PEs,RegSw,Dic11,Result,Dic2) :-
+    wait(Dic11) |
+        put_in_dic:put_ineq_in_dic(NormExps,Dic11,Dic12),
+        sup_inf(Dic12,Vars,Start_PE,PEs,RegSw,Result,Dic2).
+
+sup_inf(Dic,Vars,Start_PE,PEs,RegSw,Result,DicNew) :-
+    wait(Dic) |
+        %%% get a stream for DataStream
+        data_stream(Vars,DataStream),
+        s_util:sync_copy(Vars,VarsC,VarsCC),
+        sup_inf2(Dic,VarsC,Start_PE,PEs,RegSw,SupInfList,DataStream,Sync),
+        ( wait(Sync) ->
+          revise_dic(Dic,VarsCC,SupInfList,Result,DicNew) ).
+
+sup_inf2(Dic,[],_PEbase,_PEs,_RegSw,SupInfList,_DataStream,Sync) :-
+    true |
+        SupInfList=[], Sync=1.
+sup_inf2(Dic,[Var|Vars],PEbase,PEs,RegSw,SupInfList,DataStream,Sync) :-
+    atom(Var),integer(PEbase),integer(PEs),atom(RegSw) |
+        next_PE(PEbase,PEs,1,PE1),
+        next_PE(PEbase,PEs,2,PEbase2),
+        s_util:sync_copy(Dic,DicC,DicCC),
+        sup_inf3(DicC,Var,PE1,PEs,RegSw,Sup,Inf,Res_c,
+                DataStream)@processor(PE1),
+        sup_inf2(DicCC,Vars,PEbase2,PEs,RegSw,SupInfList1,
+                DataStream,Sync1),
+        SupInfList=[(Sup,Inf,Res_c)|SupInfList1],
+        ( wait(Sync1),wait(Res_c) -> Sync=1 ).
+
+sup_inf3(Dic,Var,PE,PEs,RegSw,Sup,Inf,Res_c,DataStream) :-
+    wait(Dic),atom(Var),atom(RegSw) |
+        s_util:sync_copy(Dic,DicC,DicCC),
+        sup(Var,SupL,DicC,RegSw,DataStream),
+        next_PE(PE,PEs,1,NextPE),
+        inf(Var,InfL,DicCC,RegSw,DataStream)@processor(NextPE),
+        check_sup_inf(SupL,InfL,Sup,Inf,Res_c).
+
+% The next processor for a job (its name and arguments are printed).
+next_PE(Base,PEs,N,PE) :- true | PE := (Base+N) mod PEs.
+
+% ---- DataStream (OURS mechanism; pp. 8-9 say that partial results go
+% between the processes as messages).  Every process sup(X) and inf(X) has
+% one stream it alone writes and all may read: [st(sup,X,S), st(inf,X,S')..].
+data_stream([],DS) :- true | DS=[].
+data_stream([X|Xs],DS) :- true |
+    DS=[st(sup,X,_),st(inf,X,_)|DS1], data_stream(Xs,DS1).
+
+% ---- sup and inf (p. 9 prints sup's shape: a comm_manager and sup1).
+sup(Var,Sup,Dic,off,_) :- true | form(sup,[lin(0.0,[t(1.0,Var)])],[],Dic,Sup,off,_,_).
+sup(Var,Sup,Dic,on,DS) :- true | start(sup,Var,Dic,DS,Sup).
+
+inf(Var,Inf,Dic,off,_) :- true | form(inf,[lin(0.0,[t(1.0,Var)])],[],Dic,Inf,off,_,_).
+inf(Var,Inf,Dic,on,DS) :- true | start(inf,Var,Dic,DS,Inf).
+
+start(K,Var,Dic,DS,Val) :- true |
+    split_streams(DS,K,Var,Out,Ins),
+    comm_manager(Channel,Ins,Out,[]),
+    form(K,[lin(0.0,[t(1.0,Var)])],[],Dic,Val,on([],Channel),St,_),
+    close_channel(Val,St).
+
+close_channel(Val,on(_,Channel)) :- wait(Val) | Channel=[].
+
+split_streams([],_,_,_,Ins) :- true | Ins=[].
+split_streams([st(K,X,S)|Ss],K,X,Out,Ins) :- true |
+    Out=S, split_streams(Ss,K,X,_,Ins).
+otherwise.
+split_streams([st(_,_,S)|Ss],K,X,Out,Ins) :- true |
+    Ins=[S|Ins1], split_streams(Ss,K,X,Out,Ins1).
+
+% comm_manager(Channel,Ins,Out,Got): only when asked does it look at what
+% the other processors sent (p. 9).
+comm_manager([],_,Out,_) :- true | Out=[].
+comm_manager([send(Key,Val)|Ch],Ins,Out,Got) :- true |
+    Out=[Key-Val|Out1], comm_manager(Ch,Ins,Out1,Got).
+comm_manager([get(Key,Ans)|Ch],Ins,Out,Got) :- true |
+    receive(Ins,Ins1,Got,Got1),
+    get_received(Got1,Key,Ans,Ch,Ins1,Out).
+
+get_received(Got,Key,Ans,Ch,Ins,Out) :- wait(Got) |
+    s_util:lookup(Key,Got,Ans), comm_manager(Ch,Ins,Out,Got).
+
+% Take what has come, without waiting for more.
+receive([],Ins1,Got,Got1) :- true | Ins1=[], Got1=Got.
+receive([[M|S]|Ins],Ins1,Got,Got1) :- true |
+    receive([S|Ins],Ins1,[M|Got],Got1).
+receive([[]|Ins],Ins1,Got,Got1) :- true | receive(Ins,Ins1,Got,Got1).
+alternatively.
+receive([S|Ins],Ins1,Got,Got1) :- true |
+    Ins1=[S|Ins2], receive(Ins,Ins2,Got,Got1).
+
+% ---- the algorithm (p. 6).  form(K,F,Vs,Dic,Val,St0,St,N): K(F,Vs;CT) for
+% a mini- or maxi-linear form F.  St is off, or on(WorkingMemory,Channel);
+% N counts the subgoals worked out: the cost of the result (p. 8).
+% s6, i6: each linear form by itself, then the minimum (maximum).
+form(_,[],_,_,Val,St0,St,N) :- true | Val=[], St=St0, N=0.
+form(K,[F|Fs],Vs,Dic,Val,St0,St,N) :- true |
+    one(K,F,Vs,Dic,V1,St0,St1,N1),
+    form(K,Fs,Vs,Dic,V2,St1,St,N2),
+    formula_proc:merge_forms(K,V1,V2,Val), N:=N1+N2.
+
+% s1: a constant.
+one(_,lin(C,[]),_,_,Val,St0,St,N) :- true | Val=[lin(C,[])], St=St0, N=0.
+% s2, s3, s4: a*X (and b + a*X, p. 6's s5 with a number for F).
+one(K,lin(C,[t(A,X)]),Vs,Dic,Val,St0,St,N) :- true |
+    term(K,A,X,Vs,Dic,V1,St0,St,N), formula_proc:add_form(lin(C,[]),V1,Val).
+% s5: K(a*X + F, Vs) = K(a*X + K(F, Vs+X), Vs).
+one(K,lin(C,[t(A,X),T|Ts]),Vs,Dic,Val,St0,St,N) :- true |
+    one(K,lin(C,[T|Ts]),[X|Vs],Dic,G,St0,St1,N1),
+    collect(K,A,X,G,Vs,Dic,Val,St1,St,N2), N:=N1+N2.
+% infinite and minus_infinite stay.
+one(_,infinite,_,_,Val,St0,St,N) :- true | Val=[infinite], St=St0, N=0.
+one(_,minus_infinite,_,_,Val,St0,St,N) :- true |
+    Val=[minus_infinite], St=St0, N=0.
+
+% K(a*X + Gi, Vs) for each Gi: the X in Gi goes to a*X, the rest is over Vs.
+collect(_,_,_,[],_,_,Val,St0,St,N) :- true | Val=[], St=St0, N=0.
+collect(K,A,X,[G|Gs],Vs,Dic,Val,St0,St,N) :- true |
+    formula_proc:take_var(X,G,B,Rest),
+    collect1(K,A,B,X,Rest,Vs,Dic,V1,St0,St1,N1),
+    collect(K,A,X,Gs,Vs,Dic,V2,St1,St,N2),
+    formula_proc:merge_forms(K,V1,V2,Val), N:=N1+N2.
+
+collect1(K,A,B,X,Rest,Vs,Dic,Val,St0,St,N) :- true |
+    A1$:=A+B, term(K,A1,X,Vs,Dic,V1,St0,St,N),
+    formula_proc:add_form(Rest,V1,Val).
+
+% s4: K(a*X, Vs) = a*K(X, Vs) for a > 0, a*K'(X, Vs) for a < 0.
+term(K,A,X,Vs,Dic,Val,St0,St,N) :- true |
+    formula_proc:sign(A,S), term1(S,K,A,X,Vs,Dic,Val,St0,St,N).
+
+term1(zero,_,_,_,_,_,Val,St0,St,N) :- true | Val=[lin(0.0,[])], St=St0, N=0.
+term1(plus,K,A,X,Vs,Dic,Val,St0,St,N) :- true |
+    s_util:member(X,Vs,YN), var(YN,K,X,Vs,Dic,V1,St0,St,N),
+    formula_proc:mult_form(A,V1,Val).
+term1(minus,K,A,X,Vs,Dic,Val,St0,St,N) :- true |
+    other(K,K1),
+    s_util:member(X,Vs,YN), var(YN,K1,X,Vs,Dic,V1,St0,St,N),
+    formula_proc:mult_form(A,V1,Val).
+
+other(sup,K) :- true | K=inf.
+other(inf,K) :- true | K=sup.
+
+% s2: X is one of Vs.  s3: supp(X,Z), Z = sup(upper(X;CT), Vs+X; CT).
+var(yes,_,X,_,_,Val,St0,St,N) :- true |
+    Val=[lin(0.0,[t(1.0,X)])], St=St0, N=0.
+var(no,K,X,Vs,Dic,Val,off,St,N) :- true |
+    calc(K,X,Vs,Dic,Val,off,St,N1), N:=N1+1.
+% The node ([X],Vs) of the working memory, then of the other processors,
+% then worked out (p. 8).  Vs is a set: its key is in name order.
+var(no,K,X,Vs,Dic,Val,on(Mem,Ch),St,N) :- true |
+    s_util:sort_names(Vs,Vs1),
+    s_util:lookup(node(K,X,Vs1),Mem,Ans),
+    var1(Ans,node(K,X,Vs1),K,X,Vs,Dic,Val,Mem,Ch,St,N).
+
+var1(found(V),_,_,_,_,_,Val,Mem,Ch,St,N) :- true |
+    Val=V, St=on(Mem,Ch), N=0.
+var1(none,Key,K,X,Vs,Dic,Val,Mem,Ch,St,N) :- true |
+    Ch=[get(Key,Ans)|Ch1], var2(Ans,Key,K,X,Vs,Dic,Val,Mem,Ch1,St,N).
+
+var2(found(V),Key,_,_,_,_,Val,Mem,Ch,St,N) :- true |
+    Val=V, St=on([Key-V|Mem],Ch), N=0.
+var2(none,Key,K,X,Vs,Dic,Val,Mem,Ch,St,N) :- true |
+    calc(K,X,Vs,Dic,Val,on(Mem,Ch),St1,N1), N:=N1+1,
+    register(N,Key,Val,St1,St).
+
+% Only a result that cost more than sending it goes to the others (p. 8).
+% The limit, 2 subgoals, is OURS.
+register(N,Key,Val,on(Mem,Ch),St) :- N>=2, wait(Val) |
+    Ch=[send(Key,Val)|Ch1], St=on([Key-Val|Mem],Ch1).
+register(N,Key,Val,on(Mem,Ch),St) :- N<2, wait(Val) |
+    St=on([Key-Val|Mem],Ch).
+
+calc(K,X,Vs,Dic,Val,St0,St,N) :- true |
+    put_in_dic:bounds(K,X,Dic,F),
+    form(K,F,[X|Vs],Dic,Z,St0,St,N),
+    formula_proc:supp(K,X,Z,Val).
+
+% ---- the results (p. 4 (b): inf > sup for some variable: no solution).
+check_sup_inf(SupL,InfL,Sup,Inf,Res_c) :- true |
+    formula_proc:value(sup,SupL,S), formula_proc:value(inf,InfL,I),
+    formula_proc:not_above(I,S,YN), check1(YN,S,I,Sup,Inf,Res_c).
+
+check1(yes,S,I,Sup,Inf,R) :- true | Sup=S, Inf=I, R=success.
+check1(no, S,I,Sup,Inf,R) :- true | Sup=S, Inf=I, R=fail.
+
+revise_dic(Dic,Vars,L,Result,DicNew) :- true |
+    assign_value:assign(Vars,L,Dic,DicNew),
+    put_in_dic:contradiction(Dic,R0), result(L,R0,Result).
+
+result([],R,Result) :- true | Result=R.
+result([(_,_,fail)|_],_,Result) :- true | Result=fail.
+result([(_,_,success)|L],R,Result) :- true | result(L,R,Result).
