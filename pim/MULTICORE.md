@@ -554,6 +554,16 @@ system is not held):
   `PSI::>sys>user>pmpsi`, where the manual's `con` sample
   (e-listener.tex) shows `>sys>user>me>SAMPLE`.
 
+Other places for files (2026-12-27; each OURS on held or printed parts):
+
+- More FEPs: `--fep NAME[,unit=U][,home=DIR]` puts one on the SCSI bus,
+  which PIMOS's scan numbers FEP 1, 2, ..; `--node NAME[,home=DIR]` makes
+  one reached over the network, by the device request's node name
+  ([`docs/fep_services.md`](docs/fep_services.md) 6.6; case `mfep`).
+- A PIMOS file system in KL1 on a disk image (`--disk`):
+  [`ref/pimosfs/README.md`](ref/pimosfs/README.md); cases `pfs`, `pfs2`,
+  `pfskappa`.
+
 The subsections below come from a second probe the same day, 2026-12-23
 (binary at 6b4daad3, the same `slim.pkl`). Their sessions are in
 [`docs/shell_probe_2026-12-23b/`](docs/shell_probe_2026-12-23b/), with
