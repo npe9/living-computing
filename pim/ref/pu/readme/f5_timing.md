@@ -372,9 +372,10 @@ read. So the superset refuses no offer the old test took, and P3 moves no
 cycle, as designed. The bounded check's two stretches equal their pins
 (`CU_BOUNDED` unchanged). The options below were compared in plain
 `--counted` runs (no `--check`, so no stop at the checkpoints), which give
-a slightly different cycle count for the same code: P1 + P3 2,234,915,068,
-the chain dropped 2,334,030,920, no chain with the end kept 2,250,624,044
-(MASTER_NOCHECK); the table uses those ratios.
+a slightly different cycle count for the same code: master 2,234,915,068
+and P1 + P3 2,234,915,068 (equal again), the chain dropped 2,334,030,920,
+no chain with the end kept 2,250,624,044; the table scales the last two by
+their ratio to master's plain run.
 
 **Depth** (no stops): 27.3 / 24 -> 24.9 / 24. The deepest paths are E's
 own word (E -> E, E -> F, F -> E, 24.8-24.9), as in the no-chain build
