@@ -10,4 +10,5 @@ cp "$HERE/src/pdss_fel.kl1" "$W/fel.kl1"
 { for f in "$W"/*.kl1; do b=$(basename "$f" .kl1); echo "compile('../flib/$b')."; done; echo "halt."; } > "$W/make.in"
 cd "$ROOT/emulator" && HOME="$W/home" ./pdss < "$W/make.in" > "$W/make.log" 2>&1
 grep -iE "error|warning|undefined|illegal" "$W/make.log"
-n=$(ls "$W"/*.sav 2>/dev/null | wc -l); echo "flib: $n of $(ls "$W"/*.kl1 | wc -l) modules saved"
+n=$(ls "$W"/*.sav 2>/dev/null | wc -l | tr -d " "); k=$(ls "$W"/*.kl1 | wc -l | tr -d " ")  # BSD wc pads its count
+echo "flib: $n of $k modules saved"
