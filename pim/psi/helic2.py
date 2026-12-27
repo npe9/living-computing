@@ -80,6 +80,10 @@ SESSIONS = [
 MEND = [(b'hash(O1,X1)', b'X1 = 1'), (b'hash(O2,X2)', b'X2 = 1')]
 
 
+# a menu of the displays waits to be read
+MENU = A.waits_in('simpos##stream', 'legal##legal_stringIo:io/4')
+
+
 class Helic2(A.App):
     name = 'helic2'
     archive = 'exper-apps/pimos/helic2.tar.Z'
@@ -101,6 +105,7 @@ class Helic2(A.App):
 
     def install(self, m):
         m.models.update(helic2_simpos.MODELS)
+        m.method_cut = True                 # kl0.Machine: its classes count on it (Ltrnode.esp)
 
     def actions(self):
         """legal:go/0 and the answers top_eng.kl1 asks in the User Window:
@@ -108,7 +113,24 @@ class Helic2(A.App):
         EXECUTE? by RETURN (English, accident1, do), PE 1 for the 64 it offers"""
         return [(['listener', 'legal:go.'], None, 'go', 'README'),
                 (['pimos', 'legal', '', '', '1', '', '', ''], None, 'answers',
-                 'top_eng.kl1 sh, type, com, com1, exec2, show_time, sh1')]
+                 'top_eng.kl1 sh, type, com, com1, exec2, show_time, sh1'),
+                (['mouse', 'l', 55, 29], MENU, 'mode', 'LMan.esp, " RBR "'),
+                (['mouse', 'l', 128, 77], MENU, 'crime', 'LModelMenu.esp, the models by their crimes'),
+                (['mouse', 'l', 440, 181], MENU, 'model', 'the fifth model: both causations of death3'),
+                (['mouse', 'l', 440, 137], MENU, 'object', "Mary's aggravatedAbandonmentResultingInDeath"),
+                # each second click stops the scrolling the first starts (scawin.esp smooth_scroll)
+                (['batch'] + [['mouse', 'l', 15, 684]] * 70, MENU, 'tree', 'scawin.esp, ">" to the leaves'),
+                (['mouse', 'l', 450, 291], MENU, 'scrolled', 'LTSMenu.esp, a rule of the statutes: abandonment'),
+                (['type', 520, 590, ''], MENU, 'statute', 'LOutputWin.esp, a line ends the explanation'),
+                (['click', 'l', 100, 507], MENU, 'back', 'LTSMenu.esp, a conclusion from a case: causation_3'),
+                (['mouse', 'l', 200, 537], MENU, 'node', 'LWindows.esp cbrDisplayMode, "objectInfo"'),
+                (['type', 520, 590, ''], MENU, 'case', 'LOutputWin.esp, as above'),
+                (['click', 'l', 110, 684], MENU, 'back2', 'scawin.esp, "exit"'),
+                (['mouse', 'l', 130, 126], MENU, 'objects', '"[EXIT]"'),
+                (['mouse', 'l', 130, 126], MENU, 'models', '"[EXIT]"'),
+                (['mouse', 'l', 1200, 900], MENU, 'crime2', 'the mouse off the menu: abort'),
+                (['mouse', 'l', 60, 65], MENU, 'mode2', '"[EXIT]"'),
+                (['pimos', '', 'terminate'], None, 'end_displays', 'top_eng.kl1 ifClose, sh2')]
 
     def serve_tree(self, dev, built):
         """the archive under >sys>user>demo as INSTALL 2.3 copies it, PIMOS's
