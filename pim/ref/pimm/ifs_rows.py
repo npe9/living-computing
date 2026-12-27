@@ -98,7 +98,7 @@ PINNED = {
     'editalign': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'editalign+alt': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'mssd': ('NEEDS-OTHER', 'budget'),
-    'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
+    'quixote': ('RUNS-DIFFERS', '- (psi/readme/quixote.md'),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
     'robot': ('RUNS-NO-ORACLE', '-'),
     'p_chal': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
@@ -541,8 +541,8 @@ def define_rows(row0, archive):
         needs='other', note='results go to a remote TCP peer not in the archive; the rest '
         'of the package is C++ for SGI IRIX', budget=S)
     row('quixote', no=11, archive='kbms-clp/pimos/quixote.tar.gz',
-        static=('NEEDS-OTHER', 'other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS '
-                'socket, port 5678 (qifServer.kl1:50-70)'),
+        static=('RUNS-DIFFERS', '- (psi/readme/quixote.md: with its ESP half and a client over a '
+                'loopback socket; six printed answers of seven, the seventh with an extra one)'),
         note='the KL1 server is 129 files (83,939 lines); qxtv3.com builds it (INSTALL:13-19)')
     row('qxt_motif', no=83, archive='exper-apps/pimos/qxt_motif.tar.Z',
         static=('NEEDS-OTHER', 'other: Quixote Ver.III (quixote.sav, not held) and its UNIX '

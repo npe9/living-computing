@@ -2266,6 +2266,10 @@ impl Machine {
     fn merger_output(&mut self, out: W, x: W) -> R<()> {
         let o = self.deref(out);
         if !Machine::unbound(o) {
+            // [] on an output that is [] (pimm.py merger_output, HELD-SOURCE)
+            if o.k() == ATOM && o.k() == x.k() && o.v == x.v {
+                return Ok(());
+            }
             return unimpl(format!("merger output already bound to {}: not decoded", o.repr()));
         }
         if self.get(o.v).t == MGHOK && x.k() == LIST {

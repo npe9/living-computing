@@ -764,4 +764,5 @@ Each heading of the old README, and where it is now (cite a section as
 - Nested disjunctions and the cut in a `$or$` (2026-11-26): [`readme/espc.md`](readme/espc.md)
 - If-then-else, `relative_cut_and_fail` and the `$or$` arity pairs (2026-11-26): [`readme/espc.md`](readme/espc.md)
 - The ESP class census per archive (`esp_census.py`, 2026-11-28): [`readme/espc.md`](readme/espc.md)
+- QUIXOTE (IFS No.11) on PIMOS and SIMPOS, over a FEP socket (`quixote.py`, 2026-12-27): [`readme/quixote.md`](readme/quixote.md)
 - Open: [`readme/open.md`](readme/open.md)

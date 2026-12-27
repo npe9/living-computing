@@ -4176,9 +4176,15 @@ class Machine:
         unbound one is written, one waited on wakes its goals ('out_hook'),
         another merger's input takes it as an input ('nil_out_input' for
         []; a list there is 'out_input', a goal, below).  A bound output
-        is not decoded ('out_bound')."""
+        ('out_bound', not decoded) goes to the generic unifier in the
+        merger's own parent: HELD-SOURCE, VPIM f_reduce_merger_unify.psl.c,
+        the `default` arms to f_UnifyRetryMergerOutputInOtherFP.  Here the
+        one that needs no unifier: [] on an output that is [] (QUIXOTE's
+        `shutdown`, 2026-12-27); any other stays refused."""
         o = self.deref(out)
         if not self.unbound(o):
+            if o[0] & ~1 == ATOM and (o[0] & ~1, o[1]) == (w[0] & ~1, w[1]):
+                return
             raise Unimplemented('merger output already bound to %r: not decoded' % (o,))
         if self.mem[o[1]][0] == MGHOK and w[0] & ~1 == LIST:
             # 'out_input': the vector arm's goal, ({LIST, cons}, {REF, input})

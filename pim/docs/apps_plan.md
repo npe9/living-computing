@@ -69,7 +69,8 @@ These come before per-row work, because each moves several rows.
   arguments with a priority, the guard `list`, unification failure).
   Done means: `lockstep_shell` runs each row that the reference model
   runs past those stops. This is also the route to the board (last).
-- **E3. FEP services.** Sockets (801: editalign; the Quixote client),
+- **E3. FEP services.** Sockets (801: editalign; QUIXOTE's, done
+  2026-12-27, `ref/pimm/fep_socket.py`),
   the directory and wildcard services now only in the sweep's runner
   (`ifs_apps.md` §1), and the FEP string I/O link to the PSI
   (`pimfep##as_pimos_string_io_device`), which most NEEDS-SIMPOS rows

@@ -24,6 +24,7 @@ for _p in (HERE, os.path.join(HERE, '..', 'ref', 'pimm'), os.path.join(HERE, '..
 import app_link as A  # noqa: E402
 import fep_socket  # noqa: E402
 import quixote_client as C  # noqa: E402
+import quixote_simpos  # noqa: E402
 
 PORT = 5678                             # qifServer.kl1 ready/5
 MEMORY, HEAP = 420_000_000, 130_000_000
@@ -73,6 +74,21 @@ def demo():
     return queries(text), out[:2]
 
 
+class ShutDown:
+    """src/QS/server/README 4: once every client has ended, `shutdown` typed
+    in the window the server opened (the newest)"""
+    client, finish = None, ['shutdown']
+
+    def idle(self):
+        if super().idle():
+            return True
+        if not self.finish or not self.client or self.client.state != 'end':
+            return False
+        self.script += [('getl', ln) for ln in self.finish]
+        self.finish, self.focus = [], max(self.windows)
+        return super().idle()
+
+
 class Quixote(A.App):
     name = 'quixote'
     archive = 'kbms-clp/pimos/quixote.tar.gz'
@@ -84,7 +100,7 @@ class Quixote(A.App):
     # bound to another, without which a stream given to a merger and a goal
     # reaches the merger alone (readme/quixote.md)
     options = ('--set-in-place', '--mark-bound')
-    mixins = (fep_socket.SocketService,)
+    mixins = (ShutDown, fep_socket.SocketService)
     sav = None
     psi_dirs = ['>sys>quixote_database']    # pm_simIF.esp quixoteDirectory
     lines = ['package:define(quixote,user)', 'setenv task:package=quixote', 'load("quixote.sav")',
@@ -98,6 +114,7 @@ class Quixote(A.App):
         # `local`, a word of ESP itself, is an atom
         m.models[('simpos##symbolizer', 'class', 'get_atom', 3)] = \
             m.models[('simpos##symbolizer', 'class', 'enter_atom', 3)]
+        quixote_simpos.install(m)
 
     def commands(self):
         """[(label, the term sent)]"""
@@ -118,23 +135,29 @@ class Quixote(A.App):
         cider = 'cider,[%s],%s' % (','.join(map(kl1_string, program)), terms['cider'][0])
         return out + [
             # the persistence manager on SIMPOS files, qmacs.tex 5.2: the
-            # commands in its order, each as server-s.el sends it
+            # commands in its order, each as server-s.el sends it.  It puts the
+            # name typed into {purge,NAME} as it is, and pm_simIF.esp
+            # checkName/2 takes a string alone: the name is typed with its
+            # quotes (OBSERVED: `{purge,cider}` is "Illegal path/database
+            # name").  No rmdir: the archive's qxtIF.kl1:138 sends the server
+            # rmdir/3 and its qxtQFQS.kl1:211 takes rmdir/4, so the command
+            # ends the server (OBSERVED: a reduction failure)
             ('get switch', 'get_DBswitch'), ('set switch', '{set_DBswitch,simpos}'),
             ('store', '{create_database,%s}' % cider), ('close stored', "{close_database,'&end'}"),
             ('store again', '{create_database,%s}' % cider), ('close again', "{close_database,'&end'}"),
             ('pwd', 'pwd'), ('ls', 'ls'), ('ls -l', "{ls_l,{[l],'&void'}}"),
-            ('text', "{get_text_DB,[],cider,'&void'}"),
+            ('text', "{get_text_DB,[\"/\"],\"cider\",'&void'}"),
             ('open', "{open_database,cider,'&void',[],'&exclusive',obj}"),
             ('stored 1', '{query,%s}' % terms['cider'][1]), ('close opened', "{close_database,'&end'}"),
-            ('purge', '{purge,cider}'), ('ls -l after', "{ls_l,{[l],'&void'}}"),
+            ('purge', '{purge,"cider"}'), ('ls -l after', "{ls_l,{[l],'&void'}}"),
             ('mkdir', '{mkdir,"fruit"}'), ('cd', '{cd,"fruit"}'), ('pwd there', 'pwd'), ('cd up', '{cd,".."}'),
-            ('rmdir', '{rmdir,"fruit"}'), ('rm all', "{rm_all,cider,'&void'}"), ('ls at end', 'ls')]
+            ('rm all', "{rm_all,\"cider\",'&void'}"), ('ls at end', 'ls')]
 
     def prepare_fep(self, dev):
         import ifs_sweep as X
         with open(self.sav, 'rb') as f:
             X.serve_binary('quixote.sav', f.read())
-        self.client = C.Client('icot', self.commands())
+        self.client = dev.client = C.Client('icot', self.commands())
         dev.net = fep_socket.Loopback()
         dev.net.call(PORT, self.client)
 
