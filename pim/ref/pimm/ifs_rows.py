@@ -50,7 +50,10 @@ PINNED = {
     'ldlib': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib+alt': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib_mended': ('STOPS', 'compile: !ERROR! invalid macro argument: vector'),
-    'ppss': ('STOPS', 'model: a variable goals wait on bound to a merger input: not read on the firmware'),
+    # ppss: past the merger's refusal (2026-12-27, ref_merger_wait.py) the
+    # application's own: ioutil.kl1 73 ends a wrapped list in a plain [],
+    # where this PIMOS wants atom([]) (inptfilter.kl1 153-156)
+    'ppss': ('STOPS', 'failure: Error> buffer: output_filter Info> illegal wrapped term in putwt'),
     'colodex': ('RUNS-NO-ORACLE', '-'),
     'colodex+alt': ('RUNS-NO-ORACLE', '-'),
     # mmi, mssd: since the float stubs (2026-11-30) b_floating_point_multiply
@@ -66,8 +69,8 @@ PINNED = {
     'rodin_run': ('RUNS-NO-ORACLE', '-'),
     'dulcinea': ('STOPS', 'memory: the heap full'),
     'dulcinea+alt': ('STOPS', 'memory: the heap full'),
-    'aligndp': ('NEEDS-SIMPOS', 'budget'),
-    'alignsa': ('NEEDS-SIMPOS', 'budget'),
+    'aligndp': ('NEEDS-SIMPOS', '-'),
+    'alignsa': ('NEEDS-SIMPOS', '-'),
     'cbcdss': ('NEEDS-SIMPOS', 'budget'),
     'celplace': ('NEEDS-SIMPOS', 'budget'),
     'cohlex': ('NEEDS-SIMPOS', 'budget'),
@@ -81,7 +84,7 @@ PINNED = {
     'gpsstap': ('NEEDS-SIMPOS', 'budget'),
     'logisim': ('NEEDS-SIMPOS', 'budget'),
     'logisim+alt': ('NEEDS-SIMPOS', 'budget'),
-    'lsirout': ('NEEDS-SIMPOS', 'budget'),
+    'lsirout': ('NEEDS-SIMPOS', '-'),
     'mendels': ('NEEDS-SIMPOS', '-'),
     'pmonitor': ('NEEDS-SIMPOS', 'missing: !ERROR! unable to open file : chart_ctl'),
     'pmonitor+alt': ('NEEDS-SIMPOS', 'budget'),
@@ -364,7 +367,8 @@ def define_rows(row0, archive):
                'listener', 'andor_top:go(["compute.ar2","cycle.ar2"]).'],
         note='one rand*.kl1 by world count (INSTALL:45-47): rand1024 (OURS, the smallest)',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
-        # it ends at 195,974,854 instructions (a model stop): the budget is above that
+        # it ended at 195,974,854 instructions (a model stop), since 2026-12-27
+        # at 197,489,660 (the Listener's ` Error>`): the budget is above that
         budget=250_000_000)
     row('colodex', no=66, archive='exper-apps/pimos/colodex.tar.Z',
         doc='install:23-25; Par-Par/test_ex.kl1:14',
@@ -500,8 +504,11 @@ def define_rows(row0, archive):
         ('kappa_p', 13, 'kbms-clp/pimos/kappa-p.tar.Z', [(r'^src/', 'src/')],
          ['take("KL1comp.com")'], 'INSTALL:18-66; 7 .esp catalogued as a required step'),
     ]:
+        # aligndp, alignsa, lsirout: the compile runs to its end (2026-12-26;
+        # both halves run in psi/aligndp.py, alignsa.py, lsirout.py)
+        long = {'aligndp': 450_000_000, 'alignsa': 350_000_000, 'lsirout': 300_000_000}
         row(name, no=no, archive=arc, serve=serve, typed=typed, doc=doc, needs='simpos',
-            budget=S)
+            budget=long.get(name, S), **({'heap_limit': 40_000_000} if name in long else {}))
     # ================= the held PIMOS objects, each loaded ============
     H9 = 'contract-research/97/DH9-07/H9-07.tgz'
     DP = 'symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz'

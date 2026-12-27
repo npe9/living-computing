@@ -989,7 +989,9 @@ in the order reached; the firmware's free-list writes, the record when
 the merger closes, word 2 and the unbound cells' value word left out).
 13 probes write the same (reuse, listx, tail_list, tail_nil,
 tail_nil_count2, nil, nil_count2, vect0, strmx, strmx_listx, strmx_nil,
-var, self); 2 are loud on both (int, out_bound). Not compared: the
+var, self); 1 is loud on both (int). Not compared: out_bound (the
+firmware stops, not decoded; pimm.py unifies by a goal, VPIM's rule,
+since 2026-12-27, `ref/pimm/ref_merger_wait.py`), the
 reader's wake (a waiting goal is held differently), the {COD, 210} goal
 (stopped at 4d25 on the firmware), the foster-parent frame, and the
 cdr cell holding a variable (no firmware case). Injections into pimm.py

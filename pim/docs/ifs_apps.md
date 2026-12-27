@@ -430,14 +430,14 @@ from the committed results.
 | dpool | 86 | `symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | STOPS | failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 |  | `setenv task:package=work; listener; load("obj>owner-migration>dpool.sav").; compile(["dp_bench","dp_bench_main_int"]).; dp_bench:test_pool(2,int,put_cc,10,0,...` | none | 14,822,099 instr.;  !! Exception (2 msec)? ; doc INSTALL:28-35; test/eval_access.com:14 |
 | ldlib | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | `listener; take("Make.com").; compile_all.` | none | 80,000,001 instr.; !ERROR! This module can't be accessed :pimosx; doc INSTALL:11-24 |
 | ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR! invalid macro argument: vector({atom( #),atom(res0)}) |  | `listener; take("Make.com").; compile_all.` | none | 207,991,594 instr.; [32] ; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
-| ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | STOPS | model: a variable goals wait on bound to a merger input: not read on the firmware |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 195,974,854 instr.; [1] ; doc INSTALL:45-47; README:53-66 |
+| ppss | 30 | `solver-prover/pimos/ppss.tar.Z` | STOPS | failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> [] |  | `compile(["a_builtin","andTran2","andor_io","apool","atpimos","ioutil","mode_analyzer","orTran","ppri","rand1024","spcc","tandor","top","utandor"]); listener;...` | none | 197,489,660 instr.;  !! Exception (216 msec)? ; doc INSTALL:45-47; README:53-66 |
 | colodex | 66 | `exper-apps/pimos/colodex.tar.Z` | RUNS-NO-ORACLE | - | - | `listener; take("s.com").; test_ex:t.` | none | 217,433,807 instr.; [4] ; doc install:23-25; Par-Par/test_ex.kl1:14 |
 | mmi | 71 | `exper-apps/pimos/mmi.tar.Z` | STOPS | failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0,model(condTBL,qualTBL,swTBL,p |  | `setenv task:package=work; listener; load("system.sav").; main:go.; 0.; 10.` | none | 120,697,672 instr.;  !! --------- (14165 msec)? ; doc README:120-176 |
 | rodin | 70 | `exper-apps/pimos/rodin.tar.Z` | RUNS-NO-ORACLE | - | - | `listener; take("prog>compile>rodin").` | none | 847,808,363 instr.; [28] ; doc INSTALL:122-135; USAGE:31-64 |
 | rodin_run | 70 | `exper-apps/pimos/rodin.tar.Z` | RUNS-NO-ORACLE | - |  | `listener; take("prog>compile>rodin").; rodin:go("ell", "ex1", "ex1", 8, 1, cancel).` | none | 1,426,534,850 instr.; [29] ; doc USAGE:58-59 (the eight-processor example, after the compile as in rodin) |
 | dulcinea | 42 | `natural-lang/pimos/dulcinea.tar.Z` | STOPS | memory: RuntimeError: heap full: past the heap limit | memory: RuntimeError: heap full | `listener; take "install.com".` | none | 105,039,404 instr.; meta:[26]% unload: package(meta,"save>metalib") .; doc INSTALL:6-9; install.com:1-23; doc/manual-e:11-37 |
-| aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module input .; doc INSTALL:21-25; dp_color.kl1:57 string_io |
-| alignsa | 56 | `exper-apps/pimos/alignsa.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; =>  :- module sa .; doc INSTALL:22-27; io3.kl1:31-34 string_io |
+| aligndp | 55 | `exper-apps/pimos/aligndp.tar.Z` | NEEDS-SIMPOS | - |  | `compile([{KL1}])` | none | 355,671,188 instr.; Shell>> ; doc INSTALL:21-25; dp_color.kl1:57 string_io |
+| alignsa | 56 | `exper-apps/pimos/alignsa.tar.Z` | NEEDS-SIMPOS | - |  | `compile([{KL1}])` | none | 307,534,511 instr.; Shell>> ; doc INSTALL:22-27; io3.kl1:31-34 string_io |
 | cbcdss | 69 | `exper-apps/pimos/cbcdss.tar.Z` | NEEDS-SIMPOS | budget |  | `compile([{KL1}])` | none | 60,000,001 instr.; Shell>> ; doc INSTALL:48-50; car.kl1:20-65 string_io car##car_top |
 | celplace | 57 | `exper-apps/pimos/celplace.tar.Z` | NEEDS-SIMPOS | budget |  | `compile(["top","main","an1mat1","an_module1","init","util","overlap","rn"])` | none | 60,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>util.kl1.1; doc INSTALL:128-137; top.kl1:43 string_io |
 | cohlex | 65 | `exper-apps/pimos/cohlex.tar.Z` | NEEDS-SIMPOS | budget |  | `take("cohlex>Makefile")` | none | 60,000,001 instr.;  The value of compile: distribution is [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] . ; doc INSTALL:17-27; alien3.kl1:14 string_io |
@@ -447,7 +447,7 @@ from the committed results.
 | gog_kl1 | 53 | `exper-apps/pimos/gog-kl1.tar.Z` | NEEDS-SIMPOS | budget | budget | `listener; take("make.com").` | none | 60,000,001 instr.; [4] compile[">sys>user>cgs>capcd",">sys>user>cgs>capture",">sys>user>cgs>client",">sys>use; doc INSTALL.e:104-107; commu.kl1:34-35 string_io |
 | gpsstap | 60 | `exper-apps/pimos/gpsstap.tar.Z` | NEEDS-SIMPOS | budget |  | `take("async.com")` | none | 60,000,001 instr.; =>  :- module planUtil .; doc INSTALL:207-223; planTop.kl1:183 string_io |
 | logisim | 59 | `exper-apps/pimos/logisim.tar.Z` | NEEDS-SIMPOS | budget | budget | `listener; take("compile.com").` | none | 60,000,001 instr.; [2] compile["batch","block","data","dbms","demo_io","diag","dsp_lib","engine","expand","fi; doc README:34-51; interface.kl1:335-341 string_io |
-| lsirout | 58 | `exper-apps/pimos/lsirout.tar.Z` | NEEDS-SIMPOS | budget |  | `compile(["top_l","part1","part2","part3","top_p","dists","masters","lines","terminals","utilities"])` | none | 60,000,001 instr.; [terminals.kl1@0] Compile Module : terminals; doc INSTALL:53-67; part1.kl1:37 string_io |
+| lsirout | 58 | `exper-apps/pimos/lsirout.tar.Z` | NEEDS-SIMPOS | - |  | `compile(["top_l","part1","part2","part3","top_p","dists","masters","lines","terminals","utilities"])` | none | 221,692,623 instr.; Shell>> ; doc INSTALL:53-67; part1.kl1:37 string_io |
 | mendels | 61 | `exper-apps/pimos/mendels.tar.Z` | NEEDS-SIMPOS | - |  | `package:define(mendel,user) .; setenv task:package = mendel .; load(">sys>user>MENDEL>mendel.exe") .; relink([mendel,tableau_main,execute_main,mdl_compiler,m...` | none | 6,157,417 instr.; Shell>> package>>; doc readme.e:33-39; shell.com1:20-21, 39-44 typed (the system ships prebuilt as mendel.exe) |
 | pmonitor | 62 | `exper-apps/pimos/pmonitor.tar.Z` | NEEDS-SIMPOS | missing: !ERROR! unable to open file : chart_ctl | budget | `listener; take("pm_kl1.com").` | none | 60,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>select.kl1.1; doc INSTALL:11-13; pm.tex:65-78 |
 | seqanal | 68 | `exper-apps/pimos/seqanal.tar.Z` | NEEDS-SIMPOS | budget | budget | `listener; take(cmpfiles).` | none | 60,000,001 instr.; Compile File : PSI::>sys>user>pmpsi>print.kl1.1; doc INSTALL:11-44; ga.kl1:14-19 string_io |
@@ -510,19 +510,19 @@ of applications each stands in front of. Generated by `--markdown`
 |---|---|---|---|
 | 1 | `compile: !ERROR![misc.kl1@0] *** Syntax Error ***` | 1 | ldlib (next: compile: !ERROR![misc.kl1@0] *** Syntax Error ***; compile: !ERROR! invalid macro argument: vector) |
 | 2 | `damaged: about 390 of the 590 files README lists are missing ` | 1 | helic2 |
-| 3 | `failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp` | 1 | mmi |
-| 4 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
-| 5 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
-| 6 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
-| 7 | `memory: the heap full` | 1 | dulcinea (next: memory: the heap full) |
-| 8 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: memory: the heap full) |
-| 9 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
-| 10 | `model: a variable goals wait on bound to a merger input: not read on the firmware` | 1 | ppss |
+| 3 | `failure: Error> buffer: output_filter Info> illegal wrapped term in putwt` | 1 | ppss |
+| 4 | `failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp` | 1 | mmi |
+| 5 | `failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'` | 1 | p_chal (next: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'; failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element Caller> std_block: c) |
+| 6 | `failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2` | 1 | dpool |
+| 7 | `fep: FepError: device N: request [801]` | 1 | editalign (next: fep: FepError: device N: request [801]) |
+| 8 | `memory: the heap full` | 1 | dulcinea (next: memory: the heap full) |
+| 9 | `missing: !ERROR! unable to open file : ayaparse` | 1 | aya (next: memory: the heap full) |
+| 10 | `missing: !ERROR! unable to open file : chart_ctl` | 1 | pmonitor (next: budget) |
 | 11 | `other: Quixote Ver.III ` | 1 | qxt_motif |
 | 12 | `other: a UNIX client ` | 1 | quixote |
 | 13 | `simpos: the DCG-to-KL1 translator is ESP ` | 1 | pax |
 
-undetermined, the budget spent with no stop (22): laputa, aligndp, alignsa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), lsirout, seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd
+undetermined, the budget spent with no stop (19): laputa, cbcdss, celplace, cohlex, consort (next: budget), desq (next: budget), examds, gog_kl1 (next: budget), gpsstap, logisim (next: budget), seqanal (next: budget), sme, exreps, kl1graph, strtgysh, argus_v, voronoi, kappa_p, mssd
 
 every stop met, first or next (applications it stands in front of):
 - `memory: the heap full`: 4 (dulcinea, h907_nseq, aya, multialign)
@@ -1305,13 +1305,31 @@ From the sweep, not from the documentation alone:
    float in the first sweep (aligndp at once, logisim past the
    Listener's take); in the rerun, with float in, both are still
    compiling at the 60M budget (undetermined).
-3. **alignsa (No.56) and lsirout (No.57).** One and two ESP files (547
+   **aligndp: done 2026-12-26** (`psi/aligndp.py`, `psi/readme/aligndp.md`):
+   both halves run linked, DEMO's session to `q` at "END>", the six held
+   triples aligned and shown in colour. RUNS-NO-ORACLE.
+3. **alignsa (No.56) and lsirout (No.58).** One and two ESP files (547
    and 756 lines), the same string-I/O link; their KL1 compiles were
    still running at the budget (undetermined).
+   **Both done 2026-12-26.** lsirout (`psi/readme/lsirout.md`): INSTALL's
+   session to its end, the held net routed. alignsa
+   (`psi/readme/alignsa.md`): DEMO's session to the CTRL-C and `a` DEMO ends
+   it with; with short loops (OURS input) to the program's own
+   `exit(y)>`; `sa.` to its own end is of the order of 10^12 instructions,
+   not run. RUNS-NO-ORACLE each.
 4. **sme (No.32) and colodex (No.66).** sme has 16 ESP files; colodex
    one 320-line `demo.esp` with the string-I/O link, but 30,232 lines of
    KL1, now past the old set_constant stop and compiling at the budget
    (in `process2.kl1`, the third file, at 80M).
+   **colodex: done 2026-12-27** (`psi/colodex.py`, `psi/readme/colodex.md`):
+   co-LODEX itself, 152 modules and `demo.esp` linked, `adder8:go.` to its
+   `q`: a design of 1436 basic cells and 21 ns. RUNS-NO-ORACLE. sme is not
+   started.
+5. **dulcinea (No.42): both halves run 2026-12-27** (`psi/dulcinea.py`,
+   `psi/readme/dulcinea.md`): the papers' goal to `quit`, with the good and
+   the bad parameters. RUNS-DIFFERS: every sentence of the two texts
+   `doc/nlc/nlc2.tex` prints (in English) is generated, in order, and one
+   paragraph more, from beliefs the archive holds.
 
 ## 7. Running it
 
@@ -1376,12 +1394,12 @@ float stop; ERROR_MARK's adds p_chal (OBSERVED 2026-11-30):
 
 | Injection | Reported |
 |---|---|
-| the stop row's stop removed (`nothing left to run`); with no model or float stop left, a `failure:` row's stop made a model stop | ppss since E1 (a model stop again; OBSERVED 2026-12-04); dpool before (p_chal until 2026-11-30, p_chal_gdcc3 for a while that day) |
-| the stop row's stop made a float stop (and classified `float:`) | ppss since E1; dpool before (p_chal until 2026-11-30, p_chal_gdcc3 for a while) |
+| the stop row's stop removed (`nothing left to run`); with no model or float stop left, a `failure:` row's stop made a model stop | dpool since 2026-12-27 (OBSERVED); ppss since E1 (a model stop again; OBSERVED 2026-12-04); dpool before (p_chal until 2026-11-30, p_chal_gdcc3 for a while that day) |
+| the stop row's stop made a float stop (and classified `float:`) | dpool since 2026-12-27 (OBSERVED); ppss since E1; dpool before (p_chal until 2026-11-30, p_chal_gdcc3 for a while) |
 | mgtp's printed value made its own window line, `21497 reductions` (the match path) | mgtp |
 | `needs simpos` dropped from aligndp | aligndp |
-| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, ldlib_mended, mmi, p_chal, p_chal_gdcc3, p_chal_normon, pmonitor (OBSERVED 2026-12-04) |
-| the Listener's ` Error>` rule removed (LISTENER_ERROR made to match nothing; 2026-12-04) | mmi |
+| ERROR_MARK made to match nothing (the window's error lines unseen) | aya, dpool, h907_nseq+alt, ldlib, ldlib+alt, ldlib_mended, mmi, p_chal, p_chal_gdcc3, p_chal_normon, pmonitor (OBSERVED 2026-12-04); and ppss (OBSERVED 2026-12-27) |
+| the Listener's ` Error>` rule removed (LISTENER_ERROR made to match nothing; 2026-12-04) | mmi; and ppss (OBSERVED 2026-12-27) |
 | mgtp's printed value altered (the archive lookup, `oracles`) | mgtp |
 
 And one in the source (applied, run, reverted from a copy, `--check`
@@ -1636,6 +1654,16 @@ else keep five). Kept: five slots, still INFERENCE.
   2026-12-15). Test:
   `ref_ifs_stops.py` part 6, its injections in the header. The Bluespec
   core has no complement guard (no lockstep reaches it).
+  **co-LODEX proper with its ESP half: done 2026-12-27** (§6 item 4).
+- **The heap-full stop of the bullet above, in the linked runs
+  (2026-12-26):** `psi/pimos_esp.py` keeps back 4,000,000 cells
+  (`HEAP_INSURANCE`, 4,096 in pimm.py) and dulcinea compiles and runs. The
+  sweep's rows keep the model's own value: the decision there is still the
+  lead's.
+- **A merger's input unified with a variable goals wait on, or with another
+  input (2026-12-27):** refused until then (ppss's stop, and colodex's and
+  dulcinea's linked runs); now VPIM's rule, `ref/pimm/ref_merger_wait.py`.
+  The Bluespec core and ref/native do not have it.
 - mendels: done 2026-11-27 (§6 item 1): the prompt asks the package
   name, and the two halves run linked as far as mendel_main's
   temporary_menu; since the temporary_menu step (2026-11-27) as far as

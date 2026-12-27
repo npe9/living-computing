@@ -17,7 +17,7 @@ the source file has the detail.
 | Bluespec | 5 | 0 | 0 | 5 |
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 94 | 0 | 0 | 94 |
-| apps both | 27 | 0 | 0 | 27 |
+| apps both | 23 | 0 | 0 | 23 |
 | apps SIMPOS | 15 | 0 | 0 | 15 |
 | apps other | 3 | 0 | 0 | 3 |
 | census classes | 1 | 93 | 0 | 94 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **278** | **371** | **73** | **722** |
+| **all** | **274** | **371** | **73** | **718** |
 
 ## What next, in order (across tracks)
 
@@ -47,7 +47,7 @@ the WASM port last. An `@` group names generated rows by id prefix.
 7. The reconstruction track (owner 2026-12-12: everything documented, working; docs/reconstruction_survey.md section 4): the grade-A programs in order, the PSI font editor (TM-112 user guide, TM-115), the PSI graphics tool (TM-785 manual, its printed generated program as oracle), SEMACS (TM-784 install and commands), ASTRON (TM-587 usage guide), the FGHC system (TM-177 guide), the formula editor (TR-171 commands and session), FLIB (TR-529 manual), the parallel SUP-INF solver (TM-882 manual), POOL (TM-803 guide), EPSILON/One (TM-746 manual), Qute (TR-106); then the programs printed whole (transcribe and run: the KL1 meta-library, the KL1 program collection, GHC in Prolog, TOEST), then the B list in the survey's order (the spooler manipulator, Edips, ...) (rows: `REC-S19`, `RCN-graphics_tool`, `RCN-semacs`, `RCN-astron`, `RCN-fghc_system`, `RCN-formula_editor`, `RCN-flib`, `RCN-supinf`, `RCN-pool`, `RCN-epsilon`, `REC-A4`, `PRT-meta_library`, `PRT-kl1_collection`, `PRT-ghc_in_prolog`, `PRT-toest`)
 8. MENDELS's last open items, both owner questions: the closed PIMOS windows left on the PSI (recommended: keep), a TSL formula in the spc pane (the manual names none) (psi/MENDELS_STATE.md "Next") (rows: `APP-S:mendels`)
 9. U4: the held WCS on the Bluespec PU boots ipl:boot/0 to Shell>> by itself since F5's fourth batch (bsv/PimKl1Machine.bsv, ref/pu/readme/f5_machine.md): an owner question whether U4b's staged swap inside mkPimmExec goes on (stage 2 the write-only CU adapter, stage 3 the split-phase read) or that machine is U4's route, with the memory unit (a split-phase PuMem) and the FEP bridge next (rows: `U4-2`, `U4-3`)
-10. PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1; 2026-12-15, ifs_apps.md section 9: colodex's Par-Par test and rodin, compile and USAGE:58 run, done; dulcinea and aya+alt next, one stop: the model collects only at a goal switch, a lead decision as it moves lockstep pins), then E1 speed for the undetermined rows (laputa past its heap stop) (rows: `APP-S:dulcinea`, `APP-S:aya`, `APP-S:laputa`)
+10. PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1; 2026-12-15, ifs_apps.md section 9: colodex's Par-Par test and rodin, compile and USAGE:58 run, done; aya+alt next (dulcinea, the same stop, runs in psi/pimos_esp.py with a larger insurance, 2026-12-27): the model collects only at a goal switch, a lead decision as it moves lockstep pins), then E1 speed for the undetermined rows (laputa past its heap stop) (rows: `APP-S:aya`, `APP-S:laputa`)
 11. The multi-core sidequest's leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): priorities per PE, the stale-hook rule in the Bluespec core (rows: `MCORE-1`)
 12. Acquisition, owner letters (no contact by agents): the PU microassembler definition file and listings, pimm_patch.com / kl1pat.com, the JIS font terms (SAM and QUTE left this item 2026-12-12: their reports are held, now reconstruction rows) (rows: `MC-ACQ-1`, `MC-ACQ-2`, `BOOT-02`, `FONT-kanji24`)
 13. Last, by the owner's standing order: the E6 multi-PE application rows as placed (beyond the multi-core demo; run_everything_plan.md "Deferred"), then the board steps (H4 / H7), then the WASM port (rows: `APP-S:mgtp_n`, `APP-S:mmi`, `APP-S:h907_nseq`, `APP-S:multialign`, `APP-S:dpool`, `APP-S:p_chal`, `BOARD-H4H7`, `WASM-port`)
@@ -218,7 +218,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:multialign | multialign (No. 75) | BUILD | STOPS: RUNS-NO-ORACLE (4,811,047 instr.); multialign_run: STOPS (ifs_apps.md §3) | multialign_run (the documented query): memory: RuntimeError: heap full, then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-S:dpool | dpool (No. 86) | BUILD | STOPS: STOPS: failure: [3] Failure> dp_bench: wait_pool_request_device/ 2 (14,822,099 instr.) (ifs_apps.md §3) | failure: [3] Failure> dp_bench: wait_pool_request_device/ 2, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:ldlib | ldlib (No. 74) | BUILD | STOPS: STOPS: compile: !ERROR![misc.kl1@0] *** Syntax Error *** (80,000,001 instr.); ldlib_mended: STOPS (ifs_apps.md §3); +... | compile: !ERROR![misc.kl1@0] *** Syntax Error ***, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:ppss | ppss (No. 30) | BUILD | STOPS: STOPS: model: a variable goals wait on bound to a merger input: not read on the firmware (195,974,854 instr.) (ifs_ap... | model: a variable goals wait on bound to a merger input: not read on the firmware, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-S:ppss | ppss (No. 30) | BUILD | STOPS: STOPS: failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> [] (197,489,660 ins... | failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data>, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:mmi | mmi (No. 71) | BUILD | STOPS: STOPS: failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0,model(condTBL,qualT... | failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:editalign | editalign (No. 76) | BUILD | NEEDS-OTHER: NEEDS-OTHER: fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] (9,278,947 instr.) (ifs_apps.md §3); +a... | fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''], then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:mssd | mssd (No. 84) | BUILD | NEEDS-OTHER: NEEDS-OTHER: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
@@ -304,14 +304,11 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-U:parallel | PIMOS src_util/parallel | BUILD | NOT-RUN: not run; esp 0, kl1 3, c/h 0 | serve as home files, compile and load (B3), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-U:plib | PIMOS src_util/plib | BUILD | NOT-RUN: not run; esp 0, kl1 14, c/h 0 | serve as home files, compile and load (B3), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 
-### apps both (27)
+### apps both (23)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
-| APP-S:colodex | colodex (No. 66) | BUILD | NEEDS-SIMPOS: RUNS-NO-ORACLE (217,433,807 instr.) (ifs_apps.md §3) | the KL1 half done; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:dulcinea | dulcinea (No. 42) | BUILD | STOPS: STOPS: memory: RuntimeError: heap full: past the heap limit (105,039,404 instr.) (ifs_apps.md §3); +alt: memory: Runt... | memory: RuntimeError: heap full: past the heap limit; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO... | `docs/run_everything_plan.md` |
-| APP-S:aligndp | aligndp (No. 55) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:alignsa | alignsa (No. 56) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-S:dulcinea | dulcinea (No. 42) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS, both halves, `gen(1).` with the good and the bad parameters to `quit` (316 exchanges, 234,404,139 instr... | the difference (psi/readme/dulcinea.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:cbcdss | cbcdss (No. 69) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 10 SIMPOS classes / 1 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:celplace | celplace (No. 57) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 6 SIMPOS classes / 2 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:cohlex | cohlex (No. 65) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
@@ -321,7 +318,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:gog_kl1 | gog_kl1 (No. 53) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 6 SIMPOS classes / 1 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:gpsstap | gpsstap (No. 60) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:logisim | logisim (No. 59) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-S:lsirout | lsirout (No. 58) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:mendels | mendels (No. 61) | BUILD | IN-FLIGHT: NEEDS-SIMPOS (6,157,417 instr.) (ifs_apps.md §3) | MENDELS agent in flight: `psi/MENDELS_STATE.md`, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:pmonitor | pmonitor (No. 62) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: missing: !ERROR! unable to open file : chart_ctl (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | missing: !ERROR! unable to open file : chart_ctl; +alt spends its budget (E1); ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDE... | `docs/run_everything_plan.md` |
 | APP-S:seqanal | seqanal (No. 68) | BUILD | NEEDS-SIMPOS: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 3 SIMPOS classes / 2 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |

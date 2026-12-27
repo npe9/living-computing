@@ -648,10 +648,10 @@ ORDER = [
      'machine is U4\'s route, with the memory unit (a split-phase PuMem) and the FEP bridge next',
      ['U4-2', 'U4-3']),
     ('PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1; 2026-12-15, ifs_apps.md section 9: '
-     'colodex\'s Par-Par test and rodin, compile and USAGE:58 run, done; dulcinea and aya+alt next, one '
-     'stop: the model collects only at a goal switch, a lead decision as it moves lockstep pins), then '
+     'colodex\'s Par-Par test and rodin, compile and USAGE:58 run, done; aya+alt next (dulcinea, the '
+     'same stop, runs in psi/pimos_esp.py with a larger insurance, 2026-12-27): the model collects only at a goal switch, a lead decision as it moves lockstep pins), then '
      'E1 speed for the undetermined rows (laputa past its heap stop)',
-     ['APP-S:dulcinea', 'APP-S:aya', 'APP-S:laputa']),
+     ['APP-S:aya', 'APP-S:laputa']),
     ('The multi-core sidequest\'s leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): '
      'priorities per PE, the stale-hook rule in the Bluespec core', ['MCORE-1']),
     ('Acquisition, owner letters (no contact by agents): the PU microassembler definition file and '

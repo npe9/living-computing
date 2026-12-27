@@ -711,13 +711,15 @@ PIMM_HP = 0xf4000000
 PIMM_SAME = ['reuse', 'listx', 'tail_list', 'tail_nil', 'tail_nil_count2', 'listx_tail_list',
              'listx_tail_nil', 'nil', 'nil_count2',
              'vect0', 'strmx', 'strmx_listx', 'strmx_nil', 'var', 'self']
-PIMM_LOUD = ['int', 'out_bound']    # the firmware stops (not decoded), pimm.py refuses (Unimplemented)
+PIMM_LOUD = ['int']     # the firmware stops (not decoded), pimm.py refuses (Unimplemented)
 # Not compared: out_hook, listx_out_hook, nil_out_hook, nil_out_input (a
 # reader woken: the waiting goal held differently), vect2, out_input (the
 # goal of {COD, 210}; the firmware STOPs at 3d4d, ADF 3; pimm.py's goal is
 # OURS), parent_ok, parent_set (a frame pimm.py has no record for: its
 # foster parent is a shoen record, the check INFERENCE), cdr_undf,
-# cdr_undf_x (pimm.py's in-cons variable, no firmware case).
+# cdr_undf_x (pimm.py's in-cons variable, no firmware case), out_bound (the
+# firmware stops, not decoded; pimm.py makes VPIM's unifier goal since
+# 2026-12-27, ref/pimm/ref_merger_wait.py).
 
 
 def _pimm():
