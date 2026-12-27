@@ -1,0 +1,711 @@
+% PROTON (RCN-proton), RECONSTRUCTED-FROM-MANUAL: the translator from the
+% external representation (te / tr / ks / meta) to ESP classes.  Compiled
+% by psi/espc.py into the package `proton` (psi/proton.py).  NOT ICOT's
+% code: the tool is lost.  Page, sources and labels: psi/readme/proton.md.
+%
+% THE SOURCES:
+%   - TR-281 PDF p5-p8 (te, tr, ks, meta as written), p10-p12 (the ESP
+%     classes and clauses they are translated into, PRINTED: mark_car,
+%     prototype-of, rule r1; test_proton.py compares the output with them);
+%   - TR-226 PDF p19 Fig. 4 (the 1986 form: attrib, `&`, if-gotten,
+%     has-part { }, restrict N, interpret, subst), PDF p20 Fig. 6 (a
+%     whole knowledge source); TM-189 PDF p4-p5 (u-set, `or`).
+%
+% LABELS: the syntax read and the forms written PRINTED where a figure
+% shows them; the rest OURS, listed in the page (hit/priority/exit syntax,
+% `not`, restriction(...), the top-level make, the names of the methods
+% no page prints).
+%
+% THE LEXER'S RULE FOR `-` (INFERENCE from Fig. 6, where `bank-1`,
+% `Opposite-bank` and `No + 1` occur): a `-` between two letters or digits
+% with no blank belongs to the name; a minus sign has a blank before it.
+% ESP has no such names: atoms are written quoted, variables with `_`.
+% Commas between the attributes of a pattern may be missing (Fig. 6 leaves
+% out six).
+%
+% A token is {a, Atom}, {v, String} (a variable), {n, String} (a number),
+% {s, String} or {p, Atom} (a sign).
+
+class translator has
+
+attribute near := "", at_error := no, initial_written := no;
+
+% :translate(#translator, Text, ^Esp) -- OURS (selector): Text, a
+% knowledge file, translated into ESP source; its templates and knowledge
+% sources are registered with #wmms.  Fails at a syntax error, with the
+% text near it in the slot `near`.
+:translate(Class, Text, Esp) :-
+        Class!near := "", Class!at_error := no, Class!initial_written := no,
+        string(Text, N, _),
+        toks(Text, N, 0, bol, Ts),
+        units(Ts, Us), !,
+        registered(Us),
+        gen_units(Us, Us, O, []),
+        :append(#string, O, Esp);
+
+local
+
+% -- the lexer -----------------------------------------------------------
+toks(_, N, I, _, []) :- I >= N, !;
+toks(S, N, I, B, Ts) :- string_element(S, I, C), tok(C, S, N, I, B, Ts);
+
+tok(10, S, N, I, _, Ts) :- !, toks(S, N, I + 1, bol, Ts);
+tok(C, S, N, I, _, Ts) :- C =< #" ", !, toks(S, N, I + 1, mid, Ts);
+tok(#"%", S, N, I, _, Ts) :- !, line_end(S, N, I, J), toks(S, N, J, bol, Ts);
+tok(#"*", S, N, I, bol, Ts) :- !, line_end(S, N, I, J), toks(S, N, J, bol, Ts);
+tok(16#"2149", S, N, I, _, [{s, V} | Ts]) :- !,
+        closing(S, N, I + 1, 16#"2149", J), value(I + 1, I1), value(J - I1, L),
+        substring(S, I1, L, V), toks(S, N, J + 1, mid, Ts);
+tok(16#"2147", S, N, I, _, [{a, A} | Ts]) :- !,
+        closing(S, N, I + 1, 16#"2147", J), value(I + 1, I1), value(J - I1, L),
+        substring(S, I1, L, V), :enter_atom(#symbolizer, A, V),
+        toks(S, N, J + 1, mid, Ts);
+tok(C, S, N, I, _, [T | Ts]) :- digit(C), !,
+        digits(S, N, I, J), fraction(S, N, J, K), value(K - I, L),
+        substring(S, I, L, V), T = {n, V}, toks(S, N, K, mid, Ts);
+tok(C, S, N, I, _, [T | Ts]) :- word(C), !,
+        word_end(S, N, I, J), value(J - I, L), substring(S, I, L, V),
+        named(C, V, T), toks(S, N, J, mid, Ts);
+tok(C, S, N, I, _, [{p, A} | Ts]) :- sign(C), !,
+        sign_end(S, N, I, J), value(J - I, L), substring(S, I, L, V),
+        :enter_atom(#symbolizer, A, V), toks(S, N, J, mid, Ts);
+tok(_, S, N, I, _, [{p, A} | Ts]) :-
+        substring(S, I, 1, V), :enter_atom(#symbolizer, A, V),
+        toks(S, N, I + 1, mid, Ts);
+
+line_end(_, N, I, I) :- I >= N, !;
+line_end(S, _, I, J) :- string_element(S, I, 10), !, value(I + 1, J);
+line_end(S, N, I, J) :- line_end(S, N, I + 1, J);
+
+closing(S, N, I, Q, I) :- I < N, string_element(S, I, Q), !;
+closing(S, N, I, Q, J) :- I < N, closing(S, N, I + 1, Q, J);
+
+digit(C) :- C >= #"0", C =< #"9";
+lower(C) :- C >= #"a", C =< #"z";
+upper(C) :- C >= #"A", C =< #"Z";
+word(#"_") :- !;
+word(C) :- alnum(C);
+alnum(C) :- lower(C), !;
+alnum(C) :- upper(C), !;
+alnum(C) :- digit(C);
+sign(#"=");
+sign(#"<");
+sign(#">");
+sign(#":");
+sign(#"-");
+sign(#"\");
+
+digits(S, N, I, J) :- I < N, string_element(S, I, C), digit(C), !, digits(S, N, I + 1, J);
+digits(_, _, I, I);
+fraction(S, N, I, J) :- I + 1 < N, string_element(S, I, #"."),
+        string_element(S, I + 1, C), digit(C), !, digits(S, N, I + 1, J);
+fraction(_, _, I, I);
+
+word_end(S, N, I, J) :- I < N, string_element(S, I, C), word(C), !, word_end(S, N, I + 1, J);
+word_end(S, N, I, J) :- I + 1 < N, string_element(S, I, #"-"),
+        string_element(S, I + 1, C), alnum(C), !, word_end(S, N, I + 1, J);
+word_end(_, _, I, I);
+
+sign_end(S, N, I, J) :- I < N, string_element(S, I, C), sign(C), !, sign_end(S, N, I + 1, J);
+sign_end(_, _, I, I);
+
+named(C, V, {a, A}) :- lower(C), !, :enter_atom(#symbolizer, A, V);
+named(_, V, {v, W}) :- :string_to_list(#symbolizer, L, V), underlined(L, M),
+        :list_to_string(#symbolizer, M, W);
+underlined([], []) :- !;
+underlined([#"-" | R], [#"_" | S]) :- !, underlined(R, S);
+underlined([C | R], [C | S]) :- underlined(R, S);
+
+% -- the parser: a unit is {te, Name, Supers, Attrs, Parts}, {tr, Name,
+% Supers, Restrict, Conditions, Interprets, Substs}, {ks, Kind, Name,
+% Strategy, Type, Exit, Rules} or {wm, Actions} ---------------------------
+units([], []) :- !;
+units([{a, te}, {a, N} | Ts], [U | Us]) :- !, te(Ts, {te, N, [], [], []}, U, R), units(R, Us);
+units([{a, tr}, {a, N} | Ts], [U | Us]) :- !,
+        tr(Ts, {tr, N, [], [], [], [], []}, U, R), units(R, Us);
+units([{a, ks}, {p, ':'}, {a, N} | Ts], [U | Us]) :- !, ks(Ts, ks, N, U, R), units(R, Us);
+units([{a, meta}, {p, ':'}, {a, N} | Ts], [U | Us]) :- !, ks(Ts, meta, N, U, R), units(R, Us);
+units([{a, make}, {p, '('} | Ts], [{wm, [I | Is]} | Us]) :- !,
+        items([{a, make}, {p, '('} | Ts], [I | Is], [{p, '.'} | R]), units(R, Us);
+% TR-281 PDF p5 writes `jones super professor end.` with no te
+units([{a, N}, {a, super} | Ts], [U | Us]) :- !,
+        te([{a, super} | Ts], {te, N, [], [], []}, U, R), units(R, Us);
+units(Ts, _) :- error(Ts);
+
+% the first tokens of the place the reading stopped at, kept; fails
+error(Ts) :- #translator!at_error == no, near(Ts, 12, O), :append(#string, O, S),
+        #translator!near := S, #translator!at_error := yes, fail;
+near([], _, []) :- !;
+near(_, 0, []) :- !;
+near([T | Ts], K, [S, " " | R]) :- text_of(T, S), near(Ts, K - 1, R);
+
+% template of element
+te([{a, end}, {p, '.'} | R], U, U, R) :- !;
+te([{a, end} | R], U, U, R) :- !;
+te([{a, super} | Ts], {te, N, _, As, Ps}, U, R) :- !, names(Ts, Ss, T1),
+        te(T1, {te, N, Ss, As, Ps}, U, R);
+te([{a, K} | Ts], {te, N, Ss, _, Ps}, U, R) :- attribute_word(K), !, attrs(Ts, As, T1),
+        te(T1, {te, N, Ss, As, Ps}, U, R);
+te([{a, K} | Ts], {te, N, Ss, As, _}, U, R) :- part_word(K), !, parts(Ts, Ps, T1),
+        te(T1, {te, N, Ss, As, Ps}, U, R);
+te(Ts, _, _, _) :- error(Ts);
+
+attribute_word(attribute);
+attribute_word(attrib);
+part_word(has_part);
+part_word('has-part');
+section(end);
+section(super);
+section(K) :- attribute_word(K);
+section(K) :- part_word(K);
+
+names([{a, N}, {p, ','} | Ts], [N | Ns], R) :- !, names(Ts, Ns, R);
+names([{a, N} | Ts], [N], Ts);
+
+% attributes: {Name, Default, Demons, Facets}; Default none or a token
+attrs([{a, K} | Ts], [], [{a, K} | Ts]) :- section(K), !;
+attrs([{p, '&'} | Ts], As, R) :- !, attrs(Ts, As, R);
+attrs([{p, ','} | Ts], As, R) :- !, attrs(Ts, As, R);
+attrs([{a, N} | Ts], [{N, D, Ds, Fs} | As], R) :- !, default(Ts, D, T1),
+        facets(T1, Fs, T2), demons(T2, Ds, T3), attrs(T3, As, R);
+attrs(Ts, _, _) :- error(Ts);
+
+default([{a, default}, T | Ts], T, Ts) :- !;
+default([{s, S} | Ts], {s, S}, Ts) :- !;
+default([{n, S} | Ts], {n, S}, Ts) :- !;
+default(Ts, none, Ts);
+
+% restriction(type : integer, cardinal_num : single, range : 1 .. 10):
+% OURS syntax for the three restrictions TR-281 PDF p7 Fig. 2 shows
+facets([{a, restriction}, {p, '('} | Ts], Fs, R) :- !, facet(Ts, Fs, R);
+facets(Ts, [], Ts);
+facet([{p, ')'} | R], [], R) :- !;
+facet([{p, ','} | Ts], Fs, R) :- !, facet(Ts, Fs, R);
+facet([{a, range}, {p, ':'}, {n, A}, {p, '.'}, {p, '.'}, {n, B} | Ts], [{range, A, B} | Fs], R) :- !,
+        facet(Ts, Fs, R);
+facet([{a, K}, {p, ':'}, {a, V} | Ts], [{K, V} | Fs], R) :- facet(Ts, Fs, R);
+
+% attached procedures (TR-281 PDF p6 Table 1): {Event, Value, Timing, Procedure}
+demons([{a, E} | Ts], [{Ev, C, T, P} | Ds], R) :- event(E, Ev, T0), !,
+        options(Ts, any, T0, C, T, T1), procedure(T1, P, T2), demons(T2, Ds, R);
+demons(Ts, [], Ts);
+event(if_got, got, before);
+event('if-got', got, before);
+event('if-gotten', got, before);
+event(if_modified, modify, after);
+event('if-modified', modify, after);
+event(if_error_occurred, error, after);
+event('if-error-occurred', error, after);
+
+options([{p, ','} | Ts], C0, T0, C, T, R) :- !, options(Ts, C0, T0, C, T, R);
+options([{a, null} | Ts], _, T0, C, T, R) :- !, options(Ts, null, T0, C, T, R);
+options([{a, any} | Ts], _, T0, C, T, R) :- !, options(Ts, any, T0, C, T, R);
+options([{a, arbit} | Ts], _, T0, C, T, R) :- !, options(Ts, any, T0, C, T, R);
+options([{a, before} | Ts], C0, _, C, T, R) :- !, options(Ts, C0, before, C, T, R);
+options([{a, after} | Ts], C0, _, C, T, R) :- !, options(Ts, C0, after, C, T, R);
+options(Ts, C, T, C, T, Ts);
+
+procedure([{a, esp}, {p, ':'}, {p, '('} | Ts], {esp, P}, R) :- !, balanced(Ts, 0, ')', P, R);
+procedure([{a, 'u-set'} | Ts], u_set, Ts) :- !;
+procedure([{a, u_set} | Ts], u_set, Ts) :- !;
+procedure([{a, A}, {p, '<-'} | Ts], {set, A, E}, R) :- expression(Ts, E, R);
+
+% the tokens up to the closing sign C at depth 0
+balanced([{p, C} | R], 0, C, [], R) :- !;
+balanced([{p, A} | Ts], D, C, [{p, A} | P], R) :- opening(A), !, balanced(Ts, D + 1, C, P, R);
+balanced([{p, A} | Ts], D, C, [{p, A} | P], R) :- D > 0, ending(A), !, balanced(Ts, D - 1, C, P, R);
+balanced([T | Ts], D, C, [T | P], R) :- balanced(Ts, D, C, P, R);
+opening('(');
+opening('{');
+opening('[');
+ending(')');
+ending('}');
+ending(']');
+
+% an arithmetic expression: names, numbers, (I, attribute, when) terms
+expression(Ts, E, R) :- operand(Ts, E, E1, T1), more(T1, E1, R);
+more([{p, O} | Ts], [{p, O} | E], R) :- operator(O), !, operand(Ts, E, E1, T1), more(T1, E1, R);
+more(Ts, [], Ts);
+operator('+');
+operator('-');
+operator('*');
+operator('/');
+operand([{p, '('}, {n, I}, {p, ','}, {a, A}, {p, ','}, {a, W}, {p, ')'} | R],
+        [{t, I, A, W} | E], E, R) :- !;
+operand([{p, '('}, {n, I}, {p, ','}, {a, A}, {p, ')'} | R], [{t, I, A, new} | E], E, R) :- !;
+operand([{p, '('} | Ts], [{p, '('} | E], E0, R) :- !, expression_in(Ts, E, [{p, ')'} | E0], R);
+operand([{a, A} | R], [{a, A} | E], E, R) :- !;
+operand([{n, A} | R], [{n, A} | E], E, R);
+expression_in(Ts, E, E0, R) :- expression(Ts, E1, [{p, ')'} | R]), append(E1, E0, E);
+
+% parts: {Name, Template, [[Attribute, Token]]}
+parts([{a, K} | Ts], [], [{a, K} | Ts]) :- section(K), !;
+parts([{p, ','} | Ts], Ps, R) :- !, parts(Ts, Ps, R);
+parts([{a, N}, {p, '('}, {a, te}, {p, ':'}, {a, C}, {p, ')'} | Ts], [{N, C, []} | Ps], R) :- !,
+        parts(Ts, Ps, R);
+parts([{a, N}, {p, '{'}, {a, C}, {p, ':'} | Ts], [{N, C, Vs} | Ps], R) :- !,
+        part_values(Ts, Vs, T1), parts(T1, Ps, R);
+parts(Ts, _, _) :- error(Ts);
+part_values([{p, '}'} | R], [], R) :- !;
+part_values([{p, ','} | Ts], Vs, R) :- !, part_values(Ts, Vs, R);
+part_values([{p, '('}, {a, A}, {p, ','}, V, {p, ')'} | Ts], [{A, V} | Vs], R) :-
+        part_values(Ts, Vs, R);
+
+% template of relation
+tr([{a, end}, {p, '.'} | R], U, U, R) :- !;
+tr([{a, super} | Ts], {tr, N, _, Rs, Cs, Is, Ss}, U, R) :- !, names(Ts, Sup, T1),
+        tr(T1, {tr, N, Sup, Rs, Cs, Is, Ss}, U, R);
+tr([{a, restrict}, {p, '('} | Ts], {tr, N, Sup, _, Cs, Is, Ss}, U, R) :- !,
+        names(Ts, Rs, [{p, ')'} | T1]), tr(T1, {tr, N, Sup, Rs, Cs, Is, Ss}, U, R);
+tr([{a, restrict}, {n, _} | Ts], {tr, N, Sup, _, _, Is, Ss}, U, R) :- !,
+        places(Ts, Rs, T1), conditions(T1, Cs, T2),
+        tr(T2, {tr, N, Sup, Rs, Cs, Is, Ss}, U, R);
+tr([{a, interpret}, {p, '('}, {n, K}, {p, ','}, {a, A}, {p, ','}, {a, new}, {p, ')'},
+    {p, '<-'} | Ts], {tr, N, Sup, Rs, Cs, Is, Ss}, U, R) :- !,
+        expression(Ts, E, T1), append(Is, [{K, A, E}], Is1),
+        tr(T1, {tr, N, Sup, Rs, Cs, Is1, Ss}, U, R);
+tr([{a, substitution} | Ts], U0, U, R) :- !, tr(Ts, U0, U, R);
+tr([{a, or} | Ts], U0, U, R) :- !, tr(Ts, U0, U, R);
+tr([{a, H}, {p, '('} | Ts], {tr, N, Sup, Rs, Cs, Is, Ss}, U, R) :- !,
+        balanced(Ts, 0, ')', Hs, [D | T1]), subst_sign(D), relations(T1, Bs, T2),
+        append(Ss, [{H, Hs, Bs}], Ss1), tr(T2, {tr, N, Sup, Rs, Cs, Is, Ss1}, U, R);
+tr(Ts, _, _, _) :- error(Ts);
+
+subst_sign({p, '--'});
+subst_sign({a, subst});
+places([{p, '('}, {n, _}, {p, ','}, {a, C}, {p, ')'} | Ts], [C | Cs], R) :- !, places(Ts, Cs, R);
+places(Ts, [], Ts);
+conditions([{p, ':'} | Ts], [{Op, A, B} | Cs], R) :- !, expression(Ts, A, T1),
+        comparison(T1, Op, T2), expression(T2, B, T3), conditions(T3, Cs, R);
+conditions([{p, ','} | Ts], Cs, R) :- !, conditions([{p, ':'} | Ts], Cs, R);
+conditions(Ts, [], Ts);
+comparison([{p, '>'}, {p, '='} | R], '>=', R) :- !;
+comparison([{p, '='}, {p, '<'} | R], '=<', R) :- !;
+comparison([{p, Op} | R], Op, R);
+relations([{a, N}, {p, '('} | Ts], [{N, As} | Bs], R) :- balanced(Ts, 0, ')', As, T1),
+        relations_more(T1, Bs, R);
+relations_more([{p, ','} | Ts], Bs, R) :- !, relations(Ts, Bs, R);
+relations_more([{p, '&'} | Ts], Bs, R) :- !, relations(Ts, Bs, R);
+relations_more(Ts, [], Ts);
+
+% a knowledge source: the header, then the rules
+ks(Ts, K, N, {ks, K, N, St, Ty, Ex, Rs}, R) :- header(Ts, do1, fc, none, St, Ty, Ex, T1),
+        rules(T1, Rs, R);
+header([{p, ','} | Ts], S0, T0, E0, S, T, E, R) :- !, header(Ts, S0, T0, E0, S, T, E, R);
+header([{p, '.'} | R], S, T, E, S, T, E, R) :- !;
+header([{a, strategy}, {p, ':'}, {a, S1} | Ts], _, T0, E0, S, T, E, R) :- !,
+        header(Ts, S1, T0, E0, S, T, E, R);
+header([{a, type}, {p, ':'}, {a, T1} | Ts], S0, _, E0, S, T, E, R) :- !,
+        header(Ts, S0, T1, E0, S, T, E, R);
+header([{a, exit}, {p, ':'} | Ts], S0, T0, _, S, T, E, R) :- !, item(Ts, I, T1),
+        header(T1, S0, T0, I, S, T, E, R);
+header(Ts, S, T, E, S, T, E, Ts);
+
+rules([], [], []) :- !;
+rules([{a, end}, {p, '.'} | R], [], R) :- !;
+rules([{a, K}, {p, ':'} | Ts], [], [{a, K}, {p, ':'} | Ts]) :- unit_word(K), !;
+rules([{a, K}, {a, N} | Ts], [], [{a, K}, {a, N} | Ts]) :- !;
+rules([{a, make} | Ts], [], [{a, make} | Ts]) :- !;
+rules([{a, N}, {p, C} | Ts], [{N, H, P, D, L, A} | Rs], R) :- colon(C), !,
+        parameters(Ts, multiple, 0, H, P, T1), items(T1, L, [{p, S} | T2]), arrow(S, D),
+        items(T2, A, [{p, '.'} | T3]), rules(T3, Rs, R);
+rules(Ts, _, _) :- error(Ts);
+unit_word(ks);
+unit_word(meta);
+colon('::');
+colon(':');
+arrow('==>', fc);
+arrow('<==', bc);
+parameters([{p, ','} | Ts], H0, P0, H, P, R) :- !, parameters(Ts, H0, P0, H, P, R);
+parameters([{a, hit}, {p, ':'}, {a, H1} | Ts], _, P0, H, P, R) :- !, parameters(Ts, H1, P0, H, P, R);
+parameters([{a, priority}, {p, ':'}, {n, P1} | Ts], H0, _, H, P, R) :- !,
+        :get_number(#symbolizer, P2, P1), parameters(Ts, H0, P2, H, P, R);
+parameters(Ts, H, P, H, P, Ts);
+
+% the items of a rule's side
+items([{p, S} | Ts], [], [{p, S} | Ts]) :- side_end(S), !;
+items([{p, ','} | Ts], Is, R) :- !, items(Ts, Is, R);
+items(Ts, [I | Is], R) :- item(Ts, I, T1), !, items(T1, Is, R);
+items(Ts, _, _) :- error(Ts);
+side_end('.');
+side_end(S) :- arrow(S, _);
+
+item([{p, '{'} | Ts], {esp, G}, R) :- balanced(Ts, 0, '}', G, R);
+item([{a, not} | Ts], {not, I}, R) :- item(Ts, I, R);
+item([{a, halt} | R], halt, R);
+item([{a, propose}, {p, '('} | Ts], {propose, I}, R) :- item(Ts, I, [{p, ')'} | R]);
+item([{a, make}, {p, '('} | Ts], {make, I}, R) :- item(Ts, I, [{p, ')'} | R]);
+item([{a, modify}, {p, '('} | Ts], {modify, I}, R) :- item(Ts, I, [{p, ')'} | R]);
+item([{a, remove}, {p, '('} | Ts], {remove, I}, R) :- item(Ts, I, [{p, ')'} | R]);
+item([{a, K}, {p, '('}, {a, N}, {p, ')'} | R], {call_ks, N, none}, R) :- call_word(K), !;
+item([{a, K}, {p, '('}, {a, N}, {p, ','} | Ts], {call_ks, N, I}, R) :- call_word(K), !,
+        item(Ts, I, [{p, ')'} | R]);
+item([{a, te}, {p, ':'}, {a, C}, {p, ':'}, {v, B}, {p, '#'}, {p, '('} | Ts], {te, C, B, As}, R) :- !,
+        pattern(Ts, As, R);
+item([{a, te}, {p, ':'}, {a, C}, {p, ':'}, {v, B} | R], {te, C, B, []}, R) :- !;
+item([{a, tr}, {p, ':'}, {a, C}, {p, '('} | Ts], {tr, C, As}, R) :- balanced(Ts, 0, ')', As, R);
+call_word('call-ks');
+call_word(call_ks);
+
+pattern([{p, ')'} | R], [], R) :- !;
+pattern([{p, ','} | Ts], As, R) :- !, pattern(Ts, As, R);
+pattern([{a, A}, {p, '^'}, {p, '-'}, {n, V} | Ts], [{A, {m, V}} | As], R) :- !, pattern(Ts, As, R);
+pattern([{a, A}, {p, '^'}, V | Ts], [{A, V} | As], R) :- V = {K, _}, K \== p, pattern(Ts, As, R);
+
+% -- the registry (class wmms): what the browser shows and the matching
+% needs ------------------------------------------------------------------
+registered([]) :- !;
+registered([U | Us]) :- register(U), registered(Us);
+register({te, N, Ss, As, Ps}) :- !, :register(#wmms, te, N, Ss, {As, Ps});
+register({tr, N, Ss, Rs, Cs, Is, Sb}) :- !, heads(Sb, Bs),
+        :register(#wmms, tr, N, Ss, {Rs, Bs});
+register({ks, K, N, St, Ty, _, Rs}) :- !, rule_names(Rs, Ns),
+        :register(#wmms, K, N, [], {St, Ty, Ns});
+register({wm, _});
+heads([], []) :- !;
+heads([{_, _, Bs} | R], [Ns | Hs]) :- body_names(Bs, Ns), heads(R, Hs);
+body_names([], []) :- !;
+body_names([{N, _} | R], [N | Ns]) :- body_names(R, Ns);
+rule_names([], []) :- !;
+rule_names([{N, _, _, _, L, A} | R], [{N, Rf} | Ns]) :- referred(L, Rf0, Rf1), referred(A, Rf1, []),
+        unique(Rf0, [], Rf), rule_names(R, Ns);
+referred([], T, T) :- !;
+referred([I | Is], O, T) :- refers(I, O, O1), referred(Is, O1, T);
+refers({te, C, _, _}, [{te, C} | T], T) :- !;
+refers({tr, C, _}, [{tr, C} | T], T) :- !;
+refers({call_ks, _, _}, T, T) :- !;
+refers({_, I}, O, T) :- structure(I), !, refers(I, O, T);
+refers(_, T, T);
+unique([], _, []) :- !;
+unique([X | R], S, U) :- member(X, S), !, unique(R, S, U);
+unique([X | R], S, [X | U]) :- unique(R, [X | S], U);
+member(X, [X | _]) :- !;
+member(X, [_ | R]) :- member(X, R);
+
+% -- the ESP text, a list of strings ---------------------------------------
+gen_units([], _, T, T) :- !;
+gen_units([U | Us], All, O, T) :- gen(U, All, O, O1), gen_units(Us, All, O1, T);
+
+line(["
+" | T], T);
+
+% a template of element (TR-281 PDF p11, class mark_car): `nature car, te`;
+% the attributes with their defaults; a method for each attached procedure
+gen({te, N, Ss, As, _}, All, O, T) :- !,
+        q(N, NS), O = ["class ", NS, " has
+  nature " | O1], natures(Ss, O1, ["te;
+" | O2]), attributes(As, O2, O3), scope(N, Ss, As, All, Known),
+        procedures(As, Known, O3, ["end.
+
+" | T]);
+% a template of relation (TR-281 PDF p10, class prototype-of)
+gen({tr, N, Ss, _, Cs, Is, Sb}, _, O, T) :- !,
+        q(N, NS), O = ["class ", NS, " has
+  nature " | O1], natures(Ss, O1, ["tr;
+" | O2]), substs(Sb, O2, O3), violations(Cs, O3, O4), interprets(Is, O4, ["end.
+
+" | T]);
+% the meta-KS and the KSs (TR-281 PDF p11 "translated into ESP classes")
+gen({ks, K, N, St, Ty, Ex, Rs}, _, O, T) :- !,
+        q(N, NS), O = ["class ", NS, " has
+  nature ks;
+  :strategy(_, ", SS, ");
+  :type(_, ", TS, ");
+  :kind(_, ", KS, ");
+" | O1], q(St, SS), q(Ty, TS), q(K, KS), exits(Ex, O1, O2),
+        rule_facts(Rs, O2, O3), rule_clauses(Rs, O3, ["end.
+
+" | T]);
+gen({wm, _}, All, O, T) :- initial(All, [], Is), first_wm(All, Is, O, T);
+% every top-level make is one class, written for the first of them only
+initial([], I, I) :- !;
+initial([{wm, A} | Us], I0, I) :- !, append(I0, A, I1), initial(Us, I1, I);
+initial([_ | Us], I0, I) :- initial(Us, I0, I);
+first_wm(_, Is, ["class initial_wm has
+  :initial(_) :- " | O], T) :- #translator!initial_written == no, !,
+        #translator!initial_written := yes,
+        actions(Is, O, [";
+end.
+
+" | T]);
+first_wm(_, _, T, T);
+
+natures([], T, T) :- !;
+natures([S | Ss], [Q, ", " | O], T) :- q(S, Q), natures(Ss, O, T);
+
+attributes([], T, T) :- !;
+attributes(As, ["  instance
+    attribute " | O], T) :- attribute_list(As, O, [";
+" | T]);
+attribute_list([{N, D, _, _}], O, T) :- !, attribute_text(N, D, O, T);
+attribute_list([{N, D, _, _} | As], O, T) :- attribute_text(N, D, O, [", " | O1]),
+        attribute_list(As, O1, T);
+attribute_text(N, none, [Q | T], T) :- !, q(N, Q);
+attribute_text(N, D, [Q, ":=", V | T], T) :- q(N, Q), text_of(D, V);
+
+% the attribute names a procedure of N may name directly (TR-226 PDF p7
+% §2.3 "embedding the corresponding attribute names directly"): N's own
+% and those of the templates above it in this file or registered
+scope(N, Ss, As, All, K) :- own_names(As, K0), above(Ss, All, K1), append(K0, K1, K);
+own_names([], []) :- !;
+own_names([{N, _, _, _} | R], [N | Ns]) :- own_names(R, Ns);
+above([], _, []) :- !;
+above([S | Ss], All, K) :- :all_attributes(#wmms, S, K0), above(Ss, All, K1), append(K0, K1, K);
+
+procedures([], _, T, T) :- !;
+procedures([{N, _, Ds, _} | As], K, O, T) :- demon_clauses(Ds, N, K, O, O1), procedures(As, K, O1, T);
+demon_clauses([], _, _, T, T) :- !;
+demon_clauses([{E, C, W, P} | Ds], N, K, O, T) :-
+        q(N, Q), method_name(E, W, M), !,
+        O = ["    :", M, "(Obj, ", Q, ")
+      :- " | O1], value_test(C, Q, O1, O2), procedure_text(P, N, K, O2, [";
+" | O3]), demon_clauses(Ds, N, K, O3, T);
+value_test(any, _, T, T) :- !;
+value_test(null, Q, ["Obj!", Q, " == null, " | T], T);
+procedure_text({esp, G}, _, K, O, T) :- !, goals(G, K, O, T);
+procedure_text(u_set, N, _, [":u_set(#proton_user, Obj, ", Q, ")" | T], T) :- !, q(N, Q);
+procedure_text({set, A, E}, _, _, O, T) :- fetches(E, 1, E1, O, ["Obj!", Q, " := " | O1]), q(A, Q),
+        tokens(E1, O1, T);
+% an expression's attribute names: each value fetched and tested first, so
+% a value still null leaves the attribute as it is (OURS)
+fetches([], _, [], T, T) :- !;
+fetches([{a, A} | E], K, [{v, V} | F], [":get_value(Obj, ", Q, ", ", V, "), number(", V, "), " | O], T) :- !,
+        q(A, Q), numbered("V", K, V), fetches(E, K + 1, F, O, T);
+fetches([X | E], K, [X | F], O, T) :- fetches(E, K, F, O, T);
+numbered(P, K, V) :- :get_number_string(#symbolizer, K, S), :append(#string, [P, S], V);
+
+% substitution (TR-281 PDF p10): :request_subst sent to the relation's class
+substs([], T, T) :- !;
+substs([{_, Hs, Bs} | Ss], ["  :request_subst(Class, " | O], T) :-
+        arguments(Hs, O, [")
+      :- " | O1]), bodies(Bs, O1, [";
+" | O2]), substs(Ss, O2, T);
+bodies([{N, As}], O, T) :- !, body(N, As, O, T);
+bodies([{N, As} | Bs], O, T) :- body(N, As, O, [",
+         " | O1]), bodies(Bs, O1, T);
+body(N, As, [":refind_rel_first(#wmms,", Q, ",_," | O], T) :- q(N, Q), arguments(As, O, [",_)" | T]);
+% X, Y as they are; the 1986 form [upper, lower] names its variables
+% (TR-226 Fig. 4: they are not elements' names)
+arguments([{p, '['} | As], ["[" | O], T) :- !, formals(As, O, T);
+arguments(As, ["[" | O], T) :- tokens(As, O, ["]" | T]);
+formals([{p, ']'} | _], ["]" | T], T) :- !;
+formals([{a, A} | As], ["V_", V | O], T) :- !, :get_atom_string(#symbolizer, A, S),
+        :string_to_list(#symbolizer, L, S), underlined(L, M), :list_to_string(#symbolizer, M, V),
+        formals(As, O, T);
+formals([X | As], [S | O], T) :- text_of(X, S), formals(As, O, T);
+
+% restrict's condition: the relation is refused when its opposite holds
+violations([], T, T) :- !;
+violations([{Op, A, B} | Cs], ["  :violated(Class, " | O], T) :- places_text(A, B, O, [") :- " | O1]),
+        terms(A, 1, 0, A1, O1, O2), terms(B, 11, 0, B1, O2, O3), opposite(Op, Q),
+        tokens(A1, O3, [" ", Q, " " | O4]), tokens(B1, O4, [";
+" | O5]), violations(Cs, O5, T);
+opposite('>=', "<");
+opposite('=<', ">");
+opposite('<', ">=");
+opposite('>', "=<");
+opposite('==', "\==");
+opposite('=', "\==");
+places_text(A, B, ["[A1", M | T], T) :- append(A, B, C), highest(C, 1, N), argument_names(2, N, L),
+        :append(#string, L, M);
+highest([], N, N) :- !;
+highest([{t, I, _, _} | R], N0, N) :- :get_number(#symbolizer, K, I), K > N0, !, highest(R, K, N);
+highest([_ | R], N0, N) :- highest(R, N0, N);
+argument_names(K, N, ["]"]) :- K > N, !;
+argument_names(K, N, [",", V | L]) :- numbered("A", K, V), argument_names(K + 1, N, L);
+
+% (I, attribute, when) terms: fetched into variables; J is the element
+% modified: its old value is the argument Old
+terms([], _, _, [], T, T) :- !;
+terms([{t, I, _, old} | E], K, J, [{v, "Old"} | F], ["number(Old), " | O], T) :- equal_place(I, J), !,
+        terms(E, K, J, F, O, T);
+terms([{t, I, A, _} | E], K, J, [{v, V} | F],
+      [":get_value(A", I, ", ", Q, ", ", V, "), number(", V, "), " | O], T) :- !,
+        q(A, Q), numbered("V", K, V), terms(E, K + 1, J, F, O, T);
+terms([X | E], K, J, [X | F], O, T) :- terms(E, K, J, F, O, T);
+equal_place(I, J) :- string(J, _, _), equal_string(I, J);
+
+% interpret (TR-226 Fig. 4; TR-227 PDF p3 §3.3): when an element of the
+% relation is modified, the other's attribute is set
+interprets([], T, T) :- !;
+interprets([{K, A, E} | Is], O, T) :- modified(E, K, J, B), !,
+        places_text([{t, K, A, new} | E], [], P, []), :append(#string, P, PS), q(B, QB), q(A, QA),
+        O = ["  :interpret(Class, ", PS, ", ", J, ", ", QB, ", Old) :- " | O1],
+        terms(E, 1, J, E1, O1, ["value(" | O2]),
+        tokens(E1, O2, [", V),
+      :modify_elm(#wmms, A", K, ", [[", QA, ", V]]);
+" | O3]), interprets(Is, O3, T);
+modified([{t, J, B, new} | _], K, J, B) :- not_equal_string(J, K), !;
+modified([_ | E], K, J, B) :- modified(E, K, J, B);
+
+% rules -------------------------------------------------------------------
+exits(none, T, T) :- !;
+exits(I, ["  :exit_condition(_) :- " | O], T) :- conditions_text([I], fc, 1, _, O, [";
+" | T]);
+
+rule_facts([], T, T) :- !;
+rule_facts([{N, H, P, D, L, _} | Rs], ["  :rule(_, ", Q, ", ", HS, ", ", PS, ", ", VS, ", ", DS, ");
+" | O], T) :- q(N, Q), q(H, HS), :get_number_string(#symbolizer, P, PS), severity(L, 0, V),
+        :get_number_string(#symbolizer, V, VS), q(D, DS), rule_facts(Rs, O, T);
+% the severity of a left-hand side (TR-281 PDF p8 Table 2): how many
+% tests it makes (INFERENCE: OPS5 LEX's specificity)
+severity([], V, V) :- !;
+severity([{te, _, _, As} | L], V0, V) :- !, tests(As, V0 + 1, V1), severity(L, V1, V);
+severity([_ | L], V0, V) :- severity(L, V0 + 1, V);
+tests([], V, V) :- !;
+tests([_ | As], V0, V) :- tests(As, V0 + 1, V);
+
+rule_clauses([], T, T) :- !;
+rule_clauses([{N, _, _, fc, L, A} | Rs], O, T) :- !, q(N, Q), variables(L, [], Vs),
+        O = ["  :rule_lhs(Ks_class, ", Q, ", [" | O1], matched(L, 1, O1, ["], [" | O2]),
+        comma_list(Vs, O2, ["]) :-
+        " | O3]), conditions_text(L, fc, 1, _, O3, [";
+  :rule_rhs(Ks_class, ", Q, ", [" | O4]), comma_list(Vs, O4, ["]) :-
+        " | O5]), actions(A, O5, [";
+" | O6]), rule_clauses(Rs, O6, T);
+% a backward rule (TR-281 PDF p12, PRINTED): the head is the goal; the
+% clause :bc_head/3 beside it OURS (the goal matched before the body runs)
+rule_clauses([{N, _, _, bc, [H | _], B} | Rs], O, T) :- q(N, Q), proposed(H, G, Ps),
+        goal_text(G, 4, S0, []), :append(#string, S0, S),
+        O = ["  :bc_head(Bc_ks_class, ", Q, ", ", S, ");
+  :rule_bc(Bc_ks_class, ", Q, ", ", S, ") :-
+        " | O1], bc_body(B, Ps, O1, [";
+" | O2]), rule_clauses(Rs, O2, T);
+proposed({propose, G}, G, [{make, G}]) :- !;
+proposed(G, G, []);
+bc_body([], [], ["true" | T], T) :- !;
+bc_body(B, [], O, T) :- !, conditions_text(B, bc, 1, _, O, T);
+bc_body([], Ps, O, T) :- !, actions(Ps, O, T);
+bc_body(B, Ps, O, T) :- conditions_text(B, bc, 1, _, O, [",
+        " | O1]), actions(Ps, O1, T);
+
+% the elements a left-hand side matches, for their time-tags
+matched(L, K, O, T) :- matched_names(L, K, Ns), comma_list(Ns, O, T);
+matched_names([], _, []) :- !;
+matched_names([I | L], K, [V | Ns]) :- element_name(I, K, V), !, matched_names(L, K + 1, Ns);
+matched_names([_ | L], K, Ns) :- matched_names(L, K + 1, Ns);
+element_name({te, _, B, _}, _, B) :- not_equal_string(B, "_"), !;
+element_name({te, _, _, _}, K, V) :- !, numbered("Elm_", K, V);
+element_name({tr, _, _}, K, V) :- numbered("Rel_", K, V);
+
+comma_list([], T, T) :- !;
+comma_list([X], [X | T], T) :- !;
+comma_list([X | Xs], [X, ", " | O], T) :- comma_list(Xs, O, T);
+
+% the variables of a side, `_` left out
+variables([], Vs, Vs) :- !;
+variables([I | Is], V0, Vs) :- item_variables(I, V0, V1), variables(Is, V1, Vs);
+item_variables({te, _, B, As}, V0, Vs) :- !, variable(B, V0, V1), value_variables(As, V1, Vs);
+item_variables({tr, _, As}, V0, Vs) :- !, token_variables(As, V0, Vs);
+item_variables({esp, G}, V0, Vs) :- !, token_variables(G, V0, Vs);
+item_variables(_, Vs, Vs);
+value_variables([], Vs, Vs) :- !;
+value_variables([{_, T} | As], V0, Vs) :- token_variables([T], V0, V1), value_variables(As, V1, Vs);
+token_variables([], Vs, Vs) :- !;
+token_variables([{v, V} | Ts], V0, Vs) :- !, variable(V, V0, V1), token_variables(Ts, V1, Vs);
+token_variables([_ | Ts], V0, Vs) :- token_variables(Ts, V0, Vs);
+variable(V, Vs, Vs) :- string_element(V, 0, #"_"), !;
+variable(V, V0, V0) :- known(V, V0), !;
+variable(V, V0, Vs) :- append(V0, [V], Vs);
+known(V, [W | _]) :- equal_string(V, W), !;
+known(V, [_ | R]) :- known(V, R);
+
+% conditions
+conditions_text([], _, K, K, ["true" | T], T) :- !;
+conditions_text([I], M, K0, K, O, T) :- !, condition(I, M, K0, O, T), value(K0 + 1, K);
+conditions_text([I | Is], M, K0, K, O, T) :- condition(I, M, K0, O, [",
+        " | O1]), conditions_text(Is, M, K0 + 1, K, O1, T);
+condition({esp, G}, _, _, O, T) :- !, goals(G, [], O, T);
+condition({not, {te, C, _, As}}, _, _, [":no_elm(#wmms, ", Q, ", " | O], T) :- !, q(C, Q),
+        attributes_text(As, O, [")" | T]);
+condition({not, {tr, C, As}}, _, _, [":no_rel(#wmms, ", Q, ", " | O], T) :- !, q(C, Q),
+        arguments(As, O, [")" | T]);
+condition(I, bc, _, [":fetch_bc(#top_bc, " | O], T) :- !, goal_text(I, 3, O, [")" | T]);
+condition({te, C, B, As}, fc, K, [":find_elm(#wmms, ", Q, ", ", V, ", " | O], T) :- !, q(C, Q),
+        element_name({te, C, B, As}, K, V), attributes_text(As, O, [")" | T]);
+condition({tr, C, As}, fc, K, [":refind_rel_first(#wmms, ", Q, ", ", V, ", " | O], T) :-
+        q(C, Q), element_name({tr, C, As}, K, V), arguments(As, O, [", _)" | T]);
+
+% a goal as TR-281 PDF p12 writes it: [te,goal,_,[[attr,normal]]] in a
+% head, [te,sub_goal_1,[[attr,normal]]] in a body (the element's place
+% kept there too when the rule names it: OURS)
+goal_text({te, C, B, As}, 3, O, T) :- equal_string(B, "_"), !,
+        q(C, Q), O = ["[te,", Q, "," | O1], attributes_text(As, O1, ["]" | T]);
+goal_text({te, C, B, As}, _, ["[te,", Q, ",", B, "," | O], T) :- !, q(C, Q),
+        attributes_text(As, O, ["]" | T]);
+goal_text({tr, C, As}, _, ["[tr,", Q, ",_," | O], T) :- q(C, Q), arguments(As, O, ["]" | T]);
+
+attributes_text(As, ["[" | O], T) :- attribute_pairs(As, O, ["]" | T]);
+attribute_pairs([], T, T) :- !;
+attribute_pairs([{A, V}], ["[", Q, ",", S, "]" | T], T) :- !, q(A, Q), text_of(V, S);
+attribute_pairs([{A, V} | As], ["[", Q, ",", S, "]," | O], T) :- q(A, Q), text_of(V, S),
+        attribute_pairs(As, O, T);
+
+% actions (make, modify, remove: TR-226 PDF p10 §3.2.1; call-ks, halt:
+% TR-281 PDF p8)
+actions([], ["true" | T], T) :- !;
+actions([A], O, T) :- !, action(A, O, T);
+actions([A | As], O, T) :- action(A, O, [",
+        " | O1]), actions(As, O1, T);
+action({esp, G}, O, T) :- !, goals(G, [], O, T);
+action({make, {te, C, B, As}}, [":generate_elm(#wmms,", Q, "," | O], T) :- !, q(C, Q),
+        attributes_text(As, O, O1), bound_to(B, O1, T);
+action({make, {tr, C, As}}, [":generate_rel(#wmms,", Q, "," | O], T) :- !, q(C, Q),
+        arguments(As, O, [")" | T]);
+action({modify, {te, _, B, As}}, [":modify_elm(#wmms,", B, "," | O], T) :- !,
+        attributes_text(As, O, [")" | T]);
+action({remove, {te, _, B, _}}, [":remove_elm(#wmms,", B, ")" | T], T) :- !;
+action({remove, {tr, C, As}}, [":remove_rel(#wmms,", Q, "," | O], T) :- !, q(C, Q),
+        arguments(As, O, [")" | T]);
+action({call_ks, N, none}, [":call_ks(#top_level,", Q, ")" | T], T) :- !, q(N, Q);
+action({call_ks, N, G}, [":call_ks(#top_level,", Q, "," | O], T) :- !, q(N, Q),
+        goal_text(G, 4, O, [")" | T]);
+action(halt, [":halt(#top_level)" | T], T);
+bound_to(B, [")" | T], T) :- equal_string(B, "_"), !;
+bound_to(B, [",", B, ")" | T], T);
+
+% ESP in braces (TR-281 PDF p12 §3.3), its tokens written back.  nl, write
+% and atom_to_string (Fig. 6) are no ESP predicates: sends to the user's
+% window (OURS); `N is E` is N = E.  K: the attribute names that stand for
+% the object's own (an attached procedure).
+goals([], _, T, T) :- !;
+goals([{p, '#'}, {a, C} | G], K, ["#", Q | O], T) :- !, q(C, Q), goals(G, K, O, T);
+goals([{a, nl} | G], K, [":nl(#proton_user)" | O], T) :- !, goals(G, K, O, T);
+goals([{a, write}, {p, '('} | G], K, [":write(#proton_user, " | O], T) :- !, goals(G, K, O, T);
+goals([{a, atom_to_string}, {p, '('} | G], K, [":atom_to_string(#proton_user, " | O], T) :- !,
+        goals(G, K, O, T);
+goals([{a, is} | G], K, [" = " | O], T) :- !, goals(G, K, O, T);
+goals([{a, A}, {p, '('} | G], K, [Q, "(" | O], T) :- !, q(A, Q), goals(G, K, O, T);
+goals([{a, A} | G], K, ["Obj!", Q | O], T) :- member(A, K), !, q(A, Q), goals(G, K, O, T);
+goals([{p, ','} | G], K, [", " | O], T) :- !, goals(G, K, O, T);
+goals([X | G], K, [S | O], T) :- text_of(X, S), goals(G, K, O, T);
+
+tokens([], T, T) :- !;
+tokens([X | R], [S | O], T) :- text_of(X, S), tokens(R, O, T);
+
+% a token's text; an atom quoted when ESP needs it
+text_of({a, A}, S) :- !, q(A, S);
+text_of({p, A}, S) :- !, :get_atom_string(#symbolizer, A, S);
+text_of({s, V}, S) :- !, :list_to_string(#symbolizer, [16#"2149"], Q), :append(#string, [Q, V, Q], S);
+text_of({m, V}, S) :- !, :append(#string, ["-", V], S);
+text_of({_, V}, V);
+q(A, S) :- :get_atom_string(#symbolizer, A, V), string(V, N, _), quoted(V, N, S);
+quoted(V, N, V) :- N > 0, string_element(V, 0, C), lower(C), plain(V, N, 1), !;
+quoted(V, _, S) :- quote_mark(Q), :append(#string, [Q, V, Q], S);
+quote_mark(Q) :- :list_to_string(#symbolizer, [16#"2147"], Q);
+plain(_, N, I) :- I >= N, !;
+plain(V, N, I) :- string_element(V, I, C), word(C), plain(V, N, I + 1);
+
+% the methods an attached procedure becomes: modify_after_set PRINTED
+% (TR-281 PDF p11), the others by analogy (INFERENCE)
+method_name(modify, after, "modify_after_set");
+method_name(modify, before, "modify_before_set");
+method_name(got, before, "got_before_get");
+method_name(got, after, "got_after_get");
+method_name(error, before, "error_before_set");
+method_name(error, after, "error_after_set");
+
+append([], L, L) :- !;
+append([X | A], B, [X | C]) :- append(A, B, C);
+
+end.

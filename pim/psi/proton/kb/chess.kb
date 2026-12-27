@@ -1,0 +1,84 @@
+%  A working memory for the probing menus (TM-189 PDF p9 Fig. 1).  The
+%  names, the values and the time-tags the figure prints are PRINTED (king_1
+%  t=9 ... hori(king_2,queen_8) t=62; king_2 at x=5, y=7, value=0); the
+%  figure shows three rows of the longer lists, so the other elements and
+%  relations are OURS, made up to its counts (te 3, king 6, tr 4, hori 15,
+%  ver 21, king_2 in 3 hori and 10 ver).  The figure's `queen: 3` cannot be
+%  kept: it names queen_8.  The board's moves only let the time-tags pass.
+te king attribute x y value end.
+te queen attribute x y value end.
+te board attribute moves end.
+tr hori end.
+tr ver end.
+tr diagonal end.
+tr near end.
+
+make(te:queen:Q1#(x^1, y^1, value^1)),
+make(te:queen:Q2#(x^2, y^7, value^7)),
+make(te:queen:Q3#(x^6, y^3, value^11)),
+make(te:queen:Q4#(x^4, y^4, value^4)),
+make(te:queen:Q5#(x^5, y^5, value^5)),
+make(te:queen:Q6#(x^6, y^6, value^6)),
+make(te:queen:Q7#(x^7, y^7, value^7)),
+make(te:queen:Q8#(x^8, y^8, value^8)),
+make(te:king:K1#(x^8, y^7, value^0)),
+make(te:king:K2#(x^5, y^7, value^0)),
+make(te:king:K3#(x^3, y^1, value^0)),
+make(te:king:K4#(x^4, y^1, value^0)),
+make(tr:hori(K1, Q2)),
+make(te:king:K5#(x^5, y^1, value^0)),
+make(te:king:K6#(x^6, y^1, value^0)),
+make(te:board:B#(moves^0)),
+make(tr:ver(K2, Q1)),
+make(tr:ver(K2, Q2)),
+make(tr:ver(K2, Q3)),
+make(tr:ver(K2, Q4)),
+make(tr:ver(K2, Q5)),
+make(tr:ver(K2, Q6)),
+make(tr:ver(K2, Q7)),
+make(tr:ver(K2, Q8)),
+make(tr:hori(K1, Q5)),
+make(tr:ver(K2, K5)),
+make(tr:ver(K2, K6)),
+make(tr:ver(K1, Q1)),
+make(tr:ver(K1, Q2)),
+make(tr:ver(K1, Q3)),
+make(tr:ver(K1, Q4)),
+make(tr:ver(K1, Q5)),
+make(tr:hori(K2, Q3)),
+make(tr:ver(K1, Q6)),
+make(tr:ver(K1, Q7)),
+make(tr:ver(K1, Q8)),
+make(tr:ver(K3, Q1)),
+make(tr:ver(K3, Q2)),
+make(tr:ver(K3, Q3)),
+make(tr:hori(K3, Q1)),
+make(tr:hori(K3, Q2)),
+make(tr:hori(K3, Q3)),
+make(tr:hori(K3, Q4)),
+make(tr:hori(K3, Q5)),
+make(tr:hori(K3, Q6)),
+make(tr:hori(K3, Q7)),
+make(tr:hori(K3, Q8)),
+make(tr:hori(K4, Q1)),
+make(tr:hori(K4, Q2)),
+modify(te:board:B#(moves^1)),
+modify(te:board:B#(moves^2)),
+modify(te:board:B#(moves^3)),
+modify(te:board:B#(moves^4)),
+modify(te:board:B#(moves^5)),
+make(tr:hori(K2, Q5)),
+modify(te:board:B#(moves^6)),
+modify(te:board:B#(moves^7)),
+modify(te:board:B#(moves^8)),
+modify(te:board:B#(moves^9)),
+modify(te:board:B#(moves^10)),
+modify(te:board:B#(moves^11)),
+make(tr:hori(K2, Q8)).
+
+ks:chess, strategy:do1, type:fc.
+look::
+        hit:single, te:king:K#(x^8)
+==>
+        {nl, write("look at "), write(K)}.
+end.

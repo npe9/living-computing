@@ -1,0 +1,534 @@
+% PROTON (RCN-proton), RECONSTRUCTED-FROM-MANUAL: the user's side.  Compiled
+% by psi/espc.py into the package `proton`.  NOT ICOT's code.  Page and
+% labels: psi/readme/proton.md.
+%
+% THE SOURCES (SCREENSHOT unless said):
+%   - TR-281 PDF p14 Fig. 6: the window `inference KS = lens`, its first
+%     line the strategy (`crs`), then a line `INT>...` a stop, its commands
+%     Next rule, Next ks, Next goal, Next any, Skip, Terminate, No
+%     interrupt; the small PROTON window with `browser` and `inference`;
+%   - TR-281 PDF p7 Fig. 2: the user query window `Set attribute value`;
+%   - TM-189 PDF p9 Fig. 1: the menu network that probes the WM;
+%   - TR-226 PDF p14-p16 §4 (PROSE): the browser, the trace, the inference
+%     history, the revisions, the statistics.
+% OURS: the windows' places and sizes; the commands under the printed ones;
+% that `Skip` runs the rule, KS or proof shown to its end and stops after
+% it (INFERENCE: the debugger's skip).
+
+% the program (the system menu's `PROTON`)
+class proton has
+nature as_program;
+
+attribute last := 0;
+
+instance
+attribute menu := 0, text := 0;
+
+:goal(P) :- #proton!last := P,
+        :create(#debugger_window, [{size, {ch, 70}, {ch, 10}}, {position, 30, 560}], T),
+        :set_title(T, "PROTON message"), :activate(T), P!text := T,
+        :create(#librarian_command_menu, [{position, 960, 40}, {items_list,
+                [[{"Prototype Shell for the", no_select, head, ""},
+                  {"    Next Generation", no_select, head, ""},
+                  {"browser", string, browser, ""}, {"inference", string, inference, ""},
+                  {"load", string, load, ""}, {"exit", string, exit, ""}]]}], M),
+        :set_title(M, "PROTON"), P!menu := M, :activate(M), :select_window(#coordinator, M),
+        loop(P), :closed(#inference_window), :close_window(#proton_user), :kill(M), :kill(T);
+
+local
+loop(P) :- :read(P!menu, C), C \== exit, C \== abort, !, command(P, C), !,
+        :select_window(#coordinator, P!menu), loop(P);
+loop(_);
+command(P, load) :- !, T = P!text, :putt(T, "Knowledge file > "), :select_window(#coordinator, T),
+        :getl(T, F), loaded(T, F);
+command(P, inference) :- !, inferred(P!text);
+command(P, browser) :- :browse(#browser, P!text);
+command(_, _);
+
+loaded(T, F) :- :load(#proton_user, F, Names), !, :putl(T, "Loaded:"), listed(T, Names);
+loaded(T, _) :- :append(#string, ["Not loaded: ", #proton_user!message], S), :putl(T, S);
+listed(_, []) :- !;
+listed(T, [N | Ns]) :- :append(#string, ["  ", N], S), :putl(T, S), listed(T, Ns);
+
+inferred(T) :- :names(#wmms, ks, [_ | _]), !, :opened(#inference_window, W),
+        #top_level!monitor := W, ended(T), #top_level!monitor := 0;
+inferred(T) :- :putl(T, "No knowledge source: load a knowledge file first.");
+ended(T) :- :infer(#top_level), !, :putl(T, "The inference ended.");
+ended(T) :- :putl(T, "The inference failed.");
+
+end.
+
+% the inference window
+class inference_window has
+
+attribute last := 0;
+
+:opened(Class, W) :- :closed(Class), :new(Class, W), Class!last := W,
+        :create(#debugger_window, [{size, {ch, 62}, {ch, 16}}, {position, 30, 40}], T),
+        :set_title(T, "inference"), :activate(T), W!text := T,
+        :create(#librarian_command_menu, [{position, 760, 40}, {items_list,
+                [[{"Next rule", string, next_rule, ""}, {"Next ks", string, next_ks, ""},
+                  {"Next goal", string, next_goal, ""}, {"Next any", string, next_any, ""},
+                  {"Skip", string, skip, ""}, {"Terminate", string, terminate, ""},
+                  {"No interrupt", string, no_interrupt, ""}, {" ", no_select, head, ""},
+                  {"WM", string, wm, ""}, {"Change WM", string, change, ""},
+                  {"Trace", string, trace, ""}, {"History", string, history, ""},
+                  {"How", string, how, ""}, {"Statistics", string, statistics, ""},
+                  {"Select rule", string, select, ""}]]}], M),
+        :activate(M), W!menu := M;
+:closed(Class) :- W = Class!last, W \== 0, !, Class!last := 0, :kill(W!text), :kill(W!menu);
+:closed(_);
+
+instance
+% mode: any, rule, ks, goal, none, or {skip, Running, Depth}
+attribute text := 0, menu := 0, mode := any, asks := no;
+
+:line(W, S) :- :putl(W!text, S);
+
+% :event(W, Kind, Name) -- ks: the title and the strategy; then the stop
+% when the mode asks for one
+:event(W, K, N) :- started(W, K, N), stops(W, K), !, name_text(N, S),
+        :append(#string, ["INT>", S], L), :putt(W!text, L), ordered(W);
+:event(_, _, _);
+
+% "selection of rules from the agenda" (TR-226 PDF p16): a pop-up of the
+% agenda, after the command Select rule
+:select_rule(W, A, I) :- W!asks == yes, W!asks := no, rows(A, Is),
+        :create(#standard_popup_menu, [{title, "agenda"}, {items_list, Is}], P),
+        :activate(P), :read(P, K), :kill(P), integer(K), nth(A, K, I);
+
+local
+name_text(N, S) :- atom(N), !, :get_atom_string(#symbolizer, N, S);
+name_text(S, S);
+started(W, ks, N) :- !, name_text(N, S), :append(#string, ["inference KS = ", S], T),
+        :set_title(W!text, T), :get_class_object(#library, {'##', proton, N}, C), kept_order(C, St), !,
+        name_text(St, SS), :putl(W!text, SS);
+started(_, _, _);
+% a backward source has no strategy: `bc` (OURS)
+kept_order(C, bc) :- :type(C, bc), !;
+kept_order(C, S) :- :strategy(C, S), !;
+
+stops(W, K) :- M = W!mode, stop(M, K);
+stop(any, _) :- !;
+stop(K, K) :- atom(K), !;
+stop(M, _) :- heap_vector(M, 3), first(M, skip), second(M, R0), vector_element(M, 2, D0),
+        running(R), R =< R0, #top_bc!depth =< D0;
+running(N) :- melt(#top_level!running, L), len(L, 0, N);
+len([], N, N) :- !;
+len([_ | R], K, N) :- len(R, K + 1, N);
+
+ordered(W) :- :select_window(#coordinator, W!menu), :read(W!menu, C), order(W, C);
+order(W, next_rule) :- !, go(W, rule);
+order(W, next_ks) :- !, go(W, ks);
+order(W, next_goal) :- !, go(W, goal);
+order(W, next_any) :- !, go(W, any);
+order(W, no_interrupt) :- !, go(W, none);
+order(W, skip) :- !, running(R), D = #top_bc!depth, freeze({skip, R, D}, M), go(W, M);
+order(W, terminate) :- !, go(W, none), :putl(W!text, "terminated"), :terminate(#top_level);
+order(W, wm) :- !, :putl(W!text, ""), :probe(#wm_probe, no), ordered(W);
+order(W, change) :- !, :putl(W!text, ""), :probe(#wm_probe, yes), ordered(W);
+order(W, trace) :- !, traced(#top_level!trace, N, S), #top_level!trace := N, :putl(W!text, S), ordered(W);
+order(W, history) :- !, :putl(W!text, ""), :history_lines(#report, L), lines(W, L), ordered(W);
+order(W, how) :- !, :putl(W!text, ""), :how_lines(#report, L), lines(W, L), ordered(W);
+order(W, statistics) :- !, :putl(W!text, ""), :statistics_lines(#report, L), lines(W, L), ordered(W);
+order(W, select) :- !, W!asks := yes, :putl(W!text, " (a rule asked for)"), ordered(W);
+order(W, _) :- ordered(W);
+go(W, M) :- W!mode := M, :putl(W!text, "");
+traced(on, off, " trace off") :- !;
+traced(_, on, " trace on");
+lines(_, []) :- !;
+lines(W, [L | Ls]) :- :putl(W!text, L), lines(W, Ls);
+
+rows([], []) :- !;
+rows([{N, T, _, _, _, K} | A], [{S, string, K, ""} | Is]) :- name_text(N, NS), tags_text(T, TS),
+        :append(#string, [NS, " [t=" | TS], S), rows(A, Is);
+tags_text([], ["]"]) :- !;
+tags_text([T], [S, "]"]) :- !, :get_number_string(#symbolizer, T, S);
+tags_text([T | Ts], [S, "," | R]) :- :get_number_string(#symbolizer, T, S), tags_text(Ts, R);
+nth([X | _], 1, X) :- !;
+nth([_ | R], K, X) :- nth(R, K - 1, X);
+
+end.
+
+% #report: the texts of the history, the proof and the statistics (TR-226
+% PDF p15-p16); the forms OURS
+class report has
+
+:history_lines(_, Ls) :- melt(#top_level!history, H), reversed(H, [], L), history(L, Ls);
+
+% HOW: the proof as an AND-tree, a goal's children under it
+:how_lines(_, Ls) :- melt(#top_bc!proof, P), how(P, Ls);
+
+:statistics_lines(_, Ls) :- melt(#top_level!counts, C), counts(C, L1), melt(#wmms!changes, Ch),
+        len(Ch, 0, N), :get_number_string(#symbolizer, N, NS),
+        :append(#string, ["changes of WM: ", NS], S), reversed(Ch, [], R), changes(R, L2),
+        append(L1, [S | L2], Ls);
+
+local
+reversed([], L, L) :- !;
+reversed([X | R], L0, L) :- reversed(R, [X | L0], L);
+append([], L, L) :- !;
+append([X | A], B, [X | C]) :- append(A, B, C);
+len([], N, N) :- !;
+len([_ | R], K, N) :- len(R, K + 1, N);
+name(N, S) :- atom(N), !, :get_atom_string(#symbolizer, N, S);
+name(S, S);
+history([], []) :- !;
+history([{ks, N} | H], [L | Ls]) :- !, name(N, S), :append(#string, ["KS ", S], L), history(H, Ls);
+history([{_, N} | H], [L | Ls]) :- name(N, S), :append(#string, ["   ", S], L), history(H, Ls);
+how([], []) :- !;
+how([{D, G, H} | P], [L | Ls]) :- blanks(D, B), name(H, S),
+        :append(#string, [B, G, "  : ", S], L), how(P, Ls);
+blanks(D, "") :- D =< 1, !;
+blanks(D, S) :- blanks(D - 1, S0), :append(#string, ["   ", S0], S);
+counts([], []) :- !;
+counts([{K, R, G, F} | C], [L | Ls]) :- name(K, KS), name(R, RS),
+        :get_number_string(#symbolizer, G, GS), :get_number_string(#symbolizer, F, FS),
+        :append(#string, [KS, " ", RS, "  registered ", GS, "  fired ", FS], L), counts(C, Ls);
+changes([], []) :- !;
+changes([{T, H, S} | C], [L | Ls]) :- :get_number_string(#symbolizer, T, TS), name(H, HS),
+        :append(#string, ["  t=", TS, " ", HS, " ", S], L), changes(C, Ls);
+
+end.
+
+% #wm_probe: TM-189 PDF p9 Fig. 1, "the menu network used for probing the
+% WM": each menu's lines as printed there; a click on a line opens the
+% next.  A menu left with `abort` (a click outside) goes back (OURS).
+class wm_probe has
+
+attribute panels := [], changing := no;
+
+:probe(Class, Change) :- Class!panels := [], Class!changing := Change, top(Class);
+
+local
+top(Class) :- :names(#wmms, te, Es), :names(#wmms, tr, Rs), len(Es, 0, NE), len(Rs, 0, NR),
+        joined(["te: ", NE], T), joined(["tr: ", NR], U),
+        kinds(Es, te, I1), kinds(Rs, tr, I2), append(I1, [{U, no_select, head, ""} | I2], Is),
+        shown(Class, T, Is, C), opened(Class, C);
+opened(_, abort) :- !;
+opened(Class, {K, N}) :- !, instances(Class, K, N), top(Class);
+opened(_, _);
+kinds([], _, []) :- !;
+kinds([N | Ns], K, [{S, string, {K, N}, ""} | Is]) :- those(K, N, Os), len(Os, 0, C),
+        joined([N, ": ", C], S), kinds(Ns, K, Is);
+
+those(te, N, Os) :- !, melt(#wmms!elements, L), of(L, N, [], Os);
+those(tr, N, Os) :- melt(#wmms!relations, L), of(L, N, [], Os);
+of([], _, Os, Os) :- !;
+of([O | L], N, A, Os) :- O!proton_class == N, !, of(L, N, [O | A], Os);
+of([_ | L], N, A, Os) :- of(L, N, A, Os);
+
+% `te:king:6`, its instances `king_1[t=9]`; `tr:hori:15`, its instances
+% `hori(king_1,queen_2)[t=13]`
+instances(Class, K, N) :- those(K, N, Os), len(Os, 0, C), joined([K, ":", N, ":", C], T),
+        rows(Os, Is0), making(Class, K, Is0, Is), shown(Class, T, Is, A), chosen(Class, K, N, A);
+making(Class, te, Is0, Is) :- Class!changing == yes, !, append(Is0, [{"make", string, make, ""}], Is);
+making(_, _, Is, Is);
+rows([], []) :- !;
+rows([O | Os], [{S, string, O, ""} | Is]) :- :element_text(#proton_user, O, E),
+        joined([E, "[t=", O!proton_tag, "]"], S), rows(Os, Is);
+chosen(_, _, _, abort) :- !;
+chosen(Class, _, N, make) :- !, made(N), instances(Class, te, N);
+chosen(Class, te, N, O) :- !, element(Class, O), instances(Class, te, N);
+chosen(Class, tr, N, O) :- detail(Class, O), instances(Class, tr, N);
+made(N) :- :generate_elm(#wmms, N, []), !;
+made(_);
+
+% an element's: slot_value, relation
+element(Class, O) :- acts(Class, As), shown(Class, "", As, A), acted(Class, O, A);
+acts(Class, [{"slot_value", string, slot, ""}, {"relation", string, relation, ""},
+             {"remove", string, remove, ""}]) :- Class!changing == yes, !;
+acts(_, [{"slot_value", string, slot, ""}, {"relation", string, relation, ""}]);
+acted(Class, O, slot) :- !, slots(Class, O), element(Class, O);
+acted(Class, O, relation) :- !, relations(Class, O), element(Class, O);
+acted(_, O, remove) :- !, :remove_elm(#wmms, O);
+acted(_, _, _);
+
+% `slot_value: 3`, `x=5` ..., the foot `te:king:king_2`
+slots(Class, O) :- :all_attributes(#wmms, O!proton_class, As), len(As, 0, N),
+        joined(["slot_value: ", N], T), slot_rows(As, O, Is0), foot(O, F),
+        append(Is0, [{F, no_select, foot, ""}], Is), shown(Class, T, Is, A), rewritten(Class, O, A);
+slot_rows([], _, []) :- !;
+slot_rows([A | As], O, [{S, string, A, ""} | Is]) :- V = O!A, :value_text(#proton_user, V, VS),
+        joined([A, "=", VS], S), slot_rows(As, O, Is);
+foot(O, F) :- joined(["te:", O!proton_class, ":", O!proton_name], F);
+% "rewriting the slot value of WM elements" (TR-226 PDF p15): the user
+% query window for the slot chosen
+rewritten(Class, O, A) :- Class!changing == yes, A \== abort, !, :ask_value(#proton_user, O, A, V),
+        :modify_elm(#wmms, O, [[A, V]]), slots(Class, O);
+rewritten(_, _, _);
+
+% `relation: 2`, `hori: 3` ..., the foot; then `tr:hori: 3`
+relations(Class, O) :- :names(#wmms, tr, Rs), related(Rs, O, Is0, 0, N),
+        joined(["relation: ", N], T), foot(O, F), append(Is0, [{F, no_select, foot, ""}], Is),
+        shown(Class, T, Is, A), relation(Class, O, A);
+related([], _, [], N, N) :- !;
+related([R | Rs], O, [{S, string, R, ""} | Is], N0, N) :- its(R, O, Os), len(Os, 0, C), C > 0, !,
+        joined([R, ": ", C], S), related(Rs, O, Is, N0 + 1, N);
+related([_ | Rs], O, Is, N0, N) :- related(Rs, O, Is, N0, N);
+its(R, O, Os) :- those(tr, R, L), with(L, O, Os);
+with([], _, []) :- !;
+with([R | Rs], O, [R | Os]) :- melt(R!proton_args, As), among(O, As), !, with(Rs, O, Os);
+with([_ | Rs], O, Os) :- with(Rs, O, Os);
+among(O, [X | _]) :- O == X, !;
+among(O, [_ | R]) :- among(O, R);
+relation(_, _, abort) :- !;
+relation(Class, O, R) :- its(R, O, Os), len(Os, 0, C), joined(["tr:", R, ": ", C], T), rows(Os, Is0),
+        foot(O, F), append(Is0, [{F, no_select, foot, ""}], Is), shown(Class, T, Is, A),
+        related_one(Class, A), relations(Class, O);
+related_one(_, abort) :- !;
+related_one(Class, R) :- detail(Class, R);
+
+% `hori(king^[x:8,y:7,value:0],` / `queen^[x:2,y:7,value:7])`
+detail(Class, R) :- melt(R!proton_args, As), described(As, R!proton_class, Ls), detail_rows(Ls, Is),
+        shown(Class, "", Is, _);
+described(As, N, Ls) :- joined([N, "("], P), argument_lines(As, P, Ls);
+argument_lines([A], P, [L]) :- !, argument(A, P, ")", L);
+argument_lines([A | As], P, [L | Ls]) :- argument(A, P, ",", L), argument_lines(As, "", Ls);
+argument(A, P, E, L) :- :all_attributes(#wmms, A!proton_class, Ns), values(Ns, A, Vs),
+        :append(#string, Vs, V), joined([P, A!proton_class, "^[", V, "]", E], L);
+values([], _, []) :- !;
+values([N], A, [S]) :- !, V = A!N, :value_text(#proton_user, V, VS), joined([N, ":", VS], S);
+values([N | Ns], A, [S | Ss]) :- V = A!N, :value_text(#proton_user, V, VS), joined([N, ":", VS, ","], S),
+        values(Ns, A, Ss);
+detail_rows([], []) :- !;
+detail_rows([L | Ls], [{L, string, abort, ""} | Is]) :- detail_rows(Ls, Is);
+
+% a menu shown and read; what it showed is kept for the test
+shown(Class, T, Is, A) :- melt(Class!panels, P0), labels(Is, Ls), freeze([[T | Ls] | P0], P1),
+        Class!panels := P1,
+        :create(#standard_popup_menu, [{title, T}, {items_list, Is}], M), :activate(M), :read(M, A),
+        :kill(M);
+labels([], []) :- !;
+labels([{S, _, _, _} | Is], [S | Ls]) :- labels(Is, Ls);
+joined(Xs, S) :- texts(Xs, Ss), :append(#string, Ss, S);
+texts([], []) :- !;
+texts([X | Xs], [S | Ss]) :- integer(X), !, :get_number_string(#symbolizer, X, S), texts(Xs, Ss);
+texts([X | Xs], [S | Ss]) :- atom(X), !, :get_atom_string(#symbolizer, X, S), texts(Xs, Ss);
+texts([X | Xs], [X | Ss]) :- texts(Xs, Ss);
+append([], L, L) :- !;
+append([X | A], B, [X | C]) :- append(A, B, C);
+len([], N, N) :- !;
+len([_ | R], K, N) :- len(R, K + 1, N);
+
+end.
+
+% #browser (TR-226 PDF p14 §4.1): the hierarchy of the TEs and of the TRs;
+% a TE's slots, inherited ones too, with their initial values and demons;
+% the TEs and TRs each rule refers to.  A graph there, indented text here
+% (OURS)
+class browser has
+
+:browse(Class, T) :- :create(#standard_popup_menu, [{title, "browser"}, {items_list,
+                [{"TE hierarchy", string, te, ""}, {"TR hierarchy", string, tr, ""},
+                 {"slots", string, slots, ""}, {"rules", string, rules, ""}]}], P),
+        :activate(P), :read(P, C), :kill(P), command(Class, C, Ls), put(T, Ls);
+
+:lines(Class, C, Ls) :- command(Class, C, Ls);
+:slot_lines(_, N, Ls) :- slots(N, Ls);
+
+local
+command(_, abort, []) :- !;
+command(_, slots, Ls) :- !, :names(#wmms, te, Ns), name_rows(Ns, Is),
+        :create(#standard_popup_menu, [{title, "TE"}, {items_list, Is}], P), :activate(P),
+        :read(P, N), :kill(P), slots(N, Ls);
+command(_, rules, Ls) :- !, :names(#wmms, meta, M), :names(#wmms, ks, K), append(M, K, Ns), sources(Ns, Ls);
+command(_, K, Ls) :- :names(#wmms, K, Ns), roots(Ns, Ns, K, Ls);
+put(_, []) :- !;
+put(T, [L | Ls]) :- :putl(T, L), put(T, Ls);
+name_rows([], []) :- !;
+name_rows([N | Ns], [{S, string, N, ""} | Is]) :- :get_atom_string(#symbolizer, N, S), name_rows(Ns, Is);
+
+% the templates with no super declared here, each with those below it
+roots([], _, _, []) :- !;
+roots([N | Ns], All, K, Ls) :- :template(#wmms, K, N, Ss, _), some(Ss, All), !, roots(Ns, All, K, Ls);
+roots([N | Ns], All, K, Ls) :- tree(N, All, K, "", L1), roots(Ns, All, K, L2), append(L1, L2, Ls);
+some([S | _], All) :- same_member(S, All), !;
+some([_ | Ss], All) :- some(Ss, All);
+tree(N, All, K, B, [L | Ls]) :- :get_atom_string(#symbolizer, N, S), :append(#string, [B, S], L),
+        :append(#string, [B, "   "], B1), below(All, N, All, K, B1, Ls);
+below([], _, _, _, _, []) :- !;
+below([M | Ms], N, All, K, B, Ls) :- :template(#wmms, K, M, Ss, _), same_member(N, Ss), !,
+        tree(M, All, K, B, L1), below(Ms, N, All, K, B, L2), append(L1, L2, Ls);
+below([_ | Ms], N, All, K, B, Ls) :- below(Ms, N, All, K, B, Ls);
+
+slots(abort, []) :- !;
+slots(N, [H | Ls]) :- :get_atom_string(#symbolizer, N, S), :append(#string, ["te ", S], H),
+        :all_attributes(#wmms, N, As), slot_lines(As, N, Ls);
+slot_lines([], _, []) :- !;
+slot_lines([A | As], N, [L | Ls]) :- :attribute_of(#wmms, N, A, D, Ds, _, From), !,
+        :get_atom_string(#symbolizer, A, S), default(D, V), from(From, N, F), demons(Ds, DS),
+        :append(#string, ["   ", S, " = ", V, F | DS], L), slot_lines(As, N, Ls);
+default(none, "null") :- !;
+default({s, V}, S) :- !, :append(#string, ["""", V, """"], S);
+default({a, V}, S) :- !, :get_atom_string(#symbolizer, V, S);
+default({_, V}, V);
+from(N, N, "") :- !;
+from(M, _, F) :- :get_atom_string(#symbolizer, M, S), :append(#string, ["  (from ", S, ")"], F);
+demons([], []) :- !;
+demons([{E, C, W, _} | Ds], ["  if_", ES, ",", CS, ",", WS | R]) :- :get_atom_string(#symbolizer, E, ES),
+        :get_atom_string(#symbolizer, C, CS), :get_atom_string(#symbolizer, W, WS), demons(Ds, R);
+
+sources([], []) :- !;
+sources([N | Ns], [L | Ls]) :- source(N, {_, _, Rs}), :get_atom_string(#symbolizer, N, S),
+        :append(#string, ["ks ", S], L), rules(Rs, L1), sources(Ns, L2), append(L1, L2, Ls);
+source(N, D) :- :template(#wmms, ks, N, _, D), !;
+source(N, D) :- :template(#wmms, meta, N, _, D);
+rules([], []) :- !;
+rules([{R, Rf} | Rs], [L | Ls]) :- :get_atom_string(#symbolizer, R, S), refers(Rf, T),
+        :append(#string, ["   ", S, " :" | T], L), rules(Rs, Ls);
+refers([], []) :- !;
+refers([{K, N} | R], [" ", KS, ":", NS | T]) :- :get_atom_string(#symbolizer, K, KS),
+        :get_atom_string(#symbolizer, N, NS), refers(R, T);
+same_member(X, [Y | _]) :- X == Y, !;
+same_member(X, [_ | R]) :- same_member(X, R);
+append([], L, L) :- !;
+append([X | A], B, [X | C]) :- append(A, B, C);
+
+end.
+
+% #proton_user: the end user's side (TR-226 PDF p4 (2), TR-281 PDF p4 (4)):
+% what the rules write, the user query, the texts of values
+class proton_user has
+
+% output: the lines written, newest first, and the line being written;
+% window: the end user's window (made at the first writing under an
+% inference window); answers: strings answered to the queries in place of
+% typed ones (a run with no window); queries: the lines each query showed
+attribute output := [], line := "", window := 0, answers := [], queries := [], message := "";
+
+% :load(#proton_user, Path, ^Names) -- a knowledge file translated and
+% compiled ("rules are compiled into ESP code when executed", TR-226 PDF
+% p8; :source/3 and :compiled/3 psi/proton.py)
+:load(Class, F, Names) :- :source(Class, F, Text), !, :clear(#wmms), :reset(#top_level),
+        translated(Class, Text, Esp), :compiled(Class, Esp, Names);
+:load(Class, F, _) :- :append(#string, ["no file ", F], S), Class!message := S, fail;
+
+:nl(Class) :- melt(Class!output, O), freeze([Class!line | O], F), Class!output := F, Class!line := "",
+        windowed(Class, W), !, :putl(W, "");
+:nl(_);
+:write(Class, X) :- :value_text(Class, X, S), :append(#string, [Class!line, S], L), Class!line := L,
+        windowed(Class, W), !, :putt(W, S);
+:write(_, _);
+:atom_to_string(_, A, S) :- :get_atom_string(#symbolizer, A, S);
+:close_window(Class) :- W = Class!window, W \== 0, !, :kill(W), Class!window := 0;
+:close_window(_);
+
+:value_text(_, X, S) :- string(X, _, _), !, S = X;
+:value_text(_, X, S) :- integer(X), !, :get_number_string(#symbolizer, X, S);
+:value_text(_, X, S) :- number(X), !, :get_number_string(#symbolizer, X, S);
+:value_text(_, X, S) :- atom(X), !, :get_atom_string(#symbolizer, X, S);
+:value_text(_, X, "_") :- unbound(X), !;
+:value_text(Class, X, S) :- :element_text(Class, X, S);
+
+% an element's name; a relation's `hori(king_1,queen_2)` (TM-189 PDF p9)
+:element_text(Class, O, S) :- :is_relation(Class, O), !, melt(O!proton_args, As),
+        :get_atom_string(#symbolizer, O!proton_class, N), arguments(As, Class, Ts),
+        :append(#string, [N, "(" | Ts], S);
+:element_text(_, O, S) :- S = O!proton_name;
+:is_relation(_, O) :- :template(#wmms, tr, O!proton_class, _, _);
+
+:goal_text(Class, [te, N, _, As], S) :- !, pairs(As, Class, Ts), :get_atom_string(#symbolizer, N, NS),
+        :append(#string, ["te:", NS, "(" | Ts], S);
+:goal_text(Class, [tr, N, _, As], S) :- arguments(As, Class, Ts), :get_atom_string(#symbolizer, N, NS),
+        :append(#string, ["tr:", NS, "(" | Ts], S);
+
+% :u_set(#proton_user, Obj, Attribute) -- the reserved word u-set (TM-189
+% PDF p4: every attribute of the object and its value shown in a window,
+% and a new value for this one asked of the user)
+:u_set(Class, O, A) :- :ask_value(Class, O, A, V), :set_value(O, A, V), !;
+
+% :ask_value(#proton_user, Obj, Attribute, ^Value) -- TR-281 PDF p7 Fig. 2:
+% the window `Set attribute value`: the object's template and attributes,
+% `>>` before the one asked for; that attribute, `>>` and the answer; its
+% restriction.  A value the restrictions refuse is asked for again (OURS);
+% `why` answers with the goals under way (TR-226 PDF p5 "WHY"; the word
+% typed OURS)
+:ask_value(Class, O, A, V) :- query(O, A, L, R), melt(Class!queries, Q0), freeze([[L, R] | Q0], Q1),
+        Class!queries := Q1, answered(Class, O, A, L, R, V);
+
+% :get_number(#proton_user, String, ^Number) -- an integer or 5.0
+:get_number(_, S, N) :- string(S, L, _), point(S, 0, L, P), !, substring(S, 0, P, I),
+        value(P + 1, P1), value(L - P1, K), K > 0, substring(S, P1, K, F),
+        :get_number(#symbolizer, N1, I), :get_number(#symbolizer, N2, F), power(K, 1, D),
+        integer_to_floating_point(N1, X1), integer_to_floating_point(N2, X2),
+        integer_to_floating_point(D, X3), value(X1 + X2 / X3, N);
+:get_number(_, S, N) :- :get_number(#symbolizer, N, S);
+
+local
+translated(_, Text, Esp) :- :translate(#translator, Text, Esp), !;
+translated(Class, _, _) :- :append(#string, ["syntax error near  ", #translator!near], S),
+        Class!message := S, fail;
+
+windowed(Class, W) :- #top_level!monitor \== 0, made(Class), W = Class!window;
+made(Class) :- Class!window \== 0, !;
+made(Class) :- :create(#debugger_window, [{size, {ch, 62}, {ch, 14}}, {position, 30, 320}], W),
+        :set_title(W, "PROTON user"), :activate(W), Class!window := W;
+
+arguments([], _, [")"]) :- !;
+arguments([A], Class, [S, ")"]) :- !, :value_text(Class, A, S);
+arguments([A | As], Class, [S, "," | T]) :- :value_text(Class, A, S), arguments(As, Class, T);
+pairs([], _, [")"]) :- !;
+pairs([[A, V]], Class, [AS, "^", S, ")"]) :- !, :get_atom_string(#symbolizer, A, AS), :value_text(Class, V, S);
+pairs([[A, V] | As], Class, [AS, "^", S, "," | T]) :- :get_atom_string(#symbolizer, A, AS),
+        :value_text(Class, V, S), pairs(As, Class, T);
+
+query(O, A, [N | L], [AS, ">>", "restriction", "type", T, "cardinal_num", C, "range", R]) :-
+        :get_atom_string(#symbolizer, O!proton_class, N), :all_attributes(#wmms, O!proton_class, As),
+        attribute_lines(As, O, A, L0), L = ["  attribute" | L0],
+        :get_atom_string(#symbolizer, A, AS), :attribute_of(#wmms, O!proton_class, A, _, _, Fs, _), !,
+        facet(Fs, type, "not_set", T), facet(Fs, cardinal_num, "single", C), facet(Fs, range, "not_set", R);
+attribute_lines([], _, _, []) :- !;
+attribute_lines([B | Bs], O, A, [S, VS | Ls]) :- :get_atom_string(#symbolizer, B, BS), mark(B, A, M),
+        :append(#string, [M, BS], S), V = O!B, quoted(V, VT), :append(#string, ["        ", VT], VS),
+        attribute_lines(Bs, O, A, Ls);
+mark(A, A, "  >>") :- !;
+mark(_, _, "    ");
+quoted(V, S) :- string(V, _, _), !, :append(#string, ["""", V, """"], S);
+quoted(V, S) :- :value_text(#proton_user, V, S);
+facet([], _, D, D) :- !;
+facet([{range, A, B} | _], range, _, S) :- !, :append(#string, [A, " .. ", B], S);
+facet([{K0, V} | _], K, _, S) :- K0 == K, !, :get_atom_string(#symbolizer, V, S);
+facet([_ | Fs], K, D, S) :- facet(Fs, K, D, S);
+
+answered(Class, O, A, _, _, V) :- melt(Class!answers, [S | Ss]), !, kept(Ss, F), Class!answers := F,
+        typed(Class, O, A, S, V);
+answered(_, _, _, _, _, _) :- #top_level!monitor == 0, !, fail;
+answered(Class, O, A, L, R, V) :-
+        :create(#debugger_window, [{size, {ch, 28}, {ch, 24}}, {position, 420, 200}], W1),
+        :set_title(W1, "Set attribute value"), :activate(W1), put(W1, L),
+        :create(#debugger_window, [{size, {ch, 40}, {ch, 24}}, {position, 760, 200}], W2),
+        :activate(W2), R = [AS, P | Rs], :putl(W2, AS), put(W2, Rs), :putl(W2, ""),
+        asked(Class, O, A, W2, P, V), !, :kill(W2), :kill(W1);
+asked(Class, O, A, W, P, V) :- :putt(W, P), :select_window(#coordinator, W), :getl(W, S),
+        asked_value(Class, O, A, W, P, S, V);
+asked_value(Class, O, A, W, P, S, V) :- equal_string(S, "why"), !, melt(#top_bc!goals, Gs), put(W, Gs),
+        asked(Class, O, A, W, P, V);
+asked_value(Class, O, A, _, _, S, V) :- typed(Class, O, A, S, V), !;
+asked_value(Class, O, A, W, P, _, V) :- :putl(W, "refused by the restriction"), asked(Class, O, A, W, P, V);
+put(_, []) :- !;
+put(W, [L | Ls]) :- :putl(W, L), put(W, Ls);
+kept([], []) :- !;
+kept(L, F) :- freeze(L, F);
+
+% what is typed: a number, a quoted string or an atom
+typed(Class, O, A, S, V) :- term(Class, S, V), :allowed(#wmms, O!proton_class, A, V), !;
+term(Class, S, V) :- :get_number(Class, S, V), !;
+term(_, S, V) :- string(S, N, _), N > 1, string_element(S, 0, 16#"2149"), !, substring(S, 1, N - 2, V);
+term(_, S, V) :- string(S, N, _), N > 0, :enter_atom(#symbolizer, V, S);
+point(S, I, L, I) :- I < L, string_element(S, I, #"."), !;
+point(S, I, L, P) :- I < L, point(S, I + 1, L, P);
+power(0, D, D) :- !;
+power(K, D0, D) :- power(K - 1, D0 * 10, D);
+
+end.
+
+% #window: TR-281 PDF p5's attached procedure sends :display(#window, id,
+% color); its class is not defined there.  A line in the user's window
+% (OURS)
+class window has
+
+:display(_, A, B) :- :write(#proton_user, A), :write(#proton_user, " "), :write(#proton_user, B),
+        :nl(#proton_user);
+
+end.

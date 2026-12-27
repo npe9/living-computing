@@ -1,0 +1,67 @@
+%  A backward source called from a meta-KS.  PRINTED: rule r1 (TR-281 PDF
+%  p12) and the meta-KS's form (PDF p8: `meta :`, call-ks, modify the
+%  context, halt).  OURS: the rest, a small diagnosis of a lamp; u-set
+%  (TM-189 PDF p4) asks the user for a value.
+te context attribute goal end.
+te goal attribute attr end.
+te sub_goal_1 attribute attr end.
+te lamp attribute state fault end.
+te bulb attribute
+   glows restriction(type : atom) if_got null before u-set
+end.
+te supply attribute
+   volts restriction(type : integer, range : 0 .. 240) if_got null before u-set
+end.
+
+make(te:context:_#(goal^prove)).
+make(te:sub_goal_1:_#(attr^normal)).
+make(te:bulb:_#()).
+make(te:supply:_#()).
+
+meta : meta_control,
+strategy : do1,
+
+first :
+        te:context:C#(goal^prove)
+==>
+        call-ks(proof, te:goal:_#(attr^normal)),
+        modify(te:context:C#(goal^diagnose)).
+diagnose :
+        te:context:C#(goal^diagnose)
+==>
+        modify(te:context:C#(goal^report_result)),
+        call-ks(proof, te:lamp:_#(fault^F)),
+        {nl, write("the fault: "), write(F)}.
+%  a goal nothing proves: the rest of the right-hand side is not done
+hopeless :
+        hit:single, te:context:C#(goal^report_result)
+==>
+        call-ks(proof, te:goal:_#(attr^strange)),
+        {nl, write("not curtailed")}.
+next :
+        te:context:C#(goal^report_result)
+==>
+        call-ks(report_result), halt.
+end.
+
+ks : proof, type : bc.
+r1 ::
+        propose(te:goal:_#(attr^normal))
+<==
+        te:sub_goal_1:_#(attr^normal).
+no-supply ::
+        propose(te:lamp:_#(state^dark, fault^supply))
+<==
+        te:supply:_#(volts^V), {V < 90}.
+bad-bulb ::
+        propose(te:lamp:_#(state^dark, fault^bulb))
+<==
+        te:bulb:_#(glows^no), te:goal:_#(attr^normal).
+end.
+
+ks : report_result, strategy : do1, type : fc.
+report ::
+        hit : single, te:lamp:L#(state^S, fault^F)
+==>
+        {nl, write(L), write(" is "), write(S), write(", fault "), write(F)}.
+end.

@@ -1,0 +1,672 @@
+% PROTON (RCN-proton), RECONSTRUCTED-FROM-MANUAL: the frame system (tf, te,
+% tr, wmms) and the rule system (ks, crs, top_level, top_bc).  Compiled by
+% psi/espc.py into the package `proton`.  NOT ICOT's code.  Page and
+% labels: psi/readme/proton.md.
+%
+% PRINTED (TR-281 PDF p10-p12): the class names tf, te, tr, wmms, crs,
+% top_bc; te and tr inherit tf; the dummy :modify_after_set in te; the
+% dummy :request_subst (`!, fail`) in tr; the selectors refind_rel_first,
+% request_subst, fetch_bc, rule_bc, generate_elm and their arguments.
+% Every other selector is OURS; what each does cites its page.
+
+% #tf: "common functions, such as clearing pools for instances of the given
+% classes, creating and deleting instances" (TR-281 PDF p10)
+class tf has
+
+:create_instance(Class, Obj) :- :new(Class, Obj);
+
+instance
+
+% the time-tag (TR-226 PDF p6 §2.2), the instance's name (`king_2`,
+% TM-189 PDF p9 Fig. 1) and its template
+attribute proton_tag := 0, proton_name := "", proton_class := 0;
+
+end.
+
+class te has
+nature tf;
+
+instance
+
+% the instances made by has-part (TR-226 PDF p6 §2.1): [Name, Object] pairs
+% (and the names of its attributes, inherited ones too)
+attribute proton_parts := [], proton_attributes := [];
+
+% the dummies of the attached procedures, "which always return
+% successfully" (TR-281 PDF p11): a template's own clause comes first
+:modify_after_set(Obj, _) :- true;
+:modify_before_set(Obj, _) :- true;
+:got_before_get(Obj, _) :- true;
+:got_after_get(Obj, _) :- true;
+:error_before_set(Obj, _) :- true;
+% an attribute refused its value and no if_error_occurred procedure: fails
+:error_after_set(Obj, _) :- fail;
+
+% :get_value(Obj, Attribute, ^Value) -- an attribute read, the if_got
+% procedures run; a part's name gives the part, looked for in the parts of
+% the parts too (TR-227 PDF p5 Fig. 4)
+:get_value(Obj, A, V) :- :find_part(Obj, A, P), !, V = P;
+:get_value(Obj, A, V) :- melt(Obj!proton_attributes, As), named(As, A), !,
+        :got_before_get(Obj, A), !, V = Obj!A, :got_after_get(Obj, A), !;
+
+:find_part(Obj, A, P) :- melt(Obj!proton_parts, Ps), part(Ps, A, P), !;
+:find_part(Obj, A, P) :- melt(Obj!proton_parts, Ps), deeper(Ps, A, P), !;
+
+% :set_value(Obj, Attribute, Value) -- the value checked against the
+% attribute's restrictions when it is modified; at an error the
+% if_error_occurred procedure runs, if there is one (TR-226 PDF p7 §2.3)
+:set_value(Obj, A, V) :- :allowed(#wmms, Obj!proton_class, A, V), !,
+        :modify_before_set(Obj, A), !,
+        Obj!A := V,
+        :modify_after_set(Obj, A), !;
+:set_value(Obj, A, _) :- :error_before_set(Obj, A), !, :error_after_set(Obj, A), !;
+
+local
+named([A0 | _], A) :- A0 == A, !;
+named([_ | R], A) :- named(R, A);
+part([[A0, P] | _], A, P) :- A0 == A, !;
+part([_ | R], A, P) :- part(R, A, P);
+deeper([[_, Q] | _], A, P) :- :find_part(Q, A, P), !;
+deeper([_ | R], A, P) :- deeper(R, A, P);
+
+end.
+
+class tr has
+nature tf;
+
+% PRINTED (TR-281 PDF p10): the end of the substitution search
+:request_subst(Class, X) :- !, fail;
+% a restrict condition's opposite (translator.esp violations/3); none
+:violated(_, _) :- fail;
+% interpret (translator.esp interprets/3); none
+:interpret(_, _, _, _, _) :- true;
+
+instance
+
+% the related instances, in the template's argument order
+attribute proton_args := [];
+
+end.
+
+% #wmms, the working memory management system (TR-226 PDF p5 §1.2, PDF
+% p19 Fig. 3): the WM for templates and the WM for instances
+class wmms has
+
+% templates: {Kind, Name, Supers, Data} (translator.esp registered/1);
+% elements and relations newest first; clock, the last time-tag; numbers,
+% {Name, N} the instances made of each template; changes, the history of
+% the changes (TR-226 PDF p16 §4.3), newest first; searches, the relation
+% requests under way; modifying, the elements of a chain of interprets
+attribute templates := [], elements := [], relations := [], clock := 0,
+          numbers := [], changes := [], searches := [], modifying := [];
+
+:clear(Class) :- Class!templates := [], :clear_instances(Class);
+:clear_instances(Class) :- Class!elements := [], Class!relations := [], Class!clock := 0,
+        Class!numbers := [], Class!changes := [], Class!searches := [], Class!modifying := [];
+
+:register(Class, K, N, Ss, D) :- melt(Class!templates, T0), dropped(T0, N, T1),
+        append(T1, [{K, N, Ss, D}], T2), freeze(T2, F), Class!templates := F;
+
+:template(Class, K, N, Ss, D) :- melt(Class!templates, Ts), member({K0, N0, Ss0, D0}, Ts),
+        N0 == N, !, K = K0, Ss = Ss0, D = D0;
+
+% the templates of a kind, in the order written
+:names(Class, K, Ns) :- melt(Class!templates, Ts), kind_names(Ts, K, Ns);
+
+% N0 is N or below it (super), depth first (TR-226 PDF p6 §2.1)
+:is_a(_, N, N) :- !;
+:is_a(Class, N0, N) :- :template(Class, _, N0, Ss, _), member(S, Ss), :is_a(Class, S, N), !;
+
+% every attribute name of a template, its own first, then those above it
+:all_attributes(Class, N, As) :- :template(Class, te, N, Ss, {Own, _}), !, own(Own, A0),
+        inherited(Ss, A0, As);
+:all_attributes(_, _, []);
+
+% :attribute_of(#wmms, Template, Attribute, ^Default, ^Demons, ^Facets,
+% ^From) -- the attribute as the nearest template gives it
+:attribute_of(Class, N, A, D, Ds, Fs, From) :- :template(Class, te, N, _, {Own, _}),
+        member({A0, D0, Ds0, Fs0}, Own), A0 == A, !, D = D0, Ds = Ds0, Fs = Fs0, From = N;
+:attribute_of(Class, N, A, D, Ds, Fs, From) :- :template(Class, te, N, Ss, _),
+        member(S, Ss), :attribute_of(Class, S, A, D, Ds, Fs, From), !;
+
+% the restrictions of an attribute hold for a value (TR-281 PDF p7 Fig. 2:
+% type, cardinal_num, range); null is always allowed
+:allowed(_, _, _, V) :- V == null, !;
+:allowed(Class, N, A, V) :- :attribute_of(Class, N, A, _, _, Fs, _), !, hold(Fs, V);
+:allowed(_, _, _, _);
+
+% :generate_elm(#wmms, Template, Attributes) -- PRINTED (TR-281 PDF p12);
+% /4 gives the element too.  The attributes with no default are null
+% (TR-226 PDF p6 §2.2), then the values given are set, the parts made and
+% the time-tag given
+:generate_elm(Class, N, As) :- :generate_elm(Class, N, As, _);
+:generate_elm(Class, N, As, Obj) :- :template(Class, te, N, _, _), object(N, C), !,
+        :create_instance(C, Obj),
+        Obj!proton_class := N, counted(Class, N, Obj),
+        :all_attributes(Class, N, All), freeze_or_nil(All, AllF), Obj!proton_attributes := AllF,
+        nulls(All, N, Obj),
+        stamped(Class, Obj),
+        melt(Class!elements, E0), freeze([Obj | E0], E1), Class!elements := E1,
+        parts(Class, N, Obj),
+        given(As, Obj),
+        :changed(Class, make, Obj);
+
+% :modify_elm(#wmms, Obj, Attributes) -- the values set, the time-tag the
+% latest (TR-226 PDF p6 §2.2), then the interprets of the relations the
+% element is in (TR-227 PDF p3 §3.3: the chain is watched, so it ends: an
+% element already being modified in the chain is left)
+:modify_elm(Class, Obj, _) :- melt(Class!modifying, M), same_member(Obj, M), !;
+:modify_elm(Class, Obj, As) :- olds(As, Obj, Os), given(As, Obj), !, stamped(Class, Obj),
+        :changed(Class, modify, Obj),
+        melt(Class!modifying, M0), freeze([Obj | M0], M1), Class!modifying := M1,
+        interpreted(Class, Obj, Os),
+        freeze_or_nil(M0, M2), Class!modifying := M2;
+
+% :remove_elm(#wmms, Obj) -- the element, its parts and the relations it
+% is in (OURS: no page says what becomes of those)
+:remove_elm(Class, Obj) :- melt(Class!elements, E0), same_member(Obj, E0), !,
+        melt(Class!elements, E1), taken(E1, Obj, E2), freeze_or_nil(E2, E3), Class!elements := E3,
+        melt(Class!relations, R0), unrelated(R0, Obj, R1), freeze_or_nil(R1, R2),
+        Class!relations := R2,
+        :changed(Class, remove, Obj),
+        melt(Obj!proton_parts, Ps), parts_removed(Class, Ps);
+
+% :find_elm(#wmms, Template, ^Obj, Attributes) -- an element of the
+% template or of one below it whose attributes match, the newest first;
+% another at each failure (TR-281 PDF p12: "utilizing backtracking")
+:find_elm(Class, N, Obj, As) :- melt(Class!elements, Es), member(Obj, Es),
+        :is_a(Class, Obj!proton_class, N), matched(As, Obj);
+:find_elm(Class, N, Obj, As) :- :current(#top_level, R), R!mixed == bc,
+        none_matches(Class, N, As), :prove_missing(#top_bc, [te, N, _, As]), proposed(Class, N, Obj, As);
+:no_elm(Class, N, As) :- :find_elm(Class, N, _, As), !, fail;
+:no_elm(_, _, _);
+
+% :generate_rel(#wmms, Relation, Arguments) -- a relation instance; refused
+% (fails) when a restriction does not hold (TR-281 PDF p5 "valid only among
+% the indicated classes"); one that is there already is not made again
+% (OURS)
+:generate_rel(Class, N, As) :- :direct(Class, N, _, As, _), !;
+:generate_rel(Class, N, As) :- :template(Class, tr, N, _, _), object(N, C), !,
+        restricted(Class, N, As), not_violated(C, As),
+        :create_instance(C, R), R!proton_class := N, counted(Class, N, R),
+        freeze(As, F), R!proton_args := F, stamped(Class, R),
+        melt(Class!relations, R0), freeze([R | R0], R1), Class!relations := R1,
+        :changed(Class, make, R);
+:remove_rel(Class, N, As) :- :direct(Class, N, R, As, _), !,
+        melt(Class!relations, R0), taken(R0, R, R1), freeze_or_nil(R1, R2), Class!relations := R2,
+        :changed(Class, remove, R);
+
+% a relation instance of N or of one below it (TR-281 PDF p6: "searching
+% the subordinate relations")
+:direct(Class, N, R, As, Tag) :- melt(Class!relations, Rs), member(R, Rs),
+        :is_a(Class, R!proton_class, N), melt(R!proton_args, Bs), all_same(Bs, As), Tag = R!proton_tag;
+
+% :refind_rel_first(#wmms, Relation, ^Instance, Arguments, ^Tag) --
+% PRINTED selector and arguments (TR-281 PDF p10; that the third is the
+% instance INFERENCE).  "First, a request for the search of an instance
+% goes to class #wmms.  If the request fails, then the message
+% :request_subst is sent to the class"; "WMMS cuts off the search paths
+% which would generate the infinite search" (TR-227 PDF p4): a request the
+% same as one under way fails
+:refind_rel_first(Class, N, R, As, Tag) :- searching(Class, N, As, K), !,
+        entered(Class, K),
+        found(Class, N, R, As, Tag),
+        left(Class, K);
+:no_rel(Class, N, As) :- :refind_rel_first(Class, N, _, As, _), !, fail;
+:no_rel(_, _, _);
+
+% the history: {Tag, make / modify / remove, Text}
+:changed(Class, How, Obj) :- :element_text(#proton_user, Obj, S),
+        melt(Class!changes, C0), freeze([{Class!clock, How, S} | C0], C1), Class!changes := C1,
+        :traced(#top_level, How, S);
+
+local
+
+object(N, C) :- :get_class_object(#library, {'##', proton, N}, C);
+
+none_matches(Class, N, As) :- melt(Class!elements, Es), member(Obj, Es),
+        :is_a(Class, Obj!proton_class, N), matched(As, Obj), !, fail;
+none_matches(_, _, _);
+
+% the element a proof with propose put there, or none (no propose)
+proposed(Class, N, Obj, As) :- melt(Class!elements, Es), member(Obj, Es),
+        :is_a(Class, Obj!proton_class, N), matched(As, Obj), !;
+proposed(_, _, substituted, _);
+
+member(X, [X | _]);
+member(X, [_ | R]) :- member(X, R);
+same_member(X, [Y | _]) :- X == Y, !;
+same_member(X, [_ | R]) :- same_member(X, R);
+append([], L, L) :- !;
+append([X | A], B, [X | C]) :- append(A, B, C);
+freeze_or_nil([], []) :- !;
+freeze_or_nil(L, F) :- freeze(L, F);
+taken([], _, []) :- !;
+taken([X | R], Y, R) :- X == Y, !;
+taken([X | R], Y, [X | S]) :- taken(R, Y, S);
+dropped([], _, []) :- !;
+dropped([{_, N0, _, _} | R], N, S) :- N0 == N, !, dropped(R, N, S);
+dropped([X | R], N, [X | S]) :- dropped(R, N, S);
+kind_names([], _, []) :- !;
+kind_names([{K0, N, _, _} | R], K, [N | Ns]) :- K0 == K, !, kind_names(R, K, Ns);
+kind_names([_ | R], K, Ns) :- kind_names(R, K, Ns);
+own([], []) :- !;
+own([{A, _, _, _} | R], [A | As]) :- own(R, As);
+inherited([], As, As) :- !;
+inherited([S | Ss], A0, As) :- :all_attributes(#wmms, S, B), added(B, A0, A1), inherited(Ss, A1, As);
+added([], As, As) :- !;
+added([A | R], A0, As) :- same_member(A, A0), !, added(R, A0, As);
+added([A | R], A0, As) :- append(A0, [A], A1), added(R, A1, As);
+
+counted(Class, N, Obj) :- melt(Class!numbers, L0), number_of(L0, N, K0, L1), value(K0 + 1, K),
+        freeze([{N, K} | L1], F), Class!numbers := F,
+        :get_atom_string(#symbolizer, N, S), :get_number_string(#symbolizer, K, KS),
+        :append(#string, [S, "_", KS], Name), Obj!proton_name := Name;
+number_of([], _, 0, []) :- !;
+number_of([{N0, K} | R], N, K, R) :- N0 == N, !;
+number_of([X | R], N, K, [X | S]) :- number_of(R, N, K, S);
+
+stamped(Class, Obj) :- value(Class!clock + 1, T), Class!clock := T, Obj!proton_tag := T;
+
+nulls([], _, _) :- !;
+nulls([A | As], N, Obj) :- :attribute_of(#wmms, N, A, D, _, _, _), D == none, !, Obj!A := null,
+        nulls(As, N, Obj);
+nulls([_ | As], N, Obj) :- nulls(As, N, Obj);
+
+given([], _) :- !;
+given([[_, V] | As], Obj) :- unbound(V), !, given(As, Obj);
+given([[A, V] | As], Obj) :- :set_value(Obj, A, V), !, given(As, Obj);
+olds([], _, []) :- !;
+olds([[A, _] | As], Obj, [[A, V] | Os]) :- V = Obj!A, olds(As, Obj, Os);
+
+% the parts of the nearest declarations, the element's template first
+parts(Class, N, Obj) :- :template(Class, te, N, Ss, {_, Ps}), parts_made(Ps, Class, Obj),
+        parts_above(Ss, Class, Obj);
+parts_above([], _, _) :- !;
+parts_above([S | Ss], Class, Obj) :- parts(Class, S, Obj), parts_above(Ss, Class, Obj);
+parts_made([], _, _) :- !;
+parts_made([{A, _, _} | Ps], Class, Obj) :- melt(Obj!proton_parts, L), has_part(L, A), !,
+        parts_made(Ps, Class, Obj);
+parts_made([{A, C, Vs} | Ps], Class, Obj) :- token_values(Vs, As), :generate_elm(Class, C, As, P),
+        melt(Obj!proton_parts, L0), append(L0, [[A, P]], L1), freeze(L1, F), Obj!proton_parts := F,
+        parts_made(Ps, Class, Obj);
+has_part([[A0, _] | _], A) :- A0 == A, !;
+has_part([_ | R], A) :- has_part(R, A);
+token_values([], []) :- !;
+token_values([{A, {n, S}} | Vs], [[A, V] | As]) :- !, :get_number(#proton_user, S, V), token_values(Vs, As);
+token_values([{A, {_, V}} | Vs], [[A, V] | As]) :- token_values(Vs, As);
+parts_removed(_, []) :- !;
+parts_removed(Class, [[_, P] | Ps]) :- removed(Class, P), parts_removed(Class, Ps);
+removed(Class, P) :- :remove_elm(Class, P), !;
+removed(_, _);
+unrelated([], _, []) :- !;
+unrelated([R | Rs], Obj, Us) :- melt(R!proton_args, As), same_member(Obj, As), !, unrelated(Rs, Obj, Us);
+unrelated([R | Rs], Obj, [R | Us]) :- unrelated(Rs, Obj, Us);
+
+% a pattern's attributes against an element: null matches a variable and
+% leaves it unbound (TR-226 PDF p6 §2.2), and matches null
+matched([], _) :- !;
+matched([[A, V] | As], Obj) :- :get_value(Obj, A, V0), !, same(V0, V), matched(As, Obj);
+same(V0, V) :- unbound(V), !, bound_from(V0, V);
+same(V0, V) :- string(V, _, _), !, string(V0, _, _), equal_string(V0, V);
+same(V0, V) :- V0 == V;
+bound_from(null, _) :- !;
+bound_from(V, V);
+all_same([], []) :- !;
+all_same([B | Bs], [A | As]) :- same(B, A), all_same(Bs, As);
+
+hold([], _) :- !;
+hold([{range, A, B} | Fs], V) :- !, number(V), :get_number(#proton_user, A, X),
+        :get_number(#proton_user, B, Y), X =< V, V =< Y, hold(Fs, V);
+hold([{type, T} | Fs], V) :- !, of_type(T, V), hold(Fs, V);
+hold([_ | Fs], V) :- hold(Fs, V);
+of_type(integer, V) :- !, integer(V);
+of_type(number, V) :- !, number(V);
+of_type(string, V) :- !, string(V, _, _);
+of_type(atom, V) :- !, atom(V);
+of_type(T, V) :- object(V, _, _), :is_a(#wmms, V!proton_class, T);
+
+% the nearest restrict, depth first (TM-189 PDF p4: a template's own
+% restriction is written over its superior's)
+restricted(Class, N, As) :- restriction(Class, N, Rs), !, classes_hold(Rs, As);
+restricted(_, _, _);
+restriction(Class, N, Rs) :- :template(Class, tr, N, _, {Rs, _}), Rs \== [], !;
+restriction(Class, N, Rs) :- :template(Class, tr, N, Ss, _), member(S, Ss), restriction(Class, S, Rs), !;
+classes_hold([], _) :- !;
+classes_hold([C | Cs], [A | As]) :- :is_a(#wmms, A!proton_class, C), classes_hold(Cs, As);
+not_violated(C, As) :- :violated(C, As), !, fail;
+not_violated(_, _);
+
+% every relation the element is in interprets the change of an attribute
+interpreted(_, _, []) :- !;
+interpreted(Class, Obj, [[A, Old] | Os]) :- melt(Class!relations, Rs), interprets(Rs, Obj, A, Old),
+        interpreted(Class, Obj, Os);
+interprets([], _, _, _) :- !;
+interprets([R | Rs], Obj, A, Old) :- melt(R!proton_args, As), place(As, 1, Obj, K), !,
+        object(R!proton_class, C), :interpret(C, As, K, A, Old), !, interprets(Rs, Obj, A, Old);
+interprets([_ | Rs], Obj, A, Old) :- interprets(Rs, Obj, A, Old);
+place([X | _], K, Y, K) :- X == Y, !;
+place([_ | R], K0, Y, K) :- place(R, K0 + 1, Y, K);
+
+% the relation requests under way
+searching(Class, N, As, {N, Ks}) :- keys(As, Ks), melt(Class!searches, S), under_way(S, N, Ks), !, fail;
+searching(_, N, As, {N, Ks}) :- keys(As, Ks);
+keys([], []) :- !;
+keys([A | As], ['_' | Ks]) :- unbound(A), !, keys(As, Ks);
+keys([A | As], [A | Ks]) :- keys(As, Ks);
+under_way([{N0, Js} | _], N, Ks) :- N0 == N, same_keys(Js, Ks), !;
+under_way([_ | R], N, Ks) :- under_way(R, N, Ks);
+same_keys([], []) :- !;
+same_keys([J | Js], [K | Ks]) :- J == K, same_keys(Js, Ks);
+% on and off the list, going forward and coming back
+entered(Class, K) :- pushed(Class, K);
+entered(Class, _) :- popped(Class), fail;
+left(Class, _) :- popped(Class);
+left(Class, K) :- pushed(Class, K), fail;
+pushed(Class, K) :- melt(Class!searches, S0), freeze([K | S0], S1), Class!searches := S1;
+popped(Class) :- melt(Class!searches, [_ | S0]), freeze_or_nil(S0, S1), Class!searches := S1;
+found(Class, N, R, As, Tag) :- is_direct(Class, N, As), !, :direct(Class, N, R, As, Tag);
+found(_, N, substituted, As, 0) :- object(N, C), :request_subst(C, As);
+is_direct(Class, N, As) :- there(Class, N, As);
+there(Class, N, As) :- keys(As, Ks), fresh(Ks, Bs), :direct(Class, N, _, Bs, _), !;
+fresh([], []) :- !;
+fresh([K | Ks], [_ | Bs]) :- K == '_', !, fresh(Ks, Bs);
+fresh([K | Ks], [K | Bs]) :- fresh(Ks, Bs);
+
+end.
+
+% a knowledge source's class: the dummies a source may leave out
+class ks has
+
+:strategy(_, do1);
+:type(_, fc);
+:exit_condition(_) :- fail;
+:rule(_, _, _, _, _, _) :- fail;
+:rule_lhs(_, _, _, _) :- fail;
+:rule_rhs(_, _, _) :- fail;
+:bc_head(_, _, _) :- fail;
+:rule_bc(_, _, _) :- fail;
+
+end.
+
+% one invocation of a knowledge source: its class and name, the
+% instantiations fired ({Rule, Tags}), the agenda ({Rule, Tags, Values,
+% Severity, Priority, Order})
+class ks_run has
+instance
+attribute source := 0, name := 0, fired := [], agenda := [], rules := [], mixed := no;
+end.
+
+% #crs, the conflict resolution (TR-281 PDF p8 Table 2: "LEX type conflict
+% resolution (recency, severity of LHS, priority)"): of two instantiations
+% the one whose time-tags, newest first, are later; then the one that makes
+% more tests; then the higher priority; then the rule written first (OURS).
+% "It is easy to implement a user defined strategy by replacing the small
+% crs class" (PDF p12): a strategy S other than do1 is the class S.
+class crs has
+
+:select(_, [X], X) :- !;
+:select(Class, [X | R], Y) :- best(R, X, Y);
+
+local
+best([], X, X) :- !;
+best([Y | R], X, Z) :- better(Y, X), !, best(R, Y, Z);
+best([_ | R], X, Z) :- best(R, X, Z);
+better({_, T1, _, S1, P1, N1}, {_, T2, _, S2, P2, N2}) :- sorted(T1, [], L1), sorted(T2, [], L2),
+        recency(L1, L2, C), value(S1 - S2, S), value(P1 - P2, P), value(N2 - N1, N),
+        decided([C, S, P, N]);
+decided([C | _]) :- C > 0, !;
+decided([0 | R]) :- decided(R);
+recency([], [], 0) :- !;
+recency([], _, -1) :- !;
+recency(_, [], 1) :- !;
+recency([A | R], [B | S], C) :- A == B, !, recency(R, S, C);
+recency([A | _], [B | _], 1) :- A > B, !;
+recency(_, _, -1);
+sorted([], L, L) :- !;
+sorted([T | Ts], L0, L) :- put_in(L0, T, L1), sorted(Ts, L1, L);
+put_in([X | R], T, [X | S]) :- X > T, !, put_in(R, T, S);
+put_in(L, T, [T | L]);
+
+end.
+
+% #top_level, the inference manager (TR-281 PDF p11 Fig. 3): runs the
+% meta-KS and the KSs it calls
+class top_level has
+
+% running: the invocations, innermost first; halted: no, ks (this source
+% ends) or all (terminated); mode: where the inference stops next
+% (interface.esp); monitor: the inference window or 0; history: {Kind,
+% Name} newest first; counts: {KS, Rule, Registered, Fired} (TR-226 PDF
+% p16 §4.3); trace: on / off
+attribute running := [], halted := no, mode := none, monitor := 0, history := [], counts := [],
+          trace := off, traces := [];
+
+:reset(Class) :- Class!running := [], Class!halted := no, Class!history := [], Class!counts := [],
+        Class!traces := [], :clear(#top_bc);
+
+% :infer(#top_level) -- the inference from the start: the initial working
+% memory made, then the meta-KS or, with none, the first KS (TR-226 PDF p9:
+% "inference must be performed using only one KS")
+:infer(Class) :- :clear_instances(#wmms), :reset(Class),
+        initial(Class), first_source(N), !, called(Class, N, none);
+
+% :call_ks(#top_level, KS), :call_ks(#top_level, KS, Goal) -- call-ks
+% (TR-281 PDF p8, p11); fails when a backward KS does not prove the goal
+:call_ks(Class, N) :- called(Class, N, none);
+:call_ks(Class, N, G) :- called(Class, N, G);
+
+% halt (TR-281 PDF p8): the source that says it ends after this rule
+:halt(Class) :- Class!halted := ks;
+:terminate(Class) :- Class!halted := all;
+
+:current(Class, R) :- melt(Class!running, [R | _]);
+
+% a trace line (TR-226 PDF p15: "an agenda, a firing rule name, and changes
+% of WM as a result of the rule execution")
+:traced(Class, How, S) :- Class!trace == on, !, :get_atom_string(#symbolizer, How, H),
+        :append(#string, ["  ", H, " ", S], L), said(Class, L);
+:traced(_, _, _);
+
+% the statistics' counting: Which is registered or fired
+:count(Class, KS, Rule, Which) :- melt(Class!counts, C0), count_of(C0, KS, Rule, G0, F0, C1),
+        raised(Which, G0, F0, G, F), append(C1, [{KS, Rule, G, F}], C2), freeze(C2, C3),
+        Class!counts := C3;
+
+local
+
+initial(_) :- #translator!initial_written == yes, !, :get_class_object(#library, {'##', proton, initial_wm}, C),
+        :initial(C), !;
+initial(_);
+first_source(N) :- :names(#wmms, meta, [N | _]), !;
+first_source(N) :- :names(#wmms, ks, [N | _]);
+
+called(Class, N, G) :- Class!halted \== all, :get_class_object(#library, {'##', proton, N}, C), !,
+        event(Class, ks, N), Class!halted \== all,
+        :new(#ks_run, R), R!source := C, R!name := N,
+        melt(Class!running, Rs), freeze([R | Rs], F), Class!running := F,
+        ran(Class, C, R, G, Result),
+        unfrozen(Rs, F0), Class!running := F0,
+        ended_ks(Class),
+        Result == yes;
+unfrozen([], []) :- !;
+unfrozen(L, F) :- freeze(L, F);
+% halt ends its own source only; terminate every one
+ended_ks(Class) :- Class!halted == ks, !, Class!halted := no;
+ended_ks(_);
+
+% "Forward KSs always succeed, while backward KSs' failures are returned as
+% the failures of the invocation messages" (TR-281 PDF p11)
+ran(Class, C, R, G, Result) :- :type(C, bc), !, proved(C, G, Result);
+ran(Class, C, R, _, yes) :- :type(C, T), !, mixed(T, R), cycles(Class, C, R);
+mixed(mixed, R) :- !, R!mixed := yes;
+mixed(_, _);
+proved(C, G, yes) :- goal_of(C, G, G1), :prove(#top_bc, G1), !;
+proved(_, _, no);
+goal_of(_, G, G) :- G \== none, !;
+% a KS called with no goal proves its first rule's head (OURS)
+goal_of(C, _, G) :- :bc_head(C, _, G), !;
+
+% the recognize-act cycle (TR-226 PDF p8-p11; TM-189 PDF p6-p7)
+cycles(Class, C, R) :- cycle(Class, C, R), !, cycles(Class, C, R);
+cycles(_, _, _);
+cycle(Class, C, R) :- Class!halted == no, not_ended(C),
+        :strategy(C, S), !, recognized(S, Class, C, R, {Rule, Tags, Vs, _, _, _}),
+        fired(Class, C, R, Rule, Tags, Vs);
+not_ended(C) :- :exit_condition(C), !, fail;
+not_ended(_);
+
+% do1 "execute the first hit rule": no agenda (TR-226 PDF p9 §3.1.2 "one
+% involves selecting the applicable rule and executing it immediately");
+% any other: the agenda, then its class selects
+recognized(do1, Class, C, R, I) :- applicable(C, R, I), !, registered(Class, R, I);
+recognized(do1, Class, C, R, I) :- !, R!mixed == yes, R!mixed := bc,
+        ( applicable(C, R, I), !, R!mixed := yes, registered(Class, R, I)
+        ; R!mixed := yes, fail );
+recognized(S, Class, C, R, I) :- agenda(Class, C, R, A), chosen(S, Class, C, R, A, I);
+chosen(S, Class, _, _, A, I) :- A \== [], !, :get_class_object(#library, {'##', proton, S}, K),
+        selected(Class, K, A, I);
+% MIXED: with no forward rule applicable the backward rules are asked for
+% the patterns that did not match (TM-189 PDF p7)
+chosen(S, Class, C, R, _, I) :- R!mixed == yes, R!mixed := bc, agenda(Class, C, R, A), R!mixed := yes,
+        A \== [], :get_class_object(#library, {'##', proton, S}, K), selected(Class, K, A, I);
+% "selection of rules from the agenda to be executed next" (TR-226 PDF
+% p16) by the user, when the inference window asks for it
+selected(Class, _, A, I) :- M = Class!monitor, M \== 0, :select_rule(M, A, I), !;
+selected(_, K, A, I) :- :select(K, A, I), !;
+
+% an applicable instantiation: the LHS matches, and neither this one was
+% fired before (the refraction of OPS5's LEX, which TM-189 PDF p6 calls its
+% model; INFERENCE) nor, for hit : single, the rule at all (TR-281 PDF p8)
+applicable(C, R, {Rule, Tags, Vs, S, P, 0}) :- :rule(C, Rule, H, P, S, fc), unfired(R, Rule, H, none),
+        :rule_lhs(C, Rule, Es, Vs), tags(Es, Tags), unfired(R, Rule, H, Tags);
+tags([], []) :- !;
+tags([E | Es], [0 | Ts]) :- E == substituted, !, tags(Es, Ts);
+tags([E | Es], [T | Ts]) :- T = E!proton_tag, tags(Es, Ts);
+unfired(R, Rule, H, Tags) :- melt(R!fired, F), used(F, Rule, H, Tags), !, fail;
+unfired(_, _, _, _);
+used([{Q, _} | _], Rule, single, _) :- Q == Rule, !;
+used([{Q, Us} | _], Rule, _, Tags) :- Q == Rule, same_tags(Us, Tags), !;
+used([_ | F], Rule, H, Tags) :- used(F, Rule, H, Tags);
+same_tags(_, none) :- !, fail;
+same_tags([], []) :- !;
+same_tags([A | R], [B | S]) :- A == B, same_tags(R, S);
+
+agenda(Class, C, R, A) :- R!agenda := [], collected(C, R), melt(R!agenda, A0),
+        reversed(A0, [], A1), ordered(A1, 1, A), counted(A, Class, R), agenda_traced(Class, A);
+collected(C, R) :- applicable(C, R, I), melt(R!agenda, A0), freeze([I | A0], A1), R!agenda := A1, fail;
+collected(_, _);
+reversed([], L, L) :- !;
+reversed([X | R], L0, L) :- reversed(R, [X | L0], L);
+ordered([], _, []) :- !;
+ordered([{Q, T, V, S, P, _} | R], K, [{Q, T, V, S, P, K} | A]) :- ordered(R, K + 1, A);
+counted([], _, _) :- !;
+counted([I | A], Class, R) :- registered(Class, R, I), counted(A, Class, R);
+registered(Class, R, {Rule, _, _, _, _, _}) :- :count(Class, R!name, Rule, registered);
+agenda_traced(Class, A) :- Class!trace == on, A \== [], !, agenda_names(A, Ns),
+        :append(#string, ["  agenda:" | Ns], L), said(Class, L);
+agenda_traced(_, _);
+agenda_names([], []) :- !;
+agenda_names([{Rule, _, _, _, _, _} | A], [" ", S | Ns]) :- :get_atom_string(#symbolizer, Rule, S),
+        agenda_names(A, Ns);
+
+% the act: the RHS once; it may fail in the middle (a backward KS that
+% proved nothing: "the execution of the RHS is curtailed at that point",
+% TR-281 PDF p9), what it did before stays
+fired(Class, C, R, Rule, Tags, Vs) :- event(Class, rule, Rule), Class!halted == no, !,
+        melt(R!fired, F0), freeze([{Rule, Tags} | F0], F1), R!fired := F1,
+        :count(Class, R!name, Rule, fired),
+        acted(C, Rule, Vs);
+acted(C, Rule, Vs) :- :rule_rhs(C, Rule, Vs), !;
+acted(_, _, _);
+
+% an event: the history, the window, the stop
+event(Class, K, N) :- melt(Class!history, H0), freeze([{K, N} | H0], H1), Class!history := H1,
+        monitored(Class!monitor, K, N);
+monitored(0, _, _) :- !;
+monitored(M, K, N) :- :event(M, K, N), !;
+
+said(Class, L) :- M = Class!monitor, M \== 0, !, :line(M, L);
+said(Class, L) :- melt(Class!traces, T0), freeze([L | T0], T1), Class!traces := T1;
+
+count_of([], _, _, 0, 0, []) :- !;
+count_of([{K0, R0, G, F} | L], K, R, G, F, L) :- K0 == K, R0 == R, !;
+count_of([X | L], K, R, G, F, [X | M]) :- count_of(L, K, R, G, F, M);
+raised(registered, G, F, G1, F) :- !, value(G + 1, G1);
+raised(fired, G, F, G, F1) :- value(F + 1, F1);
+append([], L, L) :- !;
+append([X | A], B, [X | C]) :- append(A, B, C);
+
+end.
+
+% #top_bc, backward chaining (TR-281 PDF p8, p12)
+class top_bc has
+
+% depth, and the proof as an AND-tree (TR-226 PDF p15 "the verification
+% processes in the form of AND-trees"): {Depth, Goal text, How}, newest
+% first; goals: the goals under way, for WHY
+attribute depth := 0, proof := [], goals := [];
+
+:clear(Class) :- Class!depth := 0, Class!proof := [], Class!goals := [];
+
+:prove(Class, G) :- goal(G, G4), goal_proved(Class, G4), !;
+
+% :fetch_bc(#top_bc, Goal) -- PRINTED (TR-281 PDF p12): "tries to prove
+% sub_goal_1 first by searching the WM, then by issuing the :rule_bc method
+% to this backward KS class recursively".  In a forward source's condition
+% and with no backward rule it is the search of the WM alone.
+:fetch_bc(Class, G) :- goal(G, G4), goal_proved(Class, G4);
+
+% :prove_missing(#top_bc, Goal) -- in a MIXED source a pattern no element
+% matches is asked of the backward rules (TR-226 PDF p11, TM-189 PDF p7):
+% only in the second look (top_level recognized/5), once, and not from
+% inside a proof
+:prove_missing(Class, G) :- :current(#top_level, R), R!mixed == bc, R!mixed := proving,
+        ( :goal_text(#proton_user, G, S), melt(Class!goals, G0), by_rule(Class, 1, G, S, G0), !,
+          R!mixed := bc
+        ; R!mixed := bc, fail );
+
+local
+% the body's goals leave the element's place out ([te, Name, Attributes])
+goal([te, N, As], [te, N, _, As]) :- !;
+goal(G, G);
+
+goal_proved(Class, G) :- :goal_text(#proton_user, G, S), event(S),
+        D0 = Class!depth, value(D0 + 1, D), melt(Class!goals, G0), melt(Class!proof, P0),
+        ( asked(Class, D, S, G0), in_wm(G), noted(Class, D, G, wm)
+        ; by_rule(Class, D, G, S, G0)
+        ; put_back(Class, D0, G0), kept(P0, P1), Class!proof := P1, fail ),
+        put_back(Class, D0, G0);
+
+put_back(Class, D0, G0) :- Class!depth := D0, kept(G0, G1), Class!goals := G1;
+kept([], []) :- !;
+kept(L, F) :- freeze(L, F);
+event(S) :- melt(#top_level!running, [_ | _]), M = #top_level!monitor, M \== 0, !, :event(M, goal, S);
+event(_);
+asked(Class, D, S, G0) :- Class!depth := D, freeze([S | G0], G1), Class!goals := G1;
+
+in_wm([te, N, Obj, As]) :- :find_elm(#wmms, N, Obj, As);
+in_wm([tr, N, R, As]) :- :refind_rel_first(#wmms, N, R, As, _);
+
+by_rule(Class, D, [K, N, Obj, As], S, G0) :- :current(#top_level, Run), C = Run!source,
+        :bc_head(C, Rule, [K0, N0, _, Bs]), K0 == K, N0 == N, unified(K, As, Bs),
+        asked(Class, D, S, G0),
+        :count(#top_level, Run!name, Rule, registered),
+        :rule_bc(C, Rule, [K, N, Obj, Bs]),
+        :count(#top_level, Run!name, Rule, fired),
+        noted(Class, D, [K, N, Obj, Bs], Rule);
+
+% the goal's attributes, in any order, among the head's
+unified(tr, As, As) :- !;
+unified(te, As, Bs) :- each(As, Bs);
+each([], _) :- !;
+each([[A, V] | As], Bs) :- value_in(Bs, A, W), agreed(V, W), each(As, Bs);
+value_in([[A0, W] | _], A, W) :- A0 == A, !;
+value_in([_ | R], A, W) :- value_in(R, A, W);
+agreed(V, W) :- string(V, _, _), string(W, _, _), !, equal_string(V, W);
+agreed(V, V);
+
+noted(Class, D, G, How) :- :goal_text(#proton_user, G, S), melt(Class!proof, P0),
+        freeze([{D, S, How} | P0], P1), Class!proof := P1;
+
+end.

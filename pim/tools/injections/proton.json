@@ -1,0 +1,193 @@
+{
+ "about": "psi/readme/proton.md: PROTON (RCN-proton); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_proton.py"
+ ],
+ "injections": [
+  {
+   "name": "hyphen_not_in_names",
+   "file": "psi/proton/translator.esp",
+   "old": "string_element(S, I + 1, C), alnum(C), !, word_end(S, N, I + 1, J);",
+   "new": "string_element(S, I + 1, C), alnum(C), fail, !, word_end(S, N, I + 1, J);",
+   "expect": [
+    "test_and_tree",
+    "test_answers_typed",
+    "test_attached_procedures_and_interpret",
+    "test_backward_with_query",
+    "test_checks_come_first",
+    "test_ends",
+    "test_figure_6_loads",
+    "test_inference_window",
+    "test_meta_order",
+    "test_printed_words",
+    "test_prototype_of",
+    "test_query_window",
+    "test_relations",
+    "test_rule_bc",
+    "test_single_and_counts",
+    "test_solution"
+   ]
+  },
+  {
+   "name": "demon_after_as_before",
+   "file": "psi/proton/translator.esp",
+   "old": "method_name(modify, after, \"modify_after_set\");",
+   "new": "method_name(modify, after, \"modify_before_set\");",
+   "expect": [
+    "test_inheritance_default_part_demon",
+    "test_mark_car"
+   ]
+  },
+  {
+   "name": "missing_comma_refused",
+   "file": "psi/proton/translator.esp",
+   "old": "pattern([{a, A}, {p, '^'}, V | Ts], [{A, V} | As], R) :- V = {K, _}, K \\== p, pattern(Ts, As, R);",
+   "new": "pattern([{a, A}, {p, '^'}, V | Ts], [{A, V} | As], R) :- V = {K, _}, K \\== p, Ts = [{p, _} | _], pattern(Ts, As, R);",
+   "expect": [
+    "test_figure_6_loads"
+   ]
+  },
+  {
+   "name": "bc_head_swapped",
+   "file": "psi/proton/translator.esp",
+   "old": "goal_text({te, C, B, As}, 3, O, T) :- equal_string(B, \"_\"), !,",
+   "new": "goal_text({te, C, B, As}, 9, O, T) :- equal_string(B, \"_\"), !,",
+   "expect": [
+    "test_rule_bc"
+   ]
+  },
+  {
+   "name": "recency_reversed",
+   "file": "psi/proton/kernel.esp",
+   "old": "recency([A | _], [B | _], 1) :- A > B, !;",
+   "new": "recency([A | _], [B | _], 1) :- A < B, !;",
+   "expect": [
+    "TIMEOUT test_proton.py"
+   ]
+  },
+  {
+   "name": "priority_ignored",
+   "file": "psi/proton/kernel.esp",
+   "old": "value(P1 - P2, P)",
+   "new": "value(P1 - P1, P)",
+   "expect": [
+    "test_priority_and_specificity"
+   ]
+  },
+  {
+   "name": "severity_ignored",
+   "file": "psi/proton/kernel.esp",
+   "old": "value(S1 - S2, S)",
+   "new": "value(S1 - S1, S)",
+   "expect": [
+    "test_priority_and_specificity"
+   ]
+  },
+  {
+   "name": "refraction_off",
+   "file": "psi/proton/kernel.esp",
+   "old": "used([{Q, Us} | _], Rule, _, Tags) :- Q == Rule, same_tags(Us, Tags), !;",
+   "new": "used([{Q, Us} | _], Rule, _, Tags) :- Q == Rule, same_tags(Us, Tags), fail, !;",
+   "expect": [
+    "TIMEOUT test_proton.py"
+   ]
+  },
+  {
+   "name": "tag_not_renewed",
+   "file": "psi/proton/kernel.esp",
+   "old": "given(As, Obj), !, stamped(Class, Obj),\n        :changed(Class, modify, Obj),",
+   "new": "given(As, Obj), !,\n        :changed(Class, modify, Obj),",
+   "expect": [
+    "test_exit_and_syntax_error",
+    "test_probe_menus_as_printed",
+    "test_time_tags"
+   ]
+  },
+  {
+   "name": "subordinate_relation_not_searched",
+   "file": "psi/proton/kernel.esp",
+   "old": "        :is_a(Class, R!proton_class, N), melt(R!proton_args, Bs)",
+   "new": "        R!proton_class == N, melt(R!proton_args, Bs)",
+   "expect": [
+    "test_relations"
+   ]
+  },
+  {
+   "name": "search_not_cut",
+   "file": "psi/proton/kernel.esp",
+   "old": "searching(Class, N, As, {N, Ks}) :- keys(As, Ks), melt(Class!searches, S), under_way(S, N, Ks), !, fail;",
+   "new": "searching(Class, N, As, {N, Ks}) :- keys(As, Ks), melt(Class!searches, S), under_way(S, none, Ks), !, fail;",
+   "expect": [
+    "TIMEOUT test_proton.py"
+   ]
+  },
+  {
+   "name": "interpret_not_run",
+   "file": "psi/proton/kernel.esp",
+   "old": "        interpreted(Class, Obj, Os),\n        freeze_or_nil(M0, M2)",
+   "new": "        freeze_or_nil(M0, M2)",
+   "expect": [
+    "test_attached_procedures_and_interpret"
+   ]
+  },
+  {
+   "name": "restriction_ignored",
+   "file": "psi/proton/kernel.esp",
+   "old": "        restricted(Class, N, As), not_violated(C, As),",
+   "new": "        not_violated(C, As),",
+   "expect": [
+    "test_relations"
+   ]
+  },
+  {
+   "name": "rhs_not_curtailed",
+   "file": "psi/proton/kernel.esp",
+   "old": "        ended_ks(Class),\n        Result == yes;",
+   "new": "        ended_ks(Class);",
+   "expect": [
+    "test_answers_typed",
+    "test_backward_with_query",
+    "test_curtailed"
+   ]
+  },
+  {
+   "name": "mixed_never_backward",
+   "file": "psi/proton/kernel.esp",
+   "old": "recognized(do1, Class, C, R, I) :- !, R!mixed == yes, R!mixed := bc,",
+   "new": "recognized(do1, Class, C, R, I) :- !, R!mixed == yes, R!mixed := yes,",
+   "expect": [
+    "test_mixed"
+   ]
+  },
+  {
+   "name": "query_restriction_ignored",
+   "file": "psi/proton/interface.esp",
+   "old": "typed(Class, O, A, S, V) :- term(Class, S, V), :allowed(#wmms, O!proton_class, A, V), !;",
+   "new": "typed(Class, O, A, S, V) :- term(Class, S, V), !;",
+   "expect": [
+    "test_answers_typed",
+    "test_query_window"
+   ]
+  },
+  {
+   "name": "probe_newest_first",
+   "file": "psi/proton/interface.esp",
+   "old": "of([O | L], N, A, Os) :- O!proton_class == N, !, of(L, N, [O | A], Os);",
+   "new": "of([O | L], N, A, [O | Os]) :- O!proton_class == N, !, of(L, N, A, Os);",
+   "expect": [
+    "test_probe_menus_as_printed"
+   ]
+  },
+  {
+   "name": "next_rule_stops_anywhere",
+   "file": "psi/proton/interface.esp",
+   "old": "order(W, next_rule) :- !, go(W, rule);",
+   "new": "order(W, next_rule) :- !, go(W, goal);",
+   "expect": [
+    "test_answers_typed",
+    "test_inference_window",
+    "test_probe_menus_as_printed"
+   ]
+  }
+ ]
+}
