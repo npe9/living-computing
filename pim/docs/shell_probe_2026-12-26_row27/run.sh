@@ -11,3 +11,9 @@ M5_CACHE=${M5_CACHE:-$HOME/pim-checkpoints/slim.pkl} timeout 1800 \
 R=$(cd "$W/../../.." && pwd)
 sed -i.bak "s|$R|<repo>|g; s|$HOME|<home>|g" "$W/out_strio.txt" "$W/err_strio.txt"
 rm -f "$W/out_strio.txt.bak" "$W/err_strio.txt.bak"
+# the screens (ref/native/winpng.py), into docs/simpos/screens/; the line
+# numbers are this transcript's: check them in README.md after a rerun
+D=docs/simpos/screens
+python3 ref/native/winpng.py "$W/out_strio.txt" \
+  --at 63 $D/native_strio_1_menu.png --at 92 $D/native_strio_2_session_end.png \
+  --at 142 $D/native_strio_3_edges.png --at 165 $D/native_strio_4_twice.png
