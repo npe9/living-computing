@@ -121,8 +121,9 @@ def chal_files():
 
 # -- the run (tutorial.run's form)
 
-def run(plan, prepare=None, stages=None):
-    """PLAN [(stage, [script lines])] run from boot; PREPARE(m) before.
+def run(plan, prepare=None, stages=None, typed_login=False):
+    """PLAN [(stage, [script lines])] run from boot; PREPARE(m) before;
+    TYPED_LOGIN: from SIMPOS's login prompt (tutorial.login_script).
     -> (session, stop, {stage: frame rows})"""
     import simpos_live as SL
     import tutorial
@@ -135,7 +136,7 @@ def run(plan, prepare=None, stages=None):
         if stages and name == stages:
             break
     inp = SL.Input()
-    sess = SL.Session(SL.Screen(None))
+    sess = SL.Session(SL.Screen(None), typed_login=typed_login)
     if prepare:
         prepare(sess.m)
     frames = {}

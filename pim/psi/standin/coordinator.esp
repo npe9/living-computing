@@ -592,6 +592,20 @@ attribute temporaries := [];
         to_slot(Menu, MenuF), Class!menu := MenuF,
         :draw_status(Class);
 
+% The process tools (2026-12-27; as_process_manipulator.esp has the sources).
+% :user_processes(#coordinator, ^Ps) -- the processes started from the
+% system menu that are alive, the newest first.
+% :users_process(#coordinator, P) -- P is one of them, or was started,
+% directly or not, by one: not a system process.
+% :terminate_process(#coordinator, P) -- P ends and its windows go, as the
+% system menu's `kill` does (kill_program/2).
+% LABEL: OURS (selectors and bodies)
+:user_processes(Class, Ps) :- melt(Class!programs, Programs), living(Programs, Ps);
+% LABEL: OURS (see user_processes/2)
+:users_process(Class, P) :- melt(Class!programs, Programs), living(Programs, Ps), started_by(Ps, P);
+% LABEL: OURS (see user_processes/2)
+:terminate_process(Class, P) :- :exterminate(P), melt(Class!owners, Owners), kill_windows(Owners, P);
+
 % THE WHITEBOARD (2026-12-14; standin/whiteboard.esp has the sources).
 % :whiteboard(#coordinator, ^WB) -- USAGE (kappa2 user_if/pb/pcn.esp:4840
 % `:whiteboard(#coordinator, Whiteboard)`, then :write/2 on it): the
@@ -851,6 +865,10 @@ hover_box(P, _, _) :- :unbox(P);
 chosen(Class, _, shut_down, _, _) :- !, shut_down(Class);
 chosen(Class, _, garbage_collection, _, _) :- !,
         Class!collections := Class!collections + 1;
+chosen(Class, _, Name, _, _) :- media_system(Name),
+        melt(Class!owners, Owners), melt(Class!programs, Programs),
+        running(Owners, Programs, Name, P), !,
+        window_of(Owners, P, W), :select_window(Class, W);
 chosen(Class, Label, Name, X, Y) :-
         melt(Class!owners, Owners), melt(Class!programs, Programs),
         running(Owners, Programs, Name, _), !,
@@ -882,9 +900,24 @@ swept_first({'##', simpos, pmacs});
 % held login.com's second column has room, so the menu keeps its size
 % and every item its place); the other printed system items (user
 % process list, window manipulator, network, shell, whiteboard, kanakan
-% initiate, login) are not stood in.
+% initiate, login) are not stood in (user process list and whiteboard
+% are since 2026-12-27, below).
 % LABEL: PRINTED (the labels and their order); the place OURS
-system_items([{"garbage collection", garbage_collection}, {"shut down", shut_down}]);
+% 2026-12-27: `user process list` and `whiteboard` before them, in TM-181's
+% order, and SIMPOS 7's `process manipulator` (HELD fuzclust README section
+% 5, which does not say where it is started: beside the process list,
+% INFERENCE); the programs are user_process_list.esp,
+% process_manipulator.esp and whiteboard_window.esp.
+system_items([{"user process list", user_process_list},
+        {"process manipulator", process_manipulator},
+        {"whiteboard", whiteboard_window},
+        {"garbage collection", garbage_collection}, {"shut down", shut_down}]);
+
+% PRINTED, TM-181 PDF p3 4(3): of a MEDIA SYSTEM "only one each can be made"
+% (TRANSLATION): its item shows the one there is (OURS)
+media_system(user_process_list);
+media_system(process_manipulator);
+media_system(whiteboard_window);
 
 with_system([], Items, [Items]);
 with_system([Column], Items, [New]) :- !, append(Column, Items, New);
@@ -1033,6 +1066,20 @@ kill_program(Class, Name) :-
         :exterminate(P),
         melt(Class!owners, Owners1), kill_windows(Owners1, P);
 kill_program(_, _);
+
+window_of([[W, P1] | _], P, W) :- P1 == P, !;
+window_of([_ | R], P, W) :- window_of(R, P, W);
+
+% the processes started from the menu and still alive (user_processes/2)
+living([], []) :- !;
+living([[_, P] | R], [P | Ps]) :- P!status \== nil, !, living(R, Ps);
+living([_ | R], Ps) :- living(R, Ps);
+
+started_by(Ps, P) :- among(Ps, P), !;
+started_by(Ps, P) :- Q = P!parent_process, Q \== nil, Q \== 0, Q \== P, started_by(Ps, Q);
+
+among([P1 | _], P) :- P1 == P, !;
+among([_ | R], P) :- among(R, P);
 
 kill_windows([], _);
 kill_windows([[W, P1] | R], P) :- P1 == P, !, :kill(W), kill_windows(R, P);

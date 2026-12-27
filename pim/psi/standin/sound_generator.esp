@@ -1,19 +1,22 @@
 % SCAFFOLDING stand-in for SIMPOS's class `sound_generator` (the PSI's
 % speaker), compiled by psi/espc.py into the package `simpos`.  It is NOT
-% SIMPOS: no part of `sound_generator` is printed or held.  MINIMAL:
-% get/2 only.  P5b step 3 (2026-12-02), for the held pimmcsp##as_music
-% create/2 @2b-3c, which keeps the answer in its slot `sound` (reached
-% from pseudo_mpsi_csp_main_program initiate_csp_main/1 through
+% SIMPOS: no part of `sound_generator` is printed or held, and no document
+% found describes it.
+% P5b step 3 (2026-12-02): get/2, for the held pimmcsp##as_music create/2
+% @2b-3c, which keeps the answer in its slot `sound` (reached from
+% pseudo_mpsi_csp_main_program initiate_csp_main/1 through
 % csp_standard_io create/2 and csp_music create/2).
-% INTERPOLATED (labelled) from the held source callers, gog-esp (ICOT
-% Free Software) KE_SOUND.ESP:28-29 and :34-35 `:get(#sound_generator,SG),
-% :play(SG,Snd)` and DISPB2.ESP:415: get/2 answers an object that play/2
-% is sent to.  No sound is made (play/2 is not stood in).
+% 2026-12-27: play/2 plays (psi/sound.py, whose header says what of the
+% data's meaning is HELD, DERIVED, INFERENCE and OURS).
+% INTERPOLATED (labelled) from the held callers, gog-esp (ICOT Free
+% Software) KE_SOUND.ESP:28-29 and :34-35 `:get(#sound_generator,SG),
+% :play(SG,Snd)`, DISPB2.ESP:415-424, and pimmcsp##as_music.
 
 class sound_generator has
 
 % INTERPOLATED from: `:get(#sound_generator,SG)` (KE_SOUND.ESP:28).
-% OURS: a new instance each time (whether SIMPOS shares one is UNKNOWN).
+% OURS: a new instance each time (whether SIMPOS shares one is UNKNOWN;
+% every instance plays on the machine's one speaker).
 :get(Class, Generator) :-
         :new(Class, Generator);
 
@@ -21,10 +24,10 @@ instance
 
 % INTERPOLATED from: gog-esp KE_SOUND.ESP:29 `:play(SG,Temp); %hatuon!!`
 % ("sound it") and :35, DISPB2.ESP:424 `:play(SG,Data)`, each on the
-% generator from `:get(#sound_generator,SG)`.  Here the held pimmcsp##
-% as_music plays the console's bell (csp_standard_io bang/1, which the
-% boot command sends after impl).  There is no sound: it succeeds and
-% does nothing (OURS).
-:play(Generator, Data);
+% generator from `:get(#sound_generator,SG)`; pimmcsp##as_music beep/1
+% @5a-68 and bang/1 @a2-ac.  Data is an 8-bit string of {number, value}
+% byte pairs, or the older `bytes:{..}` form of it.  Modelled by
+% psi/sound.py, which runs in this clause's place.
+:play(Generator, Data) :- fail;
 
 end.

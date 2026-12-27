@@ -217,6 +217,12 @@ echo "=== PSI side: the spooler manipulator, virtual_printer, the file manipulat
 python3 -I psi/test_spooler.py
 echo "=== PSI side: the printer system: HARDCOPY, printer, remote print (psi/readme/spooler.md) ==="
 python3 -I psi/test_printing.py
+echo "=== PSI side: the user process list, the process manipulator and the whiteboard item (psi/readme/simpos_tools.md §1b) ==="
+python3 -I psi/test_procman.py
+echo "=== PSI side: the speaker, sound_generator play/2: the held CSP's music and GOG's sound editor (psi/readme/sound.md) ==="
+python3 -I psi/test_sound.py
+echo "=== PSI side: the RS-232C line: GOG's held protocol at both ends of a pseudo-terminal, and a game over it (psi/readme/rs232c.md) ==="
+python3 -I psi/test_rs232c.py
 echo "=== PSI side: the Coordinator of TR-061: the printed table, the experts, the meta-commands (psi/readme/coordinator.md) ==="
 python3 -I psi/test_coordinator.py
 echo "=== PSI side: PROTON, rebuilt from TR-226 / TR-281 / TR-227 / TM-189: the printed ESP, the probing menus, the farmer program (psi/readme/proton.md) ==="

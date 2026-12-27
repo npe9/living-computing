@@ -1052,6 +1052,12 @@ attribute clicks := 0;
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_circle.
 :draw_circle(W, A1, A2, A3, A4, A5, A6) :- inner(W, I), !, :draw_circle(I, A1, A2, A3, A4, A5, A6);
+% GOG's sound editor (gog-esp KE_WINDOW.ESP:386, 2026-12-27)
+% `:draw_circle(Disp,900,130,55,2,alternate,exclusive_or)`: the line style
+% alternate as arcs of 8 and 2 degrees, 2 left out after each (as_graphics.esp
+% style_dots/2's dots, a dot taken as a degree).
+% LABEL: INFERENCE (the form USAGE; the arcs OURS)
+:draw_circle(W, CX, CY, R, Wd, alternate, Op) :- !, circle_arcs(0, W, CX, CY, R, Wd, Op);
 :draw_circle(W, CX, CY, R, Wd, St, Op) :- outline(W, CX, CY, R, R, Wd, all, St, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): draw_ellipse.
@@ -1469,6 +1475,12 @@ rectangle(W, X, Y, Wd, Ht, L, dotted, Op) :- integer(L), L >= 2, !,
 rectangle(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % window M8's rest, shapes (OURS, see "SHAPES" above)
+circle_arcs(A, _, _, _, _, _, _) :- A >= 350, !;
+circle_arcs(A, W, CX, CY, R, Wd, Op) :-
+        outline(W, CX, CY, R, R, Wd, {A, A + 8}, solid, Op),
+        outline(W, CX, CY, R, R, Wd, {A + 10, A + 12}, solid, Op),
+        circle_arcs(A + 14, W, CX, CY, R, Wd, Op);
+
 outline(W, CX, CY, RX, RY, Wd, As, solid, Op) :- drawing(W, Wd, Op), !,
         pane_of(W, P), :shape_in(P, CX, CY, RX, RY, Wd, As, fix, Op);
 outline(W, _, _, _, _, _, _, St, _) :- :graphics_refused(W, St);

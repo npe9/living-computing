@@ -57,7 +57,8 @@ FRAMES_ME = {
     # re-measured 2026-12-14: the menu opens over Fig. 6-3's moved window
     'kill_menu': 'cec8d362155d603d',
     'kill': 'da01a60e8c22981d',
-    'shut_down_menu': 'f158d191a9030cea',
+    # re-measured 2026-12-27: the process tools' and the whiteboard's items
+    'shut_down_menu': 'e2679c3f5b44a83e',
     'shut_down': 'a868565022e78a17',
 }
 BAND_Y = 944               # the status band's first row (status_band.esp)
