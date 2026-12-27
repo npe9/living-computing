@@ -269,6 +269,11 @@
    "new": "        if k == 'brace_off':\n            return ('v', tuple(self.term(a, env)",
    "tests": [
     "psi/test_kwic_esp.py::Units,Install"
+   ],
+   "expect": [
+    "test_builtins_off",
+    "test_compile",
+    "test_macro_bank_vectors"
    ]
   },
   {
@@ -287,6 +292,11 @@
    "new": "        and(A, B, C), set_string_element(D, P, C),",
    "tests": [
     "psi/test_kwic_esp.py::Units,Install,Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_or_string_elements",
+    "test_stop"
    ]
   },
   {
@@ -297,6 +307,11 @@
    "tests": [
     "psi/test_kl0.py::Step3eRows",
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_bit_operations",
+    "test_found",
+    "test_stop"
    ]
   },
   {
@@ -306,6 +321,11 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_saved",
+    "test_stop"
    ]
   },
   {
@@ -315,6 +335,11 @@
    "new": "('save', ['quiet'])",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_saved",
+    "test_stop"
    ]
   },
   {
@@ -324,6 +349,10 @@
    "new": "['click l 895 55', 'quiet']",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_stop"
    ]
   },
   {
@@ -333,6 +362,10 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_stop"
    ]
   },
   {
@@ -342,6 +375,10 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_stop"
    ]
   },
   {
@@ -351,6 +388,11 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_saved",
+    "test_stop"
    ]
   },
   {
@@ -360,6 +402,11 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_saved",
+    "test_stop"
    ]
   },
   {
@@ -369,15 +416,11 @@
    "new": "X >= 16#\"7e7f\", X =< 16#\"7e7e\", !,",
    "tests": [
     "psi/test_kwic_esp.py::Search"
-   ]
-  },
-  {
-   "name": "prompt_in_inferior_form_unread",
-   "file": "psi/standin/pmacs_window.esp",
-   "old": "        next_key(Window, X),\n        answered(",
-   "new": "        :next_input(Window!interpreter, X),\n        answered(",
-   "tests": [
-    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_saved",
+    "test_stop"
    ]
   },
   {
@@ -387,6 +430,11 @@
    "new": ":resign_unused(R) :- :self(#process, P), given_back(P!resources, R);",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_saved",
+    "test_stop"
    ]
   }
  ]

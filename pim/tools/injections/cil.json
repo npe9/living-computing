@@ -562,6 +562,15 @@
    "tests": [
     "psi/test_cil.py::Trace"
    ]
+  },
+  {
+   "name": "prompt_in_inferior_form_unread",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        next_key(Window, X),\n        answered(",
+   "new": "        :next_input(Window!interpreter, X),\n        answered(",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
   }
  ]
 }

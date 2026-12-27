@@ -454,7 +454,9 @@ end."""
         got = K.call_class_method(m, 'user##t', 'w', [K.Var()])
         self.assertEqual(len(K.deref(got[0][0]).args), 3)
         ts, failed = espc.compile_text(src % ":z(C, V, X) :- 'EL'(V, four, X);", 'user')
-        self.assertTrue([t for t in ts if t.id == 'user##t'][0].refusals)
+        # the loop ends at the vector's size (`P + 1` in a call is its value,
+        # so it meets N): the rule fails, not the evaluator's step limit
+        self.assertEqual([r[1] for r in [t for t in ts if t.id == 'user##t'][0].refusals], ['built-in EL/3'])
 
     def test_cells_as_chars(self):
         import librarian_simpos as LS

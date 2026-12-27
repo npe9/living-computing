@@ -304,7 +304,9 @@ workspace answers `X => 1`, 成功 (the manual's `yes`). Three differences:
 - `X?` is written `'?'(A)` (Open).
 
 What it needed (each labelled in place): the stand-in
-scrolling_on_off_menu (new, for the modules' on/off menu); in psi/cil.py the
+scrolling_on_off_menu (new, for the modules' on/off menu); pmacs_window
+read_with_prompt/3 in a window's inferior form (the editor asks the file
+name; refused before; its echo area is not drawn, OURS gap); in psi/cil.py the
 editor's models, as_menu_input leaving an on/off menu's reading to
 as_on_off_menu, see_buffer/2, unhook_reader (the traced program suspends the
 tracer's process before it reads a leash command, es_trc.esp change note 33,

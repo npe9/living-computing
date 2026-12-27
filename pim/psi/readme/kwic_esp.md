@@ -141,8 +141,7 @@ not stood in yet: the route stops there, loudly.
     - kl0: shift_left on words with bit 31 set, the bits past 31 lost
       (INFERENCE, searchMan.esp:232-240 counts a word's bits so). Both were
       refused before;
-    - stand-ins: pmacs_window read_with_prompt/3 in the inferior form,
-      standard_editor's character codes and its click, basic_window's keys
+    - stand-ins: standard_editor's character codes and its click, basic_window's keys
       with the clicked form as their source, as_lasting_resource resign/1,
       with_two_labels' creation options, an output accessor on a named
       buffer;

@@ -260,7 +260,8 @@ class Sources(unittest.TestCase):
         # apps A merged with cbcdss's (2026-12-27): 4 more, each exact:
         # standard_popup_superior_window, as_lasting_resource,
         # with_two_labels, as_turning_menu (the three menus were in both)
-        self.assertEqual((len(same), sum(same)), (260, 259))      # 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
+        # scrolling_on_off_menu, CIL's tracer (2026-12-27), exact
+        self.assertEqual((len(same), sum(same)), (261, 260))      # 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
 
 
 class Loop(unittest.TestCase):
