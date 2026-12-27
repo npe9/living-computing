@@ -199,8 +199,12 @@ def repaired_test_doc(text):
     (para_set/7's second clause); after two empty lines (state para2) the
     title line ●... falls to the last clause, whose `BN2 is BN + 1` meets
     the BN the para2 clause left unbound (the held route's stop).  Three
-    empty lines are what the code reads as a chapter's end (INFERENCE from
-    the clauses; DATA/test1.doc ends with three)"""
+    empty lines, no fewer and no more, are what the code reads as a
+    chapter's end (OBSERVED on the held clauses, psi/test_disc.py
+    test_chapter_end_is_three_empty_lines; DATA/test1.doc ends with three).
+    Still needed after gap G2 (2026-12-27): the two empty lines reach
+    sen_set as the file has them, so the stop is the held text against the
+    held code, not the reader (psi/readme/disc.md "Gap G2")"""
     return text.replace('\n\n\n\u25cf', '\n\n\n\n\u25cf')
 
 
@@ -309,6 +313,7 @@ POS = {                         # MEASURED on the drawn screens (--png)
 
 
 ROUTES = ('pool', 'syntax', 'syntax_repair')
+GETL = ('simpos##standard_input_file', 'instance', 'getl', 2)
 
 
 def script(upto=None, route='pool'):
@@ -384,7 +389,18 @@ def run(upto=None, route='pool'):
         if cid == 'simpos##essential_scrolling_menu_with_superior_input_buffer':
             menus.append(inst)
         return inst
+    # each line getl/2 gives sentence.esp, as its length (OURS, a record
+    # only: the first route's stop is read against the printed lines)
+    lines, getl = [], sess.m.models[GETL]
+
+    def recording_getl(m):
+        x = m.x[0]
+        r = getl(m)
+        s = K.deref(x)
+        lines.append(len(s.codes()) if isinstance(s, K.Str) else None)
+        return r
     K.new_instance = recording
+    sess.m.models[GETL] = recording_getl
     try:
         stop = sess.run(next_batch)
     except K.Raised as e:
@@ -394,10 +410,12 @@ def run(upto=None, route='pool'):
         stop = 'exception: %r' % (e.info,)
     finally:
         K.new_instance = orig
+        sess.m.models[GETL] = getl
     while pending:
         frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
     sess.disc_windows = made
     sess.disc_menus = menus
+    sess.disc_lines = lines
     return sess, stop, frames
 
 
@@ -434,7 +452,9 @@ def report(sess):
     for each file the held route
     writes again (ORACLE_FILES, the archive holds the copy the 1992 run
     wrote), the sizes of the held and the new version and whether they
-    are the same text but for the held copy's final newline"""
+    are the same text (the held one read back without the line end
+    txtstrct.file_codes puts after a file's last line, OURS); and the
+    length of each line getl/2 gave"""
     import kl0 as K
     import knov
     import txtstrct
@@ -463,9 +483,11 @@ def report(sess):
     for name in ORACLE_FILES:
         vs = dict(txtstrct.file_versions(m, HOME, name))
         held, ours = vs.get(1), vs.get(2)
+        held = held[:-1] if held and held.endswith('\n') else held
         files[name] = dict(held=len(held or ''), ours=None if ours is None else len(ours),
-                           same=ours is not None and held is not None and held == ours + '\n')
-    return dict(transcripts=tr, menus=menus, files=files, parsed=parsed(sess))
+                           same=ours is not None and held is not None and held == ours)
+    return dict(transcripts=tr, menus=menus, files=files, parsed=parsed(sess),
+                lines=getattr(sess, 'disc_lines', []))
 
 
 def parsed(sess):

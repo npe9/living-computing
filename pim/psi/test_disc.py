@@ -106,11 +106,17 @@ class Session(unittest.TestCase):
         self.assertEqual(len(through), 11)
         self.assertEqual((through[0], through[-1]), ('bun_cut executing...', 'struct executing...'))
         # the three files the 1992 run wrote, written again: the same text
-        # but for the held copy's final newline
+        # (until 2026-12-27 "but for the held copy's final newline": that
+        # newline was the stand-in's, txtstrct.file_codes)
         self.assertEqual(rep['files'], {
-            'display1.data': {'held': 2114, 'ours': 2113, 'same': True},
-            'display2.data': {'held': 6226, 'ours': 6225, 'same': True},
-            'bunmyaku.view': {'held': 3546, 'ours': 3545, 'same': True}})
+            'display1.data': {'held': 2113, 'ours': 2113, 'same': True},
+            'display2.data': {'held': 6225, 'ours': 6225, 'same': True},
+            'bunmyaku.view': {'held': 3545, 'ours': 3545, 'same': True}})
+        # so the archive keeps a PSI file's empty lines and line ends as
+        # they were: the view, written by the held code, has five pairs of
+        # empty lines, and no newline at its end
+        view = disc.text('bunmyaku.view')
+        self.assertEqual((view.count('\n\n\n'), view.endswith('\n')), (5, False))
 
     def test_display(self):
         # past preio_for_display in (create/3 on an unbound name, OURS) to
@@ -147,6 +153,11 @@ class SyntaxRoute(unittest.TestCase):
                                             'tjbunmyaku##sentence @63', 'tjbunmyaku##sentence @2d',
                                             'tjbunmyaku##exec_bunkaiseki_tmp @40'])
         self.assertEqual(rep['transcripts'][0], ['SENTENCE START'])
+        # gap G2 (2026-12-27): what sentence.esp was given is the printed
+        # text line for line (lengths), the last one the second title
+        held = [len(x) for x in disc.text('DATA/test.doc').split('\n')]
+        self.assertEqual(held[7:10], [0, 0, 12])
+        self.assertEqual(rep['lines'], held[:10])
 
     def test_repair_route(self):
         # route syntax_repair (OURS): test.doc with a third empty line
@@ -177,6 +188,82 @@ class SyntaxRoute(unittest.TestCase):
         # entries all hold a parse
         stop, rep = session()
         self.assertEqual(rep['parsed'], [18, 18])
+
+
+class Reader(unittest.TestCase):
+    """Gap G2 (docs/gaps_plan_2026-12-27.md): is the first route's stop our
+    text reader's?  No: held code run on the reader says each line is
+    given once, and the held sentence.esp ends a chapter on three empty
+    lines only."""
+
+    @staticmethod
+    def machine():
+        import simpos_live as SL
+        m = SL.Session(SL.Screen(None)).m
+        disc.install(m)
+        m.reset()
+        return m
+
+    def test_getl_through_held_copy(self):
+        # KWIC's held copy/3 (kwic-esp src/functions.esp:132-137: getl then
+        # putl to the end) copies the three held texts code for code: no
+        # line dropped, doubled or joined.  putl's layout is KNOWN-PLAINTEXT
+        # (simpos_files.output_line), so getl's is what is tested
+        import re
+        import espc
+        import ifs_sweep as X
+        import kl0 as K
+        import txtstrct
+        src = espc.esplex.decode(
+            X.archive('natural-lang/simpos/kwic-esp.tar.Z')['src/functions.esp'])[0]
+        body = re.search(r'^:copy\(_,Sobj,Dobj\):-.*?fail\),!;\n', src, re.M | re.S).group()
+        ts, failed = espc.compile_text('class g2_copy has\n' + body + 'end.\n', 'simpos')
+        self.assertEqual(failed, {})
+        m = self.machine()
+        for t in ts:
+            m.lib.add(t)
+
+        def create(cls, path):
+            c, v = K.ClassRef('simpos##' + cls), K.Var()
+            self.assertTrue(any(True for _ in m.solve_send(c, 'create', [v, K.Str(path), c])))
+            return K.deref(v)
+        c = K.ClassRef('simpos##g2_copy')
+        for name in ('test.doc', 'test1.doc', 'test2.doc'):
+            m.reset()
+            i = create('standard_input_file', disc.HOME + '>DATA>' + name)
+            o = create('standard_output_file', disc.HOME + '>' + name + '_copy')
+            self.assertTrue(any(True for _ in m.solve_send(c, 'copy', [i, o, c])))
+            self.assertTrue(K.deref(m.get_slot(o, 'text')).codes()
+                            == txtstrct.file_codes(disc.text('DATA/' + name))[:-1], name)
+
+    def test_chapter_end_is_three_empty_lines(self):
+        # the held sentence.esp on two short chapters (text OURS) with N
+        # empty lines between them: 0 or 1, one chapter (the second title
+        # read as a sentence); 2, the held test.doc's, the stop; 3, two
+        # chapters; 4, the empty title line's string_element refused
+        import kl0 as K
+        import txtstrct
+        m = self.machine()
+        c = K.ClassRef('tjbunmyaku##sentence')
+        got = []
+        for n in range(5):
+            txtstrct.put_file(m, disc.HOME, 'g2_%d.txt' % n,
+                              '\u25cfab\ncd\nef' + '\n' * (n + 1) + '\u25cfgh\nij')
+            m.reset()
+            try:
+                ok = any(True for _ in m.solve_send(
+                    c, 'execute', [K.Str(disc.HOME + '>g2_%d.txt' % n), c]))
+            except (K.Raised, K.Refusal) as e:
+                got.append(getattr(e, 'kind', type(e).__name__))
+                continue
+            self.assertTrue(ok)
+            m.reset()
+            v = K.Var()
+            for _ in K.call_class_method(m, 'tjbunmyaku##new_data_pool', 'get_chap_num', [v]):
+                got.append(K.resolve(v))
+                break
+        self.assertEqual((got[:4], len(got)), ([1, 1, 'illegal_input', 2], 5))
+        self.assertNotIsInstance(got[4], int)
 
 
 class Units(unittest.TestCase):
