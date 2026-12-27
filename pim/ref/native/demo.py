@@ -865,7 +865,11 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
                 at_prompt[0] = False
         except AttentionKey:
             sys.stderr.write('\n    [Control-C: the attention key sent to PIMOS]\n')
-            if not show([]):
+            try:
+                shown = show([])
+            except KeyboardInterrupt:       # the second Control-C while PIMOS answers the first
+                return 130
+            if not shown:
                 sys.stderr.write('    [the run stopped; quitting]\n')
                 return 1
             if ended[0]:
