@@ -563,6 +563,10 @@ def _decode(t):
             out.append(0x2100 | _PUNCT_CODE[c])
         elif '!' <= c <= '~':
             out.append(0x2300 | ord(c))
+        elif c < ' ':
+            # a held 8-bit constant's control character (2026-12-27: 8"\r" of
+            # pimfep##remote_pimfep_executor crlf/1 @313), its own code
+            out.append(ord(c))
         else:
             raise Refusal('built-in', 'string element %r has no code here' % c)
         i += 1
@@ -952,6 +956,14 @@ def build(code, x):
     if k == 'atom':
         return Atom(x[1])
     if k == 'str':
+        if len(x) == 3 and code.lib.str8:
+            # a held package's 8-bit constant, its type kept (2026-12-27: 8"900:
+            # Welcome to PIMFEP" of pimfep##remote_pimfep_executor goes out on
+            # a line).  A switch, on with TCP/IP (psi/tcpip.py): the pinned
+            # runs were made with every constant a 16-bit string
+            t = Str('', 8)
+            t.set_codes(x[1].encode('latin-1'))
+            return t
         return Str(x[1])
     if k == 'str8':
         # an 8-bit string constant (espc's ascii#"..", bytes#{..}; Kappa-II)
@@ -5252,6 +5264,20 @@ class Machine:
         if min(p, n, i) < 0 or p + n > len(cl):
             raise Refusal('built-in', 'and_string_elements %d+%d of %d' % (p, n, len(cl)))
         s.set_slice(p, [cl[p + k] & (ul[i + k] if i + k < len(ul) else 0) for k in range(n)])
+        self.nxt(code, off, 2)
+
+    def op_exclusive_or_string_elements(self, code, off, a, b, c, v):
+        # blt 5a S, P, N; next cell T << 24 | Q << 16 (INFERENCE, 2026-12-27:
+        # kl0_opcodes.tsv): every held use has T the same string as S, to clear
+        t, q, low = self.ext_cell(code, off, 'exclusive_or_string_elements')
+        if low:
+            raise Refusal('operand', 'exclusive_or_string_elements operand cell with low bytes set: unwitnessed')
+        s, u = (self._str(self.x[k], 'exclusive_or_string_elements') for k in (a, t))
+        p, n, i = (self._int(self.x[k], 'exclusive_or_string_elements') for k in (b, c, q))
+        cl, ul = s.code_list(), u.code_list()
+        if min(p, n, i) < 0 or p + n > len(cl) or i + n > len(ul):
+            raise Refusal('built-in', 'exclusive_or_string_elements %d+%d of %d' % (p, n, len(cl)))
+        s.set_slice(p, [cl[p + k] ^ ul[i + k] for k in range(n)])
         self.nxt(code, off, 2)
 
     def op_complement_string(self, code, off, a, b, c, v):

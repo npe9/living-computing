@@ -14,6 +14,7 @@ install/ directory (IFS No. 29, read from the archive, never copied here),
 and >sys>tcpip>host.dat (its form OURS).
 """
 import os
+import re
 import sys
 import threading
 import time
@@ -87,10 +88,11 @@ def host_dat(hosts):
 # -- the driver's model -------------------------------------------------------
 
 def octets(s, start=0, end=None):
-    """a string's elements as bytes: 8-bit ones one each, 16-bit ones two"""
-    codes = s.codes()[start:end]
+    """a string's elements as bytes: 8-bit ones one each, 16-bit ones two.  A
+    held 8-bit constant is kept by kl0 as its text, whose codes are JIS's"""
     if s.type == 8:
-        return bytes(c & 255 for c in codes)
+        return bytes(c if c < 256 else ord(K._encode([c])) for c in s.codes()[start:end])
+    codes = s.codes()[start:end]
     return b''.join((c & 0xffff).to_bytes(2, 'big') for c in codes)
 
 
@@ -141,7 +143,7 @@ def texts():
         return string8(text8(s).replace(b'\n', b'\r\n'))
 
     def decode(b, type_):
-        raw = bytes(b.codes())
+        raw = octets(b)
         if type_.name == 'image':
             s = K.Str('')
             s.set_codes([int.from_bytes(raw[i:i + 2].ljust(2, b'\0'), 'big') for i in range(0, len(raw), 2)])
@@ -151,10 +153,51 @@ def texts():
     def port(s):
         n = [int(x) for x in s.text.split(',')]
         return string8(tcpnet.address('.'.join(map(str, n[:4])), n[4] << 8 | n[5]))
+
+    def telnet(rest, b, n):
+        """RFC 854: the data, a line's CR LF as CR (HELD: remote_pimfep_
+        executor $or$14/6 @465 looks for 0d alone), the option commands, and
+        what is cut short"""
+        held, raw = octets(rest), octets(b)[:n]
+        if held == b'\r':                           # its CR was given: the LF or NUL after it
+            held, raw = b'', raw[1:] if raw[:1] in (b'\n', b'\0') else raw
+        raw, data, cmds, i = held + raw, bytearray(), [], 0
+        while i < len(raw):
+            c = raw[i:i + 3]
+            if c[0] != 255:
+                data.append(c[0])
+                i += 1
+            elif len(c) < 2 or c[1] in VERBS and len(c) < 3:
+                break
+            elif c[1] in VERBS:
+                cmds.append(K.Vec([K.Atom(VERBS[c[1]]), c[2]]))
+                i += 3
+            elif c[1] == 250:                       # a subnegotiation: none was agreed
+                end = raw.find(b'\xff\xf0', i)
+                if end < 0:
+                    break
+                i = end + 2
+            else:
+                if c[1] == 255:
+                    data.append(255)
+                i += 2
+        rest = raw[i:] or (b'\r' if data[-1:] == b'\r' else b'')
+        data = data.replace(b'\r\n', b'\r').replace(b'\r\0', b'\r')
+        return K.Vec([string8(data), listed(cmds), string8(rest)])
+
+    def telnet_data(b):
+        raw = octets(b).replace(b'\xff', b'\xff\xff')
+        return string8(re.sub(b'\r(?!\n)', b'\r\n', raw))
+
+    def terminal(b):
+        """what a plain terminal shows of it, line by line; the last is still open"""
+        raw = octets(b).replace(b'\r', b'\n')
+        return listed([text16(x) for x in bytes(c for c in raw if c >= 32 or c in b'\n\x1b').split(b'\n')])
     return dict(
+        telnet=telnet, terminal=terminal, telnet_data=telnet_data,
         line=lambda s: string8(text8(s) + b'\r\n'), to_ascii=lambda s: string8(text8(s)),
-        from_ascii=lambda b: text16(bytes(b.codes())), reply=reply, command=command, encode=encode, decode=decode,
-        lines=lambda b: listed([text16(x) for x in bytes(b.codes()).splitlines()]), port=port,
+        from_ascii=lambda b: text16(octets(b)), reply=reply, command=command, encode=encode, decode=decode,
+        lines=lambda b: listed([text16(x) for x in octets(b).splitlines()]), port=port,
         unlines=lambda t: string8(b''.join(text8(K.deref(s)) + b'\r\n' for s in FB.walk(t))),
         quoted=lambda s: K.Str('"%s"' % s.text.replace('"', '""')))
 
@@ -166,6 +209,7 @@ def listed(xs):
     return t
 
 
+VERBS = {251: 'will', 252: 'wont', 253: 'do', 254: 'dont'}       # RFC 854
 TEXTS = texts()
 
 
@@ -184,7 +228,7 @@ def driver(m):
     elif op == 'named':
         got = ('normal', K.ClassRef(a[0].text)) if a[0].text in m.lib.templates else ('unknown', nil)
     elif op == 'join':
-        data, s, w = bytes(a[0].codes()), a[1], a[2] // 8
+        data, s, w = octets(a[0]), a[1], a[2] // 8
         new = [int.from_bytes(data[i:i + w], 'big') for i in range(0, len(data), w)]
         old = s.codes()
         s.set_codes((new + old[len(new):])[:len(old)])
@@ -249,8 +293,12 @@ def install(m, node, net_dir, hosts=None, conf=None, user=''):
     m.models[(DRIVER, 'class', 'do', 3)] = driver
     import cil
     m.models.setdefault(('simpos##directory', 'class', 'make', 4), cil.directory_make4)
+    # INFERENCE (its name, and get_atom_string/3 its converse): the atom of a
+    # string; HELD-CALLER pimfep##remote_pimfep_executor @26b `status`
+    m.models[('simpos##symbolizer', 'class', 'get_atom', 3)] = K.Machine.symbolizer_enter_atom
     for key in [k for k in m.models if k[0] in {t.id for t in classes()} - {DRIVER}]:
         del m.models[key]
+    m.lib.str8 = True
     m.tcpnet = tcpnet.Net(net_dir, hosts[node])
     simpos_tools.place(m, DIR, 'net_config.dat', conf or config())
     simpos_tools.place(m, DIR, 'host.dat', host_dat(hosts))

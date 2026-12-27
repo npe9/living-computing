@@ -43,6 +43,16 @@ attribute window := 0;
 % [font(Font)])`), wrapped, leaving only "をロード中です" of "モジュール
 % (spec_es/workspace)をロード中です" on the window's one row (OBSERVED,
 % screen cil_7).  OURS (the window's size is OURS, see the head)
+% pimfep##remote_pimfep_executor message/3 @1aa-1b0 (2026-12-27): `:show(
+% #messenger, {Format, Args})`, a putf/3 format (INFERENCE: its other clause
+% @1b8 gives the same two to a window's putf/3)
+% Its opening_message/3 @366-371 gives a list with an integer for its tail
+% (`[.., High << 8 | Low]`, HELD: the author's slip, by its look): what is
+% after the last cell is let be
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:show(Class, {Format, Args}, Options) :- !, hide(Class!window),
+        :create(#standard_io_window, [title(" MESSAGE"),size(480, 40),position(400,460)], W),
+        font_option(Options, W), :activate(W), own_list(Args, L), :putf(W, Format, L), Class!window := W;
 :show(Class, Message, Options) :-
         hide(Class!window),
         string(Message, L, _),
@@ -66,6 +76,9 @@ attribute window := 0;
         :read(Menu, _);
 
 local
+
+own_list([X | L], [X | M]) :- !, own_list(L, M);
+own_list(_, []);
 
 hide(0) :- !;
 hide(W) :- :deactivate(W), !;

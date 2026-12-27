@@ -1,0 +1,80 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `telnet`, the TELNET of the network menu (net_config.dat `TELNET,
+% simpos##telnet;`, HELD).  No source describes it: RECONSTRUCTED from its name
+% and RFC 854, its words and window OURS.  The user gives a machine, and a port
+% number after a blank if it is not 23; the window is then that machine's
+% terminal, a plain one (no cursor addressing: OURS).  ESC ends it (OURS).
+
+class telnet has
+
+nature as_program;
+
+instance
+
+attribute window := 0, terminal := 0, reader := 0, over := no;
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(P) :- :create(#standard_io_window, [{size, {ch, 80}, {ch, 24}}, {position, 100, 80}, {title, "TELNET"}], W),
+        :activate(W), :select_window(#coordinator, W), P!window := W, asked(P, W);
+
+% INTERPOLATED (selector and body OURS): the other machine's characters shown,
+% by a process of their own
+% LABEL: OURS
+:show_all(P) :- shown(P, P!terminal, P!window);
+
+local
+
+asked(P, W) :- :putf(W, "Host: "), :getl(W, L), named(L, H, N), !, called(P, W, H, N);
+asked(_, W) :- :kill(W);
+
+named(L, H, N) :- :split(#e_string, L, #" ", [H | R]), string(H, Len, _), Len > 0, port(R, N);
+port([S], N) :- !, :get_number(#symbolizer, N, S);
+port(_, 23);
+
+called(P, W, H, N) :- :putl(W, "Trying..."), :connect(#tcpip_text, H, N, X), !, :append(#string, ["TELNET ", H], T),
+        :set_title(W, T), :putl(W, "Connected.  ESC ends."), :create(#telnet_terminal, K), K!socket := X!socket,
+        P!terminal := K, :new(#telnet_output, R), R!telnet := P, :create(#process, Q), P!reader := Q, :activate(Q, R),
+        typed(P, W, K), P!over := yes, :exterminate(Q), :close(X), :kill(W);
+called(P, W, _, _) :- :putl(W, "No connection."), asked(P, W);
+
+typed(P, W, K) :- echo(K, W), :read(W, C), key(C, W, K), !, typed(P, W, K);
+typed(_, _, _);
+
+echo(K, W) :- :is_echoed(K), !, W!echo := off;
+echo(_, W) :- W!echo := on;
+
+% fails to end; RETURN is CR LF (RFC 854)
+key(27, _, _) :- !, fail;
+key(13, _, K) :- !, new_string(S, 2, 8), set_string_element(S, 0, 13), set_string_element(S, 1, 10), :write(K, S, normal);
+key(C, _, K) :- integer(C), !, new_string(S, 1, 16), set_string_element(S, 0, C), :from_kanji(#ascii_coder, S, A),
+        :write(K, A, normal);
+key(_, _, _);
+
+shown(P, K, W) :- :read(K, S), string(S, N, _), N > 0, !, :do(#tcpip_driver, {terminal, S}, {normal, T}), put(T, W),
+        shown(P, K, W);
+shown(_, _, W) :- :putl(W, ""), :putl(W, "Connection closed.  ESC ends.");
+
+put([T], W) :- string(T, N, _), N > 0, !, :putb(W, T, N);
+put([T, U | L], W) :- !, :putl(W, T), put([U | L], W);
+put(_, _);
+
+end.
+
+% the process of show_all/1 (OURS class)
+class telnet_output has
+
+nature as_program;
+
+instance
+
+attribute telnet := 0;
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(P) :- :show_all(P!telnet);
+
+end.
