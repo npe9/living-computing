@@ -742,12 +742,21 @@ SESSIONS = {
               ['pick', '-EXIT-'], ['pick', 'yes']] + EXIT,
     'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'],
                                         ['pick', 'circuit.exe']] + candidate(1),
-    # the same with named_facts() in place of the `make` (OURS input)
-    'named': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
-                                      ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
-                                      ['pick', 'demo_trans'], ['pick', 'addstate'],
-                                      ['pick', 'named.wme'], ['pick', 'combination'],
-                                      ['select', 'I/O WINDOW'], ['answer', 'n']],
+    # the whole route with named_facts() in place of the `make` (OURS input):
+    # the case base's diagram files first, so that a solution's block can show
+    # its case; then the network, the facts, combination; solution 1's
+    # diagram file made (car.doc 3.4.3.3) and shown (3.5.3.2), one of its
+    # blocks' cases beside it with the reduced view (3.5.3.4)
+    'named': [['pick', 'graphic'], ['pick', 'create'], ['pick', 'case'], ['pick', 'REF10'],
+              ['select', 'I/O WINDOW']] + [['keys', 'C%d' % k] for k in range(1, 8)] +
+             [['pick', 'ABORT'], ['pick', 'EXIT'], ['leave']] + INITIALIZE + RETRIEVE +
+             [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
+              ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'], ['pick', 'demo_trans'],
+              ['pick', 'addstate'], ['pick', 'named.wme'], ['pick', 'combination'],
+              ['select', 'I/O WINDOW'], ['answer', 'n'], ['pick', '解1'], ['pick', 'DO_IT'],
+              ['keys', 'first'], ['pick', '[EXIT]'], ['leave'],
+              ['pick', 'graphic'], ['pick', 'monitor'], ['pick', 'yes'], ['pick', 'load'],
+              ['pick', 'result'], ['pick', 'first']],
 }
 
 

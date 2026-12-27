@@ -349,7 +349,13 @@ class Census(unittest.TestCase):
         # (success), save_full_color_image/6 (step limit: unbound sizes) and
         # restore_full_color_image/6 (trap, subtract on an unbound Y)
         # inherited by csp_boot_redio_back_window; none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11225, 280))
+        # cbcdss (2026-12-27, row by row against 7516255a): 100 rows more,
+        # its new stand-in methods inherited: basic_window never_activated/1,
+        # superior_up/1, get_maximum_size/3, set_margins/5 (12 each), as_menu
+        # delete_items/2, add_item/4, add_items/4, retrieve_all_strings/2 (7
+        # each), set_label_position/2 6, clear/1 4, read_with_code/4 4,
+        # set_superior/2 3 and seven single ones; none gone
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11325, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -435,8 +441,10 @@ class Census(unittest.TestCase):
         # refused +3
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5813, 'step limit': 30,
-                                     'exception': 33})
+        # cbcdss (2026-12-27, test_totals' 100 rows and test_categories' 19):
+        # success +102, failure +8, refused -12, exception +2
+        self.assertEqual(dict(out), {'success': 4052, 'failure': 1407, 'refused': 5801, 'step limit': 30,
+                                     'exception': 35})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -527,7 +535,10 @@ class Census(unittest.TestCase):
         # live fault (g) (test_totals' 2 new rows): run +2
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
-        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5566, 'standin': 53, 'machine': 8,
+        # cbcdss (test_totals' 100 new rows: run +93, artefact +7), and 19
+        # rows refused -> run: set_superior/2's clause for the screen (12
+        # succeed), change_item/3's attribute list (7 fail)
+        self.assertEqual(dict(cats), {'run': 5494, 'artefact': 5554, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

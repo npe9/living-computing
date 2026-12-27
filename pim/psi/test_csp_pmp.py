@@ -105,7 +105,9 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # is no longer a Python model; activate/1's suspend(pmp_scheduler)
         # runs the printed body as a combined method with the stand-in's
         # after demon (kernel_dispatch/1); re-pinned by tools/repin.py
-        self.assertEqual(r['steps'], 5488)
+        # 5488 -> 5490, cbcdss (2026-12-27): boot_process sizes its table by
+        # `#context!limit`, a slot read, where it had the number 63
+        self.assertEqual(r['steps'], 5490)
 
     def test_memory_manager(self):
         r = pmp_run()
