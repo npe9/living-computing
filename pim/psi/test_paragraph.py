@@ -8,7 +8,17 @@ a live run measures differs from run to run.
 
     python3 psi/test_paragraph.py
 
-@INJECTIONS@
+Injections, OBSERVED (2026-12-27; tools/injections/paragraph.json, each in a
+private copy; Drive is Node and All, test_screens the drives'):
+
+| injection | failed |
+|---|---|
+| PG1 the label 18 dots high to the image methods | test_screens, test_session_to_its_end |
+| PG2 a process's end leaves its windows | test_exit_deletes_the_windows, test_session_to_its_end |
+| PG3 set_title/2 sends the held redraw/1 | test_screens, test_session_to_its_end |
+| PG4 read/6's X and Y exchanged | setUpClass (the tape is left) |
+| PG5 has_been_selected/1 sent for a window's own activation | every test of Node and All |
+| PG6 an image's rows under the label not cut | test_screens, test_session_to_its_end |
 """
 import json
 import os
