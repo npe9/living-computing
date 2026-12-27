@@ -437,6 +437,21 @@ class PsiSide:
         item is not on the screen: `ended` says so)"""
         import fep_bridge as FB
         act = self.actions[0]
+        if act[0] == 'until':
+            # ['until', LABEL, TEXT]: TEXT typed for each question asked, until
+            # an item LABEL is on the screen (the coordinator asks as many as
+            # its case has failure rules)
+            if any(i['label'] == act[1] for i in menu_items(self.m)):
+                self.actions.pop(0)
+                self.asked = 0
+                act = self.actions[0]
+            else:
+                self.asked = getattr(self, 'asked', 0) + 1
+                if self.asked > 100:
+                    self.ended = 'no item %r after 100 answers' % act[1]
+                    return []
+                act = ['keys', act[2]]
+                self.actions.insert(0, act)
         kind = act[0]
         what = ' '.join(str(x) for x in act)
         if kind == 'pick':
@@ -672,11 +687,14 @@ SESSIONS = {
     'translate': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'translation'],
                                           ['pick', 'circuit.rule'], ['pick', 'unload'],
                                           ['select', 'I/O WINDOW'],
-                                          ['keys', 'circuit.exe'], ['pick', '[EXIT]']] + EXIT,
+                                          ['keys', 'circuit.exe'], ['pick', '[EXIT]'],
+                                          ['leave']] + EXIT,
     # car.doc 3.4.3.6 load of that network, 3.4.3.2 select, 3.4.3.5
     # demo_trans (the candidate's own rules added), 3.4.3.3 combination
     'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
-                                        ['pick', 'select']],
+                                        ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
+                                        ['pick', 'demo_trans'], ['pick', 'combination'],
+                                        ['select', 'I/O WINDOW'], ['until', 'DO_IT', 'n']],
 }
 
 
