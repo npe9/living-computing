@@ -1,0 +1,18 @@
+% SCAFFOLDING stand-in for SIMPOS's class `font_13`, compiled by
+% psi/espc.py into the package `simpos` for the runners of
+% psi/pimos_esp.py only.  It is NOT SIMPOS: the class and the font are not
+% held (docs/simpos/required/classes.tsv font_13, tier A).  aligndp
+% (dna3d.esp color_palette_window2 create/5) and alignsa (dna1c.esp) use
+% the class object itself as the font: `F = #font_13, :get_max_size(F, Mx, My)`.
+
+class font_13 has
+
+% :get_max_size(#font_13, ^Width, ^Height): 13 x 19, the cell TM-125 p20
+% prints for the default font (basic_window.esp ch_cell/3).  dna3d.esp
+% bears it out: a window of 23 + 2 rows of My + 1 dots plus 6 + 12 + 30 is
+% 548 dots high with My = 19, and dp_color.kl1:88, :97 put PIMOS's two
+% windows below it, at y = 550.
+% LABEL: INTERPOLATED (selector USAGE dna3d.esp; the values PRINTED TM-125 p20)
+:get_max_size(_, 13, 19);
+
+end.
