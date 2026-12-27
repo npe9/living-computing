@@ -253,7 +253,8 @@ class Sources(unittest.TestCase):
         # 225 since master's kana_kanji_keyboard.esp (2026-12-14), 226
         # since the whiteboard stand-in (2026-12-15); each new one exact
         # 227 and 226 since with_character.esp (2026-12-18, pmeter)
-        self.assertEqual((len(same), sum(same)), (227, 226))
+        # 235 and 234: the eight of seqanal, sme and celplace (2026-12-27)
+        self.assertEqual((len(same), sum(same)), (235, 234))
 
 
 class Loop(unittest.TestCase):

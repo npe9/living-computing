@@ -706,7 +706,10 @@ def install_simpos(m):
     ts, failed = espc.compile_text(SIMPOS_SRC, 'simpos')
     assert not failed, failed
     for t in ts:
-        assert not t.refusals and t.id not in m.lib.templates, t.id
+        assert not t.refusals, t.id
+        # KWIC's own form stands in for the shared one of the same name
+        # (standin/standard_temporary_scrolling_menu.esp, sme, 2026-12-27)
+        m.lib.templates.pop(t.id, None)
         t.standin = True
         m.lib.add(t)
 

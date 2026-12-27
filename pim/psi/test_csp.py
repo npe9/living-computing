@@ -349,7 +349,15 @@ class Census(unittest.TestCase):
         # (success), save_full_color_image/6 (step limit: unbound sizes) and
         # restore_full_color_image/6 (trap, subtract on an unbound Y)
         # inherited by csp_boot_redio_back_window; none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11225, 280))
+        # the PIMOS applications with an ESP front end (2026-12-27, argus_v to
+        # celplace; row by row against 672e9141, variable names normalised):
+        # 110 rows more, the methods new in basic_window, as_graphics,
+        # as_superior, standard_choice_window, as_output and with_icon as
+        # their pimmcsp heirs have them (103 answer or fail, 6 refuse on an
+        # unbound argument, one on a style), none gone; 2 changed,
+        # fep_monitor_window write_packet/3 and write_received_packet/3, past
+        # the buffer's getb/3 to the next send (a slot constant)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11335, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -435,7 +443,7 @@ class Census(unittest.TestCase):
         # refused +3
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5813, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 4037, 'failure': 1415, 'refused': 5820, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -527,12 +535,13 @@ class Census(unittest.TestCase):
         # live fault (g) (test_totals' 2 new rows): run +2
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
-        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5566, 'standin': 53, 'machine': 8,
-                                      'simpos': 60, 'files': 132, 'opcode': 24})
+        # the linked applications (test_totals' 110 new and 2 changed rows)
+        self.assertEqual(dict(cats), {'run': 5485, 'artefact': 5569, 'standin': 56, 'machine': 8,
+                                      'simpos': 61, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
-                         [('pimmcsp##csp_eyecon:graphics_refused/2', 8)])
+                         [('pimmcsp##csp_eyecon:graphics_refused/2', 9)])
         # the machine rows: the built-ins (no model attached in the census:
         # they refuse as before).  Step 2 had area_address/3's 10 << 28 too
         # (141 rows), which kl0's 32-bit shift_left runs since step 3

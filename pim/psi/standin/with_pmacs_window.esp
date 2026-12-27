@@ -44,6 +44,7 @@ nature pmacs_window;
 % USAGE main.esp:563-566 `:create(#std_cell_pmacs_window,[..],_,Text),
 % :set_border_width(Text!current_window,1)`: the Pmacs pane shown in it, here
 % the window itself (the model of the head).  INFERENCE (body OURS)
+% INTERPOLATED (create: selector and arguments USAGE, as above or in the head; body OURS)
 after:create(Class, Init, _, W) :- W!current_window := W;
 
 local

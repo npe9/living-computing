@@ -1237,8 +1237,9 @@ end.'''
         # (reduce.esp, db.esp, table.esp; the doit step, 2026-12-02); 8 -> 2
         # with a slot read of a never-bound object (switch.esp chkLink/2's
         # chain, MENDELS's simulation step, 2026-12-03); 2 -> 1 with
-        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3)
-        self.assertEqual(len(r['refused']), 1)
+        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3);
+        # 1 -> 0 with DESQ's never-bound variable (2026-12-26)
+        self.assertEqual(len(r['refused']), 0)
 
 
 class RegisterCache(unittest.TestCase):
@@ -2411,7 +2412,9 @@ end.'''
         # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
         # 2,022 -> 2,220 exact (198 from moves and environment; 90 more of
         # those -> registers; no row moves the other way)
-        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2284))
+        # not_equal/2 and a computed cut level (seqanal, sme, 2026-12-27):
+        # 19,892 -> 20,012 compared; no exact row lost or gained
+        self.assertEqual((c['pred compared'], c['pred exact']), (20012, 2284))
         # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
         # ShallowArguments; -> 2,284: UnsafeLoads; none lost
         self.assertNotIn('built-in equal/2', r['refusals'])
@@ -2697,6 +2700,11 @@ class Standins(unittest.TestCase):
         'simpos##error_window', 'simpos##inspector', 'simpos##shell', 'simpos##shell_command',
         'simpos##shell_stream', 'simpos##shell_window',
         'simpos##sorted_sequence', 'simpos##window_icon',                   # ICOTEXT (2026-12-10)
+        # seqanal, sme and celplace (2026-12-27)
+        'simpos##priority_channel', 'simpos##priority_message', 'simpos##priority_port',
+        'simpos##priority_post_queue', 'simpos##standard_multi_select_scrolling_menu',
+        'simpos##standard_temporary_multi_column_menu', 'simpos##standard_temporary_scrolling_menu',
+        'simpos##inferior_choice_form',
         'simpos##debugger_listener_window',                                 # debugger menus (2026-12-13)
         'simpos##debugger_error', 'simpos##debugger_error_with_retry',      # the CAL debugger (2026-12-13)
         'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',

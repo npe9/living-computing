@@ -29,6 +29,7 @@ nature
         as_input,
         inferior_window;
 
+% INTERPOLATED (create: selector and arguments USAGE, as above or in the head; body OURS)
 :create(Class, Options, Choices, W) :-
         :create(Class, Options, W),
         no_execute(Options, X), W!execute := X,
@@ -54,6 +55,7 @@ attribute menu := yes, choices := [], values := [], execute := yes, editing := 0
 
 % INTERPOLATED (selectors standard_choice_window.esp's; bodies OURS)
 :set_item_value(W, Key, V) :- melt(W!values, Vs), replaced(Vs, Key, V, Us), kept(W, Us), :redraw(W);
+% INTERPOLATED (change_item: selector and arguments USAGE, as above or in the head; body OURS)
 :change_item(W, Key, Item) :-
         melt(W!choices, Is), item_replaced(Is, Key, Item, Js), freeze(Js, F), W!choices := F,
         keyed(Item, K1, V), melt(W!values, Vs), replaced(Vs, Key, V, Us), rekeyed(Us, Key, K1, Ts),
@@ -67,6 +69,7 @@ attribute menu := yes, choices := [], values := [], execute := yes, editing := 0
 :set_selection(W, Key, no_select) :- !, melt(W!locked, L), freeze([Key | L], F), W!locked := F;
 :set_selection(W, Key, _) :- melt(W!locked, L), without(L, Key, M), kept_locked(W, M);
 
+% INTERPOLATED (natural_size: selector OURS; body OURS)
 :natural_size(W, Iw, Ih) :-
         cell(W, _, Cw, Ch), melt(W!choices, Is), widest(Is, 14, C), rows(Is, 1, N),
         Iw = (C + 1) * Cw, Ih = N * (Ch + 2);
@@ -79,6 +82,7 @@ attribute menu := yes, choices := [], values := [], execute := yes, editing := 0
         cell(W, Id, Cw, Ch), melt(W!choices, Is),
         drawn(Is, W, Id, Cw, Ch, X, Y, R, B);
 
+% INTERPOLATED (item_clicked: selector OURS; body OURS)
 :item_clicked(W, X, Y) :-
         :inside_rectangle(W, IX, IY, _, _), cell(W, _, Cw, Ch),
         R is (Y - IY) / (Ch + 2), C is (X - IX) / Cw,

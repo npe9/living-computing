@@ -323,7 +323,9 @@ class Table(unittest.TestCase):
                          # table's 107 CODE?, 10a LOC?; blt 1e new_object (F6
                          # fourteenth, 2026-12-22: the held nwOBJ words); blt
                          # 99 change_process (F6 fifteenth, 2026-12-24: chgPROC)
-                         [('pmi', '31'), ('blt', '1e'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '07'), ('blt', '0a'),
+                         # blt 4c, 4e add_extended, multiply_extended (celplace,
+                         # 2026-12-27: the mnemonic table's 14c, 14e)
+                         [('pmi', '31'), ('blt', '1e'), ('blt', '4c'), ('blt', '4e'), ('blt', '0d'), ('blt', '6a'), ('blt', '53'), ('blt', '07'), ('blt', '0a'),
                           ('blt', '99'), ('blt', '94'), ('blt', 'e9'),
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
@@ -408,7 +410,8 @@ class Table(unittest.TestCase):
         # 2026-12-22, ref/psi3/README.md: the kernel's new); 211 with blt
         # 99 change_process (INFERENCE, the F6 fifteenth milestone,
         # 2026-12-24, ref/psi3/README.md: the kernel's dispatcher)
-        self.assertEqual(len(rows), 211)
+        # 213: blt 4c, 4e (INFERENCE, celplace, 2026-12-27)
+        self.assertEqual(len(rows), 213)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

@@ -42,8 +42,11 @@ attribute elements := [];
 % INTERPOLATED (selectors and arguments USAGE; bodies OURS)
 % LABEL: INFERENCE
 :put_contents(Seq, L) :- Seq!elements := [], added(L, Seq);
+% INTERPOLATED (count: selector and arguments USAGE, as above or in the head; body OURS)
 :count(Seq, N) :- melt(Seq!elements, Elements), length_of(Elements, 0, N);
+% INTERPOLATED (bigger: selector OURS; body OURS)
 :bigger(_, Bigger, Less) :- Less < Bigger;
+% INTERPOLATED (get_contents: selector and arguments USAGE, as above or in the head; body OURS)
 :get_contents(Seq, L) :- melt(Seq!elements, Elements), L = Elements;
 
 local

@@ -767,7 +767,9 @@ shape(P, DX, DY, [transfer, SX, SY, TX, TY, Wd, Ht, Op]) :- !,
 % in the default font (test_11), not the label's: simulation.esp:512-519
 % centres its titles for a 12-dot cell (`TX is X/2 - (Siz*6)`, HELD-SOURCE)
 % under a main window made with a 28-dot label font
-shape(P, DX, DY, [string, X, Y, S, 0, Op]) :- P!font \== 0, !,
+% (with keep_canvas on only: GRAPE's tree, fuzclust, writes its names in
+% the window's font; 2026-12-27)
+shape(P, DX, DY, [string, X, Y, S, 0, Op]) :- P!font \== 0, #as_graphics!keep_canvas == on, !,
         :create(#font, "font:test_11.font", F),
         :draw_string_in(P, X + DX, Y + DY, S, F, Op);
 shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,

@@ -119,7 +119,7 @@ class Install(unittest.TestCase):
         self.assertEqual((rep['classes'], rep['dups'], len(ts) - len(rep['ours']),
                           len(rep['dropped']), len(rep['failed']), len(rep['refused']),
                           len(rep['ours'])),
-                         (109, 2, 107, 0, 0, 151, 5))
+                         (109, 2, 107, 0, 0, 145, 5))   # 151, 160 above, before add_extended/4 (celplace, 2026-12-27: functions.esp's six)
 
     def test_inserted_locals(self):
         # the macro banks' `:- inserta(l, (...))` predicates are compiled
@@ -150,7 +150,7 @@ class Install(unittest.TestCase):
         p = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True,
                            timeout=LIMIT)
         lines = p.stdout.splitlines()
-        self.assertEqual(lines[0], '160 4', p.stderr[-500:])
+        self.assertEqual(lines[0], '154 4', p.stderr[-500:])
         self.assertEqual(lines[1:], ['', 'False'])
 
     def test_builtin_sites(self):
