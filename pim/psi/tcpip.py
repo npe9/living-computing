@@ -36,6 +36,7 @@ DRIVER = 'simpos##tcpip_driver'
 # 5737's, no real machine's)
 HOSTS = {'icpsi108': '192.0.2.108', 'icpsi123': '192.0.2.123', 'icpsi248': '192.0.2.248', 'vax': '192.0.2.1'}
 
+MAIL_TIME = None        # a test's clock, seconds
 NEWLINE = 0x0a          # the file system's (psi/tutorial.py file_codes)
 
 _COMPILED = {}
@@ -154,6 +155,98 @@ def texts():
         n = [int(x) for x in s.text.split(',')]
         return string8(tcpnet.address('.'.join(map(str, n[:4])), n[4] << 8 | n[5]))
 
+    # Sun RPC (RFC 1057) and its XDR (RFC 1014)
+    def word(raw, p):
+        if len(raw) < p + 4:
+            raise ValueError
+        return int.from_bytes(raw[p:p + 4], 'big')
+
+    def xdr_int(b, p):
+        n = word(octets(b), p)
+        return K.Vec([n - (1 << 32) if n >> 31 else n, p + 4])
+
+    def xdr_string(b, p):
+        raw = octets(b)
+        n = word(raw, p)
+        if len(raw) < p + 4 + n:
+            raise ValueError
+        return K.Vec([text16(raw[p + 4:p + 4 + n]), p + 4 + (n + 3) // 4 * 4])
+
+    def to_xdr_string(s):
+        raw = text8(s)
+        return string8(len(raw).to_bytes(4, 'big') + raw.ljust((len(raw) + 3) // 4 * 4, b'\0'))
+
+    def rpc_call(b):
+        """{Xid, RPC version, program, version, procedure, where its arguments start}"""
+        raw = octets(b)
+        if word(raw, 4) != 0:                       # a reply
+            raise ValueError
+        p = 24
+        for _ in range(2):                          # the caller's credentials, and their proof
+            p += 8 + (word(raw, p + 4) + 3) // 4 * 4
+        return K.Vec([w - (1 << 32) if w >> 31 else w for w in (word(raw, i) for i in (0, 8, 12, 16, 20))] + [p])
+
+    def words(*ns):
+        return b''.join((n & 0xffffffff).to_bytes(4, 'big') for n in ns)
+
+    def record(raw):
+        return string8(words(1 << 31 | len(raw)) + raw)
+
+    def rpc_datagram(xid, status, body):
+        return string8(words(xid, 1, 0, 0, 0, status) + octets(body))
+
+    # mail (RFC 821, RFC 822)
+    def lines_of(s):
+        out = [[]]
+        for c in s.codes():
+            out.append([]) if c == NEWLINE else out[-1].append(c)
+        if not out[-1]:
+            out.pop()
+        return [of(c) for c in out]
+
+    def of(codes):
+        s = K.Str('')
+        s.set_codes(codes)
+        return s
+
+    def join_lines(ls):
+        return of([c for x in ls for c in K.deref(x).codes() + [NEWLINE]])
+
+    def mail(sender, to, subject, ls):
+        names = [K.deref(x).text for x in FB.walk(to)]
+        head = ['Date: ' + time.strftime('%d %b %y %H:%M:%S GMT', time.gmtime(MAIL_TIME or time.time())),
+                'From: ' + sender.text, 'To: ' + ', '.join(n for n in names if n), 'Subject: ' + subject.text, '']
+        return join_lines([K.Str(h) for h in head] + FB.walk(ls))
+
+    def opened(e):
+        ls = lines_of(e)
+        user, _, node = ls[1].text.partition('@')
+        return K.Vec([ls[0], K.Str(user), K.Str(node), join_lines(ls[2:])])
+
+    def mail_head(s):
+        h = {}
+        for x in lines_of(s):
+            k, colon, v = x.text.partition(':')
+            if not colon:
+                break
+            h.setdefault(k.lower(), v.strip())
+        return K.Vec([K.Str(h.get('from', '')), K.Str(h.get('subject', ''))])
+
+    def mail_data(s):
+        raw = b''.join((b'.' if x[:1] == b'.' else b'') + x + b'\r\n' for x in map(text8, lines_of(s)))
+        return string8(raw + b'.\r\n')
+
+    def path_of(word, a):
+        """RFC 821's `FROM:<...>`, a source route's machines left out"""
+        got = re.fullmatch(word.text + r':\s*<(?:[^>:]*:)?([^<>\s]*)>.*', a.text, re.I)
+        if not got:
+            raise ValueError
+        return K.Str(got[1])
+
+    def numbers(letter, names):
+        got = [re.fullmatch(re.escape(letter.text) + r'(\d+)', K.deref(n).text) for n in FB.walk(names)]
+        return listed([K.Str(str(n)) for n in sorted(int(g[1]) for g in got if g)])
+
     def telnet(rest, b, n):
         """RFC 854: the data, a line's CR LF as CR (HELD: remote_pimfep_
         executor $or$14/6 @465 looks for 0d alone), the option commands, and
@@ -194,6 +287,14 @@ def texts():
         raw = octets(b).replace(b'\r', b'\n')
         return listed([text16(x) for x in bytes(c for c in raw if c >= 32 or c in b'\n\x1b').split(b'\n')])
     return dict(
+        xdr_int=xdr_int, to_xdr_int=lambda n: string8(words(n)), xdr_string=xdr_string, to_xdr_string=to_xdr_string,
+        rpc_call=rpc_call, rpc_datagram=rpc_datagram,
+        rpc_reply=lambda *a: record(octets(rpc_datagram(*a))),
+        rpc_denied=lambda xid: record(words(xid, 1, 1, 0, 2, 2)),
+        split_lines=lambda s: listed(lines_of(s)), join_lines=lambda t: join_lines(FB.walk(t)), mail=mail,
+        envelope=lambda f, t, s: join_lines([f, t] + lines_of(s)), opened=opened, mail_head=mail_head,
+        mail_data=mail_data, address=path_of, numbers=numbers,
+        after_last=lambda t: K.Str(str(max([int(K.deref(n).text) for n in FB.walk(t)] + [0]) + 1)),
         telnet=telnet, terminal=terminal, telnet_data=telnet_data,
         line=lambda s: string8(text8(s) + b'\r\n'), to_ascii=lambda s: string8(text8(s)),
         from_ascii=lambda b: text16(octets(b)), reply=reply, command=command, encode=encode, decode=decode,
@@ -227,6 +328,8 @@ def driver(m):
             got = 'invalid', nil
     elif op == 'named':
         got = ('normal', K.ClassRef(a[0].text)) if a[0].text in m.lib.templates else ('unknown', nil)
+    elif op == 'initiable':
+        got = 'normal' if m.lib.send(m.lib.build(a[0].cid), 'class', 'initiate', 1) else 'unknown', nil
     elif op == 'join':
         data, s, w = octets(a[0]), a[1], a[2] // 8
         new = [int.from_bytes(data[i:i + w], 'big') for i in range(0, len(data), w)]
@@ -234,7 +337,7 @@ def driver(m):
         s.set_codes((new + old[len(new):])[:len(old)])
         got = 'normal', nil
     elif op == 'wait':
-        net.wait(a[0], a[1].name, a[2], a[3])
+        net.wait(a[0], a[1].name, a[2], a[3], *[K.resolve(x) for x in a[4:]])
         got = 'normal', nil
     elif op == 'send':
         # SIZE elements in all, FROM the first; the answer in elements
@@ -259,6 +362,14 @@ def driver(m):
             got = st, len(new)
         else:
             got = st, nil
+    elif op == 'alarm':
+        net.wait(0, 'time', a[0], a[1])
+        got = 'normal', nil
+    elif op == 'receive_datagram':
+        st, v = net.run('receive_from', a[0])
+        got = st, K.Vec([string8(v[1]), string8(v[0])]) if st == 'normal' else nil
+    elif op == 'send_datagram':
+        got = net.run('send_to', a[0], octets(a[2]), octets(a[1]))[0], nil
     elif op == 'send_to':
         name = a[1].text.encode()
         st, _ = net.run('send_to', a[0], bytes([len(name)]) + name + octets(a[2]), octets(a[3]))
@@ -367,7 +478,7 @@ class Psi:
         while True:
             got = self.net.ready(0.005)
             if got:
-                return [(s, K.Atom(e)) for s, e in got]
+                return [(s, K.Atom(e) if isinstance(e, str) else e) for s, e in got]
             now = time.monotonic()
             if self.batches:
                 when = self.batches[0][0]

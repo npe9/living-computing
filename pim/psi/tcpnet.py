@@ -198,6 +198,23 @@ class Net:
             pass
         return 'normal', bytes(self.pending.pop(n))
 
+    def op_receive_record(self, n):
+        """a record of Sun RPC on TCP (RFC 1057 10): fragments, each after four
+        bytes, its length with the top bit set on the last"""
+        while True:
+            data, i, out = bytes(self.pending.get(n, b'')), 0, b''
+            while len(data) >= i + 4:
+                size = int.from_bytes(data[i:i + 4], 'big')
+                end = i + 4 + (size & 0x7fffffff)
+                if len(data) < end:
+                    break
+                out, i = out + data[i + 4:end], end
+                if size >> 31:
+                    self.pending[n] = bytearray(data[i:])
+                    return 'normal', out
+            if not self.more(n):
+                return 'closed', None
+
     def op_outside(self, n, caller):
         """port N as the other end of CALLER is told it (RFC 959's
         h1,h2,h3,h4,p1,p2): a PSI's own address, or, to a program of the
@@ -243,28 +260,27 @@ class Net:
                 os.remove(p)
 
     # -- waiting: kl0's idle hook asks what has become ready
-    def wait(self, n, way, seconds, stream):
-        """STREAM gets `ready` when socket N can be read (WAY `read`) or
-        written, `time_out` after SECONDS (0: no limit)"""
-        self.waits.append((n, way, time.monotonic() + seconds if seconds else None, stream))
+    def wait(self, n, way, seconds, stream, event='ready'):
+        """STREAM gets EVENT when socket N can be read (WAY `read`) or
+        written, `time_out` after SECONDS (0: no limit).  N 0: the time only"""
+        self.waits.append((n, way, time.monotonic() + seconds if seconds else None, stream, event))
 
     def ready(self, seconds):
-        """[(stream, 'ready' or 'time_out')], after at most SECONDS"""
+        """[(stream, its event or 'time_out')], after at most SECONDS"""
         now = time.monotonic()
         ends = [w[2] for w in self.waits if w[2]]
         if ends:
             seconds = max(0, min([seconds] + [e - now for e in ends]))
-        r = [self.socks[w[0]][0] for w in self.waits if w[1] == 'read']
-        s = [self.socks[w[0]][0] for w in self.waits if w[1] == 'write']
+        r, s = ([self.socks[w[0]][0] for w in self.waits if w[1] == way] for way in ('read', 'write'))
         if not self.waits:
             time.sleep(seconds)
             return []
         r, s, _ = select.select(r, s, [], seconds)
         out, left, now = [], [], time.monotonic()
         for w in self.waits:
-            k = self.socks[w[0]][0]
-            if k in (r if w[1] == 'read' else s):
-                out.append((w[3], 'ready'))
+            k = w[0] and self.socks[w[0]][0]
+            if k and k in (r if w[1] == 'read' else s):
+                out.append((w[3], w[4]))
             elif w[2] and now >= w[2]:
                 out.append((w[3], 'time_out'))
             else:

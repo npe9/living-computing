@@ -145,9 +145,8 @@ at(P, Es) :- :retrieve_with_wildcard(#directory, Es, P, _), !;
 at(_, []);
 one(X, P, Es) :- :is_directory(X), !, all(P, Es);
 one(X, P, [{P, X}]);
-all(">", Es) :- !, listed(">*", Es);
-all(D, Es) :- string(D, 1, _), !, listed(">*.*", Es);
-all(D, Es) :- :append(#string, [D, ">*.*"], P), listed(P, Es);
+all(D, Es) :- equal_string(D, ">"), !, listed(">*", Es);
+all(D, Es) :- :append(#string, [D, ">*"], P), listed(P, Es);
 listed(P, Es) :- :retrieve_with_wildcard(#directory, Es, P, _), !;
 listed(_, []);
 

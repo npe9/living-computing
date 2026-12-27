@@ -1,0 +1,314 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `tcpip_mail`, the MAIL of the network menu, with `tcpip_mail_receiver`
+% ("mail_receiver") and `tcpip_mail_awaker` ("to send pending mails"), servers
+% started at the boot, and `tcpip_mail_route_table`: names and comments HELD
+% (net_config.dat).  What the user can do is RECONSTRUCTED-FROM-MANUAL, of the
+% PSI's own mail system (IPSJ 36239, docs/simpos/subsystems/notes/ipsj.md:460:
+% several recipients; the mail received listed, shown, printed, saved and
+% deleted; a notice of new mail during use; an electronic bulletin board, a
+% mailbox all share); that the TCP/IP mail offered the same is INFERENCE.  The
+% protocol is RFC 821's and the form RFC 822's (INFERENCE: TCP/IP's).  The
+% commands, words, window and files are OURS: a mail is a file `mN` of
+% >sys>tcpip>mail>USER, one not yet sent a file of >sys>tcpip>mail_queue, its
+% first line the address.
+
+class tcpip_mail has
+
+nature as_program;
+
+% INTERPOLATED (selectors and bodies OURS)
+% LABEL: OURS
+:user(_, N) :- :self(#process, P), :user(P, U), U \== 0, :local_name(U, N), !;
+:user(_, "");
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- :create(#standard_io_window, [{size, {ch, 80}, {ch, 24}}, {position, 100, 80}, {title, "MAIL"}], W),
+        :activate(W), :select_window(#coordinator, W), :user(#tcpip_mail, U), listed(U, W), loop(U, W), :kill(W);
+
+local
+
+loop(U, W) :- :putf(W, "MAIL> "), :getl(W, L), :do(#tcpip_driver, {command, L}, {normal, {C, A}}), next(C, A, U, W);
+
+next('QUIT', _, _, _) :- !;
+next('EXIT', _, _, _) :- !;
+next('', _, U, W) :- !, loop(U, W);
+next('BOARD', _, _, W) :- !, :putl(W, "The bulletin board"), listed("bboard", W), loop("bboard", W);
+next('MINE', _, _, W) :- !, :user(#tcpip_mail, U), listed(U, W), loop(U, W);
+next(C, A, U, W) :- command(C, A, U, W), !, loop(U, W);
+next(_, _, U, W) :- :putl(W, "Not done."), loop(U, W);
+
+command('HELP', _, _, W) :- !, :putl(W, "list, show N, print N, save N PATH, delete N, send USER@NODE ...,"),
+        :putl(W, "board (the bulletin board; send bboard@NODE), mine, quit");
+command('LIST', _, U, W) :- !, listed(U, W);
+command('SHOW', A, U, W) :- !, text(U, A, S), :do(#tcpip_driver, {split_lines, S}, {normal, L}), lines(L, W);
+command('PRINT', A, U, W) :- !, text(U, A, S), :append(#string, ["mail ", A], T),
+        :create(#virtual_printer, T, P), :do(#tcpip_driver, {split_lines, S}, {normal, L}), lines(L, P), :close(P), :putl(W, "Printed.");
+command('SAVE', A, U, W) :- !, :split(#e_string, A, #" ", [N, P]), text(U, N, S), :save(#ftp_files, "", P, S), :putl(W, "Saved.");
+command('DELETE', A, U, W) :- !, :path(#mail_box, U, A, P), :delete(#directory, _, P), :putl(W, "Deleted.");
+command('SEND', A, _, W) :- !, :split(#e_string, A, #" ", To), To = [T | _], string(T, N, _), N > 0,
+        :putf(W, "Subject: "), :getl(W, Subject), :putl(W, "The text, ended by a line of one `.`"), typed(W, Ls),
+        :user(#tcpip_mail, Me), :get_my_node(#network_node_name, Node),
+        :mail(#mail_queue, Me, Node, To, Subject, Ls), :putl(W, "Sent.");
+
+typed(W, Ls) :- :getl(W, L), typed(L, W, Ls);
+typed(L, _, []) :- equal_string(L, "."), !;
+typed(L, W, [L | Ls]) :- typed(W, Ls);
+
+text(U, N, S) :- :path(#mail_box, U, N, P), :load(#ftp_files, "", P, S);
+
+listed(U, W) :- :mails(#mail_box, U, Ns), Ns \== [], !, heads(Ns, U, W);
+listed(_, W) :- :putl(W, "No mail.");
+heads([], _, _) :- !;
+heads([N | Ns], U, W) :- text(U, N, S), :do(#tcpip_driver, {mail_head, S}, {normal, {From, Subject}}),
+        :append(#string, [N, "  ", From, "  ", Subject], L), :putl(W, L), heads(Ns, U, W);
+
+lines([], _) :- !;
+lines([X | L], W) :- :putl(W, X), lines(L, W);
+
+end.
+
+% the mailboxes (OURS class)
+class mail_box has
+
+attribute top := ">sys>tcpip>mail";
+
+% INTERPOLATED (selectors and bodies OURS): the numbers of a user's mails
+% LABEL: OURS
+:mails(Class, U, Ns) :- :append(#string, [Class!top, ">", U], D), :numbers(Class, D, "m", Ns);
+% LABEL: OURS
+:numbers(_, D, Letter, Ns) :- :names(#ftp_list, D, "", L), :do(#tcpip_driver, {numbers, Letter, L}, {normal, Ns});
+% LABEL: OURS
+:path(Class, U, N, P) :- :append(#string, [Class!top, ">", U, ">m", N], P);
+
+% INTERPOLATED (selector and body OURS): the mail put in the user's box, and
+% the notice of it (RECONSTRUCTED-FROM-MANUAL, IPSJ 36239)
+% LABEL: OURS
+:deliver(Class, U, From, S) :- made(Class!top), :append(#string, [Class!top, ">", U], D), made(D),
+        :store(Class, D, "m", S), notice(U, From);
+
+% INTERPOLATED (selector and body OURS): the text as the next file of D
+% LABEL: OURS
+:store(Class, D, Letter, S) :- :numbers(Class, D, Letter, Ns), :do(#tcpip_driver, {after_last, Ns}, {normal, N}),
+        :append(#string, [D, ">", Letter, N], P), :save(#ftp_files, "", P, S);
+% INTERPOLATED (selector and body OURS): whose mail is taken here: the
+% console's user, a registered one, `bboard`
+% LABEL: OURS
+:is_here(_, U) :- equal_string(U, "bboard"), !;
+:is_here(_, U) :- equal_string(U, #login_user_server!console), !;
+:is_here(_, U) :- :append(#string, [">sys>user>", U], P), :retrieve(#directory, _, P);
+
+local
+
+made(D) :- :retrieve(#directory, _, D), !;
+made(D) :- :make(#directory, _, D, _);
+
+notice(U, From) :- #login_user_server!console \== "", equal_string(U, #login_user_server!console), !,
+        :append(#string, ["New mail from ", From], M), :show(#messenger, M);
+notice(_, _);
+
+end.
+
+% the mails to be sent (OURS class)
+class mail_queue has
+
+attribute top := ">sys>tcpip>mail_queue", bell := 0;
+
+% INTERPOLATED (selectors and bodies OURS): one file for each recipient; the
+% awaker is woken
+% LABEL: OURS
+:mail(Class, From, Node, To, Subject, Lines) :- :append(#string, [From, "@", Node], F),
+        :do(#tcpip_driver, {mail, F, To, Subject, Lines}, {normal, S}), queued(To, F, S, Class), :wake(Class);
+% LABEL: OURS
+:wake(Class) :- Class!bell == 0, !;
+:wake(Class) :- :put(Class!bell, ready);
+
+local
+
+queued([], _, _, _) :- !;
+queued([T | Ts], F, S, Class) :- string(T, N, _), N > 0, !, made(Class!top), :do(#tcpip_driver, {envelope, F, T, S}, {normal, E}),
+        :store(#mail_box, Class!top, "q", E), queued(Ts, F, S, Class);
+queued([_ | Ts], F, S, Class) :- queued(Ts, F, S, Class);
+
+made(D) :- :retrieve(#directory, _, D), !;
+made(D) :- :make(#directory, _, D, _);
+
+end.
+
+% `simpos##tcpip_mail_awaker,5;    % to send pending mails` (HELD): what is in
+% the queue is tried at the boot, at each new mail and once in a minute (OURS)
+class tcpip_mail_awaker has
+
+nature as_program;
+
+% OURS: seconds between two tries
+attribute interval := 60;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- :create(#stream, S), #mail_queue!bell := S, loop(S);
+
+local
+
+loop(S) :- D = #mail_queue!top, :numbers(#mail_box, D, "q", Ns), tried(Ns, D), rest(D, S), !, loop(S);
+
+rest(D, S) :- :numbers(#mail_box, D, "q", Ns), alarm(Ns, S), :get(S, _);
+% nothing pending: only a new mail wakes it
+alarm([], _) :- !;
+alarm(_, S) :- :do(#tcpip_driver, {alarm, #tcpip_mail_awaker!interval, S}, _);
+
+tried([], _) :- !;
+tried([N | Ns], D) :- :append(#string, [D, ">q", N], P), sent(P), !, tried(Ns, D);
+tried([_ | Ns], D) :- tried(Ns, D);
+
+% kept when the other machine does not answer; thrown away, with a mail back to
+% the sender (RFC 821 3.6), when it refuses
+sent(P) :- :load(#ftp_files, "", P, E), :do(#tcpip_driver, {opened, E}, {normal, {From, User, Node, S}}),
+        :next_node(#tcpip_mail_route_table, Node, Next), :connect(#tcpip_text, Next, 25, T),
+        said(T, From, User, Node, S, R), over(T), ended(R, P, From, User, Node);
+
+ended(done, P, _, _, _) :- !, :delete(#directory, _, P);
+ended(refused, P, From, User, Node) :- !, :delete(#directory, _, P), returned(From, User, Node);
+
+returned(From, User, Node) :- :get_my_node(#network_node_name, Me), :append(#string, [User, "@", Node, " does not take it."], L),
+        :split(#e_string, From, #"@", [U | _]), U \== "", :is_here(#mail_box, U), !,
+        :do(#tcpip_driver, {mail, "mailer", [From], "Mail returned", [L]}, {normal, S}), :deliver(#mail_box, U, Me, S);
+returned(_, _, _);
+
+said(T, From, User, Node, S, R) :- answer(T, 220), :get_my_node(#network_node_name, Me), :putl(T, ["HELO ", Me]), answer(T, 250),
+        :putl(T, ["MAIL FROM:<", From, ">"]), answer(T, 250), :putl(T, ["RCPT TO:<", User, "@", Node, ">"]), code(T, C),
+        data(C, T, S, R);
+data(250, T, S, done) :- !, :putl(T, ["DATA"]), answer(T, 354), :do(#tcpip_driver, {mail_data, S}, {normal, B}),
+        :send(T!socket, B, normal, _), answer(T, 250);
+data(C, _, _, refused) :- C >= 500;
+
+answer(T, C) :- code(T, N), N == C;
+code(T, N) :- :getl(T, L), :do(#tcpip_driver, {reply, L}, {normal, {M, Last}}), last(Last, M, T, N);
+last(yes, N, _, N) :- !;
+last(_, _, T, N) :- code(T, N);
+over(T) :- :putl(T, ["QUIT"]), code(T, _), !, :close(T);
+over(T) :- :close(T);
+
+end.
+
+% the machine a mail goes to next: `@route`, `@@mail`, a line `NODE,NEXT;`
+% each, of >sys>tcpip>mail_route.dat (file and form OURS); else the node
+% itself
+class tcpip_mail_route_table has
+
+nature tcpip_table;
+
+attribute path := ">sys>tcpip>mail_route.dat", entries := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:next_node(Class, Node, Next) :- :retrieve(#directory, _, Class!path), :table(Class, T), routes(T, L), found(L, Node, Next), !;
+:next_node(_, Node, Node);
+
+local
+
+routes([{S, I, L} | _], L) :- equal_string(S, "route"), equal_string(I, "mail"), !;
+routes([_ | T], L) :- routes(T, L);
+found([[N, Next] | _], Node, Next) :- equal_string(N, Node), !;
+found([_ | L], Node, Next) :- found(L, Node, Next);
+
+end.
+
+% `simpos##tcpip_mail_receiver,5;  % mail_receiver` (HELD): RFC 821's receiver,
+% at its port, a process for each caller
+class tcpip_mail_receiver has
+
+nature as_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- :listen(#tcpip_text, 25, S), loop(S);
+
+local
+
+loop(S) :- :accept(S, New, _, normal, _), :new(#mail_session, X), :create(#tcpip_text, New, T), X!line := T,
+        :create(#process, P), :activate(P, X), !, loop(S);
+
+end.
+
+% one caller of it (OURS class)
+class mail_session has
+
+nature as_program;
+
+instance
+
+attribute line := 0, from := 0;
+attribute ( to := L :- :create(#list, L) );
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(M) :- :get_my_node(#network_node_name, N), say(M, ["220 ", N, " SIMPOS mail receiver ready"]), served(M), :close(M!line);
+
+local
+
+say(M, L) :- :putl(M!line, L);
+served(M) :- :getl(M!line, L), :do(#tcpip_driver, {command, L}, {normal, {C, A}}), !, next(C, A, M);
+served(_);
+
+next('QUIT', _, M) :- !, say(M, ["221 Closing"]);
+next(C, A, M) :- done(C, A, M), !, served(M);
+next(_, _, M) :- say(M, ["500 Not understood"]), served(M);
+
+done('HELO', _, M) :- !, :get_my_node(#network_node_name, N), say(M, ["250 ", N]);
+done('NOOP', _, M) :- !, say(M, ["250 OK"]);
+done('RSET', _, M) :- !, M!from := 0, :clear(M!to), say(M, ["250 OK"]);
+done('MAIL', A, M) :- !, :do(#tcpip_driver, {address, "FROM", A}, {St, X}), mail(St, X, M);
+done('RCPT', A, M) :- !, :do(#tcpip_driver, {address, "TO", A}, {St, X}), recipient(St, X, M);
+done('DATA', _, M) :- M!from \== 0, :get_contents(M!to, [T | Ts]), !, say(M, ["354 The text, ended by a line of one ."]),
+        lines(M, Ls), :do(#tcpip_driver, {join_lines, Ls}, {normal, S}), delivered([T | Ts], M!from, S),
+        M!from := 0, :clear(M!to), say(M, ["250 OK"]);
+done('DATA', _, M) :- !, say(M, ["503 No recipient"]);
+
+mail(normal, X, M) :- !, M!from := X, :clear(M!to), say(M, ["250 OK"]);
+mail(_, _, M) :- say(M, ["501 No address"]);
+
+recipient(_, _, M) :- M!from == 0, !, say(M, ["503 No sender"]);
+recipient(normal, X, M) :- :split(#e_string, X, #"@", [U | R]), !, taken(R, U, X, M);
+recipient(_, _, M) :- say(M, ["501 No address"]);
+
+% a mail for another machine is sent on (RFC 821 3.6)
+taken([N], _, X, M) :- :get_my_node(#network_node_name, Me), not_equal_string(N, Me), !, on(N, X, M);
+taken(_, U, _, M) :- :is_here(#mail_box, U), !, :add_last(M!to, {here, U}), say(M, ["250 OK"]);
+taken(_, _, X, M) :- say(M, ["550 No such user: ", X]);
+on(N, X, M) :- :node_full_name(#network_node_name, N, _), !, :add_last(M!to, {on, X}), say(M, ["250 OK"]);
+on(_, X, M) :- say(M, ["550 No such node: ", X]);
+
+lines(M, Ls) :- :getl(M!line, L), text(L, M, Ls);
+text(L, _, []) :- equal_string(L, "."), !;
+text(L, M, [X | Ls]) :- string(L, N, _), N > 1, string_element(L, 0, #"."), !, substring(L, 1, N - 1, X), lines(M, Ls);
+text(L, M, [L | Ls]) :- lines(M, Ls);
+
+delivered([], _, _) :- !;
+delivered([{here, U} | Ts], F, S) :- !, :deliver(#mail_box, U, F, S), delivered(Ts, F, S);
+delivered([{on, X} | Ts], F, S) :- :do(#tcpip_driver, {envelope, F, X, S}, {normal, E}), :pass_on(#mail_relay, E), delivered(Ts, F, S);
+
+end.
+
+% a mail that goes on (OURS class)
+class mail_relay has
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:pass_on(_, E) :- D = #mail_queue!top, made(D), :store(#mail_box, D, "q", E), :wake(#mail_queue);
+
+local
+
+made(D) :- :retrieve(#directory, _, D), !;
+made(D) :- :make(#directory, _, D, _);
+
+end.
