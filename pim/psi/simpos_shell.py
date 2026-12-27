@@ -594,8 +594,8 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'debugger_window': (960, 240),
     'shell_window': (300, 200),
 }
-ERR_ITEM = {'cancel': (852, 633), 'cancel2': (1107, 884), 'kill': (852, 680)}           # MEASURED on the drawn screens (--png)
-INSPECT_ITEM = {'window': (1112, 284), 'exit2': (985, 840)}      # argus_v's two window slots, 2026-12-26
+ERR_ITEM = {'cancel': (852, 633), 'cancel2': (1107, 900), 'kill': (852, 680)}           # MEASURED on the drawn screens (--png)
+INSPECT_ITEM = {'window': (1112, 284), 'exit2': (985, 856)}      # the window's slots: three more, 2026-12-26 and -27
 
 
 def kappa_templates():

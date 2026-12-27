@@ -1262,8 +1262,9 @@ end.'''
         # (reduce.esp, db.esp, table.esp; the doit step, 2026-12-02); 8 -> 2
         # with a slot read of a never-bound object (switch.esp chkLink/2's
         # chain, MENDELS's simulation step, 2026-12-03); 2 -> 1 with
-        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3)
-        self.assertEqual(len(r['refused']), 1)
+        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3);
+        # 1 -> 0 with argus_v's and desq's constructs (2026-12-26)
+        self.assertEqual(len(r['refused']), 0)
 
 
 class RegisterCache(unittest.TestCase):
@@ -2436,9 +2437,11 @@ end.'''
         # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
         # 2,022 -> 2,220 exact (198 from moves and environment; 90 more of
         # those -> registers; no row moves the other way)
-        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2284))
+        self.assertEqual((c['pred compared'], c['pred exact']), (19931, 2284))
         # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
         # ShallowArguments; -> 2,284: UnsafeLoads; none lost
+        # 19,892 -> 19,931 compared, exact unchanged: 39 rows leave refused
+        # with argus_v's and desq's constructs (2026-12-26)
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
