@@ -20,6 +20,7 @@ for _p in (HERE, os.path.join(HERE, '..', 'ref', 'pimm'), os.path.join(HERE, '..
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import app_link as A  # noqa: E402
+import helic2_simpos  # noqa: E402
 
 DEMO = '>sys>user>demo>'                    # INSTALL 2.3: the tree goes there as it is
 LEGAL = DEMO + 'LEGAL>'
@@ -91,12 +92,23 @@ class Helic2(A.App):
     lines = START + ['load("%s")' % (LEGAL + BUILT['plib.sav']), 'listener',
                      'take("%sCOM>load_all_eng.com").' % LEGAL]
 
+    def compile_esp(self):
+        import espc
+        ts, rep = super().compile_esp()
+        ours, failed = espc.compile_text(helic2_simpos.STANDIN, 'simpos')
+        assert not failed, failed
+        return ts + ours, rep
+
+    def install(self, m):
+        m.models.update(helic2_simpos.MODELS)
+
     def actions(self):
         """legal:go/0 and the answers top_eng.kl1 asks in the User Window:
-        START? DISPLAY TYPE? JIKEN and EXECUTE? by RETURN (cbr, English,
-        accident1, do), PE 1 for the 64 it offers"""
+        START? `legal`, the displays of the inference trees; TYPE, JIKEN and
+        EXECUTE? by RETURN (English, accident1, do), PE 1 for the 64 it offers"""
         return [(['listener', 'legal:go.'], None, 'go', 'README'),
-                (['pimos', '', '', '', '1', ''], None, 'answers', 'top_eng.kl1 sh, type, com, com1, exec2')]
+                (['pimos', 'legal', '', '', '1', '', '', ''], None, 'answers',
+                 'top_eng.kl1 sh, type, com, com1, exec2, show_time, sh1')]
 
     def serve_tree(self, dev, built):
         """the archive under >sys>user>demo as INSTALL 2.3 copies it, PIMOS's

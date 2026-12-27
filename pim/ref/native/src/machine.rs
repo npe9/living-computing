@@ -228,6 +228,8 @@ pub struct Machine {
     pub alarm_var: Option<W>,
     pub tick_skip: u64,
     pub heap_limit: u64,
+    /// the large allocations since the collection that set heap_lo
+    pub heap_big: (Option<u32>, i64),
     pub set_in_place: bool,
     /// `--mark-bound`: pimm.py mark_bound
     pub mark_bound: bool,
@@ -453,8 +455,17 @@ impl Machine {
         if self.heap_limit != 0 {
             let lo = self.heap_lo;
             let used = (a as i64 + n as i64) - lo.unwrap_or(self.load + HEAP) as i64;
+            // allocations larger than the margin below are no overrun before
+            // the collection they ask for (pimm.py alloc; OURS)
+            if n as u64 > HEAP_INSURANCE {
+                let before = if self.heap_big.0 == lo { self.heap_big.1 } else { 0 };
+                self.heap_big = (lo, before + n as i64);
+            }
             if lo.is_some() && used > self.heap_limit as i64 {
-                return runtime("heap full: past the heap limit");
+                let big = if self.heap_big.0 == lo { self.heap_big.1 } else { 0 };
+                if used - big > self.heap_limit as i64 {
+                    return runtime("heap full: past the heap limit");
+                }
             }
             if used > self.heap_limit as i64 - HEAP_INSURANCE as i64 {
                 self.gc_request = true;

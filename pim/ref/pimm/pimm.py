@@ -526,8 +526,17 @@ class Machine:
         if self.heap_limit:
             lo = getattr(self, 'heap_lo', None)
             used = a + n - (lo or self.load + HEAP)
+            if n > HEAP_INSURANCE:
+                # larger than the margin the request below leaves (a string
+                # of 65,535 characters copied: HELIC-II, IFS No.54): not an
+                # overrun before the collection it asks for (OURS, as the
+                # limit is)
+                big = getattr(self, 'heap_big', (lo, 0))
+                self.heap_big = (lo, n + (big[1] if big[0] == lo else 0))
             if lo and used > self.heap_limit:
-                raise RuntimeError('heap full: past the heap limit')
+                big = getattr(self, 'heap_big', (lo, 0))
+                if big[0] != lo or used - big[1] > self.heap_limit:
+                    raise RuntimeError('heap full: past the heap limit')
             if used > self.heap_limit - HEAP_INSURANCE:
                 self.gc_request = True
         self.hp += n
