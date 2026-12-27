@@ -98,7 +98,7 @@ PINNED = {
     'editalign': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'editalign+alt': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'mssd': ('NEEDS-OTHER', 'budget'),
-    'quixote': ('RUNS-DIFFERS', '- (psi/readme/quixote.md'),
+    'quixote': ('RUNS-DIFFERS', '- (psi/readme/quixote.md: with its ESP h'),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
     'robot': ('RUNS-NO-ORACLE', '-'),
     'p_chal': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
