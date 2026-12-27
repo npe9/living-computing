@@ -3744,7 +3744,12 @@ end.''', 'simpos')
         # all pimos_window_editor's inherited methods, no old row changed
         # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
         # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1748, {'success': 896, 'failure': 275, 'refused': 559, 'exception': 17,
+        # library get_class_object/3 fails on a class not loaded (owner
+        # 2026-12-27; row by row against 356e9ba6's tree): the four rows it
+        # refused, nothing else: remote_stream initiate_to_fep/1 (nline) and
+        # nise_scsi_fep exit/1 (mpsicsp##nise_scsi) -> failure, nise_scsi_fep
+        # goal/1 and invoke/1 -> success
+        self.assertEqual((len(rows), out), (1748, {'success': 898, 'failure': 277, 'refused': 555, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3990,7 +3995,8 @@ end.''', 'simpos')
         # all pimos_window_editor's inherited methods, no old row changed
         # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
         # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1748, {'success': 976, 'failure': 352, 'refused': 402,
+        # get_class_object/3 (2026-12-27): test_fep_census's four rows, the same way
+        self.assertEqual((len(rows), out), (1748, {'success': 978, 'failure': 354, 'refused': 398,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
