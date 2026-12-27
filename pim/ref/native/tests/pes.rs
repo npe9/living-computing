@@ -144,3 +144,36 @@ fn a_system_can_move_to_a_thread() {
     fn send<T: Send>() {}
     send::<System>();
 }
+
+/// Two imported variables unified while the first is shared: the second's
+/// import entry must stay, for the first still leads to it (pe.rs
+/// send_unify, 2026-12-27).  With the first unshared it goes, all its WEC
+/// passed on.  OBSERVED with the mark in send_unify removed: the three
+/// shared cases (MRB on, imported twice, read pending) fail, the last passes.
+#[test]
+fn an_import_reached_through_a_shared_one_is_kept() {
+    use pimnative::pe::{ext_id, pw, EXREFX};
+    let mut kept = vec![];
+    for case in ["mrb", "twice", "read", "alone"] {
+        let mut s = system(3);
+        let m = &mut s.pes[0];
+        let id = |pe, e| pw(EXREFX, ext_id(pe, e).unwrap() as i64);
+        let a = m.import_id(id(1, 5), Some(1 << 20)).unwrap();
+        let b = m.import_id(id(2, 7), Some(1 << 20)).unwrap();
+        let imp_a = m.get(a.v).v;
+        let imp_b = m.get(b.v).v;
+        match case {
+            "twice" => m.pm().imports.get_mut(&imp_a).unwrap().multi = true,
+            "read" => {
+                m.send_read(a.v).unwrap();
+            }
+            _ => {}
+        }
+        m.pe_unify(w(a.t | (case == "mrb") as u32, a.v), b).unwrap();
+        assert!(!m.p().imports.contains_key(&imp_a), "{}", case);
+        if m.p().imports.contains_key(&imp_b) {
+            kept.push(case);
+        }
+    }
+    assert_eq!(kept, ["mrb", "twice", "read"]);
+}

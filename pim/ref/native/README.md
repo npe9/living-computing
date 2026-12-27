@@ -36,6 +36,15 @@ is that plus S5's re-request ported from here, 2026-12-23: nothing to
 port), "N PEs" below;
 `pe_tracediff.py` finds where they part.
 
+On 2026-12-27 `send_unify` changed here and in pimm_pe.py alike (OURS):
+an external cell unified with a shared external cell keeps its import
+entry (before, the next use stopped with `KeyError: <import>`; found by
+`recon/timewarp_router` on 3 PEs, tests/pes.rs
+`an_import_reached_through_a_shared_one_is_kept`). Checked that day on a
+15 GB machine: `m_native.py --diff` m1_gc and m3_gc IDENTICAL; m2_read and
+m4_shoen did not fit in memory there and were not compared. Known limit: export
+entries are never reused, so a run stops after 2^20 exports by one PE.
+
 ## Results (2026-12-10)
 
 The 21 KLIC oracle programs (`ref/pimm/oracle_suite.py`, set `klic`)

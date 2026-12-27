@@ -1415,7 +1415,10 @@ class PE(pimm.Machine):
         """The words of a message for w at level 0, sent to PE dst."""
         d = self.deref(w)
         t, mrb = d[0] & ~1, d[0] & 1
-        if t in (INT, ATOM, VECT0):
+        if t in (INT, ATOM, pimm.FLT, VECT0):
+            # FLT too: VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`
+            # (f_int_cl_put_logical_packet_data.psl.c 1229); PIM/m's is
+            # one word, an IEEE single (mmi's DIS, 2026-12-27)
             return [(t, d[1])]
         if t in (pimm.COD, pimm.MOD):
             # code, or a module, as the thrown goal's code goes (rung M4:
@@ -1443,7 +1446,7 @@ class PE(pimm.Machine):
         """The words of a message for w at level 1."""
         d = self.deref(w)
         t = d[0] & ~1
-        if self.unbound(d) or t in (INT, ATOM, VECT0, pimm.COD, pimm.MOD):
+        if self.unbound(d) or t in (INT, ATOM, pimm.FLT, VECT0, pimm.COD, pimm.MOD):
             return self.level0(d, dst)
         self.ran('level 1 %s' % ('list' if t == LIST else 'string' if t == STRG
                                  else 'long vector' if t == LONG_VECT else 'vector'))
@@ -1492,11 +1495,21 @@ class PE(pimm.Machine):
             pk.append((INT, ent['wec']))
         self.send(id_pe(ent['id']), pk)
 
-    def send_unify(self, cell_addr, v):
+    def send_unify(self, cell_addr, v, shared=False):
         """A unification of the external cell with v (not a variable of
-        this PE): %unify to the owner; the cell is v here."""
+        this PE): %unify to the owner; the cell is v here.  shared: the
+        reference to the cell has its MRB on.  Then, or when the cell was
+        imported twice or has a read pending, something here still leads
+        to the cell and so to v: v goes out with its MRB on, so that when
+        it is an external cell too its import entry stays (OURS,
+        2026-12-27; ref/native src/pe.rs send_unify, the same)."""
         cell = self.mem[cell_addr]
         ent = self.drop_import(cell[1])
+        if shared or ent['multi'] or ent['read'] is not None:
+            v = self.deref(v)
+            if self.is_ex(v):
+                self.ran('external cell to a shared external cell')
+                v = (v[0] | 1, v[1])
         dst = id_pe(ent['id'])
         # a black ID takes all its WEC with it (VPIM f_GetExrefIdAndWec_forUnify1_BEX)
         self.send(dst, [(INT, M_UNIFY), (INT, 0), (INT, 0), (INT, 0), (INT, 0),
@@ -1656,7 +1669,7 @@ class PE(pimm.Machine):
     def get0(self, pk, i):
         """A level-0 word of a message at pk[i]: (the word here, next i)."""
         w = pk[i]
-        if w[0] & ~1 in (INT, ATOM, VECT0):
+        if w[0] & ~1 in (INT, ATOM, pimm.FLT, VECT0):
             return w, i + 1
         if w[0] in (pimm.COD, pimm.MOD, CODE_ID, MODULE_ID):
             return self.code_in(w), i + 1
@@ -1844,7 +1857,7 @@ class PE(pimm.Machine):
         v = self.deref(w)
         if self.is_ex(v):
             self.ran('merger input to external cell')
-            self.send_unify(v[1], strm)
+            self.send_unify(v[1], strm, v[0] & 1)
             return
         if self.unbound(v) and self.mem[v[1]][0] & ~1 == EUNDF and v[1] != strm[1]:
             # an exported variable with no goal waiting is a variable
@@ -1874,7 +1887,7 @@ class PE(pimm.Machine):
         if cell[0] not in EX_TAGS:
             return pimm.Machine.merger_tail_other(self, tref, c, cell)
         self.ran('merger tail an external cell')
-        self.send_unify(tref[1], (REF | tref[0] & 1, c))
+        self.send_unify(tref[1], (REF | tref[0] & 1, c), tref[0] & 1)
         return None
 
     def merger_output(self, out, w):
@@ -1929,7 +1942,7 @@ class PE(pimm.Machine):
             self.ran('variable to external cell')
             self.bind(db, da)                   # a variable here points at the cell
             return
-        self.send_unify(da[1], db)
+        self.send_unify(da[1], db, da[0] & 1)
 
 
 def key(w):

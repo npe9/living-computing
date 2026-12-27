@@ -1419,7 +1419,9 @@ impl Machine {
     pub fn level0(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let (t, mrb) = (d.t & !1, d.t & 1 != 0);
-        if t == INT || t == ATOM || t == VECT0 {
+        // FLT too: VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`
+        // (f_int_cl_put_logical_packet_data.psl.c 1229), as pimm_pe.py
+        if t == INT || t == ATOM || t == FLT || t == VECT0 {
             return Ok(vec![pw(t, d.v as i64)]);
         }
         // a module word (MOD, 0x27) goes as a module: its low bit is
@@ -1450,7 +1452,7 @@ impl Machine {
     pub fn level1(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let t = d.k();
-        if Machine::unbound(d) || t == INT || t == ATOM || t == VECT0 || t == COD || t == MOD {
+        if Machine::unbound(d) || t == INT || t == ATOM || t == FLT || t == VECT0 || t == COD || t == MOD {
             return self.level0(d, dst);
         }
         self.ran(&format!("level 1 {}", if t == LIST { "list" } else if t == STRG { "string" }
@@ -1518,9 +1520,25 @@ impl Machine {
         self.send(id_pe(ent.id), pk);
     }
 
-    pub fn send_unify(&mut self, cell_addr: u32, v: W) -> R<()> {
+    /// shared: the reference to the cell has its MRB on.  Then, or when
+    /// the cell was imported twice or has a read pending, something here
+    /// still leads to the cell and so, from now on, to v: v goes out as a
+    /// shared value (its MRB on), so that when it is an external cell too
+    /// its import entry stays (`forward` gives half the WEC or exports it
+    /// indirectly).  OURS, 2026-12-27: with v's own MRB off the entry was
+    /// dropped and the next use of the cell stopped with "KeyError: <import>"
+    /// (recon/timewarp_router on 3 PEs; tests/pes.rs)
+    pub fn send_unify(&mut self, cell_addr: u32, v: W, shared: bool) -> R<()> {
         let cell = self.get(cell_addr);
         let ent = self.drop_import(cell.v)?;
+        let mut v = v;
+        if shared || ent.multi || ent.read.is_some() {
+            v = self.deref(v);
+            if self.is_ex(v) {
+                self.ran("external cell to a shared external cell");
+                v = w(v.t | 1, v.v);
+            }
+        }
         let dst = id_pe(ent.id);
         let n = self.ctx().n as i64;
         let mut pk = vec![pint(M_UNIFY), pint(0), pint(0), pint(0), pint(0), pint(0), pint(n), pw(cell.t, ent.id as i64)];
@@ -1742,7 +1760,7 @@ impl Machine {
     pub fn pk_get0(&mut self, pk: &Packet, i_: usize) -> R<(W, usize)> {
         let x = pk[i_];
         let k = x.t & !1;
-        if k == INT || k == ATOM || k == VECT0 {
+        if k == INT || k == ATOM || k == FLT || k == VECT0 {
             return Ok((x.word()?, i_ + 1));
         }
         if x.t == COD || x.t == MOD || x.t == CODE_ID || x.t == MODULE_ID {
@@ -1985,7 +2003,7 @@ impl Machine {
             self.ran("variable to external cell");
             return self.bind(db, da);
         }
-        self.send_unify(da.v, db)
+        self.send_unify(da.v, db, da.t & 1 != 0)
     }
 }
 
@@ -2180,7 +2198,7 @@ impl Machine {
         let v = self.deref(x);
         if self.is_ex(v) {
             self.ran("merger input to external cell");
-            return self.send_unify(v.v, strm);
+            return self.send_unify(v.v, strm, v.t & 1 != 0);
         }
         if Machine::unbound(v) && self.get(v.v).k() == EUNDF && v.v != strm.v {
             // an exported variable with no goal waiting is a variable:
@@ -2211,7 +2229,7 @@ impl Machine {
             return self.merger_tail_other_base(cell);
         }
         self.ran("merger tail an external cell");
-        self.send_unify(tref.v, w(REF | tref.t & 1, c))?;
+        self.send_unify(tref.v, w(REF | tref.t & 1, c), tref.t & 1 != 0)?;
         Ok(None)
     }
 
