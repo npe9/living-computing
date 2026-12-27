@@ -43,9 +43,11 @@ class printer has
 % dots are read (coordinator uncover/3), so it is the whole window.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 PDF p8 "take the window's
 % hardcopy"); selector and body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :window_hardcopy(Class, W) :- P = W!pane, P \== 0, :window_hardcopy(Class, W, 0, 0, P!w, P!h);
 % LABEL: RECONSTRUCTED-FROM-MANUAL (as /2; the part USAGE cbcdss
 % util_scr.esp:200 `:hardcopy(W,X,Y,W,H)`)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :window_hardcopy(Class, W, X, Y, Wd, Ht) :- P = W!pane, P \== 0, P!surface == 0,
         value(P!x + X, X1), value(P!y + Y, Y1),
         :uncover(#coordinator, P, Lifted),

@@ -736,10 +736,10 @@ psi/standin/named_yank_buffer_subsystem.esp	15	named_yank_buffer_subsystem:class
 psi/standin/ndatagram.esp	24	ndatagram:class get_dgm_port/3	OURS	block	-
 psi/standin/net_print.esp	28	net_print:class set_node/3	OURS	block	-
 psi/standin/net_print.esp	31	net_print:class is_up/2	INTERPOLATED	block	-
-psi/standin/net_print.esp	36	net_print:class print/4	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/net_print.esp	41	net_print:class start/1	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/net_print.esp	61	net_print_send:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/net_print.esp	85	net_print_receive:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/net_print.esp	37	net_print:class print/4	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/net_print.esp	43	net_print:class start/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/net_print_receive.esp	13	net_print_receive:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/net_print_send.esp	12	net_print_send:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/network_listener_buffer.esp	32	network_listener_buffer:class create/4	INTERPOLATED	block	-
 psi/standin/network_listener_buffer.esp	53	network_listener_buffer:data_buffer/2	INFERENCE	block	-
 psi/standin/network_listener_buffer.esp	65	network_listener_buffer:set_send_data_size/2	INFERENCE	block	-
@@ -892,17 +892,17 @@ psi/standin/printer.esp	32	printer:class get/2	INTERPOLATED	block	-
 psi/standin/printer.esp	34	printer:class get/3	INTERPOLATED	block	-
 psi/standin/printer.esp	37	printer:class create/2	INTERPOLATED	block	-
 psi/standin/printer.esp	39	printer:class job_name/2	INTERPOLATED	block	-
-psi/standin/printer.esp	46	printer:class window_hardcopy/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/printer.esp	49	printer:class window_hardcopy/6	RECONSTRUCTED-FROM-MANUAL	block	-
-psi/standin/printer.esp	67	printer:put_line/2	INTERPOLATED	block	-
-psi/standin/printer.esp	69	printer:putl/2	INTERPOLATED	block	-
-psi/standin/printer.esp	71	printer:put_string/2	INTERPOLATED	block	-
-psi/standin/printer.esp	73	printer:new_line/1	INTERPOLATED	block	-
-psi/standin/printer.esp	75	printer:new_page/1	INTERPOLATED	block	-
-psi/standin/printer.esp	77	printer:set_font/2	INTERPOLATED	block	-
-psi/standin/printer.esp	79	printer:set_left_margin/2	INTERPOLATED	block	-
-psi/standin/printer.esp	81	printer:set_line_pitch/2	INTERPOLATED	block	-
-psi/standin/printer.esp	84	printer:release/1	INTERPOLATED	block	-
+psi/standin/printer.esp	47	printer:class window_hardcopy/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/printer.esp	51	printer:class window_hardcopy/6	RECONSTRUCTED-FROM-MANUAL	block	-
+psi/standin/printer.esp	69	printer:put_line/2	INTERPOLATED	block	-
+psi/standin/printer.esp	71	printer:putl/2	INTERPOLATED	block	-
+psi/standin/printer.esp	73	printer:put_string/2	INTERPOLATED	block	-
+psi/standin/printer.esp	75	printer:new_line/1	INTERPOLATED	block	-
+psi/standin/printer.esp	77	printer:new_page/1	INTERPOLATED	block	-
+psi/standin/printer.esp	79	printer:set_font/2	INTERPOLATED	block	-
+psi/standin/printer.esp	81	printer:set_left_margin/2	INTERPOLATED	block	-
+psi/standin/printer.esp	83	printer:set_line_pitch/2	INTERPOLATED	block	-
+psi/standin/printer.esp	86	printer:release/1	INTERPOLATED	block	-
 psi/standin/process.esp	63	process:class create/2	PRINTED	block	yes
 psi/standin/process.esp	70	process:class create_core/3	PRINTED	block	yes
 psi/standin/process.esp	91	process:class create_core/4	INTERPOLATED	block	-

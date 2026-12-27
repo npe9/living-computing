@@ -100,7 +100,7 @@
   },
   {
    "name": "blocks_drop_the_rest",
-   "file": "psi/standin/net_print.esp",
+   "file": "psi/standin/net_print_send.esp",
    "old": ":put(C, {data, B}), blocks(S, I + L, N, C);",
    "new": ":put(C, {data, B}), blocks(S, N, N, C);",
    "expect": [

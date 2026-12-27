@@ -12,7 +12,7 @@ Two parts, built the same day by two sessions:
 | piece | file |
 |---|---|
 | what programs print to | `standin/printer.esp`, `standin/laser_printer.esp` |
-| remote print | `standin/net_print.esp` (the send and the receive process) |
+| remote print | `standin/net_print.esp`, `net_print_send.esp`, `net_print_receive.esp` (the two processes) |
 | the dots of a page, the net print files | `psi/printing.py`, each model in `LABELS` |
 | test (8), injections (11) | `psi/test_printing.py`, `tools/injections/printing.json` |
 

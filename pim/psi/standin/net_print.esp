@@ -33,11 +33,13 @@ attribute nodes := [], sending := no;
 % :print(#net_print, Node, Name, Text) -- the net print file and its entry
 % made, the send process started.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2); selector and body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :print(Class, N, Name, S) :- :net_spooled(Class, N, Name, S), :start(Class);
 
 % :start(#net_print) -- the send process, when none runs and a job waits
 % LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2 the send process);
 % selector and body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :start(Class) :- Class!sending == no, :next_job(Class, _, _, _, _), !, Class!sending := yes,
         :new(#net_print_send, P), :create(#process, Q), :activate(Q, P);
 :start(_);
@@ -51,41 +53,4 @@ without([M | R], N, [M | S]) :- without(R, N, S);
 to_slot([], []) :- !;
 to_slot(L, F) :- freeze(L, F);
 
-end.
-
-% the net print send process: job after job, each over a circuit of its own
-class net_print_send has
-nature as_program;
-instance
-% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2); body OURS
-:goal(_) :- sent, #net_print!sending := no;
-local
-sent :- :next_job(#net_print, K, N, Name, S), !, circuit(N, C, R),
-        :put(C, {open, Name}), lines(S, C), :put(C, close), :get(R, _),
-        :net_done(#net_print, K), sent;
-sent;
-% the logical circuit: a stream there and a stream back, the receive
-% process at its other end
-circuit(N, C, R) :- :create(#stream, C), :create(#stream, R), :new(#net_print_receive, P),
-        P!node := N, P!circuit := C, P!reply := R, :create(#process, Q), :activate(Q, P);
-lines(S, C) :- string(S, N, _), blocks(S, 0, N, C);
-% in blocks of 256 codes (OURS)
-blocks(_, I, N, _) :- I >= N, !;
-blocks(S, I, N, C) :- length(N - I, L), substring(S, I, L, B), :put(C, {data, B}), blocks(S, I + L, N, C);
-length(L, 256) :- L > 256, !;
-length(L, L);
-end.
-
-% the net print receive process, on the other PSI
-class net_print_receive has
-nature as_program;
-instance
-attribute node := "", circuit := 0, reply := 0;
-% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2); body OURS
-:goal(P) :- C = P!circuit, :get(C, {open, Name}), :new_buffer(#editor_text_buffer, Name, B), received(C, B),
-        :contents(B, S), :net_received(#net_print, P!node, Name, S), :put(P!reply, received);
-local
-received(C, B) :- :get(C, X), received(X, C, B);
-received({data, S}, C, B) :- !, :insert_string(B, S), received(C, B);
-received(close, _, _);
 end.
