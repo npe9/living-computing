@@ -2,11 +2,45 @@
 """examds (IFS No.67, "DILEX2", ICOT 1992) on PIMOS and SIMPOS together
 (psi/examds.py, psi/readme/examds.md).
 
-INJECTIONS_HERE
+The tapes, examds_tapes/: packet.json and simulator.json, `examds.py live SNAP
+--session NAME --record`; learn.json, `examds.py learn SNAP --record` and
+`learn-pes`.  Opt-in: EXAMDS_SNAP=SNAP the learning live (16 s), EXAMDS_FULL=1
+both sessions replayed whole (use pypy3).
+
+Injections, OBSERVED 2026-12-27 in a private copy, each alone, the failed
+tests of all classes but Replay (which needs minutes) unless said:
+  nul_end        esplex: NUL after `end.` not layout -> test_nul_after_end, test_esp_compiled
+  quoted_cut     esplex: `! not read as the cut -> test_quoted_cut, test_esp_compiled
+  symbol_run     esplex: `-:` before `)` split -> test_colon_operator_atoms
+  quoted_goal    espc: goals not unquoted -> test_quoted_goal, test_quoted_cut,
+                 test_when_with_a_body, test_esp_compiled
+  when_body      espc: the `when` goal dropped -> test_when_with_a_body
+  opaque         espc: an unmodelled argument refused -> test_esp_compiled
+  opaque_seen    espc: a body may read one -> test_opaque_argument_looked_into
+  class_id       kl0: the name without its package -> test_class_id
+  exponent       esp_reader: no E exponent -> test_exponent_float
+  ntoint         kl0: an integer fails -> test_integer_to_integer
+  list_kept      list_index: only the list frozen, not the mark
+                 (the bug met) -> test_list_kept_by_an_index
+  hash_empty     hash_index empty/1 always true -> test_hash_index
+  five_fields    as_menu: four fields answered -> test_menu_items
+  column         as_menu: no empty columns before -> test_menu_items
+  item_attr      as_menu: item_type not changed -> test_menu_items
+  dashes         as_graphics: no gap -> test_dotted_line
+  leaves         as_graphics: the left edge not seen -> test_line_leaving_the_pane
+  lift_once      coordinator: never uncovered -> test_switches
+  hide_active    basic_window: hidden not noted -> test_switches
+  region         region() downwards only -> test_against_a_plain_fill, test_switches
+  sheet_order    standard_choice_window: added after -> test_items_added
+  sheet_title    its title not kept -> test_items_added
+  kl1_name       examds: diag_control not renamed -> test_kl1_served
+  mdl_banner     examds: the data served with its banner -> test_live (EXAMDS_SNAP)
+  slot_names     examds: the two attributes not renamed -> test_esp_compiled
 """
 import hashlib
 import json
 import os
+import re
 import sys
 import unittest
 
@@ -271,6 +305,12 @@ class Halves(unittest.TestCase):
     def test_esp_compiled(self):
         ts, rep = E.compile_esp()
         self.assertEqual((len(ts), rep['failed'], rep['dropped'], rep['refused']), (272, {}, [], []))
+        # no attribute shares a name with a private slot of basic_window.esp
+        # (examds.SLOT_NAMES)
+        slots = {n for t in ts for s in t.class_slots + t.instance_slots
+                 for n in re.findall(r'^<attribute (\S+)', repr(s))}
+        self.assertFalse(slots & {'buffer', 'number'})
+        self.assertTrue({'examds_buffer', 'examds_number'} <= slots)
 
     def test_labels(self):
         class M:
