@@ -3835,7 +3835,10 @@ end.''', 'simpos')
         # refused, nothing else: nise_scsi_fep goal/1, exit/1 and invoke/1
         # (mpsicsp##nise_scsi) refused -> failure (goal/1 and invoke/1 were
         # success on the branch, without gap G1's cut)
-        self.assertEqual((len(rows), out), (1777, {'success': 617, 'failure': 292, 'refused': 537, 'exception': 330,
+        # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
+        # cloud/integrate-3; every changed row listed): the three rows of
+        # the printer system's above, success -> failure
+        self.assertEqual((len(rows), out), (1777, {'success': 614, 'failure': 295, 'refused': 537, 'exception': 330,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         # 29 since LIA-net (2026-12-27): remote_pimfep_invoker's
@@ -4107,7 +4110,10 @@ end.''', 'simpos')
         # six initiate/1, goal/1, invoke/1 rows of pimos_file and
         # pimos_directory have a pathname now and stop at the file system
         # get_class_object/3 (2026-12-27): test_fep_census's three rows, the same way
-        self.assertEqual((len(rows), out), (1777, {'success': 687, 'failure': 366, 'refused': 381,
+        # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
+        # cloud/integrate-3; every changed row listed): test_fep_census's
+        # three rows
+        self.assertEqual((len(rows), out), (1777, {'success': 684, 'failure': 369, 'refused': 381,
                                                    'exception': 342, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;

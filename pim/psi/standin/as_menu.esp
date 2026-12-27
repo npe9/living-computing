@@ -531,7 +531,20 @@ found_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !
 found_in([_ | Is], Id, I) :- found_in(Is, Id, I);
 
 same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);
-same_id(K, Id) :- K == Id;
+% (F6-46: KWIC's keyword list has ids that hold frozen lists, and `==` reads
+% no frozen list; OURS: the same when the terms frozen in them are)
+same_id(K, Id) :- atom(K), !, K == Id;
+same_id(K, Id) :- thawed(K, A), thawed(Id, B), A == B;
+% X with every frozen term in it melted (a frozen term keeps those it holds)
+thawed(X, X) :- unbound(X), !;
+thawed(X, Y) :- frozen(X, _), !, melt(X, M), thawed(M, Y);
+thawed([H | T], [H1 | T1]) :- !, thawed(H, H1), thawed(T, T1);
+thawed(X, Y) :- stack_vector(X, N), !, new_stack_vector(Y, N), thawed_elements(0, N, X, Y);
+thawed(X, Y) :- heap_vector(X, N), !, new_stack_vector(Y, N), thawed_elements(0, N, X, Y);
+thawed(X, X);
+thawed_elements(N, N, _, _) :- !;
+thawed_elements(I, N, X, Y) :- vector_element(X, I, E), thawed(E, E1), vector_element(Y, I, E1),
+        thawed_elements(I + 1, N, X, Y);
 
 % change_item/3's attribute list (cbcdss, OURS)
 known_attributes([]) :- !;

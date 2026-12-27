@@ -425,7 +425,7 @@
   {
    "name": "locked_missing",
    "file": "psi/standin/with_lock.esp",
-   "old": ":locked(_, Process) :- :self(#process, Process);",
+   "old": ":locked(Object, Process) :- 0 < Object!lock_count, :self(#process, Process);",
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"

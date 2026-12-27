@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (254 files with methods) | 2047 | 104 | 191 | 3 | 99 | 860 | 396 | 0 | 4 | 0 | 390 | 0 | block 2015, group 31, header 1 |
+| ESP stand-ins (254 files with methods) | 2048 | 104 | 191 | 3 | 99 | 861 | 396 | 0 | 4 | 0 | 390 | 0 | block 2016, group 31, header 1 |
 | Python models | 314 | 5 | 1 | 3 | 37 | 123 | 51 | 0 | 0 | 0 | 94 | 0 | LABELS 246, docstring 47, module 21 |
 
 75 of the 329 stand-in files define no method of their own (natures and slots only).
@@ -767,7 +767,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-stream | stream: 4 of 7 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 3, INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/stream.esp` |
 | SI-stream_set | stream_set: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/stream_set.esp` |
 | SI-string | string: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/string.esp` |
-| SI-string_buffer | string_buffer: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/string_buffer.esp` |
+| SI-string_buffer | string_buffer: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/string_buffer.esp` |
 | SI-symbolizer | symbolizer: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4, INFERENCE 1, READ 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/symbolizer.esp` |
 | SI-system_tracer | system_tracer: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/system_tracer.esp` |
 | SI-talk | talk: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/talk.esp` |

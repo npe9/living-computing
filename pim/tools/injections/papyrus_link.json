@@ -18,8 +18,8 @@
   {
    "name": "facts_heap_vectors",
    "file": "psi/kl0.py",
-   "old": "        t = copy_fresh(e[1], {}, False)\n        if arity == 0:",
-   "new": "        t = copy_fresh(e[1], {}, True)\n        if arity == 0:",
+   "old": "        t, body = copy_fresh(e[1], {}, False), None\n",
+   "new": "        t, body = copy_fresh(e[1], {}, True), None\n",
    "expect": [
     "test_facts_are_stack_vectors",
     "test_primes"

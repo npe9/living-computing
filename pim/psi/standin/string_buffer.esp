@@ -14,5 +14,9 @@ instance
 % INTERPOLATED (HELD usage, kappa2 TGTSMT.ESP 198 get_data(Buffer,
 % Buffer_area,_): the string and, by INFERENCE, its length; body OURS)
 :get_data(B, S, N) :- :get_data(B, S), string(S, N, _);
+% INTERPOLATED (HELD usage beside the floppy and tape taps, kappa2 BCKCMN.ESP
+% 632, ds_bep.esp 2166-2171: the string itself, read into in place; body
+% OURS, psi/floppy.py's until cloud/integrate-3)
+:data_buffer(B, B!data);
 
 end.

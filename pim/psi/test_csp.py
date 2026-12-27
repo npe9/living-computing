@@ -554,7 +554,10 @@ class Census(unittest.TestCase):
         # cloud/integrate-3, 2026-12-27): 990 rows now stop on the store of an
         # unbound variable, each the census's own argument: success -859,
         # refused -126, failure -5; every other row ends as it did
-        self.assertEqual(dict(out), {'success': 3342, 'failure': 1478, 'refused': 5802, 'step limit': 32,
+        # with_lock locked/2 fails on an object not locked (KWIC's held lock/3,
+        # cloud/integrate-3; every changed row listed): 2 rows, success ->
+        # failure, nothing else
+        self.assertEqual(dict(out), {'success': 3340, 'failure': 1480, 'refused': 5802, 'step limit': 32,
                                      'exception': 1026})
 
     def test_categories(self):

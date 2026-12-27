@@ -1836,6 +1836,7 @@ psi/standin/string.esp	32	string:class append/3	INTERPOLATED	block	-
 psi/standin/string.esp	44	string:class copy/3	INTERPOLATED	block	-
 psi/standin/string_buffer.esp	10	string_buffer:class create/4	INTERPOLATED	block	-
 psi/standin/string_buffer.esp	16	string_buffer:get_data/3	INTERPOLATED	block	-
+psi/standin/string_buffer.esp	20	string_buffer:data_buffer/2	INTERPOLATED	block	-
 psi/standin/symbolizer.esp	38	symbolizer:class string_to_list/3	INTERPOLATED	block	yes
 psi/standin/symbolizer.esp	49	symbolizer:class list_to_string/3	INTERPOLATED	block	-
 psi/standin/symbolizer.esp	75	symbolizer:class get_number/3	READ	block	-
@@ -2026,7 +2027,7 @@ psi/standin/with_lock.esp	49	with_lock:unlock/1	INTERPOLATED	block	-
 psi/standin/with_lock.esp	63	with_lock:lock_with_hook/1	INTERPOLATED	block	-
 psi/standin/with_lock.esp	65	with_lock:unlock_with_hook/1	INTERPOLATED	block	-
 psi/standin/with_lock.esp	68	with_lock:locked/1	INTERPOLATED	block	-
-psi/standin/with_lock.esp	79	with_lock:locked/2	INFERENCE	block	-
+psi/standin/with_lock.esp	83	with_lock:locked/2	INFERENCE	block	-
 psi/standin/with_margin.esp	25	with_margin:set_margin_flag/2	INFERENCE	block	-
 psi/standin/with_no_execute_choice_item.esp	23	with_no_execute_choice_item:typed/2 (before)	INTERPOLATED	block	-
 psi/standin/with_pmacs_window.esp	32	with_pmacs_window:class create_with_input/4	INFERENCE	block	-
