@@ -146,7 +146,7 @@ class MultiPim:
     (the launcher): PIMOS runs on a thread of its own while SIMPOS goes on;
     run() starts it and waits WAIT_S for packets, pending() says whether
     there are any.  LABEL: OURS, both; the machines ran apart."""
-    WAIT_S = 0.05
+    WAIT_S = 0.004              # a quick answer is taken in the same exchange
 
     def __init__(self, link, n=4, live=False, heap=None):
         import shutil
@@ -258,7 +258,7 @@ class MultiPim:
                 while self.queue and self.gos:
                     self.late[0] = True
                     self.put(self.queue.pop(0))
-                self.lock.wait(0.005)
+                self.lock.wait(0.001)
         if self.error is not None:
             e, self.error = self.error, None
             raise e

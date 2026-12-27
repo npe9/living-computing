@@ -13,6 +13,10 @@ between them psi/fep_bridge.py's.  README.md "PIMOS and SIMPOS together".
         answers read from the screen.  --live: as `live` runs, PIMOS beside
         SIMPOS and not in turn with it
 
+    python3 ref/psinative/both.py busy [--n N] [--count REDUCTIONS]
+        a goal of some seconds asked of the Listener, and Pmacs typed in
+        while PIMOS works on it; checks the keys are taken meanwhile
+
 --link FILE: LINK.pkl (default ~/pim-checkpoints/LINK.pkl), read only when
 the slim machine is not there (M5_CACHE, default ~/pim-checkpoints/slim.pkl).
 --heap CELLS: PIMOS's heap a PE (default 24M cells)."""
@@ -43,9 +47,9 @@ class PimosSpoke(Exception):
     """PIMOS has packets for the PSI while SIMPOS waits for the user"""
 
 
-def sessions(link, n, heap, live, patient=False):
+def sessions(link, n, heap, live, patient=lambda s: False):
     """kl1dev's session with PIMOS on the N-PE System.  PATIENT: a script's
-    user, who types only when PIMOS is quiet"""
+    user, who types only when PIMOS is quiet (a function of the session: whether to wait now)"""
     import kl1dev
     import pimos
     made = []
@@ -63,7 +67,7 @@ def sessions(link, n, heap, live, patient=False):
             pim = self.pim
 
             def nb():
-                while patient and pim.busy and not pim.pending():
+                while patient(self) and pim.busy and not pim.pending():
                     time.sleep(0.002)
                 if pim.pending():
                     return SPOKE
@@ -96,7 +100,7 @@ def drive(argv):
     png = take(argv, '--png')
     live = '--live' in argv
     t0 = time.time()
-    made = sessions(link, n, heap, live, patient=True)
+    made = sessions(link, n, heap, live, patient=lambda s: True)
     import kl1dev as D
     evs, marks = D.events()
     sess, stop, frames = D.run(pimos=link, evs=evs, marks=marks)
@@ -134,6 +138,72 @@ def drive(argv):
     return 1 if bad else 0
 
 
+# a goal that keeps PIMOS busy for some seconds, the key presses in Pmacs
+# meanwhile (OURS)
+BUSY = ''':- module sample1.
+:- public go/2.
+go(0,R) :- true | R=done.
+go(N,R) :- N>0 | N1:=N-1, go(N1,R).
+'''
+BUSY_KEYS = 'typed while PIMOS runs'
+
+
+def busy(argv):
+    n = take(argv, '--n', 4, int)
+    count = take(argv, '--count', 60000000, int)
+    link = take(argv, '--link', os.path.join(CK, 'LINK.pkl'))
+    heap = take(argv, '--heap', None, int)
+    import kl1dev as D
+    D.primer_text = lambda: BUSY.rstrip()
+    stages = D.script(dev=False)
+    stages[-1] = ('busy_goal', [('text', 'sample1:go(%d,R).' % count), 'key enter', 'quiet'])
+    keys = []
+    for ch in BUSY_KEYS:
+        keys += [('text', ch), 'quiet']
+    stages += [('busy_select', ['click l %d %d' % D.PMACS_AT, 'quiet']), ('busy_keys', keys)]
+    evs, marks, t, pos = [], [], 0, None
+    for name, lines in stages:
+        ev, t, pos = D.compile_lines(lines, t, pos)
+        evs += ev
+        marks.append((len(evs), name))
+    import fep_bridge as FB
+    goal = FB.key_script('sample1:go(%d,R).' % count)
+    seen = dict(at=None, t=None, during=[])
+
+    def patient(sess):
+        # wait for PIMOS each time until the goal is given, then type on
+        now, k = time.time(), len(sess.batches)
+        if seen['at'] is None and k and sess.batches[-1][-len(goal):] == goal:
+            seen['at'] = k
+        elif seen['at'] is not None and k > seen['at']:
+            seen['at'] = k
+            seen['during'].append((sess.pim.busy, now - seen['t']))
+        seen['t'] = now
+        # and at the end, for the goal's answer
+        return seen['at'] is None or len(seen['during']) > len(BUSY_KEYS)
+    made = sessions(link, n, heap, True, patient)
+    sess, stop, _frames = D.run(pimos=link, evs=evs, marks=marks)
+    pim = made[0]
+    rows = D.window_text(sess.m, sess.dev.frame, 'KL1 Listener') or []
+    text = '\n'.join(D.window_text(sess.m, sess.dev.frame, D_PMACS(D, sess)) or [])
+    during = sorted(dt for was, dt in seen['during'] if was)
+    answered = any('R=done' in r.replace(' ', '') for r in rows)
+    print('stop: %s' % stop)
+    print('\n'.join('  |' + r for r in rows if r.strip()))
+    print('a goal of %d reductions on PIMOS (%d PE threads, %.1f s in PIMOS in all); meanwhile %d keys typed in '
+          'Pmacs, each taken in %.1f ms (median), %.1f ms (max)' % (
+              count, n, pim.wall, len(during), 1000 * during[len(during) // 2] if during else 0,
+              1000 * during[-1] if during else 0))
+    ok = answered and BUSY_KEYS in text and len(during) >= len(BUSY_KEYS) - 2 and during[-1] < 0.5
+    print('both busy: %s' % ('PASS' if ok else 'FAIL (answered %s, text %s, keys %d)' % (
+        answered, BUSY_KEYS in text, len(during))))
+    return 0 if ok else 1
+
+
+def D_PMACS(D, sess):
+    return next((t for t, _p in D.windows(sess.m) if t.startswith('pmacs')), 'pmacs_1')
+
+
 def live(argv):
     n = take(argv, '--n', 4, int)
     link = take(argv, '--link', os.path.join(CK, 'LINK.pkl'))
@@ -153,7 +223,8 @@ def live(argv):
 
 
 def main(argv):
-    if argv[:1] not in (['live'], ['drive']):
+    run = {'live': live, 'drive': drive, 'busy': busy}.get(argv[0] if argv else None)
+    if run is None:
         print(__doc__)
         return 2
     os.environ.setdefault('PSI_ENGINE', 'native')
@@ -161,7 +232,7 @@ def main(argv):
     for d in ('psi', 'tools', os.path.join('ref', 'pimm'), os.path.join('ref', 'native')):
         sys.path.insert(0, os.path.join(PIM, d))
     sys.path.insert(0, HERE)
-    return (live if argv[0] == 'live' else drive)(argv[1:])
+    return run(argv[1:])
 
 
 if __name__ == '__main__':
