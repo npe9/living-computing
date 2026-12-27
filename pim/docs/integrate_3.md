@@ -1,4 +1,4 @@
-# `cloud/integrate-3`: eleven cloud branches on integrate-2 and master (2026-12-27)
+# `cloud/integrate-3`: ten cloud branches on integrate-2 and master (2026-12-27)
 
 Base: `cloud/integrate-2` (`0948c0fa`) merged with master (`f76b6c7e`, which
 brought nothing in `pim/`).
@@ -25,3 +25,63 @@ move from 20:33Z to the merge and were 1 h 13 min to 3 h 58 min old at 21:18Z.
 Not merged, since their names are not of the kinds asked for and they moved
 during the round: `cloud/held-oracles` (it holds apps-leftovers) and
 `cloud/net-n1-n3`.
+
+## Conflicts, and how each was settled
+
+The generated documents (`gaps.md`, `run_everything_plan.md`,
+`standin_audit.tsv`, `apps_plan.md`, `esp_census.md`, the STATE files) were
+written again by their tools. README and status lines keep both sides.
+
+| Merge | Where | Settled |
+|---|---|---|
+| a7a0-review | the numbers F6-38..F6-41, taken since by the eighteenth milestone | its four decisions are **F6-45..F6-48** here (one commit before the merge does that alone) |
+| | `kl0.py` | both sides: the eighteenth's code and the stricter words |
+| | pins of the censuses, the boot, `kl0_check`, `kl0_count` | measured again on this tree (below) |
+| papyrus-pterm | `kl0.py` dynclause, `apps_simpos.py` assert | an asserted fact or rule is copied as a stack vector (PAPYRUS); a rule runs by the interpreter (integrate-2) |
+| | `library_utility.esp` | both sides' local predicates |
+| leftover-psi-tools | documents and pins only | |
+| leftover-pim-side | `demo.py` | the other FEPs' lines, and the login by `--password` alone |
+| missing-interp-gc | `test_tutorial_me.py` | the collection asked for is looked for among forced ones; nothing is asked for with no heap model |
+| apps-leftovers | KWIC's search, made on both sides | integrate-2's `espc.py` (macro vectors, `or_string_elements/5`) and shared stand-ins; the branch's own coordinator, lock, `parent/2`, `login_user/2`, `assign/2` and `find/3` in the driver are gone. Its results window, save and search route stay beside the print route |
+| | `basic_window.esp`, `as_menu.esp` and six more stand-ins | one definition of what both had, and the branch's new parts (`key_source`, `a_pmacs_window`) |
+| | EUODHILOS | both routes, `print` and `p107` |
+| lit-review, f5-rs-split, tutorial, leftover-lit-fetch | at most one line of `run_tests.sh` | |
+
+## What broke only once merged, and was mended here
+
+- **The stricter words met newer code.** `list_index.esp` melted a list inside
+  the vector it had frozen, and read a list its caller had frozen; FORMULA
+  stored a stack vector and melted it; ASTRON melted what was not frozen;
+  `as_menu.esp` compared ids holding frozen lists.
+- **`ref/psinative` follows `kl0.py`** in F6-45..F6-47 (its README).
+- **`with_lock` `locked/2` was wrong on integrate-2.** It answered 0 for an
+  object nobody has locked. ICOT's `functions.esp` `lock/3` has a second clause
+  for that case, so it must fail. With both clauses open KWIC's search gave
+  every match twice; the print route's 53 pages do not change.
+- **The KL0 tracer** passed `enter_pred/1` an argument that is gone (gap G1).
+  It cannot trace on `ref/psinative`: attaching fails there, and the window
+  says so.
+- **`string_buffer`** was made twice (tapes, floppies): one stand-in now.
+- PROTON failed on `ref/psinative` on integrate-2 already (its class catalogued
+  twice ran the old code); the tutorial branch's fix mends it.
+
+## Pins moved
+
+| Pin | From | To | Why |
+|---|---|---|---|
+| `test_csp` outcomes: success / failure / refused / exception | 4201 / 1483 / 5928 / 36 | 3340 / 1480 / 5802 / 1026 | F6-47: 990 rows stop at the store of the census's own unbound argument; `locked/2`: 2 rows success -> failure |
+| `test_csp` categories run / artefact / files; supplied | 5720 / 5683 / 132; 2177, 2144 | 5846 / 5563 / 126; 2171, 2138 | F6-47, the same rows |
+| `test_espc` FEP census: success / failure / refused / exception | 911 / 290 / 558 / 17 | 614 / 295 / 537 / 330 | F6-47: 313 rows; `get_class_object/3` fails on a class not loaded: 3 rows; `locked/2`: 3 rows |
+| the same with recipes | 993 / 364 / 402 / 17 | 684 / 369 / 381 / 342 | F6-47: 325 rows; the same 3 and 3 |
+| their slot-constant counts | 325, 122 | 310, 107 | F6-47: 15 rows each |
+| `test_kl0` census: success / refused / exception | 332 / 164 / 18 | 250 / 162 / 102 | F6-47: 89 rows |
+| `test_csp_impl` steps: init, boot, `impl` pins | 49,560; 16,613,358; 14,714,816 | +10; +42; +12 | `pmacs_request` freezes, `post_queue` marks (the branch's own differences) |
+| `test_csp_ipl`, `test_csp_pmp` steps | 1,843,863; 7,894 | +12; +2 | the same |
+| `kl0_check` cells, with a form | 28,929, 14,525 | 28,462, 14,324 | the 89 rows run fewer cells |
+| `kl0_count` held census | 433 of 522 alike, 192 stores refused | 522 of 522, 0 | F6-47 |
+| `kl0_count` boot | 75,738 instructions | 76,513 | +588 the queue's third element; +187 PAPYRUS's window sweeps in the coordinator |
+| `test_simpos_disk` stand-ins | 310 | 324 | 13 (tapes, tracer) and CIL's `scrolling_on_off_menu` |
+| `test_system_tracer` box numbers, one address | (7), @8b | (8), @8c | `post_queue` given/3; `process.esp` grew on integrate-1 |
+| six screens: three of the tracer, three of PAPYRUS | | | the same; PAPYRUS's pane shows the text round the point, as integrate-2's Pmacs windows do |
+
+Each census was dumped row by row before and after every merge that moved it.
