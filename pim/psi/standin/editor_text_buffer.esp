@@ -297,6 +297,14 @@ attribute read_only := off;
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :see_position(B, From, String) :- string(String, N, _), From + N =< B!length,
         text(B, T), drop(T, From, Rest), fill(Rest, String, 0, N);
+% :see(B, N, ^String) -- KWIC in ESP (IFS No.47, 2026-12-27): the keyword
+% editor's text, HELD USAGE kwic-esp src/inEditor1.esp:311-319
+% get_string_from_input_window/2: the point moved to the input position,
+% `:see( Buffer , StringArea_End - StringArea_Bigin , String )`, then
+% `:move_to( Buffer , StringArea_End )`: the N codes after the point.
+% INTERPOLATED (selector and arguments USAGE kwic-esp; body OURS)
+% LABEL: INFERENCE (USAGE; the point left where it is, OURS)
+:see(B, N, String) :- :see_position(B, B!point, N, String);
 
 % :delete(B, From, To) -- INTERPOLATED from after attention/1 @2f2
 % ($or$6/3, USAGE): the codes From .. To-1 removed; the point is kept

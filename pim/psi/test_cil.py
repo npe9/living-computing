@@ -18,6 +18,10 @@ man/workspace.tex §2.5):
            the manual's goal `A = {a/1},  B= A!a.` (workspace.tex
            §ゴールの実行): `A => {a/1}`, `B => 1`, 成功 (the manual's
            English `yes`);
+  trace    install, the editor (the manual's a(X) program typed and
+           compiled), the tracer (its module on, the expand box on), the
+           workspace: the goal a(X), `c` at every leash point (2026-12-27;
+           tracer.tex §トレース・コントロール・モデル, the printed trace);
   tools    install, the coordinator again, the tracer started, 「終了」,
            「はい」 and ended, the inspector started, 「終了」, 「はい」 and
            ended (2026-12-18), then the editor started, a line typed,
@@ -96,6 +100,23 @@ test_tracer_and_editor_opened, test_tracer_ended.  Six more:
   table: appended/3's second clause, left as an alternative, fails at once
   on retry, so the tracer's fall-back passes it; the cut is kept as
   hygiene (no answer changes), the load-bearing fix is show_once
+
+Injections, OBSERVED 2026-12-27 (the whole table, 45, all caught; the 35
+above with the same sets; every set is in the JSON's `expect`).  Ten new,
+on Trace:
+  trace_capsule_not_defined, buffer_without_name_fails: nothing compiled,
+                                                test_answer, test_compiled_in_the_editor,
+                                                test_one_key_a_leash_point, test_printed_trace
+  prompt_in_inferior_form_unread (pmacs_window) those and test_gate_menu_closed
+  trace_module_not_on                           test_one_key_a_leash_point, test_printed_trace
+  trace_expand_left_off                         test_printed_trace
+  on_off_menu_read_twice (cil.py as_menu_input) test_gate_menu_closed
+  see_buffer_missing, suspended_reader_woken, on_off_item_not_turned
+                                                test_answer, test_one_key_a_leash_point,
+                                                test_printed_trace
+  nameless_class_refused                        test_answer, test_printed_trace
+And putf_window_pool_unused (pmacs_window putf/3, the same day):
+                                                test_printed_trace, test_putf_window_operators
 """
 import json
 import os
@@ -396,6 +417,29 @@ end.''')
         b = K.Vec([K.Atom('b'), K.NIL, K.Str('V'), K.Atom('val'), K.NIL])
         self.assertEqual(K.deref(call('get', [b, K.Var(), K.Str('V')])[0][1]), K.Atom('val'))
 
+    def test_putf_window_operators(self):
+        # a Pmacs window's putf/3 writes a term (`\\q`) with the window's own
+        # operators, as putt/2 does (2026-12-27; CIL's `?`, a postfix one);
+        # with none, as before
+        import cil
+        import fep_bridge as FB
+        import kl0 as K
+        m, A = FB.PsiSide().m, K.Atom
+        m.reset()
+        w = K.call_class_method(m, 'simpos##pmacs_window', 'create', [K.NIL, K.Var()])[0][1]
+
+        def send(obj, name, *args):
+            m.reset()
+            self.assertTrue(any(True for _ in m.solve_send(obj, name, list(args) + [obj])), name)
+        t = K.Vec([A('integer'), K.Vec([A('?'), A('x')])])
+        send(w, 'putf', K.Str('\\q\n'), K.Cons(t, K.NIL))
+        pool = K.Var()
+        m.reset()
+        next(iter(m.solve_send(w, 'get_parsing_operator', [pool, w])))
+        send(K.deref(pool), 'add_operator', A('?'), A('xf'), 180)
+        send(w, 'putf', K.Str('\\q\n'), K.Cons(t, K.NIL))
+        self.assertEqual(cil.pmacs_text(m, w), "integer('?'(x))\ninteger(x?)\n")
+
     def test_hash_set_and_character(self):
         import cil
         import espc
@@ -543,6 +587,73 @@ class Tools(unittest.TestCase):
         t = self.rep.get('tools', {})
         self.assertEqual(t.get('inspector_frame_window'), [{'active': 0, 'killed': 1}])
         self.assertEqual(t.get('inspector_message_window'), [{'active': 0, 'killed': 1}])
+
+
+@unittest.skipUnless(have_archive(), 'the CIL archive is not here')
+class Trace(unittest.TestCase):
+    """the `trace` route (2026-12-27): the manual's trace of a(X)
+    (tracer.tex §トレース・コントロール・モデル, PRINTED): its program typed
+    in the editor and compiled by the held SPEC compiler, its module traced
+    with the expand box's gates on, the goal in the workspace, `c` at every
+    leash point"""
+
+    # the manual's listing: level, gate, goal (its variable X is A here,
+    # the window's own naming; `X?` with CIL's own postfix operator, which
+    # the tracer gives its goal window: putf's \\q, 2026-12-27)
+    PRINTED = [('1', 'HCALL', 'a(A)'), ('1', 'HEXIT', 'a(A)'), ('1', 'BCALL', 'integer(A?)'),
+               ('1', 'ECALL', 'bind_hook(A,integer(A))'), ('1', 'DGEN', 'integer(A),A'),
+               ('1', 'EEXIT', 'bind_hook(A,integer(A))'), ('1', 'BEXIT', 'integer(A?)'),
+               ('1', 'BCALL', 'one(A)'), ('2', 'HCALL', 'one(1)'), ('3', 'DCALL', 'integer(1)'),
+               ('3', 'DEXIT', 'integer(1)'), ('2', 'HEXIT', 'one(1)'), ('1', 'BEXIT', 'one(1)')]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.stop, cls.rep = session('trace')
+
+    def lines(self):
+        import re
+        ws = self.rep.get('tools', {}).get('tracer_goal_window', [])
+        self.assertEqual(len(ws), 1, self.stop)
+        return re.findall(r'(\d+) (\w+) *\((\w+) +(test/a) +\d+\)> +(.*?) *(\? child)? *\n',
+                          ws[0]['text'] + '\n')
+
+    def test_stages(self):
+        self.assertEqual(self.rep.get('stages', [])[-6:],
+                         ['use', 'use_a', 'goal', 'hcall', 'steps', 'answer'])
+
+    def test_printed_trace(self):
+        # every line of the manual's listing, in its order.  The held
+        # tracer shows two more pairs, the expansion `true` of a head with
+        # nothing to expand (E1, E5), which the listing leaves out
+        got = [(lv, g, goal) for lv, g, _box, _m, goal, _c in self.lines()]
+        self.assertEqual([x for x in got if x[2] != 'true'], self.PRINTED)
+        self.assertEqual([x for x in got if x[2] == 'true'],
+                         [('1', 'ECALL', 'true'), ('1', 'EEXIT', 'true'),
+                          ('2', 'ECALL', 'true'), ('2', 'EEXIT', 'true')])
+
+    def test_one_key_a_leash_point(self):
+        # one `c` a leash point (unhook_reader): every gate but DGEN stops
+        # and is answered `child`
+        self.assertEqual([g for _l, g, _b, _m, _t, child in self.lines() if not child], ['DGEN'])
+
+    def test_gate_menu_closed(self):
+        # the gate menu's 「終了」, the second click it is given, reaches
+        # as_on_off_menu's read/2 as exit(on), and the menu goes (「ゲート・
+        # メニューが消えます」, tracer.tex)
+        t = self.rep.get('tools', {})
+        self.assertEqual(t.get('tracer_gate_menu'), [{'active': 0, 'killed': 0}])
+
+    def test_answer(self):
+        # `X => 1`, 成功 (the manual's yes), the prompt again
+        self.assertTrue(self.rep.get('workspace', '').endswith('CIL> a(X).\n\nX => 1\n成功\n\nCIL> '),
+                        self.rep.get('workspace'))
+        self.assertTrue((self.stop or '').startswith('would suspend: no process is ready'), self.stop)
+
+    def test_compiled_in_the_editor(self):
+        # the SPEC compiler, from the editor's コンパイル, made test##a
+        self.assertIn('test##a', self.rep.get('catalogue', {}))
+        self.assertEqual(self.rep['catalogue']['test##a'], {'failed': False, 'loaded': True, 'refused': 0,
+                                                            'causes': []})
 
 
 if __name__ == '__main__':

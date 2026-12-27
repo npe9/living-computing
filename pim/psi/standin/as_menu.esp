@@ -232,6 +232,18 @@ attribute menu_top := 0;
 % user_if/pb/attr_menu.esp:423.  Before, the vectors as given (OURS).
 :retrieve_all_items(W, Items) :- melt(W!items, Items1), with_status(Items1, W, Items);
 
+% :retrieve_all_strings(W, ^Strings) -- EUODHILOS (IFS No.28, 2026-12-26).
+% INTERPOLATED (selector USAGE euod DEF/def.esp:2394-2398
+% get_item_position/4: the strings, less the "** new **" items, sorted
+% with the new name to find its place in the rule and logic name menus,
+% ruled2.esp:277, def.esp:560; body OURS): each item's string (its first
+% field), in the items' order, every column in turn.
+% cbcdss (IFS No.69, 2026-12-27) contex.esp:68-75 reads the one string of a
+% one-item menu back as a term.
+% LABEL: INFERENCE (USAGE euod, cbcdss; the order OURS)
+:retrieve_all_strings(W, Strings) :- melt(W!items, Items), columns(Items, Cs),
+        item_strings(Cs, Strings);
+
 % INTERPOLATED (selector and arguments USAGE `(M, Id, ^Vector)`, window.md
 % §2.9, cal-esp astree.esp:216; MENDELS extern.esp:131, :344
 % `not(:retrieve_item(E_i_w,String,_))`, garnet_ed.esp:349, graph_sel.esp
@@ -304,15 +316,6 @@ attribute menu_top := 0;
         melt(W!items, Items), columns(Items, [C]), place(C, Id, 0, N),
         W!menu_top := N, :redraw(W);
 
-% `:retrieve_all_strings(M, ^Strings)` cbcdss contex.esp:68-75: the items'
-% strings in the menu's order (INFERENCE: it reads the one string of a
-% one-item menu back as a term; EUODHILOS, IFS No.28,
-% DEF/def.esp:2394-2398 get_item_position/4 sorts them with a new name to
-% find its place; body OURS).
-% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
-:retrieve_all_strings(W, Strings) :- melt(W!items, Items), columns(Items, Cs),
-        strings_of(Cs, Strings);
-
 local
 % an item, or a column of items, of the ids Ids left out
 without_ids([], _, []) :- !;
@@ -321,9 +324,6 @@ without_ids([I | Is], Ids, Js) :- one_labelled(I, Ids), !, without_ids(Is, Ids, 
 without_ids([I | Is], Ids, [I | Js]) :- without_ids(Is, Ids, Js);
 one_labelled(I, [Id | _]) :- labelled(I, Id), !;
 one_labelled(I, [_ | Ids]) :- one_labelled(I, Ids);
-strings_of([], []) :- !;
-strings_of([[] | Cs], Ss) :- !, strings_of(Cs, Ss);
-strings_of([[I | Is] | Cs], [S | Ss]) :- vector_element(I, 0, S), strings_of([Is | Cs], Ss);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -524,6 +524,9 @@ find_in([I | _], Id, I) :- vector_element(I, 2, K), bound(K), K == Id, !;
 find_in([_ | Is], Id, I) :- find_in(Is, Id, I);
 
 % retrieve_item/3's search: a string id by its characters (see there)
+item_strings([], []) :- !;
+item_strings([[] | Cs], Ss) :- !, item_strings(Cs, Ss);
+item_strings([[I | Is] | Cs], [S | Ss]) :- vector_element(I, 0, S), item_strings([Is | Cs], Ss);
 found([C | _], Id, I) :- found_in(C, Id, I), !;
 found([_ | Cs], Id, I) :- found(Cs, Id, I);
 

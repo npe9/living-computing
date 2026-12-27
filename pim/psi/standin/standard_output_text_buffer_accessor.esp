@@ -11,19 +11,22 @@
 % INFERENCE from the name and that use: an output stream (window.md §2.4's
 % putt/2, putf/2) over an editor text buffer, writing at the buffer's
 % point.  OURS: the term's text is pmacs_window putt/2's (term_text/4,
-% psi/apps_simpos.py, with no window: the system operators); putf/2 takes
-% a format with no directive only (anything else is refused loudly).
+% psi/apps_simpos.py, with no window: the system operators); putf's
+% directives are standard_io_buffer's (2026-12-27; refused before).
 
 class standard_output_text_buffer_accessor has
 
 % :create(#standard_output_text_buffer_accessor, Buffer, ^A) --
 % INTERPOLATED (selector and arguments USAGE EDIT.esp:26); body OURS.
 % LABEL: INFERENCE (the body OURS)
-% A string is a new buffer's name (2026-12-27, USAGE kwic-esp src/
-% searchMan.esp:202 `:create(#standard_output_text_buffer_accessor,
-% BufferName,Buffer)`, outDev.esp:381; the same class given a buffer, :199)
-% LABEL: INFERENCE (USAGE; the body OURS)
-:create(Class, Name, A) :- string(Name, _, _), !, :create(#editor_text_buffer, B, Name, 0), :create(Class, B, A);
+% KWIC in ESP (IFS No.47, 2026-12-27) gives a name instead, HELD USAGE
+% kwic-esp searchMan.esp:201-207 create_buffer/2: the buffer of that name
+% found with get_buffer_instance/3 or, when there is none, `:create(
+% #standard_output_text_buffer_accessor, BufferName, Buffer)`: INFERENCE, a
+% new buffer of that name (its search log, kwicSlog).
+:create(Class, Name, A) :- string(Name, _, _), !,
+        :create(#editor_text_buffer, B, Name, _),
+        :create(Class, B, A);
 :create(Class, Buffer, A) :- :new(Class, A), A!buffer := Buffer;
 
 instance
@@ -83,12 +86,13 @@ attribute operators := 0, parsing_operators := 0;
 % LABEL: INFERENCE (the body OURS)
 :putf(A, F) :- plain(F), !, :insert_string(A!buffer, F), :redisplay(A!buffer);
 :putf(A, F) :- :putf(A, F, []);
-% :putf(A, Format, Args) -- 2026-12-27, USAGE kwic-esp src/searchMan.esp:
-% 161-206: the text standard_io_buffer putf/3 makes, as pmacs_window.esp's
-% LABEL: INFERENCE (USAGE; the body OURS)
-% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
-:putf(A, F, Args) :- :create(#standard_io_buffer, B), :putf(B, F, Args), :text_string(B, S),
-        :insert_string(A!buffer, S), :redisplay(A!buffer);
+% :putf(A, Format, Args) -- KWIC in ESP (2026-12-27; searchMan.esp:173-194,
+% the search log).  INTERPOLATED (selector and arguments window.md 2.4; body
+% OURS): the text standard_io_buffer's putf/3 makes of them, inserted.
+% LABEL: INFERENCE (USAGE; body OURS)
+:putf(A, F, Args) :-
+        :create(#standard_io_buffer, B), :putf(B, F, Args), :text_string(B, T),
+        :insert_string(A!buffer, T), :redisplay(A!buffer);
 % INTERPOLATED (selector USAGE kwic-esp outDev.esp:382; nothing here quotes,
 % body OURS)
 :unquote_atom(_);

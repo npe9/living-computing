@@ -5622,10 +5622,11 @@ class Machine:
         # pimm.MEkbn's 100,864 words have bit 31 set) and area_address/3
         # @5c-5d `Area << 28` (area 10, the code area's); the loaded
         # words are checked against the file (psi/test_csp_impl.py).
-        # Bits shifted past bit 31 are lost, and a negative word is its 32
-        # bits (2026-12-27).  INFERENCE from held use: KWIC searchMan.esp:
-        # 226-239 counts a word's bits, `and(E,16#"80000000",0)` then
-        # shift_left(E,1,E2), until E is 0.
+        # Bits shifted past bit 31 are lost, and a word with bit 31 set is
+        # an operand as any (2026-12-27; refused before): INFERENCE from
+        # held use, kwic-esp searchMan.esp:232-240 countBSelement_loop2/3,
+        # which counts a word's bits by `and(E, 16#"80000000", 0)` and
+        # `shift_left(E, 1, E2)` until E is 0
         self.x[c] = r - (1 << 32) if r >= 1 << 31 else r
         self.nxt(code, off)
 

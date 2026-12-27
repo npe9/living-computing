@@ -15,11 +15,27 @@
 % basic_window.esp options/2).  The top label is that title (INFERENCE:
 % the top label is the window's one label of TM-125 Figure 5).  The bottom
 % label is kept and answered but NOT DRAWN (OURS gap: no source shows
-% where or in which font SIMPOS draws it).
+% where or in which font SIMPOS draws it; owner 2026-12-27: a later window
+% milestone draws it).
 % LABEL: INFERENCE (selectors PRINTED-INTERFACE TM-125 p15 and USAGE kwic;
 % bodies OURS)
 
 class with_two_labels has
+
+% KWIC in ESP (2026-12-27): the creation options top_title(T),
+% top_label_font(F) and bottom_label_font(F), HELD USAGE kwic-esp
+% windows.esp:544 (the window that asks a keyword's name, whose label is
+% its question), kwMan.esp:269, expMan.esp:193.
+% INTERPOLATED (option names USAGE; body OURS); LABEL: INFERENCE (each the
+% method's of its name)
+after:create(_, Options, W) :- labels(Options, W);
+
+local
+labels([{top_title, T} | Os], W) :- !, W!title := T, labels(Os, W);
+labels([{top_label_font, F} | Os], W) :- !, W!label_font := F, labels(Os, W);
+labels([{bottom_label_font, F} | Os], W) :- !, W!bottom_label_font := F, labels(Os, W);
+labels([_ | Os], W) :- !, labels(Os, W);
+labels(_, _);
 
 instance
 
@@ -43,7 +59,10 @@ attribute bottom_title := 0, bottom_label_font := 0, bottom_label_flag := on;
 :get_bottom_title(W, T) :- T = W!bottom_title;
 % INTERPOLATED (selector USAGE euod PROOF/proof1.esp; body OURS)
 :set_top_label_font(W, F) :- :set_label_font(W, F);
-% INTERPOLATED (selector USAGE; kept only, OURS)
+% INTERPOLATED (selector USAGE kwic-esp windows.esp:740; TM-125 p15
+% set_label_font/2 for the one label; body OURS): the bottom label's font,
+% kept as the label is, not drawn.
+% LABEL: INFERENCE (see the head)
 :set_bottom_label_font(W, F) :- W!bottom_label_font := F;
 % INTERPOLATED (selector USAGE; kept only, OURS)
 :set_bottom_label_flag(W, F) :- W!bottom_label_flag := F;

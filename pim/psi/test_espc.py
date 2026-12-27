@@ -2793,6 +2793,9 @@ class Standins(unittest.TestCase):
         # KWIC's keyword editor and COGITO's World Knowledge Editor
         # (2026-12-26): nature lists, with_two_labels's four title methods
         'simpos##as_lasting_resource', 'simpos##with_two_labels', 'simpos##as_turning_menu',
+        'simpos##scrolling_on_off_menu',                                    # CIL's tracer (2026-12-27)
+        'simpos##with_cwi', 'simpos##with_mouse_scroll',
+        'simpos##standard_multi_select_menu',                               # KWIC's results window (2026-12-27)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

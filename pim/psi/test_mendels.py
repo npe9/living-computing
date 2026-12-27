@@ -286,7 +286,7 @@ test_sys_refused gained the input and font checks that catch them):
 | get_superior answers 0 | test_sys_click, test_sys_shown |
 | the text buffer not drawn in the form (no set_pane) | test_replay, test_sys_shown |
 | getl on an inferior not refused (reads the interpreter) | test_sys_refused |
-| read_with_prompt on an inferior not refused | test_sys_refused |
+| read_with_prompt on an inferior not refused | test_sys_refused (no longer plantable: stood in since CIL's trace, 2026-12-27) |
 | set_input_buffer on an inferior not refused | test_sys_refused (no longer plantable: stood in since kl1graph K1, 2026-12-02) |
 | mendels.py: the phase/2 watch off | test_replay |
 | mendels.py: the watch fires on any failure inside phase/2 (a clause tried) | test_replay |
@@ -2234,10 +2234,10 @@ end.
     def test_sys_refused(self):
         # a plain pmacs_window inside a superior: its own input, its font
         # handed on; what a Pmacs window inside a superior does not stand in is
-        # refused loudly, not done as a top window would do it: getl/2 and
-        # read_with_prompt/3 (keys from its own interpreter, while its
-        # input goes to the superior); and a top pmacs_window's
-        # get_inside_size/3.  (set_input_buffer/2 was refused here too until
+        # refused loudly, not done as a top window would do it: a top
+        # pmacs_window's get_inside_size/3.  (getl/2 until 2026-11-28 and
+        # read_with_prompt/3 until 2026-12-27, CIL's editor: both read the
+        # form's own buffer now, below.  set_input_buffer/2 was refused here too until
         # kl1graph K1, 2026-12-02, which stands it in: screen.esp:667-669.)
         import fep_bridge as FB
         m = FB.PsiSide().m
@@ -2263,8 +2263,7 @@ end.
                                          [opts(('superior', b), ('size', 200, 80)), K.Var()])
         m.reset()
         ((_o, top),) = K.call_class_method(m, 'simpos##pmacs_window', 'create', [K.NIL, K.Var()])
-        for obj, name, args in ((w, 'read_with_prompt', [K.NIL, K.Var()]),
-                                (top, 'get_inside_size', [K.Var(), K.Var()])):
+        for obj, name, args in ((top, 'get_inside_size', [K.Var(), K.Var()]),):
             m.reset()
             with self.assertRaises(K.Refusal) as e:
                 any(True for _ in m.solve_send(obj, name, args + [obj]))
@@ -2287,6 +2286,18 @@ end.
             break
         else:
             self.fail('getl/2 failed')
+        # read_with_prompt/3 the same (2026-12-27): `a`, `b`, rubout, `c`, cr
+        for code in [97, 98, 8, 99, 13]:
+            m.reset()
+            entry = K.Vec([w, code, code, A('nil'), A('nil')])
+            self.assertEqual(len(list(m.solve_send(fb, 'put', [entry, fb]))), 1)
+        m.reset()
+        answer = K.Var()
+        for _ in m.solve_send(w, 'read_with_prompt', [K.Cons(K.Str('File:'), K.NIL), answer, w]):
+            self.assertEqual(K.deref(answer).codes(), [97, 99])
+            break
+        else:
+            self.fail('read_with_prompt/3 failed')
         # a pmacs_window that is not a with_superior_input_buffer keeps its
         # input (its form's goes to the form's own buffer); a font set is
         # handed to the form

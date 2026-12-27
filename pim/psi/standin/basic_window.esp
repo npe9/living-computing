@@ -108,7 +108,6 @@ class basic_window has
 % other runs, whose windows are pinned in test_11 cells (the font sweep's
 % to take everywhere).
 attribute font_13_cells := off;
-attribute keep_margins := off;     % OURS scope switch: options/2 margin/4
 % (TXTSTRCT, 2026-12-27, OURS) how many times a window was drawn whole:
 % see redraw_rows/2
 attribute drawings_whole := 0;
@@ -123,6 +122,18 @@ attribute drawings_whole := 0;
 % where it wants dots (CALC/calc.esp:415).  psi/euod.py install sets it;
 % off for the other runs, whose windows are pinned in dots.
 attribute font_cell_units := off;
+% EUODHILOS (IFS No.28, 2026-12-26), OURS scope switch: `on` when the
+% right button on a window that binds nothing to it (right_click/3 below)
+% is that window's input, the code 'mouse#r' with the dot, as the left
+% button's 'mouse#l' (TM-125 p18 2), the mouse codes).  EUODHILOS's rule
+% editor and sheet of thought bind mouse#r to their from-click
+% (RULED/ruled1.esp:987, PROOF/proof1.esp:1120); psi/euod.py install sets
+% it.  Since cbcdss (IFS No.69, 2026-12-27) every window that is no menu
+% gets the code; the switch now only makes the click take the keys too, as
+% the left button's does (keys_owned/1): off for the other runs;
+% psi/fuzclust.py (GRAPE, 2026-12-26) sets it too.
+attribute right_button := off;
+attribute keep_margins := off;     % OURS scope switch: options/2 margin/4
 % GRAPE (fuzclust, 2026-12-12), OURS scope switch: `on` when a menu made
 % with no size grows to its items as add_item/3 and add_items/3 add them
 % (regrow_menu/1 below).  syncer.grape:68-77 makes its state window a
@@ -134,11 +145,6 @@ attribute menu_regrow := off;
 % examds (IFS No.67, 2026-12-27), OURS scope switch: hide/1 keeps the window
 % activated (hide/1 below).  Off for the other runs; psi/examds.py sets it.
 attribute hide_keeps_active := off;
-% GRAPE (2026-12-26), OURS: right_click/3 gives the window the keys too.
-% EUODHILOS (IFS No.28, 2026-12-26): its rule editor and sheet of thought
-% bind mouse#r to their from-click (RULED/ruled1.esp:987, PROOF/proof1.esp:
-% 1120); psi/euod.py install sets it
-attribute right_button := off;
 
 instance
 
@@ -193,6 +199,9 @@ attribute key_owner := 0, key_sticky := 0;
 % choice window whose text field is typed into (inferior_choice_form.esp;
 % 0: none); a click anywhere in the window ends it
 attribute key_editor := 0;
+% KWIC in ESP (2026-12-27), OURS: on the top window, the clicked inferior
+% window (no menu) that shares its buffer (typed/2; 0: none)
+attribute key_source := 0;
 % sme (IFS No.32, 2026-12-27): slots a program sets on a window of its own
 % that inherits this class, b_tree.esp:1238-1241 initiation/2 `Class!width :=
 % W, Class!height := H` (and x, y, above) with the size it was made with
@@ -237,6 +246,15 @@ attribute canvas := 0;
 % drawn as a pane on the coordinator's stack and selected, an inferior
 % drawn in its superior's inside when the superior is shown.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the drawing OURS)
+% KWIC in ESP (IFS No.47, 2026-12-27): a program's class with a pmacs
+% window's nature beside window mixins (kwic-esp windows.esp:722-735
+% pmcSTDwindow: with_pmacs_window, ..., inferior_window) has the pmacs
+% window's activate/1 as its first primary and this as a further one
+% (TM-388 3.4), which a later failure runs: the window was opened again,
+% with no size.  SIMPOS's with_pmacs_window is a mixin, the stand-in's a
+% whole window (OURS), so this one does nothing for it; deactivate/1,
+% get_size/3 and set_position/3 the same.
+:activate(W) :- a_pmacs_window(W), !, fail;
 :activate(W) :- W!killed == 0, W!active := 1, shown(W);
 % :activate(W, mouse) -- kl1graph (2026-12-03).  INTERPOLATED (selector
 % USAGE kl1graph queue.esp:576 `:activate(NW,mouse)` on its name window,
@@ -291,6 +309,7 @@ attribute was_up := no;
 % OURS): deactivate, off the screen schedule, kept (activate draws it
 % again).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the body OURS)
+:deactivate(W) :- a_pmacs_window(W), !, fail;
 :deactivate(W) :- W!hidden := 0, W!was_up := yes, taken_off(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
@@ -352,6 +371,7 @@ attribute was_up := no;
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-115 p50, p64
 % get_size/3, window.md §2.1; body OURS): the outer size.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64; the body OURS)
+:get_size(W, _, _) :- a_pmacs_window(W), !, fail;
 :get_size(W, Wd, Ht) :- Wd = W!w, Ht = W!h;
 
 % :get_maximum_size(W, ^Wd, ^Ht) -- cbcdss (IFS No.69, 2026-12-27): b_tree.esp
@@ -404,6 +424,7 @@ attribute was_up := no;
 % USAGE; examds pwin.esp, diag_demo.esp:317): placed with its top-left at the
 % mouse, no click waited for (OURS, as standard_io_window.esp get_position/3
 % fixes a manipulator position), moved in so that a top window is whole.
+:set_position(W, _, _) :- a_pmacs_window(W), !, fail;
 :set_position(W, manipulator, P) :- bound(P), P == manipulator, !, :mouse_position(#coordinator, X, Y),
         at_mouse(W, X, Y, X1, Y1), moved(W, X1, Y1, W!w, W!h);
 % cbcdss (2026-12-27: cir_bac.esp:62 `:set_position(IOW,manipulator,_)`):
@@ -760,6 +781,13 @@ attribute label_dots := 0;
 :typed(W, Code) :- waiting_inferior(W, O), !,
         W!key_owner := O, W!key_sticky := O,
         delivered(O, Code, Code, nil, nil);
+% KWIC in ESP (IFS No.47, 2026-12-27, the same rule, OURS): the window last
+% clicked is an inferior (no menu) that shares this window's buffer: the
+% key comes as that window's input, not this one's.  HELD
+% USAGE kwic-esp inEditor1.esp:207-211 edit_loop/5 takes a key only when
+% `Source == InW` (the pmacs window), read from the frame's buffer.
+:typed(W, Code) :- K = W!key_source, K \== 0, K!killed == 0, !,
+        delivered(K, Code, Code, nil, nil);
 :typed(W, Code) :- delivered(W, Code, Code, nil, nil);
 % INTERPOLATED (selector and body OURS): left_click, the left button on a
 % selected top window: to the window under it, deepest first (see the
@@ -1274,10 +1302,13 @@ under(W, _, _, W);
 
 % PAPYRUS (2026-12-10): the clicked window's buffer owner kept by its top
 % window for the keys (typed/2 above); 0 when it is the top window itself
+a_pmacs_window(W) :- :slot(W, input_from);
 right_keys(W) :- #basic_window!right_button == on, !, keys_owned(W);
 right_keys(_);
-keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0, T!key_editor := 0;
-keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0, T!key_editor := 0;
+keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0, T!key_editor := 0, T!key_source := 0;
+keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0, T!key_editor := 0, sharing_form(W, K), T!key_source := K;
+sharing_form(W, W) :- W!menu \== yes, W!input_to == superior, !;
+sharing_form(_, 0);
 
 % a process waits on the window's input buffer (stream.esp get/2 hooks the
 % reader in the stream's waiting_queue)

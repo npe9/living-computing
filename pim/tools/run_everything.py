@@ -555,8 +555,10 @@ def build():
                   'figures are blank); a search to its 837 cases, and kwod.tex\'s プリンタ出力 of them, 53 pages through the '
                   'printer\'s spooler (2026-12-27, psi/readme/spooler.md; RUNS-NO-ORACLE); '
                   'the keyword editor (2.2.2, 2026-12-26) opens with the manual\'s '
-                  'placement click and ends with 編集を終了する; RUNS-NO-ORACLE')
-            nxt = ('the keyword editor\'s 検索を行う and キーワードを保存する (kwike.tex), then the other '
+                  'placement click, saves a keyword (キーワードを保存する) and searches with it (検索を行う, 2026-12-27): '
+                  '132 matches in 20 sentences, 131 counted from the held text and one idiom compound; '
+                  'the results window shows them centred and reversed, scrolls and ends (kwod.tex; RUNS-MATCHES)')
+            nxt = ('the results window\'s other commands (kwod.tex), then the other '
                    'top-menu items (psi/readme/kwic_esp.md)')
         if name == 'cil':
             # 2026-12-15, follow-ups 2026-12-16 (psi/readme/cil.md, psi/test_cil.py)
@@ -571,9 +573,9 @@ def build():
                   'answered A => {a/1}, B => 1, 成功 (RUNS-MATCHES workspace.tex §2.5; the manual\'s '
                   'English `yes`); the tracer, the inspector, the graphic inspector and the editor open '
                   'from the coordinator, and the tracer, the inspector and the editor end on 「終了」 '
-                  '「はい」 (the tracer\'s and inspector\'s windows killed)')
-            nxt = ('the tools past their first window: tracing a goal, inspecting a variable, the '
-                   'editor\'s compile, the browser (psi/readme/cil.md Open)')
+                  '「はい」 (the tracer\'s and inspector\'s windows killed); the manual\'s a(X) typed and compiled in the '
+                  'editor and traced (2026-12-27): every line of tracer.tex\'s printed trace, in order')
+            nxt = ('inspecting a variable, the browser (psi/readme/cil.md Open)')
         if name == 'sum':
             # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
             cls = 'PARTIAL'
@@ -606,7 +608,7 @@ def build():
                    'psi/readme/gog_esp.md)')
         if name == 'euod':
             # 2026-12-10; the documented session's end 2026-12-26 (psi/readme/euod.md, psi/test_euod.py)
-            cls = 'PARTIAL'
+            cls = 'DONE'
             st = ('compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to '
                   'f822; no manual held: from "EUODHILOS" (OURS item) the RECONSTRUCTED top level (LOGIC '
                   'menu, 1989 slides p106/p109), ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
@@ -615,10 +617,11 @@ def build():
                   'formula1, formula2 ... success. (p105); INFERENCE_RULE, ** new **: the rule >E '
                   '(A, A>B / B, p105) written and saved; SHEET_OF_THOUGHT, ** new **: [A] and [A>B] '
                   'assumed, both from-clicked, RETURN, >E chosen: B derived under them, (>E{1,2}) '
-                  '(RUNS-MATCHES p107\'s printed forward derivation); '
+                  '(RUNS-MATCHES p107\'s printed forward derivation); the route p107 (2026-12-27): the '
+                  'backward derivation (&I), the interpolated one (search_rule) and the two proof '
+                  'fragments joined and separated at B, each the tree p107 prints; '
                   '`print` and the file listing print through the spooler (2026-12-27, psi/readme/spooler.md)')
-            nxt = ('p107\'s backward derivation (&I), the interpolated one and joining proof fragments '
-                   '(psi/readme/euod.md)')
+            nxt = 'none (done bar met)'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
                         'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp', 'kappa2', 'euod') else 'RUNS-NO-ORACLE',

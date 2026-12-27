@@ -230,7 +230,7 @@ def install(models, K):
         `  1011msec` between empty lines (KNOWN-PLAINTEXT for \\n, \\2b and
         \\d)."""
         b = buf(m, 2)
-        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1]))
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1], b))
         return m.proceed()
 
     def getb3(m):
@@ -253,12 +253,14 @@ def install(models, K):
         vpnr_parser.esp cell_param/6 `:putf(Buff,Ltop)`, a string with no
         directive in it; as standard_output_file's putf/2)"""
         b = buf(m, 1)
-        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], K.NIL))
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], K.NIL, b))
         return m.proceed()
 
-    def formatted(m, who, f, t):
+    def formatted(m, who, f, t, b=None):
         """putf's text: the format F with its directives replaced by the
-        argument list T's elements (putf3's doc)"""
+        argument list T's elements (putf3's doc).  B, the buffer written to:
+        `\\q` writes with its operator pool, as putt/2 does (2026-12-27;
+        before, the pool was passed over)"""
         import simpos_files
         f = K.deref(f)
         if not isinstance(f, K.Str):
@@ -417,9 +419,15 @@ def install(models, K):
                 # set_io_window/4 "...\\i<件>\\n" with a count: radix 10
                 # (INFERENCE: window.md's `\\N.M.Ri`, its default)
                 a = arg(d)
-                if not isinstance(a, int) or isinstance(a, bool):
+                # a floating-point number, GOG's analysis (IFS No.52,
+                # 2026-12-27): DISPB3.ESP display_cvs/4 `\\s(\\s\\d)` of a
+                # candidate's kinkyuudo, 0.0 from CANDIDATE.ESP
+                # set_attribute/5 on: the number as putt/2 writes it,
+                # INFERENCE (kwic's put_number/6 hands any number to
+                # get_number_token/4)
+                if isinstance(a, bool) or not isinstance(a, (int, K.Flt)):
                     raise K.Refusal('simpos', 'putf/3: \\%s of %r' % (d, a))
-                s = str(int(a))
+                s = str(int(a)) if isinstance(a, int) else simpos_files.unparse(K, a, who='standard_io_buffer')
                 out.append(s if n is None else (s.ljust(n) if left else s.rjust(n)))
             elif d == 's' and n is None and k >= len(args):
                 # GOG (IFS No.52, 2026-12-10): a `\s` past the end of the
@@ -443,7 +451,13 @@ def install(models, K):
                     raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
                 out.append(simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'q' and n is None:
-                out.append(simpos_files.unparse(K, arg(d), who='standard_io_buffer'))
+                # CIL (2026-12-27): the tracer gives its goal window CIL's
+                # operators (es_trc.esp set_operator/3, operator_tool
+                # add_operator/3) and writes each goal by putf's \q (:651),
+                # which the manual shows as `integer(X?)` (tracer.tex)
+                a = arg(d)
+                out.append(window_written(m, b, a).text if has_pool(m, b)
+                           else simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'x' and n is None:
                 # an integer in radix 16 (2026-12-27; INFERENCE from C's):
                 # pimfep##remote_pimfep_executor @372, the bytes of an address
@@ -832,6 +846,10 @@ def install(models, K):
                                                   K.deref(K.deref(e.args[1]).args[1]).args[0])]
             out.append((op.name, typ.name, prio))
         return out
+
+    def has_pool(m, b):
+        return isinstance(b, K.Instance) and any(
+            isinstance(K.deref(m.get_slot(b, k)), K.Instance) for k in ('operators', 'unparsing_operators'))
 
     def window_written(m, w, t, names=None):
         """the text pmacs_window putt writes for T in W: the pool's
