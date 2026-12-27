@@ -356,7 +356,12 @@ class Census(unittest.TestCase):
         # position/4, draw_polygon/5 (refused: unbound arguments) inherited
         # by csp_eyecon, and as_output change_font/2 (success) by
         # csp_boot_redio_back_window; none gone, none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11234, 280))
+        # Co-HLEX (2026-12-27, row by row against its parent commit): 5 rows
+        # more, menu warp_mouse/3 inherited by three csp menus (success),
+        # essential_window set_margins/5 (success) and set_label_height/2
+        # (failure: an unbound height) by csp_boot_redio_back_window; none
+        # gone, none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11239, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -442,7 +447,7 @@ class Census(unittest.TestCase):
         # refused +3
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
-        self.assertEqual(dict(out), {'success': 3956, 'failure': 1399, 'refused': 5816, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 3960, 'failure': 1400, 'refused': 5816, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -536,7 +541,8 @@ class Census(unittest.TestCase):
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
         # PIMOS applications (test_totals' 9 new rows): run +6, artefact +2,
         # standin +1
-        self.assertEqual(dict(cats), {'run': 5388, 'artefact': 5568, 'standin': 54, 'machine': 8,
+        # Co-HLEX (test_totals' 5 new rows): run +5
+        self.assertEqual(dict(cats), {'run': 5393, 'artefact': 5568, 'standin': 54, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
