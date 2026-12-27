@@ -3824,7 +3824,12 @@ end.''', 'simpos')
         # 2026-12-27): 313 rows now stop on the store of an unbound variable,
         # each the census's own argument: success -294, refused -18, failure
         # -1; nothing else changed
-        self.assertEqual((len(rows), out), (1777, {'success': 617, 'failure': 289, 'refused': 540, 'exception': 330,
+        # library get_class_object/3 fails on a class not loaded (PAPYRUS,
+        # owner 2026-12-27; every changed row listed): the three rows it
+        # refused, nothing else: nise_scsi_fep goal/1, exit/1 and invoke/1
+        # (mpsicsp##nise_scsi) refused -> failure (goal/1 and invoke/1 were
+        # success on the branch, without gap G1's cut)
+        self.assertEqual((len(rows), out), (1777, {'success': 617, 'failure': 292, 'refused': 537, 'exception': 330,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         # 29 since LIA-net (2026-12-27): remote_pimfep_invoker's
@@ -4095,7 +4100,8 @@ end.''', 'simpos')
         # from an unset `inner': success -306, refused -18, failure -1.  The
         # six initiate/1, goal/1, invoke/1 rows of pimos_file and
         # pimos_directory have a pathname now and stop at the file system
-        self.assertEqual((len(rows), out), (1777, {'success': 687, 'failure': 363, 'refused': 384,
+        # get_class_object/3 (2026-12-27): test_fep_census's three rows, the same way
+        self.assertEqual((len(rows), out), (1777, {'success': 687, 'failure': 366, 'refused': 381,
                                                    'exception': 342, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -6815,9 +6821,14 @@ end.
         import simpos_tools
         with simpos_tools.class_not_loaded('pattern_editor'):
             m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626)])
-        self.assertEqual((stop.cause, stop.detail),
-                         ('simpos', 'library get_class_object/3: simpos##pattern_editor is not loaded'))
+            # get_class_object/3 fails on it (owner 2026-12-27; a refusal
+            # before): the menu closes, nothing starts, and the coordinator
+            # goes on (the menu opens again)
+            _m2, opened2, stop2 = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626),
+                                                         FB.mouse('rr', 700, 500)])
+        self.assertEqual((stop.cause, stop2.cause), ('would suspend', 'would suspend'))
         self.assertEqual(closed.rows, before.rows)
+        self.assertEqual(opened2.rows, opened.rows)
         # out of save memory: loud.  A full-screen area is 80 x 944 =
         # 75,520 words: more than the board's 65,536 (BADSAVE on a
         # board-sized device, winfb.BOARD_SAVE_WORDS), within the software

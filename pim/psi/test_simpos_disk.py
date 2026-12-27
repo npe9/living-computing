@@ -360,7 +360,7 @@ class TakeBack(unittest.TestCase):
         with Attached(root) as dsk:
             v = FakeViewer(groups)
             import simpos_tools
-            with simpos_tools.class_not_loaded('pattern_editor'):
+            with simpos_tools.class_refused('pattern_editor'):
                 self.assertEqual(L.sessions(v, [], []), 2)
             home = os.path.join(root, 'sys', 'user', 'pmpsi')
             self.assertEqual([os.path.relpath(p, home) for p in dsk.written], ['keep.txt.1', 'keep.txt.2'])

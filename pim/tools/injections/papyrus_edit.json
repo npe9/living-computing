@@ -1,0 +1,100 @@
+{
+ "about": "psi/readme/papyrus.md \"Save, press and Delete\" (2026-12-27): the regions that follow their text, Save's class; OBSERVED 2026-12-27; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_papyrus_edit.py"
+ ],
+ "injections": [
+  {
+   "name": "put_in_regions_stay",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": "B!point := P + N, in_regions(B!regions, P, N);",
+   "new": "B!point := P + N;",
+   "expect": [
+    "test_press",
+    "test_press_and_open_a_subgoal",
+    "test_press_and_open_the_whole_proof",
+    "test_regions_follow_the_text"
+   ]
+  },
+  {
+   "name": "put_in_at_the_start_is_outside",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": "after_in(X, P, _, X) :- X =< P, !;",
+   "new": "after_in(X, P, _, X) :- X < P, !;",
+   "expect": [
+    "test_press",
+    "test_press_and_open_a_subgoal",
+    "test_press_and_open_the_whole_proof",
+    "test_regions_follow_the_text"
+   ]
+  },
+  {
+   "name": "cut_out_regions_stay",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": "B!point := From, out_regions(B!regions, From, N);",
+   "new": "B!point := From;",
+   "expect": [
+    "test_press",
+    "test_press_and_open_a_subgoal",
+    "test_press_and_open_the_whole_proof",
+    "test_regions_follow_the_text"
+   ]
+  },
+  {
+   "name": "widened_regions_not_moved",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": "B!regions := Rs, melt(Rs, Regions), regions_by(Regions, NH);",
+   "new": "B!regions := Rs, melt(Rs, Regions), regions_by(Regions, 0);",
+   "expect": [
+    "test_press_and_open_a_subgoal",
+    "test_press_and_open_the_whole_proof",
+    "test_regions_follow_the_text"
+   ]
+  },
+  {
+   "name": "delete_from_the_text_start",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": ":delete(B, N, M) :- unbound(M), !, P = B!point,",
+   "new": ":delete(B, N, M) :- unbound(M), !, P = 0,",
+   "expect": [
+    "test_delete_after_the_point",
+    "test_press_and_open_a_subgoal"
+   ]
+  },
+  {
+   "name": "replaced_region_not_set",
+   "file": "psi/standin/buffer_region.esp",
+   "old": "value(S + N, E1), :set_position(R, S, E1);",
+   "new": "value(S + N, E1);",
+   "expect": [
+    "test_regions_follow_the_text"
+   ]
+  },
+  {
+   "name": "save_in_the_user_package",
+   "file": "psi/standin/library_utility.esp",
+   "old": ":set_package(P, UT!package),\n        handed(",
+   "new": "true,\n        handed(",
+   "expect": [
+    "test_delete",
+    "test_press",
+    "test_press_and_open_a_subgoal",
+    "test_press_and_open_the_whole_proof",
+    "test_save_is_what_icot_saved"
+   ]
+  },
+  {
+   "name": "asserted_name_not_the_catalogued",
+   "file": "psi/apps_simpos.py",
+   "old": "        if '##' not in c.name and cur and cur",
+   "new": "        if False and cur and cur",
+   "expect": [
+    "test_delete",
+    "test_press",
+    "test_press_and_open_a_subgoal",
+    "test_press_and_open_the_whole_proof",
+    "test_save_is_what_icot_saved"
+   ]
+  }
+ ]
+}

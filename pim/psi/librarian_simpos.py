@@ -493,8 +493,11 @@ def install(models, K):
         library.esp.1:84-104; the labels are the Librarian's Check screen,
         TM-181 p4, SCREENSHOT, librarian.md §5.5).  Body OURS: per class,
         [{"source   ", S}, {"template ", S}, {"  file   ", S},
-        {"object   ", S}]; source and file `none` (no source or template
-        file is kept apart from the library here), template `present` for
+        {"object   ", S}]; source `none`, file `none` (no template file is
+        kept apart from the library here) but `present` for a class the
+        session's installation saved (Machine.saved_classes: PAPYRUS's
+        INSTALL 6, "Save all classes using the librarian window", HELD,
+        2026-12-27), template `present` for
         a class catalogued in this session, object `present` for a class
         loaded (the screen prints a date there: the atom `present` is OURS)."""
         ids, t = [], K.deref(m.x[0])
@@ -515,6 +518,7 @@ def install(models, K):
             raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
                             'library_utility check/3: the class list %r' % (t,))
         none, present = K.Atom('none'), K.Atom('present')
+        saved = getattr(m, 'saved_classes', ())
 
         def label(text):
             s_ = K.Str('')
@@ -524,7 +528,7 @@ def install(models, K):
         out = K.NIL
         for cid in reversed(ids):
             rows = [('source   ', none), ('template ', present if cid in state(m) else none),
-                    ('  file   ', none), ('object   ', present if cid in m.lib.templates else none)]
+                    ('  file   ', present if cid in saved else none), ('object   ', present if cid in m.lib.templates else none)]
             info = K.NIL
             for text, st in reversed(rows):
                 info = K.Cons(K.Vec([label(text), st]), info)

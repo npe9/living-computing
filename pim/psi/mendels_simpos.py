@@ -528,6 +528,11 @@ def install(models, K):
     def getl(m):
         b = recv(m, 1)
         rest = unread(m, b)
+        if not rest:
+            # nothing unread: it fails.  HELD-SOURCE papyrus prover_menu.esp
+            # and manipulator.esp getl_all/2, which read a standard_io_buffer
+            # line by line until getl/2 fails (2026-12-27; before, "" for ever)
+            return m.fail()
         line, _nl, after = rest.partition('\n')
         m.set_slot(b, 'position', len(text(m, b)) - len(after))
         v = K.Str('')

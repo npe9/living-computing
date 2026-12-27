@@ -409,7 +409,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/kwic_esp.md`](readme/kwic_esp.md) | 339 | KWIC in ESP (IFS No.47), the eleventh: espc over kwic-esp-002; the top menu and its exit; INSTALL (4) dtc and (5) dbm in the shell to their ends (OURS built-ins behind one flag); the keyword sheet, its command window and its end; the keyword editor shows no window (FINDING) (2026-12-12) |
 | [`readme/simpos_disk.md`](readme/simpos_disk.md) | 150 | SIMPOS as a development environment (2026-12-14): the 13 running apps' and the stand-ins' sources in the tree, the host disk (`~/simpos-disk`, versions kept, the replay rule), the edit-recompile loop for CHAL and a stand-in |
 | [`readme/disk_volume.md`](readme/disk_volume.md) | 83 | The SIMPOS disk volume image, Kappa-II's raw disk units in a file, floppy files: what is held, what is OURS, commands, tests (2026-12-27) |
-| [`readme/papyrus.md`](readme/papyrus.md) | 544 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), then pmi c6 on an integer in nj_prover big/2, now pmi ce at nj_prover @15c (F6-6, 2026-12-11); the held asserted clauses read (F6-16/17): a=>(a=>b)=>b proved and pressed (2026-12-12); manual 3.9 driven to its last step: Extract "end." through the RECONSTRUCTED filter classes, execute "fail!" (no P_TERM execution system) (2026-12-14) |
+| [`readme/papyrus.md`](readme/papyrus.md) | 544 | PAPYRUS (IFS No.23), the ninth: ICOT's own .pak files; manual 3.9 steps 1-2, the definition window, Load, structure mode, the Prover call; stopped at pmi 31 in nj_prover (2026-12-10), then pmi c6 on an integer in nj_prover big/2, now pmi ce at nj_prover @15c (F6-6, 2026-12-11); the held asserted clauses read (F6-16/17): a=>(a=>b)=>b proved and pressed (2026-12-12); manual 3.9 driven to its last step: Extract "end." through the RECONSTRUCTED filter classes, execute "fail!" without PIMOS (2026-12-14); with the P_TERM execution system on PIMOS (`papyrus_link.py`, 2026-12-27) manual 3.9 to its end, and the held proof primes run: 2357, OK |
 | [`readme/sam.md`](readme/sam.md) | 119 | SAM (IFS No.27), the computer algebra system, lost; RECONSTRUCTED in ESP from ICOT's algorithm reports (`sam_esp/`, `sam.py`): from the system menu, the printed results of TM-698 and TR-463 matched (2026-12-27) |
 | [`readme/font_editor.md`](readme/font_editor.md) | 227 | The PSI font editor (REC-S19), rebuilt from TM-112 and TM-115 (2026-12-14): on the system menu; TM-112 ch. 3's first trip headless, screens vs PDF p25; a glyph saved and read back equal through SIMPOS's font loader; owner decisions 1-8 |
 | [`readme/proton.md`](readme/proton.md) | 97 | PROTON (RCN-proton), ICOT's expert-system tool, rebuilt from TR-226, TR-281, TR-227 and TM-189 (2026-12-27): the printed ESP and probing menus matched, the farmer program run |
@@ -697,8 +697,12 @@ question. Since then (F6-10, F6-16/17, 2026-12-12) the prover proves the
 theorem, and since the filter-class milestone (2026-12-14) manual 3.9 runs
 to its last step: Extract writes "end." through the filter classes
 system_filter##nj and ##implication_logic (RECONSTRUCTED-FROM-MANUAL, not
-held), and execute writes "fail!" (no P_TERM execution system).
-Page: [`readme/papyrus.md`](readme/papyrus.md); test `test_papyrus.py`.
+held), and execute writes "fail!" (no P_TERM execution system there).
+Since 2026-12-27 `papyrus_link.py` runs it with ICOT's P_TERM on PIMOS:
+execute shows the program in the EXECUTION WINDOW, C-x C-z ends PAPYRUS,
+and the held proof `primes` runs as a program (2357, OK).
+Page: [`readme/papyrus.md`](readme/papyrus.md); tests `test_papyrus.py`,
+`test_papyrus_link.py`, `test_papyrus_edit.py` (Save, press, Delete).
 
 **CAL in ESP** (IFS No.19, 2026-12-10), the tenth: espc over the held
 `cal2.12/` (45 classes, whole). From "CAL" in the system menu, the CAL

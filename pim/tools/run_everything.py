@@ -524,11 +524,13 @@ def build():
                   '..." and "end." (manual 3.5) through the filter classes system_filter##nj and '
                   '##implication_logic, RECONSTRUCTED-FROM-MANUAL (p16, p26-27; the body the held mu '
                   'filter\'s evaluator, INFERENCE; not held: system_filter.pak holds only mu), the program '
-                  'lambda(X,lambda(Y,app(Y,X))); execute writes "Put program to executor ..." and "fail!" '
-                  '(no P_TERM execution system; manual p30 "if the execution system is created")')
-            nxt = ('the P_TERM execution system (KL1 papyrus.sav on PIMOS) for execute; the pane\'s `*1.` '
-                   'redisplay (pmacs_window stand-in); owner decision: get_class_object on a class not '
-                   'loaded, fail (the held my_extract.esp fallback) or raise (psi/readme/papyrus.md)')
+                  'lambda(X,lambda(Y,app(X,Y))); with the P_TERM execution system on PIMOS (psi/papyrus_link.py, '
+                  '2026-12-27) execute shows it in the EXECUTION WINDOW and C-x C-z ends PAPYRUS (manual 3.7); '
+                  'ICOT\'s saved proof imp_test gives the program saved with it (RUNS-MATCHES), and primes, the '
+                  'logic mu\'s, runs: 2 3 4 5 9 7 0 typed, 2357 and OK written (RUNS-NO-ORACLE); Save writes what '
+                  'ICOT\'s wrote for imp_test, press and Delete too (test_papyrus_edit.py)')
+            nxt = ('inside the Utility, lemmA and tRee menus (manual 3.3-3.4), not tried; owner decision: the blank '
+                   'SIMPOS writes before a bracketed operand (psi/readme/papyrus.md)')
         if name == 'cal_esp':
             # 2026-12-10 (psi/readme/cal_esp.md, psi/test_cal_esp.py)
             cls = 'PARTIAL'

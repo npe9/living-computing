@@ -31,7 +31,7 @@
 % no filter at all, the held fallback `filter(_,Program,Program)`
 % (my_extract.esp), which runs if get_class_object fails for a class not
 % loaded (psi/readme/papyrus.md, owner decision).  On manual 3.9's
-% theorem both give the same program, lambda(X,lambda(Y,app(Y,X)))
+% theorem both give the same program, lambda(X,lambda(Y,app(X,Y))) (system(nj): app(Y,X))
 % (OBSERVED, papyrus.md).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (the classes, their package, names and
 % the method's interface: p16, p26-27); INFERENCE (the body: the held mu

@@ -165,6 +165,8 @@ attribute dialogue := [], outline := [], placement := [], programs := [],
 % 2026-12-27, OURS: the e_process_pool that manages the experts of TR-061
 % (psi/coordinator/experts.esp), 0 when no expert was ever made.
 attribute manager := 0;
+% The windows' sweeps that wait for another's, streams (sweep_window/2).
+attribute sweeps := [];
 % Window M7, output permission (OURS, see the head comment): the writers
 % held back, [W, S, Kind] (Kind the window's permission when it asked:
 % wait or notify; notified once its notify window was shown), each
@@ -560,6 +562,14 @@ attribute temporaries := [];
 % MANUAL (primer25.tex:1328-1330: "set the position and size of the window
 % that appears after clicking the mouse button"), the mechanism OURS.
 % INTERPOLATED (selector and body OURS): sweep_window; basis above.
+% 2026-12-27, OURS: windows that ask while another's sweep is open wait
+% their turn, first asked first swept (offer/1 opens the next); before,
+% the last one took the dialogue and the others waited for ever.  USAGE:
+% PAPYRUS's P_TERM (i_o.kl1 open_window/2) asks for all its port windows'
+% `reshape(mouse,mouse,_)` at once.
+:sweep_window(Class, S) :- melt(Class!dialogue, Dialogue), sweeping(Dialogue), !,
+        melt(Class!sweeps, Sweeps), last(Sweeps, S, Sweeps2),
+        to_slot(Sweeps2, SweepsF), Class!sweeps := SweepsF;
 :sweep_window(Class, S) :- freeze([window_sweep, S], DialogueF), Class!dialogue := DialogueF;
 
 % :own_middle(#coordinator, W, Click) -- SEMACS (RCN-semacs, 2026-12-27;
@@ -1445,6 +1455,10 @@ free(_, _);
 % the window, whose writer then goes on; `wait` (or a click off the
 % items) leaves the writer waiting until the window is uncovered.
 offer(Class) :- Class!menu_pane == 0, Class!dialogue == [],
+        melt(Class!sweeps, [S | Sweeps]), !,
+        to_slot(Sweeps, SweepsF), Class!sweeps := SweepsF,
+        freeze([window_sweep, S], DialogueF), Class!dialogue := DialogueF;
+offer(Class) :- Class!menu_pane == 0, Class!dialogue == [],
         melt(Class!waiters, Waiters), notices(Waiters, W, Ws), !,
         to_slot(Ws, WaitersF), Class!waiters := WaitersF,
         named(W, T),
@@ -1453,6 +1467,12 @@ offer(Class) :- Class!menu_pane == 0, Class!dialogue == [],
         Class!menu_pane := M,
         freeze([notify, W], DialogueF), Class!dialogue := DialogueF;
 offer(_);
+
+sweeping([window_sweep | _]) :- !;
+sweeping([window_corner | _]);
+
+last([], S, [S]) :- !;
+last([X | R], S, [X | T]) :- last(R, S, T);
 
 notices([[W, S, notify] | R], W, [[W, S, notified] | R]) :- !;
 notices([X | R], W, [X | T]) :- notices(R, W, T);

@@ -239,7 +239,7 @@ class Live(unittest.TestCase):
         v = FakeViewer([menu, line])
         taken = list(pre)
         import simpos_tools
-        with simpos_tools.class_not_loaded('pattern_editor'):
+        with simpos_tools.class_refused('pattern_editor'):
             self.assertEqual(L.sessions(v, taken, []), 1)
         self.assertEqual([e for e in taken if e[1] != 'Q'], pre[:-1] + line)
         peer = L.Peer()

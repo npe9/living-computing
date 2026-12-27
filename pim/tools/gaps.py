@@ -614,7 +614,7 @@ ORDER = [
      'script (recreation_plan.md section 1.3 item 7)',
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
-     'open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE runs to '
+     'open decisions): PAPYRUS past manual 3.9 (which runs to its end with the P_TERM execution system on PIMOS; Save, press and Delete match the proof ICOT saved) in its Utility, lemmA and tRee menus, GRAPE runs to '
      'its end (2026-12-26; its side routes not driven, readme "Not driven"), EUODHILOS past p107\'s forward derivation (the backward and interpolated derivations), COGITO\'s .con '
      'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d); '
      'ICOTEXT\'s dependency 再解析 (held data overwritten) and its wider sentences',

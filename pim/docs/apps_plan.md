@@ -463,8 +463,8 @@ source, on stand-in classes. Ordered:
    generated and tested; since 2026-12-26 a rule, and p107's forward
    derivation on the sheet of thought, RUNS-MATCHES), PAPYRUS (No.23,
    2026-12-10, `psi/readme/papyrus.md`: the held .pak files run; manual
-   3.9 to "Proving start ..."; stop in the held nj_prover at pmi c6, a
-   kl0.py question) and COGITO (sum, No.45, 2026-12-10,
+   3.9 to its end since 2026-12-27, its P_TERM execution system on PIMOS,
+   and the held proof primes run) and COGITO (sum, No.45, 2026-12-10,
    `psi/readme/sum.md`: the analysis and :eval run to `> Success !!` on
    GOLF by the OURS `.con` route, none held; RUNS-NO-ORACLE; the World
    Knowledge Editor, 2026-12-26, from MAN 3's line to 終; the 63
