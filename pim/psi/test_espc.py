@@ -2501,6 +2501,10 @@ end.'''
         # with the held #2 of another arity, as their #1 above
         # 17 -> 20 with not_equal/2 (2026-12-27): merge_occ_element/11's #5,
         # #5#1 and #8, refused before, shifted by one as its #6 above
+        # 17 -> 20 with argus_v's and desq's constructs (2026-12-27, row by
+        # row against master 7516255a: no exact row lost): kappaPCM_occ_
+        # pool_merge merge_occ_element/11, refused before, now compiled;
+        # three of its $or$s pair with held ones of another arity
         self.assertEqual(c['$or$ paired with another arity'], 20)
         # the held cells witness two of the key macros' values (espc.py
         # key_constant): KMACS2.ESP `:command(Self,mouse#r,kappa_menu)` is
