@@ -68,7 +68,8 @@ def main():
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--delay', type=float, default=2.0)
-    ap.add_argument('--base', default=BASE, help=argparse.SUPPRESS)
+    ap.add_argument('--timeout', type=float, default=120, help='seconds per file (the uedalab.jp mirror sends ~9 KB/s)')
+    ap.add_argument('--base', default=BASE, help='archive root; the AIST host refused all requests on 2026-12-27, use https://www.uedalab.jp/AITEC_ICOT_ARCHIVES/ICOT/Museum/TRTM')
     ap.add_argument('--root', default=PIM, help=argparse.SUPPRESS)
     a = ap.parse_args()
     nl = os.path.join(a.root, 'docs', 'nonlocal')
@@ -102,7 +103,7 @@ def main():
         url = '%s/%s/%spdf/%s' % (a.base, k, k, os.path.basename(rel))
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            with urllib.request.urlopen(req, timeout=120) as resp:
+            with urllib.request.urlopen(req, timeout=a.timeout) as resp:
                 data = resp.read()
             if not data.startswith(b'%PDF') or b'%%EOF' not in data[-2048:]:
                 raise ValueError('not a whole PDF (%d bytes)' % len(data))
