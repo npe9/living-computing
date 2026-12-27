@@ -41,6 +41,9 @@ class sam_galois has
 % Chi the characteristic polynomial of the Frobenius map, Ts = [{m, t(m)}]
 :degrees(_, P, A, Chi, Ts) :- !, monic(A, P, A1), frobenius(A1, P, Q), characteristic(Q, P, Chi),
         length(Chi, -1, N), decomposition_numbers(N, Chi, P, Ts);
+% [{d, s(d)}, ...]: the numbers of factors of degree d = M p^j of F, all of
+% whose factors have such degrees (TR-194 p. 11; for the tests)
+:distinct_degrees(_, P, F, M, Us) :- !, frobenius(F, P, Q), length(F, -1, N), kernel_sizes(M, 1, N, Q, F, P, Vs), factor_numbers(Vs, M, P, Us);
 % the GCD of degree W by linear equations (TR-194 p. 12)
 :gcd_with_degree(_, P, G, H, W, D) :- !, known_degree_gcd(G, H, W, P, Out), D = Out;
 

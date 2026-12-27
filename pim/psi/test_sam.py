@@ -255,8 +255,7 @@ class Theorems(unittest.TestCase):
     def test_tr194_degrees(self):
         # theorem 3.1: the Frobenius map's characteristic polynomial is the
         # product of x^(n_i) - 1.  Over GF(2) the factors of degree 1, 2, 2,
-        # 4... : t(m) >= p, so the corrected step 2 of p. 11 is needed
-        # (the printed one fails here: injection printed_distinct_degrees)
+        # 4... : t(m) >= p
         fs = [[1, 0], [1, 1], [1, 1, 1], [1, 1, 0, 0, 1], [1, 0, 0, 1, 1], [1, 0, 1, 1], [1, 1, 1, 1, 1]]
         f = product(fs, 2)
         chi, ts = call('sam_galois', 'degrees', 2, f, '_', '_')
@@ -267,6 +266,10 @@ class Theorems(unittest.TestCase):
         c, hs = call('sam_galois', 'factor', 2, f, '_', '_')
         self.assertEqual(sorted(len(h) - 1 for h, _ in hs), [3, 3, 6])
         self.assertEqual(product([h for h, _ in hs], 2), f)
+        # step 2 of p. 11 itself, corrected: with the formula as printed the
+        # numbers are wrong (injection printed_distinct_degrees), though the
+        # factorisation still comes out, as split/6 does not rest on them
+        self.assertEqual(call('sam_galois', 'distinct_degrees', 2, f, 3, '_'), [(3, 2), (6, 1)])
 
     def test_tr365_lattice(self):
         R = random.Random(7)
@@ -340,6 +343,11 @@ class Random(unittest.TestCase):
             self.assertRegex(got[2] + got[3] + got[4], r'^-?\d+$')
             self.assertEqual(do('gcd(%s,%s).' % (python(got[5]).replace('**', '^'), python(got[6]).replace('**', '^'))), ['1'])
 
+    def test_gcd_false_candidate(self):
+        # the first value tried for y is 31 here, where x+y is x+31: the
+        # candidate read back must be refused by trial division (TM-418 p. 1)
+        self.assertEqual(do('gcd(x+y,x+31).'), ['1'])
+
     def test_resultant(self):
         # by the roots: the first polynomial a product of linear factors, the
         # variable eliminated not the main one
@@ -351,6 +359,9 @@ class Random(unittest.TestCase):
             for x in (2, -3):
                 want = math.prod(b[0] * (r * x) ** 2 + b[1] * x * (r * x) + b[2] for r in rs)
                 self.assertEqual(eval(python(got), {'x': x}), want)
+        # two odd degrees: Res(f, g) = - Res(g, f)
+        self.assertEqual(do('resultant((y-x)*(y-2)*(y+1),y-5,y).', 'resultant(y-5,(y-x)*(y-2)*(y+1),y).'),
+                         ['(18)*x+(-90)', '(-18)*x+(90)'])
 
 
 class Language(unittest.TestCase):
