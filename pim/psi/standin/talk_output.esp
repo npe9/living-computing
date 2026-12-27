@@ -1,0 +1,32 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system: talk.esp has the sources and the labels.
+% process 6: what the partner types
+class talk_output has
+
+nature as_server_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9; IPSJ 36239 p7)
+:goal(P) :- :convert_con_req(P, Node, _, User, _, _), :give_answer(P, success, nil), :get_line(P, Line),
+        :append(#string, ["TALK OUTPUT    FROM ", Node, " :: ", User], T),
+        :create(#debugger_window, [{size, {ch, 48}, {ch, 14}}, {position, 120, 420}], W),
+        :set_title(W, T), :activate(W), :create(#network_listener_buffer, B, 256, 16),
+        shown(Line, B, W), :free(Line), :kill(W), :partner_gone(#talk, Node);
+
+local
+
+shown(Line, B, W) :- :receive(Line, B), !, :convert(B, S, Bytes, _, _, _, _), value(Bytes / 2, N),
+        codes(0, N, S, W), shown(Line, B, W);
+shown(_, _, _);
+
+codes(N, N, _, _) :- !;
+codes(I, N, S, W) :- string_element(S, I, C), code(C, W), codes(I + 1, N, S, W);
+
+code(13, W) :- !, :putl(W, "");
+code(C, W) :- :putc(W, C);
+
+end.

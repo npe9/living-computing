@@ -1,0 +1,44 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system: talk.esp has the sources and the labels.
+% the input window: typed text above, BYE and MODE below (OURS drawing)
+class talk_input_window has
+
+nature debugger_window;
+
+instance
+
+attribute unit := word, rows := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7, the two words; TM-401 PDF p9)
+:foot(W) :- P = W!pane, Wd = P!iw, Ht = P!ih, :draw_filled_rectangle(W, 0, Ht - 24, Wd, 24, reset), :draw_line(W, 0, Ht - 24, Wd, Ht - 24),
+        name(W!unit, M), :draw_string(W, 8, Ht - 20, "BYE"), :draw_string(W, 88, Ht - 20, "MODE"),
+        :draw_string(W, 144, Ht - 20, M);
+
+% INTERPOLATED (selector and body OURS): by word, line, character, word
+% LABEL: OURS
+:next_mode(W) :- next(W!unit, M), W!unit := M, :foot(W);
+
+% INTERPOLATED (selector and body OURS): a code typed, or bye, or mode
+% LABEL: OURS
+:read_talk(W, C) :- :get(W!input, C);
+
+% INTERPOLATED (selector and body OURS): shown above the foot
+% LABEL: OURS
+:show_code(W, 13) :- W!rows >= 10, !, W!rows := 0, :clear(W), :foot(W);
+:show_code(W, 13) :- !, W!rows := W!rows + 1, :putl(W, "");
+:show_code(W, C) :- :putc(W, C);
+
+local
+
+next(word, line) :- !;
+next(line, char) :- !;
+next(_, word);
+
+name(word, "word") :- !;
+name(line, "line") :- !;
+name(_, "character");
+
+end.

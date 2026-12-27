@@ -1,13 +1,15 @@
 file	line	method	label	label_from	cites_a_page
 psi/standin/abort_handler.esp	26	abort_handler:class create/2	INTERPOLATED	block	-
 psi/standin/abort_handler.esp	32	abort_handler:abort/3	INTERPOLATED	block	-
+psi/standin/access_status.esp	17	access_status:set_status/2	OURS	block	-
+psi/standin/access_status.esp	23	access_status:get_status/4	INFERENCE	block	-
 psi/standin/alarm_watch.esp	23	alarm_watch:class create/2	INTERPOLATED	block	-
 psi/standin/alarm_watch.esp	33	alarm_watch:on_after/2	INTERPOLATED	block	-
 psi/standin/alarm_watch.esp	41	alarm_watch:on_at/2	INTERPOLATED	block	-
-psi/standin/alarm_watch.esp	45	alarm_watch:wait/1	INTERPOLATED	block	-
-psi/standin/alarm_watch.esp	68	alarm_watch:on_after/5	INTERPOLATED	block	-
-psi/standin/alarm_watch.esp	73	alarm_watch:wait_and_return/2	INTERPOLATED	block	-
-psi/standin/alarm_watch.esp	76	alarm_watch:cancel/1	INTERPOLATED	block	-
+psi/standin/alarm_watch.esp	51	alarm_watch:wait/1	INFERENCE	block	-
+psi/standin/alarm_watch.esp	75	alarm_watch:on_after/5	INTERPOLATED	block	-
+psi/standin/alarm_watch.esp	80	alarm_watch:wait_and_return/2	INTERPOLATED	block	-
+psi/standin/alarm_watch.esp	83	alarm_watch:cancel/1	INTERPOLATED	block	-
 psi/standin/array.esp	34	array:class create/3	INFERENCE	block	-
 psi/standin/array.esp	54	array:put_at/3	INFERENCE	block	-
 psi/standin/array.esp	61	array:get_at/3	INFERENCE	block	-
@@ -186,6 +188,9 @@ psi/standin/as_program.esp	108	as_program:get_arguments/2	INTERPOLATED	block	-
 psi/standin/as_resource.esp	48	as_resource:assign/1	INTERPOLATED	block	-
 psi/standin/as_resource.esp	53	as_resource:assigned/1	INTERPOLATED	block	-
 psi/standin/as_resource.esp	60	as_resource:resign/1	INTERPOLATED	block	-
+psi/standin/as_server_program.esp	20	as_server_program:convert_con_req/6	INFERENCE	block	-
+psi/standin/as_server_program.esp	26	as_server_program:give_answer/3	INFERENCE	block	-
+psi/standin/as_server_program.esp	32	as_server_program:get_line/2	INFERENCE	block	-
 psi/standin/as_standard_io_window.esp	53	as_standard_io_window:putc/2	INTERPOLATED	block	-
 psi/standin/as_standard_io_window.esp	62	as_standard_io_window:putt/2	INTERPOLATED	block	-
 psi/standin/as_standard_io_window.esp	77	as_standard_io_window:putf/3	INFERENCE	block	-
@@ -209,6 +214,7 @@ psi/standin/as_superior.esp	129	as_superior:read_with_code/3	INFERENCE	block	-
 psi/standin/as_superior.esp	138	as_superior:read_with_code/4	INTERPOLATED	block	-
 psi/standin/as_superior.esp	149	as_superior:read_sense/6	INFERENCE	block	yes
 psi/standin/as_superior.esp	169	as_superior:input_data/6	INFERENCE	block	-
+psi/standin/as_talk.esp	12	as_talk:converse/3	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/basic_window.esp	92	basic_window:class create/3	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/basic_window.esp	132	basic_window:regrow_menu/1	INTERPOLATED	block	yes
 psi/standin/basic_window.esp	221	basic_window:activate/1	RECONSTRUCTED-FROM-MANUAL	block	yes
@@ -409,6 +415,16 @@ psi/standin/choice_window_with_no_execute.esp	29	choice_window_with_no_execute:c
 psi/standin/choice_window_with_no_execute.esp	61	choice_window_with_no_execute:typed/2 (before)	INTERPOLATED	block	-
 psi/standin/choice_window_with_no_execute.esp	79	choice_window_with_no_execute:set_size/3	INTERPOLATED	block	-
 psi/standin/common_network.esp	22	common_network:class is_installed/1	INTERPOLATED	block	-
+psi/standin/connection_reply_packet_v1.esp	16	connection_reply_packet_v1:class take/2	INFERENCE	block	-
+psi/standin/connection_reply_packet_v1.esp	22	connection_reply_packet_v1:set_reply/4	OURS	block	-
+psi/standin/connection_reply_packet_v1.esp	30	connection_reply_packet_v1:get_message_type/2	INFERENCE	block	-
+psi/standin/connection_reply_packet_v1.esp	35	connection_reply_packet_v1:get_reply/3	INFERENCE	block	-
+psi/standin/connection_reply_packet_v1.esp	40	connection_reply_packet_v1:get_additional_message/2	INFERENCE	block	-
+psi/standin/connection_reply_packet_v1.esp	45	connection_reply_packet_v1:free/1	OURS	block	-
+psi/standin/connection_request_packet_v1.esp	17	connection_request_packet_v1:class take/2	INFERENCE	block	-
+psi/standin/connection_request_packet_v1.esp	24	connection_request_packet_v1:set_request/5	INFERENCE	block	-
+psi/standin/connection_request_packet_v1.esp	38	connection_request_packet_v1:get_request/7	OURS	block	-
+psi/standin/connection_request_packet_v1.esp	47	connection_request_packet_v1:free/1	INFERENCE	block	yes
 psi/standin/context.esp	83	context:class create/4	INTERPOLATED	block	yes
 psi/standin/context.esp	107	context:class create_for_pseudo_pe_process/7	INTERPOLATED	block	-
 psi/standin/context.esp	120	context:get_number/2	INTERPOLATED	block	-
@@ -656,6 +672,12 @@ psi/standin/labeled_sash.esp	66	labeled_sash:set_label_font/2	INFERENCE	block	-
 psi/standin/labeled_sash.esp	75	labeled_sash:set_label_position/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/labeled_sash.esp	84	labeled_sash:get_border_width/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/labeled_sash.esp	91	labeled_sash:get_label_height/2	OURS	block	-
+psi/standin/lia_command.esp	17	lia_command:class create/5	OURS	block	-
+psi/standin/lia_command.esp	21	lia_command:class decode/3	OURS	block	-
+psi/standin/lia_command.esp	40	lia_command:encode/2	OURS	block	-
+psi/standin/lib_handler.esp	18	lib_handler:class initiate/1	OURS	block	-
+psi/standin/lib_handler.esp	22	lib_handler:class command/2	OURS	block	-
+psi/standin/lib_handler.esp	28	lib_handler:goal/1	OURS	block	-
 psi/standin/librarian.esp	81	librarian:goal/1	INTERPOLATED	block	yes
 psi/standin/librarian_catalogue.esp	29	librarian_catalogue:add_class_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	36	librarian_catalogue:add_class_names/2	INTERPOLATED	block	-
@@ -747,6 +769,7 @@ psi/standin/logical_object.esp	68	logical_object:submit/6	INTERPOLATED	block	-
 psi/standin/logical_object.esp	74	logical_object:wait/3	INTERPOLATED	block	-
 psi/standin/logical_object.esp	80	logical_object:interface/3	INTERPOLATED	block	yes
 psi/standin/login_program.esp	47	login_program:goal/1	INTERPOLATED	block	-
+psi/standin/login_user_server.esp	14	login_user_server:goal/1	OURS	block	-
 psi/standin/marker.esp	19	marker:class create/8	INTERPOLATED	block	-
 psi/standin/mathematical_functions.esp	26	mathematical_functions:class max/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	32	mathematical_functions:class min/3	INFERENCE	block	-
@@ -812,17 +835,116 @@ psi/standin/net_print.esp	37	net_print:class print/4	RECONSTRUCTED-FROM-MANUAL	b
 psi/standin/net_print.esp	43	net_print:class start/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/net_print_receive.esp	13	net_print_receive:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/net_print_send.esp	12	net_print_send:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/net_spawn_user.esp	23	net_spawn_user:class spawn/7	INFERENCE	block	-
+psi/standin/network_address_table.esp	19	network_address_table:class initiate/1	OURS	block	-
+psi/standin/network_address_table.esp	26	network_address_table:class addresses/3	OURS	block	-
+psi/standin/network_address_table.esp	33	network_address_table:class consult_network_address/3	INFERENCE	block	-
+psi/standin/network_address_table.esp	39	network_address_table:class consult_process_name/3	INFERENCE	block	-
+psi/standin/network_address_table.esp	45	network_address_table:class segment_node_address/5	INFERENCE	block	-
+psi/standin/network_address_table.esp	50	network_address_table:class get_node_name/5	INFERENCE	block	-
+psi/standin/network_address_table.esp	55	network_address_table:class machine/3	OURS	block	-
+psi/standin/network_address_table.esp	59	network_address_table:class nodes/3	OURS	block	-
+psi/standin/network_cable.esp	20	network_cable:class create/4	OURS	block	-
+psi/standin/network_cable.esp	33	network_cable:call/2	OURS	block	-
+psi/standin/network_cable.esp	37	network_cable:accept/2	OURS	block	-
+psi/standin/network_cable.esp	43	network_cable:refuse/1	OURS	block	-
+psi/standin/network_cable.esp	47	network_cable:called_again/1	OURS	block	-
+psi/standin/network_cable.esp	53	network_cable:write/3	OURS	block	-
+psi/standin/network_cable.esp	58	network_cable:order/3	OURS	block	-
+psi/standin/network_cable.esp	65	network_cable:disconnect/1	OURS	block	-
+psi/standin/network_cable.esp	73	network_cable:received/2	OURS	block	-
+psi/standin/network_cable.esp	78	network_cable:retry/1	OURS	block	-
+psi/standin/network_group.esp	12	network_group:class create/3	OURS	block	-
+psi/standin/network_group.esp	21	network_group:call/2	OURS	block	-
+psi/standin/network_group.esp	26	network_group:opened/2	OURS	block	-
+psi/standin/network_group.esp	31	network_group:not_opened/4	OURS	block	-
+psi/standin/network_group.esp	35	network_group:abandon/2	OURS	block	-
+psi/standin/network_group.esp	41	network_group:write/2	OURS	block	-
+psi/standin/network_group.esp	45	network_group:sent/2	OURS	block	-
+psi/standin/network_group.esp	50	network_group:failed/2	OURS	block	-
+psi/standin/network_group.esp	58	network_group:lost/2	OURS	block	-
+psi/standin/network_group.esp	64	network_group:disconnect/1	OURS	block	-
+psi/standin/network_group.esp	68	network_group:grant/2	OURS	block	-
+psi/standin/network_listener.esp	18	network_listener:class create/4	INFERENCE	block	-
+psi/standin/network_listener.esp	28	network_listener:attach_user_profile/3	INFERENCE	block	-
+psi/standin/network_listener.esp	35	network_listener:get_profile/2	INFERENCE	block	-
+psi/standin/network_listener.esp	39	network_listener:listen/2	INFERENCE	block	-
+psi/standin/network_listener.esp	44	network_listener:cancel_listen/3	INFERENCE	block	-
+psi/standin/network_listener.esp	49	network_listener:set_waiting_time/3	INFERENCE	block	-
+psi/standin/network_listener.esp	54	network_listener:submit_read/4	INFERENCE	block	-
+psi/standin/network_listener.esp	59	network_listener:submit_read/5	OURS	block	-
+psi/standin/network_listener.esp	67	network_listener:wait/3	INFERENCE	block	-
+psi/standin/network_listener.esp	72	network_listener:connect/6	INFERENCE	block	yes
+psi/standin/network_listener.esp	81	network_listener:write_data/5	INFERENCE	block	-
+psi/standin/network_listener.esp	88	network_listener:write_datagram/5	OURS	block	yes
+psi/standin/network_listener.esp	98	network_listener:consult_group_member/4	INFERENCE	block	-
+psi/standin/network_listener.esp	103	network_listener:grant_network_group/4	INFERENCE	block	-
+psi/standin/network_listener.esp	108	network_listener:disconnect/3	INFERENCE	block	-
+psi/standin/network_listener.esp	112	network_listener:close/2	INFERENCE	block	-
 psi/standin/network_listener_buffer.esp	32	network_listener_buffer:class create/4	INTERPOLATED	block	-
-psi/standin/network_listener_buffer.esp	53	network_listener_buffer:data_buffer/2	INFERENCE	block	-
-psi/standin/network_listener_buffer.esp	65	network_listener_buffer:set_send_data_size/2	INFERENCE	block	-
-psi/standin/network_listener_buffer.esp	76	network_listener_buffer:convert/7	INFERENCE	block	-
-psi/standin/network_listener_buffer.esp	85	network_listener_buffer:send_data/3	OURS	block	-
-psi/standin/network_listener_buffer.esp	97	network_listener_buffer:set_received_data/3	OURS	block	-
+psi/standin/network_listener_buffer.esp	56	network_listener_buffer:data_buffer/2	INFERENCE	block	-
+psi/standin/network_listener_buffer.esp	68	network_listener_buffer:set_send_data_size/2	INFERENCE	block	-
+psi/standin/network_listener_buffer.esp	84	network_listener_buffer:convert/7	INFERENCE	block	-
+psi/standin/network_listener_buffer.esp	99	network_listener_buffer:send_data/3	OURS	block	-
+psi/standin/network_listener_buffer.esp	111	network_listener_buffer:set_received_data/3	OURS	block	-
+psi/standin/network_listener_buffer.esp	122	network_listener_buffer:send_words/3	OURS	block	-
+psi/standin/network_listener_buffer.esp	133	network_listener_buffer:take_message/3	OURS	block	-
 psi/standin/network_login_user.esp	22	network_login_user:class login_user_list/3	INFERENCE	block	-
+psi/standin/network_manager.esp	17	network_manager:class initiate/1	OURS	block	-
+psi/standin/network_manager.esp	21	network_manager:class request/2	OURS	block	-
+psi/standin/network_manager.esp	27	network_manager:goal/1	OURS	block	-
+psi/standin/network_message.esp	14	network_message:class create/3	OURS	block	-
+psi/standin/network_message.esp	18	network_message:class request/3	OURS	block	-
+psi/standin/network_message.esp	28	network_message:complete/2	OURS	block	-
+psi/standin/network_message.esp	34	network_message:start_timer/2	OURS	block	-
+psi/standin/network_message.esp	41	network_message:stop_timer/1	OURS	block	-
+psi/standin/network_node.esp	12	network_node:class create/3	OURS	block	-
+psi/standin/network_node.esp	22	network_node:socket/3	OURS	block	-
+psi/standin/network_node.esp	26	network_node:open_socket/3	OURS	block	-
+psi/standin/network_node.esp	31	network_node:remove_socket/2	OURS	block	-
+psi/standin/network_node.esp	38	network_node:new_process/2	OURS	block	-
+psi/standin/network_node.esp	42	network_node:new_circuit/2	OURS	block	-
+psi/standin/network_node.esp	46	network_node:received/2	OURS	block	-
 psi/standin/network_node_name.esp	28	network_node_name:class get_my_node/2	INTERPOLATED	block	-
 psi/standin/network_node_name.esp	31	network_node_name:class node_name/2	INTERPOLATED	block	-
-psi/standin/network_node_name.esp	46	network_node_name:class node_full_name/3	INTERPOLATED	block	-
-psi/standin/network_subsystem.esp	26	network_subsystem:class is_installed/1	INTERPOLATED	block	-
+psi/standin/network_node_name.esp	46	network_node_name:class network_type/3	INFERENCE	block	-
+psi/standin/network_node_name.esp	62	network_node_name:class node_full_name/3	INTERPOLATED	block	-
+psi/standin/network_plug.esp	13	network_plug:class create/2	OURS	block	-
+psi/standin/network_plug.esp	25	network_plug:deliver/2	OURS	block	-
+psi/standin/network_plug.esp	31	network_plug:read/2	OURS	block	-
+psi/standin/network_plug.esp	37	network_plug:give_up/2	OURS	block	-
+psi/standin/network_plug.esp	42	network_plug:moved/3	OURS	block	-
+psi/standin/network_plug.esp	46	network_plug:close/1	OURS	block	-
+psi/standin/network_socket.esp	13	network_socket:class create/4	OURS	block	-
+psi/standin/network_socket.esp	27	network_socket:listen/1	INFERENCE	block	-
+psi/standin/network_socket.esp	31	network_socket:cancel_listen/1	OURS	block	-
+psi/standin/network_socket.esp	36	network_socket:remove_cable/2	OURS	block	-
+psi/standin/network_socket.esp	40	network_socket:received/2	OURS	block	-
+psi/standin/network_socket.esp	45	network_socket:datagram/2	OURS	block	yes
+psi/standin/network_spawn_server.esp	23	network_spawn_server:class start/1	OURS	block	-
+psi/standin/network_spawn_server.esp	31	network_spawn_server:class register/4	OURS	block	-
+psi/standin/network_spawn_server.esp	38	network_spawn_server:goal/1	OURS	block	-
+psi/standin/network_subsystem.esp	21	network_subsystem:class is_installed/1	INFERENCE	block	-
+psi/standin/network_subsystem.esp	28	network_subsystem:class initiate/1	OURS	block	-
+psi/standin/network_timer.esp	19	network_timer:class initiate/1	OURS	block	-
+psi/standin/network_timer.esp	24	network_timer:class set/2	OURS	block	-
+psi/standin/network_timer.esp	28	network_timer:class cancel/2	OURS	block	-
+psi/standin/network_timer.esp	33	network_timer:class sleep/2	OURS	block	-
+psi/standin/network_timer.esp	40	network_timer:goal/1	OURS	block	-
+psi/standin/nline.esp	15	nline:class open/4	OURS	block	-
+psi/standin/nline.esp	21	nline:class granted/4	OURS	block	-
+psi/standin/nline.esp	27	nline:class connect/3	INFERENCE	block	-
+psi/standin/nline.esp	33	nline:class connect/5	INFERENCE	block	-
+psi/standin/nline.esp	39	nline:class listen/4	INFERENCE	block	-
+psi/standin/nline.esp	57	nline:send/2	INFERENCE	block	-
+psi/standin/nline.esp	63	nline:receive/2	INFERENCE	block	-
+psi/standin/nline.esp	71	nline:free/1	INFERENCE	block	-
+psi/standin/nline.esp	75	nline:set_waiting_time/3	INFERENCE	block	-
+psi/standin/nline.esp	80	nline:set_receive_timer/2	INFERENCE	block	-
+psi/standin/nline.esp	85	nline:network_type/2	INFERENCE	block	-
+psi/standin/nline.esp	88	nline:get_profile/2	INFERENCE	block	-
+psi/standin/nline.esp	92	nline:set_process_id/2	INFERENCE	block	-
+psi/standin/nline.esp	95	nline:set_server_node/2	INFERENCE	block	-
 psi/standin/operator_pool.esp	16	operator_pool:class create/2	OURS	block	-
 psi/standin/operator_pool.esp	34	operator_pool:add_operator/4	INFERENCE	block	-
 psi/standin/operator_pool.esp	42	operator_pool:remove_operator/2	INFERENCE	block	-
@@ -1028,24 +1150,25 @@ psi/standin/process.esp	503	process:set_status/2	INTERPOLATED	block	yes
 psi/standin/process.esp	516	process:remove_program/2	INTERPOLATED	block	yes
 psi/standin/process.esp	524	process:no_program/1	INTERPOLATED	block	yes
 psi/standin/process.esp	539	process:invocation_stack/2	INTERPOLATED	block	yes
-psi/standin/process.esp	554	process:children/2	INTERPOLATED	block	yes
-psi/standin/process.esp	566	process:add_child/2	INTERPOLATED	block	-
-psi/standin/process.esp	568	process:remove_child/2	INTERPOLATED	block	-
-psi/standin/process.esp	576	process:die/1	INTERPOLATED	block	-
-psi/standin/process.esp	591	process:exterminate/1	INTERPOLATED	block	yes
-psi/standin/process.esp	605	process:set_area_limit_execution/7	INTERPOLATED	block	-
-psi/standin/process.esp	607	process:set_package/2	INTERPOLATED	block	-
-psi/standin/process.esp	622	process:standard_output/2	INTERPOLATED	block	-
-psi/standin/process.esp	632	process:standard_input/2	INTERPOLATED	block	-
-psi/standin/process.esp	637	process:set_standard_output/2	OURS	block	-
-psi/standin/process.esp	650	process:get_package/2	INTERPOLATED	block	-
-psi/standin/process.esp	664	process:set_library_environment/3	INTERPOLATED	block	-
-psi/standin/process.esp	670	process:get_library_environment/3	INTERPOLATED	block	-
-psi/standin/process.esp	674	process:check_library_environment/3	INTERPOLATED	block	-
-psi/standin/process.esp	692	process:wait/1	INFERENCE	block	-
-psi/standin/process.esp	696	process:post/1	INTERPOLATED	block	-
-psi/standin/process.esp	713	process:terminate/1	INTERPOLATED	block	yes
-psi/standin/process.esp	719	process:release/1	INTERPOLATED	block	-
+psi/standin/process.esp	560	process:children/2	INTERPOLATED	block	yes
+psi/standin/process.esp	572	process:get_program_name/2	INFERENCE	block	-
+psi/standin/process.esp	586	process:add_child/2	INTERPOLATED	block	-
+psi/standin/process.esp	588	process:remove_child/2	INTERPOLATED	block	-
+psi/standin/process.esp	596	process:die/1	INTERPOLATED	block	-
+psi/standin/process.esp	611	process:exterminate/1	INTERPOLATED	block	yes
+psi/standin/process.esp	625	process:set_area_limit_execution/7	INTERPOLATED	block	-
+psi/standin/process.esp	627	process:set_package/2	INTERPOLATED	block	-
+psi/standin/process.esp	642	process:standard_output/2	INTERPOLATED	block	-
+psi/standin/process.esp	652	process:standard_input/2	INTERPOLATED	block	-
+psi/standin/process.esp	657	process:set_standard_output/2	OURS	block	-
+psi/standin/process.esp	670	process:get_package/2	INTERPOLATED	block	-
+psi/standin/process.esp	684	process:set_library_environment/3	INTERPOLATED	block	-
+psi/standin/process.esp	690	process:get_library_environment/3	INTERPOLATED	block	-
+psi/standin/process.esp	694	process:check_library_environment/3	INTERPOLATED	block	-
+psi/standin/process.esp	712	process:wait/1	INFERENCE	block	-
+psi/standin/process.esp	716	process:post/1	INTERPOLATED	block	-
+psi/standin/process.esp	733	process:terminate/1	INTERPOLATED	block	yes
+psi/standin/process.esp	739	process:release/1	INTERPOLATED	block	-
 psi/standin/process_clock.esp	12	process_clock:class create/2	INTERPOLATED	block	-
 psi/standin/remote_binary_file.esp	25	remote_binary_file:set_parameters/4	PRINTED	block	yes
 psi/standin/remote_binary_file.esp	31	remote_binary_file:get_parameters/4	PRINTED	block	yes
@@ -1443,6 +1566,15 @@ psi/standin/symbolizer.esp	89	symbolizer:class get_number_string/3	READ	block	-
 psi/standin/symbolizer.esp	130	symbolizer:class get_number_string/4	INTERPOLATED	block	-
 psi/standin/symbolizer.esp	155	symbolizer:class get_variable/5	INFERENCE	block	-
 psi/standin/symbolizer.esp	170	symbolizer:class get_interned_atom_string/3	INTERPOLATED	block	-
+psi/standin/talk.esp	29	talk:class partner_gone/2	OURS	block	-
+psi/standin/talk.esp	42	talk:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/talk_buttons.esp	16	talk_buttons:goal/1	OURS	block	-
+psi/standin/talk_input.esp	14	talk_input:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/talk_input_window.esp	16	talk_input_window:foot/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/talk_input_window.esp	22	talk_input_window:next_mode/1	OURS	block	-
+psi/standin/talk_input_window.esp	26	talk_input_window:read_talk/2	OURS	block	-
+psi/standin/talk_input_window.esp	30	talk_input_window:show_code/2	OURS	block	-
+psi/standin/talk_output.esp	14	talk_output:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/tcpip_network_subsystem.esp	23	tcpip_network_subsystem:class is_installed/1	INTERPOLATED	block	-
 psi/standin/temporary_menu.esp	80	temporary_menu:class create/3	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/temporary_menu.esp	104	temporary_menu:show/1	RECONSTRUCTED-FROM-MANUAL	block	yes
@@ -1492,6 +1624,8 @@ psi/standin/user.esp	85	user:user_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	89	user:initial_mode/2	INTERPOLATED	block	-
 psi/standin/user.esp	93	user:login_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	100	user:passwords/3	INTERPOLATED	block	-
+psi/standin/user_process_profile.esp	13	user_process_profile:class get_user_profile/5	INFERENCE	block	-
+psi/standin/user_process_profile.esp	25	user_process_profile:get_address/2	INFERENCE	block	-
 psi/standin/virtual_printer.esp	19	virtual_printer:class create/3	INTERPOLATED	block	yes
 psi/standin/virtual_printer.esp	25	virtual_printer:class create/4	INTERPOLATED	block	yes
 psi/standin/virtual_printer.esp	34	virtual_printer:putl/2	INTERPOLATED	block	-

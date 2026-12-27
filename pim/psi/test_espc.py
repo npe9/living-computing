@@ -2621,6 +2621,17 @@ class Standins(unittest.TestCase):
 
     def test_compiled_whole(self):
         self.assertEqual(sorted(t.id for t in self.ts), sorted([
+            # LIA-net (2026-12-27, docs/lia_net.md)
+            'simpos##access_status', 'simpos##as_server_program', 'simpos##as_talk',
+            'simpos##connection_reply_packet_v1', 'simpos##connection_request_packet_v1', 'simpos##lia_command',
+            'simpos##lib_handler', 'simpos##login_user_server', 'simpos##net_spawn_user',
+            'simpos##network_address', 'simpos##network_address_table', 'simpos##network_cable',
+            'simpos##network_group', 'simpos##network_listener', 'simpos##network_manager',
+            'simpos##network_message', 'simpos##network_node', 'simpos##network_plug',
+            'simpos##network_socket', 'simpos##network_spawn_entry', 'simpos##network_spawn_server',
+            'simpos##network_timer', 'simpos##nline', 'simpos##talk',
+            'simpos##talk_buttons', 'simpos##talk_input', 'simpos##talk_input_window',
+            'simpos##talk_output', 'simpos##talk_session', 'simpos##user_process_profile',
             'simpos##abort_handler', 'simpos##alarm_watch', 'simpos##as_boot_program', 'simpos##as_class_with_lock',
             'simpos##as_event_handler',     # MENDELS (2026-11-27)
             'simpos##as_standard_io_window',  # MENDELS's doit step (2026-12-02)
@@ -3744,10 +3755,16 @@ end.''', 'simpos')
         # all pimos_window_editor's inherited methods, no old row changed
         # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
         # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1748, {'success': 896, 'failure': 275, 'refused': 559, 'exception': 17,
+        # LIA-net (2026-12-27; row by row against 5471d881): +10,
+        # remote_pimfep_invoker's methods inherited from as_server_program;
+        # 8 rows go past a class that was not there (net_spawn_user,
+        # remote_stream, sline_fep, the invoker's goal/1): success +4,
+        # failure +3, one still refused; none gone
+        self.assertEqual((len(rows), out), (1758, {'success': 906, 'failure': 280, 'refused': 554, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
-        self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
+        # 29 since LIA-net (2026-12-27): remote_pimfep_invoker's
+        self.assertEqual((len(eoi), set(eoi)), (29, {'success'}))
         # assigned/1 is as_resource's alone (assign/1 is as_program's too)
         self.assertEqual(sorted(r[3] for r in rows if r[2] == 'assigned/1'), ['failure'] * 6)
         # slot constants 154 -> 157 in step 3l: the login requester's three
@@ -3781,7 +3798,8 @@ end.''', 'simpos')
         # convert_region/1
         # 268 since CIL's get1/2 (2026-12-16, pimos_window: buffer/2 to a
         # slot constant)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 323)
+        # LIA-net (2026-12-27): 323 -> 326, remote_pimfep_invoker's three
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 326)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3990,7 +4008,8 @@ end.''', 'simpos')
         # all pimos_window_editor's inherited methods, no old row changed
         # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
         # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1748, {'success': 976, 'failure': 352, 'refused': 402,
+        # LIA-net (2026-12-27): as in test_fep_census
+        self.assertEqual((len(rows), out), (1758, {'success': 986, 'failure': 357, 'refused': 397,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -4007,7 +4026,9 @@ end.''', 'simpos')
         # KL1 development (2026-12-14): 120 -> 119, reshape_by_mouse/3 now
         # waits for the user's sweep (pmacs_window reshape/5 `manipulator`,
         # coordinator sweep_window/2): refused, would suspend
-        self.assertEqual(slot_const, 119)
+        # LIA-net (2026-12-27): 119 -> 122, remote_pimfep_invoker's goal/1,
+        # invoke/1 and give_answer/3 (no process runs in the census)
+        self.assertEqual(slot_const, 122)
         self.assertEqual(by[('pimos_window_editor', 'instance', 'reshape_by_mouse/3')][:2],
                          ('refused', 'would suspend'))
         self.assertEqual(by[('pimos_timer', 'instance', 'get_count/3')][0], 'success')
@@ -4264,7 +4285,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1748)       # 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1758)       # 1,748 before LIA-net's as_server_program (2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

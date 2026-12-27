@@ -1,0 +1,50 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system: talk.esp has the sources and the labels.
+% what both sides do once the partner has agreed (OURS class)
+class as_talk has
+
+instance
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9; IPSJ 36239 p7)
+:converse(_, Node, User) :-
+        :spawn(#net_spawn_user, Node, "talk_output", Line, nil, _, Status), Status == success, !,
+        title("TALK INPUT     TO ", Node, User, T),
+        :create(#talk_input_window, [{size, {ch, 48}, {ch, 14}}, {position, 120, 120}], W),
+        :set_title(W, T), :activate(W), :select_window(#coordinator, W), :foot(W),
+        :new(#talk_session, S), S!node := Node, S!window := W, :add_last(#talk!sessions, S),
+        :create(#talk_buttons, B), B!window := W, :create(#process, P), :activate(P, B),
+        :create(#list, Typed), typed(W, Line, Typed),
+        :exterminate(P), :free(Line), :kill(W), left(S);
+:converse(_, _, _);
+
+local
+
+title(H, Node, User, T) :- :append(#string, [H, Node, " :: ", User], T);
+
+left(S) :- :remove(#talk!sessions, S), !;
+left(_);
+
+typed(W, Line, Typed) :- :read_talk(W, C), key(C, W, Line, Typed), !, typed(W, Line, Typed);
+typed(_, _, _);
+
+% fails to end: BYE, or the line is lost
+key(bye, _, _, _) :- !, fail;
+key(mode, W, Line, Typed) :- !, :next_mode(W), sent(Typed, Line);
+key(C, W, Line, Typed) :- integer(C), :show_code(W, C), :add_last(Typed, C), due(W!unit, C), !, sent(Typed, Line);
+key(_, _, _, _);
+
+due(char, _) :- !;
+due(_, 13) :- !;
+due(word, #" ");
+
+sent(Typed, _) :- :empty(Typed), !;
+sent(Typed, Line) :- :get_contents(Typed, Cs), :clear(Typed), :create(#network_listener_buffer, B, 256, 16),
+        :data_buffer(B, D), filled(Cs, D, 0, N), :set_send_data_size(B, N * 2), :send(Line, B);
+
+filled([], _, N, N) :- !;
+filled([C | Cs], D, I, N) :- set_string_element(D, I, C), filled(Cs, D, I + 1, N);
+
+end.

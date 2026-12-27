@@ -24,7 +24,30 @@ What is checked:
            tape; the shell's texts in the window of the user's PSI
   Without  a PSI with no network is as before
 
-INJECTIONS
+Each planted by tools/inject_run.py tools/injections/lianet.json, OBSERVED
+(2026-12-27), none missed:
+  address_bytes_swapped   all but test_all_lost, test_not_installed
+  no_retransmission       test_all_lost, test_group_acks_lost, test_lost
+  repeat_not_acknowledged test_group_acks_lost
+  no_carried_ack          test_lost
+  no_cutting              test_long_message
+  refusal_accepted        test_statuses
+  timeout_is_zero         test_statuses
+  no_commitment           test_group, test_group_none
+  one_member_only         test_datagram, test_group, test_group_none
+  long_datagram           test_datagram
+  bridge_open             test_bridge
+  grant_ignored           test_conversation, test_tape
+  unknown_program_started test_spawn
+  dead_node_unnoticed     test_spawn
+  comment_lost            test_tape
+  mode_starts_line        test_conversation
+  bye_one_side            test_conversation
+  refusal_is_success      test_refused
+  words_swapped_32        test_tape
+  dead_children_kept      test_tape
+  always_installed        test_not_installed
+  duplicate_taken         test_group_acks_lost, test_repeated
 """
 import json
 import os

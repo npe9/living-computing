@@ -217,7 +217,8 @@ The classes are in `psi/standin/`: `network_subsystem`, `network_message`,
 `network_group`, `network_listener`, `user_process_profile`,
 `network_address_table`, `nline`, `net_spawn_user`, `as_server_program`,
 `network_spawn_server`, `connection_request_packet_v1`,
-`connection_reply_packet_v1`, `access_status`, `talk`. The four objects of
+`connection_reply_packet_v1`, `access_status`, and for Talk `talk`, `as_talk`, `talk_input`, `talk_output`,
+`talk_input_window`, `talk_buttons`, `talk_session`, `login_user_server`. The four objects of
 4D-9 carry the prefix `network_` (OURS): ASTRON has a class `node`.
 
 `network_subsystem is_installed/1` still fails until `initiate/1` has run,

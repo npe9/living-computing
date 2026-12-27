@@ -136,12 +136,3 @@ hex_digit(X, D) :- X >= #"A", X =< #"F", !, D = X - #"A" + 10;
 hex_digit(X, D) :- X >= #"a", X =< #"f", D = X - #"a" + 10;
 
 end.
-
-% one line of the files (OURS)
-class network_address has
-
-instance
-
-attribute name := 0, node := 0, process := 0, machine := 0, address := 0;
-
-end.

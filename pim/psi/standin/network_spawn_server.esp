@@ -68,12 +68,3 @@ entry([E | _], K, _, C) :- K \== 0, E!number == K, !, C = E!program;
 entry([_ | L], K, Name, C) :- entry(L, K, Name, C);
 
 end.
-
-% one line of the table (OURS)
-class network_spawn_entry has
-
-instance
-
-attribute number := 0, name := 0, program := 0;
-
-end.

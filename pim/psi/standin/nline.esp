@@ -83,12 +83,14 @@ attribute listener := 0, group := 0, process_id := 0, server_node := 0;
 % @60: the process name of a line is asked through its profile
 % LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
 :network_type(_, lia);
+% INTERPOLATED as network_type/2 just above
 % LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
 :get_profile(Line, P) :- :get_profile(Line!listener, P);
 
 % INTERPOLATED from pimfep##net_spawn_user $or$2/6 @317, @31b: kept
 % LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
 :set_process_id(Line, N) :- Line!process_id := N;
+% INTERPOLATED as set_process_id/2 just above
 % LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
 :set_server_node(Line, Node) :- Line!server_node := Node;
 
