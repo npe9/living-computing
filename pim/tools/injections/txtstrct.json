@@ -146,6 +146,123 @@
     "test_make_txt",
     "test_make_wmdata"
    ]
+  },
+  {
+   "name": "next_line_stops",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":next_line(Editor) :-\n        buffer(Editor, B), :end_of_buffer(B, E)",
+   "new": ":next_line(Editor) :- Editor!next_new_line \\== 0,\n        buffer(Editor, B), :end_of_buffer(B, E)",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "next_line_uncut",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":column(B, C), :next_line(B, C), !;",
+   "new": ":column(B, C), :next_line(B, C);",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "putf_at_the_end",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        buffer(Window, B),\n        :insert_string(B, S), :redisplay(B),",
+   "new": "        buffer(Window, B),\n        :end_of_buffer(B, E), :move_to(B, E),\n        :insert_string(B, S), :redisplay(B),",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "putl_at_the_end",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        buffer(Window, B),\n        :insert_string(B, Line), :insert_code(B, 10),",
+   "new": "        buffer(Window, B),\n        :end_of_buffer(B, E), :move_to(B, E),\n        :insert_string(B, Line), :insert_code(B, 10),",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "putc_at_the_end",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        buffer(Window, B),\n        :insert_code(B, C), :redisplay(B),",
+   "new": "        buffer(Window, B),\n        :end_of_buffer(B, E), :move_to(B, E),\n        :insert_code(B, C), :redisplay(B),",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "row_not_erased",
+   "file": "psi/standin/as_output.esp",
+   "old": "        row_erased(X, Ty, R, Ch, B),\n",
+   "new": "",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "every_row_drawn",
+   "file": "psi/standin/inferior_io_form.esp",
+   "old": "S0 \\== 0, equal_string(S0, S), !,",
+   "new": "S0 \\== 0, equal_string(S0, S), S == 0, !,",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "view_stays_at_the_top",
+   "file": "psi/standin/inferior_io_form.esp",
+   "old": "nearest(Top0, H, Pr, Top) :- Pr >= Top0 + H, !, value(Pr - H + 1, Top);\n",
+   "new": "",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "view_stays_at_the_end",
+   "file": "psi/standin/inferior_io_form.esp",
+   "old": "nearest(Top0, _, Pr, Top) :- Pr < Top0, !, Top = Pr;\n",
+   "new": "",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "empty_rows_under_the_text",
+   "file": "psi/standin/inferior_io_form.esp",
+   "old": "last_top(Total, H, T, Top) :- T > Total - H, !, value(Total - H, Top);\n",
+   "new": "",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "line_start_past_the_gap",
+   "file": "psi/standin/editor_text_buffer.esp",
+   "old": "line_from(S, G, E, P, F) :- P > G, value(E - G, D),",
+   "new": "line_from(S, G, E, P, F) :- P > G + 9999, value(E - G, D),",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "is_control_takes_all",
+   "file": "psi/apps_simpos.py",
+   "old": "isinstance(x, int) and (0 <= x < 32 or x == 127)",
+   "new": "isinstance(x, int)",
+   "tests": [
+    "psi/test_txtstrct.py::test_character,test_compile"
+   ]
+  },
+  {
+   "name": "to_lowercase_fails",
+   "file": "psi/apps_simpos.py",
+   "old": "isinstance(x, int) and (0x2341 <= x <= 0x235a or 0x41 <= x <= 0x5a)",
+   "new": "isinstance(x, int) and 0x41 <= x <= 0x5a",
+   "tests": [
+    "psi/test_txtstrct.py::test_character,test_compile"
+   ]
   }
  ]
 }

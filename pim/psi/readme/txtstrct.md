@@ -65,8 +65,7 @@ RECONSTRUCTED-FROM-MANUAL, KNOWN-PLAINTEXT, INFERENCE, INTERPOLATED, OURS.
   working memory: 31 groups (gr0-gr30) and 27 arcs (the highest arc133). No held result exists
   (RUNS-NO-ORACLE). Headless only (`stage rule_interpreter`): about
   450 s, the phases about 59, 102, 227, 22 and 51 s. `TXTSTRCT_FULL=1`
-  runs it in `test_rule_interpreter`. The live session stops before
-  this command (see Not reached).
+  runs it in `test_rule_interpreter`.
 
 ## What the run needed
 
@@ -113,45 +112,79 @@ Stand-ins (each method labelled in its file):
   meanings Emacs's); editor_command_interpreter reads a shared buffer's
   events (OURS).
 
+## The display and compile commands (2026-12-27)
+
+**表示 (display) and the display after 構造解析実行** end: `str_dsp.esp`
+draws the whole structure of the example (38 sentences, 31 groups, 27
+arcs, the four text parts 序論, 本論1, 本論2, 結論 and 文章), waits for
+its EXIT, and goes back to CTX's window. No held picture of it exists
+(RUNS-NO-ORACLE); every line meets its partner over 77 text lines.
+
+**Why it did not end.** Two causes in our stand-ins, none in the held
+code:
+1. `next_line/1` on the last line FAILED. `print_node/5` puts sentence k
+   on line 2k - 1 by `goto_beginning` and 2k - 2 `next_line/1`
+   (str_dsp.esp:473-508), but each sentence writes only one line end, so
+   the lines between exist only if next_line/1 makes them. The failure
+   sent the held clauses (`put_node_name2/3`'s last disjunction and
+   others have no cut) back through all they had written, writing more
+   each time: exponential backtracking, not a loop in the held code.
+   With output at the buffer's end the later moves were wrong too.
+2. The redisplay of an inferior pmacs window sent `redraw/1`, the whole
+   window, for every row it wrote: the square of the rows for one write.
+   This made it slow; it is not why it did not end.
+
+**The changes** (shared stand-ins, `psi/standin/`):
+- `standard_editor.esp` next_line/1: sent by a program on the last line it
+  adds the line. INFERENCE from two held programs: str_dsp.esp as above,
+  and GOG (`DISPB3.ESP:56`, commented there as making empty lines, until
+  now a special case of execute_command/2). A typed C-n still stops there
+  (`next_new_line` 0, OURS).
+- `pmacs_window.esp` putl, putf, putb, putt, putc write AT THE POINT, OURS
+  (no manual held says where). Witnesses: str_dsp.esp:991-994 with
+  :908-1015; GOG's init_info, which moves the cursor up one line before
+  the next output (`DISPB3.ESP:59`). GOG's information text changed with
+  it: one empty line now after the new game's first line, not before it.
+- `inferior_io_form.esp` show_text/2 (OURS): the text laid out once, only
+  the rows that differ erased and drawn. The first row shown follows the
+  point, so after goto_beginning/1 the top is shown; output at the end
+  scrolls as before.
+- `editor_command_interpreter.esp`: the window is shown before the first
+  input is waited for (OURS).
+- `editor_text_buffer.esp`: lines found in place in the gap buffer, the
+  gap moved in one copy (OURS).
+
+Measured: 8,036 next_line and 106,246 glyph sends to the end of the
+display (before: 69,346 and 3.9 million in 1,443 s, not ended), about 95 s
+with four test jobs running.
+
+**コンパイル (compile)** runs to its end: lex.esp, parse.esp and
+codegen.esp turn `txt_struct.rule` into `ctx:rule>txt_struct.out`, and the
+class (`context_rule`) is catalogued. It needed only `character`
+is_control/2 and to_lowercase/3 (INFERENCE, `apps_simpos.py`).
+RUNS-MATCHES, KNOWN-PLAINTEXT: of the 423 rules, 420 are the clauses of
+the held `out_ph12/13/14/5/6.esp`, none differs, and 3 are in no held
+file (`change_group_ope2`, `change_group_ope3`, `change_rel_group`); the
+held files have 2 rules of their own (`change_grp_ope4`,
+`change_grp_ope5`). All five are the steps from one rule group to the
+next: the held files are the same rules cut up by phase (INFERENCE).
+Both error files are empty. `stage compile` does it headless in about 3
+minutes. The comparison drops white space and comments and reads the
+class's own name as one (`compare_rules`).
+
+`run --wm FILE` gives 表示 the working memory of a former
+rule_interpreter run. `txtstrct_wm6.json` is phase 6's, from the held
+.init, reduced to what str_dsp.esp reads (DERIVED: `stage
+rule_interpreter --wm FILE`; TXTSTRCT_FULL=1 checks it). `run --rules N`
+compiles the first N rules, `run --full` clicks 構造解析実行 too.
+
 ## Not reached
 
-- The structure display that follows rule_interpreter (`str_dsp.esp`).
-  Headless after the five phases it runs but does not end. In 300 s:
-  4,214 insert_string/2 sends, each followed by a whole-buffer
-  redisplay (2,164,462 bitmap_display glyph/6 sends). With redisplay/1
-  stubbed out (a diagnosis only, not committed) it still does not end
-  in 600 s: 16,116 insert_string/2 sends, nearly all of one character,
-  and 67,388 next_line/2. So the redraw cost is not the cause, or not
-  the only one. The display places the cursor before each write
-  (goto_beginning/1, next_line by Y, end_of_line/1; then
-  `:putf(Pmacs, ...)`, str_dsp.esp:489-508, 991-994), and our
-  pmacs_window putf/3 writes at the end of the buffer
-  (standard_io_buffer, end_of_buffer then insert_string). A write at the
-  cursor is what the code seems to expect (INFERENCE, not checked
-  against a manual). The editor methods added for this file
-  (goto_end/1, delete_character_forward/1, delete_character_backward/1,
-  kill_line_forward/1, move_begin_of_line/1, move_end_of_line/1) are
-  labelled but no test exercises them. The live session therefore
-  ends after make_wmdata, and rule_interpreter runs headless only.
-- **Re-run 2026-12-26** (the six-app round): the five phases headless,
-  then `:struct_display(#struct_display, WM)` on a fresh headless
-  machine with phase 6's working memory. The display had not ended
-  when it was stopped after 1,443 s: 69,346 next_line, 38,402
-  current_buffer and 3,945,514 glyph sends. The rate falls as the
-  buffer grows: 19,312 next_line in the first 120 s, 3,110 in the last
-  120 s. That fits each write redrawing the whole buffer. str_dsp.esp's
-  layout (print_one_snode/7, :476-479) puts node k on line 2k-1, reached
-  each time by goto_beginning/1 and k-1 next_line/1 (:489-505). So the
-  next_line count grows with the square of the node count even if every
-  write went to the cursor. Not changed: making pmacs_window putf/2,3
-  and putl/2 write at the point is a shared stand-in change (Pmacs,
-  MENDELS, GRAPE and CIL all write output there), with no manual text
-  behind it. Owner question: (a) leave it (recommended until a manual
-  names putf's position), or (b) a TXTSTRCT-only write at the point,
-  plus a redisplay that appends, to see whether the display ends.
-- The 表示 (display) and コンパイル (compile) commands. The compile command's oracle would be `out_ph*.esp` (the
-compiled rules, held) against what lex/parse/codegen make of
-`txt_struct.rule`.
+Every command of CTX's menu now runs. Left:
+- the compiled `txt_struct.out` is not itself run on a text (the
+  program's own rule_interpreter calls the held phase classes);
+- the display's speed: most of it is kl0's work on each write (the rows of
+  the whole text compared), about 3,300 writes.
 
 ## Injections
 

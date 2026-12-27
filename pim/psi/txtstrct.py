@@ -382,6 +382,14 @@ def stage(name, progress=None):
     raise SystemExit('stage: %s?' % name)
 
 
+def printed(txt):
+    """TXT with each `<hhhh>` (a JIS cell as an atom's text and
+    simpos_fs.text_of keep it) as its character"""
+    import re
+    return re.sub('<([2-7][0-9a-f])([2-7][0-9a-f])>', lambda g: bytes(
+        [int(g[1], 16) | 128, int(g[2], 16) | 128]).decode('euc_jp'), txt)
+
+
 PHASES = ('phase12', 'phase13', 'phase14', 'phase5', 'phase6')
 
 
@@ -395,7 +403,6 @@ def wm_reduced(wm):
     arc's direction and name); a list value of another attribute is left
     out"""
     import kl0 as K
-    import simpos_fs
 
     def items(t):
         t = K.deref(t)
@@ -405,7 +412,7 @@ def wm_reduced(wm):
 
     def nm(a):
         a = K.deref(a)
-        return a if isinstance(a, int) else simpos_fs.text_of(K._decode(a.name)) if isinstance(a, K.Atom) else None
+        return a if isinstance(a, int) else printed(a.name) if isinstance(a, K.Atom) else None
 
     def attrs(t, keep):
         out = []
@@ -456,12 +463,10 @@ def compiled_rules(txt, cls):
     the class's own name written CLASS (the held out_ph*.esp are the
     output with the class renamed, a phase each)"""
     import re
-    import espc
     out, cur = {}, None
     # one form for both: full-width ASCII as ASCII
     txt = ''.join(chr(ord(c) - 0xfee0) if 0xff01 <= ord(c) <= 0xff5e else c for c in txt)
-    txt = re.sub('<([2-7][0-9a-f])([2-7][0-9a-f])>', lambda g: bytes(
-        [int(g[1], 16) | 128, int(g[2], 16) | 128]).decode('euc_jp'), txt)
+    txt = printed(txt)
     for ln in txt.split('\n'):
         g = re.match(r'\s*rule\((\S+?),(\S+?), ?STBL, ?WMi, ?WMo\) ?:-', ln)
         if g and g[1] not in ('RULE_NAME', 'NAME'):

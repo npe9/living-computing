@@ -158,8 +158,13 @@ class Session(unittest.TestCase):
         self.assertEqual((rep['ticks'], rep['clock']), (5, 5000))
         # the move list (the information window's text buffer, through
         # get_text_window/2 and the editor's C-n / DEL / C-p of init_info)
+        # 2026-12-27: output goes in at the cursor (pmacs_window.esp WHERE
+        # OUTPUT GOES, OURS), so the second game's first line is above the
+        # one empty line init_info leaves, where its C-p put the cursor
+        # (DISPB3.ESP:56-59, commented there: make empty lines, delete them
+        # but one, move the cursor up one); before, it was below it
         self.assertEqual(rep['info'], '1st move black \n2nd move white \n3rd move black pass \n'
-                         '4th move white \n\n1st move black \n')
+                         '4th move white \n1st move black \n\n')
 
     def test_score_route(self):
         stop, rep = session('score')

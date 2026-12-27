@@ -85,8 +85,12 @@ attribute deferred := 0;
 attribute fails_back := 0;
 
 % INTERPOLATED (body OURS) from pimos_window_process $or$0/3 @1a4 and the
-% IFS callers above.
-:command_interpret(I) :- loop(I);
+% IFS callers above.  The window is shown as it is before the first input
+% is waited for, as after each one (TXTSTRCT, 2026-12-27, OURS):
+% str_dsp.esp sends goto_beginning/1 last, then this, so the first lines
+% are to be shown (an inferior form's view follows the point,
+% inferior_io_form.esp show_text/2).
+:command_interpret(I) :- :refresh(I!window), loop(I);
 
 % :input(I, Data) -- OURS selector: Data joins the input (the window's
 % input_data/2 and the keyboard).

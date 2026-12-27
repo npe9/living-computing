@@ -44,8 +44,10 @@ listed there):
   text_field_not_keyed      test_make_txt, test_make_wmdata
   input_not_shared          test_make_txt, test_make_wmdata
 """
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -61,14 +63,24 @@ import txtstrct  # noqa: E402
 LIMIT = 300      # s for the session to make_wmdata (about 25 s, 2026-12-08)
 LIMIT_FULL = 2400
 PHASE6 = (30, 133, 31, 27)   # (highest gr, highest arc, distinct gr, distinct arc) after phase 6
+DISPLAY = '8b14568abe430e5b2f42b82cdc2a75a4'   # md5 of the 77 lines (screen txtstrct_10)
+SENTENCES = 38
+SENTENCE = re.compile('[主\u3000][\u3000０-９][０-９]＿[０-９]')
+FRAMES = 'e030d3660ebfb15884d0ff13896deed8'
 _RUN = {}
 
 
-def session(upto='make_wmdata'):
+WM6 = os.path.join(HERE, 'txtstrct_wm6.json')   # phase 6's working memory, reduced (DERIVED)
+RULES = 30       # the first rules of txt_struct.rule the session's compile command is given
+
+
+def session(upto='compile'):
     """(stop, report) of the session to UPTO, run once in a child process
-    killed after LIMIT s (CHAL's form, psi/test_chal.py)"""
+    killed after LIMIT s (CHAL's form, psi/test_chal.py): make_txt,
+    make_wmdata, 表示 of WM6 and its EXIT, コンパイル of RULES rules"""
     if upto not in _RUN:
-        args = [sys.executable, '-I', os.path.join(HERE, 'txtstrct.py'), 'run']
+        args = [sys.executable, '-I', os.path.join(HERE, 'txtstrct.py'), 'run',
+                '--wm', WM6, '--rules', str(RULES)]
         if upto:
             args += ['--upto', upto]
         try:
@@ -145,16 +157,52 @@ class Session(unittest.TestCase):
         same, diff = txtstrct.compare(txtstrct.our_codes(t), txtstrct.held_codes('1002_2.init'))
         self.assertEqual((v, same, diff), (1, 1089, []))
 
+    def test_display(self):
+        # 表示 (ctx_system.esp display/1): str_dsp.esp draws phase 6's
+        # working memory and waits; its EXIT goes back to CTX's window,
+        # where the compile command after it is taken.  No held picture of
+        # it exists: DISPLAY pins ours (RUNS-NO-ORACLE); the layout is the
+        # held code's: sentence k on line 2k - 1 (print_one_snode/7)
+        stop, r = session()
+        self.assertIn('suspended', stop)
+        self.assertEqual(list(r['displays']), ['display'])
+        lines = r['displays']['display'].split('\n')
+        self.assertEqual([k for k, x in enumerate(lines) if SENTENCE.match(x)],
+                         [2 * k for k in range(SENTENCES)])
+        self.assertEqual(hashlib.md5('\n'.join(lines).encode()).hexdigest(), DISPLAY)
+
+    def test_compile(self):
+        # コンパイル (compile/1): lex, parse, gencode, then catalogue/3 of
+        # the class.  KNOWN-PLAINTEXT: each rule's clause is the one of
+        # the held out_ph*.esp
+        _stop, r = session()
+        c = r['compiled']
+        self.assertEqual((c['rules'], c['equal'], c['absent'], c['differ']), (RULES, RULES, [], []))
+        self.assertEqual(r['errors'], [['err.prs', ''], ['err.gen', '']])
+        self.assertTrue(r['catalogued'])
+
+    @unittest.skipUnless(os.environ.get('TXTSTRCT_FULL'), 'TXTSTRCT_FULL=1 compiles all 423 rules (~3 min)')
+    def test_compile_all(self):
+        # the whole txt_struct.rule, headless: 420 of its 423 rules are
+        # the held out_ph*.esp's; the 3 others are in none of them, and
+        # those have 2 of their own (the rules that go from one phase to the
+        # next; the held files are a phase each)
+        ok, files = txtstrct.stage('compile')
+        self.assertTrue(ok)
+        c = txtstrct.compare_rules(files['out'][0][1])
+        self.assertEqual((c['rules'], c['equal'], len(c['absent']), c['differ'], len(c['held_only'])),
+                         (423, 420, 3, [], 2))
+
     @unittest.skipUnless(os.environ.get('TXTSTRCT_FULL'), 'TXTSTRCT_FULL=1 runs rule_interpreter (~8 min)')
     def test_rule_interpreter(self):
         # RUNS-NO-ORACLE, headless from the held .init: the five rule
         # phases (12, 13, 14, 5, 6) end; phase 6 leaves gr0-gr30 and 27 arcs
-        # up to arc133 (440 s, 2026-12-08). The live session stops before
-        # this command: the struct display that follows it does not end
-        # (psi/readme/txtstrct.md "Not reached").
+        # up to arc133 (440 s, 2026-12-08); reduced, it is WM6
         ok, out = txtstrct.stage('rule_interpreter')
         self.assertTrue(ok)
         self.assertEqual(highest(out['wm_phase6']), PHASE6)
+        with open(WM6, encoding='utf-8') as f:
+            self.assertEqual(txtstrct.wm_reduced(out['wm_phase6']), json.load(f)['wm'])
 
 
 def highest(wm):
@@ -303,6 +351,174 @@ class Machine(unittest.TestCase):
             self.assertTrue(list(m.solve_send(f, 'getc', [c, f])))
             got.append(K.deref(c))
         self.assertEqual(got, held)
+
+
+    def test_character(self):
+        # lex.esp:105, :183 is_control/2, :195 to_lowercase/3 (INFERENCE)
+        C = K.ClassRef('simpos##character')
+        m = self.m
+
+        def small(c):
+            m.reset()
+            v = K.Var()
+            return [K.deref(v) for _ in m.solve_send(C, 'to_lowercase', [c, v, C])]
+
+        def control(c):
+            m.reset()
+            return bool(list(m.solve_send(C, 'is_control', [c, C])))
+        A_ = espc.jis_code('A')
+        self.assertEqual([small(c) for c in (A_, A_ + 25, A_ + 26, 0x41, espc.jis_code('a'), 0x2422)],
+                         [[espc.jis_code('a')], [espc.jis_code('z')], [], [0x61], [], []])
+        self.assertEqual([control(c) for c in (0, 13, 31, 32, 127, A_, 0x2121)],
+                         [True, True, True, False, True, False, False])
+
+
+class Window(unittest.TestCase):
+    """an inferior pmacs window (CTX's and the structure display's form):
+    where output goes, what next_line/1 does, and the redisplay that
+    draws only the rows that differ (standin/inferior_io_form.esp)"""
+
+    def setUp(self):
+        self.sess, self.m = txtstrct.headless_machine()
+        size = lambda k, a, b: K.Vec([A(k), a, b])
+        self.top = self.made('standard_superior_window', [size('size', 500, 260), size('position', 20, 30)])
+        self.w = self.made('pmacs_window', [size('size', 470, 200), size('position', 4, 4),
+                                            K.Vec([A('superior'), self.top])])
+        self.send(self.top, 'activate')
+        self.send(self.w, 'activate')
+        self.ed = self.send(self.w, 'get_editor', K.Var())[0]
+        self.buf = self.send(self.w, 'current_buffer', K.Var())[0]
+        self.form = K.deref(self.m.get_slot(self.w, 'inner'))
+
+    def made(self, cls, options):
+        return self.send(K.ClassRef('simpos##' + cls), 'create', lst(options), K.Var())[1]
+
+    def send(self, obj, sel, *args):
+        """the arguments after the first solution; None: it fails"""
+        self.m.reset()
+        for _ in self.m.solve_send(obj, sel, list(args) + [obj]):
+            return [K.resolve(a) for a in args]
+        return None
+
+    def text(self):
+        s = self.send(self.buf, 'contents', K.Var())[0]
+        return ''.join('\n' if c == 10 else chr(c - 0x2300 if c >> 8 == 0x23 else c) for c in s.codes())
+
+    def frame(self):
+        return repr(list(self.sess.dev.frame.rows))
+
+    @staticmethod
+    def string(t):
+        s = K.Str('')
+        s.set_codes([10 if c == '\n' else espc.jis_code(c) for c in t])
+        return s
+
+    def step(self, k, s, code):
+        if k in ('putl', 'putf'):
+            self.send(self.w, k, self.string(s))
+        elif k == 'nl':
+            self.send(self.w, 'putc', 10)
+        elif k == 'typed':
+            self.send(self.buf, 'insert_code', code)
+        elif k == 'rub':
+            self.send(self.ed, 'goto_end')
+            self.send(self.ed, 'delete_backward_character')
+        else:
+            self.send(self.ed, k)
+        self.send(self.buf, 'redisplay')
+
+    WORDS = ['abc', 'rule ', '文章構造', 'x' * 70, '', 'a\nb', '構' * 45]
+
+    def test_next_line_makes_the_line(self):
+        # str_dsp.esp:489-508: sentence k on line 2k - 1 by goto_beginning
+        # and 2k - 2 next_line/1, one line written each time.  It succeeds
+        # once (what the held clauses fail back into must not add lines)
+        for y, s in ((0, 'p'), (2, 'q'), (4, 'r')):
+            self.send(self.ed, 'goto_beginning')
+            for _ in range(y):
+                self.assertIsNotNone(self.send(self.ed, 'next_line'))
+            self.send(self.w, 'putl', self.string(s))
+        self.assertEqual(self.text(), 'p\n\nq\n\nr\n')
+        self.m.reset()
+        self.assertEqual(len(list(self.m.solve_send(self.ed, 'next_line', [self.ed]))), 1)
+
+    def test_output_goes_to_the_point(self):
+        # str_dsp.esp:991-994, 908-915: end_of_line/1 of a line above the
+        # last, then putf/2 there; putc/2, putl/2 and putb/3 the same
+        self.send(self.w, 'putl', self.string('ab'))
+        self.send(self.w, 'putl', self.string('cd'))
+        self.send(self.ed, 'goto_beginning')
+        self.send(self.ed, 'end_of_line')
+        self.send(self.w, 'putf', self.string('1'))
+        self.send(self.w, 'putc', espc.jis_code('2'))
+        self.send(self.w, 'putb', self.string('345'), 1)
+        self.send(self.w, 'putl', self.string('4'))
+        self.assertEqual(self.text(), 'ab1234\n\ncd\n')
+
+    def test_frames_as_before(self):
+        # output at the end of the text, scrolling: after each of 60 steps
+        # the frame is the one the stand-in drew before the redisplay was
+        # changed (FRAMES: made with commit 249903ec's stand-ins)
+        import random
+        R = random.Random(5)
+        seen = []
+        for _ in range(60):
+            k = R.choice(['putl', 'putf', 'putl', 'rub', 'nl', 'typed'])
+            s = R.choice(self.WORDS)
+            self.step(k, s, R.choice([65, 0x3021, 10]) if k == 'typed' else 0)
+            seen.append(hashlib.md5(self.frame().encode()).hexdigest()[:10])
+        self.assertGreater(len(set(seen)), 40)
+        self.assertEqual(hashlib.md5(' '.join(seen).encode()).hexdigest(), FRAMES)
+
+    def test_only_rows_that_differ(self):
+        # anywhere in the text: the frame is the one the whole window
+        # drawn again gives
+        import random
+        R = random.Random(9)
+        for i in range(60):
+            k = R.choice(['putl', 'putf', 'goto_beginning', 'next_line', 'end_of_line', 'backward_character',
+                          'delete_character', 'putf', 'goto_end'])
+            self.step(k, R.choice(self.WORDS), 0)
+            got = self.frame()
+            self.send(self.form, 'redraw')
+            self.assertEqual(got, self.frame(), (i, k))
+
+    def test_a_write_draws_its_row(self):
+        # five lines, then a code at the end of the first: that row's
+        # glyphs are sent, no other row's
+        for _ in range(5):
+            self.send(self.w, 'putl', self.string('abcd'))
+        self.send(self.ed, 'goto_beginning')
+        self.send(self.ed, 'end_of_line')
+        glyphs = []
+        key = ('simpos##bitmap_display', 'class', 'glyph', 6)
+        model = self.m.models[key]
+        self.m.models[key] = lambda m: (glyphs.append(1), model(m))[1]
+        self.addCleanup(self.m.models.__setitem__, key, model)
+        self.send(self.w, 'putf', self.string('z'))
+        self.assertEqual(len(glyphs), 5)
+
+    def test_view_follows_the_point(self):
+        # more lines than the window holds: the last are shown while the
+        # point is at the end, the first after goto_beginning/1 (OURS, as
+        # pmacs_display.esp's)
+        for i in range(30):
+            self.send(self.w, 'putl', self.string('%02d' % i))
+        rows = lambda: sorted((r, c) for r, c in (
+            (K.deref(e.args[0]), ''.join(chr(K.deref(x) - 0x2300) for x in items(e.args[1].args[0])))
+            for e in items(self.m.get_slot(self.form, 'text_rows'))) if c)
+        self.assertEqual(rows()[-1][1], '29')
+        self.assertNotEqual(rows()[0][1], '00')
+        self.send(self.ed, 'goto_beginning')
+        self.send(self.buf, 'redisplay')
+        self.assertEqual(rows()[0], (0, '00'))
+
+
+def items(t):
+    t = K.deref(t)
+    while isinstance(t, K.Cons):
+        yield K.deref(t.args[0])
+        t = K.deref(t.args[1])
 
 
 if __name__ == '__main__':
