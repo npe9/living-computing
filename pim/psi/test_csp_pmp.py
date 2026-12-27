@@ -108,7 +108,9 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # 5488 -> 6907 (+1,419), F6 seventeenth (2026-12-26): the kernel's new
         # is kl0.py's default; the run's 236 new/2 (700 slots, MEASURED) each
         # run make/4, blt 1e and set_slot/3 per slot; re-pinned by tools/repin.py
-        self.assertEqual(r['steps'], 6907)
+        # F6 eighteenth (2026-12-27): 6,907 -> 7,896 (+989), the directory's
+        # retrieve/3 and /4 run as ESP (kl0.ESP_ROUTE)
+        self.assertEqual(r['steps'], 7896)
 
     def test_memory_manager(self):
         r = pmp_run()

@@ -328,7 +328,10 @@ _VAR = {}
 
 
 def lay_wcs(pu):
-    """The WCS variables crePROC reads, once per PU: 7ff1 as sysinit's."""
+    """The WCS variables crePROC reads, once per PU: 7ff1 as sysinit's.
+    7ff0 (parts 3 2 the pages left, 1 0 the pages taken: one each an area,
+    MEASURED) keeps the image's filler as its start (OURS): no PCB word
+    depends on it."""
     import kl0_count as K
     if 'cre_7ff1_image' in K.INJ or WCS_VAR in pu.__dict__.setdefault('wcs', {}):
         return
