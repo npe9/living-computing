@@ -190,7 +190,8 @@ def info(data):
 
 # the event kinds of fep.Fep.script, as the emulator's held requests
 # name them (bsv/PimmFepEmu.bsv heldLogin, heldGetl)
-SCRIPT_KINDS = {'login': 1, 'getl': 2}
+# 3 to 5: the far side of a socket, fep_socket.ScriptedSockets' (2026-12-27)
+SCRIPT_KINDS = {'login': 1, 'getl': 2, 'call': 3, 'data': 4, 'gone': 5}
 
 
 def fep_tables(events=None):
@@ -204,7 +205,12 @@ def fep_tables(events=None):
         if kind not in SCRIPT_KINDS:
             raise SystemExit('mkfepcard: fep.py\'s script has a %r event: give it a code in '
                              'SCRIPT_KINDS and the emulator the hold that waits for it' % kind)
-        data = fep.login_record(**what) if kind == 'login' else fep.jis(what)
+        if kind == 'call':
+            import fep_socket
+            data = fep_socket.address(*what)
+        else:
+            data = (fep.login_record(**what) if kind == 'login' else what if kind == 'data'
+                    else b'' if kind == 'gone' else fep.jis(what))
         script += struct.pack('>II', SCRIPT_KINDS[kind], len(data)) + data
         script += bytes(-len(data) % 4)
     return attributes, script

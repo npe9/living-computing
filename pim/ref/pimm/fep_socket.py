@@ -27,6 +27,9 @@ What is HELD and what is ours:
   - a getb gives what has arrived, at most what was asked: INFERENCE (a
     stream socket; the caller's own loop, qifServer.kl1 readline_sub/4,
     reads until a chunk ends in a newline, so it expects parts);
+  - a string of odd length goes with a zero byte more, its size not counting
+    it: READ (pimfep##pimos_tcpip_socket reply_message/3 @53e, add_a_byte/4
+    @5c9; PIMOS makes 16-bit elements of it);
   - after the peer has closed and all is read, {Id, 10} fep#disconnected, and
     a putb to it the same: INFERENCE (pimos.vmac names no other status for it);
   - a refused connect is {Id, 5}, a second listener on a port {Id, 5}:
@@ -224,7 +227,7 @@ class SocketService:
         """getb's reply, or None: nothing has arrived"""
         if s.inbox:
             got, s.inbox = s.inbox[:size], s.inbox[size:]
-            return [fep.NORMAL, got, len(got)]
+            return [fep.NORMAL, got + bytes(len(got) % 2), len(got)]
         return [DISCONNECTED] if s.peer.hung_up else None
 
     def socket_event(self):
@@ -256,6 +259,39 @@ class SocketService:
 
     def idle(self):
         return self.socket_event() or super().idle()
+
+
+class ScriptedSockets(SocketService):
+    """The far side from Fep.script, for the tapes (record_fep.py) and the
+    Bluespec emulator (bsv/PimmFepEmu.bsv), OURS.  An event waits, as a
+    `getl` does, until a socket holds the request it answers, the lowest
+    device first:
+        ('call', ((A,B,C,D), Port))   a caller, for an accept
+        ('data', bytes)               what comes, for a getb: all of it, so
+                                      not more than was asked for (FepError)
+        ('gone', None)                the other end closed, for a getb"""
+    KINDS = {'call': 'accept', 'data': 'getb', 'gone': 'getb'}
+
+    def idle(self):
+        kind, what = self.script[0] if self.script else (None, None)
+        if kind not in self.KINDS:
+            return super().idle()
+        for dev, s in sorted(self.socks().items()):
+            if s.waiting is None or s.waiting[0] != self.KINDS[kind]:
+                continue
+            if kind == 'call':
+                peer = Peer()
+                peer.host, peer.port = what
+                self.net.call(s.address[1], peer)
+            elif kind == 'data':
+                if len(what) > s.waiting[1]:
+                    raise fep.FepError('socket %d: %d bytes for a getb of %d' % (dev, len(what), s.waiting[1]))
+                s.inbox += what
+            else:
+                s.peer.hung_up = True
+            self.script.pop(0)
+            return self.socket_event()
+        return False
 
 
 def self_test():
@@ -312,7 +348,7 @@ def self_test():
     check('the rest at once', ask(9, [210, 1460]), [9, 1, b'o\n', 2])
     check('putb', ask(9, [111, b'abc\0', 3]), [9, 1])
     check('what the peer heard', e.heard, b'abc')
-    check('its answer', ask(9, [210, 1460]), [9, 1, b'ABC', 3])
+    check('its answer', ask(9, [210, 1460]), [9, 1, b'ABC\0', 3])
     check('getb waits again', ask(9, [210, 1460]), None)
     check('aborted', ask(9, [70]), [9, 6])
     check('an abort of nothing', ask(9, [70]), None)
@@ -323,6 +359,22 @@ def self_test():
     check('connect refused', ask(6, [805, address((1, 2, 3, 4), 7)]), [6, 5])
     f.net.services[7] = Echo
     check('connect', ask(6, [812, 7, fep.jis('host')]), [6, 1])
+
+    class G(ScriptedSockets, fep.Fep):
+        pass
+    f = G(lambda p: None)
+    f.script = [('call', ((127, 0, 0, 1), 1025)), ('data', b'ab'), ('data', b'c'), ('gone', None)]
+    check('nothing holds an accept', f.idle(), False)
+    for m in ([801, nil, nil, nil], [802, address((0, 0, 0, 0), 23)], [803, 5], [804, 8]):
+        ask(7, m)
+    check('a scripted caller', (f.idle(), take()), (True, [7, 1, address((127, 0, 0, 1), 1025)]))
+    check('its data waits for a getb', f.idle(), False)
+    ask(8, [801, nil, nil, nil])
+    got = []
+    for _ in range(3):
+        ask(8, [210, 1024])
+        got.append((f.idle(), take()))
+    check('scripted data', got, [(True, [8, 1, b'ab', 2]), (True, [8, 1, b'c\0', 1]), (True, [8, 10])])
     bad = [w for w, ok in done if not ok]
     print('fep_socket: %d checks, %d fail%s' % (len(done), len(bad), ': ' + ', '.join(bad) if bad else ''))
     return 1 if bad else 0

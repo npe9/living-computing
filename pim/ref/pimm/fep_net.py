@@ -13,9 +13,6 @@ HostNet takes the place of fep_socket.Loopback: PIMOS's 801-812, 210, 111 and
     name but `localhost`, is refused, {Id, 5} (OURS, on purpose).
   - PIMOS's port P is the host's port P, or what `ports` says: {P: H}, H = 0
     for any free one (`at(P)` tells which; the tests, side by side).
-  - A getb's string of odd length has a zero byte more, its size not counting
-    it: READ (pimfep##pimos_tcpip_socket reply_message/3 @53e, add_a_byte/4
-    @5c9), PIMOS making 16-bit elements of it.
   - send_timeout, receive_timeout: 0 is none (READ, receive_timeout/2 @52f: 0
     is made `nil`), else seconds (INFERENCE, as psi/standin_tcpip).  A getb or
     accept past its time is {Id, 5} (READ for the getb: a status other than
@@ -205,12 +202,6 @@ class NetFep(fep_socket.SocketService):
 
     def clock(self):
         return time.monotonic()
-
-    def read(self, s, size):
-        got = super().read(s, size)
-        if got is not None and len(got) == 3 and got[2] % 2:
-            got[1] += b'\0'
-        return got
 
     def timed(self, s):
         """when a held request's time is up, or None"""
