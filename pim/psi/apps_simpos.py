@@ -95,6 +95,14 @@ LABELS = {
         'INTERPOLATED (selector USAGE window.md §2.4 end_of_input/1, the held COPY of library_utility, '
         'cil ds_bep.esp catalogue_by_tap; as standard_input_file end_of_input/1 (kl0): succeeds when '
         'what is left after the read position holds no term, here only layout or comments: OURS)',
+    ('simpos##character', 'class', 'is_control', 2):
+        'INFERENCE (selector and arguments USAGE txtstrct lex.esp:105, :183, the rule compiler skips such a '
+        'code after its own tests for key#lf, tab and space); body OURS: the control codes of JIS X 0201, '
+        '0-31 and 127; fails on any other code',
+    ('simpos##character', 'class', 'to_lowercase', 3):
+        'INFERENCE (selector and arguments USAGE txtstrct lex.esp:195 `(:to_lowercase(#character,ARG,ARG1),!, '
+        '.. ARG1 ; .. ARG)`; sum you_edit.v32:1649): a capital letter\'s small one, else it fails, as cil.py '
+        'to_uppercase/3; body OURS: the JIS letters (0x2341-0x235a) and the ASCII ones',
     ('simpos##pmacs_window', 'class', 'term_text', 6):
         'INFERENCE (putt/4 on a window, KNOV 2026-12-09: inf.esp writes each hypothesis rule with '
         '`:putt(W,Clause,Cvi,_)`, the table gett/4 read with it; the text and the table as standard_output_file '
@@ -406,6 +414,21 @@ def install(models, K):
         return m.proceed() if m.unify(m.x[0], codes[at]) else m.fail()
 
     models[('simpos##standard_input_file', 'instance', 'getc', 2)] = in_getc
+
+    def is_control(m):
+        """:is_control(#character, Code) -- LABELS"""
+        x = K.deref(m.x[0])
+        return m.proceed() if isinstance(x, int) and (0 <= x < 32 or x == 127) else m.fail()
+
+    def to_lowercase(m):
+        """:to_lowercase(#character, Code, ^Small) -- LABELS"""
+        x = K.deref(m.x[0])
+        if isinstance(x, int) and (0x2341 <= x <= 0x235a or 0x41 <= x <= 0x5a):
+            return m.proceed() if m.unify(m.x[1], x + 0x20) else m.fail()
+        return m.fail()
+
+    models[('simpos##character', 'class', 'is_control', 2)] = is_control
+    models[('simpos##character', 'class', 'to_lowercase', 3)] = to_lowercase
     models[('simpos##standard_output_file', 'instance', 'putf', 2)] = lambda m: out_putf(m, 0, None, 1)
     models[('simpos##standard_output_file', 'instance', 'putf', 3)] = lambda m: out_putf(m, 0, 1, 2)
 

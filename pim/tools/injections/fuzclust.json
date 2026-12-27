@@ -120,7 +120,7 @@
      "new": "        if v[0] == 'flt':\n            self.refusals.append(((name, 1, 'slot'), 'slot value', 'not a constant'))\n            return dict(name=full, flag=flag, init=('const', 0), term=('int', 0))\n            # GRAPE (fuzclust, 2026-12-10)",
      "expect": ["test_compile", "test_float_slot", "test_self_route"]},
     {"name": "putc_output_end_not_kept", "file": "psi/standin/pmacs_window.esp",
-     "old": "        :insert_code(B, C), :redisplay(B),\n        :end_of_buffer(B, E1), Window!output_end := E1;",
+     "old": "        :insert_code(B, C), :redisplay(B),\n        :current_position(B, P), Window!output_end := P;",
      "new": "        :insert_code(B, C), :redisplay(B);",
      "expect": ["test_self_route"]},
     {"name": "average_tree_resolves_to_simpos", "file": "psi/fuzclust.py",

@@ -656,6 +656,21 @@ attribute drawings := [];
 :redraw(W) :- W!superior == 0, W!pane \== 0, !, moved(W, W!x, W!y, W!w, W!h);
 :redraw(W) :- again(W);
 
+% :redraw_rows(W, Rows) -- TXTSTRCT (2026-12-27), OURS (selector and
+% body): of a window of text (as_output.esp) only the rows given
+% ([[Row, Codes], ...]) erased and drawn, where it is shown, the windows
+% above lifted as redraw/1 lifts them.  A window with drawings or
+% inferiors in it is drawn whole (they may lie over the rows).
+% INTERPOLATED (selector and body OURS): see above.
+% LABEL: OURS
+:redraw_rows(W, _) :- not_on_screen(W), !;
+:redraw_rows(W, Rows) :- W!drawings == [], W!has_inferiors \== yes, !,
+        top_pane(W, P),
+        :uncover(#coordinator, P, Lifted),
+        :draw_rows(W, Rows),
+        :unpeel(#coordinator, Lifted);
+:redraw_rows(W, _) :- :redraw(W);
+
 % :outer_rectangle(W, X, Y, Wd, Ht) -- OURS (selector and body): the
 % device's rectangle of a window on the screen.
 % INTERPOLATED (selector and body OURS): see the head.

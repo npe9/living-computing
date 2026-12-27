@@ -269,8 +269,8 @@
   {
    "name": "next_new_line_off",
    "file": "psi/standin/standard_editor.esp",
-   "old": ":next_line(Editor) :- Editor!next_new_line \\== 0,",
-   "new": ":next_line(Editor) :- Editor!next_new_line == 7,",
+   "old": ":stops_on_last_line(Editor) :- Editor!next_new_line == 0,",
+   "new": ":stops_on_last_line(Editor) :- Editor!next_new_line \\== 7,",
    "expect": [
     "test_next_new_line"
    ]

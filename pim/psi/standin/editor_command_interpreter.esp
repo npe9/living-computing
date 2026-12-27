@@ -300,6 +300,9 @@ do(I, control_x) :- !, I!prefix := control_x;
 do(I, control_c) :- !, I!prefix := control_c;
 do(I, escape) :- !, I!prefix := escape;
 do(I, exit) :- !, :refute(I!editor, exit, {}), I!done := 1;
+% (TXTSTRCT, 2026-12-27, OURS) a typed C-n on the last line fails as
+% before, though next_line/1 sent by a program adds a line there
+do(I, next_line) :- :stops_on_last_line(I!editor), !, :command_failed(I!editor, next_line);
 do(I, M) :- :refute(I!editor, M, {}), !;
 do(I, M) :- :command_failed(I!editor, M);
 

@@ -289,6 +289,12 @@ attribute read_only := off;
 % INTERPOLATED (selector and body OURS): redisplay; basis above and in
 % the head comment.
 :redisplay(B) :- B!pane == 0, !;
+% TXTSTRCT (2026-12-27, OURS): an inferior pmacs window's form lays the
+% text out itself and draws only the rows that differ
+% (inferior_io_form.esp show_text/2)
+:redisplay(B) :- B!form == 1, !,
+        :show_text(B!pane, B),
+        B!shown := B!length, B!valid := B!length;
 :redisplay(B) :-
         B!valid == B!shown, !,
         text(B, T),
@@ -306,7 +312,12 @@ attribute read_only := off;
 % is on it yet.
 % INTERPOLATED (selector and body OURS): set_pane; basis above and in
 % the head comment.
-:set_pane(B, Pane) :- B!pane := Pane, B!shown := 0, B!valid := 0;
+:set_pane(B, Pane) :- B!pane := Pane, B!form := 0, B!shown := 0, B!valid := 0;
+% :set_form(B, Form) -- OURS selector (TXTSTRCT, 2026-12-27): as
+% set_pane/2, the pane an inferior_io_form, which show_text/2 draws.
+% INTERPOLATED (selector and body OURS): see set_pane/2.
+:set_form(B, Form) :- :set_pane(B, Form), B!form := 1;
+attribute form := 0;
 
 % WINDOW M10 (2026-11-26): THE EDITOR'S BUFFER.  The point, lines and
 % files of a buffer a Pmacs editor visits (standard_editor.esp's commands,
@@ -335,9 +346,9 @@ attribute file := 0, modified := 0, number := 0;
 % INTERPOLATED (selector and body OURS): see Navigation above.
 :backward_character(B) :- P = B!point, P > 0, B!point := P - 1;
 % INTERPOLATED (selector and body OURS): see Navigation above.
-:beginning_of_line(B) :- text(B, T), line_start(T, B!point, S), B!point := S;
+:beginning_of_line(B) :- line_from(B, B!point, S), B!point := S;
 % INTERPOLATED (selector and body OURS): see Navigation above.
-:end_of_line(B) :- text(B, T), line_end(T, B!point, E), B!point := E;
+:end_of_line(B) :- line_to(B, B!point, E), B!point := E;
 % txtstrct (2026-12-08): str_dsp.esp:977-981 `:current_buffer(E, B),
 % :move_begin_of_line(B), :current_position(B, P1), :move_end_of_line(B),
 % :current_position(B, P2)` (a line's length).
@@ -347,18 +358,16 @@ attribute file := 0, modified := 0, number := 0;
 % INTERPOLATED (selector USAGE txtstrct str_dsp.esp:980; body OURS)
 :move_end_of_line(B) :- :end_of_line(B);
 % INTERPOLATED (selector and body OURS): see Navigation above.
-:column(B, C) :- text(B, T), line_start(T, B!point, S), value(B!point - S, C);
+:column(B, C) :- line_from(B, B!point, S), value(B!point - S, C);
 % INTERPOLATED (body OURS): see Navigation above.
 :next_line(B, Col) :-
-        text(B, T),
-        line_end(T, B!point, E), E < B!length,
-        line_end(T, E + 1, E2),
+        line_to(B, B!point, E), E < B!length,
+        line_to(B, E + 1, E2),
         at_column(E + 1, E2, Col, P), B!point := P;
 % INTERPOLATED (body OURS): see Navigation above.
 :previous_line(B, Col) :-
-        text(B, T),
-        line_start(T, B!point, S), S > 0,
-        line_start(T, S - 1, S2),
+        line_from(B, B!point, S), S > 0,
+        line_from(B, S - 1, S2),
         at_column(S2, S - 1, Col, P), B!point := P;
 % INTERPOLATED (body OURS): see Navigation above; the current line, the
 % point unchanged.
@@ -736,6 +745,34 @@ ends([], I, I);
 ends([10 | _], I, I) :- !;
 ends([_ | R], I, E) :- ends(R, I + 1, E);
 
+% (TXTSTRCT, 2026-12-27, OURS) the same two read in place from the gap
+% buffer with search_character/5, not from the text made into a list:
+% str_dsp.esp reaches line Y by goto_beginning and Y - 1 next_line/1 for
+% every piece it writes, and each step had walked the whole text.
+line_from(_, 0, 0) :- !;
+line_from(B, P0, F) :- value(P0, P), :raw(B, S, G, E), line_from(S, G, E, P, F);
+
+% the start of P's line: a 10 looked for backwards from P - 1, first
+% after the gap (elements E ..), then before it (0 .. G - 1)
+line_from(S, G, E, P, F) :- P > G, value(E - G, D),
+        search_character(S, P - 1 + D, E, 10, J), !, value(J - D + 1, F);
+line_from(S, G, _, P, F) :- low(P, G, Q), Q > 0,
+        search_character(S, Q - 1, 0, 10, J), !, value(J + 1, F);
+line_from(_, _, _, _, 0);
+
+% the position of the 10 that ends P's line, or the length
+line_to(B, P0, T) :- value(P0, P), :raw(B, S, G, E), line_to(B, S, G, E, P, T);
+
+line_to(_, S, G, _, P, T) :- P < G, search_character(S, P, G - 1, 10, T), !;
+line_to(_, S, G, E, P, T) :- string(S, Cap, _), high(P, G, Q), value(E - G, D),
+        Q + D < Cap, search_character(S, Q + D, Cap - 1, 10, J), !, value(J - D, T);
+line_to(B, _, _, _, _, T) :- T = B!length;
+
+low(A, B, A) :- A =< B, !;
+low(_, B, B);
+high(A, B, A) :- A >= B, !;
+high(_, B, B);
+
 % the position of column Col in the line from S to E (E its end)
 at_column(S, E, Col, E) :- S + Col >= E, !;
 at_column(S, _, Col, P) :- value(S + Col, P);
@@ -810,17 +847,16 @@ gap_to(B, P) :- P < B!gap, !,
 gap_to(B, P) :-
         up(B!buf, B!gap, P, B!gap_end, E), B!gap := P, B!gap_end := E;
 
-down(_, G, P, E, E) :- G =< P, !;
-down(S, G, P, E, E2) :-
-        value(G - 1, G1), value(E - 1, E1),
-        string_element(S, G1, C), set_string_element(S, E1, C),
-        down(S, G1, P, E1, E2);
+% (TXTSTRCT, 2026-12-27, OURS: K codes by copy_string_elements/5 through
+% a string of their own, not one at a time)
+down(S, G, P, E, E2) :- value(G - P, K), value(E - K, E2), moved(S, P, E2, K);
 
-up(_, G, P, E, E) :- G >= P, !;
-up(S, G, P, E, E2) :-
-        string_element(S, E, C), set_string_element(S, G, C),
-        value(G + 1, G1), value(E + 1, E1),
-        up(S, G1, P, E1, E2);
+up(S, G, P, E, E2) :- value(P - G, K), value(E + K, E2), moved(S, E, G, K);
+
+moved(S, From, To, K) :-
+        new_string(M, K, 16),
+        copy_string_elements(M, 0, K, S, From),
+        copy_string_elements(S, To, K, M, 0);
 
 % room for N codes in the gap: the string twice as long (and N more),
 % the codes after the gap moved to its end

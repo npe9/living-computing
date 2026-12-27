@@ -89,6 +89,43 @@ instance
 % LABEL: INFERENCE (window_pane.esp's look; the wrap and scroll OURS)
 :put_codes(W, Cs) :- pieces(W, Cs, [], 0);
 
+% :show_text(W, Buffer) -- TXTSTRCT (2026-12-27), OURS selector: the form
+% made to show the text of Buffer (editor_text_buffer.esp redisplay/1 of
+% an inferior pmacs window).  THE LAYOUT is put_codes/2's above after a
+% clear/1: a line longer than the inside goes on in the next row, and of
+% more rows than the inside holds the last are shown.  New: rows are kept
+% as strings (`drawn_rows`) and compared, and only a row that differs is
+% erased and drawn (basic_window.esp redraw_rows/2).  Before, every
+% row written sent as_output's redraw/1, which drew the whole window, so
+% one redisplay cost the square of the rows, and txtstrct's
+% str_dsp.esp, which writes one character at a time, cost its cube.
+% THE VIEW (OURS): the first row shown, `first_row`, moves only as far as
+% it must to keep the row of the point in the inside, as pmacs_display.esp's;
+% with the point at the text's end that is the last rows, as before.
+% A text with key#cr (13) in it is drawn by clear/1 and put_codes/2.
+% The cursor (as_output) is left where the point is.
+% INTERPOLATED (selector and body OURS): see the note above.
+% LABEL: OURS
+:show_text(W, B) :-
+        flat(B, T, N),
+        search_character(T, 0, N, 13, _), !,
+        :clear(W), W!drawn_rows := 0, W!first_row := 0,
+        codes_of(T, 0, N, Cs), :put_codes(W, Cs);
+:show_text(W, B) :-
+        flat(B, T, N), P = B!point,
+        columns(W, K0), at_least_1(K0, K), height(W, H),
+        laid_out(T, 0, N, K, P, 0, Rows, 0, Total, 0, Pr, 0, Pc),
+        view(W!first_row, H, Pr, Total, Top),
+        W!first_row := Top, W!row := Pr - Top, W!col := Pc,
+        shown_rows(W, H, Old),
+        skipped(Rows, Top, Rs),
+        compared(Rs, 0, H, T, Old, Changed),
+        rows_changed(W, Changed);
+
+% OURS representation: the rows show_text/2 drew, a heap vector of
+% strings (0: none yet), and the text row shown first
+attribute drawn_rows := 0, first_row := 0;
+
 % :cell_at(W, X, Y, ^Row, ^Col) -- PAPYRUS (2026-12-10), OURS selector:
 % the text cell under the screen dot X, Y (the pmacs window's mouse_cell/3
 % for its inferior form: the held papyrus my_point.esp.1:14-15 binds both
@@ -133,6 +170,88 @@ fed(W) :- W!col := 0, melt(W!text_rows, TextRows), rows_up(TextRows, Rs),
 rows_up([], []);
 rows_up([[R, _] | Rs], Us) :- R == 0, !, rows_up(Rs, Us);
 rows_up([[R, Cs] | Rs], [[R1, Cs] | Us]) :- value(R - 1, R1), rows_up(Rs, Us);
+
+% show_text/2 (OURS): the buffer's N codes in one string, a 10 after them
+flat(B, T, N) :-
+        :raw(B, S, G, E), value(B!length, N), string(S, Cap, _),
+        new_string(T, N + 1, 16),
+        copy_string_elements(T, 0, G, S, 0),
+        copy_string_elements(T, G, Cap - E, S, E),
+        set_string_element(T, N, 10);
+
+codes_of(_, I, N, []) :- I >= N, !;
+codes_of(S, I, N, [C | Cs]) :- string_element(S, I, C), codes_of(S, I + 1, N, Cs);
+
+at_least_1(K, K) :- K >= 1, !;
+at_least_1(_, 1);
+
+height(W, H) :- :get_inside_size(W, _, Ih), cell_height(W, Ch), cells(Ih, Ch, H0),
+        at_least_1(H0, H);
+
+% the rows from position I on, {Start, Length} each; their number; the
+% point P's row and column (the last row that starts at P or before)
+laid_out(T, I, N, K, P, R, Rows, _, Total, Pr0, Pr, Pc0, Pc) :-
+        search_character(T, I, N, 10, J),
+        pieces_of(I, J, K, P, R, Rows, Rest, R1, Pr0, Pr1, Pc0, Pc1),
+        laid_on(J, T, N, K, P, R1, Rest, Total, Pr1, Pr, Pc1, Pc);
+
+laid_on(N, _, N, _, _, R, [], R, Pr, Pr, Pc, Pc) :- !;
+laid_on(J, T, N, K, P, R, Rows, Total, Pr0, Pr, Pc0, Pc) :-
+        value(J + 1, I), laid_out(T, I, N, K, P, R, Rows, 0, Total, Pr0, Pr, Pc0, Pc);
+
+pieces_of(I, J, K, P, R, [{I, K} | Rows], Rest, R2, Pr0, Pr, Pc0, Pc) :- J - I > K, !,
+        point_row(I, P, R, Pr0, Pr1, Pc0, Pc1), value(I + K, I1), value(R + 1, R1),
+        pieces_of(I1, J, K, P, R1, Rows, Rest, R2, Pr1, Pr, Pc1, Pc);
+pieces_of(I, J, _, P, R, [{I, L} | Rest], Rest, R1, Pr0, Pr, Pc0, Pc) :-
+        value(J - I, L), value(R + 1, R1), point_row(I, P, R, Pr0, Pr, Pc0, Pc);
+
+point_row(I, P, R, _, R, _, Pc) :- I =< P, !, value(P - I, Pc);
+point_row(_, _, _, Pr, Pr, Pc, Pc);
+
+% the first row shown: Top0 while the point's row is in the H rows from
+% it, and no empty rows under the text while rows above it are hidden
+view(Top0, H, Pr, Total, Top) :- nearest(Top0, H, Pr, T1), last_top(Total, H, T1, Top);
+
+nearest(Top0, _, Pr, Top) :- Pr < Top0, !, Top = Pr;
+nearest(Top0, H, Pr, Top) :- Pr >= Top0 + H, !, value(Pr - H + 1, Top);
+nearest(Top0, _, _, Top0);
+
+last_top(Total, H, _, 0) :- Total =< H, !;
+last_top(Total, H, T, Top) :- T > Total - H, !, value(Total - H, Top);
+last_top(_, _, T, T);
+
+skipped(Rs, 0, Rs) :- !;
+skipped([_ | Rs], N, Qs) :- skipped(Rs, N - 1, Qs);
+
+shown_rows(W, H, V) :- V0 = W!drawn_rows, V0 \== 0, heap_vector(V0, H), !, V = V0;
+shown_rows(W, H, V) :- new_heap_vector(V, H), none_drawn(V, 0, H), W!drawn_rows := V;
+none_drawn(_, H, H) :- !;
+none_drawn(V, I, H) :- set_vector_element(V, I, 0), none_drawn(V, I + 1, H);
+
+% each row of the view against the one drawn there: [[Row, Codes], ...]
+% those that differ, kept as drawn
+compared(_, H, H, _, _, []) :- !;
+compared([], R, H, T, V, Cs) :- substring(T, 0, 0, S), next_row_of([], S, R, H, T, V, Cs);
+compared([{I, L} | Rs], R, H, T, V, Cs) :- substring(T, I, L, S), next_row_of(Rs, S, R, H, T, V, Cs);
+
+next_row_of(Rs, S, R, H, T, V, Cs) :- vector_element(V, R, S0), S0 \== 0, equal_string(S0, S), !,
+        value(R + 1, R1), compared(Rs, R1, H, T, V, Cs);
+next_row_of(Rs, S, R, H, T, V, [[R, Ks] | Cs]) :-
+        set_vector_element(V, R, S), string(S, L, _), codes_of(S, 0, L, Ks),
+        value(R + 1, R1), compared(Rs, R1, H, T, V, Cs);
+
+rows_changed(_, []) :- !;
+rows_changed(W, Rs) :-
+        melt(W!text_rows, Old), replaced(Rs, Old, New),
+        to_slot(New, NewF), W!text_rows := NewF,
+        :redraw_rows(W, Rs);
+
+replaced([], New, New);
+replaced([[R, Cs] | Rs], Old, New) :- without_row(Old, R, O1), replaced(Rs, [[R, Cs] | O1], New);
+
+without_row([], _, []);
+without_row([[K, _] | R], K, R) :- !;
+without_row([X | R], K, [X | S]) :- without_row(R, K, S);
 
 columns(W, K) :- :get_inside_size(W, Iw, _), cell_width(W, Cw), cells(Iw, Cw, K);
 

@@ -9,7 +9,14 @@ txtstrct.tar.Z`, ICOT 1992): an ESP application for SIMPOS alone
         user`); the dropped and refused items listed
     python3 -I psi/txtstrct.py stage NAME
         one command's work run headless (no window): make_txt,
-        make_wmdata, rule_interpreter; prints what it wrote
+        make_wmdata, rule_interpreter, compile (of txt_struct.rule; the
+        compiled rules compared with the held out_ph*.esp); prints what it
+        wrote (rule_interpreter: `--wm FILE` keeps the working memory)
+    python3 -I psi/txtstrct.py run [--full | --wm FILE] [--rules N]
+            [--upto STAGE] [--png DIR]
+        the session (script below).  Without --full, rule_interpreter is
+        not clicked, and 表示 shows the working memory of FILE (--wm:
+        what a rule_interpreter run left, reduced; default none)
 
 The installation (INSTALL, HELD):
   (1) `"ctx" := [">sys>ctx"]` in login.com's define;
@@ -347,10 +354,157 @@ def stage(name, progress=None):
             say('%s %.1f s' % (ph, out['time_' + ph]))
             prev = ph
         return True, out
+    if name == 'compile':
+        # ctx_system.esp compile/1's goals in its order, on txt_struct.rule
+        # (headless: no menu, no messages, no catalogue/3)
+        sess, m = headless_machine()
+        V = K.Var
+        rule = 'ctx:rule>txt_struct.rule'
+        (lx,) = send(m, 'lexical_analizer', 'lex', [S(rule), V(), V()]) or [None]
+        if lx is None:
+            return False, {}
+        say('lex')
+        send(m, 'parser', 'open_err_file', [S('ctx:tmp>err.prs')])
+        (pr,) = send(m, 'parser', 'parse', [lx[1], lx[2], V()]) or [None]
+        send(m, 'parser', 'close_err_file', [])
+        if pr is None:
+            return False, {}
+        say('parse')
+        send(m, 'gencode', 'open_code_file', [S('ctx:rule>txt_struct.out')])
+        send(m, 'gencode', 'open_err_file', [S('ctx:tmp>err.gen')])
+        ok = send(m, 'gencode', 'gencode', [pr[2], V()])
+        send(m, 'gencode', 'close_code_file', [])
+        send(m, 'gencode', 'close_err_file', [])
+        say('gencode')
+        return bool(ok), {'out': file_versions(m, CTX + '>rule', 'txt_struct.out'),
+                          'err.prs': file_versions(m, CTX + '>tmp', 'err.prs'),
+                          'err.gen': file_versions(m, CTX + '>tmp', 'err.gen')}
     raise SystemExit('stage: %s?' % name)
 
 
 PHASES = ('phase12', 'phase13', 'phase14', 'phase5', 'phase6')
+
+
+# -- the working memory kept between runs (OURS) ---------------------------------
+
+def wm_reduced(wm):
+    """what str_dsp.esp reads of a working memory (get_data/6, :130-375),
+    as JSON: [[[node, attributes, children], ..], [[arc, attributes,
+    from, to], ..]], names as printed (kanji decoded).  Of the
+    attributes the five it asks for: stype0, name, grp_type, end, text (an
+    arc's direction and name); a list value of another attribute is left
+    out"""
+    import kl0 as K
+    import simpos_fs
+
+    def items(t):
+        t = K.deref(t)
+        while isinstance(t, K.Cons):
+            yield K.deref(t.args[0])
+            t = K.deref(t.args[1])
+
+    def nm(a):
+        a = K.deref(a)
+        return a if isinstance(a, int) else simpos_fs.text_of(K._decode(a.name)) if isinstance(a, K.Atom) else None
+
+    def attrs(t, keep):
+        out = []
+        for a in items(t):
+            kv = [nm(x) for x in items(a)]
+            if len(kv) == 2 and kv[0] in keep and kv[1] is not None:
+                out.append(kv)
+        return out
+    parts = list(items(wm))
+    nodes = []
+    for n in items(parts[0]):
+        f = list(items(n))
+        nodes.append([nm(f[0]), attrs(f[1], ('stype0', 'name', 'grp_type', 'end', 'text')),
+                      [nm(c) for c in items(f[-1])]])
+    arcs = []
+    for a in items(parts[2]):
+        f = list(items(a))
+        arcs.append([nm(f[0]), attrs(f[1], ('direction', 'name')), nm(f[2]), nm(f[3])])
+    return [nodes, arcs]
+
+
+def wm_term(reduced):
+    """the working memory term of wm_reduced's JSON, its unread parts empty"""
+    import espc
+    import kl0 as K
+
+    def lst(xs):
+        t = K.NIL
+        for x in reversed(xs):
+            t = K.Cons(x, t)
+        return t
+
+    def A(x):
+        return x if isinstance(x, int) else K.Atom(espc.atom_text(x))
+
+    def attrs(kvs):
+        return lst([lst([A(k), A(v)]) for k, v in kvs])
+    nodes, arcs = reduced
+    return lst([lst([lst([A(n), attrs(at), K.NIL, K.NIL, lst([A(c) for c in ch])]) for n, at, ch in nodes]),
+                K.NIL, lst([lst([A(n), attrs(at), A(x), A(y)]) for n, at, x, y in arcs]), K.NIL])
+
+
+# -- the compiled rules against the held ones ------------------------------------
+
+def compiled_rules(txt, cls):
+    """{(rule, group): [clause, ..]} of a rule compiler output file's text
+    TXT, class CLS: each rule/5 clause without white space and comments,
+    the class's own name written CLASS (the held out_ph*.esp are the
+    output with the class renamed, a phase each)"""
+    import re
+    import espc
+    out, cur = {}, None
+    # one form for both: full-width ASCII as ASCII
+    txt = ''.join(chr(ord(c) - 0xfee0) if 0xff01 <= ord(c) <= 0xff5e else c for c in txt)
+    txt = re.sub('<([2-7][0-9a-f])([2-7][0-9a-f])>', lambda g: bytes(
+        [int(g[1], 16) | 128, int(g[2], 16) | 128]).decode('euc_jp'), txt)
+    for ln in txt.split('\n'):
+        g = re.match(r'\s*rule\((\S+?),(\S+?), ?STBL, ?WMi, ?WMo\) ?:-', ln)
+        if g and g[1] not in ('RULE_NAME', 'NAME'):
+            cur = out.setdefault((g[1], g[2]), [])
+            cur.append('')
+        if cur is not None:
+            x = re.sub(r'\s', '', re.sub(r'%.*', '', ln)).replace('#' + cls, '#CLASS')
+            cur[-1] += x
+            if x.endswith(';'):
+                cur = None
+    return out
+
+
+def compare_rules(txt):
+    """the rules of our compiler output TXT against the held out_ph*.esp:
+    dict(rules, equal, absent: not in any held file, differ), names"""
+    ours = compiled_rules(txt, 'context_rule')
+    held = [compiled_rules(text('out_ph%s.esp' % p), 'phase' + p) for p in ('12', '13', '14', '5', '6')]
+    got = dict(rules=len(ours), equal=0, absent=[], differ=[])
+    for k, v in ours.items():
+        hs = [h[k] for h in held if k in h]
+        if not hs:
+            got['absent'].append(' '.join(k))
+        elif v in hs:
+            got['equal'] += 1
+        else:
+            got['differ'].append(' '.join(k))
+    names = set(k for h in held for k in h)
+    got['held_only'] = sorted(' '.join(k) for k in names - set(ours))
+    return got
+
+
+def rule_part(n):
+    """the first N rules of txt_struct.rule, unedited (a rule ends at a
+    line that starts with `}`): a short file for the compile command"""
+    out = []
+    for ln in text('txt_struct.rule').split('\n'):
+        out.append(ln)
+        if ln.startswith('}'):
+            n -= 1
+            if n == 0:
+                break
+    return '\n'.join(out)
 
 
 # -- the session -----------------------------------------------------------------
@@ -385,7 +539,11 @@ POS = {                          # MEASURED on the drawn screens (--png)
     # (kanji_16's 16-dot cell: items 18 dots apart from y 46, re-measured
     # 2026-12-09 on the glyph commands; test_11's were 16 apart)
     'make_txt': (45, 54), 'make_wmdata': (30, 90), 'rule_interpreter': (45, 108),
-    'display': (25, 126), 'exit': (35, 198),
+    'display': (25, 126), 'compile': (45, 162), 'exit': (35, 198),
+    # the structure display's EXIT (its menu above the text), and a blank
+    # place of CTX's window: a click there selects it again when the display's
+    # window is gone
+    'display_exit': (974, 34), 'blank': (250, 300),
     # the file menu pops up at the mouse (popup_choice_window.esp), so its
     # text field and do_it are offsets from the menu item clicked
     'field': (30, 24), 'do_it': (40, 40),
@@ -396,22 +554,31 @@ def at(base, off):
     return (base[0] + off[0], base[1] + off[1])
 
 
-def script(upto=None):
+PART = 'part.rule'      # --rules N's file (OURS name)
+
+
+def script(upto=None, full=False, rules=0):
     """[(stage, lines)] of the session (simpos_live script lines)"""
-    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
-    if 'ctx_item' in POS:
-        out.append(('window', ['click l %d %d' % POS['ctx_item'], 'quiet']))
-    # rule_interpreter is run headless only: the struct display after it
-    # does not end (readme, "Not reached")
-    for name in ('make_txt', 'make_wmdata'):
-        if name not in POS:
-            break
+    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
+           ('window', ['click l %d %d' % POS['ctx_item'], 'quiet'])]
+
+    def filed(name, typed):
         out.append((name + '_menu', ['click l %d %d' % POS[name], 'quiet']))
-        if 'field' not in POS:
-            break
         out.append((name + '_typed', ['click l %d %d' % at(POS[name], POS['field']), 'quiet',
-                                      ('text', EXAMPLE), 'key enter', 'quiet']))
+                                      ('text', typed), 'key enter', 'quiet']))
         out.append((name, ['click l %d %d' % at(POS[name], POS['do_it']), 'quiet']))
+
+    def left(name):
+        out.append((name, ['click l %d %d' % POS['display_exit'], 'quiet',
+                           'click l %d %d' % POS['blank'], 'quiet']))
+    filed('make_txt', EXAMPLE)
+    filed('make_wmdata', EXAMPLE)
+    if full:
+        filed('rule_interpreter', EXAMPLE)
+        left('rule_interpreter_exit')
+    out.append(('display', ['click l %d %d' % POS['display'], 'quiet']))
+    left('display_exit')
+    filed('compile', PART if rules else 'txt_struct.rule')
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -419,28 +586,57 @@ def script(upto=None):
     return out
 
 
-def run(upto=None):
+def shown_text(m):
+    """the text of the structure display's window (struct_display_window!
+    pmacs_window's buffer), codes decoded; None: it is not the selected
+    window"""
+    import kl0 as K
+    w = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'selected'))
+    if not isinstance(w, K.Instance) or not w.cid.endswith('##struct_display_window'):
+        return None
+    b = K.deref(m.get_slot(K.deref(m.get_slot(K.deref(m.get_slot(w, 'pmacs_window')), 'interpreter')),
+                           'original_buffer'))
+    s, g, e = (K.deref(m.get_slot(b, x)) for x in ('buf', 'gap', 'gap_end'))
+    codes = s.codes()
+    codes = codes[:g] + codes[e:]
+    return ''.join('\n' if c == 10 else bytes([c >> 8 | 128, c & 255 | 128]).decode('euc_jp') for c in codes)
+
+
+def run(upto=None, full=False, wm=None, rules=0):
     """Run the session (chal.run's form).  -> (session, stop, {stage:
-    frame rows})"""
+    frame rows}).  WM (wm_reduced's form): kept in #ctx_system!wmo before
+    表示 is clicked, as rule_interpreter's put_wmo/1 keeps its own.  The
+    session's `displays` are the structure displays' texts by stage"""
+    import kl0 as K
     import simpos_live as SL
     import tutorial
     events, t, pos, marks = [], 0, None, []
-    for name, lines in script(upto):
+    for name, lines in script(upto, full, rules):
         ev, t, pos = tutorial.compile_lines(lines, t, pos)
         events += ev
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
     prepare(sess.m)
-    frames = {}
+    if rules:
+        put_file(sess.m, CTX + '>rule', PART, rule_part(rules))
+    frames, sess.displays = {}, {}
     pending = list(marks)
     state = {'i': 0}
 
+    def ended():
+        name = pending.pop(0)[1]
+        frames[name] = list(sess.dev.frame.rows)
+        txt = shown_text(sess.m)
+        if txt is not None:
+            sess.displays[name] = txt
+        if name == 'make_wmdata' and wm is not None:
+            sess.m.set_slot(K.ClassRef(PACKAGE + '##ctx_system'), 'wmo', wm_term(wm))
+        say('stage %s' % name)
+
     def next_batch():
         while pending and pending[0][0] <= state['i']:
-            name = pending.pop(0)[1]
-            frames[name] = list(sess.dev.frame.rows)
-            say('stage %s' % name)
+            ended()
         while state['i'] < len(events):
             ev = events[state['i']]
             state['i'] += 1
@@ -448,7 +644,7 @@ def run(upto=None):
                 return inp.quiet(ev[0])
             inp.take(ev)
         while pending:
-            frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
+            ended()
         return None
     stop = sess.run(next_batch)
     return sess, stop, frames
@@ -475,6 +671,16 @@ def report(m):
     out['wmo'] = dict(chars=len(text),
                       groups=sorted(set(re.findall(r'\bgr\d+\b', text)), key=lambda s: int(s[2:])),
                       arcs=len(set(re.findall(r'\barc\d+\b', text))))
+    # the compile command: its output against the held out_ph*.esp, its
+    # two error files, and whether the class it catalogued is in the library
+    for name in (PART, 'txt_struct.rule'):
+        vs = file_versions(m, CTX + '>rule', name.split('.')[0] + '.out')
+        if vs and vs[0][1]:
+            out['compiled'] = compare_rules(vs[0][1])
+            out['errors'] = [(f, (file_versions(m, CTX + '>tmp', f) or [(0, None)])[0][1])
+                             for f in ('err.prs', 'err.gen')]
+            out['catalogued'] = PACKAGE + '##context_rule' in m.lib.templates
+            break
     return out
 
 
@@ -482,10 +688,16 @@ def main(argv):
     if argv and argv[0] == 'run':
         import json
         import tutorial
-        upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
-        sess, stop, frames = run(upto)
+
+        def opt(name):
+            return argv[argv.index(name) + 1] if name in argv else None
+        wm = None
+        if opt('--wm'):
+            with open(opt('--wm'), encoding='utf-8') as f:
+                wm = json.load(f)['wm']
+        sess, stop, frames = run(opt('--upto'), '--full' in argv, wm, int(opt('--rules') or 0))
         print('stop:', stop)
-        print('report:', json.dumps(report(sess.m)))
+        print('report:', json.dumps(dict(report(sess.m), displays=sess.displays)))
         if '--png' in argv:
             out = argv[argv.index('--png') + 1]
             os.makedirs(out, exist_ok=True)
@@ -504,8 +716,19 @@ def main(argv):
             print('refused', *r)
         return 0
     if argv and argv[0] == 'stage':
-        ok, files = stage(argv[1])
+        ok, files = stage(argv[1], say)
         print('ok:', ok)
+        if argv[1] == 'rule_interpreter':
+            if '--wm' in argv and ok:
+                import json
+                with open(argv[argv.index('--wm') + 1], 'w', encoding='utf-8') as f:
+                    json.dump(dict(about='TXTSTRCT working memory after phase 6, reduced to what str_dsp.esp reads; '
+                                         'psi/txtstrct.py stage rule_interpreter --wm (DERIVED)',
+                                   wm=wm_reduced(files['wm_phase6'])), f, ensure_ascii=False, indent=0)
+            return 0 if ok else 1
+        if argv[1] == 'compile':
+            print('against out_ph*.esp:', compare_rules(files['out'][0][1]) if ok else None)
+            files.pop('out', None)
         for k, vs in files.items():
             for v, t in vs:
                 print('== %s version %s' % (k, v))

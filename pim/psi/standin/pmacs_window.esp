@@ -262,7 +262,7 @@ attribute background := white;
 % LABEL: INFERENCE (the visit, as the top form's; the drawing OURS)
 :set_input_buffer(Window, B) :- inner(Window, I), !,
         :set_buffer(Window!interpreter, B),
-        :set_pane(B, I);
+        :set_form(B, I);
 :set_input_buffer(Window, B) :-
         :set_buffer(Window!interpreter, B),
         Window!visiting := 1,
@@ -692,7 +692,6 @@ attribute label_font := 0;
 % key#lf go in at the end of the buffer, which is redisplayed.
 :putl(Window, Line) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_string(B, Line), :insert_code(B, 10),
         :redisplay(B);
 
@@ -911,9 +910,8 @@ attribute label_font := 0;
 % window.md for putl/1; bodies OURS)
 :putc(Window, C) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_code(B, C), :redisplay(B),
-        :end_of_buffer(B, E1), Window!output_end := E1;
+        :current_position(B, P), Window!output_end := P;
 :putl(Window) :- :putc(Window, 10);
 
 % :clear_buffer(W) -- "discard pending input" (window.md §2.4, USAGE
@@ -1037,7 +1035,7 @@ inferior_made(W, Os) :-
         I!outer := W,
         routed(W, I),
         W!inner := I,
-        buffer(W, B), :set_pane(B, I);
+        buffer(W, B), :set_form(B, I);
 
 routed(W, I) :- W!input_to == superior, !, I!input_to := superior;
 routed(_, _);
@@ -1145,9 +1143,8 @@ input_start(_, L, _, L);
 % way, above; OURS)
 written(Window, S) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_string(B, S), :redisplay(B),
-        :end_of_buffer(B, E1), Window!output_end := E1;
+        :current_position(B, P), Window!output_end := P;
 
 % window M10: the held create options a window keeps (OURS bodies):
 % title(T) (exshow :24), position(X, Y) and size(W, H) in dots (exshow's
