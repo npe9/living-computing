@@ -290,7 +290,9 @@ PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch',
                'split_one_bundle', 'split_redo_late', 'split_s_takes_late', 'split_r_not_kept'}
 for _k, _v in PIPE.items():
     INJECT[_k] = _v
-LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end
+# seconds a stretch's machine may run: an injected flow may never end (a slow
+# machine needs more: a 1M stretch over the limit would read as 'caught')
+LIFE = int(os.environ.get('F5_INJECT_LIFE', '180'))
 
 
 def late():
