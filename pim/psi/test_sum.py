@@ -19,7 +19,8 @@ the debugger with MAN.j's line:
     世界知識未登録語の抽出 stops on an unbound receiver (held slip, sub.v32
     append_string/3);
   edit: stops at the class gen_menu_win (not held);
-  wkm: stops at library_utility get_class_id_atom_list/4 (not stood in);
+  wkm: the World Knowledge Editor from MAN 3's line to 終 and the
+    debugger's `> Success !!`, wk.bak written by the held backup_wk;
   analyse on the held route: TextName> asked again (no .con held).
 Only ASCII fragments, kanji the stand-ins draw (the frame table's
 header), and counts are pinned.
@@ -121,10 +122,17 @@ class Session(unittest.TestCase):
         # GOLF.mea read whole (its own counts), the analysis's results
         self.assertEqual((c['meaning/4'], c['topic/2'], c['unit_tbl/8']), (89, 5, 76))
         self.assertEqual((c['max_ss/1'], c['frame/7'], c['meaning2/4'], c['anaphora/9'],
-                          c['theme/3'], c['dep/3'], c['coherence/5']), (1, 65, 66, 42, 16, 16, 29))
+                          c['theme/3'], c['dep/3'], c['coherence/5']), (1, 64, 66, 39, 16, 16, 28))
+        # re-pinned 2026-12-26 (65, 42, 29 -> 64, 39, 28 frames, anaphora,
+        # coherence): the classes' dynamic predicates now start with their
+        # source clauses (sum.py install, as a catalogued class's), so the
+        # world knowledge of class wk (wk.v32, 260 facts) is there for the
+        # analysis; before, it was empty.  No printed oracle for the counts
         # :eval(#cogito_v32##eval) after 終了: one value per simple sentence
         self.assertEqual([e[1] for e in rep['eval']], list(range(1, 17)))
-        self.assertEqual(rep['eval'][0], ['tanbun', 1, 17])
+        # 17 before 2026-12-26: with wk's world knowledge (above) sentence
+        # 1 weighs 4
+        self.assertEqual(rep['eval'][0], ['tanbun', 1, 4])
         self.assertTrue(rep['debugger'][-1].endswith('> Success !!:- '))
         self.assertEqual(rep['awindow'][0].count('単文番号 = '), 16)
 
@@ -155,10 +163,19 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['where'][0], 'cogito_v32##youyaku_edit @17be')
 
     def test_wkm(self):
+        # MAN 3: the line, the World Knowledge Editor (世界知識管理プログラム:
+        # root, its entries from wk.v32, the command window), 終: the
+        # editor's windows go, the debugger answers `> Success !!` and :backup(#backup_wk) has written wk.bak,
+        # 260 lines, one per fact of wk.v32 (29 is_a, 94 rel, 85 val, 27 numeric,
+        # 23 part_of, 1 unique, 1 prohibit; counted in the archive) (OBSERVED
+        # 2026-12-26, docs/simpos/screens/sum_11_wkm.png, sum_12_wkm_end.png).
+        # Before: the stop at library_utility get_class_id_atom_list/4
         stop, rep = session('wkm', 'held')
-        self.assertEqual(stop, 'simpos: send simpos##library_utility:get_class_id_atom_list/4 '
-                               '(not in the stand-in)')
-        self.assertEqual(rep['where'][0], 'cogito_v32##main @b8')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(rep['stages'], ['menu', 'debugger', 'wkm', 'wkm_end'])
+        self.assertIn('> Success !!', rep['debugger'][-1])
+        self.assertEqual(rep['wk_bak'][0], 260)
+        self.assertTrue(rep['wk_bak'][1].startswith('rel('))
 
     def test_held_route(self):
         # no .con held: the load asks TextName> again, nothing read

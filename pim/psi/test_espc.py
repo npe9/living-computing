@@ -2767,6 +2767,12 @@ class Standins(unittest.TestCase):
         'simpos##chained_list', 'simpos##chained_pool', 'simpos##chained_sequence',
         'simpos##chained_set', 'simpos##chained_tap', 'simpos##list_index_tap',
         'simpos##with_cell_units',
+        # EUODHILOS's sheet of thought (2026-12-26): a nature list only (its
+        # three menus are cbcdss's and sme's above)
+        'simpos##standard_popup_superior_window',
+        # KWIC's keyword editor and COGITO's World Knowledge Editor
+        # (2026-12-26): nature lists, with_two_labels's four title methods
+        'simpos##as_lasting_resource', 'simpos##with_two_labels', 'simpos##as_turning_menu',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -3755,12 +3761,24 @@ end.''', 'simpos')
         # on_backtrack/2 (blt 89, Kappa-II, 2026-12-27; row by row against
         # 5471d881's kl0): pimscsi##cmt receive_command/3 only, refused at
         # that opcode before, now failure
-        self.assertEqual((len(rows), out), (1749, {'success': 896, 'failure': 276, 'refused': 559, 'exception': 17,
+        # EUODHILOS's sheet of thought (2026-12-26, row by row against
+        # master 95ab25e5): 3 new rows inherited by pimscsi##scsi_device from
+        # list, nothing else: add_after/3, add_before/3, remove_at/3, failure
+        # (the census's unbound position is not an integer): 1,694, 895 /
+        # 277 / 504
+        # KWIC's editor and COGITO's wkm (2026-12-26, row by row against
+        # d15b041b): pimfep##pimos_socket_manager inherits
+        # as_lasting_resource's assign/1 (success), assigned/1 and resign/1
+        # (failure), so pimos_socket_manager_table set_socket/5 refused ->
+        # success; pimos_window_editor is_word_processor_mode/1 (failure):
+        # 1,698, 897 / 280 / 503
+        self.assertEqual((len(rows), out), (1756, {'success': 898, 'failure': 282, 'refused': 558, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
-        # assigned/1 is as_resource's alone (assign/1 is as_program's too)
-        self.assertEqual(sorted(r[3] for r in rows if r[2] == 'assigned/1'), ['failure'] * 6)
+        # assigned/1 is as_resource's alone (assign/1 is as_program's too);
+        # 7 since as_lasting_resource (pimos_socket_manager, 2026-12-26)
+        self.assertEqual(sorted(r[3] for r in rows if r[2] == 'assigned/1'), ['failure'] * 7)
         # slot constants 154 -> 157 in step 3l: the login requester's three
         # rows (get_number/2 to its process's unset context); 157 -> 154 in
         # window M0: font create/3 now reads its file, and the census mounts
@@ -4007,7 +4025,11 @@ end.''', 'simpos')
         # on_backtrack/2 (blt 89, Kappa-II, 2026-12-27; row by row against
         # 5471d881's kl0): pimscsi##cmt receive_command/3 only, refused at
         # that opcode before, now failure
-        self.assertEqual((len(rows), out), (1749, {'success': 978, 'failure': 352, 'refused': 401,
+        # EUODHILOS's sheet of thought (2026-12-26): test_fep_census's 3 new
+        # list rows, failure here too: 1,694, 962 / 325 / 389
+        # KWIC's editor and COGITO's wkm (2026-12-26): test_fep_census's 4
+        # new rows and set_socket/5's refused -> success: 1,698, 964 / 328 / 388
+        self.assertEqual((len(rows), out), (1756, {'success': 980, 'failure': 358, 'refused': 400,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -4281,7 +4303,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1749)       # 1,748 before TXTSTRCT's stops_on_last_line/1 (2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1756)       # 1,749 before EUODHILOS's, KWIC's and COGITO's 7 (2026-12-26), 1,748 before TXTSTRCT's stops_on_last_line/1 (2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

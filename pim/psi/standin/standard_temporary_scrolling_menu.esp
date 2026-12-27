@@ -8,6 +8,8 @@
 % INFERENCE: temporary_single_scrolling_menu.esp's menu, standard_ being the
 % complete form of a ready-made class (window.md §1.6).
 % LABEL: INFERENCE
+% EUODHILOS (IFS No.28): PROOF/proof2.esp:2782, its proof name menu; KWIC
+% (IFS No.47) and Kappa-II name it too.
 
 class standard_temporary_scrolling_menu has
 

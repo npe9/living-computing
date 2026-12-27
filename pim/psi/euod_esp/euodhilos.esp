@@ -193,6 +193,23 @@ function_menu(Name, Font, Menu) :-
                          {"exit",common,exit,[],off}])], Menu), !;
 
 command(exit, _) :- !;
+% SHEET_OF_THOUGHT (2026-12-26): the sheet's editor waits on its own port
+% set, which is empty until one of its menus or sheet windows is made
+% (prf_as_editor goal/1, PROOF/proof1.esp:32-34; the ports are added only
+% by activate_menu_process/4 and create_window/2, proof2.esp:3485-3490,
+% :5852-5869).  Nothing held makes the first: the proof name menu
+% (" PROOF:Name", ** new **, ** exit **, ** work ** and the proofs,
+% proof2.esp:3558-3576) is made by the message handler
+% activate_proof_name_menu/2 (:3476), which nothing held sends.  So the top
+% level sends it before the editor runs, as a method (INFERENCE: the lost
+% top level started the sheet so; the menu is the sheet's way in, its
+% ** new ** making a sheet window, proof2.esp:3710-3726).
+command(sheet_of_thought, Obj) :- !,
+    :get_theory(Obj, DB),
+    :create(#prf_editor, E),
+    :initiate(E, DB),
+    :activate_proof_name_menu(E, 0),
+    :activate_process(Obj, E, _), !;
 command(Code, Obj) :-
     editor_class(Code, Class), !,
     :get_theory(Obj, DB),

@@ -1107,6 +1107,7 @@ kept_key(border_flag);
 kept_key(margin_flag);
 kept_key(permission);
 kept_key(title);
+kept_key(label_font);
 kept_key(nature);
 
 % The editor's class: the first `{editor, Class}` option (OURS: the
@@ -1219,6 +1220,11 @@ option(Window, {size, W, H}) :- integer(W), integer(H), !,
         Window!width := W, Window!height := H, text_fits(Window, W, H);
 option(Window, {status_window, S}) :- !, Window!status := S;
 option(Window, {superior, S}) :- !, Window!superior := S;
+% label_font(F) (2026-12-26, KWIC inEditor1.esp:151 `label_font( Font )`,
+% Font the winEssence kanji_16 object, windows.esp:83-87): kept, and
+% passed to the inferior form (kept_key below), so the label 英字入力モード
+% is drawn in the font the held code names (INFERENCE, as set_label_font/2)
+option(Window, {label_font, F}) :- !, Window!label_font := F;
 option(Window, {under, hidden_part}) :- !, Window!hidden_part := yes;
 option(_, _);
 

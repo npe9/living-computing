@@ -22,7 +22,8 @@ fragments and counts.
 ends. The keyword sheet opens with its items, its command window opens, and
 the sheet ends as kwman §2.2.1.2 says. INSTALL (5) runs through three OURS
 built-ins (below), behind one flag, until F6 settles their opcodes. The
-keyword editor does not start (FINDING, below).
+keyword editor (2026-12-26) opens and ends (editor route, below); its
+search and its save are not yet driven.
 
 - **start route** (`--route start`): system menu → KWIC (OURS place) → the
   top menu "KWIC system_6" → 終了.
@@ -74,9 +75,40 @@ keyword editor does not start (FINDING, below).
     CLOSE, キーワード入力・検索を終了する.
   - Choosing the last item ends the sheet's process. The window goes and
     the top menu stays, as §2.2.1.2 says.
-  - **FINDING** (not on a route): after that, キーワードエディタ in the top
-    menu (§2.2.2) shows no window, and every process waits in its stream.
-    This was not investigated further this round.
+  - The 2026-12-12 FINDING (キーワードエディタ shows no window, every
+    process waiting) was the route's, not the program's: kwike.tex
+    「起動する」 says the window's outline follows the mouse and "クリック
+    すると" the editor appears. With the second click it does.
+- **editor route** (`--route editor`, 2026-12-26): the sheet route, then
+  キーワードエディタ, the placement click (OURS place: the item's own),
+  then 編集を終了する.
+  - The window "KWIC keyword_editor_11" shows the input pane titled
+    英字入力モード, the コマンド menu (検索を行う, キーワードを保存する,
+    編集を終了する, Close), the keyword list, its copy/delete menu and the
+    キーワードマクロ pane with its definitions in kanji
+    (docs/simpos/screens/kwic_esp_14_editor_place.png).
+  - 編集を終了する ends the editor's process; the top menu stays
+    (kwic_esp_15_editor_end.png). kwike.tex 「終了する」 says the same.
+    **RUNS-NO-ORACLE**: kwike.tex's figures are blank, so only the
+    item names are compared, and they are the text's.
+  - What it needed (labels in the files):
+    - library_utility get_packages/2 (INFERENCE, kwMan.esp:656-659's
+      use: get_packages_with_wildcard "*");
+    - with_two_labels (new, nature-only window mixin): top title set and
+      drawn as the title, the bottom title kept but not drawn (OURS gap).
+      The window's `top_title(T)` and `top_label_font(F)` creation
+      options (kwMan.esp:269) are not read: an injection showed the
+      route the same without them, so they were left out;
+    - as_lasting_resource (new, nature as_resource, INFERENCE);
+    - standard_editor is_word_processor_mode/1 (INFERENCE, USAGE
+      inEditor1.esp:267-271; the editor's wp_mode slot);
+    - set remove/2 (INTERPOLATED, the meaning INFERENCE; kwMan.esp:257-258);
+    - kl0 models for as_esp_unparser set/get_unparsing_operator and
+      as_esp_parser set/get_parsing_operator: kept per machine, not used
+      by putt (OURS);
+    - the unparser's putt reads `<xxxx>` tokens back as JIS codes
+      (esp_reader.text_codes), so the macro pane shows kanji, not
+      `<494a>` (OURS reading).
 
 ## Compile
 
@@ -236,7 +268,10 @@ Each of these would have moved other apps' pins if made in a shared file.
   - `directory` make/3 (TR-524 PDF p36 Table 3) and
     retrieve_with_wildcard/3.
   - `standard_temporary_scrolling_menu`, drawn as standard_temporary_menu
-    is, without scrolling (INFERENCE).
+    is, without scrolling (INFERENCE). Since 2026-12-26 a shared stand-in
+    (`standin/standard_temporary_scrolling_menu.esp`, the same nature
+    list), which EUODHILOS's sheet of thought needs too; no longer in the
+    driver.
   - `as_inferior` set_mode/2. Only `exposed` is modelled, by running the
     window's expose/1 (INFERENCE; HELD USAGE always passes `exposed`).
   - Reading a KWIC file with no operator pool uses the system operators
@@ -309,7 +344,9 @@ pool goes to kl0's input_terms), and every KWIC route runs as before
    dots.
    - Recommendation: a separate milestone that makes the menu stand-ins
      draw with the given font, re-pinning MENDELS, disc and KNOV.
-5. **The keyword editor FINDING** (above): it is next on the route.
+5. **The keyword editor FINDING: closed 2026-12-26** (the placement
+   click). Next on the route: 検索を行う and キーワードを保存する (kwike.tex),
+   then the other top-menu items.
 6. **The scaled-glyph fallback for every app.** It is on only for KWIC's
    device (`windev.Device.fallback`). Turned on everywhere, it removes the
    boxes of CAL, GOG, fuzclust and kl1graph too, and moves their pins.
@@ -357,3 +394,17 @@ because db29s##dic is now catalogued and that path runs on no route.
 | set_mode_model_off | test_sheet |
 | kwic_font_fallback_off | not caught since the window clean-up milestone (2026-12-13) |
 | font_option_dropped | not caught (test_kwic_esp, test_fuzclust): the font(F) path is unproven on the routes |
+
+Third round, OBSERVED 2026-12-26 (the editor route), all 9 caught, each
+failing test_editor alone: editor_place_click_dropped,
+get_packages_missing, bottom_title_missing, unparsing_operator_missing,
+parsing_operator_missing, lasting_resource_no_assign,
+is_word_processor_mode_missing, set_remove_missing,
+unparser_tokens_not_decoded. A tenth, top_title_option_ignored, was not
+caught; the option code it removed was taken out (above). An eleventh,
+pmacs_label_font_not_kept, fails test_editor: the input pane's label
+英字入力モード is drawn in the kanji_16 its held creation names
+(inEditor1.esp:151 label_font(Font), windows.esp:85), not the default
+font's partner, since the pmacs_window stand-in keeps the label_font
+option and passes it to its inferior form (INFERENCE; found by the full
+suite's font sweep).

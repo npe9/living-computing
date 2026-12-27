@@ -10,9 +10,14 @@ make (the held generator writes the parser, unparser and fb classes; the
 held Librarian copy catalogues them: " Generated "), test with the p105
 string (`formula, formula1, formula2 ... success.`), INFERENCE_RULE, its
 name menu, ** new **: the INFERENCE_RULE:pred window with the held icon
-font.  The stop: the rule window's read loop sends
-labeled_superior_window read_with_code/4, stood in 2026-12-27 (cbcdss): it
-now waits there for the user.
+font; the rule named `>E` with premises A and A>B and conclusion B (p105's
+⊃E, ⊃ typed `>` as the p105 syntax has it), saved (the theory file
+inference_rule); SHEET_OF_THOUGHT, its PROOF menu, ** new **: the sheet
+sheet_1; two assumptions written, [A] and [A>B] (numbered 1 and 2); the
+p107 forward derivation: both marked with the right button (from-click),
+RETURN, the rule menu (INFERENCE_RULE >E, REWRITING_RULE, DERIVED_RULE,
+COMMAND), >E chosen: B drawn under them with (>E{1,2}) (p107 prints
+that instance).  The end: every process waits for input.
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the session
@@ -77,14 +82,14 @@ def live():
 class Session(unittest.TestCase):
     def test_route(self):
         stop, rep = session()
-        # until 2026-12-27 the stop was labeled_superior_window's missing
-        # read_with_code/4; cbcdss (IFS No.69) stood it in on as_superior,
-        # and the rule window now waits for a click
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(rep['stages'], ['menu', 'euod', 'new', 'name', 'syntax', 'type_syntax',
                                          'save', 'make', 'test', 'expression', 'all_syntax',
-                                         'test_exit', 'inference_rule', 'rule_new'])
-        self.assertIn('euodhilos##ras_inference_rule_window:goal/1 @b', rep['where'])
+                                         'test_exit', 'inference_rule', 'rule_new', 'rule_name',
+                                         'premise1', 'premise2', 'conclusion', 'rule_save',
+                                         'sheet', 'sheet_new', 'assume_a', 'assume_ab', 'forward',
+                                         'apply_rule'])
+        self.assertIn('simpos##process @47e', rep['where'])     # the Syn's @4 until F6 sixteenth (2026-12-26)
         # OBSERVED 2026-12-10 (docs/simpos/screens/euod_1-14): the system
         # menu with EUODHILOS; the LOGIC menu (** new **, ** end **); the
         # name window; the function menu `pred`; SYNTAX : pred with save
@@ -101,18 +106,38 @@ class Session(unittest.TestCase):
         # type_syntax, save, make, test_exit, inference_rule and rule_new
         # gain the text's 8,616 dots (7,450 from test_exit on); before,
         # the pane stayed blank (psi/readme/euod.md "Also noted")
+        # 2026-12-26 (the sheet of thought): rule_new 147050 -> 148613, the
+        # rule window's panes a font cell high (basic_window.esp
+        # font_cell_units, TM-115's font_13 cell unit) where they were 1-2
+        # dots; the stages after it new
         self.assertEqual(rep['dots'], {'menu': 124390, 'euod': 118688, 'new': 121138,
                                        'name': 124084, 'syntax': 129810, 'type_syntax': 138426,
                                        'save': 139551, 'make': 139876, 'test': 128416,
                                        'expression': 128424, 'all_syntax': 130076,
                                        'test_exit': 142627, 'inference_rule': 139377,
-                                       'rule_new': 147050})
+                                       'rule_new': 148613, 'rule_name': 152290,
+                                       'premise1': 152349, 'premise2': 152522,
+                                       'conclusion': 152578, 'rule_save': 148725,
+                                       'sheet': 152002, 'sheet_new': 151472, 'assume_a': 155589,
+                                       'assume_ab': 155818, 'forward': 162462,
+                                       'apply_rule': 156138})
+
+    def test_sheet_of_thought(self):
+        # OBSERVED 2026-12-26 (docs/simpos/screens/euod_22-25): the dots in
+        # the sheet's proof rows (euod.py SHEET_PROOF): [A] numbered 1;
+        # [A>B] numbered 2 beside it; forward: the rule menu over the lower
+        # rows; apply_rule: B under the premises with (>E{1,2})
+        _stop, rep = session()
+        self.assertEqual(rep['sheet'], {'sheet_new': 44, 'assume_a': 181, 'assume_ab': 411,
+                                        'forward': 1303, 'apply_rule': 661})
 
     def test_theory_files(self):
         # save wrote the syntax, make wrote it again (generate_parser/1
         # saves first, DEF/def.esp:710-715) and the three generated classes
         _stop, rep = session()
+        # and the rule >E (RULED: save, " saved ")
         self.assertEqual(rep['theory'], [
+            ['inference_rule', 1, '>E'],
             ['fb.esp', 1, "class 'pred_fb' has"],
             ['unparser.esp', 1, "class 'pred_unparser' has"],
             ['parser.esp', 1, "class 'pred_parser' has"],

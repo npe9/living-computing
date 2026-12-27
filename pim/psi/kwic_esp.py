@@ -519,18 +519,13 @@ end.
 # the date_time stand-in holds (standin/date_time.esp, its class slot date).
 # LABEL: OURS (selector HELD USAGE)
 #
-# standard_temporary_scrolling_menu (missing from the stand-ins; window.md
-# §2 lists it with the scrolling menus, census row c:create/3): KWIC makes
-# its sheet command window (inSheet1.esp:362, fiKwInSheetCom) and its
-# feature-value windows (:418) with it.  INFERENCE: drawn as the
-# standard_temporary_menu stand-in (nature temporary_menu), with no
-# scrolling; here for this session only, as as_menu_input above.
-# LABEL: OURS (class name HELD USAGE)
-SIMPOS_SRC = """class standard_temporary_scrolling_menu has
-nature
-temporary_menu;
-end.
-class as_menu_input has
+# standard_temporary_scrolling_menu: KWIC makes its sheet command window
+# (inSheet1.esp:362, fiKwInSheetCom) and its feature-value windows (:418)
+# with it.  Defined here for this session until 2026-12-26, when
+# EUODHILOS's sheet of thought needed it too: now the shared stand-in
+# psi/standin/standard_temporary_scrolling_menu.esp, the same nature list
+# (temporary_menu, no scrolling; INFERENCE).
+SIMPOS_SRC = """class as_menu_input has
 instance
 :read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 end.
@@ -878,7 +873,12 @@ def unparser_putt(m):
     text = simpos_files.unparse(K, m.x[0], quote=q)
     old = K.deref(m.get_slot(o, 'string'))
     new = K.Str('')
-    new.set_codes(list(old.codes()) + _codes(text))
+    # the text's `<xxxx>` tokens (a code ptfdump.ch has no letter for, a
+    # kanji among them) read back as their codes (2026-12-26: the keyword
+    # editor's macro pane showed `<494a>` for a kanji; esp_reader.text_codes
+    # is Str.codes line by line)
+    import esp_reader
+    new.set_codes(list(old.codes()) + esp_reader.text_codes(K, text))
     m.set_slot(o, 'string', new)
     return m.proceed()
 
@@ -888,8 +888,34 @@ def _slot_names(m, o):
     return [e.name for e in co.instance_slots]
 
 
+# set_unparsing_operator/2, get_unparsing_operator/2 (2026-12-26, the
+# keyword editor): inEditor2.esp:382-383 `:create(#fncSputt,SPT),
+# :set_unparsing_operator(SPT,OpPool)` (HELD USAGE; the pair as
+# standard_output_file's, window.md §2.4, and fncSputt's own class methods
+# functions.esp:503-509).  INFERENCE: the operator pool putt/2 writes with.
+# OURS: kept and answered; putt/2 above does not consult it (it writes
+# with psi/simpos_files.unparse's operators)
+def unparser_set_pool(m):
+    import kl0 as K
+    o = K.deref(m.x[1])
+    if not hasattr(m, 'kwic_unparse_pool'):
+        m.kwic_unparse_pool = {}
+    m.kwic_unparse_pool[o.serial] = K.deref(m.x[0])
+    return m.proceed()
+
+
+def unparser_get_pool(m):
+    import kl0 as K
+    o = K.deref(m.x[1])
+    p = getattr(m, 'kwic_unparse_pool', {}).get(o.serial)
+    if p is None:
+        return m.fail()
+    return m.proceed() if m.unify(m.x[0], p) else m.fail()
+
+
 UNPARSER_MODELS = {('quote_atom', 1): unparser_mode(True), ('unquote_atom', 1): unparser_mode(False),
-                   ('putt', 2): unparser_putt}
+                   ('putt', 2): unparser_putt, ('set_unparsing_operator', 2): unparser_set_pool,
+                   ('get_unparsing_operator', 2): unparser_get_pool}
 
 
 def utility_delete(m):
@@ -955,6 +981,11 @@ def install_models(m):
     m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode
     for (name, n), f in UNPARSER_MODELS.items():
         m.models[('simpos##as_esp_unparser', 'instance', name, n)] = f
+    # as_esp_parser's operator pool (fncSgett, functions.esp:383-416; the
+    # keyword editor's macro manager, inEditor2.esp:385-386): the pair as
+    # the unparser's above (INFERENCE; kept and answered, OURS)
+    m.models[('simpos##as_esp_parser', 'instance', 'set_parsing_operator', 2)] = unparser_set_pool
+    m.models[('simpos##as_esp_parser', 'instance', 'get_parsing_operator', 2)] = unparser_get_pool
     m.models[('simpos##process', 'instance', 'standard_message', 2)] = standard_message
     for (name, n), f in SYMBOLIZER_MODELS.items():
         m.models[('simpos##symbolizer', 'class', name, n)] = f
@@ -991,6 +1022,7 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'top_exit': (920, 680),         # 終了 in the top menu (kwic_esp_2_top.png)
     'top_sheet': (960, 608),        # キーワードシート
     'sheet_command': (187, 212),    # コマンド in the sheet (kwic_esp_11_sheet.png)
+    'editor_end': (912, 91),        # 編集を終了する in the editor's コマンド (kwic_esp_14_editor_place.png)
     'command_end': (304, 351),      # キーワード入力・検索を終了する (kwic_esp_12_command.png; 18-dot kanji_16 menu rows since the font sweep)
     'top_editor': (960, 626),       # キーワードエディタ in the top menu
 }
@@ -1001,10 +1033,15 @@ EXIT = [('exit', ['click l %d %d' % POS['top_exit'], 'quiet'])]
 SHEET = [('sheet', ['click l %d %d' % POS['top_sheet'], 'quiet'])]
 # kwman.tex §2.2.1.2 (kwiks.tex, p.11): the sheet's コマンド (fiKwInSheet ⑥)
 # shows the keyword sheet command window (fiKwInSheetCom)
-# kwman.tex §2.2.2 (kwiks.tex): キーワードエディタ in the top menu.  FINDING
-# (2026-12-12): after the sheet's end, this click shows no editor window
-# and every process waits (not on a route; psi/readme/kwic_esp.md)
-EDITOR = [('editor', ['click l %d %d' % POS['top_editor'], 'quiet'])]
+# kwike.tex §キーワードエディタによる入力 「起動する」 (HELD): キーワードエディタ
+# in the top menu, then "マウスで動かして位置を決めクリックすると" the keyword editor
+# window appears (the 2026-12-12 FINDING, no window, was this second click
+# missing); the place clicked is the item's own (OURS: the stand-in places
+# the window at its default place).  「終了する」: the command menu's
+# 編集を終了する (OURS position, read off kwic_esp_14_editor_place.png)
+EDITOR = [('editor', ['click l %d %d' % POS['top_editor'], 'quiet']),
+          ('editor_place', ['click l %d %d' % POS['top_editor'], 'quiet'])]
+EDITOR_END = [('editor_end', ['click l %d %d' % POS['editor_end'], 'quiet'])]
 COMMAND = [('command', ['click l %d %d' % POS['sheet_command'], 'quiet']),
            ('sheet_end', ['click l %d %d' % POS['command_end'], 'quiet'])]
 def typed(text):
@@ -1032,7 +1069,9 @@ ROUTES = {'start': MENU + TOP + EXIT,
           'dtc': MENU + DTC,
           'dbm': MENU + DTC + DBM,
           'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET,
-          'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND}
+          'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND,
+          'editor': (MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND + EDITOR
+                     + EDITOR_END)}
 
 
 def script(upto=None, route='start'):

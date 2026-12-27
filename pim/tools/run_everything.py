@@ -552,9 +552,10 @@ def build():
                   'RUNS-NO-ORACLE), through OURS built-ins new_atom/1, value/2, apply/2 behind one flag '
                   '(owner decision 1, until F6 settles their opcodes); the keyword sheet (kwman.tex 2.2.1.1) '
                   'with its items, its command window and its end (2.2.1.2) (RUNS-MATCHES the text; the '
-                  'figures are blank); the keyword editor (2.2.2) shows no window (FINDING)')
-            nxt = ('the keyword editor (kwman.tex 2.2.2) after the sheet, then the other top-menu items '
-                   '(psi/readme/kwic_esp.md)')
+                  'figures are blank); the keyword editor (2.2.2, 2026-12-26) opens with the manual\'s '
+                  'placement click and ends with 編集を終了する; RUNS-NO-ORACLE')
+            nxt = ('the keyword editor\'s 検索を行う and キーワードを保存する (kwike.tex), then the other '
+                   'top-menu items (psi/readme/kwic_esp.md)')
         if name == 'cil':
             # 2026-12-15, follow-ups 2026-12-16 (psi/readme/cil.md, psi/test_cil.py)
             cls = 'PARTIAL'
@@ -578,9 +579,11 @@ def build():
                   'MAN.j\'s line the Summarizing Program loads GOLF, analyses its 16 simple sentences and '
                   ':eval weighs them, to > Success !!, on the OURS .con route (no .con held; the held route '
                   'asks TextName> again); RUNS-NO-ORACLE; 世界知識未登録語の抽出 stops on a held slip '
-                  '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held), the '
-                  'World Knowledge Editor at library_utility get_class_id_atom_list/4 (not stood in)')
-            nxt = 'the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md)'
+                  '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held); the '
+                  'World Knowledge Editor (2026-12-26) runs from MAN 3\'s line to 終 and > Success !!, '
+                  'its backup writing wk.v32\'s 260 facts; MAN 3 (3)\'s save window not drawn')
+            nxt = ('the .con route (open decision 1), then the Man-machine Interface\'s gen_menu_win '
+                   '(not held; psi/readme/sum.md)')
         if name == 'gog_esp':
             # 2026-12-10 (psi/readme/gog_esp.md, psi/test_gog_esp.py)
             cls = 'PARTIAL'
@@ -601,20 +604,22 @@ def build():
             nxt = ('owner question 8b: make the _commit routes GOG\'s done bar (recommended) or keep the '
                    'FINDING; the score route\'s next move (psi/readme/gog_esp.md)')
         if name == 'euod':
-            # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
+            # 2026-12-10; the documented session's end 2026-12-26 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'
             st = ('compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to '
                   'f822; no manual held: from "EUODHILOS" (OURS item) the RECONSTRUCTED top level (LOGIC '
                   'menu, 1989 slides p106/p109), ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
                   'make: the held generator writes the parser, unparser and fb classes and the held '
                   'Librarian copy catalogues them (" Generated "); test parses A&(A>B) as formula, '
-                  'formula1, formula2 (RUNS-NO-ORACLE); INFERENCE_RULE, ** new **: the rule window drawn '
-                  'with the held icons; stops at labeled_superior_window read_with_code/4 (not stood in)')
-            nxt = ('read_with_code/4 on the rule window, then the rule notation (no manual): '
-                   'psi/readme/euod.md')
+                  'formula1, formula2 ... success. (p105); INFERENCE_RULE, ** new **: the rule >E '
+                  '(A, A>B / B, p105) written and saved; SHEET_OF_THOUGHT, ** new **: [A] and [A>B] '
+                  'assumed, both from-clicked, RETURN, >E chosen: B derived under them, (>E{1,2}) '
+                  '(RUNS-MATCHES p107\'s printed forward derivation)')
+            nxt = ('p107\'s backward derivation (&I), the interpolated one and joining proof fragments '
+                   '(psi/readme/euod.md)')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp', 'kappa2') else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp', 'kappa2', 'euod') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row

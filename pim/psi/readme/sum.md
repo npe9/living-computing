@@ -22,8 +22,10 @@ Labels as in `tools/agent_rules.md`.
 
 **RUNS-NO-ORACLE. The Summarizing Program's analysis and the importance
 evaluation run to `> Success !!` on the sample GOLF, by a route that
-needs one OURS file per text (open decision 1). The other three
-documented starts stop, each named below.**
+needs one OURS file per text (open decision 1). The World Knowledge
+Editor (MAN 3) runs from its line to 終 and the debugger's
+`> Success !!` (2026-12-26). The other two documented starts stop, each
+named below.**
 
 The archive prints no session and no sample output: MAN.j (Japanese)
 describes the operation in prose and lists the menus; INSTALL lists the
@@ -50,15 +52,17 @@ text). About 10 s each.
 | `extract`, con route | 1 (2) (a)-(d) | load, 3.未知語の抽出 (GOLF.dic written empty: every word known), 4.世界知識未登録語の抽出 | **unbound receiver** in michigo.v32 (held slip, FINDING 1) |
 | `analyse`, held route | 1 (2) (f) | load: `TextName>GOLF` | the load asks `TextName>` again: no `GOLF.con` is held (open decision 1) |
 | `edit` | 2 (1) | `:you_window_make(...)` | class **gen_menu_win not loaded** (not held, below) |
-| `wkm` | 3 (1) | `:new(#main,Obj),:summary(Obj,wk,100,0),...` | **library_utility get_class_id_atom_list/4** not in the stand-in |
+| `wkm` | 3 (1)-(3) | `:new(#main,Obj),:summary(Obj,wk,100,0),...`, then 終 | **none**: the editor ends, the debugger answers `> Success !!`, `:backup(#backup_wk)` has written `wk.bak` (260 lines). The system window MAN 3 (3) then names ("Save All asserted predicates") is not drawn (OURS gap, open decision 7) |
 
 What the analysis does (con route, measured, the test pins it):
 - the load reads GOLF.mea exactly: 89 `meaning/4`, 5 `topic/2`, 76
   `unit_tbl/8` (the file's own counts), `max_ss` 16 through cprolog's
   setof;
 - テキスト解析 runs over 6 sentences and 16 simple sentences (the
-  analysis window prints each number) and asserts 65 frames, 66
-  `meaning2`, 42 `anaphora`, 16 `theme`, 16 `dep`, 29 `coherence`;
+  analysis window prints each number) and asserts 64 frames, 66
+  `meaning2`, 39 `anaphora`, 16 `theme`, 16 `dep`, 28 `coherence`
+  (65, 42, 29 before 2026-12-26, when class wk's world knowledge was
+  empty: below);
 - five warnings come in the error window (`analyze_np1>` x4,
   `analyze_np3>`), each acknowledged with RETURN as the window asks. The
   first was traced: link_frames' `:temp(#dynamic,...)` fails after a
@@ -197,10 +201,22 @@ files are not in the archive either. None of these is SIMPOS.
 6. **The census counts `:- dynamic` locals as built-ins** (51 of sum's
    63). Recommend fixing `psi/esp_census.py` in its own commit and
    listing the rows that move (utter's too).
-7. **The wkm stop:** library_utility get_class_id_atom_list/4 (main.wkm
-   load_syori/2: the class ids named by the data name, then load/2).
-   Recommend a stand-in (INFERENCE from the two held calls) as the next
-   step; the World Knowledge Editor's windows are held.
+7. **The wkm stop: done 2026-12-26.** Stand-ins (INFERENCE from the held
+   calls): library_utility get_class_id_atom_list/4 with `'$$local'`
+   (main.wkm load_syori/2: the ids of the classes of that name in every
+   package) and get_packages/2 (kwMan.esp's use); the nature-only
+   as_turning_menu (main_win.wkm's windows). A driver change came with
+   it: `psi/sum.py` install now starts each class's `:- dynamic`
+   predicates with their source clauses, as librarian_simpos does for a
+   catalogued class (INFERENCE). Before, class wk's 260 world-knowledge facts
+   (wk.v32:38-) were not there: the editor found no is_a(root, X)
+   and asserted is_a(root,icot) in their place (main.wkm tuika_syori/1),
+   and the analysis ran without world knowledge (its counts above
+   moved). Still open: the system window MAN 3 (3) names after 終,
+   asking whether to retract the asserted predicates ("ALWAYS select
+   Save All asserted predicates"), is SIMPOS's, not the archive's, and
+   is not drawn; nothing names its code. Recommendation: leave it until
+   a SIMPOS source or manual for it is found.
 
 ## Screens
 
@@ -216,7 +232,9 @@ files are not in the archive either. None of these is SIMPOS.
 | sum_6_frames_one.png | frame 0's table |
 | sum_7_extract_stop.png | 世界知識未登録語の抽出's message before the stop |
 | sum_8_edit_stop.png | MAN 2 (1)'s line; the stop at gen_menu_win |
-| sum_9_wkm_stop.png | MAN 3 (1)'s line; the stop |
+| sum_9_wkm_stop.png | MAN 3 (1)'s line; the old stop (2026-12-10) |
+| sum_11_wkm.png | 2026-12-26: the World Knowledge Editor, root's entries from wk.v32 and the command window |
+| sum_12_wkm_end.png | 2026-12-26: after 終, the debugger's `> Success !!` |
 | sum_10_held_textname.png | the held route: `TextName>` again |
 
 ## Injections
@@ -241,4 +259,13 @@ H = test_held_route, C = test_compile, K = test_focus_pro_kept):
   focus_pro_last_kept            A, C, K, Sh
   con_file_empty                 A, test_con_text, E, Sh
   menu_given_size_not_kept       test_mendels_drive test_method_editor_title_kanji_16
+```
+
+2026-12-26 (the World Knowledge Editor), 4 of 4 caught, OBSERVED:
+
+```
+  get_class_id_atom_list_missing test_wkm
+  turning_menu_not_a_menu        test_wkm
+  dynamic_source_not_seeded      A, test_wkm
+  wkm_end_not_clicked            test_wkm
 ```

@@ -112,6 +112,17 @@ attribute keep_margins := off;     % OURS scope switch: options/2 margin/4
 % (TXTSTRCT, 2026-12-27, OURS) how many times a window was drawn whole:
 % see redraw_rows/2
 attribute drawings_whole := 0;
+% EUODHILOS (IFS No.28, 2026-12-26), OURS scope switch: `on` when a window
+% with no inside units set answers get_inside_units/3 with its font's cell,
+% not 1 dot.  window.md's version table: "inside unit default | font_13
+% cell (TM-115) vs 1 dot (TM-125) | per version".  EUODHILOS's held code
+% takes the TM-115 reading: its rule editor sizes its panes as lines of
+% get_inside_units (RULED/ruled1.esp:710-716 reshape_size/2), draws its rule
+% line at UH*3+UH/2 and reads get_mouse_position/3 as text rows 0-4
+% (ruled1.esp:195-200, 288-311), and its calculator sets (1,1) on purpose
+% where it wants dots (CALC/calc.esp:415).  psi/euod.py install sets it;
+% off for the other runs, whose windows are pinned in dots.
+attribute font_cell_units := off;
 % GRAPE (fuzclust, 2026-12-12), OURS scope switch: `on` when a menu made
 % with no size grows to its items as add_item/3 and add_items/3 add them
 % (regrow_menu/1 below).  syncer.grape:68-77 makes its state window a
@@ -123,7 +134,10 @@ attribute menu_regrow := off;
 % examds (IFS No.67, 2026-12-27), OURS scope switch: hide/1 keeps the window
 % activated (hide/1 below).  Off for the other runs; psi/examds.py sets it.
 attribute hide_keeps_active := off;
-% GRAPE (2026-12-26), OURS: right_click/3 gives the window the keys too
+% GRAPE (2026-12-26), OURS: right_click/3 gives the window the keys too.
+% EUODHILOS (IFS No.28, 2026-12-26): its rule editor and sheet of thought
+% bind mouse#r to their from-click (RULED/ruled1.esp:987, PROOF/proof1.esp:
+% 1120); psi/euod.py install sets it
 attribute right_button := off;
 
 instance
@@ -424,7 +438,8 @@ attribute was_up := no;
 % buffer.esp); the drawing and the hit tests below ask this one.
 % INTERPOLATED (selector and body OURS)
 % LABEL: OURS
-:get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, !, :get_inside_size(W, Iw, Ih);
+:get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, #basic_window!font_cell_units \== on, !,
+        :get_inside_size(W, Iw, Ih);
 :get_inside_dots(W, Iw, Ih) :-
         insets(W, L, T, R, B),
         Iw = W!w - L - R, Ih = W!h - T - B;
@@ -511,6 +526,10 @@ attribute was_up := no;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1, the default; the body
 % OURS)
 :get_inside_units(W, UX, UY) :- melt(W!units, Units), Units = [UX, UY], !;
+% EUODHILOS (2026-12-26): the font's cell under the switch font_cell_units
+% (see the head).  LABEL: INFERENCE (TM-115's default, held usage)
+:get_inside_units(W, UX, UY) :- #basic_window!font_cell_units == on,
+        W!inside_in == dots, !, ch_cell(W!window_font, UX, UY);
 :get_inside_units(W, 1, 1) :- W!inside_in == dots;
 
 % INTERPOLATED (selector USAGE MENDELS mendel_win.esp:273, 724-729

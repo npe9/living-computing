@@ -7,6 +7,8 @@
 % THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): popup_
 % as in standard_popup_scrolling_menu.esp (at the mouse, stays when the
 % mouse leaves), the policy multiple_select_scrolling_menu.esp's.
+% EUODHILOS (IFS No.28): PROOF/proof1.esp:84, the sheet of thought's SAVE
+% PROOFS menu, made with nature([as_menu_input]).
 
 class standard_popup_multi_select_scrolling_menu has
 

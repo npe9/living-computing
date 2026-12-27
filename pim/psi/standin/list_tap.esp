@@ -32,6 +32,15 @@ attribute list := 0, next := 0;
         :get_contents(Tap!list, Xs),
         nth(Xs, Tap!next, X),
         Tap!next := Tap!next + 1;
+% :get_except_void(Tap, ^X) -- EUODHILOS (IFS No.28, 2026-12-26): the next
+% element that is not void, failing past the last.  USAGE: euod DB/db1.esp
+% :519-526 write_premise/2 reads a rule's premises in a `repeat` until it
+% fails, then writes "***"; db3.esp:66, :253 the same shape (37 held sends,
+% kappa2 33, gog-esp 1: requirements.tsv).  The stand-in's lists hold no
+% void element (what "void" was in a SIMPOS pool is not printed), so it is
+% get/2.  LABEL: INTERPOLATED (selector USAGE euod; meaning INFERENCE from
+% the name and the loops; body OURS)
+:get_except_void(Tap, X) :- :get(Tap, X);
 % INTERPOLATED (USAGE, the head; body OURS)
 :reset(Tap) :- Tap!next := 0;
 % INTERPOLATED (USAGE, the head; body OURS)

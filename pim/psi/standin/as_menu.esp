@@ -306,7 +306,9 @@ attribute menu_top := 0;
 
 % `:retrieve_all_strings(M, ^Strings)` cbcdss contex.esp:68-75: the items'
 % strings in the menu's order (INFERENCE: it reads the one string of a
-% one-item menu back as a term; body OURS).
+% one-item menu back as a term; EUODHILOS, IFS No.28,
+% DEF/def.esp:2394-2398 get_item_position/4 sorts them with a new name to
+% find its place; body OURS).
 % LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
 :retrieve_all_strings(W, Strings) :- melt(W!items, Items), columns(Items, Cs),
         strings_of(Cs, Strings);
