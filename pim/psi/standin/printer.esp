@@ -48,8 +48,9 @@ class printer has
 % LABEL: RECONSTRUCTED-FROM-MANUAL (as /2; the part USAGE cbcdss
 % util_scr.esp:200 `:hardcopy(W,X,Y,W,H)`)
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
-:window_hardcopy(Class, W, X, Y, Wd, Ht) :- :window_image(Class, W, X, Y, Wd, Ht, S),
-        :create(#virtual_printer, "hardcopy", V), :putl(V, S), :close(V);
+:window_hardcopy(Class, W, X, Y, Wd, Ht) :- :window_image(Class, W, X, Y, Wd, Ht, S), :image_printed(Class, S);
+% INTERPOLATED (selector and body OURS): the picture S as a job
+:image_printed(_, S) :- :create(#virtual_printer, "hardcopy", V), :put_picture(V, S), :close(V);
 % :window_image(#printer, W, X, Y, Wd, Ht, ^Text) -- its dots as a page; a
 % window not shown (euod DEF/def.esp:906-910 prints one it never activates)
 % has them in its area of bitmap memory (window_pane.esp create_surface/5).
@@ -100,7 +101,7 @@ attribute output := 0;
 % Status `normal` too)
 :hard_copy(P, {Window}, Ext, Back, X, Y, W, H, Status) :-
         :window_image(#printer, Window, X, Y, W, H, S0), :image_changed(#printer, S0, Ext, Back, S),
-        :putl(P!output, S), :putc(P!output, 12), Status = normal;
+        :put_picture(P!output, S), Status = normal;
 % :release(P) -- the job given to the spooler
 % INTERPOLATED (selector USAGE; meaning INFERENCE, body OURS)
 :release(P) :- :close(P!output);

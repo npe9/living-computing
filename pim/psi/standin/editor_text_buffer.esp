@@ -280,6 +280,15 @@ attribute read_only := off;
         new_string(String, N, 16),
         fill(Rest, String, 0, N);
 
+% :see_position(B, From, String) -- 2026-12-27: String, the caller's own,
+% filled with the codes from From on (INFERENCE, USAGE kappa2 user_if/pb/
+% typewin.esp:351-352, KMACS.ESP:165-166, REPPROCESS.ESP:350-351: String is
+% a substring/4 of a string kept for the next time, as long as the text)
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:see_position(B, From, String) :- string(String, N, _), From + N =< B!length,
+        text(B, T), drop(T, From, Rest), fill(Rest, String, 0, N);
+
 % :delete(B, From, To) -- INTERPOLATED from after attention/1 @2f2
 % ($or$6/3, USAGE): the codes From .. To-1 removed; the point is kept
 % before them (OURS).

@@ -117,9 +117,8 @@ def install(models, K, tools):
         F.write_lines(m, SPOOL, 'management.file', ['mode ' + mode] + ['%s %d %d %s' % tuple(j) for j in jobs])
 
     def with_margin(codes, margin):
-        """MARGIN blanks before each line that has any text; a picture as
-        it is"""
-        if not margin or P.is_picture(codes):
+        """MARGIN blanks before each line that has any text"""
+        if not margin:
             return codes
         out, start = [], True
         for kind, cs, _v in P.tokens(codes):

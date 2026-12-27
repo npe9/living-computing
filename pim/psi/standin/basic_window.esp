@@ -419,6 +419,12 @@ attribute was_up := no;
 % buffer.esp); the drawing and the hit tests below ask this one.
 % INTERPOLATED (selector and body OURS)
 % LABEL: OURS
+% :inside_dots(W, ^Iw, ^Ih) -- 2026-12-27, the same without asking
+% get_inside_size/3, which a program's own class may answer in characters
+% (hardcopy, as_graphics.esp unshown_image/2)
+% INTERPOLATED (selector and body OURS)
+:inside_dots(W, Iw, Ih) :- insets(W, L, T, R, B), Iw = W!w - L - R, Ih = W!h - T - B;
+% INTERPOLATED (selector and body OURS): get_inside_dots, above
 :get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, !, :get_inside_size(W, Iw, Ih);
 :get_inside_dots(W, Iw, Ih) :-
         insets(W, L, T, R, B),

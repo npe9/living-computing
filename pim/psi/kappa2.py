@@ -402,6 +402,10 @@ EXAMPLE = [                             # manual 6.2.1 (b), 6.6
 ]
 REPORT = [                              # manual 9
     ('report', from_menu('REPORTING') + [('pick', 'DATABASE'), ('pick', 'PHYSICAL')]),
+    # PRINT in the report's menu (REPPROCESS.ESP:337-365): the printer's
+    # format asked (standin/format_printer.esp), then the text printed
+    ('report_print', [('pick', 'PRINT')]),
+    ('report_format', [('pick', 'do_it'), 'quiet', 'quiet']),
     ('report_abort', [('pick', '[ABORT]')]),
     ('report_exit', [('pick', 'EXIT')]),
     ('report_end', [('pick', 'YES')]),

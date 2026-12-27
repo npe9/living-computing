@@ -16,7 +16,8 @@ sends to `printer`):
     L N;             set_left_margin/2
     P N;             set_line_pitch/2
     U1; U0;          put_string_with_underline/2, around its string
-A page whose text begins `P1` is a picture (the plain PBM form, a hardcopy).
+    I WxH;           a picture (a hardcopy), on a page of its own: the dots
+                     follow, 16 a code, each row begun with a new code
 
 THE PAPER, DERIVED from the held programs' arithmetic:
   - 66 lines a page, and 135 columns of font `an`, 90 of `kanji`: KWIC
@@ -60,7 +61,7 @@ def pitch_dots(n):
 
 # ------------------------------------------------------------ codes
 def jis(s):
-    """ASCII S (settings, PBM) as SIMPOS codes"""
+    """ASCII S (settings) as SIMPOS codes"""
     return [0x2121 if c == ' ' else 10 if c == '\n' else 0x2300 | ord(c) for c in s]
 
 
@@ -72,8 +73,20 @@ def setting(letter, value=''):
     return [ESC] + jis('%s%s' % (letter, value)) + [0x2128]        # 0x2128 `;`
 
 
+def picture(w, h, rows):
+    """the codes of a picture of W x H dots, ROWS ints (the leftmost dot
+    highest): `ESC I WxH ;`, then ceil(W/16) codes a row"""
+    n = (w + 15) // 16
+    out = setting('I', '%dx%d' % (w, h))
+    for r in rows:
+        r <<= 16 * n - w
+        out += [r >> 16 * k & 0xffff for k in range(n - 1, -1, -1)]
+    return out
+
+
 def tokens(codes):
-    """[('text' | 'lf' | 'ff' | 'set', codes, value)], the codes in order"""
+    """yields (kind, codes, value): `text`, `lf`, `ff`, `set` (value the
+    letter and what follows) and `picture` (value (w, h, rows)), in order"""
     i, n = 0, len(codes)
     while i < n:
         c = codes[i]
@@ -81,8 +94,24 @@ def tokens(codes):
             j = i + 1
             while j < n and codes[j] != 0x2128:
                 j += 1
-            yield 'set', codes[i:j + 1], ascii_of(codes[i + 1:j])
-            i = j + 1
+            value = ascii_of(codes[i + 1:j])
+            if j == n or not value:
+                raise ValueError('a printer setting not ended: %r' % (codes[i:i + 8],))
+            j += 1
+            if value[0] != 'I':
+                yield 'set', codes[i:j], value
+            else:
+                w, h = map(int, value[1:].split('x'))
+                pitch = (w + 15) // 16
+                rows = []
+                for y in range(h):
+                    r = 0
+                    for v in codes[j:j + pitch]:
+                        r = r << 16 | v
+                    rows.append(r >> 16 * pitch - w)
+                    j += pitch
+                yield 'picture', codes[i:j], (w, h, rows)
+            i = j
         elif c in (LF, FF):
             yield ('lf' if c == LF else 'ff'), [c], None
             i += 1
@@ -92,10 +121,6 @@ def tokens(codes):
                 j += 1
             yield 'text', codes[i:j], None
             i = j
-
-
-def is_picture(codes):
-    return codes[:2] == [0x2350, 0x2331]        # P1
 
 
 class Page:
@@ -112,6 +137,7 @@ def pages(codes):
     out = [Page()]
     st = dict(F='an', L=0, P=PITCH, U=0)
     x = y = 0
+    full = False                # the page holds a picture
 
     def new():
         nonlocal x, y
@@ -123,26 +149,18 @@ def pages(codes):
         x, y = 0, y + pitch_dots(st['P'])
         if y + pitch_dots(PITCH) > H:
             new()
-    at = 0
-    codes = list(codes)
-    while at < len(codes):
-        if is_picture(codes[at:at + 2]) and not out[-1].drawn and x == y == 0:
-            end = codes.index(FF, at) if FF in codes[at:] else len(codes)
-            p = out[-1]
-            p.codes += codes[at:end]
-            rows = ascii_of(codes[at:end]).split('\n')
-            w, h = map(int, rows[1].split())
-            p.picture = (w, h, [int(r, 2) for r in rows[2:2 + h]])
-            p.drawn = True
-            if end < len(codes):
-                p.codes.append(FF)
+    for kind, cs, value in tokens(list(codes)):
+        if kind == 'picture':           # on a page of its own
+            if out[-1].drawn:
                 new()
-            at = end + 1
+            out[-1].codes += cs
+            out[-1].picture, out[-1].drawn = value, True
+            full = True
             continue
-        kind, cs, value = next(tokens(codes[at:at + 4096]))
-        if kind == 'set' and cs[-1] != 0x2128 or value == '':
-            raise ValueError('a printer setting not ended: %r' % (cs[:8],))
-        at += len(cs)
+        if full and kind in ('text', 'lf'):
+            new()
+        if kind in ('text', 'lf', 'ff'):
+            full = False
         if kind == 'set':
             k, v = value[0], value[1:]
             if k not in st or k == 'F' and v not in CELL:

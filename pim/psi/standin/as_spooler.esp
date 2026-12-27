@@ -49,10 +49,12 @@ instance
 % device a page when it has none.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p1); body OURS
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
-:goal(S) :- :next_message(S, M), served(M, S), begun(S), fail;
-:goal(S) :- :goal(S);
+:goal(S) :- serving(S);
 
 local
+
+serving(S) :- :next_message(S, M), served(M, S), begun(S), fail;
+serving(S) :- serving(S);
 
 served(page, S) :- !, :page_out(S);
 served(_, _);

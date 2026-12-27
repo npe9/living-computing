@@ -227,8 +227,20 @@ def install(m):
         place_file(m, HOME + '>Font', name, f822_of(archive()['Font/' + name]))
     txtstrct.directory(m, HOME + '>THEORY')         # README: THEORY (no theory data held)
     import kl0 as K
+    # `THEORY>...` with no `ras:` (`print`'s saved_syntax, DEF/def.esp:792;
+    # PROOF/proof2.esp:2952) is read in the user's home directory: the held
+    # code takes it for the `ras` directory (INFERENCE), here me:euod by our
+    # own choice, so home has the same THEORY entered (2026-12-27, OURS)
+    import simpos_tools as ST
+    me, theory = (ST.directory(m, d) for d in (FS.ME, HOME + '>THEORY'))
+    m.set_slot(me, 'entries', K.Cons(K.Vec([K.Str('THEORY'), theory]), m.get_slot(me, 'entries')))
     dotted_names(m)
     K.SIMPOS_MODELS[(PACKAGE + '##kk_qsort', 'class', 'quick_sort', 3)] = quick_sort
+    # 2026-12-27, `print` in SYNTAX's menu (DEF/def.esp:800-918)
+    paper = PACKAGE + '##hardcopy_use'
+    K.SIMPOS_MODELS[(paper, 'instance', 'get_inside_size', 3)] = paper_size
+    K.SIMPOS_MODELS[(paper, 'instance', 'write_lines', 2)] = paper_write_lines
+    K.SIMPOS_MODELS[(paper, 'instance', 'write_line', 2)] = paper_write_line
     K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'directory', 2)] = theory_names
     K.SIMPOS_MODELS[(PACKAGE + '##euodhilos_theory', 'class', 'make_theory_directory', 2)] = \
         make_theory_directory
@@ -333,6 +345,79 @@ def make_theory_directory(m):
     return m.proceed()
 
 
+# The window the held `print` writes a page into (hardcopy_use, DEF/def.esp:
+# 781-787), for that class only.  INFERENCE from the held caller, as_special_
+# pr (:860-918): it calls the inside size `Colums, Lines`, counts a line of
+# Length codes as Length / Colums lines, writes `:write_lines(W,Line),
+# :write_line(W,"")` for each and prints the window when Lines are full.  So
+# the size is in characters, a line too long goes on on the next, and
+# write_line/2 ends the line.  The shared stand-ins answer dots and end no
+# line (psi/readme/sum.md, open decision 2: not changed for every program).
+def paper_cells(m, w):
+    """(columns, lines) of the window W"""
+    import kl0 as K
+    import windev
+    f = K.deref(m.get_slot(w, 'window_font'))
+    cw, ch = [K.deref(m.get_slot(f, k)) for k in ('width', 'height')] if isinstance(f, K.Instance) else \
+        windev.cell_of(windev.winfb.test_11())
+    return K.deref(m.get_slot(w, 'w')) // cw, K.deref(m.get_slot(w, 'h')) // ch
+
+
+def paper_size(m):
+    """:get_inside_size(W, ^Colums, ^Lines) of hardcopy_use -- above"""
+    import kl0 as K
+    c, n = paper_cells(m, K.deref(m.x[2]))
+    return m.proceed() if m.unify(m.x[0], c) and m.unify(m.x[1], n) else m.fail()
+
+
+def paper_put(m, ends):
+    """the string at the window's cursor, a line too long gone on on the
+    next; ENDS: the cursor then at the start of the next line"""
+    import kl0 as K
+    codes, w = K.deref(m.x[0]).codes(), K.deref(m.x[1])
+    cols, _n = paper_cells(m, w)
+    rows, t = {}, K.deref(m.get_slot(w, 'text_rows'))
+    while isinstance(t, K.Cons):
+        row = K.deref(t.args[0])
+        cs, u = [], K.deref(K.deref(row.args[1]).args[0])
+        while isinstance(u, K.Cons):
+            cs.append(K.deref(u.args[0]))
+            u = K.deref(u.args[1])
+        rows[K.deref(row.args[0])] = cs
+        t = K.deref(t.args[1])
+    col, r = K.deref(m.get_slot(w, 'col')), K.deref(m.get_slot(w, 'row'))
+    for c in codes:
+        if c == 10 or col == cols:
+            col, r = 0, r + 1
+        if c != 10:
+            row = rows.setdefault(r, [])
+            row += [0x2121] * (col - len(row))
+            row[col:col + 1] = [c]
+            col += 1
+    if ends:
+        col, r = 0, r + 1
+
+    def lst(xs):
+        out = K.NIL
+        for x in reversed(xs):
+            out = K.Cons(x, out)
+        return out
+    m.set_slot(w, 'text_rows', lst([lst([k, lst(v)]) for k, v in rows.items()]))
+    m.set_slot(w, 'col', col)
+    m.set_slot(w, 'row', r)
+    return m.proceed()
+
+
+def paper_write_lines(m):
+    """:write_lines(W, S) of hardcopy_use -- above"""
+    return paper_put(m, False)
+
+
+def paper_write_line(m):
+    """:write_line(W, S) of hardcopy_use -- above"""
+    return paper_put(m, True)
+
+
 # ---------------------------------------------------------------- the session
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
@@ -398,7 +483,20 @@ SESSION = [('new', ['click l %d %d' % POS['new'], 'quiet']),
            ('inference_rule', ['click l %d %d' % POS['inference_rule'], 'quiet',
                                'click l %d %d' % POS['inference_rule'], 'quiet']),
            ('rule_new', ['click l %d %d' % POS['rule_new'], 'quiet'])]
-ROUTES = {'start': SESSION}
+# 2026-12-27: `print` in SYNTAX's menu (held syntax_print, DEF/def.esp:800-
+# 918): the menu WHICH?, current_buffer, then saved_syntax; a page each,
+# through the printer's spooler (psi/readme/spooler.md)
+PRINT = [('print', ['click l 612 31', 'quiet']),
+         ('print_buffer', ['click l 700 59', 'quiet', 'quiet']),
+         ('print_menu2', ['click l 612 31', 'quiet']),
+         ('print_saved', ['click l 700 75', 'quiet', 'quiet', 'quiet'])]
+# the held file printer kk_print (WFFED/wffed2.esp:1046-1125; no held code
+# sends to it), from the debugger: the saved syntax with its header
+LISTING = [('debugger', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet',
+                         'click l 730 589', 'quiet']),
+           ('listing', [('text', ':print(#euodhilos##kk_print,"ras:THEORY>pred>syntax",full).'), 'key enter',
+                        'quiet', 'quiet', 'quiet'])]
+ROUTES = {'start': SESSION, 'print': SESSION[:5] + PRINT + LISTING}
 
 
 def script(upto=None, route='start'):

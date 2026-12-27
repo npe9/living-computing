@@ -131,6 +131,11 @@ attribute dots_at := 0;
         :clip_inside(W, X, Y, R, B),
         cell(W, Id, Cw, Ch),
         melt(W!text_rows, TextRows), drawn_rows(TextRows, Id, Cw, Ch, X, Y, R, B);
+% :text_into(W, Iw, Ih) -- the rows drawn at (0, 0) of the surface the
+% device is aimed at (as_graphics.esp hardcopy/2 of a window not shown)
+% INTERPOLATED (selector and body OURS)
+:text_into(W, Iw, Ih) :- cell(W, Id, Cw, Ch),
+        melt(W!text_rows, TextRows), drawn_rows(TextRows, Id, Cw, Ch, 0, 0, Iw, Ih);
 
 local
 

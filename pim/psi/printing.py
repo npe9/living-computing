@@ -15,14 +15,14 @@ SPOOL = '>sys>spool'
 
 LABELS = {
     (PR, 'class', 'image_text', 6):
-        'OURS (selector and body: the display\'s dots in a rectangle as a page: `P1`, `W H`, then a row a line, 1 '
-        'black, the plain PBM form, so a page kept on the host is a picture)',
+        'OURS (selector and body: the display\'s dots in a rectangle as a picture, psi/printer_page.py)',
     (PR, 'class', 'area_text', 8):
         'OURS (selector and body: image_text/6 of a window not shown, whose dots are an area of bitmap memory: Base, '
         'the words a row, then the rectangle)',
     (PR, 'class', 'image_changed', 5):
         'INFERENCE (kappa2 menus.esp:451-457, `EXTENTION` normal or double, `BACKGROUND` normal or reverse: each dot '
         'two by two, black for white); selector and body OURS',
+    (PR, 'class', 'joined', 4): 'OURS (selector and body: one string after the other)',
     (PR, 'class', 'setting', 4):
         'OURS (selector and body: a printer setting as the codes a job holds it by, psi/printer_page.py)',
     (NP, 'class', 'net_spooled', 4):
@@ -105,14 +105,6 @@ def install(models, K, tools):
     def jobs(m):
         return [ln.split(' ', 2) for ln in F.lines(m, SPOOL, 'net_print.file')]
 
-    def picture(w, h, rows):
-        """the page of W x H dots ROWS (ints): the plain PBM form's codes"""
-        zero = 0x2330
-        out = P.jis('P1\n%d %d' % (w, h))
-        for r in rows:
-            out += [10] + [zero + (r >> k & 1) for k in range(w - 1, -1, -1)]
-        return out
-
     def image_text(m):
         """:image_text(#printer, X, Y, W, H, ^Text) -- LABELS"""
         import windev
@@ -123,7 +115,7 @@ def install(models, K, tools):
             return m.fail()
         mask = (1 << w) - 1
         dots = [rows[r] >> (winfb.W - x - w) & mask for r in range(y, y + h)]
-        return m.proceed() if m.unify(m.x[4], string(picture(w, h, dots))) else m.fail()
+        return m.proceed() if m.unify(m.x[4], string(P.picture(w, h, dots))) else m.fail()
 
     def area_text(m):
         """:area_text(#printer, Base, Pitch, X, Y, W, H, ^Text) -- LABELS"""
@@ -132,7 +124,7 @@ def install(models, K, tools):
         if min(x, y) < 0 or min(w, h) < 1 or x + w > 16 * pitch:
             return m.fail()
         dots = windev.device(m).frame.get_rect((base, pitch, 16 * pitch, y + h), x, y, w, h)
-        return m.proceed() if m.unify(m.x[6], string(picture(w, h, dots))) else m.fail()
+        return m.proceed() if m.unify(m.x[6], string(P.picture(w, h, dots))) else m.fail()
 
     def image_changed(m):
         """:image_changed(#printer, Text, Extention, Background, ^Text) -- LABELS"""
@@ -146,7 +138,12 @@ def install(models, K, tools):
         if ext == K.Atom('double'):
             dots = [int(''.join(2 * c for c in format(r, '0%db' % w)), 2) for r in dots for _ in (0, 1)]
             w, h = 2 * w, 2 * h
-        return m.proceed() if m.unify(m.x[3], string(picture(w, h, dots))) else m.fail()
+        return m.proceed() if m.unify(m.x[3], string(P.picture(w, h, dots))) else m.fail()
+
+    def joined(m):
+        """:joined(#printer, S1, S2, ^S) -- LABELS"""
+        a, b = codes_of_term(K, m.x[0]), codes_of_term(K, m.x[1])
+        return m.proceed() if m.unify(m.x[2], string(a + b)) else m.fail()
 
     def setting(m):
         """:setting(#printer, Letter, Value, ^Codes) -- LABELS"""
@@ -198,7 +195,7 @@ def install(models, K, tools):
         F.write_lines(m, d, 'management.file', old + ['%s 1 0 %s' % (f, name)])
         return m.proceed()
 
-    for key, f in zip(LABELS, (image_text, area_text, image_changed, setting, net_spooled, next_job, net_done, net_received)):
+    for key, f in zip(LABELS, (image_text, area_text, image_changed, joined, setting, net_spooled, next_job, net_done, net_received)):
         assert key not in models, 'net_print: %r is modelled already' % (key,)
         assert key[2] == f.__name__, (key, f)
         models[key] = f

@@ -77,8 +77,16 @@ def rect(m, title):
     raise KeyError(title)
 
 
+def picture(r, name='job_0.spool'):
+    """the picture that is the job NAME: its size, then a row a string"""
+    import printer_page as P
+    (page,) = P.pages(codes(r.m, '>sys>spool', name))
+    w, h, rows = page.picture
+    return ['%d %d' % (w, h)] + [format(v, '0%db' % w) for v in rows]
+
+
 def dots(rows, x, y, w, h):
-    return ['P1', '%d %d' % (w, h)] + [
+    return ['%d %d' % (w, h)] + [
         ''.join(str(rows[r] >> (1280 - 1 - c) & 1) for c in range(x, x + w)) for r in range(y, y + h)]
 
 
@@ -107,16 +115,16 @@ class Hardcopy(unittest.TestCase):
         # it is the screen before
         r = run('hardcopy', hardcopied())
         self.assertEqual(r.queue(), ['mode spool', 'job_0.spool 1 0 hardcopy'])
-        page = r.files('>sys>spool')['job_0.spool.1'].split('\n')
+        page = picture(r)
         x, y, w, h = rect(r.m, 'A')
-        self.assertEqual(page[:2], ['P1', '%d %d' % (w, h)])
+        self.assertEqual(page[0], '%d %d' % (w, h))
         seen = dots(r.frames['1_open'], x, y, w, h)
         self.assertNotEqual(page, seen)                 # B is not in it
         bx, by, _w, _h = rect(r.m, 'B')
         # outside B, the page is the screen's dots
         clip = by - y
-        self.assertEqual(page[2:2 + clip], seen[2:2 + clip])
-        self.assertEqual([ln[:bx - x] for ln in page[2:]], [ln[:bx - x] for ln in seen[2:]])
+        self.assertEqual(page[1:1 + clip], seen[1:1 + clip])
+        self.assertEqual([ln[:bx - x] for ln in page[1:]], [ln[:bx - x] for ln in seen[1:]])
         # under B, A's bottom border goes on to its right corner
         self.assertEqual(set(page[-1]), {'1'})
         self.assertEqual(r.frames['1_open'], r.frames['3_taken'])
@@ -128,9 +136,8 @@ class Hardcopy(unittest.TestCase):
             ':hardcopy(C,laser_printer),:hardcopy(C,2,1,30,20).'))])
         q = r.queue()
         self.assertEqual(q[1:], ['job_0.spool 1 0 hardcopy', 'job_1.spool 1 0 hardcopy'])
-        fs = r.files('>sys>spool')
-        whole, part = fs['job_0.spool.1'].split('\n'), fs['job_1.spool.1'].split('\n')
-        w, h = map(int, whole[1].split())
+        whole, part = picture(r), picture(r, 'job_1.spool')
+        w, h = map(int, whole[0].split())
         self.assertEqual(whole, dots(r.frames['1_open'], 900, 60, w, h))
         self.assertEqual(part, dots(r.frames['1_open'], 902, 61, 30, 20))
 
