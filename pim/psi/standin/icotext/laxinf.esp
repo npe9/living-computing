@@ -51,6 +51,10 @@ attribute lex;
 
 local
 
+% a name is a string (init_typ.dat, set_dict/2) or the atom the dictionary
+% menu gives (ki_window.esp item_form2/3, name ident/3)
+get_obj(Class, Name, Obj) :- atom(Name), !,
+        :get_atom_string(#symbolizer, Name, S), get_obj(Class, S, Obj);
 get_obj(Class, Name, Obj) :-
         :open(#laxsys##imf_dictionary, Dict, Name),
         :new(Class, Obj), Obj!lex := Dict;

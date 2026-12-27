@@ -165,7 +165,8 @@ def compile_packages():
 # ">sys>user>ict4>KI>BUNKATU>bunkatu.cond" put ki at me:KI.
 HOME = '>sys>user>ict4'
 DEFINE = ('"me" := [ "user:ict4" ],\n'
-          '        "ki" := [ "user:ict4>KI" ]')
+          '        "ki" := [ "user:ict4>KI" ],\n'
+          '        "source" := [ "user:ict4>LAX" ]')
 # The data files (INFERENCE, see psi/readme/icotext.md): src/init_typ.esp
 # is no ESP but the file ki_2 reads first, `init_typ("source",
 # "ki_h3.dat.1")` (init's get_init_value/1 gett/2s {_, Dict, File} from
@@ -173,7 +174,10 @@ DEFINE = ('"me" := [ "user:ict4" ],\n'
 # src/ki_dat.esp is no ESP either but a list of sentences, one per line,
 # put as the text file init_typ names (ki:TEXT>ki_h3.dat, version 1).
 DATA = (('src/init_typ.esp', HOME + '>KI', 'init_typ.dat'),
-        ('src/ki_dat.esp', HOME + '>KI>TEXT', 'ki_h3.dat'))
+        ('src/ki_dat.esp', HOME + '>KI>TEXT', 'ki_h3.dat'),
+        # the dictionary source, listed by 環境設定 ("source:*.lax",
+        # ki_window.esp:155; the world's place INFERENCE)
+        ('src/source.lax', HOME + '>LAX', 'source.lax'))
 
 
 def data_files():
@@ -249,6 +253,12 @@ SENTENCE = (['key f11'] + _part('watasi', 'enter') + _part('ga', 'f4', 'enter')
             + _part('pann', 'f5', 'enter') + _part('wo', 'f4', 'enter') + _part('shoku', '3')
             + _part('beta', 'f4', 'enter') + _part('maru', *[' '] * 10, 'enter') + ['key f11', 'quiet', 'key enter', 'quiet'])
 
+def twice(x, y):
+    """a menu item: the first click selects its window, the second picks
+    (coordinator.esp clicked/4)"""
+    return ['click l %d %d' % (x, y), 'quiet'] * 2
+
+
 SESSION = [('close', ['click l 1075 106', 'quiet']),     # the bunkatu menu's CLOSE (OURS)
            ('imi', ['click l 1252 707', 'quiet']),       # the semantic-structure window's icon (OURS icon)
            ('sample1', [('text', 'a'), 'quiet']),         # imi_super.esp send_command/3: "a" draws imi_sample bun(1)
@@ -257,7 +267,23 @@ SESSION = [('close', ['click l 1075 106', 'quiet']),     # the bunkatu menu's CL
            ('imiclose', ['click l 80 324', 'quiet']),     # its menu's CLOSE: back to the icon
            ('bun', ['click l 110 223', 'quiet', 'click l 110 223', 'quiet']),  # 文入力 (bun): select, then pick (coordinator.esp clicked/4)
            ('dict', [('text', 'y'), 'key enter', 'quiet']),  # the dictionary: yes
-           ('sentence', SENTENCE)]
+           ('sentence', SENTENCE),                       # typed; its semantic structure drawn
+           ('output', ['click l 80 324', 'quiet']),      # that window's CLOSE: the generated sentence
+           ('list', twice(240, 223)),                    # 文選択: the sentence file's sentences
+           ('pick', twice(140, 440)),                    # 彼がケーキを作った。
+           ('output2', ['click l 80 324', 'quiet']),
+           ('keitai', ['click l 1252 619', 'quiet']),    # the morpheme window, from its icon
+           ('kgraph', twice(542, 563)),                  # 形態素グラフ
+           ('klist', twice(423, 563)),                   # 形態素一覧
+           ('correct', ['click l 600 180', 'quiet']),    # the reading of を (row 2-2): the menu
+           ('taisho', ['click l 650 282', 'quiet']),     # 対象
+           ('decide', ['click l 925 456', 'quiet']),     # DECIDE
+           ('put', twice(247, 580) + twice(423, 580)),   # PUT, CLOSE
+           ('again', twice(512, 223)),                   # 再解析, from the corrected morphemes
+           ('output3', ['click l 80 324', 'quiet']),
+           ('kakari', ['click l 1252 663', 'quiet'] + twice(100, 248)),  # the dependency window; フェーズ
+           ('kclose', twice(110, 319)),
+           ('exit', twice(966, 223))]
 
 
 def run(upto=None):
@@ -282,7 +308,7 @@ def run(upto=None):
         while pending and pending[0][0] <= state['i']:
             name = pending.pop(0)[1]
             frames[name] = list(sess.dev.frame.rows)
-            if name.startswith('sample'):
+            if name.startswith('sample') or name in ('sentence', 'pick', 'again'):
                 sess.icotext_drawn[name] = drawn(sess)
             say('stage %s' % name)
         while state['i'] < len(events):
@@ -354,13 +380,14 @@ def _items(t):
     return out
 
 
-def output_lines(sess):
+def output_lines(sess, slot='output'):
     """the transcript of ICOTEXT's output window (ki_2's `output`, where
     output_term/2's generated sentence goes: ki_main_test.esp
-    display_sentence/2), oldest first"""
+    display_sentence/2), or of its message window (SLOT mess), oldest
+    first"""
     import kl0 as K
     m = sess.m
-    w = K.deref(class_slots(m, 'ict4##ki_2')['output'])
+    w = K.deref(class_slots(m, 'ict4##ki_2')[slot])
     if not isinstance(w, K.Instance):
         return []
     return [term_text(x) for x in reversed(_items(m.get_slot(w, 'transcript')))]
@@ -380,7 +407,8 @@ def main(argv):
         if '--report' in argv:
             import json
             r = dict(stages=list(frames), where=where(sess), drawn=sess.icotext_drawn,
-                     output=output_lines(sess))
+                     output=output_lines(sess), messages=output_lines(sess, 'mess'),
+                     ended=class_slots(sess.m, 'ict4##ki_2')['strm_flg'] == 0)
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

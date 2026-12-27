@@ -94,6 +94,9 @@ attribute title := 0, items := [], label_flag := on, font := 0,
           beeps := 0;
 % USAGE disc util.esp:145-148 (see the head): yes until kill/1.
 attribute alive := yes;
+% OURS: yes in a class whose menu a pick does not end
+% (standard_popup_menu.esp).
+attribute stays := no;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16-17;
 % body OURS): show, the menu at the mouse (TM-125 p6-7, p7).
@@ -111,6 +114,8 @@ attribute alive := yes;
 % OURS): read, the item_id chosen, or abort (see the head).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18: the item_id, abort when the
 % mouse exits; off the screen after it INFERENCE; the body OURS)
+:read(M, Code) :- M!stays == yes, :try_to_get(M!answers, C), !, Code = C;
+:read(M, Code) :- M!stays == yes, M!shown == no, !, :show(M), :get(M!answers, Code);
 :read(M, Code) :- :get(M!answers, Code);
 
 % INTERPOLATED (selector and body OURS): chosen, the coordinator's answer

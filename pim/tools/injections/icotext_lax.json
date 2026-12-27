@@ -1,0 +1,233 @@
+{
+ "about": "psi/readme/icotext.md \"LAX and SAX\" (ICOTEXT, IFS No.46, 2026-12-26): the dictionary translation, the OURS LAX/SAX stand-ins and the stand-in rules the session past LAX needed",
+ "tests": [
+  "psi/test_icotext_lax.py"
+ ],
+ "injections": [
+  {
+   "name": "same_not_followed",
+   "file": "psi/icotext_lax.py",
+   "old": "        if parts == ['same']:\n            new = prev",
+   "new": "        if parts == ['same']:\n            new = (prev[0], prev[1], 'same')",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "token_ignored",
+   "file": "psi/icotext_lax.py",
+   "old": "m.group(2) or m.group(1)) + new)",
+   "new": "m.group(1)) + new)",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "undefined_word_join",
+   "file": "psi/icotext_lax.py",
+   "old": "join([X|R],L,[X|M]):-join(R,L,M);",
+   "new": "join([X|R],L,[X|L]):-!;",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "token_is_number",
+   "file": "psi/icotext_lax.py",
+   "old": "    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = atom_token\n",
+   "new": "",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "open_list_refused",
+   "file": "psi/icotext_lax.py",
+   "old": "    if items and isinstance(t, K.Var):",
+   "new": "    if False:",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "entries_longest_first",
+   "file": "psi/icotext_lax.py",
+   "old": "es = sorted(es, key=lambda e: len(e[0]))",
+   "new": "es = sorted(es, key=lambda e: -len(e[0]))",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "match_any_matrix",
+   "file": "psi/standin/icotext/imf_dictionary.esp",
+   "old": "        features(C, M, G), common(G, F, Common), Common = [_|_], !,",
+   "new": "        features(C, M, G), Common = G, !,",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "unknown_name_taken",
+   "file": "psi/standin/icotext/imf_dictionary.esp",
+   "old": ":dictionary_name(#laxobj##source_control, N), equal_string(N, Name),",
+   "new": ":dictionary_name(#laxobj##source_control, _),",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "rank_left_on",
+   "file": "psi/standin/icotext/laxinf.esp",
+   "old": "        #laxobj##sax_sem_type!rank := off,\n",
+   "new": "",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "arcs_may_cross",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "        ( K = I, ! ; L =< I, ! ; J =< L ), !,\n",
+   "new": "",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "rank_order_unchecked",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "no_weaker(A, B) :- order(A, X), order(B, Y), X =< Y;",
+   "new": "no_weaker(_, _);",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "no_loose_pass",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "( Class!count > 0, ! ; search(Class, Grammar, loose, Phrases, Last) ), !,",
+   "new": "!,",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "newest_not_last",
+   "file": "psi/standin/icotext/sax_starter.esp",
+   "old": "        melt(Class!found, Out), Out = [_|_];",
+   "new": "        melt(Class!found, Out0), reverse(Out0, [], Out), Out = [_|_];",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "topic_once",
+   "file": "psi/standin/icotext/rdg_v26_4.esp",
+   "old": ":topic(_, S) :- gr(S, Gr), last(Gr, は);",
+   "new": ":topic(_, S) :- gr(S, Gr), last(Gr, がは);",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "frame_not_kept",
+   "file": "psi/standin/icotext/rdg_v26_4.esp",
+   "old": "        replace(S2, Frame, New, S2New);",
+   "new": "        S2New = S2;",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "strict_not_strict",
+   "file": "psi/standin/icotext/rdg_v26_4.esp",
+   "old": "( Detail = [case], Mode = strict, !, bound(TF) ; true ), !,",
+   "new": "!,",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "adnominal_missed",
+   "file": "psi/standin/icotext/rdg_v26_4.esp",
+   "old": "member(連体, Inf);",
+   "new": "member(連体形, Inf);",
+   "tests": [
+    "psi/test_icotext_lax.py"
+   ]
+  },
+  {
+   "name": "ict_gen_later_kept",
+   "file": "psi/icotext.py",
+   "old": "KEPT = {'ict_gen': 'src/ict_gen92.esp', ",
+   "new": "KEPT = {",
+   "tests": [
+    "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ]
+  },
+  {
+   "name": "ki_2_later_kept",
+   "file": "psi/icotext.py",
+   "old": "'ki_2': 'src/ki_h3.esp',",
+   "new": "",
+   "tests": [
+    "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ]
+  },
+  {
+   "name": "popup_menu_ends_at_pick",
+   "file": "psi/standin/standard_popup_menu.esp",
+   "old": "attribute stays := yes;",
+   "new": "attribute stays := no;",
+   "tests": [
+    "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ]
+  },
+  {
+   "name": "read_keeps_mismatch",
+   "file": "psi/standin/as_superior.esp",
+   "old": ":read(S, Source, Data) :- :get(S!buffer, Input), Input = {Source, Data, _, _, _};",
+   "new": ":read(S, Source, Data) :- :get(S!buffer, {Source, Data, _, _, _});",
+   "tests": [
+    "psi/test_icotext.py::test_route,test_sentences_drawn,test_forcing_input_and_read"
+   ]
+  },
+  {
+   "name": "forcing_input_missing",
+   "file": "psi/standin/as_superior.esp",
+   "old": ":do_forcing_input(S, Data) :-",
+   "new": ":do_forcing_input_off(S, Data) :-",
+   "tests": [
+    "psi/test_icotext.py::test_route,test_sentences_drawn,test_forcing_input_and_read"
+   ]
+  },
+  {
+   "name": "batch_string_missing",
+   "file": "psi/standin/as_graphics.esp",
+   "old": "command(W, draw_string, 5, A) :- !,",
+   "new": "command(W, draw_string_off, 5, A) :- !,",
+   "tests": [
+    "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ]
+  },
+  {
+   "name": "batch_line_missing",
+   "file": "psi/standin/as_graphics.esp",
+   "old": "command(W, draw_line, 7, A) :- !,",
+   "new": "command(W, draw_line_off, 7, A) :- !,",
+   "tests": [
+    "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ]
+  },
+  {
+   "name": "icon_left_on",
+   "file": "psi/standin/with_icon.esp",
+   "old": "after :activate(W) :- icon_off(W!icon_window), !;",
+   "new": "after :activate(W);",
+   "tests": [
+    "psi/test_icotext.py::test_icon_reopens"
+   ]
+  }
+ ]
+}
