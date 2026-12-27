@@ -87,6 +87,13 @@ This is the same command for both setups: the quick path's downloaded
 `LINK.pkl`, which is read only when `slim.pkl` is missing. PyPy 3
 (`pypy3` in place of `python3`) is optional.
 
+With less than 16 GB, add `--heap 10000000` (heap cells for each PE;
+the default is 25,165,824). On a 15 GB Linux machine with no swap, the
+scripted demo (`demo.py none --n 16`, no `--shell`) was killed for lack of
+memory at 14 queens with the default, and passed all 26 steps with
+`--heap 10000000` (2026-12-27). A program that needs more live data than
+that on one PE stops with `heap full`.
+
 `--n` sets the number of PEs; each PE is one OS thread. PIMOS prints
 its greeting and `Shell>>` after a few seconds: 2-3 s on 4 threads and
 about 7 s on 16 (2026-12-23, load average 90). Of that, the boot from

@@ -22,7 +22,8 @@ What the session showed about the held code:
 - **Only `super_pimos` may use the server.** It registers with
   protection `{0,0,2#"110"}` (`scsiRserver.kl1` `go/3`), so uid 0 and
   group 0 alone pass. For user `pimos` the request answers `abnormal`
-  (case `scsiuser`).
+  (case `scsiuser`). It stays so (owner, 2026-12-27): use
+  `--user super_pimos`.
 - **The tape's `mode_select` sends no parameters.** `SAM.kl1` gives the
   built-in a length of 0 where `DAM.kl1` gives the list's length. The
   target answers ILLEGAL REQUEST; the block length is set with
