@@ -393,7 +393,8 @@ PU_OPEN = [
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),
                    (os.path.join(PIM, 'psi', 'readme', 'mendels_execute_plan.md'),
-                    '## The port net'))
+                    '## The port net'),
+                   (os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'), '## The TSL formula, proved and run'))
 MENDELS_NEXT = [
     ('constrain.json', 'manual.j §4 driven to its end (2026-12-27): RUNS-NO-ORACLE; the TSL panes match the one'
      ' printed screen that shows them (FGCS\'92 demo 18).  In one run on the execute route: t1 edited in the'
