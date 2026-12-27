@@ -166,3 +166,78 @@ fn a_marked_path_marks_the_value() {
     assert_eq!(bound(&mut s.pes[1], REF), LIST);
     assert_eq!(bound(&mut machine(program(3)), REF | 1), LIST);
 }
+
+/// Two imported variables unified while the first is shared: the second's
+/// import entry must stay, for the first still leads to it (pe.rs
+/// send_unify, 2026-12-27).  With the first unshared it goes, all its WEC
+/// passed on.  OBSERVED with the mark in send_unify removed: the three
+/// shared cases (MRB on, imported twice, read pending) fail, the last passes.
+#[test]
+fn an_import_reached_through_a_shared_one_is_kept() {
+    use pimnative::pe::{ext_id, pw, EXREFX};
+    let mut kept = vec![];
+    for case in ["mrb", "twice", "read", "alone"] {
+        let mut s = system(3);
+        let m = &mut s.pes[0];
+        let id = |pe, e| pw(EXREFX, ext_id(pe, e).unwrap() as i64);
+        let a = m.import_id(id(1, 5), Some(1 << 20)).unwrap();
+        let b = m.import_id(id(2, 7), Some(1 << 20)).unwrap();
+        let imp_a = m.get(a.v).v;
+        let imp_b = m.get(b.v).v;
+        match case {
+            "twice" => m.pm().imports.get_mut(&imp_a).unwrap().multi = true,
+            "read" => {
+                m.send_read(a.v).unwrap();
+            }
+            _ => {}
+        }
+        m.pe_unify(w(a.t | (case == "mrb") as u32, a.v), b).unwrap();
+        assert!(!m.p().imports.contains_key(&imp_a), "{}", case);
+        if m.p().imports.contains_key(&imp_b) {
+            kept.push(case);
+        }
+    }
+    assert_eq!(kept, ["mrb", "twice", "read"]);
+}
+
+/// a goal going on by `execute` while a collection is wanted gives way at
+/// its next reduction (sched.rs).  OBSERVED with alloc's slit_at line
+/// removed: fails (slit_due false).
+#[test]
+fn a_collection_wanted_is_a_slit() {
+    let mut s = system(2);
+    let m = &mut s.pes[0];
+    m.heap_limit = 5000;
+    m.slit_at = u64::MAX;
+    m.alloc(100).unwrap();
+    assert!(!m.gc_request && !m.slit_due());
+    m.alloc(1000).unwrap();
+    assert!(m.gc_request && m.slit_due());
+    // and one allocation past the limit itself is not yet the end (it was,
+    // "past the heap limit", before the slack: an eighth, to 45,000); the
+    // next is.  Those above the insurance do not count (machine.rs heap_big)
+    m.heap_limit = 40_000;
+    m.heap_lo = Some(m.hp);
+    for _ in 0..11 {
+        m.alloc(4_000).unwrap();
+    }
+    m.alloc(5_000).unwrap();
+    assert!(m.alloc(4_000).is_err());
+}
+
+/// A variable reached through a shared pointer and bound to another one
+/// leaves the other shared (machine.rs bind_base, any value of a marked path
+/// on a System).  OBSERVED with the OR removed: fails at the first assertion.
+#[test]
+fn a_shared_variable_bound_to_one_shares_it() {
+    let mut s = system(2);
+    let m = &mut s.pes[0];
+    let a = m.new_var().unwrap();
+    let b = m.new_var().unwrap();
+    m.pe_unify(w(a.t | 1, a.v), b).unwrap();
+    assert_eq!(m.get(a.v), w(REF | 1, b.v));
+    let c = m.new_var().unwrap();
+    let d = m.new_var().unwrap();
+    m.pe_unify(c, d).unwrap();
+    assert_eq!(m.get(c.v), w(REF, d.v));
+}

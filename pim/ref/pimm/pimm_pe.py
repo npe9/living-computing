@@ -1496,11 +1496,21 @@ class PE(pimm.Machine):
             pk.append((INT, ent['wec']))
         self.send(id_pe(ent['id']), pk)
 
-    def send_unify(self, cell_addr, v):
+    def send_unify(self, cell_addr, v, shared=False):
         """A unification of the external cell with v (not a variable of
-        this PE): %unify to the owner; the cell is v here."""
+        this PE): %unify to the owner; the cell is v here.  shared: the
+        reference to the cell has its MRB on.  Then, or when the cell was
+        imported twice or has a read pending, something here still leads
+        to the cell and so to v: v goes out with its MRB on, so that when
+        it is an external cell too its import entry stays (OURS,
+        2026-12-27; ref/native src/pe.rs send_unify, the same)."""
         cell = self.mem[cell_addr]
         ent = self.drop_import(cell[1])
+        if shared or ent['multi'] or ent['read'] is not None:
+            v = self.deref(v)
+            if self.is_ex(v):
+                self.ran('external cell to a shared external cell')
+                v = (v[0] | 1, v[1])
         dst = id_pe(ent['id'])
         # a black ID takes all its WEC with it (VPIM f_GetExrefIdAndWec_forUnify1_BEX)
         self.send(dst, [(INT, M_UNIFY), (INT, 0), (INT, 0), (INT, 0), (INT, 0),
@@ -1848,7 +1858,7 @@ class PE(pimm.Machine):
         v = self.deref(w)
         if self.is_ex(v):
             self.ran('merger input to external cell')
-            self.send_unify(v[1], strm)
+            self.send_unify(v[1], strm, v[0] & 1)
             return
         if self.unbound(v) and self.mem[v[1]][0] & ~1 == EUNDF and v[1] != strm[1]:
             # an exported variable with no goal waiting is a variable
@@ -1886,7 +1896,7 @@ class PE(pimm.Machine):
         if cell[0] not in EX_TAGS:
             return pimm.Machine.merger_tail_other(self, tref, c, cell)
         self.ran('merger tail an external cell')
-        self.send_unify(tref[1], (REF | tref[0] & 1, c))
+        self.send_unify(tref[1], (REF | tref[0] & 1, c), tref[0] & 1)
         return None
 
     def merger_output(self, out, w):
@@ -1945,7 +1955,7 @@ class PE(pimm.Machine):
             self.ran('variable to external cell')
             self.bind(db, da)                   # a variable here points at the cell
             return
-        self.send_unify(da[1], db)
+        self.send_unify(da[1], db, da[0] & 1)
 
 
 def key(w):

@@ -36,6 +36,27 @@ is that plus S5's re-request ported from here, 2026-12-23: nothing to
 port), "N PEs" below;
 `pe_tracediff.py` finds where they part.
 
+On 2026-12-27 `send_unify` changed here and in pimm_pe.py alike (OURS):
+an external cell unified with a shared external cell keeps its import
+entry (before, the next use stopped with `KeyError: <import>`; found by
+`recon/timewarp_router` on 3 PEs, tests/pes.rs
+`an_import_reached_through_a_shared_one_is_kept`). Checked that day on a
+15 GB machine: `m_native.py --diff` m1_gc and m3_gc IDENTICAL; m2_read and
+m4_shoen did not fit in memory there and were not compared. Known limit: export
+entries are never reused, so a run stops after 2^20 exports by one PE.
+
+The same day, on Systems of more than one PE:
+- a collection wanted is taken at the next reduction, VPIM's
+  `_PAGE_ALLOC_FAIL_EVENT` (`src/sched.rs`), and the heap limit gives an
+  eighth more until then (OURS); before, a goal going on by execute, or
+  one large vector, stopped with "heap full: past the heap limit". Native
+  only, as the other slit rules are;
+- a variable bound to a variable takes over the pointer's MRB (HELD-SOURCE,
+  VPIM `f_IfSuccessActUnifyWithPtrMRBX`; pimm_pe.py too); before, two
+  readers could be reported as a deadlock. `master` did so on `recon/phi`;
+- floats go between PEs (the lines of branch cloud/pimos-kl1-apps).
+Each but the last has a test in tests/pes.rs that fails without it.
+
 ## Results (2026-12-10)
 
 The 21 KLIC oracle programs (`ref/pimm/oracle_suite.py`, set `klic`)

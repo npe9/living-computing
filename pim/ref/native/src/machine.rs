@@ -464,14 +464,25 @@ impl Machine {
                 let before = if self.heap_big.0 == lo { self.heap_big.1 } else { 0 };
                 self.heap_big = (lo, before + n as i64);
             }
-            if lo.is_some() && used > self.heap_limit as i64 {
+            // on a System the limit gives an eighth more until the
+            // collection at the next reduction (recon/phi, 2026-12-27; OURS;
+            // the memory's own end is checked above)
+            let slack = if self.multi { self.heap_limit as i64 / 8 } else { 0 };
+            if lo.is_some() && used > self.heap_limit as i64 + slack {
                 let big = if self.heap_big.0 == lo { self.heap_big.1 } else { 0 };
-                if used - big > self.heap_limit as i64 {
+                if used - big > self.heap_limit as i64 + slack {
                     return runtime("heap full: past the heap limit");
                 }
             }
             if used > self.heap_limit as i64 - self.heap_insurance as i64 {
                 self.gc_request = true;
+                if self.multi {
+                    // at the next reduction, not only at the next goal
+                    // switch: a goal going on by execute allocated past
+                    // the insurance and stopped with "heap full: past
+                    // the heap limit" (sched.rs, 2026-12-27)
+                    self.slit_at = 0;
+                }
             }
         }
         self.hp += n;
@@ -529,8 +540,11 @@ impl Machine {
             // HELD-SOURCE VPIM f_IfSuccessActUnifyWithPtrMRBX
             x = marked(x);
         }
-        // a marked path marks the value (pimm.py bind_marks: VPIM
-        // f_IfSuccessActUnifyWithPtrMRBX, PDSS unify.c): on a System, as
+        // a marked path marks the value (pimm.py bind_marks: HELD-SOURCE,
+        // VPIM f_reduce_active_unify.psl.c 49-69
+        // f_IfSuccessActUnifyWithPtrMRBX, PDSS unify.c): without it two
+        // readers of a variable were reported as a deadlock (rodin on 8 PEs,
+        // recon/phi on 2, 2026-12-27; tests/pes.rs).  On a System, as
         // pimm_pe.py; one machine is pimm.py's, which leaves it out
         let x = if self.multi && rf.t & 1 != 0 { marked(x) } else { x };
         self.put(rf.v, x)?;

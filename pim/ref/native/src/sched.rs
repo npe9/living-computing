@@ -35,6 +35,11 @@
 //!   inside the instruction, as VPIM's slit check does, but at the goal
 //!   switch the forced reschedule leads to (`threads.rs` delivers before
 //!   each goal switch);
+//! - a collection wanted (2026-12-27): VPIM's `_PAGE_ALLOC_FAIL_EVENT`
+//!   (`src/basics/bsc_slit_check.psl.c` 83) is one of the events the slit
+//!   check looks at, so `machine.rs` alloc makes the budget 0 with its
+//!   gc_request, and the goal switch that follows collects.  Before, a
+//!   goal that went on by execute never came to one;
 //! - the forced reschedule: the continuation (execute's target, its
 //!   arity's registers) becomes a READY goal record of the same shoen,
 //!   as `suspend_goal` makes one, and the reduction ends.  The machine's

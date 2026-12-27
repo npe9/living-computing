@@ -1,0 +1,57 @@
+% phi_ex.kl1 (transcribed): the queries printed in TR-716 pp. 4-7 and TM-255
+% p. 8, each as {Goal,IDB}; A, B, ... of a clause are v(0), v(1), ...  in the
+% order they come.  The edb facts are OURS; what is
+% derived in a query is not stored (IDB and EDB apart, TR-716 p. 2).
+:- module phi_ex.
+:- public q/3, edb/2.
+:- with_macro pimos.
+% 4.2, HCT/P: q is eliminated
+q(hctp, G, R) :- true | G = {p,[v(0),v(1)]},
+    R = [{{p,[v(0),v(1)]},[{p1,[v(0),v(1)]}]},
+         {{p,[v(0),v(1)]},[{q,[v(0),v(2)]},{p2,[v(2),v(1)]}]},
+         {{q,[v(0),v(1)]},[{p,[v(0),v(1)]}]}].
+% 4.3, HCT/S
+q(hcts, G, R) :- true | G = {commonAncestor,[v(0),taro,jiro]}, common(R).
+% 4.3's second goal: hanako cannot go into the ancestor rules
+q(hanako, G, R) :- true | G = {commonAncestor,[hanako,taro,jiro]}, common(R).
+% 4.4, HCT/R: the same generation, and the mutually recursive p and q
+q(sg, G, R) :- true | G = {sg,[c,v(0)]},
+    R = [{{sg,[v(0),v(0)]},[]},
+         {{sg,[v(0),v(1)]},[{p,[v(0),v(2)]},{p,[v(1),v(3)]},{sg,[v(3),v(2)]}]}].
+q(pq, G, R) :- true | G = {p,[c,v(0)]},
+    R = [{{p,[v(0),v(1)]},[{a,[v(0),v(1)]}]},
+         {{p,[v(0),v(1)]},[{a,[v(0),v(2)]},{p,[v(2),v(3)]},{q,[v(3),v(1)]}]},
+         {{q,[v(0),v(1)]},[{b,[v(0),v(1)]}]},
+         {{q,[v(0),v(1)]},[{p,[v(0),v(2)]},{c,[v(2),v(3)]},{q,[v(3),v(1)]}]}].
+% TM-255 Fig. 4
+q(mayumi, G, R) :- true | G = {ancestor,[v(0),mayumi]}, anc(R).
+% TM-255 Fig. 6: the component of a, b and c, and d and e by themselves
+q(scc, G, R) :- true | G = {goal,[v(0),v(1)]},
+    R = [{{goal,[v(0),v(1)]},[{e,[v(0),v(1)]}]}, {{goal,[v(0),v(1)]},[{a,[v(0),v(1)]}]},
+         {{a,[v(0),v(1)]},[{b,[v(0),v(2)]},{a,[v(2),v(1)]}]}, {{a,[v(0),v(1)]},[{z,[v(0),v(1)]}]},
+         {{b,[v(0),v(1)]},[{c,[v(0),v(2)]},{b,[v(2),v(1)]}]}, {{b,[v(0),v(1)]},[{y,[v(0),v(1)]}]},
+         {{c,[v(0),v(1)]},[{z,[v(0),v(2)]},{d,[v(2),v(1)]}]}, {{c,[v(0),v(1)]},[{a,[v(0),v(2)]},{c,[v(2),v(1)]}]},
+         {{c,[v(0),v(1)]},[{x,[v(0),v(1)]}]},
+         {{d,[v(0),v(1)]},[{x,[v(0),v(2)]},{d,[v(2),v(1)]}]}, {{d,[v(0),v(1)]},[{y,[v(0),v(1)]}]},
+         {{e,[v(0),v(1)]},[{u,[v(0),v(2)]},{e,[v(2),v(1)]}]}, {{e,[v(0),v(1)]},[{u,[v(0),v(1)]}]}].
+% OURS: a variable written twice in an atom
+q(loop, G, R) :- true | G = {l,[v(0)]}, R = [{{l,[v(0)]},[{e,[v(0),v(0)]},{f,[v(0),v(1)]}]}].
+common(R) :- true |
+    R = [{{commonAncestor,[v(0),v(1),v(2)]},[{ancestor,[v(0),v(1)]},{ancestor,[v(0),v(2)]}]},
+         {{ancestor,[v(0),v(1)]},[{parent,[v(0),v(1)]}]},
+         {{ancestor,[v(0),v(1)]},[{parent,[v(0),v(2)]},{ancestor,[v(2),v(1)]}]}].
+anc(R) :- true |
+    R = [{{ancestor,[v(0),v(1)]},[{parent,[v(0),v(1)]}]},
+         {{ancestor,[v(0),v(1)]},[{parent,[v(0),v(2)]},{ancestor,[v(2),v(1)]}]},
+         {{parent,[v(0),v(1)]},[{father,[v(0),v(1)]}]}, {{parent,[v(0),v(1)]},[{mother,[v(0),v(1)]}]}].
+% 14 tuples, up to the great-grandparents of mayumi ("the parent-child
+% tuples up to the great-grandchild are 14", TM-255 p. 8); the names OURS
+edb(kin, E) :- true |
+    E = [{father,[{ken,mayumi},{goro,ken},{shiro,yoko},{ichi,goro},{jun,sachi},{kazu,shiro},{taku,etsuko}]},
+         {mother,[{yoko,mayumi},{sachi,ken},{etsuko,yoko},{aki,goro},{emi,sachi},{fumi,shiro},{kiku,etsuko}]}].
+edb(tree, E) :- true |
+    E = [{parent,[{hanako,ume},{ume,taro},{ume,jiro},{ken,taro},{goro,ken},{hanako,jiro},{x1,hanako}]}].
+edb(gen, E) :- true | E = [{p,[{c,m},{d,m},{m,n},{e,k},{k,n},{f,d}]}, {e,[{1,1},{1,2},{3,3},{4,5}]}, {f,[{1,7},{2,7},{3,3},{4,4}]}].
+edb(small, E) :- true |
+    E = [{a,[{c,d},{d,e},{e,f},{c,f}]}, {b,[{f,g},{d,h},{e,c}]}, {c,[{g,d},{h,e},{f,f}]}, {p1,[{c,d},{d,e}]}, {p2,[{d,f},{e,g},{f,h}]},
+         {x,[{1,2},{2,3}]}, {y,[{3,4},{2,5}]}, {z,[{5,1},{4,6}]}, {u,[{7,8},{8,9},{9,7}]}].
