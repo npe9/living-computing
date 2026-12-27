@@ -796,6 +796,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `common_network` (INTERPOLATED, minimal).
 - Route / oracle: read the IPSJ papers first. ROAM only if a
   remote-file caller appears.
+- TCP/IP, FTP, TELNET, mail, ROAM and the files of other PSIs run since
+  2026-12-27 (`docs/simpos/tcpip.md`, `psi/test_tcpip.py`).
 - Size: L. Unblocks: pimscsi's socket services (P5a).
 - Verdict: **partial**. U2 D2 S5.
 

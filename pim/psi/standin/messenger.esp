@@ -50,7 +50,7 @@ attribute window := 0;
 % (`[.., High << 8 | Low]`, HELD: the author's slip, by its look): what is
 % after the last cell is let be
 % LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
-:show(Class, {Format, Args}, Options) :- !, hide(Class!window),
+:show(Class, {Format, Args}, Options) :- string(Format, _, _), !, hide(Class!window),
         :create(#standard_io_window, [title(" MESSAGE"),size(480, 40),position(400,460)], W),
         font_option(Options, W), :activate(W), own_list(Args, L), :putf(W, Format, L), Class!window := W;
 :show(Class, Message, Options) :-
@@ -77,6 +77,7 @@ attribute window := 0;
 
 local
 
+own_list(L, []) :- unbound(L), !;
 own_list([X | L], [X | M]) :- !, own_list(L, M);
 own_list(_, []);
 

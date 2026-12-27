@@ -392,7 +392,9 @@ class Census(unittest.TestCase):
         # labeled_sash get_title/2, 6 rows more, all success).  Beside the
         # above, row by row against that tree: 67 rows more (39 of its
         # methods were there already), none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11587, 280))
+        # TCP/IP (2026-12-27: pmacs_window resign_window/1, alarm_watch
+        # on_after/4 and the messenger's vector): 2 rows more
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11589, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -493,7 +495,7 @@ class Census(unittest.TestCase):
         # census's 20,000 (19 'no slot', 7 'receiver a slot constant', 4
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
-        self.assertEqual(dict(out), {'success': 4159, 'failure': 1437, 'refused': 5896, 'step limit': 60,
+        self.assertEqual(dict(out), {'success': 4161, 'failure': 1437, 'refused': 5896, 'step limit': 60,
                                      'exception': 35})
 
     def test_categories(self):
@@ -599,7 +601,8 @@ class Census(unittest.TestCase):
         # (alone; beside the above, the 67 new and 17 changed rows)
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
-        self.assertEqual(dict(cats), {'run': 5631, 'artefact': 5681, 'standin': 56, 'machine': 8,
+        # TCP/IP (test_totals' 2 new rows): run +2; one row standin -> artefact
+        self.assertEqual(dict(cats), {'run': 5633, 'artefact': 5682, 'standin': 55, 'machine': 8,
                                       'simpos': 61, 'files': 128, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -20,14 +20,14 @@ local
 
 asked([], _, []) :- !;
 asked([N | Ns], My, Ms) :- equal_string(N, My), !, asked(Ns, My, Ms);
-asked([N | Ns], My, [{N, U} | Ms]) :- :spawn(#net_spawn_user, N, "simpos##login_user_server", L, nil, U, success), !,
+asked([N | Ns], My, [{N, U} | Ms]) :- :spawn(#net_spawn_user, N, "simpos##login_users", L, nil, U, success), !,
         :free(L), asked(Ns, My, Ms);
 asked([_ | Ns], My, Ms) :- asked(Ns, My, Ms);
 
 end.
 
-% the program asked (OURS class)
-class login_user_server has
+% the program asked (OURS class; cloud/lia-net's Talk asks for one of this name)
+class login_users has
 
 nature as_server_program;
 
@@ -38,6 +38,6 @@ instance
 
 % INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
 % LABEL: OURS
-:goal(P) :- :give_answer(P, success, #login_user_server!console), :get_line(P, L), :free(L);
+:goal(P) :- :give_answer(P, success, #login_users!console), :get_line(P, L), :free(L);
 
 end.

@@ -690,7 +690,7 @@ def install(m, node, net_dir, hosts=None, conf=None, user=''):
     simpos_tools.place(m, DIR, 'net_config.dat', conf or config())
     simpos_tools.place(m, DIR, 'host.dat', host_dat(hosts))
     m.set_slot(K.ClassRef('simpos##network_node_name'), 'my_node', K.Str(node))
-    m.set_slot(K.ClassRef('simpos##login_user_server'), 'console', K.Str(user))
+    m.set_slot(K.ClassRef('simpos##login_users'), 'console', K.Str(user))
     m.set_slot(K.ClassRef('simpos##net_print'), 'nodes', listed([K.Str(h) for h in hosts if h != node]))
     return m.tcpnet
 

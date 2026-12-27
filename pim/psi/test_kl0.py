@@ -330,7 +330,9 @@ class Table(unittest.TestCase):
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('blt', '12'), ('table', 'cd02'), ('blt', 'e7'),
-                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'd8'), ('pmi', 'fd')])
+                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'd8'), ('pmi', 'fd'),
+                          # exclusive_or_string_elements (TCP/IP, 2026-12-27)
+                          ('blt', '5a')])
         # blt 6a search_string_difference: its shape KNOWN-PLAINTEXT, its
         # sign INFERENCE (decision F6-11, F6 tenth milestone), so the row is.
         # pmi fd jump_external: Utter (IFS No.48, 2026-12-09), a dynamic
@@ -414,7 +416,7 @@ class Table(unittest.TestCase):
         # system_clock, 4d subtract_extended, 6b hash, 11 type, 57 58 5b 7d
         # 7f, KNOWN-PLAINTEXT on kappa2 against kappa.ptf
         # 222: blt 4c, 4e (INFERENCE, celplace, 2026-12-27)
-        self.assertEqual(len(rows), 222)
+        self.assertEqual(len(rows), 223)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run

@@ -100,7 +100,7 @@ attribute top := ">sys>tcpip>mail";
 % console's user, a registered one, `bboard`
 % LABEL: OURS
 :is_here(_, U) :- equal_string(U, "bboard"), !;
-:is_here(_, U) :- equal_string(U, #login_user_server!console), !;
+:is_here(_, U) :- equal_string(U, #login_users!console), !;
 :is_here(_, U) :- :append(#string, [">sys>user>", U], P), :retrieve(#directory, _, P);
 
 local
@@ -108,7 +108,7 @@ local
 made(D) :- :retrieve(#directory, _, D), !;
 made(D) :- :make(#directory, _, D, _);
 
-notice(U, From) :- #login_user_server!console \== "", equal_string(U, #login_user_server!console), !,
+notice(U, From) :- #login_users!console \== "", equal_string(U, #login_users!console), !,
         :append(#string, ["New mail from ", From], M), :show(#messenger, M);
 notice(_, _);
 
