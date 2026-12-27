@@ -3620,7 +3620,9 @@ end.''', 'simpos')
         # set_key_assign/4, get_insert_code/2, input_window/2,
         # change_input_window/2 success, get1/2 refused (a slot constant):
         # 1,691, 895 / 274 / 504
-        self.assertEqual((len(rows), out), (1691, {'success': 895, 'failure': 274, 'refused': 504, 'exception': 17,
+        # cbcdss (2026-12-27): pimos_window inherits pmacs_window's new
+        # set_superior/2, success: 1,692, 896 / 274 / 504
+        self.assertEqual((len(rows), out), (1692, {'success': 896, 'failure': 274, 'refused': 504, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3861,8 +3863,8 @@ end.''', 'simpos')
         # merged with master 36fbf0d3: both, 1,686, 958 / 322 / 388
         # CIL follow-ups (2026-12-16): test_fep_census's 5 new rows; with
         # the recipes get1/2 would suspend at the key read: 1,691, 962 /
-        # 322 / 389
-        self.assertEqual((len(rows), out), (1691, {'success': 962, 'failure': 322, 'refused': 389,
+        # 322 / 389; cbcdss's set_superior/2 (2026-12-27): 1,692, 963
+        self.assertEqual((len(rows), out), (1692, {'success': 963, 'failure': 322, 'refused': 389,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -4136,7 +4138,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1691)       # 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1692)       # 1,691 before cbcdss's set_superior/2 (2026-12-27), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
