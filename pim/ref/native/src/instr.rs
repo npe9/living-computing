@@ -2015,10 +2015,36 @@ impl Machine {
         if self.multi {
             return self.pe_merger_tail_other(tref, c, cell);
         }
-        self.merger_tail_other_base(cell)
+        self.merger_tail_other_base(tref, c, cell)
     }
 
-    pub fn merger_tail_other_base(&mut self, cell: W) -> R<Option<W>> {
+    /// pimm.py merger_hook: a merger's input unified with a variable goals
+    /// wait on (HELD-SOURCE, VPIM f_reduce_merger_unify.psl.c
+    /// f_Unify_MGHOK_HookGrp_Sub): a unifier goal of the two waits on the
+    /// variable; an input reached MRB on becomes the path to it, the goal
+    /// having a new input cell
+    pub fn merger_hook(&mut self, var: W, strm: W) -> R<()> {
+        let mut c = strm.v;
+        if strm.t & 1 != 0 {
+            let cell = self.get(c);
+            self.put(c, marked(w(REF, var.v)))?;
+            c = self.alloc(1)?;
+            self.put(c, cell)?;
+        }
+        self.set_argv(1, var);
+        self.set_argv(2, w(REF, c));
+        let addr = self.st.stub_merger_unify;
+        let g = self.record(SUSPENDED, addr, &[var, w(REF, c)], None)?;
+        self.nsusp += 1;
+        self.hook(g, var.v)
+    }
+
+    pub fn merger_tail_other_base(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if cell.k() == HOOK {
+            // VPIM f_Unify_MGHOK_LIST_Sub, the CDR's `case HookGrp()`
+            self.merger_hook(tref, w(REF, c))?;
+            return Ok(None);
+        }
         unimpl(format!("merger: the input's tail {} is not a plain variable: not read on the firmware", cell.repr()))
     }
 
@@ -2035,8 +2061,11 @@ impl Machine {
                 self.put(v.v, w(REF | (v.t | strm.t) & 1, c))?;
                 return Ok(());
             }
+            if cell.k() == HOOK {
+                return self.merger_hook(v, strm);
+            }
             return unimpl(format!("merger input unified with {} ({}): not read on the firmware",
-                                  if cell.t == MGHOK { "another merger input" } else { "a variable goals wait on" },
+                                  if cell.t == MGHOK { "another merger input" } else { "an unbound cell" },
                                   cell.repr()));
         }
         self.merger_parent_check(rec)?;
