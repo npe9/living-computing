@@ -540,6 +540,128 @@ def install(k):
     M.enter_pred = lambda m, p: m._e.enter_pred(p.arity)
     for n in ('hooked', 'wake'):
         ORIG.pop(n, None)
+    K.P.ch = _Letters(K.P.ch).__getitem__
+    K.P.parse_bytes = _parsed(K.P.parse_bytes)
+    K._record = _record
+    import winfb
+    import screen
+    screen.install(winfb)
+    if os.environ.get('PSINATIVE_CACHE'):
+        _quick_start(os.environ['PSINATIVE_CACHE'])
+
+
+# -- the held packages (OURS, speed: the same values).  A held class's
+# constants are read from its package's file at their first use (kl0
+# _record), a second or two of a session's first keys
+def _parsed(parse, seen={}):
+    """ptfdump.parse_bytes, each package file parsed once: it computes from
+    its bytes alone"""
+    def parse_bytes(data, *a, **k):
+        if a or k or not isinstance(data, bytes):
+            return parse(data, *a, **k)
+        if data not in seen:
+            seen[data] = parse(data)
+        name, attrs, recs = seen[data]
+        return name, dict(attrs), list(recs)
+    return parse_bytes
+
+
+class _Letters(dict):
+    """ptfdump.ch, each code's letter kept"""
+
+    def __init__(self, ch):
+        dict.__init__(self)
+        self.ch = ch
+
+    def __missing__(self, x):
+        self[x] = c = self.ch(x)
+        return c
+
+
+def _record(t):
+    """kl0._record, the packages of another name passed by without being
+    parsed: a .ptf file begins 0001, the name's length, the name
+    (ptfdump.parse_bytes)"""
+    if t.id not in K._RECORDS:
+        import held
+        want = t.package
+        for label in held.PTF:
+            d = held.ptf_bytes(label)
+            n = int.from_bytes(d[2:4], 'big')
+            if ''.join(K.P.ch(int.from_bytes(d[i:i + 2], 'big')) for i in range(4, 4 + 2 * n, 2)) != want:
+                continue
+            for r in K.P.parse_bytes(d)[2]:
+                K._RECORDS[r['id']] = r
+    return K._RECORDS[t.id]
+
+
+# -- a quick start (OURS; only with PSINATIVE_CACHE=DIR, which the launchers
+# set): the six held packages loaded and the stand-ins compiled, kept as
+# pickles in DIR under the SHA-256 of everything they are made from
+def _sources():
+    """the files the loader's and the compiler's results depend on"""
+    pim = os.path.join(HERE, '..', '..')
+    out = [os.path.join(pim, 'psi', n) for n in ('espc.py', 'espscan.py', 'librarian.py', 'held.py')]
+    out += [os.path.join(pim, 'asm', n) for n in ('ptfdump.py', 'held.py')]
+    for d, end in ((os.path.join(pim, 'asm', 'simpos_census'), '.py'), (os.path.join(pim, 'psi', 'standin'), '.esp')):
+        out += [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.endswith(end)]
+    return [p for p in out if os.path.exists(p)]
+
+
+def _kept(cache, what, make, extra=b''):
+    import hashlib
+    import pickle
+    import tempfile
+    h = hashlib.sha256(repr((what, sys.version)).encode() + extra)
+    for p in _sources():
+        with open(p, 'rb') as f:
+            h.update(os.path.basename(p).encode() + hashlib.sha256(f.read()).digest())
+    path = os.path.join(cache, '%s-%s.pkl' % (what, h.hexdigest()[:32]))
+    try:
+        with open(path, 'rb') as f:
+            return pickle.load(f)
+    except (OSError, EOFError, pickle.UnpicklingError, AttributeError, ImportError):
+        pass
+    got = make()
+    try:
+        os.makedirs(cache, mode=0o700, exist_ok=True)
+        for old in os.listdir(cache):
+            if old.startswith(what + '-'):
+                os.unlink(os.path.join(cache, old))
+        fd, tmp = tempfile.mkstemp(dir=cache)
+        with os.fdopen(fd, 'wb') as f:
+            pickle.dump(got, f, 5)
+        os.replace(tmp, path)
+    except OSError:
+        pass                            # no cache, the same result
+    return got
+
+
+def _quick_start(cache):
+    six = K.load_six
+
+    def load_six():
+        import espc
+        if espc.standins.__name__ != 'kept_standins':
+            plain = espc.standins
+
+            def kept_standins(names=None):
+                fs = sys.modules.get('simpos_fs')
+                if names is not None or fs is not None and fs.DISK is not None and _standins_edited():
+                    return plain(names)
+                return _kept(cache, 'standins', plain)
+            espc.standins = kept_standins
+        import held
+        return _kept(cache, 'packages', six, repr(sorted(
+            (k, os.stat(os.path.join(held.NONLOCAL, v[0])).st_size) for k, v in held.PTF.items()
+            if os.path.exists(os.path.join(held.NONLOCAL, v[0])))).encode())
+    K.load_six = load_six
+
+
+def _standins_edited():
+    """a stand-in the user has edited in SIMPOS (espc._edited_standin)"""
+    import simpos_disk
+    return bool(simpos_disk.edits_key('standin'))
 
 
 def _setter(n):

@@ -29,7 +29,10 @@ def classes(path):
         tree = ast.parse(f.read())
     out = [n.name for n in tree.body if isinstance(n, ast.ClassDef)
            and any(isinstance(x, ast.FunctionDef) and x.name.startswith('test') for x in n.body)]
-    return out if 'unittest.main' in ast.unparse(tree) and out else [None]
+    # a file with load_tests picks its own tests (a class there inherits
+    # another file's, which naming the class would run too)
+    own = any(isinstance(n, ast.FunctionDef) and n.name == 'load_tests' for n in tree.body)
+    return out if 'unittest.main' in ast.unparse(tree) and out and not own else [None]
 
 
 def one(job):

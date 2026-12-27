@@ -47,6 +47,84 @@ class Lockstep(unittest.TestCase):
             self.assertNotEqual(a[field], b[field], (name, out[:400]))
 
 
+class Screen(unittest.TestCase):
+    """screen.py's operations against psi/winfb.py's own"""
+
+    def test_same_as_winfb(self):
+        import importlib.util
+        import random
+        sys.path.insert(0, HERE)
+        import screen
+        mods = []
+        for _ in range(2):
+            spec = importlib.util.spec_from_file_location('winfb_%d' % len(mods), os.path.join(PIM, 'psi', 'winfb.py'))
+            mods.append(importlib.util.module_from_spec(spec))
+            spec.loader.exec_module(mods[-1])
+        ref, new = mods
+        screen.install(new)
+        rnd = random.Random(20261227)
+        a, b = ref.Frame(), new.Frame()
+        done = {}
+        for i in range(6000):
+            if i % 3 == 0:
+                # draw on the frame or on an area of the save memory
+                pitch = rnd.randrange(1, 9)
+                a.dst = b.dst = rnd.choice([None, None, (rnd.randrange(60000), pitch, 16 * pitch - rnd.randrange(16),
+                                                         rnd.randrange(1, 60))])
+            sw, sh = a.dims(a.dst)
+            x, y = rnd.randrange(sw + 40), rnd.randrange(sh + 40)
+            r = rnd.randrange(5)
+            op = rnd.choice(['line', 'line', 'line', 'line', 'save_area', 'restore', 'fill', 'copy'])
+            if op == 'line':
+                n, k = rnd.choice([0, 1, 15, 16, 17, 40, 300]), rnd.randrange(4)
+                x2, y2 = max(0, x + (0, n, -n, n)[k]), max(0, y + (n, 0, 0, 7)[k])
+                if rnd.random() < .3 and not k:
+                    y, y2 = y2, y
+                args = (x, y, x2, y2, rnd.randrange(4), rnd.choice([0xffff, 0xf0f0, 0x8001, 0x1234, 0]), r)
+            elif op == 'save_area':
+                args = (rnd.randrange(9), x, y, rnd.randrange(200), rnd.randrange(60), rnd.randrange(60000))
+            elif op == 'restore':
+                args = (rnd.randrange(9), r)
+            elif op == 'fill':
+                args = (x, y, rnd.randrange(200), rnd.randrange(60), r)
+            else:
+                args = (x, y, rnd.randrange(200), rnd.randrange(60), rnd.randrange(sw), rnd.randrange(sh), r)
+            sa, sb = getattr(a, op)(*args), getattr(b, op)(*args)
+            done[op, sa] = done.get((op, sa), 0) + 1
+            self.assertEqual(sa, sb, (op, args))
+            self.assertEqual(a.rows, b.rows, (op, args, a.dst))
+            if i % 50 == 0 or op == 'save_area':
+                self.assertEqual(a.save, b.save, (op, args, a.dst))
+        self.assertEqual(a.save, b.save)
+        self.assertGreater(done['line', ref.OK], 2000)
+        self.assertGreater(done['restore', ref.OK], 300)
+
+
+class QuickStart(unittest.TestCase):
+    """PSINATIVE_CACHE (the launchers'): the same session from the cache"""
+
+    def test_same_session(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            ev, cache = os.path.join(d, 'ev'), os.path.join(d, 'cache')
+            live = [sys.executable, 'tools/simpos_live.py']
+            subprocess.run(live + ['compile', 'psi/live_sessions/debugger_dialogue.script', ev], cwd=PIM, check=True,
+                           capture_output=True)
+            outs = []
+            for c in (None, cache, cache):
+                env = dict(os.environ, PSI_ENGINE='native')
+                env.pop('PSINATIVE_CACHE', None)
+                if c:
+                    env['PSINATIVE_CACHE'] = c
+                p = subprocess.run(live + ['replay', ev, os.path.join(d, 'pbm')], cwd=PIM, env=env,
+                                   capture_output=True, text=True)
+                outs.append(re.search(r'sha256 (\w+), (\d+) dots', p.stdout).groups())
+                self.assertEqual(p.returncode, 0, p.stderr[-800:])
+            self.assertEqual(len(os.listdir(cache)), 2)
+            self.assertEqual(outs[0], outs[1])
+            self.assertEqual(outs[0], outs[2])
+
+
 class Seams(unittest.TestCase):
     """what other files put in kl0's place is seen by the engine"""
     CODE = r'''
