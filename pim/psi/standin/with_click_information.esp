@@ -15,10 +15,21 @@
 % NOT STOOD IN: read_with_click/3 (CHAL sends it only when its file or
 % solver menu is opened with the mouse, control.esp cal_editor
 % cal_menu/1, solver_menu/1, which the README's session does not do).
-% This mixin is EMPTY (OURS): it makes the class names resolve, and any
-% send to read_with_click/3 refuses loudly as a SIMPOS method not stood
-% in.
+% read_with_click is as_menu.esp's since; read/2 is here (2026-12-27).
 
 class with_click_information has
+
+instance
+
+% :read(W, ^Code) -- GOG's analysis (IFS No.52, 2026-12-27): its expert
+% menu, a cgs_temporary_menu_with_click (TMPMENU.ESP: with_click_information,
+% labeled_sash, as_menu, as_single_select, as_mouse_input,
+% temporary_window), is read by DISPEXP.ESP read_expert_analysis/3 with
+% read/2.  INFERENCE that this mixin supplies the primary: a held class with
+% a before-demon on read/2 and no primary of its own has one of
+% with_click_information, with_key_select, superior_window (window.md §5).
+% INTERPOLATED (selector and arguments window.md §2.6; body OURS, as_input's)
+% LABEL: INFERENCE
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 
 end.

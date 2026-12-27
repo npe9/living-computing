@@ -73,29 +73,42 @@ sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 
 import gog_esp  # noqa: E402
 
-LIMIT = 400      # s for a whole session (about 12 s measured, 2026-12-10; the 2026-12-26 routes 60-150 s)
-_RUN = {}
+LIMIT = 900      # s for a whole session (12 s measured, 2026-12-10; the 2026-12-26 routes 60-150 s; the four fgcs88 ones side by side more)
+_RUN, _CHILD = {}, {}
+FGCS88 = ('shicho', 'hokaku', 'links', 'values')
 
 
 def session(route='end'):
     """(stop, report) of the whole session ROUTE, run once in a child
     process killed after LIMIT s (psi/test_fuzclust.py's form)"""
     if route not in _RUN:
-        args = [sys.executable, '-I', os.path.join(HERE, 'gog_esp.py'), 'run', '--report',
-                '--route', route]
+        for r in FGCS88 if route in FGCS88 else (route,):       # the four side by side
+            if r not in _CHILD:
+                _CHILD[r] = subprocess.Popen([sys.executable, '-I', os.path.join(HERE, 'gog_esp.py'), 'run',
+                                              '--report', '--route', r], stdout=subprocess.PIPE,
+                                             stderr=subprocess.DEVNULL, text=True)
         try:
-            p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
+            text = _CHILD[route].communicate(timeout=LIMIT)[0]
         except subprocess.TimeoutExpired:
+            _CHILD[route].kill()
+            _CHILD[route].communicate()
             _RUN[route] = ('timeout', {})
             return _RUN[route]
         stop, rep = None, {}
-        for line in p.stdout.splitlines():
+        for line in text.splitlines():
             if line.startswith('stop: '):
                 stop = line[6:]
             elif line.startswith('report: '):
                 rep = json.loads(line[8:])
         _RUN[route] = (stop, rep)
     return _RUN[route]
+
+
+def tearDownModule():
+    for p in _CHILD.values():
+        if p.poll() is None:
+            p.kill()
+        p.communicate()
 
 
 def live():
@@ -134,6 +147,69 @@ class Compile(unittest.TestCase):
         # Kappa-II (2026-12-26): bytes# a constant (psi/readme/kappa2.md):
         # the 3 constant macros and the locals calling them, 7 -> 0
         self.assertEqual(len(rep['refused']), 0)
+
+
+# OBSERVED 2026-12-27 (screens gog_esp_24 to _27): GOG 8.1's own values and
+# the links it draws in the other line
+VALUES = dict(B11=4, B12=5, B19=4, B5=10, C14=4, C19=2, D11=130, D18=120, D9=4, E14=2, E19=10, E6=16, E7=1, F7=1,
+              G16=6, G17=2, H14=2, J11=5, J16=2, K12=0, K13=6, L12=114, L14=15, L3=21, P4=19, Q13=19, Q14=19, Q15=25,
+              Q5=19, R10=21, R12=19, R13=23, R14=19, R17=10)
+DIFFERENT_LINKS = '''A10-D10 A15-C15 A16-C16 D17-D19 D17-F15 F14-G15 F15-F17 K15-K17 L14-M17 O18-O19 P18-P19 R10-T10
+                     S16-T16 S4-T4'''.split()
+
+
+class Fgcs88(unittest.TestCase):
+    """FGCS'88 demonstration 18 (88jDEMO18.pdf, folios 18-2 to 18-4, PRINTED
+    there): the held analysis mode (ANALYSIS_M.ESP, GOG 8.1) on the printed
+    positions of the 1988 one (3.0); psi/readme/gog_esp.md"""
+
+    WAITS = 'would suspend: no process is ready: <simpos##process> is suspended'
+
+    def test_ladder(self):
+        # 18-3 (1), RUNS-MATCHES: black O14 against P14 is read 40 moves deep
+        # and every printed number is on its point; the page's unnumbered
+        # black M18 is move 13, and 23 and 29 lie under 26 and 32
+        stop, rep = session('shicho')
+        self.assertEqual(stop, self.WAITS)
+        line = gog_esp.deepest_read(rep)
+        self.assertEqual([n for n, _p, _c in line], list(range(1, 41)))
+        self.assertEqual({c for n, _p, c in line if n % 2}, {'black'})
+        last = {p: n for n, p, _c in line}
+        self.assertEqual({p: n for p, n in last.items() if p != 'M18'}, gog_esp.FGCS88_LADDER)
+        self.assertEqual((last['M18'], line[22][1], line[28][1]), (13, 'P19', 'T18'))
+
+    def test_captures(self):
+        # 18-3 (2), RUNS-MATCHES: the next move of each of the four captures
+        stop, rep = session('hokaku')
+        self.assertEqual(stop, self.WAITS)
+        got = {t: gog_esp.drawn_reads(rep, str(i))[-1]
+               for i, t in enumerate(gog_esp.FGCS88_CAPTURES, 1)}
+        self.assertEqual(got, {t: (1, p, 'black') for t, p in gog_esp.FGCS88_CAPTURES.items()})
+
+    def test_links(self):
+        # 18-2: 89 links printed, 89 drawn, 85 the same two points, 71 of
+        # them in the same line; FINDING: 14 differ in strength (nine
+        # links to an edge are full in 8.1 and dashed in 3.0, five between
+        # stones the other way round)
+        stop, rep = session('links')
+        self.assertEqual(stop, self.WAITS)
+        got, want = gog_esp.drawn_links(rep), gog_esp.printed_links()
+        name = lambda s: sorted('-'.join(sorted(x)) for x in s)
+        self.assertEqual((len(want), len(got)), (89, 89))
+        self.assertEqual(name(set(want) - set(got)), ['B5-C5', 'C16-F15', 'P13-P16', 'R3-R4'])
+        self.assertEqual(name(set(got) - set(want)), ['Q18-T18', 'Q3-S3', 'S1-S3', 'S16-S19'])
+        self.assertEqual(name(x for x in want if got.get(x, want[x]) != want[x]), DIFFERENT_LINKS)
+
+    def test_values(self):
+        # 18-4: every candidate with its value.  FINDING: 8.1 values the
+        # position otherwise than 3.0 (19 of the 30 printed points are
+        # candidates too, J11's value alone the same)
+        stop, rep = session('values')
+        self.assertEqual(stop, self.WAITS)
+        got, want = gog_esp.drawn_values(rep), gog_esp.FGCS88_VALUES
+        self.assertEqual((len(want), got), (30, VALUES))
+        self.assertEqual(sum(p in got for p in want), 19)
+        self.assertEqual([p for p in want if got.get(p) == want[p]], ['J11'])
 
 
 class Session(unittest.TestCase):
