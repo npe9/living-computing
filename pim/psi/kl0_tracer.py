@@ -3,7 +3,7 @@
 psi/standin/system_tracer.esp.  A stand-in, NOT SIMPOS; what is held and what
 is ours: psi/readme/system_tracer.md.
 
-    python3 -I psi/system_tracer.py run [--png DIR]     the drive
+    python3 -I psi/kl0_tracer.py run [--png DIR]     the drive
 
 HELD, in prose only: TR-087 PDF p11 §5.4: "a program also written in ESP.  It
 runs as a separate process and traces the execution of other processes in the

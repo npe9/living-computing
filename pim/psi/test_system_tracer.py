@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The system tracer, SIMPOS's KL0 tracer (REC-S15): psi/system_tracer.py,
+"""The system tracer, SIMPOS's KL0 tracer (REC-S15): psi/kl0_tracer.py,
 psi/standin/system_tracer.esp, psi/readme/system_tracer.md.
 
 No screen or manual of it is held, so the oracles are the box model the
@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import kl0 as K               # noqa: E402
-import system_tracer as T     # noqa: E402
+import kl0_tracer as T        # noqa: E402
 
 _RUN = {}
 

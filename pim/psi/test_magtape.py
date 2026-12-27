@@ -98,6 +98,16 @@ class Drive(unittest.TestCase):
         """the kanji, and the last line without an end, come back"""
         self.assertEqual(disk_text(_RUN['m'], 'memo.txt'), {1: T.NOTE, 2: T.NOTE})
 
+    def test_short_files(self):
+        """a file shorter than the least block is filled up on the tape, and
+        comes back as it was; an empty one too"""
+        said, m = dialogue(tape('short.tap'), T.command('initialize volume') + T.field_typed(0, 'S') + T.choice(3, 4) +
+                           [('text', 'yes'), 'key enter', 'quiet'] + T.command('save to MT', '*.s') +
+                           T.command('restore from MT', '*', ''), files=(('a.s', 'ab'), ('b.s', '')))
+        self.assertEqual(said[-1], 'file 2 -> >sys>user>pmpsi>b.s.2')
+        self.assertEqual((disk_text(m, 'a.s'), disk_text(m, 'b.s')), ({1: 'ab', 2: 'ab'}, {1: '', 2: ''}))
+        self.assertEqual([len(b) for b in T.Tape(tape('short.tap')).files[0].blocks], [18])
+
     def test_errors(self):
         said, _m = dialogue(None, T.command('show volume label'))
         self.assertEqual(said, ['no tape is mounted'])

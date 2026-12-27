@@ -12,7 +12,7 @@
 % BY INFERENCE from the ESP debugger: the ports and their lines (TM-181 PDF
 % p4), the words step, skip, leap, fail, no trace.  OURS: the windows, their
 % places, the pop-up of the processes, registers, instructions, ports, spy.
-% The machine's side is psi/system_tracer.py (LABELS there).
+% The machine's side is psi/kl0_tracer.py (LABELS there).
 
 class system_tracer has
 

@@ -656,6 +656,7 @@ psi/standin/labeled_sash.esp	66	labeled_sash:set_label_font/2	INFERENCE	block	-
 psi/standin/labeled_sash.esp	75	labeled_sash:set_label_position/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/labeled_sash.esp	84	labeled_sash:get_border_width/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/labeled_sash.esp	91	labeled_sash:get_label_height/2	OURS	block	-
+psi/standin/labeled_volume.esp	8	labeled_volume:class create/2	INTERPOLATED	block	-
 psi/standin/librarian.esp	81	librarian:goal/1	INTERPOLATED	block	yes
 psi/standin/librarian_catalogue.esp	29	librarian_catalogue:add_class_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	36	librarian_catalogue:add_class_names/2	INTERPOLATED	block	-
@@ -777,6 +778,7 @@ psi/standin/messenger.esp	62	messenger:class confirm/3	INTERPOLATED	group	-
 psi/standin/monogyny_hash_index.esp	25	monogyny_hash_index:put_at/3	INTERPOLATED	block	-
 psi/standin/monogyny_hash_index.esp	37	monogyny_hash_index:put_contents_with_key/2	INTERPOLATED	block	-
 psi/standin/monogyny_list_index.esp	34	monogyny_list_index:put_at/3	INTERPOLATED	block	-
+psi/standin/mt_utility.esp	35	mt_utility:goal/1	INTERPOLATED	block	-
 psi/standin/multi_column_menu.esp	49	multi_column_menu:set_font/2	INTERPOLATED	block	yes
 psi/standin/multi_column_menu.esp	52	multi_column_menu:set_label_font/2	INTERPOLATED	block	-
 psi/standin/multi_column_menu.esp	55	multi_column_menu:set_title/2	INTERPOLATED	block	-
@@ -1436,6 +1438,8 @@ psi/standin/stream_set.esp	46	stream_set:get/2	INTERPOLATED	block	-
 psi/standin/stream_set.esp	52	stream_set:try_to_get/2	INTERPOLATED	block	-
 psi/standin/string.esp	32	string:class append/3	INTERPOLATED	block	-
 psi/standin/string.esp	44	string:class copy/3	INTERPOLATED	block	-
+psi/standin/string_buffer.esp	10	string_buffer:class create/4	INTERPOLATED	block	-
+psi/standin/string_buffer.esp	16	string_buffer:get_data/3	INTERPOLATED	block	-
 psi/standin/symbolizer.esp	38	symbolizer:class string_to_list/3	INTERPOLATED	block	yes
 psi/standin/symbolizer.esp	49	symbolizer:class list_to_string/3	INTERPOLATED	block	-
 psi/standin/symbolizer.esp	72	symbolizer:class get_number/3	READ	block	-
@@ -1443,6 +1447,12 @@ psi/standin/symbolizer.esp	89	symbolizer:class get_number_string/3	READ	block	-
 psi/standin/symbolizer.esp	130	symbolizer:class get_number_string/4	INTERPOLATED	block	-
 psi/standin/symbolizer.esp	155	symbolizer:class get_variable/5	INFERENCE	block	-
 psi/standin/symbolizer.esp	170	symbolizer:class get_interned_atom_string/3	INTERPOLATED	block	-
+psi/standin/system_tracer.esp	30	system_tracer:goal/1	INTERPOLATED	block	-
+psi/standin/tape_access_status.esp	7	tape_access_status:class create/2	INTERPOLATED	block	-
+psi/standin/tape_access_status.esp	16	tape_access_status:get_status/4	INTERPOLATED	block	-
+psi/standin/tape_access_status.esp	18	tape_access_status:set_status/4	OURS	block	-
+psi/standin/tape_multi_volume.esp	8	tape_multi_volume:class multi_volume/3	INTERPOLATED	block	-
+psi/standin/tape_multi_volume.esp	11	tape_multi_volume:class multi_volume/4	INTERPOLATED	block	-
 psi/standin/tcpip_network_subsystem.esp	23	tcpip_network_subsystem:class is_installed/1	INTERPOLATED	block	-
 psi/standin/temporary_menu.esp	80	temporary_menu:class create/3	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/temporary_menu.esp	104	temporary_menu:show/1	RECONSTRUCTED-FROM-MANUAL	block	yes
@@ -1698,6 +1708,11 @@ psi/simpos_shell.py	0	inspector:class set_slot/4	RECONSTRUCTED-FROM-MANUAL	LABEL
 psi/simpos_shell.py	0	inspector:class slot_items/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/simpos_shell.py	0	inspector:class slot_items/5	INFERENCE	LABELS	-
 psi/simpos_shell.py	0	inspector:class slot_name/4	OURS	LABELS	-
+psi/magtape.py	0	labeled_volume:at_eov/1	INTERPOLATED	LABELS	-
+psi/magtape.py	0	labeled_volume:define/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	labeled_volume:dismount/1	INTERPOLATED	LABELS	-
+psi/magtape.py	0	labeled_volume:initialize/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	labeled_volume:mount/3	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	librarian:class load_held/1	OURS	docstring	-
 psi/tools_simpos.py	0	librarian_commands:class class_lines/2	OURS	LABELS	-
 psi/tools_simpos.py	0	librarian_commands:class package_lines/2	OURS	LABELS	-
@@ -1769,6 +1784,13 @@ psi/mendels_simpos.py	0	library_utility:get_packages_with_wildcard/3	INFERENCE	L
 psi/librarian_simpos.py	0	library_utility:make_package/3	INTERPOLATED	docstring	-
 psi/apps_simpos.py	0	library_utility:string_to_term/3	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	library_utility:term_to_string/3	INTERPOLATED	LABELS	-
+psi/magtape.py	0	mt_utility:class attributes/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/magtape.py	0	mt_utility:class file_labels/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/magtape.py	0	mt_utility:class restore/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/magtape.py	0	mt_utility:class save/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
+psi/magtape.py	0	mt_utility:class set_attributes/4	INFERENCE	LABELS	-
+psi/magtape.py	0	mt_utility:class volume_label/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/magtape.py	0	mt_utility:class why/2	OURS	LABELS	-
 psi/printing.py	0	net_print:class net_done/2	OURS	LABELS	-
 psi/printing.py	0	net_print:class net_received/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/printing.py	0	net_print:class net_spooled/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
@@ -1850,7 +1872,33 @@ psi/kl1graph_simpos.py	0	symbolizer:class get_variable_string/5	INFERENCE	LABELS
 psi/kl1graph_simpos.py	0	symbolizer:class get_variable_token/5	INFERENCE	LABELS	-
 psi/cbcdss_simpos.py	0	symbolizer:class get_verbose_object_string/3	INFERENCE	LABELS	-
 psi/mendels_simpos.py	0	symbolizer:class is_object/2	INFERENCE	LABELS	-
+psi/kl0_tracer.py	0	system_tracer:class attach/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/kl0_tracer.py	0	system_tracer:class detach/1	OURS	LABELS	-
+psi/kl0_tracer.py	0	system_tracer:class go/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/kl0_tracer.py	0	system_tracer:class lines/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/kl0_tracer.py	0	system_tracer:class processes/2	OURS	LABELS	-
+psi/kl0_tracer.py	0	system_tracer:class registers/2	OURS	LABELS	-
+psi/kl0_tracer.py	0	system_tracer:class set_mode/2	INFERENCE	LABELS	-
+psi/kl0_tracer.py	0	system_tracer:class spy/2	INFERENCE	LABELS	yes
+psi/kl0_tracer.py	0	system_tracer:class tracing/1	OURS	LABELS	-
+psi/magtape.py	0	tape_device:class get/1	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_device:class release/1	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:class create/3	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:class create/4	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:ask_status/4	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:at_eof/1	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:close/1	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:define/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:file_name/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:multi_volume/1	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:open/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:record_length/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file:tap/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file_tap:at_eof/1	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file_tap:read/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	tape_file_tap:write/2	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	time:get_string/2	INTERPOLATED	LABELS	-
+psi/magtape.py	0	unlabeled_volume:initialize/2	INFERENCE	LABELS	-
 psi/mendels_simpos.py	0	wildcard:class string/4	INFERENCE	LABELS	-
 psi/kl0.py	0	world:root_path/3	INTERPOLATED	docstring	yes
 psi/librarian_simpos.py	0	library_utility:make_package/3	INTERPOLATED	docstring	-

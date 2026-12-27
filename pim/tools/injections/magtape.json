@@ -1,0 +1,24 @@
+{
+ "about": "psi/readme/magnetic_tape.md (the magnetic tape system and its manipulator, REC-S17, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": ["psi/test_magtape.py"],
+ "injections": [
+  {"name": "no_padding", "file": "psi/magtape.py", "old": "out += n + b + b'\\0' * (len(b) & 1) + n", "new": "out += n + b + n"},
+  {"name": "block_count_unchecked", "file": "psi/magtape.py", "old": "        if self.labelled and (t is None or", "new": "        if False and (t is None or"},
+  {"name": "save_over_the_last", "file": "psi/magtape.py", "old": "        write_image(self.path, self.blocks[:self.end] + new)", "new": "        write_image(self.path, self.blocks[:1] + new)"},
+  {"name": "record_count_short", "file": "psi/magtape.py", "old": "        b += ('%04d' % (len(r) + 4)).encode(code) + r", "new": "        b += ('%04d' % len(r)).encode(code) + r"},
+  {"name": "owner_place", "file": "psi/magtape.py", "old": "('P' if protect else ' ') + ' ' * 26 + a_characters(owner, 14) + ' ' * 28", "new": "('P' if protect else ' ') + ' ' * 27 + a_characters(owner, 14) + ' ' * 27"},
+  {"name": "size_forgotten", "file": "psi/magtape.py", "old": "            return raw[:self.size]\n", "new": "            return raw + b'\\n\\n'\n"},
+  {"name": "last_line_ended", "file": "psi/magtape.py", "old": "        if f.form == 'D' and not f.ended:", "new": "        if False:"},
+  {"name": "ebcdic_labels_in_ascii", "file": "psi/magtape.py", "old": "            return [b.decode().encode(EBCDIC) for b in labels] if self.ebcdic else labels", "new": "            return labels"},
+  {"name": "any_volume_mounted", "file": "psi/magtape.py", "old": "        if want and a_characters(want, 6)", "new": "        if False and a_characters(want, 6)"},
+  {"name": "protection_ignored", "file": "psi/magtape.py", "old": "        if field(t.label, 11, 11) and d.get", "new": "        if False and d.get"},
+  {"name": "fixed_opens_variable", "file": "psi/magtape.py", "old": "        if (g.form in 'DV') != (s['form'] == 'D'):", "new": "        if False:"},
+  {"name": "long_name_cut", "file": "psi/magtape.py", "old": "    return (ident[:13] + '.' + kind if ident else name)[:17]", "new": "    return name[:17]"},
+  {"name": "device_shared", "file": "psi/magtape.py", "old": "        m.tape_got = True\n", "new": "        m.tape_got = False\n"},
+  {"name": "write_ring_ignored", "file": "psi/magtape.py", "old": "    return bool(os.stat(path).st_mode & 0o222) and os.access(path, os.W_OK)", "new": "    return True"},
+  {"name": "restore_in_place", "file": "psi/magtape.py", "old": "            d, name = place.rsplit('>', 1)\n            dd = ", "new": "            d, name = place.rsplit('>', 1)\n            name = 'x' + name\n            dd = "},
+  {"name": "menu_order", "file": "psi/standin/mt_utility.esp", "old": "                {\"save to MT\", string, save, \"\"},\n                {\"restore from MT\", string, restore, \"\"},", "new": "                {\"restore from MT\", string, restore, \"\"},\n                {\"save to MT\", string, save, \"\"},"},
+  {"name": "no_is_yes", "file": "psi/standin/mt_utility.esp", "old": "        :yes(#file_manipulator, A), !, initialized(P, V);", "new": "        !, initialized(P, V);"},
+  {"name": "labels_always", "file": "psi/standin/mt_utility.esp", "old": "defined(none, V) :- !, :create(#unlabeled_volume, V);", "new": "defined(none, V) :- !, :create(#labeled_volume, V);"}
+ ]
+}

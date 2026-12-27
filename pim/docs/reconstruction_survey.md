@@ -231,8 +231,8 @@ under `docs/nonlocal/lit/` unless said.
 | `REC-E3` | `REC-E3` | **B** | Common ESP 3.3 | other (SUN4 / SunOS, X11R4) | `ifs/INFO.tar.Z` member `cesp` (and `cesp.j`): "A guide to converting ESP programs to CESP programs": environment, built-in differences (`heap_vector`/`stack_vector` vs `impure_vector`/`pure_vector`, operators, I/O); the CESP Language Manual it cites is not held; a CESP system file, the Emacs mode `cesp-disp.el` (AIR, 1990), is held inside IFS `kwic-cesp.tar.Z` (`kwic_install.tar` member `kwic_etc/cesp-disp.el`) | espc and kl0 (ESP is held and documented) | - | the held CESP packages (IFS 14, 37, 43) compiling and running |
 | `REC-A3` | `REC-A3` | **B** | SAM, computer algebra on the PSI | SIMPOS / ESP | IPSJ 39th 5L-10 `ipsj/117096_KJ00001335366.pdf`; thesis `theses/kobe_D2002848_takeshima.pdf` §3.3.2 pp. 59-64; algorithm reports TR-155, 181, 194, 329, 365, 463, TM-418, 475, 698 (`recreation_plan.md` A3) | bignums and polynomial arithmetic in ESP | 600 KB (IFS 27 abstract) | the algorithm reports' worked examples (reduced: no user manual); built 2026-12-27, `psi/readme/sam.md` |
 | `REC-A6` | `REC-A6` | **B** | FGCS'92 PIM/m benchmarks (pentomino, best-path, 15-puzzle) | PIMOS / KL1 | FGCS'92 `92ePIM-2.pdf` pp. 8-9 (programs, problem sizes such as best-path 90 K-nodes, speed-up figures); TM-1260 p. 30; TR-742 pp. 9-11; TR-799 pp. 11, 20-22; held: append, best-path's driver, a KLIB 15-puzzle (`environment_audit.md` §7); also held (archive sweep 2026-12-12): `pdss.tar.Z` member `sample/bestpath.kl1` (module `bestpath`, `go/3`, `go/4`, `test/0`; the PIMOS manual's `bestpath(a,z,Path)` example, INFERENCE) and IFS 74 `ldlib` samples `p_15p.kl1`, `p_15pm.kl1`, `tpa_15pm.kl1`; whether these are the paper's versions is not shown; no pentomino found; fetched 2026-12-12: TM-311 (`trtm/tm0311.pdf`) prints four 1987 best-path programs (layered stream, monitor, short circuit, terminal detection) and TM-439 three, with sources (§2), earlier versions than the paper's (INFERENCE) | KL1, the load-distribution library (IFS 74) | - | the speed-up figures (shape) and the problems' known answers |
-| `REC-S15` | `REC-S15` | C | KL0 tracer | SIMPOS (KL0 level) | `overview-e.tex` line 1171 ("debugs programs written in ESP at the KL0 machine" level), Fig. line 1094; the debugger's trace (TM-181) is another tool | - | - | - |
-| `REC-S17` | `REC-S17` | C | magnetic tape system and manipulator | SIMPOS | `overview-e.tex` lines 1264-1268, 1437-1440 (initialise, save and restore disk files, CMT); IPSJ DPS 31-1 `ipsj/36239_IPSJ-DPS86031001.pdf` p. 7 (one sentence) | - | - | - |
+| `REC-S15` | `REC-S15` | **B** | KL0 tracer | SIMPOS (KL0 level) | **BUILT 2026-12-27** (`psi/readme/system_tracer.md`), from TR-087 p. 11 §5.4 (a paragraph) and `overview-e.tex` line 1171 ("debugs programs written in ESP at the KL0 machine" level), Fig. line 1094; the debugger's trace (TM-181) is another tool | - | - | - |
+| `REC-S17` | `REC-S17` | **B** | magnetic tape system and manipulator | SIMPOS | **BUILT 2026-12-27** (`psi/readme/magnetic_tape.md`), its classes as Kappa-II calls them (IFS No.12 `TGTSMT.ESP`, `BCKFIF.ESP`); `overview-e.tex` lines 1264-1268, 1437-1440 (initialise, save and restore disk files, CMT); IPSJ DPS 31-1 `ipsj/36239_IPSJ-DPS86031001.pdf` p. 7 (one sentence, and the `tape menu`, SCREENSHOT) | - | - | - |
 | `REC-M5` | `REC-M5` | C | the real PIM/m CSP | PIM/m | TM-1213 (prose); the held pseudo CSP boots under P5b | - | - | - |
 | `REC-O3` | `REC-O3` | C | PIMOS 1.x-3.5 | PIMOS | `man15`, `man30.j` §6.1, `primer25` (manuals of older versions; 3.6 is held) | - | - | - |
 | `REC-M2` | `REC-M2` | D | `pimm_patch.com` | PIM/m | the name in `boot.init` | - | - | - |
@@ -247,8 +247,8 @@ part, Edips):
 | Grade | NNH (63) | recreation entries (12) | partly held | all |
 |---|---|---|---|---|
 | A | 11 (font editor = S19, graphics tool, formula editor; since 2026-12-12 SEMACS, ASTRON, FGHC system, FLIB, SUP-INF, POOL, EPSILON/One, Qute = A4) | 0 | 0 | 11 |
-| B | 42 | 6 (S18, S20, S22, E3, A3, A6) | 1 (helic2) | 49 |
-| C | 10 | 4 (S15, S17, M5, O3) | 0 | 14 |
+| B | 42 | 8 (S15, S17, S18, S20, S22, E3, A3, A6) | 1 (helic2) | 51 |
+| C | 10 | 2 (M5, O3) | 0 | 12 |
 | D | 0 | 2 (M2, A5) | 0 | 2 |
 | HELD-AFTER-ALL | 7 (TM-066, GP-PRO; since 2026-12-12 the KL1 meta-library, the KL1 program collection, GHC in Prolog, TOEST, "EPS" = ESP) | 0 | 3 (quixote, qxt_motif, rodin: BUILD) | 10 |
 
@@ -456,8 +456,9 @@ would still replace it.
 
 ## 6. What did not change
 
-C and D programs stay ACQUIRE rows (`NNH-nn`, and `REC-S15`, `S17`, `M2`,
-`M5`, `O3`, `A5`). The naming reports not on disk when this survey was
+C and D programs stay ACQUIRE rows (`NNH-nn`, and `REC-M2`, `M5`, `O3`, `A5`;
+`REC-S15` and `S17` went from C to B on 2026-12-27, on TR-087 p. 11 and Kappa-II's
+tape calls, and were built). The naming reports not on disk when this survey was
 written were fetched on 2026-12-12 (§8); the grades above include them.
 
 ## 7. Open items
