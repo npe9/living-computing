@@ -199,7 +199,7 @@ def scsi_units(argv):
 
 
 class Demo:
-    def __init__(self, blob, loaded, n, quota, heap, home=None, heap_insurance=None, targets=None):
+    def __init__(self, blob, loaded, n, quota, heap, home=None, heap_insurance=None, targets=None, ports=None):
         import longrun_ipl as lr
         import fep_fs
         import pe_native
@@ -229,8 +229,16 @@ class Demo:
         # the user's files (OURS, ref/pimm/fep_fs.py): under `home` on the
         # host, the served home files read-only beside them
         self.fs = home and fep_fs.FepFs(home, lr.HOME, lr.home_file, lambda: sorted(lr.HOME_FILES))
-        self.dev = b.fep = fepm.Fep(lr.kernel_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
-                                    fs=self.fs, targets=targets)
+        Fep, open_file = fepm.Fep, lr.kernel_file
+        if ports is not None:
+            # --net (ref/pimm/fep_net.py): the FEP's sockets are the host's,
+            # and pimos.conf asks for PIMOS's TELNET too
+            import fep_net
+            Fep, open_file = type('Fep', (fep_net.NetFep, fepm.Fep), {}), fep_net.files(open_file)
+        self.dev = b.fep = Fep(open_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
+                               fs=self.fs, targets=targets)
+        if ports is not None:
+            self.dev.net = fep_net.HostNet(ports)
         self.s = s
         t = time.time()
         self.srv, self.sid = pe_native.put(s)       # the one put

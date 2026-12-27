@@ -4,9 +4,10 @@
 an application of PIMOS that talks TCP/IP.  OURS, a stand-in for the held
 PSI class pimfep##pimos_tcpip_socket (section 6.2) and for SIMPOS's TCP/IP.
 
-NO REAL NETWORK.  The other ends are `Peer` objects of this process: a
+NO REAL NETWORK here.  The other ends are `Peer` objects of this process: a
 Loopback holds, for each port, the peers that will call it, and a peer that
-PIMOS may call.  Nothing here opens a host socket.
+PIMOS may call.  Nothing here opens a host socket: fep_net.py does, whose
+HostNet takes the Loopback's place.
 
 `SocketService` is a mix-in to put before fep.Fep or a subclass of it:
 
@@ -73,6 +74,15 @@ class Peer:
     def idle(self):
         return None
 
+    @property
+    def refuses(self):
+        """a putb to it is answered fep#disconnected"""
+        return self.hung_up
+
+    def close(self):
+        """PIMOS has closed the socket"""
+        self.closed = True
+
 
 class Loopback:
     """the network of this process: {port: [peers that will call PIMOS]} and
@@ -84,12 +94,35 @@ class Loopback:
     def call(self, port, peer):
         self.callers.setdefault(port, []).append(peer)
 
+    # what the service asks of its network (fep_net.HostNet: real sockets)
+    def bind(self, host, port):
+        """False: the address is taken"""
+        return True
+
+    def listen(self, port, backlog):
+        return True
+
+    def unbind(self, port):
+        pass
+
+    def caller(self, port):
+        """the next Peer that has called the port, or None"""
+        calls = self.callers.get(port)
+        return calls.pop(0) if calls else None
+
+    def reach(self, host, port):
+        """the Peer at an address (four numbers, or a name's JIS bytes), or
+        None: refused"""
+        make = self.services.get(port)
+        return make and make()
+
 
 class Socket:
     def __init__(self):
         self.address, self.backlog, self.peer, self.inbox = None, None, None, b''
         self.waiting = None             # ('getb', size) or ('accept', new id): a held request
         self.settings = {}
+        self.since = 0                  # when the held request came (clock())
         self.claimed = True             # False: accepted, 801 on its id not yet come
 
 
@@ -133,16 +166,20 @@ class SocketService:
         if cmd == fep.CLOSE and n == 1:
             del self.socks()[dev]
             if s.peer is not None:
-                s.peer.closed = True
+                s.peer.close()
+            elif s.address is not None:
+                self.net.unbind(s.address[1])
             return [fep.NORMAL]
         if cmd == BIND and n == 2:
             at = parse_address(msg[1])
             if any(o.address and o.address[1] == at[1] and o.backlog is not None
-                   for o in self.socks().values()):
+                   for o in self.socks().values()) or not self.net.bind(*at):
                 return [fep.ABNORMAL]
             s.address = at
             return [fep.NORMAL]
         if cmd == LISTEN and n == 2 and s.address:
+            if not self.net.listen(s.address[1], msg[1]):
+                return [fep.ABNORMAL]
             s.backlog = msg[1]
             return [fep.NORMAL]
         if cmd == SET_SOCKET_OPTION and 2 <= n <= 4 and all(o in OPTIONS for o in msg[1:]):
@@ -152,31 +189,34 @@ class SocketService:
             s.settings[cmd] = msg[1]
             return [fep.NORMAL]
         if cmd == ACCEPT and n == 2 and s.backlog is not None:
-            s.waiting = ('accept', msg[1])
+            s.waiting, s.since = ('accept', msg[1]), self.clock()
             return None                 # a caller is let in by idle()
         if cmd == CONNECT and n == 2 and s.peer is None:
-            return self.connect(s, parse_address(msg[1])[1])
+            return self.connect(s, *parse_address(msg[1]))
         if cmd == CONNECT_HOSTNAME and n == 3 and s.peer is None:
-            return self.connect(s, msg[1])
+            return self.connect(s, msg[2], msg[1])
         if cmd == fep.FLUSH and n == 1:
             return [fep.NORMAL]
         if s.peer is not None and cmd == fep.PUTB and n == 3:
-            if s.peer.hung_up:
+            if s.peer.refuses:
                 return [DISCONNECTED]
             s.inbox += s.peer.received(msg[1][:msg[2]])
             return [fep.NORMAL]
         if s.peer is not None and cmd == fep.GETB and n == 2 and msg[1] > 0:
             got = self.read(s, msg[1])
             if got is None:
-                s.waiting = ('getb', msg[1])
+                s.waiting, s.since = ('getb', msg[1]), self.clock()
             return got
         raise fep.FepError('socket %d: request %r' % (dev, msg))
 
-    def connect(self, s, port):
-        make = self.net.services.get(port)
-        if make is None:
+    def clock(self):
+        """seconds, for the time-outs; 0 here: nothing times out"""
+        return 0
+
+    def connect(self, s, host, port):
+        s.peer = self.net.reach(host, port)
+        if s.peer is None:
             return [fep.ABNORMAL]
-        s.peer = make()
         s.inbox = s.peer.opened()
         return [fep.NORMAL]
 
@@ -195,11 +235,11 @@ class SocketService:
                 continue
             what, arg = s.waiting
             if what == 'accept':
-                calls = self.net.callers.get(s.address[1])
-                if not calls:
+                peer = self.net.caller(s.address[1])
+                if peer is None:
                     continue
                 s.waiting, new = None, Socket()
-                new.peer, new.claimed = calls.pop(0), False
+                new.peer, new.claimed = peer, False
                 self.socks()[arg] = new
                 new.inbox = new.peer.opened()
                 self.answer(dev, [fep.NORMAL, address(new.peer.host, new.peer.port)])
