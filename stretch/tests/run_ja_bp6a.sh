@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # run_ja_bp6a.sh STAGE -- run IBM's JA BP6A memory-pattern test
 # (../decks/ja_bp6a_memory_patterns.strap) on the model, stop it at a
 # point in its endless loop, dump core from word 32 (octal 40) to the
