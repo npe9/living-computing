@@ -2057,6 +2057,17 @@ impl Machine {
                 self.put(v.v, w(REF | (v.t | strm.t) & 1, c))?;
                 return Ok(());
             }
+            if cell.t == HOOK {
+                // pimm.py merger_bind (PDSS active_unify_stream_hook,
+                // HELD-SOURCE): one goal more waits on the variable
+                self.merger_parent_check(rec)?;
+                if strm.t & 1 != 0 {
+                    self.put(c, w(REF + 1, v.v))?;
+                    c = self.alloc(1)?;
+                    self.put(c, w(MGHOK, rec))?;
+                }
+                return self.merger_wait(rec, v, w(REF, c));
+            }
             return unimpl(format!("merger input unified with {} ({}): not read on the firmware",
                                   if cell.t == MGHOK { "another merger input" } else { "a variable goals wait on" },
                                   cell.repr()));
@@ -2180,6 +2191,11 @@ impl Machine {
         if Machine::unbound(tref) {
             let cell = self.get(tref.v);
             if cell.t != UNDF {
+                if cell.t == HOOK && self.get(c).t == MGHOK {
+                    // pimm.py merger_tail_other: a tail goals wait on
+                    self.merger_wait(rec, tref, w(REF, c))?;
+                    return Ok(None);
+                }
                 return self.merger_tail_other(tref, c, cell);
             }
             self.put(tref.v, w(REF | tref.t & 1, c))?;
@@ -2244,6 +2260,20 @@ impl Machine {
             self.merger_goal(p, w(REF | v.t & 1, base + i), w(REF, c))?;
         }
         Ok(())
+    }
+
+    /// merger_goal's goal, waiting on the variable a1 (pimm.py)
+    pub fn merger_wait(&mut self, rec: u32, a1: W, a2: W) -> R<()> {
+        let sh = self.shoen;
+        self.shoen = self.get(rec + 2).v;
+        self.set_argv(1, a1);
+        self.set_argv(2, a2);
+        let addr = self.st.stub_merger_unify;
+        let r = self.record(SUSPENDED, addr, &[a1, a2], None);
+        self.shoen = sh;
+        let g = r?;
+        self.nsusp += 1;
+        self.hook(g, a1.v)
     }
 
     fn merger_goal(&mut self, p: u32, a1: W, a2: W) -> R<()> {

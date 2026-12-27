@@ -113,6 +113,14 @@ attribute background := white;
 % LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
 :draw_line(W, X1, Y1, X2, Y2, 1, dotted, Op) :- op_name(Op), !,
         kept(W, [dotted, X1, Y1, X2, Y2, Op]);
+% voronoi (IFS No.20, 2026-12-27): `broken` (USAGE draw_widow.esp:118
+% `:draw_line(Window,NX1,NY1,NX2,NY2,1,broken,set)`, dulcinea's list
+% {solid,dotted,broken,alternate,..}) and `dashed` (USAGE backet.esp:44):
+% pieces of the line, 8 dots of 12 and 4 of 8.  THE PIECES ARE OURS
+% (TM-785 p7's icons name solid, dashed, dotted, dash-dot; no lengths).
+% LABEL: INFERENCE (the form USAGE; the pieces OURS)
+:draw_line(W, X1, Y1, X2, Y2, 1, St, Op) :- pieces(St, On, Per), op_name(Op), !,
+        kept(W, [dotted, X1, Y1, X2, Y2, Op, On, Per]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
@@ -655,6 +663,17 @@ dots(P, I, N, Step, X, Y, Ex, Ey, Op) :-
         :fill_in(P, X + Ex * I / N, Y + Ey * I / N, 1, 1, Op),
         dots(P, I + Step, N, Step, X, Y, Ex, Ey, Op);
 
+% the pieces of a line N dots long (its longer side), from its first end
+pieces(broken, 8, 12) :- !;
+pieces(dashed, 4, 8);
+
+dashes(_, I, N, _, _, _, _, _, _, _) :- I > N, !;
+dashes(P, _, 0, _, _, X, Y, _, _, Op) :- !, :fill_in(P, X, Y, 1, 1, Op);
+dashes(P, I, N, On, Per, X, Y, Ex, Ey, Op) :-
+        low(I + On - 1, N, J),
+        :draw_line_in(P, X + Ex * I / N, Y + Ey * I / N, X + Ex * J / N, Y + Ey * J / N, 1, Op),
+        dashes(P, I + Per, N, On, Per, X, Y, Ex, Ey, Op);
+
 span(A, B, D) :- A >= B, !, D = A - B;
 span(A, B, D) :- D = B - A;
 
@@ -668,6 +687,9 @@ shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
 shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op]) :- !,
         span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
         dots(P, 0, N, 2, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op, On, Per]) :- !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
+        dashes(P, 0, N, On, Per, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
 shape(P, DX, DY, [frame, X, Y, Wd, Ht, L, Op]) :- !,
         :frame_in(P, X + DX, Y + DY, Wd, Ht, L, Op);
 shape(P, DX, DY, [fill, X, Y, Wd, Ht, Op]) :- !,

@@ -807,12 +807,74 @@ def check_copy_string(name, make):
     return bad
 
 
+MCODE = [(0x22, 0xf0 << 24 | 0 << 16 | 2 << 8),   # merge r0, r2
+         klb(0xbc, 2, 1),                    # get_value r2, r1
+         klb(0x60)]                          # proceed
+MNAMES = ['merge', 'get_value', 'proceed']
+
+
+def check_merger(name, make):
+    """9 (2026-12-27; voronoi, ppss).  m(Out, In) :- merge(In0, Out),
+    In = In0, and a goal c(R, S) that waits on In: before the merger's
+    input is unified with it (PDSS active_unify_stream_hook), after (VPIM
+    f_WaitMGHOK), and with the input reached MRB on.  In := [7 | T], T :=
+    []: c ran, and Out = [7]; and with T waited on by another c"""
+    bad = []
+    for how in ('waiting before', 'waiting before, In = In0 the other way', 'waiting after', 'MRB on',
+                'the tail waited on'):
+        m = make()
+        code = [MCODE[0], klb(0xbc, 1, 2) if 'other way' in how else MCODE[1], MCODE[2]]
+        pc, _md = place_module(m, code, MNAMES)
+        c = place(m, CCODE, CNAMES)
+        inp, outp, r, s = [m.new_var() for _ in range(4)]
+
+        def wait():
+            g = m.record(pimm.SUSPENDED, c, [r, s])
+            m.nsusp += 1
+            m.hook(g, m.deref(inp)[1])
+        if how.startswith('waiting before') or how.startswith('the tail'):
+            wait()
+            go(m, pc, [outp, inp])
+        elif how == 'waiting after':
+            go(m, pc, [outp, inp])
+            wait()
+        else:
+            other = m.new_var()
+            go(m, pc, [outp, other])
+            wait()
+            cell = m.deref(other)
+            m.unify((pimm.REF | 1, cell[1]), inp)
+        if term(m, r) is not None or term(m, outp) is not None:
+            bad.append((name, 'merger, %s: too early' % how, term(m, r), term(m, outp)))
+        a, t = m.alloc(2), None
+        m.mem[a] = I(7)
+        m.mem[a + 1] = (pimm.UNDF, 0)
+        t = (pimm.REF, a + 1)
+        if how == 'the tail waited on':
+            r2, s2 = m.new_var(), m.new_var()
+            g = m.record(pimm.SUSPENDED, c, [r2, s2])
+            m.nsusp += 1
+            m.hook(g, a + 1)
+        m.unify(inp, (pimm.LIST, a))
+        out = [go(m, None, [])]
+        got = m.deref(outp)
+        if term(m, r) != 1 or got[0] & ~1 != pimm.LIST or term(m, m.mem[got[1]]) != 7:
+            bad.append((name, 'merger, %s: In = [7|T]' % how, term(m, r), got, out))
+            continue
+        m.unify(t, pimm.NIL)
+        out.append(go(m, None, []))
+        end = m.deref(m.taken(got[1] + 1))
+        if end != pimm.NIL or out[1] is not None:
+            bad.append((name, 'merger, %s: T = []' % how, end, out))
+    return bad
+
+
 def main():
     bad = []
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
             + check_sve(name, make) + check_complement(name, make) \
-            + check_copy_string(name, make) + check_or(name, make)
+            + check_copy_string(name, make) + check_or(name, make) + check_merger(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -824,8 +886,8 @@ def main():
           'records installed and terminated as VPIM\'s firmware does, through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
           'firmware gives them, Old and V1 left to the handler; the guard complement inverting '
           'every bit, failing on a non-integer, waiting on a variable; copy_string_elements making '
-          'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; on pimm.py '
-          'and pimm_pe.py, 114 parts)')
+          'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; a merger input unified with a variable a goal waits on, and waited on by a goal, and the tail of its list waited on; on pimm.py '
+          'and pimm_pe.py, 124 parts)')
     return 0
 
 

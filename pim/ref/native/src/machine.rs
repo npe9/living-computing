@@ -504,7 +504,7 @@ impl Machine {
             return self.merger_bind(rf, x);
         }
         if old.k() == HOOK && x.k() == REF && self.get(x.v).t == MGHOK {
-            return unimpl("a variable goals wait on bound to a merger input: not read on the firmware");
+            return self.merger_bind(x, rf);
         }
         self.put(rf.v, x)?;
         if old.k() == HOOK {
@@ -1193,9 +1193,14 @@ impl Machine {
     }
 
     pub fn hook_base(&mut self, g: u32, var: u32) -> R<()> {
-        let old = self.get(var);
+        let mut old = self.get(var);
         if old.t == MGHOK {
-            return unimpl("a goal suspends on a merger input: not read on the firmware");
+            // pimm.py hook (VPIM f_WaitMGHOK, HELD-SOURCE)
+            let c = self.alloc(1)?;
+            self.put(c, w(MGHOK, old.v))?;
+            self.put(var, w(UNDF, 0))?;
+            self.merger_wait(old.v, w(REF, var), w(REF, c))?;
+            old = self.get(var);
         }
         let s = self.alloc(S_SIZE)?;
         self.put(s + S_NEXT, w(INT, if old.k() == HOOK { old.v } else { 0 }))?;

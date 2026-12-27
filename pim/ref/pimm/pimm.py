@@ -558,15 +558,14 @@ class Machine:
         """Write w over the unbound cell, then wake every goal hooked on
         it, in list order (the most recently hooked first).  A merger's
         input cell is not written: the merger acts (merger_bind).  A
-        variable goals wait on is not bound to a merger input (not read
-        on the firmware: refused)."""
+        variable goals wait on, unified with a merger input: merger_bind."""
         old = self.mem[ref[1]]
         if old[0] == MGHOK:
             self.merger_bind(ref, w)
             return
         if old[0] & ~1 == HOOK and w[0] & ~1 == REF and self.mem[w[1]][0] == MGHOK:
-            raise Unimplemented('a variable goals wait on bound to a merger input: not read'
-                                ' on the firmware')
+            self.merger_bind(w, ref)
+            return
         self.mem[ref[1]] = w
         if old[0] & ~1 == HOOK:
             alone = self.__dict__.get('_dl_alone')
@@ -1206,11 +1205,19 @@ class Machine:
 
     def hook(self, g, var):
         """Add goal record g to the goals waiting on the unbound cell.
-        A goal waiting on a merger's input cell is not read on the
-        firmware: refused."""
+        A merger's input cell (2026-12-27; the firmware not read,
+        HELD-SOURCE VPIM functions/f_reduce_susp_resume.psl.c
+        f_WaitMGHOK, 430-475: "the MGHOK is changed to a HOOK, and a goal
+        is made that unifies it with an MGHOK again once it is bound"):
+        the merger gets a new input cell, and the old one is a variable
+        that goal waits on, then g."""
         old = self.mem[var]
         if old[0] == MGHOK:
-            raise Unimplemented('a goal suspends on a merger input: not read on the firmware')
+            c = self.alloc(1)
+            self.mem[c] = (MGHOK, old[1])
+            self.mem[var] = (UNDF, 0)
+            self.merger_wait(old[1], (REF, var), (REF, c))
+            old = self.mem[var]
         s = self.alloc(S_SIZE)
         self.mem[s + S_NEXT] = (INT, old[1] if old[0] & ~1 == HOOK else 0)
         self.mem[s + S_GOAL] = (INT, g)
@@ -3978,6 +3985,20 @@ class Machine:
                 # 'var': the variable := {REF, the input cell}, the input untouched
                 self.mem[v[1]] = (REF | (v[0] | strm[0]) & 1, c)
                 return
+            if cell[0] == HOOK:
+                # a variable goals wait on (2026-12-27; the firmware not
+                # read, HELD-SOURCE PDSS emulator/unify.c
+                # active_unify_stream_hook, 858-884): it stays, and one
+                # goal more waits on it, which unifies its value with the
+                # input; with the input's MRB on, its cell becomes a
+                # reference to the variable and the merger has a new one
+                self.merger_parent_check(rec)
+                if strm[0] & 1:
+                    self.mem[c] = (REF + 1, v[1])
+                    c = self.alloc(1)
+                    self.mem[c] = (MGHOK, rec)
+                self.merger_wait(rec, v, (REF, c))
+                return
             raise Unimplemented('merger input unified with %s (%r): not read on the firmware'
                                 % ('another merger input' if cell[0] == MGHOK
                                    else 'a variable goals wait on', cell))
@@ -4082,7 +4103,12 @@ class Machine:
     def merger_tail_other(self, tref, c, cell):
         """merger_message's unbound tail tref (input cell c) when it is not
         a plain variable: refused here (one machine); pimm_pe.PE takes an
-        external cell (S0, 2026-12-10).  Returns None (done)."""
+        external cell (S0, 2026-12-10).  A variable goals wait on
+        (2026-12-27): as an input unified with one (merger_bind): one goal
+        more waits on it for the input.  Returns None (done)."""
+        if cell[0] == HOOK and self.mem[c][0] == MGHOK:
+            self.merger_wait(self.mem[c][1], tref, (REF, c))
+            return None
         raise Unimplemented('merger: the input\'s tail %r is not a plain variable: not'
                             ' read on the firmware' % (cell,))
 
@@ -4159,6 +4185,18 @@ class Machine:
             self.record(READY, self.stubs['$merger_unify']['addr'], self.argv[1:3])
         finally:
             self.shoen = sh
+
+    def merger_wait(self, rec, a1, a2):
+        """merger_goal's goal, waiting on the variable a1"""
+        sh = self.shoen
+        self.shoen = self.mem[rec + 2][1]
+        try:
+            self.argv[1], self.argv[2] = a1, a2
+            g = self.record(SUSPENDED, self.stubs['$merger_unify']['addr'], self.argv[1:3])
+        finally:
+            self.shoen = sh
+        self.nsusp += 1
+        self.hook(g, a1[1])
 
     def i_unify_step(self, pc, x, y, z, c16):
         """Ours, only at its stub: element r[z] of the structures r[x]

@@ -167,6 +167,8 @@ attribute name := 0;
 % the sash flags, off without the sash mixins (labeled_sash.esp: on);
 % whether the window has inferiors (as_superior.esp: yes)
 attribute margins := 0;
+% OURS: read_click_with_position/4, /5 waits on this window
+attribute click_read := no;
 attribute label_flag := off, border_flag := off, margin_flag := off,
           has_inferiors := no;
 % whether the window has text (as_output.esp: yes)
@@ -614,6 +616,13 @@ attribute canvas := 0;
 % to the window it is the form of (source/2 below: the pmacs window)
 % LABEL: OURS (the coordinator protocol)
 :right_click(W, X, Y) :- under(W, X, Y, U), U \== W, !, source(U, S), :right_click(S, X, Y);
+% a window whose clicks a program is reading (as_mouse_input.esp
+% read_click_with_position/5) gets the code 'mouse#r' (voronoi, IFS No.20,
+% 2026-12-27: manual.tex, a right click ends adding points, the search and
+% the bucket display); no other window (OURS, as standard_io_window.esp's)
+:right_click(W, X, Y) :- W!click_read == yes, !,
+        inside_origin(W, AX, AY),
+        delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);
 :right_click(_, _, _);
 % INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
 % the left button's double click on a selected top window: the code
@@ -849,7 +858,11 @@ mouse_in(_, _, _, nil, nil);
 
 % shown: a top window's pane made (once), entered on the coordinator's
 % stack and selected, its inferiors drawn in it; an inferior drawn
-shown(W) :- W!superior == 0, W!pane \== 0, !;
+% a top window on the screen already is raised over the others, not selected
+% (PRINTED TM-125 p16 show/1, "raising it fully"; voronoi, IFS No.20,
+% 2026-12-27: vfep.esp read_from_menu/2 shows its menu again after each
+% command, over the drawing shown before it)
+shown(W) :- W!superior == 0, W!pane \== 0, !, :raise_window(#coordinator, W);
 shown(W) :- W!superior == 0, !,
         at_mouse(W),
         :create_frame(#window_pane, W!x, W!y, W!w, W!h, W!label_font,
