@@ -38,21 +38,36 @@ port(_, 23);
 called(P, W, H, N) :- :putl(W, "Trying..."), :connect(#tcpip_text, H, N, X), !, :append(#string, ["TELNET ", H], T),
         :set_title(W, T), :putl(W, "Connected.  ESC ends."), :create(#telnet_terminal, K), K!socket := X!socket,
         P!terminal := K, :new(#telnet_output, R), R!telnet := P, :create(#process, Q), P!reader := Q, :activate(Q, R),
-        typed(P, W, K), P!over := yes, :exterminate(Q), :close(X), :kill(W);
+        typed(P, W, K, []), P!over := yes, :exterminate(Q), :close(X), :kill(W);
 called(P, W, _, _) :- :putl(W, "No connection."), asked(P, W);
 
-typed(P, W, K) :- echo(K, W), :read(W, C), key(C, W, K), !, typed(P, W, K);
-typed(_, _, _);
+% what is typed goes a line at a time while the other end does not echo it (RFC
+% 854 p5, "the data should be accumulated ... until a complete line"), a
+% character at a time once it does.  pimfep's held server needs this:
+% remote_pimfep_executor $or$14/6 @466 looks for the CR from its place in the
+% line to the length of the last piece, so it misses one in some later pieces
+typed(P, W, K, L) :- echo(K, W), :read(W, C), key(C, W, K, L, M), !, typed(P, W, K, M);
+typed(_, _, _, _);
 
 echo(K, W) :- :is_echoed(K), !, W!echo := off;
 echo(_, W) :- W!echo := on;
 
-% fails to end; RETURN is CR LF (RFC 854)
-key(27, _, _) :- !, fail;
-key(13, _, K) :- !, new_string(S, 2, 8), set_string_element(S, 0, 13), set_string_element(S, 1, 10), :write(K, S, normal);
-key(C, _, K) :- integer(C), !, new_string(S, 1, 16), set_string_element(S, 0, C), :from_kanji(#ascii_coder, S, A),
+% fails to end; RETURN is CR LF (RFC 854).  The line typed is kept last first
+key(27, _, _, _, _) :- !, fail;
+key(C, _, K, L, []) :- integer(C), :is_echoed(K), !, sent([C | L], K);
+key(13, _, K, L, []) :- !, sent([13 | L], K);
+key(C, _, _, [_ | L], L) :- rubout(C), !;
+key(C, _, _, L, [C | L]) :- integer(C), !;
+key(_, _, _, L, L);
+rubout(8);
+rubout(127);
+
+sent(L, K) :- count(L, 0, N), new_string(S, N, 16), filled(L, S, N - 1), :do(#tcpip_driver, {typed, S}, {normal, A}),
         :write(K, A, normal);
-key(_, _, _);
+count([], N, N) :- !;
+count([_ | L], N, M) :- count(L, N + 1, M);
+filled([], _, _) :- !;
+filled([C | L], S, P) :- set_string_element(S, P, C), filled(L, S, P - 1);
 
 shown(P, K, W) :- :read(K, S), string(S, N, _), N > 0, !, :do(#tcpip_driver, {terminal, S}, {normal, T}), put(T, W),
         shown(P, K, W);

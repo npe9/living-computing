@@ -19,8 +19,8 @@ class nline has
 % INTERPOLATED from pimfep##net_spawn_user spawn/9 @c9: Name `NODE::PROCESS`,
 % or `@` and 32 hexadecimal digits, the bytes of an address (HELD: its
 % server_name/3 @17e-197 writes one for a name given as an IP address); `new`;
-% the network's type, `tcpip`.  Fails when nobody listens there
-% (net_spawn_user's next clause: `spawn_server_is_dead`)
+% the network's type, `tcpip`.  Fails when nobody listens there (its next
+% clause, @e2, gives `connection_error`)
 % LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
 :connect(Class, Line, Name, _, tcpip) :- address(Name, A), :create(#tcpip_socket, S, normal, _),
         :connect(S, A, St, _), connected(St, S), :made(Class, S, Line);
@@ -43,7 +43,7 @@ bytes(N, S, A) :- digit(S, N * 2 + 1, H), digit(S, N * 2 + 2, L), set_string_ele
         bytes(N + 1, S, A);
 digit(S, P, D) :- string_element(S, P, C), value(C, D);
 value(C, D) :- C =< #"9", !, D = C - #"0";
-value(C, C - 55);
+value(C, C - #"A" + 10);
 
 connected(normal, _) :- !;
 connected(_, S) :- :close_socket(S, _, _), fail;

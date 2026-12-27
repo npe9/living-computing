@@ -6,8 +6,8 @@ that has TCP/IP (install below); every other PSI is as before, its
 `:is_installed(#tcpip_network_subsystem)` failing.  The sockets are the
 host's, on 127.0.0.1 (psi/tcpnet.py).
 
-    python3 -I psi/tcpip.py DEMO [--png DIR]
-        the demos of DEMOS below (no name: their list)
+    python3 -I psi/tcpip_demos.py [NAME ...] [--png DIR]
+        the demonstrations
 
 The PSI's files: >sys>tcpip>net_config.dat, the HELD file of GRAPE's
 install/ directory (IFS No. 29, read from the archive, never copied here),
@@ -105,22 +105,35 @@ def string8(b):
 
 def text8(s):
     """a 16-bit string in the bytes of the net: ASCII, and JIS's two-byte
-    characters between its escapes (INFERENCE: ISO-2022-JP, what the held
-    files' own archives use)"""
-    out, lines = [], [[]]
+    characters between its escapes (INFERENCE: ISO-2022-JP, as the held files'
+    own archives)"""
+    out, kanji = bytearray(), False
     for c in s.codes():
-        lines.append([]) if c == NEWLINE else lines[-1].append(c)
-    for codes in lines:
-        t = K.Str('')
-        t.set_codes(codes)
-        out.append(t.text.encode('iso2022_jp', 'replace'))
-    return b'\n'.join(out)
+        t = '\n' if c == NEWLINE else K._encode([c])
+        if len(t) == 1 and kanji:
+            out += b'\x1b(B'
+        elif len(t) != 1 and not kanji:
+            out += b'\x1b$B'
+        kanji = len(t) != 1
+        out += (c & 0x7f7f).to_bytes(2, 'big') if kanji else t.encode('ascii', 'replace')
+    return bytes(out) + (b'\x1b(B' if kanji else b'')
 
 
 def text16(b):
-    codes = []
-    for i, line in enumerate(bytes(b).split(b'\n')):
-        codes += ([NEWLINE] if i else []) + K._decode(line.decode('iso2022_jp', 'replace'))
+    codes, raw, i, kanji = [], bytes(b), 0, False
+    while i < len(raw):
+        esc = raw[i:i + 3]
+        if esc in (b'\x1b$B', b'\x1b$@', b'\x1b(B', b'\x1b(J'):
+            kanji, i = esc[1:2] == b'$', i + 3
+        elif raw[i] == NEWLINE:
+            codes.append(NEWLINE)
+            kanji, i = False, i + 1
+        elif kanji and i + 1 < len(raw):
+            codes.append(raw[i] << 8 | raw[i + 1])
+            i += 2
+        else:
+            codes += K._decode(chr(raw[i]) if raw[i] < 127 else '?')
+            i += 1
     s = K.Str('')
     s.set_codes(codes)
     return s
@@ -195,11 +208,15 @@ def texts():
     def rpc_datagram(xid, status, body):
         return string8(words(xid, 1, 0, 0, 0, status) + octets(body))
 
+    def split(codes, at):
+        out = [[]]
+        for c in codes:
+            out.append([]) if c == at else out[-1].append(c)
+        return out
+
     # mail (RFC 821, RFC 822)
     def lines_of(s):
-        out = [[]]
-        for c in s.codes():
-            out.append([]) if c == NEWLINE else out[-1].append(c)
+        out = split(s.codes(), NEWLINE)
         if not out[-1]:
             out.pop()
         return [of(c) for c in out]
@@ -295,6 +312,7 @@ def texts():
         envelope=lambda f, t, s: join_lines([f, t] + lines_of(s)), opened=opened, mail_head=mail_head,
         mail_data=mail_data, address=path_of, numbers=numbers,
         after_last=lambda t: K.Str(str(max([int(K.deref(n).text) for n in FB.walk(t)] + [0]) + 1)),
+        typed=lambda s: string8(b'\r\n'.join(text8(of(part)) for part in split(s.codes(), 13))),
         telnet=telnet, terminal=terminal, telnet_data=telnet_data,
         line=lambda s: string8(text8(s) + b'\r\n'), to_ascii=lambda s: string8(text8(s)),
         from_ascii=lambda b: text16(octets(b)), reply=reply, command=command, encode=encode, decode=decode,
@@ -644,13 +662,18 @@ def driver(m):
     return m.proceed() if m.unify(m.x[1], K.Vec([K.Atom(got[0]), got[1]])) else m.fail()
 
 
+def add_class(m, t):
+    """template T in the library, in place of the one of its name"""
+    if m.lib.templates.pop(t.id, None):
+        m.lib.packages[t.package]['classes'].remove(t.id)
+    m.lib.add(t)
+
+
 def install(m, node, net_dir, hosts=None, conf=None, user=''):
     """TCP/IP on machine M, which is NODE of HOSTS {name: IP address}"""
     hosts = dict(hosts or HOSTS)
     for t in classes():
-        if m.lib.templates.pop(t.id, None):
-            m.lib.packages[t.package]['classes'].remove(t.id)
-        m.lib.add(t)
+        add_class(m, t)
     m.models = dict(m.models)
     m.models[(DRIVER, 'class', 'do', 3)] = driver
     import cil
@@ -689,6 +712,10 @@ end.'''
 PROGRAM = ':create(#%s, X%d), :create(#process, P%d), :activate(P%d, X%d),'
 
 
+WRITES = ('putl', 'putb', 'putf', 'show')
+WINDOWS = {'simpos##standard_io_window', 'simpos##pmacs_window', 'simpos##messenger'}
+
+
 class Psi:
     """One PSI on the net of directory NET_DIR.  TEXTS: ESP sources, in
     package PACKAGE; COMPILED: classes already compiled; PROGRAMS: classes started at the boot; SETUP(machine)
@@ -698,7 +725,7 @@ class Psi:
     It ends when UNTIL(psi) is true at an idle moment with no batch left."""
 
     def __init__(self, node, net_dir, user='pmpsi', texts=(), programs=(), batches=(), until=None, setup=None,
-                 hosts=None, conf=None, package='simpos', compiled=(), max_steps=60000000, limit=60, coordinator=True):
+                 hosts=None, conf=None, package='simpos', compiled=(), max_steps=60000000, limit=15, coordinator=True):
         progs = ''.join(PROGRAM % (p, i, i, i, i) for i, p in enumerate(programs))
         boot = BOOT % dict(user=user, programs=progs, coordinator=':start(#coordinator),' if coordinator else '')
         lib = K.load_six()
@@ -724,7 +751,20 @@ class Psi:
             setup(m)
         (self.prog,) = K.call_class_method(m, 'simpos##tcpip_boot', 'create', [K.Var()])[0]
         self.m, self.node, self.batches, self.until, self.limit = m, node, list(batches), until, limit
-        self.stop, self.ended, self.shots, self.others = None, False, {}, []
+        self.stop, self.ended, self.over, self.shots = None, False, False, {}
+        self.wrote = ''             # what the programs wrote on windows, for the scripts and the tests
+        dispatch = m.dispatch
+
+        def seen(recv, name, arity, *a, **kw):
+            if name in WRITES and isinstance(recv, (K.Instance, K.ClassRef)) and set(
+                    m.lib.build(recv.cid).order) & WINDOWS:
+                self.keep(name, [K.deref(m.x[i]) for i in range(arity - 1)])
+            return dispatch(recv, name, arity, *a, **kw)
+        m.dispatch = seen
+
+    def keep(self, name, args):
+        t = [text8(x).decode('iso2022_jp') for x in args if isinstance(x, K.Str) and x.type == 16]
+        self.wrote += (t[0].replace('\\n', '\n') if t else '') + ('\n' if name == 'putl' else '')
 
     def idle(self, _m):
         """kl0's idle hook: every process waits"""
@@ -761,6 +801,7 @@ class Psi:
         except (K.Refusal, K.Raised) as e:
             self.stop = e
         finally:
+            self.over = True
             self.net.close()
         if not self.ended:
             raise RuntimeError('%s stopped by itself%s: %s at %s' % (

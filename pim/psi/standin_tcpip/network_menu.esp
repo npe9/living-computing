@@ -1,0 +1,41 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `network_menu` (name HELD: net_config.dat's comment on `@tcpip_menu`,
+% "network_menu definition"): its `@@TOOLS` ("tools_menu") and
+% `@@MANIPULATOR` ("manipulators_menu") as one menu, the item's program started
+% in a process of its own.  RECONSTRUCTED from that file; the window and EXIT
+% OURS.  An item whose class is not here is left out (OURS): TALK on a PSI
+% without cloud/lia-net's talk.esp, BROADCAST, CONFIG and the manipulators.
+
+class network_menu has
+
+nature as_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- C = #tcpip_network_configuration, :get_parm(C, "tcpip_menu", "TOOLS", T),
+        :get_parm(C, "tcpip_menu", "MANIPULATOR", M), here(T, Ts), here(M, Ms), both(Ts, Ms, L), items(L, 0, Is),
+        :create(#standard_popup_menu, [{title, "NETWORK"}, {items_list, Is}], W), :activate(W), :read(W, K), :kill(W),
+        chosen(K, L);
+
+local
+
+here([], []) :- !;
+here([[Name, Class] | L], [{Name, C} | M]) :- :class_of(#tcpip_network_subsystem, Class, C), !, here(L, M);
+here([_ | L], M) :- here(L, M);
+both([], L, L) :- !;
+both([X | A], B, [X | C]) :- both(A, B, C);
+
+items([], _, [{"EXIT", 0, exit, ""}]) :- !;
+items([{N, _} | L], K, [{N, 0, K, ""} | Is]) :- items(L, K + 1, Is);
+
+chosen(K, L) :- integer(K), nth(L, K, C), !, :create(C, X), :create(#process, P), :activate(P, X);
+chosen(_, _);
+nth([{_, C} | _], 0, C) :- !;
+nth([_ | L], K, C) :- nth(L, K - 1, C);
+
+end.
