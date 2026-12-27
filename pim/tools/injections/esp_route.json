@@ -7,55 +7,84 @@
    "name": "esp_no_table_file",
    "file": "psi/table_file.py",
    "old": ":is_directory(F) :- fail;\n:not_directory(F);\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_both_routes"
+   ]
   },
   {
    "name": "esp_oldest_version",
    "file": "psi/standin/directory.esp",
    "old": "better(_, V0, V1) :- V1 > V0;",
-   "new": "better(_, V0, V1) :- V1 < V0;"
+   "new": "better(_, V0, V1) :- V1 < V0;",
+   "expect": [
+    "test_both_routes",
+    "test_versions"
+   ]
   },
   {
    "name": "esp_version_ignored",
    "file": "psi/standin/directory.esp",
    "old": "wanted(V, V);",
-   "new": "wanted(_, _);"
+   "new": "wanted(_, _);",
+   "expect": [
+    "test_both_routes",
+    "test_versions"
+   ]
   },
   {
    "name": "esp_system_first",
    "file": "psi/standin/directory.esp",
    "old": "directories(Name, W, Ds) :- W \\== 0, melt(W!aliases, As), alias(As, Name, Ds), !;\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_both_routes"
+   ]
   },
   {
    "name": "esp_first_directory_only",
    "file": "psi/standin/directory.esp",
    "old": "among([_ | Ds], R, Root, D, Node) :- among(Ds, R, Root, D, Node);\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_both_routes"
+   ]
   },
   {
    "name": "esp_default_off",
    "file": "psi/standin/directory.esp",
    "old": "lookup(T, Root, D, Node) :- running_world(W), W \\== 0, Def = W!default,\n        string(Def, _, _), under_default(Def, T, W, Root, D, Node);\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_both_routes"
+   ]
   },
   {
    "name": "esp_guard_off",
    "file": "psi/kl0.py",
    "old": "        return lambda m: m.directory_retrieve(n)\n",
-   "new": "        return None\n"
+   "new": "        return None\n",
+   "expect": [
+    "test_refusals"
+   ]
   },
   {
    "name": "esp_end_chars_only",
    "file": "psi/standin/standard_input_file.esp",
    "old": ":end_of_input(In) :- In!position > 0, !, In!unread == 0;\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_end_of_input"
+   ]
   },
   {
    "name": "esp_end_error_lost",
    "file": "psi/kl0.py",
    "old": "        self.set_slot(inp, 'position', pos + 1)\n        self.set_slot(inp, 'unread', len(terms) - pos - 1 + (err is not None))\n        return self.proceed()",
-   "new": "        self.set_slot(inp, 'position', pos + 1)\n        self.set_slot(inp, 'unread', len(terms) - pos + (err is not None))\n        return self.proceed()"
+   "new": "        self.set_slot(inp, 'position', pos + 1)\n        self.set_slot(inp, 'unread', len(terms) - pos + (err is not None))\n        return self.proceed()",
+   "expect": [
+    "test_end_of_input"
+   ]
   }
  ]
 }

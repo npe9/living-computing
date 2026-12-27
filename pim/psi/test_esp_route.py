@@ -9,7 +9,16 @@ that changes the Python walk (psi/euod.py).
 About 10 s.  No held file is needed beyond the tree psi/simpos_fs.py mounts.
 
 Injections, OBSERVED 2026-12-27 (tools/inject_run.py tools/injections/esp_route.json):
-@@OBS@@
+  esp_no_table_file         a table file does not answer is_directory/1: test_both_routes
+  esp_oldest_version        the oldest version wins: test_both_routes, test_versions
+  esp_version_ignored       `.N' matches any version: test_both_routes, test_versions
+  esp_system_first          the world's aliases not looked at: test_both_routes
+  esp_first_directory_only  an alias's first directory only: test_both_routes
+  esp_default_off           no default directory: test_both_routes
+  esp_guard_off             kl0's guard refuses nothing: test_refusals
+  esp_end_chars_only        end_of_input/1 by characters only: test_end_of_input
+  esp_end_error_lost        one term too many left: test_end_of_input
+  (9 of 9 caught)
 """
 import os
 import sys
