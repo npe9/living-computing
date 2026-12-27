@@ -6,9 +6,11 @@ own objects of it (Template, Pred, Slot, Combined, ...).  librarian.py,
 asm/ptfdump.py and held.py are not changed and stay the reference: a file
 that does not parse and a class whose record is irregular in any way are
 read by them."""
+import functools
 import gc
 import hashlib
 import importlib.abc
+import importlib.util
 import os
 import subprocess
 import sys
@@ -205,6 +207,11 @@ def install_espc(N, LB, E):
     be refused, a program that has changed something in E."""
     X, C = E.esplex, E.espscan
     N.esp_init(X.Paren, E.jis_code)
+    own_decode = X.jis_decode
+    X.jis_decode = lambda raw: N.jis_decode(raw) or own_decode(raw)
+    # asked a character at a time of whole files (txtstrct.py); one it
+    # refuses is refused anew
+    E.jis_code = functools.lru_cache(None)(E.jis_code)
     own = {n: getattr(E, n) for n in ('parse_text', 'compile_text', 'compile_classes')}
     kept = [(m, n, v) for m in (E, X, C) for n, v in vars(m).items()
             if n not in own and n not in ('_LOWERED', 'open') and (isinstance(v, (type, bool)) or hasattr(v, '__code__'))]

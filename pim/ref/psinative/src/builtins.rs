@@ -19,7 +19,7 @@ pub unsafe fn decode(c: &mut CodeN, off: i32, i: &mut Ins, w1: Option<Cell>) -> 
     match i.orig & 0xff {
         0x00 | 0x01 | 0x10 | 0x16 | 0x06 | 0x0b => true,
         0x02 | 0x0c | 0x13 | 0x14 | 0x15 => b == 0 && cc == 0,
-        0x05 | 0x1a | 0x6c => cc == 0,
+        0x05 | 0x1a | 0x47 | 0x6c | 0x6d => cc == 0,
         0x0d | 0x19 | 0x1c | 0x20 | 0x21 | 0x22 | 0x23 | 0x25 | 0x28 | 0x29 | 0x2a | 0x2b | 0x31 | 0x33 => true,
         0x27 | 0x2f => {
             i.w[1] = c.ics.len() as i32;
@@ -816,6 +816,29 @@ pub unsafe fn exec(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
             }
             let n = some!(int_of(t).and_then(int32));
             s.xs(b, flt_new(flt_of_int(n)));
+            next!()
+        }
+        0x47 => {
+            let t = s.xd(a);
+            if is_flt(t) {
+                let f = some!(flt_of(-flt_value(flt_bits(t))));
+                s.xs(b, flt_new(f));
+                next!()
+            }
+            // the least integer has no negative: kl0.py traps
+            seti!(b, some!(int_of(t).and_then(|n| int32(-n))));
+            next!()
+        }
+        0x6d => {
+            let t = s.xd(a);
+            if !is_flt(t) {
+                pyh!()
+            }
+            let x = flt_value(flt_bits(t));
+            if !(x.abs() < 4294967296.0) {
+                pyh!()
+            }
+            seti!(b, some!(int32(x as i64)));
             next!()
         }
         // comparison

@@ -717,6 +717,77 @@ unsafe extern "C" fn m_compile_text(_o: O, a: O) -> O {
         compiled(defs, h, |i| tup(&[inc(*path), mkint(lines[i])]))
     })())
 }
+/// the character of a JIS X 0208 pair, by its two bytes, as Python's
+/// euc_jp decodes it: 1 none, 0 not asked yet
+static mut PAIRS: [u32; 1 << 14] = [0; 1 << 14];
+unsafe fn pair(a: u8, b: u8) -> Option<char> {
+    let at = addr_of_mut!(PAIRS[(a as usize) << 7 | b as usize]);
+    if *at == 0 {
+        let e = [a as i8 | -128, b as i8 | -128];
+        let o = f::PyUnicode_Decode(e.as_ptr() as *const _, 2, c"euc_jp".as_ptr(), c"strict".as_ptr());
+        *at = 1;
+        if o.is_null() {
+            f::PyErr_Clear()
+        } else {
+            if let Some(c) = utf8(o).and_then(|s| s.chars().next()) {
+                *at = c as u32
+            }
+            dec(o)
+        }
+    }
+    if *at == 1 {
+        None
+    } else {
+        char::from_u32(*at)
+    }
+}
+/// jis_decode(bytes): esplex.jis_decode
+unsafe extern "C" fn m_jis_decode(_o: O, a: O) -> O {
+    if f::PyBytes_Check(a) == 0 {
+        return inc(f::Py_None());
+    }
+    let r = std::slice::from_raw_parts(f::PyBytes_AsString(a) as *const u8, f::PyBytes_Size(a) as usize);
+    let (mut out, mut i, n, mut mode, mut bad) = (String::with_capacity(r.len()), 0, r.len(), b'a', 0);
+    let second = |i: usize| r.get(i + 1).copied().filter(|c| (0x21..0x7f).contains(c));
+    while i < n {
+        let b = r[i];
+        if b == 0x1b && i + 2 < n {
+            let (m, k) = match &r[i + 1..i + 3] {
+                b"(B" | b"(J" | b"(H" => (b'a', 3),
+                b"$@" | b"$B" => (b'k', 3),
+                b"(I" => (b'h', 3),
+                b"$(" if i + 3 < n => (b'k', 4),
+                _ => (mode, 0),
+            };
+            if k > 0 {
+                mode = m;
+                i += k;
+                continue;
+            }
+        }
+        i += 1;
+        if b == b'\n' || b == b'\r' {
+            out.push(b as char)
+        } else if let (b'k', 0x21..=0x7e, Some(c)) = (mode, b, second(i - 1)) {
+            let c = pair(b, c);
+            bad += c.is_none() as i64;
+            out.push(c.unwrap_or('\u{3013}'));
+            i += 1
+        } else if mode == b'h' && (0x21..0x60).contains(&b) {
+            out.push(char::from_u32(0xff61 + b as u32 - 0x21).unwrap())
+        } else if let (b'a', 0xfe, Some(c)) = (mode, b, second(i - 1)) {
+            // the PSI's row 0x7E (esplex.PUA_7E)
+            out.push(char::from_u32(0xe000 + c as u32).unwrap());
+            i += 1
+        } else if b >= 0x80 {
+            out.push('\u{3013}');
+            bad += 1
+        } else {
+            out.push(b as char)
+        }
+    }
+    tup(&[pystr(&out), mkint(bad)])
+}
 /// esp_init(esplex.Paren, espc.jis_code)
 unsafe extern "C" fn m_init(_o: O, a: O) -> O {
     let Some([p, j]) = args(a) else {
@@ -731,6 +802,7 @@ pub fn methods() -> Vec<f::PyMethodDef> {
     use crate::state::meth;
     vec![
         meth(c"esp_init", m_init, f::METH_VARARGS),
+        meth(c"jis_decode", m_jis_decode, f::METH_O),
         meth(c"esp_parse", m_parse, f::METH_VARARGS),
         meth(c"esp_compile", m_compile, f::METH_VARARGS),
         meth(c"esp_compile_text", m_compile_text, f::METH_VARARGS),

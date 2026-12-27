@@ -220,6 +220,33 @@ class Loading(unittest.TestCase):
         self.assertIsNone(N.uncompress(b'\x1f\x9d\x90\xff\xff\xff'))
         self.assertTrue(lockstep.plain({'a': (1, [None])}))
 
+    def test_text_and_fonts(self):
+        """esplex.jis_decode on random bytes and the stand-ins, winfb.Font
+        on the fonts of psi/fonts and test_11"""
+        sys.path[:0] = [HERE, os.path.join(PIM, 'psi'), os.path.join(PIM, 'asm', 'simpos_census')]
+        import glob
+        import random
+        import esplex
+        import psinative
+        import winfb
+        N, rnd = psinative.load(), random.Random(20261227)
+        some = [0x1b, 0x24, 0x28, 0x42, 0x40, 0x49, 0x4a, 0xfe, 0x0a, 0x21, 0x30, 0x7e, 0x7f]
+        raw = [bytes(rnd.choice(some + [rnd.randrange(256)]) for _ in range(rnd.randrange(40))) for _ in range(5000)]
+        for p in glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp')):
+            with open(p, 'rb') as f:
+                raw.append(f.read())
+        for r in raw:
+            self.assertEqual(N.jis_decode(r), esplex.jis_decode(r), r[:80])
+        fonts = [winfb.font_bytes()]
+        for p in glob.glob(os.path.join(PIM, 'psi', 'fonts', '*.font')):
+            with open(p, 'rb') as f:
+                fonts.append(f.read())
+        self.assertGreater(len(fonts), 2)
+        for d in fonts:
+            f = winfb.Font(d)
+            self.assertEqual(N.font(d), (f.words, f.n, f.strip_bits, f.height, f.wpr, f.base, f.records, f.rows))
+        self.assertIsNone(N.font(fonts[0][:-2]))
+
     def test_standins(self):
         """every stand-in (espc_check.py does the held programs, 6 minutes)"""
         p = subprocess.run([sys.executable, os.path.join(HERE, 'espc_check.py'), 'standins'], capture_output=True,

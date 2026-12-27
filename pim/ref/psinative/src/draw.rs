@@ -140,6 +140,45 @@ unsafe fn strip(font: O) -> R<&'static Strip> {
     }
     Ok(&m[&(font as usize)])
 }
+/// font(bytes): what winfb.Font makes of an f822 file, (words, glyphs, the
+/// strip's width, its height, words a row, where it starts, {code: record},
+/// rows), or None when winfb.Font has something to say
+pub unsafe extern "C" fn m_font(_o: O, a: O) -> O {
+    if f::PyBytes_Check(a) == 0 || f::PyBytes_Size(a) % 2 != 0 {
+        return inc(f::Py_None());
+    }
+    let d = std::slice::from_raw_parts(f::PyBytes_AsString(a) as *const u8, f::PyBytes_Size(a) as usize);
+    let w = crate::ptf::words(d);
+    if w.len() < 21 || w[0] != 0xf822 {
+        return inc(f::Py_None());
+    }
+    let (n, strip, height) = (w[4] as usize, w[5] as usize, w[6] as usize);
+    let (wpr, base) = (strip.div_ceil(16), 21 + 8 * n);
+    if w.len() != base + height * wpr {
+        return inc(f::Py_None());
+    }
+    let words = f::PyList_New(w.len() as isize);
+    for (i, x) in w.iter().enumerate() {
+        f::PyList_SetItem(words, i as isize, mkint(*x as i64));
+    }
+    let records = f::PyDict_New();
+    for r in w[21..base].chunks(8) {
+        let (k, v) = (mkint(r[0] as i64), tuple(&[1, 2, 3, 4, 5].map(|i| r[i] as usize)));
+        f::PyDict_SetItem(records, k, v);
+        dec(k);
+        dec(v);
+    }
+    let rows = f::PyList_New(height as isize);
+    for j in 0..height {
+        f::PyList_SetItem(rows, j as isize, int_from(&w[base + j * wpr..base + (j + 1) * wpr]));
+    }
+    let i = [n, strip, height, wpr, base].map(|x| mkint(x as i64));
+    let t = f::PyTuple_Pack(8, words, i[0], i[1], i[2], i[3], i[4], records, rows);
+    for x in i.into_iter().chain([words, records, rows]) {
+        dec(x);
+    }
+    t
+}
 /// N words of the Python integer V, the highest first
 unsafe fn words_of(v: O, n: usize, out: &mut Vec<u16>) -> R<()> {
     let b = ck(f::PyObject_CallMethod(v, c"to_bytes".as_ptr(), c"ns".as_ptr(), 2 * n as isize, c"big".as_ptr()))?;

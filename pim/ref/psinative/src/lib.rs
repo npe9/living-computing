@@ -272,6 +272,7 @@ pub unsafe extern "C" fn PyInit__psinative() -> O {
         meth(c"deref", m_deref, f::METH_O),
         meth(c"changed", m_epoch, f::METH_NOARGS),
         meth(c"var_n", m_var_n, f::METH_NOARGS),
+        meth(c"font", draw::m_font, f::METH_O),
         meth(c"draw_model", draw::m_model, f::METH_VARARGS),
         meth(c"draw_classes", draw::m_classes, f::METH_VARARGS),
         meth(c"draw_trace", draw::m_trace, f::METH_O),

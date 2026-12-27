@@ -89,6 +89,16 @@ def install(N, FB):
     slow = {n: F.__dict__[n] for n in ('command', 'fill', 'line', 'glyph', 'copy', 'save_area', 'restore', 'target',
                                        'read')}
 
+    G, own_font = FB.Font, FB.Font.__init__
+
+    def font(self, data):
+        got = N.font(data)
+        if got is None:
+            own_font(self, data)
+        else:
+            (self.words, self.n, self.strip_bits, self.height, self.wpr, self.base, self.records, self.rows) = got
+    G.__init__ = font
+
     def __init__(self, font=None, save_words=FB.SAVE_WORDS):
         self._r = N.Raster(array.array('H', bytes(2 * save_words)))
         self.font = font

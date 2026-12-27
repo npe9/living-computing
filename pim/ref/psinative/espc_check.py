@@ -42,14 +42,19 @@ def one(name):
             setattr(E, n, f)
 
     def paren(t):
-        """a term's brackets, which its text does not show"""
-        return [type(t) is E.esplex.Paren] + [paren(x) for x in t if isinstance(x, list)] if isinstance(t, list) else []
+        """the brackets of the terms in T, which their text does not show"""
+        if isinstance(t, dict):
+            t = tuple(t.values())
+        return [type(t) is E.esplex.Paren, [paren(x) for x in t]] if isinstance(t, (list, tuple)) else 0
     if name == 'standins':
         texts = []
         for f in sorted(glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp'))):
             with open(f, 'rb') as fh:
                 texts.append((f, E.esplex.decode(fh.read())[0]))
         texts.append(('LOWERED', E.LOWERED_TEXT))
+        # what no stand-in holds; it is a unit of its own too
+        with open(os.path.join(HERE, 'tests', 'rare.esp')) as fh:
+            texts.append(('rare.esp', fh.read()))
     else:
         import esp_census
         texts = esp_census.esp_files(esp_census.read_archive(name)[0])
@@ -90,7 +95,7 @@ def one(name):
             a, b = own['parse_text'](text, path), engine['parse_text'](text, path)
         except Exception:
             continue
-        if paren([list(d.values()) for d in a[0]]) != paren([list(d.values()) for d in b[0]]):
+        if paren(a[0]) != paren(b[0]):
             bad.append('brackets %s' % path)
         defs += b[0]
         same(path, 'compile_text', text, 'simpos', None, path)
