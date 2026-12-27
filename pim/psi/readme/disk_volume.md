@@ -28,7 +28,9 @@ The images made here could not be read by a PSI, nor a PSI's by this code.
 TR-059 (1984) describes an older design, regions with multi-level page
 tables; the two cannot be combined, and the later one is followed.
 
-The image is not the default because it does not pass every existing disk
+**The host directory stays the default** (owner, 2026-12-27, "Do
+recommended"): files can be dropped into it and read directly. Also,
+the image is not the default because it does not pass every existing disk
 test. `test_simpos_disk.py` has six: `placed_byte_equal` uses no disk;
 the CHAL, stand-in and purge sessions pass on an image, unchanged; the other
 two use what an image lacks (host files dropped in without a version, and
@@ -62,7 +64,11 @@ of the double-sided double-density 8-inch interchange floppy, whose index
 cylinder has room for 19 + 52 = 71 file labels. So an image has that
 layout. **The positions of the fields in the labels were written from
 memory and are not checked**: ECMA-58 and IBM's GA21-9182 were out of reach
-of the session that wrote this.
+of the session that wrote this, and again on a second try the same day (both
+hosts, ecma-international.org and a bitsavers mirror, are outside its
+network settings). The owner wants this checked (2026-12-27). What to
+change is `VOL1`, `HDR1` and `address` in `floppy.py`, and
+`test_floppy.py`'s Image test.
 
 `test_floppy.py` runs held code unchanged: cil's installer clauses write
 and read `INFO`; Kappa-II's backup class saves 1,000 pages over five
