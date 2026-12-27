@@ -2336,14 +2336,15 @@ fn apply(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
         let n = m.vsize(args);
         let head = if code.t == COD { Some(m.get(code.v - 2)) } else { None };
         let ok_ = match (head, n) {
-            (Some(h), Some(n)) => h.t == PREDH && n <= 16 && n == h.v >> 24,
+            (Some(h), Some(n)) => h.t == PREDH && n <= 31 && n == h.v >> 24,
             _ => false,
         };
         if !ok_ {
             let text = format!("built-in exception: apply({}, {})", code.repr(), args.repr());
             // VPIM kblt_b_apply: illegal_input (Code not a code, ArgV
-            // not a vector), arity_mismatch; more than 16 arguments is
-            // this model's limit, still refused
+            // not a vector), arity_mismatch; more than 31 arguments (the
+            // registers a goal can fill) is this model's limit, refused.
+            // It was 16 until cbcdss's adact/22 (2026-12-27)
             return match (head, n) {
                 (Some(h), _) if h.t != PREDH => unimpl(text),
                 (None, _) => blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), text),

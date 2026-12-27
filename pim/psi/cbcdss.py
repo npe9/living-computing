@@ -365,6 +365,35 @@ def network_files():
     return out
 
 
+# OURS input for the session `named`, loaded with the coordinator's own
+# addstate (car.doc 3.4.3.12): the starting fact, and REF10.case's three
+# pieces of modification knowledge under the names the candidates use.  The
+# held program files each under its sub-circuit alone (car.kl1:340 puts the
+# case's list as it is, pre_trans.kl1 copy_adaptR/4 makes one fact a name)
+# while every goal names a case `device(sub-circuit)`, and rule
+# 修正オペレータ生成 joins the two on `case`, so as released none is ever
+# found (psi/readme/cbcdss.md).
+def named_facts():
+    fixes = [
+        ('自動点滅機能付き照明装置(センサー回路)', 'センサー交換', '光センサー', 'データ',
+         'データ(温度)', '置換(測温体)'),
+        ('ドットマトリクスled表示器(フォーマット変換回路)', 'rom交換', 'コード変換ROM', 'データ',
+         'データ(バイナリコード)', '置換(バイナリコード変換ROM)'),
+        ('録音用リモコン装置(開始曲番設定回路)', '入力インターフェース交換', '入力インターフェース1', '情報量',
+         '情報量(20)', '置換(ディジタルロータリースイッチ)')]
+    out = ['{1,開始,[]}.']
+    for i, (case, name, part, attr, cond, act) in enumerate(fixes, 2):
+        out.append('{%d,修正方法,[^(case),%s,^(name),%s,^(修正対象),[%s],^(修正属性),%s,^(修正タイプ),置換,'
+                   '^(条件),[%s],^(制約),[],^(結論部),[%s],^(修正事例),%s]}.'
+                   % (i, case, name, part, attr, cond, act, part))
+    return '\n'.join(out) + '\n'
+
+
+def facts_files(facts):
+    import txtstrct
+    return [('save', 'named.wme', txtstrct.file_codes(named_facts()[:-1]))] if facts else []
+
+
 class PsiSide:
     """fep_bridge's PSI side (the boot program, the held front end, the
     coordinator) with cbcdss's classes in their packages and its data files
@@ -372,7 +401,7 @@ class PsiSide:
     registered with the checkpoint's password as MENDELS registers it.  The
     boot lines are kl1graph.PsiSide's."""
 
-    def __init__(self, actions=(), max_steps=2_000_000_000, network=False):
+    def __init__(self, actions=(), max_steps=2_000_000_000, network=False, facts=False):
         import espc
         import fep_bridge as FB
         import kl0 as K
@@ -401,7 +430,8 @@ class PsiSide:
         M.substitute_font(m, 'kanji_28.font', 'kanji_16.font')
         windev.device(m).fallback = True
         M.install_row_files(m, [('%s>%s>%s' % (DATA, d, n), w)
-                                 for d, n, w in data_files() + (network_files() if network else [])])
+                                 for d, n, w in data_files() + (network_files() if network else [])
+                                 + facts_files(facts)])
         m.reset()
         U = K.ClassRef('simpos##user')
         for _ in m.solve_send(U, 'register', [K.Str(FS.USER), K.Str(CHECKPOINT_PASSWORD),
@@ -712,13 +742,17 @@ SESSIONS = {
               ['pick', '-EXIT-'], ['pick', 'yes']] + EXIT,
     'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'],
                                         ['pick', 'circuit.exe']] + candidate(1),
-    'candidates': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'],
-                                           ['pick', 'circuit.exe']] +
-    [a for n in (5, 8, 3, 2, 4, 6, 7) for a in candidate(n)],
+    # the same with named_facts() in place of the `make` (OURS input)
+    'named': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
+                                      ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
+                                      ['pick', 'demo_trans'], ['pick', 'addstate'],
+                                      ['pick', 'named.wme'], ['pick', 'combination'],
+                                      ['select', 'I/O WINDOW'], ['answer', 'n']],
 }
 
 
-NEEDS_NETWORK = {'combine', 'candidates'}       # sessions that load network_files()
+NEEDS_NETWORK = {'combine', 'named'}         # sessions that load network_files()
+NEEDS_FACTS = {'named'}
 
 
 def live(pkl, snap, session='start', record=None):
@@ -728,7 +762,8 @@ def live(pkl, snap, session='start', record=None):
     snapshot(pkl, snap)
     with ThreadPoolExecutor(1) as ex:       # the compile runs in the binary meanwhile
         started = ex.submit(NativePim, snap)
-        psi = PsiSide(SESSIONS[session], network=session in NEEDS_NETWORK)
+        psi = PsiSide(SESSIONS[session], network=session in NEEDS_NETWORK,
+                      facts=session in NEEDS_FACTS)
         pim = started.result()
     tape = []
     try:
@@ -760,7 +795,8 @@ def replay(path, session=None, lenient=False):
     import mendels as M
     tape = load_tape(path)
     name = session or tape['session']
-    psi = PsiSide(SESSIONS[name], network=name in NEEDS_NETWORK)
+    psi = PsiSide(SESSIONS[name], network=name in NEEDS_NETWORK,
+                  facts=name in NEEDS_FACTS)
     left = list(tape['exchanges'])
     stop = psi.run(M.tape_exchange(psi.inner, left, lenient))
     return stop, psi, left

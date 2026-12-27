@@ -4279,11 +4279,14 @@ class Machine:
         # A vector of 7 to 16 elements (2026-11-24, met in pim:go/4
         # after the login): its elements from the descriptor's first,
         # every one into an argument register, as enqueue_goal's
-        # spread leaves a goal of more than 11 (OURS, that limit's)
+        # spread leaves a goal of more than 11 (OURS).  Up to 31, the
+        # registers a goal can fill, since 2026-12-27 (16 before): cbcdss's
+        # coordinator applies a predicate of 22 arguments (adamain.kl1
+        # adact/22, by inference.kl1 call_user_func1/2)
         def f(code, args):
             n = self.vsize(args)
             head = self.mem[code[1] - 2] if code[0] == COD else None
-            if head is None or head[0] != PREDH or n is None or n > 16 or n != head[1] >> 24:
+            if head is None or head[0] != PREDH or n is None or n > 31 or n != head[1] >> 24:
                 raise Unimplemented('built-in exception: apply(%r, %r)' % (code, args))
             base = self.vbase(args) if n else 0
             for i in range(n):
