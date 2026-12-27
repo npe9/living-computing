@@ -435,7 +435,13 @@ class Census(unittest.TestCase):
         # refused +3
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5813, 'step limit': 30,
+        # F6 seventeenth (2026-12-26): the kernel's new is kl0.py's default
+        # (blt 1e and set_slot/3 for every new/2), so rows that make objects
+        # take more instructions: 30 rows refused -> step limit within the
+        # census's 20,000 (19 'no slot', 7 'receiver a slot constant', 4
+        # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
+        # did with class_new (the same refusal)
+        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5783, 'step limit': 60,
                                      'exception': 33})
 
     def test_categories(self):
@@ -527,8 +533,10 @@ class Census(unittest.TestCase):
         # live fault (g) (test_totals' 2 new rows): run +2
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
-        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5566, 'standin': 53, 'machine': 8,
-                                      'simpos': 60, 'files': 132, 'opcode': 24})
+        # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
+        # limit, the kernel's new): artefact +4, files -4
+        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5570, 'standin': 53, 'machine': 8,
+                                      'simpos': 60, 'files': 128, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -555,7 +563,9 @@ class Census(unittest.TestCase):
         # stops (80 + 6) a pimmcsp subclass supplies
         # F6 sixth milestone: (2,177, 2,144), csp_command_processor
         # command/7's new 'no method' stop
-        self.assertEqual(S.supplied(self.m, self.rows), (2177, 2144))
+        # F6 seventeenth (2026-12-26): (2,158, 2,125), the 19 'no slot' rows
+        # that reach the step limit first under the kernel's new (test_totals)
+        self.assertEqual(S.supplied(self.m, self.rows), (2158, 2125))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by

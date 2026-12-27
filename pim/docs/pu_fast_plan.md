@@ -1898,6 +1898,13 @@ F6-26. **Then suspend/2 and the process switch on change_process** (and
     the held iniPROC (blt 97); crePROC (blt 98) is read to 4642. The
     kernel's new by default is not kept: FINDING 13 (ref/psi3/README.md
     "Sixteenth milestone").
+    **Status (seventeenth milestone, 2026-12-26):** FINDING 13 found (the
+    application harnesses' wrapper of kl0.new_instance never saw blt 1e's
+    objects; the machine ran the same) and the kernel's new is kl0.py's
+    default (decision F6-37, 8 PSI pins re-pinned). get_vector_2 runs on
+    the held words (39 of 39; lockstep 36/36). Python models 642: 625 are
+    the display device's primitives, with no held routine (ref/psi3/README.md
+    "Seventeenth milestone", owner question 1).
 
 F6-27. **F6-11's sign stays INFERENCE**; no time spent on it (owner,
     2026-12-22).

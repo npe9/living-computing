@@ -359,6 +359,24 @@ FORMS0[0x041] = ('uvar', None, ())
 # milestone).  Injections 'pvalp_form_off', and 'gvarp_y_offset' (rival:
 # the cell R10 + y + 1), which now moves PVALP too.
 FORMS0[0x0a2] = ('y_env', None, ())
+# Seventeenth milestone (2026-12-26): get_vector_2 A (pmi 32 GVCT2), write
+# mode only.  The counted run's S-stage rule (kl0_count.sstage, ops 30-36,
+# the get_vector_* family) carried to the sample path, as unify_variable_t
+# was: MDR1 := A's dereferenced word, MAR1 := MAR2 := its cell, MDR2 := R02
+# (the heap top), TDAR from its tag (column 7 - TDPF), entry | 4 when the
+# tag is not the immediate's (EMO2), the unify mode := write (MDF 1) when
+# the word is unbound.  A register holding {ref, a cell} (unify_variable_t's
+# new element, REGVAR_TAG) is followed one step to the cell's word
+# (VEC_REF_DEREF; the S stage follows references, thesis p.137, DOCUMENTED
+# for the S stage).  Read mode (a vector already there) is read, not run:
+# the projection gives a vector no KL0 word.  INFERENCE: the S-stage loads
+# (as kl0_count's); the held words decide what they write.
+# Injections: 'gvct2_form_off', 'gvct2_mdr2_stale' (no heap top in MDR2),
+# 'gvct2_row_entry' (rival: the entry, not entry | 4, for an unbound A).
+FORMS0[0x032] = ('vec_w', None, ())
+VEC_REF_DEREF = True
+VEC_MDR2_HEAP = True
+VEC_W_ROW = 4
 PVALP_DEREF = False
 UVAR_NEW_TAG = GUNDF
 UVAR_W_ROW = True
@@ -940,6 +958,24 @@ def setup0(pu, idx):
         # true at S; 0144's conditional end reads it)
         pu.cond, pu.cond_cycle = S_COND, 'S'
         return start | (4 if UVAR_W_ROW else 0)
+    if form == 'vec_w':
+        # get_vector_2 (seventeenth milestone, FORMS0[0x032] above), write mode
+        w = operand(pu, 'x')
+        if VEC_REF_DEREF and isinstance(w, tuple) and w[0] == KL0_REF and w[1] in pu.mem:
+            w = pu.mem[w[1]]
+        d1 = sderef(pu, w)
+        if d1[0] not in UNDF_TAGS_RUN or not S_BIND:
+            raise S.SStageUnknown('%s on tag %02x: only an unbound variable (write mode) is run'
+                                  % (st.mnemonic(idx), d1[0]))
+        gr = pu.r.get(0x02)
+        if VEC_MDR2_HEAP and (not isinstance(gr, tuple) or PU.is_stale(gr)):
+            raise S.SStageUnknown('%s: no heap top (R02)' % st.mnemonic(idx))
+        pu.wr[mekbn.MDR1] = d1
+        pu.wr[mekbn.MAR1] = pu.wr[mekbn.MAR2] = (0, d1[1])
+        pu.wr[mekbn.MDR2] = gr if VEC_MDR2_HEAP else PU.STALE
+        pu.wr[mekbn.XR] = PU.STALE
+        pu.tdar = ('S', pu.tgt[TGT_COLUMN(nc['TDPF'])][d1[0] & 63])
+        return start | (VEC_W_ROW if d1[0] != nc['EMO2'] else 0)
     if form == 'y_env':
         # put_value_p A, Y (thirteenth milestone, FORMS0[0x0a2] below):
         # MDR1 := Y's cell word, [R10 + Y_OFFSET + y], no dereference
