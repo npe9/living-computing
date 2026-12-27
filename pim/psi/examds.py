@@ -341,6 +341,12 @@ class PsiSide:
         (fo,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
         m.set_slot(K.ClassRef('simpos##basic_window'), 'hide_keeps_active', K.Atom('on'))
         m.set_slot(K.ClassRef('simpos##window_pane'), 'host_flood', K.Atom('on'))
+        m.set_slot(K.ClassRef('simpos##coordinator'), 'lift_once', K.Atom('on'))
+        import windev
+        # each shown window saves the dots under it in a slot of the display
+        # device; the packet switch's 28 pin windows need more than its 16
+        # (OURS: the software model's number, winfb.py Frame)
+        windev.device(m).frame.slots += [None] * (256 - len(windev.device(m).frame.slots))
         inner = FB.PsiSide.__new__(FB.PsiSide)
         inner.fe_in, inner.fe_out, inner.m, inner.prog = fi[0], fo[0], m, prog
         m.set_slot(prog, 'fe_in', fi[0])
@@ -369,7 +375,12 @@ class PsiSide:
                     self.actions.pop(0)
                     self.shot(what)
                     ev = ev(self.m) if callable(ev) else ev
-                    inner.user = [FB.event(e) for e in (FB.key_script(ev[1]) if ev[0] == 'keys' else [ev])]
+                    # a click with the mouse's way there first (a temporary menu
+                    # goes when the mouse leaves it, TM-125 p7)
+                    evs = (FB.key_script(ev[1]) if ev[0] == 'keys' else
+                           [['move'] + ev[2:]] + [['mouse'] + ev[1:]] * (2 if ev[0] == 'mouse2' else 1)
+                           if ev[0] in ('mouse', 'mouse2') else [ev])
+                    inner.user = [FB.event(e) for e in evs]
                     self.given.append((inner.exchanges + 1, what))
             return out
         stop = inner.run(wrapped)
@@ -396,7 +407,21 @@ def pick(cls, item):
     """the click on the item whose id is ITEM of the shown window of the class
     CLS: its row's centre, from as_menu.esp's layout (OURS: the program is
     asked nothing, the stand-in's geometry is read)"""
-    return lambda m: ['mouse', 'l'] + item_place(m, shown_window(m, cls), item)
+    def ev(m):
+        w = shown_window(m, cls)
+        return click(m, w, *item_place(m, w, item))
+    return ev
+
+
+def click(m, w, x, y):
+    """a left click in the window W: twice when its top window is not the
+    selected one, whose first click only selects it (TM-115 p111;
+    basic_window.esp)"""
+    import kl0 as K
+    while isinstance(K.deref(m.get_slot(w, 'superior')), K.Instance):
+        w = K.deref(m.get_slot(w, 'superior'))
+    here = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'selected')) is w
+    return ['mouse' if here else 'mouse2', 'l', x, y]
 
 
 def matches(k, item):
@@ -419,6 +444,30 @@ def pop(item):
             if isinstance(v, K.Vec) and matches(v.args[1], item):
                 return ['mouse', 'l', x + w // 2, top + i * (ch + 2) + ch // 2]
         raise LookupError('no item %r in the pop-up %r' % (item, m.get_slot(p, 'columns')))
+    return ev
+
+
+def part(name):
+    """the click on the node NAME of the circuit in the edit window: the
+    middle of its box, from the node's own grid place and size"""
+    def ev(m):
+        import kl0 as K
+        C = K.ClassRef('dilex2##node_index')
+        w = shown_window(m, 'edit_window')
+
+        def g(o, s):
+            return K.deref(m.get_slot(o, s))
+        for v in g(g(C, 'node_index'), 'vector').args:
+            e = g(K.deref(v), 'first')
+            while isinstance(e, K.Vec):
+                if matches(e.args[2], name):
+                    n = K.deref(e.args[1])
+                    gx, gy = g(w, 'grid_xsize'), g(w, 'grid_ysize')
+                    x, y = inside_origin(m, w)
+                    return click(m, w, x + g(n, 'x_point') * gx + g(n, 'node_width') * gx // 2 - g(w, 'current_x'),
+                            y + g(n, 'y_point') * gy + g(n, 'node_height') * gy // 2 - g(w, 'current_y'))
+                e = K.deref(e.args[0])
+        raise LookupError('no node %r' % (name,))
     return ev
 
 
@@ -486,13 +535,33 @@ def item_place(m, w, item):
 
 # The session (OURS input; no document scripts the clicks): the main menu
 # (main/demo_menu.esp), its items' ids edit, sim, diag, exit
-ACTIONS = [
-    (pick('demo_menu', 'diag'), at_menu('demo_menu'), 'main_menu'),
+MAIN = (pick('demo_menu', 'diag'), at_menu('demo_menu'), 'main_menu')
+# The full adder (cmp_data>full_adder.cmp): drawn, then its input values.
+# That pick fails in the program: load_mdl_data/3 (editor2/mdl_intf.esp) opens
+# mdl_data>full_adder.mdl, and the archive holds packet.mdl only (HELD
+# absence), so 通常診断 stays `no_select`
+FULL_ADDER = [
+    MAIN,
     (pick('diag_demo', 'taisho'), at_menu('diag_demo'), 'diag_menu'),
     (pop('*full_adder.cmp'), at_menu('select_file_window'), 'device_menu'),
-    (pick('diag_demo', 'trouble'), at_menu('diag_demo'), 'device_loaded'),
-    (pop('*full_adder.pat'), at_menu('select_file_window'), 'trouble_menu'),
+    (pick('diag_demo', 'trouble'), at_menu('diag_demo'), 'full_adder'),
+    (pop('*full_adder.pat'), at_menu('select_file_window'), 'input_menu'),
 ]
+# The packet switch, the one device with the learning's result (packet.mdl):
+# input values packet.p_11, the part llc(2,0) broken with llc_x1 (tr_data>
+# packet.tr), a part to which packet.mdl gives 58.3
+PACKET = [
+    MAIN,
+    (pick('diag_demo', 'taisho'), at_menu('diag_demo'), 'diag_menu'),
+    (pop('*packet.cmp'), at_menu('select_file_window'), 'device_menu'),
+    (pick('diag_demo', 'trouble'), at_menu('diag_demo'), 'packet_switch'),
+    (pop('*packet.p_11'), at_menu('select_file_window'), 'input_menu'),
+    (pick('diag_demo', 'dev_trouble'), at_menu('diag_demo'), 'inputs_loaded'),
+    (part('llc(2,0)'), at_menu('init_load'), 'part_wanted'),
+    (pop('llc_x1'), at_menu('init_load'), 'faults'),
+    (pick('diag_demo', 'nomal_diag'), at_menu('diag_demo'), 'fault_set'),
+]
+ACTIONS = PACKET
 
 
 def live(snap, actions=ACTIONS, record=None, budget=20_000_000_000):

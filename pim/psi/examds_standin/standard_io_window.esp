@@ -110,6 +110,13 @@ after:clear(W) :- W!placed_text := 0;
         :shrunk(#standard_io_window, S, W1, H1, Wd, Ht, A, E, T, W2, H2),
         :get_label_height(W, L),
         :restore_full_color_image(W, T, DX, DY + L, W2, H2);
+% :read_click_with_position(W, ^Click, ^X, ^Y) of a window that gives its
+% input to its superior (editwin.esp, with_superior_input_buffer): the next
+% click made in W, read from that buffer, as read/2 reads it (as_input.esp);
+% as_mouse_input.esp's reads W's own.  USAGE init_load.esp:94.
+% INTERPOLATED, LABEL: INFERENCE (USAGE examds; the body OURS)
+:read_click_with_position(W, Click, X, Y) :- W!input_to == superior, S = W!superior, S \== 0, !,
+        :input_buffer(W, B), click_in(B, W, Click, X, Y);
 % INTERPOLATED, LABEL: OURS (no sound, as the shared stand-in's)
 :beep(_);
 
@@ -119,6 +126,10 @@ cell(0, Cw, Ch) :- !, :default_font(#bitmap_display, _, Cw, Ch);
 cell(F, Cw, Ch) :- Cw = F!width, Ch = F!height;
 font_id(0, 0) :- !;
 font_id(F, Id) :- Id = F!id;
+
+click_in(B, W, Click, X, Y) :- :get(B, {S, _, C, X0, Y0}), a_click(B, W, S, C, X0, Y0, Click, X, Y);
+a_click(_, W, W, C, X0, Y0, Click, X, Y) :- integer(X0), !, Click = C, X = X0, Y = Y0;
+a_click(B, W, _, _, _, _, Click, X, Y) :- click_in(B, W, Click, X, Y);
 
 known(solid) :- !;
 known(dotted) :- !;

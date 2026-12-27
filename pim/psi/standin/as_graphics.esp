@@ -561,12 +561,16 @@ low(_, B, B);
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :-
         leaves(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Op), !,
         extent(X1, X2, Lx), extent(Y1, Y2, Ly), high(Lx, Ly, N),
-        dashes(P, 0, N, 1, Wd, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+        :uncover(#coordinator, P, Lifted),
+        dashes(P, 0, N, 1, Wd, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op),
+        :unpeel(#coordinator, Lifted);
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
         :draw_line_in(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Wd, Op);
 shape(P, DX, DY, [dashes, X1, Y1, X2, Y2, Wd, Op]) :- !,
         extent(X1, X2, Lx), extent(Y1, Y2, Ly), high(Lx, Ly, N),
-        dashes(P, 0, N, Wd + Wd, Wd, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+        :uncover(#coordinator, P, Lifted),
+        dashes(P, 0, N, Wd + Wd, Wd, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op),
+        :unpeel(#coordinator, Lifted);
 shape(P, DX, DY, [frame, X, Y, Wd, Ht, L, Op]) :- !,
         :frame_in(P, X + DX, Y + DY, Wd, Ht, L, Op);
 shape(P, DX, DY, [fill, X, Y, Wd, Ht, Op]) :- !,

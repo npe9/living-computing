@@ -343,6 +343,13 @@ def tokenize(text):
                 # infix `*` and dropped phase(Class,execute)
                 if any(p in OPS and OPS[p][0] is None for p in parts[1:]):
                     parts = [s]
+                # nor when the run ends the argument: its last part would
+                # be a prefix operator with no operand.  examds (IFS No.67,
+                # 2026-12-27) load_data.esp:207-209 `:add_operator(Op,(-:),
+                # xfx,1100)`, `(-::)`, `(-:::)`: the atoms -:, -::, -:::,
+                # read before as the arithmetic `- (:)`
+                if len(parts) > 1 and text[j:j + 1] in tuple(')],|}'):
+                    parts = [s]
             first = True
             for p in parts:
                 toks.append(('atom', p, line, ws if first else False))
