@@ -140,6 +140,51 @@ ROWS['helic2_drs'] = dict(
     note='DRS, the reasoning system of HELIC-II, the archive\'s KLIC text ported (ref/native/helic2_port.py). '
          'INSTALL\'s `{r11,nil}` shows as `r11(nil)`: PIMOS writes a vector with an atom first as a term')
 
+CUI = 'exper-apps/klic/helic2/cui/cui.tgz'
+
+
+def _debate():
+    """the debate the operation manual prints (man/operation 7): (what the
+    user types, the lines the program prints).  A typed line follows a
+    prompt and is underlined with `+`; a `%` line is the manual's comment.
+    Left out of the second list: the three kinds of line that show a
+    vector in braces (RuleInfo, AidInfo, the viewpoints), which PIMOS
+    writes as a term, `r11(nil)`"""
+    lines = _arch(CUI, 'cui/man/operation').decode('latin-1').split('\n')
+    a = next(i for i, x in enumerate(lines) if x.startswith('HELIC-II>compile p type'))
+    b = next(i for i, x in enumerate(lines) if x.startswith('HELIC-II>quit'))
+    typed, shown = [], []
+    for i in range(a, b + 1):
+        x = lines[i].rstrip()
+        m = re.match(r'(HELIC-II>|[PD]>|Please input number > )(.*)', x)
+        if m:
+            typed.append(' '.join(m.group(2).split()) if 'set goal' not in x else m.group(2))
+        elif x and re.sub(r'%.*', '', x).strip() not in ('', 'ok') and not re.match(r'[ \t]*\+', x):
+            if not re.match(r'(RuleInfo|AidInfo|0 : \{)', x) and x not in shown:
+                shown.append(x)
+    return typed, shown
+
+
+_SAID, _SHOWN = _debate()
+ROWS['helic2_cui'] = dict(
+    ROWS['helic2_drs'], archive=CUI, doc='man/operation 7',
+    unix=dict(ROWS['helic2_drs']['unix'], dir='cui/src/TRANS/', command='ctransrg'),
+    typed=[WORK, 'listener', 'compile([{KL1}]).', 'main: main.'] + _SAID,
+    printed=[(ln.replace("'show claim'", 'show claim'), 'operation 7' + (' "%s"' % ln if "'show" in ln else '')) for ln in _SHOWN],
+    timeout=2400,
+    note='CUI, the debate system of HELIC-II, ported the same way: the debate its operation manual prints, '
+         'both sides played by the user. It runs to its end; what differs is the prosecutor\'s viewpoint, psp in '
+         'the held cntrct.pom, importance_of_civil_code in the manual, whose file is not held. (PIMOS writes '
+         '`show claim` without KLIC\'s quotes; compared so)')
+ROWS['helic2_cui_manual'] = dict(
+    ROWS['helic2_cui'], alt_of='helic2_cui', fidelity='PORT, MENDED',
+    mend=[('cui/data/cntrct.pom',
+           b'psp := {{r8,r7}<r6,r3<r2,r4<r5,r9<r10,act7a<act7b,act8a<act8b,act9a<act9b}.',
+           b'importance_of_civil_code := {r3<r2}.'),
+          ('cui/data/cntrct.pom', b'prosecutor0:={ psp }.', b'prosecutor0:={ importance_of_civil_code }.')],
+    note='the same with the viewpoint the manual names. INFERENCE: it orders r3 below r2 and nothing else, as '
+         'justifying by it turns issue 11 (r2 against r3) to `>` and leaves issue 5 (r6) a `!`')
+
 # ---- the FGCS'92 PIM/m benchmarks -------------------------------------
 F92 = 'ref/native/fgcs92/'
 PENT = dict(no='FGCS92', archive=None, fidelity='RECONSTRUCTED', doc='TR-531 3.2.1; FGCS\'92 pp. 432-433',

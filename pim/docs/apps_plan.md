@@ -446,8 +446,11 @@ From the counting rule: names PIMOS, no sweep row.
 - **95 RNASA**: the archive is PIM/p's PIMOS program; its KL1 compiles for
   PIM/m, its object file does not load.
 - **100 new HELIC-II**: only the KLIC text is held. Its reasoning system
-  DRS is ported to PIMOS (OURS, `ref/native/helic2_port.py`). Open: the
-  debate system (`cui/`) and the window system (`gui/`), not tried.
+  DRS and its debate system (`cui/`) are ported to PIMOS (OURS,
+  `ref/native/helic2_port.py`). Not ported: the window system (`gui/`),
+  whose screens are a Motif program in C (`gui/src/gui`, 4,314 lines,
+  `Xm/`) joined by a socket to KL1 in the same package; no PIMOS window
+  text of it is held.
 
 ## 6. Named in the documents, not held
 

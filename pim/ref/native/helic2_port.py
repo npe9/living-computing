@@ -1,5 +1,5 @@
-"""New HELIC-II's DRS (IFS 100, exper-apps/klic/helic2/drs/drs.tgz) made
-to compile under PIMOS: OURS, a port.  The archive holds the KLIC version
+"""New HELIC-II's DRS (IFS 100, exper-apps/klic/helic2/drs/drs.tgz; cui.tgz,
+the debate system, the same way) made to compile under PIMOS: OURS, a port.  The archive holds the KLIC version
 alone; its KL1 is PIMOS code (`:- with_macro pimos.` in 95 of its 106
 modules, the PIMOS forms of the file requests left as comments,
 TYPE/ty_osif.kl1), and what KLIC has of its own is met here:
@@ -23,7 +23,10 @@ number of times it says."""
 import os
 import re
 
-TOP = 'drs/src/'
+# the packages of the archive this has been tried on; a member of the one is
+# named otherwise in the other (cui's HLIB)
+TOPS = ('drs/src/', 'cui/src/')
+ALSO = {'getlUtil.kl1': 'h_getl.kl1', 'stio.kl1': 'h_stio.kl1'}
 
 EDITS = [
     # (member, text, times, in its place)
@@ -67,16 +70,23 @@ comp_name(X,Y,Z):- string(X,_,_), string(Y,_,_) | Z=greater.'''),
     ('RBR/trcPr.kl1', b'builtin:print("TracerPrinterror"),', 1, b''),
     ('RBR/calcDan.kl1', b'get_dansuu/7', 1, b'get_dansuu/6'),   # KLIC does not look
 ]
+# cui's own: slips its KLIC build passed over
+CUI_EDITS = [
+    # a missing comma: "..goal" "    show.." (KLIC joins the two strings)
+    ('c_help.kl1', b'    show                goal"\n', 1, b'    show                goal",\n'),
+    ('u_shell5.kl1', b'    get_help/1,\n    get_help/2.', 1, b'    get_help/2,\n    get_help/3.'),
+]
 SHIM = ('klicio.kl1', 'klicmods.kl1', 'klicbag.kl1', 'klicstack.kl1', 'klicos.kl1', 'stio.kl1')
 
 
 def modules(archive):
-    return {n: b for n, b in archive.items() if n.startswith(TOP) and n.endswith('.kl1')}
+    return {n: b for n, b in archive.items() if n.startswith(TOPS) and n.endswith('.kl1')}
 
 
 def strip(t):
-    t = re.sub(rb'%[^\n]*', b'', t)
-    return re.sub(rb'"[^"]*"', b'""', t)
+    """the text without comments, its strings emptied: read left to right,
+    as a string may hold a `%` and a comment a `"`"""
+    return re.sub(rb'#"."|"[^"\n]*"|%[^\n]*', lambda m: b'' if m.group(0)[:1] == b'%' else b'""', t)
 
 
 def arity(t, i):
@@ -246,10 +256,16 @@ def apart(t, name):
 
 def files(archive):
     src = modules(archive)
-    for m, old, n, new in EDITS:
-        got = src[TOP + m].count(old)
-        assert got == n, (m, old, got)
-        src[TOP + m] = src[TOP + m].replace(old, new)
+    base = {n.split('/')[-1]: n for n in src}
+    assert len(base) == len(src), 'two members of one name'
+
+    def member(name):
+        return base[name] if name in base else base[ALSO[name]]
+    for m, old, n, new in EDITS + (CUI_EDITS if 'c_help.kl1' in base else []):
+        at = member(m.split('/')[-1])
+        got = src[at].count(old)
+        assert got == n, (at, old, got)
+        src[at] = src[at].replace(old, new)
     used = calls([strip(t) for t in src.values()])
     out = {}
     for n, t in src.items():
@@ -267,5 +283,5 @@ def files(archive):
         out[n.split('/')[-1]] = t
     for n in SHIM:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'helic2', n), 'rb') as f:
-            out[n] = f.read()
+            out[member(n).split('/')[-1] if n in ALSO else n] = f.read()
     return out
