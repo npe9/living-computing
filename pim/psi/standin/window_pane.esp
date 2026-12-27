@@ -841,7 +841,18 @@ attribute underlines := [], udrawn := [];
         segments(Pane, Qs, Wd, Op),
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
-:lines_in(Pane, _, _, _, _) :- :graphics_refused(Pane, line);
+% cbcdss (IFS No.69, 2026-12-27): a graph with a slanted segment that leaves
+% the inside is drawn cut to it (window.esp:144-154, the "3-D shadow" of the
+% analyzer's zone: 4 dots wide, from (0,0) and to the bottom edge).  That a
+% window's drawing is cut at its inside is what every other shape here does;
+% the slanted segment dot column by dot column, clipped_line/8 (OURS).
+:lines_in(Pane, Ps, Close, Wd, Op) :-
+        closed(Ps, Close, Qs),
+        :uncover(#coordinator, Pane, Lifted),
+        cursor_off(Pane),
+        clipped_segments(Pane, Qs, Wd, Op),
+        cursor_on(Pane),
+        :unpeel(#coordinator, Lifted);
 
 % :copy_in(Pane, Src, SX, SY, DX, DY, Width, Height, Op) -- window M8's
 % rest (2026-11-26), INTERPOLATED (selector and body OURS) from window.md
@@ -1826,6 +1837,39 @@ segments(Pane, [P1, P2 | R], Wd, Op) :- !,
         line_in(Pane, X1, Y1, X2, Y2, Wd, Op),
         segments(Pane, [P2 | R], Wd, Op);
 segments(_, _, _, _);
+
+% segments/4 for segments that may leave the inside: one that does not is
+% line_in/7's; a slanted one that does goes step by step along its longer
+% side, the width the way line_in/7 widens it (up, or right), each step a
+% fill cut to the inside
+clipped_segments(Pane, [P1, P2 | R], Wd, Op) :- !,
+        point(P1, X1, Y1), point(P2, X2, Y2),
+        clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op),
+        clipped_segments(Pane, [P2 | R], Wd, Op);
+clipped_segments(_, _, _, _);
+
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :- drawable(Pane, X1, Y1, X2, Y2, Wd), !,
+        line_in(Pane, X1, Y1, X2, Y2, Wd, Op);
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :- x_major(X1, Y1, X2, Y2), X1 > X2, !,
+        clipped_segment(Pane, X2, Y2, X1, Y1, Wd, Op);
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :- x_major(X1, Y1, X2, Y2), !,
+        clipped_steps(Pane, x, X1, Y1, 0, X2 - X1, Y2 - Y1, Wd, Op);
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :- Y1 > Y2, !,
+        clipped_segment(Pane, X2, Y2, X1, Y1, Wd, Op);
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :-
+        clipped_steps(Pane, y, X1, Y1, 0, Y2 - Y1, X2 - X1, Wd, Op);
+
+clipped_steps(_, _, _, _, I, N, _, _, _) :- I > N, !;
+clipped_steps(Pane, x, X, Y, I, N, D, Wd, Op) :- !,
+        slope(I, N, D, K), fill_cut(Pane, X + I, Y + K - Wd + 1, 1, Wd, Op),
+        clipped_steps(Pane, x, X, Y, I + 1, N, D, Wd, Op);
+clipped_steps(Pane, y, X, Y, I, N, D, Wd, Op) :-
+        slope(I, N, D, K), fill_cut(Pane, X + K, Y + I, Wd, 1, Op),
+        clipped_steps(Pane, y, X, Y, I + 1, N, D, Wd, Op);
+
+% I * D / N to the nearest dot
+slope(I, N, D, K) :- D < 0, !, slope(I, N, 0 - D, K0), value(0 - K0, K);
+slope(I, N, D, K) :- value((2 * I * D + N) / (2 * N), K);
 
 % a point: (X, Y), the term ','(X, Y), is the vector {',', X, Y} (TM-388
 % p.26: a compound term is a vector); {X, Y} too (OURS)

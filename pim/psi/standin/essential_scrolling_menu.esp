@@ -31,4 +31,11 @@ instance
 % LABEL: INFERENCE (USAGE; the body OURS)
 :read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 
+% :clear(M) -- cbcdss (IFS No.69, 2026-12-27): analyzer.esp's main window
+% clears its SPECIFICATIONS menu (a standard_scrolling_menu) before it sets
+% the items again.  As essential_scrolling_menu_with_superior_input_buffer
+% clear/1 (icotext): drawn again; the items are clear_items/1's.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:clear(M) :- :redraw(M);
+
 end.

@@ -148,6 +148,12 @@ attribute alive := yes;
 % OURS): set_title, the label's title from the next show.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the body OURS)
 :set_title(M, Title) :- M!title := Title;
+% :get_title(M, ^Title) -- cbcdss (IFS No.69, 2026-12-27): str_io_dev.esp
+% read_filename_and_change_menu/3 keeps the menu's title and items and puts
+% them back.  INTERPOLATED (selector HELD, pimos_window_editor get_title/4
+% sends it to a window; body OURS).
+% LABEL: INFERENCE (what set_title/2 set)
+:get_title(M, Title) :- Title = M!title;
 
 % INTERPOLATED (selector USAGE, window.md §2.14; body OURS): set_font,
 % the font kept, the items drawn with it (see the head).

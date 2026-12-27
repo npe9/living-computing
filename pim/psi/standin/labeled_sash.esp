@@ -57,6 +57,17 @@ attribute label_flag := on, border_flag := on, margin_flag := on, title := 0;
 % LABEL: INFERENCE (a font object, USAGE)
 :set_label_font(W, F) :- W!label_font := F, :redraw(W);
 
+% :set_label_position(W, top | bottom) -- cbcdss (IFS No.69, 2026-12-27:
+% window.esp:172 `:set_label_position(Win,bottom)`).  INTERPOLATED (selector
+% and arguments PRINTED-INTERFACE TM-125 p15; body OURS): where the label
+% strip is drawn.  An inferior's only: a top window's frame
+% (window_pane.esp create_frame/8) keeps it at the top (OURS; no held caller
+% asks it of one).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+:set_label_position(W, P) :- W!superior \== 0, !, W!label_position := P, :redraw(W);
+:set_label_position(W, top) :- !;
+:set_label_position(W, _) :- :not_stood_in(W, label_position_of_a_top_window);
+
 % INTERPOLATED (selector USAGE MENDELS graph_mode.esp:57, the setter
 % set_border_width/2 PRINTED-INTERFACE TM-125 p15 (default 2 dots); body
 % OURS): the border's width in dots, 0 when it is off.

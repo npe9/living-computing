@@ -167,6 +167,8 @@ attribute name := 0;
 % whether the window has inferiors (as_superior.esp: yes)
 attribute label_flag := off, border_flag := off, margin_flag := off,
           has_inferiors := no;
+% cbcdss (IFS No.69, 2026-12-27): where the label is (set_label_position/2)
+attribute label_position := top;
 % whether the window has text (as_output.esp: yes)
 attribute output := no;
 % the mouse marker's number (MENDELS's census-30 gaps, 2026-12-01; see
@@ -216,8 +218,18 @@ attribute drawings := [];
 % again/1 cleared the pane and drew only its own text cells, so the
 % editor's text was gone (psi/readme/papyrus.md, the blank main pane).
 :show(W) :- W!killed == 0, W!active == 1, S = W!superior, S \== 0,
-        :inferior_on_top(S, W), !, raised(W);
-:show(W) :- W!killed == 0, W!active := 1, raised(W), shown(W);
+        :inferior_on_top(S, W), !, superior_up(W), raised(W);
+:show(W) :- W!killed == 0, W!active := 1, superior_up(W), raised(W), shown(W);
+
+% :never_activated(W) -- cbcdss (2026-12-27), OURS selector: neither shown
+% nor taken off yet (superior_up/1 below).
+% INTERPOLATED (selector and body OURS): see above.
+:never_activated(W) :- W!killed == 0, W!active == 0, W!was_up == no;
+attribute was_up := no;
+% :superior_up(W) -- cbcdss (2026-12-27), OURS selector: the never activated
+% ones of W's superiors shown (superior_up/1 below).
+% INTERPOLATED (selector and body OURS): see above.
+:superior_up(W) :- superior_up(W);
 
 % KNOV (IFS No.21, 2026-12-09): expose, "bring to front" (window.md §2.1,
 % INFERENCE from the name; USAGE icotext kei_command_menu.esp:72, knov
@@ -230,7 +242,7 @@ attribute drawings := [];
 % OURS): deactivate, off the screen schedule, kept (activate draws it
 % again).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the body OURS)
-:deactivate(W) :- taken_off(W);
+:deactivate(W) :- W!was_up := yes, taken_off(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): hide, as deactivate (no window list below a superior: OURS).
@@ -786,7 +798,12 @@ left(W) :- :remove_inferior(W!superior, W);
 insets(W, L, T, R, B) :-
         flag(W!border_flag, W!border_width, Bo), flag(W!margin_flag, 1, M),
         label_height(W, Lh),
-        L = Bo + M, R = Bo + M, T = Bo + Lh + M, B = Bo + M;
+        L = Bo + M, R = Bo + M, label_side(W!label_position, Lh, Lt, Lb),
+        T = Bo + Lt + M, B = Bo + Lb + M;
+
+% set_label_position/2: the label strip above the inside, or under it
+label_side(bottom, Lh, 0, Lh) :- !;
+label_side(_, Lh, Lh, 0);
 
 flag(on, D, D) :- !;
 flag(_, _, 0);
@@ -841,10 +858,21 @@ shown(W) :- W!superior == 0, !,
                       [W!border_flag, W!label_flag, W!margin_flag, W!title], P),
         W!pane := P,
         :add_window(#coordinator, W, N),
-        W!number := N,
+        W!number := N, W!was_up := yes,
         contents(W),
         :select_window(#coordinator, W);
 shown(W) :- :inferior_shown(W!superior, W), again(W);
+
+% cbcdss (IFS No.69, 2026-12-27): "show the window on the screen" (TM-125
+% p16) of an inferior whose superior was never activated activates the
+% superior too.  INFERENCE from cbcdss: start_windows/2 (analyzer.esp:209-
+% 228) activates the inferiors of top_win only, its own activate(Real_top)
+% commented out, and then `:show(SubCW), %% for when it is hidden`
+% (TRANSLATION), and car.doc 3.2 has the zone on the screen.  activate/1 is
+% left as it was (it schedules on the superior).
+superior_up(W) :- W!superior == 0, !;
+superior_up(W) :- S = W!superior, :never_activated(S), !, :show(S);
+superior_up(W) :- :superior_up(W!superior);
 
 % a temporary window with no position at the mouse (TM-125 p6-7); the
 % frame pane keeps it on the screen
@@ -887,10 +915,16 @@ border(_, _, _, _, _);
 label(W, X, Y, X1, Y1) :- W!label_flag == on, !,
         flag(W!border_flag, 2, Bo),
         font_cell(W!label_font, Id, Cw, Ch),
-        cut_fill(X + Bo, Y + Bo + Ch + 2, W!w - Bo - Bo, 1, X1, Y1, set),
+        label_rows(W!label_position, Y, W!h, Bo, Ch, Yt, Yl),
+        cut_fill(X + Bo, Yl, W!w - Bo - Bo, 1, X1, Y1, set),
         low(X + W!w - Bo, X1, R),
-        title_codes(W!title, Id, Cw, Ch, X + Bo + 1, Y + Bo + 1, R, Y1);
+        title_codes(W!title, Id, Cw, Ch, X + Bo + 1, Yt, R, Y1);
 label(_, _, _, _, _);
+
+% the title's top row and the rule's row, the label at the top or the bottom
+label_rows(bottom, Y, H, Bo, Ch, Yt, Yl) :- !,
+        Yt = Y + H - Bo - Ch - 1, Yl = Y + H - Bo - Ch - 4;
+label_rows(_, Y, _, Bo, Ch, Y + Bo + 1, Y + Bo + Ch + 2);
 
 % (X1, Y1) cut to the shown part of W's superior's inside (clip_inside/5)
 cut(W, X1, Y1, X1, Y1) :- W!superior == 0, !;

@@ -387,13 +387,15 @@ class PsiSide:
                     act[1], [i['label'] for i in menu_items(self.m)][:60])
                 return []
             it = found[0]
-            ev = [['mouse', 'l', it['x'], it['y']]] * (1 if it['selected'] else 2)
+            ev = [['move', it['x'], it['y']]] + [['mouse', 'l', it['x'], it['y']]] * (
+                1 if it['selected'] else 2)
         elif kind == 'keys':
             ev = FB.key_script(act[1])
         elif kind == 'leave':
             # the mouse taken off a temporary window ("マウスをはずすまで",
-            # message_w.esp wait/1): to the screen's lower right corner
-            ev = [['move', 1270, 940]]
+            # message_w.esp wait/1): to the first screen corner clear of it
+            ev = [['move'] + list(next(c for c in ((1270, 940), (4, 940), (4, 4), (1270, 4))
+                                       if not on_temporary(self.m, *c)))]
         else:
             ev = [act]
         self.actions.pop(0)
@@ -418,6 +420,18 @@ class PsiSide:
         return self.inner.where()
 
 
+def on_temporary(m, x, y):
+    """the dot (X, Y) is on a temporary window the coordinator watches"""
+    import kl0 as K
+    for w in items_of(m.get_slot(K.ClassRef('simpos##coordinator'), 'temporaries')):
+        p = K.deref(m.get_slot(w, 'pane'))
+        if isinstance(p, K.Instance):
+            a, b, c, d = (K.deref(m.get_slot(p, n)) for n in ('x', 'y', 'w', 'h'))
+            if a <= x < a + c and b <= y < b + d:
+                return True
+    return False
+
+
 def items_of(t):
     """a kl0 list (frozen or not) as a Python list"""
     import kl0 as K
@@ -433,7 +447,8 @@ def label_text(s):
     signs as ASCII (unicodedata NFKC; the PSI has one code for both)"""
     import kanji_font
     import unicodedata
-    return ''.join(unicodedata.normalize('NFKC', kanji_font.char(c) or '?') for c in s.codes())
+    return ''.join(unicodedata.normalize('NFKC', kanji_font.char(c) or '?')
+                   for c in s.codes()).strip()
 
 
 def menu_items(m):
@@ -474,6 +489,8 @@ def menu_items(m):
         if slot(w, 'label_flag') == K.Atom('on'):
             f = slot(w, 'label_font')
             lh = (slot(f, 'height') if isinstance(f, K.Instance) else 14) + 4
+            if slot(w, 'label_position') == K.Atom('bottom'):
+                lh = 0
         return b + g, b + lh + g
 
     def walk(w, ox, oy, top):
@@ -484,6 +501,11 @@ def menu_items(m):
             return
         l, t = insets(w)
         ix, iy = ox + l, oy + t
+        if w is top:            # drawn where its pane is (clamped to the screen)
+            pane = slot(w, 'pane')
+            if not isinstance(pane, K.Instance):
+                return
+            ix, iy = slot(pane, 'left'), slot(pane, 'top')
         if menu == K.Atom('yes'):
             cw, ch = cell(w)
             iw, ih = slot(w, 'w') - 2 * l, slot(w, 'h') - t - l
@@ -524,12 +546,25 @@ def menu_items(m):
 # initialize first; "using data already saved, a design may be started from
 # the middle": the archive's own saved problem Aircon6.anal is retrieve's
 # input and REF10.case the case base.  The picks are the menus' own labels
+INITIALIZE = [['pick', 'initialize'], ['pick', 'REF10'], ['leave']]
+# car.doc 3.3.3 (retrieve reads the problem file under data>output); a RETURN
+# answers the I/O window (retriever.kl1:59 getl), the mouse taken off each
+# `success` window
+RETRIEVE = [['pick', 'retrieve'], ['pick', 'Aircon6'], ['pick', 'case_mapping'], ['keys', ''],
+            ['leave'], ['pick', 'exit'], ['leave']]
+EXIT = [['pick', 'EXIT'], ['pick', 'yes']]
 SESSIONS = {
     # start, then EXIT (ioDevice.esp exit_check/1 asks `exit?`)
-    'start': [['pick', 'EXIT'], ['pick', 'yes']],
+    'start': EXIT,
     # car.doc 3.1
-    'initialize': [['pick', 'initialize'], ['pick', 'REF10'], ['leave'],
-                   ['pick', 'EXIT'], ['pick', 'yes']],
+    'initialize': INITIALIZE + EXIT,
+    # car.doc 3.2: the analyzer entered
+    'analyze': INITIALIZE + [['pick', 'analyze']],
+    # car.doc 3.3
+    'retrieve': INITIALIZE + RETRIEVE + EXIT,
+    # car.doc 3.4: the coordinator's set_up is left at its start values; the
+    # solution candidate selected and confirmed, then combination
+    'combine': INITIALIZE + RETRIEVE + [['pick', 'combine']],
 }
 
 

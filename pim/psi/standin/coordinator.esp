@@ -233,6 +233,16 @@ attribute whiteboard := 0, instance := 0;
 % LABEL: OURS
 :mouse_position(Class, X, Y) :- X = Class!mouse_x, Y = Class!mouse_y;
 
+% :watch_mouse(#coordinator, W) -- cbcdss (IFS No.69, 2026-12-27), selector
+% and body OURS: a temporary window W is shown (temporary_window.esp); W is
+% told (mouse_left/1) at the first move of the mouse to a dot outside it
+% (TM-125 p6-7, PROSE: it disappears when the cursor goes out of it).
+% INTERPOLATED (selector and body OURS): see above.
+:watch_mouse(Class, W) :- melt(Class!temporaries, Ts), watched(Ts, W), !;
+:watch_mouse(Class, W) :- melt(Class!temporaries, Ts),
+        freeze([W | Ts], TemporariesF), Class!temporaries := TemporariesF;
+attribute temporaries := [];
+
 % :event(#coordinator, Event) -- INTERPOLATED (OURS selector): one event,
 % as the coordinator process takes it from its stream.
 :event(Class, Event) :- Class!shut == yes, !;
@@ -832,7 +842,24 @@ moved(Class, _, [reshape_corner, _, X1, Y1], X2, Y2) :- !,
         unoutline(Class),
         span(X1, X2, X, W), span(Y1, Y2, Y, H),
         outline(Class, X, Y, W, H);
+moved(Class, _, _, X, Y) :- melt(Class!temporaries, Ts), Ts \== [], !,
+        left_windows(Ts, X, Y, Rest),
+        to_slot(Rest, TemporariesF), Class!temporaries := TemporariesF;
 moved(_, _, _, _, _);
+
+% cbcdss (IFS No.69, 2026-12-27): of the temporary windows watched, those
+% the mouse is still in; one it has left is told so (temporary_window.esp
+% mouse_left/1), one no longer shown is forgotten
+left_windows([], _, _, []) :- !;
+left_windows([W | Ws], X, Y, Rest) :- W!pane == 0, !, left_windows(Ws, X, Y, Rest);
+left_windows([W | Ws], X, Y, [W | Rest]) :-
+        :outer_rectangle(W, X0, Y0, Wd, Ht),
+        X >= X0, Y >= Y0, X < X0 + Wd, Y < Y0 + Ht, !,
+        left_windows(Ws, X, Y, Rest);
+left_windows([W | Ws], X, Y, Rest) :- :mouse_left(W), left_windows(Ws, X, Y, Rest);
+
+watched([V | _], W) :- V == W, !;
+watched([_ | Vs], W) :- watched(Vs, W);
 
 cancel(Class) :- unoutline(Class), melt(Class!dialogue, Dialogue), aborted(Dialogue),
         Class!dialogue := [];
