@@ -1,0 +1,24 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`:
+% SIMPOS's `list` as GRAPE's Extended ISM needs it (the class name OURS;
+% why, and the labels: chained_pool.esp).  create/3 with a list's elements:
+% uniq_list.eism:14, froms.eism:367 (USAGE).
+% LABEL: INFERENCE (USAGE; the body OURS)
+
+class chained_list has
+nature chained_pool;
+
+:create(Class, P) :- :new(Class, P);
+% froms.eism's own create/3 takes an atom third: no list, so this one,
+% inherited, fails on it
+:create(Class, P, L) :- list_of(L), :new(Class, P), :add_contents(P, L);
+
+instance
+
+:add(P, X) :- :add_last(P, X);
+
+local
+list_of(L) :- unbound(L), !, fail;
+list_of([]) :- !;
+list_of(L) :- list(L);
+
+end.

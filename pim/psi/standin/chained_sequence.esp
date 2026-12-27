@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`:
+% SIMPOS's `sorted_sequence` as GRAPE's uniq_list needs it (the class name
+% OURS; why, and the labels: chained_pool.esp).  The objects ascending by
+% the collating sequence of `<` (uniq_list.eism:139-158 set_minus1/3 and
+% :175-190 included1/2 walk two of them so, comparing with > and <): here
+% attribute names, atoms, and the lists of names a merged cycle leaves.
+% LABEL: INFERENCE (USAGE uniq_list.eism; the body OURS)
+
+class chained_sequence has
+nature chained_pool;
+
+:create(Class, P) :- :new(Class, P);
+
+instance
+
+:add(P, X) :- place(P!first, 0, X, N), :add_before(P, X, N);
+
+local
+place('$$void', N, _, N) :- !;
+place(C, N, X, N) :- second(C, Y), X < Y, !;
+place(C, K, X, N) :- first(C, Next), place(Next, K + 1, X, N);
+
+end.

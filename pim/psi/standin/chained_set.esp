@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`:
+% SIMPOS's `set` as GRAPE's Extended ISM needs it (the class name OURS;
+% why, and the labels: chained_pool.esp): each object once, in the order
+% added (as set.esp; the order OURS).
+% LABEL: INFERENCE (USAGE trans.eism, cyclic.eism; the body OURS)
+
+class chained_set has
+nature chained_pool;
+
+:create(Class, P) :- :new(Class, P);
+:create(Class, P, L) :- list_of(L), :new(Class, P), :add_contents(P, L);
+
+instance
+
+:add(P, X) :- :in(P, X), !;
+:add(P, X) :- :add_last(P, X);
+
+local
+list_of(L) :- unbound(L), !, fail;
+list_of([]) :- !;
+list_of(L) :- list(L);
+
+end.

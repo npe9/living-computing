@@ -153,8 +153,11 @@ def sources():
 #   get_same_att_index_contents/2 (:127), get_att_index_contents/2 (:130)
 #     [{Attribute, Id}], put_contents_with_key/2's form (get_zoku.att:28,
 #     struct.eism:27)
-#   get_fork_node_id/2 (:133)  the forks' ids, the last first (the order
-#     the other phases take them in; INFERENCE)
+#   get_fork_node_id/2 (:133)  the ids of the forks that have a sub tree, the
+#     last first (the order the other phases take them in; INFERENCE).  A
+#     fork no attribute was given for has none (struct.eism:73 loop/4 passes
+#     over it, so extended_ism/1 is not sent), and :136-139 and :240-244
+#     need one
 #   init_priority/1 (:236)  an empty id_priority_list (:524)
 #   write_priority/2 (:493)  the priorities composed from the root (1.0)
 #     down, as subtree.tree set_ave_compose_priority/2 does in a subtree,
@@ -202,7 +205,8 @@ attribute
         atts(Ids,Obj,Contents),!;
 
     :get_fork_node_id(Obj,Ids) :-
-        fork_ids(Obj,Ids),!;
+        fork_ids(Obj,Ids1),
+        with_sub_tree(Ids1,Obj,Ids),!;
 
     :init_priority(Obj) :-
         :create(#monogyny_list_index,Index),
@@ -323,6 +327,13 @@ local
     forks([],Ids,Ids) :- !;
     forks([(_,[])|List],Ids0,Ids) :- !, forks(List,Ids0,Ids);
     forks([(Id,_)|List],Ids0,Ids) :- forks(List,[Id|Ids0],Ids);
+
+    with_sub_tree([],_,[]) :- !;
+    with_sub_tree([Id|Ids],Obj,[Id|Ids1]) :-
+        :get_at(Obj!window_node,Node,Id),
+        Node!sub_tree \\== 0,!,
+        with_sub_tree(Ids,Obj,Ids1);
+    with_sub_tree([_|Ids],Obj,Ids1) :- with_sub_tree(Ids,Obj,Ids1);
 
     same_atts([],_,[]) :- !;
     same_atts([Id|Ids],Obj,Contents) :-
@@ -503,11 +514,79 @@ local
 end.
 '''
 FUZZY_CLUSTERING_NAME = 'OURS:fuzzy_clustering (RECONSTRUCTED-FROM-MANUAL)'
+
+# Class ahp, INTERPOLATED (2026-12-26; owner decision 11 (a), "fixing each
+# next stop the same way").  No held member defines it; its one sender is
+# cliant.grape:191-201: with the AHP sub tree window open, `:new(#ahp,AHP),
+# :ahp(AHP,ClassL,Sender,Input,Output,PRO,INS,OBJ)`, ClassL the forks' ids
+# (get_fork_node_id/2), OBJ the cliant.  It is the AHP phase's loop over the
+# forks, as get_rui.att, get_zoku.att and struct.eism are the others', and
+# both of its sides are held:
+#  - datamng.grape: command(get_ahp(N)) :238-245, get_predata(ahp(N))
+#    :135-140, answered start(ahp(N,SNode,SArc,SMatrix)); the data
+#    ahp(N,end) :498, whose data_end(ahp(N)) comes back when the party is
+#    done; command(end_ahp(N)) :246-255, answered answer(end_ahp(N)); the
+#    data ahp, end :492-494, which writes the priorities on the tree;
+#  - ctl.grape:183-185: report data_end(ahp(N)) answered command(next_ahp);
+#  - comp.comp:51 `:comp(Comp,OldData,Node,Party)`, the comparison of one
+#    sub tree, its slots graph, graph_pro, sender, input and output read
+#    there and set nowhere held; tool.comp:67 redraw_tree/3, sent by no
+#    held class: the sub tree drawn in the AHP window;
+#  - a message for the cliant itself goes on its queue, as douki/5 does
+#    (get_rui.att:331-338).  start_pro(ahp(..)) does not empty that queue
+#    (after_att/5, as the other phases' clauses do), so a kept message is
+#    handled after the next phase that does (FINDING, HELD behaviour).
+# The order of the messages INFERENCE (the other phases'); the body OURS.
+AHP = '''
+class ahp has
+instance
+    :ahp(A,Ids,Sender,Input,Output,Pro,Graph,Cliant) :-
+        forks(Ids,Sender,Input,Output,Pro,Graph,Cliant),
+        :send_data(Sender,ahp,end),!;
+local
+    forks([],_,_,_,_,_,_) :- !;
+    forks([N|Ids],Sender,Input,Output,Pro,Graph,Cliant) :-
+        :put_msg(Output,command(get_ahp(N))),
+        :put_msg(Output,get_predata(ahp(N))),
+        wait_for(start(ahp(N,Node,Arc,Matrix)),Input,Cliant),
+        :redraw_tree(Graph,Node,Arc),
+        compare(N,Matrix,Sender,Input,Output,Pro,Graph,Cliant),
+        :send_data(Sender,ahp(N,end),end),
+        wait_for(data_end(ahp(N)),Input,Cliant),
+        :put_msg(Output,command(end_ahp(N))),
+        wait_for(answer(end_ahp(N)),Input,Cliant),
+        :send_report(Sender,data_end(ahp(N))),
+        wait_for(command(next_ahp),Input,Cliant),!,
+        forks(Ids,Sender,Input,Output,Pro,Graph,Cliant);
+
+    compare(N,Matrix,Sender,Input,Output,Pro,Graph,Cliant) :-
+        :new(#comp,Comp),
+        :set_slot(Comp,graph,Graph),
+        :set_slot(Comp,graph_pro,Pro),
+        :set_slot(Comp,sender,Sender),
+        :set_slot(Comp,input,Input),
+        :set_slot(Comp,output,Output),
+        melt(Cliant!party,Party),
+        :comp(Comp,Matrix,N,Party),!;
+
+    wait_for(Wanted,Input,Cliant) :-
+        :get_msg(Input,Msg),
+        waited(Msg,Wanted,Input,Cliant);
+    waited(Wanted,Wanted,_,_) :- !;
+    waited(Msg,Wanted,Input,Cliant) :-
+        freeze(Msg,FMsg),
+        :put(Cliant!queue,FMsg),
+        wait_for(Wanted,Input,Cliant);
+end.
+'''
+AHP_NAME = 'OURS:ahp (INTERPOLATED)'
 # the GRAPE-local classes and their source names, in compile order
-OURS_SOURCES = ((AVERAGE_TREE, AVERAGE_TREE_NAME), (FUZZY_CLUSTERING, FUZZY_CLUSTERING_NAME))
+OURS_SOURCES = ((AVERAGE_TREE, AVERAGE_TREE_NAME), (FUZZY_CLUSTERING, FUZZY_CLUSTERING_NAME),
+                (AHP, AHP_NAME))
 # the names the held compile binds to them, not to SIMPOS
 OURS_KNOWN = {'average_tree': PACKAGE + '##average_tree',
-              'fuzzy_clustering': PACKAGE + '##fuzzy_clustering'}
+              'fuzzy_clustering': PACKAGE + '##fuzzy_clustering',
+              'ahp': PACKAGE + '##ahp'}
 
 _OURS = None
 
@@ -527,6 +606,24 @@ def ours_classes():
             assert not failed, failed
             _OURS += out
     return _OURS
+
+
+# The Extended ISM's pools (2026-12-26): the held uti.eism and
+# uniq_list.eism classes take the chained stand-ins for the SIMPOS natures
+# they name, because the held code copies a list's own slots first and last
+# (froms.eism:41, 385, trans.eism:121), which the shared list and set
+# stand-ins do not have (psi/standin/chained_pool.esp).  OURS: the binding;
+# {held class: {nature: stand-in}}.
+POOL_NATURES = {'uti_list': {'list': 'chained_list'},
+                'uti_set': {'set': 'chained_set'},
+                'uniq_list': {'sorted_sequence': 'chained_sequence'}}
+
+
+def bind_pools(defs):
+    for d in defs:
+        for old, new in POOL_NATURES.get(d['name'], {}).items():
+            assert ('', old) in d['natures'], '%s: nature %s moved' % (d['name'], old)
+            d['natures'] = [('', new) if n == ('', old) else n for n in d['natures']]
 
 
 _COMPILED = None
@@ -556,6 +653,7 @@ def compile_package():
         # #average_tree (datamng.grape:508) and #fuzzy_clustering
         # (tree.tree:67) name the GRAPE-local classes (ours_classes), not
         # SIMPOS's
+        bind_pools(defs)
         ts, failed = espc.compile_classes(defs, PACKAGE, known=dict(OURS_KNOWN))
         rep['failed'].update({'%s##%s' % (PACKAGE, c): str(e) for c, e in failed.items()})
         rep['refused'] += [(x.id, k, why, str(det)) for x in ts for k, why, det in x.refusals]
