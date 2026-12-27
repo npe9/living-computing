@@ -218,7 +218,23 @@ ROWS['pdss_bestpath'] = dict(
     note='ICOT\'s own driver, as held, on the rebuilt module it calls; it prints nothing')
 
 # name -> (outcome, the first stop's beginning): OBSERVED
-PINNED = {}
+PINNED = {
+    'cmgtp_qg5_7': ('RUNS-MATCHES', '-'),
+    'cmgtp_qg5_8': ('STOPS', 'missing: !ERROR! public declaration not found'),
+    'cmgtp_qg5_8_mended': ('RUNS-DIFFERS', '-'),
+    'cmgtp_qg5_13': ('RUNS-MATCHES', '-'),
+    'rnasa_short': ('RUNS-NO-ORACLE', '-'),
+    'rnasa_obj': ('STOPS', 'compile: !ERROR! illegal unloaded file (Checksum Error)'),
+    'alignga': ('STOPS', 'failure: >> Cannot throw the goal to node "4". '),
+    'helic2_drs': ('RUNS-MATCHES', '-'),
+    'helic2_cui': ('RUNS-DIFFERS', '-'),
+    'pentomino_8x5': ('RUNS-NO-ORACLE', '-'),
+    'pentomino_10x6': ('RUNS-NO-ORACLE', '-'),
+    'bestpath_6x6': ('RUNS-NO-ORACLE', '-'),
+    'bestpath_160x160': ('RUNS-NO-ORACLE', '-'),
+    'bestpath_90k': ('RUNS-NO-ORACLE', '-'),
+    'pdss_bestpath': ('RUNS-NO-ORACLE', '-'),
+}
 
 # the entries with no PIMOS half to run: no -> what was looked at
 ABSENT = {

@@ -1,0 +1,1396 @@
+{
+"alignga": {
+"instructions": 219839658,
+"n": 4,
+"name": "alignga",
+"reductions": 13392232,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.389
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.04
+},
+{
+"line": "load(\"dayhoff.unload\").",
+"reductions": [
+63776,
+0,
+0,
+0
+],
+"secs": 0.121
+},
+{
+"line": "compile([\"tool.kl1\",\"cp.kl1\",\"energy.kl1\",\"VP4.kl1\",\"VGA.kl1\",\"outgap.kl1\", \"VPF",
+"reductions": [
+10416507,
+0,
+0,
+0
+],
+"secs": 9.205
+},
+{
+"line": "relink([tool,cp,dayhoff,energy,vector_paircost_4,vector_gapcost_4_A,outgap,vecto",
+"reductions": [
+68936,
+0,
+0,
+0
+],
+"secs": 0.101
+},
+{
+"line": "relink([tool,cp,dayhoff,energy,vector_paircost_4,vector_gapcost_4_A,outgap,vecto",
+"reductions": [
+68815,
+0,
+0,
+0
+],
+"secs": 0.088
+},
+{
+"line": "gav:ga( [\"KLGGGQYGEVYEGVWKKYSLTVAVKTLKEDTMEVEEFLKEAAVMKEIKHPNLVQLLGVCTREPPFYIITE",
+"reductions": [
+561613,
+532845,
+534565,
+706339
+],
+"secs": 1.275
+}
+],
+"stop": "nothing left to run, 102630 goals waiting",
+"window": ">> Cannot throw the goal to node \"4\".\n Pragma> $$make_slaves/9_0 / 6 @ node(4)\n Caller> gav: make_slaves/ 9\n...\n\"work:: socket\" Updated\n\"work:: vector_gapcost_4_A\" Updated\n\"work:: gav\" Updated\n\"work:: heni\" Updated\n\"work:: slave\" Updated\n\"work:: dp_1seq\" Updated\nRelink Succeeded\n\n[5]  >> Cannot throw the goal to node \"4\".\n Pragma> $$make_slaves/9_0 / 6 @ node(4)\n Caller> gav: make_slaves/ 9\n   Node> 0\n     Pe> 0\n !! Exception (1202 msec)? ",
+"written": {
+"socket b\"\\x02\\x00\\x10'\\xcb\\t\\x1a\\xc0\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\"": {
+"ended": false,
+"generations": 0,
+"head": "#INT\nSIZE:255\nGROUPS:4\nCOMMENT:selection 0%;selection 10%;selection 20%;selection 30%\nDATA:AA\n#INTEND\n",
+"length": 102
+}
+}
+},
+"bestpath_160x160": {
+"instructions": 90567334,
+"n": 4,
+"name": "bestpath_160x160",
+"reductions": 4108558,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.423
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.041
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "compile([\"bp\",\"fgcs92\"]).",
+"reductions": [
+1036139,
+0,
+0,
+0
+],
+"secs": 0.926
+},
+{
+"line": "statistics.",
+"reductions": [
+3218,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "fgcs92: bestpath(8,8,20,1,T,P).",
+"reductions": [
+694515,
+686091,
+588731,
+661028
+],
+"secs": 3.095
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": " T ={25600,98776845,6997}\n...\n\"work:: bp\" Loaded\n\"work:: fgcs92\" Loaded\nTotal Number of Warning : 5\nCompilation Time = 2609 [MSEC]\n\n[2]  19 reductions\n 1 msec\n\n[3]  P =[1,2,162,322,482,642,802,962,963,1123, ... ]\n T ={25600,98776845,6997}\n 2190262 reductions\n 2262 msec\n\n[4] ",
+"written": {}
+},
+"bestpath_6x6": {
+"instructions": 26830585,
+"n": 4,
+"name": "bestpath_6x6",
+"reductions": 1485854,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.386
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "compile([\"bp\",\"fgcs92\"]).",
+"reductions": [
+1036139,
+0,
+0,
+0
+],
+"secs": 0.927
+},
+{
+"line": "statistics.",
+"reductions": [
+3218,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "fgcs92: bestpath(2,2,3,1,T,P).",
+"reductions": [
+5720,
+594,
+524,
+823
+],
+"secs": 0.041
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": " T ={36,4827,293}\n...\n\"work:: bp\" Loaded\n\"work:: fgcs92\" Loaded\nTotal Number of Warning : 5\nCompilation Time = 2609 [MSEC]\n\n[2]  19 reductions\n 1 msec\n\n[3]  P =[1,7,13,19,20,21,22,23,24,30, ... ]\n T ={36,4827,293}\n 2267 reductions\n 3 msec\n\n[4] ",
+"written": {}
+},
+"bestpath_90k": {
+"instructions": 238918434,
+"n": 4,
+"name": "bestpath_90k",
+"reductions": 10092531,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.384
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "compile([\"bp\",\"fgcs92\"]).",
+"reductions": [
+1036139,
+0,
+0,
+0
+],
+"secs": 0.905
+},
+{
+"line": "statistics.",
+"reductions": [
+3218,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "fgcs92: bestpath(15,15,20,1,T,P).",
+"reductions": [
+3299993,
+1818184,
+1820649,
+1675512
+],
+"secs": 12.788
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": " T ={90000,795015713,16849}\n...\n\"work:: bp\" Loaded\n\"work:: fgcs92\" Loaded\nTotal Number of Warning : 5\nCompilation Time = 2609 [MSEC]\n\n[2]  19 reductions\n 1 msec\n\n[3]  P =[1,2,3,4,5,305,605,905,906,606, ... ]\n T ={90000,795015713,16849}\n 7012187 reductions\n 10036 msec\n\n[4] ",
+"written": {}
+},
+"cmgtp_qg5_13": {
+"instructions": 98637233853,
+"n": 4,
+"name": "cmgtp_qg5_13",
+"reductions": 5494030967,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.332
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.041
+},
+{
+"line": "compile([\"QG5-13_index\",\"cmgtpLimit5\"]).",
+"reductions": [
+5575771,
+0,
+0,
+0
+],
+"secs": 3.643
+},
+{
+"line": "statistics.",
+"reductions": [
+3220,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "mgtp: do(13,4).",
+"reductions": [
+82658,
+15556211,
+2741956631,
+2730417640
+],
+"secs": 1648.775
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "Number of Failed Branches = 15173\nNumber of Models = 0\n...\nTotal Number of Warning : 2\nCompilation Time = 13821 [MSEC]\n\n[2]  19 reductions\n 1 msec\n\n[3] \n\nNumber of Failed Branches = 15173\nNumber of Models = 0\n 1144784938 reductions\n 60 msec\n\n[4] ",
+"written": {}
+},
+"cmgtp_qg5_7": {
+"instructions": 114826904,
+"n": 4,
+"name": "cmgtp_qg5_7",
+"reductions": 6666812,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.368
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.101
+},
+{
+"line": "compile([\"QG5-7_index\",\"cmgtpLimit5\"]).",
+"reductions": [
+5365188,
+0,
+0,
+0
+],
+"secs": 4.36
+},
+{
+"line": "statistics.",
+"reductions": [
+3216,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "mgtp: do(7,4).",
+"reductions": [
+5255,
+59,
+520590,
+333668
+],
+"secs": 0.304
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "Number of Failed Branches = 2\nNumber of Models = 3\n...\nTotal Number of Warning : 2\nCompilation Time = 13322 [MSEC]\n\n[2]  19 reductions\n 0 msec\n\n[3] \n\nNumber of Failed Branches = 2\nNumber of Models = 3\n 851599 reductions\n 4 msec\n\n[4] ",
+"written": {}
+},
+"cmgtp_qg5_8": {
+"instructions": 96546332,
+"n": 4,
+"name": "cmgtp_qg5_8",
+"reductions": 5661549,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.383
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.045
+},
+{
+"line": "compile([\"QG5-8_index\",\"cmgtpLimit5\"]).",
+"reductions": [
+5217570,
+0,
+0,
+0
+],
+"secs": 4.179
+},
+{
+"line": "statistics.",
+"reductions": [
+3216,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "mgtp: do(8,4).",
+"reductions": [
+1927,
+0,
+0,
+0
+],
+"secs": 0.02
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "!ERROR! public declaration not found\n!ERROR![QG5-8_index.kl1@44] in tm_inst_args/ 7 : undefined predicate found : arg/ 3\n!ERROR![QG5-8_index.kl1@45] in tm_inst_args/ 7 : undefined predicate found : arg/ 3\n...\n      Res =({p(A,1,A),3,nil,h_2,nil}';'{p(A,2,A),4,nil,h_2,nil}';'{p(A,3,A),5,nil,h_2,nil}';'{p(A,4,A),6,nil,h_2,nil}';'{p(A,5,A),7,nil,h_2,nil}';'{p(A,6,A),8,nil,h_2,nil}';'{p(A,7,A),9,nil,h_2,nil}';'{p(A,8,A),10,nil,h_2,nil}) .\n!WARNING![QG5-8_index.kl1@76] in c/ 5 : funny guard goal : variable(0) \\= variable(0)\n=> c(c5_1_2,1,[],dom(A),Res) :-\n    A \\= A  |\n      Res =({p(1,A,A),3,nil,h_2,nil}';'{p(2,A,A),4,nil,h_2,nil}';'{p(3,A,A),5,nil,h_2,nil}';'{p(4,A,A),6,nil,h_2,nil}';'{p(5,A,A),7,nil,h_2,nil}';'{p(6,A,A),8,nil,h_2,nil}';'{p(7,A,A),9,nil,h_2,nil}';'{p(8,A,A),10,nil,h_2,nil}) .\nTotal Number of Warning : 16\nTotal Number of Error : 3\n\n[2]  19 reductions\n 0 msec\n\n[3]  Nonexistent module>> mgtp\n\n[4] ",
+"written": {}
+},
+"cmgtp_qg5_8_mended": {
+"instructions": 116683716,
+"n": 4,
+"name": "cmgtp_qg5_8_mended",
+"reductions": 6763071,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.383
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "compile([\"QG5-8_index\",\"cmgtpLimit5\"]).",
+"reductions": [
+5349734,
+0,
+0,
+0
+],
+"secs": 4.243
+},
+{
+"line": "statistics.",
+"reductions": [
+3216,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "mgtp: do(8,4).",
+"reductions": [
+5278,
+134,
+747245,
+218628
+],
+"secs": 0.302
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "Number of Models = 1\n...\nTotal Number of Warning : 5\nCompilation Time = 13249 [MSEC]\n\n[2]  19 reductions\n 0 msec\n\n[3] \n\nNumber of Failed Branches = 9\nNumber of Models = 1\n 960375 reductions\n 4 msec\n\n[4] ",
+"written": {}
+},
+"helic2_cui": {
+"instructions": 2162545065,
+"n": 1,
+"name": "helic2_cui",
+"reductions": 134587553,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.323
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.043
+},
+{
+"line": "compile([\"c_ab\",\"c_appstr\",\"c_cgs\",\"c_check\",\"c_cmp\",\"c_cui\",\"c_dn\",\"c_help\",\"c_",
+"reductions": [
+74352956
+],
+"secs": 54.663
+},
+{
+"line": "main: main.",
+"reductions": [
+5085
+],
+"secs": 0.021
+},
+{
+"line": "compile p type cntrct.type",
+"reductions": [
+18402268
+],
+"secs": 116.97
+},
+{
+"line": "compile p rule cntrct.rule",
+"reductions": [
+1219582
+],
+"secs": 15.983
+},
+{
+"line": "compile p pom cntrct.pom",
+"reductions": [
+234550
+],
+"secs": 0.767
+},
+{
+"line": "compile d type cntrct.type",
+"reductions": [
+18338177
+],
+"secs": 364.276
+},
+{
+"line": "compile d rule cntrct.rule",
+"reductions": [
+1218424
+],
+"secs": 27.985
+},
+{
+"line": "compile d pom cntrct.pom",
+"reductions": [
+232173
+],
+"secs": 0.282
+},
+{
+"line": "set goal canWithdraw(agent=father, object= contract(agent=tarou[age=>19]))",
+"reductions": [
+31181
+],
+"secs": 0.262
+},
+{
+"line": "set p solver user",
+"reductions": [
+5523
+],
+"secs": 0.141
+},
+{
+"line": "set d solver user",
+"reductions": [
+5523
+],
+"secs": 0.104
+},
+{
+"line": "set p unit all",
+"reductions": [
+207857
+],
+"secs": 5.633
+},
+{
+"line": "set d unit all",
+"reductions": [
+207857
+],
+"secs": 4.385
+},
+{
+"line": "set p sp",
+"reductions": [
+5611
+],
+"secs": 0.101
+},
+{
+"line": "set d sp",
+"reductions": [
+5611
+],
+"secs": 0.101
+},
+{
+"line": "set p pl 20",
+"reductions": [
+7335
+],
+"secs": 0.183
+},
+{
+"line": "set d pl 20",
+"reductions": [
+7335
+],
+"secs": 0.124
+},
+{
+"line": "start",
+"reductions": [
+7863309
+],
+"secs": 292.391
+},
+{
+"line": "0",
+"reductions": [
+473949
+],
+"secs": 8.243
+},
+{
+"line": "pose",
+"reductions": [
+7931725
+],
+"secs": 359.52
+},
+{
+"line": "show counter 11",
+"reductions": [
+97091
+],
+"secs": 2.349
+},
+{
+"line": "0",
+"reductions": [
+249644
+],
+"secs": 4.082
+},
+{
+"line": "pose",
+"reductions": [
+596534
+],
+"secs": 19.493
+},
+{
+"line": "backward",
+"reductions": [
+476223
+],
+"secs": 11.533
+},
+{
+"line": "justify",
+"reductions": [
+6988
+],
+"secs": 1.024
+},
+{
+"line": "0",
+"reductions": [
+479436
+],
+"secs": 10.551
+},
+{
+"line": "notice",
+"reductions": [
+5527
+],
+"secs": 1.088
+},
+{
+"line": "0",
+"reductions": [
+263506
+],
+"secs": 6.491
+},
+{
+"line": "notice",
+"reductions": [
+514798
+],
+"secs": 8.905
+},
+{
+"line": "finish",
+"reductions": [
+90459
+],
+"secs": 2.153
+},
+{
+"line": "0",
+"reductions": [
+477445
+],
+"secs": 12.154
+},
+{
+"line": "end",
+"reductions": [
+5255
+],
+"secs": 0.101
+},
+{
+"line": "quit",
+"reductions": [
+129958
+],
+"secs": 0.282
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "HELIC-II>Goal : canWithdraw(agent=fa\n0 :    >:0!:3<:0  canWithdraw(agent=fa\nPlease input number > History : start\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(0)     r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\nP>Status : prosecutor claim p0.\nStatus : prosecutor claimed p0.\nHistory : claim(p0,nil)\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(0)     r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,end,show,set]\nD> Arg ID: p0\n Issue Pos: 11\n Consequence: needAllow(agent=fath\n RuleName: r2\n Num Of Counter: 1\n0 :    !  >:0!:1<:0 -needAllow(agent=fat\nPlease input number > History : claim(p0,nil)\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,backward,justify,pose,end,show,set]\nD>Status : defendant claim d0.\nStatus : defendant claimed d0.\nHistory : claim(d0,issue(claim(p0,nil),11))\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,backward,end,show,set]\nP>History : claim(d0,issue(claim(p0,nil),11))\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(1A)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,forward,justify,end,show,set]\nPlease input number > History : claim(d0,issue(claim(p0,nil),11))\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   >  1(1A)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,forward,notice,end,show,set]\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,cancel,show claim,jump,backward,justify,notice,end,show,set]\nD>Status : defendant notify that p0 isn't always stronger than d0,because of non-relation of r3 and r2 in current viewpoint.\nStatus : prosecutor claimed p0.\nHistory : claim(p0,nil)\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,end,show,set]\nD>Status : defendant finish p0\nStatus : defendant finished p0\nGoal : canWithdraw(agent=fa\nPlease input number > History : start\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   >  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\n...\n10 :                act6:causality(source=buy\n11 :   >  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\nP>ok\nHELIC-II>\n[3] ",
+"written": {}
+},
+"helic2_drs": {
+"instructions": 1298901250,
+"n": 1,
+"name": "helic2_drs",
+"reductions": 80514845,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.523
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.061
+},
+{
+"line": "compile([\"LArgUtil\",\"ael\",\"appstr\",\"atomTb\",\"buffer\",\"caUtil\",\"calcDan\",\"cbrPUni",
+"reductions": [
+51687802
+],
+"secs": 47.735
+},
+{
+"line": "main: main.",
+"reductions": [
+4869
+],
+"secs": 0.041
+},
+{
+"line": "run cntrct.c",
+"reductions": [
+27795765
+],
+"secs": 174.988
+},
+{
+"line": "ab",
+"reductions": [
+46696
+],
+"secs": 0.262
+},
+{
+"line": "0",
+"reductions": [
+471371
+],
+"secs": 2.795
+},
+{
+"line": "end",
+"reductions": [
+5201
+],
+"secs": 0.065
+},
+{
+"line": "quit",
+"reductions": [
+64483
+],
+"secs": 0.183
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "DRS>Goal : canWithdraw(agent=father,objec\n0 :  p >:0!:3<:0\nPlease input number > ArgJudge : plausible\n0  :             r11:canWithdraw(agent=father,objec\n1  :              r1:contract(agent=tarou[age=>{19}\n2  :               act4:buy(agent=tarou[age=>{19}],imp\n3  :               act5:loan(agent=tarou[age=>{19}],ob\n4  :               act6:causality(source=buy(agent=tar\n5  :    !J (2)    r6:-valid(a_object=contract(agent\n6  :               act5:loan(agent=tarou[age=>{19}],ob\n7  :               r1:contract(agent=tarou[age=>{19}\n8  :                act4:buy(agent=tarou[age=>{19}],imp\n9  :                act5:loan(agent=tarou[age=>{19}],ob\n10 :                act6:causality(source=buy(agent=tar\n11 :    !J (1)     r2:needAllow(agent=father,a_objec\n12 :                r1:contract(agent=tarou[age=>{19}\n13 :                 act4:buy(agent=tarou[age=>{19}],imp\n14 :                 act5:loan(agent=tarou[age=>{19}],ob\n15 :                 act6:causality(source=buy(agent=tar\n16 :                act0:isFather(a_object=father,basis\n17 :               act10:-allow(agent=father,object=loa\n18 :               act0:isFather(a_object=father,basis\n19 :              act0:isFather(a_object=father,basis\n...\n10 :                act6:causality(source=buy(agent=tar\n11 :    !J (1)     r2:needAllow(agent=father,a_objec\n12 :                r1:contract(agent=tarou[age=>{19}\n13 :                 act4:buy(agent=tarou[age=>{19}],imp\n14 :                 act5:loan(agent=tarou[age=>{19}],ob\n15 :                 act6:causality(source=buy(agent=tar\n16 :                act0:isFather(a_object=father,basis\n17 :               act10:-allow(agent=father,object=loa\n18 :               act0:isFather(a_object=father,basis\n19 :              act0:isFather(a_object=father,basis\nUseCommand:  : [end,show,set]\n>ok\nDRS>\n[3] ",
+"written": {}
+},
+"pdss_bestpath": {
+"instructions": 86572207,
+"n": 4,
+"name": "pdss_bestpath",
+"reductions": 3798604,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.363
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.04
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "compile([\"bp\",\"bestpath\"]).",
+"reductions": [
+1071327,
+0,
+0,
+0
+],
+"secs": 0.924
+},
+{
+"line": "statistics.",
+"reductions": [
+3218,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "bestpath: test.",
+"reductions": [
+3596,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "bestpath: test1.",
+"reductions": [
+3516,
+67,
+73,
+73
+],
+"secs": 0.02
+},
+{
+"line": "bestpath: test2.",
+"reductions": [
+38834,
+0,
+0,
+0
+],
+"secs": 0.043
+},
+{
+"line": "bestpath: go(8,8,20).",
+"reductions": [
+504268,
+564293,
+623619,
+546884
+],
+"secs": 1.596
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "\n...\n\n[3]  181 reductions\n 1 msec\n\n[4]  250 reductions\n 0 msec\n\n[5]  20962 reductions\n 114 msec\n\n[6]  1891159 reductions\n 1921 msec\n\n[7] ",
+"written": {}
+},
+"pentomino_10x6": {
+"instructions": 23133846772,
+"n": 4,
+"name": "pentomino_10x6",
+"reductions": 1405412608,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.364
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.041
+},
+{
+"line": "compile(\"pentomino\").",
+"reductions": [
+841772,
+0,
+0,
+0
+],
+"secs": 0.606
+},
+{
+"line": "statistics.",
+"reductions": [
+3214,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "pentomino: go(b10x6,2,2,4,Count).",
+"reductions": [
+23443165,
+23041719,
+757267385,
+600376517
+],
+"secs": 272.022
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "[3]  Count = 9356\n...\nCompile Succeeded : pentomino\n\n\"work:: pentomino\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 2070 [MSEC]\n\n[2]  19 reductions\n 0 msec\n\n[3]  Count = 9356\n 1394392306 reductions\n 57187 msec\n\n[4] ",
+"written": {}
+},
+"pentomino_8x5": {
+"instructions": 118427106,
+"n": 4,
+"name": "pentomino_8x5",
+"reductions": 7195502,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.383
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.04
+},
+{
+"line": "compile(\"pentomino\").",
+"reductions": [
+841772,
+0,
+0,
+0
+],
+"secs": 0.724
+},
+{
+"line": "statistics.",
+"reductions": [
+3214,
+0,
+0,
+0
+],
+"secs": 0.041
+},
+{
+"line": "pentomino: go(b8x5,2,2,4,Count).",
+"reductions": [
+2462298,
+2487368,
+626227,
+335787
+],
+"secs": 2.111
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "[3]  Count = 3106\n...\nCompile Succeeded : pentomino\n\n\"work:: pentomino\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 2070 [MSEC]\n\n[2]  19 reductions\n 0 msec\n\n[3]  Count = 3106\n 5764758 reductions\n 5966 msec\n\n[4] ",
+"written": {}
+},
+"rnasa_obj": {
+"instructions": 9314355,
+"n": 4,
+"name": "rnasa_obj",
+"reductions": 465617,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.383
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.045
+},
+{
+"line": "st.",
+"reductions": [
+3175,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "print_length(100).",
+"reductions": [
+3518,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "print_string_length(1000).",
+"reductions": [
+3589,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "print_depth(10).",
+"reductions": [
+3484,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "load(\"sa_RNA.unload\").",
+"reductions": [
+9914,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "gc.",
+"reductions": [
+3098,
+1,
+1,
+1
+],
+"secs": 0.094
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "!ERROR! illegal unloaded file (Checksum Error)\nLoad Failed\n...\n\n[4]  14 reductions\n 1 msec\n\n[5] Load File : PSI::>sys>user>pmpsi>sa_RNA.unload.1\n!ERROR! illegal unloaded file (Checksum Error)\nLoad Failed\n 1679 reductions\n 16 msec\n\n[6]  20 reductions\n 0 msec\n\n[7] ",
+"written": {}
+},
+"rnasa_short": {
+"instructions": 854857440,
+"n": 4,
+"name": "rnasa_short",
+"reductions": 58319625,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.362
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "statistics.",
+"reductions": [
+3209,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "compile([\"exp.kl1\",\"move_RNA.kl1\",\"sa_RNA.kl1\",\"score.kl1\",\"tool.kl1\"]).",
+"reductions": [
+16374856,
+0,
+0,
+0
+],
+"secs": 12.491
+},
+{
+"line": "relink([exp,tool,score,move,sa_rna]).",
+"reductions": [
+36887,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "print_length(100).",
+"reductions": [
+3509,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "print_string_length(1000).",
+"reductions": [
+3591,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "print_depth(10).",
+"reductions": [
+3484,
+0,
+0,
+0
+],
+"secs": 0.02
+},
+{
+"line": "sa_rna: top_aedit(7843,3,5,[300,100,32,10,1],[\"---GTTAAGGTGGCAGAGCCCGGTA-ATTGCAT",
+"reductions": [
+720366,
+16541865,
+16016884,
+8176138
+],
+"secs": 18.439
+}
+],
+"stop": "nothing left to run, 956 goals waiting",
+"window": "\n...\n[4]  14 reductions\n 1 msec\n\n[5]  14 reductions\n 0 msec\n\n[6]  14 reductions\n 1 msec\n\n[7]  RESULT =[res(300,-742,{\"---GTTAAGGTGGCAGAGCCCGGTA-ATTGCATAAAACTTAAACTT-TTATATCCAG-AGAT---------TCAAATCCTCTCCTTAACACCA---\",\"---ACTTTTAAAGGATAG-TAGTT-TATCCGTTGGTCTTAGG-AACCA----------AAAAATTG---GTGCAACTCCAAATAAAAGTACCA---\",\"---GTATATATAGTATAA----AA-AATATGATAGATTTAGG-TTCTATAG------------ATG---GTTTGTATACT----------------\",\"---GTTGTTATAGCATAAGAAGT-----GCATTTGTTTTAAG-----------CGT-AAAAGATATG---GGAC\n 41272482 reductions\n 1488 msec\n\n[8] ",
+"written": {}
+}
+}
