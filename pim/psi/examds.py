@@ -18,6 +18,7 @@ LOST = ('learn_control.esp', 'standard_io_window.esp')
 
 # demo_comp.esp compile_files/2 (HELD-SOURCE): the wildcards of each module
 CATALOGUE = [
+    ('utility', ['Utility/demo_comp.esp']),      # INSTALL step 6, before the others
     ('base', ['main/class_def.espX', 'main/font_def.espX', 'wb_lib/*', 'wb/wb_def.*']),
     ('work', ['WORK/*.es', 'WORK/*.e']),
     ('editor', ['editor/*']),
@@ -56,6 +57,36 @@ def catalogue():
     return order
 
 
+# Two attribute names of examds's window classes are also private slot names
+# of our basic_window stand-in, so one slot would serve both (SIMPOS's own
+# names are not known): edit_window_method's `buffer` (a standard_io_buffer)
+# and the pin windows' `number`.  Renamed here through the whole package, in
+# the declarations, `X!Slot` and get_slot/3, set_slot/3 (OURS: the names of
+# slots only this package reads)
+SLOT_NAMES = {'buffer': 'examds_buffer', 'number': 'examds_number'}
+
+
+def renamed_slots(cd):
+    def term(t):
+        if not isinstance(t, list) or not t:
+            return
+        if t[0] == 'cmp':
+            slot = (t[2][1] if t[1] == '!' and len(t[2]) == 2 or
+                    t[1] in ('get_slot', 'set_slot') and len(t[2]) == 3 else None)
+            if slot is not None and slot[0] == 'atom' and slot[1] in SLOT_NAMES:
+                slot[1] = SLOT_NAMES[slot[1]]
+        for a in t:
+            term(a)         # an argument list has no kind of its own
+    for sl in cd['slots'].values():
+        for sd in sl:
+            sd['name'] = SLOT_NAMES.get(sd['name'], sd['name'])
+            term(sd['init'])
+            term(sd['body'])
+    for c in cd['clauses']:
+        term(c['head'])
+        term(c['body'])
+
+
 def compile_esp():
     import espc
     from espc import esplex
@@ -74,6 +105,8 @@ def compile_esp():
                 del last[cd['name']]
             last[cd['name']] = (n, cd)
     defs = [cd for _n, cd in last.values()]
+    for cd in defs:
+        renamed_slots(cd)
     for f in LOST:
         with open(os.path.join(HERE, 'examds_standin', f), encoding='utf-8') as fh:
             d, nerr = espc.parse_text(fh.read(), f)
@@ -155,6 +188,7 @@ def install(snap, budget=20_000_000_000):
     pim = N.NativePim(snap, install_lines(), budget, HEAP_LIMIT)
     while pim.run():
         pass
+    pim.finish()
     win = pim.window()
     return dict(files=len(names), stop=pim.stop(), instructions=pim.done['instructions'],
                 succeeded=win.count('Compile Succeeded'), errors=win.count('!ERROR!'),
@@ -305,6 +339,8 @@ class PsiSide:
         (prog,) = K.call_class_method(m, 'simpos##b3n_boot', 'create', [K.Var()])[0]
         (fi,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
         (fo,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
+        m.set_slot(K.ClassRef('simpos##basic_window'), 'hide_keeps_active', K.Atom('on'))
+        m.set_slot(K.ClassRef('simpos##window_pane'), 'host_flood', K.Atom('on'))
         inner = FB.PsiSide.__new__(FB.PsiSide)
         inner.fe_in, inner.fe_out, inner.m, inner.prog = fi[0], fo[0], m, prog
         m.set_slot(prog, 'fe_in', fi[0])
@@ -363,6 +399,29 @@ def pick(cls, item):
     return lambda m: ['mouse', 'l'] + item_place(m, shown_window(m, cls), item)
 
 
+def matches(k, item):
+    """the id K is ITEM, or ends with it when ITEM is written '*TEXT'"""
+    import kl0 as K
+    k = K.deref(k)
+    k = k.name if isinstance(k, K.Atom) else k.text if isinstance(k, K.Str) else k
+    return k == item or item[0] == '*' and isinstance(k, str) and k.endswith(item[1:])
+
+
+def pop(item):
+    """the click on the item ITEM of the pop-up menu shown (a temporary menu,
+    menu_pane.esp: one column of rows of the font's height plus 2)"""
+    def ev(m):
+        import kl0 as K
+        p = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'menu_pane'))
+        x, w, top, ch = (K.deref(m.get_slot(p, s)) for s in ('x', 'w', 'items_top', 'ch'))
+        for i, c in enumerate(items(items(m.get_slot(p, 'columns'))[0])):
+            v = K.deref(c.args[1])              # {item, Id}
+            if isinstance(v, K.Vec) and matches(v.args[1], item):
+                return ['mouse', 'l', x + w // 2, top + i * (ch + 2) + ch // 2]
+        raise LookupError('no item %r in the pop-up %r' % (item, m.get_slot(p, 'columns')))
+    return ev
+
+
 def items(t):
     import kl0 as K
     t, out = K.deref(t), []
@@ -419,8 +478,7 @@ def item_place(m, w, item):
     for col in (its if its and isinstance(its[0], K.Cons) else [its]):
         col = col if isinstance(col, list) else items(col)
         for i, it in enumerate(col):
-            k = K.deref(it.args[2])
-            if (k.name if isinstance(k, K.Atom) else k.text if isinstance(k, K.Str) else k) == item:
+            if matches(it.args[2], item):
                 return [x + 2 * cw, y + i * (ch + 2) + ch // 2]
         x += (max([len(K.deref(it.args[0]).codes()) for it in col] or [0]) + 2) * cw
     raise LookupError('no item %r' % (item,))
@@ -430,6 +488,10 @@ def item_place(m, w, item):
 # (main/demo_menu.esp), its items' ids edit, sim, diag, exit
 ACTIONS = [
     (pick('demo_menu', 'diag'), at_menu('demo_menu'), 'main_menu'),
+    (pick('diag_demo', 'taisho'), at_menu('diag_demo'), 'diag_menu'),
+    (pop('*full_adder.cmp'), at_menu('select_file_window'), 'device_menu'),
+    (pick('diag_demo', 'trouble'), at_menu('diag_demo'), 'device_loaded'),
+    (pop('*full_adder.pat'), at_menu('select_file_window'), 'trouble_menu'),
 ]
 
 
@@ -448,6 +510,7 @@ def live(snap, actions=ACTIONS, record=None, budget=20_000_000_000):
     tape = []
     try:
         stop = psi.run(M.pim_exchange(pim, tape))
+        pim.finish()
         stop = '%s: %s' % (stop.cause, stop.detail) if stop else None
     except (fepm.FepError, RuntimeError) as e:
         stop = '%s: %s' % (type(e).__name__, e)

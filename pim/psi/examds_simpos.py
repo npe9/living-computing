@@ -52,7 +52,42 @@ LABELS = {
     ('dilex2##standard_io_window', 'class', 'shrunk', 11):
         'OURS (examds_standin/standard_io_window.esp copy/9): an image of 1 = white words, W1 x H1 dots of a '
         'W x H area, scaled by A and E below 1, nearest dot',
+    ('simpos##bitmap_display', 'class', 'flood', 8):
+        'OURS (host speed): window_pane.esp seeds/5\'s region, the dots 4-connected to a seed with its value, '
+        'as each row\'s spans {L, R}, found in the frame by the host',
 }
+
+
+def region(rows, w, h, x, y):
+    """the spans {row: [(l, r)]} of the dots of ROWS (row ints, w dots, MSB
+    first) 4-connected to (x, y) and of its value: window_pane.esp seeds/5"""
+    full = (1 << w) - 1
+    if not rows[y] >> (w - 1 - x) & 1:
+        rows = [r ^ full for r in rows]         # the seed's value read as 1
+    left = list(rows)                           # dots not yet in a span
+    out, todo = {}, [(x, y)]
+    while todo:
+        x, y = todo.pop()
+        r = left[y]
+        if not r >> (w - 1 - x) & 1:
+            continue
+        lo = hi = x
+        while lo > 0 and r >> (w - lo) & 1:
+            lo -= 1
+        while hi < w - 1 and r >> (w - 2 - hi) & 1:
+            hi += 1
+        mask = ((1 << (hi - lo + 1)) - 1) << (w - 1 - hi)
+        left[y] ^= mask
+        out.setdefault(y, []).append((lo, hi))
+        for ny in (y - 1, y + 1):
+            if 0 <= ny < h:
+                v = left[ny] & mask
+                while v:                        # the first dot of each run
+                    nx = w - v.bit_length()
+                    todo.append((nx, ny))
+                    run = v ^ ((1 << v.bit_length()) - 1)
+                    v = v & ((1 << run.bit_length()) - 1) if run else 0
+    return out
 
 
 def install(m):
@@ -293,3 +328,20 @@ def install(m):
         return m.proceed() if (m.unify(m.x[7], s) and m.unify(m.x[8], w2) and m.unify(m.x[9], h2)) else m.fail()
 
     models[('dilex2##standard_io_window', 'class', 'shrunk', 11)] = shrunk
+
+    def flood(m):
+        import windev
+        x0, y0, w, h, x, y = (K.deref(m.x[i]) for i in range(6))
+        spans = K.deref(m.x[6])
+        fr = windev.device(m).frame
+        bits = fr.bits(fr.src)
+        full = (1 << w) - 1
+        rows = [fr.get_row(fr.src, y0 + j) >> (bits - x0 - w) & full for j in range(h)]
+        for j, ss in region(rows, w, h, x, y).items():
+            t = K.NIL
+            for lo, hi in ss:
+                t = K.Cons(K.Vec([lo, hi]), t)
+            spans.args[j] = K.frozen_copy(t)
+        return m.proceed()
+
+    models[('simpos##bitmap_display', 'class', 'flood', 8)] = flood

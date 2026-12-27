@@ -115,6 +115,9 @@ attribute font_13_cells := off;
 % other runs (their menus' sizes pinned).  psi/fuzclust.py install sets
 % it.
 attribute menu_regrow := off;
+% examds (IFS No.67, 2026-12-27), OURS scope switch: hide/1 keeps the window
+% activated (hide/1 below).  Off for the other runs; psi/examds.py sets it.
+attribute hide_keeps_active := off;
 
 instance
 
@@ -152,7 +155,10 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           placed := no,
           % fuzclust (2026-12-10, OURS): a size(ch(C), ch(R)) option kept
           % as [C, R] until the window is sized (sized/1)
-          size_ch := 0;
+          size_ch := 0,
+          % examds (2026-12-27, OURS): 1 once hide/1 is sent under the
+          % switch hide_keeps_active, until deactivate/1
+          hidden := 0;
 % put at the mouse when shown with no position (temporary_window.esp: yes)
 attribute at_mouse := no;
 % PAPYRUS (2026-12-10, OURS): the window whose buffer the keys go to, 0 for
@@ -230,11 +236,18 @@ attribute drawings := [];
 % OURS): deactivate, off the screen schedule, kept (activate draws it
 % again).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the body OURS)
-:deactivate(W) :- taken_off(W);
+:deactivate(W) :- W!hidden := 0, taken_off(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): hide, as deactivate (no window list below a superior: OURS).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; as deactivate OURS)
+% examds (IFS No.67, 2026-12-27): under the OURS switch hide_keeps_active
+% (off but for examds) a hidden window stays activated: HELD-SOURCE
+% editor2/pwin.esp:141-142 `:set_position(Diag,840,480), :activate(Diag),
+% :hide(Diag)`, and diag_kl1/diag_demo.esp:314-317 asks the user for a place
+% only when `:get_activity(Obj,1)` fails; TM-125 p16 names hide/1 apart from
+% deactivate/1.  LABEL: INFERENCE (USAGE examds)
+:hide(W) :- #basic_window!hide_keeps_active == on, W!active == 1, !, taken_off(W), W!hidden := 1;
 :hide(W) :- taken_off(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p18; body
@@ -252,6 +265,7 @@ attribute drawings := [];
 % LABEL: INFERENCE (the values 0 and 1 and what they mean, USAGE; no
 % printed or held body)
 :get_activity(W, A) :- W!active == 1, !, A = 1;
+:get_activity(W, A) :- W!hidden == 1, W!killed == 0, !, A = 1;
 :get_activity(_, 0);
 
 % MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selectors USAGE:
@@ -301,6 +315,13 @@ attribute drawings := [];
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): set_position, in the superior's coordinates.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+% examds (IFS No.67, 2026-12-27): `:set_position(W, manipulator,
+% manipulator)` "lets the user place it" (window.md §2.1 set_position/3,
+% USAGE; examds pwin.esp, diag_demo.esp:317): placed with its top-left at the
+% mouse, no click waited for (OURS, as standard_io_window.esp get_position/3
+% fixes a manipulator position), moved in so that a top window is whole.
+:set_position(W, manipulator, manipulator) :- !, :mouse_position(#coordinator, X, Y),
+        at_mouse(W, X, Y, X1, Y1), moved(W, X1, Y1, W!w, W!h);
 :set_position(W, X, Y) :- moved(W, X, Y, W!w, W!h);
 
 % INTERPOLATED (selector USAGE, window.md §2.1 reshape/5 (W,X,Y,Wd,Ht),
@@ -943,6 +964,12 @@ erased(W) :- :take_off(#coordinator, W), W!pane := 0,
 
 % moved or resized: a shown top window is made again there; an inferior's
 % superior drawn again
+at_mouse(W, X, Y, X1, Y1) :- W!superior == 0, !,
+        no_more(X, 1280 - W!w, X1), no_more(Y, 944 - W!h, Y1);
+at_mouse(W, X, Y, X1, Y1) :- inside_origin(W!superior, SX, SY), X1 = X - SX, Y1 = Y - SY;
+no_more(A, B, A) :- A =< B, !;
+no_more(_, B, B);
+
 moved(W, X, Y, Wd, Ht) :- W!superior == 0, W!pane \== 0, !,
         erased(W),
         W!x := X, W!y := Y, W!w := Wd, W!h := Ht,

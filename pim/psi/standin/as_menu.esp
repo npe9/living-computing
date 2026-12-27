@@ -223,7 +223,14 @@ attribute menu_background := white, help_click := off;
 % LABEL: INFERENCE (USAGE MENDELS, cal-esp; the status not merged in, OURS,
 % as retrieve_all_items/2)
 % MENDELS's create step drives (2026-11-28) met it first.
-:retrieve_item(W, Id, I) :- melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I);
+% examds (IFS No.67, 2026-12-27): an item given with four fields, {String,
+% Type, Id, Doc}, is answered with its on/off status as a fifth (HELD-SOURCE
+% diag2/diag_demo.esp:239-241 change_selection/3 `:retrieve_item(Obj,ID,{Str,
+% Type,ID,CC,X}), :change_item(Obj,ID,{Str,SEL,ID,CC,X})` on a menu whose
+% items have four, :270-280; tpg_base.esp:132, 188; window.md §2.9 "with
+% current on/off status").  LABEL: INFERENCE (USAGE examds)
+:retrieve_item(W, Id, I) :- melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I0),
+        five_fields(W, I0, I);
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, NewItem)`,
 % docs/simpos/subsystems/window.md change_item/3 rows, "replace an item";
@@ -382,6 +389,12 @@ status_of(_, _, off);
 
 status_of_item(W, _, Key, S) :- melt(W!item_status, ItemStatus), key_of(ItemStatus, Key, S), !;
 status_of_item(_, I, _, S) :- fifth(I, S);
+
+five_fields(W, I0, {A, B, C, D, S}) :- size_of(I0, 4), !,
+        vector_element(I0, 0, A), vector_element(I0, 1, B),
+        vector_element(I0, 2, C), vector_element(I0, 3, D),
+        status_of_item(W, I0, C, S);
+five_fields(_, I, I);
 
 fifth(I, S) :- size_of(I, N), N >= 5, !, vector_element(I, 4, S);
 fifth(_, off);

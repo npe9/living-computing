@@ -23,7 +23,7 @@ BINARY = os.environ.get('PIMNATIVE_BIN') or os.path.join(HERE, '..', 'ref', 'nat
 class NativePim:
     """PIMOS from SNAP (export_image.py's directory), TYPED at its prompt; run()
     is mendels.PimSide.run's contract: run until the packets for the PSI are the
-    only thing left, and return them; [] when nothing is left at all"""
+    only thing left, and return them; [] when PIMOS waits for the PSI, or has ended"""
 
     def __init__(self, snap, typed, budget, heap_limit, bridged=(601,)):
         import fep_bridge as FB
@@ -77,8 +77,10 @@ class NativePim:
         if self.done is not None:
             return []
         if self.asked:                  # the IDLE question left open: the PSI has answered
+            if not (dev.replies or dev.idle()):
+                return []               # nothing new: the question stays open (`0` ends the run)
             self.asked = False
-            self.say('1' if dev.replies or dev.idle() else '0')
+            self.say('1')
         while True:
             line = self.proc.stdout.readline()
             if not line:
@@ -95,7 +97,10 @@ class NativePim:
                     self.asked = True
                     out, dev.to_psi = dev.to_psi, []
                     return out
-                ans = '1' if dev.idle() else '0'
+                if not dev.idle():
+                    self.asked = True
+                    return []
+                ans = '1'
             elif f[0] == 'MAXBUF':
                 ans = str(dev.MAX_BUFFER)
             elif f[0] == 'CMD':
@@ -112,6 +117,13 @@ class NativePim:
 
     def window(self):
         return ''.join(t for _d, t in self.dev.log[self.log0:])
+
+    def finish(self):
+        """the open idle question answered `0`: the machine's own end"""
+        if self.asked:
+            self.asked = False
+            self.say('0')
+            self.step()
 
     def stop(self):
         return self.done and self.done['stop']

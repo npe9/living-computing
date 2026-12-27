@@ -35,7 +35,21 @@ instance
 :putl(W, S) :- codes(S, [10], Cs), :put_codes(W, Cs);
 :putl(W) :- :put_codes(W, [10]);
 :write_lines(W, S) :- codes(S, [], Cs), :put_codes(W, Cs);
+% A character written after move_cursor/3 is drawn over what the window shows
+% there (examds make_node.esp:576-597 writes a node's name down its box,
+% drawn just before; the window has one bitmap, TM-225 p10): kept among its
+% drawings, in their order, not among the text rows under them (OURS).
+:write(W, C) :- W!placed_text == 1, integer(C), !,
+        F = W!font, cell(F, Cw, Ch),
+        :draw_font(W, W!col * Cw, W!row * Ch, C, copy, F),
+        W!col := W!col + 1;
 :write(W, C) :- integer(C), :put_codes(W, [C]);
+attribute placed_text := 0;
+after:move_cursor(W, _, _) :- W!placed_text := 1;
+after:clear(W) :- W!placed_text := 0;
+% :valid_character(W, Code) -- INTERPOLATED, LABEL: INFERENCE (USAGE
+% make_node.esp:591 before write/2; the window's font has the character)
+:valid_character(W, C) :- integer(C), F = W!font, font_id(F, Id), :has_glyph(#bitmap_display, Id, C);
 % :show(W), of a window whose superior was never activated -- examds
 % pwin.esp:147-160 draw_picture/1 shows system_picture inside sys_pic, which
 % nothing activates; the picture is the main screen's (super.esp:365-383
@@ -43,6 +57,9 @@ instance
 % §2.1) activates the superior first; then the inherited show/1.
 % INTERPOLATED, LABEL: INFERENCE (USAGE examds; the body OURS)
 :show(W) :- S = W!superior, S \== 0, :get_activity(S, 0), :activate(S), fail;
+% INTERPOLATED, LABEL: RECONSTRUCTED-FROM-MANUAL (get_title/2 `(W, ^Title)`,
+% PRINTED-INTERFACE TM-115 p64; the title last set)
+:get_title(W, T) :- T = W!title;
 % :get_inside_units(W, ^UX, ^UY) -- INTERPOLATED (selector window.md §2.1; the
 % default "is the font_13 space cell", PROSE TM-115 p41): with no units set,
 % the window's font's cell.  USAGE sl_draw.win:59-62, 146-173, which takes 11
@@ -63,10 +80,24 @@ instance
         op(N, Op), :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, N) :- integer(N), !,
         op(N, Op), :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op);
+% A filled rectangle that leaves the inside (make_node.esp:357-364 fills from
+% (-10, -10) past the far edges, over the label too when cut at the top
+% window only) is cut at the window's own inside (OURS).
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :- (X < 0 ; Y < 0), !,
+        :get_inside_dots(W, Iw, Ih),
+        high(X, 0, X1), high(Y, 0, Y1), low(X + Wd, Iw, X2), low(Y + Ht, Ih, Y2),
+        (X2 =< X1, ! ; Y2 =< Y1, ! ;
+         :draw_filled_rectangle(W, X1, Y1, X2 - X1, Y2 - Y1, L, Pt, Op));
 :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, N) :- integer(N), !,
         op(N, Op), :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op);
 :paint(W, X, Y, Pt, N) :- integer(N), !, op(N, Op), :paint(W, X, Y, Pt, Op);
 :draw_string(W, X, Y, S, F, N) :- integer(N), !, op(N, Op), :draw_string(W, X, Y, S, F, Op);
+% as_graphics's own clause is a second alternative of each method above, met
+% again when the program backtracks over a drawing: it refuses the integer op
+% naming the style, pattern or string, all good here, so it only fails.  What
+% neither knows is refused as before, by a method no class has.
+:graphics_refused(_, X) :- known(X), !, fail;
+:graphics_refused(W, X) :- :not_stood_in(W, X);
 % :copy(W, DX, DY, Src, SX, SY, Width, Height, {A, 0, 0, 0, E, 0}) -- the
 % matrix form (USAGE pwin.esp:246-335 with 0.3, icotext; the layout
 % INFERENCE, ../standin/standard_io_window.esp "THE MATRIX FORM"), here for
@@ -84,6 +115,18 @@ instance
 
 local
 
+cell(0, Cw, Ch) :- !, :default_font(#bitmap_display, _, Cw, Ch);
+cell(F, Cw, Ch) :- Cw = F!width, Ch = F!height;
+font_id(0, 0) :- !;
+font_id(F, Id) :- Id = F!id;
+
+known(solid) :- !;
+known(dotted) :- !;
+known(fix) :- !;
+known(X) :- string(X, _, _), !;
+known(X) :- stack_vector(X, 6), !;
+known(X) :- atom(X), :pattern(#window_pane, X);
+
 op(0, reset) :- !;
 op(_, set);
 
@@ -99,6 +142,8 @@ shown_dots(_, _, _, _, _, "", 0, 0);
 
 top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
 top(W, W);
+high(A, B, A) :- A >= B, !;
+high(_, B, B);
 low(A, B, A) :- A =< B, !;
 low(_, B, B);
 
