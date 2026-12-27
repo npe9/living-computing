@@ -989,6 +989,9 @@ class Machine:
                 raise ValueError('table row without an implementation: %r' % r['mnemonic'])
             self.handlers[(r['class'], r['opcode'])] = fn
         self.trace = None
+        # whether a cut in one step of a combined method cuts back to the
+        # send (Machine.syn 'call'); False: to that step only
+        self.cut_to_send = False
         self.dec = {}           # exec1: decoded cells by pc (OURS, speed)
         # census recipes (step 3f, OURS): a send whose (name, arity) is in
         # this set raises CreatorStopped instead of being dispatched
@@ -1630,6 +1633,21 @@ class Machine:
             self.cont = (code, off + 1, self.env, self.b0)
             c = self.code(op[1])
             self.enter_pred(c.preds[op[2]])
+            if self.cut_to_send:
+                # the parallel GOG (2026-12-27): a combined method's cut
+                # goes back to the send.  PRINTED, the ESP manual
+                # (program-e.tex 6186-6227): a class inheriting a method
+                # of the same name has the "Same meaning" as one class
+                # with the clauses of both, so a cut in the child's clause
+                # drops the parent's; and Example 4 (:6338-6356): the cut
+                # of `after :q(_,_) :- !` drops the main method's
+                # alternatives.  HELD: a method's cuts take the barrier the
+                # send leaves in register A_arity (pmi dc / dd / de), a
+                # local's its own (d0).  Off by default: the owner's
+                # 2026-12-10 decision (gog_esp.md 8) read TM-388 p.43 the
+                # other way (psi/readme/gog_kl1.md, the open question)
+                b = Level(self.env.b0, self.b0.up)
+                self.b0, self.x[c.preds[op[2]].arity] = b, Barrier(b)
             self.pc = (c, op[2])
             return
         if k == 'new':

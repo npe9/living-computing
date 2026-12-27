@@ -104,6 +104,14 @@ attribute pool := [], count := 0;
 % INTERPOLATED (body OURS): see THE BUFFER POOL above.
 :get_buffer_instance_list(Class, List) :- melt(Class!pool, Pool), List = Pool;
 
+% :kill(#editor_text_buffer, Name) -- the buffer of that name taken out of
+% the pool.  INTERPOLATED (USAGE: GOG DISPB1.ESP:69-75 close_board/1, on
+% the information window's own buffer; MENDELS swindow.esp:124; body OURS):
+% a name that is not in the pool (a window's own buffer, new_buffer/3) has
+% nothing to take out, and the call succeeds.
+% LABEL: INFERENCE
+:kill(Class, Name) :- melt(Class!pool, Pool), unpooled(Pool, Name, Rest), to_slot(Rest, F), Class!pool := F;
+
 % LIVE FAULT (g) (2026-12-14): THE POOL NAMED.  create_in/5,
 % get_buffer_instance_in/4 and get_buffer_instance_list_in/3 are OURS
 % selectors: create/4, get_buffer_instance/3 and get_buffer_instance_list/2
@@ -144,6 +152,16 @@ attribute name := "", text := [], length := 0, point := 0, region := 0,
 % 16-bit string, the slot names, 64 codes of room) is OURS.  Every method
 % answers as with the list alone.
 attribute buf := 0, gap := 0, gap_end := 0;
+
+% :resign(B) -- the parallel GOG (IFS No.53, 2026-12-27): its board's
+% close_board/1 (DISPB1.ESP:69-75) sends the information window's own
+% buffer resign/1, then kills it by name and kills the windows, so the
+% resign succeeds for a buffer the window made.  This stand-in does not
+% put a window's own buffer in its process's resources (new_buffer/3), so
+% a buffer that is not there has nothing to give back; one that is goes
+% to as_resource's resign/1.  INFERENCE (from that use; body OURS)
+% LABEL: INFERENCE
+:resign(B) :- not(:assigned(B)), !;
 
 % INTERPOLATED from putb/4 @181 (USAGE): the point.
 :current_position(B, P) :- P = B!point;
@@ -641,6 +659,11 @@ set_codes([C | Cs], S, I) :- set_string_element(S, I, C), set_codes(Cs, S, I + 1
 
 pooled([B | _], Name, B) :- N = B!name, equal_string(N, Name), !;
 pooled([_ | Bs], Name, B) :- pooled(Bs, Name, B);
+
+% kill/2: the pool less the buffer of that name (OURS)
+unpooled([], _, []) :- !;
+unpooled([B | Bs], Name, Bs) :- N = B!name, equal_string(N, Name), !;
+unpooled([B | Bs], Name, [B | Rs]) :- unpooled(Bs, Name, Rs);
 
 pool_in(Class, B) :-
         value(Class!count + 1, N),

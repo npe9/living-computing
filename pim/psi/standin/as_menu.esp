@@ -410,7 +410,9 @@ inserted(L, Xs, 0, R) :- !, appended(Xs, L, R);
 inserted([X | L], Xs, N, [X | R]) :- N > 0, inserted(L, Xs, N - 1, R);
 inserted([], Xs, _, Xs);
 
-appended([], L, L);
+% (the empty-list clause's cut: 2026-12-27, the parallel GOG, OURS: the
+% next clause cannot match, and a caller's `fail` re-ran the call)
+appended([], L, L) :- !;
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
 without_label([], _, []);

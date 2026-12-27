@@ -93,7 +93,7 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 % row cleared, the drawings too (as_graphics.esp, OURS, 2026-11-30), and
 % the cursor home.
 % LABEL: INFERENCE (clear and home, window.md §2.3; the body OURS)
-:clear(W) :- W!text_rows := [], W!col := 0, W!row := 0, W!drawings := [], :redraw(W);
+:clear(W) :- W!text_rows := [], W!col := 0, W!row := 0, W!drawings := [], :redraw(W), !;
 
 % INTERPOLATED (selector OURS): the rows drawn in the inside, while the
 % top window's pane is uncovered (basic_window.esp contents/1).
@@ -138,7 +138,7 @@ set_row(W, Row, Cs) :-
         :redraw(W);
 
 row_codes([[R, Cs] | _], Row, Cs) :- R == Row, !;
-row_codes([_ | Rs], Row, Cs) :- row_codes(Rs, Row, Cs);
+row_codes([_ | Rs], Row, Cs) :- !, row_codes(Rs, Row, Cs);
 row_codes([], _, []);
 
 % Old padded with spaces to N codes (kept whole if longer)
@@ -153,20 +153,22 @@ drop(L, 0, L) :- !;
 drop([], _, []) :- !;
 drop([_ | L], N, R) :- drop(L, N - 1, R);
 
-count([], N, N);
+% (the empty-list clause's cut: 2026-12-27, the parallel GOG, OURS: the
+% next clause cannot match, and a caller's `fail` re-ran the call)
+count([], N, N) :- !;
 count([_ | R], N0, N) :- count(R, N0 + 1, N);
 
-appended([], L, L);
+appended([], L, L) :- !;
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
-reversed([], R, R);
+reversed([], R, R) :- !;
 reversed([X | L], R0, R) :- reversed(L, [X | R0], R);
 
-without_key([], _, []);
+without_key([], _, []) :- !;
 without_key([[K, _] | R], K, R) :- !;
 without_key([X | R], K, [X | S]) :- without_key(R, K, S);
 
-drawn_rows([], _, _, _, _, _, _, _);
+drawn_rows([], _, _, _, _, _, _, _) :- !;
 drawn_rows([[Row, Cs] | Rs], Id, Cw, Ch, X, Y, R, B) :-
         Ty = Y + Row * Ch,
         row_glyphs(Cs, Id, Cw, Ch, X, Ty, R, B),

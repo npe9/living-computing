@@ -314,7 +314,9 @@ TICK_MS = 1000
 STREAMS = 4                     # watch streams, made before the run
 
 
-def clock_model(m):
+def clock_model(m, ticks=None):
+    """TICKS(puts): whether an idle batch is a tick (default: every one;
+    gog_kl1.py's batches are also PIMOS's packets, which are not)"""
     import kl0 as K
     T = K.ClassRef('simpos##time')
     m.set_slot(T, 'clock', 0)
@@ -325,7 +327,7 @@ def clock_model(m):
 
     def hook(mm):
         puts = state['hooked'](mm)
-        if puts:
+        if puts and (ticks is None or ticks(puts)):
             state['ticks'] += 1
             mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + TICK_MS)
             puts = list(puts) + [(s, K.Atom("tick")) for s, p in waiting
