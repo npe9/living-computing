@@ -397,11 +397,20 @@ class Search(unittest.TestCase):
         self.assertEqual([w for _n, _s, w in page if w], [])
 
     def test_results_end(self):
-        # C-x C-z, 「Exit ?」, Yes: the window goes and its process ends; the
-        # keyword editor waits
-        self.assertIsNotNone(self.rep['pages']['exit_asked'])
-        self.assertIsNone(self.rep['pages']['results_end'])
-        self.assertTrue((self.stop or '').startswith('would suspend: no process is ready'), self.stop)
+        # C-x C-z, 「Exit ?」, Yes: the output process ends.  Its window
+        # stays drawn: dspProcess goal/1 ends without killing it, and that
+        # a process's windows go with it is not modelled (as CIL's editor;
+        # docs/integrate_2_2026-12-27.md on cloud/integrate-2 asks)
+        self.assertEqual(self.stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        self.assertEqual(self.rep['dots']['results_end'], self.rep['dots']['page_right'])
+
+    def test_results_drawn(self):
+        # the drawing: the words reversed, the bars and the centring mark.
+        # OBSERVED 2026-12-27 (docs/simpos/screens/kwic_esp_20-24)
+        self.assertEqual({k: self.rep['dots'][k] for k in ('search', 'next_line', 'next_page', 'page_right',
+                                                           'exit_asked')},
+                         {'search': 180465, 'next_line': 180607, 'next_page': 176459, 'page_right': 157829,
+                          'exit_asked': 159210})
 
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')

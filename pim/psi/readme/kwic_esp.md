@@ -139,7 +139,9 @@ scrolls them (kwod.tex).
     `display_window_size(1100,500)` (its `%` taken off, OURS: the user draws
     the window with the mouse); the scroll bars beside and below it, the
     centring column marked. `ctrl-N` goes one example down, `ctrl-V` a page,
-    `ctrl-H` a page right; `C-x C-z`, 「Exit ?」, Yes end it.
+    `ctrl-H` a page right; `C-x C-z`, 「Exit ?」, Yes end its process
+    (the window stays drawn: a process's windows are not given back when it
+    ends, as for CIL's editor).
     **RUNS-MATCHES the text**: on three pages every example's sentence number
     and reversed words are those counted from the held `5G.cil`, in its order
     (test_kwic_esp Search.test_results_window, test_scrolled).
