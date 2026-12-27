@@ -179,8 +179,8 @@ end.
         # data_f_s.esp:89 delete_items/2
         src = '''class t has
 :go(C, L, M) :- :create(#standard_popup_multi_column_menu, [items_list([[], []])], W),
-        :clear_items(W), :add_item(W, {"b", common, b, _}, 1, 0),
-        :add_items(W, [{"a", common, a, _}, {"c", common, c, _}], 0, 0),
+        :clear_items(W), :add_items(W, [{"a", common, a, _}, {"c", common, c, _}], 0, 0),
+        :add_item(W, {"b", common, b, _}, 1, 0),
         :retrieve_all_strings(W, L), :delete_items(W, [b]), :retrieve_all_strings(W, M);
 end.
 '''
