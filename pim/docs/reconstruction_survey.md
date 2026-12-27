@@ -363,7 +363,7 @@ FLIB, SUP-INF, POOL, EPSILON/One, Qute.
    across PEs and sharing partial results by message (pp. 7-9). Test:
    example 21 (p. 3: y =< x+5, x+y =< 5, y+2x =< 10, y >= 2x-14,
    x+y+5 >= 0) against an independent LP solve of each bound (DERIVED).
-   RECONSTRUCTED-FROM-MANUAL.
+   RECONSTRUCTED-FROM-MANUAL. BUILT 2026-12-27 (§4a).
 9. **POOL** (`RCN-pool`; TM-803). A parallel object-oriented language
    translated to KL1, with ESCOPS, a cooperative portfolio-selection
    program, as its test. Sketch: the translator from appendix 1's syntax
@@ -425,6 +425,7 @@ rebuilt program keeps its row and its grade: an original from a holder
 would still replace it.
 
 - `REC-A4`: built 2026-12-27 (`psi/readme/qute.md`): Qute 1.0 as a standalone interpreter (host OURS); TR-106's debugger session, error dialogues and seven example programs run, five of the seven results as printed, two differing from the print only in the report's own slips.
+- `RCN-supinf`: built 2026-12-27 (`ref/rcn/readme/supinf.md`): TM-882's six KL1 modules (its printed clauses, the rest from its rules) on PIMOS and PDSS; example 21 and 80 random systems agree with an exact elimination.
 
 ## 5. Dependencies shared across the list
 

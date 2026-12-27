@@ -1,0 +1,36 @@
+% supgo.kl1: the top level that calls the SUP-INF algorithm (TM-882 p. 1).
+% PRINTED (pp. 1-2): supgo/4 and example 21.
+% OURS: the other examples (example 1 needs its partial results more than
+%   once, 2 is TM-882 p. 4's "equation as two inequalities", 3 has no
+%   solution, 4 an unbounded side, 5 needs s5's X kept in Vs: a sum's bound
+%   that is tighter than its terms' bounds together).
+
+:- module supgo.
+:- public supgo/4.
+
+supgo(ExampleNum,PEs,FileN,Sw) :- true |
+        example(ExampleNum,Exps,Vars),
+        supinf:supinf(Exps,Vars,0,PEs,Sw,Res,Dic),
+        fel:open_file(Stream,FileN,w,normal),
+        Stream=[putb(string#"Result: "),puttq(Res),nl,
+                putb(string#"Dic: "),puttq(Dic),nl,nl].
+
+example(21,Exps,Vars) :- true |
+        Exps=[y=<x+5.0, x+y=<5.0, y+2.0*x=<10.0, y>=2.0*x-14.0, x+y+5.0>=0.0 ],
+        Vars=[x,y,z].
+example(1,Exps,Vars) :- true |
+        Exps=[a+b+c=<10.0, a-b=<2.0, b-c=<1.0, c-a=<3.0, a+2.0*c>=1.0,
+              b>= -4.0, 3.0*a+c>= -6.0],
+        Vars=[a,b,c].
+example(2,Exps,Vars) :- true |
+        Exps=[x+y=4.0, x-y=1.0],
+        Vars=[x,y].
+example(3,Exps,Vars) :- true |
+        Exps=[x+y=<1.0, x>=1.0, y>=1.0],
+        Vars=[x,y].
+example(4,Exps,Vars) :- true |
+        Exps=[x-y>0.0, y>3.0, 2.0*w<x, w>5],
+        Vars=[x,y,w].
+example(5,Exps,Vars) :- true |
+        Exps=[z=<x+y, x+y=<5.0, x=<5.0, y=<5.0, z>=x-y, x>=0.0],
+        Vars=[x,y,z].
