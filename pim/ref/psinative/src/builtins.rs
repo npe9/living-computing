@@ -1,7 +1,7 @@
 //! The built-ins (blt cells): kl0.py's op_ methods on the operands they do
 //! not refuse; the rest goes to kl0.py (exec::py_step).
 use crate::code::*;
-use crate::exec::{fail, same_term};
+use crate::exec::{fail, same_term, Deep};
 use crate::num::*;
 use crate::obj::*;
 use crate::state::*;
@@ -148,20 +148,21 @@ unsafe fn heap_value(t: O) -> Option<O> {
 }
 type Seen = HashMap<usize, O>;
 /// kl0 _struct_copy (a new reference)
-unsafe fn struct_copy(t: O, seen: &mut Seen) -> O {
+unsafe fn struct_copy(t: O, seen: &mut Seen) -> R<O> {
+    let _d = Deep::new()?;
     let mut t = deref(t);
     if is_bar(t) {
-        return obj(t);
+        return Ok(obj(t));
     }
     if is_var(t) {
         let v = *seen.entry(t as usize).or_insert_with(|| new_var());
-        return inc(v);
+        return Ok(inc(v));
     }
     if is_cons(t) {
         let resolved = |t: O| truth_slot(t, g!(o_resolved));
         let mut cars = vec![];
         while is_cons(t) && !(resolved(t) || frozen(t)) {
-            cars.push(struct_copy(lget(cargs(t), 0), seen));
+            cars.push(struct_copy(lget(cargs(t), 0), seen)?);
             t = deref(lget(cargs(t), 1));
         }
         let (mut out, mut ok);
@@ -169,7 +170,7 @@ unsafe fn struct_copy(t: O, seen: &mut Seen) -> O {
             out = inc(t);
             ok = resolved(t);
         } else {
-            out = struct_copy(t, seen);
+            out = struct_copy(t, seen)?;
             ok = !is_var(out) && !is_vec(out);
         }
         while let Some(c) = cars.pop() {
@@ -179,20 +180,20 @@ unsafe fn struct_copy(t: O, seen: &mut Seen) -> O {
                 *slot(out, g!(o_resolved)) = inc(f::Py_True());
             }
         }
-        return out;
+        return Ok(out);
     }
     if is_vec(t) && !is_heap(t) {
-        return vec_of(copy_args(vargs(t), seen), false);
+        return Ok(vec_of(copy_args(vargs(t), seen)?, false));
     }
-    inc(t)
+    Ok(inc(t))
 }
-unsafe fn copy_args(l: O, seen: &mut Seen) -> O {
+unsafe fn copy_args(l: O, seen: &mut Seen) -> R<O> {
     let n = llen(l);
     let m = list_new(n);
     for i in 0..n {
-        lset(m, i, struct_copy(lget(l, i), seen));
+        lset(m, i, struct_copy(lget(l, i), seen)?);
     }
-    m
+    Ok(m)
 }
 unsafe fn seen_done(s: Seen) {
     for (_, v) in s {
@@ -200,45 +201,45 @@ unsafe fn seen_done(s: Seen) {
     }
 }
 /// kl0 frozen_copy
-unsafe fn frozen_copy(t: O) -> O {
+unsafe fn frozen_copy(t: O) -> R<O> {
     let t = deref(t);
     if frozen(t) {
-        return inc(t);
+        return Ok(inc(t));
     }
     let mut seen = Seen::new();
     let r = if is_cons(t) {
-        let c = struct_copy(t, &mut seen);
+        let c = struct_copy(t, &mut seen)?;
         let l = cargs(c);
         let n = cons(inc(lget(l, 0)), inc(lget(l, 1)));
         dec(c);
         *slot(n, g!(o_frozen_cons)) = inc(f::Py_True());
         n
     } else if is_vec(t) && !is_heap(t) {
-        let n = vec_of(copy_args(vargs(t), &mut seen), true);
+        let n = vec_of(copy_args(vargs(t), &mut seen)?, true);
         *slot(n, g!(o_frozen_vec)) = inc(f::Py_True());
         n
     } else {
         obj(t)
     };
     seen_done(seen);
-    r
+    Ok(r)
 }
 /// kl0 melted_copy(t, {})
-unsafe fn melted_copy(t: O) -> O {
+unsafe fn melted_copy(t: O) -> R<O> {
     let t = deref(t);
     let mut seen = Seen::new();
     let r = if is_cons(t) && frozen(t) {
         let u = cons(inc(lget(cargs(t), 0)), inc(lget(cargs(t), 1)));
-        let r = struct_copy(u, &mut seen);
+        let r = struct_copy(u, &mut seen)?;
         dec(u);
         r
     } else if is_vec(t) && frozen(t) {
-        vec_of(copy_args(vargs(t), &mut seen), false)
+        vec_of(copy_args(vargs(t), &mut seen)?, false)
     } else {
-        struct_copy(t, &mut seen)
+        struct_copy(t, &mut seen)?
     };
     seen_done(seen);
-    r
+    Ok(r)
 }
 
 /// kl0 _lt_keys' order of A and B: -1, 0, 1 (less, equal, greater), or None
@@ -559,12 +560,12 @@ pub unsafe fn exec(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
             next!()
         }
         0x3e => {
-            let v = frozen_copy(s.xg(a));
+            let v = frozen_copy(s.xg(a))?;
             s.xs(b, v);
             next!()
         }
         0x3f => {
-            let v = melted_copy(s.xg(a));
+            let v = melted_copy(s.xg(a))?;
             s.xs(b, v);
             next!()
         }

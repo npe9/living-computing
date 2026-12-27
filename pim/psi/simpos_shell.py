@@ -505,6 +505,9 @@ def error_hook(m, e):
 def resume(m):
     """kl0's solve loop (kl0 _solve_send) from the registers as they are"""
     import kl0 as K
+    if hasattr(m, 'solutions'):         # ref/psinative's (PSI_ENGINE=native)
+        yield from m.solutions()
+        return
     dec = m.dec
     while True:
         pc = m.pc

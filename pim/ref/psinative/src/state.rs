@@ -73,6 +73,8 @@ pub struct Eng {
     /// Machine.fail replaced on the instance, Machine.dispatch on the class
     pub fail_hook: O,
     pub dispatch_hook: O,
+    /// kl0.new_instance wrapped (a session listing the objects made)
+    pub new_hook: O,
     /// identifies (codes, models, lib) for the method caches
     pub fam: u64,
     /// native instructions, and those run by kl0.py's own handler, by op
@@ -85,7 +87,6 @@ pub struct Eng {
 pub static mut STATE_T: T = null_mut();
 pub static mut ENG_T: T = null_mut();
 pub static mut XP_T: T = null_mut();
-static mut FAM_N: u64 = 0;
 
 // -------------------------------------------------------------- the state
 pub unsafe fn state_new() -> *mut State {
@@ -771,7 +772,6 @@ macro_rules! efield {
                 code::watch(n);
             }
             xdec(std::mem::replace(&mut e.$f, n));
-            FAM_N += 1;
             e.fam = 0;
             0
         }
@@ -786,6 +786,7 @@ efield!(eg_lib, es_lib, lib, false);
 efield!(eg_cslots, es_cslots, class_slots, false);
 efield!(eg_fh, es_fh, fail_hook, false);
 efield!(eg_dh, es_dh, dispatch_hook, false);
+efield!(eg_nh, es_nh, new_hook, false);
 
 /// the family of E: machines sharing their codes, models and library share
 /// what the method caches hold
@@ -879,7 +880,7 @@ unsafe extern "C" fn eng_dealloc(o: O) {
     (*(e.xp as *mut Xp)).e = null_mut();
     dec(e.xp);
     dec(e.cur as O);
-    for v in [e.trace, e.hooked, e.stop_before, e.codes, e.models, e.lib, e.class_slots, e.fail_hook, e.dispatch_hook] {
+    for v in [e.trace, e.hooked, e.stop_before, e.codes, e.models, e.lib, e.class_slots, e.fail_hook, e.dispatch_hook, e.new_hook] {
         xdec(v);
     }
     std::ptr::drop_in_place(&mut e.fell);
@@ -1096,6 +1097,7 @@ pub unsafe fn make_types(engine_methods: Vec<f::PyMethodDef>) -> R<()> {
         gs!(c"class_slots", Some(eg_cslots), Some(es_cslots)),
         gs!(c"fail_hook", Some(eg_fh), Some(es_fh)),
         gs!(c"dispatch_hook", Some(eg_dh), Some(es_dh)),
+        gs!(c"new_hook", Some(eg_nh), Some(es_nh)),
         gs!(c"raw_trace", Some(eg_raw), Some(es_raw)),
         gs!(c"decoded", Some(eg_decoded), None),
         std::mem::zeroed(),

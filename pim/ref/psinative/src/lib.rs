@@ -77,6 +77,10 @@ unsafe extern "C" fn m_dispatch(o: O, a: O) -> O {
     if f::PyUnicode_CheckExact(n) != 0 {
         f::PyUnicode_InternInPlace(&mut n);
     }
+    // a program that replaced Machine.dispatch calls kl0's own from its
+    // version: this send is not to go back there
+    let e = eng(o);
+    let hook = std::mem::replace(&mut e.dispatch_hook, null_mut());
     let r = exec::dispatch(
         o as *mut Eng,
         deref(f::PyTuple_GET_ITEM(a, 0)),
@@ -84,6 +88,7 @@ unsafe extern "C" fn m_dispatch(o: O, a: O) -> O {
         int_of(f::PyTuple_GET_ITEM(a, 2)).unwrap_or(0) as usize,
         null_mut(),
     );
+    xdec(std::mem::replace(&mut e.dispatch_hook, hook));
     dec(n);
     done(r)
 }

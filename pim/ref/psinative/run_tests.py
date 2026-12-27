@@ -7,7 +7,7 @@ parallel, a job a test class (OURS).
     python3 ref/psinative/run_tests.py native test_kl0 test_chal
     python3 ref/psinative/run_tests.py -j 3 ...         three jobs at a time (default: the cores)
 
-Prints a line a file: tests run, skipped, failed, seconds of processor
+-v: each class as it ends, on stderr.  Prints a line a file: tests run, skipped, failed, seconds of processor
 time; and the failures' names.  Exit 0 when nothing fails."""
 import ast
 import concurrent.futures
@@ -64,7 +64,7 @@ def main(argv):
             jobs_n = int(next(it))
         elif a == '-t':
             timeout = int(next(it))
-        else:
+        elif a != '-v':
             args.append(a)
     backends = [a for a in args if a in ('native', 'kl0')] or ['native', 'kl0']
     names = [a for a in args if a not in ('native', 'kl0')] or sorted(
@@ -77,7 +77,11 @@ def main(argv):
     res = {}
     logs = os.environ.get('PSINATIVE_LOGS')
     with concurrent.futures.ThreadPoolExecutor(jobs_n) as ex:
-        for b, n, c, ran, skip, bad, dt, out in ex.map(one, jobs):
+        for f in concurrent.futures.as_completed([ex.submit(one, j) for j in jobs]):
+            b, n, c, ran, skip, bad, dt, out = f.result()
+            if bad or '-v' in argv:
+                print('  %s %s %s: %s, %.0f s' % (b, n, c or '', 'FAILED %s' % bad if bad else 'ok', dt),
+                      file=sys.stderr, flush=True)
             r = res.setdefault((n, b), [0, 0, [], 0.0])
             r[0] += ran
             r[1] += skip

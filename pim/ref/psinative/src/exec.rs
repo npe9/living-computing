@@ -130,6 +130,29 @@ pub unsafe fn fail(e: *mut Eng) -> R<()> {
     native_fail(e)
 }
 
+/// how deep the recursions over terms are; past LIMIT the RecursionError
+/// kl0.py's own recursion gives (at another depth), not the C stack's end
+pub struct Deep;
+static mut DEEP: u32 = 0;
+const LIMIT: u32 = 20_000;
+impl Deep {
+    #[inline(always)]
+    pub unsafe fn new() -> R<Deep> {
+        if DEEP >= LIMIT {
+            f::PyErr_SetString(f::PyExc_RecursionError, c"psinative: a term nested too deep".as_ptr());
+            return Err(Exc);
+        }
+        DEEP += 1;
+        Ok(Deep)
+    }
+}
+impl Drop for Deep {
+    #[inline(always)]
+    fn drop(&mut self) {
+        unsafe { DEEP -= 1 }
+    }
+}
+
 /// kl0 Machine.unify
 pub unsafe fn unify(e: *mut Eng, a: O, b: O) -> R<bool> {
     let (mut a, mut b) = (a, b);
@@ -185,6 +208,7 @@ pub unsafe fn unify(e: *mut Eng, a: O, b: O) -> R<bool> {
                 return Ok(true);
             }
             for i in 0..n - 1 {
+                let _d = Deep::new()?;
                 if !unify(e, lget(la, i), lget(lb, i))? {
                     return Ok(false);
                 }
@@ -247,6 +271,7 @@ pub unsafe fn same_term(a: O, b: O) -> R<bool> {
                 return Ok(true);
             }
             for i in 0..n - 1 {
+                let _d = Deep::new()?;
                 if !same_term(lget(la, i), lget(lb, i))? {
                     return Ok(false);
                 }
@@ -1326,6 +1351,9 @@ unsafe fn bb(l: *mut Lvl) -> usize {
 /// class `class`'s new/2 (kl0 class_new) for a class whose slots all start
 /// from constants; any other in kl0.py
 unsafe fn class_new(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
+    if !(*e).new_hook.is_null() {
+        py!(e, cp, off)
+    }
     let ins = &*(*cp).ins.as_ptr().add(off as usize);
     let ic = (&mut (*cp).ics).as_mut_ptr().add(ins.w[0] as usize);
     let cid = ins.p;

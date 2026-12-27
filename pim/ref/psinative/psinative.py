@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 K = None            # the kl0 module
 N = None            # the engine's module
 ORIG = {}           # Machine's own methods, by name
+NEW_INSTANCE = None # kl0.new_instance
 
 
 def library():
@@ -260,7 +261,7 @@ def _classify(m, cid, inst, name, arity):
 
 
 def _dispatch(m, recv, name, arity):
-    if K.Machine.dispatch is not dispatch:
+    if m._e.dispatch_hook is not None:
         return m.dispatch(recv, name, arity)
     return ORIG['dispatch'](m, recv, name, arity)
 
@@ -426,10 +427,14 @@ def new(cls, *_a, **_k):
 
 
 def _hooks(m):
-    """Machine.fail replaced on this machine, Machine.dispatch on the class"""
+    """what a program has put in place of kl0's own: Machine.fail on this
+    machine, Machine.dispatch on the class, new_instance in the module"""
     e = m._e
     e.fail_hook = m.__dict__.get('fail')
     e.dispatch_hook = None if K.Machine.dispatch is dispatch else True
+    # a session that lists the objects a program makes wraps
+    # kl0.new_instance (psi/simpos_shell.py, cil.py, knov.py, ...)
+    e.new_hook = None if K.new_instance is NEW_INSTANCE else True
 
 
 def go(m):
@@ -500,7 +505,7 @@ FLAGS = dict(WRITE=True, SWT_INT_AS_ATOM=True, WRITE_DEREF=True, NAMED_SEND=True
 def install(k):
     """Put the engine under the kl0 module K (called at the end of kl0's
     class definitions when PSI_ENGINE=native)"""
-    global K, N
+    global K, N, NEW_INSTANCE
     if N is not None:
         if K is not k:
             raise ImportError('ref/psinative: kl0 is loaded twice')
@@ -509,7 +514,7 @@ def install(k):
     if bad:
         # kl0's switches for its injections: the engine has the defaults
         raise ImportError('ref/psinative: kl0 %s is not at its default' % ' '.join(bad))
-    K = k
+    K, NEW_INSTANCE = k, k.new_instance
     N = load()
     M, old = K.Machine, K.Var
     var, frame = N.init(K, sys.modules[__name__])

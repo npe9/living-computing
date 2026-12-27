@@ -170,7 +170,12 @@ pub unsafe fn release(e: *mut Eng) {
 unsafe extern "C" fn code_free(cap: O) {
     let c = f::PyCapsule_GetPointer(cap, c"code".as_ptr()) as *mut CodeN;
     LIVE.as_mut().unwrap().remove(&(c as usize));
-    EPOCH += 1;
+    if !(*c).syn {
+        // the caches point at classes' code; a combined method's steps
+        // (a Syn) are kept by the cache entry itself, so freeing one (each
+        // slot initialisation makes one) leaves them right
+        EPOCH += 1;
+    }
     let c = Box::from_raw(c);
     dec(c.id);
     for o in &c.refs {
