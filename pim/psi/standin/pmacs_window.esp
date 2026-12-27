@@ -528,10 +528,27 @@ attribute x := 0, y := 0, width := 0, height := 0,
 
 % INTERPOLATED from: window.md §2.1 set_position/3 (TM-125 p15).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
+% cbcdss (2026-12-27): `manipulator`, as basic_window.esp's set_position/3
+:set_position(_, X, Y) :- ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
 :set_position(Window, X, Y) :- inner(Window, I), !,
         Window!x := X, Window!y := Y, :set_position(I, X, Y);
 :set_position(Window, X, Y) :-
         Window!x := X, Window!y := Y;
+% :set_superior(W, S) -- cbcdss (IFS No.69, 2026-12-27): cir_bac.esp:54-73
+% takes the analyzer's I/O window (a pmacs_window made with a superior) out
+% of the analyzer's zone to the screen, `:set_superior(IOW,screen)`, and puts
+% it back; adviser.esp:131-174 moves it into its own frame.  INTERPOLATED
+% (selector and arguments PRINTED-INTERFACE TM-125 p15; body OURS): the
+% inferior form is moved, and stands on the screen itself as basic_window.esp
+% has a window with no superior do; a window never drawn gets one.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+:set_superior(Window, screen) :- !, :set_superior(Window, 0);
+:set_superior(Window, S) :- inner(Window, I), !, Window!superior := S, :set_superior(I, S);
+:set_superior(Window, 0) :- !, Window!superior := 0;
+:set_superior(Window, S) :- Window!pane == 0, !, Window!superior := S,
+        inferior_made(Window, [{superior, S}, {size, Window!width, Window!height},
+                               {position, Window!x, Window!y}]);
+:set_superior(Window, _) :- :not_stood_in(Window, set_superior_of_a_drawn_window);
 % INTERPOLATED from: window.md §2.1 get_position/3 (TM-115 PDF p64,
 % folio 59; cited as p63 before step 3g's re-check).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it

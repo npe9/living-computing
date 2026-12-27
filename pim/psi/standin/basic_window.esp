@@ -321,6 +321,10 @@ attribute was_up := no;
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): set_position, in the superior's coordinates.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+% cbcdss (2026-12-27: cir_bac.esp:62 `:set_position(IOW,manipulator,_)`):
+% the place given by the user with the manipulator is not swept here, as
+% create/3's position(manipulator) is not: the window stays where it is (OURS).
+:set_position(_, X, Y) :- ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
 :set_position(W, X, Y) :- moved(W, X, Y, W!w, W!h);
 
 % INTERPOLATED (selector USAGE, window.md §2.1 reshape/5 (W,X,Y,Wd,Ht),
@@ -456,6 +460,9 @@ attribute was_up := no;
 % screen first and kept at its position, now in the new superior.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15 "set the superior window";
 % taken off first OURS)
+% cbcdss (IFS No.69, 2026-12-27: cir_bac.esp:61, adviser.esp:131): the atom
+% `screen` names the screen (USAGE; the slot's 0, OURS).
+:set_superior(W, screen) :- !, :set_superior(W, 0);
 :set_superior(W, S) :- W!superior == S, !;
 :set_superior(W, S) :-
         taken_off(W),

@@ -585,6 +585,10 @@ SESSIONS = {
     'retrieve': INITIALIZE + RETRIEVE + EXIT,
     # car.doc 3.4: the coordinator's set_up is left at its start values; the
     # solution candidate selected and confirmed, then combination
+    # car.doc 3.5: a block diagram made from the case base (create, case) and
+    # shown (monitor, load)
+    'graphic': [['pick', 'graphic'], ['pick', 'create'], ['pick', 'case'], ['pick', 'REF10'],
+                ['keys', 'REF10']],
     # car.doc 3.4.3.4 translation of circuit.rule (its 163 rules to KL1 modules,
     # each compiled by PIMOS), then 3.4.3.7 unload: the network saved as
     # data>system>circuit.exe and .exeF.  About 10 minutes
