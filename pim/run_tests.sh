@@ -128,6 +128,8 @@ python3 -I psi/test_mendels.py
 
 echo "=== PSI side: kl1graph (IFS No.7, PP), its KL1 half on PIMOS and its ESP half on the PSI (the live run's tape replayed, the live run opt-in) ==="
 python3 -I psi/test_kl1graph.py
+echo "=== kl1graph again: a KL1 program stepped to its termination (replayed) ==="
+python3 -I psi/test_kl1graph_link.py
 echo "=== ExReps (IFS No.6): its ESP half replayed against three live 2-PE runs ==="
 python3 -I psi/test_exreps.py
 echo "=== pmonitor: its ESP half replayed against two live runs; the manual's printed chart, dot for dot ==="

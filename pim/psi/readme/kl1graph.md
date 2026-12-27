@@ -11,6 +11,41 @@ SIMPOS methods it needs as kl0 models); tests `psi/test_kl1graph.py`;
 tape `psi/kl1graph_tapes/clause.json`; screens
 `docs/simpos/screens/kl1graph_*.png`.
 
+**State (2026-12-26): done, RUNS-NO-ORACLE to the documented session's end**
+(ppuserman.tex §7.4, a program that terminates), by a second runner,
+`psi/kl1graph_link.py`: see "To the end" next. The first runner's drives
+and its pinned stop, below, are unchanged.
+
+## To the end (2026-12-26)
+
+    python3 psi/kl1graph_link.py live SNAP --record psi/app_tapes/kl1graph_append.json
+    python3 psi/kl1graph_link.py replay psi/app_tapes/kl1graph_append.json
+
+On `psi/app_link.py` and `ref/native` (SNAP is `native_pim.py`'s): the
+compile, the start and the whole session in 16 s; no stand-in was added.
+
+The first runner stopped because its queue held a goal the executor has no
+clause for (`pred`, the manual's) beside `demo_app`. The executor's clauses
+are the held class `clauses`' (run.esp), and its `append/4` has just the
+arguments of Figure 7.1-1: a list of four, a datum, one output. So the
+figure's picture is drawn click for click with the goal named `append`
+(OURS, the one change): `append([1,2,3,4],100,:,C)`.
+
+- Five presses of the step button: 1, 2, 3 and 4 leave the list in turn,
+  `append([],100,:,C)` is reduced to nothing, and the queue window shows one
+  goal, `end`. The manual (§7.4) says "no goal appears"; the held executor
+  names the empty queue `end` (exec.esp:62-63, HELD-SOURCE).
+- `halt` in the system menu (§4 "Exits PP"): the held halves disagree.
+  screen.esp sends `shell(halt(on))`, pp.kl1:35 has a clause for
+  `shell(halt,_,_)` alone, so PIMOS prints a reduction failure, aborts the
+  job and is back at `Shell>>`. HELD-SOURCE; not mended.
+
+Screens `kl1graph_14_append`, `_15_append_step_2`, `_16_append_end.png`;
+test `psi/test_kl1graph_link.py` (each queue worked out there from append's
+two clauses); injections `tools/injections/kl1graph_link.json`, 6 of 6
+caught. Not driven: `load`, move and remove (§5.5), the two scheduling
+buttons.
+
 Labels as in `tools/agent_rules.md`: HELD-SOURCE (the archive's code),
 PRINTED (its manual, `DOC/ppuserman.tex`), INFERENCE, OURS.
 
