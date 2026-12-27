@@ -14,7 +14,34 @@ equals the authors' own Aircon6.anal, byte for byte.
 CBCDSS_LIVE=PROMPT.pkl (and CBCDSS_SNAP=DIR, the native snapshot) runs the
 start session live, PIMOS compiling the 60 .kl1 first (about 1 min).
 
-INJECTIONS
+Injections, OBSERVED (2026-12-27, each planted alone in a private worktree,
+put back after; Constructs, Standins and Package run each time, a session
+where named; "+ whole" is test_compiles_whole failing too):
+  espc.py: the slot object read after the value    test_slot_write_reads_value_first + whole
+    a computed cut level ignored                   test_computed_relative_cut
+    twice-tested never-bound variables not split   test_never_bound_twice + whole
+    split though bound elsewhere                   test_never_bound_elsewhere_kept, _twice
+    double_bytes#{} not taken                      test_double_bytes_empty + whole
+    row 0x2B's arrows sent as row 0x2A             test_shift_jis_row_2b; test_graphic
+  simpos_files.py: kanji inside a name quoted      test_writer_rules, test_analyze
+    the functor [] written as a vector             test_writer_rules
+    purge/2 takes every name                       test_directory_purge_and_remove
+    remove/3 removes nothing                       test_directory_purge_and_remove
+  cbcdss.py: the damaged name not repaired         test_files + whole
+  cbcdss_simpos.py: a model not installed          test_models_labelled
+  hash_set remove/2 keeps the element              test_pools
+  double_key_index looks at one key                test_pools
+  as_menu: column and position swapped             test_columns (NONE until the
+                                                   test added column 0 first)
+    item_string(S) ignored                         test_change_item_attributes
+  temporary_menu: the title row not counted        test_temporary_menu_size
+  font: a second object for a font made            test_font_once
+  window_pane: a view one dot off                  test_canvas_copied, _shrunk
+    a shrunk row's last dots win                   test_canvas_shrunk
+  as_graphics: a dash 10 dots long                 test_broken_polygon
+  standard_io_window: the dotted box's top solid   test_canvas_copied
+  ref/native sched.rs: one entry for all priorities
+                                    tests/tiny.rs priorities_on_one_pe
 """
 import os
 import sys
