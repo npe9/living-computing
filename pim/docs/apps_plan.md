@@ -469,12 +469,12 @@ source, on stand-in classes. Ordered:
    built-ins beyond are 51 dynamic locals the census miscounts, 7
    data.wkm dynamics, 2 compiled, 2 KL0 rows off route: method_call/3,
    bare set_slot/3) run in part. EUODHILOS (No.28, 2026-12-26,
-   `psi/readme/euod.md`) runs in part, to p107's forward derivation: a
-   logic's syntax defined, its parser generated and tested, the rule ⊃E
-   written and saved, and on a sheet of thought B derived forward from
-   [A] and [A⊃B] with it (RUNS-MATCHES p107's printed instance; the
-   top-level class RECONSTRUCTED); p107's backward and interpolated
-   derivations and proof-fragment joining not driven. CAL in ESP (No.19, 2026-12-10,
+   `psi/readme/euod.md`): done bar reached 2026-12-27: a logic's syntax
+   defined, its parser generated and tested, its rules written and saved,
+   and on a sheet of thought every operation of the 1989 slides' p107: the
+   forward, backward and interpolated derivations, and proof fragments
+   joined and separated (RUNS-MATCHES the trees p107 prints; the
+   top-level class RECONSTRUCTED). CAL in ESP (No.19, 2026-12-10,
    `psi/readme/cal_esp.md`) runs `cal2.12/` from the system menu to
    `halt.`: Fig. 1's goal and the manual's linear-solver session as
    printed (RUNS-MATCHES); its census row also counts the CAL debugger

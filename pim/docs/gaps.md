@@ -18,7 +18,7 @@ the source file has the detail.
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 89 | 0 | 0 | 89 |
 | apps both | 12 | 0 | 0 | 12 |
-| apps SIMPOS | 13 | 0 | 0 | 13 |
+| apps SIMPOS | 12 | 0 | 0 | 12 |
 | apps other | 3 | 0 | 0 | 3 |
 | census classes | 1 | 80 | 0 | 81 |
 | census built-ins | 96 | 0 | 0 | 96 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **253** | **382** | **73** | **708** |
+| **all** | **252** | **382** | **73** | **707** |
 
 ## What next, in order (across tracks)
 
@@ -40,7 +40,7 @@ the WASM port last. An `@` group names generated rows by id prefix.
 
 1. PIM/m first, F4 past the twenty-ninth milestone (docs/pu_fast_plan.md F4 status; ref/pu/readme/f4.md "F4, twenty-ninth milestone"): with the mixed-entry wake and five pimf arms ipl:boot/0 runs to 23385567 and stops in pimf at collect_value, a string record of 1910 words that pimf's class rule and ref/pu's cv_shift reading class differently (an owner question: read 30c0's conditional return for L >= 256); then the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the sweep's stops (MC-F4-1..3); toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a table-format reading against the CSP's make_builtin_table (rows: `BOOT-22`, `BOOT-06`, `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
 2. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut down (A1, T1-T7); Pmacs's documented feature set done (pmacs.md section 9: 21 of 21 since 2026-12-12, the kana-kanji conversion with SKK-JISYO as the dictionary, and the mark drawn in reverse video, owner decision 2). Left: the Librarian's last four commands (Check, Uncompile, Delete, Predicates) and its other natures as reached, the held librarian_class_generator (L3), the debugger's leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second script (recreation_plan.md section 1.3 item 7) (rows: `REC-S3`, `REC-S1`, `REC-S2`, `REC-S4`, `REC-A1`, `REC-A2`)
-3. The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme's open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE at make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held definition: open decision 11), EUODHILOS past p107's forward derivation (the backward and interpolated derivations), COGITO's .con route (open decision 1), GOG's [exit] and its score route's next move (the winner displayed; putf \3.3~d), TXTSTRCT's structure display; ICOTEXT is parked at LAX (owner 2026-12-10) (rows: `APP-E:papyrus`, `APP-E:fuzclust`, `APP-E:euod`, `APP-E:sum`, `APP-E:gog_esp`, `APP-E:txtstrct`, `FONT-kanji28`)
+3. The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme's open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE at make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held definition: open decision 11), COGITO's .con route (open decision 1), GOG's [exit] and its score route's next move (the winner displayed; putf \3.3~d), TXTSTRCT's structure display; ICOTEXT is parked at LAX (owner 2026-12-10) (rows: `APP-E:papyrus`, `APP-E:fuzclust`, `APP-E:sum`, `APP-E:gog_esp`, `APP-E:txtstrct`, `FONT-kanji28`)
 4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor opens (with its placement click) and ends, psi/readme/kwic_esp.md), CIL (cil_install's SPEC compiler to its end; the workspace in the cil environment answers the manual's goal, from the command menu's clicks; bind_hook/2 binds, psi/readme/cil.md), Kappa-II done (the manual's session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, 81 `CLS-*` rows, 96 `BLT-*` rows)
 5. F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string; KWIC's questions F6-13..F6-15: the `##` term, class_name/2, espc new_atom/1 and value/2, value/2's meaning on an atom open), the pool's cell image (8c00 / 8b00 forms, a recommendation), F6-11's sign run on the held words, F6-4's two-float arm (open); sysinit's init microcode (F6-5..F6-9 done 2026-12-11) (rows: `REC-H1`, `REC-H2`, `REC-H3`)
 6. Boot register rows a held routine can lay (BUILD): run the held CSP's initialize / syspara_init for peno, pecx / pecy, (10 : 42), pmp_pes, wpkbb / wpkbl and the network table (rows: `BOOT-10`, `BOOT-12`, `BOOT-08`, `BOOT-09`, `BOOT-03`, `BOOT-15`)
@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (194 files with methods) | 1618 | 103 | 81 | 3 | 90 | 762 | 294 | 0 | 4 | 0 | 281 | 0 | block 1589, group 29 |
+| ESP stand-ins (194 files with methods) | 1619 | 103 | 81 | 3 | 90 | 762 | 295 | 0 | 4 | 0 | 281 | 0 | block 1590, group 29 |
 | Python models | 255 | 2 | 1 | 3 | 29 | 101 | 44 | 0 | 0 | 0 | 75 | 0 | LABELS 192, docstring 42, module 21 |
 
 66 of the 260 stand-in files define no method of their own (natures and slots only).
@@ -316,13 +316,12 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:quixote | quixote (No. 11) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS: - (psi/readme/quixote.md: with its ESP half and a client over a loopback socket; six printed answers of... | the difference (ifs_apps.md §4); ESP half: B1 + 0 SIMPOS classes / 3 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:helic2 | helic2 (No. 54) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS: - (psi/readme/helic2.md: with its ESP half, the lost build products made again from its own source; 13... | the difference (ifs_apps.md §4); ESP half: B1 + 0 SIMPOS classes / 1 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 
-### apps SIMPOS (13)
+### apps SIMPOS (12)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
 | APP-E:cal_esp | Constraint Logic Programming Language: CAL in ESP (No. 19) | BUILD | PARTIAL: cal2.12 (the CAL processor) compiles whole (45 classes, no refusal since espc new_atom/1, F6 tenth); from "CAL" (OURS... | the CAL debugger (deb2.12) and the context tree's node names (initial_set/2 protocol): psi/readme/cal_esp.md, then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-E:papyrus | Program Generation System: PAPYRUS (No. 23) | BUILD | PARTIAL: ICOT's own compiled packages (the ten held .pak files) run on kl0; from "PAPYRUS" (OURS item) the PROOF EDITOR (manua... | the P_TERM execution system (KL1 papyrus.sav on PIMOS) for execute; the pane's `*1.` redisplay (pmacs_window stand-in); owner decision: g... | `docs/run_everything_plan.md` |
-| APP-E:euod | Reasoning System: EUODHILOS (No. 28) | BUILD | PARTIAL: compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to f822; no manual held: from "EUODH... | p107's backward derivation (&I), the interpolated one and joining proof fragments (psi/readme/euod.md), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-E:fuzclust | Fuzzy Clustering Tool (No. 29) | BUILD | PARTIAL: compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, problem and participant menus run... | the later phases' tree messages (make_oyako_relation/2, make_node_tree/2, get_window_node/3, ...; no held definition: open decision 11, r... | `docs/run_everything_plan.md` |
 | APP-E:cil | Linguistic Knowledge Description Language (No. 40) | BUILD | PARTIAL: espc over the held source: 150 ESP classes compile (0 dropped, 0 failed, 103 predicates refused, the kl0 capsule's ma... | the tools past their first window: tracing a goal, inspecting a variable, the editor's compile, the browser (psi/readme/cil.md Open), the... | `docs/run_everything_plan.md` |
 | APP-E:sum | Summarizing Support System (No. 45) | BUILD | PARTIAL: 109 classes compile (title.v32 skipped, as INSTALL allows); from the debugger with MAN.j's line the Summarizing Progr... | the .con route (open decision 1), then the Man-machine Interface's gen_menu_win (not held; psi/readme/sum.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
@@ -625,7 +624,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-directory | directory: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/directory.esp` |
 | SI-double_key_index | double_key_index: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/double_key_index.esp` |
 | SI-editor_command_interpreter | editor_command_interpreter: 16 of 16 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1, INFERENCE 2, OURS 13 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_command_interpreter.esp` |
-| SI-editor_text_buffer | editor_text_buffer: 61 of 64 methods not PRINTED/HELD | RECONSTRUCT | HELD 3, INTERPOLATED 32, INFERENCE 4, OURS 25 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_text_buffer.esp` |
+| SI-editor_text_buffer | editor_text_buffer: 62 of 65 methods not PRINTED/HELD | RECONSTRUCT | HELD 3, INTERPOLATED 32, INFERENCE 5, OURS 25 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_text_buffer.esp` |
 | SI-editor_yank_buffer | editor_yank_buffer: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/editor_yank_buffer.esp` |
 | SI-error_window | error_window: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/error_window.esp` |
 | SI-esp_macro_expander | esp_macro_expander: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/esp_macro_expander.esp` |

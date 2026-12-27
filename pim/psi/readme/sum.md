@@ -215,8 +215,12 @@ files are not in the archive either. None of these is SIMPOS.
    moved). Still open: the system window MAN 3 (3) names after 終,
    asking whether to retract the asserted predicates ("ALWAYS select
    Save All asserted predicates"), is SIMPOS's, not the archive's, and
-   is not drawn; nothing names its code. Recommendation: leave it until
-   a SIMPOS source or manual for it is found.
+   is not drawn; nothing names its code. Owner decision 2026-12-27: the
+   window is left until a source for it is found.
+8. **The analysis counts after wk.v32 loads** (64 frames, 39 anaphora, 28
+   coherence, sentence 1 evaluated 4; 65, 42, 29 and 17 without the world
+   knowledge). Owner decision 2026-12-27: COGITO keeps the counts it gives
+   with wk.v32 loaded.
 
 ## Screens
 

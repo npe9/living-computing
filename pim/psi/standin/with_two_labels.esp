@@ -15,7 +15,8 @@
 % basic_window.esp options/2).  The top label is that title (INFERENCE:
 % the top label is the window's one label of TM-125 Figure 5).  The bottom
 % label is kept and answered but NOT DRAWN (OURS gap: no source shows
-% where or in which font SIMPOS draws it).
+% where or in which font SIMPOS draws it; owner 2026-12-27: a later window
+% milestone draws it).
 % LABEL: INFERENCE (selectors PRINTED-INTERFACE TM-125 p15 and USAGE kwic;
 % bodies OURS)
 

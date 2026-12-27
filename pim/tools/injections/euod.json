@@ -417,8 +417,8 @@
   {
    "name": "popup_scrolling_menu_no_menu",
    "file": "psi/standin/standard_popup_scrolling_menu.esp",
-   "old": "nature\n        temporary_menu;",
-   "new": "nature\n        as_inferior;",
+   "old": "        as_scrolling_menu,\n        as_single_select,",
+   "new": "        as_single_select,",
    "expect": [
     "test_route",
     "test_sheet_of_thought"
@@ -443,6 +443,42 @@
     "test_route",
     "test_sheet_of_thought"
    ]
+  },
+  {
+   "name": "ask_what_multi_missing",
+   "file": "psi/euod_esp/ras_with_input_window.esp",
+   "old": ":ask_what_multi(Obj, Prompt, Answers) :-",
+   "new": ":ask_what_multi_unused(Obj, Prompt, Answers) :-"
+  },
+  {
+   "name": "ask_what_multi_one_line",
+   "file": "psi/euod_esp/ras_with_input_window.esp",
+   "old": "lines(A, Window, [A|T]) :- ask_lines(Window, T), !;",
+   "new": "lines(A, _, [A]) :- !;"
+  },
+  {
+   "name": "marker_in_dots",
+   "file": "psi/standin/as_markers.esp",
+   "old": "M!x := X * UX, M!y := Y * UY,",
+   "new": "M!x := X, M!y := Y,"
+  },
+  {
+   "name": "route_p107_copy_not_move",
+   "file": "psi/euod.py",
+   "old": "_r((189, 715)) + _l(COPY_ICON)",
+   "new": "_r((189, 715))"
+  },
+  {
+   "name": "route_p107_no_backward_arrow",
+   "file": "psi/euod.py",
+   "old": "_l(MODE_ICON, 2) + _r((148, 715))",
+   "new": "_l(POS['sheet_text']) + _r((148, 715))"
+  },
+  {
+   "name": "route_p107_rule_and_i_wrong",
+   "file": "psi/euod.py",
+   "old": "_rule('and_i', '&I', ('A', 'B'), 'A&B')",
+   "new": "_rule('and_i', '&I', ('A', 'A'), 'A&B')"
   }
  ]
 }
