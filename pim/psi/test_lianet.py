@@ -34,7 +34,8 @@ Each planted by tools/inject_run.py tools/injections/lianet.json, OBSERVED
   refusal_accepted        test_statuses
   timeout_is_zero         test_statuses
   no_commitment           test_group, test_group_none
-  one_member_only         test_datagram, test_group, test_group_none
+  one_member_only         test_datagram, test_group, test_group_acks_lost,
+                          test_group_none
   long_datagram           test_datagram
   bridge_open             test_bridge
   grant_ignored           test_conversation, test_tape

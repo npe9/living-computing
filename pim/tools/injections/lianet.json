@@ -101,6 +101,7 @@
    "expect": [
     "test_datagram",
     "test_group",
+    "test_group_acks_lost",
     "test_group_none"
    ]
   },
