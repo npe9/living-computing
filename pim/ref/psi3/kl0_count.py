@@ -185,6 +185,10 @@ def install_rules():
     PU.DEREF_SETUP[0x2c] = 4
     PU.MCF_30_SR_WORDS = Every()
     EVERY['sr'] = PU.MCF_30_SR_WORDS
+    # MCF EM1 11, '-- lc' and set_alf in one word (ref/pu's reading, F3 family
+    # (F)); eighteenth milestone: EQSTR's 279a, the word-by-word compare of
+    # strings of three characters or more.  Injection 'rule:lc_alf'
+    EVERY['lc_alf'] = PU.MCF_LC_ALF_WORDS = Every()
     # CCF 0f 'cancel' keeps MAR2 and MDR2 (F4's reading at four words; here
     # every send's return address goes through 03b5's MAR2)
     EVERY['cancel2'] = PU.CANCEL_KEEP_MAR2_WORDS = Every()
@@ -332,7 +336,8 @@ class CPU(K0.KL0PU):
             for a, f, v in pat:
                 hi, lo = mekbn._SPAN[f]
                 self.img[a] = self.img[a] & ~(((1 << (hi - lo + 1)) - 1) << lo) | v << lo
-        self.held = self.img
+        self.held = self.held_wcs = self.img
+        self.wcs = {}           # F6 eighteenth: WCS words written as data (kl0_chg.wcs_word)
         self.nc = {}
         for i in range(0x200):
             if self.st.idat[i]:
@@ -886,6 +891,20 @@ def _chg_s(pu, nc, a, b, c, start, col):
 S_BLT[0x99] = _chg_s
 
 
+# F6 eighteenth: search_character (blt 5c schCHA, entry 15c, start 2d8c) loads
+# nothing in the S stage: every routing field of its nano-code is 0 (ACF, ODPF,
+# OS1F, OS2F, ODSF, as inhbINT's and alowINT's), and its first words fetch the
+# second cell (2d8c, by R04) and all four operands themselves (2d8e ^P's row,
+# 2d98 A[a], 2dab A[b], 2db7 the next cell's).  INFERENCE
+def _sch_s(pu, nc, a, b, c, start, col):
+    if 'schcha_off' in INJ:
+        raise Gap('no S-stage form')
+    return _bare(pu, nc, a, b, c, start, col)
+
+
+S_BLT[0x5c] = _sch_s
+
+
 # F6 sixteenth: iniPROC (blt 97) and crePROC (blt 98) have INTE?'s S stage
 # (_one: MDR1 := A[a] dereferenced, the |4 entry unless an integer): decode
 # entries 197 / 198 equal 101 in every routing field (ACF 5, DFF 0, ODPF 0,
@@ -952,6 +971,7 @@ class Lock(object):
         self.n = 0              # KL0 instructions matched
         self.kinds, self.gaps = collections.Counter(), collections.Counter()
         self.ours, self.models = collections.Counter(), collections.Counter()
+        self.devices, self.guards = collections.Counter(), collections.Counter()     # F6-38
         self.words = self.ours_words = 0
         self.dropped = self.redeep = 0
         self.refused, self.values, self.trapped = (collections.Counter() for _ in range(3))
@@ -965,6 +985,9 @@ class Lock(object):
         self.chg_r07 = []           # F6 sixteenth: (first run?, R07 loaded, the saved R0e) per switch
         self.ini = self.ini_words = 0   # F6 sixteenth: iniPROC at first runs (kl0_chg.ini_first)
         self.ini_upcs = set()
+        self.cre = self.cre_words = self.cre_made = 0   # F6 eighteenth: crePROC at first runs (kl0_chg.cre_first)
+        self.cre_upcs, self.cre_same, self.cre_diff = set(), [0, 0], {}
+        self.cre_map = [set(), set(), set()]
         self.ini_cmp = collections.defaultdict(set)
         self.ini_diff = {}
 
@@ -2290,8 +2313,30 @@ def _dispatch(self, recv, name, arity, named=None):
     return _DISPATCH(self, recv, name, arity, named)
 
 
+# decision F6-38 (owner, 2026-12-27): the bitmap display's primitives stand for
+# hardware (psi/windev.py), so their calls are a DEVICE's, not a Python
+# model's; suspend_guard is a guard (F6-36).  Each has its own counter.
+DEVICES = ('simpos##bitmap_display',)
+
+
+# The Python guards that only refuse (F6-36): suspend/2's, and since the
+# eighteenth milestone retrieve/3, /4's and end_of_input/1's (kl0.ESP_ROUTE)
+GUARDS = ('suspend_guard', 'retrieve_guard', 'end_guard')
+
+
+def _guarded(name):
+    plain = getattr(kl0.Machine, name)
+
+    def g(self, *a):
+        if LOCK[0] is not None:
+            LOCK[0].guards[name] += 1
+        return plain(self, *a)
+    g.counted = True
+    return g
+
+
 class Counted(dict):
-    """The model table, each call counted."""
+    """The model table, each call counted (a device's apart)."""
     counted = True
 
     def get(self, k, d=None):
@@ -2301,7 +2346,8 @@ class Counted(dict):
 
         def g(m):
             LOCK[0].modelled = True
-            LOCK[0].models['%s:%s/%d' % (k[0], k[2], k[3])] += 1
+            to = LOCK[0].devices if k[0] in DEVICES else LOCK[0].models
+            to['%s:%s/%d' % (k[0], k[2], k[3])] += 1
             return f(m)
         return g
 
@@ -2325,14 +2371,18 @@ def attach(lock):
     M = kl0.Machine
     M.solve, M.solve_send, M.fail, M.enter_pred, M.dispatch = _solve, _solve_send, _fail, _enter_pred, _dispatch
     M.switch_to = _switch_to
+    for n in GUARDS:
+        if not getattr(getattr(M, n), 'counted', False):
+            setattr(M, n, _guarded(n))
     K0.UNIFY_WRITE_WORDS = uw_words()
 
 
 def report(lock, out=print):
     out('matched %d KL0 instructions, %d kinds, %d held words (%d distinct); combined-method steps (OURS cells'
-        ' on held words) %d, %d words; Python models %d; contexts %d; registers not restored by a failure or'
+        ' on held words) %d, %d words; Python models %d, device calls %d, guard calls %d; contexts %d; registers not restored by a failure or'
         ' a local call %d' % (lock.n, len(lock.kinds), lock.words, len(lock.upcs), sum(lock.ours.values()),
-                              lock.ours_words, sum(lock.models.values()), lock.ctx_made, lock.dropped))
+                              lock.ours_words, sum(lock.models.values()),
+                              sum(lock.devices.values()), sum(lock.guards.values()), lock.ctx_made, lock.dropped))
     out('  switches sent over every clause by the held words, to `other\' by kl0.py: %d; shallow choices made'
         ' frames: %d' % (lock.chains, lock.deepened))
     for (k, e), n in lock.refused.most_common():
@@ -2360,6 +2410,7 @@ def run_simpos(limit=None, ahead=False):
     route = kl0.KERNEL_ROUTE[0]
     kl0.KERNEL_ROUTE[0] = route and not INJ & {'kernel_route_off', 'kernel_dispatch_off'}
     kl0_chg.KERNEL_INI[0] = kl0_chg.KERNEL_CHG[0] and 'kernel_ini_off' not in INJ
+    kl0_chg.KERNEL_CRE[0] = kl0_chg.KERNEL_INI[0] and 'cre_first_off' not in INJ
     S_BLT[0x1e] = _nwobj_swapped if 'nwobj_operands_swapped' in INJ else _size
 
     def exchange(out):
@@ -2376,7 +2427,7 @@ def run_simpos(limit=None, ahead=False):
         kl0.KERNEL_NEW[0] = knew
         kl0_chg.KERNEL_CHG[0] = False
         kl0.KERNEL_CHG[0] = False
-        kl0_chg.KERNEL_INI[0] = False
+        kl0_chg.KERNEL_INI[0] = kl0_chg.KERNEL_CRE[0] = False
         kl0.KERNEL_ROUTE[0] = route
     LOCK[0] = None
     return lock, why, idle
@@ -2586,14 +2637,15 @@ def summary(which='all'):
     if which != 'held':
         k, why, idle = run_simpos()
         out.append('our recreated SIMPOS: %d instructions of %d kinds, %d held words, %d distinct; combined steps %d;'
-                   ' Python models %d; the kernel\'s new %d; change_process %d (%d blt 99, %d held words, %d distinct,'
+                   ' Python models %d (device calls %d, guard calls %d); the kernel\'s new %d; change_process %d (%d blt 99, %d held words, %d distinct,'
                    ' %d registers kept); stores refused %d; every clause %d; quiet at %s; %s' % (
                        k.n, len(k.kinds), k.words, len(k.upcs), sum(k.ours.values()), sum(k.models.values()),
-                       k.knew, k.chg, k.chg_cells, k.chg_words, len(k.chg_upcs), k.chg_kept, sum(k.refused.values()),
+                       sum(k.devices.values()), sum(k.guards.values()), k.knew, k.chg, k.chg_cells, k.chg_words, len(k.chg_upcs), k.chg_kept, sum(k.refused.values()),
                        k.chains,
                        ' '.join(str(i[0]) for i in idle), why[:230]))
         out.append(kl0_chg.r07_line(k))
         out.append(kl0_chg.ini_line(k))
+        out.append(kl0_chg.cre_line(k))
     if which == 'all':
         out += kl0_chg.census_lines()     # chgPROC once, the PCB census (F6 fifteenth)
         out += kl0_chg.ini_census_lines()     # iniPROC and crePROC once (F6 sixteenth)
@@ -2601,6 +2653,9 @@ def summary(which='all'):
 
 
 # --check, 2026-12-20; the SIMPOS line 2026-12-24 (change_process, F6 fifteenth)
+# F6 eighteenth (2026-12-27, decision F6-38): the 642 model calls counted
+# apart: 630 are the bitmap display's (DEVICES), 12 a Python model's;
+# then retrieve/3, /4 and end_of_input/1 as stand-in ESP: 12 -> 4
 # F6 seventeenth (2026-12-26, decision F6-37): the kernel's new is kl0.py's
 # default, so the freeze-and-melt and held-census methods make their objects
 # by blt 1e / set_slot/3 on the held words too: freeze and melt 321 -> 546
@@ -2620,14 +2675,13 @@ PINS = [
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 31258 instructions of 99 kinds, 209678 held words, 711 '
     'distinct; 192 stores refused',
-    'our recreated SIMPOS: 71580 instructions of 105 kinds, 336876 held words, 986 distinct; combined '
-    'steps 1291; Python models 642; the kernel\'s new 88; change_process 7 (6 blt 99, 5398 held words, 279 '
-    'distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 30729 71580; would suspend: '
-    'no process is ready: <simpos##process> is suspended',
+    "our recreated SIMPOS: 74017 instructions of 106 kinds, 352335 held words, 1097 distinct; combined steps 1283; Python models 4 (device calls 630, guard calls 15); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32394 74017; would suspend: no process is ready: <simpos##process> is suspended",
     # F6 sixteenth (decision F6-33): R07 against the saved R0e
     'process switches: R07 equals the saved R0e at resumes 2 of 2 (7 7), at first runs 5 of 5 (0 0 0 0 0)',
     # F6 sixteenth (decision F6-32): iniPROC at the first runs, against the hand-laid PCB
     'iniPROC at first runs: 5, 475 held words, 74 distinct; PCB words it writes equal to the hand image 27 (60 62 63 64 65 66 68 69 6a 6b 6c 6d 6e 6f 70 72 73 74 75 7d 7e 7f 80 bf e2 e4 e6), differ 2 (61 71) [61={1c,400}/{1c,30002940} 71={00,0}/{00,a0000020}], held only 6 (67 7c e1 e3 e5 e7), live low words 7; laid by hand still 2 (40 41)',
+    # F6 eighteenth (decision F6-34): crePROC makes each first run's PCB, iniPROC runs on it
+    'crePROC at first runs: 5, 3465 held words, 158 distinct; the PCB made by the held words (word 0 bit 29) 5 of 5; iniPROC on it writes the same words 210 of 210; map words e8-ef 1 f0-f7 ffff f8-ff 400',
 ]
 PINS += kl0_chg.CENSUS_PINS + kl0_chg.INI_PINS
 
@@ -2670,7 +2724,15 @@ KL0INJ = {'kl0_list_in_slot': lambda: setattr(kl0, 'heap_value', _list_kept),
           'route_pick_self': lambda: _standin_patch('kernel_pick([P | _], L, P) :- P \\== L, ',
                                                     'kernel_pick([P | _], L, P) :- '),
           # suspend/2's guard off: a process the supervisor does not know runs the printed body
-          'route_guard_off': lambda: setattr(kl0.Machine, 'suspend_guard', lambda self: None)}
+          'route_guard_off': lambda: setattr(kl0.Machine, 'suspend_guard', lambda self: None),
+          # eighteenth milestone: the ESP routes of retrieve/3, /4 and end_of_input/1
+          'esp_route_off': lambda: kl0.ESP_ROUTE.__setitem__(0, False),
+          # the world's frozen alias list not melted (kl0.py's get_list takes it)
+          'retrieve_no_melt': lambda: _standin_patch('melt(W!aliases, As), alias(As,', 'alias(W!aliases,'),
+          # a version ignored: the oldest entry wins
+          'retrieve_oldest': lambda: _standin_patch('better(_, V0, V1) :- V1 > V0', 'better(_, V0, V1) :- V1 < V0'),
+          # end_of_input/1 never true after gett/2
+          'end_never': lambda: _standin_patch('In!unread == 0', 'In!unread == -1')}
 
 
 def _standin_patch(old, new):
@@ -2708,7 +2770,9 @@ def injections():
             # sixteenth milestone: iniPROC at first runs (decision F6-32)
             'kernel_ini_off', 'ini_sblt_off', 'ini_sblt_no4', 'ini_code_off', 'ini_w1b_off',
             # sixteenth milestone: suspend/2's route (decision F6-28)
-            'kernel_route_off'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
+            'kernel_route_off',
+            # eighteenth milestone: crePROC (decision F6-34)
+            'schcha_off', 'cre_first_off', 'cre_wcs_off', 'cre_7ff1_image', 'cre_jr_plain', 'cre_free_off'] + sorted(WORD_INJ) + sorted(KL0INJ) + sorted(SEEDS) + sorted(ESPC) + \
         ['rule:%s' % k for k in EVERY]
 
 
@@ -2716,7 +2780,7 @@ def caught_on(line):
     """Whose compiled code a changed summary line ran: the freeze / melt
     program is OURS, and so is the boot where it stops in a simpos class."""
     if line.startswith(('freeze', 'search_string', 'chgPROC', 'save:', 'restore:', 'low memory', 'process switches',
-                         'iniPROC', 'crePROC', 'arms:')):
+                         'iniPROC', 'crePROC', 'arms:', 'WCS')):
         return 'our cells'
     if line.startswith('our'):
         m = re.search(r'(\w+)##', line)

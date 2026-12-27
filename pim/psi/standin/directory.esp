@@ -21,10 +21,12 @@
 %     an extension and a version; "If only an identifier and an extension
 %     are specified in opening a file, its latest version is retrieved";
 %     a world is "a set of aliases" ("snoopy:humm.txt").
-% The class methods retrieve/3 and retrieve/4 are modelled in Python
-% (psi/kl0.py Machine.directory_retrieve, INTERPOLATED; its docstring
-% names the held call sites), as the library is: the tree is the
-% file system's, mounted by psi/simpos_fs.py (OURS).
+% The class methods retrieve/3 and retrieve/4 are INTERPOLATED (psi/kl0.py
+% Machine.directory_retrieve's docstring names the held call sites and the
+% sources of the resolution).  Until F6 eighteenth (2026-12-27) kl0 answered
+% them in Python; now the bodies below run (kl0.ESP_ROUTE), with a guard in
+% kl0.py that refuses an unbound pathname or no mounted file system.  The
+% tree is the file system's, mounted by psi/simpos_fs.py (OURS).
 % Representation (OURS): a directory instance holds its name, its full
 % name, its parent and a list of {Name, Node} entries.
 
@@ -37,6 +39,22 @@ attribute root := 0;
 % :root(#directory, Root) -- INTERPOLATED from the printed interface
 % (TR-056 PDF p22); fails when no file system is mounted (OURS).
 :root(Class, Root) :- Root = Class!root, Root \== 0;
+
+% :retrieve(#directory, Object, Pathname) -- INTERPOLATED (PRINTED
+% interface TR-524 PDF p36 Table 3; the argument order the held cells',
+% pimfep##pimos_file check_file_size/1 @3d2-3d7); fails on a miss.
+% LABEL: OURS (the body: the resolution psi/kl0.py directory_retrieve
+% documents, TR-524 PDF p9 and TR-056 PDF p25)
+:retrieve(Class, Object, Pathname) :-
+        lookup(Pathname, Class!root, 0, Node), !, Object = Node;
+
+% :retrieve(#directory, Object, Pathname, FullPathname) -- INTERPOLATED
+% (PRINTED interface TR-524 PDF p37 App. A); the full name a new string.
+% LABEL: OURS (the body, as retrieve/3)
+:retrieve(Class, Object, Pathname, Full) :-
+        lookup(Pathname, Class!root, 0, Node), !, Object = Node,
+        Name = Node!full_name, string(Name, N, _),
+        substring(Name, 0, N, Copy), Full = Copy;
 
 instance
 
@@ -60,5 +78,85 @@ attribute deleted := 0;
 % pathname retrieve/4 returns for a directory (no version: TR-524 PDF p9
 % gives versions to files only).
 :full_name(Node, Name) :- Name = Node!full_name;
+
+local
+
+% OURS (F6 eighteenth, 2026-12-27), retrieve/3's resolution.
+% lookup(Text, Root, Depth, ^Node): `>...' from the root; `Alias:Rest' in the
+% alias's directories; else under the world's default, a logical name or
+% (KNOV's change_directory/3) a directory's full name.
+lookup(T, Root, _, Node) :- string(T, N, _), N > 0, string_element(T, 0, #">"), !,
+        tail(T, 1, N, R), walk(R, Root, Node);
+lookup(T, Root, D, Node) :- string(T, N, _), N > 0,
+        search_character(T, 0, N - 1, #":", P), !,
+        substring(T, 0, P, Name), tail(T, P + 1, N, R),
+        running_world(W), directories(Name, W, Ds), among(Ds, R, Root, D, Node);
+lookup(T, Root, D, Node) :- running_world(W), W \== 0, Def = W!default,
+        string(Def, _, _), under_default(Def, T, W, Root, D, Node);
+
+under_default(Def, T, _, Root, _, Node) :- string(Def, N, _), N > 0,
+        string_element(Def, 0, #">"), !,
+        tail(Def, 1, N, R), walk(R, Root, Dir), walk(T, Dir, Node);
+under_default(Def, T, W, Root, D, Node) :-
+        directories(Def, W, Ds), among(Ds, T, Root, D, Node);
+
+% running_world(^W): the calling process's world (TR-056 PDF p25), or 0
+running_world(W) :- P = #process!current, P \== 0, !, W = P!world;
+running_world(0);
+
+% directories(Alias, World, ^Directories): the world's aliases, then the
+% system's (standin/world.esp); the first that has the name
+% (a list in a slot is a frozen one, decision F6-22, and the held get_list
+% fails on it: MEASURED on kl0_count's boot; so each is melted, as define/3)
+directories(Name, W, Ds) :- W \== 0, melt(W!aliases, As), alias(As, Name, Ds), !;
+directories(Name, _, Ds) :- melt(#world!system, As), alias(As, Name, Ds), !;
+
+alias([[A | Ds] | _], Name, Ds) :- string(A, _, _), equal_string(A, Name), !;
+alias([_ | Es], Name, Ds) :- alias(Es, Name, Ds);
+
+% among(Directories, Rest, Root, Depth, ^Node): the first that holds Rest;
+% aliases nested over 8 deep are not followed
+among([T | _], R, Root, D, Node) :- D < 8, string(T, _, _), increment(D, D1),
+        lookup(T, Root, D1, Dir), :is_directory(Dir), walk(R, Dir, Node), !;
+among([_ | Ds], R, Root, D, Node) :- among(Ds, R, Root, D, Node);
+
+tail(T, I, N, R) :- L = N - I, substring(T, I, L, R);
+
+% walk(Rest, Node, ^Found): `Name1>Name2>...' under Node; "" is Node itself
+walk(R, Node, Node) :- string(R, 0, _), !;
+walk(R, Node, Found) :- string(R, N, _), step(R, N, Node, Found);
+
+step(R, N, Node, Found) :- N > 0, search_character(R, 0, N - 1, #">", P), !, P > 0,
+        :is_directory(Node), substring(R, 0, P, C), child(C, P, Node, Next),
+        I = P + 1, tail(R, I, N, R1), string(R1, N1, _), step(R1, N1, Next, Found);
+step(R, N, Node, Found) :- N > 0, :is_directory(Node), child(R, N, Node, Found);
+
+% child(Name, Length, Directory, ^Node): `ident.ext.N' its version N, any
+% other name its latest version (TR-524 PDF p9)
+child(C, N, Dir, X) :- search_character(C, N - 1, 0, #".", Q), Q > 0,
+        search_character(C, 0, Q - 1, #".", _), I = Q + 1, I < N,
+        number_at(C, I, N, 0, V), !,
+        substring(C, 0, Q, Base), melt(Dir!entries, Es), latest(Es, Base, V, -1, 0, X);
+child(C, _, Dir, X) :- melt(Dir!entries, Es), latest(Es, C, -1, -1, 0, X);
+
+number_at(_, N, N, V, V) :- !;
+number_at(C, I, N, V0, V) :- string_element(C, I, K), K >= #"0", K =< #"9",
+        V1 = V0 * 10 + K - #"0", increment(I, I1), number_at(C, I1, N, V1, V);
+
+% latest(Entries, Name, Version or -1, the best so far: its version, it, ^X)
+latest([], _, _, _, Best, X) :- !, Best \== 0, X = Best;
+latest([{A, Y} | Es], Name, V, V0, Best, X) :- equal_string(A, Name),
+        version(Y, V1), wanted(V, V1), better(Best, V0, V1), !,
+        latest(Es, Name, V, V1, Y, X);
+latest([_ | Es], Name, V, V0, Best, X) :- latest(Es, Name, V, V0, Best, X);
+
+version(Y, -1) :- :is_directory(Y), !;
+version(Y, V) :- V = Y!version;
+
+wanted(-1, _) :- !;
+wanted(V, V);
+
+better(0, _, _) :- !;
+better(_, V0, V1) :- V1 > V0;
 
 end.
