@@ -10,17 +10,23 @@ token and the levels of operators (TR-087 p8).  The edits of the drive
 part goes with its separator are INFERENCE.
 
 Injections, OBSERVED 2026-12-27 (tools/injections/edips.json, re-run by
-tools/inject_run.py), 10 of 10 caught:
-  separator_left: test_kill_takes_the_separator, test_the_steps, test_the_text_at_the_end
-  meta_is_plain: test_the_text_at_the_end
+tools/inject_run.py), 16 of 16 caught:
+  separator_left: test_kill_takes_the_separator, test_the_steps, test_the_text_at_the_end, test_undo_of_each_change
+  meta_is_plain: test_run_and_undo, test_the_text_at_the_end
   any_gap_is_operator: test_kill_takes_the_separator, test_the_text_at_the_end
   unmatched_raises: test_failsoft
   move_one_early: test_move
-  grammar_ignored: test_a_user_grammar, test_kill_takes_the_separator, test_move, test_six_categories, test_the_steps, test_the_text_at_the_end, test_tokens, test_widening
+  grammar_ignored: test_a_user_grammar, test_kill_takes_the_separator, test_move, test_six_categories, test_the_steps, test_the_text_at_the_end, test_tokens, test_undo_of_each_change, test_widening
   target_not_reversed: test_the_target_is_reversed
   menu_columns: test_editor_menu
   old_file_written: test_messages, test_the_text_at_the_end
   yank_the_first: test_the_text_at_the_end
+  band_shows_title: test_the_status_band
+  macro_steps_apart: test_run_and_undo
+  macro_ignored: test_run_and_undo
+  undo_keeps_target: test_run_and_undo, test_undo_of_each_change
+  undo_counts_nothing: test_undo_of_each_change
+  any_macro_order: test_reading
 """
 import os
 import sys
