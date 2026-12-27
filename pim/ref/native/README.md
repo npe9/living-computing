@@ -633,6 +633,19 @@ nq14 (`365596`, once each, quota 1,000,000; load 10-12):
   14 s at 16 PEs. The demo (S5, below) keeps the System in the server
   across boot and goal instead.
 
+## Slices for a linked application (2026-12-27)
+
+`GO ... slice:R` (`src/serve.rs`) stops after R rounds with the reason
+`slice`, whether or not PIMOS waits. `psi/native_system.py` uses it to hand
+the FEP's packets to the PSI while a program runs that never waits (seqanal
+on 4 PEs, celplace on 2). A run is the plain round-robin's, so the packets
+are the same every time. Two protocol points those programs needed, in
+`pimm_pe.py` too and after VPIM: `alternatively` sends the `%read` of the
+external cells the clauses before it met (`f_ReadEagerly`); a value unified
+with a cell held elsewhere goes with its MRB on
+(`f_IfSuccessActUnifyWithPtrMRBX`; `ref/pimm/ref_ifs_stops.py` part 9).
+Not decoded, met once: a merger whose output is bound to an atom.
+
 ## The demo (S5, 2026-12-10)
 
 `demo.py` is "PIM/m on multi-core". It boots PIMOS on N threads, types
