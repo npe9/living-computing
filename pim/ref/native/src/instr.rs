@@ -637,6 +637,18 @@ fn exclusive_or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) ->
     }
 }
 
+/// complement(Integer, ^NewInteger), 23:ED r_r (pimm.py i_complement):
+/// the PIMOS manual's e-builtin.tex 405-419; colodex's test_ex:t
+fn complement(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    match m.g_int(x) {
+        Some(a) => {
+            m.set_reg(y, w(INT, !a as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
 fn and(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     match (m.g_int(x), m.g_int(y)) {
         (Some(a), Some(b)) => {
@@ -644,17 +656,6 @@ fn and(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
             ok()
         }
         _ => m.guard_fail(),
-    }
-}
-
-// pimm.py i_complement (2026-12-15; ported 2026-12-26)
-fn complement(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
-    match m.g_int(x) {
-        Some(a) => {
-            m.set_reg(y, w(INT, !(a as u32)));
-            ok()
-        }
-        None => m.guard_fail(),
     }
 }
 
@@ -2057,9 +2058,6 @@ impl Machine {
     /// HELD-SOURCE: VPIM f_Unify_MGHOK_HookGrp_Sub, f_HookUnifier_Sub
     /// (not on several PEs: refused there)
     pub fn merger_wait(&mut self, var: W, strm: W) -> R<()> {
-        if self.multi {
-            return unimpl("a variable goals wait on bound to a merger input: not on several PEs");
-        }
         let mut c = strm.v;
         if strm.t & 1 != 0 {
             let rec = self.get(c).v;

@@ -1419,7 +1419,9 @@ impl Machine {
     pub fn level0(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let (t, mrb) = (d.t & !1, d.t & 1 != 0);
-        if t == INT || t == ATOM || t == VECT0 {
+        // FLT too: VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`
+        // (f_int_cl_put_logical_packet_data.psl.c 1229), as pimm_pe.py
+        if t == INT || t == ATOM || t == FLT || t == VECT0 {
             return Ok(vec![pw(t, d.v as i64)]);
         }
         // a module word (MOD, 0x27) goes as a module: its low bit is
@@ -1450,7 +1452,7 @@ impl Machine {
     pub fn level1(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let t = d.k();
-        if Machine::unbound(d) || t == INT || t == ATOM || t == VECT0 || t == COD || t == MOD {
+        if Machine::unbound(d) || t == INT || t == ATOM || t == FLT || t == VECT0 || t == COD || t == MOD {
             return self.level0(d, dst);
         }
         self.ran(&format!("level 1 {}", if t == LIST { "list" } else if t == STRG { "string" }
@@ -1742,7 +1744,7 @@ impl Machine {
     pub fn pk_get0(&mut self, pk: &Packet, i_: usize) -> R<(W, usize)> {
         let x = pk[i_];
         let k = x.t & !1;
-        if k == INT || k == ATOM || k == VECT0 {
+        if k == INT || k == ATOM || k == FLT || k == VECT0 {
             return Ok((x.word()?, i_ + 1));
         }
         if x.t == COD || x.t == MOD || x.t == CODE_ID || x.t == MODULE_ID {
@@ -1945,6 +1947,10 @@ impl Machine {
 
     pub fn pe_bind(&mut self, rf: W, x: W) -> R<()> {
         let c = self.get(rf.v);
+        if c.k() == EHOOK && x.k() == REF && self.get(x.v).t == MGHOK {
+            self.ran("merger input to an exported variable goals wait on");
+            return self.merger_wait(rf, x);         // not bound: it stays exported
+        }
         if c.k() == EHOOK && self.ctx().inject & INJ_NOWAKE == 0 {
             self.put(rf.v, w(HOOK, c.v))?;
         }
@@ -2190,6 +2196,10 @@ impl Machine {
             self.ran("merger input to an exported variable");
             return self.put(v.v, w(REF | (v.t | strm.t) & 1, strm.v));
         }
+        if Machine::unbound(v) && self.get(v.v).k() == EHOOK {
+            self.ran("merger input to an exported variable goals wait on");
+            return self.merger_wait(v, strm);       // HookGrp() has EHOOK too
+        }
         self.merger_bind_base(strm, x)
     }
 
@@ -2205,6 +2215,11 @@ impl Machine {
             // merger read its tail)
             self.ran("merger tail an exported variable");
             self.put(tref.v, w(REF | tref.t & 1, c))?;
+            return Ok(None);
+        }
+        if cell.k() == EHOOK {
+            self.ran("merger tail an exported variable goals wait on");
+            self.merger_wait(tref, w(REF, c))?;
             return Ok(None);
         }
         if !is_ex_tag(cell.t) {

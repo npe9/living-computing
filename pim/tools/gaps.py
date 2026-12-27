@@ -656,21 +656,20 @@ ORDER = [
      'inside mkPimmExec goes on (stage 2 the write-only CU adapter, stage 3 the split-phase read) or that '
      'machine is U4\'s route, with the memory unit (a split-phase PuMem) and the FEP bridge next',
      ['U4-2', 'U4-3']),
-    ('PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1; 2026-12-15, ifs_apps.md section 9: '
-     'colodex\'s Par-Par test and rodin, compile and USAGE:58 run, done; aya+alt next (dulcinea, the '
-     'same stop, runs in psi/pimos_esp.py with a larger insurance, 2026-12-27): the model collects only at a goal switch, a lead decision as it moves lockstep pins), then '
-     'E1 speed for the undetermined rows (laputa past its heap stop)',
-     ['APP-S:aya', 'APP-S:laputa']),
+    ('PIMOS sweep (2026-12-27, ifs_apps.md section 2: run natively, no row outside NEEDS-SIMPOS left at its '
+     'budget, the multi-PE rows on their PEs, h907_nseq, aya+alt and p_chal_gdcc3 match): what is left are the '
+     'archives\' own stops and the owner questions, a marked path marking the value in pimm.py and the '
+     'Bluespec core (bind_marks) first, then second tries as the archives\' texts need them',
+     ['APP-S:dulcinea', 'APP-S:aya', 'APP-S:ppss', 'APP-S:ldlib']),
     ('The multi-core sidequest\'s leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): '
      'priorities per PE, the stale-hook rule in the Bluespec core', ['MCORE-1']),
     ('Acquisition, owner letters (no contact by agents): the PU microassembler definition file and '
      'listings, pimm_patch.com / kl1pat.com, the JIS font terms (SAM left this item 2026-12-12: its '
      'reports are held, now a reconstruction row; QUTE is built, psi/readme/qute.md)',
      ['MC-ACQ-1', 'MC-ACQ-2', 'BOOT-02', 'FONT-kanji24']),
-    ('Last, by the owner\'s standing order: the E6 multi-PE application rows as placed (beyond the '
-     'multi-core demo; run_everything_plan.md "Deferred"), then the board steps (H4 / H7), then the WASM '
-     'port', ['APP-S:mgtp_n', 'APP-S:mmi', 'APP-S:h907_nseq', 'APP-S:multialign', 'APP-S:dpool',
-              'APP-S:p_chal', 'BOARD-H4H7', 'WASM-port']),
+    ('Last, by the owner\'s standing order: the board steps (H4 / H7), then the WASM port (the E6 multi-PE '
+     'application rows are placed since 2026-12-27; what differs is explained in ifs_apps.md section 2)',
+     ['APP-S:mgtp_n', 'APP-S:multialign', 'APP-S:p_chal', 'BOARD-H4H7', 'WASM-port']),
 ]
 
 

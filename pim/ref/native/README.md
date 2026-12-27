@@ -182,6 +182,9 @@ pypy3 -I ref/native/tracediff.py SNAP ~/pim-checkpoints/PROMPT.pkl NAME OUT
 python3 -I ref/native/inject.py SNAP WORK
 python3 -I ref/native/f32diff.py                                         # no checkpoint
 cargo test --release --manifest-path ref/native/Cargo.toml               # no checkpoint
+# the IFS sweep's rows (docs/ifs_apps.md 7): one PE from SNAP, or on their PEs
+python3 -I ref/native/ifs_native.py --run SNAP OUT --jobs 4
+M5_CACHE=SLIM python3 -I ref/native/ifs_native.py --pes OUT
 # N PEs (S3): the rungs, unchanged, on the native System
 python3 ref/native/m_native.py --diff m1_gc OUT                         # m1_gc .. m4_shoen: IDENTICAL or the line
 M5_CACHE=SLIM pypy3 ref/native/m_native.py m5_boot ~/pim-checkpoints/LINK.pkl
@@ -248,6 +251,28 @@ listing and write files, `serve_written`, the heap limit
 prompt checkpoint (`open_file`, `list_dir`, the typed lines as the
 script). After it, run_one's result dict is built from the DONE line
 and the FEP's log (the window), and judged.
+
+## The IFS sweep's rows, and a PE's memory (2026-12-27)
+
+`ifs_native.py` plays the rows of `ref/pimm/ifs_sweep.py` here.
+Identical to ref/pimm run the same day (instructions, stop, window,
+written files): dpool, mgtp, gdcc, ppss (OBSERVED). The rows placed on
+their PEs take 3 to 51 threads on 4 cores and 15 GB:
+
+- `sysio::new_system` copies only the base's written pages (the slim
+  machine's live cells lie above some 70M cells of nothing): 16 PEs ran
+  out of 15 GB at the put before; a whole run of mmi on 16 at an 8M-cell
+  limit a PE now takes 1.7 GB in the emulator (OBSERVED).
+- `ifs_native.py --pes` clears the Python machines after the put. The peak is
+  then the making of the System in Python, about 0.19 GB a PE.
+- `heap_insurance` (Machine; `run --heap-insurance`, the put's field): how
+  far before the heap limit a collection is asked for. VPIM's 4,096
+  cells; `demo.py` asks 65,536 before and the runner above a quarter of
+  the limit (OURS), since one goal can take more than 4,096.
+
+Added for those rows: the guard `complement` (tests/tiny.rs), floats
+between PEs, and a merger's input unified with a variable goals wait on
+(docs/ifs_apps.md 2 and 4), the last two in ref/pimm as well.
 
 ## Not ported
 

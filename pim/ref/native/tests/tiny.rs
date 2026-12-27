@@ -85,6 +85,30 @@ fn factorial_by_a_guarded_loop() {
     assert_eq!(m.reductions, 1);
 }
 
+/// The guard complement (2026-12-27): every bit of an integer inverted;
+/// a non-integer fails the guard.  Injected, OBSERVED: `!a`
+/// made `-a` fails the first assertion (fffffff6); guard_fail made ok()
+/// fails the second (R2 as it was, 0)
+#[test]
+fn complement_inverts_an_integer_and_fails_an_atom() {
+    let run = |a: W| {
+        let mut m = machine(vec![
+            ins16(TRY_ME_ELSE, 0, 2),    // 0  alt := 4
+            ins(COMPLEMENT, 0, 2, 0),    // 1  R2 := ~R0
+            ins(DISPLAY_CONSOLE, 2, 0, 0), // 2
+            ins(PROCEED, 0, 0, 0),       // 3
+            ins16(PUT_INTEGER, 2, 7),    // 4  the other clause
+            ins(DISPLAY_CONSOLE, 2, 0, 0), // 5
+            ins(PROCEED, 0, 0, 0),       // 6
+        ]);
+        m.spawn(0, &[a]).unwrap();
+        m.run(1_000_000).map_err(|e| format!("{:?}", e)).unwrap();
+        m.csp[0].1.clone()
+    };
+    assert_eq!(run(w(INT, 10)), "C 00fffffff5");
+    assert_eq!(run(w(ATOM, 10)), "C 0000000007");
+}
+
 #[test]
 fn a_collection_keeps_the_live_and_drops_the_rest() {
     let mut m = machine(program());

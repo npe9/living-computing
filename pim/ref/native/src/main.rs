@@ -1,4 +1,4 @@
-//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--size N] [--set-in-place] [--mark-bound] [--trace FILE] [--pipe]
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--heap-insurance N] [--size N] [--set-in-place] [--mark-bound] [--trace FILE] [--pipe]
 //! pimnative serve   (N PEs: src/serve.rs, ref/native/pe_native.py)
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
@@ -48,7 +48,7 @@ fn main() {
         std::process::exit(2);
     }
     let dir = &args[2];
-    let (mut budget, mut trace, mut pipe, mut heap_limit) = (u64::MAX, None, false, None);
+    let (mut budget, mut trace, mut pipe, mut heap_limit, mut insurance) = (u64::MAX, None, false, None, None);
     let mut size: Option<u32> = None;
     let (mut set_in_place, mut mark_bound) = (false, false);
     let mut i = 3;
@@ -75,6 +75,10 @@ fn main() {
             }
             "--set-in-place" => set_in_place = true,
             "--mark-bound" => mark_bound = true,
+            "--heap-insurance" => {
+                insurance = Some(args[i + 1].parse().unwrap());
+                i += 1;
+            }
             "--pipe" => pipe = true,
             a => panic!("pimnative: unknown argument {}", a),
         }
@@ -98,6 +102,9 @@ fn main() {
     }
     if let Some(h) = heap_limit {
         m.heap_limit = h;
+    }
+    if let Some(h) = insurance {
+        m.heap_insurance = h;
     }
     if let Some(f) = trace {
         m.tr = Some(Box::new(BufWriter::with_capacity(1 << 22, std::fs::File::create(f).unwrap())));

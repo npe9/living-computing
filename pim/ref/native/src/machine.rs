@@ -233,6 +233,9 @@ pub struct Machine {
     pub set_in_place: bool,
     /// `--mark-bound`: pimm.py mark_bound
     pub mark_bound: bool,
+    /// how far before heap_limit the collection is asked for: VPIM's
+    /// HEAP_INSURANCE, or a runner's (main.rs --heap-insurance, OURS)
+    pub heap_insurance: u64,
     pub heap_lo: Option<u32>,
     pub gc_request: bool,
     pub gc_count: u64,
@@ -467,7 +470,7 @@ impl Machine {
                     return runtime("heap full: past the heap limit");
                 }
             }
-            if used > self.heap_limit as i64 - HEAP_INSURANCE as i64 {
+            if used > self.heap_limit as i64 - self.heap_insurance as i64 {
                 self.gc_request = true;
             }
         }
@@ -526,6 +529,10 @@ impl Machine {
             // HELD-SOURCE VPIM f_IfSuccessActUnifyWithPtrMRBX
             x = marked(x);
         }
+        // a marked path marks the value (pimm.py bind_marks: VPIM
+        // f_IfSuccessActUnifyWithPtrMRBX, PDSS unify.c): on a System, as
+        // pimm_pe.py; one machine is pimm.py's, which leaves it out
+        let x = if self.multi && rf.t & 1 != 0 { marked(x) } else { x };
         self.put(rf.v, x)?;
         if old.k() == HOOK {
             let mut s = old.v;

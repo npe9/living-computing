@@ -67,6 +67,32 @@ of 2026-11-28 (docs/ifs_apps.md 4), after ref_prio_list.py's.
    (PIMOS manual e-builtin.tex 405-419; the firmware model's routine,
    ref/pimf/arith.py complement_3b20, itself SYNTHETIC from the manual:
    VPIM deleted kblt_integer_complement, so the manual is the contract).
+7. A merger's input unified with a variable goals wait on (ppss's
+   andor_top:go: `a variable goals wait on bound to a merger input`,
+   2026-12-27): a unifier of the two waits on the variable (HELD-SOURCE,
+   VPIM functions/f_reduce_merger_unify.psl.c
+   f_Unify_MGHOK_HookGrp_Sub; pimm.py merger_wait).  The input O's
+   merger has, V the variable, W the goal V waits with (R = V):
+     var     V = input: V := [1] gives O = [1], closed, and R = [1]
+     input   input = V, the same
+     shared  V = input, the input reached MRB on: its cell is the path
+             to V (HELD-SOURCE, the routine's (i)), a new input cell
+     tail    input = [1 | V]: V := [2] gives O = [1, 2], closed
+   ref/native's is the same code (ppss ends alike on both).
+8. A variable bound through a path with its MRB on (rodin_run on 8 PEs:
+   a false `Deadlock occurred. [unify(HOOKo,VOID)]`, 2026-12-27), on
+   pimm_pe.py: its value is marked, the OR of the two (HELD-SOURCE,
+   VPIM f_IfSuccessActUnifyWithPtrMRBX, PDSS unify.c), so what the
+   other, unmarked reference reaches is not taken for held once; an
+   unmarked path leaves the value as it is; an integer is never marked.
+   pimm.py leaves the value unmarked (bind_marks, off with the core): its
+   part checks that, so that turning it on is seen.
+   Injections, OBSERVED (2026-12-27, a private copy; FAIL parts on both
+   models): bind refusing as before: var, shared (4); the MRB not looked
+   at: shared (2); the tail refused: tail (2); the unifier made ready,
+   not waiting: every part, one goal waiting and not two (8).  bind
+   without part 8's rule: `marked path` on pimm_pe (1); marking whatever
+   the path: 13, part 5's vectors and `unmarked path` on both among them.
 
 The code, cells in the heap of a bare machine of each model:
   c(R, S) :- true | R = 1, S = 2, with clause_info before each unify:
@@ -263,14 +289,14 @@ are all, both models):
   the result to the z field            k(5), k(0), k(2^31-1) and X = 7
                                         (8; k(-1)'s 0 matches by chance)
   an unbound X not noted               k(X, R) fails, not waiting (2)
-7. `copy_string_elements` (argus_v's utility8: `copy_string_elements at
+9. `copy_string_elements` (argus_v's utility8: `copy_string_elements at
    ..`, 2026-12-26), 22:D7 r7: the PIMOS manual's (e-builtin.tex).
    Injections, OBSERVED (private copies of pimm.py, both models each):
    absent: all 8 parts but the bind after the wait (7); P2 ignored:
    c(3, 2, 1) and P = 1; N1 is S1: c(0, 3, 0), c(3, 2, 1) and P = 1;
    N2 is S1: the three values; no range check: past S1, past S2; no
    width check: two widths.  ref/native's is tests/tiny.rs.
-8. The guard `or` (logisim's table_cmp: `or at ..`, 2026-12-26), 23:EB
+10. The guard `or` (logisim's table_cmp: `or at ..`, 2026-12-26), 23:EB
    r_r_r, or(Integer1, Integer2, ^NewInteger) (PIMOS manual, e-builtin.tex).
    Injections, OBSERVED (as 7's): absent: 6 parts; `and` for `or`: three
    values and Y = 7; exclusive or: o(5, 3, R).
@@ -807,12 +833,73 @@ def check_copy_string(name, make):
     return bad
 
 
+def check_merger_hook(name, make):
+    """part 7: the unifier of a merger's input and a variable goals wait on"""
+    bad = []
+    for case in ('var', 'input', 'shared', 'tail'):
+        m = make()
+        goal = place(m, GCODE, GNAMES)
+        o, v, r = m.new_var(), m.new_var(), m.new_var()
+        rec = m.alloc(pimm.MERGER_SIZE)             # as i_merge makes it, at the root
+        for i, w in enumerate((o, (pimm.GOAL, 1), (pimm.FPREC, 0), I(0), I(0))):
+            m.mem[rec + i] = w
+        c = m.alloc(1)
+        m.mem[c] = (pimm.MGHOK, rec)
+        g = m.record(pimm.SUSPENDED, goal, [v, r])
+        m.nsusp += 1
+        m.hook(g, v[1])
+
+        def cons(x, y):
+            a = m.alloc(2)
+            m.mem[a], m.mem[a + 1] = I(x), y
+            return (pimm.LIST, a)
+        try:
+            if case == 'var':
+                m.unify(v, (pimm.REF, c))
+            elif case == 'input':
+                m.unify((pimm.REF, c), v)
+            elif case == 'shared':
+                m.unify(v, (pimm.REF | 1, c))
+                if m.mem[c] != (pimm.REF | 1, v[1]):
+                    bad.append((name, case, 'the input cell', m.mem[c]))
+            else:
+                m.unify((pimm.REF, c), cons(1, v))
+        except pimm.Unimplemented as e:
+            bad.append((name, case, 'refused: %s' % e))
+            continue
+        waiting = m.nsusp
+        m.unify(v, cons(2 if case == 'tail' else 1, pimm.NIL))
+        out = go(m, None, [])
+        want = [1, 2] if case == 'tail' else [1]
+        got = (waiting, out, term(m, o), term(m, r))
+        if got != (2, None, want, want[-1:]):
+            bad.append((name, case) + got)
+    return bad
+
+
+def check_bind_marks(name, make):
+    """part 8: the value's MRB after a bind"""
+    bad = []
+    marks = name == 'pimm_pe'
+    for case, path, val, want in (('marked path', pimm.REF | 1, pimm.LIST, pimm.LIST | marks),
+                                  ('unmarked path', pimm.REF, pimm.LIST, pimm.LIST),
+                                  ('marked value', pimm.REF, pimm.LIST | 1, pimm.LIST | 1),
+                                  ('marked path, an integer', pimm.REF | 1, pimm.INT, pimm.INT)):
+        m = make()
+        v, a = m.new_var(), m.alloc(2)
+        m.mem[a], m.mem[a + 1] = I(1), pimm.NIL
+        m.unify((path, v[1]), (val, a))
+        if m.mem[v[1]] != (want, a):
+            bad.append((name, case, m.mem[v[1]], (want, a)))
+    return bad
+
+
 def main():
     bad = []
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
-            + check_sve(name, make) + check_complement(name, make) \
-            + check_copy_string(name, make) + check_or(name, make)
+            + check_sve(name, make) + check_complement(name, make) + check_merger_hook(name, make) \
+            + check_bind_marks(name, make) + check_copy_string(name, make) + check_or(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -824,8 +911,8 @@ def main():
           'records installed and terminated as VPIM\'s firmware does, through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
           'firmware gives them, Old and V1 left to the handler; the guard complement inverting '
           'every bit, failing on a non-integer, waiting on a variable; copy_string_elements making '
-          'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; on pimm.py '
-          'and pimm_pe.py, 114 parts)')
+          'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; a merger\'s input and a variable '
+          'goals wait on; a value bound through a marked path marked, on pimm_pe.py; on pimm.py and pimm_pe.py, 130 parts)')
     return 0
 
 

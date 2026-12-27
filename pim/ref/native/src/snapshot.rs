@@ -243,6 +243,7 @@ pub fn blank_arc(st: Arc<Static>, size: u32, mem: Vec<u64>, hp: u32) -> Machine 
         set_in_place: false,
         heap_big: (None, 0),
         mark_bound: false,
+        heap_insurance: HEAP_INSURANCE,
         heap_lo: None,
         gc_request: false,
         gc_count: 0,

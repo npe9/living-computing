@@ -11,6 +11,10 @@ The table and the stop histogram are docs/ifs_apps.md.
         process of its own: its files served as home files, its lines
         typed; the result in DIR/NAME.json; then --report.  --budget
         overrides the rows' budgets (the long runner: aya+alt, 1.2G)
+        Since 2026-12-27 the rows are run natively instead, about 100
+        times faster and the rows with `pes` on their PEs:
+        ref/native/ifs_native.py --run and --pes, whose DIR/NAME.json
+        --report, --summary and --markdown read the same way
     python3 -I ref/pimm/ifs_sweep.py --report [DIR]
         each row classified (CLASSIFY below) and checked against PINNED
         (ifs_rows.py); the outcome counts and the stop histograms (first
@@ -33,6 +37,9 @@ The table and the stop histogram are docs/ifs_apps.md.
     python3 -I ref/pimm/ifs_sweep.py --markdown [DIR]
         the outcome table of docs/ifs_apps.md, the objects' loads and the
         ranking of the stops (ranking() below)
+    python3 -I ref/pimm/ifs_sweep.py --write [--check]
+        --markdown's output put into docs/ifs_apps.md 3 and 4 (--check:
+        only whether it is there)
 
 A DOCUMENTED LONG RUNNER, NOT part of run_tests.sh: PROMPT.pkl is the
 machine saved at the shell's prompt (lockstep_shell.py's header:
@@ -87,7 +94,8 @@ CLASSIFY (the outcome of a run row, from its window and its stop):
   failure         the Listener's report of a goal's failure (`Failure>`,
                   then `!! Exception`), or of an exception it raised
                   (`Raised>`, `Data>`, 2026-11-30), or of an exception
-                  PIMOS detected (` Error>`, `Info>`, `Data>`, then
+                  PIMOS detected, or of a deadlock (` *** Deadlock
+                  occurred.`, 2026-12-27) (` Error>`, `Info>`, `Data>`, then
                   `!! Exception`: exception.kl1 437-442; 2026-12-04,
                   owner, mmi's `Error> multiply_keyed_bag`; the
                   `: Command not found.` after it is not one, it answers
@@ -135,9 +143,11 @@ import fep as fepm  # noqa: E402
 import lockstep_shell as ls  # noqa: E402
 import longrun_ipl as L  # noqa: E402
 import pimm  # noqa: E402
+import pimm_gc  # noqa: E402
 
 IFS = os.path.join(HERE, '..', '..', 'docs', 'nonlocal', 'ifs')
-HEAP_LIMIT = 50_000_000   # cells; why this size: run_row (a row's heap_limit, 40M, where rerun)
+HEAP_LIMIT = 50_000_000   # cells; oracle_suite's and fep_bridge's runs (their pins)
+ROW_HEAP_LIMIT = 40_000_000   # a row's: why this size, run_row (50M until 2026-12-27)
 
 _tars = {}
 
@@ -504,6 +514,17 @@ WRITE_OPEN = 202  # pimos.vmac:68 fep#write_open(string,?file,^st,?cdr)
 BEEP = 113        # pimos.vmac:40 fep#beep(^st,?cdr)
 
 
+def plain_path(name):
+    """a path as the FEP itself named it: a leading "PSI::" (what 221
+    answers, so what the Listener's cd keeps: dulcinea's `cd"rosi"`,
+    then `take"Compile"` opens "PSI::>sys>user>pmpsi>rosi>Compile",
+    FepError before this, OBSERVED 2026-12-27) dropped, and ".." nodes
+    resolved (its `load("..>save>metalib")`).  INFERENCE that a FEP
+    takes its own names back; OURS"""
+    name = name[len('PSI::'):] if name.startswith('PSI::') else name
+    return resolve_parent(name) if name.startswith('>') else name
+
+
 def install_write_files(f):
     """fep#write_open (202) and the file's putb (111), flush (112) and
     close (60), for this process only: what is written is kept in
@@ -514,11 +535,31 @@ def install_write_files(f):
     the read file's.  OURS, a home-file service of the runner"""
     orig, w, dirs = f.request, {}, {}
     f.written = {}
+    kernel_file, home_listing = L.kernel_file, L.home_listing
+
+    def text(p):
+        return L.text_of(__import__('struct').unpack('>%dH' % (len(p) // 2), p))
+
+    def open_file(p):
+        # plain_path, then a file this run wrote and closed, read back
+        # byte for byte (dulcinea unloads save>metalib and loads it, its
+        # rosi>Compile; OURS), then the served files
+        name = plain_path(text(p))
+        for n in (name, name[:-2] if name.endswith('.1') else name):
+            if n in f.written and n not in w.values():
+                raw = f.written[n]
+                return fepm.FileData(raw, 'PSI::%s.1' % n, fepm.attribute_string(
+                    'pmpsi', 'pmpsi', '20-May-93', '00:00:00', '20-May-93', '00:00:00', 1, len(raw), 0))
+        return kernel_file(fepm.jis(name))
+
+    def list_dir(p):
+        return home_listing(fepm.jis(plain_path(text(p))))
+    L.kernel_file, L.home_listing = open_file, list_dir
 
     def request(dev, msg):
         cmd = msg[0]
         if cmd == WRITE_OPEN and len(msg) == 5 and dev not in w and not f.known(dev):
-            w[dev] = fepm.unjis(msg[4])
+            w[dev] = plain_path(fepm.unjis(msg[4]))
             f.written[w[dev]] = b''
             return [fepm.NORMAL]
         if dev in w and len(msg) <= 2 and cmd in (fepm.PUTB, fepm.FLUSH, fepm.CLOSE):
@@ -558,7 +599,7 @@ def install_write_files(f):
             # OBSERVED 2026-11-27; the shell sends the path with it,
             # INFERENCE that the FEP resolves it).  OURS
             if isinstance(msg[4], bytes):
-                msg = list(msg[:4]) + [fepm.jis(resolve_parent(fepm.unjis(msg[4])))]
+                msg = list(msg[:4]) + [fepm.jis(plain_path(fepm.unjis(msg[4])))]
             dirs[dev] = msg[4]           # the path, for a 221 on it (below)
         if cmd == fepm.PATHNAME and len(msg) == 1 and dev in dirs \
                 and dev in getattr(f, 'dirs', {}):
@@ -643,14 +684,33 @@ def run_row(m, loaded, kind, row):
     # 120M, room left for the live part).  The first collection's
     # copy, above the prompt's 80.9M, still leaves L above it.  rodin
     # then compiles to its end (847,808,363 instructions, 17 collections)
-    m.heap_limit = row.get('heap_limit', HEAP_LIMIT)
+    # heap_insurance (2026-12-27, OURS, the runner's): how far before the
+    # limit the collection is asked for.  The model collects at a goal
+    # switch only, and dulcinea's and aya's compiles copy a 1,001-cell
+    # string per set_string_element for more than VPIM's 4,096 cells in
+    # one goal (`heap full: past the heap limit`, docs/ifs_apps.md 9):
+    # those rows ask 20M cells before
+    m.heap_limit = row.get('heap_limit', ROW_HEAP_LIMIT)
+    pimm.HEAP_INSURANCE = pimm_gc.HEAP_INSURANCE = row.get('heap_insurance', pimm.HEAP_INSURANCE)
     m.gc_paths = None
-    served = serve(row)
-    install_listing()
-    install_write_files(m.fep)
-    install_window(m.fep)
+    served, typed = setup_row(m.fep, row)
     log0 = len(m.fep.log)
     sink = Capped(row.get('budget', 50_000_000))
+    try:
+        _o, _e, stop, dev = ls.play(m, loaded, kind, typed, sink)
+    except Budget as e:
+        stop, dev = 'BUDGET: %s' % e, m.fep
+    return row_result(row, served, typed, sink.instructions, stop, dev, log0)
+
+
+def setup_row(f, row):
+    """a row's files served, the runner's services put on the FEP f, and
+    its typed lines: (names served, lines).  Shared with ref/native/
+    ifs_native.py, which plays the same lines on the native emulator"""
+    served = serve(row)
+    install_listing()
+    install_write_files(f)
+    install_window(f)
     kl1 = ','.join('"%s"' % n[:-4] for n in sorted(served) if n.endswith('.kl1'))
     typed = []
     for t in row['typed']:
@@ -665,13 +725,14 @@ def run_row(m, loaded, kind, row):
     # a row's `drop`: commands of an expanded file not typed (consort's
     # cd ">sys>user>desq": the files are served below the home, OURS)
     typed = [t for t in typed if not any(re.search(x, t) for x in row.get('drop', ()))]
-    try:
-        _o, _e, stop, dev = ls.play(m, loaded, kind, typed, sink)
-    except Budget as e:
-        stop, dev = 'BUDGET: %s' % e, m.fep
+    return served, typed
+
+
+def row_result(row, served, typed, instructions, stop, dev, log0):
+    """a run's NAME.json: what classify() and summarize() read"""
     win = ''.join(t for _d, t in dev.log[log0:])
-    written = {p: fepm.unjis(b)[-20000:] for p, b in getattr(m.fep, 'written', {}).items()}
-    return dict(name=row['name'], served=served, instructions=sink.instructions,
+    written = {p: fepm.unjis(b)[-20000:] for p, b in getattr(dev, 'written', {}).items()}
+    return dict(name=row['name'], served=served, instructions=instructions,
                 stop=str(stop)[:400], window=win[-200000:], typed=typed,
                 written=written)
 
@@ -715,7 +776,7 @@ FLOAT = re.compile(r'float', re.I)
 # 2026-12-04, `Error>` (PIMOS's own exception, LISTENER_ERROR below)
 ERROR_MARK = re.compile(r'!ERROR!|Illegal|\*\*\* Syntax Error|Syntax error !!|Module not found !!|'
                         r'Load Failed|unable to open|Failure> |Raised> |Exception> |'
-                        r'(?<![A-Za-z])Error> ')
+                        r'(?<![A-Za-z])Error> |\*\*\* Deadlock occurred')
 
 # The Listener's report of an exception PIMOS detected in the
 # application's goal (2026-12-04, owner: "do your recommendation"):
@@ -812,6 +873,7 @@ def classify(row, res):
         first = 'budget'                # an error before the budget ran out is the stop
     if first is None and err:
         if 'Failure> ' in err or 'Raised> ' in err or 'Exception> ' in err \
+                or 'Deadlock occurred' in err \
                 or LISTENER_ERROR.search(err):
             # the Listener's failure report (debugger/listener/exception.kl1
             # 239-247 ` Failure>
@@ -893,11 +955,18 @@ def summarize(res):
     it, OBSERVED)"""
     win = res['window']
     errs = error_lines(win)[:20]
-    return dict(name=res['name'], instructions=res['instructions'], stop=res['stop'],
-                typed=res['typed'], errors=errs,
-                window='\n'.join(errs) + '\n...\n' + win[-4000:],
-                written={p: t[-2000:] for p, t in res.get('written', {}).items()},
-                loads=loads(win))
+    out = dict(name=res['name'], instructions=res['instructions'], stop=res['stop'],
+               typed=res['typed'], errors=errs,
+               window='\n'.join(errs) + '\n...\n' + win[-4000:],
+               written={p: t[-2000:] for p, t in res.get('written', {}).items()},
+               loads=loads(win))
+    if 'pes' in res:
+        # placed on its PEs (ref/native/ifs_native.py --pes, OS threads:
+        # the instructions, the reductions and what depends on the
+        # schedule differ from run to run)
+        out['pes'] = dict(n=res['pes']['n'], heap=res['pes']['heap'],
+                          reductions=sum(res['pes'].get('reductions', ())))
+    return out
 
 
 def loads(win):
@@ -1115,7 +1184,10 @@ def injections(results):
     failure rule FAILs --check on mmi's pin alone (read as `compile:
     Error> multiply_keyed_bag ...`), and `Error> ` taken out of
     ERROR_MARK FAILs it on mmi's pin alone (read as RUNS-NO-ORACLE)
-    (OBSERVED 2026-12-04)."""
+    (OBSERVED 2026-12-04).  A reported deadlock (2026-12-27): `Deadlock
+    occurred` taken out of ERROR_MARK, or out of classify's failure rule
+    (then `compile:`), FAILs --check on that case alone (OBSERVED, a
+    private copy)."""
     import copy
     got = []
     base, bad0 = table(results)
@@ -1176,6 +1248,12 @@ def injections(results):
     err_rows = {n for n, _o, f in base if f.startswith('failure: ') and LISTENER_ERROR.search(f)}
     if err_rows:
         cases.append(("the Listener's Error> rule removed", ROWS, results, err_rows, 'no-error-rule'))
+    # PIMOS's report of a deadlock (2026-12-27: rodin_run on 8 PEs, 1 run
+    # of 2, read as RUNS-NO-ORACLE before): a failure
+    n = next(n for n, o, _f in base if o == 'RUNS-NO-ORACLE' and n in results)
+    res = copy.deepcopy(results)
+    res[n]['window'] += '\n *** Deadlock occurred. [unify(HOOKo,VOID)]\n'
+    cases.append(('a deadlock reported in %s' % n, ROWS, res, {n}, 'failure'))
     ok = True
     global ERROR_MARK, LISTENER_ERROR
     for case in cases:
@@ -1194,6 +1272,8 @@ def injections(results):
         if case[4:] == ('float',):
             good &= all(o in ('STOPS(float)', 'NEEDS-SIMPOS', 'NEEDS-OTHER')
                         and f.startswith('float: ') for n_, o, f in out if n_ in want)
+        if case[4:] == ('failure',):
+            good &= all(o == 'STOPS' and f.startswith('failure: ') for n_, o, f in out if n_ in want)
         ok &= good
         got.append('injection %s: reported %s (%s)' % (what, sorted(caught),
                                                       'as predicted' if good else 'NOT as predicted'))
@@ -1222,6 +1302,16 @@ SERVICES = [
     ('>sys>other not', (67, [fepm.DIRECTORY, b'', b'pmpsi', b'', '>sys>other']), [5]),
     ('a written file', (68, [WRITE_OPEN, b'', b'pmpsi', b'', L.HOME + '>kl1>m.sav']), [1]),
     ('a written file, its pathname', (68, [fepm.PATHNAME]), [1, 'PSI::' + L.HOME + '>kl1>m.sav.1']),
+    ('a file still being written not', (69, [fepm.READ_OPEN, b'', b'pmpsi', b'', L.HOME + '>kl1>m.sav']), [5]),
+    ('a written file, a putb', (68, [fepm.PUTB, b'\x55\x02']), [1]),
+    ('a written file, closed', (68, [fepm.CLOSE]), [1]),
+    ('it read back, by ".." from the FEP\'s own name',
+     (70, [fepm.READ_OPEN, b'', b'pmpsi', b'', 'PSI::' + L.HOME + '>cohlex>..>kl1>m.sav']), [1]),
+    ('it read back, its pathname', (70, [fepm.PATHNAME]), [1, 'PSI::' + L.HOME + '>kl1>m.sav.1']),
+    ('a served file by the FEP\'s own name',
+     (71, [fepm.READ_OPEN, b'', b'pmpsi', b'', 'PSI::' + L.HOME + '>cohlex>b.kl1']), [1]),
+    ('a directory by the FEP\'s own name',
+     (72, [fepm.DIRECTORY, b'', b'pmpsi', b'', 'PSI::' + L.HOME + '>cohlex']), [1]),
 ]
 
 
@@ -1341,7 +1431,8 @@ def markdown(argv):
         last = ''
         if res:
             lines = [ln for ln in res['window'].split('\n') if ln.strip() and ln != '...']
-            last = '%s instr.; %s' % (format(res['instructions'], ','),
+            last = '%s instr.%s; %s' % (format(res['instructions'], ','),
+                                      ' on %d PEs' % res['pes']['n'] if 'pes' in res else '',
                                       lines[-1][:90] if lines else res['stop'][:90])
         print('| %s | %s | `%s` | %s | %s | %s | %s | %s | %s |' % (
             name, r.get('no', '-'), r['archive'], o, cell(f[:120]), cell(alt[:100]),
@@ -1356,6 +1447,34 @@ def markdown(argv):
     print()
     for ln in ranking(out, md=True):
         print(ln)
+    return 0
+
+
+DOC = os.path.join(HERE, '..', '..', 'docs', 'ifs_apps.md')
+# the generated blocks of docs/ifs_apps.md: (first line begins, the text after the block)
+BLOCKS = [('| Row | No. | Archive |', '\n\n## 4. The stops, ranked'), ('| Rank | First stop |', '\n\nWhat each is:')]
+
+
+def write_doc(argv):
+    """--write: --markdown's output put into docs/ifs_apps.md 3 and 4,
+    from the committed summary; --write --check says whether the page
+    is up to date (exit 1 if not)"""
+    import contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        markdown([])
+    md = buf.getvalue()
+    at = md.index('\n' + BLOCKS[1][0]) + 1
+    with open(DOC) as f:
+        old = new = f.read()
+    for (head, after), text in zip(BLOCKS, (md[:at], md[at:])):
+        a = new.index('\n' + head) + 1
+        new = new[:a] + text.strip('\n') + new[new.index(after, a):]
+    if '--check' in argv:
+        print('ifs sweep doc: %s' % ('up to date' if new == old else 'STALE (ifs_sweep.py --write)'))
+        return new != old
+    with open(DOC, 'w') as f:
+        f.write(new)
     return 0
 
 
@@ -1455,6 +1574,8 @@ def main():
         return check(a[1:])
     if a[0] == '--markdown':
         return markdown(a[1:])
+    if a[0] == '--write':
+        return write_doc(a[1:])
     print(__doc__)
     return 2
 
