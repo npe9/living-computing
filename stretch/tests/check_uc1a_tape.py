@@ -38,8 +38,9 @@ STAND-INS, in the running copies only:
             chained record at the wrong word
   case 17   the control routine's message has count zero and ends by its END code; the
             running copy has the count 5
-  operator  readies the output tape at MDYW and signals the end of the rewind; refills the
-            reader, 32 words at a time, when TP LD1 waits for it (RDWT1)
+  operator  refills the reader, 32 words at a time, when TP LD1 waits for it (RDWT1)
+TP LD1 (MDYW, "WAIT FOR CHAN SIGS") and the end record (114.0) wait for the signal a
+rewind ends with (Ref. Manual p.132).  Until 2026-12-26 the test gave it by hand.
 IBM's CHANGES OF SEPTEMBER 7, 1961 (PDF p.10, by hand) are not made: on a write error
 look for the last record by sequence number, not control word (210.4-214.4, 543.4-546.0),
 and on an empty reader release it and take the program as read (334.0, 541.0-542.0).
@@ -197,7 +198,6 @@ def main():
             fh.write(bytes(8 * 32768))
         log = ul1.bench(prog, [], reader_deck=(os.path.join(tmp, "deck.hex"), stream, ROOM, refills),
                         pc_check=None, step_cap=20_000_000, stop_at_pc=sym("FNSHD"),
-                        operator_signal=(sym("MDYW"), 34),
                         env={"STRETCH_TAPE": blank, "STRETCH_TAPE_TRACE": "1"})
         got = [re.sub(r"\s+", " ", m).strip() for m in di.messages(log)]
         expect("make: the messages", got == ["PROGRAM SEQUENCE NO. IDENTITY", "00. SSIP", "01. SMFF1C", "END"],
@@ -216,10 +216,8 @@ def main():
         for a in (0, 1, 2, 3):
             starter.words[a] = 0
         starter.words[4] = SW[36]
-        # The end record waits for the rewind's channel signal at 114.0; the control
-        # routine has another instruction there, passed once a record.
         log = ul1.bench(starter, [], pc_check=None, step_cap=20_000_000, stop_at_pc=0o10000 * 2,
-                        stop_at_pc_hits=2, operator_signal=(0o114 * 2, 34, 0, 3), env={"STRETCH_TAPE": path})
+                        stop_at_pc_hits=2, env={"STRETCH_TAPE": path})
         got = [re.sub(r"\s+", " ", m).strip() for m in di.messages(log)]
         expect("run: every program, and round again",
                got == ["00. SSIP", "01. SMFF1C", "F200", "F201", "F202", "00. SSIP", "01. SMFF1C"], repr(got))

@@ -290,15 +290,14 @@ def main():
         "sum": ("        B, K+1.0\n        CNOP\nK       DD(BU,64), 0\n", "        M+1(BU,64,8), K\n",
                 [PASS(2), SUM, PASS(3), SUM], 3),
         "jump": ("        B, E2-1.0\n", "", None, 0),
-        "int": ("        BE, $+.32\n        L(BU,64,8), (8)700000.0\nNEXT    NOP\n        NOP\n        BD, $+.32\n", "", None, 3),
+        "int": ("        BE, $+.32\n        L(BU,64,8), (8)700000.0\nNEXT    BD, $+.32\n", "", None, 3),
     }
     for name, (one, two, between, count) in cases.items():
         prog, dp = build(one, two)
         if name == "jump":
             between = 3 * [JUMP(at("E2"), at("E1"))]
-        # The two NOPs before BD: without them the model loses the interruption until the
-        # next pass's BE (docs/NEXT.md, "AN INTERRUPTION RAISED BY A LEVEL", item 3).
-        # Observed 2026-12-26: PASS NO. 0002, at 020023.4.  Take them out with a fix.
+        # No NOPs before BD: until 2026-12-26 the model lost the interruption until the next
+        # pass's BE (docs/NEXT.md, "AN INTERRUPTION RAISED BY A LEVEL", item 3).
         if name == "int":                           # one word early: diagnostic_system.md section 4
             between = three(f"    INTERRUPT LOCATION {at('NEXT', -1)}", "    INDICATOR  AD")
         printed, typed, shown, own, log = run(prog, dp)

@@ -123,7 +123,8 @@ def main():
     # are NOT control-word-address fields for CTL, so they carry
     # forward unchanged from whatever RD/W last set them to. The real
     # proof REWIND worked is BLOCK3's content below, not this CW.
-    exp_ccwD = pack_cw(dataAddr=src_addr + 2 + 2, unitReady=1, eop=1, count=0)
+    # Since 2026-12-26 the unit is not ready while it rewinds (p.132): D, H, L.
+    exp_ccwD = pack_cw(dataAddr=src_addr + 2 + 2, unitReady=0, eop=1, count=0)
     # position: 10 -> 0 (REWIND)
     exp_ccwE = pack_cw(dataAddr=block3 + 2, unitReady=1, eop=1, count=0)
     # position: 0 -> 2
@@ -134,7 +135,7 @@ def main():
     exp_ccwG = pack_cw(dataAddr=block4 + 1, unitReady=1, eop=1, count=0)
     # position: 1 -> 2
     # REWIND again: same "touches only eop" rule as CCWD/CCWF.
-    exp_ccwH = pack_cw(dataAddr=block4 + 1, unitReady=1, eop=1, count=0)
+    exp_ccwH = pack_cw(dataAddr=block4 + 1, unitReady=0, eop=1, count=0)
     # position: 2 -> 0 (REWIND)
     # BACKSPACE BLOCK at position 0 (load point): Exchange Program
     # Check (p.136) -- epgk newly set, position stays 0. This IS a
@@ -159,7 +160,8 @@ def main():
     # must be bit-for-bit identical.  A CTL that ignored its SEOP flag
     # would show eop=1 here and nowhere else, which is exactly the bug
     # REL(SEOP) was once found to have in io_reader_printer.strap.
-    exp_ccwL = exp_ccwK
+    # (But for the unit-ready bit: the unit is rewinding.)
+    exp_ccwL = exp_ccwK & ~(1 << 45)
 
     # Steps 12-15, the three remaining copies of the SEOP rule.  Each
     # expectation is the NON-SEOP one with eop=0 -- compare exp_ccwI and

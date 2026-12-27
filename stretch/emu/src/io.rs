@@ -78,14 +78,12 @@ pub struct Io {
     pub arc: usize,
     pub tape_unit: u32,
     pub tape_ready: u32,
-    /// `rewindcs`: a rewound unit is not ready until it has signalled; which
-    /// units are rewinding.
-    pub rewind_cs: bool,
     /// `tapemarks`: a READ ends at a tape mark, and there is SPACE BLOCK, as
     /// with --manual but without a note.
     pub tape_marks: bool,
     /// `arcused`: a READ that ends inside an arc has used it up.
     pub arc_used: bool,
+    /// The units that are rewinding: not ready until they have signalled.
     pub rewinding: u32,
     pub switches: [u64; 3],
     /// What has been written to the operator's console, in order.
@@ -107,7 +105,7 @@ impl Io {
         Io { cw: [Cw(1 << READY); 5], scan: 0, reader: vec![0; 32], printer: vec![0; 32],
              reels: vec![Reel { img: vec![0; TAPE_WORDS], pos: 0 }], unit_reel: [0; 8], host: false, trace: false,
              disk: vec![0; DISK_WORDS], reader_pos: 0,
-             arc: 0, tape_unit: 0, tape_ready: 0xff, rewind_cs: false, tape_marks: false, arc_used: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
+             arc: 0, tape_unit: 0, tape_ready: 0xff, tape_marks: false, arc_used: false, rewinding: 0, switches: [0; 3], typed: Vec::new(),
              con: Console::default(), log: false }
     }
     /// A -D HOST_TAPE build: reels and a full-size disk (host_tape.c).
@@ -190,8 +188,7 @@ impl Io {
     /// "When the operation is completed, the unit automatically becomes ready
     /// and sends a channel-signal indication" (Reference Manual, REWIND): at
     /// the first pulse of the oscillator that finds the tape channel's other
-    /// status reported.  REWIND AND UNLOAD never signals.  The Bluespec model
-    /// has no such signal, so only `rewindcs` asks for it.
+    /// status reported.  REWIND AND UNLOAD never signals.
     pub fn rewound(&mut self) {
         if self.rewinding == 0 || self.cw[TAPE].0 & STATUS != 0 { return; }
         let u = self.rewinding.trailing_zeros();
@@ -246,6 +243,13 @@ impl Machine {
         let mut cw = self.io.cw(dev);
         // Channel busy reject (p.118; Figure 40, p.123): READ, WRITE, CONTROL
         // and LOCATE while status bits wait in the control word.
+        // Unit not ready reject: READ, WRITE, CONTROL (Figure 40, p.123), before
+        // CBJ in priority (p.112).
+        if dev == TAPE && base < 3 && !cw.get(READY) {
+            d.ind.put(UNRJ, true);
+            if self.io.log { println!("StretchCore: unit not ready reject, channel {ch}"); }
+            return;
+        }
         if base < 4 && cw.0 & STATUS != 0 {
             d.ind.put(CBJ, true);
             if self.io.log { println!("StretchCore: channel busy reject, channel {ch}"); }
@@ -265,10 +269,8 @@ impl Machine {
                 }
                 (TAPE, 0o136 | 0o137) => {
                     self.io.reel().pos = 0;
-                    if self.io.rewind_cs && a2 == 0o136 {
-                        self.io.tape_ready &= !(1 << self.io.tape_unit);
-                        self.io.rewinding |= 1 << self.io.tape_unit;
-                    }
+                    self.io.tape_ready &= !(1 << self.io.tape_unit);
+                    if a2 == 0o136 { self.io.rewinding |= 1 << self.io.tape_unit; }
                     cw.put(CW_EOP, cw.get(CW_EOP) || !seop); }
                 (TAPE, 0o16 | 0o36 | 0o37 | 0o56 | 0o57 | 0o156 | 0o157) => cw.put(CW_EOP, cw.get(CW_EOP) || !seop),
                 (TAPE, 0o117) => { cw.put(CW_SEOP, true); start(true, pos, 1, false, true); }

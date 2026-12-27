@@ -1079,6 +1079,22 @@ module mkStretchCore(StretchCore);
   // rather than this file.
   Maybe#(Tuple2#(Bit#(6), WordAddr)) intDue = st.interruptDue();
 
+  // >>> AN INTERRUPTION THE LATCH HAS NOT SEEN YET, 2026-12-26. <<<
+  // interruptDue() is latched a clock behind the indicator, mask and enable
+  // registers, and in that clock the I-box went on starting instructions.  A
+  // BD started there disabled the system first and the interruption was lost;
+  // any other I-box instruction there ran before an interruption no recovery
+  // covers.  Ref. Manual printed p.48 (PDF 51): interruption comes "before
+  // execution of the next instruction".  So while the three conditions hold
+  // and the latch does not show them yet, the I-box starts nothing
+  // (armPrepare's hold below, yieldToPrepare).  WHEN the interruption is
+  // taken, and what the recovery gives back, still go by the latch.  Not
+  // inside the interruption instruction (intPC): the rest of the masked set
+  // stays on while it runs.  `intRisingHolds` is the switch.
+  Bool intRisingHolds = True;
+  Bool intRising = intRisingHolds && !isValid(intDue) && !isValid(intPC) && st.irqEnabled()
+                   && (st.readIndicators() & st.readMask()) != 0;
+
   // WHEN IT FIRES.  p.48 says it twice, and the second is the sharper
   // one.  "Interruption Action": "Interruption is permitted after the
   // execution of an instruction is completed, terminated, or suppressed
@@ -1562,7 +1578,7 @@ module mkStretchCore(StretchCore);
                      endcase;
   Bool yieldToPrepare = resumeReady && boxReleases && !resumeYielded
                         && !ebox.busyFor(OwnerIbox) && pseq.remaining == 0
-                        && !isValid(intDue) && !isValid(intPC)
+                        && !isValid(intDue) && !intRising && !isValid(intPC)
                         && st.writeReady() && !storeWait(prepNl) && !(clk < xstoreFreeAt)
                         && !pseq.redecode && !prepInstrStored
                         && prepWouldAct();
@@ -1866,7 +1882,9 @@ module mkStretchCore(StretchCore);
   // holds rl_prepare (xWant); with none wanted no clock is lost.
   // The levels the operation still owes are loaded first (an EXIC's store
   // levels, rl_ilev_extra): the interruption waits for them to drain.
-  Bool armExecHold = armPrepareSlot && xWant && !(ilevOwed != 0 && !laFull);
+  // Enabled, an interruption the latch does not show yet holds it the same
+  // way (intRising, the note at intDue).
+  Bool armExecHold = armPrepareSlot && (xWant || intRising) && !(ilevOwed != 0 && !laFull);
   Bool armPrepareBase = armPrepareSlot && !armExecHold;
   // AN OWED I-BOX LEVEL (iboxMultiLevels, the note at iboxExtraLevels) is
   // loaded in rl_prepare's place: the I-box is still loading the
@@ -1996,6 +2014,7 @@ module mkStretchCore(StretchCore);
     if (acc >= fromInteger(oscPulseDenom)) begin
       acc = acc - fromInteger(oscPulseDenom);
       st.oscillatorPulse();
+      if (!isValid(ioPending)) ioDev.tapeClock;   // a rewind ends (StretchIO)
     end
     oscAcc <= acc;
   endrule
