@@ -1,0 +1,123 @@
+% scsi.kl1 (2026-12-27, OURS): a program that uses PIMOS's own SCSI
+% request server (HELD: server/scsi/scsiRserver.kl1, bios/scsi/DAM.kl1,
+% SAM.kl1) on the disk and the tape of ref/pimm/scsi_targets.py.  The
+% device is asked for as Kappa-P's io_scsi.kl1 does (kappa-p.tar.Z).
+:- module scst.
+:- public may/1, conf/1, disk/1, again/1, bad/1, tape/1, marks/1, limits/1, none/1.
+:- with_macro pimos.
+
+server(SR) :- true |
+    shoen:raise(pimos_tag#task, general_request, GRD),
+    GRD = [request(scsi_request, _, R)], server1(R, SR).
+server1(normal(S), SR) :- true | SR = S.
+server1(normal(S, _), SR) :- true | SR = S.
+server1(normal(S, _, _), SR) :- true | SR = S.
+
+% may(R): the server's protection {0,0,2#"110"} lets in uid 0 and
+% group 0 alone (scsiRserver.kl1 go/3; kernel/task/resources.kl1
+% protect/7), so of pimos.logins' users only super_pimos
+may(R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GRD),
+    GRD = [request(scsi_request, _, X)], may1(X, R).
+may1(abnormal, R) :- true | R = refused.
+otherwise.
+may1(X, R) :- true | R = allowed, server1(X, SR), SR = [].
+
+% conf(R): what the kernel's bus scan found
+conf(R) :- true | server(SR), SR = [configuration(R)].
+
+disk(S, St) :- true | server(SR), SR = [direct_access({0,0,0}, 2, 0, X)], dev(X, S, St).
+tape(S, St) :- true | server(SR), SR = [sequential_access({0,0,0}, 4, 0, X)], dev(X, S, St).
+dev(normal(D), S, St) :- true | D = S, St = ok.
+otherwise.
+dev(X, S, St) :- true | St = X, drop(S).
+drop([]) :- true | true.
+drop([_|T]) :- true | drop(T).
+
+% buf(N, K, B): N bytes, byte i is (i*7 + K) mod 256
+buf(N, K, B) :- true | new_string(B0, N, 8), fill(0, N, K, B0, B).
+fill(I, N, K, B0, B) :- I < N, E := (I * 7 + K) mod 256, I1 := I + 1 |
+    set_string_element(B0, I, E, B1), fill(I1, N, K, B1, B).
+fill(N, N, _, B0, B) :- true | B = B0.
+
+% same(St, K, N, R): N bytes came and all are buf's of K
+same(normal(N, B), K, N0, R) :- N =:= N0 | cmp(0, N, K, B, R).
+otherwise.
+same(X, _, _, R) :- true | short(X, R).
+cmp(I, N, K, B, R) :- I < N, string_element(B, I, E), E =:= (I * 7 + K) mod 256, I1 := I + 1 |
+    cmp(I1, N, K, B, R).
+cmp(N, N, _, _, R) :- true | R = same(N).
+otherwise.
+cmp(I, _, _, B, R) :- true | string_element(B, I, E, _), R = differs(I, E).
+
+% short(St, R): a status without its buffer
+short(normal(N, _), R) :- true | R = normal(N).
+short(abnormal(X, N, _), R) :- true | R = abnormal(X, N).
+otherwise.
+short(X, R) :- true | R = X.
+
+% disk(R): blocks 5 and 6 and the last one written and read back
+disk(R) :- true | disk(S, St),
+    buf(1024, 3, W1), buf(512, 90, W2), new_string(B1, 1024, 8), new_string(B2, 512, 8),
+    S = [test_unit_ready(T), read_capacity(0, 0, 0, C), write(5, 2, W1, A1),
+         write(1312343, 1, W2, A2), read(5, 2, B1, X1), read(1312343, 1, B2, X2)],
+    short(A1, R1), short(A2, R2), same(X1, 3, 1024, R3), same(X2, 90, 512, R4),
+    R = [St, T, C, R1, R2, R3, R4].
+
+% again(R): the same blocks in a later run, block 6 alone, a blank one
+again(R) :- true | disk(S, St),
+    new_string(B1, 1024, 8), new_string(B2, 512, 8), new_string(B3, 512, 8),
+    S = [read(5, 2, B1, X1), read(6, 1, B2, X2), read(7, 1, B3, X3)],
+    same(X1, 3, 1024, R1), same(X2, 3, 512, R2), same(X3, 0, 512, R3),
+    R = [St, R1, R2, R3].
+
+% bad(R): past the end; a buffer too small; an argument DAMC refuses;
+% then the disk still answers
+bad(R) :- true | disk(S, St),
+    new_string(B1, 512, 8), new_string(B2, 512, 8), new_string(B3, 20000, 8), new_string(B4, 512, 8),
+    S = [read(1312344, 1, B1, X1), read(5, 2, B2, X2), read(5, 1, B3, X3), read(5, 1, B4, X4)],
+    short(X1, R1), short(X2, R2), refused(X3, R3), same(X4, 3, 512, R4),
+    R = [St, R1, R2, R3, R4].
+refused(abnormal(illegal_parameter(_)), R) :- true | R = refused.
+otherwise.
+refused(X, R) :- true | short(X, R).
+
+% tape(R): records of 100, 7 and 1024 bytes, a filemark, one more
+tape(R) :- true | tape(S, St),
+    buf(100, 1, W1), buf(7, 2, W2), buf(1024, 3, W3), buf(50, 4, W4),
+    new_string(B1, 100, 8), new_string(B2, 7, 8), new_string(B3, 1024, 8),
+    new_string(B4, 50, 8), new_string(B5, 50, 8), new_string(B6, 50, 8),
+    S = [rewind(on_after, _), write(W1, byte(100), _), write(W2, byte(7), _),
+         write(W3, block(2), _), write_filemarks(1, M), write(W4, byte(50), A4), rewind(on_at, Z),
+         read(B1, byte(100), X1), read(B2, byte(7), X2), read(B3, block(2), X3),
+         read(B4, byte(50), X4), read(B5, byte(50), X5), read(B6, byte(50), X6)],
+    same(X1, 1, 100, R1), same(X2, 2, 7, R2), same(X3, 3, 1024, R3),
+    short(X4, R4), same(X5, 4, 50, R5), short(X6, R6), short(A4, R0),
+    R = [St, M, R0, Z, R1, R2, R3, R4, R5, R6].
+
+% marks(R): spacing, and a record read with the wrong length
+marks(R) :- true | tape(S, St),
+    new_string(B1, 50, 8), new_string(B2, 7, 8), new_string(B3, 60, 8), new_string(B4, 50, 8),
+    S = [rewind(on_after, _), space(filemark(1), P1), read(B1, byte(50), X1),
+         rewind(on_after, _), space(block(1), P2), read(B2, byte(7), X2),
+         rewind(on_after, _), read(B3, byte(60), X3), space(end_of_data, P3), read(B4, byte(50), X4)],
+    same(X1, 4, 50, R1), same(X2, 2, 7, R2), short(X3, R3), short(X4, R4),
+    R = [St, P1, R1, P2, R2, R3, P3, R4].
+
+% limits(R): the tape's limits and modes; SAM's mode_select sends no
+% parameters
+limits(R) :- true | tape(S, St), new_string(E, 0, 8),
+    S = [read_block_limits(L), mode_sense(M), mode_select(0, {0, 100, 0}, E, X)],
+    lim(L, R1), short(X, R3), mode(M, R2), R = [St, R1, R2, R3].
+lim(normal(D), R) :- true |
+    string_element(D, 1, A, D1), string_element(D1, 2, B, D2), string_element(D2, 3, C, D3),
+    string_element(D3, 5, E, _), R = {A, B, C, E}.
+mode(normal(A, B, C, _), R) :- true | R = {A, B, C}.
+otherwise.
+mode(X, R) :- true | R = X.
+
+% none(R): a unit with nothing on it
+none(R) :- true | server(SR), SR = [direct_access({0,0,0}, 3, 0, X)], none1(X, R).
+none1(normal(D), R) :- true | D = [test_unit_ready(R)].
+otherwise.
+none1(X, R) :- true | R = X.

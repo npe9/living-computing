@@ -227,6 +227,10 @@ python3 -I psi/test_proton.py
 
 echo "=== PSI side: SIMPOS as a development environment: the apps' sources in the tree, the host disk (two sessions, take-back replay), the edit-recompile loop for CHAL and a stand-in (psi/readme/simpos_disk.md) ==="
 python3 -I psi/test_simpos_disk.py
+echo "=== PSI side: a SIMPOS disk volume in an image file, and Kappa-II's raw disk units in one (psi/readme/disk_volume.md) ==="
+python3 -I psi/test_disk_image.py
+echo "=== PSI side: floppy files, driven by cil's installer and Kappa-II's backup as held (psi/readme/disk_volume.md) ==="
+python3 -I psi/test_floppy.py
 
 echo "=== PSI side: KNOV (IFS No.21): the manual's session to 終了, Figs. 4-5, 4-13 and 4-15 matched (psi/readme/knov.md) ==="
 python3 -I psi/test_knov.py
@@ -307,6 +311,8 @@ python3 -I ref/pimm/test_uncovered_ops.py
 echo "=== The FEP stand-in alone: the window device (titles, sizes, places, fonts, text buffers, who gets a typed line) and how ref/native/windows.py shows several windows ==="
 python3 ref/pimm/test_fep_windows.py
 python3 ref/pimm/test_fep_strio.py
+echo "=== The SCSI disk and tape over image files (ref/pimm/scsi_targets.py), command by command ==="
+python3 ref/pimm/test_scsi_targets.py
 
 echo "=== PIM/m reference models alone, one PE and several: wait_value on modules, codes and shoen handles; get_heap_size; X = X, @node, set_heap_alert; @priority of 12 arguments, list, unification_failure; clause_info, @node of 13 arguments waiting; calculate_priority_from_minimum against the held firmware's values ==="
 python3 ref/pimm/ref_wait_value.py

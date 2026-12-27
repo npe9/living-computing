@@ -839,7 +839,8 @@ class Viewer:
 
 def attach_disk(argv, ok=True):
     """The host disk and the sources (psi/simpos_disk.py, 2026-12-14):
-    `--disk DIR` (default ~/simpos-disk), `--no-disk` (the tree in memory
+    `--disk DIR` (default ~/simpos-disk), `--disk FILE.img` (one volume in
+    an image file, psi/simpos_volume.py), `--no-disk` (the tree in memory
     only, as before), `--no-sources` (no app or stand-in sources in the
     tree), `--held` (boot ignores the user's edits of the stand-ins and
     held apps).  OK False (a MENDELS or KL1 development session): neither,
@@ -848,10 +849,22 @@ def attach_disk(argv, ok=True):
     if not ok:
         return
     FB.FS.SOURCES = '--no-sources' not in argv
+    floppies = [argv[k + 1] for k, a in enumerate(argv[:-1]) if a == '--floppy']
+    if floppies:
+        # psi/floppy.py: a standard PSI's two drives
+        if len(floppies) > 2 or not all(os.path.exists(p) for p in floppies):
+            raise SystemExit('--floppy: one or two images (python3 -I psi/floppy.py new IMAGE ID makes one)')
+        FB.FS.FLOPPIES = [os.path.abspath(p) for p in floppies] + [None] * (2 - len(floppies))
     if '--held' in argv:
         os.environ['SIMPOS_HELD'] = '1'
     if '--no-disk' not in argv:
         where = argv[argv.index('--disk') + 1] if '--disk' in argv else simpos_disk.DEFAULT_DISK
+        if where.endswith('.img'):
+            import simpos_volume
+            FB.FS.DISK = simpos_volume.ImageDisk(where, interval=SYNC_S)
+            say('the SIMPOS disk: volume %s in %s (python3 -I psi/simpos_volume.py ls, get, check, import)'
+                % (FB.FS.DISK.volume.id, FB.FS.DISK.root))
+            return
         FB.FS.DISK = simpos_disk.Disk(where, interval=SYNC_S)
         say('the SIMPOS disk: %s (files saved in SIMPOS are kept here; files put here appear '
             'at the next start)' % FB.FS.DISK.root)

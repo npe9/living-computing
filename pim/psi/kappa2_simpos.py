@@ -1,6 +1,8 @@
 """The SIMPOS methods Kappa-II needs as kl0 models, installed on a machine
 of psi/kappa2.py only.  OURS; one label a method in LABELS.
 The methods written in ESP are in kappa2_esp/ext_*.esp, each with its source."""
+import os
+import struct
 
 LABELS = {
     'wildcard rename/5, name/4': 'INFERENCE (USAGE BCKTSAV.ESP:206, BCKDSAV.ESP:175, BCKFIF.ESP:828; the matcher OURS, as string/4\'s)',
@@ -44,11 +46,67 @@ def of_words(ws, size):
     return [y for w in ws for y in (w >> 8, w & 255)]
 
 
+# 2026-12-27 (OURS): the image file of the raw disk the units are areas of,
+# ($KAPPA2_DISK) or None: the pages stay in memory, as before.  With one, a unit is there
+# again in the next session (restore_units)
+DISK_IMAGE = os.environ.get('KAPPA2_DISK') or None
+
+
+class RawDisk:
+    """disk_unit's disk in a file.  OURS: page 0 a table of the units, 32
+    bytes each: the name (16 bytes, ASCII), the first page, the pages; then
+    the disk's pages of 4,096 bytes in order, 16-bit words high byte first.
+    (Kappa-II's own format is inside the units, HELD: FLM.MAC.)"""
+    ENTRY = struct.Struct('>16sII8x')
+
+    def __init__(self, path):
+        self.f = open(path, 'r+b' if os.path.exists(path) else 'w+b')
+        self.units = {}
+        table = self.f.read(2 * PAGE)
+        for k in range(0, len(table) - 31, 32):
+            name, start, pages = self.ENTRY.unpack(table[k:k + 32])
+            if name[0]:
+                self.units[name.rstrip(b'\0').decode('ascii')] = start, pages
+
+    def unit(self, name, start, pages):
+        """the pages of a unit, as the dictionary of kappa_disk"""
+        if self.units.get(name) != (start, pages):
+            self.units[name] = start, pages
+            self.f.seek(0)
+            self.f.write(b''.join(self.ENTRY.pack(n.encode('ascii'), s, p) for n, (s, p) in self.units.items())
+                         .ljust(2 * PAGE, b'\0'))
+        return Area(self.f, start)
+
+
+class Area:
+    def __init__(self, f, start):
+        self.f, self.at = f, 1 + start
+
+    def get(self, page):
+        self.f.seek((self.at + page) * 2 * PAGE)
+        return list(struct.unpack('>%dH' % PAGE, self.f.read(2 * PAGE).ljust(2 * PAGE, b'\0')))
+
+    def __setitem__(self, page, words):
+        self.f.seek((self.at + page) * 2 * PAGE)
+        self.f.write(struct.pack('>%dH' % PAGE, *words))
+        self.f.flush()
+
+
+def restore_units(m):
+    """the units of the raw disk's table, made by disk_unit's own create/5"""
+    import kl0 as K
+    U = K.ClassRef('simpos##disk_unit')
+    for name, (start, pages) in m.kappa_raw.units.items() if m.kappa_raw else ():
+        if next(m.solve_send(U, 'create', [K.Var(), K.Str(name), start, pages, U]), False) is not True:
+            raise RuntimeError('the raw disk image: the unit %s does not fit' % name)
+
+
 def install(m):
     import kl0 as K
     import two_three_tree
     m.models = dict(m.models)
     m.kappa_disk = {}           # {volume name: {page: [2048 words]}}
+    raw = m.kappa_raw = RawDisk(DISK_IMAGE) if DISK_IMAGE else None
     m.kappa_io = {'read': 0, 'write': 0}
     for n in SYSTEM_PROCESSES:
         m.pcb[(n, 3)] = 0
@@ -64,7 +122,8 @@ def install(m):
         part of the buffer"""
         cmd, buf, page, _e, u = (K.deref(m.x[i]) for i in range(5))
         name, pages = K.deref(m.get_slot(u, 'name')).text, m.get_slot(u, 'pages')
-        disk = m.kappa_disk.setdefault(name, {})
+        disk = m.kappa_disk.setdefault(name, {}) if raw is None else \
+            raw.unit(name, K.deref(m.get_slot(u, 'start')), pages)
         err = 'normal'
         n = len(as_words(buf)) // PAGE
         if not n or not 0 <= page <= pages - n:
