@@ -1,0 +1,73 @@
+! fortran4_7030_alone.smac -- a phase of the 7030 FORTRAN IV compiler by itself: its
+! input is in core at INFILE and its output goes to core at OUTFIL.  SCAFFOLD, for the
+! tests (fortran4_7030_link.smac has the same entries under MCP).  OURS; nothing of
+! IBM's.
+!
+! OPENF before anything; CLOSEF after the phase; ERREND, the code in ERRC.
+OPENF   MMOV, OUTFIL, OP
+        MMOV, OUTFIL, RECA
+! REWND: the input again from its beginning
+REWND   MMOV, INFILE, RP
+        B, 0($15)
+CLOSEF  MSET, DONE, 1.0
+ERREND  BEW, $
+!
+! NXREC: the place of the next record of the text in $3, 0 at the end
+NXREC   LV, $3, RP
+        LV, $1, 0($3)
+        KVI, $1, 0
+        BXE, NXR0
+        LV, $1, $X3
+        V+, $1, .32($3)
+        SV, $1, RP
+        B, 0($15)
+NXR0    LVI, $3, 0
+        B, 0($15)
+! NXCARD: the place of the next card in $3, 0 at the end; NCARDS were given
+NXCARD  LV, $3, NCARDS
+        KVI, $3, 0
+        BXE, RET15
+        V-I, $3, 1.0
+        SV, $3, NCARDS
+        LV, $3, RP
+        LV, $1, $X3
+        V+I, $1, 10.0
+        SV, $1, RP
+        B, 0($15)
+        CNOP
+NCARDS  MCELL
+!
+! OUTREC: the words from RECA to OP are a record, or a card: they stay where they are
+OUTREC  B, 0($15)
+! A phase may have to put out last what goes first: BODYB, the rest begins, HROOM words
+! up; HEADB, the head begins; JOINF, they are put together
+BODYB   LV, $3, OUTFIL
+        V+I, $3, HROOM
+        SV, $3, OP
+        SV, $3, RECA
+        SV, $3, BODYA
+        B, 0($15)
+HEADB   MMOV, OP, BODYE
+        MMOV, OUTFIL, OP
+        MMOV, OUTFIL, RECA
+        B, 0($15)
+JOINF   LV, $3, BODYA
+        LV, $4, OP
+        KV, $3, $X4
+        BZXL, JOI1
+        MERR, 201
+JOI1    KV, $3, BODYE
+        BZXL, JOI2
+        L(BU,64), 0($3)
+        ST(BU,64), 0($4)
+        V+I, $3, 1.0
+        V+I, $4, 1.0
+        B, JOI1
+JOI2    L(BU,64), ZERO
+        ST(BU,64), 0($4)
+        SV, $4, OP
+        B, 0($15)
+        CNOP
+BODYA   MCELL
+BODYE   MCELL
+!

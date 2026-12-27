@@ -132,7 +132,6 @@ class Host(L.Pass2):
         if self.units.get(unit, U.ZIEXT2):
             kind = "EXT"            # compiled at 0, and a piece put out where
             lo = before             # the counter is
-            self.printed.pop(unit, None)
         else:
             lo = min(before, pr[1]) if kind in ("INSTR", "NUM", "ALPHA") else before
         n = self.running - lo
@@ -221,12 +220,8 @@ def unit_out(recs):
 def compare_out(p2, h, mem, lay):
     bad = []
     got = stream(mem, lay)
-    ext = None                      # an EXT: the host prints it for the first unit
     for hu, at in h.at.items():
         pr, lo, bits, n = p2.out[hu]
-        if p2.units.get(hu, U.ZIEXT2):
-            pr = p2.printed.get(ext)
-        ext = hu
         recs = got.pop(at, [])
         kinds, data = unit_out(recs)
         kind = pr[0] if pr else None

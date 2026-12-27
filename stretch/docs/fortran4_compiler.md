@@ -205,9 +205,12 @@ Not done, in order:
 2. ~~A compiled job under MCP from its TYPE card, with MCP's own `$FETCH`, disk
    and input-output in place of the stubs.~~ Done 2026-12-24 on the emulator,
    the compile step on the host: `docs/fortran_jobs.md`.
-3. The phases as a 7030 program (R5a-R5f). PH1's generators run on the 7030
-   SMAC; its tables do not exist there yet.
+3. ~~The phases as a 7030 program (R5a-R5f).~~ Done 2026-12-25 on the emulator:
+   `fortran4_7030.md`.
 4. PH2-3: DO indexes in index registers. Nothing depends on it but speed.
+
+Found by the 7030 version, open: DATA for a dummy argument is taken without a
+word, and makes the dummy a variable of the program.
 
 Known limits: transfers into a DO's range, and changes to its index inside
 it, are not diagnosed; a zero with a large exponent added to a much smaller

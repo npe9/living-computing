@@ -23,22 +23,23 @@ accumulate.
 
 
 
-## SOFTWARE BRING-UP ON THE EMULATOR -- 2026-12-24, branch `stretch-software-up`; what is open
+## THE SOFTWARE: WHAT RUNS AND WHAT IS OPEN -- 2026-12-25
 
-STRAP II, the SMAC libraries, a host-side FORTRAN IV compiler, its runtime
-library, BSS, and FORTRAN jobs under MCP. What passed on the model:
-`docs/bluespec_runs_2026-12-24.md`. Open, in order:
+`docs/recreations.md` lists every recreated or newly transcribed program, its
+source and its evidence. Open, in order:
 
-1. (Done with the merge that brings this file.) The full suite on the branch.
-2. `docs/model_vs_manual.md` case 10, the one still open;
-   and `StretchIO`'s REWIND (Reference Manual
-   printed p.132: not ready, then ready with a channel signal), which MCP needs
-   (`docs/fortran_jobs.md`).
-3. STRAP II: the relocation pseudo-ops, which FORTRAN's output needs, then the
-   listing (`docs/strap2_7030_pass2.md`, "Next step"); then STRAP II as a job
-   under MCP in place of the host's.
-4. The FORTRAN phases as 7030 programs, and the LPC
-   (`docs/fortran4_compiler.md`, "Not done").
+1. The recreations on the Bluespec model (they passed on the emulator). First the
+   model's I/O, which they need, each with its page in the document named:
+   REWIND's not-ready state and channel signal (`docs/fortran_jobs.md`); Unit
+   Ready and status bits 19-23, a chained IPL's start address, a console WRITE's
+   END code, and tape records (`docs/model_vs_manual.md` cases 14, 16, 17, 19);
+   the arc register after a READ ending inside an arc, and R/RCZ's index
+   indicators (`docs/update30.md`).
+2. `docs/model_vs_manual.md` case 10, unsettled for lack of a source; 15 and 18, where
+   the page and IBM's own code disagree.
+3. IVY: needs LAMS-2607 (`docs/site_languages.md`). S2 FORTRAN: needs CHM
+   102724621.
+4. LISP: check Appendices A and B in the ink (`docs/lisp7030.md`).
 5. IMSCAT's open zeros and the later release's DOUBLE PRECISION
    (`decks/dtic/README.md`).
 
@@ -250,6 +251,9 @@ STILL OPEN, in order:
    interruption (WHEREL 0, X7 = X8 = 1; measured), because the trail ran
    beside the 17-clock walk and the BD arrived in those clocks. The deck
    carries two NOPs; a fix should take them out and watch case L hold.
+   IBM'S OWN DCP SHOWS IT TOO (tests/check_dcp_run.py case "int", 2026-12-26): L of an
+   uninstalled word, then BD: the AD is not taken in that pass but after the next pass's
+   BE, one word early. Two NOPs there as well; the same fix should take them out.
 4. **OTHER SOURCES.** An interruption due for any reason other than the
    level that just completed (an I/O report, the timer, an I-box
    instruction's own indicator, one due before the level completed) is

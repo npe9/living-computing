@@ -432,7 +432,8 @@ From `$STRETCH/tests`:
 ## What you cannot do yet
 
 - Sit at the console and type commands: the operator is still a script.
-- Compile under MCP: the compiler and assembler are not yet jobs on the 7030.
+- Compile under MCP on the timed model: `run_job.py --no-host` (`docs/lpc.md`) does it
+  on the emulator only.
 - Run the shield on the timed model: that has not been tried.
 
 `docs/lessons_learned.md` says what is left and why it matters.
