@@ -15,7 +15,7 @@
   {"name": "machine_left_traced", "file": "psi/kl0_tracer.py", "old": "    m.__class__ = K.Machine\n", "new": ""},
   {"name": "stopped_for_ever", "file": "psi/kl0_tracer.py", "old": "    if t.stopped:\n        m.set_slot(t.process, 'status', K.ATOM_READY)\n", "new": ""},
   {"name": "end_not_told", "file": "psi/kl0_tracer.py", "old": "                t.lines.append('      the process has ended')\n", "new": ""},
-  {"name": "coordinator_offered", "file": "psi/kl0_tracer.py", "old": "                    g.cid in (COORD, ST):", "new": "                    g.cid in (ST,):"},
+  {"name": "coordinator_offered", "file": "psi/kl0_tracer.py", "old": "p in (run, coordinator) or g.cid == ST", "new": "p is run or g.cid == ST"},
   {"name": "receiver_last", "file": "psi/kl0_tracer.py", "old": "            xs = self.args[-1:] + self.args[:-1]", "new": "            xs = self.args"},
   {"name": "environment_not_shown", "file": "psi/kl0_tracer.py", "old": "enumerate(env.y if env is not None else [])", "new": "enumerate([])"}
  ]

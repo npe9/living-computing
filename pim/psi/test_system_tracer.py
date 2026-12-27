@@ -35,7 +35,7 @@ def go(plan, stages=None):
 
 def traced(*acts):
     """tracer_demo's process chosen, then ACTS"""
-    return go([('chosen', T.command('process') + T.choose(1)), ('acts', sum(acts, []))])
+    return go([('chosen', T.command('process') + T.choose(T.DEMO_ROW)), ('acts', sum(acts, []))])
 
 
 def ports(said):
@@ -217,8 +217,8 @@ class TheProcess(unittest.TestCase):
         import winfb
         fr = winfb.Frame()
         fr.rows = list(_RUN['frames']['2_processes'])
-        seen = {windev.read_cells(fr, x, y, 28, 1)[0] for x in range(836, 848) for y in range(440, 520)}
-        for name, there in (('pimos_scsi_front_end', True), ('tracer_demo', True), ('coordinator', False),
+        seen = {windev.read_cells(fr, x, y, 28, 1)[0] for x in range(836, 848) for y in range(440, 540)}
+        for name, there in (('pimos_scsi_front_end', True), ('fep_scsi_output', True), ('tracer_demo', True), ('coordinator', False),
                             ('system_tracer', False)):
             self.assertEqual(any(name in s for s in seen), there, name)
         _m, said, _s, _f = go([('one', T.command('process') + T.choose(0) + T.command('step'))])

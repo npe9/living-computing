@@ -867,7 +867,7 @@ def install(models, K, tools):
 
 # ------------------------------------------------------------------- the drive
 
-ITEM = '{"MT utility",     mt_utility}'
+ITEM = '{"MT utility",     simpos##mt_utility}'
 COMMANDS = ['initialize volume', 'show volume label', 'show file label', 'save to MT', 'restore from MT',
             'attribute', 'exit']
 MENU_AT = (920, 120)            # the tape menu's place (mt_utility.esp)

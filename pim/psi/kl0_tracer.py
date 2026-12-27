@@ -328,7 +328,6 @@ LABELS = {(ST, 'class', n, a): lab for n, a, lab in [
 def install(models, K):
     import simpos_disk as SD
     import simpos_fs as FS
-    COORD = 'simpos##coordinator_program'
 
     def strings(xs):
         out = K.NIL
@@ -345,6 +344,11 @@ def install(models, K):
         e = K.deref(m.get_slot(ctx, 'entry')) if isinstance(ctx, K.Instance) else None
         return K.deref(e.args[0]) if isinstance(e, K.Vec) else None
 
+    def number(m, p):
+        ctx = K.deref(m.get_slot(p, 'context'))
+        n = K.deref(m.get_slot(ctx, 'number')) if isinstance(ctx, K.Instance) else None
+        return n if isinstance(n, int) else 99
+
     def model(name, arity):
         def deco(f):
             models[(ST, 'class', name, arity)] = f
@@ -355,15 +359,16 @@ def install(models, K):
     def processes(m):
         """:processes(#system_tracer, ^Items) -- LABELS"""
         run, out = K.deref(m.running_process()), []
-        a = K.deref(m.get_slot(K.ClassRef(K.PROCESS), 'instance_array'))
-        for i, p in enumerate(a.args if isinstance(a, K.Vec) else []):
-            p = K.deref(p)
-            if not isinstance(p, K.Instance) or p is run:
-                continue
+        coordinator = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'process'))
+        # those that wait have registers kept, those not yet run are ready
+        # (process's instance_array lacks what create/3 made)
+        known = {id(p): p for p in [p for p, _r in m.saved.values()] + m.ready_processes()}
+        for p in sorted((p for p in known.values() if isinstance(p, K.Instance)), key=lambda p: number(m, p)):
             st, g = K.deref(m.get_slot(p, 'status')), program(m, p)
             if st not in (K.ATOM_READY, K.ATOM_SUSPENDED) or not isinstance(g, K.Instance) or \
-                    g.cid in (COORD, ST):
+                    p in (run, coordinator) or g.cid == ST:
                 continue
+            i = number(m, p)
             s = K.Str('')
             s.set_codes(SD.codes_from_text('%2d  %-24s %s' % (i, g.cid.split('##', 1)[-1], st.name)))
             out.append(K.Vec([s, K.Atom('string'), p, K.Str('')]))
@@ -469,7 +474,7 @@ def install(models, K):
 
 # ------------------------------------------------------------------- the drive
 
-ITEM = '{"system tracer",  system_tracer}'
+ITEM = '{"system tracer",  simpos##system_tracer}'
 COMMANDS = ['process', 'step', 'skip', 'leap', 'fail', 'registers', 'instructions', 'ports', 'spy', 'no trace', 'exit']
 MENU_AT = (1060, 420)           # system_tracer.esp
 
@@ -508,8 +513,9 @@ instance
         :new(#tracer_demo, D), D!menu := M, #tracer_demo!last := D, :create(#process, P), :activate(P, D);
 end.
 """
-DEMO_ITEM = '{"tracer demo",    tracer_demo_start}'
+DEMO_ITEM = '{"tracer demo",    simpos##tracer_demo_start}'
 END = ['click l 120 103', 'quiet'] * 2
+DEMO_ROW = 2                    # tracer_demo's row among the processes
 RUN_IT = ['click l 120 87', 'quiet'] * 2        # the first click selects its window
 
 
@@ -536,7 +542,7 @@ def trip():
     return [
         ('1_menu', D.menu_item(9) + D.menu_item(8)),
         ('2_processes', command('process')),
-        ('3_attached', choose(1)),
+        ('3_attached', choose(DEMO_ROW)),
         ('4_call', RUN_IT + command('step') * 5),
         ('5_registers', command('registers')),
         ('6_instructions', command('instructions') + command('step') * 8),
