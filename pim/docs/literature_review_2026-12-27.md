@@ -7,7 +7,7 @@ been missing." Nobody was contacted. All accesses were made on 2026-12-27.
 archive: **1,689 of the 2,203 TR/TM PDFs it links are not on our disk**, and several document
 exactly the programs we carry as partial. Earlier passes fetched the reports of systems we do *not*
 hold, and skipped those of systems we *do* hold. The second gap is material we hold and had not used:
-the FGCS'88 and '92 demonstration booklets print screens, sessions, scores and one complete worked analysis for programs we are reconstructing.
+the FGCS'88 and '92 demonstration booklets print screens, sessions, scores and one worked analysis for programs we are reconstructing.
 
 ## 0. Limits of this pass (read first)
 
@@ -99,23 +99,22 @@ screens. Pages cited are the printed folios. Our notes cite only demos 1, 5A, 9A
 | **16A EPSILON/One**, 16A-4 | PSI network parts as a tree: LIA, DP, `nclia.d…` (cut off), NCP, switch, SP, one more | Agrees with `nclia.dat`, already found in held code (`simpos/subsystems/sweep_2026-11-24.md`) | LOW |
 | 8 MENDELS ZONE, 7B Argus | MENDELS's 1988 screens with each window's purpose; Argus's worked `reverse` proof | An earlier MENDELS than the held one; an oracle for Argus/V | LOW |
 
-### 2.1 FGCS'92 demo 22 is DISC, and it is a complete oracle (HIGH)
+### 2.1 FGCS'92 demo 22 is DISC (HIGH; run 2026-12-27)
 
 `nonlocal/lit/fgcs/1992/FGCS92jp-demo/92jDEMO22.pdf`, pp. 117-120 (READ), 「文脈構造抽出実験システム」. The page
-prints a 14-sentence text and **every stage of its analysis**: the relation sequence, the constrained sequence after
-segmentation, the first structure candidates, some of the preference rules with their scores, and the final structure:
+prints a 14-sentence text, its relation sequence, the constrained sequence after segmentation, the first structure
+candidates, some preference rules with their scores, and the final structure:
 
 `((1 ε (2 補足 3)) 詳細 (((4 補足 ((5 ε 6) 順接 7)) 並列 ((8 対比 9) 連接 10)) 順接 (11 詳細 (12 ε (13 ε 14)))))`
 
-- **The input is held.** Chapter 2 of `DATA/nemuri_a.data` in IFS 50 (`disc.tar.Z`) is this text, sentence for
-  sentence (compared in this pass). `nemuri` is also the default file of the held `demo_menu.esp`, which has a
-  `nemuri` item.
-- **The method matches.** DISC's README names its two kinds of knowledge "Segmentation rule" and "Thinking-flow rule";
-  the page has セグメンテーション規則 and 構造選好規則.
-- **We do not use it.** No note or test in `pim/` mentions `nemuri`. `psi/readme/disc.md` runs the README's files and
-  `test.doc`, whose parse route is RUNS-NO-ORACLE.
-- Next step: run `nemuri` from the demo menu and compare each stage. A difference may come from the version: the
-  booklet is June 1992, and the held release's exact date was not compared.
+- **The input and the answer are both held.** Chapter 2 of `DATA/nemuri_a.data` in IFS 50 (`disc.tar.Z`) is this text,
+  sentence for sentence, and `DATA/nemuri_d.data` holds this tree cut by paragraph (it says 説明 where the page says
+  詳細). `nemuri` is the default file of the held `demo_menu.esp`. No note or test of ours had mentioned it.
+- **What runs** (`psi/disc_nemuri.py`, `psi/readme/disc.md` "The nemuri text"): the held display draws the printed tree
+  over the four paragraphs. The held generator produces every paragraph's printed tree.
+- **Correction.** An earlier version of this section called the page a complete oracle for DISC. It is not, for this
+  release: `segrule.tbl` is empty, `kankei.tbl` lacks some of the text's expressions (したがって, for one), and the held
+  scorer puts the printed tree first for one paragraph of four. The page shows a system with more rules than were released.
 
 ## 3. Systems in no earlier list of ours
 
@@ -150,7 +149,7 @@ negatives only.
 
 New here, or known by title and never pursued. Value to the models, weighed against effort.
 
-1. DISC's complete printed analysis of `nemuri`, with its input held (§2.1).
+1. DISC's printed analysis of `nemuri`, with its input and answer held (§2.1; run 2026-12-27).
 2. EUODHILOS's four finished screens: rule notation, proofs, formula editor, calculator (held, §2).
 3. GOG's analysis mode: held code never run, with printed scores (held, §2).
 4. The LTB manual (469 pages) with the LAX and SAX reports: a real source for ICOTEXT's OURS parts and KWIC.
