@@ -226,7 +226,6 @@ PINNED = {
     'rnasa_short': ('RUNS-NO-ORACLE', '-'),
     'rnasa_obj': ('STOPS', 'compile: !ERROR! illegal unloaded file (Checksum Error)'),
     'alignga': ('STOPS', 'failure: >> Cannot throw the goal to node "4". '),
-    'alignga_4pe': ('BUDGET', 'budget'),
     'helic2_drs': ('RUNS-MATCHES', '-'),
     'helic2_cui': ('RUNS-DIFFERS', '-'),
     'helic2_cui_manual': ('RUNS-MATCHES', '-'),

@@ -272,6 +272,11 @@ def run(argv):
                 os.unlink(rec)
             print('%-16s DIED (status %s): not a result, run it again' % (name, p.returncode), flush=True)
             continue
+        if late:                        # the runner's timeout, not a row still running (summary)
+            with open(rec) as f:
+                res = json.load(f)
+            with open(rec, 'w') as f:
+                json.dump(dict(res, late=True), f)
         with open(rec) as f:
             print('%-16s %s' % (name, classify(ROWS[name], json.load(f))), flush=True)
     return 0
@@ -313,6 +318,9 @@ def summary(argv):
         if os.path.exists(p):
             with open(p) as f:
                 res = json.load(f)
+            if res['stop'].startswith('BUDGET') and not res.get('late'):
+                print('%s: still running, or ended unfinished: left out' % name)
+                continue
             small = summarize(res)
             a, b = classify(ROWS[name], for_classify(res)), classify(ROWS[name], for_classify(small))
             assert a == b, (name, a, b)

@@ -16,7 +16,7 @@ value of ours; a value of ours that agrees is said in its own column.
 | rnasa_short | 95 | HELD | 4 | RUNS-NO-ORACLE |  |  | 41,455,253 | 18.4 s |
 | rnasa_obj | 95 | HELD | 4 | STOPS: compile: !ERROR! illegal unloaded file (Checksum Error) |  |  | 3,101 | 0.1 s |
 | alignga | 94 | HELD | 4 | STOPS: failure: >> Cannot throw the goal to node "4".  |  |  | 2,335,362 | 1.3 s |
-| alignga_4pe | 94 | HELD | 4 | BUDGET: budget |  |  | 3,318 | 0.0 s |
+| alignga_4pe | 94 | HELD | | NOT-RUN | | | | |
 | helic2_drs | 100 | PORT | 1 | RUNS-MATCHES | 23 lines (INSTALL 4), from `Goal : canWithdraw(agent=father,objec` |  | 27,795,765 | 175.0 s |
 | helic2_cui | 100 | PORT | 1 | RUNS-DIFFERS | 66 lines (operation 7), from `Goal : canWithdraw(agent=fa` |  | 59,795,939 | 1277.7 s |
 | helic2_cui_manual | 100 | PORT, MENDED | 1 | RUNS-MATCHES | 66 lines (operation 7), from `Goal : canWithdraw(agent=fa` |  | 59,772,398 | 1451.4 s |

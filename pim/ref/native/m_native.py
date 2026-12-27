@@ -74,6 +74,9 @@ def diff(name, out, py='python3'):
     b = subprocess.Popen([py, __file__, name], stdout=open(os.path.join(out, name + '.rs.out'), 'w'),
                          stderr=open(os.path.join(out, name + '.rs.err'), 'w'))
     ra, rb = a.wait(), b.wait()
+    if ra < 0 or rb < 0:        # killed (memory: m4_shoen's two sides want 12 GB): nothing was compared
+        print('m_native: %s NOT COMPARED, a side was killed (exit %d / %d)' % (name, ra, rb))
+        return 1
     with open(os.path.join(out, name + '.py.out')) as f:
         la = f.read().split('\n')
     with open(os.path.join(out, name + '.rs.out')) as f:
