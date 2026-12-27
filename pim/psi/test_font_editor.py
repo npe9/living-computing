@@ -269,5 +269,25 @@ class Trip(unittest.TestCase):
         self.assertEqual(self.r['missing'], {})
 
 
+class BoxAndDraw(unittest.TestCase):
+    """TM-112 PDF p18-19: DRAW follows the mouse and a left click quits; a
+    middle click moves the box's nearest line, a double middle click the
+    box (font_editor.BOX_TRIP, 2026-12-27)"""
+
+    def test_box_and_draw(self):
+        sess, stop, frames = FE.run(FE.BOX_TRIP)
+        e = FE.state(sess.m).edits[1]
+        first = FE.Edit()
+        first.extent(e.cols, e.rows)
+        x, y, w, h, b = first.box
+        fx, fy = 20.5, 20.5                             # the click at 3_reshape
+        side = min((abs(fx - x), 0), (abs(fx - x - w), 1), (abs(fy - y), 2), (abs(fy - y - h), 3),
+                   (abs(fy - first.baseline()), 4))[1]
+        self.assertEqual(side, 0)
+        self.assertEqual(e.box, [x + 1 + 1, y, w - 1, h, b])            # its left line, then the box right
+        self.assertEqual(e.black, {(3, 5), (4, 6), (5, 7), (6, 8)})     # not the click's square, nor after
+        self.assertEqual([str(t) for t in FE.trace(sess.m)][-2:], ['draw_quit', 'stopped'])
+
+
 if __name__ == '__main__':
     unittest.main()

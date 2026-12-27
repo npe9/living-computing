@@ -206,7 +206,7 @@ kind_set(_, _, abort) :- !;
 kind_set(T, Shape, K) :- :set_kind(#draw_store, T!handle, Shape, K);
 
 % ---- the edit window --------------------------------------------------
-% left: draw the figure chosen (p13-15); middle: edit (p16-20); right:
+% left: draw the figure chosen (p13-15); middle: edit (p17-21); right:
 % stop (p8 2.3) RM
 edited(T, _, D, X, Y) :- (D == 'mouse#l' ; D == 'mouse#ll'), !,
         :begin_figure(#draw_store, T!handle),
@@ -247,14 +247,14 @@ point(_, edit_window, 'mouse#ll', X, Y, ll, X, Y) :- !;
 point(_, edit_window, 'mouse#m', X, Y, m, X, Y) :- !;
 point(T, _, _, _, _, K, X, Y) :- point(T, K, X, Y);
 
-% -- the figure program's edit menu (p17 Fig. 2-12) RM
+% -- the figure program's edit menu (p18 Fig. 2-12) RM
 figure_edited(T, erase) :- !, :erase_figure(#draw_store, T!handle), painted(T);
 figure_edited(T, change) :- !, :change_figure(#draw_store, T!handle), painted(T);
 figure_edited(T, Op) :- (Op == move ; Op == copy), !,
         :begin_edit(#draw_store, T!handle, {figure, Op}), painted(T), pointed(T);
 figure_edited(_, _);
 
-% -- the image program's edit menu (p18 Fig. 2-13) RM: a window of our own,
+% -- the image program's edit menu (p19 Fig. 2-13) RM: a window of our own,
 % for a double click on an item asks its option
 image_menu(T, X, Y) :-
         :menu_at(#draw_store, T!handle, X, Y),
@@ -281,7 +281,7 @@ operated(T, eraser) :- !, stroked(T);
 operated(T, curve) :- !, stroked(T);
 operated(T, _) :- pointed(T);
 
-% the option a double click asks (p18-20): the transfer's operation, the
+% the option a double click asks (p19-21): the transfer's operation, the
 % type of enlargement, the width of the eraser or the curve RM
 option_asked(T, Item, 'mouse#ll') :- (Item == move ; Item == copy), !,
         chosen(T, 0, [{"exclusive_or", string, exclusive_or, ""}, {"copy", string, copy, ""},
@@ -297,7 +297,7 @@ option_asked(_, _, _);
 option(_, _, abort) :- !;
 option(T, Item, V) :- :set_option(#draw_store, T!handle, Item, V);
 
-% the eraser and the curve (p19-20): with the left button held the dots
+% the eraser and the curve (p20-21): with the left button held the dots
 % under the mouse go or come; a right click ends.  The button held is a
 % click, moves and a click (tools/win_kl0_host.py _drag), so a click starts
 % a stroke and the next click ends it (OURS)
@@ -410,7 +410,7 @@ board(T, N) :-
         :set_colour(#draw_store, T!handle, N, Ans);
 board(_, _);
 
-% ---- save (p20-22 2.8) RM
+% ---- save (p21-23 2.8) RM
 saved(T, drawing) :- !,
         chosen(T, "which ?", [{"draw", string, draw, ""}, {"image", string, image, ""}], K),
         saved_as(T, K);
@@ -450,7 +450,7 @@ named_save(T, K) :-
 save_told(_, _, ok) :- !;
 save_told(T, K, _) :- told(T, "The file cannot be made."), named_save(T, K);
 
-% ---- load (p22-23 2.9) RM: the figure program loads figure files only
+% ---- load (p23-24 2.9) RM: the figure program loads figure files only
 loaded(T, drawing) :- !, named_load(T, draw, "File name ? ");
 loaded(T, image) :-
         chosen(T, "which ?", [{"draw", string, draw, ""}, {"image", string, image, ""}], K),
@@ -467,13 +467,13 @@ load_done(T, K, _) :- named_load(T, K, "No such file. File name ? ");
 
 % ---- dialogues ---------------------------------------------------------
 chosen(T, Title, Items, V) :-
-        menu_options(Title, Items, Os),
+        menu_options(Title, T!font, Items, Os),
         :create(#standard_popup_menu, Os, P),
         :activate(P), :read(P, V), :kill(P),
         :select_window(#coordinator, T!superior),
         said(T, {chosen, V});
-menu_options(0, Items, [{items_list, Items}]) :- !;
-menu_options(Title, Items, [{title, Title}, {items_list, Items}]);
+menu_options(0, F, Items, [{label_flag, off}, {font, F}, {items_list, Items}]) :- !;
+menu_options(Title, F, Items, [{title, Title}, {font, F}, {label_font, F}, {items_list, Items}]);
 
 % a sheet of fields with do_it and abort (the figures' own buttons)
 sheet(T, Title, Items, R) :-

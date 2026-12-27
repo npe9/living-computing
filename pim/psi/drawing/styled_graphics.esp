@@ -1,16 +1,20 @@
-% The drawing methods of TM-785 PDF p40 on a standard_window (RCN-graphics_
-% tool).  Compiled by psi/espc.py into the package `simpos` by psi/drawing.py
-% install, and only there: the shared psi/standin/standard_window.esp and
-% as_graphics.esp are not changed.  NOT ICOT's code.  Design note and labels:
-% psi/readme/drawing.md.
+% The drawing methods of TM-785 PDF p40 on a window (RCN-graphics_tool).
+% NOT ICOT's code.  Design note and labels: psi/readme/drawing.md.
+% psi/drawing.py styled_graphics/0 puts the clauses of as_styled_graphics
+% below into its session's copy of the stand-in psi/standin/as_graphics.esp,
+% before that class's own (the shared file is not changed).
 %
-% WHY: the program the drawing-class generator writes (TM-785 pp. 28-40)
+% WHY: the program the drawing-class generator writes (TM-785 PDF p28-40)
 % makes a #standard_window and sends it each figure by :refute(Window,
 % Method, Arguments), with the argument vectors p40 prints: a colour number
 % as the operation, the style `dotted`, draw_fan, draw_elliptical_arc,
-% draw_graph and draw_polygon with an area, draw_characters.  The stand-in
-% as_graphics refuses those forms, so this mixin comes before it and takes
-% them; every other form goes on to as_graphics as before.
+% draw_graph and draw_polygon with an area, draw_characters.  as_graphics
+% refuses those forms; these clauses take them first.
+%
+% WHY NOT A MIXIN: the printed draw/4 drives the figures by failing back
+% (p32).  A cut in one nature's clause does not stop the next nature's
+% clauses, so as_graphics's refusal ran on the way back (found by running
+% the printed program); in one class the cut stops them.
 %
 % LABEL (each method): INFERENCE (selector and vector PRINTED-INTERFACE
 % TM-785 p40, the arity from the vector's length; the dots OURS,
@@ -93,21 +97,4 @@ end.
 
 % the class whose class methods are the dot models (psi/drawing.py)
 class draw_dots has
-end.
-
-% standard_window as psi/standin/standard_window.esp has it, the mixin
-% above put before as_graphics
-class standard_window has
-
-nature
-        labeled_sash,
-        as_scroll,
-        as_output,
-        as_styled_graphics,
-        as_graphics,
-        as_markers,
-        as_input,
-        as_mouse_input,
-        inferior_window;
-
 end.

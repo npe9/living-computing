@@ -26,7 +26,7 @@ A figure is (METHOD, [ARGS]) as TM-785 p40 prints it (PRINTED-INTERFACE):
   draw_filled_polygon     [(X,Y)...] Frame Pattern Op   (not on p40; the
                           held rmon.esp draw_gc/7 vector {PL, 0, fix, OP})
   draw_characters         [(Code,X,Y,W,H)...] Op Font
-Frame 1 draws the figure's outline too, 0 does not: INFERENCE (TM-785 p11
+Frame 1 draws the figure's outline too, 0 does not: INFERENCE (TM-785 p12
 Fig. 2-6 item 4, "the fill pattern's frame, yes or no", is the only fill
 attribute beside the pattern, and p40 prints 1 where held callers pass 0).
 Op: set, reset, exclusive_or, or a colour number (TM-785 p12); the one-
@@ -138,16 +138,15 @@ class Canvas:
                     self.span(yy, x, x + min(width, w), op)
                     self.span(yy, max(x + width, x + w - width), x + w, op)
             return
-        for k in range(width):                  # OURS: ring by ring, clockwise
-            x0, y0, x1, y1 = x + k, y + k, x + w - 1 - k, y + h - 1 - k
-            if x1 < x0 or y1 < y0:
-                return
-            ring = ([(a, y0) for a in range(x0, x1 + 1)] + [(x1, b) for b in range(y0 + 1, y1 + 1)]
-                    + ([(a, y1) for a in range(x1 - 1, x0 - 1, -1)] if y1 > y0 else [])
-                    + ([(x0, b) for b in range(y1 - 1, y0, -1)] if x1 > x0 else []))
-            for i, p in enumerate(ring):
-                if STYLES[style] >> (15 - (i & 15)) & 1:
-                    self.plot(p[0], p[1], op)
+        word = STYLES[style]                    # OURS: each side broken from
+        for yy in range(y, y + h):              # its left or top end
+            side = word >> (15 - (yy - y & 15)) & 1
+            for xx in range(x, x + w):
+                if yy < y + width or yy >= y + h - width:
+                    if word >> (15 - (xx - x & 15)) & 1:
+                        self.plot(xx, yy, op)
+                elif side and (xx < x + width or xx >= x + w - width):
+                    self.plot(xx, yy, op)
 
     # -- shapes (window_pane.esp shape_in/9)
     def shape(self, cx, cy, rx, ry, width, angles, pat, op, style='solid'):
@@ -210,7 +209,7 @@ class Canvas:
         return out
 
     def put_block(self, x, y, w, rows, op):
-        """TM-785 p18's transfer operations: exclusive_or, copy (opaque),
+        """TM-785 p19-20's transfer operations: exclusive_or, copy (opaque),
         reverse (the block inverted, opaque); or set (its 1 dots only)"""
         for j, r in enumerate(rows):
             yy = y + j
@@ -324,7 +323,7 @@ def scaled(rows, w, h, w2, h2):
 def turned(rows, w, h, degrees):
     """a w x h block turned DEGREES anticlockwise about its bottom-left dot:
     (dx, dy, w2, rows2), its new top-left relative to the old bottom-left
-    (TM-785 p19 "回転": the angle from the bottom-left corner; the pivot
+    (TM-785 p20 "回転": the angle from the bottom-left corner; the pivot
     INFERENCE, the nearest dot OURS)"""
     a = math.radians(degrees)
     c, s = math.cos(a), math.sin(a)
@@ -418,7 +417,7 @@ def outline(fig):
 
 
 def bounds(fig):
-    """the figure's rectangle (x, y, w, h) (TM-785 p16 Fig. 2-11: a figure
+    """the figure's rectangle (x, y, w, h) (TM-785 p17 Fig. 2-11: a figure
     is managed by the rectangle around it)"""
     method, a = fig
     if method == 'draw_line':

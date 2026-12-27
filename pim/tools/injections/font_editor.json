@@ -132,6 +132,24 @@
    "expect": [
     "test_refuses_held_and_outside"
    ]
+  },
+  {
+   "name": "draw_paints_at_quit",
+   "file": "psi/font_editor/program.esp",
+   "old": "drawing(_, _, _, _, _);\nsaid_draw",
+   "new": "drawing(FE, _, _, X, Y) :- :paint(#font_store, FE!edit, X, Y, FE!grid);\nsaid_draw",
+   "expect": [
+    "test_box_and_draw"
+   ]
+  },
+  {
+   "name": "middle_not_taken",
+   "file": "psi/font_editor/program.esp",
+   "old": "        :take_mouse(#coordinator, S),\n",
+   "new": "",
+   "expect": [
+    "test_box_and_draw"
+   ]
   }
  ]
 }

@@ -1,0 +1,80 @@
+{
+ "about": "psi/readme/formula.md (RCN-formula_editor, TR-171's formula editor, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_formula.py"
+ ],
+ "injections": [
+  {
+   "name": "rule_order",
+   "file": "psi/formula/program.esp",
+   "old": "        member({f, '=', [L, R]}, Rs), match(P, L, T, [], S), subst(R, S, N),",
+   "new": "        rev(Rs, [], Qs), member({f, '=', [L, R]}, Qs), match(P, L, T, [], S), subst(R, S, N),"
+  },
+  {
+   "name": "match_binds_twice",
+   "file": "psi/formula/program.esp",
+   "old": "bind(S, V, T, S) :- def(S, V, U), !, U == T;",
+   "new": "bind(S, V, T, S) :- def(S, V, U), !;"
+  },
+  {
+   "name": "insert_a_before",
+   "file": "psi/formula/program.esp",
+   "old": "edit([X | L], [1], {behind, T}, [X, T | L]) :- !;",
+   "new": "edit([X | L], [1], {behind, T}, [T, X | L]) :- !;"
+  },
+  {
+   "name": "display_counts",
+   "file": "psi/formula/program.esp",
+   "old": "order(P, display, same) :- !, wffs(P, Fs), trees(P, Fs, 1);",
+   "new": "order(P, display, same) :- !, wffs(P, Fs), trees(P, Fs, 1), kept(P);"
+  },
+  {
+   "name": "quit_saves",
+   "file": "psi/formula/program.esp",
+   "old": "        defined(P, P!name, Fs), listed(P, P!name, Fs), out(P, \"quit\");",
+   "new": "        wffs(P, Fs), listed(P, P!name, Fs), out(P, \"quit\");"
+  },
+  {
+   "name": "quantifier_not_bound",
+   "file": "psi/formula/program.esp",
+   "old": "subst({f, Q, [V, A]}, Ss, T) :- quantifier(Q), atom(V), !, without(Ss, V, Rs), subst(A, Rs, B),\n        term_of(Q, [V, B], T);",
+   "new": "subst({f, Q, [V, A]}, Ss, T) :- quantifier(Q), atom(V), !, term_of(Q, [V, A], T);"
+  },
+  {
+   "name": "undo_one_too_far",
+   "file": "psi/formula/program.esp",
+   "old": "state([{K, Fs, Ss} | H], K, Fs, Ss, H) :- !;",
+   "new": "state([_, {K, Fs, Ss} | H], _, Fs, Ss, H) :- !;"
+  },
+  {
+   "name": "type_conflict_silent",
+   "file": "psi/formula/program.esp",
+   "old": "agrees(_, _, T, T) :- !;",
+   "new": "agrees(_, _, _, _) :- !;"
+  },
+  {
+   "name": "slash_tight",
+   "file": "psi/formula.py",
+   "old": "'/': (38, 'yfx'),",
+   "new": "'/': (21, 'yfx'),"
+  },
+  {
+   "name": "yfy_not_joined",
+   "file": "psi/formula.py",
+   "old": "if len(a) == 2 and ops.get(n, (0, ''))[1] == 'yfy' and",
+   "new": "if len(a) == 2 and ops.get(n, (0, ''))[1] == 'xyz' and"
+  },
+  {
+   "name": "answer_ignored",
+   "file": "psi/formula.py",
+   "old": "        return s.strip().rstrip('.') in ('y', 'Y', 'yes')",
+   "new": "        return True"
+  },
+  {
+   "name": "general_name_ignored",
+   "file": "psi/formula.py",
+   "old": "        return pattern == name or pattern.endswith('_')",
+   "new": "        return pattern == name or pattern.endswith('#')"
+  }
+ ]
+}

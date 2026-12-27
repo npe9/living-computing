@@ -12,8 +12,8 @@ generated program's text psi/drawing_text.py.
         the generated program for TM-785 pp. 28-40's example
 
 INSTALL (OURS, as psi/font_editor.py): the classes compiled into the
-package `drawing`, the standard_window of TM-785 p40's forms into `simpos`
-(psi/drawing/standard_window.esp), and the items {'PsiDraw',
+package `drawing`, TM-785 p40's forms put into the session's `simpos`
+as_graphics (psi/drawing/styled_graphics.esp), and the items {'PsiDraw',
 drawing##psi_drawing_tool} and {'DrawGen', drawing##drawing_class_generator}
 (PRINTED, TM-785 p6, p25) after the last item of the first column of this
 session's copy of login.com.
@@ -53,7 +53,11 @@ _COMPILED = {}
 
 
 def source(*files):
-    return '\n'.join(open(os.path.join(SRC, f), encoding='utf-8').read() for f in files)
+    out = []
+    for f in files:
+        with open(os.path.join(SRC, f), encoding='utf-8') as fh:
+            out.append(fh.read())
+    return '\n'.join(out)
 
 
 def compile_text(text, package):
@@ -64,9 +68,23 @@ def compile_text(text, package):
     return ts
 
 
+def styled_graphics():
+    """as_graphics with TM-785 p40's forms (psi/drawing/styled_graphics.esp)
+    put first, and the class draw_dots"""
+    ours = source('styled_graphics.esp')
+    body, dots = ours[ours.index('class as_styled_graphics has'):].split('\nend.\n', 1)
+    methods, local = body.split('\ninstance\n', 1)[1].split('\nlocal\n', 1)
+    with open(os.path.join(HERE, 'standin', 'as_graphics.esp'), encoding='utf-8') as fh:
+        text = fh.read()
+    for mark, new in (('\nattribute background := white;\n', methods), ('\nlocal\n', local)):
+        assert text.count(mark) == 1, 'as_graphics.esp: %r moved' % mark
+        text = text.replace(mark, mark + new + '\n')
+    return text + dots
+
+
 def compile_package():
     if not _COMPILED:
-        _COMPILED['simpos'] = compile_text(source('standard_window.esp'), 'simpos')
+        _COMPILED['simpos'] = compile_text(styled_graphics(), 'simpos')
         _COMPILED['drawing'] = compile_text(source('windows.esp', 'program.esp', 'generator.esp'), PACKAGE)
     return _COMPILED['simpos'] + _COMPILED['drawing']
 
@@ -165,7 +183,7 @@ def home(m):
 
 def full_name(m, name, ext):
     """NAME as a path: `me:` when none is typed (OURS), the extension added
-    when there is none (p20-22, p26-27 RM)"""
+    when there is none (p22-23, p26-27 RM)"""
     name = name.strip()
     name = name.replace('me:', home(m) + '>', 1) if name.startswith('me:') else name
     path = name if name.startswith('>') else home(m) + '>' + name
@@ -233,7 +251,7 @@ def read_text(m, path):
     return None if w is None else text_of(w)
 
 
-# -- the figure file (p20: '***.draw'; a text file, for p20 says it is
+# -- the figure file (p21: '***.draw'; a text file, for p21 says it is
 # copied with `copy_text`): INFERENCE that it holds data/2 facts as the
 # generated program does (p40); size and color_pairs OURS
 
@@ -317,7 +335,7 @@ R_METHODS = set(DT.SAME) | {'draw_filled_polygon'}
 MAX = 2000                              # p9 (7): 2000 x 2000 dots at most
 
 
-# -- the image file ('***.image', copied with `copy`: a binary file, p20).
+# -- the image file ('***.image', copied with `copy`: a binary file, p21).
 # Its format is not printed; OURS: width, height, then the rows in 16-bit
 # words, a 1 a WHITE dot as SIMPOS's own image strings (window_pane.esp
 # image_in/6)
@@ -575,7 +593,7 @@ class Tool:
             self.cv.rows = [r ^ s for r, s in zip(self.cv.rows, seen.rows)]
 
     def put_characters(self, s):
-        """p15 文字: the string at its place, by size or into the area;
+        """p16 文字: the string at its place, by size or into the area;
         beyond the greatest number of characters it goes on in the next row
         (or column)"""
         pts, self.chars = self.chars, None
@@ -633,8 +651,7 @@ class Tool:
             frame(R.bounds(self.figs[self.sel]))
         pts = self.pts + ([self.mouse] if self.mouse else [])
         if t == 'place_window':
-            if self.mouse:
-                frame(self.mouse + (self.cv.w, self.cv.h))
+            pass                        # picture/2 draws its frame
         elif t == 'figure' and pts:
             if self.shape == 'characters':
                 if self.need == 2 and len(pts) == 2:
@@ -673,6 +690,10 @@ class Tool:
             r = (r & ((1 << (c.w - ax)) - 1))
             sh = c.w - ax - iw
             out.append(r >> sh if sh >= 0 else r << -sh)
+        if self.task == 'place_window' and self.mouse:
+            v = R.Canvas(iw, ih)
+            v.rows = out
+            v.frame(*self.mouse, c.w + 2, c.h + 2, 1, 'dotted', 'exclusive_or')
         return out
 
     def small(self):
@@ -1051,7 +1072,7 @@ def models(K):
     def tl(m, h):
         return m.drawing[h]
 
-    # -- the standard window's dots (standard_window.esp)
+    # -- the windows' dots (styled_graphics.esp)
     def dots_figure(method, args):
         return method, [list(a) if isinstance(a, tuple) else a for a in args]
 
@@ -1248,7 +1269,7 @@ def models(K):
 
     @model(ST, 'change_figure', 2)
     def change_figure(m, h):
-        """p17 変更: the line's width and style, or the pattern and its
+        """p18 変更: the line's width and style, or the pattern and its
         frame, become those chosen now"""
         t = tl(m, h)
         method, a = t.figs[t.sel]
@@ -1400,7 +1421,7 @@ def models(K):
     def load_file(m, h, kind, name):
         t = tl(m, h)
         path = full_name(m, name, kind)
-        if path is None or not path.endswith('.' + kind):       # p23: the extension
+        if path is None or not path.endswith('.' + kind):       # p24: the extension
             return 'no_file'
         try:
             if kind == 'draw':
@@ -1415,7 +1436,7 @@ def models(K):
                 w, hh, rows = parse_image(words)
         except ValueError:
             return 'no_file'
-        t.figs, t.sel = [], None                        # p22: what was drawn goes
+        t.figs, t.sel = [], None                        # p24: what was drawn goes
         set_size(t, w, hh)
         t.cv = R.Canvas(w, hh)
         if kind == 'image':
@@ -1478,29 +1499,29 @@ LABELS = {(c, 'class', n, a): lab for c, n, a, lab in [
     (_S, 'set_view', 7, 'OURS'),
     (_S, 'blit', 7, 'OURS (the canvas on the screen)'),
     (_S, 'panel_place', 7, _RM + ' (p7 Fig. 2-2 measured; dots OURS)'),
-    (_S, 'panel_look', 4, _RM + ' (p7, p11-12, p18 the figures; dots OURS)'),
+    (_S, 'panel_look', 4, _RM + ' (p7, p11-12, p19 the figures; dots OURS)'),
     (_S, 'panel_hit', 6, 'OURS'),
     (_S, 'choose_shape', 3, _RM + ' (p11 2.5)'),
     (_S, 'set_kind', 4, _RM + ' (p14 Fig. 2-8, p15 Fig. 2-9)'),
     (_S, 'choose_attribute', 3, _RM + ' (p12)'),
-    (_S, 'text_attributes', 8, _RM + ' (p16 Fig. 2-10)'),
-    (_S, 'set_text_attributes', 3, _RM + ' (p15 文字, p16 Fig. 2-10)'),
-    (_S, 'begin_figure', 2, _RM + ' (p13-15 2.6: the clicks each figure takes)'),
-    (_S, 'begin_edit', 3, _RM + ' (p17-20 2.7)'),
-    (_S, 'step', 6, _RM + ' (p13-20)'),
-    (_S, 'hover', 4, 'INFERENCE (the figure follows the mouse; p17, p19 say it of the frames)'),
+    (_S, 'text_attributes', 8, _RM + ' (p17 Fig. 2-10)'),
+    (_S, 'set_text_attributes', 3, _RM + ' (p16 文字, p17 Fig. 2-10)'),
+    (_S, 'begin_figure', 2, _RM + ' (p13-16 2.6: the clicks each figure takes)'),
+    (_S, 'begin_edit', 3, _RM + ' (p17-21 2.7)'),
+    (_S, 'step', 6, _RM + ' (p13-21)'),
+    (_S, 'hover', 4, 'INFERENCE (the figure follows the mouse; p18, p19 say it of the frames)'),
     (_S, 'cancel', 2, _RM + ' (p8: the right click stops)'),
-    (_S, 'stroke', 5, _RM + ' (p19-20 the eraser and the curve; the clicks for the held button OURS)'),
+    (_S, 'stroke', 5, _RM + ' (p20-21 the eraser and the curve; the clicks for the held button OURS)'),
     (_S, 'typed_text', 3, 'OURS'),
-    (_S, 'put_characters', 3, _RM + ' (p15 文字)'),
+    (_S, 'put_characters', 3, _RM + ' (p16 文字)'),
     (_S, 'undo', 2, _RM + ' (p13: the state before the last drawing)'),
     (_S, 'clear_all', 2, _RM + ' (p9 (10))'),
-    (_S, 'select_figure', 5, _RM + ' (p17: again for another figure that overlaps)'),
-    (_S, 'selected', 2, _RM + ' (p17)'),
-    (_S, 'erase_figure', 2, _RM + ' (p17 消去)'),
-    (_S, 'change_figure', 2, _RM + ' (p17 変更)'),
+    (_S, 'select_figure', 5, _RM + ' (p18: again for another figure that overlaps)'),
+    (_S, 'selected', 2, _RM + ' (p18)'),
+    (_S, 'erase_figure', 2, _RM + ' (p18 消去)'),
+    (_S, 'change_figure', 2, _RM + ' (p18 変更)'),
     (_S, 'menu_at', 4, 'OURS'),
-    (_S, 'set_option', 4, _RM + ' (p18-20 the double click\'s menus)'),
+    (_S, 'set_option', 4, _RM + ' (p19-21 the double click\'s menus)'),
     (_S, 'scroll', 3, _RM + ' (p8-9 (1)-(4); the step OURS)'),
     (_S, 'show_size', 6, _RM + ' (p9 (5): 1/3)'),
     (_S, 'show_frame', 4, _RM + ' (p10 (2))'),
@@ -1514,10 +1535,10 @@ LABELS = {(c, 'class', n, a): lab for c, n, a, lab in [
     (_S, 'colour_number', 4, _RM + ' (p13 change)'),
     (_S, 'colour_parts', 6, 'OURS (for the colour board)'),
     (_S, 'set_colour', 4, _RM + ' (p13 add, change; p31 the parts of a colour)'),
-    (_S, 'save_area', 4, _RM + ' (p21-22 Fig. 2-15, 2-16)'),
+    (_S, 'save_area', 4, _RM + ' (p22-23 Fig. 2-15, 2-16)'),
     (_S, 'area_known', 2, 'OURS'),
-    (_S, 'save_file', 5, _RM + ' (p20-22; the formats INFERENCE and OURS)'),
-    (_S, 'load_file', 5, _RM + ' (p22-23)'),
+    (_S, 'save_file', 5, _RM + ' (p21-23; the formats INFERENCE and OURS)'),
+    (_S, 'load_file', 5, _RM + ' (p23-24)'),
     (_S, 'generate_text', 5, _RM + ' (p26-40; the text PRINTED)'),
     (_S, 'write_text', 4, _RM + ' (p27 (8))'),
 ]}
@@ -1541,11 +1562,11 @@ def menu_item(n):
 
 def edit(x, y, b='l', n=1, quiet=True):
     """N clicks at the edit window's dot (X, Y)"""
-    return ['click %s %d %d' % (b, 119 + x, 37 + y)] * n + (['quiet'] if quiet else [])
+    return ['click %s %d %d' % (b, 120 + x, 38 + y)] * n + (['quiet'] if quiet else [])
 
 
 def hover_at(x, y):
-    return ['moveto %d %d' % (119 + x, 37 + y), 'quiet']
+    return ['moveto %d %d' % (120 + x, 38 + y), 'quiet']
 
 
 def shape(name, n=1):
@@ -1577,9 +1598,9 @@ def main(argv):
         which = next((a for a in argv[1:] if a in TRIPS), 'figure')
         out = argv[argv.index('--png') + 1] if '--png' in argv else None
         upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
-        sess, stop, frames = run(TRIPS[which], stages=upto)
+        sess, stop, frames = run(TRIPS[which], stages=upto, prepare=gen_install if which == 'generator' else install)
         print('stop:', stop)
-        for t in trace(sess.m):
+        for t in trace(sess.m, 'drawing_class_generator' if which == 'generator' else 'psi_drawing_tool'):
             print('  ', t)
         if out:
             os.makedirs(out, exist_ok=True)
@@ -1601,7 +1622,8 @@ P31_PAIRS = [(0, 0), (2, ((30720, 5376, 18944), (32543, 65535, 0)))]     # PRINT
 def p40_figures():
     """the printed data/2 (docs/simpos/printed/listings/TM-785_p40.esp, read
     from the page before this work)"""
-    t = open(P40, encoding='utf-8').read()
+    with open(P40, encoding='utf-8') as fh:
+        t = fh.read()
     return parse_figures('size(1280,944) ;' + t[t.index('data(draw_line'):t.index('end.')])[2]
 
 
@@ -1638,27 +1660,44 @@ def show(v):
     return str(v)
 
 
-def pick(at, n, title=True):
-    """the Nth item of a pop-up menu opened by a click at AT (screen dots)"""
-    return ['click l %d %d' % (at[0] + 50, at[1] + (28 if title else 10) + 16 * n), 'quiet']
+def pick(at, n, title=True, pitch=18):
+    """the Nth item of a pop-up menu opened by a click at AT (screen dots):
+    the tool's menus in kanji_16, 18 dots an item under a 22-dot title
+    (MEASURED); the first menu in the default font, 16 dots an item"""
+    top = (22 if title else 2) if pitch == 18 else 20
+    return ['click l %d %d' % (at[0] + 40, at[1] + top + pitch * n + pitch // 2), 'quiet']
+
+
+def sheet(n, *acts, do='do_it', at=(480, 320)):
+    """acts on a sheet of N rows (16-dot cells, MEASURED): (ROW, TEXT) types
+    a field, (ROW, COLUMN) clicks a cell; then do_it or abort"""
+    out = []
+
+    def cell_(r, c):
+        return ['click l %d %d' % (at[0] + 2 + 16 * c + 8, at[1] + 30 + 16 * r), 'quiet']
+    for r, a in acts:
+        out += cell_(r, a if isinstance(a, int) else 2)
+        if isinstance(a, str):
+            out += [('text', a)] * bool(a) + ['key enter', 'quiet']
+    return out + cell_(n, 3 if do == 'do_it' else 9)
 
 
 def last_click(lines):
     return tuple(int(v) for v in [ln for ln in lines if str(ln).startswith('click')][-1].split()[-2:])
 
 
-def then(lines, n, title=True):
+def then(lines, n, title=True, pitch=18):
     """LINES, then the Nth item of the pop-up they open"""
-    return lines + pick(last_click(lines), n, title)
+    return lines + pick(last_click(lines), n, title, pitch)
 
 
-START = then(menu_item(8), 0)
+START = then(menu_item(8), 0, pitch=16)
 
 # TM-785's sections in their order: 2.2, 2.6 (every figure), 2.7 (1), 2.4,
 # 2.8, 2.9, 2.5 (the colours)
 FIGURE_TRIP = [
     ('1_menu', menu_item(8)),
-    ('2_window', pick((730, 701), 0)),
+    ('2_window', pick((730, 701), 0, pitch=16)),
     ('3_hover', edit(120, 120) + hover_at(150, 160)),
     ('4_circle', edit(180, 120)),
     ('5_lines', shape('rectangle') + edit(240, 60) + edit(359, 159)
@@ -1682,7 +1721,145 @@ FIGURE_TRIP = [
      + attribute(('pattern', 'dotted')) + shape('filled_ellipse') + edit(560, 350) + edit(700, 450)
      + attribute(('pattern', 'fix')) + shape('filled_polygon') + edit(760, 350) + edit(880, 400) + edit(790, 450, n=2)),
 ]
-TRIPS = {'figure': FIGURE_TRIP}
+EDIT_TRIP = [
+    ('0_start', START),
+    ('1_line', shape('line') + edit(100, 200) + edit(249, 100)
+     + shape('circle') + edit(200, 180) + edit(240, 180)),
+    ('2_selected', edit(200, 150, 'm') + edit(200, 150, 'm')),          # the line under the circle
+    ('3_menu', edit(200, 150, 'm', n=2)),
+    ('4_move', pick((319, 187), 1, False) + hover_at(300, 60) + edit(300, 60)),
+    ('5_copy', edit(210, 180, 'm') + then(edit(210, 180, 'm', n=2), 3, False) + edit(500, 60)),
+    ('6_change', attribute(('width', 4)) + attribute(('style', 'dash_dotted'))
+     + edit(540, 100, 'm') + then(edit(540, 100, 'm', n=2), 2, False)),
+    ('7_erase', edit(210, 180, 'm') + then(edit(210, 180, 'm', n=2), 0, False)),
+    ('8_undo', shape('undo')),
+    ('9_characters', shape('characters', 2)),
+    ('10_characters_set', sheet(7, (4, '32'), (5, '48'), (6, '3'))),
+    ('11_characters_asked', edit(100, 300)),
+    ('12_characters_drawn', typed('PSIDRAW')),
+    ('13_vertical', shape('characters', 2) + sheet(7, (1, 12), (2, 12), (6, '*')) + edit(300, 300) + edit(359, 499)
+     + typed('ESP')),
+    ('14_right_stops', shape('rectangle') + edit(400, 300) + hover_at(460, 340)
+     + ['click r %d %d' % (120 + 460, 38 + 340), 'quiet']),
+    ('15_grid', command('grid')),
+    ('16_grid_on', sheet(3, (0, 6), (1, 10), (2, '40')) + edit(415, 315) + edit(505, 395)),
+    ('17_scroll', command('grid') + sheet(3, (0, 9), (1, 6)) + command('right') + command('down')),
+    ('18_show', command('show') + ['click l 400 250', 'quiet']),
+    ('19_show_moved', ['click l 400 250', 'quiet', 'moveto 302 122', 'quiet']),
+    ('20_shown', ['click l 302 122', 'quiet']),
+    ('21_save', command('save')),
+    ('22_save_draw', pick(last_click(command('save')), 0) + typed('graph')),
+    ('23_save_image', then(command('save'), 1) + sheet(2, (0, 14), (1, 10))
+     + edit(90, 290) + edit(219, 449) + typed('part')),
+    ('24_clear', command('clear')),
+    ('25_no_such_file', command('load') + typed('none')),
+    ('26_loaded', typed('graph.draw')),
+    ('27_size', command('size')),
+    ('28_place', sheet(2, (0, '600'), (1, '500')) + hover_at(300, 200)),
+    ('29_small', edit(300, 200)),
+    ('30_colour', attribute(('op', 'colour'))),
+    ('31_colour_added', ['click l %d %d' % (562 + 10 + 48 * 2 + 20, 742 + 95), 'quiet']
+     + sheet(3, (0, '30720'), (1, '5376'), (2, '18944'))),
+    ('32_colour_exit', ['click l %d %d' % (562 + 110 + 80 + 40, 742 + 20), 'quiet',
+                        'click l %d %d' % (562 + 10 + 96 + 80 + 128 + 30, 742 + 95), 'quiet']),
+    ('33_close', command('close')),
+    ('34_open', ['click l 1250 625', 'quiet']),
+    ('35_exit', edit(5, 5) + command('exit')),
+]
+def menu_pick(at, item, n=1):
+    """ITEM of the image edit menu a middle click at the edit window's AT
+    opens (N 2: a double click)"""
+    k = [c for c, _s in IMAGE_MENU].index(item)
+    x, y = min(118 + at[0], 1120), min(36 + at[1], 734)
+    return edit(at[0], at[1], 'm') + ['click l %d %d' % (x + 80, y + 2 + 26 * k + 13)] * n + ['quiet']
+
+
+# p19-21 2.7 (2), every item of Fig. 2-13; then the files (2.8 (2), 2.9 (2))
+IMAGE_TRIP = [
+    ('0_start', then(menu_item(8), 1, pitch=16)),
+    ('1_drawn', shape('characters', 2) + sheet(7, (4, '64'), (5, '64')) + edit(100, 100) + typed('PSI')
+     + shape('circle') + edit(500, 160) + edit(560, 160)),
+    ('2_menu', edit(600, 300, 'm')),
+    ('3_copy', ['click l %d %d' % (118 + 600 + 80, 36 + 300 + 2 + 26 * 2 + 13), 'quiet']
+     + edit(90, 90) + edit(299, 169) + edit(90, 300)),
+    ('4_move_menu', menu_pick((600, 300), 'move', 2)),
+    ('5_move_reverse', pick((118 + 600 + 80, 36 + 300 + 2 + 26 + 13), 2, False)
+     + edit(100, 300) + edit(163, 369) + edit(100, 420)),
+    ('6_magnify', menu_pick((600, 300), 'magnify') + edit(164, 300) + edit(227, 369) + edit(291, 509)),
+    ('7_rotate', menu_pick((600, 300), 'rotate') + edit(164, 100) + edit(227, 169) + edit(200, 133)),
+    ('8_fill', attribute(('pattern', 'left_hatch')) + menu_pick((700, 300), 'fill') + edit(500, 160)),
+    ('9_fill_clipped', attribute(('pattern', 'mesh')) + menu_pick((700, 300), 'fill', 2)
+     + edit(600, 40) + edit(760, 120) + edit(650, 80)),
+    ('10_erase', menu_pick((700, 300), 'erase') + edit(440, 160) + edit(560, 180)),
+    ('11_curve', attribute(('pattern', 'fix')) + menu_pick((700, 300), 'curve') + edit(400, 400) + hover_at(460, 340)
+     + hover_at(520, 400) + hover_at(580, 340) + edit(640, 400) + ['click r 800 700', 'quiet']),
+    ('12_eraser_width', menu_pick((600, 300), 'eraser', 2)),
+    ('13_eraser', pick((118 + 600 + 80, 36 + 300 + 2 + 26 * 6 + 13), 7, False)
+     + edit(420, 370) + hover_at(620, 370) + edit(620, 370) + ['click r 800 700', 'quiet']),
+    ('14_undo', shape('undo')),
+    ('15_redo', menu_pick((600, 300), 'eraser') + edit(420, 370) + edit(620, 370) + ['click r 800 700', 'quiet']),
+    ('16_save', command('save') + sheet(2, (0, 9)) + typed('whole')),
+    ('17_save_key', command('save') + sheet(2, (0, 14), (1, 15))),
+    ('18_save_part', sheet(4, (0, '440'), (1, '90'), (2, '130'), (3, '140')) + typed('part')),
+    ('19_load', then(command('load'), 1) + typed('part')),
+    ('20_exit', command('exit')),
+]
+GEN_FORM = dict(at=(400, 300))
+# p26-27: the sheet, a data file that is not there, Fig. 3-2's settings
+# with p40's figures in graph.draw (placed by gen_install)
+GEN_TRIP = [
+    ('1_sheet', menu_item(9)),
+    ('2_no_file', sheet(8, (0, 'none'), **GEN_FORM)),
+    ('3_again', ['key enter', 'quiet']),
+    ('4_filled', sheet(8, (0, 'graph.draw'), (1, '20'), (2, '30'), (3, 'graph_drawing'), (7, 'graph'),
+                       **GEN_FORM)[:-2]),
+    ('5_written', sheet(8, **GEN_FORM)),
+    ('6_buffer', menu_item(9) + sheet(8, (0, 'graph'), (6, 18), (7, 'drawing'), **GEN_FORM)),
+    ('7_buffer_exists', menu_item(9) + sheet(8, (0, 'graph'), (6, 18), (7, 'drawing'), **GEN_FORM)),
+    ('8_abort', ['key enter', 'quiet'] + sheet(8, do='abort', **GEN_FORM)),
+]
+TRIPS = {'figure': FIGURE_TRIP, 'edit': EDIT_TRIP, 'image': IMAGE_TRIP, 'generator': GEN_TRIP}
+
+
+def gen_install(m):
+    install(m)
+    t = Tool('drawing')
+    t.figs = p40_figures()
+    t.colours.update({2: P31_PAIRS[1][1][0], 3: P31_PAIRS[1][1][1]})
+    write_text(m, home(m) + '>graph.draw', figures_text(t))
+
+
+# the generated program run (test_drawing.py): a program that makes its
+# object and window and draws (OURS)
+DEMO = """class graph_demo has
+nature as_program;
+attribute window := 0;
+instance
+:goal(_) :- :new(#graph_drawing, O), :get_window(O, W), :activate(W),
+        #graph_demo!window := W, :draw(O, W);
+end.
+"""
+
+
+def run_generated(figs, base=(20, 30), printed=False, pairs=((0, 0),)):
+    """the program generated for FIGS, compiled by psi/espc.py and started
+    from the system menu -> the rows of its window's inside, their width"""
+    import kl0 as K
+
+    def prepare(m):
+        install(m)
+        text = DT.text('graph_drawing', base, (1280, 944), figs, pairs, printed=printed)
+        for t in compile_text(text + DEMO, 'user_draw'):
+            m.lib.add(t)
+        add_items(m, ['{"graph", user_draw##graph_demo}'])
+    sess, stop, frames = run([('drawn', menu_item(10))], prepare=prepare)
+    w = K.deref(sess.m.get_slot(K.ClassRef('user_draw##graph_demo'), 'window'))
+    if not isinstance(w, K.Instance):
+        raise RuntimeError('graph_demo made no window: %s' % stop)
+    if 'drawn' not in frames:
+        raise RuntimeError('the generated program stopped: %s' % stop)
+    return sess, stop, frames['drawn'], w
+
 
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
