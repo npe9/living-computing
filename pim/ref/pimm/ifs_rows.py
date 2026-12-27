@@ -45,7 +45,7 @@ PINNED = {
     'laputa': ('RUNS-NO-ORACLE', '-'),
     'multialign': ('RUNS-NO-ORACLE', '-'),
     'multialign+alt': ('RUNS-NO-ORACLE', '-'),
-    'multialign_run': ('STOPS', 'memory: the heap full'),
+    'multialign_run': ('RUNS-MATCHES', '-'),
     'dpool': ('RUNS-NO-ORACLE', '-'),
     'ldlib': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib+alt': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
@@ -315,7 +315,7 @@ def define_rows(row0, archive):
         serve=[(r'^src/[^/]+$', None)],
         typed=[WORK, 'listener', 'take"load.pia".'],
         note='the prebuilt pia_s2.exe loaded; the printed run is 12,963,187,445 reductions '
-             '(DOC.pia:122), beyond any budget here, so only the load is tried',
+             '(DOC.pia:122), so only the load is tried here; the run is multialign_run',
         budget=40_000_000)
     row('multialign_run', alt_of='multialign', no=75,
         archive='exper-apps/pimos/multialign.tar.Z',
@@ -325,8 +325,8 @@ def define_rows(row0, archive):
         serve=[(r'^src/[^/]+$', None)],
         typed=[WORK, 'take"load.pia"', 'listener', _pia_query(archive)],
         printed=[('Count = 33', 'DOC.pia:61'), ('Energy = -19749', 'DOC.pia:62')],
-        note='the printed run is 12,963,187,445 reductions on PIM/m (DOC.pia:122): only its '
-             'first stop is in reach',
+        note='the printed run is 12,963,187,445 reductions on PIM/m (DOC.pia:122); natively on 16 '
+             'PEs 57 minutes on 4 cores (2026-12-27)',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
         # it ends at 1,346,945,136 instructions (heap full): the budget is above that
         budget=1_400_000_000)
