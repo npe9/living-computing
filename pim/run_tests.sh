@@ -178,6 +178,12 @@ echo "=== PSI side: the Librarian's 5.0 menus, packages and environments (psi/re
 python3 -I psi/test_librarian_menus.py
 echo "=== PSI side: the spooler manipulator, virtual_printer, the file manipulator's pattern search (psi/readme/simpos_tools.md §1a) ==="
 python3 -I psi/test_spooler.py
+echo "=== PSI side: the printer system: HARDCOPY, printer, remote print (psi/readme/spooler.md) ==="
+python3 -I psi/test_printing.py
+echo "=== PSI side: the Coordinator of TR-061: the printed table, the experts, the meta-commands (psi/readme/coordinator.md) ==="
+python3 -I psi/test_coordinator.py
+echo "=== PSI side: PROTON, rebuilt from TR-226 / TR-281 / TR-227 / TM-189: the printed ESP, the probing menus, the farmer program (psi/readme/proton.md) ==="
+python3 -I psi/test_proton.py
 
 echo "=== PSI side: SIMPOS as a development environment: the apps' sources in the tree, the host disk (two sessions, take-back replay), the edit-recompile loop for CHAL and a stand-in (psi/readme/simpos_disk.md) ==="
 python3 -I psi/test_simpos_disk.py

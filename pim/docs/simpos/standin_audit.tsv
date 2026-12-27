@@ -388,39 +388,40 @@ psi/standin/context.esp	114	context:set_entry_point/2	INTERPOLATED	block	-
 psi/standin/context.esp	118	context:activate/1	INTERPOLATED	block	-
 psi/standin/context.esp	123	context:set_priority/2	INTERPOLATED	block	-
 psi/standin/context.esp	135	context:release/1	INTERPOLATED	block	-
-psi/standin/coordinator.esp	199	coordinator:class start/1	OURS	block	-
-psi/standin/coordinator.esp	210	coordinator:class information/3	INTERPOLATED	block	-
-psi/standin/coordinator.esp	218	coordinator:class read_login_file/1	INTERPOLATED	block	yes
-psi/standin/coordinator.esp	229	coordinator:class warp_mouse/3	OURS	block	-
-psi/standin/coordinator.esp	234	coordinator:class mouse_position/3	OURS	block	-
-psi/standin/coordinator.esp	238	coordinator:class event/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	247	coordinator:class retitled/2	OURS	block	-
-psi/standin/coordinator.esp	254	coordinator:class select_window/2	OURS	block	-
-psi/standin/coordinator.esp	273	coordinator:class add_window/3	OURS	block	-
-psi/standin/coordinator.esp	289	coordinator:class remove_window/2	OURS	block	-
-psi/standin/coordinator.esp	304	coordinator:class hide_window/2	OURS	block	yes
-psi/standin/coordinator.esp	311	coordinator:class editor_menu/3	OURS	block	-
-psi/standin/coordinator.esp	329	coordinator:class temporary_menu/5	OURS	block	yes
-psi/standin/coordinator.esp	337	coordinator:class temporary_menu/7	OURS	block	-
-psi/standin/coordinator.esp	351	coordinator:class take_down_menu/2	OURS	block	-
-psi/standin/coordinator.esp	362	coordinator:class cursor_aside/1	OURS	block	-
-psi/standin/coordinator.esp	372	coordinator:class take_off/2	OURS	block	-
-psi/standin/coordinator.esp	390	coordinator:class take_away/2	OURS	block	-
-psi/standin/coordinator.esp	405	coordinator:class peel/3	OURS	block	-
-psi/standin/coordinator.esp	410	coordinator:class unpeel/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	429	coordinator:class uncover/3	OURS	block	-
-psi/standin/coordinator.esp	449	coordinator:class add_choice/2	OURS	block	-
-psi/standin/coordinator.esp	452	coordinator:class remove_choice/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	461	coordinator:class choice_done/3	OURS	block	-
-psi/standin/coordinator.esp	473	coordinator:class placement/3	OURS	block	-
-psi/standin/coordinator.esp	483	coordinator:class swept/5	OURS	block	-
-psi/standin/coordinator.esp	496	coordinator:class sweep_window/2	OURS	block	-
-psi/standin/coordinator.esp	502	coordinator:class draw_status/1	OURS	block	-
-psi/standin/coordinator.esp	514	coordinator:class logged_in/2	OURS	block	yes
-psi/standin/coordinator.esp	531	coordinator:class whiteboard/2	INFERENCE	block	yes
-psi/standin/coordinator.esp	540	coordinator:class get_instance/2	INFERENCE	block	-
-psi/standin/coordinator.esp	548	coordinator:class host_clipboard/2	OURS	block	-
-psi/standin/coordinator.esp	556	coordinator:get_whiteboard/2	INFERENCE	block	-
+psi/standin/coordinator.esp	202	coordinator:class start/1	OURS	block	-
+psi/standin/coordinator.esp	213	coordinator:class information/3	INTERPOLATED	block	-
+psi/standin/coordinator.esp	221	coordinator:class read_login_file/1	INTERPOLATED	block	yes
+psi/standin/coordinator.esp	232	coordinator:class warp_mouse/3	OURS	block	-
+psi/standin/coordinator.esp	237	coordinator:class mouse_position/3	OURS	block	-
+psi/standin/coordinator.esp	241	coordinator:class event/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	250	coordinator:class retitled/2	OURS	block	-
+psi/standin/coordinator.esp	257	coordinator:class select_window/2	OURS	block	-
+psi/standin/coordinator.esp	276	coordinator:class add_window/3	OURS	block	-
+psi/standin/coordinator.esp	292	coordinator:class remove_window/2	OURS	block	-
+psi/standin/coordinator.esp	307	coordinator:class hide_window/2	OURS	block	yes
+psi/standin/coordinator.esp	314	coordinator:class editor_menu/3	OURS	block	-
+psi/standin/coordinator.esp	332	coordinator:class temporary_menu/5	OURS	block	yes
+psi/standin/coordinator.esp	340	coordinator:class temporary_menu/7	OURS	block	-
+psi/standin/coordinator.esp	354	coordinator:class take_down_menu/2	OURS	block	-
+psi/standin/coordinator.esp	365	coordinator:class cursor_aside/1	OURS	block	-
+psi/standin/coordinator.esp	375	coordinator:class take_off/2	OURS	block	-
+psi/standin/coordinator.esp	393	coordinator:class take_away/2	OURS	block	-
+psi/standin/coordinator.esp	408	coordinator:class peel/3	OURS	block	-
+psi/standin/coordinator.esp	413	coordinator:class unpeel/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	432	coordinator:class uncover/3	OURS	block	-
+psi/standin/coordinator.esp	452	coordinator:class add_choice/2	OURS	block	-
+psi/standin/coordinator.esp	455	coordinator:class remove_choice/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	464	coordinator:class choice_done/3	OURS	block	-
+psi/standin/coordinator.esp	476	coordinator:class placement/3	OURS	block	-
+psi/standin/coordinator.esp	486	coordinator:class swept/5	OURS	block	-
+psi/standin/coordinator.esp	499	coordinator:class sweep_window/2	OURS	block	-
+psi/standin/coordinator.esp	505	coordinator:class draw_status/1	OURS	block	-
+psi/standin/coordinator.esp	517	coordinator:class logged_in/2	OURS	block	yes
+psi/standin/coordinator.esp	534	coordinator:class whiteboard/2	INFERENCE	block	yes
+psi/standin/coordinator.esp	543	coordinator:class get_instance/2	INFERENCE	block	-
+psi/standin/coordinator.esp	552	coordinator:class manage/2	OURS	block	-
+psi/standin/coordinator.esp	558	coordinator:class host_clipboard/2	OURS	block	-
+psi/standin/coordinator.esp	566	coordinator:get_whiteboard/2	INFERENCE	block	-
 psi/standin/coordinator_program.esp	21	coordinator_program:goal/1	INTERPOLATED	block	-
 psi/standin/date_time.esp	38	date_time:class create/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
@@ -733,6 +734,12 @@ psi/standin/name.esp	194	name:class allowed_characters/3	HELD	block	-
 psi/standin/name.esp	202	name:class illegal_character/2	HELD	block	-
 psi/standin/named_yank_buffer_subsystem.esp	15	named_yank_buffer_subsystem:class named_yank_flag/2	INTERPOLATED	block	-
 psi/standin/ndatagram.esp	24	ndatagram:class get_dgm_port/3	OURS	block	-
+psi/standin/net_print.esp	28	net_print:class set_node/3	OURS	block	-
+psi/standin/net_print.esp	31	net_print:class is_up/2	INTERPOLATED	block	-
+psi/standin/net_print.esp	36	net_print:class print/4	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/net_print.esp	41	net_print:class start/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/net_print.esp	61	net_print_send:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/net_print.esp	85	net_print_receive:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/network_listener_buffer.esp	32	network_listener_buffer:class create/4	INTERPOLATED	block	-
 psi/standin/network_listener_buffer.esp	53	network_listener_buffer:data_buffer/2	INFERENCE	block	-
 psi/standin/network_listener_buffer.esp	65	network_listener_buffer:set_send_data_size/2	INFERENCE	block	-
@@ -881,6 +888,21 @@ psi/standin/post_queue.esp	35	post_queue:add_object/2	INTERPOLATED	block	yes
 psi/standin/post_queue.esp	42	post_queue:remove_object/2	INTERPOLATED	block	yes
 psi/standin/post_queue.esp	49	post_queue:see_object/2	INTERPOLATED	block	-
 psi/standin/post_queue_for_message.esp	22	post_queue_for_message:class create/2	INTERPOLATED	block	yes
+psi/standin/printer.esp	32	printer:class get/2	INTERPOLATED	block	-
+psi/standin/printer.esp	34	printer:class get/3	INTERPOLATED	block	-
+psi/standin/printer.esp	37	printer:class create/2	INTERPOLATED	block	-
+psi/standin/printer.esp	39	printer:class job_name/2	INTERPOLATED	block	-
+psi/standin/printer.esp	46	printer:class window_hardcopy/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/printer.esp	49	printer:class window_hardcopy/6	RECONSTRUCTED-FROM-MANUAL	block	-
+psi/standin/printer.esp	67	printer:put_line/2	INTERPOLATED	block	-
+psi/standin/printer.esp	69	printer:putl/2	INTERPOLATED	block	-
+psi/standin/printer.esp	71	printer:put_string/2	INTERPOLATED	block	-
+psi/standin/printer.esp	73	printer:new_line/1	INTERPOLATED	block	-
+psi/standin/printer.esp	75	printer:new_page/1	INTERPOLATED	block	-
+psi/standin/printer.esp	77	printer:set_font/2	INTERPOLATED	block	-
+psi/standin/printer.esp	79	printer:set_left_margin/2	INTERPOLATED	block	-
+psi/standin/printer.esp	81	printer:set_line_pitch/2	INTERPOLATED	block	-
+psi/standin/printer.esp	84	printer:release/1	INTERPOLATED	block	-
 psi/standin/process.esp	63	process:class create/2	PRINTED	block	yes
 psi/standin/process.esp	70	process:class create_core/3	PRINTED	block	yes
 psi/standin/process.esp	91	process:class create_core/4	INTERPOLATED	block	-
@@ -1189,63 +1211,66 @@ psi/standin/standard_io_window.esp	537	standard_io_window:permit_echo/1	INTERPOL
 psi/standin/standard_io_window.esp	541	standard_io_window:beep/1	INTERPOLATED	block	-
 psi/standin/standard_io_window.esp	547	standard_io_window:clear_buffer/1	INTERPOLATED	block	-
 psi/standin/standard_io_window.esp	552	standard_io_window:kill/1	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	561	standard_io_window:right_click/3	OURS	block	-
-psi/standin/standard_io_window.esp	567	standard_io_window:left_click/3	OURS	block	-
-psi/standin/standard_io_window.esp	574	standard_io_window:reshape/5	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	585	standard_io_window:has_been_reshaped/1	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	607	standard_io_window:set_permission/2	INTERPOLATED	block	yes
-psi/standin/standard_io_window.esp	617	standard_io_window:has_been_selected/1	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	622	standard_io_window:deselect_window/1	INTERPOLATED	block	yes
-psi/standin/standard_io_window.esp	632	standard_io_window:selected/1	OURS	block	-
-psi/standin/standard_io_window.esp	635	standard_io_window:typed/2	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	638	standard_io_window:contains/3	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	641	standard_io_window:status_name/3	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	687	standard_io_window:draw_line/5	OURS	block	yes
-psi/standin/standard_io_window.esp	689	standard_io_window:draw_line/6	OURS	group	-
-psi/standin/standard_io_window.esp	693	standard_io_window:draw_line/7	OURS	group	-
-psi/standin/standard_io_window.esp	695	standard_io_window:draw_line/8	OURS	group	-
-psi/standin/standard_io_window.esp	699	standard_io_window:draw_rectangle/5	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	701	standard_io_window:draw_rectangle/7	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	703	standard_io_window:draw_rectangle/8	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	707	standard_io_window:draw_filled_rectangle/6	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	710	standard_io_window:draw_filled_rectangle/8	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	719	standard_io_window:draw_string/4	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	723	standard_io_window:draw_string/5	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	729	standard_io_window:draw_string/6	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	734	standard_io_window:transfer/8	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	738	standard_io_window:execute_graphics_command/2	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	754	standard_io_window:restore_image/6	OURS	block	-
-psi/standin/standard_io_window.esp	758	standard_io_window:get_label_height/2	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	776	standard_io_window:save_image/6	OURS	block	yes
-psi/standin/standard_io_window.esp	779	standard_io_window:get_point_value/4	INTERPOLATED	block	yes
-psi/standin/standard_io_window.esp	782	standard_io_window:set_point_value/4	INTERPOLATED	block	yes
-psi/standin/standard_io_window.esp	837	standard_io_window:copy/9	PRINTED	block	yes
-psi/standin/standard_io_window.esp	855	standard_io_window:paint/5	INFERENCE	block	-
-psi/standin/standard_io_window.esp	861	standard_io_window:draw_circle/7	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	865	standard_io_window:draw_ellipse/8	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	869	standard_io_window:draw_arc/9	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	874	standard_io_window:draw_elliptical_arc/10	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	879	standard_io_window:draw_fan/9	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	886	standard_io_window:draw_filled_circle/5	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	888	standard_io_window:draw_filled_circle/7	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	901	standard_io_window:draw_filled_ellipse/6	INTERPOLATED	block	yes
-psi/standin/standard_io_window.esp	903	standard_io_window:draw_filled_ellipse/7	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	905	standard_io_window:draw_filled_ellipse/8	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	909	standard_io_window:draw_filled_fan/9	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	914	standard_io_window:draw_graph/2	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	915	standard_io_window:draw_graph/9	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	916	standard_io_window:draw_graph/5	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	919	standard_io_window:draw_polygon/2	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	921	standard_io_window:draw_polygon/9	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	927	standard_io_window:get_mouse_position/3	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	949	standard_io_window:create_marker/2	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	950	standard_io_window:create_marker/7	INTERPOLATED	group	-
-psi/standin/standard_io_window.esp	957	standard_io_window:draw_marker/2	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	961	standard_io_window:erase_marker/2	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	965	standard_io_window:move_marker/4	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	969	standard_io_window:set_marker_type/3	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	974	standard_io_window:set_marker_size/4	INTERPOLATED	block	-
-psi/standin/standard_io_window.esp	979	standard_io_window:get_marker_list/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	562	standard_io_window:hardcopy/1	INTERPOLATED	block	yes
+psi/standin/standard_io_window.esp	564	standard_io_window:hardcopy/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	567	standard_io_window:hardcopy/5	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	573	standard_io_window:right_click/3	OURS	block	-
+psi/standin/standard_io_window.esp	579	standard_io_window:left_click/3	OURS	block	-
+psi/standin/standard_io_window.esp	586	standard_io_window:reshape/5	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	597	standard_io_window:has_been_reshaped/1	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	619	standard_io_window:set_permission/2	INTERPOLATED	block	yes
+psi/standin/standard_io_window.esp	629	standard_io_window:has_been_selected/1	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	634	standard_io_window:deselect_window/1	INTERPOLATED	block	yes
+psi/standin/standard_io_window.esp	644	standard_io_window:selected/1	OURS	block	-
+psi/standin/standard_io_window.esp	647	standard_io_window:typed/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	650	standard_io_window:contains/3	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	653	standard_io_window:status_name/3	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	699	standard_io_window:draw_line/5	OURS	block	yes
+psi/standin/standard_io_window.esp	701	standard_io_window:draw_line/6	OURS	group	-
+psi/standin/standard_io_window.esp	705	standard_io_window:draw_line/7	OURS	group	-
+psi/standin/standard_io_window.esp	707	standard_io_window:draw_line/8	OURS	group	-
+psi/standin/standard_io_window.esp	711	standard_io_window:draw_rectangle/5	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	713	standard_io_window:draw_rectangle/7	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	715	standard_io_window:draw_rectangle/8	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	719	standard_io_window:draw_filled_rectangle/6	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	722	standard_io_window:draw_filled_rectangle/8	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	731	standard_io_window:draw_string/4	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	735	standard_io_window:draw_string/5	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	741	standard_io_window:draw_string/6	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	746	standard_io_window:transfer/8	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	750	standard_io_window:execute_graphics_command/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	766	standard_io_window:restore_image/6	OURS	block	-
+psi/standin/standard_io_window.esp	770	standard_io_window:get_label_height/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	788	standard_io_window:save_image/6	OURS	block	yes
+psi/standin/standard_io_window.esp	791	standard_io_window:get_point_value/4	INTERPOLATED	block	yes
+psi/standin/standard_io_window.esp	794	standard_io_window:set_point_value/4	INTERPOLATED	block	yes
+psi/standin/standard_io_window.esp	849	standard_io_window:copy/9	PRINTED	block	yes
+psi/standin/standard_io_window.esp	867	standard_io_window:paint/5	INFERENCE	block	-
+psi/standin/standard_io_window.esp	873	standard_io_window:draw_circle/7	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	877	standard_io_window:draw_ellipse/8	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	881	standard_io_window:draw_arc/9	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	886	standard_io_window:draw_elliptical_arc/10	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	891	standard_io_window:draw_fan/9	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	898	standard_io_window:draw_filled_circle/5	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	900	standard_io_window:draw_filled_circle/7	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	913	standard_io_window:draw_filled_ellipse/6	INTERPOLATED	block	yes
+psi/standin/standard_io_window.esp	915	standard_io_window:draw_filled_ellipse/7	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	917	standard_io_window:draw_filled_ellipse/8	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	921	standard_io_window:draw_filled_fan/9	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	926	standard_io_window:draw_graph/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	927	standard_io_window:draw_graph/9	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	928	standard_io_window:draw_graph/5	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	931	standard_io_window:draw_polygon/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	933	standard_io_window:draw_polygon/9	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	939	standard_io_window:get_mouse_position/3	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	961	standard_io_window:create_marker/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	962	standard_io_window:create_marker/7	INTERPOLATED	group	-
+psi/standin/standard_io_window.esp	969	standard_io_window:draw_marker/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	973	standard_io_window:erase_marker/2	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	977	standard_io_window:move_marker/4	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	981	standard_io_window:set_marker_type/3	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	986	standard_io_window:set_marker_size/4	INTERPOLATED	block	-
+psi/standin/standard_io_window.esp	991	standard_io_window:get_marker_list/2	INTERPOLATED	block	-
 psi/standin/standard_menu.esp	40	standard_menu:read/2	INTERPOLATED	block	yes
 psi/standin/standard_multi_column_menu.esp	31	standard_multi_column_menu:read/2	INTERPOLATED	block	yes
 psi/standin/standard_output_file.esp	48	standard_output_file:unquote_atom/1	INTERPOLATED	block	-
@@ -1329,9 +1354,10 @@ psi/standin/user.esp	89	user:initial_mode/2	INTERPOLATED	block	-
 psi/standin/user.esp	93	user:login_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	100	user:passwords/3	INTERPOLATED	block	-
 psi/standin/virtual_printer.esp	19	virtual_printer:class create/3	INTERPOLATED	block	yes
-psi/standin/virtual_printer.esp	29	virtual_printer:putl/2	INTERPOLATED	block	-
-psi/standin/virtual_printer.esp	31	virtual_printer:putc/2	INTERPOLATED	block	-
-psi/standin/virtual_printer.esp	35	virtual_printer:close/1	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	25	virtual_printer:class create/4	INTERPOLATED	block	yes
+psi/standin/virtual_printer.esp	34	virtual_printer:putl/2	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	36	virtual_printer:putc/2	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	40	virtual_printer:close/1	INTERPOLATED	block	-
 psi/standin/waiting_queue.esp	19	waiting_queue:class create/2	INTERPOLATED	block	-
 psi/standin/waiting_queue.esp	28	waiting_queue:empty/1	INTERPOLATED	block	yes
 psi/standin/waiting_queue.esp	31	waiting_queue:hook/2	INTERPOLATED	block	-
@@ -1584,6 +1610,10 @@ psi/mendels_simpos.py	0	library_utility:get_packages_with_wildcard/3	INFERENCE	L
 psi/librarian_simpos.py	0	library_utility:make_package/3	INTERPOLATED	docstring	-
 psi/apps_simpos.py	0	library_utility:string_to_term/3	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	library_utility:term_to_string/3	INTERPOLATED	LABELS	-
+psi/printing.py	0	net_print:class net_done/2	OURS	LABELS	-
+psi/printing.py	0	net_print:class net_received/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/printing.py	0	net_print:class net_spooled/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/printing.py	0	net_print:class next_job/5	OURS	LABELS	-
 psi/apps_simpos.py	0	operator_pool:is_infix/2	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	operator_pool:is_prefix/2	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	operator_pool:operator/4	INFERENCE	LABELS	-
@@ -1597,6 +1627,7 @@ psi/kl1graph_simpos.py	0	pmacs_window:class term_of_line/5	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_of_line/6	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/4	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/6	INFERENCE	LABELS	-
+psi/printing.py	0	printer:class image_text/6	OURS	LABELS	-
 psi/spooler.py	0	printer_spooler:class delete_job/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/spooler.py	0	printer_spooler:class job_name/3	OURS	LABELS	-
 psi/spooler.py	0	printer_spooler:class listing/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
