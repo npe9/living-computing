@@ -57,7 +57,7 @@ attribute owner := 0, armed := no;
 % LABEL: OURS
 :shown_icon(I) :- I!armed := no, :activate(I), !, I!armed := yes;
 
-% :taken_off(I) -- OURS: with_icon.esp activate/1, the window shown.
+% :taken_off(I) -- INTERPOLATED (selector and body OURS): with_icon.esp activate/1, the window shown.
 % LABEL: OURS
 :taken_off(I) :- I!armed == yes, !, I!armed := no, :deactivate(I);
 :taken_off(_);

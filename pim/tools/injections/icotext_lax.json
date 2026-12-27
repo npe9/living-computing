@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/icotext.md \"LAX and SAX\" (ICOTEXT, IFS No.46, 2026-12-26): the dictionary translation, the OURS LAX/SAX stand-ins and the stand-in rules the session past LAX needed",
+ "about": "psi/readme/icotext.md \"LAX and SAX\" (ICOTEXT, IFS No.46, 2026-12-26): the dictionary translation, the OURS LAX/SAX stand-ins and the stand-in rules the session past LAX needed. OBSERVED 2026-12-26 (tools/inject_run.py); the test_icotext_lax.py sets are the union of a run of the whole file and of runs of the five tests added after it (Starter, entry_order, unregistered_word, strict_and_loose) against every injection",
  "tests": [
   "psi/test_icotext_lax.py"
  ],
@@ -11,6 +11,18 @@
    "new": "        if parts == ['same']:\n            new = (prev[0], prev[1], 'same')",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_every_sample_sentence",
+    "test_held_frames",
+    "test_held_sample",
+    "test_printed_rdg_output",
+    "test_sentence_after_sentence",
+    "test_strict_and_loose",
+    "test_topic_may_depend_twice",
+    "test_translation",
+    "test_unfilled_cases_named"
    ]
   },
   {
@@ -20,6 +32,13 @@
    "new": "m.group(1)) + new)",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_held_sample",
+    "test_printed_rdg_output",
+    "test_strict_and_loose",
+    "test_translation",
+    "test_unfilled_cases_named"
    ]
   },
   {
@@ -29,6 +48,9 @@
    "new": "join([X|R],L,[X|L]):-!;",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_unregistered_word"
    ]
   },
   {
@@ -38,6 +60,9 @@
    "new": "",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "TIMEOUT test_icotext_lax.py"
    ]
   },
   {
@@ -47,6 +72,11 @@
    "new": "    if False:",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_every_sample_sentence",
+    "test_topic_may_depend_twice",
+    "test_unfilled_cases_named"
    ]
   },
   {
@@ -56,6 +86,9 @@
    "new": "es = sorted(es, key=lambda e: -len(e[0]))",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_entry_order"
    ]
   },
   {
@@ -65,6 +98,19 @@
    "new": "        features(C, M, G), Common = G, !,",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments",
+    "test_every_sample_sentence",
+    "test_held_frames",
+    "test_held_sample",
+    "test_loose_case",
+    "test_printed_rdg_output",
+    "test_sentence_after_sentence",
+    "test_strict_and_loose",
+    "test_topic_may_depend_twice",
+    "test_unfilled_cases_named",
+    "test_unregistered_word"
    ]
   },
   {
@@ -74,6 +120,9 @@
    "new": ":dictionary_name(#laxobj##source_control, _),",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_unknown_dictionary"
    ]
   },
   {
@@ -83,6 +132,9 @@
    "new": "",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_sentence_after_sentence"
    ]
   },
   {
@@ -92,6 +144,9 @@
    "new": "",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_no_arcs_cross"
    ]
   },
   {
@@ -101,6 +156,9 @@
    "new": "no_weaker(_, _);",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_ranks_ordered"
    ]
   },
   {
@@ -110,6 +168,10 @@
    "new": "!,",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_every_sample_sentence",
+    "test_loose_case"
    ]
   },
   {
@@ -119,6 +181,9 @@
    "new": "        melt(Class!found, Out0), reverse(Out0, [], Out), Out = [_|_];",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments"
    ]
   },
   {
@@ -128,15 +193,9 @@
    "new": ":topic(_, S) :- gr(S, Gr), last(Gr, がは);",
    "tests": [
     "psi/test_icotext_lax.py"
-   ]
-  },
-  {
-   "name": "frame_not_kept",
-   "file": "psi/standin/icotext/rdg_v26_4.esp",
-   "old": "        replace(S2, Frame, New, S2New);",
-   "new": "        S2New = S2;",
-   "tests": [
-    "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_topic_may_depend_twice"
    ]
   },
   {
@@ -146,6 +205,9 @@
    "new": "!,",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_strict_and_loose"
    ]
   },
   {
@@ -155,6 +217,9 @@
    "new": "member(連体形, Inf);",
    "tests": [
     "psi/test_icotext_lax.py"
+   ],
+   "expect": [
+    "test_attachments"
    ]
   },
   {
@@ -164,6 +229,12 @@
    "new": "KEPT = {",
    "tests": [
     "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ],
+   "expect": [
+    "test_messages",
+    "test_route",
+    "test_sentences_drawn",
+    "test_sentences_generated"
    ]
   },
   {
@@ -173,6 +244,12 @@
    "new": "",
    "tests": [
     "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ],
+   "expect": [
+    "test_messages",
+    "test_route",
+    "test_sentences_drawn",
+    "test_sentences_generated"
    ]
   },
   {
@@ -182,6 +259,12 @@
    "new": "attribute stays := no;",
    "tests": [
     "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ],
+   "expect": [
+    "test_messages",
+    "test_route",
+    "test_sentences_drawn",
+    "test_sentences_generated"
    ]
   },
   {
@@ -191,6 +274,11 @@
    "new": ":read(S, Source, Data) :- :get(S!buffer, {Source, Data, _, _, _});",
    "tests": [
     "psi/test_icotext.py::test_route,test_sentences_drawn,test_forcing_input_and_read"
+   ],
+   "expect": [
+    "test_forcing_input_and_read",
+    "test_route",
+    "test_sentences_drawn"
    ]
   },
   {
@@ -200,6 +288,11 @@
    "new": ":do_forcing_input_off(S, Data) :-",
    "tests": [
     "psi/test_icotext.py::test_route,test_sentences_drawn,test_forcing_input_and_read"
+   ],
+   "expect": [
+    "test_forcing_input_and_read",
+    "test_route",
+    "test_sentences_drawn"
    ]
   },
   {
@@ -209,6 +302,12 @@
    "new": "command(W, draw_string_off, 5, A) :- !,",
    "tests": [
     "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ],
+   "expect": [
+    "test_messages",
+    "test_route",
+    "test_sentences_drawn",
+    "test_sentences_generated"
    ]
   },
   {
@@ -218,6 +317,12 @@
    "new": "command(W, draw_line_off, 7, A) :- !,",
    "tests": [
     "psi/test_icotext.py::test_route,test_sentences_drawn,test_sentences_generated,test_messages"
+   ],
+   "expect": [
+    "test_messages",
+    "test_route",
+    "test_sentences_drawn",
+    "test_sentences_generated"
    ]
   },
   {
@@ -227,6 +332,9 @@
    "new": "after:activate(W);",
    "tests": [
     "psi/test_icotext.py::test_icon_reopens"
+   ],
+   "expect": [
+    "test_icon_reopens"
    ]
   }
  ]

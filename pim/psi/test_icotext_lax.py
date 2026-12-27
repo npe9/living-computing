@@ -97,11 +97,34 @@ class Dictionary(unittest.TestCase):
         for name, n in ((K.Str('nosuch'), 0), (K.Str('source'), 1), (K.Atom('source'), 1)):
             self.assertEqual(sum(1 for _ in m.solve_send(c, 'get_lex_obj', [name, K.Var(), c])), n, name)
 
+    def test_entry_order(self):
+        # dict.esp gets/4 (HELD): the entries beginning a text, shorter
+        # surfaces first
+        import kl0 as K
+        import espc
+        analysed(S1)
+        m, d, c = _M['machine'], K.Var(), K.ClassRef('laxsys##imf_dictionary')
+        for _ in m.solve_send(c, 'open', [d, K.Str('source'), c]):
+            break
+        d, v, codes = K.deref(d), K.Var(), K.NIL
+        for ch in reversed('ために食べた'):
+            codes = K.Cons(espc.jis_code(ch), codes)
+        for _ in m.solve_send(d, 'gets', [codes, K.Var(), v, d]):
+            surs = [e[0][0] for e in plain(v)]
+            break
+        self.assertEqual([len(s) for s in surs], sorted(len(s) for s in surs))
+        self.assertTrue(all('ために食べた'.startswith(s) for s in surs))
+        self.assertGreater(len(set(map(len, surs))), 1)
+
     def test_unregistered_word(self):
-        # a character the dictionary lacks: LAX's own 未登録語
-        # (lex_inter.esp conn02/8, the ADAPT join/3)
-        r = analysed('鼬が鯰を食べた。')
-        self.assertIn("未登録語", repr(r['lexr']))
+        # characters the dictionary lacks: LAX's own 未登録語, the run of
+        # them one word (lex_inter.esp conn02/8, its append_atom/3 with the
+        # ADAPT join/3), and the analysis goes on after it.  select/3 finds
+        # no path through it, so ICOTEXT takes no such sentence
+        r = analysed('鼬貂鯰を食べた。')
+        self.assertEqual(r['lexr'][1][0][0], [('鼬貂鯰', '鼬貂鯰', '未登録語', 'end', '未接続')])
+        self.assertEqual(r['lexr'][5][0][0][0][:2], ('食べ', '食べ'))
+        self.assertNotIn('sel', r)
 
 
 class Oracles(unittest.TestCase):
@@ -142,6 +165,44 @@ class Oracles(unittest.TestCase):
         self.assertEqual([[c[2][2][2] for c in f] for f in frame], [[1, None], [1, 2]])
 
 
+TOY = """
+use_package(ict4).
+class toy_grammar has
+:topic(_, _) :- fail;
+:depend(_, _, {N1}, {N2}, Near, _, {N2}, {R, N1, N2, modif, []}) :- rank(Near, R);
+local
+rank(adj_ph, %s) :- !;
+rank(ph, a);
+end.
+"""
+
+
+class Starter(unittest.TestCase):
+    def structures(self, near, n):
+        # sax_starter with a grammar that lets every phrase depend on every
+        # later one: an adjacent arc of rank NEAR, the others a
+        import kl0 as K
+        m = L.machine()
+        for x in L.compile_text(TOY % near, 'TOY'):
+            m.lib.add(x)
+        c, g, v, ps = K.ClassRef('sax##sax_starter'), K.ClassRef('ict4##toy_grammar'), K.Var(), K.NIL
+        for i in range(n, 0, -1):
+            ps = K.Cons(K.Vec([i]), ps)
+        for _ in m.solve_send(c, 'parse', [g, ps, v, c]):
+            return [tuple(r[1:3] for r in x[1][1]) for x in plain(v)]
+
+    def test_no_arcs_cross(self):
+        # D2: of the 6 ways for 4 phrases, all but (1,3) with (2,4)
+        got = self.structures('a', 4)
+        self.assertEqual(len(got), 5)
+        self.assertNotIn(((1, 3), (2, 4), (3, 4)), got)
+
+    def test_ranks_ordered(self):
+        # D4: an arc of rank a may not go round one of rank d
+        self.assertEqual(self.structures('d', 3), [((1, 2), (2, 3))])
+        self.assertEqual(len(self.structures('a', 3)), 2)
+
+
 def arcs(sentence):
     return [tuple(sorted((r[1], r[2], r[4][0]) for r in rel))
             for _, (_, rel), _, _ in analysed(sentence)['sax_out']]
@@ -179,6 +240,23 @@ class Sentences(unittest.TestCase):
         # structure, so the loose one
         (syn, rel), = [x[1] for x in analysed('彼がバスを降りそこなった。')['sax_out']]
         self.assertEqual([r[1:3] for r in rel], [(1, 3), (2, 3)])
+
+    def test_strict_and_loose(self):
+        # rdg_v26_4 case/7: バスを (乗物) to 降り: refused strict, let by
+        # loose with no case filled; 彼が (人) fits either way
+        import kl0 as K
+        analysed(S1)
+        m, g = _M['machine'], K.ClassRef('saxobj##rdg_v26_4')
+        r = L.analyse(m, '彼がバスを降りそこなった。')
+        he, bus, verb = icotext._items(r['sax_in'])
+
+        def depends(mode, phrase):
+            for _ in m.solve_send(g, 'depend', [K.Atom(mode), phrase, verb, K.Atom('ph'), K.Atom('end'),
+                                                K.Var(), K.Var(), g]):
+                return True
+            return False
+        self.assertEqual([depends(x, y) for x in ('strict', 'loose') for y in (he, bus)],
+                         [True, False, True, True])
 
     def test_sentence_after_sentence(self):
         # the held class slot sax_sem_type!rank, left on by a rpp, does not

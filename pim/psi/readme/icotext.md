@@ -139,6 +139,9 @@ sentences all reach the last module.
   the evidence).
 - `sax_sem_type!rank` is set on by a rpp and never off, which changes the
   next sentence; laxinf puts it back (OURS).
+- A word source.lax lacks is marked 未登録語 by LAX, and the analysis then
+  ends there (sems/3 gives it no meaning, select/3 finds no path): the
+  command menu waits for the next command, with no message.
 - bun(7) (sample g) gets the generator's own "Error:1".
 
 **Stand-in rules added** (each labelled in its file): as_superior
@@ -409,28 +412,28 @@ label: an open item in psi/fonts/README.md "The font sweep".
 
 ## Injections
 
-`tools/injections/icotext.json`, OBSERVED 2026-12-10 (`python3
-tools/inject_run.py tools/injections/icotext.json`), all 13 caught as
-listed there. The first six (2026-12-09) now also fail
-test_semantic_samples (the route goes on past them); add_icon_missing's
-OLD now names its first clause (GOG added a second, 2026-12-10).
+`tools/injections/icotext.json`, OBSERVED again 2026-12-26 against the
+longer session (`python3 tools/inject_run.py tools/injections/icotext.json
+--timeout 200`), all 13 caught. SES = test_messages, test_route,
+test_semantic_samples, test_sentences_drawn, test_sentences_generated
+together; TIMEOUT: the session waits for ever.
 
 | injection | caught by |
 |---|---|
-| class_slot_is_not_instance | test_all_samples_draw, test_class_slot_is, test_route, test_semantic_samples |
-| struct_arith_refused | test_compile, test_head_struct_arith, test_route, test_semantic_samples |
-| font_name_no_default_type | test_font_name_without_type, test_route, test_semantic_samples |
-| add_icon_missing | test_add_icon, test_no_sentence_generated, test_route, test_semantic_samples |
-| popup_window_missing | test_route, test_semantic_samples |
-| close_not_deactivate | test_close_takes_off, test_icon_reopens, test_route, test_semantic_samples |
-| sorted_sequence_descending | test_sorted_sequence |
+| class_slot_is_not_instance | test_all_samples_draw, test_class_slot_is, SES |
+| struct_arith_refused | test_all_samples_draw, test_compile, test_head_struct_arith, SES |
+| font_name_no_default_type | test_font_name_without_type, SES |
+| add_icon_missing | TIMEOUT test_icotext.py |
+| popup_window_missing | SES |
+| close_not_deactivate | test_close_takes_off, test_icon_reopens, SES |
+| sorted_sequence_descending | test_sentences_generated, test_sorted_sequence |
 | math_sin_sign | test_math |
-| copy_missing | test_all_samples_draw, test_copy_and_clear, test_route, test_semantic_samples |
-| filled_ellipse_missing | test_all_samples_draw, test_route, test_semantic_samples |
-| icon_not_reopening | test_icon_reopens, test_semantic_samples |
+| copy_missing | test_all_samples_draw, test_copy_and_clear, SES |
+| filled_ellipse_missing | test_all_samples_draw, SES |
+| icon_not_reopening | test_icon_reopens, SES |
 | clear_unguarded | psi/test_gog_esp.py test_route (GOG's route times out; the guard keeps clear/1 off windows with text) |
-| no_icon_shown | test_icon_reopens, test_route, test_semantic_samples |
+| no_icon_shown | test_icon_reopens, SES |
 
 `tools/injections/icotext_lax.json`, 2026-12-26: the LAX/SAX part and the
-stand-in rules of "LAX and SAX"; the observed sets are in the file. The
-table above was observed again that day against the longer session.
+stand-in rules of "LAX and SAX", 24 injections, all caught; the observed
+sets are in the file.

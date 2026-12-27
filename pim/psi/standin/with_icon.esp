@@ -40,7 +40,7 @@ attribute icon_window := 0;
 % LABEL: INFERENCE
 :set_icon(W, Id) :- W!icon := Id;
 
-% ICOTEXT (2026-12-26): a window shown again by its program, not by its
+% ICOTEXT (2026-12-26), INTERPOLATED (body OURS): a window shown again by its program, not by its
 % icon (imi_main.esp set_imi_data_one/2 activates the semantic window to
 % draw in it), takes its icon off the screen, as a click on the icon does.
 % LABEL: OURS (the icon is ours)
