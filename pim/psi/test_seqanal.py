@@ -13,6 +13,7 @@ Injections, OBSERVED (2026-12-27, each in a private copy of psi/):
 | a covered window drawn over those in front (in_front/2) | test_screens |
 | a covered window retitled left on top (redraw/1) | test_screens |
 | the switch `font_options` off | test_screens |
+| the process that ends in die/1 kept running | test_session_to_its_end, test_screens |
 """
 import os
 import sys
