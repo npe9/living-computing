@@ -1,0 +1,53 @@
+% STAND-IN for the interface class `lax##laxinf` of the LAX system, as
+% ICOTEXT (IFS No.46) calls it.  OURS: no class laxinf is held (368
+% archives searched by content, psi/readme/icotext.md); the owner, 2026-
+% 12-26: "It's fine to add capabilities".  NOT ICOT code.
+%
+% What is known of it is its callers in the held archive (HELD-SOURCE,
+% the only evidence): get_lex_obj/3 and get_sem_obj/3 (ki_h3.esp:216-217,
+% 275-276, ki_main_test.esp, user_int.esp:25-26, ans_input.esp:10-12,
+% return_sent.esp:340-341, ict_gen92.esp:13-14) give two objects for a
+% dictionary's name; `:lexs(Lex, Sentence, ^Lexr)` and `:sems(Sem, Lexr,
+% ^Sems)` are sent to them (ki_h3.esp analyze/6).
+%
+% What it does is LAX's own work: the held interpreters of IFS No.37
+% (laxsys##lex_interpreter, laxsys##sem_interpreter; README 5 "analyze":
+% `:lexs(Class,Sentence,^LexResult,LEX)`, `:sems(Class,LexResult,
+% ^SemResult,SemType,LEX)`) run on the held dictionary src/source.lax,
+% translated by psi/icotext_lax.py.  This class only joins ICOTEXT's
+% later interface to them.
+use_package(lax).
+
+class laxinf has
+
+% INFERENCE from: ki_h3.esp get_dict_obj/3 (the name typed or chosen, a
+% string; an object back) and set_dict's "choose another dictionary"
+% message: a name with no dictionary fails (OURS).
+:get_lex_obj(Class, Name, Lex) :- get_obj(Class, Name, Lex);
+% INFERENCE from: the same places; the same kind of object (OURS: LAX may
+% have had two classes).
+:get_sem_obj(Class, Name, Sem) :- get_obj(Class, Name, Sem);
+
+instance
+
+% OURS: the open dictionary (laxsys##imf_dictionary).
+attribute lex;
+
+% INFERENCE from: ki_h3.esp analyze/6; the class method lexs/4 of README 5.
+:lexs(Obj, Sentence, Lexr) :-
+        :lexs(#laxsys##lex_interpreter, Sentence, Lexr, Obj!lex);
+
+% INFERENCE from: ki_h3.esp analyze/6; the class method sems/5 of README 5.
+% The SEM type is laxobj##sax_sem_type, ICOTEXT's own (sax_sem_type.esp:
+% use_package(laxobj); its make_list/9 and make_list2/9 are the calls
+% source.lax's rules make).
+:sems(Obj, Lexr, Sems) :-
+        :sems(#laxsys##sem_interpreter, Lexr, Sems, #laxobj##sax_sem_type, Obj!lex);
+
+local
+
+get_obj(Class, Name, Obj) :-
+        :open(#laxsys##imf_dictionary, Dict, Name),
+        :new(Class, Obj), Obj!lex := Dict;
+
+end.

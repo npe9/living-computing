@@ -109,6 +109,20 @@ def sources():
     return out
 
 
+# Four classes whose earlier file is kept instead (2026-12-26, INFERENCE
+# from held code: the later definition cannot be the one the rest calls):
+#   ict_gen   ict_gen92.esp (1992-02-24).  Every analysis stores its
+#             morphemes in `#ict_gen!div_data` (sax_data_conv.esp:26,
+#             ki_h3.esp:185); only ict_gen92.esp's class has that slot, and
+#             only it takes the {Kakari, Nodes, Style} vector ki_2 sends.
+#   ki_2, init, ki   ki_h3.esp ('91.12.03) over ki_main_test.esp
+#             ('91.7.05, "test program"): the later one's analysis sends to
+#             make_sem_data2 and conv_sem_data, which no member defines;
+#             ki_h3.esp's sends to kkr_uke_data, node_data and buntai_data,
+#             all in the archive.
+KEPT = {'ict_gen': 'src/ict_gen92.esp', 'ki_2': 'src/ki_h3.esp',
+        'init': 'src/ki_h3.esp', 'ki': 'src/ki_h3.esp'}
+
 _COMPILED = None
 
 
@@ -133,6 +147,8 @@ def compile_packages():
                 if d['kw'] == 'class':
                     if d['name'] in last:
                         rep['replaced'].append('%s##%s' % (pkg, d['name']))
+                        if pkg == DEFAULT_PACKAGE and defs[last[d['name']]]['file'] == KEPT.get(d['name']):
+                            continue
                     last[d['name']] = i
             defs = [d for i, d in enumerate(defs) if d['kw'] != 'class' or last[d['name']] == i]
             t, failed = espc.compile_classes(defs, pkg)
@@ -188,6 +204,8 @@ def install(m):
     for t in ts:
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+    import icotext_lax
+    icotext_lax.install(m)
     import txtstrct
     for d, name, txt in data_files():
         txtstrct.put_file(m, d, name, txt)
