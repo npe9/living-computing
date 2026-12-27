@@ -409,14 +409,23 @@ TOKEN_OPS = re.compile(r'''
 PREFIX_TYPES, INFIX_TYPES, POSTFIX_TYPES = ('fx', 'fy'), ('xfx', 'xfy', 'yfx'), ('xf', 'yf')
 
 
-def tokens_ops(text, ends=None):
+CELL = re.compile(r'<[0-9a-f]{4}>')
+
+
+def tokens_ops(text, ends=None, ops=()):
     """tokens of TEXT read with an operator pool: symbol-character atoms
     are tokens, and `-N` after an operand is `-` and N (module doc).
     ENDS, a list, gets each token's end offset in TEXT (CIL 2026-12-15:
     psi/mendels_simpos.py read_one finds the text after a term by them;
     before, it matched the text again token by token, one short for each
     `-N` split here, and the next clause lost its first token: HELD cil
-    cil_tst.spec `same_vector(N-1, X, Y).` then `same_vector(-1,_,_)`)"""
+    cil_tst.spec `same_vector(N-1, X, Y).` then `same_vector(-1,_,_)`).
+    OPS (the MENDELS formula step, 2026-12-27), op_table's names: a
+    two-byte cell that is itself an operator there is a token alone, not a
+    letter of a name.  SCREENSHOT, FGCS'92 demo 18 (92jDEMO18.pdf p4, the
+    TSL window's constraint pane): `¬append_datas∪init_act`,
+    text that MENDELS reads back with the TSL buffer (tsl_input.esp:785
+    string_to_term/3); before, one atom"""
     i, out = 0, []
     if ends is None:
         ends = []
@@ -430,6 +439,11 @@ def tokens_ops(text, ends=None):
         if k == 'ws':
             continue
         v = mt.group(k)
+        if k == 'atom' and ops and '<' in v:
+            c = next((c for c in CELL.finditer(v) if c.group() in ops), None)
+            if c is not None:
+                v = v[:c.start()] or c.group()
+                i = mt.start() + len(v)
         if k == 'punct' and v == '(' and spaced:
             # a `(` after white space (OpReader.primary_p: a prefix
             # operator's argument, not its argument list)
@@ -752,7 +766,7 @@ def read_terms(K, text, pool=None, upto_error=False, var_names=None):
             return (out, None) if upto_error else out
     try:
         ops = None if pool is None else op_table(pool)
-        toks = tokens(text) if ops is None else tokens_ops(text)
+        toks = tokens(text) if ops is None else tokens_ops(text, ops=ops)
     except ValueError as e:
         if not upto_error:
             raise

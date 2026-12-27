@@ -96,6 +96,13 @@ attribute background := white;
 :draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);
 :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [line, X1, Y1, X2, Y2, Wd, Op]);
+% The style `dotted` (MENDELS's TSL mdl step, 2026-12-27): PRINTED TM-785
+% p40's list (solid, dotted); USAGE MENDELS display.esp:1110-1141, a
+% `link` (a synchronous firing or an or-method's part) drawn dotted, an
+% arc solid.  The dots OURS: as long as the line is wide, a gap as long.
+% LABEL: INFERENCE (the pitch OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, dotted, Op) :- drawing(Wd, Op), !,
+        kept(W, [dotted, X1, Y1, X2, Y2, Wd, Op]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
@@ -480,6 +487,7 @@ moved_all([_ | Ds], OX, OY, X0, Y0, X1, Y1, L) :- moved_all(Ds, OX, OY, X0, Y0, 
 
 within([line, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
+within([dotted | R], X0, Y0, X1, Y1) :- !, within([line | R], X0, Y0, X1, Y1);
 within([transfer, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([K, Ps | _], X0, Y0, X1, Y1) :- (K == polygon ; K == graph ; K == fpolygon), !,
@@ -494,12 +502,25 @@ points_in([(A, B) | Ps], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1),
 
 moved([line, A1, B1, A2, B2, Wd, Op], OX, OY, [line, C1, D1, C2, D2, Wd, Op]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
+moved([dotted | R], OX, OY, [dotted | S]) :- !, moved([line | R], OX, OY, [line | S]);
 moved([transfer, A1, B1, A2, B2 | R], OX, OY, [transfer, C1, D1, C2, D2 | R]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([K, Ps | R], OX, OY, [K, Qs | R]) :- (K == polygon ; K == graph ; K == fpolygon), !,
         shifted(Ps, OX, OY, Qs);
 moved([image, S, A, B | R], OX, OY, [image, S, C, D | R]) :- !, C = A + OX, D = B + OY;
 moved([K, A, B | R], OX, OY, [K, C, D | R]) :- C = A + OX, D = B + OY;
+
+% the dots of a dotted line (draw_line/8 above): from the start by (A, B)
+% over N steps along the longer side, the dot at step I and the next
+dots(_, _, _, _, _, I, N, _, _) :- I > N, !;
+dots(P, X, Y, _, _, _, 0, Wd, Op) :- !, :draw_line_in(P, X, Y, X, Y, Wd, Op);
+dots(P, X, Y, A, B, I, N, Wd, Op) :-
+        low(I + Wd - 1, N, J),
+        :draw_line_in(P, X + A * I / N, Y + B * I / N, X + A * J / N, Y + B * J / N, Wd, Op),
+        dots(P, X, Y, A, B, I + 2 * Wd, N, Wd, Op);
+
+magnitude(V, M) :- V < 0, !, M = 0 - V;
+magnitude(V, V);
 
 again(_, []) :- !;
 again(W, [D | Ds]) :- drawn(W, D), again(W, Ds);
@@ -553,6 +574,10 @@ low(_, B, B);
 
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
         :draw_line_in(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Wd, Op);
+shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Wd, Op]) :- !,
+        A = X2 - X1, B = Y2 - Y1,
+        magnitude(A, MA), magnitude(B, MB), high(MA, MB, N),
+        dots(P, X1 + DX, Y1 + DY, A, B, 0, N, Wd, Op);
 shape(P, DX, DY, [frame, X, Y, Wd, Ht, L, Op]) :- !,
         :frame_in(P, X + DX, Y + DY, Wd, Ht, L, Op);
 shape(P, DX, DY, [fill, X, Y, Wd, Ht, Op]) :- !,

@@ -57,6 +57,9 @@ instance
 attribute menu := yes, item_status := [];
 % PAPYRUS (2026-12-10, OURS): background/2's colour (below)
 attribute menu_background := white, help_click := off;
+% MENDELS's formula step (2026-12-27, OURS): the row of a single-column
+% menu drawn first (change_top_item/2 below; 0: from the first)
+attribute menu_top := 0;
 
 % INTERPOLATED (selector OURS): the inside size of the items (TM-125 p7,
 % see the head), for a menu made with no size (basic_window.esp
@@ -77,7 +80,7 @@ attribute menu_background := white, help_click := off;
 :draw_items(W) :-
         :inside_rectangle(W, X, Y, Iw, Ih),
         cell(W, Id, Cw, Ch),
-        melt(W!items, Items), columns(Items, Cs),
+        melt(W!items, Items), columns(Items, Cs0), from_top(W, Cs0, Cs),
         layout(Cs, Cw, Iw, Ws),
         one(Cs, One),
         :clip_inside(W, _, _, R, B),
@@ -128,7 +131,7 @@ attribute menu_background := white, help_click := off;
 :item_at(W, X, Y, Item) :-
         :inside_rectangle(W, IX, IY, Iw, _),
         cell(W, _, Cw, Ch),
-        melt(W!items, Items), columns(Items, Cs),
+        melt(W!items, Items), columns(Items, Cs0), from_top(W, Cs0, Cs),
         layout(Cs, Cw, Iw, Ws),
         column_at(Ws, X - IX, 0, C),
         quotient(Y - IY, Ch + 2, 0, R),
@@ -137,7 +140,7 @@ attribute menu_background := white, help_click := off;
 % INTERPOLATED (selector USAGE, see the head; body OURS): every item
 % removed (and its status).
 % LABEL: INFERENCE (USAGE MENDELS, cal-esp; the body OURS)
-:clear_items(W) :- W!items := [], W!item_status := [], :redraw(W);
+:clear_items(W) :- W!items := [], W!item_status := [], W!menu_top := 0, :redraw(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): Item inserted at Position (0..n) of a single-column menu.
@@ -192,7 +195,17 @@ attribute menu_background := white, help_click := off;
 % as given (a single-column menu's list).
 % LABEL: INFERENCE (USAGE MENDELS turn_down.esp, kwic; the status not
 % merged in, OURS)
-:retrieve_all_items(W, Items) :- melt(W!items, Items1), Items = Items1;
+% MENDELS's method editor (2026-12-27): each item comes back as five
+% elements, the fifth its status now (get_item_status/3's: the one set,
+% else the item's own, else off).  HELD-SOURCE, two programs that add a
+% FOUR-element item and take it back as five: MENDELS med_show.esp:286-289
+% `{"*- input -*",common,input,_off}` read at :345 `{_,_,ItemID,_,_}` (else
+% save_meth/0 fails and no edit of a method is ever kept), and EUODHILOS
+% RULED/ruled2.esp:561-567 `Item = {Item_st,Item_type,Item_id,_}` read at
+% :584 `{_,_,Item_id1,_,_}`; and the status read there after
+% set_item_status/3: MENDELS graph_sel.esp:1757 id_list_of_on/3, kappa2
+% user_if/pb/attr_menu.esp:423.  Before, the vectors as given (OURS).
+:retrieve_all_items(W, Items) :- melt(W!items, Items1), with_status(Items1, W, Items);
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, ^Vector)`, window.md
 % §2.9, cal-esp astree.esp:216; MENDELS extern.esp:131, :344
@@ -226,6 +239,21 @@ attribute menu_background := white, help_click := off;
         melt(W!items, Items), replaced(Items, Id, New, Is), to_slot(Is, ItemsF),
         W!items := ItemsF, :redraw(W);
 :change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
+
+% INTERPOLATED (selector and arguments USAGE `(M, Id)`; body OURS): the
+% menu scrolled so that the item whose item_id is Id is the first one
+% shown; no such item: fails, as retrieve_item/3.  HELD-SOURCE callers:
+% MENDELS tsl_input.esp:928-933 show_last_TSL/3, "show last TSL ( scroll
+% TSL-window )", a formula appended to the pane that is not the current
+% one; kwic-esp src/expMan.esp:201, the last item's id once the menu is
+% shown.  A click is read on the rows as drawn (from_top/3).  How SIMPOS
+% placed an item too near the end to fill the window is not held: here it
+% is the top row all the same (the selector's own words).
+% LABEL: INFERENCE (USAGE and the name; the body OURS)
+% The MENDELS formula step (2026-12-27) met it first.
+:change_top_item(W, Id) :-
+        melt(W!items, Items), columns(Items, [C]), place(C, Id, 0, N),
+        W!menu_top := N, :redraw(W);
 
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
@@ -281,6 +309,19 @@ columns(Is, [Is]);
 list([]);
 list([_ | _]);
 
+% from_top(W, Columns, Shown) -- OURS: a single column from its top row
+% (menu_top) on; at most its last item is left when items were deleted
+% since
+from_top(W, Cs, Cs) :- W!menu_top == 0, !;
+from_top(W, [C], [S]) :- !, dropped(C, W!menu_top, S);
+from_top(_, Cs, Cs);
+
+dropped([_, X | R], N, S) :- N > 0, !, dropped([X | R], N - 1, S);
+dropped(C, _, C);
+
+place([I | _], Id, N, N) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
+place([_ | R], Id, N0, N) :- place(R, Id, N0 + 1, N);
+
 one([_], yes) :- !;
 one(_, no);
 
@@ -332,10 +373,24 @@ drawn_items(W, [I | Is], One, Id, Cw, Ch, X, R, Y, B) :-
         text_x(One, X, R, N, Cw, Tx),
         low(Y + Ch + 2, B, Yb),
         low(Y + 1, Yb - Ch, Ty),
-        glyphs(S, 0, N, Id, Cw, Tx, Ty, R),
+        text_right(W, R, Cw, Tr),
+        glyphs(S, 0, N, Id, Cw, Tx, Ty, Tr),
         vector_element(I, 2, Key),
         reversed_if_on(W, I, Key, X, Y, R - X, Yb - Y),
         drawn_items(W, Is, One, Id, Cw, Ch, X, R, Y + Ch + 2, B);
+
+% the right end of an item's text: the last cell of a scrolling menu
+% whose size is asked in characters (inside_in) is left free, as its
+% first is.  SCREENSHOT, FGCS'92 demo 18 (92jDEMO18.pdf p4), both TSL
+% panes: a row too long shows exactly the inside's characters less 2
+% (`domain([init_act,appe` then `nd_datas,find_cha`, no character twice),
+% while HELD-SOURCE MENDELS turn_down.esp:53-62, :165-173 add_item2/7
+% gives the menu the whole string for the first row and starts the next
+% one at (inside - 2); before, the row's next character showed at its end
+% too (the MENDELS formula step, 2026-12-27).  A menu sized in dots keeps
+% its text to the edge (OURS).
+text_right(W, R, _, R) :- W!inside_in == dots, !;
+text_right(_, R, Cw, R - Cw);
 
 % a single column's text one cell from the left; a multi-column menu's
 % centred in its column
@@ -371,6 +426,22 @@ fifth(_, off);
 
 size_of(V, N) :- stack_vector(V, N), !;
 size_of(V, N) :- heap_vector(V, N);
+
+% retrieve_all_items/2's items (above); a column of a multi-column menu is
+% a list of them
+with_status([], _, []) :- !;
+with_status([X | R], W, [Y | S]) :- list(X), !, with_status(X, W, Y), with_status(R, W, S);
+with_status([X | R], W, [Y | S]) :- five(X, W, Y), !, with_status(R, W, S);
+with_status([X | R], W, [X | S]) :- with_status(R, W, S);
+
+five(I, W, {S, T, Id, D, St}) :- size_of(I, N), N >= 4, N =< 5,
+        vector_element(I, 0, S), vector_element(I, 1, T),
+        vector_element(I, 2, Id), vector_element(I, 3, D),
+        status_now(I, N, W, Id, St);
+
+status_now(_, _, W, Id, St) :- bound(Id), melt(W!item_status, Ss), key_of(Ss, Id, S0), !, St = S0;
+status_now(I, 5, _, _, St) :- !, vector_element(I, 4, S0), St = S0;
+status_now(_, _, _, _, off);
 
 find([C | _], Id, I) :- find_in(C, Id, I), !;
 find([_ | Cs], Id, I) :- find(Cs, Id, I);

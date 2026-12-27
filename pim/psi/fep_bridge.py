@@ -336,7 +336,13 @@ LOGIN_3N = [['invoke_system_menu'], ['select', 'Login PIMOS']]
 
 
 def key_script(*lines):
-    return [['key', c] for line in lines for c in K.Str(line).codes() + [13]]
+    """LINES typed, each ended by RETURN.  A character outside ASCII (the
+    TSL operators of MENDELS's tsl_input.esp, the formula step,
+    2026-12-27) is typed as its one JIS code: OURS, the kana-kanji
+    front end's work skipped, the code it hands on kept."""
+    return [['key', c] for line in lines
+            for c in K.Str(''.join(x if ord(x) < 0x80 else espc.jis_text(x)
+                                   for x in line)).codes() + [13]]
 
 
 def login_script(login):

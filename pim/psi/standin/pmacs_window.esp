@@ -933,6 +933,14 @@ attribute label_font := 0;
 % INTERPOLATED (selector and body OURS): typed; basis above and in
 % the head comment.
 :typed(Window, Code) :- :input(Window!interpreter, Code);
+% :editor_waits(W) -- OURS (selector and body; MENDELS's method editor,
+% 2026-12-27): a process waits in this window's command loop for its next
+% input (stream.esp get/2 hooks the reader in the waiting_queue);
+% basic_window.esp editor_reads/1 asks it.
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:editor_waits(Window) :- I = Window!interpreter, I \== 0,
+        In = I!input, In \== 0, not(:empty(In!waiting_queue));
 % INTERPOLATED (selector and body OURS): contains; basis above and in
 % the head comment.
 :contains(Window, X, Y) :- Window!pane \== 0, :contains(Window!pane, X, Y);

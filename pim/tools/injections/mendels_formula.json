@@ -1,0 +1,85 @@
+{
+ "tests": [
+  "psi/test_mendels_drive.py::test_formulas_printed,test_method_editor,test_constrain_steps,test_menu_status_and_top,test_tsl_operators"
+ ],
+ "injections": [
+  {
+   "name": "quoted_operator_refused",
+   "file": "asm/simpos_census/esplex.py",
+   "old": "            if (typ == 'atom' or self.quoted_prefix(v, nt)) and v in OPS:",
+   "new": "            if typ == 'atom' and v in OPS:"
+  },
+  {
+   "name": "operator_key_undecoded",
+   "file": "psi/fep_bridge.py",
+   "old": "x if ord(x) < 0x80 else espc.jis_text(x)",
+   "new": "x"
+  },
+  {
+   "name": "operator_cell_a_letter",
+   "file": "psi/esp_reader.py",
+   "old": "        if k == 'atom' and ops and '<' in v:",
+   "new": "        if False:"
+  },
+  {
+   "name": "putt_without_parsing_pool",
+   "file": "psi/mendels_simpos.py",
+   "old": "            u = K.deref(m.get_slot(b, 'operators'))\n        if not isinstance(u, K.Instance):\n            return None",
+   "new": "            return None"
+  },
+  {
+   "name": "no_space_before_bracket",
+   "file": "psi/simpos_files.py",
+   "old": "                    s = '%s %s' % (f, a)\n",
+   "new": "                    s = f + a\n"
+  },
+  {
+   "name": "operators_joined",
+   "file": "psi/simpos_files.py",
+   "old": "or (CELL_SYMBOL.match(out[-6:]) and CELL_SYMBOL.match(x))",
+   "new": "or False"
+  },
+  {
+   "name": "menu_text_to_the_edge",
+   "file": "psi/standin/as_menu.esp",
+   "old": "text_right(_, R, Cw, R - Cw);",
+   "new": "text_right(_, R, _, R);"
+  },
+  {
+   "name": "top_item_not_kept",
+   "file": "psi/standin/as_menu.esp",
+   "old": "        W!menu_top := N, :redraw(W);",
+   "new": "        :redraw(W);"
+  },
+  {
+   "name": "items_as_added",
+   "file": "psi/standin/as_menu.esp",
+   "old": "melt(W!items, Items1), with_status(Items1, W, Items);",
+   "new": "melt(W!items, Items1), Items = Items1;"
+  },
+  {
+   "name": "status_not_current",
+   "file": "psi/standin/as_menu.esp",
+   "old": "key_of(Ss, Id, S0), !, St = S0;",
+   "new": "key_of(Ss, Id, S0), fail, St = S0;"
+  },
+  {
+   "name": "keys_not_to_the_editor",
+   "file": "psi/standin/basic_window.esp",
+   "old": "keys_read(_, O) :- editor_reads(O);\n",
+   "new": ""
+  },
+  {
+   "name": "dotted_refused",
+   "file": "psi/standin/as_graphics.esp",
+   "old": ":draw_line(W, X1, Y1, X2, Y2, Wd, dotted, Op) :- drawing(Wd, Op), !,",
+   "new": ":draw_line(W, X1, Y1, X2, Y2, Wd, dottedx, Op) :- drawing(Wd, Op), !,"
+  },
+  {
+   "name": "dots_without_gaps",
+   "file": "psi/standin/as_graphics.esp",
+   "old": "        dots(P, X, Y, A, B, I + 2 * Wd, N, Wd, Op);",
+   "new": "        dots(P, X, Y, A, B, I + Wd, N, Wd, Op);"
+  }
+ ]
+}

@@ -176,6 +176,8 @@ attribute mouse_marker := 1;
 % standard_io_window whose inferior form this window is
 % (inferior_io_form.esp, OURS)
 attribute outer := 0;
+% OURS: 1 while the keys go to the outer pmacs window's editor (key_given/2)
+attribute editor_keys := 0;
 % what was drawn in the window by as_graphics.esp, newest first, drawn
 % again after the window's text whenever the window is drawn (OURS, the
 % fixed net drive, 2026-11-30)
@@ -583,7 +585,7 @@ attribute drawings := [];
 % follow it until the next click, since the reader is resumed by the
 % first and waits no longer while the rest arrive).
 :typed(W, Code) :- O = W!key_owner, O \== 0, O!killed == 0, keys_read(W, O), !,
-        W!key_sticky := O, delivered(O, Code, Code, nil, nil);
+        W!key_sticky := O, key_given(O, Code);
 % PAPYRUS (2026-12-10, OURS, the same rule): with no key owner, a
 % reader waiting on an inferior's own buffer (a pmacs window's inferior
 % form reads its own buffer, pmacs_window.esp next_key/2: KNOV's
@@ -967,6 +969,20 @@ keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0;
 % reader in the stream's waiting_queue)
 keys_read(W, O) :- W!key_sticky == O, !;
 keys_read(_, O) :- read_from(O);
+keys_read(_, O) :- editor_reads(O);
+% MENDELS's method editor (2026-12-27, OURS, the same rule): the clicked
+% window is the inferior form of a pmacs window whose own command loop
+% waits for a key (HELD-SOURCE med_ppmacs.esp:47-64, a process of its own
+% in :command_interpret/1 on each pane): the key goes to that loop, as a
+% top pmacs window's keys do (pmacs_window.esp typed/2), and the keys
+% after it follow until the next click (key_sticky).  Only once the pane
+% was clicked: several panes' loops wait at the same time.
+editor_reads(O) :- O!input_to \== superior, S = O!outer, S \== 0, :editor_waits(S);
+key_given(O, Code) :- not(read_from(O)), to_editor(O), !,
+        O!editor_keys := 1, :typed(O!outer, Code);
+key_given(O, Code) :- O!editor_keys := 0, delivered(O, Code, Code, nil, nil);
+to_editor(O) :- editor_reads(O), !;
+to_editor(O) :- O!editor_keys == 1;
 read_from(O) :- B = O!buffer, B == 0, !, fail;
 read_from(O) :- B = O!buffer, Q = B!waiting_queue, :empty(Q), !, fail;
 read_from(_);

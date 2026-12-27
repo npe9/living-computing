@@ -643,7 +643,7 @@ SCRIPTED = 106
 # the tape's end frame: the drive's last stop, `WAR: TSL graph data not
 # exist` in the system window and the tsl phase again
 # (test_mendels_drive.OK_FRAME)
-TAPE_FRAME = ('b54903897a346d042ec8b0b0b7b75c548c888e3af08d0acf959546af8f49536a', 156152)
+TAPE_FRAME = ('349bbe88015299702c5dd9a111ba5646f6ace79f4b8b1c22a6621c0a0e4caa06', 156059)
 TAPE_PNG = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_ok.png')
 # the manual step the tape's drive reaches (test_mendels_drive.OK)
 TAPE_STEP = ('manual.j:265', '§4 (3) 《定理証明による同期部の作成（ｔｓｌフェーズ）》 [6] タブロー法実行が終了するとメニューが'
@@ -666,7 +666,7 @@ CREATE_AT = 105
 # tools/simpos_live.py, psi/test_live.py): the zone with the Top Menu's
 # `bind` reversed, docs/simpos/screens/mendels_bind.png
 BIND = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_bind.png')
-BIND_FRAME = ('ca510a9ea1de4c0b8f12ad0ec080bd4e8ca97d3f5ddd51c1fc7f0bd430b94418', 147945)
+BIND_FRAME = ('68fc2e3c7ed94085a47ac92d1fdea7ab9a78f0f34d51fd1fc1e7eb191ed8df84', 147852)
 # the Top Menu's `bind` item: x 459-524, y 22-37 (mendels.TOP_MENU_BIND_AT)
 BIND_ITEM = (459, 22, 66, 16)
 # the create step's stop frame (OBSERVED 2026-11-28, the live run's the
@@ -674,7 +674,7 @@ BIND_ITEM = (459, 22, 66, 16)
 # tools/simpos_live.py, psi/test_live.py): BIND with the temporary_menu
 # `create` open at the click, docs/simpos/screens/mendels_create.png
 CREATE = os.path.join(HERE, '..', 'docs', 'simpos', 'screens', 'mendels_create.png')
-CREATE_FRAME = ('101314348f0efa4659751ea4771f0357f79cf3f11331e18f7852be1a073b45f7', 149277)
+CREATE_FRAME = ('357f045bbcd499be1711ac42b3a7cc144f6c49bff8bed5959b46c09f73816aca', 149184)
 # the pop-up's rectangle: at the click (569, 50), 169 x 119 (title strip
 # and six items, the stand-in's look), OBSERVED as the one save
 CREATE_MENU = (569, 50, 169, 119)
@@ -1154,7 +1154,11 @@ class Compile(unittest.TestCase):
         ts, rep = mendels.compile_package()
         # 17 dropped before MENDELS's execute step (2026-12-02): esplex read
         # mendelmain.esp:480 `****` as four `*` and dropped phase(Class,execute)
-        self.assertEqual(len(rep['dropped']), 16)
+        # 16 before the TSL formula step (2026-12-27): esplex takes a quoted
+        # atom as the operator it names (tsl_input.esp:788-828
+        # change_spc_operator/2's ten clauses, mdl_ckpred.esp and
+        # mdl_cksyn.esp's five); obj_editor.esp:428 is left
+        self.assertEqual(len(rep['dropped']), 1)
         self.assertEqual(rep['failed'], {})
         # 8 refused since the doit step (2026-12-02: espc's
         # new_stack_vector/2 and slots named by a variable; reduce 27 -> 0,

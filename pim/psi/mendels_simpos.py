@@ -115,7 +115,7 @@ def read_one(K, text, pool=None, names=None):
         return esp_reader.class_term(K, mt.group(1), text[lead:end]), text[end:]
     ops = None if pool is None else esp_reader.op_table(pool)
     ends = []
-    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text, ends)
+    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text, ends, ops)
     if not toks:
         return None
     if toks[0][0] == 'end':
@@ -260,13 +260,23 @@ def install(models, K):
         after the pretty printer gives it the window's unparsing pool
         (demo/EDITOR/temporary.esp.1:12-15, pmacs_pretty.esp.1:20-23).
         OURS: the newest entry of a name and kind wins, as
-        apps_simpos.window_written overlays a window's pool."""
+        apps_simpos.window_written overlays a window's pool.
+        The MENDELS formula step (2026-12-27): with no unparsing pool
+        given, the parsing pool, if one was asked for, as
+        get_unparsing_operator/2 already answers.  SCREENSHOT, FGCS'92
+        demo 18 (92jDEMO18.pdf p4): the TSL pane shows its formulas with
+        the operators, and its text is this buffer's putt/2 (HELD-SOURCE
+        tsl_input.esp:672-684 ck_syntax/4), whose only pool work is
+        get_parsing_operator/2 and add_operator/4 (:62-104).  Before,
+        quoted functors, `'::'(a,b)`."""
         import esp_reader
         import simpos_files
         try:
             u = K.deref(m.get_slot(b, 'unparsing_operators'))
         except Exception:
             return None
+        if not isinstance(u, K.Instance):
+            u = K.deref(m.get_slot(b, 'operators'))
         if not isinstance(u, K.Instance):
             return None
         ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}

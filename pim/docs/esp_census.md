@@ -75,13 +75,13 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## desq
 
 - archive: `exper-apps/pimos/desq.tar.Z`; 142 members
-- refusals by construct: calls a refused local 31, built-in seprate_data/4 7, float constant 3, built-in assert_conflict_state/1 2, unbound input 2, built-in add2/1 1
+- refusals by construct: calls a refused local 31, float constant 3, built-in assert_conflict_state/1 2, unbound input 2, built-in add2/1 1
 - missing (0): -
 - provided (15): as_program, font, list_index, name, pmacs_window, process, standard_input_file, standard_io_buffer, standard_io_window, standard_output_file, stream, stream_set, string, symbolizer, time
 - held packages: pimfep##as_pimos_string_io_device
 - defined in another archive: rule (seqanal)
 - built-ins espc lacks (1): unify/2
-- other goals, neither a local of their class nor a built-in of `builtins.tsv` (4): add2/1, add3/1, assert_conflict_state/1, seprate_data/4
+- other goals, neither a local of their class nor a built-in of `builtins.tsv` (3): add2/1, add3/1, assert_conflict_state/1
 
 ## examds
 
