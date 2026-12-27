@@ -384,9 +384,7 @@ FLIB, SUP-INF, POOL, EPSILON/One, Qute.
     unification and rewriting semantics; Part 2's top level (start,
     function definition, run, errors, the log), the debugger commands
     and built-ins. Test: TR-106's debugger session and program
-    examples. RECONSTRUCTED-FROM-MANUAL. `tools/gaps.py` ORDER still
-    lists QUTE under the owner-letter acquisition item; with TR-106 held
-    that item is stale for Qute (outside this edit's scope).
+    examples. RECONSTRUCTED-FROM-MANUAL. BUILT 2026-12-27 (§4a).
 
 **The B list, in order.**
 1. The spooler manipulator and printer system (`REC-S18`): a system-menu
@@ -420,6 +418,14 @@ FLIB, SUP-INF, POOL, EPSILON/One, Qute.
     extended causal ordering, EBG, Occam-to-CMOS, YAGLR, Drit), whose
     hosts are UNKNOWN or not this machine.
 
+## 4a. Built
+
+`tools/gaps.py` reads these lines into the register's "today" column. A
+rebuilt program keeps its row and its grade: an original from a holder
+would still replace it.
+
+- `REC-A4`: built 2026-12-27 (`psi/readme/qute.md`): Qute 1.0 as a standalone interpreter (host OURS); TR-106's debugger session, error dialogues and seven example programs run, five of the seven results as printed, two differing from the print only in the report's own slips.
+
 ## 5. Dependencies shared across the list
 
 - **Window drawing and bitmaps** (`as_graphics`, the window classes): font
@@ -449,8 +455,8 @@ written were fetched on 2026-12-12 (§8); the grades above include them.
   HELD key, and `RCN-meta_library` went with the B grade. They need
   BUILD rows (transcribe the printed source, label PRINTED, run on
   PIMOS / PDSS); adding hand-kept rows is outside the survey's edit.
-- `tools/gaps.py` ORDER's acquisition item still names QUTE; TR-106 (an
-  operating manual) is now held.
+- `tools/gaps.py` ORDER's acquisition item no longer names QUTE
+  (2026-12-27: TR-106 is held and Qute is built, §4a).
 
 ## 8. The naming reports fetched (2026-12-12)
 

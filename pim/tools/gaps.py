@@ -469,10 +469,18 @@ def survey_grades():
     return out
 
 
+def survey_built():
+    """docs/reconstruction_survey.md "## 4a. Built": lines "- (backquoted id): text" -> {id: text}"""
+    t = read(SURVEY).split('## 4a. Built')
+    return dict(re.findall(r'^- `(\S+)`: (.+?)(?=\n- |\n\n|\Z)', t[1].split('\n## ')[0], re.M | re.S)) \
+        if len(t) > 1 else {}
+
+
 def nnh_rows(rec):
     src = 'docs/named_not_held.md'
     t = read(src).split('## 4. The table')[1]
     grades = survey_grades()
+    built = survey_built()
     types = {r.id: r.type for r in rec}
     out, bad, seen, n = [], [], set(), 0
     for ln in t.split('\n'):
@@ -491,7 +499,8 @@ def nnh_rows(rec):
                 bad.append('SURVEY %s is %s but the register says %s' % (c[0], rid, types.get(rid)))
             if not rid.startswith('REC-'):
                 out.append(Row(rid, 'reconstruction', clip(c[0], 90), 'RECONSTRUCT',
-                               clip('none held; survey grade %s: %s' % (g, ev), 160),
+                               clip(' '.join(built[rid].split()) if rid in built else
+                                    'none held; survey grade %s: %s' % (g, ev), 160),
                                clip('the reconstruction, against: %s (an original from a holder would replace it)'
                                     % oracle, 150), SURVEY))
             continue
@@ -655,8 +664,8 @@ ORDER = [
     ('The multi-core sidequest\'s leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): '
      'priorities per PE, the stale-hook rule in the Bluespec core', ['MCORE-1']),
     ('Acquisition, owner letters (no contact by agents): the PU microassembler definition file and '
-     'listings, pimm_patch.com / kl1pat.com, the JIS font terms (SAM and QUTE left this item 2026-12-12: '
-     'their reports are held, now reconstruction rows)',
+     'listings, pimm_patch.com / kl1pat.com, the JIS font terms (SAM left this item 2026-12-12: its '
+     'reports are held, now a reconstruction row; QUTE is built, psi/readme/qute.md)',
      ['MC-ACQ-1', 'MC-ACQ-2', 'BOOT-02', 'FONT-kanji24']),
     ('Last, by the owner\'s standing order: the E6 multi-PE application rows as placed (beyond the '
      'multi-core demo; run_everything_plan.md "Deferred"), then the board steps (H4 / H7), then the WASM '

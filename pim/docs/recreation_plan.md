@@ -1018,8 +1018,10 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 **A4. QUTE, IFS 26.**
 - Layer: A.
 - What: a UNIX program, not this machine.
-- Docs: FGCS'84 `fgcs/1984/FGCS84en-proc/84eFLP1-2.pdf` (9 pp.): syntax, semantics, examples. Survey grade B (`reconstruction_survey.md`, 2026-12-12); not this machine (DEC-2060).
-- Verdict: **partial**.
+- Docs: FGCS'84 `fgcs/1984/FGCS84en-proc/84eFLP1-2.pdf` (9 pp.): syntax, semantics, examples. Survey grade A (`reconstruction_survey.md`; TR-106, the operating manual); not this machine (DEC-2060).
+- Today: built 2026-12-27 (`psi/readme/qute.md`): a standalone interpreter (host OURS); TR-106's debugger session and its seven programs run.
+- Route / oracle: TR-106's printed sessions and results; an original from a holder would replace it.
+- Verdict: **partial** (the language and top level from the manual; the DEC-10 Prolog host is not here).
 
 **A5. The CAL cross system.**
 - Layer: A.
