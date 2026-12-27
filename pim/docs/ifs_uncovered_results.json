@@ -1552,6 +1552,117 @@
 "window": "[3]  Count = 3106\n...\nCompile Succeeded : pentomino\n\n\"work:: pentomino\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 2070 [MSEC]\n\n[2]  19 reductions\n 0 msec\n\n[3]  Count = 3106\n 5764758 reductions\n 5966 msec\n\n[4] ",
 "written": {}
 },
+"rnasa": {
+"instructions": 115573194535,
+"n": 4,
+"name": "rnasa",
+"reductions": 7999685571,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.402
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.043
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.101
+},
+{
+"line": "statistics.",
+"reductions": [
+3209,
+0,
+0,
+0
+],
+"secs": 0.041
+},
+{
+"line": "compile([\"exp.kl1\",\"move_RNA.kl1\",\"sa_RNA.kl1\",\"score.kl1\",\"tool.kl1\"]).",
+"reductions": [
+16374856,
+0,
+0,
+0
+],
+"secs": 10.849
+},
+{
+"line": "relink([exp,tool,score,move,sa_rna]).",
+"reductions": [
+36887,
+0,
+0,
+0
+],
+"secs": 0.043
+},
+{
+"line": "print_length(100).",
+"reductions": [
+3509,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "print_string_length(1000).",
+"reductions": [
+3591,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "print_depth(10).",
+"reductions": [
+3484,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "sa_rna: top_aedit(7843,20,30,[300,240,192,154,123,98,79,63,50,40,32,26,21,16,13,",
+"reductions": [
+773873,
+2799589241,
+2763567267,
+2418890818
+],
+"secs": 2037.35
+}
+],
+"stop": "nothing left to run, 956 goals waiting",
+"window": "\n...\n[4]  14 reductions\n 1 msec\n\n[5]  14 reductions\n 0 msec\n\n[6]  14 reductions\n 1 msec\n\n[7]  RESULT =[res(300,-52,{\"GTT-A-AGGT-G-GCAGA-G-CCCGGTAAT-TGC-A-TAAAACTTAAA-CT-TTTATATCCAGAGATTCA-AATC-C-T-C--TCC-TTAACACCA\",\"A-CTT-TTAAA----GGA-T-AGTAGTTTATCCG-T-TGG-TCT-TAG-GAACCAAAAAATTG-GTGCA----A-CT-C-CAAATA-AAAGTACCA\",\"GT---AT--ATA-T-A-G-TATA-AAA-AATATGATA-GAT-T--TAGGTT--CT--AT-AG-ATGGT-TT--G-TA-TA-CT-------------\",\"GTTGT-TATAGC-A--TAAGA-A---------G-T-GCAT---T--T-GTT---TTAAG--CGT--AA--AAG--\n 3680727490 reductions\n 1544 msec\n\n[8] ",
+"written": {}
+},
 "rnasa_obj": {
 "instructions": 9314355,
 "n": 4,

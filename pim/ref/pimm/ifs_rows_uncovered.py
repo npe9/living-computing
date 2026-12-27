@@ -225,6 +225,7 @@ PINNED = {
     'cmgtp_qg5_8': ('STOPS', 'missing: !ERROR! public declaration not found'),
     'cmgtp_qg5_8_mended': ('RUNS-DIFFERS', '-'),
     'cmgtp_qg5_13': ('RUNS-MATCHES', '-'),
+    'rnasa': ('RUNS-NO-ORACLE', '-'),
     'rnasa_short': ('RUNS-NO-ORACLE', '-'),
     'rnasa_obj': ('STOPS', 'compile: !ERROR! illegal unloaded file (Checksum Error)'),
     'alignga': ('STOPS', 'failure: >> Cannot throw the goal to node "4". '),

@@ -12,7 +12,7 @@ value of ours; a value of ours that agrees is said in its own column.
 | cmgtp_qg5_8 | 92 | HELD | 4 | STOPS: missing: !ERROR! public declaration not found |  |  | 1,927 | 0.0 s |
 | cmgtp_qg5_8_mended | 92 | MENDED | 4 | RUNS-DIFFERS | `Number of Models = 1` (mgtp-manual-E.ps.gz p. 85, No. of Models = 1); `Number of Failed Branches = 10` (mgtp-manual-E.ps.gz p. 85, No. of Failed Branches = 10) |  | 971,285 | 0.3 s |
 | cmgtp_qg5_13 | 92 | HELD | 4 | RUNS-MATCHES | `Number of Failed Branches = 15173` (mgtp-manual-E.ps.gz p. 88); `Number of Models = 0` (mgtp-manual-E.ps.gz p. 88) |  | 5,488,013,140 | 1648.8 s |
-| rnasa | 95 | HELD | | NOT-RUN | | | | |
+| rnasa | 95 | HELD | 4 | RUNS-NO-ORACLE |  |  | 7,982,821,199 | 2037.3 s |
 | rnasa_short | 95 | HELD | 4 | RUNS-NO-ORACLE |  |  | 41,455,253 | 18.4 s |
 | rnasa_obj | 95 | HELD | 4 | STOPS: compile: !ERROR! illegal unloaded file (Checksum Error) |  |  | 3,101 | 0.1 s |
 | alignga | 94 | HELD | 4 | STOPS: failure: >> Cannot throw the goal to node "4".  |  |  | 2,335,362 | 1.3 s |
