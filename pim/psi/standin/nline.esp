@@ -4,7 +4,9 @@
 % `nline`: a line between two programs, the "simple I/O interface" (TM-401
 % PDF p6: easier, with some limits; INFERENCE that nline is it).  Selectors
 % from held source: GRAPE start.talk, input.talk, output.talk (IFS No. 29),
-% gog-esp COMMU.ESP, kappa2 REMUSR.ESP; the last three marked OURS.
+% gog-esp COMMU.ESP, kappa2 REMUSR.ESP) and from held compiled callers
+% (pimfep##remote_stream, network_process_name, sline_fep), but the two
+% marked OURS.
 
 class nline has
 
@@ -19,6 +21,25 @@ class nline has
 :granted(Class, From, G, Line) :- :create(#network_listener, L, notify, 0),
         :grant_network_group(From, L, G, 0), made(Class, L, G, Line);
 
+% INTERPOLATED from pimfep##remote_stream initiate_to_fep/1 @188: to the
+% process name the other FEP gave; fails when it cannot
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:connect(Class, Line, Name) :- :open(Class, Name, Line, St), St == 0;
+
+% INTERPOLATED from pimfep##net_spawn_user spawn/9 @c9: `new`, and the
+% network's type, which its spawn/7 @3d always gives as `tcpip`.  Here the
+% LIA net carries it whatever the type (OURS: there is no TCP/IP)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:connect(Class, Line, Name, new, _) :- :connect(Class, Line, Name);
+
+% INTERPOLATED from pimfep##remote_stream $or$0/2 @326 (`new`) and sline_fep
+% @2e (a process name): a line that waits for its caller, who comes with the
+% first receive.  The last argument is the network's type
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:listen(Class, Line, Name, _) :- :create(#network_listener, L, notify, 0),
+        :get_user_profile(#user_process_profile, Name, 1, P, 0), :attach_user_profile(L, P, 0),
+        :listen(L, 0), made(Class, L, 0, Line);
+
 local
 
 opened(0, Class, L, G, Line) :- !, made(Class, L, G, Line);
@@ -28,7 +49,7 @@ made(Class, L, G, Line) :- :new(Class, Line), Line!listener := L, Line!group := 
 
 instance
 
-attribute listener := 0, group := 0;
+attribute listener := 0, group := 0, process_id := 0, server_node := 0;
 
 % INTERPOLATED: input.talk `:send(NLINE,BUFFER)`; COMMU.ESP: fails when the
 % line is lost
@@ -37,8 +58,11 @@ attribute listener := 0, group := 0;
         :wait(L, R, [{_, St} | _]), St == 0;
 
 % INTERPOLATED: output.talk `:receive(Line,Buffer)`; COMMU.ESP: fails when
-% the line is lost
+% the line is lost.  A line that listens takes its caller first
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:receive(Line, Buffer) :- Line!group == 0, !, L = Line!listener, :submit_read(L, Buffer, R, 0),
+        :wait(L, R, [{_, St} | _]), St == 0, Buffer!event == connected, Line!group := Buffer!group,
+        :receive(Line, Buffer);
 :receive(Line, Buffer) :- L = Line!listener, :submit_read(L, Buffer, R, 0),
         :wait(L, R, [{_, St} | _]), St == 0, Buffer!event == read_additional_completion;
 
@@ -49,5 +73,23 @@ attribute listener := 0, group := 0;
 % INTERPOLATED: kappa2 REMUSR.ESP `:set_waiting_time(Line,off,success)`
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
 :set_waiting_time(Line, T, success) :- :set_waiting_time(Line!listener, T, 0);
+
+% INTERPOLATED from pimfep##remote_stream set_receive_timer/2 @222 (300, then
+% 0 once the first message has come): seconds, 0 for no limit (INFERENCE)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:set_receive_timer(Line, N) :- L = Line!listener, L!waiting := N;
+
+% INTERPOLATED from pimfep##network_process_name get/3 @1e, get_process_name/3
+% @60: the process name of a line is asked through its profile
+% LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
+:network_type(_, lia);
+% LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
+:get_profile(Line, P) :- :get_profile(Line!listener, P);
+
+% INTERPOLATED from pimfep##net_spawn_user $or$2/6 @317, @31b: kept
+% LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
+:set_process_id(Line, N) :- Line!process_id := N;
+% LABEL: INFERENCE (selectors HELD-CALLER; body OURS)
+:set_server_node(Line, Node) :- Line!server_node := Node;
 
 end.

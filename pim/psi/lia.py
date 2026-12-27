@@ -30,7 +30,7 @@ import threading
 
 LOOPBACK = '127.0.0.1'
 MAX_DATA = 1400                 # bytes in a packet (IPSJ 33rd 4D-8)
-HEADER = 20                     # OURS (standin/lia_command.esp)
+HEADER = 22                     # OURS (standin/lia_command.esp)
 KINDS = ('', 'call', 'accepted', 'refused', 'call waits', 'data', 'prepare', 'datagram', 'ack',
          'disconnect', 'commit', 'abort')
 PATIENCE = 3600                 # ticks the clock goes on with nothing else happening
@@ -42,9 +42,9 @@ class LiaError(Exception):
 
 def decode(raw):
     """a frame's fields, for the log and the tests"""
-    to, frm, kind, flags, tc, fc, seq, size = struct.unpack('>IIHHHHHH', raw[:HEADER])
-    return dict(to=to, frm=frm, kind=KINDS[kind], flags=flags, to_circuit=tc, from_circuit=fc, seq=seq, size=size,
-                data=raw[HEADER:HEADER + size])
+    to, frm, kind, flags, tc, fc, seq, received, size = struct.unpack('>IIHHHHHHH', raw[:HEADER])
+    return dict(to=to, frm=frm, kind=KINDS[kind], flags=flags, to_circuit=tc, from_circuit=fc, seq=seq,
+                received=received, size=size, data=raw[HEADER:HEADER + size])
 
 
 def place(address):

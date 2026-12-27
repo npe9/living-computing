@@ -79,7 +79,7 @@ attribute plug := 0, socket := 0, profile := 0, waiting := 0, closed := no;
 % INTERPOLATED from server @642, requester @32f, replier @1ff
 % LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
 :write_data(L, Buffer, G, M, St) :- :request(#network_message, write, M), M!group := G,
-        :send_data(Buffer, Data, Size), M!data := Data, M!size := Size,
+        :send_words(Buffer, Data, Size), M!data := Data, M!size := Size,
         :request(#network_manager, M), St = 0;
 
 % INTERPOLATED (selector OURS): the datagram mode (TM-401 PDF p6); To is a
@@ -87,7 +87,7 @@ attribute plug := 0, socket := 0, profile := 0, waiting := 0, closed := no;
 % LABEL: OURS
 :write_datagram(L, Buffer, To, M, St) :- all_addresses(To, As), !,
         :request(#network_message, datagram, M), M!socket := L!socket,
-        :send_data(Buffer, Data, Size), M!data := Data, M!size := Size,
+        :send_words(Buffer, Data, Size), M!data := Data, M!size := Size,
         :create(#list, T), :put_contents(T, As), M!address := T,
         :request(#network_manager, M), St = 0;
 :write_datagram(_, _, _, 0, 901);

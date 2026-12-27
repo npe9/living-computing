@@ -9,7 +9,9 @@
 %   1 call, 2 accepted, 3 refused, 4 the call waits, 5 data, 6 prepare,
 %   7 datagram, 8 acknowledge, 9 disconnect, 10 commit, 11 abort.
 % 5, 6, 9, 10 and 11 are numbered; one is outstanding at a time, sent again
-% after 5 ticks without its 8, given up after 5 times.
+% after 5 ticks without its 8, given up after 5 times.  Each also says what
+% its sender has received, so a disconnect that overtakes a lost 8 does not
+% make a message that arrived look lost.
 
 class network_cable has
 
@@ -84,6 +86,8 @@ got(2, C, F) :- !, C!state == calling, idle(C), C!state := open, C!remote := F!f
 got(3, C, _) :- !, broken(C, 902);
 got(4, C, F) :- !, C!state == calling, C!remote := F!from_circuit, C!retries := 0;
 got(8, C, F) :- !, O = C!out, O \== 0, O!sequence == F!sequence, idle(C), acknowledged(O!kind, C, O!message);
+got(_, C, F) :- O = C!out, O \== 0, O!sequence > 0, F!received >= O!sequence, idle(C),
+        acknowledged(O!kind, C, O!message), fail;
 got(K, C, F) :- F!sequence =< C!got, !, reply(C, 8, F!sequence);
 got(K, C, F) :- F!sequence =:= C!got + 1, C!got := F!sequence, reply(C, 8, F!sequence), taken(K, C, F);
 
@@ -138,7 +142,7 @@ pump(C) :- C!out == 0, :get_first(C!queue, F), !, :remove_first(C!queue, _),
 pump(_);
 
 transmit(C, F) :- F!to_circuit := C!remote, C!out := F, C!retries := 0,
-        :command(#lib_handler, F), :start_timer(C!clock, 5);
+        F!received := C!got, :command(#lib_handler, F), :start_timer(C!clock, 5);
 
 idle(C) :- C!out := 0, C!retries := 0, :stop_timer(C!clock);
 

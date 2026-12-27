@@ -21,16 +21,11 @@ attribute line := 0, con_node := 0, con_type := 0, con_user := 0, con_message :=
         User = P!con_user, Answer = P!answer, Message = P!con_message;
 
 % INTERPOLATED: `:give_answer(OBJ, success, nil)`, `invalid_user`; the reply
-% goes to the net_spawn_user that waits (its layout: net_spawn_user.esp)
+% goes to the net_spawn_user that waits (connection_reply_packet_v1)
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
 :give_answer(P, Status, Message) :- P!answer == 0, P!answer := 1,
-        :get_atom_string(#symbolizer, Status, T), text(Message, M),
-        string(T, N1, _), string(M, N2, _),
-        :create(#network_listener_buffer, B, 512, 16), :data_buffer(B, S),
-        set_string_element(S, 0, 1), set_string_element(S, 1, 6),
-        set_string_element(S, 2, N1), set_string_element(S, 3, N2),
-        put(S, 4, N1, T), put(S, 4 + N1, N2, M),
-        :set_send_data_size(B, (4 + N1 + N2) * 2), sent(P!line, B);
+        :self(#process, Q), :get_number(#process, Q, N),
+        :take(#connection_reply_packet_v1, R), :set_reply(R, N, Status, Message), sent(P!line, R);
 
 % INTERPOLATED: `:get_line(OBJ,Line)`
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
@@ -41,11 +36,5 @@ local
 % a caller that has gone is found at the next receive
 sent(L, B) :- :send(L, B), !;
 sent(_, _);
-
-text(T, T) :- string(T, _, _), !;
-text(_, "");
-
-put(_, _, 0, _) :- !;
-put(S, P, N, T) :- set_substring(S, P, N, T);
 
 end.

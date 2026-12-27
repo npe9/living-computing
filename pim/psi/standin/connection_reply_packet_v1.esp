@@ -1,0 +1,61 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `connection_reply_packet_v1`: the answer to connection_request_packet_v1.
+% Class name, selectors and the message type 6 from held compiled code,
+% pimfep##net_spawn_user spawn/9 @d2-d6 and analyze_reply/5 @109-12e.  THE
+% LAYOUT IS OURS, in 16-bit words: 6, the number of the process started,
+% the lengths of status and message, then the two strings.
+
+class connection_reply_packet_v1 has
+
+nature network_listener_buffer;
+
+% INTERPOLATED from pimfep##net_spawn_user @d6
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:take(Class, P) :- :create(Class, P, 512, 16);
+
+instance
+
+% INTERPOLATED (selector and body OURS): the server's side
+% LABEL: OURS
+:set_reply(P, Id, Status, Message) :- :get_atom_string(#symbolizer, Status, T), text(Message, M),
+        string(T, N1, _), string(M, N2, _), :data_buffer(P, S),
+        set_string_element(S, 0, 6), set_string_element(S, 1, Id),
+        set_string_element(S, 2, N1), set_string_element(S, 3, N2),
+        put(S, 4, N1, T), put(S, 4 + N1, N2, M), :set_send_data_size(P, (4 + N1 + N2) * 2);
+
+% INTERPOLATED from pimfep##net_spawn_user @113, which asks for 6
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_message_type(P, Type) :- :data_buffer(P, S), string_element(S, 0, Type);
+
+% INTERPOLATED from pimfep##net_spawn_user @11d: the process's number, and
+% the status put in an access_status
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_reply(P, Id, Status) :- :data_buffer(P, S), string_element(S, 1, Id), string_element(S, 2, N),
+        sub(S, 4, N, T), :enter_atom(#symbolizer, A, T), :set_status(Status, A);
+
+% INTERPOLATED from pimfep##net_spawn_user @12e: nil for none
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_additional_message(P, M) :- :data_buffer(P, S), string_element(S, 2, N1), string_element(S, 3, N2),
+        message(N2, S, 4 + N1, M);
+
+% INTERPOLATED (selector and body OURS), as connection_request_packet_v1's
+% LABEL: OURS
+:free(_);
+
+local
+
+message(0, _, _, nil) :- !;
+message(N, S, P, M) :- sub(S, P, N, M);
+
+text(T, T) :- string(T, _, _), !;
+text(_, "");
+
+put(_, _, 0, _) :- !;
+put(S, P, N, T) :- set_substring(S, P, N, T);
+
+sub(_, _, 0, "") :- !;
+sub(S, P, N, T) :- new_string(T, N, 16), substring(S, P, N, X), set_substring(T, 0, N, X);
+
+end.

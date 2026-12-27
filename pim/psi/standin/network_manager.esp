@@ -47,6 +47,7 @@ timed_out(T, M) :- M!timer == T, M!timer := 0, expired(M!kind, M);
 
 expired(read, M) :- !, :give_up(M!plug, M);
 expired(connect, M) :- !, :abandon(M!group, M);
+expired(alarm, M) :- !, :complete(M, 0);
 expired(cable, M) :- :retry(M!cable);
 
 end.

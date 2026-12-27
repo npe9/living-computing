@@ -551,7 +551,27 @@
     % pimmcsp##remote_device_manager exit/1 (@8b-97, the same).  That the
     % method answers the slot's list object is OURS.  add_child/2 was not
     % stood in until step 3k, so the list stayed empty.
-    :children(Process, List) :- List = Process!children_processes ;
+    % LIA-net (2026-12-27): a child that has ended (status nil, "dead" in the
+    % printed slot's comment) is no longer among them.  INFERENCE from
+    % pimfep##pimos_scsi_front_end wait_all_device_process_end/1 @655: it
+    % waits until this list holds only fep_scsi_output and
+    % pimos_fep_superviser, which would never be if ended device processes
+    % stayed in it.  Left out here, when the list is asked for (OURS)
+    :children(Process, List) :- List = Process!children_processes,
+        :get_contents(List, Children), living(Children, List) ;
+
+    % :get_program_name(Process, ^Name) -- LIA-net (2026-12-27).
+    % INTERPOLATED from its held senders, pimfep##pimos_scsi_front_end
+    % check_fep_child_process/1 @676, @684: the answer for each child of the
+    % front end's process is compared (as a string) with "fep_scsi_output"
+    % and "pimos_fep_superviser", the bare class names of the programs those
+    % processes were activated with.  So: the class name of the process's
+    % first program (INFERENCE that it is the first, the bottom of the
+    % printed invocation_stack, not the top).
+    % LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+    :get_program_name(Process, Name) :-
+        :get_last(Process!invocation_stack, Program), :class_object(Program, C),
+        :class_name(C, A), :get_atom_string(#symbolizer, A, Name) ;
 
     % :add_child(Parent, Child) / :remove_child(Parent, Child).
     % INTERPOLATED (step 3k): add_child/2 from its printed call in
@@ -720,6 +740,11 @@
         give_back_context(Process) ;
 
     local
+
+    % living(Children, List) -- OURS: see children/2
+    living([], _) :- ! ;
+    living([P | Ps], List) :- P!status == nil, !, :remove(List, P), living(Ps, List) ;
+    living([_ | Ps], List) :- living(Ps, List) ;
 
     % give_back_context(Process) -- a dead process's hardware context is
     % released, so its number can serve a later process (context.esp:

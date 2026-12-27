@@ -180,7 +180,8 @@ class Psi(FB.PsiSide):
 
     def tick(self, n):
         """the clock's message to the network timer"""
-        t = K.make_instance(self.m, 'simpos##network_message')
+        # no machine given: its registers are the idle process's
+        t = K.new_instance(self.m.lib, 'simpos##network_message')
         self.m.set_slot(t, 'kind', K.Atom('tick'))
         self.m.set_slot(t, 'ticks', n)
         return t
@@ -208,6 +209,66 @@ class Psi(FB.PsiSide):
     def frame(self):
         import windev
         return windev.device(self.m).frame
+
+
+# -- PIMOS on the FEP's PSI ---------------------------------------------------
+
+CONF = ('{0,tcpip,0}],', '{0,lia,0}],')     # pimos.conf's second login service (OURS edit)
+
+
+def lia_conf(path):
+    """the held files, pimos.conf asking for a lia service in place of the
+    tcpip one (login.kl1 957-993 takes either; the held file asks for
+    `local` and `tcpip`)"""
+    import longrun_ipl as L
+    raw = L.kernel_file(path)
+    if L.text_of([path[i] << 8 | path[i + 1] for i in range(0, len(path), 2)]) != 'pimos:pimos.conf':
+        return raw
+    old, new = (b''.join(c.to_bytes(2, 'big') for c in K.Str(x).codes()) for x in CONF)
+    if raw.count(old) != 1:
+        raise RuntimeError('lianet: pimos.conf has no one %s' % CONF[0])
+    return raw.replace(old, new)
+
+
+def pimos(slim, n=1):
+    """the held PIMOS on ref/native, booted from the slim image with
+    pimos.conf's lia service, its devices the PSI's (fep_bridge.BridgeFep).
+    -> psi/native_pim.py's interface"""
+    import native_pim as N
+
+    class Pim(N.NativePimN):
+        def __init__(self):
+            native = os.path.join(HERE, '..', 'ref', 'native')
+            if native not in sys.path:
+                sys.path.insert(0, native)
+            os.environ.pop('PE_NATIVE_THREADS', None)
+            os.environ['M5_CACHE'] = slim
+            import demo
+            import m5_boot
+            import pe_native
+            pe_native.install()
+            blob, loaded, _info = m5_boot.slim(slim)
+            self.demo = d = demo.Demo(blob, loaded, n, self.QUOTA, 24 * 2 ** 20)
+            dev = self.dev = d.dev
+            dev.__class__ = FB.BridgeFep
+            dev.bridged, dev.to_psi, dev.script, dev.open_file = set(), [], [], lia_conf
+            self.log0, self.proc = 0, d.srv.proc
+            self.asked_idle = self.asked_poll = False
+            self.done = None
+            self.answer('GO %s %s %d %d poll=50' % (d.sid, d.srv.dir, self.QUOTA, 10 ** 12))
+    return Pim()
+
+
+def answering(pim, tape=None):
+    """PIM's side of Psi's fep_exchange; TAPE, a list, gets each exchange"""
+    def answer(out):
+        for raw in out:
+            pim.dev.from_psi(raw)
+        got = pim.run()
+        if tape is not None:
+            tape.append(dict(from_psi=[r.hex() for r in out], to_psi=[r.hex() for r in got]))
+        return got
+    return answer
 
 
 def run(psis, **kw):

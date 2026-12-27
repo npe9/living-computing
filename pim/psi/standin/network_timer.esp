@@ -27,6 +27,12 @@ attribute stream := 0, waiting := 0, next := 0;
 % LABEL: OURS
 :cancel(Class, T) :- :create(#network_message, cancel_timer, M), M!about := T, :put(Class!stream, M);
 
+% INTERPOLATED (selector and body OURS): the calling process waits for the
+% count of Time, milliseconds (time.esp), at least a tick
+% LABEL: OURS
+:sleep(_, Time) :- :get_count(Time, Ms), :request(#network_message, alarm, M),
+        :start_timer(M, Ms / 1000 + 1), :get(M!reply, _);
+
 instance
 
 % INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)

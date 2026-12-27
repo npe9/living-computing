@@ -113,10 +113,21 @@ attribute event := 0, group := 0, status := 0;
         set_substring(String, 0, Bytes * 8 / Buffer!second_argument, Data),
         Buffer!received_size := Bytes;
 
+% :send_words(Buffer, ^Words, ^Bytes) -- OURS (selector and body), for the
+% NCP: the data to send as 16-bit elements, the LIA frame's.  A 32-bit
+% buffer (pimfep##remote_stream makes one, 16250 elements) gives each
+% element high half first (OURS, as psi/fep_bridge.py's packets)
+% INTERPOLATED (none: an OURS helper of the NCP)
+% LABEL: OURS
+:send_words(Buffer, Words, Bytes) :- Buffer!second_argument == 32, !,
+        Bytes = Buffer!send_size, :data_buffer(Buffer, String), value(Bytes / 4, N),
+        new_string(Words, N * 2, 16), halved(0, N, String, Words);
+:send_words(Buffer, Words, Bytes) :- :send_data(Buffer, Words, Bytes);
+
 % :take_message(Buffer, Message, ^Rest) -- OURS (selector and body), for the
 % NCP (network_plug.esp): the event of the network message Message, and its
-% data as far as the buffer holds it; Rest is a message with what is left,
-% 0 when nothing is
+% data (16-bit elements) as far as the buffer holds it; Rest is a message
+% with what is left, 0 when nothing is
 % INTERPOLATED (none: an OURS helper of the NCP)
 % LABEL: OURS
 :take_message(Buffer, M, Rest) :-
@@ -127,12 +138,24 @@ attribute event := 0, group := 0, status := 0;
 local
 
 filled(0, _, B, _, 0) :- !, B!received_size := 0;
-filled(N, Room, B, M, 0) :- N =< Room, !, :set_received_data(B, M!data, N);
+filled(N, Room, B, M, 0) :- N =< Room, !, put(B!second_argument, B, M!data, N);
 filled(N, Room, B, M, R) :- value(Room / 2, W), value((N - Room + 1) / 2, V),
-        new_string(D, W, 16), substring(M!data, 0, W, X), set_substring(D, 0, W, X),
-        :set_received_data(B, D, Room),
+        part(M!data, 0, W, D), put(B!second_argument, B, D, Room),
         :create(#network_message, event, R), R!event := M!event, R!group := M!group,
-        new_string(E, V, 16), substring(M!data, W, V, Y), set_substring(E, 0, V, Y),
-        R!data := E, R!size := N - Room;
+        part(M!data, W, V, E), R!data := E, R!size := N - Room;
+
+part(S, P, N, T) :- new_string(T, N, 16), substring(S, P, N, X), set_substring(T, 0, N, X);
+
+put(32, B, Words, Bytes) :- !, :data_buffer(B, String), value(Bytes / 4, N),
+        joined(0, N, Words, String), B!received_size := Bytes;
+put(_, B, Words, Bytes) :- :set_received_data(B, Words, Bytes);
+
+halved(N, N, _, _) :- !;
+halved(I, N, S, W) :- string_element(S, I, X), H = (X >> 16) /\ 16#"FFFF", L = X /\ 16#"FFFF",
+        J = I * 2, set_string_element(W, J, H), set_string_element(W, J + 1, L), halved(I + 1, N, S, W);
+
+joined(N, N, _, _) :- !;
+joined(I, N, W, S) :- J = I * 2, string_element(W, J, H), string_element(W, J + 1, L),
+        X = (H << 16) \/ L, set_string_element(S, I, X), joined(I + 1, N, W, S);
 
 end.
