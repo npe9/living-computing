@@ -106,3 +106,26 @@ After a typed login (one measured run): 10,597 words of data in the heap,
 memory in use before and 99.78 % after. TM-1021 Table 1 has 85.04 % and
 87.13 %, with a system area of 14.74 % that this model has almost none of.
 
+## Same results with collections forced
+
+Every `psi/test_*.py` but `test_gc.py` (which forces its own) was run with
+`PSI_GC_EVERY=10`: a collection after every 10 blocks allocated, or a
+twentieth of what the last one marked if that is more, in all three modes
+(MEASURED 2026-12-27, 94 files, 45,522 collections, 630.7 M words freed).
+All pass. What it took:
+
+- `test_disc`, `test_kwic_esp` and `test_gog_esp_ops` have time limits for a
+  session (300 s and 400 s) that a loaded 4-core cloud machine passes. With
+  the limits off they pass, forced; the first two miss the limit without
+  forcing too, and `test_disc` does on the branch before this step. DISC's
+  `syntax_repair` and KWIC's `sheet_exit` reports are byte for byte those of
+  that branch.
+- `test_live` read the trail's length as a spread; a collection shortens the
+  trail, so it now reads its rise. Its injections are still caught.
+- MENDELS's retape: 251 exchanges, byte for byte the tape, without forcing
+  and with 768 forced collections. It needs 13.2 GB.
+
+Unforced, the collector starts by itself only in the large sessions: 35
+collections, 155 s, over the whole of `psi/test_*.py`. Before the limit was
+raised from 4 M to 16 M words, CIL's `tools` route took 781 s against 665 s
+without the collector, 122 s of it collecting, and 947 MB against 799 MB.
