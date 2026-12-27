@@ -171,7 +171,7 @@ ROWS['helic2_cui'] = dict(
     unix=dict(ROWS['helic2_drs']['unix'], dir='cui/src/TRANS/', command='ctransrg'),
     typed=[WORK, 'listener', 'compile([{KL1}]).', 'main: main.'] + _SAID,
     printed=[(ln.replace("'show claim'", 'show claim'), 'operation 7' + (' "%s"' % ln if "'show" in ln else '')) for ln in _SHOWN],
-    heap=40_000_000, timeout=2400,      # past 24M cells live in the second type table's compilation
+    heap=38_000_000, timeout=2400,      # past 24M cells live in the second type table's compilation
     note='CUI, the debate system of HELIC-II, ported the same way: the debate its operation manual prints, '
          'both sides played by the user. It runs to its end; what differs is the prosecutor\'s viewpoint, psp in '
          'the held cntrct.pom, importance_of_civil_code in the manual, whose file is not held. (PIMOS writes '
