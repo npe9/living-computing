@@ -1,0 +1,12 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system: talk.esp has the sources and the labels.
+% a conversation of this PSI (OURS)
+class talk_session has
+
+instance
+
+attribute node := 0, window := 0;
+
+end.

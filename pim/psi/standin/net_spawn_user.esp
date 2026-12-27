@@ -1,0 +1,45 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `net_spawn_user`: starts a program on another PSI, with a line to it.
+% Selector from held source (GRAPE start.talk, gog COMMU.ESP, kappa2
+% SRVTCM.ESP).  pimfep.ptf holds the FEP package's own class of the name
+% (over TCP/IP): it connects to "NODE::spawn", sends a request with its
+% node's name and receives a reply whose message type is 6 (@113), with a
+% status and an additional message.  This class does the same with the same
+% packet classes (connection_request_packet_v1, connection_reply_packet_v1).
+
+class net_spawn_user has
+
+% INTERPOLATED: `:spawn(#net_spawn_user, Node, Process, ^Line, nil, ^Message,
+% ^Status)`.  Process is a name or a number.  Status `success`, or what the
+% server gave (invalid_user, output.talk); `spawn_server_is_dead` (HELD
+% word, pimfep##net_spawn_user @5f) when the node does not answer.  The
+% source callers all give `nil` fifth; a string there reaches the program
+% started as the last argument of its convert_con_req/6: HELD-CALLER,
+% pimfep##remote_stream create_to_remote_fep/5 @bb-be gives its own process
+% name there and create_from_fep/4 @36-42 takes it as the name to call
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:spawn(_, Node, Process, Line, Comment, Message, Status) :-
+        :append(#string, [Node, "::spawn"], Name),
+        :open(#nline, Name, L, St), St == 0, !,
+        :take(#connection_request_packet_v1, Q), :get_my_node(#network_node_name, My),
+        :set_request(Q, My, Process, 1, Comment), sent(L, Q), :free(Q),
+        answered(L, Line, Message, Status);
+:spawn(_, _, _, 0, _, nil, spawn_server_is_dead);
+
+local
+
+% a line lost here is found at the receive
+sent(L, Q) :- :send(L, Q), !;
+sent(_, _);
+
+answered(L, Line, Message, Status) :- :take(#connection_reply_packet_v1, R), :receive(L, R),
+        :get_message_type(R, 6), :new(#access_status, A), :get_reply(R, _, A),
+        :get_status(A, _, Status, _), :get_additional_message(R, Message), !, lined(Status, L, Line);
+answered(L, 0, nil, time_out) :- :free(L);
+
+lined(success, L, L) :- !;
+lined(_, L, 0) :- :free(L);
+
+end.

@@ -1,0 +1,90 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_socket`: IPSJ 33rd 4D-9's socket object, "origin for forming a
+% communication group at a node; several per node, each with a node-unique
+% id; ... manages its virtual-circuit objects".  The id is the process
+% number (INFERENCE: the last byte of the address, docs/lia_net.md §3).
+
+class network_socket has
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:create(Class, N, P, S) :- :new(Class, S), S!node := N, S!process := P, S!address := N!machine \/ P;
+
+instance
+
+% listening: how many listen/2 have not had their connection; server: a
+% listen has been given, so a call may wait
+attribute node := 0, process := 0, address := 0, plug := 0, listening := 0, server := no,
+          ( cables := L :- :create(#list, L) ),
+          ( calling := L :- :create(#list, L) );
+
+% INTERPOLATED (selector and body OURS).  One listen takes ONE connection:
+% INFERENCE from the held server, which sends listen/2 again for each login
+% (pimos_remote_login_server reset/2 @1af)
+% LABEL: INFERENCE
+:listen(S) :- S!server := yes, S!listening := S!listening + 1, accept(S);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:cancel_listen(S) :- S!server := no, S!listening := 0, :get_contents(S!calling, L),
+        :clear(S!calling), refused(L);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:remove_cable(S, C) :- out_of(S!calling, C), out_of(S!cables, C);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:received(S, F) :- got(F!kind, S, F);
+
+% INTERPOLATED (selector and body OURS): connectionless; no reliability, one
+% packet (TM-401 PDF p6: "limits on reliability and length")
+% LABEL: OURS
+:datagram(S, M) :- M!size > 1400, !, :complete(M, 906);
+:datagram(S, M) :- :get_contents(M!address, L), datagrams(L, S, M), :complete(M, 0);
+
+local
+
+got(1, S, F) :- !, called(S, F);
+got(7, S, F) :- !, P = S!plug, P \== 0, :create(#network_message, event, M), M!event := datagram,
+        M!data := F!data, M!size := F!size, M!address := F!from, :deliver(P, M);
+got(_, S, F) :- :get_contents(S!cables, L), circuit(L, F!to_circuit, F!from, C), !, :received(C, F);
+got(9, S, F) :- !, answer(S, F, 8);
+got(8, _, _) :- !;
+got(3, _, _) :- !;
+got(_, S, F) :- answer(S, F, 3);
+
+called(S, F) :- :get_contents(S!cables, L), caller(L, F!from_circuit, F!from, C), !, :called_again(C);
+called(S, F) :- S!server == no, !, answer(S, F, 3);
+called(S, F) :- :create(#network_cable, S, F!from, C), C!remote := F!from_circuit, C!state := calling_in,
+        :add_last(S!cables, C), :add_last(S!calling, C), accept(S), waiting(C);
+
+waiting(C) :- C!state == calling_in, !, :called_again(C);
+waiting(_);
+
+accept(S) :- S!listening > 0, :get_first(S!calling, C), !, :remove_first(S!calling, _),
+        S!listening := S!listening - 1, :accept(C, S!plug);
+accept(_);
+
+refused([]) :- !;
+refused([C | L]) :- :refuse(C), refused(L);
+
+circuit([C | _], I, A, C) :- C!circuit == I, C!to == A, !;
+circuit([_ | L], I, A, C) :- circuit(L, I, A, C);
+
+caller([C | _], I, A, C) :- C!remote == I, C!to == A, !;
+caller([_ | L], I, A, C) :- caller(L, I, A, C);
+
+out_of(L, C) :- :remove(L, C), !;
+out_of(_, _);
+
+answer(S, F, Kind) :- :create(#lia_command, Kind, F!from, S!address, A),
+        A!to_circuit := F!from_circuit, A!sequence := F!sequence, :command(#lib_handler, A);
+
+datagrams([], _, _) :- !;
+datagrams([A | L], S, M) :- :create(#lia_command, 7, A, S!address, F),
+        F!data := M!data, F!size := M!size, :command(#lib_handler, F), datagrams(L, S, M);
+
+end.

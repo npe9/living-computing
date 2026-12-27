@@ -1,0 +1,39 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `lib_handler`: the LIB handler process (IPSJ 33rd 4D-9 Fig. 2; the LIB is
+% the host's IEEE-488 board to the LIA, 4D-8).  Its stream takes the LIA
+% command objects of the network manager, which go out as frames, and the
+% frames the board receives (strings), which go to the manager as a network
+% message.  The board is the stream `board`, emptied by psi/lia.py (OURS).
+
+class lib_handler has
+
+nature as_program;
+
+attribute stream := 0, board := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:initiate(Class) :- :create(#stream, S), Class!stream := S, :create(#stream, B), Class!board := B;
+
+% INTERPOLATED (selector and body OURS): a LIA command given to the handler
+% LABEL: OURS
+:command(Class, F) :- :put(Class!stream, F);
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- loop(#lib_handler);
+
+local
+
+loop(C) :- :get(C!stream, X), handled(C, X), !, loop(C);
+loop(C) :- loop(C);
+
+handled(_, X) :- string(X, _, _), !, :decode(#lia_command, X, F),
+        :create(#network_message, frame, M), M!data := F, :put(#network_manager!stream, M);
+handled(C, F) :- :encode(F, S), :put(C!board, S);
+
+end.

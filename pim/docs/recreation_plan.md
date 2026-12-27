@@ -792,7 +792,8 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `simpos/subsystems/notes/ipsj.md`); "Down-sized PSI/SIMPOS TCP/IP
   Network System Manual" (cited `Eman/e-network.tex:56,80`, not held).
 - Completeness: behaviour for ROAM, prose for the rest.
-- Today: `tcpip_network_subsystem`, `network_subsystem`,
+- Today: LIA-net (PSI-NET) runs, with Talk and the lia login to PIMOS
+  (2026-12-27, `docs/lia_net.md`); `tcpip_network_subsystem` and
   `common_network` (INTERPOLATED, minimal).
 - Route / oracle: read the IPSJ papers first. ROAM only if a
   remote-file caller appears.

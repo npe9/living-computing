@@ -1,0 +1,31 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system: talk.esp has the sources and the labels.
+% process 5: the side asked
+class talk_input has
+
+nature as_talk, as_server_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9)
+:goal(P) :- :convert_con_req(P, Node, _, User, _, Comment), agreed(Node, User, Comment, Answer),
+        :give_answer(P, Answer, nil), begun(Answer, P, Node, User);
+
+local
+
+agreed(Node, User, Comment, Answer) :-
+        :append(#string, ["TALK     FROM ", Node, " :: ", User], T), said(Comment, C),
+        :create(#standard_popup_menu, [{title, T}, {items_list, [{C, no_select, comment, ""},
+                {"ACCEPT", 0, success, ""}, {"REFUSE", 0, invalid_user, ""}]}], M),
+        :activate(M), :read(M, Answer), :kill(M);
+
+said(nil, "") :- !;
+said(C, C);
+
+begun(success, P, Node, User) :- !, :converse(P, Node, User), :get_line(P, Line), :free(Line);
+begun(_, _, _, _);
+
+end.

@@ -1,0 +1,79 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_plug`: IPSJ 33rd 4D-9's plug object, "the user interface of NCP:
+% carries requests/responses between user process and NCP processes; each
+% plug has a receive queue; user takes messages per cable or per plug in
+% arrival order".
+
+class network_plug has
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:create(Class, P) :- :new(Class, P);
+
+instance
+
+% events: the receive queue; reads: requests that wait for one
+attribute socket := 0,
+          ( events := L :- :create(#list, L) ),
+          ( reads := L :- :create(#list, L) ),
+          ( groups := L :- :create(#list, L) );
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:deliver(P, M) :- :get_contents(P!reads, L), wanted(L, M, R), !, :remove(P!reads, R), given(P, R, M);
+:deliver(P, M) :- :add_last(P!events, M);
+
+% INTERPOLATED (selector and body OURS): a read of one group (R!group) or,
+% with 0, of the whole plug
+% LABEL: OURS
+:read(P, R) :- :get_contents(P!events, L), ready(L, R, M), !, :remove(P!events, M), given(P, R, M);
+:read(P, R) :- :add_last(P!reads, R), :start_timer(R, R!ticks);
+
+% INTERPOLATED (selector and body OURS): 995 is the status the held callers
+% read as a timeout (pimfep##as_pimos_login_requester check_lia_message/9)
+% LABEL: OURS
+:give_up(P, R) :- :remove(P!reads, R), !, :complete(R, 995);
+:give_up(_, _);
+
+% INTERPOLATED (selector and body OURS): G's messages, to another plug
+% LABEL: OURS
+:moved(P, G, Q) :- :get_contents(P!events, L), moved(L, P, G, Q);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:close(P) :- :get_contents(P!groups, L), closed(L), S = P!socket, shut(S, P);
+
+local
+
+wanted([R | _], M, R) :- match(R!group, M!group), !;
+wanted([_ | L], M, R) :- wanted(L, M, R);
+
+ready([M | _], R, M) :- match(R!group, M!group), !;
+ready([_ | L], R, M) :- ready(L, R, M);
+
+match(0, _) :- !;
+match(G, H) :- G == H;
+
+% what the buffer cannot hold stays at the head of the queue (OURS)
+given(P, R, M) :- :stop_timer(R), :take_message(R!buffer, M, Rest), kept(Rest, P), :complete(R, 0);
+
+kept(0, _) :- !;
+kept(M, P) :- :add_first(P!events, M);
+
+moved([], _, _, _) :- !;
+moved([M | L], P, G, Q) :- M!group == G, !, :remove(P!events, M), :deliver(Q, M), moved(L, P, G, Q);
+moved([_ | L], P, G, Q) :- moved(L, P, G, Q);
+
+closed([]) :- !;
+closed([G | L]) :- :disconnect(G), closed(L);
+
+shut(0, _) :- !;
+shut(S, P) :- S!plug == P, !, :cancel_listen(S), S!plug := 0, freed(S);
+shut(_, _);
+
+freed(S) :- :empty(S!cables), !, :remove_socket(S!node, S);
+freed(_);
+
+end.

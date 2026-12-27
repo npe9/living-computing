@@ -89,7 +89,7 @@ class Session(unittest.TestCase):
                                          'premise1', 'premise2', 'conclusion', 'rule_save',
                                          'sheet', 'sheet_new', 'assume_a', 'assume_ab', 'forward',
                                          'apply_rule'])
-        self.assertIn('simpos##process @47e', rep['where'])     # the Syn's @4 until F6 sixteenth (2026-12-26)
+        self.assertIn('simpos##process @4bd', rep['where'])     # @47e before LIA-net; the Syn's @4 until F6 sixteenth (2026-12-26)
         # OBSERVED 2026-12-10 (docs/simpos/screens/euod_1-14): the system
         # menu with EUODHILOS; the LOGIC menu (** new **, ** end **); the
         # name window; the function menu `pred`; SYNTAX : pred with save

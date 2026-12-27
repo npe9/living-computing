@@ -1,0 +1,69 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `connection_request_packet_v1`: what net_spawn_user sends to the process
+% `spawn` of another PSI.  Class name and selectors from held compiled code,
+% pimfep##net_spawn_user connection_request/4 @ed-104.  THE LAYOUT IS OURS,
+% in 16-bit words: 1 (a request), 1 (from a PSI), the lengths of node,
+% user, process and comment, the process number (0: by name), the priority,
+% then the four strings.
+
+class connection_request_packet_v1 has
+
+nature network_listener_buffer;
+
+% INTERPOLATED from pimfep##net_spawn_user @f1
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:take(Class, P) :- :create(Class, P, 512, 16);
+
+instance
+
+% INTERPOLATED from pimfep##net_spawn_user @fd: this node's name, the
+% process asked for, the priority, and spawn/7's fifth argument
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:set_request(P, Node, Process, Priority, Comment) :-
+        user(User), process(Process, K, Name), text(Comment, C),
+        string(Node, N1, _), string(User, N2, _), string(Name, N3, _), string(C, N4, _),
+        :data_buffer(P, S),
+        set_string_element(S, 0, 1), set_string_element(S, 1, 1),
+        set_string_element(S, 2, N1), set_string_element(S, 3, N2),
+        set_string_element(S, 4, N3), set_string_element(S, 5, N4),
+        set_string_element(S, 6, K), set_string_element(S, 7, Priority),
+        put(S, 8, N1, Node), put(S, 8 + N1, N2, User), put(S, 8 + N1 + N2, N3, Name),
+        put(S, 8 + N1 + N2 + N3, N4, C),
+        :set_send_data_size(P, (8 + N1 + N2 + N3 + N4) * 2);
+
+% INTERPOLATED (selector and body OURS): the server's side of set_request/5
+% LABEL: OURS
+:get_request(P, Node, Type, User, K, Name, Comment) :- :data_buffer(P, S), string_element(S, 0, 1),
+        string_element(S, 1, Type), string_element(S, 2, N1), string_element(S, 3, N2),
+        string_element(S, 4, N3), string_element(S, 5, N4), string_element(S, 6, K),
+        sub(S, 8, N1, Node), sub(S, 8 + N1, N2, User), sub(S, 8 + N1 + N2, N3, Name),
+        comment(N4, S, 8 + N1 + N2 + N3, Comment);
+
+% INTERPOLATED from pimfep##net_spawn_user @104: the packet given back to a
+% pool, by the names take and free (TR-283 PDF p6 has one); nothing here
+% LABEL: INFERENCE (selector HELD-CALLER; body OURS)
+:free(_);
+
+local
+
+user(Name) :- :self(#process, P), :user(P, U), U \== 0, :local_name(U, Name), !;
+user("");
+
+process(P, P, "") :- integer(P), !;
+process(P, 0, P);
+
+comment(0, _, _, nil) :- !;
+comment(N, S, P, C) :- sub(S, P, N, C);
+
+text(T, T) :- string(T, _, _), !;
+text(_, "");
+
+put(_, _, 0, _) :- !;
+put(S, P, N, T) :- set_substring(S, P, N, T);
+
+sub(_, _, 0, "") :- !;
+sub(S, P, N, T) :- new_string(T, N, 16), substring(S, P, N, X), set_substring(T, 0, N, X);
+
+end.

@@ -1,0 +1,53 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_manager`: the network manager process (IPSJ 33rd 4D-9 Fig. 2).
+% It takes network messages: the plugs' requests, the LIB handler's frames
+% and the timer's time limits, and has the socket, the cable or the plug
+% concerned do the work ("most processing is written in the cable").
+
+class network_manager has
+
+nature as_program;
+
+attribute stream := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:initiate(Class) :- :create(#stream, S), Class!stream := S;
+
+% INTERPOLATED (selector and body OURS): a request given to the manager
+% LABEL: OURS
+:request(Class, M) :- :put(Class!stream, M);
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- loop(#network_manager);
+
+local
+
+loop(C) :- :get(C!stream, M), handled(M!kind, M), !, loop(C);
+loop(C) :- loop(C);
+
+handled(frame, M) :- !, :received(#network_subsystem!node, M!data);
+handled(read, M) :- !, :read(M!plug, M);
+handled(listen, M) :- !, :listen(M!socket);
+handled(cancel_listen, M) :- !, :cancel_listen(M!socket);
+handled(connect, M) :- !, :call(M!group, M);
+handled(write, M) :- !, :write(M!group, M);
+handled(disconnect, M) :- !, :disconnect(M!group);
+handled(grant, M) :- !, :grant(M!group, M!plug), :complete(M, 0);
+handled(datagram, M) :- !, :datagram(M!socket, M);
+handled(close, M) :- !, :close(M!plug);
+handled(timeout, T) :- timed_out(T, T!about);
+
+timed_out(T, M) :- M!timer == T, M!timer := 0, expired(M!kind, M);
+
+expired(read, M) :- !, :give_up(M!plug, M);
+expired(connect, M) :- !, :abandon(M!group, M);
+expired(alarm, M) :- !, :complete(M, 0);
+expired(cable, M) :- :retry(M!cable);
+
+end.

@@ -420,7 +420,11 @@ class Census(unittest.TestCase):
         # KWIC's editor (2026-12-26, row by row against d15b041b):
         # standard_editor is_word_processor_mode/1 (2, failure) on
         # pimmcsp##fep_editor and pimos_window_editor
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11623, 280))
+        # LIA-net (2026-12-27; row by row against 5471d881): 11 rows more, the
+        # methods remote_device_manager inherits from as_server_program (10)
+        # and process get_program_name/2; 2 changed (as_fep_receiver and
+        # as_remote_sender go on: network_type/3, nline connect/3), none gone
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11634, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -529,7 +533,7 @@ class Census(unittest.TestCase):
         # EUODHILOS's sheet of thought (2026-12-26, test_totals' 19 rows):
         # success +13, refused +6
         # KWIC's editor (2026-12-26, test_totals' 2 rows): failure +2
-        self.assertEqual(dict(out), {'success': 4171, 'failure': 1453, 'refused': 5934, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 4178, 'failure': 1456, 'refused': 5935, 'step limit': 30,
                                      'exception': 35})
 
     def test_categories(self):
@@ -641,7 +645,9 @@ class Census(unittest.TestCase):
         # EUODHILOS's sheet of thought (test_totals' 19 new rows): run +13,
         # artefact +6
         # KWIC's editor (test_totals' 2 new rows): run +2
-        self.assertEqual(dict(cats), {'run': 5659, 'artefact': 5685, 'standin': 56, 'machine': 8,
+        # LIA-net (test_totals' 11 new and 2 changed rows): run +10,
+        # artefact +2, standin -1
+        self.assertEqual(dict(cats), {'run': 5669, 'artefact': 5687, 'standin': 55, 'machine': 8,
                                       'simpos': 61, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

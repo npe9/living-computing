@@ -1,0 +1,80 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system, RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9, folio 8, read
+% on the image; IPSJ 36239 p7, SCREENSHOT, docs/simpos/subsystems/notes/
+% ipsj.md): "(1) the partner is chosen from a list of the users logged in
+% now in a composite network; (2) a short comment may go with the request;
+% (3) the side asked accepts or refuses; (4) one's own input and the
+% partner's output are in separate windows; (5) sending is by character,
+% by word or by line, at first by word".  The windows' headers are the
+% screenshot's: `TALK INPUT` with `TO i3psi7 :: reiko`, `TALK OUTPUT` with
+% `FROM i3psi7 :: reiko`, and BYE and MODE at the foot of the input window.
+% The class names talk, talk_input and talk_output are HELD (net_config.dat
+% `TALK, simpos##talk;`, `5,simpos##talk_input;`, `6,simpos##talk_output;`).
+% INFERENCE: who starts what, from GRAPE's own talk (HELD-SOURCE, IFS No. 29,
+% start.talk, input.talk, output.talk): the caller starts talk_input at the
+% partner's PSI; each side starts talk_output at the other's, and each line
+% carries one direction.  OURS: sizes, places, the words of the dialogue.
+% `TALK, simpos##talk;` of the network menu: the caller's side
+class talk has
+
+nature as_talk, as_program;
+
+attribute ( sessions := L :- :create(#list, L) );
+
+% INTERPOLATED (selector and body OURS): the partner has gone, so this
+% side's input window ends as by BYE
+% LABEL: OURS
+:partner_gone(Class, Node) :- :get_contents(Class!sessions, L), session(L, Node, S), !,
+        W = S!window, :put(W!input, bye);
+:partner_gone(_, _);
+
+local
+
+session([S | _], Node, S) :- equal_string(S!node, Node), !;
+session([_ | L], Node, S) :- session(L, Node, S);
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9)
+:goal(T) :- partners(Ps), chosen(Ps, Node, User), !, request(T, Node, User);
+:goal(_);
+
+local
+
+% the users logged in now, asked of every PSI in the address table
+partners(Ps) :- :nodes(#network_address_table, "spawn", Ns), :get_my_node(#network_node_name, My),
+        asked(Ns, My, Ps);
+
+asked([], _, []) :- !;
+asked([N | Ns], My, Ps) :- equal_string(N, My), !, asked(Ns, My, Ps);
+asked([N | Ns], My, [{N, User} | Ps]) :-
+        :spawn(#net_spawn_user, N, "login_users", Line, nil, User, Status), Status == success, !,
+        :free(Line), asked(Ns, My, Ps);
+asked([_ | Ns], My, Ps) :- asked(Ns, My, Ps);
+
+chosen(Ps, Node, User) :- items(Ps, 0, Is),
+        :create(#standard_popup_menu, [{title, "TALK"}, {items_list, Is}], M),
+        :activate(M), :read(M, K), :kill(M), integer(K), nth(Ps, K, Node, User);
+
+items([], _, [{"EXIT", 0, exit, ""}]) :- !;
+items([{N, U} | Ps], K, [{S, 0, K, ""} | Is]) :- :append(#string, [N, " :: ", U], S), items(Ps, K + 1, Is);
+
+nth([{N, U} | _], 0, N, U) :- !;
+nth([_ | Ps], K, N, U) :- nth(Ps, K - 1, N, U);
+
+request(T, Node, User) :-
+        :append(#string, ["TALK     TO ", Node, " :: ", User], Title),
+        :create(#debugger_window, [{size, {ch, 60}, {ch, 4}}, {position, 330, 430}], W),
+        :set_title(W, Title), :activate(W), :select_window(#coordinator, W),
+        :putt(W, "comment > "), :getl(W, Comment), :putl(W, "Calling."),
+        :spawn(#net_spawn_user, Node, "talk_input", Line, Comment, _, Status),
+        answered(Status, T, W, Line, Node, User);
+
+answered(success, T, W, Line, Node, User) :- !, :kill(W), :converse(T, Node, User), :free(Line);
+answered(invalid_user, _, W, _, _, _) :- !, :putl(W, "Refused."), :beep(W), :getl(W, _), :kill(W);
+answered(_, _, W, _, _, _) :- :putl(W, "No answer."), :beep(W), :getl(W, _), :kill(W);
+
+end.

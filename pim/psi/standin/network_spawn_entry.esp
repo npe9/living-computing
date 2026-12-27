@@ -1,0 +1,11 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% one line of the table (OURS)
+class network_spawn_entry has
+
+instance
+
+attribute number := 0, name := 0, program := 0;
+
+end.

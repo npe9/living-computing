@@ -1,0 +1,11 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% one line of the files (OURS)
+class network_address has
+
+instance
+
+attribute name := 0, node := 0, process := 0, machine := 0, address := 0;
+
+end.

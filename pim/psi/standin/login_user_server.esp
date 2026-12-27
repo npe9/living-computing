@@ -1,0 +1,18 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system: talk.esp has the sources and the labels.
+% process 10 (OURS): the user logged in on this PSI, for Talk's list
+class login_user_server has
+
+nature as_server_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(P) :- :self(#process, Q), :user(Q, U), U \== 0, :local_name(U, Name), !,
+        :give_answer(P, success, Name), :get_line(P, Line), :free(Line);
+:goal(P) :- :give_answer(P, invalid_user, nil), :get_line(P, Line), :free(Line);
+
+end.
