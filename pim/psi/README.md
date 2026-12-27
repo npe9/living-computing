@@ -363,6 +363,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 213 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/simpos_tools.md`](readme/simpos_tools.md) | 148 | SIMPOS tools (2026-12-10): the file manipulator from the system menu (list, open, copy, rename, delete, describe, word count, dump, type in Pmacs) and the Librarian's Execute/Save/Load/Classes/Info, CHAL catalogued, saved and loaded through the UI |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 329 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
+| [`readme/examds.md`](readme/examds.md) | 154 | examds ("DILEX2", IFS No.67) on both machines: the diagnosis, the learning (both matched) and the simulator, PIMOS on the native emulator (2026-12-27) |
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |

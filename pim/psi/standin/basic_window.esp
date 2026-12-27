@@ -241,14 +241,14 @@ attribute drawings := [];
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): hide, as deactivate (no window list below a superior: OURS).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; as deactivate OURS)
+:hide(W) :- #basic_window!hide_keeps_active == on, W!active == 1, !, taken_off(W), W!hidden := 1;
+:hide(W) :- taken_off(W);
 % examds (IFS No.67, 2026-12-27): under the OURS switch hide_keeps_active
 % (off but for examds) a hidden window stays activated: HELD-SOURCE
 % editor2/pwin.esp:141-142 `:set_position(Diag,840,480), :activate(Diag),
 % :hide(Diag)`, and diag_kl1/diag_demo.esp:314-317 asks the user for a place
 % only when `:get_activity(Obj,1)` fails; TM-125 p16 names hide/1 apart from
 % deactivate/1.  LABEL: INFERENCE (USAGE examds)
-:hide(W) :- #basic_window!hide_keeps_active == on, W!active == 1, !, taken_off(W), W!hidden := 1;
-:hide(W) :- taken_off(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p18; body
 % OURS): kill, off the screen and out of its superior's inferiors.

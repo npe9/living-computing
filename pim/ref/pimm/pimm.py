@@ -1595,10 +1595,12 @@ class Machine:
     def dl_vector(self, words):
         if not words:
             return (VECT0, 0)
-        v = self.alloc(len(words))
+        # more than six: a long vector (vnew; examds's check_uni2/8, whose
+        # report had the tag 0x20, 2026-12-27)
+        (t, v), a = self.vnew(len(words))
         for k, w in enumerate(words):
-            self.mem[v + k] = w
-        return (VECT0 + 2 * len(words), v)
+            self.mem[a + k] = w
+        return t & ~1, v
 
     def dl_held_once(self, args, var):
         """Exactly one of args reaches var, by a path with every MRB off"""

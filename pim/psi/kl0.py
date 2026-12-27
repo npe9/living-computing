@@ -4466,6 +4466,13 @@ class Machine:
         if c:
             raise Refusal('operand', 'floating_point_to_integer third byte %02x: unwitnessed' % c)
         f = deref(self.x[a])
+        if type(f) is int:
+            # an integer is itself.  INFERENCE: the held microcode names blt 6d
+            # NtoINT (a number, not a float), and examds (IFS No.67, 2026-12-27)
+            # diag2/know_win.esp draw_bar/5 sends the integer failure counts of
+            # its experience file through it (exp_data/packet.exp)
+            self.x[b] = f
+            return self.nxt(code, off)
         if not isinstance(f, Flt):
             raise Refusal('unbound argument' if isinstance(f, Var) else 'built-in',
                           'floating_point_to_integer on %r' % (f,))

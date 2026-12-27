@@ -349,7 +349,13 @@ class Census(unittest.TestCase):
         # (success), save_full_color_image/6 (step limit: unbound sizes) and
         # restore_full_color_image/6 (trap, subtract on an unbound Y)
         # inherited by csp_boot_redio_back_window; none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11225, 280))
+        # examds (2026-12-27, row by row against master 8ada926d): 58 rows
+        # more, the selectors new in the shared window stand-ins, inherited
+        # (alive/1, set_mouse_marker/2, add_item/4, add_items/4, put_line/2,
+        # set_margin_flag/2, and the choice window's activate/2, add_item/3,
+        # add_items/3, clear_items/1, get_position/3, hide/1, show/1,
+        # retrieve_all_items/2); none gone, none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11283, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -435,7 +441,7 @@ class Census(unittest.TestCase):
         # refused +3
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5813, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 4005, 'failure': 1400, 'refused': 5815, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -527,7 +533,8 @@ class Census(unittest.TestCase):
         # live fault (g) (test_totals' 2 new rows): run +2
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
-        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5566, 'standin': 53, 'machine': 8,
+        # examds (test_totals' 58 new rows): run +56, artefact +2
+        self.assertEqual(dict(cats), {'run': 5438, 'artefact': 5568, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

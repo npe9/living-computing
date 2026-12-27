@@ -48,6 +48,7 @@ class NativePim:
             [BINARY, 'run', snap, '--pipe', '--budget', str(budget), '--heap-limit', str(heap_limit)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.done, self.asked, self.first = None, False, None
+        self.seen = self.continued = 0
 
     def say(self, ans):
         self.proc.stdin.write(ans + '\n')
@@ -78,6 +79,21 @@ class NativePim:
                 return box[0]
         return self.step()
 
+    # the listener's `!! Exception (N msec)? ` for a goal the program left
+    # waiting for ever, found by a collection (e-listener.tex "Commands
+    # Available for Input in Reporting Errors", its own example a batch GC's):
+    # `c`, "executes the true goal (the goal to perform nothing) .. and
+    # continues execution".  OURS input, typed for a deadlock only
+    CONTINUED = '*** Deadlock detected during GC.'
+
+    def go_on(self):
+        win = self.window()[self.seen:]
+        if not self.dev.script and win.endswith(' msec)? ') and '!! Exception (' in win[-40:] \
+                and self.CONTINUED in win:
+            self.seen += len(win)
+            self.continued += 1
+            self.dev.script = [('getl', 'c')]
+
     def step(self):
         import fep as fepm
         dev = self.dev
@@ -100,6 +116,7 @@ class NativePim:
                 return []
             f = line.split(' ')
             if f[0] == 'IDLE':
+                self.go_on()
                 if dev.to_psi:
                     self.asked = True
                     out, dev.to_psi = dev.to_psi, []

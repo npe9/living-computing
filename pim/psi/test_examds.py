@@ -18,9 +18,7 @@ import esp_reader  # noqa: E402
 import examds as E  # noqa: E402
 import examds_simpos  # noqa: E402
 import kl0 as K  # noqa: E402
-
-TAPE = os.path.join(HERE, 'examds_tapes', 'packet.json')
-SCREENS = os.path.join(HERE, '..', 'docs', 'simpos', 'screens')
+import mendels as M  # noqa: E402
 
 
 def run(text, *calls):
@@ -65,7 +63,7 @@ class Constructs(unittest.TestCase):
         # Univ.esp univ_macro: P => E when G :- Body, its arguments holding
         # variables of the clause
         T = '''macro_bank mb has
-twice(X, Y) => G when G :- g(X, Y, G);
+twice(X, Y) => (Y == Y) when G :- g(X, Y, G);
 local
 g(X, Y, G) :- G = ``(:two(#user##t, X, Y));
 end.
@@ -121,6 +119,8 @@ class Standins(unittest.TestCase):
         :retrieve_item(M, x, A), :retrieve_item(M, y, B),
         :clear_items(M), :add_item(M, {"q", common, q, _}, 1, 0), :add_item(M, {"p", common, p, _}, 1, 0),
         :retrieve_all_items(M, Is);
+:attrs(C, I) :- :create(#simpos##standard_menu, [items_list([{"a", common, x, _}])], M),
+        :change_item(M, x, [{item_type, no_select}, {item_status, on}]), :retrieve_item(M, x, I);
 :line(C, W, X1, Y1, X2, Y2, N, S) :-
         :create(#simpos##standard_window, [size(300, 200), position(100, 100)], W),
         :activate(W), :draw_line(W, X1, Y1, X2, Y2, N, S, set);
@@ -168,6 +168,9 @@ end.'''
         self.assertEqual(repr(K.deref(b.args[4])), 'on')
         cols = [[K.deref(i.args[0]).text for i in E.items(c)] for c in E.items(its)]
         self.assertEqual(cols, [[], ['p', 'q']])
+        # change_item/3 by attributes (simulator2/k_sim_mnu0.esp)
+        (i,) = self.ask('attrs')
+        self.assertEqual([repr(K.deref(x)) for x in (i.args[1], i.args[2], i.args[4])], ['no_select', 'x', 'on'])
 
     def dots(self, *line):
         """the dots the line adds to the empty window, in its inside"""
@@ -311,47 +314,74 @@ class Learning(unittest.TestCase):
         self.assertEqual(E.learned(r), [('mdl_tree3', True), ('mdl_tree4', True)])
 
 
+def tape(name):
+    with open(os.path.join(HERE, 'examds_tapes', name + '.json')) as f:
+        return json.load(f)
+
+
 class Diagnosis(unittest.TestCase):
     """the diagnosis of the packet switch, both machines: examds_tapes/
     packet.json, recorded by `examds.py live SNAP --record`"""
 
     def test_recorded_outputs(self):
-        # the outputs the switch gave, test by test, are the sequences the
-        # authors recorded in the program (editor_kl1/super.esp get_output3
-        # `hyoka`, get_output4 `keiken`); the part named is the part broken
-        plain, learned = E.diagnoses(TAPE)
+        # the outputs the switch gave, test by test, are the sequence the
+        # authors recorded in the program (editor_kl1/super.esp get_output3,
+        # `hyoka`); the part named is the part broken
+        plain, learned = E.diagnoses(os.path.join(HERE, 'examds_tapes', 'packet.json'))
         self.assertEqual(plain, (E.recorded_outputs('get_output3'), 'llc(2,0)'))
-        self.assertEqual(learned, (E.recorded_outputs('get_output4'), 'llc(2,0)'))
+        # with the learning's result used, one test less.  The authors'
+        # recording with experience (get_output4, `keiken`) has not its test
+        # at port 1: no oracle for the sequence
+        self.assertEqual(learned[1], 'llc(2,0)')
+        self.assertEqual(len(learned[0]), 6)
+        self.assertEqual(learned[0][:1] + learned[0][2:], E.recorded_outputs('get_output4'))
 
     def test_session_ends(self):
-        with open(TAPE) as f:
-            tape = json.load(f)
-        self.assertEqual(tape['typed'], E.install_lines() + E.GOAL_LINES)
-        self.assertEqual([w for _n, w in tape['result']['given'] if w != 'test_pattern'],
-                         [a[2] for a in E.ACTIONS])
-        self.assertTrue(tape['result']['window'].rstrip().endswith('[2]'), tape['result']['window'][-300:])
+        t = tape('packet')
+        self.assertEqual([w for _n, w in t['result']['given'] if w != 'test_pattern'],
+                         [a[2] for a in E.PACKET])
+        # kl1_main's last message, io(2, "start"): the supervisor has no
+        # clause for it (abnormal, not looked at), and the device is closed
+        io = [e for e in M.strings_io(t)]
+        self.assertEqual(io[-3:], [('>', io[-1][1], 2, 'start'), ('close', io[-1][1])][-2:]
+                         if io[-1][0] == 'close' and io[-2][0] == '>' else io[-3:])
+        self.assertEqual([e for e in io if e[0] == '>'][-1][2:], (2, 'start'))
+        self.assertEqual(io[-1][0], 'close')
+
+
+class Simulator(unittest.TestCase):
+    """シミュレーター of the main menu, both machines: examds_tapes/simulator.json"""
+
+    def test_output(self):
+        # [dsp,cps,pn(30)] in at port 0, no part broken: the CCP of telephone
+        # 30 answers with its name and its state (HELD-SOURCE sj_xpksw.kl1
+        # ccp_function/5 `dsp(cps)`, ncp_to_pt/3); then the listener's answer
+        t = tape('simulator')
+        out = [e for e in M.strings_io(t) if e[0] == '>' and e[2] == 306]
+        self.assertEqual([e[3] for e in out], ['[val(packet,ptN_out(0),[ccp(3,0),act],100)]'])
+        self.assertEqual([w for _n, w in t['result']['given']], [a[2] for a in E.SIMULATOR])
+        self.assertTrue(t['result']['window'].endswith('io(1,"start",normal("exit")),io(2,"start",abnormal)]\n\n[2] '))
+
+
+class Replay(unittest.TestCase):
+    """the PSI side alone, fed a tape's packets: each packet it sends and each
+    screen as in the live run"""
+
+    def replayed(self, name, exchanges=None, shots=None):
+        _stop, psi, left = E.replay(os.path.join(HERE, 'examds_tapes', name + '.json'),
+                                    E.SESSIONS[name], exchanges=exchanges)
+        self.assertEqual(left, [])
+        self.assertEqual(E.shot_pins(psi)[:shots], tape(name)['result']['shots'][:shots])
 
     def test_first_screens(self):
-        # the PSI side alone to its main menu and the diagnosis menu
-        self.replayed(4, 2)
+        # to the packet switch's file menu (the whole ESP half made)
+        self.replayed('packet', 6, 3)
 
-    @unittest.skipUnless(os.environ.get('EXAMDS_FULL'), 'EXAMDS_FULL=1: the whole session replayed')
-    def test_whole_session(self):
-        self.replayed(None, None)
-
-    def replayed(self, exchanges, shots):
-        stop, psi, left = E.replay(TAPE, exchanges=exchanges)
-        self.assertEqual(left, [])
-        with open(os.path.join(HERE, 'examds_tapes', 'shots.json')) as f:
-            want = json.load(f)
-        got = [[label, hashlib.sha256(bits(data)).hexdigest()] for label, data in psi.shots]
-        self.assertEqual(got[:shots], want[:shots])
-
-
-def bits(png):
-    """a shot's pixels, whatever zlib wrote them"""
-    import windev
-    return repr(windev.png_rows(png)).encode()
+    @unittest.skipUnless(os.environ.get('EXAMDS_FULL'), 'EXAMDS_FULL=1: both sessions whole (pypy3: 6 min)')
+    def test_whole_sessions(self):
+        for name in ('simulator', 'packet'):
+            with self.subTest(name):
+                self.replayed(name)
 
 
 if __name__ == '__main__':

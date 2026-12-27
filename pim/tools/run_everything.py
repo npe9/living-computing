@@ -311,6 +311,13 @@ def build():
             nxt = ('MENDELS agent in flight: `psi/MENDELS_STATE.md`' if name == 'mendels' else
                    'kl1graph agent in flight (bring-up from its compiled checkpoint)')
         bar = 'RUNS-MATCHES' if printed else 'RUNS-NO-ORACLE'
+        if name == 'examds':
+            # 2026-12-27 (psi/readme/examds.md, psi/test_examds.py)
+            cls, bar = 'DONE', 'RUNS-MATCHES'
+            st = ('both halves linked, to the main menu\'s exit: the packet switch\'s broken part named, its '
+                  'seven outputs the authors\' recorded sequence; the learning writes the archive\'s '
+                  'mdl_tree3 and mdl_tree4 (RUNS-MATCHES); the simulator RUNS-NO-ORACLE')
+            nxt = 'full_adder.mdl not held; the editor and the learning\'s windows not driven: psi/readme/examds.md'
         if name == 'objects':
             bar = 'RUNS-NO-ORACLE'
         e1 = bool(at_budget) and name not in ('mendels',)

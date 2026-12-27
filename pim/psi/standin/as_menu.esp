@@ -249,7 +249,7 @@ attribute menu_background := white, help_click := off;
 % gives an item's fields (item_string, item_type, item_id, documentation,
 % item_status); the others are kept.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15's names; USAGE; body OURS)
-:change_item(W, Id, Attributes) :- list(Attributes), !,
+:change_item(W, Id, Attributes) :- bound(Attributes), list(Attributes), !,
         :retrieve_item(W, Id, Item), attributed(Attributes, Item, New),
         :change_item(W, Id, New),
         vector_element(New, 2, Id1), vector_element(New, 4, Status),

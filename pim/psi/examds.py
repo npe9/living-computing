@@ -273,6 +273,50 @@ def learn(snap, goals, budget=20_000_000_000):
                 written={n: N.text(raw) for n, raw in pim.dev.written.items()})
 
 
+# mdl_demo/ReadMe.doc 2 (1)'s command, verbatim: it gives its work to PEs 1..9
+# (those the machine has: m_dmain5_g.kl1 check_pe_list/3), none on one PE
+README_GOAL = ('model_main:run([[2,2.0,5],[1,2,3,4,5,6,7,8,9]],'
+               '{{set,set,set,set,set,"me:mdl_DB>obs_DB.dat"},Trace}).')
+
+
+def learn_pes(link, goals, n=4, timeout=600, heap=24 * 2 ** 20):
+    """learn() on N PE threads (ref/native/demo.py's machine, PIMOS booted on
+    them from LINK.pkl, or the slim one M5_CACHE names).  -> the result"""
+    import gc
+    import threading
+    sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'native'))
+    os.environ['PE_NATIVE_THREADS'] = '1'
+    import demo
+    import ifs_sweep as X
+    import longrun_ipl as L
+    import m5_boot as m5
+    import pe_native
+    pe_native.install()
+    blob, loaded, _info = m5.slim(link)
+    d = demo.Demo(blob, loaded, n, 1000000, heap)
+    for pe in d.s.pes:          # the machines are the server's now
+        pe.mem.clear()
+    gc.collect()
+    d.go([])
+    cmd = serve_learning()
+    X.install_listing()
+    d.dev.open_file, d.dev.list_dir = L.kernel_file, L.home_listing
+    log0 = len(d.dev.log)
+    timer = threading.Timer(timeout, d.srv.proc.kill)
+    timer.daemon = True
+    timer.start()
+    r = None
+    try:
+        _text, r = d.go([PACKAGE_LINE, cmd, 'listener'] + goals)
+        stop = r['stop'] if r['exc'] is None else repr(r['exc'])
+    except (RuntimeError, BrokenPipeError) as e:
+        stop = '%s: %s' % (type(e).__name__, e)
+    timer.cancel()
+    win = ''.join(t for _d, t in d.dev.log[log0:])
+    return dict(stop=stop, pes=n, instructions=r and sum(r['d_instructions']), reductions=r and r['d_reductions'],
+                succeeded=win.count('Compile Succeeded'), errors=win.count('!ERROR!'), window=win)
+
+
 # -- the run -------------------------------------------------------------------
 
 # INSTALL, the diagnosis module: "listener 上で kl1_main:start(S)." (the shell
@@ -741,6 +785,7 @@ SIMULATOR = [
     (pick('k_sim_ctrl_menu', 'end'), at_menu('k_sim_ctrl_menu'), 'sim_done'),
     (pick('k_sim_menu1', 'yes'), at_menu('k_sim_subctrl_window'), 'sim_end'),
 ] + ENDING[2:]
+SESSIONS = dict(packet=PACKET, simulator=SIMULATOR)
 ACTIONS = PACKET
 # what the diagnosis asks of its operator, as often as it asks: is this test
 # pattern the one to run (diag_kl1/diag_demo.esp tp_user_check/3)?  `do_it`
@@ -772,10 +817,11 @@ def live(snap, actions=ACTIONS, record=None, budget=20_000_000_000):
     finally:
         pim.close()
     result = dict(stop=stop, where=psi.where(), window=pim.window()[-3000:], pimos=pim.stop(),
-                  exchanges=len(tape), given=psi.given, screen=FB.screen(psi.inner))
+                  exchanges=len(tape), continued=pim.continued, given=psi.given, shots=shot_pins(psi))
     if record:
         with open(record, 'w') as f:
-            json.dump(dict(typed=typed, exchanges=tape, result=result), f, indent=1)
+            # INSTALL's commands are the archive's own files: only the goal kept
+            json.dump(dict(typed=GOAL_LINES, exchanges=tape, result=result), f, indent=1)
     return result, psi, pim
 
 
@@ -821,6 +867,14 @@ def recorded_outputs(name):
     return [t for _n, t in got]
 
 
+def shot_pins(psi):
+    """[[label, sha256 of the screen's dots], ...]"""
+    import hashlib
+    import windev
+    return [[label, hashlib.sha256(repr(windev.png_rows(png)).encode()).hexdigest()]
+            for label, png in psi.shots]
+
+
 def write_shots(psi, prefix):
     out = []
     for i, (label, data) in enumerate(psi.shots):
@@ -838,14 +892,16 @@ def main(argv):
         print(w[-1500:] if r['errors'] else '')
         return 0
     if argv[1:2] == ['live']:
-        r, psi, _pim = live(argv[2], record=argv[argv.index('--record') + 1] if '--record' in argv else None)
+        r, psi, _pim = live(argv[2], SESSIONS[argv[argv.index('--session') + 1] if '--session' in argv else 'packet'],
+                            record=argv[argv.index('--record') + 1] if '--record' in argv else None)
         for k, v in r.items():
             print('%s: %s' % (k, v if isinstance(v, str) else repr(v)))
         if '--shots' in argv:
             print(write_shots(psi, argv[argv.index('--shots') + 1]))
         return 0
     if argv[1:2] == ['replay']:
-        stop, psi, left = replay(argv[2])
+        stop, psi, left = replay(argv[2], SESSIONS[argv[argv.index('--session') + 1]
+                                                  if '--session' in argv else 'packet'])
         print('%s; %d exchanges left' % (stop, len(left)))
         for w in psi.where():
             print('  ' + w)
@@ -854,6 +910,15 @@ def main(argv):
         return 1 if left else 0
     if argv[1:2] == ['learn']:
         r = learn(argv[2], LEARN_GOALS)
+        if '--record' in argv:
+            import hashlib
+            win = r['window']
+            pin = dict(succeeded=r['succeeded'], errors=r['errors'], instructions=r['instructions'],
+                       answer=win[win.index('\n[1] ') + 1:win.index('\n[2] ')],
+                       written={n.split('>')[-1]: hashlib.sha256(t.rstrip('\n').encode()).hexdigest()
+                                for n, t in r['written'].items()})
+            with open(argv[argv.index('--record') + 1], 'w') as f:
+                json.dump(pin, f, indent=1)
         print(r['window'][r['window'].rfind('KL1 LISTENER'):])
         for n, ok in learned(r):
             print('%s: %s' % (n, 'as the archive\'s file' if ok else 'DIFFERS'))

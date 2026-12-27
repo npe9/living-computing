@@ -191,8 +191,8 @@ attribute execute := yes, killed := 0;
 :get_item_value(W, K, V) :- melt(W!values, Vs), keyed(Vs, K), melt(W!values, Vs1), current(Vs1, K, V);
 
 % :activate(W, mouse) -- examds k_sim_mnu1.esp activate/5: at the mouse, as
-% basic_window.esp's activate/2.
-% LABEL: INFERENCE (USAGE; body OURS)
+% basic_window.esp's activate/2.  INTERPOLATED (selector USAGE; body OURS)
+% LABEL: INFERENCE (USAGE examds)
 :activate(W, mouse) :- W!pane \== 0, !;
 :activate(W, mouse) :- !, :set_position(W, manipulator, manipulator), :activate(W);
 :activate(W, _) :- :activate(W);

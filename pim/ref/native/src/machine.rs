@@ -1113,13 +1113,10 @@ impl Machine {
         for (k, x) in first.iter().enumerate() {
             self.put(f + k as u32, *x)?;
         }
-        let a = self.alloc(av.len().max(1) as u32)?;
-        for (k, x) in av.iter().enumerate() {
-            self.put(a + k as u32, *x)?;
-        }
+        let argv = if av.is_empty() { w(VECT0, self.alloc(1)?) } else { self.dl_vector(&av)? };
         let pair = self.alloc(2)?;
         self.put(pair, w(VECT0 + 2 * first.len() as u32, f))?;
-        self.put(pair + 1, w(VECT0 + 2 * av.len() as u32, a))?;
+        self.put(pair + 1, argv)?;
         self.exception(EXC_UNDEFINED, 1u64 << (16 + EXC_UNDEFINED),
                        vec![Slot::W(w(MOD, md)), Slot::W(w(INT, offs)), Slot::W(w(VECT0 + 4, pair))])
     }
@@ -1651,15 +1648,17 @@ impl Machine {
         self.chain_of(sh).iter().any(|s| self.get(s + SH_MASK).v as u64 & tag != 0)
     }
 
-    fn dl_vector(&mut self, words: &[W]) -> R<W> {
+    pub fn dl_vector(&mut self, words: &[W]) -> R<W> {
         if words.is_empty() {
             return Ok(w(VECT0, 0));
         }
-        let v = self.alloc(words.len() as u32)?;
+        // more than six: a long vector (vnew; examds's check_uni2/8, whose
+        // report had the tag 0x20, 2026-12-27)
+        let (v, a) = self.vnew(words.len() as u32)?;
         for (k, x) in words.iter().enumerate() {
-            self.put(v + k as u32, *x)?;
+            self.put(a + k as u32, *x)?;
         }
-        Ok(w(VECT0 + 2 * words.len() as u32, v))
+        Ok(w(v.k(), v.v))
     }
 
     fn dl_held_once(&self, args: &[W], var: u32) -> bool {
