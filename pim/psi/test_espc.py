@@ -2638,6 +2638,12 @@ class Standins(unittest.TestCase):
         'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',
         'simpos##as_debugger_goal_input', 'simpos##as_debugger_input_buffer_processing',
         'simpos##whiteboard',                                               # the whiteboard (2026-12-14)
+        # cbcdss (IFS No.69, 2026-12-27)
+        'simpos##as_scroll', 'simpos##double_key_index', 'simpos##font_13',
+        'simpos##standard_multi_select_scrolling_menu', 'simpos##standard_popup_multi_column_menu',
+        'simpos##standard_popup_multi_select_scrolling_menu', 'simpos##standard_popup_scrolling_menu',
+        'simpos##standard_temporary_multi_select_menu',
+        'simpos##standard_temporary_multi_select_scrolling_menu', 'simpos##temporary_scrolling_menu',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -8074,7 +8080,8 @@ end."""
                      ('draw_circle', 100, 100, 10, 1, S, 1),
                      ('draw_arc', 100, 100, 10, 0, -1, 1, S, SET),
                      ('draw_ellipse', 100, 100, 10, 5, 0, S, SET),
-                     ('draw_polygon', plist([(10, 10), (450, 20), (10, 30)]), 0, 0, 0, 0, 1, S, SET),
+                     # a polygon that leaves the inside is cut at it since
+                     # cbcdss (2026-12-27, window_pane.esp lines_in/5)
                      ('draw_fan', 100, 20, 40, 60, 120, 1, S, SET),
                      ('draw_filled_circle', 100, 100, 10, 1, A('zigzag'), SET),
                      # TM-785 p40's six-element draw_filled_ellipse vector,

@@ -351,14 +351,13 @@ attribute underlines := [], udrawn := [];
         :copy(#bitmap_display, SX, SY, W, H, DX, DY, copy),
         :surface(#bitmap_display, frame);
 :surface_in(Pane, _, _, _, _, _, _, _) :- :graphics_refused(Pane, surface_copy);
+% INTERPOLATED (selector and body OURS): shrink_in; basis above.
 :shrink_in(Pane, W, H, RX, RY) :- Pane!surface \== 0, inside(Pane, 0, 0, W, H),
         ratio(RX), ratio(RY), !,
         :aim(Pane),
-        shrunk_rows(0, H, W, RY, -1), value(H, H1), integer_to_floating_point(H1, Fh),
-        Fh1 is Fh * RY, floating_point_to_integer(Fh1, Nh),
-        shrunk_columns(0, W, Nh + 1, RX, -1),
-        integer_to_floating_point(W, Fw), Fw1 is Fw * RX, floating_point_to_integer(Fw1, Nw),
-        cleared(Nw + 1, 0, W - Nw - 1, H), cleared(0, Nh + 1, W, H - Nh - 1),
+        shrunk_rows(0, H, W, RY, -1), value(H - 1, Hl), falls_on(Hl, RY, Yl),
+        shrunk_columns(0, W, Yl + 1, RX, -1), value(W - 1, Wl), falls_on(Wl, RX, Xl),
+        cleared(Xl + 1, 0, W - Xl - 1, H), cleared(0, Yl + 1, W, H - Yl - 1),
         :surface(#bitmap_display, frame);
 :shrink_in(Pane, _, _, _, _) :- :graphics_refused(Pane, expand);
 

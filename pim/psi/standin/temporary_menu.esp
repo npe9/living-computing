@@ -176,6 +176,8 @@ attribute size := 0;
 :get_size(M, W, H) :- title(M!title, T), string(T, N0, _), melt(M!items, Items),
         size_of(Items, N0, N, 0, Rows), cell(M!font, Cw, Ch),
         dots(ch(N + 2), Cw, W), dots(ch(Rows + 1), Ch + 2, H);
+% INTERPOLATED (body OURS): set_size; basis above.
+% LABEL: INFERENCE (USAGE; the body OURS)
 :set_size(M, W, H) :- freeze([W, H], SizeF), M!size := SizeF;
 
 % INTERPOLATED (selector USAGE, window.md §2.14; body OURS): set_label_font.

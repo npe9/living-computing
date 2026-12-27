@@ -34,9 +34,11 @@ instance
 % the slot OURS)
 attribute at_mouse := yes;
 
+% INTERPOLATED (body OURS).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p6-7: the window disappears when
 % the cursor goes out of it; the watching OURS)
 after:show(W) :- :watch_mouse(#coordinator, W);
+% INTERPOLATED (body OURS).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (as after:show/1)
 after:activate(W) :- :watch_mouse(#coordinator, W);
 

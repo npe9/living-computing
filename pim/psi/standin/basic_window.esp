@@ -388,8 +388,8 @@ attribute was_up := no;
 % INFERENCE from the CESP substitute)
 :get_margins(W, M, M, M, M) :- flag(W!margin_flag, 1, M);
 
-% :set_margins(W, Left, Right, Upper, Lower) -- cbcdss.  RECONSTRUCTED-FROM-
-% MANUAL (selector and arguments TM-125 p16 set_margins/5; USAGE cbcdss
+% :set_margins(W, Left, Right, Upper, Lower) -- cbcdss.  INTERPOLATED,
+% RECONSTRUCTED-FROM-MANUAL (selector and arguments TM-125 p16 set_margins/5; USAGE cbcdss
 % util_scr.esp gakubuchi/3 `:set_margins(Win,0,0,0,0)`; body OURS): no
 % margin on any side is the margins off, one dot on every side the
 % margins on (TM-125 p14 Table 1's one); other widths are not drawn here

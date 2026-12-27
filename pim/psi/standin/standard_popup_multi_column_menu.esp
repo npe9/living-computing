@@ -20,6 +20,7 @@ nature
 
 instance
 
+% INTERPOLATED (body OURS).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18: the item_id; as
 % essential_scrolling_menu.esp read/2; the body OURS)
 :read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});

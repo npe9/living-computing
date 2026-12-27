@@ -214,7 +214,7 @@ attribute name := 0;
 :set_title(W, T) :- inner(W, I), !, W!title := T, :set_title(I, T);
 :set_title(W, T) :- W!title := T, drawn_title(W), :retitled(#coordinator, W);
 
-% cbcdss, OURS (selector and arguments USAGE cir_w_man.esp `:set_margin_flag(
+% cbcdss, INTERPOLATED (selector and arguments USAGE cir_w_man.esp `:set_margin_flag(
 % ViewW,off)`; the body labeled_sash.esp's flag): the inferior form draws
 % itself again without the margins.  A top window's pane has no margins
 % drawn (basic_window.esp's are the form's), so its flag is only kept.
