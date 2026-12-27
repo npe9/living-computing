@@ -24,11 +24,13 @@ import os
 import sys
 import tempfile
 import threading
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 for _d in ('ref/pimm', 'asm', 'tools'):
     sys.path.append(os.path.join(HERE, '..', _d))
+import fep  # noqa: E402
 import fep_bridge as FB  # noqa: E402
 import kl0 as K  # noqa: E402
 import lianet  # noqa: E402
@@ -38,6 +40,7 @@ FEP, USER = 'icpsi108', 'icpsi123'              # HELD names (e-network.tex, net
 # HELD: the line e-network.tex has the user add to net_config.dat
 LINE = '2010,pimos_remote_login_server;'
 STEPS = 8000000                 # a login takes under 400,000 (MEASURED)
+PROMPT = fep.jis('Shell>> ')
 TAPE = os.path.join(HERE, 'tcplogin_tapes', 'login.json')
 # OURS: starts the front end (as fep_bridge.BOOT and lianet.FRONT_END do)
 FRONT = '''class login_front has nature as_program;
@@ -62,6 +65,9 @@ class Front(T.Psi):
         self.up = threading.Event()
 
     def idle(self, m):
+        if self.until(self):
+            self.ended = True
+            return None
         got = self.answer(FB.PsiSide.take_output(self))
         if got:
             return [(self.streams[0], FB.to_str32(raw)) for raw in got]
@@ -72,41 +78,66 @@ class Front(T.Psi):
 
 def from_tape(exchanges):
     """PIMOS's side from a tape.  What the front end sends comes as the
-    sockets have it, so it is held to be the recorded packets, each device's
-    in the recorded order, and an exchange's answer is given when all that
-    PIMOS had been sent by then has come (OURS; lianet.from_tape, on a net
+    sockets have it, so an exchange's answer is given when all that PIMOS
+    had been sent by then has come, in whatever order; a packet the recorded
+    run does not have is an error (OURS; lianet.from_tape, on a net
     with turns, asks for the same exchanges)"""
     left, come = [e for e in exchanges if e['from_psi'] or e['to_psi']], []
 
     def answer(out):
         come.extend(r.hex() for r in out)
         got = []
-        while left and not set(left[0]['from_psi']) - set(come):
+        while left and not Counter(left[0]['from_psi']) - Counter(come):
             for raw in left[0]['from_psi']:
                 come.remove(raw)
             got += [bytes.fromhex(r) for r in left.pop(0)['to_psi']]
-        later = [raw for e in left for raw in e['from_psi']]
-        for raw in come:
-            if raw not in later:
-                raise AssertionError('the front end sent %r, not in the recorded run' % (FB.show(bytes.fromhex(raw)),))
+        # past the tape's end: the acknowledgements the recorded run's stop
+        # cut off
+        for raw in Counter(come) - Counter(raw for e in left for raw in e['from_psi']) if left else ():
+            raise AssertionError('the front end sent %r, not in the recorded run' % (FB.show(bytes.fromhex(raw)),))
         return got
-    answer.left, answer.come = left, come
+    answer.left = left
     return answer
 
 
 def login(answer, net=None, lines=('cn',)):
     """the two PSIs: the user logs in as pimos and types LINES"""
     net = net or tempfile.mkdtemp()
-    fep = Front(net, answer)
-    user = user_psi(net, lines, lambda p: fep.up.is_set())
-    fep.until = lambda p: user.over
-    return fep, user
+    front = Front(net, answer)
+    user = user_psi(net, lines, lambda p: front.up.is_set())
+    # the front end stops first, when the user is done: a user who goes first
+    # is reported to PIMOS, device by device, and the tape would end anyhow
+    front.until = lambda p: user.done
+    user.until = lambda p: front.over
+    return front, user
 
 
 def user_psi(net, lines=('cn',), ready=0.5):
-    batches = [(ready, FB.login_script((FEP, 'pimos', ''))), (1.5, T.shot('login_1_shell'))]
-    batches += [(0, FB.shell_script(lines)), (1.5, T.shot('login_2_cn'))]
-    return T.Psi(USER, net, conf=T.config(LINE), batches=batches, limit=60, max_steps=STEPS)
+    """the user's PSI: logs in as pimos, types LINES at the shell, one after
+    the other's answer; its screen kept at the first prompt and at the last"""
+    came = bytearray()
+
+    def prompted(n):
+        """PIMOS's Nth prompt has come (and, asked when every process waits,
+        is drawn)"""
+        return lambda p: came.count(PROMPT) >= n
+    batches = [(ready, FB.login_script((FEP, 'pimos', ''))), (prompted(1), T.shot('login_1_shell'))]
+    for k, x in enumerate(lines):
+        batches.append((prompted(k + 1), FB.shell_script((x,))))
+
+    def last(p):
+        T.shot('login_2_cn')(p)
+        p.done = True
+    batches.append((prompted(len(lines) + 1), last))
+    psi = T.Psi(USER, net, conf=T.config(LINE), batches=batches, limit=60, max_steps=STEPS)
+    psi.done, old = False, psi.net.op_receive
+
+    def op_receive(n, size):
+        got = old(n, size)
+        came.extend(got[1] or b'')
+        return got
+    psi.net.op_receive = op_receive
+    return psi
 
 
 def main(argv):

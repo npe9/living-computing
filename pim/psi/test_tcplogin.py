@@ -85,7 +85,10 @@ class Pimos(threading.Thread):
         ask(23, 620, 2, ident)
         while True:
             ask(32, 111, jis('Shell>> '))
-            self.typed = fep.unjis(ask(32, 110)[1])
+            got = ask(32, 110)
+            if got == [R.DISCONNECTED]:
+                return                  # the user's PSI has ended
+            self.typed = fep.unjis(got[1])
             ask(32, 111, jis('Number of node = 1\n'))
 
 
@@ -94,7 +97,7 @@ class Login(unittest.TestCase):
         with open(L.TAPE) as f:
             answer = L.from_tape(json.load(f)['exchanges'])
         fe, user = T.run(*L.login(answer))
-        self.assertEqual((answer.left, answer.come), ([], []))
+        self.assertEqual(answer.left, [])
         self.assertIn('Your request is accepted.', user.wrote)
         self.assertIn('OK. Your initial program starts.', user.wrote)
         self.assertEqual(user.shots['login_2_cn'][:4], b'\x89PNG')
@@ -103,9 +106,11 @@ class Login(unittest.TestCase):
         net = tempfile.mkdtemp()
         pimos = Pimos(net)
         pimos.start()
-        while pimos.f.logins.n is None:
+        end = time.monotonic() + 5
+        while pimos.f.logins.n is None and time.monotonic() < end:
             time.sleep(0.01)
         try:
+            self.assertIsNotNone(pimos.f.logins.n, 'no login service')
             user, = T.run(L.user_psi(net))
             end = time.monotonic() + 5
             while pimos.typed is None and time.monotonic() < end:

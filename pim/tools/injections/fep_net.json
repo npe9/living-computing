@@ -10,6 +10,9 @@
    "new": "        at =",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_connect"
    ]
   },
   {
@@ -19,6 +22,9 @@
    "new": "if False:",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_time_out"
    ]
   },
   {
@@ -28,6 +34,9 @@
    "new": "        return self.broken or self.hung_up\n",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_closed_by_caller"
    ]
   },
   {
@@ -37,6 +46,9 @@
    "new": "            except (BlockingIOError, InterruptedError):\n                self.out = b''\n                return\n            except OSError:\n                self.broken, self.out = True, b''",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_slow_caller"
    ]
   },
   {
@@ -46,6 +58,9 @@
    "new": "got, len(got)]",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_bytes"
    ]
   },
   {
@@ -55,6 +70,9 @@
    "new": "and not self.replies:\n            pass",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_receive_while_busy"
    ]
   },
   {
@@ -64,6 +82,9 @@
    "new": "        return raw\n",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_files"
    ]
   },
   {
@@ -74,6 +95,18 @@
    "tests": [
     "ref/pimm/test_fep_net.py",
     "psi/test_tcplogin.py"
+   ],
+   "expect": [
+    "test_devices",
+    "test_first_packet",
+    "test_node_lost",
+    "test_node_off",
+    "test_not_a_login",
+    "test_port_taken",
+    "test_record",
+    "test_refused_creation",
+    "test_replier",
+    "test_user"
    ]
   },
   {
@@ -83,6 +116,9 @@
    "new": "        line = next(iter(self.users.values()), None)\n        if line is None or not ident:",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_replier"
    ]
   },
   {
@@ -92,6 +128,9 @@
    "new": "",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_not_a_login"
    ]
   },
   {
@@ -102,16 +141,23 @@
    "tests": [
     "ref/pimm/test_fep_net.py",
     "psi/test_tcplogin.py"
+   ],
+   "expect": [
+    "test_record",
+    "test_replier",
+    "test_user"
    ]
   },
   {
-   "name": "remote_903_passed",
+   "name": "remote_900_passed",
    "file": "ref/pimm/fep_remote.py",
-   "old": "(CREATION_FAIL, ALL_DEVICE_END, ECHO_CHECK, DEVICE_END)",
-   "new": "(CREATION_FAIL, ALL_DEVICE_END, ECHO_CHECK)",
+   "old": "(CREATION_FAIL, ALL_DEVICE_END,",
+   "new": "(ALL_DEVICE_END,",
    "tests": [
-    "ref/pimm/test_fep_net.py",
     "psi/test_tcplogin.py"
+   ],
+   "expect": [
+    "test_user"
    ]
   },
   {
@@ -121,6 +167,9 @@
    "new": "            for _ in range(0):",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_node_lost"
    ]
   },
   {
@@ -130,6 +179,9 @@
    "new": "                pass",
    "tests": [
     "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_devices"
    ]
   },
   {
@@ -138,7 +190,10 @@
    "old": "[packet(0, ECHO_CHECK)] + self.queue",
    "new": "self.queue",
    "tests": [
-    "psi/test_tcplogin.py"
+    "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_first_packet"
    ]
   },
   {
@@ -148,6 +203,10 @@
    "new": "Size, Status)",
    "tests": [
     "psi/test_tcplogin.py"
+   ],
+   "expect": [
+    "test_replay",
+    "test_user"
    ]
   },
   {
@@ -157,7 +216,8 @@
    "new": "    return b''.join((c & 0xffff).to_bytes(2, 'big') for c in codes)",
    "tests": [
     "psi/test_tcplogin.py"
-   ]
+   ],
+   "note": "OBSERVED: TIMEOUT test_tcplogin.py"
   },
   {
    "name": "simpos_psi_ux",
@@ -166,6 +226,9 @@
    "new": ":me_psi(_);",
    "tests": [
     "psi/test_tcplogin.py"
+   ],
+   "expect": [
+    "test_replay"
    ]
   },
   {
@@ -175,6 +238,9 @@
    "new": "!;",
    "tests": [
     "psi/test_tcplogin.py"
+   ],
+   "expect": [
+    "test_replay"
    ]
   },
   {
@@ -184,6 +250,9 @@
    "new": "nil) :- Name = \"nobody\";",
    "tests": [
     "psi/test_tcplogin.py"
+   ],
+   "expect": [
+    "test_replay"
    ]
   }
  ]

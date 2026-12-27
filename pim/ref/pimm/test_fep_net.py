@@ -347,6 +347,15 @@ class Logins(Base):
         self.assertEqual((f.replies, f.logins.owner), ([], {}))
         self.window(f, t)                       # and the node is called anew
 
+    def test_first_packet(self):
+        """{0,902} goes to a node before the first request (HELD-CAPTURED)"""
+        f = self.service()
+        t, _ = self.terminal()
+        seen, front = [], t.front
+        t.front = lambda x: (x[0].read(), seen.append(x[0].got[:20]), front(x))
+        self.window(f, t)
+        self.assertEqual(next(b for b in seen if b).hex(), '00000010' '00000000' '00000000' '00000386' '00000000')
+
     def test_refused_creation(self):
         f = self.service()
         t, _ = self.terminal()

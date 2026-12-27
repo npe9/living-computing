@@ -462,6 +462,25 @@ Row 27 (2026-12-26; docs/shell_probe_2026-12-26_row27/, strio.kl1):
 syntax, no checks), writing out_NAME.txt and err_NAME.txt in --out:
 docs/shell_probe_2026-12-23_rows3-4/run.sh and
 docs/shell_probe_2026-12-23_rows2-7/run.sh use it.
+
+  The network (2026-12-27, docs/network.md; N = 2, private copies of
+  ref/native and ref/pimm).  Cases: sockets (soct.kl1: PIMOS listens and
+  calls out on the host's sockets), telnet (PIMOS's TELNET: two users at
+  once, one compiles and runs nq13; a wrong name), telnetint (Control-C and
+  IAC IP, rubout, IAC AYT, the Listener), rlogin (the tcpip login service,
+  two terminals on two nodes).  OBSERVED:
+  no_poke        demo.py NetLines.poke never makes the attention file:
+                 telnetint FAIL (the prompt never comes back from lp);
+                 telnet PASS.
+  conf_as_held   fep_net.conf_line leaves ICOT's telnet line a comment:
+                 telnet, rlogin FAIL (no login service line on the console).
+  login_refused  fep_net's io(0,"tcpip") always [5]: rlogin, telnet FAIL
+                 (the same line; CANNOT MAKE is back).
+  no_users_file  pimos.telnet not served: telnet FAIL (PIMOS: "Sorry! Please
+                 make a TELNET USER FILE.").
+  no_time_out    a receive_timeout has no effect: sockets FAIL at late/1.
+  option_refused fep_socket.OPTIONS so_debug alone: telnet FAIL (no
+                 greeting), sockets FAIL at serve/2.
 """
 import os
 import re
