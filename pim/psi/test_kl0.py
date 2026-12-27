@@ -1911,7 +1911,10 @@ class Census(unittest.TestCase):
         # not_less_than row paragraph##scroll_bar_icon code/4 (f5 on an
         # integer and an unbound variable, the less) succeeds: refused 165
         # -> 164, success 332 -> 333
-        self.assertEqual(out, {'refused': 164, 'success': 333, 'failure': 14, 'step limit': 1,
+        # gap G1 (2026-12-27, METHOD_CUT; row by row): pseudo_csp_address_table
+        # csp_mm_reg/3 success -> failure (avoid_reg/1's cut and fail met by
+        # the census's unbound name, test_held_avoid_reg)
+        self.assertEqual(out, {'refused': 164, 'success': 332, 'failure': 15, 'step limit': 1,
                                'exception': 18})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)

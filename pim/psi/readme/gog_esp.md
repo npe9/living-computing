@@ -135,7 +135,13 @@ program's two session-only models of `resign/1` and `kill/2`: the
 editor_text_buffer stand-in has both since the parallel GOG. A cut in a
 before-demon stays its own (HELD, as above).
 
-@REST@
+**What else moved** (every `psi/test_*.py` run, each change traced): the
+CSP's `start(0)` lines gone; CAL's reloaded tree has the 11 drawings it was
+saved with, not 12; paragraph's scroll_bottom_icon has one code, its own;
+17 census rows, 15 through csp_mm_reg/3 and 2 through the pimfep file and
+directory devices' initiate/1. For those two a failed open still reports
+`error`, since the held goal/1 of as_pimos_device puts it when initiate/1
+fails; before, it was put twice.
 
 ## What runs
 
