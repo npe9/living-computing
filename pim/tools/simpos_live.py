@@ -986,6 +986,14 @@ def live_run(v, taken, programs, pimos=None):
     if isinstance(sess, Session) and '--no-font-editor' not in sys.argv:
         import font_editor
         font_editor.install(sess.m)
+    # the PSI graphics tool, the formula editor and Edips (2026-12-27,
+    # psi/readme/drawing.md, formula.md, edips.md), after it
+    if isinstance(sess, Session) and '--no-rcn-tools' not in sys.argv:
+        import drawing
+        import edips
+        import formula
+        for tool in (drawing, formula, edips):
+            tool.install(sess.m)
     replayed = file_source(list(taken), inp)
     st = dict(replay=True, start=len(taken), last=None)
 

@@ -821,7 +821,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   format family f822 is decoded; the held `psdpim/FONT.DIR` holds 6
   fonts and an icon.
 - Completeness: behaviour and screens.
-- Today: built 2026-12-14 (psi/readme/font_editor.md): system-menu item, char and pattern modes, TM-112's first trip, an edit saved and read back equal; ROTATE, REFLECT, DRAW LINE, FLOPPY not implemented, as in TM-112.
+- Today: built 2026-12-14 (psi/readme/font_editor.md): system-menu item, char and pattern modes, TM-112's first trip, an edit saved and read back equal; ROTATE, REFLECT, DRAW LINE, FLOPPY not implemented, as in TM-112. Since 2026-12-27 DRAW follows the mouse and the middle button moves the box.
 - Route / oracle: from TM-115's screens and dialogues. The oracle is
   TM-115 plus the held fonts read back.
 - Size: L. Unblocks: no held program.
@@ -836,7 +836,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
     4), not held;
   - pattern and graphics editors: names only.
 - Completeness: name to prose.
-- Today: nothing.
+- Today: Edips built in part 2026-12-27 (psi/readme/edips.md): the screens' window, menu and messages, both modes, the transducer; the graphics editor taken to be the PSI graphics tool (psi/readme/drawing.md). The pattern editor and document processing: nothing.
 - Route / oracle: none faithful except Edips' menu.
 - Survey grade B (`reconstruction_survey.md`, 2026-12-12): Edips (TR-087 p. 8, TM-126 p. 6, the video's `edips` window); the graphics editor (`overview-e.tex` 1467-1469) is probably the PSI graphics tool of TM-785, a full manual (INFERENCE; register row RCN-graphics_tool).
 - Verdict: **partial** (Edips and the graphics editor; the pattern editor and document processing stay names). U1 D2.

@@ -288,7 +288,8 @@ environment, and shared dependencies:
    format back. The test: load each held font, save it unchanged and
    compare bytes; replay the first trip as a script; render the screens
    against TM-112's figures. RECONSTRUCTED-FROM-MANUAL.
-2. **PSI graphics tool** (`RCN-graphics_tool`; TM-785). It shares the
+2. **PSI graphics tool** (`RCN-graphics_tool`; TM-785). **Built
+   2026-12-27** (`psi/readme/drawing.md`). It shares the
    window drawing primitives with the font editor (and `as_graphics`).
    It installs through the Librarian (`fdd("drawing.com")`), the
    tutorial's own path. Sketch: the selection menu `drawing` / `image`
@@ -301,7 +302,8 @@ environment, and shared dependencies:
    drawing-class generator (ch. 3): from a saved figure file it writes an
    ESP class drawing that figure. Its printed output for the chapter's
    example (pp. 28-40) is the oracle, text for text.
-3. **Formula editor** (`RCN-formula_editor`; TR-171). Not a PSI program
+3. **Formula editor** (`RCN-formula_editor`; TR-171). **Built
+   2026-12-27** (`psi/readme/formula.md`). Not a PSI program
    (M-Prolog), but the proof-support line it belongs to (CAP, EUODHILOS)
    is held on SIMPOS, so an ESP port is in scope; it is labelled INFERENCE
    for the port and RECONSTRUCTED-FROM-MANUAL for the behaviour. Sketch:
@@ -396,7 +398,8 @@ FLIB, SUP-INF, POOL, EPSILON/One, Qute.
 1. The spooler manipulator and printer system (`REC-S18`): a system-menu
    item (video) and a `login.com` item; HARDCOPY needs it. Built
    2026-12-26 and -27 (`psi/readme/spooler.md`).
-2. Edips and the graphics editor (`REC-S20`): Edips' menu and status line;
+2. Edips and the graphics editor (`REC-S20`; Edips **built in part
+   2026-12-27**, `psi/readme/edips.md`): Edips' menu and status line;
    the graphics editor follows from the A list's item 2.
 3. Coordinator (`RCN-coordinator`): TR-061 checks and extends the existing
    stand-in that IFS applications call. Built 2026-12-27

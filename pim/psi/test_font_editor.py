@@ -14,11 +14,11 @@ pattern mode); the saved `A` is read back through SIMPOS's own font
 loader (:create(#font, Path, F), standin/font.esp) and must equal the
 held glyph plus the two painted dots.
 
-Injections, OBSERVED 2026-12-14 (tools/injections/font_editor.json,
-re-run by tools/inject_run.py), 12 of 12 caught:
+Injections, OBSERVED 2026-12-27 (tools/injections/font_editor.json, re-run by
+tools/inject_run.py), 14 of 14 caught:
   f822_y_not_zero: test_held_fonts_byte_equal, test_read_back_equal
   names_length_excludes_word0: test_bad_grid_kept, test_dialogues, test_names_file, test_saved_files
-  menu_item_missing: test_bad_grid_kept, test_char_mode_screen, test_dialogues, test_login_com_item, test_pair_read_back_equal, test_pattern_mode_screen, test_read_back_equal, test_route_ends_at_exit, test_saved_files, test_scroll
+  menu_item_missing: test_bad_grid_kept, test_box_and_draw, test_char_mode_screen, test_dialogues, test_login_com_item, test_pair_read_back_equal, test_pattern_mode_screen, test_read_back_equal, test_route_ends_at_exit, test_saved_files, test_scroll
   white_brush_paints: test_pair_read_back_equal, test_read_back_equal
   record_ignores_box: test_pair_read_back_equal, test_read_back_equal
   params_not_followed: test_pattern_mode_screen
@@ -28,6 +28,8 @@ re-run by tools/inject_run.py), 12 of 12 caught:
   floppy_silent: test_dialogues
   guard_open: test_refuses_held_and_outside
   guard_held_open: test_refuses_held_and_outside
+  draw_paints_at_quit: test_box_and_draw
+  middle_not_taken: test_box_and_draw
 """
 import os
 import sys
@@ -278,6 +280,26 @@ class Trip(unittest.TestCase):
 
     def test_no_glyph_boxes(self):
         self.assertEqual(self.r['missing'], {})
+
+
+class BoxAndDraw(unittest.TestCase):
+    """TM-112 PDF p18-19: DRAW follows the mouse and a left click quits; a
+    middle click moves the box's nearest line, a double middle click the
+    box (font_editor.BOX_TRIP, 2026-12-27)"""
+
+    def test_box_and_draw(self):
+        sess, stop, frames = FE.run(FE.BOX_TRIP)
+        e = FE.state(sess.m).edits[1]
+        first = FE.Edit()
+        first.extent(e.cols, e.rows)
+        x, y, w, h, b = first.box
+        fx, fy = 20.5, 20.5                             # the click at 3_reshape
+        side = min((abs(fx - x), 0), (abs(fx - x - w), 1), (abs(fy - y), 2), (abs(fy - y - h), 3),
+                   (abs(fy - first.baseline()), 4))[1]
+        self.assertEqual(side, 0)
+        self.assertEqual(e.box, [x + 1 + 1, y, w - 1, h, b])            # its left line, then the box right
+        self.assertEqual(e.black, {(3, 5), (4, 6), (5, 7), (6, 8)})     # not the click's square, nor after
+        self.assertEqual([str(t) for t in FE.trace(sess.m)][-2:], ['draw_quit', 'stopped'])
 
 
 if __name__ == '__main__':

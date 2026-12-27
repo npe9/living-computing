@@ -1,0 +1,83 @@
+% The PSI graphics tool (RCN-graphics_tool), RECONSTRUCTED-FROM-MANUAL: its
+% window classes.  Compiled by psi/espc.py into the package `drawing`
+% (psi/drawing.py).  NOT ICOT's code: TM-785 prints the tool's manual and a
+% generated program, not the tool.  Labels: psi/readme/drawing.md.
+%
+% THE FOUR WINDOWS are TM-785 PDF p7-8's (Fig. 2-2): the edit window, the
+% command menu, the figure window and the attribute window, inferiors of
+% one PSI graphics tool window.  The class names are OURS.
+
+class drawing_tool_window has
+
+nature with_icon, as_superior, as_input_buffer, inferior_window;
+
+instance
+
+attribute name := tool_window;
+
+:name(W, N) :- N = W!name;
+
+% the next input of any inferior, with the window it came from
+:next_input(W, Source, Data, X, Y) :- :get(W!buffer, {Source, Data, _, X, Y});
+
+% :mouse_code(W, Code, X, Y) -- OURS: a middle click, a double middle
+% click or a mouse move (coordinator.esp take_mouse/2) at the screen's
+% (X, Y), given to the inferior there
+:mouse_code(W, Code, X, Y) :- :inferior_at(W, X, Y, I), !,
+        :inside_rectangle(I, AX, AY, _, _),
+        :delivered(I, Code, Code, X - AX, Y - AY);
+:mouse_code(_, _, _, _);
+
+:right_click(W, X, Y) :- !, :mouse_code(W, 'mouse#r', X, Y);
+
+end.
+
+% the windows drawn with SIMPOS's own methods: the command menu, the figure
+% and attribute windows, the colour window, the image edit menu
+class drawing_panel has
+
+nature with_superior_input_buffer, labeled_sash, as_graphics, as_mouse_input,
+       inferior_window;
+
+instance
+
+attribute name := 0;
+
+:name(W, N) :- N = W!name;
+:set_name(W, N) :- W!name := N;
+
+end.
+
+% the edit window and the 1/3 window of `show`: their dots are the tool's
+% canvas (psi/draw_raster.py), put on the screen by :blit/7, which sends
+% the device only the dots that change (OURS)
+class drawing_canvas_window has
+
+nature with_superior_input_buffer, labeled_sash, as_mouse_input, inferior_window;
+
+instance
+
+attribute name := 0, tool := 0;
+
+:name(W, N) :- N = W!name;
+
+:set_canvas(W, Name, Tool) :- W!name := Name, W!tool := Tool,
+        W!drawings := canvas;
+
+% basic_window.esp contents/1 sends it when the window is drawn again
+:drawings_again(W) :- :paint(W);
+
+:paint(W) :- W!tool \== 0, :on_screen(W), !,
+        top(W, T), P = T!pane,
+        :uncover(#coordinator, P, Lifted),
+        :inside_rectangle(W, X, Y, Wd, Ht),
+        :blit(#draw_store, W!tool, W!name, X, Y, Wd, Ht),
+        :unpeel(#coordinator, Lifted);
+:paint(_);
+
+local
+
+top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
+top(W, W);
+
+end.

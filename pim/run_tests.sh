@@ -228,6 +228,12 @@ echo "=== PSI side: SEMACS (RCN-semacs) rebuilt from TM-784 and TM-639: the manu
 python3 -I psi/test_semacs.py
 echo "=== KL1: FLIB v1.0 (RCN-flib) rebuilt from TR-529: every predicate of the manual's index and section 9's printed programs, on PDSS (skipped unless ref/pdss/modern.sh native made it) and, with FLIB_SNAP, PIMOS (ref/flib/README.md) ==="
 python3 -I ref/flib/test_flib.py
+echo "=== PSI side: the PSI graphics tool (TM-785): every figure, both edit menus, the files; p28-40's generated program run, its window equal to the canvas (psi/readme/drawing.md) ==="
+python3 -I psi/test_drawing.py
+echo "=== PSI side: the formula editor (TR-171): the appendix's session and derivation line for line (psi/readme/formula.md) ==="
+python3 -I psi/test_formula.py
+echo "=== PSI side: Edips (TR-057, TR-087, TM-143 and TM-126's screens) (psi/readme/edips.md) ==="
+python3 -I psi/test_edips.py
 echo "=== PSI side: KWIC in ESP (IFS No.47): espc over kwic-esp-002, the top menu and its exit, INSTALL (4) dtc in the shell, the keyword sheet's stop (psi/readme/kwic_esp.md) ==="
 python3 -I psi/test_kwic_esp.py
 echo "=== PSI side: CIL v4.0 and SPEC (IFS No.40): espc over the held source, cil_install's SPEC compiler to its end, the workspace in the cil environment and the manual's goal A => {a/1}, B => 1 (psi/readme/cil.md) ==="
