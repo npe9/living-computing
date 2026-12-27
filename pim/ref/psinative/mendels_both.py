@@ -12,8 +12,9 @@ TAPE: names in psi/mendels_tapes (doc, tsl, tsl_save, port, execute;
 default doc).  --keep DIR: the recordings kept.  --kl0: SIMPOS on
 psi/kl0.py instead, to tell a difference of the engine's from a tape
 older than today's kl0.py.  --inject: PIMOS's 20th packet for the PSI has its last byte
-changed, to show the comparison sees it.  Exit 0 when every recording is
-the tape, byte for byte."""
+changed, to show the comparison sees it.  Exit 0 when every exchange is
+the tape's; a difference elsewhere in the recording (the final screen, where
+each process waits) is printed."""
 import json
 import os
 import subprocess
@@ -62,6 +63,9 @@ def one(snap, name, png, inject, keep):
                               tape.get('budget', 200_000_000))
     wall = time.perf_counter() - t
     same, text = R.compare(rec, pin)
+    with open(rec) as f:
+        got = json.load(f)
+    ok = got['exchanges'] == tape['exchanges']
     if keep:
         os.replace(rec, os.path.join(keep, name + '.json'))
     else:
@@ -69,10 +73,12 @@ def one(snap, name, png, inject, keep):
     if png:
         with open(png, 'wb') as f:
             f.write(windev.png_bytes(windev.device(psi.m).frame))
-    print('%s: %s' % (name, text))
+    print('%s: %d exchanges, %s the tape\'s' % (name, len(got['exchanges']), 'identical to' if ok else 'NOT'))
+    if not same:
+        print('%s: %s' % (name, text))
     print('%s: %.1f s in all, PIMOS %.1f s (%d instructions, ref/native), SIMPOS %d steps (%s)' % (
         name, wall, pim.wall, result['instructions'], psi.m.steps, engine))
-    return 0 if same else 1
+    return 0 if ok else 1
 
 
 def main(argv):

@@ -104,6 +104,12 @@ is larger than the display (owner 2026-12-14: move it to a larger screen);
 `tools/simpos.sh --fit` shrinks it to the display instead, `--scale 2`
 doubles it.
 
+**On the native engine** (2026-12-27): `ref/psinative/simpos.sh` starts the
+same session with the KL0 instructions run by Rust, and
+`ref/psinative/simpos.sh --with-pimos` puts PIMOS on `ref/native` behind
+`Login PIMOS`. Any program here runs on it with `PSI_ENGINE=native`
+([`../ref/psinative/README.md`](../ref/psinative/README.md)).
+
 What to do:
 - **The system menu**: the right button twice on the background (the
   PSI's mouse#rr). `debugger`, `pmacs`, `librarian`, `file` (the file
