@@ -32,7 +32,7 @@ nature
 :create(Class, Options, Choices, W) :-
         :create(Class, Options, W),
         no_execute(Options, X), W!execute := X,
-        :set_choices(W, Choices);
+        :set_choices(W, Choices), :regrow_menu(W);
 
 local
 no_execute(Os, yes) :- unbound(Os), !;

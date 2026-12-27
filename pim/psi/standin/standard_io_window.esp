@@ -409,6 +409,16 @@ attribute text_cursor := on;
         freeze([{position, X, Y} | Os], OptionsF), W!options := OptionsF;
 :set_position(W, _, _) :- :not_stood_in(W, set_position_of_a_drawn_window);
 
+% seqanal (IFS No.68, 2026-12-27; dlgraph.esp remake/4 and graph.esp make a
+% window again where the one before it stood): the superior and the font as
+% given (set_superior/2, set_font/2 or the create options; 0 for none)
+% INTERPOLATED (selectors USAGE dlgraph.esp:77-78, basic_window.esp's; bodies OURS)
+% LABEL: INFERENCE (USAGE)
+:get_superior(W, S) :- S = W!superior;
+% INTERPOLATED (see the block above)
+% LABEL: INFERENCE (USAGE)
+:get_font(W, F) :- F = W!font;
+
 % INTERPOLATED (selectors PRINTED-INTERFACE TM-115 p64 get_size/3,
 % get_position/3; get_inside_size/3 USAGE window.md §2.1, MENDELS
 % med_show.esp:111; bodies OURS): the inferior form's; a top window's is

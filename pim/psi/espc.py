@@ -274,6 +274,10 @@ def jis_code(c):
         # JIS row 0x7E, read by esplex.jis_decode from 0xFE + a byte (GOG
         # DISPPBMS.esp, 2026-12-10; INFERENCE, see there)
         return 0x7e00 | (ord(c) - esplex.PUA_7E)
+    if esplex.PUA_ROWS <= ord(c) < esplex.PUA_ROWS + 0x80 * len(esplex.ROWS):
+        # the PSI's own rows 0x29-0x2f (sme, 2026-12-27; esplex.euc_rows)
+        row, low = divmod(ord(c) - esplex.PUA_ROWS, 0x80)
+        return (esplex.ROWS[0] + row) << 8 | low
     try:
         b = c.encode('euc_jp')
     except UnicodeEncodeError:
@@ -1240,6 +1244,10 @@ def classify(t, unit):
                 return ('int', int(b[1], int(a[1])))
             if atom_name(a) == 'string' and b[0] == 'str':
                 return ('str', jis_text(b[1]))
+            if atom_name(a) == 'double_bytes' and atom_name(b) == '{}':
+                # the empty one (sme b_tree.esp:3041 `set_substring(S, 0, Len,
+                # double_bytes#{})`, 2026-12-27)
+                return ('str', '')
             if atom_name(a) == 'double_bytes' and b[0] == 'brace':
                 # double_bytes#{V1,...}: the 16-bit string of those
                 # elements, each 0..65535 (PRINTED, program-e.tex:926-947);
@@ -3729,6 +3737,15 @@ class ClassCompiler:
             return [self.bind_hook(t, outside)]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             n = num_value(args[0])
+            if n is None:
+                # sme (IFS No.32, 2026-12-27): sme_browse.esp:238 `level(Level),
+                # relative_cut_and_fail(Level-Gp)`, a Level computed at run
+                # time: relative_cut(Level), then fail, which TM-388 4.6 p.112
+                # (PRINTED) says it is.  OURS (the held form of pmi db with a
+                # Level not a constant is not witnessed)
+                v = classify(args[0], u)
+                return [Goal('level_cut', name='relative_cut', value=v, vars=self.vcount([v])),
+                        Goal('fail', vars={})]
             if not isinstance(n, int) or not 1 <= n < 0x8000:
                 raise CompileRefusal('relative_cut_and_fail/1', 'a Level that is not a positive integer')
             return [Goal('relative_cut_and_fail', level=n, vars={})]

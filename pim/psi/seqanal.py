@@ -41,6 +41,10 @@ class Seqanal(A.App):
         'cmpfiles', 'dl.kl1', 'eval.kl1', 'exchan.kl1', 'ga.kl1', 'library.kl1', 'log.kl1', 'main.kl1',
         'operate.kl1', 'peserv.kl1', 'print.kl1', 'protoc.kl1', 'random.kl1', 'report.kl1', 'select.kl1',
         'sga.kl1', 'statist.kl1', 'table.kl1')]
+    # nodes 0 to 3: the search runs on the nodes 1 to PE (main.kl1 fork/9,
+    # peserv.kl1), so PE is 3 here; the program's default, 63, is a 64-PE
+    # machine's
+    pes = 4
     codes = (601, 201, 202, 203, 204, 205)
     # OPERATE 2 "Execute the following command in the simpos debugger":
     # `:demo(#demo).`, a goal of the boot program (OURS: no debugger window
@@ -60,6 +64,9 @@ class Seqanal(A.App):
             if form.count(old) != 1:
                 raise ValueError('seqanal: inferior_io_form.esp has changed: %r' % old)
             form = form.replace(old, new)
+        # its own rows are counted in dots (colour_drawing.esp's
+        # get_inside_size/3 answers cells)
+        form = form.replace(':get_inside_size(W', ':get_inside_dots(W')
         with open(os.path.join(OWN, 'colour_drawing.esp'), encoding='utf-8') as f:
             own = f.read()
         out = []
@@ -91,8 +98,47 @@ class Seqanal(A.App):
         m.set_slot(K.ClassRef('simpos##standard_choice_window'), 'inferior_forms', K.Atom('on'))
 
     def actions(self):
-        return [(['listener', 'ga:go.'], None, 'go', 'OPERATE 2')]
+        def main(row, label, why):
+            return at(MAIN_X, MAIN_Y + 18 * row), MENU, label, why
 
+        def sheet(row, label, why, x=950):
+            return at(x, SHEET_Y + 16 * row), MENU, label, why
+
+        def side(row, label, why):
+            return sheet(row, label, why, x=1160)
+
+        def keys(text, label, why):
+            return ['keys', text], MENU, label, why
+
+        def shown(row, label, why):
+            return at(870, 60 + 16 * row), MENU, label, why
+        one, three, four, five = ['OPERATE 3 %s' % n for n in ('1)', '3)', '4)', '5)')]
+        return [
+            (['listener', 'ga:go.'], MENU, 'go', 'OPERATE 2'),
+            main(0, 'protein', one),
+            sheet(0, 'cytochrome', three),
+            main(1, 'parameter', one),
+            sheet(0, 'pe', four), keys('3', 'pe_3', four),
+            side(0, 'crossover_each', four),
+            sheet(0, 'crossover_pe', four), keys('2', 'crossover_pe_2', four),
+            sheet(1, 'crossover_rate', four), keys('0.9', 'crossover_09', four),
+            sheet(2, 'crossover_do', four, x=890),
+            side(3, 'show', four), side(4, 'hide', four), side(5, 'exit_parameter', four),
+            main(2, 'display', one),
+            shown(2, 'interval', five), keys('4', 'interval_4', five),
+            shown(5, 'display_do', five),
+            main(4, 'execute', one),
+        ] + [(['busy', 40, at(MAIN_X, MAIN_Y + 18 * row)], None, label, 'OPERATE 3 2)')
+             for row, label in ((0, 'graph'), (1, 'dlgraph'), (2, 'structure'), (4, 'sequence'),
+                                (3, 'rule'), (6, 'pause'))]
+
+MAIN_X, MAIN_Y = 1120, 20       # the main menu's first row (mn_main.esp:55, 18 dots a row)
+SHEET_Y = 22                    # the first row of the menu or sheet at (859, 10), 16 dots a row
+MENU = A.waits_in('dna##menu_main')
+
+
+def at(x, y):
+    return ['click', 'l', x, y]
 
 APP = Seqanal()
 if __name__ == '__main__':

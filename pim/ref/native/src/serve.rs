@@ -21,6 +21,11 @@
 //!                            console: may leave off while a job runs,
 //!                            PIMOS waiting for a line; bg: goes on with
 //!                            it until told (threads.rs Leave)
+//!                            slice:R: as DRIVE, but left after R
+//!                            rounds of the PEs (quota switches each)
+//!                            though they are busy, the SCSI polled
+//!                            after each round; stop is `slice` then
+//!                            (psi/native_system.py)           -> RAN
 //!   STAT id dir              that summary, no drive           -> OK
 //!   FREE id                  System id forgotten              -> OK
 //!
@@ -125,6 +130,46 @@ pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
     }
     let n: i64 = sys.pes.iter().map(|m| m.nsusp).sum();
     Ok(format!("nothing left to run, {} goals waiting", n))
+}
+
+/// drive, left after `rounds` rounds of the PEs though they are busy: for a
+/// program that never waits (seqanal's search, IFS No.68, 2026-12-27, OURS),
+/// whose packets for the PSI would else stay here for ever.  The SCSI is
+/// polled after each round, as the threads' PE 0 polls it while it runs
+/// (threads.rs), so the FEP's answers come in meanwhile.  The round-robin
+/// scheduler only
+fn drive_slice(sys: &mut System, quota: u64, limit: u64, rounds: u64) -> R<String> {
+    if sys.threads || sys.rng.is_some() {
+        return unimpl("GO slice: the deterministic round-robin's only");
+    }
+    let mut skips = 0;
+    for _ in 0..rounds {
+        let ran: u64 = sys.run(quota, limit, Some(1))?.iter().sum();
+        let polled = sys.pes[0].scsi_poll()? != 0;
+        if ran != 0 || polled || !sys.queues_empty() {
+            skips = 0;
+            continue;
+        }
+        // quiet: as drive, the alarms, then the typed lines; never drive
+        // itself, whose run would not come back
+        let armed: Vec<usize> = (0..sys.n()).filter(|k| sys.pes[*k].alarm_var.is_some()).collect();
+        if !armed.is_empty() {
+            skips += 1;
+            if skips > 100 {
+                return unimpl("100 alarms in a row with nothing else to do");
+            }
+            for k in armed {
+                sys.pes[k].alarm_skip();
+            }
+            continue;
+        }
+        skips = 0;
+        if !sys.pes[0].dev.idle()? {
+            let n: i64 = sys.pes.iter().map(|m| m.nsusp).sum();
+            return Ok(format!("nothing left to run, {} goals waiting", n));
+        }
+    }
+    Ok("slice".to_string())
 }
 
 /// GO's summary (S5): cumulative counters of the System, per PE and
@@ -278,7 +323,11 @@ pub fn serve() {
                     Some(&"bg") => crate::threads::Leave::Told,
                     _ => crate::threads::Leave::Never,
                 };
-                let r = catch(|| drive(sys, quota, limit));
+                let slice: Option<u64> = f.get(5).and_then(|x| x.strip_prefix("slice:")).map(|x| x.parse().unwrap());
+                let r = catch(|| match slice {
+                    Some(n) => drive_slice(sys, quota, limit, n),
+                    None => drive(sys, quota, limit),
+                });
                 let secs = t0.elapsed().as_secs_f64();
                 let (stop, exc) = match r {
                     Ok(s) => (json::quote(&s), "null".to_string()),

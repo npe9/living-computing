@@ -18,6 +18,10 @@ A live run types the documented lines in PIMOS and on the PSI, in the
 order of App.actions; a replay runs the PSI side alone against the
 recorded packets, each packet the PSI sends compared.
 
+An action whose event is ['busy', N, EVENT] is given after N exchanges
+since the action before it, also while PIMOS and the PSI go on sending each
+other packets (seqanal's search never waits); its gate is not used.
+
 An action is (event, gate, label, citation).  It is given at the first
 moment neither side has anything to do and its GATE holds: a function of
 the PsiSide, or None for "at once".  EVENT:
@@ -310,6 +314,10 @@ class App:
     # -- hooks (seqanal, 2026-12-27; OURS): an application's own stand-ins and
     # device, for its runs only --
 
+    # PIMOS on this many PEs, in slices (psi/native_system.py; SNAP is not
+    # read); None: native_pim's one PE from SNAP
+    pes = None
+
     # fep_bridge.BOOT, or that with the line INSTALL types to the SIMPOS
     # debugger added
     boot = None
@@ -359,8 +367,12 @@ class App:
             row_files(dev)
             for member, home in self.serve_raw:
                 X.serve_binary(home, self.members()[member])
-        pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
-                          budget=self.budget, heap_limit=self.heap_limit, size=self.memory)
+        if self.pes:
+            import native_system
+            pim = native_system.NativeSystem(self.pes, lines=self.lines, cls=cls, prepare=prepare)
+        else:
+            pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
+                              budget=self.budget, heap_limit=self.heap_limit, size=self.memory)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 
@@ -609,7 +621,7 @@ class PsiSide:
         """-> dict(stop, where, given, left, screen)"""
         import fep_bridge as FB
         import native_pim as N
-        ended = []
+        ended, held, since = [], [], [0]
 
         def ask(from_psi, typed=(), listener=False):
             got, shown = self.ask(from_psi, list(typed), listener)
@@ -620,11 +632,28 @@ class PsiSide:
             if ended:
                 return []
             try:
-                out = ask(from_psi)
+                out = held + ask(from_psi)
+                del held[:]
+                since[0] += 1
+                if self.actions and self.actions[0][0][0] == 'busy' and not self.inner.user:
+                    (_b, n, j), _g, what = self.actions[0][:3]
+                    if since[0] < n and out:
+                        return out
+                    # the packets wait for the next exchange: the user's
+                    # events are taken only when none come (fep_bridge.run)
+                    held.extend(out)
+                    self.actions.pop(0)
+                    self.given.append((self.inner.exchanges + 1, what))
+                    say('action %s' % what)
+                    self.shot(what)
+                    since[0] = 0
+                    self.inner.user = self.events(j)
+                    return []
                 while not out and not self.inner.user and self.actions:
                     j, gate, what = self.actions[0][:3]
-                    if gate is not None and not gate(self):
+                    if j[0] == 'busy' or gate is not None and not gate(self):
                         break
+                    since[0] = 0
                     self.actions.pop(0)
                     self.given.append((self.inner.exchanges + 1, what))
                     say('action %s' % what)

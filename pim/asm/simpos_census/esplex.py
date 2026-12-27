@@ -173,6 +173,34 @@ def jis_decode(raw):
     return ''.join(out), bad
 
 
+# sme (IFS No.32, 2026-12-27): JIS rows 0x29-0x2f, in no JIS X 0208 table
+# but in the PSI's own fonts (rows 0x2b-0x2e: psi/fonts/README.md, the held
+# grape_16.font), written in an EUC file as any other row: sm_image.esp:273
+# `{"\\xab\\xa3",common,up,_}` is the code 0x2b23, an arrow up.  Python's
+# euc_jp refuses the pair, and with it the whole file fell to latin-1 (sme:
+# 34 predicates refused).  Carried as private-use characters (OURS), which
+# psi/espc.py jis_code maps back
+PUA_ROWS = 0xE100
+ROWS = range(0x29, 0x30)
+
+
+def euc_rows(raw):
+    """RAW decoded as EUC-JP with the rows ROWS allowed; UnicodeDecodeError
+    as the codec's for anything else it does not know"""
+    out, at = [], 0
+    while True:
+        try:
+            return ''.join(out) + raw[at:].decode('euc_jp')
+        except UnicodeDecodeError as e:
+            k = at + e.start
+            pair = raw[k:k + 2]
+            if len(pair) < 2 or pair[0] - 0x80 not in ROWS or not 0xa1 <= pair[1] <= 0xfe:
+                raise
+            out.append(raw[at:k].decode('euc_jp'))
+            out.append(chr(PUA_ROWS + (pair[0] - 0x80 - ROWS[0]) * 0x80 + (pair[1] & 0x7f)))
+            at = k + 2
+
+
 def decode(raw):
     """bytes -> (str, encoding label)."""
     if b'\x1b' in raw:
@@ -183,6 +211,11 @@ def decode(raw):
             return raw.decode(enc), enc
         except UnicodeDecodeError:
             pass
+        if enc == 'euc_jp':
+            try:
+                return euc_rows(raw), 'euc_jp'
+            except UnicodeDecodeError:
+                pass
     return raw.decode('latin-1'), 'latin-1'
 
 
@@ -312,7 +345,8 @@ def tokenize(text):
             while j < n and text[j] in SYMCH:
                 j += 1
             s = text[i:j]
-            if s == '.' and (j >= n or text[j].isspace() or text[j] == '%'):
+            if s == '.' and (j >= n or text[j].isspace() or text[j] in '%\x00'):
+                # (a NUL: sme's files end `end.` and NUL padding, 2026-12-27)
                 toks.append(('end', '.', line, ws))
                 i = j
                 ws = True

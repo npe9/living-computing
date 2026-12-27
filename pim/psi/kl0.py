@@ -4480,6 +4480,14 @@ class Machine:
         if c:
             raise Refusal('operand', 'floating_point_to_integer third byte %02x: unwitnessed' % c)
         f = deref(self.x[a])
+        if isinstance(f, int) and not isinstance(f, bool):
+            # an integer is given back (seqanal, IFS No.68, 2026-12-27):
+            # HELD-SOURCE, dlgraph.esp:310 `floating_point_to_integer(H, Int)`
+            # of dl_main.esp divide_cl_value/2's `CL10 is CL / 10`, integers,
+            # at every result; the held microcode's name for the built-in,
+            # NtoINT ("number"), agrees
+            self.x[b] = f
+            return self.nxt(code, off)
         if not isinstance(f, Flt):
             raise Refusal('unbound argument' if isinstance(f, Var) else 'built-in',
                           'floating_point_to_integer on %r' % (f,))

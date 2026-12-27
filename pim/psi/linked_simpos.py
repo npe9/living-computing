@@ -43,7 +43,7 @@ def linked_models(K):
             raise K.Refusal('unbound argument' if isinstance(a, K.Var) else 'built-in',
                             'symbolizer get_%s_token/3 on %r' % (what, a))
         out = K.NIL
-        for c in reversed(K.Str(a.name if what == 'atom' else str(a)).codes()):
+        for c in reversed(K.Str(a.name if what == 'atom' else str(int(a))).codes()):
             out = K.Cons(c, out)
         return m.proceed() if m.unify(m.x[1], out) else m.fail()
     out = {('simpos##symbolizer', 'class', 'get_%s_token' % w, 3): (lambda m, w=w: codes(m, w))

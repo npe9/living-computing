@@ -20,6 +20,15 @@ instance
 
 attribute drawings := [], painted_rows := [], background := white;
 
+% the inside's size in cells of the font (USAGE sequence.esp write_data
+% display_all_line/3: `:get_inside_size(Win, Iw, Ih), :get_size(Win, Sw, Sh),
+% Dw is Sw / Iw, Dh is Sh / Ih`, the dots of one character); in dots
+% get_inside_dots/3 (basic_window.esp's switch inside_in)
+% INTERPOLATED (selector basic_window.esp's; the unit INFERENCE)
+% LABEL: INFERENCE
+attribute inside_in := characters;
+:get_inside_size(W, C, R) :- :get_inside_dots(W, Iw, Ih), cell(W, Cw, Ch), C is Iw / Cw, R is Ih / Ch;
+
 % INTERPOLATED (selectors as_graphics.esp's; bodies OURS)
 % LABEL: OURS (the canvas; the colour numbers INFERENCE, colour_canvas.esp)
 :draw_string(W, X, Y, S) :- painted(W, [{draw_string, {X, Y, S, W!font, 1}}]);

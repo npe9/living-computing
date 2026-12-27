@@ -1415,7 +1415,9 @@ class PE(pimm.Machine):
         """The words of a message for w at level 0, sent to PE dst."""
         d = self.deref(w)
         t, mrb = d[0] & ~1, d[0] & 1
-        if t in (INT, ATOM, VECT0):
+        # a float goes as its word, an atomic value (seqanal, IFS No.68,
+        # 2026-12-27; ref/native/src/pe.rs the same)
+        if t in (INT, ATOM, pimm.FLT, VECT0):
             return [(t, d[1])]
         if t in (pimm.COD, pimm.MOD):
             # code, or a module, as the thrown goal's code goes (rung M4:
@@ -1443,7 +1445,7 @@ class PE(pimm.Machine):
         """The words of a message for w at level 1."""
         d = self.deref(w)
         t = d[0] & ~1
-        if self.unbound(d) or t in (INT, ATOM, VECT0, pimm.COD, pimm.MOD):
+        if self.unbound(d) or t in (INT, ATOM, pimm.FLT, VECT0, pimm.COD, pimm.MOD):
             return self.level0(d, dst)
         self.ran('level 1 %s' % ('list' if t == LIST else 'string' if t == STRG
                                  else 'long vector' if t == LONG_VECT else 'vector'))
@@ -1656,7 +1658,7 @@ class PE(pimm.Machine):
     def get0(self, pk, i):
         """A level-0 word of a message at pk[i]: (the word here, next i)."""
         w = pk[i]
-        if w[0] & ~1 in (INT, ATOM, VECT0):
+        if w[0] & ~1 in (INT, ATOM, pimm.FLT, VECT0):
             return w, i + 1
         if w[0] in (pimm.COD, pimm.MOD, CODE_ID, MODULE_ID):
             return self.code_in(w), i + 1

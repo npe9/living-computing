@@ -336,6 +336,24 @@ def install(models, K):
                     out.append(t.text + pad if left else pad + t.text)
                 i = mt.end()
                 continue
+            if re.fullmatch(r'\d+\.\d+', ps) and d == 'f':
+                # seqanal (IFS No.68, 2026-12-27): `\\N.Mf`, paraw.esp
+                # put_parameter/6 `:putf(Win," \\3d \\3d \\4.4f \\4.4f\\n",
+                # [PE, NP, CR, MR])` under the title "   PE  NP   CR   MR",
+                # MENDELS's `\\4.4f(\\4.4f)`: the number's first M characters,
+                # right-justified in N columns, as `\\.Md` above reads M.
+                # INFERENCE: with 4 columns the row's fields end under the
+                # title's; the C reading (M decimals) gives 1.0000 and a row
+                # wider than the held 242-dot window.  The number's text here
+                # is its decimal form with 7 places (single precision, OURS)
+                a = arg(d)
+                if not isinstance(a, K.Flt):
+                    raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
+                w, pr = (int(x) for x in ps.split('.'))
+                t = ('%.7f' % a.value)[:pr]
+                out.append(t.ljust(w) if left else t.rjust(w))
+                i = mt.end()
+                continue
             if ps and n is None:
                 raise K.Refusal('simpos', 'putf/3: parameters %r in %r not taken' % (ps, fmt))
             if d == 'n':

@@ -1419,7 +1419,9 @@ impl Machine {
     pub fn level0(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let (t, mrb) = (d.t & !1, d.t & 1 != 0);
-        if t == INT || t == ATOM || t == VECT0 {
+        // a float goes as its word, an atomic value (seqanal's crossover
+        // rate thrown to node 1, IFS No.68, 2026-12-27; pimm_pe.py the same)
+        if t == INT || t == ATOM || t == FLT || t == VECT0 {
             return Ok(vec![pw(t, d.v as i64)]);
         }
         // a module word (MOD, 0x27) goes as a module: its low bit is
@@ -1450,7 +1452,7 @@ impl Machine {
     pub fn level1(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let t = d.k();
-        if Machine::unbound(d) || t == INT || t == ATOM || t == VECT0 || t == COD || t == MOD {
+        if Machine::unbound(d) || t == INT || t == ATOM || t == FLT || t == VECT0 || t == COD || t == MOD {
             return self.level0(d, dst);
         }
         self.ran(&format!("level 1 {}", if t == LIST { "list" } else if t == STRG { "string" }
@@ -1742,7 +1744,7 @@ impl Machine {
     pub fn pk_get0(&mut self, pk: &Packet, i_: usize) -> R<(W, usize)> {
         let x = pk[i_];
         let k = x.t & !1;
-        if k == INT || k == ATOM || k == VECT0 {
+        if k == INT || k == ATOM || k == FLT || k == VECT0 {
             return Ok((x.word()?, i_ + 1));
         }
         if x.t == COD || x.t == MOD || x.t == CODE_ID || x.t == MODULE_ID {
