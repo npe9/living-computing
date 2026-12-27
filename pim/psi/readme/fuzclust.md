@@ -808,7 +808,9 @@ test_11) is still the font sweep's.
 
 The later phases (2026-12-26): `tools/injections/grape.json`, 42, each
 caught; the table of the observed failures is `psi/test_grape.py`'s
-header. The rest of this section is `test_fuzclust.py`'s.
+header. The rest of this section is `test_fuzclust.py`'s, re-run
+2026-12-26: 51, 50 caught as documented, entry_vector_shares_variable not
+(as since 2026-12-12).
 
 `tools/injections/fuzclust.json`, OBSERVED 2026-12-10 (`python3
 tools/inject_run.py tools/injections/fuzclust.json`), each caught as
