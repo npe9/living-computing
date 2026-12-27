@@ -7,8 +7,9 @@ no checkpoint:
 
 The same cases as ref/native/tests/tiny.rs a_string_shifted_over_itself,
 the_guard_or, and tests/pes.rs export_entries_wrap_over_those_in_use,
-a_chain_near_the_heap_limit_is_cut and
-a_shoen_still_short_after_a_grant_asks_again.  A bare Machine is made here (memory, registers); `builtin` is replaced by
+a_chain_near_the_heap_limit_is_cut,
+a_shoen_still_short_after_a_grant_asks_again and
+a_merger_output_bound_already_is_unified.  A bare Machine is made here (memory, registers); `builtin` is replaced by
 the call of the operation itself, so the stub's waiting is not checked.
 
 Injected into a private copy, OBSERVED 2026-12-27 (python3 -B: a patch of
@@ -19,6 +20,7 @@ the same size in the same second is hidden by a stale .pyc):
   no test for an entry in use                 export wrap
   `self.slit_at = 0` removed from alloc       slit near the heap limit
   resource_low again only without priorities  a grant that leaves it short
+  no arm for a bound merger output            merger output closed twice, bound to 5
 """
 import os
 import sys
@@ -115,6 +117,18 @@ def allow(left, goal):
     return out, p.mem[sh + SH_RSC_FLAGS][1]
 
 
+def closed(bound):
+    """a merger closing (with []) an output already bound to `bound`"""
+    p = bare(pimm_pe.PE)
+    p.ran = lambda what: None
+    p.mem[2048] = bound
+    try:
+        p.merger_output((pimm.REF, 2048), pimm.NIL)
+    except Exception as e:
+        return type(e).__name__
+    return p.mem[2048]
+
+
 def main():
     bad = []
 
@@ -132,7 +146,9 @@ def main():
     check('a grant that leaves it short', allow(-5, 8), ([7, 6], 1))
     check('a grant that is enough', allow(5, 8), ([7], 0))
     check('short, no goal parked', allow(-5, 0), ([7], 0))
-    print('test_uncovered_ops: %s' % ('FAIL (%d)' % len(bad) if bad else 'PASS (10 checks)'))
+    check('merger output closed twice', closed(pimm.NIL), pimm.NIL)
+    check('merger output bound to 5', closed((INT, 5)), 'Fail')
+    print('test_uncovered_ops: %s' % ('FAIL (%d)' % len(bad) if bad else 'PASS (12 checks)'))
     return 1 if bad else 0
 
 

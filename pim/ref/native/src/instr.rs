@@ -2192,9 +2192,17 @@ impl Machine {
     /// cell (`default`) goes to f_UnifyRetryByDcode_Sub, the generic
     /// unifier (native_full_support row 2: before this, the message was
     /// written into the import cell and never reached its reader)
-    fn merger_output(&mut self, out: W, x: W) -> R<()> {
+    pub fn merger_output(&mut self, out: W, x: W) -> R<()> {
         let o = self.deref(out);
         if !Machine::unbound(o) {
+            if self.multi {
+                // bound by the reader itself (alignga's master ends its
+                // stream with [], IFS 94, 2026-12-27; then the merger
+                // closes it): the same `default` arm, the generic unifier
+                // (also f_Unify_MGHOK_NIL_Sub's)
+                self.ran("merger output already bound");
+                return self.unify(o, x);
+            }
             return unimpl(format!("merger output already bound to {}: not decoded", o.repr()));
         }
         if self.get(o.v).t == MGHOK && x.k() == LIST {

@@ -16,7 +16,7 @@ value of ours; a value of ours that agrees is said in its own column.
 | rnasa_short | 95 | HELD | 4 | RUNS-NO-ORACLE |  |  | 41,455,253 | 18.4 s |
 | rnasa_obj | 95 | HELD | 4 | STOPS: compile: !ERROR! illegal unloaded file (Checksum Error) |  |  | 3,101 | 0.1 s |
 | alignga | 94 | HELD | 4 | STOPS: failure: >> Cannot throw the goal to node "4".  |  |  | 2,335,362 | 1.3 s |
-| alignga_4pe | 94 | HELD | | NOT-RUN | | | | |
+| alignga_4pe | 94 | HELD | 4 | RUNS-NO-ORACLE |  |  | 43,091,446 | 26.4 s |
 | helic2_drs | 100 | PORT | 1 | RUNS-MATCHES | 23 lines (INSTALL 4), from `Goal : canWithdraw(agent=father,objec` |  | 27,795,765 | 175.0 s |
 | helic2_cui | 100 | PORT | 1 | RUNS-DIFFERS | 66 lines (operation 7), from `Goal : canWithdraw(agent=fa` |  | 59,795,939 | 1277.7 s |
 | helic2_cui_manual | 100 | PORT, MENDED | 1 | RUNS-MATCHES | 66 lines (operation 7), from `Goal : canWithdraw(agent=fa` |  | 59,772,398 | 1451.4 s |
@@ -37,7 +37,7 @@ value of ours; a value of ours that agrees is said in its own column.
 - **rnasa_short** (INSTALL 2-3, src/sample.goal): the sample goal with 5 temperatures, 3 cycles of 5 moves in place of 23, 20 of 30 (OURS).
 - **rnasa_obj** (INSTALL 2): sa_RNA.unload is PIM/p's object format (it begins `rkpatom`), refused by PIM/m's loader.
 - **alignga** (INSTALL 2-3, gav/PIM/demo.com): the documented goal places 255 individuals on nodes 1..255 ("Machine: PIM/m 256PEs").
-- **alignga_4pe** (INSTALL 2-3, gav/PIM/demo.com): demo.com's sequences, one group of 3 on nodes 1..3, 4 s a generation, 20 s in all (OURS). With groups of one a group empties and to_gav.kl1 to_gav_1/3 then names an unbound GRPID: a deadlock the Listener reports, the archive's own (OBSERVED).
+- **alignga_4pe** (INSTALL 2-3, gav/PIM/demo.com): demo.com's sequences, one group of 3 on nodes 1..3, 4 s a generation, 20 s in all (OURS), by the real clock: a node computes until its system timer says so, and counted in instructions those seconds had not passed after 40 minutes of its long string copies. With groups of one a group empties and to_gav.kl1 to_gav_1/3 then names an unbound GRPID: a deadlock the Listener reports, the archive's own (OBSERVED).
 - **helic2_drs** (INSTALL 4 (simple example)): DRS, the reasoning system of HELIC-II, the archive's KLIC text ported (ref/native/helic2_port.py). INSTALL's `{r11,nil}` shows as `r11(nil)`: PIMOS writes a vector with an atom first as a term.
 - **helic2_cui** (man/operation 7): CUI, the debate system of HELIC-II, ported the same way: the debate its operation manual prints, both sides played by the user. It runs to its end; what differs is the prosecutor's viewpoint, psp in the held cntrct.pom, importance_of_civil_code in the manual, whose file is not held. (PIMOS writes `show claim` without KLIC's quotes; compared so).
 - **helic2_cui_manual** (man/operation 7): the same with the viewpoint the manual names. INFERENCE: it orders r3 below r2 and nothing else, as justifying by it turns issue 11 (r2 against r3) to `>` and leaves issue 5 (r6) a `!`.

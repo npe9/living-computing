@@ -16,7 +16,8 @@ ifs_sweep.serve, its lines typed at `Shell>> ` (each line one GO, the
 System driven until nothing is left to run and the FEP idle), its window
 classified by ifs_sweep.classify (the same outcome vocabulary).  A row's
 extra keys: n (PEs, default 4), heap (cells a PE), timeout (seconds of
-the whole run; past it the stop is `BUDGET`), ours (files of our own
+the whole run; past it the stop is `BUDGET`), wallclock (the machine's
+timer reads real time: a program that computes for so many seconds), ours (files of our own
 served beside the archive's: {home name: path under pim/}), fidelity.
 
 --check: every printed oracle found in the document its citation names,
@@ -183,6 +184,9 @@ def run_row(name, out, n=None):
     row = dict(ROWS[name], name=name)
     n = n or row.get('n', 4)
     os.environ['PE_NATIVE_THREADS'] = '1'
+    if row.get('wallclock'):    # the system timer in real seconds (src/clock.rs); the date stays the boot's
+        lt = time.localtime()
+        os.environ['PIMNATIVE_WALLCLOCK'] = '%.3f' % time.mktime(lt[:3] + (0, 0, 0) + lt[6:])
     pe_native.install()
     blob, loaded, _info = m5.slim(os.path.expanduser('~/pim-checkpoints/LINK.pkl'))
     served = sw.serve(row) if row.get('serve') else []

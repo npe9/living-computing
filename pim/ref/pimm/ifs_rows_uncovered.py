@@ -99,10 +99,12 @@ ROWS['alignga'] = dict(
     typed=[WORK, 'listener', '{TAKE compile.com}', '{TAKE relink.com}', '{TAKE demo.com}'], timeout=900,
     note='the documented goal places 255 individuals on nodes 1..255 ("Machine: PIM/m 256PEs")')
 ROWS['alignga_4pe'] = dict(
-    ROWS['alignga'], alt_of='alignga', heap=30_000_000, timeout=2400,
+    ROWS['alignga'], alt_of='alignga', heap=30_000_000, timeout=1200, wallclock=True,
     typed=[WORK, 'listener', '{TAKE compile.com}', '{TAKE relink.com}', 'print_length(100).',
            _ga('[{3,0}],50,4,97,{7,1,0},20,3135,{{192,26,9,203},10000},Output).')],
-    note='demo.com\'s sequences, one group of 3 on nodes 1..3, 4 s a generation, 20 s in all (OURS). '
+    note='demo.com\'s sequences, one group of 3 on nodes 1..3, 4 s a generation, 20 s in all (OURS), '
+         'by the real clock: a node computes until its system timer says so, and counted in instructions '
+         'those seconds had not passed after 40 minutes of its long string copies. '
          'With groups of one a group empties and to_gav.kl1 to_gav_1/3 then names an unbound GRPID: '
          'a deadlock the Listener reports, the archive\'s own (OBSERVED)')
 
@@ -226,6 +228,7 @@ PINNED = {
     'rnasa_short': ('RUNS-NO-ORACLE', '-'),
     'rnasa_obj': ('STOPS', 'compile: !ERROR! illegal unloaded file (Checksum Error)'),
     'alignga': ('STOPS', 'failure: >> Cannot throw the goal to node "4". '),
+    'alignga_4pe': ('RUNS-NO-ORACLE', '-'),
     'helic2_drs': ('RUNS-MATCHES', '-'),
     'helic2_cui': ('RUNS-DIFFERS', '-'),
     'helic2_cui_manual': ('RUNS-MATCHES', '-'),

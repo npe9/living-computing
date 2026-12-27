@@ -1909,6 +1909,13 @@ class PE(pimm.Machine):
             self.ran('merger output to an external cell')
             self.unify(o, w)
             return
+        if not self.unbound(o):
+            # bound by the reader itself (alignga's master ends its stream
+            # with [], IFS 94, 2026-12-27; then the merger closes it): the
+            # same `default` arm, also f_Unify_MGHOK_NIL_Sub's
+            self.ran('merger output already bound')
+            self.unify(o, w)
+            return
         return pimm.Machine.merger_output(self, out, w)
 
     def bind(self, ref, w):

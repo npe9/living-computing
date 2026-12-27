@@ -221,3 +221,20 @@ fn a_shoen_still_short_after_a_grant_asks_again() {
     assert_eq!(reports(5, 8), (vec![7], 0));
     assert_eq!(reports(-5, 0), (vec![7], 0));
 }
+
+/// A merger closing an output its reader has bound to [] already: unified,
+/// so nothing happens; bound to anything else, a unification failure
+/// (alignga's master, IFS 94, 2026-12-27).  Injected, OBSERVED: the arm
+/// removed (`not decoded`): this test alone fails.
+#[test]
+fn a_merger_output_bound_already_is_unified() {
+    let mut s = system(1);
+    let m = &mut s.pes[0];
+    m.multi = true;
+    let out = m.alloc(1).unwrap();
+    m.put(out, NIL).unwrap();
+    assert!(m.merger_output(w(REF, out), NIL).is_ok());
+    assert_eq!(m.get(out), NIL);
+    m.put(out, w(INT, 5)).unwrap();
+    assert!(matches!(m.merger_output(w(REF, out), NIL), Err(pimnative::machine::Exc::Fail { .. })));
+}

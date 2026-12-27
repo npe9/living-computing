@@ -97,6 +97,114 @@
 }
 }
 },
+"alignga_4pe": {
+"instructions": 1283868801,
+"n": 4,
+"name": "alignga_4pe",
+"reductions": 54151632,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.444
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.041
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.101
+},
+{
+"line": "load(\"dayhoff.unload\").",
+"reductions": [
+63776,
+0,
+0,
+0
+],
+"secs": 0.141
+},
+{
+"line": "compile([\"tool.kl1\",\"cp.kl1\",\"energy.kl1\",\"VP4.kl1\",\"VGA.kl1\",\"outgap.kl1\", \"VPF",
+"reductions": [
+10416505,
+0,
+0,
+0
+],
+"secs": 8.86
+},
+{
+"line": "relink([tool,cp,dayhoff,energy,vector_paircost_4,vector_gapcost_4_A,outgap,vecto",
+"reductions": [
+68936,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "relink([tool,cp,dayhoff,energy,vector_paircost_4,vector_gapcost_4_A,outgap,vecto",
+"reductions": [
+68815,
+0,
+0,
+0
+],
+"secs": 0.121
+},
+{
+"line": "print_length(100).",
+"reductions": [
+3318,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "gav:ga([\"KLGGGQYGEVYEGVWKKYSLTVAVKTLKEDTMEVEEFLKEAAVMKEIKHPNLVQLLGVCTREPPFYIITEF",
+"reductions": [
+214776,
+15286471,
+13215113,
+14375086
+],
+"secs": 26.351
+}
+],
+"stop": "nothing left to run, 955 goals waiting",
+"window": "\n...\n\"work:: crossover\" Updated\n\"work:: gunnai\" Updated\n\"work:: socket\" Updated\n\"work:: vector_gapcost_4_A\" Updated\n\"work:: gav\" Updated\n\"work:: heni\" Updated\n\"work:: slave\" Updated\n\"work:: dp_1seq\" Updated\nRelink Succeeded\n\n[5] \n[6]  Output =[{1,5,87},{2,10,986},{3,16,1647},{4,22,2188}]\n\n[7] ",
+"written": {
+"socket b\"\\x02\\x00\\x10'\\xcb\\t\\x1a\\xc0\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\"": {
+"ended": true,
+"generations": 4,
+"head": "#INT\nSIZE:3\nGROUPS:1\nCOMMENT:selection 0%\nDATA:AA\n#INTEND\n#GEN\nGENERATION:1\n#GRP\nGROUPID:A\n#IND\nINDID:1\nSCORE:-12\nLASTMIG:0\nLASTX:0\n#INDEND\n#IND\nINDID:2\nSCORE:87\nLASTMIG:0\nLASTX:0\n#INDEND\n#IND\nINDID:3\nSCORE:75\nLASTMIG:0\nLASTX:0\n#INDEND\n#ALN\nCABL (HUMAN):KLGGGQYGEVYEGVWKKYSLTVAVKTL-KEDTMEVEEFLKEAAVMKEIKHPNLVQLLGVCTREPPFYIITEFMTYGNLLDY--\nEPH (HUMAN):VIGEGEFGEVYRGTLRLPSQDCKTVAIKTLKDTSPGGQWWNFLREATIMGQFSHPHILHLEGVVTKRKPIMIITEFMENG---\nFER (HUMAN):LLGKGNFGEVYKGTLKDKTSVAVKTCKEDLPQELKIKFLQEAKILKQYDHPNIVKLIGVCTQRQPVYIIMELVSGGDFLT---\nIR (HUMAN) :ELGQGSFGMVYEGNARDIIKGEAETRVAVKTVNESASLRERIEFLNEASVMKGFTCHH",
+"length": 10445
+}
+}
+},
 "bestpath_160x160": {
 "instructions": 90567334,
 "n": 4,
