@@ -852,7 +852,7 @@ EDGES = EDGES_DOIT + [('popup', 0), ('popup', 2)]
 # its width in characters in the held turn_down.esp add_item/4, so the TSL
 # string wraps onto a second line instead of running past the edge (224
 # more dots in each of the three frames; stops, tape and files the same)
-EDGES_LIVE_SCREEN = ('36de1e8823cc4a7349e00bd366f87a94ccde970bbdc7f74ba7de6cbcdd9fac09', 156823)
+EDGES_LIVE_SCREEN = ('6e939fc270efcdec24325e0784a67795d10d28760ed4ab7b5b59acb46dd97b93', 155693)
 EDGES_STEPS = [
     (EDGES_DOIT, 'waits: mendel##tsl_interface',
      ('2864bbc35acfc6f4e171b826b33ef2b2ebf96c048e5acb609a75c0fc1c706c28', 157219),
@@ -926,7 +926,7 @@ SAVE_STEPS = [
 # menu's inside in characters, 2026-12-09): 224 dots more each, as
 # EDGES_STEPS; the tape keeps the screen it was recorded with (below)
 # until it is re-recorded on the current stand-ins
-SAVE_LIVE_SCREEN = ('d45c07b1ee9654ebc7c18200e037160010cc2843b1a3e061a7bb8867bdc18207', 154300)
+SAVE_LIVE_SCREEN = ('7d56d36284359163e32890b706e6ddf8bf4d0816bab9a8c4890c3f87194a349d', 148896)
 SAVE_WRITTEN = {
     'pnet.tsl.1': (52, "domain(['t1(example1,1)'])"),
     '$current.mdl.1': (360, "object  '$current'([],[],[]);<000a><000a>dec<000a>        fmethods([]);<000a>"
