@@ -180,6 +180,8 @@ attribute shut := no, collections := 0;
 % 2026-12-14, OURS: the whiteboard (whiteboard/2) and the instance
 % get_instance/2 answers, 0 until first asked for.
 attribute whiteboard := 0, instance := 0;
+% 2026-12-27, OURS: the windows that take the whole mouse (take_mouse/2).
+attribute takers := [];
 % Step 3m, OURS: `keyboard`, a stream of the character codes typed (the
 % keyboard handler's output, B4: its class is lost), read by the selected
 % window (standard_io_window.esp) until window M7, since then holding only
@@ -547,6 +549,22 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :host_clipboard(Class, S) :- :whiteboard(Class, WB), :write(WB, S);
 
+% THE WHOLE MOUSE (2026-12-27, RCN-graphics_tool; OURS): a program whose
+% manual gives it the middle button and the mouse's movement takes them for
+% its window: TM-785 PDF p8 "middle click: edit the figure or the image",
+% p19-20 (the eraser and the curve follow the mouse); TM-112 PDF p18-19
+% (DRAW, the middle clicks on the box).  :take_mouse(#coordinator, W), then
+% a middle click, a double middle click and, with no menu or dialogue open,
+% a move over W is sent as :mouse_code(W, Code, X, Y), Code mouse#m,
+% mouse#mm or mouse#move.  Any other window: the manipulator, as before.
+% INTERPOLATED (selectors and bodies OURS): see above.
+% LABEL: OURS (the need RECONSTRUCTED-FROM-MANUAL, the protocol OURS)
+:take_mouse(Class, W) :- melt(Class!takers, L), freeze([W | L], F), Class!takers := F;
+% INTERPOLATED (selector and body OURS): the same.
+% LABEL: OURS
+:leave_mouse(Class, W) :- melt(Class!takers, L), without(L, W, R), to_slot(R, F),
+        Class!takers := F;
+
 instance
 
 % :get_whiteboard(C, ^WB) -- USAGE (cal-esp deb2.12/dmenu.esp:866, on the
@@ -584,7 +602,8 @@ handle(Class, {mouse, Button, X, Y}) :- !,
         click(Class, Button, X, Y);
 handle(Class, {move, X, Y}) :- !,
         Class!mouse_x := X, Class!mouse_y := Y,
-        melt(Class!dialogue, Dialogue), moved(Class, Class!menu_pane, Dialogue, X, Y);
+        melt(Class!dialogue, Dialogue), moved(Class, Class!menu_pane, Dialogue, X, Y),
+        move_taken(Class, X, Y);
 
 settled(Class) :- wake(Class), offer(Class);
 
@@ -617,6 +636,9 @@ click(Class, l, X, Y) :- Class!menu_pane \== 0, !, melt(Class!dialogue, Dialogue
 click(Class, l, X, Y) :- Class!dialogue \== [], !, melt(Class!dialogue, Dialogue),
         corner(Class, Dialogue, X, Y);
 click(Class, l, X, Y) :- !, melt(Class!windows, Windows), visit(Class, Windows, X, Y);
+% a window that takes the whole mouse (take_mouse/2, OURS)
+click(Class, m, X, Y) :- taker(Class, X, Y, W), !, :mouse_code(W, 'mouse#m', X, Y);
+click(Class, mm, X, Y) :- taker(Class, X, Y, W), !, :mouse_code(W, 'mouse#mm', X, Y);
 click(Class, m, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
         manipulator(Class, Windows, X, Y);
 % kl1graph (2026-12-03, OURS): the left button's double click `mouse#ll`
@@ -631,6 +653,12 @@ click(Class, ll, X, Y) :- Class!menu_pane == 0, Class!dialogue == [], !,
 click(Class, r, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
         right(Class, Windows, X, Y);
 click(_, _, _, _);
+
+taker(Class, X, Y, W) :- Class!takers \== [], Class!menu_pane == 0, Class!dialogue == [],
+        melt(Class!windows, Ws), under_mouse(Ws, X, Y, W),
+        melt(Class!takers, L), member(W, L), !;
+move_taken(Class, X, Y) :- taker(Class, X, Y, W), !, :mouse_code(W, 'mouse#move', X, Y);
+move_taken(_, _, _);
 
 right(Class, Ws, X, Y) :- under_mouse(Ws, X, Y, W), not_choice(Class, W), !,
         :right_click(W, X, Y);

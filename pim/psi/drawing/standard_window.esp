@@ -1,0 +1,113 @@
+% The drawing methods of TM-785 PDF p40 on a standard_window (RCN-graphics_
+% tool).  Compiled by psi/espc.py into the package `simpos` by psi/drawing.py
+% install, and only there: the shared psi/standin/standard_window.esp and
+% as_graphics.esp are not changed.  NOT ICOT's code.  Design note and labels:
+% psi/readme/drawing.md.
+%
+% WHY: the program the drawing-class generator writes (TM-785 pp. 28-40)
+% makes a #standard_window and sends it each figure by :refute(Window,
+% Method, Arguments), with the argument vectors p40 prints: a colour number
+% as the operation, the style `dotted`, draw_fan, draw_elliptical_arc,
+% draw_graph and draw_polygon with an area, draw_characters.  The stand-in
+% as_graphics refuses those forms, so this mixin comes before it and takes
+% them; every other form goes on to as_graphics as before.
+%
+% LABEL (each method): INFERENCE (selector and vector PRINTED-INTERFACE
+% TM-785 p40, the arity from the vector's length; the dots OURS,
+% psi/draw_raster.py, sent as filled rectangles of as_graphics, which
+% keeps them and draws them again).
+
+class as_styled_graphics has
+
+instance
+
+:draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :- styled(St, Op), !,
+        dots(W, draw_line, {X1, Y1, X2, Y2, Wd, St, Op});
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- styled(St, Op), !,
+        dots(W, draw_rectangle, {X, Y, Wd, Ht, L, St, Op});
+:draw_circle(W, CX, CY, R, Wd, St, Op) :- styled(St, Op), !,
+        dots(W, draw_circle, {CX, CY, R, Wd, St, Op});
+:draw_arc(W, CX, CY, R, A1, A2, Wd, St, Op) :- styled(St, Op), !,
+        dots(W, draw_arc, {CX, CY, R, A1, A2, Wd, St, Op});
+:draw_fan(W, CX, CY, R, A1, A2, Wd, St, Op) :-
+        dots(W, draw_fan, {CX, CY, R, A1, A2, Wd, St, Op});
+:draw_ellipse(W, CX, CY, RX, RY, Wd, St, Op) :- styled(St, Op), !,
+        dots(W, draw_ellipse, {CX, CY, RX, RY, Wd, St, Op});
+:draw_elliptical_arc(W, CX, CY, RX, RY, A1, A2, Wd, St, Op) :-
+        dots(W, draw_elliptical_arc, {CX, CY, RX, RY, A1, A2, Wd, St, Op});
+:draw_graph(W, Ps, X, Y, Wd, Ht, L, St, Op) :-
+        dots(W, draw_graph, {Ps, X, Y, Wd, Ht, L, St, Op});
+:draw_polygon(W, Ps, X, Y, Wd, Ht, L, St, Op) :-
+        dots(W, draw_polygon, {Ps, X, Y, Wd, Ht, L, St, Op});
+
+% the filled figures: a pattern is as_graphics's own; the colour number
+% becomes `set`; the frame (element 1: yes) is drawn after
+:draw_filled_rectangle(W, X, Y, Wd, Ht, F, Pt, Op) :- framed(F, Op), !,
+        colour(Op, O),
+        :draw_filled_rectangle(W, X, Y, Wd, Ht, 0, Pt, O),
+        outlined(W, F, draw_filled_rectangle, {X, Y, Wd, Ht, F, Pt, O});
+:draw_filled_circle(W, CX, CY, R, F, Pt, Op) :- framed(F, Op), !,
+        colour(Op, O),
+        :draw_filled_circle(W, CX, CY, R, 0, Pt, O),
+        outlined(W, F, draw_filled_circle, {CX, CY, R, F, Pt, O});
+:draw_filled_ellipse(W, CX, CY, RX, RY, F, Pt, Op) :- framed(F, Op), !,
+        colour(Op, O),
+        :draw_filled_ellipse(W, CX, CY, RX, RY, 0, Pt, O),
+        outlined(W, F, draw_filled_ellipse, {CX, CY, RX, RY, F, Pt, O});
+:draw_filled_fan(W, CX, CY, R, A1, A2, F, Pt, Op) :- framed(F, Op), !,
+        colour(Op, O),
+        :draw_filled_fan(W, CX, CY, R, A1, A2, 0, Pt, O),
+        outlined(W, F, draw_filled_fan, {CX, CY, R, A1, A2, F, Pt, O});
+:draw_filled_polygon(W, Ps, F, Pt, Op) :- (framed(F, Op) ; Pt \== fix), !,
+        dots(W, draw_filled_polygon, {Ps, F, Pt, Op});
+
+% :draw_characters(W, Chars, Op, Font): each {Code, X, Y, Width, Height}
+% drawn in Font, stretched to its box
+:draw_characters(W, Cs, Op, Font) :-
+        :pathname(Font, Name),
+        dots(W, draw_characters, {Cs, Op, Name});
+
+local
+
+styled(_, Op) :- integer(Op), !;
+styled(St, _) :- atom(St), St \== solid;
+
+framed(1, _) :- !;
+framed(_, Op) :- integer(Op);
+
+colour(Op, set) :- integer(Op), !;
+colour(Op, Op);
+
+outlined(W, 1, Method, Args) :- !,
+        :outline_blocks(#draw_dots, Method, Args, Rs, Op), blocks(W, Rs, Op);
+outlined(_, _, _, _);
+
+dots(W, Method, Args) :- :blocks(#draw_dots, Method, Args, Rs, Op), blocks(W, Rs, Op);
+
+blocks(_, [], _) :- !;
+blocks(W, [{X, Y, Wd, Ht} | Rs], Op) :-
+        :draw_filled_rectangle(W, X, Y, Wd, Ht, Op),
+        blocks(W, Rs, Op);
+
+end.
+
+% the class whose class methods are the dot models (psi/drawing.py)
+class draw_dots has
+end.
+
+% standard_window as psi/standin/standard_window.esp has it, the mixin
+% above put before as_graphics
+class standard_window has
+
+nature
+        labeled_sash,
+        as_scroll,
+        as_output,
+        as_styled_graphics,
+        as_graphics,
+        as_markers,
+        as_input,
+        as_mouse_input,
+        inferior_window;
+
+end.

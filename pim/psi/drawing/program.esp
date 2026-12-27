@@ -1,0 +1,508 @@
+% The PSI graphics tool (RCN-graphics_tool), RECONSTRUCTED-FROM-MANUAL: the
+% program.  Compiled by psi/espc.py into the package `drawing`
+% (psi/drawing.py install).  NOT ICOT's code.  Page numbers are TM-785's PDF
+% pages.  Design note, with every label: psi/readme/drawing.md.  The figures,
+% the canvas and the files are kl0 models on the class draw_store
+% (psi/drawing.py, each labelled there).
+%
+% THE STRUCTURE is OURS; what each order does is the manual's (RM on its
+% clause = RECONSTRUCTED-FROM-MANUAL):
+%   - psi_drawing_tool: :drawing/1 (p6 2.1 (1), PRINTED) on the calling
+%     process, or a system-menu item (p6 (2)); the menu `PSI DRAW` (p7
+%     Fig. 2-1) chooses the figure or the image program; both use one
+%     window (p8);
+%   - drawing_executive reads the next click with the window it came from
+%     and runs the order.
+
+class psi_drawing_tool has
+
+nature as_program;
+
+attribute last := 0;
+
+% PRINTED (p6): `:drawing(#drawing##psi_drawing_tool)`, "runs on the
+% process that called the method"
+:drawing(Class) :- :new(Class, P), :goal(P);
+
+instance
+
+:goal(_) :-
+        :create(#standard_popup_menu,
+                [{title, "PSI DRAW"},
+                 {items_list, [{"drawing", string, drawing, ""},
+                               {"image", string, image, ""}]}], M),
+        :activate(M),
+        :read(M, Mode),
+        :kill(M),
+        started(Mode);
+
+local
+
+started(Mode) :- (Mode == drawing ; Mode == image), !,
+        :create(#drawing_executive, Mode, T),
+        #psi_drawing_tool!last := T,
+        :execute_orders(T);
+started(_);
+
+end.
+
+class drawing_executive has
+
+:create(Class, Mode, T) :-
+        :new(Class, T),
+        T!program := Mode,
+        :new_tool(#draw_store, Mode, H), T!handle := H,
+        :create(#font, "font:kanji_16", F), T!font := F,
+        :create(#drawing_tool_window,
+                [{position, 0, 0}, {size, 1280, 944}, {label_flag, off},
+                 {border_flag, off}, {margin_flag, off},
+                 {title, "PSI DRAW"}], S),
+        T!superior := S,
+        :activate(S),
+        :select_window(#coordinator, S),
+        :take_mouse(#coordinator, S),
+        panel(T, shape_window), panel(T, command_window), panel(T, attribute_window),
+        edit_window(T, 118, 36, 1162, 836);
+
+instance
+
+% the windows ({Name, Window}), the model's handle, `done` once EXIT ran
+attribute program := drawing, handle := 0, font := 0, superior := 0,
+          windows := [], done := 0, trace := [];
+
+:execute_orders(T) :- repeat, order(T), T!done == 1, !;
+
+local
+
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
+said(T, What) :- melt(T!trace, L), freeze([What | L], F), T!trace := F;
+
+% ---- the windows ------------------------------------------------------
+kept(T, Name, W) :- melt(T!windows, Ws), to_slot([{Name, W} | Ws], F), T!windows := F;
+window(T, Name, W) :- melt(T!windows, Ws), found(Ws, Name, W);
+found([{N, W} | _], N, W) :- !;
+found([_ | L], N, W) :- found(L, N, W);
+dropped(T, Name) :- window(T, Name, W), !, :kill(W),
+        melt(T!windows, Ws), without(Ws, Name, L), to_slot(L, F), T!windows := F;
+dropped(_, _);
+without([], _, []) :- !;
+without([{N, _} | L], N, L) :- !;
+without([X | L], N, [X | M]) :- without(L, N, M);
+
+panel(T, Name) :- :panel_place(#draw_store, T!handle, Name, X, Y, Wd, Ht),
+        :create(#drawing_panel, [{superior, T!superior}, {position, X, Y}, {size, Wd, Ht},
+                                 {label_flag, off}, {margin_flag, off}], W),
+        :set_name(W, Name), kept(T, Name, W),
+        :activate(W), panel_drawn(T, Name);
+
+edit_window(T, X, Y, Wd, Ht) :- canvas_window(T, edit_window, X, Y, Wd, Ht);
+
+canvas_window(T, Name, X, Y, Wd, Ht) :-
+        :create(#drawing_canvas_window, [{superior, T!superior}, {position, X, Y},
+                                         {size, Wd, Ht}, {label_flag, off},
+                                         {margin_flag, off}], W),
+        :set_canvas(W, Name, T!handle), kept(T, Name, W),
+        :get_inside_size(W, Iw, Ih), :set_view(#draw_store, T!handle, Name, X, Y, Iw, Ih),
+        :activate(W);
+
+% a panel's look: strings, figures (sent as the generated program sends
+% them, :refute/3) and the inverted cells
+panel_drawn(T, Name) :- window(T, Name, W), !,
+        :clear(W),
+        :panel_look(#draw_store, T!handle, Name, Ls),
+        looks(T, W, Ls);
+panel_drawn(_, _);
+
+looks(_, _, []) :- !;
+looks(T, W, [{string, X, Y, S} | Ls]) :- !,
+        :draw_string(W, X, Y, S, T!font, set), looks(T, W, Ls);
+looks(T, W, [{dots, Rs} | Ls]) :- !, blocks(W, Rs), looks(T, W, Ls);
+looks(T, W, [{invert, X, Y, Wd, Ht} | Ls]) :- !,
+        :draw_filled_rectangle(W, X, Y, Wd, Ht, exclusive_or), looks(T, W, Ls);
+looks(T, W, [{Method, Args} | Ls]) :- :refute(W, Method, Args), looks(T, W, Ls);
+
+blocks(_, []) :- !;
+blocks(W, [{X, Y, Wd, Ht} | Rs]) :- :draw_filled_rectangle(W, X, Y, Wd, Ht, set), blocks(W, Rs);
+
+painted(T) :- window(T, edit_window, W), !, :paint(W);
+painted(_);
+
+% ---- the orders -------------------------------------------------------
+order(T) :-
+        :next_input(T!superior, S, D, X, Y),
+        :name(S, Name),
+        ordered(T, Name, D, X, Y), !;
+order(_);
+
+ordered(_, _, 'mouse#move', _, _) :- !;
+ordered(T, edit_window, D, X, Y) :- !, edited(T, T!program, D, X, Y);
+ordered(T, Name, D, X, Y) :- (D == 'mouse#l' ; D == 'mouse#ll'), !,
+        :panel_hit(#draw_store, T!handle, Name, X, Y, Cell), Cell \== nil,
+        said(T, {Name, Cell}),
+        cell(T, Name, Cell, D);
+ordered(_, _, _, _, _);
+
+% -- the command menu (p8-9 2.3 (1)-(12)) RM
+cell(T, command_window, right, _) :- !, scrolled(T, right);
+cell(T, command_window, left, _) :- !, scrolled(T, left);
+cell(T, command_window, up, _) :- !, scrolled(T, up);
+cell(T, command_window, down, _) :- !, scrolled(T, down);
+cell(T, command_window, show, _) :- !, shown(T);
+cell(T, command_window, size, _) :- !, sized(T);
+cell(T, command_window, grid, _) :- !, gridded(T);
+cell(T, command_window, load, _) :- !, loaded(T, T!program);
+cell(T, command_window, save, _) :- !, saved(T, T!program);
+cell(T, command_window, clear, _) :- !, :clear_all(#draw_store, T!handle), painted(T);
+cell(T, command_window, close, _) :- !, :close(T!superior);
+cell(T, command_window, exit, _) :- !,
+        :leave_mouse(#coordinator, T!superior),
+        killed(T, [shape_window, command_window, attribute_window, edit_window]),
+        :kill(T!superior), T!done := 1;
+% -- the figure window (p11-15): the last cell takes the last drawing back
+cell(T, shape_window, undo, _) :- !, :undo(#draw_store, T!handle), painted(T);
+cell(T, shape_window, Shape, D) :- !,
+        :choose_shape(#draw_store, T!handle, Shape),
+        panel_drawn(T, shape_window),
+        kind_asked(T, Shape, D);
+% -- the attribute window (p12)
+cell(T, attribute_window, {op, colour}, _) :- !, coloured(T);
+cell(T, attribute_window, A, _) :- !,
+        :choose_attribute(#draw_store, T!handle, A),
+        panel_drawn(T, attribute_window);
+cell(_, _, _, _);
+
+killed(_, []) :- !;
+killed(T, [N | Ns]) :- dropped(T, N), killed(T, Ns);
+
+scrolled(T, To) :- :scroll(#draw_store, T!handle, To), painted(T);
+
+% a figure chosen by a double click: which half or quarter ellipse (p14
+% Fig. 2-8, p15 Fig. 2-9), the characters' attributes (p17 Fig. 2-10) RM
+kind_asked(T, half, 'mouse#ll') :- !,
+        chosen(T, "楕円描画方法", [{"上半楕円", string, upper, ""}, {"下半楕円", string, lower, ""},
+                                   {"右半楕円", string, right, ""}, {"左半楕円", string, left, ""}], K),
+        kind_set(T, half, K);
+kind_asked(T, quarter, 'mouse#ll') :- !,
+        chosen(T, "楕円描画方法",
+               [{"右上1/4楕円", string, upper_right, ""}, {"右下1/4楕円", string, lower_right, ""},
+                {"左上1/4楕円", string, upper_left, ""}, {"左下1/4楕円", string, lower_left, ""}], K),
+        kind_set(T, quarter, K);
+kind_asked(T, characters, 'mouse#ll') :- !,
+        :text_attributes(#draw_store, T!handle, Fn, Sp, Fm, Wd, Ht, Mx),
+        sheet(T, "文字列描画属性",
+              [{"フォント ", string, font, 30, Fn, ""},
+               {"指定    ", choose, by, [{"サイズ", size}, {"領域", area}], Sp, ""},
+               {"形式    ", choose, form, [{"横書き", horizontal}, {"縦書き", vertical}], Fm, ""},
+               {"(サイズ指定の場合)", string, no_select, 0, "", ""},
+               {"    横(ドット) ", string, width, 4, Wd, ""},
+               {"    縦(ドット) ", string, height, 4, Ht, ""},
+               {"    最大文字数 ", string, max, 4, Mx, ""}], R),
+        R \== abort,
+        :set_text_attributes(#draw_store, T!handle, R);
+kind_asked(_, _, _);
+kind_set(_, _, abort) :- !;
+kind_set(T, Shape, K) :- :set_kind(#draw_store, T!handle, Shape, K);
+
+% ---- the edit window --------------------------------------------------
+% left: draw the figure chosen (p13-15); middle: edit (p16-20); right:
+% stop (p8 2.3) RM
+edited(T, _, D, X, Y) :- (D == 'mouse#l' ; D == 'mouse#ll'), !,
+        :begin_figure(#draw_store, T!handle),
+        stepped(T, l, X, Y);
+edited(T, drawing, 'mouse#m', X, Y) :- !,
+        :select_figure(#draw_store, T!handle, X, Y, _), painted(T);
+edited(T, drawing, 'mouse#mm', _, _) :- :selected(#draw_store, T!handle), !,
+        chosen(T, 0, [{"消去", string, erase, ""}, {"移動", string, move, ""},
+                      {"変更", string, change, ""}, {"コピー", string, copy, ""}], I),
+        figure_edited(T, I);
+edited(T, image, D, X, Y) :- (D == 'mouse#m' ; D == 'mouse#mm'), !, image_menu(T, X, Y);
+edited(T, _, 'mouse#r', _, _) :- !, :cancel(#draw_store, T!handle), painted(T);
+edited(_, _, _, _, _);
+
+% the clicks an operation needs, read from the edit window; a right click
+% stops it, a middle click takes the last point back (p13, p15) RM
+pointed(T) :- point(T, K, X, Y), pointed(T, K, X, Y);
+pointed(T, r, _, _) :- !, :cancel(#draw_store, T!handle), painted(T);
+pointed(T, K, X, Y) :- stepped(T, K, X, Y);
+
+stepped(T, K, X, Y) :-
+        :step(#draw_store, T!handle, K, X, Y, St), painted(T),
+        after_step(T, St);
+
+after_step(T, more) :- !, pointed(T);
+after_step(T, characters) :- !,
+        asked(T, "文字列 ? ", S),
+        :put_characters(#draw_store, T!handle, S), painted(T);
+after_step(T, St) :- said(T, St);
+
+point(T, K, X, Y) :- :next_input(T!superior, S, D, X0, Y0), :name(S, N),
+        point(T, N, D, X0, Y0, K, X, Y);
+point(T, edit_window, 'mouse#move', X, Y, K, X1, Y1) :- !,
+        :hover(#draw_store, T!handle, X, Y), painted(T), point(T, K, X1, Y1);
+point(_, _, 'mouse#r', X, Y, r, X, Y) :- !;
+point(_, edit_window, 'mouse#l', X, Y, l, X, Y) :- !;
+point(_, edit_window, 'mouse#ll', X, Y, ll, X, Y) :- !;
+point(_, edit_window, 'mouse#m', X, Y, m, X, Y) :- !;
+point(T, _, _, _, _, K, X, Y) :- point(T, K, X, Y);
+
+% -- the figure program's edit menu (p17 Fig. 2-12) RM
+figure_edited(T, erase) :- !, :erase_figure(#draw_store, T!handle), painted(T);
+figure_edited(T, change) :- !, :change_figure(#draw_store, T!handle), painted(T);
+figure_edited(T, Op) :- (Op == move ; Op == copy), !,
+        :begin_edit(#draw_store, T!handle, {figure, Op}), painted(T), pointed(T);
+figure_edited(_, _);
+
+% -- the image program's edit menu (p18 Fig. 2-13) RM: a window of our own,
+% for a double click on an item asks its option
+image_menu(T, X, Y) :-
+        :menu_at(#draw_store, T!handle, X, Y),
+        panel(T, image_menu),
+        menu_item(T, Item, D),
+        dropped(T, image_menu), painted(T),
+        image_edited(T, Item, D);
+
+menu_item(T, Item, D) :- :next_input(T!superior, S, D0, X, Y), :name(S, N),
+        menu_item(T, N, D0, X, Y, Item, D);
+menu_item(T, _, 'mouse#move', _, _, Item, D) :- !, menu_item(T, Item, D);
+menu_item(T, image_menu, D, X, Y, Item, D) :- (D == 'mouse#l' ; D == 'mouse#ll'), !,
+        :panel_hit(#draw_store, T!handle, image_menu, X, Y, Item);
+menu_item(_, _, _, _, _, nil, nil);
+
+image_edited(_, nil, _) :- !;
+image_edited(T, Item, D) :-
+        said(T, {image_menu, Item, D}),
+        option_asked(T, Item, D),
+        :begin_edit(#draw_store, T!handle, {image, Item, D}), painted(T),
+        operated(T, Item);
+
+operated(T, eraser) :- !, stroked(T);
+operated(T, curve) :- !, stroked(T);
+operated(T, _) :- pointed(T);
+
+% the option a double click asks (p18-20): the transfer's operation, the
+% type of enlargement, the width of the eraser or the curve RM
+option_asked(T, Item, 'mouse#ll') :- (Item == move ; Item == copy), !,
+        chosen(T, 0, [{"exclusive_or", string, exclusive_or, ""}, {"copy", string, copy, ""},
+                      {"reverse", string, reverse, ""}], V), option(T, Item, V);
+option_asked(T, magnify, 'mouse#ll') :- !,
+        chosen(T, 0, [{"magnify", string, magnify, ""}, {"expand", string, expand, ""}], V),
+        option(T, magnify, V);
+option_asked(T, Item, 'mouse#ll') :- (Item == eraser ; Item == curve), !,
+        chosen(T, 0, [{"1", string, 1, ""}, {"2", string, 2, ""}, {"3", string, 3, ""},
+                      {"4", string, 4, ""}, {"5", string, 5, ""}, {"6", string, 6, ""},
+                      {"7", string, 7, ""}, {"8", string, 8, ""}], V), option(T, Item, V);
+option_asked(_, _, _);
+option(_, _, abort) :- !;
+option(T, Item, V) :- :set_option(#draw_store, T!handle, Item, V);
+
+% the eraser and the curve (p19-20): with the left button held the dots
+% under the mouse go or come; a right click ends.  The button held is a
+% click, moves and a click (tools/win_kl0_host.py _drag), so a click starts
+% a stroke and the next click ends it (OURS)
+stroked(T) :- point_or_move(T, K, X, Y), stroked(T, K, X, Y);
+stroked(T, r, _, _) :- !, :cancel(#draw_store, T!handle), painted(T);
+stroked(T, K, X, Y) :- :stroke(#draw_store, T!handle, K, X, Y), painted(T), stroked(T);
+
+point_or_move(T, K, X, Y) :- :next_input(T!superior, S, D, X0, Y0), :name(S, N),
+        point_or_move(T, N, D, X0, Y0, K, X, Y);
+point_or_move(_, edit_window, 'mouse#move', X, Y, move, X, Y) :- !;
+point_or_move(T, N, D, X0, Y0, K, X, Y) :- point(T, N, D, X0, Y0, K, X, Y);
+
+% ---- show (p10 2.4 (2)) RM: the whole canvas at 1/3; the first left click
+% shows the part in view, the second frees its frame, the third sets it
+shown(T) :-
+        :show_size(#draw_store, T!handle, X, Y, Wd, Ht),
+        canvas_window(T, show_window, X, Y, Wd, Ht),
+        show_click(T, 1, XV, YV),
+        dropped(T, show_window),
+        view_moved(T, XV, YV), painted(T);
+
+show_click(T, N, X, Y) :- :next_input(T!superior, S, D, X0, Y0), :name(S, Nm),
+        show_click(T, N, Nm, D, X0, Y0, X, Y);
+show_click(_, _, _, 'mouse#r', _, _, nil, nil) :- !;
+show_click(T, 3, show_window, 'mouse#move', X, Y, X1, Y1) :- !,
+        show_frame(T, X, Y), show_click(T, 3, X1, Y1);
+show_click(_, 3, show_window, D, X, Y, X, Y) :- (D == 'mouse#l' ; D == 'mouse#ll'), !;
+show_click(T, 1, show_window, 'mouse#ll', X, Y, X1, Y1) :- !,
+        show_frame(T, nil, nil), show_click(T, 3, X1, Y1);
+show_click(T, N, show_window, D, _, _, X1, Y1) :- (D == 'mouse#l' ; D == 'mouse#ll'), !,
+        show_frame(T, nil, nil), show_click(T, N + 1, X1, Y1);
+show_click(T, N, _, _, _, _, X, Y) :- show_click(T, N, X, Y);
+
+show_frame(T, X, Y) :- :show_frame(#draw_store, T!handle, X, Y),
+        window(T, show_window, W), :paint(W);
+
+view_moved(_, nil, _) :- !;
+view_moved(T, X, Y) :- :view_from_show(#draw_store, T!handle, X, Y);
+
+% ---- size (p9-10 2.4 (1), Fig. 2-3) RM
+sized(T) :-
+        :canvas_size(#draw_store, T!handle, Wd, Ht),
+        sheet(T, "SIZE", [{"Width  -> ", string, width, 4, Wd, ""},
+                          {"Height -> ", string, height, 4, Ht, ""}], R),
+        R \== abort,
+        :set_canvas_size(#draw_store, T!handle, R, How),
+        resized(T, How);
+
+% a canvas smaller than the window: its frame follows the mouse, a click
+% puts the edit window there (p10)
+resized(_, bad) :- !;
+resized(T, small) :- !,
+        :begin_edit(#draw_store, T!handle, place_window), painted(T),
+        pointed(T),
+        window_again(T);
+resized(T, _) :- window_again(T);
+
+window_again(T) :-
+        :edit_place(#draw_store, T!handle, X, Y, Wd, Ht),
+        dropped(T, edit_window),
+        edit_window(T, X, Y, Wd, Ht);
+
+% ---- grid (p10-11 2.4 (3), Fig. 2-4) RM
+gridded(T) :-
+        :grid(#draw_store, T!handle, On, U, Sz),
+        sheet(T, "grid", [{"grid ", choose, grid, [{"on", on}, {"off", off}], On, ""},
+                          {"unit ", choose, unit, [{"dot", dot}, {"grid", grid}], U, ""},
+                          {"size ", string, size, 2, Sz, ""}], R),
+        R \== abort,
+        :set_grid(#draw_store, T!handle, R), painted(T);
+
+% ---- colour (p12-13, Fig. 2-7) RM; the colour board is described in a
+% manual not held (p13 "操作説明書 (II) I-2.2.4"), so a sheet with the three
+% parts of the colour takes its place (OURS)
+coloured(T) :-
+        :choose_attribute(#draw_store, T!handle, {op, colour}),
+        panel_drawn(T, attribute_window),
+        panel(T, colour_window),
+        colour_orders(T),
+        dropped(T, colour_window), painted(T);
+
+colour_orders(T) :- :next_input(T!superior, S, D, X, Y), :name(S, N),
+        colour_order(T, N, D, X, Y);
+colour_order(_, _, 'mouse#r', _, _) :- !;
+colour_order(T, colour_window, D, X, Y) :- (D == 'mouse#l' ; D == 'mouse#ll'),
+        :panel_hit(#draw_store, T!handle, colour_window, X, Y, Cell), Cell \== nil, !,
+        said(T, {colour_window, Cell}),
+        colour_cell(T, Cell);
+colour_order(T, _, _, _, _) :- colour_orders(T);
+
+colour_cell(_, exit) :- !;
+colour_cell(T, add) :- !, board(T, nil), colour_again(T);
+colour_cell(T, change) :- !,
+        asked(T, "Color number ? ", A),
+        :colour_number(#draw_store, T!handle, A, N),
+        changed(T, N), colour_again(T);
+colour_cell(T, C) :- :choose_colour(#draw_store, T!handle, C), colour_again(T);
+
+changed(_, nil) :- !;
+changed(T, N) :- board(T, N);
+
+colour_again(T) :- panel_drawn(T, colour_window), colour_orders(T);
+
+board(T, N) :-
+        :colour_parts(#draw_store, T!handle, N, R, G, B),
+        sheet(T, "COLOR BOARD", [{"red   ", string, red, 5, R, ""},
+                                 {"green ", string, green, 5, G, ""},
+                                 {"blue  ", string, blue, 5, B, ""}], Ans),
+        Ans \== abort, !,
+        :set_colour(#draw_store, T!handle, N, Ans);
+board(_, _);
+
+% ---- save (p20-22 2.8) RM
+saved(T, drawing) :- !,
+        chosen(T, "which ?", [{"draw", string, draw, ""}, {"image", string, image, ""}], K),
+        saved_as(T, K);
+saved(T, image) :- saved_as(T, image);
+
+saved_as(_, abort) :- !;
+saved_as(T, draw) :- !, named_save(T, draw);
+saved_as(T, image) :-
+        sheet(T, "SAVE", [{"size    ", choose, size, [{"all", all}, {"part", part}], part, ""},
+                          {"appoint ", choose, appoint, [{"mouse", mouse}, {"key", key}], mouse, ""}],
+              R),
+        R \== abort,
+        area(T, R, A), A \== abort,
+        named_save(T, image);
+
+area(T, [{size, all} | _], all) :- !, :save_area(#draw_store, T!handle, all, _);
+area(T, [_, {appoint, mouse}], A) :- !,
+        :begin_edit(#draw_store, T!handle, save_area), painted(T), pointed(T),
+        area_known(T, A);
+area(T, _, A) :-
+        :canvas_size(#draw_store, T!handle, Wd, Ht),
+        sheet(T, "Image Size", [{"X      ", string, x, 4, "0", ""}, {"Y      ", string, y, 4, "0", ""},
+                                {"Width  ", string, width, 4, Wd, ""},
+                                {"Height ", string, height, 4, Ht, ""}], R),
+        R \== abort, !,
+        :save_area(#draw_store, T!handle, R, A);
+area(_, _, abort);
+
+area_known(T, A) :- :area_known(#draw_store, T!handle), !, A = known;
+area_known(_, abort);
+
+named_save(T, K) :-
+        asked(T, "File name ? ", N), N \== "",
+        :save_file(#draw_store, T!handle, K, N, St),
+        said(T, {saved, K, St}),
+        save_told(T, K, St);
+save_told(_, _, ok) :- !;
+save_told(T, K, _) :- told(T, "The file cannot be made."), named_save(T, K);
+
+% ---- load (p22-23 2.9) RM: the figure program loads figure files only
+loaded(T, drawing) :- !, named_load(T, draw, "File name ? ");
+loaded(T, image) :-
+        chosen(T, "which ?", [{"draw", string, draw, ""}, {"image", string, image, ""}], K),
+        K \== abort,
+        named_load(T, K, "File name ? ");
+
+named_load(T, K, Q) :-
+        asked(T, Q, N), N \== "",
+        :load_file(#draw_store, T!handle, K, N, St),
+        said(T, {loaded, K, St}),
+        load_done(T, K, St);
+load_done(T, _, ok) :- !, window_again(T);
+load_done(T, K, _) :- named_load(T, K, "No such file. File name ? ");
+
+% ---- dialogues ---------------------------------------------------------
+chosen(T, Title, Items, V) :-
+        menu_options(Title, Items, Os),
+        :create(#standard_popup_menu, Os, P),
+        :activate(P), :read(P, V), :kill(P),
+        :select_window(#coordinator, T!superior),
+        said(T, {chosen, V});
+menu_options(0, Items, [{items_list, Items}]) :- !;
+menu_options(Title, Items, [{title, Title}, {items_list, Items}]);
+
+% a sheet of fields with do_it and abort (the figures' own buttons)
+sheet(T, Title, Items, R) :-
+        :create(#standard_popup_choice_window, [{choice_list, Items}, {font, T!font}], C),
+        :set_title(C, Title),
+        :set_position(C, 480, 320),
+        :activate(C), :read(C, R), :kill(C),
+        :select_window(#coordinator, T!superior),
+        said(T, {sheet, Title, R});
+
+asked(T, Q, S) :-
+        :create(#debugger_window, [{size, {ch, 56}, {ch, 3}}, {position, 320, 400}], W),
+        :set_title(W, "PSI DRAW"), :activate(W),
+        :putt(W, Q),
+        :select_window(#coordinator, W),
+        :getl(W, S0), :typed_text(#draw_store, S0, S),
+        :kill(W),
+        :select_window(#coordinator, T!superior),
+        said(T, {asked, Q, S});
+
+told(T, M) :-
+        :create(#debugger_window, [{size, {ch, 56}, {ch, 3}}, {position, 320, 400}], W),
+        :set_title(W, "PSI DRAW"), :activate(W),
+        :putl(W, M), said(T, {told, M}),
+        :kill(W);
+
+end.
+
+% draw_store: the class whose class methods are the data models
+% (psi/drawing.py LABELS); no ESP body (OURS)
+class draw_store has
+end.
