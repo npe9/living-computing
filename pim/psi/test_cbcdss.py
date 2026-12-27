@@ -330,8 +330,12 @@ class Sessions(unittest.TestCase):
 
     def ends(self, name):
         """the session replayed to its end: every pick given, no exchange
-        left, every process waiting"""
+        left, every process waiting, no glyph missing (agent_rules
+        "Fonts")"""
+        import winfb
+        winfb.MISSING_DRAWS.clear()
         stop, psi, left = replayed(name)
+        self.assertEqual(winfb.MISSING_DRAWS, {})
         self.assertIsNone(psi.ended)
         self.assertEqual((psi.actions, left, stop.cause), ([], [], 'would suspend'))
         tape = C.load_tape(os.path.join(TAPES, name + '.json.gz'))
