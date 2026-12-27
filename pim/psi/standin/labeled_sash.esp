@@ -55,8 +55,8 @@ attribute label_flag := on, border_flag := on, margin_flag := on, title := 0;
 % label_check/2, control.esp:770, `:get_title(Win,CT), equal_string(CT,Title)`
 % on a scrolling menu; "" for a window made without one, as
 % temporary_menu.esp's.
-% LABEL: PRINTED-INTERFACE TM-115 p59 (pmacs_window.esp get_title/2); the ""
-% INFERENCE; the body OURS
+% LABEL: INTERPOLATED (selector PRINTED-INTERFACE TM-115 p59, pmacs_window.esp
+% get_title/2; the "" INFERENCE; body OURS)
 :get_title(W, T) :- W!title == 0, !, T = "";
 :get_title(W, T) :- T = W!title;
 

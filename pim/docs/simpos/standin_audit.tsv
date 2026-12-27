@@ -139,9 +139,8 @@ psi/standin/as_superior.esp	112	as_superior:read/3	RECONSTRUCTED-FROM-MANUAL	blo
 psi/standin/as_superior.esp	118	as_superior:read/6	INFERENCE	block	-
 psi/standin/as_superior.esp	129	as_superior:read_with_code/3	INFERENCE	block	-
 psi/standin/as_superior.esp	138	as_superior:read_with_code/4	INTERPOLATED	block	-
-psi/standin/as_superior.esp	146	as_superior:read_with_click/4	INTERPOLATED	block	-
-psi/standin/as_superior.esp	157	as_superior:read_sense/6	INFERENCE	block	yes
-psi/standin/as_superior.esp	177	as_superior:input_data/6	INFERENCE	block	-
+psi/standin/as_superior.esp	149	as_superior:read_sense/6	INFERENCE	block	yes
+psi/standin/as_superior.esp	169	as_superior:input_data/6	INFERENCE	block	-
 psi/standin/basic_window.esp	92	basic_window:class create/3	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/basic_window.esp	128	basic_window:regrow_menu/1	INTERPOLATED	block	yes
 psi/standin/basic_window.esp	201	basic_window:activate/1	RECONSTRUCTED-FROM-MANUAL	block	yes
@@ -532,7 +531,7 @@ psi/standin/hash_index.esp	71	hash_index:get_contents/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	75	hash_index:get_contents_with_key/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	78	hash_index:get_keys/2	INTERPOLATED	block	-
 psi/standin/hash_index.esp	86	hash_index:count/2	INTERPOLATED	block	-
-psi/standin/inferior_io_form.esp	69	inferior_io_form:clear/1 (after)	INFERENCE	block	-
+psi/standin/inferior_io_form.esp	69	inferior_io_form:clear/1 (after)	INTERPOLATED	block	-
 psi/standin/inferior_io_form.esp	82	inferior_io_form:put_line/2	INFERENCE	block	-
 psi/standin/inferior_io_form.esp	98	inferior_io_form:put_codes/2	INFERENCE	block	yes
 psi/standin/inferior_io_form.esp	109	inferior_io_form:cell_at/5	OURS	block	-
@@ -548,7 +547,7 @@ psi/standin/labeled_sash.esp	38	labeled_sash:set_label_flag/2	INFERENCE	block	ye
 psi/standin/labeled_sash.esp	43	labeled_sash:set_border_flag/2	INFERENCE	block	yes
 psi/standin/labeled_sash.esp	48	labeled_sash:set_margin_flag/2	INFERENCE	block	-
 psi/standin/labeled_sash.esp	53	labeled_sash:set_title/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/labeled_sash.esp	60	labeled_sash:get_title/2	PRINTED	block	yes
+psi/standin/labeled_sash.esp	60	labeled_sash:get_title/2	INTERPOLATED	block	yes
 psi/standin/labeled_sash.esp	66	labeled_sash:set_label_font/2	INFERENCE	block	-
 psi/standin/labeled_sash.esp	75	labeled_sash:set_label_position/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/labeled_sash.esp	84	labeled_sash:get_border_width/2	RECONSTRUCTED-FROM-MANUAL	block	yes
@@ -1221,6 +1220,7 @@ psi/standin/standard_output_text_buffer_accessor.esp	73	standard_output_text_buf
 psi/standin/standard_output_text_buffer_accessor.esp	79	standard_output_text_buffer_accessor:putf/2	INFERENCE	block	-
 psi/standin/standard_popup_multi_column_menu.esp	29	standard_popup_multi_column_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/standard_popup_scrolling_menu.esp	28	standard_popup_scrolling_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/standard_superior_window.esp	41	standard_superior_window:read_with_click/4	INTERPOLATED	block	-
 psi/standin/status_band.esp	74	status_band:class draw/1	OURS	block	-
 psi/standin/status_band.esp	88	status_band:class show_label/2	OURS	block	-
 psi/standin/status_band.esp	102	status_band:class show_selected/3	OURS	block	-
@@ -1255,7 +1255,7 @@ psi/standin/temporary_menu.esp	80	temporary_menu:class create/3	RECONSTRUCTED-FR
 psi/standin/temporary_menu.esp	104	temporary_menu:show/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/temporary_menu.esp	110	temporary_menu:activate/1	INFERENCE	block	yes
 psi/standin/temporary_menu.esp	116	temporary_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
-psi/standin/temporary_menu.esp	123	temporary_menu:clear_buffer/1	PRINTED	block	-
+psi/standin/temporary_menu.esp	123	temporary_menu:clear_buffer/1	INTERPOLATED	block	-
 psi/standin/temporary_menu.esp	129	temporary_menu:chosen/2	OURS	block	-
 psi/standin/temporary_menu.esp	135	temporary_menu:hide/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/temporary_menu.esp	140	temporary_menu:deactivate/1	RECONSTRUCTED-FROM-MANUAL	block	yes

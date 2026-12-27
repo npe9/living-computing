@@ -53,7 +53,7 @@ where named; "+ whole" is test_compiles_whole failing too):
     an item vector not replaced in a column        test_change_item_vector_in_column
   temporary_menu, labeled_sash: no title given as 0  test_titles_read_back, test_edit
     clear_buffer/1 keeps the answer                test_pop_up_buffer_cleared
-  as_superior: read_with_click's two swapped       test_read_with_click
+  standard_superior_window: read_with_click's two swapped  test_read_with_click
   window_pane: small_check's second row like the third  test_small_check
   basic_window: the superior's buffer not shared   test_inferior_reads_shared_buffer
     a slot named font                              test_font_slot_free

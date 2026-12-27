@@ -2290,7 +2290,7 @@ end.
         font = K.make_instance(m, 'simpos##font')
         m.reset()
         self.assertEqual(len(list(m.solve_send(w, 'set_font', [font, w]))), 1)
-        self.assertIs(K.deref(m.get_slot(f, 'font')), font)
+        self.assertIs(K.deref(m.get_slot(f, 'window_font')), font)
         # the inside size handed to the form: 200 x 80 less the border (2),
         # the label strip (the default font's 14 + 4) and the margin (1),
         # labeled_sash's flags all on when no option turns them off

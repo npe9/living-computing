@@ -65,7 +65,7 @@ instance
 % (b_tree.esp:1257, :1314 `:background(TitleW, black)`, then `:clear(TitleW)`
 % before each title): the inversion as_graphics.esp background/2 keeps with
 % the drawings is made again.
-% LABEL: INFERENCE (the background is the window's, not its text's; body OURS)
+% LABEL: INTERPOLATED (that the background outlives a clear INFERENCE; body OURS)
 after:clear(W) :- W!background == black, !, W!background := white, :background(W, black);
 after:clear(_);
 

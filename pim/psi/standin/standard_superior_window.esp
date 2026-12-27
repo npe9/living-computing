@@ -27,4 +27,17 @@ nature
         as_input,
         inferior_window;
 
+instance
+
+% :read_with_click(S, ^Source, ^Data, ^Click) -- cbcdss data_flow.esp:1867
+% `:read_with_click(SuperW,SourW,Data,Code), is_mouse(Code,SuperW)`, Data the
+% chosen item's id: read_with_code/4 (the name is TM-125's on a menu,
+% as_mouse_input.esp).
+% Here and not in as_superior.esp: a window that has as_mouse_input too
+% (gog's go_disp_window) would get two primaries and read twice on
+% backtracking.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE from
+% that caller; body OURS)
+:read_with_click(S, Source, Data, Click) :- :get(S!buffer, {Source, Data, Click, _, _});
+
 end.

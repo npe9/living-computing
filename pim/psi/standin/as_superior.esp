@@ -137,14 +137,6 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % read_with_code/3; body OURS)
 :read_with_code(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});
 
-% :read_with_click(S, ^Source, ^Data, ^Click) -- cbcdss data_flow.esp:1867
-% `:read_with_click(SuperW,SourW,Data,Code), is_mouse(Code,SuperW)`, Data the
-% chosen item's id: read_with_code/4 (the name is TM-125's on a menu,
-% as_mouse_input.esp).
-% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE from
-% that caller; body OURS)
-:read_with_click(S, Source, Data, Click) :- :read_with_code(S, Source, Data, Click);
-
 % :read_sense(S, ^Source, ^Data, ^Code, ^X, ^Y) -- MENDELS's census-30
 % gaps (2026-12-01).  INTERPOLATED (selector USAGE MENDELS garnet_win.esp
 % :743 read_window/3 `:read_sense(Base,Source_win,Data,InData,_,_)` in a

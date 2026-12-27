@@ -118,8 +118,8 @@ attribute size := 0;
 % :clear_buffer(M) -- cbcdss br_win.esp:171-174 `:show(TempM), :clear_buffer(
 % TempM), :read(TempM,Dir)`: an answer not yet read is dropped, as
 % basic_window.esp's clear_buffer/1.
-% LABEL: PRINTED-INTERFACE window.md §2.7 (a window's clear_buffer/1); the
-% body OURS
+% LABEL: INTERPOLATED (selector PRINTED-INTERFACE window.md §2.7, a window's
+% clear_buffer/1; body OURS)
 :clear_buffer(M) :- drained(M!answers);
 
 % INTERPOLATED (selector and body OURS): chosen, the coordinator's answer
