@@ -206,6 +206,8 @@ def install(m):
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     import icotext_lax
     icotext_lax.install(m)
+    import kana_kanji
+    kana_kanji.install(m)
     import txtstrct
     for d, name, txt in data_files():
         txtstrct.put_file(m, d, name, txt)
@@ -235,6 +237,18 @@ def script(upto=None):
     return out
 
 
+# 私がパンを食べた。 typed through the keyboard handler's kana-kanji
+# conversion (standin/kana_kanji_keyboard.esp THE HANDLER): PF10 on, then
+# per part the romaji, SPACE and the choice: a number, RETURN the one
+# shown, PF3 hiragana, PF4 katakana; PF10 off (the PC's F1 is PF0).
+def _part(romaji, *choice):
+    return [('text', romaji + ' ')] + ['key ' + k if len(k) > 1 else ('text', k) for k in choice]
+
+
+SENTENCE = (['key f11'] + _part('watasi', 'enter') + _part('ga', 'f4', 'enter')
+            + _part('pann', 'f5', 'enter') + _part('wo', 'f4', 'enter') + _part('shoku', '3')
+            + _part('beta', 'f4', 'enter') + _part('maru', *[' '] * 10, 'enter') + ['key f11', 'quiet', 'key enter', 'quiet'])
+
 SESSION = [('close', ['click l 1075 106', 'quiet']),     # the bunkatu menu's CLOSE (OURS)
            ('imi', ['click l 1252 707', 'quiet']),       # the semantic-structure window's icon (OURS icon)
            ('sample1', [('text', 'a'), 'quiet']),         # imi_super.esp send_command/3: "a" draws imi_sample bun(1)
@@ -242,7 +256,8 @@ SESSION = [('close', ['click l 1075 106', 'quiet']),     # the bunkatu menu's CL
            ('sample18', [('text', 'r'), 'quiet']),        # bun(18), Fig. 4.6
            ('imiclose', ['click l 80 324', 'quiet']),     # its menu's CLOSE: back to the icon
            ('bun', ['click l 110 223', 'quiet', 'click l 110 223', 'quiet']),  # 文入力 (bun): select, then pick (coordinator.esp clicked/4)
-           ('dict', [('text', 'y'), 'key enter', 'quiet'])]  # the dictionary: yes
+           ('dict', [('text', 'y'), 'key enter', 'quiet']),  # the dictionary: yes
+           ('sentence', SENTENCE)]
 
 
 def run(upto=None):

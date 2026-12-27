@@ -49,8 +49,9 @@ NO_MACROS = (r'\s+with_macro\s+lax##strs', '')
 # needed, so the with_macro clauses go (NO_MACROS), and with them the one
 # CESP-only call left in the text, the conversion of a string to 16 bits.
 # The rest keeps the meaning and only avoids what psi/espc.py refuses:
-# a slot read inside a structure in a goal's or head's argument, and a
-# variable first bound by the goal after the built-in that takes it.
+# a slot read inside a structure in a goal's argument, and vector_to_list/3
+# with a tail bound only by the goal after it (append_atom/3: join/3 does
+# the append).
 ADAPT = (
     ('_source/lex_inter.esp', '    :convert_to_16(#cesp##string,_String,String),\n',
      '    String = _String,\n', 1),
@@ -59,8 +60,10 @@ ADAPT = (
      '    second(STRM,[[文頭,meta,1,_,_,nil,TopRcg,文頭,_]]),', 1),
     ('_source/lex_inter.esp', '[[文末,meta,Len3,_,_,Lex!end_lcg,nil,文末,_|_]]',
      '[[文末,meta,Len3,_,_,EndLcg,nil,文末,_|_]]', 1),
-    ('_source/lex_inter.esp', '    vector_to_list(ALSV,Tail,CL),\n    Tail = C0,\n',
-     '    vector_to_list(ALSV,C0,CL),\n', 1),
+    ('_source/lex_inter.esp', '    list_to_vector(AL,ALSV,_),\n    vector_to_list(ALSV,Tail,CL),\n'
+     '    Tail = C0,\n', '    join(AL,C0,CL),\n', 1),
+    ('_source/lex_inter.esp', 'send_dat(R,_):- \n', 'join([],L,L):-!;\njoin([X|R],L,[X|M]):-join(R,L,M);\n\n'
+     'send_dat(R,_):- \n', 1),
 )
 
 
