@@ -380,6 +380,12 @@ class Logins(Base):
         t, _ = self.terminal()
         self.assertEqual(self.request(f, t, 40, 201, fep.jis(t.node), b'', b'', fep.jis('me:pimos.init')), [40, 5])
         self.assertEqual(f.logins.owner, {})
+        # so on an id used before, too: it is the FEP's own to give then
+        self.window(f, t, 41)
+        self.request(f, t, 41, 60)
+        self.assertEqual(self.request(f, t, 41, 201, fep.jis(t.node), b'', b'', fep.jis('me:pimos.init')), [41, 5])
+        self.assertEqual(f.logins.owner, {})
+        self.assertEqual(self.ask(f, 41, 104, b'', b'', b''), [41, 1])
 
     def test_node_off(self):
         f = self.service()

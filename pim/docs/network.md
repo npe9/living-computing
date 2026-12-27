@@ -137,7 +137,7 @@ from its held caller's cells: `tcpip_socket` `receive_request/2`,
 | `ref/native/shell_check.py` cases `sockets`, `telnet`, `telnetint`, `rlogin` | with PIMOS |
 | `bsv/run_fepemu.sh` | tape `direct_socket` on three simulators |
 
-Planted bugs: `tools/injections/fep_net.json` (20), `shell_check.py`'s header
+Planted bugs: `tools/injections/fep_net.json` (21), `shell_check.py`'s header
 (7), and four in `PimmFepEmu.bsv`, each failing `direct_socket` alone: the odd
 string's size, no `[6]` for an aborted getb, a port given twice, the highest
 of two waiting accepts served.

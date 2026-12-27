@@ -38,6 +38,7 @@ sys.path.insert(0, HERE)
 sys.path.append(os.path.join(HERE, '..', '..', 'psi'))
 import fep  # noqa: E402
 import tcpnet  # noqa: E402
+from fep import jis  # noqa: E402
 
 LOGIN_PORT, SPAWN_PORT = 2010, 2000                     # HELD (e-network.tex 46-47)
 # psi/tcpip.py HOSTS: names HELD, numbers OURS (RFC 5737's)
@@ -55,11 +56,6 @@ DISCONNECTED = 10
 
 def word(n):
     return struct.pack('>H', n)
-
-
-def jis(text):
-    """fep.jis, and `#` as net_spawn_user has it"""
-    return fep.jis(text)
 
 
 def login_frame(*parts):
@@ -88,12 +84,8 @@ def login_parts(b, k):
 
 
 def spawn_request(node, user, name, message):
-    ss = [jis(node), jis(user), name_bytes(name), jis(message)]
+    ss = [jis(node), jis(user), jis(name), jis(message)]
     return b''.join(map(word, [1, 1, 0, 1, 1] + [len(s) // 2 for s in ss])) + b''.join(ss)
-
-
-def name_bytes(name):
-    return jis(name)
 
 
 def strings(b, at, k):
@@ -196,7 +188,7 @@ class Node:
     def __init__(self, service, name, ip):
         self.service, self.name, net = service, name, service.net
         self.here = listener(net, 0)
-        self.back, self.up, self.queue = None, False, []
+        self.back, self.queue = None, []
         try:
             self.line = dial(net, ip, SPAWN_PORT)
         except OSError:
@@ -204,6 +196,8 @@ class Node:
             raise
         self.line.send(spawn_request(service.node, 'pmpsi', INVOKER, at_name(net.run('socket_name', self.here)[1])))
         self.asked = False              # the spawn server has answered
+        # devices being made, to be closed, and in the middle of a cut packet
+        self.making, self.ending, self.part = set(), set(), set()
 
     def lost(self):
         return self.line.over or (self.back is not None and self.back.over)
@@ -344,7 +338,9 @@ class Logins:
         node = self.nodes[name]
         node.send(packet(dev, *msg))
         if msg[0] == fep.CLOSE or msg[0] in NO_DEVICE:
-            node.ending = getattr(node, 'ending', set()) | {dev}
+            node.ending.add(dev)
+        elif msg[0] in AT_NODE:
+            node.making.add(dev)
         return True
 
     def turn(self):
@@ -364,11 +360,8 @@ class Logins:
 
     def from_node(self, node, raw):
         dev, flag = struct.unpack('>ii', raw[:8])
-        first = dev not in node.__dict__.setdefault('part', {})
-        if flag == 1:
-            node.part[dev] = 1
-        else:
-            node.part.pop(dev, None)
+        first = dev not in node.part
+        (node.part.add if flag == 1 else node.part.discard)(dev)
         status = struct.unpack('>i', raw[8:12])[0] if first else None
         if status in (CREATION_FAIL, ALL_DEVICE_END, ECHO_CHECK, DEVICE_END):
             return False                        # FEP to FEP (6.6)
@@ -376,20 +369,18 @@ class Logins:
             return False
         self.dev.messages.append(('<', dev, ['remote', len(raw)] if flag or not first else fep.unpack_message(raw[8:])))
         self.dev.replies.append(raw)
+        if first and dev in node.making:
+            node.making.discard(dev)
+            if status != fep.NORMAL:
+                node.ending.add(dev)            # not made: there is no device
         if flag == 0 and status != fep.CONTROL_C:
             self.owed[dev] -= 1
-            ending = getattr(node, 'ending', set())
             if self.owed[dev] <= 0:
                 del self.owed[dev]
-                if dev in ending or self.failed(dev, raw):
-                    ending.discard(dev)
+                if dev in node.ending:
+                    node.ending.discard(dev)
                     del self.owner[dev]
         return True
-
-    def failed(self, dev, raw):
-        """the answer to a creation, not normal: there is no device"""
-        made = [m for w, d, m in self.dev.messages if w == '>' and d == dev]
-        return len(made) == 1 and struct.unpack('>i', raw[8:12])[0] != fep.NORMAL
 
     def drop(self, name):
         """a node that is gone: {Id, 10} to what is owed (pimos.vmac: the
@@ -435,7 +426,7 @@ class Terminal:
         self.fep = fep.Fep(lambda p: None, getb_unit=2, fs=fs)
         self.fep.script, self.seen = [], 0
         self.spawn, self.asking, self.fronts, self.login = listener(self.net, SPAWN_PORT), [], [], None
-        self.texts, self.refused = [], False
+        self.texts, self.refused, self.where = [], False, {}   # where: a device's line back
 
     def request(self, user, password='', at=FEP_NODE, simpos_user='pmpsi', simpos_password=''):
         self.login = dial(self.net, self.hosts[at], LOGIN_PORT)
@@ -499,7 +490,6 @@ class Terminal:
             if cmd == ALL_DEVICE_END:
                 into.over = True
                 break
-            self.where = getattr(self, 'where', {})
             self.where[dev] = back
             # the node named is this one: fep.py's own
             self.fep.packet(raw)

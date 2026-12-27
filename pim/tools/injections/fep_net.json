@@ -254,6 +254,18 @@
    "expect": [
     "test_replay"
    ]
+  },
+  {
+   "name": "remote_refused_kept",
+   "file": "ref/pimm/fep_remote.py",
+   "old": "                node.ending.add(dev)            # not made: there is no device\n",
+   "new": "                pass\n",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ],
+   "expect": [
+    "test_refused_creation"
+   ]
   }
  ]
 }
