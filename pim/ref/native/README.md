@@ -167,6 +167,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `pe_inject.py` | the N-PE discriminating checks (below) |
 | `pe_speed.py` | the N-PE speed table |
 | `fep_bridge.py` | the FEP (ref/pimm/fep.py) in Python, and the oracle runner |
+| `winpng.py` | PNGs of `windows.py`'s windows from a `shell_check.py --out` transcript (`--at LINE PNG`; HELD test_11 and windev.py's font ladder, a missing glyph a FINDING and exit 1, never a box); OURS, a viewer. First used for row 27's screens (2026-12-27) |
 | `tracediff.py` | the lockstep: pimm.py and the binary with whole traces, the first differing line |
 | `inject.py` | the discriminating checks (below) |
 | `f32diff.py` | the float rounding against pimm.py's: 250,000 random and edge cases, 0 differ (no checkpoint) |
