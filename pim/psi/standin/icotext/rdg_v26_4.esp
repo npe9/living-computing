@@ -20,45 +20,51 @@ class rdg_v26_4 has
 % rdg_gram_sem.pl check_topic_main.
 :topic(_, S) :- gr(S, Gr), last(Gr, は);
 
-% OURS: does phrase S1 depend on S2 (to its right)?  Near is adj_ph or ph,
+% OURS: does phrase S1 depend on S2 (to its right)?  Mode is strict or
+% loose (case/7 below).  Near is adj_ph or ph,
 % End is end when S2 ends the sentence.  S2New is S2 with its frame's
 % case bound to S1's number.  Arc is PRINTED (rdg_gram_exp.tex 2.1):
 % r(A, B, C, D), r the arc's rank, A and B the numbers, C modif or coord,
 % D the detail list.
-:depend(_, S1, S2, Near, End, S2New, {Rank, N1, N2, Kind, Detail}) :-
+:depend(_, Mode, S1, S2, Near, End, S2New, {Rank, N1, N2, Kind, Detail}) :-
         no(S1, N1), no(S2, N2), cat(S1, C1), cat(S2, C2),
-        relation(C1, C2, S1, S2, Near, End, S2New, Rank, Kind, Detail);
+        relation(C1, C2, Mode, S1, S2, Near, End, S2New, Rank, Kind, Detail);
 
 local
 
 % 体言 -> 体言 (table row a1): の, a relation between nouns (rnn), a list
-relation(体言, 体言, S1, S2, _, _, S2, a, Kind, [obj_obj]) :- noun_link(S1, Kind), !;
+relation(体言, 体言, _, S1, S2, _, _, S2, a, Kind, [obj_obj]) :- noun_link(S1, Kind), !;
 % a noun that ends the sentence as a predicate (column D, ty)
-relation(体言, 用言, S1, S2, _, _, S2, a, Kind, [obj_obj]) :-
+relation(体言, 用言, _, S1, S2, _, _, S2, a, Kind, [obj_obj]) :-
         noun_link(S1, Kind), feature(S2, sem, _), !;
 % 体言 -> 用言 (rows a3; は: row tp1)
-relation(体言, 用言, S1, S2, _, End, S2New, Rank, modif, [obj_rel|Detail]) :-
+relation(体言, 用言, Mode, S1, S2, _, End, S2New, Rank, modif, [obj_rel|Detail]) :-
         gr(S1, Gr), Gr = [_|_], sem(S1, Sem), no(S1, N1),
-        case(Sem, Gr, N1, S2, S2New, Detail),
+        case(Mode, Sem, Gr, N1, S2, S2New, Detail),
         ( last(Gr, は), !, receiver(S2, End, Rank) ; Rank = a ), !;
 % 用言 -> 体言: the 連体 form
-relation(用言, 体言, S1, S2, _, _, S2, a, modif, [rel_obj, no_case]) :- adnominal(S1), !;
+relation(用言, 体言, _, S1, S2, _, _, S2, a, modif, [rel_obj, no_case]) :- adnominal(S1), !;
 % 用言 -> 用言 (rows a4, b, c, d): the receiver is no stronger
-relation(用言, 用言, S1, S2, Near, End, S2, Rank, modif, [rel_rel, no_case]) :-
+relation(用言, 用言, _, S1, S2, Near, End, S2, Rank, modif, [rel_rel, no_case]) :-
         \+ adnominal(S1), rank(S1, R1), receiver(S2, End, R2), no_weaker(R1, R2),
         ( Near = adj_ph, !, Rank = R1 ; Rank = R2 ), !;
 % 連用詞 -> 用言 (row a2); 連体詞 -> 体言 (row a1)
-relation(連用詞, 用言, _, S2, _, _, S2, a, modif, [adv_rel]) :- !;
-relation(連体詞, 体言, _, S2, _, _, S2, a, modif, [rel_obj, no_case]) :- !;
+relation(連用詞, 用言, _, _, S2, _, _, S2, a, modif, [adv_rel]) :- !;
+relation(連体詞, 体言, _, _, S2, _, _, S2, a, modif, [rel_obj, no_case]) :- !;
 
 % The case filled in a frame, or a phrase that is no case (check_gr_sem's
 % details [no_case, topic|composite|free]); a verb with no frame takes any.
-case(Sem, Gr, N1, S2, S2New, Detail) :-
+% check_gr_sem binds TF to tf when a frame took the case.  Loose: a case
+% no frame took is let by.  HELD-SOURCE evidence that this grammar did so:
+% check_gr_sem.esp:151-164, where the clauses that failed with TF unbound
+% are commented out ("2.26 TOKO") and the nouns' missing features "must
+% succeed"; that a frame that fits is preferred is OURS.
+case(Mode, Sem, Gr, N1, S2, S2New, Detail) :-
         feature(S2, frame, Frame), !,
         :check_gr_sem(#saxobj##check_gr_sem, Sem, Gr, N1, Frame, New, Detail, objrel, TF),
-        ( Detail = [case], !, bound(TF) ; true ), !,
+        ( Detail = [case], Mode = strict, !, bound(TF) ; true ), !,
         replace(S2, Frame, New, S2New);
-case(_, _, _, S2, S2, [no_case]);
+case(_, _, _, _, S2, S2, [no_case]);
 
 noun_link(S, Kind) :-
         gr(S, Gr), last(Gr, G),

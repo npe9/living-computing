@@ -160,6 +160,15 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 :input_data(S, Source, Data, Code, X, Y) :-
         :put(S!buffer, {Source, Data, Code, X, Y});
 
+% ICOTEXT (IFS No.46, 2026-12-26): `:do_forcing_input(Win, close)` (held
+% dummy_ki.esp close_loop/1, :23,26,29), sent by another process to a
+% superior window whose own loop then reads `close` from read/3 and closes
+% it (kei_main.esp read_loop/1, `Data = close`).  No manual names it
+% (docs/simpos/required/requirements.tsv).  The datum put in the input
+% buffer as an input of the window itself; code and place OURS.
+% LABEL: INFERENCE (USAGE: the three held sends and the loops that read)
+:do_forcing_input(S, Data) :- :put(S!buffer, {S, Data, Data, 0, 0});
+
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's

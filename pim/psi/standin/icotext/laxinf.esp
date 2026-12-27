@@ -40,8 +40,13 @@ attribute lex;
 % INFERENCE from: ki_h3.esp analyze/6; the class method sems/5 of README 5.
 % The SEM type is laxobj##sax_sem_type, ICOTEXT's own (sax_sem_type.esp:
 % use_package(laxobj); its make_list/9 and make_list2/9 are the calls
-% source.lax's rules make).
+% source.lax's rules make).  OURS: its slot rank is put back to its first
+% value, off, for each sentence.  No held line does (sax_sem_type.esp:79-83
+% only set it on, at an rpp or an adjective), and with it left on a later
+% sentence's 連体 form is lost (sax_data_conv.esp part_data(8, ...)), so a
+% sentence would be read by what was typed before it.
 :sems(Obj, Lexr, Sems) :-
+        #laxobj##sax_sem_type!rank := off,
         :sems(#laxsys##sem_interpreter, Lexr, Sems, #laxobj##sax_sem_type, Obj!lex);
 
 local

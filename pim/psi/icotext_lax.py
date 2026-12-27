@@ -238,18 +238,38 @@ def atom_token(m):
     return m.proceed() if m.unify(m.x[1], t) else m.fail()
 
 
+def enter_atom(m):
+    """:enter_atom(#symbolizer, ^Atom, Codes), kl0's, with a code list whose
+    end is unbound read up to there.  HELD use: node_make.esp input_data/4
+    (`:append(#sem_data_util,[9048,9008+Cnt+1],Token,Token2),
+    :enter_atom(#symbolizer,Atom,Token2)`, Token never bound; its comment:
+    [9048] = 'X'), the names X1, X2 of cases no phrase fills.  INFERENCE:
+    SIMPOS must have taken such a list."""
+    import kl0 as K
+    items, t = [], K.deref(m.x[1])
+    while isinstance(t, K.Cons):
+        items.append(t.args[0])
+        t = K.deref(t.args[1])
+    if items and isinstance(t, K.Var):
+        t = K.NIL
+        for c in reversed(items):
+            t = K.Cons(c, t)
+        m.x[1] = t
+    return K.Machine.symbolizer_enter_atom(m)
+
+
 def install(m):
-    """the classes put in machine M's library, and two symbolizer methods
-    (icotext.install): get_atom_token/3 above; get_atom/3 as enter_atom/3.
+    """the classes put in machine M's library, and three symbolizer methods
+    (icotext.install): the two above; get_atom/3 as enter_atom/3.
     INFERENCE from held callers for get_atom/3 (kappa2 bcell.esp: `(:get_atom(
     #symbolizer,Value,S),! ; :enter_atom(#symbolizer,Value,S))`): the atom of
     a string or token list if there is one already.  Whether SIMPOS's
     table had it cannot be known, so here there always is (OURS);
     node_make.esp:170,175 ask for a verb's dictionary form."""
-    import kl0 as K
     m.models = dict(m.models)           # this machine's own table
     m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = atom_token
-    m.models[('simpos##symbolizer', 'class', 'get_atom', 3)] = K.Machine.symbolizer_enter_atom
+    m.models[('simpos##symbolizer', 'class', 'get_atom', 3)] = enter_atom
+    m.models[('simpos##symbolizer', 'class', 'enter_atom', 3)] = enter_atom
     for part in templates().values():
         for t in part:
             m.lib.add(t)

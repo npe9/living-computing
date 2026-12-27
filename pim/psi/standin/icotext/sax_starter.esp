@@ -23,30 +23,34 @@ attribute found := [], count := 0;
 % INFERENCE from: ki_h3.esp:170, kkr_data_make.esp:39-46,60-66.  Every
 % structure; the first found, which has the nearest dependencies, is last,
 % as kkr_data_make shows the last one first (its add_first/2 and rev/2).
-% No structure: the call fails.
+% First with every case found in its verb's frame (strict); when that
+% gives no structure, again with cases no frame has allowed (loose;
+% OURS order, rdg_v26_4.esp case/7 has the evidence).  No structure either
+% way: the call fails.
 :parse(Class, Grammar, Phrases, Out) :-
         Class!found := [], Class!count := 0,
         length(Phrases, 0, Last), Last > 0,
-        search(Class, Grammar, Phrases, Last), !,
+        search(Class, Grammar, strict, Phrases, Last),
+        ( Class!count > 0, ! ; search(Class, Grammar, loose, Phrases, Last) ), !,
         melt(Class!found, Out), Out = [_|_];
 
 local
 
-search(Class, Grammar, Phrases, Last) :-
-        depend(1, Last, Grammar, Phrases, [], P, Arcs),
+search(Class, Grammar, Mode, Phrases, Last) :-
+        depend(1, Last, {Grammar, Mode}, Phrases, [], P, Arcs),
         reverse(Arcs, [], Relations),
         Class!count := Class!count + 1,
         melt(Class!found, Old),
         freeze([{sentence, [P, Relations], [], Class!count}|Old], New),
         Class!found := New,
         fail;
-search(_, _, _, _);
+search(_, _, _, _, _);
 
 % depend(I, Last, ...): phrases I.. each given its dependencies (D1)
 depend(I, I, _, P, Arcs, P, Arcs) :- !;
 depend(I, Last, Grammar, P0, Arcs0, P, Arcs) :-
         element(I, P0, S1),
-        ( :topic(Grammar, S1), !, Topic = yes ; Topic = no ),
+        ( first(Grammar, G), :topic(G, S1), !, Topic = yes ; Topic = no ),
         attach(I, I+1, Last, Topic, Grammar, P0, Arcs0, P1, Arcs1),
         depend(I+1, Last, Grammar, P1, Arcs1, P, Arcs);
 
@@ -64,7 +68,7 @@ arc(I, J, Last, Grammar, P0, Arcs, P, Arc) :-
         element(I, P0, S1), element(J, P0, S2),
         ( J = I+1, !, Near = adj_ph ; Near = ph ),
         ( J = Last, !, End = end ; End = not_end ),
-        :depend(Grammar, S1, S2, Near, End, S2New, Arc),
+        Grammar = {G, Mode}, :depend(G, Mode, S1, S2, Near, End, S2New, Arc),
         first(Arc, Rank), ranked(Arcs, I, J, Rank),
         replace(J, P0, S2New, P), !;
 
