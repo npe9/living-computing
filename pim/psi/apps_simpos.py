@@ -641,6 +641,13 @@ def install(models, K):
         if not isinstance(c, K.Atom):
             raise K.Refusal('unbound argument' if isinstance(c, K.Var) else 'simpos',
                             'library_utility %s on %r' % (what, c))
+        # PAPYRUS's Save (2026-12-27; my_save.esp:20-27, 33-43) asserts into the
+        # class catalogue/3 has just answered, by its bare name, which other
+        # packages may hold too: the class just catalogued.  INFERENCE, as
+        # librarian_simpos entry_named and check_info/3 read a bare name
+        cur = getattr(m, 'catalogue_current', None)
+        if '##' not in c.name and cur and cur.split('##', 1)[1] == c.name and cur in m.lib.templates:
+            return cur
         cid = m.lib_class_named(c.name)
         if cid is None:
             raise K.Refusal('simpos', 'library_utility %s: class %s is not loaded' % (what, c.name))

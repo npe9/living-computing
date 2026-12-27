@@ -80,10 +80,10 @@
    ]
   },
   {
-   "name": "saved_id_without_its_package",
-   "file": "psi/standin/library_utility.esp",
-   "old": "        qualified(Names, UT!package, Ids);\n:catalogue",
-   "new": "        Ids = Names;\n:catalogue",
+   "name": "asserted_name_not_the_catalogued",
+   "file": "psi/apps_simpos.py",
+   "old": "        if '##' not in c.name and cur and cur",
+   "new": "        if False and cur and cur",
    "expect": [
     "test_delete",
     "test_press",

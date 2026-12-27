@@ -269,7 +269,8 @@ goal's to the reason's end: ICOT saved this proof with an older PAPYRUS, whose
 form the held stack_goal.esp reads as "%%%%old format".
 
 Fixed: library_utility catalogue/3 puts a class in the package set_package/2
-gave, and names it with it (Save's class went to `user`); the text buffer's
+gave (Save's class went to `user`), and assert/3 with a bare name means the
+class just catalogued (INFERENCE); the text buffer's
 regions follow the text put in and cut out, also through a narrowing
 (standin/editor_text_buffer.esp; the rule at a region's start HELD USAGE,
 my_press.esp and my_pdl_print.esp); buffer_region replace/2; delete/3 with

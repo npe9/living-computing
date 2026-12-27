@@ -688,11 +688,11 @@ psi/standin/librarian_transcript.esp	47	librarian_transcript:ended/1	INTERPOLATE
 psi/standin/library_utility.esp	29	library_utility:class create/2	INFERENCE	block	-
 psi/standin/library_utility.esp	41	library_utility:set_output/2	HELD	block	-
 psi/standin/library_utility.esp	48	library_utility:load/2	HELD	block	-
-psi/standin/library_utility.esp	70	library_utility:catalogue/3	HELD	block	-
-psi/standin/library_utility.esp	84	library_utility:get_classes_from_source/3	HELD	block	-
-psi/standin/library_utility.esp	102	library_utility:save/2	INTERPOLATED	block	-
-psi/standin/library_utility.esp	116	library_utility:set_package/2	INFERENCE	block	-
-psi/standin/library_utility.esp	118	library_utility:get_package/2	INTERPOLATED	block	-
+psi/standin/library_utility.esp	72	library_utility:catalogue/3	HELD	block	-
+psi/standin/library_utility.esp	85	library_utility:get_classes_from_source/3	HELD	block	-
+psi/standin/library_utility.esp	103	library_utility:save/2	INTERPOLATED	block	-
+psi/standin/library_utility.esp	117	library_utility:set_package/2	INFERENCE	block	-
+psi/standin/library_utility.esp	119	library_utility:get_package/2	INTERPOLATED	block	-
 psi/standin/list.esp	24	list:class create/2	INTERPOLATED	block	yes
 psi/standin/list.esp	33	list:add_last/2	INTERPOLATED	block	-
 psi/standin/list.esp	38	list:add/2	INTERPOLATED	block	yes
