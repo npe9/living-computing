@@ -136,6 +136,15 @@ file below, run `espc_check.py` (loading and compiling) or
 `test_psinative.py Screen` (drawing) and `lockstep_all.py`, and put what
 `python3 ref/psinative/loading.py pins` prints into `PORTED`.
 
+### A class catalogued again (2026-12-27)
+
+A class that had run, been edited and been catalogued again went on running
+its old code: the method caches were dropped only when the old code was
+freed, and the engine keeps code that has run. The library's templates are
+watched now (`src/state.rs` es_lib). Found by session 2 of
+[`docs/tutorial.md`](../../docs/tutorial.md), which answered 12 here and 14
+on `kl0.py`; `test_psinative.py` Recatalogued.
+
 ### Brought up to integrate-2 (2026-12-27)
 
 What the references had gained on `cloud/integrate-1` and in F6 eighteenth,
