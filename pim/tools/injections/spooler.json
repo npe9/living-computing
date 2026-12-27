@@ -90,7 +90,10 @@
    "name": "closed_still_written",
    "file": "psi/standin/virtual_printer.esp",
    "old": ":putl(P, S) :- P!closed == no, ",
-   "new": ":putl(P, S) :- "
+   "new": ":putl(P, S) :- ",
+   "expect": [
+    "test_closed_takes_no_more"
+   ]
   },
   {
    "name": "pattern_dots_any",
@@ -116,6 +119,8 @@
    "old": "online and self.since is not None and clock > self.since",
    "new": "online and self.since is not None",
    "expect": [
+    "test_cancelled_after_a_page",
+    "test_direct",
     "test_page_a_moment"
    ]
   },
@@ -125,7 +130,7 @@
    "old": ":spooled(Class, Name, S) :- :job_kept(Class, Name, S), :wake(Class);",
    "new": ":spooled(Class, Name, S) :- :job_kept(Class, Name, S);",
    "expect": [
-    "test_prints_in_the_background"
+    "test_printed_after_it"
    ]
   },
   {
@@ -134,7 +139,12 @@
    "old": ":wake(#printer_spooler), ",
    "new": "",
    "expect": [
-    "test_outlives_shut_down"
+    "test_cancelled_after_a_page",
+    "test_order",
+    "test_outlives_shut_down",
+    "test_page_a_moment",
+    "test_printed_with_parameters",
+    "test_prints_in_the_background"
    ]
   },
   {
@@ -161,6 +171,10 @@
    "old": "                F.drop(m, SPOOL, f)\n            save(m, mode, jobs)",
    "new": "                F.drop(m, SPOOL, f)",
    "expect": [
+    "test_outlives_shut_down",
+    "test_page_a_moment",
+    "test_printed_after_it",
+    "test_printed_with_parameters",
     "test_prints_in_the_background"
    ]
   }

@@ -211,6 +211,18 @@ class Spooler(unittest.TestCase):
         self.assertEqual(r.queue(), ['mode spool', 'job_0.spool 1 0 four.txt'])
         self.assertEqual(r.files('>sys>spool')['job_0.spool.1'], 'fourth')
 
+    def test_printed_after_it(self):
+        # and it is printed then, the queue having been empty before
+        r = Run(marks=[('end', printing('four.txt', 'fourth') + idle(2))], jobs=[], online=True)
+        self.assertEqual((r.files('>sys>printer'), r.queue()), ({'four.txt.1': 'fourth'}, ['mode spool']))
+
+    def test_closed_takes_no_more(self):
+        # putl/2 on a closed printer fails, and the goal's next job with it
+        r = Run(marks=[('end', S.menu('debugger') + [
+            ('text', ':create(#virtual_printer,"a",P),:putl(P,"one"),:close(P),:putl(P,"late"),'
+                     ':create(#virtual_printer,"b",Q),:close(Q).'), 'key enter', 'quiet'])], jobs=[], online=False)
+        self.assertEqual(r.names(), ['a'])
+
     def test_cancelled_after_a_page(self):
         # seven pages: Cancel after some; those are out, the rest never, and
         # the next job is printed

@@ -176,7 +176,7 @@
    "name": "middle_button_not_owned",
    "file": "psi/kwic_esp.py",
    "old": "         '    :own_middle( #coordinator , Window , m ), :own_middle( #coordinator , Window , mm ),\\n',\n",
-   "new": "",
+   "new": "         '',\n",
    "expect": [
     "test_print"
    ]

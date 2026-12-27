@@ -252,10 +252,19 @@
    ]
   },
   {
-   "name": "listing_lines_not_ended",
+   "name": "page_lines_not_ended",
    "file": "psi/euod.py",
    "old": "    return paper_put(m, True)",
    "new": "    return paper_put(m, False)",
+   "expect": [
+    "test_syntax_printed"
+   ]
+  },
+  {
+   "name": "listing_new_line_lost",
+   "file": "psi/standin/printer.esp",
+   "old": ":new_line(P) :- :putl(P!output, \"\");",
+   "new": ":new_line(P) :- P == P;",
    "expect": [
     "test_file_listed"
    ]
