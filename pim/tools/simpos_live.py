@@ -543,13 +543,20 @@ class ClipBridge:
                 self.host_text = e[1]
 
 
+# live --login (2026-12-27, OURS): every session of the run starts at SIMPOS's
+# login prompt (user `me`, password `me`; TM-134 p66); its system menu then has
+# the system items (coordinator.esp system_items/1)
+TYPED_LOGIN = [False]
+
+
 class Session(ClipBridge):
     """The stand-in SIMPOS on kl0 with its screen teed to SCREEN; NEXT()
     (the event source) is asked for a batch at every quiet moment and
     answers [json event], ('start', PROGRAM) or None (the end)."""
 
-    def __init__(self, screen, programs=(), max_steps=MAX_STEPS, typed_login=False):
+    def __init__(self, screen, programs=(), max_steps=MAX_STEPS, typed_login=None):
         import held
+        typed_login = TYPED_LOGIN[0] if typed_login is None else typed_login
         # T1 (2026-12-10): TYPED_LOGIN boots to SIMPOS's login prompt
         # (fep_bridge.BOOT_TYPED); the user's first keys are the login
         self.psi = psi = FB.PsiSide(max_steps=max_steps, typed_login=typed_login)
@@ -897,6 +904,10 @@ def live(argv):
             raise SystemExit('simpos_live: --program mendels has its own start: --start none')
     else:
         start = argv[argv.index('--start') + 1] if '--start' in argv else ('login' if programs else 'debugger')
+    if '--login' in argv:
+        if programs or pimos or '--start' in argv or '--pre' in argv:
+            raise SystemExit('simpos_live: --login starts at the login prompt, with nothing started')
+        TYPED_LOGIN[0], start = True, 'none'
     if programs and start == 'debugger':
         raise SystemExit('simpos_live: --program with --start debugger does not fit the save memory '
                          '(winfb BADSAVE): use --start login or none')

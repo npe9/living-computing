@@ -2768,6 +2768,9 @@ class Standins(unittest.TestCase):
         'simpos##virtual_printer',                                          # the printer's spooler (2026-12-26)
         'simpos##printer', 'simpos##laser_printer', 'simpos##net_print', 'simpos##net_print_send',
         'simpos##net_print_receive',                                        # remote print, HARDCOPY (2026-12-27)
+        'simpos##rs232c',                                                   # the serial line (2026-12-27)
+        'simpos##as_process_manipulator', 'simpos##process_manipulator',
+        'simpos##user_process_list', 'simpos##whiteboard_window',           # the process tools (2026-12-27)
         'simpos##pattern_editor',                                           # the font editor by its later name (2026-12-26)
         'simpos##librarian_menus',                                          # the Librarian's 5.0 menus (2026-12-26)
         # cbcdss (IFS No.69, 2026-12-27)

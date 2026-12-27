@@ -88,6 +88,10 @@ unsafe fn term_obj(t: &Term, syms: &[O]) -> O {
         Term::Mod(v) => two("mod", mkint(*v as i64)),
         Term::Raw(v) => two("raw", mkint(*v as i64)),
         Term::Str(w) => two("str", pystr(&text(w))),
+        // not text: its elements kept (sound data)
+        Term::Bytes(b) if b.iter().any(|c| !(0x20..=0x7e).contains(c)) => {
+            two("str8", list(b.iter().map(|c| mkint(*c as i64)).collect()))
+        }
         // the 8: kl0 build keeps the type where lib.str8 is on (psi/tcpip.py)
         Term::Bytes(b) => tup(&[inc(name("str")), pystr(&b.iter().map(|c| *c as char).collect::<String>()), mkint(8)]),
     }

@@ -1,0 +1,130 @@
+% SCAFFOLDING, OURS: what the two process tools of the system menu share,
+% process_manipulator.esp and user_process_list.esp, compiled by psi/espc.py
+% into the package `simpos`.  It is NOT a SIMPOS class name (2026-12-27;
+% psi/readme/simpos_tools.md "The process tools").
+%
+% THE SOURCES
+%   - TM-181 PDF p3 (folio 2) 4(3), PRINTED: the system menu's EXPERTS and
+%     MEDIA SYSTEM; "each of these processes can be started, terminated,
+%     suspended, resumed and so on by mouse operation alone" (TRANSLATION);
+%     the item `user process list` (SCREENSHOT, SIMPOS 2.10);
+%   - fuzclust README section 5 (HELD, SIMPOS 7.1): "The processes on the
+%     server machine can be terminate from the process manipulator"; "click
+%     'parent' to show all process"; "Write down the process number";
+%     "They are just under the spawn process"; a system spawned process
+%     "cannot be terminated";
+%   - TM-100 Fig. 3.1 (PRINTED): suspend/2 and resume/2 by a reason, so a
+%     process stopped here and waiting for input goes on only when both
+%     reasons are gone; children_processes and parent_process.
+% No picture of either tool's window is held.
+% OURS: the window (as spooler_manipulator.esp's: one menu of two columns,
+% their names its first row), the words for the states, the pop-up of a
+% process clicked, the reason `process_manipulator`, `redisplay`.
+
+class as_process_manipulator has
+
+nature as_program;
+
+instance
+
+% INTERPOLATED (representation OURS): the menu now shown, its columns, the
+% processes of its rows (frozen lists)
+attribute menu := 0, columns := 0, shown := 0;
+
+% INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's goal; body
+% RECONSTRUCTED-FROM-MANUAL / OURS, see the head).
+:goal(M) :- :prepare(M), listed(M), loop(M), :kill(M!menu);
+
+local
+
+loop(M) :- :read(M!menu, C), C \== exit, !, command(C, M), listed(M), loop(M);
+loop(_);
+
+command({process, K}, M) :- melt(M!shown, Qs), nth(Qs, K, Q), !, process(M, Q);
+command(C, M) :- :command(M, C), !;
+command(_, _);
+
+nth([Q | _], 0, Q) :- !;
+nth([_ | Qs], K, Q) :- nth(Qs, K - 1, Q);
+
+listed(M) :-
+        :processes(M, Ps), rows(Ps, 0, Rows, Qs), freeze(Qs, QsF), M!shown := QsF,
+        :commands(M, Cs), :title(M, Title),
+        Columns = [[{"Command", no_select, head, ""} | Cs], [{"Process", no_select, head, ""} | Rows]],
+        freeze(Columns, ColumnsF), M!columns := ColumnsF,
+        :create(#librarian_command_menu, [{position, 200, 120}, {items_list, Columns}], W),
+        :set_title(W, Title),
+        old_menu(M), M!menu := W, :activate(W), :select_window(#coordinator, W);
+
+old_menu(M) :- M!menu == 0, !;
+old_menu(M) :- :kill(M!menu);
+
+% a process a line: its number, its state, its program, under its parent
+rows([], _, [], []) :- !;
+rows([{Depth, Q} | Ps], K, [{Line, string, {process, K}, ""} | Rs], [Q | Qs]) :-
+        line(Depth, Q, Line), rows(Ps, K + 1, Rs, Qs);
+
+line(Depth, Q, Line) :-
+        number(Q, N), state(Q, S), program(Q, P), indent(Depth, I),
+        :append(#string, [I, N, " ", S, " ", P], L0), string(L0, Len, _),
+        padded(L0, Len, Line);
+
+% the menu centres an item: blanks to 40 characters keep the lines' left
+% ends in step
+padded(L, N, L) :- N >= 40, !;
+padded(L0, N, L) :- :append(#string, [L0, " "], L1), padded(L1, N + 1, L);
+
+indent(0, "") :- !;
+indent(D, S) :- indent(D - 1, S1), :append(#string, ["  ", S1], S);
+
+number(Q, S) :- :get_number(#process, Q, N), integer(N), !, :get_number_string(#symbolizer, N, S0), wide(S0, S);
+number(_, " -");
+
+wide(S0, S) :- string(S0, 1, _), !, :append(#string, [" ", S0], S);
+wide(S, S);
+
+state(Q, "running  ") :- :self(#process, P), P == Q, !;
+state(Q, "suspended") :- stopped(Q), !;
+state(Q, "waiting  ") :- Q!status == suspended, !;
+state(Q, "ready    ") :- Q!status == ready, !;
+state(Q, "dormant  ") :- Q!status == dormant, !;
+state(_, "active   ");
+
+stopped(Q) :- Q!status == suspended, Q!suspend_flag == on;
+
+% the program: the bottom of the invocation stack is the process's own
+program(Q, S) :- :invocation_stack(Q, L), :get_contents(L, Ps), bottom(Ps, P), !,
+        :term_text(#pmacs_window, 0, P, S0), named(S0, S);
+program(_, "(no program)");
+
+% an object is written `$class`: the class
+named(S0, S) :- string(S0, N, _), string_element(S0, 0, 8560), !, substring(S0, 1, N - 1, S);
+named(S, S);
+
+bottom([P], P) :- !;
+bottom([_ | Ps], P) :- bottom(Ps, P);
+
+% a process clicked: what can be done to it
+process(M, Q) :-
+        number(Q, N), program(Q, P), :append(#string, [N, " ", P], Title),
+        operations(Q, Ops),
+        :create(#standard_popup_menu, [{title, Title}, {items_list, Ops}], W),
+        :activate(W), :read(W, Op), :kill(W), done(Op, Q);
+
+operations(Q, [{"(this window's own)", no_select, own, ""}, {"EXIT", 0, exit, ""}]) :-
+        :self(#process, P), P == Q, !;
+operations(Q, [{"(system process)", no_select, system, ""}, {"EXIT", 0, exit, ""}]) :-
+        not_users(Q), !;
+operations(Q, [{"terminate", 0, terminate, ""}, {"resume", 0, resume, ""}, {"EXIT", 0, exit, ""}]) :-
+        stopped(Q), !;
+operations(_, [{"terminate", 0, terminate, ""}, {"suspend", 0, suspend, ""}, {"EXIT", 0, exit, ""}]);
+
+not_users(Q) :- :users_process(#coordinator, Q), !, fail;
+not_users(_);
+
+done(terminate, Q) :- !, :terminate_process(#coordinator, Q);
+done(suspend, Q) :- :suspend(Q, process_manipulator), !;
+done(resume, Q) :- :resume(Q, process_manipulator), !;
+done(_, _);
+
+end.

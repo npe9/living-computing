@@ -123,7 +123,9 @@ STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # (16,611,871 with it, before F6 eighteenth)
 # F6 eighteenth (2026-12-27): 16,611,610 -> 16,613,100 (+1,490), the directory's
 # retrieve/3 and /4 run as ESP (kl0.ESP_ROUTE); the same stop
-BOOT_STEPS = 16613361    # 16,611,871 + 1,490 beside the above (integrate-2)
+# 3 fewer since 2026-12-27, when sound_generator play/2 became a model
+# (psi/sound.py): a step a sound
+BOOT_STEPS = 16613358    # 16,611,871 + 1,490 beside the above (integrate-2)
 # 16,610,364 -> 16,611,610 (+1,246), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
 
 
@@ -173,7 +175,7 @@ class TestImpl(unittest.TestCase):
         # 14,714,377 -> 14,714,441, examds (2026-12-27): the window stand-ins' new OURS switch and option
         # tests (coordinator lift_once, standard_choice_window title), steps only
         # 14,714,377 -> 14,714,753 (+376), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
-        self.assertEqual(r['steps'], 14714817)
+        self.assertEqual(r['steps'], 14714816)      # 1 more before play/2's model (BOOT_STEPS)
         psi = r['psi']
         self.assertEqual(psi.opened, [I.IMPL_FILE1])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('impl'))])

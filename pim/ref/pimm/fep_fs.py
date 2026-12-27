@@ -75,6 +75,18 @@ when nothing is selected or a directory is not empty.  A served
 (read-only) home file is copied to the host before it is changed, and
 its name is noted in the home's `.fepfs-gone` so the served copy is
 not shown again.
+
+PIMOS's login files (2026-12-27, native_full_support row 50).
+change_password writes the whole user table to `pimos:pimos.logins`
+(HELD: server/login/login/login_sv2.kl1 change_password/6,
+wait_change_user_info, sync_user_file, open(Name, write(Res))), and
+add_user / add_group write `pimos:pimos.groups` the same way.  The real
+FEP held both as files.  Here (OURS) the write goes to a copy under
+ROOT/.pimos (LOGIN_FILES, host names `pimos.logins.N`), never to the held
+object file: the held one is version 1, a write makes version 2 and so
+on, and a read_open gives the newest, so the next login on the same ROOT
+(demo.py --home DIR) checks the new password.  Any other pimos: name is
+passed on, as before.
 """
 import os
 import re
@@ -90,6 +102,8 @@ DELETE, UNDELETE, PURGE, EXPUNGE = 231, 232, 233, 235
 DELETED_ALL, KILL = 238, 239                # dir_dvc.kl1 271-286; 239 at 266 (as the number)
 JIS_MARK = b'\x1b$B'
 DELETED, GONE = '.deleted', '.fepfs-gone'
+PIMOS_DIR = '.pimos'                        # ROOT/.pimos: the copies of LOGIN_FILES
+LOGIN_FILES = ('pimos.logins', 'pimos.groups')
 _MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 
 
@@ -226,7 +240,7 @@ class FepFs:
                 if out:
                     out.pop()
                 continue
-            if '/' in c or '\x00' in c or c in (DELETED, GONE):
+            if '/' in c or '\x00' in c or c in (DELETED, GONE, PIMOS_DIR):
                 return None
             out.append(c)
         return tuple(out)
@@ -377,6 +391,36 @@ class FepFs:
         self.written.append(p)
         return w
 
+    # ---- PIMOS's login files (the module doc) ------------------------------
+    def login_versions(self, name):
+        """{version: host path} of the copies of a login file written."""
+        out, d = {}, self.host((PIMOS_DIR,))
+        if os.path.isdir(d):
+            for n in os.listdir(d):
+                stem, v = split_version(n)
+                if stem == name and v is not None:
+                    out[v] = os.path.join(d, n)
+        return out
+
+    def login_file(self, cmd, dev, fep, name):
+        """The answer to a read_open or write_open of pimos:NAME, NAME in
+        LOGIN_FILES; PASS for a read before any write (the held file)."""
+        vs = self.login_versions(name)
+        if cmd == fepm.READ_OPEN:
+            if not vs:
+                return PASS
+            with open(vs[max(vs)], 'rb') as f:
+                fep.files[dev] = [text_to_jis(f.read()), 0]
+            return [fepm.NORMAL]
+        v = max(list(vs) + [1]) + 1     # the held file is version 1
+        os.makedirs(self.host((PIMOS_DIR,)), exist_ok=True)
+        p = self.host((PIMOS_DIR,), '%s.%d' % (name, v))
+        # not saved before the close: a session killed on the way leaves
+        # the last whole table, not an empty one nobody can log in with
+        self.writing[dev] = [p, 'PSI::>sys>csp>PIMOS.DIR>%s.%d' % (name, v), bytearray()]
+        self.written.append(p)
+        return [fepm.NORMAL]
+
     def save(self, w):
         with open(w[0], 'wb') as f:
             f.write(jis_to_text(bytes(w[2])))
@@ -471,6 +515,9 @@ class FepFs:
             path = fepm.unjis(msg[4])
             if '::' in path and path.split('::', 1)[1].startswith('>'):
                 path = path.split('::', 1)[1]
+            if cmd in (fepm.READ_OPEN, WRITE_OPEN) and path.startswith('pimos:') \
+                    and path[len('pimos:'):] in LOGIN_FILES:
+                return self.login_file(cmd, dev, fep, path[len('pimos:'):])
             if not path.startswith('>'):
                 if cmd in (fepm.DIRECTORY, MAKE_DIRECTORY):
                     return [AB]

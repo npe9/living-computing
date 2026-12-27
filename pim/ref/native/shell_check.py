@@ -224,12 +224,16 @@ whose README has the held sources):
            merger example `3 merger inputs were abandoned`, `Abandoned>
            {B,C,D}`, then `e` and the substitute goal give
            `OUT =[koichi,nakao,27,10,1961]`.
-  passwd   row 50: change_password at Shell>>, a wrong old password and
-           the right one, each `Sorry` (the second because the stand-in
-           refuses the 202 write, OURS); then a looping shell job is
-           stopped by Control-C, and a Listener goal is interrupted
-           (Control-C at a password prompt does not stop the command:
-           the next lines typed are taken as passwords, OBSERVED).
+  passwd   row 50: change_password at Shell>>: a wrong old password,
+           `Sorry`; the right one, nothing printed (since 2026-12-27 the
+           202 write of pimos:pimos.logins goes to a copy under --home;
+           before, `Sorry` too); then the old one is wrong and the new
+           one right.  A looping shell job is stopped by Control-C, and a
+           Listener goal is interrupted (Control-C at a password prompt
+           does not stop the command: the next lines typed are taken as
+           passwords, OBSERVED).  Then two sessions on the same --home:
+           passnew logs in with the new password, passold is refused
+           with the held file's.
   user     row 49: demo.py --user super_pimos: `who` `super_pimos:  0`,
            get_puid normal(0), getenv(task:user) normal("super_pimos");
            work::regt:reg(R), register/3 from a program, R = normal_closed
@@ -251,7 +255,8 @@ whose README has the held sources):
            FAIL from the first check (262 console lines `MERGER DEADLOCK
            WAS OCCURRED in PIMOS`).
   no202    ref/pimm/fep.py 202 not served: passwd FAIL from the second
-           `Sorry` (the run stops, FepError on the 202).
+           `Sorry` (the run stops, FepError on the 202).  (Before
+           2026-12-27, when the case waited for a second `Sorry`.)
   no112    fep.py 112 not held: passwd FAIL from the first `New
            Password:` (FepError io(112)).
   nostr    machine.rs two string objects never unify: passwd FAIL from
@@ -260,6 +265,15 @@ whose README has the held sources):
   nouser   demo.py ignores --user: user FAIL at its 4 user checks
            (as pimos, R = got(abnormal), HELD for uid 101);
            baduser FAIL (the session does not end).
+  Injections, OBSERVED (2026-12-27, N = 2, private copies; also
+  ref/pimm/test_fep_fs.py, `unit`), row 50's written pimos.logins:
+  norefuse fep_fs.py passes the 202 of pimos.logins on, refused as
+           before: passwd FAIL at both `!Sorry` only; unit 4 `logins:`.
+  noread   fep_fs.py read_open gives the held file always: passwd PASS,
+           passnew FAIL (`Login incorrect`, the session ends); unit 4.
+  nokeepv  every write is version 2: the sessions PASS, unit 1
+           (`logins: every version kept`).
+  pwalone  demo.py ignores --password without --user: passnew FAIL.
   noprev   fep.py prev_getl (the attention key back to the device
            before a closed window): NOT caught, every flow tried found a
            held getl; so the change was reverted (2026-12-24).
@@ -518,6 +532,13 @@ def meter_session(name, interval, draws):
     """a meter typed at Shell>>, `draws` samples waited for"""
     return ['<wait Shell>> 120>', 'setenv pmeter:interval = %d' % interval, '<wait is %d 30>' % interval,
             name, '<wait-draws %d 90>' % draws, '<^C>', '<sleep 0.4>', '<^C>', '<wait-exit 30>']
+
+
+def passwords(old, new, then=None):
+    """change_password's three prompts answered; `then` waited for."""
+    return (['<wait Old Password: 60>', old, '<wait New Password: 60>', new,
+             '<wait Retype 60>', new] + (['<wait %s 60>' % then] if then else [])
+            + ['<wait Shell>> 60>'])
 
 
 CASES = {
@@ -898,19 +919,21 @@ CASES = {
         'X = ok']),
     # row 50: change_password at Shell>> (server/user/pass_body.kl1): a
     # wrong old password, Sorry (HELD, wait_go04 72-75 of the user
-    # table's abnormal); the right one ("" in the held pimos.logins),
-    # Sorry too, for the stand-in refuses the 202 write of
-    # pimos:pimos.logins (OURS); then the attention key stops a shell
-    # job (the closed window's device no longer has it, fep.py
-    # prev_getl) and reaches a Listener goal
+    # table's abnormal); the right one ("" in the held pimos.logins)
+    # prints nothing: the 202 write of pimos:pimos.logins goes to a copy
+    # under --home (fep_fs.py LOGIN_FILES, OURS); the old password again
+    # is now wrong, the new one right.  Then the attention key stops a
+    # shell job (the closed window's device no longer has it, fep.py
+    # prev_getl) and reaches a Listener goal.  CASE_FOLLOW: two more
+    # sessions on the same --home log in with the new and the old password
     'passwd': (['<wait Shell>> 120>',
                 'compile', '!package work', 'gcdl', '!exit', '<wait COMPILE> 300>',
-                'change_password', '<wait Old Password: 60>', 'x',
-                '<wait New Password: 60>', 'abc', '<wait Retype 60>', 'abc',
-                '<wait Sorry 60>', '<wait Shell>> 60>',
-                'change_password', '<wait Old Password: 60>', '',
-                '<wait New Password: 60>', 'abc', '<wait Retype 60>', 'abc',
-                '<sleep 6>', '',
+                'change_password'] + passwords('x', 'abc', 'Sorry')
+               + ['change_password'] + passwords('', 'abc')
+               + ['cn', '<wait Number 60>', '<wait Shell>> 60>',
+                'change_password'] + passwords('', 'def', 'Sorry')
+               + ['change_password'] + passwords('abc', 'k9')
+               + ['cn', '<wait Number 60>', '<wait Shell>> 60>',
                 'work::gcdl:lp', '<sleep 6>',
                 '<^C>', '<wait Shell>> 60>', '<sleep 2>',
                 'status', '<wait stopped 60>',
@@ -922,7 +945,13 @@ CASES = {
                ['Old Password: ', 'New Password: ', 'Retype New Password: ',
                 'Sorry',
                 'Old Password: ', 'New Password: ', 'Retype New Password: ',
+                '!Sorry',
+                'Number of node',
+                'Old Password: ', 'New Password: ', 'Retype New Password: ',
                 'Sorry',
+                'Old Password: ', 'New Password: ', 'Retype New Password: ',
+                '!Sorry',
+                'Number of node',
                 'stopped',
                 '?? Interruption',
                 'X = ok',
@@ -1268,9 +1297,37 @@ def scsi_images(text, _err, _n):
 
 
 CASE_CHECK['scsi'] = scsi_images
+# Sessions run after a case that passed, on its --home ('<home>' in the
+# arguments): (name, demo.py's arguments, script, checks[, exit status]).
+CASE_ARGS['passwd'] = ['--home', '<home>']
+CASE_FOLLOW = {'passwd': [
+    # the last password set logs in, and is the one change_password takes
+    ('passnew', ['--home', '<home>', '--password', 'k9'],
+     ['<wait Shell>> 120>', 'who', '<sleep 4>', 'change_password'] + passwords('k9', 'k9')
+     + ['cn', '<wait Number 60>', 'quit'],
+     ['pimos:  0', 'Retype New Password: ', '!Sorry', 'Number of node']),
+    # the held file's password no longer does
+    ('passold', ['--home', '<home>'], ['<wait-exit 120>'],
+     ['Login procedure starts.Login incorrect'], 2)]}
 
 
 def drive(name, n, out_dir, verbose, where=None):
+    """One case, then its CASE_FOLLOW sessions."""
+    home = tempfile.mkdtemp(prefix='home_%s_' % name, dir=out_dir)
+    ok, line = drive1(name, n, out_dir, verbose, where, home)
+    for name2, args, *case in CASE_FOLLOW.get(name, []):
+        if not ok:
+            break
+        CASES[name2], CASE_ARGS[name2] = tuple(case), args
+        try:
+            ok, line2 = drive1(name2, n, out_dir, verbose, where, home)
+        finally:
+            del CASES[name2], CASE_ARGS[name2]
+        line += '\n' + line2
+    return ok, line
+
+
+def drive1(name, n, out_dir, verbose, where, home):
     script, checks = CASES[name][:2]
     # a third element: the session must end by itself (<wait-exit S>)
     # with that exit status
@@ -1286,7 +1343,7 @@ def drive(name, n, out_dir, verbose, where=None):
     env.update(CASE_ENV.get(name, {}))
     cmd = [sys.executable, '-u', os.path.join(HERE, 'demo.py'), 'none', '--shell',
            '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)] + CASE_ARGS.get(name, [])
-    cmd = [x.replace('{out}', os.path.abspath(out_dir)) for x in cmd]
+    cmd = [home if x == '<home>' else x.replace('{out}', os.path.abspath(out_dir)) for x in cmd]
     for x in CASE_FRESH.get(name, ()):
         if os.path.exists(os.path.join(out_dir, x)):
             os.unlink(os.path.join(out_dir, x))

@@ -8,7 +8,7 @@ answers printed; one command, the System kept in the server.
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--home DIR]
-          [--sim-clock] [--user NAME [--password P]]
+          [--sim-clock] [--user NAME] [--password P]
           [--disk IMG[,unit=U][,blocks=N][,ro]] [--tape IMG[,unit=U][,block=N][,ro]]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
@@ -703,7 +703,8 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
     in place of fep.LOGIN's "pimos" and "" (2026-12-24,
     native_full_support row 49, OURS: the held pimos.logins has
     super_pimos, shutdown, pimos, pmpsi, me and kiyo, each with an empty
-    password; PIMOS's own login server checks the name and password,
+    password, until change_password writes a copy under `home`, row 50;
+    PIMOS's own login server checks the name and password,
     login.kl1)."""
     import fep as fepm
     say('PIM/m on multi-core: N = %d PE %s, heap_limit %d cells a PE; booting PIMOS 3.6' % (
@@ -714,7 +715,8 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
     d = Demo(blob, loaded, n, quota, heap, home=home, targets=targets)
     for unit, t in sorted((targets or {}).items()):
         say('SCSI unit %d: %s %s' % (unit, type(t).__name__.lower(), t.path))
-    if user is not None:
+    if user is not None or password:    # --password alone: pimos's
+        user = fepm.LOGIN['un'] if user is None else user
         assert d.dev.script[0][0] == 'login', d.dev.script[:1]
         d.dev.script[0] = ('login', dict(fepm.LOGIN, un=user, up=password))
         say('login as %r' % user)
@@ -851,7 +853,7 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
     # incorrect` through the replier (HELD, server/login/login/login.kl1 1088)
     # and waits for the next login, which this stand-in never makes
     # (OURS): the session ends, exit status 2
-    if user is not None and 'Login incorrect' in ''.join(x for _d, x in d.dev.log):
+    if 'Login incorrect' in ''.join(x for _d, x in d.dev.log):
         sys.stderr.write('    [the login as %r was refused; the session ends]\n' % user)
         return 2
     while True:

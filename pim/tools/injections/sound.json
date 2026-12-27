@@ -1,0 +1,130 @@
+{
+ "about": "psi/readme/sound.md (sound_generator play/2, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_sound.py"
+ ],
+ "injections": [
+  {
+   "name": "clock_2_mhz",
+   "file": "psi/sound.py",
+   "old": "CLOCK = 1789772.5 ",
+   "new": "CLOCK = 2000000.0 ",
+   "expect": [
+    "test_a_440",
+    "test_a_note",
+    "test_registers_kept_between_plays",
+    "test_the_clock_is_the_note_table_s",
+    "test_the_coarse_byte"
+   ]
+  },
+  {
+   "name": "coarse_byte_ignored",
+   "file": "psi/sound.py",
+   "old": "self.r[2 * ch] | (self.r[2 * ch + 1] & 15) << 8",
+   "new": "self.r[2 * ch]",
+   "expect": [
+    "test_the_coarse_byte"
+   ]
+  },
+  {
+   "name": "wait_a_60th",
+   "file": "psi/sound.py",
+   "old": "WAIT_S = 0.01 ",
+   "new": "WAIT_S = 0.0166 ",
+   "expect": [
+    "test_a_440",
+    "test_a_note",
+    "test_a_tune",
+    "test_a_wav_for_each_sound",
+    "test_the_siren"
+   ]
+  },
+  {
+   "name": "mixer_bits_inverted",
+   "file": "psi/sound.py",
+   "old": "if (m >> c & 1 or ph[c] < 0.5)",
+   "new": "if (not m >> c & 1 or ph[c] < 0.5)",
+   "expect": [
+    "test_a_440",
+    "test_a_note",
+    "test_a_tune",
+    "test_registers_kept_between_plays",
+    "test_the_coarse_byte"
+   ]
+  },
+  {
+   "name": "no_tail",
+   "file": "psi/sound.py",
+   "old": "while self.decaying() and tail < TAIL_S:",
+   "new": "while False:",
+   "expect": [
+    "test_an_envelope_ends_the_sound"
+   ]
+  },
+  {
+   "name": "chip_new_each_play",
+   "file": "psi/sound.py",
+   "old": "p['samples'], p['waited'] = self._chip.play(p['data'])",
+   "new": "self._chip = Chip()\n            p['samples'], p['waited'] = self._chip.play(p['data'])",
+   "expect": [
+    "test_registers_kept_between_plays"
+   ]
+  },
+  {
+   "name": "bad_number_taken",
+   "file": "psi/sound.py",
+   "old": "if not 0 <= r <= WAIT or not 0 <= v <= 255:",
+   "new": "if False:",
+   "expect": [
+    "test_refused"
+   ]
+  },
+  {
+   "name": "wav_half_rate",
+   "file": "psi/sound.py",
+   "old": "w.setframerate(RATE)",
+   "new": "w.setframerate(RATE // 2)",
+   "expect": [
+    "test_a_wav_for_each_sound"
+   ]
+  },
+  {
+   "name": "play_makes_nothing",
+   "file": "psi/sound.py",
+   "old": "self.plays.append(dict(data=bytes(data)))\n",
+   "new": "return None\n",
+   "expect": [
+    "test_a_440",
+    "test_a_note",
+    "test_a_tune",
+    "test_a_wav_for_each_sound",
+    "test_an_envelope_ends_the_sound",
+    "test_effects",
+    "test_registers_kept_between_plays",
+    "test_the_coarse_byte",
+    "test_the_mixer_off",
+    "test_the_siren"
+   ]
+  },
+  {
+   "name": "str8_constant_as_text",
+   "file": "psi/librarian.py",
+   "old": "if any(x < 0x20 or x > 0x7e for x in raw):",
+   "new": "if False:",
+   "expect": [
+    "test_a_tune",
+    "test_effects",
+    "test_the_siren"
+   ]
+  },
+  {
+   "name": "alternate_circle_refused",
+   "file": "psi/standin/standard_io_window.esp",
+   "old": ":draw_circle(W, CX, CY, R, Wd, alternate, Op) :- !,",
+   "new": ":draw_circle(W, CX, CY, R, Wd, alternat, Op) :- !,",
+   "expect": [
+    "test_a_440"
+   ]
+  }
+ ]
+}

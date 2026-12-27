@@ -120,6 +120,36 @@ and Pmacs's `M-x print_buffer` spool a job. Remote printing to
 another PSI (114017 p2), HARDCOPY and the class `printer`: since
 2026-12-27, [`spooler.md`](spooler.md). Not built: the MT utility.
 
+## 1b. The process tools and the whiteboard item (2026-12-27)
+
+A typed login's system menu now has TM-181 p3's `user process list` and
+`whiteboard`, in its order, and SIMPOS 7's `process manipulator`
+(`tools/simpos.sh --login`; the live view's other starts log in by
+themselves and have no system items). No picture
+of any of the three windows is held: TM-181 prints the item names only. The
+windows are drawn like the spooler manipulator's (OURS).
+
+| piece | file |
+|---|---|
+| what the two process tools share | `standin/as_process_manipulator.esp` |
+| the items | `standin/user_process_list.esp`, `process_manipulator.esp`, `whiteboard_window.esp`; `coordinator.esp` system_items/1 |
+| test (9) and screens (`--png DIR`) | `psi/test_procman.py`, `simpos_process_tools_<n>_*.png` |
+| injections (10, all caught) | `tools/injections/procman.json` |
+
+| what | grade |
+|---|---|
+| the item names; each process started, terminated, suspended and resumed by the mouse alone; only one each of these tools | PRINTED, TM-181 p3 4(3) |
+| `parent` shows every process; the process numbers; a process under the one that started it; a system process cannot be terminated | HELD, fuzclust README section 5 (7.1) |
+| a suspended process keeps what is typed to it and reads it after `resume` | PRINTED, TM-100 Fig. 3.1 (suspend/2 and resume/2 by a reason), run as printed |
+| the list shows the processes started from the system menu; the manipulator starts at its own process | INFERENCE |
+| the whiteboard window shows the coordinator's whiteboard | INFERENCE from the name |
+| the states' words, the pop-up, `redisplay`, `clear`, the class names | OURS |
+
+`terminate` does what the system menu's `kill` does: the process ends and
+its windows go. A process it started stays, as the README has them ended one
+by one. Not built: window manipulator, network, kanakan initiate and login as
+menu items (the window manipulator itself opens by the middle button).
+
 ## 2. The Librarian: Execute, Save, Load, Classes, Info
 
 `librarian.esp` answered Catalogue, Compile and Print before

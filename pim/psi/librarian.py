@@ -225,6 +225,10 @@ def _term(rec, b, i):
         n = b[i + 1]
         nw = (n + 1) // 2
         raw = b''.join(bytes((x >> 8, x & 255)) for x in b[i + 2:i + 2 + nw])[:n]
+        if any(x < 0x20 or x > 0x7e for x in raw):
+            # not text (2026-12-27): sound data, pimmcsp##as_music's
+            # register / value bytes; kl0 build keeps the elements
+            return ('str8', list(raw)), i + 2 + nw
         return ('str', raw.decode('latin-1'), 8), i + 2 + nw       # the 8: kl0 build, STR8
     if t == 0x03:
         n = b[i + 1]

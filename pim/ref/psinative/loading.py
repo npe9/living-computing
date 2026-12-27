@@ -24,7 +24,7 @@ PIM = os.path.join(HERE, '..', '..')
 PORTED = {
     'winfb.py': '14960fdf418cda81a6fb4110f34e239929f963f0293534a0bd3d238fb785aa7d',
     'windev.py': 'c6d9722fd46cea1be65e016e20cdc2d3ecb9b2d0d7a412b33fa408b5892ff2ef',
-    'librarian.py': 'ecc42f56355cf494e1b063178ff8e50d8ae3aa576f59de422fe34ad8b566b758',
+    'librarian.py': 'd79becd833bed8a3164220361040b56afff11c58d2a5cac22246cbc19b927515',
     'held.py': '8a57f95e7afbc53d003218a657843038b4a8a081bed433a07e08925c028f8b56',
     'ptfdump.py': '09a7969f9d9c79d1007bedb4b55afa74ddf080aa67c265161d2ba08be99d9e8e',
     'espc.py': 'c1b7065956dd11ac4f585ed74f0295060c2f652fa813c7500b4879309a328119',

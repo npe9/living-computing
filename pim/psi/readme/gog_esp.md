@@ -486,3 +486,11 @@ Language, test_gog_esp.py, test_fuzclust.py, test_kl1graph.py), run
 | atom_string_structure_refused | test_replay (kl1graph), test_self_route (fuzclust) |
 | refused_primary_silent (the refused primary left out) | test_refused_primary_loud |
 | all_refused_as_no_method | test_refused_primary_loud |
+
+## 2026-12-27: sound and the serial line
+
+Two routes more: `--route line`, white played by `IGO3` over the RS-232C line
+([`rs232c.md`](rs232c.md)), and `--route sound`, the `Sound` item of the held
+`cgs` login.com, GOG's sound editor ([`sound.md`](sound.md)). Every stone now
+sounds. `standard_io_window` draw_circle/7 takes the line style `alternate`
+(KE_WINDOW.ESP:386; the arcs OURS).

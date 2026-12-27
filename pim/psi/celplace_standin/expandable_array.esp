@@ -1,5 +1,5 @@
 % SCAFFOLDING stand-in for SIMPOS's class `expandable_array`, for
-% psi/celplace.py's runs only (celplace.py standins()).  It is NOT SIMPOS: no
+% psi/celplace.py's runs and psi/gog_esp.py's sound editor only.  It is NOT SIMPOS: no
 % body of it is printed or held.  USAGE celplace annealing.esp:
 % `:create(#expandable_array,E_pool,Size)` (:431), then `:size(E_pool,Size),
 % E_index < Size` and else `:expand(E_pool,Inc)` (check_pool_size/3, :880-884)
@@ -20,6 +20,12 @@ instance
         new_heap_vector(New, M),
         moved(0, N, Old, New), blank(N, M, New),
         A!elements := New;
+
+% INTERPOLATED (gog-esp KE_WINDOW.ESP:104 `:empty(Array)`, right after the
+% array's create/3 and before its elements are put, 2026-12-27; body OURS):
+% every element void again.
+% LABEL: INFERENCE
+:empty(A) :- V = A!elements, heap_vector(V, N), blank(0, N, V);
 
 local
 

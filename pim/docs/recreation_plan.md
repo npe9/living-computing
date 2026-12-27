@@ -488,6 +488,7 @@ image's own routines are the route, per the U-rungs of
   tables, read); Mitsubishi Denki Giho PSI II and PSI/UX articles (held,
   via `LIT_MANIFEST.md` §1.7).
 - Completeness: specifications.
+- Sound (2026-12-27): `sound_generator` plays to WAV files (`psi/readme/sound.md`); the serial line, `psi/readme/rs232c.md`.
 - Today: display and keyboard (`winfb`, `winview`); disk as host files
   (`psi/simpos_fs.py`). Floppy, tape and printer: none.
 - Route / oracle: devices only as the programs need them (no held
@@ -852,10 +853,12 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `psi/standin/whiteboard.esp`, shell.md §2.5): the coordinator's object, Pmacs's
   From/To Whiteboard, the Debugger Menu's items, the inspector's from_WB, the file
   manipulator's to whiteboard, control#"r"/"w" in the line readers, and the OURS
-  macOS clipboard bridge; its system-menu item is not built. The others: nothing.
-- Route / oracle: from the screens.
+  macOS clipboard bridge. Since 2026-12-27 the system menu has its item, the
+  user process list and the process manipulator (`psi/readme/simpos_tools.md`
+  §1b, `psi/test_procman.py`). Their windows are OURS: no picture is held.
+- Route / oracle: from the texts (TM-181 p3, fuzclust README, TM-100 Fig. 3.1).
 - Size: S each. Unblocks: system-menu completeness.
-- Verdict: **partial**. U1 D2 S2.
+- Verdict: **partial** (the windows' look; `window manipulator`, `network`, `kanakan initiate`, `login` as menu items). U1 D2 S2.
 
 **S22. System fonts (`>sys>font>kanji_16.font` etc.).**
 - Layer: S.

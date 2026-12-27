@@ -6501,6 +6501,12 @@ kl1graph_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # (psi/cbcdss_simpos.py)
 import cbcdss_simpos  # noqa: E402
 cbcdss_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PSI's speaker (2026-12-27): sound_generator play/2 (psi/sound.py)
+import sound  # noqa: E402
+sound.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PSI's serial line (2026-12-27): rs232c's host line (psi/serial_line.py)
+import serial_line  # noqa: E402
+serial_line.install(SIMPOS_MODELS, sys.modules[__name__])
 # the FEP store step (2026-11-28): the file-system methods the held
 # pimfep##pimos_directory and pimos_file send (psi/simpos_files.py)
 import simpos_files  # noqa: E402

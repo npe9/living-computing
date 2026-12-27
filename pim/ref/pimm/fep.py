@@ -943,10 +943,11 @@ class Fep:
             # row 202; bios/fep_module/file_dvc.kl1
             # device_create/5, the reply as read_open's).  This stand-in
             # writes no files: refused, [5], as a FEP refuses a file it
-            # cannot create (OURS; met as change_password's write of
-            # pimos:pimos.logins, row 50): a path the fep_fs (rows 5-6,
-            # above) passed, such as pimos:; without fs= it raises, as
-            # every file service does there (test_fep_fs)
+            # cannot create (OURS): a path the fep_fs (rows 5-6, above)
+            # passed, such as pimos:NAME (change_password's write of
+            # pimos:pimos.logins, row 50, is fep_fs's since 2026-12-27:
+            # a copy under its root); without fs= it raises, as every
+            # file service does there (test_fep_fs)
             return [ABNORMAL]
         if cmd == PATHNAME and len(msg) == 1 and dev in self.files \
                 and isinstance(self.files[dev][0], FileData):
