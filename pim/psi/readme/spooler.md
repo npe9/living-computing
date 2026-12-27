@@ -113,7 +113,7 @@ says one is up; its receive process then runs in this machine, its disk being
 
 | file | checks |
 |---|---|
-| `test_printer.py` (13) | the page, `format_printer`, `hard_copy/9`, a job cut off, the PNGs |
+| `test_printer.py` (14) | the page, `format_printer`, `hard_copy/9`, a job cut off, the PNGs, the live window |
 | `test_spooler.py` | the queue, the process, the manipulator |
 | `test_printing.py` | HARDCOPY, `printer`, remote print |
 | `test_euod.py` Print, `test_kappa2.py` test_report_printed, `test_sum.py` test_edit_printed, `test_kwic_esp.py` test_print (5.5 min) | the four programs |

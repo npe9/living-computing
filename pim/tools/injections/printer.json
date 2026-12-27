@@ -170,6 +170,18 @@
    "tests": [
     "psi/test_kl0.py::test_bit_operations"
    ]
+  },
+  {
+   "name": "live_page_waits_for_an_event",
+   "file": "tools/simpos_live.py",
+   "old": "            if out or st['page'] and now - st['page'][1] >= PAGE_MS:",
+   "new": "            if out:",
+   "expect": [
+    "test_page_while_nobody_types"
+   ],
+   "tests": [
+    "psi/test_printer.py"
+   ]
   }
  ]
 }

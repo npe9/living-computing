@@ -12,7 +12,9 @@ print: psi/test_printing.py; the four programs' print commands:
 psi/test_euod.py Print, test_kappa2.py test_report_printed, test_sum.py
 test_edit_printed, test_kwic_esp.py test_print.
 
-Injections: tools/injections/printer.json (re-run by tools/inject_run.py).
+Injections: tools/injections/printer.json, 19, all caught; what each fails is
+its `expect`, OBSERVED 2026-12-27 (python3 tools/inject_run.py
+tools/injections/printer.json).
 """
 import os
 import struct
@@ -23,9 +25,11 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 
 import printer_page as P  # noqa: E402
 import simpos_tools as S  # noqa: E402
+import spooler  # noqa: E402
 import test_printing as TP  # noqa: E402
 import test_spooler as TS  # noqa: E402
 
@@ -167,6 +171,41 @@ class Simpos(unittest.TestCase):
             for i, p in enumerate(ps):
                 with open(os.path.join(d, 'two.1.p%d.png' % (i + 1)), 'rb') as fh:
                     self.assertEqual(fh.read(), P.png(P.raster(p)))
+
+
+class Viewer:
+    """a person at the live window (tools/simpos_live.py live_run): EVENTS at
+    their times, 100 ms a poll, then nothing for WAIT ms; then it is closed"""
+
+    def __init__(self, events, wait):
+        self.events, self.clock = [e for e in events if e[1] != 'Q'], 0
+        self.end = max(e[0] for e in events) + 3000 + wait
+
+    def poll(self, _s):
+        self.clock += 100
+        got = [e for e in self.events if e[0] <= self.clock]
+        del self.events[:len(got)]
+        return got if self.clock < self.end else got + [(self.clock, 'X')]
+
+    def now(self):
+        return self.clock
+
+    def send(self, _b):
+        pass
+
+
+class Live(unittest.TestCase):
+    def left(self, wait):
+        import simpos_live as SL
+        import tutorial
+        ev, _t, _p = tutorial.compile_lines(TS.printing('four.txt', 'fourth'), 0, None)
+        _stop, sess, _screen, _back = SL.live_run(Viewer(ev, wait), [], [])
+        return [n for n, _ in spooler.device(sess.m).printed]
+
+    def test_page_while_nobody_types(self):
+        # the live window: the page comes out about four seconds (PAGE_MS)
+        # after it was begun, with no event at all; not before
+        self.assertEqual((self.left(0), self.left(5000)), ([], ['four.txt.1']))
 
 
 def png(out):
