@@ -21,17 +21,16 @@ Not caught by a replay, OBSERVED live: without the mend of vtrans.kl1 no
 task ends, and the run stops at `100 alarms in a row`.
 """
 import hashlib
-import io
 import os
 import shutil
+import struct
 import sys
 import unittest
-
-from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import strtgysh  # noqa: E402
+import windev  # noqa: E402
 
 TAPE = os.path.join(HERE, 'app_tapes', 'strtgysh.json')
 
@@ -75,9 +74,14 @@ class Strtgysh(unittest.TestCase):
                           'add_prime', 'six_tasks', 'one_of_six'])
 
     def dots(self, label):
-        im = Image.open(io.BytesIO(self.shots[label])).convert('1')
+        # stdlib only (the Mac's python3 has no PIL): the bytes PIL's mode 1
+        # crop gave, a set bit a white dot, MSB first, 64 bytes a row
+        data = self.shots[label]
+        rows, w = windev.png_rows(data), struct.unpack('>I', data[16:20])[0]    # IHDR's width
         x, y = MAP
-        return hashlib.sha256(im.crop((x, y, x + 512, y + 448)).tobytes()).hexdigest()[:16]
+        out = b''.join((((1 << w) - 1 ^ r) >> (w - x - 512) & ((1 << 512) - 1)).to_bytes(64, 'big')
+                       for r in rows[y:y + 448])
+        return hashlib.sha256(out).hexdigest()[:16]
 
     def test_the_printed_maps(self):
         """the queens' three tasks, all ended, and the six tasks of queens
