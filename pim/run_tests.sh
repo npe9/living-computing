@@ -192,6 +192,9 @@ python3 -I psi/test_csp_to_fep.py
 echo "=== PSI side: P5b step 5, the held CSP makes its pseudo PE processes (pseudo_multi_psi create/8) up to physical word 5; csp_pe_state's font ==="
 python3 -I psi/test_csp_pmp.py
 
+echo "=== PSI side: the CSP console (psi/csp_console.py): the held commands and help, the maintenance path, the printed console line ==="
+python3 -I psi/test_csp_console.py
+
 echo "=== PSI side: window M11's live view, the stand-in SIMPOS on tools/winview (recorded sessions = the scripted pins) ==="
 python3 -I psi/test_live.py
 

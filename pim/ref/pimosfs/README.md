@@ -110,7 +110,7 @@ Injections, OBSERVED (2026-12-27, N = 4, each in a private copy):
 |---|---|
 | `nobump`: the table keeps a record's old block generation (the first version's own bug) | pfs: the image and the stops |
 | `endall`: every log block ends a modification | pfs: the stops, half an update |
-| `noroom`: newest blocks not copied before their log is overwritten | ROOMSET |
+| `noroom`: newest blocks not copied before their log is overwritten | pfs: the image, 13 directories and names lost |
 | `onestep`: blocks held in memory stay free on the disk's map | pfs: the stops |
 | `noend`: the block processes not ended at a dismount | pfs: PIMOS aborts the service at the collection |
 | `shareem`: a sharer keeps the exclusive state | pfs: race |
