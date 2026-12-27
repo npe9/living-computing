@@ -167,6 +167,9 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `pe_inject.py` | the N-PE discriminating checks (below) |
 | `pe_speed.py` | the N-PE speed table |
 | `fep_bridge.py` | the FEP (ref/pimm/fep.py) in Python, and the oracle runner |
+| `ifs_uncovered.py` | the PIMOS entries the IFS sweep never had and the FGCS'92 benchmarks (`docs/ifs_uncovered.md`): `--run`, `--check` (no checkpoint); rows in `ref/pimm/ifs_rows_uncovered.py`; a TCP server stand-in and a host `unix:system` for the rows that name one |
+| `helic2_port.py`, `helic2/` | New HELIC-II's DRS (IFS 100) ported from KLIC to PIMOS, OURS |
+| `fgcs92/` | pentomino and best-path rebuilt (`docs/fgcs92_benchmarks.md`), OURS |
 | `tracediff.py` | the lockstep: pimm.py and the binary with whole traces, the first differing line |
 | `inject.py` | the discriminating checks (below) |
 | `f32diff.py` | the float rounding against pimm.py's: 250,000 random and edge cases, 0 differ (no checkpoint) |

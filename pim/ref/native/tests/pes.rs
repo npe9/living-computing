@@ -163,3 +163,22 @@ fn export_entries_wrap_over_those_in_use() {
     let got: Vec<u32> = (0..4).map(|k| id_entry(m.new_export(w(INT, k), false).unwrap())).collect();
     assert_eq!(got, vec![ENTRIES - 1, 1, 2, 4]);
 }
+
+/// A chain about to pass the heap limit ends at its next execute, so that
+/// the collection asked for is made (alignga, IFS 94, 2026-12-27: string
+/// loops filled 40M cells with no goal switch).  Injected, OBSERVED: the
+/// `slit_at = 0` of machine.rs alloc removed: this test alone fails.
+#[test]
+fn a_chain_near_the_heap_limit_is_cut() {
+    let mut s = system(1);
+    let m = &mut s.pes[0];
+    m.multi = true;
+    m.heap_limit = 1 << 16;
+    m.heap_lo = Some(m.hp);
+    m.slit_at = u64::MAX;
+    m.alloc((1 << 16) - 4000).unwrap(); // inside HEAP_INSURANCE: a collection asked for, no more
+    assert!(m.gc_request);
+    assert_eq!(m.slit_at, u64::MAX);
+    m.alloc(2000).unwrap(); // the last 2,048 cells
+    assert_eq!(m.slit_at, 0);
+}

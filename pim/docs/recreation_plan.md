@@ -1037,6 +1037,9 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   them lost.
 - Printed text found (survey grade B (`reconstruction_survey.md`, 2026-12-12)): FGCS'92 `92ePIM-2.pdf` pp. 8-9 (the programs, problem sizes, speed-up figures), TM-1260 p. 30, TR-742 pp. 9-11, TR-799 pp. 11, 20-22.
 - Verdict: **partial** (pentomino and best-path rebuilt from the descriptions; the figures and the problems' known answers as oracle).
+- **Rebuilt 2026-12-27** (`fgcs92_benchmarks.md`): both programs run on
+  PIMOS and agree with independent programs of ours; the speed-up figures
+  are not reproduced.
 
 **A7. helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered).**
 - Layer: A.

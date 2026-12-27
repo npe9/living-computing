@@ -433,15 +433,21 @@ source, on stand-in classes. Ordered:
 From the counting rule: names PIMOS, no sweep row.
 - **2 VPIM**: a system, not an application. It is an oracle (VPIM's PSL
   sources are already cited for wait_value).
-- **10 DP**: `kbms-clp/unix/dp.tgz` holds C and no `.kl1` (member
-  listing 2026-11-28). Check whether the PIMOS half is missing or named
-  otherwise; if missing, record it.
-- **90 MGTP/G, 92 CMGTP, 94 alignga, 95 RNASA, 100 new HELIC-II**:
-  KLIC-era archives under `*/klic/` whose catalogue entry says
-  "PIMOS/UNIX". alignga has a `gav/PIM/` directory (OBSERVED: member
-  names); CMGTP has a `KLIC/` directory and 64 lines naming PIMOS
-  constructs. Done means: for each, a PIMOS variant is found and added
-  as a sweep row, or its absence is recorded.
+- **Done 2026-12-27**: the entries below, in
+  [`ifs_uncovered.md`](ifs_uncovered.md) (generated; read outcomes there),
+  rows in `ref/pimm/ifs_rows_uncovered.py`, run on `ref/native` by
+  `ref/native/ifs_uncovered.py`.
+- **10 DP**: no PIMOS half is held; the archive is a C and X11 program.
+- **90 MGTP/G**: no PIMOS half is held; the archive's engines are KLIC's
+  (inline C). MGTP/G on PIMOS is entry 22, the sweep's row `mgtp`.
+- **92 CMGTP**: `CMGTP/KL1/` is the PIM/m version, held whole.
+- **94 alignga**: `gav/PIM/` is the PIM/m version; its documented goal
+  needs 256 PEs, a scaled one runs.
+- **95 RNASA**: the archive is PIM/p's PIMOS program; its KL1 compiles for
+  PIM/m, its object file does not load.
+- **100 new HELIC-II**: only the KLIC text is held. Its reasoning system
+  DRS is ported to PIMOS (OURS, `ref/native/helic2_port.py`). Open: the
+  debate system (`cui/`) and the window system (`gui/`), not tried.
 
 ## 6. Named in the documents, not held
 
@@ -460,8 +466,8 @@ INFERENCE/OURS (the owner allows this: memory "Infer what's missing").
 - **QUTE (26), SAM (27)**: catalogue pages, no archive (HTTP 500/404,
   `IFS_MANIFEST.md` §1). LOST. Ask the holders.
 - **The FGCS'92 PIM/m benchmark programs** (`pimos_roadmap.md` §6): not
-  identified as files. Search the held archives and TRs for their text
-  first.
+  held; pentomino and best-path rebuilt from TR-531's description
+  (2026-12-27, [`fgcs92_benchmarks.md`](fgcs92_benchmarks.md)).
 - **Research systems named only in TR/TM titles**: `named_not_held.md`
   (2026-12-04), one row per system, 68 CITED-ONLY (70 until 2026-12-12,
   when two turned out printed whole in held reports).

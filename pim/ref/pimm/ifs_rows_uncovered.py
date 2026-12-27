@@ -1,29 +1,18 @@
-"""stub"""
+"""The rows of ref/native/ifs_uncovered.py: the PIMOS entries that
+ifs_rows.py never had (docs/apps_plan.md 5), and the FGCS'92 benchmark
+programs (docs/fgcs92_benchmarks.md).  Kept apart from ifs_rows.py: they
+run on ref/native, most on 4 PEs, and none ran on ref/pimm.
+
+A row's keys are ifs_rows.py's (no, archive, doc, serve, typed, printed,
+note, mend, alt_of), and the runner's own: n (PEs, default 4), heap
+(cells a PE), timeout (seconds), ours {home name: path under pim/},
+port (a module whose files(archive) are served), binary, socket, unix.
+fidelity: HELD (the archive's text as held), MENDED, PORT, or
+RECONSTRUCTED.  An `ours` oracle is (value, how it was computed).
+"""
 import re
 
-WORK = 'setenv task:package=work'
-CM = 'solver-prover/klic/CMGTP/CMGTP.tar.gz'
-ROWS = {}
-PINNED = {}
-ABSENT = {}
-
-
-def cmgtp(prob, eng, goal, **kw):
-    return dict(no=92, archive=CM, serve=[(r'KL1/%s_index\.kl1$' % prob, None), (r'KL1/%s\.kl1$' % eng, None)],
-                typed=[WORK, 'listener', 'compile(["%s_index","%s"]).' % (prob, eng), 'statistics.', goal], **kw)
-
-
-ROWS['cmgtp_qg5_7'] = cmgtp('QG5-7', 'cmgtpLimit5', 'mgtp: do(7,4).')
-ROWS['cmgtp_qg5_8'] = cmgtp('QG5-8', 'cmgtpLimit5', 'mgtp: do(8,4).')
-ROWS['cmgtp_qg5_8_mended'] = dict(
-    ROWS['cmgtp_qg5_8'], alt_of='cmgtp_qg5_8',
-    mend=[('CMGTP/KL1/QG5-8_index.kl1', b':- module problem.',
-           b':- module problem.\n:- public tm_new/1, tm_member/3, tm_put/4, tm_instances/3,\n'
-           b'\tnegative/2,horn/2,nonhorn/2,positive_horn/1,positive_nonhorn/1,c/5.\n:- with_macro pimos.'),
-          ('CMGTP/KL1/QG5-8_index.kl1', b'J<Last| \n    arg(J,X,ArgJ),', b'J<Last,vector_element(X,J,ArgJ)| '),
-          ('CMGTP/KL1/QG5-8_index.kl1', b'tm_inst_args(Last,Last,X,Lev,Node,Hd,Tl):-\n    arg(Last,X,ArgLast),',
-           b'tm_inst_args(Last,Last,X,Lev,Node,Hd,Tl):- vector_element(X,Last,ArgLast) | ')])
-ROWS['cmgtp_qg5_13'] = cmgtp('QG5-13', 'cmgtpLimit5', 'mgtp: do(13,4).', heap=40_000_000, timeout=5400)
+WORK = 'setenv task:package=work'       # ifs_rows.WORK
 
 
 def _arch(path, member):
@@ -31,65 +20,170 @@ def _arch(path, member):
     return ifs_sweep.archive(path)[member]
 
 
-RNA = 'exper-apps/klic/RNASA.tar.Z'
-GAV = 'exper-apps/klic/alignga/software.tgz'
-
-
-def _ga(module, tail):
-    """demo.com's gav:ga goal with its sequences and names, the
-    parameters after them ours"""
-    t = _goal(GAV, 'software/gav/PIM/demo.com')
-    cut = t.index('[{63,0}')
-    return t[:cut].replace('gav:ga(', module + ':ga(').replace('( [', '([') + tail
-
-
 def _goal(path, member):
     """a goal printed in an archive's file, on one line"""
     return ' '.join(_arch(path, member).decode('latin-1').split())
 
 
+ROWS = {}
+
+# ---- 92 CMGTP ---------------------------------------------------------
+CM = 'solver-prover/klic/CMGTP/CMGTP.tar.gz'
+MAN = 'mgtp-manual-E.ps.gz'
+
+
+def _cmgtp(prob, eng, goal, **kw):
+    return dict(no=92, archive=CM, doc='mgtp-manual-E.ps 6.5.2 (pp. 86-88)', fidelity='HELD',
+                serve=[(r'KL1/%s_index\.kl1$' % prob, None), (r'KL1/%s\.kl1$' % eng, None)],
+                typed=[WORK, 'listener', 'compile(["%s_index","%s"]).' % (prob, eng), 'statistics.', goal], **kw)
+
+
+ROWS['cmgtp_qg5_7'] = _cmgtp(
+    'QG5-7', 'cmgtpLimit5', 'mgtp: do(7,4).',
+    printed=[('Number of Failed Branches = 2', MAN + ' p. 82, "Failed Branches : 2"'),
+             ('Number of Models = 3', MAN + ' p. 82, "Number of Models : 3"')],
+    note='the manual prints this problem run by the Prolog engine; the KL1 engine finds the same')
+ROWS['cmgtp_qg5_8'] = _cmgtp(
+    'QG5-8', 'cmgtpLimit5', 'mgtp: do(8,4).',
+    note='the file as held lacks the public and with_macro lines and calls arg/3: the KLIC translator\'s '
+         'output, which the manual says needs correcting by hand for KL1 (6.5.1)')
+ROWS['cmgtp_qg5_8_mended'] = dict(
+    ROWS['cmgtp_qg5_8'], alt_of='cmgtp_qg5_8', fidelity='MENDED',
+    mend=[('CMGTP/KL1/QG5-8_index.kl1', b':- module problem.',
+           b':- module problem.\n:- public tm_new/1, tm_member/3, tm_put/4, tm_instances/3,\n'
+           b'\tnegative/2,horn/2,nonhorn/2,positive_horn/1,positive_nonhorn/1,c/5.\n:- with_macro pimos.'),
+          ('CMGTP/KL1/QG5-8_index.kl1', b'J<Last| \n    arg(J,X,ArgJ),', b'J<Last,vector_element(X,J,ArgJ)| '),
+          ('CMGTP/KL1/QG5-8_index.kl1', b'tm_inst_args(Last,Last,X,Lev,Node,Hd,Tl):-\n    arg(Last,X,ArgLast),',
+           b'tm_inst_args(Last,Last,X,Lev,Node,Hd,Tl):- vector_element(X,Last,ArgLast) | ')],
+    printed=[('Number of Models = 1', MAN + ' p. 85, "No. of Models = 1"'),
+             ('Number of Failed Branches = 10', MAN + ' p. 85, "No. of Failed Branches = 10"')],
+    note='mended as QG5-7\'s file is by ICOT (its `% arg(J,X,ArgJ)` lines). The printed 10 is the KLIC '
+         'engine\'s (KLIC/cmgtp.kl1), another program: this one fails 9 branches')
+ROWS['cmgtp_qg5_13'] = _cmgtp(
+    'QG5-13', 'cmgtpLimit5', 'mgtp: do(13,4).', heap=40_000_000, timeout=5400,
+    printed=[('Number of Failed Branches = 15173', MAN + ' p. 88'), ('Number of Models = 0', MAN + ' p. 88')],
+    note='the manual\'s own PIM/m run, do(13,256): 5,498,685,340 reductions, 229 s on 256 PEs')
+
+# ---- 95 RNASA ---------------------------------------------------------
+RNA = 'exper-apps/klic/RNASA.tar.Z'
 ROWS['rnasa'] = dict(
-    no=95, archive=RNA, serve=[(r'src/[^/]+\.(kl1|com|goal)$', None)],
+    no=95, archive=RNA, doc='INSTALL 2-3, src/sample.goal', fidelity='HELD',
+    serve=[(r'src/[^/]+\.(kl1|com|goal)$', None)],
     typed=[WORK, 'listener', 'statistics.', '{TAKE compile.com}', '{TAKE relink.com}', 'print_length(100).',
-           'print_string_length(1000).', 'print_depth(10).', _goal(RNA, 'RNASA/src/sample.goal')], timeout=9000)
-ROWS['rnasa_short'] = dict(ROWS['rnasa'], typed=ROWS['rnasa']['typed'][:-1] + [
-    re.sub(r'7843,20,30,\[[0-9,]*\]', '7843,3,5,[300,100,32,10,1]', ROWS['rnasa']['typed'][-1])], timeout=600)
+           'print_string_length(1000).', 'print_depth(10).', _goal(RNA, 'RNASA/src/sample.goal')], timeout=9000,
+    note='PIM/p\'s program ("Machine: PIM/p 64PEs", INSTALL 1), compiled here from its KL1')
+ROWS['rnasa_short'] = dict(
+    ROWS['rnasa'], alt_of='rnasa', typed=ROWS['rnasa']['typed'][:-1] + [
+        re.sub(r'7843,20,30,\[[0-9,]*\]', '7843,3,5,[300,100,32,10,1]', ROWS['rnasa']['typed'][-1])],
+    timeout=600, note='the sample goal with 5 temperatures, 3 cycles of 5 moves in place of 23, 20 of 30 (OURS)')
 ROWS['rnasa_obj'] = dict(
-    no=95, archive=RNA, serve=[(r'src/[^/]+\.(kl1|com|goal)$', None)], binary=[r'\.unload$'],
-    typed=[WORK, 'listener', '{TAKE setup.com}', _goal(RNA, 'RNASA/src/sample.goal')], timeout=900)
+    no=95, archive=RNA, doc='INSTALL 2', fidelity='HELD', binary=[r'\.unload$'],
+    serve=[(r'src/[^/]+\.(kl1|com|goal)$', None)],
+    typed=[WORK, 'listener', '{TAKE setup.com}'],
+    note='sa_RNA.unload is PIM/p\'s object format (it begins `rkpatom`), refused by PIM/m\'s loader')
+
+# ---- 94 alignga -------------------------------------------------------
+GAV = 'exper-apps/klic/alignga/software.tgz'
+
+
+def _ga(tail):
+    """demo.com's gav:ga goal with its sequences and names, the
+    parameters after them ours"""
+    t = _goal(GAV, 'software/gav/PIM/demo.com')
+    return t[:t.index('[{63,0}')].replace('( [', '([') + tail
+
+
 ROWS['alignga'] = dict(
-    no=94, archive=GAV, serve=[(r'gav/PIM/[^/]+$', None)], socket=True,
-    typed=[WORK, 'listener', '{TAKE compile.com}', '{TAKE relink.com}', '{TAKE demo.com}'], timeout=900)
-GTOOL = '{TAKE compile.com}', '{TAKE relink.com}', 'print_length(100).'
+    no=94, archive=GAV, doc='INSTALL 2-3, gav/PIM/demo.com', fidelity='HELD', socket=True,
+    serve=[(r'gav/PIM/[^/]+$', None)],
+    typed=[WORK, 'listener', '{TAKE compile.com}', '{TAKE relink.com}', '{TAKE demo.com}'], timeout=900,
+    note='the documented goal places 255 individuals on nodes 1..255 ("Machine: PIM/m 256PEs")')
 ROWS['alignga_4pe'] = dict(
-    alt_of='alignga',
-    no=94, archive=GAV, serve=[(r'gav/PIM/[^/]+$', None)], socket=True, heap=30_000_000,
-    typed=[WORK, 'listener', *GTOOL,
-           _ga('gav', '[{3,0}],50,4,97,{7,1,0},20,3135,{{192,26,9,203},10000},Output).')], timeout=600)
+    ROWS['alignga'], alt_of='alignga', heap=30_000_000, timeout=2400,
+    typed=[WORK, 'listener', '{TAKE compile.com}', '{TAKE relink.com}', 'print_length(100).',
+           _ga('[{3,0}],50,4,97,{7,1,0},20,3135,{{192,26,9,203},10000},Output).')],
+    note='demo.com\'s sequences, one group of 3 on nodes 1..3, 4 s a generation, 20 s in all (OURS). '
+         'With groups of one a group empties and to_gav.kl1 to_gav_1/3 then names an unbound GRPID: '
+         'a deadlock the Listener reports, the archive\'s own (OBSERVED)')
 
-F92 = 'ref/native/fgcs92/'
-ROWS['pentomino_8x5'] = dict(
-    no='FGCS92', archive=None, ours={'pentomino.kl1': F92 + 'pentomino.kl1'},
-    typed=[WORK, 'listener', 'compile("pentomino").', 'statistics.', 'pentomino: go(b8x5,2,2,4,Count).'])
-ROWS['pentomino_10x6'] = dict(
-    no='FGCS92', archive=None, ours={'pentomino.kl1': F92 + 'pentomino.kl1'},
-    typed=[WORK, 'listener', 'compile("pentomino").', 'statistics.', 'pentomino: go(b10x6,2,2,4,Count).'], timeout=900)
-
-
-def _bp(goal, **kw):
-    return dict(no='FGCS92', archive=None, ours={'bp.kl1': F92 + 'bp.kl1', 'fgcs92.kl1': F92 + 'fgcs92.kl1'},
-                typed=[WORK, 'listener', 'compile(["bp","fgcs92"]).', 'statistics.', goal], **kw)
-
-
-ROWS['bestpath_6x6'] = _bp('fgcs92: bestpath(2,2,3,1,T,P).')
-ROWS['bestpath_160x160'] = _bp('fgcs92: bestpath(8,8,20,1,T,P).')
-ROWS['bestpath_90k'] = _bp('fgcs92: bestpath(15,15,20,1,T,P).', timeout=900)
-ROWS['pdss_bestpath'] = dict(
-    no='FGCS92', archive='../pdss.tar.Z', serve=[(r'^sample/bestpath\.kl1$', None)],
-    ours={'bp.kl1': F92 + 'bp.kl1'},
-    typed=[WORK, 'listener', 'compile(["bp","bestpath"]).', 'statistics.', 'bestpath: test.', 'bestpath: test1.',
-           'bestpath: test2.', 'bestpath: go(8,8,20).'])
-
+# ---- 100 new HELIC-II -------------------------------------------------
 DRS = 'exper-apps/klic/helic2/drs/drs.tgz'
+_TREE = '''Goal : canWithdraw(agent=father,objec
+0 :  p >:0!:3<:0
+ArgJudge : plausible
+0  :             r11:canWithdraw(agent=father,objec
+1  :              r1:contract(agent=tarou[age=>{19}
+2  :               act4:buy(agent=tarou[age=>{19}],imp
+3  :               act5:loan(agent=tarou[age=>{19}],ob
+4  :               act6:causality(source=buy(agent=tar
+5  :    !J (2)    r6:-valid(a_object=contract(agent
+6  :               act5:loan(agent=tarou[age=>{19}],ob
+7  :               r1:contract(agent=tarou[age=>{19}
+8  :                act4:buy(agent=tarou[age=>{19}],imp
+9  :                act5:loan(agent=tarou[age=>{19}],ob
+10 :                act6:causality(source=buy(agent=tar
+11 :    !J (1)     r2:needAllow(agent=father,a_objec
+12 :                r1:contract(agent=tarou[age=>{19}
+13 :                 act4:buy(agent=tarou[age=>{19}],imp
+14 :                 act5:loan(agent=tarou[age=>{19}],ob
+15 :                 act6:causality(source=buy(agent=tar
+16 :                act0:isFather(a_object=father,basis
+17 :               act10:-allow(agent=father,object=loa
+18 :               act0:isFather(a_object=father,basis
+19 :              act0:isFather(a_object=father,basis'''.split('\n')
 ROWS['helic2_drs'] = dict(
-    no=100, archive=DRS, port='helic2_port', typed=[WORK, 'listener', 'compile([{KL1}]).'], timeout=900)
+    no=100, archive=DRS, doc='INSTALL 4 (simple example)', fidelity='PORT', n=1, port='helic2_port',
+    serve=[(r'data/cntrct\.', None)],
+    unix=dict(command='dtransrg', dir='drs/src/TRANS/', sources=['nc.c', 'vect.c', 'y_tab.c', 'lex_yyF.c']),
+    typed=[WORK, 'listener', 'compile([{KL1}]).', 'main: main.', 'run cntrct.c', 'ab', '0', 'end', 'quit'],
+    printed=[(ln, 'INSTALL 4') for ln in _TREE], timeout=1200,
+    note='DRS, the reasoning system of HELIC-II, the archive\'s KLIC text ported (ref/native/helic2_port.py). '
+         'INSTALL\'s `{r11,nil}` shows as `r11(nil)`: PIMOS writes a vector with an atom first as a term')
+
+# ---- the FGCS'92 PIM/m benchmarks -------------------------------------
+F92 = 'ref/native/fgcs92/'
+PENT = dict(no='FGCS92', archive=None, fidelity='RECONSTRUCTED', doc='TR-531 3.2.1; FGCS\'92 pp. 432-433',
+            ours={'pentomino.kl1': F92 + 'pentomino.kl1'})
+ROWS['pentomino_8x5'] = dict(
+    PENT, typed=[WORK, 'listener', 'compile("pentomino").', 'statistics.', 'pentomino: go(b8x5,2,2,4,Count).'],
+    ours_printed=[('Count = 3106', 'fgcs92_oracle.py: a bit-mask search')],
+    note='TR-531 Table 2 prints 8,317 K reductions for ICOT\'s program on 4 PEs')
+ROWS['pentomino_10x6'] = dict(
+    PENT, typed=[WORK, 'listener', 'compile("pentomino").', 'statistics.', 'pentomino: go(b10x6,2,2,4,Count).'],
+    ours_printed=[('Count = 9356', 'fgcs92_oracle.py: a bit-mask search; 4 x the 2339 known packings')], timeout=2400)
+
+
+def _bp(goal, want, **kw):
+    return dict(no='FGCS92', archive=None, fidelity='RECONSTRUCTED', doc='TR-531 3.2.1; FGCS\'92 pp. 432-433',
+                ours={'bp.kl1': F92 + 'bp.kl1', 'fgcs92.kl1': F92 + 'fgcs92.kl1'},
+                typed=[WORK, 'listener', 'compile(["bp","fgcs92"]).', 'statistics.', goal],
+                ours_printed=[(want, 'fgcs92_oracle.py: Dijkstra on the same edge costs')], **kw)
+
+
+ROWS['bestpath_6x6'] = _bp('fgcs92: bestpath(2,2,3,1,T,P).', 'T = {36,4827,293}')
+ROWS['bestpath_160x160'] = _bp('fgcs92: bestpath(8,8,20,1,T,P).', 'T = {25600,98776845,6997}',
+                               note='TR-531\'s size, whose second phase it prints as 987.7 K reductions on 4 PEs')
+ROWS['bestpath_90k'] = _bp('fgcs92: bestpath(15,15,20,1,T,P).', 'T = {90000,795015713,16849}', timeout=900,
+                           note='the FGCS\'92 paper\'s size, 90,000 nodes')
+ROWS['pdss_bestpath'] = dict(
+    no='FGCS92', archive='../pdss.tar.Z', fidelity='RECONSTRUCTED', doc='sample/bestpath.kl1',
+    serve=[(r'^sample/bestpath\.kl1$', None)], ours={'bp.kl1': F92 + 'bp.kl1'},
+    typed=[WORK, 'listener', 'compile(["bp","bestpath"]).', 'statistics.', 'bestpath: test.', 'bestpath: test1.',
+           'bestpath: test2.', 'bestpath: go(8,8,20).'],
+    note='ICOT\'s own driver, as held, on the rebuilt module it calls; it prints nothing')
+
+# name -> (outcome, the first stop's beginning): OBSERVED
+PINNED = {}
+
+# the entries with no PIMOS half to run: no -> what was looked at
+ABSENT = {
+    10: ('DP', 'No PIMOS half is held. kbms-clp/unix/dp.tgz (75 files) is a C and X11 program, DCP-System; '
+         'its README and INSTALL name UNIX alone, and no file of it has KL1. The catalogue\'s "Sparc, PIM / '
+         'UNIX, PIMOS", "C, KL1" has no archive behind its second half.'),
+    90: ('MGTP/G', 'No PIMOS half is held. MGTP-G.tgz calls itself "KL1 version", but its 12 engines count '
+         'with KLIC\'s inline C (`:- inline:"#include <stdio.h>"`), so they are KLIC\'s. The PIMOS version '
+         'the manual describes (4.2.3, Table 4.4: trans, preTrans, mgtpI-III, s1, termMemoryG .kl1, '
+         'mgtpMac.mac, plib.sav, listlib.sav) is in no held archive (searched by member name, 2026-12-27; '
+         'contract-research/96 H8-11 has a termMemoryG.kl1, of KLIC\'s). MGTP/G on PIMOS is IFS 22, the '
+         'sweep\'s row mgtp.'),
+}

@@ -1,0 +1,5 @@
+% stack: of KLIC's library, PIMOS's pool:stack/1 (IFS 100).  OURS.
+:- module stack.
+:- public create/1.
+:- with_macro pimos.
+create(P) :- true | pool:stack(P).

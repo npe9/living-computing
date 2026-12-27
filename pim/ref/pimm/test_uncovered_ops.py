@@ -6,8 +6,8 @@ no checkpoint:
     python3 -I ref/pimm/test_uncovered_ops.py
 
 The same cases as ref/native/tests/tiny.rs a_string_shifted_over_itself,
-the_guard_or and tests/pes.rs export_entries_wrap_over_those_in_use.  A
-bare Machine is made here (memory, registers); `builtin` is replaced by
+the_guard_or, and tests/pes.rs export_entries_wrap_over_those_in_use and
+a_chain_near_the_heap_limit_is_cut.  A bare Machine is made here (memory, registers); `builtin` is replaced by
 the call of the operation itself, so the stub's waiting is not checked.
 
 Injected into a private copy, OBSERVED 2026-12-27 (python3 -B: a patch of
@@ -16,6 +16,7 @@ the same size in the same second is hidden by a stale .pyc):
   `a | b` made `a ^ b`                        or
   no wrap past the last entry                 export wrap
   no test for an entry in use                 export wrap
+  `self.slit_at = 0` removed from alloc       slit near the heap limit
 """
 import os
 import sys
@@ -78,6 +79,19 @@ def wrap():
     return got
 
 
+def near_limit():
+    """(gc_request, slit_at) after each of two allocs, the second into the
+    last 2,048 cells under the heap limit"""
+    p = bare(pimm_pe.PE)
+    p.size = 1 << 20
+    p.heap_limit, p.heap_lo, p.slit_at = 1 << 16, p.hp, 'far'
+    out = []
+    for n in ((1 << 16) - 4000, 2000):
+        p.alloc(n)
+        out.append((p.gc_request, p.slit_at))
+    return out
+
+
 def main():
     bad = []
 
@@ -91,7 +105,8 @@ def main():
     check('or', guard_or((INT, 0xc), (INT, 0xa)), (INT, 0xe))
     check('or of an atom', guard_or((ATOM, 0xc), (INT, 0xa)), 'fail')
     check('export wrap', wrap(), [1, 2, 3, 4, 5, pimm_pe.ENTRIES - 1, 1, 2, 4])
-    print('test_uncovered_ops: %s' % ('FAIL (%d)' % len(bad) if bad else 'PASS (6 checks)'))
+    check('slit near the heap limit', near_limit(), [(True, 'far'), (True, 0)])
+    print('test_uncovered_ops: %s' % ('FAIL (%d)' % len(bad) if bad else 'PASS (7 checks)'))
     return 1 if bad else 0
 
 
