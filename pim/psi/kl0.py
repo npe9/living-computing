@@ -1485,6 +1485,10 @@ class Machine:
             # F6 sixteenth (decision F6-28): the printed suspend/2 runs as
             # sent; the stand-in's after demon dispatches (OURS)
             self.suspend_guard()
+        elif ESP_ROUTE[0] and (cid, section, name, arity) in ESP_ROUTED and cid in self.lib.templates:
+            # F6 eighteenth: the stand-in's own method runs (OURS ESP)
+            model = ESP_ROUTED[cid, section, name, arity](self)
+            routed = model is None
         else:
             model = self.models.get((cid, section, name, arity))
         if model is None and cid in self.lib.templates and not routed:
@@ -2473,6 +2477,28 @@ class Machine:
             return self.fail()
         return self.proceed()
 
+    def retrieve_guard(self, n):
+        """retrieve/3 and /4 under ESP_ROUTE (F6 eighteenth): a guard that
+        computes nothing, as suspend_guard.  It refuses what directory_retrieve
+        refuses (an unbound pathname, one that is no string, no file system
+        mounted), where the stand-in's body (standin/directory.esp) would
+        fail.  -> None, or directory_retrieve where a harness has changed the
+        Python walk of the tree (psi/euod.py's names ending in `..')."""
+        path = deref(self.x[1])
+        if isinstance(path, Str) and isinstance(self.get_slot(ClassRef('simpos##directory'), 'root'), Instance) \
+                and not getattr(self, 'euod_dotted', False):
+            return None
+        return lambda m: m.directory_retrieve(n)
+
+    def end_guard(self):
+        """end_of_input/1 under ESP_ROUTE, a guard as retrieve_guard: a
+        stream whose file holds no text is refused by the Python models."""
+        s = deref(self.x[0])
+        f = self.get_slot(s, 'file') if isinstance(s, Instance) else None
+        if isinstance(f, Instance) and isinstance(self.get_slot(f, 'contents'), Str):
+            return None
+        return self.models['simpos##standard_input_file', 'instance', 'end_of_input', 1]
+
     def input_terms(self, inp, var_names=None):
         """The terms of a standard_input_file's file (psi/esp_reader.py,
         OURS), its position, and the reader's error after the last term
@@ -2559,6 +2585,7 @@ class Machine:
                 self.unread.append(('standard_input_file', err))
             return self.fail()
         self.set_slot(inp, 'position', pos + 1)
+        self.set_slot(inp, 'unread', len(terms) - pos - 1 + (err is not None))
         return self.proceed() if self.unify(self.x[0], terms[pos]) else self.fail()
 
     def input_gett4(self):
@@ -2596,6 +2623,7 @@ class Machine:
         if isinstance(t, Var):
             vin = NIL
         self.set_slot(inp, 'position', pos + 1)
+        self.set_slot(inp, 'unread', len(terms) - pos - 1 + (err is not None))
         out = vin
         for n, v in reversed(list(names[pos].items())):
             if n not in known:
@@ -6395,6 +6423,16 @@ SIMPOS_MODELS = {
     # (standin/as_input.esp read_sense/2)
     ('simpos##process', 'class', 'give_way', 1): Machine.process_give_way,
 }
+# F6 eighteenth (2026-12-27; owner 2026-12-26: a stand-in is fine where the
+# original is not held): the SIMPOS methods whose OURS stand-in ESP runs in place
+# of the Python model above, each with its guard (-> None: the ESP runs; else
+# the model that answers).  ESP_ROUTE False: the Python models again.
+ESP_ROUTE = [True]
+ESP_ROUTED = {
+    ('simpos##directory', 'class', 'retrieve', 3): lambda m: m.retrieve_guard(3),
+    ('simpos##directory', 'class', 'retrieve', 4): lambda m: m.retrieve_guard(4),
+    ('simpos##standard_input_file', 'instance', 'end_of_input', 1): lambda m: m.end_guard(),
+}
 # window M0/M3/M5 (OURS): the display device's simpos##bitmap_display
 # selectors (psi/windev.py; the window stand-ins draw through them)
 import windev  # noqa: E402
@@ -6811,8 +6849,9 @@ def census_row(m, cid, section, name, n, recipes=None):
 FEP_PACKAGES = ('pimfep', 'pimscsi')
 
 
-def fep_machine(max_steps=20000):
-    """The six packages plus the stand-ins of psi/standin/ (espc.py)."""
+def fep_machine(max_steps=40000):
+    """The six packages plus the stand-ins of psi/standin/ (espc.py).  The step
+    budget was 20,000 until the kernel's new took more steps (decision F6-40)."""
     import espc
     lib = load_six()
     for t in espc.standins():

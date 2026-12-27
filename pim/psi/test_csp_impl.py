@@ -120,7 +120,10 @@ STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # cuts in its two empty-list clauses, so no choice point is left (MEASURED:
 # string.esp alone put back gives the old counts; the stop the same)
 # examds, 2026-12-27: +269 (its count beside master 16610633)
-BOOT_STEPS = 16611871    # 16,610,404 before F6-22
+# (16,611,871 with it, before F6 eighteenth)
+# F6 eighteenth (2026-12-27): 16,611,610 -> 16,613,100 (+1,490), the directory's
+# retrieve/3 and /4 run as ESP (kl0.ESP_ROUTE); the same stop
+BOOT_STEPS = 16613361    # 16,611,871 + 1,490 beside the above (integrate-2)
 # 16,610,364 -> 16,611,610 (+1,246), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
 
 

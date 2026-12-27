@@ -511,7 +511,11 @@ class Census(unittest.TestCase):
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
         # TXTSTRCT (the 15 rows above): success +12, failure +1, refused +2
-        self.assertEqual(dict(out), {'success': 4171, 'failure': 1451, 'refused': 5902, 'step limit': 60,
+        # F6 eighteenth (2026-12-27, decision F6-40): the census's budget is
+        # 40,000 steps (kl0.fep_machine): those 30 rows reach their refusal
+        # again, 5,783 -> 5,813 and step limit 60 -> 30, the figures before
+        # the kernel's new
+        self.assertEqual(dict(out), {'success': 4171, 'failure': 1451, 'refused': 5932, 'step limit': 30,
                                      'exception': 35})
 
     def test_categories(self):
@@ -619,8 +623,9 @@ class Census(unittest.TestCase):
         # limit, the kernel's new): artefact +4, files -4
         # ICOTEXT past LAX (test_totals' 4 new rows): artefact +4
         # TXTSTRCT (test_totals' 15 new rows): run +13, artefact +2
-        self.assertEqual(dict(cats), {'run': 5657, 'artefact': 5687, 'standin': 56, 'machine': 8,
-                                      'simpos': 61, 'files': 128, 'opcode': 22})
+        # F6 eighteenth (2026-12-27, F6-40's 40,000 steps): both back
+        self.assertEqual(dict(cats), {'run': 5657, 'artefact': 5683, 'standin': 56, 'machine': 8,
+                                      'simpos': 61, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -649,7 +654,8 @@ class Census(unittest.TestCase):
         # command/7's new 'no method' stop
         # F6 seventeenth (2026-12-26): (2,158, 2,125), the 19 'no slot' rows
         # that reach the step limit first under the kernel's new (test_totals)
-        self.assertEqual(S.supplied(self.m, self.rows), (2158, 2125))
+        # F6 eighteenth (2026-12-27, F6-40's 40,000 steps): (2,177, 2,144) again
+        self.assertEqual(S.supplied(self.m, self.rows), (2177, 2144))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by

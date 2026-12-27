@@ -15,9 +15,9 @@
 % (`:end_of_input(File)` is the test for the end; gett/2 is tried after
 % it); utter source/QXT/trans.esp:20-24 (a loop of gett/2 whose last
 % clause ends it: gett/2 fails at the end, INFERENCE).
-% gett/2 and end_of_input/1 are kl0 models (Python, psi/esp_reader.py, the
-% reader OURS: SIMPOS's reader is lost); position counts the terms read
-% (OURS).
+% gett/2 is a kl0 model (Python, psi/esp_reader.py, the reader OURS:
+% SIMPOS's reader is lost); position counts the terms read (OURS).
+% end_of_input/1 was one until F6 eighteenth (2026-12-27); its body is below.
 
 class standard_input_file has
 
@@ -60,6 +60,21 @@ attribute file := 0, position := 0;
 % getl/2 (kl0 models, psi/simpos_files.py, as end_of_input/1's character
 % reading).
 attribute chars := 0;
+
+% F6 eighteenth (2026-12-27, OURS): what gett/2 (kl0 Machine.input_gett) left
+% unread: the terms after the one it gave, and one more for a term that does
+% not read.
+attribute unread := 0;
+
+% :end_of_input(In) -- INTERPOLATED (USAGE: kwic-esp systems.esp:368-374,
+% dbUtil.esp:1433-1437; pimos_file getb/4 @240; MENDELS mdl_check.esp:97),
+% two readings (psi/simpos_files.py input_end's docstring): a stream a term
+% was read from is at its end when gett/2 left nothing; any other when every
+% character has been read (chars: getb/3, getl/2).  A stream whose file holds
+% no text is refused by kl0's guard (Machine.end_guard).
+% LABEL: OURS (the body)
+:end_of_input(In) :- In!position > 0, !, In!unread == 0;
+:end_of_input(In) :- F = In!file, string(F!contents, N, _), In!chars >= N;
 
 % :close_input(In) -- INTERPOLATED from items_list/3 @181 (its last send to
 % the file): nothing to release here (OURS).

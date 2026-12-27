@@ -524,11 +524,13 @@ psi/standin/debugger_window.esp	41	debugger_window:putf/3	INTERPOLATED	block	-
 psi/standin/debugger_window.esp	43	debugger_window:putf/2	INTERPOLATED	group	-
 psi/standin/debugger_window.esp	50	debugger_window:flash/1	INTERPOLATED	block	-
 psi/standin/debugger_window.esp	58	debugger_window:putc/2	INTERPOLATED	block	-
-psi/standin/directory.esp	39	directory:class root/2	INTERPOLATED	block	yes
-psi/standin/directory.esp	55	directory:is_directory/1	INTERPOLATED	block	-
-psi/standin/directory.esp	57	directory:not_directory/1	INTERPOLATED	block	-
-psi/standin/directory.esp	62	directory:full_name/2	INTERPOLATED	block	yes
-psi/standin/directory.esp	68	directory:pathname/2	INFERENCE	block	-
+psi/standin/directory.esp	41	directory:class root/2	INTERPOLATED	block	yes
+psi/standin/directory.esp	48	directory:class retrieve/3	OURS	block	yes
+psi/standin/directory.esp	54	directory:class retrieve/4	OURS	block	yes
+psi/standin/directory.esp	73	directory:is_directory/1	INTERPOLATED	block	-
+psi/standin/directory.esp	75	directory:not_directory/1	INTERPOLATED	block	-
+psi/standin/directory.esp	80	directory:full_name/2	INTERPOLATED	block	yes
+psi/standin/directory.esp	86	directory:pathname/2	INFERENCE	block	-
 psi/standin/double_key_index.esp	20	double_key_index:class create/3	INTERPOLATED	block	-
 psi/standin/double_key_index.esp	29	double_key_index:put_at/4	INTERPOLATED	block	-
 psi/standin/double_key_index.esp	34	double_key_index:get_at/4	INTERPOLATED	block	-
@@ -1327,12 +1329,13 @@ psi/standin/standard_editor.esp	1180	standard_editor:convert_region/1	OURS	block
 psi/standin/standard_editor.esp	1194	standard_editor:set_package/1	OURS	block	-
 psi/standin/standard_editor.esp	1214	standard_editor:catalogue_and_save/1	OURS	block	-
 psi/standin/standard_input_file.esp	45	standard_input_file:class create/3	OURS	block	-
-psi/standin/standard_input_file.esp	66	standard_input_file:close_input/1	INTERPOLATED	block	-
-psi/standin/standard_input_file.esp	72	standard_input_file:file/2	INTERPOLATED	block	-
-psi/standin/standard_input_file.esp	85	standard_input_file:gett/4	INFERENCE	block	-
-psi/standin/standard_input_file.esp	94	standard_input_file:gett/3	INFERENCE	block	-
-psi/standin/standard_input_file.esp	114	standard_input_file:get_parsing_operator/2	OURS	block	-
-psi/standin/standard_input_file.esp	121	standard_input_file:set_parsing_operator/2	OURS	block	-
+psi/standin/standard_input_file.esp	76	standard_input_file:end_of_input/1	OURS	block	-
+psi/standin/standard_input_file.esp	81	standard_input_file:close_input/1	INTERPOLATED	block	-
+psi/standin/standard_input_file.esp	87	standard_input_file:file/2	INTERPOLATED	block	-
+psi/standin/standard_input_file.esp	100	standard_input_file:gett/4	INFERENCE	block	-
+psi/standin/standard_input_file.esp	109	standard_input_file:gett/3	INFERENCE	block	-
+psi/standin/standard_input_file.esp	129	standard_input_file:get_parsing_operator/2	OURS	block	-
+psi/standin/standard_input_file.esp	136	standard_input_file:set_parsing_operator/2	OURS	block	-
 psi/standin/standard_input_text_buffer_accessor.esp	59	standard_input_text_buffer_accessor:class create/3	INFERENCE	block	-
 psi/standin/standard_input_text_buffer_accessor.esp	71	standard_input_text_buffer_accessor:getl/2	INFERENCE	block	-
 psi/standin/standard_input_text_buffer_accessor.esp	81	standard_input_text_buffer_accessor:end_of_input/1	INFERENCE	block	-
