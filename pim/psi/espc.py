@@ -266,6 +266,10 @@ def jis_code(c):
         # JIS row 0x7E, read by esplex.jis_decode from 0xFE + a byte (GOG
         # DISPPBMS.esp, 2026-12-10; INFERENCE, see there)
         return 0x7e00 | (ord(c) - esplex.PUA_7E)
+    if esplex.PUA_2B + 0x21 <= ord(c) < esplex.PUA_2B + 0x7f:
+        # the PSI's extension row 0x2B, read by esplex.sjis_decode (cbcdss,
+        # 2026-12-27): its arrows, held in the 16-dot font
+        return 0x2b00 | (ord(c) - esplex.PUA_2B)
     try:
         b = c.encode('euc_jp')
     except UnicodeEncodeError:
@@ -361,6 +365,57 @@ def if_then(t):
         c, th = t[2]
         return ['cmp', ',', [c, ['cmp', ',', [['atom', '!'], th]]]]
     return t
+
+
+def split_never_bound(head, body):
+    """BODY with each occurrence of a never-bound variable that the clause
+    writes only as a side of identity tests given a name of its own.  cbcdss
+    k_repair.esp:529-534 one_term_input_/4 (2026-12-27): `Name \\== [],
+    Name \\== {}`, in both alternatives, Name written nowhere else (a slip in
+    the held source: Data is what it reads).  A variable tested twice is as
+    unbound at each test as one tested once, and never_bound_identity takes
+    a singleton; so each occurrence becomes one (`Name$1`, `Name$2`; `$` in
+    no source name).  Same meaning and same form as there."""
+    tests, other = {}, set(v for h in head for v in vars_of(h))
+
+    def walk(t):
+        if t[0] == 'cmp' and t[1] in (',', ';', '->', '$repeat', 'not', '\\+'):
+            for x in t[2]:
+                walk(x)
+        elif t[0] == 'cmp' and t[1] in NEVER_BOUND_OPS and len(t[2]) == 2:
+            a, b = t[2]
+            for x, y in ((a, b), (b, a)):
+                if x[0] == 'var' and x[1] != '_' and x[1] not in vars_of(y):
+                    tests[x[1]] = tests.get(x[1], 0) + 1
+                else:
+                    other.update(vars_of(x))
+        else:
+            other.update(vars_of(t))
+    walk(body)
+    names = {n for n, k in tests.items() if k > 1 and n not in other}
+    if not names:
+        return body
+    count = {}
+
+    def side(x):
+        if x[0] == 'var' and x[1] in names:
+            count[x[1]] = count.get(x[1], 0) + 1
+            return ['var', '%s$%d' % (x[1], count[x[1]])] + list(x[2:])
+        return x
+
+    def put(t):
+        if t[0] == 'cmp' and t[1] in (',', ';', '->', '$repeat', 'not', '\\+'):
+            args = [put(x) for x in t[2]]
+            if all(a is b for a, b in zip(args, t[2])):
+                return t
+            new = ['cmp', t[1], args] + list(t[3:])
+            return esplex.Paren(new) if isinstance(t, esplex.Paren) else new
+        if t[0] == 'cmp' and t[1] in NEVER_BOUND_OPS and len(t[2]) == 2:
+            args = [side(x) for x in t[2]]
+            if args[0] is not t[2][0] or args[1] is not t[2][1]:
+                return ['cmp', t[1], args] + list(t[3:])
+        return t
+    return put(body)
 
 
 def expand_not(t):
@@ -1241,6 +1296,10 @@ def classify(t, unit):
                 if not all(c[0] == 'int' and 0 <= c[1] <= 0xffff for c in codes):
                     raise CompileRefusal('constant macro double_bytes#', 'an element not 0..65535')
                 return ('str', ''.join(P.ch(c[1]) for c in codes))
+            if atom_name(a) == 'double_bytes' and atom_name(b) == '{}':
+                # double_bytes#{}: no element, the empty string (cbcdss
+                # b_tree.esp:582, 2026-12-27; INFERENCE from the form above)
+                return ('str', '')
             v = key_constant(atom_name(a), b)
             if v is not None:
                 return v
@@ -2241,7 +2300,17 @@ class ClauseCompiler:
                 # KP_MDMART.ESP:58 ends `a7 00 00 01, db, f1 0b`)
                 if not last:
                     raise CompileRefusal('relative_cut_and_fail/1', 'only as the last goal witnessed')
-                self.asm.pmi16(0xa7, 0, getattr(g, 'level', 1))
+                if getattr(g, 'value', None) is not None:
+                    # a computed Level (cbcdss b_w_man.esp:154 `level(Level),
+                    # relative_cut_and_fail(Level-Home)`, 2026-12-27): the
+                    # value into A0, then the same db (INFERENCE: the held
+                    # cells take the Level from A0; none is computed)
+                    v = self.to_reg(g.value, scratch=True)
+                    self.consume(g.value, v)
+                    if v != 0:
+                        self.asm.pmi(0xa3, 0, v)
+                else:
+                    self.asm.pmi16(0xa7, 0, getattr(g, 'level', 1))
                 self.asm.pmi(0xdb)
                 return self.finish_proceed()
             elif k == 'true':
@@ -3042,12 +3111,26 @@ class ClauseCompiler:
             done(y, ry)
             return
         if k == 'slotset':
-            vr = self.to_reg(g.value, scratch=True)
-            hv = self.R.holder.get(vr)
-            self.R.set(vr, ('val', 'v'))
-            orr = self.to_reg(g.obj, scratch=True)
-            ho = self.R.holder.get(orr)
-            self.R.set(orr, ('val', 'o'))
+            if (g.value[0] == 'var' and g.obj[0] != 'var'
+                    and g.value[1] in value_vars(g.obj, collections.Counter())):
+                # `(Obj!analyzer)!parent := Obj` (cbcdss ioDevice.esp
+                # car_init/1, 2026-12-27): the object is itself a slot read
+                # of the value's variable, so it is read first, while the
+                # variable still names its register (OURS order; before, an
+                # internal KeyError, so no compiled form changes)
+                orr = self.to_reg(g.obj, scratch=True)
+                ho = self.R.holder.get(orr)
+                self.R.set(orr, ('val', 'o'))
+                vr = self.to_reg(g.value, scratch=True)
+                hv = self.R.holder.get(vr)
+                self.R.set(vr, ('val', 'v'))
+            else:
+                vr = self.to_reg(g.value, scratch=True)
+                hv = self.R.holder.get(vr)
+                self.R.set(vr, ('val', 'v'))
+                orr = self.to_reg(g.obj, scratch=True)
+                ho = self.R.holder.get(orr)
+                self.R.set(orr, ('val', 'o'))
             if isinstance(g.slot, tuple):       # named by a variable
                 n = self.to_reg(g.slot, scratch=True)
                 hn = self.R.holder.get(n)
@@ -3692,6 +3775,9 @@ class ClassCompiler:
             return [self.bind_hook(t, outside)]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             n = num_value(args[0])
+            if n is None and args[0][0] in ('var', 'cmp'):
+                v = classify(args[0], u)
+                return [Goal('relative_cut_and_fail', value=v, vars=self.vcount([v]))]
             if not isinstance(n, int) or not 1 <= n < 0x8000:
                 raise CompileRefusal('relative_cut_and_fail/1', 'a Level that is not a positive integer')
             return [Goal('relative_cut_and_fail', level=n, vars={})]
@@ -3894,7 +3980,7 @@ class ClassCompiler:
             unlifted = vals
             vals = [lift(v) for v in vals]
             if body is not None:
-                body = split_repeat(expand_not(body))
+                body = split_repeat(expand_not(split_never_bound(head_terms, body)))
                 self.number_ors(body, '%s/%d.%02x' % (name, len(head_terms), kind))
             self.hook_parent = '%s/%d' % (name, len(head_terms))
             # the variables of a lifted head expression are used by its
