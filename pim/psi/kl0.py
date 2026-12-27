@@ -5909,6 +5909,12 @@ SIMPOS_MODELS = {
     # (standin/as_input.esp read_sense/2)
     ('simpos##process', 'class', 'give_way', 1): Machine.process_give_way,
 }
+# ref/psinative (OURS, 2026-12-27): with PSI_ENGINE=native the instructions
+# are run by the native engine; everything above is unchanged by default
+if os.environ.get('PSI_ENGINE') == 'native':
+    sys.path.insert(1, os.path.join(HERE, '..', 'ref', 'psinative'))
+    import psinative
+    psinative.install(sys.modules[__name__])
 # window M0/M3/M5 (OURS): the display device's simpos##bitmap_display
 # selectors (psi/windev.py; the window stand-ins draw through them)
 import windev  # noqa: E402

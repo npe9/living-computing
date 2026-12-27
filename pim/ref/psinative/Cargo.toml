@@ -1,0 +1,24 @@
+[package]
+name = "psinative"
+version = "0.1.0"
+edition = "2021"
+description = "A native engine for the KL0/ESP machine psi/kl0.py models (OURS)"
+publish = false
+
+[lib]
+name = "psinative"
+crate-type = ["cdylib"]
+# the library needs a Python process around it; tests/num.rs tests the
+# arithmetic, and lockstep.py the machine
+test = false
+doctest = false
+
+[dependencies]
+pyo3-ffi = { version = "0.27", features = ["extension-module"] }
+
+[profile.release]
+opt-level = 3
+debug = 1
+codegen-units = 1
+lto = "thin"
+panic = "abort"
