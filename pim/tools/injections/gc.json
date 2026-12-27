@@ -1,0 +1,125 @@
+{
+ "about": "psi/readme/interpreter_gc.md (S13, the garbage collector, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_gc.py"
+ ],
+ "injections": [
+  {
+   "name": "barrier_off",
+   "file": "psi/psigc.py",
+   "old": "            self.trail[k] = block\n",
+   "new": "            pass\n"
+  },
+  {
+   "name": "heap_trail_not_marked",
+   "file": "psi/psigc.py",
+   "old": "                self.mark(self.kids(b), seen, area)\n        dropped",
+   "new": "                pass\n        dropped"
+  },
+  {
+   "name": "gc_bit_off",
+   "file": "psi/psigc.py",
+   "old": "if k in self.old and k not in self.trail and (value is None or self.points_out(value)):",
+   "new": "if k in self.old and (value is None or self.points_out(value)):"
+  },
+  {
+   "name": "every_write_entered",
+   "file": "psi/psigc.py",
+   "old": "(value is None or self.points_out(value))",
+   "new": "True"
+  },
+  {
+   "name": "registers_not_a_root",
+   "file": "psi/psigc.py",
+   "old": "            out += [owner, pc, x, env, cont, stack, S, r[9] if len(r) > 9 else None]",
+   "new": "            out += [owner, pc, env, cont, stack, S, r[9] if len(r) > 9 else None]"
+  },
+  {
+   "name": "environments_not_a_root",
+   "file": "psi/psigc.py",
+   "old": "            out += [owner, pc, x, env, cont, stack, S, r[9] if len(r) > 9 else None]",
+   "new": "            out += [owner, pc, x, stack, S, r[9] if len(r) > 9 else None]"
+  },
+  {
+   "name": "class_slots_not_a_root",
+   "file": "psi/psigc.py",
+   "old": "            out += [m.class_slots, m.pcb, m.hooked]",
+   "new": "            out += [m.pcb, m.hooked]"
+  },
+  {
+   "name": "mode_2_moves_nhb",
+   "file": "psi/psigc.py",
+   "old": "        elif mode == 3:                     # NHB := the heap top\n            self.old.update(area)",
+   "new": "        elif mode in (2, 3):\n            self.old.update(area)"
+  },
+  {
+   "name": "mode_3_keeps_nhb",
+   "file": "psi/psigc.py",
+   "old": "        elif mode == 3:                     # NHB := the heap top\n            self.old.update(area)\n            self.new = {}",
+   "new": "        elif mode == 9:\n            pass"
+  },
+  {
+   "name": "not_destroyed",
+   "file": "psi/psigc.py",
+   "old": "            o.args = SWEPT\n",
+   "new": "            pass\n"
+  },
+  {
+   "name": "host_holds_ignored",
+   "file": "psi/psigc.py",
+   "old": "            if sys.getrefcount(o) - inner[k] > extra:",
+   "new": "            if False:"
+  },
+  {
+   "name": "trail_index_not_moved",
+   "file": "psi/psigc.py",
+   "old": "                ch.trail = at[ch.trail]\n",
+   "new": "                pass\n"
+  },
+  {
+   "name": "reachable_var_dropped",
+   "file": "psi/psigc.py",
+   "old": "if type(v) is self.K.Var and id(v) not in seen:",
+   "new": "if type(v) is self.K.Var:"
+  },
+  {
+   "name": "trail_not_squeezed",
+   "file": "psi/psigc.py",
+   "old": "            if i < lowest:\n                continue\n",
+   "new": ""
+  },
+  {
+   "name": "code_does_not_matter",
+   "file": "psi/psigc.py",
+   "old": "        return 3 if self.code_made() != self.last['code'] else 2",
+   "new": "        return 2"
+  },
+  {
+   "name": "few_freed_ignored",
+   "file": "psi/psigc.py",
+   "old": "if s['mode'] != 1 and s['freed'] <= FEW * s['target']:",
+   "new": "if False:"
+  },
+  {
+   "name": "no_trigger",
+   "file": "psi/psigc.py",
+   "old": "        if self.words >= self.limit or self.every and self.count >= self.step:",
+   "new": "        if self.every and self.count >= self.step:"
+  },
+  {
+   "name": "code_not_in_the_heap",
+   "file": "psi/psigc.py",
+   "old": "return {'system': system, 'heap': heap + self.code_words()",
+   "new": "return {'system': system, 'heap': heap"
+  },
+  {
+   "name": "menu_item_counts_only",
+   "file": "psi/standin/coordinator.esp",
+   "old": ":request(#memory_manager), collected(Class, X, Y);",
+   "new": "true;",
+   "tests": [
+    "psi/test_tutorial_me.py::garbage"
+   ]
+  }
+ ]
+}

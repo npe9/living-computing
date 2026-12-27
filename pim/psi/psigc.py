@@ -50,7 +50,8 @@ the constructors, freeze's copy, the heap-writing built-ins and
 wake_hooks (the instruction boundary where a due collection runs).
 
     PSI_GC=off            no heap model at all (kl0 as before 2026-12-27)
-    PSI_GC_EVERY=N        debug: collect after every N blocks allocated, in
+    PSI_GC_EVERY=N        debug: collect after every N blocks allocated (or, if
+                          more, a 20th of the cells the last one marked), in
                           modes 3, 2, 3, ... with every 8th mode 1
     PSI_GC_STRICT=1       debug: a block only the host holds is freed too
     PSI_GC_LOG=FILE       one line per collection added to FILE
@@ -111,20 +112,27 @@ class Heap:
         self.limit = LIMIT
         self.busy = False
         self.asked = 0
+        self.marked = 0                     # nodes marked by the last GC
         self.old_words = 0
         self.code = {}                      # template id -> its code's words
         self.stats = []                     # one dict per collection
         self.last = None
 
+    @property
+    def step(self):
+        """debug: blocks between forced collections, N, or a 20th of what the
+        last one marked (a large program's run would else be all GC)"""
+        return max(self.every, self.marked // 20)
+
     # -- allocation ----------------------------------------------------------
     def due(self):
-        return self.count >= self.every if self.every else self.words >= self.limit
+        return self.count >= self.step if self.every else self.words >= self.limit
 
     def alloc(self, o, n):
         self.new[id(o)] = o
         self.words += n
         self.count += 1
-        if self.words >= self.limit or self.every and self.count >= self.every:
+        if self.words >= self.limit or self.every and self.count >= self.step:
             if self.count >= self.asked:
                 self.asked = self.count + 16        # a request may be lost (fail/0 clears wake): asked again
                 self.ask()
@@ -367,9 +375,9 @@ class Heap:
             freed += self.size(o)
             del area[id(o)]
             self.destroy(o)
-        n_dead = len(dead)
-        del dead
+        n_dead, self.marked = len(dead), len(seen)
         seen.clear()
+        del dead
         if mode == 1:
             self.old, self.new = area, {}
         elif mode == 3:                     # NHB := the heap top
