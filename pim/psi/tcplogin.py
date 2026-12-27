@@ -8,6 +8,11 @@ docs/gaps_plan_2026-12-27.md, "Networking"; docs/network.md).
     python3 -I psi/tcplogin.py replay psi/tcplogin_tapes/login.json [--png DIR]
         the two PSIs, PIMOS's side from the tape
 
+    python3 -I psi/tcplogin.py user DIR [--png DIR]
+        the user's PSI alone, PIMOS a `demo.py --shell --net` (the line
+        `[network: tcpip logins ..` has DIR): the held requester and front
+        end against the stand-in FEP's service, ref/pimm/fep_remote.py
+
 HELD, run as compiled (pimfep): the requester, pimos_remote_login_server and
 its replier, the front end, the remote front end and its spawn client; and
 PIMOS with its login service.  OURS: this harness; TCP/IP is psi/tcpip.py's
@@ -64,27 +69,19 @@ class Front(T.Psi):
         return super().idle(m)
 
 
-def said(text):
-    return lambda p: text in p.shown()
-
-
 def login(answer, net=None, lines=('cn',)):
     """the two PSIs: the user logs in as pimos and types LINES"""
     net = net or tempfile.mkdtemp()
     fep = Front(net, answer)
-    batches = [(lambda p: fep.up.is_set(), FB.login_script((FEP, 'pimos', ''))), (1.5, T.shot('login_1_shell'))]
-    batches += [(0, FB.shell_script(lines)), (1.5, T.shot('login_2_cn'))]
-    user = T.Psi(USER, net, conf=T.config(LINE), batches=batches, limit=60)
-    old = user.idle
-
-    def idle(m):
-        got = old(m)
-        if user.ended:
-            fep.batches, fep.until = [], None
-        return got
-    user.idle = idle
+    user = user_psi(net, lines, lambda p: fep.up.is_set())
     fep.until = lambda p: user.over
     return fep, user
+
+
+def user_psi(net, lines=('cn',), ready=0.5):
+    batches = [(ready, FB.login_script((FEP, 'pimos', ''))), (1.5, T.shot('login_1_shell'))]
+    batches += [(0, FB.shell_script(lines)), (1.5, T.shot('login_2_cn'))]
+    return T.Psi(USER, net, conf=T.config(LINE), batches=batches, limit=60)
 
 
 def main(argv):
@@ -93,15 +90,18 @@ def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 2
-    tape = []
-    if argv[1] == 'replay':
+    tape, answer = [], None
+    if argv[1] == 'user':
+        psis = [user_psi(argv[2])]
+    elif argv[1] == 'replay':
         with open(argv[2]) as f:
             answer = lianet.from_tape(json.load(f)['exchanges'])
     else:
         import longrun_ipl as L
         pim = lianet.pimos(argv[1], open_file=L.kernel_file)
         answer = lianet.answering(pim, tape)
-    psis = login(answer)
+    if answer is not None:
+        psis = login(answer)
     sent = []
     if opt('--wire'):
         for p in psis:
@@ -115,7 +115,7 @@ def main(argv):
             f.write('\n'.join(sent) + '\n')
     if argv[1] == 'replay':
         print('exchanges left: %d' % len(answer.left))
-    else:
+    elif answer is not None:
         print(repr(pim.window()))
         pim.finish()
     if opt('--record'):
