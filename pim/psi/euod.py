@@ -60,6 +60,10 @@ def text(member):
             assert lines[line - 1] == old, (member, line, lines[line - 1])
             lines[line - 1] = new
             t = '\n'.join(lines)
+    for m, old, new in ADDITIONS:
+        if m == member:
+            assert t.count(old) == 1, (member, old)
+            t = t.replace(old, old + new)
     return t
 
 
@@ -76,6 +80,24 @@ REPAIRS = (
     ('DEF/def.esp', 887, '            ( R = 0,!', '            ( R = 0,!,'),
     ('WFFED/wffed2.esp', 1652, '            ; vector_element(L,0,E1),string(E1,L1,8)),!',
      '            ; vector_element(L,0,E1),string(E1,L1,8)),!,'),
+)
+# The ten-key pad (2026-12-27).  The held window has its keys' command,
+# `:command(Window,Code,insert_tenkey,1)` (DEF/def.esp:434-448: the code the
+# theory's key assignment gives the key), and the held editor the method,
+# insert_tenkey/1 (:463-470).  What asked the window is SIMPOS's, not held;
+# the stand-in's getl/2 runs an editor command for a key only when
+# set_key_assign/4 bound it (pmacs_window.esp line_key/5).  So the window
+# binds the ten-key's keys when it is given its assignment, and the editor's
+# tenkey/1 asks the window, then inserts.  INFERENCE from the held pair; the
+# wiring OURS, in this package only
+ADDITIONS = (
+    ('DEF/def.esp', ':set_key_assign(Window,Key_assign):-\n    Window!key_assign:=Key_assign, !;\n\nend.\n\n'
+     'class ras_pmacs_editor has\n\nnature  standard_editor;\n\ninstance\n',
+     '\n:tenkey(Editor):-\n    Window = Editor!window,\n'
+     '    :command(Window,Window!insert_code,insert_tenkey,1),\n    :insert_tenkey(Editor), !;\n'),
+    ('DEF/def.esp', 'class ras_pmacs_window has\n\nnature  pmacs_window;\n\ninstance\n',
+     '\nafter:set_key_assign(Window,_):-\n    ' + ',\n    '.join(
+         ':set_key_assign(Window,keypad#"%s",tenkey,[])' % k for k in '0123456789') + ', !;\n'),
 )
 # The classes the archive lacks, RECONSTRUCTED (labelled in each file's
 # head), compiled into the package with the held ones, after them
@@ -679,7 +701,160 @@ P107 = [(n, x) for n, x in SESSION if n in ('new', 'name', 'syntax')] + [
     ('separate_marks', _l((112, 715), 1) + _r((189, 659))),
     ('separated', ['key enter', 'quiet']),
 ]
-ROUTES = {'start': SESSION, 'print': SESSION[:5] + PRINT + LISTING, 'p107': P107}
+# ---- FGCS'88 demonstration 6A (2026-12-27): the finished desktops, PRINTED in
+# docs/nonlocal/lit/fgcs/1988/FGCS88jp-demo/88jDEMO06a.pdf, folios 6A-3 and
+# 6A-4.  The symbols are the held font's own (Font/font.font, codes 0x100
+# on, read off its glyphs); a file or a string of a theory holds the codes.
+SYMBOLS = dict(zip('∧∨⊃\x00¬⊥≡∀∃λ□◇', range(0x100, 0x10c)))
+SYMBOLS.update({'∈': 0x10e})        # its `~` (0x103) is not used: the key's own ~ (0x2141) is in the font too
+# 6A-3's SOFT_KEYBOARD: the symbols on the ten-key pad, PRINTED
+KEYPAD = {'⊃': '7', '∃': '8', '∀': '9', '∧': '4', '∨': '5', '⊥': '6', 'λ': '1', '□': '2', '◇': '3', '∈': '0'}
+
+
+def keypad_code(key):
+    import espc
+    return espc.MODIFIED_BASE['keypad'] + ord(key)
+
+
+def typed(text):
+    """script lines that type TEXT: a symbol by its ten-key"""
+    out = []
+    for ch in text:
+        if ch in KEYPAD:
+            out.append(('pad', KEYPAD[ch]))
+        elif out and out[-1][0] != 'pad':
+            out[-1] = ('text', out[-1][1] + ch)
+        else:
+            out.append(('text', ch))
+    return out
+
+
+def symbol_codes(text):
+    """TEXT's codes, a symbol the held font's, a line's end 0x000a"""
+    import espc
+    return [SYMBOLS[c] if c in SYMBOLS else 0x0a if c == '\n' else espc.jis_code(c) for c in text]
+
+
+def symbol_text(codes):
+    """the codes back as text"""
+    import knov
+    back = {v: k for k, v in SYMBOLS.items()}
+    return ''.join(back[c] if c in back else knov.jis_text([c]) for c in codes)
+
+
+# 6A-3, `SYNTAX : intu_type`: the lines the window shows, letter for letter
+INTU_TYPE_PRINTED = """judgement --> term1,contain,type;
+
+term1 --> lambda,variable,".",term2;
+term1 --> term2;
+
+term2 --> variable,ope,term3;
+term2 --> meta_var1,"(",meta_var,")";
+term2 --> term3;
+
+term3 --> "(",term1,")";
+term3 --> not,term3;
+term3 --> in,"(",term1,")";
+term3 --> variable;
+term3 --> constant;
+term3 --> meta_var;
+
+type --> type,imply,type1;
+type --> type1;
+"""
+# below the window's edge, RECONSTRUCTED from the page's proofs and rules:
+# what a type, a variable and each constructor are.  The names meta_* are
+# the held program's metasymbols (DB/db1.esp:816-818), bind_op what it asks
+# for a binder (PROOF/proof2.esp:1616).  A rule's X stands for a variable
+# (its `λX.F(X)`).  The constructors, tightest first (INFERENCE from the
+# parentheses the page's formulas have and lack, by the held unparser's
+# rule, BUP/bup.esp make_string/7: `inr((λx.f@inl(x)))`, `P∨~P⊃⊥`)
+INTU_TYPE_REST = """
+type1 --> type1,or,type2;
+type1 --> type2;
+
+type2 --> "(",type,")";
+type2 --> not,type2;
+type2 --> atom_type;
+type2 --> meta_type;
+
+lambda --> "λ";
+bind_op --> "λ";
+contain --> "∈";
+ope --> "@";
+in --> "inl";
+in --> "inr";
+imply --> "⊃";
+or --> "∨";
+not --> "~";
+
+variable --> "x";
+variable --> "f";
+variable --> meta_var;
+constant --> "c";
+meta_var --> "X";
+meta_var --> "Y";
+meta_var1 --> "F";
+atom_type --> "P";
+atom_type --> "⊥";
+meta_type --> "A";
+meta_type --> "B".
+
+operator meta_var1,in;ope;lambda;not;or;imply;contain.
+"""
+# the rules: λI and def as printed in their windows (6A-3); ⊃E, inlI
+# and inrI, named in the proof only, RECONSTRUCTED from its steps
+# {name: (conclusion, side conditions, [(premise, assumption)..])}
+INTU_TYPE_RULES = {
+    'λI': ('λX.F(X)∈A⊃B', [('F(X)∈B', 'X∈A')]),
+    '⊃E': ('Y@X∈B', [('Y∈A⊃B', ''), ('X∈A', '')]),
+    'inlI': ('inl(X)∈A∨B', [('X∈A', '')]),
+    'inrI': ('inr(X)∈A∨B', [('X∈B', '')])}
+INTU_TYPE_REWRITING = {'def': ('~A', 'A⊃⊥')}
+
+
+def theory_texts(rules, rewriting, **files):
+    """{file name: text} of a theory, in the held programs' file formats
+    (DB/db1.esp read_data/4 :452, :1520; read_side_condition/2,
+    DB/db3.esp:980, an empty line for none)"""
+    # save_key_assign/1, DB/db3.esp:382: [{code, key}..] by putt/2, then `.`
+    files['key_as'] = '[%s].' % ','.join('{%d,%d}' % (SYMBOLS[c], keypad_code(k)) for c, k in KEYPAD.items())
+    if rules:
+        files['inference_rule'] = ''.join(
+            '%s\n%s\n\n%s***\n' % (n, c, ''.join('%s\n%s\n' % p for p in ps)) for n, (c, ps) in rules.items())
+    if rewriting:
+        files['rewriting_rule'] = ''.join('%s\n%s\n%s\n' % (n, c, p) for n, (c, p) in rewriting.items())
+    return files
+
+
+THEORIES = {'intu_type': theory_texts(INTU_TYPE_RULES, INTU_TYPE_REWRITING,
+                                      syntax=INTU_TYPE_PRINTED + INTU_TYPE_REST)}
+
+
+def install_theories(m, names):
+    """the theories NAMES entered in ras:THEORY as saved ones"""
+    import kl0 as K
+    import txtstrct
+    for n in names:
+        d = txtstrct.directory(m, HOME + '>THEORY>' + n)
+        for name, text in THEORIES[n].items():
+            txtstrct.put_file(m, HOME + '>THEORY>' + n, name, '')
+            f = K.deref(K.deref(K.deref(m.get_slot(d, 'entries')).args[0]).args[1])
+            c = K.Str('')
+            c.set_codes(symbol_codes(text))
+            m.set_slot(f, 'contents', c)
+            m.set_slot(f, 'size', 2 * len(symbol_codes(text)))
+
+
+THEORY_OF = {'intu_type': ('intu_type',)}         # {route: the theories it finds}
+INTU_TYPE = [('intu_type', ['click l 60 28', 'quiet']),
+             ('activate', ['click l 120 55', 'quiet', 'quiet']),
+             ('syntax', _l(POS['syntax'], 2)),
+             ('make', _l(POS['make'], 2)),
+             ('test', _l(POS['test'], 2)),
+             ('t1', _l(POS['test_text']) + typed('λf.f@inr((λx.f@inl(x)))∈~(~(P∨~P))') + ['key enter', 'quiet', 'key enter', 'quiet'])]
+ROUTES = {'start': SESSION, 'print': SESSION[:5] + PRINT + LISTING, 'p107': P107,
+          'intu_type': INTU_TYPE}
 
 
 def script(upto=None, route='start'):
@@ -700,13 +875,19 @@ def run(upto=None, route='start'):
     import tutorial
     events, t, pos, marks = [], 0, None, []
     for name, lines in script(upto, route):
-        ev, t, pos = tutorial.compile_lines(lines, t, pos)
-        events += ev
+        for ln in lines:
+            if ln[0] == 'pad':              # a ten-key's code, as the coordinator's key event
+                t += 1
+                events.append((t, 'pad', keypad_code(ln[1])))
+                continue
+            ev, t, pos = tutorial.compile_lines([ln], t, pos)
+            events += ev
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
     sess.trees = {}
     install(sess.m)
+    install_theories(sess.m, THEORY_OF.get(route, ()))
     frames = {}
     pending = list(marks)
     state = {'i': 0}
@@ -723,6 +904,9 @@ def run(upto=None, route='start'):
             state['i'] += 1
             if ev[1] == 'Q':
                 return inp.quiet(ev[0])
+            if ev[1] == 'pad':
+                inp.ad.record(1, ev[2], 0, 0, 0, ev[0])
+                continue
             inp.take(ev)
         while pending:
             frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
