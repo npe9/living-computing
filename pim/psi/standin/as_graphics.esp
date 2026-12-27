@@ -424,6 +424,20 @@ command(W, draw_rectangle, 7, A) :- !,
         vector_element(A, 4, L), vector_element(A, 5, St),
         vector_element(A, 6, Op),
         :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op);
+% ICOTEXT (2026-12-26): the morpheme and phrase windows' batches (USAGE
+% kei_write_win.esp:201 `{draw_string, {X, Y, String, Font, set}}`,
+% kei_draw_win2.esp:106 `{draw_line, {X1, Y1, X2, Y2, 1, solid, set}}`)
+command(W, draw_string, 5, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, S), vector_element(A, 3, Font),
+        vector_element(A, 4, Op),
+        :draw_string(W, X, Y, S, Font, Op);
+command(W, draw_line, 7, A) :- !,
+        vector_element(A, 0, X1), vector_element(A, 1, Y1),
+        vector_element(A, 2, X2), vector_element(A, 3, Y2),
+        vector_element(A, 4, Wd), vector_element(A, 5, St),
+        vector_element(A, 6, Op),
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op);
 command(W, draw_polygon, 4, A) :-
         vector_element(A, 0, Ps), vector_element(A, 1, Wd),
         vector_element(A, 2, St), vector_element(A, 3, Op),
