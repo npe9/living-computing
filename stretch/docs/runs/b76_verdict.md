@@ -45,9 +45,9 @@ pins; with True they give the new numbers.
 
 | section | cause | rerun alone |
 |---|---|---|
-| JA BP6A: B3, B4, A3, A4, LOOP; JA BM6A: UPPER, PASS; JA BB6B: CHECK, PASS (nine) | `$((8#1003 * 2))` under `#!/bin/sh`: Ubuntu's sh is dash, so the script stopped before the model ran. Fixed in a4f42393 (`#!/bin/bash`) | eight pass with b75's exact cycles and memreads; BB6B PASS STILL RUNNING at this commit |
+| JA BP6A: B3, B4, A3, A4, LOOP; JA BM6A: UPPER, PASS; JA BB6B: CHECK, PASS (nine) | `$((8#1003 * 2))` under `#!/bin/sh`: Ubuntu's sh is dash, so the script stopped before the model ran. Fixed in a4f42393 (`#!/bin/bash`) | passes, all checks (65 min) |
 | KA UL1 loads a punched deck, writes an IPL tape | out of memory: the kernel killed its bsc at 8.4 GB (05:29:43). Two A/B runs of mine were loaded beside the suite then | passes, all checks |
-| MCP runs GO,FORTRAN from the post-IPL image | out of memory: a bsc was killed at 7.2 GB (07:34:52) during stage 3's compile (StretchBssGoLoadTb), with other suite sections compiling | STILL RUNNING at this commit |
+| MCP runs GO,FORTRAN from the post-IPL image | out of memory: a bsc was killed at 7.2 GB (07:34:52) during stage 3's compile (StretchBssGoLoadTb), with other suite sections compiling | all nine pass, with b75's exact cycles and memreads |
 
 ## Moved clocks (`b76_haltreports.txt` against `b75_haltreports.txt`)
 
@@ -87,4 +87,4 @@ FIFTH site and EX/EXIC (4242 -> 4241). int_recovery_index_stores is slower only 
 it is 1510 with the switch off and 1484 with it on.
 
 **Why the others got faster.** One to a few instructions started too many no longer have to be cancelled and
-fetched again (T/SWAP/RNX: the interruption comes 14 to 44 clocks earlier in each of three cases).
+fetched again (T/SWAP/RNX: the interruption comes 13 to 44 clocks earlier after the indicator rises in each of three cases).
