@@ -44,6 +44,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
+ROUTES = ('start', 'p107', 'print', 'intu_type', 'hoare', 'hoare_printed', 'dynamic', 'keyboard', 'calculator')
 LIMIT = 300      # s for a route (about 20 s alone, 2026-12-27; five times that on a busy machine)
 _RUN = {}
 _CHILD = {}
@@ -63,7 +64,7 @@ def session(route='start'):
     after LIMIT s (psi/test_papyrus.py's form); the first call starts the
     routes, side by side"""
     if not _CHILD:
-        for r in ('start', 'p107', 'print', 'intu_type'):
+        for r in ROUTES:
             _CHILD[r] = subprocess.Popen([sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run',
                                           '--route', r, '--report'], stdout=subprocess.PIPE,
                                          stderr=subprocess.DEVNULL, text=True)
@@ -220,7 +221,7 @@ class P107(unittest.TestCase):
 
     def trees(self):
         stop, rep = session('p107')
-        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(stop, STOP)
         return rep['trees']
 
     def test_backward(self):
@@ -274,7 +275,7 @@ class IntuType(unittest.TestCase):
 
     def trees(self):
         stop, rep = session('intu_type')
-        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(stop, STOP)
         return rep['trees']
 
     def test_steps(self):
@@ -309,6 +310,115 @@ class IntuType(unittest.TestCase):
         self.assertEqual((t.count(f), t.count('[')), (2, 3))
 
 
+STOP = 'would suspend: no process is ready: <simpos##process> is suspended'
+
+
+def leaves(tree):
+    """the leaves of a proof of euod.sheet_trees, left to right: `[` opens
+    one where a proof or a premise begins, a box formula's own `[` never"""
+    out, i = [], 0
+    while i < len(tree):
+        if tree[i] == '[' and (i == 0 or tree[i - 1] in '( ' and '/ ' != tree[i - 2:i]):
+            j, n = i, 0
+            while True:
+                n += (tree[j] == '[') - (tree[j] == ']')
+                if not n:
+                    break
+                j += 1
+            k = j + 1
+            while k < len(tree) and tree[k].isdigit():
+                k += 1
+            out.append((tree[i + 1:j], tree[j + 1:k]))
+            i = k
+        i += 1
+    return out
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class Demo6A(unittest.TestCase):
+    """FGCS'88 demonstration 6A (88jDEMO06a.pdf, folios 6A-3 and 6A-4): the
+    input tools, Hoare logic and dynamic logic, against the transcription
+    psi/fgcs88_demo6a.py"""
+
+    def report(self, route):
+        stop, rep = session(route)
+        self.assertEqual(stop, STOP)
+        return rep
+
+    def steps(self, route, proof):
+        t = self.report(route)['trees']
+        for stage, (rule, wff) in proof.items():
+            wff = wff.replace('~(~y=x)', '~~y=x')       # FINDING, as IntuType.test_last_step
+            got = [x for x in t[stage] if x.startswith('(')]
+            whole = [x.rsplit('/ ', 1) for x in got]
+            self.assertTrue(any(c == wff or route == 'dynamic' and c.startswith(wff) for _, c in whole),
+                            (stage, got))
+            if rule:
+                self.assertTrue(any(h.endswith(' /%s{}' % rule) for h, _ in whole), (stage, got))
+        return t
+
+    def test_hoare(self):
+        # 6A-4: the proof that the factorial program is partially correct,
+        # nine steps from seven axioms' instances
+        import fgcs88_demo6a as D
+        t = self.steps('hoare', D.HOARE_PROOF)
+        self.assertEqual(len(t['hoare_proof']), 1)
+        self.assertEqual(leaves(t['hoare_proof'][0]), [(w, '0') for w in D.HOARE_LEAVES])
+
+    def test_hoare_layout(self):
+        # every judgement is on the sheet, and where the page has it: the
+        # distances from the first leaf in the page's proportion (0.98 of
+        # the enlarged image's dots), a line's step 28 dots
+        import fgcs88_demo6a as D
+        at = self.report('hoare')['screen']
+        self.assertTrue(all(at.values()), at)
+        for k, x in D.HOARE_X.items():
+            self.assertAlmostEqual((at[k][0] - 30) / x, 0.98, delta=0.03, msg=k)
+        self.assertEqual([at[k][1] for k in ('arith', 'conseq_y', 'comp_body', 'repeti', 'dn', 'comp_all',
+                                             'hoare_proof')], [703 + 28 * i for i in range(7)])
+
+    def test_hoare_schema(self):
+        # FINDING: the assignment axiom as the page prints it, P(T){X:=T}P(X),
+        # is refused by the held version (the leaf stays an assumption, 2);
+        # written P(T/X){X:=T}P(X) it is taken (0)
+        leaf = '[z*(y+1)=(y+1)!{y:=y+1}z*y=y!]'
+        self.assertIn(leaf + '2', self.report('hoare_printed')['trees']['h2t'])
+        self.assertIn(leaf + '0', self.report('hoare')['trees']['h2t'])
+
+    def test_dynamic(self):
+        # 6A-4: the right half's five steps, to the window's edge
+        import fgcs88_demo6a as D
+        t = self.steps('dynamic', D.DYNAMIC_PROOF)
+        self.assertEqual(len(t['dynamic_proof']), 1)
+        self.assertEqual(leaves(t['dynamic_proof'][0]),
+                         [(D.DYNAMIC_LEAF, '0')] + [(D.DYNAMIC_AXIOMS[i], '0') for i in (10, 11, 12, 13)])
+        self.assertTrue(all(self.report('dynamic')['screen'].values()))
+
+    def test_calculator(self):
+        # 6A-3, logic_desk_calculator: ~~(p∨~p). keyed in is `valid`
+        # (PRINTED); ~(p∨~p). is `invalid` (OURS)
+        self.assertEqual(self.report('calculator')['screen'],
+                         {'calc_printed': [True, ['valid']], 'calc_ours': [True, ['invalid']]})
+
+    def test_keyboard(self):
+        # 6A-3, SOFT_KEYBOARD: the ten-key pad's titles where the page has them
+        pad = [('⊃', '∃', '∀', '-'), ('∧', '∨', '⊥', ','), ('λ', '□', '◇')]
+        want = {c: [x, y] for y, row in enumerate(pad) for x, c in enumerate(row)}
+        want.update({'∈': [0, 3], '.': [2, 3]})
+        self.assertEqual(self.report('keyboard')['screen'], want)
+
+    def test_tree(self):
+        # 6A-3, wff_editor's tree: each label over its letters in the text
+        # below; the last P lies past our window's edge
+        got = self.report('intu_type')['screen']
+        text = 'λf.f@inr((λx.f@inl(x)))∈~~(P∨~P)'
+        place = {'0 ∈': 23, '1 λ': 0, '1 ~': 24, '2 f': 1, '2 @': 4, '2 ~': 25, '3 f': 3, '3 inr': 5, '3 ∨': 28,
+                 '4 λ': 10, '4 P': 27, '4 ~': 29, '5 x': 11, '5 @': 14, '6 f': 13, '6 inl': 15}
+        for k, i in place.items():
+            self.assertTrue(text[i:].startswith(k[2:]), k)
+        self.assertEqual(got, dict(place, **{'text': True, '5 P': None}))
+
+
 @unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
 class Install(unittest.TestCase):
     def test_login_com(self):
@@ -329,10 +439,13 @@ class Install(unittest.TestCase):
         # before that row)
         # Kappa-II (2026-12-26): espc's rows for its built-ins and bytes#
         # (psi/readme/kappa2.md): 36 -> 10 refused, none newly refused
+        # FGCS'88 6A (2026-12-27): 10 -> 0, all ten in CALC/calc.esp
+        # (lc_with_key_operation, lc_with_parser): its symbols, a user's
+        # own codes 0x01xx, are read (esplex.jis_decode PUA_USER)
         import euod
         ts, rep = euod.compile_package()
         self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused']),
-                          rep['replaced']), (162, 1, 0, 10, ['euodhilos##kk_gc']))
+                          rep['replaced']), (162, 1, 0, 0, ['euodhilos##kk_gc']))
         self.assertEqual(rep['dropped'], ['WFFED/wffed1.esp: 3 items not parsed'])
 
     def test_fonts(self):

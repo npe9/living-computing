@@ -109,6 +109,7 @@ def remove_op(name, typ):
 refresh()
 
 
+PUA_USER = 0xE800               # a user's own code 0x01xx, 0x02xx (jis_decode)
 PUA_7E = 0xE000                 # JIS row 0x7E as U+E000 + low byte (jis_decode)
 
 
@@ -142,6 +143,17 @@ def jis_decode(raw):
             # files, MEASURED); before, they ended the clause's term and
             # it was dropped with the 34 that call it
             out.append('\u3000'); i += 2
+            continue
+        if mode == 'k' and b in (1, 2) and i + 1 < n:
+            # EUODHILOS (IFS No.28, 2026-12-27): a pair whose first byte is
+            # 1 or 2 is a character its author made with the pattern editor
+            # (README), a 16-bit code 0x01xx / 0x02xx of the held Font/
+            # font.font: CALC/calc.esp:658-666 `operator(#"\x01\x04",10,unary,
+            # not)`, 0x0100 and, 0x0101 or, 0x0102 imp, each the font's glyph
+            # for it.  Carried as a private-use character (OURS), which
+            # psi/espc.py jis_code maps back; before, two control bytes and
+            # the class's tables were refused
+            out.append(chr(PUA_USER + (b << 8 | raw[i + 1]))); i += 2
             continue
         if mode == 'k' and 0x21 <= b < 0x7f and i + 1 < n and 0x21 <= raw[i + 1] < 0x7f:
             try:
