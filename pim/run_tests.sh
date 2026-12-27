@@ -186,6 +186,7 @@ python3 -I psi/test_utter.py
 
 echo "=== PSI side: DISC (IFS No.50): INSTALL 3's second route, the three held output files matched, on to the display; the first route (ex_bunkaiseki) held stop and the OURS repair to the analysis (psi/readme/disc.md) ==="
 python3 -I psi/test_disc.py
+python3 -I psi/test_disc_nemuri.py
 echo "=== PSI side: ICOTEXT (IFS No.46): all windows, the sentence input, to the first send to LAX (not held; psi/readme/icotext.md) ==="
 python3 -I psi/test_icotext.py
 echo "=== PSI side: GRAPE (fuzclust, IFS No.29): the problem and participants, to the first datagram port (psi/readme/fuzclust.md) ==="
