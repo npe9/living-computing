@@ -1,0 +1,9 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  What the two held kinds of tape file share
+% (fixed_length_tape_file.esp, variable_length_tape_file.esp;
+% tape_device.esp).  This class is OURS; its methods, HELD as usage, are
+% models (psi/magtape.py LABELS).
+
+class tape_file has
+
+end.

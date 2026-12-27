@@ -1,0 +1,25 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The magnetic tape system (REC-S17, 2026-12-27;
+% psi/readme/magnetic_tape.md): the tape drive, given to one user at a time.
+%
+% THE MAGNETIC TAPE SYSTEM'S CLASSES are lost; their names and selectors are
+% HELD as usage in Kappa-II (IFS No.12, (C)1992 ICOT), which saves its tables
+% on tape: kappa2/utility/tgt/TGTSMT.ESP (kappaLUU_SIMPOS_MT_interface),
+% bck/BCKFIF.ESP 844-1310 (kappaBCK_as_mt_file_interface).  They are
+%   tape_device               get/1, release/1
+%   labeled_volume            create/2, define/2, initialize/2, mount/3,
+%                             dismount/1, at_eov/1
+%   unlabeled_volume          (named only)
+%   fixed_length_tape_file, variable_length_tape_file
+%                             create/3, create/4, define/2, open/2, close/1,
+%                             file_name/2, record_length/2, tap/2, at_eof/1,
+%                             ask_status/4, multi_volume/1
+%   the file's tap            read/2, write/2, at_eof/1
+%   tape_access_status        create/2, get_status/4
+%   tape_multi_volume         multi_volume/3, multi_volume/4
+%   string_buffer             a record
+% The bodies are models on a tape image file (psi/magtape.py LABELS).
+
+class tape_device has
+
+end.

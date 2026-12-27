@@ -1,0 +1,13 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  A file going on in another volume (tape_device.esp):
+% here a tape image has no end, so no file does, and it is refused (OURS).
+
+class tape_multi_volume has
+
+% INTERPOLATED (HELD usage, kappa2 BCKFIF.ESP 1027; body OURS, see the head)
+:multi_volume(_, _, _) :- fail;
+% INTERPOLATED (HELD usage, kappa2 TGTSMT.ESP 256, its status `abort` 281;
+% body OURS, see the head)
+:multi_volume(_, _, _, S) :- :create(#tape_access_status, S), :set_status(S, abort, none, tape);
+
+end.

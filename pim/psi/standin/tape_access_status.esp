@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  How an operation on the tape ended (tape_device.esp).
+
+class tape_access_status has
+
+% INTERPOLATED (HELD usage, kappa2 BCKFIF.ESP 914; body OURS)
+:create(Class, S) :- :new(Class, S);
+
+instance
+
+% OURS: the result, its detail, who detected it
+attribute result := normal, detail := none, detector := tape;
+
+% INTERPOLATED (HELD usage, kappa2 TGTSMT.ESP 299 get_status(StatusMT,
+% normal,_,_), BCKFIF.ESP 1105; body OURS)
+:get_status(S, S!result, S!detail, S!detector);
+% OURS
+:set_status(S, R, D, W) :- S!result := R, S!detail := D, S!detector := W;
+
+end.

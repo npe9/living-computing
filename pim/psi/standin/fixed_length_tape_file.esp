@@ -1,0 +1,9 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  A tape file of fixed-length records: the class's name
+% is HELD usage (kappa2 TGTSMT.ESP 21-24), its nature OURS (tape_file.esp).
+
+class fixed_length_tape_file has
+
+nature tape_file;
+
+end.
