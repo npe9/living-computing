@@ -120,7 +120,8 @@ segmentation, the first structure candidates, some of the preference rules with 
 ## 3. Systems in no earlier list of ours
 
 `named_not_held.md` swept report titles only, so systems shown without a named report were missed. All are from the
-FGCS'88 booklet (READ). None is held as code, as far as the names could be searched.
+FGCS'88 booklet (READ). The held archives were
+not searched for them in this pass.
 
 | System | Demo | Platform as printed |
 |---|---|---|
@@ -179,8 +180,9 @@ Below the line: the discourse and text-structure reports; Kappa's front-end scre
 ## 7. Owner questions
 
 1. **May this environment reach the ICOT archive?** Recommended: yes, both mirrors above. It is the one change that unblocks §1.
-2. **Fetch the priority reports, or all 1,689?** Recommended: the priority list now, then all. The held 505 PDFs of `lit/trtm/` take 442 MB, so all the rest
-   would be about 1.5 GB (INFERENCE), so keep the bulk on disk with checksums and commit only what a model cites.
-3. **Start on the held screens now?** Recommended: yes: DISC's `nemuri`, then EUODHILOS, then GOG's analysis mode. Neither needs network access.
+2. **Fetch the priority reports, or all 1,689?** Recommended: the priority list now, then all. The 505 held PDFs of
+   `lit/trtm/` take 442 MB, so the rest would be about 1.5 GB (INFERENCE). Keep the bulk on disk with checksums and
+   commit only what a model cites.
+3. **Start on the held oracles now?** Recommended: yes, with DISC's `nemuri`, then EUODHILOS, then GOG's analysis mode. Neither needs network access.
 4. **Pause new OURS work on LAX and SAX until TM-756 and TR-362 are read?** Recommended: yes. Keep what is built, labelled OURS.
 5. **Add §3's systems to the reconstruction list?** Recommended: record them, and build none until §5 is done.
