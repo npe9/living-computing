@@ -349,7 +349,8 @@ def build():
                   'the .init is the held one line for line (RUNS-MATCHES on that intermediate oracle); '
                   'rule_interpreter\'s five phases end (no held result); the structure display draws the whole '
                   'example and ends at its EXIT (RUNS-NO-ORACLE); compile turns txt_struct.rule into 420 of '
-                  'the held out_ph*.esp\'s 422 rules, none different (RUNS-MATCHES)')
+                  'the held out_ph*.esp\'s 422 rules, none different (RUNS-MATCHES; all 423 as one class are too '
+                  'large for KL0, the held ones are five)')
             nxt = 'none: every command of the menu runs (psi/readme/txtstrct.md)'
         if name == 'knov':
             # 2026-12-09 (psi/readme/knov.md, psi/test_knov.py)

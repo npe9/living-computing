@@ -158,9 +158,20 @@ Measured: 8,036 next_line and 106,246 glyph sends to the end of the
 display (before: 69,346 and 3.9 million in 1,443 s, not ended), about 95 s
 with four test jobs running.
 
-**コンパイル (compile)** runs to its end: lex.esp, parse.esp and
-codegen.esp turn `txt_struct.rule` into `ctx:rule>txt_struct.out`, and the
-class (`context_rule`) is catalogued. It needed only `character`
+**コンパイル (compile)** runs: lex.esp, parse.esp and codegen.esp turn a
+rule file into `ctx:rule>NAME.out`, and its class (`context_rule`) is
+catalogued. With a file of up to 206 rules (the first of
+`txt_struct.rule`, in its order; 30 in the test, 200 in the screens) it
+goes to its end. **With all 423 rules in one file it stops at the last
+step, the catalogue.** The rules are compiled and written, but the class
+does not fit KL0: a local call would go back 32,886 words and the
+instruction's field is 16 bits (`espc.py` refuses it: `code size`). So
+catalogue/3 fails, the held compile/1, which has no cut after gencode,
+goes back into it, and its putl/2 comes after close_code_file/1: the
+session stops at `standard_output_file putl/2 after close_output/1`. The
+held `out_ph*.esp` are the same rules in five classes of 192, 162, 193, 59
+and 54 rules, each of which fits; that the size is why they were cut up
+is INFERENCE. The command needed only `character`
 is_control/2 and to_lowercase/3 (INFERENCE, `apps_simpos.py`).
 RUNS-MATCHES, KNOWN-PLAINTEXT: of the 423 rules, 420 are the clauses of
 the held `out_ph12/13/14/5/6.esp`, none differs, and 3 are in no held
@@ -181,6 +192,8 @@ compiles the first N rules, `run --full` clicks 構造解析実行 too.
 ## Not reached
 
 Every command of CTX's menu now runs. Left:
+- the whole `txt_struct.rule` as one class (above): a limit of the
+  machine's code, not of a stand-in;
 - the compiled `txt_struct.out` is not itself run on a text (the
   program's own rule_interpreter calls the held phase classes);
 - the display's speed: most of it is kl0's work on each write (the rows of

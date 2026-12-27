@@ -220,6 +220,11 @@ class Session(unittest.TestCase):
         c = txtstrct.compare_rules(files['out'][0][1])
         self.assertEqual((c['rules'], c['equal'], len(c['absent']), c['differ'], len(c['held_only'])),
                          (423, 420, 3, [], 2))
+        # as one class they do not fit a local call's 16-bit displacement
+        # (the held files are five classes): the session's catalogue/3
+        # fails on it (readme/txtstrct.md)
+        _ts, failed = espc.compile_text(txtstrct.printed(files['out'][0][1]), 'user')
+        self.assertIn('code size', str(failed['context_rule']))
 
     @unittest.skipUnless(os.environ.get('TXTSTRCT_FULL'), 'TXTSTRCT_FULL=1 runs rule_interpreter (~8 min)')
     def test_rule_interpreter(self):
@@ -550,6 +555,15 @@ class Window(unittest.TestCase):
         self.addCleanup(self.m.models.__setitem__, key, model)
         self.send(self.w, 'putf', self.string('z'))
         self.assertEqual(len(glyphs), 5)
+
+    def test_long_output_costs_its_line(self):
+        # a line added to a long text is laid out alone: as many steps
+        # after 200 lines as after 40 (the window is full at both)
+        cost = []
+        for i in range(201):
+            self.send(self.w, 'putl', self.string('%03d' % i))
+            cost.append(self.m.steps)          # since send's reset()
+        self.assertLess(cost[200], cost[40] * 1.2, (cost[40], cost[200]))
 
     def test_view_follows_the_point(self):
         # more lines than the window holds: the last are shown while the
