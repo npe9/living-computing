@@ -396,7 +396,12 @@ class Census(unittest.TestCase):
         # as_superior do_forcing_input/2 (INFERENCE) inherited by the four
         # superior windows named above, all refused (the probe's slot 0 for
         # the buffer); none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11591, 280))
+        # 2026-12-26 (GRAPE, 11,225 -> 11,239): basic_window dot_set/4 on
+        # the 12 held window classes, as_graphics get_point_value/4 and
+        # as_output put_line/2 on csp_boot_redio_back_window; each runs
+        # and fails on the census's arguments (failure 1,399 -> 1,413); 13
+        # rows beside the above (integrate-2), put_line/2 being examds's row
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11604, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -497,7 +502,7 @@ class Census(unittest.TestCase):
         # census's 20,000 (19 'no slot', 7 'receiver a slot constant', 4
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
-        self.assertEqual(dict(out), {'success': 4159, 'failure': 1437, 'refused': 5900, 'step limit': 60,
+        self.assertEqual(dict(out), {'success': 4159, 'failure': 1450, 'refused': 5900, 'step limit': 60,
                                      'exception': 35})
 
     def test_categories(self):
@@ -604,7 +609,7 @@ class Census(unittest.TestCase):
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
         # ICOTEXT past LAX (test_totals' 4 new rows): artefact +4
-        self.assertEqual(dict(cats), {'run': 5631, 'artefact': 5685, 'standin': 56, 'machine': 8,
+        self.assertEqual(dict(cats), {'run': 5644, 'artefact': 5685, 'standin': 56, 'machine': 8,
                                       'simpos': 61, 'files': 128, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -1,0 +1,27 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`:
+% the object a chained_pool's stick_tap/2 gives (the class name OURS; what
+% class SIMPOS's tap was is UNKNOWN, list_tap.esp).  It stands at a cell of
+% the chain (chained_pool.esp).  get/2 the object there, then on; see/2 the
+% object, staying; proceed/1 on; update/2 another object in the cell;
+% at_end/1 (GRAPE uti.eism:20-45, uniq_list.eism:175-190, froms.eism:
+% 236-250, 310-345).
+% Every method is INFERENCE (USAGE; the bodies OURS)
+
+class chained_tap has
+
+instance
+
+attribute at := '$$void';
+
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:get(T, X) :- C = T!at, C \== '$$void', first(C, Next), T!at := Next, second(C, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:see(T, X) :- C = T!at, C \== '$$void', second(C, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:proceed(T) :- C = T!at, C \== '$$void', first(C, Next), T!at := Next;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:update(T, X) :- C = T!at, C \== '$$void', set_vector_element(C, 1, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:at_end(T) :- T!at == '$$void';
+
+end.

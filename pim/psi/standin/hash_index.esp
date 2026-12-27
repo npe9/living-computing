@@ -82,7 +82,12 @@ attribute size := 0,
 % LABEL: INFERENCE
 :add_contents_with_key(Hash, List) :- add_pairs(List, Hash);
 % INTERPOLATED (put_contents_with_key: selector and arguments USAGE, as above or in the head; body OURS)
-:put_contents_with_key(Hash, List) :- :clear(Hash), add_pairs(List, Hash);
+% (GRAPE, IFS No.29, 2026-12-26, get_zoku.att:28 and struct.eism:27, too:
+% several objects a key kept, struct.eism:71)
+:put_contents_with_key(Hash, List) :-
+        Hash!one_a_key == no, :clear(Hash), add_pairs(List, Hash);
+% one_a_key (OURS): yes in monogyny_hash_index, which has its own.
+attribute one_a_key := no;
 % INTERPOLATED (get_keys: selector and arguments USAGE, as above or in the head; body OURS)
 :get_keys(Hash, List) :-
         collect(0, Hash!size, Hash!vector, keys, List);

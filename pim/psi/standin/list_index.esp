@@ -50,6 +50,11 @@ class list_index has
 % p_hist.esp:24, p_MAIN.esp:268-271, receiver.esp:605; pimfep's slot
 % initialisers), the same shape as the printed stream:create/2.
 :create(Class, Index) :- :new(Class, Index);
+% :create(C, ^I, []) -- GRAPE (IFS No.29, 2026-12-26): cyclic.eism:31 makes
+% its uti_list_index so.  Only [] is held (USAGE), so any other third
+% argument fails (its form UNKNOWN).
+% LABEL: INFERENCE (USAGE fuzclust; the body OURS)
+:create(Class, Index, L) :- L == [], :new(Class, Index);
 
 instance
 
@@ -101,7 +106,8 @@ attribute first := '$$void';
 % KPPOOL.ESP get_all/3: every object under Key, in chain order.
 % (Kappa-II, 2026-12-26: the list made, then unified: kappa2 FILEM2.ESP:54
 % asks `:get_contents_at(Pool,[],File_name)`, is there none; given [], the
-% walk passed over the key's entries and answered yes)
+% walk passed over the key's entries and answered yes; GRAPE's
+% subtree.tree:189, 392 ask the same way)
 :get_contents_at(Index, List, Key) :- all_at(Index!first, L, Key), !, List = L;
 % INTERPOLATED from: the selector put_contents_with_key/2 (classes.tsv;
 % paragraph's list_index_buffer has the same selector, p_buf.esp:74,
@@ -119,6 +125,14 @@ attribute first := '$$void';
 :put_contents(Index, List) :-
         Index!first := '$$void',
         put_objects(List, Index);
+% :stick_tap(I, ^Tap), :stick_index_tap(I, ^Tap) -- GRAPE (2026-12-26):
+% uti.eism:36 on a uti_list_index, cyclic.eism:511 (then set_key/2); a tap
+% on the entries in chain order (list_index_tap.esp).
+% LABEL: INFERENCE (USAGE fuzclust; census row stick_index_tap/2; body OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:stick_tap(Index, Tap) :- :new(#list_index_tap, Tap), Tap!at := Index!first;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:stick_index_tap(Index, Tap) :- :stick_tap(Index, Tap);
 
 % :add_contents_with_key(Index, List) -- cbcdss (IFS No.69, 2026-12-27):
 % control.esp:41-47 (a table of {Object, Key} pairs entered in a new index),
@@ -176,11 +190,15 @@ find(E, Object, Key) :-
         E \== '$$void',
         first(E, Next),
         find(Next, Object, Key);
+% GRAPE (2026-12-26): a bound Object names which of the key's entries goes
+% (struct.eism:196 `:remove_at(OBJ!zokusei,Code1,Key)`, get_rui.att:437):
+% the first entry of the key whose object it is (INFERENCE from those
+% uses).  Until then the key's first entry was the only one tried.
 unlink(E, Object, Key, Next) :-
         E \== '$$void',
         vector_element(E, 2, K0), given(K0, K),
-        equal_key(K, Key), !,
-        second(E, O), given(O, Object),
+        equal_key(K, Key),
+        second(E, O), given(O, Object), !,
         first(E, Next);
 unlink(E, Object, Key, E) :-
         E \== '$$void',

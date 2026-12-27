@@ -55,6 +55,17 @@ attribute elements := [];
 % add/2 tests it; body OURS).
 % LABEL: INTERPOLATED (selector USAGE euod, cal-esp; the meaning INFERENCE)
 :in(Set, X) :- melt(Set!elements, Elements), in(X, Elements);
+% :add_contents(S, L), :remove(S, X) -- GRAPE (IFS No.29, 2026-12-26):
+% uniq_list.eism:67-78 substitute/4 (`:create(#set,N,L), :remove(N,Obj),
+% :add_contents(N,M)`); census row set.  Each element of L added; X taken
+% out, failing when it is not there (as list.esp's remove/2).
+% LABEL: INFERENCE (USAGE fuzclust; the bodies OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:add_contents(Set, L) :- add_all(Set, L);
+% (above) LABEL: INFERENCE (USAGE fuzclust; the body OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:remove(Set, X) :- melt(Set!elements, Elements), taken(X, Elements, E), !,
+        to_slot(E, ElementsF), Set!elements := ElementsF;
 
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
@@ -70,6 +81,9 @@ add_all(Set, [X|L]) :- add_one(Set, X), add_all(Set, L);
 add_one(Set, X) :- melt(Set!elements, Elements), in(X, Elements), !;
 add_one(Set, X) :- melt(Set!elements, Elements), append(Elements, [X], E),
         to_slot(E, ElementsF), Set!elements := ElementsF;
+
+taken(X, [Y|L], L) :- X == Y, !;
+taken(X, [Y|L], [Y|L1]) :- taken(X, L, L1);
 
 in(X, [Y|_]) :- X == Y, !;
 in(X, [_|L]) :- in(X, L);

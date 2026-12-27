@@ -10,8 +10,9 @@ functions."
 
 - Code: `psi/fuzclust.py` (compile, install, run, report); the stand-ins
   in `psi/standin/`.
-- Test: `psi/test_fuzclust.py`; injections
-  `tools/injections/fuzclust.json`.
+- Tests: `psi/test_fuzclust.py` (injections
+  `tools/injections/fuzclust.json`) and, for the later phases,
+  `psi/test_grape.py` (`tools/injections/grape.json`).
 - The archive is read in memory only. Nothing from it is in the
   repository; the test pins ASCII fragments and counts.
 
@@ -40,9 +41,14 @@ clustering itself, a class no held member defines; since owner decision
 alpha-cuts of the max-min transitive similarity relation, Zadeh 1971, as
 GRAPE's authors cite it), and the knowledge tree is drawn from it. A
 second similarity, the matrix's 終了 and yes, and the next state 類似属性
-make the average tree (through fuzzy/4 again), and the route STOPS at
-make_oyako_relation/2 sent to it, the next phase's first message, which
-no held member defines (FINDING, open decision 11).**
+make the average tree (through fuzzy/4 again). Until 2026-12-26 the
+route stopped there, at make_oyako_relation/2, which no held member
+defines. Since then (owner decision 11 (a)) the lost messages and the
+lost class ahp are reconstructed, GRAPE-local and INTERPOLATED, and
+`psi/fuzclust.py run --route whole` goes through every phase of README
+1's flowchart, similar attributes, attributes, the Extended ISM and AHP,
+to the objective decision tree with its weights, and 終了, after which
+every GRAPE process has ended: "The later phases".**
 
 - **Compile.** Every source under src/ (INSTALL 2.2 "Catalogue> *.*")
   goes into package user: 79 classes. Nothing is dropped, failed or
@@ -460,6 +466,86 @@ boxes.
    - The state window's title is cut at the width of its items (TM-125
      p7 sizes a menu by its items only).
 
+## The later phases (2026-12-26)
+
+Owner decision 11, option (a), accepted 2026-12-26 ("do recommended").
+Driven by `--route whole` (fuzclust.WHOLE); test `psi/test_grape.py`.
+RUNS-NO-ORACLE: README 5 names no input and no held figure shows these
+windows, so the texts, the values and the clicks are OURS; the questions,
+menus and drawings are the held code's.
+
+1. **The search.** make_oyako_relation, make_node_tree, get_name_tree,
+   get_fork_node_id, init_priority: datamng.grape alone names them, as the
+   content search of "Past the average tree" item 1 found for average_tree
+   itself; no held definition.
+2. **Class average_tree's messages** (`psi/fuzclust.py` AVERAGE_TREE;
+   INTERPOLATED, the bodies OURS; each cited there). What fixes them:
+   - a fork is a node with two children or more; a node with one child
+     stands for the node below it. get_rui.att make_data/3 numbers the
+     clusters in level order and keeps the last number of equal ones, so
+     the N it sends is the deepest node's; extended_ism/1 needs a name of
+     every child, which only those nodes and the objects have;
+   - the name tree is fuzzy/4's own list of levels (change_data/3);
+   - the index contents are put_contents_with_key/2's {Object, Id} pairs;
+   - AHP is given the forks that have a sub tree (INFERENCE: struct.eism
+     passes over a fork with no attribute, and get_ahp(N) needs one);
+   - the priorities are composed from the root and shown as hikaku.comp
+     shows a sub tree's: a hundred times, rounded.
+3. **Similar attributes** (grape_27-31): for [rice, noodles], then for all
+   three, a name; the held tree window opens its attribute window, marks
+   the children, and draws the fork with the name.
+4. **Attributes** (grape_32-39): a concept, its wanted side, the opposite.
+5. **The Extended ISM** (grape_40-48): 消す / 残す (speed is quickness) and
+   the dependency quickness to health. The held cyclic, trans, froms,
+   uniq_list and set_package run whole on **chained pools**
+   (`psi/standin/chained_*.esp`): the held code copies a list's own slots
+   `first` and `last` and inserts before a tap's cell, which list.esp and
+   set.esp cannot answer. Three held classes are bound to them
+   (fuzclust.POOL_NATURES, OURS); the shared list and set stay.
+6. **AHP** (grape_49-65). FINDING: cliant.grape:199 makes `#ahp`, a second
+   class no held member defines. **Class ahp**, INTERPOLATED: the loop over
+   the forks; datamng.grape, ctl.grape, subtree.tree, tool.comp and
+   comp.comp hold both sides of every message it sends or takes. Then the
+   held comp, set_comp, hikaku, mat_table, compare and sub_tree run: the
+   table, the bar (4 to 1), the weights 0.800 and 0.200, 整合値 0.000, the
+   party's mean (geometric, README 1).
+7. **The objective decision tree** (grape_65_decision): bread 80, the fork
+   above rice and noodles 20, rice 16, noodles 4: the arithmetic of the
+   two values entered (0.8, 0.2 x 0.8, 0.2 x 0.2).
+8. **終了** (grape_66): control(end) to the party; no GRAPE process is left.
+   The held code leaves its windows on the screen.
+9. **Stand-in rules the phases needed** (each labelled in its file; a rule
+   that would change other applications' screens is a switch or a nature
+   only GRAPE has):
+   - for every run: hash_index put_contents_with_key/2; list_index
+     get_contents_at/3 with a bound list, remove_at/3 with a bound object,
+     stick_tap/2, stick_index_tap/2 (list_index_tap.esp), create/3 with
+     []; set add_contents/2, remove/2; mathematical_functions ln/3, exp/3;
+     as_graphics' dotted, broken, alternate and get_point_value/4;
+     as_output put_line/2; a pmacs_window taken off lets its text buffer
+     go of its pane (the buffer's reset had drawn over the window under
+     it);
+   - GRAPE's switches (fuzclust.install): pmacs_window `font_refit` (a
+     window sized in dots keeps its size when its font is set; the input
+     window, 700 x 349, had grown over the status band, so screens 4 and
+     9-13 are re-rendered), basic_window `right_button` (mouse#r as a
+     window's input);
+   - comp_window alone: with_cell_units.esp (inside units the font's cell;
+     text replaces the drawing under it).
+
+**Findings.** (a) `#ahp` is lost too (item 6). (b) Two printed defaults of
+the inside units disagree (TM-125 1 dot, TM-115 p41 a character cell);
+GRAPE's table needs the cell. (c) hikaku.comp reads get_point_value/4's 1
+as a dot set; standard_io_window.esp's says 1 is white (open decision 14).
+(d) pick_up (draw.graph) shows a node's name at the left button and takes
+it at another; the middle one is the window manipulator's here, so the
+right one is used.
+
+**Not driven.** del and undel, その他 (going back to a phase), 更新, 保存
+(a no_select item, held), the range menu's はい, the tree window's 選択,
+整画, 木, 枝 and 葉, talk and message, the
+incomplete-comparison question of harker.comp; a party of two PSIs.
+
 ## Classes and rules added (labels)
 
 Stand-in classes (`psi/standin/`, package simpos):
@@ -615,7 +701,8 @@ Methods and rules:
     opaque; (b) reverse video. Recommended: (b) if the owner agrees that
     the own-object distinction must show; otherwise (a). Either way the
     switch should go everywhere once test_espc's pin is re-taken.
-11. **The later phases' tree messages** (open, 2026-12-12). The route
+11. **The later phases' tree messages.** DECIDED 2026-12-26, option (a),
+    carried out ("The later phases"). The question as it stood: The route
     stops at make_oyako_relation/2 on the average tree; the same-attribute,
     attribute, Extended ISM and AHP phases send make_node_tree/2,
     get_window_node/3, get_name_tree/2, get_same_att_index_contents/2,
@@ -646,6 +733,22 @@ Methods and rules:
     node windows (tool.graph's dmng handlers). README 5 names the
     phases, but no held screen shows their input, so the clicks there
     would be OURS. Recommendation unchanged: (a), as its own GRAPE round.
+12. **font_refit for every application** (open, 2026-12-26). A
+    pmacs_window made with size(W, H) in dots and then given a font grows
+    here (the characters are kept). TM-125 p14's size is in dots. Options:
+    (a) GRAPE's switch only; (b) every run, the other applications'
+    screens and pins re-taken. Recommended: (b), in a window round of its
+    own that re-renders them.
+13. **The right button for every application** (open, 2026-12-26). TM-125
+    p18 prints the mouse codes as a window's input. Options: (a) GRAPE's
+    switch only; (b) every run, with the first press of a double click held
+    back until the second can no longer come. Recommended: (b), in the
+    same round.
+14. **get_point_value/4's sense** (open, 2026-12-26). hikaku.comp:146-159
+    (HELD) reads 1 as a dot set; standard_io_window.esp takes 1 as white
+    (INFERENCE from the saved images). Options: (a) leave the two; (b)
+    standard_io_window to 1 = set. Recommended: (b), after its own users
+    are checked: it is the only held use that shows the sense.
 
 ## Screens
 
@@ -687,6 +790,13 @@ Route 2 (`--route self`; its first five screens are 1-5):
 26. `fuzclust_26_same_att`: 類似属性; the average tree in the widened
     tree window, the state window "same"/"psi"; the stop.
 
+Route 3 (`--route whole`; its first screens are 1-5 and 7-26), named
+`grape_N_*.png`: 27-31 similar attributes, 32-39 attributes, 40-48 the
+Extended ISM (`ism` to `ism_2b`), 49-64 AHP (`ahp` the menu and the sub
+tree, `table_1`, `bar_1`, `value_1`, `weights_1`, `all_weights`; the second
+fork `table_2` to `close_2`), `grape_65_decision` the objective decision
+tree, `grape_66_end_all` 終了.
+
 Since 2026-12-12 the message windows' text is in grape_16 and the title's
 GRAPE mark is grape_28's (screens 3, 4, 9 on). Since 2026-12-12 (later)
 the status band's window name (`問題設定`-like titles in screens 3-5) and
@@ -695,6 +805,12 @@ GRAPE device's fallback, not as boxes; the band itself (status_band.esp,
 test_11) is still the font sweep's.
 
 ## Injections
+
+The later phases (2026-12-26): `tools/injections/grape.json`, 42, each
+caught; the table of the observed failures is `psi/test_grape.py`'s
+header. The rest of this section is `test_fuzclust.py`'s, re-run
+2026-12-26: 51, 50 caught as documented, entry_vector_shares_variable not
+(as since 2026-12-12).
 
 `tools/injections/fuzclust.json`, OBSERVED 2026-12-10 (`python3
 tools/inject_run.py tools/injections/fuzclust.json`), each caught as

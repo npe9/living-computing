@@ -66,8 +66,24 @@ class mathematical_functions has
 % (numerics OURS, atan/4's).
 % LABEL: INFERENCE (USAGE cbcdss)
 :atan(_Class, X, R) :- float(X, F), atan_of(F, R);
+% GRAPE (IFS No.29, 2026-12-26): the geometric mean of the participants'
+% comparison matrices, mat_ave.tree:54-59 and ave_mat.comp n_juokon/3:
+% `:ln(#mathematical_functions,Number,Ans)`, Ans / N, `:exp(..,Ave1,Ave)`
+% (exp/3 above).
+% INTERPOLATED (selector and arguments USAGE, above; body OURS: the
+% argument brought near 1, then the series): the natural logarithm of a
+% positive number (another fails).
+% LABEL: INFERENCE (the name and the call sites; the numerics OURS)
+:ln(_Class, X, R) :- float(X, F), F > 0.0, ln_of(F, 0.0, R);
 
 local
+ln_of(F, S, R) :- F > 1.5, !, F1 = F / 2.0, S1 = S + 0.6931471805599453, ln_of(F1, S1, R);
+ln_of(F, S, R) :- F < 0.75, !, F1 = F * 2.0, S1 = S - 0.6931471805599453, ln_of(F1, S1, R);
+ln_of(F, S, R) :- Y = (F - 1.0) / (F + 1.0), Y2 = Y * Y, ln_terms(Y, Y2, 0.0, 1, 12, T),
+        R = S + 2.0 * T;
+ln_terms(_, _, S, _, 0, S) :- !;
+ln_terms(P, Y2, S, K, N, R) :- integer_to_floating_point(K, D), S1 = S + P / D,
+        P1 = P * Y2, K1 = K + 2, N1 = N - 1, ln_terms(P1, Y2, S1, K1, N1, R);
 exp_of(F, R) :- F > 0.5, !, G = F / 2.0, exp_of(G, S), R = S * S;
 exp_of(F, R) :- F < -0.5, !, G = F / 2.0, exp_of(G, S), R = S * S;
 exp_of(F, R) :- exp_terms(1.0, F, 1.0, 1, 12, R);

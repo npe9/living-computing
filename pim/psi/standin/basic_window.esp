@@ -120,6 +120,8 @@ attribute menu_regrow := off;
 % examds (IFS No.67, 2026-12-27), OURS scope switch: hide/1 keeps the window
 % activated (hide/1 below).  Off for the other runs; psi/examds.py sets it.
 attribute hide_keeps_active := off;
+% GRAPE (2026-12-26), OURS: right_click/3 gives the window the keys too
+attribute right_button := off;
 
 instance
 
@@ -743,8 +745,11 @@ attribute label_dots := 0;
 % read_click_with_position/5) gets the code 'mouse#r' (voronoi, IFS No.20,
 % 2026-12-27: manual.tex, a right click ends adding points, the search and
 % the bucket display); cbcdss (IFS No.69) reads the button too, so every
-% window that is no menu gets it (OURS)
-:right_click(W, X, Y) :- W!menu \== yes, !,
+% window that is no menu gets it (OURS).  GRAPE (IFS No.29, 2026-12-26:
+% draw.graph:531-541 pick_up_main/5, compare.comp:104, hikaku.comp:264 read
+% mouse#r) has the keys go to the window too, as clicked/3 does: under the
+% class slot right_button that fuzclust.install sets (OURS)
+:right_click(W, X, Y) :- W!menu \== yes, !, right_keys(W),
         inside_origin(W, AX, AY),
         delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);
 :right_click(_, _, _);
@@ -806,6 +811,16 @@ attribute label_dots := 0;
 % LABEL: OURS
 :inside_rectangle(W, X, Y, Iw, Ih) :- inside_origin(W, X, Y),
         :get_inside_dots(W, Iw, Ih);
+
+% :dot_set(W, X, Y, ^V) -- OURS (selector and body; GRAPE, 2026-12-26): 1
+% when the inside's dot (X, Y) is set on the screen, else 0, read from the
+% top window's pane (window_pane.esp point_in/4, whose 1 is a dot not set).
+% LABEL: OURS
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:dot_set(W, X, Y, V) :-
+        inside_origin(W, AX, AY), top_pane(W, P),
+        :point_in(P, AX + X - P!left, AY + Y - P!top, V0),
+        V is 1 - V0;
 
 % :clip_inside(W, X0, Y0, X1, Y1) -- OURS (selector and body): the part of
 % W's inside that shows, from (X0, Y0) up to (X1, Y1) exclusive: a top
@@ -1184,6 +1199,8 @@ under(W, _, _, W);
 
 % PAPYRUS (2026-12-10): the clicked window's buffer owner kept by its top
 % window for the keys (typed/2 above); 0 when it is the top window itself
+right_keys(W) :- #basic_window!right_button == on, !, keys_owned(W);
+right_keys(_);
 keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0, T!key_editor := 0;
 keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0, T!key_editor := 0;
 

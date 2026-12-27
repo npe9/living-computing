@@ -1,0 +1,43 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`:
+% the object list_index's stick_tap/2 and stick_index_tap/2 give (the class
+% name OURS; SIMPOS's is UNKNOWN).  It stands at an entry of the chain
+% (list_index.esp: {next, object, key}).  get/2, get_with_key/3, at_end/1
+% as a list's tap (GRAPE uti.eism:20-45); set_key/2 keeps it to one key's
+% entries and see_key/2 gives that key (cyclic.eism:509-530
+% tree_get_bottom_leaf/6, tree_search_bottom_leaf/4), or, with none set,
+% the key of the entry it is at.
+% Every method is INFERENCE (USAGE fuzclust; the bodies OURS)
+
+class list_index_tap has
+
+instance
+
+attribute at := '$$void', keyed := no, key := 0;
+
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:set_key(T, Key) :- T!key := Key, T!keyed := yes;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:get(T, X) :- here(T, E), second(E, X0), first(E, Next), T!at := Next, X = X0;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:get_with_key(T, X, Key) :- here(T, E), second(E, X0), vector_element(E, 2, K),
+        first(E, Next), T!at := Next, X = X0, Key = K;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:see(T, X) :- here(T, E), second(E, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:see_key(T, Key) :- T!keyed == yes, !, Key = T!key;
+:see_key(T, Key) :- here(T, E), vector_element(E, 2, Key);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:proceed(T) :- here(T, E), first(E, Next), T!at := Next;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:at_end(T) :- here(T, _), !, fail;
+:at_end(_);
+
+local
+here(T, E) :- wanted(T!at, T!keyed, T!key, E), !, T!at := E;
+wanted(E, no, _, E) :- !, E \== '$$void';
+wanted(E, yes, Key, E) :- E \== '$$void', vector_element(E, 2, K), equal_key(K, Key), !;
+wanted(E, yes, Key, F) :- E \== '$$void', first(E, Next), wanted(Next, yes, Key, F);
+equal_key(K, Key) :- string(K, _, _), string(Key, _, _), !, equal_string(K, Key);
+equal_key(K, K);
+
+end.

@@ -1,0 +1,117 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% The class name is OURS: the common part of chained_list, chained_set and
+% chained_sequence, the pools GRAPE's Extended ISM (IFS No.29, 2026-12-26;
+% uti.eism, uniq_list.eism, froms.eism, trans.eism, cyclic.eism) works on.
+%
+% Why not list.esp, set.esp: the held code reads SIMPOS's own slots of a
+% list and a set, `Fs!first := Out!first, Fs!last := Out!last` (froms.eism:
+% 41-42, 385-386) and the same from a set to a list (trans.eism:121-122),
+% so a list and a set kept their contents as a chain with its two ends in
+% `first` and `last` (HELD; as list_index.esp's `first`, which kappa2
+% reads).  list.esp keeps a frozen list in one slot `elements` that the
+% process stand-ins, kl0 and the checkpoints read, so it stays as it is and
+% GRAPE's three classes take these for their nature (fuzclust.py
+% POOL_NATURES).  A tap stands at a cell, not at a position: froms.eism
+% add_at_1/6 inserts before the cell its tap is at (add_before/3) and then
+% reads on from that same cell (remove_jouchou/4).
+%
+% A cell is a heap vector {next, object}, '$$void' the end (OURS form, as
+% list_index's).  A list is frozen when stored.
+% Every method is INFERENCE (the slots first, last HELD USAGE; the selectors USAGE;
+% every body OURS)
+
+class chained_pool has
+
+instance
+
+attribute first := '$$void', last := '$$void';
+
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:add_last(P, X) :- cell(X, '$$void', C), join(P!last, C, P), P!last := C;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:add_first(P, X) :- cell(X, P!first, C), P!first := C, last_if_alone(P, C);
+% before the cell at position N, from 0 (froms.eism:326-333: the count of
+% the cells a tap has passed)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:add_before(P, X, N) :- at_position(N, '$$void', P!first, Prev, Next), !,
+        cell(X, Next, C), next_of(Prev, C, P), last_if_alone(P, C);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:add_contents(P, L) :- list_of(L), add_all(L, P);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:put_contents(P, L) :- :clear(P), :add_contents(P, L);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:get_contents(P, L) :- objects(P!first, Xs), L = Xs;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:get_first(P, X) :- C = P!first, C \== '$$void', second(C, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:get_last(P, X) :- C = P!last, C \== '$$void', second(C, X);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:remove_first(P, X) :- C = P!first, C \== '$$void', second(C, X), unlink('$$void', C, P);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:remove_last(P, X) :- C = P!last, C \== '$$void', second(C, X),
+        before(P!first, '$$void', C, Prev), unlink(Prev, C, P);
+% the first X (fails when there is none, as list.esp's)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:remove(P, X) :- find(P!first, '$$void', X, Prev, C), !, unlink(Prev, C, P);
+% the object at position N, from 0 (froms.eism remove_jouchou/4)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:remove_at(P, X, N) :- at_position(N, '$$void', P!first, Prev, C), !,
+        C \== '$$void', second(C, X), unlink(Prev, C, P);
+% every X (froms.eism:241: the '$$void' a tap's update/2 left)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:remove_same(P, X) :- remove_all(P!first, '$$void', X, P);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:in(P, X) :- find(P!first, '$$void', X, _, _), !;
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:empty(P) :- P!first == '$$void';
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:clear(P) :- P!first := '$$void', P!last := '$$void';
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:count(P, N) :- counted(P!first, 0, N);
+% INTERPOLATED (selector USAGE fuzclust; the body OURS; see the head)
+:stick_tap(P, T) :- :new(#chained_tap, T), T!at := P!first;
+
+local
+
+cell(X, Next, C) :- to_cell(X, F), new_heap_vector(C, 2),
+        set_vector_element(C, 0, Next), set_vector_element(C, 1, F);
+to_cell(X, F) :- list(X), !, freeze(X, F);
+to_cell(X, X);
+
+join('$$void', C, P) :- !, P!first := C;
+join(E, C, _) :- set_first(E, C);
+next_of('$$void', C, P) :- !, P!first := C;
+next_of(E, C, _) :- set_first(E, C);
+last_if_alone(P, C) :- first(C, '$$void'), !, P!last := C;
+last_if_alone(_, _);
+
+unlink(Prev, C, P) :- first(C, Next), next_of(Prev, Next, P), end_moved(Next, Prev, P);
+end_moved('$$void', Prev, P) :- !, P!last := Prev;
+end_moved(_, _, _);
+
+at_position(0, Prev, C, Prev, C) :- !;
+at_position(N, _, C, Prev, At) :- N > 0, C \== '$$void',
+        first(C, Next), at_position(N - 1, C, Next, Prev, At);
+
+find(C, Prev, X, Prev, C) :- C \== '$$void', second(C, Y), X == Y, !;
+find(C, _, X, Prev, At) :- C \== '$$void', first(C, Next), find(Next, C, X, Prev, At);
+before(C, Prev, C, Prev) :- !;
+before(D, _, C, Prev) :- first(D, Next), before(Next, D, C, Prev);
+
+remove_all('$$void', _, _, _) :- !;
+remove_all(C, Prev, X, P) :- second(C, Y), X == Y, !,
+        first(C, Next), unlink(Prev, C, P), remove_all(Next, Prev, X, P);
+remove_all(C, _, X, P) :- first(C, Next), remove_all(Next, C, X, P);
+
+objects('$$void', []) :- !;
+objects(C, [X | L]) :- second(C, X), first(C, Next), objects(Next, L);
+counted('$$void', N, N) :- !;
+counted(C, K, N) :- first(C, Next), counted(Next, K + 1, N);
+
+list_of(L) :- unbound(L), !, fail;
+list_of([]) :- !;
+list_of(L) :- list(L);
+add_all([], _) :- !;
+add_all([X | L], P) :- :add(P, X), add_all(L, P);
+
+end.
