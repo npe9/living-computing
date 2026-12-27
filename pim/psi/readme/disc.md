@@ -18,6 +18,33 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
+**Done bar (2026-12-26): RUNS-MATCHES on INSTALL 3's second route (the
+three files, below) to the session's end; INSTALL 3's first route also
+runs now.** `python3 -I psi/disc.py run --route syntax` takes
+ex_bunkaiseki from the system menu (the held login.com's item
+`jo_exk##exec_bunkaiseki`): it reads Data:test.doc into the data pool
+(sentence.esp) and **stops in the held code**: `exception:
+('illegal_input', 'add on _G..')` at tjbunmyaku##sentence @e0. The held
+test.doc has two empty lines before each title; sen_set/10 reads empty
+lines as states sen -> para -> para2 -> chap, and only `chap` ends a
+chapter. After two (para2) the title line falls to the last clause,
+whose `BN2 is BN + 1` meets the BN the para2 clause left unbound: the
+firmware's illegal-input exception (kl0.Trapped), which nothing catches
+(no SIMPOS handler is modelled). A FINDING in held code and held data,
+like Utter's held route. The opt-in OURS route `--route syntax_repair`
+gives test.doc a third empty line before each title (INFERENCE: what
+the clauses read as a chapter's end; DATA/test1.doc ends with three):
+then the 12 sentences of its three chapters are read, **every one is
+parsed** by the grammar object unilingua##bobj_TOSSFTB50 (analy.esp; the
+pool's 12 Results are structures, none `[]`), through runs its eleven
+steps and writes the three files, and the display takes chapter 1 and
+paragraph 1 and waits (about 125 s; RUNS-NO-ORACLE: the held files are
+analysis.data's, not test.doc's). It needed one session class, builtin
+(below). Owner question: keep `syntax_repair` as the route past the held
+stop (recommended, as Utter's decision (b)), or record the held stop
+only.
+
+Before (2026-12-09):
 **RUNS-MATCHES on the three files the held route writes; then the held
 route runs on to the display and takes INSTALL 3 (3)'s chapter and
 paragraph numbers; it ends waiting for the display's next input (the end
@@ -164,10 +191,24 @@ Methods and rules:
   "file -> pool" ends at the title read. The three matching files
   above rest on this substitution.
 
-Not on either route, so not stood in: `builtin` (a LINGUIST runtime
-class; LINGUIST is held only as CESP, natural-lang/cesp/linguist.tar.Z,
-prog/trans.esp:1062-1065 shows its generator emitting
-`:builtin(#builtin, ..)`), bup_BUP_BUN/2/3 (LINGUIST-generated grammar
+- builtin (2026-12-26, route syntax_repair; session class in
+  `psi/disc.py` BUILTIN_SRC, bodies OURS Python): the grammar object's
+  cond/2 ends in `:is_builtin(#builtin, B), :execute_builtin(#builtin,
+  B)` (DATA/TOSSFTB99.esp:7122-7124; conv.esp:342-344 the same). LINGUIST,
+  which generates such objects, is held only as CESP: its generator once
+  wrote these two lines and now writes `:builtin(#builtin, ..)` instead
+  (natural-lang/cesp/linguist.tar.Z prog/trans.esp:1059-1065, the PSI
+  form commented out). The conditions that reach it are unifications
+  (`SYN = [...]`, `REL = [...]`, `F = (...)`). INFERENCE: is_builtin/2
+  succeeds for a built-in espc compiles or `=`/2; execute_builtin/2 runs
+  `=`/2 and refuses any other goal loudly (none met). Tests
+  test_builtin, test_repair_route.
+- Data:test.doc for route syntax_repair: a third empty line before each
+  title (OURS, `disc.repaired_test_doc`; test_repaired_test_doc).
+- A kl0 exception (Raised / Trapped) that nothing catches is the run's
+  stop (`exception: ...`), not a Python traceback (OURS, disc.run).
+
+Not on either route, so not stood in: bup_BUP_BUN/2/3 (LINGUIST-generated grammar
 classes, reached only from demo_linguist), pf and pf2 (`:through`, in
 the demo_* pp_file items and general_io pp_file), reshape_notifier and
 as_scroll (natures of disc's own standard_input_window and
@@ -188,7 +229,11 @@ menus (INFERENCE; no printed source found). Both are implemented
 `python3 -I psi/disc.py run --png DIR`:
 1 menu, 2 bun_cut, 3 to_pool, 4 bun_cut_exit, 5 through_menu, 6 through
 (the display drawn), 7 chapter (chapter 1's tree and candidate),
-8 paragraph (paragraph 1 typed). The OURS display stage (`run --ours`,
+8 paragraph (paragraph 1 typed); 2026-12-26, route syntax: 9
+syntax_held_stop (SENTENCE START, then the exception), 10
+syntax_repair_analyzed (sentence end, analyze end), 11
+syntax_repair_paragraph (the display after chapter 1 and paragraph 1);
+screens 1 and 5 re-rendered (the menu's new ex_bunkaiseki item). The OURS display stage (`run --ours`,
 class disc_ours_through) is withdrawn: the held through reaches the same
 display (its frames were the same as the OURS stage's, compared
 2026-12-09); disc_6_through_ours.png is that stage's screen, kept as it
@@ -196,5 +241,9 @@ was (no longer rendered).
 
 ## Injections
 
-11 of 11 caught (`python3 tools/inject_run.py tools/injections/disc.json`);
-the observed sets are in `psi/test_disc.py`'s header.
+14 of 14 caught (`python3 tools/inject_run.py tools/injections/disc.json`,
+re-observed 2026-12-26 on 10ceef5e); the observed sets are in
+`psi/test_disc.py`'s header. 2026-12-26: three added for route syntax
+(eq_not_builtin, test_doc_not_repaired, exception_not_the_stop); the
+earlier eleven now also fail the new route tests (test_repair_route, and
+title_not_put / less_than_not_builtin test_pool_route_parsed).

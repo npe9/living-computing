@@ -230,6 +230,21 @@ Methods and rules:
    - (c) an OURS stand-in for the five classes that answers the
      archive's sample sentence. That is not ICOT code, so the analysis
      would be OURS.
+   - **Searched again by content, 2026-12-26:** every member of the 368
+     archives under docs/nonlocal (.tar.Z, .tar.gz, .tgz, .zip, nested
+     archives two levels down; 37,552 members) was searched for
+     `laxinf`, `lax_sax`, `sax_starter`, `rdg_v26`, `class laxobj` and
+     `class saxobj`. The only hits are ICOTEXT's own callers (src/
+     ans_input.esp, ict_gen92.esp, ki_h3.esp, ki_main_test.esp,
+     return_sent.esp, return_sent2.esp, user_int.esp). No member defines
+     any of the five classes. docs/named_not_held.md rows 272-273 (SAX
+     IFS 41, LAX IFS 37) are unchanged: those systems are held in forms
+     that do not define these ESP classes. So the stop stays at LAX
+     (option (a), the owner's 2026-12-10 parking). Option (c) is the only
+     route past it, and it would be OURS throughout. It is an owner
+     question again, recommended against: it would put a made-up
+     analysis where the held program expects ICOT's, and the screens
+     after it would show OURS output as ICOTEXT's.
 2. **Which `ict_gen` INSTALL keeps** (2026-12-10, "Sentence generation:
    FINDING"). Recommended: (a) keep the rule, the later catalogued
    (make_sentence.esp), and leave the FINDING recorded: no sentence is

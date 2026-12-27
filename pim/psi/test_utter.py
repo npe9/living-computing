@@ -41,17 +41,18 @@ route's whole report (RepairRoute).
 Units: the KL0 rows and the stand-in and writer rules Utter needed, each
 against its source (labels in the code), and the repair's text change.
 
-Injections, OBSERVED 2026-12-10, re-observed 2026-12-12 twice (python3 tools/inject_run.py
-tools/injections/utter.json; 21 of 21 caught, each failed set as listed
-there; S = test_dialogue, test_repair_output, test_repair_sancho,
-  test_repair_stop, test_standard_output, test_stop):
+Injections, OBSERVED 2026-12-26 (python3 tools/inject_run.py
+tools/injections/utter.json, run on 10ceef5e; 22 of 22 caught, each failed
+set as listed there; S = test_dialogue, test_repair_halt, test_repair_output,
+test_repair_sancho, test_repair_stop, test_standard_output, test_stop;
+R = test_repair_halt, test_repair_output, test_repair_sancho, test_repair_stop):
   output_end_unused              S
   double_click_passed_over       S
   accessor_writes_nothing        S
   object_with_package            test_dialogue, test_unparse_object
   c7_const_other_swapped         S
   get_integer_word_float_as_int  S
-  float_slot_zero                test_float_slot, test_repair_output, test_repair_sancho, test_repair_stop (repair_sancho and repair_stop since 2026-12-12)
+  float_slot_zero                test_float_slot, test_repair_output, test_repair_sancho, test_repair_stop
   no_standard_output             S
   wildcard_unsorted              S
   asserta_at_end                 test_dynamic_facts
@@ -60,12 +61,17 @@ there; S = test_dialogue, test_repair_output, test_repair_sancho,
   putt_term_as_string            test_repair_output, test_standard_output
   new_line_nothing               test_repair_output, test_standard_output
   unbound_least_off              test_control_is_held, test_less_than_unbound, test_standard_output, test_stop (the refusal's address differs between held and espc code)
-  unbound_greatest               test_less_than_unbound, test_repair_output, test_standard_output, test_stop (the repair route binds Eval; test_repair_output since F6-11: the turn's `>>` is missing)
+  unbound_greatest               test_dialogue, test_less_than_unbound, test_repair_output, test_standard_output, test_stop
   flash_missing                  S but test_dialogue
-  repair_off                     test_repair_output, test_repair_sancho, test_repair_stop (the held stop comes back)
-  kanji_28_not_substituted       test_repair_output, test_repair_sancho, test_repair_stop (no substitute: sancho never runs)
-  pool_code_ref_split            test_pool_code_ref, test_repair_output, test_repair_sancho, test_repair_stop (0c00 0546 as two cells: a string asserted, 16 runs)
+  repair_off                     R (the held stop comes back)
+  kanji_28_not_substituted       R (no substitute: sancho never runs)
+  pool_code_ref_split            R + test_pool_code_ref (0c00 0546 as two cells: a string asserted, 16 runs)
   ssd_sign_swapped               test_repair_stop (F6-11's rival sign: the second sentence's verb in the plain form)
+  halt_row_missed                R (the halt click on the menu's next row)
+Dropped 2026-12-26: lay_saves_whole (window_pane's save_under_laid as a
+plain save) was NOT caught on master 95ab25e5 already, and the repair
+route's twelve screens are byte-identical with it planted: nothing on
+this route lays a window over another, so no Utter test can see it.
 """
 import collections
 import json
@@ -228,17 +234,41 @@ class RepairRoute(unittest.TestCase):
         # create/7 save only the part that holds other windows
         # (save_memory.esp save_under_laid/7, TM-225 p10): the menu opens
         # (menu_ll_2), それで is chosen (item_2), RETURN (turn_2), and
-        # every process waits for the next input
+        # every process waits for the next input.
+        # 2026-12-26: USAGE 4.4 "Quiting the System" follows (menu_3, halt,
+        # turn_3; test_repair_halt); every process waits after it too, the
+        # debugger's listener at its prompt
         stop, r = session('repair')
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(r['stages'], [n for n, _ in utter.script()])
-        self.assertEqual(r['stages'][-4:], ['menu_2', 'menu_ll_2', 'item_2', 'turn_2'])
+        self.assertEqual(r['stages'][-7:], ['menu_2', 'menu_ll_2', 'item_2', 'turn_2',
+                                            'menu_3', 'halt', 'turn_3'])
         # the generated text (window 6): three sentences, 85 characters
         # (OBSERVED 2026-12-12); the rival sign (kl0.SSD_SIGN_SWAPPED)
         # writes the second sentence's verb in the plain form, 83
         w6 = r['pmacs'][6]
         self.assertEqual((w6.count('\n'), len(w6)), (3, 85))
         self.assertTrue(all(ln.endswith('.') for ln in w6.split('\n')[:3]), w6.encode('unicode_escape'))
+
+    def test_repair_halt(self):
+        # USAGE 4.4 (2026-12-26): a double click in the dialogue window
+        # (menu_3; the window is still selected after turn_2, so one
+        # double click opens the editor's menu), "halt" (its eighth row),
+        # RETURN.  The held tour package's tt_top_level (PTF/tour.ptf,
+        # HELD object code) answers `halt system !!` / `return debugger`
+        # in the dialogue window, :start(#tt_top_level) succeeds, and the
+        # debugger prints its `> Success !!` and a new prompt: the
+        # documented session's end (RUNS-NO-ORACLE, USAGE prints no
+        # screen).  OBSERVED 2026-12-26.
+        stop, r = session('repair')
+        d = dialogue(r)
+        tail = [ln.strip() for ln in d.split('\n') if ln.strip()][-7:]
+        self.assertEqual(ascii_lines('\n'.join(tail)),
+                         ['>>###.', '[bel(system,###)]', 'utterances=', '[]',
+                          '>>halt.', 'halt system !!', 'return debugger'])
+        out = standard_output(r)
+        self.assertTrue(out.rstrip().endswith('> Success !!:-'), out[-80:].encode('unicode_escape'))
+        self.assertEqual(out.count('Success !!'), 1)
 
     def test_repair_sancho(self):
         # since 2026-12-11 font:kanji_28.font is kanji_16's file entered
@@ -311,10 +341,12 @@ class RepairRoute(unittest.TestCase):
         # the turn ends: the next prompt `>>` follows it.  Since the window
         # clean-up milestone (2026-12-13) the next turn runs too (USAGE
         # 4.3: the menu's それで, RETURN): the belief and an empty
-        # utterance list, then the next prompt (OBSERVED; RUNS-NO-ORACLE)
+        # utterance list, then the next prompt (OBSERVED; RUNS-NO-ORACLE);
+        # and since 2026-12-26 USAGE 4.4's halt (test_repair_halt)
         stop, r = session('repair')
         self.assertEqual(dialogue(r), dialogue(session()[1]) + '>>'
-                         + 'それで.\n[bel(system,それで)]\nutterances=\n[]\n\n>>')
+                         + 'それで.\n[bel(system,それで)]\nutterances=\n[]\n\n>>'
+                         + 'halt.\nhalt system !!\nreturn debugger\n')
         ls = ascii_lines(standard_output(r))
         tail = ls[:-1] if ls[-1] == '' else ls
         i = tail.index('subgoal_path_about_previous_system_utterance_goal(A)')

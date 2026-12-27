@@ -18,103 +18,91 @@
    "file": "psi/disc.py",
    "old": "TITLE_AS = ('DATA/title1.data', 'title.data')",
    "new": "TITLE_AS = ('DATA/title1.data', 'title.none')",
-   "expect": [
-    "test_display",
-    "test_route"
-   ]
+   "expect": ["test_display", "test_pool_route_parsed", "test_route"]
   },
   {
    "name": "load_id_term_refused",
    "file": "psi/mendels_simpos.py",
    "old": "K.deref(i.args[0]).name == '##':",
    "new": "K.deref(i.args[0]).name == '#x#':",
-   "expect": [
-    "test_display",
-    "test_route"
-   ]
+   "expect": ["test_display", "test_repair_route", "test_route"]
   },
   {
    "name": "superior_window_not_superior",
    "file": "psi/standin/superior_window.esp",
    "old": "nature\n        as_superior,\n        as_input,",
    "new": "nature\n        as_input,",
-   "expect": [
-    "test_display",
-    "test_route"
-   ]
+   "expect": ["test_display", "test_repair_route", "test_route"]
   },
   {
    "name": "typed_not_to_superior",
    "file": "psi/standin/choice_window_with_no_execute.esp",
    "old": ":input_data(S, W, {K, V}, 0, 0, 0);",
    "new": "true;",
-   "expect": [
-    "test_display",
-    "test_route"
-   ]
+   "expect": ["test_display", "test_repair_route", "test_route"]
   },
   {
    "name": "choice_window_at_origin",
    "file": "psi/standin/choice_window_with_no_execute.esp",
    "old": "!, freeze([X, Y], AtF), W!at := AtF;",
    "new": "!, freeze([0, Y], AtF), W!at := AtF;",
-   "expect": [
-    "test_choice_window_position",
-    "test_display",
-    "test_route"
-   ]
+   "expect": ["test_choice_window_position", "test_display", "test_repair_route", "test_route"]
   },
   {
    "name": "menu_clear_missing",
    "file": "psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp",
    "old": ":clear(M) :- :redraw(M);",
    "new": ":clear_off(M) :- :redraw(M);",
-   "expect": [
-    "test_display",
-    "test_route"
-   ]
+   "expect": ["test_display", "test_repair_route", "test_route"]
   },
   {
    "name": "less_than_not_builtin",
    "file": "psi/espc.py",
    "old": "                    ('less_than', 2): '<'}",
    "new": "                    }",
-   "expect": [
-    "test_compile",
-    "test_display",
-    "test_route"
-   ]
+   "expect": ["test_compile", "test_display", "test_held_stop", "test_pool_route_parsed", "test_repair_route", "test_route"]
   },
   {
    "name": "create_unbound_name_fails",
    "file": "psi/standin/standard_input_file.esp",
    "old": ":create(Class, In, Source) :- unbound(Source), !,\n        :new(#binary_file, Source),",
    "new": ":create(Class, In, Source) :- unbound(Source), !, fail,\n        :new(#binary_file, Source),",
-   "expect": [
-    "test_create_unbound_pathname",
-    "test_display",
-    "test_route"
-   ]
+   "expect": ["test_create_unbound_pathname", "test_display", "test_repair_route", "test_route"]
   },
   {
    "name": "menu_inside_in_dots",
    "file": "psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp",
    "old": "W = Dw / UX, H = Dh / UY;",
    "new": "W = Dw, H = Dh;",
-   "expect": [
-    "test_display",
-    "test_menu_inside_in_characters",
-    "test_route"
-   ]
+   "expect": ["test_display", "test_menu_inside_in_characters", "test_repair_route", "test_route"]
   },
   {
    "name": "get_font_missing",
    "file": "psi/standin/basic_window.esp",
    "old": ":get_font(W, F) :- F = W!font;",
    "new": ":get_font_off(W, F) :- F = W!font;",
-   "expect": [
-    "test_route"
-   ]
+   "expect": ["test_repair_route", "test_route"]
+  },
+  {
+   "name": "eq_not_builtin",
+   "file": "psi/disc.py",
+   "old": "    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)}",
+   "new": "    return out | {(n, 1) for n in espc.LEVEL_CUTS}",
+   "expect": ["test_builtin", "test_repair_route"]
+  },
+  {
+   "name": "test_doc_not_repaired",
+   "file": "psi/disc.py",
+   "old": "    return text.replace('\\n\\n\\n\\u25cf', '\\n\\n\\n\\n\\u25cf')",
+   "new": "    return text",
+   "expect": ["test_repair_route", "test_repaired_test_doc"]
+  },
+  {
+   "name": "exception_not_the_stop",
+   "file": "psi/disc.py",
+   "old": "        stop = 'exception: %r' % (e.info,)",
+   "new": "        raise",
+   "expect": ["test_held_stop"]
   }
  ]
 }

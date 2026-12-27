@@ -133,6 +133,22 @@ Stand-ins (each method labelled in its file):
   kill_line_forward/1, move_begin_of_line/1, move_end_of_line/1) are
   labelled but no test exercises them. The live session therefore
   ends after make_wmdata, and rule_interpreter runs headless only.
+- **Re-run 2026-12-26** (the six-app round): the five phases headless,
+  then `:struct_display(#struct_display, WM)` on a fresh headless
+  machine with phase 6's working memory. The display had not ended
+  when it was stopped after 1,443 s: 69,346 next_line, 38,402
+  current_buffer and 3,945,514 glyph sends. The rate falls as the
+  buffer grows: 19,312 next_line in the first 120 s, 3,110 in the last
+  120 s. That fits each write redrawing the whole buffer. str_dsp.esp's
+  layout (print_one_snode/7, :476-479) puts node k on line 2k-1, reached
+  each time by goto_beginning/1 and k-1 next_line/1 (:489-505). So the
+  next_line count grows with the square of the node count even if every
+  write went to the cursor. Not changed: making pmacs_window putf/2,3
+  and putl/2 write at the point is a shared stand-in change (Pmacs,
+  MENDELS, GRAPE and CIL all write output there), with no manual text
+  behind it. Owner question: (a) leave it (recommended until a manual
+  names putf's position), or (b) a TXTSTRCT-only write at the point,
+  plus a redisplay that appends, to see whether the display ends.
 - The 表示 (display) and コンパイル (compile) commands. The compile command's oracle would be `out_ph*.esp` (the
 compiled rules, held) against what lex/parse/codegen make of
 `txt_struct.rule`.
