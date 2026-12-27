@@ -85,7 +85,8 @@ and nothing would be published without the holder's agreement and terms.
 ## 6. Added 2026-12-27 (from `literature_review_2026-12-27.md`)
 
 **Public, only needs downloading (no holder to ask).** ICOT's archive links 1,689 TR/TM PDFs that we do
-not have. Fetch in this order, from
+not have. On the main computer, `python3 -I tools/fetch_trtm.py` fetches this table in this order
+(73 reports; `--all` for every one), from
 `https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/{TR,TM}/{TR,TM}pdf/{tr,tm}NNNN.pdf`:
 
 | Order | Reports | For |

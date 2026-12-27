@@ -170,8 +170,9 @@ Below the line: the discourse and text-structure reports; Kappa's front-end scre
 
 ## 6. Acquisition asks
 
-- **Network access, not a holder**, unblocks §1. Allow `www.airc.aist.go.jp` or `www.uedalab.jp` in the environment, or fetch from a
-  local machine. The 56 reports of §1.1, ordered in `acquisition_ask_list.md` §6, come first.
+- **Network access, not a holder**, unblocks §1. The main computer can reach the archive and the cloud
+  may not (owner, 2026-12-27), so fetch there: `python3 -I tools/fetch_trtm.py` gets the 73 reports of
+  `acquisition_ask_list.md` §6 (§1.1's 56 and 17 related ones), and `--all` gets the rest.
 - **Offline only:** ICOT Journal No. 25 (1991-01) has the LTB 2.1 introduction and the PSI installation team's report on
   Argonne; No. 27 (1991-07) has Kappa 2.1. Contents pages are held; the issues are print only (seven libraries, `psi_acquisition.md` §15).
 - **Qute on VAX/UNIX:** ask with the existing Qute request.
@@ -179,7 +180,8 @@ Below the line: the discourse and text-structure reports; Kappa's front-end scre
 
 ## 7. Owner questions
 
-1. **May this environment reach the ICOT archive?** Recommended: yes, both mirrors above. It is the one change that unblocks §1.
+1. **May this environment reach the ICOT archive?** **Answered 2026-12-27:** "The main computer can the
+   cloud may not". The fetch runs on the main computer (`tools/fetch_trtm.py`).
 2. **Fetch the priority reports, or all 1,689?** Recommended: the priority list now, then all. The 505 held PDFs of
    `lit/trtm/` take 442 MB, so the rest would be about 1.5 GB (INFERENCE). Keep the bulk on disk with checksums and
    commit only what a model cites.
