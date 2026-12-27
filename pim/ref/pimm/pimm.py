@@ -49,6 +49,7 @@ makes those goals through the argument registers, as the core does).
 Every instruction's operand reading is taken from object code paired
 with its KL1 source; docs/pimm_semantics.md records which.
 """
+import array
 import math
 import os
 import struct
@@ -901,6 +902,8 @@ class Machine:
             self.counted()
         if status == READY:
             self.rq = g
+        elif status == SUSPENDED and self.deadlocks:
+            self.dl_known('susp_known', g)
         return g
 
     # ---- the shoen ---------------------------------------------------
@@ -1554,6 +1557,11 @@ class Machine:
                 self.mem[g + G_ARGS + k] = var
                 self.reg[r] = var
         self.counted()
+        if self.deadlocks:
+            self.dl_known('susp_known', g)
+            pc = self.__dict__.get('pc')
+            if pc is not None and not len(self.im.cells) <= pc < len(self.cells):
+                self.dl_known('blt_known', g, self.load + pc)
         self.hook(g, wait[0])
 
     # ---- deadlock detection (2026-12-04, owner-approved) ---------------
@@ -1601,7 +1609,8 @@ class Machine:
     #   here in a table beside the memory (OURS), as is which goal waits
     #   on one variable alone; both are dropped at a collection
     #   (pimm_gc.collect), which moves cells: a deadlock met after it
-    #   is not detected (missed, never invented).
+    #   is not detected at the instruction (the next collection finds it,
+    #   type 0: report_lost, 2026-12-27).
     # - MGHOKo: a merger's input cell reached MRB off: i_merge gives out
     #   one reference to it.
     # - Only a goal that suspends on one variable alone, held by one of
@@ -1631,6 +1640,56 @@ class Machine:
             d['_dl_void'] = set()
             d['_dl_alone'] = {}
         return d['_dl_void'], d['_dl_alone']
+
+    def dl_known(self, name, *addresses):
+        """The batch collector's candidates for a goal nobody can wake
+        (pimm_gc.py lost_goals; row 15 of docs/native_full_support.md):
+        susp_known, every goal suspended since the last collection and
+        those it kept; merger_known, the mergers; blt_known, a suspended
+        built-in's goal and its instruction, by twos.  Beside the memory,
+        not machine state (OURS)"""
+        d = self.__dict__
+        if name not in d:
+            d[name] = array.array('I')
+        d[name].extend(addresses)
+
+    def report_lost(self):
+        """Row 15: the maximal goals and the mergers the batch collector
+        found nobody can wake (pimm_gc.py), reported as VPIM's
+        f_ReportMaximalGoals_Sub does (HELD-SOURCE, functions/
+        f_gc_in_cluster.psl.c 765-816, 237-336, 387-470): exception 11
+        type 0, no collector, and the goal ends; for a merger exception
+        12 type 0 with as many new inputs as it had, and it stays.  Only
+        where a shoen above takes it (OURS, as dl_suspend); the same
+        writes in the same order as ref/native's machine.rs report_lost"""
+        d = self.__dict__
+        lost, d['gc_lost'] = d.get('gc_lost', []), []
+        mergers, d['gc_lost_mergers'] = d.get('gc_lost_mergers', []), []
+        for g in lost:
+            sh = self.dl_shoen(g)
+            if self.mem[g + G_STATUS][1] & 3 != SUSPENDED or not sh or not self.dl_accepts(sh, EXC_DEADLOCK):
+                continue
+            site = d['blt_sites'].pop(g, None)
+            if site is None and len(self.im.cells) <= self.mem[g + G_CODE][1] - self.load < len(self.cells):
+                # a stub's goal with no built-in's site (a merger input's
+                # unifier, merger_wait): no predicate PIMOS could name, so
+                # it stays suspended, not reported (OURS)
+                continue
+            av = self.dl_vector(self.dl_args(g))
+            self.dl_raise(sh, EXC_DEADLOCK, 0,
+                          *([self.dl_code(g)] if site is None else [(MOD, site[0]), (INT, site[1])]), av)
+            self.dl_end(g)
+        for rec in mergers:
+            msh, n = self.mem[rec + 2][1], self.mem[rec + 1][1]
+            if not msh or not n or not self.dl_accepts(msh, EXC_MERGER_DEADLOCK):
+                continue
+            ins = []
+            for _ in range(min(n, 4096)):
+                c = self.alloc(1)
+                self.mem[c] = (MGHOK, rec)
+                ins.append((REF, c))
+            iv = self.dl_vector(ins)
+            self.dl_raise(msh, EXC_MERGER_DEADLOCK, 0, *self.dl_merger_site(rec), iv)
 
     def dl_void(self, w):
         """w, a new variable's reference, is its only one"""
@@ -4029,6 +4088,8 @@ class Machine:
         self.mem[rec + 2] = (FPREC, self.shoen)
         self.mem[rec + 3] = (MOD, mod)
         self.mem[rec + 4] = (INT, self.load + pc - mod)
+        if self.deadlocks:
+            self.dl_known('merger_known', rec)
         c = self.alloc(1)
         self.mem[c] = (MGHOK, rec)
         self.reg[y] = (REF, c)

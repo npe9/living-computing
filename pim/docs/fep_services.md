@@ -914,6 +914,18 @@ own link none of the four is sent, and §5's
 question about PIMOS's receiver does not arise. (The 900 and 901 in
 `remote_pimfep_executor` number its own console texts, not commands.)
 
+**Served since 2026-12-27** (`ref/pimm/fep_multi.py`, OURS on these
+readings): two FEPs on the SCSI, and a FEP of another node behind FEP 0.
+`demo.py --fep NAME --node NAME` starts them; PIMOS's own code finds the
+second FEP by its bus scan and numbers it 1 (`bios.kl1`
+get_only_boot_fep_stream0/8), and a KL1 program uses it by
+`general_request(1, User, Password)`, the remote one by
+`general_request(0, "FAR", User, Password)`. READ also, for that: 902 is
+the first message on a node's stream, and any other first message is a
+network error (`receive_first_message/2`); a network error answers every
+device of that node `{Id, 10}` (`network_error/3`, `network_error_loop/2`).
+OBSERVED through PIMOS: `shell_check.py --case mfep`.
+
 ### 6.7 U6, the PSI half: 70 gets no reply; the interrupted request gets status 6
 
 `refute_server_command/3`, clause `{Id, 70}`: the device is looked up

@@ -1876,6 +1876,14 @@ impl Machine {
             if sh == 0 || !self.dl_accepts(sh, EXC_DEADLOCK) {
                 continue;
             }
+            // a stub's goal with no built-in's site (a merger input's
+            // unifier, instr.rs merger_wait): no predicate PIMOS could
+            // name (its handler asks code/3 of the word), so it stays
+            // suspended, not reported (OURS)
+            let code = self.get(g + G_CODE).v.wrapping_sub(self.load);
+            if self.st.image_cells <= code && (code as usize) < self.st.code.len() && !self.blt_sites.contains_key(&g) {
+                continue;
+            }
             let a = self.dl_args(g);
             let av = self.dl_vector(&a)?;
             let slots = match self.blt_sites.remove(&g) {

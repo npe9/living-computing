@@ -1,0 +1,248 @@
+% pfsd.kl1: the PIMOS file system, OURS after FGCS'92 pp. 278-285 and
+% TM-1254 (README.md): bytes, the disk, the free block maps.
+:- module pfsd.
+:- public get4/3, get2/3, put4/4, put2/4, sub/4, paste/4, zeros/2,
+          open/3, alloc/5, geo/3, count/2.
+:- with_macro pimos.
+
+% ---- integers in 8-bit strings, the high byte first
+get4(S, P, V) :- string_element(S, P, A), string_element(S, ~(P+1), B),
+    string_element(S, ~(P+2), C), string_element(S, ~(P+3), D) |
+    V := (A << 24) \/ (B << 16) \/ (C << 8) \/ D.
+get2(S, P, V) :- string_element(S, P, A), string_element(S, ~(P+1), B) | V := (A << 8) \/ B.
+put4(S, P, V, N) :- A := (V >> 24) /\ 255, B := (V >> 16) /\ 255, C := (V >> 8) /\ 255, D := V /\ 255 |
+    set_string_element(S, P, A, S1), set_string_element(S1, ~(P+1), B, S2),
+    set_string_element(S2, ~(P+2), C, S3), set_string_element(S3, ~(P+3), D, N).
+put2(S, P, V, N) :- A := (V >> 8) /\ 255, B := V /\ 255 |
+    set_string_element(S, P, A, S1), set_string_element(S1, ~(P+1), B, N).
+sub(S, P, L, X) :- true | builtin#substring(S, P, L, X, _).
+paste(S, P, X, N) :- true | builtin#set_substring(S, P, X, N).
+zeros(N, S) :- true | new_string(S, N, 8).
+count(L, N) :- true | count(L, 0, N).
+count([_|T], K, N) :- K1 := K + 1 | count(T, K1, N).
+count([], K, N) :- true | N = K.
+
+% ---- the disk: PIMOS's own scsi_request server (HELD), 512-byte blocks
+% open(Unit, D, St): D takes rd(Block, Count, ^String), wr(Block, String, ^St)
+open(Unit, D, St) :- true |
+    shoen:raise(pimos_tag#task, general_request, GRD),
+    GRD = [request(scsi_request, _, R)], open1(R, Unit, D, St).
+open1(normal(S), U, D, St) :- true | open2(S, U, D, St).
+open1(normal(S, _), U, D, St) :- true | open2(S, U, D, St).
+open1(normal(S, _, _), U, D, St) :- true | open2(S, U, D, St).
+otherwise.
+open1(_, _, D, St) :- true | St = abnormal(no_scsi), refuse(D).
+open2(S, U, D, St) :- true |
+    S = [direct_access({0,0,0}, U, 0, R)], merge(D, D1), open3(R, D1, St).
+open3(normal(S), D, St) :- true | S = [test_unit_ready(T)|S1], open4(T, S1, D, St).
+otherwise.
+open3(_, D, St) :- true | St = abnormal(no_disk), refuse(D).
+open4(normal, S, D, St) :- true | St = normal, disk(D, S).
+otherwise.
+open4(_, S, D, St) :- true | S = [], St = abnormal(no_disk), refuse(D).
+refuse([rd(_, _, R)|T]) :- true | R = abnormal, refuse(T).
+refuse([wr(_, _, R)|T]) :- true | R = abnormal, refuse(T).
+refuse([]) :- true | true.
+
+disk([rd(B, N, R)|T], S) :- true |
+    new_string(X, ~(N*512), 8), S = [read(B, N, X, Y)|S1], rd(Y, R), disk(T, S1).
+disk([wr(B, X, St)|T], S) :- string(X, L, 8), N := L / 512 |
+    S = [write(B, N, X, Y)|S1], wr(Y, St), disk(T, S1).
+disk([], S) :- true | S = [].
+rd(normal(_, X), R) :- true | R = X.
+otherwise.
+rd(_, R) :- true | R = abnormal.
+wr(normal(_, _), St) :- true | St = normal.
+otherwise.
+wr(_, St) :- true | St = abnormal.
+
+% ---- the volume's shape: Geo = {Groups, GroupSize, LogBlocks, Files}
+% (GroupSize in smallest blocks, of 1,024 bytes; a large block is four;
+% Files a group's file records).  OURS: the superblock in the first
+% four smallest blocks, then the groups; a group is its log area, the
+% free block map of smallest blocks (512 bytes, a bit each), the one of
+% large blocks, the file records, the data.
+% geo(What, Geo, X): the disk block of a thing, or its smallest block
+geo(log(G), {_, Z, _, _}, X) :- true | X := (4 + G * Z) * 2.
+geo(fine(G), {_, Z, L, _}, X) :- true | X := (4 + G * Z) * 2 + L.
+geo(coarse(G), {_, Z, L, _}, X) :- true | X := (4 + G * Z) * 2 + L + 1.
+geo(rec(F), {_, Z, L, N}, X) :- G := F / N, I := F mod N |
+    PB := (4 + G * Z) * 2 + L + 2 + I / 4, Off := (I mod 4) * 128, X = {PB, Off}.
+% the first smallest block of the data, counted from the group's start
+geo(data, {_, _, L, N}, X) :- true | X := ((L + 2 + N / 4) / 2 + 3) / 4 * 4.
+geo(group(Q), {_, Z, _, _}, X) :- true | X := (Q - 4) / Z.
+geo(gstart(G), {_, Z, _, _}, X) :- true | X := 4 + G * Z.
+
+% ---- the free blocks (paper 4.5): in memory, a group is {Q, H, L, C}:
+% three maps of one byte a block (1 free) for smallest, half and large
+% blocks, each free block in one map alone, and C, how many large ones
+% are free in memory.  On the disk the large map keeps as "used" every
+% block that memory holds as free (the two-step allocation), so a mount
+% after a failure takes that map as it is and scavenges nothing.
+% alloc(In, D, Geo, Clean, St): takes
+%   alloc(Size, Group, ^Smallest)  Size 1 or 4; Group -1: the emptiest
+%   free(Smallest, Size)   save(^St)  before a dismount   left(^N)
+alloc(In, D, Geo, Clean, St) :- Geo = {G, _, _, _} |
+    new_vector(V, G), load(0, G, Geo, Clean, D, D1, V, V1, normal, St), wait_alloc(St, In, D1, Geo, V1).
+wait_alloc(normal, In, D, Geo, V) :- true | run(In, D, Geo, V).
+otherwise.
+wait_alloc(_, _, D, _, _) :- true | D = [].
+
+load(I, G, Geo, Clean, D, D1, V, V1, normal, St) :- I < G |
+    geo(fine(I), Geo, B), D = [rd(B, 2, M)|D2], load1(M, I, G, Geo, Clean, B, D2, D1, V, V1, St).
+load(G, G, _, _, D, D1, V, V1, S, St) :- true | D = D1, V = V1, St = S.
+otherwise.
+load(_, _, _, _, D, D1, V, V1, S, St) :- true | D = D1, V = V1, St = S.
+load1(M, I, G, Geo, Clean, B, D, D1, V, V1, St) :- string(M, _, 8), Geo = {_, Z, _, _} |
+    zeros(Z, Q0), zeros(~(Z/2), H0), zeros(~(Z/4), L0),
+    sub(M, 512, 512, C0), unfold(Clean, 0, Z, M, C0, C1, Q0, Q, H0, H),
+    take(4, 0, ~(Z/4), C1, C2, L0, L, 0, N),
+    D = [wr(~(B+1), C2, S)|D2],
+    set_vector_element(V, I, _, {Q, H, L, N, C2}, V2),
+    I1 := I + 1, load(I1, G, Geo, Clean, D2, D1, V2, V1, S, St).
+otherwise.
+load1(_, _, _, _, _, _, D, D1, V, V1, St) :- true | D = D1, V = V1, St = abnormal.
+
+% unfold: the map of smallest blocks of a clean volume, its buddies
+% united; whole large blocks go to the large map, the rest to memory
+unfold(1, I, Z, M, C, C1, Q, Q1, H, H1) :- I < Z |
+    bit(M, I, A), bit(M, ~(I+1), B), bit(M, ~(I+2), X), bit(M, ~(I+3), Y),
+    unf(~(A+B+X+Y), {A, B, X, Y}, I, C, C2, Q, Q2, H, H2),
+    I1 := I + 4, unfold(1, I1, Z, M, C2, C1, Q2, Q1, H2, H1).
+otherwise.
+unfold(_, _, _, _, C, C1, Q, Q1, H, H1) :- true | C = C1, Q = Q1, H = H1.
+unf(4, _, I, C, C1, Q, Q1, H, H1) :- true | setbit(C, ~(I/4), 1, C1), Q = Q1, H = H1.
+otherwise.
+unf(_, {A, B, X, Y}, I, C, C1, Q, Q1, H, H1) :- true |
+    setbit(C, ~(I/4), 0, C1), half(A, B, I, Q, Q2, H, H2), half(X, Y, ~(I+2), Q2, Q1, H2, H1).
+half(1, 1, I, Q, Q1, H, H1) :- true | Q = Q1, set_string_element(H, ~(I/2), 1, H1).
+otherwise.
+half(A, B, I, Q, Q1, H, H1) :- true |
+    H = H1, set_string_element(Q, I, A, Q2), set_string_element(Q2, ~(I+1), B, Q1).
+
+% take(K, ..): up to K free large blocks from the disk's map into memory's
+take(K, I, Z, C, C1, L, L1, N, N1) :- K > 0, I < Z, J := I / 8, S := 7 - I mod 8,
+    string_element(C, J, E), (E >> S) /\ 1 =:= 1 |
+    setbit(C, I, 0, C2), set_string_element(L, I, 1, L2),
+    take(~(K-1), ~(I+1), Z, C2, C1, L2, L1, ~(N+1), N1).
+take(0, _, _, C, C1, L, L1, N, N1) :- true | C = C1, L = L1, N = N1.
+otherwise.
+take(K, I, Z, C, C1, L, L1, N, N1) :- I < Z | take(K, ~(I+1), Z, C, C1, L, L1, N, N1).
+otherwise.
+take(_, _, _, C, C1, L, L1, N, N1) :- true | C = C1, L = L1, N = N1.
+
+bit(M, I, B) :- J := I / 8, S := 7 - I mod 8, string_element(M, J, E) | B := (E >> S) /\ 1.
+setbit(M, I, V, M1) :- J := I / 8, S := 7 - I mod 8, string_element(M, J, E) |
+    X := (E /\ (255 - (1 << S))) \/ (V << S), set_string_element(M, J, X, M1).
+
+run([alloc(Z, G, R)|In], D, Geo, V) :- G >= 0 | from(Z, G, 0, R, In, D, Geo, V).
+run([alloc(Z, G, R)|In], D, Geo, V) :- G < 0, Geo = {N, _, _, _} |
+    emptiest(0, N, Geo, V, V1, -1, 0, B), from(Z, B, 0, R, In, D, Geo, V1).
+run([free(B, Z)|In], D, Geo, V) :- true |
+    geo(group(B), Geo, G), geo(gstart(G), Geo, S), P := B - S,
+    set_vector_element(V, G, M, M1, V1), give(Z, P, M, M1), surplus(G, Geo, V1, V2, D, D1), run(In, D1, Geo, V2).
+run([left(R)|In], D, Geo, V) :- Geo = {N, _, _, _} | sum(0, N, Geo, V, V1, 0, R), run(In, D, Geo, V1).
+run([save(St)|In], D, Geo, V) :- Geo = {N, _, _, _} |
+    save(0, N, Geo, V, V1, D, D1, normal, St), run(In, D1, Geo, V1).
+run([], D, _, _) :- true | D = [].
+
+% the free space of a group, in smallest blocks (memory and disk)
+space({Q, H, L, _, C}, {_, Z, _, _}, S, M) :- true |
+    ones(0, Z, Q, 0, A), ones(0, ~(Z/2), H, 0, B), ones(0, ~(Z/4), L, 0, X), bits(0, ~(Z/4), C, 0, Y),
+    S := A + B * 2 + (X + Y) * 4, M := X + Y.
+ones(I, N, S, K, R) :- I < N, string_element(S, I, E), K1 := K + E, I1 := I + 1 | ones(I1, N, S, K1, R).
+ones(N, N, _, K, R) :- true | R = K.
+bits(I, N, S, K, R) :- I < N, J := I / 8, B := 7 - I mod 8, string_element(S, J, E),
+    K1 := K + ((E >> B) /\ 1), I1 := I + 1 | bits(I1, N, S, K1, R).
+bits(N, N, _, K, R) :- true | R = K.
+emptiest(I, N, Geo, V, V1, B0, G0, G) :- I < N |
+    set_vector_element(V, I, M, M, V2), space(M, Geo, S, _), emp(S, I, N, Geo, V2, V1, B0, G0, G).
+emptiest(N, N, _, V, V1, _, G0, G) :- true | V = V1, G = G0.
+emp(S, I, N, Geo, V, V1, B0, _, G) :- S > B0 | emptiest(~(I+1), N, Geo, V, V1, S, I, G).
+emp(S, I, N, Geo, V, V1, B0, G0, G) :- S =< B0 | emptiest(~(I+1), N, Geo, V, V1, B0, G0, G).
+sum(I, N, Geo, V, V1, K, R) :- I < N |
+    set_vector_element(V, I, M, M, V2), space(M, Geo, S, _), sum1(S, I, N, Geo, V2, V1, K, R).
+sum(N, N, _, V, V1, K, R) :- true | V = V1, R = K.
+sum1(S, I, N, Geo, V, V1, K, R) :- K1 := K + S, I1 := I + 1 | sum(I1, N, Geo, V, V1, K1, R).
+
+% from group G, then the groups after it, once round
+from(Z, G, K, R, In, D, Geo, V) :- Geo = {N, _, _, _}, K < N, G < N |
+    set_vector_element(V, G, M, M1, V1), scarce(M, G, Geo, D, D1, M2), get(Z, M2, M1, X),
+    from1(X, Z, G, K, R, In, D1, Geo, V1).
+from(Z, G, K, R, In, D, Geo, V) :- Geo = {G, _, _, _}, K < G | from(Z, 0, K, R, In, D, Geo, V).
+from(_, _, K, R, In, D, Geo, V) :- Geo = {K, _, _, _} | R = full, run(In, D, Geo, V).
+from1(X, _, G, _, R, In, D, Geo, V) :- X >= 0 | geo(gstart(G), Geo, S), R := S + X, run(In, D, Geo, V).
+from1(X, Z, G, K, R, In, D, Geo, V) :- X < 0 | from(Z, ~(G+1), ~(K+1), R, In, D, Geo, V).
+
+% no large block left in memory: four more from the disk's map, which
+% says so on the disk first
+scarce({Q, H, L, 0, C}, G, Geo, D, D1, M) :- Geo = {_, Z, _, _} |
+    take(4, 0, ~(Z/4), C, C1, L, L1, 0, N), geo(coarse(G), Geo, B), D = [wr(B, C1, S)|D1],
+    scarce1(S, {Q, H, L1, N, C1}, M).
+otherwise.
+scarce(M0, _, _, D, D1, M) :- true | D = D1, M = M0.
+scarce1(S, M0, M) :- wait(S) | M = M0.
+% more than twelve in memory: all but four back to the disk's map
+surplus(G, Geo, V, V1, D, D1) :- true |
+    set_vector_element(V, G, M, M1, V1), surp(M, M1, G, Geo, D, D1).
+surp({Q, H, L, N, C}, M, G, Geo, D, D1) :- N > 12, Geo = {_, Z, _, _} |
+    back(~(N-4), 0, ~(Z/4), L, L1, C, C1), geo(coarse(G), Geo, B), D = [wr(B, C1, _)|D1], M = {Q, H, L1, 4, C1}.
+otherwise.
+surp(M0, M, _, _, D, D1) :- true | M = M0, D = D1.
+back(K, I, Z, L, L1, C, C1) :- K > 0, I < Z, string_element(L, I, 1) |
+    set_string_element(L, I, 0, L2), setbit(C, I, 1, C2), back(~(K-1), ~(I+1), Z, L2, L1, C2, C1).
+back(K, I, Z, L, L1, C, C1) :- K > 0, I < Z, string_element(L, I, 0) | back(K, ~(I+1), Z, L, L1, C, C1).
+otherwise.
+back(_, _, _, L, L1, C, C1) :- true | L = L1, C = C1.
+
+% get(Size, Map, ^NewMap, ^Position): the map of that size, then the map
+% of twice the size, halved (buddy division); -1 when there is none
+get(1, {Q, H, L, N, C}, M, X) :- true | find(Q, P), get1(P, {Q, H, L, N, C}, M, X).
+get(2, {Q, H, L, N, C}, M, X) :- true | find(H, P), get2(P, {Q, H, L, N, C}, M, X).
+get(4, {Q, H, L, N, C}, M, X) :- true | find(L, P), get4(P, {Q, H, L, N, C}, M, X).
+get1(P, {Q, H, L, N, C}, M, X) :- P >= 0 | set_string_element(Q, P, 0, Q1), M = {Q1, H, L, N, C}, X = P.
+get1(P, M0, M, X) :- P < 0 | get(2, M0, M1, Y), split1(Y, M1, M, X).
+split1(Y, {Q, H, L, N, C}, M, X) :- Y >= 0 | set_string_element(Q, ~(Y+1), 1, Q1), M = {Q1, H, L, N, C}, X = Y.
+split1(Y, M0, M, X) :- Y < 0 | M = M0, X = Y.
+get2(P, {Q, H, L, N, C}, M, X) :- P >= 0 | set_string_element(H, P, 0, H1), M = {Q, H1, L, N, C}, X := P * 2.
+get2(P, M0, M, X) :- P < 0 | get(4, M0, M1, Y), split2(Y, M1, M, X).
+split2(Y, {Q, H, L, N, C}, M, X) :- Y >= 0 | set_string_element(H, ~(Y/2+1), 1, H1), M = {Q, H1, L, N, C}, X = Y.
+split2(Y, M0, M, X) :- Y < 0 | M = M0, X = Y.
+get4(P, {Q, H, L, N, C}, M, X) :- P >= 0 |
+    set_string_element(L, P, 0, L1), N1 := N - 1, M = {Q, H, L1, N1, C}, X := P * 4.
+get4(P, M0, M, X) :- P < 0 | M = M0, X = P.
+find(S, P) :- string(S, N, _) | find(0, N, S, P).
+find(I, N, S, P) :- I < N, string_element(S, I, 0), I1 := I + 1 | find(I1, N, S, P).
+find(I, N, S, P) :- I < N, string_element(S, I, 1) | P = I.
+find(N, N, _, P) :- true | P = -1.
+
+% give(Size, Position, Map, ^NewMap): a freed block and its free buddy
+% become one free block of twice the size
+give(1, P, {Q, H, L, N, C}, M) :- B := P + 1 - 2 * (P mod 2), string_element(Q, B, 1) |
+    set_string_element(Q, B, 0, Q1), P1 := P / 2 * 2, give(2, P1, {Q1, H, L, N, C}, M).
+give(1, P, {Q, H, L, N, C}, M) :- B := P + 1 - 2 * (P mod 2), string_element(Q, B, 0) |
+    set_string_element(Q, P, 1, Q1), M = {Q1, H, L, N, C}.
+give(2, P, {Q, H, L, N, C}, M) :- J := P / 2, B := J + 1 - 2 * (J mod 2), string_element(H, B, 1) |
+    set_string_element(H, B, 0, H1), P1 := P / 4 * 4, give(4, P1, {Q, H1, L, N, C}, M).
+give(2, P, {Q, H, L, N, C}, M) :- J := P / 2, B := J + 1 - 2 * (J mod 2), string_element(H, B, 0) |
+    set_string_element(H, J, 1, H1), M = {Q, H1, L, N, C}.
+give(4, P, {Q, H, L, N, C}, M) :- J := P / 4, N1 := N + 1 |
+    set_string_element(L, J, 1, L1), M = {Q, H, L1, N1, C}.
+
+% save: the maps folded into the one of smallest blocks, on the disk
+save(I, G, Geo, V, V1, D, D1, S, St) :- I < G, wait(S), Geo = {_, Z, _, _} |
+    set_vector_element(V, I, {Q, H, L, N, C}, {Q, H, L, N, C}, V2),
+    zeros(512, F0), fold(0, Z, Q, H, L, C, F0, F), geo(fine(I), Geo, B),
+    back(~(Z/4), 0, ~(Z/4), L, _, C, C1),
+    append2(F, C1, X), D = [wr(B, X, S1)|D2], both(S, S1, S2),
+    I1 := I + 1, save(I1, G, Geo, V2, V1, D2, D1, S2, St).
+save(G, G, _, V, V1, D, D1, S, St) :- true | V = V1, D = D1, St = S.
+append2(A, B, X) :- true | builtin#append_string([A, B], X).
+both(normal, normal, S) :- true | S = normal.
+otherwise.
+both(_, _, S) :- true | S = abnormal.
+fold(I, Z, Q, H, L, C, F, F1) :- I < Z, string_element(Q, I, A), string_element(H, ~(I/2), B),
+    string_element(L, ~(I/4), X), J := I / 32, K := 7 - (I / 4) mod 8, string_element(C, J, E),
+    Y := A \/ B \/ X \/ ((E >> K) /\ 1) |
+    setbit(F, I, Y, F2), fold(~(I+1), Z, Q, H, L, C, F2, F1).
+fold(Z, Z, _, _, _, _, F, F1) :- true | F = F1.

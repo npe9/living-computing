@@ -1,0 +1,262 @@
+% pfsl.kl1: the PIMOS file system, OURS (README.md): the log manager
+% (FGCS'92 4.4, TM-1254 4.7).
+%
+% A log block is a disk block: a file record (its 128 bytes first) or a
+% block of a directory's data.  Its first four bytes are the header:
+%   bit 31 the end of an atomic modification, bit 30 a directory block,
+%   bits 24-29 the log generation (1 to 63 in turn, 0 never written),
+%   bits 0-23 the block generation (24 bits: the paper).
+% The block identifier is the file number and the block's place in the
+% file, as TM-1254's tables 1 and 2 have them after the header.  The
+% split of the header is INFERENCE: the documents give its size and what
+% it holds.
+%
+% log(In, D, Geo, St): recovers the tables, then takes
+%   update(Terms, ^St)     Terms: write_manager_file(F, Record),
+%                          write_directory(F, Seq, Block, String),
+%                          invalidate_directory(F, Seq, Block): atomic
+%   rec(F, ^Record)  dir(F, Seq, Block, ^String)   the newest contents
+%   drop(F, Seq)     a directory block that is no more
+%   head(Group)      where the disk's heads are
+%   flush(^St)       the newest blocks to their own places (dismount)
+:- module pfsl.
+:- public log/4, gen/2.
+:- with_macro pimos.
+
+log(In, D, Geo, St) :- Geo = {G, _, _, _} |
+    pool:keyed_set(P0), merge(P, P0),
+    P = [put(head, 0, _)|P1],
+    areas(0, G, Geo, D, D1, P1, P2, Es, []), newest(Es, P2, P3, normal, S0),
+    settle(S0, Geo, D1, D2, P3, P4, S1),
+    rooms(S1, 0, G, Geo, D2, D3, P4, P5, St), log1(In, D3, Geo, P5, St).
+
+log1(In, D, Geo, P, S) :- wait(S) | log(In, D, Geo, P, S).
+log([update(Ts, St)|In], D, Geo, P, _) :- true |
+    P = [do([get(head, A), put(head, A, _)]), get(area(A), N)|P1],
+    pfsd:count(Ts, K), upd(N, K, Ts, A, St, D, D1, Geo, P1, P2, S1), log1(In, D1, Geo, P2, S1).
+log([rec(F, R)|In], D, Geo, P, _) :- true |
+    P = [get_if_any({r, F}, X)|P1], rec(X, F, R, Geo, D, D1, P1, P2), log1(In, D1, Geo, P2, R).
+log([dir(F, Q, B, R)|In], D, Geo, P, _) :- true |
+    P = [get_if_any({d, F, Q}, X)|P1], dir(X, {d, F, Q}, B, R, D, D1, P1, P2), log1(In, D1, Geo, P2, R).
+log([drop(F, Q)|In], D, Geo, P, S) :- true | P = [get_if_any({d, F, Q}, _)|P1], log(In, D, Geo, P1, S).
+log([head(A)|In], D, Geo, P, S) :- true | P = [put(head, A, _)|P1], log(In, D, Geo, P1, S).
+log([flush(St)|In], D, Geo, P, _) :- true |
+    P = [get_all(L)|P1], flush(L, Geo, D, D1, P1, P2, normal, St), log1(In, D1, Geo, P2, St).
+log([], D, _, P, _) :- true | D = [], P = [].
+
+rec({X}, F, R, _, D, D1, P, P1) :- X = {_, _, _, S} | R = S, P = [put({r, F}, X, _)|P1], D = D1.
+rec({}, F, R, Geo, D, D1, P, P1) :- true |
+    pfsd:geo(rec(F), Geo, {B, O}), D = [rd(B, 1, S)|D1], cut(S, O, R), P = P1.
+cut(S, O, R) :- string(S, _, 8) | pfsd:sub(S, O, 128, R).
+cut(abnormal, _, R) :- true | R = abnormal.
+dir({X}, K, _, R, D, D1, P, P1) :- X = {_, _, _, S} | R = S, P = [put(K, X, _)|P1], D = D1.
+dir({}, _, B, R, D, D1, P, P1) :- true | D = [rd(B, 1, R)|D1], P = P1.
+
+% ---- an atomic modification written (paper 4.4.2)
+% the area's {Next, Generation}; Next to the end in one write, and what
+% is left from the area's start in another, a generation on
+upd({N, G}, K, Ts, A, St, D, D1, Geo, P, P1, S) :- Geo = {_, _, L, _}, K =< 24 |
+    stamp(Ts, K, N, G, L, A, 0, Ss, [], P, P2),
+    pfsd:geo(log(A), Geo, B), W := L - N, wlog(W, K, Ss, ~(B+N), B, D, D2, St),
+    next(N, G, K, L, X), P2 = [put(area(A), X, _)|P3], upd1(St, X, A, Geo, D2, D1, P3, P1, S).
+upd(X, K, _, A, St, D, D1, _, P, P1, S) :- K > 24 |
+    P = [put(area(A), X, _)|P1], D = D1, St = abnormal(too_large), S = normal.
+upd1(St, {N, _}, A, Geo, D, D1, P, P1, S) :- wait(St) | room(0, N, A, Geo, D, D1, P, P1, normal, S).
+wlog(W, K, Ss, B, _, D, D1, St) :- K =< W |
+    builtin#append_string(Ss, X), D = [wr(B, X, St)|D1].
+wlog(W, K, Ss, B, B0, D, D1, St) :- K > W |
+    part(W, Ss, S1, S2), builtin#append_string(S1, X1), builtin#append_string(S2, X2),
+    D = [wr(B, X1, A1)|D2], wlog1(A1, X2, B0, D2, D1, St).
+wlog1(normal, X, B, D, D1, St) :- true | D = [wr(B, X, St)|D1].
+otherwise.
+wlog1(A, _, _, D, D1, St) :- true | St = A, D = D1.
+part(0, L, A, B) :- true | A = [], B = L.
+part(N, [X|L], A, B) :- N > 0, N1 := N - 1 | A = [X|A1], part(N1, L, A1, B).
+next(N, G, K, L, X) :- M := N + K, M < L | X = {M, G}.
+next(N, G, K, L, X) :- M := N + K, M >= L, M1 := M - L | gen(G, G1), X = {M1, G1}.
+gen(G, G1) :- true | G1 := G mod 63 + 1.
+
+% stamp(Terms, Left, Position, LogGen, LogBlocks, Area, BlockGen, ^Strings):
+% the headers.  A record's block generation is one more than its last; a
+% directory block takes its record's (which is never less than one more
+% than its own last: the record is written with each of them), so that a
+% number used again never looks older than what is left in the logs
+stamp([T|Ts], K, N, G, L, A, BG, Ss, Z, P, P1) :- N < L, K1 := K - 1 |
+    end(K, E), term(T, BG, BG1, Key, Home, X0), H := (E << 31) \/ (G << 24) \/ BG1,
+    head(Key, H, H1), pfsd:put4(X0, 0, H1, X), pad(X, X1), Ss = [X1|Ss1],
+    P = [put(Key, {BG1, {A, N}, Home, X}, _), put(pos(A, N), Key, _)|P2],
+    N1 := N + 1, stamp(Ts, K1, N1, G, L, A, BG1, Ss1, Z, P2, P1).
+stamp([T|Ts], K, L, G, L, A, BG, Ss, Z, P, P1) :- true |
+    gen(G, G1), stamp([T|Ts], K, 0, G1, L, A, BG, Ss, Z, P, P1).
+stamp([], _, _, _, _, _, _, Ss, Z, P, P1) :- true | Ss = Z, P = P1.
+end(1, E) :- true | E = 1.
+otherwise.
+end(_, E) :- true | E = 0.
+head({d, _, _}, H, H1) :- true | H1 := H \/ (1 << 30).
+head({r, _}, H, H1) :- true | H1 = H.
+term(write_manager_file(F, S), _, B, Key, Home, X) :- true |
+    pfsd:get4(S, 0, V), B := (V + 1) /\ 16#"FFFFFF", Key = {r, F}, Home = 0, X = S.
+term(write_directory(F, Q, H, S), B0, B, Key, Home, X) :- true | B = B0, Key = {d, F, Q}, Home = H, X = S.
+term(invalidate_directory(F, Q, H), B0, B, Key, Home, X) :- true |
+    B = B0, Key = {d, F, Q}, Home = H, pfsd:zeros(512, X0), pfsd:put4(X0, 4, F, X1),
+    pfsd:put4(X1, 8, Q, X2), pfsd:put4(X2, 12, 496, X).
+pad(X, Y) :- string(X, 512, _) | Y = X.
+pad(X, Y) :- string(X, 128, _) | pfsd:zeros(512, Z), pfsd:paste(Z, 0, X, Y).
+
+% ---- room for the next one: the newest contents among the next 24
+% blocks of the area go to their own places
+room(I, N, A, Geo, D, D1, P, P1, S, St) :- I < 24, wait(S), Geo = {_, _, L, _} |
+    J := (N + I) mod L, P = [get_if_any(pos(A, J), K)|P2], I1 := I + 1,
+    room1(K, {A, J}, Geo, D, D2, P2, P3, S1), room(I1, N, A, Geo, D2, D1, P3, P1, S1, St).
+room(24, _, _, _, D, D1, P, P1, S, St) :- true | D = D1, P = P1, St = S.
+room1({K}, W, Geo, D, D1, P, P1, S) :- true | P = [get_if_any(K, X)|P2], room2(X, K, W, Geo, D, D1, P2, P1, S).
+room1({}, _, _, D, D1, P, P1, S) :- true | D = D1, P = P1, S = normal.
+room2({{_, W, H, X}}, K, W, Geo, D, D1, P, P1, S) :- true | home(K, H, X, Geo, D, D1, S), P = P1.
+room2({}, _, _, _, D, D1, P, P1, S) :- true | D = D1, P = P1, S = normal.
+otherwise.
+room2({X}, K, _, _, D, D1, P, P1, S) :- true | P = [put(K, X, _)|P1], D = D1, S = normal.
+home({d, _, _}, H, X, _, D, D1, S) :- true | D = [wr(H, X, S)|D1].
+home({r, F}, _, X, Geo, D, D1, S) :- true |
+    pfsd:geo(rec(F), Geo, {B, O}), D = [rd(B, 1, Y)|D2], home1(Y, O, X, B, D2, D1, S).
+home1(Y, O, X, B, D, D1, S) :- string(Y, _, 8) | pfsd:paste(Y, O, X, Z), D = [wr(B, Z, S)|D1].
+home1(abnormal, _, _, _, D, D1, S) :- true | D = D1, S = abnormal.
+rooms(S0, I, G, Geo, D, D1, P, P1, St) :- wait(S0), I < G |
+    P = [do([get(area(I), X), put(area(I), X, _)])|P2], X = {N, _}, I1 := I + 1,
+    room(0, N, I, Geo, D, D2, P2, P3, normal, S), rooms(S, I1, G, Geo, D2, D1, P3, P1, St).
+rooms(S0, G, G, _, D, D1, P, P1, St) :- wait(S0) | D = D1, P = P1, St = S0.
+
+flush([{K, {_, _, H, X}}|L], Geo, D, D1, P, P1, S, St) :- K = {_, _, _}, wait(S) |
+    home(K, H, X, Geo, D, D2, S1), flush(L, Geo, D2, D1, P, P1, S1, St).
+flush([{K, {_, _, H, X}}|L], Geo, D, D1, P, P1, S, St) :- K = {r, _}, wait(S) |
+    home(K, H, X, Geo, D, D2, S1), flush(L, Geo, D2, D1, P, P1, S1, St).
+flush([{K, X}|L], Geo, D, D1, P, P1, S, St) :- K = area(_) |
+    P = [put(K, X, _)|P2], flush(L, Geo, D, D1, P2, P1, S, St).
+flush([{K, X}|L], Geo, D, D1, P, P1, S, St) :- K = head |
+    P = [put(K, X, _)|P2], flush(L, Geo, D, D1, P2, P1, S, St).
+flush([{K, _}|L], Geo, D, D1, P, P1, S, St) :- K = pos(_, _) | flush(L, Geo, D, D1, P, P1, S, St).
+flush([], _, D, D1, P, P1, S, St) :- wait(S) | D = D1, P = P1, St = S.
+
+% ---- recovery (paper 4.4.3)
+% areas: each area read, its logical tail found, its blocks but those of
+% an incomplete modification listed: {Key, BlockGen, {Area, Position}, String}
+areas(I, G, Geo, D, D1, P, P1, Es, Z) :- I < G, Geo = {_, _, L, _} |
+    pfsd:geo(log(I), Geo, B), rdlog(0, L, B, D, D2, Ss, []), new_vector(V0, L),
+    vec(Ss, 0, V0, V, Hs), tail(Hs, T), back(T, 0, L, V, N), start(N, L, V, X),
+    P = [put(area(I), X, _)|P2], list(0, L, N, T, I, V, Es, Es1),
+    I1 := I + 1, areas(I1, G, Geo, D2, D1, P2, P1, Es1, Z).
+areas(G, G, _, D, D1, P, P1, Es, Z) :- true | D = D1, P = P1, Es = Z.
+rdlog(I, L, B, D, D1, Ss, Z) :- I < L, J := I + 8 |
+    D = [rd(~(B+I), 8, S)|D2], eight(0, S, Ss, Ss1), rdlog(J, L, B, D2, D1, Ss1, Z).
+rdlog(L, L, _, D, D1, Ss, Z) :- true | D = D1, Ss = Z.
+eight(I, S, Ss, Z) :- string(S, _, 8), I < 8, J := I + 1 |
+    pfsd:sub(S, ~(I*512), 512, X), Ss = [X|Ss1], eight(J, S, Ss1, Z).
+eight(8, _, Ss, Z) :- true | Ss = Z.
+% the headers taken apart: {End, Directory, LogGen, BlockGen}
+vec([S|Ss], I, V, V1, Hs) :- string_element(S, 0, A), string_element(S, 1, B), string_element(S, 2, C),
+    string_element(S, 3, E), I1 := I + 1 |
+    X := A >> 7, Y := (A >> 6) /\ 1, G := A /\ 63, N := (B << 16) \/ (C << 8) \/ E,
+    H = {X, Y, G, N}, Hs = [G|Hs1], set_vector_element(V, I, _, {H, S}, V2), vec(Ss, I1, V2, V1, Hs1).
+vec([], _, V, V1, Hs) :- true | V = V1, Hs = [].
+% tail: the first decreasing point of the log generation, or the end
+tail([G|Gs], T) :- true | tail(Gs, G, 1, T).
+tail([G|Gs], G, I, T) :- I1 := I + 1 | tail(Gs, G, I1, T).
+tail([0|_], G, I, T) :- G > 0 | T = I.
+tail([G1|_], G, I, T) :- G1 > 0, G =:= G1 mod 63 + 1 | T = I.
+tail([], _, I, T) :- true | T = I.
+otherwise.
+tail([G1|Gs], _, I, T) :- I1 := I + 1 | tail(Gs, G1, I1, T).
+% back: before it, the last block that ends a modification
+back(T, K, L, V, N) :- K < L, I := (T - 1 + L) mod L, vector_element(V, I, E), E = {{X, _, G, _}, _} |
+    back1(X, G, T, I, K, L, V, N).
+back(T, L, L, _, N) :- true | N := T mod L.
+back1(1, G, T, _, _, L, _, N) :- G > 0 | N := T mod L.
+back1(_, 0, T, _, K, L, _, N) :- true | N := (T + K) mod L.
+otherwise.
+back1(_, _, _, I, K, L, V, N) :- K1 := K + 1 | back(I, K1, L, V, N).
+% start: the next position and its generation, one on after the end
+start(0, L, V, X) :- I := L - 1, vector_element(V, I, E), E = {{_, _, G, _}, _} | pfsl:gen(G, G1), X = {0, G1}.
+start(N, _, V, X) :- N > 0, I := N - 1, vector_element(V, I, E), E = {{_, _, G, _}, _} | X = {N, G}.
+list(I, L, N, T, A, V, Es, Z) :- I < L, vector_element(V, I, E), E = {{_, K, G, B}, S}, I1 := I + 1 |
+    out(I, N, T, O), list1(O, G, K, B, {A, I}, S, Es, Es1), list(I1, L, N, T, A, V, Es1, Z).
+list(L, L, _, _, _, _, Es, Z) :- true | Es = Z.
+% out: a block of the incomplete modification, from the real tail N to
+% the tentative one T, perhaps over the area's end
+out(I, N, T, O) :- N < T, I >= N, I < T | O = 1.
+out(I, N, T, O) :- N > T, I >= N | O = 1.
+out(I, N, T, O) :- N > T, I < T | O = 1.
+otherwise.
+out(_, _, _, O) :- true | O = 0.
+list1(0, G, 0, B, W, S, Es, Z) :- G > 0 |
+    pfsd:get4(S, 4, F), pfsd:sub(S, 0, 128, R), Es = [{{r, F}, B, W, R}|Z].
+list1(0, G, 1, B, W, S, Es, Z) :- G > 0 |
+    pfsd:get4(S, 4, F), pfsd:get4(S, 8, Q), Es = [{{d, F, Q}, B, W, S}|Z].
+otherwise.
+list1(_, _, _, _, _, _, Es, Z) :- true | Es = Z.
+
+% newest: of the blocks with one identifier, the newest (24-bit numbers
+% used cyclically, none further apart than half of them)
+newest([{K, B, W, S}|Es], P, P1, X, St) :- wait(X) |
+    P = [get_if_any(K, O)|P2], new1(O, K, {B, W, 0, S}, P2, P3, X1), newest(Es, P3, P1, X1, St).
+newest([], P, P1, X, St) :- wait(X) | P = P1, St = X.
+new1({}, K, E, P, P1, X) :- E = {_, {A, I}, _, _} |
+    P = [put(K, E, _), put(pos(A, I), K, _)|P1], X = normal.
+new1({O}, K, E, P, P1, X) :- O = {B0, _, _, _}, E = {B, {A, I}, _, _},
+    (B - B0) /\ 16#"FFFFFF" < 16#"800000" |
+    P = [put(K, E, _), put(pos(A, I), K, _)|P1], X = normal.
+otherwise.
+new1({O}, K, _, P, P1, X) :- true | P = [put(K, O, _)|P1], X = normal.
+
+% settle: the logs against the originals.  First the file records; then
+% the directory blocks, whose own places the newest record gives, and
+% those that the directory no longer has are not used (TM-1254 4.7)
+settle(S, Geo, D, D1, P, P1, St) :- wait(S) |
+    P = [carbon_copy(L)|P2], recs(L, Geo, D, D2, P2, P3, normal, S1), dirs(L, S1, Geo, D2, D1, P3, P1, St).
+recs([{{r, F}, {B, _, _, _}}|L], Geo, D, D1, P, P1, S, St) :- wait(S) |
+    pfsd:geo(rec(F), Geo, {Pb, O}), D = [rd(Pb, 1, X)|D2], cut(X, O, R), older(R, F, B, 4, 0, C),
+    keep(C, {r, F}, 0, P, P2, S1), recs(L, Geo, D2, D1, P2, P1, S1, St).
+recs([], _, D, D1, P, P1, S, St) :- wait(S) | D = D1, P = P1, St = S.
+otherwise.
+recs([_|L], Geo, D, D1, P, P1, S, St) :- true | recs(L, Geo, D, D1, P, P1, S, St).
+% older(Original, F, LogGen, ..): yes if the log is no older than it, or
+% if it is no such block
+older(R, F, B, _, _, C) :- string(R, _, 8) | pfsd:get4(R, 0, V), pfsd:get4(R, 4, F0), old1(V, F0, F, B, C).
+otherwise.
+older(_, _, _, _, _, C) :- true | C = yes.
+old1(V, F, F, B, C) :- ((V /\ 16#"FFFFFF") - B) /\ 16#"FFFFFF" > 0,
+    ((V /\ 16#"FFFFFF") - B) /\ 16#"FFFFFF" < 16#"800000" | C = no.
+otherwise.
+old1(_, _, _, _, C) :- true | C = yes.
+keep(yes, K, H, P, P1, S) :- true |
+    P = [get_if_any(K, X)|P2], keep1(X, K, H, P2, P1, S).
+keep(no, K, _, P, P1, S) :- true | P = [get_if_any(K, X)|P1], keep2(X, S).
+keep1({{B, W, _, X}}, K, H, P, P1, S) :- true | P = [put(K, {B, W, H, X}, _)|P1], S = normal.
+keep1({}, _, _, P, P1, S) :- true | P = P1, S = normal.
+keep2(X, S) :- wait(X) | S = normal.
+
+dirs([{{d, F, Q}, {B, _, _, _}}|L], S, Geo, D, D1, P, P1, St) :- wait(S) |
+    P = [get_if_any({r, F}, X)|P2], rec(X, F, R, Geo, D, D2, P2, P3),
+    place(R, Q, H), dirs1(H, F, Q, B, D2, D3, C), keep(C, {d, F, Q}, H, P3, P4, S1),
+    dirs(L, S1, Geo, D3, D1, P4, P1, St).
+dirs([], S, _, D, D1, P, P1, St) :- wait(S) | D = D1, P = P1, St = S.
+otherwise.
+dirs([_|L], S, Geo, D, D1, P, P1, St) :- true | dirs(L, S, Geo, D, D1, P, P1, St).
+dirs1(H, F, Q, B, D, D1, C) :- H > 0 |
+    D = [rd(H, 1, X)|D1], same(X, F, Q, B, C).
+dirs1(H, _, _, _, D, D1, C) :- H =< 0 | D = D1, C = no.
+same(X, F, Q, B, C) :- string(X, _, 8) | pfsd:get4(X, 8, Q0), same1(Q0, Q, X, F, B, C).
+otherwise.
+same(_, _, _, _, C) :- true | C = yes.
+same1(Q, Q, X, F, B, C) :- true | older(X, F, B, 0, 0, C).
+otherwise.
+same1(_, _, _, _, _, C) :- true | C = yes.
+% place(Record, Seq, ^Block): the disk block of a directory's block, 0 if
+% the record is no directory's or the directory is shorter
+place(R, Q, H) :- string(R, _, 8) |
+    pfsd:get2(R, 8, T), pfsd:get4(R, 44, L), pfsd:get4(R, 48, N), I := Q / 8 * 4 + 52,
+    place1(T, L, N, Q, I, R, H).
+otherwise.
+place(_, _, H) :- true | H = 0.
+place1(T, L, _, Q, I, R, H) :- T >> 12 =:= 2, Q * 512 < L, Q < 128 |
+    pfsd:get4(R, I, B), H := B * 2 + Q mod 8.
+otherwise.
+place1(_, _, _, _, _, _, H) :- true | H = 0.
