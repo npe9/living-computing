@@ -1,0 +1,16 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `str_machine_id`: which machine SIMPOS runs on.  kappa2 VOL1.ESP:119 says of
+% me_psi/1 `% Now PSI/UX` (HELD-SOURCE), a PSI under UNIX.
+
+class str_machine_id has
+
+% INTERPOLATED from pimfep##remote_stream $or$0/2 @313, where it chooses
+% between a socket of its own and an `nline`.  A PSI under SIMPOS here, so it
+% fails and the `nline` is taken
+% LABEL: INFERENCE (selector HELD-CALLER; the answer OURS)
+:me_psi(_) :- fail;
+
+end.

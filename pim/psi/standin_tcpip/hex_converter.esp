@@ -1,0 +1,22 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `hex_converter`: a number written in hexadecimal.
+
+class hex_converter has
+
+% INTERPOLATED from pimfep##network_process_name convert/5 @36: a byte of an
+% address; the caller takes two characters from the string's first (@3c-40)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS).  Two
+% digits at least, in capitals (HELD: "@0200D007...", pimfep##net_spawn_user)
+:number_to_hex_string(_, N, S) :- N < 256, !, new_string(S, 2, 16), digit(S, 0, N >> 4), digit(S, 1, N /\ 15);
+:number_to_hex_string(Class, N, S) :- :number_to_hex_string(Class, N >> 8, A),
+        :number_to_hex_string(Class, N /\ 255, B), :append(#string, [A, B], S);
+
+local
+
+digit(S, P, D) :- D < 10, !, set_string_element(S, P, #"0" + D);
+digit(S, P, D) :- set_string_element(S, P, #"A" + D - 10);
+
+end.

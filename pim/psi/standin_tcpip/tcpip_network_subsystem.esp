@@ -12,6 +12,13 @@ class tcpip_network_subsystem has
 
 attribute running := [];
 
+% INTERPOLATED (selector and body OURS): Time from now on the host's clock,
+% in whole seconds, one at least; alarm_watch wait/1's.  The other processes
+% run meanwhile
+% LABEL: OURS
+:sleep(_, Time) :- :get_count(Time, Ms), :create(#stream, S),
+        :do(#tcpip_driver, {alarm, Ms / 1000 + 1, S}, _), :get(S, _);
+
 % INTERPOLATED from: pimos_remote_login_server create_socket/2 @4af
 % LABEL: INFERENCE (selector HELD-CALLER; body OURS)
 :is_installed(_);

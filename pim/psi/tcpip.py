@@ -89,12 +89,14 @@ def host_dat(hosts):
 # -- the driver's model -------------------------------------------------------
 
 def octets(s, start=0, end=None):
-    """a string's elements as bytes: 8-bit ones one each, 16-bit ones two.  A
-    held 8-bit constant is kept by kl0 as its text, whose codes are JIS's"""
+    """a string's elements as bytes: 8-bit ones one each, 16-bit ones two,
+    32-bit ones four (pimfep##remote_stream's buffer, @20f).  A held 8-bit
+    constant is kept by kl0 as its text, whose codes are JIS's"""
     if s.type == 8:
         return bytes(c if c < 256 else ord(K._encode([c])) for c in s.codes()[start:end])
     codes = s.codes()[start:end]
-    return b''.join((c & 0xffff).to_bytes(2, 'big') for c in codes)
+    w = s.type // 8
+    return b''.join((c & ((1 << s.type) - 1)).to_bytes(w, 'big') for c in codes)
 
 
 def string8(b):
@@ -610,23 +612,23 @@ def driver(m):
         got = 'normal', nil
     elif op == 'send':
         # SIZE elements in all, FROM the first; the answer in elements
-        w = 1 if a[1].type == 8 else 2
+        w = a[1].type // 8
         st, n = net.run('send', a[0], octets(a[1], a[2], a[3]))
         while st == 'normal' and n % w:         # half an element: the rest of it now
-            st2, more = net.run('send', a[0], octets(a[1], a[2], a[3])[n:n + 1])
+            st2, more = net.run('send', a[0], octets(a[1], a[2], a[3])[n:n + w - n % w])
             st, n = (st, n + more) if st2 == 'normal' else (st if st2 == 'would_block' else st2, n)
         got = st, n // w if st == 'normal' else nil
     elif op == 'receive':
         s = a[1]
-        w = 1 if s.type == 8 else 2
+        w = s.type // 8
         st, data = net.run('receive', a[0], len(s.codes()) * w)
         if st == 'normal':
-            while len(data) % w:                # the second half of an element is on its way
-                st2, more = net.run('receive', a[0], 1)
+            while len(data) % w:                # the rest of an element is on its way
+                st2, more = net.run('receive', a[0], w - len(data) % w)
                 data += more or b''
                 if st2 == 'normal' and not more:
                     data += b'\0'
-            new = list(data) if w == 1 else [int.from_bytes(data[i:i + 2], 'big') for i in range(0, len(data), 2)]
+            new = list(data) if w == 1 else [int.from_bytes(data[i:i + w], 'big') for i in range(0, len(data), w)]
             s.set_codes(new + s.codes()[len(new):])
             got = st, len(new)
         else:

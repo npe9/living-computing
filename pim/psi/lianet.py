@@ -236,9 +236,9 @@ def lia_conf(path):
     return raw.replace(old, new)
 
 
-def pimos(slim, n=1):
-    """the held PIMOS on ref/native, booted from the slim image with
-    pimos.conf's lia service, its devices the PSI's (fep_bridge.BridgeFep).
+def pimos(slim, n=1, open_file=lia_conf):
+    """the held PIMOS on ref/native, booted from the slim image with the files
+    OPEN_FILE gives (pimos.conf's lia service), its devices the PSI's (fep_bridge.BridgeFep).
     -> psi/native_pim.py's interface"""
     import native_pim as N
 
@@ -257,7 +257,7 @@ def pimos(slim, n=1):
             self.demo = d = demo.Demo(blob, loaded, n, self.QUOTA, 24 * 2 ** 20)
             dev = self.dev = d.dev
             dev.__class__ = FB.BridgeFep
-            dev.bridged, dev.to_psi, dev.script, dev.open_file = set(), [], [], lia_conf
+            dev.bridged, dev.to_psi, dev.script, dev.open_file = set(), [], [], open_file
             self.log0, self.proc = 0, d.srv.proc
             self.asked_idle = self.asked_poll = False
             self.done = None
