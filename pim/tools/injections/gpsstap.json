@@ -1,0 +1,72 @@
+{
+ "about": "psi/readme/gpsstap.md (2026-12-26): what gpsstap's ESP half needed, and the test's own check; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_gpsstap.py::Async"
+ ],
+ "injections": [
+  {
+   "name": "asin_of_the_cosine",
+   "file": "psi/esp_c_standins.py",
+   "old": "sqrt_of(Q, C), atan2(F, C, R);",
+   "new": "sqrt_of(Q, C), atan2(C, F, R);",
+   "expect": [
+    "test_arrow_head"
+   ]
+  },
+  {
+   "name": "fan_without_radii",
+   "file": "psi/esp_c_standins.py",
+   "old": ":fan_in(P, CX + DX, CY + DY, R, A1, A2, Wd, Op);",
+   "new": ":shape_in(P, CX + DX, CY + DY, R, R, Wd, {A1, A2}, fix, Op);",
+   "expect": [
+    "test_arrow_head"
+   ]
+  },
+  {
+   "name": "default_font_scale",
+   "file": "psi/esp_c_standins.py",
+   "old": ":draw_string(W, X, Y, S) :- F = W!font, F \\\\== 0, W!label_font == 0, !,",
+   "new": ":draw_string(W, X, Y, S) :- F = W!font, F \\\\== 0, W!label_font == 1, !,",
+   "expect": [
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "choice_defaults_forgotten",
+   "file": "psi/esp_c_standins.py",
+   "old": "defaults(Items, Vs), to_slot(Vs, ValuesF), W!values := ValuesF,\n        rows(",
+   "new": "Vs = [], to_slot(Vs, ValuesF), W!values := ValuesF,\n        rows(",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "columns_not_searched",
+   "file": "psi/esp_c_standins.py",
+   "old": "replaced([C | R], Id, New, [D | R]) :- list(C), replaced(C, Id, New, D), !;",
+   "new": "replaced([C | R], Id, New, [C | R]) :- list(C), replaced(C, Id, New, D), !;",
+   "expect": [
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "source_not_its_pane",
+   "file": "psi/esp_c_standins.py",
+   "old": "canvas(W, C) :- W!canvas == pane, !, C = W!pane;",
+   "new": "canvas(W, C) :- W!canvas == pane, !, fail;",
+   "expect": [
+    "test_session_to_its_end",
+    "test_the_plans"
+   ]
+  },
+  {
+   "name": "exchange_one_way",
+   "file": "psi/test_gpsstap.py",
+   "old": "tasks[a] - set(given) | set(taken)",
+   "new": "tasks[a] - set(given)",
+   "expect": [
+    "test_the_plans"
+   ]
+  }
+ ]
+}

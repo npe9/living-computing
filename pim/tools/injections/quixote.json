@@ -16,8 +16,8 @@
   {
    "name": "merger_wait_mrb_on_as_off",
    "file": "ref/pimm/pimm.py",
-   "old": "        rec = self.mem[c][1]\n        if strm[0] & 1:\n            self.mem[c] = (REF | 1, var[1])",
-   "new": "        rec = self.mem[c][1]\n        if False:\n            self.mem[c] = (REF | 1, var[1])",
+   "old": "        self.mem[c] = (REF | 1, var[1])\n        c = self.alloc(1)\n        self.mem[c] = (MGHOK, rec)\n",
+   "new": "        pass\n",
    "tests": [
     "ref/pimm/ref_merger_inputs.py"
    ]

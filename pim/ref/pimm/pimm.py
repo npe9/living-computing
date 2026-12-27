@@ -4080,19 +4080,20 @@ class Machine:
         the two is hooked on var, and so runs when var is bound.
         HELD-SOURCE (VPIM functions/f_reduce_merger_unify.psl.c
         f_Unify_MGHOK_HookGrp_Sub, f_reduce_active_unify.psl.c
-        f_HookUnifier_Sub, f_MakeUnifier_Sub): reached with its MRB off
-        the input cell itself is the goal's argument; with it on, the
-        cell becomes a REFx to var and a new input cell is.  The goal is
+        f_HookUnifier_Sub, f_MakeUnifier_Sub): with the input's MRB
+        on, its cell becomes a REFx to var and a new input cell is the
+        goal's argument; with it off VPIM uses the cell itself.  Here the
+        first always (OURS, ExReps, IFS No.6: this machine's MRB is no
+        proof that no other goal holds the cell).  The goal is
         the current foster parent's.  PIM/m's own firmware is not read
         here.  VPIM reports a perpetual suspension when both paths and
         the hook are MRB off; this model's HOOK cell has no MRB of its
         own, so that is left to the collector's detection (OURS)"""
         c = strm[1]
         rec = self.mem[c][1]
-        if strm[0] & 1:
-            self.mem[c] = (REF | 1, var[1])
-            c = self.alloc(1)
-            self.mem[c] = (MGHOK, rec)
+        self.mem[c] = (REF | 1, var[1])
+        c = self.alloc(1)
+        self.mem[c] = (MGHOK, rec)
         # the variable's path marked MRB on: other goals read it (they wait
         # on it), so the merger must copy the conses it is given, not reuse
         # them (IFS No.42 dulcinea, 2026-12-26; VPIM passes the path's own

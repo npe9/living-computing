@@ -45,7 +45,7 @@ class NativePim:
     options (ref/native/src/main.rs)"""
 
     def __init__(self, snap, lines=(), cls=None, prepare=None, budget=10 ** 12, heap_limit=None, size=None,
-                 options=()):
+                 options=(), poll=None, prio=False, insurance=None):
         import ifs_sweep as X
         import longrun_ipl as L
         with open(os.path.join(snap, 'fep.pkl'), 'rb') as f:
@@ -61,10 +61,15 @@ class NativePim:
         self.dev, self.log0 = dev, len(dev.log)
         self.proc = subprocess.Popen(
             [BINARY, 'run', snap, '--pipe', '--budget', str(budget),
-             '--heap-limit', str(heap_limit or X.HEAP_LIMIT)] + (['--size', str(size)] if size else []) + list(options),
+             '--heap-limit', str(heap_limit or X.HEAP_LIMIT)] + (['--size', str(size)] if size else []) + list(options)
+            + (['--insurance', str(insurance)] if insurance else [])
+            + (['--prio'] if prio else []) + (['--poll', str(poll)] if poll else []),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.asked_idle = False     # an IDLE question left open
+        self.asked_poll = False     # a POLL left open (a run that goes on by itself)
         self.done = None            # the binary's DONE line
+
+    PATIENCE = 40
 
     def answer(self, text):
         self.proc.stdin.write(text + '\n')
@@ -93,6 +98,16 @@ class NativePim:
             return 'NONE'
         return 'OK %d %s' % (got[0], got[1].hex() if got[1] else '-')
 
+    def line(self):
+        """the binary's next line; its last, DONE, read into self.done"""
+        line = self.proc.stdout.readline()
+        if not line:
+            raise RuntimeError('native_pim: the binary ended without DONE (%s)' % self.proc.wait())
+        line = line.rstrip('\n')
+        if line.startswith('DONE '):
+            self.done = json.loads(line[5:])
+        return line
+
     def run(self):
         """PIMOS until it has nothing left to do but wait; -> the packets
         for the PSI.  Stopped when the machine's run ended"""
@@ -104,14 +119,25 @@ class NativePim:
                 return []
             self.asked_idle = False
             self.answer('1')
+        if self.asked_poll:
+            self.asked_poll = False
+            self.answer('1')
+        quiet = 0
         while True:
-            line = self.proc.stdout.readline()
-            if not line:
-                raise RuntimeError('native_pim: the binary ended without DONE (%s)' % self.proc.wait())
-            line = line.rstrip('\n')
-            if line.startswith('DONE '):
-                self.done = json.loads(line[5:])
+            line = self.line()
+            if self.done is not None:
                 raise Stopped(self.done['stop'])
+            if line == 'POLL':
+                # PIMOS has more to do: what it sent so far goes to the PSI;
+                # after PATIENCE slices with nothing sent and no line left to
+                # type, the PSI's turn (OURS)
+                quiet = 0 if dev.script else quiet + 1
+                if getattr(dev, 'to_psi', None) or quiet >= self.PATIENCE:
+                    self.asked_poll = True
+                    out, dev.to_psi = dev.to_psi, []
+                    return out
+                self.answer('1')
+                continue
             if line != 'IDLE':
                 self.answer(self.request(line))
                 continue
@@ -130,9 +156,13 @@ class NativePim:
         if self.done is None and self.asked_idle:
             self.asked_idle = False
             self.answer('0')
-            line = self.proc.stdout.readline()
-            assert line.startswith('DONE '), line[:80]
-            self.done = json.loads(line[5:])
+            line = self.line()
+            assert self.done is not None, line[:80]
+        if self.done is None and self.asked_poll:
+            # a run that goes on by itself is ended here (our own process)
+            self.proc.kill()
+            self.proc.wait()
+            return dict(stop='still running (its goals never all wait)', instructions=None)
         self.proc.stdin.close()
         self.proc.stdout.close()
         self.proc.wait()
@@ -140,6 +170,67 @@ class NativePim:
 
     def window(self):
         return ''.join(t for _d, t in self.dev.log[self.log0:])
+
+
+class NativePimN(NativePim):
+    """The same on N PEs: PIMOS booted from slim.pkl (MULTICORE.md "Quick
+    path", $M5_CACHE) on ref/native's N-PE System, its round-robin
+    schedule (deterministic: a tape records it), and logged in by fep.py's
+    scripted login; then the Fep an object of CLS and LINES typed.  For a
+    program that throws its goals to another node (ExReps, IFS No.6: its
+    README asks for a (pseudo) Multi-PSI, ntt92.kl1:79 `@node(1)`).
+    POLL: rounds between two looks at the FEP (serve.rs drive), so that a
+    program whose goals never all wait still talks to it."""
+
+    QUOTA = 20000
+
+    def __init__(self, slim, n, lines=(), cls=None, prepare=None, poll=50, heap_limit=24 * 2 ** 20):
+        native = os.path.join(HERE, '..', 'ref', 'native')
+        if native not in sys.path:
+            sys.path.insert(0, native)
+        os.environ.pop('PE_NATIVE_THREADS', None)
+        import demo
+        import m5_boot
+        import pe_native
+        import longrun_ipl as L
+        pe_native.install()
+        os.environ['M5_CACHE'] = slim
+        blob, loaded, _info = m5_boot.slim(slim)
+        self.demo = d = demo.Demo(blob, loaded, n, self.QUOTA, heap_limit)
+        text, r = d.go([])
+        if not text.endswith('Shell>> '):
+            raise RuntimeError('native_pim: %d PEs: the boot ends %r (%r)' % (n, text[-80:], r.get('stop')))
+        dev = self.dev = d.dev
+        if cls is not None:
+            dev.__class__ = cls
+            dev.bridged, dev.to_psi = set(), []
+        if prepare:
+            prepare(dev)
+        dev.open_file, dev.list_dir = L.kernel_file, L.home_listing
+        dev.script = [('getl', ln) for ln in lines]
+        self.log0, self.proc = len(dev.log), d.srv.proc
+        self.asked_idle = self.asked_poll = False
+        self.done = None
+        self.answer('GO %s %s %d %d poll=%d' % (d.sid, d.srv.dir, self.QUOTA, 10 ** 12, poll))
+
+    def line(self):
+        line = self.proc.stdout.readline()
+        if not line:
+            raise RuntimeError('native_pim: the server ended (%s)' % self.proc.wait())
+        line = line.rstrip('\n')
+        if line == 'RAN':
+            r = self.demo.summary()
+            self.done = dict(stop=r['stop'] or 'raised %r' % (r['exc'],), instructions=r['instructions'],
+                             reductions=r['reductions'])
+        return line
+
+    def finish(self):
+        if self.done is None and self.asked_idle:
+            self.asked_idle = False
+            self.answer('0')
+            self.line()
+        self.demo.srv.close() if self.done is not None else self.proc.kill()
+        return self.done or dict(stop='still running (its goals never all wait)', instructions=None)
 
 
 def row_prepare(row, served=None):

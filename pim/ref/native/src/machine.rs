@@ -1260,15 +1260,15 @@ impl Machine {
     }
 
     pub fn hook_base(&mut self, g: u32, var: u32) -> R<()> {
-        let mut old = self.get(var);
+        let old = self.get(var);
         if old.t == MGHOK {
             // pimm.py hook (2026-12-27), HELD-SOURCE VPIM f_WaitMGHOK
             let c = self.alloc(1)?;
             self.put(c, old)?;
             self.put(var, w(UNDF, 0))?;
             self.merger_wait(w(REF | 1, var), w(REF, c))?;
-            old = self.get(var);
         }
+        let old = self.get(var);
         let s = self.alloc(S_SIZE)?;
         self.put(s + S_NEXT, w(INT, if old.k() == HOOK { old.v } else { 0 }))?;
         self.put(s + S_GOAL, w(INT, g))?;

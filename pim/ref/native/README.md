@@ -170,7 +170,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/play.rs` | `lockstep_shell.play`'s loop (run, SCSI poll, alarms, the FEP's idle script) and its stop strings |
 | `src/device.rs` | the FEP seam: `trait Device`, `PipeDevice` (the bridge), `NoDevice` |
 | `src/json.rs` | a small JSON reader (the crate has no dependencies, so it builds offline) |
-| `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE`; `pimnative serve` |
+| `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE`; `pimnative serve` |
 | `src/pe.rs` | pimm_pe.py: `System` (the round-robin, delivery, the randomized schedule), the PE methods, the messages, the tables, WEC, fetch, the shoen accounting, the native injections (`INJ_*`) |
 | `src/prof.rs` | the profiling shoen (`create_profiling_shoen`, `shoen_profile`, the counts and `profiling_information`; `docs/native_full_support.md` rows 8, 22): native only, `ref/pimm` has no profiling (its throw packets carry flag 0, so traces without profiling are unchanged) |
 | `src/pyd.rs` | `PyDict` (a Python dict's order) and `PV` (a Python value of the System's log) |

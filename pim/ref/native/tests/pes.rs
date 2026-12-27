@@ -170,11 +170,14 @@ fn a_marked_path_marks_the_value() {
 /// Two imported variables unified while the first is shared: the second's
 /// import entry must stay, for the first still leads to it (pe.rs
 /// send_unify, 2026-12-27).  With the first unshared it goes, all its WEC
-/// passed on.  OBSERVED with the mark in send_unify removed: the three
-/// shared cases (MRB on, imported twice, read pending) fail, the last passes.
+/// passed on.  With a read pending the reply's variable is exported and the
+/// second's owner is a higher PE, so the binding order (pe_unify unsafe_for,
+/// pimos-esp-c) binds the second to that variable and its entry goes: the
+/// cell must then no longer be an external one.  OBSERVED with the mark in
+/// send_unify removed: the shared cases fail, the last passes.
 #[test]
 fn an_import_reached_through_a_shared_one_is_kept() {
-    use pimnative::pe::{ext_id, pw, EXREFX};
+    use pimnative::pe::{ext_id, is_ex_tag, pw, EXREFX};
     let mut kept = vec![];
     for case in ["mrb", "twice", "read", "alone"] {
         let mut s = system(3);
@@ -194,6 +197,10 @@ fn an_import_reached_through_a_shared_one_is_kept() {
         m.pe_unify(w(a.t | (case == "mrb") as u32, a.v), b).unwrap();
         assert!(!m.p().imports.contains_key(&imp_a), "{}", case);
         if m.p().imports.contains_key(&imp_b) {
+            kept.push(case);
+        } else if !is_ex_tag(m.get(b.v).t) {
+            let to = m.deref(b);
+            assert!(!is_ex_tag(to.t) && !is_ex_tag(m.get(to.v).t), "{}: {:?}", case, to);
             kept.push(case);
         }
     }

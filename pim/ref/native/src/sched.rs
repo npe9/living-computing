@@ -247,7 +247,8 @@ pub fn entry(p: u32) -> usize {
 impl Machine {
     /// a PE's priorities on or off, at a put (sysio.rs)
     pub fn prio_setup(&mut self) {
-        if self.ctx().inject & INJ_NO_PRIO != 0 {
+        // off a System (pimnative run --prio) there is no PE context to ask
+        if self.multi && self.ctx().inject & INJ_NO_PRIO != 0 {
             self.prio = None;
         } else if self.prio.is_none() {
             self.prio = Some(Box::new(Prio::new()));

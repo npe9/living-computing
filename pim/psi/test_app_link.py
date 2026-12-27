@@ -102,7 +102,7 @@ class Probe(A.App):
 def run(fast=True):
     saved = A.fast_paint
     if not fast:
-        A.fast_paint = lambda: ([], {})
+        A.fast_paint = lambda *_: ([], {})
     try:
         psi = A.PsiSide(Probe())
         psi.ask = lambda from_psi, typed=(), listener=False: ([], '')

@@ -410,8 +410,8 @@
   {
    "name": "merger_path_not_written",
    "file": "ref/pimm/pimm.py",
-   "old": "            self.mem[c] = (REF | 1, var[1])\n",
-   "new": "            pass\n",
+   "old": "        self.mem[c] = (REF | 1, var[1])\n        c = self.alloc(1)\n        self.mem[c] = (MGHOK, rec)\n",
+   "new": "        c = self.alloc(1)\n        self.mem[c] = (MGHOK, rec)\n",
    "tests": [
     "ref/pimm/ref_merger_wait.py"
    ],

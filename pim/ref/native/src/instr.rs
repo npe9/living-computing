@@ -2058,13 +2058,11 @@ impl Machine {
     /// HELD-SOURCE: VPIM f_Unify_MGHOK_HookGrp_Sub, f_HookUnifier_Sub
     /// (not on several PEs: refused there)
     pub fn merger_wait(&mut self, var: W, strm: W) -> R<()> {
-        let mut c = strm.v;
-        if strm.t & 1 != 0 {
-            let rec = self.get(c).v;
-            self.put(c, w(REF | 1, var.v))?;
-            c = self.alloc(1)?;
-            self.put(c, w(MGHOK, rec))?;
-        }
+        // the old cell is a path to the variable whichever its MRB (pimm.py)
+        let rec = self.get(strm.v).v;
+        self.put(strm.v, w(REF | 1, var.v))?;
+        let c = self.alloc(1)?;
+        self.put(c, w(MGHOK, rec))?;
         // the variable's path MRB on: the merger copies (pimm.py)
         let a = [marked(var), w(REF, c)];
         self.set_argv(1, a[0]);
@@ -3463,7 +3461,10 @@ fn profile_terminate(m: &mut Machine, slot: usize, r: W) -> R<()> {
     Ok(())
 }
 
-fn read_eagerly(_m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+fn read_eagerly(m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        m.pe_read_eagerly()?;
+    }
     ok()
 }
 

@@ -482,6 +482,30 @@ impl Machine {
         Ok(Next::Inc)
     }
 
+    /// `alternatively`: every external cell on the suspension stack is
+    /// read, the stack as it was (TM-1044 s3 alternatively(); VPIM
+    /// f_reduce_susp_resume.psl.c f_ReadEagerly), so that a goal that
+    /// always goes on past it (ExReps' put_pe_window1/5) sees the value
+    /// the next time.  `suspend` finds the read already sent
+    pub fn pe_read_eagerly(&mut self) -> R<()> {
+        for a in self.waiting.clone() {
+            if is_ex_tag(self.get(a).t) {
+                self.ran("eager read");
+                self.send_read(a)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// forward would export the external cell at v again (indirectly)
+    fn goes_indirect(&self, v: W) -> R<bool> {
+        let ent = self.imp(self.get(v.v).v)?;
+        if !ent.black {
+            return Ok(v.t & 1 != 0);
+        }
+        Ok((v.t & 1 != 0 || ent.read.is_some() || ent.multi) && ent.wec.unwrap() < 2)
+    }
+
     pub fn pe_unbound(&mut self, x: u32, y: u32) -> R<Next> {
         let v = self.deref(self.r(x));
         if self.is_ex(v) && self.get(v.v).k() == EXVAL {
@@ -497,6 +521,24 @@ impl Machine {
             let e = self.get(v.v).v;
             let k = id_pe(self.imp(e)?.id);
             let addr = self.stub("unbound")?.addr;
+            let v = if self.goes_indirect(v)? {
+                // the owner would get a reference back to this PE and
+                // throw the goal here again, for ever (ExReps, IFS No.6,
+                // whose abstract PEs poll with unbound/2).  VPIM sends the
+                // cell's own ID (f_Send_IntClMsg_ThrowUnbound_Sub), and
+                // asks for a black one if it cannot.  OURS, the same end
+                // with the messages there are: the external cell made one
+                // with a new variable here by %unify, and the goal thrown
+                // with that: a pair of PEs' messages keep their order, so
+                // the owner's value, if any, is here before the answer
+                self.ran("unbound/2 of a reference that would go indirect");
+                let n = self.new_var()?;
+                let n = w(n.t | 1, n.v);
+                self.send_unify(v.v, n, v.t & 1 != 0)?;
+                n
+            } else {
+                v
+            };
             self.throw(k, addr, &[v, r], None)?;
             self.set_reg(y, r);
             return Ok(Next::Inc);
@@ -1990,6 +2032,21 @@ impl Machine {
         self.answer(pw(EXREF, r as i64), d)
     }
 
+    /// The binding order rule, which keeps two PEs from pointing at each
+    /// other: an exported variable is not bound to an unsafe external
+    /// reference (TR-390 6.1, printed pp. 16-17; TM-1044 s9 1672-1693:
+    /// unsafe, `%unify` with the variable as its second argument; safe,
+    /// bound here).  Safe: the exporting PE's number is below this PE's
+    /// (TM-1044 s9 799-805).  A variable never exported is bound always
+    /// (s9 1666-1668), and an EXVAL cell is a value on its way.
+    fn unsafe_for(&self, var: W, ex: W) -> R<bool> {
+        let cell = self.get(ex.v);
+        if !is_e_tag(self.get(var.v).t) || cell.k() == EXVAL {
+            return Ok(false);
+        }
+        Ok(id_pe(self.imp(cell.v)?.id) > self.pe_no())
+    }
+
     pub fn pe_unify(&mut self, a: W, b: W) -> R<()> {
         let (mut da, mut db) = (self.deref(a), self.deref(b));
         let (ea, mut eb) = (self.is_ex(da), self.is_ex(db));
@@ -2004,6 +2061,12 @@ impl Machine {
             return Ok(());
         }
         if Machine::unbound(db) && !eb {
+            if self.unsafe_for(db, da)? {
+                self.ran("exported variable to an unsafe external cell");
+                // kept here too, so on a marked path: its one black ID, by
+                // which the other PE knows it again
+                return self.send_unify(da.v, w(db.t | 1, db.v), da.t & 1 != 0);
+            }
             self.ran("variable to external cell");
             return self.bind(db, da);
         }

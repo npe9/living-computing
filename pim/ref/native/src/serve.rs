@@ -13,14 +13,15 @@
 //!                            scripted event)                  -> RAN
 //!   TRACE id path|- [pre]    the whole trace of every PE to path,
 //!                            each line after "PREk " (k the PE) -> OK
-//!   GO id dir quota limit [console|bg]
+//!   GO id dir quota limit [console|bg|poll=N]
 //!                            DRIVE with no pre-copy and no get:
 //!                            dir/go.json, a summary (S5), and
 //!                            "console": each PE's display_console
 //!                            C/S lines new since the last GO  -> RAN
 //!                            console: may leave off while a job runs,
 //!                            PIMOS waiting for a line; bg: goes on with
-//!                            it until told (threads.rs Leave)
+//!                            it until told (threads.rs Leave);
+//!                            poll=N: `drive`'s POLL (psi/native_pim.py)
 //!   STAT id dir              that summary, no drive           -> OK
 //!   FREE id                  System id forgotten              -> OK
 //!
@@ -83,7 +84,12 @@ pub fn catch<T>(f: impl FnOnce() -> R<T>) -> R<T> {
 /// m5_boot.boot's loop (m6_mgtpn.drive): the System run to quiescence;
 /// then PE 0's waiting SCSI commands given the FEP again; else every
 /// armed alarm moved to; else the FEP's next scripted event
-pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
+///
+/// POLL (0: none; the round-robin's only, OURS): a System whose goals never
+/// all wait still talks to the FEP: after every POLL rounds PE 0's SCSI
+/// commands are given it again and the bridge is told (`Device::poll`),
+/// as src/play.rs run_polled does on one PE
+pub fn drive(sys: &mut System, quota: u64, limit: u64, poll: u64) -> R<String> {
     if sys.threads {
         if sys.rng.is_some() {
             return unimpl("threads: a seeded schedule is the round-robin's only");
@@ -92,6 +98,12 @@ pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
     }
     let mut skips = 0;
     loop {
+        if poll != 0 && !sys.threads {
+            while sys.run(quota, limit, Some(poll))?.iter().any(|x| *x != 0) {
+                sys.pes[0].scsi_poll()?;
+                sys.pes[0].dev.poll()?;
+            }
+        }
         sys.run(quota, limit, None)?;
         if sys.rng.is_some() {
             // S4: the seeded schedule checks WEC at each quiescence, as
@@ -238,7 +250,7 @@ pub fn serve() {
                         Err(e) => (format!("{{\"exc\":{}", sysio::exc_json(&e)), None),
                     }
                 } else {
-                    match catch(|| drive(sys, quota, limit)) {
+                    match catch(|| drive(sys, quota, limit, 0)) {
                         Ok(s) => ("{".to_string(), Some(s)),
                         Err(e) => (format!("{{\"exc\":{}", sysio::exc_json(&e)), None),
                     }
@@ -278,7 +290,8 @@ pub fn serve() {
                     Some(&"bg") => crate::threads::Leave::Told,
                     _ => crate::threads::Leave::Never,
                 };
-                let r = catch(|| drive(sys, quota, limit));
+                let poll = f.get(5).and_then(|x| x.strip_prefix("poll=")).map(|x| x.parse().unwrap()).unwrap_or(0);
+                let r = catch(|| drive(sys, quota, limit, poll));
                 let secs = t0.elapsed().as_secs_f64();
                 let (stop, exc) = match r {
                     Ok(s) => (json::quote(&s), "null".to_string()),
