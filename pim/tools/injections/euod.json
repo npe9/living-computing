@@ -699,8 +699,21 @@
    "old": ":activate_proof_name_menu(E, 0),",
    "new": "",
    "expect": [
-    "TIMEOUT",
-    "test_euod"
+    "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
+    "test_interpolation",
+    "test_join_and_separate",
+    "test_last_step",
+    "test_route",
+    "test_screens",
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
