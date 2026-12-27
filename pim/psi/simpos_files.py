@@ -182,7 +182,6 @@ SYMBOL_CHARS = set('+-*/\\^<>=~:.?@#&$`')
 
 
 CELL_NAME = re.compile(r'<[0-9a-f]{4}>$')
-CELL_SYMBOL = re.compile(r'<2[12][0-9a-f]{2}>')
 
 
 def comma_term(K, t):
@@ -194,13 +193,13 @@ def comma_term(K, t):
 def joined(*parts):
     """PARTS written one after another, a space between two that would
     otherwise read as one token (two symbol characters, or two name
-    characters, meeting; OURS), or two two-byte symbols of JIS rows 0x21
-    and 0x22 (`⇒ ○`, SCREENSHOT FGCS'92 demo 18, unparse below)"""
+    characters, meeting; OURS).  Two two-byte cells, written `<hhhh>`, meet
+    as `>` and `<`, so they too are parted: `⇒ ○` as printed (SCREENSHOT
+    FGCS'92 demo 18, unparse below)"""
     out = ''
     for x in parts:
         if out and x and ((out[-1] in SYMBOL_CHARS and x[0] in SYMBOL_CHARS)
-                          or ((out[-1].isalnum() or out[-1] == '_') and (x[0].isalnum() or x[0] == '_'))
-                          or (CELL_SYMBOL.match(out[-6:]) and CELL_SYMBOL.match(x))):
+                          or ((out[-1].isalnum() or out[-1] == '_') and (x[0].isalnum() or x[0] == '_'))):
             out += ' '
         out += x
     return out
