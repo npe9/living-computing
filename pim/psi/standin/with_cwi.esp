@@ -1,0 +1,57 @@
+% SCAFFOLDING stand-in for SIMPOS's window nature `with_cwi`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (2026-12-27; KWIC, IFS No.47, its one held user; psi/readme/
+% kwic_esp.md).
+%
+% USAGE kwic-esp src/displays.esp:665-900: `:create_cwi(Obj,Cwi)` after the
+% window is made; Cwi a vector of strings, one a row (vector_element(Cwi,Y,
+% String), as wide as the string is); an element is a character's code with
+% its looks in the bits above (cwi_attribute/4, :859-890); `:update(Obj,
+% Cwi,_)` puts it on the screen.  INFERENCE: "character window image", as
+% many rows and columns as the window's inside has, blanks at first.
+% OURS: the third argument of update/3 is not bound (no held use reads it);
+% the bodies; the looks drawn are reverse (bit 16), underline (17) and
+% overline (18); amikake (19-20, a shade), marker (21-22) and half size (23)
+% are NOT DRAWN: no source shows them.
+
+class with_cwi has
+
+nature as_graphics;             % OURS: what update/3 draws with
+
+instance
+
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:create_cwi(W, Cwi) :- :get_inside_size(W, C, R), new_heap_vector(Cwi, R), rows(Cwi, 0, R, C);
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:update(W, Cwi, _) :- W!drawings := [], F = W!window_font, heap_vector(Cwi, R), drawn(W, Cwi, 0, R, F, F!width, F!height);
+
+% :move_cursor(W, X, Y) -- displays.esp:727-732 has a clause for X < 0 and an
+% after: demon that keeps the place, so the rest is inherited (INFERENCE:
+% from here); no cursor is drawn over the image (OURS).
+% INTERPOLATED (selector and arguments TM-125 p16; body OURS)
+:move_cursor(_, X, _) :- X >= 0;
+
+local
+
+rows(_, R, R, _) :- !;
+rows(V, I, R, C) :- new_string(S, C, 32), blank(S, 0, C), set_vector_element(V, I, S), rows(V, I + 1, R, C);
+blank(_, N, N) :- !;
+blank(S, I, N) :- set_string_element(S, I, #" "), blank(S, I + 1, N);
+drawn(_, _, R, R, _, _, _) :- !;
+drawn(W, V, Y, R, F, Cw, Ch) :- vector_element(V, Y, S), string(S, N, _), new_string(T, N, 16),
+        plain(S, T, 0, N), :draw_string(W, 0, Y * Ch, T, F, copy),
+        looks(W, S, 0, N, Y * Ch, Cw, Ch), drawn(W, V, Y + 1, R, F, Cw, Ch);
+plain(_, _, N, N) :- !;
+plain(S, T, I, N) :- string_element(S, I, C), and(C, 16#"ffff", D), set_string_element(T, I, D), plain(S, T, I + 1, N);
+looks(_, _, N, N, _, _, _) :- !;
+looks(W, S, I, N, Y, Cw, Ch) :- string_element(S, I, C), look(C, W, I * Cw, Y, Cw, Ch),
+        looks(W, S, I + 1, N, Y, Cw, Ch);
+look(C, _, _, _, _, _) :- and(C, 16#"70000", 0), !;
+look(C, W, X, Y, Cw, Ch) :-
+        ( and(C, 16#"10000", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, Ch, exclusive_or) ),
+        ( and(C, 16#"20000", 0), ! ; :draw_filled_rectangle(W, X, Y + Ch - 1, Cw, 1, set) ),
+        ( and(C, 16#"40000", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, 1, set) );
+
+end.

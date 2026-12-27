@@ -919,11 +919,12 @@ attribute label_font := 0;
 
 % :putf(W, Format, Args) -- the formatted text (standard_io_buffer
 % putf/3, psi/apps_simpos.py, which labels the directives) at the end of
-% the buffer.
+% the buffer; a term (`\q`) with the window's own operators, as putt/2
+% writes it (CIL's tracer, 2026-12-27: `integer(X?)`, tracer.tex PRINTED).
 % LABEL: INTERPOLATED (selector and the argument list USAGE window.md
 % §2.4; body OURS)
 :putf(Window, F, A) :-
-        :create(#standard_io_buffer, B), :putf(B, F, A),
+        :create(#standard_io_buffer, B), pool_given(Window, B), :putf(B, F, A),
         :text_string(B, S), written(Window, S);
 
 % :putf(W, Format) -- putf/3 with no arguments (txtstrct, 2026-12-08:
@@ -1318,6 +1319,11 @@ back_page(Top, H, T) :- value(Top - H, T);
 % pmacs_display.esp's)
 quotient(N, D, 0) :- N < D, !;
 quotient(N, D, Q) :- quotient(N - D, D, Q0), value(Q0 + 1, Q);
+
+% putf/3's buffer writes terms with the window's pool (OURS)
+pool_given(W, B) :- P = W!unparsing_operators, P \== 0, !, :set_unparsing_operator(B, P);
+pool_given(W, B) :- P = W!operators, P \== 0, !, :set_unparsing_operator(B, P);
+pool_given(_, _);
 
 % the prompted line (read_with_prompt/3): Typed the codes so far, newest
 % first

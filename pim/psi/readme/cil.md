@@ -296,12 +296,16 @@ cil_trace_*.
 Every line of the manual's listing comes, in its order, from
 ` 1  HCALL (H1  test/a  10)>  a(A)` to `BEXIT one(1)`, the demon
 `integer(X?)` made by DGEN and run at level 3 inside HCALL one(1); the
-workspace answers `X => 1`, 成功 (the manual's `yes`). Three differences:
+workspace answers `X => 1`, 成功 (the manual's `yes`). Two differences:
 
 - two more ECALL/EEXIT pairs, `true`, the expansion of a head with nothing
   to expand; the manual's listing leaves them out;
-- variables are named by the window (A, not X);
-- `X?` is written `'?'(A)` (Open).
+- variables are named by the window (A, not X).
+
+`integer(X?)` is written with CIL's own postfix operator, which the held
+tracer gives its goal window (operator_tool add_operator/3): a Pmacs
+window's putf/3 writes a term (`\q`) with the window's operators, as putt/2
+does (2026-12-27; `'?'(A)` before).
 
 What it needed (each labelled in place): the stand-in
 scrolling_on_off_menu (new, for the modules' on/off menu); pmacs_window
@@ -410,13 +414,14 @@ Injections, OBSERVED 2026-12-27: 45, all caught, ten of them new on Trace
   compile; "The trace of a(X)" above.)
 - The tools past their first window: inspecting a variable (from the
   workspace through the whiteboard, 「WBより」), the browser.
-- The tracer writes `X?` as `'?'(A)`: the held code gives its window CIL's
-  operators (operator_tool add_operator/3), and the shared stand-in keeps
-  them but writes terms without them.
 - What a combined method does when the caller fails back into it (TM-388
   p.43 prints the primaries as alternatives; gog_esp's open decision 8):
   the tracer's gate menu is a second held program that needs the first
-  primary's answer to be the only one (psi/cil.py as_menu_input).
+  primary's answer to be the only one (psi/cil.py as_menu_input).  Owner,
+  2026-12-27: the printed OR stays the default here. `cloud/integrate-2`
+  has settled it since from held packages (a cut in a primary drops the
+  other primaries, kl0.METHOD_CUT); as_menu_input's guard is harmless
+  there.
 - The workspace's 「モジュール」 menu and the tools' confirm menus open at
   the mouse; the route's click positions are read off the screens
   (POS in psi/cil.py).

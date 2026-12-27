@@ -408,7 +408,9 @@ class Census(unittest.TestCase):
         # pimos_window_editor (failure), get_marker_type/3 and
         # reshape_marker/7 on csp_boot_redio_back_window (refused); apps A's
         # other rows were cbcdss's too; none gone, none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11591, 280))
+        # 11,592: csp_boot_redio_back_window draw_graph/2 (as_graphics, KWIC's
+        # scroll arrows, 2026-12-27; the hunk of cloud/integrate-2), success
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11592, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -513,7 +515,7 @@ class Census(unittest.TestCase):
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
         # apps A merged (test_totals' 4 rows): failure +2, refused +2
-        self.assertEqual(dict(out), {'success': 4159, 'failure': 1439, 'refused': 5898, 'step limit': 60,
+        self.assertEqual(dict(out), {'success': 4160, 'failure': 1439, 'refused': 5898, 'step limit': 60,
                                      'exception': 35})
 
     def test_categories(self):
@@ -623,7 +625,7 @@ class Census(unittest.TestCase):
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
         # apps A merged (test_totals' 4 rows): run +2, artefact +2
-        self.assertEqual(dict(cats), {'run': 5633, 'artefact': 5683, 'standin': 56, 'machine': 8,
+        self.assertEqual(dict(cats), {'run': 5634, 'artefact': 5683, 'standin': 56, 'machine': 8,
                                       'simpos': 61, 'files': 128, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

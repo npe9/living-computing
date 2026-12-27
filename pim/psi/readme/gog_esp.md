@@ -323,6 +323,11 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
    kl0. That GOG on the PSI behaved like (b) suggests the held binary
    combined methods differently from TM-388 p.43's text, or the session
    differs elsewhere. Neither is known.
+   (Owner, 2026-12-27: the printed OR stays the default on this branch.
+   CIL's gate menu is a second held caller that needs the first primary's
+   answer to be final, readme/cil.md. `cloud/integrate-2` has settled it
+   since, from eleven held packages: a cut in a primary drops the other
+   classes' primaries too, `kl0.METHOD_CUT`; it comes with that merge.)
 9. Taken 2026-12-10 (option (a), above).
 10. (Taken 2026-12-10: its own milestone, see above.) **espc has no first-argument indexing** (its header: "the held code
     indexes"). So espc-compiled fact tables and the stand-ins' list

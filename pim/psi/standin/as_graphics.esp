@@ -279,6 +279,9 @@ attribute background := white;
 % lines_in/5, Close 0; the held callers close their own marks, as
 % standard_io_window.esp's draw_graph/2 says).
 % LABEL: INFERENCE (USAGE kl1graph; the drawing OURS)
+% draw_graph/2 (2026-12-27): USAGE kwic-esp src/scrolls.esp:1134-1141, its
+% scroll arrows; one dot wide, as standard_io_window.esp's draw_graph/2.
+:draw_graph(W, Ps) :- :draw_graph(W, Ps, 1, solid, exclusive_or);
 :draw_graph(W, Ps, Wd, St, Op) :- unbound(Wd), !, :draw_graph(W, Ps, 1, St, Op);
 :draw_graph(W, Ps, Wd, St, Op) :- unbound(St), !, :draw_graph(W, Ps, Wd, solid, Op);
 :draw_graph(W, Ps, Wd, solid, Op) :- drawing(Wd, Op), !,

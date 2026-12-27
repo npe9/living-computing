@@ -573,11 +573,11 @@ class Trace(unittest.TestCase):
     leash point"""
 
     # the manual's listing: level, gate, goal (its variable X is A here,
-    # the window's own naming, and `X?` is '?'(A): the writer has no
-    # postfix operator of a window's own)
-    PRINTED = [('1', 'HCALL', 'a(A)'), ('1', 'HEXIT', 'a(A)'), ('1', 'BCALL', "integer('?'(A))"),
+    # the window's own naming; `X?` with CIL's own postfix operator, which
+    # the tracer gives its goal window: putf's \\q, 2026-12-27)
+    PRINTED = [('1', 'HCALL', 'a(A)'), ('1', 'HEXIT', 'a(A)'), ('1', 'BCALL', 'integer(A?)'),
                ('1', 'ECALL', 'bind_hook(A,integer(A))'), ('1', 'DGEN', 'integer(A),A'),
-               ('1', 'EEXIT', 'bind_hook(A,integer(A))'), ('1', 'BEXIT', "integer('?'(A))"),
+               ('1', 'EEXIT', 'bind_hook(A,integer(A))'), ('1', 'BEXIT', 'integer(A?)'),
                ('1', 'BCALL', 'one(A)'), ('2', 'HCALL', 'one(1)'), ('3', 'DCALL', 'integer(1)'),
                ('3', 'DEXIT', 'integer(1)'), ('2', 'HEXIT', 'one(1)'), ('1', 'BEXIT', 'one(1)')]
 
