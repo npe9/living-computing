@@ -448,7 +448,9 @@ attribute text_cursor := on;
 % inverted when the colour changes (window_pane.esp invert/1), the text
 % drawn white on black while black.
 % LABEL: INFERENCE (from the screenshot; inverting what is there OURS)
-:background(W, _) :- inner(W, _), !, :not_stood_in(W, background_of_an_inferior);
+% the inferior form (cbcdss, 2026-12-27, b_tree.esp:1257): handed to it
+% (as_graphics.esp background/2)
+:background(W, C) :- inner(W, I), !, :background(I, C);
 :background(W, C) :- W!background == C, !;
 :background(W, C) :- colour(C), !, W!background := C, pane_of(W, P), :invert(P);
 :background(W, C) :- :graphics_refused(W, C);

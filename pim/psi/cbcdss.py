@@ -636,7 +636,7 @@ def menu_items(m):
     sel = slot(C, 'selected')
 
     def cell(w):
-        f = slot(w, 'font')
+        f = slot(w, 'window_font')
         if isinstance(f, K.Instance):
             return slot(f, 'width'), slot(f, 'height')
         return 11, 14
@@ -761,6 +761,19 @@ SESSIONS = {
     'analyze': INITIALIZE + [['pick', 'analyze'], ['pick', 'load'], ['pick', 'Aircon6'], ['leave'],
                              ['pick', 'create'], ['keys', 'ours'], ['pick', '-EXIT-'],
                              ['pick', 'yes']] + EXIT,
+    # car.doc 3.2.3.3 [2] (2)-(9), data_flow to its end: the analysis made
+    # again from the table, the shared components chosen, the second partial
+    # flow's target structure browsed and scrolled.  2 minutes
+    'flow': INITIALIZE + [['pick', 'analyze'], ['pick', 'load'], ['pick', 'Aircon6'], ['leave'],
+                          ['pick', 'data_flow'], ['pick', 'modify'], ['pick', 'create'],
+                          ['pick', 'next'], ['pick', 'do_it'], ['pick', 'yes'],
+                          ['each', '?', 'DO IT'], ['pick', 'yes'], ['pick', 'next'],
+                          ['pick', 'browse'], ['pick', 'スクロール'], ['pick', '→'],
+                          ['pick', '終了'],
+                          # the browser lies on the Components window: HIDE,
+                          # by the middle button's window manipulator
+                          ['mouse', 'm', 640, 300], ['pick', 'HIDE'], ['pick', 'EXIT'],
+                          ['pick', 'no'], ['pick', '-EXIT-'], ['pick', 'yes']] + EXIT,
     'edit': INITIALIZE + [['pick', 'analyze'], ['pick', 'load'], ['pick', 'Aircon6'], ['leave']] +
             EDIT + EXIT,
     # car.doc 3.3

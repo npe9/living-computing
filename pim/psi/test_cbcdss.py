@@ -305,6 +305,92 @@ end.
         self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var() for _ in range(3)])],
                          ['one', 'mouse#l', 'yes'])
 
+    def test_inferior_reads_shared_buffer(self):
+        # data_flow.esp:1983 reads the command menu itself, whose nature is
+        # with_superior_input_buffer; read_with_click above, the superior
+        src = '''class t has
+:go(C, D) :- :create(#standard_superior_window, [size(300, 200), %s], S),
+        :create(#standard_menu, [size(100, 100), superior(S), label_flag(off), margin_flag(off),
+             border_flag(off), position(50, 60), nature([with_superior_input_buffer]),
+             items_list([{"one", common, one, _}])], V),
+        :activate(S), :activate(V), :left_click(S, 60, 65), :read(V, D);
+end.
+''' % self.WINDOW
+        self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var()])], ['one'])
+
+    def test_font_slot_free(self):
+        # b_tree.esp:1597-1674 sax_tb_world: a window class whose own `font`
+        # is a name; get_font_name/2 must give it
+        src = '''class t has
+nature inferior_window, drawer;
+:go(C, F, W2) :- :create(#standard_superior_window, [size(300, 200)], S),
+        :create(C, [size(100, 100), superior(S), {font, #font_13}], W), F = W!font, W2 = W!width;
+end.
+class drawer has
+instance
+attribute font := kanji_16;
+end.
+'''
+        self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var(), K.Var()])], ['kanji_16', '0 (a slot constant)'])
+
+    def test_change_item_vector_in_column(self):
+        # br_win.esp:17 `:change_item(Menu,others,{"...",common,exit,_,off})`
+        src = '''class t has
+:go(C, L) :- :create(#standard_popup_multi_column_menu,
+                [items_list([[{"a", common, a, _}], [{"b", common, b, _}]])], W),
+        :change_item(W, b, {"new", common, exit, _, off}), :retrieve_all_strings(W, L),
+        :retrieve_item(W, exit, _);
+end.
+'''
+        l, = solve(src, 'go', [K.Var()])
+        self.assertEqual([x.text for x in C.items_of(l)], ['a', 'new'])
+
+    def test_background_of_an_inferior(self):
+        # b_tree.esp:1257 `:background(TitleW, black)`, its inside inverted, a
+        # clear/1 after it included
+        got = self.drawn(''':create(#standard_superior_window, [size(200, 200), %s], S),
+          :create(#standard_io_window, [size(50, 40), superior(S), label_flag(off),
+             margin_flag(off), border_flag(off), position(0, 0)], V),
+          :activate(S), :activate(V), :background(V, black), :clear(V)''' % self.WINDOW, 0, 0, 60, 50)
+        self.assertEqual(sum(r.count('#') for r in got), 50 * 40)
+
+    def test_unquoted_atom_putt(self):
+        # data_flow.esp warning/2: `:unquote_atom(MessW), :putt(MessW,'***
+        # WARNING ***')` on a window with as_standard_io_window: the same
+        # dots as putf/2's of the characters
+        def text(body):
+            return self.drawn(''':create(#t_window, [size(300, 60), %s], V), :activate(V), %s;
+end.
+class t_window has nature as_standard_io_window, as_output, basic_window'''
+                              % (self.WINDOW, body), 0, 0, 300, 30)
+        plain = text(':putf(V, "*** W ***")')
+        self.assertEqual(text(":unquote_atom(V), :putt(V, '*** W ***')"), plain)
+        self.assertNotEqual(text(":putt(V, '*** W ***')"), plain)
+
+    def test_has_slot(self):
+        # b_tree.esp:1706, :2803 `:slot(Font, max_width)`: a font object has
+        # it, the class #font_13 has not
+        src = '''class t has
+instance
+attribute a := 0;
+end.
+class u has
+:go(C, A, B, D) :- :new(#t, O), ( :slot(O, a), !, A = yes ; A = no ), ( :slot(O, b), !, B = yes ; B = no ),
+        ( :slot(#font_13, max_width), !, D = yes ; D = no );
+end.
+'''
+        self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var() for _ in range(3)], cid='t##u')],
+                         ['yes', 'no', 'no'])
+
+    def test_pop_up_buffer_cleared(self):
+        # br_win.esp:171-174: an answer left unread is dropped
+        src = '''class t has
+:go(C, X) :- :create(#standard_temporary_menu, [items_list([{"a", common, a, _}])], M),
+        :chosen(M, a), :chosen(M, b), :clear_buffer(M), :chosen(M, c), :read(M, X);
+end.
+'''
+        self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var()])], ['c'])
+
     def test_small_check(self):
         # data_flow.esp:1861 gakubuchi(FW,17,small_check)
         got = self.drawn(''':create(#standard_io_window, [size(100, 60), %s], V), :activate(V),
@@ -581,6 +667,16 @@ class Sessions(unittest.TestCase):
         got = C.written_words(psi.m, 'save', 'saved.a_save')
         self.assertEqual(len(got), 104994)
         self.assertEqual(got, held)
+
+    def test_flow(self):
+        # car.doc 3.2.3.3 [2] (2)-(9): the data flow analysed again to its
+        # end, five rounds of shared components, a target structure browsed
+        psi, tape = self.ends('flow')
+        self.assertTrue(tape['result']['window'].endswith('Shell>> '))
+        given = [w for _n, w in psi.given]
+        self.assertEqual(given.count('pick DO IT'), 5)
+        shots = dict(psi.shots)
+        self.assertNotEqual(shots['pick_browse'], shots['pick_スクロール'])
 
     def test_refer(self):
         # car.doc 3.5.3.2 and 3.5.3.4: solution 1's diagram shown, the source

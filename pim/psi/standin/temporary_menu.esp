@@ -115,6 +115,13 @@ attribute size := 0;
 % mouse exits; off the screen after it INFERENCE; the body OURS)
 :read(M, Code) :- :get(M!answers, Code);
 
+% :clear_buffer(M) -- cbcdss br_win.esp:171-174 `:show(TempM), :clear_buffer(
+% TempM), :read(TempM,Dir)`: an answer not yet read is dropped, as
+% basic_window.esp's clear_buffer/1.
+% LABEL: PRINTED-INTERFACE window.md §2.7 (a window's clear_buffer/1); the
+% body OURS
+:clear_buffer(M) :- drained(M!answers);
+
 % INTERPOLATED (selector and body OURS): chosen, the coordinator's answer
 % (coordinator.esp temporary_menu/5): the pop-up is down, the answer
 % kept for read/2.
@@ -248,6 +255,8 @@ attribute size := 0;
         freeze([[Id, Status] | Ss], StatusF), M!status := StatusF;
 
 local
+drained(S) :- :try_to_get(S, _), !, drained(S);
+drained(_);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.

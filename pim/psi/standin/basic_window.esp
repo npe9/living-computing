@@ -95,6 +95,7 @@ class basic_window has
         W!buffer := B,
         to_slot(Options, OptionsF), W!options := OptionsF,
         options(W, Options),
+        buffer_shared(W),
         sized(W),
         entered(W);
 
@@ -141,7 +142,7 @@ instance
 % colour pairs and colours set ([[N, P], ...], [[N, Kind], ...]), the
 % inside units set (0: none), whether the text cursor is shown.
 attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
-          title := 0, font := 0, label_font := 0, permission := out,
+          title := 0, window_font := 0, label_font := 0, permission := out,
           options := [], active := 0, killed := 0, pane := 0, number := 0,
           buffer := 0, input_to := self, menu := no, items := [],
           % DISC (2026-12-09, OURS): the unit of get_inside_size/3, dots
@@ -153,6 +154,10 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           % fuzclust (2026-12-10, OURS): a size(ch(C), ch(R)) option kept
           % as [C, R] until the window is sized (sized/1)
           size_ch := 0;
+% window_font was `font` until 2026-12-27: cbcdss b_tree.esp:1597-1634 gives
+% its window class (inferior_window) a slot `font` of its own, a name, whose
+% start value must win, so SIMPOS's windows have no slot of that name
+% (HELD-SOURCE).
 % put at the mouse when shown with no position (temporary_window.esp: yes)
 attribute at_mouse := no;
 % PAPYRUS (2026-12-10, OURS): the window whose buffer the keys go to, 0 for
@@ -318,7 +323,7 @@ attribute was_up := no;
 % tracer's 終了).  LABEL: INTERPOLATED (selector USAGE cil; the option's
 % reading INFERENCE, body OURS)
 :set_size(W, Wd, Ht) :- ch_count(Wd, C), ch_count(Ht, R), !,
-        ch_cell(W!font, Cw, Ch),
+        ch_cell(W!window_font, Cw, Ch),
         insets(W, L, T, Ri, B),
         moved(W, W!x, W!y, C * Cw + L + Ri, R * (Ch + 2) + T + B);
 :set_size(W, Wd, Ht) :- moved(W, W!x, W!y, Wd, Ht);
@@ -408,7 +413,7 @@ attribute was_up := no;
 % icotext ki_window.esp:216; body OURS): the font for the window's text
 % and items, drawn from the next draw.
 % LABEL: INFERENCE (a font object, USAGE; drawn with it OURS)
-:set_font(W, F) :- W!font := F, again(W);
+:set_font(W, F) :- W!window_font := F, again(W);
 
 % :get_font(W, ^F) -- DISC (IFS No.50, 2026-12-09): context.esp write_form/3
 % (:976-1014) reads the font of its candidate windows (the font/1 they
@@ -417,7 +422,7 @@ attribute was_up := no;
 % window.md §2.2 set_font/2, get_font/2; body OURS): the font set_font/2
 % or font/1 gave, 0 when none was given (the device's default; OURS).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16; the 0 OURS)
-:get_font(W, F) :- F = W!font;
+:get_font(W, F) :- F = W!window_font;
 
 % :set_border_width(W, D) -- GRAPE (fuzclust,
 % 2026-12-09): g_menu_pro.ctl:26, g_menu_par.ctl:24, 75, start.talk:31
@@ -775,7 +780,7 @@ options(W, [{label_flag, F} | Os]) :- !, W!label_flag := F, options(W, Os);
 options(W, [{border_flag, F} | Os]) :- !, W!border_flag := F, options(W, Os);
 options(W, [{margin_flag, F} | Os]) :- !, W!margin_flag := F, options(W, Os);
 options(W, [{permission, P} | Os]) :- !, W!permission := P, options(W, Os);
-options(W, [{font, F} | Os]) :- !, W!font := F, options(W, Os);
+options(W, [{font, F} | Os]) :- !, W!window_font := F, options(W, Os);
 options(W, [{label_font, F} | Os]) :- !, W!label_font := F, options(W, Os);
 % items_list: an impure copy since 2026-12-01 (as_menu.esp impure_items/2:
 % program-e.tex:1899; OURS copy)
@@ -802,7 +807,7 @@ natures(W, [_ | L]) :- natures(W, L);
 % the superior's inside (TM-125 Table 1), the screen's for a top window
 sized(W) :- W!sized == yes, !;
 sized(W) :- melt(W!size_ch, SizeCh), SizeCh = [C, R], !,
-        ch_cell(W!font, Cw, Ch),
+        ch_cell(W!window_font, Cw, Ch),
         insets(W, L, T, Ri, B),
         W!w := C * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
 sized(W) :- W!menu == yes, !,
@@ -1061,6 +1066,13 @@ delivered(W, Data, Code, X, Y) :-
 % an inferior form (inferior_io_form.esp), else the window (OURS)
 source(W, S) :- W!outer \== 0, !, S = W!outer;
 source(W, W);
+
+% a window with its superior's input buffer read itself: cbcdss data_flow.esp
+% :1979-1983 shows a command menu with that nature and reads it, `:read(
+% CommandW,Data)`, so its buffer IS the superior's (HELD-SOURCE; before, the
+% read waited on a buffer nothing was put in)
+buffer_shared(W) :- owner_of_buffer(W, O), O \== W, !, W!buffer := O!buffer;
+buffer_shared(_);
 
 owner_of_buffer(W, O) :- W!input_to == superior, W!superior \== 0, !,
         owner_of_buffer(W!superior, O);

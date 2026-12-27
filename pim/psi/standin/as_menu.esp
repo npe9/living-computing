@@ -228,6 +228,8 @@ attribute menu_background := white, help_click := off;
 % it fails loud.
 % LABEL: INFERENCE (USAGE; the body OURS)
 % The MENDELS port step (2026-12-04) met it first.
+% cbcdss (2026-12-27, br_win.esp:17): in a column of a multiple-column menu
+% too.
 % cbcdss (2026-12-27): the attribute list.  INTERPOLATED (USAGE advise_t.esp
 % :40 `:change_item(Menu,ma,[item_string(St)])`, data_flow.esp:1470-1497
 % `[item_string(Str),item_type(no_select),documentation("deleted")]` and
@@ -245,7 +247,7 @@ attribute menu_background := white, help_click := off;
 :change_item(W, Id, Item) :-
         vector_element(Item, 0, _), !,
         impure_items([Item], [New]),
-        melt(W!items, Items), replaced(Items, Id, New, Is), to_slot(Is, ItemsF),
+        melt(W!items, Items), replaced_in(Items, Id, New, Is), to_slot(Is, ItemsF),
         W!items := ItemsF, :redraw(W);
 :change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
 
@@ -328,13 +330,13 @@ regrown(_);
 impure_items(Items, Copy) :- freeze(Items, F), melt(F, Copy);
 
 
-cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
 % KWIC (IFS No.47, 2026-12-12): `font(#font_13)`, the class object as the
 % font (kwic-esp inSheet1.esp:303, the keyword sheet's wildcard window),
 % is the default font, as as_graphics's font_arg/2 takes it.  An addition
 % (before, refused reading the slot id of the class).  LABEL: OURS
-cell(W, Id, Cw, Ch) :- W!font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);
-cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+cell(W, Id, Cw, Ch) :- W!window_font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
 
 % a multi-column menu's items are columns (lists); a single-column menu's
 % are items (vectors): one column

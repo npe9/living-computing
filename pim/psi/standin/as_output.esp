@@ -105,8 +105,8 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 
 local
 
-cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
-cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
 
 % a string's codes, as a list
 codes(S, Cs) :- string(S, N, _), codes(S, 0, N, Cs);
