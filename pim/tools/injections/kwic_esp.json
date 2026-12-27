@@ -308,7 +308,11 @@
    "expect": [
     "test_found",
     "test_or_string_elements",
-    "test_stop"
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
    ]
   },
   {
@@ -323,7 +327,11 @@
    "expect": [
     "test_bit_operations",
     "test_found",
-    "test_stop"
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
    ]
   },
   {
@@ -336,8 +344,12 @@
    ],
    "expect": [
     "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
     "test_saved",
-    "test_stop"
+    "test_scrolled"
    ]
   },
   {
@@ -350,8 +362,12 @@
    ],
    "expect": [
     "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
     "test_saved",
-    "test_stop"
+    "test_scrolled"
    ]
   },
   {
@@ -364,7 +380,11 @@
    ],
    "expect": [
     "test_found",
-    "test_stop"
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
    ]
   },
   {
@@ -377,7 +397,11 @@
    ],
    "expect": [
     "test_found",
-    "test_stop"
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
    ]
   },
   {
@@ -390,7 +414,11 @@
    ],
    "expect": [
     "test_found",
-    "test_stop"
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
    ]
   },
   {
@@ -403,8 +431,12 @@
    ],
    "expect": [
     "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
     "test_saved",
-    "test_stop"
+    "test_scrolled"
    ]
   },
   {
@@ -417,8 +449,12 @@
    ],
    "expect": [
     "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
     "test_saved",
-    "test_stop"
+    "test_scrolled"
    ]
   },
   {
@@ -431,8 +467,12 @@
    ],
    "expect": [
     "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
     "test_saved",
-    "test_stop"
+    "test_scrolled"
    ]
   },
   {
@@ -445,8 +485,12 @@
    ],
    "expect": [
     "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
     "test_saved",
-    "test_stop"
+    "test_scrolled"
    ]
   },
   {
@@ -456,6 +500,13 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
    ]
   },
   {
@@ -465,6 +516,12 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_window",
+    "test_scrolled"
    ]
   },
   {
@@ -474,6 +531,9 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_results_drawn"
    ]
   },
   {
@@ -483,6 +543,9 @@
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_results_drawn"
    ]
   },
   {
@@ -492,6 +555,12 @@
    "new": "sharing_form(W, W) :- W!outer \\== 0, W!input_to == superior, !;",
    "tests": [
     "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_scrolled"
    ]
   }
  ]

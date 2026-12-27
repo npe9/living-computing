@@ -474,6 +474,11 @@ font's partner, since the pmacs_window stand-in keeps the label_font
 option and passes it to its inferior form (INFERENCE; found by the full
 suite's font sweep).
 
+Fifth round, OBSERVED 2026-12-27 (the results window), 5 new, all caught:
+results_size_not_given, results_rows_other_cells, results_dots_in_cells,
+cwi_reverse_not_drawn, key_source_pmacs_only. The fourth round's search
+ones were re-run with them: each now fails the results tests too.
+
 Fourth round, OBSERVED 2026-12-27 (the search route), all 13 new ones
 caught, the failed sets in the JSON's `expect`: macro_vector_term_off,
 macro_argument_not_valued (test_macro_bank_vectors: a name a bank has not

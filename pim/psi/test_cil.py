@@ -115,6 +115,8 @@ on Trace:
                                                 test_answer, test_one_key_a_leash_point,
                                                 test_printed_trace
   nameless_class_refused                        test_answer, test_printed_trace
+And putf_window_pool_unused (pmacs_window putf/3, the same day):
+                                                test_printed_trace, test_putf_window_operators
 """
 import json
 import os

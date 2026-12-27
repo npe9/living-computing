@@ -628,6 +628,10 @@
    "tests": [
     "psi/test_cil.py::Shared",
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_printed_trace",
+    "test_putf_window_operators"
    ]
   }
  ]
