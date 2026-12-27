@@ -79,10 +79,20 @@ of 2026-11-28 (docs/ifs_apps.md 4), after ref_prio_list.py's.
              to V (HELD-SOURCE, the routine's (i)), a new input cell
      tail    input = [1 | V]: V := [2] gives O = [1, 2], closed
    ref/native's is the same code (ppss ends alike on both).
+8. A variable bound through a path with its MRB on (rodin_run on 8 PEs:
+   a false `Deadlock occurred. [unify(HOOKo,VOID)]`, 2026-12-27), on
+   pimm_pe.py: its value is marked, the OR of the two (HELD-SOURCE,
+   VPIM f_IfSuccessActUnifyWithPtrMRBX, PDSS unify.c), so what the
+   other, unmarked reference reaches is not taken for held once; an
+   unmarked path leaves the value as it is; an integer is never marked.
+   pimm.py leaves the value unmarked (bind_marks, off with the core): its
+   part checks that, so that turning it on is seen.
    Injections, OBSERVED (2026-12-27, a private copy; FAIL parts on both
    models): bind refusing as before: var, shared (4); the MRB not looked
    at: shared (2); the tail refused: tail (2); the unifier made ready,
-   not waiting: every part, one goal waiting and not two (8).
+   not waiting: every part, one goal waiting and not two (8).  bind
+   without part 8's rule: `marked path` on pimm_pe (1); marking whatever
+   the path: 13, part 5's vectors and `unmarked path` on both among them.
 
 The code, cells in the heap of a bare machine of each model:
   c(R, S) :- true | R = 1, S = 2, with clause_info before each unify:
@@ -778,11 +788,29 @@ def check_merger_hook(name, make):
     return bad
 
 
+def check_bind_marks(name, make):
+    """part 8: the value's MRB after a bind"""
+    bad = []
+    marks = name == 'pimm_pe'
+    for case, path, val, want in (('marked path', pimm.REF | 1, pimm.LIST, pimm.LIST | marks),
+                                  ('unmarked path', pimm.REF, pimm.LIST, pimm.LIST),
+                                  ('marked value', pimm.REF, pimm.LIST | 1, pimm.LIST | 1),
+                                  ('marked path, an integer', pimm.REF | 1, pimm.INT, pimm.INT)):
+        m = make()
+        v, a = m.new_var(), m.alloc(2)
+        m.mem[a], m.mem[a + 1] = I(1), pimm.NIL
+        m.unify((path, v[1]), (val, a))
+        if m.mem[v[1]] != (want, a):
+            bad.append((name, case, m.mem[v[1]], (want, a)))
+    return bad
+
+
 def main():
     bad = []
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
-            + check_sve(name, make) + check_complement(name, make) + check_merger_hook(name, make)
+            + check_sve(name, make) + check_complement(name, make) + check_merger_hook(name, make) \
+            + check_bind_marks(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -794,8 +822,8 @@ def main():
           'records installed and terminated as VPIM\'s firmware does, through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
           'firmware gives them, Old and V1 left to the handler; the guard complement inverting '
           'every bit, failing on a non-integer, waiting on a variable; a merger\'s input and a variable '
-          'goals wait on; on pimm.py and pimm_pe.py, '
-          '92 parts)')
+          'goals wait on; a value bound through a marked path marked, on pimm_pe.py; on pimm.py and pimm_pe.py, '
+          '100 parts)')
     return 0
 
 

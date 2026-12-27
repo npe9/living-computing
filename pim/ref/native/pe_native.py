@@ -522,7 +522,7 @@ def pe_put(pe, full, base_hp, data):
         nsusp=pe.nsusp, steps=pe.steps, reductions=pe.reductions, builtin_waits=pe.builtin_waits,
         goal_waits=pe.goal_waits, scsi_commands=pe.scsi_commands, scsi_deferred=pe.scsi_deferred,
         alarm_time=pe.alarm_time, alarm_var=ow(pe.alarm_var), tick_skip=pe.tick_skip,
-        heap_limit=pe.heap_limit, gc_request=pe.gc_request, gc_count=getattr(pe, 'gc_count', 0),
+        heap_limit=pe.heap_limit, heap_insurance=getattr(pe, 'heap_insurance', None), gc_request=pe.gc_request, gc_count=getattr(pe, 'gc_count', 0),
         heap_alert_var=ow(pe.heap_alert_var), heap_alert_size=pe.heap_alert_size,
         profile_record=None if getattr(pe, 'profile_record', None) is None else [list(w) for w in pe.profile_record],
         deadlocks=bool(pe.deadlocks), dl_off=list(pe.dl_off), ahead=bool(pe.ahead),

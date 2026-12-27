@@ -307,6 +307,7 @@ def id_entry(ident):
 class PE(pimm.Machine):
     """One processing element.  Made by System from a loaded machine."""
     VAR_TAGS = pimm.Machine.VAR_TAGS + (EUNDF, EHOOK)
+    bind_marks = True       # pimm.Machine.bind: a marked path marks the value
 
     def setup(self, system, pe):
         self.system = system

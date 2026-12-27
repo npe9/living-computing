@@ -238,6 +238,9 @@ fn machine_in(m: &mut Machine, pj: &J) {
     m.alarm_var = jow(pj.get("alarm_var"));
     m.tick_skip = pj.get("tick_skip").u();
     m.heap_limit = pj.get("heap_limit").u();
+    if !pj.get("heap_insurance").is_null() {
+        m.heap_insurance = pj.get("heap_insurance").u();
+    }
     m.gc_request = pj.get("gc_request").b();
     m.gc_count = pj.get("gc_count").u();
     m.heap_alert_var = jow(pj.get("heap_alert_var"));

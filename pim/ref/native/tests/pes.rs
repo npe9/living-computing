@@ -144,3 +144,25 @@ fn a_system_can_move_to_a_thread() {
     fn send<T: Send>() {}
     send::<System>();
 }
+
+/// A variable bound through a path with its MRB on (2026-12-27, rodin_run
+/// on 8 PEs): on a System the value is marked, through an unmarked path
+/// not (pimm.py bind_marks; ref/pimm/ref_ifs_stops.py part 8).  Injected,
+/// OBSERVED: the rule left out fails the first assertion, marking whatever the path
+/// the second; one machine marked too, the third
+#[test]
+fn a_marked_path_marks_the_value() {
+    let bound = |m: &mut pimnative::machine::Machine, path: u32| {
+        let v = m.alloc(1).unwrap();
+        m.put(v, w(UNDF, 0)).unwrap();
+        let a = m.alloc(2).unwrap();
+        m.put(a, w(INT, 1)).unwrap();
+        m.put(a + 1, w(ATOM, 0)).unwrap();
+        m.unify(w(path, v), w(LIST, a)).unwrap();
+        m.get(v).t
+    };
+    let mut s = system(2);
+    assert_eq!(bound(&mut s.pes[1], REF | 1), LIST | 1);
+    assert_eq!(bound(&mut s.pes[1], REF), LIST);
+    assert_eq!(bound(&mut machine(program(3)), REF | 1), LIST);
+}

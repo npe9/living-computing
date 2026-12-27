@@ -554,6 +554,19 @@ class Machine:
     def unbound(self, w):
         return w[0] & ~1 == REF               # after deref
 
+    # The MRB of a variable's new value is the OR of the value's and of the
+    # path's that reached the variable (HELD-SOURCE: VPIM functions/
+    # f_reduce_active_unify.psl.c 15-49, f_IfSuccessActUnifyWithPtrMRBX;
+    # PDSS emulator/unify.c, `Mrbof(reg)|Mrbof(list)` at every bind): the
+    # variable's other references may be unmarked.  Without it a structure
+    # two paths reach is read as held once: an update in place that the
+    # other path sees, or a deadlock that is none (rodin_run on 8 PEs, 4 of
+    # 4 schedules, 2026-12-27; docs/pimm_semantics.md "The MRB").  On in
+    # pimm_pe.PE and in ref/native's Systems.  OFF here: the Bluespec core
+    # does not do it, and the lockstep compares the two line for line; to be
+    # turned on with the core's (docs/ifs_apps.md 9)
+    bind_marks = False
+
     def bind(self, ref, w):
         """Write w over the unbound cell, then wake every goal hooked on
         it, in list order (the most recently hooked first).  A merger's
@@ -567,6 +580,8 @@ class Machine:
         if old[0] & ~1 == HOOK and w[0] & ~1 == REF and self.mem[w[1]][0] == MGHOK:
             self.merger_hook(ref, w)
             return
+        if self.bind_marks and ref[0] & 1:
+            w = marked(w)
         self.mem[ref[1]] = w
         if old[0] & ~1 == HOOK:
             alone = self.__dict__.get('_dl_alone')

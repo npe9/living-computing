@@ -11,11 +11,15 @@
         PROMPT.pkl, so a run is the model's instruction for instruction.
         DIR/NAME.json is ifs_sweep's result dict and `native` (seconds,
         collections), so ifs_sweep --report/--summary/--markdown read it
-    python3 -I ref/native/ifs_native.py --pes DIR [--n N] [--timeout S] [--heap CELLS] [NAME ...]
-        rows on N PE threads (default: each PES row on its own N below),
+        A row's `pes` (ifs_rows.py: the PEs its documentation or its query
+        asks for) is not used here
+    python3 -I ref/native/ifs_native.py --pes DIR [--n N] [--timeout S] [--heap CELLS] [--det SEED] [NAME ...]
+        rows on N PE threads (default: each row that names `pes`, on those),
         PIMOS booted on them as demo.py does (M5_CACHE names slim.pkl),
         then the row's lines; one row at a time (memory).  The result has
-        `pes` (reductions and collections a PE, the messages)
+        `pes` (reductions and collections a PE, the messages).  --det 1:
+        the deterministic round-robin on one thread; above 1, a schedule
+        randomized by that seed
     python3 -I ref/native/ifs_native.py --compare DIR [NAME ...]
         DIR's one-PE runs against the committed summary
         (docs/ifs_sweep_results.json, ref/pimm's runs): instructions,
@@ -34,18 +38,14 @@ PIMM = os.path.join(HERE, '..', 'pimm')
 for p in (os.path.join(HERE, '..', '..', 'asm'), PIMM, HERE):
     sys.path.insert(0, p)
 
-# The rows that place goals on nodes, and the PEs their documentation (or
-# their query) asks for: mgtp_n INSTALL.j's main(1,5,..) (the master on 0,
-# workers 1..5); dpool test_pool(2,..) (nodes 1 and 2); p_chal_gdcc3
-# gear(16,..); the others take what they find (current_node): 4
-PES = {'mgtp_n': 6, 'dpool': 3, 'mmi': 4, 'h907_nseq': 4, 'multialign_run': 4,
-       'p_chal_gdcc3': 16, 'rodin_run': 8}
+PES_HEAP = 24 * 2 ** 20     # a PE's collector limit, cells (m6_mgtpn's), where a row names none
 
 
 def run_one(snap, dest, name, budget):
     import fep_bridge as fb
     import ifs_sweep as sw
     import longrun_ipl as L
+    import pimm
     row = dict(sw.ROWS[name])
     if budget:
         row['budget'] = budget
@@ -58,7 +58,8 @@ def run_one(snap, dest, name, budget):
     dev.open_file, dev.list_dir = L.kernel_file, L.home_listing
     dev.script = [('getl', line) for line in typed]
     proc = subprocess.Popen([fb.BINARY, 'run', snap, '--pipe', '--budget', str(row.get('budget', 50_000_000)),
-                             '--heap-limit', str(row.get('heap_limit', sw.ROW_HEAP_LIMIT))],
+                             '--heap-limit', str(row.get('heap_limit', sw.ROW_HEAP_LIMIT)),
+                             '--heap-insurance', str(row.get('heap_insurance', pimm.HEAP_INSURANCE))],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
     done = fb.serve(proc, dev)
     proc.stdin.close()
@@ -70,17 +71,29 @@ def run_one(snap, dest, name, budget):
     save(dest, res)
 
 
-def run_pes(dest, name, n, timeout, heap):
-    os.environ['PE_NATIVE_THREADS'] = '1'
+def run_pes(dest, name, n, timeout, heap, det):
+    if det:
+        # one thread, the round-robin; its schedule randomized by the seed
+        # DET when that is above 1 (pe_native.put)
+        os.environ.pop('PE_NATIVE_THREADS', None)
+        if det > 1:
+            os.environ['PE_NATIVE_SEED'] = str(det)
+    else:
+        os.environ['PE_NATIVE_THREADS'] = '1'
     import gc
     import threading
     import demo
     import ifs_sweep as sw
     import m5_boot as m5
     import pe_native
+    import pimm
     pe_native.install()
     blob, loaded, _info = m5.slim('none')
     row = sw.ROWS[name]
+    # the collection asked for a quarter of the limit before it: a compile's
+    # goal can copy more than VPIM's 4,096 cells (rodin_run on 8 PEs, `past
+    # the heap limit` with no collection made, OBSERVED; ifs_sweep.run_row)
+    pimm.Machine.heap_insurance = row.get('heap_insurance', heap // 4)     # as heap_limit, demo.Demo
     t0 = time.time()
     d = demo.Demo(blob, loaded, n, 1000000, heap)
     # the machines are the server's now (demo.py: nothing here reads the
@@ -109,7 +122,7 @@ def run_pes(dest, name, n, timeout, heap):
             else 'RuntimeError: %s' % e
     timer.cancel()
     res = sw.row_result(row, served, typed, sum(r['d_instructions']) if r else 0, stop, d.dev, log0)
-    res['pes'] = dict(n=n, heap=heap, wall=round(time.time() - t0, 1))
+    res['pes'] = dict(n=n, heap=heap, det=det, wall=round(time.time() - t0, 1))
     if r:
         res['pes'].update(secs=r['secs'], reductions=r['d_reductions'], collections=r['d_collections'],
                           waiting=sum(r['nsusp']), waiting_boot=sum(base['nsusp']), sent=r['d_sent'],
@@ -176,7 +189,7 @@ def main(a):
         run_one(a[1], a[2], a[3], int(a[4]))
         return 0
     if a[:1] == ['--one-pes']:
-        run_pes(a[1], a[2], int(a[3]), int(a[4]), int(a[5]))
+        run_pes(a[1], a[2], int(a[3]), int(a[4]), int(a[5]), int(a[6]))
         return 0
     if a[:1] == ['--compare']:
         return compare(a[1], a[2:])
@@ -185,15 +198,15 @@ def main(a):
         return 2
     import ifs_sweep as sw
     jobs, budget = opt('--jobs', 2), opt('--budget', 0)
-    n, timeout, heap = opt('--n', 0), opt('--timeout', 1800), opt('--heap', 24 * 2 ** 20)
+    n, timeout, heap, det = opt('--n', 0), opt('--timeout', 1800), opt('--heap', 0), opt('--det', 0)
     if a[0] == '--run':
         snap, outdir, names = a[1], a[2], a[3:]
         names = names or [x for x, r in sw.ROWS.items() if 'static' not in r and r.get('needs') != 'simpos']
         cmds = [(x, ['--one', snap, os.path.join(outdir, x + '.json'), x, str(budget)]) for x in names]
     else:
-        outdir, names, jobs = a[1], a[2:] or list(PES), 1
-        cmds = [(x, ['--one-pes', os.path.join(outdir, x + '.json'), x, str(n or PES[x]), str(timeout),
-                     str(heap)]) for x in names]
+        outdir, names, jobs = a[1], a[2:] or [x for x, r in sw.ROWS.items() if 'pes' in r], 1
+        cmds = [(x, ['--one-pes', os.path.join(outdir, x + '.json'), x, str(n or sw.ROWS[x]['pes']),
+                     str(timeout), str(heap or sw.ROWS[x].get('pes_heap', PES_HEAP)), str(det)]) for x in names]
     unknown = [x for x in names if x not in sw.ROWS]
     if unknown:
         raise SystemExit('ifs_native: no such row: %s' % ', '.join(unknown))

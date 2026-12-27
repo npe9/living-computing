@@ -1,4 +1,4 @@
-//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--trace FILE] [--pipe]
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--heap-insurance N] [--trace FILE] [--pipe]
 //! pimnative serve   (N PEs: src/serve.rs, ref/native/pe_native.py)
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
@@ -48,7 +48,7 @@ fn main() {
         std::process::exit(2);
     }
     let dir = &args[2];
-    let (mut budget, mut trace, mut pipe, mut heap_limit) = (u64::MAX, None, false, None);
+    let (mut budget, mut trace, mut pipe, mut heap_limit, mut insurance) = (u64::MAX, None, false, None, None);
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
@@ -62,6 +62,10 @@ fn main() {
             }
             "--heap-limit" => {
                 heap_limit = Some(args[i + 1].parse().unwrap());
+                i += 1;
+            }
+            "--heap-insurance" => {
+                insurance = Some(args[i + 1].parse().unwrap());
                 i += 1;
             }
             "--pipe" => pipe = true,
@@ -80,6 +84,9 @@ fn main() {
     m.budget = budget;
     if let Some(h) = heap_limit {
         m.heap_limit = h;
+    }
+    if let Some(h) = insurance {
+        m.heap_insurance = h;
     }
     if let Some(f) = trace {
         m.tr = Some(Box::new(BufWriter::with_capacity(1 << 22, std::fs::File::create(f).unwrap())));
