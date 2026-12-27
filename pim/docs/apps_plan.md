@@ -287,10 +287,10 @@ per row by E5 from the source (the table's last two columns; rule:
   argus_v (5), strtgysh (2), helic2 (53, damaged).
 
 Ordered:
-1. **MENDELS** (No.61), in progress: `ifs_apps.md` §6 item 1 and
-   `psi/readme/mendels_link.md` "MENDELS". Next: manual.j §4 step [2], which needs a
-   MENDEL net the manual does not name, and espc's `equal/2` (blocks
-   `create`). Owner decision 2026-11-28, superseding "the owner drives
+1. **MENDELS** (No.61), RUNS-NO-ORACLE since 2026-12-27: manual.j §4
+   driven to its end, both halves linked (`psi/MENDELS_STATE.md`,
+   `psi/readme/mendels_drives.md` "The TSL formula, proved and run"); the
+   TSL panes match the one printed screen that shows them. Owner decision 2026-11-28, superseding "the owner drives
    it in the live view" of the same day: "it's fine to write quickcheck
    style drives to exercise the system and figure out what we need to
    implement. Better than playing around with a half implemented gui."
