@@ -324,6 +324,27 @@ first try had every stretch's simulator fail to start, read as "caught": a
 development `bluetcl` earlier on PATH answered '' for BLUESPECDIR to the
 simulator's wrapper; `f5_inject.py` now puts the pinned bsc first on PATH.)
 
+**F5 timing's P1 and P3 (2026-12-26, [`f5_timing.md`](f5_timing.md)
+"P1 and P3"): 94 injections, all as expected.** The whole table
+(`f5_inject.py --jobs 4`, the pinned bsc first on PATH, no stretch exiting
+126) gave 91 of 93; the two off were fixed and re-run alone with the new
+one: `pipe_eop_flag_opd_off` (its first patch did not build) caught,
+stretch 0 (instruction 3407); `pipe_endpc_unfolded` NOT caught on the 52
+and not by the timing pins either, listed UNCAUGHT (the fold is not
+observable: the offer's `cur` matters only when R04 is not a value, a chain
+sets pc itself, and an end's `endPc1` differs only where R04 is the real pc
++ 1 and the eop word wrote it, never on the boot); `pipe_endpc_r04_lost`
+caught, stretch 0 (instruction 4).
+
+| Injection | What | Observed |
+|---|---|---|
+| `pipe_eop_flag_regs_off` | P1: the field flags against S's register watch dropped (only the cell tested) | caught, stretch 0 (instruction 59) |
+| `pipe_eop_flag_opd_off` | P1: the A[op / x / y / z] destination left out of the field decode | caught, stretch 0 (instruction 3407) |
+| `pipe_endpc_wr4_lost` | P3: the eop word's R04 write flag not kept for the pc formed the cycle after | caught, stretch 0 (instruction 1914) |
+| `pipe_endpc_r04_lost` | P3: R04 as the eop word left it not kept (the end as if in sequence) | caught, stretch 0 (instruction 4) |
+| `pipe_endpc_unfolded` | P3: the pc not folded into pc at E's start | NOT caught (52 stretches; timing pins equal), UNCAUGHT: not observable |
+| `npc_end_word_off` | re-anchored on `pcB` (the end's pc) and the run rule | caught, stretch 0 (instruction 1914) |
+
 The F5 and CU tables on the pipeline (step 1's run): the 44 F5 injections and
 the CU's 9 caught as before; `fama3_row_off`, `cu_timing_only`,
 `cu_i_stale_kept`, `cu_i_stale`, `cu_stack_part_off` and the control `none`
