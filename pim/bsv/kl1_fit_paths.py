@@ -17,7 +17,7 @@ counted in two ways, both printed:
 Endpoints are grouped by (source register, destination register), the bit
 index dropped, so a 32-bit datapath is one row.  Register names are the
 bsc names (fit.m_pu_rr_4: the PU's rr[4]; m_ = mkFitMachine, m_pu_ =
-mkKl1Pu, m_ss_ / m_ds_ = the S / D stage, m_cu_ = the CU stand-in).  Only
+mkKl1Pu, m_ds_ / m_rs_ / m_ss_ = the D / R / S stage, m_cu_ = the CU stand-in).  Only
 nextpnr's figure is a time; this is a structural measure for comparing
 commits built by the same flow.
 """
@@ -50,7 +50,9 @@ STAGES = [
     (r'm_pu_out[EL]?\b', 'E:record'),
     (r'm_pu_(mf_wcs|wcs)\b', 'F'),        # the WCS (block RAM); mf_u / upc: the address of the word in E
     (r'm_pu_', 'E'),
-    (r'm_ss_', 'RS'),
+    (r'm_rs_', 'R'),                      # (a tree before the R / S split, 2026-12-27: both are m_ss_)
+    (r'm_ss_', 'S'),
+    (r'm_sp_', 'S:port'),                 # their tagged read port
     (r'm_ds_', 'D'),
     (r'm_cu_', 'CU'),
     (r'm_(bc_\d+|cyc|hangCount|hangCyc|words|ci|di|ei)\b', 'bench:count'),
@@ -87,9 +89,10 @@ WATCH = [
     ('E: the registers doChain also loads (IR, DPT, R04, MDR/MAR, COND, TDAR, flags)',
      r'fit\.m_pu_(ir|dptIr|rr_4|wrC_[4-7]|wr_[4-7]|cond|condCyc|tdar|tdarClean|flags_\d+|irC8|cycle)$'),
     ('E: the An / R / W register files', r'fit\.m_pu_(an|rr|ww)_\d+$'),
-    ('RS: the interlock flags (hz, hzI)', r'fit\.m_ss_(hz|hzI)$'),
-    ('RS: the held set-up (ld) and start', r'fit\.m_ss_(ld|start|stop)$'),
-    ('RS: state and walk', r'fit\.m_ss_(st|w1|w2|got|cellV)$'),
+    ('R / S: the interlock flags (hz, hzI)', r'fit\.m_(ss|rs)_(w_)?(hz|hzI)$'),
+    ('S: the held set-up (ld) and start', r'fit\.m_ss_(ld|start|stop)$'),
+    ('S: state and walk', r'fit\.m_ss_(st|stC|w1|w2|got|cellV|r)$'),
+    ('R: its latches', r'fit\.m_rs_(full|own|again|made|rb)$'),
     ('D: the bundle', r'fit\.m_ds_'),
     ('CU: the request queues (CU side)', r'fit\.m_cu_q[DIS]'),
     ('bench: the boundary state (pc, st, count, idx)', r'fit\.m_(pc|st|count|idx|redirected)$'),
