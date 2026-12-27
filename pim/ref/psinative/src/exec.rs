@@ -327,12 +327,7 @@ pub unsafe fn same_term(a: O, b: O) -> R<bool> {
 /// kl0 enter_pred, for a predicate of ARITY
 #[inline(always)]
 pub unsafe fn enter_pred(s: &mut State, arity: usize) {
-    enter_under(s, arity, 0)
-}
-/// ... UNDER choice points below the top the call's too
-#[inline(always)]
-pub unsafe fn enter_under(s: &mut State, arity: usize, under: usize) {
-    let n = s.ch.len() - under;
+    let n = s.ch.len();
     let d = if s.b0.is_null() { 1 } else { (*s.b0).depth + 1 };
     let l = lvl_new(n, d, s.b0); // takes b0's reference
     s.b0 = l;
@@ -1342,16 +1337,13 @@ pub unsafe fn step(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
             }
             let code = (*ic).cid as *mut CodeN;
             adopt(&mut *e, code);
-            // the reach of its cut (kl0 Machine.syn 'call'): S_MORE a primary
-            // with others behind it, S_AFTER a part METHOD_CUT names, S_SAVED
-            // run_combined's own step
-            let under = (*e).method_cut && ins.fl & S_MORE != 0;
-            let to_send = ins.fl & S_AFTER != 0 || (*e).cut_to_send && ins.fl & S_SAVED != 0;
-            if under && s.ch.is_empty() || to_send && (s.env.is_null() || (*s.env).b0.is_null()) {
+            // the cut of a part kl0.METHOD_CUT names goes back to the send
+            let to_send = ins.fl & S_TO_SEND != 0;
+            if to_send && (s.env.is_null() || (*s.env).b0.is_null()) {
                 py!(e, cp, off)
             }
             set_ret(s, cp, off + 1);
-            enter_under(s, (*ic).k, under as usize);
+            enter_pred(s, (*ic).k);
             if to_send {
                 let b = (*(*s.env).b0).b as usize;
                 let l = lvl_new(b, (*s.b0).depth, lvl_inc((*s.b0).up));

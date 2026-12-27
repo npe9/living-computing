@@ -142,10 +142,8 @@ def _synop(code, off):
     if k is None or op[0] == 'new' and K.KERNEL_NEW[0]:
         return None
     if op[0] == 'call':
-        # which part of the method (kl0 run_combined), for the reach of its
-        # cut: src/code.rs S_MORE, S_AFTER, S_SAVED
-        return k, op[2], (op[1], op[2]), (1 if len(op) > 4 else 0) | (
-            2 if len(op) > 3 and op[3] in K.METHOD_CUT else 0) | (4 if code.ops[0][0] == 'save' else 0)
+        # src/code.rs S_TO_SEND: the part's cut goes back to the send
+        return k, op[2], (op[1], op[2]), 1 if len(op) > 3 and op[3] in K.METHOD_CUT else 0
     if op[0] == 'new':
         return k, 0, op[1], 0
     return k, op[1] if len(op) > 1 and op[1] is not None else 0, None, 0
@@ -308,7 +306,7 @@ class ChoiceView:
     def __init__(self, s, i):
         self.s, self.i = s, i
 
-    alt = property(lambda c: c.s.choice(c.i)[0], lambda c, v: c.s.set_alt((c.i, *v)))
+    alt = property(lambda c: c.s.choice(c.i)[0], lambda c, v: c.s.set_alt(v))
     env = property(lambda c: c.s.choice(c.i)[1])
     cont = property(lambda c: c.s.choice(c.i)[2])
     b0 = property(lambda c: c.s.choice(c.i)[3])
@@ -441,9 +439,6 @@ def new(cls, *_a, **_k):
     return m
 
 
-COMMIT = [False]        # kl0.COMMIT_PRIMARIES as the methods cached were combined
-
-
 def _hooks(m):
     """what a program has put in place of kl0's own: Machine.fail on this
     machine, Machine.dispatch on the class, new_instance in the module"""
@@ -453,10 +448,6 @@ def _hooks(m):
     # a session that lists the objects a program makes wraps
     # kl0.new_instance (psi/simpos_shell.py, cil.py, knov.py, ...)
     e.new_hook = None if K.new_instance is NEW_INSTANCE else True
-    e.cut_to_send, e.method_cut = m.cut_to_send, m.method_cut
-    if K.COMMIT_PRIMARIES[0] != COMMIT[0]:
-        COMMIT[0] = K.COMMIT_PRIMARIES[0]
-        N.changed()
 
 
 def go(m):
@@ -512,12 +503,6 @@ def dispatch(self, recv, name, arity, named=None):
     self._e.dispatch(recv, name, arity)
 
 
-def enter_pred(self, p, under=0):
-    if under:
-        return ORIG['enter_pred'](self, p, under)
-    self._e.enter_pred(p.arity)
-
-
 def registers(self):
     return Registers(self._e.cur)
 
@@ -565,7 +550,7 @@ def install(k):
     M.unify = lambda m, a, b: m._e.unify(a, b)
     M.bind = lambda m, v, t: m._e.bind(v, t)
     M.cut_to = lambda m, b: m._e.cur.cut(b)
-    M.enter_pred = enter_pred
+    M.enter_pred = lambda m, p: m._e.enter_pred(p.arity)
     for n in ('hooked', 'wake'):
         ORIG.pop(n, None)
     import draw

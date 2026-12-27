@@ -75,9 +75,6 @@ pub struct Eng {
     pub dispatch_hook: O,
     /// kl0.new_instance wrapped (a session listing the objects made)
     pub new_hook: O,
-    /// kl0 Machine.cut_to_send, .method_cut (psinative.py _hooks)
-    pub cut_to_send: bool,
-    pub method_cut: bool,
     /// identifies (codes, models, lib) for the method caches
     pub fam: u64,
     /// native instructions, and those run by kl0.py's own handler, by op
@@ -562,15 +559,14 @@ unsafe extern "C" fn m_push_choice(o: O, a: O) -> O {
     }
     null_mut()
 }
-/// set_alt((i, code, offset)): choice point I's alternative
+/// set_alt(alt) of the newest choice point
 unsafe extern "C" fn m_set_alt(o: O, a: O) -> O {
-    if f::PyTuple_Check(a) != 0 && f::PyTuple_GET_SIZE(a) == 3 {
-        let i = int_of(f::PyTuple_GET_ITEM(a, 0)).unwrap_or(-1);
-        if let Ok(c) = code::code_of(f::PyTuple_GET_ITEM(a, 1)) {
-            if let Some(ch) = st(o).ch.get_mut(i as usize) {
+    if f::PyTuple_Check(a) != 0 && f::PyTuple_GET_SIZE(a) == 2 {
+        if let Ok(c) = code::code_of(f::PyTuple_GET_ITEM(a, 0)) {
+            if let Some(ch) = st(o).ch.last_mut() {
                 if !c.is_null() {
                     ch.alt = c;
-                    ch.off = int_of(f::PyTuple_GET_ITEM(a, 2)).unwrap_or(0) as i32;
+                    ch.off = int_of(f::PyTuple_GET_ITEM(a, 1)).unwrap_or(0) as i32;
                     return inc(f::Py_None());
                 }
             }
@@ -837,19 +833,6 @@ unsafe extern "C" fn es_raw(o: O, v: O, _c: *mut c_void) -> c_int {
     eng(o).raw_trace = v == f::Py_True();
     0
 }
-macro_rules! flag {
-    ($get:ident, $set:ident, $f:ident) => {
-        unsafe extern "C" fn $get(o: O, _c: *mut c_void) -> O {
-            inc(if eng(o).$f { f::Py_True() } else { f::Py_False() })
-        }
-        unsafe extern "C" fn $set(o: O, v: O, _c: *mut c_void) -> c_int {
-            eng(o).$f = f::PyObject_IsTrue(v) == 1;
-            0
-        }
-    };
-}
-flag!(eg_cts, es_cts, cut_to_send);
-flag!(eg_mc, es_mc, method_cut);
 unsafe extern "C" fn eg_decoded(o: O, _c: *mut c_void) -> O {
     mkint(eng(o).decoded as i64)
 }
@@ -1115,8 +1098,6 @@ pub unsafe fn make_types(engine_methods: Vec<f::PyMethodDef>) -> R<()> {
         gs!(c"fail_hook", Some(eg_fh), Some(es_fh)),
         gs!(c"dispatch_hook", Some(eg_dh), Some(es_dh)),
         gs!(c"new_hook", Some(eg_nh), Some(es_nh)),
-        gs!(c"cut_to_send", Some(eg_cts), Some(es_cts)),
-        gs!(c"method_cut", Some(eg_mc), Some(es_mc)),
         gs!(c"raw_trace", Some(eg_raw), Some(es_raw)),
         gs!(c"decoded", Some(eg_decoded), None),
         std::mem::zeroed(),

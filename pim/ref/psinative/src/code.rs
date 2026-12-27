@@ -19,10 +19,8 @@ pub const S_SAVE: u16 = 0x300;
 pub const S_RESTORE: u16 = 0x301;
 pub const S_CALL: u16 = 0x302;
 pub const S_TRY: u16 = 0x303;
-/// S_CALL's flags (psinative.py _synop)
-pub const S_MORE: u8 = 1;
-pub const S_AFTER: u8 = 2;
-pub const S_SAVED: u8 = 4;
+/// S_CALL's flag (psinative.py _synop): its cut goes back to the send
+pub const S_TO_SEND: u8 = 1;
 pub const S_RETRY: u16 = 0x304;
 pub const S_TRUST: u16 = 0x305;
 pub const S_JUMP: u16 = 0x306;

@@ -7,20 +7,8 @@
   {
    "name": "method_cut_not_applied",
    "file": "psi/kl0.py",
-   "old": "            self.enter_pred(c.preds[op[2]], 1 if self.method_cut and len(op) > 4 else 0)",
-   "new": "            self.enter_pred(c.preds[op[2]], 0)"
-  },
-  {
-   "name": "method_cut_when_off",
-   "file": "psi/kl0.py",
-   "old": "1 if self.method_cut and len(op) > 4 else 0",
-   "new": "1 if len(op) > 4 else 0",
-   "tests": [
-    "psi/test_helic2.py::Methods"
-   ],
-   "expect": [
-    "test_method_cut"
-   ]
+   "old": "METHOD_CUT = ('after', 'primary')",
+   "new": "METHOD_CUT = ('after',)"
   },
   {
    "name": "named_class_is_own_class",

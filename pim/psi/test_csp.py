@@ -533,7 +533,13 @@ class Census(unittest.TestCase):
         # EUODHILOS's sheet of thought (2026-12-26, test_totals' 19 rows):
         # success +13, refused +6
         # KWIC's editor (2026-12-26, test_totals' 2 rows): failure +2
-        self.assertEqual(dict(out), {'success': 4178, 'failure': 1456, 'refused': 5935, 'step limit': 30,
+        # gap G1 (2026-12-27, kl0.METHOD_CUT: a primary's cut goes back to the
+        # send; row by row): no new row, 14 changes, all through the pseudo
+        # CSP's csp_mm_reg/3, whose first clause `avoid_reg(Name), !, fail`
+        # the census's unbound Name meets: its 4 rows success -> failure, and
+        # 10 rows of pseudo_csp_pe that ask it (get_packet/4, get_goal_args/3,
+        # ..) refused (receiver a slot constant) -> failure
+        self.assertEqual(dict(out), {'success': 4174, 'failure': 1470, 'refused': 5925, 'step limit': 30,
                                      'exception': 35})
 
     def test_categories(self):
@@ -647,7 +653,8 @@ class Census(unittest.TestCase):
         # KWIC's editor (test_totals' 2 new rows): run +2
         # LIA-net (test_totals' 11 new and 2 changed rows): run +10,
         # artefact +2, standin -1
-        self.assertEqual(dict(cats), {'run': 5669, 'artefact': 5687, 'standin': 55, 'machine': 8,
+        # gap G1 (2026-12-27): test_totals' 10 refused rows, artefact -> run
+        self.assertEqual(dict(cats), {'run': 5679, 'artefact': 5677, 'standin': 55, 'machine': 8,
                                       'simpos': 61, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

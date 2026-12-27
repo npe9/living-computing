@@ -455,12 +455,9 @@ source, on stand-in classes. Ordered:
    the fuzzy clustering's tree (RECONSTRUCTED-FROM-MANUAL); since
    2026-12-26 every later phase to the objective decision tree and 終了
    (RUNS-NO-ORACLE; the lost tree messages and class ahp INTERPOLATED)),
-   GOG (No.52, `psi/readme/gog_esp.md`: a game from DEMO to [end] and
-   [yes], 6.2's undo, 4's setup sheet; 2026-12-26 FINDING: under
-   decision 8 the main process reads DISPB1's hidden board after a
-   backtrack, so 4's [start], 7's [exit] and 8's [QUIT] are not taken;
-   the OURS opt-in `_commit` routes run all of OPERATION.e to QUIT,
-   owner question 8b), ICOTEXT (No.46, to its exit since
+   GOG (No.52, `psi/readme/gog_esp.md`: the whole of OPERATION.e to
+   [QUIT], and a game against GOG, on the default route since 2026-12-27),
+   ICOTEXT (No.46, to its exit since
    2026-12-26, LAX held and SAX partly OURS), EUODHILOS
    (No.28, `psi/readme/euod.md`: a logic's syntax defined, its parser
    generated and tested; since 2026-12-26 a rule, and p107's forward

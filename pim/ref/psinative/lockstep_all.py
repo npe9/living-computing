@@ -42,7 +42,7 @@ WORK.update({
     # the cuts of a combined method, heap vectors' parts (integrate-2)
     'kappa2': ['psi/kappa2.py', 'run'],
     'test_helic2': ['psi/test_helic2.py'],
-    'gog:commit': ['psi/gog_esp.py', 'run', '--route', 'setup_commit'],
+    'gog:setup': ['psi/gog_esp.py', 'run', '--route', 'setup'],
 })
 
 

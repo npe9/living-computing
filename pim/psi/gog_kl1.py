@@ -180,9 +180,6 @@ class PsiSide:
         for t in espc.standins() + ts + self.esp:
             lib.add(t)
         m = K.Machine(lib, max_steps=max_steps)
-        # a method's cut goes back to the send (kl0.py syn 'call', PRINTED:
-        # the ESP manual); GOG's [setup] and [end] rely on it
-        m.cut_to_send = True
         FS.mount(m)
         M.install_fonts(m)
         # the two fonts not held, as gog_esp.install (OURS-SUBSTITUTE)
@@ -381,26 +378,6 @@ def live(route='game', n=4, record=None):
     return result, psi, pim
 
 
-def info_text(psi):
-    """The information window's text (its editor buffer: the moves, the
-    thinking times PIMOS reports, the judgement): the longest of the
-    process's information_disp_window instances (OURS)"""
-    import gc
-    import kl0 as K
-    import knov
-    m, texts = psi.m, ['']
-    for w in [o for o in gc.get_objects() if isinstance(o, K.Instance)
-              and o.cid == 'cgs##information_disp_window']:
-        i = K.deref(m.get_slot(w, 'interpreter'))
-        if isinstance(i, K.Instance):
-            b, v = K.deref(m.get_slot(i, 'original_buffer')), K.Var()
-            m.reset()
-            for _ in m.solve_send(b, 'contents', [v, b]):
-                texts.append(knov.jis_text(K.resolve(v).codes()))
-                break
-    return max(texts, key=len)
-
-
 def message(raw):
     """The term in a string I/O packet (commu.kl1:180-, FCOMMU.ESP: 16-bit
     words, a type then its value: 0 and 1 an integer, 2 an atom, 3 a
@@ -468,7 +445,7 @@ def main(argv):
             stop, psi, left, _t = replay(argv[1])
             print('stop: %s' % ('%s: %s' % (stop.cause, stop.detail) if stop else None))
             r = dict(where=psi.where(), left=len(left), given=psi.given, dots=psi.dots,
-                     info=info_text(psi))
+                     info=gog_esp.info_text(psi))
             print('report: ' + json.dumps(r, ensure_ascii=False))
         if '--shots' in argv:
             for i, (label, data) in enumerate(psi.shots):

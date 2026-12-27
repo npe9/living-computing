@@ -16,28 +16,20 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-NO-ORACLE from OPERATION.e's start ("CGS" in the system menu)
-through a game: DEMO, start, a black move, a white move, black's pass,
-[end] and [yes] (OPERATION.e 3, 5, 6.1, 6.3, 6.4).**
+**RUNS-NO-ORACLE: the whole of OPERATION.e, on the default route
+(2026-12-27).** From "CGS" in the system menu: DEMO, setup (4), start (5),
+moves (6.1), undo (6.2), both players passing and the judgement (6.3), [end]
+and [yes] (6.4), [exit] (7) and [QUIT] (8); and a game against GOG. The
+routes are `end`, `score`, `operation` and `setup`.
 
 - The 19x19 board, the setup and Menu windows and the two clocks are drawn.
   The clocks run on a virtual clock (owner decision 1 below).
 - Each move is placed with its last-move mark. The move list (the
   information window) reads "1st move black", "2nd move white", "3rd move
   black pass", "4th move white".
-- [end] shows "Really?". [yes] clears the board, and a new game starts
-  ("1st move black").
-  - The game starts again because of the held code under TM-388 p.43:
-    select(start)'s `fail` (MAIN_O_P.ESP:45-47, meant to go back to its
-    `repeat`) backtracks into the second primary of demo_taikyoku's
-    get_items_list/3. A combined method ORs its primaries, `(p1;p2;..;
-    fail)`, and a cut in one primary is local to it. DISPBIG's primary
-    answered first; DISPTAI's is tried now, and execute/1 runs on with it.
-  - INFERENCE: the PSI did the same, since it is the printed combination
-    applied to held code.
-  - The route **STOPS** there, waiting for a click (every process waits),
-    because OPERATION.e 7's [exit] is in the setup menu, which this replay
-    does not show.
+- [end] shows "Really?". [yes] clears the board and brings back the setup
+  Menu (start, restart, setup, exit). Until 2026-12-27 a new game started
+  instead; see "The cut of a primary".
 - `--route score` (OPERATION.e 6.3, both players pass) gets through
   GOG's life-and-death sort: `Ste>=Ste0` on two `ten` objects
   (SHIKATSU.ESP:1004-1008, sort_fcd2/5's tie break) compares them by
@@ -71,43 +63,89 @@ through a game: DEMO, start, a black move, a white move, black's pass,
   waits for a click on the board (RUNS-NO-ORACLE: OPERATION.e says the
   game is over). Screen `gog_esp_10_score_pass2.png`.
 
-### OPERATION.e 4, 6.2, 7 and 8 (2026-12-26)
+### OPERATION.e 4, 6.2, 7 and 8
 
-- **`--route operation`** (RUNS-NO-ORACLE): after the black and white
-  moves, 6.2's [etc] opens the menu (analyze, analyze2, undo, small),
-  [undo] takes back white's stone ("2nd move white" again) and white
-  plays the same point again; then pass, [end], [yes] (the game starts
-  again, decision 8). A second [end] and [yes] bring back the setup
-  Menu (start, restart, setup, exit). **FINDING:** 7's [exit] then does
-  nothing. The main process waits in `cgs##display_board1 @30c`, from
-  `demo_taikyoku:select_input/2 @8`: select_input's *second* primary
-  (DISPB1.ESP:114-120), entered on backtracking under TM-388 p.43's OR.
-  It reads DISPB1's standard board, which demo creates hidden beside
-  DISPBIG's big one (two go_disp_window and two menu_disp_window
-  instances), so the visible menu's click goes to a stream no one reads.
-  DISPBIG's primary has its own cut (`Obj!big_d_flag=yes,!`,
-  DISPBIG.ESP:144), local to it under TM-388. 8's [QUIT] is behind 7.
-- **`--route setup`**: OPERATION.e 4's [setup] opens the setup sheet
-  (black / white man GOG IGO3 LIA, handicap, boardsize, sound, status,
-  remote node, do_it / abort); white: GOG, then [do_it]. set_up/2's
-  `repeat` (INITIATE_P.ESP:29-36) runs the items (System Setup shows
-  "white: GOG") and kills the sheet. **FINDING:** the process then waits in
-  `cgs##initiate_play @2a` again, and 5's [start] is not taken; the same
-  backtracking reaches a second set_up read.
-- **`--route operation_commit` / `setup_commit`** (OURS, opt-in, for the
-  owner question below): `kl0.COMMIT_PRIMARIES` makes a combined method
-  commit to the first primary that answers. This is decision 8's
-  rejected alternative, and it stays off everywhere else. Two session-only
-  models are added on these routes: DISPB1 close_board's unguarded
-  `:resign(Buf)` (DISPB1.ESP:72) succeeds on a buffer the process does
-  not hold (the as_resource stand-in fails there; psi/cil.py's model,
-  INFERENCE from OPERATION.e 7 closing the board), and the class's
-  `kill/2` by name (:74, not in the stand-in) succeeds, leaving the
-  buffer in the pool (OURS). With them, **the whole of OPERATION.e runs in
-  order**: [yes] brings back the setup Menu at once, [exit] closes the
-  board back to the GOG menu, [QUIT] ends the program (empty desk); and
-  setup (white: GOG), do_it and [start] begin a game in which GOG
-  computes white's move and black's click on the centre is taken.
+- **`--route operation`**: after the black and white moves, 6.2's [etc]
+  opens the menu (analyze, analyze2, undo, small), [undo] takes back white's
+  stone ("2nd move white" again) and white plays the same point again; then
+  pass, [end], [yes]; 7's [exit] closes the board back to the GOG menu; 8's
+  [QUIT] ends the program (empty desk).
+- **`--route setup`**: 4's [setup] opens the setup sheet (black / white man
+  GOG IGO3 LIA, handicap, boardsize, sound, status, remote node, do_it /
+  abort); white: GOG, then [do_it] (System Setup shows "white: GOG");
+  [start] begins a game in which GOG computes white's move, and black's
+  click on the centre is taken.
+
+## The cut of a primary (gap G1, 2026-12-27)
+
+**The symptom.** On the default route [exit], [QUIT] and [start] after setup
+were never taken: the main process waited in select_input/2's *second*
+primary (DISPB1.ESP:114-120), which reads DISPB1's standard board, hidden
+behind the big one. An opt-in, `kl0.COMMIT_PRIMARIES` (OURS), hid this.
+
+**The cause.** kl0 kept a cut in a primary local to that primary (decision
+8's reading of TM-388 p.43). DISPBIG's clause is `:select_input(..) :-
+Obj!big_d_flag=yes,!,...` (DISPBIG.ESP:144); its cut is there to drop
+DISPB1's. A later failure (set_up/2's and select(start)'s `repeat` loops,
+which fail on purpose) then went back into the second primary. The order of
+the primaries, the hidden board's stream and the stand-ins were not at fault.
+
+**The evidence that the cut goes back to the send:**
+
+- HELD, MEASURED (`psi/method_cuts.py`, the eleven packages): the ESP
+  compiler has two sets of cuts. All 8,005 in primaries are `dc` / `dd` /
+  `de`, to the barrier the predicate was given in register A_arity. All
+  28,413 in demons, locals and `$or$`s are `d0`-`d6`, to their own. A primary whose cut were its own would need no second set.
+- HELD, run on the PSI-III's own microcode (`ref/psi3/README.md` "The cut of
+  a primary on the held words"): d3 can cut only to the predicate's own
+  frame, dc / dd / de cut to what the send left. With the cut going back to
+  the send the recreated SIMPOS runs 72,424 instructions beside the held
+  words with no difference.
+- PRINTED: ESPtex program-e.tex 6186-6227, a class inheriting a method of
+  the same name has the "Same meaning" as one class with both clauses.
+- PRINTED, by way of `docs/simpos/layers/ESP.md` "Cut" (the page image was
+  not re-read here): the thesis p.244 compiles a method as
+  `load_choice_point(C), p(C)` and its cut as `method_cut(C)`.
+- TM-388 p.43 (page image read again) prints `(p1;p2;p3;fail)` and says
+  nothing about a cut in p1. So it does not contradict this.
+- HELD, a clause that is nothing without it (`test_kl0.py`
+  test_held_avoid_reg): the pseudo CSP's csp_mm_reg/3
+  (pseudo_csp_csbreak_address_table @55) begins `avoid_reg(Name), !, fail`.
+  avoid_reg/1 has one fact, `float_mask`, which is not in this class's own
+  table but is in the table of the inherited csp_system_address_table. The
+  clause can only be there to stop the inherited primary from answering.
+- HELD usage of the same kind: the CSP's `write/2` begins
+  `write_flag == off, !` (csp_write_messages @28-2d), a clause that does
+  nothing but stop the later primaries from printing.
+
+**The counter-example of 2026-12-26 was a fault of ours.** The wide cut
+"lost" the held CSP's `start(0)` console line. Traced: write({start,0}) was
+handled by csp_write_messages_before (`dd`, the lamp run/2, `de`) and
+succeeded; system_start/1 is a loop over the PEs ending in `fail`
+(pseudo_csp_pes_control @c2), which went back into the cut method's fifth
+primary, the default writer. The raw term `start(0)` was that.
+
+**Other faults with the same cause:** the held librarian's save/2 saving
+classes again and again (`simpos_tools.md`), HELIC-II's tree drawn once per
+class (`helic2.md`), the parallel GOG's second setup window (`gog_kl1.md`),
+and here the standard board's window showing behind the big one:
+activate_board/1 activates it only when `:get_big_d_flag(Obj,no)`
+(DISPB1.ESP:60-61), and DISPBIG.ESP:34 answers yes with a cut.
+
+**The change** (INFERENCE from the above): `kl0.METHOD_CUT = ('after',
+'primary')`, for every program. The three switches that worked round it,
+`COMMIT_PRIMARIES`, `cut_to_send` and `method_cut`, are removed. So are this
+program's two session-only models of `resign/1` and `kill/2`: the
+editor_text_buffer stand-in has both since the parallel GOG. A cut in a
+before-demon stays its own (HELD, as above).
+
+**What else moved** (every `psi/test_*.py` run, each change traced): the
+CSP's `start(0)` lines gone; CAL's reloaded tree has the 11 drawings it was
+saved with, not 12; paragraph's scroll_bottom_icon has one code, its own;
+17 census rows, 15 through csp_mm_reg/3 and 2 through the pimfep file and
+directory devices' initiate/1. For those two a failed open still reports
+`error`, since the held goal/1 of as_pimos_device puts it when initiate/1
+fails; before, it was put twice.
 
 ## What runs
 
@@ -284,8 +322,8 @@ through a game: DEMO, start, a black move, a white move, black's pass,
    window (INFERENCE). Done, see above.
 
 8. [yes] starts the game again (TM-388 p.43's OR combination on held
-   code): keep (owner, 2026-12-10, the recommended option; recorded by
-   the PAPYRUS milestone).
+   code): keep (owner, 2026-12-10). **Superseded in this tree 2026-12-27**
+   by "The cut of a primary"; put to the owner again as 8b below.
 10. First-argument indexing in espc is its own later milestone (owner,
     2026-12-10, the recommended option; recorded by the PAPYRUS
     milestone).
@@ -307,22 +345,19 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
 
 ## Open decisions (recommendation first)
 
-8. (Taken 2026-12-10: keep, see above.) **[yes] starts the game again** (TM-388 p.43's OR combination on held
-   code, see the verdict). Recommend keeping it, since it is the printed
-   semantics. Reaching OPERATION.e 7's [exit] would then mean playing on
-   through the replay. The alternative is to treat a cut in a primary as
-   cutting the later primaries, which TM-388 p.43 does not say.
-8b. (2026-12-26, OPEN) **Decision 8 blocks OPERATION.e 4, 7 and 8.**
-   Under the printed OR, backtracking enters select_input's DISPB1
-   primary, which reads a hidden board, so [exit], [QUIT] and [start]
-   after setup are never taken (verdict, "OPERATION.e 4, 6.2, 7 and 8").
-   (a) Keep decision 8 and record the FINDING (the present default).
-   (b) Make the `_commit` routes the done bar: OPERATION.e (HELD)
-   documents these steps working, and with commit they all run.
-   Recommend (b) as an opt-in for GOG only, with decision 8 unchanged for
-   kl0. That GOG on the PSI behaved like (b) suggests the held binary
-   combined methods differently from TM-388 p.43's text, or the session
-   differs elsewhere. Neither is known.
+8b. (OPEN, 2026-12-27) **A cut in a primary goes back to the send, for
+   every program.** This replaces decision 8 (2026-12-10) and the "primary is
+   not in it" half of the 2026-12-26 decision on demons' cuts, whose reason
+   (the CSP's `start(0)`) was a fault of the narrow reading. Recommend
+   accepting it: the held object code shows it, OPERATION.e runs whole, and
+   three per-program switches go. To go back, take 'primary' out of
+   `kl0.METHOD_CUT` (GOG, HELIC-II and gog_kl1 then stop short).
+8c. (OPEN, 2026-12-27) **espc writes a primary's later cuts as a local's**
+   (d0-d6), where the held compiler always writes dc / dd / de. On kl0 the
+   answers are right; on the held microcode a harness rule stands in.
+   Recommend a milestone of its own: espc keeps A_arity in a Y register and
+   cuts with dd / de. It moves the exact-row pins of every compiled program
+   (up, as expected), so it is not mixed in here.
 9. Taken 2026-12-10 (option (a), above).
 10. (Taken 2026-12-10: its own milestone, see above.) **espc has no first-argument indexing** (its header: "the held code
     indexes"). So espc-compiled fact tables and the stand-ins' list
@@ -347,29 +382,38 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
 - `gog_esp_7_pass.png`: black's pass, the move list "3rd move black pass",
   "4th move white", the clocks moved.
 - `gog_esp_8_end.png`: "Really?" (yes, no).
-- `gog_esp_9_yes.png`: the board cleared, "1st move black" again.
+- `gog_esp_9_yes.png`: the board cleared, the setup Menu (start, restart,
+  setup, exit) back.
 - `gog_esp_10_score_pass2.png` (`--route score`, F6 eleventh milestone):
   after both passes, the judgement table and "white 5.5 ahead".
 - `gog_esp_11_etc.png` (`--route operation`): the etc menu (analyze,
   analyze2, undo, small).
 - `gog_esp_12_undo.png`: white's stone taken back, "2nd move white".
-- `gog_esp_13_yes2.png`: the setup Menu (start, restart, setup, exit)
-  after the second [yes].
+- `gog_esp_13_exit.png`: after [exit], the GOG menu alone.
 - `gog_esp_14_setup.png` (`--route setup`): the setup sheet.
 - `gog_esp_15_white_gog.png`: white: GOG chosen on the sheet.
-- `gog_esp_16_commit_exit.png` (`--route operation_commit`, OURS flag):
-  after [exit], the GOG menu alone.
-- `gog_esp_17_commit_quit.png`: after [QUIT], the empty desk.
-- `gog_esp_18_commit_start.png` (`--route setup_commit`): System Setup
-  "white: GOG", GOG's move and "2nd move white computing".
-- `gog_esp_19_commit_move.png`: black's stone on the centre.
+- `gog_esp_16_quit.png` (`--route operation`): after [QUIT], the empty desk.
+- `gog_esp_17_setup_start.png` (`--route setup`): System Setup "white: GOG",
+  and [start].
+- `gog_esp_18_setup_move.png`: black's stone on the centre and GOG's answer.
+
+Re-rendered 2026-12-27: the standard board's window no longer shows behind
+the big one ("The cut of a primary").
 
 ## Injections
 
-2026-12-26 (the OPERATION.e routes, `psi/test_gog_esp_ops.py`), OBSERVED on
-cf0ccf34, 3 of 3 caught as documented: undo_row_missed (both operation
-routes), commit_keeps_alternatives (test_commit_primaries and both
-commit routes), close_board_resign_held_only (operation_commit).
+Gap G1 (2026-12-27), OBSERVED, `tools/injections/gog_esp.json`: the 33 entries
+of the table below re-run, all caught; four of them now fail test_score_route
+too, which they also do on the tree before this change (the route has gone on
+past the putf since 2026-12-12), so the table was out of date. New:
+
+- undo_row_missed: test_operation_route;
+- primary_cut_its_own (METHOD_CUT without 'primary'): test_held_avoid_reg,
+  test_primary, test_route, test_score_route, test_operation_route,
+  test_setup_route;
+- only_the_first_primary (the OR lost): test_primary;
+- standard_buffer_resign_missing (editor_text_buffer's resign/1 for a
+  window's own buffer): test_operation_route.
 
 F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
 putf_tilde_not_a_modifier and putf_nmd_removed each fail test_score_route
@@ -386,9 +430,9 @@ five stages, so an injection that breaks them fails it too.
 | when_macro_plain | `psi/espc.py` | test_compile, test_route, test_score_route, test_when_macro |
 | by_macro_not_evaluated | `psi/espc.py` | test_by_macro_counter, test_route, test_score_route |
 | xor_string_elements_not_lowered | `psi/espc.py` | test_compile, test_route, test_score_route, test_xor_string_elements |
-| time_plus_minus | `psi/standin/time.esp` | test_route, test_time_plus |
+| time_plus_minus | `psi/standin/time.esp` | test_route, test_score_route, test_time_plus |
 | check_class_id_always_0 | `psi/librarian_simpos.py` | test_check_class_id |
-| get_a_code_fails | `psi/librarian_simpos.py` | test_route |
+| get_a_code_fails | `psi/librarian_simpos.py` | test_route, test_score_route |
 | expand_goals_refuses_all | `psi/librarian_simpos.py` | test_route, test_score_route |
 | add_icon_same_file_fails | `psi/standin/window_subsystem.esp` | test_route, test_score_route |
 | draw_line_5_missing | `psi/standin/as_graphics.esp` | test_route, test_score_route |
@@ -403,8 +447,8 @@ five stages, so an injection that breaks them fails it too.
 | get_inside_units_not_delegated | `psi/standin/standard_io_window.esp` | test_route, test_score_route |
 | suuji2_font_not_placed | `psi/gog_esp.py` | test_route, test_score_route |
 | clock_wait_never_yields | `psi/gog_esp.py` | test_route, test_score_route |
-| clock_tick_not_put | `psi/gog_esp.py` | test_route |
-| clock_time_not_advanced | `psi/gog_esp.py` | test_route |
+| clock_tick_not_put | `psi/gog_esp.py` | test_route, test_score_route |
+| clock_time_not_advanced | `psi/gog_esp.py` | test_route, test_score_route |
 | get_text_window_missing | `psi/standin/pmacs_window.esp` | test_route, test_score_route |
 | get_cursor_position_missing | `psi/standin/as_output.esp` | test_route, test_score_route |
 | execute_command_missing | `psi/standin/standard_editor.esp` | test_route, test_score_route (since F6-12, 2026-12-12) |

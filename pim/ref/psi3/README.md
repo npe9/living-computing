@@ -3718,6 +3718,33 @@ registers and the timing (7). Worth knowing:
   undo in the word right after a unify_write, and none of the 201 unify_write
   words goes on to one of the 3 undo words.
 
+## The cut of a primary on the held words (gap G1, 2026-12-27)
+
+`kl0.METHOD_CUT` now holds 'primary': a cut in a primary goes back to the
+send (`psi/readme/gog_esp.md` "The cut of a primary"). What the held words add:
+
+- HELD, run: d3 (0c3c-0c49) cuts to the choice point the environment saved at
+  its allocate. So with d0-d6 a predicate cuts its own alternatives only;
+  dc / dd / de cut to the barrier in A_arity, which the send wrote.
+- MEASURED (`psi/method_cuts.py`): in the
+  eleven held packages no primary has a d0-d6 at all, and dc / dd / de are in
+  primaries only (8,005).
+- FINDING, `psi/espc.py` (OURS): it writes d0-d6 after the neck in a primary
+  too (432 of d0 / d1 / d3 / d4 in the stand-ins). kl0.py gives the right answer for them; the
+  held words would cut locally. `kl0_count.given_cut` therefore runs such a
+  cell as the held compiler's (dc / dd / de, the barrier in A_arity). Without
+  it the run stops in Diff at `simpos##boot_process @86` (d3), OBSERVED.
+  espc writing dd / de itself (A_arity kept in a Y register) is open.
+- The harness's own call step gave a combined method's part the youngest
+  choice point as its barrier; it now gives the one kl0.py gives.
+- The runs: the recreated SIMPOS 72,424 instructions (71,580), 340,624 held
+  words, 993 distinct (986), quiet at 30,744 and 72,424, no Diff. The held
+  census as before but csp_mm_reg/3 (success -> failure), Diff 5, Gap 3.
+  kl0_check: 11 executed fewer, the same row.
+- FOUND ON THE WAY: `kl0_count.py --check` crashed on cloud/integrate-1,
+  since HELIC-II's `method_cut` had given enter_pred/1 a second argument the
+  harness's wrapper did not take. The argument went with the switch.
+
 ## INFERENCE list
 
 - (eighteenth) The S-stage loads of the atom cells, GVCT, UVALT, ULVALT,

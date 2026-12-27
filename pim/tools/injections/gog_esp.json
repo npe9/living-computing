@@ -57,6 +57,7 @@
    "new": "        Sum!count := Time!count - Interval!count;",
    "expect": [
     "test_route",
+    "test_score_route",
     "test_time_plus"
    ]
   },
@@ -75,7 +76,8 @@
    "old": "        return m.proceed() if found is not None and found.primaries else m.fail()",
    "new": "        return m.fail()",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -224,7 +226,8 @@
    "old": "puts = list(puts) + [(s, K.Atom(\"tick\")) for s, p in waiting\n",
    "new": "puts = list(puts) + [(s, K.Atom(\"tick\")) for s, p in waiting[:0]\n",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -233,7 +236,8 @@
    "old": "mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + TICK_MS)",
    "new": "mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + 0)",
    "expect": [
-    "test_route"
+    "test_route",
+    "test_score_route"
    ]
   },
   {
@@ -335,8 +339,9 @@
     "test_fe_code"
    ]
   },
-  {"name": "undo_row_missed", "tests": ["psi/test_gog_esp_ops.py"], "file": "psi/gog_esp.py", "old": "    'undo': (995, 724),", "new": "    'undo': (995, 740),", "expect": ["test_operation_commit_route", "test_operation_route"]},
-  {"name": "commit_keeps_alternatives", "tests": ["psi/test_gog_esp_ops.py"], "file": "psi/kl0.py", "old": "                    ch.alt = (code, op[1])", "new": "                    pass", "expect": ["test_commit_primaries", "test_operation_commit_route", "test_setup_commit_route"]},
-  {"name": "close_board_resign_held_only", "tests": ["psi/test_gog_esp_ops.py"], "file": "psi/gog_esp.py", "old": "        sess.m.models[('simpos##editor_text_buffer', 'instance', 'resign', 1)] = resign_unheld", "new": "        pass", "expect": ["test_operation_commit_route"]}
+  {"name": "undo_row_missed", "tests": ["psi/test_gog_esp_ops.py"], "file": "psi/gog_esp.py", "old": "    'undo': (995, 724),", "new": "    'undo': (995, 740),", "expect": ["test_operation_route"]},
+  {"name": "primary_cut_its_own", "tests": ["psi/test_gog_esp_ops.py", "psi/test_gog_esp.py", "psi/test_kl0.py::MethodCut"], "file": "psi/kl0.py", "old": "METHOD_CUT = ('after', 'primary')", "new": "METHOD_CUT = ('after',)", "expect": ["test_held_avoid_reg", "test_operation_route", "test_primary", "test_route", "test_score_route", "test_setup_route"]},
+  {"name": "only_the_first_primary", "tests": ["psi/test_kl0.py::MethodCut"], "file": "psi/kl0.py", "old": "        for k, (cid, p) in enumerate(primaries):\n            heads.append(len(ops))", "new": "        primaries = primaries[:1]\n        for k, (cid, p) in enumerate(primaries):\n            heads.append(len(ops))", "expect": ["test_primary"]},
+  {"name": "standard_buffer_resign_missing", "tests": ["psi/test_gog_esp_ops.py"], "file": "psi/standin/editor_text_buffer.esp", "old": ":resign(B) :- not(:assigned(B)), !;", "new": "", "expect": ["test_operation_route"]}
  ]
 }

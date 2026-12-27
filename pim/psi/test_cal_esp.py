@@ -233,14 +233,12 @@ class Contexts(unittest.TestCase):
 
     def test_tree_drawings(self):
         # all_clear leaves the root (3 drawings); load draws the saved
-        # tree again, one drawing more than before the save (12, not 11;
-        # OBSERVED 2026-12-12).  The tree read back is the tree written,
-        # term for term (the file's text and the term gett/2 gives,
-        # unparsed, compared 2026-12-12), so the extra drawing is CAL's
-        # redraw, not the reader's
+        # tree again, the 11 drawings there were before the save (12 until
+        # 2026-12-27, when a cut in a primary was its own and a second one
+        # drew once more, kl0.METHOD_CUT)
         _stop, rep = session('contexts')
         self.assertEqual([rep['texts'][k].get('tree_drawings') for k in rep['stages']],
-                         [None, 3, 3, 7, 11, 11, 11, 11, 3, 12, 12, None])
+                         [None, 3, 3, 7, 11, 11, 11, 11, 3, 11, 11, None])
 
 
 @unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')

@@ -72,7 +72,7 @@ held; none since 2026-12-27). No espc change was needed.
 | `suuji.font` would not load | this release keeps the two fonts in 32-bit words, without the f822 magic | `gog_kl1.f822` (DERIVED: byte for byte gog-esp's file) |
 | `joseki.dat` unreadable | 16-bit JIS words here, ASCII in gog-esp | `gog_kl1.joseki_text` |
 | `set_icon/2` on the GOG menu | the 1992 source sets it on a `standard_multi_column_menu` with no nature option | `with_icon` among its natures (HELD-SOURCE usage) |
-| after [do_it] a second setup window; after [yes] a second game | how far a method's cut reaches, and choice points left in the stand-ins (next section) | `kl0.py` `cut_to_send`, cuts in the stand-ins |
+| after [do_it] a second setup window; after [yes] a second game | how far a method's cut reaches, and choice points left in the stand-ins (next section) | `kl0.py` `METHOD_CUT`, cuts in the stand-ins |
 | `putf`: `\6.6.4f`, `\.10>s`, `\3.3<d` | directives not taken | `apps_simpos.py` (INFERENCE from GOG's own uses) |
 | the board stayed after [exit] | `resign/1` and `kill/2` of the window's own buffer | `editor_text_buffer.esp` (INFERENCE) |
 
@@ -104,21 +104,11 @@ drop the inherited one?
   the documented [setup] opens a second window and [end] [yes] starts a
   second game.
 
-**What is done here.** `kl0.Machine.cut_to_send`, off by default, on for
-this program. The default follows the owner's decision 8 of 2026-12-10
-(`gog_esp.md`), which read TM-388 p.43's `(p1;p2;..;fail)` as leaving the
-inherited alternative; the manual's two examples were not weighed then.
-
-**Owner question.** Make it the default for every program? Recommended.
-
-**Answered in part (owner, 2026-12-26, "do recommended"; integration
-2026-12-27).** The two halves of this question were decided on another
-branch the same day, from the same Example 4: `kl0.METHOD_CUT` makes the
-cut of an `after` part reach the whole method, for every program. The
-wider half (a child's PRIMARY cut drops the inherited clause) was tried
-there as the default and lost the held CSP's `start(0)`, so it is not the
-default: `cut_to_send` stays opt-in, on for this program. Still open: why
-GOG needs the wider reading and the held CSP the narrower one.
+**What is done.** Since 2026-12-27 (gap G1) this is the default for every
+program: `kl0.METHOD_CUT` holds 'primary' beside 'after', and the switch
+this program had (`cut_to_send`) is gone. The held CSP's `start(0)`, which
+had seemed to need the narrower reading, was a fault of that reading. The
+evidence and the owner question: `gog_esp.md` "The cut of a primary" and 8b.
 
 **The cut after `repeat`** (KNOV's open question, `knov.md` "FINDING"):
 answered. All 282 `repeat` blocks in the eleven held packages are `$or$`
@@ -165,12 +155,12 @@ PIMOS), `gog_kl1_2_setup.png`, `gog_kl1_3_m2.png` (GOG has answered twice),
 
 ## Injections
 
-@INJ@
+`cut_to_step_only` (METHOD_CUT emptied), OBSERVED 2026-12-27 (gap G1):
+test_cut_to_send, test_information, test_replay, test_score, test_screens.
+The others of the spec were not re-run then.
 
 ## Open
 
-- The cut to the send as the default: `after` parts only; the primary's
-  cut is opt-in (above).
 - **The occupied joseki point** (owner, 2026-12-26, "do recommended"):
   the held program is left as it is (a full self-played game is not in its
   documentation). Not taken: a labelled OURS adapter to nextmv.kl1, as

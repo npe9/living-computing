@@ -2083,7 +2083,9 @@ class Behaviour(unittest.TestCase):
                          "[[kb, b, 3]], [[kc]], 1, [], [[2]], [[[c,b]]], [[1, 5, [{b,kb}]]], "
                          "[[5, 5, []]], [[kb, 2]]]")
         self.assertEqual(c['scroll_bottom_icon code/4'],
-                         '[[[0, 0, scroll_bottom], [0, 0, bottom_predicate]], '
+                         # the nature's bottom_predicate is dropped by the
+                         # cut of its own clause (kl0.METHOD_CUT, 2026-12-27)
+                         '[[[0, 0, scroll_bottom]], '
                          '[[0, 0, bottom_predicate]], [[0, 0, scroll_bottom]], []]')
         for k in c:
             if k != 'paragraph_version get_version/1':
@@ -3788,7 +3790,16 @@ end.''', 'simpos')
         # 8 rows go past a class that was not there (net_spawn_user,
         # remote_stream, sline_fep, the invoker's goal/1): success +4,
         # failure +3, one still refused; none gone
-        self.assertEqual((len(rows), out), (1766, {'success': 908, 'failure': 287, 'refused': 553, 'exception': 17,
+        # gap G1 (2026-12-27, kl0.METHOD_CUT; row by row): pimos_file's and
+        # pimos_directory's initiate/1, each `:- !, ..`, fail on the census's
+        # empty object and no longer go on into as_pimos_device's: refused
+        # (a slot constant) -> failure.  A failed open still reports
+        # `error`: as_pimos_device goal/1's second clause (@50-5a, HELD)
+        # puts it when initiate/1 fails (the inherited initiate/1 @5f put
+        # one more before)
+        # and sline_fep goal/1, invoke/1, which LIA-net's classes let past a
+        # missing class: success -> failure, the same cut (integrate-2)
+        self.assertEqual((len(rows), out), (1766, {'success': 906, 'failure': 291, 'refused': 551, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         # 29 since LIA-net (2026-12-27): remote_pimfep_invoker's
@@ -3828,7 +3839,8 @@ end.''', 'simpos')
         # 268 since CIL's get1/2 (2026-12-16, pimos_window: buffer/2 to a
         # slot constant)
         # LIA-net (2026-12-27): 3 more, remote_pimfep_invoker's
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 327)   # 323 before TXTSTRCT's row (2026-12-27)
+        # 321 since gap G1: the two initiate/1 rows above
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 325)   # 323 before TXTSTRCT's row (2026-12-27)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -4048,7 +4060,9 @@ end.''', 'simpos')
         # KWIC's editor and COGITO's wkm (2026-12-26): test_fep_census's 4
         # new rows and set_socket/5's refused -> success: 1,698, 964 / 328 / 388
         # LIA-net (2026-12-27): as in test_fep_census
-        self.assertEqual((len(rows), out), (1766, {'success': 990, 'failure': 363, 'refused': 395,
+        # and sline_fep goal/1, invoke/1, which LIA-net's classes let past a
+        # missing class: success -> failure, the same cut (integrate-2)
+        self.assertEqual((len(rows), out), (1766, {'success': 988, 'failure': 365, 'refused': 395,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;

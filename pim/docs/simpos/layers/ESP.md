@@ -165,6 +165,10 @@ SIMPOS loader/librarian, not by the compiler. It must be reconstructed as part o
     cut in a `$or$`").
   - TH p.244: PSI-II/III compile a method as `m :- load_choice_point(C), p(C)`, and a cut inside a
     primary becomes `method_cut(C)`. It must prune the *other classes'* primaries too.
+    kl0 does so since 2026-12-27 (`METHOD_CUT`). MEASURED on the held packages
+    (`psi/method_cuts.py`): all 8,005 cuts in primaries are `dc` / `dd` / `de`,
+    to the barrier given in A_arity; all 28,413 in demons and locals are
+    `d0`-`d6`, to their own.
 - **Call forms.**
 
   | Form | Meaning |
@@ -417,7 +421,7 @@ Prolog) is the working assumption. Read the TM-388 pdf 154 image to settle it.
 | Slot-init predicates | MEASURED |
 | Template trailer: name, id, method vectors, slot vectors, `[self, natures]`, referenced classes, constants | MEASURED, partly |
 | Object descriptor = method-table base/mask plus slot-table base/mask. Method key `n·2^24 + a + n` (a = atom number, n = arity); slot key = slot-name atom number. Direct-chained hash tables (TH App A pp.241–242) | KNOWN; built by the **loader**, not stored in `.ptf` |
-| Method entry as `load_choice_point` + primaries, with `method_cut` (TH p.244) | KNOWN in principle; the KL0 opcodes are UNKNOWN |
+| Method entry as `load_choice_point` + primaries, with `method_cut` (TH p.244) | KNOWN in principle; the cuts are pmi `dc` / `dd` / `de` (INFERENCE, `psi/method_cuts.py`), the entry's opcode is UNKNOWN |
 | Exception handlers: a built-in error becomes `exception_handler(Pred,Type,ErrArg,ArgsVector,Addr)`; 32 system types (TH pp.246–249) | KNOWN |
 
 ## 11. TR-044 (1984) differences

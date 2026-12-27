@@ -141,9 +141,8 @@ file below, run `espc_check.py` (loading and compiling) or
 What the references had gained on `cloud/integrate-1` and in F6 eighteenth,
 in `src/` since:
 
-- the reach of a cut in a combined method: `kl0.METHOD_CUT` (a demon's, to
-  the send), `Machine.cut_to_send` (GOG), `Machine.method_cut` (HELIC-II),
-  and `kl0.COMMIT_PRIMARIES`, whose step is `kl0.py`'s;
+- the reach of a cut in a combined method: `kl0.METHOD_CUT`, a primary's and
+  a demon's go back to the send (gap G1);
 - Kappa-II's parts of a heap vector (`kl0.HeapPart`) and its strings read
   again with another element size: the arms leave these to `kl0.py`, and
   its new built-ins too;

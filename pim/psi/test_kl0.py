@@ -823,7 +823,9 @@ class Paragraph(unittest.TestCase):
         # TM-388 §3.4: the primaries are alternatives.  scroll_bottom_icon's
         # own :code(_,_,_,scroll_bottom):-! and, from its nature
         # predicate_bottom_icon, :code(Icon,X,Y,Code):- Code=bottom_predicate
-        # (p_icon2.esp).  The cut is local to the first primary.
+        # (p_icon2.esp).  The cut drops the nature's (METHOD_CUT), so the
+        # icon has one code; a code that is not its own fails in the head,
+        # before the cut, and the nature's clause answers.
         m = machine()
         m.reset()
         icon = K.new_instance(m.lib, 'paragraph##scroll_bottom_icon')
@@ -831,7 +833,7 @@ class Paragraph(unittest.TestCase):
         for code in (K.Var(), A('bottom_predicate'), A('scroll_bottom'), A('other')):
             got[repr(code) if not isinstance(code, K.Var) else '_'] = [
                 repr(s[2]) for s in send(m, icon, 'code', 0, 0, code)]
-        self.assertEqual(got, {'_': ['scroll_bottom', 'bottom_predicate'],
+        self.assertEqual(got, {'_': ['scroll_bottom'],
                                'bottom_predicate': ['bottom_predicate'],
                                'scroll_bottom': ['scroll_bottom'], 'other': []})
 
@@ -1948,7 +1950,10 @@ class Census(unittest.TestCase):
         # not_less_than row paragraph##scroll_bar_icon code/4 (f5 on an
         # integer and an unbound variable, the less) succeeds: refused 165
         # -> 164, success 332 -> 333
-        self.assertEqual(out, {'refused': 164, 'success': 333, 'failure': 14, 'step limit': 1,
+        # gap G1 (2026-12-27, METHOD_CUT; row by row): pseudo_csp_address_table
+        # csp_mm_reg/3 success -> failure (avoid_reg/1's cut and fail met by
+        # the census's unbound name, test_held_avoid_reg)
+        self.assertEqual(out, {'refused': 164, 'success': 332, 'failure': 15, 'step limit': 1,
                                'exception': 18})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
@@ -2559,8 +2564,8 @@ class F6EleventhMilestone(unittest.TestCase):
 
 
 class MethodCut(unittest.TestCase):
-    """The cut in a part of a combined method (kl0 METHOD_CUT, owner
-    decision 2026-12-26)."""
+    """The cut in a part of a combined method (kl0 METHOD_CUT: after, owner
+    decision 2026-12-26; primary, gap G1, 2026-12-27)."""
     SRC = """class ex3 has
 :q(_,1);
 :q(_,2);
@@ -2574,6 +2579,29 @@ class ex5 has
 nature ex3;
 :q(_,0) :- !;
 end.
+class ex6 has
+nature ex3;
+:q(_,0);
+end.
+class ex7 has
+nature ex3;
+:q(_,0) :- one(_), !;
+:q(_,9);
+local
+one(1);
+one(2);
+end.
+class ex8 has
+nature ex3;
+:q(_,X) :- own(X);
+local
+own(0) :- !;
+own(9);
+end.
+class ex9 has
+nature ex3;
+:q(_,_) :- !, fail;
+end.
 """
 
     def solutions(self, cls):
@@ -2583,8 +2611,7 @@ end.
         self.assertEqual(failed, {})
         for t in ts:
             m.lib.add(t)
-        x = K.Var()
-        return [K.deref(x) for _ in K.call_class_method(m, 'user##' + cls, 'q', [x])]
+        return [r[0] for r in K.call_class_method(m, 'user##' + cls, 'q', [K.Var()])]
 
     def test_after_demon(self):
         # ESPtex program-e.tex:6324-6339, Example 4 (PRINTED): ex3 leaves
@@ -2593,9 +2620,42 @@ end.
         self.assertEqual(len(self.solutions('ex4')), 1)
 
     def test_primary(self):
-        # a primary's cut is its own: the inherited one is still an
-        # alternative, TM-388 p.43 (p1;p2;p3;fail)
-        self.assertEqual(len(self.solutions('ex5')), 4)
+        # TM-388 p.43 (p1;p2;p3;fail): with no cut the inherited one is an
+        # alternative
+        self.assertEqual(self.solutions('ex6'), [0, 1, 2, 3])
+        # a primary's cut drops it: ESPtex program-e.tex 6186-6227, "Same
+        # meaning" as one class with both clauses (dc, the neck; dd / de
+        # after a call), whether the clause then succeeds or fails
+        self.assertEqual(self.solutions('ex5'), [0])
+        self.assertEqual(self.solutions('ex7'), [0])
+        self.assertEqual(self.solutions('ex9'), [])
+        # a local's cut is its own
+        self.assertEqual(self.solutions('ex8'), [0, 1, 2, 3])
+
+    def test_held_avoid_reg(self):
+        # HELD, pseudo_csp_csbreak_address_table (pimmcsp) csp_mm_reg/3 @55:
+        # `avoid_reg(Name), !, fail` before its own table, and avoid_reg/1
+        # @1ae has one fact, float_mask, which its own table (mreg/2 @68)
+        # does not hold and the inherited csp_system_address_table does.  So
+        # the clause does something only if its cut drops the inherited
+        # primary
+        m = machine()
+
+        def reg(cls, name):
+            m.reset()
+            o = K.new_instance(m.lib, 'pimmcsp##' + cls)
+            return len(send(m, o, 'csp_mm_reg', A(name), K.Var()))
+        self.assertEqual([reg('pseudo_csp_address_table', n) for n in ('float_mask', 'wr0b')], [0, 1])
+        self.assertEqual(reg('csp_system_address_table', 'float_mask'), 1)
+
+    def test_held_cuts(self):
+        # MEASURED over the eleven held packages (psi/method_cuts.py): the
+        # compiler gives a primary only the cuts to the barrier it was
+        # passed in A_arity, a demon or a local only those to its own
+        import method_cuts
+        got = {k: sum(v.values()) for k, v in method_cuts.counts()[0].items()}
+        self.assertEqual(got, {('primary', 'given'): 8005, ('local', 'own'): 21323, ('or', 'own'): 7034,
+                               ('before', 'own'): 20, ('after', 'own'): 36})
 
 
 if __name__ == '__main__':
