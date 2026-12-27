@@ -72,6 +72,14 @@
 
 class standard_choice_window has
 
+% seqanal (IFS No.68, 2026-12-27), OURS scope switch: `on` when a choice
+% window made with the option superior(S) stands inside S (its inferior
+% form, inferior_choice_form.esp, to which it hands what it is sent).
+% `off`, the default, keeps it a sheet of its own on the screen, as the
+% applications whose screens were read that way have it.  The runner sets it
+% (psi/seqanal.py install).
+attribute inferior_forms := off;
+
 % :create(#standard_choice_window, Options, W) -- INTERPOLATED (body OURS):
 % the choice_list's items kept, each keyed field's Default its value.
 :create(Class, Options, W) :- :create(Class, Options, 0, W);
@@ -87,12 +95,15 @@ class standard_choice_window has
         :create(#stream, S),
         W!answers := S,
         W!owner := Owner,
+        form_made(Class, Options, Items, W),
         rows(Items, 0, R), value(R + 1, Rows), W!rows := Rows,
         widest(Items, 14, C), value(C + 1, Cols), W!cols := Cols,
         font_option(Options, W);
 
 instance
 
+% seqanal (OURS): the inferior form (0: none)
+attribute inner := 0;
 % OURS representation (see above): the items, the keyed fields' current
 % values ([[Key, Value], ...], a list: kl0 keeps a list's values in a
 % slot), the answer stream, the owner (0: read/2), the size in cells, the
@@ -129,6 +140,7 @@ attribute execute := yes;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): set_item_value.
+:set_item_value(W, Key, V) :- inner(W, I), !, :set_item_value(I, Key, V);
 :set_item_value(W, Key, V) :- melt(W!values, Values), keyed(Values, Key), !,
         melt(W!values, Values1), replaced(Values1, Key, V, Vs),
         to_slot(Vs, ValuesF), W!values := ValuesF,
@@ -137,14 +149,17 @@ attribute execute := yes;
 
 % INTERPOLATED (selector: the superviser's send, cited above; body OURS):
 % get_size, the outer size in dots (window_pane.esp's layout).
+:get_size(W, Wd, Ht) :- inner(W, I), !, :get_size(I, Wd, Ht);
 :get_size(W, Wd, Ht) :- :outer_size(#window_pane, W!cols, W!rows, W!font, Wd, Ht);
 
 % INTERPOLATED (selector: the superviser's send, cited above; body OURS):
 % set_position, the outer top-left; a shown window moves there.
+:set_position(W, X, Y) :- inner(W, I), !, :set_position(I, X, Y);
 :set_position(W, X, Y) :- freeze([X, Y], AtF), W!at := AtF, moved_to(W, X, Y);
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): activate, the window drawn and registered.
+:activate(W) :- inner(W, I), !, :activate(I);
 :activate(W) :- W!pane \== 0, !;
 :activate(W) :-
         melt(W!at, At), place(At, X, Y),
@@ -158,11 +173,13 @@ attribute execute := yes;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): read, the ending clicked (see the head).
+:read(W, R) :- inner(W, I), !, :read(I, R);
 :read(W, R) :- :get(W!answers, A), result(W, A, R), popped_down(W);
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): deactivate, the window off the screen (what was under
 % it drawn back) and the selected window's cursor on again.
+:deactivate(W) :- inner(W, I), !, :deactivate(I);
 :deactivate(W) :- W!pane == 0, !;
 % KNOV (2026-12-09, OURS): the sheet is taken off before the window
 % selected before it is selected again, so that window is not lifted over
@@ -180,7 +197,18 @@ attribute execute := yes;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): kill.
+:kill(W) :- inner(W, I), !, :kill(I);
 :kill(W) :- :deactivate(W);
+
+% :change_item(W, Key, Item) -- seqanal (IFS No.68, 2026-12-27;
+% structure.esp:697-714 gives each field of its sheets its first form
+% again): Item takes the place of the field keyed Key, its value the
+% new default.  On the inferior form only; a sheet of its own refuses
+% loudly.  show/1 and hide/1 likewise.
+% INTERPOLATED (selectors USAGE; bodies OURS)
+% LABEL: INFERENCE (USAGE; as a menu's change_item/3)
+:change_item(W, Key, Item) :- inner(W, I), !, :change_item(I, Key, Item);
+:change_item(W, Key, _) :- :choice_refused(W, Key);
 
 % :choose(W, X, Y) -- window M9 (selector and body OURS): a left click at
 % screen (X, Y), given by the coordinator: a choose or boolean field's
@@ -230,6 +258,17 @@ attribute execute := yes;
         redrawn(W);
 
 local
+inner(W, I) :- I = W!inner, I \== 0;
+
+% (seqanal, see inferior_forms) the form for the option superior(S)
+form_made(Class, _, _, _) :- #standard_choice_window!inferior_forms \== on, !;
+form_made(_, Os, Is, W) :- superior_given(Os), !,
+        :create(#inferior_choice_form, Os, Is, I), I!outer := W, W!inner := I;
+form_made(_, _, _, _);
+superior_given(Os) :- unbound(Os), !, fail;
+superior_given([{superior, S} | _]) :- S \== 0, !;
+superior_given([_ | Os]) :- superior_given(Os);
+
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.

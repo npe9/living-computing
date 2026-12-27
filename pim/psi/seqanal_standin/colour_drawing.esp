@@ -1,0 +1,133 @@
+% SCAFFOLDING, OURS: a window drawn on in colour, for psi/seqanal.py only.
+% seqanal (IFS No.68) runs on "Multi-PSI with PSI-III" and draws in the 16
+% colours of gademo.esp's color/4 list: a colour number where a monochrome
+% window takes an operation.  The canvas, its colour numbers and the PNG's
+% colours are colour_canvas.esp's (psi/pimos_esp_standin, its head; the
+% device psi/pimos_esp_simpos.py).  What differs:
+%   - it takes as_graphics' place in inferior_io_form, the inferior form of
+%     a standard_io_window, so text is drawn on the canvas too (draw_text/1),
+%     each row once, when it is written: gademo.esp writes the title's two
+%     lines and enlarges their dots with transfer/8;
+%   - `color_pairs_list(superior)` is followed up to the window that has a
+%     list (rule and parameter windows are two deep), and the pairs are read
+%     from the create options, which basic_window.esp keeps;
+%   - draw_lines/5, the forms of draw_filled_rectangle/6 and draw_string/5
+%     seqanal writes, and transfer/8.
+
+class colour_drawing has
+
+instance
+
+attribute drawings := [], painted_rows := [], background := white;
+
+% INTERPOLATED (selectors as_graphics.esp's; bodies OURS)
+% LABEL: OURS (the canvas; the colour numbers INFERENCE, colour_canvas.esp)
+:draw_string(W, X, Y, S) :- painted(W, [{draw_string, {X, Y, S, W!font, 1}}]);
+:draw_string(W, X, Y, S, F) :- painted(W, [{draw_string, {X, Y, S, F, 1}}]);
+:draw_string(W, X, Y, S, F, Op) :- painted(W, [{draw_string, {X, Y, S, F, Op}}]);
+:draw_line(W, X1, Y1, X2, Y2, Wd, Pt, Op) :-
+        painted(W, [{draw_line, {X1, Y1, X2, Y2, Wd, Pt, Op}}]);
+:draw_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :-
+        painted(W, [{draw_rectangle, {X, Y, Wd, Ht, L, Pt, Op}}]);
+:draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :-
+        painted(W, [{draw_filled_rectangle, {X, Y, Wd, Ht, 0, fix, Op}}]);
+:draw_filled_rectangle(W, X, Y, Wd, Ht, U, Pt, Op) :-
+        painted(W, [{draw_filled_rectangle, {X, Y, Wd, Ht, U, Pt, Op}}]);
+% :draw_lines(W, [{(X1,Y1),(X2,Y2)}, ...], Width, Style, Op) -- USAGE
+% draw.esp:57, :102 (the alpha carbons' chain): each pair a line
+:draw_lines(W, Ls, Wd, Pt, Op) :- lines(Ls, Wd, Pt, Op, Cs), painted(W, Cs);
+% :transfer(W, SX, SY, DX, DY, Width, Height, Op) -- USAGE gademo.esp:140-
+% 142: Op an operation, or the matrix {A, B, C, D, E, F}
+:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :-
+        painted(W, [{transfer, {SX, SY, DX, DY, Wd, Ht, Op}}]);
+:execute_graphics_command(W, L) :- painted(W, L);
+
+% INTERPOLATED (selector as_output.esp's; body OURS): the text written
+% since the last drawing goes on the canvas (written/2)
+% LABEL: OURS
+:draw_text(W) :- painted(W, []);
+
+% basic_window.esp contents/1 sends it when the window is drawn whole
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:drawings_again(W) :-
+        :get_inside_dots(W, Iw, Ih), palette(W, Ps),
+        :paint(#colour_device, W, Iw, Ih, Ps, no, [], _),
+        presented(W, 0, 0, Iw, Ih);
+
+local
+
+cell(W, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, _, Cw, Ch);
+cell(W, Cw, Ch) :- F = W!font, Cw = F!width, Ch = F!height;
+
+% the rows of text changed since the last drawing, as commands: colour 1
+% over colour 0; a window cleared (as_output.esp clear/1) has no old rows
+written(W, Cs) :-
+        old_rows(W, Old), melt(W!text_rows, New), cell(W, Cw, Ch),
+        changed(New, Old, W, Cw, Ch, Cs), freeze(New, F), W!painted_rows := F;
+old_rows(W, []) :- W!drawings == [], !;
+old_rows(W, Old) :- melt(W!painted_rows, Old);
+
+appended([], L, L) :- !;
+appended([X | R], L, [X | S]) :- appended(R, L, S);
+
+changed([], _, _, _, _, []) :- !;
+changed([[R, Cs] | Rs], Old, W, Cw, Ch, Ds) :- same(Old, R, Cs), !,
+        changed(Rs, Old, W, Cw, Ch, Ds);
+changed([[R, Cs] | Rs], Old, W, Cw, Ch, [{draw_filled_rectangle, {0, Y, Wd, Ch, 0, fix, 0}},
+                                       {draw_string, {0, Y, S, W!font, 1}} | Ds]) :-
+        Y is R * Ch, count(Cs, 0, N), Wd is N * Cw,
+        new_string(S, N, 16), filled(S, 0, Cs),
+        changed(Rs, Old, W, Cw, Ch, Ds);
+
+same([[R0, Cs0] | _], R, Cs) :- R0 == R, !, equal_codes(Cs0, Cs);
+same([_ | L], R, Cs) :- same(L, R, Cs);
+equal_codes([], []);
+equal_codes([A | L], [B | M]) :- A == B, equal_codes(L, M);
+
+count([], N, N);
+count([_ | R], N0, N) :- N1 is N0 + 1, count(R, N1, N);
+filled(_, _, []) :- !;
+filled(S, I, [C | Cs]) :- set_string_element(S, I, C), I1 is I + 1, filled(S, I1, Cs);
+
+lines([], _, _, _, []) :- !;
+lines([{(X1, Y1), (X2, Y2)} | Ls], Wd, Pt, Op,
+      [{draw_line, {X1, Y1, X2, Y2, Wd, Pt, Op}} | Cs]) :- lines(Ls, Wd, Pt, Op, Cs);
+
+palette(W, []) :- W == 0, !;
+palette(W, Ps) :- melt(W!options, Os), listed(Os, L), L \== superior, !, pairs(L, Ps);
+palette(W, Ps) :- palette(W!superior, Ps);
+
+listed(Os, _) :- unbound(Os), !, fail;
+listed([{color_pairs_list, L} | _], L) :- !;
+listed([_ | Os], L) :- listed(Os, L);
+
+pairs([], []) :- !;
+pairs([{N, P} | L], [[N, P] | Ps]) :- pairs(L, Ps);
+
+painted(W, L0) :- written(W, Ts), appended(Ts, L0, L), drawn_on(W, L);
+
+drawn_on(_, []) :- !;
+drawn_on(W, L) :-
+        :get_inside_dots(W, Iw, Ih), palette(W, Ps), anew(W, New),
+        :paint(#colour_device, W, Iw, Ih, Ps, New, L, {X0, Y0, X1, Y1}),
+        presented(W, X0, Y0, X1, Y1);
+
+anew(W, yes) :- W!drawings == [], !, freeze([canvas], F), W!drawings := F;
+anew(_, no);
+
+% the dots [X0, X1) x [Y0, Y1) of the canvas put on the screen, where the
+% window shows (basic_window.esp clip_inside/5)
+presented(_, X0, Y0, X1, Y1) :- (X1 =< X0 ; Y1 =< Y0), !;
+presented(W, X0, Y0, X1, Y1) :-
+        :on_screen(W), top(W, T), P = T!pane, P \== 0, !,
+        :clip_inside(W, AX, AY, BX, BY),
+        :uncover(#coordinator, P, Lifted),
+        :present(#colour_device, W, AX, AY, BX, BY, X0, Y0, X1, Y1),
+        :unpeel(#coordinator, Lifted);
+presented(_, _, _, _, _);
+
+top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
+top(W, W);
+
+end.

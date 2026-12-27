@@ -115,6 +115,14 @@ attribute background := white;
         kept(W, [dotted, X1, Y1, X2, Y2, Op]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
+% :draw_lines(W, Pairs, Width, Style, Op) -- seqanal (IFS No.68,
+% 2026-12-27), as standard_io_window.esp's: each pair of points a line
+% INTERPOLATED (selector and arguments USAGE seqanal draw.esp:57; body OURS)
+% LABEL: INFERENCE (USAGE; the drawing draw_line/8's)
+:draw_lines(_, [], _, _, _) :- !;
+:draw_lines(W, [{(X1, Y1), (X2, Y2)} | L], Wd, St, Op) :-
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op), :draw_lines(W, L, Wd, St, Op);
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): draw_rectangle/8 `(W, X, Y, Width, Height, Line, Style, Op)`,
 % the outline Line dots wide inward, or filled.

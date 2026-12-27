@@ -273,6 +273,33 @@ def install(models, K):
                             continue
                         c.dot(x + i, y + j, op)
             c.touch(x - r, y - r, x + r + 1, y + r + 1)
+        elif name == 'transfer':
+            # seqanal (IFS No.68, 2026-12-27): transfer(SX, SY, DX, DY, Wd,
+            # Ht, Op) in the window itself: Op copy, exclusive_or (the
+            # colour numbers xor-ed, plane by plane), or the matrix {A, B,
+            # C, D, E, F} (gademo.esp:140 {2,0,0,0,2,0}, the title's two
+            # lines enlarged): the dot (x, y) to (A x + B y + C, D x + E y +
+            # F) (INFERENCE, the form of docs/simpos/subsystems/window.md's
+            # matrix), here integer scales only
+            sx, sy, dx, dy, w, h = ints(a[:6])
+            block = [[c.dots[(sy + j) * c.w + sx + i] if 0 <= sx + i < c.w and 0 <= sy + j < c.h
+                      else 0 for i in range(w)] for j in range(h)]
+            op, kx, ky = K.deref(a[6]), 1, 1
+            if isinstance(op, K.Vec):
+                kx, b0, c0, d0, ky, f0 = ints(op.args)
+                if b0 or c0 or d0 or f0 or kx < 1 or ky < 1:
+                    refuse('transfer matrix', op)
+                op = 'copy'
+            elif getattr(op, 'name', None) in ('copy', 'exclusive_or'):
+                op = op.name
+            else:
+                refuse('transfer operation', op)
+            for j in range(h * ky):
+                for i in range(w * kx):
+                    x, y, v = dx + i, dy + j, block[j // ky][i // kx]
+                    if 0 <= x < c.w and 0 <= y < c.h:
+                        c.dots[y * c.w + x] = v ^ c.dots[y * c.w + x] if op == 'exclusive_or' else v
+            c.touch(dx, dy, dx + w * kx, dy + h * ky)
         elif name == 'copy':
             src = canvases(m).get(id(K.deref(a[0])))
             if src is None:

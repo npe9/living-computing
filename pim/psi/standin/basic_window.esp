@@ -158,6 +158,10 @@ attribute at_mouse := no;
 % PAPYRUS (2026-12-10, OURS): the window whose buffer the keys go to, 0 for
 % this one (typed/2)
 attribute key_owner := 0, key_sticky := 0;
+% seqanal (IFS No.68, 2026-12-27), OURS: on the top window, the inferior
+% choice window whose text field is typed into (inferior_choice_form.esp;
+% 0: none); a click anywhere in the window ends it
+attribute key_editor := 0;
 % GRAPE (2026-12-09): the border's width in dots, 2 by default (TM-125
 % p15, window.md §3.2 set_border_width/2)
 attribute border_width := 2;
@@ -585,6 +589,7 @@ attribute canvas := 0;
 % OURS: the keys go where a reader waits, and the keys after one so given
 % follow it until the next click, since the reader is resumed by the
 % first and waits no longer while the rest arrive).
+:typed(W, Code) :- E = W!key_editor, E \== 0, !, :edited(E, Code);
 :typed(W, Code) :- O = W!key_owner, O \== 0, O!killed == 0, keys_read(W, O), !,
         W!key_sticky := O, delivered(O, Code, Code, nil, nil);
 % PAPYRUS (2026-12-10, OURS, the same rule): with no key owner, a
@@ -967,8 +972,8 @@ under(W, _, _, W);
 
 % PAPYRUS (2026-12-10): the clicked window's buffer owner kept by its top
 % window for the keys (typed/2 above); 0 when it is the top window itself
-keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0;
-keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0;
+keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0, T!key_editor := 0;
+keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0, T!key_editor := 0;
 
 % a process waits on the window's input buffer (stream.esp get/2 hooks the
 % reader in the stream's waiting_queue)

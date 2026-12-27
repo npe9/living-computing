@@ -1,0 +1,204 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package
+% `simpos`.  It is NOT SIMPOS: the class name and the mechanism are OURS.
+% The inferior form of a choice window made with superior(S), as
+% inferior_io_form.esp is a standard_io_window's: standard_choice_window.esp
+% makes one when its class slot inferior_forms is `on` and hands it what
+% is sent to the choice window.  (seqanal, IFS No.68, 2026-12-27:
+% paraw.esp:110-154's parameter sheets and structure.esp:100-140's sheets
+% inside a superior window, mn_main.esp:330-341's display parameter menu.)
+%
+% The fields, their values and the answers are standard_choice_window.esp's
+% (its head: TM-125 p7 Fig. 4, window.md §2.10, §3.4), one row of the
+% window's font plus 2 dots each, as as_menu.esp's items.  What is new:
+%   - the input goes where the window's goes (basic_window.esp delivered/5):
+%     with the option nature([with_superior_input_buffer]) to the superior's
+%     buffer, whose read answers the choice window and the datum (TM-125 p11);
+%   - nature([with_no_execute_choice_item]): no do_it row, and each field
+%     answers {Key, Value} when it is chosen, or when its text is ended by
+%     RETURN (USAGE paraw.esp:243-267 `parameter_operation({pe, SPEs}, Obj)`,
+%     structure.esp set_attribute(Obj, angle(A))); otherwise do_it answers the
+%     list of {Key, Value}, abort `abort`;
+%   - a text field clicked is emptied and typed into (basic_window.esp
+%     key_editor); ended empty, it takes its old value again (OURS).
+% LABEL: INFERENCE (from the held callers above; the mechanism OURS)
+
+class inferior_choice_form has
+
+nature
+        labeled_sash,
+        as_input,
+        inferior_window;
+
+:create(Class, Options, Choices, W) :-
+        :create(Class, Options, W),
+        no_execute(Options, X), W!execute := X,
+        :set_choices(W, Choices);
+
+local
+no_execute(Os, yes) :- unbound(Os), !;
+no_execute([{'nature', L} | _], no) :- named(L), !;
+no_execute([_ | Os], X) :- !, no_execute(Os, X);
+no_execute(_, yes);
+named([with_no_execute_choice_item | _]) :- !;
+named([_ | L]) :- named(L);
+
+instance
+
+attribute menu := yes, choices := [], values := [], execute := yes, editing := 0, old_value := 0;
+
+% INTERPOLATED (selector and body OURS): the choice_list's items, each
+% keyed field's default its value
+:set_choices(W, Is) :-
+        freeze(Is, F), W!choices := F, defaults(Is, Vs), kept(W, Vs), :redraw(W);
+
+% INTERPOLATED (selectors standard_choice_window.esp's; bodies OURS)
+:set_item_value(W, Key, V) :- melt(W!values, Vs), replaced(Vs, Key, V, Us), kept(W, Us), :redraw(W);
+:change_item(W, Key, Item) :-
+        melt(W!choices, Is), item_replaced(Is, Key, Item, Js), freeze(Js, F), W!choices := F,
+        keyed(Item, K1, V), melt(W!values, Vs), replaced(Vs, Key, V, Us), rekeyed(Us, Key, K1, Ts),
+        kept(W, Ts), :redraw(W);
+
+:natural_size(W, Iw, Ih) :-
+        cell(W, _, Cw, Ch), melt(W!choices, Is), widest(Is, 14, C), rows(Is, 1, N),
+        Iw = (C + 1) * Cw, Ih = N * (Ch + 2);
+
+% as_menu.esp's two (basic_window.esp contents/1 and clicked/3 send them to a
+% window whose slot menu is yes)
+% INTERPOLATED (bodies OURS)
+:draw_items(W) :-
+        :inside_rectangle(W, X, Y, _, _), :clip_inside(W, _, _, R, B),
+        cell(W, Id, Cw, Ch), melt(W!choices, Is),
+        drawn(Is, W, Id, Cw, Ch, X, Y, R, B);
+
+:item_clicked(W, X, Y) :-
+        :inside_rectangle(W, IX, IY, _, _), cell(W, _, Cw, Ch),
+        R is (Y - IY) / (Ch + 2), C is (X - IX) / Cw,
+        melt(W!choices, Is), chosen(Is, R, C, W), !;
+:item_clicked(_, _, _);
+
+% :edited(W, Code) -- a key of the text field typed into (the selector
+% and body OURS, basic_window.esp typed/2)
+% INTERPOLATED (selector and body OURS)
+:edited(W, 13) :- !, K = W!editing, ended(W), value_of(W, K, V), text_ended(W, K, V);
+:edited(W, Code) :- K = W!editing, value_of(W, K, V), typed(Code, V, V1),
+        :set_item_value(W, K, V1);
+
+local
+
+kept(W, []) :- !, W!values := [];
+kept(W, Vs) :- freeze(Vs, F), W!values := F;
+
+cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+
+defaults([], []) :- !;
+defaults([I | Is], [[K, V] | Vs]) :- keyed(I, K, V), !, defaults(Is, Vs);
+defaults([_ | Is], Vs) :- defaults(Is, Vs);
+
+keyed({_, string, K, _, V, _}, K, V) :- K \== no_select, !;
+keyed({_, string, A, K, _, V, _}, K, V) :- A \== no_select, !;
+keyed({_, choose, K, _, V, _}, K, V) :- !;
+keyed({_, boolean, K, _, V, _}, K, V);
+
+options({_, choose, _, Os, _, _}, Os) :- !;
+options({_, boolean, _, _, _, _}, [{"yes", true}, {"no", false}]);
+
+fixed({_, string, no_select, _, _, T, _}, T) :- string(T, _, _);
+
+replaced([], _, _, []) :- !;
+replaced([[K, _] | L], K1, V, [[K, V] | L]) :- K == K1, !;
+replaced([X | L], K, V, [X | M]) :- replaced(L, K, V, M);
+
+rekeyed(Vs, K, K1, Vs) :- K == K1, !;
+rekeyed([[K, V] | L], K0, K1, [[K1, V] | L]) :- K == K0, !;
+rekeyed([X | L], K0, K1, [X | M]) :- rekeyed(L, K0, K1, M);
+
+item_replaced([], _, _, []) :- !;
+item_replaced([I | Is], Key, J, [J | Is]) :- keyed(I, K, _), K == Key, !;
+item_replaced([I | Is], Key, J, [I | Js]) :- item_replaced(Is, Key, J, Js);
+
+value_of(W, Key, V) :- melt(W!values, Vs), current(Vs, Key, V);
+current([[K, V] | _], Key, V) :- K == Key, !;
+current([_ | L], Key, V) :- current(L, Key, V);
+
+rows([], N, N) :- !;
+rows([_ | Is], N0, N) :- rows(Is, N0 + 1, N);
+
+widest([], C, C) :- !;
+widest([I | Is], C0, C) :- width(I, N), N > C0, !, widest(Is, N, C);
+widest([_ | Is], C0, C) :- widest(Is, C0, C);
+width(I, N) :- vector_element(I, 0, L), string(L, N0, _), options(I, Os), !, texts(Os, N0, N);
+width(I, N) :- vector_element(I, 0, L), string(L, N0, _), keyed(I, _, V), !,
+        string(V, N1, _), N = N0 + N1 + 1;
+width(I, N) :- vector_element(I, 0, L), string(L, N, _);
+texts([], N, N) :- !;
+texts([{T, _} | Os], N0, N) :- string(T, K, _), texts(Os, N0 + K + 1, N);
+
+drawn([], W, _, _, _, _, _, _, _) :- W!execute == no, !;
+drawn([], _, Id, Cw, _, X, Y, R, B) :- !, text(" do_it  abort ", Id, Cw, X, Y + 1, R, B);
+drawn([I | Is], W, Id, Cw, Ch, X, Y, R, B) :-
+        vector_element(I, 0, L), string(L, N, _),
+        text(L, Id, Cw, X, Y + 1, R, B),
+        field(I, W, Id, Cw, Ch, X + N * Cw, Y, R, B),
+        drawn(Is, W, Id, Cw, Ch, X, Y + Ch + 2, R, B);
+
+field(I, W, Id, Cw, Ch, X, Y, R, B) :- options(I, Os), !, keyed(I, K, _), value_of(W, K, V),
+        choices(Os, V, Id, Cw, Ch, X + Cw, Y, R, B);
+field(I, W, Id, Cw, _, X, Y, R, B) :- keyed(I, K, _), !, value_of(W, K, V),
+        text(V, Id, Cw, X + Cw, Y + 1, R, B);
+field(I, _, Id, Cw, _, X, Y, R, B) :- fixed(I, T), !, text(T, Id, Cw, X + Cw, Y + 1, R, B);
+field(_, _, _, _, _, _, _, _, _);
+
+choices([], _, _, _, _, _, _, _, _) :- !;
+choices([{T, V1} | Os], V, Id, Cw, Ch, X, Y, R, B) :-
+        text(T, Id, Cw, X, Y + 1, R, B), string(T, N, _),
+        marked(V1, V, X, Y, N * Cw, Ch + 2, R, B),
+        choices(Os, V, Id, Cw, Ch, X + (N + 1) * Cw, Y, R, B);
+
+marked(V, V1, X, Y, Wd, Ht, R, B) :- V == V1, X + Wd =< R, Y + Ht =< B, !,
+        :fill(#bitmap_display, X, Y, Wd, Ht, exclusive_or);
+marked(_, _, _, _, _, _, _, _);
+
+% whole cells inside (R, B) only
+text(S, Id, Cw, X, Y, R, B) :- string(S, N, _), glyphs(S, 0, N, Id, Cw, X, Y, R, B);
+glyphs(_, I, N, _, _, _, _, _, _) :- I >= N, !;
+glyphs(_, _, _, _, Cw, X, Y, R, B) :- (X + Cw > R ; Y + 16 > B), !;
+glyphs(S, I, N, Id, Cw, X, Y, R, B) :-
+        string_element(S, I, C), :glyph(#bitmap_display, Id, C, X, Y, copy),
+        glyphs(S, I + 1, N, Id, Cw, X + Cw, Y, R, B);
+
+% a click on row R, column C
+chosen([], 0, C, W) :- !, W!execute == yes, button(C, W);
+chosen([I | _], 0, C, W) :- !, on_field(I, C, W);
+chosen([_ | Is], R, C, W) :- R > 0, chosen(Is, R - 1, C, W);
+
+button(C, W) :- C < 7, !, melt(W!values, Vs), pairs(Vs, Ps), :delivered(W, Ps, 'mouse#l', nil, nil);
+button(C, W) :- C < 14, :delivered(W, abort, 'mouse#l', nil, nil);
+pairs([], []) :- !;
+pairs([[K, V] | L], [{K, V} | M]) :- pairs(L, M);
+
+on_field(I, C, W) :- options(I, Os), !, vector_element(I, 0, L), string(L, N, _), keyed(I, K, _),
+        hit(Os, C - N - 1, V), :set_item_value(W, K, V), answered(W, K, V);
+on_field(I, _, W) :- keyed(I, K, V), string(V, _, _), value_of(W, K, V0),
+        W!old_value := V0, W!editing := K, top(W, T), T!key_editor := W,
+        :set_item_value(W, K, "");
+
+hit([{T, V} | _], C, V) :- string(T, N, _), C >= 0, C < N, !;
+hit([{T, _} | Os], C, V) :- string(T, N, _), hit(Os, C - N - 1, V);
+
+answered(W, K, V) :- W!execute == no, !, :delivered(W, {K, V}, 'mouse#l', nil, nil);
+answered(_, _, _);
+
+ended(W) :- top(W, T), T!key_editor := 0, W!editing := 0;
+text_ended(W, K, V) :- string(V, 0, _), !, :set_item_value(W, K, W!old_value);
+text_ended(W, K, V) :- answered(W, K, V);
+
+typed(C, V, V) :- (C == 8 ; C == 127), string(V, 0, _), !;
+typed(C, V, V1) :- (C == 8 ; C == 127), !, string(V, N, _), substring(V, 0, N - 1, V1);
+typed(C, V, V1) :- string(V, N, _), new_string(V1, N + 1, 16),
+        copy_string_elements(V1, 0, N, V, 0), set_string_element(V1, N, C);
+
+top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
+top(W, W);
+
+end.

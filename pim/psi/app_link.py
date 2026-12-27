@@ -307,6 +307,27 @@ class App:
         each action's label (taken just before it) and `end`"""
         return None
 
+    # -- hooks (seqanal, 2026-12-27; OURS): an application's own stand-ins and
+    # device, for its runs only --
+
+    # fep_bridge.BOOT, or that with the line INSTALL types to the SIMPOS
+    # debugger added
+    boot = None
+
+    def standins(self):
+        """templates of the package simpos that take the place of the shared
+        stand-ins of the same names"""
+        return []
+
+    def models(self, K):
+        """{(class, kind, method, arity): model} besides kl0's"""
+        return {}
+
+    def png(self, m):
+        """the screen as a PNG"""
+        import windev
+        return windev.png_bytes(windev.device(m).frame)
+
     def install(self, m):
         """the application's own preparation of the PSI (default: none)"""
 
@@ -456,19 +477,22 @@ class PsiSide:
         import kl0 as K
         import mendels as M
         import simpos_fs as FS
-        ts, failed = espc.compile_text(FB.BOOT, 'simpos')
+        ts, failed = espc.compile_text(app.boot or FB.BOOT, 'simpos')
         assert not failed
         self.app = app
         self.esp, self.report = app.compile_esp()
         lib = K.load_six()
         pane, models = fast_paint()
-        for t in [t for t in espc.standins() if t.id != pane.id] + [pane] + ts + self.esp:
+        mine = [pane] + app.standins()
+        ids = {t.id for t in mine}
+        for t in [t for t in espc.standins() if t.id not in ids] + mine + ts + self.esp:
             lib.add(t)
         m = K.Machine(lib, max_steps=app.max_steps)
         m.models = dict(m.models)
         m.models.update(models)
         import linked_simpos
         m.models.update(linked_simpos.linked_models(K))
+        m.models.update(app.models(K))
         saved = FS.EMPTY_DIRS
         FS.EMPTY_DIRS = list(saved) + list(app.psi_dirs)
         try:
@@ -569,8 +593,7 @@ class PsiSide:
         return False
 
     def shot(self, label):
-        import windev
-        self.shots.append((label, windev.png_bytes(windev.device(self.m).frame)))
+        self.shots.append((label, self.app.png(self.m)))
         self.seen[label] = self.app.watch(self)
 
     def write_shots(self, prefix):

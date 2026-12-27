@@ -802,16 +802,31 @@ attribute clicks := 0;
         :draw_string_in(P, X, Y, S, Font, Op1);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): transfer.
+% seqanal (IFS No.68, 2026-12-27): with an inferior form, handed to it
+% (gademo.esp:140 on its title window, made with superior(...)); as
+% execute_graphics_command/2 and draw_lines/5 below
+:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :- inner(W, I), !, :transfer(I, SX, SY, DX, DY, Wd, Ht, Op);
 :transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :-
         pane_of(W, P), :transfer_in(P, SX, SY, DX, DY, Wd, Ht, Op);
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
 % body OURS): execute_graphics_command.
+:execute_graphics_command(W, L) :- inner(W, I), !, :execute_graphics_command(I, L);
 :execute_graphics_command(W, []) :- !;
 :execute_graphics_command(W, [{Name, Args} | Cs]) :-
         stack_vector(Args, N), !,
         command(W, Name, N, Args),
         :execute_graphics_command(W, Cs);
 :execute_graphics_command(W, _) :- :graphics_refused(W, command);
+
+% :draw_lines(W, [{(X1,Y1), (X2,Y2)}, ...], Width, Style, Op) -- seqanal
+% (IFS No.68, 2026-12-27; draw.esp:57, :102, a protein's chain of alpha
+% carbons): each pair of points a line, as draw_line/8
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE (USAGE; the drawing draw_line/8's)
+:draw_lines(W, L, Wd, St, Op) :- inner(W, I), !, :draw_lines(I, L, Wd, St, Op);
+:draw_lines(_, [], _, _, _) :- !;
+:draw_lines(W, [{(X1, Y1), (X2, Y2)} | L], Wd, St, Op) :-
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op), :draw_lines(W, L, Wd, St, Op);
 % Window M8's rest (2026-11-26), IMAGES: restore_image/6 `(W, S, X, Y,
 % Width, Height)` (USAGE paragraph p_imag.esp:22 restore/7, p_v_imag.esp
 % :19, :252) draws an image string, opaque (window_pane.esp image_in/6);
