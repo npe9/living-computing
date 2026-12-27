@@ -2810,7 +2810,8 @@ def summary(which='all'):
 # cases 6, 7, 15-29 (546 -> 1,908 instructions); the switches' line is new; the held
 # census refuses its 192 stores of an unbound argument on both sides (433 -> 522 of
 # 522 alike, 192 -> 0 stores refused); the boot 75,738 -> 76,326 (post_queue's cell
-# has a third element, one kind more)
+# has a third element, one kind more), then 76,513 on cloud/integrate-3
+# (coordinator.esp offer/1 asks for a waiting window's sweep, PAPYRUS's P_TERM)
 PINS = [
     'paragraph##predicate_bottom_icon draw_box/7: returns a list of 6; 109 instructions, 13 kinds, 195 '
     'held words, 28 distinct',
@@ -2832,7 +2833,7 @@ PINS = [
     'distinct; 0 stores refused',
     # the printer system (integrate-2, 2026-12-27): the coordinator's start wakes the
     # spooler and the net printer, whose waiting/1 and next_job/5 are models: 4 -> 6
-    "our recreated SIMPOS: 76326 instructions of 107 kinds, 361346 held words, 1109 distinct; combined steps 1280; Python models 6 (device calls 630, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32500 76326; would suspend: no process is ready: <simpos##process> is suspended",
+    "our recreated SIMPOS: 76513 instructions of 107 kinds, 363418 held words, 1109 distinct; combined steps 1280; Python models 6 (device calls 630, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32500 76513; would suspend: no process is ready: <simpos##process> is suspended",
     # (74,017 instructions, 352,335 words, 1,097 distinct before the stand-ins of
     # integrate-1 and TXTSTRCT, GRAPE and ICOTEXT beside it, integrate-2, 2026-12-27)
     # F6 sixteenth (decision F6-33): R07 against the saved R0e

@@ -3809,7 +3809,8 @@ On cloud/integrate-3 (2026-12-27, beside the eighteenth milestone, the cut of
 a primary and integrate-1's and -2's stand-ins) the same differences: the held
 census 433 -> 522 of 522 and 192 -> 0 stores (exception 102, failure 13, refused
 161, success 245; 30,889 instructions, 208,417 held words, 703 distinct); the
-boot 75,738 -> 76,326 instructions (+588, as above) and 361,346 held words; the
+boot 75,738 -> 76,326 instructions (+588, as above) and 361,346 held words
+(76,513 and 363,418 with PAPYRUS's window sweeps in the coordinator); the
 CSP census 990 rows of 11,680 (3342, 1478, 5802, 1026, 32); `kl0_check` 28,929 ->
 28,462 cells, 14,324 with a form. Three stand-ins and programs written since
 met the refusals and were changed: `list_index.esp` (melts what it froze,
