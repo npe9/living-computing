@@ -76,6 +76,10 @@
    "old": ":set_package(P, UT!package),\n        handed(",
    "new": "true,\n        handed(",
    "expect": [
+    "test_delete",
+    "test_press",
+    "test_press_and_open_a_subgoal",
+    "test_press_and_open_the_whole_proof",
     "test_save_is_what_icot_saved"
    ]
   },
