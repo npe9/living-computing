@@ -1027,7 +1027,7 @@ pub fn meth(name: &'static std::ffi::CStr, m: f::PyCFunction, flags: c_int) -> f
         ml_doc: std::ptr::null(),
     }
 }
-unsafe fn mktype(name: &'static std::ffi::CStr, size: usize, slots: Vec<(c_int, *mut c_void)>) -> R<T> {
+pub unsafe fn mktype(name: &'static std::ffi::CStr, size: usize, slots: Vec<(c_int, *mut c_void)>) -> R<T> {
     let mut v: Vec<f::PyType_Slot> = slots.into_iter().map(|(s, p)| f::PyType_Slot { slot: s, pfunc: p }).collect();
     v.push(f::PyType_Slot { slot: 0, pfunc: null_mut() });
     let v = Box::leak(v.into_boxed_slice());

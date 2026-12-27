@@ -17,6 +17,13 @@ initialisations' sub-machines included, and compares as they go:
   sender and the innermost continuations, each term written out to depth 6
   with its variables' names and its objects' creation numbers.
 
+- after every command drawn on any frame (psi/winfb.py): the command, its
+  operands, its status, and the CRC of all the frame's dots, of the area
+  drawn on or saved, and at every 200th command of the whole save memory;
+- every class loaded (psi/librarian.py add): its whole template, each cell;
+  and when the program ends every class of every library built, its order,
+  its combined methods, its slots and their hash tables.
+
 A combined method's own steps (kl0 Syn) have no cell and no hook: what
 they did is compared at the next instruction, the steps counted included.
 Prints the first difference with both sides, or IDENTICAL and the counts;
@@ -37,11 +44,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PSI = os.path.abspath(os.path.join(HERE, '..', '..', 'psi'))
 REC = struct.Struct('<IIIQIIIQI')       # machine, code crc, cell, steps, stack, trail, b0, variables, digest
 FIELDS = ('machine', 'code', 'cell', 'steps', 'choice points', 'trail', 'b0', 'variables', 'registers')
+# records of other things: the machine's number is one of these, or the frame's or library's number
+DRAWN, LOADED, BUILT, ENDED = 0xd0000000, 0xc0000000, 0xb0000000, 0xa0000000
 # faults for --inject, each a wrong value the engine run is given once
 INJECT = {
     'var': 'one variable more is made at instruction 5,000',
     'reg': 'A0 is given the integer 77 before instruction 5,000',
     'slot': 'the newest choice point is dropped at the first instruction after 5,000 that has one',
+    'dot': 'one dot of the frame is turned over after the 100th command drawn',
+    'word': 'one word of the save memory is changed after the 100th command drawn',
+    'cell': 'one cell of the 20th class loaded has its last bit turned over',
+    'method': 'one class has two primary methods of a selector in the other order',
 }
 
 
@@ -147,6 +160,7 @@ def child(argv):
             m.stack.pop()
         done[0] = True
 
+    watch(K, native, inject, lambda *r: write(pack(*r)), out.flush)
     init = K.Machine.__init__
 
     def __init__(self, *a, **k):
@@ -160,6 +174,116 @@ def child(argv):
         runpy.run_path(prog[0], run_name='__main__')
     finally:
         out.flush()
+
+
+def plain(x):
+    """X, a loaded thing, as text: its class and every attribute"""
+    if isinstance(x, dict):
+        return '{%s}' % ','.join('%s:%s' % (plain(k), plain(v)) for k, v in x.items())
+    if isinstance(x, (list, tuple)):
+        return '%s(%s)' % ('l' if isinstance(x, list) else 't', ','.join(map(plain, x)))
+    if isinstance(x, (set, frozenset)):
+        return 's(%s)' % ','.join(sorted(map(plain, x)))
+    if x is None or isinstance(x, (int, str, bytes, float)):
+        return repr(x)
+    d = getattr(x, '__dict__', None)
+    if d is None:
+        return re.sub(r' at 0x[0-9a-f]+', '', repr(x))
+    return '%s<%s>' % (type(x).__name__, ','.join('%s=%s' % (k, plain(d[k])) for k in sorted(d)))
+
+
+def crc(x):
+    return zlib.crc32(plain(x).encode('utf-8', 'surrogatepass'))
+
+
+def tables(co):
+    """a class object as built: predicates by where they are"""
+    def pred(p):
+        return p[0], p[1].name, p[1].arity, p[1].kind, p[1].offset
+    out = [co.id, co.order, co.opaque, co.complete]
+    for ms, mt, ss, st in ((co.class_methods, co.class_method_table, co.class_slots, co.class_slot_table),
+                           (co.instance_methods, co.instance_method_table, co.instance_slots,
+                            co.instance_slot_table)):
+        out.append([(k, c.selector, c.section, *([pred(p) for p in ps] for ps in (c.before, c.primaries, c.after)))
+                    for k, c in ms.items()])
+        out += [mt.bits, mt.mask, mt.index, [(k, c.selector) for k, c in mt.contents]]
+        out.append([(e.number, e.slot.name, e.slot.flag, e.owner) for e in ss])
+        out += [st.bits, st.mask, st.index, st.contents]
+    return out
+
+
+def watch(K, native, inject, put, flush):
+    """a record for each command drawn and each class loaded"""
+    import atexit
+    import winfb
+    frames, n = {}, [0]
+
+    def drawn(fr, op, a, st):
+        me = frames.setdefault(id(fr), (len(frames) + 1, fr))[0]       # kept, so that no id is used twice
+        n[0] += 1
+        if inject and native and n[0] == 100:
+            if inject == 'dot':
+                fr.set_row(500, fr.row(500) ^ 1 << 640)
+            elif inject == 'word':
+                fr.save[4321] ^= 4
+        area = None
+        if op >> 4 == winfb.SAVE and st == 0:
+            x, y, w, h, base = fr.slots[a[0] & 0xff]
+            area = base, (w + 15) // 16 * h
+        elif fr.dst is not None:
+            area = fr.dst[0], fr.dst[1] * fr.dst[3]
+        words = 0 if area is None else zlib.crc32(fr.save[area[0]:area[0] + area[1]])
+        if n[0] % 200 == 0:
+            words = zlib.crc32(fr.save, words)
+        put(DRAWN | me, op, zlib.crc32(repr([int(v) for v in (list(a) + [0] * 6)[:6]]).encode()), st, words, 0, 0, 0, zlib.crc32(fr.pbm()))
+    if native:
+        import draw
+        import psinative
+        draw.trace(psinative.N, drawn)
+    else:
+        command = winfb.Frame.command
+
+        def traced(self, op, a):
+            st = command(self, op, a)
+            drawn(self, op, a, 255 if st is None else st)
+            return st
+        winfb.Frame.command = traced
+    LB = K.LB
+    libs, loaded = {}, [0]
+    add = LB.Librarian.add
+
+    def adds(self, t):
+        me = libs.setdefault(id(self), (len(libs) + 1, self))[0]
+        loaded[0] += 1
+        if inject == 'cell' and native and loaded[0] == 20:
+            c = t.preds()[0].cells
+            c[1] = c[1][:-1] + (c[1][-1] ^ 1,)
+        got = add(self, t)
+        put(LOADED | me, zlib.crc32(t.id.encode()), len(self.atoms), loaded[0], 0, 0, 0, 0, crc(t))
+        return got
+    LB.Librarian.add = adds
+
+    def built():
+        LB.Librarian.add = add
+        tabled = 0
+        bad = inject == 'method' and native
+        for me, lib in libs.values():
+            for cid in lib.templates:
+                tabled += 1
+                try:
+                    co = lib.build(cid)
+                except LB.LoadError as e:
+                    put(BUILT | me, zlib.crc32(cid.encode()), 0, 0, 0, 0, 0, 0, zlib.crc32(str(e).encode()))
+                    continue
+                for c in co.instance_methods.values() if bad else ():
+                    if len(c.primaries) > 1:
+                        c.primaries.reverse()
+                        bad = False
+                        break
+                put(BUILT | me, zlib.crc32(cid.encode()), 0, 0, 0, 0, 0, 0, crc(tables(co)))
+        put(ENDED, n[0], loaded[0], tabled, 0, 0, 0, 0, 0)
+        flush()
+    atexit.register(built)
 
 
 def start(backend, every, limit, inject, prog, text=None):
@@ -186,10 +310,11 @@ def said(f):
 
 
 def compare(every, limit, inject, prog):
-    """-> (records equal, first difference or None, both outputs)"""
+    """-> (records equal, of them (commands drawn, classes loaded, classes
+    built), first difference or None, both outputs)"""
     a, fa, oa = start('kl0', every, limit, '', prog)
     b, fb, ob = start('native', every, limit, inject, prog)
-    n, size, diff = 0, REC.size, None
+    n, size, diff, last = 0, REC.size, None, b''
     signal.signal(signal.SIGTERM, lambda *_: (a.kill(), b.kill(), sys.exit('lockstep: stopped')))
     chunk = size * 4096
     while True:
@@ -204,12 +329,17 @@ def compare(every, limit, inject, prog):
         if not x:
             break
         n += len(x) // size
+        last = x[-size:]
+    other = (0, 0, 0)
+    if not diff and last and REC.unpack(last)[0] == ENDED:
+        other = REC.unpack(last)[1:4]
+        n -= sum(other) + 1
     if diff:
         for p in (a, b):
             p.kill()
     a.wait(), b.wait()
     fa.close(), fb.close()
-    return n, diff, (said(oa), said(ob)), (a.returncode, b.returncode)
+    return n, other, diff, (said(oa), said(ob)), (a.returncode, b.returncode)
 
 
 def main(argv):
@@ -228,14 +358,17 @@ def main(argv):
         argv = argv[2:]
     if not argv:
         sys.exit(__doc__)
-    n, diff, (ta, tb), rc = compare(every, limit, inject, argv)
+    n, other, diff, (ta, tb), rc = compare(every, limit, inject, argv)
     what = ' '.join([os.path.basename(argv[0])] + argv[1:])
     if diff:
-        print('%s: DIFFERENT at instruction %d (%d equal before it)' % (what, n + 1, n))
+        kind = {0xd: 'a command drawn (its number is the operation, cell its operands, steps its status)',
+                0xc: 'a class loaded', 0xb: 'a class built'}.get((diff[0] or diff[1])[0] >> 28)
+        print('%s: DIFFERENT at instruction %d (%d equal before it)%s' % (what, n + 1, n,
+                                                                          ': ' + kind if kind else ''))
         for name, d in zip(('kl0.py', 'native'), diff):
             print('  %-7s %s' % (name, 'ended' if d is None else ', '.join(
                 '%s %s' % (f, hex(v) if f in ('cell', 'code', 'registers') else v) for f, v in zip(FIELDS, d))))
-        if diff[0] and diff[1] and not inject:
+        if diff[0] and diff[1] and not inject and not kind:
             # both sides' registers in full at that instruction
             for b in ('kl0', 'native'):
                 p, f, o = start(b, 1, n + 1, '', argv, text=n + 1)
@@ -248,7 +381,8 @@ def main(argv):
         else:
             print('--- kl0.py printed\n%s\n--- native printed\n%s' % (ta[-1500:], tb[-1500:]))
         return 1
-    print('%s: IDENTICAL, %d instructions, the registers compared at %d' % (what, n, n // every))
+    print('%s: IDENTICAL, %d instructions, the registers compared at %d; %d commands drawn, %d classes loaded, '
+          '%d built' % (what, n, n // every, *other))
     if ta != tb or rc[0] != rc[1]:
         print('%s: but the programs PRINTED different things (exit %s, %s)' % (what, *rc))
         import difflib

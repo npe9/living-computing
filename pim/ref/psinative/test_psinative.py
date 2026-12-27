@@ -48,33 +48,73 @@ class Lockstep(unittest.TestCase):
 
 
 class Screen(unittest.TestCase):
-    """screen.py's operations against psi/winfb.py's own"""
+    """the engine's screen (src/raster.rs, src/draw.rs, draw.py) against
+    psi/winfb.py's own Frame, command by command"""
 
-    def test_same_as_winfb(self):
+    def frames(self):
+        """winfb.py twice, the second on the engine"""
         import importlib.util
-        import random
         sys.path.insert(0, HERE)
-        import screen
+        import draw
+        import psinative
         mods = []
-        for _ in range(2):
-            spec = importlib.util.spec_from_file_location('winfb_%d' % len(mods), os.path.join(PIM, 'psi', 'winfb.py'))
+        for i in range(2):
+            spec = importlib.util.spec_from_file_location('winfb_%d' % i, os.path.join(PIM, 'psi', 'winfb.py'))
             mods.append(importlib.util.module_from_spec(spec))
             spec.loader.exec_module(mods[-1])
-        ref, new = mods
-        screen.install(new)
+        draw.install(psinative.load(), mods[1])
+        return mods
+
+    def same(self, a, b, what, whole=True):
+        self.assertEqual((a.dst, a.src), (b.dst, b.src), what)
+        self.assertEqual(a.reads, b.reads, what)
+        if a.rows != list(b.rows):
+            y = next(y for y in range(1024) if a.rows[y] != b.rows[y])
+            self.fail('row %d differs after %s' % (y, what))
+        if whole:
+            self.assertEqual(a.save, b.save, what)
+            self.assertEqual(a.slots, b.slots, what)
+
+    def test_the_streams(self):
+        """every stream of the bench, and its random ones with other seeds,
+        on the model's save memory and on the board's: the dots after every
+        command, the save memory after every 25th"""
+        ref, new = self.frames()
+        n = drawn = 0
+        jobs = [(name, None) for name in ref.STREAMS]
+        jobs += [(name, s) for name in ('rand_h1_1', 'rand_r_1', 'rand_x2_1') for s in range(100, 104)]
+        for k, (name, seed) in enumerate(jobs):
+            size = (ref.SAVE_WORDS, ref.BOARD_SAVE_WORDS)[k % 2]
+            a, b = ref.Frame(ref.test_11(), size), new.Frame(new.test_11(), size)
+            for op, args in ref.parse_stream(ref.gen(name, seed)):
+                sa, sb = a.command(op, args), b.command(op, args)
+                self.assertEqual(sa, sb, (name, op, args))
+                n += 1
+                drawn += sa == 0
+                self.same(a, b, (name, seed, ref.mnemonic(op, args)), n % 25 == 0)
+            self.same(a, b, name)
+            self.assertEqual((a.status, a.dumps, a.pbm(), a.count()), (b.status, b.dumps, b.pbm(), b.count()), name)
+        self.assertGreater(drawn, 9000)
+        self.assertEqual(ref.MISSING_DRAWS, new.MISSING_DRAWS)
+        self.assertGreater(sum(ref.MISSING_DRAWS.values()), 100)
+
+    def test_the_methods(self):
+        """Frame.fill, .line, ... called by themselves, with bases past 16
+        bits, and Frame.rows read and written as the list it was"""
+        import random
+        ref, new = self.frames()
         rnd = random.Random(20261227)
-        a, b = ref.Frame(), new.Frame()
+        a, b = ref.Frame(ref.test_11()), new.Frame(new.test_11())
         done = {}
-        for i in range(6000):
+        for i in range(4000):
             if i % 3 == 0:
-                # draw on the frame or on an area of the save memory
                 pitch = rnd.randrange(1, 9)
-                a.dst = b.dst = rnd.choice([None, None, (rnd.randrange(60000), pitch, 16 * pitch - rnd.randrange(16),
+                a.dst = b.dst = rnd.choice([None, None, (rnd.randrange(1200000), pitch, 16 * pitch - rnd.randrange(16),
                                                          rnd.randrange(1, 60))])
             sw, sh = a.dims(a.dst)
             x, y = rnd.randrange(sw + 40), rnd.randrange(sh + 40)
             r = rnd.randrange(5)
-            op = rnd.choice(['line', 'line', 'line', 'line', 'save_area', 'restore', 'fill', 'copy'])
+            op = rnd.choice(['line', 'line', 'line', 'line', 'save_area', 'restore', 'fill', 'copy', 'glyph'])
             if op == 'line':
                 n, k = rnd.choice([0, 1, 15, 16, 17, 40, 300]), rnd.randrange(4)
                 x2, y2 = max(0, x + (0, n, -n, n)[k]), max(0, y + (n, 0, 0, 7)[k])
@@ -82,22 +122,47 @@ class Screen(unittest.TestCase):
                     y, y2 = y2, y
                 args = (x, y, x2, y2, rnd.randrange(4), rnd.choice([0xffff, 0xf0f0, 0x8001, 0x1234, 0]), r)
             elif op == 'save_area':
-                args = (rnd.randrange(9), x, y, rnd.randrange(200), rnd.randrange(60), rnd.randrange(60000))
+                args = (rnd.randrange(9), x, y, rnd.randrange(200), rnd.randrange(60), rnd.randrange(1200000))
             elif op == 'restore':
                 args = (rnd.randrange(9), r)
             elif op == 'fill':
                 args = (x, y, rnd.randrange(200), rnd.randrange(60), r)
+            elif op == 'glyph':
+                args = (0, rnd.choice([0x2341, 0x2367, 0x2121]), x, y, r)
             else:
                 args = (x, y, rnd.randrange(200), rnd.randrange(60), rnd.randrange(sw), rnd.randrange(sh), r)
             sa, sb = getattr(a, op)(*args), getattr(b, op)(*args)
             done[op, sa] = done.get((op, sa), 0) + 1
             self.assertEqual(sa, sb, (op, args))
-            self.assertEqual(a.rows, b.rows, (op, args, a.dst))
-            if i % 50 == 0 or op == 'save_area':
-                self.assertEqual(a.save, b.save, (op, args, a.dst))
-        self.assertEqual(a.save, b.save)
-        self.assertGreater(done['line', ref.OK], 2000)
-        self.assertGreater(done['restore', ref.OK], 300)
+            self.same(a, b, (op, args, a.dst), i % 50 == 0 or op == 'save_area')
+        self.same(a, b, 'the end')
+        self.assertGreater(done['line', ref.OK], 1300)
+        self.assertGreater(done['restore', ref.OK], 200)
+        for f in (a, b):
+            f.rows[7] |= 0xff << 600
+            f.rows[-1] = 5
+            f.rows[3:5] = [1, 2]
+        self.same(a, b, 'rows assigned')
+        c = new.Frame()
+        c.rows = b.rows[:1000] + [0] * 24
+        self.assertNotEqual(c.rows, b.rows)
+        c.rows = list(a.rows)
+        self.assertEqual(c.rows, b.rows)
+        self.assertEqual(a.rows, b.rows)
+
+    def test_png(self):
+        """windev.py's PNG of a frame, byte for byte"""
+        sys.path.insert(0, os.path.join(PIM, 'psi'))
+        import windev
+        import types
+        import draw
+        import psinative
+        ref, new = self.frames()
+        a, b = (m.run_stream(m.gen('glyphs')) for m in (ref, new))
+        wd = types.SimpleNamespace(install=None, png_bytes=windev.png_bytes, Device=windev.Device)
+        draw.install_device(psinative.load(), new, wd)
+        for h in (None, 944):
+            self.assertEqual(windev.png_bytes(a, h), wd.png_bytes(b, h))
 
 
 class QuickStart(unittest.TestCase):

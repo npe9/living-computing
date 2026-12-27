@@ -548,8 +548,10 @@ def install(k):
     K.P.parse_bytes = _parsed(K.P.parse_bytes)
     K._record = _record
     import winfb
-    import screen
-    screen.install(winfb)
+    import windev
+    import draw
+    draw.install(N, winfb)
+    draw.install_device(N, winfb, windev)
     if os.environ.get('PSINATIVE_CACHE'):
         _quick_start(os.environ['PSINATIVE_CACHE'])
 

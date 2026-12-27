@@ -68,21 +68,23 @@ def main(argv):
             every = int(next(it))
         else:
             names.append(a)
-    total, deep, bad = 0, 0, []
+    total, deep, bad, other = 0, 0, [], [0, 0, 0]
     with tempfile.TemporaryDirectory() as d, concurrent.futures.ThreadPoolExecutor(jobs) as ex:
         for f in concurrent.futures.as_completed([ex.submit(one, n, every, d) for n in names or WORK]):
             name, rc, out, dt = f.result()
-            m = re.search(r'IDENTICAL, (\d+) instructions, the registers compared at (\d+)', out)
+            m = re.search(r'IDENTICAL, (\d+) instructions, the registers compared at (\d+); (\d+) commands drawn, '
+                          r'(\d+) classes loaded, (\d+) built', out)
             if m:
                 total, deep = total + int(m.group(1)), deep + int(m.group(2))
+                other = [x + int(y) for x, y in zip(other, m.groups()[2:])]
             ok = rc == 0 and m is not None
-            print('%-28s %s %12s instructions %8.1f s' % (
-                name, 'IDENTICAL' if ok else 'DIFFERENT', m.group(1) if m else '-', dt), flush=True)
+            print('%-28s %s %12s instructions %7s drawn %5s loaded %5s built %8.1f s' % (
+                name, 'IDENTICAL' if ok else 'DIFFERENT', *(m.group(1, 3, 4, 5) if m else '----'), dt), flush=True)
             if not ok:
                 bad.append(name)
                 print('\n'.join('    ' + ln[:200] for ln in out.splitlines()[:40]), flush=True)
-    print('lockstep: %d instructions identical, the whole registers at %d of them; %s' % (
-        total, deep, 'no difference' if not bad else 'DIFFERENT: ' + ' '.join(bad)))
+    print('lockstep: %d instructions identical, the whole registers at %d of them; %d commands drawn, %d classes '
+          'loaded, %d built; %s' % (total, deep, *other, 'no difference' if not bad else 'DIFFERENT: ' + ' '.join(bad)))
     return 1 if bad else 0
 
 

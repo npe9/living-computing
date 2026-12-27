@@ -5,9 +5,11 @@
 #![allow(static_mut_refs)]
 mod builtins;
 mod code;
+mod draw;
 mod exec;
 mod num;
 mod obj;
+mod raster;
 mod state;
 
 use crate::obj::*;
@@ -211,11 +213,15 @@ pub unsafe extern "C" fn PyInit__psinative() -> O {
     if state::make_types(ms).is_err() {
         return null_mut();
     }
+    let Ok(raster) = draw::make_types() else { return null_mut() };
     let mm = Box::leak(Box::new([
         meth(c"init", m_init, f::METH_VARARGS),
         meth(c"deref", m_deref, f::METH_O),
         meth(c"changed", m_epoch, f::METH_NOARGS),
         meth(c"var_n", m_var_n, f::METH_NOARGS),
+        meth(c"draw_model", draw::m_model, f::METH_VARARGS),
+        meth(c"draw_classes", draw::m_classes, f::METH_VARARGS),
+        meth(c"draw_trace", draw::m_trace, f::METH_O),
         f::PyMethodDef::zeroed(),
     ]));
     DEF.m_base = f::PyModuleDef_HEAD_INIT;
@@ -225,6 +231,7 @@ pub unsafe extern "C" fn PyInit__psinative() -> O {
     let m = f::PyModule_Create(std::ptr::addr_of_mut!(DEF));
     if !m.is_null() {
         f::PyModule_AddObjectRef(m, c"Engine".as_ptr(), ENG_T as O);
+        f::PyModule_AddObjectRef(m, c"Raster".as_ptr(), raster as O);
         let v = pystr(env!("PSINATIVE_PY"));
         f::PyModule_AddObjectRef(m, c"PYTHON".as_ptr(), v);
         dec(v);
