@@ -3126,10 +3126,13 @@ run "NEGATIVE EFFECTIVE ADDRESS: its magnitude is used (RefMan printed p.21)" ./
 # (A9X): xlev=182 xlost=7 xfull=283 xhead=540 drain=66 owe=497 int=2 ebox=0.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 6886 -> 6842.
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 6842 -> 6830, MEMREADS 609 -> 605.
 run "DF APPLIES TO EVERY FETCH-TYPE VFL OPERATION (printed p.32, p.45 item 20)" ./run_program.sh ../decks/cwf_df_fetch_type.strap StretchCwfDfTypeTb \
     "PC=5043" \
-    "CYCLES=6842+-0" \
-    "MEMREADS=609" \
+    "CYCLES=6830+-0" \
+    "MEMREADS=605" \
     "resae:3328=0xfffc200000000000" "resdf:3329=0xfff0d00000000000" \
     "resds:3330=0x000c2c0000000000" "whigh:3265=3002399751580320"
 
@@ -3247,10 +3250,13 @@ run "SIC PREFIXED TO BD STORES INTO A PROTECTED WORD (printed p.31, p.49; MCP p.
 # (A9X): xlev=36 xlost=1 xfull=14 xhead=81 drain=18 owe=45 int=1 ebox=0.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 1117 -> 1102.
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 1102 -> 1096, MEMREADS 128 -> 126.
 run "FP M+ / M+MG ON A PROTECTED WORD: DS, NOT DF (printed p.51 item a)" ./run_program.sh ../decks/fp_mplus_ds_not_df.strap StretchFpMpDsTb \
     "PC=4352" \
-    "CYCLES=1102+-0" \
-    "MEMREADS=128" \
+    "CYCLES=1096+-0" \
+    "MEMREADS=126" \
     "resdf:3328=0x2400000000000000" "resds:3329=0xd800000000000000" \
     "fw:3264=0x0028000000000000"
 
@@ -3952,8 +3958,11 @@ run "AN OWED I-BOX LEVEL IS DROPPED AT A WRONG GUESS (Perf. Char. Vol. 1 p.3-24,
 # 687 only.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 771 -> 760.
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 760 -> 672, MEMREADS 71 -> 61.
 run "T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; MODEL, switch OFF)" ./run_program.sh ../decks/preclear_test_level.strap StretchPreClearTb \
-    "PC=4273" "CYCLES=760+-0" "MEMREADS=71" \
+    "PC=4273" "CYCLES=672+-0" "MEMREADS=61" \
     "wheret:3328=0x0211c00000000000" "wheres:3329=0x0213800000000000" "wherer:3330=0x0215400000000000" \
     "dstt:3332=0" "swa:3333=3" "swb:3334=4" "oldn:3335=0" \
     "x0:16=0xd07" "x1:17=0x0000a00000000000" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7"
@@ -4022,8 +4031,11 @@ run "AN EXECUTION OPERATION DOES NOT START BEFORE AN OLDER LEVEL'S INTERRUPTION 
 #   (case P never holds; T reads before it stores, so the window passes).
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 943 -> 926.
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 926 -> 838, MEMREADS 83 -> 73.
 run "T, SWAP AND RNX: EACH STORED WORD IN A STORE LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; TR00.722 p.37; MODEL)" ./run_program.sh ../decks/store_row_levels.strap StretchStoreRowTb \
-    "PC=4280" "CYCLES=926+-0" "MEMREADS=83" \
+    "PC=4280" "CYCLES=838+-0" "MEMREADS=73" \
     "wheret:3328=0x0211c00000000000" "wheres:3329=0x0213800000000000" "wherer:3330=0x0215400000000000" \
     "dstt:3332=0" "swa:3333=3" "swb:3334=4" "oldn:3335=0" \
     "x0:16=0xd07" "x1:17=0x0000a00000000000" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7" \
@@ -6283,7 +6295,10 @@ run "VFL crossing store: STORE WAIT on its second word, an index register" ./run
 # with the store term refitted.  Every value check unchanged.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 1646 -> 1640.
-run "VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole operation (printed pp.22, 31-32)" ./run_program.sh ../decks/vfl_cross_protect.strap StretchVflCrossProtectTb "PC=2129" "CYCLES=1640+-0" \
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 1640 -> 1632.
+run "VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole operation (printed pp.22, 31-32)" ./run_program.sh ../decks/vfl_cross_protect.strap StretchVflCrossProtectTb "PC=2129" "CYCLES=1632+-0" \
     "P1_PW0:1600=0xA5A5A5A5A5A5A5AF" "P1_PW1:1601=0xF5A5A5A5A5A5A5A5" "I1:1700=0" "D1:1705=0x8000000000000000" \
     "P2_UW0:1505=0xA5A5A5A5A5A5A5A0" "P2_UW1:1506=0x05A5A5A5A5A5A5A5" "I2:1701=0x20000000140" "D2:1706=0" \
     "I3:1702=0" "D3:1707=0x8000000000000000" "I4:1703=0" "D4:1708=0x8000000000000000" "X7_P4:1712=0x01905800000405DD" \
@@ -6394,7 +6409,10 @@ run "Stores into location 7, the connective counters (printed pp.34, 36, 76)" ./
 # (A9X): xlev=41 xlost=0 xfull=3 xhead=123 drain=15 owe=49 int=3 ebox=0.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 1513 -> 1506.
-run "VFL refill DF suppressed with the store (printed pp.22, 32)" ./run_program.sh ../decks/vfl_refill_df.strap StretchVflRefillDfTb "PC=2117" "CYCLES=1506+-0" \
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 1506 -> 1482.
+run "VFL refill DF suppressed with the store (printed pp.22, 32)" ./run_program.sh ../decks/vfl_refill_df.strap StretchVflRefillDfTb "PC=2117" "CYCLES=1482+-0" \
     "I1:1700=0" "I2:1701=0" "I3:1702=0" "I4:1703=0" "I5:1704=0x80000009120" \
     "D1:1705=0x8000000000000000" "D2:1706=0x8000000000000000" "D3:1707=0x8000000000000000" "D4:1708=0x8000000000000000" "D5:1709=0" \
     "X7A:1710=0x0190580000040642" "X6A:1711=0x0190680000040642" "X5A:1712=0x0190480000040642" "X4A:1713=0x0190380000040642" "X3A:1714=0x01348000013405dc"
