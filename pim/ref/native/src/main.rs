@@ -1,4 +1,4 @@
-//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--heap-insurance N] [--trace FILE] [--pipe]
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--heap-insurance N] [--priorities] [--trace FILE] [--pipe]
 //! pimnative serve   (N PEs: src/serve.rs, ref/native/pe_native.py)
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
@@ -8,7 +8,7 @@
 
 use pimnative::device::{Device, NoDevice, PipeDevice};
 use pimnative::json::quote;
-use pimnative::{play, snapshot};
+use pimnative::{play, sched, snapshot};
 use std::io::{BufReader, BufWriter, Write};
 use std::time::Instant;
 
@@ -44,11 +44,12 @@ fn main() {
         std::process::exit(if bad != 0 { 1 } else { 0 });
     }
     if args.len() < 3 || args[1] != "run" {
-        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--heap-insurance N] [--trace FILE] [--pipe]");
+        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--heap-insurance N] [--priorities] [--trace FILE] [--pipe]");
         std::process::exit(2);
     }
     let dir = &args[2];
     let (mut budget, mut trace, mut pipe, mut heap_limit, mut insurance) = (u64::MAX, None, false, None, None);
+    let mut priorities = false;
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
@@ -68,6 +69,9 @@ fn main() {
                 insurance = Some(args[i + 1].parse().unwrap());
                 i += 1;
             }
+            // the ready queue with PIM/m's priorities (sched.rs row 9),
+            // as a PE of a System has it; without it one LIFO, as pimm.py
+            "--priorities" => priorities = true,
             "--pipe" => pipe = true,
             a => panic!("pimnative: unknown argument {}", a),
         }
@@ -84,6 +88,9 @@ fn main() {
     m.budget = budget;
     if let Some(h) = heap_limit {
         m.heap_limit = h;
+    }
+    if priorities {
+        m.prio = Some(Box::new(sched::Prio::new()));
     }
     if let Some(n) = insurance {
         m.heap_insurance = n;

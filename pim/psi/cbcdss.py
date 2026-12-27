@@ -221,7 +221,7 @@ class NativePim:
         self.owed = None            # a command's answer not given to the binary yet
         self.proc = subprocess.Popen(
             [NB.BINARY, 'run', snap, '--pipe', '--budget', str(budget),
-             '--heap-limit', str(HEAP_LIMIT), '--heap-insurance', str(HEAP_INSURANCE)],
+             '--heap-limit', str(HEAP_LIMIT), '--heap-insurance', str(HEAP_INSURANCE), '--priorities'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.serve_one = NB
         self.run()
@@ -447,8 +447,8 @@ class PsiSide:
                 act = self.actions[0]
             else:
                 self.asked = getattr(self, 'asked', 0) + 1
-                if self.asked > 100:
-                    self.ended = 'no item %r after 100 answers' % act[1]
+                if self.asked > 40:
+                    self.ended = 'no item %r after 40 answers' % act[1]
                     return []
                 act = ['keys', act[2]]
                 self.actions.insert(0, act)
@@ -691,9 +691,15 @@ SESSIONS = {
                                           ['leave']] + EXIT,
     # car.doc 3.4.3.6 load of that network, 3.4.3.2 select, 3.4.3.5
     # demo_trans (the candidate's own rules added), 3.4.3.3 combination
+    'trace': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
+                                      ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
+                                      ['pick', 'demo_trans'], ['pick', 'make'], ['pick', '開始'],
+                                      ['pick', 'combination'], ['select', 'I/O WINDOW'], ['keys', 't'],
+                                      ['keys', ''], ['keys', ''], ['keys', 'wm'], ['keys', 'cs'], ['keys', '']],
     'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
                                         ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
-                                        ['pick', 'demo_trans'], ['pick', 'combination'],
+                                        ['pick', 'demo_trans'], ['pick', 'make'],
+                                        ['pick', '開始'], ['pick', 'combination'],
                                         ['select', 'I/O WINDOW'], ['until', 'DO_IT', 'n']],
 }
 
