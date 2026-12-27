@@ -105,11 +105,12 @@ REWRITES = {
         ('class winWithIcon has\n\n% with_kwic_icon %\n\n    nature\n        with_icon ;',
          'class winWithIcon has\n\n% with_kwic_icon %\n\n    nature\n        with_icon , kwic_icon_display_slot ;',
          'with_icon display slot'),
+        # outDev.esp:499-501 blinks the message, `:background(Mw,black), :beep(Mw)`, as
+        # scrolls.esp's marker below (2026-12-27)
+        ('class winMessage has\n\n% kwic_message %\n\n    nature\n        with_border ,',
+         'class winMessage has\n\n% kwic_message %\n\n    nature\n        with_border , as_graphics , with_bell ,',
+         'winMessage background and beep'),
     ],
-    # the output window's black marker (`:background(Obj,black)`, :919): a
-    # window class with no as_graphics among its natures, where the
-    # stand-ins have background/2 (2026-12-27; INFERENCE that SIMPOS has it
-    # for every window)
     # the middle button in the output window is its command menu (kwod.tex
     # "ファイル，プリンタ，テキスト・バッファ出力": 用例表示部をマウス中1回クリック,
     # HELD; displays.esp:417-418 command(mouse#m, _, output_menu), mouse#mm):
@@ -121,6 +122,10 @@ REWRITES = {
          '    :own_middle( #coordinator , Window , m ), :own_middle( #coordinator , Window , mm ),\n',
          'the output window owns the middle button'),
     ],
+    # the output window's black marker (`:background(Obj,black)`, :919): a
+    # window class with no as_graphics among its natures, where the
+    # stand-ins have background/2 (2026-12-27; INFERENCE that SIMPOS has it
+    # for every window)
     SRC_DIR + 'scrolls.esp': [
         ('class srlH_marker has\n\n% kwic_horizontal_scroll_marker %\n\n    nature\n        with_border ,',
          'class srlH_marker has\n\n% kwic_horizontal_scroll_marker %\n\n    nature\n        with_border , as_graphics ,',
@@ -1063,6 +1068,12 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'sheet_command': (187, 212),    # コマンド in the sheet (kwic_esp_11_sheet.png)
     'command_end': (304, 351),      # キーワード入力・検索を終了する (kwic_esp_12_command.png; 18-dot kanji_16 menu rows since the font sweep)
     'top_editor': (960, 626),       # キーワードエディタ in the top menu
+    'search_start': (304, 315),     # 検索開始 in the sheet's command window
+    'search_do': (466, 363),        # 検索を行う
+    'result_name': (450, 400),      # the name asked for the result
+    'output_window': (300, 40),     # inside KWIC output(1), clear of its text
+    'output_elsewhere': (420, 144), # ウインドウ以外へ出力する (kwic_esp_*_output_menu.png)
+    'to_printer': (418, 163),       # プリンタ出力 in 出力先指定
 }
 # kwman.tex §2.1.2 (p.10): 終了 in the top menu ends KWIC, the top menu and
 # the windows made from it go away
@@ -1096,13 +1107,26 @@ DBM = [('alias_dbm', ['click l %d %d' % POS['shell_text'], 'quiet'] + typed('ali
                      '&def_jukugo ltbroot:source>kwic>idiom.'))]
 MENU = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
 TOP = [('top', ['click l %d %d' % POS['kwic_item'], 'quiet'])]
+# printing a search's result (2026-12-27; kwod.tex, "ファイル，プリンタ，
+# テキスト・バッファ出力", HELD): the sheet left as it opens (any two words
+# together) and searched, 検索開始, 検索を行う; the result named "all"; in
+# the output window one middle click (its menu 出力操作), ウインドウ以外へ
+# 出力する, and プリンタ出力 in 出力先指定.  53 pages, one a quiet moment
+SEARCH = [COMMAND[0], ('search', ['click l %d %d' % POS['search_start'], 'quiet']),
+          ('do_search', ['click l %d %d' % POS['search_do'], 'quiet']),
+          ('result', ['click l %d %d' % POS['result_name']] + ['quiet'] + typed('all') + ['quiet'])]
+PRINT = [('output_menu', ['click m %d %d' % POS['output_window'], 'quiet']),
+         ('output_to', ['click l %d %d' % POS['output_elsewhere'], 'quiet', 'quiet']),
+         ('printing', ['click l %d %d' % POS['to_printer']] + ['quiet'] * 4),
+         ('printed', ['quiet'] * 60)]
 # the routes: 'start' the top menu and its exit (§2.1); 'dtc' INSTALL (4);
 # 'sheet' INSTALL (4), then KWIC and the keyword sheet (§2.2.1.1)
 ROUTES = {'start': MENU + TOP + EXIT,
           'dtc': MENU + DTC,
           'dbm': MENU + DTC + DBM,
           'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET,
-          'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND}
+          'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND,
+          'print': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + SEARCH + PRINT}
 
 
 def script(upto=None, route='start'):
@@ -1184,7 +1208,9 @@ def main(argv):
             import json
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
             import simpos_shell
-            r = dict(stages=list(frames), where=where(sess), dots=dots,
+            import spooler
+            r = dict(printed=[[n, spooler.printed_text(cs)] for n, cs in spooler.printed(sess.m)],
+                     stages=list(frames), where=where(sess), dots=dots,
                      texts=simpos_shell.window_texts(sess), catalogue=sorted(
                          c for c in getattr(sess.m, 'catalogue', {}) if c.startswith(DECL_PACKAGE + '##')))
             print('report: ' + json.dumps(r, ensure_ascii=False))

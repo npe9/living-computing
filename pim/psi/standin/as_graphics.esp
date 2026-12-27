@@ -545,6 +545,7 @@ attribute background := white;
 % reshaped back): its Wd x Ht dots twice as large.  Stood in: those
 % arguments on a window not shown, done when it is printed (OURS); any
 % other refuses loudly.
+% INTERPOLATED (selector and arguments USAGE; body OURS)
 % LABEL: INFERENCE (USAGE; the body OURS)
 :expand(W, 0, 0, 0, 0, Wd, Ht, 2, 2) :- \+(:on_screen(W)), Wd + Wd =< W!w, Ht + Ht =< W!h, !,
         W!enlarged := {Wd, Ht};

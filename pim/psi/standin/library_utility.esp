@@ -112,6 +112,7 @@ attribute output := 0;
 % :get_packages(UT, ^Packages) -- 2026-12-27: every package's name.  USAGE
 % kwic-esp src/kwMan.esp:658 `:get_packages(LibUtil,Packages), member(
 % PackageName,Packages)`, and made when it is not among them.
+% INTERPOLATED (selector and arguments USAGE; body OURS)
 % LABEL: INFERENCE (USAGE; as get_packages_with_wildcard/3 of `*`)
 :get_packages(UT, Packages) :- :get_packages_with_wildcard(UT, "*", Packages);
 % OURS representation: the package set_package/2 gave (0: none)
