@@ -1349,12 +1349,15 @@ double_clicked(Class, W, _, _) :- :select_window(Class, W);
 % when a move or a click comes at a place outside it, before the event
 % goes on to what is there
 left_behind(Class, Event) :- Class!leaving == on, place(Event, X, Y),
-        melt(Class!windows, [W | _]), W!at_mouse == yes, not_within(W, X, Y), !,
+        melt(Class!windows, Ws), behind(Ws, X, Y, W), !,
         :deactivate(W);
 left_behind(_, _);
 
 place({move, X, Y}, X, Y) :- !;
 place({mouse, _, X, Y}, X, Y);
+
+behind([W | _], X, Y, W) :- W!at_mouse == yes, not_within(W, X, Y), !;
+behind([_ | Ws], X, Y, W) :- behind(Ws, X, Y, W);
 
 not_within(W, X, Y) :- :contains(W, X, Y), !, fail;
 not_within(_, _, _);

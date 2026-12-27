@@ -360,10 +360,13 @@ def install(models, K):
                 out.append('\n' * (1 if n is None else n))
             elif d == 'b':
                 out.append(' ' * (1 if n is None else n))
-            elif d == 'd':
+            elif d in ('d', 'i'):
+                # sme (IFS, 2026-12-27): `\\i` with no radix, sme_browse.esp
+                # set_io_window/4 "...\\i<件>\\n" with a count: radix 10
+                # (INFERENCE: window.md's `\\N.M.Ri`, its default)
                 a = arg(d)
                 if not isinstance(a, int) or isinstance(a, bool):
-                    raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
+                    raise K.Refusal('simpos', 'putf/3: \\%s of %r' % (d, a))
                 s = str(int(a))
                 out.append(s if n is None else (s.ljust(n) if left else s.rjust(n)))
             elif d == 's' and n is None and k >= len(args):
@@ -380,6 +383,13 @@ def install(models, K):
                 if not isinstance(a, K.Str):
                     raise K.Refusal('simpos', 'putf/3: \\s of %r' % (a,))
                 out.append(a.text)
+            elif d == 'f' and n is None:
+                # sme (IFS, 2026-12-27): sme_browse.esp gmaps__/2 `\\f` of a
+                # Gmap set's score; INFERENCE: as putt/2 writes the number
+                a = arg(d)
+                if not isinstance(a, K.Flt):
+                    raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
+                out.append(simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'q' and n is None:
                 out.append(simpos_files.unparse(K, arg(d), who='standard_io_buffer'))
             elif d == 'c' and n is None:

@@ -139,6 +139,11 @@ class standard_io_window has
 % as it was (MENDELS pins its windows' sizes in characters of the
 % default font).  psi/fuzclust.py install sets it `on`.
 attribute font_options := off;
+% sme (IFS, 2026-12-27; OURS scope switch, psi/sme.py sets it on): text written
+% to a top window before it is shown is in it when it is shown, as drawing is
+% (shown_surface/2 below), and a window whose cursor was erased shows none.
+% USAGE sme_browse.esp :clear, :putf, then :show (sme_browser_tree_window/6)
+attribute early_text := off;
 % argus_v (2026-12-26): see "OURS scope switch" at the instance slot aside
 attribute string_set := set;
 % argus_v (2026-12-26), OURS scope switch: `on` when a deactivated window
@@ -249,6 +254,7 @@ attribute name := 0;
 % INTERPOLATED (body OURS) from read/4 @e8: clear empties the transcript.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :clear(W) :- inner(W, I), !, W!transcript := [], :clear(I);
+:clear(W) :- W!pane == 0, #standard_io_window!early_text == on, !, W!transcript := [], W!written := [];
 :clear(W) :- W!transcript := [], drawn(W, clear);
 
 % INTERPOLATED (body OURS) from read/4 @eb: show marks the window shown;
@@ -712,6 +718,7 @@ attribute clicks := 0;
 % the status band's name (coordinator.esp).
 % INTERPOLATED (selector and body OURS): selected; basis above and in
 % the head comment.
+:selected(W) :- W!text_cursor == off, #standard_io_window!early_text == on, !;
 :selected(W) :- drawn(W, select);
 % INTERPOLATED (selector and body OURS): typed; basis above and in
 % the head comment.
@@ -1154,7 +1161,16 @@ open(W) :-
         :add_window(#coordinator, W, N),
         W!number := N,
         drawn_title(W),
-        shown_surface(S, P);
+        shown_surface(S, P),
+        early(S, W, P);
+
+% sme: what was written before the first show, oldest first (early_text above)
+early(0, W, P) :- #standard_io_window!early_text == on, !,
+        melt(W!written, Written), reverse(Written, [], Ws), early_lines(P, Ws);
+early(_, _, _);
+early_lines(_, []) :- !;
+early_lines(P, [{line, S} | Ws]) :- !, :put_string(P, S), :new_line(P), early_lines(P, Ws);
+early_lines(P, [{string, S} | Ws]) :- :put_string(P, S), early_lines(P, Ws);
 
 hidden_part(Options) :- unbound(Options), !, fail;
 hidden_part([{under, hidden_part} | _]) :- !;

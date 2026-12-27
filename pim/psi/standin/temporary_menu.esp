@@ -117,6 +117,13 @@ attribute alive := yes;
 % (coordinator.esp temporary_menu/5): the pop-up is down, the answer
 % kept for read/2.
 % LABEL: OURS (the coordinator's hand-over)
+% :clear_buffer(M) -- sme (IFS, 2026-12-27): the answers not read yet are
+% dropped (USAGE browse_win.esp read_loop_/2 and sme_browse.esp read_loop/3
+% :show, :clear_buffer, :read; as a window's clear_buffer/1)
+% INTERPOLATED (selector USAGE; body OURS)
+% LABEL: INFERENCE
+:clear_buffer(M) :- :create(#stream, S), M!answers := S;
+
 :chosen(M, Code) :- M!shown := no, :put(M!answers, Code);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16-17;

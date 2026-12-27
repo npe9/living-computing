@@ -63,6 +63,7 @@ class Sme(A.App):
         import kl0 as K
         # OURS scope switches of the shared stand-ins (their heads), for this run
         m.set_slot(K.ClassRef('simpos##standard_io_window'), 'font_options', K.Atom('on'))
+        m.set_slot(K.ClassRef('simpos##standard_io_window'), 'early_text', K.Atom('on'))
         m.set_slot(K.ClassRef('simpos##standard_choice_window'), 'inferior_forms', K.Atom('on'))
         m.set_slot(K.ClassRef('simpos##coordinator'), 'leaving', K.Atom('on'))
 
@@ -82,10 +83,41 @@ class Sme(A.App):
             out += [bar(340, name + '_done', 'sme.doc (c)'), at_any(name + '_done_ok'),
                     bar(437, name + '_save', 'sme.doc (c)'), at_any(name + '_save_ok'),
                     bar(790, name + '_exit', 'sme.doc (c)')]
+        mouse = [95, 109]
+
+        def pop(row, label, why):
+            # the browser's temporary menus, each with its corner at the mouse
+            mouse[:] = mouse[0] + 30, mouse[1] + 12 + 18 * row
+            return at(*mouse), None, label, 'sme.doc (3) ' + why
+        def scrolled(name, y, row):
+            # スクロール of a description window, a direction of the menu that
+            # comes at the mouse, then 終了
+            return [(at(902, y), None, name + '_scroll', 'sme.doc (3) [1] (1)'),
+                    (at(932, y + 12 + 18 * row), None, name + '_right', 'sme.doc (3) [1] (1)'),
+                    (at(995, y), None, name + '_close', 'sme.doc (3) [1] (1)')]
+
         out += [menu(2, 'save', 'sme.doc (a) save'),
                 (['keys', 'sme.file>flow.sme'], None, 'save_name', 'sme.doc (a) save'),
+                (['move', 700, 700], None, 'save_seen', 'TM-125 p6-7'),
                 menu(5, 'edit_exit', 'sme.doc (a) Exit'), menu(1, 'sme', 'sme.doc SME'),
-                (at(150, 121), None, 'file', 'sme.doc SME'), (at(95, 109), A.waits_in('user##start'), 'browser', 'sme.doc Browser')]
+                (at(150, 121), None, 'file', 'sme.doc SME'),
+                (at(95, 109), A.waits_in('user##start'), 'browser', 'sme.doc Browser'),
+                pop(0, 'results', '[1] (1)'), pop(0, 'result1', '[1] (1)'), pop(0, 'root1', '[1] (1)'),
+                pop(0, 'base_window', '[1] (1)')]
+        out += scrolled('base', 114, 3)
+        mouse[:] = 995, 114
+        out += [pop(1, 'target_window', '[1] (1)')] + scrolled('target', 514, 3)
+        mouse[:] = 995, 514
+        out += [pop(2, 'trees_exit', '[1] (1)'), pop(1, 'roots_exit', '[1] (1)'), pop(1, 'results_exit', '[1] (1)'),
+                pop(1, 'gmaps', '[1]'), pop(0, 'gmap1', '[1]'), 
+                (at(1210, 677), None, 'gmaps1', 'sme.doc (3) [1]'),
+                # with one Gmap in the set, chiku_con.kl1 writes its inference
+                # as {1,[..]}; put_inference_data/2 (sme_browse.esp) has
+                # clauses for a list only and fails: the menu comes again
+                (at(1210, 707), None, 'gmaps_exit', 'sme.doc (3) [1]'),
+                (at(1210, 737), None, 'gmap_exit', 'sme.doc (3) [1]'),
+                (at(1110, 785), None, 'browser_exit', 'sme.doc (3) [1]'),
+                menu(5, 'exit', 'sme.doc EXIT')]
         return out
 
 
