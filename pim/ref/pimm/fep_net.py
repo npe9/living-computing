@@ -32,13 +32,22 @@ import fep_socket
 
 LOOPBACK = '127.0.0.1'
 CHUNK = 65536
+# PIMOS's TELNET (OURS, seconds): what a caller sends is given to PIMOS no
+# sooner than this after PIMOS last sent it something.  The held
+# telnet_session (tel_ses.kl1, its telnet_line's clause of 94/1/10) takes a
+# line that comes before the login has asked for one as echoed, and is one
+# question behind from then on, so that a password shows.  A host's `telnet`
+# answers the greeting's options in microseconds; ICOT's callers were a
+# network away (docs/network.md "Findings")
+QUIET = {5023: 0.1}
 
 
 class HostPeer(fep_socket.Peer):
     """A TCP connection of the host as fep_socket's other end"""
 
-    def __init__(self, sock, at):
+    def __init__(self, sock, at, quiet=0):
         sock.setblocking(False)
+        self.quiet, self.after = quiet, time.monotonic() + quiet
         self.sock, self.out, self.broken = sock, b'', False
         self.host, self.port = tuple(int(x) for x in at[0].split('.')), at[1]
 
@@ -51,8 +60,13 @@ class HostPeer(fep_socket.Peer):
 
     def received(self, data):
         self.out += data
+        self.after = time.monotonic() + self.quiet
         self.push()
         return b''
+
+    def early(self):
+        """when what comes may be given to PIMOS, or None: now"""
+        return self.after if time.monotonic() < self.after else None
 
     def push(self):
         """what PIMOS sent and the host has not taken yet"""
@@ -65,7 +79,7 @@ class HostPeer(fep_socket.Peer):
                 self.broken, self.out = True, b''
 
     def idle(self):
-        if self.hung_up:
+        if self.hung_up or self.early():
             return b''
         try:
             got = self.sock.recv(CHUNK)
@@ -91,8 +105,8 @@ class HostPeer(fep_socket.Peer):
 class HostNet:
     """fep_socket.Loopback's interface over the host's sockets"""
 
-    def __init__(self, ports=None):
-        self.ports, self.bound, self.closing = dict(ports or {}), {}, []
+    def __init__(self, ports=None, quiet=QUIET):
+        self.ports, self.quiet, self.bound = dict(ports or {}), quiet, {}
 
     def at(self, port):
         """the host's port PIMOS's port is, or None: nobody bound it"""
@@ -127,7 +141,7 @@ class HostNet:
 
     def caller(self, port):
         try:
-            return HostPeer(*self.bound[port].accept())
+            return HostPeer(*self.bound[port].accept(), self.quiet.get(port, 0))
         except (BlockingIOError, InterruptedError):
             return None
         except OSError as e:
@@ -241,7 +255,10 @@ class NetFep(fep_socket.SocketService):
             if isinstance(s.peer, HostPeer):
                 if s.peer.out and not s.peer.broken:
                     w.append(s.peer.sock)
-                if s.waiting is not None and not s.peer.hung_up:
+                early = s.peer.early()
+                if s.waiting is not None and early:
+                    due = early if due is None else min(due, early)
+                elif s.waiting is not None and not s.peer.hung_up:
                     r.append(s.peer.sock)
             elif s.waiting is not None and s.address and s.address[1] in self.net.bound:
                 r.append(self.net.bound[s.address[1]])

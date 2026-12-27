@@ -189,6 +189,25 @@ class Sockets(Base):
         self.put(f, 5, 804, 9)
         self.assertIsNone(self.take(f, 1.2))
 
+    def test_quiet(self):
+        """TELNET's caller is heard a tenth of a second after PIMOS last spoke"""
+        f = self.fep({5023: 0})
+        self.listener(f, 5023)
+        self.put(f, 5, 804, 9)
+        c = self.caller(f, 5023)
+        self.take(f)
+        self.ask(f, 9, 801, b'', b'', b'')
+        time.sleep(0.15)
+        self.ask(f, 9, 111, b'login: \0', 7)
+        t = time.monotonic()
+        c.sendall(b'pimos')
+        self.assertEqual(self.ask(f, 9, 210, 1024), [9, 1, b'pimos\0', 5])
+        self.assertGreater(time.monotonic() - t, 0.08)
+        t = time.monotonic()
+        c.sendall(b'x')
+        self.ask(f, 9, 210, 1024)
+        self.assertLess(time.monotonic() - t, 0.08)
+
     def test_receive_while_busy(self):
         """PIMOS at work, its RECEIVE polled: what has come is given"""
         f = self.fep()

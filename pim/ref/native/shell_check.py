@@ -479,8 +479,10 @@ docs/shell_probe_2026-12-23_rows2-7/run.sh use it.
   no_users_file  pimos.telnet not served: telnet FAIL (PIMOS: "Sorry! Please
                  make a TELNET USER FILE.").
   no_time_out    a receive_timeout has no effect: sockets FAIL at late/1.
-  option_refused fep_socket.OPTIONS so_debug alone: telnet FAIL (no
-                 greeting), sockets FAIL at serve/2.
+  no_quiet       fep_net.QUIET empty: telnet FAIL (the password `secret` of a
+                 wrong user shows; `cn`, the first command, does not).
+  option_refused fep_socket.OPTIONS so_debug alone: telnet, sockets FAIL (a
+                 FepError at the TELNET server's options stops the run).
 """
 import os
 import re
@@ -1350,6 +1352,8 @@ class Client:
         else:
             m = re.search(r"PIMOS's port %d is 127.0.0.1:(\d+)" % a[0], out)
             self.sock = socket.create_connection(('127.0.0.1', int(m.group(1))), 10)
+            if kind == 'telnet':        # IAC DO ECHO, IAC DO SGA
+                self.sock.sendall(b'\xff\xfd\1\xff\xfd\3')
             self.fd = self.sock.fileno()
 
     def read(self, seconds):
@@ -1429,12 +1433,11 @@ def net_step(step, clients, name, out_dir, out):
 
 def telnet_login(who, user='pimos', password=''):
     """the three questions of PIMOS's TELNET (tlogin.kl1 login3 ..
-    wait_tlogin6).  The pauses are a person's: an answer that comes before
-    PIMOS reads (some ms after its question) sets the held TELNET's echo one
-    question behind, so a password shows (docs/network.md "Findings")"""
-    return [('net', who, 'telnet', 5023), ('net', who, 'until', '(Ver 3.600)\r\nlogin: ', 30), '<sleep 0.5>',
-            ('net', who, 'line', user), ('net', who, 'until', 'password:', 30), '<sleep 0.5>',
-            ('net', who, 'line', password), ('net', who, 'until', 'password of FEP[pmpsi@0]:', 30), '<sleep 0.5>',
+    wait_tlogin6), answered at once, the options too, as a host's `telnet`
+    does: no password may show (fep_net.QUIET)"""
+    return [('net', who, 'telnet', 5023), ('net', who, 'until', '(Ver 3.600)\r\nlogin: ', 30),
+            ('net', who, 'line', user), ('net', who, 'until', 'password:', 30),
+            ('net', who, 'line', password), ('net', who, 'until', 'password of FEP[pmpsi@0]:', 30),
             ('net', who, 'line', ''), ('net', who, 'until', '\r\nShell>> ', 30)]
 
 
@@ -1462,8 +1465,8 @@ CASES['sockets'] = (compile_listener('soct') + [
 # N2: PIMOS's own TELNET.  Two users at once, a third refused; 13 queens
 # compiled and run by one while the other is answered
 CASES['telnet'] = (['<wait logins at 120>'] + telnet_login('a') + telnet_login('b', 'me') + [
-    ('net', 'c', 'telnet', 5023), ('net', 'c', 'until', 'login: ', 30), '<sleep 0.5>', ('net', 'c', 'line', 'nobody'),
-    ('net', 'c', 'until', 'password:', 30), '<sleep 0.5>', ('net', 'c', 'line', 'secret'), ('net', 'c', 'until', 'Sorry!', 30),
+    ('net', 'c', 'telnet', 5023), ('net', 'c', 'until', 'login: ', 30), ('net', 'c', 'line', 'nobody'),
+    ('net', 'c', 'until', 'password:', 30), ('net', 'c', 'line', 'secret'), ('net', 'c', 'until', 'Sorry!', 30),
     ('net', 'a', 'line', 'cn'), ('net', 'a', 'until', 'Number of node = ', 30), ('net', 'a', 'until', 'Shell>> ', 30),
     ('net', 'b', 'line', 'who'), ('net', 'b', 'until', 'telnet', 30), ('net', 'b', 'until', 'Shell>> ', 30),
     ('net', 'a', 'line', 'compile'), ('net', 'a', 'until', 'COMPILE> ', 60)]
