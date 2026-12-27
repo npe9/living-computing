@@ -95,3 +95,10 @@ check is that the program compiles and draws, not a second reading.
 `psi/standin/coordinator.esp`: `take_mouse/2`, `leave_mouse/2` (OURS). A window
 that asks for it gets middle clicks, double middle clicks and mouse moves;
 every other window keeps the window manipulator.
+
+## Owner decisions (2026-12-27, "Do recommended")
+
+1. The generator writes the **repaired** program by default; the class slot
+   `printed := yes` writes it as printed (finding 1).
+2. The sheet for red, green and blue stands for the SIMPOS colour board,
+   whose manual is not held.

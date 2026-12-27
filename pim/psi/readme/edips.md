@@ -50,3 +50,8 @@ window's name; ours shows the title).
 tool ([`drawing.md`](drawing.md)) is taken to be it, or its successor
 (INFERENCE), so no second program was made. The pattern editor and document
 processing are still names only.
+
+## Owner decision (2026-12-27, "Do recommended")
+
+`meta_kill`, `meta_duplicate` and `meta_move` act on the structure around the
+target. The label stays INFERENCE: the sources give only the names.
