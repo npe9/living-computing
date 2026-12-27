@@ -32,8 +32,19 @@ class Celplace(A.App):
     psi_dirs = [HOME, HOME + '>VPNR']
     psi_files = [('%s>VPNR>%s.vpnr' % (HOME, n), 'celplace/%s.vpnr' % n)
                  for n in ('GRID36io', 'fract', 'db100')] \
-        + [('%s>%s' % (HOME, n), 'celplace/' + n) for n in ('std_cell.init', 'GRID36io.param')] \
+        + [('%s>%s' % (HOME, n), 'celplace/' + n) for n in ('GRID36io.param',)] \
         + [('%s>%s.kl1' % (WORK, n), 'celplace/%s.kl1' % n) for n in KL1]
+
+    def placed_files(self):
+        # INSTALL 3-2: std_cell.init's default_data_path is the installer's to
+        # set; GRID36io, the archive's 36-cell example, which brings a
+        # parameter file and a font of its own (the archive's: fract)
+        init = self.members()['celplace/std_cell.init']
+        old, new = b'default_data_path("fract.vpnr,db100.vpnr")', b'default_data_path("GRID36io.vpnr")'
+        assert init.count(old) == 1
+        self.psi_files = type(self).psi_files + [(HOME + '>std_cell.init', init.replace(old, new))]
+        return super().placed_files()
+
     codes = (601, 201, 202, 203, 204, 205)
 
     def models(self, K):
@@ -50,13 +61,25 @@ class Celplace(A.App):
         import cil                  # vpnr_parser.esp parse_data/4 reads its file so
         out = {k: cil.MODELS[k] for k in (('simpos##binary_file', 'instance', n, a) for n, a in (
             ('new_buffer', 3), ('read', 1), ('get_data', 2)))}
+
+        def write_data(m):
+            """:write_data(File, String): HELD USAGE annealing.esp write_to_file/2,
+            `:make(#binary_file,File,Path), :write_data(File,Data), :close(File)`:
+            the file's contents the string (INFERENCE from the name and from
+            get_data/2, its pair)"""
+            f, data = K.deref(m.x[1]), K.Str('')
+            data.set_codes(K.deref(m.x[0]).codes())
+            m.set_slot(f, 'contents', data)
+            m.set_slot(f, 'size', 2 * len(data.codes()))
+            return m.proceed()
+        out[('simpos##binary_file', 'instance', 'write_data', 2)] = write_data
         out[('simpos##font', 'instance', 'get_size', 5)] = get_size
         return out
 
     def standins(self):
         import espc
         out = []
-        for n in ('expandable_array', 'font_13', 'with_default_mouse'):
+        for n in ('expandable_array', 'font_13', 'standard_window', 'with_default_mouse'):
             with open(os.path.join(OWN, n + '.esp'), encoding='utf-8') as f:
                 ts, failed = espc.compile_text(f.read(), 'simpos')
             if failed or any(t.refusals for t in ts):
@@ -86,9 +109,15 @@ class Celplace(A.App):
             return at(800, 92 + 16 * row), gate, label, 'manipulate.man ' + why
         return [(['listener', 'placement:go.'], None, 'go', 'manipulate.man'),
                 top(0, 'read', '(1) READ'),
-                (['keys', ''], MENU, 'read_default', 'manipulate.man (1) READ'),
+                (['keys', ''], MENU, 'circuit', 'manipulate.man (1) READ'),
                 (['keys', ''], MENU, 'read_end', 'manipulate.man (1) READ'),
-                top(4, 'init', '(4) INITIAL PLACE')]
+                (['keys', ''], MENU, 'read_seen', 'manipulate.man (1) READ'),
+                top(4, 'init', '(4) INITIAL PLACE'),
+                (at(60, 143), MENU, 'init_do', 'manipulate.man (4) INITIAL PLACE'),
+                top(5, 'annealing', '(5) ANNEALING'),
+                (at(906, 312), MENU, 'temperature_do', 'manipulate.man (5-1)'),
+                (at(935, 422), MENU, 'annealing_do', 'manipulate.man (5-2)'),
+                (['pimos', ''], A.pimos_shows('hit return key'), 'start', 'manipulate.man, sequence 4)')]
 
 
 MENU = A.waits_in('placement##std_cell_placement_program', 'simpos##stream')

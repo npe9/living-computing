@@ -356,6 +356,22 @@ attribute background := white;
         melt(S!drawings, Drawings),
         moved_all(Drawings, DX - SX, DY - SY, SX, SY, SX + Wd, SY + Ht, L),
         to_slot(L, DrawingsF), D!drawings := DrawingsF, :redraw(D);
+% celplace (IFS No.57, 2026-12-27): the form with a matrix, HELD USAGE
+% annealing.esp get_energy_window/1 `:copy(E_axis,5,40,T_axis,0,0,82,22,
+% {0,1,0,-1,0,82})`, the word "Energy" written along the T axis's window and
+% turned to stand on the energy axis.  INFERENCE: (Dst, DX, DY, Src, SX, SY,
+% Wd, Ht, {A,B,C,D,E,F}), a dot (x, y) of the source rectangle at (A x + B y +
+% C, D x + E y + F) from (DX, DY); the matrix's order also seqanal's
+% `{2,0,0,0,2,0}`, twice as large.  OURS: the source's kept drawings drawn
+% into a surface pane, its dots kept in the destination as one image
+:copy(D, DX, DY, S, SX, SY, Wd, Ht, Matrix) :- object(S, _, _), stack_vector(Matrix, 6), !,
+        :get_inside_dots(S, Iw, Ih),
+        :create_surface(#window_pane, Iw, Ih, 0, P), !,
+        melt(S!drawings, Drawings), reversed(Drawings, [], Ds), surfaced(P, Ds),
+        words((Wd + 15) / 16 * Ht, N), new_string(Dots, N, 16),
+        :read_in(P, Dots, SX, SY, Wd, Ht), :free(P),
+        :transformed(#bitmap_display, Dots, Wd, Ht, Matrix, Dots1, W1, H1),
+        kept(D, [image, Dots1, DX, DY, W1, H1]);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
 
 % The performance meter (PIMOS src_util/pmeter, 2026-12-18): the HELD

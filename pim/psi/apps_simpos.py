@@ -63,6 +63,8 @@ LABELS = {
     ('simpos##pmacs_window', 'class', 'term_of_line', 6):
         'OURS (term_of_line/5, psi/kl1graph_simpos.py, read with the window\'s operator pool when one '
         'was asked for, as a standard_io_buffer reads, owner decision 2026-12-01)',
+    ('simpos##standard_io_buffer', 'instance', 'getb', 3):
+        'INFERENCE (as standard_input_file getb/3; selector and arguments USAGE celplace annealing.esp)',
     ('simpos##standard_io_buffer', 'instance', 'putf', 2):
         'INFERENCE (as putf/3 with no arguments; selector USAGE celplace vpnr_parser.esp)',
     ('simpos##standard_io_buffer', 'instance', 'putf', 3):
@@ -219,6 +221,21 @@ def install(models, K):
         b = buf(m, 2)
         set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1]))
         return m.proceed()
+
+    def getb3(m):
+        """:getb(Buf, String, ^N): what is not read yet put in STRING from its
+        first element, N how many (celplace annealing.esp write_to_file/2,
+        IFS No.57, 2026-12-27; as standard_input_file getb/3, simpos_files)"""
+        b = buf(m, 2)
+        pos = K.deref(m.get_slot(b, 'position'))
+        s, t = K.deref(m.x[0]), text(m, b)
+        if not isinstance(s, K.Str):
+            raise K.Refusal('simpos', 'standard_io_buffer getb/3 into %r' % (s,))
+        room = s.codes()
+        got = list(esp_reader.text_codes(K, t[pos if isinstance(pos, int) else 0:]))[:len(room)]
+        s.set_codes(got + list(room[len(got):]))
+        m.set_slot(b, 'position', len(t))
+        return m.proceed() if m.unify(m.x[1], len(got)) else m.fail()
 
     def putf2(m):
         """:putf(Buf, Format): no arguments (celplace, IFS No.57, 2026-12-27,
@@ -880,6 +897,8 @@ def install(models, K):
     C = 'simpos##standard_io_buffer'
     models[(C, 'instance', 'putf', 3)] = putf3
     models[(C, 'instance', 'putf', 2)] = putf2
+    if (C, 'instance', 'getb', 3) not in models:
+        models[(C, 'instance', 'getb', 3)] = getb3
     models[(C, 'instance', 'putc', 2)] = putc2
     models[(C, 'instance', 'text_string', 2)] = text_string
 

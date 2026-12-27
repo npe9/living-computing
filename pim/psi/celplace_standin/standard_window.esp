@@ -1,0 +1,37 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_window`, for
+% psi/celplace.py's runs only (celplace.py standins()): standin/standard_window.esp
+% (its head holds) with one difference, the unit of get_inside_size/3.
+% HELD USAGE annealing.esp: every window whose size it reads in dots is sent
+% `:set_inside_units(W,1,1)` first; the counter window is not, and
+% reset_counter/1 takes its width for a count of characters
+% (`copy_string_elements(Count,0,C_width-1,"<20 blanks>",0)`).  So, INFERENCE,
+% a text window counts its inside in its font's cells until the units are set
+% (TM-115 p41: the font_13 cell; TM-125 Table 1 says 1 dot: the two disagree,
+% and the shared stand-in keeps TM-125's, which its other programs' runs take).
+
+class standard_window has
+
+nature
+        labeled_sash,
+        as_scroll,
+        as_output,
+        as_graphics,
+        as_markers,
+        as_input,
+        as_mouse_input,
+        inferior_window;
+
+instance
+
+attribute inside_in := cells;
+
+:get_inside_size(W, Iw, Ih) :- W!units \== 0, !, :get_inside_dots(W, Iw, Ih);
+:get_inside_size(W, C, R) :- :get_inside_dots(W, Iw, Ih), cell(W!font, Cw, Ch),
+        C = Iw / Cw, R = Ih / Ch;
+
+local
+
+cell(0, Cw, Ch) :- !, :default_font(#bitmap_display, _, Cw, Ch);
+cell(F, Cw, Ch) :- Cw = F!width, Ch = F!height;
+
+end.

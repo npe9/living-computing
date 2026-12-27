@@ -114,10 +114,16 @@ defaults([_ | Is], Vs) :- defaults(Is, Vs);
 
 keyed({_, string, K, _, V, _}, K, V) :- K \== no_select, !;
 keyed({_, string, A, K, _, V, _}, K, V) :- A \== no_select, !;
+% celplace (IFS No.57, 2026-12-27; init_place.esp create_choice_menu/2): a
+% shown value with a key, no_select, which set_item_value/3 changes and no
+% click does (on_field/3), and `choose` with the item's type before its key
+keyed({_, string, no_select, K, _, V, _}, K, V) :- K \== no_select, string(V, _, _), !;
 keyed({_, choose, K, _, V, _}, K, V) :- !;
+keyed({_, choose, _, K, _, V, _}, K, V) :- !;
 keyed({_, boolean, K, _, V, _}, K, V);
 
 options({_, choose, _, Os, _, _}, Os) :- !;
+options({_, choose, _, _, Os, _, _}, Os) :- !;
 options({_, boolean, _, _, _, _}, [{"yes", true}, {"no", false}]);
 
 fixed({_, string, no_select, _, _, T, _}, T) :- string(T, _, _);
@@ -146,8 +152,13 @@ widest([I | Is], C0, C) :- width(I, N), N > C0, !, widest(Is, N, C);
 widest([_ | Is], C0, C) :- widest(Is, C0, C);
 width(I, N) :- vector_element(I, 0, L), string(L, N0, _), options(I, Os), !, texts(Os, N0, N);
 width(I, N) :- vector_element(I, 0, L), string(L, N0, _), keyed(I, _, V), !,
-        string(V, N1, _), N = N0 + N1 + 1;
+        string(V, N1, _), field_length(I, N1, N2), N = N0 + N2 + 1;
 width(I, N) :- vector_element(I, 0, L), string(L, N, _);
+% a string item's length, the element before its value (celplace: 6 for an
+% empty value set to "100" next), or the value's when that is longer
+field_length({_, string, _, _, M, _, _}, N, M) :- integer(M), M > N, !;
+field_length({_, string, _, M, _, _}, N, M) :- integer(M), M > N, !;
+field_length(_, N, N);
 texts([], N, N) :- !;
 texts([{T, _} | Os], N0, N) :- string(T, K, _), texts(Os, N0 + K + 1, N);
 
@@ -179,7 +190,7 @@ marked(_, _, _, _, _, _, _, _);
 % whole cells inside (R, B) only
 text(S, Id, Cw, X, Y, R, B) :- string(S, N, _), glyphs(S, 0, N, Id, Cw, X, Y, R, B);
 glyphs(_, I, N, _, _, _, _, _, _) :- I >= N, !;
-glyphs(_, _, _, _, Cw, X, Y, R, B) :- (X + Cw > R ; Y + 16 > B), !;
+glyphs(_, _, _, _, Cw, X, Y, R, B) :- (X + Cw > R ; Y + 15 > B), !;
 glyphs(S, I, N, Id, Cw, X, Y, R, B) :-
         string_element(S, I, C), :glyph(#bitmap_display, Id, C, X, Y, copy),
         glyphs(S, I + 1, N, Id, Cw, X + Cw, Y, R, B);
@@ -199,6 +210,7 @@ pairs([[K, _] | L], Ks, M) :- member(K, Ks), !, pairs(L, Ks, M);
 pairs([[K, V] | L], Ks, [{K, V} | M]) :- pairs(L, Ks, M);
 
 on_field(I, _, W) :- keyed(I, K, _), melt(W!locked, L), member(K, L), !;
+on_field({_, string, no_select, _, _, _, _}, _, _) :- !;
 on_field(I, C, W) :- options(I, Os), !, vector_element(I, 0, L), string(L, N, _), keyed(I, K, _),
         hit(Os, C - N - 1, V), :set_item_value(W, K, V), answered(W, K, V);
 on_field(I, _, W) :- keyed(I, K, V), string(V, _, _), value_of(W, K, V0),

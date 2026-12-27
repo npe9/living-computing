@@ -214,6 +214,20 @@ attribute execute := yes;
 :change_item(W, Key, _) :- :choice_refused(W, Key);
 % INTERPOLATED (see the block above)
 % LABEL: INFERENCE (USAGE sme sm_pre.esp:99)
+% celplace (IFS No.57, 2026-12-27; init_place.esp create_choice_menu/2 and
+% initial_placement/3): the inferior form's own window methods, handed to it
+% (basic_window.esp, with_label.esp); a choice window with no superior is
+% shown by activate/1.  LABEL: INFERENCE (USAGE; as the inner form's)
+:activate(W, mouse) :- inner(W, I), !, :activate(I, mouse);
+:activate(W, _) :- :activate(W);
+:set_title(W, T) :- inner(W, I), !, W!title := T, :set_title(I, T);
+:set_title(W, T) :- W!title := T;
+:expose(W) :- inner(W, I), !, :expose(I);
+:expose(W) :- :activate(W);
+:get_inside_size(W, Wd, Ht) :- inner(W, I), !, :get_inside_size(I, Wd, Ht);
+:warp_mouse(W, X, Y) :- inner(W, I), !, :inside_rectangle(I, IX, IY, _, _),
+        :warp_mouse(#coordinator, IX + X, IY + Y);
+:warp_mouse(_, _, _);
 :set_selection(W, Key, S) :- inner(W, I), !, :set_selection(I, Key, S);
 :set_selection(W, Key, _) :- :choice_refused(W, Key);
 
@@ -269,12 +283,10 @@ inner(W, I) :- I = W!inner, I \== 0;
 
 % (seqanal, see inferior_forms) the form for the option superior(S)
 form_made(Class, _, _, _) :- #standard_choice_window!inferior_forms \== on, !;
-form_made(_, Os, Is, W) :- superior_given(Os), !,
-        :create(#inferior_choice_form, Os, Is, I), I!outer := W, W!inner := I;
-form_made(_, _, _, _);
-superior_given(Os) :- unbound(Os), !, fail;
-superior_given([{superior, S} | _]) :- S \== 0, !;
-superior_given([_ | Os]) :- superior_given(Os);
+% celplace (IFS No.57, 2026-12-27; annealing.esp get_temperature_list/1 and
+% get_annealing_menu/3): with the switch on, a sheet of its own on the screen
+% is the same form, a top window
+form_made(_, Os, Is, W) :- :create(#inferior_choice_form, Os, Is, I), I!outer := W, W!inner := I;
 
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's

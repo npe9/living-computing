@@ -570,6 +570,11 @@ attribute canvas := 0;
 % :288 `:has_been_reshaped(Obj,Base)`).  LABEL: INFERENCE (body OURS)
 :has_been_reshaped(W) :- N = W!notified, N \== 0, !, :has_been_reshaped(N, W);
 :has_been_reshaped(W);
+% :assign_window(W, Process), nature([with_shared_window]): a no-op, as
+% standard_io_window.esp's (any process may read any window here)
+% INTERPOLATED (selector USAGE annealing.esp:438; body OURS)
+% LABEL: INFERENCE
+:assign_window(_, _);
 % INTERPOLATED (selector and arguments USAGE, above; body OURS)
 % LABEL: INFERENCE
 :set_notified(W, Obj) :- W!notified := Obj;
