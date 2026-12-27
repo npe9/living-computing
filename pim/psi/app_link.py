@@ -359,6 +359,8 @@ class App:
     memory = None               # cells, where the snapshot's do not do
     eager = False               # an action is taken once its gate opens, PIMOS idle or not
     pes = 1                     # above 1: PIMOS booted on so many PEs (many_pim.py)
+    vectors_single = False      # a new vector is singly referenced (many_pim.py)
+    bind_marks = False          # a bind keeps the reference's MRB (native_pim.py; one PE)
     insurance = None            # cells kept free for one reduction, where 4096 do not do (many_pim.py)
     heap_limit = 40_000_000
     budget = 3 * 10 ** 10
@@ -482,10 +484,11 @@ class App:
         if self.pes > 1:
             import many_pim
             pim = many_pim.ManyPim(self.pes, lines=self.lines, cls=cls, prepare=prepare, budget=self.budget,
-                                   insurance=self.insurance)
+                                   insurance=self.insurance, vectors_single=self.vectors_single)
         else:
             pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
-                              budget=self.budget, heap_limit=self.heap_limit, size=self.memory)
+                              budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
+                              bind_marks=self.bind_marks)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 

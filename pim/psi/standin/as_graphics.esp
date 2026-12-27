@@ -103,6 +103,15 @@ attribute background := white;
 % solid.  INFERENCE: a style given by number, 0 the first of TM-785 p40's
 % list (solid, dotted); no held source gives the numbering.
 % LABEL: INFERENCE
+% cohlex (IFS No.65, 2026-12-27): the op given by number, on a window
+% made with color_pairs_list (USAGE kio_main.esp `:draw_line(Wobj,1,44,Esx,
+% 44,1,solid,1)`, `:draw_string(..,Font_16,1)`): the number of a colour of
+% those pairs, 0 the first pair's white, 1 its black.  On this one-plane
+% screen a number other than 0 draws as `set`, so what is drawn is seen;
+% 0 is still refused.  Likewise draw_filled_rectangle/8 and draw_string/6.
+% LABEL: INFERENCE (the numbers USAGE; one plane OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :- colour_number(Op), !,
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, set);
 :draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);
 :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [line, X1, Y1, X2, Y2, Wd, Op]);
@@ -156,6 +165,10 @@ attribute background := white;
 :draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, _, _, _, _, Op) :- :graphics_refused(W, Op);
+% cohlex: the op a colour's number (draw_line/8 above)
+% LABEL: INFERENCE (as draw_line/8's)
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :- colour_number(Op), !,
+        :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, set);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :-
@@ -268,6 +281,10 @@ attribute background := white;
 % standard_io_window.esp's draw_string/6 draws it (window_pane.esp
 % draw_string_in/6), kept with the other drawings.
 % LABEL: INFERENCE (the form USAGE; the drawing OURS)
+% cohlex: the op a colour's number (draw_line/8 above)
+% LABEL: INFERENCE (as draw_line/8's)
+:draw_string(W, X, Y, S, Font, Op) :- colour_number(Op), !,
+        :draw_string(W, X, Y, S, Font, set);
 :draw_string(W, X, Y, S, Font, Op) :- string(S, _, _), op_name(Op), !,
         font_arg(Font, F),
         kept(W, [string, X, Y, S, F, Op]);
@@ -472,6 +489,29 @@ command(W, draw_rectangle, 7, A) :- !,
         vector_element(A, 4, L), vector_element(A, 5, St),
         vector_element(A, 6, Op),
         :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op);
+% cohlex (IFS No.65, 2026-12-27): draw_line, draw_string and the two circles,
+% as its gmemory.esp transfer_position/4 writes them (USAGE).
+command(W, draw_line, 7, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, X1), vector_element(A, 3, Y1),
+        vector_element(A, 4, L), vector_element(A, 5, St),
+        vector_element(A, 6, Op),
+        :draw_line(W, X, Y, X1, Y1, L, St, Op);
+command(W, draw_string, 5, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, S), vector_element(A, 3, F),
+        vector_element(A, 4, Op),
+        :draw_string(W, X, Y, S, F, Op);
+command(W, draw_circle, 6, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, R), vector_element(A, 3, L),
+        vector_element(A, 4, St), vector_element(A, 5, Op),
+        :draw_circle(W, X, Y, R, L, St, Op);
+command(W, draw_filled_circle, 6, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, R), vector_element(A, 3, L),
+        vector_element(A, 4, Pt), vector_element(A, 5, Op),
+        :draw_filled_circle(W, X, Y, R, L, Pt, Op);
 command(W, draw_polygon, 4, A) :-
         vector_element(A, 0, Ps), vector_element(A, 1, Wd),
         vector_element(A, 2, St), vector_element(A, 3, Op),
@@ -772,6 +812,8 @@ angles(A1, A2, B1, B2) :- integer(A1), integer(A2), A1 >= -360, A2 >= -360, !,
 
 degrees(A, B) :- A < 0, !, B = A + 180 + 180;
 degrees(A, A);
+
+colour_number(Op) :- integer(Op), Op > 0;
 
 op_name(set);
 op_name(reset);

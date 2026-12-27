@@ -506,6 +506,7 @@ impl Machine {
         if old.k() == HOOK && x.k() == REF && self.get(x.v).t == MGHOK {
             return self.merger_bind(x, rf);
         }
+        let x = if rf.t & 1 != 0 && bind_marks() { marked(x) } else { x };
         self.put(rf.v, x)?;
         if old.k() == HOOK {
             let mut s = old.v;
@@ -2277,6 +2278,20 @@ impl Machine {
     }
 }
 
+/// A variable reached by a path with its MRB on is bound: PDSS
+/// (emulator/unify.c active_unify_with_undef, `SetAll(undef, .., Mrbof(reg)
+/// | mrb)`) and the held firmware's merger bind write the value with the MRB
+/// on; pimm.py and the core write it as it is.  Then a reader that reaches
+/// the variable by its one unmarked reference takes the value for its own
+/// and set_vector_element changes it in place: OBSERVED, cohlex
+/// (IFS No.65, psi/readme/cohlex.md), a value lost and the layout stopped.
+/// PIMNATIVE_BIND_MARKS set: as PDSS.  Off by default: the traces of the
+/// three models would move (an owner's decision)
+pub fn bind_marks() -> bool {
+    static P: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PIMNATIVE_BIND_MARKS").map_or(false, |x| !x.is_empty()))
+}
+
 /// The cells below the heap limit at which a collection is asked for:
 /// HEAP_INSURANCE, or PIMNATIVE_HEAP_INSURANCE (OURS) for a program one
 /// reduction of which makes more than that (psi/strtgysh.py: a vector of
@@ -2295,7 +2310,10 @@ pub fn heap_insurance() -> i64 {
 /// put_list has it from the held microcode (F1 close) and as the MRB is
 /// defined.  INFERENCE for vectors; for the programs that keep a large
 /// array in one (psi/strtgysh.py: 100,000 elements), which on PIM/m were
-/// updated in place.  Not the oracle's order of cells: never set in a
+/// updated in place.  OBSERVED unsafe elsewhere: with it cohlex's
+/// prepare_partitioning is reported deadlocked (the detector's HOOKo rule,
+/// pimm.py "deadlock detection") where without it the run goes on.  Not
+/// the oracle's order of cells: never set in a
 /// lockstep or a trace comparison
 pub fn new_vector_mrb() -> u32 {
     static P: std::sync::OnceLock<u32> = std::sync::OnceLock::new();

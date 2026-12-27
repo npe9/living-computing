@@ -24,4 +24,21 @@ nature
         as_mouse_input,
         inferior_window;
 
+instance
+
+% cohlex (IFS No.65, 2026-12-27; USAGE kio_main.esp set_screen_size/8
+% `:set_margins(Wobj,0,0,0,0)`, `:set_label_height(Wobj,10)`).
+% INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16
+% set_margins/5 (W, Left, Right, Head, Tail); body OURS): the margins kept
+% in dots, as basic_window.esp's option margin/4 keeps them.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the body OURS)
+:set_margins(W, L, R, T, B) :- freeze([L, R, T, B], F), W!margins := F, :redraw(W);
+
+% INTERPOLATED (selector USAGE; body OURS): the label strip's height.  The
+% strip here is always the label font's line (basic_window.esp), so the
+% height is taken and not used.
+% LABEL: INFERENCE (what the number is, from the name and the setter's
+% place beside set_title/2)
+:set_label_height(W, H) :- integer(H);
+
 end.

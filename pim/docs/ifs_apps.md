@@ -1005,6 +1005,15 @@ H9-07 7, Distributed Pool 3) all load.
 
 ## 6. The ESP halves: SIMPOS demonstrations
 
+**Run whole since 2026-12-27**, both halves linked (`psi/app_link.py`):
+argus_v, pax, strtgysh and voronoi RUNS-MATCHES; logisim, desq, consort and
+cohlex RUNS-NO-ORACLE. The table is `apps_plan.md` §3 item 3. Section 3's
+rows of these are the KL1 half alone in the sweep, on its own budget. The
+sweep's `ppss` stop (a merger input) is implemented since then, in
+`pimm.py` and `ref/native`: on `ref/native` the row passes it and ends at an
+error of its own, `illegal wrapped term in putwt`; its row is not swept
+again yet.
+
 From the sweep, not from the documentation alone:
 
 1. **mendels (No.61).** The only NEEDS-SIMPOS application whose KL1 half

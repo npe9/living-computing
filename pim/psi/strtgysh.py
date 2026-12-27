@@ -46,7 +46,7 @@ KL1 = ['iexam', 'makenet', 'os', 'os1', 'os2', 'os3', 'os4', 'os4m', 'spec56', '
 class Strtgysh(A.App):
     name = 'strtgysh'
     package = 'taskmix'
-    pes, insurance = 64, 300_000
+    pes, insurance, vectors_single = 64, 300_000, True
     archive = 'symbolic-proc/pimos/strtgysh.tar.Z'
     esp = r'^src/ESP/.*\.esp$'
     serve = [(r'^src/KL1/', 'src/KL1/')]

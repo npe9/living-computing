@@ -41,9 +41,11 @@ class Stopped(Exception):
 class NativePim:
     """SNAP's machine; its Fep an object of the class CLS (default
     fep.Fep as pickled); LINES typed at the shell; PREPARE(dev) called
-    once before the run (the files served)"""
+    once before the run (the files served); BIND_MARKS: a bind keeps the
+    reference's MRB as PDSS does (ref/native/src/machine.rs bind_marks)"""
 
-    def __init__(self, snap, lines=(), cls=None, prepare=None, budget=10 ** 12, heap_limit=None, size=None):
+    def __init__(self, snap, lines=(), cls=None, prepare=None, budget=10 ** 12, heap_limit=None, size=None,
+                 bind_marks=False):
         import ifs_sweep as X
         import longrun_ipl as L
         with open(os.path.join(snap, 'fep.pkl'), 'rb') as f:
@@ -60,7 +62,8 @@ class NativePim:
         self.proc = subprocess.Popen(
             [BINARY, 'run', snap, '--pipe', '--budget', str(budget),
              '--heap-limit', str(heap_limit or X.HEAP_LIMIT)] + (['--size', str(size)] if size else []),
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1,
+            env=dict(os.environ, PIMNATIVE_BIND_MARKS='1') if bind_marks else None)
         self.asked_idle = False     # an IDLE question left open
         self.done = None            # the binary's DONE line
 
