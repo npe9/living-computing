@@ -5,8 +5,8 @@ LAX.  OURS, 2026-12-26 (owner: "It's fine to add capabilities"; stand-ins
 where the original does not exist).
 
     python3 -I psi/icotext_lax.py              the parts, counted
-    python3 -I psi/icotext_lax.py lax TEXT     TEXT through LAX (lexs, sems,
-                                               select, data_change), printed
+    python3 -I psi/icotext_lax.py lax TEXT     TEXT through LAX, SAX and the
+                                               meaning construction, printed
 
 ICOTEXT calls LAX and SAX classes of the SIMPOS versions, which no archive
 holds (psi/readme/icotext.md).  What is held, and used here:
@@ -218,8 +218,35 @@ def templates():
     return _PARTS
 
 
+def atom_token(m):
+    """:get_atom_token(#symbolizer, Atom, ^Token) -- the list of the atom's
+    character codes.  HELD: IFS 37 macro.esp, `:get_atom_token(Class,Atom,
+    Token) => ... :string_to_list(Class,Token,String1)`; ICOTEXT appends
+    such tokens and enters them as atoms (kkr_data_make.esp:77-82).  For
+    ICOTEXT's machine only: kl0's own answers a number (cal2.12's use), as
+    psi/kwic_esp.py's session has its own."""
+    import kl0 as K
+    a = K.deref(m.x[0])
+    if not isinstance(a, K.Atom):
+        raise K.Refusal('simpos', 'get_atom_token/3 of %r' % (a,))
+    t = K.NIL
+    for c in reversed(K.Str(a.name).codes()):
+        t = K.Cons(c, t)
+    return m.proceed() if m.unify(m.x[1], t) else m.fail()
+
+
 def install(m):
-    """the classes put in machine M's library (icotext.install)"""
+    """the classes put in machine M's library, and two symbolizer methods
+    (icotext.install): get_atom_token/3 above; get_atom/3 as enter_atom/3.
+    INFERENCE from held callers for get_atom/3 (kappa2 bcell.esp: `(:get_atom(
+    #symbolizer,Value,S),! ; :enter_atom(#symbolizer,Value,S))`): the atom of
+    a string or token list if there is one already.  Whether SIMPOS's
+    table had it cannot be known, so here there always is (OURS);
+    node_make.esp:170,175 ask for a verb's dictionary form."""
+    import kl0 as K
+    m.models = dict(m.models)           # this machine's own table
+    m.models[('simpos##symbolizer', 'class', 'get_atom_token', 3)] = atom_token
+    m.models[('simpos##symbolizer', 'class', 'get_atom', 3)] = K.Machine.symbolizer_enter_atom
     for part in templates().values():
         for t in part:
             m.lib.add(t)
@@ -240,54 +267,60 @@ def machine():
     return m
 
 
-def first(m, obj, sel, args):
-    """the first solution of a send, held (the bindings stand while the
-    generator lives, so it is returned too), or None"""
-    g = m.solve_send(obj, sel, list(args) + [obj])
-    for _ in g:
-        return g
-    return None
+# ki_h3.esp's own steps (get_dict_obj/3, analyze/6, analyze2/5: HELD) in one
+# message, each result kept frozen in a slot under its name (OURS), so a
+# test and the command line can read how far a sentence gets.
+PROBE = """
+use_package(ict4).
+class lax_probe has
+attribute trace := [];
+:run(Class, Sent) :- Class!trace := [],
+        :get_lex_obj(#lax##laxinf, "source", Lex), :get_sem_obj(#lax##laxinf, "source", Sem),
+        :lexs(Lex, Sent, Lexr), keep(lexr, Lexr),
+        :sems(Sem, Lexr, Sems), keep(sems, Sems),
+        :select(#laxobj##select, Sems, Sel), keep(sel, Sel),
+        :search_bunsetu(#ict4##link_keitai, Sems, Sel),
+        :data_change(#ict4##sax_data_change, Sel, Bun, Data), keep(bun, Bun), keep(data, Data),
+        :conv(#sax##lax_sax, Data, Sax_In), keep(sax_in, Sax_In),
+        :parse(#sax##sax_starter, #saxobj##rdg_v26_4, Sax_In, Sax_Out), !, keep(sax_out, Sax_Out),
+        :data_make(#ict4##kkr_data_make, Sax_Out), !,
+        :imi_data_get(#ict4##kkr_data_make, 1, Imi), keep(imi, Imi),
+        :test(#ict4##kkr_uke_data, Imi, Bun, Kkr), !, keep(kakari, Kkr),
+        :test(#ict4##node_data, Imi, Bun, Node), !, keep(nodes, Node),
+        :test(#ict4##buntai_data, Imi, Bun, Style), !, keep(style, Style);
+local
+keep(Name, Term) :- melt(#lax_probe!trace, Old), freeze([{Name, Term}|Old], New),
+        #lax_probe!trace := New;
+end.
+"""
+PARTS = ('lexr', 'sems', 'sel', 'bun', 'data', 'sax_in', 'sax_out', 'imi', 'kakari', 'nodes', 'style')
 
 
 def analyse(m, sentence):
-    """SENTENCE through LAX as ki_h3.esp analyze/6 sends it -> dict of the
-    terms lexr, sems, sel, bun, data (absent from the step that fails on),
-    and `live`, the generators that keep them bound"""
+    """SENTENCE through PROBE -> {part: term}, the parts it reached"""
     import espc
+    import icotext
     import kl0 as K
-    out, live = {}, []
-    inf = K.ClassRef('lax##laxinf')
-
-    def step(name, obj, sel, args):
-        v = K.Var()
-        g = first(m, obj, sel, args + [v])
-        if g is None:
-            return None
-        live.append(g)
-        out[name] = K.deref(v)
-        return out[name]
-    out['live'] = live
-    lex = step('lex', inf, 'get_lex_obj', [K.Str('source')])
-    sem = step('sem', inf, 'get_sem_obj', [K.Str('source')])
-    text = K.Str(espc.jis_text(sentence))
-    lexr = step('lexr', lex, 'lexs', [text])
-    sems = lexr is not None and step('sems', sem, 'sems', [lexr])
-    sel = sems and step('sel', K.ClassRef('laxobj##select'), 'select', [sems])
-    if sel:
-        bun, data = K.Var(), K.Var()
-        g = first(m, K.ClassRef('ict4##sax_data_change'), 'data_change', [sel, bun, data])
-        if g:
-            live.append(g)
-            out['bun'], out['data'] = K.deref(bun), K.deref(data)
-    return out
+    if 'ict4##lax_probe' not in getattr(m, 'lax_probe', ()):
+        for t in compile_text(PROBE, 'PROBE'):
+            m.lib.add(t)
+        m.lax_probe = {'ict4##lax_probe'}
+    probe = K.ClassRef('ict4##lax_probe')
+    for _ in m.solve_send(probe, 'run', [K.Str(espc.jis_text(sentence)), probe]):
+        break
+    trace = icotext._items(icotext.class_slots(m, 'ict4##lax_probe')['trace'])
+    return {K.deref(x.args[0]).name: K.deref(x.args[1]) for x in trace}
 
 
 def main(argv):
     if argv[:1] == ['lax'] and len(argv) == 2:
         import icotext
         r = analyse(machine(), argv[1])
-        for k in ('lexr', 'sems', 'sel', 'bun', 'data'):
-            print(k, icotext.term_text(r[k]) if k in r else 'FAILED')
+        for k in PARTS:
+            if k not in r:
+                print('stopped before', k)
+                break
+            print(k, icotext.term_text(r[k]))
         return 0
     p = templates()
     print(' '.join('%s %d' % kv for kv in translate.counts.items()))

@@ -1,0 +1,106 @@
+% STAND-IN for `sax##sax_starter`, SAX's entry, as ICOTEXT (IFS No.46)
+% calls it.  OURS: no SAX in ESP is held (IFS No.41 has it in Prolog);
+% this is not the SAX algorithm but a plain left-to-right search.
+% Known: `:parse(#sax##sax_starter, Grammar, Sax_In, ^Sax_Out)`
+% (ki_h3.esp:170,324) and what kkr_data_make.esp data_make/2 reads from
+% Sax_Out: a list of {_, [Phrases, Relations], _, _}, one per structure.
+% PRINTED (IFS No.44 DOC/rdg_gram_exp.tex 2.1 and 2.2.2): the output
+% [[SYN1, ..., SYNn], [REL1, REL2, ...]]; and the conditions on a
+% structure, D1-D5, that the search keeps:
+%   D1  every phrase but the last depends on one or more to its right;
+%   D2  arcs do not cross;
+%   D4  an arc is no stronger than the arcs inside it and the one that
+%       ends where it begins (a stronger than b, c, d);
+%   D5  a topic phrase may depend on several.
+% (D3, an arc is not both modif and coord, holds as the grammar gives one.)
+use_package(sax).
+
+class sax_starter has
+
+% The structures found so far, the newest first (OURS).
+attribute found := [], count := 0;
+
+% INFERENCE from: ki_h3.esp:170, kkr_data_make.esp:39-46,60-66.  Every
+% structure; the first found, which has the nearest dependencies, is last,
+% as kkr_data_make shows the last one first (its add_first/2 and rev/2).
+% No structure: the call fails.
+:parse(Class, Grammar, Phrases, Out) :-
+        Class!found := [], Class!count := 0,
+        length(Phrases, 0, Last), Last > 0,
+        search(Class, Grammar, Phrases, Last), !,
+        melt(Class!found, Out), Out = [_|_];
+
+local
+
+search(Class, Grammar, Phrases, Last) :-
+        depend(1, Last, Grammar, Phrases, [], P, Arcs),
+        reverse(Arcs, [], Relations),
+        Class!count := Class!count + 1,
+        melt(Class!found, Old),
+        freeze([{sentence, [P, Relations], [], Class!count}|Old], New),
+        Class!found := New,
+        fail;
+search(_, _, _, _);
+
+% depend(I, Last, ...): phrases I.. each given its dependencies (D1)
+depend(I, I, _, P, Arcs, P, Arcs) :- !;
+depend(I, Last, Grammar, P0, Arcs0, P, Arcs) :-
+        element(I, P0, S1),
+        ( :topic(Grammar, S1), !, Topic = yes ; Topic = no ),
+        attach(I, I+1, Last, Topic, Grammar, P0, Arcs0, P1, Arcs1),
+        depend(I+1, Last, Grammar, P1, Arcs1, P, Arcs);
+
+attach(I, J, Last, Topic, Grammar, P0, Arcs0, P, Arcs) :-
+        J =< Last,
+        arc(I, J, Last, Grammar, P0, Arcs0, P1, Arc),
+        ( P = P1, Arcs = [Arc|Arcs0]
+        ; Topic = yes, attach(I, J+1, Last, yes, Grammar, P1, [Arc|Arcs0], P, Arcs) );
+attach(I, J, Last, Topic, Grammar, P0, Arcs0, P, Arcs) :-
+        J < Last,
+        attach(I, J+1, Last, Topic, Grammar, P0, Arcs0, P, Arcs);
+
+arc(I, J, Last, Grammar, P0, Arcs, P, Arc) :-
+        uncrossed(Arcs, I, J),
+        element(I, P0, S1), element(J, P0, S2),
+        ( J = I+1, !, Near = adj_ph ; Near = ph ),
+        ( J = Last, !, End = end ; End = not_end ),
+        :depend(Grammar, S1, S2, Near, End, S2New, Arc),
+        first(Arc, Rank), ranked(Arcs, I, J, Rank),
+        replace(J, P0, S2New, P), !;
+
+% D2
+uncrossed([], _, _) :- !;
+uncrossed([Arc|R], I, J) :-
+        second(Arc, K), vector_element(Arc, 2, L),
+        ( K = I, ! ; L =< I, ! ; J =< L ), !,
+        uncrossed(R, I, J);
+
+% D4: Arc inside, before or around the new arc
+ranked([], _, _, _) :- !;
+ranked([Arc|R], I, J, Rank) :-
+        first(Arc, A), second(Arc, K), vector_element(Arc, 2, L),
+        ( K = I, !, no_weaker(A, Rank)
+        ; L = I, !, no_weaker(A, Rank)
+        ; J =< L, !, no_weaker(Rank, A)
+        ; true ), !,
+        ranked(R, I, J, Rank);
+
+no_weaker(A, B) :- order(A, X), order(B, Y), X =< Y;
+order(a, 1) :- !;
+order(b, 2) :- !;
+order(c, 3) :- !;
+order(d, 4) :- !;
+
+element(1, [X|_], X) :- !;
+element(N, [_|R], X) :- element(N-1, R, X);
+
+replace(1, [_|R], X, [X|R]) :- !;
+replace(N, [Y|R], X, [Y|S]) :- replace(N-1, R, X, S);
+
+length([], N, N) :- !;
+length([_|R], N, Len) :- length(R, N+1, Len);
+
+reverse([], L, L) :- !;
+reverse([X|R], L, M) :- reverse(R, [X|L], M);
+
+end.
