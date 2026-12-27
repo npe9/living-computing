@@ -125,16 +125,35 @@ def install(m):
     for t in compile_package():
         replace(m, t)
     import kanji_font
-    import mendels
     if 'kanji_16.font' not in dict(kanji_font._entries(m, font_dir(m))):
         kanji_font.install(m)
     if 'font_13.font' not in dict(kanji_font._entries(m, font_dir(m))):
-        # p40 names font_13, which is not held: test_11 under its name
-        # (OURS-SUBSTITUTE, psi/fonts/README.md)
-        mendels.substitute_font(m, 'font_13.font', 'test_11.font')
+        # p40 names font_13, which is not held: test_11's bytes under its
+        # name (OURS-SUBSTITUTE, psi/fonts/README.md), a file of its own:
+        # one file object under two names reads as a renamed file to the
+        # live session's disk (psi/simpos_disk.py sync), which then lists
+        # the held font in .removed
+        place_font(m, 'font_13.font', 'test_11.font')
     add_items(m, ITEMS)
     add_models(m, models(K))
     m.drawing = {}
+
+
+def place_font(m, name, held):
+    """NAME in >sys>font, a file holding HELD's bytes (as
+    psi/kanji_font.py install)"""
+    import kl0 as K
+    import simpos_fs as FS
+    data = FS.raw_of('%s>%s' % (FS.FONT, held))
+    FS.PLACED['%s>%s' % (FS.FONT, name)] = data
+    d = font_dir(m)
+    f = K.new_instance(m.lib, 'simpos##binary_file', m)
+    m.set_slot(f, 'name', K.Str(name))
+    m.set_slot(f, 'version', 1)
+    m.set_slot(f, 'size', len(data))
+    m.set_slot(f, 'full_name', K.Str('%s>%s.1' % (FS.FONT, name)))
+    m.set_slot(f, 'directory', d)
+    m.set_slot(d, 'entries', K.Cons(K.Vec([K.Str(name), f]), m.get_slot(d, 'entries')))
 
 
 def font_dir(m):

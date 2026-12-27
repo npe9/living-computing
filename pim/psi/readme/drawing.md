@@ -16,7 +16,7 @@ Labels: **RM** = RECONSTRUCTED-FROM-MANUAL, **INFERENCE**, **OURS**.
 | `psi/drawing.py` | install, the models (each labelled), the files, the drives |
 | `psi/draw_raster.py` | the dots of every figure |
 | `psi/drawing_text.py` | the generated program's text (PRINTED) |
-| `psi/test_drawing.py`, `tools/injections/drawing.json` | 26 tests, 14 injections |
+| `psi/test_drawing.py`, `tools/injections/drawing.json` | 27 tests, 15 injections |
 
 Run: `python3 -I psi/drawing.py run figure|edit|image|generator [--png DIR]`;
 `python3 -I psi/drawing.py text [--printed]`. The live session has both items.

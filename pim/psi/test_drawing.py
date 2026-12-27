@@ -13,7 +13,7 @@ The oracles:
     texts of Fig. 2-1, 2-2, 2-7, 2-13, 2-14 read back from the screen.
 
 Injections, OBSERVED 2026-12-27 (tools/injections/drawing.json, re-run by
-tools/inject_run.py), 14 of 14 caught:
+tools/inject_run.py), 15 of 15 caught:
   cut_order_refusal: setUpModule
   frame_ignored: test_program_as_printed_loses_three, test_program_draws_the_canvas
   base_y_dropped: test_program_as_printed_loses_three, test_program_draws_the_canvas
@@ -28,6 +28,7 @@ tools/inject_run.py), 14 of 14 caught:
   middle_to_manipulator: setUpModule
   moves_not_sent: test_the_mouse_is_followed
   fill_leaks: test_image_file, test_region_against_a_plain_search
+  font_under_two_names: test_every_file_is_its_own
 """
 import os
 import sys
@@ -59,8 +60,10 @@ def job(which):
         w = D.read_words(m, D.home(m) + '>' + n)
         if w:
             files[n] = w
+    import simpos_disk
+    tree, _dirs = simpos_disk.Disk.walk(None, m)
     t = m.drawing.get(1)
-    out = dict(stop=str(stop), frames=frames, files=files, missing=len(winfb.MISSING_DRAWS),
+    out = dict(tree=[(p + '>' + n, id(f)) for p, n, f in tree], stop=str(stop), frames=frames, files=files, missing=len(winfb.MISSING_DRAWS),
                trace=D.trace(m, 'drawing_class_generator' if gen else 'psi_drawing_tool'))
     if t:
         out.update(figs=t.figs, rows=t.cv.rows, size=(t.cv.w, t.cv.h), colours=dict(t.colours))
@@ -349,6 +352,15 @@ class Drives(unittest.TestCase):
         t = D.login_com_text('items_list([[{"a",b},\n {"c",d}],[]])', D.ITEMS)
         self.assertEqual(t.count('drawing##'), 2)
         self.assertLess(t.index('drawing_class_generator'), t.index('],['))
+
+    def test_every_file_is_its_own(self):
+        """one file object under two names is a renamed file to the live
+        session's disk, which then drops the held one (found by test_live)"""
+        tree = _RUNS['figure']['tree']
+        self.assertEqual(len({i for _p, i in tree}), len(tree))
+        names = [p for p, _i in tree]
+        self.assertIn('>sys>font>test_11.font', names)
+        self.assertIn('>sys>font>font_13.font', names)
 
     def test_held_files_are_safe(self):
         import simpos_fs as FS

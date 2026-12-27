@@ -137,6 +137,15 @@
     "test_image_file",
     "test_region_against_a_plain_search"
    ]
+  },
+  {
+   "name": "font_under_two_names",
+   "file": "psi/drawing.py",
+   "old": "        place_font(m, 'font_13.font', 'test_11.font')\n",
+   "new": "        __import__('mendels').substitute_font(m, 'font_13.font', 'test_11.font')\n",
+   "expect": [
+    "test_every_file_is_its_own"
+   ]
   }
  ]
 }
