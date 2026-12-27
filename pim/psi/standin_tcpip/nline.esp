@@ -64,6 +64,13 @@ attribute socket := 0, seconds := 0, process_id := 0, server_node := 0, open := 
 :receive(Line, Buffer) :- Line!socket = K, seconds(Line!seconds, T), :set_receive_timeout(K, T),
         got(K, 4, H), length(H, N), got(K, N, D), :set_received_bytes(Buffer, D, N);
 
+% INTERPOLATED (selectors and bodies OURS): a message of any length, 8-bit
+% LABEL: OURS
+:send_bytes(Line, S) :- string(S, N, _), header(H, N), Line!socket = K, :send(K, H, normal, _), sent(N, K, S);
+% LABEL: OURS
+:receive_bytes(Line, D) :- Line!socket = K, seconds(Line!seconds, T), :set_receive_timeout(K, T), got(K, 4, H), length(H, N),
+        got(K, N, D);
+
 % INTERPOLATED: every caller's `:free(Line)`
 % LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
 :free(Line) :- Line!open == yes, !, Line!open := no, :close_socket(Line!socket, _, _);

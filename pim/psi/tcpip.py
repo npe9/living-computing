@@ -310,6 +310,250 @@ def listed(xs):
     return t
 
 
+
+
+# -- ROAM (TR-283 App. 2, PRINTED: the fields and the tags; docs/simpos/printed/
+# listings/tr0283_p20.esp).  OURS: 16-bit tags, 32-bit integers and lengths, the
+# high byte first; the string tag's digits, printed X'0*0#' and not explained:
+# # the element type as kl0 has it (3: 8 bits, 4: 16, 5: 32), the long form always
+UNDEFINED, INTEGER, ATOM, STRING, HEAP, LIST, STACK = 0xffff, 0x0010, 0x0030, 0x0f00, 0x0f60, 0x0070, 0x0f80
+CLASS, EXPORTED, IMPORTED = 0xff10, 0xff20, 0xff30
+REQUEST, REPLY = 0x0010, 0x0020
+WIDTH = {8: 3, 16: 4, 32: 5}
+
+
+class Roam:
+    """The global objects of a PSI: `exports` {goid: original}, `imports`
+    {goid: proxy}"""
+
+    def __init__(self, m, node):
+        self.m, self.node, self.exports, self.imports = m, node, {}, {}
+
+    def export(self, obj):
+        """the object's identifier, given at its first export (TR-283 p6)"""
+        m = self.m
+        goid = K.deref(m.get_slot(obj, 'goid'))
+        if not isinstance(goid, K.Str):
+            n = len(self.exports) + 1
+            proc = m.running_process()
+            num = K.deref(m.get_slot(proc, 'number')) if isinstance(proc, K.Instance) and 'number' in slots(m, proc) else 0
+            goid = K.Str('N%sT%dP%s' % (self.node, n, num if isinstance(num, int) else 0))
+            m.set_slot(obj, 'goid', goid)
+            m.set_slot(obj, 'x_id', n)
+            self.exports[goid.text] = obj
+        return goid.text
+
+    def imported(self, cid, goid):
+        """the object of an identifier: the original, or a proxy of the same
+        class (TR-283 p5: a class's complete name is the same on both)"""
+        obj = self.exports.get(goid) or self.imports.get(goid)
+        if obj is None:
+            if cid not in self.m.lib.templates:
+                raise ValueError(cid)
+            obj = K.new_instance(self.m.lib, cid, self.m)
+            for k, v in (('object_category', K.Atom('proxy')), ('goid', K.Str(goid)), ('x_id', 0)):
+                self.m.set_slot(obj, k, v)
+            self.imports[goid] = obj
+        return obj
+
+    def pack(self, t):
+        t = K.deref(t)
+
+        def w(tag, body=b''):
+            return tag.to_bytes(2, 'big') + body
+
+        def n4(n):
+            return (n & 0xffffffff).to_bytes(4, 'big')
+        if isinstance(t, K.Var):
+            return w(UNDEFINED)
+        if isinstance(t, int):
+            return w(INTEGER, n4(t))
+        if isinstance(t, K.Atom):
+            return w(ATOM, self.pack(K.Str(t.name)))
+        if isinstance(t, K.Str):
+            codes = t.codes()
+            return w(STRING | WIDTH[t.type], n4(len(codes)) + b''.join(
+                (c & ((1 << t.type) - 1)).to_bytes(t.type // 8, 'big') for c in codes))
+        if isinstance(t, K.Cons):
+            return w(LIST, self.pack(t.args[0]) + self.pack(t.args[1]))
+        if isinstance(t, K.Vec):
+            return w(STACK, n4(len(t.args)) + b''.join(self.pack(x) for x in t.args))
+        if isinstance(t, K.ClassRef):
+            return w(CLASS, self.pack(K.Str(t.cid)))
+        if isinstance(t, K.Instance) and 'object_category' in slots(self.m, t):
+            proxy = K.deref(self.m.get_slot(t, 'object_category')) == K.Atom('proxy')
+            goid = K.deref(self.m.get_slot(t, 'goid')).text if proxy else self.export(t)
+            return w(IMPORTED if proxy else EXPORTED, self.pack(K.Str(t.cid)) + self.pack(K.Str(goid)))
+        raise ValueError(repr(t))               # not a global object
+
+    def unpack(self, raw, p=0):
+        """-> (term, the place after it)"""
+        def n4(at):
+            if len(raw) < at + 4:
+                raise ValueError
+            return int.from_bytes(raw[at:at + 4], 'big')
+        tag, p = int.from_bytes(raw[p:p + 2], 'big'), p + 2
+        if tag == UNDEFINED:
+            return K.Var(), p
+        if tag == INTEGER:
+            n = n4(p)
+            return n - (1 << 32) if n >> 31 else n, p + 4
+        if tag == ATOM:
+            s, p = self.unpack(raw, p)
+            return K.NIL if s.text == K.NIL.name else K.Atom(s.text), p
+        if tag & 0xfff0 == STRING:
+            bits = {v: k for k, v in WIDTH.items()}[tag & 15]
+            n, k = n4(p), bits // 8
+            end = p + 4 + n * k
+            if len(raw) < end:
+                raise ValueError
+            s = K.Str('', bits)
+            s.set_codes([int.from_bytes(raw[i:i + k], 'big') for i in range(p + 4, end, k)])
+            return s, end
+        if tag == LIST:
+            a, p = self.unpack(raw, p)
+            d, p = self.unpack(raw, p)
+            return K.Cons(a, d), p
+        if tag in (STACK, HEAP):
+            n, p, out = n4(p), p + 4, []
+            for _ in range(n):
+                x, p = self.unpack(raw, p)
+                out.append(x)
+            return K.Vec(out), p
+        if tag == CLASS:
+            s, p = self.unpack(raw, p)
+            if s.text not in self.m.lib.templates:
+                raise ValueError(s.text)
+            return K.ClassRef(s.text), p
+        if tag in (EXPORTED, IMPORTED):
+            c, p = self.unpack(raw, p)
+            g, p = self.unpack(raw, p)
+            return self.imported(c.text, g.text), p
+        raise ValueError(hex(tag))
+
+    # the messages: control field (type, identifier), standard field; no
+    # extra field is sent
+    def op(self, op, a):
+        if op == 'roam_export':
+            self.export(a[0])
+            return K.Atom('nil')
+        if op == 'roam_node':
+            return K.Str(re.fullmatch(r'N(.*)T\d+P\d+', a[0].text)[1])
+        if op == 'roam_id':
+            return K.Str('N%sT%dP%d' % (a[0].text, a[1], a[2]))
+        if op == 'pack':
+            return string8(self.pack(a[0]))
+        if op == 'unpack':
+            return self.unpack(octets(a[0]))[0]
+        if op == 'roam_request':
+            kind, head = REQUEST, [a[0], a[1], a[2]]
+        elif op == 'roam_reply':
+            kind, head = REPLY, [a[0], a[1]]
+        else:
+            raw = octets(a[0])
+            kind, p, out = int.from_bytes(raw[:2], 'big'), 2, []
+            while p < len(raw):
+                t, p = self.unpack(raw, p)
+                out.append(t)
+            n = {REQUEST: 3, REPLY: 2}[kind]
+            if out[n] != len(out) - n - 1:              # the arity
+                raise ValueError
+            return K.Vec([K.Atom('request' if kind == REQUEST else 'reply')] + out[:n] + [K.Vec(out[n + 1:])])
+        args = K.deref(a[-1])
+        args = args.args if isinstance(args, K.Vec) else []         # `{}` is an atom
+        return string8(kind.to_bytes(2, 'big') + b''.join(self.pack(t) for t in head + [len(args)] + list(args)))
+
+
+def returned(m, new, old):
+    """what came back unified with the caller's arguments (TR-283 p7).  KL0
+    unifies two strings only when they are one stored string (TM-388 PDF p79):
+    here a string is the same when its elements are, and one the method wrote
+    in is given its new elements (OURS)"""
+    new, old = K.deref(new), K.deref(old)
+    if isinstance(new, K.Str) and isinstance(old, K.Str):
+        if (new.type, len(new.codes())) != (old.type, len(old.codes())):
+            return False
+        if new.codes() != old.codes():
+            old.set_slice(0, new.codes())
+        return True
+    if type(new) is type(old) and isinstance(new, (K.Cons, K.Vec)):
+        return len(new.args) == len(old.args) and all(returned(m, x, y) for x, y in zip(new.args, old.args))
+    return m.unify(new, old)
+
+
+def slots(m, obj):
+    return {s.name for s in m.lib.build(obj.cid).instance_slots}
+
+
+ROAM = ('roam_export', 'roam_node', 'roam_id', 'pack', 'unpack', 'roam_request', 'roam_reply', 'roam_message')
+
+
+# -- pathnames with a node (`icpsi248::>sys>user>cgs`), sent to net_files -------
+FILES = 'simpos##net_files'
+
+
+def node_of(m, path):
+    """(node, local part) of a pathname string; None when it has no node, or
+    this PSI's"""
+    path = K.deref(path)
+    if isinstance(path, K.Str) and '::' in path.text:
+        node, _, local = path.text.partition('::')
+        mine = m.get_slot(K.ClassRef('simpos##network_node_name'), 'my_node').text
+        return (node, local) if node != mine else ('', local)
+    return None
+
+
+def on_paths(m, key, *places):
+    """method KEY's pathnames are at PLACES (its arguments).  With one on
+    another node the send goes to the class net_files; this PSI's own name is
+    taken off"""
+    old, (_cid, _sec, name, arity) = m.models[key], key
+
+    def model(m):
+        far = False
+        for i in places:
+            t = K.deref(m.x[i])
+            if name == 'copy' and isinstance(t, K.Cons) and K.deref(t.args[1]) == K.NIL:
+                t = m.x[i] = K.deref(t.args[0])         # gog CGS_INSTALLER.esp:211 `[FROM],[TO]`
+            at = node_of(m, t)
+            if at and not at[0]:
+                m.x[i] = K.Str(at[1])
+            far = far or bool(at and at[0])
+        if not far:
+            return old(m)
+        m.x[arity - 1] = K.ClassRef(FILES)
+        return m.dispatch(m.x[arity - 1], name, arity)
+    m.models[key] = model
+
+
+def remote_or_local(old):
+    """:remote_or_local(#pathname, Path, ^Node, ^Local, ^Full, ^Kind) for a
+    pathname with a node.  INFERENCE: `remote_node` HELD (celplace parser.esp,
+    psi/simpos_files.py remote_or_local; kappa2 RITRAPP.ESP:27)"""
+    def model(m):
+        at = node_of(m, m.x[0])
+        if at is None:
+            return old(m)
+        if not at[0]:
+            m.x[0] = K.Str(at[1])
+            return old(m)
+        got = (m.unify(m.x[1], K.Str(at[0])) and m.unify(m.x[2], K.Str(at[1])) and m.unify(m.x[3], K.deref(m.x[0]))
+               and m.unify(m.x[4], K.Atom('remote_node')))
+        return m.proceed() if got else m.fail()
+    return model
+
+
+def install_paths(m):
+    D, C, P = 'simpos##directory', 'class', ('simpos##pathname', 'class', 'remote_or_local', 6)
+    import kwic_esp
+    m.models.setdefault((D, C, 'retrieve_with_wildcard', 3), kwic_esp.retrieve_with_wildcard3)
+    for name, n in (('retrieve', 3), ('retrieve', 4), ('retrieve_with_wildcard', 3), ('retrieve_with_wildcard', 4),
+                    ('delete', 3), ('delete', 4), ('make', 4)):
+        on_paths(m, (D, C, name, n), 1)
+    on_paths(m, ('simpos##file_utility', C, 'copy', 3), 0, 1)
+    m.models[P] = remote_or_local(m.models[P])
+
+
 VERBS = {251: 'will', 252: 'wont', 253: 'do', 254: 'dont'}       # RFC 854
 TEXTS = texts()
 
@@ -321,7 +565,14 @@ def driver(m):
     a = [K.deref(x) for x in q.args]
     op, a = a[0].name, a[1:]
     nil = K.Atom('nil')
-    if op in TEXTS:
+    if op == 'roam_unify':
+        got = 'normal' if returned(m, a[0], a[1]) else 'different', nil
+    elif op in ROAM:
+        try:
+            got = 'normal', m.roam.op(op, a)
+        except (ValueError, IndexError, KeyError):
+            got = 'invalid', nil
+    elif op in TEXTS:
         try:
             got = 'normal', TEXTS[op](*a)
         except (ValueError, IndexError):
@@ -410,11 +661,14 @@ def install(m, node, net_dir, hosts=None, conf=None, user=''):
     for key in [k for k in m.models if k[0] in {t.id for t in classes()} - {DRIVER}]:
         del m.models[key]
     m.lib.str8 = True
+    m.roam = Roam(m, node)
+    install_paths(m)
     m.tcpnet = tcpnet.Net(net_dir, hosts[node])
     simpos_tools.place(m, DIR, 'net_config.dat', conf or config())
     simpos_tools.place(m, DIR, 'host.dat', host_dat(hosts))
     m.set_slot(K.ClassRef('simpos##network_node_name'), 'my_node', K.Str(node))
     m.set_slot(K.ClassRef('simpos##login_user_server'), 'console', K.Str(user))
+    m.set_slot(K.ClassRef('simpos##net_print'), 'nodes', listed([K.Str(h) for h in hosts if h != node]))
     return m.tcpnet
 
 
