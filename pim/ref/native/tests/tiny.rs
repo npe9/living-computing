@@ -30,6 +30,7 @@ const SUBTRACT: u32 = 245;
 const JUMP: u32 = 103;
 const OR: u32 = 235;
 const COMPLEMENT: u32 = 237;
+const STRING_OPERATION: u32 = 0xb0; // group 22, the fourth register in the next cell
 
 fn program() -> Vec<W> {
     vec![
@@ -297,5 +298,47 @@ fn a_reported_argument_vector_of_any_length() {
         for k in 0..n {
             assert_eq!(m.get(a + k).v, 100 + k);
         }
+    }
+}
+
+/// string_operation(3, {Pos1, Str1, Len, Pos2}, ^New, ^_): the shifting
+/// form, builtin#move_string_elements's (docs/pimm_semantics.md; RNASA,
+/// IFS 95, 2026-12-27).  The elements at Pos2 as they were before the
+/// operation, a right and a left shift by one over themselves.
+/// Injected, OBSERVED: the second string's position taken as Pos1, and
+/// the elements read back from the new string: this test alone fails.
+#[test]
+fn a_string_shifted_over_itself() {
+    for (p1, len, p2, want) in [(2u32, 5, 1, "abbcdefh"), (1, 6, 2, "acdefghh"), (0, 0, 0, "abcdefgh")] {
+        let mut m = machine(vec![w(0x22, STRING_OPERATION << 24 | 0 << 16 | 1 << 8 | 2), w(0, 3 << 24),
+                                 ins(PROCEED, 0, 0, 0)]);
+        let text: Vec<u32> = "abcdefgh".bytes().map(|b| b as u32).collect();
+        let old = m.make_string(8, &text).unwrap();
+        let v = m.alloc(4).unwrap();
+        for (i, x) in [w(INT, p1), old, w(INT, len), w(INT, p2)].into_iter().enumerate() {
+            m.put(v + i as u32, x).unwrap();
+        }
+        m.spawn(0, &[w(INT, 3), w(VECT0 + 2 * 4, v)]).unwrap();
+        let r = m.run(100);
+        assert!(r.is_ok(), "{:?}", r.err());
+        let new = m.r(2);
+        assert_eq!(m.need_string(new).unwrap(), (8, want.bytes().map(|b| b as u32).collect::<Vec<_>>()));
+        assert_eq!(m.need_string(old).unwrap(), (8, text), "Str1 itself is left as it was");
+    }
+}
+
+/// The guard's or, and an atom failing the guard.  Injected, OBSERVED:
+/// `a | b` made `a ^ b`, and the guard_fail arm made ok(): this test
+/// alone fails.
+#[test]
+fn the_guard_or() {
+    let code = || vec![ins16(TRY_ME_ELSE, 0, 2), ins(OR, 0, 1, 2), ins(DISPLAY_CONSOLE, 2, 0, 0), ins(PROCEED, 0, 0, 0),
+                       ins(DISPLAY_CONSOLE, 1, 0, 0), ins(PROCEED, 0, 0, 0)];
+    for (a, want) in [(w(INT, 0xc), "C 000000000e"), (w(ATOM, 0xc), "C 000000000a")] {
+        let mut m = machine(code());
+        m.spawn(0, &[a, w(INT, 0xa)]).unwrap();
+        let r = m.run(100);
+        assert!(r.is_ok(), "{:?}", r.err());
+        assert_eq!(m.csp.iter().map(|x| x.1.as_str()).collect::<Vec<_>>(), vec![want]);
     }
 }

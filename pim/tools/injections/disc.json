@@ -77,8 +77,8 @@
   {
    "name": "less_than_not_builtin",
    "file": "psi/espc.py",
-   "old": "                    ('less_than', 2): '<',\n",
-   "new": "",
+   "old": "                    ('less_than', 2): '<'}",
+   "new": "                    }",
    "expect": [
     "test_compile",
     "test_display",

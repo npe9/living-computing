@@ -295,6 +295,7 @@ python3 ref/pimm/ref_scsi.py
 
 echo "=== The FEP stand-in alone: the window's ungetb (history recall) and the user's files on the host (ref/pimm/fep_fs.py: write, versions, wildcards, directories, delete/undelete/purge/expunge) ==="
 python3 ref/pimm/test_fep_fs.py
+python3 -I ref/pimm/test_uncovered_ops.py
 
 echo "=== The FEP stand-in alone: the window device (titles, sizes, places, fonts, text buffers, who gets a typed line) and how ref/native/windows.py shows several windows ==="
 python3 ref/pimm/test_fep_windows.py
@@ -326,6 +327,8 @@ echo "=== Multicore S0 (docs/multicore_plan.md 6): KLIC's placed nq13/nq12/nq8 p
 python3 -I ref/pimm/s0_nq.py --check
 echo "=== IFS applications on PIMOS (docs/ifs_apps.md): the pinned outcome table, the printed results in their archives, the runner's injections ==="
 python3 -I ref/pimm/ifs_sweep.py --check
+echo "=== IFS PIMOS entries the sweep never had, and the FGCS'92 benchmarks (docs/ifs_uncovered.md), on ref/native: the pinned outcomes, the printed results in their documents, the runner's injections ==="
+python3 -I ref/native/ifs_uncovered.py --check
 echo "=== B3 small-program oracle runner (docs/oracle_suite.md): the 21 KLIC 2.002 test/ ports, pinned outcomes re-derived against the held .out.cmp, the compare's injections ==="
 python3 -I ref/pimm/oracle_suite.py --check
 

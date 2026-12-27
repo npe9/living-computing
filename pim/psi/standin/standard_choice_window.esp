@@ -75,8 +75,12 @@
 % {Label, choose, common, Key, [{Text, Value}, ...], Default, Doc} too; and
 % a `no_select` text field may have a key ("file name    ", string,
 % no_select, filename, 50, "", _): it is not typed into, set_item_value/3
-% sets what it shows (set_item/2), and it is in read/2's answer, whose
-% taker has a clause for it (transact_code/3 `{filename,SW}`).
+% sets what it shows (set_item/2).  Its taker has a clause for it in
+% read/2's answer (transact_code/3 `{filename,SW}`) that passes it over;
+% examds (IFS No.67), HELD-SOURCE diag_kl1/diag_demo.esp:123-139, puts keyed
+% `no_select` lines above its one choice and goes on to the test pattern
+% menu, not the diagnosis, when they are in the answer (its packet drive).
+% So (INFERENCE from the two): read/2 leaves such a field out.
 
 class standard_choice_window has
 
@@ -482,10 +486,15 @@ moved_to(W, X, Y) :- :move_to(W!pane, X, Y);
 result(_, abort, abort) :- !;
 % KNOV (OURS): a no-execute sheet's answer is the field clicked
 result(_, {K, V}, {K, V}) :- !;
-result(W, do_it, R) :- melt(W!values, Values), pairs(Values, R);
+result(W, do_it, R) :- melt(W!values, Values), melt(W!items, Items), pairs(Values, Items, R);
 
-pairs([], []);
-pairs([[K, V] | R], [{K, V} | Ps]) :- pairs(R, Ps);
+pairs([], _, []);
+pairs([[K, _] | R], Is, Ps) :- shown_only(Is, K), !, pairs(R, Is, Ps);
+pairs([[K, V] | R], Is, [{K, V} | Ps]) :- pairs(R, Is, Ps);
+
+% K is the key of a `no_select` text field
+shown_only([{_, string, no_select, K1, _, _, _} | _], K) :- K1 == K, !;
+shown_only([_ | R], K) :- shown_only(R, K);
 
 % the ending: on the stream, or to the owner
 ended(W, A) :- W!owner == 0, !, :put(W!answers, A);

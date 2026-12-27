@@ -4,7 +4,8 @@ import kl0 as K
 import kwic_esp
 
 # LABELS.
-# standard_temporary_scrolling_menu: PRINTED name only (docs/simpos/subsystems/
+# standard_temporary_scrolling_menu: the shared stand-in since 2026-12-27
+#   (standin/standard_temporary_scrolling_menu.esp, sme); PRINTED name only (docs/simpos/subsystems/
 #   window.md §4); HELD USAGE CBR/ESP/objMenu.esp:14-19 and LEGAL/ESP/
 #   LSimMenu.esp:15-20: options, clear_items, add_items, activate, read (the id
 #   or `abort`), deactivate, all temporary_menu's.  OURS: that class, as the
@@ -14,11 +15,6 @@ import kwic_esp
 #   1985); HELD USAGE LEGAL/ESP/scview.esp:10, whose program reads no such
 #   request.  OURS: empty.
 STANDIN = """
-class standard_temporary_scrolling_menu has
-nature
-        temporary_menu;
-end.
-
 class with_mouse_scroll has
 instance
 end.

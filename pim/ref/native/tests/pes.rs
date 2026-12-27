@@ -56,7 +56,7 @@ fn machine(code: Vec<W>) -> Box<pimnative::machine::Machine> {
         key.push_str(&format!("\"35:{}\":\"{}\"", op, n));
     }
     let names = json::parse(&format!("{{\"key\":{{{}}},\"atom\":{{}},\"functions\":{{}},\"optab\":{{}}}}", key));
-    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}");
+    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"allow_shoen_resource_report\":{\"addr\":5000,\"dirs\":\"io\",\"words\":0,\"fn\":null}");
     for n in 0..=TO_PROCESSOR_MAX {
         stubs.push_str(&format!(",\"$to_processor{}\":{{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}}", n));
     }
@@ -207,9 +207,10 @@ fn an_import_reached_through_a_shared_one_is_kept() {
     assert_eq!(kept, ["mrb", "twice", "read"]);
 }
 
-/// a goal going on by `execute` while a collection is wanted gives way at
-/// its next reduction (sched.rs).  OBSERVED with alloc's slit_at line
-/// removed: fails (slit_due false).
+/// a goal going on by `execute` near the heap limit gives way at its next
+/// reduction (sched.rs): in the second half of HEAP_INSURANCE since the merge
+/// with pimos-uncovered (a_chain_near_the_heap_limit_is_cut below).  OBSERVED
+/// with alloc's slit_at line removed: fails (slit_due false).
 #[test]
 fn a_collection_wanted_is_a_slit() {
     let mut s = system(2);
@@ -219,7 +220,9 @@ fn a_collection_wanted_is_a_slit() {
     m.alloc(100).unwrap();
     assert!(!m.gc_request && !m.slit_due());
     m.alloc(1000).unwrap();
-    assert!(m.gc_request && m.slit_due());
+    assert!(m.gc_request && !m.slit_due());
+    m.alloc(2000).unwrap();
+    assert!(m.slit_due());
     // and one allocation past the limit itself is not yet the end (it was,
     // "past the heap limit", before the slack: an eighth, to 45,000); the
     // next is.  Those above the insurance do not count (machine.rs heap_big)
@@ -247,4 +250,98 @@ fn a_shared_variable_bound_to_one_shares_it() {
     let d = m.new_var().unwrap();
     m.pe_unify(c, d).unwrap();
     assert_eq!(m.get(c.v), w(REF, d.v));
+}
+
+/// The export entries wrap at 2^20 over those in use (CMGTP QG5-13, IFS
+/// 92, 2026-12-27: more than 2^20 exports by one PE, few live at once).
+/// Injected, OBSERVED: no wrap (refused `out of range`), and no test for
+/// an entry in use (3 given out again): this test alone fails.
+#[test]
+fn export_entries_wrap_over_those_in_use() {
+    use pimnative::pe::{id_entry, ENTRIES};
+    let mut s = system(2);
+    let m = &mut s.pes[1];
+    let got: Vec<u32> = (0..5).map(|k| id_entry(m.new_export(w(INT, k), false).unwrap())).collect();
+    assert_eq!(got, vec![1, 2, 3, 4, 5]);
+    for e in [1, 2, 4, 5] {
+        m.free_entry(e).unwrap();
+    }
+    m.pe.as_deref_mut().unwrap().next_export = ENTRIES - 1;
+    let got: Vec<u32> = (0..4).map(|k| id_entry(m.new_export(w(INT, k), false).unwrap())).collect();
+    assert_eq!(got, vec![ENTRIES - 1, 1, 2, 4]);
+}
+
+/// A chain about to pass the heap limit ends at its next execute, so that
+/// the collection asked for is made (alignga, IFS 94, 2026-12-27: string
+/// loops filled 40M cells with no goal switch).  Injected, OBSERVED: the
+/// `slit_at = 0` of machine.rs alloc removed: this test alone fails.
+#[test]
+fn a_chain_near_the_heap_limit_is_cut() {
+    let mut s = system(1);
+    let m = &mut s.pes[0];
+    m.multi = true;
+    m.heap_limit = 1 << 16;
+    m.heap_lo = Some(m.hp);
+    m.slit_at = u64::MAX;
+    m.alloc((1 << 16) - 4000).unwrap(); // inside HEAP_INSURANCE: a collection asked for, no more
+    assert!(m.gc_request);
+    assert_eq!(m.slit_at, u64::MAX);
+    m.alloc(2000).unwrap(); // the last 2,048 cells
+    assert_eq!(m.slit_at, 0);
+}
+
+/// allow_shoen_resource_report of a started shoen still out of resource,
+/// goals parked on it: resource_low is reported again (2026-12-27: a job
+/// over 4 PEs took the shoens above it past one whole grant, and nothing
+/// asked for the next).  Resource left, or no goal parked: no report.
+/// Injected, OBSERVED: the rule only without priorities, as it was: this
+/// test alone fails.
+#[test]
+fn a_shoen_still_short_after_a_grant_asks_again() {
+    let mut s = system(1);
+    let m = &mut s.pes[0];
+    m.multi = true;
+    m.prio = Some(Box::new(pimnative::sched::Prio::new()));
+    let mut reports = |left: i32, goal: u32| {
+        let sh = m.alloc(SH_SIZE).unwrap();
+        for k in 0..SH_SIZE {
+            m.put(sh + k, w(INT, 0)).unwrap();
+        }
+        let tail = m.alloc(1).unwrap();
+        m.put(tail, w(UNDF, 0)).unwrap();
+        for (k, v) in [(SH_STATUS, STARTED), (SH_GOAL, goal), (SH_RSC_HI, (left >> 31) as u32),
+                       (SH_RSC_LO, left as u32), (SH_RSC_FLAGS, RSC_REPORT_DISALLOWED)] {
+            m.put(sh + k, w(INT, v)).unwrap();
+        }
+        m.put(sh + SH_REPORT, w(REF, tail)).unwrap();
+        m.reg[0] = w(SHREC, sh);
+        m.pe_allow_shoen_resource_report(0, 0, 1, 0, 0).unwrap();
+        let mut got = vec![];
+        let mut x = m.deref(w(REF, tail));
+        while x.t == LIST {
+            got.push(m.get(x.v).v);
+            x = m.deref(w(REF, x.v + 1));
+        }
+        (got, m.get(sh + SH_RSC_FLAGS).v)
+    };
+    assert_eq!(reports(-5, 8), (vec![7, 6], RSC_REPORT_DISALLOWED));
+    assert_eq!(reports(5, 8), (vec![7], 0));
+    assert_eq!(reports(-5, 0), (vec![7], 0));
+}
+
+/// A merger closing an output its reader has bound to [] already: unified,
+/// so nothing happens; bound to anything else, a unification failure
+/// (alignga's master, IFS 94, 2026-12-27).  Injected, OBSERVED: the arm
+/// removed (`not decoded`): this test alone fails.
+#[test]
+fn a_merger_output_bound_already_is_unified() {
+    let mut s = system(1);
+    let m = &mut s.pes[0];
+    m.multi = true;
+    let out = m.alloc(1).unwrap();
+    m.put(out, NIL).unwrap();
+    assert!(m.merger_output(w(REF, out), NIL).is_ok());
+    assert_eq!(m.get(out), NIL);
+    m.put(out, w(INT, 5)).unwrap();
+    assert!(matches!(m.merger_output(w(REF, out), NIL), Err(pimnative::machine::Exc::Fail { .. })));
 }

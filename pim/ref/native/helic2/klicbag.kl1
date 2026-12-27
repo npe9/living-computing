@@ -1,0 +1,5 @@
+% bag: of KLIC's library, PIMOS's pool:bag/1 (IFS 100).  OURS.
+:- module bag.
+:- public create/1.
+:- with_macro pimos.
+create(P) :- true | pool:bag(P).

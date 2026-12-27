@@ -302,6 +302,44 @@ def tape_file(path, mode='r'):
     return io.TextIOWrapper(gzip.GzipFile(path, 'wb', mtime=0))
 
 
+CLAUSE = re.compile(r'(?m)^(:[a-z]\w*)\(')
+
+
+def clause_arity(text, at):
+    """the arguments of the clause head whose `(` is at AT"""
+    depth, n, quote = 0, 1, None
+    for c in text[at:]:
+        if quote:
+            quote = None if c == quote else quote
+        elif c in '"\'':
+            quote = c
+        elif c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if not depth:
+                return n
+        elif c == ',' and depth == 1:
+            n += 1
+
+
+def without_methods(text, methods):
+    """TEXT without the instance methods METHODS defines: an application's
+    standin_adds take the place of the shared stand-in's of the same name and
+    arity (which came later, with other applications: two would answer twice;
+    2026-12-27, the integration).  TEXT is up to the class's `local`; a
+    clause starts at the margin and ends at a `;` with the margin after it"""
+    given = {(m[1], clause_arity(methods, m.end() - 1)) for m in CLAUSE.finditer(methods)}
+    at = text.find('\ninstance\n')
+    out, done = [], 0
+    for m in CLAUSE.finditer(text, max(at, 0)):
+        if m.start() >= done and (m[1], clause_arity(text, m.end() - 1)) in given:
+            end = re.compile(r';[ \t]*(%[^\n]*)?\n(?=\S|\n|\Z)').search(text + '\n', m.start()).end()
+            out.append(text[done:m.start()])
+            done = end
+    return ''.join(out) + text[done:]
+
+
 def edited(name, text, edits):
     for old, new in edits:
         if text.count(old) != 1:
@@ -512,7 +550,7 @@ class App:
             head, local, tail = text.partition('\nlocal\n')
             if not local:
                 head, local, tail = text.rpartition('\nend.')
-            text = head + '\n' + methods + local + tail
+            text = without_methods(head, methods) + '\n' + methods + local + tail
             texts.append((name, edited(name, text, self.standin_edits.get(name, ()))))
         out = []
         for name, text in texts:

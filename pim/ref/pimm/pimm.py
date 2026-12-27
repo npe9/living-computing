@@ -539,6 +539,11 @@ class Machine:
                     raise RuntimeError('heap full: past the heap limit')
             if used > self.heap_limit - HEAP_INSURANCE:
                 self.gc_request = True
+                # on a PE (pimm_pe.py), a chain that would run past the
+                # limit before the goal switch that collects ends at its
+                # next execute, the slit check (machine.rs alloc)
+                if used > self.heap_limit - HEAP_INSURANCE // 2:
+                    self.slit_at = 0
         self.hp += n
         return a
 
@@ -3618,11 +3623,16 @@ class Machine:
         # string's ("Dummy"), so op(e, e) for each element; NewS2 gets
         # Str1 here (OURS: VPIM's unary built-in has no such output).
         # The vector of four is the shifting form,
-        # shifting_string_operation(Op, Str1, Pos1, Len, Pos2, NewS1)
-        # (blt.kl1:935): {Pos1, Str1, Len, Pos2}, the second string
-        # Str1 itself, each element read before it is replaced (VPIM
-        # f_ShiftingStringOpe_Sub, :1078-1086: forwards or backwards by
-        # the two positions); NewS2 as the unary form's.  An
+        # shifting_string_operation(Op, Str1, Pos1, Len, Pos2, NewS1):
+        # {Pos1, Str1, Len, Pos2} (blt.kl1:934-936), both operands in
+        # Str1; the elements at Pos2 are read as they were before the
+        # operation, the ranges overlapping or not (manual,
+        # e-builtin.tex 995-1015: "elements in String1 starting at
+        # Position2"; the overlap HELD-SOURCE: VPIM's
+        # f_ShiftingStringOpe_Sub goes forward or backward so that a
+        # replaced element is not read, f_reduce_string_ope.psl.c 1077;
+        # builtin#move_string_elements, a shift, is made of it).  NewS2
+        # gets Str1, as in the unary form (OURS).  An
         # element of the vector that is not yet a value is waited for
         # (the manual says the built-in waits; builtin_utility:
         # append_string/2 gives it a new_string whose length is not

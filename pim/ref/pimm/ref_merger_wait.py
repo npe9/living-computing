@@ -72,6 +72,8 @@ def attempt(m, a, b):
         m.unify(a, b)
     except pimm.Unimplemented as e:
         return 'refused: %s' % e
+    except pimm.Fail:
+        return 'failed'
     return None
 
 
@@ -141,7 +143,8 @@ def bound_output(name, make, value, last):
     m.unify(out, one_two(m) if value else NIL)
     got = attempt(m, (REF, c), one_two(m) if last else NIL)
     end = go(m, None, [])
-    return (got, (end or 'done')[:6]), (None, 'done' if value == last else 'failed')
+    # a PE unifies the two at once (IFS 94, alignga), one machine by a goal
+    return got or (end or 'done')[:6], 'done' if value == last else 'failed'
 
 
 def itself(name, make):

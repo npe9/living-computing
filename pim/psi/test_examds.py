@@ -222,7 +222,7 @@ end.'''
     def test_dotted_line(self):
         # Width dots on, Width off (editor2/pwin.esp draw_l/7)
         self.assertEqual(self.dots(10, 5, 21, 5, 2, K.Atom('dotted')),
-                         [(x, y) for x in (10, 11, 14, 15, 18, 19) for y in (5, 6)])
+                         [(x, y) for x in (10, 11, 14, 15, 18, 19) for y in (4, 5)])  # where the solid line lies (as_graphics.esp bits/9, MENDELS's); y 5, 6 before the merge with it, 2026-12-27
 
     def test_line_leaving_the_pane(self):
         # a slanted line with an end outside: the dots inside only (pwin.esp
@@ -270,7 +270,7 @@ end.''', 'user')
         labels = [K.deref(i.args[0]).text for i in E.items(m.get_slot(w, 'items'))]
         self.assertEqual(labels, ['Mode', 'Obs'])       # each at 0: the last first
         # a no_select line with a key has a value (voronoi, IFS No.20: set_item_value/3 of its `filename`
-        # line; until the merge with pimos-esp-b, 2026-12-27, such a line had none)
+        # line), which read/2 leaves out (the packet drive below)
         self.assertEqual(repr(m.get_slot(w, 'values')), "[[trace,ntr],[obs,string#'none']]")
         self.assertEqual((m.get_slot(w, 'rows'), m.get_slot(w, 'title').text), (3, 'T'))
         self.assertEqual(repr(K.call_class_method(m, 'user##t', 'b', [w, K.Var()])[0][-1]), '{5,6,[[on,yes]]}')

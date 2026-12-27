@@ -79,8 +79,9 @@ class Files(unittest.TestCase):
         # table held).  The plan's 1,105 refused was of 2026-11-26's espc
         ts, rep = G.compile_package()
         self.assertEqual((len(G.sources()), len(ts), rep['dropped'], rep['failed']), (207, 228, [], {}))
-        self.assertEqual(sorted({r[0] for r in rep['refused']}), ['cgs##se_sound', 'cgs##se_window'])
-        self.assertEqual(len(rep['refused']), 7)
+        # the sound editor's seven compile too since seqanal's and sme's
+        # `double_bytes#{..}` (the integration, 2026-12-27)
+        self.assertEqual(rep['refused'], [])
 
     def test_fonts(self):
         # f822/1's output is the font gog-esp.tar.Z holds (HELD), byte for byte
@@ -190,7 +191,9 @@ end."""
     def test_cut_default(self):
         # every other program's: unchanged (the owner's 2026-12-10 decision)
         self.assertEqual(self.answers(False, 'ex2', 'p'), [2, 1])
-        self.assertEqual(self.answers(False, 'ex4', 'q'), [1, 2, 3])
+        # Example 4's `after` cut reaches the whole method for every program
+        # (kl0 METHOD_CUT, owner decision 2026-12-26)
+        self.assertEqual(self.answers(False, 'ex4', 'q'), [1])
 
 
 class StandIns(unittest.TestCase):
@@ -244,7 +247,7 @@ class StandIns(unittest.TestCase):
             return m.get_slot(b, 'text').text
         self.assertEqual(putf('\\6.6.4f|', K.Flt.of(23.0)), '23.000|')
         self.assertEqual(putf('\\6.6.4f|', K.Flt.of(1.5)), '1.5000|')
-        self.assertEqual(putf('\\4.4f|', K.Flt.of(0.5)), ' 0.5|')
+        self.assertEqual(putf('\\4.4f|', K.Flt.of(0.5)), '0.50|')   # ' 0.5' until seqanal's reading (2026-12-27)
         self.assertEqual(putf('\\3.3<d|', 1188), '188|')
         self.assertEqual(putf('\\3.3d|', 1188), '118|')
         self.assertEqual(putf('\\.5>s|', K.Str('ab')), '   ab|')
@@ -275,10 +278,12 @@ class Live(unittest.TestCase):
         self.assertIn('moves: [[16, 17], [4, 4]', p.stdout)
 
 
+# setup and white_gog: the sheet's own title drawn (examds's title option,
+# 2026-12-27): +400
 GAME_DOTS = {'link': 121493,
     'demo': 152669,
-    'setup': 156669,
-    'white_gog': 156645,
+    'setup': 157069,
+    'white_gog': 157045,
     'do_it': 152681,
     'start': 167548,
     'm1': 168426,

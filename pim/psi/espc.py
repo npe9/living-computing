@@ -1845,14 +1845,12 @@ COMPARE_BUILTINS = {('equal', 2): '==',
                     # make_schema_attri_group_cu/8 compile exact with it
                     # (test_espc test_kappa2).  A class's own local
                     # less_than/2 is a call (LOCAL_FIRST below, OURS)
-                    ('less_than', 2): '<',
-                    # Kappa-II (2026-12-26): not_equal(X, Y), the predicate
-                    # `X \\== Y` generates (PRINTED, program-e.tex:7162's
-                    # table, beside equal/2)
-                    ('not_equal', 2): '\\=='}
+                    ('less_than', 2): '<'}
+# (Kappa-II's not_equal(X, Y) by name, here as `X \\== Y` from 2026-12-26,
+# is blt 63 in the held kappa package, not `\\==`'s 65: BUILTINS)
 # names in COMPARE_BUILTINS a local predicate of the same name and arity
 # overrides (OURS: as add/3; equal/2 kept as it was)
-LOCAL_FIRST = {('less_than', 2), ('not_equal', 2)}
+LOCAL_FIRST = {('less_than', 2)}
 # built-ins written by name that are an arithmetic macro: Y = X op 1.
 # increment/2 KNOWN-PLAINTEXT (MENDELS's create step drives, 2026-11-28):
 # kappa2 hash.esp:312 `increment(N,N1)` is held as kappa##pb_hash_stack

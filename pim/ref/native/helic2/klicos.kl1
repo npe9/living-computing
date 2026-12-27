@@ -1,0 +1,5 @@
+% io:outstream/1 of KLIC's library (IFS 100).  OURS.
+:- module io.
+:- public outstream/1.
+:- with_macro pimos.
+outstream(S) :- true | klicio:klicio([stdout(normal(S))]).

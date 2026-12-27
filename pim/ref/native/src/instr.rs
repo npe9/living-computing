@@ -2264,14 +2264,22 @@ impl Machine {
     /// cell (`default`) goes to f_UnifyRetryByDcode_Sub, the generic
     /// unifier (native_full_support row 2: before this, the message was
     /// written into the import cell and never reached its reader)
-    fn merger_output(&mut self, out: W, x: W) -> R<()> {
+    pub fn merger_output(&mut self, out: W, x: W) -> R<()> {
         let o = self.deref(out);
         if !Machine::unbound(o) {
             // [] on an output that is [] (pimm.py merger_output, HELD-SOURCE)
             if o.k() == ATOM && o.k() == x.k() && o.v == x.v {
                 return Ok(());
             }
-            // a goal that unifies the two, in the current shoen
+            if self.multi {
+                // bound by the reader itself (alignga's master ends its
+                // stream with [], IFS 94, 2026-12-27; then the merger
+                // closes it): the same `default` arm, the generic unifier
+                // (also f_Unify_MGHOK_NIL_Sub's)
+                self.ran("merger output already bound");
+                return self.unify(o, x);
+            }
+            // one machine: a goal that unifies the two, in the current shoen
             let sh = self.shoen;
             return self.merger_goal(sh, o, x);
         }

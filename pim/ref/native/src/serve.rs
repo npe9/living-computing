@@ -337,10 +337,12 @@ pub fn serve() {
                 };
                 let poll = f.get(5).and_then(|x| x.strip_prefix("poll=")).map(|x| x.parse().unwrap()).unwrap_or(0);
                 let slice: Option<u64> = f.get(5).and_then(|x| x.strip_prefix("slice:")).map(|x| x.parse().unwrap());
+                sys.ctx.quiet = true;       // nobody reads the logs of a GO
                 let r = catch(|| match slice {
                     Some(n) => drive_slice(sys, quota, limit, n),
                     None => drive(sys, quota, limit, poll),
                 });
+                sys.ctx.quiet = false;
                 let secs = t0.elapsed().as_secs_f64();
                 let (stop, exc) = match r {
                     Ok(s) => (json::quote(&s), "null".to_string()),

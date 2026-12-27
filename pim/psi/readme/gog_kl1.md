@@ -63,7 +63,7 @@ The row stood at NEEDS-SIMPOS: the KL1 half spent the sweep's 60 M
 instructions in `make.com`'s compile, and the ESP half had never run.
 `apps_plan.md` §3's "1,105 predicates refused" is of 2026-11-26: espc's
 work since then left 7, all in the sound editor (`bytes#`, no value table
-held). No espc change was needed.
+held; none since 2026-12-27). No espc change was needed.
 
 | stop | cause | done |
 |---|---|---|
@@ -175,8 +175,9 @@ PIMOS), `gog_kl1_2_setup.png`, `gog_kl1_3_m2.png` (GOG has answered twice),
   the held program is left as it is (a full self-played game is not in its
   documentation). Not taken: a labelled OURS adapter to nextmv.kl1, as
   MENDELS's relink adapter is, that skips occupied points.
-- The sound editor's 7 refused predicates (`bytes#`): no value table held.
-  It is reached from the system menu's "Sound", not from the game.
+- The sound editor compiles whole since 2026-12-27 (`double_bytes#{..}`,
+  seqanal's and sme's); it is not driven. It is reached from the system
+  menu's "Sound", not from the game.
 - Not driven: the GOG menu's other tools (対局, 解析用対局, the pattern,
   joseki and tesuji editors), [save], [analyze], a remote game (`rs232c`,
   `as_server_program`: not stood in).

@@ -156,7 +156,7 @@ labelled there.  In brief:
   of the resource (VPIM f_Consume / f_SlitCheck_Sub / f_ForceReschedule,
   HELD-SOURCE; the share OURS).  PE_NATIVE_INJECT=no_prio,no_consume
   (the native System's names, read here too) turns them off: the LIFO
-  without priorities and S0's "resource_low again" rule, as before.
+  without priorities, as before.
   The inbox bell (row 20 across PEs) is the native System's on OS
   threads only; here, as in its deterministic mode, there is none.
 
@@ -290,8 +290,11 @@ class Prio:
         return self.mask.bit_length() - 1 if self.mask else None
 
 
+ENTRIES = 1 << 20       # an external ID's entry numbers: VPIM's 20-bit export offset
+
+
 def ext_id(pe, entry):
-    if not (0 <= pe < 256 and 0 < entry < 1 << 20):
+    if not (0 <= pe < 256 and 0 < entry < ENTRIES):
         raise Unimplemented('an external reference ID out of range: PE %d, entry %d' % (pe, entry))
     return pe << 24 | entry
 
@@ -313,7 +316,7 @@ class PE(pimm.Machine):
         self.system = system
         self.pe = pe
         self.exports = {}           # entry -> the exported word
-        self.next_export = 1        # entries are never reused
+        self.next_export = 1        # next_entry: reused only past the last number
         self.wec = {}               # black entry -> its WEC (negative: what it gave out)
         self.black = {}             # (tag, address) of a black entry's word -> entry
         self.imports = {}           # entry -> {'id', 'cell', 'read', 'tag', 'black', 'wec'}
@@ -870,8 +873,7 @@ class PE(pimm.Machine):
         root of the collector, holds the record."""
         h = self.homes.get(sh)
         if h is None:
-            e = self.next_export
-            self.next_export += 1
+            e = self.next_entry()
             w = (SHREC, sh)
             self.exports[e] = w
             self.wec[e] = 0
@@ -1059,10 +1061,11 @@ class PE(pimm.Machine):
         # the Bluespec lockstep pins (lockstep_shoen3 'resource: reported
         # again': the second resource_low only at the next park); there
         # a one-machine nq13 still parks (open)
-        # Since the scheduler (2026-12-24, row 9) the Listener's monitor
-        # runs first by its priority, as on PIM/m: the rule applies only
-        # under PE_NATIVE_INJECT=no_prio (as in ref/native's pe.rs)
-        if self.prio is None and self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
+        # From 2026-12-24 to 2026-12-27 the rule applied only without
+        # priorities; but a job spread over PEs can take the shoens above
+        # it past one whole grant, and nothing then asked for the next
+        # (ref/native's pe.rs, the same function, says which runs)
+        if self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
                 and self.mem[sh + SH_GOAL][1] \
                 and not self.mem[sh + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
             self.ran('resource_low again after allow_resource_report')
@@ -1337,8 +1340,7 @@ class PE(pimm.Machine):
             e = self.black[key(w)]
             self.ran('black entry again')
         else:
-            e = self.next_export
-            self.next_export += 1
+            e = self.next_entry()
             self.exports[e] = w
             if black:
                 self.black[key(w)] = e
@@ -1347,6 +1349,23 @@ class PE(pimm.Machine):
         if black:
             self.wec[e] -= WEC_UNIT
         return ext_id(self.pe, e)
+
+    def next_entry(self):
+        """The next free export entry: upward from the last one, and past
+        the last number from 1 again, over the entries still in use (pe.rs
+        next_entry; OURS, the machine kept a free list)."""
+        if len(self.exports) >= ENTRIES - 1:
+            raise Unimplemented('the export table of PE %d is full: %d entries in use' % (
+                self.pe, len(self.exports)))
+        e = self.next_export
+        while True:
+            if e >= ENTRIES:
+                e = 1
+            if e not in self.exports:
+                break
+            e += 1
+        self.next_export = e + 1
+        return e
 
     def free_entry(self, e):
         w = self.exports.pop(e)
@@ -1949,6 +1968,13 @@ class PE(pimm.Machine):
         o = self.deref(out)
         if self.unbound(o) and self.is_ex(o):
             self.ran('merger output to an external cell')
+            self.unify(o, w)
+            return
+        if not self.unbound(o):
+            # bound by the reader itself (alignga's master ends its stream
+            # with [], IFS 94, 2026-12-27; then the merger closes it): the
+            # same `default` arm, also f_Unify_MGHOK_NIL_Sub's
+            self.ran('merger output already bound')
             self.unify(o, w)
             return
         return pimm.Machine.merger_output(self, out, w)

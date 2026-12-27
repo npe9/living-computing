@@ -2444,7 +2444,9 @@ end.'''
         # refused and 5 $or$ rows of them), no exact row lost
         # not_equal/2 and a computed cut level (seqanal, sme, 2026-12-27):
         # 19,892 -> 20,012 compared; no exact row lost or gained
-        self.assertEqual((c['pred compared'], c['pred exact']), (20512, 2310))
+        # beside argus_v's and desq's constructs, not_equal/2 as blt 63 (held):
+        # 20,512 -> 20,558, exact unchanged (the integration, 2026-12-27)
+        self.assertEqual((c['pred compared'], c['pred exact']), (20558, 2310))
         # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
         # ShallowArguments; -> 2,284: UnsafeLoads; none lost
         # 19,892 -> 19,931 compared, exact unchanged: 39 rows leave refused

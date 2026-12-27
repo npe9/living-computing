@@ -545,19 +545,8 @@ command(W, draw_rectangle, 7, A) :- !,
         vector_element(A, 4, L), vector_element(A, 5, St),
         vector_element(A, 6, Op),
         :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op);
-% cohlex (IFS No.65, 2026-12-27): draw_line, draw_string and the two circles,
-% as its gmemory.esp transfer_position/4 writes them (USAGE).
-command(W, draw_line, 7, A) :- !,
-        vector_element(A, 0, X), vector_element(A, 1, Y),
-        vector_element(A, 2, X1), vector_element(A, 3, Y1),
-        vector_element(A, 4, L), vector_element(A, 5, St),
-        vector_element(A, 6, Op),
-        :draw_line(W, X, Y, X1, Y1, L, St, Op);
-command(W, draw_string, 5, A) :- !,
-        vector_element(A, 0, X), vector_element(A, 1, Y),
-        vector_element(A, 2, S), vector_element(A, 3, F),
-        vector_element(A, 4, Op),
-        :draw_string(W, X, Y, S, F, Op);
+% cohlex (IFS No.65, 2026-12-27): the two circles, and draw_line and draw_string
+% above, as its gmemory.esp transfer_position/4 writes them (USAGE).
 command(W, draw_circle, 6, A) :- !,
         vector_element(A, 0, X), vector_element(A, 1, Y),
         vector_element(A, 2, R), vector_element(A, 3, L),

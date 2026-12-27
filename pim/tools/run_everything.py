@@ -361,7 +361,7 @@ def build():
             # 2026-12-27 (psi/readme/gog_kl1.md, psi/test_gog_kl1.py)
             cls = 'DONE'
             st = ('INSTALL.e\'s make.com compiles the 48 modules on ref/native; 228 ESP classes compile '
-                  '(7 predicates refused, the sound editor); OPERATION.e\'s session runs to its end, every '
+                  '(none refused); OPERATION.e\'s session runs to its end, every '
                   'step, GOG playing white on 4 PEs (RUNS-NO-ORACLE), 6.3\'s judgement as it says')
             nxt = 'none (done bar met); the open items: psi/readme/gog_kl1.md'
         if name in APP_LINKED:

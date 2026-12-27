@@ -213,11 +213,13 @@ SIO_FONT = """
 % LABEL: INFERENCE (set_font/2's converse, 0 the default font; body OURS)
 :get_font(W, F) :- F = W!font;
 """
-SIO_TURN = [("\n:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :-", """
+# (not its clause for an inferior form, seqanal's, before it)
+SIO_TURN = [("\n:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :-\n        pane_of(", """
 % LABEL: INFERENCE (the figure and the caller's numbers; body OURS)
 :transfer(W, SX, SY, DX, DY, Wd, Ht, {0, -1, 0, 1, 0, 0}) :- !,
         pane_of(W, P), :turned_in(P, SX, SY, DX, DY, Wd, Ht);
-:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :-""")]
+:transfer(W, SX, SY, DX, DY, Wd, Ht, Op) :-
+        pane_of(""")]
 PANE_TURN = [("\n:transfer_in(Pane, SX, SY, DX, DY, W, H, Op) :-\n        inside(", """
 % LABEL: OURS (SIO_TURN's drawing)
 :turned_in(Pane, SX, SY, DX, DY, W, H) :-
