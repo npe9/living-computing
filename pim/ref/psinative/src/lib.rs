@@ -225,6 +225,9 @@ pub unsafe extern "C" fn PyInit__psinative() -> O {
     let m = f::PyModule_Create(std::ptr::addr_of_mut!(DEF));
     if !m.is_null() {
         f::PyModule_AddObjectRef(m, c"Engine".as_ptr(), ENG_T as O);
+        let v = pystr(env!("PSINATIVE_PY"));
+        f::PyModule_AddObjectRef(m, c"PYTHON".as_ptr(), v);
+        dec(v);
     }
     m
 }

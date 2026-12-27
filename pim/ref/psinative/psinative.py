@@ -51,6 +51,10 @@ def load():
     spec = importlib.util.spec_from_file_location('_psinative', p, loader=ld)
     m = importlib.util.module_from_spec(spec)
     ld.exec_module(m)
+    # the objects' layout is one Python version's
+    if m.PYTHON != '%d.%d' % sys.version_info[:2]:
+        raise ImportError('ref/psinative was built for Python %s and this is %d.%d: rebuild it with '
+                          'PYO3_PYTHON=%s cargo build --release' % (m.PYTHON, *sys.version_info[:2], sys.executable))
     return m
 
 

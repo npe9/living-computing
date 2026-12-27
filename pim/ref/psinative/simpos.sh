@@ -11,7 +11,7 @@ cd "$(dirname "$0")/../.."
 PY=${SIMPOS_PY:-python3}
 both=
 if [ "${1:-}" = --with-pimos ]; then both=1; shift; fi
-cargo build --release --quiet --manifest-path ref/psinative/Cargo.toml
+PYO3_PYTHON=$(command -v "$PY") cargo build --release --quiet --manifest-path ref/psinative/Cargo.toml
 [ -z "$both" ] || cargo build --release --quiet --manifest-path ref/native/Cargo.toml
 [ -x "${WINVIEW:-bsv/build-win/winview/winview}" ] || tools/winview/build.sh
 export PSI_ENGINE=native
