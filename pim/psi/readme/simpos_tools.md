@@ -226,14 +226,14 @@ classes, saves the later ones again and again. It is a failure-driven loop
 (ds_bep.esp:2072-2081) over display_response_time/6, which both
 library_utility (:3341-3345) and its nature librarian_read_term (:2485)
 define, each `:- !`. On kl0 the two primaries are alternatives, and the
-first one's cut does not drop the second. DECIDED 2026-12-26, the manuals
-checked: that is right. TM-388 PDF p55 combines whole predicates, `(p1;p2;
-p3;fail)`, so a cut in p1 is its own; and with a wider cut the held CSP
-loses its `start(0)`. How SIMPOS's own save/2 avoided the repeats is not
-known; the stand-ins go on sending one class a call. What was wrong
-is the cut of an after-demon: it drops the primaries' alternatives (TM-388
-PDF p55 (2); ESPtex program-e.tex Example 4), and kl0 does so now
-(METHOD_CUT, `test_kl0.py` MethodCut).
+first one's cut did not drop the second. EXPLAINED 2026-12-27: that was
+kl0's fault. A cut in a primary goes back to the send, so the second is
+dropped (`kl0.METHOD_CUT`; `gog_esp.md` "The cut of a primary", which also
+answers the held CSP's `start(0)`, the reason given here on 2026-12-26 for
+the other reading). The stand-ins still send one class a call; whether they
+need to is not re-tried. An after-demon's cut drops the primaries'
+alternatives too (TM-388 PDF p55 (2); ESPtex program-e.tex Example 4;
+`test_kl0.py` MethodCut).
 
 ## 3. Shared files touched
 

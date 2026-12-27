@@ -816,7 +816,9 @@ class Paragraph(unittest.TestCase):
         # TM-388 §3.4: the primaries are alternatives.  scroll_bottom_icon's
         # own :code(_,_,_,scroll_bottom):-! and, from its nature
         # predicate_bottom_icon, :code(Icon,X,Y,Code):- Code=bottom_predicate
-        # (p_icon2.esp).  The cut is local to the first primary.
+        # (p_icon2.esp).  The cut drops the nature's (METHOD_CUT), so the
+        # icon has one code; a code that is not its own fails in the head,
+        # before the cut, and the nature's clause answers.
         m = machine()
         m.reset()
         icon = K.new_instance(m.lib, 'paragraph##scroll_bottom_icon')
@@ -824,7 +826,7 @@ class Paragraph(unittest.TestCase):
         for code in (K.Var(), A('bottom_predicate'), A('scroll_bottom'), A('other')):
             got[repr(code) if not isinstance(code, K.Var) else '_'] = [
                 repr(s[2]) for s in send(m, icon, 'code', 0, 0, code)]
-        self.assertEqual(got, {'_': ['scroll_bottom', 'bottom_predicate'],
+        self.assertEqual(got, {'_': ['scroll_bottom'],
                                'bottom_predicate': ['bottom_predicate'],
                                'scroll_bottom': ['scroll_bottom'], 'other': []})
 
@@ -2587,6 +2589,22 @@ end.
         self.assertEqual(self.solutions('ex9'), [])
         # a local's cut is its own
         self.assertEqual(self.solutions('ex8'), [0, 1, 2, 3])
+
+    def test_held_avoid_reg(self):
+        # HELD, pseudo_csp_csbreak_address_table (pimmcsp) csp_mm_reg/3 @55:
+        # `avoid_reg(Name), !, fail` before its own table, and avoid_reg/1
+        # @1ae has one fact, float_mask, which its own table (mreg/2 @68)
+        # does not hold and the inherited csp_system_address_table does.  So
+        # the clause does something only if its cut drops the inherited
+        # primary
+        m = machine()
+
+        def reg(cls, name):
+            m.reset()
+            o = K.new_instance(m.lib, 'pimmcsp##' + cls)
+            return len(send(m, o, 'csp_mm_reg', A(name), K.Var()))
+        self.assertEqual([reg('pseudo_csp_address_table', n) for n in ('float_mask', 'wr0b')], [0, 1])
+        self.assertEqual(reg('csp_system_address_table', 'float_mask'), 1)
 
     def test_held_cuts(self):
         # MEASURED over the eleven held packages (psi/method_cuts.py): the

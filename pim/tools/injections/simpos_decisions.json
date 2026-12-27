@@ -7,8 +7,8 @@
   {
    "name": "demon_cut_local",
    "file": "psi/kl0.py",
-   "old": "METHOD_CUT = ('after',)",
-   "new": "METHOD_CUT = ()",
+   "old": "METHOD_CUT = ('after', 'primary')",
+   "new": "METHOD_CUT = ('primary',)",
    "tests": [
     "psi/test_kl0.py::MethodCut"
    ],
@@ -17,10 +17,10 @@
    ]
   },
   {
-   "name": "primary_cut_whole",
+   "name": "primary_cut_local",
    "file": "psi/kl0.py",
-   "old": "METHOD_CUT = ('after',)",
-   "new": "METHOD_CUT = ('after', 'primary')",
+   "old": "METHOD_CUT = ('after', 'primary')",
+   "new": "METHOD_CUT = ('after',)",
    "tests": [
     "psi/test_kl0.py::MethodCut"
    ],

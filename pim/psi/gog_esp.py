@@ -223,9 +223,9 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'undo': (995, 724),             # etc's menu: undo (gog_esp_11_etc.png)
     'setup': (970, 648),            # the setup Menu's setup (gog_esp_3_demo.png)
     'quit': (65, 120),              # the GOG menu's QUIT (gog_esp_2_cgs.png)
-    'exit': (965, 680),             # the setup Menu's exit (gog_esp_13_yes2.png)
-    'white_gog': (592, 474),        # the setup sheet's white: GOG (gog_esp_15_setup.png)
-    'do_it': (405, 558),            # the setup sheet's do_it (gog_esp_15_setup.png)
+    'exit': (965, 680),             # the setup Menu's exit (gog_esp_9_yes.png)
+    'white_gog': (592, 474),        # the setup sheet's white: GOG (gog_esp_14_setup.png)
+    'do_it': (405, 558),            # the setup sheet's do_it (gog_esp_14_setup.png)
 }
 # OPERATION.e 3, 5, 6.1, 6.3, 6.4 (HELD): [DEMO] from the GOG menu; [start]
 # (the setup left as it is: black man, white man, 19, no handicap); a

@@ -582,18 +582,17 @@ def build():
                   'joseki learning tool among them); from "CGS" in the system '
                   'menu a game runs (OPERATION.e 3, 5, 6.1, 6.3, 6.4): DEMO, start, a black move, a white '
                   'move, black\'s pass, [end], [yes], the clocks on a virtual clock (owner decision 1, '
-                  'OURS), RUNS-NO-ORACLE; [yes] starts a new game (TM-388 p.43\'s OR combination on held '
-                  'code, INFERENCE) and the route waits for a click; --route score runs the strength analysis '
+                  'OURS), RUNS-NO-ORACLE; [yes] brings back the setup Menu '
+                  'and the route waits for a click; --route score runs the strength analysis '
                   '(blt 6c on a float, F6 tenth milestone, decision F6-12) and stops at the judgement '
                   'display, which shows the territories, komi and "white 5.5 ahead" as OPERATION.e 6.3 '
                   'describes (putf\'s \\N.Md and ~ modifier, F6 eleventh milestone, INFERENCE from kwic-esp '
                   'fncSPutf.esp), then waits for the 5th move')
-            st += ('; 2026-12-26: OPERATION.e 6.2\'s undo and 4\'s setup sheet run; under decision 8 '
-                   'the main process reads DISPB1\'s hidden board after a backtrack, so 4\'s [start], 7\'s '
-                   '[exit] and 8\'s [QUIT] are not taken (FINDING); the opt-in routes operation_commit / '
-                   'setup_commit (kl0.COMMIT_PRIMARIES, OURS) run OPERATION.e to [QUIT]')
-            nxt = ('owner question 8b: make the _commit routes GOG\'s done bar (recommended) or keep the '
-                   'FINDING; the score route\'s next move (psi/readme/gog_esp.md)')
+            st += ('; --route operation runs 6.2\'s undo, 7\'s [exit] and 8\'s [QUIT], --route setup 4\'s '
+                   'setup sheet and a game against GOG, on the default route since 2026-12-27 (a cut in a '
+                   'primary goes back to the send, kl0.METHOD_CUT, INFERENCE from the held cuts)')
+            nxt = ('owner question 8b: accept the cut of a primary for every program (recommended; '
+                   'psi/readme/gog_esp.md)')
         if name == 'euod':
             # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'

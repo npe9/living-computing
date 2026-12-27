@@ -729,7 +729,9 @@ class Instance:
 # too.  HELD: over the eleven packages every cut in a primary (kinds 25, 35)
 # is pmi dc / dd / de, to the barrier passed in register A_arity, and every
 # cut in a demon or a local is d0 / d1 / d3 / d4, to its own
-# (psi/method_cuts.py).  PRINTED: ESPtex program-e.tex 6186-6227 ("Same
+# (psi/method_cuts.py); and pseudo_csp_csbreak_address_table csp_mm_reg/3's
+# `avoid_reg(N), !, fail` avoids only what an inherited primary answers
+# (test_held_avoid_reg).  PRINTED: ESPtex program-e.tex 6186-6227 ("Same
 # meaning" as one class with both clauses) and the thesis p.244 (method_cut;
 # docs/simpos/layers/ESP.md "Cut").  TM-388 p.43's `(p1;p2;p3;fail)` does not
 # say what a cut in p1 does.  The CSP's `start(0)`, the reason it was left

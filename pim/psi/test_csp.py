@@ -493,7 +493,13 @@ class Census(unittest.TestCase):
         # census's 20,000 (19 'no slot', 7 'receiver a slot constant', 4
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
-        self.assertEqual(dict(out), {'success': 4159, 'failure': 1437, 'refused': 5896, 'step limit': 60,
+        # gap G1 (2026-12-27, kl0.METHOD_CUT: a primary's cut goes back to the
+        # send; row by row): no new row, 14 changes, all through the pseudo
+        # CSP's csp_mm_reg/3, whose first clause `avoid_reg(Name), !, fail`
+        # the census's unbound Name meets: its 4 rows success -> failure, and
+        # 10 rows of pseudo_csp_pe that ask it (get_packet/4, get_goal_args/3,
+        # ..) refused (receiver a slot constant) -> failure
+        self.assertEqual(dict(out), {'success': 4155, 'failure': 1451, 'refused': 5886, 'step limit': 60,
                                      'exception': 35})
 
     def test_categories(self):
@@ -599,7 +605,8 @@ class Census(unittest.TestCase):
         # (alone; beside the above, the 67 new and 17 changed rows)
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
-        self.assertEqual(dict(cats), {'run': 5631, 'artefact': 5681, 'standin': 56, 'machine': 8,
+        # gap G1 (2026-12-27): test_totals' 10 refused rows, artefact -> run
+        self.assertEqual(dict(cats), {'run': 5641, 'artefact': 5671, 'standin': 56, 'machine': 8,
                                       'simpos': 61, 'files': 128, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
