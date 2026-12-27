@@ -124,9 +124,10 @@ def login_com_text(held):
 HELD_READ = {}          # class id -> kl0.load_held_clauses' answer (the last install)
 
 
-def install(m, rule=False):
+def install(m, rule=False, standins=True):
     """INSTALL 1-8 on machine M; RULE: manual 3.9 1(b)'s expansion rule
-    class too (rule_class)"""
+    class too (rule_class); STANDINS: STANDIN_ADDS too (a machine that has
+    them already: False)"""
     import chal
     import fuzclust
     import mendels
@@ -134,6 +135,10 @@ def install(m, rule=False):
     import txtstrct
     import kl0 as K
     import ptfdump as P
+    if standins:
+        import drawing
+        for t in standin_templates():
+            drawing.replace(m, t)
     # INSTALL 6 (HELD), "Save all classes using the librarian window": each
     # has its template file, so Load finds a held proof (manual 3.3.1)
     m.saved_classes = set()
@@ -233,6 +238,35 @@ def filter_classes(m):
         raise espc.CompileRefusal('papyrus', 'the filter classes: %r %r' % (failed, [x.refusals for x in ts]))
     for x in ts:
         m.lib.add(x)
+
+
+# Methods SIMPOS's window classes had and psi/standin lacks, for PAPYRUS's
+# sessions only (app_link.App standin_adds' form; psi/papyrus_link.py gives
+# them to its machine).  Each INTERPOLATED: the selector USAGE of the held
+# member named, the body OURS
+STANDIN_ADDS = {
+    # refresh (STRUCTURE menu): my_pdl_print.esp:76 `:message(Window,"pretty
+    # printing ...")`, my_reader.esp:41; as standard_editor's message/2
+    'pmacs_window': ''':message(Window, S) :- :echo(Window, S);
+''',
+    # Save (manual 3.3.5): my_save.esp:99-104 reads that many characters
+    'editor_text_buffer': ''':size(B, N) :- N = B!length;
+''',
+    # Help: text_window.esp:187-189 `:read_file(Editor,FileName,_)`, then
+    # current_buffer/2 made read-only: the file's buffer visited
+    'standard_editor': ''':read_file(Editor, Path, B) :-
+        :find_file(Editor, Path), :current_buffer(Editor, B);
+''',
+}
+
+
+def standin_templates():
+    """the stand-ins of STANDIN_ADDS, compiled (app_link.App.standins)"""
+    import app_link
+
+    class Adds(app_link.App):
+        standin_adds = STANDIN_ADDS
+    return Adds().standins()
 
 
 def package_name(m):

@@ -158,8 +158,8 @@ class Units(unittest.TestCase):
 
     def test_getl_fails_at_the_end(self):
         self.assertTrue(self.goal(
-            ':create(#standard_io_buffer, B), :putl(B, "x"), :putl(B, ""), :getl(B, S), equal_string(S, "x"), '
-            ':getl(B, E), equal_string(E, ""), \\+ :getl(B, _)'))
+            ':create(#standard_io_buffer, B), :putl(B, "x"), :putl(B, "y"), :getl(B, S), equal_string(S, "x"), '
+            ':getl(B, E), equal_string(E, "y"), \\+ :getl(B, _)'))
 
     def test_facts_are_stack_vectors(self):
         # the logic mu's rule exists2_intro^_^_^X^B <- [nonout,X,B] and

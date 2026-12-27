@@ -128,13 +128,14 @@ class Papyrus(A.App):
     standin_edits = {'editor_command_interpreter': [
         ('        I!original_buffer := Buffer,\n',
          '        I!original_buffer := Buffer, I!first_buffer := Buffer,\n')]}
-    standin_adds = {
+    # (editor_text_buffer is app_link's own faster one: no size/2 here)
+    standin_adds = dict({'pmacs_window': P.STANDIN_ADDS['pmacs_window']}, **{
         'editor_command_interpreter': '''attribute first_buffer := 0;
 :first_buffer(I, B) :- B = I!first_buffer;
 ''',
-        'standard_editor': ''':return_to_original_buffer(Editor) :-
+        'standard_editor': P.STANDIN_ADDS['standard_editor'] + ''':return_to_original_buffer(Editor) :-
         :get_interpreter(Editor!window, I), :first_buffer(I, B), :select_buffer(Editor, B);
-'''}
+'''})
 
     def __init__(self, route, screens):
         self.route, self.screens = route, screens
@@ -152,7 +153,7 @@ class Papyrus(A.App):
         """papyrus.install; its class_id/2 and package_name/2 also in this
         machine's own table of models (app_link makes one)"""
         rule = self.route in P.RULE_ROUTES
-        P.install(m, rule=rule)
+        P.install(m, rule=rule, standins=False)
         add = m.lib.add
 
         def models(cid):

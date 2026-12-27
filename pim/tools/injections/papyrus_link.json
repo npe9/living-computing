@@ -1,0 +1,64 @@
+{
+ "about": "psi/readme/papyrus.md \"The execution system\" (2026-12-27): PAPYRUS with P_TERM on PIMOS (psi/papyrus_link.py) and the model fixes its sessions needed; re-run by tools/inject_run.py (each run about 2 min: the tape of `primes`)",
+ "tests": [
+  "psi/test_papyrus_link.py"
+ ],
+ "injections": [
+  {
+   "name": "new_atoms_one_name",
+   "file": "psi/kl0.py",
+   "old": "        self.new_atoms += 1\n",
+   "new": "",
+   "expect": []
+  },
+  {
+   "name": "facts_heap_vectors",
+   "file": "psi/kl0.py",
+   "old": "        t = copy_fresh(e[1], {}, False)\n        if arity == 0:",
+   "new": "        t = copy_fresh(e[1], {}, True)\n        if arity == 0:",
+   "expect": []
+  },
+  {
+   "name": "getl_empty_for_ever",
+   "file": "psi/mendels_simpos.py",
+   "old": "        if not rest:\n            # nothing unread: it fails.",
+   "new": "        if False:\n            # nothing unread: it fails.",
+   "expect": []
+  },
+  {
+   "name": "sweeps_not_queued",
+   "file": "psi/standin/coordinator.esp",
+   "old": ":sweep_window(Class, S) :- melt(Class!dialogue, Dialogue), sweeping(Dialogue), !,",
+   "new": ":sweep_window(Class, S) :- melt(Class!dialogue, Dialogue), sweeping(Dialogue), Class == S, !,",
+   "expect": []
+  },
+  {
+   "name": "saved_classes_not_known",
+   "file": "psi/papyrus.py",
+   "old": "            m.saved_classes.add(r['id'])\n",
+   "new": "",
+   "expect": []
+  },
+  {
+   "name": "missing_class_refused",
+   "file": "psi/papyrus.py",
+   "old": "    m.missing_class_fails = True\n",
+   "new": "",
+   "expect": []
+  },
+  {
+   "name": "original_buffer_not_first",
+   "file": "psi/papyrus_link.py",
+   "old": "+ ''':return_to_original_buffer(Editor) :-\n",
+   "new": "+ ''':return_to_first_buffer(Editor) :-\n",
+   "expect": []
+  },
+  {
+   "name": "session_models_not_in_the_table",
+   "file": "psi/papyrus_link.py",
+   "old": "        for cid in list(P.HELD_READ) + (",
+   "new": "        for cid in [] + (",
+   "expect": []
+  }
+ ]
+}
