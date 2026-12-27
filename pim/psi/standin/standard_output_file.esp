@@ -47,4 +47,11 @@ attribute file := 0, text := 0, closed := 0,
 % LABEL: INTERPOLATED (selector USAGE; meaning INFERENCE; body OURS)
 :unquote_atom(F) :- F!quote_atom := off;
 
+% :file(F, File) -- celplace (IFS No.57, 2026-12-27): the file it writes, as
+% standard_input_file.esp's file/2 (HELD USAGE handler.esp
+% check_save_file_pathname/4 `:create(#standard_output_file,File,Line),
+% :file(File,In_file), :full_pathname(In_file,Path)`)
+% LABEL: INTERPOLATED (selector and arguments USAGE; body OURS)
+:file(F, File) :- File = F!file;
+
 end.

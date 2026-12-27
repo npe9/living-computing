@@ -56,6 +56,16 @@ attribute inside_in := characters;
 % LABEL: OURS
 :draw_text(W) :- painted(W, []);
 
+% a covered inferior drawn again (set_title/2, labeled_sash.esp): then the
+% inferiors shown over it, which basic_window.esp's redraw/1 leaves covered.
+% Here only (OURS): there it would move other applications' screens
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:redraw(W) :- W!superior \== 0, :on_screen(W), over(W, Us), Us \== [], !,
+        top(W, T), :uncover(#coordinator, T!pane, Lifted),
+        :drawn(W), drawn_each(Us),
+        :unpeel(#coordinator, Lifted);
+
 % basic_window.esp contents/1 sends it when the window is drawn whole
 % INTERPOLATED (selector and body OURS)
 % LABEL: OURS
@@ -132,9 +142,28 @@ presented(W, X0, Y0, X1, Y1) :-
         :on_screen(W), top(W, T), P = T!pane, P \== 0, !,
         :clip_inside(W, AX, AY, BX, BY),
         :uncover(#coordinator, P, Lifted),
-        :present(#colour_device, W, AX, AY, BX, BY, X0, Y0, X1, Y1),
+        in_front(W, Cs),
+        :present(#colour_device, W, AX, AY, BX, BY, X0, Y0, X1, Y1, Cs),
         :unpeel(#coordinator, Lifted);
 presented(_, _, _, _, _);
+
+% the rectangles of the inferiors shown over W in its superior, and over
+% that one in its own: a drawing in a covered window goes under them
+in_front(W, []) :- W!superior == 0, !;
+in_front(W, Cs) :- S = W!superior, in_front(S, Cs0),
+        melt(S!shown_inferiors, L), after(L, W, As), rectangles(As, Cs0, Cs);
+% the inferiors shown over W, W's superior's first
+over(W, []) :- W!superior == 0, !;
+over(W, Us) :- S = W!superior, melt(S!shown_inferiors, L), after(L, W, As),
+        over(S, Us0), appended(As, Us0, Us);
+drawn_each([]) :- !;
+drawn_each([U | Us]) :- :drawn(U), drawn_each(Us);
+after([X | L], W, L) :- X == W, !;
+after([_ | L], W, As) :- after(L, W, As);
+after([], _, []);
+rectangles([], Cs, Cs) :- !;
+rectangles([U | Us], Cs0, [{X, Y, Wd, Ht} | Cs]) :-
+        :outer_rectangle(U, X, Y, Wd, Ht), rectangles(Us, Cs0, Cs);
 
 top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
 top(W, W);

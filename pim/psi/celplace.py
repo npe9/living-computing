@@ -47,6 +47,8 @@ class Celplace(A.App):
 
     # the 15 temperatures anneal on the nodes in turn (main.kl1 cyclic/4)
     pes = 2
+    screens = dict(start='celplace_1_energies.png', display='celplace_2_placement.png',
+                   remove_overlap='celplace_3_overlap_removed.png', save_name='celplace_4_saved.png')
     codes = (601, 201, 202, 203, 204, 205)
 
     def models(self, K):
@@ -126,7 +128,9 @@ class Celplace(A.App):
                 (['click', 'll', 600, 700], DONE, 'commands_again', 'manipulate.man (6)'),
                 (at(720, 840), None, 'display_end', 'manipulate.man (6) quit(Modify DB)'),
                 top(1, 'save', '(2) SAVE', DONE),
-                (['keys', 'GRID36io.plc'], MENU, 'save_name', 'manipulate.man (2) SAVE'),
+                (at(864, 360), None, 'save_temperature', 'manipulate.man (2) SAVE'),
+                # the name the program offers, me:std_cell_save.data, taken
+                (['keys', ''], MENU, 'save_name', 'manipulate.man (2) SAVE'),
                 top(10, 'exit', '(9) EXIT', DONE)]
 
 

@@ -45,6 +45,8 @@ class Seqanal(A.App):
     # peserv.kl1), so PE is 3 here; the program's default, 63, is a 64-PE
     # machine's
     pes = 4
+    screens = dict(crossover_do='seqanal_1_parameters.png', rule='seqanal_2_searching.png',
+                   rotate='seqanal_3_operations.png', exit='seqanal_4_stopped.png')
     codes = (601, 201, 202, 203, 204, 205)
     # OPERATE 2 "Execute the following command in the simpos debugger":
     # `:demo(#demo).`, a goal of the boot program (OURS: no debugger window

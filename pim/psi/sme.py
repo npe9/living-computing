@@ -48,6 +48,7 @@ class Sme(A.App):
         (b'slot_value_list(World, [{Slot,Val}|SlotL]):-', b'slot_value_list(World, [{font,Val}|SlotL]):- !,'
          b'\r\n    Val = World!font_name, slot_value_list(World, SlotL);\r\n'
          b'slot_value_list(World, [{Slot,Val}|SlotL]):-')]}
+    screens = dict(target_done='sme_1_target.png', target_window='sme_2_trees.png', gmaps1='sme_3_gmaps.png')
     codes = (601, 201, 202, 203, 204, 205)
 
     @property

@@ -144,6 +144,16 @@ def png_bytes(m):
             + chunk(b'IDAT', zlib.compress(bytes(out), 9)) + chunk(b'IEND', b''))
 
 
+def uncovered(p, c):
+    """the parts of the rectangle P (x0, y0, x1, y1) that C does not cover"""
+    x0, y0, x1, y1 = p
+    cx0, cy0, cx1, cy1 = max(x0, c[0]), max(y0, c[1]), min(x1, c[2]), min(y1, c[3])
+    if cx0 >= cx1 or cy0 >= cy1:
+        return [p]
+    return [q for q in ((x0, y0, x1, cy0), (x0, cy1, x1, y1), (x0, cy0, cx0, cy1), (cx1, cy0, x1, cy1))
+            if q[0] < q[2] and q[1] < q[3]]
+
+
 OPS = {'set': 1, 'reset': 0, 'exclusive_or': 'xor', 'copy': 1}
 
 
@@ -350,14 +360,22 @@ def install(models, K):
         out = K.Vec(list(c.box or (0, 0, 0, 0)))
         return m.proceed() if m.unify(m.x[6], out) else m.fail()
 
-    def present(m):
+    def present(m, covers=()):
         """:present(#colour_device, W, AX, AY, BX, BY, X0, Y0, X1, Y1): the
         canvas's [X0, X1) x [Y0, Y1) at the inside's top-left (AX, AY), cut
-        at (BX, BY)"""
+        at (BX, BY).  present/11 (seqanal, 2026-12-27): one more argument,
+        the list of the frame's rectangles {X, Y, Width, Height} of windows
+        in front, whose dots stay"""
         c = canvases(m)[id(K.deref(m.x[0]))]
         ax, ay, bx, by, x0, y0, x1, y1 = ints([m.x[i] for i in range(1, 9)])
         x1, y1 = min(x1, bx - ax, c.w), min(y1, by - ay, c.h)
-        if x0 < x1 and y0 < y1:
+        parts = [(x0, y0, x1, y1)]
+        for v in covers:
+            x, y, w, h = ints(K.deref(v).args)
+            parts = [q for p in parts for q in uncovered(p, (x - ax, y - ay, x - ax + w, y - ay + h))]
+        for x0, y0, x1, y1 in parts:
+            if x0 >= x1 or y0 >= y1:
+                continue
             d, k = windev.device(m), ink(m)
             d.aim_at(None)
             k.quiet = True
@@ -390,3 +408,4 @@ def install(models, K):
     models[(DEVICE, 'class', 'size', 6)] = size
     models[(DEVICE, 'class', 'paint', 8)] = paint
     models[(DEVICE, 'class', 'present', 10)] = present
+    models[(DEVICE, 'class', 'present', 11)] = lambda m: present(m, items(m.x[9]))
