@@ -86,4 +86,6 @@ title (read as `GREEN`). They are INFERENCE.
 ## Injections, OBSERVED 2026-12-27
 
 `python3 tools/inject_run.py tools/injections/epsilon.json --timeout 150`:
-run in progress; the result follows in the next commit.
+16 of 16 caught (about 9 min; two only after the test was made sharper, and
+those two were run again alone). The failed sets are the `expect` lists in
+the file.

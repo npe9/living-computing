@@ -433,7 +433,7 @@ def other_types():
     s += click('ふやす', '新しい要素の追加', 'do_it') + typed('とら', 'ねこ', 'end', 'とら１', 'とら２', 'end', 'ねこ１', 'end') + click('終了')
     s += click('きめる', '属性の追加', 'do_it', '論理演算') + click('対象属性名の入力') + typed('種') + click('対象属性値入力') + typed('重い')
     s += click('比較属性名の入力') + typed('重さ') + click('比較オペレータ入力', '>') + click('(', '数値入力') + typed('２．５') + click('+', '数値入力') + typed('１')
-    s += click(')', '*', '数値入力') + typed('１０') + [('shot', '23_logical')] + click('終了', '終了')
+    s += click(')', '*', '数値入力') + typed('１０') + click('+', '数値入力') + typed('５') + [('shot', '23_logical')] + click('終了', '終了')
     s += click('新しい要素の追加') + typed('とら', 'うし', 'ねこ', 'end') + click('終了')
     # rows: 重さ, 大きさ, 食べ物, 種
     for n, (size, food) in (('とら', ('大', '肉')), ('うし', ('大', '草')), ('ねこ', ('小', '肉'))):

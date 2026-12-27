@@ -8,97 +8,176 @@
    "name": "ascend_smallest_first",
    "file": "psi/epsilon/program.esp",
    "old": "first_is(ascend, V, W) :- number(V), number(W), as_reals(V, W, R, S), R > S;",
-   "new": "first_is(ascend, V, W) :- number(V), number(W), as_reals(V, W, R, S), R < S;"
+   "new": "first_is(ascend, V, W) :- number(V), number(W), as_reals(V, W, R, S), R < S;",
+   "expect": [
+    "test_sort_orders"
+   ]
   },
   {
    "name": "or_takes_all",
    "file": "psi/epsilon/program.esp",
    "old": "one_group([G | _], G) :- some_in(G), !;",
-   "new": "one_group([_ | Gs], G) :- Gs = [G | _], !;"
+   "new": "one_group([_ | Gs], G) :- Gs = [G | _], !;",
+   "expect": [
+    "test_simulator"
+   ]
   },
   {
    "name": "and_as_or",
    "file": "psi/epsilon/program.esp",
    "old": "all_hold([{A, O, Y} | Fs], X) :- comparison(A, O, Y, X), all_hold(Fs, X);",
-   "new": "all_hold([{A, O, Y} | _], X) :- comparison(A, O, Y, X);"
+   "new": "all_hold([{A, O, Y} | _], X) :- comparison(A, O, Y, X);",
+   "expect": [
+    "test_operators"
+   ]
   },
   {
    "name": "next_ignores_pre",
    "file": "psi/epsilon/program.esp",
    "old": "ready_op([O | _], Ls, D, O) :- \\+ member(O, D), keys_of(Ls, O, Ps), all_in(Ps, D), !;",
-   "new": "ready_op([O | Os], Ls, D, N) :- member(O, D), !, ready_op(Os, Ls, D, N);\nready_op([_, O | _], _, D, O) :- \\+ member(O, D), !;\nready_op([O | _], _, _, O) :- !;"
+   "new": "ready_op([O | Os], Ls, D, N) :- member(O, D), !, ready_op(Os, Ls, D, N);\nready_op([_, O | _], _, D, O) :- \\+ member(O, D), !;\nready_op([O | _], _, _, O) :- !;",
+   "expect": [
+    "test_outputs",
+    "test_results",
+    "test_simulator"
+   ]
   },
   {
    "name": "sources_may_be_empty",
    "file": "psi/epsilon/program.esp",
    "old": "one_or_more(E, P, M, [], Ns) :- !, say(E, M), one_or_more(E, P, M, Ns);",
-   "new": "one_or_more(_, _, _, [], []) :- !;"
+   "new": "one_or_more(_, _, _, [], []) :- !;",
+   "expect": [
+    "test_dialogue_as_printed",
+    "test_dots_read_back",
+    "test_every_letter_has_a_shape",
+    "test_formula",
+    "test_input_tree",
+    "test_model_is_the_gear_model",
+    "test_or_in_the_command_menu",
+    "test_top_screen",
+    "test_types_rows"
+   ]
   },
   {
    "name": "end_closes_at_once",
    "file": "psi/epsilon/program.esp",
    "old": "collect_input(E, O, In, arrows, end) :- !, collect_input(E, O, [line | In]);",
-   "new": "collect_input(E, O, In, arrows, end) :- !, reversed(In, [], L), put_pair(E, inputs, O, L);"
+   "new": "collect_input(E, O, In, arrows, end) :- !, reversed(In, [], L), put_pair(E, inputs, O, L);",
+   "expect": [
+    "test_corrections",
+    "test_dialogue_as_printed",
+    "test_dots_read_back",
+    "test_every_letter_has_a_shape",
+    "test_formula",
+    "test_input_tree",
+    "test_logical_formula",
+    "test_model_is_the_gear_model",
+    "test_or_in_the_command_menu",
+    "test_outputs",
+    "test_top_screen",
+    "test_types_rows"
+   ]
   },
   {
    "name": "name_not_cut",
    "file": "psi/epsilon/program.esp",
    "old": "substring(S0, 0, N - 1, S1), text([S1, \"＊\"], S);",
-   "new": "value(S0, S1), text([S1, \"＊\"], S);"
+   "new": "value(S0, S1), text([S1, \"＊\"], S);",
+   "expect": [
+    "test_input_tree",
+    "test_types_rows"
+   ]
   },
   {
    "name": "unknown_value_kept",
    "file": "psi/epsilon/program.esp",
    "old": "lookup(Bs, A, W), special(W), !, without_key",
-   "new": "lookup(Bs, A, W), \\+ special(W), !, without_key"
+   "new": "lookup(Bs, A, W), \\+ special(W), !, without_key",
+   "expect": [
+    "test_results",
+    "test_simulator"
+   ]
   },
   {
    "name": "group_leaves_old_link",
    "file": "psi/epsilon/program.esp",
    "old": "moved_parts([{C, W} | Ps], P, L0, L) :- without(L0, {P, C}, L1),",
-   "new": "moved_parts([{C, W} | Ps], P, L0, L) :- value(L0, L1), value(P, _),"
+   "new": "moved_parts([{C, W} | Ps], P, L0, L) :- value(L0, L1), value(P, _),",
+   "expect": [
+    "test_arrows_move_the_part_tree",
+    "test_class_dialogue_as_printed",
+    "test_every_letter_has_a_shape",
+    "test_instance_dialogue_as_printed",
+    "test_levels_and_group",
+    "test_structure_file"
+   ]
   },
   {
    "name": "whose_system_only",
    "file": "psi/epsilon/program.esp",
    "old": "whose(I, R, S) :- text([I, \"の\", R], S);",
-   "new": "whose(I, _, S) :- text([I], S);"
+   "new": "whose(I, _, S) :- text([I], S);",
+   "expect": [
+    "test_instance_dialogue_as_printed"
+   ]
   },
   {
    "name": "missing_misses",
    "file": "psi/epsilon/program.esp",
    "old": "leaves([{_, N} | L], Ls, R, Vs) :- values_of(Ls, N, [_ | _]), !, leaves(L, Ls, R, Vs);",
-   "new": "leaves([_ | L], Ls, R, Vs) :- !, leaves(L, Ls, R, Vs);"
+   "new": "leaves([_ | L], Ls, R, Vs) :- !, leaves(L, Ls, R, Vs);",
+   "expect": [
+    "test_dots_read_back",
+    "test_every_letter_has_a_shape",
+    "test_missing_element"
+   ]
   },
   {
    "name": "arrows_redraw_ops",
    "file": "psi/epsilon/program.esp",
    "old": "drawn_again(E, {parts, R, Ls, Bs}) :- part_tree(E, R, Ls, Bs);",
-   "new": "drawn_again(E, {parts, _, _, Bs}) :- op_tree(E, Bs);"
+   "new": "drawn_again(E, {parts, _, _, Bs}) :- op_tree(E, Bs);",
+   "expect": [
+    "test_arrows_move_the_part_tree"
+   ]
   },
   {
    "name": "demo_waits_once_more",
    "file": "psi/epsilon/program.esp",
    "old": "demo_on(E, P, Os, none) :- !, demo_picture(E, P, Os);",
-   "new": "demo_on(E, P, Os, none) :- !, demo_picture(E, P, Os), :next_input(E!top, _, _, _, _);"
+   "new": "demo_on(E, P, Os, none) :- !, demo_picture(E, P, Os), :next_input(E!top, _, _, _, _);",
+   "expect": [
+    "test_simulator"
+   ]
   },
   {
    "name": "kanji_quote_lost",
    "file": "psi/epsilon/windows.esp",
    "old": "quoted([C | Cs], [C | Ds], R) :- quoted(Cs, Ds, R);",
-   "new": "quoted([C | Cs], Ds, R) :- C > 12000, C < 12400, !, quoted(Cs, Ds, R);\nquoted([C | Cs], [C | Ds], R) :- quoted(Cs, Ds, R);"
+   "new": "quoted([C | Cs], Ds, R) :- C > 12000, C < 12400, !, quoted(Cs, Ds, R);\nquoted([C | Cs], [C | Ds], R) :- quoted(Cs, Ds, R);",
+   "expect": [
+    "test_operators",
+    "test_sort_orders"
+   ]
   },
   {
    "name": "text_one_dot_low",
    "file": "psi/epsilon/windows.esp",
    "old": ":words(W, X + 4, Y, S, Font)",
-   "new": ":words(W, X + 4, Y + 1, S, Font)"
+   "new": ":words(W, X + 4, Y + 1, S, Font)",
+   "expect": [
+    "test_dots_read_back"
+   ]
   },
   {
    "name": "sign_strength_flat",
    "file": "psi/epsilon/program.esp",
    "old": "products(['*' | Ts], A, X, R) :- !, factor(Ts, B, R0),",
-   "new": "products(['*' | Ts], A, X, R) :- !, sum(Ts, B, R0),"
+   "new": "products(['*' | Ts], A, X, R) :- !, sum(Ts, B, R0),",
+   "expect": [
+    "test_logical_formula"
+   ]
   }
  ]
 }

@@ -252,7 +252,10 @@ class Evaluation(Case):
         # p. 45: seven inputs for seven operations, then the window goes
         self.assertEqual(self.r['said'][-3:], ['減速機に使える歯車の組み合わせ', '歯車組1 減速比=3', '歯車組4 減速比=3'])
         self.assertNotEqual(self.r['frames']['16_after'], self.r['frames']['15_demo_end'])
-        self.assertIn('抽出', self.texts(self.r['seen']['16_after'], 'command'))
+        # the command menu's first line, on the screen again (by its dots)
+        (x, y), = [t[1:3] for t in self.r['seen']['16_after']['things'] if t[0] == '抽出']
+        self.assertEqual(read_text(self.r['frames']['16_after'], x - 20 + 4, y - 8, 2), '抽出')
+        self.assertNotEqual(read_text(self.r['frames']['15_demo_end'], x - 20 + 4, y - 8, 2), '抽出')
 
     def test_reference(self):
         # p. 49
@@ -335,9 +338,9 @@ class OtherTypes(Case):
 
     def test_logical_formula(self):
         t = self.texts(run('types')['seen']['23_logical'], 'select')
-        self.assertEqual(t[-1], '種 ← 重い : 重さ > (2.5+1)*10')                           # p. 28
+        self.assertEqual(t[-1], '種 ← 重い : 重さ > (2.5+1)*10+5')                           # p. 28
         kb = {e[0]: e[2] for e in run('types')['kb']['evals']}
-        self.assertEqual(kb['きめる'], ('logical', [('種', '重い', '重さ', '>', ('op', '*', ('op', '+', 2.5, 1), 10))]))
+        self.assertEqual(kb['きめる'], ('logical', [('種', '重い', '重さ', '>', ('op', '+', ('op', '*', ('op', '+', 2.5, 1), 10), 5))]))
 
     def test_outputs(self):
         said = run('types')['said']
