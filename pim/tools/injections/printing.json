@@ -16,8 +16,8 @@
   {
    "name": "windows_not_laid_back",
    "file": "psi/standin/printer.esp",
-   "old": "        :unpeel(#coordinator, Lifted),\n",
-   "new": "",
+   "old": "        :unpeel(#coordinator, Lifted);\n:window_image",
+   "new": "        true;\n:window_image",
    "expect": [
     "test_covered_window_whole"
    ]
@@ -34,8 +34,8 @@
   {
    "name": "dots_inverted",
    "file": "psi/printing.py",
-   "old": "r in range(y, y + h)]\n        out",
-   "new": "r in range(y, y + h)]\n        page = page[:2] + [ln.translate({48: 49, 49: 48}) for ln in page[2:]]\n        out",
+   "old": "            return m.fail()\n        mask = (1 << w) - 1\n        dots = [rows[r]",
+   "new": "            return m.fail()\n        mask = (1 << w) - 1\n        rows = [~v for v in rows]\n        dots = [rows[r]",
    "expect": [
     "test_covered_window_whole",
     "test_from_a_program"
@@ -83,8 +83,8 @@
   {
    "name": "job_kept_after_sending",
    "file": "psi/printing.py",
-   "old": "for j in jobs(m) if j[0] != f)",
-   "new": "for j in jobs(m) if j[0] == 'x')+ 'net_9.spool a b'",
+   "old": "for j in jobs(m) if j[0] != f]",
+   "new": "for j in jobs(m) if j[0] == 'x'] + ['net_9.spool a b']",
    "expect": [
     "test_sent_when_up"
    ]

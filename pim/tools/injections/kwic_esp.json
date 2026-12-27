@@ -161,6 +161,34 @@
    "new": "",
    "expect": []
   },
-  {"name": "font_option_dropped", "file": "psi/standin/standard_choice_window.esp", "old": "font_option([{font, F} | _], W) :- !, W!font := F;", "new": "font_option([{font, _} | _], _) :- !;", "tests": ["psi/test_kwic_esp.py", "psi/test_fuzclust.py"], "expect": []}
+  {
+   "name": "font_option_dropped",
+   "file": "psi/standin/standard_choice_window.esp",
+   "old": "font_option([{font, F} | _], W) :- !, W!font := F;",
+   "new": "font_option([{font, _} | _], _) :- !;",
+   "tests": [
+    "psi/test_kwic_esp.py",
+    "psi/test_fuzclust.py"
+   ],
+   "expect": []
+  },
+  {
+   "name": "middle_button_not_owned",
+   "file": "psi/kwic_esp.py",
+   "old": "         '    :own_middle( #coordinator , Window , m ), :own_middle( #coordinator , Window , mm ),\\n',\n",
+   "new": "",
+   "expect": [
+    "test_print"
+   ]
+  },
+  {
+   "name": "message_window_no_background",
+   "file": "psi/kwic_esp.py",
+   "old": "with_border , as_graphics , with_bell ,",
+   "new": "with_border ,",
+   "expect": [
+    "test_print"
+   ]
+  }
  ]
 }

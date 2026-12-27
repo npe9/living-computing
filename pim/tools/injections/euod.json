@@ -241,6 +241,24 @@
     "test_route",
     "test_theory_files"
    ]
+  },
+  {
+   "name": "printed_page_not_enlarged",
+   "file": "psi/standin/as_graphics.esp",
+   "old": "        W!enlarged := {Wd, Ht};",
+   "new": "        W!enlarged := W!enlarged;",
+   "expect": [
+    "test_syntax_printed"
+   ]
+  },
+  {
+   "name": "listing_lines_not_ended",
+   "file": "psi/euod.py",
+   "old": "    return paper_put(m, True)",
+   "new": "    return paper_put(m, False)",
+   "expect": [
+    "test_file_listed"
+   ]
   }
  ]
 }

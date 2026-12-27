@@ -31,7 +31,8 @@ class printer has
 % INTERPOLATED (selectors and arguments USAGE; bodies OURS)
 :get(Class, P) :- :get(Class, P, []);
 % INTERPOLATED (selector and dest(Node) USAGE pcn.esp:3040; body OURS)
-:get(Class, P, Options) :- :new(Class, P), dest(Options, Node), :job_name(Class, N),
+% (one printer: a subclass's job_name/2 is tried before this class's)
+:get(Class, P, Options) :- :new(Class, P), dest(Options, Node), :job_name(Class, N), !,
         :create(#virtual_printer, N, Node, V), P!output := V;
 % INTERPOLATED (selector USAGE outDev.esp:134; body OURS, as get/2)
 :create(Class, P) :- :get(Class, P, []);
