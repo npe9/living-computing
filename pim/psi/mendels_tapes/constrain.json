@@ -4154,7 +4154,7 @@
   "answers": [],
   "stop": "Budget: budget of 24000000 instructions spent",
   "where": [
-   "simpos##process @47e",
+   "simpos##process @4bd",
    "simpos##process:suspend/2 @6",
    "simpos##stream @78",
    "simpos##stream @54",
