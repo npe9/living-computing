@@ -26,48 +26,93 @@ The session (psi/txtstrct.py run): the system menu's CTX item (INSTALL
 Units: the compiler, writer and machine rules the run needed, each
 against its source (labels in the code).
 
-Injections, OBSERVED 2026-12-08 (python3 tools/inject_run.py
-tools/injections/txtstrct.json; 14 of 14 caught, each failed set as
-listed there):
-  head_temporary_free       setUpClass, test_compiles_whole, test_make_txt,
-                            test_make_wmdata, ..._from_the_held_txt,
-                            test_repeated_head_temporary
-  singleton_argument_free   test_make_wmdata, ..._from_the_held_txt,
-                            test_singleton_argument_kept
-  cut_and_fail_no_cut       test_cut_and_fail
-  add_as_minus              test_add_subtract
-  double_bytes_reversed     test_double_bytes
-  atom_text_raw             test_make_txt, test_make_wmdata, ..._from_the_held_txt
-  putt_singletons_unnamed   test_make_wmdata, ..._from_the_held_txt,
-                            test_putt_names_and_bare_kanji
-  kanji_atom_quoted         test_make_wmdata, ..._from_the_held_txt,
-                            test_putt_names_and_bare_kanji
-  template_kanji_undecoded  test_make_txt, test_make_wmdata, ..._from_the_held_txt
-  getc_stays                test_getc_reads_the_file
-  enter_atom_no_codes       test_enter_atom_codes
-  radix_10_not_plain        test_get_number_string_radix_10
-  text_field_not_keyed      test_make_txt, test_make_wmdata
-  input_not_shared          test_make_txt, test_make_wmdata
-
-The display and compile round's, OBSERVED 2026-12-27 (same file; 14 of 14
-caught, each run on the tests its row names in "tests": class Window and
-test_character, or the session's test_compile or test_display):
-  next_line_stops           test_next_line_makes_the_line
-  next_line_uncut           test_next_line_makes_the_line
-  putf_at_the_end           test_a_write_draws_its_row, test_output_goes_to_the_point
-  putl_at_the_end           test_output_goes_to_the_point
-  putc_at_the_end           test_output_goes_to_the_point
-  row_not_erased            test_frames_as_before, test_only_rows_that_differ
-  every_row_drawn           test_a_write_draws_its_row
-  view_stays_at_the_top     test_frames_as_before, test_view_follows_the_point
-  view_stays_at_the_end     test_view_follows_the_point
-  empty_rows_under_the_text
-                            test_frames_as_before
-  line_start_past_the_gap   test_lines_around_the_gap
-  is_control_takes_all      test_character, test_compile
-  to_lowercase_fails        test_character
-  not_shown_before_the_first_input
-                            test_display
+Injections, OBSERVED 2026-12-27 (python3 tools/inject_run.py
+tools/injections/txtstrct.json; 33 of 33 caught; one with its own "tests"
+there ran on those only: class Window and test_character, test_compile or
+test_display).  input_not_shared had stopped being caught when
+pmacs_window.esp came to share the buffer itself (PAPYRUS, 2026-12-10); it
+now takes out both:
+  head_temporary_free:
+      setUpClass, test_a_write_draws_its_row, test_compile,
+      test_compiles_whole, test_display, test_frames_as_before,
+      test_lines_around_the_gap, test_long_output_costs_its_line,
+      test_make_txt, test_make_wmdata, test_make_wmdata_from_the_held_txt,
+      test_next_line_makes_the_line, test_only_rows_that_differ,
+      test_output_goes_to_the_point, test_overlapping_windows,
+      test_repeated_head_temporary, test_resized,
+      test_view_follows_the_point
+  singleton_argument_free:
+      test_make_wmdata, test_make_wmdata_from_the_held_txt,
+      test_singleton_argument_kept
+  cut_and_fail_no_cut:
+      test_cut_and_fail
+  add_as_minus:
+      test_add_subtract, test_compile, test_display, test_make_txt
+  double_bytes_reversed:
+      test_double_bytes
+  atom_text_raw:
+      test_compile, test_display, test_make_txt, test_make_wmdata,
+      test_make_wmdata_from_the_held_txt
+  putt_singletons_unnamed:
+      test_make_wmdata, test_make_wmdata_from_the_held_txt,
+      test_putt_names_and_bare_kanji
+  kanji_atom_quoted:
+      test_display, test_make_wmdata, test_make_wmdata_from_the_held_txt,
+      test_putt_names_and_bare_kanji
+  template_kanji_undecoded:
+      test_compile, test_display, test_make_txt, test_make_wmdata,
+      test_make_wmdata_from_the_held_txt
+  getc_stays:
+      test_compile, test_display, test_getc_reads_the_file, test_make_txt,
+      test_make_wmdata
+  enter_atom_no_codes:
+      test_enter_atom_codes
+  radix_10_not_plain:
+      test_compile, test_display, test_get_number_string_radix_10,
+      test_make_txt
+  text_field_not_keyed:
+      test_compile, test_display, test_make_txt, test_make_wmdata
+  input_not_shared:
+      test_compile, test_display, test_make_txt, test_make_wmdata
+  next_line_stops:
+      test_next_line_makes_the_line
+  next_line_uncut:
+      test_next_line_makes_the_line
+  putf_at_the_end:
+      test_a_write_draws_its_row, test_output_goes_to_the_point
+  putl_at_the_end:
+      test_output_goes_to_the_point
+  putc_at_the_end:
+      test_output_goes_to_the_point
+  row_not_erased:
+      test_frames_as_before, test_only_rows_that_differ
+  every_row_drawn:
+      test_a_write_draws_its_row
+  view_stays_at_the_top:
+      test_frames_as_before, test_view_follows_the_point
+  view_stays_at_the_end:
+      test_view_follows_the_point
+  empty_rows_under_the_text:
+      test_frames_as_before
+  line_start_past_the_gap:
+      test_lines_around_the_gap
+  is_control_takes_all:
+      test_character, test_compile
+  to_lowercase_fails:
+      test_character
+  not_shown_before_the_first_input:
+      test_display
+  layout_resumed_too_late:
+      test_a_write_draws_its_row, test_frames_as_before,
+      test_only_rows_that_differ
+  compared_from_the_next_row:
+      test_frames_as_before
+  layout_not_resumed:
+      test_long_output_costs_its_line
+  rows_only_under_another_window:
+      test_overlapping_windows, test_resized
+  old_size_not_forgotten:
+      test_resized
 """
 import hashlib
 import json

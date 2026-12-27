@@ -203,6 +203,15 @@ Every command of CTX's menu now runs. Left:
 - the compiled `txt_struct.out` is not itself run on a text (the
   program's own rule_interpreter calls the held phase classes);
 
+## Owner questions (2026-12-27)
+
+1. Output at the cursor for every pmacs window (as now), or only for
+   windows made with `with_pmacs_window`? Recommended: every one; TXTSTRCT
+   and GOG, two unrelated held programs, both need it.
+2. A typed C-n on the last line: still stops (OURS), while next_line/1 from
+   a program adds a line. Recommended: leave it. (kappa2 sets
+   `next_new_line := 0` itself, which hints that SIMPOS's default was not 0.)
+
 ## Injections
 
 `tools/injections/txtstrct.json` (`python3 tools/inject_run.py
@@ -214,8 +223,9 @@ enter_atom/3 on codes, get_number_string/4's radix 10, the typed text
 field and the shared input buffer. CHAL's putt injection is now
 `putt_singletons_unnamed` (`tools/injections/chal.json`).
 
-The display and compile round's 14, OBSERVED 2026-12-27: 14 of 14 caught
-(the same table). Two were not caught at first (`next_line_uncut`,
+All 33, the display and compile round's added, OBSERVED 2026-12-27: 33 of
+33 caught (the same table; most of the old ones now fail `test_display` and
+`test_compile` too; `input_not_shared` re-aimed, see there). Two were not caught at first (`next_line_uncut`,
 `line_start_past_the_gap`) and the tests were made stronger
 (`test_next_line_makes_the_line`, `test_lines_around_the_gap`). The four
 older injections whose text this round changed (`next_new_line_off`,

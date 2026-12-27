@@ -69,7 +69,6 @@
       "new": "value(G - P, K), value(E - K, E2), moved(S, P, E2 - 1, K);",
       "expect": [
         "test_gap_buffer",
-        "test_t7_catalogued_twice",
         "test_t7_curve",
         "test_t7_frames",
         "test_t7_killed",

@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/txtstrct.md (the Text Structure Analysis System, IFS No.49, 2026-12-08): the compiler, writer, machine and stand-in rules its session needed; re-run by tools/inject_run.py",
+ "about": "psi/readme/txtstrct.md (the Text Structure Analysis System, IFS No.49, 2026-12-08): the compiler, writer, machine and stand-in rules its session needed; re-run by tools/inject_run.py 2026-12-27: the display and compile round's added, all re-observed",
  "tests": [
   "psi/test_txtstrct.py"
  ],
@@ -11,11 +11,23 @@
    "new": "                # (\"temporary lost its register\"), no exact row lost\n                pass",
    "expect": [
     "setUpClass",
+    "test_a_write_draws_its_row",
+    "test_compile",
     "test_compiles_whole",
+    "test_display",
+    "test_frames_as_before",
+    "test_lines_around_the_gap",
+    "test_long_output_costs_its_line",
     "test_make_txt",
     "test_make_wmdata",
     "test_make_wmdata_from_the_held_txt",
-    "test_repeated_head_temporary"
+    "test_next_line_makes_the_line",
+    "test_only_rows_that_differ",
+    "test_output_goes_to_the_point",
+    "test_overlapping_windows",
+    "test_repeated_head_temporary",
+    "test_resized",
+    "test_view_follows_the_point"
    ]
   },
   {
@@ -44,7 +56,10 @@
    "old": "ARITH3_BUILTINS = {('add', 3): '+',",
    "new": "ARITH3_BUILTINS = {('add', 3): '-',",
    "expect": [
-    "test_add_subtract"
+    "test_add_subtract",
+    "test_compile",
+    "test_display",
+    "test_make_txt"
    ]
   },
   {
@@ -62,6 +77,8 @@
    "old": "        return ('atom', atom_text(t[1]))",
    "new": "        return ('atom', t[1])",
    "expect": [
+    "test_compile",
+    "test_display",
     "test_make_txt",
     "test_make_wmdata",
     "test_make_wmdata_from_the_held_txt"
@@ -84,6 +101,7 @@
    "old": "    return bool(PUTT_NAME.match(name) or PUTT_SYMBOL.match(name) or PUTT_JIS.match(name))",
    "new": "    return bool(PUTT_NAME.match(name) or PUTT_SYMBOL.match(name))",
    "expect": [
+    "test_display",
     "test_make_wmdata",
     "test_make_wmdata_from_the_held_txt",
     "test_putt_names_and_bare_kanji"
@@ -95,6 +113,8 @@
    "old": "        src = source_text(text)",
    "new": "        src = text",
    "expect": [
+    "test_compile",
+    "test_display",
     "test_make_txt",
     "test_make_wmdata",
     "test_make_wmdata_from_the_held_txt"
@@ -106,7 +126,11 @@
    "old": "        m.set_slot(s, 'chars', at + 1)",
    "new": "        m.set_slot(s, 'chars', at)",
    "expect": [
-    "test_getc_reads_the_file"
+    "test_compile",
+    "test_display",
+    "test_getc_reads_the_file",
+    "test_make_txt",
+    "test_make_wmdata"
    ]
   },
   {
@@ -124,7 +148,10 @@
    "old": ":get_number_string(Class, Number, 10, S) :- !,",
    "new": ":get_number_string(Class, Number, 11, S) :- !,",
    "expect": [
-    "test_get_number_string_radix_10"
+    "test_compile",
+    "test_display",
+    "test_get_number_string_radix_10",
+    "test_make_txt"
    ]
   },
   {
@@ -133,6 +160,8 @@
    "old": "keyed_item({_, string, A, K, _, V, _}, K, V) :- A \\== no_select, !;\n",
    "new": "",
    "expect": [
+    "test_compile",
+    "test_display",
     "test_make_txt",
     "test_make_wmdata"
    ]
@@ -140,6 +169,8 @@
   {
    "name": "input_not_shared",
    "expect": [
+    "test_compile",
+    "test_display",
     "test_make_txt",
     "test_make_wmdata"
    ],
@@ -335,6 +366,11 @@
    "new": "vector_element(W!row_starts, R, I), I < Low + 9, !;",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_a_write_draws_its_row",
+    "test_frames_as_before",
+    "test_only_rows_that_differ"
    ]
   },
   {
@@ -344,6 +380,9 @@
    "new": "low(R0 - Top + 1, H, C);",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_frames_as_before"
    ]
   },
   {
@@ -353,6 +392,9 @@
    "new": "value(W!rows_laid * 0, L0), value(L0 - 1, Last)",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_long_output_costs_its_line"
    ]
   },
   {
@@ -362,6 +404,10 @@
    "new": "W!has_inferiors \\== yes, !,\n",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_overlapping_windows",
+    "test_resized"
    ]
   },
   {
@@ -371,6 +417,9 @@
    "new": "forgotten(_);",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_resized"
    ]
   }
  ]
