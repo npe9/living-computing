@@ -65,6 +65,8 @@ instance
 :putf(B, F) :- :putf(B, F, []);
 :set_max_length(_, -1);
 :set_max_depth(_, -1);
+% inwin.esp:56: 100, more than any term shown there has (OURS)
+:set_max_depth(_, 100);
 end.
 
 % sorted_sequence with the order a method of the element pool: SVCMTSQ.ESP
@@ -139,6 +141,16 @@ instance
 % menu kept for the program (MOPMANAGER.ESP:104-108's note).  None is
 % saved here, so it fails (INFERENCE).
 :initiation_table(_, _) :- fail;
+% A program that ends by coming to the end of its goal tells its class too
+% (x_process below: :cut_off/1, BCKPROC.ESP's and LUUPROC.ESP's `:unlock(
+% Class)'; without it a second BACKUP answers ALREADY CREATED).  The rest
+% is as_program.esp's resign/1, which takes the program off the process
+% before the process dies.  LABEL: INFERENCE; the order OURS
+:resign(Program) :- :class_object(Program, C), told(C), :self(#process, P),
+        :remove_program(P, _), (:no_program(P), !, :die(P) ; true), !;
+local
+told(C) :- :method(C, cut_off, 1), !, :cut_off(C);
+told(_);
 end.
 
 % The date and time classes.  VOL2.ESP:41-43 `:present(#date_time,Date,Time),
@@ -156,6 +168,10 @@ class x_time has
 % beside a file's size: HH:MM:SS (the form PRINTED in KNOV's Fig. 4-11).
 :make_string(_, String, H, M, S, _) :- two(H, Sh), two(M, Sm), two(S, Ss),
         :append(#string, [Sh, ":", Sm, ":", Ss], String);
+instance
+% BCKTIME.ESP get_time_date/2, MOPUSER.ESP:119: the time as make_string
+% writes it (INFERENCE)
+:get_string(T, S) :- :get_value(T, H, M, Sec, _), :make_string(#time, S, H, M, Sec, 0);
 local
 two(N, S) :- :get_number_string(#symbolizer, N, S0),
         (N < 10, !, :append(#string, ["0", S0], S) ; S = S0);
@@ -163,6 +179,11 @@ end.
 
 class x_process has
 instance
+% sheet_obj.esp:119 `:catch(Process,Base_win,set_color_pair,{0,Color}),!',
+% ITRUPC.ESP:821: Method(Object, Args...) run as a catch point of any
+% throw.  INFERENCE: tag_catch/5 (process.esp) without its tag, as which it
+% runs; no throw is modelled there either.
+:catch(P, Object, Method, Args) :- :tag_catch(P, Object, Method, Args, any);
 % DBIPR.ESP:262 exit_rtn/1 `:self(#process,Process), :die(Process)`, inside
 % a repeat: the calling process ends there and does not come back (kl0's
 % process_die, CIL's reading).  A process that ends gives back what it
@@ -228,4 +249,23 @@ end.
 % transfers are not modelled).
 class fdd_volume has
 :get_physical_units(_, 1);
+end.
+
+class x_binary_file has
+instance
+% BCKFIF.ESP:1533 `:close(File,FIF!request_mode)', after the last write or
+% read, the mode `immediate': TR-524's request modes; close/1's (INFERENCE).
+:close(File, _) :- :close(File);
+end.
+
+% file_utility: BCKFIF.ESP:1512 `:delete(#file_utility,[File_name],_)' and
+% LUUFIF.ESP:1676 `:delete_file(..)', an unload given up.  INFERENCE: each
+% file named deleted, as directory's delete/3; the last argument left
+% unbound, as every caller leaves it.
+class x_file_utility has
+:delete(_, Names, _) :- deleted(Names);
+:delete_file(_, Names, _) :- deleted(Names);
+local
+deleted([]) :- !;
+deleted([Name | Names]) :- :delete(#directory, _, Name), deleted(Names);
 end.

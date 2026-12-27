@@ -29,6 +29,16 @@ end.
 % IVTFILE.ESP:400 `:create(#sparse_array,SA,1)`.
 class sparse_array has
 nature expandable_array;
+instance
+% IVTSRT.ESP:952, IVTCSID.ESP:1262 `:get_contents(Pool,List)', then the
+% list's length or its elements taken in turn: those put, in the order of
+% their places (INFERENCE).
+:get_contents(A, L) :- V = A!elements, heap_vector(V, N), present(V, 0, N, L);
+local
+present(_, N, N, []) :- !;
+present(V, I, N, L) :- vector_element(V, I, X), kept(X, L, T), present(V, I + 1, N, T);
+kept(X, L, T) :- X == '$$void', !, L = T;
+kept(X, [X | T], T);
 end.
 
 % HLCJOINHSH.ESP:190 `:create(#extensible_hash_index,Hash,Size)`,

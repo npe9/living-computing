@@ -483,14 +483,14 @@ source, on stand-in classes. Ordered:
    text); the keyword editor shows no window (FINDING).
    Kappa-II (No.12, 2026-12-26, `psi/readme/kappa2.md`), the last, is
    DONE: RUNS-MATCHES. Compiled from the held source (649 files, 770
-   classes, 18 of them taken from the held `kappa.ptf`), it runs the
+   classes, 11 of them taken from the held `kappa.ptf`), it runs the
    manual's session from the login to TERMINATE: a logical volume, the
    four files, the database, RUNNING, the manual's schema `gene`, its two
    records loaded, unloaded and searched, a user, a report, SHUTDOWN. The
    manual's printed results hold: Case 1 and Case 2 of 6.2.1 (b) and the
-   records of 5.3.2. The NF2 table interface stops as its window opens;
-   BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE and DATABASE CHECKER open and
-   are not driven. `kappa2d1`-`d3` (sample databases as `.luu` images)
+   records of 5.3.2. Since 2026-12-27 the rest of section 6, BACKUP, LOAD/UNLOAD, INDEX
+   MAINTENANCE, DATABASE CHECKER (no fault found) and a card sheet of the
+   NF2 table interface run too. `kappa2d1`-`d3` (sample databases as `.luu` images)
    are not loaded. It is also the database the PIMOS-side Kappa-P (13)
    was built beside (`icot_databases.md` §3).
 

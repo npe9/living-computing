@@ -206,6 +206,12 @@ def _wake_hooks(m):
     return m.wake_hooks()
 
 
+def _back_goals(m):
+    """kl0 Machine.fail's last lines: on_backtrack/2's goals run next"""
+    if m.back_goals:
+        m.wake, m.back_goals = m.back_goals, None
+
+
 class _Cap:
     """run_combined's machine, to take the Syn it makes"""
 

@@ -273,7 +273,17 @@ class Pin(unittest.TestCase):
 
 
 def squash(lines):
-    return [re.sub(r'[\s\']', '', x) for x in lines]
+    """the lines without spaces and quotes; the prompt on a line of its own:
+    which agent speaks first after it, so on its line, changes with the
+    length of the path PDSS runs in (integrate-2, 2026-12-27)"""
+    out = []
+    for x in lines:
+        x = re.sub(r'[\s\']', '', x)
+        if x.startswith('command:') and x != 'command:':
+            out.append('command:')
+            x = x[len('command:'):]
+        out.append(x)
+    return out
 
 
 def digest():

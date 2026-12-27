@@ -3752,7 +3752,10 @@ end.''', 'simpos')
         # 249903ec's stand-ins): 1 new row, nothing else:
         # pimos_window_editor stops_on_last_line/1 (standard_editor, OURS),
         # refused (a slot constant): 1,692, 895 / 274 / 505
-        self.assertEqual((len(rows), out), (1749, {'success': 896, 'failure': 275, 'refused': 560, 'exception': 17,
+        # on_backtrack/2 (blt 89, Kappa-II, 2026-12-27; row by row against
+        # 5471d881's kl0): pimscsi##cmt receive_command/3 only, refused at
+        # that opcode before, now failure
+        self.assertEqual((len(rows), out), (1749, {'success': 896, 'failure': 276, 'refused': 559, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -4001,7 +4004,10 @@ end.''', 'simpos')
         # TXTSTRCT (2026-12-27): test_fep_census's new row, success with the
         # recipes; next_line/1 failure -> success (it adds the line on the
         # recipe's empty buffer): 1,692, 964 / 321 / 389
-        self.assertEqual((len(rows), out), (1749, {'success': 978, 'failure': 351, 'refused': 402,
+        # on_backtrack/2 (blt 89, Kappa-II, 2026-12-27; row by row against
+        # 5471d881's kl0): pimscsi##cmt receive_command/3 only, refused at
+        # that opcode before, now failure
+        self.assertEqual((len(rows), out), (1749, {'success': 978, 'failure': 352, 'refused': 401,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;

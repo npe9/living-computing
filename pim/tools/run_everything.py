@@ -434,13 +434,14 @@ def build():
         if name == 'kappa2':
             # 2026-12-26 (psi/readme/kappa2.md, psi/test_kappa2.py)
             cls = 'DONE'
-            st = ('compiled from the held source (770 classes, 18 of them from kappa.ptf); the manual\'s session '
+            st = ('compiled from the held source (770 classes, 11 of them from kappa.ptf); the manual\'s session '
                   'runs from login to TERMINATE on kl0 with the stand-ins: volume, files, database, RUNNING, the '
-                  'schema gene, the loading utility, a user, a report, SHUTDOWN; Table A\'s Case 1 and Case 2 '
+                  'schema gene, the loading utility, the commands of section 6, BACKUP, LOAD/UNLOAD, INDEX '
+                  'MAINTENANCE, DATABASE CHECKER, an NF2 card sheet, a user, a report, SHUTDOWN; Table A\'s Case 1 and Case 2 '
                   '(6.2.1) and the records of 5.3.2 read back match (RUNS-MATCHES; differences listed in '
                   'psi/readme/kappa2.md)')
-            nxt = ('NF2 TABLE USER I/F stops as its window opens; BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE and '
-                   'DATABASE CHECKER open, not driven: psi/readme/kappa2.md')
+            nxt = ('NF2 beyond a card sheet, the backup of a whole database, and the sample databases '
+                   'kappa2d1-d3 not driven: psi/readme/kappa2.md')
         if name == 'utter':
             # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py); re-run 2026-12-10; done bar 2026-12-26
             cls = 'DONE'

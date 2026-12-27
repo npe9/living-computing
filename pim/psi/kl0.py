@@ -1013,6 +1013,37 @@ class HookUndo:
             self.m.hooked[self.var] = self.prev
 
 
+class OnBacktrack:
+    """The trail entry of on_backtrack(Goal, ID) (blt 89): when the machine
+    backtracks past it, still armed, the goal is put on the machine's list
+    of goals to run (Machine.fail), its variables' values taken now, since
+    the older bindings are undone next"""
+    __slots__ = ('m', 'goal', 'args', 'armed')
+
+    def __init__(self, m, goal, args):
+        self.m, self.goal, self.args, self.armed = m, goal, args, True
+
+    @property
+    def ref(self):
+        return None
+
+    @ref.setter
+    def ref(self, _none):
+        if self.armed:
+            self.armed = False
+            self.m.back_goals = (self.m.back_goals or []) + [(self.goal, held_now(self.args))]
+
+
+def held_now(t):
+    """T with the values its variables have now (OnBacktrack)"""
+    t = deref(t)
+    if isinstance(t, Cons):
+        return Cons(held_now(t.args[0]), held_now(t.args[1]))
+    if type(t) is Vec and not t.heap:
+        return Vec([held_now(a) for a in t.args])
+    return t
+
+
 def same_term(x, y):
     """`X == Y` (blt 62, and 65 its negation).  Strings: the same storage
     only (TM-388 PDF p79, p119 Table 4-3), so `is`, but two empty strings
@@ -1110,6 +1141,7 @@ class Machine:
                 raise ValueError('table row without an implementation: %r' % r['mnemonic'])
             self.handlers[(r['class'], r['opcode'])] = fn
         self.trace = None
+        self.back_goals = None  # on_backtrack/2's goals backtracked past (OnBacktrack)
         # whether a cut in one step of a combined method cuts back to the
         # send (Machine.syn 'call'); False: to that step only
         self.cut_to_send = False
@@ -1263,6 +1295,8 @@ class Machine:
         self.x = collections.defaultdict(Var, ch.x)
         self.env, self.cont, self.b0 = ch.env, ch.cont, ch.b0
         self.pc = ch.alt
+        if self.back_goals:             # on_backtrack/2: run before the alternative
+            self.wake, self.back_goals = self.back_goals, None
 
     def cut_to(self, b):
         del self.stack[b:]
@@ -3256,6 +3290,30 @@ class Machine:
             self.wake = (self.wake or []) + [(ref, args)]
         self.nxt(code, off)
 
+    def op_on_backtrack(self, code, off, a, b, c, v):
+        # blt 89 ON_BACK (kl0_opcodes.tsv, KNOWN-PLAINTEXT kappaLUU_as_
+        # kappa_interface @2a5 `89 00 01 00'): on_backtrack(Goal, ^ID),
+        # the goal a code reference and the vector of its variables, as
+        # bind_hook's.  The goal runs when this point is backtracked past,
+        # before the alternative, unless blt 8e took it back (OnBacktrack)
+        ref = deref(self.x[a])
+        if not isinstance(ref, CodeRef):
+            raise Refusal('built-in', 'on_backtrack: the goal %r is not a code reference' % (ref,))
+        e = OnBacktrack(self, ref, self.x[b])
+        self.trail.append(e)
+        # OURS: the ID a number, the entry's place in the trail
+        self.x[c] = len(self.trail) - 1
+        self.nxt(code, off)
+
+    def op_reset_on_backtrack(self, code, off, a, b, c, v):
+        # blt 8e rstONBK: reset_on_backtrack(ID): that goal does not run
+        i = deref(self.x[a])
+        e = self.trail[i] if isinstance(i, int) and 0 <= i < len(self.trail) else None
+        if not isinstance(e, OnBacktrack):
+            raise Refusal('built-in', 'reset_on_backtrack of %r' % (i,))
+        e.armed = False
+        self.nxt(code, off)
+
     def op_code(self, code, off, a, b, c, v):
         # blt 07 (kl0_opcodes.tsv, INFERENCE; CIL 2026-12-18): code(X, ^Z),
         # what code(X, Y, Z) compiles to (cil src/cil_kl0.esp:67, HELD).
@@ -5061,10 +5119,12 @@ class Machine:
             # unwitnessed, anything else is not a vector
             raise Refusal('built-in', 'vector_to_list on %r' % t)
         tail = deref(self.x[b])
-        if tail is not NIL:
-            # only `[]` is settled by plaintext (vrm.esp:595 passes `_`)
+        if tail is not NIL and not isinstance(tail, Var):
             raise Refusal('operand', 'vector_to_list with tail %r: unwitnessed' % tail)
-        out = NIL
+        # `_' (vrm.esp:595, pcn.esp:2152): the list ends in that variable.
+        # INFERENCE; both go on to list_to_vector(..,..,_), for which it
+        # makes no difference (Kappa-II, 2026-12-27)
+        out = tail
         for e in reversed(t.args):
             out = Cons(e, out)
         self.x[c] = out

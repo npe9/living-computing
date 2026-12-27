@@ -79,6 +79,7 @@ pub unsafe fn native_fail(e: *mut Eng) -> R<()> {
         }
         Some(c) => (c.alt, c.off, c.trail, c.rbase, c.rn),
     };
+    let mut undone = false;
     while s.trail.len() > tl {
         let v = s.trail.pop().unwrap_unchecked();
         if is_var(v) {
@@ -88,9 +89,11 @@ pub unsafe fn native_fail(e: *mut Eng) -> R<()> {
             xdec(old);
         } else {
             // a HookUndo: undone by setting its ref
+            // (or an OnBacktrack, whose goal goes on the machine's list)
             let r = f::PyObject_SetAttrString(v, c"ref".as_ptr(), f::Py_None());
             dec(v);
             cks(r)?;
+            undone = true;
         }
     }
     if !s.wake.is_null() {
@@ -115,6 +118,9 @@ pub unsafe fn native_fail(e: *mut Eng) -> R<()> {
     s.set_cont(cont);
     s.set_b0(b0);
     s.jump(alt, off);
+    if undone {
+        dec(helper(c"_back_goals", &[(*e).m])?);
+    }
     Ok(())
 }
 #[inline(always)]

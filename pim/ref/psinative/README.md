@@ -152,6 +152,8 @@ in `src/` since:
   (`P => E when G :- Body`, an argument with a variable in it; examds),
   which are left to `espc.py` with the unit they are in;
 - a frame with more than the board's 16 save slots.
+- Kappa-II's `on_backtrack/2` (blt 89): its entry in the trail, whose goal is
+  woken after the failure that undoes it (gap-kappa2).
 
 The kernel's `new` is `kl0.py`'s default since F6 seventeenth, and its two
 steps that are not KL0 instructions of a kind held here (the values, blt
