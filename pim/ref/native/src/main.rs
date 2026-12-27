@@ -1,4 +1,4 @@
-//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--size N] [--trace FILE] [--pipe]
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--size N] [--trace FILE] [--prio] [--poll N] [--pipe]
 //! pimnative serve   (N PEs: src/serve.rs, ref/native/pe_native.py)
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
@@ -44,12 +44,13 @@ fn main() {
         std::process::exit(if bad != 0 { 1 } else { 0 });
     }
     if args.len() < 3 || args[1] != "run" {
-        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--size N] [--trace FILE] [--pipe]");
+        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--size N] [--trace FILE] [--prio] [--poll N] [--pipe]");
         std::process::exit(2);
     }
     let dir = &args[2];
     let (mut budget, mut trace, mut pipe, mut heap_limit) = (u64::MAX, None, false, None);
     let mut size: Option<u32> = None;
+    let (mut prio, mut poll) = (false, 0u64);
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
@@ -70,6 +71,16 @@ fn main() {
             // on each of 4 PEs; OURS on one PE).  The cells added are empty
             "--size" => {
                 size = Some(args[i + 1].parse().unwrap());
+                i += 1;
+            }
+            // PIM/m's ready-queue priorities (src/sched.rs, row 9) on this
+            // one PE too (ExReps, IFS No.6: its PEs poll in a ring under
+            // the priority of its I/O; OURS, off without the flag)
+            "--prio" => prio = true,
+            // the device polled after every N goal switches of a run that
+            // does not end by itself (src/play.rs; OURS)
+            "--poll" => {
+                poll = args[i + 1].parse().unwrap();
                 i += 1;
             }
             "--pipe" => pipe = true,
@@ -99,7 +110,10 @@ fn main() {
     }
     let (i0, r0, s0) = (m.instructions, m.reductions, m.steps);
     let t1 = Instant::now();
-    let out = play::play(&mut m);
+    if prio {
+        m.prio_setup();
+    }
+    let out = play::play(&mut m, poll);
     let trun = t1.elapsed().as_secs_f64();
     m.tr = None;
     let csp: Vec<String> = m.csp.iter().map(|(n, l)| format!("[{},{}]", n, quote(l))).collect();

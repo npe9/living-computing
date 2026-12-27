@@ -2037,10 +2037,55 @@ impl Machine {
         if self.multi {
             return self.pe_merger_tail_other(tref, c, cell);
         }
-        self.merger_tail_other_base(cell)
+        self.merger_tail_other_base(tref, c, cell)
     }
 
-    pub fn merger_tail_other_base(&mut self, cell: W) -> R<Option<W>> {
+    /// A merger input (REF strm to its {MGHOK, R} cell) and a variable goals
+    /// wait on (REF var) made one.  HELD-SOURCE: VPIM
+    /// f_reduce_merger_unify.psl.c f_Unify_MGHOK_HookGrp_Sub: (i) a path
+    /// from the input cell to the variable, (ii) a new input cell, (iii) a
+    /// goal unifying the variable with it hooked on the variable
+    /// (f_HookUnifier_Sub), so that a value wakes the goals and reaches the
+    /// merger.  OURS: (i) and (ii) with either MRB (VPIM reuses the cell
+    /// of a white path; the old cell stays readable here), and no
+    /// perpetual suspension reported for two white paths (this machine's
+    /// MRB is no proof that no other goal holds the variable).
+    pub fn merger_hook(&mut self, strm: W, var: W) -> R<()> {
+        let rec = self.get(strm.v).v;
+        self.put(strm.v, w(REF | 1, var.v))?;
+        let nc = self.alloc(1)?;
+        self.put(nc, w(MGHOK, rec))?;
+        self.hook_unifier(var.v, nc)
+    }
+
+    /// A goal is to wait on the input cell `var` of the merger `rec`: the
+    /// cell becomes a variable, and a goal waiting on it unifies it with a
+    /// new input cell.  HELD-SOURCE: VPIM f_WaitMGHOK (f_reduce_susp_resume.
+    /// psl.c, the StreamGrp cases).  OURS: no perpetual suspension
+    /// reported for a white path, as merger_hook
+    pub fn wait_mghok(&mut self, var: u32, rec: u32) -> R<()> {
+        self.put(var, w(UNDF, 0))?;
+        let nc = self.alloc(1)?;
+        self.put(nc, w(MGHOK, rec))?;
+        self.hook_unifier(var, nc)
+    }
+
+    /// VPIM f_HookUnifier_Sub (f_reduce_active_unify.psl.c 205): the goal
+    /// `var = the input cell nc`, of the current foster parent, hooked on var
+    fn hook_unifier(&mut self, var: u32, nc: u32) -> R<()> {
+        let addr = self.st.stub_merger_unify;
+        let g = self.record(SUSPENDED, addr, &[w(REF | 1, var), w(REF, nc)], None)?;
+        self.nsusp += 1;
+        self.hook(g, var)
+    }
+
+    pub fn merger_tail_other_base(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if cell.t != MGHOK {
+            // a tail goals wait on: another reader of the same stream was
+            // there first (VPIM f_Unify_MGHOK_LIST_Sub's CDR, the HOOK case)
+            self.merger_hook(w(REF | 1, c), tref)?;
+            return Ok(None);
+        }
         unimpl(format!("merger: the input's tail {} is not a plain variable: not read on the firmware", cell.repr()))
     }
 
@@ -2057,8 +2102,10 @@ impl Machine {
                 self.put(v.v, w(REF | (v.t | strm.t) & 1, c))?;
                 return Ok(());
             }
-            return unimpl(format!("merger input unified with {} ({}): not read on the firmware",
-                                  if cell.t == MGHOK { "another merger input" } else { "a variable goals wait on" },
+            if cell.t != MGHOK {
+                return self.merger_hook(strm, v);
+            }
+            return unimpl(format!("merger input unified with another merger input ({}): not read on the firmware",
                                   cell.repr()));
         }
         self.merger_parent_check(rec)?;
@@ -3389,7 +3436,10 @@ fn profile_terminate(m: &mut Machine, slot: usize, r: W) -> R<()> {
     Ok(())
 }
 
-fn read_eagerly(_m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+fn read_eagerly(m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        m.pe_read_eagerly()?;
+    }
     ok()
 }
 

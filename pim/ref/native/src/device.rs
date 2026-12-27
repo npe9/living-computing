@@ -17,6 +17,10 @@ pub trait Device: Send {
                ticks: u64) -> Result<Option<(i64, Vec<u8>)>, Exc>;
     /// fep.idle(): a scripted event was given
     fn idle(&mut self) -> Result<bool, Exc>;
+    /// told between two slices of a polled run (play.rs run_polled)
+    fn poll(&mut self) -> Result<(), Exc> {
+        Ok(())
+    }
 }
 
 pub struct NoDevice;
@@ -96,6 +100,9 @@ impl<R: BufRead + Send, Wr: Write + Send> Device for PipeDevice<R, Wr> {
     fn idle(&mut self) -> Result<bool, Exc> {
         Ok(self.ask("IDLE")? == "1")
     }
+    fn poll(&mut self) -> Result<(), Exc> {
+        self.ask("POLL").map(|_| ())
+    }
 }
 
 /// The FEP bridge sharing stdin/stdout with a command loop (pimnative
@@ -157,6 +164,9 @@ impl Device for ShareDevice {
         let r: i64 = it.next().unwrap().parse().unwrap();
         let d = it.next().unwrap_or("-");
         Ok(Some((r, if d == "-" { vec![] } else { unhex(d) })))
+    }
+    fn poll(&mut self) -> Result<(), Exc> {
+        self.ask("POLL").map(|_| ())
     }
     fn idle(&mut self) -> Result<bool, Exc> {
         let given = self.ask("IDLE")? == "1";

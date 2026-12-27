@@ -1,0 +1,38 @@
+% The class `link` of ExReps (IFS No.6), which its archive names and does
+% not hold (lwio.esp:31 `:link(#link,S1,S2,W)`, S1 = (X1,Y1,H1,W1)).
+% RECONSTRUCTED from its use; compiled into exreps' own package for
+% psi/exreps.py only.  It is NOT the lost source.
+%
+% HELD-SOURCE: S1 and S2 are points of the PS canvas (ps.kl1 ghc_link/7:
+% (160,502) is the right edge of the object a, made at (10,352) 150 wide,
+% (382,502) the left edge of b), H and W `none`; W, the answer, is then
+% written with putt/2, putf/2 and flash/1 (lwio.esp:33-41), and the archive
+% has a class for such a window that nothing else in it makes: `channel`, a
+% pmacs_window with a one-line echo and search area (pscl92.esp).
+% INTERPOLATED: a line between the points, and a `channel` window over its
+% middle, inside the canvas.  OURS: its size, 118 x 58, which is what
+% ghc_link/7's twelve links leave between each other and the objects.  A
+% line with an end off the canvas is not drawn: the canvas is made 1040 x 544
+% (pscl92.esp background create/1) and the object d is put at y = 664, so the
+% user was to reshape it first (it is a reshape_notifier).
+
+class link has
+
+:link(_, S1, S2, W) :-
+        S1 = (X1, Y1, _, _), S2 = (X2, Y2, _, _),
+        C = #background!pscanvas,
+        line(C, X1, Y1, X2, Y2),
+        X = (X1 + X2) / 2 - 59, Y = (Y1 + Y2) / 2 - 29,
+        :create(#channel, [superior(C), size(118, 58), position(X, Y), label_flag(off),
+                           border_width(1)], W),
+        :activate(W);
+
+local
+
+line(C, X1, Y1, X2, Y2) :- inside(C, X1, Y1), inside(C, X2, Y2), !,
+        :draw_line(C, X1, Y1, X2, Y2, 2, solid, set);
+line(_, _, _, _, _);
+
+inside(C, X, Y) :- :get_inside_size(C, W, H), X >= 0, Y >= 0, X < W, Y < H;
+
+end.

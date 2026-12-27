@@ -558,15 +558,14 @@ class Machine:
         """Write w over the unbound cell, then wake every goal hooked on
         it, in list order (the most recently hooked first).  A merger's
         input cell is not written: the merger acts (merger_bind).  A
-        variable goals wait on is not bound to a merger input (not read
-        on the firmware: refused)."""
+        variable goals wait on and a merger input: merger_hook."""
         old = self.mem[ref[1]]
         if old[0] == MGHOK:
             self.merger_bind(ref, w)
             return
         if old[0] & ~1 == HOOK and w[0] & ~1 == REF and self.mem[w[1]][0] == MGHOK:
-            raise Unimplemented('a variable goals wait on bound to a merger input: not read'
-                                ' on the firmware')
+            self.merger_hook(w, ref)
+            return
         self.mem[ref[1]] = w
         if old[0] & ~1 == HOOK:
             alone = self.__dict__.get('_dl_alone')
@@ -1206,11 +1205,10 @@ class Machine:
 
     def hook(self, g, var):
         """Add goal record g to the goals waiting on the unbound cell.
-        A goal waiting on a merger's input cell is not read on the
-        firmware: refused."""
+        On a merger's input cell: wait_mghok first."""
+        if self.mem[var][0] == MGHOK:
+            self.wait_mghok(var, self.mem[var][1])
         old = self.mem[var]
-        if old[0] == MGHOK:
-            raise Unimplemented('a goal suspends on a merger input: not read on the firmware')
         s = self.alloc(S_SIZE)
         self.mem[s + S_NEXT] = (INT, old[1] if old[0] & ~1 == HOOK else 0)
         self.mem[s + S_GOAL] = (INT, g)
@@ -3978,9 +3976,11 @@ class Machine:
                 # 'var': the variable := {REF, the input cell}, the input untouched
                 self.mem[v[1]] = (REF | (v[0] | strm[0]) & 1, c)
                 return
-            raise Unimplemented('merger input unified with %s (%r): not read on the firmware'
-                                % ('another merger input' if cell[0] == MGHOK
-                                   else 'a variable goals wait on', cell))
+            if cell[0] != MGHOK:
+                self.merger_hook(strm, v)
+                return
+            raise Unimplemented('merger input unified with another merger input (%r): not read'
+                                ' on the firmware' % (cell,))
         self.merger_parent_check(rec)
         if strm[0] & 1:
             # 'strmx*' (3e35-3e40): the old cell := the value MRB on, a new
@@ -4082,9 +4082,46 @@ class Machine:
     def merger_tail_other(self, tref, c, cell):
         """merger_message's unbound tail tref (input cell c) when it is not
         a plain variable: refused here (one machine); pimm_pe.PE takes an
-        external cell (S0, 2026-12-10).  Returns None (done)."""
+        external cell (S0, 2026-12-10).  Returns None (done).  A tail
+        goals wait on (another reader of the stream): merger_hook, VPIM
+        f_Unify_MGHOK_LIST_Sub's CDR, the HOOK case."""
+        if cell[0] != MGHOK:
+            self.merger_hook((REF | 1, c), tref)
+            return None
         raise Unimplemented('merger: the input\'s tail %r is not a plain variable: not'
                             ' read on the firmware' % (cell,))
+
+    def merger_hook(self, strm, var):
+        """A merger input ({REF, its cell} strm) and a variable goals wait
+        on ({REF, cell} var) made one (ExReps, IFS No.6, 2026-12-26: a
+        stream read by a goal and by a merger).  HELD-SOURCE: VPIM
+        f_reduce_merger_unify.psl.c f_Unify_MGHOK_HookGrp_Sub: (i) a path
+        from the input cell to the variable, (ii) a new input cell, (iii)
+        a goal unifying the variable with it hooked on the variable.
+        OURS: (i) and (ii) with either MRB (VPIM reuses a white path's
+        cell), and no perpetual suspension reported for two white paths."""
+        rec = self.mem[strm[1]][1]
+        self.mem[strm[1]] = (REF | 1, var[1])
+        self.hook_unifier(var[1], rec)
+
+    def wait_mghok(self, var, rec):
+        """A goal is to wait on the input cell var of the merger rec: the
+        cell becomes a variable, and a goal waiting on it unifies it with
+        a new input cell.  HELD-SOURCE: VPIM f_WaitMGHOK
+        (f_reduce_susp_resume.psl.c, the StreamGrp cases).  OURS: no
+        perpetual suspension reported for a white path."""
+        self.mem[var] = (UNDF, 0)
+        self.hook_unifier(var, rec)
+
+    def hook_unifier(self, var, rec):
+        """VPIM f_HookUnifier_Sub: the goal `var = a new input cell of the
+        merger rec`, of the current foster parent, hooked on var"""
+        c = self.alloc(1)
+        self.mem[c] = (MGHOK, rec)
+        self.argv[1], self.argv[2] = (REF | 1, var), (REF, c)
+        g = self.record(SUSPENDED, self.stubs['$merger_unify']['addr'], self.argv[1:3])
+        self.nsusp += 1
+        self.hook(g, var)
 
     def merger_output(self, out, w):
         """Bind the merger's output (the record's old word 0) to w: an

@@ -1,0 +1,108 @@
+{
+ "about": "psi/readme/exreps.md (2026-12-26): what ExReps' ESP half needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_exreps.py"
+ ],
+ "injections": [
+  {
+   "name": "no_scroll",
+   "file": "psi/app_standin/as_scroll.esp",
+   "old": "(W!row + 1) * Ch > Ih",
+   "new": "(W!row + 1) * Ch > Ih + 9999",
+   "expect": [
+    "test_mesh",
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "no_background",
+   "file": "psi/esp_c_standins.py",
+   "old": "after:draw_text(W) :- W!background == black, !,",
+   "new": "after:draw_text(W) :- W!background == grey, !,",
+   "expect": [
+    "test_mesh",
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "class_name_as_read",
+   "file": "psi/esp_c_standins.py",
+   "old": "if cid in m.lib.templates:",
+   "new": "if False:",
+   "expect": [
+    "test_five_objects",
+    "test_four_queens",
+    "test_mesh",
+    "test_paths",
+    "test_session_to_its_end",
+    "test_state_menu",
+    "test_thrown_right"
+   ]
+  },
+  {
+   "name": "plain_reader",
+   "file": "psi/esp_c_standins.py",
+   "old": "m.input_pool = lambda b: pool(b) or []",
+   "new": "m.input_pool = pool",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "gett_top_only",
+   "file": "psi/esp_c_standins.py",
+   "old": ":gett(W, T) :- inner(W, I), !, inner_line",
+   "new": ":gett(W, T) :- fail, inner(W, I), !, inner_line",
+   "expect": [
+    "test_five_objects",
+    "test_paths",
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "putc_blank",
+   "file": "psi/esp_c_standins.py",
+   "old": "set_string_element(S, 0, C), :write_lines(W, S);",
+   "new": "set_string_element(S, 0, 8481), :write_lines(W, S);",
+   "expect": [
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "link_no_line",
+   "file": "psi/app_standin/exreps_link.esp",
+   "old": ":draw_line(C, X1, Y1, X2, Y2, 2, solid, set);",
+   "new": ":draw_line(C, X1, Y1, X1, Y1, 2, solid, set);",
+   "expect": [
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "no_object",
+   "file": "psi/exreps.py",
+   "old": "for k in range(5)",
+   "new": "for k in range(4)",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "never_continue",
+   "file": "psi/exreps.py",
+   "old": "        return 'c' if",
+   "new": "        return None if",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "wrong_menu_item",
+   "file": "psi/exreps.py",
+   "old": "STATE_AT, GOAL_HALT_AT, YES_AT = (427, 63)",
+   "new": "STATE_AT, GOAL_HALT_AT, YES_AT = (427, 47)",
+   "expect": [
+    "setUpClass"
+   ]
+  }
+ ]
+}

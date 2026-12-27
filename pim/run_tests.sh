@@ -128,6 +128,8 @@ python3 -I psi/test_mendels.py
 
 echo "=== PSI side: kl1graph (IFS No.7, PP), its KL1 half on PIMOS and its ESP half on the PSI (the live run's tape replayed, the live run opt-in) ==="
 python3 -I psi/test_kl1graph.py
+echo "=== ExReps (IFS No.6): its ESP half replayed against three live 2-PE runs ==="
+python3 -I psi/test_exreps.py
 
 echo "=== the gap register and the per-method stand-in audit (tools/gaps.py --check: docs/gaps.md and docs/simpos/standin_audit.tsv equal a fresh run; tools/test_gaps.py) ==="
 python3 tools/gaps.py --check
@@ -241,6 +243,8 @@ python3 ref/pimm/ref_node_alert.py
 python3 ref/pimm/ref_prio_list.py
 python3 ref/pimm/ref_prio_min.py
 python3 ref/pimm/ref_ifs_stops.py
+echo "=== PIM/m reference models: a stream read by a goal and by a merger; eager read, unbound/2 and the binding order between 2 PEs (ref/pimm/ref_two_readers.py) ==="
+python3 ref/pimm/ref_two_readers.py
 echo "=== PIM/m reference model: S4's stale-hook fix ported (a parked goal is not woken by a hook left from a suspension on two variables; synthetic case and its injection, ref/pimm/stale_hook.py) ==="
 python3 -I ref/pimm/stale_hook.py
 python3 -I ref/pimm/stale_hook.py --inject

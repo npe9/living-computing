@@ -1,0 +1,47 @@
+% SCAFFOLDING stand-in for SIMPOS's mixin `as_scroll`, compiled by
+% psi/espc.py into the package `simpos` for the runs of psi/app_link.py
+% that name it (App.standin_files) only.  It is NOT SIMPOS: the body is
+% lost.  exreps (IFS No.6): the first nature of `ch` (pe_wind92.esp:4-14),
+% the PE windows, whose lines are written one under the other for as long
+% as the machine runs (`rnd` put_pe2/4).
+%
+% THE MANUALS: TM-125 p8 names as_scroll among the functions a window is
+% made of, TM-125 p16 scroll/2's "positive = up" (window.md §1.2, §2.3).
+% The body is INFERENCE and OURS: as inferior_io_form.esp's fed/1, a cursor
+% that has left the inside's last whole row moves the rows up, so the
+% newest line shows.  After-demons: as_output's methods write first.
+
+class as_scroll has
+
+instance
+
+% INTERPOLATED (selectors as_output.esp's; bodies OURS): see above.
+% LABEL: INFERENCE (inferior_io_form.esp's scroll)
+after:write(W, _) :- scrolled(W);
+% INTERPOLATED (selector as_output.esp's; body OURS)
+% LABEL: INFERENCE (as write/2's)
+after:write_line(W, _) :- scrolled(W);
+% INTERPOLATED (selector as_output.esp's; body OURS)
+% LABEL: INFERENCE (as write/2's)
+after:write_lines(W, _) :- scrolled(W);
+
+local
+
+scrolled(W) :- :get_inside_size(W, _, Ih), cell_height(W, Ch), (W!row + 1) * Ch > Ih, W!row > 0, !,
+        melt(W!text_rows, Rows), rows_up(Rows, Up), to_slot(Up, F),
+        W!text_rows := F, W!row := W!row - 1, :redraw(W), scrolled(W);
+scrolled(_);
+
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
+rows_up([], []);
+rows_up([[R, _] | Rs], Us) :- R == 0, !, rows_up(Rs, Us);
+rows_up([[R, Cs] | Rs], [[R1, Cs] | Us]) :- value(R - 1, R1), rows_up(Rs, Us);
+
+value(V, V);
+
+cell_height(W, Ch) :- W!font == 0, !, :default_font(#bitmap_display, _, _, Ch);
+cell_height(W, Ch) :- F = W!font, Ch = F!height;
+
+end.

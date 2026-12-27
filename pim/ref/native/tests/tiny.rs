@@ -168,3 +168,48 @@ fn or_and_complement() {
     assert_eq!(run(COMPLEMENT, i(5), i(0)), Some(i(-6)));
     assert_eq!(run(COMPLEMENT, w(ATOM, 9), i(0)), None);
 }
+
+/// a stream read by a goal and by a merger (VPIM f_Unify_MGHOK_HookGrp_Sub,
+/// f_WaitMGHOK; ExReps, 2026-12-26), as ref/pimm/ref_two_readers.py cases 1
+/// and 2: the goal and the merger's output both have the value
+#[test]
+fn a_goal_and_a_merger_read_one_stream() {
+    for merged_first in [false, true] {
+        let mut m = machine(program());
+        m.shoen = 0;
+        let (v, x, out) = (m.new_var().unwrap(), m.new_var().unwrap(), m.new_var().unwrap());
+        let rec = m.alloc(5).unwrap();
+        for (i, c) in [out, w(GOAL, 1), w(FPREC, 0), w(INT, 0), w(INT, 0)].into_iter().enumerate() {
+            m.put(rec + i as u32, c).unwrap();
+        }
+        let c = m.alloc(1).unwrap();
+        m.put(c, w(MGHOK, rec)).unwrap();
+        let wait = |m: &mut pimnative::machine::Machine| {
+            let code = m.st.stub_merger_unify;
+            let g = m.record(SUSPENDED, code, &[v, x], None).unwrap();
+            m.nsusp += 1;
+            let at = m.deref(v).v;
+            m.hook(g, at).unwrap();
+        };
+        if merged_first {
+            m.unify(v, w(REF | 1, c)).unwrap();
+            wait(&mut m);
+        } else {
+            wait(&mut m);
+            m.unify(v, w(REF, c)).unwrap();
+        }
+        let a = m.alloc(2).unwrap();
+        m.put(a, w(INT, 1)).unwrap();
+        m.put(a + 1, NIL).unwrap();
+        m.unify(v, w(LIST | 1, a)).unwrap();
+        // the stub is a goal the tiny machine has no code for: both woken
+        // goals are on the ready queue, the waiting one and the merger's
+        let mut ready = 0;
+        let mut g = m.rq;
+        while g != 0 {
+            ready += 1;
+            g = m.get(g + G_LINK).v;
+        }
+        assert_eq!((ready, m.nsusp), (2, 0), "merged first: {}", merged_first);
+    }
+}

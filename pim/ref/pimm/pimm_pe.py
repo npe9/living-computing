@@ -681,6 +681,24 @@ class PE(pimm.Machine):
         self.reg[y] = (INT, self.system.n)
         self.reg[z] = (INT, 1)
 
+    def i_read_eagerly(self, pc, x, y, z, c16):
+        """`alternatively`: every external cell on the suspension stack is
+        read, the stack as it was (TM-1044 s3 alternatively(); VPIM
+        f_reduce_susp_resume.psl.c f_ReadEagerly), so that a goal that
+        always goes on past it sees the value the next time.  `suspend`
+        finds the read already sent."""
+        for a in list(self.waiting):
+            if self.is_ex((REF, a)):
+                self.ran('eager read')
+                self.send_read(a)
+
+    def goes_indirect(self, v):
+        """forward would export the external cell at v again (indirectly)"""
+        ent = self.imports[self.mem[v[1]][1]]
+        if not ent['black']:
+            return bool(v[0] & 1)
+        return bool((v[0] & 1 or ent['read'] is not None or ent['multi']) and ent['wec'] < 2)
+
     def i_unbound(self, pc, x, y, z, c16):
         v = self.deref(self.reg[x])
         if self.is_ex(v) and self.mem[v[1]][0] & ~1 == EXVAL:
@@ -701,6 +719,18 @@ class PE(pimm.Machine):
             self.ran('unbound/2 thrown to the owner')
             r = self.new_var()
             k = id_pe(self.imports[self.mem[v[1]][1]]['id'])
+            if self.goes_indirect(v):
+                # the owner would get a reference back to this PE and throw
+                # the goal here again, for ever (ExReps, IFS No.6, polls so).
+                # VPIM sends the cell's own ID (f_Send_IntClMsg_ThrowUnbound_
+                # Sub), and asks for a black one if it cannot.  OURS, the
+                # same end with the messages there are: the external cell
+                # made one with a new variable here by %unify, and the goal
+                # thrown with that; a pair of PEs' messages keep their order,
+                # so the owner's value, if any, is here before the answer
+                self.ran('unbound/2 of a reference that would go indirect')
+                v0, v = v, pimm.marked(self.new_var())
+                self.send_unify(v0[1], v)
             self.throw(k, self.stubs['unbound']['addr'], [v, r])
             self.reg[y] = r
             return
@@ -1916,6 +1946,19 @@ class PE(pimm.Machine):
         self.mem[g + G_STATUS] = (INT, TAKEN)
         self.answer((EXREF, self.mem[g + G_ARGS + 1][1]), d)
 
+    def unsafe_for(self, var, ex):
+        """The binding order rule, which keeps two PEs from pointing at
+        each other: an exported variable is not bound to an unsafe external
+        reference (TR-390 6.1, printed pp. 16-17; TM-1044 s9 1672-1693:
+        unsafe, %unify with the variable as its second argument; safe,
+        bound here).  Safe: the exporting PE's number is below this PE's
+        (TM-1044 s9 799-805).  A variable never exported is bound always
+        (s9 1666-1668), and an EXVAL cell is a value on its way."""
+        cell = self.mem[ex[1]]
+        if self.mem[var[1]][0] & ~1 not in (EUNDF, EHOOK) or cell[0] & ~1 == EXVAL:
+            return False
+        return id_pe(self.imports[cell[1]]['id']) > self.pe
+
     def unify(self, a, b):
         da, db = self.deref(a), self.deref(b)
         ea, eb = self.is_ex(da), self.is_ex(db)
@@ -1926,6 +1969,12 @@ class PE(pimm.Machine):
         if eb and da[1] == db[1]:
             return                              # the same external cell
         if self.unbound(db) and not eb:
+            if self.unsafe_for(db, da):
+                self.ran('exported variable to an unsafe external cell')
+                # kept here too, so on a marked path: its one black ID, by
+                # which the other PE knows it again
+                self.send_unify(da[1], pimm.marked(db))
+                return
             self.ran('variable to external cell')
             self.bind(db, da)                   # a variable here points at the cell
             return

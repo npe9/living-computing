@@ -90,6 +90,11 @@ def pimos_shows(text, after=0):
     return lambda psi: text in psi.pimos_window()[after:]
 
 
+def pimos_sent(code, text):
+    """PIMOS has sent a string I/O device io(CODE, TEXT)"""
+    return lambda psi: (code, text) in psi.sent
+
+
 def both(*gates):
     return lambda psi: all(g(psi) for g in gates)
 
@@ -228,11 +233,30 @@ class App:
     package = 'user'
     serve = ()
     serve_raw = ()
+    # {home name: bytes} of KL1 files the archive names and does not hold
+    # (each reconstruction, its label and reason in the application's module)
+    served_ours = {}
     lines = ()
     psi_files = ()
     psi_dirs = ()
     codes = (601,)
     memory = None               # cells, where the snapshot's do not do
+    # a program whose goals never all wait (native_pim, ref/native play.rs):
+    # the FEP looked at every `poll` goal switches; `prio`: PIM/m's priorities
+    poll, prio, waits, settle = None, False, 2000, 50
+    # PEs: PIMOS on ref/native's N-PE System, SNAP then slim.pkl
+    # (native_pim.NativePimN)
+    nodes = None
+    # classes SIMPOS had and psi/standin lacks, for this application's runs:
+    # files of psi/app_standin, and {stand-in file: methods} put before that
+    # stand-in's first `local` (each labelled where it is written)
+    standin_files = ()
+    # classes of the application itself that its archive names and lacks:
+    # files of psi/app_standin compiled with its ESP half, into its package
+    esp_ours = ()
+    standin_adds = {}
+    # {stand-in file: [(old, new)]}, each `old` found once, made after the adds
+    standin_edits = {}
     heap_limit = 40_000_000
     budget = 3 * 10 ** 10
     max_steps = 400_000_000
@@ -266,8 +290,12 @@ class App:
     def esp_sources(self):
         """{member: text} of the ESP half, read in memory"""
         from espc import esplex
-        return {n: esplex.decode(raw)[0] for n, raw in sorted(self.members().items())
-                if re.search(self.esp, n)}
+        out = {n: esplex.decode(raw)[0] for n, raw in sorted(self.members().items())
+               if re.search(self.esp, n)}
+        for name in self.esp_ours:
+            with open(os.path.join(HERE, 'app_standin', name + '.esp'), 'rb') as f:
+                out[name + '.esp'] = esplex.decode(f.read())[0]
+        return out
 
     def compile_esp(self):
         """the ESP half as one unit of self.package, nothing dropped
@@ -286,6 +314,37 @@ class App:
         return ts, dict(dropped=dropped, failed={c: str(e) for c, e in failed.items()},
                         refused=refused)
 
+    def standins(self):
+        """standin_files and the stand-ins of standin_adds, compiled"""
+        import espc
+        texts = []
+        for name in self.standin_files:
+            with open(os.path.join(HERE, 'app_standin', name + '.esp'), 'rb') as f:
+                texts.append((name, espc.esplex.decode(f.read())[0]))
+        for name in sorted(set(self.standin_adds) | set(self.standin_edits)):
+            methods = self.standin_adds.get(name, '')
+            with open(os.path.join(espc.STANDIN, name + '.esp'), 'rb') as f:
+                text = espc.esplex.decode(f.read())[0]
+            head, local, tail = text.partition('\nlocal\n')
+            if not local:
+                head, local, tail = text.rpartition('\nend.')
+            text = head + '\n' + methods + local + tail
+            for old, new in self.standin_edits.get(name, ()):
+                if text.count(old) != 1:
+                    raise ValueError('app_link: %s.esp: %r is there %d times' % (name, old, text.count(old)))
+                text = text.replace(old, new)
+            texts.append((name, text))
+        out = []
+        for name, text in texts:
+            ts, failed = espc.compile_text(text, 'simpos')
+            bad = [r for t in ts for r in t.refusals]
+            if failed or bad:
+                raise ValueError('app_link: %s: %r %r' % (name, failed, bad))
+            for t in ts:
+                t.standin = True
+            out += ts
+        return out
+
     def row(self):
         return dict(name=self.name, archive=self.archive, serve=list(self.serve))
 
@@ -301,6 +360,12 @@ class App:
             data = L.home_bytes(X.jis_to_euc(raw))
             out.append((path, FS.codes_of(data)))
         return out
+
+    def answer(self, psi):
+        """a line PIMOS now waits for that is not a step of the drive (the
+        Listener's question at an exception), or None: typed before the next
+        action, and kept in psi.answers"""
+        return None
 
     def watch(self, psi):
         """what the application shows now, as text: kept in psi.seen under
@@ -325,6 +390,7 @@ class App:
     def live(self, snap, record=None, actions=None):
         import ifs_sweep as X
         import fep_bridge as FB
+        import longrun_ipl as L
         import native_pim as N
         mend = X.mend
 
@@ -338,8 +404,14 @@ class App:
             row_files(dev)
             for member, home in self.serve_raw:
                 X.serve_binary(home, self.members()[member])
-        pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
-                          budget=self.budget, heap_limit=self.heap_limit, size=self.memory)
+            for home, raw in self.served_ours.items():
+                L.add_home_file(home, raw)
+        if self.nodes:
+            pim = N.NativePimN(snap, self.nodes, lines=self.lines, cls=cls, prepare=prepare, poll=self.poll or 0)
+        else:
+            pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
+                              budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
+                              poll=self.poll, prio=self.prio)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 
@@ -357,6 +429,9 @@ class App:
             shown = ''.join(t for _d, t in pim.dev.log[at:])
             tape.append(dict(from_psi=[r.hex() for r in from_psi], to_psi=[r.hex() for r in to_psi],
                              typed=list(typed), shown=shown))
+            psi.busy = pim.asked_poll
+            if psi.busy:
+                tape[-1]['busy'] = True
             return to_psi, shown
         psi.ask = ask
         end = psi.run()
@@ -386,6 +461,7 @@ class App:
             got = [r.hex() for r in from_psi]
             if psi.diverged is None and left and got == left[0]['from_psi'] and list(typed) == left[0]['typed']:
                 e = left.pop(0)
+                psi.busy = e.get('busy', False)
                 return [bytes.fromhex(r) for r in e['to_psi']], e['shown']
             if not lenient:
                 raise AssertionError('exchange %d: the PSI sent %.400r, typed %r; the live run %.400r, typed %r' % (
@@ -394,6 +470,7 @@ class App:
                     left[0]['typed'] if left else None))
             if psi.diverged is None:
                 psi.diverged = len(t['exchanges']) - len(left)
+            psi.busy = False
             return [], ''
         psi.ask = ask
         return psi.run(), psi, left, t
@@ -462,7 +539,9 @@ class PsiSide:
         self.esp, self.report = app.compile_esp()
         lib = K.load_six()
         pane, models = fast_paint()
-        for t in [t for t in espc.standins() if t.id != pane.id] + [pane] + ts + self.esp:
+        ours = app.standins()
+        mine = {pane.id} | {t.id for t in ours}
+        for t in [t for t in espc.standins() if t.id not in mine] + [pane] + ours + ts + self.esp:
             lib.add(t)
         m = K.Machine(lib, max_steps=app.max_steps)
         m.models = dict(m.models)
@@ -502,6 +581,9 @@ class PsiSide:
         self.actions = list(app.actions() if actions is None else actions)
         self.given, self.shots, self.shown, self.seen = [], [], [], {}
         self.m, self.prog, self.ask = m, prog, None
+        self.answers = []       # (exchange, line) of App.answer
+        self.sent = []          # (code, text) of every io(code, text) from PIMOS
+        self.busy = False       # PIMOS has more to do by itself (App.poll)
 
     def slot(self, obj, *names):
         """the slot NAMES[0] of OBJ, its slot NAMES[1], ... (OBJ an
@@ -584,12 +666,19 @@ class PsiSide:
 
     def run(self):
         """-> dict(stop, where, given, left, screen)"""
+        import struct
+        import fep as fepm
         import fep_bridge as FB
         import native_pim as N
+        import simpos_fs as FS
         ended = []
 
         def ask(from_psi, typed=(), listener=False):
             got, shown = self.ask(from_psi, list(typed), listener)
+            for raw in got:
+                p = FB.show(raw)
+                if p[2] == fepm.IO and len(p) == 5:
+                    self.sent.append((p[3], FS.text_of(struct.unpack('>%dH' % (len(p[4]) // 2), p[4]))))
             self.shown.append(shown)
             return got
 
@@ -597,10 +686,30 @@ class PsiSide:
             if ended:
                 return []
             try:
-                out = ask(from_psi)
-                while not out and not self.inner.user and self.actions:
+                out, waits = ask(from_psi), 0
+                while not out and not self.inner.user:
+                    line = self.app.answer(self)
+                    if line is not None:
+                        self.answers.append((self.inner.exchanges + 1, line))
+                        say('answer %r' % line)
+                        out = ask([], [line])
+                        continue
+                    if not self.actions:
+                        # the drive is over: what a PIMOS that runs on by
+                        # itself still sends, `settle` quiet turns at most
+                        if self.busy and waits < self.app.settle:
+                            waits += 1
+                            out = ask([])
+                            continue
+                        break
                     j, gate, what = self.actions[0][:3]
                     if gate is not None and not gate(self):
+                        # a PIMOS that runs on by itself (App.poll) may make
+                        # the gate hold later: more of it, WAITS turns at most
+                        if self.busy and waits < self.app.waits:
+                            waits += 1
+                            out = ask([])
+                            continue
                         break
                     self.actions.pop(0)
                     self.given.append((self.inner.exchanges + 1, what))
@@ -623,5 +732,5 @@ class PsiSide:
             stop = '%s: %s' % (type(e).__name__, e)
         self.shot('end')
         return dict(stop=stop, ended=ended[0] if ended else None, where=self.inner.where(),
-                    given=self.given, left=[a[2] for a in self.actions],
+                    given=self.given, answers=self.answers, left=[a[2] for a in self.actions],
                     screen=FB.screen(self.inner))
