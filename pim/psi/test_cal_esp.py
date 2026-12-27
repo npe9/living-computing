@@ -363,8 +363,11 @@ class Debugger(unittest.TestCase):
 
     def test_stop_at_interpreter(self):
         stop, rep = session('debugger')
-        self.assertEqual(stop, 'simpos: send simpos##interpreter:create/3 (class class not loaded)')
-        self.assertEqual(rep['where'][0], 'contrainte##cal_debugger @d0')
+        # since S6 (2026-12-27) create/3 runs (standin/interpreter.esp) and
+        # the debugger's initialisation (init.esp:687) asks for its next
+        # missing class, dummy_debugger
+        self.assertEqual(stop, 'simpos: send simpos##dummy_debugger:new/2 (class class not loaded)')
+        self.assertEqual(rep['where'][0], 'contrainte##as_cal_debugger_initiation @382')
 
     def test_compiles_whole(self):
         import cal_esp

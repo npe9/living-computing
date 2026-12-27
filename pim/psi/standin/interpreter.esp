@@ -1,0 +1,207 @@
+% SCAFFOLDING stand-in for SIMPOS's class `interpreter`, compiled by
+% psi/espc.py into the package `simpos` (S6, 2026-12-27).  It is NOT
+% SIMPOS: no part of `interpreter` is printed or held.
+% HELD: its two class methods as programs send them:
+%   - `:interpret(#interpreter, Goal)`: cal-esp cal2.12/control.esp:563-603
+%     (``(:Term), ``(NX)), chal control.esp:505-551, kwic-esp dbUtil.esp:1374,
+%     cil src/cil_kl0.esp:314, :396, :407, :409 (bind_hook, not, on_backtrack);
+%   - `:create(#interpreter, Debugger, Interpreter)`: cal-esp deb2.12/
+%     deb.esp:212; then `:set_default_class(Interpreter, Id, Class_atom)`
+%     (stat.esp:432) and the slot `debugger` (entry.esp:595-610 set_mode/3).
+% HELD-SOURCE: the built-in table, class interpreter_builtin (CIL's, made by
+% psi/interp_table.py); which goals the interpreter must run itself,
+% cil_kl0.esp:46-54 ("not, cut, absolute_cut, relative_cut, cut_and_fail,
+% ... level, bind_hook, on_back_track").
+% PRINTED: a cut in a disjunction cuts only the disjunction's alternatives,
+% and relative_cut/absolute_cut count levels (TM-388 4.6 p.111-112); the
+% macros' generated predicates (TM-388 p.67; ESP manual program-e.tex:7161-
+% 7201, :7013, :7239); interpretive and compiled code call each other
+% (TR-057 p8-9, TM-225 p7).
+% INFERENCE / OURS: the body.  A meta-interpreter: run/2 runs a goal with
+% the list of the depths (level/1) of the interpreted calls it is in, the
+% nearest first, so that a cut is absolute_cut/1 to the interpreted call.
+% The interpreter's own top goal is a call: its cut stays inside it.
+% Not run (refused loudly, psi/interp_simpos.py refused/2): on_backtrack,
+% cut_back_to and the table's built-ins with no witnessed opcode.
+
+class interpreter has
+
+% LABEL: INFERENCE (selector and arguments HELD, the head)
+:interpret(_, Goal) :- top(Goal, 0);
+
+% LABEL: INFERENCE (selector and arguments HELD, deb.esp:212)
+:create(Class, Debugger, I) :- :new(Class, I), I!debugger := Debugger;
+
+% :interpret_clause(Class, Class_id, Body, Depth): the body of a clause
+% asserted at run time, called by compiled code (kl0 dynclause); Depth is
+% the predicate call's level, which the body's cut cuts to.
+% LABEL: OURS
+:interpret_clause(_, Id, Body, Depth) :- run(Body, [Depth], Id);
+
+instance
+
+% debugger: HELD (the slot's name); default_class: OURS.
+attribute debugger := 0, default_class := 0;
+
+% LABEL: INFERENCE (as the class method; local predicates are those of the
+% class set_default_class/3 named)
+:interpret(I, Goal) :- top(Goal, I!default_class);
+
+% LABEL: INFERENCE (selector and arguments HELD, stat.esp:432; Id is what
+% library get_class_id/5 gives, Class_atom the class's name)
+:set_default_class(I, _, Class_atom) :- I!default_class := Class_atom;
+
+local
+
+top(Goal, Id) :- level(L), run(Goal, [L], Id);
+
+% run(Goal, Levels, Class id)
+run(G, _, _) :- unbound(G), !, :refused(#interpreter, G);
+run((!), [L | _], _) :- !, absolute_cut(L);
+run(G, Ls, Id) :- stack_vector(G, N), N > 0, first(G, F), atom(F), !, form(F, G, N, Ls, Id);
+run(G, Ls, Id) :- frozen(G, _), !, melt(G, S), run(S, Ls, Id);
+run(G, Ls, Id) :- atom(G), !, call(G, {}, 0, Ls, Id);
+run(G, _, _) :- :refused(#interpreter, G);
+
+% the control forms
+form((','), G, 3, Ls, Id) :- !, G = {_, A, B}, run(A, Ls, Id), run(B, Ls, Id);
+form((;), G, 3, Ls, Id) :- !, G = {_, A, B}, either(A, B, Ls, Id);
+form((->), G, 3, Ls, Id) :- !, G = {_, C, T}, once(C, Id), !, run(T, Ls, Id);
+form((:), {_, T}, 2, _, Id) :- !, message(T);
+form((:), {_, C, T}, 3, _, Id) :- !, class_of(C, Class), named(Class, T);
+form(('``'), {_, G}, 2, Ls, Id) :- !, run(G, Ls, Id);
+form(not, {_, G}, 2, _, Id) :- !, not_provable(G, Id);
+form(('\+'), {_, G}, 2, _, Id) :- !, not_provable(G, Id);
+form(bind_hook, {_, V, G}, 3, _, Id) :- !, bind_hook(V, woken(G, Id));
+form(predicate_call, G, N, _, _) :- !, second(G, Code), arguments(G, 2, Args),
+        apply_code(Code, Args);
+form(method_call, G, N, _, _) :- N > 2, !, second(G, Obj), vector_element(G, 2, M),
+        method_arguments(G, N, Args), values(Args, Vs), value(Obj, O), :refute(O, M, Vs);
+form(F, G, N, Ls, Id) :- operator(F, N), !, G = {_, A, B}, operate(F, A, B);
+form(F, G, N, Ls, Id) :- arguments(G, 1, Args), values(Args, Vs), call(F, Vs, N - 1, Ls, Id);
+
+% PRINTED (TM-388 p.111 Example 2): the disjunction is a level of its own
+either(A, _, Ls, Id) :- level(L), run(A, [L | Ls], Id);
+either(_, B, Ls, Id) :- level(L), run(B, [L | Ls], Id);
+
+once(G, Id) :- level(L), run(G, [L], Id), !;
+
+not_provable(G, Id) :- once(G, Id), !, fail;
+not_provable(_, _);
+
+woken(G, Id) :- top(G, Id);
+
+% the goals whose meaning is the interpreter's own level (cil_kl0.esp:48-54)
+call(level, {X}, 1, [L | _], _) :- !, X = L;
+call(absolute_cut, {D}, 1, _, _) :- !, absolute_cut(D);
+call(absolute_cut_and_fail, {D}, 1, _, _) :- !, absolute_cut_and_fail(D);
+call(relative_cut, {N}, 1, Ls, _) :- !, nth(N, Ls, L), absolute_cut(L);
+call(relative_cut_and_fail, {N}, 1, Ls, _) :- !, nth(N, Ls, L), absolute_cut_and_fail(L);
+call(cut_and_fail, _, 0, [L | _], _) :- !, absolute_cut_and_fail(L);
+call(repeat, _, 0, _, _) :- !, repeat;
+call(collect_garbage, {M}, 1, _, _) :- !, :collect_garbage(#memory_manager, M);
+call(collect_stack_garbage, {P, M}, 2, _, _) :- !, :collect_stack_garbage(#memory_manager, P, M);
+call(collect_free_pages, {N}, 1, _, _) :- !, :collect_free_pages(#memory_manager, N);
+call(apply, {Code, Args}, 2, _, _) :- !, apply_code(Code, Args);
+call(F, Vs, N, _, Id) :- Id \== 0, :clauses(#interpreter, Id, F, N, Es), !, clause(Es, Vs, Id);
+call(F, Vs, N, _, _) :- :supported(#interpreter_builtin, F, N), !,
+        :refute(#interpreter_builtin, F, Vs);
+call(F, Vs, N, _, _) :- :refused(#interpreter, {F, N});
+
+repeat;
+repeat :- repeat;
+
+% an interpreted class's predicate: its clauses in order, a cut in a body
+% cutting the rest
+clause(Es, Vs, Id) :- level(L), member(E, Es), try(E, Vs, L, Id);
+
+try({code, Code}, Vs, _, _) :- !, apply_code(Code, Vs);
+try({clause, Head, Body}, Vs, L, Id) :- Head = Vs, run(Body, [L], Id);
+
+member(X, [X | _]);
+member(X, [_ | Y]) :- member(X, Y);
+
+nth(1, [_, L | _], L) :- !;
+nth(N, [_ | Ls], L) :- N > 1, nth(N - 1, Ls, L);
+
+apply_code(Code, Args) :- :apply(#interpreter, Code, Args);
+
+% a send: the object, then the message to it
+message({M, Obj}) :- !, value(Obj, O), :refute(O, M, {});
+message(T) :- stack_vector(T, N), N > 1, first(T, M), second(T, Obj), arguments(T, 2, Args),
+        value(Obj, O), values(Args, Vs), :refute(O, M, Vs);
+
+named(Class, T) :- first(T, M), second(T, Obj), arguments(T, 2, Args),
+        value(Obj, O), values(Args, Vs), :named_send(#interpreter, Class, M, O, Vs);
+
+arguments(G, K, Args) :- vector_tail(G, K, Tail), vector_to_list(Tail, [], L),
+        list_to_vector(L, Args, []);
+method_arguments(G, 4, Args) :- vector_element(G, 3, Args), stack_vector(Args, _), !;
+method_arguments(G, _, Args) :- arguments(G, 3, Args);
+
+% the operators: PRINTED (the macros' generated predicates)
+operator((=), 3) :- !;
+operator((:=), 3) :- !;
+operator((==), 3) :- !;
+operator((\==), 3) :- !;
+operator((=:=), 3) :- !;
+operator((=\=), 3) :- !;
+operator((<), 3) :- !;
+operator((>), 3) :- !;
+operator((=<), 3) :- !;
+operator((>=), 3) :- !;
+
+operate((=), A, B) :- !, value(A, X), value(B, X);
+operate((:=), S, B) :- !, S = {(!), O, Name}, value(O, Obj), value(B, X), set_slot(Obj, Name, X);
+operate((==), A, B) :- !, value(A, X), value(B, Y), X == Y;
+operate((\==), A, B) :- !, value(A, X), value(B, Y), X \== Y;
+operate((=:=), A, B) :- !, value(A, X), value(B, Y), X =:= Y;
+operate((=\=), A, B) :- !, value(A, X), value(B, Y), X =\= Y;
+operate((<), A, B) :- !, value(A, X), value(B, Y), X < Y;
+operate((>), A, B) :- !, value(A, X), value(B, Y), X > Y;
+operate((=<), A, B) :- !, value(A, X), value(B, Y), X =< Y;
+operate((>=), A, B) :- !, value(A, X), value(B, Y), X >= Y;
+
+% the macros in an argument: #Class, Obj!Slot, the arithmetic, ``(T)
+values(Args, Vs) :- vector_to_list(Args, [], L), each(L, Vl), list_to_vector(Vl, Vs, []);
+each([], []) :- !;
+each([A | As], [V | Vs]) :- value(A, V), each(As, Vs);
+
+value(T, V) :- unbound(T), !, V = T;
+value(T, V) :- frozen(T, _), !, V = T;
+value(T, V) :- stack_vector(T, N), !, macro(N, T, V);
+value(T, V) :- list(T), !, T = [H | R], value(H, H1), value(R, R1), V = [H1 | R1];
+value(T, T);
+
+macro(0, T, V) :- !, V = T;
+macro(2, {F, A}, V) :- F == ('``'), !, V = A;
+macro(2, {F, A}, V) :- F == (#), !, class_of(A, V);
+macro(2, {F, A}, V) :- F == (-), !, value(A, X), minus(X, V);
+macro(3, {F, A, B}, V) :- F == (!), !, value(A, O), slot(O, B, V);
+macro(3, {F, A, B}, V) :- atom(F), arithmetic(F), !, value(A, X), value(B, Y), compute(F, X, Y, V);
+macro(_, T, V) :- values(T, V);
+
+arithmetic((+)) :- !;
+arithmetic((-)) :- !;
+arithmetic((*)) :- !;
+arithmetic((/)) :- !;
+arithmetic(mod) :- !;
+arithmetic((/\)) :- !;
+arithmetic((\/)) :- !;
+arithmetic((<<)) :- !;
+arithmetic((>>)) :- !;
+
+compute((+), X, Y, V) :- !, V = X + Y;
+compute((-), X, Y, V) :- !, V = X - Y;
+compute((*), X, Y, V) :- !, V = X * Y;
+compute((/), X, Y, V) :- !, divide(X, Y, V);
+compute(mod, X, Y, V) :- !, divide_with_remainder(X, Y, _, V);
+compute((/\), X, Y, V) :- !, V = X /\ Y;
+compute((\/), X, Y, V) :- !, V = X \/ Y;
+compute((<<), X, Y, V) :- !, V = X << Y;
+compute((>>), X, Y, V) :- !, V = X >> Y;
+
+class_of(A, V) :- :get_class_object(#library, A, V), !;
+class_of(A, _) :- :refused(#interpreter, {'#', A});
+
+end.

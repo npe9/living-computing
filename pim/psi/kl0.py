@@ -3651,7 +3651,7 @@ class Machine:
         each entry is tried in order, a fact unified with the arguments, a
         ('code', offset) entry (the source clauses espc compiled for a
         catalogued class, espc `$source`) jumped to; a rule asserted at
-        run time refuses."""
+        run time has its body interpreted (S6)."""
         p = code.preds.get(off - 1)
         if p is None:
             raise Refusal('code', '%s @%x: pmi fd not the second cell of a predicate' % (code.id, off))
@@ -3675,14 +3675,23 @@ class Machine:
             self.enter_pred(c.preds[e[1]])
             self.pc = (c, e[1])
             return
-        t = copy_fresh(e[1], {}, True)
-        if arity == 0:
+        t, body = copy_fresh(e[1], {}, e[0] != 'rule'), None
+        if e[0] == 'rule':
+            # S6 (2026-12-27): an asserted rule; its head here, its body by
+            # the interpreter (standin/interpreter.esp interpret_clause/4),
+            # whose cut cuts this predicate's call
+            t, body, level = deref(t.args[1]), t.args[2], self.b0
+        if arity == 0 and body is None:
             return self.proceed()
-        if not isinstance(t, Vec) or len(t.args) != arity + 1:
+        if arity and (not isinstance(t, Vec) or len(t.args) != arity + 1):
             raise Refusal('built-in', 'dynamic clause %r for arity %d' % (t, arity))
         for i in range(arity):
             if not self.unify(self.x[i], t.args[i + 1]):
                 return self.fail()
+        if body is not None:
+            self.x = collections.defaultdict(Var, enumerate(
+                [Atom(cid), body, level.depth, ClassRef('simpos##interpreter')]))
+            return self.dispatch(self.x[3], 'interpret_clause', 4)
         return self.proceed()
 
     def op_class_object(self, code, off, a, b, c, v):

@@ -14,6 +14,13 @@ attribute icons := [];
 % the mouse markers registered (the parallel GOG, 2026-12-27, below)
 attribute mouse_icons := [];
 
+% :system_font(Class, Font) -- INFERENCE (selector and arguments USAGE
+% cal-esp deb2.12 init.esp:686, stat.esp:400, create.esp:299 `Font =
+% font(SF)`; S6, 2026-12-27): the default font, font_13 (PRINTED: TM-115
+% p27, TM-125 p20, standin/font_13.esp).
+% LABEL: INFERENCE
+:system_font(_, #font_13);
+
 % :add_icon(Class, icon, Path, Id) -- INTERPOLATED (selector and
 % arguments USAGE window.md §8 c:add_icon/4, utls.esp:19; body OURS): Id
 % is registered for the glyph file Path when no icon has Id yet.  The
