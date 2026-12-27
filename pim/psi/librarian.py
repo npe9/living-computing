@@ -668,6 +668,16 @@ class Librarian:
             # says how SIMPOS's get_slot/3 finds a component).  Only a
             # lookup that missed before is changed.
             k = table.lookup(self.atoms['%s$%s' % (co.id, name)])
+        if k is None and '$' not in name:
+            # cbcdss (IFS No.69, 2026-12-27): draw_tree.esp:46 `:set_slot(
+            # Obj, x_, ..)` on its own component, the object of a class that
+            # inherits draw_tree (function.esp): the component of the one
+            # inherited class that has it (INFERENCE, as above; of two, the
+            # name still misses and the send refuses)
+            own = [n for c in co.order for n in ['%s$%s' % (c, name)] if n in self.atoms]
+            hits = {table.lookup(self.atoms[n]) for n in own} - {None}
+            if len(hits) == 1:
+                k = hits.pop()
         return k
 
     def build_all(self):

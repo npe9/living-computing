@@ -367,7 +367,14 @@ def install(models, K):
         # psi/chal.py prepare), the same INFERENCE
         known = {c.split('##', 1)[1]: c for c in list(m.lib.templates) + list(state(m))
                  if c != cid and c.split('##', 1)[0] == pkg}
-        ts, failed = espc.compile_text(e['text'], pkg, known=known, path=e['file'] or cid)
+        # a class named in two-byte characters (cbcdss function.esp
+        # creClass/3, 2026-12-27) is compiled under its atom's cells
+        # (espc.atom_text), the name a send to it has
+        text, name = e['text'], cid.split('##', 1)[1]
+        mt = re.match(r'(\s*class\s+)([^\s\'!-~]\S*)(?=\s+has\b)', text)
+        if mt and espc.atom_text(mt.group(2)) == name:
+            text = "%s'%s'%s" % (mt.group(1), name, text[mt.end():])
+        ts, failed = espc.compile_text(text, pkg, known=known, path=e['file'] or cid)
         e['refused'] = [(t.id, k, why) for t in ts for k, why, _d in t.refusals]
         e['failed'] = failed
         if failed or [t.id for t in ts] != [cid]:

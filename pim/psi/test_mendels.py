@@ -362,7 +362,7 @@ this whole file run on each):
 | end_of_input/1: terms only | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_object_bytes, test_path_dialog, test_replay, test_write_then_read |
 | getb/3: N one less | the same seven |
 | link_counter/2 answers 2 | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_path_dialog, test_replay, test_write_then_read |
-| make_only/3: a taken name not refused | test_write_over_a_file_refuses |
+| make_only/3: a taken name not refused | test_write_over_a_file |
 | row_files: text not home_bytes (a space added) | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_path_dialog, test_replay, test_row_files |
 | get_string/3: the month after | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_path_dialog, test_replay, test_write_then_read |
 
@@ -2708,28 +2708,20 @@ class FepStore(unittest.TestCase):
         self.assertEqual([o[2] for o in out], [1, 1, 1, 1, 1, 1, 1, 1])
         self.assertEqual(seen, {6: (['b.kl1'], ['a.msg']), 7: (['b.kl1'], [])})
 
-    def test_write_over_a_file_refuses(self):
+    def test_write_over_a_file(self):
         # write_open/4 on a name that is taken: make_only/3 fails, and the
-        # held remove/2's undelete/3 and remove/3 are not stood in, so the
-        # run stops loudly there (not on MENDELS's path: del_file/3 deletes
-        # and expunges the file first)
-        import fep_bridge as FB
-        import struct
-        psi = self.psi()
-        script = [[(71, self.opener(202, self.TEMP + '>a.msg'))], [(71, [60])],
-                  [(72, self.opener(202, self.TEMP + '>a.msg'))]]
-        n = [0]
-
-        def exchange(raws):
-            if n[0] >= len(script):
-                return []
-            s = script[n[0]]
-            n[0] += 1
-            return [struct.pack('>ii', d, 0) + FB.fepm.pack_message(msg) for d, msg in s]
-        stop = psi.run(exchange)
-        self.assertEqual(stop.cause, 'simpos')
-        self.assertIn('not in the stand-in', stop.detail)
-        self.assertIn('remove/3', stop.detail + ' '.join(psi.where()))
+        # held remove/2 takes the file away (undelete/3, then remove/3,
+        # stood in since cbcdss, 2026-12-27: the test pinned its refusal
+        # before) and the open makes it again.  Not on MENDELS's path
+        # (del_file/3 deletes and expunges the file first)
+        J = self.J
+        f = self.TEMP + '>a.msg'
+        out, psi = self.run_script([
+            [(71, self.opener(202, f))], [(71, [111, J('first text')])], [(71, [60])],
+            [(72, self.opener(202, f))], [(72, [111, J('second')])], [(72, [60])],
+            [(73, self.opener(201, f))], [(73, [210, 100])], [(73, [60])]])
+        self.assertEqual([o[2] for o in out], [1] * 9)
+        self.assertEqual(out[7][3], J('second'))
         d, names = self.entries(psi, self.TEMP)
         self.assertEqual(names, ['a.msg'])
 

@@ -1366,6 +1366,11 @@ named(rough_dotted, 2, 16#"2222") :- !;
 named(rough_dotted, _, 0) :- !;
 named(mesh, 0, 16#"FFFF") :- !;
 named(mesh, _, 16#"8888") :- !;
+% small_check (USAGE cbcdss data_flow.esp:1861, a window's frame): a check of
+% two-dot squares; the dots are OURS, as the other names'
+named(small_check, 0, 16#"CCCC") :- !;
+named(small_check, 1, 16#"CCCC") :- !;
+named(small_check, _, 16#"3333") :- !;
 named(small_mesh, 0, 16#"AAAA") :- !;
 named(small_mesh, 2, 16#"AAAA") :- !;
 named(small_mesh, _, 16#"5555") :- !;
