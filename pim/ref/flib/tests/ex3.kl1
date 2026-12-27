@@ -1,0 +1,60 @@
+%% TR-529 section 9.2.3 (pp. 33-34), PRINTED: Ver2, where each processor
+%% gets only the data it and its children need, transcribed.  par_sort,
+%% sync_create_2_tree_of_p and measure_time are ex2's (not printed again).
+%% FINDING: loc_sublist gives My_part as a string (string:split), and as
+%% printed loc_sort hands it to list:sync_quicksort_a, which takes a list;
+%% Ver1 converts it first.  The line marked REPAIR is OURS (test_flib.py
+%% test_ver2_as_printed runs it without).
+
+:- module ex3.
+:- public par_sort/4, par_sort1/3, loc_sort/7.
+
+par_sort(ProIn, Xin, Xout, STREAM) :- true |
+        fel:get_code(ex3, par_sort1, 3, FctCode, normal),
+        util:start_stats(FctCode, {ProIn, Xin, Xout}, STREAM).
+
+par_sort1(ProIn, Xin, Xout) :- true |
+        list:length(Xin, Xin1, Xln),
+        fel:mini(Xln, ProIn, Pro),
+        list:list_to_string(Xin1, 32, XinZ),
+        (wait(Pro), wait(XinZ) ->
+            Seg := Xln / Pro + 1,
+            sync_create_2_tree_of_p(1, Pro, Seg, Data),
+            apply_2_tree_of_p(Data, XinZ, ex3, loc_sort,
+                              {data_in, tree_left_in, tree_right_in, tree_up_in,
+                               tree_left_out, tree_right_out, tree_up_out}, Global_result),
+            string:string_to_list(Global_result, Final_result),
+            measure_time(Final_result, Xout)).
+
+apply_2_tree_of_p(Data, XinZ, Mod, Pred, Arg, Resul) :-
+    wait(Data) |
+        util:req_rel_time("data spreading", Sync),
+        (wait(Sync) ->
+            par:apply_2_tree_of_p(Data, _, Mod, Pred, Arg, _, _, [],
+                                  Resul, XinZ, _, [])).
+
+loc_sort(Seg, TLI, TRI, TUI, TLO, TRO, TUO) :- true |
+        loc_sublist(TUI, Seg, My_part, TLO, TRO),
+        string:string_to_list(My_part, My_list),  % REPAIR
+        list:sync_quicksort_a(My_list, Res),
+        list:nodoub(Res, Resdl),
+        list:list_to_string(Resdl, 32, ResZ),
+        ex2:merge_resul(ResZ, TLI, TRI, TUO).
+
+loc_sublist(Xin, Seg, Resul, TLO, TRO) :-
+    string(Xin, Xinln, _), Xinln > Seg |
+        Middle := (Xinln - Seg)/2,
+        string:split(Xin, Seg, Resul1, Next),
+        string:split(Next, Middle, Begin, End),
+        (wait(Resul1), wait(Begin), wait(End) -> Resul1 = Resul, Begin = TLO, End = TRO).
+otherwise.
+loc_sublist(Xin, _, Resul, TLO, TRO) :- true |
+        Resul = Xin, TLO = string#"", TRO = string#"".
+
+sync_create_2_tree_of_p(1, Pro, Elem, Data) :- true |
+        util:req_rel_time("compression", Sync),
+        (wait(Sync) -> par:sync_create_2_tree_of_p(1, Pro, Elem, Data)).
+
+measure_time(Resul, Resul1) :- true |
+        util:sync_rec_wait(Resul, Resul1),
+        (wait(Resul1) -> util:req_time("Total time", _)).

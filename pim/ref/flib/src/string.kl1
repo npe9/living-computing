@@ -1,0 +1,125 @@
+%% FLIB (TR-529), RECONSTRUCTED-FROM-MANUAL.  Module string (section 6,
+%% pp. 19-20).  Bodies OURS.
+
+:- module string.
+:- public reverse/2, findsubstr_bm/4, findsubstr/4, sub_string/5, setsubstring/7, split/4,
+          comparator/5, string_to_vector/2, string_to_list/2, sync_string_to_list/2, version/2.
+
+% -- 6.1
+reverse(S, R) :- string(S, N, B) | new_string(R0, N, B), J := N - 1, back(0, N, S, J, R0, R).
+back(I, N, S, J, R0, R) :- I < N, string_element(S, I, C) |
+    set_string_element(R0, J, C, R1), I1 := I + 1, J1 := J - 1, back(I1, N, S, J1, R1, R).
+back(N, N, _, _, R0, R) :- true | R = R0.
+
+% -- 6.2 Substrings
+% Knuth-Morris-Pratt (vect.kl1's, on strings)
+findsubstr(P, S, C, R) :- string(P, M, _), string(S, N, _) | C = S, kmp(M, P, N, S, R).
+kmp(0, _, _, _, R) :- true | R = [].
+kmp(M, P, N, S, R) :- M > 0 | new_vector(T0, M), table(1, 0, M, P, T0, T), scan(0, 0, N, S, M, P, T, R).
+table(I, K, M, P, T0, T) :- I < M, string_element(P, I, X), string_element(P, K, X) |
+    K1 := K + 1, set_vector_element(T0, I, _, K1, T1), I1 := I + 1, table(I1, K1, M, P, T1, T).
+table(M, _, M, _, T0, T) :- true | T = T0.
+otherwise.
+table(I, 0, M, P, T0, T) :- true | I1 := I + 1, table(I1, 0, M, P, T0, T).
+table(I, K, M, P, T0, T) :- K > 0, K1 := K - 1, vector_element(T0, K1, F) | table(I, F, M, P, T0, T).
+scan(I, M, N, S, M, P, T, R) :- K1 := M - 1, vector_element(T, K1, F) |
+    Q := I - M, R = [Q|R1], scan(I, F, N, S, M, P, T, R1).
+scan(I, K, N, S, M, P, T, R) :- I < N, K < M, string_element(S, I, X), string_element(P, K, X) |
+    I1 := I + 1, K1 := K + 1, scan(I1, K1, N, S, M, P, T, R).
+scan(N, K, N, _, M, _, _, R) :- K < M | R = [].
+otherwise.
+scan(I, 0, N, S, M, P, T, R) :- true | I1 := I + 1, scan(I1, 0, N, S, M, P, T, R).
+scan(I, K, N, S, M, P, T, R) :- K > 0, K1 := K - 1, vector_element(T, K1, F) | scan(I, F, N, S, M, P, T, R).
+
+% Boyer-Moore: from the right end of the pattern, moved by the larger of
+% the bad-character and the good-suffix shifts.  The character table has
+% 256 places, a character going to its low 8 bits (OURS: a character set of
+% 16 bits then shares places, which only makes a shift smaller)
+findsubstr_bm(P, S, C, R) :- string(P, M, _), string(S, N, _) | C = S, bm(M, P, N, S, R).
+bm(0, _, _, _, R) :- true | R = [].
+bm(M, P, N, S, R) :- M > 0 |
+    new_vector(L0, 256), last(0, M, P, L0, L),
+    M1 := M + 1, new_vector(F0, M1), new_vector(G0, M1),
+    set_vector_element(F0, M, _, M1, F1), borders(M, M1, M, P, F1, F, G0, G1), rest(0, M, F, G1, G),
+    slide(0, M, P, N, S, L, G, R).
+% L(c): one more than c's last place in the pattern, 0 when it is not there
+last(I, M, P, L0, L) :- I < M, string_element(P, I, X), J := X /\ 255 |
+    I1 := I + 1, set_vector_element(L0, J, _, I1, L1), last(I1, M, P, L1, L).
+last(M, M, _, L0, L) :- true | L = L0.
+% G(j): the shift when P(j-1) fails and P(j..) matched; F(i) the start of
+% the widest border of P(i..)
+borders(I, J, M, P, F0, F, G0, G) :- I > 0, J =< M, I1 := I - 1, J1 := J - 1,
+        string_element(P, I1, X), string_element(P, J1, Y), X =\= Y |
+    vector_element(G0, J, W, G1), shifted(W, I, J, G1, G2), vector_element(F0, J, J2, F1),
+    borders(I, J2, M, P, F1, F, G2, G).
+borders(0, _, _, _, F0, F, G0, G) :- true | F = F0, G = G0.
+otherwise.
+borders(I, J, M, P, F0, F, G0, G) :- true |
+    I1 := I - 1, J1 := J - 1, set_vector_element(F0, I1, _, J1, F1), borders(I1, J1, M, P, F1, F, G0, G).
+shifted(0, I, J, G0, G) :- true | W := J - I, set_vector_element(G0, J, _, W, G).
+otherwise.
+shifted(_, _, _, G0, G) :- true | G = G0.
+rest(I, M, F, G0, G) :- vector_element(F, 0, J) | rest(I, J, M, F, G0, G).
+rest(I, J, M, F, G0, G) :- I =< M | vector_element(G0, I, W, G1), rest1(W, I, J, M, F, G1, G).
+rest(I, _, M, _, G0, G) :- I > M | G = G0.
+rest1(0, I, J, M, F, G0, G) :- true | set_vector_element(G0, I, _, J, G1), next(I, J, M, F, G1, G).
+otherwise.
+rest1(_, I, J, M, F, G0, G) :- true | next(I, J, M, F, G0, G).
+next(J, J, M, F, G0, G) :- vector_element(F, J, J1) | I1 := J + 1, rest(I1, J1, M, F, G0, G).
+otherwise.
+next(I, J, M, F, G0, G) :- true | I1 := I + 1, rest(I1, J, M, F, G0, G).
+slide(Q, M, P, N, S, L, G, R) :- E := N - M, Q =< E | K := M - 1, match(K, Q, M, P, N, S, L, G, R).
+slide(Q, M, _, N, _, _, _, R) :- E := N - M, Q > E | R = [].
+match(K, Q, M, P, N, S, L, G, R) :- K >= 0, I := Q + K, string_element(S, I, X), string_element(P, K, X) |
+    K1 := K - 1, match(K1, Q, M, P, N, S, L, G, R).
+match(K, Q, M, P, N, S, L, G, R) :- K < 0, vector_element(G, 0, W) |
+    R = [Q|R1], Q1 := Q + W, slide(Q1, M, P, N, S, L, G, R1).
+otherwise.
+match(K, Q, M, P, N, S, L, G, R) :- I := Q + K, string_element(S, I, X), J := X /\ 255,
+        vector_element(L, J, B), K1 := K + 1, vector_element(G, K1, W) |
+    V := K + 1 - B, fel:maxi(V, W, Z), Q1 := Q + Z, slide1(Q1, M, P, N, S, L, G, R).
+slide1(Q, M, P, N, S, L, G, R) :- integer(Q) | slide(Q, M, P, N, S, L, G, R).
+
+% the part of Start, Lng inside the string
+clip(S, L, N, F, E) :- true |
+    fel:maxi(S, 0, F1), fel:mini(F1, N, F), E0 := S + L, fel:mini(E0, N, E1), fel:maxi(E1, F, E).
+part(F, E, S, R) :- integer(F), integer(E), string(S, _, B) |
+    K := E - F, new_string(R0, K, B), move(F, E, S, 0, R0, R).
+move(I, E, S, J, R0, R) :- I < E, string_element(S, I, C) |
+    set_string_element(R0, J, C, R1), I1 := I + 1, J1 := J + 1, move(I1, E, S, J1, R1, R).
+move(E, E, _, _, R0, R) :- true | R = R0.
+sub_string(S, C, St, L, R) :- string(S, N, _) | C = S, clip(St, L, N, F, E), part(F, E, S, R).
+setsubstring(S, C, St, L, O, I, R) :- string(S, N, B), string(I, K, _) |
+    C = S, clip(St, L, N, F, E), sets(F, E, N, B, S, K, I, O, R).
+sets(F, E, N, B, S, K, I, O, R) :- integer(F), integer(E) |
+    part(F, E, S, O), T := N - E + F + K, new_string(R0, T, B),
+    move(0, F, S, 0, R0, R1), move(0, K, I, F, R1, R2), J := F + K, move(E, N, S, J, R2, R).
+% split/4 "at position Pos" (p. 19), where list's and vect's say after the
+% element at Pos.  p. 34 cuts a string's first Seg elements with
+% string:split(Xin, Seg, ..), so Before has Pos characters (INFERENCE)
+split(S, P, B, F) :- string(S, N, _) | clip(0, P, N, _, E), split1(E, N, S, B, F).
+split1(E, N, S, B, F) :- integer(E) | part(0, E, S, B), part(E, N, S, F).
+
+% -- 6.3: character by character, a prefix first (OURS)
+comparator(A, B, S, L, W) :- string(A, NA, _), string(B, NB, _) | cmp(0, NA, NB, A, B, S, L, W).
+cmp(I, NA, NB, A, B, S, L, W) :- I < NA, I < NB, string_element(A, I, X), string_element(B, I, X) |
+    I1 := I + 1, cmp(I1, NA, NB, A, B, S, L, W).
+cmp(I, NA, NB, A, B, S, L, W) :- I < NA, I < NB, string_element(A, I, X), string_element(B, I, Y), Y < X |
+    S = B, L = A, W = yes.
+cmp(NB, NA, NB, A, B, S, L, W) :- NB < NA | S = B, L = A, W = yes.
+otherwise.
+cmp(_, _, _, A, B, S, L, W) :- true | S = A, L = B, W = no.
+
+% -- 6.4
+string_to_vector(S, V) :- string(S, N, _) | new_vector(V0, N), vec(0, N, S, V0, V).
+vec(I, N, S, V0, V) :- I < N, string_element(S, I, C) |
+    set_vector_element(V0, I, _, C, V1), I1 := I + 1, vec(I1, N, S, V1, V).
+vec(N, N, _, V0, V) :- true | V = V0.
+string_to_list(S, L) :- string(S, N, _) | listed(0, N, S, L, _).
+sync_string_to_list(S, L) :- string(S, N, _) | listed(0, N, S, L1, D), fin(D, L1, L).
+listed(I, N, S, L, D) :- I < N, string_element(S, I, C) | L = [C|L1], I1 := I + 1, listed(I1, N, S, L1, D).
+listed(N, N, _, L, D) :- true | L = [], D = done.
+fin(done, L1, L) :- true | L = L1.
+
+version(Num, Comment) :- true |
+    Num = {1,0}, Comment = "FLIB 1.0 string, reconstructed from TR-529".
