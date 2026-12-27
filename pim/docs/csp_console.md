@@ -46,7 +46,8 @@ those whose help says Multi-PSI only.
 ## Limits
 
 - The machine `GO` starts is the linked checkpoint, not the image `IPL`
-  has just placed: linking takes hours on `ref/pimm`. OURS.
+  has just placed: linking takes 15-25 minutes and a 64 GB machine
+  (`MULTICORE.md`). OURS.
 - `boot.init` starts at `20c`, where the held CSP sends no boot goal; the
   help text gives `200` for the Pseudo Multi-PSI, where it does
   (`psi/csp_after_start.py`). Here either starts PIMOS.

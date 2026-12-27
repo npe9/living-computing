@@ -30,7 +30,7 @@ that have no held or printed text; `(OURS)` marks a refusal's reason.
 THE MACHINE is ref/pimm (pimm_pe.System) on a linked PIMOS
 (M5_CACHE=slim.pkl, m5_boot.py).  The image IPL places is compared, but
 the machine that GO starts is that checkpoint: linking PIMOS from the
-image takes hours on ref/pimm (longrun_ipl.py).  So GO is refused before
+image takes 15-25 minutes and a 64 GB machine (MULTICORE.md).  So GO is refused before
 IPL, as the held CSP refuses it, and the join after it is OURS.  There
 is no microcode in ref/pimm: every command on microinstructions (MBreak,
 TRAce, mlog, LOad, STEp without /KL1, a WCS address) is refused by name.
