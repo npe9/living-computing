@@ -34,6 +34,7 @@ WORK.update({
     'papyrus': ['psi/papyrus.py', 'run'],
     'utter': ['psi/utter.py', 'run'],
     'cil': ['psi/cil.py', 'run'],
+    'cil:session': ['psi/cil.py', 'run', '--route', 'session', '--report'],     # about 25 minutes
     'tutorial': ['psi/tutorial.py'],
     'mendels:doc': ['psi/mendels.py', 'replay', 'psi/mendels_tapes/doc.json'],
     'kl1dev:primer': ['psi/kl1dev.py', 'replay', 'psi/kl1dev_tapes/primer.json'],

@@ -1,28 +1,258 @@
 # ref/psinative: a native engine for the KL0 machine (OURS)
 
-Work in progress; see "The boundary" below for what runs where.
+SIMPOS on the PSI, as `psi/kl0.py` models it, with the instructions run by
+Rust. The same compiled classes, stand-ins, applications and tests run on
+it; `kl0.py` stays the reference, and this computes what it computes. With
+`ref/native` (PIMOS on the PIM/m) beside it, both machines of the ICOT
+pair run on one computer, linked by the FEP.
 
-## The boundary (stage 1)
+Ported from `psi/kl0.py` blob `67478f3d665717dd115bd14f439fb155e9a2f043` (its hook for this engine
+included). A change to `kl0.py`'s instructions, `unify`, `bind`, `fail`,
+`dispatch`, `run_combined` or `syn` needs the same change here;
+`lockstep.py` finds where they part. A change to a SIMPOS model, a
+stand-in or a refusal's text needs none: that code is run as it is.
 
-`psi/kl0.py` models the PSI's KL0/ESP machine; SIMPOS, its stand-ins and
-the applications run on it.  Around it are some 75 Python files that hold
-its terms and its registers in their hands: the SIMPOS models
-(`SIMPOS_MODELS`: files, windows, fonts, the library), the screen
+## How to run it
+
+You need Rust/cargo, CPython 3.12 or later and, for a window, SDL2
+(`brew install sdl2 pkg-config`, `apt-get install libsdl2-dev pkg-config`).
+From `pim/`:
+
+```
+ref/psinative/simpos.sh                      # SIMPOS live: the debugger's listener
+ref/psinative/simpos.sh --start none         # the bare screen: right button twice for the menu
+ref/psinative/simpos.sh --with-pimos --n 4   # PIMOS on 4 PEs behind it
+```
+
+`simpos.sh` builds what is missing. Its options and what to click and type
+are `tools/simpos.sh`'s: [`psi/README.md`](../../psi/README.md) "Using
+SIMPOS live".
+
+Any other program that uses `kl0.py` runs on the engine with one variable:
+
+```
+cargo build --release --manifest-path ref/psinative/Cargo.toml
+PSI_ENGINE=native python3 psi/chal.py run
+PSI_ENGINE=native python3 psi/test_kl0.py
+```
+
+It does not run under PyPy (it is a CPython extension); `tools/simpos.sh`
+still does, on `kl0.py`.
+
+### PIMOS and SIMPOS together
+
+`--with-pimos` needs PIMOS's boot image, `~/pim-checkpoints/slim.pkl`
+(18 MB): [`MULTICORE.md`](../../MULTICORE.md) "Quick path" says where to
+download it and its checksum. Without it, `LINK.pkl` is collected into one,
+which needs far more memory.
+
+1. PIMOS boots behind the empty SIMPOS screen; the window's title says when
+   it is up (3 to 10 s).
+2. Right button twice on the background: the system menu. `Login PIMOS`.
+3. In the login window: `local`, RETURN, `pimos`, RETURN, RETURN.
+   PIMOS CONSOLE opens with `Shell>>`.
+4. The menu's `pmacs`, swept with two left clicks, for a KL1 source; `C-x
+   C-w sample1.kl1` saves it where PIMOS finds it.
+5. In PIMOS CONSOLE: `compile`, `!package work`, `sample1`, `!exit`, then
+   `listener &`; sweep the Listener's window the same way.
+6. In the Listener: `default_package(work).`, then a goal.
+
+A 4-PE System holds 4 heaps of 24M cells; `--heap CELLS` makes them
+smaller. PIMOS runs on threads of its own, so SIMPOS's windows go on while
+a KL1 goal runs.
+
+The same session runs headless, with its answers checked, and so does
+typing in Pmacs while PIMOS computes:
+
+```
+python3 ref/psinative/both.py drive --n 4 [--live] [--png DIR]
+python3 ref/psinative/both.py busy --n 2
+```
+
+The screen at its end:
+[`docs/simpos/screens/psinative_both_1_listener.png`](../../docs/simpos/screens/psinative_both_1_listener.png).
+
+PIMOS's attention key (Control-C at `demo.py --shell`) is not wired to
+SIMPOS's keyboard: a goal that never ends has to be aborted from PIMOS, or
+the session closed.
+
+## The boundary
+
+Some 75 Python files hold `kl0.py`'s terms and registers in their hands:
+the SIMPOS models (files, windows, fonts, the library), the screen
 (`psi/windev.py`), the FEP side (`psi/fep_bridge.py`, `psi/mendels.py`),
-the applications' sessions and the tests.  So the cut is made at the
-instruction, inside `kl0.Machine`, and not at a process or a socket:
+the applications' sessions and the tests. So the cut is made inside
+`kl0.Machine`, at the instruction, and not at a process or a pipe.
 
-| Native (Rust, `src/`) | Python (`psi/`, unchanged) |
+| Rust (`src/`) | Python (`psi/`, as it was) |
 |---|---|
-| the instruction loop, every KL0 instruction, unification, binding, trail | what the engine passes on: a refusal, a trap, an operand pattern it does not cover, each by kl0.py's own `op_` handler |
+| the instruction loop, every KL0 instruction, unification, binding, the trail | a refusal, a trap, an operand pattern the engine does not cover: `kl0.py`'s own `op_` handler runs it |
 | registers, environments, continuations, choice points, cut barriers | the SIMPOS models, called with the machine as they always were |
-| variables (`kl0.Var`) and the terms the instructions make | the terms' classes (`Cons`, `Vec`, `Str`, `Instance`, ...) |
-| the built-ins; ESP sends (method caches), combined methods, slots, `new/2` from constants | class loading, linearisation and method tables (`psi/librarian.py`), espc |
-| saving and restoring a process's registers | which process runs next (kl0.py's dispatcher), the idle hook |
-| | windows and screen, the FEP and SCSI link |
+| variables and the terms the instructions make | the terms' classes (`Cons`, `Vec`, `Str`, `Instance`, ...) |
+| the built-ins, ESP sends, combined methods, slots, `new/2` from constant slots | class loading and method tables (`psi/librarian.py`), espc |
+| saving and restoring a process's registers | which process runs next (`kl0.py`'s dispatcher), the idle hook |
+| | windows, screen and fonts; the FEP and the SCSI link |
 
-The engine is a CPython extension module (`psinative.py` loads it).  The
-terms are kl0.py's own objects, read and written in place, so a model or a
-test sees the same term the instructions do and nothing is copied or
-translated between them.  LABEL: this is a departure from `ref/native`,
-whose heap is its own array of words: here the heap is Python's.
+**Where this departs from `ref/native`.** `ref/native` is a separate
+program with a heap of its own words. This is a CPython extension module,
+and its heap is Python's: a list cell is the `kl0.Cons` object it always
+was, read and written in place through its slots. That is what lets every
+model, application and test work unchanged, with nothing copied between
+the two sides. The price is speed: an object costs more to make than a
+word. It also takes one crate from crates.io (`pyo3-ffi`, the
+declarations of Python's C interface).
+
+An instruction arm changes nothing until it knows it can finish, so what it
+cannot do goes to `kl0.py`'s handler with the machine as it was, and
+refuses with `kl0.py`'s words. `prof.py` counts these: in CHAL's session,
+1,532 of 6,456,673 instructions.
+
+### Kept on purpose, because it shows
+
+- Variables are numbered as `kl0.py` numbers them (`_G123` is printed in
+  refusals), so an environment's variables are numbered when it is made
+  though they are only built when used.
+- A cell is decoded at its first execution, not when its class is loaded:
+  an atom's number, which `get_atom_token/3` answers and CAL orders terms
+  by, is the order atoms are first made in.
+- What a program puts in the place of `Machine.fail`, `Machine.dispatch` or
+  `kl0.new_instance` is called (`test_psinative.py` Seams).
+
+### Known differences
+
+- `kl0.py` unifies terms by Python recursion, a list's length included, and
+  stops with RecursionError at Python's limit (1,000, or the 50,000 espc
+  sets). The engine takes a list of any length and stops with the same
+  error at 20,000 nested cars.
+- The switches `kl0.py` keeps for its injections (`WRITE`, `SWV_N_KEY`, ...)
+  must be at their defaults; otherwise the engine refuses to load.
+- A checkpoint cannot be made of a machine on the engine (`kl0.Var` does
+  not pickle).
+
+## Files
+
+| File | |
+|---|---|
+| `src/obj.rs` | terms, variables, environments, the barrier chain |
+| `src/state.rs` | a process's registers, and `m.x`, `m.pc`, ... as Python sees them |
+| `src/code.rs` | cells decoded, combined methods, the send caches |
+| `src/exec.rs` | the instruction loop, unification, calls, choice points |
+| `src/builtins.rs` | the `blt` cells |
+| `src/num.rs` | 32-bit integers and floats (`cargo test`) |
+| `psinative.py` | puts the engine under `kl0.Machine` |
+| `simpos.sh` | SIMPOS live, alone or with PIMOS |
+| `both.py`, `pimos.py` | PIMOS on `ref/native` for the PSI side; the primer's session |
+| `mendels_both.py` | MENDELS's linked route on both emulators |
+| `lockstep.py`, `lockstep_all.py` | the engine against `kl0.py` |
+| `run_tests.py` | the PSI tests on either backend, in parallel |
+| `test_psinative.py` | this directory's own checks (10 s) |
+| `screen.py` | `psi/winfb.py`'s slowest operations a row at a time, with the same results |
+| `bench.py`, `prof.py` | speed; what is left to Python |
+
+Changed outside this directory: `psi/kl0.py` calls `psinative.install` when
+`PSI_ENGINE=native` (six lines, nothing otherwise), and `psi/simpos_shell.py`
+`resume` uses the engine's loop when there is one.
+
+## Lockstep
+
+```
+python3 ref/psinative/lockstep.py [--every N] PROGRAM [ARG ...]
+python3 ref/psinative/lockstep_all.py [-j N] [NAME ...]
+```
+
+`lockstep.py` runs any Python program that uses `kl0.py` twice at once, on
+both, and compares before every instruction of every machine it makes: the
+cell, the steps counted, the heights of the choice-point stack and the
+trail, the cut barrier, and the number of variables made so far. At every
+N-th instruction it compares the whole register state, each term written
+out to depth 6. It prints the first difference with both sides' registers.
+Then it compares what the two runs printed.
+
+Measured 2026-12-27: **472,391,925 instructions, no difference.**
+
+| Program | Instructions | Whole registers at |
+|---|---|---|
+| SIMPOS's boot to the command level and a dialogue there (`debugger_dialogue`) | 180,538 | every one |
+| the other 12 `psi/live_sessions` (menus, manipulator, Pmacs, MENDELS) | 12,257,771 | 1 in 1,009 |
+| CHAL (`psi/chal.py run`) | 6,455,483 | 1 in 101 |
+| CAL in ESP (`psi/cal_esp.py run`) | 11,623,305 | 1 in 1,009 |
+| KNOV (`psi/knov.py run`) | 60,801,343 | 1 in 1,009 |
+| CIL, its installation and session (`cil:session`) | 334,398,705 | 1 in 1,009 |
+| GOG, ICOTEXT, Utter, Papyrus, KWIC | 28,124,838 | 1 in 1,009 |
+| the TM-134 tutorial | 10,765,349 | 1 in 1,009 |
+| MENDELS's tape `doc`, the KL1 primer's tape | 7,548,207 | 1 in 1,009 |
+| `psi/test_kl0.py` | 236,386 | 1 in 1,009 |
+
+A combined method's own steps have no cell and are not compared one by
+one: what they did is compared at the next instruction.
+
+It finds planted faults (`--inject`, `test_psinative.py`).
+
+## MENDELS on both emulators
+
+```
+pypy3 -I ref/native/export_image.py ~/pim-checkpoints/PROMPT.pkl SNAP     # once
+python3 ref/psinative/mendels_both.py SNAP [doc tsl tsl_save port execute]
+```
+
+PIMOS runs from the prompt snapshot in `ref/native`'s binary, SIMPOS on the
+engine, `psi/fep_bridge.py`'s FEP between them; each exchange is recorded
+and compared with the pinned tape in `psi/mendels_tapes`.
+
+Measured 2026-12-27, all five tapes:
+
+| Tape | Exchanges | Against the tape | Seconds (PIMOS's share) |
+|---|---|---|---|
+| `doc` | 251 | the whole recording, byte for byte | 11.4 (2.4) |
+| `tsl` | 253 | every exchange | 14.5 (2.6) |
+| `tsl_save` | 258 | every exchange | 13.4 (2.7) |
+| `port` | 308 | every exchange | 22.1 (3.9) |
+| `execute` | 324 | every exchange | 24.0 (3.1) |
+
+In the last four the recording's final `screen` and `where` differ from the
+tape's. The engine is not the cause: with `--kl0`, `psi/kl0.py` as the PSI
+gives the same recording as the engine, byte for byte. Those four tapes
+were recorded before the dispatcher moved into the stand-in (decision
+F6-28, 2026-12-26), and only `doc` was recorded again.
+
+## The PSI tests on the engine
+
+```
+python3 ref/psinative/run_tests.py native        # or kl0, or both; test names to choose
+```
+
+Measured 2026-12-27: **1,013 tests in 47 files run on the engine, none
+failed, 5 skipped.** On `kl0.py` the counts are the same. Four of the
+skipped need a PIMOS checkpoint named in the environment; the fifth is
+skipped for its length (`TXTSTRCT_FULL=1`).
+
+## Speed
+
+```
+python3 ref/psinative/bench.py [--pypy pypy3]
+```
+
+Measured 2026-12-27 on a 4-core cloud machine with other jobs running, the
+least of three runs. "Loop" is the time in the run loop, the SIMPOS models
+and the screen's Python included; "process" is the whole program, with the
+sources compiled.
+
+| | Instructions | Loop: kl0.py | PyPy | engine | against kl0.py | Process: kl0.py | PyPy | engine |
+|---|---|---|---|---|---|---|---|---|
+| naive reverse, 120 elements | 1.5 M | 1.40 s | 0.59 s | 0.06 s | **22x** | 1.65 s | 0.82 s | 0.20 s |
+| CHAL's session | 6.5 M | 9.97 s | 6.30 s | 0.96 s | **10x** | 12.25 s | 13.05 s | 3.70 s |
+| a Pmacs edit | 1.0 M | 2.62 s | 3.45 s | 0.53 s | **5x** | 4.61 s | 8.79 s | 3.06 s |
+| the tutorial, typed | 10.8 M | 17.15 s | 11.88 s | 1.81 s | **9.5x** | 19.08 s | 18.33 s | 4.30 s |
+| CAL in ESP's session | 11.6 M | 31.83 s | 12.63 s | 3.09 s | **10x** | 34.88 s | 20.15 s | 7.04 s |
+
+- Pure KL0 runs at 23 M instructions a second, where `kl0.py` does 1.1 M.
+  A session gains less, because what is left is Python: drawing, the
+  models, and loading.
+- A key in the linked session (`both.py drive --live`), from the press to
+  the next quiet moment: median 15.3 ms on `kl0.py`, 1.1 ms on the engine.
+- SIMPOS's start to the debugger's listener, as a whole process: 3.0 s on
+  `kl0.py`, 0.73 s with `simpos.sh`, which keeps the loaded packages and
+  the compiled stand-ins in `~/.cache/psinative` (under the SHA-256 of
+  their sources; `PSINATIVE_CACHE=` turns it off).
+- While a KL1 goal of 30 M reductions runs on PIMOS, a key in Pmacs takes
+  5.7 ms (`both.py busy`).
