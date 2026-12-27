@@ -176,7 +176,15 @@ class NativePim:
     windows (104) are the PSI's, as on MENDELS's execute route.
 
     The binary asks IDLE when PIMOS has nothing to run; run() leaves that
-    question open while the PSI works, and answers it at the next run()."""
+    question open while the PSI works, and answers it at the next run().
+    So it does with a SCSI command once BATCH packets wait for the PSI: on
+    the real machine the PSI answered while the PIM ran.  With the PSI heard
+    at PIMOS's idle moments only, the translator's 163 output files
+    (trans.kl1 translate_p_loop) were all asked for before the first was
+    answered, each a process of the PSI, and the 64th was refused (TR-055
+    p5: 63 at the same time; OBSERVED 2026-12-27).  BATCH is OURS."""
+
+    BATCH = 8
 
     def __init__(self, snap, budget=BUDGET):
         import ifs_sweep as X
@@ -190,6 +198,7 @@ class NativePim:
         dev.open_file, dev.list_dir = L.kernel_file, L.home_listing
         dev.script = [('getl', ln) for ln in install_lines()]
         self.dev, self.log0, self.done, self.asked = dev, len(dev.log), None, False
+        self.owed = None            # a command's answer not given to the binary yet
         self.proc = subprocess.Popen(
             [NB.BINARY, 'run', snap, '--pipe', '--budget', str(budget),
              '--heap-limit', str(HEAP_LIMIT)],
@@ -226,6 +235,9 @@ class NativePim:
                 return []
             self.asked = False
             self.reply('1')
+        elif self.owed is not None:
+            self.reply(self.owed)
+            self.owed = None
         while True:
             line = self.proc.stdout.readline()
             if not line:
@@ -248,8 +260,11 @@ class NativePim:
             data = b'' if f[7] == '-' else bytes.fromhex(f[7])
             dev.ticks = int(f[6])
             got = dev.command(int(f[1]), int(f[2]), bytes.fromhex(f[3]), int(f[4]), int(f[5]), data)
-            self.reply('NONE' if got is None else
-                       'OK %d %s' % (got[0], got[1].hex() if got[1] else '-'))
+            ans = 'NONE' if got is None else 'OK %d %s' % (got[0], got[1].hex() if got[1] else '-')
+            if len(getattr(dev, 'to_psi', ())) >= self.BATCH:
+                self.owed = ans
+                break
+            self.reply(ans)
         out = getattr(dev, 'to_psi', [])
         dev.to_psi = []
         return out
@@ -332,6 +347,8 @@ class PsiSide:
         for t in espc.standins() + ts + self.esp:
             lib.add(t)
         m = K.Machine(lib, max_steps=max_steps)
+        # more than the 1985 PSI's 63 processes (standin/context.esp, limit)
+        m.set_slot(K.ClassRef('simpos##context'), 'limit', 255)
         saved = FS.EMPTY_DIRS
         FS.EMPTY_DIRS = list(saved) + ['%s>%s' % (DATA, d) for d in DATA_DIRS]
         try:
@@ -568,8 +585,12 @@ SESSIONS = {
     'retrieve': INITIALIZE + RETRIEVE + EXIT,
     # car.doc 3.4: the coordinator's set_up is left at its start values; the
     # solution candidate selected and confirmed, then combination
-    'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'translation'],
-                                        ['pick', 'circuit.rule']],
+    # car.doc 3.4.3.4 translation of circuit.rule (its 163 rules to KL1 modules,
+    # each compiled by PIMOS), then 3.4.3.7 unload: the network saved as
+    # data>system>circuit.exe and .exeF.  About 10 minutes
+    'translate': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'translation'],
+                                          ['pick', 'circuit.rule'], ['pick', 'unload'],
+                                          ['keys', 'circuit.exe'], ['pick', '[EXIT]']] + EXIT,
 }
 
 
@@ -622,6 +643,26 @@ def written(m, directory, name):
     first"""
     import txtstrct
     return txtstrct.file_versions(m, '%s>%s' % (DATA, directory), name)
+
+
+def written_words(m, directory, name):
+    """the 16-bit words of the newest DATA>DIRECTORY>NAME on the PSI"""
+    import kl0 as K
+    import txtstrct
+    d = txtstrct.directory(m, '%s>%s' % (DATA, directory))
+    fs = [K.deref(e.args[1]) for e in items_of(m.get_slot(d, 'entries'))
+          if K.deref(e.args[0]).text == name]
+    f = max(fs, key=lambda x: m.get_slot(x, 'version'))
+    return list(K.deref(m.get_slot(f, 'contents')).codes())
+
+
+def packet_text(raw):
+    """a packet's ASCII, its JIS letters and spaces read as ASCII"""
+    out = ''.join(chr(raw[i + 1]) if raw[i] == 0x23 else ' ' if raw[i:i + 2] == b'!!' else ''
+                  for i in range(0, len(raw) - 1, 2))
+    odd = ''.join(chr(raw[i + 1]) if raw[i] == 0x23 else ' ' if raw[i:i + 2] == b'!!' else ''
+                  for i in range(1, len(raw) - 1, 2))
+    return out + '\n' + odd
 
 
 def write_shots(psi, prefix):

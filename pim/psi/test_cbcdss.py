@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""cbcdss (IFS No.69, ICOT 1992, "An Experimental Circuit Design Support
+System") on PIMOS and SIMPOS together (psi/cbcdss.py, 2026-12-27;
+psi/readme/cbcdss.md).
+
+Constructs: one test per espc / esplex / writer construct cbcdss needed.
+Standins: the SIMPOS classes written for it.  Package: the whole archive.
+Sessions: the PSI side fed PIMOS's packets from psi/cbcdss_tapes/ (recorded
+by `cbcdss.py live PROMPT.pkl --session NAME --record TAPE`; each packet the
+PSI sends is checked against the live run's).  Session analyze has an
+oracle: the problem file the analyzer writes from the held Aircon6.a_save
+equals the authors' own Aircon6.anal, byte for byte.
+
+CBCDSS_LIVE=PROMPT.pkl (and CBCDSS_SNAP=DIR, the native snapshot) runs the
+start session live, PIMOS compiling the 60 .kl1 first (about 1 min).
+
+INJECTIONS
+"""
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+import cbcdss as C  # noqa: E402
+import espc  # noqa: E402
+import kl0 as K  # noqa: E402
+
+TAPES = os.path.join(HERE, 'cbcdss_tapes')
+
+
+def solve(src, method, args, cid='t##t'):
+    """SRC compiled into package t with nothing dropped, failed or refused;
+    -> ARGS after METHOD's first solution, or None"""
+    defs, nerr = espc.parse_text(src, 'x')
+    assert not nerr and not espc.source_refusals(defs, 'x'), espc.source_refusals(defs, 'x')
+    ts, failed = espc.compile_classes(defs, 't')
+    refused = [r for t in ts for r in t.refusals]
+    assert not failed and not refused, (failed, refused)
+    lib = K.load_six()
+    for t in espc.standins() + ts:
+        lib.add(t)
+    m = K.Machine(lib, max_steps=400000)
+    m.reset()
+    for _ in m.solve_send(K.ClassRef(cid), method, list(args) + [K.ClassRef(cid)]):
+        return [K.resolve(a) for a in args]
+    return None
+
+
+class Constructs(unittest.TestCase):
+
+    def test_slot_write_reads_value_first(self):
+        # ioDevice.esp car_init/1 `(Obj!analyzer)!parent := Obj`
+        src = '''class t has
+:go(C, X) :- :new(C, O), :new(C, P), O!p := P, h(O, P, X);
+local
+h(O, P, X) :- (O!p)!q := O, V = P!q, ( V == O, !, X = same ; X = other );
+instance attribute p, q;
+end.
+'''
+        src = src.replace('local\n', 'instance attribute p, q;\nlocal\n').replace(
+            'instance attribute p, q;\nend', 'end')
+        self.assertEqual(solve(src, 'go', [K.Var()]), [K.Atom('same')])
+
+    def test_computed_relative_cut(self):
+        # b_w_man.esp home/1 `Home=Obj!home,level(Level),relative_cut_and_fail(
+        # Level-Home)`: with Home the level of b, b's alternatives are cut and
+        # a's kept; with Home a's own, a's too
+        src = '''class t has
+:go(C, D, R) :- :new(C, O), a(O, D, R);
+instance attribute lev := 0;
+local
+a(O, D, R) :- level(L), O!lev := L + D, b(O, R);
+a(_, _, after_a);
+b(O, R) :- c(O, R);
+b(_, after_b);
+c(O, _) :- H = O!lev, level(L), relative_cut_and_fail(L - H);
+c(_, after_c);
+end.
+'''
+        self.assertEqual(solve(src, 'go', [1, K.Var()])[1], K.Atom('after_a'))
+        self.assertIsNone(solve(src, 'go', [0, K.Var()]))
+
+    def test_never_bound_twice(self):
+        # k_repair.esp one_term_input_/4 `Name \\== [], Name \\== {}` in two
+        # alternatives, Name written nowhere else: each test succeeds
+        src = '''class t has
+:go(C, X, R) :- ( X == 1, Name \\== [], Name \\== {}, !, R = one
+                ; X == 2, Name \\== [], Name == a, !, R = two
+                ; R = other );
+end.
+'''
+        self.assertEqual([solve(src, 'go', [n, K.Var()])[1].name for n in (1, 2, 3)],
+                         ['one', 'other', 'other'])
+
+    def test_never_bound_elsewhere_kept(self):
+        # a variable bound later in the clause still refuses
+        src = '''class t has
+:go(C, R) :- Name \\== [], Name \\== {}, R = Name, Name = a;
+end.
+'''
+        with self.assertRaises(AssertionError):
+            solve(src, 'go', [K.Var()])
+
+    def test_double_bytes_empty(self):
+        src = 'class t has\n:go(C, S, N) :- S = double_bytes#{}, string(S, N, _);\nend.\n'
+        s, n = solve(src, 'go', [K.Var(), K.Var()])
+        self.assertEqual((s.codes(), n), ([], 0))
+
+    def test_nature_star_first(self):
+        # b_tree.esp:2120 `nature *, sax_tb_as_node_register, ...`
+        defs, nerr = espc.parse_text('class t has\nnature\n  *,\n  a,\n  b;\nend.\n', 'x')
+        self.assertEqual((nerr, defs[0]['natures']), (0, [('', '*'), ('', 'a'), ('', 'b')]))
+
+    def test_operator_name_as_argument(self):
+        # analyzer.esp:63 `:add_operator(OPP,::,xfx,900)`
+        src = 'class t has\n:go(C, X) :- X = f(::, -1);\nend.\n'
+        x = K.deref(solve(src, 'go', [K.Var()])[0])
+        self.assertEqual([K.deref(a) for a in x.args], [K.Atom('f'), K.Atom('::'), -1])
+
+    def test_shift_jis_row_2b(self):
+        # b_w_man.esp:499: 0x8640-0x8643 are the PSI's arrows, 0x2b21-24
+        raw = b'"\x86\x42", "\x89\xf1\x98\x48"'
+        t, enc = espc.esplex.decode(raw)
+        self.assertEqual(enc, 'shift_jis+2b')
+        self.assertEqual(espc.jis_code(t[1]), 0x2b23)
+        self.assertEqual(t[6:8], '回路')
+        # an undefined pair of another row is not taken for Shift-JIS
+        self.assertEqual(espc.esplex.decode(b'\x85\x9f\xff')[1], 'latin-1')
+        import kanji_font
+        for c in range(0x2b21, 0x2b25):
+            self.assertIn(c, kanji_font.font().records)
+
+    def test_writer_rules(self):
+        # KNOWN-PLAINTEXT, the held Aircon6.anal
+        import simpos_files as F
+        A = K.Atom
+        kanji = espc.atom_text('印字信号')
+        self.assertEqual(F.unparse(K, A('f11' + kanji)), 'f11' + kanji)
+        self.assertEqual(F.unparse(K, K.Vec([A(kanji), A('nil')])), kanji + '(nil)')
+        self.assertEqual(F.unparse(K, A(kanji + '=' + kanji)), "'%s=%s'" % (kanji, kanji))
+        self.assertEqual(F.unparse(K, K.Vec([K.NIL, K.NIL, K.NIL])), "'[]'([],[])")
+
+
+class Standins(unittest.TestCase):
+
+    def test_pools(self):
+        src = '''class t has
+:set(C, L, In, Out, R) :- :create(#hash_set, S, 100), :add(S, a), :add(S, b),
+        :add(S, a), :add(S, c), :remove(S, b), :get_contents(S, L),
+        :select_member(S, [c, x, a], In), :select_not_member(S, [c, x, a], Out),
+        ( :remove(S, b), !, R = yes ; R = no );
+:index(C, X, Y, L, R) :- :create(#double_key_index, I, 100),
+        :put_at(I, one, 1, 2), :put_at(I, two, 2, 1), :put_at(I, uno, 1, 2),
+        :get_at(I, X, 1, 2), :get_at(I, Y, 2, 1), :get_contents(I, L),
+        ( :get_at(I, _, 1, 1), !, R = yes ; R = no );
+end.
+'''
+        a = [K.Var() for _ in range(4)]
+        self.assertEqual([repr(x) for x in solve(src, 'set', a)], ['[a,c]', '[c,a]', '[x]', 'no'])
+        a = [K.Var() for _ in range(4)]
+        self.assertEqual([repr(x) for x in solve(src, 'index', a)], ['uno', 'two', '[two,uno]', 'no'])
+
+    def test_font_13_is_the_default(self):
+        src = '''class t has
+:go(C, A, B, W, H, X, Y, Z) :- F = #font_13, A = F!id, W = F!width, H = F!height,
+        :default_font(#bitmap_display, X, Y, Z), B = 0;
+end.
+'''
+        a = [K.Var() for _ in range(7)]
+        i, _b, w, h, x, y, z = solve(src, 'go', a)
+        self.assertEqual((i, w, h), (x, y, z))
+
+    def test_columns(self):
+        # b_ot_win.esp:78 add_item/4, contex.esp:68 retrieve_all_strings/2,
+        # data_f_s.esp:89 delete_items/2
+        src = '''class t has
+:go(C, L, M) :- :create(#standard_popup_multi_column_menu, [items_list([[], []])], W),
+        :clear_items(W), :add_item(W, {"b", common, b, _}, 1, 0),
+        :add_items(W, [{"a", common, a, _}, {"c", common, c, _}], 0, 0),
+        :retrieve_all_strings(W, L), :delete_items(W, [b]), :retrieve_all_strings(W, M);
+end.
+'''
+        l, m = solve(src, 'go', [K.Var(), K.Var()])
+        self.assertEqual([[x.text for x in C.items_of(y)] for y in (l, m)], [['a', 'c', 'b'], ['a', 'c']])
+
+    def test_models_labelled(self):
+        import cbcdss_simpos as S
+        mine = {}
+        S.install(mine, K)
+        self.assertEqual(set(mine), set(S.LABELS))
+        for k, v in S.LABELS.items():
+            self.assertTrue(v.startswith('INFERENCE'), k)
+
+
+class Package(unittest.TestCase):
+
+    def test_compiles_whole(self):
+        ts, rep = C.compile_esp()
+        self.assertEqual(rep['packages'], {'car': 82, 'psc': 4, 'retriever': 7, 'sax': 21})
+        self.assertEqual((len(ts), rep['dropped'], rep['failed'], rep['refused'], rep['twice']),
+                         (114, [], {}, [], []))
+
+    def test_files(self):
+        self.assertEqual(len(C.kl1_files()), 60)
+        at = {(d, n) for d, n, _w in C.data_files()}
+        self.assertEqual(len(at), 15)
+        self.assertIn(('application', 'REF10.case'), at)
+        self.assertIn(('system', 'circuit.rule'), at)
+
+    def test_rules_are_the_object_s(self):
+        # failN.exe is cut short in the archive; its rules, by failN.exeF's
+        # list, begin with circuit.rule's 163, in order: `translation` of
+        # circuit.rule is what makes it (psi/readme/cbcdss.md)
+        import re
+        r = [x.strip() for x in re.findall(r'^\s*rule\(([^,()]+)', C.text('circuit.rule'), re.M)]
+        n = [a.strip() for a in re.findall(r'\{rule\(([^)]*)\),node\d+\}', C.text('failN.exeF'))]
+        self.assertEqual((len(r), len(n), n[:163] == r), (163, 166, True))
+
+
+def replayed(name):
+    stop, psi, left = C.replay(os.path.join(TAPES, name + '.json.gz'))
+    return stop, psi, left
+
+
+class Sessions(unittest.TestCase):
+
+    def ends(self, name):
+        """the session replayed to its end: every pick given, no exchange
+        left, every process waiting"""
+        stop, psi, left = replayed(name)
+        self.assertIsNone(psi.ended)
+        self.assertEqual((psi.actions, left, stop.cause), ([], [], 'would suspend'))
+        tape = C.load_tape(os.path.join(TAPES, name + '.json.gz'))
+        self.assertEqual(tape['result']['compiled'], 60)
+        self.assertEqual([w for _n, w in psi.given], [w for _n, w in tape['result']['given']])
+        return psi, tape
+
+    def test_initialize(self):
+        # car.doc 3.1, then EXIT: PIMOS back at its prompt
+        psi, tape = self.ends('initialize')
+        self.assertTrue(tape['result']['window'].endswith('Shell>> '))
+
+    def test_analyze(self):
+        # car.doc 3.2: load Aircon6.a_save, create; the ORACLE
+        psi, _tape = self.ends('analyze')
+        got = C.written_words(psi.m, 'output', 'ours.anal')
+        held = {n: w for d, n, w in C.data_files() if d == 'output'}['Aircon6.anal']
+        self.assertEqual(len(got), 48912)
+        self.assertEqual(got, held)
+
+    def test_retrieve(self):
+        # car.doc 3.3: case_mapping done
+        _psi, tape = self.ends('retrieve')
+        sent = [bytes.fromhex(x) for e in tape['exchanges'] for x in e['to_psi']]
+        self.assertTrue(any('remember used time' in C.packet_text(x) for x in sent))
+
+
+@unittest.skipUnless(os.environ.get('CBCDSS_LIVE'), 'CBCDSS_LIVE=PROMPT.pkl to run it live')
+class Live(unittest.TestCase):
+
+    def test_start(self):
+        pkl = os.environ['CBCDSS_LIVE']
+        snap = os.environ.get('CBCDSS_SNAP') or os.path.join(os.path.dirname(pkl), 'native-prompt')
+        r, psi, pim = C.live(pkl, snap, 'start')
+        self.assertEqual(pim.compiled, (60, []))
+        self.assertEqual((r['ended'], r['left']), (None, 0))
+        self.assertTrue(r['window'].endswith('Shell>> '))
+
+
+if __name__ == '__main__':
+    unittest.main()

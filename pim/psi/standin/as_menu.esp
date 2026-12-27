@@ -178,8 +178,9 @@ attribute menu_background := white, help_click := off;
 % `:delete_items(ComW,[modify,do_it,abort])`, the items of each id.
 % LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE; body
 % OURS)
-:delete_items(_, []) :- !;
-:delete_items(W, [Id | Ids]) :- :delete_item(W, Id), :delete_items(W, Ids);
+:delete_items(W, Ids) :-
+        melt(W!items, Items), without_ids(Items, Ids, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, :redraw(W);
 
 % INTERPOLATED (selector and arguments USAGE `(M, Id, on|off)`, see the
 % head; body OURS): the item's status, drawn reversed when on.
@@ -267,6 +268,13 @@ in_column([C | Cs], New, 0, P, [C1 | Cs]) :- !, inserted(C, New, P, C1);
 in_column([], New, 0, _, [New]) :- !;
 in_column([C | Cs], New, N, P, [C | Ds]) :- !, in_column(Cs, New, N - 1, P, Ds);
 in_column([], New, N, P, [[] | Ds]) :- in_column([], New, N - 1, P, Ds);
+% an item, or a column of items, of the ids Ids left out
+without_ids([], _, []) :- !;
+without_ids([I | Is], Ids, [J | Js]) :- list(I), !, without_ids(I, Ids, J), without_ids(Is, Ids, Js);
+without_ids([I | Is], Ids, Js) :- one_labelled(I, Ids), !, without_ids(Is, Ids, Js);
+without_ids([I | Is], Ids, [I | Js]) :- without_ids(Is, Ids, Js);
+one_labelled(I, [Id | _]) :- labelled(I, Id), !;
+one_labelled(I, [_ | Ids]) :- one_labelled(I, Ids);
 strings_of([], []) :- !;
 strings_of([[] | Cs], Ss) :- !, strings_of(Cs, Ss);
 strings_of([[I | Is] | Cs], [S | Ss]) :- vector_element(I, 0, S), strings_of([Is | Cs], Ss);

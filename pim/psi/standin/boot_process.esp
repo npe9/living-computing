@@ -103,12 +103,12 @@ class boot_process has
         #process!ready_queue := Queue,
         % Step 3k, OURS: the printed class slot instance_array ("Relates a
         % process to its context_number", PDF p7) is made here as a heap
-        % vector of 63, one element per context (TR-055 PDF p5, TR-056
+        % vector of 63 (context limit), one element per context (TR-055 PDF p5, TR-056
         % PDF p19), so that the printed create_core/3's
         % set_vector_element can run once create/2's PROCESS is corrected.
         % The boot process takes its own context's element, as
         % create_core/3 gives every process (INTERPOLATED).
-        new_heap_vector(Array, 63),
+        new_heap_vector(Array, #context!limit),
         #process!instance_array := Array,
         :get_number(Context, Boot_number),
         set_vector_element(Array, Boot_number, Boot), ! ;
