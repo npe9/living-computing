@@ -73,6 +73,21 @@ first goal switch: pimm.py's trace had `K gc 32768 80851547 80851547
 are identical to the end. That is the one divergence the lockstep found:
 the first build never collected, and 20 of the 21 matched even so.
 
+## `run`'s options for a long application (2026-12-27, cbcdss)
+
+- `--priorities`: the ready queue with PIM/m's priorities (`src/sched.rs`,
+  "The ready queue" below) on the one PE of `run`, as a PE of a System has
+  it. Without it `run` keeps pimm.py's one LIFO, which ignores
+  `@priority`, so its traces still match pimm.py's. A program can depend on
+  the order: cbcdss's rule translator (trans.kl1 input_production_rule/9,
+  `@priority($,-100)`) waits that way for PIMOS's reader to unify a term's
+  equal variables; under the LIFO it ran first, every variable of a rule
+  became a different one, and the generated network never fired its fourth
+  rule (`psi/readme/cbcdss.md`).
+- `--heap-insurance N`: how far below `--heap-limit` a collection is asked
+  for (default 4,096 cells, pimm.py's). A program that allocates more than
+  that at once can run past the limit first.
+
 ## Speed (measured 2026-12-10)
 
 **What was run.** The 21 KLIC programs one at a time (`--jobs 1`), each
@@ -154,7 +169,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/prof.rs` | the profiling shoen (`create_profiling_shoen`, `shoen_profile`, the counts and `profiling_information`; `docs/native_full_support.md` rows 8, 22): native only, `ref/pimm` has no profiling (its throw packets carry flag 0, so traces without profiling are unchanged) |
 | `src/pyd.rs` | `PyDict` (a Python dict's order) and `PV` (a Python value of the System's log) |
 | `src/sysio.rs`, `src/serve.rs` | a System's state in and out (base, put, get) and the server `pe_native.py` talks to; `drive`, m5_boot's loop |
-| `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
+| `tests/tiny.rs` | `cargo test`: a program built cell by cell (10! by a guarded loop), a collection, a refusal, two goals' order with and without `--priorities`, `Machine: Send`; no checkpoint (with `src/float.rs`'s held cases, in `tools/quick_checks.sh`) |
 | `tests/pes.rs` | `cargo test`: the same loop on every PE of a System, 20 randomized schedules, `PyDict`'s order, `System: Send` |
 | `src/threads.rs` | S4: the System on OS threads, one a PE (`PE_NATIVE_THREADS=1`), the threaded drive, WEC at each quiescence, the watchdog; `Leave`: a drive that ends while a background job runs (row 3) |
 | `src/trace.rs` | row 7 of `docs/native_full_support.md`: trace and spy modes (`apply_tracing`, `apply_spying`, exception 13), native only, not in pimm.py |
