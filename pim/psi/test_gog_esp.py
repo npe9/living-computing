@@ -190,8 +190,7 @@ class Session(unittest.TestCase):
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         # (the same instructions: offsets moved 2026-12-19 by the LOCelm after
         # each class constant, espc.CLASS_LOC; with it off the old ones hold)
-        # (one call deeper since read_with_click/4: as_mouse_input.esp, 2026-12-27)
-        self.assertEqual(rep['where'][4:8], ['cgs##display_big @580', 'cgs##display_big @143',
+        self.assertEqual(rep['where'][3:7], ['cgs##display_big @580', 'cgs##display_big @143',
                                              'cgs##demo_taikyoku:select_input/2 @4',
                                              'cgs##read_move @3a4'])
         self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
