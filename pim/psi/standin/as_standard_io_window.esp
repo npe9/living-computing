@@ -28,12 +28,15 @@
 % below read the window's codes with read/2, and message_w.esp's message_win
 % and result_win (as_standard_io_window, with_border, as_mouse_input,
 % as_output, temporary_window; no as_input) send read/2 themselves.  THE
-% NATURE IS INFERENCE.
+% NATURE IS INFERENCE.  with_bell too: the same message_win sends beep/1 to
+% itself (message_w.esp message/2) and names no other class that has it
+% (THE NATURE IS INFERENCE; the bell counted, with_bell.esp).
 
 class as_standard_io_window has
 
 nature
-        as_input;
+        as_input,
+        with_bell;
 
 instance
 

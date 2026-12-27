@@ -634,7 +634,14 @@ SESSIONS = {
                 ['pick', '10%'], ['pick', '\u2192'], ['pick', '\u2193'],
                 ['mouse', 'l', 420, 131], ['pick', '障害登録'], ['pick', 'advise'],
                 ['pick', '失敗因果関係獲得'],
-                ['mouse', 'l', 200, 131], ['pick', '大小比較回路1']],
+                ['mouse', 'l', 200, 131], ['pick', '大小比較回路1'],
+                ['pick', '大小比較回路1の何<が>どうした'], ['select', '障害原因の入力'],
+                ['keys', 'delay'], ['keys', 'long'], ['keys', 'y'],
+                ['mouse', 'l', 200, 131], ['mouse', 'l', 200, 131], ['pick', '結果入力'], ['pick', '大小比較回路1'],
+                ['pick', '大小比較回路1<が>どうなる'], ['select', '結果の入力'],
+                ['keys', 'stop'], ['keys', 'y'], ['pick', 'EXIT'],
+                ['pick', '失敗予測質問D/B生成'], ['pick', 'save'], ['leave'], ['pick', 'ABORT'],
+                ['pick', 'exit']] + EXIT,
     # car.doc 3.4.3.4 translation of circuit.rule (its 163 rules to KL1 modules,
     # each compiled by PIMOS), then 3.4.3.7 unload: the network saved as
     # data>system>circuit.exe and .exeF.  About 10 minutes

@@ -189,6 +189,15 @@ attribute background := white;
 % LABEL: INFERENCE (from MENDELS; the drawing OURS)
 :draw_polygon(W, Ps, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [polygon, Ps, Wd, Op]);
+% cbcdss (2026-12-27; USAGE advise_t.esp get_type_line/3: broken and dotted,
+% 4 dots wide, a tree node's box): the points taken as an open polyline
+% (the caller gives the first point again), each horizontal or vertical
+% side in pieces: broken 12 dots on and 6 off, dotted as long as it is wide
+% on and off (the lengths OURS, no source prints them).  A slanted side
+% refuses loudly.
+% LABEL: INFERENCE (USAGE; the pieces OURS)
+:draw_polygon(W, Ps, Wd, St, Op) :- drawing(Wd, Op), dashes(St, Wd, On, Off), upright(Ps), !,
+        dashed(Ps, W, Wd, On, Off, Op);
 :draw_polygon(W, _, _, St, _) :- :graphics_refused(W, St);
 
 % kl1graph (IFS No.7, 2026-12-02): draw_graph/5.
@@ -504,6 +513,25 @@ outside([D | Ds], X0, Y0, X1, Y1, L) :- within(D, X0, Y0, X1, Y1), !,
 outside([D | Ds], X0, Y0, X1, Y1, [D | L]) :- outside(Ds, X0, Y0, X1, Y1, L);
 joined([], L, L);
 joined([X | A], L, [X | B]) :- joined(A, L, B);
+
+% draw_polygon/5's broken and dotted sides (cbcdss, OURS)
+dashes(broken, _, 12, 6);
+dashes(dotted, Wd, Wd, Wd);
+upright([_]) :- !;
+upright([(X, _), (X1, Y1) | Ps]) :- X1 == X, !, upright([(X1, Y1) | Ps]);
+upright([(_, Y), (X1, Y1) | Ps]) :- Y1 == Y, upright([(X1, Y1) | Ps]);
+dashed([_], _, _, _, _, _) :- !;
+dashed([(X, Y), (X1, Y1) | Ps], W, Wd, On, Off, Op) :-
+        low(X, X1, XA), high(X, X1, XB), low(Y, Y1, YA), high(Y, Y1, YB),
+        pieces(W, XA, YA, XB, YB, Wd, On, Off, Op),
+        dashed([(X1, Y1) | Ps], W, Wd, On, Off, Op);
+pieces(_, X, Y, X1, Y1, _, _, _, _) :- (X > X1 ; Y > Y1), !;
+pieces(W, X, Y, X1, Y, Wd, On, Off, Op) :- X < X1, !, low(X + On - 1, X1, E),
+        kept(W, [line, X, Y, E, Y, Wd, Op]),
+        pieces(W, X + On + Off, Y, X1, Y, Wd, On, Off, Op);
+pieces(W, X, Y, X, Y1, Wd, On, Off, Op) :- low(Y + On - 1, Y1, E),
+        kept(W, [line, X, Y, X, E, Wd, Op]),
+        pieces(W, X, Y + On + Off, X, Y1, Wd, On, Off, Op);
 
 % view_of/8 (cbcdss, OURS)
 view_kept(W, [view, P, SX, SY, 0, 0, Iw, Ih], Iw, Ih) :- !,
