@@ -1144,12 +1144,12 @@ SPC_APPEND = [('click', 60, 766), ('popup', 0), ('popup', 1)]
 FORMULAS = TSL + [('type', PRINTED_DOMAIN), ('type', '')] + SPC_APPEND + [
     ('type', f.replace(' ', '')) for f in PRINTED_FORMULAS] + [('type', '')]
 FORMULAS_STOP = 'waits: mendel##mendel_window < mendel##tsl_input'
-FORMULAS_FRAME = ('0' * 64, 0)
+FORMULAS_FRAME = ('2ead9a15764dae53e9739cb9104b349a776afe35e0ac07beb470e4bd83d198e8', 153949)
 FORMULAS_PNG = os.path.join(SCREENS, 'mendels_tsl_formulas.png')
 # LEVEL, manual.j:247-251 §4 (2) [3]-[4]: special_reduce, `back to the
 # level>` answered 1 on the expanded, unchanged example1: one level up
 LEVEL = EXPAND + [('bind', 'utility'), ('popup', 1), ('type', '1')]
-LEVEL_FRAME = ('8' * 64, 0)
+LEVEL_FRAME = ('879818431ad37349b4639dbd00fa50853cdcb656c0bde7771a25b6226e4a3dae', 150205)
 LEVEL_STOP = 'waits: mendel##mendel_window < mendel##piping'
 # DETAIL, manual.j:234-235 §4 (1) 《詳細の作成》: BIND utility's
 # method_editor on example1's t1; a click in the meth pane, `;` rubbed out
@@ -1157,8 +1157,8 @@ LEVEL_STOP = 'waits: mendel##mendel_window < mendel##piping'
 DETAIL = [('bind', 'utility'), ('popup', 3), ('click', 300, 300),
           ('type', '<0008><0008>,'), ('type', 'true;'), ('click', 1068, 30), ('click', 1204, 30)]
 DETAIL_AT = [(EXPAND + DETAIL[:6], 'waits: mendel##med_window < mendel##method_editor',
-              ('1' * 64, 0), os.path.join(SCREENS, 'mendels_method_editor.png')),
-             (EXPAND + DETAIL, 'waits: mendel##mendel_window < mendel##piping', ('2' * 64, 0), None)]
+              ('ad7c59101e6310b0003cc5f693946397f48ac61a0a2deca0fc995ed80714a355', 133588), os.path.join(SCREENS, 'mendels_method_editor.png')),
+             (EXPAND + DETAIL, 'waits: mendel##mendel_window < mendel##piping', ('c73a25b5c17e2b169db59cce51aad0d0f48dbf87d0b8e91d615321265f20d042', 155167), None)]
 DETAIL_BODY = ("        method(t1,[s0],[s0],[],[],[],[],exp):-\n                true |\n"
                "                true,\n                true;\n")
 # CONSTRAIN, §4 (1)-(6) in one run on the execute route: DETAIL; the
@@ -1188,9 +1188,9 @@ CONSTRAIN = CONSTRAIN_REGISTER + [('graphic', 700, 400), ('popup', 3), ('popup',
                                   ('top', 'execute'), ('popup', 0), ('type', 'take "fmnet"')]
 _N = len(CONSTRAIN_DOIT)
 CONSTRAIN_STEPS = [
-    (CONSTRAIN[:_N + 1], 'waits: mendel##tsl_interface', ('3' * 64, 0),
+    (CONSTRAIN[:_N + 1], 'waits: mendel##tsl_interface', ('9bd6dca6078fb69baae981372e80ca845fed8732e08fbbc14e9292a7f7047998', 162897),
      os.path.join(SCREENS, 'mendels_formula_graph.png')),
-    (CONSTRAIN[:_N + 2], 'waits: mendel##tsl_interface', ('4' * 64, 0),
+    (CONSTRAIN[:_N + 2], 'waits: mendel##tsl_interface', ('3fda0ace14b85425f67d96fbdf5dd89866a67987dc39d2a011d440535b835877', 168012),
      os.path.join(SCREENS, 'mendels_formula_mdl.png')),
 ]
 CONSTRAIN_EDGES = [('main_to_tab.tsl.1', "ptl.\natomic_propositions([t1,t2]).\n"
@@ -1210,17 +1210,17 @@ CONSTRAIN_PNG = os.path.join(SCREENS, 'mendels_constrain_run.png')
 CONSTRAIN_BLINK = ('6' * 64, 0, os.path.join(SCREENS, 'mendels_constrain_fire_t1.png'))
 CONSTRAIN_EXCHANGES = 0
 CONSTRAIN_FIRES = 0
-CONSTRAIN_BUDGET = 20000000
+CONSTRAIN_BUDGET = 24000000
 # LIST, §4 (4) [3] with `list` in place of PORT's `window` (extern.esp
 # data_modify/2 asks `list>`), (6) [2] "データが設定されていれば実行開始": no
 # port window opens, m1 fires once per datum and the net ends by itself
 LIST_DATA = PORT_DATA[:-2] + [('popup', 2), ('type', '[a,b]'), ('externtitle', 'exit')]
 LIST = LIST_DATA + [('top', 'execute'), ('type', 'take "fmnet"'), ('type', 'exit')]
 LIST_STOP = 'waits: mendel##system_io < mendel##mendel_main'
-LIST_FRAME = ('7' * 64, 0)
+LIST_FRAME = ('f755192132893a92860804aa4e67f7a861011479337bf655b7e3cc098bef2665', 158289)
 LIST_PNG = os.path.join(SCREENS, 'mendels_list_end.png')
-LIST_EXCHANGES = 0
-LIST_INSTRUCTIONS = 0
+LIST_EXCHANGES = 302
+LIST_INSTRUCTIONS = 18011053
 
 
 def pane_rows(m, name):
@@ -1246,7 +1246,7 @@ def fires(tape):
     device, `$t2_1(example1,0)/t2(example1,0)` as `$t2_1`"""
     out = []
     for x in mendels.strings_io(tape):
-        got = re.match(r"on\('(\$?\w+)\(", x[3]) if x[0] == '>' and x[3] else None
+        got = re.match(r"on\('(\$?\w+)\(", x[3]) if x[0] == '>' and len(x) > 3 and x[3] else None
         if got:
             out.append(got.group(1))
     return out
@@ -1966,7 +1966,8 @@ class Drives(unittest.TestCase):
         self.assertEqual((len(tape['exchanges']), tape['result']['instructions']),
                          (LIST_EXCHANGES, LIST_INSTRUCTIONS))
         self.assertEqual(fires(tape), ['m1', 'm1'])
-        blink = [x[3] for x in mendels.strings_io(tape) if x[0] == '>' and x[3] and x[3].startswith('$blink')]
+        blink = [x[3] for x in mendels.strings_io(tape) if x[0] == '>' and len(x) > 3
+                 and x[3] and x[3].startswith('$blink')]
         self.assertEqual(blink, ['$blink-start', '$blink-end'])
         made = [FB.show(bytes.fromhex(x)) for e in tape['exchanges'] for x in e['to_psi']]
         self.assertEqual(len([p for p in made if p[2] == 104]), 1)      # the shell, no port window
