@@ -5,7 +5,29 @@ nothing held is needed but the six archives kl0 loads.
 
     python3 psi/test_linked_constructs.py
 
-INJECTIONS
+Injections, OBSERVED (2026-12-27, each in a private copy of psi/):
+
+| injection | failed |
+|---|---|
+| not_equal/2 as blt 65 | test_not_equal |
+| add_extended drops the carry | test_extended_arithmetic |
+| a word with bit 31 set stays positive | test_extended_arithmetic |
+| the computed level's cut left out | test_relative_cut_of_a_computed_level |
+| slot/2 always succeeds | test_slot_2 |
+| priorities the other way (priority_post_queue) | test_priorities |
+| sorted_sequence the larger first | test_collections |
+| two_three_tree put_contents/4 keeps the first of a key | test_collections |
+| unquote_atom/1 ignored | test_buffer_text |
+| read_one without the system operators | test_buffer_text |
+| get_floating_number_string's digits as places | test_symbolizer |
+| the PSI's rows one off (espc.jis_code) | test_psi_rows_in_euc |
+| a NUL not the end of a clause | test_nature_star_first_and_nul_padding |
+| `nature *` the operator | test_nature_star_first_and_nul_padding |
+| decode_f32 one dot off | test_decode_f32 |
+| uncovered/2 loses the right strip | test_uncovered |
+
+Not told apart here: exp/3's precision; a slot set to its own object compiled
+before only in part (espc raised a KeyError).
 """
 import os
 import struct

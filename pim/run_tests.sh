@@ -134,6 +134,12 @@ python3 -I psi/test_lsirout.py
 python3 -I psi/test_aligndp.py
 python3 -I psi/test_alignsa.py
 
+echo "=== PSI side: seqanal, sme and celplace (IFS No.68, 32, 57; psi/app_link.py), both halves (the live runs' tapes replayed), and the constructs they added ==="
+python3 -I psi/test_linked_constructs.py
+python3 -I psi/test_seqanal.py
+python3 -I psi/test_sme.py
+python3 -I psi/test_celplace.py
+
 echo "=== the gap register and the per-method stand-in audit (tools/gaps.py --check: docs/gaps.md and docs/simpos/standin_audit.tsv equal a fresh run; tools/test_gaps.py) ==="
 python3 tools/gaps.py --check
 python3 tools/test_gaps.py

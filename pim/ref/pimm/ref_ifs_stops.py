@@ -867,8 +867,30 @@ def check_merger_hook(name, make):
     return bad
 
 
-def main():
+def check_unify_mrb():
+    """part 9 (celplace on 4 PEs, 2026-12-27), pimm_pe.py alone: the value a
+    PE sends for a cell of another PE.  The cell keeps pointing at it when
+    the path to the cell is marked (VPIM f_IfSuccessActUnifyWithPtrMRBX: the
+    MRB the OR of both), or when a goal waits on the cell's reply, so it
+    goes marked then, and as it is otherwise"""
     bad = []
+    for path, waits, want in ((0, None, 0), (1, None, 1), (0, 77, 1)):
+        m = pe()
+        c = m.alloc(1)
+        m.mem[c] = (pimm_pe.EXREF, 5)
+        v, sent = (pimm.LIST, m.alloc(2)), []
+        m.drop_import = lambda i: dict(id=(1 << 24) | 9, tag=pimm_pe.EXREF, read=waits, black=False)
+        m.level1 = lambda w, dst: sent.append(w) or [I(0)]
+        m.send = lambda *a: None
+        waits = waits and m.new_var()[1]
+        m.unify((pimm.REF | path, c), v)
+        if [w[0] & 1 for w in sent[:1]] != [want]:
+            bad.append((path, waits, sent))
+    return bad
+
+
+def main():
+    bad = check_unify_mrb()
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
             + check_sve(name, make) + check_complement(name, make) \
@@ -887,7 +909,7 @@ def main():
           'every bit, failing on a non-integer, waiting on a variable; copy_string_elements making '
           'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; '
           'a merger\'s input and a variable goals wait on; on pimm.py '
-          'and pimm_pe.py, 122 parts)')
+          'and pimm_pe.py; the MRB of a value unified across PEs, on pimm_pe.py, 125 parts)')
     return 0
 
 

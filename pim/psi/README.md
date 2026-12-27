@@ -382,6 +382,9 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/simpos_shell.md`](readme/simpos_shell.md) | 146 | The SIMPOS shell and debugger rebuilt from the held manuals: commands, tracer, spy, inspector, error window (2026-12-10) |
 | [`readme/sum.md`](readme/sum.md) | 224 | COGITO (sum, IFS No.45): 109 classes; from the debugger as MAN.j says, the analysis and :eval to `> Success !!` on GOLF (OURS .con route); フレームの表示; extract, edit and wkm stops named; RUNS-NO-ORACLE (2026-12-10) |
 | [`readme/live_speed.md`](readme/live_speed.md) | 216 | SIMPOS live's speed (2026-12-08): measurements before and after, what was changed, the remaining costs; memory and the Pmacs redraw |
+| [`readme/seqanal.md`](readme/seqanal.md) | 38 | seqanal (IFS No.68), KL1 half on 4 PEs of PIMOS, ESP half here, in colour: OPERATE's session to its end; RUNS-NO-ORACLE (2026-12-27) |
+| [`readme/sme.md`](readme/sme.md) | 37 | SME (IFS No.32), both halves: the water flow and heat flow analogy entered, the published mapping found; RUNS-NO-ORACLE (2026-12-27) |
+| [`readme/celplace.md`](readme/celplace.md) | 58 | celplace (IFS No.57), KL1 half on 2 PEs: 36 cells annealed from random to their places (`FGCS '92 ICOT`), saved; RUNS-NO-ORACLE (2026-12-27) |
 | [`readme/open.md`](readme/open.md) | 215 | Open items |
 
 ## Current state, per topic
