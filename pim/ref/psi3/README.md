@@ -3410,7 +3410,25 @@ register a number; the sweep ends a run after such a write.
 lockstep: it checks the Bluespec against this directory, and this directory
 against psi/kl0.py.
 
-INJECTIONS_HERE
+**Injections, OBSERVED 2026-12-27** (`kl0_bsv_inject.py`, a private copy of the
+Bluespec each; per injection the jobs that fail and the first word that does
+are in its OBSERVED table). 45 of 46 are caught: phase 1 (8), the ALU, MCF and
+CCF (13), the sequencer (14), the trail buffer (3 of 4), the fetch, the
+registers and the timing (7). Worth knowing:
+
+- Eight are caught by the sweep and by none of check, synth and rest:
+  cnd4_off, cnd5_value_only, const_em1_when_free, dbgf_stop, deref_ref_other,
+  load_over_step_off, shl_low5, wmode_off. No run at all, the boot and the
+  held census included, tells CNDF 5 on tag and value from CNDF 5 on the value
+  alone (cnd5_value_only), or reaches 0452 / 0456 (dbgf_stop).
+- Two only the long runs catch: chg_r8_off (the boot) and trb_oldest (the
+  boot and the held census).
+- pipe_jump_bubble (a word every second cycle) and g41_as_ref (G4-1 read as
+  ref/psi3 reads it) leave every word equal: the pinned cycles and the pinned
+  declared count catch them.
+- trb_hold_off is NOT caught and cannot be on the held store: it breaks an
+  undo in the word right after a unify_write, and none of the 201 unify_write
+  words goes on to one of the 3 undo words.
 
 ## INFERENCE list
 

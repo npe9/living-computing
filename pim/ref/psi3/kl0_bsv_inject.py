@@ -83,12 +83,63 @@ INJECT = {
     'mcf17_whole': (PU, "      m.x[15:10] = 'h10;\n", ""),
     'dbgf_stop': (PU, "if (u == 'h0452 || u == 'h0456) m.x[63] = 0;", ""),
     'poison_off': (PU, "v.k == KNone ? pvPoison : v;", "v.k == KNone ? pv(0, 0) : v;"),
-    'pipe_jump_bubble': (PU, "rule doE (busy &&", "rule doE (nCyc[0] == 0 && busy &&"),
+    'pipe_jump_bubble': (PU, "  rule doE (busy &&", "  Reg#(Bit#(1)) tog <- mkReg(0);\n  rule flip;\n    tog <= tog + 1;\n"
+                         "  endrule\n  rule doE (tog == 0 && busy &&"),
     'old_mdr_after_read': (PU, "    rf.load(p.mdr, lv);\n", "    rf.load(p.mdr, pvStale);\n"),
 }
 
 # OBSERVED 2026-12-27 (bsc 2026.07.1)
-OBSERVED = {}
+OBSERVED = {
+    'alf_borrow': {'rest': '17 at 08dd', 'sweep': '1 at 0489'},
+    'cancel_stale': {'rest': '19 at 03b3', 'sweep': '1 at 0339'},
+    'chg_r1_off': {'rest': '1 at 459b', 'sweep': '1 at 09c2'},
+    'chg_r3_off': {'rest': '1 at 7b78', 'sweep': '1 at 7b78'},
+    'chg_r4_off': {'rest': '1 at 7a01', 'sweep': '1 at 06a8'},
+    'chg_r5_jump': {'rest': '1 at 7b7d', 'sweep': '1 at 7b7d'},
+    'chg_r8_off': {'simpos': '1 at 7b7e'},
+    'cnd1_borrow': {'check': '746 at 0014', 'synth': '199 at 1414', 'rest': '26 at 002c', 'sweep': '1 at 0012'},
+    'cnd4_off': {'sweep': '1 at 0211'},
+    'cnd5_value_only': {'sweep': '1 at 00e2'},
+    'col_off': {'rest': '19 at 0d42', 'sweep': '1 at 082d'},
+    'cond_same_word': {'check': '883 at 0467', 'synth': '872 at 1120', 'rest': '26 at 1120', 'sweep': '1 at 08c6'},
+    'const_em1_when_free': {'sweep': '1 at 0348'},
+    'dbgf_stop': {'sweep': '1 at 0452'},
+    'deref_ref_other': {'sweep': '1 at 0c3e'},
+    'dpt_as_ir': {'rest': '18 at 03a1', 'sweep': '1 at 0058'},
+    'end_keeps_mstk': {'rest': '1 at 2087', 'sweep': '1 at 5980'},
+    'g41_as_ref': {'rest': 'pin', 'sweep': 'pin'},
+    'ir_field_c16': {'check': '438 at 0461', 'synth': '300 at 1831', 'rest': '19 at 0461', 'sweep': '1 at 0078'},
+    'jmpf9_unless': {'rest': '4 at 2212', 'sweep': '1 at 00ea'},
+    'jr_plus_or': {'rest': '5 at 27af', 'sweep': '1 at 1df0'},
+    'lc_no_susp': {'rest': '1 at 08c7'},
+    'load_jr_jumps': {'rest': '9 at 27aa', 'sweep': '1 at 7f01'},
+    'load_over_step_off': {'sweep': '1 at 0632'},
+    'lt_unsigned': {'synth': '192 at 1830', 'sweep': '1 at 1b52'},
+    'mcf17_whole': {'rest': '10 at 08c6', 'sweep': '1 at 08c6'},
+    'old_mdr_after_read': {'check': '176 at 02e7', 'rest': '26 at 0484', 'sweep': '1 at 0041'},
+    'pair_mar_off': {'rest': '9 at 10c6', 'sweep': '1 at 007c'},
+    'poison_off': {'rest': '18 at 03b4', 'sweep': '1 at 08d0'},
+    'prior_plus1': {'check': '3504 at 148d', 'synth': '771 at 148d', 'sweep': '1 at 1d15'},
+    'return_plus1': {'check': '198 at 02e8', 'synth': '222 at 14a9', 'rest': '25 at 0223', 'sweep': '1 at 0114'},
+    's1_stamp_off': {'check': '600 at 0460', 'rest': '28 at 002c', 'sweep': '1 at 002c'},
+    'sel_d_no_high': {'rest': '18 at 23a8', 'sweep': '1 at 0092'},
+    'shl_low5': {'sweep': '1 at 11c8'},
+    'sreg_same_word': {'check': '4 at 1427', 'synth': '135 at 1427', 'rest': '20 at 21fe', 'sweep': '1 at 0401'},
+    'sub1_plain': {'rest': '17 at 08d9', 'sweep': '1 at 08d9'},
+    'tgt_col_tdpf': {'check': '176 at 02e8', 'rest': '10 at 1280', 'sweep': '1 at 00c2'},
+    'trb_depth_plus1': {'check': '4139 at 0460', 'synth': '1142 at 0026', 'rest': '28 at 1120', 'sweep': '1 at 0003'},
+    'trb_no_reset': {'rest': '20 at 0d42'},
+    'trb_oldest': {'held': '33 at 08c7', 'simpos': '1 at 08c7'},
+    'unify_mdr1': {'check': '728 at 0014', 'rest': '21 at 002a', 'sweep': '1 at 0012'},
+    'v2t_own_value': {'rest': '1 at 26a2', 'sweep': '1 at 18c4'},
+    'wmode_off': {'sweep': '1 at 0197'},
+    'write_new_mdr': {'check': '440 at 0461', 'rest': '28 at 0045', 'sweep': '1 at 0649'},
+    'pipe_jump_bubble': {'check': 'pin', 'synth': 'pin', 'rest': 'pin', 'sweep': 'pin'},
+    # NOT caught, and cannot be on the held store: the bypass matters only to an
+    # undo in the word right after a unify_write, and none of syspsi's 201
+    # unify_write words goes on to one of its 3 undo words (08c7-08c9)
+    'trb_hold_off': {},
+}
 
 
 def job(name):
