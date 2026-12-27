@@ -120,7 +120,8 @@ STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # cuts in its two empty-list clauses, so no choice point is left (MEASURED:
 # string.esp alone put back gives the old counts; the stop the same)
 # examds, 2026-12-27: +269 (its count beside master 16610633)
-BOOT_STEPS = 16611871    # 16,610,404 before F6-22
+BOOT_STEPS = 16611868    # 16,610,404 before F6-22; 3 more before 2026-12-27, when
+                         # sound_generator play/2 became a model (psi/sound.py): a step a sound
 # 16,610,364 -> 16,611,610 (+1,246), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
 
 
@@ -170,7 +171,7 @@ class TestImpl(unittest.TestCase):
         # 14,714,377 -> 14,714,441, examds (2026-12-27): the window stand-ins' new OURS switch and option
         # tests (coordinator lift_once, standard_choice_window title), steps only
         # 14,714,377 -> 14,714,753 (+376), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
-        self.assertEqual(r['steps'], 14714817)
+        self.assertEqual(r['steps'], 14714816)      # 1 more before play/2's model (BOOT_STEPS)
         psi = r['psi']
         self.assertEqual(psi.opened, [I.IMPL_FILE1])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('impl'))])
