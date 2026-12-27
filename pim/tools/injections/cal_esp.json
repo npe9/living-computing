@@ -73,8 +73,8 @@
   {
    "name": "input_position_missing",
    "file": "psi/standin/standard_editor.esp",
-   "old": "        :current_buffer(Editor, B),\n        :move_to_last(B);",
-   "new": "        fail, :current_buffer(Editor, B),\n        :move_to_last(B);",
+   "old": "        :current_buffer(Editor, B),\n        input_place(Editor!window, B);",
+   "new": "        fail, :current_buffer(Editor, B),\n        input_place(Editor!window, B);",
    "expect": [
     "test_route"
    ]

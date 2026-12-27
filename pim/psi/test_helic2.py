@@ -48,7 +48,9 @@ class Session(unittest.TestCase):
 
     def test_compiled_whole(self):
         ts, rep = helic2.APP.compile_esp()
-        self.assertEqual((len(ts), rep), (59, dict(dropped=[], failed={}, refused=[])))
+        # 58: with_mouse_scroll is the shared stand-in since KWIC's results
+        # window (2026-12-27); 59 with its own before
+        self.assertEqual((len(ts), rep), (58, dict(dropped=[], failed={}, refused=[])))
 
     def test_session_to_its_end(self):
         """every packet as recorded and every click taken; the Listener's prompt"""
