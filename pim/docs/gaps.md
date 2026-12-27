@@ -23,12 +23,12 @@ the source file has the detail.
 | census classes | 1 | 82 | 0 | 83 |
 | census built-ins | 96 | 0 | 0 | 96 |
 | SIMPOS programs | 0 | 35 | 3 | 38 |
-| SIMPOS stand-ins | 0 | 199 | 0 | 199 |
+| SIMPOS stand-ins | 0 | 204 | 0 | 204 |
 | fonts | 0 | 2 | 1 | 3 |
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **253** | **382** | **73** | **708** |
+| **all** | **253** | **387** | **73** | **713** |
 
 ## What next, in order (across tracks)
 
@@ -69,10 +69,10 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (192 files with methods) | 1603 | 100 | 81 | 3 | 90 | 762 | 282 | 0 | 4 | 0 | 281 | 0 | block 1574, group 29 |
-| Python models | 255 | 2 | 1 | 3 | 29 | 101 | 44 | 0 | 0 | 0 | 75 | 0 | LABELS 192, docstring 42, module 21 |
+| ESP stand-ins (195 files with methods) | 1718 | 100 | 187 | 3 | 90 | 762 | 288 | 0 | 4 | 0 | 284 | 0 | block 1689, group 29 |
+| Python models | 263 | 5 | 1 | 3 | 29 | 101 | 45 | 0 | 0 | 0 | 79 | 0 | LABELS 200, docstring 42, module 21 |
 
-64 of the 256 stand-in files define no method of their own (natures and slots only).
+64 of the 259 stand-in files define no method of their own (natures and slots only).
 
 Spot check of the cited pages (`docs/simpos/standin_spotcheck_2026-12-09.tsv`; a sample of
 45 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 45.
@@ -544,14 +544,14 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-S3 | S3 Pmacs (the program and the editor) | RECONSTRUCT | verdict recreatable; today: **the documented feature set runs** (2026-12-11, `pmacs.md` §9, `psi/test_pmacs.py`: 21 capabilities, 20 implemented, among them... | §1.3 P1, then the open items, each from `pmacs.md`. Oracles: TM-229 p6's menu; TM-134 T3 (the saved file equals the transcription). | `docs/recreation_plan.md` |
 | REC-S4 | S4 The debugger in full | RECONSTRUCT | verdict recreatable; today: the listener plus, since 2026-12-10, the tracer, spy points, the inspector and the error window (`psi/readme/simpos_shell.md` "Th... | compile deb2.12 with espc. Strip the CAL edits (dated 1990-91), labelled. The oracle is debug.tex's menus and the trace line of TM-181 p4. | `docs/recreation_plan.md` |
 | REC-S5 | S5 The inspector | RECONSTRUCT | verdict partial; today: `inspect(V).` in the debugger (2026-12-10, `standin/inspector.esp`, `psi/readme/simpos_shell.md`, `psi/test_simpos_shell.py`) opens a... | the screen above; more only from §7 (a3), the 1988 操作説明書. | `docs/recreation_plan.md` |
-| REC-S6 | S6 The interpreter class (`:interpret(#interpreter, Term)`) | RECONSTRUCT | verdict partial; today: nothing. | a meta-interpreter over kl0, OURS body, with the held built-in table. The oracle is CHAL's README session. | `docs/recreation_plan.md` |
+| REC-S6 | S6 The interpreter class (`:interpret(#interpreter, Term)`) | RECONSTRUCT | verdict partial; today: **runs** (2026-12-27, `psi/readme/interpreter_gc.md`): 106 of the held table's 187 built-ins, sends, macros, cuts by level, `bind_hoo... | a meta-interpreter over kl0, OURS body, with the held built-in table. The oracle is CHAL's README session. | `docs/recreation_plan.md` |
 | REC-S7 | S7 The shell | RECONSTRUCT | verdict partial; today: **runs** (2026-12-10, `psi/readme/simpos_shell.md`, `psi/test_simpos_shell.py`): `simpos##shell` from the system menu, `shell_1` with... | from `shell.md` §8's documented 49% of methods. The oracle is TM-786 p5's `$ call pkg##class`. | `docs/recreation_plan.md` |
 | REC-S8 | S8 The file manipulator | RECONSTRUCT | verdict partial; today: **runs** (2026-12-10, `psi/readme/simpos_tools.md` §1, `psi/test_simpos_files.py`): `standin/file_manipulator.esp` from the system me... | from screens only, so most of it would be OURS. | `docs/recreation_plan.md` |
 | REC-S9 | S9 File-system classes | RECONSTRUCT | verdict recreatable; today: **done for the nine** (`psi/test_simpos_fs_classes.py`): stood in from App. A (2026-12-10, `psi/readme/simpos_fs_classes.md`; PRI... | transcribe the TR-524 classes (local ones; the ROAM remote dispatch is stubbed) and put `simpos_fs` under them. The oracle is TR-524's printed bodi... | `docs/recreation_plan.md` |
 | REC-S10 | S10 The window system's mixin structure | RECONSTRUCT | verdict partial; today: windows M0-M11 (`basic_window.esp`, mostly OURS). | re-base `basic_window` on the four printed mixins (C5). The rest waits for D-entries. | `docs/recreation_plan.md` |
 | REC-S11 | S11 Supervisor pieces printed but not stood in | RECONSTRUCT | verdict recreatable; today: nothing. No held caller has needed them so far. | transcribe when a caller needs one. | `docs/recreation_plan.md` |
 | REC-S12 | S12 Process dispatch, scheduler and user management | RECONSTRUCT | verdict partial; today: `process.esp` (PRINTED plus INTERPOLATED), kl0's single scheduler, `user.esp`/`password_list.esp` (OURS user `pmpsi`); since 2026-12-... | as the tutorial needs. T1 `me`/`me` done (2026-12-10). | `docs/recreation_plan.md` |
-| REC-S13 | S13 The kernel's memory manager and GC on the PSI-III | RECONSTRUCT | verdict partial; today: the system-menu item `garbage collection` (C7, 2026-12-10, after a typed login): it counts the request (coordinator.esp slot `collect... | only as a menu item and a statistics display (the memory is the host's). The oracle is TM-1021 Table 1's area names (the statistics display not made). | `docs/recreation_plan.md` |
+| REC-S13 | S13 The kernel's memory manager and GC on the PSI-III | RECONSTRUCT | verdict partial; today: **runs** (2026-12-27, `psi/psigc.py`, `psi/readme/interpreter_gc.md`): TM-1021's old and new area, heap trail, modes 1-3 and choice o... | TM-1021 (Table 3's modes, Table 1's area names); every PSI test run with collections forced. | `docs/recreation_plan.md` |
 | REC-S14 | S14 IPL and boot modes | RECONSTRUCT | verdict partial; today: `boot_process.esp` (INTERPOLATED), boot route B3-B8. | nothing more is needed for the tutorial. | `docs/recreation_plan.md` |
 | REC-S15 | S15 The KL0 tracer | ACQUIRE | verdict not; today: nothing. | - | `docs/recreation_plan.md` |
 | REC-S16 | S16 The network | RECONSTRUCT | verdict partial; today: `tcpip_network_subsystem`, `network_subsystem`, `common_network` (INTERPOLATED, minimal). | read the IPSJ papers first. ROAM only if a remote-file caller appears. | `docs/recreation_plan.md` |
@@ -574,7 +574,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-A6 | A6 The FGCS'92 PIM/m benchmarks | RECONSTRUCT | verdict partial; today: - | search the TRs for printed text before calling any of them lost. | `docs/recreation_plan.md` |
 | REC-A7 | A7 helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered) | RECONSTRUCT | verdict unknown; today: - | check new HELIC-II (IFS No.100) for helic2's files first (`apps_plan.md` §2). This is a check inside held archives, not recreation. | `docs/recreation_plan.md` |
 
-### SIMPOS stand-ins (199)
+### SIMPOS stand-ins (204)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -643,6 +643,8 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-inferior_choice_form | inferior_choice_form: 9 of 9 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 7, INFERENCE 1, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inferior_choice_form.esp` |
 | SI-inferior_io_form | inferior_io_form: 6 of 6 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, INFERENCE 3, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inferior_io_form.esp` |
 | SI-inspector | inspector: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/inspector.esp` |
+| SI-interpreter | interpreter: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 4, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/interpreter.esp` |
+| SI-interpreter_builtin | interpreter_builtin: 2 of 108 methods not PRINTED/HELD | RECONSTRUCT | HELD 106, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/interpreter_builtin.esp` |
 | SI-kana_kanji_dictionary | kana_kanji_dictionary: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | OURS 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/kana_kanji_dictionary.esp` |
 | SI-kana_kanji_keyboard | kana_kanji_keyboard: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/kana_kanji_keyboard.esp` |
 | SI-labeled_sash | labeled_sash: 9 of 9 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 3, INTERPOLATED 1, INFERENCE 4, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/labeled_sash.esp` |
@@ -667,6 +669,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-login_program | login_program: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/login_program.esp` |
 | SI-marker | marker: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/marker.esp` |
 | SI-mathematical_functions | mathematical_functions: 8 of 8 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 8 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/mathematical_functions.esp` |
+| SI-memory_manager | memory_manager: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/memory_manager.esp` |
 | SI-menu | menu: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/menu.esp` |
 | SI-menu_pane | menu_pane: 10 of 10 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, OURS 8 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/menu_pane.esp` |
 | SI-message | message: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/message.esp` |
@@ -752,7 +755,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-window | window: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window.esp` |
 | SI-window_icon | window_icon: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | OURS 5 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_icon.esp` |
 | SI-window_pane | window_pane: 56 of 57 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 1, INTERPOLATED 30, OURS 26 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_pane.esp` |
-| SI-window_subsystem | window_subsystem: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_subsystem.esp` |
+| SI-window_subsystem | window_subsystem: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/window_subsystem.esp` |
 | SI-with_bell | with_bell: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_bell.esp` |
 | SI-with_border | with_border: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_border.esp` |
 | SI-with_icon | with_icon: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_icon.esp` |
@@ -773,7 +776,9 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-apps_simpos | apps_simpos: 28 of 28 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 16, INFERENCE 9, OURS 3 | the SIMPOS classes it models (lost) | `psi/apps_simpos.py` |
 | SI-librarian_simpos | librarian_simpos: 20 of 20 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 16, INFERENCE 1, OURS 3 | the SIMPOS classes it models (lost) | `psi/librarian_simpos.py` |
 | SI-linked_simpos | linked_simpos: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 1 | the SIMPOS classes it models (lost) | `psi/linked_simpos.py` |
+| SI-interp_simpos | interp_simpos: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1, OURS 3 | the SIMPOS classes it models (lost) | `psi/interp_simpos.py` |
 | SI-librarian50 | librarian50: 23 of 23 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INTERPOLATED 10, INFERENCE 1, OURS 11 | the SIMPOS classes it models (lost) | `psi/librarian50.py` |
+| SI-psigc | psigc: 1 of 4 methods not PRINTED/HELD | RECONSTRUCT | PRINTED 3, OURS 1 | the SIMPOS classes it models (lost) | `psi/psigc.py` |
 | SI-printing | printing: 5 of 5 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 2, OURS 3 | the SIMPOS classes it models (lost) | `psi/printing.py` |
 | SI-kl1graph_simpos | kl1graph_simpos: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3, OURS 1 | the SIMPOS classes it models (lost) | `psi/kl1graph_simpos.py` |
 | SI-spooler | spooler: 10 of 10 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 8, OURS 2 | the SIMPOS classes it models (lost) | `psi/spooler.py` |

@@ -8,61 +8,94 @@
    "name": "cut_not_cut",
    "file": "psi/standin/interpreter.esp",
    "old": "run((!), [L | _], _) :- !, absolute_cut(L);",
-   "new": "run((!), [L | _], _) :- !;"
+   "new": "run((!), [L | _], _) :- !;",
+   "expect": [
+    "test_as_compiled",
+    "test_rule_cut"
+   ]
   },
   {
    "name": "disjunction_no_level",
    "file": "psi/standin/interpreter.esp",
    "old": "either(A, _, Ls, Id) :- level(L), run(A, [L | Ls], Id);",
-   "new": "either(A, _, Ls, Id) :- run(A, Ls, Id);"
+   "new": "either(A, _, Ls, Id) :- run(A, Ls, Id);",
+   "expect": [
+    "test_as_compiled"
+   ]
   },
   {
    "name": "not_as_call",
    "file": "psi/standin/interpreter.esp",
    "old": "not_provable(G, Id) :- once(G, Id), !, fail;",
-   "new": "not_provable(G, Id) :- once(G, Id), !;"
+   "new": "not_provable(G, Id) :- once(G, Id), !;",
+   "expect": [
+    "test_as_compiled"
+   ]
   },
   {
    "name": "slot_macro_unread",
    "file": "psi/standin/interpreter.esp",
    "old": "macro(3, {F, A, B}, V) :- F == (!), !, value(A, O), slot(O, B, V);",
-   "new": "macro(3, {F, A, B}, V) :- F == (!), !, V = {F, A, B};"
+   "new": "macro(3, {F, A, B}, V) :- F == (!), !, V = {F, A, B};",
+   "expect": [
+    "test_as_compiled"
+   ]
   },
   {
    "name": "frozen_term_copied",
    "file": "psi/standin/interpreter.esp",
    "old": "value(T, V) :- frozen(T, _), !, V = T;\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_as_compiled"
+   ]
   },
   {
    "name": "builtin_unknown_fails",
    "file": "psi/interp_simpos.py",
    "old": "        raise K.Refusal('unbound argument' if isinstance(g, K.Var) else 'interpreter',\n                        'interpret/2: the goal %.200r is not run' % (g,))",
-   "new": "        return m.fail()"
+   "new": "        return m.fail()",
+   "expect": [
+    "test_refused_loudly"
+   ]
   },
   {
    "name": "rule_body_dropped",
    "file": "psi/kl0.py",
    "old": "        if body is not None:\n            self.x = collections",
-   "new": "        if False:\n            self.x = collections"
+   "new": "        if False:\n            self.x = collections",
+   "expect": [
+    "test_facts_and_rules",
+    "test_rule_cut"
+   ]
   },
   {
    "name": "rule_cut_level",
    "file": "psi/kl0.py",
    "old": "[Atom(cid), body, level.depth, ClassRef('simpos##interpreter')]",
-   "new": "[Atom(cid), body, level.depth + 1, ClassRef('simpos##interpreter')]"
+   "new": "[Atom(cid), body, level.depth + 1, ClassRef('simpos##interpreter')]",
+   "expect": [
+    "test_rule_cut"
+   ]
   },
   {
    "name": "code_clause_missing",
    "file": "psi/interp_simpos.py",
    "old": "            es = [code]\n",
-   "new": "            es = []\n"
+   "new": "            es = []\n",
+   "expect": [
+    "test_compiled_local"
+   ]
   },
   {
    "name": "table_entry_changed",
    "file": "psi/standin/interpreter_builtin.esp",
    "old": ":multiply(_, _0,_1,_2) :- !,  multiply(_0,_1,_2);",
-   "new": ":multiply(_, _0,_1,_2) :- !,  add(_0,_1,_2);"
+   "new": ":multiply(_, _0,_1,_2) :- !,  add(_0,_1,_2);",
+   "expect": [
+    "test_as_compiled",
+    "test_generated_from_held"
+   ]
   },
   {
    "name": "cal_table_a_list",
@@ -71,6 +104,9 @@
    "new": "",
    "tests": [
     "psi/test_interpreter_callers.py::Cal"
+   ],
+   "expect": [
+    "test_esp_goals"
    ]
   },
   {
@@ -81,6 +117,9 @@
    "tests": [
     "psi/test_interpreter.py",
     "psi/test_interpreter_callers.py::Cil"
+   ],
+   "expect": [
+    "test_bind_hook"
    ]
   }
  ]

@@ -599,8 +599,11 @@ class Census(unittest.TestCase):
         # (alone; beside the above, the 67 new and 17 changed rows)
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
-        self.assertEqual(dict(cats), {'run': 5631, 'artefact': 5681, 'standin': 56, 'machine': 8,
-                                      'simpos': 61, 'files': 128, 'opcode': 22})
+        # The garbage collector (S13, 2026-12-27): memory_manager is now a
+        # stand-in, so the one send of it no model answers is `standin`, not
+        # `simpos` (the rows are the same but for that refusal's words)
+        self.assertEqual(dict(cats), {'run': 5631, 'artefact': 5681, 'standin': 57, 'machine': 8,
+                                      'simpos': 60, 'files': 128, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),

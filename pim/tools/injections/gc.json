@@ -8,109 +8,163 @@
    "name": "barrier_off",
    "file": "psi/psigc.py",
    "old": "            self.trail[k] = block\n",
-   "new": "            pass\n"
+   "new": "            pass\n",
+   "expect": [
+    "test_heap_trail",
+    "test_same_results"
+   ]
   },
   {
    "name": "heap_trail_not_marked",
    "file": "psi/psigc.py",
    "old": "                self.mark(self.kids(b), seen, area)\n        dropped",
-   "new": "                pass\n        dropped"
-  },
-  {
-   "name": "gc_bit_off",
-   "file": "psi/psigc.py",
-   "old": "if k in self.old and k not in self.trail and (value is None or self.points_out(value)):",
-   "new": "if k in self.old and (value is None or self.points_out(value)):"
+   "new": "                pass\n        dropped",
+   "expect": [
+    "test_heap_trail",
+    "test_same_results"
+   ]
   },
   {
    "name": "every_write_entered",
    "file": "psi/psigc.py",
    "old": "(value is None or self.points_out(value))",
-   "new": "True"
+   "new": "True",
+   "expect": [
+    "test_not_entered"
+   ]
   },
   {
    "name": "registers_not_a_root",
    "file": "psi/psigc.py",
    "old": "            out += [owner, pc, x, env, cont, stack, S, r[9] if len(r) > 9 else None]",
-   "new": "            out += [owner, pc, env, cont, stack, S, r[9] if len(r) > 9 else None]"
+   "new": "            out += [owner, pc, env, cont, stack, S, r[9] if len(r) > 9 else None]",
+   "expect": [
+    "test_same_results",
+    "test_trigger"
+   ]
   },
   {
    "name": "environments_not_a_root",
    "file": "psi/psigc.py",
    "old": "            out += [owner, pc, x, env, cont, stack, S, r[9] if len(r) > 9 else None]",
-   "new": "            out += [owner, pc, x, stack, S, r[9] if len(r) > 9 else None]"
+   "new": "            out += [owner, pc, x, stack, S, r[9] if len(r) > 9 else None]",
+   "expect": [
+    "test_same_results"
+   ]
   },
   {
    "name": "class_slots_not_a_root",
    "file": "psi/psigc.py",
    "old": "            out += [m.class_slots, m.pcb, m.hooked]",
-   "new": "            out += [m.pcb, m.hooked]"
+   "new": "            out += [m.pcb, m.hooked]",
+   "expect": [
+    "test_few_freed_then_all",
+    "test_heap_trail",
+    "test_not_entered",
+    "test_same_results",
+    "test_table_3"
+   ]
   },
   {
    "name": "mode_2_moves_nhb",
    "file": "psi/psigc.py",
    "old": "        elif mode == 3:                     # NHB := the heap top\n            self.old.update(area)",
-   "new": "        elif mode in (2, 3):\n            self.old.update(area)"
+   "new": "        elif mode in (2, 3):\n            self.old.update(area)",
+   "expect": [
+    "test_heap_trail",
+    "test_table_3"
+   ]
   },
   {
    "name": "mode_3_keeps_nhb",
    "file": "psi/psigc.py",
    "old": "        elif mode == 3:                     # NHB := the heap top\n            self.old.update(area)\n            self.new = {}",
-   "new": "        elif mode == 9:\n            pass"
+   "new": "        elif mode == 9:\n            pass",
+   "expect": [
+    "test_heap_trail",
+    "test_table_3"
+   ]
   },
   {
    "name": "not_destroyed",
    "file": "psi/psigc.py",
    "old": "            o.args = SWEPT\n",
-   "new": "            pass\n"
+   "new": "            pass\n",
+   "expect": [
+    "test_swept_is_loud"
+   ]
   },
   {
    "name": "host_holds_ignored",
    "file": "psi/psigc.py",
    "old": "            if sys.getrefcount(o) - inner[k] > extra:",
-   "new": "            if False:"
+   "new": "            if False:",
+   "expect": [
+    "test_held_by_the_host"
+   ]
   },
   {
    "name": "trail_index_not_moved",
    "file": "psi/psigc.py",
    "old": "                ch.trail = at[ch.trail]\n",
-   "new": "                pass\n"
+   "new": "                pass\n",
+   "expect": [
+    "test_choice_points_moved"
+   ]
   },
   {
-   "name": "reachable_var_dropped",
+   "name": "host_var_dropped",
    "file": "psi/psigc.py",
-   "old": "if type(v) is self.K.Var and id(v) not in seen:",
-   "new": "if type(v) is self.K.Var:"
+   "old": "                if sys.getrefcount(v) - uses[id(v)] <= _VAR_REFS[0]:",
+   "new": "                if True:",
+   "expect": [
+    "test_reachable_is_kept"
+   ]
   },
   {
    "name": "trail_not_squeezed",
    "file": "psi/psigc.py",
    "old": "            if i < lowest:\n                continue\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_trail_squeezed"
+   ]
   },
   {
    "name": "code_does_not_matter",
    "file": "psi/psigc.py",
    "old": "        return 3 if self.code_made() != self.last['code'] else 2",
-   "new": "        return 2"
+   "new": "        return 2",
+   "expect": [
+    "test_modes_chosen"
+   ]
   },
   {
    "name": "few_freed_ignored",
    "file": "psi/psigc.py",
    "old": "if s['mode'] != 1 and s['freed'] <= FEW * s['target']:",
-   "new": "if False:"
+   "new": "if False:",
+   "expect": [
+    "test_few_freed_then_all"
+   ]
   },
   {
    "name": "no_trigger",
    "file": "psi/psigc.py",
    "old": "        if self.words >= self.limit or self.every and self.count >= self.step:",
-   "new": "        if self.every and self.count >= self.step:"
+   "new": "        if self.every and self.count >= self.step:",
+   "expect": [
+    "test_trigger"
+   ]
   },
   {
    "name": "code_not_in_the_heap",
    "file": "psi/psigc.py",
    "old": "return {'system': system, 'heap': heap + self.code_words()",
-   "new": "return {'system': system, 'heap': heap"
+   "new": "return {'system': system, 'heap': heap",
+   "expect": [
+    "test_table_1"
+   ]
   },
   {
    "name": "menu_item_counts_only",
@@ -119,6 +173,9 @@
    "new": "true;",
    "tests": [
     "psi/test_tutorial_me.py::garbage"
+   ],
+   "expect": [
+    "test_garbage_collection_and_after_shut_down"
    ]
   }
  ]

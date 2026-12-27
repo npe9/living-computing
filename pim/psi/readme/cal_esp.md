@@ -243,7 +243,9 @@ run is unchanged.
    `ONLY` entry for cal_esp, as MENDELS has. That would hide the debugger,
    which INSTALL makes part of the app.
 3. **The CAL debugger** (`deb2.12/`, the second menu item; see "The CAL
-   debugger" below). It stops at `:create(#interpreter, ...)`.
+   debugger" below). Since 2026-12-27 `:create(#interpreter, ...)` runs
+   ([`interpreter_gc.md`](interpreter_gc.md)); it now stops at
+   `dummy_debugger`. Before, it stopped at the interpreter.
    Recommended: reconstruct the class interpreter (REC-S6, CLS-interpreter)
    next, as CHAL, kwic and cil need it too; then pcb/3, code/3,
    predicate_call/4 and the other built-ins in the list below, which are

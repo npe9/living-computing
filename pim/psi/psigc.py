@@ -496,14 +496,14 @@ class Heap:
 
 def _calibrate_var(K):
     """getrefcount of a variable only a trail holds, as squeeze sees it"""
-    trail = [K.Var()]
+    trail = [object()]            # (not a Var: their numbers, `_G12`, must not move)
     for _i, v in enumerate(trail):
         return sys.getrefcount(v) - 1
 
 
 def _calibrate_node(K):
     """getrefcount of an object only the nodes table holds, as held sees it"""
-    nodes = {0: K.Var()}
+    nodes = {0: object()}
     for _k, o in nodes.items():
         return sys.getrefcount(o)
 

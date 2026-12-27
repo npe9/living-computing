@@ -10,6 +10,26 @@ choice points left, every solution still right.  Policy: 3.2's choice of
 mode, the trigger.  Programs: an ESP program that makes garbage and keeps
 structures, run with a collection after every few blocks, STRICT (nothing
 kept for the host's sake), against the same run with none.
+
+Injections, OBSERVED (tools/injections/gc.json, tools/inject_run.py):
+  barrier_off              test_heap_trail, test_same_results
+  heap_trail_not_marked    test_heap_trail, test_same_results
+  every_write_entered      test_not_entered
+  registers_not_a_root     test_same_results, test_trigger
+  environments_not_a_root  test_same_results
+  class_slots_not_a_root   test_few_freed_then_all, test_heap_trail, test_not_entered, test_same_results, test_table_3
+  mode_2_moves_nhb         test_heap_trail, test_table_3
+  mode_3_keeps_nhb         test_heap_trail, test_table_3
+  not_destroyed            test_swept_is_loud
+  host_holds_ignored       test_held_by_the_host
+  trail_index_not_moved    test_choice_points_moved
+  host_var_dropped         test_reachable_is_kept
+  trail_not_squeezed       test_trail_squeezed
+  code_does_not_matter     test_modes_chosen
+  few_freed_ignored        test_few_freed_then_all
+  no_trigger               test_trigger
+  code_not_in_the_heap     test_table_1
+  menu_item_counts_only    test_garbage_collection_and_after_shut_down
 """
 import os
 import sys
@@ -178,18 +198,38 @@ class Stacks(Base):
 
     def test_reachable_is_kept(self):
         # a variable the choice point's registers reach stays on the trail,
-        # so that backtracking unbinds it
+        # so that backtracking unbinds it; so does one only the host holds
+        # (a caller's argument); one nothing holds goes
         m = self.m
-        v, dead = K.Var(), K.Var()
+        v, mine, dead = K.Var(), K.Var(), K.Var()
         m.x[0] = v
         m.stack.append(K.Choice((None, 0), m))
-        m.bind(v, 1)
-        m.bind(dead, 2)
-        del dead
+        for x in (v, dead, mine):
+            m.bind(x, 1)
+        del dead, x
         H.collect(1)
-        self.assertEqual(m.trail, [v])
+        self.assertEqual(m.trail, [v, mine])
         m.fail()
-        self.assertIsNone(v.ref)
+        self.assertEqual((v.ref, mine.ref), (None, None))
+
+    def test_choice_points_moved(self):
+        # entries under the oldest choice point go, and each choice point's
+        # place on the trail moves down with what is left
+        m = self.m
+        a, b, c = K.Var(), K.Var(), K.Var()
+        m.bind(a, 1)
+        m.x[0], m.x[1] = b, c
+        m.stack.append(K.Choice((None, 0), m))
+        m.bind(b, 1)
+        m.stack.append(K.Choice((None, 0), m))
+        m.bind(c, 1)
+        H.collect(1)
+        self.assertEqual((m.trail, [ch.trail for ch in m.stack]), ([b, c], [0, 1]))
+        m.fail()
+        self.assertEqual((a.ref, b.ref, c.ref), (1, 1, None))
+        m.cut_to(1)
+        m.fail()
+        self.assertEqual((a.ref, b.ref), (1, None))
 
 
 class Policy(Base):

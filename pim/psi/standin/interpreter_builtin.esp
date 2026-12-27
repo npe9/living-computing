@@ -46,7 +46,7 @@ class interpreter_builtin has
 % LABEL: HELD-SOURCE
 :change_process(_, _0) :- !,  change_process(_0);
 % LABEL: HELD-SOURCE
-:(``(code(_, _0,_1))) :- !,  code(_0,_1);
+:code(_, _0,_1)  :- !,  code(_0,_1);
 % LABEL: HELD-SOURCE
 :code(_, _0,_1,_2) :- !,  code(_0,_1,_2);
 % LABEL: HELD-SOURCE

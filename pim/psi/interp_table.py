@@ -63,6 +63,9 @@ def methods(text):
             continue
         m = re.match(r':(?:\(``\()?([a-z_]+)\((.*?)\)+ ?:-', c)
         args = [a for a in m.group(2).split(',') if a.strip()]
+        # `:(``(code(_, _0,_1))):-` quotes the head (the ESP compiler has a
+        # macro code/3); espc has none, and reads it as a method ``/1
+        c = re.sub(r'^:\(``\((.*?\))\)\) ?:-', r':\1 :-', c)
         out.append((m.group(1), len(args) - 1, c))
     return out
 

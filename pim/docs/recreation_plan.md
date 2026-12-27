@@ -639,7 +639,10 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `finds.md` §2); TM-225 p7 (interpretive against compiled code); call
   sites in CHAL.
 - Completeness: interfaces plus the built-in table.
-- Today: nothing.
+- Today: **runs** (2026-12-27, `psi/readme/interpreter_gc.md`): 106 of the
+  held table's 187 built-ins, sends, macros, cuts by level, `bind_hook`, an
+  interpreted class's asserted facts and rules; CAL's ESP goals, KWIC's
+  `comm/4` and CIL's control built-ins run through it.
 - Route / oracle: a meta-interpreter over kl0, OURS body, with the held
   built-in table. The oracle is CHAL's README session.
 - Size: M.
@@ -758,12 +761,12 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: **TM-1021** (read): measurements (Tables 1-5), execution modes
   1-3, and the system-menu item "garbage collection" (TM-181 p3).
 - Completeness: design plus measurements.
-- Today: the system-menu item `garbage collection` (C7, 2026-12-10,
-  after a typed login): it counts the request (coordinator.esp slot
-  `collections`) and collects nothing (Python memory).
-- Route / oracle: only as a menu item and a statistics display (the
-  memory is the host's). The oracle is TM-1021 Table 1's area names
-  (the statistics display not made).
+- Today: **runs** (2026-12-27, `psi/psigc.py`,
+  `psi/readme/interpreter_gc.md`): TM-1021's old and new area, heap trail,
+  modes 1-3 and choice of mode over kl0's heap; the system-menu item
+  collects and shows the figures.
+- Route / oracle: TM-1021 (Table 3's modes, Table 1's area names); every
+  PSI test run with collections forced.
 - Size: S. Unblocks: the system-menu item.
 - Verdict: **partial**. U1 D3 S2.
 
@@ -1167,7 +1170,7 @@ for a witness.
 | C4 | done 2026-12-10: the nine App. A classes stood in (`psi/readme/simpos_fs_classes.md`); `directory.esp` stays INTERPOLATED | TR-524 App. A printed file classes; `morphana/_simpos/bfiles.esp` | M |
 | C5 | `basic_window.esp` (14 PRINTED, 117 OURS labels) | TM-065 pp. 15-16 printed `bare_window`, `with_border`, `with_label`, `window_with_border_and_label` | M |
 | C6 | tutorial run on `pimos_login_requester` | TM-134's own program (A1) | S |
-| C7 | DONE (item only, 2026-12-10): `garbage collection` on the system menu after a typed login, counted, nothing collected | TM-1021 (GC modes, area table); label TM-181 p3 | S |
+| C7 | DONE (2026-12-10 the item; 2026-12-27 it collects and shows the figures, S13) | TM-1021 (GC modes, area table); label TM-181 p3 | S |
 | C8 | DONE (2026-12-10): `me`/`me` typed at `login_program.esp`, footer `USER : me`; `pmpsi` kept for the boot route | TM-134 folio 62: `me`/`me` for unregistered users; footer `USER : me` | XS |
 
 ## 7. Documents referenced in what we hold but not held (acquisition gaps)

@@ -10,6 +10,20 @@ from text and interpreted, each answer against the same goal COMPILED by
 psi/espc.py (Compiled: the two must agree, solution by solution).  Clauses:
 an interpreted class's asserted facts and rules, from interpreted and from
 compiled code.  Callers: CIL's own table handing its control goals back.
+
+Injections, OBSERVED (tools/injections/interpreter.json, tools/inject_run.py):
+  cut_not_cut              test_as_compiled, test_rule_cut
+  disjunction_no_level     test_as_compiled
+  not_as_call              test_as_compiled
+  slot_macro_unread        test_as_compiled
+  frozen_term_copied       test_as_compiled
+  builtin_unknown_fails    test_refused_loudly
+  rule_body_dropped        test_facts_and_rules, test_rule_cut
+  rule_cut_level           test_rule_cut
+  code_clause_missing      test_compiled_local
+  table_entry_changed      test_as_compiled, test_generated_from_held
+  cal_table_a_list         test_esp_goals
+  cil_hook_lost            test_bind_hook
 """
 import os
 import sys
@@ -98,6 +112,10 @@ class Table(unittest.TestCase):
         with open(interp_table.OUT) as f:
             self.assertEqual(f.read(), text)
         self.assertEqual((len(ok), len(bad)), (106, 81))
+        # every built-in the table says it runs has its method
+        t = [t for t in espc.standins(['interpreter_builtin'])][0]
+        self.assertEqual({(p.name, p.arity - 1) for p in t.class_preds} - {('supported', 2), ('unsupported', 2)},
+                         {b[:2] for b in ok})
         self.assertIn(('collect_garbage', 1), [b[:2] for b in bad])
 
 
