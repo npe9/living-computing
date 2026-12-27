@@ -44,6 +44,7 @@ where named; "+ whole" is test_compiles_whole failing too):
                                     tests/tiny.rs priorities_on_one_pe
 """
 import os
+import re
 import sys
 import unittest
 
@@ -230,6 +231,34 @@ end.
         self.assertEqual([x.text for x in C.items_of(l)], ['a', 'new'])
         self.assertEqual((repr(s), repr(t), repr(u)), ('on', 'common', 'no'))
 
+    def test_delete_item_in_column(self):
+        # circuit_c.esp:126 `:delete_item(CommandMenu2,modify)`, one item a
+        # column: the item gone, its column kept for the others' numbers
+        src = '''class t has
+:go(C, L, N) :- :create(#standard_popup_multi_column_menu,
+                [items_list([[{"a", common, a, _}], [{"b", common, b, _}], [{"c", common, c, _}]])], W),
+        :delete_item(W, b), :retrieve_all_strings(W, L), :retrieve_all_items(W, Is), len(Is, N);
+local
+len([], 0) :- !;
+len([_ | R], N) :- len(R, M), N is M + 1;
+end.
+'''
+        strings, n = solve(src, 'go', [K.Var(), K.Var()])
+        self.assertEqual(([x.text for x in C.items_of(strings)], n), (['a', 'c'], 3))
+
+    def test_right_click_read(self):
+        # circuit.esp:644 reads mouse#r of its view window from the superior
+        # window; the dot is the one get_mouse_dot_position/3 then gives
+        src = '''class t has
+:go(C, D, Same) :- :create(#standard_superior_window, [size(300, 200), %s], S),
+        :create(#standard_io_window, [size(100, 100), superior(S), label_flag(off), margin_flag(off),
+             border_flag(off), position(50, 60), nature([with_superior_input_buffer])], V),
+        :activate(S), :activate(V), :right_click(S, 70, 90), :read(S, W, D),
+        ( W == V, !, Same = yes ; Same = no );
+end.
+''' % self.WINDOW
+        self.assertEqual([repr(x) for x in solve(src, 'go', [K.Var(), K.Var()])], ['mouse#r', 'yes'])
+
     def test_temporary_menu_size(self):
         # adviser.esp set_size/5 reads and sets a pop-up's size before its items
         src = '''class t has
@@ -377,6 +406,17 @@ class Package(unittest.TestCase):
         self.assertEqual((len(r), len(n), n[:163] == r), (163, 166, True))
 
 
+def solutions(tape):
+    """the numbers N of the coordinator's lines ＊＊＊　解（N）　＊＊＊ sent to
+    the PSI, in their order"""
+    out = []
+    for e in tape['exchanges']:
+        for x in e['to_psi']:
+            for n in re.findall(rb'!s!s!s!!2r!J((?:#[0-9])+)!K!!!s', bytes.fromhex(x)):
+                out.append(int(n.replace(b'#', b'')))
+    return out
+
+
 def replayed(name):
     stop, psi, left = C.replay(os.path.join(TAPES, name + '.json.gz'))
     return stop, psi, left
@@ -438,6 +478,36 @@ class Sessions(unittest.TestCase):
                           for k in ('size(1087,555).', 'block1(', 'block2(', 'line(')], [1, 18, 6, 20])
         (_v, saved), = C.written(psi.m, 'system', 'smeant.dat')
         self.assertIn('delay', saved)
+
+    def test_refer(self):
+        # car.doc 3.5.3.2 and 3.5.3.4: solution 1's diagram shown, the source
+        # case of its block 時計回路 beside it, the reduced view shown
+        psi, tape = self.ends('refer')
+        self.assertTrue(tape['result']['window'].endswith('Shell>> '))
+        shots = dict(psi.shots)
+        self.assertIn('pick_hide', shots)
+        self.assertNotEqual(shots['pick_hide'], shots['pick_show'])
+
+    def test_named_tape(self):
+        # the session `named` recorded live (its replay takes a quarter of an
+        # hour): 22 solutions offered, solution 1's diagram file taken
+        tape = C.load_tape(os.path.join(TAPES, 'named.json.gz'))
+        self.assertEqual((tape['result']['compiled'], tape['result']['ended'], tape['result']['left']),
+                         (60, None, 0))
+        self.assertTrue(tape['result']['window'].endswith('Shell>> '))
+        self.assertEqual(solutions(tape), list(range(1, 23)))
+
+    def test_combine(self):
+        # car.doc 3.4: the coordinator on circuit.exe, candidate 1.  Flow 6
+        # has no fix in the case base as released, so the program says
+        # 解なし, "no solution" (readme "The coordinator")
+        psi, tape = self.ends('combine')
+        self.assertTrue(tape['result']['window'].endswith('Shell>> '))
+        jis = {k.encode('iso2022_jp')[3:-3]: k for k in ('修正知識なし', '解なし')}
+        sent = [bytes.fromhex(x) for e in tape['exchanges'] for x in e['to_psi']]
+        seen = [jis[k] for x in sent for k in re.findall(b'|'.join(map(re.escape, jis)), x)]
+        self.assertIn('修正知識なし', seen)
+        self.assertEqual(seen[-1], '解なし')
 
 
 @unittest.skipUnless(os.environ.get('CBCDSS_LIVE'), 'CBCDSS_LIVE=PROMPT.pkl to run it live')

@@ -365,6 +365,18 @@ def network_files():
     return out
 
 
+def diagram_files():
+    """the same of the block diagram files the session `named` made: the
+    seven cases' (create) and solution 1's (combination, DO_IT)"""
+    out = []
+    d = os.path.join(NETWORK, 'diagrams')
+    for n in sorted(os.listdir(d)):
+        with gzip.open(os.path.join(d, n)) as g:
+            raw = g.read()
+        out.append(('graphic', n[:-3], [raw[i] << 8 | raw[i + 1] for i in range(0, len(raw), 2)]))
+    return out
+
+
 # OURS input for the session `named`, loaded with the coordinator's own
 # addstate (car.doc 3.4.3.12): the starting fact, and REF10.case's three
 # pieces of modification knowledge under the names the candidates use.  The
@@ -401,7 +413,8 @@ class PsiSide:
     registered with the checkpoint's password as MENDELS registers it.  The
     boot lines are kl1graph.PsiSide's."""
 
-    def __init__(self, actions=(), max_steps=2_000_000_000, network=False, facts=False):
+    def __init__(self, actions=(), max_steps=4_000_000_000, network=False, facts=False,
+                 diagrams=False):
         import espc
         import fep_bridge as FB
         import kl0 as K
@@ -431,7 +444,7 @@ class PsiSide:
         windev.device(m).fallback = True
         M.install_row_files(m, [('%s>%s>%s' % (DATA, d, n), w)
                                  for d, n, w in data_files() + (network_files() if network else [])
-                                 + facts_files(facts)])
+                                 + facts_files(facts) + (diagram_files() if diagrams else [])])
         m.reset()
         U = K.ClassRef('simpos##user')
         for _ in m.solve_send(U, 'register', [K.Str(FS.USER), K.Str(CHECKPOINT_PASSWORD),
@@ -695,6 +708,15 @@ def candidate(n):
             ['select', 'I/O WINDOW'], ['answer', 'n']]
 
 
+# car.doc 3.5.3.2 monitor of solution 1's diagram file, 3.5.3.4 the source
+# case of one of its blocks (時計回路) beside it, the reduced view shown and
+# hidden, both windows left
+REFER = [['pick', 'graphic'], ['pick', 'monitor'], ['pick', 'yes'], ['pick', 'load'],
+         ['pick', 'result'], ['pick', 'first'], ['mouse', 'r', 60, 600], ['pick', 'yes'],
+         ['pick', 'show'], ['pick', 'auto'], ['pick', 'hide'], ['pick', 'exit'],
+         ['pick', 'exit'], ['pick', 'yes'], ['leave']]
+
+
 SESSIONS = {
     # start, then EXIT (ioDevice.esp exit_check/1 asks `exit?`)
     'start': EXIT,
@@ -741,7 +763,8 @@ SESSIONS = {
               ['pick', 'MERGE ALL'], ['pick', 'yes'], ['keys', 'ALL'],
               ['pick', '-EXIT-'], ['pick', 'yes']] + EXIT,
     'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'],
-                                        ['pick', 'circuit.exe']] + candidate(1),
+                                        ['pick', 'circuit.exe']] + candidate(1) +
+               [['pick', '[EXIT]'], ['leave']] + EXIT,
     # the whole route with named_facts() in place of the `make` (OURS input):
     # the case base's diagram files first, so that a solution's block can show
     # its case; then the network, the facts, combination; solution 1's
@@ -754,14 +777,15 @@ SESSIONS = {
               ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'], ['pick', 'demo_trans'],
               ['pick', 'addstate'], ['pick', 'named.wme'], ['pick', 'combination'],
               ['select', 'I/O WINDOW'], ['answer', 'n'], ['pick', '解1'], ['pick', 'DO_IT'],
-              ['keys', 'first'], ['pick', '[EXIT]'], ['leave'],
-              ['pick', 'graphic'], ['pick', 'monitor'], ['pick', 'yes'], ['pick', 'load'],
-              ['pick', 'result'], ['pick', 'first']],
+              ['keys', 'first'], ['pick', '[EXIT]'], ['leave']] + REFER + EXIT,
+    # its last part alone, on the diagram files it made (diagram_files())
+    'refer': REFER + EXIT,
 }
 
 
 NEEDS_NETWORK = {'combine', 'named'}         # sessions that load network_files()
 NEEDS_FACTS = {'named'}
+NEEDS_DIAGRAMS = {'refer'}
 
 
 def live(pkl, snap, session='start', record=None):
@@ -772,7 +796,8 @@ def live(pkl, snap, session='start', record=None):
     with ThreadPoolExecutor(1) as ex:       # the compile runs in the binary meanwhile
         started = ex.submit(NativePim, snap)
         psi = PsiSide(SESSIONS[session], network=session in NEEDS_NETWORK,
-                      facts=session in NEEDS_FACTS)
+                      facts=session in NEEDS_FACTS,
+                      diagrams=session in NEEDS_DIAGRAMS)
         pim = started.result()
     tape = []
     try:
@@ -805,7 +830,8 @@ def replay(path, session=None, lenient=False):
     tape = load_tape(path)
     name = session or tape['session']
     psi = PsiSide(SESSIONS[name], network=name in NEEDS_NETWORK,
-                  facts=name in NEEDS_FACTS)
+                  facts=name in NEEDS_FACTS,
+                  diagrams=name in NEEDS_DIAGRAMS)
     left = list(tape['exchanges'])
     stop = psi.run(M.tape_exchange(psi.inner, left, lenient))
     return stop, psi, left

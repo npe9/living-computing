@@ -565,9 +565,11 @@ attribute superior := 0;
 
 % :right_click(W, X, Y) -- window M10 (selector and body OURS): the
 % coordinator's right button on the window; a plain window binds nothing
-% to it (a Pmacs window opens its EDITOR MENU, pmacs_window.esp).
+% to it (a Pmacs window opens its EDITOR MENU, pmacs_window.esp); the
+% inferior form gives its superior mouse#r (basic_window.esp).
 % INTERPOLATED (selector and body OURS): see above.
-:right_click(W, X, Y);
+:right_click(W, X, Y) :- inner(W, I), !, :right_click(I, X, Y);
+:right_click(_, _, _);
 % :left_click(W, X, Y) -- pmacs.md §4.6 (2026-11-27; selector and body
 % OURS): the coordinator's left button on the window already selected; a
 % plain window binds nothing to it (a Pmacs window moves its point there,

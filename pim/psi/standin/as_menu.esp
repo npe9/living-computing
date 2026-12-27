@@ -509,6 +509,11 @@ appended([], L, L);
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
 without_label([], _, []);
+% a multiple-column menu's columns: the first that has it (cbcdss
+% circuit_c.esp:126 `:delete_item(CommandMenu2,modify)`, 2026-12-27); a
+% column left empty stays, so the others keep their numbers (OURS)
+without_label([C | Cs], S, [C1 | Cs]) :- list(C), column_has(C, S), !, without_label(C, S, C1);
+without_label([C | Cs], S, [C | R]) :- nonvector(C), !, without_label(Cs, S, R);
 without_label([I | Is], S, Is) :- labelled(I, S), !;
 without_label([I | Is], S, [I | R]) :- without_label(Is, S, R);
 
@@ -517,6 +522,9 @@ without_label([I | Is], S, [I | R]) :- without_label(Is, S, R);
 labelled(I, S) :- string(S, _, _), !, vector_element(I, 0, L),
         string(L, _, _), equal_string(L, S);
 labelled(I, S) :- vector_element(I, 2, K), bound(K), K == S;
+
+column_has([I | _], S) :- labelled(I, S), !;
+column_has([_ | Is], S) :- column_has(Is, S);
 
 without_key([], _, []);
 without_key([[K, _] | R], K, R) :- !;

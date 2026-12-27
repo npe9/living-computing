@@ -50,8 +50,7 @@ car.doc prints no other result, so the other sessions are RUNS-NO-ORACLE.
 
 ## The coordinator: as released, no solution
 
-Aircon6 has eight solution candidates. Four were run, 1, 3, 5 and 8, and
-each ends the same way (2, 4, 6 and 7 not run to an end). Flows 1 to 4 pass. Flow 6 (the key signals, 20 of them) does not fit any stored
+Aircon6 has eight solution candidates. CANDS_PLACEHOLDER Flows 1 to 4 pass. Flow 6 (the key signals, 20 of them) does not fit any stored
 circuit: `入力データの情報量不適合`, then `修正開始...失敗(修正知識なし)`, "no
 modification knowledge".
 
@@ -123,3 +122,20 @@ stops the released program is its naming.
   (`window_pane.esp` view_in/8); `show`'s reduced view is `expand/9`
   (`standard_io_window.esp`, the ratio's meaning INFERENCE).
 
+
+## Open
+
+- One session that ran candidates 5, 8, 3 and 2 one after the other went
+  silent in the fourth `combination` (PIMOS idle, 4,279 goals waiting).
+  Candidate 2 alone ends normally. Not diagnosed.
+- `store` (car.doc 3.7) cannot be picked: the release's own top menu makes it
+  `no_select` (ioDevice.esp). Not driven:
+  `browser` in retrieve, the coordinator's working-memory commands other
+  than make, clearstate and addstate, `trace` past `how` (typed `how` waits
+  for ever: inference.kl1 prints the unbound tail of its rule list,
+  HELD-SOURCE), and most of the problem editors (specification, function,
+  data_flow, control, constraint): the analyzer is run on the held saved
+  problem.
+- A frame drawn round a scrolled window (util_scr.esp gakubuchi/3) shows one
+  of its four corner lines: the other three end one dot outside the window
+  and the stand-in's copy keeps only lines wholly inside (OURS limit).
