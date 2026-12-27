@@ -96,6 +96,27 @@ def write(K, t, ops=None):
     return simpos_files.unparse(K, t, who='standard_io_buffer')
 
 
+def read_default(K, text, pool):
+    """read_one, and for a buffer whose pool was never asked for (POOL
+    None), text that does not read so is read with the pool's default, the
+    system operators (esp_reader SYSTEM_OPS).  HELD-SOURCE: MENDELS's run
+    (test_mendels_drive CONSTRAIN, 2026-12-27) reads
+    `[ormethod(or1/or,['$t2_1','$t2_2'],t2)]`, its own names (expand_mdl
+    .esp:80 `(Name/or)), with a buffer it gave no operator; before,
+    gett/2 failed there and the or-method never lit.  INFERENCE that a
+    new buffer's pool is not empty, as esp_reader's module doc says of a
+    file's.  Only text that failed before reads otherwise."""
+    try:
+        return read_one(K, text, pool)
+    except ValueError as e:
+        if pool is not None:
+            raise
+        try:
+            return read_one(K, text, [])
+        except ValueError:
+            raise e from None
+
+
 def read_one(K, text, pool=None, names=None):
     """(term, rest) of TEXT: the first term, ended by `.` or by the
     text's end (module doc).  None when TEXT holds no term.  POOL: None,
@@ -397,7 +418,7 @@ def install(models, K):
         try:
             # the buffer's operator pool, when one was asked for (owner
             # decision 2026-12-01, "Yes to both"; module doc)
-            got = read_one(sys_K(), rest, m.input_pool(b))
+            got = read_default(sys_K(), rest, m.input_pool(b))
         except ValueError as e:
             # text the reader cannot read: gett/2 fails (the owner's
             # decision, 2026-11-30; INFERENCE from the held callers, module

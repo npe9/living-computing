@@ -1205,11 +1205,11 @@ CONSTRAIN_MDL = [
     "method('$t2_2',['$e2'],['$e1'],[],[],[],[],nor):-",
     "ormethod(or1,['$t2_1','$t2_2'],t2);"]
 CONSTRAIN_STOP = 'waits: mendel##system_io < mendel##mendel_main'
-CONSTRAIN_FRAME = ('5' * 64, 0)
+CONSTRAIN_FRAME = ('73d59c5eb80265e33852b1dda62063747bfc6dce40b4aad338a0794a37b91596', 161437)
 CONSTRAIN_PNG = os.path.join(SCREENS, 'mendels_constrain_run.png')
-CONSTRAIN_BLINK = ('6' * 64, 0, os.path.join(SCREENS, 'mendels_constrain_fire_t1.png'))
-CONSTRAIN_EXCHANGES = 0
-CONSTRAIN_FIRES = 0
+CONSTRAIN_BLINK = ('a7e8d84cce394d258a91853ec13e7e091e624f62f8d436a636f8233afa2a019f', 160370, os.path.join(SCREENS, 'mendels_constrain_fire_t1.png'))
+CONSTRAIN_EXCHANGES = 431
+CONSTRAIN_FIRES = 72
 CONSTRAIN_BUDGET = 24000000
 # LIST, §4 (4) [3] with `list` in place of PORT's `window` (extern.esp
 # data_modify/2 asks `list>`), (6) [2] "データが設定されていれば実行開始": no
@@ -1934,6 +1934,8 @@ class Drives(unittest.TestCase):
         sig, given, psi = D.run(CONSTRAIN, D.CONSTRAIN_TAPE, blinks=2)
         self.assertEqual((sig, given), (CONSTRAIN_STOP, len(CONSTRAIN)))
         self.frame_is(psi, CONSTRAIN_FRAME, CONSTRAIN_PNG)
+        # as test_simulation: only the last firing's answer has no reply
+        self.assertEqual(psi.diverged, CONSTRAIN_EXCHANGES)
         self.assertEqual(len(psi.blinks), CONSTRAIN_FIRES)
         h, n, png = psi.blinks[1]
         self.assertEqual((h, n), CONSTRAIN_BLINK[:2])
