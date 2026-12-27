@@ -544,61 +544,12 @@ def install(k):
     M.enter_pred = lambda m, p: m._e.enter_pred(p.arity)
     for n in ('hooked', 'wake'):
         ORIG.pop(n, None)
-    K.P.ch = _Letters(K.P.ch).__getitem__
-    K.P.parse_bytes = _parsed(K.P.parse_bytes)
-    K._record = _record
-    import winfb
-    import windev
     import draw
-    draw.install(N, winfb)
-    draw.install_device(N, winfb, windev)
+    import loading
+    draw.start(N)
+    loading.start(N, K)
     if os.environ.get('PSINATIVE_CACHE'):
         _quick_start(os.environ['PSINATIVE_CACHE'])
-
-
-# -- the held packages (OURS, speed: the same values).  A held class's
-# constants are read from its package's file at their first use (kl0
-# _record), a second or two of a session's first keys
-def _parsed(parse, seen={}):
-    """ptfdump.parse_bytes, each package file parsed once: it computes from
-    its bytes alone"""
-    def parse_bytes(data, *a, **k):
-        if a or k or not isinstance(data, bytes):
-            return parse(data, *a, **k)
-        if data not in seen:
-            seen[data] = parse(data)
-        name, attrs, recs = seen[data]
-        return name, dict(attrs), list(recs)
-    return parse_bytes
-
-
-class _Letters(dict):
-    """ptfdump.ch, each code's letter kept"""
-
-    def __init__(self, ch):
-        dict.__init__(self)
-        self.ch = ch
-
-    def __missing__(self, x):
-        self[x] = c = self.ch(x)
-        return c
-
-
-def _record(t):
-    """kl0._record, the packages of another name passed by without being
-    parsed: a .ptf file begins 0001, the name's length, the name
-    (ptfdump.parse_bytes)"""
-    if t.id not in K._RECORDS:
-        import held
-        want = t.package
-        for label in held.PTF:
-            d = held.ptf_bytes(label)
-            n = int.from_bytes(d[2:4], 'big')
-            if ''.join(K.P.ch(int.from_bytes(d[i:i + 2], 'big')) for i in range(4, 4 + 2 * n, 2)) != want:
-                continue
-            for r in K.P.parse_bytes(d)[2]:
-                K._RECORDS[r['id']] = r
-    return K._RECORDS[t.id]
 
 
 # -- a quick start (OURS; only with PSINATIVE_CACHE=DIR, which the launchers

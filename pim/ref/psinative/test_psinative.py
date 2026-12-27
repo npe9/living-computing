@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ref/psinative's own checks (OURS), under a minute, no checkpoint:
+"""ref/psinative's own checks (OURS), about a minute, no checkpoint:
 
     python3 ref/psinative/test_psinative.py
 
@@ -11,7 +11,10 @@ Machine.fail, Machine.dispatch and new_instance is called.
 
 Injections (lockstep.py --inject, run by Lockstep.test_faults_found):
 OBSERVED 2026-12-27, `var` DIFFERENT at instruction 5,000 (variables), `reg`
-at 5,050 (registers), `slot` (choice points)."""
+at 5,050 (registers), `slot` (choice points); in CHAL's session `dot` and
+`word` at the next command drawn on that surface, `cell` at the 20th class
+loaded, `method` at a class built."""
+import concurrent.futures
 import os
 import re
 import subprocess
@@ -37,6 +40,13 @@ class Lockstep(unittest.TestCase):
         self.assertGreater(n, 8000)
 
     def test_faults_found(self):
+        names = ('dot', 'word', 'cell', 'method')
+        with concurrent.futures.ThreadPoolExecutor(2) as ex:
+            # the screen and the loading (lockstep.watch)
+            ran = list(ex.map(lambda n: lockstep('--every', '1009', '--inject', n, 'psi/chal.py', 'run'), names))
+        for name, (rc, out) in zip(names, ran):
+            self.assertEqual(rc, 1, name)
+            self.assertIn({'cell': 'a class loaded', 'method': 'a class built'}.get(name, 'a command drawn'), out)
         for name, field in (('var', 'variables'), ('reg', 'registers'), ('slot', 'choice points')):
             rc, out = lockstep('--every', '50', '--inject', name, PROGRAM)
             self.assertEqual(rc, 1, name)
@@ -54,7 +64,7 @@ class Screen(unittest.TestCase):
     def frames(self):
         """winfb.py twice, the second on the engine"""
         import importlib.util
-        sys.path.insert(0, HERE)
+        sys.path[:0] = [HERE, os.path.join(PIM, 'psi')]
         import draw
         import psinative
         mods = []
@@ -163,6 +173,74 @@ class Screen(unittest.TestCase):
         draw.install_device(psinative.load(), new, wd)
         for h in (None, 944):
             self.assertEqual(windev.png_bytes(a, h), wd.png_bytes(b, h))
+
+
+class Ported(unittest.TestCase):
+    """the references are as they were when they were ported"""
+
+    def test_ported(self):
+        sys.path.insert(0, HERE)
+        import loading
+        import psinative
+        N = psinative.load()
+        stale = [n for n, h in loading.PORTED.items() if loading.pin(N, n) != h]
+        self.assertEqual(stale, [], 'changed since src/ was ported from them, so they run themselves, slower: make '
+                         'the same change in src/ (README.md "When a reference changes"), see espc_check.py and '
+                         'lockstep_all.py pass, then put `loading.py pins` in loading.PORTED')
+        # comments and blank lines are no change; a string's `#` is
+        code = N.code_only
+        self.assertEqual(code(b"a = '#'  # x\n\n# y\nb = 1\n"), code(b"a = '#'\nb = 1 # z\n"))
+        self.assertNotEqual(code(b"a = '#1'\n"), code(b"a = '#2'\n"))
+        self.assertNotEqual(code(b"s = \"\"\"'\n# 1\n\"\"\"\n"), code(b"s = \"\"\"'\n# 2\n\"\"\"\n"))
+
+
+class Loading(unittest.TestCase):
+    """the held packages, the method tables and the compiler against
+    librarian.py's and espc.py's own"""
+
+    def test_packages(self):
+        sys.path[:0] = [HERE, os.path.join(PIM, 'psi')]
+        import held
+        import subprocess as sp
+        import lockstep
+        lib = {}
+        for engine in ('', 'native'):
+            # each class, its constants, its record and its tables, a line each
+            p = subprocess.run([sys.executable, '-c', PACKAGES % dict(psi=os.path.join(PIM, 'psi'), here=HERE)],
+                               env=dict(os.environ, PSI_ENGINE=engine), capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+            lib[engine] = p.stdout.splitlines()
+        self.assertGreater(len(lib['']), 550)
+        self.assertEqual(lib[''], lib['native'])
+        N = __import__('psinative').load()
+        for a in sorted({v[0] for v in held.PTF.values()}):
+            path = os.path.join(held.NONLOCAL, a)
+            with open(path, 'rb') as f:
+                self.assertEqual(N.uncompress(f.read()), sp.run(['gzip', '-dc', path], capture_output=True).stdout, a)
+        self.assertIsNone(N.uncompress(b'\x1f\x9d\x90\xff\xff\xff'))
+        self.assertTrue(lockstep.plain({'a': (1, [None])}))
+
+    def test_standins(self):
+        """every stand-in (espc_check.py does the held programs, 6 minutes)"""
+        p = subprocess.run([sys.executable, os.path.join(HERE, 'espc_check.py'), 'standins'], capture_output=True,
+                           text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr[-2000:])
+        n = re.search(r'(\d+) files +(\d+) classes +(\d+) cells  SAME', p.stdout)
+        self.assertGreater(int(n.group(3)), 60000)
+        self.assertNotIn('left to espc.py', p.stdout)
+
+
+PACKAGES = '''
+import sys
+sys.path[:0] = [%(psi)r, %(here)r]
+import kl0 as K, lockstep as L
+lib = K.load_six()
+for cid, t in lib.templates.items():
+    print(cid, L.crc(t), L.crc(K.read_pool(t)), L.crc(K._record(t)))
+for cid in lib.templates:
+    print(cid, L.crc(L.tables(lib.build(cid))))
+print(L.crc(lib.atoms), L.crc(lib.packages))
+'''
 
 
 class QuickStart(unittest.TestCase):

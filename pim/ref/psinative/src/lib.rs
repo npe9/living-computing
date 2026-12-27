@@ -5,10 +5,16 @@
 #![allow(static_mut_refs)]
 mod builtins;
 mod code;
+mod compile;
 mod draw;
+mod esp;
+mod espc;
 mod exec;
+mod load;
+mod macros;
 mod num;
 mod obj;
+mod ptf;
 mod raster;
 mod state;
 
@@ -140,6 +146,50 @@ unsafe extern "C" fn m_epoch(_o: O, _a: O) -> O {
 unsafe extern "C" fn m_var_n(_o: O, _a: O) -> O {
     mkint(VAR_N as i64)
 }
+/// code_only(bytes): a Python source without its comments, the space at its
+/// lines' ends and its blank lines
+unsafe extern "C" fn m_code_only(_o: O, a: O) -> O {
+    let p = f::PyBytes_AsString(a) as *const u8;
+    if p.is_null() {
+        return null_mut();
+    }
+    let s = std::slice::from_raw_parts(p, f::PyBytes_Size(a) as usize);
+    let mut out: Vec<u8> = Vec::with_capacity(s.len());
+    let mut i = 0;
+    while i < s.len() {
+        let c = s[i];
+        if c == b'#' {
+            while i < s.len() && s[i] != b'\n' {
+                i += 1
+            }
+            continue;
+        }
+        if c == b'\n' {
+            while out.last().is_some_and(|c| matches!(c, b' ' | b'\t' | b'\r')) {
+                out.pop();
+            }
+            if out.last().is_some_and(|c| *c != b'\n') {
+                out.push(c)
+            }
+            i += 1;
+            continue;
+        }
+        if c == b'"' || c == b'\'' {
+            let n = if s[i..].starts_with(&[c, c, c]) { 3 } else { 1 };
+            let from = i;
+            i += n;
+            while i < s.len() && !(s[i] == c && (n == 1 || s[i..].starts_with(&[c, c, c]))) {
+                i += 1 + (s[i] == b'\\') as usize
+            }
+            i = (i + n).min(s.len());
+            out.extend_from_slice(&s[from..i]);
+            continue;
+        }
+        out.push(c);
+        i += 1
+    }
+    f::PyBytes_FromStringAndSize(out.as_ptr() as *const _, out.len() as isize)
+}
 /// init(kl0 module, helper module): the classes and their slots
 unsafe extern "C" fn m_init(_o: O, a: O) -> O {
     match init(f::PyTuple_GET_ITEM(a, 0), f::PyTuple_GET_ITEM(a, 1)) {
@@ -214,8 +264,11 @@ pub unsafe extern "C" fn PyInit__psinative() -> O {
         return null_mut();
     }
     let Ok(raster) = draw::make_types() else { return null_mut() };
-    let mm = Box::leak(Box::new([
+    let mut mm = load::methods();
+    mm.extend(compile::methods());
+    mm.extend([
         meth(c"init", m_init, f::METH_VARARGS),
+        meth(c"code_only", m_code_only, f::METH_O),
         meth(c"deref", m_deref, f::METH_O),
         meth(c"changed", m_epoch, f::METH_NOARGS),
         meth(c"var_n", m_var_n, f::METH_NOARGS),
@@ -223,7 +276,8 @@ pub unsafe extern "C" fn PyInit__psinative() -> O {
         meth(c"draw_classes", draw::m_classes, f::METH_VARARGS),
         meth(c"draw_trace", draw::m_trace, f::METH_O),
         f::PyMethodDef::zeroed(),
-    ]));
+    ]);
+    let mm = Box::leak(mm.into_boxed_slice());
     DEF.m_base = f::PyModuleDef_HEAD_INIT;
     DEF.m_name = c"_psinative".as_ptr();
     DEF.m_size = -1;

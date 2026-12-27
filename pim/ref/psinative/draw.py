@@ -73,6 +73,16 @@ def trace(N, f):
     N.draw_trace(f)
 
 
+def start(N):
+    """the screen of a session (psinative.install)"""
+    import loading
+    import windev
+    import winfb
+    if loading.ported(N, 'winfb.py', 'windev.py'):
+        install(N, winfb)
+        install_device(N, winfb, windev)
+
+
 def install(N, FB):
     """the engine module N's Raster under FB (the winfb module)'s Frame"""
     F = FB.Frame
