@@ -122,7 +122,7 @@ fn a_machine_can_move_to_a_thread() {
 
 /// A reported goal's arguments (2026-12-27, examds's check_uni2/8): more than
 /// six are a long vector, tag VECT0 + 14.  Injected, OBSERVED: the tag
-/// VECT0 + 2n for any n (the rule before) fails for 7 and 8
+/// VECT0 + 2n for any n (the rule before) fails at n = 7, no other test does
 #[test]
 fn a_reported_argument_vector_of_any_length() {
     for n in [1u32, 6, 7, 8] {
