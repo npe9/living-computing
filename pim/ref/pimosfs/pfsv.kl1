@@ -427,8 +427,11 @@ create2(F, _, _, _, _, R, V, V1, P, P1, S) :- F < 0 | S = abnormal(no_file_numbe
 log(normal, Ts, V, V1, S) :- true | update(Ts, S, V, V1).
 otherwise.
 log(C, _, V, V1, S) :- true | S = C, V = V1.
-done(normal, F, Tb, Fr, Dr, V, V1, P, P1) :- true |
-    P = [put({m, F}, Tb, _)|P1], frees(Fr, V, V2), drops(Dr, V2, V1).
+% (the table keeps the record as the log has it now: its block
+% generation one on, pfsl:term; found by pfs_check.py, 2026-12-27)
+bump(R, R1) :- true | pfsd:get4(R, 0, G), pfsd:put4(R, 0, ~((G + 1) /\ 16#"FFFFFF"), R1).
+done(normal, F, {R, Bs, Ls}, Fr, Dr, V, V1, P, P1) :- true |
+    bump(R, R1), P = [put({m, F}, {R1, Bs, Ls}, _)|P1], frees(Fr, V, V2), drops(Dr, V2, V1).
 otherwise.
 done(_, _, _, _, _, V, V1, P, P1) :- true | V = V1, P = P1.
 made(normal, F, R, P, P1) :- true | P = [put({f, F}, 1, _)|P1], R = normal(F).
@@ -595,7 +598,7 @@ parent({X, [{0, E, [M, {Dd, _}|Ms]}|Bs], Ls}, F, D, {X1, B1, L1}, {X2, B2, L2}, 
     Ms1 = [M, {Dd, D}|Ms], place(X, 0, H), build(F, 0, Ms1, S), links(X1, -1, Y1, _), links(X2, 1, Y2, _),
     A = {Y1, B1, L1}, B = {Y2, B2, L2}, Ts = [write_manager_file(F, X), write_directory(F, 0, H, S)],
     Tf = {X, [{0, E, Ms1}|Bs], Ls}.
-self(normal, Tf, F, P, P1) :- Tf = {_, _, _} | P = [put({m, F}, Tf, _)|P1].
+self(normal, {R, Bs, Ls}, F, P, P1) :- true | bump(R, R1), P = [put({m, F}, {R1, Bs, Ls}, _)|P1].
 otherwise.
 self(_, _, _, P, P1) :- true | P = P1.
 key(write_manager_file(F, _), K) :- true | K = {r, F}.
@@ -632,7 +635,7 @@ set(owner, X, _, Y, Y1) :- true | pfsd:put2(Y, 12, X, Y1).
 set(group, X, _, Y, Y1) :- true | pfsd:put2(Y, 14, X, Y1).
 set(permission, X, K, Y, Y1) :- true | pfsd:put2(Y, 8, ~((K << 12) \/ (X /\ 511)), Y1).
 set(time, X, _, Y, Y1) :- true | touch(Y, X, Y1).
-reput({{_, Bs, Ls}}, Y, F, P, P1) :- true | P = [put({m, F}, {Y, Bs, Ls}, _)|P1].
+reput({{_, Bs, Ls}}, Y, F, P, P1) :- true | bump(Y, Y1), P = [put({m, F}, {Y1, Bs, Ls}, _)|P1].
 reput({}, _, _, P, P1) :- true | P = P1.
 
 % ---- a data file's blocks (4,096 bytes; the first 1,024 alone while

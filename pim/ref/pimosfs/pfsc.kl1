@@ -20,7 +20,7 @@ data1([syncall(St)|In], S, P) :- true | P = [get_all(L)|P1], all(L, P1, P2, norm
 data1([], S, P) :- true | S = [], P = [get_all(L)], shut(L).
 shut([{_, Bs}|L]) :- true | shut1(Bs), shut(L).
 shut([]) :- true | true.
-shut1([{_, B}|Bs]) :- true | B = [], shut1(Bs).
+shut1([{_, B}|Bs]) :- true | B = [end], shut1(Bs).
 shut1([]) :- true | true.
 att({}, F, N, Fr, To, S, S1, L) :- true | S = {S1, S2}, new(F, N, Fr, To, S2, B), L = [{N, B}].
 att({L0}, F, N, Fr, To, S, S1, L) :- true | att1(L0, F, N, Fr, To, S, S1, L).
@@ -61,7 +61,8 @@ block([swap(I, D)|In], K, S, C, Os, N) :- true |
 block([sync(St)|In], K, S, C, Os, N) :- true | sync(Os, K, S, S1, Os1, In, In1, normal, St), block(In1, K, S1, C, Os1, N).
 block([purge(Dn)|In], _, S, C, Os, _) :- true | S = [], purge(Os, normal, Dn), C = [], drain(In).
 block([bye(I)|In], K, S, C, Os, N) :- true | bye(Os, I, Os1), block(In, K, S, C, Os1, N).
-block([], _, S, _, Os, _) :- true | S = [], close(Os).
+% (the volume goes: an end said, for the block's own stream keeps In open)
+block([end|In], _, S, C, Os, _) :- true | S = [], C = [], close(Os), drain(In).
 otherwise.
 block([_|In], K, S, C, Os, N) :- true | block(In, K, S, C, Os, N).
 from([M|Fr], I, C) :- true | C = [M1|C1], tag(M, I, M1), from(Fr, I, C1).

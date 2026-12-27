@@ -16,7 +16,7 @@
 %   dismount(LVN, ^St)  syncall(LVN, ^St)  left(LVN, ^R)  stop(^St)
 % A path is ">a>b"; ".." goes up, from a volume's root too.
 :- module pfs.
-:- public go/0, filter/3, start/1.
+:- public go/0, filter/3, start/1, device/7.
 :- with_macro pimos.
 
 go :- true | start(Fs), merge(Fs1, Fs),

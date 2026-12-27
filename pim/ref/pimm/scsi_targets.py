@@ -165,8 +165,12 @@ class Disk(Target):
            0x1d: (5, 'diagnostic'), 0x1e: (5, 'prevent_removal'), 0x25: (9, 'read_capacity'),
            0x28: (9, 'read'), 0x2a: (9, 'write'), 0x2e: (9, 'write_and_verify')}
 
-    def __init__(self, path, read_only=False, blocks=LAST_BLOCK + 1):
-        """path: the image, made with `blocks` blocks if it is not there"""
+    def __init__(self, path, read_only=False, blocks=LAST_BLOCK + 1, journal=None):
+        """path: the image, made with `blocks` blocks if it is not there;
+        journal: a file that gets every write in order, {block, blocks,
+        data}, for what a stop between two writes leaves (ref/pimosfs/
+        pfs_check.py --crash)"""
+        self.journal = open(journal, 'ab') if journal else None
         if not read_only and not os.path.exists(path):
             with open(path, 'xb') as f:
                 f.truncate(blocks * BLOCK)
@@ -205,6 +209,9 @@ class Disk(Target):
         self.f.seek(at)
         self.f.write(data[:n])
         self.f.flush()
+        if self.journal:
+            self.journal.write(struct.pack('>II', at // BLOCK, n // BLOCK) + data[:n])
+            self.journal.flush()
 
     def write_and_verify(self, cdb, length, data):
         self.write(cdb, length, data)
@@ -414,7 +421,7 @@ class Tape(Target):
 
 
 def parse(kind, spec):
-    """{unit: target} of a command line's IMAGE[,unit=U][,ro][,blocks=N]
+    """{unit: target} of a command line's IMAGE[,unit=U][,ro][,blocks=N][,journal=FILE]
     (a disk) or IMAGE[,unit=U][,ro][,block=N] (a tape)"""
     path, *rest = spec.split(',')
     unit, kw = (DISK_UNIT if kind is Disk else TAPE_UNIT), {}
@@ -426,6 +433,8 @@ def parse(kind, spec):
             kw['read_only'] = True
         elif k == ('blocks' if kind is Disk else 'block'):
             kw[k] = int(v)
+        elif k == 'journal' and kind is Disk:
+            kw[k] = v
         else:
             raise ValueError('%r in %r' % (x, spec))
     if not 0 <= unit <= 5:

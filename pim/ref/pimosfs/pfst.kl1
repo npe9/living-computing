@@ -2,8 +2,8 @@
 % PIMOS: the service `pimos_file` is asked for at the general request
 % device.  Each goal of shell_check.py's cases pfs and pfs2 (pfsk.kl1's: pfskappa).
 :- module pfst.
-:- public one/2, two/3, fill/2, tree/1, many/3, less/3, big/1, back/1, share/1, share2/1, race/2,
-          names/1, dirty/1, open/1, busy/1, hold/1, full/1, buf/3, sm/6.
+:- public count/2, one/2, two/3, fill/2, tree/1, many/3, less/3, big/1, back/1, share/1, share2/1, race/2,
+          names/1, dirty/1, open/1, busy/1, hold/1, full/2, smalls/1, perm/2, gc/1, buf/3, sm/6.
 :- with_macro pimos.
 
 fs(S) :- true | shoen:raise(pimos_tag#task, general_request, GRD), GRD = [request(pimos_file, _, R)], fs1(R, S).
@@ -80,6 +80,7 @@ otherwise.
 cn(X, C) :- true | C = X.
 cn1([_|L], K, C) :- K1 := K + 1 | cn1(L, K1, C).
 cn1([], K, C) :- true | C = K.
+count(D, R) :- true | one({list, D}, L), cn(L, R).
 less(D, N, R) :- true | fs(S), less1(0, N, D, S, S1, 0, K), S1 = [list(D, L), attributes(D, A)], lk(A, A1), cn(L, C), R = {K, C, A1}.
 less1(I, N, D, S, S1, K, K1) :- I < N, I mod 10 =\= 0 | path(D, I, P), S = [unlink(P, R)|S2], ok(R, K, K2), less1(~(I+1), N, D, S2, S1, K2, K1).
 less1(I, N, D, S, S1, K, K1) :- I < N, I mod 10 =:= 0 | less1(~(I+1), N, D, S, S1, K, K1).
@@ -208,13 +209,58 @@ hd(normal(F), R) :- true | F = [read(0, 1, B, 0, X)], new_string(B, 1, 8), short
 otherwise.
 hd(X, R) :- true | R = X.
 
-% full(R): the volume filled; the last write is refused and what was
-% there stays
-full(R) :- true | one(create(">f1", 420), C), fl1(C, R).
-fl1(C, R) :- wait(C) | one(open(">f1"), X), fl2(X, R).
-fl2(normal(F), R) :- true | buf(8000, 1, B), F = [write(0, 8000, B, 0, W)|F1], short(W, S), fl3(S, 8000, F1, R).
-fl3(8000, O, F, R) :- O < 4000000 | buf(8000, 1, B), F = [write(O, 8000, B, 0, W)|F1], short(W, S), fl3(S, ~(O+8000), F1, R).
+% smalls(R): thirty small files made and taken away: their blocks, united
+% again, are large ones for what comes next
+smalls(R) :- true | fs(S), sma(0, S, S1), S1 = [], R = done.
+sma(I, S, S1) :- I < 30 | path("", I, P), one(create(P, 420), C), sma1(C, P, I, S, S1).
+sma(30, S, S1) :- true | smd(0, normal, S, S1).
+sma1(C, P, I, S, S1) :- wait(C) | one(open(P), X), sma2(X, I, S, S1).
+sma2(normal(F), I, S, S1) :- true | buf(10, 1, B), F = [write(0, 10, B, 0, W)], sma3(W, I, S, S1).
+sma3(W, I, S, S1) :- wait(W) | sma(~(I+1), S, S1).
+smd(I, C, S, S1) :- wait(C), I < 30 | path("", I, P), S = [unlink(P, U)|S2], smd(~(I+1), U, S2, S1).
+smd(30, C, S, S1) :- wait(C) | S = S1.
+
+% full(LV, R): the system's root volume LV filled; the last write is
+% refused and what was there stays
+full(LV, R) :- true | one(create(">f1", 420), C), fl1(C, LV, R).
+fl1(C, LV, R) :- wait(C) | one(open(">f1"), X), fl2(X, LV, R).
+fl2(normal(F), LV, R) :- true | buf(8000, 1, B), F = [write(0, 8000, B, 0, W)|F1], fl3(W, 8000, F1, LV, R).
+fl3(normal(_, B), O, F, LV, R) :- true | F = [write(O, 8000, B, 0, W)|F1], fl3(W, ~(O+8000), F1, LV, R).
 otherwise.
-fl3(E, _, F, R) :- true |
+fl3(E, O, F, LV, R) :- true |
     new_string(B, 8000, 8), F = [read(0, 8000, B, 0, X)], same(X, 0, 1, S), one1([S], create(">f2", 420), C),
-    one1([C], unlink(">f1"), U), one1([U], unlink(">f2"), U2), one1([U2], left(r), L), R = [E, S, C, U, U2, L].
+    one1([C], unlink(">f1"), U), one1([U], unlink(">f2"), U2), one1([U2], left(LV), L), R = [O, E, S, C, U, U2, L].
+
+% perm(Block, R): a file system of this goal's own on that part of the
+% disk, and users 5 (group 7), 6 (groups 7, 8) and 9 (9) on it
+perm(B, R) :- true |
+    pfs:start(Fs), merge(F0, Fs), F0 = [format(2, B, {1, 128, 64, 32}, {0, [0]}, A0)|F1], perm1(A0, B, F1, R).
+perm1(normal, B, F, R) :- true | F = [mount(p, 2, B, A)|F1], perm2(A, F1, R).
+otherwise.
+perm1(X, _, _, R) :- true | R = X.
+perm2(normal, F, R) :- true |
+    F = [root(Rt), cache(0, C)|F1], F1 = {G0, G1, G2, G3, F2}, C = {C0, C1, C2, C3},
+    pfs:device(S0, _, _, {0, [0]}, Rt, C0, G0), pfs:device(S1, _, _, {5, [7]}, Rt, C1, G1),
+    pfs:device(S2, _, _, {6, [7, 8]}, Rt, C2, G2), pfs:device(S3, _, _, {9, [9]}, Rt, C3, G3),
+    S0 = [mkdir(">home", 511, A)|T0], pm(A, S1, S2, S3, R), pm9(R, T0, F2).
+pm(A, S1, S2, S3, R) :- wait(A) |
+    S1 = [create(">x", 420, B0), create(">home>f", 416, B1), mkdir(">home>d", 448, B2)|T1], pm1(B2, T1, S2, S3, L), 
+    R = [{B0, B1, B2}|L].
+pm1(B, S1, S2, S3, R) :- wait(B) |
+    S2 = [open(">home>f", X1), list(">home>d", X2), create(">home>d>g", 420, X3), change_permission(">home>f", 511, X4)|T2],
+    S3 = [open(">home>f", Y1), unlink(">x", Y2)|T3], wr(X1, W2), wr(Y1, W3), pm2([W2, W3, X2, X3, X4, Y1, Y2], S1, T2, T3, R1),
+    R = [W2, {X2, X3, X4}, W3, Y2|R1].
+pm2([X|L], S1, S2, S3, R) :- wait(X) | pm2(L, S1, S2, S3, R).
+pm2([], S1, S2, S3, R) :- true | S1 = [change_permission(">home>f", 438, A)|T1], pm3(A, T1, S2, S3, R).
+pm3(A, S1, S2, S3, R) :- wait(A) | S1 = [], S2 = [], S3 = [open(">home>f", X)], wr(X, W), R = [A, W].
+wr(normal(F), W) :- true | buf(4, 1, B), F = [write(0, 4, B, 0, Y)], short(Y, W).
+otherwise.
+wr(X, W) :- true | W = X.
+pm9([_, _, _, _, _, A, W], T, F) :- wait(W), wait(A) | T = [], F = [dismount(p, X)|F1], pm10(X, F1).
+pm10(X, F) :- wait(X) | F = [stop(_)].
+
+% gc(R): a collection on every node, which reports what waits for ever
+gc(R) :- true | current_node(_, N), gcs(0, N, L), al(L, N, R).
+gcs(I, N, L) :- I < N | gc1(X)@node(I), L = [X|L1], gcs(~(I+1), N, L1).
+gcs(N, N, L) :- true | L = [].
+gc1(X) :- collect_garbage | X = done.
