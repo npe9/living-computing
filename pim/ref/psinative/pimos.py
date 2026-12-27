@@ -133,3 +133,133 @@ class PimSide:
     def window(self):
         self.close()
         return ''.join(t for _d, t in self.dev.log[self.log0:])
+
+
+# ---------------------------------------------------------------- N PEs
+class MultiPim:
+    """PIMOS on N PE threads (ref/native's `serve`, ref/native/demo.py's
+    Demo) behind psi/kl1dev.py's session: its PimSide's place, the device a
+    Kl1DevFep (SIMPOS's files, windows and string I/O), booted from the
+    slim machine (M5_CACHE, or LINK.pkl collected: ref/pimm/m5_boot.py).
+
+    LIVE False: run() is blocking, the exchanges in turn as kl1dev's.  True
+    (the launcher): PIMOS runs on a thread of its own while SIMPOS goes on;
+    run() starts it and waits WAIT_S for packets, pending() says whether
+    there are any.  LABEL: OURS, both; the machines ran apart."""
+    WAIT_S = 0.05
+
+    def __init__(self, link, n=4, live=False, heap=None):
+        import shutil
+        import tempfile
+        import threading
+        root = tempfile.mkdtemp(prefix='pim_demo_', dir=os.environ.get('PE_NATIVE_TMP') or None)
+        os.environ['PE_NATIVE_TMP'] = root
+        os.environ['PE_NATIVE_THREADS'] = '1'
+        sys.path.insert(0, os.path.join(PIM, 'ref', 'native'))
+        import fep as fepm
+        import kl1dev
+        import m5_boot as m5
+        import m6_mgtpn as m6
+        import pe_native
+        import demo
+        pe_native.install()
+        blob, loaded, _info = m5.slim(link)
+        plain = fepm.Fep
+
+        def device(*a, **k):
+            # Demo makes its FEP by this name
+            fepm.Fep = plain
+            k.pop('fs', None)
+            d = kl1dev.Kl1DevFep(*a, **k)
+            d.paths = []
+            return d
+        fepm.Fep = device
+        try:
+            self.demo = demo.Demo(blob, loaded, n, 1000000, heap or m6.HEAP_LIMIT)
+        finally:
+            fepm.Fep = plain
+        self.dev, self.n, self.live = self.demo.dev, n, live
+        self.stop_of = demo.stop_of
+        self.m = Counts()
+        self.wall, self.gos, self.reductions = 0.0, 0, [0] * n
+        self.lock = threading.Condition()
+        self.queue = []             # LIVE: the PSI's packets for PIMOS
+        self.busy = False
+        self.late = [False]         # a packet was given to a running PIMOS
+        self.error = None
+        self.root = root
+
+        def end():
+            try:
+                pe_native._close()
+            finally:
+                shutil.rmtree(root, ignore_errors=True)
+        import atexit
+        atexit.register(end)
+        if live:
+            put = self.dev.from_psi
+            self.put = put
+            self.dev.from_psi = self.queue.append
+            threading.Thread(target=self.work, daemon=True).start()
+
+    def go(self):
+        t = time.perf_counter()
+        _text, r = self.demo.go([])
+        self.wall += time.perf_counter() - t
+        self.gos += 1
+        self.m.instructions = sum(r['instructions'])
+        self.reductions = r['reductions']
+        stop = self.stop_of(r)
+        if not stop.startswith('nothing left'):
+            raise RuntimeError('PIMOS stopped: %s' % stop)
+
+    def take(self):
+        out, self.dev.to_psi = self.dev.to_psi, []
+        return out
+
+    def work(self):
+        """LIVE: PIMOS's own thread"""
+        late = self.late
+        while True:
+            with self.lock:
+                while not self.busy:
+                    self.lock.wait()
+                q, self.queue[:] = list(self.queue), []
+            try:
+                for raw in q:
+                    self.put(raw)
+                before = len(self.dev.replies)
+                self.go()
+            except Exception as e:
+                self.error = e
+            with self.lock:
+                # a packet given while the run was ending waits in the FEP:
+                # another run takes it (unless PIMOS leaves it there)
+                left = len(self.dev.replies)
+                self.busy = self.error is None and (bool(self.queue) or 0 < left and (left != before or late[0]))
+                late[0] = False
+                self.lock.notify_all()
+
+    def pending(self):
+        return bool(self.dev.to_psi) or self.error is not None
+
+    def run(self):
+        if not self.live:
+            self.go()
+            return self.take()
+        with self.lock:
+            if self.queue or self.gos == 0:
+                self.busy = True
+                self.lock.notify_all()
+            end = time.time() + (self.WAIT_S if self.gos else 300)
+            while self.busy and not self.dev.to_psi and time.time() < end:
+                # from_psi's packets reach a running PIMOS too: its PE 0
+                # asks for them when it has nothing else to do
+                while self.queue and self.gos:
+                    self.late[0] = True
+                    self.put(self.queue.pop(0))
+                self.lock.wait(0.005)
+        if self.error is not None:
+            e, self.error = self.error, None
+            raise e
+        return self.take()
