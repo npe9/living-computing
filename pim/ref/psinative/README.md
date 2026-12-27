@@ -215,20 +215,23 @@ When the program ends: every class of every library built, its order, its
 combined methods, its slots and their hash tables. It stops at the first
 difference, as for an instruction.
 
-Measured 2026-12-27: **472,391,925 instructions, no difference.**
+Measured 2026-12-27: **472,837,580 instructions, 1,309,438 commands drawn,
+27,070 classes loaded and as many tabled, no difference.**
 
-| Program | Instructions | Whole registers at |
-|---|---|---|
-| SIMPOS's boot to the command level and a dialogue there (`debugger_dialogue`) | 180,538 | every one |
-| the other 12 `psi/live_sessions` (menus, manipulator, Pmacs, MENDELS) | 12,257,771 | 1 in 1,009 |
-| CHAL (`psi/chal.py run`) | 6,455,483 | 1 in 101 |
-| CAL in ESP (`psi/cal_esp.py run`) | 11,623,305 | 1 in 1,009 |
-| KNOV (`psi/knov.py run`) | 60,801,343 | 1 in 1,009 |
-| CIL, its installation and session (`cil:session`) | 334,398,705 | 1 in 1,009 |
-| GOG, ICOTEXT, Utter, Papyrus, KWIC | 28,124,838 | 1 in 1,009 |
-| the TM-134 tutorial | 10,765,349 | 1 in 1,009 |
-| MENDELS's tape `doc`, the KL1 primer's tape | 7,548,207 | 1 in 1,009 |
-| `psi/test_kl0.py` | 236,386 | 1 in 1,009 |
+| Program | Instructions | Commands drawn | Whole registers at |
+|---|---|---|---|
+| SIMPOS's boot to the command level and a dialogue there (`debugger_dialogue`) | 180,538 | 2,080 | every one |
+| the other 12 `psi/live_sessions` (menus, manipulator, Pmacs, MENDELS) | 12,257,771 | 73,426 | 1 in 1,009 |
+| CHAL (`psi/chal.py run`) | 6,455,483 | 4,536 | 1 in 101 |
+| CAL in ESP (`psi/cal_esp.py run`) | 11,623,305 | 75,084 | 1 in 1,009 |
+| KNOV (`psi/knov.py run`) | 60,801,343 | 938,274 | 1 in 1,009 |
+| CIL, its start; its installation and session (`cil:session`, 22 minutes) | 334,844,360 | 8,146 | 1 in 1,009 |
+| GOG, ICOTEXT, Utter, Papyrus, KWIC | 28,124,838 | 145,000 | 1 in 1,009 |
+| the TM-134 tutorial | 10,765,349 | 47,836 | 1 in 1,009 |
+| MENDELS's tape `doc`, the KL1 primer's tape | 7,548,207 | 15,056 | 1 in 1,009 |
+| `psi/test_kl0.py` | 236,386 | 0 | 1 in 1,009 |
+
+(GOG's 12 minutes are its registers written out, not its screen.)
 
 A combined method's own steps have no cell and are not compared one by
 one: what they did is compared at the next instruction.
@@ -251,9 +254,20 @@ python3 ref/psinative/screens.py [-j N] [NAME ...]
   records and method tables; the archives against `gzip -dc`; the fonts; the
   stand-ins and `tests/rare.esp` (what no stand-in holds) compiled.
 - **`espc_check.py`**: every held ESP program read and compiled by both.
-  @ESPC@
+  Measured 2026-12-27: **50 programs, 2,955,229 cells, no
+  difference** (6 minutes with 4 jobs): the stand-ins, the three
+  known-plaintext programs, the 46 IFS archives with ESP in them, each file
+  by itself and each program as one unit. Four of those units (not the
+  sessions' own selections of them) are left whole to `espc.py`, which stops
+  on them with a KeyError.
 - **`screens.py`**: every session's own `--png`, on both, byte for byte, and
-  the committed screens among them. @SCREENS@
+  the committed screens among them. Measured 2026-12-27: **589 PNGs in 50 sessions the same on
+  both**; 343 of the 479 committed screens are among them, dot for dot. The
+  other 136 these sessions do not draw, on `kl0.py` either: MENDELS's (drawn
+  inside `psi/test_mendels.py` and `test_mendels_drive.py`, which compare
+  them, on the engine too), photographs of the live view, and screens of an
+  older state of an application. `both.py drive`'s 26 frames are the same
+  with SIMPOS on `kl0.py`.
 
 Sixteen faults planted in `src/`, one at a time, each found (2026-12-27,
 OBSERVED): in the screen, a line's style from the wrong end, a copy not read
@@ -280,11 +294,11 @@ Measured 2026-12-27, all five tapes:
 
 | Tape | Exchanges | Against the tape | Seconds (PIMOS's share) |
 |---|---|---|---|
-| `doc` | 251 | the whole recording, byte for byte | 11.4 (2.4) |
-| `tsl` | 253 | every exchange | 14.5 (2.6) |
-| `tsl_save` | 258 | every exchange | 13.4 (2.7) |
-| `port` | 308 | every exchange | 22.1 (3.9) |
-| `execute` | 324 | every exchange | 24.0 (3.1) |
+| `doc` | 251 | the whole recording, byte for byte | 5.4 (2.3) |
+| `tsl` | 253 | every exchange | 5.6 (2.4) |
+| `tsl_save` | 258 | every exchange | 6.0 (2.5) |
+| `port` | 308 | every exchange | 9.6 (2.9) |
+| `execute` | 324 | every exchange | 12.2 (3.1) |
 
 In the last four the recording's final `screen` and `where` differ from the
 tape's. The engine is not the cause: with `--kl0`, `psi/kl0.py` as the PSI
@@ -310,24 +324,27 @@ skipped for its length (`TXTSTRCT_FULL=1`; it passes on the engine, in
 python3 ref/psinative/bench.py [--pypy pypy3]
 ```
 
-Measured 2026-12-27 on a 4-core cloud machine with other jobs running, the
+Measured 2026-12-27 on a 4-core cloud machine with nothing else running, the
 least of three runs. "Loop" is the time in the run loop, the SIMPOS models
-and the screen's Python included; "process" is the whole program, with the
-sources compiled.
+and the screen included; "process" is the whole program, with the sources
+compiled. "Before" is the engine with the screen, the loading and the
+compiler still in Python, on the same machine.
 
-| | Instructions | Loop: kl0.py | PyPy | engine | against kl0.py | Process: kl0.py | PyPy | engine |
-|---|---|---|---|---|---|---|---|---|
-| naive reverse, 120 elements | 1.5 M | 1.40 s | 0.59 s | 0.06 s | **22x** | 1.65 s | 0.82 s | 0.20 s |
-| CHAL's session | 6.5 M | 9.97 s | 6.30 s | 0.96 s | **10x** | 12.25 s | 13.05 s | 3.70 s |
-| a Pmacs edit | 1.0 M | 2.62 s | 3.45 s | 0.53 s | **5x** | 4.61 s | 8.79 s | 3.06 s |
-| the tutorial, typed | 10.8 M | 17.15 s | 11.88 s | 1.81 s | **9.5x** | 19.08 s | 18.33 s | 4.30 s |
-| CAL in ESP's session | 11.6 M | 31.83 s | 12.63 s | 3.09 s | **10x** | 34.88 s | 20.15 s | 7.04 s |
+| | Instructions | Loop: kl0.py | PyPy | before | engine | against kl0.py | PyPy | Process: kl0.py | PyPy | before | engine | against kl0.py | PyPy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| naive reverse, 120 elements | 1.5 M | 1.29 s | 0.55 s | 0.06 s | 0.07 s | **19x** | 8x | 1.69 s | 0.76 s | 0.22 s | 0.26 s | **6.5x** | 2.9x |
+| CHAL's session | 6.5 M | 8.89 s | 5.96 s | 0.85 s | 0.61 s | **15x** | 10x | 11.13 s | 11.24 s | 2.81 s | 1.40 s | **7.9x** | 8.0x |
+| a Pmacs edit | 1.0 M | 2.27 s | 2.81 s | 0.44 s | 0.12 s | **19x** | 23x | 4.12 s | 7.79 s | 2.23 s | 0.78 s | **5.3x** | 10x |
+| the tutorial, typed | 10.8 M | 14.07 s | 10.51 s | 1.39 s | 0.59 s | **24x** | 18x | 15.80 s | 15.23 s | 3.13 s | 1.10 s | **14x** | 14x |
+| CAL in ESP's session | 11.6 M | 21.59 s | 11.03 s | 2.36 s | 0.86 s | **25x** | 13x | 25.29 s | 18.04 s | 5.12 s | 1.66 s | **15x** | 11x |
 
-- Pure KL0 runs at 23 M instructions a second, where `kl0.py` does 1.1 M.
-  A session gains less, because what is left is Python: drawing, the
-  models, and loading.
-- A key in the linked session (`both.py drive --live`), from the press to
-  the next quiet moment: median 15.3 ms on `kl0.py`, 1.1 ms on the engine.
-@START@
-- While a KL1 goal of 30 M reductions runs on PIMOS, a key in Pmacs takes
-  5.7 ms (`both.py busy`).
+- Pure KL0 runs at 22 M instructions a second, where `kl0.py` does 1.1 M;
+  a session now gains as much.
+- SIMPOS's start to the debugger's listener, as a whole process: 2.59 s on
+  `kl0.py`, 1.91 s before (0.63 s with its packages and stand-ins kept on
+  disk), **0.55 s** now, with nothing kept.
+- A key in the linked session (`both.py drive --live`, 2 PEs), from the press
+  to the next quiet moment: median 10.4 ms on `kl0.py`, 0.7 ms before,
+  **0.5 ms** now.
+- While a KL1 goal of 60 M reductions runs on PIMOS's 2 PEs, a key in Pmacs
+  takes 5.5 ms (`both.py busy`; 6.1 ms before).
