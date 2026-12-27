@@ -44,7 +44,7 @@ attribute icon_window := 0;
 % icon (imi_main.esp set_imi_data_one/2 activates the semantic window to
 % draw in it), takes its icon off the screen, as a click on the icon does.
 % LABEL: OURS (the icon is ours)
-after :activate(W) :- icon_off(W!icon_window), !;
+after:activate(W) :- icon_off(W!icon_window), !;
 
 local
 

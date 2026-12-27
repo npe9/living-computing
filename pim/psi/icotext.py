@@ -12,23 +12,20 @@ kl0 with the SIMPOS stand-ins.  OURS.
         the session (SESSION below): the system menu's ICOTEXT item, the
         division window's CLOSE, the semantic-structure window reopened
         from its icon and the held samples a, g, r drawn (imi_super.esp
-        send_command/3), its CLOSE, the main command menu's 文入力 and `y`
-        for the dictionary, to the first send to LAX (not held); prints
-        where it stopped (--report: one JSON line, for psi/test_icotext.py, with the
-        drawn structures and the output pane's lines;
+        send_command/3), its CLOSE, 文入力 and a typed sentence, one picked
+        from the sentence file, a reading corrected and analysed again
+        (再解析), the dependency window, exit; prints where it stopped
+        (--report: one JSON line, for psi/test_icotext.py, with the drawn
+        structures and the output and message windows' lines;
         --png DIR: a screen per stage)
 
 The installation (INSTALL 2, HELD):
   (1) the source copied: the archive's src/ (read in memory);
   (2), (3) the LAX dictionary source.lax and the SAX grammar rdg_v23.dcg
-     translated by the LAX and SAX systems.  NOT DONE: LAX and SAX are
-     separate ICOT systems, not in this archive (rdg_v23.dcg is not in it
-     either), and the archive's own BUGS (1994-01-11) says ICOTEXT cannot
-     run on PSI-II from IFS alone, because IFS registers LAX as its CESP
-     version and SAX as its Prolog version.  Their classes (lax##laxinf,
-     sax##lax_sax, sax##sax_starter, saxobj##rdg_v26_4, ...) stay missing:
-     a send to one refuses loudly.  The open owner decision is in
-     psi/readme/icotext.md.
+     translated by the LAX and SAX systems: separate ICOT systems, whose
+     SIMPOS versions are not held (the archive's own BUGS, 1994-01-11).
+     psi/icotext_lax.py translates the dictionary and gives their classes,
+     from held parts where there are any and OURS where not (2026-12-26).
   (4) the .esp files listed catalogued: here espc compiles them and the
      classes are put in the machine's library before login (OURS, as
      psi/disc.py).  A file's package: its use_package/1 (saxobj, laxobj),
@@ -36,10 +33,9 @@ The installation (INSTALL 2, HELD):
      ict4##sax_data_change, ict4##frame; INSTALL names no package).  Two
      files that define the same class: the later catalogued (INSTALL's
      order) is kept (INFERENCE, as psi/disc.py: a class catalogued again
-     replaces the old one), so ki_main_test.esp's ki, ki_2 and init (the
-     "test" program of 1991-07-05) over ki_h3.esp's.
+     replaces the old one), except the four of KEPT below.
 The entry: INSTALL names no menu item and no program.  The class `ki`
-(ki_main_test.esp:443-460, as_program, its goal starts ki_2's ki/1, the
+(ki_h3.esp's end, as_program, its goal starts ki_2's ki/1, the
 morphological analysis / semantic construction tool) is the only program
 whose goal opens ICOTEXT's whole window set (window_ctrl make_window/2);
 it is put on the system menu as `{"ICOTEXT", ict4##ki}` at the end of the

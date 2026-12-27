@@ -186,8 +186,9 @@ python3 -I psi/test_utter.py
 
 echo "=== PSI side: DISC (IFS No.50): INSTALL 3's second route, the three held output files matched, on to the display; the first route (ex_bunkaiseki) held stop and the OURS repair to the analysis (psi/readme/disc.md) ==="
 python3 -I psi/test_disc.py
-echo "=== PSI side: ICOTEXT (IFS No.46): all windows, the sentence input, to the first send to LAX (not held; psi/readme/icotext.md) ==="
+echo "=== PSI side: ICOTEXT (IFS No.46): a typed sentence through LAX and SAX (partly OURS) to its structure and generated sentence, to exit (psi/readme/icotext.md) ==="
 python3 -I psi/test_icotext.py
+python3 -I psi/test_icotext_lax.py
 echo "=== PSI side: GRAPE (fuzclust, IFS No.29): the problem and participants, to the first datagram port (psi/readme/fuzclust.md) ==="
 python3 -I psi/test_fuzclust.py
 echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, Load, a theorem as goal 1 (psi/readme/papyrus.md) ==="

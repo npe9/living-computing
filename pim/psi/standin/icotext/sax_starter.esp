@@ -27,6 +27,7 @@ attribute found := [], count := 0;
 % gives no structure, again with cases no frame has allowed (loose;
 % OURS order, rdg_v26_4.esp case/7 has the evidence).  No structure either
 % way: the call fails.
+% LABEL: OURS (the interface INFERENCE from those callers)
 :parse(Class, Grammar, Phrases, Out) :-
         Class!found := [], Class!count := 0,
         length(Phrases, 0, Last), Last > 0,

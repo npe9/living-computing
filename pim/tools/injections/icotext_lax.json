@@ -223,8 +223,8 @@
   {
    "name": "icon_left_on",
    "file": "psi/standin/with_icon.esp",
-   "old": "after :activate(W) :- icon_off(W!icon_window), !;",
-   "new": "after :activate(W);",
+   "old": "after:activate(W) :- icon_off(W!icon_window), !;",
+   "new": "after:activate(W);",
    "tests": [
     "psi/test_icotext.py::test_icon_reopens"
    ]

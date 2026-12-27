@@ -18,13 +18,14 @@ Labels as in `tools/agent_rules.md`.
 
 ## Verdict
 
-**RUNS-MATCHES on the paper's prose for Figs. 4.6 and 4.12 (the semantic-structure window's held samples);
-RUNS-NO-ORACLE elsewhere, up to the first call into LAX; then STOP (not
-held).** The program opens all its windows and takes the first command.
-Since 2026-12-10 the semantic-structure window, reopened from its icon,
-draws the held sample structures (below, "The held-data route"). At the
-first sentence the program asks LAX for the dictionary, and LAX is not
-held for PSI.
+**Runs from the system menu to its own exit (2026-12-26). RUNS-MATCHES
+where something held says what should come: LAX's result for
+私がパンを食べた。 (dummy_ki.esp), SAX's output form and frame binding
+(PRINTED, IFS 44), the paper's prose for Figs. 4.6 and 4.12, and the
+generated sentences, which give the input back. RUNS-NO-ORACLE elsewhere:
+the dependency grammar is OURS, so the attachments of longer sentences are
+OURS too.** What is OURS in the analysis is in "LAX and SAX" below; the
+sections before 2026-12-26's keep their history.
 
 - **Compile.** INSTALL 2 (4) catalogues 112 .esp files, and they give
   122 classes. Packages: saxobj and laxobj where a file's
@@ -38,7 +39,8 @@ held for PSI.
     it is bound: bunkatu doushi_shikaku/4, and five in imi_draw_win's
     or-branches. None is on the route.
 - **Install.** INSTALL 2 (2) and (3) translate the LAX dictionary and the
-  SAX grammar with those systems, so they are NOT DONE (see the stop).
+  SAX grammar with those systems: since 2026-12-26 by psi/icotext_lax.py
+  ("LAX and SAX" below).
   - `ki:init_typ.dat` is the archive's init_typ.esp, `init_typ("source",
     "ki_h3.dat.1")` (HELD; the reader's file name, INFERENCE).
   - The sentences are ki_dat.esp's.
@@ -65,17 +67,88 @@ held for PSI.
   Since 2026-12-10 the held-data route (below) runs between steps 2 and
   3: the semantic-structure window opened from its icon, three samples
   drawn, its CLOSE.
-- **The stop.** `simpos: send lax##laxinf:get_lex_obj/3 (class class
-  not loaded)` at ki_2 @43b. The send fails loudly by design.
-  - LAX and SAX are separate ICOT systems: IFS No.37 (morphana, CESP on
-    UNIX) and IFS No.41 (synana, Prolog/DCG).
-  - The archive's BUGS (1994-01-11) says it cannot run on PSI-II from IFS
-    alone, because IFS holds LAX in its CESP version and SAX in its
-    Prolog version.
-  - The classes ICOTEXT calls are not in either archive: lax##laxinf,
-    laxobj, sax##lax_sax, sax_starter, saxobj##rdg_v26_4. Nor is the
-    grammar rdg_v23.dcg that INSTALL names.
-  - Every analysis path (文入力, 文選択, 再解析) goes through them first.
+- **The stop until 2026-12-26** was step 4's send, `lax##laxinf:
+  get_lex_obj/3`: the SIMPOS classes of LAX and SAX are in no archive (the
+  archive's BUGS, 1994-01-11, says IFS has LAX in CESP and SAX in Prolog).
+
+## LAX and SAX (2026-12-26)
+
+The owner, 2026-12-26: "It's fine to add capabilities", and stand-ins
+where the original does not exist. Most of LAX turned out to be held; what
+is OURS is small and is listed here. Code: `psi/icotext_lax.py`,
+`psi/standin/icotext/*.esp`. By hand: `psi/icotext_lax.py lax TEXT` prints
+every step for a sentence.
+
+| part | what runs | label |
+|---|---|---|
+| the dictionary | IFS 46 `src/source.lax`: 6,355 entries, 1,678 categories, 1,544 rules | HELD; its translation into 104 classes OURS (64 by first character, as source.lax `classes(64)` and dict.esp get_file_no; 99 rules a class, as semdic_div.esp) |
+| morphological analysis | IFS 37 `lex_interpreter`, `control_interpreter`, `convert` | HELD, with the changes ADAPT lists (the CESP macros left out, a slot read moved out of a structure, one append) |
+| meaning construction | IFS 37 `sem_interpreter`, `sem_call_interpreter`; IFS 46 `sax_sem_type` | HELD |
+| the open dictionary | `laxsys##imf_dictionary` | OURS (IFS 37's is a set of UNIX files), the messages the held interpreters send |
+| `lax##laxinf` | get_lex_obj/3, get_sem_obj/3, lexs/3, sems/3 | INFERENCE from its seven callers; joins them to IFS 37's lexs/4, sems/5 |
+| `laxobj##select` | ICOTEXT's own my_select.esp | HELD |
+| `sax##lax_sax` conv/3 | the phrases' feature lists taken out | INFERENCE (both ends held) |
+| `sax##sax_starter` parse/4 | a left-to-right search under the printed conditions D1, D2, D4, D5 (IFS 44 DOC/rdg_gram_exp.tex) | OURS; not SAX's algorithm |
+| `saxobj##rdg_v26_4` | the printed table of ranks over ICOTEXT's features | OURS; which phrase may depend on which. The case check and frame filling are the held `saxobj##check_gr_sem` |
+
+So LAX here is ICOT's program on ICOT's dictionary; the syntax between it
+and ICOTEXT's (held) dependency, node and style modules is ours, built on
+ICOT's printed tables for version 1.0 of the same grammar.
+
+**Which files' classes are kept** (`icotext.py` KEPT; before, the later
+catalogued always): `ict_gen` from ict_gen92.esp, as every analysis stores
+into `#ict_gen!div_data`, a slot only that class has; `ki_2`, `ki`, `init`
+from ki_h3.esp ('91.12.03), as ki_main_test.esp's ('91.7.05) sends to
+make_sem_data2 and conv_sem_data, which no file defines. This settles the
+old open decision 2 from held code (the earlier finding that no sentence
+was generated came from the wrong class).
+
+**The session** goes on from step 3: `y`; 私がパンを食べた。 typed through
+the kana-kanji handler (PF10 is the PC's F11); its structure; CLOSE, and
+文生成結果 gives the sentence back; 文選択, 彼がケーキを作った。 from the
+file; the morpheme window from its icon, its graph and list; the reading
+of を corrected from 使役文の動作者 to 対象 (menu, DECIDE), PUT, CLOSE;
+再解析; the dependency window with its diagram; exit, which ends the
+program. Driven by hand besides: 文節グラフ; 環境設定 (dictionary and file
+lists, saved to init_typ.dat); and
+私がパンを食べたので彼がケーキを食べた。, which bun_bunkatu divides, the
+first half analysed.
+
+**Oracles** (test_icotext_lax.py): dummy_ki.esp `:dum/1` holds LAX's result
+for 私がパンを食べた。: the same ten places, morphemes, connections and four
+readings of が, and 食べ's two case frames, cell for cell. Differences,
+from its older dictionary: the nouns' features are now lists, が is が/は,
+voice and neg are absent. The printed RDG example (私が 食べた) binds the
+dependents' numbers into the frames as ours does. ki_dat.esp's 17 sample
+sentences all reach the last module.
+
+**Findings.**
+- *再解析 after a PUT in the dependency window does nothing* (HELD
+  behaviour). ki_h3.esp reads the morphemes from `#ict_gen!div_data`, but
+  the generator, run on every drawing, calls data_change/4 itself
+  (ict_gen92.esp:271) and leaves its own there. From the morpheme window
+  it works. Not repaired.
+- 使役文の動作者 is the first reading of を in source.lax, so it is chosen
+  until corrected; the held sample shows the same one.
+- On a verb before a noun (食べたような ケーキ) the arc is right but its
+  label is the noun's own particle: kakari_data_make.esp's rel_obj case
+  queues that one. HELD behaviour given the detail names it reads.
+- source.lax gives バス 乗物 where the frames say 乗り物, which nc_is_a does
+  not join; such a case is let by only when no structure fits otherwise
+  (rdg_v26_4.esp case/7, with check_gr_sem.esp's commented-out clauses as
+  the evidence).
+- `sax_sem_type!rank` is set on by a rpp and never off, which changes the
+  next sentence; laxinf puts it back (OURS).
+- bun(7) (sample g) gets the generator's own "Error:1".
+
+**Stand-in rules added** (each labelled in its file): as_superior
+do_forcing_input/2 (INFERENCE; old open decision 3) and read/3 taking an
+input before matching it; as_graphics batch commands draw_string,
+draw_line; standard_popup_menu stays until deactivate/1 (temporary_menu
+slot `stays`); with_icon's icon taken off when the program shows the
+window; for this session only, symbolizer get_atom_token/3 as character
+codes (HELD: IFS 37 macro.esp), get_atom/3, and enter_atom/3 of a list
+with an open end.
 
 ## The held-data route (2026-12-10)
 
@@ -123,7 +196,8 @@ bodies are not in the text file. What its PROSE states is checked:
 Not checked: the layout (positions, the curve of an arc), which no
 held source gives.
 
-**Sentence generation: FINDING.** After a drawing, draw_imi_kozo/5 calls
+**Sentence generation: the finding of 2026-12-10, superseded** ("LAX and
+SAX": with ict_gen92.esp's class kept, sentences are generated). After a drawing, draw_imi_kozo/5 calls
 `:output_term(#imi_main, IDList)`, which asks `#ict_gen` for the
 generated sentence and shows it in the main window's output pane
 (ki_main_test.esp display_sentence/2, "文生成結果:"). Nothing is shown.
@@ -137,12 +211,6 @@ ict_gen92's version would reach LAX instead: its class slots `lex` and
 `sem` are `:get_lex_obj(#lax##laxinf, "source", Lex)` and
 `:get_sem_obj(...)`. So no sentence is generated on either reading
 (open decision 2).
-
-**Not taken.** 再解析 (again) and the `n` answer to the dictionary
-question both reach change_main's close_loop/1 (dummy_ki.esp:15-29),
-which sends `:do_forcing_input(Win, close)` to the main window.
-do_forcing_input/2 has no manual entry and only these three uses
-(docs/simpos/required/requirements.tsv), so it was not stood in.
 
 **Stand-ins added** (each labelled in its file):
 - `sorted_sequence` (new; PRINTED TR-056 p8 "A sorted sequence is a
@@ -215,50 +283,25 @@ Methods and rules:
 
 ## Open decisions
 
-1. **LAX and SAX for ICOTEXT.** The route needs lax##laxinf
-   (get_lex_obj/3, get_sem_obj/3), laxobj, sax##lax_sax (conv/3),
-   sax##sax_starter (parse/4) and saxobj##rdg_v26_4. None is held in ESP
-   for PSI. Options:
-   - (a) stop here, as now;
-   - (b) port LAX from IFS No.37's CESP source (morphana: OBJECT/*.esp,
-     SOURCE/sample) onto the stand-ins, and look for SAX's ESP form.
-     CHOSEN 2026-12-09. Examined 2026-12-10 ("Option (b) examined"):
-     SAX is not held in ESP, so the port can only move the stop to the
-     first SAX call; the port's cost is listed there. Not done:
-     PARKED by the owner 2026-12-10 (option (a) now holds: icotext
-     stays at the LAX stop, blocked on SAX being held only in Prolog);
-   - (c) an OURS stand-in for the five classes that answers the
-     archive's sample sentence. That is not ICOT code, so the analysis
-     would be OURS.
-   - **Searched again by content, 2026-12-26:** every member of the 368
-     archives under docs/nonlocal (.tar.Z, .tar.gz, .tgz, .zip, nested
-     archives two levels down; 37,552 members) was searched for
-     `laxinf`, `lax_sax`, `sax_starter`, `rdg_v26`, `class laxobj` and
-     `class saxobj`. The only hits are ICOTEXT's own callers (src/
-     ans_input.esp, ict_gen92.esp, ki_h3.esp, ki_main_test.esp,
-     return_sent.esp, return_sent2.esp, user_int.esp). No member defines
-     any of the five classes. docs/named_not_held.md rows 272-273 (SAX
-     IFS 41, LAX IFS 37) are unchanged: those systems are held in forms
-     that do not define these ESP classes. So the stop stays at LAX
-     (option (a), the owner's 2026-12-10 parking). Option (c) is the only
-     route past it, and it would be OURS throughout. It is an owner
-     question again, recommended against: it would put a made-up
-     analysis where the held program expects ICOT's, and the screens
-     after it would show OURS output as ICOTEXT's.
-2. **Which `ict_gen` INSTALL keeps** (2026-12-10, "Sentence generation:
-   FINDING"). Recommended: (a) keep the rule, the later catalogued
-   (make_sentence.esp), and leave the FINDING recorded: no sentence is
-   generated from the display, silently. (b) keep ict_gen92.esp's (its
-   header names the display data as its input): generation then stops at
-   LAX, as the analysis does. Either way no sentence is generated
-   without LAX.
-3. **do_forcing_input/2** (再解析 and the dictionary's `n`). Recommended:
-   (a) leave it out until a manual names it; (b) stand it in as "put the
-   datum in the window's input buffer" (INFERENCE from the name and from
-   kei_main's read_loop/1, which reads `close`), which opens 再解析 and the
-   sentence prompt after `n`; both then reach LAX or SAX.
+1. **The OURS grammar.** RECOMMENDED: (a) keep it, labelled as it is, and
+   replace it if rdg_v23.dcg or rdg_v26_4 is ever found (it is one class);
+   (b) make the analysis opt-in, the LAX stop the default again.
+2. **再解析 from the dependency window** (HELD bug above). RECOMMENDED:
+   (a) leave it as ICOT wrote it; (b) an opt-in route that keeps the
+   sentence's morphemes from the generator.
+3. **The sentence file's copyright lines** show as five menu lines in 文選択:
+   the release's header, kept in ki_dat.esp's text. RECOMMENDED: (a) keep
+   the file as held; (b) drop them, as the file ICOTEXT read in 1991 surely
+   had none.
+
+Settled: LAX and SAX for ICOTEXT (owner 2026-12-26, "LAX and SAX" above;
+parked from 2026-12-10), which ict_gen (held code, above),
+do_forcing_input/2 (stood in).
 
 ## Option (b) examined (2026-12-10)
+
+History: this pass counted the port of IFS 37 as a whole, with its
+dictionary files. The 2026-12-26 route needs only its interpreters.
 
 The owner chose option (b) on 2026-12-09: port LAX from IFS No.37 and
 look for SAX in ESP. This pass did the search and a compile census. It
@@ -344,8 +387,18 @@ data-change steps, then the SAX stop. Open decision 1 is updated below.
 6. `icotext_6_sample7`: `g`, bun(7), Fig. 4.12's sentence;
 7. `icotext_7_sample18`: `r`, bun(18), Fig. 4.6's sentence (場合+強調);
 8. `icotext_8_imiclose`: its CLOSE, back to its icon;
-9. `icotext_9_bun`: 文入力 chosen (the dictionary question);
-10. `icotext_10_dict`: `y` typed, the stop.
+9. `icotext_9_bun`, 10. `icotext_10_dict`: 文入力, the dictionary accepted;
+11. `icotext_11_sentence`: 私がパンを食べた。, its structure (Fig. 4.1's);
+12. `icotext_12_output`: the generated sentence;
+13. `icotext_13_list`, 14. `icotext_14_pick`, 15. `icotext_15_output2`:
+    文選択, 彼がケーキを作った。 and its sentence;
+16. `icotext_16_keitai`, 17. `icotext_17_kgraph`, 18. `icotext_18_klist`:
+    the morpheme window, its graph and list;
+19. `icotext_19_correct` to 22. `icotext_22_put`: を corrected;
+23. `icotext_23_again`, 24. `icotext_24_output3`: 再解析;
+25. `icotext_25_kakari`, 26. `icotext_26_kclose`: the dependency window;
+27. `icotext_27_exit`: ki_2 and its windows gone. The icons stay: exit's
+    kill_window kills only the main windows (HELD, ki_h3.esp:200-207).
 
 Window titles in a label font showed kanji as boxes where the stand-in
 draws the label in the default font. Since the font sweep (2026-12-12)
@@ -377,3 +430,7 @@ OLD now names its first clause (GOG added a second, 2026-12-10).
 | icon_not_reopening | test_icon_reopens, test_semantic_samples |
 | clear_unguarded | psi/test_gog_esp.py test_route (GOG's route times out; the guard keeps clear/1 off windows with text) |
 | no_icon_shown | test_icon_reopens, test_route, test_semantic_samples |
+
+`tools/injections/icotext_lax.json`, 2026-12-26: the LAX/SAX part and the
+stand-in rules of "LAX and SAX"; the observed sets are in the file. The
+table above was observed again that day against the longer session.

@@ -18,6 +18,7 @@ class rdg_v26_4 has
 
 % INFERENCE from: the topic rows of the printed tables (は: topic1) and
 % rdg_gram_sem.pl check_topic_main.
+% LABEL: OURS (selector; the rule PRINTED)
 :topic(_, S) :- gr(S, Gr), last(Gr, は);
 
 % OURS: does phrase S1 depend on S2 (to its right)?  Mode is strict or
