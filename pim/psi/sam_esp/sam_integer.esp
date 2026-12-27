@@ -1,0 +1,277 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_integer, the integers.
+% The program is LOST (psi/readme/sam.md); this is NOT it.
+%
+% DOCUMENTED: the IFS 27 abstract page, "Integers and rational numbers with
+% arbitrary precision" (docs/nonlocal/ifs/_catalogue/abst/027.html).
+% OURS: how they are held.  A PSI integer is 32 bits, so
+%   - an integer N with |N| < 10^8 is the PSI integer N;
+%   - any other is {big, Sign, Limbs}: Sign 1 or -1, Limbs its magnitude in
+%     radix 10^4, the lowest first, the last not 0 (so three or more).
+%     Radix 10^4: 9999^2 + 2 * 9999 is inside 32 bits, and a number is
+%     printed four digits at a time (CHAL's held long.esp has the same
+%     radix, "writes rational assumed radix 10000"; its code is not used).
+% The four operations are the schoolbook ones; the quotient digit is
+% estimated from the top limbs of a normalised divisor.
+% LABEL: OURS (every method: the abstract names the data, not the code)
+
+class sam_integer has
+
+:add(_, A, B, C) :- !, add(A, B, C);
+:subtract(_, A, B, C) :- !, negate(B, B1), add(A, B1, C);
+:multiply(_, A, B, C) :- !, mul(A, B, C);
+:negate(_, A, B) :- !, negate(A, B);
+:abs(_, A, B) :- !, abs(A, B);
+:sign(_, A, S) :- !, sign(A, S);
+% A = B * Q + R, the quotient cut towards 0 (R has A's sign)
+:divide(_, A, B, Q, R) :- !, B \== 0, divide(A, B, Q, R);
+% Q = A / B when B divides A, else failure
+:exact(_, A, B, Q) :- !, B \== 0, divide(A, B, Q, 0);
+% 0 =< R < M
+:modulo(_, A, M, R) :- !, modulo(A, M, R);
+% R = A mod M in (-M/2, M/2]
+:symmetric(_, A, M, R) :- !, modulo(A, M, R1), symmetric(R1, M, R);
+% R = A mod P, P a PSI integer, 0 < P < 200000
+:residue(_, A, P, R) :- !, residue(A, P, R);
+:gcd(_, A, B, G) :- !, abs(A, A1), abs(B, B1), gcd(A1, B1, G);
+:compare(_, A, B, S) :- !, compare(A, B, S);
+:power(_, A, N, B) :- !, power(A, N, B);
+% R = the largest integer with R * R =< A (A >= 0)
+:square_root(_, A, R) :- !, square_root(A, R);
+% the decimal digits as character codes, put before Tail
+:codes(_, A, Codes, Tail) :- !, codes(A, Codes, Tail);
+:from_digits(_, Digits, A) :- !, from_digits(Digits, A);
+
+local
+
+normal(N, R) :- N < 100000000, -100000000 < N, !, R = N;
+normal(N, {big, 1, [A, B, C]}) :- N >= 0, !, split(N, A, B, C);
+normal(N, {big, -1, [A, B, C]}) :- M = 0 - N, split(M, A, B, C);
+
+split(N, A, B, C) :- divide_with_remainder(N, 10000, M, A), divide_with_remainder(M, 10000, C, B);
+
+% sign and limbs of an integer, and back
+limbs({big, S, L}, S1, L1) :- !, S1 = S, L1 = L;
+limbs(N, 1, L) :- N >= 0, !, small(N, L);
+limbs(N, -1, L) :- M = 0 - N, small(M, L);
+
+small(0, []) :- !;
+small(N, [N]) :- N < 10000, !;
+small(N, [A, B]) :- divide_with_remainder(N, 10000, B, A);
+
+number(_, [], 0) :- !;
+number(S, [A], N) :- !, N = S * A;
+number(S, [A, B], N) :- !, N = S * (B * 10000 + A);
+number(S, L, {big, S, L});
+
+negate({big, S, L}, R) :- !, S1 = 0 - S, R = {big, S1, L};
+negate(N, M) :- M = 0 - N;
+
+abs({big, _, L}, R) :- !, R = {big, 1, L};
+abs(N, N) :- N >= 0, !;
+abs(N, M) :- M = 0 - N;
+
+sign({big, S, _}, S1) :- !, S1 = S;
+sign(0, 0) :- !;
+sign(N, 1) :- N > 0, !;
+sign(_, -1);
+
+add(A, B, C) :- integer(A), integer(B), !, N = A + B, normal(N, C);
+add(0, B, B) :- !;
+add(A, 0, A) :- !;
+add(A, B, C) :- limbs(A, Sa, La), limbs(B, Sb, Lb), add(Sa, La, Sb, Lb, C);
+
+add(S, La, S, Lb, C) :- !, add_limbs(La, Lb, 0, L), number(S, L, C);
+add(Sa, La, _, Lb, C) :- compare_limbs(La, Lb, R), subtract(R, Sa, La, Lb, C);
+
+subtract(0, _, _, _, 0) :- !;
+subtract(1, S, La, Lb, C) :- !, sub_limbs(La, Lb, 0, L), number(S, L, C);
+subtract(_, S, La, Lb, C) :- S1 = 0 - S, sub_limbs(Lb, La, 0, L), number(S1, L, C);
+
+add_limbs([], L, 0, L) :- !;
+add_limbs(L, [], 0, L) :- !;
+add_limbs([], [], C, [C]) :- !;
+add_limbs([], [B | Bs], C, L) :- !, N = B + C, carry(N, X, C1), L = [X | T], add_limbs([], Bs, C1, T);
+add_limbs([A | As], [], C, L) :- !, N = A + C, carry(N, X, C1), L = [X | T], add_limbs([], As, C1, T);
+add_limbs([A | As], [B | Bs], C, [X | T]) :- N = A + B + C, carry(N, X, C1), add_limbs(As, Bs, C1, T);
+
+carry(N, N, 0) :- N < 10000, !;
+carry(N, X, 1) :- X = N - 10000;
+
+% A >= B: the difference, no 0 left at the top
+sub_limbs(A, [], 0, A) :- !;
+sub_limbs([A | As], [], C, L) :- !, N = A - C, borrow(N, X, C1), sub_limbs(As, [], C1, T), put(X, T, L);
+sub_limbs([A | As], [B | Bs], C, L) :- N = A - B - C, borrow(N, X, C1), sub_limbs(As, Bs, C1, T), put(X, T, L);
+
+borrow(N, N, 0) :- N >= 0, !;
+borrow(N, X, 1) :- X = N + 10000;
+
+put(0, [], []) :- !;
+put(X, T, [X | T]);
+
+compare(A, B, S) :- integer(A), integer(B), !, compare_small(A, B, S);
+compare(A, B, S) :- negate(B, B1), add(A, B1, D), sign(D, S);
+
+compare_small(A, A, 0) :- !;
+compare_small(A, B, 1) :- A > B, !;
+compare_small(_, _, -1);
+
+compare_limbs([], [], 0) :- !;
+compare_limbs([], _, -1) :- !;
+compare_limbs(_, [], 1) :- !;
+compare_limbs([A | As], [B | Bs], S) :- compare_limbs(As, Bs, S1), then_compare(S1, A, B, S);
+
+then_compare(0, A, B, S) :- !, compare_small(A, B, S);
+then_compare(S, _, _, S);
+
+mul(A, B, C) :- integer(A), integer(B), A < 30000, -30000 < A, B < 30000, -30000 < B, !,
+        N = A * B, normal(N, C);
+mul(0, _, 0) :- !;
+mul(_, 0, 0) :- !;
+mul(1, B, B) :- !;
+mul(A, 1, A) :- !;
+mul(A, B, C) :- limbs(A, Sa, La), limbs(B, Sb, Lb), mul_limbs(La, Lb, L), S = Sa * Sb, number(S, L, C);
+
+mul_limbs([], _, []) :- !;
+mul_limbs([A | As], B, L) :- mul_limbs(As, B, T), row(B, A, [0 | T], 0, L0), top(T, L0, L);
+
+top([], L0, L) :- !, L = L0;
+top(_, L, L);
+
+% row(B, A, T, C, L): L = A * B + T + C
+row([], _, T, C, L) :- !, add_carry(C, T, L);
+row([B | Bs], A, [], C, L) :- !, N = A * B + C, divide_with_remainder(N, 10000, C1, X),
+        row(Bs, A, [], C1, T), L = [X | T];
+row([B | Bs], A, [T | Ts], C, [X | L]) :- N = A * B + T + C, divide_with_remainder(N, 10000, C1, X),
+        row(Bs, A, Ts, C1, L);
+
+add_carry(0, T, T) :- !;
+add_carry(C, [], [C]) :- !;
+add_carry(C, [T | Ts], L) :- N = T + C, carry(N, X, C1), L = [X | R], add_carry(C1, Ts, R);
+
+divide(A, B, Q, R) :- integer(A), integer(B), !, divide_small(A, B, Q, R);
+divide(A, B, Q, R) :- limbs(A, Sa, La), limbs(B, Sb, Lb), divide_limbs(Lb, La, Lq, Lr),
+        S = Sa * Sb, number(S, Lq, Q), number(Sa, Lr, R);
+
+divide_small(A, B, Q, R) :- A >= 0, B > 0, !, divide_with_remainder(A, B, Q, R);
+divide_small(A, B, Q, R) :- A >= 0, !, B1 = 0 - B, divide_with_remainder(A, B1, Q1, R), Q = 0 - Q1;
+divide_small(A, B, Q, R) :- A1 = 0 - A, divide_small(A1, B, Q1, R1), Q = 0 - Q1, R = 0 - R1;
+
+divide_limbs([D], A, Q, R) :- !, by_limb(A, D, Q, R1), small(R1, R);
+divide_limbs(B, A, Q, R) :- last(B, T), F = 10000 / (T + 1), scale(F, B, B1), scale(F, A, A1),
+        last(B1, T1), long_division(A1, B1, T1, Q, R1), unscale(F, R1, R);
+
+scale(1, L, L) :- !;
+scale(F, L, L1) :- row(L, F, [], 0, L1);
+
+unscale(1, L, L) :- !;
+unscale(F, L, L1) :- by_limb(L, F, L1, _);
+
+last([X], X) :- !;
+last([_ | T], X) :- last(T, X);
+
+by_limb([], _, [], 0) :- !;
+by_limb([A | As], D, Q, R) :- by_limb(As, D, Qs, R1), N = R1 * 10000 + A,
+        divide_with_remainder(N, D, X, R), put(X, Qs, Q);
+
+long_division([], _, _, [], []) :- !;
+long_division([A | As], B, T, Q, R) :- long_division(As, B, T, Qs, R1), put(A, R1, R2),
+        tops(R2, B, N), estimate(N, T, X), digit(X, R2, B, Y, R), put(Y, Qs, Q);
+
+% the two limbs of the remainder over the divisor's top limb
+tops([], _, 0) :- !;
+tops([R], [_], N) :- !, N = R;
+tops([R, H | _], [_], N) :- !, N = H * 10000 + R;
+tops([_ | Rs], [_ | Bs], N) :- tops(Rs, Bs, N);
+
+estimate(N, T, X) :- Y = N / T, at_most(Y, X);
+
+at_most(Y, 9999) :- Y > 9999, !;
+at_most(Y, Y);
+
+digit(0, R, _, 0, R) :- !;
+digit(X, R, B, Y, R1) :- take(R, B, X, 0, R2), !, Y = X, R1 = R2;
+digit(X, R, B, Y, R1) :- X1 = X - 1, digit(X1, R, B, Y, R1);
+
+% take(R, B, X, C, L): L = R - X * B - C, or failure when that is < 0
+take(R, [], _, 0, R) :- !;
+take([R | Rs], [], X, C, L) :- !, N = R - C, borrow(N, Y, C1), take(Rs, [], X, C1, T), put(Y, T, L);
+take([R | Rs], [B | Bs], X, C, L) :- !, M = X * B + C, divide_with_remainder(M, 10000, H, D),
+        N = R - D, borrow(N, Y, C1), C2 = H + C1, take(Rs, Bs, X, C2, T), put(Y, T, L);
+
+modulo(A, M, R) :- divide(A, M, _, R1), positive(R1, M, R);
+
+positive(R, _, R) :- sign(R, S), S >= 0, !;
+positive(R, M, R1) :- add(R, M, R1);
+
+symmetric(R, M, R1) :- add(R, R, D), compare(D, M, S), symmetric(S, R, M, R1);
+
+symmetric(1, R, M, R1) :- !, negate(M, M1), add(R, M1, R1);
+symmetric(_, R, _, R);
+
+residue({big, S, L}, P, R) :- !, residue_limbs(L, P, R1), residue(S, R1, P, R);
+residue(N, P, R) :- N >= 0, !, R = N mod P;
+residue(N, P, R) :- M = (0 - N) mod P, residue(-1, M, P, R);
+
+residue(_, 0, _, 0) :- !;
+residue(1, R, _, R) :- !;
+residue(_, R, P, R1) :- R1 = P - R;
+
+residue_limbs([], _, 0) :- !;
+residue_limbs([A | As], P, R) :- residue_limbs(As, P, R1), R = (R1 * 10000 + A) mod P;
+
+gcd(A, 0, A) :- !;
+gcd(A, B, G) :- divide(A, B, _, R), gcd(B, R, G);
+
+power(_, 0, 1) :- !;
+power(A, 1, A) :- !;
+power(A, N, B) :- divide_with_remainder(N, 2, M, R), power(A, M, C), mul(C, C, D), odd(R, A, D, B);
+
+odd(0, _, D, D) :- !;
+odd(_, A, D, B) :- mul(A, D, B);
+
+% Newton's iteration from above
+square_root(0, 0) :- !;
+square_root(A, R) :- first_root(A, X), newton(X, A, R);
+
+first_root({big, _, L}, X) :- !, half(L, 1, X);
+first_root(_, 10000);
+
+half([], X, X) :- !;
+half([_], X, Y) :- !, mul(X, 100, Y);
+half([_, _ | T], X, Y) :- mul(X, 10000, X1), half(T, X1, Y);
+
+newton(X, A, R) :- divide(A, X, Q, _), add(X, Q, S), divide(S, 2, Y, _), compare(Y, X, C), newton(C, Y, X, A, R);
+
+newton(-1, Y, _, A, R) :- !, newton(Y, A, R);
+newton(_, _, X, _, X);
+
+codes({big, S, L}, Cs, T) :- !, minus(S, Cs, Cs1), limb_codes(L, Cs1, T);
+codes(N, Cs, T) :- N < 0, !, Cs = [#"-" | Cs1], M = 0 - N, natural_codes(M, Cs1, T);
+codes(N, Cs, T) :- natural_codes(N, Cs, T);
+
+minus(-1, [#"-" | T], T) :- !;
+minus(_, T, T);
+
+limb_codes([A], Cs, T) :- !, natural_codes(A, Cs, T);
+limb_codes([A | As], Cs, T) :- D3 = A / 1000 + #"0", D2 = (A / 100) mod 10 + #"0",
+        D1 = (A / 10) mod 10 + #"0", D0 = A mod 10 + #"0", limb_codes(As, Cs, [D3, D2, D1, D0 | T]);
+
+natural_codes(N, [C | T], T) :- N < 10, !, C = N + #"0";
+natural_codes(N, Cs, T) :- M = N / 10, C = N mod 10 + #"0", natural_codes(M, Cs, [C | T]);
+
+% the value of a list of digits (integers 0 to 9, the first the highest)
+from_digits(Ds, N) :- turned(Ds, [], R), fours(R, L), strip(L, L1), number(1, L1, N);
+
+turned([], R, R) :- !;
+turned([D | T], S, R) :- turned(T, [D | S], R);
+
+fours([], []) :- !;
+fours([A, B, C, D | T], [X | L]) :- !, X = A + 10 * B + 100 * C + 1000 * D, fours(T, L);
+fours([A, B, C], [X]) :- !, X = A + 10 * B + 100 * C;
+fours([A, B], [X]) :- !, X = A + 10 * B;
+fours([A], [A]);
+
+strip([], []) :- !;
+strip([X | T], L) :- strip(T, T1), put(X, T1, L);
+
+end.

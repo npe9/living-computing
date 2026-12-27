@@ -1,0 +1,591 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_galois, univariate polynomials
+% over the Galois field GF(p) and their factorisation.
+%
+% DOCUMENTED: IFS 27 abstract, "Residue class rings of rational integers,
+% especially Galois fields".  The factorisation is the one of
+%   - TR-181 (Yokoyama, Takeshima 1986, in Japanese), steps 1 to 6', and
+%   - TR-194 (the same authors, July 1986, in English), Fig. 2 and §2-§5,
+% which is TR-181 with the characteristic's powers handled (the p-distinct
+% degree decomposition).  A predicate below names its algorithm.
+% Page numbers are the reports' own.  q = p here: the extension fields
+% GF(p^n) of TR-194 are not done (open item, psi/readme/sam.md).
+% OURS: the representation, a list of coefficients 0 .. p-1, the highest
+% power first, the first not 0, the zero polynomial []; p a prime below
+% 32768 (p * p + p inside 32 bits).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-181, TR-194) for factor/4 and what
+% its comment names; OURS for the arithmetic.
+
+class sam_galois has
+
+:multiply(_, P, A, B, C) :- !, mul(A, B, P, C);
+:divide(_, P, A, B, Q, R) :- !, B \== [], divide(A, B, P, Q, R);
+:gcd(_, P, A, B, G) :- !, gcd(A, B, P, G);
+% S * A + T * B = 1 (A, B with no common factor), degree S < degree B
+:bezout(_, P, A, B, S, T) :- !, bezout(A, B, P, S, T);
+:inverse(_, P, X, Y) :- !, inverse(X, P, Y);
+:derivative(_, P, A, B) :- !, derivative(A, P, B);
+:value(_, P, A, X, Y) :- !, value(A, X, P, 0, Y);
+:monic(_, P, A, B) :- !, monic(A, P, B);
+% square-free, tested by the derivative
+:square_free(_, P, A) :- !, derivative(A, P, D), gcd(A, D, P, G), G = [_];
+% the number of irreducible factors of a square-free monic A: the
+% dimension of Kernel(Pi - I), n minus the rank (TM-698 §4-1 step 1)
+:count(_, P, A, R) :- !, frobenius(A, P, Q), less_identity(Q, P, M), kernel(M, P, B), length(B, 0, R);
+% the irreducible factors [{F, E}, ...] of A, F monic; C the coefficient
+:factor(_, P, A, C, Fs) :- !, A = [C | _], monic(A, P, A1), square_free_parts(A1, P, 1, Ss),
+        factor_parts(Ss, P, Fs, []);
+% the same with the numbers the algorithm finds on its way (for the tests):
+% Chi the characteristic polynomial of the Frobenius map, Ts = [{m, t(m)}]
+:degrees(_, P, A, Chi, Ts) :- !, monic(A, P, A1), frobenius(A1, P, Q), characteristic(Q, P, Chi),
+        length(Chi, -1, N), decomposition_numbers(N, Chi, P, Ts);
+% the GCD of degree W by linear equations (TR-194 p. 12)
+:gcd_with_degree(_, P, G, H, W, D) :- !, known_degree_gcd(G, H, W, P, D);
+
+% Res(A, B) (sam_polynomial's modular resultant)
+:resultant(_, P, A, B, R) :- !, resultant(A, B, P, R);
+
+local
+
+length([], N, N) :- !;
+length([_ | T], N0, N) :- N1 = N0 + 1, length(T, N1, N);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+reverse([], R, R) :- !;
+reverse([X | T], S, R) :- reverse(T, [X | S], R);
+
+% ---- arithmetic
+
+strip([0 | T], L) :- !, strip(T, L);
+strip(L, L);
+
+add(A, B, P, C) :- length(A, 0, Na), length(B, 0, Nb), D = Na - Nb, add(D, A, B, P, C);
+
+add(0, A, B, P, C) :- !, add_same(A, B, P, L), strip(L, C);
+add(D, [X | A], B, P, C) :- D > 0, !, D1 = D - 1, C = [X | T], add_lower(D1, A, B, P, T);
+add(D, A, B, P, C) :- D1 = 0 - D, add(D1, B, A, P, C);
+
+add_lower(0, A, B, P, C) :- !, add_same(A, B, P, C);
+add_lower(D, [X | A], B, P, [X | T]) :- D1 = D - 1, add_lower(D1, A, B, P, T);
+
+add_same([], [], _, []) :- !;
+add_same([X | A], [Y | B], P, [Z | C]) :- S = X + Y, reduce(S, P, Z), add_same(A, B, P, C);
+
+reduce(S, P, S) :- S < P, !;
+reduce(S, P, Z) :- Z = S - P;
+
+negate([], _, []) :- !;
+negate([0 | T], P, [0 | R]) :- !, negate(T, P, R);
+negate([X | T], P, [Y | R]) :- Y = P - X, negate(T, P, R);
+
+subtract(A, B, P, C) :- negate(B, P, B1), add(A, B1, P, C);
+
+scale(_, 1, _, A, A) :- !;
+scale([], _, _, _, []) :- !;
+scale(A, K, P, _, B) :- times(A, K, P, B);
+
+times([], _, _, []) :- !;
+times([X | T], K, P, [Y | R]) :- Y = (X * K) mod P, times(T, K, P, R);
+
+mul([], _, _, []) :- !;
+mul(_, [], _, []) :- !;
+mul([X], B, P, C) :- !, times(B, X, P, C);
+mul([X | A], B, P, [Y | C]) :- mul_more(A, B, P, T), row(B, X, [0 | T], P, [Y | C]);
+
+mul_more([X], B, P, C) :- !, times(B, X, P, C);
+mul_more([X | A], B, P, C) :- mul_more(A, B, P, T), row(B, X, [0 | T], P, C);
+
+row([], _, T, _, T) :- !;
+row([Y | B], X, [], P, [Z | R]) :- !, Z = (X * Y) mod P, row(B, X, [], P, R);
+row([Y | B], X, [T | Ts], P, [Z | R]) :- Z = (X * Y + T) mod P, row(B, X, Ts, P, R);
+
+divide(A, B, P, Q, R) :- length(A, 0, Na), length(B, 0, Nb), D = Na - Nb, divide(D, A, B, P, Q, R);
+
+divide(D, A, _, _, [], A) :- D < 0, !;
+divide(D, A, [L | B], P, Q, R) :- inverse(L, P, K), quotient(D, A, B, K, P, Q, R1), strip(R1, R);
+
+quotient(-1, A, _, _, _, [], A) :- !;
+quotient(D, [0 | A], B, K, P, Q, R) :- !, Q = [0 | Qs], D1 = D - 1, quotient(D1, A, B, K, P, Qs, R);
+quotient(D, [X | A], B, K, P, [Y | Q], R) :- Y = (X * K) mod P, M = P - Y, row_down(B, M, A, P, A1),
+        D1 = D - 1, quotient(D1, A1, B, K, P, Q, R);
+
+row_down([], _, T, _, T) :- !;
+row_down([Y | B], X, [T | Ts], P, [Z | R]) :- Z = (X * Y + T) mod P, row_down(B, X, Ts, P, R);
+
+remainder(A, B, P, R) :- divide(A, B, P, _, R);
+
+gcd(A, [], P, G) :- !, monic(A, P, G);
+gcd(A, B, P, G) :- remainder(A, B, P, R), gcd(B, R, P, G);
+
+monic([], _, []) :- !;
+monic([1 | T], _, [1 | T]) :- !;
+monic([X | T], P, B) :- inverse(X, P, K), times([X | T], K, P, B);
+
+inverse(1, _, 1) :- !;
+inverse(X, P, Y) :- inverse(P, X, 0, 1, P, Y);
+
+inverse(_, 1, _, S, P, Y) :- !, positive(S, P, Y);
+inverse(A, B, S0, S1, P, Y) :- B \== 0, divide_with_remainder(A, B, Q, R), S2 = S0 - Q * S1,
+        inverse(B, R, S1, S2, P, Y);
+
+positive(S, _, S) :- S >= 0, !;
+positive(S, P, Y) :- Y = S + P;
+
+bezout(A, B, P, S, T) :- bezout(A, B, [1], [], [], [1], P, S, T);
+
+bezout(A, [], S0, _, T0, _, P, S, T) :- !, A = [L], inverse(L, P, K), times(S0, K, P, S), times(T0, K, P, T);
+bezout(A, B, S0, S1, T0, T1, P, S, T) :- divide(A, B, P, Q, R),
+        mul(Q, S1, P, U), subtract(S0, U, P, S2), mul(Q, T1, P, V), subtract(T0, V, P, T2),
+        bezout(B, R, S1, S2, T1, T2, P, S, T);
+
+derivative(A, P, B) :- length(A, -1, N), derivative(A, N, P, L), strip(L, B);
+
+derivative([], _, _, []) :- !;
+derivative([_], _, _, []) :- !;
+derivative([X | T], N, P, [Y | R]) :- K = N mod P, Y = (X * K) mod P, N1 = N - 1, derivative(T, N1, P, R);
+
+value([], _, _, Y, Y) :- !;
+value([C | T], X, P, Y0, Y) :- Y1 = (Y0 * X + C) mod P, value(T, X, P, Y1, Y);
+
+resultant([], _, _, 0) :- !;
+resultant(_, [], _, 0) :- !;
+resultant(A, B, P, R) :- resultant(A, B, P, 1, R);
+
+resultant(A, [C], P, S, R) :- !, length(A, -1, N), power(C, N, P, K), R = (S * K) mod P;
+resultant(A, B, P, S, R) :- remainder(A, B, P, D), length(A, -1, N), length(B, -1, M), length(D, -1, K),
+        next_resultant(K, D, B, N, M, P, S, R);
+
+next_resultant(-1, _, _, _, _, _, _, 0) :- !;
+next_resultant(K, D, B, N, M, P, S, R) :- B = [L | _], E = N - K, power(L, E, P, X), S1 = (S * X) mod P,
+        O = (N * M) mod 2, sign(O, S1, P, S2), resultant(B, D, P, S2, R);
+
+sign(0, S, _, S) :- !;
+sign(_, S, P, S1) :- S1 = (P - S) mod P;
+
+power(_, 0, _, 1) :- !;
+power(X, N, P, Y) :- divide_with_remainder(N, 2, M, R), power(X, M, P, Z), W = (Z * Z) mod P, odd(R, W, X, P, Y);
+
+odd(0, W, _, _, W) :- !;
+odd(_, W, X, P, Y) :- Y = (W * X) mod P;
+
+power_modulo(_, 0, _, _, [1]) :- !;
+power_modulo(B, N, F, P, C) :- divide_with_remainder(N, 2, M, R), power_modulo(B, M, F, P, D),
+        mul(D, D, P, E), remainder(E, F, P, G), odd_modulo(R, G, B, F, P, C);
+
+odd_modulo(0, G, _, _, _, G) :- !;
+odd_modulo(_, G, B, F, P, C) :- mul(G, B, P, E), remainder(E, F, P, C);
+
+% ---- linear algebra: a matrix is a list of rows, a row a full list
+
+% The matrix of the Frobenius map Pi: h -> h^p on GF(p)[x]/(F) in the
+% basis 1, x, ..., x^(n-1) (TR-181 p. 4, TR-194 p. 7): row k is x^(p k)
+% mod F, the constant coefficient first (OURS order).  F is monic.
+% By p shifts a row for a small p; else x^p by squaring, then its powers.
+frobenius(F, P, Q) :- P > 60, !, length(F, -1, N), power_modulo([1, 0], P, F, P, X), products(N, [1], X, F, N, P, Q);
+frobenius([1 | F], P, Q) :- negate(F, P, F1), length(F, 0, N), one(N, U), frobenius(N, U, F1, P, Q);
+
+one(1, [1]) :- !;
+one(N, [0 | T]) :- N1 = N - 1, one(N1, T);
+
+frobenius(0, _, _, _, []) :- !;
+frobenius(N, V, F, P, [R | Q]) :- reverse(V, [], R), N1 = N - 1, next_row(N1, V, F, P, V1),
+        frobenius(N1, V1, F, P, Q);
+
+products(0, _, _, _, _, _, []) :- !;
+products(K, V, X, F, N, P, [R | Q]) :- full(V, N, R), K1 = K - 1, next_product(K1, V, X, F, P, W),
+        products(K1, W, X, F, N, P, Q);
+
+next_product(0, V, _, _, _, V) :- !;
+next_product(_, V, X, F, P, W) :- mul(V, X, P, U), remainder(U, F, P, W);
+
+next_row(0, V, _, _, V) :- !;
+next_row(_, V, F, P, V1) :- shifts(P, V, F, P, V1);
+
+% V, the highest coefficient first, times x, N times
+shifts(0, V, _, _, V) :- !;
+shifts(N, [0 | V], F, P, V1) :- !, append(V, [0], W), N1 = N - 1, shifts(N1, W, F, P, V1);
+shifts(N, [X | V], F, P, V1) :- shift_row(F, X, V, P, W), N1 = N - 1, shifts(N1, W, F, P, V1);
+
+shift_row([C], X, [], P, [Z]) :- !, Z = (X * C) mod P;
+shift_row([C | F], X, [T | V], P, [Z | W]) :- Z = (X * C + T) mod P, shift_row(F, X, V, P, W);
+
+less_identity(Q, P, M) :- less_identity(Q, 0, P, M);
+
+less_identity([], _, _, []) :- !;
+less_identity([R | Q], I, P, [R1 | M]) :- less_one(I, R, P, R1), I1 = I + 1, less_identity(Q, I1, P, M);
+
+less_one(0, [X | T], P, [Y | T]) :- !, Y = (X + P - 1) mod P;
+less_one(I, [X | T], P, [X | R]) :- I1 = I - 1, less_one(I1, T, P, R);
+
+% The left kernel of M: a basis of the V with V * M = 0, each vector with a
+% 1 where the others have 0 (its free place).  By elimination on the
+% transposed matrix, one unknown at a time.
+kernel(M, P, B) :- transpose(M, T), echelon(T, P, Es), null_vectors(Es, P, B, _);
+
+transpose([[] | _], []) :- !;
+transpose(M, [C | T]) :- heads(M, C, M1), transpose(M1, T);
+
+heads([], [], []) :- !;
+heads([[X | R] | M], [X | C], [R | M1]) :- heads(M, C, M1);
+
+% one entry per column: free, or the pivot row's tail after a leading 1
+echelon([[] | _], _, []) :- !;
+echelon([], _, []) :- !;
+echelon(Rs, P, [E | Es]) :- pivot(Rs, Row, Rest), !, make_pivot(Row, Rest, P, E, Rs1), echelon_rows(Rs1, Row, P, Es);
+echelon(Rs, P, [free | Es]) :- tails(Rs, Rs1), echelon(Rs1, P, Es);
+
+echelon_rows([], [_ | R], _, Es) :- !, frees(R, Es);
+echelon_rows(Rs, _, P, Es) :- echelon(Rs, P, Es);
+
+frees([], []) :- !;
+frees([_ | T], [free | Es]) :- frees(T, Es);
+
+pivot([[0 | R] | Rs], Row, Out) :- !, Out = [[0 | R] | Rest], pivot(Rs, Row, Rest);
+pivot([R | Rs], R, Rs);
+
+make_pivot([X | R], Rest, P, pivot(R1), Rs) :- inverse(X, P, K), times(R, K, P, R1), clear(Rest, R1, P, Rs);
+
+clear([], _, _, []) :- !;
+clear([[0 | R] | Rs], T, P, [R | Out]) :- !, clear(Rs, T, P, Out);
+clear([[X | R] | Rs], T, P, [R1 | Out]) :- M = P - X, row_down(T, M, R, P, R1), clear(Rs, T, P, Out);
+
+tails([], []) :- !;
+tails([[_ | R] | Rs], [R | T]) :- tails(Rs, T);
+
+null_vectors([], _, [], []) :- !;
+null_vectors([free | Es], P, [[1 | Z] | B], [0 | Z]) :- !, null_vectors(Es, P, B1, Z), put_zero(B1, B);
+null_vectors([pivot(R) | Es], P, B, [0 | Z]) :- null_vectors(Es, P, B1, Z), put_products(B1, R, P, B);
+
+put_zero([], []) :- !;
+put_zero([V | B], [[0 | V] | C]) :- put_zero(B, C);
+
+put_products([], _, _, []) :- !;
+put_products([V | B], R, P, [[X | V] | C]) :- product(R, V, P, 0, S), X = (P - S) mod P, put_products(B, R, P, C);
+
+product([], _, _, S, S) :- !;
+product([X | R], [Y | V], P, S0, S) :- S1 = (X * Y + S0) mod P, product(R, V, P, S1, S);
+
+element(0, [X | _], X) :- !;
+element(I, [_ | T], X) :- I1 = I - 1, element(I1, T, X);
+
+% V * M, M's rows of length N
+vector_matrix(V, M, P, W) :- M = [R | _], zero_row(R, Z), vector_matrix(V, M, P, Z, W);
+
+vector_matrix([], _, _, W, W) :- !;
+vector_matrix([0 | V], [_ | M], P, W0, W) :- !, vector_matrix(V, M, P, W0, W);
+vector_matrix([X | V], [R | M], P, W0, W) :- row(R, X, W0, P, W1), vector_matrix(V, M, P, W1, W);
+
+zero_row([], []) :- !;
+zero_row([_ | T], [0 | Z]) :- zero_row(T, Z);
+
+% The characteristic polynomial det(x I - M), monic (TR-194 pp. 3, 7: Q(x)
+% of the Frobenius map; p. 15 step 3: G0(x) = det(x I - M1)).  OURS method
+% (the reports name none): the space is cut into cyclic parts u, uM, uM^2,
+% ..., each part's first linear relation modulo the parts before it is a
+% factor, and the polynomial is their product.
+characteristic(M, P, Chi) :- M = [R | _], length(R, 0, N), cycles(M, N, P, [], [1], Chi);
+
+cycles(M, N, P, Rows, Chi0, Chi) :- start(0, N, Rows, J), !, unit(J, N, U),
+        cycle(U, [1], M, P, Rows, Rows1, F), mul(Chi0, F, P, Chi1), forget(Rows1, Rows2),
+        cycles(M, N, P, Rows2, Chi1, Chi);
+cycles(_, _, _, _, Chi, Chi);
+
+start(J, N, Rows, K) :- J < N, taken(Rows, J), !, J1 = J + 1, start(J1, N, Rows, K);
+start(J, N, _, J) :- J < N;
+
+taken([{I, _, _} | T], J) :- taken(I, T, J);
+
+taken(I, _, I) :- !;
+taken(_, T, J) :- taken(T, J);
+
+unit(0, N, [1 | T]) :- !, N1 = N - 1, zeros(N1, T);
+unit(J, N, [0 | T]) :- J1 = J - 1, N1 = N - 1, unit(J1, N1, T);
+
+zeros(0, []) :- !;
+zeros(N, [0 | T]) :- N1 = N - 1, zeros(N1, T);
+
+forget([], []) :- !;
+forget([{I, R, _} | T], [{I, R, []} | S]) :- forget(T, S);
+
+% U in the space, F the polynomial with U = F(M) (the part's first vector)
+cycle(U, F, M, P, Rows, Rows1, Rel) :- eliminate(Rows, U, F, P, V, F1), cycle_step(V, F1, M, P, Rows, Rows1, Rel);
+
+cycle_step(V, F, M, P, Rows, Rows1, Rel) :- first_place(V, 0, I, X), !, inverse(X, P, K),
+        times(V, K, P, V1), times(F, K, P, F1), append(Rows, [{I, V1, F1}], Rows2),
+        vector_matrix(V1, M, P, W), append(F1, [0], F2), cycle(W, F2, M, P, Rows2, Rows1, Rel);
+cycle_step(_, F, _, P, Rows, Rows, Rel) :- monic(F, P, Rel);
+
+first_place([0 | T], I0, I, X) :- !, I1 = I0 + 1, first_place(T, I1, I, X);
+first_place([X | _], I, I, X);
+
+eliminate([], V, F, _, V, F) :- !;
+eliminate([{I, R, G} | Rows], V, F, P, V1, F1) :- element(I, V, X), eliminate_row(X, R, G, V, F, P, V2, F2),
+        eliminate(Rows, V2, F2, P, V1, F1);
+
+eliminate_row(0, _, _, V, F, _, V, F) :- !;
+eliminate_row(X, R, G, V, F, P, V1, F1) :- Y = P - X, row(R, Y, V, P, V1), times(G, Y, P, G1), add(F, G1, P, F1);
+
+% ---- step 1: the square-free parts [{S, E}, ...] of F, S monic and
+% square-free (TR-194 p. 3 step 1: by the derivative and p-th roots)
+
+square_free_parts([_], _, _, []) :- !;
+square_free_parts(F, P, E, Ss) :- derivative(F, P, D), square_free_parts(D, F, P, E, Ss);
+
+square_free_parts([], F, P, E, Ss) :- !, root(F, P, G), E1 = E * P, square_free_parts(G, P, E1, Ss);
+square_free_parts(D, F, P, E, Ss) :- gcd(F, D, P, C), divide(F, C, P, W, _),
+        separable_parts(W, C, 1, P, E, Ss, Tail, C1), rest_parts(C1, P, E, Tail);
+
+rest_parts([_], _, _, []) :- !;
+rest_parts(C, P, E, Ss) :- root(C, P, G), E1 = E * P, square_free_parts(G, P, E1, Ss);
+
+separable_parts([_], C, _, _, _, Ss, Ss, C) :- !;
+separable_parts(W, C, I, P, E, Ss, Tail, C1) :- gcd(W, C, P, Y), divide(W, Y, P, Z, _), divide(C, Y, P, C2, _),
+        K = I * E, put_part(Z, K, Ss, Ss1), I1 = I + 1, separable_parts(Y, C2, I1, P, E, Ss1, Tail, C1);
+
+put_part([_], _, Ss, Ss) :- !;
+put_part(Z, K, [{Z, K} | Ss], Ss);
+
+% G with G(x)^p = F(x) = G(x^p): in GF(p) a coefficient is its own root
+root(F, P, G) :- length(F, -1, N), root(F, N, P, G);
+
+root([], _, _, []) :- !;
+root([X | T], N, P, [X | G]) :- 0 = N mod P, !, N1 = N - 1, root(T, N1, P, G);
+root([_ | T], N, P, G) :- N1 = N - 1, root(T, N1, P, G);
+
+factor_parts([], _, Fs, Fs) :- !;
+factor_parts([{S, E} | Ss], P, Fs, Tail) :- irreducibles(S, P, Hs), put_factors(Hs, E, Fs, Fs1),
+        factor_parts(Ss, P, Fs1, Tail);
+
+put_factors([], _, Fs, Fs) :- !;
+put_factors([H | Hs], E, [{H, E} | Fs], Tail) :- put_factors(Hs, E, Fs, Tail);
+
+% ---- steps 2 to 5 on a square-free monic F
+
+irreducibles([1, X], _, [[1, X]]) :- !;
+irreducibles(F, P, Hs) :- frobenius(F, P, Q), characteristic(Q, P, Chi), length(F, -1, N),
+        decomposition_numbers(N, Chi, P, Ts), largest_power(P, N, 1, Pt),
+        p_distinct(Ts, 0, [1, 0], F, Q, F, P, Pt, Ds), distinct(Ds, P, N, Es), equal_degrees(Es, P, Hs, []);
+
+% "Algorithm Determining p-Decomposition Numbers of f" (TR-194 p. 9): t(m),
+% m prime to p from n down, the multiplicity of x^m - 1 in Q(x).  The
+% smallest m first in the list.
+decomposition_numbers(N, Chi, P, Ts) :- decomposition_numbers(N, Chi, P, [], Ts);
+
+decomposition_numbers(0, _, _, Ts, Ts) :- !;
+decomposition_numbers(M, Chi, P, Ts0, Ts) :- 0 = M mod P, !, M1 = M - 1, decomposition_numbers(M1, Chi, P, Ts0, Ts);
+decomposition_numbers(M, Chi, P, Ts0, Ts) :- cyclotomic(M, P, X), multiplicity(Chi, X, P, 0, T, Chi1),
+        put_number(T, M, Ts0, Ts1), M1 = M - 1, decomposition_numbers(M1, Chi1, P, Ts1, Ts);
+
+cyclotomic(M, P, [1 | T]) :- M1 = M - 1, P1 = P - 1, zeros(M1, Z), append(Z, [P1], T);
+
+multiplicity(F, X, P, T0, T, G) :- divide(F, X, P, Q, []), Q \== [], !, T1 = T0 + 1, multiplicity(Q, X, P, T1, T, G);
+multiplicity(F, _, _, T, T, F);
+
+put_number(0, _, Ts, Ts) :- !;
+put_number(T, M, Ts, [{M, T} | Ts]);
+
+% the largest power of P that is =< N
+largest_power(P, N, X, Y) :- X1 = X * P, X1 =< N, !, largest_power(P, N, X1, Y);
+largest_power(_, _, X, X);
+
+% "Algorithm p-Distinct Degree Decomposition with known degrees" (TR-194
+% p. 10): Ds = [{m, t(m), f~m}, ...].  R is x^(p^(p^t d)) mod F0, taken on
+% by the matrix Q of Pi (TR-181 p. 6: R := Q^e R); F1 what is left of F0.
+p_distinct([], _, _, _, _, _, _, _, []) :- !;
+p_distinct([{M, T}], _, _, _, _, F, _, _, [{M, T, F}]) :- !;
+p_distinct([{M, T} | Ts], M0, R, F0, Q, F, P, Pt, [{M, T, G} | Ds]) :- K = Pt * (M - M0),
+        frobenius_power(K, R, F0, Q, P, R1), P1 = P - 1, add(R1, [P1, 0], P, S), gcd(F, S, P, G),
+        divide(F, G, P, F1, _), p_distinct(Ts, M, R1, F0, Q, F1, P, Pt, Ds);
+
+frobenius_power(0, R, _, _, _, R) :- !;
+frobenius_power(K, R, F, Q, P, R1) :- frobenius_image(R, F, Q, P, R2), K1 = K - 1, frobenius_power(K1, R2, F, Q, P, R1);
+
+frobenius_image(R, _, Q, P, S) :- reverse(R, [], V), vector_matrix(V, Q, P, W), reverse(W, [], X), strip(X, S);
+
+% f~m into the f_(p^i m): one part when t(m) < p (TR-194 Lemma 3.8)
+distinct([], _, _, []) :- !;
+distinct([{M, T, F} | Ds], P, N, Es) :- distinct_part(M, T, F, P, Es, Tail), distinct(Ds, P, N, Tail);
+
+distinct_part(M, T, F, P, [{M, T, F} | Tail], Tail) :- T < P, !;
+distinct_part(M, _, F, P, Es, Tail) :- frobenius(F, P, Q), length(F, -1, N), kernel_sizes(M, 1, N, Q, F, P, Vs),
+        factor_numbers(Vs, M, P, Us), next_distinct(Us, 0, [1, 0], F, Q, F, P, Es, Tail);
+
+% "Algorithm Determining Degrees of Distinct Factors" (TR-194 p. 11), step
+% 1: v_j = dim Kernel(Pi'^(p^j m) - I), [{p^j, v_j}, ...], j from the top
+kernel_sizes(M, Pj, N, Q, F, P, Vs) :- kernel_sizes(M, Pj, N, Q, F, P, [], Vs);
+
+kernel_sizes(M, Pj, N, _, _, _, Vs, Vs) :- M * Pj > N, !;
+kernel_sizes(M, Pj, N, Q, F, P, Vs0, Vs) :- K = M * Pj, matrix_power(K, Q, P, Qk), less_identity(Qk, P, A),
+        kernel(A, P, B), length(B, 0, V), Pj1 = Pj * P, kernel_sizes(M, Pj1, N, Q, F, P, [{Pj, V} | Vs0], Vs);
+
+matrix_power(1, Q, _, Q) :- !;
+matrix_power(K, Q, P, R) :- K1 = K - 1, matrix_power(K1, Q, P, S), rows_matrix(S, Q, P, R);
+
+rows_matrix([], _, _, []) :- !;
+rows_matrix([V | S], Q, P, [W | R]) :- vector_matrix(V, Q, P, W), rows_matrix(S, Q, P, R);
+
+% steps 2 and 3: the s(p^j m), the smallest first.  The report prints
+%   s(p^j m) = (v_j - v_(j-1) - sum_(k>j) s(p^k m)) / p^(j-1)(p-1)
+% and a_ij = p^min(i,j).  Its own Proposition 3.9 counts v_i as the sum of
+% the GCDs (p^i m, p^j m) s(p^j m), and that GCD is p^min(i,j) m, which gives
+%   s(p^j m) = (v_j - v_(j-1)) / (m p^(j-1) (p-1)) - sum_(k>j) s(p^k m),
+%   s(m) = v_0 / m - sum_(k>0) s(p^k m).
+% The second is used (a FINDING, psi/readme/sam.md; test_sam.py shows the
+% printed one gives a wrong count).
+% LABEL: RECONSTRUCTED-FROM-MANUAL, the formula corrected (INFERENCE)
+factor_numbers(Vs, M, P, Us) :- factor_numbers(Vs, M, P, 0, [], Us);
+
+factor_numbers([{1, V}], M, _, Sum, Us, Us1) :- !, S = V / M - Sum, put_number(S, M, Us, Us1);
+factor_numbers([{Pj, V}, {Pi, W} | Vs], M, P, Sum, Us, Us1) :- S = (V - W) / (M * Pi * (P - 1)) - Sum,
+        D = Pj * M, put_number(S, D, Us, Us2), Sum1 = Sum + S, factor_numbers([{Pi, W} | Vs], M, P, Sum1, Us2, Us1);
+
+% "Algorithm Distinct Degree Decomposition with known degrees" (p. 11-12)
+next_distinct([], _, _, _, _, _, _, Es, Es) :- !;
+next_distinct([{D, T}], _, _, _, _, F, _, [{D, T, F} | Es], Es) :- !;
+next_distinct([{D, T} | Us], D0, R, F0, Q, F, P, [{D, T, G} | Es], Tail) :- K = D - D0,
+        frobenius_power(K, R, F0, Q, P, R1), P1 = P - 1, add(R1, [P1, 0], P, S), gcd(F, S, P, G),
+        divide(F, G, P, F1, _), next_distinct(Us, D, R1, F0, Q, F1, P, Es, Tail);
+
+equal_degrees([], _, Hs, Hs) :- !;
+equal_degrees([{D, T, F} | Es], P, Hs, Tail) :- split(T, D, F, P, Hs, Hs1), equal_degrees(Es, P, Hs1, Tail);
+
+% ---- steps 3 to 5: F the product of R irreducible factors of degree D
+
+split(1, _, F, _, [F | Hs], Hs) :- !;
+split(R, D, F, P, Hs, Tail) :- frobenius(F, P, Q), less_identity(Q, P, M), kernel(M, P, B),
+        choose(B, G), split(R, D, F, G, B, P, Hs, Tail);
+
+% step 3.1, a non-trivial g of Kernel(Pi - I): the second basis vector
+% (the first is the constant 1); OURS choice
+choose([_, V | _], G) :- reverse(V, [], W), strip(W, G);
+
+% step 3.2-3.4 ("Algorithm Testing Separability and Finding Non-Trivial
+% Factors", p. 16): G1 the minimal polynomial of g, G0 its characteristic one
+split(R, D, F, G, B, P, Hs, Tail) :- minimal(G, F, P, G1), length(G1, -1, K), separable(K, R, D, F, G, G1, B, P, Hs, Tail);
+
+% separable: each root s of G1 gives the irreducible GCD(F, g - s) (p. 17)
+separable(R, R, _, F, G, G1, _, P, Hs, Tail) :- !, roots(G1, P, Ss), root_factors(Ss, F, G, P, Hs, Tail);
+separable(K, R, D, F, G, G1, B, P, Hs, Tail) :- multiplication(B, B, G, F, P, M), characteristic(M, P, G0),
+        powers(G0, G1, 1, P, Ps), inseparable(Ps, K, R, D, F, G, P, Hs, Tail);
+
+% G0 = G1^t, purely inseparable: GCD(F, g - s) is t factors, split again
+inseparable([{G1, T}], _, _, D, F, G, P, Hs, Tail) :- !, roots(G1, P, Ss), again(Ss, T, D, F, G, P, Hs, Tail);
+% reducible: e_i = GCD(F, G_i(g)), no root needed (Lemma 4.9)
+inseparable(Ps, _, _, D, F, G, P, Hs, Tail) :- power_parts(Ps, D, F, G, P, Hs, Tail);
+
+power_parts([], _, _, _, _, Hs, Hs) :- !;
+power_parts([{Gi, I} | Ps], D, F, G, P, Hs, Tail) :- compose(Gi, G, F, P, C), gcd(F, C, P, E),
+        length(Gi, -1, L), R = L * I, split(R, D, E, P, Hs, Hs1), power_parts(Ps, D, F, G, P, Hs1, Tail);
+
+again([], _, _, _, _, _, Hs, Hs) :- !;
+again([S | Ss], T, D, F, G, P, Hs, Tail) :- less(G, S, P, G1), gcd(F, G1, P, H), split(T, D, H, P, Hs, Hs1),
+        again(Ss, T, D, F, G, P, Hs1, Tail);
+
+root_factors([], _, _, _, Hs, Hs) :- !;
+root_factors([S | Ss], F, G, P, [H | Hs], Tail) :- less(G, S, P, G1), gcd(F, G1, P, H), root_factors(Ss, F, G, P, Hs, Tail);
+
+less(G, 0, _, G) :- !;
+less(G, S, P, G1) :- T = P - S, add(G, [T], P, G1);
+
+% The minimal polynomial of g modulo F: the first linear relation between
+% 1, g, g^2, ... ("Algorithm Determining the Minimal and Characteristic
+% Polynomials", p. 15 step 1)
+minimal(G, F, P, G1) :- length(F, -1, N), minimal([1], [1], G, F, N, P, [], G1);
+
+minimal(H, T, G, F, N, P, Rows, G1) :- full(H, N, V), eliminate(Rows, V, T, P, W, T1),
+        minimal_step(W, T1, H, T, G, F, N, P, Rows, G1);
+
+minimal_step(W, T1, H, T, G, F, N, P, Rows, G1) :- first_place(W, 0, I, X), !, inverse(X, P, K),
+        times(W, K, P, W1), times(T1, K, P, T2), append(Rows, [{I, W1, T2}], Rows1),
+        mul(H, G, P, H1), remainder(H1, F, P, H2), append(T, [0], T3), minimal(H2, T3, G, F, N, P, Rows1, G1);
+minimal_step(_, T1, _, _, _, _, _, P, _, G1) :- monic(T1, P, G1);
+
+% H as a row of N coefficients, the constant first
+full(H, N, V) :- reverse(H, [], R), length(R, 0, L), D = N - L, zeros(D, Z), append(R, Z, V);
+
+% The matrix (b_jk) of g g_j = sum b_jk g_k mod F on the kernel's basis
+% (step 3); a coefficient is read at the basis vector's own free place
+multiplication(B, All, G, F, P, M) :- places(All, Is), length(F, -1, N), multiplication(B, Is, G, F, N, P, M);
+
+multiplication([], _, _, _, _, _, []) :- !;
+multiplication([V | B], Is, G, F, N, P, [Row | M]) :- reverse(V, [], W), strip(W, H), mul(G, H, P, X),
+        remainder(X, F, P, Y), full(Y, N, U), at_places(Is, U, Row), multiplication(B, Is, G, F, N, P, M);
+
+% the free place of a kernel vector is its last non-zero place (null_vectors)
+places([], []) :- !;
+places([V | B], [I | Is]) :- last_place(V, 0, 0, I), places(B, Is);
+
+last_place([], _, I, I) :- !;
+last_place([0 | T], K, I0, I) :- !, K1 = K + 1, last_place(T, K1, I0, I);
+last_place([_ | T], K, _, I) :- K1 = K + 1, last_place(T, K1, K, I);
+
+at_places([], _, []) :- !;
+at_places([I | Is], U, [X | Xs]) :- element(I, U, X), at_places(Is, U, Xs);
+
+% "Algorithm Distinct Power Decomposition of G0" (p. 15): H_i = H_(i-1) /
+% K_(i-1), K_i = GCD(K_(i-1), H_i), G_i = K_(i-1) / K_i
+powers(_, [_], _, _, []) :- !;
+powers(H, K, I, P, Ps) :- divide(H, K, P, H1, _), gcd(K, H1, P, K1), divide(K, K1, P, G, _), put_part(G, I, Ps, Ps1),
+        I1 = I + 1, powers(H1, K1, I1, P, Ps1);
+
+% A(g) mod F
+compose(A, G, F, P, C) :- compose(A, G, F, P, [], C);
+
+compose([], _, _, _, C, C) :- !;
+compose([X | A], G, F, P, C0, C) :- mul(C0, G, P, C1), remainder(C1, F, P, C2), constant(X, K), add(C2, K, P, C3),
+        compose(A, G, F, P, C3, C);
+
+constant(0, []) :- !;
+constant(X, [X]);
+
+% The roots of G, which splits into distinct linear factors (p. 14).  For a
+% small p every element is tried (OURS); else TR-194 p. 18 "Algorithm
+% Finding a Non-Trivial Factor" (after Cantor and Zassenhaus): b chosen,
+% B = GCD(G, b^((p-1)/2) - 1).  The report chooses b at random; here b is
+% x + 0, x + 1, ... in turn (OURS, so that a run repeats).
+roots(G, P, Ss) :- P < 100, !, try_roots(0, G, P, Ss);
+roots(G, P, Ss) :- roots(G, P, 0, Ss, []);
+
+try_roots(P, _, P, []) :- !;
+try_roots(X, G, P, Ss) :- value(G, X, P, 0, 0), !, Ss = [X | T], X1 = X + 1, try_roots(X1, G, P, T);
+try_roots(X, G, P, Ss) :- X1 = X + 1, try_roots(X1, G, P, Ss);
+
+roots([_], _, _, Ss, Ss) :- !;
+roots([_, C], P, _, [S | Ss], Ss) :- !, S = (P - C) mod P;
+roots(G, P, A, Ss, Tail) :- E = (P - 1) / 2, power_modulo([1, A], E, G, P, C), P1 = P - 1, add(C, [P1], P, D),
+        gcd(G, D, P, B), A1 = A + 1, root_parts(B, G, P, A1, Ss, Tail);
+
+root_parts([_], G, P, A, Ss, Tail) :- !, roots(G, P, A, Ss, Tail);
+root_parts(B, G, P, A, Ss, Tail) :- divide(G, B, P, C, _), roots(B, P, A, Ss, Ss1), roots(C, P, A, Ss1, Tail);
+
+% "Algorithm Modified Bordin-von zur Gathen-Hopcroft's GCD with a known
+% degree" (TR-194 p. 12; TR-181 p. 7): W = degree GCD(G, H); y and z with
+% G y + H z of degree W, from one system of linear equations, the W-th
+% principal subresultant matrix.  Here degree G = u, degree H = v, y of
+% degree < v - W, z of degree < u - W (the report writes the two bounds the
+% other way round; with them the matrix is not square: INFERENCE).
+known_degree_gcd(G, H, W, P, D) :- length(G, -1, U), length(H, -1, V), Ny = V - W, Nz = U - W, L = U + V - W,
+        shifted(Ny, G, Ny, L, Rs, Rs1), shifted(Nz, H, Nz, L, Rs1, []),
+        Keep = Ny + Nz, first_places(Rs, Keep, Ms), solve_last(Ms, Keep, P, X), combine(X, Rs, P, L, C),
+        strip(C, D0), monic(D0, P, D);
+
+% the rows x^(k-1) A, ..., x A, A, each the highest power of all L first
+shifted(0, _, _, _, Rs, Rs) :- !;
+shifted(K, A, N, L, [R | Rs], Tail) :- length(A, 0, Na), Lead = L - Na - K + 1, zeros(Lead, Z), K1 = K - 1,
+        zeros(K1, Z1), append(A, Z1, A1), append(Z, A1, R), shifted(K1, A, N, L, Rs, Tail);
+
+first_places([], _, []) :- !;
+first_places([R | Rs], K, [S | Ms]) :- first(K, R, S), first_places(Rs, K, Ms);
+
+first(0, _, []) :- !;
+first(K, [X | T], [X | R]) :- K1 = K - 1, first(K1, T, R);
+
+% X with X * M = (0, ..., 0, 1): the kernel of M's rows with (0,...,0,-1)
+% added below
+solve_last(M, K, P, X) :- K1 = K - 1, zeros(K1, Z), P1 = P - 1, append(Z, [P1], E), append(M, [E], M1),
+        kernel(M1, P, [V]), append(X, [1], V);
+
+combine(X, Rs, P, _, C) :- vector_matrix(X, Rs, P, C);
+
+end.
