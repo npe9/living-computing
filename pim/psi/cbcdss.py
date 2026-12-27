@@ -127,6 +127,22 @@ def compile_esp():
     return _COMPILED
 
 
+# The stand-ins only cbcdss loads: another application has its own of the same
+# name (their heads name it)
+LOCAL_STANDINS = os.path.join(HERE, 'cbcdss_standin')
+
+
+def local_standins():
+    import espc
+    out = []
+    for f in sorted(os.listdir(LOCAL_STANDINS)):
+        with open(os.path.join(LOCAL_STANDINS, f), encoding='utf-8') as fh:
+            ts, failed = espc.compile_text(fh.read(), 'simpos', path=f)
+        assert not failed and not any(t.refusals for t in ts), (f, failed)
+        out += ts
+    return out
+
+
 # -- the KL1 half ----------------------------------------------------------------
 
 # PIMOS refuses a compile into the login's package pimos, so the sweep's
@@ -344,7 +360,7 @@ class PsiSide:
         assert not failed
         self.esp, self.report = compile_esp()
         lib = K.load_six()
-        for t in espc.standins() + ts + self.esp:
+        for t in espc.standins() + local_standins() + ts + self.esp:
             lib.add(t)
         m = K.Machine(lib, max_steps=max_steps)
         # more than the 1985 PSI's 63 processes (standin/context.esp, limit)
@@ -588,7 +604,7 @@ SESSIONS = {
     # car.doc 3.5: a block diagram made from the case base (create, case) and
     # shown (monitor, load)
     'graphic': [['pick', 'graphic'], ['pick', 'create'], ['pick', 'case'], ['pick', 'REF10'],
-                ['keys', 'REF10']],
+                ['keys', 'REF10a'], ['keys', 'REF10b']],
     # car.doc 3.4.3.4 translation of circuit.rule (its 163 rules to KL1 modules,
     # each compiled by PIMOS), then 3.4.3.7 unload: the network saved as
     # data>system>circuit.exe and .exeF.  About 10 minutes

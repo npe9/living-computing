@@ -14,6 +14,9 @@
 % contents of set create/3: every held call gives 100.
 % OURS: the hash array is not modelled; the contents come in the order
 % first added (set.esp).
+%
+% APP-LOCAL: psi/cbcdss.py loads it, not espc.standins(): psi/cil.py
+% has a stand-in of this name of its own.
 
 class hash_set has
 

@@ -10,6 +10,9 @@
 % menu (TM-125 p8), whose methods it inherits, as
 % temporary_single_scrolling_menu.esp; the scrolling is not modelled (OURS:
 % every item is drawn, so size(W, H) is not used).
+%
+% APP-LOCAL: psi/cbcdss.py loads it, not espc.standins(): psi/kwic_esp.py
+% has a stand-in of this name of its own.
 
 class standard_temporary_scrolling_menu has
 

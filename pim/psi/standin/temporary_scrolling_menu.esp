@@ -4,13 +4,22 @@
 % No.69, psi/cbcdss.py), 2026-12-27: window.esp:107, the browser's menu
 % (b_w_man.esp browser/1), `size(150,300)`.
 %
-% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): as
-% standard_temporary_scrolling_menu.esp, without standard_ (no difference
-% is modelled).
+% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts):
+% temporary_ the base class; scrolling_ a menu whose items may be more than
+% it shows.  So it is temporary_menu.esp's menu (TM-125 p8), as
+% temporary_single_scrolling_menu.esp; the scrolling is not modelled (OURS:
+% every item is drawn, so size(W, H) is not used).
 
 class temporary_scrolling_menu has
 
 nature
-        standard_temporary_scrolling_menu;
+        temporary_menu;
+
+instance
+
+% INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15; body OURS: nothing,
+% every item is drawn; see the head)
+% LABEL: OURS
+:set_size(_, _, _);
 
 end.

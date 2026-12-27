@@ -39,7 +39,7 @@ def solve(src, method, args, cid='t##t'):
     refused = [r for t in ts for r in t.refusals]
     assert not failed and not refused, (failed, refused)
     lib = K.load_six()
-    for t in espc.standins() + ts:
+    for t in espc.standins() + C.local_standins() + ts:
         lib.add(t)
     m = K.Machine(lib, max_steps=400000)
     m.reset()
