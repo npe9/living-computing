@@ -61,6 +61,7 @@ attribute elements := [];
 % out, failing when it is not there (as list.esp's remove/2).
 % LABEL: INFERENCE (USAGE fuzclust; the bodies OURS)
 :add_contents(Set, L) :- add_all(Set, L);
+% (above) LABEL: INFERENCE (USAGE fuzclust; the body OURS)
 :remove(Set, X) :- melt(Set!elements, Elements), taken(X, Elements, E), !,
         to_slot(E, ElementsF), Set!elements := ElementsF;
 

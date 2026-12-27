@@ -6,7 +6,7 @@
 % entries and see_key/2 gives that key (cyclic.eism:509-530
 % tree_get_bottom_leaf/6, tree_search_bottom_leaf/4), or, with none set,
 % the key of the entry it is at.
-% LABEL: INFERENCE (USAGE fuzclust; the bodies OURS)
+% Every method is INFERENCE (USAGE fuzclust; the bodies OURS)
 
 class list_index_tap has
 

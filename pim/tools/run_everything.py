@@ -398,7 +398,7 @@ def build():
                    '(psi/readme/icotext.md)')
         if name == 'fuzclust':
             # 2026-12-09 (psi/readme/fuzclust.md, psi/test_fuzclust.py)
-            cls = 'PARTIAL'
+            cls = 'RUNS-NO-ORACLE'
             st = ('compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, '
                   'problem and participant menus run (RUNS-NO-ORACLE); with the owner\'s OURS datagram '
                   'loopback (2026-12-10) the one-PSI party (this node chosen) starts its participant, which '
@@ -411,12 +411,14 @@ def build():
                   'sent, the fuzzy clustering (class fuzzy_clustering, GRAPE-local, RECONSTRUCTED-FROM-'
                   'MANUAL, owner decision 5, 2026-12-12: the alpha-cuts of the max-min transitive '
                   'similarity relation) gives the tree drawn; a second value, the matrix\'s end and the '
-                  'next state make the average tree, and the data manager stops at make_oyako_relation/2 '
-                  'on it, a message no held member defines; '
+                  'next state make the average tree; since 2026-12-26 (owner decision 11 (a): its later '
+                  'messages and class ahp INTERPOLATED, GRAPE-local) every phase of README 1 runs: similar '
+                  'attributes, attributes, the Extended ISM, AHP and the objective decision tree with its '
+                  'weights, then 終了, which ends every GRAPE process; '
                   '単数 gives an empty party (held), refused at its first send')
-            nxt = ('the later phases\' tree messages (make_oyako_relation/2, make_node_tree/2, '
-                   'get_window_node/3, ...; no held definition: open decision 11, reconstruct '
-                   'recommended) (psi/readme/fuzclust.md)')
+            nxt = ('the side routes not driven: del and undel, その他 (another phase), 更新, the range '
+                   'menu\'s はい, 木 / 枝 / 葉 of the tree window, talk and message; a party of two PSIs '
+                   'needs a network (psi/readme/fuzclust.md "Not driven")')
         if name == 'papyrus':
             # 2026-12-10 (psi/readme/papyrus.md, psi/test_papyrus.py)
             cls = 'PARTIAL'

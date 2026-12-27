@@ -63,6 +63,7 @@ class mathematical_functions has
 % a positive number (another fails) and the exponential.
 % LABEL: INFERENCE (the names and the call sites; the numerics OURS)
 :ln(_Class, X, R) :- float(X, F), F > 0.0, ln_of(F, 0.0, R);
+% (above) LABEL: INFERENCE (the name and the call site; the numerics OURS)
 :exp(_Class, X, R) :- float(X, F), exp_of(F, R);
 
 local

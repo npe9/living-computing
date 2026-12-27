@@ -2,7 +2,7 @@
 % SIMPOS's `list` as GRAPE's Extended ISM needs it (the class name OURS;
 % why, and the labels: chained_pool.esp).  create/3 with a list's elements:
 % uniq_list.eism:14, froms.eism:367 (USAGE).
-% LABEL: INFERENCE (USAGE; the body OURS)
+% Every method is INFERENCE (USAGE; the body OURS)
 
 class chained_list has
 nature chained_pool;

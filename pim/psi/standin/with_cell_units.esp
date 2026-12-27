@@ -10,7 +10,7 @@
 % and rows its text is written in (move_cursor/3, :79, :206-209).  The cell
 % is the window's own font's, as essential_scrolling_menu_with_superior_
 % input_buffer.esp has it.  fuzclust.py gives it to comp_window alone.
-% LABEL: INFERENCE (USAGE fuzclust, TM-115 p41; the body OURS)
+% Every method is INFERENCE (USAGE fuzclust, TM-115 p41; the body OURS)
 
 class with_cell_units has
 

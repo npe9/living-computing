@@ -17,7 +17,7 @@
 %
 % A cell is a heap vector {next, object}, '$$void' the end (OURS form, as
 % list_index's).  A list is frozen when stored.
-% LABEL: INFERENCE (the slots first, last HELD USAGE; the selectors USAGE;
+% Every method is INFERENCE (the slots first, last HELD USAGE; the selectors USAGE;
 % every body OURS)
 
 class chained_pool has

@@ -5,7 +5,7 @@
 % object, staying; proceed/1 on; update/2 another object in the cell;
 % at_end/1 (GRAPE uti.eism:20-45, uniq_list.eism:175-190, froms.eism:
 % 236-250, 310-345).
-% LABEL: INFERENCE (USAGE; the bodies OURS)
+% Every method is INFERENCE (USAGE; the bodies OURS)
 
 class chained_tap has
 

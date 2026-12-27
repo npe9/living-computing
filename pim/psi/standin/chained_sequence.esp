@@ -4,7 +4,7 @@
 % the collating sequence of `<` (uniq_list.eism:139-158 set_minus1/3 and
 % :175-190 included1/2 walk two of them so, comparing with > and <): here
 % attribute names, atoms, and the lists of names a merged cycle leaves.
-% LABEL: INFERENCE (USAGE uniq_list.eism; the body OURS)
+% Every method is INFERENCE (USAGE uniq_list.eism; the body OURS)
 
 class chained_sequence has
 nature chained_pool;
