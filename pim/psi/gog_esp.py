@@ -78,9 +78,22 @@ def archive():
     return _FILES
 
 
+# The analysis mode's expert menu, a cgs_temporary_menu_with_click, is read by
+# DISPEXP.ESP read_expert_analysis/3 with read/2 (HELD USAGE); none of its natures
+# here has one.  As as_input's (INFERENCE; body OURS).  In this class: in the
+# shared with_click_information it shadowed the read/2 of Kappa-II's menus,
+# which have the mixin too (2026-12-27).
+MENU_READ = ('TMPMENU.ESP', re.compile(r'(class cgs_temporary_menu_with_click has.*?temporary_window;)', re.S),
+             '\ninstance\n:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});\n')
+
+
 def text(member):
     import espc
-    return espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+    t = espc.esplex.decode(archive()[member])[0].replace('\x00', '')
+    if member == MENU_READ[0]:
+        t, n = MENU_READ[1].subn(lambda x: x[1] + MENU_READ[2], t)
+        assert n == 1, 'TMPMENU.ESP: the class moved'
+    return t
 
 
 def sources():

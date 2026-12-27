@@ -23,12 +23,12 @@ the source file has the detail.
 | census classes | 1 | 70 | 0 | 71 |
 | census built-ins | 95 | 0 | 0 | 95 |
 | SIMPOS programs | 0 | 35 | 3 | 38 |
-| SIMPOS stand-ins | 0 | 259 | 0 | 259 |
+| SIMPOS stand-ins | 0 | 258 | 0 | 258 |
 | fonts | 0 | 2 | 1 | 3 |
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **249** | **430** | **73** | **752** |
+| **all** | **249** | **429** | **73** | **751** |
 
 ## What next, in order (across tracks)
 
@@ -69,10 +69,10 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (248 files with methods) | 2035 | 104 | 191 | 3 | 99 | 844 | 400 | 0 | 4 | 0 | 390 | 0 | block 2003, group 31, header 1 |
+| ESP stand-ins (247 files with methods) | 2034 | 104 | 191 | 3 | 99 | 844 | 399 | 0 | 4 | 0 | 390 | 0 | block 2002, group 31, header 1 |
 | Python models | 276 | 5 | 1 | 3 | 29 | 102 | 47 | 0 | 0 | 0 | 89 | 0 | LABELS 208, docstring 47, module 21 |
 
-68 of the 316 stand-in files define no method of their own (natures and slots only).
+69 of the 316 stand-in files define no method of their own (natures and slots only).
 
 Spot check of the cited pages (`docs/simpos/standin_spotcheck_2026-12-09.tsv`; a sample of
 45 methods whose label cites a manual page, chosen by `standin_audit.py --sample`): PASS 45.
@@ -558,7 +558,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | REC-A6 | A6 The FGCS'92 PIM/m benchmarks | RECONSTRUCT | verdict partial; today: - | search the TRs for printed text before calling any of them lost. | `docs/recreation_plan.md` |
 | REC-A7 | A7 helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered) | RECONSTRUCT | verdict unknown; today: - | check new HELIC-II (IFS No.100) for helic2's files first (`apps_plan.md` §2). This is a check inside held archives, not recreation. | `docs/recreation_plan.md` |
 
-### SIMPOS stand-ins (259)
+### SIMPOS stand-ins (258)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -792,7 +792,6 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-with_bell | with_bell: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_bell.esp` |
 | SI-with_border | with_border: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_border.esp` |
 | SI-with_cell_units | with_cell_units: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_cell_units.esp` |
-| SI-with_click_information | with_click_information: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_click_information.esp` |
 | SI-with_cwi | with_cwi: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_cwi.esp` |
 | SI-with_icon | with_icon: 4 of 4 methods not PRINTED/HELD | RECONSTRUCT | INFERENCE 3, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_icon.esp` |
 | SI-with_label | with_label: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 1, INFERENCE 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/with_label.esp` |

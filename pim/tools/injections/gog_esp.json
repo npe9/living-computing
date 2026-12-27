@@ -407,10 +407,10 @@
    ]
   },
   {
-   "name": "click_information_read_missing",
-   "file": "psi/standin/with_click_information.esp",
-   "old": ":read(W, Code) :- :get(",
-   "new": ":read_none(W, Code) :- :get(",
+   "name": "expert_menu_read_missing",
+   "file": "psi/gog_esp.py",
+   "old": ":read(W, Code) :- :get(W!buffer",
+   "new": ":read_no(W, Code) :- :get(W!buffer",
    "tests": [
     "psi/test_gog_esp.py::Fgcs88"
    ],

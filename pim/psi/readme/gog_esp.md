@@ -96,6 +96,11 @@ FINDING: the values are version 8.1's. The page's 3.0 adds two terms for Q15;
 held. The page's 局面進行度 (0) was not compared, and TUNING.ESP's menu was not
 driven.
 
+The expert menu's `read/2` is OURS, in GOG's own class (`gog_esp.MENU_READ`,
+INFERENCE from DISPEXP.ESP). It stood in the shared mixin
+with_click_information for a few hours and there shadowed Kappa-II's menus
+(test_kappa2 caught it).
+
 ## The cut of a primary (gap G1, 2026-12-27)
 
 **The symptom.** On the default route [exit], [QUIT] and [start] after setup
