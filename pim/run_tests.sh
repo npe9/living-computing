@@ -248,6 +248,7 @@ python3 -I psi/test_utter.py
 
 echo "=== PSI side: DISC (IFS No.50): INSTALL 3's second route, the three held output files matched, on to the display; the first route (ex_bunkaiseki) held stop and the OURS repair to the analysis (psi/readme/disc.md) ==="
 python3 -I psi/test_disc.py
+python3 -I psi/test_disc_nemuri.py
 echo "=== PSI side: ICOTEXT (IFS No.46): a typed sentence through LAX and SAX (partly OURS) to its structure and generated sentence, to exit (psi/readme/icotext.md) ==="
 python3 -I psi/test_icotext.py
 python3 -I psi/test_icotext_lax.py

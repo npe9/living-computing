@@ -292,3 +292,28 @@ lines; an unbound operand taken as 0). 2026-12-26: three added for route syntax
 (eq_not_builtin, test_doc_not_repaired, exception_not_the_stop); the
 earlier eleven now also fail the new route tests (test_repair_route, and
 title_not_put / less_than_not_builtin test_pool_route_parsed).
+
+## The nemuri text (2026-12-27)
+
+`psi/disc_nemuri.py` (test `psi/test_disc_nemuri.py`) runs DISC's own demonstration text against the analysis printed
+at FGCS'92 (`docs/literature_review_2026-12-27.md` §2.1). Chapter 2 of the held DATA/nemuri_a.data is the booklet's
+14-sentence text; DATA/nemuri_d.data (HELD) is its final tree, equal to the PRINTED one (test_held_trees).
+
+- **The display: matches.** The held demo_disp's "display", chapter 2, draws 1 説明 ((2 並列 3) 順接 4), the booklet's
+  tree over the four paragraphs (`docs/simpos/screens/disc_nemuri_6_chapter.png`). Two OURS steps: display2.data is
+  given nemuri_d.data's text (the held line naming `<file>_d.data` is commented out, demo_disp.esp:163), and the system
+  menu gets an item for tjbunmyaku##demo_disp.
+- **The generator: gives every printed tree** (struct process/4 on each paragraph's relation sequence). With the
+  printed marks, `2 @` leaves only the printed tree for paragraph 1, and `[5 .. 7]` drops two of paragraph 2's five.
+- **FINDING: the held scorer does not choose the printed trees.** Without the marks it puts the printed tree first for
+  paragraph 3 only; for the chapter and paragraphs 1, 2 and 4 it comes last (scores -21, -1, -11, -2). The booklet's rules score
+  -1 each; the held struct_rule takes -10 for a table hit. The scorer itself is checked: `through` rewrites the held
+  bunmyaku.view exactly. With the held segrule.tbl empty (0 bytes), the marks cannot come from the release, so
+  the printed analysis cannot be reached from the text. INFERENCE: the demonstration used rules that were not released.
+
+Open:
+1. The first click after "display" is answered "set the chapter number again", and the message waits for a click
+   (OBSERVED; whether the PSI did this is not known).
+2. After the chapter is drawn, a click on `all` or `intra` in the execute window closes the menu window and draws
+   nothing (OBSERVED). `all` should draw the whole 14-sentence tree, the booklet's figure 2. Cause not found: the
+   window stand-ins, or the click's reading.
