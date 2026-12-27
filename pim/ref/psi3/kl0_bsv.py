@@ -12,7 +12,7 @@ every word's record is compared.
     kl0_bsv.py images DIR         DIR/wcs.hex, tgt.hex from the held archive (never committed)
 
 The jobs (bsv/run_psi3_lockstep.sh runs them):
-  check    kl0_check's census samples, every one it runs (3,725), each arm
+  check    kl0_check's census samples, every one it runs (3,724), each arm
   synth    kl0_check's SYNTHETIC sweep and its int -> single cases
   simpos   kl0_count's counted boot of our recreated SIMPOS
   held     kl0_count's held census (522 methods, a fresh PU each)
@@ -568,10 +568,10 @@ def jmpf9_f():
 # word issues.  Pinned again on cloud/integrate-2 (F6 eighteenth's samples;
 # its and the applications' stand-ins)
 PINNED = {
-    'check': (4869, 4869, 14108, 88, 0, 0, 14196, 0),
+    'check': (4868, 4868, 14107, 88, 0, 0, 14195, 0),
     'synth': (1142, 1142, 21843, 190, 0, 0, 22033, 0),
-    'simpos': (1, 76921, 370180, 0, 0, 0, 370218, 3476),
-    'held': (530, 31910, 214475, 195, 0, 0, 214689, 0),
+    'simpos': (1, 76983, 370951, 0, 0, 0, 370963, 3476),
+    'held': (530, 31893, 214497, 195, 0, 0, 214711, 0),
     'sweep': (1, 48821, 198960, 17046, 686, 64, 218896, 0),
     'rest': (43, 1285, 10608, 6, 0, 28, 10614, 7379),
 }

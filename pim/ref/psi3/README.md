@@ -3663,15 +3663,15 @@ microaddress. The cycle count is pinned.
 
 | Job | Harness | Instructions | Words, all equal | Distinct |
 |---|---|---|---|---|
-| check | `kl0_check`'s census, each arm | 4,869 (3,725 samples of 3,725) | 14,108 | 150 |
+| check | `kl0_check`'s census, each arm | 4,868 (3,724 samples of 3,724) | 14,107 | 150 |
 | synth | its SYNTHETIC sweep and int -> single | 1,142 | 21,843 | 179 |
-| simpos | `kl0_count`'s counted boot, whole, with chgPROC and iniPROC | 76,921 | 370,180 | 1,447 |
-| held | `kl0_count`'s held census | 31,910 | 214,475 | 727 |
+| simpos | `kl0_count`'s counted boot, whole, with chgPROC and iniPROC | 76,983 | 370,951 | 1,459 |
+| held | `kl0_count`'s held census | 31,893 | 214,497 | 721 |
 | sweep | every non-zero syspsi word, from synthetic states (OURS), as itself and as a chgPROC word, up to six words on | 48,821 | 198,960 | 23,107 |
 | rest | the two whole predicates, freeze / melt, search_string_difference, `kl0_chg`'s census | 1,285 | 10,608 | 1,053 |
 
-(These are `cloud/integrate-2`'s, 2026-12-27, with F6 eighteenth's samples and
-the stand-ins of the applications; the branch alone had 4,139, 72,875 and
+(These are `cloud/integrate-2`'s, 2026-12-27, with F6 eighteenth's samples,
+the stand-ins of the applications and gap G1's cut of a primary; the branch alone had 4,139, 72,875 and
 198,716 in the first rows.) Two things came with F6 eighteenth. MCF EM1 11,
 "-- lc" and set_alf in one word (279a, EQSTR), was missing in the Bluespec and
 is in `Psi3Phase2.bsv` now (injection lc_alf_no_lc). **crePROC is not in this
@@ -3684,7 +3684,7 @@ Stops agree too, by address and reason: 479 in the runs (the exception entry,
 the fail word) and 17,046 in the sweep. In the sweep another
 686 are ref/psi3's alone (a Python error on a synthetic state, memory never
 written): the bench halts there, and the words before are compared. Instructions here count every start of the PU, so
-simpos has more than `kl0_count`'s 75,634: the combined methods' cells (OURS)
+simpos has more than `kl0_count`'s 75,633: the combined methods' cells (OURS)
 and the process switches are in it.
 
 **One rule set.** The Bluespec has `kl0_count`'s readings, taken at every word;
@@ -3711,12 +3711,12 @@ against psi/kl0.py.
 
 **Injections, OBSERVED 2026-12-27** (`kl0_bsv_inject.py`, a private copy of the
 Bluespec each; per injection the jobs that fail and the first word that does
-are in its OBSERVED table). 45 of 46 are caught: phase 1 (8), the ALU, MCF and
-CCF (13), the sequencer (14), the trail buffer (3 of 4), the fetch, the
+are in its OBSERVED table). 46 of 47 are caught: phase 1 (8), the ALU, MCF and
+CCF (14), the sequencer (14), the trail buffer (3 of 4), the fetch, the
 registers and the timing (7). Worth knowing:
 
-- Eight are caught by the sweep and by none of check, synth and rest:
-  cnd4_off, cnd5_value_only, const_em1_when_free, dbgf_stop, deref_ref_other,
+- Nine are caught by the sweep and by none of check, synth and rest:
+  lc_alf_no_lc, cnd4_off, cnd5_value_only, const_em1_when_free, dbgf_stop, deref_ref_other,
   load_over_step_off, shl_low5, wmode_off. No run at all, the boot and the
   held census included, tells CNDF 5 on tag and value from CNDF 5 on the value
   alone (cnd5_value_only), or reaches 0452 / 0456 (dbgf_stop).
