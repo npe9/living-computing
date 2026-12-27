@@ -65,16 +65,16 @@ attribute
         Line!opened == yes,
         get(Line, Code);
 
-% OURS: modelled by psi/serial_line.py.
+% INTERPOLATED (selector and body OURS): modelled by psi/serial_line.py.
 :line_open(Line, Speed, Bits, Parity, Kind, Stop) :- fail;
 
-% OURS: modelled by psi/serial_line.py.
+% INTERPOLATED (selector and body OURS): modelled by psi/serial_line.py.
 :line_close(Line) :- fail;
 
-% OURS: modelled by psi/serial_line.py.
+% INTERPOLATED (selector and body OURS): modelled by psi/serial_line.py.
 :line_send(Line, Code) :- fail;
 
-% OURS: modelled by psi/serial_line.py.  Fails when nothing has come.
+% INTERPOLATED (selector and body OURS): modelled by psi/serial_line.py.  Fails when nothing has come.
 :line_get(Line, Code) :- fail;
 
 local

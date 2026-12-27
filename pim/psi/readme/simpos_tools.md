@@ -123,7 +123,9 @@ another PSI (114017 p2), HARDCOPY and the class `printer`: since
 ## 1b. The process tools and the whiteboard item (2026-12-27)
 
 A typed login's system menu now has TM-181 p3's `user process list` and
-`whiteboard`, in its order, and SIMPOS 7's `process manipulator`. No picture
+`whiteboard`, in its order, and SIMPOS 7's `process manipulator`
+(`tools/simpos.sh --login`; the live view's other starts log in by
+themselves and have no system items). No picture
 of any of the three windows is held: TM-181 prints the item names only. The
 windows are drawn like the spooler manipulator's (OURS).
 
@@ -131,7 +133,7 @@ windows are drawn like the spooler manipulator's (OURS).
 |---|---|
 | what the two process tools share | `standin/as_process_manipulator.esp` |
 | the items | `standin/user_process_list.esp`, `process_manipulator.esp`, `whiteboard_window.esp`; `coordinator.esp` system_items/1 |
-| test (8) and screens (`--png DIR`) | `psi/test_procman.py`, `simpos_process_tools_<n>_*.png` |
+| test (9) and screens (`--png DIR`) | `psi/test_procman.py`, `simpos_process_tools_<n>_*.png` |
 | injections (10, all caught) | `tools/injections/procman.json` |
 
 | what | grade |

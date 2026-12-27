@@ -95,6 +95,7 @@ from Homebrew, `brew install sdl2 pkg-config`):
 
     tools/simpos.sh                 # boots to the debugger's listener (about 1 s)
     tools/simpos.sh --start none    # the bare screen: open the system menu yourself
+    tools/simpos.sh --login         # SIMPOS's login prompt (me / me); the menu then has the system items
     tools/simpos.sh --program exshow   # the held exshow.esp in Pmacs (M10 harness)
 
 It runs `tools/simpos_live.py live` under `pypy3` when installed, else

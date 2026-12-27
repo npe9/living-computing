@@ -28,6 +28,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 
 import kl0 as K  # noqa: E402
 import simpos_fs as FS  # noqa: E402
@@ -219,6 +220,23 @@ class TheWhiteboard(unittest.TestCase):
                          ['Whiteboard', 'one', '', 'x' * 60, 'x' * 10])
         p.command('whiteboard_window', 'clear')
         self.assertEqual(Run(p, self.write(text)).columns('whiteboard_window')[1], ['Whiteboard', '(nothing)'])
+
+
+class Live(unittest.TestCase):
+    def test_login_flag(self):
+        # tools/simpos.sh --login: the session starts at the login prompt
+        import simpos_live as SL
+        import tutorial
+        import test_tutorial_me
+        self.addCleanup(SL.TYPED_LOGIN.__setitem__, 0, False)
+        got = []
+        for on in (False, True):
+            SL.TYPED_LOGIN[0] = on
+            s = SL.make_session(SL.Screen(None))
+            s.run(lambda: None)
+            got.append(tutorial.frame_sha(s.dev.frame.rows)[:16])
+        self.assertEqual(got[1], test_tutorial_me.FRAMES_ME['login_prompt'])
+        self.assertNotEqual(got[0], got[1])
 
 
 def pngs(out):

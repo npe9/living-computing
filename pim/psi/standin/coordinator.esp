@@ -599,11 +599,14 @@ attribute temporaries := [];
 % directly or not, by one: not a system process.
 % :terminate_process(#coordinator, P) -- P ends and its windows go, as the
 % system menu's `kill` does (kill_program/2).
-% LABEL: OURS (selectors and bodies)
+% INTERPOLATED (selector and body OURS): user_processes.
+% LABEL: OURS
 :user_processes(Class, Ps) :- melt(Class!programs, Programs), living(Programs, Ps);
-% LABEL: OURS (see user_processes/2)
+% INTERPOLATED (selector and body OURS): see user_processes/2 above.
+% LABEL: OURS
 :users_process(Class, P) :- melt(Class!programs, Programs), living(Programs, Ps), started_by(Ps, P);
-% LABEL: OURS (see user_processes/2)
+% INTERPOLATED (selector and body OURS): see user_processes/2 above.
+% LABEL: OURS
 :terminate_process(Class, P) :- :exterminate(P), melt(Class!owners, Owners), kill_windows(Owners, P);
 
 % THE WHITEBOARD (2026-12-14; standin/whiteboard.esp has the sources).

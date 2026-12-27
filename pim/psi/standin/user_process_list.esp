@@ -16,13 +16,21 @@ attribute last := 0;
 
 instance
 
-% INTERPOLATED (selectors and bodies OURS): what as_process_manipulator.esp
-% asks of a tool.
+% The five methods as_process_manipulator.esp asks of a tool:
+
+% INTERPOLATED (selector and body OURS): called once, before the first list.
 % LABEL: OURS
 :prepare(M) :- #user_process_list!last := M;
+% INTERPOLATED (selector and body OURS): the window's title.
+% LABEL: OURS
 :title(M, "user process list");
+% INTERPOLATED (selector and body OURS): its command column.
+% LABEL: OURS
 :commands(M, [{"  redisplay", string, redisplay, ""}, {"  EXIT", string, exit, ""}]);
+% INTERPOLATED (selector and body OURS): a command chosen.
+% LABEL: OURS
 :command(M, redisplay);
+% INTERPOLATED (selector and body OURS): the lines, {Depth, Process}.
 % LABEL: INFERENCE (which processes: from the item's name)
 :processes(M, Ps) :- :user_processes(#coordinator, Qs), flat(Qs, Ps);
 

@@ -451,17 +451,17 @@ psi/standin/coordinator.esp	561	coordinator:class sweep_window/2	OURS	block	-
 psi/standin/coordinator.esp	569	coordinator:class own_middle/3	OURS	block	yes
 psi/standin/coordinator.esp	575	coordinator:class draw_status/1	OURS	block	-
 psi/standin/coordinator.esp	587	coordinator:class logged_in/2	OURS	block	yes
-psi/standin/coordinator.esp	603	coordinator:class user_processes/2	OURS	block	-
-psi/standin/coordinator.esp	605	coordinator:class users_process/2	OURS	block	-
-psi/standin/coordinator.esp	607	coordinator:class terminate_process/2	OURS	block	-
-psi/standin/coordinator.esp	618	coordinator:class whiteboard/2	INFERENCE	block	yes
-psi/standin/coordinator.esp	627	coordinator:class get_instance/2	INFERENCE	block	-
-psi/standin/coordinator.esp	636	coordinator:class manage/2	OURS	block	-
-psi/standin/coordinator.esp	642	coordinator:class host_clipboard/2	OURS	block	-
-psi/standin/coordinator.esp	647	coordinator:class click_reader/2	OURS	block	-
-psi/standin/coordinator.esp	659	coordinator:class take_mouse/2	OURS	block	yes
-psi/standin/coordinator.esp	662	coordinator:class leave_mouse/2	OURS	block	-
-psi/standin/coordinator.esp	671	coordinator:get_whiteboard/2	INFERENCE	block	-
+psi/standin/coordinator.esp	604	coordinator:class user_processes/2	OURS	block	-
+psi/standin/coordinator.esp	607	coordinator:class users_process/2	OURS	block	-
+psi/standin/coordinator.esp	610	coordinator:class terminate_process/2	OURS	block	-
+psi/standin/coordinator.esp	621	coordinator:class whiteboard/2	INFERENCE	block	yes
+psi/standin/coordinator.esp	630	coordinator:class get_instance/2	INFERENCE	block	-
+psi/standin/coordinator.esp	639	coordinator:class manage/2	OURS	block	-
+psi/standin/coordinator.esp	645	coordinator:class host_clipboard/2	OURS	block	-
+psi/standin/coordinator.esp	650	coordinator:class click_reader/2	OURS	block	-
+psi/standin/coordinator.esp	662	coordinator:class take_mouse/2	OURS	block	yes
+psi/standin/coordinator.esp	665	coordinator:class leave_mouse/2	OURS	block	-
+psi/standin/coordinator.esp	674	coordinator:get_whiteboard/2	INFERENCE	block	-
 psi/standin/coordinator_program.esp	21	coordinator_program:goal/1	INTERPOLATED	block	-
 psi/standin/date_time.esp	38	date_time:class create/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
@@ -1051,11 +1051,11 @@ psi/standin/process.esp	696	process:post/1	INTERPOLATED	block	-
 psi/standin/process.esp	713	process:terminate/1	INTERPOLATED	block	yes
 psi/standin/process.esp	719	process:release/1	INTERPOLATED	block	-
 psi/standin/process_clock.esp	12	process_clock:class create/2	INTERPOLATED	block	-
-psi/standin/process_manipulator.esp	29	process_manipulator:prepare/1	INFERENCE	block	-
-psi/standin/process_manipulator.esp	30	process_manipulator:title/2	UNLABELLED	-	-
-psi/standin/process_manipulator.esp	31	process_manipulator:commands/2	UNLABELLED	-	-
-psi/standin/process_manipulator.esp	33	process_manipulator:command/2	UNLABELLED	-	-
-psi/standin/process_manipulator.esp	35	process_manipulator:processes/2	UNLABELLED	-	-
+psi/standin/process_manipulator.esp	30	process_manipulator:prepare/1	INFERENCE	block	-
+psi/standin/process_manipulator.esp	33	process_manipulator:title/2	OURS	block	-
+psi/standin/process_manipulator.esp	36	process_manipulator:commands/2	OURS	block	-
+psi/standin/process_manipulator.esp	40	process_manipulator:command/2	OURS	block	-
+psi/standin/process_manipulator.esp	44	process_manipulator:processes/2	INFERENCE	block	-
 psi/standin/remote_binary_file.esp	25	remote_binary_file:set_parameters/4	PRINTED	block	yes
 psi/standin/remote_binary_file.esp	31	remote_binary_file:get_parameters/4	PRINTED	block	yes
 psi/standin/remote_binary_file.esp	37	remote_binary_file:set_returns/4	PRINTED	block	yes
@@ -1068,10 +1068,10 @@ psi/standin/rs232c.esp	46	rs232c:open/1	INTERPOLATED	block	-
 psi/standin/rs232c.esp	52	rs232c:close/1	INTERPOLATED	block	-
 psi/standin/rs232c.esp	58	rs232c:send/2	INTERPOLATED	block	-
 psi/standin/rs232c.esp	64	rs232c:get_data/2	INTERPOLATED	block	-
-psi/standin/rs232c.esp	69	rs232c:line_open/6	OURS	block	-
-psi/standin/rs232c.esp	72	rs232c:line_close/1	OURS	block	-
-psi/standin/rs232c.esp	75	rs232c:line_send/2	OURS	block	-
-psi/standin/rs232c.esp	78	rs232c:line_get/2	OURS	block	-
+psi/standin/rs232c.esp	69	rs232c:line_open/6	INTERPOLATED	block	-
+psi/standin/rs232c.esp	72	rs232c:line_close/1	INTERPOLATED	block	-
+psi/standin/rs232c.esp	75	rs232c:line_send/2	INTERPOLATED	block	-
+psi/standin/rs232c.esp	78	rs232c:line_get/2	INTERPOLATED	block	-
 psi/standin/save_memory.esp	59	save_memory:class clear/5	OURS	block	-
 psi/standin/save_memory.esp	69	save_memory:class save/6	OURS	block	-
 psi/standin/save_memory.esp	100	save_memory:class save_under/6	OURS	block	yes
@@ -1511,11 +1511,11 @@ psi/standin/user.esp	85	user:user_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	89	user:initial_mode/2	INTERPOLATED	block	-
 psi/standin/user.esp	93	user:login_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	100	user:passwords/3	INTERPOLATED	block	-
-psi/standin/user_process_list.esp	22	user_process_list:prepare/1	OURS	block	-
-psi/standin/user_process_list.esp	23	user_process_list:title/2	UNLABELLED	-	-
-psi/standin/user_process_list.esp	24	user_process_list:commands/2	UNLABELLED	-	-
-psi/standin/user_process_list.esp	25	user_process_list:command/2	UNLABELLED	-	-
-psi/standin/user_process_list.esp	27	user_process_list:processes/2	INFERENCE	block	-
+psi/standin/user_process_list.esp	23	user_process_list:prepare/1	OURS	block	-
+psi/standin/user_process_list.esp	26	user_process_list:title/2	OURS	block	-
+psi/standin/user_process_list.esp	29	user_process_list:commands/2	OURS	block	-
+psi/standin/user_process_list.esp	32	user_process_list:command/2	OURS	block	-
+psi/standin/user_process_list.esp	35	user_process_list:processes/2	INFERENCE	block	-
 psi/standin/virtual_printer.esp	19	virtual_printer:class create/3	INTERPOLATED	block	yes
 psi/standin/virtual_printer.esp	25	virtual_printer:class create/4	INTERPOLATED	block	yes
 psi/standin/virtual_printer.esp	34	virtual_printer:putl/2	INTERPOLATED	block	-

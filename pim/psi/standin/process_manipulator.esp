@@ -23,15 +23,24 @@ instance
 % OURS: the process shown at the top
 attribute root := 0;
 
-% INTERPOLATED (selectors and bodies OURS): what as_process_manipulator.esp
-% asks of a tool.
-% LABEL: INFERENCE (the first process shown; `parent` HELD, the head)
+% The five methods as_process_manipulator.esp asks of a tool:
+
+% INTERPOLATED (selector and body OURS): called once, before the first list.
+% LABEL: INFERENCE (which processes, the head)
 :prepare(M) :- #process_manipulator!last := M, :self(#process, P), M!root := P;
+% INTERPOLATED (selector and body OURS): the window's title.
+% LABEL: OURS
 :title(M, "process manipulator");
+% INTERPOLATED (selector and body OURS): its command column (`parent` HELD: fuzclust README).
+% LABEL: OURS
 :commands(M, [{"  parent", string, parent, ""}, {"  redisplay", string, redisplay, ""},
               {"  EXIT", string, exit, ""}]);
+% INTERPOLATED (selector and body OURS): a command chosen.
+% LABEL: OURS
 :command(M, redisplay) :- !;
 :command(M, parent) :- parent(M!root, P), !, M!root := P;
+% INTERPOLATED (selector and body OURS): the lines, {Depth, Process}.
+% LABEL: INFERENCE (which processes, the head)
 :processes(M, Ps) :- tree(M!root, 0, [], Ps);
 
 local
