@@ -76,6 +76,26 @@ routes are `end`, `score`, `operation` and `setup`.
   [start] begins a game in which GOG computes white's move, and black's
   click on the centre is taken.
 
+## FGCS'88 demonstration 18: the analysis mode (2026-12-27)
+
+The oracle is `88jDEMO18.pdf`, folios 18-2 to 18-4 (GOG 3.0; the held
+program is 8.1). `psi/gog_esp.py` holds the transcribed positions and answers
+(`FGCS88_*`); routes `shicho`, `hokaku`, `links`, `values`. The analysis code
+(ANALYSIS_M.ESP, CANDIDATE.ESP) had not run before.
+
+| analysis | printed | held 8.1 |
+|---|---|---|
+| ladder (18-4) | 40 moves | **matches**: 40 moves, all 37 printed numbers on their points (26 and 32 are printed over 23 and 29; move 13, M18, has no number) |
+| capture | F14, O14, E5, P6 | **matches**, all four |
+| links | 89 | 89 drawn, 85 with the same ends, 71 of those with the same line. Printed only: B5-C5, C16-F15, P13-P16, R3-R4. Drawn only: Q18-T18, Q3-S3, S1-S3, S16-S19 |
+| candidate values | 30 points | **differ**: 34 points, 19 of them shared, only J11 = 5 equal |
+| Q15 | 16.30 + 15.00 = 31.30 | 25.0 + 0.0 = 25, by the joseki rule |
+
+FINDING: the values are version 8.1's. The page's 3.0 adds two terms for Q15;
+8.1 has a joseki rule that answers first. Cause not proved: no 3.0 source is
+held. The page's 局面進行度 (0) was not compared, and TUNING.ESP's menu was not
+driven.
+
 ## The cut of a primary (gap G1, 2026-12-27)
 
 **The symptom.** On the default route [exit], [QUIT] and [start] after setup
@@ -372,6 +392,9 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
     milestone.
 
 ## Screens
+
+FGCS'88 demonstration 18: gog_esp_24_analyze, 25_data, 26_links, 27_expert,
+28_ladder, 29_values.
 
 `docs/simpos/screens/`:
 

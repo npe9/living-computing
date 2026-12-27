@@ -149,7 +149,7 @@ class Compile(unittest.TestCase):
         self.assertEqual(len(rep['refused']), 0)
 
 
-# OBSERVED 2026-12-27 (screens gog_esp_24 to _27): GOG 8.1's own values and
+# OBSERVED 2026-12-27 (screens gog_esp_24 to _29): GOG 8.1's own values and
 # the links it draws in the other line
 VALUES = dict(B11=4, B12=5, B19=4, B5=10, C14=4, C19=2, D11=130, D18=120, D9=4, E14=2, E19=10, E6=16, E7=1, F7=1,
               G16=6, G17=2, H14=2, J11=5, J16=2, K12=0, K13=6, L12=114, L14=15, L3=21, P4=19, Q13=19, Q14=19, Q15=25,
