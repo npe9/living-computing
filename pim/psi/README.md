@@ -35,6 +35,7 @@ made here). The labels are repeated in the docstring of `librarian.py`.
 | `interp_table.py`, `interp_simpos.py`, `psigc.py`, `test_interpreter.py`, `test_interpreter_callers.py`, `test_gc.py` | SIMPOS's interpreter class and the garbage collector over kl0's heap (2026-12-27). See [`readme/interpreter_gc.md`](readme/interpreter_gc.md). |
 | `semacs.py`, `semacs/`, `test_semacs.py` | SEMACS (RCN-semacs, 2026-12-27), the structure editor on Pmacs of TM-784 and TM-639, RECONSTRUCTED-FROM-MANUAL. See [`readme/semacs.md`](readme/semacs.md). |
 | `lia.py`, `lianet.py`, `lianet_tapes/`, `test_lianet.py` | LIA-net (2026-12-27): the simulated medium, PSIs on it, Talk and the lia login to PIMOS. See [`../docs/lia_net.md`](../docs/lia_net.md). |
+| `tcplogin.py`, `tcplogin_tapes/`, `test_tcplogin.py` | SIMPOS's "Login PIMOS" over TCP/IP (2026-12-27), both ends the held code. See [`../docs/network.md`](../docs/network.md). |
 | `sound.py`, `test_sound.py` | The PSI's speaker (2026-12-27): `sound_generator` play/2 as WAV files, for the held CSP's music and GOG. See [`readme/sound.md`](readme/sound.md). |
 | `serial_line.py`, `test_rs232c.py` | The RS-232C line (2026-12-27): the class `rs232c` on a host pseudo-terminal, device or pair, and GOG's game over it. See [`readme/rs232c.md`](readme/rs232c.md). |
 | `test_procman.py` | The user process list, process manipulator and whiteboard item (2026-12-27). See [`readme/simpos_tools.md`](readme/simpos_tools.md) §1b. |

@@ -636,6 +636,16 @@ over 64 bytes, a place or size set as strings: refused at the get) and
 what is still missing (114 ungetb, the pmeter's 601) are in its header;
 the injections in `PimmFepEmuTb.bsv`'s.
 
+Sockets (2026-12-27, `../docs/network.md` §2): `ref/pimm/fep_socket.py`'s
+device, 801 to 806 and 810 to 812, a slot each (`SockSlots`, 4). The far
+side is the card's script: `call`, `data` and `gone` join `login` and
+`getl` (`fep_socket.ScriptedSockets`, `mkfepcard.SCRIPT_KINDS`). Tape
+`direct_socket`, 430 answers. The bytes of a putb are dropped: a board
+needs an Ethernet and TCP there. With the Linux release of bsc,
+`BSC_BIN` must name a directory laid out as Homebrew's: `bin`, and
+`libexec/lib` for the release's `lib`; Bluesim needs `libtcl8.6` and
+`bluetcl` on the PATH.
+
 (2026-11-25) compile_missing typed `sample1` until the home directory
 served the primer's `sample1.kl1` (`longrun_ipl.HOME_FILES`, 221 and
 222 in `fep.py`); it now types `sample2`, which the home lacks, the
