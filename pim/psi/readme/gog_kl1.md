@@ -159,8 +159,6 @@ PIMOS), `gog_kl1_2_setup.png`, `gog_kl1_3_m2.png` (GOG has answered twice),
 
 ## Open
 
-- The cut to the send as the default: `after` parts only; the primary's
-  cut is opt-in (above).
 - **The occupied joseki point** (owner, 2026-12-26, "do recommended"):
   the held program is left as it is (a full self-played game is not in its
   documentation). Not taken: a labelled OURS adapter to nextmv.kl1, as

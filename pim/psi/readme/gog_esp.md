@@ -95,8 +95,12 @@ the primaries, the hidden board's stream and the stand-ins were not at fault.
 - HELD, MEASURED (`psi/method_cuts.py`, the eleven packages): the ESP
   compiler has two sets of cuts. All 8,005 in primaries are `dc` / `dd` /
   `de`, to the barrier the predicate was given in register A_arity. All
-  17,194 in demons, locals and `$or$`s are `d0` / `d1` / `d3` / `d4`, to their
-  own. A primary whose cut were its own would need no second set.
+  28,413 in demons, locals and `$or$`s are `d0`-`d6`, to their own. A primary whose cut were its own would need no second set.
+- HELD, run on the PSI-III's own microcode (`ref/psi3/README.md` "The cut of
+  a primary on the held words"): d3 can cut only to the predicate's own
+  frame, dc / dd / de cut to what the send left. With the cut going back to
+  the send the recreated SIMPOS runs 72,424 instructions beside the held
+  words with no difference.
 - PRINTED: ESPtex program-e.tex 6186-6227, a class inheriting a method of
   the same name has the "Same meaning" as one class with both clauses.
 - PRINTED, by way of `docs/simpos/layers/ESP.md` "Cut" (the page image was
@@ -348,6 +352,12 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
    accepting it: the held object code shows it, OPERATION.e runs whole, and
    three per-program switches go. To go back, take 'primary' out of
    `kl0.METHOD_CUT` (GOG, HELIC-II and gog_kl1 then stop short).
+8c. (OPEN, 2026-12-27) **espc writes a primary's later cuts as a local's**
+   (d0-d6), where the held compiler always writes dc / dd / de. On kl0 the
+   answers are right; on the held microcode a harness rule stands in.
+   Recommend a milestone of its own: espc keeps A_arity in a Y register and
+   cuts with dd / de. It moves the exact-row pins of every compiled program
+   (up, as expected), so it is not mixed in here.
 9. Taken 2026-12-10 (option (a), above).
 10. (Taken 2026-12-10: its own milestone, see above.) **espc has no first-argument indexing** (its header: "the held code
     indexes"). So espc-compiled fact tables and the stand-ins' list

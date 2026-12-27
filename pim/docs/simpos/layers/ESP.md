@@ -167,8 +167,8 @@ SIMPOS loader/librarian, not by the compiler. It must be reconstructed as part o
     primary becomes `method_cut(C)`. It must prune the *other classes'* primaries too.
     kl0 does so since 2026-12-27 (`METHOD_CUT`). MEASURED on the held packages
     (`psi/method_cuts.py`): all 8,005 cuts in primaries are `dc` / `dd` / `de`,
-    to the barrier given in A_arity; all 17,194 in demons and locals are
-    `d0` / `d1` / `d3` / `d4`, to their own.
+    to the barrier given in A_arity; all 28,413 in demons and locals are
+    `d0`-`d6`, to their own.
 - **Call forms.**
 
   | Form | Meaning |

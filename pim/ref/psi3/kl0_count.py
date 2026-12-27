@@ -1616,6 +1616,7 @@ def step(self, m):
     self.failed = self.entered = None
     xs = dict(m.x)
     mc = sum(self.models.values())
+    given = given_cut(self, m, code, off, cell)
     try:
         m.exec1()
     except kl0.Trapped:
@@ -1646,7 +1647,7 @@ def step(self, m):
         w = self.pu.mem.lo.get(at)
         if w is None:
             raise Gap('cell of tag %02x' % cell[1])
-        pos = self.cellrun(at, w)
+        pos = self.cellrun(at, w) if given is None else given()
     except Gap as e:
         val = deref(xs.get(cell[3] & 255 if kind.split()[-1] in ('stSLOT', 'stVelm') else cell[3] >> 8 & 255))
         refused = (kind.split()[-1] in HEAPSTORE and str(e).startswith('682c')
@@ -2060,6 +2061,44 @@ class Stop(Exception):
     pass
 
 
+# The cuts by which psi/espc.py leaves a primary, as the held compiler writes
+# them (gap G1, 2026-12-27): opcode -> (the cut to the barrier in A_arity, the
+# cell after it).  MEASURED (psi/method_cuts.py): the eleven held packages'
+# primaries have dc / dd / de only, their demons and locals d0-d6 only.  On
+# the held words d0-d6 cut to the predicate's own entry (0c3c: the frame's
+# saved R12), so a primary cannot drop the next class's with them.
+GIVEN = {0xd0: (0xdc, None), 0xd2: (0xdc, 0xf0), 0xd5: (0xdc, 0xfe),
+         0xd1: (0xdd, None), 0xd3: (0xde, None), 0xd4: (0xde, 0xf1), 0xd6: (0xde, 0xfe)}
+
+
+def given_cut(self, m, code, off, cell):
+    """For a cut of GIVEN in a primary: what runs it as the held compiler's
+    cells, the barrier kl0.py cuts to in A_arity (the held code keeps it in a
+    Y register and loads it; OURS here, espc keeps none).  Else None."""
+    op = cell[3] >> 24 if cell[1] == 0x20 else None
+    if op not in GIVEN:
+        return None
+    pred = code.preds[max(p for p in code.preds if p <= off)]
+    if pred.role != 'primary':
+        return None
+    cut, then = GIVEN[op]
+    env = cut != 0xdc
+    a, at, pu = cell[3] >> 16 & 255, self.addr((code, off)), self.pu
+    bar = (REF, self.top_choice(m.env.b0 if env else m.b0))
+    n = len(m.env.y) if env else 0
+
+    def run():
+        old = pu.an.get(pred.arity)
+        pu.an[pred.arity] = bar
+        pos = self.cellrun(at, (0x20, cut << 24 | pred.arity << 16 | n << 8))
+        if old is None:
+            pu.an.pop(pred.arity, None)
+        else:
+            pu.an[pred.arity] = old
+        return pos if then is None else self.cellrun(at, (0x20, then << 24 | (a << 16 if then == 0xf1 else 0)))
+    return run
+
+
 # -- a combined method's steps, as KL0 cells of OURS --------------------------
 def syn_step(self, m, code, off, at):
     op = code.ops[off]
@@ -2108,7 +2147,9 @@ def syn_step(self, m, code, off, at):
         # by address), then the predicate's held cells
         pu.r[0x11] = (CADR, at + OP_CELLS)
         pu.r[0x14] = (pu.r[0x14][0], pu.r[0x14][1] + 1)
-        pu.an[self.entered.arity] = (REF, pu.r[0x12][1])
+        # the barrier kl0 gives the part: the youngest choice point, or for a
+        # part of kl0.METHOD_CUT the one there was at the send
+        pu.an[self.entered.arity] = (REF, self.barrier(m.x[self.entered.arity]))
         pu.flags['SUSPF'] = True
     elif k == 'isend':
         # the idle interrupt's :put (OURS): the arguments, then the held
@@ -2617,12 +2658,12 @@ PINS = [
     'search_string_difference: 1 -3 value equal, tag 03, 2 2 value equal, tag 03, 3 -3 value equal, tag 0e, '
     '4 2 value equal, tag 0e, 5 fails on both sides, 6 0 value equal, tag 03, 7 -1 value equal, tag 03, '
     '8 -8 value equal, tag 03, 9 7 value equal, tag 03',
-    'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
-    '522 end alike with no store refused; 31258 instructions of 99 kinds, 209678 held words, 711 '
+    'held census: Diff 5, Gap 3, exception 18, failure 13, refused 163, step limit 1, success 327; 433 of '
+    '522 end alike with no store refused; 31246 instructions of 99 kinds, 209716 held words, 705 '
     'distinct; 192 stores refused',
-    'our recreated SIMPOS: 71580 instructions of 105 kinds, 336876 held words, 986 distinct; combined '
-    'steps 1291; Python models 642; the kernel\'s new 88; change_process 7 (6 blt 99, 5398 held words, 279 '
-    'distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 30729 71580; would suspend: '
+    'our recreated SIMPOS: 72424 instructions of 105 kinds, 340624 held words, 993 distinct; combined '
+    'steps 1287; Python models 643; the kernel\'s new 88; change_process 7 (6 blt 99, 5398 held words, 279 '
+    'distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 30744 72424; would suspend: '
     'no process is ready: <simpos##process> is suspended',
     # F6 sixteenth (decision F6-33): R07 against the saved R0e
     'process switches: R07 equals the saved R0e at resumes 2 of 2 (7 7), at first runs 5 of 5 (0 0 0 0 0)',

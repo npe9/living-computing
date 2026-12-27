@@ -2615,8 +2615,8 @@ end.
         # passed in A_arity, a demon or a local only those to its own
         import method_cuts
         got = {k: sum(v.values()) for k, v in method_cuts.counts()[0].items()}
-        self.assertEqual(got, {('primary', 'given'): 8005, ('local', 'own'): 11147, ('or', 'own'): 5998,
-                               ('before', 'own'): 13, ('after', 'own'): 36})
+        self.assertEqual(got, {('primary', 'given'): 8005, ('local', 'own'): 21323, ('or', 'own'): 7034,
+                               ('before', 'own'): 20, ('after', 'own'): 36})
 
 
 if __name__ == '__main__':

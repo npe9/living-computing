@@ -6,7 +6,7 @@ needed.
 
     python3 psi/test_helic2.py
 
-Injections: tools/injections/helic2.json (9, all caught, OBSERVED 2026-12-27),
+Injections: tools/injections/helic2.json (8, all caught, OBSERVED 2026-12-27),
 run by tools/inject_run.py."""
 import os
 import re

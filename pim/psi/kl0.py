@@ -728,7 +728,7 @@ class Instance:
 # primary goes back to the send, so it drops the other classes' primaries
 # too.  HELD: over the eleven packages every cut in a primary (kinds 25, 35)
 # is pmi dc / dd / de, to the barrier passed in register A_arity, and every
-# cut in a demon or a local is d0 / d1 / d3 / d4, to its own
+# cut in a demon or a local is d0-d6, to its own
 # (psi/method_cuts.py); and pseudo_csp_csbreak_address_table csp_mm_reg/3's
 # `avoid_reg(N), !, fail` avoids only what an inherited primary answers
 # (test_held_avoid_reg).  PRINTED: ESPtex program-e.tex 6186-6227 ("Same

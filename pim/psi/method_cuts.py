@@ -6,10 +6,10 @@ predicate, counted over the eleven held packages.  OURS; reads only.
 
 The evidence for kl0.METHOD_CUT's 'primary' (psi/readme/gog_esp.md "The cut
 of a primary"): the compiler has two sets of cuts.  dc / dd / de cut to the
-barrier the predicate was GIVEN in register A_arity; d0 / d1 / d3 / d4 cut to
-its OWN.  MEASURED: a primary uses only the first set, a demon or a local
-only the second.  (db, relative_cut_and_fail, and the other cuts by level are
-written by the program and not counted.)
+barrier the predicate was GIVEN in register A_arity; d0-d6 (d2 and d4 with a
+return, d5 and d6 with a fail) cut to its OWN.  MEASURED: a primary uses only the first set, a demon or a local
+only the second.  (d8-db, the cuts by level, are written by the
+program and not counted.)
 """
 import collections
 import os
@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 GIVEN = {0xdc: 'dc', 0xdd: 'dd', 0xde: 'de'}
-OWN = {0xd0: 'd0', 0xd1: 'd1', 0xd3: 'd3', 0xd4: 'd4'}
+OWN = {op: '%02x' % op for op in range(0xd0, 0xd7)}
 
 
 def counts():

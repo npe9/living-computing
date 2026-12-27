@@ -1196,7 +1196,7 @@ PINNED = {
     'pmi 41 UVART': (1911, 1911, 0, 0, 0, 1, 1, '0144 -> bind'),
     # thirteenth milestone, new kind: put_value_p ('y_env'): all 403 held
     # samples equal, the one word 0c01 (A := the Y cell's word)
-    'pmi a2 PVALP': (403, 403, 0, 0, 0, 1, 1, '0c01'),
+    'pmi a2 PVALP': (402, 402, 0, 0, 0, 1, 1, '0c01'),
     # seventeenth milestone, new kind: get_vector_2 ('vec_w'): all 39 held
     # samples, an unbound A bound to a new 2-vector (write mode), equal in
     # the four arms: 0055 (entry | 4) takes TDAR into get_integer's bind
@@ -1269,7 +1269,9 @@ SYNTH_REFUSED_PINNED = {}
 # 67 (an unbound operand is the less), so the census row scroll_bar_icon
 # code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
 # 7791: + f4 8, + f5 1, + ALLOC 2,095
-PINNED_TOTAL = (24884, 98, 10188)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44; thirteenth: + UVART 1911, PVALP 403; seventeenth: + GVCT2 39)
+# gap G1 (2026-12-27, kl0.METHOD_CUT): pseudo_csp_address_table csp_mm_reg/3
+# ends at its first clause's cut and fail: 11 executed fewer, one of them a2
+PINNED_TOTAL = (24873, 98, 10184)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44; thirteenth: + UVART 1911, PVALP 403; seventeenth: + GVCT2 39)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
