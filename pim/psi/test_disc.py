@@ -52,7 +52,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 
 import disc  # noqa: E402
 
-LIMIT = 300      # s for a whole session (about 5 s, 2026-12-09)
+LIMIT = 1200     # s for a whole session (about 5 s, 2026-12-09; syntax_repair 125 to 570 s by the machine, 2026-12-27)
 _RUN = {}
 
 
