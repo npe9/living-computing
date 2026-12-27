@@ -86,16 +86,12 @@ def run_pes(dest, name, n, timeout, heap, det):
     import ifs_sweep as sw
     import m5_boot as m5
     import pe_native
-    import pimm
     pe_native.install()
     blob, loaded, _info = m5.slim('none')
     row = sw.ROWS[name]
-    # the collection asked for a quarter of the limit before it: a compile's
-    # goal can copy more than VPIM's 4,096 cells (rodin_run on 8 PEs, `past
-    # the heap limit` with no collection made, OBSERVED; ifs_sweep.run_row)
-    pimm.Machine.heap_insurance = row.get('heap_insurance', heap // 4)     # as heap_limit, demo.Demo
     t0 = time.time()
-    d = demo.Demo(blob, loaded, n, 1000000, heap)
+    d = demo.Demo(blob, loaded, n, 1000000, heap,
+                  heap_insurance=row.get('heap_insurance', heap // 4))     # rodin_run at 40M: OBSERVED
     # the machines are the server's now (demo.py: nothing here reads the
     # Python ones after the put): 0.19 GB a PE given back
     for pe in d.s.pes:

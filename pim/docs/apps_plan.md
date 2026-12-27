@@ -188,7 +188,8 @@ What the census says (2026-11-28), and what it does not:
   bank is not in the archive (espc's MacroBank, "macro bank ... not
   held").
 
-- **E6. Multi-PE placement (deferred by the owner).** mgtp_n, mmi,
+- **E6. Multi-PE placement: done 2026-12-27, natively**
+  (`ref/native/ifs_native.py --pes`; `ifs_apps.md` §2). Before: mgtp_n, mmi,
   H9-07 and multialign run on one PE with their `@node` goals made
   locally; running them as placed on `pimm_pe.py` waits.
 
@@ -236,12 +237,16 @@ Ordered:
    its memory stop and spends a 2G budget; dulcinea's stop is a model
    one (set_string_element copying a string per call with no goal
    switch before the limit), left open.
-2. **The 27 undetermined**, after E1.
+2. **The 27 undetermined**, after E1. **Status 2026-12-27:** none is
+   left outside NEEDS-SIMPOS: the sweep runs natively, about 100 times
+   faster (`ifs_apps.md` §2).
 3. **MGTP's reduction count** (21,497 vs the manual's 18,759; R9's open
-   item): the first candidate for RUNS-MATCHES.
+   item). 2026-12-27: 19,186, a constant 2.3 to 2.5 % over the manual at N = 6
+   to 9 (`ifs_apps.md` §2).
 4. **The documented results** where one is printed: mgtp_n, H9-07
    (`Number of Failed Branches = 43782`), multialign_run (`Count = 33`),
-   aya (`2 3 5 7 11 13 17 19`), gdcc (`Y = -X + 1`).
+   aya (`2 3 5 7 11 13 17 19`), gdcc (`Y = -X + 1`). 2026-12-27: H9-07 and
+   aya match (aya in its second try), and p_chal's gear session.
 5. **The multi-PE rows** as placed (E6, deferred; `ifs_apps.md` §9,
    p_chal_gdcc3 among them since 2026-11-30).
 

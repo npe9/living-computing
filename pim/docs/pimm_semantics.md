@@ -332,6 +332,13 @@ TR-248 (`literature_gaps.md` section 3) and agree where they speak.
   the cell. `read_variable` after `wait_vector_N` takes the element as
   it is when the vector word's MRB is off (PDSS `read_element`: "if
   (Mrbof(ptr) == MRBON) SetMrbof(car, MRBON)").
+- **Binding** (2026-12-27). The value a variable gets has its MRB on if
+  the value's is, or if the path that reached the variable has
+  (HELD-SOURCE: PDSS `emulator/unify.c`, `Mrbof(reg)|Mrbof(list)`; VPIM
+  `f_reduce_active_unify.psl.c` 15-49). Done by `pimm_pe.py` and
+  ref/native's Systems (`bind_marks`); **not** by `pimm.py` nor the
+  Bluespec core, which until then were thought to err only towards
+  "on" (`ifs_apps.md` section 9).
 - **Off:** the result of `new_vector`, the copy `set_vector_element`
   makes (in place the vector's word is given back as it was, which
   is off), a new variable's two references, and (since F1's close,

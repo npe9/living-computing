@@ -120,20 +120,20 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | id | item | held | env | class | status (source) | next blocker | done bar | new |
 |---|---|---|---|---|---|---|---|---|
-| S:mgtp | mgtp (No. 22) | `ifs/solver-prover/pimos/MGTP/mgtp.tgz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (26,598,077 instr.); mgtp_tarZ: RUNS-DIFFERS (ifs_apps.md §3) | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
-| S:mgtp_n | mgtp_n (No. 91) | `ifs/solver-prover/pimos/MGTP-N/MGTP-N-KL1.tgz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (156,224,303 instr.) (ifs_apps.md §3) | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
-| S:h907_nseq | h907_nseq (No. 97/H9-07) | `ifs/contract-research/97/DH9-07/H9-07.tgz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (774,599,913 instr.); h907_nogc: STOPS; h907_shell: RUNS-DIFFERS (ifs_apps.md §3); +alt: compile: Shell>> *** Syntax Error *** | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
-| S:aya | aya (No. 73) | `ifs/symbolic-proc/pimos/aya.tar.Z` | PIMOS | STOPS | STOPS: missing: !ERROR! unable to open file : ayaparse (150,000,001 instr.) (ifs_apps.md §3); +alt: memory: RuntimeError: heap full: past the heap limit | missing: !ERROR! unable to open file : ayaparse | RUNS-MATCHES |  |
-| S:gdcc | gdcc (No. 18) | `ifs/kbms-clp/pimos/gdcc.tar.gz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (44,536,540 instr.) (ifs_apps.md §3) | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
-| S:laputa | laputa (No. 51) | `ifs/natural-lang/pimos/laputa.tar.Z` | PIMOS | BUDGET | BUDGET: budget (2,000,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget | RUNS-NO-ORACLE |  |
-| S:multialign | multialign (No. 75) | `ifs/exper-apps/pimos/multialign.tar.Z` | PIMOS | STOPS | RUNS-NO-ORACLE (4,811,047 instr.); multialign_run: STOPS (ifs_apps.md §3) | multialign_run (the documented query): memory: RuntimeError: heap full | RUNS-MATCHES |  |
-| S:dpool | dpool (No. 86) | `ifs/symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | PIMOS | STOPS | STOPS: failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 (14,822,099 instr.) (ifs_apps.md §3) | failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2 | RUNS-NO-ORACLE |  |
-| S:ldlib | ldlib (No. 74) | `ifs/symbolic-proc/pimos/ldlib.tar.Z` | PIMOS | STOPS | STOPS: compile: !ERROR![misc.kl1@0] *** Syntax Error *** (80,000,001 instr.); ldlib_mended: STOPS (ifs_apps.md §3); +alt: compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | RUNS-NO-ORACLE |  |
-| S:ppss | ppss (No. 30) | `ifs/solver-prover/pimos/ppss.tar.Z` | PIMOS | STOPS | STOPS: model: a variable goals wait on bound to a merger input: not read on the firmware (195,974,854 instr.) (ifs_apps.md §3) | model: a variable goals wait on bound to a merger input: not read on the firmware | RUNS-NO-ORACLE |  |
+| S:mgtp | mgtp (No. 22) | `ifs/solver-prover/pimos/MGTP/mgtp.tgz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (26,362,437 instr.); mgtp_tarZ: RUNS-DIFFERS (ifs_apps.md §3) | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
+| S:mgtp_n | mgtp_n (No. 91) | `ifs/solver-prover/pimos/MGTP-N/MGTP-N-KL1.tgz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (132,529,084 instr.) (ifs_apps.md §3) | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
+| S:h907_nseq | h907_nseq (No. 97/H9-07) | `ifs/contract-research/97/DH9-07/H9-07.tgz` | PIMOS | DONE | RUNS-MATCHES (986,453,843 instr.); h907_nogc: RUNS-MATCHES; h907_shell: RUNS-MATCHES (ifs_apps.md §3); +alt: compile: Shell>> *** Syntax Error *** | - | RUNS-MATCHES |  |
+| S:aya | aya (No. 73) | `ifs/symbolic-proc/pimos/aya.tar.Z` | PIMOS | STOPS | STOPS: missing: !ERROR! unable to open file : ayaparse (811,501,673 instr.) (ifs_apps.md §3) | missing: !ERROR! unable to open file : ayaparse | RUNS-MATCHES |  |
+| S:gdcc | gdcc (No. 18) | `ifs/kbms-clp/pimos/gdcc.tar.gz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (44,372,793 instr.) (ifs_apps.md §3) | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
+| S:laputa | laputa (No. 51) | `ifs/natural-lang/pimos/laputa.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (3,285,387,504 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
+| S:multialign | multialign (No. 75) | `ifs/exper-apps/pimos/multialign.tar.Z` | PIMOS | STOPS | RUNS-NO-ORACLE (4,792,575 instr.); multialign_run: STOPS (ifs_apps.md §3) | multialign_run (the documented query): memory: RuntimeError: heap full | RUNS-MATCHES |  |
+| S:dpool | dpool (No. 86) | `ifs/symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | PIMOS | DONE | RUNS-NO-ORACLE (41,944,033 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
+| S:ldlib | ldlib (No. 74) | `ifs/symbolic-proc/pimos/ldlib.tar.Z` | PIMOS | STOPS | STOPS: compile: !ERROR![misc.kl1@0] *** Syntax Error *** (189,801,981 instr.); ldlib_mended: STOPS (ifs_apps.md §3); +alt: compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | RUNS-NO-ORACLE |  |
+| S:ppss | ppss (No. 30) | `ifs/solver-prover/pimos/ppss.tar.Z` | PIMOS | STOPS | STOPS: failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> [] (197,489,660 instr.) (ifs_apps.md §3) | failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> | RUNS-NO-ORACLE |  |
 | S:colodex | colodex (No. 66) | `ifs/exper-apps/pimos/colodex.tar.Z` | both | NEEDS-SIMPOS | RUNS-NO-ORACLE (217,433,807 instr.) (ifs_apps.md §3) | the KL1 half done; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:mmi | mmi (No. 71) | `ifs/exper-apps/pimos/mmi.tar.Z` | PIMOS | STOPS | STOPS: failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0,model(condTBL,qualTBL,swTBL,p (120,697,672 instr.) (ifs_apps.md §3) | failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp(pe= 0 | RUNS-NO-ORACLE |  |
+| S:mmi | mmi (No. 71) | `ifs/exper-apps/pimos/mmi.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (644,867,910 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:rodin | rodin (No. 70) | `ifs/exper-apps/pimos/rodin.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (847,808,363 instr.); rodin_run: RUNS-NO-ORACLE (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
-| S:dulcinea | dulcinea (No. 42) | `ifs/natural-lang/pimos/dulcinea.tar.Z` | both | STOPS | STOPS: memory: RuntimeError: heap full: past the heap limit (105,039,404 instr.) (ifs_apps.md §3); +alt: memory: RuntimeError: heap full | memory: RuntimeError: heap full: past the heap limit; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:dulcinea | dulcinea (No. 42) | `ifs/natural-lang/pimos/dulcinea.tar.Z` | both | STOPS | STOPS: missing: !ERROR! undefined module : soc2:: f (referred from : sancho:: sancho) (1,118,642,040 instr.) (ifs_apps.md §3) | missing: !ERROR! undefined module : soc2:: f (referred from : sancho:: sancho); ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:aligndp | aligndp (No. 55) | `ifs/exper-apps/pimos/aligndp.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:alignsa | alignsa (No. 56) | `ifs/exper-apps/pimos/alignsa.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:cbcdss | cbcdss (No. 69) | `ifs/exper-apps/pimos/cbcdss.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 10 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
@@ -156,13 +156,13 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:argus_v | argus_v (No. 31) | `ifs/solver-prover/pimos/argus-v.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:voronoi | voronoi (No. 20) | `ifs/kbms-clp/pimos/voronoi.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:kappa_p | kappa_p (No. 13) | `ifs/kbms-clp/pimos/kappa-p.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 2 SIMPOS classes / 3 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:objects | objects (No. -) | `ifs/contract-research/97/DH9-07/H9-07.tgz` | PIMOS | DONE | RUNS-NO-ORACLE (72,652,650 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
-| S:editalign | editalign (No. 76) | `ifs/exper-apps/pimos/editalign.tar.Z` | PIMOS | NEEDS-OTHER | NEEDS-OTHER: fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] (9,278,947 instr.) (ifs_apps.md §3); +alt: fep: FepError: device 39: request [801, b'', b'#p#m#p#s#i', b''] | fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] | RUNS-NO-ORACLE |  |
-| S:mssd | mssd (No. 84) | `ifs/exper-apps/pimos/mssd.tar.Z` | PIMOS | NEEDS-OTHER | NEEDS-OTHER: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget | RUNS-NO-ORACLE |  |
+| S:objects | objects (No. -) | `ifs/contract-research/97/DH9-07/H9-07.tgz` | PIMOS | DONE | RUNS-NO-ORACLE (72,385,608 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
+| S:editalign | editalign (No. 76) | `ifs/exper-apps/pimos/editalign.tar.Z` | PIMOS | NEEDS-OTHER | NEEDS-OTHER: fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] (9,250,171 instr.) (ifs_apps.md §3); +alt: fep: FepError: device 39: request [801, b'', b'#p#m#p#s#i', b''] | fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] | RUNS-NO-ORACLE |  |
+| S:mssd | mssd (No. 84) | `ifs/exper-apps/pimos/mssd.tar.Z` | PIMOS | NEEDS-OTHER | NEEDS-OTHER (152,419,827 instr.) (ifs_apps.md §3) | - | RUNS-NO-ORACLE |  |
 | S:quixote | quixote (No. 11) | `ifs/kbms-clp/pimos/quixote.tar.gz` | both | NEEDS-OTHER | NEEDS-OTHER: other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS socket, port 5678 (qifServer.kl1:50-70) (ifs_apps.md §3) | other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS socket, port 5678 (qifServer.kl1:5; ESP half: B1 + 0 SIMPOS classes / 3 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:qxt_motif | qxt_motif (No. 83) | `ifs/exper-apps/pimos/qxt_motif.tar.Z` | PIMOS | NEEDS-OTHER | NEEDS-OTHER: other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) (ifs_apps.md §3) | other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) | RUNS-NO-ORACLE |  |
 | S:robot | robot (No. 16) | `ifs/kbms-clp/pimos/robot.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (197,106,352 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
-| S:p_chal | p_chal (No. 17) | `ifs/kbms-clp/pimos/p-chal.tar.Z` | PIMOS | STOPS | STOPS: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) (33,635,274 instr.); p_chal_normon: STOPS; p_chal_gdcc3: STOPS (ifs_apps.md §3) | failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) | RUNS-MATCHES |  |
+| S:p_chal | p_chal (No. 17) | `ifs/kbms-clp/pimos/p-chal.tar.Z` | PIMOS | STOPS | STOPS: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) (33,500,585 instr.); p_chal_normon: STOPS; p_chal_gdcc3: RUNS-MATCHES (ifs_apps.md §3) | failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) | RUNS-MATCHES |  |
 | S:pax | pax (No. 39) | `ifs/natural-lang/pimos/pax.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README:23-25); no translated grammar (ifs_apps.md §3) | simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:helic2 | helic2 (No. 54) | `ifs/exper-apps/pimos/helic2.tar.Z` | both | NEEDS-OTHER | NEEDS-OTHER: damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com, CBR>BG>*.exe, ...); plib.sav (ifs_apps.md §3) | damaged: about 390 of the 590 files README lists are missing (compile.param, listener.com,; ESP half: B1 + 1 SIMPOS classes / 2 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | E:kappa2 | Nested Relational Database Management System: Kappa-II (No. 12) | `ifs/kbms-clp/simpos/kappa2.tar.Z`, `ifs/kbms-clp/simpos/kappa2d1.tar.Z`, `ifs/kbms-clp/simpos/kappa2d2.tar.Z`, `ifs/kbms-clp/simpos/kappa2d3.tar.Z` | SIMPOS | NOT-RUN | census only: 57 SIMPOS classes missing, 54 beyond MENDELS, 22 built-ins beyond (apps_plan.md §1 E5); held ICOT object kappa.ptf | B1 (SIMPOS basics), then its census gap | RUNS-NO-ORACLE |  |
@@ -540,12 +540,12 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 55 | 0 | 2 | 18 | 0 | 2 | 77 | 62 | 8 |
+| DONE | 59 | 0 | 2 | 18 | 0 | 2 | 81 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 17 | 0 | 0 | 1 | 19 | 0 | 0 |
-| RUNS-DIFFERS | 18 | 0 | 0 | 0 | 0 | 0 | 18 | 14 | 0 |
-| STOPS | 43 | 1 | 0 | 3 | 0 | 0 | 47 | 39 | 0 |
-| BUDGET | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| RUNS-DIFFERS | 17 | 0 | 0 | 0 | 0 | 0 | 17 | 14 | 0 |
+| STOPS | 41 | 1 | 0 | 3 | 0 | 0 | 45 | 39 | 0 |
+| BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 22 | 0 | 0 | 0 | 0 | 22 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
 | NOT-RUN | 28 | 0 | 3 | 0 | 0 | 0 | 31 | 0 | 10 |
@@ -626,7 +626,6 @@ least the budget the row has already spent.
 
 | row | class | KL1 bytes held | spent (instr.) | est. compile (M instr., 320-1,440/B, at least the spent budget) | minutes at 2.5M/s (1.6M-6.1M, PyPy) | bound |
 |---|---|---|---|---|---|---|
-| laputa | BUDGET | 3,094,118 | 2,000,000,001 | 2,000-4,456 | 13-30 (5-46) | compile |
 | aligndp | NEEDS-SIMPOS | 214,018 | 60,000,001 | 68-308 | 0-2 (0-3) | compile |
 | alignsa | NEEDS-SIMPOS | 181,530 | 60,000,001 | 60-261 | 0-2 (0-3) | compile |
 | cbcdss | NEEDS-SIMPOS | 868,402 | 60,000,001 | 278-1,250 | 2-8 (1-13) | compile |
@@ -648,8 +647,7 @@ least the budget the row has already spent.
 | argus_v | NEEDS-SIMPOS | 928,133 | 60,000,001 | 297-1,337 | 2-9 (1-14) | compile |
 | voronoi | NEEDS-SIMPOS | 73,595 | 60,000,001 | 60-106 | 0-1 (0-1) | compile |
 | kappa_p | NEEDS-SIMPOS | 6,510,680 | 60,000,001 | 2,083-9,375 | 14-63 (6-98) | compile |
-| mssd | NEEDS-OTHER | 448,566 | 60,000,001 | 144-646 | 1-4 (0-7) | compile |
-| **compile-bound total** | | | | 7,121-26,839 | 47-179 (19-280) | |
+| **compile-bound total** | | | | 4,978-21,737 | 33-145 (14-226) | |
 
 <!-- END run_everything.py e1 -->
 
