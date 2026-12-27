@@ -691,6 +691,11 @@ SESSIONS = {
                                           ['leave']] + EXIT,
     # car.doc 3.4.3.6 load of that network, 3.4.3.2 select, 3.4.3.5
     # demo_trans (the candidate's own rules added), 3.4.3.3 combination
+    # car.doc 3.6.3.10: the case files merged into one, here REF10 alone (its
+    # first click selects the menu), so the file written is REF10 again
+    'build': [['pick', 'build'], ['pick', 'merge_case'], ['pick', 'MERGE ALL'],
+              ['pick', 'MERGE ALL'], ['pick', 'yes'], ['keys', 'ALL'],
+              ['pick', '-EXIT-'], ['pick', 'yes']] + EXIT,
     'trace': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
                                       ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
                                       ['pick', 'demo_trans'], ['pick', 'make'], ['pick', '開始'],

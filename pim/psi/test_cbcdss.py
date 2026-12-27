@@ -358,6 +358,15 @@ class Sessions(unittest.TestCase):
         sent = [bytes.fromhex(x) for e in tape['exchanges'] for x in e['to_psi']]
         self.assertTrue(any('remember used time' in C.packet_text(x) for x in sent))
 
+    def test_build(self):
+        # car.doc 3.6.3.10 merge_case of the held REF10.case alone: every
+        # term read and written again; the ORACLE is the held file itself
+        psi, _tape = self.ends('build')
+        held = {n: w for d, n, w in C.data_files() if d == 'application'}['REF10.case']
+        got = C.written_words(psi.m, 'application', 'ALL.case')
+        self.assertEqual(len(got), 109726)
+        self.assertEqual(got, held)
+
     def test_graphic(self):
         # car.doc 3.5: the block diagram data of case REF10's circuit made
         # (create), drawn (monitor, load) and scrolled, a block registered

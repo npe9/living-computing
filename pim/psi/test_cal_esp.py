@@ -319,7 +319,9 @@ class Units(unittest.TestCase):
             ':create(#essential_window, [size(200, 100)], V), '
             ':draw_line(S, 0, 0, 10, 10), '
             ':copy(V, S, 0, 0, 0, 0, 50, 50, copy), '
-            'melt(V!drawings, Ds), Ds = [[line, 0, 0, 10, 10 | _]], '
+            # the block is cleared first when it is smaller than the inside
+            # (as_graphics.esp around/7, cbcdss, 2026-12-27)
+            'melt(V!drawings, Ds), Ds = [[line, 0, 0, 10, 10 | _], [fill, 0, 0, 50, 50, reset]], '
             ':clear(V), V!drawings == []'))
 
     def test_io_window_position(self):
