@@ -94,6 +94,12 @@ PIPE5_SEEN = dict(date='2026-12-26', i_hit=504031670, i_miss=8242036, stall=5088
                   d_wait=382796466, rs=446029228, chain=17119113, runs=200226415, dual=52332772,
                   both_miss=63664, i_mem_wait=7919834, d_mem_wait=3900779, npc=13038198,
                   own_write=10635213)
+# R and S as two stages (readme/f5_pipeline.md "The split"), counted run --check 2026-12-27
+PIPE6_SEEN = dict(date='2026-12-27', i_hit=535754686, i_miss=8484332, stall=518973109, waited=480710973,
+                  bluesim=2101497746, e_cycles=1413482228, read_stall=280820584, queue_stall=38141641,
+                  d_wait=449303594, rs=238711924, chain=36251370, runs=200226415, dual=72617147,
+                  both_miss=42835, i_mem_wait=12502374, d_mem_wait=5297699, npc=13388012,
+                  own_write=14351590, s_ahead=192371191, s_redo=42055708, s_drop=31457694)
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)

@@ -593,6 +593,14 @@ def pu_lines():
                     ' set-up %d of %d'
                     % (p5['date'], p5['bluesim'], p5['bluesim'] / cs['words'], p5['e_cycles'], p5['read_stall'],
                        p5['queue_stall'], p5['d_wait'], p5['rs'], p5['chain'], p5['runs']))
+    p6 = getattr(FM, 'PIPE6_SEEN', None)
+    if p6:
+        out[-1] += ('; since %s R and S are two stages (f5_pipeline.md "The split"), equal at every checkpoint'
+                    ' and the stop, %d Bluesim cycles (%.3f a microinstruction): E %d (read stalls %d, queue %d),'
+                    ' D waits %d, R and S not hidden %d; eop words that took S\'s set-up %d of %d; read again by'
+                    ' the interlock %d'
+                    % (p6['date'], p6['bluesim'], p6['bluesim'] / cs['words'], p6['e_cycles'], p6['read_stall'],
+                       p6['queue_stall'], p6['d_wait'], p6['rs'], p6['chain'], p6['runs'], p6['s_redo']))
     n = (len(check_pu.INJECT), len(u2_append.INJECT), len(U.INJECT), len(E.INJECT),
          len(MG.INJECT), len(H.INJECT), len(PK.INJECT), len(AT.INJECT), len(BT.INJECT),
          len(F4.INJECT))
