@@ -244,42 +244,28 @@ SESSION = [('demo', ['click l %d %d' % POS['demo'], 'quiet']),
 SCORE = SESSION[:5] + [('pass2', ['click l %d %d' % POS['pass'], 'quiet'])]
 # 2026-12-26: the rest of OPERATION.e.  `--route operation`: 6.2 (a white
 # move undone by [etc] then [undo], and played again: two clicks, the
-# first selects the board's window after the etc menu, OBSERVED), then the session
-# above to [end] [yes], and [end] [yes] once more (each [end] given two
-# clicks: the first selects the board's window again after Really? is
-# killed, OBSERVED), which brings back the setup Menu (start, restart,
-# setup, exit); then 7's [exit], two clicks.  The exit is NOT read: see
-# psi/readme/gog_esp.md "OPERATION.e 4, 7 and 8 under decision 8"
-# (select_input's second primary reads the hidden standard board).
+# first selects the board's window after the etc menu, OBSERVED), then the
+# session above to [end] [yes], which brings back the setup Menu; 7's
+# [exit] (two clicks: the first selects the board's window again after
+# Really? is killed), the GOG menu, and 8's [QUIT].
 # `--route setup`: OPERATION.e 4, [setup], white: GOG, do_it, then 5's
-# [start] (two clicks), which is not read either, for the same reason.
+# [start] and a black move, which GOG (the computer) answers.
+# Until 2026-12-27 [exit] and [start] were not read, a cut in a primary
+# being its own (kl0.METHOD_CUT; psi/readme/gog_esp.md "The cut of a primary")
 OPERATION = (SESSION[:4]
              + [('etc', ['click l %d %d' % POS['etc'], 'quiet']),
                 ('undo', ['click l %d %d' % POS['undo'], 'quiet']),
                 ('white_again', ['click l %d %d' % POS['hoshi'], 'quiet',
                                  'click l %d %d' % POS['hoshi'], 'quiet'])]
              + SESSION[4:]
-             + [('end2', ['click l %d %d' % POS['end'], 'quiet', 'click l %d %d' % POS['end'], 'quiet']),
-                ('yes2', ['click l %d %d' % POS['yes'], 'quiet']),
-                ('exit', ['click l %d %d' % POS['exit'], 'quiet', 'click l %d %d' % POS['exit'], 'quiet'])])
+             + [('exit', ['click l %d %d' % POS['exit'], 'quiet', 'click l %d %d' % POS['exit'], 'quiet']),
+                ('quit', ['click l %d %d' % POS['quit'], 'quiet'])])
 SETUP = SESSION[:1] + [('setup', ['click l %d %d' % POS['setup'], 'quiet']),
                        ('white_gog', ['click l %d %d' % POS['white_gog'], 'quiet']),
                        ('do_it', ['click l %d %d' % POS['do_it'], 'quiet']),
-                       ('start', ['click l %d %d' % POS['start'], 'quiet',
-                                  'click l %d %d' % POS['start'], 'quiet'])]
-# Under kl0.COMMIT_PRIMARIES (routes *_commit, OURS): [yes] goes back to
-# the setup Menu at once (no replay), so 7's [exit] follows it and 8's
-# [QUIT] the GOG menu; and 4's setup with white: GOG, then 5's [start]
-# (one click) and a black move, which GOG (the computer) answers
-OPERATION_COMMIT = (OPERATION[:-3] + OPERATION[-1:]
-                    + [('quit', ['click l %d %d' % POS['quit'], 'quiet'])])
-SETUP_COMMIT = SETUP[:-1] + [('start', ['click l %d %d' % POS['start'], 'quiet']),
-                             ('move', ['click l %d %d' % POS['tengen'], 'quiet'])]
-ROUTES = {'end': SESSION, 'score': SCORE, 'operation': OPERATION, 'setup': SETUP,
-          # the same two under kl0.COMMIT_PRIMARIES (OURS, opt-in): a combined
-          # method's primary that succeeds commits to it (not TM-388 p.43's
-          # printed OR; owner question, psi/readme/gog_esp.md)
-          'operation_commit': OPERATION_COMMIT, 'setup_commit': SETUP_COMMIT}
+                       ('start', ['click l %d %d' % POS['start'], 'quiet']),
+                       ('move', ['click l %d %d' % POS['tengen'], 'quiet'])]
+ROUTES = {'end': SESSION, 'score': SCORE, 'operation': OPERATION, 'setup': SETUP}
 
 
 def script(upto=None, route='end'):
@@ -307,19 +293,6 @@ def run(upto=None, route='end'):
     sess = SL.Session(SL.Screen(None))
     install(sess.m)
     clock_model(sess.m)
-    import kl0 as K
-    if route.endswith('_commit'):
-        # OURS, opt-in: the resign/1 that DISPB1's close_board sends
-        # (DISPB1.ESP:69-75, HELD: `:resign(Buf)` before the buffer's kill,
-        # unguarded) succeeds on a buffer this process does not hold
-        # (INFERENCE: OPERATION.e 7 [exit] closes the board, so it cannot
-        # fail there; the as_resource stand-in fails then, and is left
-        # alone; psi/cil.py stands in the same resign/1 as success)
-        sess.m.models[('simpos##editor_text_buffer', 'instance', 'resign', 1)] = resign_unheld
-        # and the class's kill/2 by name that follows it (DISPB1.ESP:74,
-        # HELD selector; not in the stand-in): success, the buffer left in
-        # the pool (OURS; nothing on the route creates that name again)
-        sess.m.models[('simpos##editor_text_buffer', 'class', 'kill', 2)] = resign_unheld
     frames = {}
     pending = list(marks)
     state = {'i': 0}
@@ -338,20 +311,10 @@ def run(upto=None, route='end'):
         while pending:
             frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
         return None
-    K.COMMIT_PRIMARIES[0] = route.endswith('_commit')
-    try:
-        stop = sess.run(next_batch)
-    finally:
-        K.COMMIT_PRIMARIES[0] = False
+    stop = sess.run(next_batch)
     while pending:
         frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
     return sess, stop, frames
-
-
-def resign_unheld(m):
-    """editor_text_buffer resign/1 on the *_commit routes (see run):
-    success, the buffer left as it is (psi/cil.py's model).  OURS body."""
-    return m.proceed()
 
 
 # The demo's chess clock (CH_CLOCK.ESP:32-62, HELD) is a process looping
@@ -423,45 +386,26 @@ def clock_model(m, ticks=None):
     m.clock_state = state
 
 
-def info_text(sess):
-    """the text of the demo's information window (the move list: an
-    information_disp_window inside the board's base), read from its text
-    buffer; None when there is none.  The window is found as the outer
-    window of an inferior form below the coordinator's windows (OURS)."""
+def info_text(psi):
+    """The information window's text (its editor buffer: the moves, the
+    thinking times PIMOS reports, the judgement): the longest of the
+    process's information_disp_window instances (OURS), shown or not: with
+    the big board up they are on the standard board, which is hidden"""
+    import gc
     import kl0 as K
     import knov
-    m = sess.m
-    seen, todo = set(), _items(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows'))
-    while todo:
-        w = todo.pop()
-        if not isinstance(w, K.Instance) or id(w) in seen:
-            continue
-        seen.add(id(w))
-        for name in ('inferiors', 'outer'):
-            try:
-                v = K.deref(m.get_slot(w, name))
-            except Exception:
-                continue
-            todo += [K.deref(x) for x in _items(v)] if name == 'inferiors' else [v]
-        if w.cid == 'cgs##information_disp_window':
-            b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'original_buffer'))
+    m, texts = psi.m, ['']
+    gc.unfreeze()           # tools/simpos_live.py freezes at quiet moments
+    for w in [o for o in gc.get_objects() if isinstance(o, K.Instance)
+              and o.cid == 'cgs##information_disp_window']:
+        i = K.deref(m.get_slot(w, 'interpreter'))
+        if isinstance(i, K.Instance):
+            b, v = K.deref(m.get_slot(i, 'original_buffer')), K.Var()
             m.reset()
-            v = K.Var()
             for _ in m.solve_send(b, 'contents', [v, b]):
-                return knov.jis_text(K.resolve(v).codes())
-    return None
-
-
-def _items(t):
-    import kl0 as K
-    out = []
-    t = K.deref(t)
-    while isinstance(t, K.Cons):
-        out.append(K.deref(t.args[0]))
-        t = K.deref(t.args[1])
-    if isinstance(t, K.Instance):
-        out.append(t)
-    return out
+                texts.append(knov.jis_text(K.resolve(v).codes()))
+                break
+    return max(texts, key=len)
 
 
 def where(sess):

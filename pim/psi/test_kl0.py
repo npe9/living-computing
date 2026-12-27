@@ -2520,8 +2520,8 @@ class F6EleventhMilestone(unittest.TestCase):
 
 
 class MethodCut(unittest.TestCase):
-    """The cut in a part of a combined method (kl0 METHOD_CUT, owner
-    decision 2026-12-26)."""
+    """The cut in a part of a combined method (kl0 METHOD_CUT: after, owner
+    decision 2026-12-26; primary, gap G1, 2026-12-27)."""
     SRC = """class ex3 has
 :q(_,1);
 :q(_,2);
@@ -2535,6 +2535,29 @@ class ex5 has
 nature ex3;
 :q(_,0) :- !;
 end.
+class ex6 has
+nature ex3;
+:q(_,0);
+end.
+class ex7 has
+nature ex3;
+:q(_,0) :- one(_), !;
+:q(_,9);
+local
+one(1);
+one(2);
+end.
+class ex8 has
+nature ex3;
+:q(_,X) :- own(X);
+local
+own(0) :- !;
+own(9);
+end.
+class ex9 has
+nature ex3;
+:q(_,_) :- !, fail;
+end.
 """
 
     def solutions(self, cls):
@@ -2544,8 +2567,7 @@ end.
         self.assertEqual(failed, {})
         for t in ts:
             m.lib.add(t)
-        x = K.Var()
-        return [K.deref(x) for _ in K.call_class_method(m, 'user##' + cls, 'q', [x])]
+        return [r[0] for r in K.call_class_method(m, 'user##' + cls, 'q', [K.Var()])]
 
     def test_after_demon(self):
         # ESPtex program-e.tex:6324-6339, Example 4 (PRINTED): ex3 leaves
@@ -2554,9 +2576,26 @@ end.
         self.assertEqual(len(self.solutions('ex4')), 1)
 
     def test_primary(self):
-        # a primary's cut is its own: the inherited one is still an
-        # alternative, TM-388 p.43 (p1;p2;p3;fail)
-        self.assertEqual(len(self.solutions('ex5')), 4)
+        # TM-388 p.43 (p1;p2;p3;fail): with no cut the inherited one is an
+        # alternative
+        self.assertEqual(self.solutions('ex6'), [0, 1, 2, 3])
+        # a primary's cut drops it: ESPtex program-e.tex 6186-6227, "Same
+        # meaning" as one class with both clauses (dc, the neck; dd / de
+        # after a call), whether the clause then succeeds or fails
+        self.assertEqual(self.solutions('ex5'), [0])
+        self.assertEqual(self.solutions('ex7'), [0])
+        self.assertEqual(self.solutions('ex9'), [])
+        # a local's cut is its own
+        self.assertEqual(self.solutions('ex8'), [0, 1, 2, 3])
+
+    def test_held_cuts(self):
+        # MEASURED over the eleven held packages (psi/method_cuts.py): the
+        # compiler gives a primary only the cuts to the barrier it was
+        # passed in A_arity, a demon or a local only those to its own
+        import method_cuts
+        got = {k: sum(v.values()) for k, v in method_cuts.counts()[0].items()}
+        self.assertEqual(got, {('primary', 'given'): 8005, ('local', 'own'): 11147, ('or', 'own'): 5998,
+                               ('before', 'own'): 13, ('after', 'own'): 36})
 
 
 if __name__ == '__main__':

@@ -107,7 +107,6 @@ class Helic2(A.App):
 
     def install(self, m):
         m.models.update(helic2_simpos.MODELS)
-        m.method_cut = True                 # kl0.Machine: its classes count on it (Ltrnode.esp)
 
     def actions(self):
         """legal:go/0 and the answers top_eng.kl1 asks in the User Window:

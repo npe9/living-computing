@@ -722,11 +722,21 @@ class Instance:
 # alternatives (i.e., multiple solutions), they may be limited to one of them
 # by an after-demon predicate"; ESPtex program-e.tex:6317-6339, Example 4,
 # `after :q(_,_) :- !;` leaves :q(#ex4,X) no alternative.  Until then such a
-# cut was the demon's own.  'primary' is not in it: TM-388 p.43 combines
-# whole predicates, `(p1;p2;p3;fail)`, so a cut in p1 is p1's; tried
-# (2026-12-26), it lost the held CSP's `start(0)` (test_csp_after_start) and
-# moved test_cal_esp's trees.  () restores the behaviour before.
-METHOD_CUT = ('after',)
+# cut was the demon's own.
+# 'primary' since 2026-12-27 (gap G1; INFERENCE from the evidence below, an
+# owner question in psi/readme/gog_esp.md "The cut of a primary"): a cut in a
+# primary goes back to the send, so it drops the other classes' primaries
+# too.  HELD: over the eleven packages every cut in a primary (kinds 25, 35)
+# is pmi dc / dd / de, to the barrier passed in register A_arity, and every
+# cut in a demon or a local is d0 / d1 / d3 / d4, to its own
+# (psi/method_cuts.py).  PRINTED: ESPtex program-e.tex 6186-6227 ("Same
+# meaning" as one class with both clauses) and the thesis p.244 (method_cut;
+# docs/simpos/layers/ESP.md "Cut").  TM-388 p.43's `(p1;p2;p3;fail)` does not
+# say what a cut in p1 does.  The CSP's `start(0)`, the reason it was left
+# out on 2026-12-26, was a fault of the narrow reading: the clause for
+# {start,N} had cut and succeeded, and the `fail` of system_start/1's loop
+# (pseudo_csp_pes_control @c2) went back into the default writer.
+METHOD_CUT = ('after', 'primary')
 
 
 class Barrier:
@@ -1110,9 +1120,6 @@ class Machine:
                 raise ValueError('table row without an implementation: %r' % r['mnemonic'])
             self.handlers[(r['class'], r['opcode'])] = fn
         self.trace = None
-        # whether a cut in one step of a combined method cuts back to the
-        # send (Machine.syn 'call'); False: to that step only
-        self.cut_to_send = False
         self.dec = {}           # exec1: decoded cells by pc (OURS, speed)
         # census recipes (step 3f, OURS): a send whose (name, arity) is in
         # this set raises CreatorStopped instead of being dispatched
@@ -1390,17 +1397,9 @@ class Machine:
         self.enter_pred(p)
         self.pc = (code, target)
 
-    # a cut in a primary also cuts the primaries of the classes after it:
-    # HELD description, docs/simpos/layers/ESP.md "Cut" (TH p.244, method_cut).
-    # A switch, on where an application needs it (HELIC-II, IFS No.54,
-    # 2026-12-27: its tree was drawn once per class with a name_and_id/4);
-    # the pinned runs were made without it
-    method_cut = False
-
-    def enter_pred(self, p, under=0):
-        """A predicate's entry barrier: in B0, and in register A_arity.
-        UNDER: that many choice points below the top are the call's too."""
-        self.b0 = Level(len(self.stack) - under, self.b0)
+    def enter_pred(self, p):
+        """A predicate's entry barrier: in B0, and in register A_arity."""
+        self.b0 = Level(len(self.stack), self.b0)
         self.x[p.arity] = Barrier(self.b0)
 
     def proceed(self):
@@ -1719,22 +1718,11 @@ class Machine:
                 ops.append(('try', None) if k == 0 else (('retry', None) if k + 1 < len(primaries) else ('trust',)))
             ops.append(('restore', n))
             ops.append(('new', co.id) if cid == 'class' else ('refuse', p) if cid == 'refused'
-                       else ('call', cid, p.offset, 'primary') + (('more',) if k + 1 < len(primaries) else ()))
-            if COMMIT_PRIMARIES[0] and len(primaries) > 1:
-                ops.append(('commit', None))
+                       else ('call', cid, p.offset, 'primary'))
             jumps.append(len(ops))
             ops.append(('jump', None))
         for k in range(len(primaries) - 1):
             ops[heads[k]] = (ops[heads[k]][0], heads[k + 1])
-        if COMMIT_PRIMARIES[0] and len(primaries) > 1:
-            # the committed choice point's alternative: drop it and fail on
-            ops.append(('jump', None))
-            skip = len(ops) - 1
-            ops += [('trust',), ('fail',)]
-            ops[skip] = ('jump', len(ops))
-            for i, o in enumerate(ops):
-                if o == ('commit', None):
-                    ops[i] = ('commit', skip + 1)
         for j in jumps:
             ops[j] = ('jump', len(ops))
         for cid, p in after:
@@ -1815,26 +1803,9 @@ class Machine:
         if k == 'call':
             self.cont = (code, off + 1, self.env, self.b0)
             c = self.code(op[1])
-            # a primary with others behind it (op[4]): their choice point is
-            # the last one made
-            self.enter_pred(c.preds[op[2]], 1 if self.method_cut and len(op) > 4 else 0)
-            if len(op) > 3 and op[3] in METHOD_CUT or \
-                    self.cut_to_send and code.ops[0][0] == 'save':     # run_combined's, its frame saved
-                # the cut of a part of a combined method reaches the whole
-                # method: always for the parts METHOD_CUT names, and with
-                # cut_to_send for every part.
-                # the parallel GOG (2026-12-27): a combined method's cut
-                # goes back to the send.  PRINTED, the ESP manual
-                # (program-e.tex 6186-6227): a class inheriting a method
-                # of the same name has the "Same meaning" as one class
-                # with the clauses of both, so a cut in the child's clause
-                # drops the parent's; and Example 4 (:6338-6356): the cut
-                # of `after :q(_,_) :- !` drops the main method's
-                # alternatives.  HELD: a method's cuts take the barrier the
-                # send leaves in register A_arity (pmi dc / dd / de), a
-                # local's its own (d0).  Off by default: the owner's
-                # 2026-12-10 decision (gog_esp.md 8) read TM-388 p.43 the
-                # other way (psi/readme/gog_kl1.md, the open question)
+            self.enter_pred(c.preds[op[2]])
+            if len(op) > 3 and op[3] in METHOD_CUT:
+                # the cut of this part goes back to the send (METHOD_CUT)
                 b = Level(self.env.b0, self.b0.up)
                 self.b0, self.x[c.preds[op[2]].arity] = b, Barrier(b)
             self.pc = (c, op[2])
@@ -1854,15 +1825,6 @@ class Machine:
             return self.nxt(code, off)
         if k == 'trust':
             self.stack.pop()
-            return self.nxt(code, off)
-        if k == 'commit':
-            # COMMIT_PRIMARIES: the primaries' choice point of this
-            # combined method (the newest whose alternative is in CODE),
-            # if still there, now leads to trust+fail
-            for ch in reversed(self.stack[self.env.b0:]):
-                if ch.alt[0] is code:
-                    ch.alt = (code, op[1])
-                    break
             return self.nxt(code, off)
         if k == 'jump':
             self.pc = (code, op[1])
@@ -6335,14 +6297,6 @@ KERNEL_CHG = [False]
 # off, the fifteenth milestone's model routes the send (kl0_count injection
 # 'kernel_route_off').
 KERNEL_ROUTE = [True]
-# A combined method whose primary succeeds commits to it (OURS, an opt-in
-# reading for psi/gog_esp.py's routes operation_commit / setup_commit,
-# 2026-12-26; NOT TM-388 p.43's printed OR, which stays the default): the
-# later primaries are not tried on backtracking (the primary's own
-# alternatives are kept).  run_combined adds a ('commit',) after each
-# primary's call; syn() turns the primaries' choice point into trust+fail.
-# Off everywhere else (owner decision 8, gog_esp readme).
-COMMIT_PRIMARIES = [False]
 KERNEL_CHG_CID = 'simpos##kernel_dispatch'
 KERNEL_CHG_ESP = """class kernel_dispatch has
 local

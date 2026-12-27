@@ -4,8 +4,9 @@ stand-ins: psi/gog_esp.py, docs/apps_plan.md §4, psi/readme/gog_esp.md.
 
 The route (OPERATION.e 3, 5, 6.1, 6.3, 6.4, HELD): the system menu, CGS,
 DEMO, start, black on the centre, white on the upper right star point,
-black's pass, [end], [yes]; the game starts again (TM-388 p.43, the
-primaries ORed) and every process waits.  `--route score`: both players
+black's pass, [end], [yes]; the setup Menu comes back and every process
+waits (until 2026-12-27 a new game started: a cut in a primary was its
+own then, kl0.METHOD_CUT, readme "The cut of a primary").  `--route score`: both players
 pass; the analysis runs (owner decision 9, F6-12) and the stop is the
 putf/3 stand-in's `\\s` of an integer in the judgement display.
 
@@ -137,13 +138,16 @@ class Session(unittest.TestCase):
         stop, rep = session()
         # OPERATION.e 3, 5, 6.1, 6.3, 6.4: DEMO, start, black on the centre,
         # white on the upper right star point, black passes, end, yes.
-        # After yes the board is cleared and a new game starts ("1st move
-        # black"): select(start)'s `fail` (MAIN_O_P.ESP:47) backtracks into
-        # the second primary of get_items_list/3 (TM-388 p.43, the
-        # primaries ORed), and execute/1 runs again.  Every process then
-        # waits: the main one for a click, the new clock for its tick
+        # After yes the board is cleared and the setup Menu (start,
+        # restart, setup, exit) is back: select(start)'s `fail`
+        # (MAIN_O_P.ESP:47) goes back to its `repeat`, the cut of
+        # get_items_list/3's first primary having dropped the second.
+        # Every process then waits: the main one for a click (the clock's
+        # process waits too, `waits`)
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
-        self.assertEqual(rep['where'][3:5], ['cgs##chess_clock @67', 'cgs##chess_clock:goal/1 @4'])
+        self.assertEqual(rep['where'][3:7], ['cgs##display_big @580', 'cgs##display_big @143',
+                                             'cgs##demo_taikyoku:select_input/2 @4',
+                                             'cgs##main_of_play @60'])
         self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
                                          'end', 'yes'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/gog_esp_1-9): the
@@ -152,16 +156,21 @@ class Session(unittest.TestCase):
         # black's pass, "Really?", the cleared board
         # 2026-12-12 (the font sweep): cgs 121936 -> 121721, the band's
         # 碁世代 in kanji_16 for three boxes, nothing else moved
-        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 157998,
-                                       'start': 172865, 'move': 173519, 'white': 173733,
-                                       'pass': 174213, 'end': 175255, 'yes': 175561})
+        # 2026-12-27: the standard board's window, which showed behind the
+        # big one from demo on (demo 157998), is not shown any more: it is
+        # activated only when `:get_big_d_flag(Obj,no)` (DISPB1.ESP:60-61,
+        # "is the normal board shown?"), and DISPBIG.ESP:34's clause, cut,
+        # answers yes
+        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 152669,
+                                       'start': 167536, 'move': 168190, 'white': 168375,
+                                       'pass': 168863, 'end': 169902, 'yes': 155362})
         # the virtual clock: one tick (1000 ms) per input batch after the
         # clock started (owner decision 1, 2026-12-10)
         self.assertEqual((rep['ticks'], rep['clock']), (5, 5000))
         # the move list (the information window's text buffer, through
         # get_text_window/2 and the editor's C-n / DEL / C-p of init_info)
         self.assertEqual(rep['info'], '1st move black \n2nd move white \n3rd move black pass \n'
-                         '4th move white \n\n1st move black \n')
+                         '4th move white \n\n')
 
     def test_score_route(self):
         stop, rep = session('score')
@@ -198,9 +207,9 @@ class Session(unittest.TestCase):
         self.assertIn('\n            black   white \nterritory   180.5   180.5\n'
                       'komi                  5.5\n--------------------------\n'
                       'total       180.5   186  \nwhite 5.5 ahead\n5th move black ', rep['info'])
-        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 157998,
-                                       'start': 172865, 'move': 173519, 'white': 173733,
-                                       'pass': 174213, 'pass2': 176169})
+        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 152669,
+                                       'start': 167536, 'move': 168190, 'white': 168375,
+                                       'pass': 168863, 'pass2': 170819})
 
 class Units(unittest.TestCase):
     def test_when_macro(self):
