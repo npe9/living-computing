@@ -1415,6 +1415,14 @@ From the sweep, not from the documentation alone:
    it with; with short loops (OURS input) to the program's own
    `exit(y)>`; `sa.` to its own end is of the order of 10^12 instructions,
    not run. RUNS-NO-ORACLE each.
+   **examds (No.67)**, the largest ESP half of the PIMOS applications (272
+   classes), runs linked since 2026-12-27 (`psi/examds.py`,
+   `psi/readme/examds.md`), PIMOS on the native emulator. RUNS-MATCHES:
+   its diagnosis of a packet switch with a part broken by us names the
+   part, and the switch's seven outputs are the sequence its authors
+   recorded (super.esp get_output3); its learning writes the archive's
+   mdl_tree3 and mdl_tree4. Section 3's row is the KL1 half alone at the
+   sweep's 60M budget.
 4. **sme (No.32) and colodex (No.66).** sme has 16 ESP files; colodex
    one 320-line `demo.esp` with the string-I/O link, but 30,232 lines of
    KL1, now past the old set_constant stop and compiling at the budget

@@ -36,7 +36,8 @@ attribute mouse_icons := [];
 % GOG, the parallel version (IFS No.53, 2026-12-27): add_icon/4 with the
 % kind `mouse` registers a glyph file as a mouse marker, whose Id
 % reset_mouse_marker/2 then sets on a window (DISPBIG.ESP:187-191
-% "yubi.icon", 19; KE_WINDOW.ESP:190-193, 18).  Numbered apart from the
+% "yubi.icon", 19; KE_WINDOW.ESP:190-193, 18; examds,
+% k_sim_win1.esp:34 "me:simulator>sim_atts", 24).  Numbered apart from the
 % icons (OURS); as those, a second registration of the same file under its
 % Id succeeds, another file's fails, and the file is not read (the marker
 % is not drawn: basic_window.esp).

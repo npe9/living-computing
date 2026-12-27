@@ -67,6 +67,9 @@
 
 class window_pane has
 
+% examds (2026-12-27), OURS scope switch: see found_region/6
+attribute host_flood := off;
+
 % :create(#window_pane, X, Y, Cols, Rows, Font, Pane) -- INTERPOLATED
 % (selector and body OURS) from the layout above: a pane of Cols x Rows
 % cells of Font at the outer top-left (X, Y), or, when X is the atom
@@ -1006,7 +1009,7 @@ attribute underlines := [], udrawn := [];
         value(Pane!ih, H),
         new_heap_vector(Rows, H), new_heap_vector(Spans, H),
         dot_at(Pane, Rows, X, Y, V),
-        seeds(Pane, Rows, Spans, V, [{X, Y}]),
+        found_region(Pane, Rows, Spans, V, X, Y),
         painted(Pane, Spans, 0, Pt, Op),
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
@@ -1060,6 +1063,13 @@ row_of(Pane, Rows, Y, S) :-
 % span gives its row's maximal run [L, R] (Spans holds each row's frozen
 % list of {L, R}), and each run of V dots in [L, R] on the rows above and below
 % gives a seed
+% examds (IFS No.67, 2026-12-27), OURS scope switch: `on` when a driver has
+% given the display device flood/7 (psi/examds_simpos.py), the same region
+% found by the host (its PSI picture's six fills are 65 million steps here)
+found_region(Pane, _, Spans, _, X, Y) :- #window_pane!host_flood == on, !,
+        :flood(#bitmap_display, Pane!left, Pane!top, Pane!iw, Pane!ih, X, Y, Spans);
+found_region(Pane, Rows, Spans, V, X, Y) :- seeds(Pane, Rows, Spans, V, [{X, Y}]);
+
 seeds(_, _, _, _, []) :- !;
 seeds(Pane, Rows, Spans, V, [{X, Y} | Q]) :-
         dot_at(Pane, Rows, X, Y, V), row_spans_of(Spans, Y, Ss), not_in(Ss, X), !,

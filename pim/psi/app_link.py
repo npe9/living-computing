@@ -148,7 +148,7 @@ def install_italic(m):
 # -- the seed fill's search, on the host --
 
 SEEDS = """        dot_at(Pane, Rows, X, Y, V),
-        seeds(Pane, Rows, Spans, V, [{X, Y}]),
+        found_region(Pane, Rows, Spans, V, X, Y),
 """
 REGION = """        :paint_region(#bitmap_display, Pane!left, Pane!top, Pane!iw, H, X, Y, Spans),
 """

@@ -118,7 +118,9 @@ class TestIpl(unittest.TestCase):
         # MEASURED by putting only that file and fep_bridge.py into a
         # bd2704f8 tree)
         # 1,843,459 -> 1,843,419, F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
-        self.assertEqual(r['ipl_steps'], 1843419)
+        # 1,843,419 -> 1,843,488, examds (2026-12-27): the window stand-ins' new OURS switch and option
+        # tests (coordinator lift_once, standard_choice_window title), steps only
+        self.assertEqual(r['ipl_steps'], 1843488)
         self.assertEqual(psi.opened, ['>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
         # the first two are build()'s create/8 (P5b step 5, 2026-12-03)
         self.assertEqual(psi.requests, [('allocate_kl1_network_area', 0, 3, 13),

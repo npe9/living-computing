@@ -1,0 +1,165 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_io_window`, NOT SIMPOS,
+% for examds's own windows (IFS No.67, 2026-12-27; compiled into its package
+% dilex2, so its natures and `#standard_io_window` name this one and every
+% other program keeps ../standin/standard_io_window.esp).
+%
+% WHY A SECOND ONE (OURS): the shared stand-in is a top window, a transcript
+% on the coordinator's stack, that hands work to an inferior_io_form once it
+% has a superior; examds draws, resizes, re-parents, exposes and markers its
+% io windows both as top windows (sl_draw.win, mesg_win.esp, state.esp) and
+% inside a superior (edit_window, draw_knowledge), 22 selectors of which the
+% shared one has only in the form.  This one is the form's mixins from the
+% start (../standin/inferior_io_form.esp: labeled_sash, as_output, as_input,
+% as_graphics, inferior_window; basic_window.esp draws a window without a
+% superior as a top window) with as_mouse_input and as_markers, the natures
+% of the shared standard_window.esp.
+% Every method is the mixins' but the text ones below, whose text wraps and
+% scrolls in the window (inferior_io_form.esp put_codes/2).
+% LABEL: OURS (the nature list); each method's label in its mixin
+
+class standard_io_window has
+
+nature
+        inferior_io_form,
+        as_mouse_input,
+        as_markers;
+
+instance
+
+% :putl(W, String), :putl(W), :write_lines(W, String), :write(W, Code) --
+% INTERPOLATED (selectors PRINTED-INTERFACE TM-125 p16, window.md §2.4;
+% bodies OURS): the string's codes put where the cursor is, putl/2 then a
+% new line; a line feed scrolls at the window's foot (mesg_win.esp:120-136
+% writes a message, key#lf and key#cr into a five-line window).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the bodies OURS)
+:putl(W, S) :- codes(S, [10], Cs), :put_codes(W, Cs);
+:putl(W) :- :put_codes(W, [10]);
+:write_lines(W, S) :- codes(S, [], Cs), :put_codes(W, Cs);
+% A character written after move_cursor/3 is drawn over what the window shows
+% there (examds make_node.esp:576-597 writes a node's name down its box,
+% drawn just before; the window has one bitmap, TM-225 p10): kept among its
+% drawings, in their order, not among the text rows under them (OURS).
+:write(W, C) :- W!placed_text == 1, integer(C), !,
+        F = W!font, cell(F, Cw, Ch),
+        :draw_font(W, W!col * Cw, W!row * Ch, C, copy, F),
+        W!col := W!col + 1;
+:write(W, C) :- integer(C), :put_codes(W, [C]);
+attribute placed_text := 0;
+after:move_cursor(W, _, _) :- W!placed_text := 1;
+after:clear(W) :- W!placed_text := 0;
+% :valid_character(W, Code) -- INTERPOLATED, LABEL: INFERENCE (USAGE
+% make_node.esp:591 before write/2; the window's font has the character)
+:valid_character(W, C) :- integer(C), F = W!font, font_id(F, Id), :has_glyph(#bitmap_display, Id, C);
+% :show(W), of a window whose superior was never activated -- examds
+% pwin.esp:147-160 draw_picture/1 shows system_picture inside sys_pic, which
+% nothing activates; the picture is the main screen's (super.esp:365-383
+% exposes and copies to it).  INFERENCE: show/1 ("raising it fully", window.md
+% §2.1) activates the superior first; then the inherited show/1.
+% INTERPOLATED, LABEL: INFERENCE (USAGE examds; the body OURS)
+:show(W) :- S = W!superior, S \== 0, :get_activity(S, 0), :activate(S), fail;
+% INTERPOLATED, LABEL: RECONSTRUCTED-FROM-MANUAL (get_title/2 `(W, ^Title)`,
+% PRINTED-INTERFACE TM-115 p64; the title last set)
+:get_title(W, T) :- T = W!title;
+% :get_inside_units(W, ^UX, ^UY) -- INTERPOLATED (selector window.md §2.1; the
+% default "is the font_13 space cell", PROSE TM-115 p41): with no units set,
+% the window's font's cell.  USAGE sl_draw.win:59-62, 146-173, which takes 11
+% units across as the width of a window made size(ch(11), _).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p41; the window's own font INFERENCE)
+:get_inside_units(W, UX, UY) :- W!units == 0, F = W!font, F \== 0, !, UX = F!width, UY = F!height;
+% :get_palette_size(W, ^N) -- INTERPOLATED (selector and use USAGE examds,
+% 30 calls, each `(C >= 2, !, colours ; patterns)`; body OURS): this
+% display is monochrome, 1.
+% LABEL: INFERENCE (USAGE examds; 1 for a monochrome screen OURS)
+:get_palette_size(_, 1);
+% An integer drawing op -- USAGE pwin.esp:300-303, 330-333 (op 1, with no
+% palette asked first), dr_utl2.esp pattern/4 (0 erases); TM-785 p40's
+% integer ops are colours.  On this monochrome screen (OURS): 0 resets, any
+% other sets.  ESP tries these clauses first and as_graphics's after them.
+% INTERPOLATED, LABEL: INFERENCE (USAGE examds; the mapping OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, St, N) :- integer(N), !,
+        op(N, Op), :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op);
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, N) :- integer(N), !,
+        op(N, Op), :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op);
+% A filled rectangle that leaves the inside (make_node.esp:357-364 fills from
+% (-10, -10) past the far edges, over the label too when cut at the top
+% window only) is cut at the window's own inside (OURS).
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :- (X < 0 ; Y < 0), !,
+        :get_inside_dots(W, Iw, Ih),
+        high(X, 0, X1), high(Y, 0, Y1), low(X + Wd, Iw, X2), low(Y + Ht, Ih, Y2),
+        (X2 =< X1, ! ; Y2 =< Y1, ! ;
+         :draw_filled_rectangle(W, X1, Y1, X2 - X1, Y2 - Y1, L, Pt, Op));
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, N) :- integer(N), !,
+        op(N, Op), :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op);
+:paint(W, X, Y, Pt, N) :- integer(N), !, op(N, Op), :paint(W, X, Y, Pt, Op);
+:draw_string(W, X, Y, S, F, N) :- integer(N), !, op(N, Op), :draw_string(W, X, Y, S, F, Op);
+% as_graphics's own clause is a second alternative of each method above, met
+% again when the program backtracks over a drawing: it refuses the integer op
+% naming the style, pattern or string, all good here, so it only fails.  What
+% neither knows is refused as before, by a method no class has.
+:graphics_refused(_, X) :- known(X), !, fail;
+:graphics_refused(W, X) :- :not_stood_in(W, X);
+% :copy(W, DX, DY, Src, SX, SY, Width, Height, {A, 0, 0, 0, E, 0}) -- the
+% matrix form (USAGE pwin.esp:246-335 with 0.3, icotext; the layout
+% INFERENCE, ../standin/standard_io_window.esp "THE MATRIX FORM"), here for
+% scales below 1: the dots Src shows (its inside from (SX, SY), what lies
+% past it white) scaled by nearest dot and kept as an image.  A Src not on
+% the screen gives a white image (OURS: no dots are kept for it).
+% INTERPOLATED, LABEL: INFERENCE (the form USAGE; the dots OURS)
+:copy(W, DX, DY, Src, SX, SY, Wd, Ht, {A, 0, 0, 0, E, 0}) :- floating_point(A), !,
+        shown_dots(Src, SX, SY, Wd, Ht, S, W1, H1),
+        :shrunk(#standard_io_window, S, W1, H1, Wd, Ht, A, E, T, W2, H2),
+        :get_label_height(W, L),
+        :restore_full_color_image(W, T, DX, DY + L, W2, H2);
+% :read_click_with_position(W, ^Click, ^X, ^Y) of a window that gives its
+% input to its superior (editwin.esp, with_superior_input_buffer): the next
+% click made in W, read from that buffer, as read/2 reads it (as_input.esp);
+% as_mouse_input.esp's reads W's own.  USAGE init_load.esp:94.
+% INTERPOLATED, LABEL: INFERENCE (USAGE examds; the body OURS)
+:read_click_with_position(W, Click, X, Y) :- W!input_to == superior, S = W!superior, S \== 0, !,
+        :input_buffer(W, B), click_in(B, W, Click, X, Y);
+% INTERPOLATED, LABEL: OURS (no sound, as the shared stand-in's)
+:beep(_);
+
+local
+
+cell(0, Cw, Ch) :- !, :default_font(#bitmap_display, _, Cw, Ch);
+cell(F, Cw, Ch) :- Cw = F!width, Ch = F!height;
+font_id(0, 0) :- !;
+font_id(F, Id) :- Id = F!id;
+
+click_in(B, W, Click, X, Y) :- :get(B, {S, _, C, X0, Y0}), a_click(B, W, S, C, X0, Y0, Click, X, Y);
+a_click(_, W, W, C, X0, Y0, Click, X, Y) :- integer(X0), !, Click = C, X = X0, Y = Y0;
+a_click(B, W, _, _, _, _, Click, X, Y) :- click_in(B, W, Click, X, Y);
+
+known(solid) :- !;
+known(dotted) :- !;
+known(fix) :- !;
+known(X) :- string(X, _, _), !;
+known(X) :- stack_vector(X, 6), !;
+known(X) :- atom(X), :pattern(#window_pane, X);
+
+op(0, reset) :- !;
+op(_, set);
+
+% the dots of Src's inside that are on the screen, W1 x H1 of them
+shown_dots(Src, SX, SY, Wd, Ht, S, W1, H1) :- :on_screen(Src),
+        :inside_rectangle(Src, AX, AY, Iw, Ih), top(Src, T), P = T!pane, P \== 0,
+        X = AX + SX - P!left, Y = AY + SY - P!top, X >= 0, Y >= 0,
+        low(Wd, Iw - SX, A1), low(A1, P!iw - X, W1), W1 > 0,
+        low(Ht, Ih - SY, B1), low(B1, P!ih - Y, H1), H1 > 0, !,
+        new_string(S, (W1 + 15) / 16 * H1, 16),
+        :read_in(P, S, X, Y, W1, H1);
+shown_dots(_, _, _, _, _, "", 0, 0);
+
+top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
+top(W, W);
+high(A, B, A) :- A >= B, !;
+high(_, B, B);
+low(A, B, A) :- A =< B, !;
+low(_, B, B);
+
+codes(S, T, Cs) :- string(S, N, _), codes_from(S, 0, N, T, Cs);
+codes_from(_, N, N, T, T) :- !;
+codes_from(S, I, N, T, [C | Cs]) :- string_element(S, I, C), codes_from(S, I + 1, N, T, Cs);
+
+end.

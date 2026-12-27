@@ -64,16 +64,7 @@ before:typed(W, 13) :-
         :input_data(S, W, {K, V}, 0, 0, 0);
 before:typed(_, _);
 
-% :get_item_value(W, Key, ^V) -- the field's current value (OURS helper,
-% the getter of set_item_value/3; window.md §2.10 names get_item_value/3
-% USAGE).  LABEL: INTERPOLATED (selector USAGE; body OURS)
-:get_item_value(W, K, V) :- melt(W!values, Vs), value_of(Vs, K, V);
-
-local
-
-value_of([[K, V] | _], K, V) :- !;
-value_of([_ | R], K, V) :- value_of(R, K, V);
-
+% get_item_value/3 is standard_choice_window.esp's since 2026-12-27 (examds)
 instance
 
 % LABEL: INFERENCE (see the head): no do_it item

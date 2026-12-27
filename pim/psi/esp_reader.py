@@ -136,7 +136,7 @@ TOKEN = re.compile(r'''
    (?P<ws>\s+|%[^\n]*)
  | (?P<str>"(?:[^"]|"")*")
  | (?P<qatom>'(?:[^']|'')*')
- | (?P<flt>-?\d+\.\d+(?:\^-?\d+)?)
+ | (?P<flt>-?\d+\.\d+(?:\^-?\d+|E[+-]?\d+)?)
  | (?P<num>-?\d+(?:'[0-9A-Za-z]+)?)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
  | (?P<atom>(?:[a-z]|<[0-9a-f]{4}>)(?:[A-Za-z0-9_$]|<[0-9a-f]{4}>)*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?
@@ -296,6 +296,9 @@ class Reader:
             # (`[chkpot,[17,9,less,-99],0.2]`), which the held
             # JOSEKI_BOARD.ESP reads with gett/2.  Single precision as
             # kl0 Flt (INFERENCE there); before, a syntax error
+            # `5.833333E+1` (examds, IFS No.67, 2026-12-27: mdl_data>packet.mdl,
+            # HELD, the learning module's own result file); before, a syntax
+            # error at the E
             return K.Flt.of(float(v.replace('^', 'e')))
         if k == 'str':
             s = K.Str('')

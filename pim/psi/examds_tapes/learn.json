@@ -1,0 +1,16 @@
+{
+ "succeeded": 23,
+ "errors": 0,
+ "instructions": 388844360,
+ "answer": "[1]  A =[type([a,b,c,d,e,f,g,h],8),age([new,old],2)]\n P =[{1,[a,new],1},{2,[a,old],0},{3,[b,new],13},{4,[b,old],9},{5,[c,new],1},{6,[c,old],1},{7,[d,new],0},{8,[d,old],0},{9,[e,new],0},{10,[e,old],0}, ... ]\n T =[init_tree([32,16,'[' &  ']']),min_tree([ & ,[],'[' &  ']','[' &  ']']),local_cut([[],age,0]),local_cut([[],type,0]),local_cut(['[' &  ']',age,0]),local_cut(['[' &  ']',age,0]),local_cut([[],type,0]),local_cut([[],type,0]),local_cut([[],type,0]),local_cut([[],type,0]), ... ]\n TT =[type,age]\n To = 32\n Tot =[1.320850E+2,7.175532E+1]\n",
+ "written": {
+  "mdl_tree3": "e8a1ad241158882fa8f0ff3dd8815800430fafc287531758e5a468cd69ea03b8",
+  "mdl_tree4": "e8a1ad241158882fa8f0ff3dd8815800430fafc287531758e5a468cd69ea03b8"
+ },
+ "readme_4_pes": {
+  "pes": 4,
+  "succeeded": 23,
+  "errors": 0,
+  "answer": "[1]  Trace =[init_tree([800,100,'[' &  ']']),min_tree([ & ,[],'[' &  ']','[' &  ']']),local_cut([[],temperature,0]),local_cut([[],temperature,0]),local_cut([[],temperature,0]),local_cut(['[' &  ']',vibration,0]),local_cut([[],age,0]),local_cut(['[' &  ']',temperature,0]),local_cut(['[' &  ']',vibration,0]),local_cut(['[' &  ']',vibration,0]), ... ]"
+ }
+}

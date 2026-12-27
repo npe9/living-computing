@@ -358,7 +358,13 @@ class Census(unittest.TestCase):
         # position/4, draw_polygon/5 (refused: unbound arguments) inherited
         # by csp_eyecon, and as_output change_font/2 (success) by
         # csp_boot_redio_back_window; none gone, none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11347, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
+        # examds (2026-12-27, row by row against master 8ada926d): 58 rows
+        # more, the selectors new in the shared window stand-ins, inherited
+        # (alive/1, set_mouse_marker/2, add_item/4, add_items/4, put_line/2,
+        # set_margin_flag/2, and the choice window's activate/2, add_item/3,
+        # add_items/3, clear_items/1, get_position/3, hide/1, show/1,
+        # retrieve_all_items/2); none gone, none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11405, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -448,7 +454,7 @@ class Census(unittest.TestCase):
         # row now (kl0_opcodes.tsv), so mpsi_csp_main_program and its
         # pseudo_ sister's get_mpc_debugger/2 run past @194 and fail on an
         # unbound argument: refused -2, failure +2; nothing else
-        self.assertEqual(dict(out), {'success': 3956, 'failure': 1404, 'refused': 5924, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 4011, 'failure': 1405, 'refused': 5926, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -544,7 +550,8 @@ class Census(unittest.TestCase):
         # HARDCOPY (test_totals' 3 new rows): run +3
         # PIMOS applications (test_totals' 9 new rows): run +6, artefact +2,
         # standin +1
-        self.assertEqual(dict(cats), {'run': 5393, 'artefact': 5678, 'standin': 54, 'machine': 8,
+        # examds (test_totals' 58 new rows): run +56, artefact +2
+        self.assertEqual(dict(cats), {'run': 5449, 'artefact': 5680, 'standin': 54, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -172,6 +172,7 @@ attribute manager := 0;
 attribute waiters := [];
 % Window M9, OURS: the shown choice windows (standard_choice_window.esp),
 % whose left clicks go to their choose/3, not to a selection.
+attribute lift_once := off, bare := 0;      % examds, OURS: see uncover/3
 attribute choices := [];
 % SEMACS (2026-12-27), OURS: the windows that take a middle button's
 % clicks themselves, [{Window, m or mm} ...] (own_middle/3).
@@ -447,7 +448,9 @@ attribute takers := [];
 % INTERPOLATED (selector and body OURS): unpeel; basis above and in the
 % head comment.
 :unpeel(Class, surface) :- !, :surface(#bitmap_display, frame);
+:unpeel(_, bare) :- !;
 :unpeel(Class, {M, O, Lifted}) :- !,
+        Class!bare := 0,
         unpeel(Lifted), menu_on(M), outline_on(O);
 :unpeel(Class, Lifted) :- unpeel(Lifted);
 
@@ -466,6 +469,12 @@ attribute takers := [];
 % INTERPOLATED (selector and body OURS): uncover; basis above and in the
 % head comment.
 :uncover(Class, Pane, surface) :- Pane!surface \== 0, !, :aim(Pane);
+% examds (IFS No.67, 2026-12-27), OURS scope switch lift_once: a redraw
+% uncovers its pane once (basic_window.esp again/1) and each drawing in it
+% again, which lifts and lays every window over it a drawing; with the
+% switch `on` the drawings inside an uncovered pane find it uncovered.  The
+% dots are the same.  Off for the other runs (their device logs pinned).
+:uncover(Class, Pane, bare) :- Class!bare == Pane, !, :surface(#bitmap_display, frame);
 :uncover(Class, Pane, {M, O, Lifted}) :-
         :surface(#bitmap_display, frame),
         melt(Class!windows, Windows), owner(Windows, Pane, W), !,
@@ -474,7 +483,8 @@ attribute takers := [];
         lifting(Pane, Above, Lifted),
         outline_off(Class, O),
         menu_off(Class, Pane, Lifted, M),
-        lift_all_in(Lifted, Pane);
+        lift_all_in(Lifted, Pane),
+        bared(Class, Pane);
 :uncover(Class, Pane, {M, O, []}) :-
         :surface(#bitmap_display, frame),
         outline_off(Class, O),
@@ -1351,6 +1361,9 @@ notified(_, _, _);
 % back last (its lift/1, lay/1); a sweep's outline (exclusive_or) is
 % taken off before anything and drawn again after, so no text is drawn
 % into it.  OURS order.
+bared(Class, Pane) :- Class!lift_once == on, !, Class!bare := Pane;
+bared(_, _);
+
 lifting(P, Above, Above) :- overlapped(P, Above), !;
 lifting(_, _, []);
 

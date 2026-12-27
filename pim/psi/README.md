@@ -370,6 +370,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/exreps.md`](readme/exreps.md) | 95 | ExReps (IFS No.6): three sessions on 2 PEs to their ends; two emulator gaps (2026-12-26) |
 | [`readme/pmonitor.md`](readme/pmonitor.md) | 85 | pmonitor, the KL1 Performance Monitor: the manual's session to `[quit]`; its printed chart matched dot for dot, and which run it shows (2026-12-26) |
 | [`readme/gpsstap.md`](readme/gpsstap.md) | 79 | gpsstap (IFS No.60): truck agents trade deliveries, both algorithms to their written plans, checked against the example's files (2026-12-26) |
+| [`readme/examds.md`](readme/examds.md) | 154 | examds ("DILEX2", IFS No.67) on both machines: the diagnosis, the learning (both matched) and the simulator, PIMOS on the native emulator (2026-12-27) |
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/kappa2.md`](readme/kappa2.md) | 146 | Kappa-II (IFS No.12), the last: the manual's session from login to TERMINATE; the manual's searches (Table A, Case 1 and 2) and example records matched (2026-12-26) |

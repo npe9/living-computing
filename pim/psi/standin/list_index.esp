@@ -141,26 +141,39 @@ put_objects([Object|L], Index) :-
 add_last('$$void', Object, Key, E) :- !,
         new_heap_vector(E, 3),
         set_vector_element(E, 0, '$$void'),
-        set_vector_element(E, 1, Object),
-        set_vector_element(E, 2, Key);
+        kept(Object, O), kept(Key, K),
+        set_vector_element(E, 1, O),
+        set_vector_element(E, 2, K);
 add_last(E, Object, Key, E) :-
         first(E, Next),
         add_last(Next, Object, Key, Next1),
         set_first(E, Next1);
+% examds (IFS No.67, 2026-12-27): an object (or a key) that is a list.  The
+% held editor/link.esp puts a link's path, a plain list, under its key
+% (:remove, :add_first and add_at of `[{X,Y},...]`), and a heap vector holds
+% no unfrozen list (F6-22, TM-388 PDF p110).  INFERENCE: the index freezes
+% what it keeps and gives it back melted; the mark '$$list' is OURS.  The
+% marked vector is frozen whole, so the element keeps it when the caller is
+% backtracked over (k_sim_mnu1.esp read_end/5 `cut_and_fail`).  Before, the
+% add refused.
+kept(X, F) :- bound(X), X = [_ | _], !, freeze({'$$list', X}, F);
+kept(X, X);
+given(F, X) :- heap_vector(F, 2), first(F, T), T == '$$list', !, second(F, L), melt(L, X);
+given(X, X);
 find(E, Object, Key) :-
         E \== '$$void',
-        vector_element(E, 2, K),
+        vector_element(E, 2, K0), given(K0, K),
         equal_key(K, Key), !,
-        second(E, Object);
+        second(E, O), given(O, Object);
 find(E, Object, Key) :-
         E \== '$$void',
         first(E, Next),
         find(Next, Object, Key);
 unlink(E, Object, Key, Next) :-
         E \== '$$void',
-        vector_element(E, 2, K),
+        vector_element(E, 2, K0), given(K0, K),
         equal_key(K, Key), !,
-        second(E, Object),
+        second(E, O), given(O, Object),
         first(E, Next);
 unlink(E, Object, Key, E) :-
         E \== '$$void',
@@ -169,14 +182,14 @@ unlink(E, Object, Key, E) :-
         set_first(E, Next1);
 objects('$$void', []) :- !;
 objects(E, [Object|L]) :-
-        second(E, Object), first(E, Next), objects(Next, L);
+        second(E, O), given(O, Object), first(E, Next), objects(Next, L);
 pairs('$$void', []) :- !;
 pairs(E, [{Object, Key}|L]) :-
-        second(E, Object), vector_element(E, 2, Key),
+        second(E, O), given(O, Object), vector_element(E, 2, K), given(K, Key),
         first(E, Next), pairs(Next, L);
 keys('$$void', []) :- !;
 keys(E, [Key|L]) :-
-        vector_element(E, 2, Key), first(E, Next), keys(Next, L);
+        vector_element(E, 2, K), given(K, Key), first(E, Next), keys(Next, L);
 % INTERPOLATED: the body (TM-161 PDF p18 names equal_key/2 only).  A
 % string key matches a string of the same contents (equal_string/2); any
 % other key is matched by unification (KPPOOL.ESP's walk).
@@ -184,8 +197,8 @@ equal_key(K, Key) :- string(K, _, _), string(Key, _, _), !, equal_string(K, Key)
 equal_key(K, K);
 all_at('$$void', [], _) :- !;
 all_at(E, [Object|L], Key) :-
-        vector_element(E, 2, K), equal_key(K, Key), !,
-        second(E, Object), first(E, Next), all_at(Next, L, Key);
+        vector_element(E, 2, K0), given(K0, K), equal_key(K, Key), !,
+        second(E, O), given(O, Object), first(E, Next), all_at(Next, L, Key);
 all_at(E, L, Key) :-
         first(E, Next), all_at(Next, L, Key);
 put_pairs([], _) :- !;

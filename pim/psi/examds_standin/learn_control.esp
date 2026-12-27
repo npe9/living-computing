@@ -1,0 +1,31 @@
+% examds (IFS No.67) app class `learn_control`: LOST.  The archive's diag/
+% holds learn_ctrl.win (its window class, learn_control_window) and no
+% definition of learn_control itself; INSTALL lists none either.
+% HELD-SOURCE callers: diag2/diag_demo.esp:78 kill_instance/1, :128 and :172
+% set_new_load/1, :199-200 get_instance/2 then start_learning/1.
+% RECONSTRUCTED from its sibling suspect_list (diag/sl_control.new:20-41,
+% the same four class methods on the same two slots; test_pattern,
+% tpg_ctrl.esp:33-43, is a third): INFERENCE that learn_control has them too.
+% start_learning/1 is only sent by the diagnosis that runs in ESP alone
+% (diag_demo.esp play_diag/1); the KL1 diagnosis INSTALL documents goes
+% through diag_demo_kl1 and never learns.  It is not reconstructed: it goes
+% to a method no class has, so it fails loud.
+% LABEL: INFERENCE (from the siblings; the bodies theirs)
+
+class learn_control has
+
+attribute object := none, new_load := yes;
+
+:get_instance(Class, Obj) :- :is_object(#symbolizer, Class!object), !,
+        :get_slot(Class, object, Obj);
+:get_instance(Class, Obj) :- :new(Class, Obj), :set_slot(Class, object, Obj);
+
+:kill_instance(Class) :- :set_slot(Class, object, none);
+
+:set_new_load(Class) :- :set_slot(Class, new_load, yes);
+
+instance
+
+:start_learning(Obj) :- :not_stood_in(Obj, start_learning);
+
+end.
