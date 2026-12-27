@@ -55,6 +55,8 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 pub const INJ_NO_CONSUME: u32 = 1 << 12;
 /// no look at the inbox during a chain (row 20, across PEs)
 pub const INJ_NO_BELL: u32 = 1 << 13;
+/// a collection asked for waits for the chain's own end
+pub const INJ_NO_GC_SLIT: u32 = 1 << 15;
 
 impl Machine {
     /// the slit budget of the goal just taken to run (taken_check said
@@ -108,7 +110,19 @@ impl Machine {
     /// arrived on this PE's thread
     #[inline(always)]
     pub fn slit_due(&self) -> bool {
-        self.chain >= self.slit_at || (self.bells[0] != 0 && self.bell())
+        self.chain >= self.slit_at || (self.bells[0] != 0 && (self.bell() || self.gc_slit()))
+    }
+
+    /// the heap past its warning line: the slit check hands over to the
+    /// collection (VPIM f_event_handler_main.psl.c 273: the slit check's
+    /// handler calls f_RequestLocalGC on _PAGE_ALLOC_FAIL_EVENT,
+    /// HELD-SOURCE).  Before (2026-12-27), a chain that ran on past the
+    /// warning was only collected at its end, and gog's unload:package
+    /// (unload.kl1 unload_file/10, a string copied each reduction) ran
+    /// into the limit.  Under threads only, as the bells (OURS).
+    #[inline(always)]
+    fn gc_slit(&self) -> bool {
+        self.gc_request && self.ctx().inject & INJ_NO_GC_SLIT == 0
     }
 
     /// f_ForceReschedule: the continuation onto the ready queue, the
