@@ -212,6 +212,10 @@ Every command of CTX's menu now runs. Left:
    a program adds a line. Recommended: leave it. (kappa2 sets
    `next_new_line := 0` itself, which hints that SIMPOS's default was not 0.)
 
+**Owner, 2026-12-27 (standing answer, "do recommended"):** output at the
+cursor for every pmacs window; the typed C-n left as it is. Both are how it
+is now.
+
 ## Injections
 
 `tools/injections/txtstrct.json` (`python3 tools/inject_run.py

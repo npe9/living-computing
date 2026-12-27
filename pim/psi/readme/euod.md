@@ -270,6 +270,11 @@ INFERENCE):
    distinct from key codes. Recommended: keep them until a held table
    gives the real values.
 
+**Owner, 2026-12-27 (standing answer, "do recommended"):** the recommended
+option on each. 1, 4 and 6 are how it is now; 2 (`euod.dotted_names` into
+kl0.py's fs_walk) and 5 (the login stand-in reads login.com's `package`
+line for every session) are not made yet.
+
 Also noted, not driven:
 - The typed syntax is saved correctly, but the SYNTAX pane stayed blank
   (euod_6 and euod_7 had the same dots as euod_5). Fixed 2026-12-14:

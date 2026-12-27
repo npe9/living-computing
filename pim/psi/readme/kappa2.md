@@ -196,5 +196,7 @@ its windows, and what the screen alone shows (`kappa2.py` DRAWN).  All
 3. A select notice sent later passes the NF2 stop.  It is done for Kappa-II
    alone, in its copy of the coordinator (2026-12-27).  Should the shared
    stand-in do the same?  Recommended: not until a second program needs it.
+   **Owner, 2026-12-27 (standing answer, "do recommended"):** not until then;
+   as now.
 4. The hash function's value is OURS (the PSI's is not printed). It fixes
    only the order in which a hash index lists its contents.

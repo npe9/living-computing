@@ -297,6 +297,9 @@ Methods and rules:
    the file as held; (b) drop them, as the file ICOTEXT read in 1991 surely
    had none.
 
+**Owner, 2026-12-27 (standing answer, "do recommended"):** (a) on all three:
+as now, nothing to change.
+
 Settled: LAX and SAX for ICOTEXT (owner 2026-12-26, "LAX and SAX" above;
 parked from 2026-12-10), which ict_gen (held code, above),
 do_forcing_input/2 (stood in).

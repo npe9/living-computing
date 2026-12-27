@@ -44,7 +44,7 @@ paragraph 1 and waits (about 125 s; RUNS-NO-ORACLE: the held files are
 analysis.data's, not test.doc's). It needed one session class, builtin
 (below). Owner question: keep `syntax_repair` as the route past the held
 stop (recommended, as Utter's decision (b)), or record the held stop
-only.
+only. **Owner, 2026-12-27 (standing answer, "do recommended"):** kept.
 
 Before (2026-12-09):
 **RUNS-MATCHES on the three files the held route writes; then the held

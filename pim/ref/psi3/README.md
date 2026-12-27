@@ -3632,6 +3632,17 @@ session: 154 s with the ESP routes, 157 s without, 11,899,163 steps against
    table), and gett/2 as OURS ESP in a milestone of its own, checked
    against esp_reader.py over every file the apps read. The rival: leave
    both as models.
+
+### Owner decisions F6-41..F6-44 (2026-12-27, the standing answer "do recommended")
+
+F6-41. r5 is read as WCS 7fe8-7fef at the boot's chgPROC too, revising F6-31.
+    Not made yet.
+F6-42. WCS 7ff1 is sysinit's 10400. As done.
+F6-43. kl0.py's get_list (2a, 2b, 3b, 3c) is to fail on a frozen list
+    (FINDING 14), in a step of its own; `ref/psinative` with it. Not made yet.
+F6-44. get_class_object/3 is a host service, counted with the guards, and
+    gett/2 becomes OURS ESP in a milestone of its own. Not made yet.
+
 ## The Bluespec PU (G4, 2026-12-27)
 
 `bsv/Psi3Pu.bsv` runs the held syspsi words in Bluesim, and `kl0_bsv.py`

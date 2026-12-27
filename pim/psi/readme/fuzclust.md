@@ -749,6 +749,8 @@ Methods and rules:
     (INFERENCE from the saved images). Options: (a) leave the two; (b)
     standard_io_window to 1 = set. Recommended: (b), after its own users
     are checked: it is the only held use that shows the sense.
+    **Owner, 2026-12-27 (standing answer, "do recommended"): (b).** Not made
+    yet: its users are to be checked first.
 
 ## Screens
 
