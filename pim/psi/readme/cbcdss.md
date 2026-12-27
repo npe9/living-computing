@@ -42,7 +42,8 @@ refused, 12 SIMPOS classes were missing.
 | `retrieve` | 3.3 | `case_mapping` of Aircon6 against the case base; solution candidates in ansCan.can |
 | `translate` | 3.4.3.4, 3.4.3.7 | circuit.rule's 163 rules to KL1 modules, each compiled by PIMOS, relinked, unloaded as circuit.exe / .exeF |
 | `combine` | 3.4.3 | that network loaded, candidate 1 selected, its own rules added (`demo_trans`), the starting fact made, `combination`: flows 1-4 verified, flow 6 fails, back to flow 4, and the program's own `解なし` (no solution). "As released", below |
-| `named` | 3.4.3, 3.5.3 | the same with OUR facts file (`addstate`): 22 solutions; "With the names joined", below |
+| `named` | 3.4.3, 3.5.3 | the same with OUR facts file (`addstate`): 22 solutions; solution 1's block diagram made, shown, one block's source case beside it; "With the names joined", below. About 20 minutes |
+| `refer` | 3.5.3.2, 3.5.3.4 | the last part of `named` alone, on the diagram files it made (`cbcdss_tapes/diagrams/`, OUR run's output) |
 | `build` | 3.6.3.10 | `merge_case` of the held case base alone. **RUNS-MATCHES: every term read and written again, equal to the held REF10.case, code for code** (109,726) |
 | `graphic` | 3.5 | the block diagram file of case REF10a made (`create`), drawn and scrolled (`monitor`), a block registered as faulty, the adviser's cause and result entered, the failure structure saved in smeant.dat |
 
@@ -81,11 +82,19 @@ three fixes, each under its full name. With it, candidate 1:
 - 22 solutions are listed, every flow with its circuit. The search ends at
   the 999-cycle limit `set_up` starts with. The table's `修正内容` column
   says `なし` for repaired flows too (OBSERVED, not traced);
-- solution 1 chosen, its circuit data (112 blocks, 22 sub-circuits) goes to
-  the PSI, which lays out and routes the block diagram.
+- solution 1 chosen (`DO_IT`), its circuit data (112 blocks) goes to the PSI,
+  which lays out and routes the block diagram: 5290 x 946 dots, the file
+  first.out. This takes about 10 minutes here, nearly all in
+  `car##matrix`, which squares a 112 x 112 matrix in ESP until it stops
+  changing;
+- `graphic`, `monitor`, `load`, `result` shows it. The right button on a
+  block (3.5.3.4) names its source case; `yes` opens that case's own diagram
+  beside it, and `show` gives the solution's reduced view. The program draws
+  on a 2000 dot wide window and reduces that, so the reduced view has the
+  diagram's left 2000 dots (HELD-SOURCE, circuit.esp show_circuit/2).
 
-So the KL1 half's repair, backtracking and solution output all run; what
-stops the released program is its naming.
+So the design cycle of car.doc, from the saved problem to a solution's block
+diagram, runs to its end; what stops the released program is its naming.
 
 ## The held copy's damage
 

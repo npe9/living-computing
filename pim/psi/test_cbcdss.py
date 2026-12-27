@@ -11,6 +11,8 @@ PSI sends is checked against the live run's).  Session analyze has an
 oracle: the problem file the analyzer writes from the held Aircon6.a_save
 equals the authors' own Aircon6.anal, byte for byte.
 
+CBCDSS_SLOW=1 also replays the session translate, 15 minutes (passed
+2026-12-27: Ran 2 tests in 940 s, with test_combine).
 CBCDSS_LIVE=PROMPT.pkl (and CBCDSS_SNAP=DIR, the native snapshot) runs the
 start session live, PIMOS compiling the 60 .kl1 first (about 1 min).
 
@@ -34,12 +36,16 @@ where named; "+ whole" is test_compiles_whole failing too):
   as_menu: column and position swapped             test_columns (NONE until the
                                                    test added column 0 first)
     item_string(S) ignored                         test_change_item_attributes
+    delete_item/2 not looking in columns           test_delete_item_in_column
+  basic_window: the right button dropped           test_right_click_read, test_refer
   temporary_menu: the title row not counted        test_temporary_menu_size
   font: a second object for a font made            test_font_once
   window_pane: a view one dot off                  test_canvas_copied, _shrunk
     a shrunk row's last dots win                   test_canvas_shrunk
   as_graphics: a dash 10 dots long                 test_broken_polygon
   standard_io_window: the dotted box's top solid   test_canvas_copied
+  cbcdss.py: the rule network not placed            test_combine
+    the diagram files not placed                   test_refer
   ref/native sched.rs: one entry for all priorities
                                     tests/tiny.rs priorities_on_one_pe
 """
@@ -496,6 +502,18 @@ class Sessions(unittest.TestCase):
                          (60, None, 0))
         self.assertTrue(tape['result']['window'].endswith('Shell>> '))
         self.assertEqual(solutions(tape), list(range(1, 23)))
+
+    @unittest.skipUnless(os.environ.get('CBCDSS_SLOW'), 'CBCDSS_SLOW=1: 15 minutes')
+    def test_translate(self):
+        # car.doc 3.4.3.4 and 3.4.3.7: circuit.rule's 163 rules made KL1
+        # modules, compiled by PIMOS and unloaded.  The tape is a second live
+        # run; its network equals the kept one, word for word
+        psi, tape = self.ends('translate')
+        self.assertTrue(tape['result']['window'].endswith('Unload Succeeded\nShell>> '))
+        made = [n for n in C.names_in(psi.m, 'system') if n.startswith('circuitnode')]
+        self.assertEqual(len(made), 164)
+        for _d, n, words in C.network_files():
+            self.assertEqual(C.written_words(psi.m, 'system', n), words)
 
     def test_combine(self):
         # car.doc 3.4: the coordinator on circuit.exe, candidate 1.  Flow 6

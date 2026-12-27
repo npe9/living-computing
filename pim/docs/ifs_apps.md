@@ -1328,7 +1328,8 @@ From the sweep, not from the documentation alone:
      finds no solution as released: the release joins modification
      knowledge to goals on two different spellings of a case's name. With
      the names joined by a facts file of OURS it repairs three flows and
-     lists 22 solutions.
+     lists 22 solutions; the first one's block diagram (112 blocks) is laid
+     out, shown, and one block's source case opened beside it.
    It needed PIM/m's goal priorities in `pimnative run` (`--priorities`):
    under the one LIFO its rule translator silently made a wrong network. A
    row of §3 that uses `@priority` may differ for the same reason.
