@@ -113,6 +113,13 @@ attribute background := white;
 % LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
 :draw_line(W, X1, Y1, X2, Y2, 1, dotted, Op) :- op_name(Op), !,
         kept(W, [dotted, X1, Y1, X2, Y2, Op]);
+% celplace (IFS No.57, 2026-12-27): the styles broken, alternate and dashed
+% (HELD USAGE annealing.esp line_type/2, `solid, broken, dotted, alternate,
+% dashed` for the energy curves of five temperatures in turn): the dots of
+% style_dots/2 below, from the line's first end.  THE DOTS ARE OURS.
+% LABEL: INFERENCE (the names USAGE; the dots OURS)
+:draw_line(W, X1, Y1, X2, Y2, 1, St, Op) :- atom(St), style_dots(St, _), op_name(Op), !,
+        kept(W, [styled, X1, Y1, X2, Y2, St, Op]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % :draw_lines(W, Pairs, Width, Style, Op) -- seqanal (IFS No.68,
@@ -460,6 +467,20 @@ command(W, transfer, 7, A) :- !,
         vector_element(A, 4, Wd), vector_element(A, 5, Ht),
         vector_element(A, 6, Op),
         :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);
+% celplace (IFS No.57, 2026-12-27): annealing.esp draw_line/7 and
+% draw_temp_id/7 `{draw_line,{Xold,Yold,X,Y,1,L_type,set}}`,
+% `{draw_string,{X,YY,Tid,Font,set}}`
+command(W, draw_line, 7, A) :- !,
+        vector_element(A, 0, X1), vector_element(A, 1, Y1),
+        vector_element(A, 2, X2), vector_element(A, 3, Y2),
+        vector_element(A, 4, Wd), vector_element(A, 5, St),
+        vector_element(A, 6, Op),
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op);
+command(W, draw_string, 5, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, S), vector_element(A, 3, F),
+        vector_element(A, 4, Op),
+        :draw_string(W, X, Y, S, F, Op);
 command(W, draw_filled_polygon, 4, A) :- !,
         vector_element(A, 0, Ps), vector_element(A, 1, Wd),
         vector_element(A, 2, Pt), vector_element(A, 3, Op),
@@ -592,6 +613,8 @@ within([line, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([dotted, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
+within([styled, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
+        point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([transfer, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([K, Ps | _], X0, Y0, X1, Y1) :- (K == polygon ; K == graph ; K == fpolygon), !,
@@ -607,6 +630,8 @@ points_in([(A, B) | Ps], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1),
 moved([line, A1, B1, A2, B2, Wd, Op], OX, OY, [line, C1, D1, C2, D2, Wd, Op]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([dotted, A1, B1, A2, B2 | R], OX, OY, [dotted, C1, D1, C2, D2 | R]) :- !,
+        C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
+moved([styled, A1, B1, A2, B2 | R], OX, OY, [styled, C1, D1, C2, D2 | R]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([transfer, A1, B1, A2, B2 | R], OX, OY, [transfer, C1, D1, C2, D2 | R]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
@@ -675,11 +700,27 @@ high(_, B, B);
 low(A, B, A) :- A =< B, !;
 low(_, B, B);
 
+% a line style as runs of dots, {drawn, left out} in turn (OURS)
+style_dots(broken, [{8, 4}]);
+style_dots(alternate, [{8, 2}, {2, 2}]);
+style_dots(dashed, [{4, 4}]);
+style_runs(_, I, N, _, _, _, _, _, _, _) :- I > N, !;
+style_runs(P, I, N, [], All, X, Y, LX, LY, Op) :- !, style_runs(P, I, N, All, All, X, Y, LX, LY, Op);
+style_runs(P, I, N, [{On, Off} | Rs], All, X, Y, LX, LY, Op) :-
+        low(I + On - 1, N, E), along(N, M),
+        :draw_line_in(P, X + LX * I / M, Y + LY * I / M, X + LX * E / M, Y + LY * E / M, 1, Op),
+        style_runs(P, I + On + Off, N, Rs, All, X, Y, LX, LY, Op);
+along(0, 1) :- !;
+along(N, N);
+
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
         :draw_line_in(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Wd, Op);
 shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op]) :- !,
         span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
         dots(P, 0, N, 2, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+shape(P, DX, DY, [styled, X1, Y1, X2, Y2, St, Op]) :- !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N), style_dots(St, Runs),
+        style_runs(P, 0, N, Runs, Runs, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
 shape(P, DX, DY, [frame, X, Y, Wd, Ht, L, Op]) :- !,
         :frame_in(P, X + DX, Y + DY, Wd, Ht, L, Op);
 shape(P, DX, DY, [fill, X, Y, Wd, Ht, Op]) :- !,

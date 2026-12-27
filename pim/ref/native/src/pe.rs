@@ -1523,6 +1523,9 @@ impl Machine {
     pub fn send_unify(&mut self, cell_addr: u32, v: W) -> R<()> {
         let cell = self.get(cell_addr);
         let ent = self.drop_import(cell.v)?;
+        // a goal waits on the reply's variable, which v is bound to below:
+        // a second path to v, as in pe_unify (celplace, 2026-12-27)
+        let v = if ent.read.is_some() { marked(v) } else { v };
         let dst = id_pe(ent.id);
         let n = self.ctx().n as i64;
         let mut pk = vec![pint(M_UNIFY), pint(0), pint(0), pint(0), pint(0), pint(0), pint(n), pw(cell.t, ent.id as i64)];
@@ -1991,6 +1994,14 @@ impl Machine {
             self.ran("variable to external cell");
             return self.bind(db, da);
         }
+        // the cell held elsewhere too (its path's MRB on) points at db from
+        // now on, so what is sent is not db's only reference.  HELD-SOURCE:
+        // VPIM f_reduce_active_unify.psl.c f_IfSuccessActUnifyWithPtrMRBX,
+        // the new value's MRB the OR of the pointer's and its own.  Before
+        // (celplace on 4 PEs, 2026-12-27) a single-reference ID was passed
+        // on, its import dropped and the cell left pointing at it
+        // (`KeyError` at the next %read)
+        let db = if da.t & 1 != 0 { self.ran("unify with a cell held elsewhere"); marked(db) } else { db };
         self.send_unify(da.v, db)
     }
 }

@@ -45,6 +45,8 @@ class Celplace(A.App):
         self.psi_files = type(self).psi_files + [(HOME + '>std_cell.init', init.replace(old, new))]
         return super().placed_files()
 
+    # the 15 temperatures anneal on the nodes in turn (main.kl1 cyclic/4)
+    pes = 4
     codes = (601, 201, 202, 203, 204, 205)
 
     def models(self, K):

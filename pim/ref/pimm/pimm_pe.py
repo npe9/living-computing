@@ -1515,6 +1515,10 @@ class PE(pimm.Machine):
         this PE): %unify to the owner; the cell is v here."""
         cell = self.mem[cell_addr]
         ent = self.drop_import(cell[1])
+        # a goal waits on the reply's variable, which v is bound to below:
+        # a second path to v, as in unify (celplace, 2026-12-27)
+        if ent['read'] is not None:
+            v = pimm.marked(v)
         dst = id_pe(ent['id'])
         # a black ID takes all its WEC with it (VPIM f_GetExrefIdAndWec_forUnify1_BEX)
         self.send(dst, [(INT, M_UNIFY), (INT, 0), (INT, 0), (INT, 0), (INT, 0),
@@ -1959,6 +1963,15 @@ class PE(pimm.Machine):
             self.ran('variable to external cell')
             self.bind(db, da)                   # a variable here points at the cell
             return
+        # the cell held elsewhere too (its path's MRB on) points at db from
+        # now on, so what is sent is not db's only reference.  HELD-SOURCE:
+        # VPIM f_reduce_active_unify.psl.c f_IfSuccessActUnifyWithPtrMRBX,
+        # the new value's MRB the OR of the pointer's and its own.  Before
+        # (celplace on 4 PEs, 2026-12-27) a single-reference ID was passed
+        # on, its import dropped and the cell left pointing at it
+        if da[0] & 1:
+            self.ran('unify with a cell held elsewhere')
+            db = pimm.marked(db)
         self.send_unify(da[1], db)
 
 
