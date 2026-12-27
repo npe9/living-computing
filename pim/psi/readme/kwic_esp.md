@@ -10,8 +10,8 @@ routes the held INSTALL and manual print.
 - Driver: `psi/kwic_esp.py`
 - Test: `psi/test_kwic_esp.py`
 - Injections: `tools/injections/kwic_esp.json`
-- Screens: `docs/simpos/screens/kwic_esp_1-13` (1-3 the start route, 4-13
-  the sheet_exit route)
+- Screens: `docs/simpos/screens/kwic_esp_1-20` (1-3 the start route, 4-13
+  the sheet_exit route, 14-15 the editor route, 16-20 the search route)
 
 The archive is read in memory only. Nothing from it is in git except short
 fragments and counts.
@@ -22,8 +22,10 @@ fragments and counts.
 ends. The keyword sheet opens with its items, its command window opens, and
 the sheet ends as kwman §2.2.1.2 says. INSTALL (5) runs through three OURS
 built-ins (below), behind one flag, until F6 settles their opcodes. The
-keyword editor (2026-12-26) opens and ends (editor route, below); its
-search and its save are not yet driven.
+keyword editor (2026-12-26) opens and ends (editor route, below), and
+since 2026-12-27 it builds a keyword, saves it and searches with it (search
+route, below). The window that displays the search's results (kwod.tex) is
+not stood in yet: the route stops there, loudly.
 
 - **start route** (`--route start`): system menu → KWIC (OURS place) → the
   top menu "KWIC system_6" → 終了.
@@ -95,10 +97,12 @@ search and its save are not yet driven.
     - library_utility get_packages/2 (INFERENCE, kwMan.esp:656-659's
       use: get_packages_with_wildcard "*");
     - with_two_labels (new, nature-only window mixin): top title set and
-      drawn as the title, the bottom title kept but not drawn (OURS gap).
+      drawn as the title, the bottom title kept but not drawn (OURS gap;
+      owner decision 2026-12-27: drawn in a later window milestone).
       The window's `top_title(T)` and `top_label_font(F)` creation
-      options (kwMan.esp:269) are not read: an injection showed the
-      route the same without them, so they were left out;
+      options (kwMan.esp:269) were not read then (an injection showed the
+      route the same without them); they are since 2026-12-27, with
+      `bottom_label_font(F)`, which the search route's windows name;
     - as_lasting_resource (new, nature as_resource, INFERENCE);
     - standard_editor is_word_processor_mode/1 (INFERENCE, USAGE
       inEditor1.esp:267-271; the editor's wp_mode slot);
@@ -110,6 +114,42 @@ search and its save are not yet driven.
       (esp_reader.text_codes), so the macro pane shows kanji, not
       `<494a>` (OURS reading).
 
+- **search route** (`--route search`, 2026-12-27): dtc, dbm, KWIC →
+  キーワードエディタ and its placement click, then (kwike.tex, HELD):
+  - the macro pane's 体言 is clicked, `+` typed, 格助詞 clicked: a noun or
+    pronoun followed by a case particle, the manual's own kind of keyword
+    (its example 5);
+  - 「キーワードを保存する」 opens the window
+    キーワードに名前を付けてください, which shows the keyword's internal form
+    and asks 名前>; the name typed (`taigen`, OURS) is in the editor's
+    keyword list afterwards (screens kwic_esp_16-20);
+  - 「検索を行う」 runs the held search (dbSearch_F) over the dictionary dbm
+    made to its end and starts the output process, whose title reads
+    `KWIC output(1)…検索用例数:132/20文`: 132 matches in 20 sentences.
+  - **RUNS-MATCHES the text, with an independent count.** Counted straight
+    from the held `5G.cil`, a noun or pronoun with a case particle after it
+    occurs 131 times in 20 sentences, and every sentence's count is the
+    search's, but for one more in sentence 2: there the idiom dictionary's
+    compound 第5世代コンピュータ, four words, is a noun as well
+    (test_kwic_esp Search.test_found).
+  - The route then stops at `dspScrollWindow:create_cwi/2`: the results
+    display is the next part (open decision 5).
+  - What it needed, each labelled in place:
+    - espc: vectors in a macro bank's bodies (v2_macro.mac:235-350 finds an
+      element's place by its name at compile time), or_string_elements/5 as
+      a loop, complement_string_elements/3 (blt 5b);
+    - kl0: shift_left on words with bit 31 set, the bits past 31 lost
+      (INFERENCE, searchMan.esp:232-240 counts a word's bits so). Both were
+      refused before;
+    - stand-ins: pmacs_window read_with_prompt/3 in the inferior form,
+      standard_editor's character codes and its click, basic_window's keys
+      with the clicked form as their source, as_lasting_resource resign/1,
+      with_two_labels' creation options, an output accessor on a named
+      buffer;
+    - in the driver: as_esp_parser gett/2, the resources a process holds,
+      the search's coordinator and abort handler (install_search, OURS).
+  - Gap (OURS): the naming window's echo area is not drawn.
+
 ## Compile
 
 `python3 -I psi/kwic_esp.py compile` gives (OURS_BUILTINS on):
@@ -119,9 +159,12 @@ search and its save are not yet driven.
 - 107 compiled, plus 5 OURS classes;
 - 0 dropped and 0 failed. The one drop of round one was inEditor_Operator,
   fixed by quoting `<+` (below);
-- 151 predicates refused.
+- 5 predicates refused (151 on 2026-12-12; 148, 118 and 112 as espc gained
+  Kappa-II's, examds's and celplace's rows; 5 since the search route's
+  macro banks, below). All 5 come from outDev's is_ControlCode/2, a
+  `control#` macro.
 
-With OURS_BUILTINS off, 160 are refused and dbD_Maker compiles whole
+With OURS_BUILTINS off, 14 are refused (160 then) and dbD_Maker compiles whole
 (test_builtins_off): espc has new_atom/1 and value/2 since F6's tenth
 milestone. Before it, 205 were refused, dbD_Maker's goal/5 among them.
 
@@ -345,8 +388,11 @@ pool goes to kl0's input_terms), and every KWIC route runs as before
    - Recommendation: a separate milestone that makes the menu stand-ins
      draw with the given font, re-pinning MENDELS, disc and KNOV.
 5. **The keyword editor FINDING: closed 2026-12-26** (the placement
-   click). Next on the route: 検索を行う and キーワードを保存する (kwike.tex),
-   then the other top-menu items.
+   click); 検索を行う and キーワードを保存する (kwike.tex) run since
+   2026-12-27. Next: the results display (検索結果出力, kwod.tex), whose
+   dspScrollWindow needs with_cwi (`create_cwi/2`) and with_mouse_scroll,
+   two lost SIMPOS mixins. Recommendation: a milestone of its own that
+   stands both in from their held uses (displays.esp:667-900).
 6. **The scaled-glyph fallback for every app.** It is on only for KWIC's
    device (`windev.Device.fallback`). Turned on everywhere, it removes the
    boxes of CAL, GOG, fuzclust and kl1graph too, and moves their pins.

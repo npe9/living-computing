@@ -18,6 +18,10 @@ man/workspace.tex §2.5):
            the manual's goal `A = {a/1},  B= A!a.` (workspace.tex
            §ゴールの実行): `A => {a/1}`, `B => 1`, 成功 (the manual's
            English `yes`);
+  trace    install, the editor (the manual's a(X) program typed and
+           compiled), the tracer (its module on, the expand box on), the
+           workspace: the goal a(X), `c` at every leash point (2026-12-27;
+           tracer.tex §トレース・コントロール・モデル, the printed trace);
   tools    install, the coordinator again, the tracer started, 「終了」,
            「はい」 and ended, the inspector started, 「終了」, 「はい」 and
            ended (2026-12-18), then the editor started, a line typed,
@@ -543,6 +547,66 @@ class Tools(unittest.TestCase):
         t = self.rep.get('tools', {})
         self.assertEqual(t.get('inspector_frame_window'), [{'active': 0, 'killed': 1}])
         self.assertEqual(t.get('inspector_message_window'), [{'active': 0, 'killed': 1}])
+
+
+@unittest.skipUnless(have_archive(), 'the CIL archive is not here')
+class Trace(unittest.TestCase):
+    """the `trace` route (2026-12-27): the manual's trace of a(X)
+    (tracer.tex §トレース・コントロール・モデル, PRINTED): its program typed
+    in the editor and compiled by the held SPEC compiler, its module traced
+    with the expand box's gates on, the goal in the workspace, `c` at every
+    leash point"""
+
+    # the manual's listing: level, gate, goal (its variable X is A here,
+    # the window's own naming, and `X?` is '?'(A): the writer has no
+    # postfix operator of a window's own)
+    PRINTED = [('1', 'HCALL', 'a(A)'), ('1', 'HEXIT', 'a(A)'), ('1', 'BCALL', "integer('?'(A))"),
+               ('1', 'ECALL', 'bind_hook(A,integer(A))'), ('1', 'DGEN', 'integer(A),A'),
+               ('1', 'EEXIT', 'bind_hook(A,integer(A))'), ('1', 'BEXIT', "integer('?'(A))"),
+               ('1', 'BCALL', 'one(A)'), ('2', 'HCALL', 'one(1)'), ('3', 'DCALL', 'integer(1)'),
+               ('3', 'DEXIT', 'integer(1)'), ('2', 'HEXIT', 'one(1)'), ('1', 'BEXIT', 'one(1)')]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.stop, cls.rep = session('trace')
+
+    def lines(self):
+        import re
+        ws = self.rep.get('tools', {}).get('tracer_goal_window', [])
+        self.assertEqual(len(ws), 1, self.stop)
+        return re.findall(r'(\d+) (\w+) *\((\w+) +(test/a) +\d+\)> +(.*?) *(\? child)? *\n',
+                          ws[0]['text'] + '\n')
+
+    def test_stages(self):
+        self.assertEqual(self.rep.get('stages', [])[-6:],
+                         ['use', 'use_a', 'goal', 'hcall', 'steps', 'answer'])
+
+    def test_printed_trace(self):
+        # every line of the manual's listing, in its order.  The held
+        # tracer shows two more pairs, the expansion `true` of a head with
+        # nothing to expand (E1, E5), which the listing leaves out
+        got = [(lv, g, goal) for lv, g, _box, _m, goal, _c in self.lines()]
+        self.assertEqual([x for x in got if x[2] != 'true'], self.PRINTED)
+        self.assertEqual([x for x in got if x[2] == 'true'],
+                         [('1', 'ECALL', 'true'), ('1', 'EEXIT', 'true'),
+                          ('2', 'ECALL', 'true'), ('2', 'EEXIT', 'true')])
+
+    def test_one_key_a_leash_point(self):
+        # one `c` a leash point (unhook_reader): every gate but DGEN stops
+        # and is answered `child`
+        self.assertEqual([g for _l, g, _b, _m, _t, child in self.lines() if not child], ['DGEN'])
+
+    def test_answer(self):
+        # `X => 1`, 成功 (the manual's yes), the prompt again
+        self.assertTrue(self.rep.get('workspace', '').endswith('CIL> a(X).\n\nX => 1\n成功\n\nCIL> '),
+                        self.rep.get('workspace'))
+        self.assertTrue((self.stop or '').startswith('would suspend: no process is ready'), self.stop)
+
+    def test_compiled_in_the_editor(self):
+        # the SPEC compiler, from the editor's コンパイル, made test##a
+        self.assertIn('test##a', self.rep.get('catalogue', {}))
+        self.assertEqual(self.rep['catalogue']['test##a'], {'failed': False, 'loaded': True, 'refused': 0,
+                                                            'causes': []})
 
 
 if __name__ == '__main__':

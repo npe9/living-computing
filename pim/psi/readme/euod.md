@@ -393,9 +393,17 @@ euod_26_back_menu, 27_backward, 28_inter_ask, 29_inter_back,
 
 ## Injections
 
-`python3 tools/inject_run.py tools/injections/euod.json`: **40
-injections, all caught** (OBSERVED 2026-12-26; 23 from 2026-12-10, 17
-new). The failed set is in the JSON's `expect` for each. In short:
+`python3 tools/inject_run.py tools/injections/euod.json`: **46
+injections, all caught** (OBSERVED 2026-12-27, the whole table re-run on
+the merged tree; 23 from 2026-12-10, 17 from 2026-12-26, 6 new for p107).
+The failed set is in the JSON's `expect` for each. Whatever stops the route
+before the sheet now fails the four p107 tests as well (test_backward,
+test_interpolation, test_join_and_separate, test_screens). Three injections
+were rewritten because the merge had made them harmless: hash_index has a
+put_contents_with_key/2 of its own now (the injection makes the heir's do
+nothing), a right click is delivered to every window since cbcdss
+(right_click_not_delivered replaces right_button_off), and the popup
+scrolling menu names its natures itself. In short:
 - the route (`test_route`, `test_sheet_of_thought`, and
   `test_theory_files` where the run stops before the rule is saved)
   catches every model, switch, stand-in method and reconstruction; the

@@ -2769,6 +2769,7 @@ class Standins(unittest.TestCase):
         'simpos##standard_popup_multi_select_scrolling_menu', 'simpos##standard_popup_scrolling_menu',
         'simpos##standard_temporary_multi_select_menu',
         'simpos##standard_temporary_multi_select_scrolling_menu', 'simpos##temporary_scrolling_menu',
+        'simpos##scrolling_on_off_menu',                                    # CIL's tracer (2026-12-27)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -3766,7 +3767,9 @@ end.''', 'simpos')
         # add_before/3, remove_at/3, assigned/1, resign/1, is_word_processor_
         # mode/1 failure) and set_socket/5 refused -> success, nothing else:
         # 1,755, 898 / 281 / 558
-        self.assertEqual((len(rows), out), (1755, {'success': 898, 'failure': 281, 'refused': 558, 'exception': 17,
+        # KWIC's search (2026-12-27): pimos_socket_manager resign/1, failure ->
+        # success, as_lasting_resource's own resign/1: 899 / 280 / 558
+        self.assertEqual((len(rows), out), (1755, {'success': 899, 'failure': 280, 'refused': 558, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -4020,7 +4023,8 @@ end.''', 'simpos')
         # apps A merged with the above (2026-12-27, row by row against
         # 5471d881): test_fep_census's 7 new rows and the one changed:
         # 1,755, 978 / 358 / 401
-        self.assertEqual((len(rows), out), (1755, {'success': 978, 'failure': 358, 'refused': 401,
+        # KWIC's search (2026-12-27): the same resign/1 row: 979 / 357 / 401
+        self.assertEqual((len(rows), out), (1755, {'success': 979, 'failure': 357, 'refused': 401,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;

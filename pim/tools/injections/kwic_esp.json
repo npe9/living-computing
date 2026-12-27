@@ -261,6 +261,133 @@
    "expect": [
     "test_editor"
    ]
+  },
+  {
+   "name": "macro_vector_term_off",
+   "file": "psi/espc.py",
+   "old": "        if k == 'brace':\n            return ('v', tuple(self.term(a, env)",
+   "new": "        if k == 'brace_off':\n            return ('v', tuple(self.term(a, env)",
+   "tests": [
+    "psi/test_kwic_esp.py::Units,Install"
+   ]
+  },
+  {
+   "name": "macro_argument_not_valued",
+   "file": "psi/espc.py",
+   "old": "        args = tuple(self.valued(a) for a in args)\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Units,Install"
+   ]
+  },
+  {
+   "name": "or_string_elements_ands",
+   "file": "psi/espc.py",
+   "old": "        or(A, B, C), set_string_element(D, P, C),",
+   "new": "        and(A, B, C), set_string_element(D, P, C),",
+   "tests": [
+    "psi/test_kwic_esp.py::Units,Install,Search"
+   ]
+  },
+  {
+   "name": "shift_left_bits_kept",
+   "file": "psi/kl0.py",
+   "old": "        r = (x << n) & 0xffffffff\n",
+   "new": "        r = x << n\n",
+   "tests": [
+    "psi/test_kl0.py::Step3eRows",
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "search_plus_dropped",
+   "file": "psi/kwic_esp.py",
+   "old": "'type +', 'quiet', ",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "search_save_dropped",
+   "file": "psi/kwic_esp.py",
+   "old": "('save', ['click l 935 73', 'quiet'])",
+   "new": "('save', ['quiet'])",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "search_one_click",
+   "file": "psi/kwic_esp.py",
+   "old": "['click l 895 55', 'quiet', 'click l 895 55', 'quiet']",
+   "new": "['click l 895 55', 'quiet']",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "search_coordinator_missing",
+   "file": "psi/kwic_esp.py",
+   "old": "    install_search(m)\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "locked_missing",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.models[('simpos##with_lock', 'instance', 'locked', 2)] = locked_by\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "parser_gett_missing",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.models[('simpos##as_esp_parser', 'instance', 'gett', 2)] = parser_gett\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "key_source_not_kept",
+   "file": "psi/standin/basic_window.esp",
+   "old": "sharing_form(W, W) :- W!outer \\== 0, W!input_to == superior, !;",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "character_code_not_inserted",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "X >= 16#\"2121\", X =< 16#\"7e7e\", !,",
+   "new": "X >= 16#\"7e7f\", X =< 16#\"7e7e\", !,",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "prompt_in_inferior_form_unread",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        next_key(Window, X),\n        answered(",
+   "new": "        :next_input(Window!interpreter, X),\n        answered(",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "lasting_resign_as_resource",
+   "file": "psi/standin/as_lasting_resource.esp",
+   "old": ":resign(R) :- :self(#process, P), given_back(P!resources, R);",
+   "new": ":resign_unused(R) :- :self(#process, P), given_back(P!resources, R);",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
   }
  ]
 }

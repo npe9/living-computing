@@ -121,13 +121,16 @@ class Install(unittest.TestCase):
         self.assertEqual((rep['classes'], rep['dups'], len(ts) - len(rep['ours']),
                           len(rep['dropped']), len(rep['failed']), len(rep['refused']),
                           len(rep['ours'])),
-                         (109, 2, 107, 0, 0, 112, 5))
+                         (109, 2, 107, 0, 0, 5, 5))
         # examds, 2026-12-27 (espc.py MacroEval carries an argument with
         # variables through a rule that does not look into it): 151 -> 121 (148 -> 118 beside Kappa-II),
         # fncExPool's and fncExArray's 30 of v2_macro.mac rsx_pool_macro,
         # `'CELL_ELEMENT'(Cell, Label, Element) => vector_element(Cell,
         # Position, Element) :- cell_label_position(Label, Position)`
         # and add_extended/4 (celplace, 2026-12-27): functions.esp's six, 118 -> 112
+        # the search (2026-12-27): MacroEval's vectors and
+        # or/complement_string_elements: 112 -> 5, all outDev's
+        # is_ControlCode/2 (a control# macro)
 
     def test_inserted_locals(self):
         # the macro banks' `:- inserta(l, (...))` predicates are compiled
@@ -143,7 +146,8 @@ class Install(unittest.TestCase):
         # built-ins new_atom/1 and value/2 (205 refused); espc now has both
         # (decision F6-15: blt 18 and blt 12), so dbD_Maker compiles whole
         # and 160 are refused (OBSERVED 2026-12-12; 130 since examds,
-        # 2026-12-27, as test_compile's 121; kl0 refuses value/2's
+        # 2026-12-27, as test_compile's 121; 14 since the search's banks,
+        # as test_compile's 5; kl0 refuses value/2's
         # operand at run time, the meaning not laid).  A child process, so
         # the flag-on compile here is not touched
         code = ('import sys; sys.path[:0] = %r\n'
@@ -159,7 +163,7 @@ class Install(unittest.TestCase):
         p = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True,
                            timeout=LIMIT)
         lines = p.stdout.splitlines()
-        self.assertEqual(lines[0], '121 4', p.stderr[-500:])
+        self.assertEqual(lines[0], '14 4', p.stderr[-500:])
         self.assertEqual(lines[1:], ['', 'False'])
 
     def test_builtin_sites(self):
@@ -281,6 +285,62 @@ class Session(unittest.TestCase):
                          {'sheet_end': 129071, 'editor': 126561, 'editor_place': 150078,
                           'editor_end': 129071})
 
+
+def held_pairs():
+    """{sentence number: count} of a noun or pronoun with a case particle
+    after it, counted straight from the held db/5G.cil (one word a line)"""
+    import re
+    import kwic_esp
+    import librarian_simpos as LS
+    t = LS.cells_as_chars(kwic_esp.text(kwic_esp.DB_DIR + '5G.cil'))
+    out = {}
+    for n, s in enumerate(re.split(r'\n\s*sentence\(', '\n' + t)[1:], 1):
+        w = [ln for ln in s.split('\n') if '品詞/' in ln]
+        out[n] = sum(1 for a, b in zip(w, w[1:]) if re.search('品詞/(名詞|代名詞)[,}]', a)
+                     and re.search('品詞/助詞.*種類/格助詞', b))
+    return {n: c for n, c in out.items() if c}
+
+
+@unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
+class Search(unittest.TestCase):
+    """the `search` route (2026-12-27; kwike.tex, HELD): in the keyword
+    editor 体言, `+`, 格助詞, then キーワードを保存する and 検索を行う"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.stop, cls.rep = session('search')
+
+    def test_stages(self):
+        self.assertEqual(self.rep.get('stages', [])[-7:],
+                         ['editor', 'editor_place', 'macro_taigen', 'macro_kaku', 'save', 'named', 'search'])
+
+    def test_saved(self):
+        # the window キーワードに名前を付けてください read the name, and the
+        # editor's keyword list has the item
+        self.assertEqual(self.rep['keyword']['saved'], ['standard_scrolling_menu'])
+
+    def test_found(self):
+        # the held search (dbSearch_F) ends and starts one output process,
+        # its title 検索用例数:132/20文.  The oracle: 131 such word pairs in
+        # the 20 sentences counted from the held text (held_pairs), each
+        # sentence's count the same, and one more in sentence 2, where the
+        # idiom dictionary's compound 第5世代コンピュータ (four words) is a
+        # noun too
+        found = self.rep['keyword']['found']
+        self.assertEqual(len(found), 1, found)
+        self.assertRegex(found[0]['title'], r'^KWIC output\(1\).*検索用例数:132/20文\)$')
+        hits = {int(n): h for n, h in found[0]['hits'].items()}
+        self.assertEqual(max((b - a, n) for n, h in hits.items() for a, b in h), (4, 2))
+        want = held_pairs()
+        want[2] += 1
+        self.assertEqual({n: len(h) for n, h in hits.items()}, want)
+
+    def test_stop(self):
+        # the results DISPLAY (kwod.tex 検索結果出力) is a part of its own:
+        # its scroll window's with_cwi is not stood in, and says so
+        self.assertRegex(self.stop or '', r'dspScrollWindow:create_cwi/2')
+
+
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
 class Units(unittest.TestCase):
     def test_reader_kanji_after_operator(self):
@@ -343,6 +403,58 @@ class Units(unittest.TestCase):
         self.assertIn('txtstrct.put_file(m, SOURCE, n, text(DB_DIR + n))\n',
                       inspect.getsource(kwic_esp.install))
         self.assertFalse(hasattr(kwic_esp, 'layout_tabs'))
+
+    def lowered(self):
+        import espc
+        import kl0 as K
+        ts, failed = espc.compile_text("""class t has
+:u(C, D, S) :- or_string_elements(D, 1, 2, S, 0);
+:n(C, A, B, R) :- complement_string_elements(A, 0, 3), and(1, 1, R);
+end.""", 'user')
+        self.assertFalse(failed or any(t.refusals for t in ts), (failed, [t.refusals for t in ts]))
+        return K, K.Machine(espc.library(ts))
+
+    def test_or_string_elements(self):
+        # or_string_elements/5 (search_F.esp:763), 2 elements of S from 0
+        # or-ed into D from 1; the others stay
+        K, m = self.lowered()
+        d, x = K.Str(''), K.Str('')
+        d.set_codes([1, 2, 4, 8])
+        x.set_codes([1, 3, 5])
+        K.call_class_method(m, 'user##t', 'u', [d, x])
+        self.assertEqual(d.codes(), [1, 3, 7, 8])
+
+    def test_macro_bank_vectors(self):
+        # espc MacroEval: an element's place found by its name in the
+        # bank's own vector at compile time (v2_macro.mac:235-350's form,
+        # a bank of our own); a name not there refuses the predicate
+        import espc
+        src = """macro_bank b has
+'EL'(V, T, E) => vector_element(V, P, E) :-
+    names(F), stack_vector(F, N), loop(0, N, F, T, P);
+'NEW' => V :- names(F), stack_vector(F, N), new_stack_vector(V, N);
+local
+names({one, two, three});
+loop(N, N, _, _, _) :- !, fail;
+loop(P, _, F, T, P) :- vector_element(F, P, T), !;
+loop(P, N, F, T, R) :- loop(P + 1, N, F, T, R);
+end.
+class t with_macro b has
+:e(C, V, X) :- 'EL'(V, three, X);
+:w(C, X) :- X = 'NEW';
+%s
+end."""
+        import kl0 as K
+        ts, failed = espc.compile_text(src % '', 'user')
+        ts = [t for t in ts if t.id == 'user##t']
+        self.assertFalse(failed or ts[0].refusals, (failed, ts and ts[0].refusals))
+        m = K.Machine(espc.library(ts))
+        v = K.Vec([10, 11, 12])
+        self.assertEqual(repr(K.call_class_method(m, 'user##t', 'e', [v, K.Var()])), '[[{10,11,12}, 12]]')
+        got = K.call_class_method(m, 'user##t', 'w', [K.Var()])
+        self.assertEqual(len(K.deref(got[0][0]).args), 3)
+        ts, failed = espc.compile_text(src % ":z(C, V, X) :- 'EL'(V, four, X);", 'user')
+        self.assertTrue([t for t in ts if t.id == 'user##t'][0].refusals)
 
     def test_cells_as_chars(self):
         import librarian_simpos as LS

@@ -364,9 +364,11 @@ attribute background := white;
 % that sends it (OURS: Pmacs's minibuffer is lost; INFERENCE, Emacs
 % analogy, pmacs.md §4.5).
 % INTERPOLATED (selector HELD, body INFERENCE/OURS): see the note above.
-% the inferior form (OURS, see "THE INFERIOR FORM"): refused loudly
-:read_with_prompt(Window, _, _) :- inner(Window, _), !,
-        :not_stood_in(Window, read_with_prompt_of_an_inferior_pmacs_window);
+% the inferior form (OURS, see "THE INFERIOR FORM"): the same, its keys as
+% getl/2's (next_key/2), CIL's editor asking the file of a buffer that has
+% none (2026-12-27; refused before).  The form draws no echo area (OURS
+% gap; the manual's screen man/edtcmp.ps has one under the mode line), so
+% the prompt and the answer are kept, not seen.
 :read_with_prompt(Window, Parts, Answer) :-
         :append(#string, Parts, Prompt),
         prompted(Window, Prompt, [], Codes),
@@ -1325,7 +1327,7 @@ prompted(Window, Prompt, Typed, Codes) :-
         :append(#string, [Prompt, S], Line),
         :echo(Window, Line),
         :refresh(Window),
-        :next_input(Window!interpreter, X),
+        next_key(Window, X),
         answered(Window, Prompt, Typed, X, Codes);
 
 answered(_, _, Typed, 13, Codes) :- !, reversed(Typed, [], Codes);

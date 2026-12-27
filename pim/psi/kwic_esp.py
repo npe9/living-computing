@@ -695,6 +695,69 @@ SYMBOLIZER_MODELS = {
 }
 
 
+# The search's abort menu (schAbortMenu, searchMan.esp:261-340, HELD USAGE:
+# `:get_instance(#coordinator, COORD), :abort(COORD, AbortHandler),
+# :window(AbortHandler, OrgMenu)`, then AbortHandler!size_w, size_h,
+# position_w, position_h read for its own menu's place and
+# `AbortHandler!window := MyMenu`, put back by recover/1 when the search
+# ends).  INFERENCE from that use: the coordinator keeps an abort handler
+# whose window is the menu the abort key shows.  OURS bodies: an object of
+# this session with those slots (the size and place OURS); no abort key is
+# modelled, so the menu is made, never shown.
+SEARCH_SRC = """class kwic_coordinator has
+:get_instance(C, I) :- C!the == 0, !, :new(C, I), :new(#kwic_abort_handler, H), I!handler := H, C!the := I;
+:get_instance(C, C!the);
+attribute the := 0;
+instance
+attribute handler := 0;
+:abort(I, I!handler);
+end.
+class kwic_abort_handler has
+instance
+attribute window := nil, size_w := 300, size_h := 100, position_w := 0, position_h := 0;
+:window(H, H!window);
+end.
+"""
+
+
+def install_search(m):
+    """SEARCH_SRC's classes, for this session"""
+    import espc
+    import kl0 as K
+    ts, failed = espc.compile_text(SEARCH_SRC, 'simpos')
+    assert not failed, failed
+    for t in ts:
+        assert not t.refusals, t.refusals
+        t.standin = True
+        m.lib.add(t)
+
+    def get_instance(m):
+        c = K.ClassRef('simpos##kwic_coordinator')
+        m.x[1] = c
+        co = m.lib.build(c.cid)
+        return m.run_combined(co, m.lib.send(co, 'class', 'get_instance', 2), None)
+    m.models[('simpos##coordinator', 'class', 'get_instance', 2)] = get_instance
+    m.models[('simpos##with_lock', 'instance', 'locked', 2)] = locked_by
+
+
+def locked_by(m):
+    """:locked(Object, ^Process): HELD USAGE functions.esp:819-823 (fncRightOf
+    lock/3 `:locked(Ri, LockedProcess), ( :self(#process, LockedProcess)
+    ...already ; ...wait`).  INFERENCE: succeeds while the object is locked,
+    with the process that locked it.  OURS: the stand-in's lock keeps a count
+    only; the holder is this process when it has assigned the object more
+    than once (take/3 assigns before it asks); a lock held by another
+    process, which would wait, is refused loudly"""
+    import kl0 as K
+    o = K.deref(m.x[1])
+    if not m.get_slot(o, 'lock_count'):
+        return m.fail()
+    p = K.deref(m.get_slot(K.ClassRef('simpos##process'), 'current'))
+    if sum(1 for x in _held_by(m, p)[1] if x is o) < 2:
+        raise K.Refusal('would suspend', 'locked/2: the object is locked by another process')
+    return m.proceed() if m.unify(m.x[0], p) else m.fail()
+
+
 def install_simpos(m):
     """SIMPOS_SRC's classes into the package simpos, for this session"""
     import espc
@@ -784,6 +847,22 @@ def retrieve_with_wildcard3(m):
     m.x[3] = m.x[2]
     m.x[2] = K.Var()
     return m.models[('simpos##directory', 'class', 'retrieve_with_wildcard', 4)](m)
+
+
+def directory_find(m):
+    """:find(Directory, Name, ^Object): PRINTED interface, TR-283 PDF p18 and
+    TR-524 (docs/simpos/subsystems/file_system.md, `:find/i2`).  HELD USAGE
+    search_F.esp:894 (the dictionary directory, a sentence table's name).
+    INFERENCE: the object of that name in the directory, its latest version;
+    fails when there is none.  Body OURS (kl0 fs_walk), kept in the driver
+    as directory_make"""
+    import kl0 as K
+    import simpos_fs
+    name, d = K.deref(m.x[0]), K.deref(m.x[2])
+    if not isinstance(name, K.Str) or not isinstance(d, K.Instance):
+        raise K.Refusal('simpos', 'directory find/3 of %r in %r' % (name, d))
+    f = m.fs_walk(d, simpos_fs.text_of(name.codes()))
+    return m.fail() if f is None or not m.unify(m.x[1], f) else m.proceed()
 
 
 def directory_make(m):
@@ -913,6 +992,51 @@ def unparser_get_pool(m):
     return m.proceed() if m.unify(m.x[0], p) else m.fail()
 
 
+# as_esp_parser gett/2 (a SIMPOS nature, missing from the stand-ins): KWIC's
+# fncSgett (functions.esp:476 on, HELD) keeps a string in its slot `string`,
+# gives it to the parser through end_of_input/1 and getb/3 and sends gett/2;
+# the keyword editor reads the keyword typed so (inEditor1.esp:378-382
+# parse/3).  Its comment there (HELD): "String中に文法エラーがあると、fail
+# する", through a syntax_error handler that proceeds with `fail`.
+# INFERENCE: one term read with the operators of the pool given by
+# set_parsing_operator/2 (the system's when none was), ended by `.` or the
+# string's end (kwike.tex's keywords have no `.`), the rest left in the
+# string; no term or a syntax error fails.  Body OURS (mendels_simpos
+# read_term, the buffers' gett/2)
+def parser_gett(m):
+    import kl0 as K
+    import mendels_simpos
+    o = K.deref(m.x[1])
+    if not isinstance(o, K.Instance) or not any(n.endswith('$string') for n in _slot_names(m, o)):
+        raise K.Refusal('simpos', 'as_esp_parser gett/2 on %r (OURS model: an object with a string slot)' % (o,))
+    p = getattr(m, 'kwic_unparse_pool', {}).get(o.serial)
+    pool = [] if p is None else pool_operators(m, p)
+    try:
+        r = mendels_simpos.read_term(K, K.file_text(K.deref(m.get_slot(o, 'string')).codes()), pool)
+    except ValueError:
+        r = None
+    rest = K.Str('')
+    if r is not None and r[1].strip():
+        import esp_reader
+        rest.set_codes(esp_reader.text_codes(K, r[1]))
+    m.set_slot(o, 'string', rest)
+    if r is None:
+        return m.fail()
+    return m.proceed() if m.unify(m.x[0], r[0]) else m.fail()
+
+
+def pool_operators(m, pool):
+    """[(Op, Type, Priority)] newest first of an operator pool object
+    (kl0 Machine.input_pool's reading)"""
+    import kl0 as K
+    out, t = [], K.deref(m.get_slot(pool, 'operators'))
+    while isinstance(t, K.Cons):
+        e, t = K.deref(t.args[0]), K.deref(t.args[1])
+        d = K.deref(e.args[1])
+        out.append((K.deref(e.args[0]).name, K.deref(d.args[0]).name, K.deref(K.deref(d.args[1]).args[0])))
+    return out
+
+
 UNPARSER_MODELS = {('quote_atom', 1): unparser_mode(True), ('unquote_atom', 1): unparser_mode(False),
                    ('putt', 2): unparser_putt, ('set_unparsing_operator', 2): unparser_set_pool,
                    ('get_unparsing_operator', 2): unparser_get_pool}
@@ -966,12 +1090,97 @@ def window_set_mode(m):
     return m.run_combined(co, meth, None)
 
 
+def process_parent(m):
+    """:parent(Process, ^Parent): HELD USAGE windows.esp:550-552 (pmcGetString
+    create_object/3, the window that asks a keyword's name: `:self(#process,
+    Myself), :parent(Myself,Parent_process), :assign(Feature_input,
+    Parent_process)`, so that the window outlives this process).  INFERENCE:
+    the process that created it, TM-100 Fig. 3.1's slot parent_process.
+    Body OURS; here, not in the shared stand-in (test_csp's rows)"""
+    import kl0 as K
+    p = K.deref(m.x[1])
+    return m.proceed() if m.unify(m.x[0], K.deref(m.get_slot(p, 'parent_process'))) else m.fail()
+
+
+def login_user(m):
+    """:login_user(#coordinator, ^User): HELD USAGE kwMan.esp:505 (the user
+    kept with a saved keyword beside its date and time).  INFERENCE: the
+    logged-in user's name, a string, as the band's `USER : ...` and the
+    files' owner (simpos_fs.USER); body OURS"""
+    import kl0 as K
+    import simpos_fs
+    return m.proceed() if m.unify(m.x[0], K.Str(simpos_fs.USER)) else m.fail()
+
+
+def _held_by(m, p):
+    """(the list object, its elements) of process P's resources"""
+    import kl0 as K
+    lst = K.deref(m.get_slot(p, 'resources'))
+    items, t = [], K.deref(m.get_slot(lst, 'elements'))
+    while isinstance(t, K.Cons):
+        items.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    return lst, items
+
+
+def _hold(m, lst, items):
+    import kl0 as K
+    out = K.NIL
+    for x in reversed(items):
+        out = K.Cons(x, out)
+    m.set_slot(lst, 'elements', out)
+
+
+def resource_assign_to(m):
+    """:assign(Resource, Process), as above: as_resource assign/1 for the
+    process named.  INFERENCE (USAGE; body OURS): the resource joins its
+    list; a parent that is no process (the first one's) keeps none"""
+    import kl0 as K
+    p, r = K.deref(m.x[0]), K.deref(m.x[1])
+    if isinstance(p, K.Instance):
+        lst, items = _held_by(m, p)
+        _hold(m, lst, items + [r])
+    return m.proceed()
+
+
+# the SIMPOS window classes KWIC assigns: its own windows' nature, and the
+# keyword manipulator's panes (kwMan.esp:728-737)
+RESOURCE_WINDOWS = ('as_inferior', 'pmacs_window')
+
+
+def window_resource(what):
+    """assigned/1, assign/1 and resign/1 on a KWIC window: HELD USAGE
+    kwMan.esp:174-206 (the keyword manipulator and its panes, `(
+    :assigned( Man ),!,... ; :assign( Man ),...` and `:resign( Man )`),
+    outDev.esp:469, :486.  INFERENCE: a SIMPOS window is a resource of the
+    process that uses it (window.md: assign_window, resign_window), so these
+    are as_resource's (standin/as_resource.esp) and come with the window
+    natures; kept here for KWIC's as_inferior windows (as window_set_mode;
+    in the shared stand-ins the rows of test_csp would move).  Body OURS"""
+    def model(m):
+        import kl0 as K
+        p = K.deref(m.get_slot(K.ClassRef('simpos##process'), 'current'))
+        w = K.deref(m.x[0])
+        lst, items = _held_by(m, p)
+        held = [i for i, x in enumerate(items) if x is w]
+        if what == 'assign':
+            _hold(m, lst, items + [w])
+        elif not held:
+            return m.fail()
+        elif what == 'resign':
+            _hold(m, lst, items[:held[0]] + items[held[0] + 1:])
+        return m.proceed()
+    return model
+
+
 def install_models(m):
     install_simpos(m)
+    install_search(m)
     kwic_input_terms(m)
     m.models[('simpos##time', 'class', 'present', 2)] = time_present
     m.models[('simpos##directory', 'class', 'retrieve_with_wildcard', 3)] = retrieve_with_wildcard3
     m.models[('simpos##directory', 'class', 'make', 3)] = directory_make
+    m.models[('simpos##directory', 'instance', 'find', 3)] = directory_find
     m.models[('simpos##date', 'instance', 'get_string', 2)] = date_get_string2
     import two_three_tree
     two_three_tree.install(m)
@@ -986,7 +1195,14 @@ def install_models(m):
     # the unparser's above (INFERENCE; kept and answered, OURS)
     m.models[('simpos##as_esp_parser', 'instance', 'set_parsing_operator', 2)] = unparser_set_pool
     m.models[('simpos##as_esp_parser', 'instance', 'get_parsing_operator', 2)] = unparser_get_pool
+    m.models[('simpos##as_esp_parser', 'instance', 'gett', 2)] = parser_gett
     m.models[('simpos##process', 'instance', 'standard_message', 2)] = standard_message
+    m.models[('simpos##process', 'instance', 'parent', 2)] = process_parent
+    m.models[('simpos##coordinator', 'class', 'login_user', 2)] = login_user
+    m.models[('simpos##as_lasting_resource', 'instance', 'assign', 2)] = resource_assign_to
+    for w in ('assigned', 'assign', 'resign'):
+        for c in RESOURCE_WINDOWS:
+            m.models[('simpos##' + c, 'instance', w, 1)] = window_resource(w)
     for (name, n), f in SYMBOLIZER_MODELS.items():
         m.models[('simpos##symbolizer', 'class', name, n)] = f
     # m.models is the machine's shared model table: wrap once
@@ -1048,6 +1264,21 @@ def typed(text):
     return ['type ' + text, 'key enter', 'quiet']
 
 
+# the keyword editor's 「キーワードを保存する」 and 「検索を行う」 (kwike.tex,
+# HELD; 2026-12-27): a keyword of the manual's kind, a noun or pronoun
+# followed by a case particle (kwike.tex example 5), built from the macro
+# pane's 体言 and 格助詞 with `+` typed between; saved under the name taigen
+# (OURS), which the editor asks for in a window; then the search, whose
+# result an output process shows.  The first click on 「検索を行う」 selects
+# the editor again (the naming window had the input), the second runs it.
+# MEASURED on the drawn screens (--png)
+KEYWORD = [('macro_taigen', ['click l 795 399', 'quiet']),
+           ('macro_kaku', ['click l 400 53', 'quiet', 'type +', 'quiet', 'click l 800 435', 'quiet']),
+           ('save', ['click l 935 73', 'quiet']),
+           ('named', ['click l 900 110', 'quiet'] + typed('taigen')),
+           ('search', ['click l 895 55', 'quiet', 'click l 895 55', 'quiet'])]
+
+
 # INSTALL (4) (HELD): "SIMPOS shell: $ alias dtc yourei_v2##
 # dbDeclTableCompiler.  $ dtc +s { ltbroot:source>kwic>standard.decl."  The
 # shell is the held login.com's system-menu item `shell`
@@ -1070,6 +1301,7 @@ ROUTES = {'start': MENU + TOP + EXIT,
           'dbm': MENU + DTC + DBM,
           'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET,
           'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND,
+          'search': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + EDITOR + KEYWORD,
           'editor': (MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND + EDITOR
                      + EDITOR_END)}
 
@@ -1118,12 +1350,14 @@ def run(upto=None, route='start'):
         return None
     # the shell's windows recorded for their texts (simpos_shell.run's way)
     import kl0 as K
-    made, orig = {}, K.new_instance
+    made, orig, kwic = {}, K.new_instance, []
 
     def recording(lib, cid, m=None):
         inst = orig(lib, cid, m)
         if cid == 'simpos##shell_window':
             made.setdefault(cid.split('##')[1], []).append(inst)
+        if route == 'search' and cid in ('yourei_v2##dspProcess', 'simpos##standard_scrolling_menu'):
+            kwic.append(inst)
         return inst
     K.new_instance = recording
     try:
@@ -1134,7 +1368,48 @@ def run(upto=None, route='start'):
         name = pending.pop(0)[1]
         frames[name] = list(sess.dev.frame.rows)
     sess.made = made
+    sess.kwic = kwic
     return sess, stop, frames
+
+
+def keyword_report(sess, name='taigen'):
+    """what the keyword editor left (the `search` route), read from KWIC's
+    own objects (OURS): `saved`, the lists with an item called NAME (the
+    held code pads it, `         taigen `); and
+    `found`, for each output process the search started, its window's title
+    and the matches of its result pool, {sentence: [[first, last word]]}"""
+    import kl0 as K
+    import librarian_simpos as LS
+    m = sess.m
+    saved, found = [], []
+
+    def nodes(t):
+        t, stack = None, [t]
+        while stack:
+            x = K.deref(stack.pop())
+            yield x
+            if isinstance(x, (K.Vec, K.Cons)):
+                stack.extend(reversed(x.args))
+
+    def slot(i, n):
+        try:
+            return K.deref(m.get_slot(i, n))
+        except Exception:
+            return None
+    for i in getattr(sess, 'kwic', []):
+        items = slot(i, 'items')
+        if any(isinstance(x, K.Str) and x.text.strip() == name for x in nodes(items) if items is not None):
+            saved.append(i.cid.split('##')[1])
+        if i.cid == 'yourei_v2##dspProcess':
+            title, pool, hits = slot(i, 'title_string'), slot(i, 'original_output_list'), {}
+            for x in nodes(pool.slots[1]) if isinstance(pool, K.Instance) else ():
+                # {sentence, {match, {match, ...}}, count, left, right}
+                if isinstance(x, K.Vec) and len(x.args) == 5 and isinstance(K.deref(x.args[0]), int):
+                    ws = [y.codes() for y in nodes(x.args[1]) if isinstance(y, K.Str)]
+                    if ws:
+                        hits[K.deref(x.args[0])] = [list(w) for w in ws]
+            found.append(dict(title=LS.cells_as_chars(title.text), hits=hits))
+    return dict(saved=saved, found=found)
 
 
 def where(sess):
@@ -1156,6 +1431,8 @@ def main(argv):
             r = dict(stages=list(frames), where=where(sess), dots=dots,
                      texts=simpos_shell.window_texts(sess), catalogue=sorted(
                          c for c in getattr(sess.m, 'catalogue', {}) if c.startswith(DECL_PACKAGE + '##')))
+            if route == 'search':
+                r['keyword'] = keyword_report(sess)
             print('report: ' + json.dumps(r, ensure_ascii=False))
         else:
             for w in where(sess)[:8]:

@@ -11,12 +11,29 @@
 % THE NATURE LIST IS INFERENCE: a resource (as_resource.esp: assign/1,
 % assigned/1, resign/1 on the process's resources) that lasts, i.e. is
 % not given back when the process that assigned it ends; that release is
-% not modelled for as_resource either, so it has no method of its own.
-% LABEL: INFERENCE (the composition, from the name; every body as_resource's)
+% not modelled for as_resource either; resign/1 alone differs (below).
+% LABEL: INFERENCE (the composition, from the name; the bodies as_resource's)
 
 class as_lasting_resource has
 
 nature
         as_resource;
+
+instance
+
+% KWIC in ESP (IFS No.47, 2026-12-27): resign/1 by a process that is not the
+% one it is assigned to succeeds.  HELD USAGE kwic-esp windows.esp:550-552,
+% :516-520 (pmcGetString): the window is assigned to the PARENT process,
+% `:assign(Feature_input,Parent_process)`, and given back by this one,
+% kill_object/1's last goal `:resign(Feature_input)`, after which the
+% caller goes on (kwMan.esp:374-384 name_keyword/4: failing there asked the
+% name again).  The parent keeps it on its list (it lasts, OURS).
+% INTERPOLATED (selector as_resource's; body OURS)
+% LABEL: INFERENCE (USAGE)
+:resign(R) :- :self(#process, P), given_back(P!resources, R);
+
+local
+given_back(L, R) :- :remove(L, R), !;
+given_back(_, _);
 
 end.

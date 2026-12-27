@@ -481,6 +481,87 @@
     "test_inspector_started",
     "test_tracer_ended"
    ]
+  },
+  {
+   "name": "trace_capsule_not_defined",
+   "file": "psi/cil.py",
+   "old": "TRACE_PROGRAM = (':-define test.', ",
+   "new": "TRACE_PROGRAM = (",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
+  },
+  {
+   "name": "trace_expand_left_off",
+   "file": "psi/cil.py",
+   "old": "('expand_on', _clicks('expand'))",
+   "new": "('expand_on', ['quiet'])",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
+  },
+  {
+   "name": "trace_module_not_on",
+   "file": "psi/cil.py",
+   "old": "('module_on', _clicks('module_a'))",
+   "new": "('module_on', ['quiet'])",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
+  },
+  {
+   "name": "on_off_menu_read_twice",
+   "file": "psi/cil.py",
+   "old": ":read(W, _) :- :slot(W, on_off), !, fail;\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
+  },
+  {
+   "name": "see_buffer_missing",
+   "file": "psi/cil.py",
+   "old": ":see_buffer(W, Code) :- :try_to_see(W!buffer, {_, Code, _, _, _});\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
+  },
+  {
+   "name": "suspended_reader_woken",
+   "file": "psi/cil.py",
+   "old": "    p = (free or frames)[0]\n",
+   "new": "    p = frames[0]\n",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
+  },
+  {
+   "name": "nameless_class_refused",
+   "file": "psi/cil.py",
+   "old": "        return m.fail() if unbound_class_id(m.x[0]) else shared(m)\n",
+   "new": "        return shared(m)\n",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
+  },
+  {
+   "name": "buffer_without_name_fails",
+   "file": "psi/cil.py",
+   "old": "isinstance(f, K.Instance) else K.Atom('nil')\n    return m.proceed() if m.unify(m.x[0], p) else m.fail()",
+   "new": "isinstance(f, K.Instance) else None\n        if p is None:\n            return m.fail()\n    return m.proceed() if m.unify(m.x[0], p) else m.fail()",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
+  },
+  {
+   "name": "on_off_item_not_turned",
+   "file": "psi/standin/scrolling_on_off_menu.esp",
+   "old": "        other(S0, S),\n",
+   "new": "        S = S0,\n",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ]
   }
  ]
 }

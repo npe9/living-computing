@@ -539,7 +539,7 @@ def build():
             # 2026-12-12 (psi/readme/kwic_esp.md, psi/test_kwic_esp.py)
             cls = 'PARTIAL'
             st = ('espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, '
-                  '148 predicates refused (157 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
+                  '5 predicates refused; from "KWIC" (OURS place) the '
                   'top menu "KWIC system_N" with the five items of kwman.tex Fig. fiKwSysRoot, and its exit; '
                   'INSTALL (4) dtc and INSTALL (5) dbm in the shell to their ends on the held subset 5G.cil '
                   '+ db/idiom (db29s##declaration_table, dic and its indexes catalogued and saved; '
@@ -547,8 +547,10 @@ def build():
                   '(owner decision 1, until F6 settles their opcodes); the keyword sheet (kwman.tex 2.2.1.1) '
                   'with its items, its command window and its end (2.2.1.2) (RUNS-MATCHES the text; the '
                   'figures are blank); the keyword editor (2.2.2, 2026-12-26) opens with the manual\'s '
-                  'placement click and ends with 編集を終了する; RUNS-NO-ORACLE')
-            nxt = ('the keyword editor\'s 検索を行う and キーワードを保存する (kwike.tex), then the other '
+                  'placement click, saves a keyword (キーワードを保存する) and searches with it (検索を行う, 2026-12-27): '
+                  '132 matches in 20 sentences, 131 counted from the held text and one idiom compound '
+                  '(RUNS-MATCHES)')
+            nxt = ('the results display (検索結果出力, kwod.tex: with_cwi, with_mouse_scroll), then the other '
                    'top-menu items (psi/readme/kwic_esp.md)')
         if name == 'cil':
             # 2026-12-15, follow-ups 2026-12-16 (psi/readme/cil.md, psi/test_cil.py)
@@ -563,9 +565,9 @@ def build():
                   'answered A => {a/1}, B => 1, 成功 (RUNS-MATCHES workspace.tex §2.5; the manual\'s '
                   'English `yes`); the tracer, the inspector, the graphic inspector and the editor open '
                   'from the coordinator, and the tracer, the inspector and the editor end on 「終了」 '
-                  '「はい」 (the tracer\'s and inspector\'s windows killed)')
-            nxt = ('the tools past their first window: tracing a goal, inspecting a variable, the '
-                   'editor\'s compile, the browser (psi/readme/cil.md Open)')
+                  '「はい」 (the tracer\'s and inspector\'s windows killed); the manual\'s a(X) typed and compiled in the '
+                  'editor and traced (2026-12-27): every line of tracer.tex\'s printed trace, in order')
+            nxt = ('inspecting a variable, the browser (psi/readme/cil.md Open)')
         if name == 'sum':
             # 2026-12-10 (psi/readme/sum.md, psi/test_sum.py)
             cls = 'PARTIAL'

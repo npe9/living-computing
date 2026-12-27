@@ -22,10 +22,25 @@
 
 class with_two_labels has
 
+% KWIC in ESP (2026-12-27): the creation options top_title(T),
+% top_label_font(F) and bottom_label_font(F), HELD USAGE kwic-esp
+% windows.esp:544 (the window that asks a keyword's name, whose label is
+% its question), kwMan.esp:269, expMan.esp:193.
+% INTERPOLATED (option names USAGE; body OURS); LABEL: INFERENCE (each the
+% method's of its name)
+after:create(_, Options, W) :- labels(Options, W);
+
+local
+labels([{top_title, T} | Os], W) :- !, W!title := T, labels(Os, W);
+labels([{top_label_font, F} | Os], W) :- !, W!label_font := F, labels(Os, W);
+labels([{bottom_label_font, F} | Os], W) :- !, W!bottom_label_font := F, labels(Os, W);
+labels([_ | Os], W) :- !, labels(Os, W);
+labels(_, _);
+
 instance
 
 % OURS representation: the bottom label's string (0: none)
-attribute bottom_title := 0;
+attribute bottom_title := 0, bottom_label_font := 0;
 
 % INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15; body OURS): the
 % top label, the window's title, drawn again.
@@ -41,5 +56,10 @@ attribute bottom_title := 0;
 % INTERPOLATED (selector USAGE kwMan.esp:191; body OURS)
 % LABEL: INFERENCE (see the head)
 :get_bottom_title(W, T) :- T = W!bottom_title;
+% INTERPOLATED (selector USAGE kwic-esp windows.esp:740; TM-125 p15
+% set_label_font/2 for the one label; body OURS): the bottom label's font,
+% kept as the label is, not drawn.
+% LABEL: INFERENCE (see the head)
+:set_bottom_label_font(W, F) :- W!bottom_label_font := F;
 
 end.
