@@ -1410,7 +1410,9 @@ unsafe fn turn(e: *mut Eng) -> R<i32> {
         return py_step(e, cp, off).map(|_| 2);
     }
     if !(*e).trace.is_null() && !(*cp).syn {
-        s.flush();
+        if !(*e).raw_trace {
+            s.flush();
+        }
         let n = mkint(off as i64);
         let r = helper(c"_trace", &[(*e).m, (*cp).py, n]);
         dec(n);
@@ -1451,7 +1453,9 @@ pub unsafe fn exec1(e: *mut Eng) -> R<()> {
         return py_step(e, cp, off);
     }
     if !(*e).trace.is_null() && !(*cp).syn {
-        s.flush();
+        if !(*e).raw_trace {
+            s.flush();
+        }
         let n = mkint(off as i64);
         let r = helper(c"_trace", &[(*e).m, (*cp).py, n]);
         dec(n);

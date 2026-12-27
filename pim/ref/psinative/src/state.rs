@@ -62,6 +62,8 @@ pub struct Eng {
     pub steps: i64,
     pub max_steps: i64,
     pub trace: O,
+    /// the trace hook reads no term: a structure being written stays so
+    pub raw_trace: bool,
     pub hooked: O,
     pub stop_before: O,
     pub codes: O,
@@ -823,6 +825,13 @@ unsafe extern "C" fn es_max(o: O, v: O, _c: *mut c_void) -> c_int {
     };
     0
 }
+unsafe extern "C" fn eg_raw(o: O, _c: *mut c_void) -> O {
+    inc(if eng(o).raw_trace { f::Py_True() } else { f::Py_False() })
+}
+unsafe extern "C" fn es_raw(o: O, v: O, _c: *mut c_void) -> c_int {
+    eng(o).raw_trace = v == f::Py_True();
+    0
+}
 unsafe extern "C" fn eg_decoded(o: O, _c: *mut c_void) -> O {
     mkint(eng(o).decoded as i64)
 }
@@ -1087,6 +1096,7 @@ pub unsafe fn make_types(engine_methods: Vec<f::PyMethodDef>) -> R<()> {
         gs!(c"class_slots", Some(eg_cslots), Some(es_cslots)),
         gs!(c"fail_hook", Some(eg_fh), Some(es_fh)),
         gs!(c"dispatch_hook", Some(eg_dh), Some(es_dh)),
+        gs!(c"raw_trace", Some(eg_raw), Some(es_raw)),
         gs!(c"decoded", Some(eg_decoded), None),
         std::mem::zeroed(),
     ]));

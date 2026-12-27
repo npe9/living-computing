@@ -100,6 +100,29 @@ unsafe extern "C" fn m_reset(o: O, _a: O) -> O {
     e.steps = 0;
     none()
 }
+/// probe(): (steps, choice points, trail entries, variables made, b0), for
+/// lockstep.py; nothing is touched
+unsafe extern "C" fn m_probe(o: O, _a: O) -> O {
+    let e = eng(o);
+    let s = &*e.cur;
+    let v = [
+        mkint(e.steps),
+        mkint(s.ch.len() as i64),
+        mkint(s.trail.len() as i64),
+        mkint(VAR_N as i64),
+        mkint(if s.b0.is_null() { 0 } else { (*s.b0).b as i64 }),
+    ];
+    let t = f::PyTuple_Pack(5, v[0], v[1], v[2], v[3], v[4]);
+    for x in v {
+        dec(x);
+    }
+    t
+}
+/// flush(): a structure being written completed, for a hook that reads terms
+unsafe extern "C" fn m_flush(o: O, _a: O) -> O {
+    (*eng(o).cur).flush();
+    none()
+}
 unsafe extern "C" fn m_deref(_o: O, a: O) -> O {
     inc(deref(a))
 }
@@ -177,6 +200,8 @@ pub unsafe extern "C" fn PyInit__psinative() -> O {
         meth(c"enter_pred", m_enter_pred, f::METH_O),
         meth(c"dispatch", m_dispatch, f::METH_VARARGS),
         meth(c"reset", m_reset, f::METH_NOARGS),
+        meth(c"probe", m_probe, f::METH_NOARGS),
+        meth(c"flush", m_flush, f::METH_NOARGS),
     ];
     if state::make_types(ms).is_err() {
         return null_mut();
