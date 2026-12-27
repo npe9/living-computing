@@ -97,6 +97,97 @@
 }
 }
 },
+"alignga_4pe": {
+"instructions": 185838210,
+"n": 4,
+"name": "alignga_4pe",
+"reductions": 11060188,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417649,
+51,
+51,
+51
+],
+"secs": 0.363
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964,
+0,
+0,
+0
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070,
+0,
+0,
+0
+],
+"secs": 0.041
+},
+{
+"line": "load(\"dayhoff.unload\").",
+"reductions": [
+63776,
+0,
+0,
+0
+],
+"secs": 0.081
+},
+{
+"line": "compile([\"tool.kl1\",\"cp.kl1\",\"energy.kl1\",\"VP4.kl1\",\"VGA.kl1\",\"outgap.kl1\", \"VPF",
+"reductions": [
+10416507,
+0,
+0,
+0
+],
+"secs": 7.642
+},
+{
+"line": "relink([tool,cp,dayhoff,energy,vector_paircost_4,vector_gapcost_4_A,outgap,vecto",
+"reductions": [
+68936,
+0,
+0,
+0
+],
+"secs": 0.081
+},
+{
+"line": "relink([tool,cp,dayhoff,energy,vector_paircost_4,vector_gapcost_4_A,outgap,vecto",
+"reductions": [
+68815,
+0,
+0,
+0
+],
+"secs": 0.061
+},
+{
+"line": "print_length(100).",
+"reductions": [
+3318,
+0,
+0,
+0
+],
+"secs": 0.021
+}
+],
+"stop": "BUDGET: the runner timeout, typed 'print_length(100).'",
+"window": "\n...\n\"work:: vector_paircost_first\" Updated\n\"work:: dayhoff\" Updated\n\"work:: crossover\" Updated\n\"work:: gunnai\" Updated\n\"work:: socket\" Updated\n\"work:: vector_gapcost_4_A\" Updated\n\"work:: gav\" Updated\n\"work:: heni\" Updated\n\"work:: slave\" Updated\n\"work:: dp_1seq\" Updated\nRelink Succeeded\n\n[5] \n[6] ",
+"written": {}
+},
 "bestpath_160x160": {
 "instructions": 90567334,
 "n": 4,
@@ -855,6 +946,269 @@
 ],
 "stop": "nothing left to run, 931 goals waiting",
 "window": "HELIC-II>Goal : canWithdraw(agent=fa\n0 :    >:0!:3<:0  canWithdraw(agent=fa\nPlease input number > History : start\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(0)     r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\nP>Status : prosecutor claim p0.\nStatus : prosecutor claimed p0.\nHistory : claim(p0,nil)\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(0)     r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,end,show,set]\nD> Arg ID: p0\n Issue Pos: 11\n Consequence: needAllow(agent=fath\n RuleName: r2\n Num Of Counter: 1\n0 :    !  >:0!:1<:0 -needAllow(agent=fat\nPlease input number > History : claim(p0,nil)\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,backward,justify,pose,end,show,set]\nD>Status : defendant claim d0.\nStatus : defendant claimed d0.\nHistory : claim(d0,issue(claim(p0,nil),11))\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,backward,end,show,set]\nP>History : claim(d0,issue(claim(p0,nil),11))\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(1A)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,forward,justify,end,show,set]\nPlease input number > History : claim(d0,issue(claim(p0,nil),11))\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   >  1(1A)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,forward,notice,end,show,set]\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,cancel,show claim,jump,backward,justify,notice,end,show,set]\nD>Status : defendant notify that p0 isn't always stronger than d0,because of non-relation of r3 and r2 in current viewpoint.\nStatus : prosecutor claimed p0.\nHistory : claim(p0,nil)\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,end,show,set]\nD>Status : defendant finish p0\nStatus : defendant finished p0\nGoal : canWithdraw(agent=fa\nPlease input number > History : start\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   >  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\n...\n10 :                act6:causality(source=buy\n11 :   >  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\nP>ok\nHELIC-II>\n[3] ",
+"written": {}
+},
+"helic2_cui_manual": {
+"instructions": 2162198927,
+"n": 1,
+"name": "helic2_cui_manual",
+"reductions": 134564012,
+"steps": [
+{
+"line": "(boot)",
+"reductions": [
+417624
+],
+"secs": 0.303
+},
+{
+"line": "setenv task:package=work",
+"reductions": [
+2964
+],
+"secs": 0.021
+},
+{
+"line": "listener",
+"reductions": [
+18070
+],
+"secs": 0.041
+},
+{
+"line": "compile([\"c_ab\",\"c_appstr\",\"c_cgs\",\"c_check\",\"c_cmp\",\"c_cui\",\"c_dn\",\"c_help\",\"c_",
+"reductions": [
+74352956
+],
+"secs": 61.869
+},
+{
+"line": "main: main.",
+"reductions": [
+5085
+],
+"secs": 0.021
+},
+{
+"line": "compile p type cntrct.type",
+"reductions": [
+18402268
+],
+"secs": 86.712
+},
+{
+"line": "compile p rule cntrct.rule",
+"reductions": [
+1219582
+],
+"secs": 16.618
+},
+{
+"line": "compile p pom cntrct.pom",
+"reductions": [
+223647
+],
+"secs": 0.928
+},
+{
+"line": "compile d type cntrct.type",
+"reductions": [
+18338177
+],
+"secs": 267.067
+},
+{
+"line": "compile d rule cntrct.rule",
+"reductions": [
+1218424
+],
+"secs": 52.04
+},
+{
+"line": "compile d pom cntrct.pom",
+"reductions": [
+221336
+],
+"secs": 0.383
+},
+{
+"line": "set goal canWithdraw(agent=father, object= contract(agent=tarou[age=>19]))",
+"reductions": [
+31181
+],
+"secs": 0.544
+},
+{
+"line": "set p solver user",
+"reductions": [
+5523
+],
+"secs": 0.206
+},
+{
+"line": "set d solver user",
+"reductions": [
+5523
+],
+"secs": 0.226
+},
+{
+"line": "set p unit all",
+"reductions": [
+207857
+],
+"secs": 11.095
+},
+{
+"line": "set d unit all",
+"reductions": [
+207857
+],
+"secs": 17.908
+},
+{
+"line": "set p sp",
+"reductions": [
+5611
+],
+"secs": 0.221
+},
+{
+"line": "set d sp",
+"reductions": [
+5611
+],
+"secs": 0.242
+},
+{
+"line": "set p pl 20",
+"reductions": [
+7335
+],
+"secs": 0.305
+},
+{
+"line": "set d pl 20",
+"reductions": [
+7335
+],
+"secs": 0.306
+},
+{
+"line": "start",
+"reductions": [
+7863315
+],
+"secs": 313.329
+},
+{
+"line": "0",
+"reductions": [
+473953
+],
+"secs": 16.402
+},
+{
+"line": "pose",
+"reductions": [
+7931731
+],
+"secs": 520.291
+},
+{
+"line": "show counter 11",
+"reductions": [
+97079
+],
+"secs": 4.5
+},
+{
+"line": "0",
+"reductions": [
+249608
+],
+"secs": 7.219
+},
+{
+"line": "pose",
+"reductions": [
+596510
+],
+"secs": 38.98
+},
+{
+"line": "backward",
+"reductions": [
+476203
+],
+"secs": 18.124
+},
+{
+"line": "justify",
+"reductions": [
+6152
+],
+"secs": 0.228
+},
+{
+"line": "0",
+"reductions": [
+478564
+],
+"secs": 21.983
+},
+{
+"line": "notice",
+"reductions": [
+5512
+],
+"secs": 0.107
+},
+{
+"line": "0",
+"reductions": [
+263527
+],
+"secs": 10.023
+},
+{
+"line": "notice",
+"reductions": [
+514805
+],
+"secs": 23.058
+},
+{
+"line": "finish",
+"reductions": [
+90445
+],
+"secs": 4.06
+},
+{
+"line": "0",
+"reductions": [
+477429
+],
+"secs": 17.772
+},
+{
+"line": "end",
+"reductions": [
+5255
+],
+"secs": 0.246
+},
+{
+"line": "quit",
+"reductions": [
+129958
+],
+"secs": 0.282
+}
+],
+"stop": "nothing left to run, 931 goals waiting",
+"window": "HELIC-II>Goal : canWithdraw(agent=fa\n0 :    >:0!:3<:0  canWithdraw(agent=fa\nPlease input number > History : start\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(0)     r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\nP>Status : prosecutor claim p0.\nStatus : prosecutor claimed p0.\nHistory : claim(p0,nil)\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(0)     r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,end,show,set]\nD> Arg ID: p0\n Issue Pos: 11\n Consequence: needAllow(agent=fath\n RuleName: r2\n Num Of Counter: 1\n0 :    !  >:0!:1<:0 -needAllow(agent=fat\nPlease input number > History : claim(p0,nil)\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,backward,justify,pose,end,show,set]\nD>Status : defendant claim d0.\nStatus : defendant claimed d0.\nHistory : claim(d0,issue(claim(p0,nil),11))\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,backward,end,show,set]\nP>History : claim(d0,issue(claim(p0,nil),11))\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(1A)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,forward,justify,end,show,set]\nPlease input number > History : claim(d0,issue(claim(p0,nil),11))\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   >  1(1A)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,show claim,jump,forward,notice,end,show,set]\nP>0 : [importance_of_civil_code]\nPlease input number > Status : prosecutor notify that p0 is stronger than d0 by stanpoint of [importance_of_civil_code].\nStatus : prosecutor notified that p0 was stronger than d0 by stanpoint of [importance_of_civil_code].But you draw.\nHistory : notice([importance_of_civil_code],claim(d0,issue(claim(p0,nil),11)))\nIssue : needAllow(agent=fath\n0  :             r3:-needAllow(agent=fat\n1  :              act1:give(agent=father,go\n2  :   !  1(0)    r4:interest(goal=money[\n3  :               act2:buy(agent=tarou[age=\n4  :               act3:win_prize(agent=taro\n5  :              r1:contract(agent=tarou\n6  :               act4:buy(agent=tarou[age=\n7  :               act5:loan(agent=tarou[age\n8  :               act6:causality(source=buy\n9  :              act0:isFather(a_object=fa\nUseCommand : [focus,cancel,show claim,jump,backward,justify,notice,end,show,set]\nD>Status : defendant notify that p0 isn't always stronger than d0,because of non-relation of r3 and r2 in current viewpoint.\nStatus : defendant notified that p0 wasn't always stronger than d0,because of non-relation of r2 and r3 in current viewpoint.But you win by [[importance_of_civil_code]].\nStatus : prosecutor claimed p0.\nHistory : claim(p0,nil)\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   !  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [focus,finish,show claim,jump,end,show,set]\nD>Status : defendant finish p0\nStatus : defendant finished p0\nGoal : canWithdraw(agent=fa\n0 : *  >:1!:2<:0  canWithdraw(agent=fa\nPlease input number > History : start\n0  :             r11:canWithdraw(agent=fa\n1  :              r1:contract(agent=tarou\n2  :               act4:buy(agent=tarou[age=\n3  :               act5:loan(agent=tarou[age\n4  :               act6:causality(source=buy\n5  :   !  2(0)    r6:-valid(a_object=cont\n6  :               act5:loan(agent=tarou[age\n7  :               r1:contract(agent=tarou\n8  :                act4:buy(agent=tarou[age=\n9  :                act5:loan(agent=tarou[age\n10 :                act6:causality(source=buy\n11 :   >  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\n...\n10 :                act6:causality(source=buy\n11 :   >  1(1F)    r2:needAllow(agent=fath\n12 :                r1:contract(agent=tarou\n13 :                 act4:buy(agent=tarou[age=\n14 :                 act5:loan(agent=tarou[age\n15 :                 act6:causality(source=buy\n16 :                act0:isFather(a_object=fa\n17 :               act10:-allow(agent=father,\n18 :               act0:isFather(a_object=fa\n19 :              act0:isFather(a_object=fa\nUseCommand : [pose,end,show,set]\nP>ok\nHELIC-II>\n[3] ",
 "written": {}
 },
 "helic2_drs": {
