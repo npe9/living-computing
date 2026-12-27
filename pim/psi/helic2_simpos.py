@@ -11,14 +11,9 @@ import kwic_esp
 #   or `abort`), deactivate, all temporary_menu's.  OURS: that class, as the
 #   stand-in temporary_single_scrolling_menu is: the whole list in sight, so
 #   nothing scrolls.
-# with_mouse_scroll: window.md's row (a mix-in, `scroll_request(Offset)` read,
-#   1985); HELD USAGE LEGAL/ESP/scview.esp:10, whose program reads no such
-#   request.  OURS: empty.
-STANDIN = """
-class with_mouse_scroll has
-instance
-end.
-"""
+# with_mouse_scroll: the shared stand-in since 2026-12-27 (standin/
+#   with_mouse_scroll.esp, KWIC); HELD USAGE LEGAL/ESP/scview.esp:10, whose
+#   program reads no scroll_request.
 
 
 def quote_atom(m):

@@ -20,7 +20,7 @@ the source file has the detail.
 | apps both | 12 | 0 | 0 | 12 |
 | apps SIMPOS | 12 | 0 | 0 | 12 |
 | apps other | 3 | 0 | 0 | 3 |
-| census classes | 1 | 79 | 0 | 80 |
+| census classes | 1 | 76 | 0 | 77 |
 | census built-ins | 95 | 0 | 0 | 95 |
 | SIMPOS programs | 0 | 35 | 3 | 38 |
 | SIMPOS stand-ins | 0 | 204 | 0 | 204 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **251** | **384** | **73** | **708** |
+| **all** | **251** | **381** | **73** | **705** |
 
 ## What next, in order (across tracks)
 
@@ -41,7 +41,7 @@ the WASM port last. An `@` group names generated rows by id prefix.
 1. PIM/m first, F4 past the twenty-ninth milestone (docs/pu_fast_plan.md F4 status; ref/pu/readme/f4.md "F4, twenty-ninth milestone"): with the mixed-entry wake and five pimf arms ipl:boot/0 runs to 23385567 and stops in pimf at collect_value, a string record of 1910 words that pimf's class rule and ref/pu's cv_shift reading class differently (an owner question: read 30c0's conditional return for L >= 256); then the getb rounds, further suspended built-ins (decision 25) and the real wake (decision 24); the sweep's stops (MC-F4-1..3); toward the next boot milestone, a counted ipl:boot/0 run with every OURS value in the register and 32d2 backed by a table-format reading against the CSP's make_builtin_table (rows: `BOOT-22`, `BOOT-06`, `MC-F4-1`, `MC-F4-2`, `MC-F4-3`, `BOOT-01`)
 2. Tutorial-usable SIMPOS (owner 2026-12-02: Librarian and Pmacs first). TM-134 runs from me/me to shut down (A1, T1-T7); Pmacs's documented feature set done (pmacs.md section 9: 21 of 21 since 2026-12-12, the kana-kanji conversion with SKK-JISYO as the dictionary, and the mark drawn in reverse video, owner decision 2). Left: the Librarian's last four commands (Check, Uncompile, Delete, Predicates) and its other natures as reached, the held librarian_class_generator (L3), the debugger's leash, Debugger Menu and state window (deb2.12, DERIVED), the 5.0 session as a second script (recreation_plan.md section 1.3 item 7) (rows: `REC-S3`, `REC-S1`, `REC-S2`, `REC-S4`, `REC-A1`, `REC-A2`)
 3. The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme's open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE at make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held definition: open decision 11), COGITO's .con route (open decision 1), GOG's [exit] and its score route's next move (the winner displayed; putf \3.3~d), TXTSTRCT's structure display; ICOTEXT is parked at LAX (owner 2026-12-10) (rows: `APP-E:papyrus`, `APP-E:fuzclust`, `APP-E:sum`, `APP-E:gog_esp`, `APP-E:txtstrct`, `FONT-kanji28`)
-4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor opens and ends, saves a keyword and searches with it, and its results window shows and scrolls them, psi/readme/kwic_esp.md), CIL (cil_install's SPEC compiler to its end; the workspace in the cil environment answers the manual's goal, from the command menu's clicks; bind_hook/2 binds; the tracer gives the manual's trace of a(X), psi/readme/cil.md), Kappa-II done (the manual's session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, 80 `CLS-*` rows, 95 `BLT-*` rows)
+4. The census applications by census cost (apps_plan.md section 1 E5's line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor opens and ends, saves a keyword and searches with it, and its results window shows and scrolls them, psi/readme/kwic_esp.md), CIL (cil_install's SPEC compiler to its end; the workspace in the cil environment answers the manual's goal, from the command menu's clicks; bind_hook/2 binds; the tracer gives the manual's trace of a(X), psi/readme/cil.md), Kappa-II done (the manual's session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per class or built-in, shared across the apps (rows: `APP-E:cal_esp`, `APP-E:kwic_esp`, `APP-E:cil`, 77 `CLS-*` rows, 95 `BLT-*` rows)
 5. F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string; KWIC's questions F6-13..F6-15: the `##` term, class_name/2, espc new_atom/1 and value/2, value/2's meaning on an atom open), the pool's cell image (8c00 / 8b00 forms, a recommendation), F6-11's sign run on the held words, F6-4's two-float arm (open); sysinit's init microcode (F6-5..F6-9 done 2026-12-11) (rows: `REC-H1`, `REC-H2`, `REC-H3`)
 6. Boot register rows a held routine can lay (BUILD): run the held CSP's initialize / syspara_init for peno, pecx / pecy, (10 : 42), pmp_pes, wpkbb / wpkbl and the network table (rows: `BOOT-10`, `BOOT-12`, `BOOT-08`, `BOOT-09`, `BOOT-03`, `BOOT-15`)
 7. The reconstruction track (owner 2026-12-12: everything documented, working; docs/reconstruction_survey.md section 4): the grade-A programs in order, the PSI font editor (TM-112 user guide, TM-115), the PSI graphics tool (TM-785 manual, its printed generated program as oracle), SEMACS (TM-784 install and commands), ASTRON (TM-587 usage guide), the FGHC system (TM-177 guide), the formula editor (TR-171 commands and session), FLIB (TR-529 manual), the parallel SUP-INF solver (TM-882 manual), POOL (TM-803 guide), EPSILON/One (TM-746 manual), Qute (TR-106); then the programs printed whole (transcribe and run: the KL1 meta-library, the KL1 program collection, GHC in Prolog, TOEST), then the B list in the survey's order (the spooler manipulator, Edips, ...) (rows: `REC-S19`, `RCN-graphics_tool`, `RCN-semacs`, `RCN-astron`, `RCN-fghc_system`, `RCN-formula_editor`, `RCN-flib`, `RCN-supinf`, `RCN-pool`, `RCN-epsilon`, `REC-A4`, `PRT-meta_library`, `PRT-kl1_collection`, `PRT-ghc_in_prolog`, `PRT-toest`)
@@ -57,8 +57,8 @@ the WASM port last. An `@` group names generated rows by id prefix.
 One row per SIMPOS class missing for, and per built-in espc lacks in, the census rows of kappa2, cal_esp, kwic_esp, cil, gog_esp
 (`docs/esp_census.md`, generated by `psi/esp_census.py`; the rules are `census_rows()`'s
 docstring), de-duplicated across them. Per application (missing classes / built-ins espc lacks):
-kappa2 45 / 10; cal_esp 17 / 13; kwic_esp 18 / 4; cil 23 / 88; gog_esp 9 / 1.
-**De-duplicated: 80 classes (BUILD 1, RECONSTRUCT 79) and 95 built-ins (6 with a kl0 row of that name and operand count; 9 named by no held text, perhaps application predicates), 175 rows.**
+kappa2 45 / 10; cal_esp 16 / 13; kwic_esp 15 / 4; cil 23 / 88; gog_esp 9 / 1.
+**De-duplicated: 77 classes (BUILD 1, RECONSTRUCT 76) and 95 built-ins (6 with a kl0 row of that name and operand count; 9 named by no held text, perhaps application predicates), 172 rows.**
 
 ## The stand-in audit (per method)
 
@@ -341,7 +341,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-L:prio | KLIC 2.002 test prio | BUILD | STOPS: stops: run: refused: enqueue_goal_with_priority (6, 3848773323), 1 arguments; OURS port run by B3 (`ref/pimm/oracle_s... | cause: model (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-L:vecstr | KLIC 2.002 test vecstr | BUILD | STOPS: stops: run: refused: unify of two string objects; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 8,201,501 instruct... | cause: model (`docs/oracle_suite.md`), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 
-### census classes (80)
+### census classes (77)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -401,17 +401,14 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | CLS-standard_temporary_superior_window | class standard_temporary_superior_window (tier D; perhaps an application class): needed by cal_esp; also missing for 1 other census row(s) | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-str_format | class str_format (tier D; perhaps an application class): needed by cal_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-trace_exception_handler | class trace_exception_handler (tier D; perhaps an application class): needed by cal_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
-| CLS-with_mouse_scroll | class with_mouse_scroll (tier A): needed by cal_esp, kwic_esp; also missing for 2 other census row(s) | RECONSTRUCT | stand-in: none (census rule); MENDELS names it too | documented: PROSE TM-125 PDF p8-13 | `docs/esp_census.md` |
 | CLS-as_esp_parser | class as_esp_parser (tier B): needed by kwic_esp | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tm0364 | `docs/esp_census.md` |
 | CLS-as_esp_unparser | class as_esp_unparser (tier B): needed by kwic_esp | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tm0161, tm0364 | `docs/esp_census.md` |
 | CLS-bag | class bag (tier B?): needed by kwic_esp; also missing for 1 other census row(s) | RECONSTRUCT | stand-in: none (census rule) | documented: PROSE TR-056 PDF p10 | `docs/esp_census.md` |
 | CLS-code_conversion_utility | class code_conversion_utility (tier D; perhaps an application class): needed by kwic_esp, cil | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-deexpose_notifier | class deexpose_notifier (tier D; perhaps an application class): needed by kwic_esp; also missing for 1 other census row(s) | RECONSTRUCT | stand-in: none (census rule); MENDELS names it too | no held report names it | `docs/esp_census.md` |
 | CLS-event | class event (tier B?): needed by kwic_esp | BUILD | stand-in: none (census rule) | documented: PRINTED-SOURCE TR-056 PDF p13; PROSE TR-087 PDF p10; PROSE TR-285 PDF p10 | `docs/esp_census.md` |
-| CLS-standard_multi_select_menu | class standard_multi_select_menu (tier D; perhaps an application class): needed by kwic_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-syntax_error | class syntax_error (tier C): needed by kwic_esp, cil; also missing for 1 other census row(s) | RECONSTRUCT | stand-in: none (census rule); MENDELS names it too | no held report names it | `docs/esp_census.md` |
 | CLS-table_file | class table_file (tier B): needed by kwic_esp, cil | RECONSTRUCT | stand-in: none (census rule) | no held report documents it; named only in tr0524, tr0055, tr0059 | `docs/esp_census.md` |
-| CLS-with_cwi | class with_cwi (tier D; perhaps an application class): needed by kwic_esp | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-initiation_table | class initiation_table (tier D; perhaps an application class): needed by cil | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-librarian_io | class librarian_io (tier D; perhaps an application class): needed by cil | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
 | CLS-library_error | class library_error (tier D; perhaps an application class): needed by cil | RECONSTRUCT | stand-in: none (census rule) | no held report names it | `docs/esp_census.md` |
