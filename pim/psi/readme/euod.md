@@ -400,8 +400,8 @@ The failed set is in the JSON's `expect` for each. Whatever stops the route
 before the sheet now fails the four p107 tests as well (test_backward,
 test_interpolation, test_join_and_separate, test_screens). Three injections
 were rewritten because the merge had made them harmless: hash_index has a
-put_contents_with_key/2 of its own now (the injection makes the heir's do
-nothing), a right click is delivered to every window since cbcdss
+put_contents_with_key/2 of its own now, which a missing one falls back to
+(the injection takes out both), a right click is delivered to every window since cbcdss
 (right_click_not_delivered replaces right_button_off), and the popup
 scrolling menu names its natures itself. In short:
 - the route (`test_route`, `test_sheet_of_thought`, and

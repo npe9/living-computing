@@ -143,14 +143,23 @@
   },
   {
    "name": "put_contents_with_key_missing",
-   "file": "psi/standin/monogyny_hash_index.esp",
-   "old": ":put_contents_with_key(Index, List) :-",
-   "new": ":put_contents_with_key(_, _);\n:put_contents_with_key(Index, List) :-",
    "expect": [
     "test_hash_put_contents_with_key",
     "test_route",
     "test_sheet_of_thought",
     "test_theory_files"
+   ],
+   "patches": [
+    {
+     "file": "psi/standin/monogyny_hash_index.esp",
+     "old": ":put_contents_with_key(Index, List) :-",
+     "new": ":put_contents_with_key_unused(Index, List) :-"
+    },
+    {
+     "file": "psi/standin/hash_index.esp",
+     "old": ":put_contents_with_key(Hash, List) :-",
+     "new": ":put_contents_with_key_unused(Hash, List) :-"
+    }
    ]
   },
   {
@@ -388,7 +397,11 @@
    "old": ":right_click(W, X, Y) :- W!menu \\== yes, !,",
    "new": ":right_click(W, X, Y) :- W!menu == never, !,",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
@@ -556,7 +569,11 @@
    "old": "nature\n        labeled_sash,\n        as_scrolling_menu,\n        as_single_select,\n        as_mouse_input,\n        popup_window;",
    "new": "nature\n        as_inferior;",
    "expect": [
+    "test_backward",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought"
    ]
   },
