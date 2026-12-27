@@ -107,6 +107,9 @@ class basic_window has
 % other runs, whose windows are pinned in test_11 cells (the font sweep's
 % to take everywhere).
 attribute font_13_cells := off;
+% (TXTSTRCT, 2026-12-27, OURS) how many times a window was drawn whole:
+% see redraw_rows/2
+attribute drawings_whole := 0;
 % GRAPE (fuzclust, 2026-12-12), OURS scope switch: `on` when a menu made
 % with no size grows to its items as add_item/3 and add_items/3 add them
 % (regrow_menu/1 below).  syncer.grape:68-77 makes its state window a
@@ -660,16 +663,23 @@ attribute drawings := [];
 % body): of a window of text (as_output.esp) only the rows given
 % ([[Row, Codes], ...]) erased and drawn, where it is shown, the windows
 % above lifted as redraw/1 lifts them.  A window with drawings or
-% inferiors in it is drawn whole (they may lie over the rows).
+% inferiors in it is drawn whole (they may lie over the rows), and so is
+% one that is not the last drawn whole (`drawn_whole` against the class's
+% `drawings_whole`): another inferior may lie over it, and a write brings
+% the window written to the front, frame and all, as before (PAPYRUS's
+% two proof panes, its split line).
 % INTERPOLATED (selector and body OURS): see above.
 % LABEL: OURS
 :redraw_rows(W, _) :- not_on_screen(W), !;
-:redraw_rows(W, Rows) :- W!drawings == [], W!has_inferiors \== yes, !,
+:redraw_rows(W, Rows) :- W!drawings == [], W!has_inferiors \== yes,
+        W!drawn_whole == #basic_window!drawings_whole, !,
         top_pane(W, P),
         :uncover(#coordinator, P, Lifted),
         :draw_rows(W, Rows),
         :unpeel(#coordinator, Lifted);
 :redraw_rows(W, _) :- :redraw(W);
+% OURS (see redraw_rows/2): the count when this window was last drawn whole
+attribute drawn_whole := none;
 
 % :outer_rectangle(W, X, Y, Wd, Ht) -- OURS (selector and body): the
 % device's rectangle of a window on the screen.
@@ -865,7 +875,7 @@ again(W) :- W!superior == 0, !,
         P = W!pane,
         :uncover(#coordinator, P, Lifted),
         :fill(#bitmap_display, P!left, P!top, P!iw, P!ih, reset),
-        contents(W),
+        contents(W), whole_drawn(W),
         :unpeel(#coordinator, Lifted);
 again(W) :-
         top_pane(W, P),
@@ -884,7 +894,13 @@ whole(W) :-
         cut_fill(X, Y, W!w, W!h, X1, Y1, reset),
         border(W, X, Y, X1, Y1),
         label(W, X, Y, X1, Y1),
-        contents(W);
+        contents(W),
+        whole_drawn(W);
+
+value(V, V);
+
+whole_drawn(W) :- value(#basic_window!drawings_whole + 1, N),
+        #basic_window!drawings_whole := N, W!drawn_whole := N;
 
 border(W, X, Y, X1, Y1) :- W!border_flag == on, !,
         cut_fill(X, Y, W!w, W!h, X1, Y1, set),

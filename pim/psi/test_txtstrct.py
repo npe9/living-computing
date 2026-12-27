@@ -565,6 +565,36 @@ class Window(unittest.TestCase):
             cost.append(self.m.steps)          # since send's reset()
         self.assertLess(cost[200], cost[40] * 1.2, (cost[40], cost[200]))
 
+    def test_resized(self):
+        # another size: no row of the old size is left, on the screen or
+        # in what a redraw draws
+        for i in range(12):
+            self.send(self.w, 'putl', self.string('row %02d' % i))
+        for h in (100, 200):
+            self.send(self.w, 'set_size', 470, h)
+            self.send(self.w, 'putl', self.string('at %d' % h))
+            rows = [K.deref(e.args[0]) for e in items(self.m.get_slot(self.form, 'text_rows'))]
+            self.assertEqual(len(rows), len(set(rows)))
+            got = self.frame()
+            self.send(self.form, 'redraw')
+            self.assertEqual(got, self.frame(), h)
+            self.assertLess(max(rows), h // 13)
+
+    def test_overlapping_windows(self):
+        # two windows of one superior, one over the other: a write brings
+        # the one written to the front whole, its frame too (PAPYRUS's
+        # proof panes), as the whole window drawn again gives
+        size = lambda k, a, b: K.Vec([A(k), a, b])
+        other = self.made('pmacs_window', [size('size', 300, 90), size('position', 40, 30),
+                                           K.Vec([A('superior'), self.top])])
+        self.send(other, 'activate')
+        for i in range(8):
+            w = (self.w, other)[i // 2 % 2]
+            self.send(w, 'putl', self.string('row %d' % i))
+            got = self.frame()
+            self.send(K.deref(self.m.get_slot(w, 'inner')), 'redraw')
+            self.assertEqual(got, self.frame(), i)
+
     def test_view_follows_the_point(self):
         # more lines than the window holds: the last are shown while the
         # point is at the end, the first after goto_beginning/1 (OURS, as

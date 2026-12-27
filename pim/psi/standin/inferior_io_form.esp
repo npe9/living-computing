@@ -124,7 +124,7 @@ instance
         shown_rows(W, H, Old, New),
         first_compared(New, Top0, Top, R0, H, C),
         compared(W, C, H, Top, Total, T, N, Old, Changed),
-        rows_changed(W, Changed);
+        rows_changed(W, B, Changed);
 
 % OURS representation: the rows show_text/2 drew, a heap vector of
 % strings (0: none yet), and the text row shown first; where each text
@@ -249,9 +249,15 @@ last_top(Total, H, T, Top) :- T > Total - H, !, value(Total - H, Top);
 last_top(_, _, T, T);
 
 shown_rows(W, H, V, no) :- V0 = W!drawn_rows, V0 \== 0, heap_vector(V0, H), !, V = V0;
-shown_rows(W, H, V, yes) :- new_heap_vector(V, H), none_drawn(V, 0, H), W!drawn_rows := V;
+shown_rows(W, H, V, yes) :- new_heap_vector(V, H), none_drawn(V, 0, H), W!drawn_rows := V,
+        forgotten(W);
+
+% the rows of another size, or of put_codes/2, are not the view's: the
+% window is drawn whole next
+forgotten(W) :- W!text_rows == [], !;
+forgotten(W) :- W!text_rows := [], W!drawn_whole := none;
 none_drawn(_, H, H) :- !;
-none_drawn(V, I, H) :- set_vector_element(V, I, 0), none_drawn(V, I + 1, H);
+none_drawn(V, I, H) :- set_vector_element(V, I, ""), none_drawn(V, I + 1, H);
 
 % the first row of the view to compare: all, or, in a view that did not
 % move, the row the layout went on from (those above are as drawn)
@@ -269,7 +275,7 @@ compared(W, R, H, Top, Total, T, N, V, Cs) :-
         one_compared(V, R, S, Cs, Rest),
         compared(W, R1, H, Top, Total, T, N, V, Rest);
 
-one_compared(V, R, S, Cs, Cs) :- vector_element(V, R, S0), S0 \== 0, equal_string(S0, S), !;
+one_compared(V, R, S, Cs, Cs) :- vector_element(V, R, S0), equal_string(S0, S), !;
 one_compared(V, R, S, [[R, Ks] | Cs], Cs) :-
         set_vector_element(V, R, S), string(S, L, _), codes_of(S, 0, L, Ks);
 
@@ -286,8 +292,10 @@ row_end(W, R0, _, T, _, E) :- value(R0, R), vector_element(W!row_starts, R, I),
 ended_by(10, E0, _, E0) :- !;
 ended_by(_, _, I, I);
 
-rows_changed(_, []) :- !;
-rows_changed(W, Rs) :-
+% nothing differs: nothing drawn, unless codes that were on the screen
+% changed (then the window comes to the front: basic_window.esp redraw_rows/2)
+rows_changed(_, B, []) :- B!valid == B!shown, !;
+rows_changed(W, _, Rs) :-
         melt(W!text_rows, Old), replaced(Rs, Old, New),
         to_slot(New, NewF), W!text_rows := NewF,
         :redraw_rows(W, Rs);

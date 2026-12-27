@@ -224,8 +224,8 @@
   {
    "name": "every_row_drawn",
    "file": "psi/standin/inferior_io_form.esp",
-   "old": "S0 \\== 0, equal_string(S0, S), !;",
-   "new": "S0 \\== 0, equal_string(S0, S), S == 0, !;",
+   "old": "vector_element(V, R, S0), equal_string(S0, S), !;",
+   "new": "vector_element(V, R, S0), equal_string(S0, S), S == 0, !;",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
    ],
@@ -342,6 +342,24 @@
    "file": "psi/standin/inferior_io_form.esp",
    "old": "value(W!rows_laid, L0), value(L0 - 1, Last)",
    "new": "value(W!rows_laid * 0, L0), value(L0 - 1, Last)",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "rows_only_under_another_window",
+   "file": "psi/standin/basic_window.esp",
+   "old": "W!has_inferiors \\== yes,\n        W!drawn_whole == #basic_window!drawings_whole, !,\n",
+   "new": "W!has_inferiors \\== yes, !,\n",
+   "tests": [
+    "psi/test_txtstrct.py::Window,test_character"
+   ]
+  },
+  {
+   "name": "old_size_not_forgotten",
+   "file": "psi/standin/inferior_io_form.esp",
+   "old": "forgotten(W) :- W!text_rows := [], W!drawn_whole := none;",
+   "new": "forgotten(_);",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
    ]
