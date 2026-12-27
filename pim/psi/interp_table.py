@@ -41,10 +41,12 @@ HEAD = """% SCAFFOLDING stand-in for the built-in table of SIMPOS's interpreter,
 class interpreter_builtin has
 
 % :supported(Class, Name, Arity): the table has the built-in and it runs.
-% LABEL: OURS (the held class asks is_builtin/2)
+% INTERPOLATED (selector OURS: the held class asks is_builtin/2).
+% LABEL: OURS
 :supported(_, Name, Arity) :- supported(Name, Arity), !;
 
 % :unsupported(Class, Name, Arity): in the held table, not run here.
+% INTERPOLATED (selector OURS).
 % LABEL: OURS
 :unsupported(_, Name, Arity) :- unsupported(Name, Arity), !;
 
@@ -52,7 +54,8 @@ class interpreter_builtin has
 
 
 def methods(text):
-    """[(name, arity without the receiver, the clause's text)]"""
+    """[(name, arity without the receiver, the clause's text, its line)]"""
+    lines = text.splitlines()
     body = text[text.index('class builtin has'):]
     body = body[body.index('instance') + 8:body.index('\nlocal')]
     body = re.sub(r'(?m)^%.*$', '', body)
@@ -66,7 +69,9 @@ def methods(text):
         # `:(``(code(_, _0,_1))):-` quotes the head (the ESP compiler has a
         # macro code/3); espc has none, and reads it as a method ``/1
         c = re.sub(r'^:\(``\((.*?\))\)\) ?:-', r':\1 :-', c)
-        out.append((m.group(1), len(args) - 1, c))
+        at = next(i for i, x in enumerate(lines, 1) if i > (out[-1][3] if out else 0)
+                  and re.match(r'\s*:(\(``\()?%s\(' % m.group(1), x))
+        out.append((m.group(1), len(args) - 1, c, at))
     return out
 
 
@@ -75,19 +80,19 @@ def make():
     import espc
     ms = [x for x in methods(cil.text(MEMBER)) if x[:2] not in CONTROL]
     ok, bad = [], []
-    for name, n, c in ms:
+    for name, n, c, at in ms:
         try:
             ts, failed = espc.compile_text('class t has\n%s;\nend.\n' % c, 'user')
             why = failed or [r for t in ts for r in t.refusals]
         except espc.CompileRefusal as e:
             why = str(e)
-        (bad if why else ok).append((name, n, c))
+        (bad if why else ok).append((name, n, c, at))
     out = [HEAD]
-    out += ['%% LABEL: HELD-SOURCE\n%s;\n' % c.replace(':-!,', ' :- !, ') for _n, _a, c in ok]
+    out += ['%% LABEL: HELD-SOURCE: cil_kl0.esp:%d\n%s;\n' % (at, c.replace(':-!,', ' :- !, ')) for _n, _a, c, at in ok]
     out.append('\nlocal\n\n')
-    out += ['supported(%s, %d) :- !;\n' % (n, a) for n, a, _c in ok]
+    out += ['supported(%s, %d) :- !;\n' % (n, a) for n, a, _c, _at in ok]
     out.append('\n')
-    out += ['unsupported(%s, %d) :- !;\n' % (n, a) for n, a, _c in bad]
+    out += ['unsupported(%s, %d) :- !;\n' % (n, a) for n, a, _c, _at in bad]
     out.append('\nend.\n')
     return ''.join(out), ok, bad
 

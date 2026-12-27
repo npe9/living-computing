@@ -26,15 +26,18 @@
 
 class interpreter has
 
+% INTERPOLATED from: the held senders (the head comment); body OURS.
 % LABEL: INFERENCE (selector and arguments HELD, the head)
 :interpret(_, Goal) :- top(Goal, 0);
 
+% INTERPOLATED from: cal-esp deb2.12/deb.esp:212.
 % LABEL: INFERENCE (selector and arguments HELD, deb.esp:212)
 :create(Class, Debugger, I) :- :new(Class, I), I!debugger := Debugger;
 
 % :interpret_clause(Class, Class_id, Body, Depth): the body of a clause
 % asserted at run time, called by compiled code (kl0 dynclause); Depth is
 % the predicate call's level, which the body's cut cuts to.
+% INTERPOLATED (selector and body OURS).
 % LABEL: OURS
 :interpret_clause(_, Id, Body, Depth) :- run(Body, [Depth], Id);
 
@@ -43,10 +46,12 @@ instance
 % debugger: HELD (the slot's name); default_class: OURS.
 attribute debugger := 0, default_class := 0;
 
+% INTERPOLATED from: the class method.
 % LABEL: INFERENCE (as the class method; local predicates are those of the
 % class set_default_class/3 named)
 :interpret(I, Goal) :- top(Goal, I!default_class);
 
+% INTERPOLATED from: cal-esp deb2.12/stat.esp:432.
 % LABEL: INFERENCE (selector and arguments HELD, stat.esp:432; Id is what
 % library get_class_id/5 gives, Class_atom the class's name)
 :set_default_class(I, _, Class_atom) :- I!default_class := Class_atom;

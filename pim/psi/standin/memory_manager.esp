@@ -18,6 +18,7 @@ class memory_manager has
 % collection` (TM-181 p3), and what a program asks for when memory is short.
 % HELD: the selector, IFS No.67 examds editor2/gc_checker.esp:21-31, sent
 % when system register 5 (the free pages) is under a tenth of register 4.
+% INTERPOLATED from: that send; body OURS.
 % LABEL: INFERENCE (selector HELD; mode 1, the whole heap, then the pages:
 % TM-1021 names no mode for a request)
 :start_gc(Class) :- :collect_garbage(Class, 1), :collect_free_pages(Class, _), !;

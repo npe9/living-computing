@@ -14,7 +14,7 @@ attribute icons := [];
 % the mouse markers registered (the parallel GOG, 2026-12-27, below)
 attribute mouse_icons := [];
 
-% :system_font(Class, Font) -- INFERENCE (selector and arguments USAGE
+% :system_font(Class, Font) -- INTERPOLATED (selector and arguments USAGE
 % cal-esp deb2.12 init.esp:686, stat.esp:400, create.esp:299 `Font =
 % font(SF)`; S6, 2026-12-27): the default font, font_13 (PRINTED: TM-115
 % p27, TM-125 p20, standin/font_13.esp).

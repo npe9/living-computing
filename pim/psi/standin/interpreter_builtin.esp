@@ -10,224 +10,226 @@
 class interpreter_builtin has
 
 % :supported(Class, Name, Arity): the table has the built-in and it runs.
-% LABEL: OURS (the held class asks is_builtin/2)
+% INTERPOLATED (selector OURS: the held class asks is_builtin/2).
+% LABEL: OURS
 :supported(_, Name, Arity) :- supported(Name, Arity), !;
 
 % :unsupported(Class, Name, Arity): in the held table, not run here.
+% INTERPOLATED (selector OURS).
 % LABEL: OURS
 :unsupported(_, Name, Arity) :- unsupported(Name, Arity), !;
 
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:83
 :add(_, _0,_1,_2) :- !,  add(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:84
 :add_constant(_, _0,_1,_2) :- !,  add(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:86
 :add_extended(_, _0,_1,_2,_3) :- !,  add_extended(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:87
 :allow_interrupt(_) :- !, allow_interrupt;
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:88
 :and(_, _0,_1,_2) :- !,  and(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:89
 :and_string(_, _0,_1,_2,_3) :- !,  and_string_elements(_0,_1,_2,_3,0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:90
 :and_string_elements(_, _0,_1,_2,_3,_4) :- !,  and_string_elements(_0,_1,_2,_3,_4);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:94
 :area_size(_, _0,_1,_2) :- !,  area_size(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:95
 :area_size_limit(_, _0,_1,_2) :- !,  area_size_limit(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:96
 :area_top_pointer(_, _0,_1,_2) :- !,  area_top_pointer(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:97
 :atom(_, _0) :- !,  atom(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:98
 :atomic(_, _0) :- !,  atomic(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:100
 :bound(_, _0) :- !,  bound(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:102
 :change_process(_, _0) :- !,  change_process(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:103
 :code(_, _0,_1)  :- !,  code(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:104
 :code(_, _0,_1,_2) :- !,  code(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:109
 :complement(_, _0,_1) :- !,  complement(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:113
 :copy_string_elements(_, _0,_1,_2,_3,_4) :- !,  copy_string_elements(_0,_1,_2,_3,_4);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:116
 :decrement(_, _0,_1) :- !,  subtract(_0,1,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:117
 :display_console(_, _0) :- !,  display_console(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:118
 :divide(_, _0,_1,_2) :- !,  divide(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:119
 :divide_constant(_, _0,_1,_2) :- !,  divide(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:121
 :divide_with_remainder(_, _0,_1,_2,_3) :- !,  divide_with_remainder(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:124
 :equal(_, _0,_1) :- !,  equal(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:125
 :equal_string(_, _0,_1) :- !,  equal_string(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:128
 :fail(_) :- !,  fail;
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:129
 :first(_, _0,_1) :- !,  first(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:130
 :first_location(_, _0,_1) :- !,  first_location(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:131
 :floating_point(_, _0) :- !,  floating_point(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:132
 :floating_point_to_integer(_, _0,_1) :- !,  floating_point_to_integer(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:134
 :freeze(_, _0,_1) :- !,  freeze(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:135
 :frozen(_, _0,_1)  :- !,  frozen(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:146
 :hash(_, _0,_1) :- !,  hash(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:147
 :heap_to_stack_vector(_, _0,_1) :- !,  melt(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:148
 :heap_vector(_, _0,_1) :- !,  heap_vector(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:149
 :identical(_, _0,_1) :- !,  identical(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:150
 :increment(_, _0,_1) :- !,  add(_0,1,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:151
 :inhibit_interrupt(_) :- !, inhibit_interrupt;
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:153
 :integer(_, _0) :- !,  integer(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:154
 :integer_to_floating_point(_, _0,_1) :- !,  integer_to_floating_point(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:159
 :less_than(_, _0,_1) :- !,  less_than(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:161
 :list(_, _0) :- !,  list(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:162
 :list_to_vector(_, _0,_1,_2) :- !,  list_to_vector(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:163
 :location(_, _0) :- !,  location(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:164
 :location_element(_, _0,_1) :- !,  location_element(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:167
 :melt(_, _0,_1) :- !,  melt(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:168
 :minus(_, _0,_1) :- !,  minus(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:172
 :move_string_elements(_, _0,_1,_2,_3) :- !,  move_string_elements(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:174
 :multiply(_, _0,_1,_2) :- !,  multiply(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:175
 :multiply_constant(_, _0,_1,_2) :- !,  multiply(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:176
 :multiply_extended(_, _0,_1,_2,_3) :- !,  multiply_extended(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:177
 :new_atom(_, _0) :- !,  new_atom(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:178
 :new_heap_vector(_, _0,_1) :- !,  new_heap_vector(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:181
 :new_object(_, _0,_1) :- !,  new_object(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:183
 :new_stack_vector(_, _0,_1) :- !,  new_stack_vector(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:184
 :new_string(_, _0,_1,_2) :- !,  new_string(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:187
 :not_equal(_, _0,_1) :- !,  not_equal(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:188
 :not_equal_string(_, _0,_1) :- !,  not_equal_string(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:189
 :not_identical(_, _0,_1) :- !,  not_identical(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:190
 :not_less_than(_, _0,_1) :- !,  not_less_than(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:191
 :number(_, _0) :- !,  number(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:196
 :object(_, _0,_1,_2) :- !,  object(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:199
 :or(_, _0,_1,_2) :- !,  or(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:203
 :pcb(_, _0,_1,_2) :- !,  pcb(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:205
 :physical_word(_, _0,_1,_2) :- !,  physical_word(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:211
 :put_console(_, _0) :- !,  put_console(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:221
 :remainder_constant(_, _0,_1,_2) :- !,  divide_with_remainder(_0,_1,_,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:223
 :search_character(_, _0,_1,_2,_3,_4) :- !,  search_character(_0,_1,_2,_3,_4);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:229
 :search_string_difference(_, _0,_1,_2) :- !,  search_string_difference(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:231
 :second(_, _0,_1) :- !,  second(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:238
 :set_first(_, _0,_1) :- !,  set_first(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:240
 :set_location_element(_, _0,_1) :- !,  set_location_element(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:244
 :set_physical_word(_, _0,_1,_2) :- !,  set_physical_word(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:247
 :set_second(_, _0,_1) :- !,  set_second(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:248
 :set_string_element(_, _0,_1,_2) :- !,  set_string_element(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:249
 :set_substring(_, _0,_1,_2,_3) :- !,  set_substring(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:250
 :set_subvector(_, _0,_1,_2,_3) :- !,  set_subvector(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:253
 :set_vector_element(_, _0,_1,_2) :- !,  set_vector_element(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:254
 :set_word(_, _0,_1,_2) :- !,  set_word(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:255
 :shift_left(_, _0,_1,_2) :- !,  shift_left(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:256
 :shift_right(_, _0,_1,_2) :- !,  shift_right(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:258
 :stack_to_heap_vector(_, _0,_1) :- !,  freeze(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:259
 :stack_vector(_, _0,_1) :- !,  stack_vector(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:260
 :string(_, _0,_1,_2) :- !,  string(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:261
 :string_element(_, _0,_1,_2) :- !,  string_element(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:262
 :string_tail(_, _0,_1,_2) :- !,  string_tail(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:263
 :structure(_, _0) :- !,  structure(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:264
 :substring(_, _0,_1,_2,_3) :- !,  substring(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:265
 :subtract(_, _0,_1,_2) :- !,  subtract(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:266
 :subtract_constant(_, _0,_1,_2) :- !,  subtract(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:267
 :subtract_extended(_, _0,_1,_2,_3) :- !,  subtract_extended(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:268
 :subvector(_, _0,_1,_2,_3) :- !,  subvector(_0,_1,_2,_3);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:270
 :system_clock(_, _0,_1) :- !,  system_clock(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:271
 :system_register(_, _0,_1) :- !,  system_register(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:275
 :true(_):-!;
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:276
 :type(_, _0,_1) :- !,  type(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:277
 :unbound(_, _0) :- !,  unbound(_0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:278
 :unify(_, _0,_1) :- !,  unify(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:279
 :value(_, _0,_1) :- !,  value(_0,_1);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:280
 :vector_element(_, _0,_1,_2) :- !,  vector_element(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:283
 :vector_tail(_, _0,_1,_2) :- !,  vector_tail(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:284
 :vector_to_list(_, _0,_1,_2) :- !,  vector_to_list(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:285
 :word(_, _0,_1,_2) :- !,  word(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:286
 :xor(_, _0,_1,_2) :- !,  xor(_0,_1,_2);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:287
 :xor_string(_, _0,_1,_2,_3) :- !,  xor_string_elements(_0,_1,_2,_3, 0);
-% LABEL: HELD-SOURCE
+% LABEL: HELD-SOURCE: cil_kl0.esp:288
 :xor_string_elements(_, _0,_1,_2,_3,_4) :- !,  xor_string_elements(_0,_1,_2,_3,_4);
 
 local
