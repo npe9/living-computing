@@ -1432,6 +1432,24 @@ class Machine:
                 except (KeyError, LookupError) as e:
                     raise Refusal('no method', '%s/3: %r has no slot %s (%s)' % (name, obj, slot.name, e))
                 return self.proceed()
+            if (name, arity) == ('slot', 2):
+                # :slot(Obj, Name), with get_slot/3 (2026-12-27): succeeds
+                # when the object has a slot of that name.  HELD USAGE: sme
+                # b_tree.esp:1711-1712 (`:slot(World, Slot), !, :get_slot(
+                # World, Slot, Val)`), :2813; celplace init_para.esp
+                # check_slot/2 (a file's parameter names filtered by it).
+                # The name and the test INFERENCE from those
+                slot, obj = deref(self.x[0]), deref(self.x[1])
+                if not isinstance(slot, Atom):
+                    raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
+                                  'slot/2 slot name %r' % (slot,))
+                try:
+                    self.get_slot(obj, slot.name)
+                except Refusal as e:        # a class of the stand-ins counts as whole (OURS)
+                    if ' of ' not in str(e):
+                        raise
+                    return self.fail()
+                return self.proceed()
             if section == 'class' and (name, arity) == ('class_name', 2) and \
                     (CLASS_NAME_ANY_PACKAGE or cid.startswith('simpos##')):
                 # step 3m: :class_name(Class, Name), one of the four implicit
@@ -1989,6 +2007,9 @@ class Machine:
         self.pc = (Syn('%s:suspend/2 + dispatcher' % PROCESS,
                        [('save', 2), ('restore', 2), ('call', cid, p.offset), ('yield',), ('return',)]), 0)
 
+    poll_once = 0               # looks in a row with nothing pending that pass
+    fruitless = 0
+
     def process_exterminate(self, sel='exterminate'):
         """:exterminate(Process) (step 3n): the stand-in's body
         (standin/process.esp: the status becomes nil, dead), then, OURS,
@@ -2129,8 +2150,15 @@ class Machine:
             return self.switch_to(nxt[0])
         puts = self.idle_hook(self) if getattr(self, 'idle_hook', None) else None
         if puts:
+            self.fruitless = 0
             self.saved[id(run)] = (run, self.registers())
             return self.interrupt(puts)
+        # celplace (IFS No.57, 2026-12-27): a program that looks once and goes
+        # on (main.esp:196 `:read_sense(Base,_)`, a key typed ahead dropped)
+        # is not a loop; a drive may let POLL_ONCE such looks in a row pass
+        self.fruitless += 1
+        if self.fruitless <= self.poll_once:
+            return
         raise Refusal('would suspend', 'polls: %r gives way with nothing pending, and no input comes'
                       % (run,))
 

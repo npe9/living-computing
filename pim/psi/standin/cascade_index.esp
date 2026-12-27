@@ -52,6 +52,11 @@ attribute entries := [], size := 0;
 
 % INTERPOLATED (USAGE macro_pool.esp.1:70, 99; body OURS): Object taken
 % out of Key's list (list's remove/2: fails when it is not there)
+% celplace (IFS No.57, 2026-12-27): the keys, in the order first added.
+% INTERPOLATED (selector USAGE parser.esp make_net_DB/5; as hash_index.esp's
+% get_keys/2; body OURS)
+% LABEL: INFERENCE
+:get_keys(I, Keys) :- melt(I!entries, Entries), keys(Entries, Keys);
 :remove(I, Object, Key) :- key_list(I, Key, L), :remove(L, Object);
 
 local
@@ -68,6 +73,8 @@ without([{K, L} | E], Key, L, E) :- equal_key(K, Key), !;
 without([X | E0], Key, L, [X | E]) :- without(E0, Key, L, E);
 equal_key(K, Key) :- string(K, _, _), string(Key, _, _), !, equal_string(K, Key);
 equal_key(K, K);
+keys([], []);
+keys([{K, _} | E], [K | Ks]) :- keys(E, Ks);
 append([], L, L);
 append([X | A], B, [X | C]) :- append(A, B, C);
 end.

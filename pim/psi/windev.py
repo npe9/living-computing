@@ -415,6 +415,16 @@ def install(models, K):
         winfb.CONTEXT = None
         return m.proceed()
 
+    def glyph_width(m):
+        """celplace (IFS No.57, 2026-12-27; OURS): :glyph_width(#bitmap_display,
+        Font, Code, ^W), the width of the glyph itself, for a label in a font
+        whose glyphs differ (basic_window.esp titled/3); a code the font has
+        not: the cell's"""
+        a = ints(m, 2, 'glyph_width/4')
+        f = device(m).fonts[a[0]] if a[0] else winfb.test_11()
+        rec = f.records.get(a[1])
+        return m.proceed() if m.unify(m.x[2], rec[2] if rec else cell_of(f)[0]) else m.fail()
+
     def copy(m):
         a = ints(m, 6, 'copy/8')
         check(device(m).run(winfb.COPY, op_of(m, 6, 'copy/8'), a), 'copy/8')
@@ -603,6 +613,7 @@ def install(models, K):
     models.update({
         (D, 'class', 'fill', 6): fill,
         (D, 'class', 'glyph', 6): glyph,
+        (D, 'class', 'glyph_width', 4): glyph_width,
         (D, 'class', 'bias', 4): bias,
         (D, 'class', 'kanji_font', 4): kanji_font,
         (D, 'class', 'has_glyph', 3): has_glyph,

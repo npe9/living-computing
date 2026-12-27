@@ -17,6 +17,8 @@ The argument places are HELD USAGE, class methods with the tree as a value:
   :add_at(#two_three_tree, Tree1, Object, Key, Tree2)  dbDM.esp:465, :473;
                                                   es_wks.esp:900-901
   :put_at(#two_three_tree, Tree1, Object, Key, Tree2)  dbDM.esp:502-503
+  :put_contents(#two_three_tree, Tree1, [{Key, Object}, ...], Tree2)
+                                                  celplace (its model's note)
   :get_contents(#two_three_tree, Tree, [{Key, Object}, ...])  dbDM.esp:
                                                   714-718; es_wks.esp:529
   :remove_at(#two_three_tree, Tree1, Object, Key, Tree2)  CIL es_ins.esp:
@@ -162,7 +164,28 @@ def get_contents(m):
     return m.proceed() if m.unify(m.x[1], _term(_items(m.x[0]))) else m.fail()
 
 
-MODELS = {('get_at', 4): get_at, ('add_at', 5): put(True), ('put_at', 5): put(False),
+def put_contents(m):
+    """:put_contents(#two_three_tree, Tree1, [{Key, Object}, ...], Tree2):
+    celplace manipulator.esp sort_by_name/2 and parser.esp
+    make_instance_index_0/2 (IFS No.57, 2026-12-27), Tree1 [] in both, the
+    result read by get_contents/3 and get_at/4.  INFERENCE: each pair put as
+    put_at/5 puts it"""
+    import kl0 as K
+    items, t = _items(m.x[0]), K.deref(m.x[1])
+    at = {repr(_order(s)): i for i, (s, _k, _v) in enumerate(items) if s[0] != 3}
+    while isinstance(t, K.Cons):
+        e = K.deref(t.args[0])
+        key, k = _probe(e.args[0])
+        if key[0] == 3:
+            raise K.Refusal('simpos', 'two_three_tree put_contents/4: key %r' % (k,))
+        i = at.setdefault(repr(_order(key)), len(items))
+        items[i:i + 1] = [(key, k, e.args[1])]
+        t = K.deref(t.args[1])
+    return m.proceed() if m.unify(m.x[2], _term(items)) else m.fail()
+
+
+MODELS = {('put_contents', 4): put_contents,
+          ('get_at', 4): get_at, ('add_at', 5): put(True), ('put_at', 5): put(False),
           ('remove_at', 5): remove_at, ('get_contents', 3): get_contents}
 
 

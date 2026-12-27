@@ -63,6 +63,8 @@ LABELS = {
     ('simpos##pmacs_window', 'class', 'term_of_line', 6):
         'OURS (term_of_line/5, psi/kl1graph_simpos.py, read with the window\'s operator pool when one '
         'was asked for, as a standard_io_buffer reads, owner decision 2026-12-01)',
+    ('simpos##standard_io_buffer', 'instance', 'putf', 2):
+        'INFERENCE (as putf/3 with no arguments; selector USAGE celplace vpnr_parser.esp)',
     ('simpos##standard_io_buffer', 'instance', 'putf', 3):
         'INTERPOLATED (selector and the argument list USAGE docs/simpos/subsystems/window.md §2.4 putf/3, '
         'cil ds_bep.esp:1484; the directives the window.md table\'s, INFERENCE from kwic\'s '
@@ -152,7 +154,7 @@ def install(models, K):
 
     def text(m, b):
         t = K.deref(m.get_slot(b, 'text'))
-        return t.text if isinstance(t, K.Str) else ''
+        return t.text.replace('<000a>', '\n') if isinstance(t, K.Str) else ''   # a file's line end (celplace)
 
     def set_text(m, b, s):
         v = K.Str('')
@@ -216,6 +218,14 @@ def install(models, K):
         \\d)."""
         b = buf(m, 2)
         set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1]))
+        return m.proceed()
+
+    def putf2(m):
+        """:putf(Buf, Format): no arguments (celplace, IFS No.57, 2026-12-27,
+        vpnr_parser.esp cell_param/6 `:putf(Buff,Ltop)`, a string with no
+        directive in it; as standard_output_file's putf/2)"""
+        b = buf(m, 1)
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], K.NIL))
         return m.proceed()
 
     def formatted(m, who, f, t):
@@ -869,6 +879,7 @@ def install(models, K):
     models[('simpos##pmacs_window', 'class', 'term_of_line', 6)] = term_of_line
     C = 'simpos##standard_io_buffer'
     models[(C, 'instance', 'putf', 3)] = putf3
+    models[(C, 'instance', 'putf', 2)] = putf2
     models[(C, 'instance', 'putc', 2)] = putc2
     models[(C, 'instance', 'text_string', 2)] = text_string
 

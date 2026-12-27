@@ -47,19 +47,12 @@ attribute name := 0, id := 0, width := 0, height := 0;
 
 % sme (IFS, 2026-12-27): the slots a program reads of a font (USAGE b_tree.esp
 % sax_tb_font graphic_unit_size/3 `:slot(Font, max_width), !, UW = Font!max_width`,
-% get_unit_size/3 Font!standard_line_height), and :slot(F, Name), which
-% succeeds when F has the slot.  INFERENCE: the cell's width and height, the
+% get_unit_size/3 Font!standard_line_height).  INFERENCE: the cell's width and height, the
 % values its tables pair with the names (11 test_11, 16 kanji_16, 28 kanji_28)
-% INTERPOLATED (selector and arguments USAGE; body OURS)
-% LABEL: INFERENCE
-:slot(_, S) :- atom(S), slot_name(S), !;
 attribute max_width := 0, standard_line_height := 0;
 
 local
 
-slot_name(name);
-slot_name(max_width);
-slot_name(standard_line_height);
 
 % ICOTEXT (IFS No.46, 2026-12-09): a name without the type, "font:kanji_16"
 % and "font:kanji_28" (icotext ki_window.esp:18-19), is the .font file of

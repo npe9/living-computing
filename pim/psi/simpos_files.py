@@ -812,6 +812,12 @@ def install(models, K):
         path = K.deref(m.x[0])
         if isinstance(path, K.Str) and '::' not in path.text and not m.unify(m.x[3], path):
             return m.fail()
+        # the sixth, the kind of node (celplace, IFS No.57, 2026-12-27; HELD
+        # USAGE vpnr parser.esp:134-145, :169-176: the callers' clauses take
+        # the atom remote_node, else local): `local_node`, INFERENCE by its
+        # pair; unbound, it unified with remote_node
+        if isinstance(path, K.Str) and '::' not in path.text and not m.unify(m.x[4], K.Atom('local_node')):
+            return m.fail()
         return remote_or_local_kl0(m)
 
     def input_stream(m, i, what):

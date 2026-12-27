@@ -97,6 +97,27 @@ def write(K, t, ops=None, quote=True):
 
 
 def read_one(K, text, pool=None, names=None):
+    """read_term, and once more with the system operators for a text that the
+    plain read refuses (celplace, IFS No.57, 2026-12-27: vpnr_parser.esp
+    get_positions/3 reads a pin's place, `(10-40,570)`, with gett/2 and takes
+    it as `(`(X1-X2),Y)`; so a buffer given no operator pool has SIMPOS's own
+    operators.  INFERENCE; what read before reads as before)"""
+    if pool is not None:
+        return read_term(K, text, pool, names)
+    seen = None if names is None else dict(names)
+    try:
+        return read_term(K, text, None, names)
+    except ValueError as plain:
+        if names is not None:
+            names.clear()
+            names.update(seen)
+        try:
+            return read_term(K, text, [], names)
+        except ValueError:
+            raise plain
+
+
+def read_term(K, text, pool=None, names=None):
     """(term, rest) of TEXT: the first term, ended by `.` or by the
     text's end (module doc).  None when TEXT holds no term.  POOL: None,
     or the buffer's operator pool [(Op, Type, Priority), ...] newest
@@ -199,7 +220,7 @@ def install(models, K):
 
     def text(m, b):
         t = K.deref(m.get_slot(b, 'text'))
-        return t.text if isinstance(t, K.Str) else ''
+        return t.text.replace('<000a>', '\n') if isinstance(t, K.Str) else ''   # a file's line end (celplace)
 
     def set_text(m, b, s, pos=None):
         v = K.Str('')

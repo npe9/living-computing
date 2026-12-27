@@ -3089,8 +3089,12 @@ class ClauseCompiler:
         if k == 'slotset':
             vr = self.to_reg(g.value, scratch=True)
             hv = self.R.holder.get(vr)
-            self.R.set(vr, ('val', 'v'))
-            orr = self.to_reg(g.obj, scratch=True)
+            # `W!slot := W` (celplace's window frame, 2026-12-27): one
+            # variable, one register, both operands; before, a KeyError
+            same = g.obj == g.value and g.obj[0] in ('var', 'pvar')
+            if not same:
+                self.R.set(vr, ('val', 'v'))
+            orr = vr if same else self.to_reg(g.obj, scratch=True)
             ho = self.R.holder.get(orr)
             self.R.set(orr, ('val', 'o'))
             if isinstance(g.slot, tuple):       # named by a variable

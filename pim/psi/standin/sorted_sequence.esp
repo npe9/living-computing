@@ -30,9 +30,20 @@ instance
 attribute elements := [];
 
 % INTERPOLATED from: imi_set_data.esp set_all/2 (`:add(Pool, A)`).
-:add(Seq, X) :- number(X), melt(Seq!elements, Elements), insert(X, Elements, E),
+:add(Seq, X) :- number(X), melt(Seq!elements, Elements), insert(X, Elements, E, Seq),
         to_slot(E, ElementsF), Seq!elements := ElementsF;
 % INTERPOLATED from: imi_set_data.esp:47 (`:get_contents(Pool, Output)`).
+% celplace (IFS No.57, 2026-12-27): put_contents/2 (the elements replaced by a
+% list's), count/2, and bigger/3, the "predefined order" itself: the held
+% init_place.esp class sorted_sequence_for_pad (nature sorted_sequence)
+% defines `:bigger(Obj,Bigger,Less)`, succeeding when the first is not less,
+% for pads known by number and ordered by place (HELD USAGE).  Ascending, as
+% above, bears out: annealing.esp get_lowest_temp/2 takes the FIRST element.
+% INTERPOLATED (selectors and arguments USAGE; bodies OURS)
+% LABEL: INFERENCE
+:put_contents(Seq, L) :- Seq!elements := [], added(L, Seq);
+:count(Seq, N) :- melt(Seq!elements, Elements), length_of(Elements, 0, N);
+:bigger(_, Bigger, Less) :- Less < Bigger;
 :get_contents(Seq, L) :- melt(Seq!elements, Elements), L = Elements;
 
 local
@@ -43,8 +54,14 @@ to_slot(X, F) :- list(X), !, freeze(X, F);
 to_slot(X, X);
 
 
-insert(X, [], [X]) :- !;
-insert(X, [Y|L], [X, Y|L]) :- X < Y, !;
-insert(X, [Y|L], [Y|L1]) :- insert(X, L, L1);
+insert(X, [], [X], _) :- !;
+insert(X, [Y|L], [X, Y|L], Seq) :- :bigger(Seq, Y, X), !;
+insert(X, [Y|L], [Y|L1], Seq) :- insert(X, L, L1, Seq);
+
+added([], _) :- !;
+added([X | L], Seq) :- :add(Seq, X), added(L, Seq);
+
+length_of([], N, N) :- !;
+length_of([_ | L], K, N) :- length_of(L, K + 1, N);
 
 end.

@@ -564,7 +564,34 @@ attribute canvas := 0;
 % INTERPOLATED (selector and body OURS): has_been_reshaped (window.md
 % §2.12); the manipulator's reshape has moved the rectangle already.
 % LABEL: OURS (the coordinator protocol)
+% celplace (IFS No.57, 2026-12-27): the reshape notifier tells the object
+% set_notified/2 gave it, `:has_been_reshaped(Obj, W)` (HELD USAGE main.esp:
+% 183 `:set_notified(Base,Obj)` of a window made with nature([reshape_notifier]),
+% :288 `:has_been_reshaped(Obj,Base)`).  LABEL: INFERENCE (body OURS)
+:has_been_reshaped(W) :- N = W!notified, N \== 0, !, :has_been_reshaped(N, W);
 :has_been_reshaped(W);
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: INFERENCE
+:set_notified(W, Obj) :- W!notified := Obj;
+attribute notified := 0;
+% celplace (2026-12-27): :set_label_height(W, Dots), HELD USAGE main.esp:525,
+% :529 (80 for the title's 67-dot glyphs, 20 for test_11), before the window
+% is shown.  A window made with no size of its own grows with its label
+% (INFERENCE: the program asks get_size/3 next and puts the window below it).
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE
+:set_label_height(W, H) :- integer(H), H > 0,
+        W!label_dots := H, :label_fitted(W);
+% OURS: that sizing, sent by set_title/2 (labeled_sash.esp) also
+:label_fitted(W) :- W!label_dots > 0, W!sized \== yes, W!menu == yes, !, sized(W);
+:label_fitted(_);
+% celplace: `:select(Cmd_menu)`, main.esp:241, a menu in the base window.
+% INTERPOLATED (selector PRINTED TM-225 p10 "select"; body OURS): the window
+% selected, an inferior's top window
+% LABEL: INFERENCE
+:select(W) :- W!superior == 0, !, :select_window(#coordinator, W);
+:select(W) :- :select(W!superior);
+attribute label_dots := 0;
 % INTERPOLATED (selector USAGE MENDELS med_win.esp:165-168, `object(CkWin,
 % _,_), :name(CkWin,_)`: the method editor's windows are made again only
 % when this fails; body OURS): the window's title, failing once the
@@ -791,7 +818,7 @@ sized(W) :- melt(W!size_ch, SizeCh), SizeCh = [C, R], !,
         insets(W, L, T, Ri, B),
         W!w := C * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
 sized(W) :- W!menu == yes, !,
-        :natural_size(W, Iw, Ih),
+        :natural_size(W, Iw0, Ih), titled(W, Iw0, Iw),
         insets(W, L, T, R, B),
         W!w := Iw + L + R, W!h := Ih + T + B;
 sized(W) :- W!superior == 0, !,
@@ -800,6 +827,11 @@ sized(W) :- W!superior == 0, !,
 sized(W) :-
         :get_inside_size(W!superior, Iw, Ih),
         W!w := Iw - W!x, W!h := Ih - W!y;
+
+% the inside as wide as the title, in a run that set the label's height
+titled(W, Iw, Jw) :- W!label_dots > 0, string(W!title, N, _),
+        font_cell(W!label_font, Id, _, _), title_dots(W!title, 0, N, Id, 2, Tw), Tw > Iw, !, Jw = Tw;
+titled(_, Iw, Iw);
 
 entered(W) :- W!superior == 0, !;
 entered(W) :- :add_inferior(W!superior, W);
@@ -817,6 +849,7 @@ flag(on, D, D) :- !;
 flag(_, _, 0);
 
 label_height(W, 0) :- W!label_flag \== on, !;
+label_height(W, H) :- H = W!label_dots, H > 0, !;
 label_height(W, H) :- font_cell(W!label_font, _, _, Ch), H = Ch + 4;
 
 % ch(N) given (an unbound argument is not one: set_size/3 above)
@@ -912,9 +945,10 @@ border(_, _, _, _, _);
 label(W, X, Y, X1, Y1) :- W!label_flag == on, !,
         flag(W!border_flag, 2, Bo),
         font_cell(W!label_font, Id, Cw, Ch),
-        cut_fill(X + Bo, Y + Bo + Ch + 2, W!w - Bo - Bo, 1, X1, Y1, set),
+        label_height(W, Lh),
+        cut_fill(X + Bo, Y + Bo + Lh - 2, W!w - Bo - Bo, 1, X1, Y1, set),
         low(X + W!w - Bo, X1, R),
-        title_codes(W!title, Id, Cw, Ch, X + Bo + 1, Y + Bo + 1, R, Y1);
+        label_title(W, Id, Cw, Ch, X + Bo + 1, Y + Bo + 1, R, Y1);
 label(_, _, _, _, _);
 
 % (X1, Y1) cut to the shown part of W's superior's inside (clip_inside/5)
@@ -933,6 +967,23 @@ cut_fill(X, Y, Wd, Ht, X1, Y1, Op) :-
         X < R, Y < B, !,
         :fill(#bitmap_display, X, Y, R - X, B - Y, Op);
 cut_fill(_, _, _, _, _, _, _);
+
+% in a run that set the label's height (celplace) each glyph takes its own
+% width (glyph_width/4), else the font's cell
+label_title(W, Id, _, _, X, Y, R, _) :- W!label_dots > 0, string(W!title, N, _), !,
+        own_widths(W!title, 0, N, Id, X, Y, R);
+label_title(W, Id, Cw, Ch, X, Y, R, B) :- title_codes(W!title, Id, Cw, Ch, X, Y, R, B);
+
+own_widths(_, N, N, _, _, _, _) :- !;
+own_widths(T, I, N, Id, X, Y, R) :-
+        string_element(T, I, C), :glyph_width(#bitmap_display, Id, C, Gw),
+        X + Gw =< R, !, :glyph(#bitmap_display, Id, C, X, Y, copy),
+        own_widths(T, I + 1, N, Id, X + Gw, Y, R);
+own_widths(_, _, _, _, _, _, _);
+
+title_dots(_, N, N, _, S, S) :- !;
+title_dots(T, I, N, Id, S0, S) :- string_element(T, I, C),
+        :glyph_width(#bitmap_display, Id, C, Gw), title_dots(T, I + 1, N, Id, S0 + Gw, S);
 
 title_codes(_, _, _, Ch, _, Y, _, B) :- Y + Ch > B, !;
 title_codes(T, Id, Cw, Ch, X, Y, R, _) :- string(T, N, _), !,
