@@ -1,0 +1,46 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  ALDEB.ESP: the
+% algorithmic debugger (p9-10 §5-6; ALDEB.HLP, p16-17), entered with `@`
+% after a deadlock.  Its three questions are the guide's: suspended(Goal),
+% open(Goal), Goal.  The search is INFERENCE from what they ask (Shapiro's
+% single stepping on the goals' tree, which its help file's "find a bug"
+% and "a part of computation is correctly executed" describe): a goal
+% answered `no` whose own goals are all answered `yes` is the bug.
+
+class fghc_aldeb has
+
+% :debug(C, Node): a tree of {Goal, ClauseNo, Children}, the goals typed on top
+:debug(_, {_, _, Ns}) :- found(Ns), !;
+:debug(_, _) :- :line(#fghc_output, "No bug found.");
+
+local
+% Module@Goal is the goal (no question of its own)
+found([{{(@), _, _}, _, Ms} | Ns]) :- list(Ms), !, :append(#fghc_util, Ms, Ns, L), found(L);
+found([N | Ns]) :- ( asked(N), !, inside(N) ; !, found(Ns) );
+
+% a goal of no interest: a built-in that ended
+asked({G, No, _}) :- No == 0, builtin(G), !, fail;
+asked(N) :- N = {G, _, _}, kind(N, K), question(K, G, Q),
+        :text(#fghc_output, Q, S), :join(#fghc_util, [S, "? "], P),
+        :put(#fghc_output, P), :getl(#fghc_output!window, L), :typed(#fghc_output, L), no(L);
+no(L) :- equal_string(L, "n"), !;
+no(L) :- equal_string(L, "no");
+question(suspended, G, suspended(G)) :- !;
+question(open, G, open(G)) :- !;
+question(_, G, G);
+builtin(G) :- :functor(#fghc_util, G, F, A), :body_name(#fghc_builtin, F, A);
+
+kind({_, No, _}, suspended) :- unbound(No), !;
+kind({_, _, Ns}, K) :- ( all_ended(Ns), !, K = ended ; K = open );
+all_ended([]) :- !;
+all_ended([N | Ns]) :- kind(N, K), K == ended, all_ended(Ns);
+
+inside({_, _, Ns}) :- list(Ns), found(Ns), !;
+inside({G, No, _}) :- bound(No), !,
+        :text(#fghc_output, G, S), :number_text(#fghc_util, No, NS),
+        :functor(#fghc_util, G, F, A), :get_atom_string(#symbolizer, F, FS), :number_text(#fghc_util, A, AS),
+        :join(#fghc_util, ["Bug : clause ", NS, " of ", FS, "/", AS], L1),
+        :join(#fghc_util, ["      ", S], L2), :line(#fghc_output, L1), :line(#fghc_output, L2);
+inside({G, _, _}) :-
+        :text(#fghc_output, G, S),
+        :join(#fghc_util, ["Bug : no clause for the suspended goal ", S], L), :line(#fghc_output, L);
+end.

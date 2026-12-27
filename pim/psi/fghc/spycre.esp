@@ -1,0 +1,53 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  SPYCRE.ESP: the
+% FGHC Spy Window (the figure of appendix 3, p12): module and predicate
+% typed, `Spy them`, the spied ones listed; Abort, Reset, Expunge, EXIT.
+% The guide does not describe the four commands: Reset takes the typed
+% predicate off, Expunge all of them (INFERENCE).
+
+class fghc_spy has
+
+:open(C) :-
+        spied(Sp), lines(Sp, Ls),
+        :create(#standard_temporary_choice_window,
+                [{choice_list, [
+                    {"module>", string, module, 20, "", ""},
+                    {"predicate>", string, predicate, 20, "", ""},
+                    {"", choose, command, [{"Spy them", spy}, {"Reset", reset}, {"Expunge", expunge}], spy, ""}
+                    | Ls]}], W),
+        :set_title(W, "FGHC Spy Window"),
+        :set_position(W, 360, 280), :activate(W), :read(W, R), taken(R, C);
+
+% :set(C, ModuleName, Functor, Arity, yes or no)
+:set(_, MN, F, A, V) :- :module(#fghc_kb, MN, M), :procedure(M, F, A, P), P!spied := V;
+:expunge(_) :- spied(Sp), cleared(Sp);
+:spied(_, Ts) :- spied(Sp), lines_of(Sp, Ts);
+
+local
+taken(abort, _) :- !;
+taken(R, C) :- value(R, command, K), commanded(K, R, C), !;
+taken(_, _) :- :line(#fghc_output, "No such predicate");
+commanded(expunge, _, C) :- !, :expunge(C);
+commanded(K, R, C) :-
+        value(R, module, MS), value(R, predicate, PS),
+        :parse(#fghc_input, MS, MN), :parse(#fghc_input, PS, {(/), F, A}),
+        ( K == spy, !, V = yes ; V = no ), :set(C, MN, F, A, V);
+value([{I, V} | _], I, V) :- !;
+value([_ | R], I, V) :- value(R, I, V);
+
+spied(Sp) :- :names(#fghc_kb, Ns), in_modules(Ns, Sp);
+in_modules([], []) :- !;
+in_modules([N | Ns], Sp) :- :module(#fghc_kb, N, M), melt(M!procedures, Ps),
+        in_procedures(Ps, N, Sp, Sp1), in_modules(Ns, Sp1);
+in_procedures([], _, T, T) :- !;
+in_procedures([P | Ps], N, [{N, P} | L], T) :- P!spied == yes, !, in_procedures(Ps, N, L, T);
+in_procedures([_ | Ps], N, L, T) :- in_procedures(Ps, N, L, T);
+cleared([]) :- !;
+cleared([{_, P} | Sp]) :- P!spied := no, cleared(Sp);
+lines_of([], []) :- !;
+lines_of([{N, P} | Sp], [S | Ls]) :-
+        :get_atom_string(#symbolizer, N, NS), :get_atom_string(#symbolizer, P!name, FS),
+        :number_text(#fghc_util, P!arity, AS), :join(#fghc_util, [NS, "@", FS, "/", AS], S), lines_of(Sp, Ls);
+lines(Sp, Ls) :- lines_of(Sp, Ss), items(Ss, Ls);
+items([], []) :- !;
+items([S | Ss], [{S, no_select, 0, ""} | Ls]) :- items(Ss, Ls);
+end.

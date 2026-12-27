@@ -1,0 +1,163 @@
+{
+ "about": "psi/readme/fghc.md (RCN-fghc_system, the FGHC system rebuilt from TM-177, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_fghc.py"
+ ],
+ "injections": [
+  {
+   "name": "suspension_looked_past",
+   "file": "psi/fghc/builtin.esp",
+   "old": "on(R, _, _, R);\n\nmatch(",
+   "new": "on(susp(V), Ps, As, R) :- !, passive(Ps, As, R0), ( R0 == fail, !, R = fail ; R = susp(V) );\non(R, _, _, R);\n\nmatch(",
+   "expect": [
+    "test_never_run"
+   ]
+  },
+  {
+   "name": "identical_variables_match",
+   "file": "psi/fghc/builtin.esp",
+   "old": "same(X, Y, susp(Vs)) :- unbound(X), !,",
+   "new": "same(X, Y, ok) :- unbound(X), X == Y, !;\nsame(X, Y, susp(Vs)) :- unbound(X), !,",
+   "expect": [
+    "test_never_run"
+   ]
+  },
+  {
+   "name": "otherwise_ignores_suspension",
+   "file": "psi/fghc/inter.esp",
+   "old": "guard(otherwise, Vs, susp(Vs)) :- !;",
+   "new": "guard(otherwise, _, ok) :- !;",
+   "expect": [
+    "test_guards",
+    "test_otherwise"
+   ]
+  },
+  {
+   "name": "clauses_last_first",
+   "file": "psi/fghc/kb.esp",
+   "old": "melt(P!clauses, Cs0), :append(#fghc_util, Cs0, [C], Cs),",
+   "new": "melt(P!clauses, Cs0), Cs = [C | Cs0],",
+   "expect": [
+    "test_finds_the_clause",
+    "test_guards",
+    "test_modules",
+    "test_otherwise",
+    "test_trace_and_leash"
+   ]
+  },
+  {
+   "name": "elements_from_one",
+   "file": "psi/fghc/builtin.esp",
+   "old": "I >= 0, I < N, !, vector_element(S, I, E);",
+   "new": "I >= 1, I =< N, !, J = I - 1, vector_element(S, J, E);",
+   "expect": [
+    "test_builtins",
+    "test_figure_standard_io",
+    "test_guards"
+   ]
+  },
+  {
+   "name": "bound_not_renewed_depth_only",
+   "file": "psi/fghc/scheduler.esp",
+   "old": "( B > 1, !, B1 = B - 1, bodies(",
+   "new": "( B1 = B - 1, bodies(",
+   "expect": [
+    "test_bound",
+    "test_reduce_call"
+   ]
+  },
+  {
+   "name": "public_not_checked",
+   "file": "psi/fghc/scheduler.esp",
+   "old": "( M == M0, ! ; :public(M, F, A) ), !,",
+   "new": "!,",
+   "expect": [
+    "test_modules"
+   ]
+  },
+  {
+   "name": "call_failure_as_success",
+   "file": "psi/fghc/scheduler.esp",
+   "old": "G!dead := yes, told(Rt, fail, P);",
+   "new": "G!dead := yes, told(Rt, success, P);",
+   "expect": [
+    "test_reduce_call"
+   ]
+  },
+  {
+   "name": "merge_one_stream_after_another",
+   "file": "psi/fghc/io_control.esp",
+   "old": "taken([[X | S] | Ss], [S | Is], [X | Xs]) :- !, taken(Ss, Is, Xs);",
+   "new": "taken([[X | S] | Ss], [S | Ss], [X]) :- !;",
+   "expect": [
+    "test_compiled",
+    "test_merge"
+   ]
+  },
+  {
+   "name": "string_not_codes",
+   "file": "psi/fghc/trans.esp",
+   "old": "expanded(X, _, Y) :- string(X, _, _), !, :codes(#fghc_util, X, Y);",
+   "new": "",
+   "expect": [
+    "test_builtins",
+    "test_macros",
+    "test_streams"
+   ]
+  },
+  {
+   "name": "atom_tail_kept_a_list",
+   "file": "psi/fghc/trans.esp",
+   "old": "expanded([X | T], M, Y) :- atom(T), T \\== [], !, expanded(X, M, X1), Y = {T, X1};",
+   "new": "",
+   "expect": [
+    "test_atom_tailed_list"
+   ]
+  },
+  {
+   "name": "compiled_code_reduced",
+   "file": "psi/fghc/compiler.esp",
+   "old": "code_kind(compile, compiled) :- !;",
+   "new": "",
+   "expect": [
+    "test_compiled"
+   ]
+  },
+  {
+   "name": "leash_p_steps",
+   "file": "psi/fghc/debug.esp",
+   "old": "C!skipping := procedure;",
+   "new": "C!skipping := no;",
+   "expect": [
+    "test_trace_and_leash"
+   ]
+  },
+  {
+   "name": "aldeb_stops_at_top",
+   "file": "psi/fghc/aldeb.esp",
+   "old": "inside({_, _, Ns}) :- list(Ns), found(Ns), !;",
+   "new": "",
+   "expect": [
+    "test_finds_the_clause"
+   ]
+  },
+  {
+   "name": "deadlock_line_without_blank",
+   "file": "psi/fghc/top.esp",
+   "old": ":line(#fghc_output, \"\"), :line(#fghc_output, \"Deadlock !!!\"),",
+   "new": ":line(#fghc_output, \"Deadlock !!!\"),",
+   "expect": [
+    "test_figure_standard_io"
+   ]
+  },
+  {
+   "name": "backtrace_silent",
+   "file": "psi/fghc/top.esp",
+   "old": "( #fghc_state!backtrace == on, !, traced(Left) ; true ),",
+   "new": "",
+   "expect": [
+    "test_backtrace"
+   ]
+  }
+ ]
+}

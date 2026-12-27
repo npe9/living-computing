@@ -1,0 +1,121 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  TOP.ESP, SMENU.ESP:
+% the system's class, its top level (p7 §5-3) and its menu (appendix 3,
+% p12).  Started from the system menu or by `:go(#fghc_system)` in the
+% debugger (p6 (f)); the guide writes fghc-system.
+
+class fghc_system has
+
+nature as_program;
+
+:go(C) :- :create(C, S), :goal(S);
+:create(C, S) :- :new(C, S);
+
+instance
+% the module-level goals of the last deadlock, for `@`
+attribute dead_goals := [], dead := no;
+
+:goal(S) :-
+        :create(#fghc_window, [{size, {ch, 60}, {ch, 26}}, {position, 20, 40}], W),
+        :create(#font, "font:test_11.font", F), :set_font(W, F), :set_label_font(W, F),
+        % the figure's title, 1.30 though the guide is for 1.33
+        :set_title(W, "FGHC System  Version 1.30"),
+        :window(#fghc_output, W), :activate(W), :show(W),
+        loop(S, W), :flush_log(#fghc_output);
+
+% one line as if typed (OURS, for the tests)
+:typed_line(S, L) :- typed(L, S, _), !;
+
+local
+loop(S, W) :- repeat, turn(S, W, R), R == stop, !;
+
+turn(S, W, R) :- :put(#fghc_output, ":- "), :line(W, L), done(L, S, W, R), !;
+turn(_, _, go) :- :line(#fghc_output, "Illegal goal"), :line(#fghc_output, "");
+
+done(fghc_menu, _, W, go) :- !, :putl(W, ""), menu(C), chosen(C), :show(W), :select_window(#coordinator, W);
+done(L, S, _, R) :- string(L, N, _), :typed(#fghc_output, L), ( N == 0, !, R = go ; typed(L, S, R) );
+
+typed(L, S, go) :- equal_string(L, "@"), !, debugged(S);
+typed(L, S, go) :- equal_string(L, "@."), !, debugged(S);
+typed(L, S, R) :- :parse(#fghc_input, L, T), command(T, S, R);
+
+% modules, listing (p7 §5-2); halt is OURS
+command(halt, _, stop) :- !;
+command(modules, _, go) :- !, :names(#fghc_kb, Ns), names(Ns), :line(#fghc_output, "");
+command({listing, N}, _, go) :- !, ( :module(#fghc_kb, N, M), !, melt(M!procedures, Ps), procedures(Ps)
+        ; :line(#fghc_output, "No such module") ), :line(#fghc_output, "");
+command({listing, N, F, A}, _, go) :- !,
+        ( :module(#fghc_kb, N, M), :procedure(M, F, A, P), !, listed(P) ; :line(#fghc_output, "No such predicate") ),
+        :line(#fghc_output, "");
+command(T, S, go) :- run(T, S);
+
+names([]) :- !;
+names([N | Ns]) :- :get_atom_string(#symbolizer, N, NS), :line(#fghc_output, NS), names(Ns);
+procedures([]) :- !;
+procedures([P | Ps]) :- :get_atom_string(#symbolizer, P!name, FS), :number_text(#fghc_util, P!arity, AS),
+        :join(#fghc_util, [FS, "/", AS], L), :line(#fghc_output, L), procedures(Ps);
+listed(P) :- melt(P!clauses, Cs), clauses(Cs);
+clauses([]) :- !;
+clauses([C | Cs]) :- melt(C!source, {T, Vs}), clause(T, Vs), clauses(Cs);
+clause({(:-), H, {('|'), G, B}}, Vs) :- !,
+        :named_text(#fghc_output, H, Vs, HS), :named_text(#fghc_output, G, Vs, GS),
+        :named_text(#fghc_output, B, Vs, BS),
+        :join(#fghc_util, [HS, " :- ", GS, " | ", BS, "."], L), :line(#fghc_output, L);
+clause(T, Vs) :- :named_text(#fghc_output, T, Vs, S), :join(#fghc_util, [S, "."], L), :line(#fghc_output, L);
+
+run(T, S) :-
+        :goal(#fghc_translator, 0, T, G), :conjunction(#fghc_translator, G, Gs),
+        :measure(#debugger, M0),
+        :solve(#fghc_scheduler, 0, Gs, 0, R, Left),
+        :measured(#debugger, M0, _, Steps),
+        S!dead := no,
+        told(R, G, T, Left, S), timed(Steps), :line(#fghc_output, "");
+
+% `%%%` and the goal as it has become (p12); `top goals re-display` leaves
+% it out (p8 (e))
+told(success, G, _, _, _) :- !,
+        ( #fghc_state!redisplay == on, !, :text(#fghc_output, G, S), :join(#fghc_util, ["%%%  ", S], L),
+          :line(#fghc_output, L) ; true );
+told(deadlock, _, T, Left, S) :- !,
+        :line(#fghc_output, ""), :line(#fghc_output, "Deadlock !!!"),
+        S!dead := yes, :kept(#fghc_util, T, TF), S!dead_goals := TF,
+        ( #fghc_state!backtrace == on, !, traced(Left) ; true ),
+        :line(#fghc_output, "");
+% the figure has no failing goal: the words by the deadlock's (INFERENCE)
+told(fail, _, _, _, _) :- !, :line(#fghc_output, ""), :line(#fghc_output, "Fail !!!"), :line(#fghc_output, "");
+told(abort, _, _, _, _) :- :line(#fghc_output, ""), :line(#fghc_output, "Abort !!!"), :line(#fghc_output, "");
+traced([]) :- !;
+traced([{_, G, _, _, _, _, _} | L]) :- :text(#fghc_output, G, S), :join(#fghc_util, ["  ", S], T),
+        :line(#fghc_output, T), traced(L);
+
+% kl0 has no PSI clock.  Its instructions at 300 a millisecond, 30K LIPS of
+% about ten instructions each: an estimate only (OURS), not to be compared
+% with the guide's 2 and 14 msec
+timed(Steps) :- N = Steps / 300, :number_text(#fghc_util, N, S), :join(#fghc_util, [S, " msec"], L),
+        :line(#fghc_output, L);
+
+% `@` (p9 §5-6): the goals of the deadlock run again, keeping the tree
+debugged(S) :- S!dead == no, !, :line(#fghc_output, "No deadlock to debug");
+debugged(S) :-
+        melt(S!dead_goals, T), :goal(#fghc_translator, 0, T, G), :conjunction(#fghc_translator, G, Gs),
+        Mode = #fghc_state!trace_mode, #fghc_state!trace_mode := no_trace,
+        Node = {top, 0, _},
+        :solve(#fghc_scheduler, 0, Gs, Node, _, _),
+        #fghc_state!trace_mode := Mode,
+        :debug(#fghc_aldeb, Node), :line(#fghc_output, "");
+
+menu(C) :-
+        :create(#standard_temporary_menu, [{title, "FGHC Menu"},
+                {items_list, [{"State", 0, state, ""}, {"Set Spy", 0, spy, ""}, {"Consult", 0, consult, ""},
+                              {"Compile", 0, compile, ""}, {"Style Check", 0, style, ""},
+                              {"(Developer)", 0, developer, ""}]}], M),
+        :show(M), :read(M, C);
+chosen(state) :- !, Old = #fghc_state!logging, :open(#fghc_state),
+        ( Old == on, #fghc_state!logging == off, !, :flush_log(#fghc_output) ; true );
+chosen(spy) :- !, :open(#fghc_spy);
+chosen(consult) :- !, :dialogue(#fghc_compiler, consult);
+chosen(compile) :- !, :dialogue(#fghc_compiler, compile);
+chosen(style) :- !, :dialogue(#fghc_compiler, style);
+% not described in the guide
+chosen(developer) :- !, :line(#fghc_output, "(Developer) : not available");
+chosen(_);
+end.

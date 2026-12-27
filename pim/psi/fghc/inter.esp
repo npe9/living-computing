@@ -1,0 +1,40 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  INTER.ESP: one goal
+% against the clauses of its predicate (p2 (2)-(7)).
+
+class fghc_interpreter has
+
+% :reduce(C, Procedure, Goal, ^R): R is reduced(No, Goals), susp(Vars) or
+% fail.  Clauses are tried from the first; the first whose passive part
+% succeeds is taken; the goal suspends when none succeeds and some
+% suspended, and fails when all fail (p2 (3), (5)).
+:reduce(_, P, G, R) :-
+        melt(P!clauses, Cs), A = P!arity, N = A + 1, rest(1, N, G, As),
+        tried(Cs, 1, As, [], R0), !, R = R0;
+
+local
+rest(N, N, _, []) :- !;
+rest(I, N, G, [A | As]) :- vector_element(G, I, A), J = I + 1, rest(J, N, G, As);
+
+tried([], _, _, [], fail) :- !;
+tried([], _, _, Vs, susp(Vs)) :- !;
+tried([C | Cs], No, As, Vs, R) :-
+        melt(C!code, {Ps, Gs, Us, Goals}),
+        :passive(#fghc_builtin, Ps, As, R0), guards(R0, Gs, Vs, R1),
+        taken(R1, Us, Goals, Cs, No, As, Vs, R);
+
+guards(ok, [], _, ok) :- !;
+guards(ok, [G | Gs], Vs, R) :- !, guard(G, Vs, R0), guards(R0, Gs, Vs, R);
+guards(R, _, _, R);
+% otherwise: every clause above failed (p4 (j))
+guard(otherwise, [], ok) :- !;
+guard(otherwise, Vs, susp(Vs)) :- !;
+guard(G, _, R) :- :guard(#fghc_builtin, G, R);
+
+% committed: the unifications at once; their failure is the goal's (p2 (10))
+taken(ok, Us, Goals, _, No, _, _, R) :- !, ( unified(Us), !, R = reduced(No, Goals) ; R = fail );
+taken(fail, _, _, Cs, No, As, Vs, R) :- !, K = No + 1, tried(Cs, K, As, Vs, R);
+taken(susp(Ws), _, _, Cs, No, As, Vs, R) :- K = No + 1, :append(#fghc_util, Vs, Ws, Us),
+        tried(Cs, K, As, Us, R);
+unified([]) :- !;
+unified([{X, X} | Us]) :- unified(Us);
+end.
