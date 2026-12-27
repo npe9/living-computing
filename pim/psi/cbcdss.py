@@ -422,6 +422,7 @@ class PsiSide:
         self.actions = list(actions)
         self.given = []         # (exchange, what) of each action given
         self.shots = []         # (label, png bytes): before each action, and the end
+        self.asking = False     # PIMOS waits for a line typed (110)
         self.ended = None       # why the script stopped early: the pick not found
 
     @property
@@ -437,21 +438,19 @@ class PsiSide:
         item is not on the screen: `ended` says so)"""
         import fep_bridge as FB
         act = self.actions[0]
-        if act[0] == 'until':
-            # ['until', LABEL, TEXT]: TEXT typed for each question asked, until
-            # an item LABEL is on the screen (the coordinator asks as many as
-            # its case has failure rules)
-            if any(i['label'] == act[1] for i in menu_items(self.m)):
-                self.actions.pop(0)
-                self.asked = 0
-                act = self.actions[0]
-            else:
-                self.asked = getattr(self, 'asked', 0) + 1
-                if self.asked > 40:
-                    self.ended = 'no item %r after 40 answers' % act[1]
-                    return []
-                act = ['keys', act[2]]
+        if act[0] == 'answer':
+            # ['answer', TEXT]: TEXT typed for each line PIMOS asks for (its
+            # 110), until it asks for something else (the coordinator asks as
+            # many questions as its case has failure rules)
+            if self.asking:
+                self.asking = False
+                act = ['keys', act[1]]
                 self.actions.insert(0, act)
+            else:
+                self.actions.pop(0)
+                if not self.actions:
+                    return []
+                act = self.actions[0]
         kind = act[0]
         what = ' '.join(str(x) for x in act)
         if kind == 'pick':
@@ -490,6 +489,10 @@ class PsiSide:
 
         def wrapped(from_psi):
             out = exchange(from_psi)
+            for raw in out:
+                if len(raw) >= 12:
+                    op = int.from_bytes(raw[8:12], 'big')
+                    self.asking = op == 110 or self.asking and op != 620
             if not out and not inner.user and self.actions and self.ended is None:
                 inner.user = self.next_action()
             return out
@@ -651,6 +654,17 @@ INITIALIZE = [['pick', 'initialize'], ['pick', 'REF10'], ['leave']]
 RETRIEVE = [['pick', 'retrieve'], ['pick', 'Aircon6'], ['pick', 'case_mapping'], ['keys', ''],
             ['leave'], ['pick', 'exit'], ['leave']]
 EXIT = [['pick', 'EXIT'], ['pick', 'yes']]
+
+
+def candidate(n):
+    """car.doc 3.4.3: candidate N selected and confirmed, its own rules added
+    (demo_trans), the working memory cleared and the starting fact made (car.doc's own
+    watchstate example has it: `1:開始`), then combination, not traced"""
+    return [['pick', 'select'], ['pick', '解候補%d' % n], ['keys', 'y'], ['pick', 'demo_trans'],
+            ['pick', 'clearstate'], ['pick', 'make'], ['pick', '開始'], ['pick', 'combination'],
+            ['select', 'I/O WINDOW'], ['answer', 'n']]
+
+
 SESSIONS = {
     # start, then EXIT (ioDevice.esp exit_check/1 asks `exit?`)
     'start': EXIT,
@@ -696,22 +710,15 @@ SESSIONS = {
     'build': [['pick', 'build'], ['pick', 'merge_case'], ['pick', 'MERGE ALL'],
               ['pick', 'MERGE ALL'], ['pick', 'yes'], ['keys', 'ALL'],
               ['pick', '-EXIT-'], ['pick', 'yes']] + EXIT,
-    'whole': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'translation'],
-                                      ['pick', 'circuit.rule'], ['pick', 'unload'],
-                                      ['select', 'I/O WINDOW'], ['keys', 'circuit.exe'],
-                                      ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
-                                      ['pick', 'demo_trans'], ['pick', 'make'], ['pick', '開始'],
-                                      ['pick', 'combination'], ['select', 'I/O WINDOW'],
-                                      ['until', 'DO_IT', 'n']],
-    'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
-                                        ['pick', 'select'], ['pick', '解候補1'], ['keys', 'y'],
-                                        ['pick', 'demo_trans'], ['pick', 'make'],
-                                        ['pick', '開始'], ['pick', 'combination'],
-                                        ['select', 'I/O WINDOW'], ['until', 'DO_IT', 'n']],
+    'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'],
+                                        ['pick', 'circuit.exe']] + candidate(1),
+    'candidates': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'],
+                                           ['pick', 'circuit.exe']] +
+    [a for n in (5, 8, 3, 2, 4, 6, 7) for a in candidate(n)],
 }
 
 
-NEEDS_NETWORK = {'combine'}       # sessions that load network_files()
+NEEDS_NETWORK = {'combine', 'candidates'}       # sessions that load network_files()
 
 
 def live(pkl, snap, session='start', record=None):
