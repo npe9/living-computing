@@ -69,7 +69,7 @@ labelled clause; "module": the Python module's own grade line.
 
 | kind | methods | PRINTED | HELD | DERIVED | RECONSTRUCTED-FROM-MANUAL | INTERPOLATED | INFERENCE | KNOWN-PLAINTEXT | READ | UNKNOWN | OURS | UNLABELLED | label from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESP stand-ins (198 files with methods) | 1613 | 100 | 81 | 3 | 90 | 771 | 282 | 0 | 4 | 0 | 282 | 0 | block 1584, group 29 |
+| ESP stand-ins (198 files with methods) | 1613 | 100 | 81 | 3 | 90 | 772 | 282 | 0 | 4 | 0 | 281 | 0 | block 1584, group 29 |
 | Python models | 293 | 2 | 1 | 3 | 37 | 122 | 48 | 0 | 0 | 0 | 80 | 0 | LABELS 230, docstring 42, module 21 |
 
 71 of the 269 stand-in files define no method of their own (natures and slots only).
@@ -741,7 +741,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | SI-string_buffer | string_buffer: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/string_buffer.esp` |
 | SI-symbolizer | symbolizer: 7 of 7 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 4, INFERENCE 1, READ 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/symbolizer.esp` |
 | SI-system_tracer | system_tracer: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/system_tracer.esp` |
-| SI-tape_access_status | tape_access_status: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2, OURS 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/tape_access_status.esp` |
+| SI-tape_access_status | tape_access_status: 3 of 3 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 3 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/tape_access_status.esp` |
 | SI-tape_multi_volume | tape_multi_volume: 2 of 2 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/tape_multi_volume.esp` |
 | SI-tcpip_network_subsystem | tcpip_network_subsystem: 1 of 1 methods not PRINTED/HELD | RECONSTRUCT | INTERPOLATED 1 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/tcpip_network_subsystem.esp` |
 | SI-temporary_menu | temporary_menu: 26 of 26 methods not PRINTED/HELD | RECONSTRUCT | RECONSTRUCTED-FROM-MANUAL 9, INTERPOLATED 1, INFERENCE 14, OURS 2 | the SIMPOS class source (lost; a printed listing or a holder's copy) | `psi/standin/temporary_menu.esp` |

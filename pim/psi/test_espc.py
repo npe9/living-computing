@@ -2763,6 +2763,11 @@ class Standins(unittest.TestCase):
         'simpos##standard_popup_multi_select_scrolling_menu', 'simpos##standard_popup_scrolling_menu',
         'simpos##standard_temporary_multi_select_menu',
         'simpos##standard_temporary_multi_select_scrolling_menu', 'simpos##temporary_scrolling_menu',
+        # the magnetic tape system, the system tracer (REC-S17, S15, 2026-12-27)
+        'simpos##fixed_length_tape_file', 'simpos##labeled_volume', 'simpos##mt_utility',
+        'simpos##mt_utility_window', 'simpos##string_buffer', 'simpos##system_tracer',
+        'simpos##tape_access_status', 'simpos##tape_device', 'simpos##tape_file', 'simpos##tape_file_tap',
+        'simpos##tape_multi_volume', 'simpos##unlabeled_volume', 'simpos##variable_length_tape_file',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

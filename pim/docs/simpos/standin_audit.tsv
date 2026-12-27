@@ -1450,7 +1450,7 @@ psi/standin/symbolizer.esp	170	symbolizer:class get_interned_atom_string/3	INTER
 psi/standin/system_tracer.esp	30	system_tracer:goal/1	INTERPOLATED	block	-
 psi/standin/tape_access_status.esp	7	tape_access_status:class create/2	INTERPOLATED	block	-
 psi/standin/tape_access_status.esp	16	tape_access_status:get_status/4	INTERPOLATED	block	-
-psi/standin/tape_access_status.esp	18	tape_access_status:set_status/4	OURS	block	-
+psi/standin/tape_access_status.esp	18	tape_access_status:set_status/4	INTERPOLATED	block	-
 psi/standin/tape_multi_volume.esp	8	tape_multi_volume:class multi_volume/3	INTERPOLATED	block	-
 psi/standin/tape_multi_volume.esp	11	tape_multi_volume:class multi_volume/4	INTERPOLATED	block	-
 psi/standin/tcpip_network_subsystem.esp	23	tcpip_network_subsystem:class is_installed/1	INTERPOLATED	block	-

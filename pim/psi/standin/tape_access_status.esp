@@ -14,7 +14,7 @@ attribute result := normal, detail := none, detector := tape;
 % INTERPOLATED (HELD usage, kappa2 TGTSMT.ESP 299 get_status(StatusMT,
 % normal,_,_), BCKFIF.ESP 1105; body OURS)
 :get_status(S, S!result, S!detail, S!detector);
-% OURS
+% INTERPOLATED (selector and body OURS)
 :set_status(S, R, D, W) :- S!result := R, S!detail := D, S!detector := W;
 
 end.
