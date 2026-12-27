@@ -2490,7 +2490,11 @@ end.'''
         # hoist_slots without 'arith'): the LUU index and record loaders'
         # get_next_lpn/5 $or$ #2, refused before, now compiled; it pairs
         # with the held #2 of another arity, as their #1 above
-        self.assertEqual(c['$or$ paired with another arity'], 17)
+        # 17 -> 20 with argus_v's and desq's constructs (2026-12-27, row by
+        # row against master 7516255a: no exact row lost): kappaPCM_occ_
+        # pool_merge merge_occ_element/11, refused before, now compiled;
+        # three of its $or$s pair with held ones of another arity
+        self.assertEqual(c['$or$ paired with another arity'], 20)
         # the held cells witness two of the key macros' values (espc.py
         # key_constant): KMACS2.ESP `:command(Self,mouse#r,kappa_menu)` is
         # exact only with mouse#r the atom named `mouse#r`, and DUMP.ESP
