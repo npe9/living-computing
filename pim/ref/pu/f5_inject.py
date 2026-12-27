@@ -50,7 +50,7 @@ INJECT = {
                            "2: l.mdr2 = tagged Valid addr32(zeroExtend(v[15:0]));"),
     'imm_tag_off': (M, "3: l.mdr1 = tagged Valid pv(zeroExtend(d.emo2), zeroExtend(v[23:0]));",
                     "3: l.mdr1 = tagged Valid pv(0, zeroExtend(v[23:0]));"),
-    'walk_one_hop': (M, "else if (!isRef(w.data)) begin", "else if (!isRef(w.data) || w.n == 1) begin"),
+    'walk_one_hop': (M, "if (isRef(c)) n.next = SAsk;", "if (isRef(c) && w.n != 0) n.next = SAsk;"),
     'mrp_srp': (M, "Bool mrp = w1.any;", "Bool mrp = !w1.any;"),
     'mrp_data_only': (M, "any: w.any || c.tag[0] == 1,", "any: c.tag[0] == 1,"),
     'col_one_unbound_off': (M, "&& !(w1.n == 1 && unbound5);", ";"),
@@ -98,7 +98,7 @@ INJECT = {
     'cu_line_base': (C, "Bit#(32) base = lineOf(a);", "Bit#(32) base = a;"),
     'cu_store_back_dropped': (C, "            let h <- storeLine(dx, dm);", "            Bit#(2) h = 0;"),
     'cu_dirty_not_set': (C, "nm.wv[o] = True; nm.dirty = True;", "nm.wv[o] = True;"),
-    'cu_flush_off': (T, "    ds.clear; ss.abort; cu.flush; st <= MFlushW;", "    ds.clear; ss.abort; st <= MFlushW;"),
+    'cu_flush_off': (T, "rs.abortRedo; cu.flush; st <= MFlushW;", "rs.abortRedo; st <= MFlushW;"),
     'cu_snoop_off': (T, "if (a[32] == 1) begin cu.snoop(a[31:0]); ds.snoop(a[31:0]); end else",
                      "if (a[32] == 1) begin ds.snoop(a[31:0]); end else"),
     'cu_i_stale': (C, "ln[i] = dLineI && idm.wv[i] ? dData[i].sub(idx) : unpackCell(c);", "ln[i] = unpackCell(c);"),
@@ -144,7 +144,9 @@ UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 
             # from endPc1 = the stale pc + 1, which differs from pc + 1 only where R04 equals
             # the real pc + 1 and the eop word wrote it (never on the boot: 52 stretches equal,
             # and the bounded check's timing pins equal, 2026-12-26)
-            'pipe_endpc_unfolded'}
+            'pipe_endpc_unfolded',
+            # F5 split: as pipe_rs_cells_off (no E write meets a bundle's cells in the boot)
+            'split_stale_not_moved'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:
@@ -200,19 +202,18 @@ PIPE = {
                         (C, "        iBusyTo <= e; iMemTo = tagged Valid e;", "        iBusyTo <= e;")],
     # --- F5 pipeline second step (row 16): R / S while E runs
     # the interlock removed: R / S's result kept though E wrote an An / R register it read
-    'pipe_rs_reg_interlock_off': [(M, "    Bool h = (aw & wA[1]) != 0 || (rw & wR[1]) != 0;", "    Bool h = False;")],
+    'pipe_rs_reg_interlock_off': [(M, "    Bool h = (aw & s.wA) != 0 || (rw & s.wR) != 0;", "    Bool h = False;")],
     # ... though E wrote a cell it read (the dereference, a constant's cell)
     'pipe_rs_mem_interlock_off': [(M, "      for (Integer i = 0; i < 4; i = i + 1)\n"
-                                      "        if (fromInteger(i) < mn[1] && ma[1][i] == a) h = True;\n"
-                                      "      if (mn[1] > 4) h = True;\n", "")],
+                                      "        if (fromInteger(i) < s.mn && s.ma[i] == a) h = True;\n"
+                                      "      if (s.mn > 4) h = True;\n", "")],
     # ... though E wrote one of the bundle's own two cells
-    'pipe_rs_cells_off': [(M, "      if (cellW[1] matches tagged Valid .c &&& (a == c || a == c + 1)) hzI[1] <= True;\n", "")],
+    'pipe_rs_cells_off': [(M, "      if (a == cellA[2] || a == cellA[2] + 1) hzI[2] <= True;\n", "")],
     # timing: R / S begins under rf_lock too (the value interlock still holds)
-    'pipe_rs_rflock_off': [(T, "  rule ahead (st == MRun && !ss.busy && ds.ready && !pu.rfLocked);",
-                            "  rule ahead (st == MRun && !ss.busy && ds.ready);")],
+    'pipe_rs_rflock_off': [(T, "  Bool locked = st == MRun && pu.rfLocked;", "  Bool locked = False;")],
     # timing: no overlap, R / S after E's end (the first step's model)
-    'pipe_rs_after_e': [(T, "  rule ahead (st == MRun && !ss.busy && ds.ready && !pu.rfLocked);",
-                         "  rule ahead (False && st == MRun && !ss.busy && ds.ready && !pu.rfLocked);")],
+    'pipe_rs_after_e': [(T, "  rule ahead (onPath && !rs.busy && ds.ready && !locked);",
+                         "  rule ahead (False && onPath && !rs.busy && ds.ready && !locked);")],
     # --- F5 pipeline third step (row 21): the eop word takes the next instruction's set-up
     # the eop word's own writes not checked against what R / S read (rule 21 (b))
     'pipe_eop_own_write_off': [(P, "          else if (hit) pc[pcChainHz]", "          else if (False) pc[pcChainHz]")],
@@ -238,24 +239,53 @@ PIPE = {
     'pipe_eop_r04_kept': [(P, "      ir <= l.ir; dptIr <= l.dpt; rr[4] <= l.r04;\n      if (l.c8",
                            "      ir <= l.ir; dptIr <= l.dpt; if (!isValid(loadW.wget)) rr[4] <= l.r04;\n      if (l.c8")],
     # the set-up offered though E wrote what R / S read since (rule 21 (e): stale)
-    'pipe_eop_stale_offered': [(M, "st != SDone ? 2 : hz[0] ? 3 : hzI[0] ? 4 :", "st != SDone ? 2 : hzI[0] ? 4 :")],
+    'pipe_eop_stale_offered': [(M, "st != SDone ? 2 : w.hazard ? 3 : w.stale ? 4 :", "st != SDone ? 2 : w.stale ? 4 :")],
     # the set-up offered though S stopped on the bundle (rule 21 (e): an S stop)
-    'pipe_eop_stop_offered': [(M, "hzI[0] ? 4 : stop != 0 ? 5 : 0;", "hzI[0] ? 4 : 0;")],
+    'pipe_eop_stop_offered': [(M, "w.stale ? 4 : stop != 0 ? 5 : 0;", "w.stale ? 4 : 0;")],
     # the set-up offered when the next instruction is the driver's limit (rule 21 (f))
-    'pipe_eop_past_limit': [(T, "if (o.why == 0 && (count + 1 == limit || ss.bpc == idleCell)) o.why = 6;",
-                             "if (o.why == 0 && ss.bpc == idleCell) o.why = 6;")],
+    'pipe_eop_past_limit': [(T, "if (o.why == 0 && (count + 1 == limit || ss.bundle.pc == idleCell)) o.why = 6;",
+                             "if (o.why == 0 && ss.bundle.pc == idleCell) o.why = 6;")],
     # ... or the idle cell (rule 21 (f): the idle test skipped)
-    'pipe_eop_idle_offered': [(T, "if (o.why == 0 && (count + 1 == limit || ss.bpc == idleCell)) o.why = 6;",
+    'pipe_eop_idle_offered': [(T, "if (o.why == 0 && (count + 1 == limit || ss.bundle.pc == idleCell)) o.why = 6;",
                                "if (o.why == 0 && count + 1 == limit) o.why = 6;")],
     # timing: no chain (the eop word never takes the offer; the end in its own cycle kept)
     'pipe_eop_chain_off': [(P, "        if (offerW.wget matches tagged Valid .ofr &&& ofr.why == 0) begin",
                             "        if (offerW.wget matches tagged Valid .ofr &&& ofr.why == 0 &&& False) begin")],
     # timing: the end record the cycle after the eop word (the second step's end)
     'pipe_eop_end_late': [(P, "      else if (eop && isValid(offerW.wget)) begin", "      else if (False) begin")],
+    # --- F5 split (f5_pipeline.md "The split"): R and S as two stages
+    # an answer taken whatever its tag (a dropped or remade bundle's, the other stage's): S's ...
+    'split_s_any_answer': [(M, "&& !abortReq && port.tok == r.tok);", "&& !abortReq);")],
+    # ... R's
+    'split_r_any_answer': [(M, "!w.hazard && !abortReq && port.tok == rb[0].tok);", "!w.hazard && !abortReq);")],
+    # an answer no stage waits for not thrown away (it blocks the port)
+    'split_no_drop_answer': [(T, "  rule dropAnswer (ss.wants", "  rule dropAnswer (False && ss.wants")],
+    # E's write to what R read forgotten in R (the bundle neither read again nor marked)
+    'split_r_hazard_lost': [(M, "made[1] && !w.hazardOut;", "made[1];"),
+                            (M, "full && (!made[0] || w.hazard) && !sAsks", "full && !made[0] && !sAsks")],
+    # the watch left behind when the bundle moves to S (a later write to what R read unseen)
+    'split_watch_not_moved': [(M, "w.open(x.b.pc, stl, s);", "w.open(x.b.pc, stl, seenNone);")],
+    # ... or the mark that E wrote the bundle's own cells
+    'split_stale_not_moved': [(M, "w.open(x.b.pc, stl, s);", "w.open(x.b.pc, False, s);")],
+    # R's first read not in the watch
+    'split_first_read_unwatched': [(M, "        s = seeCell(s, at);\n", "")],
+    # R's first read is the second operand's: S not told so
+    'split_second_lost': [(M, "r.second = d.form != FLabelCell && sec;", "r.second = False;")],
+    # S's bundle dropped while R reads it again, R not told
+    'split_redo_orphan': [(T, "ss.abort; rs.abort; rs.abortRedo; cu.flush;", "ss.abort; rs.abort; cu.flush;"),
+                          (T, "ss.abort; rs.abortRedo; bc[8]", "ss.abort; bc[8]")],
+    # timing: R takes a bundle only when S is empty (one bundle in the two, as before the split)
+    'split_one_bundle': [(T, "  rule ahead (onPath && !rs.busy && ds.ready && !locked);",
+                          "  rule ahead (onPath && !rs.busy && !ss.busy && ds.ready && !locked);")],
+    # timing: S's bundle read again only once E has ended (the second step's rule)
+    'split_redo_late': [(T, "  rule redoS (onPath && ss.busy", "  rule redoS (onPath && st != MRun && ss.busy")],
+    # timing: R's bundle dropped with S's though it is the one at the next address
+    'split_r_not_kept': [(T, "Bool rHere = rs.busy && rs.bpc == pcB && !rs.stale;", "Bool rHere = False;")],
 }
 PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch',
                'cu_serial_ports', 'cu_both_miss_i_first', 'cu_mem_unshared',
-               'pipe_rs_rflock_off', 'pipe_rs_after_e', 'pipe_eop_chain_off', 'pipe_eop_end_late'}
+               'pipe_rs_rflock_off', 'pipe_rs_after_e', 'pipe_eop_chain_off', 'pipe_eop_end_late',
+               'split_one_bundle', 'split_redo_late', 'split_r_not_kept'}
 for _k, _v in PIPE.items():
     INJECT[_k] = _v
 LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end
