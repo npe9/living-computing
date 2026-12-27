@@ -130,6 +130,8 @@ echo "=== PSI side: kl1graph (IFS No.7, PP), its KL1 half on PIMOS and its ESP h
 python3 -I psi/test_kl1graph.py
 echo "=== ExReps (IFS No.6): its ESP half replayed against three live 2-PE runs ==="
 python3 -I psi/test_exreps.py
+echo "=== pmonitor: its ESP half replayed against two live runs; the manual's printed chart, dot for dot ==="
+python3 -I psi/test_pmonitor.py
 
 echo "=== the gap register and the per-method stand-in audit (tools/gaps.py --check: docs/gaps.md and docs/simpos/standin_audit.tsv equal a fresh run; tools/test_gaps.py) ==="
 python3 tools/gaps.py --check

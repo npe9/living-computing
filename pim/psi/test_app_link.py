@@ -89,7 +89,7 @@ def run(fast=True):
     saved = A.fast_paint
     if not fast:
         import espc
-        A.fast_paint = lambda: ([t for t in espc.standins(['window_pane'])][0], {})
+        A.fast_paint = lambda *_: ([t for t in espc.standins(['window_pane'])][0], {})
     try:
         psi = A.PsiSide(Probe())
         psi.ask = lambda from_psi, typed=(), listener=False: ([], '')

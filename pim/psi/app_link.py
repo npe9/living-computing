@@ -154,14 +154,23 @@ REGION = """        :paint_region(#bitmap_display, Pane!left, Pane!top, Pane!iw,
 """
 
 
-def fast_paint():
+def edited(name, text, edits):
+    for old, new in edits:
+        if text.count(old) != 1:
+            raise ValueError('app_link: %s.esp: %r is there %d times' % (name, old, text.count(old)))
+        text = text.replace(old, new)
+    return text
+
+
+def fast_paint(edits=()):
     """standin/window_pane.esp with paint_in/5's search (its local seeds/5,
     a KL0 step or more a dot) asked of the device in one send, and the
     device's method: argus_v paints a 1,245 x 938 window, some 10^8 steps.
     The region is the same one (the dots 4-connected to the seed with its
     value, inside the pane) and the drawing (painted/5) is unchanged:
     test_app_link.py Paint compares the two.  OURS, for app_link runs only;
-    the stand-in itself is not changed.  -> (template, models)"""
+    the stand-in itself is not changed.  EDITS: an application's
+    standin_edits of window_pane.  -> (template, models)"""
     import espc
     import kl0 as K
     import windev
@@ -169,7 +178,8 @@ def fast_paint():
         text, _e = espc.esplex.decode(f.read())
     if text.count(SEEDS) != 1:
         raise ValueError('app_link: window_pane.esp paint_in/5 has changed')
-    (t,), failed = espc.compile_text(text.replace(SEEDS, REGION), 'simpos')
+    text = edited('window_pane', text.replace(SEEDS, REGION), edits)
+    (t,), failed = espc.compile_text(text, 'simpos')
     assert not failed, failed
     t.standin = True
 
@@ -244,6 +254,11 @@ class App:
     # a program whose goals never all wait (native_pim, ref/native play.rs):
     # the FEP looked at every `poll` goal switches; `prio`: PIM/m's priorities
     poll, prio, waits, settle = None, False, 2000, 50
+    # string I/O codes with an empty text by which PIMOS only asks whether
+    # there is input (a menu's read_sense/2), again and again: after QUIET
+    # turns of nothing else the application waits for its user, and the last
+    # ones are answered after the next action (or never, the drive over)
+    senses, quiet = (), 4
     # PEs: PIMOS on ref/native's N-PE System, SNAP then slim.pkl
     # (native_pim.NativePimN)
     nodes = None
@@ -321,7 +336,7 @@ class App:
         for name in self.standin_files:
             with open(os.path.join(HERE, 'app_standin', name + '.esp'), 'rb') as f:
                 texts.append((name, espc.esplex.decode(f.read())[0]))
-        for name in sorted(set(self.standin_adds) | set(self.standin_edits)):
+        for name in sorted((set(self.standin_adds) | set(self.standin_edits)) - {'window_pane'}):
             methods = self.standin_adds.get(name, '')
             with open(os.path.join(espc.STANDIN, name + '.esp'), 'rb') as f:
                 text = espc.esplex.decode(f.read())[0]
@@ -329,11 +344,7 @@ class App:
             if not local:
                 head, local, tail = text.rpartition('\nend.')
             text = head + '\n' + methods + local + tail
-            for old, new in self.standin_edits.get(name, ()):
-                if text.count(old) != 1:
-                    raise ValueError('app_link: %s.esp: %r is there %d times' % (name, old, text.count(old)))
-                text = text.replace(old, new)
-            texts.append((name, text))
+            texts.append((name, edited(name, text, self.standin_edits.get(name, ()))))
         out = []
         for name, text in texts:
             ts, failed = espc.compile_text(text, 'simpos')
@@ -538,7 +549,7 @@ class PsiSide:
         self.app = app
         self.esp, self.report = app.compile_esp()
         lib = K.load_six()
-        pane, models = fast_paint()
+        pane, models = fast_paint(app.standin_edits.get('window_pane', ()))
         ours = app.standins()
         mine = {pane.id} | {t.id for t in ours}
         for t in [t for t in espc.standins() if t.id not in mine] + [pane] + ours + ts + self.esp:
@@ -671,7 +682,14 @@ class PsiSide:
         import fep_bridge as FB
         import native_pim as N
         import simpos_fs as FS
-        ended = []
+        ended, held, asked, denied = [], [], [0], [0]
+
+        def sensed(out):
+            for raw in out:
+                p = FB.show(raw)
+                if p[2] != fepm.IO or len(p) != 5 or p[3] not in self.app.senses or p[4]:
+                    return False
+            return bool(out)
 
         def ask(from_psi, typed=(), listener=False):
             got, shown = self.ask(from_psi, list(typed), listener)
@@ -687,6 +705,10 @@ class PsiSide:
                 return []
             try:
                 out, waits = ask(from_psi), 0
+                out, held[:] = held + out, []
+                asked[0] = asked[0] + 1 if sensed(out) else 0
+                if asked[0] >= self.app.quiet:
+                    held[:], out, asked[0] = out, [], 0
                 while not out and not self.inner.user:
                     line = self.app.answer(self)
                     if line is not None:
@@ -704,6 +726,11 @@ class PsiSide:
                         break
                     j, gate, what = self.actions[0][:3]
                     if gate is not None and not gate(self):
+                        # PIMOS asks again and again and may be working too
+                        if held and denied[0] < self.app.waits:
+                            denied[0] += 1
+                            out, held[:] = list(held), []
+                            continue
                         # a PIMOS that runs on by itself (App.poll) may make
                         # the gate hold later: more of it, WAITS turns at most
                         if self.busy and waits < self.app.waits:
@@ -712,6 +739,7 @@ class PsiSide:
                             continue
                         break
                     self.actions.pop(0)
+                    denied[0] = 0
                     self.given.append((self.inner.exchanges + 1, what))
                     say('action %s' % what)
                     self.shot(what)
