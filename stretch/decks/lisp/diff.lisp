@@ -1,0 +1,27 @@
+DEFINE ((
+(D (LAMBDA (E X) (COND
+  ((ATOM E) (COND ((EQ E X) 1) (T 0)))
+  (T ((GET (CAR E) (QUOTE DIFF)) (CDR E) X)))))
+(SUM (LAMBDA (A B) (COND
+  ((AND (NUMBERP A) (NUMBERP B)) (PLUS A B))
+  ((EQUAL A 0) B) ((EQUAL B 0) A) (T (LIST (QUOTE PLUS) A B)))))
+(PROD (LAMBDA (A B) (COND
+  ((AND (NUMBERP A) (NUMBERP B)) (TIMES A B))
+  ((OR (EQUAL A 0) (EQUAL B 0)) 0)
+  ((EQUAL A 1) B) ((EQUAL B 1) A) (T (LIST (QUOTE TIMES) A B)))))
+))
+DEFLIST ((
+(PLUS (LAMBDA (A X) (SUM (D (CAR A) X) (D (CADR A) X))))
+(TIMES (LAMBDA (A X) (SUM (PROD (D (CAR A) X) (CADR A))
+  (PROD (CAR A) (D (CADR A) X)))))
+(EXPT (LAMBDA (A X) (PROD (PROD (CADR A)
+  (COND ((EQUAL (CADR A) 2) (CAR A))
+        (T (LIST (QUOTE EXPT) (CAR A) (SUB1 (CADR A))))))
+  (D (CAR A) X))))
+) DIFF)
+D ((PLUS (TIMES 3 (EXPT X 2)) (PLUS (TIMES A X) 7)) X)
+D ((EXPT (PLUS X 1) 3) X)
+D ((TIMES X (TIMES X X)) X)
+(LAMBDA (X A) (EVAL (D (QUOTE (PLUS (TIMES 3 (EXPT X 2)) (TIMES A X)))
+  (QUOTE X)) (LIST (CONS (QUOTE X) X) (CONS (QUOTE A) A)))) (5 7)
+STOP)))

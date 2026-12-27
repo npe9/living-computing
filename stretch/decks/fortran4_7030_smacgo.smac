@@ -1,0 +1,99 @@
+! fortran4_7030_smacgo.smac -- the end of FTNPH1 under the LPC: PH1's cards, staged
+! STAGE arcs up in the output's place, go through SMAC with the generators of
+! strap/fortran4/ph1.smac, and the STRAP II source to the output file.
+!
+! >>> A RECONSTRUCTION, 2026-12.  C22-6729 p.7 Fig. 1 has SMAC I source go into PH1
+! >>> EXPANSION.  That PH1 has the SMAC processor in it, and is run so many cards at a
+! >>> time, is CHOSEN; so are the places. <<<
+!
+! The shell (decks/smac7030_shell.strap) and the generators' images are words that the
+! build put at SHBASE, with its input block SMIN and its output block SMOUT.
+AFTER   MPROC
+! the staged file is the input now
+        MMOV, OUTA0, INA0
+        MCALL, REWND
+        MSET, INPW, 1.0
+        LV, $3, OUTA0
+        V-I, $3, STAGE
+        MCALL, OUTBEG, $X3
+        MSET, OUTPW, 10.0
+        MSET, SMHAVE, 0
+        MSET, SMEND, 0
+! a block of cards: 250 at most, and it ends where a statement does
+SMG1    LVI, $7, SMIN
+        LCI, $7, 250
+        LVI, $10, 0
+        MZE, SMHAVE, SMG2
+        LVI, $3, SMHOLD
+        SIC, $15
+        B, SMMOVE
+SMG2    MCALL, SMCARD
+        MIE, $3, 0, SMG4
+        L(BU,8), SMHOLD
+        KI(BU,8), (8)44
+        BAE, SMG3
+        KCI, $7, 20
+        BXL, SMG5
+SMG3    LVI, $3, SMHOLD
+        SIC, $15
+        B, SMMOVE
+        B, SMG2
+SMG4    MSET, SMEND, 1.0
+        MSET, SMHAVE, 0
+        B, SMG6
+SMG5    MSET, SMHAVE, 1.0
+SMG6    MIE, $10, 0, SMG9
+        SV, $10, SMCT
+        L(BU,64), ZERO
+        ST(BU,64), SHINP
+        ST(BU,64), SHOUTC
+        LVI, $3, SMIN
+        SV, $3, SHINP
+        L(BU,18), SMCT
+        ST(BU,18), SHINP+.28
+        LVI, $3, SMOUT
+        SV, $3, SHOUTP
+        SX, $13, SMSP
+        B, SHGO
+! the shell comes back here, or, if it found an error, to SMBAD
+SMBACK  LX, $13, SMSP
+        L(BU,18), SHOUTC+.6
+        ST(BU,18), SMCT
+        LV, $8, SMCT
+        MIL, $8, SMOMAX, SMG7
+SMBAD   MERR, 230
+SMG7    LVI, $7, SMOUT
+SMG8    MIE, $8, 0, SMG85
+        SV, $7, RECA
+        V+I, $7, 10.0
+        SV, $7, OP
+        SIC, $15
+        B, OUTREC
+        V-I, $8, 1.0
+        B, SMG8
+SMG85   MZE, SMEND, SMG1
+SMG9    MCALL, OUTARC, KK1P, ZERO
+        MRET
+! SMMOVE: the card at $3 to $7
+SMMOVE  LCI, $3, 10
+SMM1    L(BU,64)(V+I), 1.0($3)
+        ST(BU,64)(V+I), 1.0($7)
+        CB, $3, SMM1
+        V+I, $10, 1.0
+        C-I, $7, 1
+        B, 0($15)
+! SMCARD: the next staged card to SMHOLD; $3 0 at the end
+SMCARD  MPROC
+        LVI, $8, SMHOLD
+        LCI, $8, 10
+SMC1    MCALL, INWD
+        MIE, $1, 0, NXR0
+        ST(BU,64)(V+I), 1.0($8)
+        CB, $8, SMC1
+        MRET, KK1P
+        CNOP
+SMHAVE  MCELL
+SMEND   MCELL
+SMCT    MCELL
+SMSP    MCELL
+SMHOLD  DR(BU,64), 10

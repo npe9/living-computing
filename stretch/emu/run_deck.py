@@ -149,7 +149,7 @@ def script(g, argv, cap, trace, manual, bench=False):
     if g["reader_deck"]:
         path, _words, first, refills = g["reader_deck"]
         out.append(f"readerdeck {os.path.abspath(path)} {first}")
-        out += ["refill %d %d %d %d" % tuple(r) for r in refills or []]
+        out += ["refill %d %d %d %d" % tuple(r[:4]) + ("" if (*r, True)[4] else " quiet") for r in refills or []]
     for key, what in (("reader_image", "reader"), ("tape_image", "tape"), ("console_switches", "switch")):
         for i, v in enumerate(g[key] or []):
             out.append(f"{what} {i} {h(v)}")

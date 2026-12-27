@@ -19,11 +19,12 @@ model.** The BSS processor, the library and the compiler are RECONSTRUCTIONS.
 | Kolmogorov | the same lines and the same allowed differences as `check_fortran4_reports.py` | 1,987,072 |
 | BI-CHI | the same | 3,919,091 |
 
-**The FORTRAN compiler is not a 7030 program yet.** For a `TYPE,COMPILGO,FORTRAN`
+**By default the FORTRAN compiler is the host's.** For a `TYPE,COMPILGO,FORTRAN`
 deck `run_job.py` compiles on the host (`strap/fortran4`, `strap/strap2`), prints
 that it did, and gives MCP the deck a compilation would have punched, as
-`TYPE,GO,FORTRAN`. The chain LPC, STRAP II, LPC, BSS (C22-6729 p.7) does not run: of
-it only STRAP II's phases and BSS exist here as 7030 programs, and there is no LPC.
+`TYPE,GO,FORTRAN`. The chain of 7030 programs, LPC, the FORTRAN phases, SMAC, STRAP II, BSS (C22-6729
+p.7), runs with `run_job.py --no-host`, and with stubs for the processors with
+`--chain`: `docs/lpc.md`.
 
 ## How a GO,FORTRAN job goes
 

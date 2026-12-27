@@ -1,0 +1,595 @@
+! fortran4_7030_ph23.smac -- PH2-3, INDEXING (C22-6729 p.7 Fig. 1), as a 7030
+! program: every operand gets a machine address, and a subscript the index
+! instructions that go before it.
+!
+! >>> A RECONSTRUCTION, 2026-12, after strap/fortran4/index.py, whose header has the
+! >>> operands and the new macros and whose output it must match record for
+! >>> record.  All of it is CHOSEN there: no value is kept in an index register
+! >>> from one macro to the next.  Not IBM's code; none is known to survive. <<<
+!
+! A NODE to a name, found from its atom's AP: half-words of its class, dimensions,
+! storage block's label and place there (an atom)
+XCLS    SYN, 0
+XDIM    SYN, 0.32
+XBAS    SYN, 1.0
+XOFF    SYN, 1.32
+!
+HROOM   SYN, 0
+ARGS    MCELL
+!
+PHASE   MPROC
+        MSET, ARGS, 0
+PXA1    MCALL, RDREC
+        MIE, $3, 0, PXA9
+        LV, $7, $X3
+        LV, $8, E0($7)
+        LV, $1, AV($8)
+        KVI, $1, 0
+        BXE, PXA2
+        B, 0($1)
+PXA2    MCALL, PUTREC, $X7
+PXA3    MMOV, HBASE, HP
+        B, PXA1
+PXA9    MRET
+!
+ISYM    MCALL, NODE, E1($7)
+        LV, $9, $X3
+        MMOV, E3($7), XCLS($9)
+        MMOV, E4($7), XBAS($9)
+        MMOV, E5($7), XOFF($9)
+        MMOV, E6($7), XDIM($9)
+        MCALL, PUTREC, $X7
+! the dimensions stay
+        MMOV, HP, HBASE
+        B, PXA1
+! LOD ADD SUB MUL DIV
+IONE    MCALL, OPER, E2($7), K1
+        LV, $9, $X3
+        MEMIT, $X8, E1($7), $X9
+        B, PXA3
+! LDU STO SGN
+IBARE   MCALL, OPER, E1($7), K1
+        LV, $9, $X3
+        MEMIT, $X8, $X9
+        B, PXA3
+IREM    MCALL, OPER, E2($7), K1
+        LV, $9, $X3
+        MCALL, OPER, E3($7), K2
+        LV, $10, $X3
+        MEMIT, $X8, E1($7), $X9, $X10
+        B, PXA3
+! JTR JFA SET
+IJMP    MCALL, OPER, E1($7), K1
+        LV, $9, $X3
+        MEMIT, $X8, $X9, E2($7)
+        B, PXA3
+IINX    MCALL, OFFSET, E1($7), E2($7), E3($7)
+        B, PXA3
+ICGO    LV, $9, E1($7)
+        MCALL, SCALR, E1($9), K1
+        LV, $9, $X3
+        MEMIT, KLXI, K1, $X9
+        MEMIT, $X8, E2($7)
+        B, PXA3
+IAGO    LV, $9, E1($7)
+        MCALL, SCALR, E1($9), K1
+        LV, $9, $X3
+        MEMIT, $X8, $X9
+        B, PXA3
+IASG    LV, $9, E2($7)
+        MCALL, SCALR, E1($9), K1
+        LV, $9, $X3
+        MEMIT, $X8, E1($7), $X9
+        B, PXA3
+ICAL    MCALL, CALLX, E1($7), E2($7), E3($7)
+        B, PXA3
+!
+NODE    LV, $1, AP($3)
+        KVI, $1, 0
+        BXE, NODE1
+        MRETL, $X1
+NODE1   LV, $4, $X3
+        LV, $3, APTR
+        SV, $3, AP($4)
+        L(BU,64), ZERO
+        ST(BU,64), 0($3)
+        ST(BU,64), 1.0($3)
+        LV, $2, $X3
+        V+I, $2, 2.0
+        SV, $2, APTR
+        KVI, $2, HEAP-100.0
+        BXL, RET15
+        MERR, 202
+!
+! ======== operands
+! TEMPO: temporary $3, as (m %T n 0)
+TEMPO   MPROC
+        LV, $7, $X3
+        MLIST, $3, KMM, KPTT, $X7, K0
+        MRET
+! SCALR: the operand of the scalar $3; the index register $4 is free to use
+SCALR   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+! its name: ? and a number, a temporary; with a point in it, a statement function's
+! dummy
+        LV, $9, $X7
+        V+I, $9, AT
+        LV, $10, $X9
+        V+, $10, AL($7)
+        L(BU,8), 0($9)
+        KI(BU,8), (8)167
+        BZAE, SCL2
+        MCALL, TXBEG
+SCL1    V+, $9, C8
+        MBNL, $9, $X10, SCL11
+        L(BU,8), 0($9)
+        ST(BU,8), SCLC+.10
+        MCALL, TXCHR, SCLC
+        B, SCL1
+SCL11   MCALL, TXEND
+        MCALL, TEMPO, $X3
+        MRET
+SCL2    L(BU,8), 0($9)
+        KI(BU,8), (8)164
+        BAE, SCL3
+        V+, $9, C8
+        MBL, $9, $X10, SCL2
+        MZE, AP($7), ERR207
+        LV, $9, AP($7)
+        MCE, XCLS($9), KDSCA, SCL3
+        MLIST, $3, KMM, XBAS($9), XOFF($9), K0
+        MRET
+SCL3    MEMIT, KLXC, $X8, $X7
+        MLIST, $3, KMM, KST, K0, $X8
+        MRET
+        CNOP
+SCLC    MCELL
+!
+! OPER: the machine operand of $3, with the index register $4
+OPER    MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MDISP, E0($7)
+OCON    MLIST, $3, KKK, E1($7), E2($7)
+        MRET
+OSAME   MRET, $X7
+OTEM    MCALL, TEMPO, E1($7)
+        MRET
+OVAR    MCALL, SCALR, E1($7), $X8
+        MRET
+OWHO    MCALL, TEMPO, E2($7)
+        LV, $9, $X3
+        MEMIT, KLXI, $X8, $X9
+        LVI, $4, 0
+        V-I, $4, 1.0
+        B, OCE1
+OCEL    LV, $9, E2($7)
+        MLIST, $10, KTBIG, $X9
+        MEMIT, KLXC, $X8, $X10
+        LVI, $4, 0
+OCE1    LV, $3, E1($7)
+        LV, $5, $X8
+        LVI, $6, 1.0
+        MCALL, ATX
+        MRET
+! an element: the constant part of its place, $10, and its one variable, $11 (0 if it has
+! none), of stride 1 (PH2-2 saw to that)
+OELE    MCALL, NODE, E1($7)
+        LV, $9, XDIM($3)
+        V+I, $9, .32
+        LVI, $10, 0
+        LVI, $11, 0
+        MSET, STRID, 1.0
+        MITER, $12, $X7, 2, OEL9
+OEL1    MZE, STRID, ERR207
+        MCALL, LINEAR, 0($12)
+        MIE, $4, 0, OEL2
+        MIE, $3, 0, OEL2
+        MIN, $11, 0, OEL2
+        LV, $11, $X4
+OEL2    LV, $3, $X5
+        V-I, $3, 1.0
+        MCALL, SMUL, $X3, STRID
+        V+, $10, $X3
+        LV, $14, 0($9)
+        MCALL, DIGITS, $X14
+        MIE, $1, 0, OEL3
+        MCALL, ATINT, $X14
+        MCALL, IMUL, $X3, STRID
+        SV, $3, STRID
+        B, OEL4
+OEL3    MSET, STRID, 0
+OEL4    V+I, $9, .32
+        MNEXT, $12, OEL1
+OEL9    MIE, $11, 0, OEL5
+        MCALL, SCALR, $X11, $X8
+        LV, $9, $X3
+        MEMIT, KLXI, $X8, $X9
+OEL5    LV, $3, E1($7)
+        LV, $4, $X10
+        LV, $5, $X8
+        LV, $6, $X11
+        MCALL, ATX
+        MRET
+        CNOP
+STRID   MCELL
+! ATX: the operand $4 words into the array $3, the index register $5; $6 not 0: it holds
+! an index already
+ATX     MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        LV, $9, $X5
+        LV, $10, $X6
+        MCALL, NODE, $X7
+        LV, $11, $X3
+        MCN, XCLS($11), KDARR, ATX2
+        LV, $12, KLXC
+        MIE, $10, 0, ATX1
+        LV, $12, KAXC
+ATX1    MEMIT, $X12, $X9, $X7
+        MCALL, INTAT, $X8
+        LV, $12, $X3
+        MLIST, $3, KMM, KST, $X12, $X9
+        MRET
+ATX2    MCALL, ATINT, XOFF($11)
+        V+, $3, $X8
+        MCALL, INTAT, $X3
+        LV, $12, $X3
+        MIN, $10, 0, ATX3
+        LV, $9, K0
+ATX3    MLIST, $3, KMM, XBAS($11), $X12, $X9
+        MRET
+! DIGITS: is the atom $3 a number?  $1 not 0 if so
+DIGITS  LVI, $1, 0
+        L(BU,8), AT($3)
+        KI(BU,8), (8)140
+        BAL, RET15
+        LVI, $1, 1.0
+        B, 0($15)
+!
+! LINEAR: the subscript $3 as c*v+c': $3 c, $4 v or 0, $5 c'
+LINEAR  MPROC
+        LV, $7, $X3
+        LV, $8, E0($7)
+        MBN, $8, KCC, LINR1
+        MCALL, ATINT, E2($7)
+        LV, $5, $X3
+        LVI, $4, 0
+        LVI, $3, 0
+        MRET
+LINR1   MBN, $8, KVV, LINR2
+        LVI, $3, 1.0
+        LV, $4, E2($7)
+        LVI, $5, 0
+        MRET
+LINR2   MCN, E2($7), KST, LINR3
+        LV, $3, E3($7)
+        MCALL, ATINT, E2($3)
+        LV, $4, E4($7)
+        LV, $4, E2($4)
+        LVI, $5, 0
+        MRET
+LINR3   MCALL, LINEAR, E3($7)
+        LV, $8, $X3
+        LV, $9, $X4
+        LV, $3, E4($7)
+        MCALL, ATINT, E2($3)
+        LV, $5, $X3
+        MCN, E2($7), KMI, LINR4
+        LVI, $5, 0
+        MSUB, $5, $X3
+LINR4   LV, $3, $X8
+        LV, $4, $X9
+        MRET
+!
+! ======== INX: the offset of the element with the subscripts $5 of the array $3 into
+! the index cell $4, by fixed point arithmetic, from the last subscript to the first:
+! ((s3-1)*d2 + s2-1)*d1 + s1-1.  $7 the dimensions, $8 the cell, $9 the subscript's
+! number, $10 the constant so far, $11 not 0 once the accumulator holds a sum
+OFFSET  MPROC
+        LV, $8, $X4
+        LV, $12, $X5
+        MCALL, NODE, $X3
+        LV, $7, XDIM($3)
+        LVI, $9, LNT
+        MITER, $10, $X12, 0, OFF1
+OFF0    MCALL, LINEAR, 0($10)
+        SV, $3, 0($9)
+        SV, $4, .32($9)
+        SV, $5, 1.0($9)
+        V+I, $9, 2.0
+        MNEXT, $10, OFF0
+OFF1    LV, $12, $X9
+        V-I, $12, 2.0
+! the products that are not in the last subscript, to the scratch words
+        LVI, $9, LNT
+        LVI, $10, 0
+OFF2    MBNL, $9, $X12, OFF3
+        V+I, $10, 1.0
+        MZE, .32($9), OFF21
+        LV, $3, 0($9)
+        MIE, $3, 0, OFF21
+        MIE, $3, 1.0, OFF21
+        MCALL, PRODCT, $X3, .32($9)
+        MCALL, SCRAT, $X10
+        LV, $11, $X3
+        MEMIT, KSTO, $X11
+OFF21   V+I, $9, 2.0
+        B, OFF2
+OFF3    LVI, $11, 0
+        MZE, .32($12), OFF31
+        MZE, 0($12), OFF31
+        MCALL, PRODCT, 0($12), .32($12)
+        LVI, $11, 1.0
+OFF31   LV, $10, 1.0($12)
+        V-I, $10, 1.0
+! the others, the last first; $9 the subscript's place, and $14 its dimension's
+        LV, $9, $X12
+        LV, $14, $X7
+        LV, $3, 0($7)
+OFF32   V+I, $14, .32
+        V-I, $3, 1.0
+        KVI, $3, 0
+        BXH, OFF32
+OFF4    KVI, $9, LNT
+        BZXH, OFF8
+        V-I, $9, 2.0
+        V-I, $14, .32
+        LV, $12, 0($14)
+        MCALL, DIGITS, $X12
+        MIE, $1, 0, OFF5
+        MIE, $11, 0, OFF41
+        MBE, $12, K1, OFF41
+        MLIST, $3, KKK, KI, $X12
+        LV, $4, $X3
+        MCALL, EMI, KMUL
+OFF41   MCALL, ATINT, $X12
+        LV, $4, $X3
+        LV, $3, $X10
+        MCALL, SMUL
+        LV, $10, $X3
+        B, OFF6
+OFF5    MIE, $11, 0, OFF51
+        MIE, $10, 0, OFF52
+        MCALL, KONST, KADD, $X10
+        B, OFF52
+OFF51   MCALL, KONST, KLOD, $X10
+OFF52   MCALL, SCALR, $X12, K1
+        LV, $4, $X3
+        MCALL, EMI, KMUL
+        LVI, $11, 1.0
+        LVI, $10, 0
+OFF6    LV, $12, .32($9)
+        MIE, $12, 0, OFF7
+        LV, $3, 0($9)
+        MIE, $3, 0, OFF7
+        MIN, $3, 1.0, OFF61
+        MCALL, SCALR, $X12, K1
+        B, OFF62
+! the scratch word of subscript k is number k+1
+OFF61   LVI, $3, 0
+        LVI, $4, LNT
+OFF63   V+I, $3, 1.0
+        KV, $4, $X9
+        BXE, OFF64
+        V+I, $4, 2.0
+        B, OFF63
+OFF64   MCALL, SCRAT, $X3
+OFF62   LV, $4, $X3
+        LV, $3, KADD
+        MIN, $11, 0, OFF65
+        LV, $3, KLOD
+OFF65   MCALL, EMI
+        LVI, $11, 1.0
+OFF7    V+, $10, 1.0($9)
+        V-I, $10, 1.0
+        B, OFF4
+OFF8    MIN, $11, 0, OFF81
+        MCALL, KONST, KLOD, $X10
+        B, OFF82
+OFF81   MIE, $10, 0, OFF82
+        MCALL, KONST, KADD, $X10
+OFF82   MEMIT, KLXL, K1
+        MLIST, $9, KTBIG, $X8
+        MEMIT, KSXC, K1, $X9
+        MRET
+        CNOP
+LNT     DR(BU,64), 40
+! EMI: the fixed point macro $3 of the operand $4
+EMI     MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MEMIT, $X7, KI, $X8
+        MRET
+! KONST: the fixed point macro $3 of the constant $4
+KONST   MPROC
+        LV, $7, $X3
+        MCALL, INTAT, $X4
+        LV, $8, $X3
+        MLIST, $9, KKK, KI, $X8
+        MEMIT, $X7, KI, $X9
+        MRET
+! SCRAT: scratch word $3, as (m %X n 0)
+SCRAT   MPROC
+        MCALL, INTAT, $X3
+        LV, $7, $X3
+        MLIST, $3, KMM, KPTX, $X7, K0
+        MRET
+! PRODCT: $3 times the variable $4 in the accumulator
+PRODCT  MPROC
+        LV, $7, $X3
+        MCALL, SCALR, $X4, K1
+        LV, $4, $X3
+        MCALL, EMI, KLOD
+        MIE, $7, 1.0, PRD9
+        MCALL, KONST, KMUL, $X7
+PRD9    MRET
+!
+! ======== argument words (p.31)
+! ADDR: the argument $3: $3 its static operand and $4 the a2 that goes with it; or $3
+! 0, and its address is in $1
+ADDR    MPROC
+        LV, $7, $X3
+        LV, $8, E0($7)
+        MBE, $8, K0, ADD1
+        MBE, $8, K1, ADD1
+        MBN, $8, KFM, ADD2
+ADD1    LV, $4, $X7
+        MRET, $X7
+ADD2    MBN, $8, KPP, ADD3
+        MCALL, NODE, E1($7)
+        MCE, XCLS($3), KDPRO, ADD31
+        MLIST, $9, KTV, E1($7)
+        B, ADD8
+ADD3    MBN, $8, KAA, ADD4
+        MCALL, NODE, E1($7)
+        LV, $9, $X3
+        MCN, XCLS($9), KDARR, ADD32
+ADD31   MEMIT, KLXC, K1, E1($7)
+        B, ADD7
+ADD32   MCALL, FIRST, E1($7)
+        LV, $9, $X3
+ADD8    LV, $4, $X9
+        MRET, $X9
+ADD4    MCALL, OPER, $X7, K1
+        LV, $9, $X3
+        MCN, E0($9), KMM, ADD5
+        MCN, E3($9), K0, ADD6
+ADD5    MBN, $8, KEE, ADD8
+        MCALL, FIRST, E1($7)
+        LV, $4, $X3
+        MRET, $X9
+ADD6    MCN, E1($9), KST, ADD61
+        MCE, E2($9), K0, ADD62
+ADD61   MEMIT, KAXA, K1, E1($9), E2($9)
+ADD62   MBE, $8, KEE, ADD63
+        MBE, $8, KXX, ADD63
+        MBN, $8, KWW, ADD7
+ADD63   MCALL, FIRST, E1($7)
+        LV, $4, $X3
+        MRET, ZERO
+ADD7    MLIST, $4, K0
+        MRET, ZERO
+! FIRST: the operand of the first word of the array $3, (0) for a dummy
+FIRST   MPROC
+        MCALL, NODE, $X3
+        LV, $7, $X3
+        MCN, XCLS($7), KDARR, FIR1
+        MLIST, $3, K0
+        MRET
+FIR1    MLIST, $3, KMM, XBAS($7), XOFF($7), K0
+        MRET
+!
+! CALLX: (CAL kind name (argument ...)): the kind $3, the name $4, the arguments $5
+CALLX   MPROC
+        LV, $7, $X3
+        LV, $8, $X4
+        MBEG
+        MITER, $9, $X5, 0, CAL9
+CAL1    LV, $10, 0($9)
+        MSET, CALB, 0
+        LVI, $14, 0
+        LV, $3, E0($10)
+        MATM, $3, CAL2
+        LV, $14, E1($10)
+        LV, $10, E0($10)
+CAL2    MCALL, ADDR, $X10
+        LV, $11, $X3
+        LV, $12, $X4
+        MIN, $11, 0, CAL3
+        MCALL, CALAB
+        MEMIT, KSAR, K1, CALB, K0
+        MLIST, $11, KAT, CALB
+CAL3    MIE, $14, 0, CAL8
+        MCALL, ADDR, $X14
+        LV, $12, $X3
+        MIN, $12, 0, CAL8
+        MNZ, CALB, CAL4
+        MCALL, CALAB
+CAL4    MEMIT, KSAR, K1, CALB, K32
+        MLIST, $12, KAT, CALB
+CAL8    MLIST, $3, $X11, $X12
+        MPUSH, $X3
+        MNEXT, $9, CAL1
+CAL9    MEND
+        LV, $9, $X3
+        MBN, $7, KS, CALB2
+        LV, $3, AP($8)
+        MIE, $3, 0, CALB2
+        MCN, XCLS($3), KDPRO, CALB2
+        MEMIT, KLXC, K2, $X8
+        LV, $7, KD
+CALB2   MEMIT, KCAL, $X7, $X8, $X9
+        MRET
+! CALAB: a new argument word's number
+CALAB   MPROC
+        LV, $3, ARGS
+        V+I, $3, 1.0
+        SV, $3, ARGS
+        MCALL, INTAT, $X3
+        SV, $3, CALB
+        MRET
+        CNOP
+CALB    MCELL
+!
+! ======== the words this phase knows.  Value: the place for a macro or an operand
+        CNOP
+ATOMB   SYN, $
+KDSCA   MATOM, DSCALAR
+KDARR   MATOM, DARRAY
+KDPRO   MATOM, DPROC
+KI      MATOM, I
+KS      MATOM, S
+KD      MATOM, D
+KKK     MATOM, k
+KMM     MATOM, m
+KST     MATOM, *
+KPTT    MATOM, &T
+KPTX    MATOM, &X
+KTBIG   MATOM, T
+K0      MATOM, 0
+K1      MATOM, 1
+KMI     MATOM, -
+K2      MATOM, 2
+K32     MATOM, 32
+KTV     MATOM, tv
+KAT     MATOM, at
+KLXI    MATOM, LXI
+KLXL    MATOM, LXL
+KLXC    MATOM, LXC
+KAXC    MATOM, AXC
+KAXA    MATOM, AXA
+KSXC    MATOM, SXC
+KSAR    MATOM, SAR
+KCC     MATOM, c, OCON
+KHH     MATOM, h, OSAME
+KTT     MATOM, t, OTEM
+KVV     MATOM, v, OVAR
+KEE     MATOM, e, OELE
+KWW     MATOM, w, OWHO
+KXX     MATOM, x, OCEL
+KFM     MATOM, fm
+KPP     MATOM, p
+KAA     MATOM, a
+KSYM    MATOM, SYM, ISYM
+KLOD    MATOM, LOD, IONE
+KADD    MATOM, ADD, IONE
+KSUB    MATOM, SUB, IONE
+KMUL    MATOM, MUL, IONE
+KDIV    MATOM, DIV, IONE
+KLDU    MATOM, LDU, IBARE
+KSTO    MATOM, STO, IBARE
+KSGN    MATOM, SGN, IBARE
+KREM    MATOM, REM, IREM
+KJTR    MATOM, JTR, IJMP
+KJFA    MATOM, JFA, IJMP
+KSET    MATOM, SET, IJMP
+KINX    MATOM, INX, IINX
+KCGOM   MATOM, CGO, ICGO
+KAGOM   MATOM, AGO, IAGO
+KASG    MATOM, ASG, IASG
+KCAL    MATOM, CAL, ICAL
+ATOME   SYN, $
+PHTOP   SYN, $
+        END, START
