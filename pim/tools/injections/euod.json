@@ -144,8 +144,12 @@
   {
    "name": "put_contents_with_key_missing",
    "expect": [
+    "test_backward",
     "test_hash_put_contents_with_key",
+    "test_interpolation",
+    "test_join_and_separate",
     "test_route",
+    "test_screens",
     "test_sheet_of_thought",
     "test_theory_files"
    ],
