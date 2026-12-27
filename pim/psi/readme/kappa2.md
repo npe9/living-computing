@@ -15,8 +15,8 @@ from the held package `kappa.ptf` instead of our compilation of its source.
 
 **Verdict: RUNS-MATCHES.** The manual's session runs from the login to
 TERMINATE, and what the manual prints as results comes out.  Since
-2026-12-27 it also runs the rest of section 6, every utility of section 9
-and the NF2 table interface.
+2026-12-27 it also runs the rest of section 6, section 9's utilities (but
+the cartridge tape's, 9.1.2) and the NF2 table interface.
 
 ## The route
 
@@ -50,7 +50,6 @@ The manual is `kappa2.doc.ps` in the archive (typeset pages below).
 | `report` .. | 9 | REPORTING, DATABASE, PHYSICAL |
 | `shutdown` .. `terminate_ok` | 3.4 | SHUTDOWN, then TERMINATE: the kernel's process ends |
 
-
 ## What matches the manual
 
 1. **Table A (6.2.1 (b)).** The figure gives the results of two searches
@@ -65,7 +64,6 @@ The manual is `kappa2.doc.ps` in the archive (typeset pages below).
    round trip: the manual's records are also the input.
 3. **The error window of 3.3**: the summary `volume_not_found` and the
    supplement `[volume_name("DK0")]`.
-
 4. **Section 9's utilities** agree with one another: Table A comes back from
    its backup as it was, gene2's records are those of 5.3.2, and the held
    DATABASE CHECKER finds no fault in the pages our disk, hash and 2-3 tree
