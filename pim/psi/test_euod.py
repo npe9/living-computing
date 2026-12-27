@@ -63,7 +63,7 @@ def session(route='start'):
     after LIMIT s (psi/test_papyrus.py's form); the first call starts the
     routes, side by side"""
     if not _CHILD:
-        for r in ('start', 'p107', 'print'):
+        for r in ('start', 'p107', 'print', 'intu_type'):
             _CHILD[r] = subprocess.Popen([sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run',
                                           '--route', r, '--report'], stdout=subprocess.PIPE,
                                          stderr=subprocess.DEVNULL, text=True)
@@ -265,6 +265,48 @@ class P107(unittest.TestCase):
             'separated': 154877,
         }
         self.assertEqual({k: rep['dots'].get(k) for k in want}, want)
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class IntuType(unittest.TestCase):
+    """FGCS'88 demonstration 6A, folio 6A-3 (88jDEMO06a.pdf, PRINTED there):
+    intuitionistic type theory, its syntax, rules and constructive proof"""
+
+    def trees(self):
+        stop, rep = session('intu_type')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        return rep['trees']
+
+    def test_steps(self):
+        # each step of the printed proof: the rule's name, the numbers of
+        # the assumptions it rests on and the judgement, letter for letter
+        import euod
+        t = self.trees()
+        for stage, (rule, deps, wff) in euod.INTU_TYPE_PROOF.items():
+            if stage == 'def3':
+                continue
+            derived = [x for x in t[stage] if x.startswith('(')]
+            self.assertEqual(len(derived), 1, stage)
+            self.assertTrue(derived[0].endswith(' /%s{%s}/ %s' % (rule, deps, wff)), (stage, derived))
+
+    def test_last_step(self):
+        # FINDING: the page ends in ~(~(P∨~P)); the held (1992) unparser
+        # puts no parentheses about a prefix constructor under itself
+        # (BUP/bup.esp make_string/7 asks 1 < Pos), so ~~(P∨~P)
+        import euod
+        rule, deps, wff = euod.INTU_TYPE_PROOF['def3']
+        want = wff.replace('~(~(P∨~P))', '~~(P∨~P)')
+        self.assertNotEqual(want, wff)
+        self.assertTrue(self.trees()['def3'][0].endswith(' /%s{%s}/ %s' % (rule, deps, want)))
+
+    def test_whole(self):
+        # the tree's shape and the assumptions' printed numbers: the second
+        # [f..], a copy, has the first one's 2
+        f = '[f∈(P∨(P⊃⊥))⊃⊥]2'
+        t = self.trees()['imp_e2'][0]
+        self.assertTrue(t.startswith('((((%s ([x∈P]1) /inlI{1}/ ' % f), t)
+        self.assertIn(' %s) /⊃E{2}/ ' % f, t)
+        self.assertEqual((t.count(f), t.count('[')), (2, 3))
 
 
 @unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')

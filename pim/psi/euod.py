@@ -95,6 +95,11 @@ ADDITIONS = (
      'class ras_pmacs_editor has\n\nnature  standard_editor;\n\ninstance\n',
      '\n:tenkey(Editor):-\n    Window = Editor!window,\n'
      '    :command(Window,Window!insert_code,insert_tenkey,1),\n    :insert_tenkey(Editor), !;\n'),
+    # the sheet of thought binds the middle button itself (mouse#m the
+    # discharge click, mouse#mm a menu: PROOF/proof1.esp:1121-1122, HELD), so
+    # its window owns it, as KWIC's output window does (OURS place)
+    ('PROOF/proof1.esp', '    Obj!window:=Swindow,\n    :move_to_activate(#ras_window_utility,Swindow),\n',
+     '    :own_middle(#coordinator,Swindow,m), :own_middle(#coordinator,Swindow,mm),\n'),
     ('DEF/def.esp', 'class ras_pmacs_window has\n\nnature  pmacs_window;\n\ninstance\n',
      '\nafter:set_key_assign(Window,_):-\n    ' + ',\n    '.join(
          ':set_key_assign(Window,keypad#"%s",tenkey,[])' % k for k in '0123456789') + ', !;\n'),
@@ -846,13 +851,54 @@ def install_theories(m, names):
             m.set_slot(f, 'size', 2 * len(symbol_codes(text)))
 
 
+def _assume6a(x, y, text, select=1):
+    """_assume with TEXT's symbols"""
+    return _l((x, y), 1 + select) + ['key enter', 'quiet'] + _l((x + 115, y + 28)) + \
+        _l(POS['input_text']) + typed(text) + ['key enter', 'quiet']
+
+
+# 6A-3's proof on SHEET_OF_THOUGHT, PRINTED: {stage: (rule, its numbers, the
+# judgement derived)}, from [x∈P]1 and [f∈(P∨(P⊃⊥))⊃⊥]2 (twice)
+INTU_TYPE_PROOF = {
+    'inlI': ('inlI', '1', 'inl(x)∈P∨(P⊃⊥)'),
+    'imp_e': ('⊃E', '2,1', 'f@inl(x)∈⊥'),
+    'lam_x': ('λI', '2', 'λx.f@inl(x)∈P⊃⊥'),
+    'inrI': ('inrI', '2', 'inr((λx.f@inl(x)))∈P∨(P⊃⊥)'),
+    'imp_e2': ('⊃E', '2', 'f@inr((λx.f@inl(x)))∈⊥'),
+    'lam_f': ('λI', '', 'λf.f@inr((λx.f@inl(x)))∈(P∨(P⊃⊥)⊃⊥)⊃⊥'),
+    'def1': ('def', '', 'λf.f@inr((λx.f@inl(x)))∈~(P∨(P⊃⊥)⊃⊥)'),
+    'def2': ('def', '', 'λf.f@inr((λx.f@inl(x)))∈~(P∨~P⊃⊥)'),
+    'def3': ('def', '', 'λf.f@inr((λx.f@inl(x)))∈~(~(P∨~P))')}
+INTU_ROWS = ('⊃E', 'λI', 'inlI', 'inrI')       # the rule menu's order, by code
 THEORY_OF = {'intu_type': ('intu_type',)}         # {route: the theories it finds}
 INTU_TYPE = [('intu_type', ['click l 60 28', 'quiet']),
              ('activate', ['click l 120 55', 'quiet', 'quiet']),
              ('syntax', _l(POS['syntax'], 2)),
              ('make', _l(POS['make'], 2)),
-             ('test', _l(POS['test'], 2)),
-             ('t1', _l(POS['test_text']) + typed('λf.f@inr((λx.f@inl(x)))∈~(~(P∨~P))') + ['key enter', 'quiet', 'key enter', 'quiet'])]
+             ('sheet', _l(POS['sheet'], 2)),
+             ('sheet_new', _l(POS['proof_new'])),
+             ('assume_x', _assume6a(300, 500, 'x∈P', select=0)),
+             ('assume_f', _assume6a(112, 715, 'f∈(P∨(P⊃⊥))⊃⊥')),
+             ('inlI', _l(POS['sheet_text']) + _r((342, 715)) + ['key enter', 'quiet'] +
+              _pick(342, INTU_ROWS.index('inlI')) + _l(POS['input_text']) + typed('P⊃⊥') + ['key enter', 'quiet']),
+             ('imp_e', _l(POS['sheet_text']) + _r((200, 715)) + _r((400, 715)) + ['key enter', 'quiet'] +
+              _pick(400, INTU_ROWS.index('⊃E'))),
+             ('lam_x_marks', _l(POS['sheet_text']) + ['click m 342 658', 'quiet'] + _r((293, 715))),
+             ('lam_x', ['key enter', 'quiet'] + _pick(293, INTU_ROWS.index('λI')) + _l((385, 816))),
+             ('inrI', _l(POS['sheet_text']) + _r((293, 715)) + ['key enter', 'quiet'] +
+              _pick(293, INTU_ROWS.index('inrI')) + _l(POS['input_text']) + typed('P') + ['key enter', 'quiet']),
+             # the page's second [f..] has the first one's number: a copy of it
+             # (the to-click, the from-click, RETURN: execute_copy)
+             ('copy_f', _l((560, 715), 2) + _r((200, 631)) + ['key enter', 'quiet']),
+             ('imp_e2', _l(POS['sheet_text']) + _r((560, 715)) + _r((280, 715)) + ['key enter', 'quiet'] +
+              _pick(280, INTU_ROWS.index('⊃E'))),
+             # both [f..]2 discharged
+             ('lam_f_marks', _l(POS['sheet_text']) + ['click m 200 603', 'quiet', 'click m 560 687', 'quiet'] +
+              _r((330, 715))),
+             ('lam_f', ['key enter', 'quiet'] + _pick(330, INTU_ROWS.index('λI')) + _l((485, 816))),
+             ('def1', _l(POS['sheet_text']) + _r((330, 715)) + ['key enter', 'quiet'] + _l((600, 741)) + _l((700, 801))),
+             ('def2', _l(POS['sheet_text']) + _r((330, 715)) + ['key enter', 'quiet'] + _l((600, 741)) + _l((700, 817))),
+             ('def3', _l(POS['sheet_text']) + _r((330, 715)) + ['key enter', 'quiet'] + _l((600, 741)))]
 ROUTES = {'start': SESSION, 'print': SESSION[:5] + PRINT + LISTING, 'p107': P107,
           'intu_type': INTU_TYPE}
 
@@ -944,7 +990,8 @@ SHEET_STAGES = ('sheet_new', 'assume_a', 'assume_ab', 'forward', 'apply_rule')
 
 # the stages after which the newest sheet's proofs are read (sheet_trees)
 TREE_STAGES = ('apply_rule', 'backward', 'inter_goal', 'inter_back', 'inter_premises', 'interpolated',
-               'join_right', 'joined', 'separated')
+               'join_right', 'joined', 'separated', 'inlI', 'imp_e', 'lam_x', 'inrI', 'copy_f', 'imp_e2', 'lam_f',
+               'def1', 'def2', 'def3')
 
 
 def _slots(m, obj):
@@ -978,11 +1025,11 @@ def sheet_trees(m):
     def tree(o):
         d = _slots(m, o)
         dep, kids = d['dependency'], d['children']
-        wff = d['wff'].text
+        wff = symbol_text(d['wff'].codes())
         if not isinstance(kids, K.Instance) or not _elements(m, kids):
             return '[%s]%s' % (wff, dep)
         deps = ','.join(map(str, _elements(m, dep))) if isinstance(dep, K.Instance) else str(dep)
-        rule = d['rule_name'].text if isinstance(d['rule_name'], K.Str) else str(d['rule_name'])
+        rule = symbol_text(d['rule_name'].codes()) if isinstance(d['rule_name'], K.Str) else str(d['rule_name'])
         return '(%s) /%s{%s}/ %s' % (' '.join(map(tree, _elements(m, kids))), rule, deps, wff)
     if not sheets:
         return None
