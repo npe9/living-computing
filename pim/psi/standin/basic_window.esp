@@ -388,6 +388,17 @@ attribute was_up := no;
 % INFERENCE from the CESP substitute)
 :get_margins(W, M, M, M, M) :- flag(W!margin_flag, 1, M);
 
+% :set_margins(W, Left, Right, Upper, Lower) -- cbcdss.  RECONSTRUCTED-FROM-
+% MANUAL (selector and arguments TM-125 p16 set_margins/5; USAGE cbcdss
+% util_scr.esp gakubuchi/3 `:set_margins(Win,0,0,0,0)`; body OURS): no
+% margin on any side is the margins off, one dot on every side the
+% margins on (TM-125 p14 Table 1's one); other widths are not drawn here
+% and refuse loudly.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the two widths OURS)
+:set_margins(W, 0, 0, 0, 0) :- !, W!margin_flag := off, :redraw(W);
+:set_margins(W, 1, 1, 1, 1) :- !, W!margin_flag := on, :redraw(W);
+:set_margins(W, L, _, _, _) :- :not_stood_in(W, {set_margins, L});
+
 % INTERPOLATED (selector USAGE window.md §2.14, MENDELS mendel_win.esp:309,
 % icotext ki_window.esp:216; body OURS): the font for the window's text
 % and items, drawn from the next draw.

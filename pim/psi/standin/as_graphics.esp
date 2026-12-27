@@ -315,11 +315,16 @@ attribute background := white;
 % The other form, a transformation matrix for the zoomed view
 % (no_condition_copy/1's `{A, 0, 0, 0, A, 0}`), and any other operation
 % are refused loudly.
+% cbcdss (2026-12-27): a block smaller than the destination's inside (util_
+% scr.esp no_condition_copy/1 with a margin: the patterned frame gakubuchi/3
+% draws stays round it) leaves the destination's drawings whose anchor is
+% outside the block, under it.  A block covering the inside is as before.
 % LABEL: INFERENCE (the form USAGE icotext; the copy OURS)
 :copy(D, S, SX, SY, DX, DY, Wd, Ht, copy) :- integer(SX), !,
         melt(S!drawings, Drawings),
         moved_all(Drawings, DX - SX, DY - SY, SX, SY, SX + Wd, SY + Ht, L),
-        to_slot(L, DrawingsF), D!drawings := DrawingsF, :redraw(D);
+        around(D, DX, DY, Wd, Ht, L, L1),
+        to_slot(L1, DrawingsF), D!drawings := DrawingsF, :redraw(D);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
 
 % :view_of(W, P, SX, SY, DX, DY, Wd, Ht) -- cbcdss (2026-12-27; selector and
@@ -485,6 +490,20 @@ rows_of([(_, Y) | Ps], A, B, Y0, Y1) :- low(A, Y, A1), high(B, Y, B1),
 % screen (OURS: a window off the screen keeps it for when it is shown)
 kept(W, D) :- melt(W!drawings, Drawings), freeze([D | Drawings], DrawingsF),
         W!drawings := DrawingsF, drawn(W, D);
+
+% copy/9's block smaller than the inside (cbcdss, OURS): the drawings newest
+% first, the block's, the block cleared, the older ones outside it
+around(D, DX, DY, Wd, Ht, L, L) :- :get_inside_dots(D, Iw, Ih),
+        DX =< 0, DY =< 0, DX + Wd >= Iw, DY + Ht >= Ih, !;
+around(D, DX, DY, Wd, Ht, L, L1) :- melt(D!drawings, Old),
+        X1 = DX + Wd, Y1 = DY + Ht, outside(Old, DX, DY, X1, Y1, Kept),
+        joined(L, [[fill, DX, DY, Wd, Ht, reset] | Kept], L1);
+outside([], _, _, _, _, []) :- !;
+outside([D | Ds], X0, Y0, X1, Y1, L) :- within(D, X0, Y0, X1, Y1), !,
+        outside(Ds, X0, Y0, X1, Y1, L);
+outside([D | Ds], X0, Y0, X1, Y1, [D | L]) :- outside(Ds, X0, Y0, X1, Y1, L);
+joined([], L, L);
+joined([X | A], L, [X | B]) :- joined(A, L, B);
 
 % view_of/8 (cbcdss, OURS)
 view_kept(W, [view, P, SX, SY, 0, 0, Iw, Ih], Iw, Ih) :- !,

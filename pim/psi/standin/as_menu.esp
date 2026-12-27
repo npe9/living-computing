@@ -228,6 +228,20 @@ attribute menu_background := white, help_click := off;
 % it fails loud.
 % LABEL: INFERENCE (USAGE; the body OURS)
 % The MENDELS port step (2026-12-04) met it first.
+% cbcdss (2026-12-27): the attribute list.  INTERPOLATED (USAGE advise_t.esp
+% :40 `:change_item(Menu,ma,[item_string(St)])`, data_flow.esp:1470-1497
+% `[item_string(Str),item_type(no_select),documentation("deleted")]` and
+% item_status(on|off); the names are TM-125 p14's item elements; body
+% OURS): the item whose id is Id, of a single- or a multiple-column menu,
+% with those elements changed and the others kept.  An attribute of
+% another name goes on to change_item_attributes/3 and fails loud.
+% LABEL: INFERENCE (USAGE and TM-125 p14's names; the body OURS)
+:change_item(W, Id, Attributes) :- list(Attributes), known_attributes(Attributes), !,
+        melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I),
+        changed(I, Attributes, New), status_changed(W, Id, Attributes),
+        replaced_in(Items, Id, New, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, :redraw(W);
+:change_item(W, Id, Item) :- list(Item), !, :change_item_attributes(W, Id, Item);
 :change_item(W, Id, Item) :-
         vector_element(Item, 0, _), !,
         impure_items([Item], [New]),
@@ -437,6 +451,37 @@ found_in([_ | Is], Id, I) :- found_in(Is, Id, I);
 
 same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);
 same_id(K, Id) :- K == Id;
+
+% change_item/3's attribute list (cbcdss, OURS)
+known_attributes([]) :- !;
+known_attributes([A | As]) :- known_attribute(A), known_attributes(As);
+known_attribute(item_string(_));
+known_attribute(item_type(_));
+known_attribute(item_status(_));
+known_attribute(documentation(_));
+
+changed(I, As, New) :- vector_element(I, 0, S0), vector_element(I, 1, T0),
+        vector_element(I, 2, K), documented(I, D0), fifth(I, St),
+        changed(As, S0, T0, D0, S, T, D),
+        impure_items([{S, T, K, D, St}], [New]);
+changed([], S, T, D, S, T, D) :- !;
+changed([item_string(S1) | As], _, T0, D0, S, T, D) :- !, changed(As, S1, T0, D0, S, T, D);
+changed([item_type(T1) | As], S0, _, D0, S, T, D) :- !, changed(As, S0, T1, D0, S, T, D);
+changed([documentation(D1) | As], S0, T0, _, S, T, D) :- !, changed(As, S0, T0, D1, S, T, D);
+changed([_ | As], S0, T0, D0, S, T, D) :- changed(As, S0, T0, D0, S, T, D);
+documented(I, D) :- size_of(I, N), N >= 4, !, vector_element(I, 3, D);
+documented(_, "");
+
+status_changed(_, _, []) :- !;
+status_changed(W, Id, [item_status(S) | _]) :- !, :set_item_status(W, Id, S);
+status_changed(W, Id, [_ | As]) :- status_changed(W, Id, As);
+
+% in the columns of a multiple-column menu, or in the one list
+replaced_in([C | Cs], Id, New, [C1 | Cs]) :- list(C), replaced(C, Id, New, C1), !;
+replaced_in([C | Cs], Id, New, [C | R]) :- nonvector(C), !, replaced_in(Cs, Id, New, R);
+replaced_in(Items, Id, New, Is) :- replaced(Items, Id, New, Is);
+nonvector(C) :- list(C), !;
+nonvector([]);
 
 % change_item/3's replacement: the first item whose id is Id (same_id)
 replaced([I | R], Id, New, [New | R]) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
