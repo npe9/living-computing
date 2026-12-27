@@ -145,8 +145,8 @@ code:
   :908-1015; GOG's init_info, which moves the cursor up one line before
   the next output (`DISPB3.ESP:59`). GOG's information text changed with
   it: one empty line now after the new game's first line, not before it.
-- `inferior_io_form.esp` show_text/2 (OURS): the text laid out once, only
-  the rows that differ erased and drawn. The first row shown follows the
+- `inferior_io_form.esp` show_text/2 (OURS): the text laid out from the
+  first changed row on, only the rows that differ erased and drawn. The first row shown follows the
   point, so after goto_beginning/1 the top is shown; output at the end
   scrolls as before.
 - `editor_command_interpreter.esp`: the window is shown before the first
@@ -155,8 +155,14 @@ code:
   gap moved in one copy (OURS).
 
 Measured: 8,036 next_line and 106,246 glyph sends to the end of the
-display (before: 69,346 and 3.9 million in 1,443 s, not ended), about 95 s
-with four test jobs running.
+display (before: 69,346 and 3.9 million in 1,443 s, not ended), about 65 s
+on a busy machine. A line added to a long text costs the same after 200
+lines as after 40 (`test_long_output_costs_its_line`).
+
+The full live session (`run --full`, 2026-12-27) ran make_txt,
+make_wmdata, 構造解析実行 (its display, then EXIT, at 1,403 s with other
+jobs running), 表示, EXIT and コンパイル of the whole rule file, to the
+stop below.
 
 **コンパイル (compile)** runs: lex.esp, parse.esp and codegen.esp turn a
 rule file into `ctx:rule>NAME.out`, and its class (`context_rule`) is
@@ -196,8 +202,6 @@ Every command of CTX's menu now runs. Left:
   machine's code, not of a stand-in;
 - the compiled `txt_struct.out` is not itself run on a text (the
   program's own rule_interpreter calls the held phase classes);
-- the display's speed: most of it is kl0's work on each write (the rows of
-  the whole text compared), about 3,300 writes.
 
 ## Injections
 
@@ -235,4 +239,16 @@ in kanji_16's cells, not the default font's partner:
 4. `txtstrct_4_make_txt_done.png`: after do_it, make_txt's messages.
 5. `txtstrct_5_make_wmdata_file_menu.png`: make_wmdata's file menu.
 6. `txtstrct_6_make_wmdata_done.png`: after do_it, make_wmdata's
-   messages; the session ends here (suspended, waiting for a command).
+   messages.
+
+2026-12-27 (`run --wm txtstrct_wm6.json --rules 200`; screens 1, 2, 4
+and 6 re-rendered byte for byte the same):
+
+7. `txtstrct_7_display.png`: 表示, the structure from its first line. The
+   display after 構造解析実行 in the full session (`run --full`) is the
+   same picture, byte for byte.
+8. `txtstrct_8_display_end.png`: the same after ESC `>` typed: the last
+   lines, to 結論.
+9. `txtstrct_9_compile_rule_menu.png`: コンパイル's pop-up rule menu.
+10. `txtstrct_10_compile_done.png`: its four messages and コンパイル終了;
+    the session waits for the next command.

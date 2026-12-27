@@ -88,7 +88,7 @@ import txtstrct  # noqa: E402
 LIMIT = 300      # s for the session to make_wmdata (about 25 s, 2026-12-08)
 LIMIT_FULL = 2400
 PHASE6 = (30, 133, 31, 27)   # (highest gr, highest arc, distinct gr, distinct arc) after phase 6
-DISPLAY = '8b14568abe430e5b2f42b82cdc2a75a4'   # md5 of the 77 lines (screen txtstrct_10)
+DISPLAY = '8b14568abe430e5b2f42b82cdc2a75a4'   # md5 of the 77 lines (screens txtstrct_7, _8)
 SENTENCES = 38
 SENTENCE = re.compile('[主\u3000][\u3000０-９][０-９]＿[０-９]')
 FRAMES = 'e030d3660ebfb15884d0ff13896deed8'
