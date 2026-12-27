@@ -52,6 +52,18 @@ attribute w := 0, back := 0;
 :again(C) :- :show(C!w);
 :wait_click(C) :- :read_click_with_position(C!w, mouse#m, X, Y), C!back := X * 1000 + Y;
 end.
+class text has
+attribute w := 0, big := 0;
+:written(C) :-
+    :create(#pmacs_window, [size(300, 120), title("t")], W), C!w := W, :activate(W),
+    many(W, 0),
+    :create(#pmacs_window, [size(400, 80), title("u")], V), C!big := V, :activate(V),
+    :putb(V, "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", 62), :putt(V, f(1, "x"));
+:edited(C) :- :current_buffer(C!w, B), :move_to(B, 3), :insert_string(B, "in"), :redisplay(B);
+local
+many(_, 14) :- !;
+many(W, N) :- :putb(W, "piece ", 6), :putt(W, [N, a]), :putl(W, ""), many(W, N + 1);
+end.
 class canvas_window has nature as_output, as_graphics, inferior_window; end.
 class canvas has
 attribute shown := 0, kept := 0, x := 0, y := 0;
@@ -82,20 +94,31 @@ class Probe(A.App):
             (['click', 'l', 60, 60], None, 'left', ''), (['click', 'm', 50, 70], None, 'middle', ''),
             (['type', 900, 150, ':drawn(#canvas).'], None, 'drawn', ''),
             (['type', 900, 150, ':cleared(#canvas).'], None, 'cleared', ''),
+            (['type', 900, 150, ':written(#text).'], None, 'written', ''),
+            (['type', 900, 150, ':edited(#text).'], None, 'edited', ''),
             (['check'], lambda psi: False, 'never', '')]
 
 
 def run(fast=True):
     saved = A.fast_paint
     if not fast:
-        import espc
-        A.fast_paint = lambda: ([t for t in espc.standins(['window_pane'])][0], {})
+        A.fast_paint = lambda: ([], {})
     try:
         psi = A.PsiSide(Probe())
         psi.ask = lambda from_psi, typed=(), listener=False: ([], '')
         return psi.run(), psi, dict(psi.shots)
     finally:
         A.fast_paint = saved
+
+
+SLOW = []
+
+
+def slow():
+    """the shots of a run on the stand-ins unchanged, made once"""
+    if not SLOW:
+        SLOW.append(run(fast=False)[2])
+    return SLOW[0]
 
 
 class Harness(unittest.TestCase):
@@ -106,19 +129,28 @@ class Harness(unittest.TestCase):
     def test_paint_same_region(self):
         """paint/5's region found on the host is the stand-in's: the same
         frame after four paints"""
-        _res, _psi, slow = run(fast=False)
-        self.assertEqual(self.shots['put_away'], slow['put_away'])
+        self.assertEqual(self.shots['put_away'], slow()['put_away'])
+
+    def test_text_same(self):
+        """text put by the host's loops: two windows written in pieces past
+        their last row and column, then one edited near its start, the
+        same frame as the stand-ins' own"""
+        self.assertNotEqual(self.shots['written'], self.shots['edited'])
+        self.assertNotEqual(self.shots['edited'], self.shots['end'])
+        for label in ('edited', 'end'):
+            self.assertEqual(self.shots[label], slow()[label], label)
 
     def test_kept_dots(self):
         """deactivated: off the screen; drawn in meanwhile; shown: its dots
         and the new ones back"""
         import windev
-        fr = windev.device(self.psi.m).frame
+        import winfb
+        rows = windev.png_rows(self.shots['wait_click'])
         gone = self.shots['again']
         self.assertNotEqual(gone, self.shots['put_away'])
         # the inside's origin is (13, 30): the box's border, its painted
         # inside, the rectangle cleared while the window was away
-        self.assertEqual([fr.dot(13 + x, 30 + y) for x, y in ((120, 30), (125, 35), (135, 50))],
+        self.assertEqual([rows[30 + y] >> (winfb.W - 14 - x) & 1 for x, y in ((120, 30), (125, 35), (135, 50))],
                          [1, 1, 0])
 
     def test_middle_click(self):
@@ -141,7 +173,7 @@ class Harness(unittest.TestCase):
                     if fr[y0 + y] >> (winfb.W - 1 - x0 - x) & 1}
         want = {(10 + i - 5, 30 - i) for i in range(31)} | {(85, y) for y in range(0, 31, 2)}
         self.assertEqual(ink('cleared'), want)
-        self.assertEqual(ink('never' if 'never' in self.shots else 'end'), set())
+        self.assertEqual(ink('written'), set())
 
     def test_an_unmet_gate_is_named(self):
         self.assertEqual(self.res['left'], ['never'])

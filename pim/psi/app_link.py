@@ -148,6 +148,135 @@ SEEDS = """        dot_at(Pane, Rows, X, Y, V),
 REGION = """        :paint_region(#bitmap_display, Pane!left, Pane!top, Pane!iw, H, X, Y, Spans),
 """
 
+# the same for text (DESQ, 2026-12-27: its trace writes some 10^6 characters
+# in pieces): window_pane.esp's put_list/2 and editor_text_buffer.esp's
+# loops over a piece's codes, each asked of the host in one send
+PUT_LIST = """put_list(_, []);
+put_list(Pane, [C | Cs]) :- put_char(Pane, C), put_list(Pane, Cs);
+"""
+PUT_CELLS = """put_list(Pane, Cs) :-
+        text_op(Pane, Op), blank_op(Pane, Blank),
+        :put_cells(#bitmap_display, Pane, Cs, Op, Blank);
+"""
+BUFFER_LOOPS = [
+    ("""codes(_, I, N, []) :- I >= N, !;
+codes(S, I, N, [C | Cs]) :- string_element(S, I, C), codes(S, I + 1, N, Cs);
+""", 'codes(S, I, N, Cs) :- :codes_of(#bitmap_display, S, I, N, Cs);\n'),
+    ("""put_codes([], _, I, I) :- !;
+put_codes([C | Cs], S, I, I2) :-
+        set_string_element(S, I, C), value(I + 1, I1), put_codes(Cs, S, I1, I2);
+""", 'put_codes(Cs, S, I, I2) :- :codes_in(#bitmap_display, Cs, S, I, I2);\n'),
+    ("""lines([], N, N) :- !;
+lines([10 | R], N0, N) :- !, lines(R, N0 + 1, N);
+lines([_ | R], N0, N) :- lines(R, N0, N);
+""", 'lines(Cs, N0, N) :- :lines_in(#bitmap_display, Cs, N0, N);\n'),
+    ("""copied(_, _, _, _, 0) :- !;
+copied(S, F, S2, T, K) :-
+        string_element(S, F, C), set_string_element(S2, T, C),
+        value(F + 1, F1), value(T + 1, T1), value(K - 1, K1),
+        copied(S, F1, S2, T1, K1);
+""", 'copied(S, F, S2, T, K) :- :codes_moved(#bitmap_display, S, F, S2, T, K);\n')]
+
+
+def standin_edited(name, edits):
+    """the stand-in NAME compiled with EDITS [(old, new)], each found once"""
+    import espc
+    with open(os.path.join(espc.STANDIN, name + '.esp'), 'rb') as f:
+        text, _e = espc.esplex.decode(f.read())
+    for old, new in edits:
+        if text.count(old) != 1:
+            raise ValueError('app_link: %s.esp has changed: %.60r' % (name, old))
+        text = text.replace(old, new)
+    (t,), failed = espc.compile_text(text, 'simpos')
+    assert not failed and not t.refusals, (failed, t.refusals)
+    t.standin = True
+    return t
+
+
+def fast_text():
+    """the models of PUT_CELLS and BUFFER_LOOPS: the stand-ins' own loops
+    (put_char/2, newline/1; the gap buffer's), step for step on the same
+    slots and device (test_app_link.py test_text_same compares).  OURS, for
+    app_link runs only."""
+    import kl0 as K
+    import windev
+    import winfb
+    OP = windev.OPS
+
+    def listed(t):
+        out, t = [], K.deref(t)
+        while isinstance(t, K.Cons):
+            out.append(K.deref(t.args[0]))
+            t = K.deref(t.args[1])
+        assert t is K.NIL or t.name == '[]'
+        return out
+
+    def ok(m, reg, value):
+        return m.proceed() if m.unify(m.x[reg], value) else m.fail()
+
+    def put_cells(m):
+        pane, cs = K.deref(m.x[0]), listed(m.x[1])
+        op, blank = OP[K.deref(m.x[2]).name], OP[K.deref(m.x[3]).name]
+        get = {s: K.deref(m.get_slot(pane, s)) for s in
+               ('col', 'row', 'cols', 'rows', 'cx', 'cy', 'left', 'top', 'iw', 'ih', 'cw', 'ch', 'font')}
+        d, g = windev.device(m), type('S', (), get)
+        winfb.CONTEXT = lambda: windev.callers(m)
+
+        def run(*a):
+            status = d.run(*a)
+            if status not in (winfb.OK, winfb.MISSING):
+                raise K.Refusal('simpos', 'app_link put_cells: winfb status %r' % (status,))
+
+        def newline():
+            g.col, g.cx = 0, g.left
+            if g.row + 1 < g.rows:
+                g.row, g.cy = g.row + 1, g.cy + g.ch
+                return
+            run(winfb.COPY, OP['copy'], [g.left, g.top + g.ch, g.iw, g.ih - g.ch, g.left, g.top])
+            run(winfb.FILL, blank, [g.left, g.top + g.ih - g.ch, g.iw, g.ch])
+        for c in cs:
+            if c == 10:
+                newline()
+            elif c == 13:
+                g.col, g.cx = 0, g.left
+            else:
+                if g.col >= g.cols:
+                    newline()
+                run(winfb.GLYPH, op, [d.partner(g.font, c), c, g.cx, g.cy])
+                g.col, g.cx = g.col + 1, g.cx + g.cw
+        winfb.CONTEXT = None
+        for s in ('col', 'row', 'cx', 'cy'):
+            m.set_slot(pane, s, getattr(g, s))
+        return m.proceed()
+
+    def codes_of(m):
+        s, i, n = K.deref(m.x[0]), K.deref(m.x[1]), K.deref(m.x[2])
+        out = K.NIL
+        for c in reversed(s.code_list()[i:n] if n > i else []):
+            out = K.Cons(c, out)
+        return ok(m, 3, out)
+
+    def codes_in(m):
+        cs, s, i = listed(m.x[0]), K.deref(m.x[1]), K.deref(m.x[2])
+        put(s, i, cs)
+        return ok(m, 3, i + len(cs))
+
+    def put(s, i, cs):
+        assert 0 <= i and i + len(cs) <= len(s.code_list())
+        s.set_slice(i, cs)
+
+    def lines_in(m):
+        return ok(m, 2, K.deref(m.x[1]) + listed(m.x[0]).count(10))
+
+    def codes_moved(m):
+        s, f, s2, to, k = [K.deref(m.x[i]) for i in range(5)]
+        put(s2, to, s.code_list()[f:f + k])
+        return m.proceed()
+    D = 'simpos##bitmap_display'
+    return {(D, 'class', 'put_cells', 5): put_cells, (D, 'class', 'codes_of', 5): codes_of,
+            (D, 'class', 'codes_in', 5): codes_in, (D, 'class', 'lines_in', 4): lines_in,
+            (D, 'class', 'codes_moved', 6): codes_moved}
+
 
 def fast_paint():
     """standin/window_pane.esp with paint_in/5's search (its local seeds/5,
@@ -156,17 +285,12 @@ def fast_paint():
     The region is the same one (the dots 4-connected to the seed with its
     value, inside the pane) and the drawing (painted/5) is unchanged:
     test_app_link.py Paint compares the two.  OURS, for app_link runs only;
-    the stand-in itself is not changed.  -> (template, models)"""
-    import espc
+    the stand-in itself is not changed.  fast_text() joins it.
+    -> (templates, models)"""
     import kl0 as K
     import windev
-    with open(os.path.join(espc.STANDIN, 'window_pane.esp'), 'rb') as f:
-        text, _e = espc.esplex.decode(f.read())
-    if text.count(SEEDS) != 1:
-        raise ValueError('app_link: window_pane.esp paint_in/5 has changed')
-    (t,), failed = espc.compile_text(text.replace(SEEDS, REGION), 'simpos')
-    assert not failed, failed
-    t.standin = True
+    templates = [standin_edited('window_pane', [(SEEDS, REGION), (PUT_LIST, PUT_CELLS)]),
+                 standin_edited('editor_text_buffer', BUFFER_LOOPS)]
 
     def paint_region(m):
         left, top, iw, ih, x, y = [K.deref(m.x[i]) for i in range(6)]
@@ -209,7 +333,7 @@ def fast_paint():
                     lst = K.Cons(K.Vec([a, b]), lst)
                 spans.args[y] = K.frozen_copy(lst)
         return m.proceed()
-    return t, {('simpos##bitmap_display', 'class', 'paint_region', 8): paint_region}
+    return templates, {**fast_text(), ('simpos##bitmap_display', 'class', 'paint_region', 8): paint_region}
 
 
 # -- the application -------------------------------------------------------------
@@ -242,6 +366,9 @@ class App:
     string_set = 'copy'
     # as_output.esp's: move_cursor/3 in dots where the units are 1 dot
     dot_cursor = 'on'
+    # {class: its id}: the classes named before they are in the library (made
+    # and catalogued in the run)
+    known = {}
     # as_graphics.esp's: a window copied from off the screen keeps its dots
     canvas = 'on'
     # {label: file name}: the shots committed to docs/simpos/screens (the
@@ -263,6 +390,11 @@ class App:
             out[n] = raw
         return out
 
+    def made_files(self):
+        """{home name: ASCII bytes}: text files PIMOS reads that are made by
+        a step of the INSTALL outside PIMOS and SIMPOS, for live()"""
+        return {}
+
     def esp_sources(self):
         """{member: text} of the ESP half, read in memory"""
         from espc import esplex
@@ -281,7 +413,7 @@ class App:
             if nerr and not any(x.startswith(name) for x in dropped):
                 dropped.append('%s: %d items not parsed' % (name, nerr))
             defs += d
-        ts, failed = espc.compile_classes(defs, self.package)
+        ts, failed = espc.compile_classes(defs, self.package, known=self.known)
         refused = [(t.id, k, why, str(detail)) for t in ts for k, why, detail in t.refusals]
         return ts, dict(dropped=dropped, failed={c: str(e) for c, e in failed.items()},
                         refused=refused)
@@ -338,6 +470,12 @@ class App:
             row_files(dev)
             for member, home in self.serve_raw:
                 X.serve_binary(home, self.members()[member])
+            made = self.made_files()
+            for home, text in made.items():
+                X.L.add_home_file(home, text)
+            if made:
+                import oracle_suite
+                oracle_suite.serve_written(dev)     # a file PIMOS writes, read again
         pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
                           budget=self.budget, heap_limit=self.heap_limit, size=self.memory)
         X.mend = mend
@@ -461,8 +599,8 @@ class PsiSide:
         self.app = app
         self.esp, self.report = app.compile_esp()
         lib = K.load_six()
-        pane, models = fast_paint()
-        for t in [t for t in espc.standins() if t.id != pane.id] + [pane] + ts + self.esp:
+        fast, models = fast_paint()
+        for t in [t for t in espc.standins() if t.id not in [f.id for f in fast]] + fast + ts + self.esp:
             lib.add(t)
         m = K.Machine(lib, max_steps=app.max_steps)
         m.models = dict(m.models)

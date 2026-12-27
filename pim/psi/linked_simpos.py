@@ -3,6 +3,8 @@
 (Python): stand-ins, NOT SIMPOS, whose classes are lost.  Each has its
 grade in LABELS.  Installed by kl0.py beside psi/apps_simpos.py."""
 
+import re
+
 LABELS = {
     ('simpos##font', 'instance', 'get_max_size', 3):
         'INTERPOLATED (selector and order USAGE: argus_v if_util.esp:672 `:get_max_size(Font,FW,FH)`, each '
@@ -31,7 +33,32 @@ LINKED_LABELS = {
     ('simpos##symbolizer', 'class', 'get_number_token', 3):
         'INFERENCE (as get_atom_token/3; USAGE examds k_prolog.esp:244, name/2 of a number): the codes of the '
         'number written as get_number_string/3 writes it',
+    ('simpos##symbolizer', 'class', 'get_number_string', 3):
+        'an integer as the shared stand-in; a floating-point number INFERENCE: the plain decimal with the fewest '
+        'digits that read back as it, always a point, no exponent.  HELD-SOURCE desq newfloatToReal.esp: its '
+        'yukouketa6/3 looks for the `.` in it (period_point/4), and its comments print the results 1.23456789 '
+        '-> real(+,[3457,12],[0,10]), 0.000123 -> real(+,[123],[0,100]), 10000.9999999 -> real(+,[1,1],[1]), '
+        'which the shared stand-in\'s six decimal places and 2000 limit lose',
+    ('simpos##symbolizer', 'class', 'float_number', 3):
+        'OURS (the shared stand-in\'s name for what it does not model): get_number/3 of a string with a point, '
+        'digits and `.`, the nearest single; anything else fails',
+    ('simpos##standard_io_buffer', 'instance', 'gett', 2):
+        'as the shared model (psi/mendels_simpos.py); a text it cannot read is read with the system operators '
+        '(PRINTED program-e.tex:7830-7853, psi/esp_reader.py SYSTEM_OPS), which a pool holds from the start: '
+        'HELD-SOURCE consort (desq data_get_iso.esp remake_expressions/4) reads `x=10+(-y)` from a buffer with '
+        'no operator set; INFERENCE that every buffer has them',
 }
+
+
+def plain_decimal(K, t):
+    """the Flt T in digits and a point, the fewest that read back as it"""
+    from decimal import Decimal
+    for p in range(1, 10):
+        s = '%.*e' % (p - 1, t.value)
+        if K.Flt.of(float(s)).bits == t.bits:
+            break
+    s = format(Decimal(s), 'f')
+    return s if '.' in s else s + '.0'
 
 
 def linked_models(K):
@@ -48,6 +75,50 @@ def linked_models(K):
         return m.proceed() if m.unify(m.x[1], out) else m.fail()
     out = {('simpos##symbolizer', 'class', 'get_%s_token' % w, 3): (lambda m, w=w: codes(m, w))
            for w in ('atom', 'number')}
+
+    def number_string(m):
+        n = K.deref(m.x[0])
+        if isinstance(n, K.Flt):
+            s = plain_decimal(K, n)
+        elif isinstance(n, int) and not isinstance(n, bool):
+            s = str(n)
+        else:
+            raise K.Refusal('unbound argument' if isinstance(n, K.Var) else 'built-in',
+                            'symbolizer get_number_string/3 on %r' % (n,))
+        return m.proceed() if m.unify(m.x[1], K.Str(s)) else m.fail()
+
+    def float_number(m):
+        s = K.deref(m.x[1])
+        s = ''.join(chr(c - 0x2300) if c >= 0x2300 else chr(c) for c in s.codes())
+        if not re.fullmatch(r'-?\d+\.\d+', s):
+            return m.fail()
+        return m.proceed() if m.unify(m.x[0], K.Flt.of(float(s))) else m.fail()
+
+    BUFFER = 'simpos##standard_io_buffer'
+    shared_gett = K.SIMPOS_MODELS[(BUFFER, 'instance', 'gett', 2)]
+
+    def gett(m):
+        import mendels_simpos as MS
+        b, own = K.deref(m.x[1]), type(m).input_pool
+
+        def pool(inp):
+            ops = own(m, inp)
+            if ops is None:
+                unread = K.deref(m.get_slot(b, 'text'))
+                unread = unread.text[K.deref(m.get_slot(b, 'position')):] if isinstance(unread, K.Str) else ''
+                try:
+                    MS.read_one(K, unread, None)
+                except ValueError:
+                    return []           # no operator of its own: the system's
+            return ops
+        m.input_pool = pool
+        try:
+            return shared_gett(m)
+        finally:
+            del m.input_pool
+    out[(BUFFER, 'instance', 'gett', 2)] = gett
+    out[('simpos##symbolizer', 'class', 'get_number_string', 3)] = number_string
+    out[('simpos##symbolizer', 'class', 'float_number', 3)] = float_number
     assert set(out) == set(LINKED_LABELS)
     return out
 

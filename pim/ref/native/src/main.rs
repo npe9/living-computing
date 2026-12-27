@@ -66,7 +66,7 @@ fn main() {
                 i += 1;
             }
             // the machine's memory, in cells, larger than the snapshot's
-            // (DESQ, IFS No.41, 2026-12-26: its INSTALL asks for 32 M words
+            // (DESQ, IFS No.64, 2026-12-26: its INSTALL asks for 32 M words
             // on each of 4 PEs; OURS on one PE).  The cells added are empty
             "--size" => {
                 size = Some(args[i + 1].parse().unwrap());

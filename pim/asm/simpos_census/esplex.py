@@ -134,7 +134,7 @@ def jis_decode(raw):
             out.append(chr(b)); i += 1
             continue
         if mode == 'k' and raw[i:i + 2] == b'~~':
-            # DESQ (IFS No.41, 2026-12-26): 0x7E7E, the last cell of the
+            # DESQ (IFS No.64, 2026-12-26): 0x7E7E, the last cell of the
             # code and in no character set, is layout, a full-width blank:
             # the held desq predic.esp:2119 has four of them between a
             # goal's `)` and its `,` in a clause the PSI compiled
@@ -352,7 +352,7 @@ def tokenize(text):
                     parts = [s]
                 # nor when nothing follows that an operand could be: a run
                 # right before `,` `)` `]` `}` or `|` is an atom standing as
-                # an argument (DESQ, IFS No.41, 2026-12-26: qucomp/
+                # an argument (DESQ, IFS No.64, 2026-12-26: qucomp/
                 # operat1.esp:114, :140 `:add_operator(Op_pool, :=:, xfx,
                 # 700)`, HELD-SOURCE, read before as `:=` and `:`; the same
                 # DEC-10 rule, INFERENCE)
@@ -541,7 +541,7 @@ class Reader:
                 name = v
             elif typ == 'qatom' and v in OPS and OPS[v][1] and self.starts_term(self.peek(1)):
                 # a quoted operator name between two terms is the operator
-                # (DESQ, IFS No.41, 2026-12-26: assertretract.esp:146 `Data
+                # (DESQ, IFS No.64, 2026-12-26: assertretract.esp:146 `Data
                 # '=..' [Predicate|Args]`, HELD-SOURCE; quotes do not
                 # change an atom, INFERENCE); before, `trailing tokens` and
                 # the clause was dropped

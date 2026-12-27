@@ -288,6 +288,22 @@ attribute name := 0;
 % LABEL: INFERENCE
 :putf(W, F) :- :putf(W, F, []);
 
+% :putt(W, Term) and :putb(W, String, Len) -- DESQ (IFS No.64,
+% 2026-12-27): c_disp.espp:78-82 writec/2 writes a string with `:putb(W,X,N)`
+% and any other term with `:putt(W,X)`, then `:putl(W,"")` ends the line.
+% The term's text is standard_io_buffer putt/2's (window.md §2.4 "write a
+% term in ESP syntax", 148 uses), at the cursor, no newline after it.
+% INTERPOLATED (selector and arguments USAGE window.md §2.4; body OURS)
+% LABEL: INFERENCE (USAGE; the body OURS)
+:putt(W, T) :-
+        :create(#standard_io_buffer, B), :putt(B, T),
+        :text_string(B, S), :write_line(W, S);
+% INTERPOLATED (see putt/2: the first Len characters)
+% LABEL: INFERENCE (USAGE; the body OURS)
+:putb(W, S, N) :-
+        :create(#standard_io_buffer, B), :putb(B, S, N),
+        :text_string(B, T), :write_line(W, T);
+
 % MENDELS (2026-11-27): write_line/2 and write_lines/2, INTERPOLATED (the
 % selectors PRINTED-INTERFACE TM-112 p16, window.md §2.3; USAGE MENDELS
 % graph_sel.esp:32-33 on a standard_io_window made with no superior; the

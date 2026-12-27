@@ -961,7 +961,7 @@ end.'''
 
 class DesqSource(unittest.TestCase):
     """The constructs the held desq sources use that espc refused or
-    dropped (DESQ, IFS No.41, 2026-12-26; 995 predicates by the census's
+    dropped (DESQ, IFS No.64, 2026-12-26; 995 predicates by the census's
     count of callers): a quoted operator name used infix, a symbol run
     standing as an argument, a float with an exponent, a variable first
     used as a built-in's input that only a later call or the head's own
@@ -1015,6 +1015,31 @@ class DesqSource(unittest.TestCase):
         m = self.one(':p(_,X) :- t_var(X);\nlocal\nt_var(X) :- atom(X);\nt_var(-(X)) :- atom(X);')
         self.assertEqual(len(K.call_class_method(m, 'user##t', 'p', [K.Atom('a')])), 1)
         self.assertEqual(K.call_class_method(m, 'user##t', 'p', [3]), [])
+
+    def test_head_expression_permanent(self):
+        # qucomp/utilit.esp:192-214's clas/4, two definitions in one: the
+        # first three clauses answer, and the clauses whose head
+        # expressions `F-FV` are never bound before `X1=<F` compile
+        m = self.one(':p(_,L,A,B) :- clas(3,L,A,B), !;\nlocal\n'
+                     'clas(_,[],[],[]);\nclas(F,[X1|X],[X1|L],R):- X1=<F, clas(F,X,L,R);\n'
+                     'clas(F,[X1|X],L,[X1|R]):- F<X1, clas(F,X,L,R);\n'
+                     'clas(F-FV,[X1-X1V|X],[X1-X1V|L],R):- X1=<F, clas(F-FV,X,L,R);')
+        (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Cons(5, K.Cons(1, K.Cons(3, K.NIL))),
+                                                         K.Var(), K.Var()])
+        self.assertEqual([repr(K.deref(x)) for x in sol[-2:]], ['[1,3]', '[5]'])
+
+    def test_comparison_as_data(self):
+        # program-e.tex:7754 `p(X,Y) :- q(X = Y);` is `q(unify(X,Y));`;
+        # henk.esp:93 get_op(not_less_than,X,Y,...); a back-quote keeps it
+        m = self.one(':p(_,1,(a = b));\n:p(_,2,(a >= b));\n:p(_,3,(a > b));\n:p(_,4,(a =< b));\n'
+                     ':p(_,5,`(a = b));\n:p(_,6,[``(a < b)]);\n:p(_,7,(a == b));\n'
+                     ':p(_,8,N) :- N = 2, 1 < N;')
+        got = {}
+        for n in range(1, 9):
+            (sol,) = K.call_class_method(m, 'user##t', 'p', [n, K.Var()])
+            got[n] = repr(K.deref(sol[-1]))
+        self.assertEqual(got, {1: '{unify,a,b}', 2: '{not_less_than,a,b}', 3: '{less_than,b,a}',
+                               4: '{not_less_than,b,a}', 5: '{=,a,b}', 6: '[{<,a,b}]', 7: '{equal,a,b}', 8: '2'})
 
     def test_filler_cell(self):
         # predic.esp:2119, four 0x7E7E between `)` and `,`
