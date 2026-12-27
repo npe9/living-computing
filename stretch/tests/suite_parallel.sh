@@ -9,7 +9,8 @@
 # Why (2026-12-25): a serial run took 5 h 03 m to 5 h 34 m on the shared machine.  The sections
 # do not depend on each other, but they share bsv/build and the generated Stretch*Tb files
 # (docs/concurrent_runs.md), so each part gets its own copy of stretch/ (an APFS clone, which
-# costs no disk until written), its own lock, build directory and tape.
+# costs no disk until written), its own lock, build directory and tape.  Off APFS the copy
+# keeps the file times (cp -Rp): with new times bsc rebuilds the core in every part at once.
 #
 # How: each part runs a generated copy of run_tests.sh whose run() first claims the section's
 # block with an atomic mkdir, and skips a block another part holds.  Everything between the
@@ -42,7 +43,7 @@ trap 'on_sig TERM' TERM; trap 'on_sig INT' INT; trap 'on_sig HUP' HUP
 
 for i in $(seq 1 "$N"); do
   mkdir -p "$W/s$i"
-  cp -Rc "$src" "$W/s$i/stretch" 2>/dev/null || { rm -rf "$W/s$i/stretch"; cp -R "$src" "$W/s$i/stretch"; } || exit 1
+  cp -Rc "$src" "$W/s$i/stretch" 2>/dev/null || { rm -rf "$W/s$i/stretch"; cp -Rp "$src" "$W/s$i/stretch"; } || exit 1
   # rename the suite's run() and put the claiming run() in front of it
   awk '/^run\(\) \{$/ && !d { d = 1
     print "SEC=0; MYBLOCK=-1"
