@@ -28,6 +28,9 @@ shasum -a 256 -c SHA256SUMS
 shasum -a 256 -c nonlocal/SHA256SUMS
 ```
 
+The latest literature search is `literature_review_2026-12-27.md`: the unfetched ICOT
+reports to get first, and the held booklets to use as oracles.
+
 ## ICOT archive and GitHub status
 
 Archive root: `https://www.airc.aist.go.jp/aitec-icot/ICOT/` works as a path
