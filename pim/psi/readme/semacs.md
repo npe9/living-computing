@@ -17,7 +17,7 @@ Files:
 - Program: `psi/semacs/*.esp` (11 files); grammars `psi/semacs/tests/`
 - Driver: `psi/semacs.py`; test: `psi/test_semacs.py` (29 tests, about
   65 s; its four classes run apart)
-- Injections: `tools/injections/semacs.json` (20, first run under way)
+- Injections: `tools/injections/semacs.json` (20 of 20 caught)
 - Screens: `docs/simpos/screens/semacs_*.png`
 
 ## Verdict

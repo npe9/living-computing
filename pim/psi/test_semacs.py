@@ -92,7 +92,7 @@ class Grammar(Base):
         self.assertEqual(self.a.parse('example', ('c', 'statement'), 'if x=0 then y:=0 else y:=1'), want)
 
     def test_refused(self):
-        for s, t in (('statement', 'if x then y:=0'), ('statement', 'read then'), ('statement', 'iff x=0 then y:=0'),
+        for s, t in (('statement', 'if x then y:=0'), ('statement', 'read then'), ('statement', 'iff x=0 then y:=0'), ('statement', 'readx'),
                      ('statement', 'y:=0 y'), ('expr', '1+'), ('expr', '')):
             self.assertIsNone(self.a.parse('example', ('c', s), t), t)
 
@@ -239,6 +239,9 @@ class Editing(unittest.TestCase):
         r = e.do('M-y')
         self.assertEqual((tight(r[1]), r[2]), ('reada;readb;reada;readc', 'read a'))
         self.assertEqual(tight(e.do('M-y')[1]), 'reada;readb;reada;readc')
+        e.do('C-y')
+        r = e.do('C-f')
+        self.assertEqual(e.do('M-y')[1], r[1])                          # nor after a move
 
     def test_lists(self):
         """p30, both examples, and delete-area-element"""
@@ -385,6 +388,7 @@ class Drive(unittest.TestCase):
         for _p, (name, depth), _c, _r in S.value(v):
             s = S.text(name)
             out.append((depth, s if len(s) <= 5 else s[:4] + '*'))
+        self.rows = [r for _p, _n, _c, r in S.value(v)]                 # half rows
         return out
 
     def test_ran(self):
@@ -396,6 +400,8 @@ class Drive(unittest.TestCase):
         self.assertEqual(self.boxes(self.first), [
             (0, 'func*'), (1, 'func*'), (2, 't(na*'), (3, 'a'), (1, 'opti*'), (2, "'('"), (2, 'argu*'),
             (3, 'func*'), (4, 'func*'), (5, 't(na*'), (6, 'a1'), (3, 'func*'), (4, 'func*'), (5, 't(na*'), (6, 'a2'), (2, "')'")])
+        # a box halfway between its first and its last
+        self.assertEqual(self.rows, [2, 0, 0, 0, 5, 2, 5, 4, 4, 4, 4, 6, 6, 6, 6, 8])
 
     def test_figure_5_7(self):
         """(iii), the node expanded; a part not expanded has a `$` (TM-639
