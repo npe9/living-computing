@@ -844,8 +844,11 @@ OBSERVED sy1, sy2, sys1, tune_*:
 - `change_password` (since 2026-12-24, rows15-52 passwd) asks
   `Old Password:`, `New Password:`, `Retype New Password:` (nothing
   echoed). A wrong old password prints `Sorry` (HELD). The right one
-  (`""`) prints `Sorry` too: the stand-in refuses to write
-  `pimos:pimos.logins` (OURS; a FEP that writes it would print nothing).
+  (`""` at first) prints nothing, and the new one counts from then on
+  (since 2026-12-27). The changed table is a copy in your `--home`
+  directory (`.pimos/pimos.logins.N`, OURS; the held file is never
+  written): start again with the same `--home DIR` and `--password NEW`
+  to log in. Without `--password` that login is refused.
   Control-C at a password prompt does not stop it: the next lines typed
   are taken as passwords.
 - `rmonitor`, `pmeter`, `amonitor` run since 2026-12-26 (row 47,
