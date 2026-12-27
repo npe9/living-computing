@@ -278,6 +278,11 @@ echo "=== PSI side: the formula editor (TR-171): the appendix's session and deri
 python3 -I psi/test_formula.py
 echo "=== PSI side: Edips (TR-057, TR-087, TM-143 and TM-126's screens) (psi/readme/edips.md) ==="
 python3 -I psi/test_edips.py
+# the magnetic tape system and its manipulator (REC-S17), with ICOT's compiled
+# Kappa-II tape code run on it (about 25 s)
+python3 -I psi/test_magtape.py
+# the system tracer, SIMPOS's KL0 tracer (REC-S15; about 35 s)
+python3 -I psi/test_system_tracer.py
 echo "=== PSI side: KWIC in ESP (IFS No.47): espc over kwic-esp-002, the top menu and its exit, INSTALL (4) dtc in the shell, the keyword sheet's stop (psi/readme/kwic_esp.md) ==="
 python3 -I psi/test_kwic_esp.py
 echo "=== PSI side: CIL v4.0 and SPEC (IFS No.40): espc over the held source, cil_install's SPEC compiler to its end, the workspace in the cil environment and the manual's goal A => {a/1}, B => 1 (psi/readme/cil.md) ==="

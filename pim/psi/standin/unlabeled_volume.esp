@@ -1,0 +1,11 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  A tape without labels (overview-e.tex 1264-1268:
+% "non-standard formats without labels").  The class's name is HELD usage
+% (kappa2 BCKFIF.ESP 69-70), no method of it; that it is defined and
+% initialized as a labeled_volume is INFERENCE (psi/magtape.py LABELS).
+
+class unlabeled_volume has
+
+nature labeled_volume;
+
+end.

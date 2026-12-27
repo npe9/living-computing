@@ -2801,6 +2801,11 @@ class Standins(unittest.TestCase):
         # KWIC's keyword editor and COGITO's World Knowledge Editor
         # (2026-12-26): nature lists, with_two_labels's four title methods
         'simpos##as_lasting_resource', 'simpos##with_two_labels', 'simpos##as_turning_menu',
+        # the magnetic tape system, the system tracer (REC-S17, S15, 2026-12-27)
+        'simpos##fixed_length_tape_file', 'simpos##labeled_volume', 'simpos##mt_utility',
+        'simpos##mt_utility_window', 'simpos##string_buffer', 'simpos##system_tracer',
+        'simpos##tape_access_status', 'simpos##tape_device', 'simpos##tape_file', 'simpos##tape_file_tap',
+        'simpos##tape_multi_volume', 'simpos##unlabeled_volume', 'simpos##variable_length_tape_file',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

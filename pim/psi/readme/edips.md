@@ -6,8 +6,8 @@ screen (TM-143 PDF p3), and two more screens (TM-126 PDF p6, TM-125 PDF p4).
 All in `docs/nonlocal/lit/trtm/`, read on the image.
 
 Files: `psi/edips/program.esp` (the kernel), `psi/edips.py` (the text, the
-transducer, the drive), `psi/test_edips.py` (16 tests),
-`tools/injections/edips.json` (10). Run: `python3 -I psi/edips.py run [--png
+transducer, the drive), `psi/test_edips.py` (20 tests),
+`tools/injections/edips.json` (16). Run: `python3 -I psi/edips.py run [--png
 DIR]`; live, the system menu's `edips`.
 
 ## What the sources give (RECONSTRUCTED-FROM-MANUAL)
@@ -21,6 +21,11 @@ DIR]`; live, the system menu's `edips`.
   mouse, shown in reverse.
 - The transducer: tokens by regular expressions in six categories, then
   operator precedence in three levels for ESP; the syntax user-definable.
+- The status band's box shows the mode line while the editor's window is the
+  selected one (TM-125 p4 Fig. 2; since 2026-12-27).
+- "Customization with macro definition" and "failsoft with many recovery
+  environments" (TR-057 p9, a line each): there are macros and an undo; their
+  form is ours (below).
 
 ## What is ours
 
@@ -32,10 +37,8 @@ DIR]`; live, the system menu's `edips`.
 | the mode | changed by a click on the mode line | OURS |
 | the user's grammar | `me:TYPE.grm` for a file of type TYPE (TM-126 p6 shows a `.grm` file); its form in `edips.py` GRAMMAR | OURS |
 | `exit`, the keys C-f C-b C-n C-p | | OURS |
-
-Not reconstructed: "customization with macro definition" (TR-057 p9: one
-line), and the status band's mode line (TM-125 p4 shows it as the selected
-window's name; ours shows the title).
+| macros | `me:edips.mac`, a line each: `macro(t, [wider, duplicate]).` gives C-t those orders; a string is put in the text; `move` needs a click, so it is not taken | OURS |
+| recovery | C-u takes back the last change, a macro's as one | INFERENCE that this is meant; the key OURS |
 
 ## Findings
 
@@ -48,8 +51,9 @@ window's name; ours shows the title).
 
 `overview-e.tex` names a graphics editor in one paragraph. The PSI graphics
 tool ([`drawing.md`](drawing.md)) is taken to be it, or its successor
-(INFERENCE), so no second program was made. The pattern editor and document
-processing are still names only.
+(INFERENCE), so no second program was made. The pattern editor is taken to be
+the font editor under its later name (`standin/pattern_editor.esp`, owner
+2026-12-26). Document processing is still a name only.
 
 ## Owner decision (2026-12-27, "Do recommended")
 

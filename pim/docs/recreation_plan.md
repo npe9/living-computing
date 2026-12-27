@@ -783,10 +783,11 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 
 **S15. The KL0 tracer.**
 - Layer: S.
-- Docs: `overview-e.tex` kernel table (one line).
-- Completeness: name.
-- Today: nothing.
-- Verdict: **not**. U1 D1.
+- Docs: `overview-e.tex` kernel table (one line); TR-087 PDF p11 §5.4 (a
+  paragraph: "the system tracer").
+- Completeness: name and one paragraph.
+- Today: built 2026-12-27 (`psi/readme/system_tracer.md`, `psi/test_system_tracer.py`): a separate process that traces another at the KL0 level, ports and instructions; its commands are the ESP debugger's by INFERENCE.
+- Verdict: **partial** (was **not**). U1 D1.
 
 **S16. The network.**
 - Layer: S.
@@ -808,10 +809,12 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 
 **S17. The magnetic tape system and manipulator.**
 - Layer: S.
-- Docs: `overview-e.tex` I/O table (ANSI/JIS labelled and unlabelled).
-- Completeness: name and one paragraph.
-- Today: nothing.
-- Verdict: **not**. U1 D1.
+- Docs: `overview-e.tex` I/O table (ANSI/JIS labelled and unlabelled); IPSJ
+  36239 p7 (the manipulator's menu); Kappa-II's calls (IFS No.12,
+  `TGTSMT.ESP`, `BCKFIF.ESP`: the classes and selectors, HELD usage).
+- Completeness: name, one paragraph, one screen, an interface by its use.
+- Today: built 2026-12-27 (`psi/readme/magnetic_tape.md`, `psi/test_magtape.py`): the tape classes and the manipulator on a tape image; ICOT's compiled Kappa-II tape code writes and reads one. Not built: a file over several volumes, the package `cmt`.
+- Verdict: **partial** (was **not**). U1 D1.
 
 **S18. The printer system and spooler manipulator.**
 - Layer: S.
@@ -843,7 +846,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
     4), not held;
   - pattern and graphics editors: names only.
 - Completeness: name to prose.
-- Today: Edips built in part 2026-12-27 (psi/readme/edips.md): the screens' window, menu and messages, both modes, the transducer; the graphics editor taken to be the PSI graphics tool (psi/readme/drawing.md). The pattern editor and document processing: nothing.
+- Today: Edips built in part 2026-12-27 (psi/readme/edips.md): the screens' window, menu and messages, both modes, the transducer, macros and undo; the graphics editor taken to be the PSI graphics tool (psi/readme/drawing.md); the pattern editor taken to be the font editor under its later name (`psi/standin/pattern_editor.esp`, owner 2026-12-26). Document processing: nothing.
 - Route / oracle: none faithful except Edips' menu.
 - Survey grade B (`reconstruction_survey.md`, 2026-12-12): Edips (TR-087 p. 8, TM-126 p. 6, the video's `edips` window); the graphics editor (`overview-e.tex` 1467-1469) is probably the PSI graphics tool of TM-785, a full manual (INFERENCE; register row RCN-graphics_tool).
 - Verdict: **partial** (Edips and the graphics editor; the pattern editor and document processing stay names). U1 D2.
@@ -1254,11 +1257,11 @@ outside the repository and needs the owner.
 | M | 5 | 0 | 3 (M1, M3, M4) | 2 (M2, M5) | 0 |
 | O | 3 | 0 | 1 (O1) | 1 (O3) | 1 (O2, not needed) |
 | H | 4 | 1 (H1, from held binary plus docs) | 3 (H2, H3, H4) | 0 | 0 |
-| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 15 (S2, S5, S6, S7, S8, S10, S12, S13, S14, S16, S18, S20, S21, S22, S23) | 2 (S15, S17) | 0 |
+| S | 24 | 7 (S1, S3, S4, S9, S11, S19, S24) | 17 (S2, S5, S6, S7, S8, S10, S12, S13, S14, S15, S16, S17, S18, S20, S21, S22, S23) | 0 | 0 |
 | E | 3 | 0 | 3 (E1, E2, E3) | 0 | 0 |
 | A | 7 | 2 (A1, A2) | 3 (A3, A4, A6) | 1 (A5) | 1 (A7, unknown) |
-| all | 46 | 10 | 28 | 6 | 2 |
+| all | 46 | 10 | 30 | 4 | 2 |
 
 Notes on the table:
-- S20 counts as partial (Edips and the graphics editor). S18, S20, S22, E3, A3, A4 and A6 moved from "not" to partial on 2026-12-12, after `reconstruction_survey.md` found held text for each.
+- S20 counts as partial (Edips and the graphics editor). S18, S20, S22, E3, A3, A4 and A6 moved from "not" to partial on 2026-12-12, after `reconstruction_survey.md` found held text for each. S15 and S17 moved on 2026-12-27, when both were built.
 - A2's demo programs are "not". Its printed examples are recreatable.

@@ -62,7 +62,13 @@ shown(E) :-
         :marks(#transducer, E!handle, Ms), marked(B, Ms),
         M = E!mode_line, :clear(M),
         :mode_text(#transducer, E!handle, T), :draw_string(M, 2, 2, T),
-        :set_title(E!superior, E!superior!title);
+        :set_title(E!superior, E!superior!title),
+        banded(E);
+% while its window is the selected one the status band's box shows the mode
+% line, not the title (TM-125 PDF p4 Fig. 2) RM
+banded(E) :- S = #coordinator!selected, S == E!superior, !,
+        :mode_text(#transducer, E!handle, T), :show_label(#status_band, T);
+banded(_);
 strings(_, []) :- !;
 strings(W, [{X, Y, S} | L]) :- :draw_string(W, X, Y, S), strings(W, L);
 marked(_, []) :- !;
@@ -106,7 +112,7 @@ menu(E) :-
                                [{"exit", string, exit, ""}]]}], M),
         :activate(M), :select_window(#coordinator, M),
         :read(M, I), :kill(M), :select_window(#coordinator, E!superior),
-        said(E, I), chosen(E, I);
+        said(E, I), chosen(E, I), banded(E);
 
 % kill, duplicate, move work on the target; meta_ on the structure around
 % it (INFERENCE: the names alone are held)

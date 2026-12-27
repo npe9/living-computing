@@ -812,6 +812,13 @@ def install(models, K):
     import printing
     printing.install(models, K, dict(lookup=lookup, made_dir=made_dir, files_named=files_named,
                                       new_file=new_file, codes_of=codes_of))
+    # the magnetic tape system (2026-12-27)
+    import magtape
+    magtape.install(models, K, dict(lookup=lookup, made_dir=made_dir, files_named=files_named,
+                                    new_file=new_file, codes_of=codes_of))
+    # the system tracer, for KL0 (2026-12-27)
+    import kl0_tracer
+    kl0_tracer.install(models, K)
     # packages, environments and the 5.0 menus (2026-12-26)
     import librarian50
     librarian50.install(models, K, dict(

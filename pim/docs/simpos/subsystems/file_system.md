@@ -333,7 +333,10 @@ installer.
 - the byte layout of the system core, file-file record and directory
   record (7G-2 gives the structure, not offsets);
 - the floppy format (beyond 256-byte sectors and cil's 70-file limit);
-- the MT format, `file_backup`'s save format;
+- the MT format, `file_backup`'s save format (2026-12-27: the tape classes'
+  names and selectors are HELD as usage in Kappa-II, `TGTSMT.ESP` and
+  `BCKFIF.ESP`: `tape_device`, `labeled_volume`, `fixed_length_tape_file`, ...;
+  `psi/readme/magnetic_tape.md`);
 - the file manipulator's screens after 1986, and its volume functions.
 
 ### 4.2 Interpolation, ranked by what held programs need

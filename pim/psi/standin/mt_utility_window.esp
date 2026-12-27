@@ -1,0 +1,11 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The window of the magnetic tape manipulator
+% (mt_utility.esp).  Its class name is held: `mt_utility_window/3` is its
+% title on IPSJ 36239 p7 (SIMPOS 2.50, SCREENSHOT).  Its natures are OURS (the
+% stand-ins' text window).
+
+class mt_utility_window has
+
+nature debugger_window;
+
+end.
