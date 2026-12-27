@@ -15,8 +15,9 @@ has another input, left open), and every other reader's list is still
 [1, 2] (the merger copies the conses, it does not take them); no goal is
 left waiting; each order of the arguments and each marking of the paths;
 an input with itself, nothing; an output already
-bound unified with what the inputs give; every path unmarked refused (VPIM's
-perpetual suspension report is not made here).
+bound unified with what the inputs give; every path unmarked refused (a
+perpetual suspension; under a shoen that takes the exception, deadlock
+detection reports it before).
 
 Injections, OBSERVED (tools/injections/pimos_esp.json, the merger rows).
 """

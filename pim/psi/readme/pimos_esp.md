@@ -67,7 +67,8 @@ And, met by colodex and dulcinea, `ref/pimm/ref_merger_wait.py`: a
 merger's input unified with a variable goals wait on or with another
 merger's input, a list ending in either, and an output already bound, as
 VPIM has them (HELD-SOURCE `f_reduce_merger_unify.psl.c`). A perpetual
-suspension among them is still refused, not reported. The Bluespec core
+suspension among them is reported by deadlock detection, as before, or
+refused. The Bluespec core
 and ref/native have none of these: ref/native refuses them loudly, and no
 lockstep reaches them.
 

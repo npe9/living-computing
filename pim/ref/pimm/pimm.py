@@ -4027,7 +4027,8 @@ class Machine:
     # that unifies the variable with the input is hooked on the variable
     # (f_HookUnifier_Sub), here $merger_unify's stub, counted in the
     # current shoen.  With every path MRB off nobody else can bind the
-    # variable: VPIM reports a perpetual suspension; refused here.
+    # variable: a perpetual suspension, which dl_unify (deadlock detection)
+    # reports before this is reached; one it does not take is refused here.
     def merger_unifier(self, var, c):
         """Hook on the cell var a goal unifying it with the input cell c.
         The variable's path is marked MRB on: other goals read it, so the
@@ -4053,7 +4054,7 @@ class Machine:
             c = n
         elif not v[0] & 1 and not self.mem[v[1]][0] & 1:
             raise Unimplemented('merger input unified with a variable goals wait on, both paths'
-                                ' MRB off: a perpetual suspension, its report not made')
+                                ' MRB off: a perpetual suspension deadlock detection did not take')
         self.merger_unifier(v[1], c)
 
     def merger_merger(self, a, b):
@@ -4063,7 +4064,7 @@ class Machine:
         the variable, and both inputs get new cells."""
         if not (a[0] | b[0]) & 1:
             raise Unimplemented('merger input unified with another merger input, both paths'
-                                ' MRB off: a perpetual suspension, its report not made')
+                                ' MRB off: a perpetual suspension deadlock detection did not take')
         if a[0] & b[0] & 1:
             if a[1] < b[1]:
                 a, b = b, a
