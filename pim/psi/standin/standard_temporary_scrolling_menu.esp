@@ -9,11 +9,12 @@
 % complete form of a ready-made class (window.md §1.6).
 % LABEL: INFERENCE
 % EUODHILOS (IFS No.28): PROOF/proof2.esp:2782, its proof name menu; KWIC
-% (IFS No.47) and Kappa-II name it too.
+% (IFS No.47) and Kappa-II name it too.  with_shared_window: KWIC assigns
+% its feature-value windows to a process (assign_window/1, a no-op; 2026-12-27).
 
 class standard_temporary_scrolling_menu has
 
 nature
-        temporary_single_scrolling_menu;
+        temporary_single_scrolling_menu, with_shared_window;
 
 end.

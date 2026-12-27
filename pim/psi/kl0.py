@@ -5557,12 +5557,6 @@ class Machine:
                           % (a, b, c))
         self._put_vector(code, off, a, c)
 
-    def _bits(self, t, what):
-        x = self._int(t, what)
-        if x < 0:
-            raise Refusal('built-in', '%s on %d: sign and width of the word unwitnessed' % (what, x))
-        return x
-
     def _word32(self, t, what):
         """P5b step 3 (2026-12-02): an operand of `and`/`or` as a 32-bit
         two's-complement word.  The integer is 32 bits with bit 31 its sign:
@@ -5601,11 +5595,8 @@ class Machine:
         return n
 
     def op_shift_left(self, code, off, a, b, c, v):
-        x, n = self._bits(self.x[a], 'shift_left'), self._shift_count(self.x[b], 'shift_left')
-        r = x << n
-        if r >= 1 << 32:
-            raise Refusal('built-in', 'shift_left %d by %d overflows: the 32-bit word on overflow is unwitnessed'
-                          % (x, n))
+        x, n = self._word32(self.x[a], 'shift_left'), self._shift_count(self.x[b], 'shift_left')
+        r = (x << n) & 0xffffffff
         # P5b step 3 (2026-12-02): a result reaching bit 31 is the 32-bit
         # word with its sign bit set, a negative integer (_word32).
         # INFERENCE from held use: pimmcsp builds such words this way,
@@ -5613,7 +5604,10 @@ class Machine:
         # pimm.MEkbn's 100,864 words have bit 31 set) and area_address/3
         # @5c-5d `Area << 28` (area 10, the code area's); the loaded
         # words are checked against the file (psi/test_csp_impl.py).
-        # Bits shifted past bit 31 still refuse (unwitnessed).
+        # Bits shifted past bit 31 are lost, and a negative word is its 32
+        # bits (2026-12-27).  INFERENCE from held use: KWIC searchMan.esp:
+        # 226-239 counts a word's bits, `and(E,16#"80000000",0)` then
+        # shift_left(E,1,E2), until E is 0.
         self.x[c] = r - (1 << 32) if r >= 1 << 31 else r
         self.nxt(code, off)
 

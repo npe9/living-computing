@@ -545,14 +545,16 @@ def build():
             # 2026-12-12 (psi/readme/kwic_esp.md, psi/test_kwic_esp.py)
             cls = 'PARTIAL'
             st = ('espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, '
-                  '148 predicates refused (157 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
+                  '5 predicates refused (14 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
                   'top menu "KWIC system_N" with the five items of kwman.tex Fig. fiKwSysRoot, and its exit; '
                   'INSTALL (4) dtc and INSTALL (5) dbm in the shell to their ends on the held subset 5G.cil '
                   '+ db/idiom (db29s##declaration_table, dic and its indexes catalogued and saved; '
                   'RUNS-NO-ORACLE), through OURS built-ins new_atom/1, value/2, apply/2 behind one flag '
                   '(owner decision 1, until F6 settles their opcodes); the keyword sheet (kwman.tex 2.2.1.1) '
                   'with its items, its command window and its end (2.2.1.2) (RUNS-MATCHES the text; the '
-                  'figures are blank); the keyword editor (2.2.2, 2026-12-26) opens with the manual\'s '
+                  'figures are blank); a search to its 837 cases, and kwod.tex\'s プリンタ出力 of them, 53 pages through the '
+                  'printer\'s spooler (2026-12-27, psi/readme/spooler.md; RUNS-NO-ORACLE); '
+                  'the keyword editor (2.2.2, 2026-12-26) opens with the manual\'s '
                   'placement click and ends with 編集を終了する; RUNS-NO-ORACLE')
             nxt = ('the keyword editor\'s 検索を行う and キーワードを保存する (kwike.tex), then the other '
                    'top-menu items (psi/readme/kwic_esp.md)')
@@ -579,11 +581,11 @@ def build():
                   'MAN.j\'s line the Summarizing Program loads GOLF, analyses its 16 simple sentences and '
                   ':eval weighs them, to > Success !!, on the OURS .con route (no .con held; the held route '
                   'asks TextName> again); RUNS-NO-ORACLE; 世界知識未登録語の抽出 stops on a held slip '
-                  '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held); the '
+                  '(sub.v32 append_string/3); the Man-machine Interface, its twelve window classes rebuilt (not held; '
+                  'RECONSTRUCTED-FROM-MANUAL), runs MAN.j 2 (2)\'s example whole, both 印刷 printed (2026-12-27); the '
                   'World Knowledge Editor (2026-12-26) runs from MAN 3\'s line to 終 and > Success !!, '
                   'its backup writing wk.v32\'s 260 facts; MAN 3 (3)\'s save window not drawn')
-            nxt = ('the .con route (open decision 1), then the Man-machine Interface\'s gen_menu_win '
-                   '(not held; psi/readme/sum.md)')
+            nxt = 'the .con route (open decision 1), MAN 3 (3)\'s save window (psi/readme/sum.md)'
         if name == 'gog_esp':
             # 2026-12-10 (psi/readme/gog_esp.md, psi/test_gog_esp.py)
             cls = 'PARTIAL'
@@ -613,7 +615,8 @@ def build():
                   'formula1, formula2 ... success. (p105); INFERENCE_RULE, ** new **: the rule >E '
                   '(A, A>B / B, p105) written and saved; SHEET_OF_THOUGHT, ** new **: [A] and [A>B] '
                   'assumed, both from-clicked, RETURN, >E chosen: B derived under them, (>E{1,2}) '
-                  '(RUNS-MATCHES p107\'s printed forward derivation)')
+                  '(RUNS-MATCHES p107\'s printed forward derivation); '
+                  '`print` and the file listing print through the spooler (2026-12-27, psi/readme/spooler.md)')
             nxt = ('p107\'s backward derivation (&I), the interpolated one and joining proof fragments '
                    '(psi/readme/euod.md)')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',

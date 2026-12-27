@@ -85,6 +85,14 @@ attribute deleted := 0;
 % LABEL: INFERENCE (as pimos_file's full_pathname/2, binary_file.esp)
 :pathname(Node, Name) :- Name = Node!full_name;
 
+% :find(Directory, Name, ^Node) -- 2026-12-27: the file or directory of
+% that name in it, its newest version; fails when it has none.  USAGE
+% kwic-esp src/search_F.esp:879-894 `:retrieve(#directory,Dic_Dir,Dic_Path),
+% ... :find(Dic_Dir,Name,BunTableObject), !`, dbOutput.esp:140.
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:find(Node, Name, Found) :- :append(#string, [Node!full_name, ">", Name], P), :retrieve(#directory, Found, P);
+
 local
 
 % OURS (F6 eighteenth, 2026-12-27), retrieve/3's resolution.

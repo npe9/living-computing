@@ -1138,7 +1138,7 @@ fn quoted(t: &P, u: &Unit, deep: bool) -> Q<VP> {
 
 // ------------------------------------------------------------------- goals
 /// espc.BUILTINS: (name, opcode, its operands: i in, o out)
-const BUILTINS: [(&str, u32, &str); 96] = [
+const BUILTINS: [(&str, u32, &str); 97] = [
     ("new_heap_vector", 0x19, "oi"),
     ("first", 0x21, "io"),
     ("second", 0x22, "io"),
@@ -1229,6 +1229,7 @@ const BUILTINS: [(&str, u32, &str); 96] = [
     ("and_string", 0x58, "iiii"),
     ("and_string_elements", 0x58, "iiiii"),
     ("complement_string", 0x5b, "iii"),
+    ("complement_string_elements", 0x5b, "iii"),
     ("word", 0x72, "ioo"),
     ("set_word", 0x73, "iii"),
     ("location_element", 0x25, "io"),
@@ -3388,12 +3389,14 @@ fn compared(u: &Unit, f: &str, a: &P, b: &P, outside: &[S], out: &mut Vec<Goal>)
     out.push(Goal { g: G::Compare(op, swap, l, r, fresh), vars });
     Ok(())
 }
-/// espc.lowered: whether T calls xor_string_elements/5
-fn calls_lowered(t: &Node) -> bool {
+/// the predicates of espc.LOWERED_TEXT, in the order espc.lowered adds them
+const LOWERED: [&str; 2] = ["or_string_elements", "xor_string_elements"];
+/// espc.lowered: whether T calls NAME/5
+fn calls_lowered(t: &Node, name: &str) -> bool {
     match &t.n {
-        N::Cmp(f, a, _) => &**f == "xor_string_elements" && a.len() == 5 || a.iter().any(|x| calls_lowered(x)),
-        N::List(a, t) => a.iter().any(|x| calls_lowered(x)) || t.as_ref().is_some_and(|t| calls_lowered(t)),
-        N::Brace(t) => calls_lowered(t),
+        N::Cmp(f, a, _) => &**f == name && a.len() == 5 || a.iter().any(|x| calls_lowered(x, name)),
+        N::List(a, t) => a.iter().any(|x| calls_lowered(x, name)) || t.as_ref().is_some_and(|t| calls_lowered(t, name)),
+        N::Brace(t) => calls_lowered(t, name),
         _ => false,
     }
 }
@@ -3508,9 +3511,12 @@ pub fn compile_class(u: &mut Unit, di: usize) -> Q<Tmpl> {
         cc.locals.insert((n.clone(), a));
         cc.pred((n, a, 0x11), PredDef { dynamic: true, ..PredDef::default() });
     }
-    let own = |c: &Kept<ClauseD>| c.0.sec == Sec::Local && &*c.0.name == "xor_string_elements" && c.0.head.len() == 5;
-    if clauses.iter().any(|c| c.0.body.as_ref().is_some_and(|b| calls_lowered(b))) && !clauses.iter().any(own) {
-        clauses.extend(low.iter().map(|c| (c.clone(), None)))
+    let wanted = LOWERED.map(|n| {
+        let own = |c: &Kept<ClauseD>| c.0.sec == Sec::Local && &*c.0.name == n && c.0.head.len() == 5;
+        clauses.iter().any(|c| c.0.body.as_ref().is_some_and(|b| calls_lowered(b, n))) && !clauses.iter().any(own)
+    });
+    for (n, _) in LOWERED.iter().zip(wanted).filter(|x| x.1) {
+        clauses.extend(low.iter().filter(|c| &*c.name == *n).map(|c| (c.clone(), None)))
     }
     for (c, _) in clauses.iter().filter(|c| c.0.sec == Sec::Local) {
         cc.locals.insert((c.name.clone(), c.head.len()));

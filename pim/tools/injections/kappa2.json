@@ -241,6 +241,15 @@
    "expect": [
     "test_database_checker"
    ]
+  },
+  {
+   "name": "report_not_put_on_paper",
+   "file": "psi/standin/printer.esp",
+   "old": ":put_line(P, S) :- :putl(P!output, S);",
+   "new": ":put_line(P, S) :- string(S, _, _);",
+   "expect": [
+    "test_report_printed"
+   ]
   }
  ]
 }

@@ -224,7 +224,6 @@ left([B | Bs], Name, R) :- string(Name, _, _), N = B!name, string(N, _, _),
         equal_string(N, Name), !, left(Bs, Name, R);
 left([B | Bs], Name, [B | R]) :- left(Bs, Name, R);
 instance
-:size(B, N) :- N = B!length;
 :see(B, N, S) :- P = B!point, at_most(N, B!length - P, M), :see_position(B, P, M, S);
 :reset_modify_flag(B) :- B!modified := 0;
 local

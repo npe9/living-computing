@@ -20,9 +20,10 @@
 % Cancel takes that one; Manipulate shows the jobs to choose one, then what
 % to do with it; the parameters are the copies and the left margin
 % (set_left_margin/2 is the held `printer`'s, kappa2).
-% OURS: no printer is attached here, so in spool mode the jobs wait, and
-% Direct prints them, in order, as pages in `>sys>printer>`
-% (psi/spooler.py); the two panes as one menu of two columns, their names
+% 2026-12-27: in spool mode the jobs are printed in order by the spooler's
+% process (as_spooler.esp), in direct mode a job is printed as it comes; the
+% listing is read again after each command, as before (OURS).
+% OURS: the pages in `>sys>printer>` (psi/spooler.py); the two panes as one menu of two columns, their names
 % its first row; the marks `*` on the mode; the windows' places; Test's
 % page; the words of the pop-ups.
 
@@ -73,7 +74,7 @@ rows([S | Ss], K, [{S, string, {job, K}, ""} | Rs]) :- rows(Ss, K + 1, Rs);
 command(direct) :- !, :set_mode(#printer_spooler, direct);
 command(spool) :- !, :set_mode(#printer_spooler, spool);
 command(test) :- !, :test_print(#printer_spooler);
-command(cancel) :- :delete_job(#printer_spooler, 0), !;
+command(cancel) :- :cancel(#printer_spooler, 0), !;
 command(manipulate) :- :listing(#printer_spooler, Jobs), Jobs \== [], !, chosen(Jobs, K), job(K);
 command({job, K}) :- !, job(K);
 command(_) :- :self(#process, _);
@@ -93,7 +94,7 @@ job(K) :- integer(K), :job_name(#printer_spooler, K, Name), !,
         operated(Op, K);
 job(_);
 
-operated(delete, K) :- !, :delete_job(#printer_spooler, K);
+operated(delete, K) :- !, :cancel(#printer_spooler, K);
 operated(parameters, K) :- !, :parameters(#printer_spooler, K, Copies, Margin),
         :create(#standard_temporary_choice_window, [{choice_list, [
                 {"copies      :", choose, copies, [{"1", 1}, {"2", 2}, {"3", 3}, {"4", 4}], Copies, ""},

@@ -799,6 +799,15 @@ def macro_subst(t, b, fresh):
 # OURS: the evaluator, which knows only what these bodies use (conjunction,
 # !, true, integer/1, =/2, :=/2 on a bank slot, + - * and the bank's local
 # predicates) and refuses anything else, with ground matched arguments.
+# KWIC's search (IFS No.47, 2026-12-27) keeps the place of each part of a
+# vector in its banks, v2_macro.mac:232-346: `'PreV_ELEMENT'(PreV, Tag, E)
+# => vector_element(PreV, Position, E) :- pre_constant_vector(Format),
+# stack_vector(Format, Size), keyword_term_element_loop(0, Size, Format,
+# Tag, Position)`, pre_constant_vector({constants, wordFormat, ...}) a
+# local fact.  So the evaluator also knows vectors, fail, stack_vector/2 (a
+# vector's size), vector_element/3, new_stack_vector/2 (a vector of fresh
+# variables, in the expansion) and a sum given to a local predicate (`P +
+# 1`), each as the built-in of its name (PRINTED, TM-388).
 class MacroVar:
     __slots__ = ('ref', 'name')
 
@@ -856,7 +865,17 @@ class MacroEval:
             return env[t[1]]
         if k == 'cmp':
             return ('c', t[1], tuple(self.term(a, env) for a in t[2]))
+        if k == 'brace':                        # a vector: name {}, no atom's
+            return ('c', '{}', tuple(self.term(a, env) for a in self.elements(t[1])))
         raise CompileRefusal('macro rule', '%s term in a macro body' % (k,))
+
+    @staticmethod
+    def elements(t):
+        out = []
+        while t is not None and t[0] == 'cmp' and t[1] == ',' and len(t[2]) == 2:
+            out.append(t[2][0])
+            t = t[2][1]
+        return out + ([] if t is None else [t])
 
     def ground(self, v):
         v = mderef(v)
@@ -877,6 +896,12 @@ class MacroEval:
             return v[1]
         if v[0] == 'a':
             return ['atom', v[1], line]
+        if v[0] == 'c' and v[1] == '{}':
+            els = [self.tree(a, line) for a in v[2]]
+            t = els.pop() if els else None
+            while els:
+                t = ['cmp', ',', [els.pop(), t], line]
+            return ['brace', t, line]
         if v[0] == 'c':
             return ['cmp', v[1], [self.tree(a, line) for a in v[2]], line]
         raise CompileRefusal('macro rule', 'bank %s: expansion %r' % (self.bank.name, v))
@@ -936,6 +961,15 @@ class MacroEval:
                 return -self.arith(t[2][0])
         raise CompileRefusal('macro rule', 'bank %s: arithmetic on %r' % (self.bank.name, t))
 
+    def summed(self, t):
+        """an argument of a local predicate: a sum of numbers is its value"""
+        d = mderef(t)
+        if isinstance(d, tuple) and d[0] == 'c' and d[1] in ('+', '-') and len(d[2]) == 2:
+            x, y = self.summed(d[2][0]), self.summed(d[2][1])
+            if isinstance(mderef(x), int) and isinstance(mderef(y), int):
+                return mderef(x) + mderef(y) if d[1] == '+' else mderef(x) - mderef(y)
+        return t
+
     def read(self, t):
         """an operand of =/2: a slot read is its value"""
         d = mderef(t)
@@ -971,6 +1005,8 @@ class MacroEval:
         if g == ('a', 'true'):
             yield
             return
+        if g == ('a', 'fail'):
+            return
         if not (isinstance(g, tuple) and g[0] == 'c'):
             raise CompileRefusal('macro rule', 'bank %s: goal %r' % (self.bank.name, g))
         f, args = g[1], g[2]
@@ -991,6 +1027,28 @@ class MacroEval:
             self.state[self.slot(lhs)] = self.arith(args[1])
             yield
             return
+        if f in ('stack_vector', 'vector_element', 'new_stack_vector') and (f, len(args)) not in self.locals:
+            n = len(trail)
+            v, x = mderef(args[0]), mderef(args[1])
+            is_vector = isinstance(v, tuple) and v[0] == 'c' and v[1] == '{}'
+            if f == 'stack_vector' and len(args) == 2 and is_vector:
+                ok = self.unify(x, len(v[2]), trail)
+            elif f == 'vector_element' and len(args) == 3 and is_vector and isinstance(x, int):
+                ok = 0 <= x < len(v[2]) and self.unify(v[2][x], args[2], trail)
+            elif f == 'new_stack_vector' and len(args) == 2 and isinstance(x, int):
+                new = []
+                for _ in range(x):
+                    MacroBank.serial[0] += 1
+                    new.append(('src', ['var', '_MV%d' % MacroBank.serial[0], 0]))
+                ok = self.unify(v, ('c', '{}', tuple(new)), trail)
+            else:
+                raise CompileRefusal('macro rule', 'bank %s: goal %s/%d in a macro body' % (
+                    self.bank.name, f, len(args)))
+            if ok:
+                yield
+            self.undo(trail, n)
+            return
+        args = tuple(self.summed(a) for a in args)
         cs = self.locals.get((f, len(args)))
         if cs is None:
             raise CompileRefusal('macro rule', 'bank %s: goal %s/%d in a macro body' % (
@@ -1221,6 +1279,11 @@ BITOPS = {'/\\': 0x50, '\\/': 0x51, 'xor': 0x52, '<<': 0x54, '>>': 0x55}
 #   a string (LATENBRD.ESP:47, a string xor itself is zeros) and
 #   `xor_string_elements(Tm, 0, 361, Tm, ...)` on its 361-point marks.
 #   The loop uses blt 23 string_element, 52 xor, 2b set_string_element.
+#   or_string_elements(Dst, DstPos, Len, Src, SrcPos) (2026-12-27): the
+#   same with or, blt 51; KWIC search_F.esp:763 `or_string_elements(BS2, 0,
+#   Length, BS1, 0)`, the sentences of two index terms put together.  The
+#   microcode has ORSTRe between ANDSTRe (blt 58) and XORSTRe
+#   (asm/pu_sysinit.py --mnemonics), but no held call shows its operands.
 LOWERED_TEXT = '''
 class lowered has
 local
@@ -1229,6 +1292,11 @@ xor_string_elements(D, P, N, S, Q) :-
         string_element(D, P, A), string_element(S, Q, B),
         xor(A, B, C), set_string_element(D, P, C),
         xor_string_elements(D, P + 1, N - 1, S, Q + 1);
+or_string_elements(_, _, N, _, _) :- N =< 0, !;
+or_string_elements(D, P, N, S, Q) :-
+        string_element(D, P, A), string_element(S, Q, B),
+        C is A \\/ B, set_string_element(D, P, C),
+        or_string_elements(D, P + 1, N - 1, S, Q + 1);
 end.
 '''
 _LOWERED = None
@@ -1828,6 +1896,10 @@ BUILTINS = {
     ('and_string', 4): ('58', ('in', 'in', 'in', 'in')),
     ('and_string_elements', 5): ('58', ('in', 'in', 'in', 'in', 'in')),
     ('complement_string', 3): ('5b', ('in', 'in', 'in')),
+    # the same operands (KWIC search_F.esp:684 `complement_string_elements(
+    # BS1, 0, BS_Length)`) and the microcode's own name of blt 5b, CMPLSTe:
+    # one instruction with two names (INFERENCE, 2026-12-27)
+    ('complement_string_elements', 3): ('5b', ('in', 'in', 'in')),
     ('word', 3): ('72', ('in', 'out', 'out')),
     ('set_word', 3): ('73', ('in', 'in', 'in')),
     ('location_element', 2): ('25', ('in', 'out')),

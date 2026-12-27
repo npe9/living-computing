@@ -185,6 +185,15 @@
    "expect": [
     "test_wkm"
    ]
+  },
+  {
+   "name": "underline_not_printed",
+   "file": "psi/standin/printer.esp",
+   "old": ":- set(P, \"U\", 1), :put_string(P, S), set(P, \"U\", 0);",
+   "new": ":- :put_string(P, S);",
+   "expect": [
+    "test_edit_printed"
+   ]
   }
  ]
 }

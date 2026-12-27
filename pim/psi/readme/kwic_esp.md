@@ -20,7 +20,8 @@ fragments and counts.
 
 **PARTIAL.** The top menu, INSTALL (4) dtc and INSTALL (5) dbm run to their
 ends. The keyword sheet opens with its items, its command window opens, and
-the sheet ends as kwman §2.2.1.2 says. INSTALL (5) runs through three OURS
+the sheet ends as kwman §2.2.1.2 says. A search runs to its result, and the
+result prints (2026-12-27). INSTALL (5) runs through three OURS
 built-ins (below), behind one flag, until F6 settles their opcodes. The
 keyword editor (2026-12-26) opens and ends (editor route, below); its
 search and its save are not yet driven.
@@ -110,6 +111,24 @@ search and its save are not yet driven.
       (esp_reader.text_codes), so the macro pane shows kanji, not
       `<494a>` (OURS reading).
 
+- **print route** (`--route print`, 5.5 min, 2026-12-27): the sheet as it
+  opens (any two words together), 検索開始, 検索を行う, the result named
+  `all`; the window `KWIC output(1)` shows 837 cases in the 21 held
+  sentences. Then kwod.tex's steps: middle button, ウインドウ以外へ出力する,
+  プリンタ出力. 53 pages come out ([`spooler.md`](spooler.md)): the keyword,
+  the title and every case, matched words underlined. RUNS-NO-ORACLE: no
+  printed listing is held.
+  - The held code asks the coordinator for no button. The driver has the
+    output window own the middle one (`own_middle/3`, OURS place), which the
+    window manipulator would take.
+  - `winMessage` and `srlH_marker` get the natures `as_graphics` and
+    `with_bell` for the `background/2` and `beep/1` they send (INFERENCE
+    that SIMPOS has both for every window).
+  - The output window's inside is answered in characters (`OUTPUT_WINDOWS`),
+    as dspScrollWindow uses it.
+  - `shift_left/3` drops the bits past bit 31 (searchMan.esp:226-239 counts
+    bits so; kl0 refused before).
+
 ## Compile
 
 `python3 -I psi/kwic_esp.py compile` gives (OURS_BUILTINS on):
@@ -119,15 +138,13 @@ search and its save are not yet driven.
 - 107 compiled, plus 5 OURS classes;
 - 0 dropped and 0 failed. The one drop of round one was inEditor_Operator,
   fixed by quoting `<+` (below);
-- 151 predicates refused.
+- 5 predicates refused (151 on 2026-12-12; espc's macro evaluation since).
 
-With OURS_BUILTINS off, 160 are refused and dbD_Maker compiles whole
+With OURS_BUILTINS off, 14 are refused (160 then) and dbD_Maker compiles whole
 (test_builtins_off): espc has new_atom/1 and value/2 since F6's tenth
 milestone. Before it, 205 were refused, dbD_Maker's goal/5 among them.
 
-The refusals are listed one per line by `compile`. About 50 are macro
-`:-` rules with non-ground pass-through arguments, in the rsx_*_macro
-banks. The rest are built-ins such as and_string_elements/5.
+The refusals are listed one per line by `compile`.
 
 The census row below is espc's own reading of the archive. It does not use
 the driver's rewrites, so this round leaves it unchanged.

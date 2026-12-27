@@ -23,8 +23,9 @@ class with_two_labels has
 
 instance
 
-% OURS representation: the bottom label's string (0: none)
-attribute bottom_title := 0;
+% OURS representation: the bottom label's string (0: none), and what a
+% program sets of the labels (KWIC windows.esp:722-750, 2026-12-27)
+attribute bottom_title := 0, bottom_label_font := 0, bottom_label_flag := on;
 
 % INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15; body OURS): the
 % top label, the window's title, drawn again.
@@ -40,5 +41,11 @@ attribute bottom_title := 0;
 % INTERPOLATED (selector USAGE kwMan.esp:191; body OURS)
 % LABEL: INFERENCE (see the head)
 :get_bottom_title(W, T) :- T = W!bottom_title;
+% INTERPOLATED (selector USAGE euod PROOF/proof1.esp; body OURS)
+:set_top_label_font(W, F) :- :set_label_font(W, F);
+% INTERPOLATED (selector USAGE; kept only, OURS)
+:set_bottom_label_font(W, F) :- W!bottom_label_font := F;
+% INTERPOLATED (selector USAGE; kept only, OURS)
+:set_bottom_label_flag(W, F) :- W!bottom_label_flag := F;
 
 end.

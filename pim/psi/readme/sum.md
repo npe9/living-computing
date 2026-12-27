@@ -22,10 +22,11 @@ Labels as in `tools/agent_rules.md`.
 
 **RUNS-NO-ORACLE. The Summarizing Program's analysis and the importance
 evaluation run to `> Success !!` on the sample GOLF, by a route that
-needs one OURS file per text (open decision 1). The World Knowledge
-Editor (MAN 3) runs from its line to 終 and the debugger's
-`> Success !!` (2026-12-26). The other two documented starts stop, each
-named below.**
+needs one OURS file per text (open decision 1). The Man-machine
+Interface runs MAN's example of operation whole, prints included, with its
+windows rebuilt (2026-12-27, below). The World Knowledge Editor (MAN 3) runs
+from its line to 終 and the debugger's `> Success !!` (2026-12-26). The other
+documented start stops, named below.**
 
 The archive prints no session and no sample output: MAN.j (Japanese)
 describes the operation in prose and lists the menus; INSTALL lists the
@@ -51,7 +52,7 @@ text). About 10 s each.
 | `show`, con route | 1 (2) "フレームの表示" | from the system menu (INSTALL Remark item, OURS label): load, analysis, 3.フレームの表示, `l` (list), `0` (frame 0), RETURN, 終了 | none: the process ends |
 | `extract`, con route | 1 (2) (a)-(d) | load, 3.未知語の抽出 (GOLF.dic written empty: every word known), 4.世界知識未登録語の抽出 | **unbound receiver** in michigo.v32 (held slip, FINDING 1) |
 | `analyse`, held route | 1 (2) (f) | load: `TextName>GOLF` | the load asks `TextName>` again: no `GOLF.con` is held (open decision 1) |
-| `edit` | 2 (1) | `:you_window_make(...)` | class **gen_menu_win not loaded** (not held, below) |
+| `edit`, con route | 2 (1)-(2), the 操作例 | the text named, 解析, 評価, 要約箇所表示, borderline 4, 印刷, 切り替え, 印刷, 切り替え, 終了 (2026-12-27) | **none**: `> Success !!` |
 | `wkm` | 3 (1)-(3) | `:new(#main,Obj),:summary(Obj,wk,100,0),...`, then 終 | **none**: the editor ends, the debugger answers `> Success !!`, `:backup(#backup_wk)` has written `wk.bak` (260 lines). The system window MAN 3 (3) then names ("Save All asserted predicates") is not drawn (OURS gap, open decision 7) |
 
 What the analysis does (con route, measured, the test pins it):
@@ -165,7 +166,15 @@ y_sa_w, b_in_w (you_edit.v32:2050-2098), dbg_win, printer; gen_summary
 (run.v32:108), simple (run.v32:87), peek, debug (top_menu's debug
 items), focus_pro2 (nwindow), hitachi_wk, if1000_wk; as_turning_menu and
 with_default_mouse (natures). The README's `*.edt`, `*.sum` and `*.wk`
-files are not in the archive either. None of these is SIMPOS.
+files are not in the archive either. None of these is SIMPOS
+but `printer` ([`spooler.md`](spooler.md)).
+
+**The Man-machine Interface's twelve window classes are rebuilt** in
+`psi/sum_esp/` (2026-12-27): RECONSTRUCTED-FROM-MANUAL where MAN.j 2 (2)
+names a menu's items, INFERENCE from what you_edit.v32 sends them; the
+places and look OURS, drawn at 4/5 of the held sizes so that the 28-dot text
+fits the screen. Its two 印刷 print through SIMPOS's spooler: the text with
+what is over the borderline underlined, and the extract.
 
 ## FINDINGs
 
@@ -181,6 +190,9 @@ files are not in the archive either. None of these is SIMPOS.
    (screen 5). Shared stand-in: not changed (open decision 2).
 3. The warnings of テキスト解析 (above) come from the held code on the
    held text.
+4. **終了 in the extract's menu works only as its first command**
+   (2026-12-27): end_youyaku2/1 (you_edit.v32:1485-1488) keeps its later
+   answers to itself. The held code's slip; MAN's example goes back first.
 
 ## Open decisions (recommendation first)
 
@@ -192,7 +204,8 @@ files are not in the archive either. None of these is SIMPOS.
    .con by saving; the sample's first one is not in the archive.
 2. **write_line/2 ends the line** in the shared as_output stand-in.
    Recommend yes (COGITO's three uses need it); other apps' tests must be
-   re-run. Not done here: shared.
+   re-run. Not done here: shared. (2026-12-27: EUODHILOS's and Kappa-II's
+   prints need it too; `spooler.md`, open decision 4.)
 3. **focus_pro kept from focus_pro.v32** (KEEP). Recommend keeping;
    the alternative (the last catalogued, if_pro's) stops at
    if1000_wk:rel/3, a class not held.
@@ -231,7 +244,7 @@ files are not in the archive either. None of these is SIMPOS.
 | sum_5_frames_list.png | フレームの表示, `l`: the frames (one line: FINDING 2) |
 | sum_6_frames_one.png | frame 0's table |
 | sum_7_extract_stop.png | 世界知識未登録語の抽出's message before the stop |
-| sum_8_edit_stop.png | MAN 2 (1)'s line; the stop at gen_menu_win |
+| sum_8_edit_print.png | MAN 2 (2)'s example at 印刷 (2026-12-27; the windows rebuilt) |
 | sum_9_wkm_stop.png | MAN 3 (1)'s line; the old stop (2026-12-10) |
 | sum_11_wkm.png | 2026-12-26: the World Knowledge Editor, root's entries from wk.v32 and the command window |
 | sum_12_wkm_end.png | 2026-12-26: after 終, the debugger's `> Success !!` |

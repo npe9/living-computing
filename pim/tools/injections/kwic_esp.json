@@ -261,6 +261,24 @@
    "expect": [
     "test_editor"
    ]
+  },
+  {
+   "name": "middle_button_not_owned",
+   "file": "psi/kwic_esp.py",
+   "old": "         '    :own_middle( #coordinator , Window , m ), :own_middle( #coordinator , Window , mm ),\\n',\n",
+   "new": "         '',\n",
+   "expect": [
+    "test_print"
+   ]
+  },
+  {
+   "name": "message_window_no_background",
+   "file": "psi/kwic_esp.py",
+   "old": "with_border , as_graphics , with_bell ,",
+   "new": "with_border ,",
+   "expect": [
+    "test_print"
+   ]
   }
  ]
 }

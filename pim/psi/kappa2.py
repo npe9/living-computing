@@ -494,6 +494,10 @@ NF2 = [                                 # user_if/pb: no page of the manual
 ]
 REPORT = [                              # manual 9
     ('report', from_menu('REPORTING') + [('pick', 'DATABASE'), ('pick', 'PHYSICAL')]),
+    # PRINT in the report's menu (REPPROCESS.ESP:337-365): the printer's
+    # format asked (standin/format_printer.esp), then the text printed
+    ('report_print', [('pick', 'PRINT')]),
+    ('report_format', [('pick', 'do_it'), 'quiet', 'quiet']),
     ('report_abort', [('pick', '[ABORT]')]),
     ('report_exit', [('pick', 'EXIT')]),
     ('report_end', [('pick', 'YES')]),
@@ -619,7 +623,8 @@ DRAWN = {'checked_gene2': ['check m gene2 name', 'check c al'],
 
 def report(upto=None):
     """The session run to UPTO -> {stop, stages, texts: {stage: windows},
-    drawn: {stage: labels of DRAWN on the screen}, io} (psi/test_kappa2.py)"""
+    drawn: {stage: labels of DRAWN on the screen}, io, printed} (psi/test_kappa2.py)"""
+    import spooler
     texts, drawn = {}, {}
 
     def each(sess, name):
@@ -628,7 +633,7 @@ def report(upto=None):
             drawn[name] = [t for t in DRAWN[name] if find_text(sess.dev, t)]
     sess, stop, frames = run(upto, each=each)
     return dict(stop=str(stop), stages=[n for n in frames if n != 'end'], texts=texts, drawn=drawn,
-                io=sess.m.kappa_io)
+                io=sess.m.kappa_io, printed=[[n, spooler.printed_text(cs)] for n, cs in spooler.printed(sess.m)])
 
 
 def main(argv):

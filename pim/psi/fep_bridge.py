@@ -437,9 +437,15 @@ class PsiSide:
         m = self.m
 
         def idle(mm):
+            # the printer (psi/spooler.py Printer, OURS): a page begun
+            # before the last quiet moment is out
+            pr = getattr(mm, 'printer', None)
+            if pr is not None and pr.due(self.exchanges):
+                return pr.done(mm)
             out = self.take_output()
             got = exchange(out)
             self.exchanges += 1
+            mm.quiet_moments = self.exchanges
             for raw in got:
                 p = show(raw)
                 if p[2] == fepm.CREATE_WINDOW:
@@ -468,6 +474,9 @@ class PsiSide:
                 ev, self.shell = self.shell, []
                 self.shell_at = self.exchanges
                 return [(s, e) for e in ev]
+            pr = getattr(mm, 'printer', None)
+            if pr is not None and not got and pr.due(self.exchanges) and not getattr(self, 'ended', False):
+                return pr.done(mm)          # nothing else happened: Session.run
             return [(self.fe_in, to_str32(raw)) for raw in got]
         m.idle_hook = idle
         m.reset()

@@ -1,0 +1,5 @@
+% RECONSTRUCTION (OURS), compiled by psi/espc.py into cogito_v32: the
+% SIMPOS window under a you_panel (you_panel.esp).
+class you_panel_window has
+nature with_border, with_label, as_mouse_input, as_input, as_graphics, inferior_window;
+end.

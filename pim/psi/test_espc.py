@@ -2771,6 +2771,9 @@ class Standins(unittest.TestCase):
         'simpos##rs232c',                                                   # the serial line (2026-12-27)
         'simpos##as_process_manipulator', 'simpos##process_manipulator',
         'simpos##user_process_list', 'simpos##whiteboard_window',           # the process tools (2026-12-27)
+        # the programs' print commands (2026-12-27, psi/readme/spooler.md)
+        'simpos##format_printer', 'simpos##character', 'simpos##with_cwi', 'simpos##with_mouse_scroll',
+        'simpos##with_two_labels', 'simpos##standard_multi_select_menu', 'simpos##as_lasting_resource',
         'simpos##pattern_editor',                                           # the font editor by its later name (2026-12-26)
         'simpos##librarian_menus',                                          # the Librarian's 5.0 menus (2026-12-26)
         # cbcdss (IFS No.69, 2026-12-27)
@@ -3803,7 +3806,7 @@ end.''', 'simpos')
         # and sline_fep goal/1, invoke/1, which LIA-net's classes let past a
         # missing class: success -> failure, the same cut (integrate-2)
         # and its resign_window/1 (GRAPE's talk, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1767, {'success': 907, 'failure': 291, 'refused': 551, 'exception': 17,
+        self.assertEqual((len(rows), out), (1777, {'success': 911, 'failure': 290, 'refused': 558, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         # 29 since LIA-net (2026-12-27): remote_pimfep_invoker's
@@ -4066,7 +4069,7 @@ end.''', 'simpos')
         # LIA-net (2026-12-27): as in test_fep_census
         # and sline_fep goal/1, invoke/1, which LIA-net's classes let past a
         # missing class: success -> failure, the same cut (integrate-2)
-        self.assertEqual((len(rows), out), (1767, {'success': 989, 'failure': 365, 'refused': 395,
+        self.assertEqual((len(rows), out), (1777, {'success': 993, 'failure': 364, 'refused': 402,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -4342,7 +4345,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1767)       # 1,766 before GRAPE's resign_window/1 (2026-12-27), 1,756 before LIA-net's as_server_program (2026-12-27), 1,749 before EUODHILOS's, KWIC's and COGITO's 7 (2026-12-26), 1,748 before TXTSTRCT's stops_on_last_line/1 (2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1777)       # 1,767 before the printer system's as_resource assign/2 and with_lock locked/2 (2026-12-27; resign/1 of pimos_socket_manager failure -> success), 1,766 before GRAPE's resign_window/1 (2026-12-27), 1,756 before LIA-net's as_server_program (2026-12-27), 1,749 before EUODHILOS's, KWIC's and COGITO's 7 (2026-12-26), 1,748 before TXTSTRCT's stops_on_last_line/1 (2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

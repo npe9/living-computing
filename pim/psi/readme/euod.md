@@ -97,6 +97,16 @@ held editors read it with getl, ras_with_input_window), and a click that
 selects the sheet again after the INPUT window (the first click on
 another window only selects it, as observed for the function menu).
 
+**Printing** (`--route print`, 2026-12-27). `print` in SYNTAX's menu runs
+the held `hardcopy_use` (`DEF/def.esp:899-916`): current_buffer, then
+saved_syntax, each a page with the text drawn twice as large. The held
+file listing (`WFFED/wffed2.esp:1046-1125` kk_print, sent from the debugger,
+OURS) prints the saved file with the
+date, time, name and page number. Both go through the spooler
+([`spooler.md`](spooler.md)). `hardcopy_use` counts its window in characters
+and takes write_line/2 to end the line; both are models of `euod.py` for that
+class alone (INFERENCE from its own arithmetic).
+
 The syntax typed is the p105 example with these changes (each OURS or
 INFERENCE):
 - `⊃` is typed as `>`;

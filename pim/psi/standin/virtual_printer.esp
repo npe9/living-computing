@@ -34,10 +34,18 @@ attribute name := 0, data := 0, closed := no, node := none;
 :putl(P, S) :- P!closed == no, :insert_string(P!data, S), :insert_code(P!data, 10);
 % INTERPOLATED (selector INFERENCE, a window's; body OURS): a code.
 :putc(P, C) :- P!closed == no, :insert_code(P!data, C);
+% :put_picture(P, S) -- 2026-12-27: S, a picture (psi/printer_page.py),
+% after what was written, which is put aside with it (a screen's dots are
+% too many codes for a text buffer)
+% INTERPOLATED (selector and body OURS)
+:put_picture(P, S) :- P!closed == no, :contents(P!data, T), :joined(#printer, P!before, T, B),
+        :joined(#printer, B, S, B1), P!before := B1, :new_buffer(#editor_text_buffer, P!name, D), P!data := D;
+% INTERPOLATED (representation OURS)
+attribute before := "";
 % :close(P) -- the spool file written and the job given to the spooler.
 % INTERPOLATED (selector and meaning RECONSTRUCTED-FROM-MANUAL, IPSJ
 % 114017 p1; body OURS):
-:close(P) :- P!closed == no, P!closed := yes, :contents(P!data, S),
+:close(P) :- P!closed == no, P!closed := yes, :contents(P!data, T), :joined(#printer, P!before, T, S),
         given(P!node, P!name, S);
 
 local

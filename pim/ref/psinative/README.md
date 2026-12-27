@@ -157,6 +157,9 @@ in `src/` since:
   (`psi/tcpip.py`) when a run starts, and the debugger's tracer
   (`psi/simpos_shell.py`) within one, which says so with `hooks_changed`.
   Before, the tracer showed no send below a typed goal here.
+- `espc.py`'s vectors in a macro rule's body (KWIC's search; a new vector's
+  variables are left to `espc.py`), `or_string_elements/5` and
+  `complement_string_elements/3`; an 8-bit constant's type or elements.
 
 The kernel's `new` is `kl0.py`'s default since F6 seventeenth, and its two
 steps that are not KL0 instructions of a kind held here (the values, blt

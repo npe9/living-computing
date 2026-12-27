@@ -1,0 +1,82 @@
+% RECONSTRUCTED-FROM-MANUAL, compiled by psi/espc.py into cogito_v32: the
+% twelve window classes COGITO's Man-machine Interface makes in
+% you_all_win_make (you_edit.v32:2050-2098), which the archive does not
+% hold (psi/readme/sum.md "Not held").  2026-12-27, for its two 印刷.
+%
+% THE SOURCES
+%   - MAN.j 2 (2) (HELD manual): the screen (the menu window across the
+%     top, the text window under it, the value window on the right), the two
+%     menus' items and what each does;
+%   - you_edit.v32 (HELD code): each class's one method and what is sent to
+%     the window (the calls at :2050-2135); every item's frame in dots, from
+%     the mouse tests (:162-327) and the rectangles inverted while an item
+%     runs; the items MAN.j does not name, from the comments at those tests
+%     (重要ユニット, デモ).
+% OURS: the headings' and windows' places, the text windows' font and size,
+% the messages' windows.
+
+class gen_menu_win has
+:gen_menu_win(_, W, Font) :- :create(#font, "font:kanji_16.font", Font),
+        :panel(#you_panel, "要約エディタ", 0, 0, 1596, 280,
+                [{112, 56, 140, 0, "要約範囲"}, {112, 84, 140, 56, "開始"}, {112, 140, 140, 60, "終了"},
+                 {112, 200, 140, 52, "全体"},
+                 {420, 56, 84, 0, "戦略"}, {420, 84, 84, 56, "１"}, {420, 140, 84, 56, "２"}, {420, 196, 84, 56, "３"},
+                 {560, 56, 140, 56, "表示形式"}, {560, 112, 140, 56, "中間言語"},
+                 {700, 56, 252, 56, "重要ユニット表示"}, {700, 112, 252, 56, "重要性設定"},
+                 {952, 56, 196, 56, "要約箇所表示"}, {952, 112, 196, 56, "修正"},
+                 {1148, 56, 112, 56, "印刷"}, {1260, 56, 112, 56, "切り替え"}, {1372, 56, 112, 56, "終了"},
+                 {1148, 112, 112, 56, "解析"}, {1260, 112, 112, 56, "評価"}, {1372, 112, 112, 56, "デモ"},
+                 {616, 196, 168, 56, "キーワード"}, {980, 196, 224, 56, "ボーダライン"}], W);
+end.
+
+class you_menu_win has
+:you_menu_win(_, W) :- :panel(#you_panel, "抜粋", 0, 0, 1596, 280,
+                [{252, 84, 196, 56, "修正"}, {448, 84, 168, 56, "セーブ"}, {616, 84, 168, 56, "印刷"},
+                 {784, 84, 168, 56, "切り替え"}, {952, 84, 168, 56, "終了"}], W);
+end.
+
+% the text, the text of the summary and the values: Pmacs windows, whose
+% buffers are given later (set_input_buffer/2)
+class gen_hyoji_win has
+:gen_hyoji_win(_, W) :- :text_window(#gen_hyoji_win, "原文", 0, 240, 800, 640, W);
+:text_window(_, T, X, Y, Wd, Ht, W) :- :create(#font, "font:kanji_16.font", F),
+        :create(#pmacs_window, [title(T), position(X, Y), size(Wd, Ht), font(F), label_font(F)], W);
+end.
+class jyuuyou_win has
+:jyuuyou_win(_, W) :- :text_window(#gen_hyoji_win, "評価値", 804, 240, 400, 640, W);
+end.
+class you_hyouji_win has
+:you_hyouji_win(_, W) :- :text_window(#gen_hyoji_win, "抜粋", 0, 240, 1200, 640, W);
+end.
+class keyw_in_win has
+:keyw_in_win(_, W) :- :text_window(#gen_hyoji_win, "キーワード", 200, 300, 700, 300, W);
+end.
+
+% 表示形式: how each of the four kinds of part is shown (hyo_kei/1's
+% sent_1 to sent_4: keyword, summary, unit, border line)
+class hyou_sen_win has
+:hyou_sen_win(_, W) :- Ks = [{"下線", underline}, {"枠", box}, {"反転", reverse}],
+        :create(#font, "font:kanji_16.font", F),
+        :create(#standard_temporary_choice_window, [{choice_list,
+                [{"キーワード　", choose, sent_1, Ks, box, ""}, {"要約箇所　　", choose, sent_2, Ks, box, ""},
+                 {"重要ユニット", choose, sent_3, Ks, box, ""}, {"ボーダライン", choose, sent_4, Ks, box, ""}]},
+                 {font, F}], W),
+        :set_title(W, "表示形式");
+end.
+
+class gen_file_win has
+:gen_file_win(_, W) :- :panel(#you_panel, "テキスト名", 400, 500, 700, 100, [], W);
+end.
+class uni_sen_win has
+:uni_sen_win(_, W) :- :panel(#you_panel, "ユニット選択", 560, 300, 420, 340,
+                [{28, 28, 364, 56, "パラグラフ"}, {28, 84, 364, 56, "文"}, {28, 140, 364, 56, "単文"}, {28, 196, 364, 56, "単語"}], W);
+end.
+class gen_mes_win has
+:gen_mes_win(_, W) :- :panel(#you_panel, "メッセージ", 300, 500, 1100, 120, [], W);
+end.
+class y_sa_w has
+:y_sa_w(_, W) :- :panel(#you_panel, "セーブ", 300, 500, 700, 120, [], W);
+end.
+class b_in_w has
+:b_in_w(_, W) :- :panel(#you_panel, "ボーダライン", 980, 300, 300, 100, [], W);
+end.

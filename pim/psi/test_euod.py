@@ -51,24 +51,24 @@ def have_archive():
         return False
 
 
-def session():
+def session(route='start'):
     """(stop, report) of the session, run once in a child process killed
     after LIMIT s (psi/test_papyrus.py's form)"""
-    if 'start' not in _RUN:
-        args = [sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run', '--report']
+    if route not in _RUN:
+        args = [sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run', '--report', '--route', route]
         try:
             p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
         except subprocess.TimeoutExpired:
-            _RUN['start'] = ('timeout', {})
-            return _RUN['start']
+            _RUN[route] = ('timeout', {})
+            return _RUN[route]
         stop, rep = None, {}
         for line in p.stdout.splitlines():
             if line.startswith('stop: '):
                 stop = line[6:]
             elif line.startswith('report: '):
                 rep = json.loads(line[8:])
-        _RUN['start'] = (stop, rep)
-    return _RUN['start']
+        _RUN[route] = (stop, rep)
+    return _RUN[route]
 
 
 def live():
@@ -89,7 +89,7 @@ class Session(unittest.TestCase):
                                          'premise1', 'premise2', 'conclusion', 'rule_save',
                                          'sheet', 'sheet_new', 'assume_a', 'assume_ab', 'forward',
                                          'apply_rule'])
-        self.assertIn('simpos##process @4bd', rep['where'])     # @47e before LIA-net; the Syn's @4 until F6 sixteenth (2026-12-26)
+        self.assertIn('simpos##process @4c5', rep['where'])     # @4bd before process parent/2 (2026-12-27), @47e before LIA-net; the Syn's @4 until F6 sixteenth (2026-12-26)
         # OBSERVED 2026-12-10 (docs/simpos/screens/euod_1-14): the system
         # menu with EUODHILOS; the LOGIC menu (** new **, ** end **); the
         # name window; the function menu `pred`; SYNTAX : pred with save
@@ -143,6 +143,44 @@ class Session(unittest.TestCase):
             ['parser.esp', 1, "class 'pred_parser' has"],
             ['syntax', 2, 'formula --> formula, ">", formula1;'],
             ['syntax', 1, 'formula --> formula, ">", formula1;']])
+
+
+def twice_as_large(lines, w, h):
+    """the W x H picture of LINES in the window's font, each dot 2 x 2: what
+    the held print_out/1 makes of its window (DEF/def.esp:906-915)"""
+    import espc
+    import winfb
+    frame = winfb.Frame(winfb.test_11())
+    for y, ln in enumerate(lines):
+        for x, c in enumerate(ln):
+            if c != ' ':
+                frame.glyph(0, espc.jis_code(c), 11 * x, 14 * y, 0)
+    rows = [format(r, '0%db' % winfb.W)[:w // 2] for r in frame.rows[:h // 2]]
+    return ['%x' % int(''.join(2 * c for c in r), 2) for r in rows for _ in (0, 1)]
+
+
+@unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')
+class Print(unittest.TestCase):
+    """2026-12-27: the held print commands, through the printer's spooler"""
+
+    def test_syntax_printed(self):
+        # `print` in SYNTAX's menu: current_buffer, then saved_syntax; a
+        # page each, the window's dots twice as large
+        import euod
+        _stop, rep = session('print')
+        self.assertEqual([n for n, _ in rep['printed']], ['hardcopy.1', 'hardcopy.2', 'printer.1'])
+        want = [1280, 944, twice_as_large(euod.SYNTAX, 1280, 944)]
+        self.assertEqual([p for _, ps in rep['printed'][:2] for p in ps], [want, want])
+
+    def test_file_listed(self):
+        # kk_print (WFFED/wffed2.esp:1046-1125) on the saved syntax: the
+        # date, the time, the name and the page, a blank line, the text
+        import euod
+        _stop, rep = session('print')
+        (page,) = rep['printed'][2][1]
+        self.assertEqual(page[0].split(), ['1993.5.20', '0:0:0', '>sys>user>pmpsi>euod>THEORY>pred>syntax',
+                                           'page', '1'])
+        self.assertEqual(page[1:], euod.SYNTAX)
 
 
 @unittest.skipUnless(have_archive(), 'the EUODHILOS archive is not on disk')

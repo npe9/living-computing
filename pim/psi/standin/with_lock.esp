@@ -69,4 +69,14 @@ attribute lock_count := 0;
         N = Object!lock_count,
         0 < N;
 
+% :locked(Object, ^Process) -- 2026-12-27, USAGE kwic-esp src/functions.esp:
+% 820-823 `:locked(Ri,LockedProcess), (:self(#process,LockedProcess), !,
+% Status = already ; ...)`, the lock then taken: the process that holds the
+% lock, and not a process when none does (INFERENCE).  OURS: the lock's
+% holder is not kept, so a held lock is the asking process's own.
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:locked(Object, Process) :- Object!lock_count == 0, !, Process = 0;
+:locked(_, Process) :- :self(#process, Process);
+
 end.

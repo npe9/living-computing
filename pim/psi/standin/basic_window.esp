@@ -413,6 +413,15 @@ attribute was_up := no;
 :set_position(_, X, Y) :- ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
 :set_position(W, X, Y) :- moved(W, X, Y, W!w, W!h);
 
+% :warp_mouse(W, X, Y) -- 2026-12-27: as as_markers.esp's (its label and
+% source), for a window without that nature (USAGE kwic-esp src/functions.
+% esp:833, displays.esp:113, :374; as_markers' own comes first where it is)
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:warp_mouse(W, X, Y) :- integer(X), integer(Y), :inside_rectangle(W, AX, AY, _, _), !,
+        :warp_mouse(#coordinator, AX + X, AY + Y);
+:warp_mouse(_, _, _);
+
 % INTERPOLATED (selector USAGE, window.md §2.1 reshape/5 (W,X,Y,Wd,Ht),
 % cal-esp cal2.12/cpwindow.esp:85, icotext kkr_super_win.esp:43-77; body
 % OURS): move and resize at once.
@@ -438,6 +447,12 @@ attribute was_up := no;
 % buffer.esp); the drawing and the hit tests below ask this one.
 % INTERPOLATED (selector and body OURS)
 % LABEL: OURS
+% :inside_dots(W, ^Iw, ^Ih) -- 2026-12-27, the same without asking
+% get_inside_size/3, which a program's own class may answer in characters
+% (hardcopy, as_graphics.esp unshown_image/2)
+% INTERPOLATED (selector and body OURS)
+:inside_dots(W, Iw, Ih) :- insets(W, L, T, R, B), Iw = W!w - L - R, Ih = W!h - T - B;
+% INTERPOLATED (selector and body OURS): get_inside_dots, above
 :get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, #basic_window!font_cell_units \== on, !,
         :get_inside_size(W, Iw, Ih);
 :get_inside_dots(W, Iw, Ih) :-
@@ -775,6 +790,14 @@ attribute label_dots := 0;
         inside_origin(W, AX, AY),
         delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);
 :right_click(_, _, _);
+% :middle_click(W, Click, X, Y) -- 2026-12-27: the middle button on a window
+% that owns it (coordinator.esp own_middle/3): the code 'mouse#m', or
+% 'mouse#mm' for the double click, to the window under it, as right_click/3
+% (KWIC's output window, kwic-esp src/displays.esp:417-418)
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS (the coordinator protocol)
+:middle_click(W, B, X, Y) :- under(W, X, Y, U), !, inside_origin(U, AX, AY), middle_code(B, C),
+        delivered(U, C, C, X - AX, Y - AY);
 % INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
 % the left button's double click on a selected top window: the code
 % 'mouse#ll' (window.md §3.5) to the window under it, deepest first, with
@@ -882,6 +905,8 @@ attribute drawn_whole := none;
 
 
 local
+middle_code(m, 'mouse#m');
+middle_code(mm, 'mouse#mm');
 % logisim (OURS): a killed window's canvas given back
 uncanvassed(W) :- C = W!canvas, C \== 0, !, :free(C), W!canvas := 0;
 uncanvassed(_);

@@ -426,7 +426,14 @@ class Census(unittest.TestCase):
         # as_remote_sender go on: network_type/3, nline connect/3), none gone
         # TCP/IP (2026-12-27: pmacs_window resign_window/1, alarm_watch
         # on_after/4 and the messenger's vector): 2 rows more
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11636, 280))
+        # the printer system (2026-12-27, row by row against cloud/
+        # integrate-1 5471d881): 44 rows more, new stand-in methods
+        # inherited: basic_window inside_dots/3 and middle_click/4 (12
+        # each), warp_mouse/3 8, as_resource assign/2 3, with_lock locked/2 2,
+        # and one each of as_graphics hardcopy/1, /2, /5, expand/9,
+        # draw_graph/2, process parent/2, as_output text_into/3; none gone,
+        # none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11680, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -541,8 +548,10 @@ class Census(unittest.TestCase):
         # the census's unbound Name meets: its 4 rows success -> failure, and
         # 10 rows of pseudo_csp_pe that ask it (get_packet/4, get_goal_args/3,
         # ..) refused (receiver a slot constant) -> failure
-        self.assertEqual(dict(out), {'success': 4176, 'failure': 1470, 'refused': 5925, 'step limit': 30,
-                                     'exception': 35})
+        # the printer system (test_totals' 44 new rows): success +25, failure
+        # +13, refused +3, step limit +2, exception +1
+        self.assertEqual(dict(out), {'success': 4201, 'failure': 1483, 'refused': 5928, 'step limit': 32,
+                                     'exception': 36})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -657,7 +666,8 @@ class Census(unittest.TestCase):
         # artefact +2, standin -1
         # gap G1 (2026-12-27): test_totals' 10 refused rows, artefact -> run
         # TCP/IP (test_totals' 2 new rows): run +2; one row standin -> artefact
-        self.assertEqual(dict(cats), {'run': 5681, 'artefact': 5678, 'standin': 54, 'machine': 8,
+        # the printer system (test_totals' 44 new rows): run +39, artefact +5
+        self.assertEqual(dict(cats), {'run': 5720, 'artefact': 5683, 'standin': 54, 'machine': 8,
                                       'simpos': 61, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

@@ -142,6 +142,7 @@ import wininput as W  # noqa: E402
 import win_kl0_host as WH  # noqa: E402
 
 FLUSH_MS = 40
+PAGE_MS = 4000          # a page of the printer, when nothing else happens (OURS)
 POLL_S = 0.02
 SYNC_S = 0.25       # the live disk's sync at most this often (psi/simpos_disk.py)
 MAX_STEPS = 10 ** 12
@@ -600,6 +601,7 @@ class Session(ClipBridge):
             while not psi.shell:
                 b = next_batch()
                 if b is None:
+                    psi.ended = True
                     return []
                 if isinstance(b, tuple):
                     prog = b[1]
@@ -610,6 +612,11 @@ class Session(ClipBridge):
                     self.batches.append(['start', prog])
                 else:
                     if not b:
+                        # a quiet moment with no event: the printer has
+                        # one all the same (psi/spooler.py, OURS)
+                        pr = getattr(self.m, 'printer', None)
+                        if pr is not None and pr.due(psi.exchanges + 1):
+                            return []
                         continue
                     evs = [FB.event(e) for e in b]
                     self.from_host(b)
@@ -1048,7 +1055,14 @@ def live_run(v, taken, programs, pimos=None):
                 inp.take(ev)
             now = v.now()
             out = inp.quiet(now)
-            if out:
+            # the printer (psi/spooler.py) prints a page while nobody does
+            # anything too
+            pr = getattr(sess.m, 'printer', None)
+            if pr is None or not pr.online or pr.since is None:
+                st['page'] = None
+            elif st.get('page') is None or st['page'][0] is not pr.now:
+                st['page'] = (pr.now, now)
+            if out or st['page'] and now - st['page'][1] >= PAGE_MS:
                 st['last'] = st['start']
                 taken.append((now, 'Q', []))
                 st['start'] = len(taken)

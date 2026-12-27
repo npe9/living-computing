@@ -12,11 +12,22 @@
 % assigned/1, resign/1 on the process's resources) that lasts, i.e. is
 % not given back when the process that assigned it ends; that release is
 % not modelled for as_resource either, so it has no method of its own.
+% resign/1 below is its own (2026-12-27).
 % LABEL: INFERENCE (the composition, from the name; every body as_resource's)
 
 class as_lasting_resource has
 
 nature
         as_resource;
+
+instance
+
+% :resign(R) -- given back by a process it may not be assigned to (windows.
+% esp:551 assigns the window to the parent process, :531 the running one
+% resigns it): that is no failure, INFERENCE from kill_object/1, whose
+% callers go on after it.
+% INTERPOLATED (selector as_resource's; body OURS)
+:resign(R) :- :assigned(R), !, :self(#process, P), :remove(P!resources, R);
+:resign(_) :- !;
 
 end.

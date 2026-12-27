@@ -516,6 +516,13 @@
     :remove_program(Process, Program) :-
         :remove_first(Process!invocation_stack, Program) ;
 
+    % :parent(Process, ^Parent) -- 2026-12-27: the process that made it, the
+    % PRINTED slot parent_process.  USAGE kwic-esp src/windows.esp:549-551
+    % `:self(#process,Myself), :parent(Myself,Parent_process), :assign(
+    % Feature_input,Parent_process)`.
+    % INTERPOLATED (selector USAGE; that it is that slot INFERENCE, body OURS)
+    :parent(Process, Parent) :- Parent = Process!parent_process ;
+
     % :no_program(Process) -- the invocation stack is empty.
     % INTERPOLATED (step 3e) from: the printed as_program:resign/1
     % (`:no_program(Process), !, :die(Process)`, "If it is the root

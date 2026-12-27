@@ -103,12 +103,12 @@ Manipulate, Cancel and EXIT, and a `Listing` column with a job a line,
 | the manipulator | `standin/spooler_manipulator.esp` |
 | what a user prints to | `standin/virtual_printer.esp` (IPSJ 114017 p1: a spool file, sent to the spooler on close) |
 | the spooler | `standin/printer_spooler.esp`, `as_spooler.esp`; models `psi/spooler.py`, each in `LABELS` |
-| test (11, with pattern search) and screens (`--png DIR`) | `psi/test_spooler.py`, `simpos_spooler_<n>_*.png` |
-| injections (12, all caught) | `tools/injections/spooler.json` |
+| test (with pattern search) and screens (`--png DIR`) | `psi/test_spooler.py`, `simpos_spooler_<n>_*.png` |
+| injections (18) | `tools/injections/spooler.json` |
 
 | command | what it does | grade |
 |---|---|---|
-| Direct, Spool | switch the mode, `*` before the one in force. In spool mode the jobs wait; Direct prints them in order, and then each job as it comes | the two modes RECONSTRUCTED-FROM-MANUAL; that spooled jobs wait for Direct OURS (no printer is attached) |
+| Direct, Spool | switch the mode, `*` before the one in force. In spool mode jobs print in the background, a page at a time; in Direct a new job is printed at once | the two modes RECONSTRUCTED-FROM-MANUAL (`overview-e.tex:1432-1435`) |
 | Test | a test page printed at once | RECONSTRUCTED-FROM-MANUAL; the page OURS |
 | Cancel | the first job, the one being printed, taken off | RECONSTRUCTED-FROM-MANUAL |
 | Manipulate, or a click on a job | delete, output parameters (copies, left margin), print first / earlier / later | the operations RECONSTRUCTED-FROM-MANUAL (114017 p2 (4)); which parameters INFERENCE |
@@ -116,9 +116,9 @@ Manipulate, Cancel and EXIT, and a `Listing` column with a job a line,
 The jobs are kept on the disk alone, in `>sys>spool>management.file` and a
 spool file each, so they outlive a shut down (114017 p1). What is printed
 goes to `>sys>printer>NAME`, a version a copy (OURS). The Librarian's Print
-and Pmacs's `M-x print_buffer` spool a job. Remote printing to
-another PSI (114017 p2), HARDCOPY and the class `printer`: since
-2026-12-27, [`spooler.md`](spooler.md). Not built: the MT utility.
+and Pmacs's `M-x print_buffer` spool a job. The spooler's
+process, the page, remote printing, HARDCOPY and the class `printer`:
+[`spooler.md`](spooler.md) (2026-12-27). Not built: the MT utility.
 
 ## 1b. The process tools and the whiteboard item (2026-12-27)
 

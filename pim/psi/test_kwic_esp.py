@@ -48,6 +48,7 @@ catalogued now, so that path runs on no route):
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -58,7 +59,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
-LIMIT = 300      # s for a session (sheet_exit about 85 s measured, 2026-12-12)
+LIMIT = 900      # s for a session (sheet_exit about 85 s measured, 2026-12-12; print 336 s, 2026-12-27)
 _RUN = {}
 
 
@@ -121,13 +122,15 @@ class Install(unittest.TestCase):
         self.assertEqual((rep['classes'], rep['dups'], len(ts) - len(rep['ours']),
                           len(rep['dropped']), len(rep['failed']), len(rep['refused']),
                           len(rep['ours'])),
-                         (109, 2, 107, 0, 0, 112, 5))
+                         (109, 2, 107, 0, 0, 5, 5))
         # examds, 2026-12-27 (espc.py MacroEval carries an argument with
         # variables through a rule that does not look into it): 151 -> 121 (148 -> 118 beside Kappa-II),
         # fncExPool's and fncExArray's 30 of v2_macro.mac rsx_pool_macro,
         # `'CELL_ELEMENT'(Cell, Label, Element) => vector_element(Cell,
         # Position, Element) :- cell_label_position(Label, Position)`
         # and add_extended/4 (celplace, 2026-12-27): functions.esp's six, 118 -> 112
+        # the printer system (2026-12-27; espc's MacroEval: vectors, fail,
+        # new_stack_vector/2, complement_string_elements/3): 112 -> 5
 
     def test_inserted_locals(self):
         # the macro banks' `:- inserta(l, (...))` predicates are compiled
@@ -143,7 +146,8 @@ class Install(unittest.TestCase):
         # built-ins new_atom/1 and value/2 (205 refused); espc now has both
         # (decision F6-15: blt 18 and blt 12), so dbD_Maker compiles whole
         # and 160 are refused (OBSERVED 2026-12-12; 130 since examds,
-        # 2026-12-27, as test_compile's 121; kl0 refuses value/2's
+        # 2026-12-27, as test_compile's 121; 14 since the printer system's
+        # espc rows, as its 5; kl0 refuses value/2's
         # operand at run time, the meaning not laid).  A child process, so
         # the flag-on compile here is not touched
         code = ('import sys; sys.path[:0] = %r\n'
@@ -159,7 +163,7 @@ class Install(unittest.TestCase):
         p = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True,
                            timeout=LIMIT)
         lines = p.stdout.splitlines()
-        self.assertEqual(lines[0], '121 4', p.stderr[-500:])
+        self.assertEqual(lines[0], '14 4', p.stderr[-500:])
         self.assertEqual(lines[1:], ['', 'False'])
 
     def test_builtin_sites(self):
@@ -261,6 +265,28 @@ class Session(unittest.TestCase):
                                        'dtc': 131423, 'alias_dbm': 129607, 'dbm': 125024,
                                        'menu2': 131043, 'top': 126561, 'sheet': 136006,
                                        'command': 137580, 'sheet_end': 129071})
+
+    def test_print(self):
+        # kwod.tex's steps (HELD): the output window's middle click, ウイン
+        # ドウ以外へ出力する, プリンタ出力.  The held outPrinter lays the
+        # page (outDev.esp:115-370: 66 lines less the margins, 90 kanji
+        # columns less two); what stands on the paper is checked against
+        # its own numbers.  OBSERVED 2026-12-27: 53 pages (RUNS-NO-ORACLE:
+        # no printed listing is held)
+        stop, rep = session('print')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual([(n, len(p)) for n, p in rep['printed']], [('printer.1', 53)])
+        pages = rep['printed'][0][1]
+        head = re.compile(r'^\s*用例(\d+)\s')
+        nums = [m[1] for p in pages for ln in p for m in [head.match(ln)] if m]
+        # every case once and in order, as the title's count
+        self.assertEqual([int(n) for n in nums], list(range(1, 838)))
+        # the matched words underlined: some in every case
+        text = '\n'.join(ln for p in pages for ln in p)
+        cases = re.split(r'用例\d+\s', text)[1:]
+        self.assertEqual([i for i, c in enumerate(cases) if '[' not in c.split('\n', 1)[1]], [])
+        self.assertLessEqual(max(len(ln.replace('[', '').replace(']', '')) for p in pages for ln in p), 90)
+        self.assertLessEqual(max(len(p) for p in pages), 66)
 
 
     def test_editor(self):

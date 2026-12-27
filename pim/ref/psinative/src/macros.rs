@@ -61,8 +61,32 @@ fn term(t: &Node, env: &mut Env) -> Q<M> {
         N::Qatom(_) => return refuse("qatom term in a macro body".into()),
         N::Str(_) => return refuse("str term in a macro body".into()),
         N::List(..) => return refuse("list term in a macro body".into()),
-        N::Brace(_) => return refuse("brace term in a macro body".into()),
+        // a vector: name {}, no atom's
+        N::Brace(t) => {
+            let (mut els, mut t) = (Vec::new(), t);
+            while let N::Cmp(f, a, _) = &t.n {
+                if &**f != "," || a.len() != 2 {
+                    break;
+                }
+                els.push(term(&a[0], env)?);
+                t = &a[1]
+            }
+            els.push(term(t, env)?);
+            M::Cmp(VECTOR.into(), Rc::new(els))
+        }
     })
+}
+const VECTOR: &str = "{}";
+/// an argument of a local predicate: a sum of numbers is its value
+fn summed(t: &M) -> Q<M> {
+    if let M::Cmp(f, a) = deref(t) {
+        if (&*f == "+" || &*f == "-") && a.len() == 2 {
+            if let (M::Int(x), M::Int(y)) = (deref(&summed(&a[0])?), deref(&summed(&a[1])?)) {
+                return Ok(M::Int(if &*f == "+" { x.checked_add(y) } else { x.checked_sub(y) }.ok_or(E::Bail)?));
+            }
+        }
+    }
+    Ok(t.clone())
 }
 fn ground(t: &M) -> bool {
     match deref(t) {
@@ -136,6 +160,14 @@ impl Eval {
             M::Var(_) => return refuse(format!("bank {}: the expansion is not ground", self.name)),
             M::Int(n) => node(N::Num(n.to_string().into()), l),
             M::Atom(s) => node(N::Atom(s), l),
+            M::Cmp(f, a) if &*f == VECTOR => {
+                let mut els = a.iter().map(|x| self.tree(x, line)).collect::<Q<Vec<P>>>()?;
+                let mut t = els.pop().ok_or(E::Bail)?;
+                while let Some(x) = els.pop() {
+                    t = node(N::Cmp(",".into(), vec![x, t], false), l)
+                }
+                node(N::Brace(t), l)
+            }
             M::Cmp(f, a) => node(N::Cmp(f, a.iter().map(|x| self.tree(x, line)).collect::<Q<_>>()?, false), l),
             M::Bank => return Err(E::Bail),
         })
@@ -203,6 +235,7 @@ impl Eval {
         }
         let (f, a) = match g {
             M::Atom(s) if &**s == "true" => return next(self, trail),
+            M::Atom(s) if &**s == "fail" => return Ok(false),
             M::Atom(s) => return refuse(format!("bank {}: goal ('a', {})", self.name, repr(s))),
             M::Cmp(f, a) => (f, a),
             _ => return Err(E::Bail),
@@ -229,8 +262,30 @@ impl Eval {
                 self.state.insert(s, Some(M::Int(v)));
                 return next(self, trail);
             }
+            ("stack_vector" | "vector_element" | "new_stack_vector", _) if !self.locals.contains_key(&(f.clone(), a.len())) => {
+                let v = match a.first().map(deref) {
+                    Some(M::Cmp(g, v)) if &*g == VECTOR => Some(v),
+                    _ => None,
+                };
+                let n = trail.len();
+                let ok = match (&**f, &a[1..], v, a.get(1).map(deref)) {
+                    ("stack_vector", [x], Some(v), _) => unify(x, &M::Int(v.len() as i128), trail),
+                    ("vector_element", [_, e], Some(v), Some(M::Int(i))) => {
+                        i >= 0 && i < v.len() as i128 && unify(&v[i as usize], e, trail)
+                    }
+                    // its fresh variables are numbered with espc.py's banks
+                    ("new_stack_vector", [_], _, Some(M::Int(_))) => return Err(E::Bail),
+                    _ => return refuse(format!("bank {}: goal {f}/{} in a macro body", self.name, a.len())),
+                };
+                let stop = ok && next(self, trail)?;
+                if !stop {
+                    undo(trail, n)
+                }
+                return Ok(stop);
+            }
             _ => {}
         }
+        let a = a.iter().map(summed).collect::<Q<Vec<M>>>()?;
         let Some(cs) = self.locals.get(&(f.clone(), a.len())).cloned() else {
             return refuse(format!("bank {}: goal {f}/{} in a macro body", self.name, a.len()));
         };
