@@ -2479,7 +2479,7 @@
   "answers": [],
   "stop": "would suspend: no process is ready: <simpos##process> is suspended",
   "where": [
-   "simpos##process @4bd",
+   "simpos##process @4c5",
    "simpos##process:suspend/2 @6",
    "simpos##stream @78",
    "simpos##stream @54",
