@@ -396,14 +396,12 @@ module mkRStage#(TagPort port, Kl1Pu pu, Bool sAsks)(RStage);
 
   Bool waits = full && made[0] && (rb[0].next == SAns || rb[0].next == SCell);
 
-  rule doRedo (again matches tagged Valid .b &&& !sAsks);
-    let x <- read(b);
-    redoneW.wset(x); again <= Invalid;
-  endrule
-  // the bundle's own read; again when E wrote what it read (row 16 (a), (c))
-  rule doRead (!isValid(again) && full && (!made[0] || w.hazard) && !sAsks && !abortReq);
-    match {.r, .s} <- read(own);
-    rb[0] <= r; made[0] <= True; w.see(s);
+  // one read a cycle: S's bundle first when it is back, else R's own; its own
+  // again when E wrote what it read (row 16 (a), (c)).  One circuit for both
+  rule doRead (!sAsks && (isValid(again) || full && !abortReq && (!made[0] || w.hazard)));
+    let x <- read(fromMaybe(own, again));
+    if (isValid(again)) begin redoneW.wset(x); again <= Invalid; end
+    else begin rb[0] <= tpl_1(x); made[0] <= True; w.see(tpl_2(x)); end
   endrule
   // the read's answer, when the bundle is still here
   rule doAnswer (waits && !w.hazard && !abortReq && port.tok == rb[0].tok);
@@ -466,7 +464,8 @@ module mkSStage#(TagPort port, Kl1Pu pu)(SStage);
   // state.A_STAGE_NEXT, the D-code cells' jumps): {valid, address}, by the low bits
   RegFile#(Bit#(10), Bit#(33)) anext <- mkRegFileFullLoad("build/pu/anext.hex");
 
-  Reg#(SSt) st <- mkReg(SIdle);
+  Array#(Reg#(SSt)) stC <- mkCReg(2, SIdle);   // [1]: a bundle in, in the cycle E takes the one before
+  Reg#(SSt) st = stC[0];
   Reg#(RB) r <- mkRegU;                 // R's result, the dereference as it goes on
   Reg#(Bit#(16)) start <- mkReg(0);
   Reg#(Bit#(8)) stop <- mkReg(0);
@@ -733,9 +732,9 @@ module mkSStage#(TagPort port, Kl1Pu pu)(SStage);
     end
   endrule
 
-  method Bool empty = st == SIdle && !abortReq;
-  method Action req(RB x, Seen s, Bool stl) if (st == SIdle && !abortReq);
-    take(x); w.open(x.b.pc, stl, s);
+  method Bool empty = stC[1] == SIdle && !abortReq;
+  method Action req(RB x, Seen s, Bool stl) if (stC[1] == SIdle && !abortReq);
+    r <= x; stC[1] <= x.next; stop <= x.stop; w.open(x.b.pc, stl, s);
   endmethod
   method Bool busy = st != SIdle && !abortReq;
   method DB bundle = r.b;

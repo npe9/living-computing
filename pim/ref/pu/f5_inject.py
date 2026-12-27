@@ -262,7 +262,7 @@ PIPE = {
     'split_no_drop_answer': [(T, "  rule dropAnswer (ss.wants", "  rule dropAnswer (False && ss.wants")],
     # E's write to what R read forgotten in R (the bundle neither read again nor marked)
     'split_r_hazard_lost': [(M, "made[1] && !w.hazardOut;", "made[1];"),
-                            (M, "full && (!made[0] || w.hazard) && !sAsks", "full && !made[0] && !sAsks")],
+                            (M, "full && !abortReq && (!made[0] || w.hazard)", "full && !abortReq && !made[0]")],
     # the watch left behind when the bundle moves to S (a later write to what R read unseen)
     'split_watch_not_moved': [(M, "w.open(x.b.pc, stl, s);", "w.open(x.b.pc, stl, seenNone);")],
     # ... or the mark that E wrote the bundle's own cells
@@ -279,13 +279,15 @@ PIPE = {
                           "  rule ahead (onPath && !rs.busy && !ss.busy && ds.ready && !locked);")],
     # timing: S's bundle read again only once E has ended (the second step's rule)
     'split_redo_late': [(T, "  rule redoS (onPath && ss.busy", "  rule redoS (onPath && st != MRun && ss.busy")],
+    # timing: S takes R's bundle the cycle after E took the one before, not in that cycle
+    'split_s_takes_late': [(M, "  method Bool empty = stC[1] == SIdle && !abortReq;", "  method Bool empty = stC[0] == SIdle && !abortReq;")],
     # timing: R's bundle dropped with S's though it is the one at the next address
     'split_r_not_kept': [(T, "Bool rHere = rs.busy && rs.bpc == pcB && !rs.stale;", "Bool rHere = False;")],
 }
 PIPE_TIMING = {'pipe_jump_bubble', 'pipe_load_late', 'pipe_no_prefetch',
                'cu_serial_ports', 'cu_both_miss_i_first', 'cu_mem_unshared',
                'pipe_rs_rflock_off', 'pipe_rs_after_e', 'pipe_eop_chain_off', 'pipe_eop_end_late',
-               'split_one_bundle', 'split_redo_late', 'split_r_not_kept'}
+               'split_one_bundle', 'split_redo_late', 'split_s_takes_late', 'split_r_not_kept'}
 for _k, _v in PIPE.items():
     INJECT[_k] = _v
 LIFE = 180              # seconds a stretch's machine may run: an injected flow may never end
