@@ -383,6 +383,16 @@ docs/shell_probe_2026-12-26_rows2-3-7-8/, whose README has the sources):
   nospyq   trace.rs spy_enqueue enqueues a plain goal: sf FAIL at the
            second 'mid/ 2' and its c(1,0, only.
 
+The SCSI request server (2026-12-27; docs/shell_probe_2026-12-27_storage/,
+scsi.kl1; injections OBSERVED in ref/pimm/test_scsi_targets.py's header):
+  scsi      the held scsi_request, DAM and SAM drivers on a disk and a
+            tape image (demo.py --disk, --tape) as super_pimos: the bus
+            scan's configuration, blocks written and read, errors, tape
+            records, filemarks, spacing; then the images' bytes checked
+            on the host
+  scsiuser  the same request by user pimos is refused (HELD, the
+            server's protection)
+
 Row 27 (2026-12-26; docs/shell_probe_2026-12-26_row27/, strio.kl1):
   strio    a string I/O device: the manual's KL1 program (e-strio.tex
            155-198, unchanged) on the stand-in for its ESP class: the
@@ -1161,6 +1171,77 @@ CASES['strio'] = (['<wait Shell>> 120>', 'compile', '!package work', 'strio', '!
                    'R =[3,1]', '[now in window 1 PIMOS CONSOLE]'])
 
 
+# the SCSI request server (2026-12-27), scsi.kl1: a disk and a tape image
+# made afresh in the case's output directory ({out})
+CASE_FILE['scsi'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-27_storage', 'scsi.kl1')
+CASE_ARGS['scsi'] = ['--disk', '{out}/scsi_disk.img', '--tape', '{out}/scsi_tape.tap',
+                     '--user', 'super_pimos']
+CASE_FRESH = {'scsi': ('scsi_disk.img', 'scsi_tape.tap')}
+
+
+def scsi_session(goals):
+    return (['<wait Shell>> 120>', 'compile', '!package work', 'scsi', '!exit',
+             '<wait COMPILE> 300>', 'listener', '<wait [1] 120>',
+             'default_package(work).', '<wait [2] 60>', 'print_depth(20).', 'print_length(60).'] +
+            [x for g in goals.split() for x in ('scst:%s(R).' % g, '<wait R = 60>', '<sleep 1>')] +
+            ['exit.', '<wait Shell>> 60>', 'quit'])
+
+
+CASES['scsi'] = (scsi_session('may conf disk again bad tape marks limits none'), [
+    'R = allowed',
+    'R = normal([processor({0,0,0},7,""),direct_access({0,0,0},2,""),sequential_access({0,0,0},4,"")])',
+    'R =[ok,normal,normal(1312343,512),normal(1024),normal(512),same(1024),same(512)]',
+    'R =[ok,same(1024),same(512),differs(1,0)]',
+    'R =[ok,abnormal(check_condition(0,0,extended(0,5,1312344,8#{0,0,0,0,33,0})),0),'
+    'abnormal(others(0,1,0),0),refused,same(512)]',
+    # a filemark (128) and the end of the data (8), each with the 50 not read
+    'R =[ok,normal,normal(50),normal,same(100),same(7),same(1024),'
+    'abnormal(check_condition(0,0,extended(0,128,50,8#{0,0,0,0,0,0})),0),same(50),'
+    'abnormal(check_condition(0,0,extended(0,8,50,8#{0,0,0,0,0,0})),0)]',
+    # 60 asked of a record of 100: the wrong length (32), 60 - 100
+    'R =[ok,normal,same(50),normal,same(7),'
+    'abnormal(check_condition(0,0,extended(0,32,-40,8#{0,0,0,0,0,0})),60),normal,'
+    'abnormal(check_condition(0,0,extended(0,8,50,8#{0,0,0,0,0,0})),0)]',
+    'R =[ok,{0,255,255,1},{0,0,{0,512,0}},abnormal(check_condition(0,0,extended(0,5,8#{0,0,0,0,26,0})))]',
+    'R = abnormal(no_status(8,0))'])
+# an ordinary user, and a bus with the FEP alone
+CASE_FILE['scsiuser'] = CASE_FILE['scsi']
+CASES['scsiuser'] = (scsi_session('may'), ['R = refused'])
+
+
+def scsi_images(text, _err, _n):
+    """the images on the host, read without scsi_targets.py: the bytes
+    scsi.kl1's disk/1 and tape/1 say they wrote, and nothing else"""
+    def buf(n, k):
+        return bytes((i * 7 + k) % 256 for i in range(n))
+    bad = []
+    m = re.search(r'unit 2: disk (.*)', text), re.search(r'unit 4: tape (.*)', text)
+    if None in m:
+        return ['no SCSI images named']
+    disk, tape = m[0].group(1), m[1].group(1)
+    with open(disk, 'rb') as f:
+        f.seek(4 * 512)
+        got = f.read(4 * 512)
+        f.seek(1312342 * 512)
+        end = f.read()
+    if got != bytes(512) + buf(1024, 3) + bytes(512):
+        bad.append('the disk image, blocks 4 to 7')
+    if end != bytes(512) + buf(512, 90):
+        bad.append('the disk image, its last two blocks')
+
+    def rec(b):
+        n = len(b).to_bytes(4, 'little')
+        return n + b + b'\0' * (len(b) % 2) + n
+    three = buf(1024, 3)
+    if open(tape, 'rb').read() != rec(buf(100, 1)) + rec(buf(7, 2)) + rec(three[:512]) + rec(three[512:]) \
+            + bytes(4) + rec(buf(50, 4)):
+        bad.append('the tape image')
+    return bad
+
+
+CASE_CHECK['scsi'] = scsi_images
+
+
 def drive(name, n, out_dir, verbose, where=None):
     script, checks = CASES[name][:2]
     # a third element: the session must end by itself (<wait-exit S>)
@@ -1177,6 +1258,10 @@ def drive(name, n, out_dir, verbose, where=None):
     env.update(CASE_ENV.get(name, {}))
     cmd = [sys.executable, '-u', os.path.join(HERE, 'demo.py'), 'none', '--shell',
            '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)] + CASE_ARGS.get(name, [])
+    cmd = [x.replace('{out}', os.path.abspath(out_dir)) for x in cmd]
+    for x in CASE_FRESH.get(name, ()):
+        if os.path.exists(os.path.join(out_dir, x)):
+            os.unlink(os.path.join(out_dir, x))
     t0 = time.time()
     p = subprocess.Popen(cmd, cwd=PIM, stdin=subprocess.PIPE, stdout=open(out, 'w'),
                          stderr=open(err, 'w'), start_new_session=True, text=True, env=env)
