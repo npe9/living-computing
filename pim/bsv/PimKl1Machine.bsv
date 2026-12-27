@@ -20,6 +20,7 @@ package PimKl1Machine;
 
 import RegFile::*;
 import Vector::*;
+import FIFOF::*;
 import PimKl1Pu::*;
 import PimKl1Cu::*;
 
@@ -76,33 +77,6 @@ Bit#(8) ssChain    = 5;   // a dereference reached a cell never written, or 64 p
 Bit#(8) ssRow      = 6;   // SStageUnknown: a row ref/pu has not run
 Bit#(8) ssIndex    = 7;   // An index over 63
 
-// F5 pipeline second step (ref/pu/readme/f5_pipeline.md row 16): R and S
-// take D's bundle while E still runs the instruction before, and hold the
-// set-up (SLoad) until the boundary, where the bench loads it into E as F
-// fetches the entry.  The interlock: the registers and cells R / S read are
-// watched; one E writes after R / S read it makes the result stale (hazard:
-// R / S again from the bundle once E has ended), and a write to the bundle's
-// own two cells drops the bundle (stale: D fetches it again).
-interface SStage;
-  method Action req(DB b);
-  method Bool busy;                     // holds a bundle (working or done), not being dropped
-  method Bit#(32) bpc;                  // the bundle's address
-  method PV bir;                        // the bundle's instruction cell (the idle test)
-  method Bool done;
-  method Bool hazard;                   // a register or cell it read was written since
-  method Bool stale;                    // one of the bundle's two cells was written since D read it
-  method Action redo;                   // R / S again from the bundle (when done)
-  method Action abort;                  // drop the bundle (takes effect the next cycle)
-  method ActionValue#(Tuple2#(SRes, SLoad)) resp;
-  // F5 pipeline third step (f5_pipeline.md row 21): the held set-up as an
-  // offer to E's eop word, while it is done, with nothing it read written
-  // since and no stop (cur: the instruction E runs); else why not (Offer.why)
-  method Offer offerFor(Bit#(32) cur);
-endinterface
-
-// SWait: a read is out to the CU; its answer lands in `got`, then `cont`
-typedef enum { SIdle, SWait, SOpsReq, SOps, SWalk, SWalkR, SSet, SDone } SSt deriving (Bits, Eq);
-
 // a dereference (setup.deref, chain_reports, last_pointer)
 typedef struct {
   PV own; PV data;
@@ -119,6 +93,12 @@ function Bool sameTag(Bit#(8) a, Bit#(8) b) = a[7:1] == b[7:1];
 function PV addr32(Bit#(32) v) = pv(0, v);
 function PV orStale(PV v) = v.k == KNone ? pvStale : v;
 
+
+// one pointer's cell taken: the walk's step (chain_reports)
+function Walk step(Walk w, PV c) =
+  Walk { own: w.own, data: c, ptr: w.data, n: w.n + 1, any: w.any || c.tag[0] == 1,
+         first2: w.n == 0 ? (w.first2 || c.tag[0] == 1) : w.first2 };
+function Bool twoOps(Form f) = f == FXy || f == FBn;      // two dereferences
 
 // F5 pipeline: the D stage's bundle, an instruction decoded
 typedef struct {
@@ -202,92 +182,299 @@ module mkDStage#(PimCU cu)(DStage);
   method Bool ready = isReady;
 endmodule
 
-// F5 CU milestone: the D stage reads the instruction cells through the CU's
-// I-cache port, the dereference and a constant's cell through its D-cache
-// (the R stage reads operands from the data cache, M92 p. 428),
-// split-phase: a read goes out, the stage waits in SWait for the answer.
-// F5 pipeline second step: through the CU's R / S port (sport), its own
-// queue on the data cache, since R / S now reads while E runs.
-module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
+// ---------------------------------------------------------------------
+// R and S (F5 split, 2026-12-27; ref/pu/readme/f5_pipeline.md "The split"):
+// two stages, each a module with its own latch (M92 p. 428; thesis pp. 121,
+// 125-128, Fig. 3-21).  R takes D's bundle, reads the registers its form
+// names, tests the dereference's root and asks for the first read (a pointer's
+// cell, a constant's); S takes R's result, finishes the dereference (2 cycles
+// a pointer), makes the set-up (SLoad) and holds it until E starts the
+// instruction.  So R works on the instruction after next while S holds the
+// next one and E runs.  The A stage's part (the operand address, the root's
+// tag test: thesis p. 125) is R's here.  The bench moves the bundles.
+
+// where a bundle is, past R's register read: SAns a pointer's cell is owed,
+// SCell a constant's, SAsk the next pointer is to be asked for, SSet its
+// operands are there, SDone set up (or stopped); SRedo: S's bundle is in R again
+typedef enum { SIdle, SRedo, SAns, SCell, SAsk, SSet, SDone } SSt deriving (Bits, Eq);
+
+// a read's tag: an answer whose tag no stage waits for (a dropped or remade
+// bundle's) is thrown away
+typedef Bit#(3) Tok;
+
+// the bundle as R leaves it, the latch between R and S
+typedef struct {
+  DB b; SSt next; Tok tok;
+  Walk w1; Walk w2; Bool second;        // the dereferences; second: w2's turn
+  PV cellV;                             // a constant's cell
+  Bit#(8) stop;                         // next SDone: why (ssNoCell .. ssIndex)
+} RB deriving (Bits);
+
+// the interlock's watch (row 16): the registers and cells read for a bundle.
+// It moves with the bundle
+typedef struct {
+  Bit#(64) wA; Bit#(32) wR;               // the An / R registers read
+  Vector#(4, Bit#(32)) ma; Bit#(3) mn;    // the cells read; how many (5: more than 4, any write counts)
+} Seen deriving (Bits);
+Seen seenNone = Seen { wA: 0, wR: 0, ma: replicate(0), mn: 0 };
+function Seen seeCell(Seen s, Bit#(32) a);
+  Seen r = s;
+  if (s.mn < 4) begin r.ma[s.mn] = a; r.mn = s.mn + 1; end else r.mn = 5;
+  return r;
+endfunction
+
+// the answer a bundle waits for
+function RB onAnswer(RB r, PV c);
+  RB n = r;
+  Walk w = r.second ? r.w2 : r.w1;
+  if (r.next == SCell) begin n.cellV = c; n.next = SSet; end
+  else if (c.k != KVal || w.n == 63) begin n.stop = ssChain; n.next = SDone; end
+  else begin
+    if (r.second) n.w2 = step(w, c); else n.w1 = step(w, c);
+    if (isRef(c)) n.next = SAsk;
+    else if (twoOps(r.b.d.form) && !r.second && isRef(r.w2.data)) begin n.second = True; n.next = SAsk; end
+    else n.next = SSet;
+  end
+  return n;
+endfunction
+
+// R's and S's reads, on the CU's R / S port (an answer comes in its request's order)
+interface TagPort;
+  method ActionValue#(Tok) req(Bit#(32) a);
+  method Tok tok;                       // the next answer's tag
+  method ActionValue#(PV) resp;
+endinterface
+
+module mkTagPort#(PimCU cu)(TagPort);
+  Reg#(Tok) n <- mkReg(0);
+  FIFOF#(Tok) order <- mkSizedFIFOF(4);   // fewer than the tags: none is out twice
+
+  method ActionValue#(Tok) req(Bit#(32) a);
+    cu.sport.req(MemReq { op: MRead, a: a, d: pvNone });
+    order.enq(n); n <= n + 1;
+    return n;
+  endmethod
+  method Tok tok = order.first;
+  method ActionValue#(PV) resp;
+    let c <- cu.sport.resp; order.deq;
+    return c;
+  endmethod
+endmodule
+
+// one stage's watch on E's writes
+interface Watch;
+  method Action open(Bit#(32) pc, Bool stl, Seen s);   // a bundle in; stl: its cells written already
+  method Action see(Seen s);            // the bundle's registers read (again): what was read
+  method Action seeMore(Bit#(32) a);    // one more cell
+  method Seen seen;
+  method Seen seenOut;                  // (after the stage's rules)
+  method Bool hazard;                   // a register or cell read was written since
+  method Bool hazardOut;
+  method Bool stale;                    // one of the bundle's two cells was written since D read it
+endinterface
+
+// Ports: [0] the stage's rules, [1] the bundle's move out, [2] `track`, after
+// E's commit: a write in the cycle the stage read the register, or took the
+// bundle, counts (the stage saw the old value)
+module mkWatch#(Kl1Pu pu)(Watch);
+  Array#(Reg#(Seen)) sn <- mkCReg(3, seenNone);
+  Array#(Reg#(Bit#(32))) cellA <- mkCReg(3, 0);
+  Array#(Reg#(Bool)) hz <- mkCReg(3, False);
+  Array#(Reg#(Bool)) hzI <- mkCReg(3, False);
+
+  // (fires every cycle; an empty stage's flags mean nothing: open clears them)
+  (* fire_when_enabled, no_implicit_conditions *)
+  rule track;
+    match {.aw, .rw} = pu.regsWritten;
+    Seen s = sn[2];
+    Bool h = (aw & s.wA) != 0 || (rw & s.wR) != 0;
+    if (pu.wrote matches tagged Valid .a) begin
+      for (Integer i = 0; i < 4; i = i + 1)
+        if (fromInteger(i) < s.mn && s.ma[i] == a) h = True;
+      if (s.mn > 4) h = True;
+      if (a == cellA[2] || a == cellA[2] + 1) hzI[2] <= True;
+    end
+    if (h) hz[2] <= True;
+  endrule
+
+  method Action open(Bit#(32) pc, Bool stl, Seen s);
+    cellA[0] <= pc; hzI[0] <= stl; hz[0] <= False; sn[0] <= s;
+  endmethod
+  method Action see(Seen s);
+    sn[0] <= s; hz[0] <= False;
+  endmethod
+  method Action seeMore(Bit#(32) a);
+    sn[0] <= seeCell(sn[0], a);
+  endmethod
+  method Seen seen = sn[0];
+  method Seen seenOut = sn[1];
+  method Bool hazard = hz[0];
+  method Bool hazardOut = hz[1];
+  method Bool stale = hzI[0];
+endmodule
+
+interface RStage;
+  method Action req(DB b);              // D's bundle
+  method Bool busy;                     // holds a bundle, not being dropped
+  method Bit#(32) bpc;
+  method Bool stale;                    // one of the bundle's two cells was written since D read it
+  method Bool done;                     // its registers are read (this cycle's read counts)
+  method ActionValue#(Tuple3#(RB, Seen, Bool)) resp;       // to S: the bundle, its watch, stale
+  // S's bundle read again (the interlock): R's read circuits, before its own bundle
+  method Action redo(DB b);
+  method Maybe#(Tuple2#(RB, Seen)) redone;
+  method Action abort;                  // drop the bundle (takes effect the next cycle)
+  method Action abortRedo;              // drop S's, if one is being read again
+  method Maybe#(Tok) wants;
+endinterface
+
+// sAsks: S asks the port for a pointer this cycle (S first: the older bundle)
+module mkRStage#(TagPort port, Kl1Pu pu, Bool sAsks)(RStage);
+  Reg#(Bool) full <- mkReg(False);
+  Reg#(DB) own <- mkRegU;               // D's bundle
+  Reg#(Maybe#(DB)) again <- mkReg(Invalid);
+  Array#(Reg#(Bool)) made <- mkCReg(2, False);     // rb is the bundle's result
+  Array#(Reg#(RB)) rb <- mkCRegU(2);
+  Watch w <- mkWatch(pu);
+  Reg#(Bool) abortReq <- mkReg(False);
+  RWire#(Tuple2#(RB, Seen)) redoneW <- mkRWire;
+
+  // the registers the form names, the root's tag test, the first read
+  function ActionValue#(Tuple2#(RB, Seen)) read(DB b);
+    actionvalue
+      let d = b.d;
+      Bit#(32) v = b.ir.v;
+      Bit#(8) fx = v[23:16];
+      Bit#(8) fy = v[15:8];
+      Bit#(8) sel = case (d.opsel) 0: fx; 1: fy; default: zeroExtend(v[28:24]); endcase;
+      PV a = pu.peekA(truncate(sel));
+      PV a2 = pu.peekA(truncate(fy));
+      Bool two = d.form == FXy || d.form == FBn || d.form == FDff3 || d.form == FBnBody;
+      Bool uses = !(d.form == FPlain && d.mdr < 4 && d.mar != 4 || d.form == FLabel || d.form == FLabelOdsf
+                    || d.form == FLabelCell || d.form == FLabelMdr1 || d.form == FLabelMdr2 || d.form == FSpIr);
+      // A[y] as it is held may be any marker (put_value); the S stage's tests need a value
+      Bool anyKind = d.form == FPlain && !(d.odpf == 2 && d.immV) && d.mar != 4 || d.form == FBnBody;
+      // the interlock's watch: the registers this form reads, here and in S's doSet
+      Bool pc2 = d.form == FPlain || d.form == FCollect;
+      Bool useY = two || d.form == FOdpf0 && d.gmdr2y || d.form == FTag && d.cst == 3;
+      Bool useR10 = d.form == FOdpf7 || pc2 && (d.mar == 1 || d.mar == 2);
+      Bool useR02 = d.form == FSpIr || pc2 && d.mar == 3;
+      Bool useHead = d.form == FLabel && d.head != 0 || d.form == FLabelOdsf && d.odsf == 1
+                     || d.form == FLabelMdr1 || d.form == FLabelMdr2 || pc2 && d.head != 0;
+      Bit#(64) am = 0; Bit#(32) rm = 0;
+      if (uses) am[sel[5:0]] = 1;
+      if (useY) am[fy[5:0]] = 1;
+      if (useR10) rm['h10] = 1;
+      if (useR02) rm[2] = 1;
+      if (useHead) rm[{ 1'b1, d.emo1 }] = 1;
+      Seen s = Seen { wA: am, wR: rm, ma: replicate(0), mn: 0 };
+      RB r = RB { b: b, next: SSet, tok: 0, w1: walk0(a), w2: walk0(a2), second: False, cellV: pvNone, stop: 0 };
+      Bit#(8) bad = b.stop != 0 ? b.stop
+                  : d.form == FNone ? ssForm
+                  : uses && (sel > 63 || two && fy > 63) ? ssIndex
+                  : uses && (a.k == KNone || two && a2.k == KNone) ? ssOperand
+                  : uses && !anyKind && (a.k != KVal || two && a2.k != KVal) ? ssOperand : 0;
+      Bool walk = case (d.form)
+        FOdpf3, FFrr, FXy, FBn, FTag: True;
+        FOdpf0: (a.tag == (d.imm | 1) && a.tag != d.imm);
+        FXTdar: d.xderef;
+        FPlain: (d.mdr >= 4 && d.odpf == 2 && d.immV && !sameTag(a.tag, d.imm));
+        default: False;
+      endcase;
+      if (bad != 0) begin r.stop = bad; r.next = SDone; end
+      else if (d.form == FLabelCell || walk && (isRef(a) || twoOps(d.form) && isRef(a2))) begin
+        Bool sec = !isRef(a);
+        Bit#(32) at = d.form == FLabelCell ? b.pc + 2 + signExtend(v[15:0]) : sec ? a2.v : a.v;
+        let t <- port.req(at);
+        r.tok = t; r.second = d.form != FLabelCell && sec;
+        r.next = d.form == FLabelCell ? SCell : SAns;
+        s = seeCell(s, at);
+      end
+      return tuple2(r, s);
+    endactionvalue
+  endfunction
+
+  Bool waits = full && made[0] && (rb[0].next == SAns || rb[0].next == SCell);
+
+  // one read a cycle: S's bundle first when it is back, else R's own; its own
+  // again when E wrote what it read (row 16 (a), (c)).  One circuit for both
+  rule doRead (!sAsks && (isValid(again) || full && !abortReq && (!made[0] || w.hazard)));
+    let x <- read(fromMaybe(own, again));
+    if (isValid(again)) begin redoneW.wset(x); again <= Invalid; end
+    else begin rb[0] <= tpl_1(x); made[0] <= True; w.see(tpl_2(x)); end
+  endrule
+  // the read's answer, when the bundle is still here
+  rule doAnswer (waits && !w.hazard && !abortReq && port.tok == rb[0].tok);
+    let c <- port.resp;
+    rb[0] <= onAnswer(rb[0], c);
+  endrule
+  rule doAbort (abortReq);
+    full <= False; made[0] <= False; abortReq <= False;
+  endrule
+
+  method Action req(DB b) if (!full && !abortReq);
+    full <= True; own <= b; made[0] <= False;
+    w.open(b.pc, False, seenNone);
+  endmethod
+  method Bool busy = full && !abortReq;
+  method Bit#(32) bpc = own.pc;
+  method Bool stale = w.stale;
+  method Bool done = full && !abortReq && made[1] && !w.hazardOut;
+  method ActionValue#(Tuple3#(RB, Seen, Bool)) resp if (full && !abortReq);
+    full <= False;
+    return tuple3(rb[1], w.seenOut, w.stale);
+  endmethod
+  method Action redo(DB b);
+    again <= tagged Valid b;
+  endmethod
+  method Maybe#(Tuple2#(RB, Seen)) redone = redoneW.wget;
+  method Action abort;
+    abortReq <= True;
+  endmethod
+  method Action abortRedo;
+    again <= Invalid;
+  endmethod
+  method Maybe#(Tok) wants = waits ? tagged Valid rb[0].tok : Invalid;
+endmodule
+
+interface SStage;
+  method Bool empty;                    // takes R's bundle
+  method Action req(RB r, Seen s, Bool stl);
+  method Bool busy;                     // holds a bundle (working or done), not being dropped
+  method DB bundle;
+  method Bool done;
+  method Bool hazard;                   // a register or cell read for it was written since
+  method Bool stale;                    // one of the bundle's two cells was written since D read it
+  method Action redo;                   // the bundle is in R again (the interlock) ...
+  method Bool redoing;
+  method Action reload(RB r, Seen s);   // ... and back
+  method Action abort;                  // drop the bundle (takes effect the next cycle)
+  method Bool asks;                     // S asks the port this cycle
+  method Maybe#(Tok) wants;
+  method ActionValue#(Tuple2#(SRes, SLoad)) resp;
+  // F5 pipeline third step (f5_pipeline.md row 21): the held set-up as an
+  // offer to E's eop word, while it is done, with nothing it read written
+  // since and no stop (cur: the instruction E runs); else why not (Offer.why)
+  method Offer offerFor(Bit#(32) cur);
+endinterface
+
+module mkSStage#(TagPort port, Kl1Pu pu)(SStage);
   RegFile#(Bit#(9), Bit#(8)) tgt <- mkRegFileFullLoad("build/pu/tgt.hex");
   // the A stage's next address where it is not the next cell (OURS:
   // state.A_STAGE_NEXT, the D-code cells' jumps): {valid, address}, by the low bits
   RegFile#(Bit#(10), Bit#(33)) anext <- mkRegFileFullLoad("build/pu/anext.hex");
 
-  Reg#(SSt) st <- mkReg(SIdle);
-  Reg#(Bit#(32)) pc <- mkReg(0);
-  Reg#(PV) ir <- mkReg(pvNone);
-  Reg#(PV) dpt <- mkReg(pvNone);
-  Reg#(Bit#(9)) idx <- mkReg(0);
-  Reg#(SDec) d <- mkRegU;
-  Reg#(STags) tg <- mkRegU;
-  Reg#(Walk) w1 <- mkRegU;
-  Reg#(Walk) w2 <- mkRegU;
-  Reg#(Bool) second <- mkReg(False);
-  Reg#(PV) cellV <- mkReg(pvNone);
+  Array#(Reg#(SSt)) stC <- mkCReg(2, SIdle);   // [1]: a bundle in, in the cycle E takes the one before
+  Reg#(SSt) st = stC[0];
+  Reg#(RB) r <- mkRegU;                 // R's result, the dereference as it goes on
   Reg#(Bit#(16)) start <- mkReg(0);
   Reg#(Bit#(8)) stop <- mkReg(0);
-  Reg#(PV) got <- mkRegU;
-  Reg#(SSt) cont <- mkReg(SIdle);
   Reg#(SLoad) ld <- mkRegU;             // the set-up, held for the boundary
-  Reg#(Bit#(8)) dstop <- mkReg(0);      // D's stop for the bundle (ssNoCell / ssClass)
-
-  // the interlock's watch (F5 pipeline second step).  Port 0: R / S's own
-  // rules and the methods; port 1: `track`, after E's commit, so that a
-  // write in the cycle R / S read the register counts (R / S saw the old value)
-  Array#(Reg#(Bit#(64))) wA <- mkCReg(2, 0);            // the An R / S reads
-  Array#(Reg#(Bit#(32))) wR <- mkCReg(2, 0);            // the R registers R / S reads
-  Array#(Reg#(Vector#(4, Bit#(32)))) ma <- mkCReg(2, replicate(0));   // the cells read
-  Array#(Reg#(Bit#(3))) mn <- mkCReg(2, 0);             // how many (5: more than 4, any write counts)
-  Array#(Reg#(Bool)) hz <- mkCReg(2, False);
-  Array#(Reg#(Maybe#(Bit#(32)))) cellW <- mkCReg(2, Invalid);   // the bundle's address (its two cells)
-  Array#(Reg#(Bool)) hzI <- mkCReg(2, False);
-  Array#(Reg#(Bit#(2))) owed <- mkCReg(2, 0);           // answers owed to a dropped bundle
+  Watch w <- mkWatch(pu);
   Reg#(Bool) abortReq <- mkReg(False);
 
-  function Action clearWatch;
-    action wA[0] <= 0; wR[0] <= 0; mn[0] <= 0; hz[0] <= False; endaction
-  endfunction
-
-  function Action issue(Bool i, Bit#(32) a, SSt k);
-    action
-      MemReq r = MemReq { op: MRead, a: a, d: pvNone };
-      cu.sport.req(r);
-      cont <= k; st <= SWait;
-      if (mn[0] < 4) begin
-        let v = ma[0]; v[mn[0]] = a; ma[0] <= v; mn[0] <= mn[0] + 1;
-      end
-      else mn[0] <= 5;
-    endaction
-  endfunction
-  rule gotD (st == SWait && cont != SWalkR && owed[0] == 0 && !abortReq);
-    let c <- cu.sport.resp; got <= c; st <= cont;
-  endrule
-  // an answer owed to a dropped bundle
-  rule dropResp (owed[0] != 0);
-    let c <- cu.sport.resp; owed[0] <= owed[0] - 1;
-  endrule
-  // abort's effect, the cycle after: an answer still out is owed
-  rule doAbort (abortReq);
-    if (st == SWait) owed[1] <= owed[1] + 1;
-    st <= SIdle; cellW[0] <= Invalid; hzI[0] <= False; clearWatch;
-    abortReq <= False;
-  endrule
-
-  // E's writes against the watch (fires every cycle)
-  (* fire_when_enabled, no_implicit_conditions *)
-  rule track;
-    match {.aw, .rw} = pu.regsWritten;
-    Bool h = (aw & wA[1]) != 0 || (rw & wR[1]) != 0;
-    if (pu.wrote matches tagged Valid .a) begin
-      for (Integer i = 0; i < 4; i = i + 1)
-        if (fromInteger(i) < mn[1] && ma[1][i] == a) h = True;
-      if (mn[1] > 4) h = True;
-      if (cellW[1] matches tagged Valid .c &&& (a == c || a == c + 1)) hzI[1] <= True;
-    end
-    if (h) hz[1] <= True;
-  endrule
-
+  let ir = r.b.ir; let dpt = r.b.dpt; let pc = r.b.pc; let d = r.b.d; let tg = r.b.tg;
+  let w1 = r.w1; let w2 = r.w2; let cellV = r.cellV;
   Bit#(32) v = ir.v;
   Bit#(8) fx = v[23:16];
   Bit#(8) fy = v[15:8];
@@ -295,87 +482,27 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
   Bit#(32) sx24 = signExtend(v[23:0]);
   Bit#(32) label = pc + 2 + sx16;
 
+  function Action take(RB x);
+    action r <= x; st <= x.next; stop <= x.stop; endaction
+  endfunction
   function Action fail(Bit#(8) s);
     action stop <= s; st <= SDone; endaction
   endfunction
 
-  // the constant's cell is an operand (the D-cache); the second instruction
-  // cell comes with the instruction (the I-cache)
-  rule doOpsReq (st == SOpsReq && !abortReq);
-    issue(False, label, SOps);
+  // the dereference, 2 cycles a pointer (thesis pp. 137-138): the request (the
+  // first was R's), then the step on the answer; a constant's cell too
+  rule doAsk (st == SAsk && !abortReq);
+    let a = (r.second ? w2 : w1).data.v;
+    let t <- port.req(a);
+    RB n = r; n.tok = t; n.next = SAns;
+    r <= n; st <= SAns; w.seeMore(a);
   endrule
-
-  // the operands the form names, and the second instruction cell (dpt_ir) or
-  // a constant's cell
-  rule doOps (st == SOps && !abortReq);
-    cellV <= got;
-    Bit#(8) sel = case (d.opsel) 0: fx; 1: fy; default: zeroExtend(v[28:24]); endcase;
-    PV own = pu.peekA(truncate(sel));
-    PV own2 = pu.peekA(truncate(fy));
-    w1 <= walk0(own); w2 <= walk0(own2);
-    second <= False;
-    Bool two = d.form == FXy || d.form == FBn || d.form == FDff3 || d.form == FBnBody;
-    Bool uses = !(d.form == FPlain && d.mdr < 4 && d.mar != 4 || d.form == FLabel || d.form == FLabelOdsf
-                  || d.form == FLabelCell || d.form == FLabelMdr1 || d.form == FLabelMdr2 || d.form == FSpIr);
-    // A[y] as it is held may be any marker (put_value); the S stage's tests need a value
-    Bool anyKind = d.form == FPlain && !(d.odpf == 2 && d.immV) && d.mar != 4 || d.form == FBnBody;
-    // the interlock's watch: the registers this form reads, here and in doSet
-    Bool pc2 = d.form == FPlain || d.form == FCollect;
-    Bool useY = two || d.form == FOdpf0 && d.gmdr2y || d.form == FTag && d.cst == 3;
-    Bool useR10 = d.form == FOdpf7 || pc2 && (d.mar == 1 || d.mar == 2);
-    Bool useR02 = d.form == FSpIr || pc2 && d.mar == 3;
-    Bool useHead = d.form == FLabel && d.head != 0 || d.form == FLabelOdsf && d.odsf == 1
-                   || d.form == FLabelMdr1 || d.form == FLabelMdr2 || pc2 && d.head != 0;
-    Bit#(64) am = 0; Bit#(32) rm = 0;
-    if (uses) am[sel[5:0]] = 1;
-    if (useY) am[fy[5:0]] = 1;
-    if (useR10) rm['h10] = 1;
-    if (useR02) rm[2] = 1;
-    if (useHead) rm[{ 1'b1, d.emo1 }] = 1;
-    wA[0] <= am; wR[0] <= rm;
-    if (d.form == FNone) fail(ssForm);
-    else if (uses && (sel > 63 || two && fy > 63)) fail(ssIndex);
-    else if (uses && (own.k == KNone || two && own2.k == KNone)) fail(ssOperand);
-    else if (uses && !anyKind && (own.k != KVal || two && own2.k != KVal)) fail(ssOperand);
-    else begin
-      Bool walk = case (d.form)
-        FOdpf3, FFrr, FXy, FBn, FTag: True;
-        FOdpf0: (own.tag == (d.imm | 1) && own.tag != d.imm);
-        FXTdar: d.xderef;
-        FPlain: (d.mdr >= 4 && d.odpf == 2 && d.immV && !sameTag(own.tag, d.imm));
-        default: False;
-      endcase;
-      st <= walk && (isRef(own) || isRef(own2) && (d.form == FXy || d.form == FBn)) ? SWalk
-            : d.form == FLabelCell ? SWalk : SSet;
-    end
+  rule doAnswer ((st == SAns || st == SCell) && !abortReq && port.tok == r.tok);
+    let c <- port.resp;
+    take(onAnswer(r, c));
   endrule
-
-  // the dereference, a pointer a cycle (and FLabelCell's second read, dpt_ir)
-  // (F5 CU: a read goes to the CU only for a pointer followed, or
-  // FLabelCell's second instruction cell; the walk's step on the answer is
-  // doWalkR)
-  rule doWalk (st == SWalk && !abortReq);
-    Bool two = d.form == FXy || d.form == FBn;
-    Walk w = second ? w2 : w1;
-    if (d.form == FLabelCell) st <= SSet;          // F5 pipeline: dpt_ir came with D's bundle
-    else if (!isRef(w.data)) begin
-      if (two && !second) second <= True; else st <= SSet;
-    end
-    else issue(False, w.data.v, SWalkR);
-  endrule
-
-  // F5 pipeline: the step is taken on the answer itself, so a pointer costs
-  // 2 cycles (the request, the answer), as the thesis's S stage (pp. 137-138)
-  rule doWalkR (st == SWait && cont == SWalkR && owed[0] == 0 && !abortReq);
-    Walk w = second ? w2 : w1;
-    let c <- cu.sport.resp;
-    if (c.k != KVal || w.n == 63) fail(ssChain);
-    else begin
-      Walk n = Walk { own: w.own, data: c, ptr: w.data, n: w.n + 1, any: w.any || c.tag[0] == 1,
-                      first2: w.n == 0 ? (w.first2 || c.tag[0] == 1) : w.first2 };
-      if (second) w2 <= n; else w1 <= n;
-      st <= SWalk;
-    end
+  rule doAbort (abortReq);
+    st <= SIdle; abortReq <= False;
   endrule
 
   rule doSet (st == SSet && !abortReq);
@@ -605,36 +732,35 @@ module mkSStage#(PimCU cu, Kl1Pu pu)(SStage);
     end
   endrule
 
-  // R: from D's bundle; a constant's cell is read on the D port (SOpsReq),
-  // otherwise the operands are read at once (SOps)
-  method Action req(DB b) if (st == SIdle && !abortReq);
-    pc <= b.pc; ir <= b.ir; dpt <= b.dpt; idx <= b.idx; d <= b.d; tg <= b.tg; dstop <= b.stop;
-    cellW[0] <= tagged Valid b.pc; hzI[0] <= False; clearWatch;
-    if (b.stop != 0) begin stop <= b.stop; st <= SDone; end
-    else st <= b.d.form == FLabelCell ? SOpsReq : SOps;
+  method Bool empty = stC[1] == SIdle && !abortReq;
+  method Action req(RB x, Seen s, Bool stl) if (stC[1] == SIdle && !abortReq);
+    r <= x; stC[1] <= x.next; stop <= x.stop; w.open(x.b.pc, stl, s);
   endmethod
   method Bool busy = st != SIdle && !abortReq;
-  method Bit#(32) bpc = pc;
-  method PV bir = ir;
+  method DB bundle = r.b;
   method Bool done = st == SDone && !abortReq;
-  method Bool hazard = hz[0];
-  method Bool stale = hzI[0];
-  method Action redo if (st == SDone && !abortReq);
-    clearWatch;
-    if (dstop != 0) begin stop <= dstop; st <= SDone; end
-    else st <= d.form == FLabelCell ? SOpsReq : SOps;
+  method Bool hazard = w.hazard;
+  method Bool stale = w.stale;
+  method Action redo if (st != SIdle && st != SRedo && !abortReq);
+    st <= SRedo;
+  endmethod
+  method Bool redoing = st == SRedo && !abortReq;
+  method Action reload(RB x, Seen s) if (st == SRedo && !abortReq);
+    take(x); w.see(s);
   endmethod
   method Action abort;
     abortReq <= True;
   endmethod
+  method Bool asks = st == SAsk;
+  method Maybe#(Tok) wants = (st == SAns || st == SCell) && !abortReq ? tagged Valid r.tok : Invalid;
   method ActionValue#(Tuple2#(SRes, SLoad)) resp if (st == SDone && !abortReq);
-    st <= SIdle; cellW[0] <= Invalid;
-    return tuple2(SRes { start: start, stop: stop, idx: idx }, ld);
+    st <= SIdle;
+    return tuple2(SRes { start: start, stop: stop, idx: r.b.idx }, ld);
   endmethod
   method Offer offerFor(Bit#(32) cur);
-    Bit#(4) why = st == SIdle || abortReq ? 1 : st != SDone ? 2 : hz[0] ? 3 : hzI[0] ? 4 : stop != 0 ? 5 : 0;
-    return Offer { why: why, l: ld, start: start, cur: cur, npc: pc,
-                   wA: wA[0], wR: wR[0], ma: ma[0], mn: mn[0] };
+    Bit#(4) why = st == SIdle || abortReq ? 1 : st != SDone ? 2 : w.hazard ? 3 : w.stale ? 4 : stop != 0 ? 5 : 0;
+    let s = w.seen;
+    return Offer { why: why, l: ld, start: start, cur: cur, npc: pc, wA: s.wA, wR: s.wR, ma: s.ma, mn: s.mn };
   endmethod
 endmodule
 

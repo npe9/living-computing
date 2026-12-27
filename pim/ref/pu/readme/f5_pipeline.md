@@ -20,8 +20,8 @@ interlocks, eop, the CU), with each point where this design differs:
 |---|---|---|
 | D | `mkDStage` (`bsv/PimKl1Machine.bsv`) | the instruction cell and its second cell (dpt_ir) from the I-cache, the decode table's entry; a bundle. When R takes it, D goes on at pc + 1 while E runs |
 | A | `mkDStage` (pc + 1) and the bench's end rule (R04, `routine_check.held_npc`) | the sequential address ahead; the real next address at the end |
-| R | `mkSStage` (R part) | An / Xn, the dereference on the CU's R / S port, a constant's cell |
-| S | `mkSStage` (`doSet`) | the set-up, held (`ld`) until the boundary, where the bench's `startE` loads it into E (`sLoad`) |
+| R | `mkRStage` (since 2026-12-27) | An / Xn, the dereference's root test, the first read (a pointer's cell, a constant's) on the CU's R / S port |
+| S | `mkSStage` | the rest of the dereference, the set-up (`doSet`), held (`ld`) until the boundary, where the bench's `startE` loads it into E (`sLoad`) |
 | F | `mkMicroFetch` (`bsv/PimKl1Pu.bsv`) | the WCS read at the address E's sequencer forms, into the microinstruction register |
 | E | `mkKl1Pu` rule `doE` | one word a cycle: phase 1, phase 2, the sequencer, the commit; `doLoad` puts a read's answer in its MDR |
 
@@ -35,9 +35,9 @@ Since the second step (2026-12-24, below): R and S overlap E, with the
 interlock of row 16. Since the third step (2026-12-24, row 21): the eop word
 fetches the next instruction's entry in its own cycle when S has the set-up,
 and otherwise the run ends in the eop word's cycle (no end record the cycle
-after). Not yet as the documents describe (open, below): R and S are one
-module with one bundle, so R / S of the next instruction begins only when E
-starts the one before, and is not done at the eop of a short flow.
+after). Since 2026-12-27 R and S are two modules ("The split"): R works on the
+instruction after next while S holds the next. The A stage's operand address
+is still R's.
 
 ## The rows
 
@@ -246,6 +246,62 @@ cycles, 2.041 a microinstruction: every count equal to the Harvard step's**
 old test took (17,119,113 taken, 10,635,213 refused for an own write), and
 P3 moves no cycle.
 
+### The split: R and S as two stages (2026-12-27)
+
+`mkSStage` held one bundle through register read, dereference, set-up and
+wait. Now (`bsv/PimKl1Machine.bsv`; the bench moves the bundles in small
+rules, `bsv/PimKl1MachineTb.bsv`):
+
+| Piece | What | Label |
+|---|---|---|
+| `mkRStage` | takes D's bundle (`ahead`); in one cycle reads the registers the form names, tests the dereference's root and asks for the first read | the stage and its latch CITED: M92 p. 428; thesis pp. 121, 125-128. The A stage's part done in R: OURS |
+| `mkSStage` | takes R's result (`toS`), finishes the dereference (2 cycles a pointer, row 17), makes the set-up, holds it for E | CITED: thesis pp. 125, 137-138 |
+| `mkWatch`, one a stage | row 16's watch, for two bundles now: it goes with the bundle from R to S | rows 16 (a), (c), (d) as before |
+| `redoS`, `fromRedo` | a bundle whose registers or cells E wrote is read again at once, not only after E's end; S's through R's one read circuit, before R's own bundle | INFERENCE: closer to the stall in A until the update is done (thesis pp. 130-131), still E's write in place of the LKF flag |
+| `mkTagPort` | both stages' reads on the CU's R / S port, each with a tag; an answer no stage waits for (a dropped or re-read bundle's) is thrown away (`dropAnswer`) | OURS |
+| `fetch` | at the boundary S's bundle is dropped when it is not the next address's; R's is kept if it is | OURS |
+
+S takes R's bundle in the cycle E takes S's. The offer to the eop word (row
+21) is unchanged; its count of "working" now includes a bundle still in R.
+bsv/PimKl1Pu.bsv and PimKl1Cu.bsv are unchanged.
+
+The whole boot, `--counted --check` on ef95d356's Bluespec (2026-12-27,
+23,889 s in the simulator on a cloud machine): **PASS, equal to ref/pu at
+all 229 checkpoints and at the stop** (200,226,415 instructions,
+1,094,520,003 microinstructions, 219 kinds; `Good luck!`, `Shell>> `).
+**2,101,497,746 Bluesim cycles, 1.920 a microinstruction** (was
+2,233,873,504, 2.041).
+
+| The whole boot | before (P1 + P3) | the split | why |
+|---|---|---|---|
+| Bluesim cycles | 2,233,873,504 | 2,101,497,746 | the sum of the next three |
+| E | 1,405,047,810 | 1,413,482,228 | the words are the same; read stalls 275,233,418 -> 280,820,584 and queue stalls 35,294,389 -> 38,141,641: more R / S reads beside E's on the D-cache |
+| waiting for D | 382,796,466 | 449,303,594 | R / S no longer hides D: E reaches the boundary sooner, and D still needs four cycles an instruction |
+| R / S not hidden | 446,029,228 | 238,711,924 | the gain: R has read the next instruction before S is free |
+| eop words that took S's set-up | 17,119,113 | 36,251,370 | 8.6% -> 18.1% of the instructions |
+| ... another next address | 13,038,198 | 13,388,012 | more offers meet a jump |
+| ... an own write to what was read | 10,635,213 | 14,351,590 | more offers |
+| I misses | 8,242,036 | 8,484,332 | D runs one bundle further ahead, on wrong paths too |
+
+R and S: begun while E ran 192,371,191; read again by the interlock
+42,055,708 (23,438,653 in the third step: a bundle may now be read again
+more than once, and at once); dropped 31,457,694; held by rf_lock 473,504
+cycles (14,034: R is free to take a bundle more often while it is held). No
+offer: 136,235,443 (R and S empty with D ready 58,343,683, working
+61,066,449, a stop on the bundle 9,675,460, both empty and D not ready
+3,624,953, stale 3,491,187, limit or idle 33,711).
+
+A microinstruction's cycles: E 1.291 (the word 1, read stalls 0.257, queue
+0.035), D 0.411, R / S 0.218: 1.920. The counted run was made while the
+checkpoint set was still being recorded: each comparison waited for its
+checkpoint, and the finished set's stop, words and kinds are the ones
+compared.
+
+The bounded check (`f5_machine.CU_BOUNDED`, re-pinned): 0-10,000 426,329 ->
+419,420 cycles; the last stretch 579,452 -> 560,549. `run_pu_lockstep.sh`:
+PASS (23 runs). The fit and the decision: [`f5_timing.md`](f5_timing.md)
+"The split of R and S".
+
 ## Injections
 
 `pypy3 ref/pu/f5_inject.py NAME ...`, each into a private copy. The value
@@ -378,14 +434,12 @@ replaced 2026-12-25 by the owner's "yes" to I beside D, `f5_cu.md`
   from which registers the instructions happen to write would be fitting
   usage, which the rules forbid; the model's interlock stays E's write
   itself (R / S runs again, row 16 (a)).
-- R and S as two modules, each with its own latch (M92 p. 428; thesis p.
-  121): recommended next. After step 3 it is the largest part of the
-  boundary (R / S not hidden 0.413 a microinstruction): 84.3 M eop words
-  found R / S empty while D had the next bundle ready, and 47.3 M found it
-  still working, because the one R / S slot takes the next bundle only when
-  E starts the instruction before and needs two cycles or more. With R and
-  S apart (R of the instruction after next while S holds the next), the
-  eop word would find the set-up for short flows too. The interlock of row
-  16 would then watch two bundles.
+- R and S as two modules: done 2026-12-27 ("The split").
+- D is now the largest part of the boundary (0.411 a microinstruction; R / S
+  not hidden 0.218): recommended next. D asks for two cells an instruction
+  (`iss < 2`), one a cycle, and takes four cycles an instruction, while the
+  second cell (dpt_ir) is most often the next instruction's first. Keeping it
+  would halve D's reads; the hardware fetches one word or two by LNF (thesis
+  p. 125, CITED), and LNF is not decoded.
 - rf_lock's state is not part of a checkpoint (a run started from one
   begins unlocked): timing only, no value.
