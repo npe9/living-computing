@@ -25,6 +25,7 @@
     "psi/test_kl0.py::MethodCut"
    ],
    "expect": [
+    "test_held_avoid_reg",
     "test_primary"
    ]
   },

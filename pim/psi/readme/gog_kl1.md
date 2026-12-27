@@ -155,7 +155,9 @@ PIMOS), `gog_kl1_2_setup.png`, `gog_kl1_3_m2.png` (GOG has answered twice),
 
 ## Injections
 
-@INJ@
+`cut_to_step_only` (METHOD_CUT emptied), OBSERVED 2026-12-27 (gap G1):
+test_cut_to_send, test_information, test_replay, test_score, test_screens.
+The others of the spec were not re-run then.
 
 ## Open
 
