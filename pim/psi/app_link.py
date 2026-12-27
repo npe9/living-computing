@@ -359,6 +359,9 @@ class App:
     memory = None               # cells, where the snapshot's do not do
     options = ()                # more options of the native binary
     mixins = ()                 # classes put before BridgeFep (ref/pimm/fep_socket.py)
+    eager = False               # an action is taken once its gate opens, PIMOS idle or not
+    pes = 1                     # above 1: PIMOS booted on so many PEs (many_pim.py)
+    insurance = None            # cells kept free for one reduction, where 4096 do not do (many_pim.py)
     heap_limit = 40_000_000
     budget = 3 * 10 ** 10
     max_steps = 400_000_000
@@ -483,9 +486,14 @@ class App:
                 import oracle_suite
                 oracle_suite.serve_written(dev)     # a file PIMOS writes, read again
             self.prepare_fep(dev)
-        pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
-                          budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
-                          options=self.options)
+        if self.pes > 1:
+            import many_pim
+            pim = many_pim.ManyPim(self.pes, lines=self.lines, cls=cls, prepare=prepare, budget=self.budget,
+                                   insurance=self.insurance)
+        else:
+            pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
+                              budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
+                              options=self.options)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 
@@ -645,8 +653,10 @@ class PsiSide:
         inner.script = dict(login=[], shell=[])
         inner.user, inner.shell, inner.user_at, inner.shell_at = [], [], None, None
         inner.windows, inner.getl, inner.exchanges = set(), False, 0
+        inner.eager = app.eager
         self.actions = list(app.actions() if actions is None else actions)
         self.given, self.shots, self.shown, self.seen = [], [], [], {}
+        self.got, self.drawn = [], 0    # the packets PIMOS sent; how many the PSI has acted on
         self.m, self.prog, self.ask = m, prog, None
 
     def slot(self, obj, *names):
@@ -737,6 +747,8 @@ class PsiSide:
         def ask(from_psi, typed=(), listener=False):
             got, shown = self.ask(from_psi, list(typed), listener)
             self.shown.append(shown)
+            self.drawn = len(self.got)      # what the PSI had acted on when it sent FROM_PSI
+            self.got += got
             return got
 
         def exchange(from_psi):
@@ -744,7 +756,7 @@ class PsiSide:
                 return []
             try:
                 out = ask(from_psi)
-                while not out and not self.inner.user and self.actions:
+                while (not out or self.app.eager) and not self.inner.user and self.actions:
                     j, gate, what = self.actions[0][:3]
                     if gate is not None and not gate(self):
                         break
@@ -756,6 +768,10 @@ class PsiSide:
                         out = ask([], j[1:], j[0] == 'listener')
                     elif j[0] != 'check':
                         self.inner.user = self.events(j)
+                if self.app.eager and not self.actions and not self.inner.user:
+                    # PIMOS may go on for ever; the session does not
+                    ended.append('the session\'s last action was taken')
+                    return []
             except (N.Stopped, RuntimeError) as e:
                 ended.append('%s: %s' % (type(e).__name__, e))
                 return []

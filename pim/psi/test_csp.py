@@ -351,7 +351,14 @@ class Census(unittest.TestCase):
         # inherited by csp_boot_redio_back_window; none gone
         # HARDCOPY (2026-12-27, rows listed): 3 rows more, standard_io_window
         # hardcopy/1, /2 and /5 inherited by csp_eyecon (failure: no pane)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11338, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
+        # PIMOS applications with an ESP front end (2026-12-27, row by row
+        # against master 7516255a's stand-ins): 9 rows more, the new
+        # standard_io_window drop_kept/1, putt/2, assign_window/2,
+        # middle_click/3, double_click/3 (success), putb/3, read_click_with_
+        # position/4, draw_polygon/5 (refused: unbound arguments) inherited
+        # by csp_eyecon, and as_output change_font/2 (success) by
+        # csp_boot_redio_back_window; none gone, none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11347, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -441,7 +448,7 @@ class Census(unittest.TestCase):
         # row now (kl0_opcodes.tsv), so mpsi_csp_main_program and its
         # pseudo_ sister's get_mpc_debugger/2 run past @194 and fail on an
         # unbound argument: refused -2, failure +2; nothing else
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1404, 'refused': 5921, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 3956, 'failure': 1404, 'refused': 5924, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -535,12 +542,14 @@ class Census(unittest.TestCase):
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
         # Kappa-II (test_totals' 2 rows, opcode -> failure): opcode -2, run +2
         # HARDCOPY (test_totals' 3 new rows): run +3
-        self.assertEqual(dict(cats), {'run': 5387, 'artefact': 5676, 'standin': 53, 'machine': 8,
+        # PIMOS applications (test_totals' 9 new rows): run +6, artefact +2,
+        # standin +1
+        self.assertEqual(dict(cats), {'run': 5393, 'artefact': 5678, 'standin': 54, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
-                         [('pimmcsp##csp_eyecon:graphics_refused/2', 8)])
+                         [('pimmcsp##csp_eyecon:graphics_refused/2', 9)])
         # the machine rows: the built-ins (no model attached in the census:
         # they refuse as before).  Step 2 had area_address/3's 10 << 28 too
         # (141 rows), which kl0's 32-bit shift_left runs since step 3

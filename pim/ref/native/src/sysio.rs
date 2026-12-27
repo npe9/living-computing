@@ -238,7 +238,8 @@ fn machine_in(m: &mut Machine, pj: &J) {
     m.alarm_var = jow(pj.get("alarm_var"));
     m.tick_skip = pj.get("tick_skip").u();
     m.heap_limit = pj.get("heap_limit").u();
-    if !pj.get("heap_insurance").is_null() {
+    // a PE's own; PIMNATIVE_HEAP_INSURANCE goes before it (many_pim.py)
+    if !pj.get("heap_insurance").is_null() && std::env::var_os("PIMNATIVE_HEAP_INSURANCE").is_none() {
         m.heap_insurance = pj.get("heap_insurance").u();
     }
     m.gc_request = pj.get("gc_request").b();

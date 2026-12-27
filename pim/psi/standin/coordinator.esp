@@ -276,6 +276,11 @@ attribute takers := [];
         :has_been_selected(W),
         wake(Class);
 
+% :raise_window(#coordinator, W) -- basic_window.esp show/1 (2026-12-27): W
+% to the top of the stack, the selection as it was.
+% INTERPOLATED (selector and body OURS): raise_window
+:raise_window(Class, W) :- raise(Class, W);
+
 % :add_window(#coordinator, W, N) -- window M4/M6 (selector and body
 % OURS): W is drawn; N its number.
 % INTERPOLATED (selector and body OURS): add_window; basis above and in

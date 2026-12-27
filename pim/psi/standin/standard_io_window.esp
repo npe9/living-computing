@@ -202,6 +202,8 @@ attribute aside := off;
 % (window.md §2.2: TM-125 Fig. 4 has separate LABEL and NAME attributes).
 % OURS representation: 0 while no name is set.
 attribute name := 0;
+% OURS: who writes a term (putt/2): here, or the class's own method
+attribute writes_terms := here;
 
 % INTERPOLATED: set_name/2 USAGE (euod RULED/ruled1.esp:623, the call
 % shape); the body OURS: kept.
@@ -295,12 +297,15 @@ attribute name := 0;
 % term in ESP syntax", 148 uses), at the cursor, no newline after it.
 % INTERPOLATED (selector and arguments USAGE window.md §2.4; body OURS)
 % LABEL: INFERENCE (USAGE; the body OURS)
-:putt(W, T) :-
+% Only for a window whose class has no putt/2 of its own (writes_terms; a
+% method inherited is an alternative after the class's own, so a later
+% failure would write the term again: OBSERVED, test_font_editor).
+:putt(W, T) :- W!writes_terms == here,
         :create(#standard_io_buffer, B), :putt(B, T),
         :text_string(B, S), :write_line(W, S);
 % INTERPOLATED (see putt/2: the first Len characters)
 % LABEL: INFERENCE (USAGE; the body OURS)
-:putb(W, S, N) :-
+:putb(W, S, N) :- W!writes_terms == here,
         :create(#standard_io_buffer, B), :putb(B, S, N),
         :text_string(B, T), :write_line(W, T);
 

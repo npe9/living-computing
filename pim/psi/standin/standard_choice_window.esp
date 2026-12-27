@@ -69,6 +69,14 @@
 % value, BS (8) or DEL (127) takes the last back, RETURN (13) ends the
 % typing.  OURS: the empty start, no cursor drawn, the width not kept to;
 % the window selected before is selected again when the sheet goes.
+%
+% VORONOI (IFS No.20, 2026-12-27), HELD-SOURCE calc_menu.esp:51-65: the
+% seven-element form has a selectable attribute in every kind of field,
+% {Label, choose, common, Key, [{Text, Value}, ...], Default, Doc} too; and
+% a `no_select` text field may have a key ("file name    ", string,
+% no_select, filename, 50, "", _): it is not typed into, set_item_value/3
+% sets what it shows (set_item/2), and it is in read/2's answer, whose
+% taker has a clause for it (transact_code/3 `{filename,SW}`).
 
 class standard_choice_window has
 
@@ -256,7 +264,9 @@ defaults([I | R], [[K, V] | Vs]) :- keyed_item(I, K, V), !, defaults(R, Vs);
 defaults([_ | R], Vs) :- defaults(R, Vs);
 
 keyed_item({_, string, K, _, V, _}, K, V) :- K \== no_select, !;
-keyed_item({_, string, A, K, _, V, _}, K, V) :- A \== no_select, !;
+keyed_item({_, string, _, K, _, V, _}, K, V) :- K \== no_select, !;
+keyed_item({_, choose, _, K, _, V, _}, K, V) :- !;
+keyed_item({_, boolean, _, K, _, V, _}, K, V) :- !;
 keyed_item({_, choose, K, _, V, _}, K, V) :- !;
 keyed_item({_, boolean, K, _, V, _}, K, V);
 
@@ -289,6 +299,8 @@ texts_width([{T, _} | Os], N0, N) :- string(T, K, _), texts_width(Os, N0 + K + 1
 label_of(I, L) :- vector_element(I, 0, L);
 
 options({_, choose, _, Os, _, _}, Os) :- !;
+options({_, choose, _, _, Os, _, _}, Os) :- !;
+options({_, boolean, _, _, _, _, _}, [{"yes", true}, {"no", false}]) :- !;
 options({_, boolean, _, _, _, _}, [{"yes", true}, {"no", false}]);
 
 text_of({_, string, K, _, T, _}, T) :- K \== no_select, string(T, _, _), !;
@@ -379,6 +391,10 @@ rest(W, P, I, Y, N0) :- options(I, Os), !, keyed_item(I, K, _),
         drawn_options(P, Os, Y, N0, V);
 % a text field shows its current value, the typed one (TXTSTRCT)
 rest(W, P, I, Y, N0) :- text_field(I, K), melt(W!values, Values), current(Values, K, V),
+        string(V, _, _), !,
+        value(N0 * P!cw, X),
+        :string_in(P, X, Y, V, 0, copy);
+rest(W, P, I, Y, N0) :- keyed_item(I, K, _), melt(W!values, Values), current(Values, K, V),
         string(V, _, _), !,
         value(N0 * P!cw, X),
         :string_in(P, X, Y, V, 0, copy);

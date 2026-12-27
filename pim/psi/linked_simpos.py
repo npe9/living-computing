@@ -47,6 +47,16 @@ LINKED_LABELS = {
         '(PRINTED program-e.tex:7830-7853, psi/esp_reader.py SYSTEM_OPS), which a pool holds from the start: '
         'HELD-SOURCE consort (desq data_get_iso.esp remake_expressions/4) reads `x=10+(-y)` from a buffer with '
         'no operator set; INFERENCE that every buffer has them',
+    ('simpos##font', 'instance', 'kill', 1):
+        'USAGE voronoi vfep.esp quit/1 (`:kill(Obj!font)` of a font made with create/3): nothing done, the device '
+        'keeps the font (OURS)',
+    ('simpos##directory', 'class', 'directory', 6):
+        '`:directory(#directory, Pathname, Dir, It, Names, Full)`: the files that match Pathname, whose last name '
+        'may have wildcards.  USAGE: voronoi vfile.esp:72 takes Full, to which `:append(#pathname,Full,L,NFile)` '
+        'puts the last name back: the directory\'s pathname; cal2.12 file.esp:77 and solver_menu.esp:46, chal '
+        'file.esp:58 and menu.esp:20 take Names, made menu items, and try another directory where it fails: '
+        'INFERENCE that it fails with no match, and that Names are the files\' names.  Dir and It are asked by no '
+        'held caller: as parent_directory/5\'s (Dir), left unbound (It); body OURS',
 }
 
 
@@ -119,6 +129,35 @@ def linked_models(K):
     out[(BUFFER, 'instance', 'gett', 2)] = gett
     out[('simpos##symbolizer', 'class', 'get_number_string', 3)] = number_string
     out[('simpos##symbolizer', 'class', 'float_number', 3)] = float_number
+
+    def directory(m):
+        import simpos_files as SF
+        path = K.deref(m.x[0])
+        if not isinstance(path, K.Str):
+            raise K.Refusal('unbound argument' if isinstance(path, K.Var) else 'simpos',
+                            'directory directory/6 of %r' % (path,))
+        at = max(path.text.rfind('>'), path.text.rfind(':')) + 1
+        where, pat = path.text[:at], path.text[at:]
+        root = K.deref(m.get_slot(K.ClassRef('simpos##directory'), 'root'))
+        d = m.fs_lookup(root, where[:-1] if where.endswith('>') and at > 1 else where or 'me:', 0)
+        if d is None or d.cid != 'simpos##directory':
+            return m.fail()
+        names, e = [], K.deref(m.get_slot(d, 'entries'))
+        while isinstance(e, K.Cons):
+            pair, e = K.deref(e.args[0]), K.deref(e.args[1])
+            name, node = K.deref(pair.args[0]).text, K.deref(pair.args[1])
+            if node.cid == 'simpos##binary_file' and name not in names and \
+                    SF.wildcard_match(pat, name, m.get_slot(node, 'version')):
+                names.append(name)
+        if not names:
+            return m.fail()
+        out = K.NIL
+        for n in reversed(names):
+            out = K.Cons(K.Str(n), out)
+        ok = m.unify(m.x[1], d) and m.unify(m.x[3], out) and m.unify(m.x[4], m.get_slot(d, 'full_name'))
+        return m.proceed() if ok else m.fail()
+    out[('simpos##directory', 'class', 'directory', 6)] = directory
+    out[('simpos##font', 'instance', 'kill', 1)] = lambda m: m.proceed()
     assert set(out) == set(LINKED_LABELS)
     return out
 

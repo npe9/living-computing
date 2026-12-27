@@ -810,13 +810,13 @@ impl Machine {
     pub fn vnew(&mut self, n: u32) -> R<(W, u32)> {
         if n <= 6 {
             let a = self.alloc(n)?;
-            return Ok((w(VECT0 + 2 * n + 1, a), a));
+            return Ok((w(VECT0 + 2 * n + new_vector_mrb(), a), a));
         }
         let a = self.alloc(n + 3)?;
         self.put(a, w(VDESC, a + 3))?;
         self.put(a + 1, w(INT, n))?;
         self.put(a + 2, w(INT, n))?;
-        Ok((w(VECT0 + 15, a), a + 3))
+        Ok((w(VECT0 + 14 + new_vector_mrb(), a), a + 3))
     }
 
     pub fn taken(&mut self, a: u32, single: bool, mark: bool) -> R<W> {
@@ -1263,9 +1263,6 @@ impl Machine {
         let mut old = self.get(var);
         if old.t == MGHOK {
             // pimm.py hook (2026-12-27), HELD-SOURCE VPIM f_WaitMGHOK
-            if self.multi {
-                return unimpl("a goal suspends on a merger input: not on several PEs");
-            }
             let c = self.alloc(1)?;
             self.put(c, old)?;
             self.put(var, w(UNDF, 0))?;
@@ -2345,4 +2342,29 @@ impl Machine {
         let n = if c.dir == 2 { data.len() as i64 } else { c.length };
         Ok(Some(vec![word, iw(INT, n), iw(INT, result & M32 as i64)]))
     }
+}
+
+/// The cells below the heap limit at which a collection is asked for:
+/// HEAP_INSURANCE, or PIMNATIVE_HEAP_INSURANCE (OURS) for a program one
+/// reduction of which makes more than that (psi/strtgysh.py: a vector of
+/// 100,000).  Not the oracle's collections: never set in a lockstep
+#[inline(always)]
+pub fn heap_insurance() -> i64 {
+    static P: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PIMNATIVE_HEAP_INSURANCE").ok().and_then(|x| x.parse().ok())
+                   .unwrap_or(HEAP_INSURANCE as i64))
+}
+
+/// The MRB of a pointer to a vector just made: 1, as pimm.py and the core
+/// (U1's declared 'mrb'; safe, but every set_vector_element of a vector
+/// that has been through a goal made by `apply` copies it).  With
+/// PIMNATIVE_VECTOR_MRB_OFF set, 0: the one reference there is, as
+/// put_list has it from the held microcode (F1 close) and as the MRB is
+/// defined.  INFERENCE for vectors; for the programs that keep a large
+/// array in one (psi/strtgysh.py: 100,000 elements), which on PIM/m were
+/// updated in place.  Not the oracle's order of cells: never set in a
+/// lockstep or a trace comparison
+pub fn new_vector_mrb() -> u32 {
+    static P: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PIMNATIVE_VECTOR_MRB_OFF").map_or(1, |x| x.is_empty() as u32))
 }

@@ -31,7 +31,9 @@ instance
 :read_click_with_position(W, Click, X, Y) :-
         :read_click_with_position(W, _, Click, X, Y);
 :read_click_with_position(W, Source, Click, X, Y) :-
-        clicked(W!buffer, Source, Click, X, Y);
+        W!click_read := yes,
+        clicked(W!buffer, Source, Click, X, Y),
+        W!click_read := no;
 
 % :read_with_click(W, ^Code, ^Click), /4 (W, ^Source, ^Code, ^Click) --
 % GRAPE (fuzclust, 2026-12-10).  INTERPOLATED (selector and arguments

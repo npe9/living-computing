@@ -113,6 +113,14 @@ attribute background := white;
 % LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
 :draw_line(W, X1, Y1, X2, Y2, 1, dotted, Op) :- op_name(Op), !,
         kept(W, [dotted, X1, Y1, X2, Y2, Op]);
+% voronoi (IFS No.20, 2026-12-27): `broken` (USAGE draw_widow.esp:118
+% `:draw_line(Window,NX1,NY1,NX2,NY2,1,broken,set)`, dulcinea's list
+% {solid,dotted,broken,alternate,..}) and `dashed` (USAGE backet.esp:44):
+% pieces of the line, 8 dots of 12 and 4 of 8.  THE PIECES ARE OURS
+% (TM-785 p7's icons name solid, dashed, dotted, dash-dot; no lengths).
+% LABEL: INFERENCE (the form USAGE; the pieces OURS)
+:draw_line(W, X1, Y1, X2, Y2, 1, St, Op) :- pieces(St, On, Per), op_name(Op), !,
+        kept(W, [dotted, X1, Y1, X2, Y2, Op, On, Per]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
@@ -137,16 +145,22 @@ attribute background := white;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): draw_filled_rectangle/6 `(W, X, Y, Width, Height, Op)` and /8
-% `(W, X, Y, Width, Height, _, Pattern, Op)`.
+% `(W, X, Y, Width, Height, Line, Pattern, Op)`.  Line, STRTGYSH (IFS
+% No.8, 2026-12-27): the width of the outline, drawn along the inside of
+% the rectangle's edge over the pattern, none for 0 (SCREENSHOT: the PSI's
+% screens of April 1992 in the archive, doc/images/shot0.ps to shot11.ps,
+% have a 1 dot outline round each cell that display2.esp draws with Line 1,
+% dot for dot 48 x 48 and 64 x 64; CBCDSS passes 0 where it wants a plain
+% shadow, draw_tree.esp:345).  Before, it was ignored.
 % LABEL: INFERENCE (the drawing OURS)
 :draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, _, _, _, _, Op) :- :graphics_refused(W, Op);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
-:draw_filled_rectangle(W, X, Y, Wd, Ht, _, Pt, Op) :-
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :-
         op_name(Op), :pattern(#window_pane, Pt), !,
-        kept(W, [pattern, X, Y, Wd, Ht, Pt, Op]);
+        kept(W, [pattern, X, Y, Wd, Ht, Pt, Op]), outlined(W, X, Y, Wd, Ht, L, Op);
 :draw_filled_rectangle(W, _, _, _, _, _, Pt, _) :- :graphics_refused(W, Pt);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE window.md §2.5;
@@ -421,6 +435,12 @@ attribute background := white;
 :restore_full_color_image(W, _, _, _, _, _) :- :graphics_refused(W, image);
 
 local
+
+% draw_filled_rectangle/8's outline (see there)
+outlined(_, _, _, _, _, L, _) :- unbound(L), !;
+outlined(W, X, Y, Wd, Ht, L, Op) :- integer(L), L > 0, drawing(L, Op), !,
+        kept(W, [frame, X, Y, Wd, Ht, L, Op]);
+outlined(_, _, _, _, _, _, _);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -643,6 +663,17 @@ dots(P, I, N, Step, X, Y, Ex, Ey, Op) :-
         :fill_in(P, X + Ex * I / N, Y + Ey * I / N, 1, 1, Op),
         dots(P, I + Step, N, Step, X, Y, Ex, Ey, Op);
 
+% the pieces of a line N dots long (its longer side), from its first end
+pieces(broken, 8, 12) :- !;
+pieces(dashed, 4, 8);
+
+dashes(_, I, N, _, _, _, _, _, _, _) :- I > N, !;
+dashes(P, _, 0, _, _, X, Y, _, _, Op) :- !, :fill_in(P, X, Y, 1, 1, Op);
+dashes(P, I, N, On, Per, X, Y, Ex, Ey, Op) :-
+        low(I + On - 1, N, J),
+        :draw_line_in(P, X + Ex * I / N, Y + Ey * I / N, X + Ex * J / N, Y + Ey * J / N, 1, Op),
+        dashes(P, I + Per, N, On, Per, X, Y, Ex, Ey, Op);
+
 span(A, B, D) :- A >= B, !, D = A - B;
 span(A, B, D) :- D = B - A;
 
@@ -656,6 +687,9 @@ shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
 shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op]) :- !,
         span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
         dots(P, 0, N, 2, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op, On, Per]) :- !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
+        dashes(P, 0, N, On, Per, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
 shape(P, DX, DY, [frame, X, Y, Wd, Ht, L, Op]) :- !,
         :frame_in(P, X + DX, Y + DY, Wd, Ht, L, Op);
 shape(P, DX, DY, [fill, X, Y, Wd, Ht, Op]) :- !,
@@ -693,7 +727,9 @@ shape(P, DX, DY, [transfer, SX, SY, TX, TY, Wd, Ht, Op]) :- !,
 % in the default font (test_11), not the label's: simulation.esp:512-519
 % centres its titles for a 12-dot cell (`TX is X/2 - (Siz*6)`, HELD-SOURCE)
 % under a main window made with a 28-dot label font
-shape(P, DX, DY, [string, X, Y, S, 0, Op]) :- P!font \== 0, !,
+% GRAPE's node labels (fuzclust_10_object.png) are laid out for the frame's
+% font, so only the app_link runs (keep_canvas) take the default font here
+shape(P, DX, DY, [string, X, Y, S, 0, Op]) :- P!font \== 0, #as_graphics!keep_canvas == on, !,
         :create(#font, "font:test_11.font", F),
         :draw_string_in(P, X + DX, Y + DY, S, F, Op);
 shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,
