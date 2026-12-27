@@ -28,6 +28,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_shared_anonymous",
     "test_sheet"
    ]
@@ -52,6 +53,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -75,6 +77,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -98,6 +101,7 @@
    "expect": [
     "test_compile",
     "test_dbm",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -117,6 +121,7 @@
    "new": "         '    :catalogue( LiU_C , DicSource , DicIds ),!,',\n",
    "expect": [
     "test_dbm",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -154,6 +159,7 @@
    "old": "    m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode\n",
    "new": "",
    "expect": [
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -224,7 +230,7 @@
    "name": "lasting_resource_no_assign",
    "file": "psi/standin/as_lasting_resource.esp",
    "old": "nature\n        as_resource;",
-   "new": "nature\n        as_inferior;",
+   "new": "nature\n        as_multiple_select;",
    "expect": [
     "test_editor"
    ]

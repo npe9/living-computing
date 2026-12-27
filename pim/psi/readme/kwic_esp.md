@@ -463,6 +463,7 @@ test_found), search_plus_dropped, search_save_dropped, search_one_click,
 search_coordinator_missing, locked_missing, parser_gett_missing,
 key_source_not_kept, character_code_not_inserted, lasting_resign_as_resource.
 The older table was re-run on the merged tree: whatever stops the sheet
-route now fails test_editor too, and font_13_clause_off is not caught any
+route now fails test_editor too; lasting_resource_no_assign plants an empty
+mixin, as_inferior having an assign/1 of its own now; and font_13_clause_off is not caught any
 more, since cbcdss's font_13 class (2026-12-27) gives the same font without
 as_menu's clause.

@@ -489,6 +489,12 @@
    "new": "TRACE_PROGRAM = (",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_compiled_in_the_editor",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
    ]
   },
   {
@@ -498,6 +504,9 @@
    "new": "('expand_on', ['quiet'])",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_printed_trace"
    ]
   },
   {
@@ -507,6 +516,10 @@
    "new": "('module_on', ['quiet'])",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
    ]
   },
   {
@@ -516,6 +529,9 @@
    "new": "",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_gate_menu_closed"
    ]
   },
   {
@@ -525,6 +541,11 @@
    "new": "",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
    ]
   },
   {
@@ -534,6 +555,11 @@
    "new": "    p = frames[0]\n",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
    ]
   },
   {
@@ -543,6 +569,10 @@
    "new": "        return shared(m)\n",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_printed_trace"
    ]
   },
   {
@@ -552,6 +582,12 @@
    "new": "isinstance(f, K.Instance) else None\n        if p is None:\n            return m.fail()\n    return m.proceed() if m.unify(m.x[0], p) else m.fail()",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_compiled_in_the_editor",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
    ]
   },
   {
@@ -561,6 +597,11 @@
    "new": "        S = S0,\n",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
    ]
   },
   {
@@ -570,6 +611,13 @@
    "new": "        :next_input(Window!interpreter, X),\n        answered(",
    "tests": [
     "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_compiled_in_the_editor",
+    "test_gate_menu_closed",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
    ]
   }
  ]
