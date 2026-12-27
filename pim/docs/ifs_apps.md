@@ -1312,6 +1312,26 @@ From the sweep, not from the documentation alone:
    one 320-line `demo.esp` with the string-I/O link, but 30,232 lines of
    KL1, now past the old set_constant stop and compiling at the budget
    (in `process2.kl1`, the third file, at 80M).
+5. **cbcdss (No.69), 2026-12-27** (`psi/cbcdss.py`, `psi/test_cbcdss.py`,
+   `psi/readme/cbcdss.md`; screens `simpos/screens/cbcdss_*.png`). Both
+   halves run, linked by `car##car_top`: 60/60 KL1 modules compiled by
+   PIMOS, 114 ESP classes with nothing refused. The table's row (§3) is
+   the KL1 half alone at the sweep's 60M budget; the compile needs 975M
+   instructions. Against car.doc's session:
+   - initialize, analyze, retrieve, combine, build and graphic each run to
+     their end with PIMOS back at `Shell>>`;
+   - **RUNS-MATCHES** where a held file is the program's own output: the
+     problem analyzer writes Aircon6.anal, and the case merger writes
+     REF10.case, code for code;
+   - RUNS-NO-ORACLE elsewhere. The coordinator, with the rule network made
+     here from circuit.rule (the held failN.exe is damaged and cut short),
+     finds no solution as released: the release joins modification
+     knowledge to goals on two different spellings of a case's name. With
+     the names joined by a facts file of OURS it repairs three flows and
+     lists 22 solutions.
+   It needed PIM/m's goal priorities in `pimnative run` (`--priorities`):
+   under the one LIFO its rule translator silently made a wrong network. A
+   row of §3 that uses `@priority` may differ for the same reason.
 
 ## 7. Running it
 

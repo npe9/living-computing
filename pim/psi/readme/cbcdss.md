@@ -41,11 +41,52 @@ refused, 12 SIMPOS classes were missing.
 | `analyze` | 3.2 | the problem analyzer: the held Aircon6.a_save loaded, `create` writes the problem file. **RUNS-MATCHES: it equals the authors' own Aircon6.anal, byte for byte** (48,912 codes) |
 | `retrieve` | 3.3 | `case_mapping` of Aircon6 against the case base; solution candidates in ansCan.can |
 | `translate` | 3.4.3.4, 3.4.3.7 | circuit.rule's 163 rules to KL1 modules, each compiled by PIMOS, relinked, unloaded as circuit.exe / .exeF |
-| `combine` | 3.4.3 | COMBINE_PLACEHOLDER |
+| `combine` | 3.4.3 | that network loaded, candidate 1 selected, its own rules added (`demo_trans`), the starting fact made, `combination`: flows 1-4 verified, flow 6 fails, back to flow 4, and the program's own `解なし` (no solution). "As released", below |
+| `named` | 3.4.3, 3.5.3 | the same with OUR facts file (`addstate`): 22 solutions; "With the names joined", below |
+| `build` | 3.6.3.10 | `merge_case` of the held case base alone. **RUNS-MATCHES: every term read and written again, equal to the held REF10.case, code for code** (109,726) |
 | `graphic` | 3.5 | the block diagram file of case REF10a made (`create`), drawn and scrolled (`monitor`), a block registered as faulty, the adviser's cause and result entered, the failure structure saved in smeant.dat |
 
-car.doc prints no other result, so apart from the analyzer the sessions are
-RUNS-NO-ORACLE.
+car.doc prints no other result, so the other sessions are RUNS-NO-ORACLE.
+
+## The coordinator: as released, no solution
+
+Aircon6 has eight solution candidates. Four were run, 1, 3, 5 and 8, and
+each ends the same way (2, 4, 6 and 7 not run to an end). Flows 1 to 4 pass. Flow 6 (the key signals, 20 of them) does not fit any stored
+circuit: `入力データの情報量不適合`, then `修正開始...失敗(修正知識なし)`, "no
+modification knowledge".
+
+The case base does hold the knowledge: 開始曲番設定回路's fix
+入力インターフェース交換, "replace the input interface by a digital rotary
+switch", on the condition `情報量(20)`, exactly flow 6's value. It is not
+found because the release names cases in two ways (HELD-SOURCE):
+
+- a goal names its case with the device, 録音用リモコン装置(開始曲番設定回路)
+  (circuit.rule `組合せ入力情報量チェック失敗`);
+- the fact made from the case base has the sub-circuit alone,
+  開始曲番設定回路 (car.kl1:340 puts the case's list as it is;
+  pre_trans.kl1 copy_adaptR/4 makes one fact a name);
+- the rule `修正オペレータ生成` joins the two on `case`, so none is found.
+
+Whether the authors ran a later version, or a case base with full names, is
+not known. Nothing held is changed here.
+
+### With the names joined (OURS input)
+
+The coordinator's own `addstate` (car.doc 3.4.3.12) loads facts from a file.
+`cbcdss.named_facts()` writes one: the starting fact and the case base's
+three fixes, each under its full name. With it, candidate 1:
+
+- flow 6 and flow 7: `情報量不適合`, `修正開始...成功`, `機能検証成功`; flow 8 is
+  refused by that circuit (`修正不可能`) and takes another;
+- flow 11 is repaired with the ROM fix;
+- 22 solutions are listed, every flow with its circuit. The search ends at
+  the 999-cycle limit `set_up` starts with. The table's `修正内容` column
+  says `なし` for repaired flows too (OBSERVED, not traced);
+- solution 1 chosen, its circuit data (112 blocks, 22 sub-circuits) goes to
+  the PSI, which lays out and routes the block diagram.
+
+So the KL1 half's repair, backtracking and solution output all run; what
+stops the released program is its naming.
 
 ## The held copy's damage
 
@@ -75,6 +116,8 @@ RUNS-NO-ORACLE.
   (`ref/native/README.md`). Symptom: `translation` succeeded, but each rule
   variable got a name of its own (`unique(D)` ... `識別子,E` for one `A`),
   and the production system stopped silently after its third rule.
+- **A predicate of 22 arguments.** The repair applies adact/22
+  (adamain.kl1); the emulators' `apply` took 16 and takes 31 now.
 - **Copies between windows.** The circuit window shows a block of a 2000 x
   2000 window that is never on the screen. The stand-ins copy its dots
   (`window_pane.esp` view_in/8); `show`'s reduced view is `expand/9`

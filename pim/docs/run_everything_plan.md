@@ -136,7 +136,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:dulcinea | dulcinea (No. 42) | `ifs/natural-lang/pimos/dulcinea.tar.Z` | both | STOPS | STOPS: memory: RuntimeError: heap full: past the heap limit (105,039,404 instr.) (ifs_apps.md §3); +alt: memory: RuntimeError: heap full | memory: RuntimeError: heap full: past the heap limit; ESP half: B1 + 2 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:aligndp | aligndp (No. 55) | `ifs/exper-apps/pimos/aligndp.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:alignsa | alignsa (No. 56) | `ifs/exper-apps/pimos/alignsa.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:cbcdss | cbcdss (No. 69) | `ifs/exper-apps/pimos/cbcdss.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 2 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:cbcdss | cbcdss (No. 69) | `ifs/exper-apps/pimos/cbcdss.tar.Z` | both | DONE | both halves run (psi/cbcdss.py); two outputs equal to the held files | none (done bar met: `psi/readme/cbcdss.md`) | RUNS-NO-ORACLE |  |
 | S:celplace | celplace (No. 57) | `ifs/exper-apps/pimos/celplace.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 6 SIMPOS classes / 2 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:cohlex | cohlex (No. 65) | `ifs/exper-apps/pimos/cohlex.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:consort | consort (No. 63) | `ifs/exper-apps/pimos/consort.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget | RUNS-NO-ORACLE |  |
@@ -540,13 +540,13 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 55 | 0 | 2 | 18 | 0 | 2 | 77 | 62 | 8 |
+| DONE | 55 | 1 | 2 | 18 | 0 | 2 | 78 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 17 | 0 | 0 | 1 | 19 | 0 | 0 |
 | RUNS-DIFFERS | 18 | 0 | 0 | 0 | 0 | 0 | 18 | 14 | 0 |
 | STOPS | 43 | 1 | 0 | 3 | 0 | 0 | 47 | 39 | 0 |
 | BUDGET | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| NEEDS-SIMPOS | 0 | 22 | 0 | 0 | 0 | 0 | 22 | 0 | 0 |
+| NEEDS-SIMPOS | 0 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
 | NOT-RUN | 28 | 0 | 3 | 0 | 0 | 0 | 31 | 0 | 10 |
 | KLIC-PORT | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -629,7 +629,7 @@ least the budget the row has already spent.
 | laputa | BUDGET | 3,094,118 | 2,000,000,001 | 2,000-4,456 | 13-30 (5-46) | compile |
 | aligndp | NEEDS-SIMPOS | 214,018 | 60,000,001 | 68-308 | 0-2 (0-3) | compile |
 | alignsa | NEEDS-SIMPOS | 181,530 | 60,000,001 | 60-261 | 0-2 (0-3) | compile |
-| cbcdss | NEEDS-SIMPOS | 868,402 | 60,000,001 | 278-1,250 | 2-8 (1-13) | compile |
+| cbcdss | DONE | 868,402 | 60,000,001 | 278-1,250 | 2-8 (1-13) | compile |
 | celplace | NEEDS-SIMPOS | 205,924 | 60,000,001 | 66-297 | 0-2 (0-3) | compile |
 | cohlex | NEEDS-SIMPOS | 955,928 | 60,000,001 | 306-1,377 | 2-9 (1-14) | compile |
 | consort | NEEDS-SIMPOS | 954,034 | 60,000,001 | 305-1,374 | 2-9 (1-14) | compile |

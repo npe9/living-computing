@@ -310,6 +310,11 @@ def build():
             cls = 'IN-FLIGHT'
             nxt = ('MENDELS agent in flight: `psi/MENDELS_STATE.md`' if name == 'mendels' else
                    'kl1graph agent in flight (bring-up from its compiled checkpoint)')
+        if name == 'cbcdss':
+            # both halves linked, outside the sweep (2026-12-27)
+            cls = 'DONE'
+            st = 'both halves run (psi/cbcdss.py); two outputs equal to the held files'
+            nxt = 'none (done bar met: `psi/readme/cbcdss.md`)'
         bar = 'RUNS-MATCHES' if printed else 'RUNS-NO-ORACLE'
         if name == 'objects':
             bar = 'RUNS-NO-ORACLE'
