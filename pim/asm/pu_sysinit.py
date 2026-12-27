@@ -401,8 +401,17 @@ PINNED = {'header': (20480, 8286, 20480),
                # fourteenth milestone, INFERENCE row); index +1 and -1 unchanged;
                # 204, 165 with blt 99 change_process chgPROC (2026-12-24, the
                # F6 fifteenth milestone, INFERENCE row); index +1 unchanged,
-               # -1 78 -> 79 (MEASURED: the row's match is at index -1)
-               'kl0': (204, 165, 60, 79),
+               # -1 78 -> 79 (MEASURED: the row's match is at index -1);
+               # 215, 176 with cloud/integrate-1 (2026-12-27): blt 4c
+               # add_extended ADDext, 4e multiply_extended MULext (espc,
+               # pimos-esp-b), and Kappa-II's blt 4d subtract_extended
+               # SUBext, 11 type TYPE?, 57 move_string_elements mvSTelm,
+               # 58 and_string_elements ANDSTRe, 5b complement_string
+               # CMPLSTe, 6b hash HASH, 7d put_console putCNSL, 7f
+               # display_console dspCNSL, 92 system_clock SYSCLK (11 hits;
+               # the cloud sessions had no held image to re-pin with);
+               # index +1 unchanged, -1 79 -> 81 (MEASURED)
+               'kl0': (215, 176, 60, 81),
                'kl1': (205, 179, 57, 55),
                'anchors': ['ALLOC', 'PROC', 'GLIST', 'PLIST', 'ADD', 'SUB', 'AND', 'OR']},
  'pointers': {'5000-503f code': (110, 12, 1.3, 3, 0.7),

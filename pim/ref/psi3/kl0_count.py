@@ -2275,10 +2275,11 @@ def _fail(self):
     return _FAIL(self)
 
 
-def _enter_pred(self, p):
+def _enter_pred(self, p, under=0):
+    # kl0.enter_pred took UNDER with cloud/integrate-1 (HELIC-II's method_cut)
     if LOCK[0] is not None:
         LOCK[0].entered = p
-    return _ENTER(self, p)
+    return _ENTER(self, p, under)
 
 
 def _dispatch(self, recv, name, arity, named=None):
@@ -2606,6 +2607,14 @@ def summary(which='all'):
 # by blt 1e / set_slot/3 on the held words too: freeze and melt 321 -> 546
 # instructions, the held census 28,504 -> 31,258 of 98 -> 99 kinds (the
 # same outcomes); re-pinned by tools/repin.py --kl0-count
+# cloud/integrate-1 (2026-12-27): our recreated SIMPOS 71580 -> 72425
+# instructions, 986 -> 983 distinct held words, combined steps 1291 -> 1292,
+# Python models 642 -> 643, the same end; MEASURED merge by merge on the
+# integration's first-parent chain: simpos-kappa2 +8, pimos-esp-gog -4
+# (986 -> 983 distinct), rcn-b1 +20, pimos-esp-b +62 and +9 (SMS, Voronoi),
+# pimos-esp-examds +460, pimos-esp-d +234, pimos-esp-cbcdss +56 (the
+# step and the model), each the shared stand-ins growing; the cloud
+# sessions had no held PSI-III microcode to re-pin with
 PINS = [
     'paragraph##predicate_bottom_icon draw_box/7: returns a list of 6; 109 instructions, 13 kinds, 195 '
     'held words, 28 distinct',
@@ -2620,9 +2629,9 @@ PINS = [
     'held census: Diff 5, Gap 3, exception 18, failure 12, refused 163, step limit 1, success 328; 433 of '
     '522 end alike with no store refused; 31258 instructions of 99 kinds, 209678 held words, 711 '
     'distinct; 192 stores refused',
-    'our recreated SIMPOS: 71580 instructions of 105 kinds, 336876 held words, 986 distinct; combined '
-    'steps 1291; Python models 642; the kernel\'s new 88; change_process 7 (6 blt 99, 5398 held words, 279 '
-    'distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 30729 71580; would suspend: '
+    'our recreated SIMPOS: 72425 instructions of 105 kinds, 340573 held words, 983 distinct; combined '
+    'steps 1292; Python models 643; the kernel\'s new 88; change_process 7 (6 blt 99, 5398 held words, 279 '
+    'distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 30745 72425; would suspend: '
     'no process is ready: <simpos##process> is suspended',
     # F6 sixteenth (decision F6-33): R07 against the saved R0e
     'process switches: R07 equals the saved R0e at resumes 2 of 2 (7 7), at first runs 5 of 5 (0 0 0 0 0)',
