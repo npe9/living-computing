@@ -327,6 +327,14 @@ class Units(unittest.TestCase):
         list(m.solve_send(w, 'close', [w]))
         i = K.deref(m.get_slot(w, 'icon_window'))
         self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (0, 1))
+        # selected with the mouse elsewhere (the window over it hidden: sme,
+        # 2026-12-27) it stays; with the mouse on it, it opens
+        for _ in m.solve_send(i, 'has_been_selected', [i]):
+            break
+        self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (0, 1))
+        c = K.ClassRef('simpos##coordinator')
+        for s, d in (('mouse_x', 'x'), ('mouse_y', 'y')):
+            m.set_slot(c, s, K.deref(m.get_slot(i, d)) + 2)
         for _ in m.solve_send(i, 'has_been_selected', [i]):
             break
         self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (1, 0))

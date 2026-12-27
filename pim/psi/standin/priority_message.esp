@@ -13,6 +13,7 @@ class priority_message has
 
 nature message;
 
+% INTERPOLATED (create: selector and arguments USAGE, as above or in the head; body OURS)
 :create(Class, Message, Content, Sender) :-
         :new(Class, Message),
         :set_content(Message, Content),

@@ -8,6 +8,7 @@
 
 class priority_post_queue has
 
+% INTERPOLATED (create: selector and arguments USAGE, as above or in the head; body OURS)
 :create(Class, Queue, Low, High) :-
         :new(Class, Queue),
         Size is High - Low + 1,
@@ -27,6 +28,7 @@ attribute low, size, queues;
 
 % :add_object(Queue, Object) -- an object put with no priority: the lowest
 % (OURS)
+% INTERPOLATED (add_object: selector and arguments USAGE, as above or in the head; body OURS)
 :add_object(Queue, Object) :- :add_object(Queue, Object, Queue!low);
 
 % :add_object(Queue, Object, Priority) -- a priority outside Low..High
@@ -36,9 +38,11 @@ attribute low, size, queues;
         vector_element(Queue!queues, I, Q),
         :add_object(Q, Object);
 
+% INTERPOLATED (remove_object: selector and arguments USAGE, as above or in the head; body OURS)
 :remove_object(Queue, Object) :-
         found(Queue!size, Queue!queues, Q), !, :remove_object(Q, Object);
 
+% INTERPOLATED (see_object: selector and arguments USAGE, as above or in the head; body OURS)
 :see_object(Queue, Object) :-
         found(Queue!size, Queue!queues, Q), !, :see_object(Q, Object);
 

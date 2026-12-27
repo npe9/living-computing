@@ -624,6 +624,7 @@ attribute notified := 0;
 :set_label_height(W, H) :- integer(H), H > 0,
         W!label_dots := H, :label_fitted(W);
 % OURS: that sizing, sent by set_title/2 (labeled_sash.esp) also
+% INTERPOLATED (label_fitted: selector OURS; body OURS)
 :label_fitted(W) :- W!label_dots > 0, W!sized \== yes, W!menu == yes, !, sized(W);
 :label_fitted(_);
 % celplace: `:select(Cmd_menu)`, main.esp:241, a menu in the base window.

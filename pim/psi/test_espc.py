@@ -1262,8 +1262,9 @@ end.'''
         # (reduce.esp, db.esp, table.esp; the doit step, 2026-12-02); 8 -> 2
         # with a slot read of a never-bound object (switch.esp chkLink/2's
         # chain, MENDELS's simulation step, 2026-12-03); 2 -> 1 with
-        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3)
-        self.assertEqual(len(r['refused']), 1)
+        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3);
+        # 1 -> 0 with DESQ's never-bound variable (2026-12-26)
+        self.assertEqual(len(r['refused']), 0)
 
 
 class RegisterCache(unittest.TestCase):
@@ -2441,6 +2442,8 @@ end.'''
         # move_string_elements/5 ...; row by row against 95ab25e5): 637
         # refused or uncompared rows are compared, 2,284 -> 2,310 exact (21
         # refused and 5 $or$ rows of them), no exact row lost
+        # not_equal/2 and a computed cut level (seqanal, sme, 2026-12-27):
+        # 19,892 -> 20,012 compared; no exact row lost or gained
         self.assertEqual((c['pred compared'], c['pred exact']), (20512, 2310))
         # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
         # ShallowArguments; -> 2,284: UnsafeLoads; none lost
@@ -2492,7 +2495,9 @@ end.'''
         # hoist_slots without 'arith'): the LUU index and record loaders'
         # get_next_lpn/5 $or$ #2, refused before, now compiled; it pairs
         # with the held #2 of another arity, as their #1 above
-        self.assertEqual(c['$or$ paired with another arity'], 17)
+        # 17 -> 20 with not_equal/2 (2026-12-27): merge_occ_element/11's #5,
+        # #5#1 and #8, refused before, shifted by one as its #6 above
+        self.assertEqual(c['$or$ paired with another arity'], 20)
         # the held cells witness two of the key macros' values (espc.py
         # key_constant): KMACS2.ESP `:command(Self,mouse#r,kappa_menu)` is
         # exact only with mouse#r the atom named `mouse#r`, and DUMP.ESP
@@ -2727,6 +2732,11 @@ class Standins(unittest.TestCase):
         'simpos##error_window', 'simpos##inspector', 'simpos##shell', 'simpos##shell_command',
         'simpos##shell_stream', 'simpos##shell_window',
         'simpos##sorted_sequence', 'simpos##window_icon',                   # ICOTEXT (2026-12-10)
+        # seqanal, sme and celplace (2026-12-27)
+        'simpos##priority_channel', 'simpos##priority_message', 'simpos##priority_port',
+        'simpos##priority_post_queue', 'simpos##standard_multi_select_scrolling_menu',
+        'simpos##standard_temporary_multi_column_menu', 'simpos##standard_temporary_scrolling_menu',
+        'simpos##inferior_choice_form',
         'simpos##debugger_listener_window',                                 # debugger menus (2026-12-13)
         'simpos##debugger_error', 'simpos##debugger_error_with_retry',      # the CAL debugger (2026-12-13)
         'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',

@@ -284,14 +284,20 @@ attribute execute := yes, killed := 0;
 % (basic_window.esp, with_label.esp); a choice window with no superior is
 % shown by activate/1 (activate/2 above).  LABEL: INFERENCE (USAGE; as the
 % inner form's)
+% INTERPOLATED (set_title: selector and arguments USAGE, as above or in the head; body OURS)
 :set_title(W, T) :- inner(W, I), !, W!title := T, :set_title(I, T);
-:set_title(W, T) :- W!title := T;
+% (no clause for a sheet with no inner form: ICOTEXT's heir has a set_title/2
+% of its own beside this one, and would answer twice)
+% INTERPOLATED (expose: selector and arguments USAGE, as above or in the head; body OURS)
 :expose(W) :- inner(W, I), !, :expose(I);
-:expose(W) :- :activate(W);
+:expose(W) :- !, :activate(W);
+% INTERPOLATED (get_inside_size: selector and arguments USAGE, as above or in the head; body OURS)
 :get_inside_size(W, Wd, Ht) :- inner(W, I), !, :get_inside_size(I, Wd, Ht);
+% INTERPOLATED (warp_mouse: selector and arguments USAGE, as above or in the head; body OURS)
 :warp_mouse(W, X, Y) :- inner(W, I), !, :inside_rectangle(I, IX, IY, _, _),
         :warp_mouse(#coordinator, IX + X, IY + Y);
-:warp_mouse(_, _, _);
+:warp_mouse(_, _, _) :- !;
+% INTERPOLATED (set_selection: selector and arguments USAGE, as above or in the head; body OURS)
 :set_selection(W, Key, S) :- inner(W, I), !, :set_selection(I, Key, S);
 :set_selection(W, Key, _) :- :choice_refused(W, Key);
 

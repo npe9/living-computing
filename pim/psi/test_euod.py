@@ -132,7 +132,8 @@ class Install(unittest.TestCase):
         # INSTALL 3's seven directories and the reconstructed classes
         # (MEASURED 2026-12-10).  CIL (2026-12-15): espc's set_slot/3 row
         # (blt 2f, psi/readme/cil.md) compiles kk_delete delete/2 and the 5
-        # locals calling it: 42 -> 36 refused (MEASURED against espc.py
+        # locals calling it: 42 -> 36 refused; DESQ (merged 2026-12-27, a
+        # variable bound after the call that names it): 36 -> 10 (MEASURED against espc.py
         # before that row)
         # Kappa-II (2026-12-26): espc's rows for its built-ins and bytes#
         # (psi/readme/kappa2.md): 36 -> 10 refused, none newly refused

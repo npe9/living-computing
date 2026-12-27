@@ -17,6 +17,7 @@ instance
 
 % to every port connected, as port's PRINTED send/3 (its one-port branch;
 % more than one: each gets the same message object, OURS)
+% INTERPOLATED (send_with_priority: selector and arguments USAGE, as above or in the head; body OURS)
 :send_with_priority(Port, Message, Priority) :-
         :set_sender(Message, Port),
         :get_contents(Port!out_port, Ports),
@@ -24,6 +25,7 @@ instance
 
 % to one of the ports connected (by the name and the call; INFERENCE), at
 % the lowest priority (OURS)
+% INTERPOLATED (send_to: selector and arguments USAGE, as above or in the head; body OURS)
 :send_to(Port, Message, Other) :-
         :set_sender(Message, Port),
         :put(Other, Message);

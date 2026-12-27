@@ -370,7 +370,15 @@ class Census(unittest.TestCase):
         # and schedule-rule menus and the new editor_waits/1 (OURS) by
         # fep_window, pimos_physical_window, fep_monitor_window and
         # csp_eyecon, all failure; none gone, none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11416, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
+        # seqanal, sme and celplace beside the above: 101 more of these (argus_v to
+        # celplace; row by row against 672e9141, variable names normalised):
+        # 110 rows more, the methods new in basic_window, as_graphics,
+        # as_superior, standard_choice_window, as_output and with_icon as
+        # their pimmcsp heirs have them (103 answer or fail, 6 refuse on an
+        # unbound argument, one on a style), none gone; 2 changed,
+        # fep_monitor_window write_packet/3 and write_received_packet/3, past
+        # the buffer's getb/3 to the next send (a slot constant)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11517, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -460,7 +468,7 @@ class Census(unittest.TestCase):
         # row now (kl0_opcodes.tsv), so mpsi_csp_main_program and its
         # pseudo_ sister's get_mpc_debugger/2 run past @194 and fail on an
         # unbound argument: refused -2, failure +2; nothing else
-        self.assertEqual(dict(out), {'success': 4011, 'failure': 1416, 'refused': 5926, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 4092, 'failure': 1432, 'refused': 5930, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -558,8 +566,9 @@ class Census(unittest.TestCase):
         # standin +1
         # examds (test_totals' 58 new rows): run +56, artefact +2
         # MENDELS (test_totals' 11 new rows): run +11
-        self.assertEqual(dict(cats), {'run': 5460, 'artefact': 5680, 'standin': 54, 'machine': 8,
-                                      'simpos': 60, 'files': 132, 'opcode': 22})
+        # the linked applications (test_totals' 110 new and 2 changed rows)
+        self.assertEqual(dict(cats), {'run': 5557, 'artefact': 5681, 'standin': 56, 'machine': 8,
+                                      'simpos': 61, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),

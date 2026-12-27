@@ -333,6 +333,9 @@ Ordered:
    (`psi/readme/gog_kl1.md`, `psi/gog_kl1.py`).
    **Done 2026-12-27: quixote and helic2** (`psi/readme/quixote.md`,
    `psi/readme/helic2.md`).
+   **Status 2026-12-27: seqanal, sme and celplace run linked to their
+   documented session's end** (`psi/readme/seqanal.md`, `sme.md`,
+   `celplace.md`), RUNS-NO-ORACLE: no held document prints their result.
 
 ## 4. ESP applications for SIMPOS alone (15 held, 1 lost)
 

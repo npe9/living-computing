@@ -69,8 +69,10 @@ instance
 % INTERPOLATED (selector and arguments USAGE; body OURS)
 % LABEL: INFERENCE (USAGE; the inversion OURS)
 :background(W, C) :- W!background := C, :redraw(W);
+% INTERPOLATED (draw_text: selector OURS; body OURS)
 after:draw_text(W) :- W!drawings == [], !, inverted(W);
 after:draw_text(_);
+% INTERPOLATED (drawings_again: selector OURS; body OURS)
 after:drawings_again(W) :- inverted(W);
 
 % :put_line(W, String) -- INTERPOLATED (selector USAGE: MENDELS

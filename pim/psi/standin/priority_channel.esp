@@ -17,6 +17,7 @@ class priority_channel has
 
 nature channel;
 
+% INTERPOLATED (create: selector and arguments USAGE, as above or in the head; body OURS)
 :create(Class, Channel, Low, High) :-
         :new(Class, Channel),
         :create(#priority_post_queue, Queue, Low, High),
@@ -36,6 +37,7 @@ instance
 
 % TR-056 PDF p14's printed channel interface has a two-argument receive;
 % stream's get/2 (INFERENCE)
+% INTERPOLATED (receive: selector and arguments USAGE, as above or in the head; body OURS)
 :receive(Channel, Message) :- :get(Channel, Message);
 
 end.

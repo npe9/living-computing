@@ -81,7 +81,9 @@ attribute size := 0,
 % INTERPOLATED (selectors and arguments USAGE; bodies OURS)
 % LABEL: INFERENCE
 :add_contents_with_key(Hash, List) :- add_pairs(List, Hash);
+% INTERPOLATED (put_contents_with_key: selector and arguments USAGE, as above or in the head; body OURS)
 :put_contents_with_key(Hash, List) :- :clear(Hash), add_pairs(List, Hash);
+% INTERPOLATED (get_keys: selector and arguments USAGE, as above or in the head; body OURS)
 :get_keys(Hash, List) :-
         collect(0, Hash!size, Hash!vector, keys, List);
 % :count(I, ^N) -- KNOV (IFS No.21, 2026-12-09): ass_m.esp:48

@@ -48,7 +48,9 @@ attribute quote_atom := on;
 % INFERENCE: how putt/2 writes atoms, as standard_output_file's and
 % pmacs_window's methods of the same names (KNOV and DISC).  USAGE: sme
 % data_conv.esp atom_to_st/2 (unquote_atom, putt, getl, reset).
+% INTERPOLATED (quote_atom: selector and arguments USAGE, as above or in the head; body OURS)
 :quote_atom(B) :- B!quote_atom := on;
+% INTERPOLATED (unquote_atom: selector and arguments USAGE, as above or in the head; body OURS)
 :unquote_atom(B) :- B!quote_atom := off;
 
 % :get_parsing_operator(B, ^Pool) -- INTERPOLATED (selector and arguments
@@ -93,6 +95,7 @@ attribute quote_atom := on;
 % LABEL: INFERENCE
 :close_output(_);
 
+% INTERPOLATED (putl: selector and arguments USAGE, as above or in the head; body OURS)
 :putl(B) :- :putl(B, "");
 
 end.

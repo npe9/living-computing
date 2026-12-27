@@ -57,6 +57,7 @@ attribute entries := [], size := 0;
 % get_keys/2; body OURS)
 % LABEL: INFERENCE
 :get_keys(I, Keys) :- melt(I!entries, Entries), keys(Entries, Keys);
+% INTERPOLATED (remove: selector and arguments USAGE, as above or in the head; body OURS)
 :remove(I, Object, Key) :- key_list(I, Key, L), :remove(L, Object);
 
 local
