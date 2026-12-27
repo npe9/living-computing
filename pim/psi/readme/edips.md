@@ -1,0 +1,52 @@
+# Edips, the structure editor (REC-S20)
+
+Built 2026-12-27. No manual of Edips is held, so this is a **partial**
+reconstruction: its design (TR-057 PDF p9, TR-087 PDF p8), a paragraph and a
+screen (TM-143 PDF p3), and two more screens (TM-126 PDF p6, TM-125 PDF p4).
+All in `docs/nonlocal/lit/trtm/`, read on the image.
+
+Files: `psi/edips/program.esp` (the kernel), `psi/edips.py` (the text, the
+transducer, the drive), `psi/test_edips.py` (16 tests),
+`tools/injections/edips.json` (10). Run: `python3 -I psi/edips.py run [--png
+DIR]`; live, the system menu's `edips`.
+
+## What the sources give (RECONSTRUCTED-FROM-MANUAL)
+
+- The window `editor_<n>`, its mode line `EDIPS(string)[61,28] PATH` and the
+  message window (`reading...`, `PATH >read end`).
+- The EDITOR MENU: kill, duplicate, move, visit_file, from_whiteboard,
+  yank(show_kill); meta_kill, meta_duplicate, meta_move, write_file,
+  to_whiteboard, file_name.
+- Two modes, by character and by structure; the target pointed with the
+  mouse, shown in reverse.
+- The transducer: tokens by regular expressions in six categories, then
+  operator precedence in three levels for ESP; the syntax user-definable.
+
+## What is ours
+
+| Point | Choice | Label |
+|---|---|---|
+| `meta_` | the same order on the structure around the target | INFERENCE |
+| a part of `a, b, c` | goes and comes with its separator | INFERENCE |
+| clicks | one makes the token the target, one on the target widens it; a double click stretches a string target | OURS |
+| the mode | changed by a click on the mode line | OURS |
+| the user's grammar | `me:TYPE.grm` for a file of type TYPE (TM-126 p6 shows a `.grm` file); its form in `edips.py` GRAMMAR | OURS |
+| `exit`, the keys C-f C-b C-n C-p | | OURS |
+
+Not reconstructed: "customization with macro definition" (TR-057 p9: one
+line), and the status band's mode line (TM-125 p4 shows it as the selected
+window's name; ours shows the title).
+
+## Findings
+
+1. The mode line's pair is the text's columns and rows, not a position:
+   TM-125 p4's window shows 27 rows under `[46,27]`.
+2. The menu's fourth item reads `visit_file` at x4, not `insert_file` as
+   `notes/trtm_progsys.md` had it (corrected there).
+
+## The graphics editor of REC-S20
+
+`overview-e.tex` names a graphics editor in one paragraph. The PSI graphics
+tool ([`drawing.md`](drawing.md)) is taken to be it, or its successor
+(INFERENCE), so no second program was made. The pattern editor and document
+processing are still names only.

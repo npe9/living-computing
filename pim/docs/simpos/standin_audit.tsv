@@ -329,39 +329,41 @@ psi/standin/context.esp	114	context:set_entry_point/2	INTERPOLATED	block	-
 psi/standin/context.esp	118	context:activate/1	INTERPOLATED	block	-
 psi/standin/context.esp	123	context:set_priority/2	INTERPOLATED	block	-
 psi/standin/context.esp	135	context:release/1	INTERPOLATED	block	-
-psi/standin/coordinator.esp	199	coordinator:class start/1	OURS	block	-
-psi/standin/coordinator.esp	210	coordinator:class information/3	INTERPOLATED	block	-
-psi/standin/coordinator.esp	218	coordinator:class read_login_file/1	INTERPOLATED	block	yes
-psi/standin/coordinator.esp	229	coordinator:class warp_mouse/3	OURS	block	-
-psi/standin/coordinator.esp	234	coordinator:class mouse_position/3	OURS	block	-
-psi/standin/coordinator.esp	238	coordinator:class event/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	247	coordinator:class retitled/2	OURS	block	-
-psi/standin/coordinator.esp	254	coordinator:class select_window/2	OURS	block	-
-psi/standin/coordinator.esp	273	coordinator:class add_window/3	OURS	block	-
-psi/standin/coordinator.esp	289	coordinator:class remove_window/2	OURS	block	-
-psi/standin/coordinator.esp	304	coordinator:class hide_window/2	OURS	block	yes
-psi/standin/coordinator.esp	311	coordinator:class editor_menu/3	OURS	block	-
-psi/standin/coordinator.esp	329	coordinator:class temporary_menu/5	OURS	block	yes
-psi/standin/coordinator.esp	337	coordinator:class temporary_menu/7	OURS	block	-
-psi/standin/coordinator.esp	351	coordinator:class take_down_menu/2	OURS	block	-
-psi/standin/coordinator.esp	362	coordinator:class cursor_aside/1	OURS	block	-
-psi/standin/coordinator.esp	372	coordinator:class take_off/2	OURS	block	-
-psi/standin/coordinator.esp	390	coordinator:class take_away/2	OURS	block	-
-psi/standin/coordinator.esp	405	coordinator:class peel/3	OURS	block	-
-psi/standin/coordinator.esp	410	coordinator:class unpeel/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	429	coordinator:class uncover/3	OURS	block	-
-psi/standin/coordinator.esp	449	coordinator:class add_choice/2	OURS	block	-
-psi/standin/coordinator.esp	452	coordinator:class remove_choice/2	INTERPOLATED	block	-
-psi/standin/coordinator.esp	461	coordinator:class choice_done/3	OURS	block	-
-psi/standin/coordinator.esp	473	coordinator:class placement/3	OURS	block	-
-psi/standin/coordinator.esp	483	coordinator:class swept/5	OURS	block	-
-psi/standin/coordinator.esp	496	coordinator:class sweep_window/2	OURS	block	-
-psi/standin/coordinator.esp	502	coordinator:class draw_status/1	OURS	block	-
-psi/standin/coordinator.esp	514	coordinator:class logged_in/2	OURS	block	yes
-psi/standin/coordinator.esp	531	coordinator:class whiteboard/2	INFERENCE	block	yes
-psi/standin/coordinator.esp	540	coordinator:class get_instance/2	INFERENCE	block	-
-psi/standin/coordinator.esp	548	coordinator:class host_clipboard/2	OURS	block	-
-psi/standin/coordinator.esp	556	coordinator:get_whiteboard/2	INFERENCE	block	-
+psi/standin/coordinator.esp	201	coordinator:class start/1	OURS	block	-
+psi/standin/coordinator.esp	212	coordinator:class information/3	INTERPOLATED	block	-
+psi/standin/coordinator.esp	220	coordinator:class read_login_file/1	INTERPOLATED	block	yes
+psi/standin/coordinator.esp	231	coordinator:class warp_mouse/3	OURS	block	-
+psi/standin/coordinator.esp	236	coordinator:class mouse_position/3	OURS	block	-
+psi/standin/coordinator.esp	240	coordinator:class event/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	249	coordinator:class retitled/2	OURS	block	-
+psi/standin/coordinator.esp	256	coordinator:class select_window/2	OURS	block	-
+psi/standin/coordinator.esp	275	coordinator:class add_window/3	OURS	block	-
+psi/standin/coordinator.esp	291	coordinator:class remove_window/2	OURS	block	-
+psi/standin/coordinator.esp	306	coordinator:class hide_window/2	OURS	block	yes
+psi/standin/coordinator.esp	313	coordinator:class editor_menu/3	OURS	block	-
+psi/standin/coordinator.esp	331	coordinator:class temporary_menu/5	OURS	block	yes
+psi/standin/coordinator.esp	339	coordinator:class temporary_menu/7	OURS	block	-
+psi/standin/coordinator.esp	353	coordinator:class take_down_menu/2	OURS	block	-
+psi/standin/coordinator.esp	364	coordinator:class cursor_aside/1	OURS	block	-
+psi/standin/coordinator.esp	374	coordinator:class take_off/2	OURS	block	-
+psi/standin/coordinator.esp	392	coordinator:class take_away/2	OURS	block	-
+psi/standin/coordinator.esp	407	coordinator:class peel/3	OURS	block	-
+psi/standin/coordinator.esp	412	coordinator:class unpeel/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	431	coordinator:class uncover/3	OURS	block	-
+psi/standin/coordinator.esp	451	coordinator:class add_choice/2	OURS	block	-
+psi/standin/coordinator.esp	454	coordinator:class remove_choice/2	INTERPOLATED	block	-
+psi/standin/coordinator.esp	463	coordinator:class choice_done/3	OURS	block	-
+psi/standin/coordinator.esp	475	coordinator:class placement/3	OURS	block	-
+psi/standin/coordinator.esp	485	coordinator:class swept/5	OURS	block	-
+psi/standin/coordinator.esp	498	coordinator:class sweep_window/2	OURS	block	-
+psi/standin/coordinator.esp	504	coordinator:class draw_status/1	OURS	block	-
+psi/standin/coordinator.esp	516	coordinator:class logged_in/2	OURS	block	yes
+psi/standin/coordinator.esp	533	coordinator:class whiteboard/2	INFERENCE	block	yes
+psi/standin/coordinator.esp	542	coordinator:class get_instance/2	INFERENCE	block	-
+psi/standin/coordinator.esp	550	coordinator:class host_clipboard/2	OURS	block	-
+psi/standin/coordinator.esp	562	coordinator:class take_mouse/2	OURS	block	yes
+psi/standin/coordinator.esp	565	coordinator:class leave_mouse/2	OURS	block	-
+psi/standin/coordinator.esp	574	coordinator:get_whiteboard/2	INFERENCE	block	-
 psi/standin/coordinator_program.esp	21	coordinator_program:goal/1	INTERPOLATED	block	-
 psi/standin/date_time.esp	38	date_time:class create/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-

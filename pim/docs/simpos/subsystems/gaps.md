@@ -134,7 +134,7 @@ These are the unknowns, ranked by how much depends on them. Weight is in uses (h
 | G14 | Status-line (bottom band) middle box: selected window or window under the mouse | screen chrome | USE; better video copy |
 | G15 | Window naming rule (`<prog>_<n>` vs `<class>/<N>`) | screen chrome, set_name | USE; 4E-6 |
 | G16 | Screen size per release (1200×900 ... 1280×944) | layout code | hardware manuals; USE |
-| G17 | The 6th argument of `draw_filled_rectangle/8` (`0`) | ptf paragraph | TM-785 class text; IOM graphics chapter |
+| G17 | The 6th argument of `draw_filled_rectangle/8` (`0`) | ptf paragraph; since 2026-12-27 read as the frame flag, 1 draws the outline (INFERENCE, `psi/readme/drawing.md` finding 4) | TM-785 class text; IOM graphics chapter |
 | G18 | `create_marker/7` arguments. **Partly settled (CESP substitute)**: linguist's `as_markers`, documented as having "the same function" as SIMPOS's, takes `(W,X,Y,Width,Height,Type,^M)` with Type `box`/`line`/`reverse` (sweep_2026-11-24 §2.2) | kwic | IOM, to confirm |
 | G19 | Menu kind `string` inside items_list (vs choice_list) | 283 uses | IOM menu chapter |
 | G20 | Exact editor semantics beyond call shape: `set_current_buffer/2`, `clear_input/1`, `other_window/1`, `mark/1`: exact editor semantics | 20, 13, 8, 6 uses | Pmacs manual |

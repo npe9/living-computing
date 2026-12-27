@@ -12,7 +12,22 @@ The oracles:
     IMAGE_TRIP, GEN_TRIP), their dialogues, figures and files; the menus'
     texts of Fig. 2-1, 2-2, 2-7, 2-13, 2-14 read back from the screen.
 
-INJECTIONS_HERE
+Injections, OBSERVED 2026-12-27 (tools/injections/drawing.json, re-run by
+tools/inject_run.py), 14 of 14 caught:
+  cut_order_refusal: setUpModule
+  frame_ignored: test_program_as_printed_loses_three, test_program_draws_the_canvas
+  base_y_dropped: test_program_as_printed_loses_three, test_program_draws_the_canvas
+  repair_missing: test_printed_and_repaired, test_program_draws_the_canvas
+  arc_clockwise: test_bounds_hold_the_dots, test_program_as_printed_loses_three, test_program_draws_the_canvas
+  lower_half_is_upper: test_every_figure
+  middle_does_not_take_back: test_every_figure
+  grid_rounds_up: test_figure_file
+  undo_keeps_figures: test_edit_steps, test_figure_file, test_image_trip
+  image_white_black: test_image_file
+  held_file_written: test_held_files_are_safe
+  middle_to_manipulator: setUpModule
+  moves_not_sent: test_the_mouse_is_followed
+  fill_leaks: test_image_file, test_region_against_a_plain_search
 """
 import os
 import sys

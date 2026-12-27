@@ -552,7 +552,7 @@ attribute takers := [];
 % THE WHOLE MOUSE (2026-12-27, RCN-graphics_tool; OURS): a program whose
 % manual gives it the middle button and the mouse's movement takes them for
 % its window: TM-785 PDF p8 "middle click: edit the figure or the image",
-% p19-20 (the eraser and the curve follow the mouse); TM-112 PDF p18-19
+% p20-21 (the eraser and the curve follow the mouse); TM-112 PDF p18-19
 % (DRAW, the middle clicks on the box).  :take_mouse(#coordinator, W), then
 % a middle click, a double middle click and, with no menu or dialogue open,
 % a move over W is sent as :mouse_code(W, Code, X, Y), Code mouse#m,

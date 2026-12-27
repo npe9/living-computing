@@ -8,73 +8,117 @@
    "name": "rule_order",
    "file": "psi/formula/program.esp",
    "old": "        member({f, '=', [L, R]}, Rs), match(P, L, T, [], S), subst(R, S, N),",
-   "new": "        rev(Rs, [], Qs), member({f, '=', [L, R]}, Qs), match(P, L, T, [], S), subst(R, S, N),"
+   "new": "        rev(Rs, [], Qs), member({f, '=', [L, R]}, Qs), match(P, L, T, [], S), subst(R, S, N),",
+   "expect": [
+    "test_proof_session"
+   ]
   },
   {
    "name": "match_binds_twice",
    "file": "psi/formula/program.esp",
    "old": "bind(S, V, T, S) :- def(S, V, U), !, U == T;",
-   "new": "bind(S, V, T, S) :- def(S, V, U), !;"
+   "new": "bind(S, V, T, S) :- def(S, V, U), !;",
+   "expect": [
+    "test_refusals"
+   ]
   },
   {
    "name": "insert_a_before",
    "file": "psi/formula/program.esp",
    "old": "edit([X | L], [1], {behind, T}, [X, T | L]) :- !;",
-   "new": "edit([X | L], [1], {behind, T}, [T, X | L]) :- !;"
+   "new": "edit([X | L], [1], {behind, T}, [T, X | L]) :- !;",
+   "expect": [
+    "test_move_a",
+    "test_proof_session",
+    "test_rule_session",
+    "test_saved_or_not",
+    "test_tree_commands"
+   ]
   },
   {
    "name": "display_counts",
    "file": "psi/formula/program.esp",
    "old": "order(P, display, same) :- !, wffs(P, Fs), trees(P, Fs, 1);",
-   "new": "order(P, display, same) :- !, wffs(P, Fs), trees(P, Fs, 1), kept(P);"
+   "new": "order(P, display, same) :- !, wffs(P, Fs), trees(P, Fs, 1), kept(P);",
+   "expect": [
+    "test_the_tree_is_drawn",
+    "test_tree_commands"
+   ]
   },
   {
    "name": "quit_saves",
    "file": "psi/formula/program.esp",
    "old": "        defined(P, P!name, Fs), listed(P, P!name, Fs), out(P, \"quit\");",
-   "new": "        wffs(P, Fs), listed(P, P!name, Fs), out(P, \"quit\");"
+   "new": "        wffs(P, Fs), listed(P, P!name, Fs), out(P, \"quit\");",
+   "expect": [
+    "test_proof_session"
+   ]
   },
   {
    "name": "quantifier_not_bound",
    "file": "psi/formula/program.esp",
    "old": "subst({f, Q, [V, A]}, Ss, T) :- quantifier(Q), atom(V), !, without(Ss, V, Rs), subst(A, Rs, B),\n        term_of(Q, [V, B], T);",
-   "new": "subst({f, Q, [V, A]}, Ss, T) :- quantifier(Q), atom(V), !, term_of(Q, [V, A], T);"
+   "new": "subst({f, Q, [V, A]}, Ss, T) :- quantifier(Q), atom(V), !, term_of(Q, [V, A], T);",
+   "expect": [
+    "test_horn_derivation"
+   ]
   },
   {
    "name": "undo_one_too_far",
    "file": "psi/formula/program.esp",
    "old": "state([{K, Fs, Ss} | H], K, Fs, Ss, H) :- !;",
-   "new": "state([_, {K, Fs, Ss} | H], _, Fs, Ss, H) :- !;"
+   "new": "state([_, {K, Fs, Ss} | H], _, Fs, Ss, H) :- !;",
+   "expect": [
+    "test_horn_derivation",
+    "test_symbols_and_types"
+   ]
   },
   {
    "name": "type_conflict_silent",
    "file": "psi/formula/program.esp",
    "old": "agrees(_, _, T, T) :- !;",
-   "new": "agrees(_, _, _, _) :- !;"
+   "new": "agrees(_, _, _, _) :- !;",
+   "expect": [
+    "test_symbols_and_types"
+   ]
   },
   {
    "name": "slash_tight",
    "file": "psi/formula.py",
    "old": "'/': (38, 'yfx'),",
-   "new": "'/': (21, 'yfx'),"
+   "new": "'/': (21, 'yfx'),",
+   "expect": [
+    "test_horn_derivation",
+    "test_p6_example"
+   ]
   },
   {
    "name": "yfy_not_joined",
    "file": "psi/formula.py",
    "old": "if len(a) == 2 and ops.get(n, (0, ''))[1] == 'yfy' and",
-   "new": "if len(a) == 2 and ops.get(n, (0, ''))[1] == 'xyz' and"
+   "new": "if len(a) == 2 and ops.get(n, (0, ''))[1] == 'xyz' and",
+   "expect": [
+    "test_associative"
+   ]
   },
   {
    "name": "answer_ignored",
    "file": "psi/formula.py",
    "old": "        return s.strip().rstrip('.') in ('y', 'Y', 'yes')",
-   "new": "        return True"
+   "new": "        return True",
+   "expect": [
+    "test_saved_or_not",
+    "test_tree_commands"
+   ]
   },
   {
    "name": "general_name_ignored",
    "file": "psi/formula.py",
    "old": "        return pattern == name or pattern.endswith('_')",
-   "new": "        return pattern == name or pattern.endswith('#')"
+   "new": "        return pattern == name or pattern.endswith('#')",
+   "expect": [
+    "test_symbols_and_types"
+   ]
   }
  ]
 }

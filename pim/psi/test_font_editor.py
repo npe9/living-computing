@@ -14,11 +14,11 @@ pattern mode); the saved `A` is read back through SIMPOS's own font
 loader (:create(#font, Path, F), standin/font.esp) and must equal the
 held glyph plus the two painted dots.
 
-Injections, OBSERVED 2026-12-14 (tools/injections/font_editor.json,
-re-run by tools/inject_run.py), 12 of 12 caught:
+Injections, OBSERVED 2026-12-27 (tools/injections/font_editor.json, re-run by
+tools/inject_run.py), 14 of 14 caught:
   f822_y_not_zero: test_held_fonts_byte_equal, test_read_back_equal
   names_length_excludes_word0: test_bad_grid_kept, test_dialogues, test_names_file, test_saved_files
-  menu_item_missing: test_bad_grid_kept, test_char_mode_screen, test_dialogues, test_login_com_item, test_pair_read_back_equal, test_pattern_mode_screen, test_read_back_equal, test_route_ends_at_exit, test_saved_files, test_scroll
+  menu_item_missing: test_bad_grid_kept, test_box_and_draw, test_char_mode_screen, test_dialogues, test_login_com_item, test_pair_read_back_equal, test_pattern_mode_screen, test_read_back_equal, test_route_ends_at_exit, test_saved_files, test_scroll
   white_brush_paints: test_pair_read_back_equal, test_read_back_equal
   record_ignores_box: test_pair_read_back_equal, test_read_back_equal
   params_not_followed: test_pattern_mode_screen
@@ -28,6 +28,8 @@ re-run by tools/inject_run.py), 12 of 12 caught:
   floppy_silent: test_dialogues
   guard_open: test_refuses_held_and_outside
   guard_held_open: test_refuses_held_and_outside
+  draw_paints_at_quit: test_box_and_draw
+  middle_not_taken: test_box_and_draw
 """
 import os
 import sys

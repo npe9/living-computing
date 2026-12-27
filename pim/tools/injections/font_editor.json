@@ -33,6 +33,7 @@
    "new": "    return held",
    "expect": [
     "test_bad_grid_kept",
+    "test_box_and_draw",
     "test_char_mode_screen",
     "test_dialogues",
     "test_login_com_item",

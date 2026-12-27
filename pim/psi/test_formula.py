@@ -8,7 +8,20 @@ written here in, sub, all, => and <=).  What each command printed on the
 page is compared with the lines of the window, spaces apart.  Where the
 page contradicts itself the test says so (FINDINGS, readme).
 
-INJECTIONS_HERE
+Injections, OBSERVED 2026-12-27 (tools/injections/formula.json, re-run by
+tools/inject_run.py), 12 of 12 caught:
+  rule_order: test_proof_session
+  match_binds_twice: test_refusals
+  insert_a_before: test_move_a, test_proof_session, test_rule_session, test_saved_or_not, test_tree_commands
+  display_counts: test_the_tree_is_drawn, test_tree_commands
+  quit_saves: test_proof_session
+  quantifier_not_bound: test_horn_derivation
+  undo_one_too_far: test_horn_derivation, test_symbols_and_types
+  type_conflict_silent: test_symbols_and_types
+  slash_tight: test_horn_derivation, test_p6_example
+  yfy_not_joined: test_associative
+  answer_ignored: test_saved_or_not, test_tree_commands
+  general_name_ignored: test_symbols_and_types
 """
 import os
 import sys

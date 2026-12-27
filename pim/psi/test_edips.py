@@ -9,7 +9,18 @@ token and the levels of operators (TR-087 p8).  The edits of the drive
 (edips.TRIP) are checked as text after each step; what meta_ takes and that a
 part goes with its separator are INFERENCE.
 
-INJECTIONS_HERE
+Injections, OBSERVED 2026-12-27 (tools/injections/edips.json, re-run by
+tools/inject_run.py), 10 of 10 caught:
+  separator_left: test_kill_takes_the_separator, test_the_steps, test_the_text_at_the_end
+  meta_is_plain: test_the_text_at_the_end
+  any_gap_is_operator: test_kill_takes_the_separator, test_the_text_at_the_end
+  unmatched_raises: test_failsoft
+  move_one_early: test_move
+  grammar_ignored: test_a_user_grammar, test_kill_takes_the_separator, test_move, test_six_categories, test_the_steps, test_the_text_at_the_end, test_tokens, test_widening
+  target_not_reversed: test_the_target_is_reversed
+  menu_columns: test_editor_menu
+  old_file_written: test_messages, test_the_text_at_the_end
+  yank_the_first: test_the_text_at_the_end
 """
 import os
 import sys

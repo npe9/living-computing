@@ -8,85 +8,135 @@
    "name": "cut_order_refusal",
    "file": "psi/drawing.py",
    "old": "    for mark, new in (('\\nattribute background := white;\\n', methods), ('\\nlocal\\n', local)):",
-   "new": "    for mark, new in (('\\nlocal\\n', local),):"
+   "new": "    for mark, new in (('\\nlocal\\n', local),):",
+   "expect": [
+    "setUpModule"
+   ]
   },
   {
    "name": "frame_ignored",
    "file": "psi/drawing/styled_graphics.esp",
    "old": "outlined(W, 1, Method, Args) :- !,",
-   "new": "outlined(W, 2, Method, Args) :- !,"
+   "new": "outlined(W, 2, Method, Args) :- !,",
+   "expect": [
+    "test_program_as_printed_loses_three",
+    "test_program_draws_the_canvas"
+   ]
   },
   {
    "name": "base_y_dropped",
    "file": "psi/drawing_text.py",
    "old": "    adjust(Base_y, 1, Args, Arguments),\n\"\"\"\nX2Y2",
-   "new": "    adjust(Base_x, 1, Args, Arguments),\n\"\"\"\nX2Y2"
+   "new": "    adjust(Base_x, 1, Args, Arguments),\n\"\"\"\nX2Y2",
+   "expect": [
+    "test_program_as_printed_loses_three",
+    "test_program_draws_the_canvas"
+   ]
   },
   {
    "name": "repair_missing",
    "file": "psi/drawing_text.py",
    "old": "CHARACTERS.format(i=2 if printed else 0)",
-   "new": "CHARACTERS.format(i=2)"
+   "new": "CHARACTERS.format(i=2)",
+   "expect": [
+    "test_printed_and_repaired",
+    "test_program_draws_the_canvas"
+   ]
   },
   {
    "name": "arc_clockwise",
    "file": "psi/draw_raster.py",
    "old": "        return lambda x, u: c1 * u - s1 * x >= 0 and c2 * u - s2 * x <= 0",
-   "new": "        return lambda x, u: c1 * u - s1 * x <= 0 and c2 * u - s2 * x >= 0"
+   "new": "        return lambda x, u: c1 * u - s1 * x <= 0 and c2 * u - s2 * x >= 0",
+   "expect": [
+    "test_bounds_hold_the_dots",
+    "test_program_as_printed_loses_three",
+    "test_program_draws_the_canvas"
+   ]
   },
   {
    "name": "lower_half_is_upper",
    "file": "psi/drawing.py",
    "old": "'lower': [mx, y, w // 2, h, 180, 360]",
-   "new": "'lower': [mx, b, w // 2, h, 0, 180]"
+   "new": "'lower': [mx, b, w // 2, h, 0, 180]",
+   "expect": [
+    "test_every_figure"
+   ]
   },
   {
    "name": "middle_does_not_take_back",
    "file": "psi/drawing.py",
    "old": "                self.pts.pop()",
-   "new": "                pass"
+   "new": "                pass",
+   "expect": [
+    "test_every_figure"
+   ]
   },
   {
    "name": "grid_rounds_up",
    "file": "psi/drawing.py",
    "old": "x, y = x - x % self.size, y - y % self.size",
-   "new": "x, y = x + -x % self.size, y + -y % self.size"
+   "new": "x, y = x + -x % self.size, y + -y % self.size",
+   "expect": [
+    "test_figure_file"
+   ]
   },
   {
    "name": "undo_keeps_figures",
    "file": "psi/drawing.py",
    "old": "        self.last = (self.cv.copy(), list(self.figs))",
-   "new": "        self.last = (self.cv, self.figs)"
+   "new": "        self.last = (self.cv, self.figs)",
+   "expect": [
+    "test_edit_steps",
+    "test_figure_file",
+    "test_image_trip"
+   ]
   },
   {
    "name": "image_white_black",
    "file": "psi/drawing.py",
    "old": "        rows.append(~(v >> (16 * n - w)) & ((1 << w) - 1))",
-   "new": "        rows.append((v >> (16 * n - w)) & ((1 << w) - 1))"
+   "new": "        rows.append((v >> (16 * n - w)) & ((1 << w) - 1))",
+   "expect": [
+    "test_image_file"
+   ]
   },
   {
    "name": "held_file_written",
    "file": "psi/drawing.py",
    "old": "        if path is None or FS.raw_of(path) is not None:\n            return 'bad_name'\n        if kind",
-   "new": "        if path is None:\n            return 'bad_name'\n        if kind"
+   "new": "        if path is None:\n            return 'bad_name'\n        if kind",
+   "expect": [
+    "test_held_files_are_safe"
+   ]
   },
   {
    "name": "middle_to_manipulator",
    "file": "psi/standin/coordinator.esp",
    "old": "click(Class, m, X, Y) :- taker(Class, X, Y, W), !, :mouse_code(W, 'mouse#m', X, Y);\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "setUpModule"
+   ]
   },
   {
    "name": "moves_not_sent",
    "file": "psi/standin/coordinator.esp",
    "old": "move_taken(Class, X, Y) :- taker(Class, X, Y, W), !, :mouse_code(W, 'mouse#move', X, Y);\n",
-   "new": ""
+   "new": "",
+   "expect": [
+    "test_the_mouse_is_followed"
+   ]
   },
   {
    "name": "fill_leaks",
    "file": "psi/draw_raster.py",
    "old": "            f = free[yy] & ~done.get(yy, 0)",
-   "new": "            f = area & ~done.get(yy, 0)"
+   "new": "            f = area & ~done.get(yy, 0)",
+   "expect": [
+    "test_image_file",
+    "test_region_against_a_plain_search"
+   ]
   }
  ]
 }
