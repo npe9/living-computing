@@ -658,6 +658,15 @@ instance
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :get_whiteboard(_, WB) :- :whiteboard(#coordinator, WB);
 
+% :abort(Coordinator, ^Handler) -- 2026-12-27: its abort handler.  USAGE
+% kwic-esp src/searchMan.esp:278-279 `:get_instance(#coordinator,COORD),
+% :abort(COORD,AbortHandler)`; standin/abort_handler.esp has what is asked
+% of it.
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:abort(_, H) :- #abort_handler!coordinators \== 0, !, H = #abort_handler!coordinators;
+:abort(_, H) :- :create(#abort_handler, H), #abort_handler!coordinators := H;
+
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's

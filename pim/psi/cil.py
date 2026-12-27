@@ -1401,6 +1401,10 @@ def install_models(m):
     ts, failed = espc.compile_text(SIMPOS_SRC, 'simpos')
     assert not failed, failed
     for t in ts:
+        # character: a stand-in of its own since 2026-12-27 (standin/
+        # character.esp); the model to_uppercase/3 below stays this run's
+        if t.id == 'simpos##character' and t.id in m.lib.templates:
+            continue
         assert not t.refusals and t.id not in m.lib.templates, t.id
         t.standin = True
         m.lib.add(t)

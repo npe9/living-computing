@@ -66,6 +66,15 @@ def printed(m):
     return [list(x) for x in device(m).printed]
 
 
+def character(c):
+    """the code C as a character: the ASCII one of a letter, digit or sign
+    (ptfdump.ch), else JIS X 0208's"""
+    import simpos_fs as FS
+    t = FS.text_of([c])
+    return t if len(t) == 1 else \
+        bytes([0x1b, 0x24, 0x42, c >> 8, c & 0xff, 0x1b, 0x28, 0x42]).decode('iso2022_jp', 'replace')
+
+
 def printed_text(codes):
     """what stands on the pages of CODES: a list of lines a page, or for a
     picture its size `WxH, N dots`; the settings left out"""
@@ -78,9 +87,7 @@ def printed_text(codes):
             continue
         lines = {}
         for x, y, _f, under, cs in page.runs:
-            s = ''.join(chr(c & 0xff) if c >> 8 == 0x23 else ' ' if c == 0x2121 else
-                        bytes([0x1b, 0x24, 0x42, c >> 8, c & 0xff, 0x1b, 0x28, 0x42]).decode('iso2022_jp', 'replace')
-                        for c in cs)
+            s = ''.join(character(c) for c in cs)
             lines[y] = lines.get(y, '') + ('[%s]' % s if under else s)
         out.append([lines[y] for y in sorted(lines)])
     return out

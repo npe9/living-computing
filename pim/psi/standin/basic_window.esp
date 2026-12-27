@@ -394,6 +394,15 @@ attribute was_up := no;
 :set_position(_, X, Y) :- ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
 :set_position(W, X, Y) :- moved(W, X, Y, W!w, W!h);
 
+% :warp_mouse(W, X, Y) -- 2026-12-27: as as_markers.esp's (its label and
+% source), for a window without that nature (USAGE kwic-esp src/functions.
+% esp:833, displays.esp:113, :374; as_markers' own comes first where it is)
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:warp_mouse(W, X, Y) :- integer(X), integer(Y), :inside_rectangle(W, AX, AY, _, _), !,
+        :warp_mouse(#coordinator, AX + X, AY + Y);
+:warp_mouse(_, _, _);
+
 % INTERPOLATED (selector USAGE, window.md §2.1 reshape/5 (W,X,Y,Wd,Ht),
 % cal-esp cal2.12/cpwindow.esp:85, icotext kkr_super_win.esp:43-77; body
 % OURS): move and resize at once.

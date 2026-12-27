@@ -565,6 +565,19 @@ def theory_files(m, name='pred'):
     return out
 
 
+def printed(m):
+    """[[name, [what is on each page]]] printed (psi/spooler.py): the lines
+    of a page of text, or [w, h, the rows of dots in hexadecimal]"""
+    import printer_page as P
+    import spooler
+    out = []
+    for name, codes in spooler.printed(m):
+        pages = P.pages(codes)
+        out.append([name, [[p.picture[0], p.picture[1], ['%x' % r for r in p.picture[2]]] if p.picture else t
+                           for p, t in zip(pages, spooler.printed_text(codes))]])
+    return out
+
+
 def where(sess):
     import disc
     return disc.where(sess)
@@ -580,7 +593,8 @@ def main(argv):
         if '--report' in argv:
             import json
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
-            r = dict(stages=list(frames), where=where(sess), dots=dots, theory=theory_files(sess.m))
+            r = dict(stages=list(frames), where=where(sess), dots=dots, theory=theory_files(sess.m),
+                     printed=printed(sess.m))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

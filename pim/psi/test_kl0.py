@@ -1020,9 +1020,12 @@ class Step3eRows(unittest.TestCase):
         m.op_or(code, 0, 0, 1, 3, 0)
         self.assertEqual((m.x[2], m.x[3]), (0b1000, 0b1110))
         # P5b step 3: negatives are 32-bit words (and, or); shift_right is
-        # logical; a result past 32 bits still refuses
+        # logical; a count of 32 still refuses
         for op, x, y, want in ((m.op_shift_right, -8, 1, 0x7ffffffc), (m.op_and, -1, 1, 1),
-                               (m.op_or, 1, -1, -1), (m.op_shift_left, 0x40000000, 1, -(1 << 31))):
+                               (m.op_or, 1, -1, -1), (m.op_shift_left, 0x40000000, 1, -(1 << 31)),
+                               # 2026-12-27: bits past bit 31 are lost (KWIC's
+                               # bit count, searchMan.esp:226-239)
+                               (m.op_shift_left, -65536, 1, -131072), (m.op_shift_left, -(1 << 31), 1, 0)):
             m.x[0], m.x[1] = x, y
             op(code, 0, 0, 1, 2, 0)
             self.assertEqual(m.x[2], want, (op, x, y))

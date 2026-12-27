@@ -525,12 +525,14 @@ def window_texts(m):
 def report(upto=None):
     """The session run to UPTO -> {stop, stages, texts: {stage: windows},
     unloaded, io} (psi/test_kappa2.py)"""
+    import spooler
     texts = {}
 
     def each(sess, name):
         texts[name] = window_texts(sess.m)
     sess, stop, frames = run(upto, each=each)
-    return dict(stop=str(stop), stages=[n for n in frames if n != 'end'], texts=texts, io=sess.m.kappa_io)
+    return dict(stop=str(stop), stages=[n for n in frames if n != 'end'], texts=texts, io=sess.m.kappa_io,
+                printed=[[n, spooler.printed_text(cs)] for n, cs in spooler.printed(sess.m)])
 
 
 def main(argv):

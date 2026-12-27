@@ -87,7 +87,8 @@ WARNINGS = ['analyze_np1>', 'analyze_np3>', 'analyze_np1>', 'analyze_np1>', 'ana
 class Compile(unittest.TestCase):
     def test_compile(self):
         ts, rep = S.compile_package()
-        self.assertEqual(len(ts), 109)
+        # 109 of the archive's, 14 rebuilt (sum_esp/, 2026-12-27)
+        self.assertEqual(len(ts), 123)
         self.assertEqual(rep['failed'], {})
         self.assertEqual(len(rep['dropped']), 2)
         self.assertTrue(all(x.startswith('src/title.v32') for x in rep['dropped']))
@@ -148,11 +149,34 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['warnings'], [])
 
     def test_edit(self):
+        # MAN.j 2 (2)'s example of operation, whole (2026-12-27: the windows
+        # rebuilt, sum_esp/; before, the stop was gen_menu_win), back in the
+        # debugger
+        stop, rep = session('edit')
+        self.assertEqual(rep['stages'][-3:], ['edit_print2', 'edit_back', 'edit_end'])
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertTrue(rep['debugger'][-1].endswith('> Success !!:- '))
+        # the same values as the Summarizing Program's own (test_analyse)
+        self.assertEqual([e[1] for e in rep['eval']], list(range(1, 17)))
+
+    def test_edit_printed(self):
+        # its two 印刷, through the printer's spooler: the text, what is over
+        # the borderline (4) underlined; then the extract, which is just that
+        _stop, rep = session('edit')
+        (n1, (text,)), (n2, (extract,)) = rep['printed']
+        self.assertEqual((n1, n2), ('printer.1', 'printer.2'))
+        import re
+        self.assertEqual(''.join(re.findall(r'\[(.*?)\]', ''.join(text))), ''.join(extract))
+        # the units of GOLF.mea, which gives five of them twice, in order
+        org = re.sub(r'\s', '', S.text('src/GOLF.org'))
+        got = re.sub(r'[\[\]\s]', '', ''.join(text))
+        self.assertTrue(got.startswith(org[:org.index('スコアだった。') + 7][:60]), got[:80])
+        self.assertEqual(got.count('スコアだった。'), 2)
+
+    def test_edit_held(self):
+        # with no .con (the held route) the text is not read
         stop, rep = session('edit', 'held')
-        self.assertEqual(stop, 'simpos: send simpos##gen_menu_win:gen_menu_win/3 (class class not loaded)')
-        # (offset moved 2026-12-19 by the LOCelm after each class constant,
-        # espc.CLASS_LOC; with it off @163c holds)
-        self.assertEqual(rep['where'][0], 'cogito_v32##youyaku_edit @17be')
+        self.assertEqual(rep['printed'], [])
 
     def test_wkm(self):
         stop, rep = session('wkm', 'held')

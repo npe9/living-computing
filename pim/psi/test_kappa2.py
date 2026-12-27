@@ -177,6 +177,19 @@ class Session(unittest.TestCase):
                      'Temporary area size     : 200', '... report end !'):
             self.assertIn(line, text)
 
+    def test_report_printed(self):
+        # PRINT in the report's menu (held REPPROCESS.ESP:337-365), through
+        # the printer's spooler (psi/readme/spooler.md): the page's lines
+        # are the window's
+        (job,) = session()['printed']
+        self.assertEqual(job[0], 'format_printer.1')
+        (page,) = job[1]
+        window = shown('report').split('... report end !')[0]
+        self.assertIn('Database name           :          kappadb', page)
+        self.assertEqual(len(page), 20)
+        self.assertEqual([ln for ln in page if ln.rstrip() not in window], [])
+        self.assertIn('... print end !', shown('report_format'))
+
     def test_shutdown(self):
         # RUNNING names the database file, the shutdown state does not
         self.assertIn('DB_file : database.kappa', shown('running_success'))
