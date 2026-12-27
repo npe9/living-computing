@@ -115,7 +115,8 @@ class Package(unittest.TestCase):
 
     def test_example(self):
         # the manual's class of 6.6 compiles as typed
-        self.assertEqual([t.id for t in kappa2.example()], ['kappa##access_kappa', 'kappa##table_a_example'])
+        self.assertEqual([t.id for t in kappa2.example()], ['kappa##access_kappa', 'kappa##table_a_example',
+                                                             'kappa##primitive_example'])
 
 
 class Session(unittest.TestCase):
@@ -135,6 +136,49 @@ class Session(unittest.TestCase):
                          [('Value1-1', [('Value21-11', ['Value22-111', 'Value22-112']),
                                         ('Value21-12', ['Value22-121', 'Value22-122']),
                                         ('Value21-13', ['Value22-131'])])])
+
+    # the rest of the manual's section 6, kappa2_example.esp's class
+    # primitive_example: each part printed under its name
+    def primitives(self, name, until):
+        text = shown('primitives', 'simpos##shell_window')
+        text = text[text.index('\nor\n'):]
+        return text[text.index('\n%s\n' % name) + len(name) + 2:text.index('\n%s\n' % until) + 1].splitlines()
+
+    def test_search_conditions(self):
+        # 6.2.1 (a), 6.2.2.  `or' over two repeating groups: article 1 has
+        # the accession, so all three of its org_level; article 2 has only
+        # the org_level, so all of its accessions.  Their order in 1 is the
+        # held kappaPCM_unnest's (L_22: a combination found again goes last)
+        self.assertEqual(self.primitives('or', 'and'), [
+            '2', '{1,["M10631"],[" ss-DNA nonenveloped viruses"," Microviridae","Viridae"]}',
+            '{2,["X00774"],["Viridae"]}', 'end'])
+        self.assertEqual(self.primitives('and', 'initial'), ['1', '{1,["M10631"],["Viridae"]}', 'end'])
+        self.assertEqual(self.primitives('initial', 'search_data'), ['2', '{1,"AL3CSA"}', '{2,"AL3J"}', 'end'])
+        self.assertEqual(self.primitives('search_data', 'roll_back'), ['1', '{2,"AL3J",261}', 'end'])
+
+    def test_roll_back(self):
+        # 6.1.2: the record added is gone; the tap of the transaction before
+        # is still there and goes on to the second record
+        self.assertEqual(self.primitives('roll_back', 'la'), [
+            "{'Value1-1'}", "{'Value1-1'}", "{'Value1-2'}", "{'Value1-3'}", 'end',
+            "{'Value1-2'}", "{'Value1-1'}", "{'Value1-2'}", 'end'])
+
+    def test_taps(self):
+        # 6.3.2, 6.3.4, 6.4.2: a temporary reading does not move the tap
+        one, two = '{1,"AL3CSA"}', '{2,"AL3J"}'
+        self.assertEqual(self.primitives('la', 'ld'), [one, two, 'end'])
+        self.assertEqual(self.primitives('ld', 'reset_tap la'), [two, one, 'end'])
+        self.assertEqual(self.primitives('reset_tap la', 'reset_tap _'), [two, 'end'])
+        self.assertEqual(self.primitives('reset_tap _', 'temporary'), [two, 'end'])
+        self.assertEqual(self.primitives('temporary', 'replace_record'), ['{1}', '{["M10631"],26}', one, '{2}'])
+
+    def test_replace_and_delete(self):
+        # 6.5: the attribute of the tap replaced, the rest of the record
+        # kept; the first record deleted
+        replaced = "{'Value1-9'(['Value21-21'(['Value22-211','Value22-212'])])}"
+        got = self.primitives('replace_record', 'delete_record')
+        self.assertEqual((got[0], got[2:]), ("{'Value1-2'}", [replaced, "{'Value1-3'([])}", 'end']))
+        self.assertEqual(self.primitives('delete_record', 'closed'), [replaced, "{'Value1-3'([])}", 'end'])
 
     def test_records_read_back(self):
         # RUNS-MATCHES: the two records of 5.3.2, loaded, then written by

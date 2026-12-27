@@ -88,6 +88,20 @@
     "test_table_list",
     "test_user"
    ]
+  },
+  {
+   "name": "tree_drops_last_pair",
+   "file": "psi/kappa2_simpos.py",
+   "old": "T._term(old + new)",
+   "new": "T._term((old + new)[:-1])",
+   "expect": []
+  },
+  {
+   "name": "hash_index_copies_nothing",
+   "file": "psi/kappa2_esp/ext_system.esp",
+   "old": ":put_contents_with_key(H, L) :- :clear(H), :add_contents_with_key(H, L);",
+   "new": ":put_contents_with_key(H, _) :- :clear(H);",
+   "expect": []
   }
  ]
 }

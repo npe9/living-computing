@@ -99,3 +99,28 @@ end.
 class temporary_choice_window has
 nature standard_temporary_choice_window;
 end.
+
+% scrolling_on_off_menu_with_superior_input_buffer: the table and attribute
+% lists of INDEX MAINTENANCE (IVTMNG.ESP:1264, 1405, 1493) and LOAD/UNLOAD
+% (LUUUIF2.ESP:819), items {String,switch,Id,_}.  Their DO IT takes the
+% items whose status is on (retrieve_all_items/2, `{_,_,Name,_,Status}');
+% a click there is read from the superior as {Id,_} (IVTMNG.ESP:1289).
+% INFERENCE: as_on_off_menu's rule (its stand-in), the status turned over
+% and {Id,Status} given, but at the click, since it is the superior that is
+% read; the natures by the name's parts, as those of
+% essential_scrolling_menu_with_superior_input_buffer.  Bodies OURS.
+class scrolling_on_off_menu_with_superior_input_buffer has
+nature labeled_sash, with_superior_input_buffer, as_scrolling_menu,
+        as_single_select, as_mouse_input, inferior_window;
+instance
+:item_clicked(W, X, Y) :-
+        :item_at(W, X, Y, Item), vector_element(Item, 1, switch), !,
+        vector_element(Item, 2, Id), :get_item_status(W, Id, S0), other(S0, S),
+        :set_item_status(W, Id, S),
+        :inside_rectangle(W, IX, IY, _, _),
+        :delivered(W, {Id, S}, 'mouse#l', X - IX, Y - IY);
+:item_clicked(_, _, _);
+local
+other(on, off) :- !;
+other(_, on);
+end.

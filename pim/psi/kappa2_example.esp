@@ -40,3 +40,98 @@ entered(Out) :-
 shown([], _) :- !;
 shown([Record | Records], Out) :- :putf(Out, "\q.\n", [Record]), shown(Records, Out);
 end.
+
+% The rest of the manual's section 6 (typeset pages 16-19), on its schema
+% gene and its Table A.  OURS, but for the commands and their forms:
+% conditions with `and', `or', `>' and "str*", and ^Cardinality (6.2.1 (a)),
+% search_data (6.2.2), la and ld (6.3.2), a format of attributes (6.3.3),
+% delete_tap and reset_tap (6.3.4), temporary reading by a format and by
+% another tap (6.4.2), replace_record and delete_record at the place of a
+% normal reading (6.5.2, 6.5.3), roll_back (6.1.2).
+% la and ld take the value too: V4.2 refuses `la(name)', which the manual
+% allows (ITRCHK.ESP access_type_check/2, wrong_access_type).
+% The set given to replace_record is a Case 2 one: a Case 1 set, which has
+% the places in the repeating groups, is refused (tap_type_error).
+class primitive_example has
+nature as_program;
+instance
+:goal(Obj) :-
+        :self(#process, Process), :standard_output(Process, Out),
+        :create(#kappa##kappa, on, K),
+        :open(K, []),
+        searches(K, Out),
+        rolled_back(K, Out),
+        taps(K, Out),
+        changed(K, Out),
+        :close(K),
+        :putl(Out, "closed");
+local
+% `or' over two repeating groups: each record found on one of them has all
+% the occurrences of the other (kappaPCM_unnest, its 2-3 tree)
+searches(K, Out) :-
+        :begin_transaction(K, [{gene, read}]),
+        :putl(Out, "or"),
+        :search_index(K, gene, ``(accession = "M10631" or org_level = "Viridae"), S1, C1),
+        found(K, S1, C1, ``(gene(article_id, accession, org_level)), Out),
+        :putl(Out, "and"),
+        :search_index(K, gene, ``(accession = "M10631" and org_level = "Viridae"), S2, C2),
+        found(K, S2, C2, ``(gene(article_id, accession, org_level)), Out),
+        :putl(Out, "initial"),
+        :search_index(K, gene, ``(name = "AL3*"), S3, C3),
+        found(K, S3, C3, ``(gene(article_id, name)), Out),
+        :putl(Out, "search_data"),
+        :search_data(K, gene, ``(length > 200), S4, C4),
+        found(K, S4, C4, ``(gene(article_id, name, length)), Out),
+        :end_transaction(K);
+% the tap T, made in a transaction that ended, is there after the next one
+% is rolled back, at its place; the record added in that one is not
+rolled_back(K, Out) :-
+        :putl(Out, "roll_back"),
+        :begin_transaction(K, [{'Table A', exclusive}]),
+        :create_tap(K, rs, ``('Table A'('Attr1')), T),
+        :read_record(K, T, _, R1), line(Out, R1),
+        :end_transaction(K),
+        :begin_transaction(K, [{'Table A', exclusive}]),
+        :create_tap(K, rs, 'Table A', T1),
+        :add_record(K, T1, {{'Value1-3', []}}),
+        listed(K, ``('Table A'('Attr1')), Out),
+        :roll_back(K),
+        :begin_transaction(K, [{'Table A', exclusive}]),
+        :read_record(K, T, _, R2), line(Out, R2),
+        listed(K, ``('Table A'('Attr1')), Out),
+        :end_transaction(K);
+taps(K, Out) :-
+        :begin_transaction(K, [{gene, read}]),
+        :putl(Out, "la"), :create_tap(K, la(name, "A"), ``(gene(article_id, name)), T1), records(K, T1, Out),
+        :putl(Out, "ld"), :create_tap(K, ld(name, "Z"), ``(gene(article_id, name)), T2), records(K, T2, Out),
+        :putl(Out, "reset_tap la"), :reset_tap(K, T1, la(name, "AL3J")), records(K, T1, Out),
+        :putl(Out, "reset_tap _"), :reset_tap(K, T1, _), records(K, T1, Out),
+        :putl(Out, "temporary"), :create_tap(K, rs, ``(gene(article_id)), T3),
+        :read_record(K, T3, _, R1), line(Out, R1),
+        :read_record(K, T3, ``(gene(accession, a)), R2), line(Out, R2),
+        :read_record(K, T3, T1, R3), line(Out, R3),
+        :read_record(K, T3, _, R4), line(Out, R4),
+        :end_transaction(K);
+changed(K, Out) :-
+        :putl(Out, "replace_record"),
+        :begin_transaction(K, [{'Table A', exclusive}]),
+        :create_tap(K, rs, 'Table A', T),
+        :add_record(K, T, {{'Value1-3', []}}),
+        :search_index(K, 'Table A', ``('Table A' ::: {'Attr21' = 'Value21-21'}), S),
+        :create_tap(K, ss(S), ``('Table A'('Attr1')), T1),
+        :read_record(K, T1, _, R), line(Out, R),
+        :replace_record(K, T1, {'Value1-9'}),
+        :end_transaction(K),
+        :begin_transaction(K, [{'Table A', exclusive}]),
+        listed(K, 'Table A', Out),
+        :putl(Out, "delete_record"),
+        :reset_tap(K, T, rs), :read_record(K, T, _, _), :delete_record(K, T),
+        listed(K, 'Table A', Out),
+        :end_transaction(K);
+found(K, Set, Cardinality, Format, Out) :-
+        line(Out, Cardinality), :create_tap(K, ss(Set), Format, T), records(K, T, Out), :delete_tap(K, T);
+listed(K, Format, Out) :- :create_tap(K, rs, Format, T), records(K, T, Out), :delete_tap(K, T);
+records(K, T, Out) :- :read_record(K, T, _, R), line(Out, R), R \== end, !, records(K, T, Out);
+records(_, _, _);
+line(Out, X) :- :putf(Out, "\q\n", [X]);
+end.

@@ -3,6 +3,7 @@ of psi/kappa2.py only.  OURS; one label a method in LABELS.
 The methods written in ESP are in kappa2_esp/ext_*.esp, each with its source."""
 
 LABELS = {
+    'pcb word 3 of the system processes': 'OURS (0: they take no time here)',
     'disk_unit transfer/5': 'OURS (the pages of a logical volume, kept on the machine; a page never written is zero)',
     'library check_info/3': 'INFERENCE (the kind `template\' answered as `object\'; what is loaded OURS)',
     'standard_io_buffer begun_with/2': 'OURS (create/3 with a string, USAGE MDUCONV.ESP:406)',
@@ -13,6 +14,13 @@ LABELS = {
     'symbolizer get_atom_token/3, get_number_token/3, enter_atom/3, in/2, get_atom/3':
         'INFERENCE (tokens as code lists, USAGE pool.esp:140-147; an atom entered is itself, KP_ARO.ESP:81)',
 }
+# kappaBCK_timer and kappaLUU_timer (BCKTIME.ESP, LUUTIME.ESP) read word 3
+# of the process control blocks of four system processes (memory manager,
+# timer handler, overseer of I/O time-outs, calendar clock: the slots
+# s_*_no) at the start and the end of the work and print the differences as
+# time.  OURS: those processes take no time on this machine, so the word
+# stays 0.  The numbers: LUUTIME.ESP's and BCKTIME.ESP's slots (HELD).
+SYSTEM_PROCESSES = (2, 8, 17, 36)
 PAGE = 2048             # 16-bit elements (manual 7: 4,096 bytes)
 
 
@@ -40,6 +48,8 @@ def install(m):
     m.models = dict(m.models)
     m.kappa_disk = {}           # {volume name: {page: [2048 words]}}
     m.kappa_io = {'read': 0, 'write': 0}
+    for n in SYSTEM_PROCESSES:
+        m.pcb[(n, 3)] = 0
     m.short_source = True               # kl0 op_copy_string_elements
     two_three_tree.install(m)
     m.models[('simpos##two_three_tree', 'class', 'put_contents', 4)] = put_contents

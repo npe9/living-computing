@@ -167,6 +167,14 @@ def compile_package():
 
 # ---------------------------------------------------------------- the machine
 
+COORDINATOR = [
+    ('        type_ahead(Class, W),\n        :has_been_selected(W),\n',
+     '        type_ahead(Class, W),\n        :put(Class!events, {has_been_selected, W}),\n'),
+    (':event(Class, Event) :- Class!shut == yes, !;\n',
+     ':event(Class, Event) :- Class!shut == yes, !;\n:event(Class, {has_been_selected, W}) :- !, :has_been_selected(W);\n'),
+]
+
+
 def standins():
     """the Kappa-local stand-ins (psi/kappa2_esp/*.esp), compiled into
     simpos; a refusal is loud"""
@@ -178,6 +186,21 @@ def standins():
         refused = [r for t in ts for r in t.refusals]
         assert not failed and not refused, (f, failed, refused)
         out += ts
+    # NF2 TABLE USER I/F: its window's select notice, which reads the slot
+    # pbm (pbwin.esp:72), must come after the program has set that slot, its
+    # last act in making the window (pbm.esp:1550-1569).  INFERENCE: SIMPOS
+    # sends the notice from the window system's own process; so here the
+    # coordinator's process sends it, when it takes the event.  The shared
+    # stand-in sends it inside select_window/2; a copy with this one line
+    # changed is Kappa-II's coordinator only
+    with open(os.path.join(HERE, 'standin', 'coordinator.esp'), encoding='utf-8') as h:
+        esp = h.read()
+    for old, new in COORDINATOR:
+        assert esp.count(old) == 1, ('coordinator.esp', old, esp.count(old))
+        esp = esp.replace(old, new)
+    ts, failed = espc.compile_text(esp, 'simpos', path='coordinator.esp')
+    assert not failed and not [r for t in ts for r in t.refusals], failed
+    out += ts
     return out
 
 
@@ -199,7 +222,7 @@ def example():
         defs += espc.class_defs(segs, name)
     ts, failed = espc.compile_classes(defs, PACKAGE)
     refused = [r for t in ts for r in t.refusals]
-    assert len(ts) == 2 and not failed and not refused, (len(ts), failed, refused)
+    assert len(ts) == 3 and not failed and not refused, (len(ts), failed, refused)
     return ts
 
 
@@ -399,6 +422,8 @@ LOADING = [                             # manual 5.4.3, Appendix A and B
 ]
 EXAMPLE = [                             # manual 6.2.1 (b), 6.6
     ('table_a', ['click l 300 250', 'quiet'] + typed('call kappa##table_a_example')),
+    # the rest of section 6 (kappa2_example.esp)
+    ('primitives', ['click l 300 250', 'quiet'] + typed('call kappa##primitive_example')),
 ]
 REPORT = [                              # manual 9
     ('report', from_menu('REPORTING') + [('pick', 'DATABASE'), ('pick', 'PHYSICAL')]),
