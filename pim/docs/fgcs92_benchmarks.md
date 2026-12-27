@@ -57,7 +57,7 @@ our program against another program of ours:
 | Problem | Answer on PIMOS | `fgcs92_oracle.py` |
 |---|---|---|
 | 8 x 5 box | 3,106 packings | the same, a bit-mask search |
-| 10 x 6 box | see the row | 9,356, a bit-mask search (4 x 2,339) |
+| 10 x 6 box | 9,356 packings (1,394 M reductions) | the same, a bit-mask search (4 x 2,339) |
 | 6 x 6 grid | 36 reached, sum 4,827, greatest 293 | the same, Dijkstra |
 | 160 x 160 grid (TR-531's) | 25,600 reached, sum 98,776,845, greatest 6,997 | the same, Dijkstra |
 | 300 x 300 grid (the paper's 90,000 nodes) | 90,000 reached, sum 795,015,713, greatest 16,849 | the same, Dijkstra |

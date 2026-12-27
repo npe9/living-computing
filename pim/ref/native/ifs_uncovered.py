@@ -257,16 +257,22 @@ def run(argv):
         with tempfile.TemporaryDirectory(prefix='pim_unc_') as root:
             env = dict(os.environ, PE_NATIVE_TMP=root)
             cmd = [sys.executable, os.path.abspath(__file__), '--one', name, out] + ([str(n)] if n else [])
-            p = subprocess.Popen(cmd, env=env, start_new_session=True)
+            p, late = subprocess.Popen(cmd, env=env, start_new_session=True), False
             try:
                 p.wait(ROWS[name].get('timeout', 600))
             except subprocess.TimeoutExpired:
-                pass
+                late = True
             finally:                    # a SIGTERM to the runner too (main)
                 if p.poll() is None:
                     os.killpg(p.pid, 9)     # the group this runner made: the row and its server
                     p.wait()
-        with open(os.path.join(out, name + '.json')) as f:
+        rec = os.path.join(out, name + '.json')
+        if p.returncode and not late:   # the row or its server died (the container's memory limit): no result
+            if os.path.exists(rec):
+                os.unlink(rec)
+            print('%-16s DIED (status %s): not a result, run it again' % (name, p.returncode), flush=True)
+            continue
+        with open(rec) as f:
             print('%-16s %s' % (name, classify(ROWS[name], json.load(f))), flush=True)
     return 0
 
