@@ -28,6 +28,7 @@ Injections, OBSERVED (tools/injections/gc.json, tools/inject_run.py):
   code_does_not_matter     test_modes_chosen
   few_freed_ignored        test_few_freed_then_all
   no_trigger               test_trigger
+  dropped_cells_not_counted test_trail_squeezed
   free_pages_not_counted   test_held_gc_checker
   code_not_in_the_heap     test_table_1
   menu_item_counts_only    test_garbage_collection_and_after_shut_down
@@ -191,6 +192,9 @@ class Stacks(Base):
         self.assertEqual(call(self.m, 'after', 200, K.Var())[0][1], '200')
         self.assertGreater(H.last['trail_dropped'], 200)
         self.assertLess(H.last['after']['trail'], 5)
+        # the figures: the entries and the cells only they reached are counted before
+        self.assertEqual(H.last['before']['trail'] - H.last['after']['trail'], H.last['trail_dropped'])
+        self.assertGreater(H.last['before']['global'] - H.last['after']['global'], 200)
 
     def test_solutions_after(self):
         for mode in (1, 2, 3):

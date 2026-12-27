@@ -17,8 +17,8 @@
   {
    "name": "heap_trail_not_marked",
    "file": "psi/psigc.py",
-   "old": "                self.mark(self.kids(b), seen, area)\n        dropped",
-   "new": "                pass\n        dropped",
+   "old": "                self.mark(self.kids(b), seen, area)\n        sizes",
+   "new": "                pass\n        sizes",
    "expect": [
     "test_heap_trail",
     "test_same_results"
@@ -124,7 +124,7 @@
   {
    "name": "trail_not_squeezed",
    "file": "psi/psigc.py",
-   "old": "            if i < lowest:\n                continue\n",
+   "old": "            if i < lowest:\n                out.append(v)\n                continue\n",
    "new": "",
    "expect": [
     "test_choice_points_moved",
@@ -161,8 +161,8 @@
   {
    "name": "code_not_in_the_heap",
    "file": "psi/psigc.py",
-   "old": "return {'system': system, 'heap': heap + self.code_words()",
-   "new": "return {'system': system, 'heap': heap",
+   "old": "        rest = self.code_words() + (self.old_words if mode != 1 else 0)",
+   "new": "        rest = self.old_words if mode != 1 else 0",
    "expect": [
     "test_table_1"
    ]
@@ -186,6 +186,15 @@
    "new": "return MEMORY",
    "expect": [
     "test_held_gc_checker"
+   ]
+  },
+  {
+   "name": "dropped_cells_not_counted",
+   "file": "psi/psigc.py",
+   "old": "        before['trail'] = sum(sizes)\n",
+   "new": "        before['trail'] = after['trail']\n",
+   "expect": [
+    "test_trail_squeezed"
    ]
   }
  ]

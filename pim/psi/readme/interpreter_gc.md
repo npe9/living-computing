@@ -60,7 +60,7 @@ variable ran. `cal_esp.variable_tree` gives CAL the shape it reads.
 | Modes 1, 2, 3 (Table 3) | `collect(mode)` |
 | New area normally, mode 3 when code was made; the whole heap when little was freed (3.2) | `mode_now`, `manage`; "little" is a quarter (OURS: no figure printed) |
 
-It starts when 1 M words were allocated since the last one (OURS; TR-213 p4:
+It starts when 16 M words were allocated since the last one (OURS; TR-213 p4:
 when no page is free). What is OURS in the model, and how blocks held only by
 the host's Python are kept, is in the head of `psi/psigc.py`.
 

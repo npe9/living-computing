@@ -57,13 +57,14 @@ wake_hooks (the instruction boundary where a due collection runs).
     PSI_GC_LOG=FILE       one line per collection added to FILE
 """
 import collections
+import itertools
 import os
 import re
 import sys
 import time
 import weakref
 
-LIMIT = 1 << 20         # OURS: words allocated since the last GC that start one ("no page free")
+LIMIT = 1 << 24         # OURS: words allocated since the last GC that start one ("no page free")
 FEW = 0.25              # OURS: TM-1021's "set value": freed / collected at or under it, mode 1 follows
 PAGE = 1024             # words a page: HELD, pimmcsp csp_sys_init page_size/2 (psi/csp_machine.py)
 MEMORY = 0x10000        # pages of memory: 64 Mw, INFERENCE as csp_machine.SYSTEM_REGISTERS[4]
@@ -220,25 +221,34 @@ class Heap:
             return (o.var, o.prev)
         return ()
 
-    def mark(self, roots, seen, area, stacks=False):
+    def mark(self, roots, seen, area):
         """mark what ROOTS reach; SEEN: id -> object, of every node met; a
-        block outside AREA (an old one in a new-area GC) is not entered, and
-        with STACKS no heap block is"""
-        K, old, new, kids = self.K, self.old, self.new, self.kids
+        block outside AREA (an old one in a new-area GC) is not entered"""
+        K, kids = self.K, self.kids
+        Var, Cons, Vec, Instance = K.Var, K.Cons, K.Vec, K.Instance
         leaf = {int, str, bool, type(None), float, bytes, K.Atom, K.ClassRef, K.Flt, K.Level, K.Barrier, K.Code}
-        new_only = area is self.new or stacks
-        todo = [roots]
+        skip = self.old if area is self.new else ()
+        todo = list(roots)
+        pop, push, extend = todo.pop, todo.append, todo.extend
         while todo:
-            for x in todo.pop():
-                if type(x) in leaf:
-                    continue
-                k = id(x)
-                if k in seen or (new_only and k in old) or (stacks and k in new):
-                    continue
-                seen[k] = x
-                ch = kids(x)
-                if ch:
-                    todo.append(ch)
+            x = pop()
+            t = type(x)
+            if t in leaf:
+                continue
+            k = id(x)
+            if k in seen or k in skip:
+                continue
+            seen[k] = x
+            if t is Var:
+                push(x.ref)
+            elif t is Cons:
+                extend(x.args)
+            elif t is Vec and type(x.args) is list:
+                extend(x.args)
+            elif t is Instance:
+                extend(x.slots)
+            else:
+                extend(kids(x))
 
     def register_sets(self):
         """[(owner, registers)]: each machine's running registers, and those
@@ -265,29 +275,30 @@ class Heap:
     # -- the trail (collect_stack_garbage) -----------------------------------
     def squeeze(self, r, seen):
         """a process's trail: the entries that no choice point can undo, and
-        those whose variable nothing reaches, taken out -> how many"""
+        those whose variable nothing reaches, taken out -> them"""
         stack, trail = r[5], r[6]
         lowest = stack[0].trail if stack else len(trail)
         uses = None
-        keep, at = [], []
+        keep, at, out = [], [], []
         for i, v in enumerate(trail):
             at.append(len(keep))
             if i < lowest:
+                out.append(v)
                 continue
             if type(v) is self.K.Var and id(v) not in seen:
                 if uses is None:
                     uses = collections.Counter(map(id, trail))
                 # the trail's own references, `v`, enumerate's and getrefcount's
                 if sys.getrefcount(v) - uses[id(v)] <= _VAR_REFS[0]:
+                    out.append(v)
                     continue
             keep.append(v)
         at.append(len(keep))
-        gone = len(trail) - len(keep)
-        if gone:
+        if out:
             for ch in stack:
                 ch.trail = at[ch.trail]
             trail[:] = keep
-        return gone
+        return out
 
     # -- what the host holds -------------------------------------------------
     def held(self, dead, area, seen):
@@ -340,7 +351,6 @@ class Heap:
     def _collect(self, mode):
         t0 = time.perf_counter()
         sets = self.register_sets()
-        before = self.usage(sets)
         area = self.new if mode in (2, 3) else None
         if area is None:                    # the whole heap: one area
             self.old.update(self.new)
@@ -350,9 +360,22 @@ class Heap:
         if mode != 1:
             for b in self.trail.values():   # TM-1021 3.2: the old cells the heap trail holds
                 self.mark(self.kids(b), seen, area)
-        dropped = sum(self.squeeze(r, seen) for _o, r in sets)
+        sizes = [len(r[6]) for _o, r in sets]
+        dropped = [v for _o, r in sets for v in self.squeeze(r, seen)]
         for _o, r in sets:                  # the entries left keep their variables
             self.mark(r[6], seen, area)
+        blocks = self.old if area is self.new else area
+        after = self.stacks(seen, blocks, area, sets)
+        n = len(seen)                       # what only the entries taken out reached
+        self.mark(dropped, seen, area)
+        gone = dict(itertools.islice(seen.items(), n, None))
+        for k in gone:
+            del seen[k]
+        before = {k: v + after[k] for k, v in self.stacks(gone, blocks, area, ()).items()}
+        before['trail'] = sum(sizes)
+        n_dropped = len(dropped)
+        del dropped, gone
+        v = r = None
         dead = [o for k, o in area.items() if k not in seen]
         pinned = 0
         if dead and not STRICT[0]:
@@ -371,11 +394,14 @@ class Heap:
                     area[k] = x
                     adopted += 1
         target = sum(map(self.size, area.values()))
+        rest = self.code_words() + (self.old_words if mode != 1 else 0)
+        before['heap'], after['heap'] = rest + target, rest + target
         freed = 0
         for o in dead:                      # sweep and slide: the order is kept
             freed += self.size(o)
             del area[id(o)]
             self.destroy(o)
+        after['heap'] -= freed
         n_dead, self.marked = len(dead), len(seen)
         seen.clear()
         del dead
@@ -392,10 +418,9 @@ class Heap:
         t2 = time.perf_counter()
         code_new = self.code_made()
         s = dict(n=len(self.stats) + 1, mode=mode, target=target, live=target - freed, freed=freed,
-                 blocks=n_dead, held=pinned, trail_dropped=dropped, heap_trail=len(self.trail),
+                 blocks=n_dead, held=pinned, trail_dropped=n_dropped, heap_trail=len(self.trail),
                  adopted=adopted, mark=t1 - t0, compact=t2 - t1, total=t2 - t0, before=before,
-                 after=None, code=code_new)
-        s['after'] = self.usage(self.register_sets())
+                 after=after, code=code_new)
         self.words = self.count = self.asked = 0
         self.stats.append(s)
         self.last = s
@@ -472,34 +497,32 @@ class Heap:
                 n += w
         return n
 
-    def usage(self, sets):
-        """{area: words in use} (TM-1021 Table 1's areas)"""
+    def stacks(self, cells, blocks, area, sets):
+        """{area: words in use} of the areas but the heap (TM-1021 Table 1),
+        from the CELLS marked (heap blocks, in BLOCKS or AREA, left out) and
+        the register sets"""
         K = self.K
-        machines = list(self.machines)
-        system = sum(len(m.pcb) for m in machines) + sum(
-            len(v) for cs in {id(m.class_slots): m.class_slots for m in machines}.values() for v in cs.values())
-        heap = self.old_words + sum(map(self.size, self.new.values()))
-        choices, trail, roots = 0, 0, []
-        for _o, r in sets:
-            system += 10                        # the registers a process control block keeps
-            trail += len(r[6])
-            choices += sum(7 + len(ch.x) for ch in r[5])
-            roots += [r[1], r[2], r[3], r[5], r[6], r[7]]
-        cells = {}
-        self.mark(roots, cells, None, stacks=True)
-        glob = frames = 0
-        for x in cells.values():
+        Cons, Vec, Var, Frame, Choice = K.Cons, K.Vec, K.Var, K.Frame, K.Choice
+        glob = local = 0
+        for k, x in cells.items():
             t = type(x)
-            if t is K.Cons:
-                glob += 2
-            elif t is K.Vec:
-                glob += 1 + len(x.args)
-            elif t is K.Var:
+            if t is Var:
                 glob += 1
-            elif t is K.Frame:
-                frames += 3 + len(x.y)
-        return {'system': system, 'heap': heap + self.code_words(), 'global': glob,
-                'local': frames + choices, 'trail': trail}
+            elif t is Cons:
+                if k not in area and k not in blocks:
+                    glob += 2
+            elif t is Vec:
+                if k not in area and k not in blocks:
+                    glob += 1 + len(x.args)
+            elif t is Frame:
+                local += 3 + len(x.y)
+            elif t is Choice:
+                local += 7 + len(x.x)
+        machines = list(self.machines) if sets else ()
+        return {'system': sum(len(m.pcb) for m in machines) + 10 * len(sets) + sum(
+                    len(v) for cs in {id(m.class_slots): m.class_slots for m in machines}.values()
+                    for v in cs.values()),      # 10: the registers a process control block keeps
+                'heap': 0, 'global': glob, 'local': local, 'trail': sum(len(r[6]) for _o, r in sets)}
 
 
 def _calibrate_var(K):
@@ -526,7 +549,7 @@ def free_pages(heap):
     seen = {}
     sets = heap.register_sets()
     heap.mark(heap.roots(sets), seen, None)
-    return sum(heap.squeeze(r, seen) for _o, r in sets) // PAGE
+    return sum(len(heap.squeeze(r, seen)) for _o, r in sets) // PAGE
 
 
 def install(K):
@@ -555,6 +578,14 @@ def install(K):
         inst_init(self, cid, slots)
         h.alloc(self, 1 + len(slots))
     K.Vec.__init__, K.Str.__init__, K.Instance.__init__ = vec, string, instance
+
+    set_codes = K.Str.set_codes
+
+    def codes(self, cs):                    # a string made empty and then filled
+        set_codes(self, cs)
+        h.words += len(cs) // 2
+    codes.__doc__ = set_codes.__doc__
+    K.Str.set_codes = codes
 
     copy = K.frozen_copy
 
@@ -686,7 +717,7 @@ def models(table_, K, h):
         r = [r for o, r in sets if o is p] or [m.registers()]
         seen = {}
         h.mark(h.roots(sets), seen, None)
-        return m.proceed() if m.unify(m.x[1], h.squeeze(r[0], seen)) else m.fail()
+        return m.proceed() if m.unify(m.x[1], len(h.squeeze(r[0], seen))) else m.fail()
 
     def pages(m):
         return m.proceed() if m.unify(m.x[0], free_pages(h) if h else 0) else m.fail()
