@@ -134,6 +134,16 @@ def install(m, rule=False):
     import txtstrct
     import kl0 as K
     import ptfdump as P
+    # INSTALL 6 (HELD), "Save all classes using the librarian window": each
+    # has its template file, so Load finds a held proof (manual 3.3.1)
+    m.saved_classes = set()
+    # library get_class_object/3 fails on a class that is not there.  HELD:
+    # the saved proof cap_proof##imp_test names the filter class system(nil),
+    # which no package holds, and has its extracted program, so Extract went
+    # on through my_extract.esp's `filter(_,Program,Program)`, reached only
+    # when get_class_object/3 fails.  For this application's sessions; kl0
+    # refuses elsewhere (open decision 5)
+    m.missing_class_fails = True
     for p in PACKAGES:
         data = archive()['PACKAGE/%s.pak.1' % p]
         m.lib.load_ptf(data, p)
@@ -143,6 +153,7 @@ def install(m, rule=False):
         # entered here (OURS)
         for r in P.parse_bytes(data)[2]:
             K._RECORDS[r['id']] = r
+            m.saved_classes.add(r['id'])
             K.SIMPOS_MODELS[(r['id'], 'class', 'package_name', 2)] = package_name
             K.SIMPOS_MODELS[(r['id'], 'class', 'class_id', 2)] = class_id
             # the clauses asserted into the class before it was saved (the
@@ -317,6 +328,16 @@ PROVE = [('goal_select', ['click r 300 54', 'quiet']),
 # the theorem (before: one prompt, for `true`, then "Error : apply(true,
 # a=>(a=>b)=>b)": the data was not read)
 ROUTES = {'start': SESSION + AB + PROVE, 'manual': STEP1 + SESSION + AB + PROVE}
+# a proof the archive holds, loaded by name (manual 3.3.1): the package
+# cap_proof, the logic, macro and execution class its own.  With PIMOS:
+# psi/papyrus_link.py
+for _name in ('imp_test', 'primes'):
+    ROUTES[_name] = [('load', SESSION[0][1]),
+                     ('name', ['click l 400 820', 'quiet', 'type ' + _name, 'key enter', 'quiet']),
+                     # "type definition (...) object exist.Over load (Y/N) ?",
+                     # then ext's: the installed ones kept
+                     ('type_kept', ['type n', 'quiet']), ('ext_kept', ['type n', 'quiet']),
+                     ] + PROVE[-2:]
 RULE_ROUTES = ('manual',)
 
 

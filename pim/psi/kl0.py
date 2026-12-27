@@ -155,6 +155,8 @@ class Atom:
 
 
 NIL = Atom('[]')
+# the number in the name of a machine's first new_atom/1 (op_new_atom; OURS)
+NEW_ATOM_FIRST = 0xC000
 # Write mode (MENDELS's register-yes drive, 2026-12-01): a structure a
 # put_vector/put_list (or a get_ or unify_list on an unbound variable)
 # makes is filled by the unify instructions that follow by writing its
@@ -1096,6 +1098,8 @@ class Syn:
 
 class Machine:
     def __init__(self, lib, table=None, max_steps=200000):
+        self.missing_class_fails = False    # library_get_class_object
+        self.new_atoms = 0      # new_atom/1's so far (op_new_atom)
         self.lib = lib
         self.rows = table if table is not None else load_table()
         self.codes = {}
@@ -1998,7 +2002,9 @@ class Machine:
         """:get_class_object(#library, Name, Class).  INTERPOLATED from the
         same call sites and fep_services.md §6.4 (601: "the class object of
         that name is taken from simpos##library").  A class not loaded here
-        is refused (fail or raise is not known, gaps.md librarian row 1)."""
+        is refused (fail or raise is not known, gaps.md librarian row 1),
+        but fails on a machine with missing_class_fails (PAPYRUS, whose held
+        proof imp_test shows it failed: psi/papyrus.py install)."""
         name = deref(self.x[0])
         cname = class_atom_name(name)   # an atom or a '##' term (F6 tenth)
         if cname is None:
@@ -2006,6 +2012,8 @@ class Machine:
                           'library get_class_object/3 on %r' % (name,))
         cid = self.lib_class_named(cname)
         if cid is None:
+            if self.missing_class_fails:
+                return self.fail()
             raise Refusal('simpos', 'library get_class_object/3: %s is not loaded' % cname)
         return self.proceed() if self.unify(self.x[1], ClassRef(cid)) else self.fail()
 
@@ -3675,7 +3683,13 @@ class Machine:
             self.enter_pred(c.preds[e[1]])
             self.pc = (c, e[1])
             return
-        t = copy_fresh(e[1], {}, True)
+        # stack vectors, as a clause's code builds them (every held asserted
+        # clause is compiled code: load_held_clauses).  HELD use, 2026-12-27:
+        # papyrus system_filter##mu replace/4 substitutes in the structures
+        # of the extraction rules' facts through stack_vector/2 (mu_filter
+        # .esp); as heap vectors (before) the program extracted from ICOT's
+        # proof cap_proof##primes kept a variable of the proof, unbound
+        t = copy_fresh(e[1], {}, False)
         if arity == 0:
             return self.proceed()
         if not isinstance(t, Vec) or len(t.args) != arity + 1:
@@ -4503,11 +4517,20 @@ class Machine:
         # witnessed); the one-register shape from pimmcsp##csp_parameters
         # flatten1/9 @68b `18 0a 00 00`, whose result is unified with the
         # flattened PE map's element for a `@` of PIMM.CONFIG (@687-68c).
-        # Its name is not modelled (OURS: printed as $new_atom)
+        # Its name (2026-12-27; before, every one was named $new_atom, so a
+        # term written as text lost which of its atoms were the same): HELD,
+        # `$$atom$` and a number in hexadecimal capitals.  PAPYRUS's saved
+        # package cap_proof.pak (ICOT 1992) holds 29 such names, among them
+        # runs of consecutive numbers ($$atom$B3CA to $$atom$B3D2), and its
+        # P_TERM/KL1/s_evaluate.kl1 debug2/3 tests for '$$atom$B995'.  The
+        # number INFERENCE the atom's own; OURS: counted per machine from
+        # NEW_ATOM_FIRST, above the held ones, so a run's text does not
+        # depend on what the process did before; the name interned, so the
+        # text read back is the same atom.
         if b or c:
             raise Refusal('operand', 'new_atom with operand bytes %02x %02x: unwitnessed' % (b, c))
-        x = object.__new__(Atom)
-        x.name = '$new_atom'
+        x = Atom('$$atom$%X' % (NEW_ATOM_FIRST + self.new_atoms))
+        self.new_atoms += 1
         self.x[a] = x
         self.nxt(code, off)
 
@@ -5890,7 +5913,7 @@ def load_held_clauses(m, rec):
             # from the cell after `pmi c2` (the chain's try_me_else)
             if next(mm.solve((code, off + 1), args), None) is None:
                 raise Refusal('built-in', '%s: held clause %d did not run' % (rec['id'], mid))
-            fact = copy_fresh(Vec([Atom(name)] + args), {}, True)     # one copy: the sharing kept
+            fact = copy_fresh(Vec([Atom(name)] + args), {}, False)    # one copy: the sharing kept
             if _shape(fact, None) != _shape(head, None):
                 raise Refusal('built-in', '%s: held clause %d ran to %r, its term is %r' % (rec['id'], mid, fact, head))
             how.append((name, arity, 'code'))

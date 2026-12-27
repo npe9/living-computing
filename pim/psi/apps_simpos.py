@@ -693,7 +693,7 @@ def install(models, K):
             cid = dyn_class(m, what)
             clause = unquoted(m.x[1])
             key = dyn_key(m, cid, clause, what)
-            e = ('fact', K.copy_fresh(clause, {}, True))
+            e = ('fact', K.copy_fresh(clause, {}, False))
             st = K.dynamic_store(m.lib).setdefault(key, [])
             st.insert(0, e) if front else st.append(e)
             return m.proceed()
@@ -709,7 +709,7 @@ def install(models, K):
             if e[0] != 'fact':
                 continue
             mark = len(m.trail)
-            if m.unify(clause, K.copy_fresh(e[1], {}, True)):
+            if m.unify(clause, K.copy_fresh(e[1], {}, False)):
                 del st[i]
                 return m.proceed()
             while len(m.trail) > mark:
