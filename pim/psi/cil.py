@@ -1991,7 +1991,8 @@ def pmacs_text(m, w):
 # end of the run whether it is active or killed, and an edit window's text
 TOOL_WINDOWS = ('spec_es##tracer_window', 'spec_ds##editor_frame_window',
                 'spec_ds##editor_edit_window', 'spec_es##inspector_frame_window',
-                'spec_es##inspector_message_window', 'spec_es##tracer_goal_window')
+                'spec_es##inspector_message_window', 'spec_es##tracer_goal_window',
+                'spec_es##tracer_gate_menu')
 
 
 def tool_windows(sess):

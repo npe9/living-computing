@@ -596,6 +596,13 @@ class Trace(unittest.TestCase):
         # and is answered `child`
         self.assertEqual([g for _l, g, _b, _m, _t, child in self.lines() if not child], ['DGEN'])
 
+    def test_gate_menu_closed(self):
+        # the gate menu's 「終了」, the second click it is given, reaches
+        # as_on_off_menu's read/2 as exit(on), and the menu goes (「ゲート・
+        # メニューが消えます」, tracer.tex)
+        t = self.rep.get('tools', {})
+        self.assertEqual(t.get('tracer_gate_menu'), [{'active': 0, 'killed': 0}])
+
     def test_answer(self):
         # `X => 1`, 成功 (the manual's yes), the prompt again
         self.assertTrue(self.rep.get('workspace', '').endswith('CIL> a(X).\n\nX => 1\n成功\n\nCIL> '),

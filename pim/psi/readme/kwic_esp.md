@@ -453,3 +453,16 @@ pmacs_label_font_not_kept, fails test_editor: the input pane's label
 font's partner, since the pmacs_window stand-in keeps the label_font
 option and passes it to its inferior form (INFERENCE; found by the full
 suite's font sweep).
+
+Fourth round, OBSERVED 2026-12-27 (the search route), all 13 new ones
+caught, the failed sets in the JSON's `expect`: macro_vector_term_off,
+macro_argument_not_valued (test_macro_bank_vectors: a name a bank has not
+ends the search, not the step limit), or_string_elements_ands,
+shift_left_bits_kept (these two make the search wrong or stop it:
+test_found), search_plus_dropped, search_save_dropped, search_one_click,
+search_coordinator_missing, locked_missing, parser_gett_missing,
+key_source_not_kept, character_code_not_inserted, lasting_resign_as_resource.
+The older table was re-run on the merged tree: whatever stops the sheet
+route now fails test_editor too, and font_13_clause_off is not caught any
+more, since cbcdss's font_13 class (2026-12-27) gives the same font without
+as_menu's clause.

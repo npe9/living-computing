@@ -45,6 +45,9 @@ catalogued now, so that path runs on no route):
   font_13_clause_off: test_sheet
   set_mode_model_off: test_sheet
   kwic_font_fallback_off: test_sheet
+Since then the sets are in the JSON's `expect` (re-observed 2026-12-27:
+test_editor joins the routes' sets; the last three rows' changes and the
+search route's 13: psi/readme/kwic_esp.md).
 """
 import json
 import os
