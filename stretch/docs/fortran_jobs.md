@@ -105,5 +105,17 @@ library has none), `TYPE,COMPILE`.
 3. CHITRAN's `REEL,PUL` has no container number, and MCP takes such a reel for a
    scratch tape, whose first read is rejected. `--reel PUL=PUL04156` is the operator's
    pencil.
-4. **The model's REWIND sends no channel signal** (Reference Manual p.132 has one).
-   Under MCP the next operation on the tape then waits for ever.
+4. **A REWIND makes the unit not ready until it ends with a channel signal**
+   (Reference Manual p.132), on the model as on the emulator since 2026-12-26
+   (`decks/io_rewind_signal.strap`); MCP waits for that signal. Before, the model sent
+   none, and the next operation on the tape waited for ever under MCP. How long a rewind
+   takes is not modelled: one timer pulse.
+5. **A rejected job with only control cards takes the next job with it. This is MCP, not
+   the model** (diagnosed 2026-12-26 on the emulator). The spooler's card scan
+   (listing p.217, V SC7B / V SC0 / R SWITC) looks at a B card for JOB or COMD only when
+   it is the first one after a card that is neither B nor T: R SWITC turns the test at
+   V SC7B round each time. After `B JOB,BAD` / `B TYPE,NONSENSE` the next `B JOB` is in
+   the same run of B cards, so it is never seen and its deck is never announced; the job
+   after that one is. One data card anywhere in the bad job is enough to save the next
+   (13 decks tried: lost in all 6 with only B and T cards between the JOB cards, run in all
+   7 with another card). An accepted job always has such cards, its program.

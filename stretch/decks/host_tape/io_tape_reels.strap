@@ -72,12 +72,18 @@ START   BD,  $+.32                   ! disabled throughout
         RD,  0($X1), CW4
         REL(SEOP), 0($X1), 0
         CTL, 0($X1), 94              ! REWIND unit 1
+        REL(SEOP), 0($X1), 0
+RW1     CCW, 0($X1), CWT             ! until the rewind ends: ready, with a
+        BZB, CWT+.18, RW1           ! channel signal (Ref. Manual p.132)
         LVI, $X2,  2.0
         REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 2
         RD,  0($X1), CW5
         REL(SEOP), 0($X1), 0
         CTL, 0($X1), 94              ! REWIND unit 2
+        REL(SEOP), 0($X1), 0
+RW2     CCW, 0($X1), CWT             ! until the rewind ends: ready, with a
+        BZB, CWT+.18, RW2           ! channel signal (Ref. Manual p.132)
         REL(SEOP), 0($X1), 0
         RD,  0($X1), CW6
         LVI, $X2,  1.0
@@ -98,6 +104,9 @@ START   BD,  $+.32                   ! disabled throughout
         REL(SEOP), 0($X1), 0
         LOC(SEOP), 0($X1), 0.0($X2)  ! unit 0
         CTL, 0($X1), 94              ! REWIND unit 0
+        REL(SEOP), 0($X1), 0
+RW3     CCW, 0($X1), CWT             ! until the rewind ends: ready, with a
+        BZB, CWT+.18, RW3           ! channel signal (Ref. Manual p.132)
         REL(SEOP), 0($X1), 0
         RD,  0($X1), CW12
 PASS    BEW, $
@@ -131,4 +140,5 @@ R11     DD(BU,64), 0
 R12     DD(BU,64), 0
 R13     DD(BU,64), 0
 R14     DD(BU,64), 0
+CWT     DD(BU,64), 0
         END, START

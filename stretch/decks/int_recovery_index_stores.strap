@@ -17,15 +17,15 @@
 !
 ! Seven cases, each int_recovery_levels case A's shape: an older divide
 ! holds the E-box, the trail runs ahead of the interrupting multiply (ZM,
-! entry 33), two NOPs keep the BD out of the latch clocks.  Each target
+! entry 33), then a BD (with two NOPs before it until 2026-12-26).  Each target
 ! is preset by LX with every field nonzero; the source is $X10 (1234, 67,
 ! 89).  The instructions (Ref. Manual printed page, PDF page):
 !   1 SV  $X10 -> $X1   p.24 (27)    5 Z -> $X5             p.31 (34)
 !   2 SC  $X10 -> $X2   p.24 (27)    6 SIC + B -> $X8       p.41 (44)
 !   3 SR  $X10 -> $X3   p.24 (27)    7 LVI $X9, then SX $X10 -> $X9:
 !   4 SVA $X10 -> $X4   p.29 (32)      one word changed twice ahead
-! EXPECTED: every case recovered to its NEXT (WHERE1-7 = 4244, 4260,
-! 4276, 4292, 4308, 4324, 4341); every target keeps its preset (case 7:
+! EXPECTED: every case recovered to its NEXT (WHERE1-7 = 4244, 4258,
+! 4272, 4286, 4300, 4314, 4329); every target keeps its preset (case 7:
 ! the OLDEST old contents, not the LVI's); X6 and X7 stay 0.  The
 ! injections that show each case is discriminating are at the run line
 ! in tests/run_tests.sh.
@@ -36,6 +36,9 @@
 ! before the SIC ran and the case was recovered whether or not SIC is
 ! given back (the SIC injection passed every check).  First in the trail
 ! it runs ahead again, as int_recovery_levels case B's TI does.
+! NOT SINCE 2026-12-26: the B drains the look-ahead, so the SIC only ever started
+! in the clock StretchCore's intRisingHolds now holds; case 6 lands on it with
+! nothing to give back.
         SLC, (8)4100.0
 START   BD,  $+.32                   ! disable while IA and the mask are set
         LX,  $X10, SRC               ! the source index word
@@ -59,8 +62,6 @@ START   BD,  $+.32                   ! disable while IA and the mask are set
 NEXT1   LVI, $X6, 1                  ! the trail
         SV,  $X10, $X1               ! given back
         LVI, $X7, 1
-        NOP                          ! keeps the BD out of the latch clocks
-        NOP                          ! keeps the BD out of the latch clocks
         BD,  $+.32
 RTN1    BD,  $+.32                   ! case 1's routine branches here
         BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
@@ -75,8 +76,6 @@ RTN1    BD,  $+.32                   ! case 1's routine branches here
 NEXT2   LVI, $X6, 1                  ! the trail
         SC,  $X10, $X2               ! given back
         LVI, $X7, 1
-        NOP                          ! keeps the BD out of the latch clocks
-        NOP                          ! keeps the BD out of the latch clocks
         BD,  $+.32
 RTN2    BD,  $+.32                   ! case 2's routine branches here
         BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
@@ -91,8 +90,6 @@ RTN2    BD,  $+.32                   ! case 2's routine branches here
 NEXT3   LVI, $X6, 1                  ! the trail
         SR,  $X10, $X3               ! given back
         LVI, $X7, 1
-        NOP                          ! keeps the BD out of the latch clocks
-        NOP                          ! keeps the BD out of the latch clocks
         BD,  $+.32
 RTN3    BD,  $+.32                   ! case 3's routine branches here
         BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
@@ -107,8 +104,6 @@ RTN3    BD,  $+.32                   ! case 3's routine branches here
 NEXT4   LVI, $X6, 1                  ! the trail
         SVA, $X10, $X4               ! given back
         LVI, $X7, 1
-        NOP                          ! keeps the BD out of the latch clocks
-        NOP                          ! keeps the BD out of the latch clocks
         BD,  $+.32
 RTN4    BD,  $+.32                   ! case 4's routine branches here
         BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
@@ -123,8 +118,6 @@ RTN4    BD,  $+.32                   ! case 4's routine branches here
 NEXT5   LVI, $X6, 1                  ! the trail
         Z,   $X5                     ! given back
         LVI, $X7, 1
-        NOP                          ! keeps the BD out of the latch clocks
-        NOP                          ! keeps the BD out of the latch clocks
         BD,  $+.32
 RTN5    BD,  $+.32                   ! case 5's routine branches here
         BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
@@ -140,8 +133,6 @@ NEXT6   SIC, $X8                     ! into index word 8: given back
         B,   $+.32                   ! SIC's branch: to the next word
         LVI, $X6, 1                  ! the rest of the trail
         LVI, $X7, 1
-        NOP                          ! keeps the BD out of the latch clocks
-        NOP                          ! keeps the BD out of the latch clocks
         BD,  $+.32
 RTN6    BD,  $+.32                   ! case 6's routine branches here
         BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case
@@ -157,8 +148,6 @@ NEXT7   LVI, $X6, 1                  ! the trail
         LVI, $X9, 1                  ! index word 9, first change
         SX,  $X10, $X9               ! ... second change: both given back
         LVI, $X7, 1
-        NOP                          ! keeps the BD out of the latch clocks
-        NOP                          ! keeps the BD out of the latch clocks
         BD,  $+.32
 RTN7    BD,  $+.32                   ! case 7's routine branches here
         BBZ, $ZM,  $+1.0             ! no ZM left pending for the next case

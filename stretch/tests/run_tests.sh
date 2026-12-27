@@ -2720,7 +2720,7 @@ run "TAPE CONTROL: density, mode and erase-long-gap functions accepted with EOP"
 run "TAPE CONTROL: WRITE TAPE MARK writes the mark SPACE FILE finds, and advances" ./run_program.sh ../decks/io_tape_mark.strap StretchTapeMarkTb \
     "c1:323=0x0000200000000000" "c2:324=0x0000220000000000" \
     "b0:326=0x0f00000000000000" "b1:327=0x0f00000000000000" \
-    "b2:328=0x000000000012d687" "b3:329=0x0f00000000000000" "PC=418"
+    "b2:328=0x000000000012d687" "b3:329=0x0f00000000000000" "PC=430"
 
 # >>> LOCATE SELECTS A TAPE UNIT; UNIT READY IS THE SELECTED UNIT'S, 2026-11-19. <<<
 # Reference Manual printed p.120 (PDF 123, read in the ink): LOCATE selects
@@ -3126,10 +3126,13 @@ run "NEGATIVE EFFECTIVE ADDRESS: its magnitude is used (RefMan printed p.21)" ./
 # (A9X): xlev=182 xlost=7 xfull=283 xhead=540 drain=66 owe=497 int=2 ebox=0.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 6886 -> 6842.
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 6842 -> 6830, MEMREADS 609 -> 605.
 run "DF APPLIES TO EVERY FETCH-TYPE VFL OPERATION (printed p.32, p.45 item 20)" ./run_program.sh ../decks/cwf_df_fetch_type.strap StretchCwfDfTypeTb \
     "PC=5043" \
-    "CYCLES=6842+-0" \
-    "MEMREADS=609" \
+    "CYCLES=6830+-0" \
+    "MEMREADS=605" \
     "resae:3328=0xfffc200000000000" "resdf:3329=0xfff0d00000000000" \
     "resds:3330=0x000c2c0000000000" "whigh:3265=3002399751580320"
 
@@ -3247,10 +3250,13 @@ run "SIC PREFIXED TO BD STORES INTO A PROTECTED WORD (printed p.31, p.49; MCP p.
 # (A9X): xlev=36 xlost=1 xfull=14 xhead=81 drain=18 owe=45 int=1 ebox=0.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 1117 -> 1102.
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 1102 -> 1096, MEMREADS 128 -> 126.
 run "FP M+ / M+MG ON A PROTECTED WORD: DS, NOT DF (printed p.51 item a)" ./run_program.sh ../decks/fp_mplus_ds_not_df.strap StretchFpMpDsTb \
     "PC=4352" \
-    "CYCLES=1102+-0" \
-    "MEMREADS=128" \
+    "CYCLES=1096+-0" \
+    "MEMREADS=126" \
     "resdf:3328=0x2400000000000000" "resds:3329=0xd800000000000000" \
     "fw:3264=0x0028000000000000"
 
@@ -3403,7 +3409,7 @@ run "FP BOX: AN I-BOX STORE IN THE HOLD CLOCKS (p.3-20, p.3-24, Table A-2; MODEL
 #   K1 (deferIboxStores := False): wheres 0x0213800000000000, stws 0x0000200000000000,
 #     x9 0x0000200000000000, CYCLES 861, MEMREADS 61; case S not recovered.
 #   IH (iboxHazard skipped beside a held level): zout 0x000aaaaaaaaaaaa0 only.
-#   Case L's two NOPs before DONEL's BD: with none, wherel 0 and x7 = x8 =
+#   Case L's two NOPs before DONEL's BD (gone 2026-12-26): with none, wherel 0 and x7 = x8 =
 #     0x0000200000000000 (docs/NEXT.md item 3; measured on the deck's draft).
 # RE-PINNED 2026-11-28 (fidelity_plan.md A7 part 2): MEMREADS 63 -> 73.
 # Cause: see the split in fidelity_plan.md A7 part 2.
@@ -3434,11 +3440,18 @@ run "FP BOX: AN I-BOX STORE IN THE HOLD CLOCKS (p.3-20, p.3-24, Table A-2; MODEL
 #   failure, 954 / 70).
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 929 -> 921.
+# RE-PINNED 2026-12-26 (StretchCore intRisingHolds: the I-box starts nothing in
+# the clock before the interruption latch shows it, docs/NEXT.md "AN INTERRUPTION
+# RAISED BY A LEVEL" item 3):
+# CYCLES 921 -> 913, MEMREADS 72 -> 68; PC 4296 -> 4292 and wheres 4247 -> 4245
+# are the deck's four NOPs taken out.  With them out and the switch off the
+# interruption of case L is NOT lost any more (926 / 71, values passing): the
+# timing changes since 2026-11-23 moved the BD out of that clock.
 run "BOX LEVEL RELEASE: THE DIVIDER (p.3-16, p.3-18, p.48; MODEL)" ./run_program.sh ../decks/div_box_release.strap StretchDivBoxRelTb \
-    "PC=4296" \
-    "CYCLES=921+-0" \
-    "MEMREADS=72" \
-    "wherel:3328=0x0211600000000000" "wheres:3329=0x0212e00000000000" \
+    "PC=4292" \
+    "CYCLES=913+-0" \
+    "MEMREADS=68" \
+    "wherel:3328=0x0211600000000000" "wheres:3329=0x0212a00000000000" \
     "stws:3330=0" "outl:3331=0x000aaaaaaaaaaaa0" "zout:3332=0" \
     "x7:23=0" "x8:24=0" "x9:25=0" "tout:3333=0x000aaaaaaaaaaaa0" "tmpt:3334=0"
 # THE DECIMAL ADDER RELEASES ITS LEVEL, 2026-11-23 (plan §1c 5f stage 3; the
@@ -3697,10 +3710,14 @@ run "INTERRUPTION RECOVERY: what is given back runs again once (Perf. Char. p.3-
 # and earlier.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 595 -> 584.
+# RE-PINNED 2026-12-26 (StretchCore intRisingHolds: the I-box starts nothing in
+# the clock before the interruption latch shows it, docs/NEXT.md "AN INTERRUPTION
+# RAISED BY A LEVEL" item 3):
+# CYCLES 584 -> 578, MEMREADS 62 -> 60.
 run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. p.3-20, Table A-2)" ./run_program.sh ../decks/int_recovery_store.strap StretchIntRecStoreTb \
     "PC=4268" \
-    "CYCLES=584+-0" \
-    "MEMREADS=62" \
+    "CYCLES=578+-0" \
+    "MEMREADS=60" \
     "whereg:3328=0x0211800000000000" "whereh:3329=0x0213400000000000" \
     "wherei:3332=0x0214c00000000000" \
     "stwg:3330=0" "stwh:3331=0" "stwi:3333=0" \
@@ -3756,11 +3773,18 @@ run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. 
 # re-run switched on (step 8's injections are store_row_levels' own).
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 480 -> 475.
+# RE-PINNED 2026-12-26 (StretchCore intRisingHolds: the I-box starts nothing in
+# the clock before the interruption latch shows it, docs/NEXT.md "AN INTERRUPTION
+# RAISED BY A LEVEL" item 3):
+# CYCLES 475 -> 442, MEMREADS 49 -> 45 (431 / 45 with case A's two NOPs still in);
+# PC 4260 -> 4258 and whereb 4253 -> 4251 are those NOPs taken out.  Case B's TI
+# drains the look-ahead, so it only ever started in the clock now held: the
+# interruption lands on it with nothing to recover (one recovery line, not two).
 run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (Perf. Char. p.3-22, p.3-24)" ./run_program.sh ../decks/int_recovery_levels.strap StretchIntRecLevelsTb \
-    "PC=4260" \
-    "CYCLES=475+-0" \
-    "MEMREADS=49" \
-    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213a00000000000" "dstb:3331=0" \
+    "PC=4258" \
+    "CYCLES=442+-0" \
+    "MEMREADS=45" \
+    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213600000000000" "dstb:3331=0" \
     "x5:21=0x0000a00000000000" "x6:22=0" "x7:23=0" "x8:24=0" "x9:25=0"
 
 # >>> EVERY I-BOX STORE INTO AN INDEX WORD IS GIVEN BACK, AND THE OLDEST OLD
@@ -3818,9 +3842,15 @@ run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (
 # UP, TRACED on the bus: in each of four cases one more wrong-path refill
 # (words 2123, 2131, 2139, 2147) is taken just before the interruption
 # redirects the fetch, and the redirected fetch waits behind it.
+# RE-PINNED 2026-12-26 (StretchCore intRisingHolds: the I-box starts nothing in
+# the clock before the interruption latch shows it, docs/NEXT.md "AN INTERRUPTION
+# RAISED BY A LEVEL" item 3):
+# CYCLES 1478 -> 1484, MEMREADS 159 -> 154 (1452 / 155 with the fourteen NOPs still
+# in); PC and w2-w7 are the NOPs taken out.  Case 6's SIC + B drains the look-ahead,
+# as int_recovery_levels case B's TI does: held, so nothing is given back there.
 run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word given back; oldest wins (Perf. Char. Tables 4, 6-8; R23-9732 Fig 3.2.27)" ./run_program.sh ../decks/int_recovery_index_stores.strap StretchIntRecIxStoresTb \
-    "PC=4352" "CYCLES=1478+-0" "MEMREADS=159" \
-    "w1:3328=0x0212800000000000" "w2:3329=0x0214800000000000" "w3:3330=0x0216800000000000" "w4:3331=0x0218800000000000" "w5:3332=0x021a800000000000" "w6:3333=0x021c800000000000" "w7:3334=0x021ea00000000000" \
+    "PC=4338" "CYCLES=1484+-0" "MEMREADS=154" \
+    "w1:3328=0x0212800000000000" "w2:3329=0x0214400000000000" "w3:3330=0x0216000000000000" "w4:3331=0x0217c00000000000" "w5:3332=0x0219800000000000" "w6:3333=0x021b400000000000" "w7:3334=0x021d200000000000" \
     "x1:17=0x000065000324012d" "x2:18=0x000066000328012e" "x3:19=0x00006700032c012f" "x4:20=0x0000680003300130" "x5:21=0x0000690003340131" "x6:22=0" "x7:23=0" "x8:24=0x00006c0003400134" "x9:25=0x00006d0003440135"
 
 # >>> AN I-BOX INSTRUCTION'S LOOK-AHEAD LEVEL TAKES E-BOX TIME, 2026-12-01
@@ -3928,8 +3958,11 @@ run "AN OWED I-BOX LEVEL IS DROPPED AT A WRONG GUESS (Perf. Char. Vol. 1 p.3-24,
 # 687 only.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 771 -> 760.
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 760 -> 672, MEMREADS 71 -> 61.
 run "T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; MODEL, switch OFF)" ./run_program.sh ../decks/preclear_test_level.strap StretchPreClearTb \
-    "PC=4273" "CYCLES=760+-0" "MEMREADS=71" \
+    "PC=4273" "CYCLES=672+-0" "MEMREADS=61" \
     "wheret:3328=0x0211c00000000000" "wheres:3329=0x0213800000000000" "wherer:3330=0x0215400000000000" \
     "dstt:3332=0" "swa:3333=3" "swb:3334=4" "oldn:3335=0" \
     "x0:16=0xd07" "x1:17=0x0000a00000000000" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7"
@@ -3998,8 +4031,11 @@ run "AN EXECUTION OPERATION DOES NOT START BEFORE AN OLDER LEVEL'S INTERRUPTION 
 #   (case P never holds; T reads before it stores, so the window passes).
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 943 -> 926.
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 926 -> 838, MEMREADS 83 -> 73.
 run "T, SWAP AND RNX: EACH STORED WORD IN A STORE LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; TR00.722 p.37; MODEL)" ./run_program.sh ../decks/store_row_levels.strap StretchStoreRowTb \
-    "PC=4280" "CYCLES=926+-0" "MEMREADS=83" \
+    "PC=4280" "CYCLES=838+-0" "MEMREADS=73" \
     "wheret:3328=0x0211c00000000000" "wheres:3329=0x0213800000000000" "wherer:3330=0x0215400000000000" \
     "dstt:3332=0" "swa:3333=3" "swb:3334=4" "oldn:3335=0" \
     "x0:16=0xd07" "x1:17=0x0000a00000000000" "x8:24=0" "x9:25=0" "x10:26=0" "dstn:3337=7" \
@@ -5770,10 +5806,27 @@ run "MCP printed p.98 -- the SYN cards, 18 rows bit-exact" python3 verify_mcp_bo
 #     s9, s10
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 935 -> 932.
+# RE-PINNED 2026-12-27: CYCLES 932 -> 3347, MEMREADS 69 -> 328.  The deck now
+# waits after its REWIND until the unit is ready again (Ref. Manual p.132),
+# which is the next oscillator pulse (3,255 clocks apart; a model choice).
 run "CBJ: AN OPERATION WHILE STATUS BITS WAIT IS REJECTED; RELEASE SEOP CLEARS THEM (Ref. Man. pp.118, 121)" ./run_program.sh ../decks/io_channel_busy_reject.strap StretchIoBusyTb \
-    "PC=467" "CYCLES=932+-0" "MEMREADS=69" "c0:323=0x0000220000000000" "c1:324=0x0000200000000000" \
+    "PC=473" "CYCLES=3347+-0" "MEMREADS=328" "c0:323=0x0000220000000000" "c1:324=0x0000200000000000" \
     "x0:326=7" "x1:327=8" "b0:328=0x0f00000000000000" "b1:329=0x12d687" \
     "s0:330=0" "s1:331=1" "s2:332=1" "s3:333=1" "s4:334=1" "s5:335=0" "s6:336=0" "s7:337=1" "s8:338=0" "s9:339=0" "s10:340=0"
+
+# >>> A REWOUND TAPE UNIT IS NOT READY, THEN READY WITH A CHANNEL SIGNAL, 2026-12-26. <<<
+# Reference Manual printed p.132 (136, 137), p.112 and Figure 40, p.123; the deck's
+# header.  c0: EOP, not ready; c1: unit 1 ready; c2: ready and CS; c3: unloaded.
+# INJECTIONS, OBSERVED 2026-12-27 on the Bluespec model (bsc 2026.01), each alone
+# in its own copy of the tree; io_channel_signal, io_tape_mark,
+# io_tape_unit_ready, io_channel_busy_reject and io_tape stay green in all four:
+#   tapeNotReadyReject = False                 -> s0 = 2 (CBJ), s3 = 0
+#   the rewind sends no CS (commitCW)          -> c2 = 0x200000000000
+#   137 treated as 136 (tapeRewind(False))     -> c3 = 0x210000000000, s3 = 2
+#   UNRJ after CBJ (not given when CBJ is due) -> s0 = 2
+run "REWIND: not ready, UNRJ, then ready with a channel signal; REWIND AND UNLOAD (Ref. Man. pp.112, 123, 132)" ./run_program.sh ../decks/io_rewind_signal.strap StretchRewindTb \
+    "STEPS=100000" "PC=442" "c0:0o500=0x20000000000" "c1:0o501=0x200000000000" "c2:0o502=0x210000000000" "c3:0o503=0" \
+    "s0:0o504=4" "s1:0o505=0" "s2:0o506=0" "s3:0o507=4"
 
 run "EKJ vs UNRJ -- no channel and no unit are different rejects" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \
     "PC=2070" \
@@ -6242,7 +6295,10 @@ run "VFL crossing store: STORE WAIT on its second word, an index register" ./run
 # with the store term refitted.  Every value check unchanged.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 1646 -> 1640.
-run "VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole operation (printed pp.22, 31-32)" ./run_program.sh ../decks/vfl_cross_protect.strap StretchVflCrossProtectTb "PC=2129" "CYCLES=1640+-0" \
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 1640 -> 1632.
+run "VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole operation (printed pp.22, 31-32)" ./run_program.sh ../decks/vfl_cross_protect.strap StretchVflCrossProtectTb "PC=2129" "CYCLES=1632+-0" \
     "P1_PW0:1600=0xA5A5A5A5A5A5A5AF" "P1_PW1:1601=0xF5A5A5A5A5A5A5A5" "I1:1700=0" "D1:1705=0x8000000000000000" \
     "P2_UW0:1505=0xA5A5A5A5A5A5A5A0" "P2_UW1:1506=0x05A5A5A5A5A5A5A5" "I2:1701=0x20000000140" "D2:1706=0" \
     "I3:1702=0" "D3:1707=0x8000000000000000" "I4:1703=0" "D4:1708=0x8000000000000000" "X7_P4:1712=0x01905800000405DD" \
@@ -6353,7 +6409,10 @@ run "Stores into location 7, the connective counters (printed pp.34, 36, 76)" ./
 # (A9X): xlev=41 xlost=0 xfull=3 xhead=123 drain=15 owe=49 int=3 ebox=0.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 1513 -> 1506.
-run "VFL refill DF suppressed with the store (printed pp.22, 32)" ./run_program.sh ../decks/vfl_refill_df.strap StretchVflRefillDfTb "PC=2117" "CYCLES=1506+-0" \
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 1506 -> 1482.
+run "VFL refill DF suppressed with the store (printed pp.22, 32)" ./run_program.sh ../decks/vfl_refill_df.strap StretchVflRefillDfTb "PC=2117" "CYCLES=1482+-0" \
     "I1:1700=0" "I2:1701=0" "I3:1702=0" "I4:1703=0" "I5:1704=0x80000009120" \
     "D1:1705=0x8000000000000000" "D2:1706=0x8000000000000000" "D3:1707=0x8000000000000000" "D4:1708=0x8000000000000000" "D5:1709=0" \
     "X7A:1710=0x0190580000040642" "X6A:1711=0x0190680000040642" "X5A:1712=0x0190480000040642" "X4A:1713=0x0190380000040642" "X3A:1714=0x01348000013405dc"
@@ -12170,6 +12229,12 @@ run "FP compare for range jb_af1c F202G1-10 (encoding)" python3 verify_fp_compar
 run "FP compare for range jb_af1c F202G1-10 (on the model)" ./run_program.sh ../decks/fp_compare_f202g1_10.strap StretchFpCmpG110Tb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202g1_10.strap").read()).symtab["PASS"]//32)')"
 run "FP compare for range tests jb_af1c F202H-K (encoding)" python3 verify_fp_compare_f202h_k_listing.py
+# CYCLES 1478 -> 1454, MEMREADS 159 -> 156 (unpinned; b71 -> b72, 2026-12-25), TRACED
+# 2026-12-26 on the emulator with the old and the new KR rule: the same instructions
+# run, and at three BB1,$AH,$+1. (012100.00, 012103.00, 012114.00) AH, which KR now
+# turns off when the accumulator is low, is 0 instead of 1.  So three taken branches to
+# the next instruction, each of which restarts the fetch, are not taken: 8 clocks and
+# one read each.
 run "FP compare for range tests jb_af1c F202H-K (on the model)" ./run_program.sh ../decks/fp_compare_f202h_k.strap StretchFpCmpHKTb \
     "PC=$(python3 -c 'from strap_asm import assemble; print(assemble(open("../decks/fp_compare_f202h_k.strap").read()).symtab["PASS"]//32)')"
 run "FP add registers, indicators and zero sums jb_af1c F201C-E (encoding)" python3 verify_fp_add_f201c_e_listing.py
@@ -14392,8 +14457,11 @@ run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" .
 # CYCLES 10644 -> 10639.
 run "USA keeps the IF of an EX in a protected word (Ref. Man. pp.32, 45)" ./run_program.sh ../decks/ex_usa_if.strap StretchExUsaIfTb \
     fi:0o4300=1 marku:0o4301=1
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 10639 -> 10642.
 run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" ./run_program.sh ../decks/ex_usa.strap StretchExUsaTb \
-    "PC=4250" "CYCLES=10639+-0" "MEMREADS=1155" \
+    "PC=4250" "CYCLES=10642+-0" "MEMREADS=1155" \
     "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0x1c00000000000" "x11:27=0x400000000000" \
     "psi2:3332=0x342400000000000" "save1:3328=1" "save2:3329=1" "save3:3330=1" "save4:3331=0"
 
