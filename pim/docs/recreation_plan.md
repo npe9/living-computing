@@ -398,6 +398,10 @@ The KL1 microcode itself is **held**: `pimm.MEkbn`, run by `ref/pu`
 - Route / oracle: none needed beyond P5b. Record the differences.
 - Size: n/a. Unblocks: nothing held.
 - Verdict: **not** (as a real-machine program). U1 D2.
+- **Since 2026-12-27**: a stand-in, `psi/csp_console.py`, OURS: the held
+  package's commands, help and panel texts, TM-671's command form and
+  status panel, TM-1213's maintenance path, over the held CSP's `impl`
+  and `ipl` and a PIMOS on `ref/pimm` ([`csp_console.md`](csp_console.md)).
 
 The firmware's resource defaults (the shoen allowance and threshold) and
 its GC triggers are not printed (`environment_audit.md` §8.3). The held
@@ -416,6 +420,10 @@ image's own routines are the route, per the U-rungs of
   installation used FEP files.
 - Size: L. Unblocks: an on-PIM-disk configuration only.
 - Verdict: **partial**. U1 D2 S5.
+- **Since 2026-12-27**: built, OURS, from the two papers:
+  [`../ref/pimosfs/README.md`](../ref/pimosfs/README.md). It runs on
+  PIMOS as a KL1 program on a SCSI disk; Kappa-P's held `pimos:` back end
+  uses it through `request(pimos_file, ...)`.
 
 **O2. IPL module source.**
 - Layer: O.
