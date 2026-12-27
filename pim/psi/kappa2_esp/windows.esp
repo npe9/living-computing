@@ -3,11 +3,10 @@
 % runs only.  Selectors USAGE (the file cited), bodies OURS.
 
 % LVM.ESP:396-460, FMP: a message window without a scroll bar.
-% INFERENCE: standard_temporary_window's features.
+% INFERENCE: standard_temporary_window's features (its put_line/2 is the
+% shared as_output's since 2026-12-27).
 class essential_temporary_window has
 nature standard_temporary_window;
-instance
-:put_line(W, S) :- :write_line(W, S);
 end.
 
 % as_global_object: LVM.ESP:43-47 `:new(#as_global_object,User),
@@ -83,9 +82,7 @@ end.
 % the commands): the temporary menus of window.md, scrolling when the
 % items do not fit.  INFERENCE: chosen and read as temporary_menu; every
 % item is drawn (OURS: nothing here is long enough to scroll).
-class standard_temporary_scrolling_menu has
-nature temporary_menu;
-end.
+% standard_temporary_scrolling_menu is the shared stand-in since 2026-12-27.
 class temporary_scrolling_menu has
 nature temporary_menu;
 end.

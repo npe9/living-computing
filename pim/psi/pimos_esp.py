@@ -412,8 +412,6 @@ end.
 
 # standard_choice_window as GRAPHIC.esp make_path_menu/1 and get_file_path/4
 # use it: the option title(T), show/1 and beep/1 (this package's copy only)
-CHOICE_TITLED = ("        font_option(Options, W);\n\ninstance\n",
-                 "        font_option(Options, W), title_given(Options, W);\n\ninstance\n")
 CHOICE_INSTANCE = """
 % LABEL: INTERPOLATED (selectors USAGE GRAPHIC.esp; as activate/1, OURS)
 :show(W) :- :activate(W);
@@ -421,10 +419,6 @@ CHOICE_INSTANCE = """
 :beep(_);
 
 local
-
-title_given([{title, T} | _], W) :- !, W!title := T;
-title_given([_ | Os], W) :- !, title_given(Os, W);
-title_given(_, _);
 """
 
 
@@ -536,7 +530,7 @@ def local_standins():
         patched('standard_io_buffer.esp', (), BUFFER_INSTANCE),
         patched('binary_file.esp', [('\ninstance\n', FILE_CLASS)], FILE_INSTANCE),
         patched('standard_choice_window.esp', [
-            CHOICE_TITLED, ('\nlocal\n', '\n' + CHOICE_INSTANCE)])]
+            ('\nlocal\n', '\n' + CHOICE_INSTANCE)])]
     out = []
     for f, text in texts:
         ts, failed = espc.compile_text(text, 'simpos')

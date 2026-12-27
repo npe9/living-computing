@@ -327,11 +327,13 @@ attribute canvas := 0;
 % util_scroll.esp gakubuchi/3, sm_mg1.esp:1140 `(Win,0,0,0,0)`, no margin, so
 % that the frame is drawn to the border).  INTERPOLATED (selector USAGE; the
 % margins' order as get_margins/5's; body OURS): none, or the one dot on each
-% side a window here has; other margins refuse loudly.
+% side a window here has; others are kept in dots, (W, Left, Right, Head,
+% Tail) as TM-125 p16 prints them and as the option margin/4 keeps them
+% (cohlex, IFS No.65, 2026-12-27).
 % LABEL: INFERENCE (USAGE)
-:set_margins(W, 0, 0, 0, 0) :- !, W!margin_flag := off, :redraw(W);
-:set_margins(W, 1, 1, 1, 1) :- !, W!margin_flag := on, :redraw(W);
-:set_margins(W, T, B, L, R) :- :margins_refused(W, T, B, L, R);
+:set_margins(W, 0, 0, 0, 0) :- !, W!margins := 0, W!margin_flag := off, :redraw(W);
+:set_margins(W, 1, 1, 1, 1) :- !, W!margins := 0, W!margin_flag := on, :redraw(W);
+:set_margins(W, L, R, T, B) :- freeze([L, R, T, B], F), W!margins := F, :redraw(W);
 
 % :get_maximum_size(W, ^Width, ^Height) -- sme (IFS No.32, 2026-12-27;
 % b_tree.esp:1248, the size of the hidden window a tree is drawn in):
@@ -363,7 +365,10 @@ attribute canvas := 0;
 % USAGE; examds pwin.esp, diag_demo.esp:317): placed with its top-left at the
 % mouse, no click waited for (OURS, as standard_io_window.esp get_position/3
 % fixes a manipulator position), moved in so that a top window is whole.
-:set_position(W, manipulator, manipulator) :- !, :mouse_position(#coordinator, X, Y),
+% Only with both arguments written: Kappa-II's `(W, manipulator, _)`
+% (MOPWINDOW.ESP:1302) keeps the window where it was (OURS, its session
+% drive's clicks were made so).
+:set_position(W, manipulator, P) :- bound(P), P == manipulator, !, :mouse_position(#coordinator, X, Y),
         at_mouse(W, X, Y, X1, Y1), moved(W, X1, Y1, W!w, W!h);
 :set_position(W, X, Y) :- moved(W, X, Y, W!w, W!h);
 

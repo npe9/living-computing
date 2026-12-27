@@ -1691,7 +1691,9 @@ else keep five). Kept: five slots, still INFERENCE.
   that two paths reach can be updated in place, or a deadlock reported
   that is none; no one-PE row is known to meet either. To do: the same
   OR in the core's bind (`bsv/PimmStages.bsv`), `bind_marks` on, the
-  lockstep pins re-recorded. A decision for the owner. With the rule on,
+  lockstep pins re-recorded. **Owner decision (2026-12-26, "do
+  recommended"):** do it. Not made yet: the core's lockstep has to be built
+  and re-recorded in the same step. With the rule on,
   m1_gc, m3_gc and m4_shoen are identical on `pimm_pe.py` and natively,
   and m2_read passes natively; m5_boot, m6_mgtpn and s0_nq (their pins)
   were not rerun: m6 needs more than the 15 GB here.

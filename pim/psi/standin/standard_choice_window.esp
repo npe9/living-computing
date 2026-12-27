@@ -172,7 +172,7 @@ attribute execute := yes, killed := 0;
 :set_position(W, X, Y) :- inner(W, I), !, :set_position(I, X, Y);
 % examds (2026-12-27): set_position(W, manipulator, manipulator) places it
 % at the mouse, whole on the screen (as basic_window.esp's; OURS).
-:set_position(W, manipulator, manipulator) :- !,
+:set_position(W, manipulator, P) :- bound(P), P == manipulator, !,
         :mouse_position(#coordinator, X0, Y0),
         :get_size(W, Wd, Ht), :get_size(#bitmap_display, Sw, Sh),
         fitted(X0, Wd, Sw, X), fitted(Y0, Ht, Sh - 80, Y),

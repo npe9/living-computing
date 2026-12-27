@@ -13,7 +13,7 @@ Injections, OBSERVED (2026-12-27, each in a private copy of psi/):
 | a drawing op given by number refused (as_graphics) | setUpClass (the packets leave the tape) |
 | execute_graphics_command/2 without draw_line (as_graphics) | setUpClass |
 | warp_mouse/3 of a menu left out (menu) | setUpClass |
-| the margins set_margins/5 gives not kept (essential_window) | test_screens |
+| the margins set_margins/5 gives not kept (basic_window) | test_screens |
 | the hatched fills drawn as mesh (as_graphics) | test_screens |
 | one device's box 60 to the right, in the tape | test_no_two_overlap |
 | one device's name another, in the tape | test_the_circuit_is_placed |

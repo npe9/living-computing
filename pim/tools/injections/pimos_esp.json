@@ -91,9 +91,9 @@
   },
   {
    "name": "choice_title",
-   "file": "psi/pimos_esp.py",
-   "old": "title_given([{title, T} | _], W) :- !, W!title := T;",
-   "new": "title_given([{title, _} | _], _) :- !;",
+   "file": "psi/standin/standard_choice_window.esp",
+   "old": "title_option([{title, T} | _], W) :- !, W!title := T;",
+   "new": "title_option([{title, _} | _], _) :- !;",
    "tests": [
     "psi/test_lsirout.py"
    ],

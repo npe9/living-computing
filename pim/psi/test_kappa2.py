@@ -98,11 +98,11 @@ def nulls(t):
 
 class Package(unittest.TestCase):
     def test_compile(self):
-        # the files the held CATALOG.COMs name; 18 classes from kappa.ptf
+        # the files the held CATALOG.COMs name; 11 classes from kappa.ptf
         # (HELD-COMPILED), one with two slot values not constant
         ts, rep = kappa2.compile_package()
         self.assertEqual((len(rep['files']), len(ts), len(rep['held']), sorted(rep['lost'])),
-                         (649, 770, 18, ['kappaLUU_SIMPOS_MT_interface']))
+                         (649, 770, 11, ['kappaLUU_SIMPOS_MT_interface']))
         self.assertEqual(rep['held']['kappaPCM_unnest'],
                          ['its head is not read (kappa2/kernel/pcm/PCPUNNEST.ESP)'])
 

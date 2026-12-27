@@ -48,7 +48,7 @@ minutes on `ref/native`.
 - **Two source changes** (OURS, `../cohlex.py` `mends`): two guards of
   `disp_tr_m.kl1` exchanged; the blank directory name of `filer.kl1` left
   out.
-- **Windows**: `essential_window` `set_margins/5` and `set_label_height/2`;
+- **Windows**: `basic_window` `set_margins/5` and `set_label_height/2`;
   four more commands of `execute_graphics_command/2`; `warp_mouse/3` of a
   `menu`; a drawing operation given as a colour's number, drawn as `set` on
   this one-plane screen (INFERENCE).
