@@ -383,7 +383,16 @@ class Census(unittest.TestCase):
         # essential_window set_margins/5 (success) and set_label_height/2
         # (failure: an unbound height) by csp_boot_redio_back_window; none
         # gone, none changed
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11520, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
+        # cbcdss (2026-12-27; alone, row by row against 7516255a: 100 rows more,
+        # its new stand-in methods inherited: basic_window never_activated/1,
+        # superior_up/1, get_maximum_size/3, set_margins/5 (12 each), as_menu
+        # delete_items/2, add_item/4, add_items/4, retrieve_all_strings/2 (7
+        # each), set_label_position/2 6, clear/1 4, read_with_code/4 4,
+        # set_superior/2 3 and seven single ones; none gone.  Its editors:
+        # labeled_sash get_title/2, 6 rows more, all success).  Beside the
+        # above, row by row against that tree: 67 rows more (39 of its
+        # methods were there already), none gone
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11587, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -473,8 +482,13 @@ class Census(unittest.TestCase):
         # row now (kl0_opcodes.tsv), so mpsi_csp_main_program and its
         # pseudo_ sister's get_mpc_debugger/2 run past @194 and fail on an
         # unbound argument: refused -2, failure +2; nothing else
-        self.assertEqual(dict(out), {'success': 4094, 'failure': 1432, 'refused': 5931, 'step limit': 30,
-                                     'exception': 33})
+        # cbcdss (2026-12-27, test_totals' 100 rows and test_categories' 19):
+        # success +102, failure +8, refused -12, exception +2; its editors:
+        # success +6 (get_title/2) and -5, failure +5 (basic_window
+        # right_click/3, now an input, on windows never shown); beside the
+        # above: success +58 +12 -5, failure +5, refused +7 -12, exception +2
+        self.assertEqual(dict(out), {'success': 4159, 'failure': 1437, 'refused': 5926, 'step limit': 30,
+                                     'exception': 35})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -573,7 +587,11 @@ class Census(unittest.TestCase):
         # MENDELS (test_totals' 11 new rows): run +11
         # the linked applications (test_totals' 110 new and 2 changed rows)
         # Co-HLEX (test_totals' 3 new rows here): run +3
-        self.assertEqual(dict(cats), {'run': 5559, 'artefact': 5682, 'standin': 56, 'machine': 8,
+        # cbcdss (test_totals' 100 new rows: run +93, artefact +7), and 19
+        # rows refused -> run: set_superior/2's clause for the screen (12
+        # succeed), change_item/3's attribute list (7 fail); get_title/2 +6
+        # (alone; beside the above, the 67 new and 17 changed rows)
+        self.assertEqual(dict(cats), {'run': 5631, 'artefact': 5677, 'standin': 56, 'machine': 8,
                                       'simpos': 61, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

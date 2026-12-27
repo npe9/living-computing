@@ -354,6 +354,11 @@ Ordered:
 
    Next by cost: kappa_p, exreps, pmonitor.
 
+   **cbcdss, the costliest row: DONE 2026-12-27**, RUNS-MATCHES on its three
+   held outputs (Aircon6.anal, Aircon6.a_save, REF10.case), RUNS-NO-ORACLE for the rest of
+   car.doc's session (`../psi/readme/cbcdss.md`). One of its two "missing" classes
+   in the table is an app-local stand-in (`psi/cbcdss_standin/`), the other shared now.
+
 ## 4. ESP applications for SIMPOS alone (15 held, 1 lost)
 
 They run on the PSI under SIMPOS, with no PIMOS: Kappa-II (12), CHAL

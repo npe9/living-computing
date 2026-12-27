@@ -599,6 +599,13 @@ def install(models, K):
         text_ = pat.text
         cut = max(text_.rfind('>'), text_.rfind(':'))
         dpart, npart = text_[:cut + 1], text_[cut + 1:]
+        if npart.endswith('.*') and npart.count('.') >= 2:
+            # NAME.TYPE.VERSION, the version any (cbcdss, 2026-12-27:
+            # compile_r.kl1:25 "car>data>system>*.exe.*", trans.kl1:44
+            # "*.rule.*", sent to str_io_dev.esp:263-268): the newest of each
+            # name, as with no version (INFERENCE; the files' full names are
+            # NAME.TYPE.VERSION, HELD)
+            npart = npart[:-2]
         root = m.get_slot(K.ClassRef('simpos##directory'), 'root')
         d = m.fs_lookup(root, dpart.rstrip('>') if dpart.endswith('>') and len(dpart) > 1 else dpart, 0)
         if not isinstance(d, K.Instance) or d.cid != 'simpos##directory':

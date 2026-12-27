@@ -2757,6 +2757,12 @@ class Standins(unittest.TestCase):
         'simpos##net_print_receive',                                        # remote print, HARDCOPY (2026-12-27)
         'simpos##pattern_editor',                                           # the font editor by its later name (2026-12-26)
         'simpos##librarian_menus',                                          # the Librarian's 5.0 menus (2026-12-26)
+        # cbcdss (IFS No.69, 2026-12-27)
+        'simpos##as_scroll', 'simpos##double_key_index', 'simpos##font_13',
+        'simpos##standard_multi_select_scrolling_menu', 'simpos##standard_popup_multi_column_menu',
+        'simpos##standard_popup_multi_select_scrolling_menu', 'simpos##standard_popup_scrolling_menu',
+        'simpos##standard_temporary_multi_select_menu',
+        'simpos##standard_temporary_multi_select_scrolling_menu', 'simpos##temporary_scrolling_menu',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -8203,7 +8209,8 @@ end."""
                      ('draw_circle', 100, 100, 10, 1, S, 1),
                      ('draw_arc', 100, 100, 10, 0, -1, 1, S, SET),
                      ('draw_ellipse', 100, 100, 10, 5, 0, S, SET),
-                     ('draw_polygon', plist([(10, 10), (450, 20), (10, 30)]), 0, 0, 0, 0, 1, S, SET),
+                     # a polygon that leaves the inside is cut at it since
+                     # cbcdss (2026-12-27, window_pane.esp lines_in/5)
                      ('draw_fan', 100, 20, 40, 60, 120, 1, S, SET),
                      ('draw_filled_circle', 100, 100, 10, 1, A('zigzag'), SET),
                      # TM-785 p40's six-element draw_filled_ellipse vector,
@@ -8344,7 +8351,8 @@ end."""
         #     size") 4,080 x 5,200 (1,326,000 words > the software model's
         #     1,310,720); until then icotext util_scroll.esp's 2000 x 2000
         #     (250,000 words > 65,536), which now fits;
-        #   - copy/9 from a window never shown refuses loudly (surface_copy).
+        #   - copy/9 from a window never shown refuses loudly (surface_copy)
+        #     with an op other than `copy` (any op until 2026-12-27).
         #   - the device's stream replays to the same frame AND bitmap
         #     memory (winfb.run_stream).
         # Injections, OBSERVED (2026-11-26; each from a backup copy,
@@ -8433,12 +8441,14 @@ end."""
         self.assertIsNone(d.aim)
         self.assertNotEqual(fr.rows, rows)
         self.assertEqual(fr.rows[Y0] >> (1280 - X0 - 8) & 0xff, 0xff)
-        # icotext's canvas; copy from a window never shown
+        # icotext's canvas; copy from a window never shown, but with `copy`
+        # (that one works since cbcdss, 2026-12-27: test_cbcdss.py
+        # test_canvas_copied)
         opts = K.Cons(K.Vec([A('size'), 4080, 5200]), K.NIL)
         ((_o, big),) = K.call_class_method(m, 'simpos##standard_io_window', 'create', [opts, K.Var()])
         rows = list(fr.rows)
         for obj, args in [(big, ('draw_filled_rectangle', 0, 0, 10, 10, SET)),
-                          (w, ('copy', u, 0, 0, 20, 20, 10, 10, A('copy')))]:
+                          (w, ('copy', u, 0, 0, 20, 20, 10, 10, A('exclusive_or')))]:
             with self.assertRaises(K.Refusal) as e:
                 self.send(m, obj, *args)
             self.assertIn('graphics_refused', str(e.exception.detail))
@@ -8713,7 +8723,8 @@ end."""
         #   - refused loudly, the frame unchanged: the other held form
         #     (an integer second argument: util_scroll.esp:218's matrix
         #     copy, here a rotation: step 4 stands in only scales), a
-        #     source not shown (util_scroll's hide_window), an
+        #     source not shown (util_scroll's hide_window; with `copy` it
+        #     works since cbcdss, 2026-12-27), an
         #     area leaving the inside, a colour (integer) op.
         # paint/5 (USAGE kappa2 pdim.esp:606) with an integer (colour) op is
         # refused loudly too (it was a STOP until step 2 of m8_stops.md;
@@ -8788,7 +8799,7 @@ end."""
         rows = list(fr.rows)
         (_o, hidden), = K.call_class_method(m, 'simpos##standard_io_window', 'create', [K.NIL, K.Var()])
         for args in [('copy', 0, 0, w, 0, 0, 60, 40, K.Vec([0, 1, 0, 1, 0, 0])),
-                     ('copy', hidden, 0, 0, 20, 20, 60, 40, A('copy')),
+                     ('copy', hidden, 0, 0, 20, 20, 60, 40, A('exclusive_or')),
                      ('copy', w, 0, 0, 200, 20, 60, 40, A('copy')),
                      ('copy', w, 0, 0, 20, 20, 60, 40, 1),
                      ('paint', 1, 1, A('light_paint'), 1)]:

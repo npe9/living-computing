@@ -91,10 +91,10 @@ listed([{choice_list, Is} | _], Is) :- !;
 listed([_ | Os], Is) :- !, listed(Os, Is);
 listed(_, []);
 
-cell(W, Id, 13, 24) :- W!font == 0, #basic_window!font_13_cells == on, !,
+cell(W, Id, 13, 24) :- W!window_font == 0, #basic_window!font_13_cells == on, !,
         :default_font(#bitmap_display, Id, _, _);
-cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
-cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
 
 rows(_, [], _, _, _, _, _, _, _) :- !;
 rows(_, _, _, _, Ch, _, Y, _, B) :- Y + Ch > B, !;
@@ -114,7 +114,7 @@ elements([E | Es], V, Id, Cw, Ch, D, X, Y, R) :-
         elements(Es, V, Id, Cw, Ch, D, X + (N + 2) * Cw, Y, R);
 
 % the default font's glyphs in the middle of a taller cell (OURS)
-inset(W, Ch, D) :- W!font == 0, !,
+inset(W, Ch, D) :- W!window_font == 0, !,
         :default_font(#bitmap_display, _, _, H), D = (Ch - H) / 2;
 inset(_, _, 0);
 

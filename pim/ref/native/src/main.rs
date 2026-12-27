@@ -8,7 +8,7 @@
 
 use pimnative::device::{Device, NoDevice, PipeDevice};
 use pimnative::json::quote;
-use pimnative::{play, snapshot};
+use pimnative::{play, sched, snapshot};
 use std::io::{BufReader, BufWriter, Write};
 use std::time::Instant;
 
@@ -78,8 +78,8 @@ fn main() {
             "--mark-bound" => mark_bound = true,
             // PIM/m's ready-queue priorities (src/sched.rs, row 9) on this
             // one PE too (ExReps, IFS No.6: its PEs poll in a ring under
-            // the priority of its I/O; OURS, off without the flag)
-            "--prio" => prio = true,
+            // the priority of its I/O; cbcdss, IFS No.69, `--priorities`; OURS, off without the flag)
+            "--prio" | "--priorities" => prio = true,
             // how far below the heap limit a collection is asked for, where
             // HEAP_INSURANCE is less than one allocation: PIMOS's unload
             // copies its 16,384-word buffer (8,193 cells) at a store

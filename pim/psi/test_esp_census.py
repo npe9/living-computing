@@ -97,9 +97,10 @@ class Census(unittest.TestCase):
         self.assertFalse([q for q in r if q.startswith('simpos##')])
         # standard_window was the example until EUODHILOS (2026-12-10)
         # stood it in (psi/standin/standard_window.esp): now provided,
-        # and font_13 is aligndp's one missing class
+        # and font_13, its last missing class, stood in for cbcdss
+        # (2026-12-27, psi/standin/font_13.esp)
         self.assertEqual(r.get('standard_window'), 'provided')
-        self.assertEqual(r.get('font_13'), 'missing')
+        self.assertEqual(r.get('font_13'), 'provided')
 
 
 if __name__ == '__main__':

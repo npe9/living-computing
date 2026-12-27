@@ -4449,7 +4449,10 @@ class Machine:
         # No.11, applies a predicate of 20; 2026-11-24, met in pim:go/4
         # after the login): its elements from the descriptor's first,
         # every one into an argument register, as enqueue_goal's
-        # spread leaves a goal of more than 11 (OURS, that limit's)
+        # spread leaves a goal of more than 11 (OURS).  Up to 31, the
+        # registers a goal can fill, since 2026-12-27 (16 before): cbcdss's
+        # coordinator applies a predicate of 22 arguments (adamain.kl1
+        # adact/22, by inference.kl1 call_user_func1/2)
         def f(code, args):
             n = self.vsize(args)
             head = self.mem[code[1] - 2] if code[0] == COD else None

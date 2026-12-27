@@ -3,7 +3,8 @@
 % package `simpos`.  It is NOT SIMPOS: the class is lost.  sme (IFS No.32,
 % sm_filesec.esp:8-13, sm_pre.esp:101) and celplace (IFS No.57,
 % annealing.esp) make one with size, title and items_list, clear and add
-% items, then activate/1 and read/2 (the item_id chosen).  THE NATURE IS
+% items, then activate/1 and read/2 (the item_id chosen); cbcdss (IFS
+% No.69) window.esp:90, :488, :562 too.  THE NATURE IS
 % INFERENCE: temporary_single_scrolling_menu.esp's menu, standard_ being the
 % complete form of a ready-made class (window.md §1.6).
 % LABEL: INFERENCE

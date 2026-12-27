@@ -31,7 +31,7 @@ attribute inside_in := characters;
 
 % INTERPOLATED (selectors as_graphics.esp's; bodies OURS)
 % LABEL: OURS (the canvas; the colour numbers INFERENCE, colour_canvas.esp)
-:draw_string(W, X, Y, S) :- painted(W, [{draw_string, {X, Y, S, W!font, 1}}]);
+:draw_string(W, X, Y, S) :- painted(W, [{draw_string, {X, Y, S, W!window_font, 1}}]);
 :draw_string(W, X, Y, S, F) :- painted(W, [{draw_string, {X, Y, S, F, 1}}]);
 :draw_string(W, X, Y, S, F, Op) :- painted(W, [{draw_string, {X, Y, S, F, Op}}]);
 :draw_line(W, X1, Y1, X2, Y2, Wd, Pt, Op) :-
@@ -76,8 +76,8 @@ attribute inside_in := characters;
 
 local
 
-cell(W, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, _, Cw, Ch);
-cell(W, Cw, Ch) :- F = W!font, Cw = F!width, Ch = F!height;
+cell(W, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, _, Cw, Ch);
+cell(W, Cw, Ch) :- F = W!window_font, Cw = F!width, Ch = F!height;
 
 % the rows of text changed since the last drawing, as commands: colour 1
 % over colour 0; a window cleared (as_output.esp clear/1) has no old rows
@@ -94,7 +94,7 @@ changed([], _, _, _, _, []) :- !;
 changed([[R, Cs] | Rs], Old, W, Cw, Ch, Ds) :- same(Old, R, Cs), !,
         changed(Rs, Old, W, Cw, Ch, Ds);
 changed([[R, Cs] | Rs], Old, W, Cw, Ch, [{draw_filled_rectangle, {0, Y, Wd, Ch, 0, fix, 0}},
-                                       {draw_string, {0, Y, S, W!font, 1}} | Ds]) :-
+                                       {draw_string, {0, Y, S, W!window_font, 1}} | Ds]) :-
         Y is R * Ch, count(Cs, 0, N), Wd is N * Cw,
         new_string(S, N, 16), filled(S, 0, Cs),
         changed(Rs, Old, W, Cw, Ch, Ds);

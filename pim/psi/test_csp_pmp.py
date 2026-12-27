@@ -107,7 +107,9 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # after demon (kernel_dispatch/1); re-pinned by tools/repin.py
         # 5488 -> 5484 (2026-12-27, the parallel GOG): string.esp's append
         # cuts in its empty-list clauses (MEASURED: that file put back, 5488)
-        self.assertEqual(r['steps'], 5484)
+        # and 5484 -> 5486, cbcdss (2026-12-27): boot_process sizes its table by
+        # `#context!limit`, a slot read, where it had the number 63
+        self.assertEqual(r['steps'], 5486)
 
     def test_memory_manager(self):
         r = pmp_run()

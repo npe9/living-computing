@@ -182,6 +182,7 @@ def jis_decode(raw):
 # psi/espc.py jis_code maps back
 PUA_ROWS = 0xE100
 ROWS = range(0x29, 0x30)
+PUA_2B = PUA_ROWS + (0x2b - ROWS[0]) * 0x80      # row 0x2B's first (sjis_decode)
 
 
 def euc_rows(raw):
@@ -201,6 +202,34 @@ def euc_rows(raw):
             at = k + 2
 
 
+def sjis_decode(raw):
+    """Shift-JIS with the PSI's extension row 0x2B, which JIS X 0208 leaves
+    undefined, or None if RAW is not that (cbcdss, IFS No.69, 2026-12-27:
+    the whole archive is Shift-JIS, and nine of its files hold the pairs
+    0x8640-0x8643, JIS 0x2B21-0x2B24, on which Python's shift_jis stops;
+    before, those files were read as latin-1).  The four are `→ ← ↑ ↓`:
+    HELD-SOURCE the items' codes right, left, up, down (cbcdss b_w_man.esp
+    :499-500), and the held grape_16 font's glyphs at those codes
+    (psi/fonts/README.md).  Carried as private-use characters (OURS), which
+    psi/espc.py jis_code maps back.  Any other undefined pair: None"""
+    out, i, n = [], 0, len(raw)
+    while i < n:
+        b = raw[i]
+        if b < 0x80 or 0xa1 <= b <= 0xdf:
+            out.append(raw[i:i + 1].decode('shift_jis')); i += 1
+            continue
+        pair = raw[i:i + 2]
+        if pair[0] == 0x86 and len(pair) == 2 and 0x40 <= pair[1] <= 0x9e and pair[1] != 0x7f:
+            out.append(chr(PUA_2B + pair[1] - (0x1f if pair[1] < 0x7f else 0x20)))
+        else:
+            try:
+                out.append(pair.decode('shift_jis'))
+            except UnicodeDecodeError:
+                return None
+        i += 2
+    return ''.join(out)
+
+
 def decode(raw):
     """bytes -> (str, encoding label)."""
     if b'\x1b' in raw:
@@ -216,6 +245,9 @@ def decode(raw):
                 return euc_rows(raw), 'euc_jp'
             except UnicodeDecodeError:
                 pass
+    t = sjis_decode(raw)
+    if t is not None:
+        return t, 'shift_jis+2b'
     return raw.decode('latin-1'), 'latin-1'
 
 
@@ -395,6 +427,8 @@ def tokenize(text):
                 # load_data.esp:207-209 `:add_operator(Op,(-:),xfx,1100)`,
                 # `(-::)`, `(-:::)`: the atoms -:, -::, -:::, read before as
                 # the arithmetic `- (:)`
+                # nor (cbcdss, IFS No.69, 2026-12-27) analyzer.esp:63, psData.esp:59
+                # `:add_operator(OPP,::,xfx,900)`: the atom `::`
                 elif len(parts) > 1 and re.compile(r'\s*[,)\]}|]').match(text, j):
                     parts = [s]
             first = True
@@ -567,9 +601,10 @@ class Reader:
                     # `nature *, a, b;`: the `*`, the class itself among its
                     # superclasses, first in the list (sme b_tree.esp:2129,
                     # IFS No.32, 2026-12-27; celplace main.esp:10 has it
-                    # second): an atom, not the operator
+                    # second; cbcdss b_tree.esp:2120, IFS No.69, alone): an
+                    # atom, not the operator
                     star = (v == 'nature' and nt[0] == 'atom' and nt[1] == '*'
-                            and (self.peek(1)[0] == 'eof' or self.peek(1)[1] == ','))
+                            and (self.peek(1)[0] == 'eof' or self.peek(1)[1] in (',', ';')))
                     if star or self.functor_at(0) or self.starts_term(nt) and not (
                             nt[0] == 'atom' and nt[1] in OPS and OPS[nt[1]][1]
                             and not OPS[nt[1]][0] and nt[0] != 'punct'):

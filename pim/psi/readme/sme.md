@@ -26,6 +26,11 @@ the published one:
 
 ## Found
 
+- The hatched frame round the target tree's window (`sme_1_target.png`; the
+  held `util_scroll.esp` `gakubuchi/3`, "picture frame") is drawn since
+  cbcdss's `copy/9` clears only the block it copies (2026-12-27); before,
+  the copy of the tree took the frame away.
+
 - With one Gmap the KL1 half writes the inference as `{1,[..]}`; the held
   `put_inference_data/2` takes only a list, so the menu item GMAPS1 fails in
   held code and shows nothing.

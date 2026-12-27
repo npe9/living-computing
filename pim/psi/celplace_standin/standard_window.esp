@@ -26,7 +26,7 @@ instance
 attribute inside_in := cells;
 
 :get_inside_size(W, Iw, Ih) :- W!units \== 0, !, :get_inside_dots(W, Iw, Ih);
-:get_inside_size(W, C, R) :- :get_inside_dots(W, Iw, Ih), cell(W!font, Cw, Ch),
+:get_inside_size(W, C, R) :- :get_inside_dots(W, Iw, Ih), cell(W!window_font, Cw, Ch),
         C = Iw / Cw, R = Ih / Ch;
 
 local

@@ -461,7 +461,9 @@ class PsiSide:
         assert not failed, failed
         self.esp, self.report = compile_esp()
         lib = K.load_six()
-        for t in espc.standins() + standins() + ts + self.esp:
+        mine = standins()       # in place of the shared ones of their names
+        ids = {t.id for t in mine}
+        for t in [t for t in espc.standins() if t.id not in ids] + mine + ts + self.esp:
             lib.add(t)
         m = K.Machine(lib, max_steps=max_steps)
         examds_simpos.install(m)
@@ -723,7 +725,7 @@ def inside_origin(m, w):
 
 def item_place(m, w, item):
     import kl0 as K
-    f = K.deref(m.get_slot(w, 'font'))
+    f = K.deref(m.get_slot(w, 'window_font'))
     cw, ch = (K.deref(m.get_slot(f, s)) for s in ('width', 'height')) if isinstance(f, K.Instance) else (11, 14)
     x, y = inside_origin(m, w)
     its = items(m.get_slot(w, 'items'))

@@ -17,9 +17,10 @@
 % with no position at the mouse when it is shown (TM-125 p6-7,
 % basic_window.esp at_mouse/1); its frame pane saves what it covers and
 % restores it when it is taken off (window_pane.esp, TM-125 p6-7).
-% NOT STOOD IN: the disappearing when the mouse leaves (a temporary_menu
-% does, temporary_menu.esp; for a temporary window no held run reaches
-% it), never hidden by an ordinary window.
+% cbcdss (IFS No.69, 2026-12-27): the disappearing when the mouse leaves is
+% stood in: a window shown is watched by the coordinator (watch_mouse/2),
+% and mouse_left/1 takes it off the screen once the mouse is out of it.
+% NOT STOOD IN: never hidden by an ordinary window.
 
 class temporary_window has
 
@@ -32,5 +33,23 @@ instance
 % RECONSTRUCTED-FROM-MANUAL (TM-125 p6-7: it appears at the mouse cursor;
 % the slot OURS)
 attribute at_mouse := yes;
+
+% INTERPOLATED (body OURS).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p6-7: the window disappears when
+% the cursor goes out of it; the watching OURS)
+after:show(W) :- :watch_mouse(#coordinator, W);
+% INTERPOLATED (body OURS).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as after:show/1)
+after:activate(W) :- :watch_mouse(#coordinator, W);
+
+% :mouse_left(W) -- cbcdss (2026-12-27), selector and body OURS: the
+% coordinator's word that the mouse is out of W: off the screen, and the
+% atom abort in its buffer, for a process that waits in read/2
+% (message_w.esp wait/1 "the window is shown until the mouse is taken off
+% it", TRANSLATION of its comment, reads so; the atom from TM-125 p18, which
+% prints it for a temporary menu: INFERENCE for a window).
+% INTERPOLATED (selector and body OURS): see above.
+% LABEL: INFERENCE
+:mouse_left(W) :- :deactivate(W), :delivered(W, abort, abort, nil, nil);
 
 end.

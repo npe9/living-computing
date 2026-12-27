@@ -95,6 +95,7 @@ class basic_window has
         W!buffer := B,
         to_slot(Options, OptionsF), W!options := OptionsF,
         options(W, Options),
+        buffer_shared(W),
         sized(W),
         entered(W);
 
@@ -145,7 +146,7 @@ instance
 % colour pairs and colours set ([[N, P], ...], [[N, Kind], ...]), the
 % inside units set (0: none), whether the text cursor is shown.
 attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
-          title := 0, font := 0, label_font := 0, permission := out,
+          title := 0, window_font := 0, label_font := 0, permission := out,
           options := [], active := 0, killed := 0, pane := 0, number := 0,
           buffer := 0, input_to := self, menu := no, items := [],
           % DISC (2026-12-09, OURS): the unit of get_inside_size/3, dots
@@ -160,6 +161,10 @@ attribute superior := 0, x := 0, y := 0, w := 0, h := 0, sized := no,
           % examds (2026-12-27, OURS): 1 once hide/1 is sent under the
           % switch hide_keeps_active, until deactivate/1
           hidden := 0;
+% window_font was `font` until 2026-12-27: cbcdss b_tree.esp:1597-1634 gives
+% its window class (inferior_window) a slot `font` of its own, a name, whose
+% start value must win, so SIMPOS's windows have no slot of that name
+% (HELD-SOURCE).
 % put at the mouse when shown with no position (temporary_window.esp: yes)
 attribute at_mouse := no;
 % PAPYRUS (2026-12-10, OURS): the window whose buffer the keys go to, 0 for
@@ -171,7 +176,8 @@ attribute key_owner := 0, key_sticky := 0;
 attribute key_editor := 0;
 % sme (IFS No.32, 2026-12-27): slots a program sets on a window of its own
 % that inherits this class, b_tree.esp:1238-1241 initiation/2 `Class!width :=
-% W, Class!height := H` (and x, y, above) with the size it was made with.
+% W, Class!height := H` (and x, y, above) with the size it was made with
+% (cbcdss, IFS No.69, b_tree.esp:1215-1235 the same).
 % INFERENCE that SIMPOS's window has them; kept only (OURS), the size is w, h
 attribute width := 0, height := 0;
 % GRAPE (2026-12-09): the border's width in dots, 2 by default (TM-125
@@ -186,6 +192,8 @@ attribute margins := 0;
 attribute click_read := no;
 attribute label_flag := off, border_flag := off, margin_flag := off,
           has_inferiors := no;
+% cbcdss (IFS No.69, 2026-12-27): where the label is (set_label_position/2)
+attribute label_position := top;
 % whether the window has text (as_output.esp: yes)
 attribute output := no;
 % the mouse marker's number (MENDELS's census-30 gaps, 2026-12-01; see
@@ -240,8 +248,18 @@ attribute canvas := 0;
 % again/1 cleared the pane and drew only its own text cells, so the
 % editor's text was gone (psi/readme/papyrus.md, the blank main pane).
 :show(W) :- W!killed == 0, W!active == 1, S = W!superior, S \== 0,
-        :inferior_on_top(S, W), !, raised(W);
-:show(W) :- W!killed == 0, W!active := 1, raised(W), shown(W);
+        :inferior_on_top(S, W), !, superior_up(W), raised(W);
+:show(W) :- W!killed == 0, W!active := 1, superior_up(W), raised(W), shown(W);
+
+% :never_activated(W) -- cbcdss (2026-12-27), OURS selector: neither shown
+% nor taken off yet (superior_up/1 below).
+% INTERPOLATED (selector and body OURS): see above.
+:never_activated(W) :- W!killed == 0, W!active == 0, W!was_up == no;
+attribute was_up := no;
+% :superior_up(W) -- cbcdss (2026-12-27), OURS selector: the never activated
+% ones of W's superiors shown (superior_up/1 below).
+% INTERPOLATED (selector and body OURS): see above.
+:superior_up(W) :- superior_up(W);
 
 % KNOV (IFS No.21, 2026-12-09): expose, "bring to front" (window.md §2.1,
 % INFERENCE from the name; USAGE icotext kei_command_menu.esp:72, knov
@@ -254,7 +272,7 @@ attribute canvas := 0;
 % OURS): deactivate, off the screen schedule, kept (activate draws it
 % again).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16; the body OURS)
-:deactivate(W) :- W!hidden := 0, taken_off(W);
+:deactivate(W) :- W!hidden := 0, W!was_up := yes, taken_off(W);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): hide, as deactivate (no window list below a superior: OURS).
@@ -317,6 +335,14 @@ attribute canvas := 0;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64; the body OURS)
 :get_size(W, Wd, Ht) :- Wd = W!w, Ht = W!h;
 
+% :get_maximum_size(W, ^Wd, ^Ht) -- cbcdss (IFS No.69, 2026-12-27): b_tree.esp
+% :672-673, 1244-1245, the size a tree window's world window is made with.
+% INFERENCE: the largest a window can be, the screen (SIMPOS V4.0's tree
+% browser, which this file copies, scrolls a world larger than its view);
+% body OURS.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:get_maximum_size(_, Wd, Ht) :- :get_size(#screen, Wd, Ht);
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-115 p64,
 % window.md §2.1; body OURS): the position in the superior.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64, TM-125 p15 "the position to
@@ -335,12 +361,6 @@ attribute canvas := 0;
 :set_margins(W, 1, 1, 1, 1) :- !, W!margins := 0, W!margin_flag := on, :redraw(W);
 :set_margins(W, L, R, T, B) :- freeze([L, R, T, B], F), W!margins := F, :redraw(W);
 
-% :get_maximum_size(W, ^Width, ^Height) -- sme (IFS No.32, 2026-12-27;
-% b_tree.esp:1248, the size of the hidden window a tree is drawn in):
-% INTERPOLATED (selector and arguments USAGE; body OURS): the screen's size
-% LABEL: INFERENCE (USAGE; the value OURS)
-:get_maximum_size(_, Wd, Ht) :- :get_size(#screen, Wd, Ht);
-
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): set_size, drawn again where it is shown.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
@@ -352,7 +372,7 @@ attribute canvas := 0;
 % tracer's 終了).  LABEL: INTERPOLATED (selector USAGE cil; the option's
 % reading INFERENCE, body OURS)
 :set_size(W, Wd, Ht) :- ch_count(Wd, C), ch_count(Ht, R), !,
-        ch_cell(W!font, Cw, Ch),
+        ch_cell(W!window_font, Cw, Ch),
         insets(W, L, T, Ri, B),
         moved(W, W!x, W!y, C * Cw + L + Ri, R * (Ch + 2) + T + B);
 :set_size(W, Wd, Ht) :- moved(W, W!x, W!y, Wd, Ht);
@@ -365,11 +385,13 @@ attribute canvas := 0;
 % USAGE; examds pwin.esp, diag_demo.esp:317): placed with its top-left at the
 % mouse, no click waited for (OURS, as standard_io_window.esp get_position/3
 % fixes a manipulator position), moved in so that a top window is whole.
-% Only with both arguments written: Kappa-II's `(W, manipulator, _)`
-% (MOPWINDOW.ESP:1302) keeps the window where it was (OURS, its session
-% drive's clicks were made so).
 :set_position(W, manipulator, P) :- bound(P), P == manipulator, !, :mouse_position(#coordinator, X, Y),
         at_mouse(W, X, Y, X1, Y1), moved(W, X1, Y1, W!w, W!h);
+% cbcdss (2026-12-27: cir_bac.esp:62 `:set_position(IOW,manipulator,_)`):
+% the place given by the user with the manipulator is not swept here, as
+% create/3's position(manipulator) is not: the window stays where it is (OURS);
+% Kappa-II's MOPWINDOW.ESP:1302 the same.
+:set_position(_, X, Y) :- ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
 :set_position(W, X, Y) :- moved(W, X, Y, W!w, W!h);
 
 % INTERPOLATED (selector USAGE, window.md §2.1 reshape/5 (W,X,Y,Wd,Ht),
@@ -437,7 +459,7 @@ attribute canvas := 0;
 % icotext ki_window.esp:216; body OURS): the font for the window's text
 % and items, drawn from the next draw.
 % LABEL: INFERENCE (a font object, USAGE; drawn with it OURS)
-:set_font(W, F) :- W!font := F, again(W);
+:set_font(W, F) :- W!window_font := F, again(W);
 
 % :get_font(W, ^F) -- DISC (IFS No.50, 2026-12-09): context.esp write_form/3
 % (:976-1014) reads the font of its candidate windows (the font/1 they
@@ -446,7 +468,7 @@ attribute canvas := 0;
 % window.md §2.2 set_font/2, get_font/2; body OURS): the font set_font/2
 % or font/1 gave, 0 when none was given (the device's default; OURS).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16; the 0 OURS)
-:get_font(W, F) :- F = W!font;
+:get_font(W, F) :- F = W!window_font;
 
 % :set_border_width(W, D) -- GRAPE (fuzclust,
 % 2026-12-09): g_menu_pro.ctl:26, g_menu_par.ctl:24, 75, start.talk:31
@@ -505,6 +527,9 @@ attribute canvas := 0;
 % screen first and kept at its position, now in the new superior.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15 "set the superior window";
 % taken off first OURS)
+% cbcdss (IFS No.69, 2026-12-27: cir_bac.esp:61, adviser.esp:131): the atom
+% `screen` names the screen (USAGE; the slot's 0, OURS).
+:set_superior(W, screen) :- !, :set_superior(W, 0);
 :set_superior(W, S) :- W!superior == S, !;
 :set_superior(W, S) :-
         taken_off(W),
@@ -703,8 +728,10 @@ attribute label_dots := 0;
 % LABEL: OURS (the coordinator protocol)
 :left_click(W, X, Y) :- under(W, X, Y, U), !, :clicked(U, X, Y);
 :left_click(_, _, _);
-% INTERPOLATED (selector and body OURS): right_click, nothing bound on a
-% basic window itself; PAPYRUS (2026-12-10, OURS): on a window with
+% INTERPOLATED (selector and body OURS): right_click, the right button: the
+% code 'mouse#r' (window.md §3.5's held names) with the dot in the window's
+% inside, as clicked/3's 'mouse#l' (cbcdss, 2026-12-27: circuit.esp:644 reads
+% it from its view window); a menu's items take none; PAPYRUS (2026-12-10, OURS): on a window with
 % inferiors it goes to the deepest window under it, as left_click/3 does
 % (the held papyrus##my_point binds mouse#r on the proof editor's text
 % pane, an inferior, to reverse_goal: demo/EDITOR/my_point.esp.1:15,
@@ -715,8 +742,9 @@ attribute label_dots := 0;
 % a window whose clicks a program is reading (as_mouse_input.esp
 % read_click_with_position/5) gets the code 'mouse#r' (voronoi, IFS No.20,
 % 2026-12-27: manual.tex, a right click ends adding points, the search and
-% the bucket display); no other window (OURS, as standard_io_window.esp's)
-:right_click(W, X, Y) :- W!click_read == yes, !,
+% the bucket display); cbcdss (IFS No.69) reads the button too, so every
+% window that is no menu gets it (OURS)
+:right_click(W, X, Y) :- W!menu \== yes, !,
         inside_origin(W, AX, AY),
         delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);
 :right_click(_, _, _);
@@ -851,7 +879,7 @@ options(W, [{margin_flag, F} | Os]) :- !, W!margin_flag := F, options(W, Os);
 options(W, [{margin, L, R, T, B} | Os]) :- #basic_window!keep_margins == on, !,
         freeze([L, R, T, B], F), W!margins := F, options(W, Os);
 options(W, [{permission, P} | Os]) :- !, W!permission := P, options(W, Os);
-options(W, [{font, F} | Os]) :- !, W!font := F, options(W, Os);
+options(W, [{font, F} | Os]) :- !, W!window_font := F, options(W, Os);
 options(W, [{label_font, F} | Os]) :- !, W!label_font := F, options(W, Os);
 % items_list: an impure copy since 2026-12-01 (as_menu.esp impure_items/2:
 % program-e.tex:1899; OURS copy)
@@ -878,7 +906,7 @@ natures(W, [_ | L]) :- natures(W, L);
 % the superior's inside (TM-125 Table 1), the screen's for a top window
 sized(W) :- W!sized == yes, !;
 sized(W) :- melt(W!size_ch, SizeCh), SizeCh = [C, R], !,
-        ch_cell(W!font, Cw, Ch),
+        ch_cell(W!window_font, Cw, Ch),
         insets(W, L, T, Ri, B),
         W!w := C * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
 sized(W) :- W!menu == yes, !,
@@ -907,11 +935,17 @@ left(W) :- :remove_inferior(W!superior, W);
 insets(W, L, T, R, B) :- W!margins \== 0, !,
         flag(W!border_flag, W!border_width, Bo), label_height(W, Lh),
         melt(W!margins, Ms), Ms = [ML, MR, MT, MB],
-        L = Bo + ML, R = Bo + MR, T = Bo + Lh + MT, B = Bo + MB;
+        L = Bo + ML, R = Bo + MR, label_side(W!label_position, Lh, Lt, Lb),
+        T = Bo + Lt + MT, B = Bo + Lb + MB;
 insets(W, L, T, R, B) :-
         flag(W!border_flag, W!border_width, Bo), flag(W!margin_flag, 1, M),
         label_height(W, Lh),
-        L = Bo + M, R = Bo + M, T = Bo + Lh + M, B = Bo + M;
+        L = Bo + M, R = Bo + M, label_side(W!label_position, Lh, Lt, Lb),
+        T = Bo + Lt + M, B = Bo + Lb + M;
+
+% set_label_position/2: the label strip above the inside, or under it
+label_side(bottom, Lh, 0, Lh) :- !;
+label_side(_, Lh, Lh, 0);
 
 flag(on, D, D) :- !;
 flag(_, _, 0);
@@ -972,7 +1006,7 @@ shown(W) :- W!superior == 0, !,
         margined(W, P),
         W!pane := P,
         :add_window(#coordinator, W, N),
-        W!number := N,
+        W!number := N, W!was_up := yes,
         contents(W),
         :select_window(#coordinator, W);
 shown(W) :- :inferior_shown(W!superior, W), again(W);
@@ -982,6 +1016,17 @@ margined(W, _) :- W!margins == 0, !;
 margined(W, P) :- insets(W, L, T, R, B),
         P!left := P!x + L, P!top := P!y + T,
         P!iw := W!w - L - R, P!ih := W!h - T - B;
+
+% cbcdss (IFS No.69, 2026-12-27): "show the window on the screen" (TM-125
+% p16) of an inferior whose superior was never activated activates the
+% superior too.  INFERENCE from cbcdss: start_windows/2 (analyzer.esp:209-
+% 228) activates the inferiors of top_win only, its own activate(Real_top)
+% commented out, and then `:show(SubCW), %% for when it is hidden`
+% (TRANSLATION), and car.doc 3.2 has the zone on the screen.  activate/1 is
+% left as it was (it schedules on the superior).
+superior_up(W) :- W!superior == 0, !;
+superior_up(W) :- S = W!superior, :never_activated(S), !, :show(S);
+superior_up(W) :- :superior_up(W!superior);
 
 % a temporary window with no position at the mouse (TM-125 p6-7); the
 % frame pane keeps it on the screen
@@ -1024,11 +1069,16 @@ border(_, _, _, _, _);
 label(W, X, Y, X1, Y1) :- W!label_flag == on, !,
         flag(W!border_flag, 2, Bo),
         font_cell(W!label_font, Id, Cw, Ch),
-        label_height(W, Lh),
-        cut_fill(X + Bo, Y + Bo + Lh - 2, W!w - Bo - Bo, 1, X1, Y1, set),
+        label_height(W, Lh), label_rows(W!label_position, Y, W!h, Bo, Ch, Lh, Yt, Yl),
+        cut_fill(X + Bo, Yl, W!w - Bo - Bo, 1, X1, Y1, set),
         low(X + W!w - Bo, X1, R),
-        label_title(W, Id, Cw, Ch, X + Bo + 1, Y + Bo + 1, R, Y1);
+        label_title(W, Id, Cw, Ch, X + Bo + 1, Yt, R, Y1);
 label(_, _, _, _, _);
+
+% the title's top row and the rule's row, the label at the top or the bottom
+label_rows(bottom, Y, H, Bo, Ch, Lh, Yt, Yl) :- !,
+        Yt = Y + H - Bo - Ch - 1, Yl = Y + H - Bo - Lh;
+label_rows(_, Y, _, Bo, _, Lh, Y + Bo + 1, Y + Bo + Lh - 2);
 
 % (X1, Y1) cut to the shown part of W's superior's inside (clip_inside/5)
 cut(W, X1, Y1, X1, Y1) :- W!superior == 0, !;
@@ -1174,6 +1224,13 @@ delivered(W, Data, Code, X, Y) :-
 % an inferior form (inferior_io_form.esp), else the window (OURS)
 source(W, S) :- W!outer \== 0, !, S = W!outer;
 source(W, W);
+
+% a window with its superior's input buffer read itself: cbcdss data_flow.esp
+% :1979-1983 shows a command menu with that nature and reads it, `:read(
+% CommandW,Data)`, so its buffer IS the superior's (HELD-SOURCE; before, the
+% read waited on a buffer nothing was put in)
+buffer_shared(W) :- owner_of_buffer(W, O), O \== W, !, W!buffer := O!buffer;
+buffer_shared(_);
 
 owner_of_buffer(W, O) :- W!input_to == superior, W!superior \== 0, !,
         owner_of_buffer(W!superior, O);

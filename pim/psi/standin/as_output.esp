@@ -134,8 +134,8 @@ attribute dots_at := 0;
 
 local
 
-cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
-cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
 
 % a string's codes, as a list
 codes(S, Cs) :- string(S, N, _), codes(S, 0, N, Cs);
@@ -153,7 +153,7 @@ lines(W, [C | Cs], Acc) :- lines(W, Cs, [C | Acc]);
 % there as a string, whole cells, and the cursor moves past it
 put_codes(W, Cs) :- melt(W!dots_at, At), At = [X, Y], !,
         count(Cs, 0, N), new_string(S, N, 16), set_codes(S, 0, Cs),
-        :draw_string(W, X, Y, S, W!font, copy),
+        :draw_string(W, X, Y, S, W!window_font, copy),
         cell(W, _, Cw, _), times(N, Cw, 0, D),
         value(X + D, X1), freeze([X1, Y], F), W!dots_at := F;
 % the codes put at the cursor in its row, the cursor moved past them

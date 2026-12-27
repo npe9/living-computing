@@ -1,0 +1,18 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_temporary_multi_select_scrolling_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the multiple-select
+% menus).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: window.esp:93 (made on demand; no held
+% caller reads it).
+%
+% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): the
+% policy multiple_select_scrolling_menu.esp's; temporary_ at the mouse.
+% NOT STOOD IN: the abort when the mouse leaves (TM-125 p18): no held
+% caller reads this menu (OURS).
+
+class standard_temporary_multi_select_scrolling_menu has
+
+nature
+        standard_popup_multi_select_scrolling_menu;
+
+end.

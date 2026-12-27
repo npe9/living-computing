@@ -11,7 +11,8 @@ held Librarian copy catalogues them: " Generated "), test with the p105
 string (`formula, formula1, formula2 ... success.`), INFERENCE_RULE, its
 name menu, ** new **: the INFERENCE_RULE:pred window with the held icon
 font.  The stop: the rule window's read loop sends
-labeled_superior_window read_with_code/4, not stood in.
+labeled_superior_window read_with_code/4, stood in 2026-12-27 (cbcdss): it
+now waits there for the user.
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the session
@@ -76,8 +77,10 @@ def live():
 class Session(unittest.TestCase):
     def test_route(self):
         stop, rep = session()
-        self.assertEqual(stop, 'simpos: send simpos##labeled_superior_window:read_with_code/4 '
-                               '(not in the held classes; ancestors simpos##as_inferior)')
+        # until 2026-12-27 the stop was labeled_superior_window's missing
+        # read_with_code/4; cbcdss (IFS No.69) stood it in on as_superior,
+        # and the rule window now waits for a click
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(rep['stages'], ['menu', 'euod', 'new', 'name', 'syntax', 'type_syntax',
                                          'save', 'make', 'test', 'expression', 'all_syntax',
                                          'test_exit', 'inference_rule', 'rule_new'])

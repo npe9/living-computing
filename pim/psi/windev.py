@@ -524,6 +524,17 @@ def install(models, K):
         # 2026-11-26 extension) until the next surface/2 or /5
         return aimed(m, tuple(ints(m, 4, 'surface/5', base=0)), 'surface/5')
 
+    def source_area(m):
+        # cbcdss (2026-12-27, OURS): source(#bitmap_display, Base, Pitch, W,
+        # H): copies and reads take their dots from that area while the
+        # destination stays as surface/5 aimed it, until the next surface/2
+        # or /5 (winfb's target 1; no new device command)
+        area = tuple(ints(m, 4, 'source/5', base=0))
+        d = device(m)
+        check(d.run(winfb.TARGET, 0, target_args(1, area)), 'source/5')
+        d.aim = ('source', area)
+        return m.proceed()
+
     def show(m):
         # M8 stops step 3 (OURS): show(#bitmap_display, Base, Pitch, W, H,
         # DX, DY): the area's W x H dots copied to the frame at (DX, DY);
@@ -651,6 +662,7 @@ def install(models, K):
         (D, 'class', 'read', 7): read,
         (D, 'class', 'surface', 2): surface_frame,
         (D, 'class', 'surface', 5): surface_area,
+        (D, 'class', 'source', 5): source_area,
         (D, 'class', 'show', 7): show,
         (D, 'class', 'show_part', 11): show_part,
         (D, 'class', 'keep_part', 11): keep_part,

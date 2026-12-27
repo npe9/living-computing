@@ -41,7 +41,7 @@ rows_up([[R, Cs] | Rs], [[R1, Cs] | Us]) :- value(R - 1, R1), rows_up(Rs, Us);
 
 value(V, V);
 
-cell_height(W, Ch) :- W!font == 0, !, :default_font(#bitmap_display, _, _, Ch);
-cell_height(W, Ch) :- F = W!font, Ch = F!height;
+cell_height(W, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, _, _, Ch);
+cell_height(W, Ch) :- F = W!window_font, Ch = F!height;
 
 end.

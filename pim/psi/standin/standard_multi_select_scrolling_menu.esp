@@ -6,7 +6,9 @@
 % No.68) structure.esp:122-128, :219-229 makes one with the same two
 % types: each protein `{Name, pick_up, Atom, _}`, last `{"exit", do_it,
 % do_it, _}`, and takes the answer as the list of the atoms picked
-% (select_protein/3).  `standard_` is the complete, labelled form of a
+% (select_protein/3); cbcdss (IFS No.69, 2026-12-27) analyzer.esp:494-520
+% make_path_list/6 also takes `abort` (an item of type abort with no
+% item_id) and `all` (a common item's id).  `standard_` is the complete, labelled form of a
 % ready-made class (window.md §1.6).  THE NATURE LIST IS INFERENCE.
 % LABEL: INFERENCE
 

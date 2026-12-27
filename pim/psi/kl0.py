@@ -1547,6 +1547,17 @@ class Machine:
                 has = (mm is not None and bool(mm.primaries)) or any(
                     (c, section, n.name, a) in self.models for c in co.order)
                 return self.proceed() if has else self.fail()
+            if (name, arity) == ('slot', 2) and m is None:
+                # cbcdss (IFS No.69, 2026-12-27): :slot(Object, Name), has
+                # the object that slot (b_tree.esp:1704-1711 before
+                # get_slot/3; :2802-2806 on a font object or the class
+                # #font_13, which has not).  INFERENCE from those uses; a
+                # method of every object, as get_slot/3 below; body OURS
+                slot, obj = deref(self.x[0]), deref(self.x[1])
+                if not isinstance(slot, Atom):
+                    raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
+                                  'slot/2 slot name %r' % (slot,))
+                return self.proceed() if self.lib.slot_number(co, section, slot.name) is not None                     else self.fail()
             if (name, arity) in (('get_slot', 3), ('set_slot', 3)):
                 # kl1graph (2026-12-02): class `class`'s get_slot/3 and
                 # set_slot/3, `Obj!slot` and `Obj!slot := V` as sends
@@ -6330,6 +6341,10 @@ mendels_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # needs (psi/kl1graph_simpos.py)
 import kl1graph_simpos  # noqa: E402
 kl1graph_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# cbcdss (psi/cbcdss.py, 2026-12-27): the SIMPOS methods its ESP half needs
+# (psi/cbcdss_simpos.py)
+import cbcdss_simpos  # noqa: E402
+cbcdss_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # the FEP store step (2026-11-28): the file-system methods the held
 # pimfep##pimos_directory and pimos_file send (psi/simpos_files.py)
 import simpos_files  # noqa: E402

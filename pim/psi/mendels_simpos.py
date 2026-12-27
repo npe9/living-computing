@@ -235,6 +235,50 @@ LABELS = {
 }
 
 
+def unparsing_ops(K, m, b):
+    """PAPYRUS (IFS No.23, 2026-12-10): the operators of the unparsing
+    pool the buffer was given (standin/standard_io_buffer.esp
+    set_unparsing_operator/2, slot `unparsing_operators`) over the
+    writer's own, or None when none was given (every caller before
+    PAPYRUS: their text is unchanged).  INFERENCE: a buffer writes with
+    the pool it is given to write with; the held papyrus##
+    temporary_buffer (a standard_io_buffer) sizes a term with putt/2
+    after the pretty printer gives it the window's unparsing pool
+    (demo/EDITOR/temporary.esp.1:12-15, pmacs_pretty.esp.1:20-23).
+    OURS: the newest entry of a name and kind wins, as
+    apps_simpos.window_written overlays a window's pool.
+    The MENDELS formula step (2026-12-27): with no unparsing pool given,
+    the parsing pool, if one was asked for, as get_unparsing_operator/2
+    already answers.  SCREENSHOT, FGCS'92 demo 18 (92jDEMO18.pdf p4): the
+    TSL pane shows its formulas with the operators, and its text is this
+    buffer's putt/2 (HELD-SOURCE tsl_input.esp:672-684 ck_syntax/4), whose
+    only pool work is get_parsing_operator/2 and add_operator/4 (:62-104).
+    Before, quoted functors, `'::'(a,b)`."""
+    import esp_reader
+    import simpos_files
+    try:
+        u = K.deref(m.get_slot(b, 'unparsing_operators'))
+        if not isinstance(u, K.Instance):       # (a file has no such pool: None)
+            u = K.deref(m.get_slot(b, 'operators'))
+    except Exception:
+        return None
+    if not isinstance(u, K.Instance):
+        return None
+    ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}
+    t = K.deref(m.get_slot(u, 'operators'))
+    entries = []
+    while isinstance(t, K.Cons):
+        e = K.deref(t.args[0])
+        t = K.deref(t.args[1])
+        entries.append([K.deref(x) for x in (e.args[0], K.deref(e.args[1]).args[0],
+                                             K.deref(K.deref(e.args[1]).args[1]).args[0])])
+    for op, typ, pr in reversed(entries):
+        if op.name in (',', '|'):
+            continue
+        ops.setdefault(op.name, {})[esp_reader.kind_of(typ.name)] = (pr, typ.name)
+    return ops
+
+
 def install(models, K):
     """Add the buffer's text methods to kl0's SIMPOS_MODELS."""
     C = 'simpos##standard_io_buffer'
@@ -288,56 +332,20 @@ def install(models, K):
 
     def putt(m):
         b = recv(m, 1)
-        # sme (IFS, 2026-12-27): after unquote_atom/1 atoms are written bare
-        # (standin/standard_io_buffer.esp, INFERENCE there)
-        q = K.deref(m.get_slot(b, 'quote_atom'))
-        quote = not (isinstance(q, K.Atom) and q.name == 'off')
-        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b), quote))
+        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b), quoting(m, b)))
         m.proceed()
 
-    def unparsing_ops(m, b):
-        """PAPYRUS (IFS No.23, 2026-12-10): the operators of the unparsing
-        pool the buffer was given (standin/standard_io_buffer.esp
-        set_unparsing_operator/2, slot `unparsing_operators`) over the
-        writer's own, or None when none was given (every caller before
-        PAPYRUS: their text is unchanged).  INFERENCE: a buffer writes with
-        the pool it is given to write with; the held papyrus##
-        temporary_buffer (a standard_io_buffer) sizes a term with putt/2
-        after the pretty printer gives it the window's unparsing pool
-        (demo/EDITOR/temporary.esp.1:12-15, pmacs_pretty.esp.1:20-23).
-        OURS: the newest entry of a name and kind wins, as
-        apps_simpos.window_written overlays a window's pool.
-        The MENDELS formula step (2026-12-27): with no unparsing pool
-        given, the parsing pool, if one was asked for, as
-        get_unparsing_operator/2 already answers.  SCREENSHOT, FGCS'92
-        demo 18 (92jDEMO18.pdf p4): the TSL pane shows its formulas with
-        the operators, and its text is this buffer's putt/2 (HELD-SOURCE
-        tsl_input.esp:672-684 ck_syntax/4), whose only pool work is
-        get_parsing_operator/2 and add_operator/4 (:62-104).  Before,
-        quoted functors, `'::'(a,b)`."""
-        import esp_reader
-        import simpos_files
+    def quoting(m, b):
+        """False after :unquote_atom(Buf) (standin/standard_io_buffer.esp,
+        cbcdss 2026-12-27), as standard_output_file's (DISC)"""
         try:
-            u = K.deref(m.get_slot(b, 'unparsing_operators'))
+            q = K.deref(m.get_slot(b, 'quote_atom'))
         except Exception:
-            return None
-        if not isinstance(u, K.Instance):
-            u = K.deref(m.get_slot(b, 'operators'))
-        if not isinstance(u, K.Instance):
-            return None
-        ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}
-        t = K.deref(m.get_slot(u, 'operators'))
-        entries = []
-        while isinstance(t, K.Cons):
-            e = K.deref(t.args[0])
-            t = K.deref(t.args[1])
-            entries.append([K.deref(x) for x in (e.args[0], K.deref(e.args[1]).args[0],
-                                                 K.deref(K.deref(e.args[1]).args[1]).args[0])])
-        for op, typ, pr in reversed(entries):
-            if op.name in (',', '|'):
-                continue
-            ops.setdefault(op.name, {})[esp_reader.kind_of(typ.name)] = (pr, typ.name)
-        return ops
+            return True
+        return not (isinstance(q, K.Atom) and q.name == 'off')
+
+    def unparsing_ops(m, b):
+        return globals()['unparsing_ops'](K, m, b)
 
     def putt3(m):
         """:putt(Buf, Term, Table).  HELD-SOURCE caller: MENDELS

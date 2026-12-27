@@ -171,8 +171,8 @@ count([_ | R], N0, N) :- count(R, N0 + 1, N);
 fill([], _, _);
 fill([C | R], S, I) :- set_string_element(S, I, C), fill(R, S, I + 1);
 
-cell_width(W, Cw) :- W!font == 0, !, :default_font(#bitmap_display, _, Cw, _);
-cell_width(W, Cw) :- F = W!font, Cw = F!width;
+cell_width(W, Cw) :- W!window_font == 0, !, :default_font(#bitmap_display, _, Cw, _);
+cell_width(W, Cw) :- F = W!window_font, Cw = F!width;
 
 next_row(W) :-
         :get_inside_size(W, _, Ih),
@@ -181,7 +181,7 @@ next_row(W) :-
         W!col := 0, W!row := W!row + 1;
 next_row(W) :- W!col := 0, W!row := 0;
 
-cell_height(W, Ch) :- W!font == 0, !, :default_font(#bitmap_display, _, _, Ch);
-cell_height(W, Ch) :- F = W!font, Ch = F!height;
+cell_height(W, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, _, _, Ch);
+cell_height(W, Ch) :- F = W!window_font, Ch = F!height;
 
 end.

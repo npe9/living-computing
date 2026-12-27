@@ -628,7 +628,12 @@ CLASS_START = re.compile(r'(?m)^[ \t]*class[ \t\n]')
 # file, BUP/bup.esp:383 make_class_file_name/5 quotes the name;
 # INFERENCE, the atom's quoted form; before, the class was not found and
 # the text did not read)
-CLASS_HEAD = re.compile(r"class\s+(?:([a-z][A-Za-z0-9_]*)|'((?:[^']|'')+)')\s+has\b")
+# Two-byte characters are letters of the name, as in TOKEN's atom rule
+# (cbcdss, IFS No.69, 2026-12-27: function.esp creClass/3 writes a class
+# named by a function, `class エアコンの... has`, into a buffer and
+# catalogues it; before, gett/2 failed without a word)
+CLASS_HEAD = re.compile(r"class\s+(?:((?:[a-z]|<[0-9a-f]{4}>)(?:[A-Za-z0-9_]|<[0-9a-f]{4}>)*)"
+                        r"|'((?:[^']|'')+)')\s+has\b")
 
 
 def class_segments(text):

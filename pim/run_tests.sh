@@ -158,6 +158,9 @@ python3 -I psi/test_seqanal.py
 python3 -I psi/test_sme.py
 python3 -I psi/test_celplace.py
 
+echo "=== PSI side: cbcdss (IFS No.69, CAR), its KL1 half on PIMOS and its ESP half on the PSI (the live runs' tapes replayed, the live run opt-in; two outputs equal to the held files) ==="
+python3 -I psi/test_cbcdss.py
+
 echo "=== the gap register and the per-method stand-in audit (tools/gaps.py --check: docs/gaps.md and docs/simpos/standin_audit.tsv equal a fresh run; tools/test_gaps.py) ==="
 python3 tools/gaps.py --check
 python3 tools/test_gaps.py

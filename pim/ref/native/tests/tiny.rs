@@ -342,3 +342,36 @@ fn the_guard_or() {
         assert_eq!(m.csp.iter().map(|x| x.1.as_str()).collect::<Vec<_>>(), vec![want]);
     }
 }
+
+/// two goals, each printing its number: the first made at PIMOS's top
+/// priority, the second below it
+fn two_priorities(on: bool) -> Vec<String> {
+    let mut m = machine(vec![
+        ins16(PUT_INTEGER, 1, 1),
+        ins(DISPLAY_CONSOLE, 1, 0, 0),
+        ins(PROCEED, 0, 0, 0),
+        ins16(PUT_INTEGER, 1, 2),
+        ins(DISPLAY_CONSOLE, 1, 0, 0),
+        ins(PROCEED, 0, 0, 0),
+    ]);
+    if on {
+        m.prio = Some(Box::new(pimnative::sched::Prio::new()));
+    }
+    m.spawn(0, &[]).unwrap();
+    if let Some(p) = m.prio.as_mut() {
+        p.next = Some(0x7fff_ffff);
+    }
+    m.spawn(3, &[]).unwrap();
+    let r = m.run(1_000_000);
+    assert!(r.is_ok(), "{:?}", r.err());
+    m.csp.iter().map(|(_, l)| l.clone()).collect()
+}
+
+#[test]
+fn priorities_on_one_pe() {
+    // main.rs --priorities (cbcdss, 2026-12-27): the higher goal first,
+    // though made first; without them the one LIFO takes the last made
+    let (hi, lo) = ("C 0000000001".to_string(), "C 0000000002".to_string());
+    assert_eq!(two_priorities(false), vec![lo.clone(), hi.clone()]);
+    assert_eq!(two_priorities(true), vec![hi, lo]);
+}

@@ -289,6 +289,16 @@ attribute read_only := off;
         changed(B, From),
         shrunk(B, To - From, From);
 
+% :delete_backward(B, N, ^M) -- cbcdss (IFS No.69, 2026-12-27): special_i.esp
+% :738-741 `:move_to_last(Buf), ..., :delete_backward(Buf,Length,_)`, the
+% last string typed taken back.  The N codes before the point removed, M the
+% number that was there to remove (INFERENCE; no held caller reads M; body
+% OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:delete_backward(B, N, M) :- N =< B!point, !, M = N, P = B!point,
+        :delete(B, P - N, P);
+:delete_backward(B, _, M) :- P = B!point, M = P, :delete(B, 0, P);
+
 % INTERPOLATED from clear/3 @3b (USAGE): the buffer emptied (OURS: the
 % region and the point home).
 :reset(B) :-

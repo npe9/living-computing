@@ -384,7 +384,7 @@ GRAPHICS_GRAPH = """
 # at x = 10, six letters wide, its axis at x = 59): the window's font
 GRAPHICS_STRING = [("\n:draw_string(W, X, Y, S) :-", """
 % LABEL: INFERENCE (the caller's places; body OURS)
-:draw_string(W, X, Y, S) :- F = W!font, F \\== 0, W!label_font == 0, !, :draw_string(W, X, Y, S, F);
+:draw_string(W, X, Y, S) :- :get_font(W, F), F \\== 0, W!label_font == 0, !, :draw_string(W, X, Y, S, F);
 :draw_string(W, X, Y, S) :-""")]
 
 # as_menu change_item/3 of a menu of columns (USAGE gpsstap pTotalEW.esp

@@ -213,7 +213,10 @@ def install(m):
     ts, _rep = compile_package()
     if not hasattr(m, 'catalogue'):
         m.catalogue = {}
-    for t in standins() + ts + example():
+    mine = standins()
+    for t in mine:      # in place of the shared ones of their names
+        m.lib.templates.pop(t.id, None)
+    for t in mine + ts + example():
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     kappa2_simpos.install(m)

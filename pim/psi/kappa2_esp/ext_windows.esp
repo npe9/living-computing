@@ -68,7 +68,7 @@ instance
 % DBIPR.ESP create_top_menu/2: `:set_font(Menu,Font)` on a menu made with
 % no size: it takes the size of its items in that font (INFERENCE, as
 % regrow_menu/1's for items added).
-:set_font(W, F) :- W!font := F, :regrow_menu(W), :redraw(W);
+:set_font(W, F) :- W!window_font := F, :regrow_menu(W), :redraw(W);
 local
 top(W, T) :- S = W!superior, S \== 0, !, top(S, T);
 top(W, W);
@@ -151,8 +151,8 @@ echo_row(I, S) :- :get_inside_size(I, _, Ih), height(I, Ch), last_row(Ih - Ch, C
 above(I, R) :- :get_cursor_position(I, X, Y), Y >= R, !, :move_cursor(I, 0, R),
         :put_codes(I, [10]), :move_cursor(I, X, R - 1);
 above(_, _);
-height(I, Ch) :- I!font == 0, !, :default_font(#bitmap_display, _, _, Ch);
-height(I, Ch) :- F = I!font, Ch = F!height;
+height(I, Ch) :- I!window_font == 0, !, :default_font(#bitmap_display, _, _, Ch);
+height(I, Ch) :- F = I!window_font, Ch = F!height;
 last_row(H, Ch, K, R) :- H < Ch, !, value(K, R);
 last_row(H, Ch, K, R) :- last_row(H - Ch, Ch, K + 1, R);
 value(V, V);

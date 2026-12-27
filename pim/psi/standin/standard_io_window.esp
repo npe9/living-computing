@@ -242,12 +242,14 @@ attribute writes_terms := here;
 % editwin.esp set_windef/1.  INTERPOLATED (selector and arguments as
 % labeled_sash.esp's set_margin_flag/2, USAGE MENDELS; body OURS): the
 % inferior form's; a top window not drawn yet keeps it as the create
-% option of the same name; a drawn one is refused (not stood in).
+% option of the same name; a drawn one's pane has no margins, so nothing
+% changes there (cbcdss, IFS No.69, cir_w_man.esp `:set_margin_flag(ViewW,off)`).
 % LABEL: INFERENCE (the body OURS)
 :set_margin_flag(W, F) :- inner(W, I), !, :set_margin_flag(I, F);
 :set_margin_flag(W, F) :- W!pane == 0, !, options(W, Os),
         freeze([{margin_flag, F} | Os], OptionsF), W!options := OptionsF;
-:set_margin_flag(W, _) :- :not_stood_in(W, set_margin_flag_of_a_drawn_window);
+:set_margin_flag(_, F) :- F == on, !;
+:set_margin_flag(_, F) :- F == off;
 
 % INTERPOLATED (body OURS) from initiate/1 @c6.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
@@ -523,6 +525,8 @@ attribute text_cursor := on;
 % inverted when the colour changes (window_pane.esp invert/1), the text
 % drawn white on black while black.
 % LABEL: INFERENCE (from the screenshot; inverting what is there OURS)
+% the inferior form (cbcdss, 2026-12-27, b_tree.esp:1257): handed to it
+% (as_graphics.esp background/2)
 :background(W, C) :- inner(W, I), !, :background(I, C);
 :background(W, C) :- W!background == C, !;
 :background(W, C) :- colour(C), !, W!background := C, pane_of(W, P), :invert(P);
@@ -666,8 +670,10 @@ attribute superior := 0;
 
 % :right_click(W, X, Y) -- window M10 (selector and body OURS): the
 % coordinator's right button on the window; a plain window binds nothing
-% to it (a Pmacs window opens its EDITOR MENU, pmacs_window.esp).
+% to it (a Pmacs window opens its EDITOR MENU, pmacs_window.esp); the
+% inferior form gives its superior mouse#r (basic_window.esp).
 % INTERPOLATED (selector and body OURS): see above.
+:right_click(W, X, Y) :- inner(W, I), !, :right_click(I, X, Y);
 :right_click(W, X, Y) :- W!clicks \== 0, !, clicked(W, 'mouse#r', X, Y);
 :right_click(W, X, Y);
 % :left_click(W, X, Y) -- pmacs.md §4.6 (2026-11-27; selector and body
@@ -998,11 +1004,37 @@ attribute clicks := 0;
 :copy(W, DX, DY, Src, SX, SY, Wd, Ht, {A, 0, 0, 0, E, 0}) :-
         integer(DX), integer(A), integer(E), A >= 1, E >= 1, !,
         pane_of(W, P), pane_of(Src, Q), :magnify_in(P, Q, SX, SY, Wd, Ht, DX, DY, A, E);
+% cbcdss (OURS): an inferior form copies from a window never shown (its
+% dots a surface pane) through as_graphics.esp view_of/8.
+:copy(W, Src, SX, SY, DX, DY, Wd, Ht, copy) :-
+        integer(SX), inner(W, I), Src!inner == 0, pane_of(Src, Q), Q!surface \== 0, !,
+        :view_of(I, Q, SX, SY, DX, DY, Wd, Ht);
+% cbcdss (OURS): both never shown (circuit.esp:874 `:copy(WorkW,WorldW,...)`),
+% surface to surface; or a shown window from one never shown (:884
+% `:copy(ShowW,WorkW,...)` when ShowW is on the screen).
+:copy(W, Src, SX, SY, DX, DY, Wd, Ht, copy) :-
+        integer(SX), W!inner == 0, Src!inner == 0, W!killed == 0,
+        pane_of(Src, Q), Q!surface \== 0, pane_of(W, P), !,
+        copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht);
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- integer(Src), !, :graphics_refused(W, matrix_copy);
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,
         pane_of(W, P), pane_of(Src, Q), on_frame(W, P), on_frame(W, Q),
         :copy_in(P, Q, SX, SY, DX, DY, Wd, Ht, Op);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
+% :expand(W, SX, SY, DX, DY, Width, Height, RX, RY) -- cbcdss.
+% INTERPOLATED (selector TM-785 PDF p20 PROSE "magnify and expand"; the
+% arguments USAGE cbcdss circuit.esp:882, 912 `:expand(WorkW,0,0,0,0,WW,WH,
+% Exp_ratioX,Exp_ratioY)`, WW x WH the window's inside and the ratios the
+% floats small / large, "expanding ratio X"; euod def.esp:909 has the same
+% nine, with 2, 2; body OURS): the Width x Height dots at (SX, SY) drawn
+% again at (DX, DY), RX and RY times as large (INFERENCE from the caller's
+% arithmetic).  Stood in: a window not shown, from (0, 0) to (0, 0), the
+% ratios floats at most 1.0 (window_pane.esp shrink_in/5); any other
+% refuses loudly.
+% LABEL: INFERENCE (USAGE; the body OURS)
+:expand(W, 0, 0, 0, 0, Wd, Ht, RX, RY) :- W!inner == 0, !,
+        pane_of(W, P), :shrink_in(P, Wd, Ht, RX, RY);
+:expand(W, _, _, _, _, _, _, _, _) :- :graphics_refused(W, expand);
 % Window M8's stops, step 2 (2026-11-26), PAINT: paint/5 `(W, X, Y,
 % Pattern, Op)` (USAGE kappa2 user_if/pb/pdim.esp:606 `:paint(OPicon1, 1,
 % 1, Pattern1, set)`, gog DISPPBMS.esp:117, cil es_gin.esp:1761) fills the
@@ -1087,6 +1119,15 @@ attribute clicks := 0;
 :draw_polygon(W, Ps, Wd, St, Op) :- polyline(W, Ps, 1, Wd, St, Op);
 :draw_polygon(W, A1, A2, A3, A4, A5, A6, A7, A8) :- inner(W, I), !, :draw_polygon(I, A1, A2, A3, A4, A5, A6, A7, A8);
 :draw_polygon(W, Ps, _, _, _, _, Wd, St, Op) :- polyline(W, Ps, 1, Wd, St, Op);
+% cbcdss, INTERPOLATED (selector USAGE circuit.esp operation/6 `:get_mouse_
+% dot_position(ViewW,Sx,Sy)`, nil off the window; body OURS): the inferior
+% form's is basic_window.esp's; a top window's pane is asked here.
+% LABEL: INFERENCE (USAGE; body OURS)
+:get_mouse_dot_position(W, X, Y) :- inner(W, I), !, :get_mouse_dot_position(I, X, Y);
+:get_mouse_dot_position(W, X, Y) :- W!pane \== 0, P = W!pane, P!surface == 0, C = #coordinator,
+        value(C!mouse_x - P!left, X0), value(C!mouse_y - P!top, Y0),
+        X0 >= 0, Y0 >= 0, X0 < P!iw, Y0 < P!ih, !, X = X0, Y = Y0;
+:get_mouse_dot_position(_, nil, nil);
 % the mouse in the window's inside, in dots (the window's units: no
 % set_inside_units/3 is stood in)
 % INTERPOLATED (selector and arguments: window.md section 2.5, cited above;
@@ -1381,6 +1422,11 @@ before(W, P, D) :- P!surface \== 0, !,
         W!drawn_before := DrawnBeforeF, W!surface_kept := W!surface_kept + 1;
 before(_, _, _);
 
+% copy/9 from a window never shown (cbcdss, OURS)
+copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht) :- P!surface \== 0, !,
+        :surface_in(P, Q, SX, SY, DX, DY, Wd, Ht);
+copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht) :- :view_in(P, Q, SX, SY, DX, DY, Wd, Ht);
+
 on_frame(_, P) :- P!surface == 0, !;
 on_frame(W, _) :- :graphics_refused(W, surface_copy);
 
@@ -1409,6 +1455,17 @@ rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- !,
 rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- !,
         pane_of(W, P), before(W, P, [fill, X, Y, Wd, Ht, Op]),
         :fill_in(P, X, Y, Wd, Ht, Op);
+% cbcdss, OURS (USAGE circuit.esp bp2 => dotted, `:draw_rectangle(WorldW,X,
+% Y,Width,Height,bw2,bp2,set)`; TM-785 p40 prints the style): a dotted
+% outline is its four sides painted with the pattern dotted
+% (window_pane.esp's: every second dot of every second row, INFERENCE), so
+% a side 2 dots wide shows one row of dots.  A side 1 dot wide could fall
+% between the pattern's rows, so it stays refused.
+rectangle(W, X, Y, Wd, Ht, L, dotted, Op) :- integer(L), L >= 2, !,
+        :draw_filled_rectangle(W, X, Y, Wd, L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X, Y + Ht - L, Wd, L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X, Y + L, L, Ht - L - L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X + Wd - L, Y + L, L, Ht - L - L, 0, dotted, Op);
 rectangle(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % window M8's rest, shapes (OURS, see "SHAPES" above)

@@ -194,6 +194,14 @@ attribute menu_top := 0;
         melt(W!items, Items), without_label(Items, String, Is), to_slot(Is, ItemsF),
         W!items := ItemsF, :redraw(W);
 
+% :delete_items(M, Ids) -- cbcdss (IFS No.69, 2026-12-27): data_f_s.esp:89
+% `:delete_items(ComW,[modify,do_it,abort])`, the items of each id.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE; body
+% OURS)
+:delete_items(W, Ids) :-
+        melt(W!items, Items), without_ids(Items, Ids, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, :redraw(W);
+
 % INTERPOLATED (selector and arguments USAGE `(M, Id, on|off)`, see the
 % head; body OURS): the item's status, drawn reversed when on.
 % LABEL: INFERENCE (on/off of an item by its id, USAGE; reversed TM-125 p12
@@ -257,20 +265,27 @@ attribute menu_top := 0;
 % it fails loud.
 % LABEL: INFERENCE (USAGE; the body OURS)
 % The MENDELS port step (2026-12-04) met it first.
-% examds (IFS No.67, 2026-12-27; k_sim_mnu0.esp change_items/2): NewItem the
-% list of the attributes to change, {Name, Value} each, the names TM-125 p15
-% gives an item's fields (item_string, item_type, item_id, documentation,
-% item_status); the others are kept.
-% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15's names; USAGE; body OURS)
-:change_item(W, Id, Attributes) :- bound(Attributes), list(Attributes), !,
-        :retrieve_item(W, Id, Item), attributed(Attributes, Item, New),
-        :change_item(W, Id, New),
-        vector_element(New, 2, Id1), vector_element(New, 4, Status),
-        (bound(Status), :set_item_status(W, Id1, Status), ! ; true);
+% examds (IFS No.67, 2026-12-27; k_sim_mnu0.esp change_items/2) the same.
+% cbcdss (2026-12-27, br_win.esp:17): in a column of a multiple-column menu
+% too.
+% cbcdss (2026-12-27): the attribute list.  INTERPOLATED (USAGE advise_t.esp
+% :40 `:change_item(Menu,ma,[item_string(St)])`, data_flow.esp:1470-1497
+% `[item_string(Str),item_type(no_select),documentation("deleted")]` and
+% item_status(on|off); the names are TM-125 p14's item elements; body
+% OURS): the item whose id is Id, of a single- or a multiple-column menu,
+% with those elements changed and the others kept.  An attribute of
+% another name goes on to change_item_attributes/3 and fails loud.
+% LABEL: INFERENCE (USAGE and TM-125 p14's names; the body OURS)
+:change_item(W, Id, Attributes) :- bound(Attributes), list(Attributes), known_attributes(Attributes), !,
+        melt(W!items, Items), columns(Items, Cs), found(Cs, Id, I),
+        changed(I, Attributes, New), status_changed(W, Id, Attributes),
+        replaced_in(Items, Id, New, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, :redraw(W);
+:change_item(W, Id, Item) :- bound(Item), list(Item), !, :change_item_attributes(W, Id, Item);
 :change_item(W, Id, Item) :-
         vector_element(Item, 0, _), !,
         impure_items([Item], [New]),
-        melt(W!items, Items), replaced(Items, Id, New, Is), to_slot(Is, ItemsF),
+        melt(W!items, Items), replaced_in(Items, Id, New, Is), to_slot(Is, ItemsF),
         W!items := ItemsF, :redraw(W);
 :change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
 
@@ -289,16 +304,24 @@ attribute menu_top := 0;
         melt(W!items, Items), columns(Items, [C]), place(C, Id, 0, N),
         W!menu_top := N, :redraw(W);
 
-local
-attributed([], I, I) :- !;
-attributed([{Name, V} | R], {A, B, C, D, S}, New) :-
-        attribute_put(Name, V, {A, B, C, D, S}, I), !, attributed(R, I, New);
-attribute_put(item_string, V, {_, B, C, D, S}, {V, B, C, D, S});
-attribute_put(item_type, V, {A, _, C, D, S}, {A, V, C, D, S});
-attribute_put(item_id, V, {A, B, _, D, S}, {A, B, V, D, S});
-attribute_put(documentation, V, {A, B, C, _, S}, {A, B, C, V, S});
-attribute_put(item_status, V, {A, B, C, D, _}, {A, B, C, D, V});
+% `:retrieve_all_strings(M, ^Strings)` cbcdss contex.esp:68-75: the items'
+% strings in the menu's order (INFERENCE: it reads the one string of a
+% one-item menu back as a term; body OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:retrieve_all_strings(W, Strings) :- melt(W!items, Items), columns(Items, Cs),
+        strings_of(Cs, Strings);
 
+local
+% an item, or a column of items, of the ids Ids left out
+without_ids([], _, []) :- !;
+without_ids([I | Is], Ids, [J | Js]) :- list(I), !, without_ids(I, Ids, J), without_ids(Is, Ids, Js);
+without_ids([I | Is], Ids, Js) :- one_labelled(I, Ids), !, without_ids(Is, Ids, Js);
+without_ids([I | Is], Ids, [I | Js]) :- without_ids(Is, Ids, Js);
+one_labelled(I, [Id | _]) :- labelled(I, Id), !;
+one_labelled(I, [_ | Ids]) :- one_labelled(I, Ids);
+strings_of([], []) :- !;
+strings_of([[] | Cs], Ss) :- !, strings_of(Cs, Ss);
+strings_of([[I | Is] | Cs], [S | Ss]) :- vector_element(I, 0, S), strings_of([Is | Cs], Ss);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -335,13 +358,13 @@ regrown(_);
 impure_items(Items, Copy) :- freeze(Items, F), melt(F, Copy);
 
 
-cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
 % KWIC (IFS No.47, 2026-12-12): `font(#font_13)`, the class object as the
 % font (kwic-esp inSheet1.esp:303, the keyword sheet's wildcard window),
 % is the default font, as as_graphics's font_arg/2 takes it.  An addition
 % (before, refused reading the slot id of the class).  LABEL: OURS
-cell(W, Id, Cw, Ch) :- W!font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);
-cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+cell(W, Id, Cw, Ch) :- W!window_font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
 
 % a multi-column menu's items are columns (lists); a single-column menu's
 % are items (vectors): one column
@@ -508,6 +531,43 @@ found_in([_ | Is], Id, I) :- found_in(Is, Id, I);
 same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);
 same_id(K, Id) :- K == Id;
 
+% change_item/3's attribute list (cbcdss, OURS)
+known_attributes([]) :- !;
+known_attributes([A | As]) :- known_attribute(A), known_attributes(As);
+known_attribute(item_string(_));
+known_attribute(item_type(_));
+known_attribute(item_status(_));
+known_attribute(documentation(_));
+
+changed(I, As, New) :- vector_element(I, 0, S0), vector_element(I, 1, T0),
+        vector_element(I, 2, K), documented(I, D0), fifth(I, St),
+        changed(As, S0, T0, D0, S, T, D),
+        new_status(As, St, St1),
+        impure_items([{S, T, K, D, St1}], [New]);
+changed([], S, T, D, S, T, D) :- !;
+changed([item_string(S1) | As], _, T0, D0, S, T, D) :- !, changed(As, S1, T0, D0, S, T, D);
+changed([item_type(T1) | As], S0, _, D0, S, T, D) :- !, changed(As, S0, T1, D0, S, T, D);
+changed([documentation(D1) | As], S0, T0, _, S, T, D) :- !, changed(As, S0, T0, D1, S, T, D);
+changed([_ | As], S0, T0, D0, S, T, D) :- changed(As, S0, T0, D0, S, T, D);
+% the status is kept in the item too: data_flow.esp:1429-1431, 1448-1450
+% reads it back with retrieve_item/3 and retrieve_all_items/2 (HELD-SOURCE)
+new_status([], S, S) :- !;
+new_status([item_status(S) | _], _, S) :- !;
+new_status([_ | As], S0, S) :- new_status(As, S0, S);
+documented(I, D) :- size_of(I, N), N >= 4, !, vector_element(I, 3, D);
+documented(_, "");
+
+status_changed(_, _, []) :- !;
+status_changed(W, Id, [item_status(S) | _]) :- !, :set_item_status(W, Id, S);
+status_changed(W, Id, [_ | As]) :- status_changed(W, Id, As);
+
+% in the columns of a multiple-column menu, or in the one list
+replaced_in([C | Cs], Id, New, [C1 | Cs]) :- list(C), replaced(C, Id, New, C1), !;
+replaced_in([C | Cs], Id, New, [C | R]) :- nonvector(C), !, replaced_in(Cs, Id, New, R);
+replaced_in(Items, Id, New, Is) :- replaced(Items, Id, New, Is);
+nonvector(C) :- list(C), !;
+nonvector([]);
+
 % change_item/3's replacement: the first item whose id is Id (same_id)
 % (a multi-column menu's items are a list of columns: sme, IFS No.32,
 % 2026-12-27, browse_win.esp:18-19 `:delete_item(Menu,exit),
@@ -546,10 +606,11 @@ appended([], L, L) :- !;
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
 without_label([], _, []);
-% (columns, as replaced/4; a column left with no item goes, OURS)
-without_label([C | R], S, L) :- list(C), without_label(C, S, C1), changed_column(C, C1), !,
-        column_left(C1, R, L);
-without_label([C | R], S, [C | L]) :- list(C), !, without_label(R, S, L);
+% a multiple-column menu's columns: the first that has it (cbcdss
+% circuit_c.esp:126 `:delete_item(CommandMenu2,modify)`, 2026-12-27); a
+% column left empty stays, so the others keep their numbers (OURS)
+without_label([C | Cs], S, [C1 | Cs]) :- list(C), column_has(C, S), !, without_label(C, S, C1);
+without_label([C | Cs], S, [C | R]) :- nonvector(C), !, without_label(Cs, S, R);
 without_label([I | Is], S, Is) :- labelled(I, S), !;
 without_label([I | Is], S, [I | R]) :- without_label(Is, S, R);
 
@@ -564,6 +625,9 @@ column_left(C, R, [C | R]);
 labelled(I, S) :- string(S, _, _), !, vector_element(I, 0, L),
         string(L, _, _), equal_string(L, S);
 labelled(I, S) :- vector_element(I, 2, K), bound(K), K == S;
+
+column_has([I | _], S) :- labelled(I, S), !;
+column_has([_ | Is], S) :- column_has(Is, S);
 
 without_key([], _, []);
 without_key([[K, _] | R], K, R) :- !;

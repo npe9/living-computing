@@ -500,16 +500,17 @@ psi/standin/editor_command_interpreter.esp	89	editor_command_interpreter:command
 psi/standin/editor_command_interpreter.esp	95	editor_command_interpreter:input/2	OURS	block	-
 psi/standin/editor_command_interpreter.esp	100	editor_command_interpreter:buffer/2	OURS	block	-
 psi/standin/editor_command_interpreter.esp	106	editor_command_interpreter:set_buffer/2	OURS	block	-
-psi/standin/editor_command_interpreter.esp	115	editor_command_interpreter:set_editor/2	INFERENCE	block	-
-psi/standin/editor_command_interpreter.esp	123	editor_command_interpreter:get_editor/2	INFERENCE	block	-
-psi/standin/editor_command_interpreter.esp	130	editor_command_interpreter:next_input/2	OURS	block	-
-psi/standin/editor_command_interpreter.esp	136	editor_command_interpreter:clear_input/1	OURS	block	-
-psi/standin/editor_command_interpreter.esp	162	editor_command_interpreter:start_macro/1	OURS	block	-
-psi/standin/editor_command_interpreter.esp	168	editor_command_interpreter:end_macro/1	OURS	block	-
-psi/standin/editor_command_interpreter.esp	175	editor_command_interpreter:call_macro/1	OURS	block	-
-psi/standin/editor_command_interpreter.esp	183	editor_command_interpreter:bind_macro/2	OURS	block	-
-psi/standin/editor_command_interpreter.esp	189	editor_command_interpreter:finish/1	OURS	block	-
-psi/standin/editor_command_interpreter.esp	194	editor_command_interpreter:dispatch/2	OURS	block	-
+psi/standin/editor_command_interpreter.esp	110	editor_command_interpreter:set_original_buffer/2	OURS	block	-
+psi/standin/editor_command_interpreter.esp	119	editor_command_interpreter:set_editor/2	INFERENCE	block	-
+psi/standin/editor_command_interpreter.esp	127	editor_command_interpreter:get_editor/2	INFERENCE	block	-
+psi/standin/editor_command_interpreter.esp	134	editor_command_interpreter:next_input/2	OURS	block	-
+psi/standin/editor_command_interpreter.esp	140	editor_command_interpreter:clear_input/1	OURS	block	-
+psi/standin/editor_command_interpreter.esp	166	editor_command_interpreter:start_macro/1	OURS	block	-
+psi/standin/editor_command_interpreter.esp	172	editor_command_interpreter:end_macro/1	OURS	block	-
+psi/standin/editor_command_interpreter.esp	179	editor_command_interpreter:call_macro/1	OURS	block	-
+psi/standin/editor_command_interpreter.esp	187	editor_command_interpreter:bind_macro/2	OURS	block	-
+psi/standin/editor_command_interpreter.esp	193	editor_command_interpreter:finish/1	OURS	block	-
+psi/standin/editor_command_interpreter.esp	198	editor_command_interpreter:dispatch/2	OURS	block	-
 psi/standin/editor_text_buffer.esp	69	editor_text_buffer:class new_buffer/3	OURS	block	-
 psi/standin/editor_text_buffer.esp	96	editor_text_buffer:class create/4	INTERPOLATED	block	-
 psi/standin/editor_text_buffer.esp	99	editor_text_buffer:class create/3	INTERPOLATED	block	-
@@ -581,6 +582,7 @@ psi/standin/error_window.esp	61	error_window:class error_occurred/4	OURS	block	-
 psi/standin/esp_macro_expander.esp	31	esp_macro_expander:expand_definition/5	INTERPOLATED	block	-
 psi/standin/esp_operator_pool.esp	20	esp_operator_pool:class create/2	INTERPOLATED	block	-
 psi/standin/essential_scrolling_menu.esp	32	essential_scrolling_menu:read/2	INFERENCE	block	-
+psi/standin/essential_scrolling_menu.esp	39	essential_scrolling_menu:clear/1	INTERPOLATED	block	-
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	51	essential_scrolling_menu_with_superior_input_buffer:clear/1	INTERPOLATED	block	-
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	86	essential_scrolling_menu_with_superior_input_buffer:get_inside_size/3	INFERENCE	block	yes
 psi/standin/essential_scrolling_menu_with_superior_input_buffer.esp	93	essential_scrolling_menu_with_superior_input_buffer:get_inside_units/3	INFERENCE	block	-
@@ -1386,6 +1388,9 @@ psi/standin/standard_output_text_buffer_accessor.esp	68	standard_output_text_buf
 psi/standin/standard_output_text_buffer_accessor.esp	70	standard_output_text_buffer_accessor:putb/3	INTERPOLATED	block	-
 psi/standin/standard_output_text_buffer_accessor.esp	73	standard_output_text_buffer_accessor:close_output/1	INTERPOLATED	block	-
 psi/standin/standard_output_text_buffer_accessor.esp	79	standard_output_text_buffer_accessor:putf/2	INFERENCE	block	-
+psi/standin/standard_popup_multi_column_menu.esp	29	standard_popup_multi_column_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/standard_popup_scrolling_menu.esp	28	standard_popup_scrolling_menu:read/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/standard_superior_window.esp	41	standard_superior_window:read_with_click/4	INTERPOLATED	block	-
 psi/standin/status_band.esp	74	status_band:class draw/1	OURS	block	-
 psi/standin/status_band.esp	88	status_band:class show_label/2	OURS	block	-
 psi/standin/status_band.esp	102	status_band:class show_selected/3	OURS	block	-
@@ -1591,11 +1596,16 @@ psi/windev.py	0	bitmap_display:class save/7	OURS	module	-
 psi/windev.py	0	bitmap_display:class save_words/2	OURS	module	-
 psi/windev.py	0	bitmap_display:class show/7	OURS	module	-
 psi/windev.py	0	bitmap_display:class show_part/11	OURS	module	-
+psi/windev.py	0	bitmap_display:class source/5	OURS	module	-
 psi/windev.py	0	bitmap_display:class surface/2	OURS	module	-
 psi/windev.py	0	bitmap_display:class surface/5	OURS	module	-
 psi/windev.py	0	bitmap_display:class transformed/8	OURS	docstring	-
 psi/kl0.py	0	boot_process:class create/3	PRINTED	docstring	yes
+psi/cbcdss_simpos.py	0	character:class is_lowercase/2	INFERENCE	LABELS	-
 psi/mendels_simpos.py	0	character:class is_special/2	INFERENCE	LABELS	-
+psi/cbcdss_simpos.py	0	character:class is_upper_alphabetic/2	INFERENCE	LABELS	-
+psi/cbcdss_simpos.py	0	character:class is_uppercase/2	INFERENCE	LABELS	-
+psi/cbcdss_simpos.py	0	character:class to_lowercase/3	INFERENCE	LABELS	-
 psi/tools_simpos.py	0	class_descriptor:check_info/2	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	class_descriptor:write_class_template/1	INTERPOLATED	LABELS	yes
 psi/simpos_files.py	0	date_time:get_string/3	INTERPOLATED	LABELS	-
@@ -1633,6 +1643,8 @@ psi/simpos_files.py	0	directory:expunge/1	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	directory:find/4	INFERENCE	LABELS	yes
 psi/simpos_files.py	0	directory:find_with_wildcard/3	INTERPOLATED	LABELS	-
 psi/simpos_files.py	0	directory:purge/1	INTERPOLATED	LABELS	yes
+psi/simpos_files.py	0	directory:purge/2	INTERPOLATED	LABELS	-
+psi/simpos_files.py	0	directory:remove/3	INTERPOLATED	LABELS	-
 psi/simpos_shell.py	0	error_window:class closed/2	OURS	LABELS	-
 psi/librarian_simpos.py	0	esp_macro_expander:expand_goals/3	INTERPOLATED	docstring	-
 psi/tools_simpos.py	0	file_manipulator:class appended/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
@@ -1798,10 +1810,12 @@ psi/kl0.py	0	symbolizer:class enter_atom/3	PRINTED	docstring	-
 psi/kl0.py	0	symbolizer:class get_atom_string/3	INTERPOLATED	docstring	yes
 psi/kl0.py	0	symbolizer:class get_atom_token/3	INFERENCE	docstring	-
 psi/kl0.py	0	symbolizer:class get_ch_string_string/3	INTERPOLATED	docstring	-
+psi/cbcdss_simpos.py	0	symbolizer:class get_number_token/3	INFERENCE	LABELS	-
 psi/kl1graph_simpos.py	0	symbolizer:class get_object_string/3	INFERENCE	LABELS	-
 psi/kl0.py	0	symbolizer:class get_quoted_atom_string/3	INTERPOLATED	docstring	-
 psi/kl1graph_simpos.py	0	symbolizer:class get_variable_string/5	INFERENCE	LABELS	-
 psi/kl1graph_simpos.py	0	symbolizer:class get_variable_token/5	INFERENCE	LABELS	-
+psi/cbcdss_simpos.py	0	symbolizer:class get_verbose_object_string/3	INFERENCE	LABELS	-
 psi/mendels_simpos.py	0	symbolizer:class is_object/2	INFERENCE	LABELS	-
 psi/simpos_files.py	0	time:get_string/2	INTERPOLATED	LABELS	-
 psi/mendels_simpos.py	0	wildcard:class string/4	INFERENCE	LABELS	-

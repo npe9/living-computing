@@ -109,8 +109,8 @@ member(X, [_ | L]) :- member(X, L);
 kept(W, []) :- !, W!values := [];
 kept(W, Vs) :- freeze(Vs, F), W!values := F;
 
-cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
-cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
 
 defaults([], []) :- !;
 defaults([I | Is], [[K, V] | Vs]) :- keyed(I, K, V), !, defaults(Is, Vs);
