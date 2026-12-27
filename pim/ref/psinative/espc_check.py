@@ -13,7 +13,6 @@ archive the templates compiled (every cell, constant, slot, symbol) and the
 refusals, word for word.  Prints a line an archive, with how many units
 espc.py itself was left to compile; exit 0 when nothing differs."""
 import concurrent.futures
-import copy
 import glob
 import os
 import subprocess
@@ -32,8 +31,6 @@ def one(name):
     import loading
     import lockstep
     import psinative
-    # this file's own walks over terms nested thousands deep
-    sys.setrecursionlimit(1000000)
     N = psinative.load()
     N.load_init(LB)
     own = loading.install_espc(N, LB, E)
@@ -46,11 +43,25 @@ def one(name):
         for n, f in fs.items():
             setattr(E, n, f)
 
-    def paren(t):
-        """the brackets of the terms in T, which their text does not show"""
-        if isinstance(t, dict):
-            t = tuple(t.values())
-        return [type(t) is E.esplex.Paren, [paren(x) for x in t]] if isinstance(t, (list, tuple)) else 0
+    def flat(x):
+        """definitions as text, a term nested thousands deep too: every
+        list, bracketed comma (esplex.Paren), tuple and dictionary"""
+        out, todo = [], [x]
+        while todo:
+            x = todo.pop()
+            if isinstance(x, dict):
+                todo.append(End)
+                for k, v in reversed(x.items()):
+                    todo += [v, k]
+                out.append('{')
+            elif isinstance(x, (list, tuple)):
+                todo.append(End)
+                todo += reversed(x)
+                out.append(type(x).__name__ + '(')
+            else:
+                out.append(')' if x is End else repr(x))
+        return ' '.join(out)
+    End = object()
     if name == 'standins':
         texts = []
         for f in sorted(glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp'))):
@@ -76,46 +87,41 @@ def one(name):
                 r = r[0], {k: (v.construct, v.detail) for k, v in r[1].items()}
                 count[1] += len(r[0])
                 count[2] += sum(len(p.cells) for t in r[0] for p in t.preds() if p is not None)
-            out = lockstep.plain(r)
+            out = flat(r) if f in (own['parse_text'], engine['parse_text']) else lockstep.plain(r)
         except Exception as e:
             out = '%s: %s' % (type(e).__name__, e)
         return out, E.MacroBank.serial[0], E.ANON[0]
     bad = []
 
-    def same(what, f, *a):
+    def same(what, f, *a, b=None):
+        """F(*A) on both; B: the engine's arguments, where F writes in them"""
         count[1:], keep = count[1:], count[1:]
         side(own)
-        x = ran(own[f], *copy.deepcopy(a))
+        x = ran(own[f], *a)
         side(engine)
         count[1:] = keep
-        mine = copy.deepcopy(a)
-        y = ran(engine[f], *mine)
+        y = ran(engine[f], *(b or a))
         if x != y:
             i = next((i for i in range(min(len(x[0]), len(y[0]))) if x[0][i] != y[0][i]), 0)
             bad.append('%s %s: %r | %r' % (f, what, x[0][max(0, i - 150):i + 80], y[0][max(0, i - 150):i + 80])
                        if x[0] != y[0] else '%s %s: counters %s %s' % (f, what, x[1:], y[1:]))
-        return mine
-    defs = E.parse_program(name[5:], held.src_files(name[5:])) if name.startswith('held:') else []
     for path, text in texts:
         same(path, 'parse_text', text, path)
-        try:
-            a, b = own['parse_text'](text, path), engine['parse_text'](text, path)
-        except Exception:
-            continue
-        if paren(a[0]) != paren(b[0]):
-            bad.append('brackets %s' % path)
-        defs += b[0]
         same(path, 'compile_text', text, 'simpos', None, path)
         count[0] += 1
-    n = count[1:]
-    if defs:
-        left = N.esp_compile(copy.deepcopy(defs), 'p', None, E.WITNESSED, 0, 0, E.LOWERED_TEXT,
-                             E.esplex.BASE_OPS) is None
-        d1 = copy.deepcopy(defs)
-        d2 = same('the whole', 'compile_classes', defs, 'p', {'window': 'other##window'})[0]
-        side(own)
-        ran(own['compile_classes'], d1, 'p', {'window': 'other##window'})
-        if lockstep.plain(d1) != lockstep.plain(d2):
+    n, left = count[1:], False
+
+    def fresh():
+        """the unit's definitions, new ones"""
+        if name.startswith('held:'):
+            return E.parse_program(name[5:], held.src_files(name[5:]))
+        return [d for path, text in texts for d in E.parse_text(text, path)[0]]
+    d1, d2 = fresh(), fresh()
+    if d1:
+        left = N.esp_compile(d1, 'p', None, E.WITNESSED, 0, 0, E.LOWERED_TEXT, E.esplex.BASE_OPS) is None
+        known = {'window': 'other##window'}
+        same('the whole', 'compile_classes', d1, 'p', known, b=(d2, 'p', known))
+        if flat(d1) != flat(d2):
             bad.append('compile_classes leaves other definitions behind')
     if not texts:
         n = count[1:]

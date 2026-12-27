@@ -13,56 +13,6 @@ import struct
 import zlib
 
 
-class Rows:
-    """Frame.rows, the frame's 1,024 rows as integers: a list to read and
-    to assign to, over the Raster's dots"""
-    __slots__ = ('r',)
-    __hash__ = None
-
-    def __init__(self, r):
-        self.r = r
-
-    def __len__(self):
-        return 1024
-
-    def __iter__(self):
-        return iter(self.r.rows())
-
-    def __getitem__(self, y):
-        if isinstance(y, slice):
-            return self.r.rows()[y]
-        return self.r.row(y + 1024 if y < 0 else y)
-
-    def __setitem__(self, y, v):
-        if isinstance(y, slice):
-            rows = self.r.rows()
-            rows[y] = v
-            put_rows(self.r, rows)
-        else:
-            self.r.set_row(y + 1024 if y < 0 else y, v)
-
-    def __eq__(self, o):
-        if isinstance(o, Rows):
-            return self.r.same(o.r)
-        return self.r.rows() == o if isinstance(o, list) else NotImplemented
-
-    def __add__(self, o):
-        return self.r.rows() + list(o)
-
-    def __radd__(self, o):
-        return o + self.r.rows()
-
-    def __repr__(self):
-        return repr(self.r.rows())
-
-
-def put_rows(r, rows):
-    if len(rows) != 1024:
-        raise ValueError('ref/psinative: a frame has 1,024 rows, not %d' % len(rows))
-    for y, v in enumerate(rows):
-        r.set_row(y, v)
-
-
 TRACE = [None]
 
 
@@ -142,7 +92,7 @@ def install(N, FB):
         return property(get, put)
     for name in ('dst', 'src', 'status', 'reads', 'dumps', 'fonts', 'slots', 'save'):
         setattr(F, name, of(name))
-    F.rows = property(lambda self: Rows(self._r), lambda self, v: put_rows(self._r, v))
+    F.rows = of('view')         # a list of 1,024 integers, over the dots
 
 
 def counted(f, own):

@@ -228,8 +228,6 @@ def main(argv):
         print(__doc__)
         return 2
     os.environ.setdefault('PSI_ENGINE', 'native')
-    os.environ.setdefault('PSINATIVE_CACHE', os.path.join(
-        os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'psinative'))
     os.environ.setdefault('M5_CACHE', os.path.join(CK, 'slim.pkl'))
     for d in ('psi', 'tools', os.path.join('ref', 'pimm'), os.path.join('ref', 'native')):
         sys.path.insert(0, os.path.join(PIM, d))

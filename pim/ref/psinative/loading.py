@@ -9,7 +9,6 @@ read by them."""
 import functools
 import gc
 import hashlib
-import importlib.abc
 import importlib.util
 import os
 import subprocess
@@ -82,7 +81,7 @@ class Unzip:
         return subprocess.CompletedProcess(cmd, 0, self.seen[key])
 
 
-class After(importlib.abc.MetaPathFinder):
+class After:
     """F(module) once the module NAME is first imported"""
 
     def __init__(self, name, f):
@@ -212,6 +211,12 @@ def install_espc(N, LB, E):
     # asked a character at a time of whole files (txtstrct.py); one it
     # refuses is refused anew
     E.jis_code = functools.lru_cache(None)(E.jis_code)
+    standins = E.standins
+
+    def kept_standins(names=None):
+        with quiet():                   # not between one file and the next
+            return standins(names)
+    E.standins = kept_standins
     own = {n: getattr(E, n) for n in ('parse_text', 'compile_text', 'compile_classes')}
     kept = [(m, n, v) for m in (E, X, C) for n, v in vars(m).items()
             if n not in own and n not in ('_LOWERED', 'open') and (isinstance(v, (type, bool)) or hasattr(v, '__code__'))]

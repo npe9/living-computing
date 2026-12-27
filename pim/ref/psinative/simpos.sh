@@ -15,8 +15,6 @@ PYO3_PYTHON=$(command -v "$PY") cargo build --release --quiet --manifest-path re
 [ -z "$both" ] || cargo build --release --quiet --manifest-path ref/native/Cargo.toml
 [ -x "${WINVIEW:-bsv/build-win/winview/winview}" ] || tools/winview/build.sh
 export PSI_ENGINE=native
-# the packages loaded and the stand-ins compiled, kept between runs (psinative.py)
-export PSINATIVE_CACHE="${PSINATIVE_CACHE-${XDG_CACHE_HOME:-$HOME/.cache}/psinative}"
 if [ -n "$both" ]; then
     exec "$PY" ref/psinative/both.py live "$@"
 fi

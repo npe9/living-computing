@@ -29,6 +29,7 @@ struct Ras {
     fonts: O,
 }
 static mut RAS_T: T = null_mut();
+static mut ROWS_T: T = null_mut();
 /// windev.Device and winfb.Frame as they were installed: (the class, its
 /// version, which changes when a program replaces one of its methods)
 static mut CLASSES: [(T, u32); 2] = [(null_mut(), 0); 2];
@@ -399,6 +400,155 @@ unsafe extern "C" fn r_set_row(o: O, t: O) -> O {
     ras(o).r.px[y * WPR..(y + 1) * WPR].copy_from_slice(&v);
     inc(f::Py_None())
 }
+// --------------------------------------------------------------- the rows
+/// Frame.rows: the frame's 1,024 rows as integers, a list to read and to
+/// assign to, over the Raster's dots
+#[repr(C)]
+struct Rows {
+    head: f::PyObject,
+    r: O,
+}
+unsafe fn of_rows(o: O) -> O {
+    (*(o as *mut Rows)).r
+}
+/// index I of the rows, as a list takes it
+unsafe fn row_at(i: O) -> R<Option<usize>> {
+    if f::PyLong_Check(i) == 0 {
+        return Ok(None);
+    }
+    let n = f::PyLong_AsSsize_t(i);
+    let n = if n < 0 { n + H as isize } else { n };
+    if !(0..H as isize).contains(&n) {
+        f::PyErr_SetString(f::PyExc_IndexError, c"list index out of range".as_ptr());
+        return Err(Exc);
+    }
+    Ok(Some(n as usize))
+}
+unsafe extern "C" fn w_get(o: O, i: O) -> O {
+    let r = of_rows(o);
+    match row_at(i) {
+        Ok(Some(y)) => int_from(&ras(r).r.px[y * WPR..(y + 1) * WPR]),
+        Ok(None) => {
+            let l = r_rows(r, null_mut());
+            let v = f::PyObject_GetItem(l, i);
+            dec(l);
+            v
+        }
+        Err(_) => null_mut(),
+    }
+}
+/// all the rows from a list of them
+unsafe fn put_rows(r: O, l: O) -> R<()> {
+    if f::PyList_Check(l) == 0 || llen(l) != H {
+        f::PyErr_SetString(f::PyExc_ValueError, c"ref/psinative: a frame has 1,024 rows".as_ptr());
+        return Err(Exc);
+    }
+    let mut v = Vec::with_capacity(WPR * H);
+    for y in 0..H {
+        words_of(lget(l, y), WPR, &mut v)?
+    }
+    ras(r).r.px.copy_from_slice(&v);
+    Ok(())
+}
+unsafe extern "C" fn w_set(o: O, i: O, v: O) -> c_int {
+    let r = of_rows(o);
+    if v.is_null() {
+        type_err(c"a frame's rows cannot be deleted");
+        return -1;
+    }
+    let done = (|| {
+        if let Some(y) = row_at(i)? {
+            let mut w = Vec::with_capacity(WPR);
+            words_of(v, WPR, &mut w)?;
+            ras(r).r.px[y * WPR..(y + 1) * WPR].copy_from_slice(&w);
+            return Ok(());
+        }
+        let l = r_rows(r, null_mut());
+        let x = cks(f::PyObject_SetItem(l, i, v)).and_then(|_| put_rows(r, l));
+        dec(l);
+        x
+    })();
+    if done.is_ok() {
+        0
+    } else {
+        -1
+    }
+}
+unsafe extern "C" fn w_len(_o: O) -> isize {
+    H as isize
+}
+unsafe extern "C" fn w_iter(o: O) -> O {
+    let l = r_rows(of_rows(o), null_mut());
+    let i = f::PyObject_GetIter(l);
+    dec(l);
+    i
+}
+unsafe extern "C" fn w_repr(o: O) -> O {
+    let l = r_rows(of_rows(o), null_mut());
+    let s = f::PyObject_Repr(l);
+    dec(l);
+    s
+}
+/// O as a list, a new reference
+unsafe fn listed(o: O) -> O {
+    if ty(o) == ROWS_T {
+        r_rows(of_rows(o), null_mut())
+    } else {
+        inc(o)
+    }
+}
+unsafe extern "C" fn w_cmp(a: O, b: O, op: c_int) -> O {
+    if ty(a) == ROWS_T && ty(b) == ROWS_T && (op == f::Py_EQ || op == f::Py_NE) {
+        let same = ras(of_rows(a)).r.px == ras(of_rows(b)).r.px;
+        return inc(if same == (op == f::Py_EQ) { f::Py_True() } else { f::Py_False() });
+    }
+    if ty(b) != ROWS_T && f::PyList_Check(b) == 0 {
+        return inc(f::Py_NotImplemented());
+    }
+    let (x, y) = (listed(a), listed(b));
+    let r = f::PyObject_RichCompare(x, y, op);
+    dec(x);
+    dec(y);
+    r
+}
+unsafe extern "C" fn w_add(a: O, b: O) -> O {
+    let (x, y) = (listed(a), listed(b));
+    let r = if f::PyList_Check(x) != 0 && f::PyList_Check(y) != 0 {
+        f::PySequence_Concat(x, y)
+    } else {
+        inc(f::Py_NotImplemented())
+    };
+    dec(x);
+    dec(y);
+    r
+}
+unsafe extern "C" fn w_dealloc(o: O) {
+    dec(of_rows(o));
+    let t = ty(o);
+    f::PyObject_Free(o as *mut c_void);
+    dec(t as O);
+}
+unsafe extern "C" fn g_view(o: O, _c: *mut c_void) -> O {
+    let w = alloc(ROWS_T);
+    if !w.is_null() {
+        (*(w as *mut Rows)).r = inc(o);
+    }
+    w
+}
+unsafe extern "C" fn s_view(o: O, v: O, _c: *mut c_void) -> c_int {
+    if v.is_null() {
+        type_err(c"a frame's rows cannot be deleted");
+        return -1;
+    }
+    let l = listed(v);
+    let r = put_rows(o, l);
+    dec(l);
+    if r.is_ok() {
+        0
+    } else {
+        -1
+    }
+}
 unsafe extern "C" fn r_rows(o: O, _a: O) -> O {
     let l = f::PyList_New(H as isize);
     for y in 0..H {
@@ -406,14 +556,6 @@ unsafe extern "C" fn r_rows(o: O, _a: O) -> O {
     }
     l
 }
-unsafe extern "C" fn r_same(o: O, b: O) -> O {
-    if ty(b) != RAS_T {
-        type_err(c"same(raster)");
-        return null_mut();
-    }
-    inc(if ras(o).r.px == ras(b).r.px { f::Py_True() } else { f::Py_False() })
-}
-
 // ----------------------------------------------------------- its attributes
 unsafe fn area_obj(a: Option<Area>) -> O {
     match a {
@@ -978,6 +1120,7 @@ pub unsafe fn make_types() -> R<T> {
         ops: [i(c"set"), i(c"reset"), i(c"exclusive_or"), i(c"copy"), i(c"reverse")],
     });
     let gets = Box::leak(Box::new([
+        gs!(c"view", Some(g_view), Some(s_view)),
         gs!(c"dst", Some(g_dst), Some(s_dst)),
         gs!(c"src", Some(g_src), Some(s_src)),
         gs!(c"slots", Some(g_slots), None),
@@ -997,9 +1140,24 @@ pub unsafe fn make_types() -> R<T> {
         meth(c"row", r_row, f::METH_O),
         meth(c"set_row", r_set_row, f::METH_VARARGS),
         meth(c"rows", r_rows, f::METH_NOARGS),
-        meth(c"same", r_same, f::METH_O),
         f::PyMethodDef::zeroed(),
     ]));
+    ROWS_T = mktype(
+        c"psinative.Rows",
+        std::mem::size_of::<Rows>(),
+        vec![
+            (f::Py_tp_dealloc, w_dealloc as *mut c_void),
+            (f::Py_mp_subscript, w_get as *mut c_void),
+            (f::Py_mp_ass_subscript, w_set as *mut c_void),
+            (f::Py_mp_length, w_len as *mut c_void),
+            (f::Py_sq_length, w_len as *mut c_void),
+            (f::Py_tp_iter, w_iter as *mut c_void),
+            (f::Py_tp_repr, w_repr as *mut c_void),
+            (f::Py_tp_richcompare, w_cmp as *mut c_void),
+            (f::Py_tp_hash, f::PyObject_HashNotImplemented as *mut c_void),
+            (f::Py_nb_add, w_add as *mut c_void),
+        ],
+    )?;
     RAS_T = mktype(
         c"psinative.Raster",
         std::mem::size_of::<Ras>(),

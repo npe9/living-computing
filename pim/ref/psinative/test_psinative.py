@@ -270,31 +270,6 @@ print(L.crc(lib.atoms), L.crc(lib.packages))
 '''
 
 
-class QuickStart(unittest.TestCase):
-    """PSINATIVE_CACHE (the launchers'): the same session from the cache"""
-
-    def test_same_session(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as d:
-            ev, cache = os.path.join(d, 'ev'), os.path.join(d, 'cache')
-            live = [sys.executable, 'tools/simpos_live.py']
-            subprocess.run(live + ['compile', 'psi/live_sessions/debugger_dialogue.script', ev], cwd=PIM, check=True,
-                           capture_output=True)
-            outs = []
-            for c in (None, cache, cache):
-                env = dict(os.environ, PSI_ENGINE='native')
-                env.pop('PSINATIVE_CACHE', None)
-                if c:
-                    env['PSINATIVE_CACHE'] = c
-                p = subprocess.run(live + ['replay', ev, os.path.join(d, 'pbm')], cwd=PIM, env=env,
-                                   capture_output=True, text=True)
-                outs.append(re.search(r'sha256 (\w+), (\d+) dots', p.stdout).groups())
-                self.assertEqual(p.returncode, 0, p.stderr[-800:])
-            self.assertEqual(len(os.listdir(cache)), 2)
-            self.assertEqual(outs[0], outs[1])
-            self.assertEqual(outs[0], outs[2])
-
-
 class Seams(unittest.TestCase):
     """what other files put in kl0's place is seen by the engine"""
     CODE = r'''
@@ -338,6 +313,43 @@ K.Machine.dispatch = d
 assert sends == [('make', 2), ('new', 2)], sends
 # a string constant is a new one at each load; an object's string slot too
 a, b = call('make'), call('make')
+# the screen's: windev's Device.run and winfb's Frame.command replaced
+import windev, winfb
+F, D = K.SIMPOS_MODELS['simpos##bitmap_display', 'class', 'fill', 6], windev.device(m)
+def fill(x):
+    m.reset()
+    for i, a in enumerate([x, 5, 3, 2, K.Atom('set')]):
+        m.x[i] = a
+    m.cont, m.pc = ('halt',), None
+    F(m)
+fill(1)
+assert D.log == [(0x10, [1, 5, 3, 2, 0, 0])] and D.frame.status == [0] and D.frame.count() == 6, D.log
+drawn = []
+D.tees.append(lambda op, a: drawn.append(('tee', op, a)))
+fill(10)
+run, com = windev.Device.run, winfb.Frame.command
+windev.Device.run = lambda s, *a: drawn.append('run') or run(s, *a)
+fill(20)
+windev.Device.run = run
+winfb.Frame.command = lambda s, *a: drawn.append('command') or com(s, *a)
+fill(30)
+winfb.Frame.command = com
+assert drawn == [('tee', 0x10, [10, 5, 3, 2, 0, 0]), 'run', ('tee', 0x10, [20, 5, 3, 2, 0, 0]), 'command',
+                 ('tee', 0x10, [30, 5, 3, 2, 0, 0])], drawn
+assert D.frame.count() == 24 and len(D.log) == 4
+try:
+    fill(-1)
+    assert False
+except K.Refusal as e:
+    assert 'not a dot coordinate' in str(e), e
+# the compiler's: a switch of espc.py turned for an injection
+cells = [p.cells for p in espc.compile_text(T, 'user')[0][0].preds()]
+C = T.replace('one(1);', 'one(X) :- !, X = 5; one(1);')
+a = [p.cells for p in espc.compile_text(C, 'user')[0][0].preds()]
+espc.LOCAL_CUT = False
+b = [p.cells for p in espc.compile_text(C, 'user')[0][0].preds()]
+espc.LOCAL_CUT = True
+assert a != b and cells == [p.cells for p in espc.compile_text(T, 'user')[0][0].preds()]
 print('SEAMS OK')
 '''
 
