@@ -38,12 +38,14 @@ instance
 % the rows written ([[Row, Codes], ...], Codes a list of character codes
 % from column 0); the cursor's cell.
 attribute output := yes, text_rows := [], col := 0, row := 0;
+% OURS (GRAPE, put_line/2 below): the column a line feed goes to
+attribute line_start := 0;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): one character at the cursor, which moves one forward.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 write/2; the body OURS)
 :write(W, 13) :- !, W!col := 0;
-:write(W, 10) :- !, W!col := 0, W!row := W!row + 1;
+:write(W, 10) :- !, W!col := W!line_start, W!row := W!row + 1;
 :write(W, C) :- put_codes(W, [C]);
 
 % INTERPOLATED (selector PRINTED-INTERFACE TM-112 p16, window.md §2.3; body
@@ -72,7 +74,19 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 % OURS): the cursor to column X, row Y.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 move_cursor/3; cells
 % INFERENCE, see the head)
-:move_cursor(W, X, Y) :- W!col := X, W!row := Y;
+:move_cursor(W, X, Y) :- W!col := X, W!row := Y, W!line_start := 0;
+
+% :put_line(W, String) -- GRAPE (IFS No.29, 2026-12-26): mat_table.comp:
+% 236-252 write_term_y/3 moves the cursor to column 1 once, then for each
+% name sends put_line/2 and two key#lf; the names stand two rows apart
+% (:79, :209) beside a rule at the middle of column 0 (hikaku.comp:393,
+% 400).  So the string is written at the cursor, the cursor goes back to
+% where it was, and a line feed keeps that column (INFERENCE; the cursor
+% back also fits MENDELS's titles put again and again on one row, which
+% inferior_io_form.esp's own put_line/2 reads as a wrap).
+% LABEL: INFERENCE (USAGE; the body OURS)
+:put_line(W, S) :- C = W!col, R = W!row,
+        :write_line(W, S), W!col := C, W!row := R, W!line_start := C;
 
 % INTERPOLATED (selector PRINTED-INTERFACE TM-125 p16, window.md §2.3 with
 % move_cursor/3; body OURS): the cursor's column X and row Y, as

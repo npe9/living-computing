@@ -1,0 +1,32 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`:
+% a mixin (the class name OURS) that gives a window the inside units of its
+% font's cell while set_inside_units/3 set none, and its inside size in
+% them.  Two printed defaults disagree (1 dot, TM-125 Table 1, which
+% basic_window.esp takes; the default font's character cell, TM-115 p41).
+% GRAPE's comparison table (IFS No.29, 2026-12-26) needs the second:
+% window.comp comp_window sets no units, and hikaku.comp:389-403 and
+% mat_table.comp:61-64, 118-150 lay its grid, its reversed cells and its
+% clicks out by get_inside_units/3 and get_mouse_position/3 in the columns
+% and rows its text is written in (move_cursor/3, :79, :206-209).  The cell
+% is the window's own font's, as essential_scrolling_menu_with_superior_
+% input_buffer.esp has it.  fuzclust.py gives it to comp_window alone.
+% LABEL: INFERENCE (USAGE fuzclust, TM-115 p41; the body OURS)
+
+class with_cell_units has
+
+instance
+
+attribute inside_in := characters;
+
+:get_inside_size(W, Iw, Ih) :-
+        :get_inside_dots(W, Dw, Dh),
+        :get_inside_units(W, UX, UY),
+        Iw = Dw / UX, Ih = Dh / UY;
+:get_inside_units(W, UX, UY) :- W!units == 0, cell(W!font, UX, UY);
+
+local
+
+cell(0, Cw, Ch) :- !, :default_font(#bitmap_display, _, Cw, Ch);
+cell(F, Cw, Ch) :- Cw = F!width, Ch = F!height;
+
+end.

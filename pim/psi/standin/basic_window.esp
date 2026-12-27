@@ -115,6 +115,8 @@ attribute font_13_cells := off;
 % other runs (their menus' sizes pinned).  psi/fuzclust.py install sets
 % it.
 attribute menu_regrow := off;
+% GRAPE (2026-12-26), OURS: right_click/3 gives a window the code mouse#r
+attribute right_button := off;
 
 instance
 
@@ -609,6 +611,18 @@ attribute drawings := [];
 % to the window it is the form of (source/2 below: the pmacs window)
 % LABEL: OURS (the coordinator protocol)
 :right_click(W, X, Y) :- under(W, X, Y, U), U \== W, !, source(U, S), :right_click(S, X, Y);
+% GRAPE (IFS No.29, 2026-12-26): the code 'mouse#r' (TM-125 p18 2), the
+% mouse codes, PRINTED) to a window that is no menu, as clicked/3 gives
+% 'mouse#l': draw.graph:531-541 pick_up_main/5 takes a node with any button
+% but the left, compare.comp:104 and hikaku.comp:264 read mouse#r.  Under
+% the class slot right_button that fuzclust.install sets (OURS): off, the
+% first press of the system menu's double click would reach the window
+% under it in every other run.
+% LABEL: INFERENCE (USAGE fuzclust; the switch and the routing OURS)
+:right_click(W, X, Y) :- #basic_window!right_button == on, W!menu \== yes, !,
+        keys_owned(W),
+        inside_origin(W, AX, AY),
+        delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);
 :right_click(_, _, _);
 % INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
 % the left button's double click on a selected top window: the code

@@ -96,6 +96,16 @@ attribute background := white;
 :draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);
 :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [line, X1, Y1, X2, Y2, Wd, Op]);
+% GRAPE (IFS No.29, 2026-12-26): the styles dotted (TM-785 p40, PRINTED),
+% broken and alternate (USAGE a_line.graph:18-43, draw.graph:246-251,
+% 362-368; compare.comp:44-50 the comparison bar's marks): the solid line
+% in pieces.  The lengths on and off (dash/3 below) are OURS: no source
+% gives them.
+% LABEL: INFERENCE (the names HELD; the pieces OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :-
+        dashes(St, Ds), drawing(Wd, Op), !,
+        longer(X2 - X1, Y2 - Y1, N),
+        line_pieces(0, N, Ds, Ds, W, X1, Y1, X2 - X1, Y2 - Y1, Wd, Op);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
@@ -116,6 +126,14 @@ attribute background := white;
         kept(W, [frame, X, Y, Wd, Ht, L, Op]);
 :draw_rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
+% GRAPE (2026-12-26): as draw_line/8's dashed styles above, each side in
+% pieces, L dots wide inward, no dot drawn twice (INFERENCE; OURS)
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :-
+        dashes(St, Ds), drawing(L, Op), !,
+        side_pieces(0, Wd, Ds, Ds, W, across, X, Y, L, Op),
+        side_pieces(0, Wd, Ds, Ds, W, across, X, Y + Ht - L, L, Op),
+        side_pieces(0, Ht - L - L, Ds, Ds, W, down, X, Y + L, L, Op),
+        side_pieces(0, Ht - L - L, Ds, Ds, W, down, X + Wd - L, Y + L, L, Op);
 :draw_rectangle(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
@@ -398,6 +416,47 @@ local
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
 to_slot(X, F) :- list(X), !, freeze(X, F);
 to_slot(X, X);
+
+% GRAPE (2026-12-26): the dashed styles, [(On, Off), ...] in dots (OURS)
+dashes(St, _) :- unbound(St), !, fail;
+dashes(dotted, [(2, 2)]);
+dashes(broken, [(8, 4)]);
+dashes(alternate, [(12, 3), (2, 3)]);
+
+longer(A, B, N) :- size_of(A, A1), size_of(B, B1), larger(A1, B1, N);
+size_of(A, B) :- A < 0, !, B is 0 - A;
+size_of(A, B) :- B is A;
+larger(A, B, A) :- A >= B, !;
+larger(_, B, B);
+smaller(A, B, A) :- A =< B, !;
+smaller(_, B, B);
+
+% the dots K to N of a line, a piece at a time
+line_pieces(K, N, _, _, _, _, _, _, _, _, _) :- K > N, !;
+line_pieces(K, 0, _, _, W, X, Y, _, _, Wd, Op) :- !, kept(W, [line, X, Y, X, Y, Wd, Op]);
+line_pieces(K, N, [], Ds, W, X, Y, DX, DY, Wd, Op) :- !,
+        line_pieces(K, N, Ds, Ds, W, X, Y, DX, DY, Wd, Op);
+line_pieces(K, N, [(On, Off) | R], Ds, W, X, Y, DX, DY, Wd, Op) :-
+        E0 is K + On - 1, smaller(E0, N, E),
+        X1 is X + DX * K / N, Y1 is Y + DY * K / N,
+        X2 is X + DX * E / N, Y2 is Y + DY * E / N,
+        kept(W, [line, X1, Y1, X2, Y2, Wd, Op]),
+        K1 is K + On + Off,
+        line_pieces(K1, N, R, Ds, W, X, Y, DX, DY, Wd, Op);
+
+% the dots K to N - 1 of a rectangle's side
+side_pieces(K, N, _, _, _, _, _, _, _, _) :- K >= N, !;
+side_pieces(K, N, [], Ds, W, Dir, X, Y, L, Op) :- !,
+        side_pieces(K, N, Ds, Ds, W, Dir, X, Y, L, Op);
+side_pieces(K, N, [(On, Off) | R], Ds, W, Dir, X, Y, L, Op) :-
+        smaller(On, N - K, Len0), Len is Len0,
+        side_piece(Dir, W, X, Y, K, Len, L, Op),
+        K1 is K + On + Off,
+        side_pieces(K1, N, R, Ds, W, Dir, X, Y, L, Op);
+side_piece(across, W, X, Y, K, Len, L, Op) :- X1 is X + K, Y1 is Y,
+        kept(W, [fill, X1, Y1, Len, L, Op]);
+side_piece(down, W, X, Y, K, Len, L, Op) :- X1 is X, Y1 is Y + K,
+        kept(W, [fill, X1, Y1, L, Len, Op]);
 
 
 % execute_graphics_command/2's commands (above): the method of that name

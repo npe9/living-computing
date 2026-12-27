@@ -104,7 +104,10 @@ attribute first := '$$void';
 :count(Index, N) :- :get_contents(Index, L), length_of(L, 0, N);
 % INTERPOLATED from: the selector get_contents_at/3 (classes.tsv) and
 % KPPOOL.ESP get_all/3: every object under Key, in chain order.
-:get_contents_at(Index, List, Key) :- all_at(Index!first, List, Key);
+% GRAPE (2026-12-26): the list is made, then matched, so that a caller's
+% [] asks whether there is none (subtree.tree:189, 392, graph_io's users);
+% matched in the heads, a bound [] passed over the entries and held.
+:get_contents_at(Index, List, Key) :- all_at(Index!first, All, Key), List = All;
 % INTERPOLATED from: the selector put_contents_with_key/2 (classes.tsv;
 % paragraph's list_index_buffer has the same selector, p_buf.esp:74,
 % clearing first): replaces the contents by the {Object, Key} pairs.

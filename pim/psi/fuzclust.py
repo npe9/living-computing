@@ -617,6 +617,9 @@ def ours_classes():
 POOL_NATURES = {'uti_list': {'list': 'chained_list'},
                 'uti_set': {'set': 'chained_set'},
                 'uniq_list': {'sorted_sequence': 'chained_sequence'}}
+# comp_window's inside units are its font's cell (OURS: the binding; the
+# stand-in's head has the held uses): a nature put first
+ADDED_NATURES = {'comp_window': 'with_cell_units'}
 
 
 def bind_pools(defs):
@@ -624,6 +627,8 @@ def bind_pools(defs):
         for old, new in POOL_NATURES.get(d['name'], {}).items():
             assert ('', old) in d['natures'], '%s: nature %s moved' % (d['name'], old)
             d['natures'] = [('', new) if n == ('', old) else n for n in d['natures']]
+        if d['name'] in ADDED_NATURES:
+            d['natures'] = [('', ADDED_NATURES[d['name']])] + d['natures']
 
 
 _COMPILED = None
@@ -789,6 +794,10 @@ def install(m):
     # input window 700 x 349, window.net:130; pmacs_window.esp
     # fitted_again/1, OURS switch, 2026-12-26)
     m.set_slot(K.ClassRef('simpos##pmacs_window'), 'font_refit', K.Atom('on'))
+    # the right button is a window's input, mouse#r (draw.graph:531-541,
+    # compare.comp:104; basic_window.esp right_click/3, OURS switch,
+    # 2026-12-26)
+    m.set_slot(K.ClassRef('simpos##basic_window'), 'right_button', K.Atom('on'))
     # draw_string with the op reset: reverse video for every run since the
     # window clean-up milestone (owner decision 10 (b), 2026-12-13;
     # window_pane.esp string_op/3); GRAPE's switch string_reset_opaque
