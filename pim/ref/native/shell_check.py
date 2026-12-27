@@ -452,7 +452,7 @@ CASE_ARGS = {'prof': ['--heap', '4000000']}
 CASE_ARGS.update(CASE_ARGS_1552)
 # row 47 (2026-12-26); the FEP's packets on stderr, the meter's samples among them
 CASE_FILE['prdev'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_row47', 'pptest.kl1')
-CASE_ENV = {k: {'PIMNATIVE_FEPLOG': '1'} for k in ('rmon', 'amon', 'pmon')}
+CASE_ENV = {k: {'PIMNATIVE_FEPLOG': '4000'} for k in ('rmon', 'amon', 'pmon', 'load')}
 # rows 2, 3, 7, 8 (2026-12-26)
 R2378 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_rows2-3-7-8')
 CASE_FILE.update(back=os.path.join(R2378, 'bg.kl1'), profint=PROFTEST)
@@ -921,6 +921,12 @@ CASES = {
     'rmon': (meter_session('rmonitor', 100, 110), ['pmeter: interval is 100'], 130),
     'amon': (meter_session('amonitor', 200, 10), ['pmeter: interval is 200'], 130),
     'pmon': (meter_session('pmeter', 200, 10), ['pmeter: interval is 200'], 130),
+    # real load (2026-12-27): rmonitor beside nq13, busy PEs while it runs
+    # and idle ones before and after it
+    'load': (['<wait Shell>> 120>', 'compile', '!package work', 'klicshim', 'nq13_s0', '!exit', '<wait Total 300>',
+              '<wait Shell>> 60>', 'setenv pmeter:interval = 200', '<wait is 200 30>',
+              'rmonitor &', '<wait-draws 8 60>', 'work::main:main', '<wait 73712 200>', '<sleep 3>',
+              '<^C>', '<sleep 0.4>', '<^C>', '<wait-exit 30>'], ['pmeter: interval is 200', '73712'], 130),
     # the profiling device from a program, a collection before each sample
     'prdev': (compile_listener('pptest') + [
         'print_depth(20).', 'print_length(60).', '<sleep 1>',
@@ -1049,7 +1055,8 @@ CASES = {
 CASE_CHECK = {'rmon': meter.check_meter('rmonitor', 100, 110),
               'amon': meter.check_meter('amonitor', 200, 10),
               'pmon': meter.check_meter('pmeter', 200, 10),
-              'prdev': meter.check_device(3, 100)}
+              'prdev': meter.check_device(3, 100),
+              'load': meter.check_load(200)}
 
 
 # rows 10 and 33 (2026-12-25), wmt.kl1; compile_listener's prompts

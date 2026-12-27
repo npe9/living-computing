@@ -115,6 +115,6 @@ and the meter it opened (the black bar is the artefact above).
 
 1. Over 64 PEs: blt 57 `move_string_elements/4` in kl0. It needs an opcode row with a witness: rmon.esp copy_image_one_line/3 is the held source next to its cells.
 2. Interactive `rmonitor &`: move LiveSide's order into fep_bridge.PimSide.run (it changes a shared route, so it needs its tapes and the suite rerun).
-3. Real utilisation: `pimm.py` must log idle time in the profiler's idling_time record.
+3. DONE 2026-12-27 on `ref/native` (`src/load.rs`; [`paragraph.md`](paragraph.md), screens `paragraph_13` to `15`). `pimm.py` still logs none.
 4. The look of the named pattern `dotted` (the FINDING above).
 5. The multi-core demo (MULTICORE.md, ref/native) has no FEP 601 path. Its per-PE counts could feed `MeterRun` as samples. Not done.

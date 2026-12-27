@@ -507,10 +507,10 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | L:wave | KLIC 2.002 test wave | `klic-2.002.tgz` test/ | UNIX-KLIC | DONE | runs: output equal to .out.cmp; OURS port run by B3 (`ref/pimm/oracle_suite.py`, 21,092,162 instructions, 5,628 reductions) | none | RUNS-MATCHES | NEW |
 | L:disttest | KLIC 2.002 disttest/ (parallel tests) | `klic-2.002.tgz` disttest/ | UNIX-KLIC | NOT-TARGET | KLIC distributed/shared-memory runtime tests | none (multi-PE deferred) | n/a | NEW |
 | L:shmtest | KLIC 2.002 shmtest/ (parallel tests) | `klic-2.002.tgz` shmtest/ | UNIX-KLIC | NOT-TARGET | KLIC distributed/shared-memory runtime tests | none (multi-PE deferred) | n/a | NEW |
-| U:paragraph | PIMOS src_util/paragraph | `pimos.tar.Z` src_util/ | SIMPOS | NOT-RUN | held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9); esp 83, kl1 0, c/h 0 | B1, then run on kl0 | RUNS-NO-ORACLE |  |
+| U:paragraph | PIMOS src_util/paragraph | `pimos.tar.Z` src_util/ | SIMPOS | DONE | the held viewer (paragraph.ptf) on kl0 linked to PIMOS on ref/native: six views, What and History manipulators, real load (psi/paragraph.py, test_paragraph.py); esp 83, kl1 0, c/h 0 | the colour screen; new_win, scroll and scale not driven | RUNS-NO-ORACLE |  |
 | U:parallel | PIMOS src_util/parallel | `pimos.tar.Z` src_util/ | PIMOS | NOT-RUN | not run; esp 0, kl1 3, c/h 0 | serve as home files, compile and load (B3) | RUNS-NO-ORACLE |  |
 | U:plib | PIMOS src_util/plib | `pimos.tar.Z` src_util/ | PIMOS | NOT-RUN | not run; esp 0, kl1 14, c/h 0 | serve as home files, compile and load (B3) | RUNS-NO-ORACLE |  |
-| U:pmeter | PIMOS src_util/pmeter | `pimos.tar.Z` src_util/ | SIMPOS | PARTIAL | rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, reached by 601/620 through the held pimfep front end (psi/pmeter.py, test_pmeter.py); esp 7, kl1 0, c/h 0 | over 64 PEs: blt 57 move_string_elements; idle time not logged by pimm.py, so live bars read 100% | RUNS-NO-ORACLE |  |
+| U:pmeter | PIMOS src_util/pmeter | `pimos.tar.Z` src_util/ | SIMPOS | PARTIAL | rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, reached by 601/620 through the held pimfep front end (psi/pmeter.py, test_pmeter.py); esp 7, kl1 0, c/h 0 | over 64 PEs: blt 57 move_string_elements; idle time measured on ref/native only (paragraph.md) | RUNS-NO-ORACLE |  |
 | U:pmeter_c | PIMOS src_util/pmeter_c | `pimos.tar.Z` src_util/ | other | NOT-TARGET | not run; esp 0, kl1 0, c/h 18 | none (C, UNIX side) | n/a |  |
 | O:klic2 | KLIC 2.002 system (top-level copy) | `klic-2.002.tgz` | SYSTEM | ORACLE | oracle / system already in use (environment_audit.md §8) | none | n/a |  |
 | O:KLIC-New/klic-3.001.tgz | KLIC system klic-3.001.tgz | `ifs/symbolic-proc/KLIC-New/klic-3.001.tgz` | UNIX-KLIC | ORACLE | held KLIC release, not built | none | n/a |  |
@@ -540,7 +540,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 60 | 15 | 5 | 18 | 0 | 2 | 100 | 62 | 8 |
+| DONE | 60 | 15 | 6 | 18 | 0 | 2 | 101 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 15 | 0 | 0 | 1 | 17 | 0 | 0 |
 | RUNS-DIFFERS | 17 | 3 | 0 | 0 | 0 | 0 | 20 | 14 | 0 |
@@ -548,7 +548,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 0 |
 | NEEDS-OTHER | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
-| NOT-RUN | 28 | 0 | 2 | 0 | 0 | 0 | 30 | 0 | 10 |
+| NOT-RUN | 28 | 0 | 1 | 0 | 0 | 0 | 29 | 0 | 10 |
 | KLIC-PORT | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | ORACLE | 0 | 0 | 0 | 21 | 0 | 4 | 25 | 4 | 0 |
 | VARIANT | 2 | 0 | 0 | 0 | 2 | 0 | 4 | 3 | 0 |

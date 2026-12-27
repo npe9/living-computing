@@ -18,7 +18,7 @@ the source file has the detail.
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 89 | 0 | 0 | 89 |
 | apps both | 12 | 0 | 0 | 12 |
-| apps SIMPOS | 13 | 0 | 0 | 13 |
+| apps SIMPOS | 12 | 0 | 0 | 12 |
 | apps other | 3 | 0 | 0 | 3 |
 | census classes | 1 | 82 | 0 | 83 |
 | census built-ins | 96 | 0 | 0 | 96 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **253** | **382** | **73** | **708** |
+| **all** | **252** | **382** | **73** | **707** |
 
 ## What next, in order (across tracks)
 
@@ -316,7 +316,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:quixote | quixote (No. 11) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS: - (psi/readme/quixote.md: with its ESP half and a client over a loopback socket; six printed answers of... | the difference (ifs_apps.md §4); ESP half: B1 + 0 SIMPOS classes / 3 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:helic2 | helic2 (No. 54) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS: - (psi/readme/helic2.md: with its ESP half, the lost build products made again from its own source; 13... | the difference (ifs_apps.md §4); ESP half: B1 + 0 SIMPOS classes / 1 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 
-### apps SIMPOS (13)
+### apps SIMPOS (12)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
@@ -331,8 +331,7 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-E:txtstrct | Text Structure Analysis System (No. 49) | BUILD | PARTIAL: in CTX's window make_txt and make_wmdata run from the held example; from the held .txt the .init is the held one line... | the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md, t... | `docs/run_everything_plan.md` |
 | APP-E:gog_esp | Go Playing Game System "GOG"(The Sequential Version) (No. 52) | BUILD | PARTIAL: 227 classes compile (cgscmp.com's list, HELD; 17 predicates refused, 2026-12-10, the joseki learning tool among them)... | owner question 8b: make the _commit routes GOG's done bar (recommended) or keep the FINDING; the score route's next move (psi/readme/gog_... | `docs/run_everything_plan.md` |
 | APP-C:41 | The Syntactic Analyzer (No. 41) | BUILD | NOT-RUN: SIMPOS entry held under unix/ (apps_plan.md §4) | B1, then an ESP census row, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-U:paragraph | PIMOS src_util/paragraph | BUILD | NOT-RUN: held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9); esp 83, kl... | B1, then run on kl0, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
-| APP-U:pmeter | PIMOS src_util/pmeter | BUILD | PARTIAL: rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, reached by 601/620 through the held pi... | over 64 PEs: blt 57 move_string_elements; idle time not logged by pimm.py, so live bars read 100%, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-U:pmeter | PIMOS src_util/pmeter | BUILD | PARTIAL: rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, reached by 601/620 through the held pi... | over 64 PEs: blt 57 move_string_elements; idle time measured on ref/native only (paragraph.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 
 ### apps other (3)
 

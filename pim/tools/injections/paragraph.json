@@ -1,0 +1,44 @@
+{
+ "about": "psi/readme/paragraph.md (ParaGraph on the PSI, 2026-12-27): the stand-in methods and changes the held viewer rests on; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_paragraph.py"
+ ],
+ "injections": [
+  {
+   "name": "PG1_label_18_dots",
+   "file": "psi/paragraph.py",
+   "old": "!, H = 24;",
+   "new": "!, H = 18;"
+  },
+  {
+   "name": "PG2_windows_outlive_their_process",
+   "file": "psi/paragraph.py",
+   "old": "!, :kill(W), kill_assigned(Ws, P);",
+   "new": "!, kill_assigned(Ws, P);"
+  },
+  {
+   "name": "PG3_title_by_the_held_redraw",
+   "file": "psi/paragraph.py",
+   "old": ":label_fitted(W), :drawn_again(W);'",
+   "new": ":label_fitted(W), :redraw(W);'"
+  },
+  {
+   "name": "PG4_read_x_y_exchanged",
+   "file": "psi/paragraph.py",
+   "old": "X = X0, Y = Y0;\n\"\"\",",
+   "new": "X = Y0, Y = X0;\n\"\"\","
+  },
+  {
+   "name": "PG5_told_of_its_own_activation",
+   "file": "psi/paragraph.py",
+   "old": "told(Class, _) :- Class!showing == 1, !;",
+   "new": "told(Class, _) :- Class!showing == 2, !;"
+  },
+  {
+   "name": "PG6_image_not_cut",
+   "file": "psi/paragraph.py",
+   "old": "substring(S, P, M, S1)",
+   "new": "substring(S, 0, M, S1)"
+  }
+ ]
+}
