@@ -31,6 +31,12 @@ LINKED_LABELS = {
     ('simpos##symbolizer', 'class', 'get_number_token', 3):
         'INFERENCE (as get_atom_token/3; USAGE examds k_prolog.esp:244, name/2 of a number): the codes of the '
         'number written as get_number_string/3 writes it',
+    ('simpos##symbolizer', 'class', 'get_floating_number_string', 4):
+        'INFERENCE (`(#symbolizer, Float, Digits, ^String)`: Digits significant digits, a point always written). '
+        'USAGE seqanal rulew.esp:92 writes a description length in tenths, 1077.8, with 5; celplace '
+        'init_place.esp:452 a percentage below 100 with 3; KWIC systems.esp:108 the version 3.3 with 2 (its own '
+        'runner, kwic_esp.py, takes Digits as decimal places; five places of 1077.8 in single precision would '
+        'print 1077.80005)',
 }
 
 
@@ -48,6 +54,17 @@ def linked_models(K):
         return m.proceed() if m.unify(m.x[1], out) else m.fail()
     out = {('simpos##symbolizer', 'class', 'get_%s_token' % w, 3): (lambda m, w=w: codes(m, w))
            for w in ('atom', 'number')}
+
+    def floating_number_string(m):
+        v, d = K.deref(m.x[0]), K.deref(m.x[1])
+        if not isinstance(v, (K.Flt, int)) or not isinstance(d, int) or not 1 <= d <= 9:
+            raise K.Refusal('unbound argument' if isinstance(v, K.Var) or isinstance(d, K.Var) else 'built-in',
+                            'symbolizer get_floating_number_string/4 of %r, %r' % (v, d))
+        t = '%.*g' % (int(d), v.value if isinstance(v, K.Flt) else float(int(v)))
+        if 'e' in t:
+            raise K.Refusal('simpos', 'symbolizer get_floating_number_string/4: %s wants an exponent' % t)
+        return m.proceed() if m.unify(m.x[2], K.Str(t if '.' in t else t + '.0')) else m.fail()
+    out[('simpos##symbolizer', 'class', 'get_floating_number_string', 4)] = floating_number_string
     assert set(out) == set(LINKED_LABELS)
     return out
 

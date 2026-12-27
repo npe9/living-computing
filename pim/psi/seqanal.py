@@ -128,12 +128,41 @@ class Seqanal(A.App):
             shown(2, 'interval', five), keys('4', 'interval_4', five),
             shown(5, 'display_do', five),
             main(4, 'execute', one),
-        ] + [(['busy', 40, at(MAIN_X, MAIN_Y + 18 * row)], None, label, 'OPERATE 3 2)')
-             for row, label in ((0, 'graph'), (1, 'dlgraph'), (2, 'structure'), (4, 'sequence'),
-                                (3, 'rule'), (6, 'pause'))]
+        ] + self.while_it_runs() + [
+            main(6, 'exit', one),
+            (at(*YES), MENU, 'exit_yes', one),
+        ]
+
+    def while_it_runs(self):
+        """the control menu and the structure operation menu; the search
+        goes on meanwhile, so each pick comes a number of exchanges (OURS)
+        after the one before"""
+        def pick(label, x, y, why, after=20):
+            return ['busy', after, at(x, y)], None, label, why
+
+        def control(row, label, after=20):
+            return pick(label, MAIN_X, MAIN_Y + 18 * row, 'OPERATE 3 2)', after)
+
+        def structure(row, label, x=560, after=8, y=STRUCTURE_Y):
+            return pick(label, x, y + 16 * row, 'OPERATE 3 6)', after)
+
+        def switch(row, label, x):
+            return structure(row, label, x, y=STRUCTURE_Y + 200)
+        return [
+            control(0, 'graph', 60), control(1, 'dlgraph'), control(2, 'structure'), control(4, 'sequence'),
+            control(3, 'rule'), control(6, 'pause'),
+            control(2, 'structure_paused'), pick('operate_menu', 960, 161, 'OPERATE 3 2) 3D Protein'),
+            structure(0, 'rotate'), structure(1, 'viewpoint'), structure(2, 'rotate_viewpoint'),
+            structure(2, 'coordinate_y', x=860), structure(3, 'direction_minus', x=880),
+            structure(3, 'translation'), structure(4, 'extension'),
+            switch(1, 'axes_yes', 910), switch(0, 'three_yes', 910), switch(3, 'switches_do', 720),
+            structure(6, 'clear'), structure(8, 'close'),
+            control(6, 'pause_off'), control(7, 'stop', 40), pick('stop_yes', *YES, why='OPERATE 3 2) Stop')]
 
 MAIN_X, MAIN_Y = 1120, 20       # the main menu's first row (mn_main.esp:55, 18 dots a row)
 SHEET_Y = 22                    # the first row of the menu or sheet at (859, 10), 16 dots a row
+STRUCTURE_Y = 122               # the first row of the structure operation menu's sheets
+YES = (1190, 189)               # the yes of the menu at (1142, 178), mn_main.esp:270-274
 MENU = A.waits_in('dna##menu_main')
 
 

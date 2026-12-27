@@ -538,7 +538,13 @@ class Reader:
                     if v == '-' and nt[0] == 'num' and not nt[3]:
                         self.nxt()
                         return ['num', '-' + nt[1], line], 0
-                    if self.functor_at(0) or self.starts_term(nt) and not (
+                    # `nature *, a, b;`: the `*`, the class itself among its
+                    # superclasses, first in the list (sme b_tree.esp:2129,
+                    # IFS No.32, 2026-12-27; celplace main.esp:10 has it
+                    # second): an atom, not the operator
+                    star = (v == 'nature' and nt[0] == 'atom' and nt[1] == '*'
+                            and (self.peek(1)[0] == 'eof' or self.peek(1)[1] == ','))
+                    if star or self.functor_at(0) or self.starts_term(nt) and not (
                             nt[0] == 'atom' and nt[1] in OPS and OPS[nt[1]][1]
                             and not OPS[nt[1]][0] and nt[0] != 'punct'):
                         ptyp, pp = pre

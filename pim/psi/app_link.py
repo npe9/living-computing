@@ -230,6 +230,8 @@ class App:
     are the PSI's (fep_bridge.BridgeFep.BRIDGED)"""
     name = archive = esp = None
     package = 'user'
+    # [(member's regex, package)] of the members catalogued into another one
+    packages = ()
     serve = ()
     serve_raw = ()
     lines = ()
@@ -285,7 +287,12 @@ class App:
             if nerr and not any(x.startswith(name) for x in dropped):
                 dropped.append('%s: %d items not parsed' % (name, nerr))
             defs += d
-        ts, failed = espc.compile_classes(defs, self.package)
+            for d1 in d:
+                d1['package'] = next((p for rx, p in self.packages if re.search(rx, name)), self.package)
+        ts, failed = [], {}
+        for p in dict.fromkeys(d['package'] for d in defs):
+            a, b = espc.compile_classes([d for d in defs if d['package'] == p], p)
+            ts, failed = ts + a, dict(failed, **b)
         refused = [(t.id, k, why, str(detail)) for t in ts for k, why, detail in t.refusals]
         return ts, dict(dropped=dropped, failed={c: str(e) for c, e in failed.items()},
                         refused=refused)
@@ -621,7 +628,7 @@ class PsiSide:
         """-> dict(stop, where, given, left, screen)"""
         import fep_bridge as FB
         import native_pim as N
-        ended, held, since = [], [], [0]
+        ended, held, late, since = [], [], [], [0]
 
         def ask(from_psi, typed=(), listener=False):
             got, shown = self.ask(from_psi, list(typed), listener)
@@ -632,9 +639,16 @@ class PsiSide:
             if ended:
                 return []
             try:
-                out = held + ask(from_psi)
-                del held[:]
                 since[0] += 1
+                if held:
+                    # PIMOS may wait for the answers to these: they go to the
+                    # PSI before PIMOS runs on (what the PSI sent waits too)
+                    out = held[:]
+                    del held[:]
+                    late.extend(from_psi)
+                    return out
+                out = ask(late + from_psi)
+                del late[:]
                 if self.actions and self.actions[0][0][0] == 'busy' and not self.inner.user:
                     (_b, n, j), _g, what = self.actions[0][:3]
                     if since[0] < n and out:

@@ -44,7 +44,8 @@ named([_ | L]) :- named(L);
 
 instance
 
-attribute menu := yes, choices := [], values := [], execute := yes, editing := 0, old_value := 0;
+attribute menu := yes, choices := [], values := [], execute := yes, editing := 0, old_value := 0,
+          locked := [];
 
 % INTERPOLATED (selector and body OURS): the choice_list's items, each
 % keyed field's default its value
@@ -57,6 +58,14 @@ attribute menu := yes, choices := [], values := [], execute := yes, editing := 0
         melt(W!choices, Is), item_replaced(Is, Key, Item, Js), freeze(Js, F), W!choices := F,
         keyed(Item, K1, V), melt(W!values, Vs), replaced(Vs, Key, V, Us), rekeyed(Us, Key, K1, Ts),
         kept(W, Ts), :redraw(W);
+
+% :set_selection(W, Key, no_select|common) -- sme (IFS No.32, 2026-12-27;
+% sm_pre.esp:99, the number of subtrees shown and not changed): a field that
+% a click does not choose, as a menu item of that type
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE (USAGE; no_select as a menu item's)
+:set_selection(W, Key, no_select) :- !, melt(W!locked, L), freeze([Key | L], F), W!locked := F;
+:set_selection(W, Key, _) :- melt(W!locked, L), without(L, Key, M), kept_locked(W, M);
 
 :natural_size(W, Iw, Ih) :-
         cell(W, _, Cw, Ch), melt(W!choices, Is), widest(Is, 14, C), rows(Is, 1, N),
@@ -84,6 +93,14 @@ attribute menu := yes, choices := [], values := [], execute := yes, editing := 0
         :set_item_value(W, K, V1);
 
 local
+
+kept_locked(W, []) :- !, W!locked := [];
+kept_locked(W, L) :- freeze(L, F), W!locked := F;
+without([], _, []) :- !;
+without([X | L], K, M) :- X == K, !, without(L, K, M);
+without([X | L], K, [X | M]) :- without(L, K, M);
+member(X, [Y | _]) :- X == Y, !;
+member(X, [_ | L]) :- member(X, L);
 
 kept(W, []) :- !, W!values := [];
 kept(W, Vs) :- freeze(Vs, F), W!values := F;
@@ -177,6 +194,7 @@ button(C, W) :- C < 14, :delivered(W, abort, 'mouse#l', nil, nil);
 pairs([], []) :- !;
 pairs([[K, V] | L], [{K, V} | M]) :- pairs(L, M);
 
+on_field(I, _, W) :- keyed(I, K, _), melt(W!locked, L), member(K, L), !;
 on_field(I, C, W) :- options(I, Os), !, vector_element(I, 0, L), string(L, N, _), keyed(I, K, _),
         hit(Os, C - N - 1, V), :set_item_value(W, K, V), answered(W, K, V);
 on_field(I, _, W) :- keyed(I, K, V), string(V, _, _), value_of(W, K, V0),

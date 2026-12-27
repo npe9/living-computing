@@ -162,6 +162,11 @@ attribute key_owner := 0, key_sticky := 0;
 % choice window whose text field is typed into (inferior_choice_form.esp;
 % 0: none); a click anywhere in the window ends it
 attribute key_editor := 0;
+% sme (IFS No.32, 2026-12-27): slots a program sets on a window of its own
+% that inherits this class, b_tree.esp:1238-1241 initiation/2 `Class!width :=
+% W, Class!height := H` (and x, y, above) with the size it was made with.
+% INFERENCE that SIMPOS's window has them; kept only (OURS), the size is w, h
+attribute width := 0, height := 0;
 % GRAPE (2026-12-09): the border's width in dots, 2 by default (TM-125
 % p15, window.md §3.2 set_border_width/2)
 attribute border_width := 2;
@@ -288,6 +293,22 @@ attribute canvas := 0;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64, TM-125 p15 "the position to
 % the superior window"; the body OURS)
 :get_position(W, X, Y) :- X = W!x, Y = W!y;
+
+% :set_margins(W, Top, Bottom, Left, Right) -- sme (IFS No.32, 2026-12-27;
+% util_scroll.esp gakubuchi/3, sm_mg1.esp:1140 `(Win,0,0,0,0)`, no margin, so
+% that the frame is drawn to the border).  INTERPOLATED (selector USAGE; the
+% margins' order as get_margins/5's; body OURS): none, or the one dot on each
+% side a window here has; other margins refuse loudly.
+% LABEL: INFERENCE (USAGE)
+:set_margins(W, 0, 0, 0, 0) :- !, W!margin_flag := off, :redraw(W);
+:set_margins(W, 1, 1, 1, 1) :- !, W!margin_flag := on, :redraw(W);
+:set_margins(W, T, B, L, R) :- :margins_refused(W, T, B, L, R);
+
+% :get_maximum_size(W, ^Width, ^Height) -- sme (IFS No.32, 2026-12-27;
+% b_tree.esp:1248, the size of the hidden window a tree is drawn in):
+% INTERPOLATED (selector and arguments USAGE; body OURS): the screen's size
+% LABEL: INFERENCE (USAGE; the value OURS)
+:get_maximum_size(_, Wd, Ht) :- :get_size(#screen, Wd, Ht);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): set_size, drawn again where it is shown.

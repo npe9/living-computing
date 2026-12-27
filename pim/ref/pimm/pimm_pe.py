@@ -1487,6 +1487,21 @@ class PE(pimm.Machine):
             self.send(id_pe(ent['id']), pk)
         return ent['read']
 
+    def i_read_eagerly(self, pc, x, y, z, c16):
+        """`alternatively` on N PEs: the %read of each external cell noted
+        by the clauses before it, the last noted first, the suspension
+        stack unchanged (HELD-SOURCE, VPIM f_ReadEagerly, f_reduce_susp_
+        resume.psl.c: "the hooking is done by the suspend that may
+        follow"; TM-1044 s3 alternatively()).  The clause after it is then
+        tried, so a goal that polls a variable of another PE this way
+        learns its value at a later poll.  Before (seqanal, IFS No.68,
+        2026-12-27) no %read was sent, and sga.kl1's generate/11 never saw
+        its Stop.  One %read a cell (send_read), as the RDHOK case there"""
+        for var in reversed(self.waiting):
+            if self.mem[var][0] in EX_TAGS:
+                self.ran('eager read')
+                self.send_read(var)
+
     def send_release(self, ent):
         """%release of an import (dropped): {8, ID}, black {8, ID, WEC}."""
         pk = [(INT, M_RELEASE), (ent['tag'], ent['id'])]

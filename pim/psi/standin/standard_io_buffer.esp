@@ -38,6 +38,13 @@ attribute text := 0, position := 0;
 attribute operators := 0;
 % the pool putt writes with, once set (PAPYRUS 2026-12-10, below)
 attribute unparsing_operators := 0;
+attribute quote_atom := on;
+
+% INFERENCE: how putt/2 writes atoms, as standard_output_file's and
+% pmacs_window's methods of the same names (KNOV and DISC).  USAGE: sme
+% data_conv.esp atom_to_st/2 (unquote_atom, putt, getl, reset).
+:quote_atom(B) :- B!quote_atom := on;
+:unquote_atom(B) :- B!quote_atom := off;
 
 % :get_parsing_operator(B, ^Pool) -- INTERPOLATED (selector and arguments
 % USAGE MENDELS extern.esp:99-102, flat_data.esp:50-60 (the pool then

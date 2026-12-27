@@ -3389,7 +3389,18 @@ fn profile_terminate(m: &mut Machine, slot: usize, r: W) -> R<()> {
     Ok(())
 }
 
-fn read_eagerly(_m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+/// `alternatively`: on N PEs the %read of each external cell noted so far
+/// (pimm_pe.py i_read_eagerly, VPIM f_ReadEagerly); nothing on one PE
+fn read_eagerly(m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        for k in (0..m.waiting.len()).rev() {
+            let var = m.waiting[k];
+            if crate::pe::is_ex_tag(m.get(var).t) {
+                m.ran("eager read");
+                m.send_read(var)?;
+            }
+        }
+    }
     ok()
 }
 

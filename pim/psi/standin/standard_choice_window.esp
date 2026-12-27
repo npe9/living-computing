@@ -209,6 +209,10 @@ attribute execute := yes;
 % LABEL: INFERENCE (USAGE; as a menu's change_item/3)
 :change_item(W, Key, Item) :- inner(W, I), !, :change_item(I, Key, Item);
 :change_item(W, Key, _) :- :choice_refused(W, Key);
+% INTERPOLATED (see the block above)
+% LABEL: INFERENCE (USAGE sme sm_pre.esp:99)
+:set_selection(W, Key, S) :- inner(W, I), !, :set_selection(I, Key, S);
+:set_selection(W, Key, _) :- :choice_refused(W, Key);
 
 % :choose(W, X, Y) -- window M9 (selector and body OURS): a left click at
 % screen (X, Y), given by the coordinator: a choose or boolean field's
