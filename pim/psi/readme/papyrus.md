@@ -22,8 +22,8 @@ C-z; and ICOT's own saved proofs `imp_test` and `primes` loaded, extracted
 and executed. RUNS-MATCHES for imp_test's program against the one ICOT
 saved (HELD) and for 3.9's against the printed extraction rules (p28);
 RUNS-NO-ORACLE for the rest: the manual prints no program and no execution
-window. See "The execution system (P_TERM on PIMOS)" below. Save and
-`press` still stop (open there). What follows is the state before it.
+window. See "The execution system (P_TERM on PIMOS)" below. Save, press
+and Delete match the proof ICOT saved ("Save, press and Delete"). What follows is the state before it.
 
 **RUNS-NO-ORACLE from manual 3.1 ("PAPYRUS" in the system menu) through
 manual 3.9 step 1 (the definition window, seT up) and step 2(a)-(b) (Load,
@@ -232,8 +232,8 @@ rule, `imp_elim^A^B <- app(A,B)`, EXT/nj.ext).
    others waited for ever. First asked, first swept (OURS).
 5. *The installed classes are saved* (librarian_simpos.py check/3,
    Machine.saved_classes). HELD: INSTALL 6. So Load finds a held proof.
-6. *get_class_object/3 fails on a class that is not there*, in PAPYRUS's
-   sessions (Machine.missing_class_fails). HELD evidence, open decision 5.
+6. *get_class_object/3 fails on a class that is not there* (kl0.py).
+   HELD evidence, open decision 5.
 7. *return_to_original_buffer/1* for 3.7's C-x C-z (papyrus_link.py,
    RECONSTRUCTED-FROM-MANUAL 3.7: "the buffer created at activation of
    PAPYRUS").
@@ -243,20 +243,44 @@ PIMOS closes its device (60): the held front end answers 1 and keeps the
 window, as MENDELS's closed PIMOS windows stay.
 
 **The manual's other menu items**, tried once each on the loaded imp_test
-(2026-12-27, not pinned): Utility, lemmA, Mode, Delete and tRee open their
-menus or act without a stop (what follows inside them was not tried); Help
-shows the held help.txt and refresh runs (papyrus.STANDIN_ADDS). Two stop:
-
-- Save (3.3.5): my_file_save create_save_class/3's catalogue/3 answers the
-  bare name `imp_test`, which four packages hold (`library: imp_test names
-  cap_type##imp_test cap_ext##imp_test ...`): it should be the class of the
-  package set_package/2 set.
-- press, on an open proof: as_region delete_text/1 sends
-  buffer_region replace/2 (no stand-in). Behind it the regions must move
-  with the text around them, and `:delete(Buffer,1,_)` (my_press.esp) is
-  not the stand-in's delete/3 (From, To).
+(2026-12-27, not pinned): Utility, lemmA, Mode and tRee open their menus
+without a stop (what follows inside them was not tried); Help shows the
+held help.txt and refresh runs (papyrus.STANDIN_ADDS). Save, press and
+Delete: below.
 
 Injections: `tools/injections/papyrus_link.json`, the observed sets in it.
+
+## Save, press and Delete, 2026-12-27
+
+Test `psi/test_papyrus_edit.py` (about 20 s); routes `save`, `press`,
+`press_open`, `press_all`, `delete` of `papyrus.py run --route`. The oracle
+is HELD: cap_proof##imp_test, the 25 fields ICOT's Save wrote, with the
+proof's text and the place of every goal and reason in it.
+
+| done to the loaded proof | saved |
+|---|---|
+| Save (3.3.5) | RUNS-MATCHES: ICOT's 25 fields |
+| goal 1;1;1's reason pressed, opened, Save | the same text and places; the program given up (the held reset_down_data/1) |
+| goal 1;1;1's reason pressed, Save | its text gone, `*1;1;1.`, every other place moved with its text |
+| Delete, yes, Save | the reason gone |
+
+The goal tree is compared after moving each reason's place from beside the
+goal's to the reason's end: ICOT saved this proof with an older PAPYRUS, whose
+form the held stack_goal.esp reads as "%%%%old format".
+
+Fixed: library_utility catalogue/3 puts a class in the package set_package/2
+gave, and names it with it (Save's class went to `user`); the text buffer's
+regions follow the text put in and cut out, also through a narrowing
+(standin/editor_text_buffer.esp; the rule at a region's start HELD USAGE,
+my_press.esp and my_pdl_print.esp); buffer_region replace/2; delete/3 with
+its third place unbound; size/2.
+
+**FINDING: a blank before a bracket.** ICOT's text has `          (a=>b)=>b.`
+and `a=> (a=>b)=>b.`: SIMPOS's writer puts a blank before the bracket of an
+operand, also where a line begins with one. Ours does not, so the whole
+proof pressed and opened is one character shorter (open decision 8).
+
+Injections: `tools/injections/papyrus_edit.json`, the observed sets in it.
 
 ## The run
 
@@ -596,18 +620,20 @@ GOG's decisions 8 and 10 are recorded on `psi/readme/gog_esp.md`.
    **Evidence, 2026-12-27:** it failed. The held proof cap_proof##imp_test
    names the filter class system(nil), which no package holds, and carries
    its extracted program, so ICOT's Extract went on past the missing class,
-   which my_extract.esp does only when get_class_object/3 fails. Applied to
-   PAPYRUS's sessions only. Recommendation: make it so for every session,
-   and re-pin the system menu's refused items.
+   which my_extract.esp does only when get_class_object/3 fails. **Done
+   2026-12-27** (owner, "Do recommended"): it fails in every session; a
+   system-menu item whose class is not there starts nothing.
 6. **The P_TERM execution system (execute's "fail!").** The held KL1
    P_TERM (P_TERM/KL1, KL1_SAV/papyrus.sav) runs on PIMOS and opens the
    string-io device p_term_execute reads (pimfep as_pimos_string_io_device).
    Recommendation: bring it up after the window and Pmacs work, through the
    PIMOS bridge, as its own milestone; the manual marks it optional (p30).
    **Done 2026-12-27** ("The execution system").
-7. **Save and press** ("The manual's other menu items"). Recommendation:
-   do both as one milestone, Save first (small: catalogue/3's answer), then
-   the regions that follow their text, which press, open and Delete share.
+7. **Save and press.** Done 2026-12-27 ("Save, press and Delete").
+8. **The blank before a bracketed operand** (FINDING there).
+   Recommendation: do it in the shared term writer, `(` after an operator or
+   at the start written ` (`, as its own step: it changes what every
+   application's window shows, so their pins move together.
 
 ## Screens
 
@@ -656,6 +682,8 @@ With the execution system (psi/papyrus_link.py, 2026-12-27):
 - `papyrus_22_primes_run.png`: the ports `win`, `win2` (2357), `win3` (OK).
 - `papyrus_23_ended.png`: after C-x C-z.
 - `papyrus_24_held_proof.png`: the held proof imp_test.
+- `papyrus_25_save.png`: Save. `papyrus_26_pressed.png`: goal 1;1;1's
+  reason pressed. `papyrus_27_deleted.png`: Delete, yes.
 
 `papyrus_5_theorem.png` to `papyrus_7_ext_class.png` were re-rendered at the
 filter-class milestone: Load no longer writes "filter class(system(nj))

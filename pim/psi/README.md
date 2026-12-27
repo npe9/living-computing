@@ -682,7 +682,7 @@ Since 2026-12-27 `papyrus_link.py` runs it with ICOT's P_TERM on PIMOS:
 execute shows the program in the EXECUTION WINDOW, C-x C-z ends PAPYRUS,
 and the held proof `primes` runs as a program (2357, OK).
 Page: [`readme/papyrus.md`](readme/papyrus.md); tests `test_papyrus.py`,
-`test_papyrus_link.py`.
+`test_papyrus_link.py`, `test_papyrus_edit.py` (Save, press, Delete).
 
 **CAL in ESP** (IFS No.19, 2026-12-10), the tenth: espc over the held
 `cal2.12/` (45 classes, whole). From "CAL" in the system menu, the CAL

@@ -464,7 +464,7 @@ source, on stand-in classes. Ordered:
    generated and tested; stop at read_with_code/4), PAPYRUS (No.23,
    2026-12-10, `psi/readme/papyrus.md`: the held .pak files run; manual
    3.9 to its end since 2026-12-27, its P_TERM execution system on PIMOS,
-   and the held proof primes run; Save and press stop) and COGITO (sum, No.45, 2026-12-10,
+   and the held proof primes run) and COGITO (sum, No.45, 2026-12-10,
    `psi/readme/sum.md`: the analysis and :eval run to `> Success !!` on
    GOLF by the OURS `.con` route, none held; RUNS-NO-ORACLE; the 63
    built-ins beyond are 51 dynamic locals the census miscounts, 7
