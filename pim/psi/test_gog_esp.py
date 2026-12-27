@@ -26,9 +26,9 @@ caught as documented):
   when_macro_plain: test_compile, test_route, test_score_route, test_when_macro
   by_macro_not_evaluated: test_by_macro_counter, test_route, test_score_route
   xor_string_elements_not_lowered: test_compile, test_route, test_score_route, test_xor_string_elements
-  time_plus_minus: test_route, test_time_plus
+  time_plus_minus: test_route, test_score_route, test_time_plus
   check_class_id_always_0: test_check_class_id
-  get_a_code_fails: test_route
+  get_a_code_fails: test_route, test_score_route
   expand_goals_refuses_all: test_route, test_score_route
   add_icon_same_file_fails: test_route, test_score_route
   draw_line_5_missing: test_route, test_score_route
@@ -43,8 +43,8 @@ caught as documented):
   get_inside_units_not_delegated: test_route, test_score_route
   suuji2_font_not_placed: test_route, test_score_route
   clock_wait_never_yields: test_route, test_score_route
-  clock_tick_not_put: test_route
-  clock_time_not_advanced: test_route
+  clock_tick_not_put: test_route, test_score_route
+  clock_time_not_advanced: test_route, test_score_route
   get_text_window_missing: test_route, test_score_route
   get_cursor_position_missing: test_route, test_score_route
   execute_command_missing: test_route, test_score_route (score since F6-12)
@@ -55,6 +55,9 @@ caught as documented):
   backslash_escapes_in_strings: test_backslash_string, test_compile
   fe_code_not_read: test_compile, test_fe_code
   fe_code_not_mapped: test_compile, test_fe_code
+(re-run 2026-12-27, gap G1: 33 of 33 caught; the score route in time_plus_minus,
+get_a_code_fails, clock_tick_not_put and clock_time_not_advanced is new to the
+list, and the same on the tree before, since the route goes on past the putf)
 Not proven: the clock's guard on a suspended waiter (readme).
 Not proven: mendels_simpos keeping m.loaded_ids (readme).
 """

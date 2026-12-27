@@ -10,7 +10,14 @@ in a primary goes back to the send (kl0.METHOD_CUT; the readme's "The cut
 of a primary").  Before, they stopped at DISPB1's hidden board, and ran on
 only under the opt-in kl0.COMMIT_PRIMARIES (OURS), now removed.
 
-@INJ@
+Injections, OBSERVED 2026-12-27 (tools/inject_run.py
+tools/injections/gog_esp.json, the entries naming this file; 3 of 3 caught):
+  undo_row_missed                 test_operation_route
+  primary_cut_its_own             test_operation_route, test_setup_route (and
+                                  test_gog_esp's test_route, test_score_route,
+                                  test_kl0's test_primary, test_held_avoid_reg)
+  standard_buffer_resign_missing  test_operation_route
+The 33 older entries run against psi/test_gog_esp.py.
 """
 import os
 import sys

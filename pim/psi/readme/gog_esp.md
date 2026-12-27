@@ -402,7 +402,18 @@ the big one ("The cut of a primary").
 
 ## Injections
 
-@INJ@
+Gap G1 (2026-12-27), OBSERVED, `tools/injections/gog_esp.json`: the 33 entries
+of the table below re-run, all caught; four of them now fail test_score_route
+too, which they also do on the tree before this change (the route has gone on
+past the putf since 2026-12-12), so the table was out of date. New:
+
+- undo_row_missed: test_operation_route;
+- primary_cut_its_own (METHOD_CUT without 'primary'): test_held_avoid_reg,
+  test_primary, test_route, test_score_route, test_operation_route,
+  test_setup_route;
+- only_the_first_primary (the OR lost): test_primary;
+- standard_buffer_resign_missing (editor_text_buffer's resign/1 for a
+  window's own buffer): test_operation_route.
 
 F6 eleventh milestone (2026-12-12): `tools/injections/kl0_f6_eleventh.json`
 putf_tilde_not_a_modifier and putf_nmd_removed each fail test_score_route
@@ -419,9 +430,9 @@ five stages, so an injection that breaks them fails it too.
 | when_macro_plain | `psi/espc.py` | test_compile, test_route, test_score_route, test_when_macro |
 | by_macro_not_evaluated | `psi/espc.py` | test_by_macro_counter, test_route, test_score_route |
 | xor_string_elements_not_lowered | `psi/espc.py` | test_compile, test_route, test_score_route, test_xor_string_elements |
-| time_plus_minus | `psi/standin/time.esp` | test_route, test_time_plus |
+| time_plus_minus | `psi/standin/time.esp` | test_route, test_score_route, test_time_plus |
 | check_class_id_always_0 | `psi/librarian_simpos.py` | test_check_class_id |
-| get_a_code_fails | `psi/librarian_simpos.py` | test_route |
+| get_a_code_fails | `psi/librarian_simpos.py` | test_route, test_score_route |
 | expand_goals_refuses_all | `psi/librarian_simpos.py` | test_route, test_score_route |
 | add_icon_same_file_fails | `psi/standin/window_subsystem.esp` | test_route, test_score_route |
 | draw_line_5_missing | `psi/standin/as_graphics.esp` | test_route, test_score_route |
@@ -436,8 +447,8 @@ five stages, so an injection that breaks them fails it too.
 | get_inside_units_not_delegated | `psi/standin/standard_io_window.esp` | test_route, test_score_route |
 | suuji2_font_not_placed | `psi/gog_esp.py` | test_route, test_score_route |
 | clock_wait_never_yields | `psi/gog_esp.py` | test_route, test_score_route |
-| clock_tick_not_put | `psi/gog_esp.py` | test_route |
-| clock_time_not_advanced | `psi/gog_esp.py` | test_route |
+| clock_tick_not_put | `psi/gog_esp.py` | test_route, test_score_route |
+| clock_time_not_advanced | `psi/gog_esp.py` | test_route, test_score_route |
 | get_text_window_missing | `psi/standin/pmacs_window.esp` | test_route, test_score_route |
 | get_cursor_position_missing | `psi/standin/as_output.esp` | test_route, test_score_route |
 | execute_command_missing | `psi/standin/standard_editor.esp` | test_route, test_score_route (since F6-12, 2026-12-12) |
