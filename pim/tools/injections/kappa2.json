@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/kappa2.md (Kappa-II, IFS No.12, 2026-12-26): the machine rules, stand-ins and models Kappa-II's session needed; re-run by tools/inject_run.py",
+ "about": "psi/readme/kappa2.md (Kappa-II, IFS No.12, 2026-12-26, -27): the machine rules, stand-ins and models Kappa-II's session needed; re-run by tools/inject_run.py",
  "tests": [
   "psi/test_kappa2.py::Session"
  ],
@@ -10,13 +10,22 @@
    "old": "                e = e << r | y & ((1 << r) - 1)",
    "new": "                e = e >> r | (y & ((1 << r) - 1)) << (self.type - r)",
    "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
     "test_records_read_back",
+    "test_replace_and_delete",
     "test_report",
+    "test_roll_back",
     "test_runs_to_terminate",
     "test_schema_read_back",
+    "test_search_conditions",
     "test_shutdown",
     "test_table_a_cases",
     "test_table_list",
+    "test_taps",
+    "test_unload_and_load",
     "test_user"
    ]
   },
@@ -26,13 +35,22 @@
    "old": "        if not t.heap or getattr(t, 'frozen', False):\n            return Vec(t.args[p:p + n])",
    "new": "        if True:\n            return Vec(t.args[p:p + n], heap=t.heap)",
    "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
     "test_records_read_back",
+    "test_replace_and_delete",
     "test_report",
+    "test_roll_back",
     "test_runs_to_terminate",
     "test_schema_read_back",
+    "test_search_conditions",
     "test_shutdown",
     "test_table_a_cases",
     "test_table_list",
+    "test_taps",
+    "test_unload_and_load",
     "test_user"
    ]
   },
@@ -51,13 +69,22 @@
    "old": "                disk[page + k] = ws[k * PAGE:(k + 1) * PAGE]",
    "new": "                disk[page + k] = [0] * PAGE",
    "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
     "test_records_read_back",
+    "test_replace_and_delete",
     "test_report",
+    "test_roll_back",
     "test_runs_to_terminate",
     "test_schema_read_back",
+    "test_search_conditions",
     "test_shutdown",
     "test_table_a_cases",
     "test_table_list",
+    "test_taps",
+    "test_unload_and_load",
     "test_user"
    ]
   },
@@ -67,10 +94,19 @@
    "old": "``('Table A' ::: {'Attr21' = 'Value21-12'})",
    "new": "``('Table A' ::: 'Attr21' = 'Value21-12')",
    "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
+    "test_replace_and_delete",
     "test_report",
+    "test_roll_back",
     "test_runs_to_terminate",
+    "test_search_conditions",
     "test_shutdown",
-    "test_table_a_cases"
+    "test_table_a_cases",
+    "test_taps",
+    "test_unload_and_load"
    ]
   },
   {
@@ -79,13 +115,22 @@
    "old": "    m.short_source = True ",
    "new": "    m.short_source = False ",
    "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
     "test_records_read_back",
+    "test_replace_and_delete",
     "test_report",
+    "test_roll_back",
     "test_runs_to_terminate",
     "test_schema_read_back",
+    "test_search_conditions",
     "test_shutdown",
     "test_table_a_cases",
     "test_table_list",
+    "test_taps",
+    "test_unload_and_load",
     "test_user"
    ]
   },
@@ -94,49 +139,108 @@
    "file": "psi/kappa2_simpos.py",
    "old": "T._term(old + new)",
    "new": "T._term((old + new)[:-1])",
-   "expect": []
+   "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
+    "test_replace_and_delete",
+    "test_report",
+    "test_roll_back",
+    "test_runs_to_terminate",
+    "test_search_conditions",
+    "test_shutdown",
+    "test_taps",
+    "test_unload_and_load"
+   ]
   },
   {
    "name": "hash_index_copies_nothing",
    "file": "psi/kappa2_esp/ext_system.esp",
    "old": ":put_contents_with_key(H, L) :- :clear(H), :add_contents_with_key(H, L);",
    "new": ":put_contents_with_key(H, _) :- :clear(H);",
-   "expect": []
+   "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
+    "test_replace_and_delete",
+    "test_report",
+    "test_roll_back",
+    "test_runs_to_terminate",
+    "test_shutdown",
+    "test_taps",
+    "test_unload_and_load"
+   ]
   },
   {
    "name": "file_place_not_moved",
    "file": "psi/kappa2_esp/disk.esp",
    "old": ":write(T, B) :- :write(T!file, B, T!marker, immediate), :increment_position(T!marker, B);",
    "new": ":write(T, B) :- :write(T!file, B, T!marker, immediate);",
-   "expect": []
+   "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_shutdown",
+    "test_unload_and_load"
+   ]
   },
   {
    "name": "on_off_not_turned",
    "file": "psi/kappa2_esp/windows.esp",
    "old": "        vector_element(Item, 2, Id), :get_item_status(W, Id, S0), other(S0, S),\n        :set_item_status(W, Id, S),\n        :inside_rectangle",
    "new": "        vector_element(Item, 2, Id), :get_item_status(W, Id, S),\n        :inside_rectangle",
-   "expect": []
+   "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_shutdown",
+    "test_unload_and_load"
+   ]
   },
   {
    "name": "class_not_told_of_the_end",
    "file": "psi/kappa2_esp/ext_system.esp",
    "old": "told(C) :- :method(C, cut_off, 1), !, :cut_off(C);\n",
    "new": "",
-   "expect": []
+   "expect": [
+    "test_backup_and_restore",
+    "test_create_index",
+    "test_database_checker",
+    "test_nf2",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_shutdown",
+    "test_unload_and_load"
+   ]
   },
   {
    "name": "select_notice_at_once",
    "file": "psi/kappa2.py",
    "old": "     '        type_ahead(Class, W),\\n        :put(Class!events, {has_been_selected, W}),\\n'),",
    "new": "     '        type_ahead(Class, W),\\n        :has_been_selected(W),\\n'),",
-   "expect": []
+   "expect": [
+    "test_nf2",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_shutdown"
+   ]
   },
   {
    "name": "report_not_scrolled",
    "file": "psi/kappa2_esp/ext_windows.esp",
    "old": "        top(W!row + 1 - N, Top),",
    "new": "        top(0, Top),",
-   "expect": []
+   "expect": [
+    "test_database_checker"
+   ]
   }
  ]
 }

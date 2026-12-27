@@ -3744,7 +3744,10 @@ end.''', 'simpos')
         # all pimos_window_editor's inherited methods, no old row changed
         # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
         # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1748, {'success': 896, 'failure': 275, 'refused': 559, 'exception': 17,
+        # on_backtrack/2 (blt 89, Kappa-II, 2026-12-27; row by row against
+        # 5471d881's kl0): pimscsi##cmt receive_command/3 only, refused at
+        # that opcode before, now failure
+        self.assertEqual((len(rows), out), (1748, {'success': 896, 'failure': 276, 'refused': 558, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3990,7 +3993,10 @@ end.''', 'simpos')
         # all pimos_window_editor's inherited methods, no old row changed
         # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
         # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1748, {'success': 976, 'failure': 352, 'refused': 402,
+        # on_backtrack/2 (blt 89, Kappa-II, 2026-12-27; row by row against
+        # 5471d881's kl0): pimscsi##cmt receive_command/3 only, refused at
+        # that opcode before, now failure
+        self.assertEqual((len(rows), out), (1748, {'success': 976, 'failure': 353, 'refused': 401,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;

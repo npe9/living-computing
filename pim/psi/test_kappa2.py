@@ -10,24 +10,45 @@ a report, SHUTDOWN, TERMINATE.  What the manual prints as a result is
 compared (RUNS-MATCHES): Table A's Case 1 and Case 2 (6.2.1 (b)) and the
 records of 5.3.2, each read from the archive or typed from its figure.
 
-Injections, OBSERVED (2026-12-26, 6/6 caught; spec tools/injections/kappa2.json,
-python3 tools/inject_run.py tools/injections/kappa2.json):
+Since 2026-12-27 also the rest of section 6 (kappa2_example.esp), section 9's
+utilities (BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE, DATABASE CHECKER) and a
+card sheet of the NF2 table interface.
+
+Injections, OBSERVED (2026-12-27, 13/13 caught, the whole table; spec with
+each set tools/injections/kappa2.json, python3 tools/inject_run.py
+tools/injections/kappa2.json).  A command that goes wrong leaves its error
+window up, so what comes after it in the session fails too; named first is
+the test of the fault itself:
   retyped_part_low_half_first: a part of a page reread as 32-bit elements
-    low half first -> all eight Session tests
+    low half first -> all 17 Session tests
   vector_part_copied: a subvector of a heap vector a copy, not its cells ->
-    all eight Session tests
-  disk_write_lost: a page written to the disk model as zeros -> all eight
+    all 17 Session tests
+  disk_write_lost: a page written to the disk model as zeros -> all 17
     Session tests
   short_source_refused: a short string copied into a page refused -> all
-    eight Session tests
+    17 Session tests
   empty_string_kept: the loader's `"" => nil' not done ->
-    test_records_read_back
+    test_records_read_back only
   condition_without_braces: Case 2's condition as the manual's line has it
-    -> test_table_a_cases, and what comes after it: test_report,
-    test_shutdown, test_runs_to_terminate
-Two more were NOT caught, so the session does not check these: the 2-3
-tree's put_contents/4 dropping its last pair, and hash_index
-put_contents_with_key/2 putting no pairs.
+    -> test_table_a_cases and the 12 after it
+  tree_drops_last_pair: the 2-3 tree's put_contents/4 without its last pair
+    -> test_search_conditions (`or' over two repeating groups) and the 11
+    after it.  Not caught before 2026-12-27
+  hash_index_copies_nothing: hash_index put_contents_with_key/2 puts no
+    pairs -> test_roll_back (the tap is gone: not_created_tap) and the 10
+    after it.  Not caught before 2026-12-27
+  class_not_told_of_the_end: no cut_off when a program ends ->
+    test_backup_and_restore (BACK UP ALREADY CREATED) and the 7 after it
+  file_place_not_moved: binary_file_tap write/2 stays at its place ->
+    test_backup_and_restore and the 7 after it
+  on_off_not_turned: an item of a scrolling on/off menu clicked, its status
+    kept -> test_unload_and_load (nothing to unload), and
+    test_backup_and_restore, test_create_index, whose results are printed
+    after it, and 5 more
+  select_notice_at_once: the select notice sent inside select_window/2 ->
+    test_nf2, test_report, test_shutdown, test_runs_to_terminate
+  report_not_scrolled: a window's text drawn from its first row ->
+    test_database_checker only
 """
 import json
 import os
@@ -41,7 +62,7 @@ sys.path.insert(0, HERE)
 import kappa2  # noqa: E402
 import kappa2_manual  # noqa: E402
 
-LIMIT = 900      # s; the session takes about 70 s alone (2026-12-26)
+LIMIT = 900      # s; the session takes about 140 s alone (2026-12-27)
 _RUN = []
 
 
