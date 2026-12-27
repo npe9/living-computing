@@ -199,6 +199,8 @@ its windows, and what the screen alone shows (`kappa2.py` DRAWN).  All
    programs read it so, CAL alone does not). Not made yet.
 2. `write_line/2` ends its line here (FMP.ESP:560-575); the shared
    stand-in does not (MENDELS). Kept apart as well.
+   **Owner, 2026-12-27 (standing answer, "do recommended"):** it ends its line
+   in the shared stand-in too (`spooler.md` decision 4). Not made yet.
 3. A select notice sent later passes the NF2 stop.  It is done for Kappa-II
    alone, in its copy of the coordinator (2026-12-27).  Should the shared
    stand-in do the same?  Recommended: not until a second program needs it.

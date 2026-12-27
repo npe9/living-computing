@@ -76,6 +76,8 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   first runs, the "made" bit too; iniPROC then writes the same words (210
   of 210). The variable it reads at 4642 is WCS word 7ff1, as the held
   sysinit leaves it (10400).
+- (Since the printer system, integrate-2 2026-12-27: 6; its two at the
+  coordinator's start are printer_spooler waiting/1 and net_print next_job/5.)
 - **Python models on the counted boot: 4** (gett/2 3, get_class_object/3 1),
   with 630 device calls and 15 guard calls counted apart (F6-38; the split
   alone read 12, not 17). retrieve/3, /4 and end_of_input/1 are OURS ESP
@@ -3665,7 +3667,7 @@ microaddress. The cycle count is pinned.
 |---|---|---|---|---|
 | check | `kl0_check`'s census, each arm | 4,868 (3,724 samples of 3,724) | 14,107 | 150 |
 | synth | its SYNTHETIC sweep and int -> single | 1,142 | 21,843 | 179 |
-| simpos | `kl0_count`'s counted boot, whole, with chgPROC and iniPROC | 76,983 | 370,951 | 1,459 |
+| simpos | `kl0_count`'s counted boot, whole, with chgPROC and iniPROC | 77,090 | 371,181 | 1,459 |
 | held | `kl0_count`'s held census | 31,893 | 214,497 | 721 |
 | sweep | every non-zero syspsi word, from synthetic states (OURS), as itself and as a chgPROC word, up to six words on | 48,821 | 198,960 | 23,107 |
 | rest | the two whole predicates, freeze / melt, search_string_difference, `kl0_chg`'s census | 1,285 | 10,608 | 1,053 |
@@ -3684,7 +3686,7 @@ Stops agree too, by address and reason: 479 in the runs (the exception entry,
 the fail word) and 17,046 in the sweep. In the sweep another
 686 are ref/psi3's alone (a Python error on a synthetic state, memory never
 written): the bench halts there, and the words before are compared. Instructions here count every start of the PU, so
-simpos has more than `kl0_count`'s 75,633: the combined methods' cells (OURS)
+simpos has more than `kl0_count`'s 75,738: the combined methods' cells (OURS)
 and the process switches are in it.
 
 **One rule set.** The Bluespec has `kl0_count`'s readings, taken at every word;

@@ -2774,7 +2774,7 @@ class Standins(unittest.TestCase):
         'simpos##user_process_list', 'simpos##whiteboard_window',           # the process tools (2026-12-27)
         # the programs' print commands (2026-12-27, psi/readme/spooler.md)
         'simpos##format_printer', 'simpos##character', 'simpos##with_cwi', 'simpos##with_mouse_scroll',
-        'simpos##with_two_labels', 'simpos##standard_multi_select_menu', 'simpos##as_lasting_resource',
+        'simpos##standard_multi_select_menu',
         'simpos##pattern_editor',                                           # the font editor by its later name (2026-12-26)
         'simpos##librarian_menus',                                          # the Librarian's 5.0 menus (2026-12-26)
         # cbcdss (IFS No.69, 2026-12-27)

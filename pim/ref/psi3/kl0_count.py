@@ -2719,13 +2719,15 @@ PINS = [
     'held census: Diff 5, Gap 3, exception 18, failure 13, refused 163, step limit 1, success 327; 433 of '
     '522 end alike with no store refused; 31246 instructions of 99 kinds, 209716 held words, 705 '
     'distinct; 192 stores refused',
-    "our recreated SIMPOS: 75633 instructions of 106 kinds, 360052 held words, 1106 distinct; combined steps 1278; Python models 4 (device calls 630, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32409 75633; would suspend: no process is ready: <simpos##process> is suspended",
+    # the printer system (integrate-2, 2026-12-27): the coordinator's start wakes the
+    # spooler and the net printer, whose waiting/1 and next_job/5 are models: 4 -> 6
+    "our recreated SIMPOS: 75738 instructions of 106 kinds, 360240 held words, 1106 distinct; combined steps 1280; Python models 6 (device calls 630, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32486 75738; would suspend: no process is ready: <simpos##process> is suspended",
     # (74,017 instructions, 352,335 words, 1,097 distinct before the stand-ins of
     # integrate-1 and TXTSTRCT, GRAPE and ICOTEXT beside it, integrate-2, 2026-12-27)
     # F6 sixteenth (decision F6-33): R07 against the saved R0e
     'process switches: R07 equals the saved R0e at resumes 2 of 2 (7 7), at first runs 5 of 5 (0 0 0 0 0)',
     # F6 sixteenth (decision F6-32): iniPROC at the first runs, against the hand-laid PCB
-    'iniPROC at first runs: 5, 475 held words, 74 distinct; PCB words it writes equal to the hand image 27 (60 62 63 64 65 66 68 69 6a 6b 6c 6d 6e 6f 70 72 73 74 75 7d 7e 7f 80 bf e2 e4 e6), differ 2 (61 71) [61={1c,400}/{1c,30002940} 71={00,0}/{00,a0000020}], held only 6 (67 7c e1 e3 e5 e7), live low words 7; laid by hand still 2 (40 41)',
+    'iniPROC at first runs: 5, 475 held words, 74 distinct; PCB words it writes equal to the hand image 27 (60 62 63 64 65 66 68 69 6a 6b 6c 6d 6e 6f 70 72 73 74 75 7d 7e 7f 80 bf e2 e4 e6), differ 2 (61 71) [61={1c,400}/{1c,300029c0} 71={00,0}/{00,a0000020}], held only 6 (67 7c e1 e3 e5 e7), live low words 7; laid by hand still 2 (40 41)',
     # F6 eighteenth (decision F6-34): crePROC makes each first run's PCB, iniPROC runs on it
     'crePROC at first runs: 5, 3465 held words, 158 distinct; the PCB made by the held words (word 0 bit 29) 5 of 5; iniPROC on it writes the same words 210 of 210; map words e8-ef 1 f0-f7 ffff f8-ff 400',
 ]
