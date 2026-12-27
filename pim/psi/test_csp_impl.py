@@ -102,8 +102,9 @@ _RUN = {}
 # the slots) stops in $version at blt 78
 # (one step more since 2026-12-19: the LOCelm after a class constant,
 # espc.CLASS_LOC; with it off 48922 holds)
-INIT_STEPS = 49447       # 48,923 before F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
+INIT_STEPS = 49457       # 48,923 before F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
 # 49,082 -> 49,447 (+365), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
+# 49,447 -> 49,457 (+10), F6-40 (2026-12-27): pmacs_request freezes its arguments
 STOP_BOOT = 'refused opcode: blt 78 (pimmcsp##pseudo_mpc @5c9)'
 STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # Merged with P1 (2026-12-03): 16,610,093 -> 16,610,393, the two-list
@@ -116,8 +117,9 @@ STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # espc.CLASS_LOC; with it off 16610399 holds)
 # (16610400 before espc.SHALLOW_ARGS, 2026-12-20: moves after the cut; the
 # old count holds with it off)
-BOOT_STEPS = 16611610    # 16,610,404 before F6-22
+BOOT_STEPS = 16611652    # 16,610,404 before F6-22
 # 16,610,364 -> 16,611,610 (+1,246), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
+# 16,611,610 -> 16,611,652 (+42), F6-40 (2026-12-27), as INIT_STEPS
 
 
 def impl_run():
@@ -164,7 +166,8 @@ class TestImpl(unittest.TestCase):
         # bd2704f8 tree)
         # 14,714,537 -> 14,714,377, F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
         # 14,714,377 -> 14,714,753 (+376), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default, every new/2 takes more instructions
-        self.assertEqual(r['steps'], 14714753)
+        # 14,714,753 -> 14,714,765 (+12), F6-40 (2026-12-27): pmacs_request freezes its arguments (the same +12 as on a7a0's tree, MEASURED there with the old class)
+        self.assertEqual(r['steps'], 14714765)
         psi = r['psi']
         self.assertEqual(psi.opened, [I.IMPL_FILE1])
         self.assertEqual(K.resolve(psi.completed), [(K.Atom('on'), K.Atom('impl'))])

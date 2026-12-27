@@ -3468,6 +3468,19 @@ psi/test_kl0.py's pins of those censuses hold here unchanged.
    the 737 calls of Python models in the boot are not checked for a frozen
    list handed to one.
 
+7. **DISC stores an unbound variable, one goal before its known stop**
+   (found at the port, 2026-12-27; a7a0's tree had no such route). On route
+   `syntax` (psi/readme/disc.md) the held sentence.esp's sen_set/10 leaves
+   both the paragraph number and BN unbound after two empty lines; its last
+   clause then files the sentence under that unbound number, which our
+   list_index keeps as the entry's key, and next runs `BN2 is BN + 1`. On
+   master the add trapped (illegal_input); now the store traps, the same
+   exception, one goal earlier. It is held text that does it, but on a run
+   that could not go on under either reading, so it is not evidence against
+   F6-40 (INFERENCE); route `syntax_repair` is unchanged. Only our
+   list_index's layout (INTERPOLATED, the key at element 2 as KPPOOL.ESP
+   reads it) makes the key reach a heap vector.
+
 @@INJ@@
 
 ## INFERENCE list

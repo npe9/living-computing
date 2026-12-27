@@ -380,7 +380,7 @@ def build():
                   'pathname an OURS scratch file; a scrolling menu\'s inside in characters, INFERENCE) '
                   'on to the display, its chapter and paragraph, waiting for input (INSTALL 3\'s end); '
                   'INSTALL 3\'s first route (2026-12-26): ex_bunkaiseki on the held Data:test.doc stops in '
-                  'the held sentence.esp (`is` on an unbound operand after two empty lines: FINDING); OURS '
+                  'the held sentence.esp (an unbound key stored, then `is` on an unbound operand, after two empty lines: FINDING); OURS '
                   '--route syntax_repair (a third empty line) parses all 12 sentences with unilingua '
                   '(builtin class INFERENCE) and runs through to the display (RUNS-NO-ORACLE)')
             nxt = ('the display\'s other commands not driven; owner question: keep syntax_repair past the '

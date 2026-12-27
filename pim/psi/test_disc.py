@@ -136,14 +136,20 @@ class SyntaxRoute(unittest.TestCase):
 
     def test_held_stop(self):
         # the held test.doc has two empty lines before each title; the
-        # held sen_set/10 leaves BN unbound after the second (state
-        # para2), and the title line's last clause adds 1 to it: the
+        # held sen_set/10 leaves Para and BN unbound after the second (state
+        # para2), and the title line's last clause gives Para to
+        # new_data_pool's list_index as a key, then adds 1 to BN: the
         # firmware's illegal-input exception (kl0.Trapped; nothing
         # catches it, no SIMPOS handler modelled).  A FINDING in held code
-        # and held data, as Utter's held route (OBSERVED 2026-12-26)
+        # and held data, as Utter's held route (OBSERVED 2026-12-26: at the
+        # add, sentence @e0; since F6-40, 2026-12-27, one goal earlier, at
+        # sentence @df: the unbound key stored in list_index's entry, the
+        # same exception)
         stop, rep = session('syntax')
-        self.assertTrue(stop.startswith("exception: ('illegal_input', 'add on "), stop)
-        self.assertEqual(rep['where'][:5], ['tjbunmyaku##sentence @e0', 'tjbunmyaku##sentence @90',
+        self.assertTrue(stop.startswith("exception: ('illegal_input', 'an unbound variable stored in a "), stop)
+        at = rep['where'].index('tjbunmyaku##new_data_pool @18f')
+        self.assertEqual({w.split()[0] for w in rep['where'][:at]}, {'simpos##list_index'})
+        self.assertEqual(rep['where'][at + 1:at + 6], ['tjbunmyaku##sentence @df', 'tjbunmyaku##sentence @90',
                                             'tjbunmyaku##sentence @63', 'tjbunmyaku##sentence @2d',
                                             'tjbunmyaku##exec_bunkaiseki_tmp @40'])
         self.assertEqual(rep['transcripts'][0], ['SENTENCE START'])
