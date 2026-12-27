@@ -211,6 +211,8 @@ class TestLoginDialogue(unittest.TestCase):
         self.assertEqual(band(frames['login']), 'USER : pmpsi')
 
     def test_garbage_collection_and_after_shut_down(self):
+        import psigc
+        n = len(psigc.HEAP[0].stats)
         sess, stop, frames = session([
             ('login', typed_login('me', 'me')),
             ('gc', MENU + ['click l %d %d' % GC_ITEM, 'quiet']),
@@ -221,10 +223,10 @@ class TestLoginDialogue(unittest.TestCase):
         # C7: one request counted; since S13 (2026-12-27) it collects the
         # whole heap (TM-1021 mode 1) and shows the figures until a click
         self.assertEqual(K.deref(m.get_slot(C, 'collections')), 1)
-        import psigc
-        s = psigc.HEAP[0].stats[-1]
-        self.assertEqual(s['mode'], 1)
-        self.assertGreater(s['freed'], 0)
+        # (with collections forced, PSI_GC_EVERY, others stand round it)
+        asked = [s for s in psigc.HEAP[0].stats[n:] if s['mode'] == 1]
+        self.assertTrue(asked)
+        self.assertGreater(asked[0]['freed'], 0)
         self.assertNotEqual(frames['gc'], frames['login'])
         self.assertEqual(frames['gc_closed'], frames['login'])
         # T6: after shut down the system menu no longer opens

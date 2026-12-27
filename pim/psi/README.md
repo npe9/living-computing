@@ -406,7 +406,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/edips.md`](readme/edips.md) | 57 | Edips (REC-S20), partial, from TR-057, TR-087 and three screens (2026-12-27): the EDITOR MENU, the two modes, the transducer |
 | [`readme/epsilon.md`](readme/epsilon.md) | 118 | EPSILON/One (RCN-epsilon), ICOT's knowledge-acquisition program, rebuilt from TM-746 (2026-12-27): on the system menu; the gear model given by hand in kanji, evaluated, saved, simulated; the structure dialogue as printed |
 | [`readme/qute.md`](readme/qute.md) | 73 | Qute 1.0 (REC-A4), rebuilt from TR-106 (2026-12-27): a standalone interpreter (host OURS); the debugger session and seven programs |
-| [`readme/interpreter_gc.md`](readme/interpreter_gc.md) | 97 | The interpreter class (S6) and the garbage collector of TM-1021 (S13), 2026-12-27 |
+| [`readme/interpreter_gc.md`](readme/interpreter_gc.md) | 126 | The interpreter class (S6) and the garbage collector of TM-1021 (S13), 2026-12-27 |
 | [`readme/simpos_fs_classes.md`](readme/simpos_fs_classes.md) | 103 | The SIMPOS file classes of TR-524 App. A (S9 / C4, 2026-12-10): nine stood in, PRINTED vs the rest, the OURS physical side, TR-524's p12-p14 examples run |
 | [`readme/simpos_shell.md`](readme/simpos_shell.md) | 146 | The SIMPOS shell and debugger rebuilt from the held manuals: commands, tracer, spy, inspector, error window (2026-12-10) |
 | [`readme/sum.md`](readme/sum.md) | 224 | COGITO (sum, IFS No.45): 109 classes; from the debugger as MAN.j says, the analysis and :eval to `> Success !!` on GOLF (OURS .con route); フレームの表示; extract, edit and wkm stops named; RUNS-NO-ORACLE (2026-12-10) |
