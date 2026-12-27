@@ -36,6 +36,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +47,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
 ROUTES = ('start', 'p107', 'print', 'intu_type', 'hoare', 'hoare_printed', 'dynamic', 'keyboard', 'calculator')
 LIMIT = 300      # s for a route (about 20 s alone, 2026-12-27; five times that on a busy machine)
+START = []         # when the routes started: one limit for all, so a hang in each costs LIMIT once
 _RUN = {}
 _CHILD = {}
 
@@ -64,13 +66,14 @@ def session(route='start'):
     after LIMIT s (psi/test_papyrus.py's form); the first call starts the
     routes, side by side"""
     if not _CHILD:
+        START.append(time.monotonic())
         for r in ROUTES:
             _CHILD[r] = subprocess.Popen([sys.executable, '-I', os.path.join(HERE, 'euod.py'), 'run',
                                           '--route', r, '--report'], stdout=subprocess.PIPE,
                                          stderr=subprocess.DEVNULL, text=True)
     if route not in _RUN:
         try:
-            text = _CHILD[route].communicate(timeout=LIMIT)[0]
+            text = _CHILD[route].communicate(timeout=max(1, START[0] + LIMIT - time.monotonic()))[0]
         except subprocess.TimeoutExpired:
             _CHILD[route].kill()
             _CHILD[route].communicate()

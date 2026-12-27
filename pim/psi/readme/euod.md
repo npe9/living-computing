@@ -453,9 +453,12 @@ euod_26_back_menu, 27_backward, 28_inter_ask, 29_inter_back,
 
 ## Injections
 
-`python3 tools/inject_run.py tools/injections/euod.json`: **46
-injections, all caught** (OBSERVED 2026-12-27, the whole table re-run on
-the merged tree; 23 from 2026-12-10, 17 from 2026-12-26, 6 new for p107).
+`python3 tools/inject_run.py tools/injections/euod.json`: **61
+injections, all caught** (OBSERVED 2026-12-27, on the merged tree with the
+native engine; 12 are new for FGCS'88 6A: structured_key_by_identity to
+abort_key_model_missing). The merge had brought back `right_button_off`, which
+the next paragraph had already replaced; it was not caught and is out again.
+What stops a route early now fails the 6A tests as well.
 The failed set is in the JSON's `expect` for each. Whatever stops the route
 before the sheet now fails the four p107 tests as well (test_backward,
 test_interpolation, test_join_and_separate, test_screens). Three injections

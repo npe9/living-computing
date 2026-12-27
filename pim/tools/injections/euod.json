@@ -11,11 +11,13 @@
    "new": "logic(new_unwired, Menu) :-\n    :ask_name(",
    "expect": [
     "test_backward",
+    "test_file_listed",
     "test_interpolation",
     "test_join_and_separate",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
+    "test_syntax_printed",
     "test_theory_files"
    ]
   },
@@ -26,12 +28,20 @@
    "new": "    pass",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -41,12 +51,23 @@
    "new": "    pass\n",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -56,12 +77,22 @@
    "new": ":get_text_from_buffer_unused(Class, Buffer, Text) :-",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -71,12 +102,23 @@
    "new": ":initialize_input_unused(Obj, Theory_name) :-",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -86,12 +128,23 @@
    "new": ":receive_unused(Set, Message) :- :get(Set, Message);",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -101,13 +154,23 @@
    "new": ":show_unused(Class, Message) :- :show(Class, Message, []);",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_messenger_show",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -117,12 +180,23 @@
    "new": ":create_unused(Class, Message) :- :new(Class, Message);",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -132,26 +206,48 @@
    "new": ":remove_operator_unused(P, Op, Type) :-",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_operator_pool_remove_operator_3",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
    "name": "put_contents_with_key_missing",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
     "test_hash_put_contents_with_key",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ],
    "patches": [
     {
@@ -173,13 +269,22 @@
    "new": ":put_contents_unused(Set, L) :- Set!elements := [], add_all(Set, L);",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_set_put_contents_in",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -189,13 +294,22 @@
    "new": ":in_unused(Set, X) :- melt(",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_set_put_contents_in",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -214,13 +328,20 @@
    "new": "",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
     "test_standard_window_markers",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -230,12 +351,22 @@
    "new": ":command(Editor, meta#\"<\", goto_beginning_unused);",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -245,12 +376,23 @@
    "new": "",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -260,12 +402,21 @@
    "new": "",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -275,12 +426,21 @@
    "new": "",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -290,13 +450,21 @@
    "new": "            if False and len(el) == 2 and 'postfix' in d:",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_putt_postfix",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -306,13 +474,21 @@
    "new": "|'((?:[^']|'')+)'x)\\s+has",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_reader_quoted_class_head",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -321,15 +497,26 @@
    "old": "MODIFIED_BASE = {'keypad': 0x8200, 'meta': 0x8300, 'control_meta': 0x8400}",
    "new": "MODIFIED_BASE = {'keypad': 0x8200, 'control_meta': 0x8400}",
    "expect": [
-    "setUpClass",
     "test_backward",
+    "test_calculator",
     "test_compile",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -340,13 +527,22 @@
    "expect": [
     "test_backward",
     "test_compile",
+    "test_dynamic",
     "test_espc_meta_key_and_newline",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -357,12 +553,23 @@
    "expect": [
     "test_backward",
     "test_compile",
+    "test_dynamic",
+    "test_file_listed",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_syntax_printed",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -387,12 +594,22 @@
    "new": "'font_cell_units', K.Atom('off')",
    "expect": [
     "test_backward",
+    "test_calculator",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_keyboard",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -402,11 +619,19 @@
    "new": ":right_click(W, X, Y) :- W!menu == never, !,",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -431,11 +656,19 @@
    "new": "('simpos##process', 'instance', 'get_package_x', 2)] = default_package",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -445,11 +678,19 @@
    "new": "    pass\n",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -458,13 +699,8 @@
    "old": ":activate_proof_name_menu(E, 0),",
    "new": "",
    "expect": [
-    "test_backward",
-    "test_interpolation",
-    "test_join_and_separate",
-    "test_route",
-    "test_screens",
-    "test_sheet_of_thought",
-    "test_theory_files"
+    "TIMEOUT",
+    "test_euod"
    ]
   },
   {
@@ -474,12 +710,20 @@
    "new": ":add_after_x(List, X, N) :-",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
     "test_sheet_of_thought",
-    "test_theory_files"
+    "test_steps",
+    "test_theory_files",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -518,11 +762,19 @@
    "new": ":get_marker_type_x(W, M, T) :-",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -532,11 +784,19 @@
    "new": ":reshape_marker_x(W, M, X, Y, Wd, Ht, T) :-",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -546,11 +806,19 @@
    "new": ":get_title_x(W, T) :- T = W!title;",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -560,11 +828,19 @@
    "new": ":get_inside_size(W, Iw, Ih) :- #basic_window!font_cell_units == on_x, W!units == 0, !,",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -574,11 +850,19 @@
    "new": "nature\n        as_inferior;",
    "expect": [
     "test_backward",
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
     "test_interpolation",
     "test_join_and_separate",
+    "test_last_step",
     "test_route",
     "test_screens",
-    "test_sheet_of_thought"
+    "test_sheet_of_thought",
+    "test_steps",
+    "test_tree",
+    "test_whole"
    ]
   },
   {
@@ -667,16 +951,6 @@
     "test_interpolation",
     "test_join_and_separate",
     "test_screens"
-   ]
-  },
-  {
-   "name": "right_button_off",
-   "file": "psi/euod.py",
-   "old": "'right_button', K.Atom('on')",
-   "new": "'right_button', K.Atom('off')",
-   "expect": [
-    "test_route",
-    "test_sheet_of_thought"
    ]
   },
   {

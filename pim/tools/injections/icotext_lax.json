@@ -15,6 +15,7 @@
    "expect": [
     "test_attachments",
     "test_every_sample_sentence",
+    "test_fgcs88_9b2",
     "test_held_frames",
     "test_held_sample",
     "test_printed_rdg_output",
@@ -34,6 +35,7 @@
     "psi/test_icotext_lax.py"
    ],
    "expect": [
+    "test_fgcs88_9b2",
     "test_held_sample",
     "test_printed_rdg_output",
     "test_strict_and_loose",
@@ -102,6 +104,7 @@
    "expect": [
     "test_attachments",
     "test_every_sample_sentence",
+    "test_fgcs88_9b2",
     "test_held_frames",
     "test_held_sample",
     "test_loose_case",
