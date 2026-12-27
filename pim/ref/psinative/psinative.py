@@ -327,6 +327,12 @@ class StackView:
     """the choice points, oldest first (kl0's list `stack`)"""
     __slots__ = ('s',)
 
+    def __delitem__(self, i):
+        # `del m.stack[N:]`, as a cut (psi/simpos_shell.py)
+        if not isinstance(i, slice) or i.stop is not None or i.step is not None:
+            raise TypeError('only the choice points above one can be deleted')
+        self.s.cut(range(len(self))[i].start)
+
     def __init__(self, s):
         self.s = s
 
@@ -441,10 +447,11 @@ def new(cls, *_a, **_k):
 
 def _hooks(m):
     """what a program has put in place of kl0's own: Machine.fail on this
-    machine, Machine.dispatch on the class, new_instance in the module"""
+    machine, dispatch on this machine (psi/tcpip.py) or on the class,
+    new_instance in the module"""
     e = m._e
     e.fail_hook = m.__dict__.get('fail')
-    e.dispatch_hook = None if K.Machine.dispatch is dispatch else True
+    e.dispatch_hook = None if K.Machine.dispatch is dispatch and 'dispatch' not in m.__dict__ else True
     # a session that lists the objects a program makes wraps
     # kl0.new_instance (psi/simpos_shell.py, cil.py, knov.py, ...)
     e.new_hook = None if K.new_instance is NEW_INSTANCE else True
@@ -542,6 +549,7 @@ def install(k):
     M.trail = property(lambda m: TrailView(m._e.cur), _set_trail)
     M.dec = property(lambda m: _Dec(m._e.decoded), lambda m, v: None)
     M.solve, M.solve_send, M.exec1, M.dispatch = solve, solve_send, exec1, dispatch
+    M.hooks_changed = _hooks
     M.registers, M.set_registers = registers, set_registers
     M.solutions = solutions
     M.reset = lambda m: m._e.reset()

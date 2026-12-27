@@ -444,6 +444,14 @@ def install(models, K):
                 out.append(simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'q' and n is None:
                 out.append(simpos_files.unparse(K, arg(d), who='standard_io_buffer'))
+            elif d == 'x' and n is None:
+                # an integer in radix 16 (2026-12-27; INFERENCE from C's):
+                # pimfep##remote_pimfep_executor @372, the bytes of an address
+                # in "Request:\\x.\\x.\\x.\\x.\\d"
+                a = arg(d)
+                if not isinstance(a, int) or isinstance(a, bool):
+                    raise K.Refusal('simpos', 'putf/3: \\x of %r' % (a,))
+                out.append('%x' % (a & 0xffffffff))
             elif d == 'c' and n is None:
                 a = arg(d)
                 if not isinstance(a, int):

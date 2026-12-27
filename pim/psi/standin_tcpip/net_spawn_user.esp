@@ -1,0 +1,27 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `net_spawn_user`: a program started on another machine, with a line to it.
+% spawn/7 IS HELD, as the FEP package's class of the name
+% (pimfep##net_spawn_user, over TCP/IP: spawn/7 @3d gives `tcpip`): this class
+% only inherits it.  Held source callers: GRAPE, gog-esp COMMU.ESP, kappa2
+% SRVTCM.ESP and REMTCM.ESP.  hello/4 is not in the held class.
+
+class net_spawn_user has
+
+nature pimfep##net_spawn_user;
+
+% INTERPOLATED from cil ms_ist.esp:549, 592 `:hello(#net_spawn_user,
+% Node_names, Connected_node, 5)`: those of the machines named that answer
+% (their items are shown chosen), within so many seconds (INFERENCE)
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:hello(_, Names, Connected, _) :- alive(Names, Connected);
+
+local
+
+alive([], []) :- !;
+alive([N | Ns], [N | Cs]) :- :append(#string, [N, "::spawn"], P), :connect(#nline, L, P), !, :free(L), alive(Ns, Cs);
+alive([_ | Ns], Cs) :- alive(Ns, Cs);
+
+end.

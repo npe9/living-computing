@@ -1,0 +1,18 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `ascii_coder`: held compiled callers, pimfep##remote_pimfep_executor (@a9,
+% opening_message/3 @342, decode_and_execute/3 @265): between SIMPOS's 16-bit
+% characters and the 8-bit ones a terminal sends.
+
+class ascii_coder has
+
+% INTERPOLATED from pimfep##remote_pimfep_executor @342
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:from_kanji(_, K, A) :- :do(#tcpip_driver, {to_ascii, K}, {normal, A});
+% INTERPOLATED from pimfep##remote_pimfep_executor @265
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:to_kanji(_, A, K) :- :do(#tcpip_driver, {from_ascii, A}, {normal, K});
+
+end.

@@ -1,0 +1,130 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% The two messages of a spawn.  Class names, selectors and the message type 6
+% from held compiled code, pimfep##net_spawn_user connection_request/4 @ed-104,
+% spawn/9 @d2-d6 and analyze_reply/5 @109-12e.  THE LAYOUTS ARE OURS (as
+% cloud/lia-net's, which carries the same two), in 16-bit words.
+
+% what both share (OURS class)
+class connection_packet has
+
+nature network_listener_buffer;
+
+% INTERPOLATED from pimfep##net_spawn_user @d6, @f1
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:take(Class, P) :- :create(Class, P, 512, 16);
+
+instance
+
+% INTERPOLATED from pimfep##net_spawn_user @104, @136
+% LABEL: INFERENCE (selector HELD-CALLER; body OURS)
+:free(_);
+
+% INTERPOLATED (selectors and bodies OURS): strings one after another from
+% element P on, their lengths from element L on
+% LABEL: OURS
+:put_strings(B, L, P, Ss) :- :data_buffer(B, S), put(Ss, S, L, P, E), :set_send_data_size(B, E * 2);
+% LABEL: OURS
+:get_strings(B, L, P, Ss) :- :data_buffer(B, S), get(Ss, S, L, P);
+
+local
+
+put([], _, _, P, P) :- !;
+put([T | Ts], S, L, P, E) :- string(T, N, _), set_string_element(S, L, N), copied(N, S, P, T),
+        put(Ts, S, L + 1, P + N, E);
+copied(0, _, _, _) :- !;
+copied(N, S, P, T) :- set_substring(S, P, N, T);
+
+get([], _, _, _) :- !;
+get([T | Ts], S, L, P) :- string_element(S, L, N), text(N, S, P, T), get(Ts, S, L + 1, P + N);
+text(0, _, _, "") :- !;
+text(N, S, P, T) :- new_string(T, N, 16), substring(S, P, N, X), set_substring(T, 0, N, X);
+
+end.
+
+% 1 (a request), 1 (from a PSI), the process's number (0: by name), the
+% priority, the four strings
+class connection_request_packet_v1 has
+
+nature connection_packet;
+
+instance
+
+% INTERPOLATED from pimfep##net_spawn_user @fd: this node's name, the process
+% asked for (a name, or a number: kappa2 SRVTCM.ESP), the priority, and
+% spawn/7's fifth argument (`nil`, or GRAPE's message)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:set_request(P, Node, Process, Priority, Message) :- user(U), process(Process, K, Name), message(Message, M, F),
+        :data_buffer(P, S), set_string_element(S, 0, 1), set_string_element(S, 1, 1),
+        set_string_element(S, 2, K), set_string_element(S, 3, Priority), set_string_element(S, 4, F),
+        :put_strings(P, 5, 9, [Node, U, Name, M]);
+
+% INTERPOLATED (selector and body OURS): the server's side
+% LABEL: OURS
+:get_request(P, Node, Type, User, K, Name, Message) :- :data_buffer(P, S), string_element(S, 0, 1),
+        string_element(S, 1, Type), string_element(S, 2, K), string_element(S, 4, F),
+        :get_strings(P, 5, 9, [Node, User, Name, M]), given(F, M, Message);
+
+local
+
+user(Name) :- :self(#process, P), :user(P, U), U \== 0, :local_name(U, Name), !;
+user("");
+process(P, P, "") :- integer(P), !;
+process(P, 0, P);
+message(M, M, 1) :- string(M, _, _), !;
+message(_, "", 0);
+given(1, M, M) :- !;
+given(_, _, nil);
+
+end.
+
+% 6, the number of the process started, the two strings
+class connection_reply_packet_v1 has
+
+nature connection_packet;
+
+instance
+
+% INTERPOLATED (selector and body OURS): the server's side
+% LABEL: OURS
+:set_reply(P, Id, Status, Message) :- :get_atom_string(#symbolizer, Status, T), text(Message, M), :data_buffer(P, S),
+        set_string_element(S, 0, 6), set_string_element(S, 1, Id), :put_strings(P, 2, 4, [T, M]);
+
+% INTERPOLATED from pimfep##net_spawn_user @113, which asks for 6
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_message_type(P, Type) :- :data_buffer(P, S), string_element(S, 0, Type);
+% INTERPOLATED from pimfep##net_spawn_user @11d
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_reply(P, Id, Status) :- :data_buffer(P, S), string_element(S, 1, Id), :get_strings(P, 2, 4, [T, _]),
+        :enter_atom(#symbolizer, A, T), :set_status(Status, A);
+% INTERPOLATED from pimfep##net_spawn_user @12e
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_additional_message(P, M) :- :get_strings(P, 2, 4, [_, T]), message(T, M);
+
+local
+
+text(T, T) :- string(T, _, _), !;
+text(_, "");
+message(T, nil) :- string(T, 0, _), !;
+message(T, T);
+
+end.
+
+class access_status has
+
+instance
+
+attribute status := success;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:set_status(A, X) :- A!status := X;
+% INTERPOLATED from pimfep##net_spawn_user @123 and $or$2/6 @30f-31c: `normal`
+% first when the process was started, and then the status itself
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_status(A, normal, success, nil) :- A!status == success, !;
+:get_status(A, error, A!status, nil);
+
+end.

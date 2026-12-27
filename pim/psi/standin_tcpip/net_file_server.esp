@@ -1,0 +1,129 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% The files of other PSIs (`NODE::>sys>...`), by the file server protocol of
+% IPSJ 114016 (4D-11, 1986), RECONSTRUCTED-FROM-MANUAL: its request commands
+% `open`, `make`, `close`, `dispose`, `read` and `write` are PRINTED there with
+% their meanings (docs/simpos/subsystems/notes/ipsj.md), and NETCP's `DIR-REQ`;
+% on the asking PSI a "net file object", on the other a "net file server"
+% started by its spawn server (IPSJ 114013 Fig. 2).  OURS: the message (the
+% terms packed by TR-283 App. 2's tags), a line for each operation, the class
+% names, a file held whole by the asking side.
+
+class net_files has
+
+% INTERPOLATED (selectors those of `directory`, `file_utility`: psi/tcpip.py
+% sends a pathname with a node here; bodies OURS).  Held caller: gog-esp
+% CGS_INSTALLER.esp get_ptf/2, "psi net no toki"
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114016)
+:retrieve(Class, X, Path) :- :retrieve(Class, X, Path, _);
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as retrieve/3)
+:retrieve(_, X, Path, Path) :- opened(Path, L), !, asked(L, {open, P0, 0}, Path, P0, R), fetched(R, L, Path, X), :free(L);
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as retrieve/3)
+:retrieve_with_wildcard(Class, List, Path) :- :retrieve_with_wildcard(Class, List, Path, _);
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as retrieve/3)
+:retrieve_with_wildcard(_, List, Path, Path) :- opened(Path, L), !, asked(L, {'DIR-REQ', P0}, Path, P0, {normal, Names}),
+        :free(L), pairs(Names, List);
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as retrieve/3)
+:delete(Class, X, Path) :- :delete(Class, X, Path, _);
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as retrieve/3)
+:delete(_, _, Path, Path) :- opened(Path, L), !, asked(L, {dispose, P0}, Path, P0, R), :free(L), R = {normal, _};
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as retrieve/3); a directory made there OURS
+:make(_, X, Path, Path) :- opened(Path, L), !, asked(L, {make_directory, P0}, Path, P0, R), :free(L), R = {normal, _},
+        :new(#directory, X);
+% LABEL: RECONSTRUCTED-FROM-MANUAL (as retrieve/3)
+:copy(Class, From, To) :- :contents(Class, From, S), :put(Class, To, S);
+
+% INTERPOLATED (selectors and bodies OURS): a file's text; a file made
+% LABEL: OURS
+:contents(_, Path, S) :- :retrieve(#directory, X, Path), :not_directory(X), text(X, S);
+% LABEL: OURS
+:put(_, Path, S) :- :remote_or_local(#pathname, Path, _, _, _, local_node), !, :save(#ftp_files, "", Path, S);
+:put(_, Path, S) :- opened(Path, L), !, string(S, N, _), asked(L, {make, P0, N}, Path, P0, R), written(R, L, S, N), :free(L);
+
+local
+
+% a line to the server of the pathname's node
+opened(Path, L) :- :remote_or_local(#pathname, Path, Node, _, _, _),
+        :spawn(#net_spawn_user, Node, "simpos##net_file_server", L, nil, _, success);
+
+asked(L, Q, Path, P0, R) :- :remote_or_local(#pathname, Path, _, P0, _, _), ask(L, Q, R);
+ask(L, Q, R) :- :do(#tcpip_driver, {pack, Q}, {normal, B}), :send_bytes(L, B), :receive_bytes(L, C),
+        :do(#tcpip_driver, {unpack, C}, {normal, R}), !;
+ask(_, _, lost);
+
+fetched({directory, _}, _, Path, X) :- !, :new(#directory, X), X!full_name := Path;
+fetched({normal, N}, L, Path, X) :- read(L, 0, N, Ss), ask(L, close, _), whole(Ss, S), :new(#binary_file, X),
+        X!full_name := Path, X!size := N * 2, X!contents := S;
+
+read(_, N, N, []) :- !;
+read(L, P, N, [S | Ss]) :- part(P, N, M), ask(L, {read, P, M}, {normal, S}), read(L, P + M, N, Ss);
+part(P, N, 1024) :- N - P > 1024, !;
+part(P, N, N - P);
+whole([], S) :- !, new_string(S, 0, 16);
+whole(Ss, S) :- :append(#string, Ss, S);
+
+written({normal, _}, L, S, N) :- write(L, 0, N, S), ask(L, close, {normal, _});
+write(_, N, N, _) :- !;
+write(L, P, N, S) :- part(P, N, M), substring(S, P, M, X), ask(L, {write, P, X}, {normal, _}), write(L, P + M, N, S);
+
+text(X, S) :- S = X!contents;
+
+pairs([], []) :- !;
+pairs([{N, K} | Ns], [{N, X} | L]) :- object(K, X), pairs(Ns, L);
+object(directory, X) :- !, :new(#directory, X);
+object(N, X) :- :new(#binary_file, X), X!size := N;
+
+end.
+
+% the program at the other end
+class net_file_server has
+
+nature as_server_program;
+
+instance
+
+attribute file := 0, path := 0;
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114016)
+:goal(P) :- :give_answer(P, success, nil), served(P, P!line), :free(P!line);
+
+local
+
+served(P, L) :- :receive_bytes(L, B), :do(#tcpip_driver, {unpack, B}, {normal, Q}), !, reply(Q, P, R),
+        :do(#tcpip_driver, {pack, R}, {normal, C}), :send_bytes(L, C), served(P, L);
+served(_, _);
+
+reply(Q, P, R) :- done(Q, P, R), !;
+reply(_, _, {error, 0});
+
+% open: "open the named file, return its management info as the reply"
+done({open, Path, _}, P, R) :- :retrieve(#directory, X, Path), found(X, P, R);
+% make: "as open, but first create a new file with the given pathname"
+done({make, Path, N}, P, {normal, N}) :- parent(Path), new_string(S, N, 16), P!file := S, P!path := Path;
+done({read, At, N}, P, {normal, S}) :- new_string(S, N, 16), substring(P!file, At, N, X), set_substring(S, 0, N, X);
+done({write, At, S}, P, {normal, N}) :- string(S, N, _), set_substring(P!file, At, N, S);
+done(close, P, {normal, 0}) :- P!path == 0, !, P!file := 0;
+done(close, P, {normal, 0}) :- :save(#ftp_files, "", P!path, P!file), P!path := 0, P!file := 0;
+% dispose: "delete the file"
+done({dispose, Path}, _, {normal, 0}) :- :delete(#directory, _, Path);
+done({make_directory, Path}, _, {normal, 0}) :- :make(#directory, _, Path, _);
+done({'DIR-REQ', Path}, _, {normal, L}) :- :retrieve_with_wildcard(#directory, Es, Path, _), kinds(Es, L);
+
+found(X, _, {directory, 0}) :- :is_directory(X), !;
+found(X, P, {normal, N}) :- P!file := X!contents, P!path := 0, string(P!file, N, _);
+parent(Path) :- :split(#e_string, Path, #">", L), front(L, M), joined(M, D), :retrieve(#directory, X, D), :is_directory(X);
+front([_], []) :- !;
+front([X | L], [X | M]) :- front(L, M);
+joined([_], ">") :- !;
+joined([_ | L], D) :- parts(L, Q), :append(#string, Q, D);
+parts([], []) :- !;
+parts([X | L], [">", X | M]) :- parts(L, M);
+
+kinds([], []) :- !;
+kinds([{N, X} | Es], [{N, directory} | L]) :- :is_directory(X), !, kinds(Es, L);
+kinds([{N, X} | Es], [{N, S} | L]) :- :size(X, S), kinds(Es, L);
+
+end.

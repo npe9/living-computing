@@ -247,6 +247,8 @@ python3 -I psi/test_icotext.py
 python3 -I psi/test_icotext_lax.py
 echo "=== PSI side: GRAPE (fuzclust, IFS No.29): the problem and participants, to the first datagram port (psi/readme/fuzclust.md) ==="
 python3 -I psi/test_fuzclust.py
+echo "=== PSI side: SIMPOS's TCP/IP between two PSIs, over sockets on 127.0.0.1: net_spawn, FTP, talk, TELNET, mail, RPC, ROAM, files by NODE:: (docs/simpos/tcpip.md) ==="
+python3 -I psi/test_tcpip.py
 echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, Load, a theorem as goal 1 (psi/readme/papyrus.md) ==="
 python3 -I psi/test_papyrus.py
 echo "=== PSI side: CAL in ESP (IFS No.19): espc over cal2.12, the CAL window, Fig. 1's goal and the manual's linear-solver session to halt. (psi/readme/cal_esp.md) ==="

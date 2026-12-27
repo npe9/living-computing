@@ -1,0 +1,146 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% ROAM, the remote object accessing mechanism (TR-283, K. Yoshida, 1987; docs/
+% simpos/printed/parts/tr0283.structure.md), RECONSTRUCTED-FROM-MANUAL over the
+% lines of nline.esp.  `remote_object` and `as_remote_object` are its only two
+% classes named (p9); g_call, r_call, l_call and x_call are TR-283 p9's and
+% TR-524 p20-21's.  Held users: kappa2's kappaRITR_application_interface and
+% kappaRITR_utility_interface (source, and compiled in kappa.ptf).
+%   - the message is PRINTED (App. 2, PDF p20): its fields, types and the tag
+%     of each kind of term (psi/tcpip.py roam_pack); field widths, byte order
+%     and the string types' digits OURS;
+%   - a global object's identifier is its node, the time and the process of its
+%     export (p6), written `N2T1P21` in the figures;
+%   - one server process for each client process at each node (p5), started
+%     here by the spawn server in place of the controller process (OURS);
+%   - the tables of exported and imported objects are the PSI's, not each
+%     process's (OURS; so an original outlives its server).
+
+class as_remote_object has
+
+end.
+
+class remote_object has
+
+nature as_remote_object;
+
+% INTERPOLATED from TR-283 App. 1 (PRINTED) `:g_call(Class, make, {Instance},
+% Node)`, RITRAPP.ESP:11: the class's local method, here or at Node
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-283 p9, TR-524 p20)
+:g_call(Class, Method, Args, Node) :- is_here(Node), !, :l_call(Class, Method, Args);
+:g_call(Class, Method, Args, Node) :- :r_call(Class, Method, Args, Node);
+
+% INTERPOLATED (selector PROSE TR-283 p9; arguments and body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-283 p7 "Call sequence")
+:r_call(Class, Method, Args, Node) :- :call(#roam, Node, Class, Method, Args);
+% INTERPOLATED (selector PROSE TR-524 p20-21; arguments and body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-524 p20: "calls :x_call on the original, which calls :l_call")
+:x_call(Class, Method, Args) :- :l_call(Class, Method, Args);
+
+% INTERPOLATED from RITRAPP.ESP:15 `:r_create(Class, Kappa)`, in the class's
+% l_call for `create`: a new object other nodes may hold
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:r_create(Class, Obj) :- :new(Class, Obj), :do(#tcpip_driver, {roam_export, Obj}, {normal, _});
+
+local
+
+is_here(nil) :- !;
+is_here(Node) :- :node_type(#network_node_name, Node, local_node);
+
+instance
+
+% x_id: HELD (RITRAPP.ESP:26 `:is_remote(Obj) :- !, Obj!x_id == 0;`): 0 in a
+% proxy, the export's number in an original.  object_category: PROSE (TR-283
+% p4), `original` or `proxy`.  goid: OURS
+attribute x_id := 0, object_category := original, goid := 0;
+
+% INTERPOLATED from RITRAPP.ESP:34 `:g_call(Obj, get_status, {A,B,C,D})`
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-283 p9)
+:g_call(Obj, Method, Args) :- Obj!object_category == proxy, !, :r_call(Obj, Method, Args);
+:g_call(Obj, Method, Args) :- :l_call(Obj, Method, Args);
+% INTERPOLATED (selector PROSE; arguments and body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-283 p7)
+:r_call(Obj, Method, Args) :- :do(#tcpip_driver, {roam_node, Obj!goid}, {normal, Node}), :call(#roam, Node, Obj, Method, Args);
+% INTERPOLATED (selector PROSE; arguments and body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-524 p20)
+:x_call(Obj, Method, Args) :- :l_call(Obj, Method, Args);
+
+end.
+
+% the calls of this PSI's processes (OURS class)
+class roam has
+
+% each process's lines (TR-283 p5: "virtual line objects keyed by node name")
+attribute lines := [], calls := 0, status := success;
+
+% INTERPOLATED (selector and body OURS): waits for the reply, and serves what
+% the other side asks meanwhile (TR-283 p7, nested calls); the arguments that
+% come back are unified with the caller's.  Fails when the method failed there
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-283 p7)
+:call(Class, Node, Target, Method, Args) :- line(Class, Node, L), !, N = Class!calls + 1, Class!calls := N, gmid(N, G),
+        :do(#tcpip_driver, {roam_request, G, Target, Method, Args}, {normal, B}), sent(Class, L, B),
+        replied(Class, L, G, St, Rs), Class!status := St, St == success,
+        :do(#tcpip_driver, {roam_unify, Rs, Args}, {normal, _});
+:call(Class, _, _, _, _) :- Class!status := no_server, fail;
+
+% INTERPOLATED (selector and body OURS): the server's side, until the line ends
+% LABEL: OURS
+:serve(Class, Node, L) :- :self(#process, P), melt(Class!lines, Ls), freeze([{P, Node, L} | Ls], F), Class!lines := F,
+        serving(L), cut_off(Class, L);
+
+local
+
+line(Class, Node, L) :- :self(#process, P), melt(Class!lines, Ls), held(Ls, P, Node, L), !;
+line(Class, Node, L) :- :spawn(#net_spawn_user, Node, "simpos##roam_server", L, nil, _, success),
+        :self(#process, P), melt(Class!lines, Ls), freeze([{P, Node, L} | Ls], F), Class!lines := F;
+held([{P, N, L} | _], Q, Node, L) :- P == Q, equal_string(N, Node), !;
+held([_ | Ls], Q, Node, L) :- held(Ls, Q, Node, L);
+
+% a message identifier: node, number, process
+gmid(N, G) :- :get_my_node(#network_node_name, Me), :self(#process, P), :get_number(#process, P, K),
+        :do(#tcpip_driver, {roam_id, Me, N, K}, {normal, G});
+
+sent(_, L, B) :- :send_bytes(L, B), !;
+sent(Class, L, _) :- lost(Class, L);
+
+replied(Class, L, G, St, Rs) :- next(Class, L, M), answer(M, Class, L, G, St, Rs);
+answer({request, G1, T, M, A}, Class, L, G, St, Rs) :- !, served(L, G1, T, M, A), replied(Class, L, G, St, Rs);
+answer({reply, G1, S, A}, _, _, G, S, A) :- equal_string(G, G1), !;
+answer(_, Class, L, G, St, Rs) :- replied(Class, L, G, St, Rs);
+
+next(_, L, M) :- :receive_bytes(L, B), :do(#tcpip_driver, {roam_message, B}, {normal, M}), !;
+next(Class, L, _) :- lost(Class, L);
+
+lost(Class, L) :- cut_off(Class, L), Class!status := line_lost, fail;
+cut_off(Class, L) :- melt(Class!lines, Ls), without(Ls, L, Ms), kept(Ms, F), Class!lines := F, :free(L);
+without([], _, []) :- !;
+without([{_, _, K} | Ls], L, Ms) :- K == L, !, without(Ls, L, Ms);
+without([X | Ls], L, [X | Ms]) :- without(Ls, L, Ms);
+kept([], []) :- !;
+kept(L, F) :- freeze(L, F);
+
+serving(L) :- :receive_bytes(L, B), :do(#tcpip_driver, {roam_message, B}, {normal, {request, G, T, M, A}}), !,
+        served(L, G, T, M, A), serving(L);
+serving(_);
+
+served(L, G, T, M, A) :- done(T, M, A, St), :do(#tcpip_driver, {roam_reply, G, St, A}, {normal, B}), :send_bytes(L, B), !;
+served(_, _, _, _, _);
+done(T, M, A, success) :- :x_call(T, M, A), !;
+done(_, _, _, failure);
+
+end.
+
+% the server process of a client (OURS class)
+class roam_server has
+
+nature as_server_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(P) :- :give_answer(P, success, nil), :serve(#roam, P!con_node, P!line);
+
+end.

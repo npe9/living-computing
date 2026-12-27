@@ -214,6 +214,10 @@ attribute background := white;
 % INTERPOLATED (selector USAGE MENDELS med_pmacs.esp:167; body OURS)
 % LABEL: INFERENCE (the converse of assign_window/1; no-op OURS)
 :resign_window(Window, _);
+% INTERPOLATED (selector USAGE GRAPE input.talk goal/1, 2026-12-27, after its
+% `:assign_window(WINDOW)`; body OURS)
+% LABEL: INFERENCE (as resign_window/2; no-op OURS)
+:resign_window(Window);
 
 % :show_buffer(Window) -- MENDELS's method editor (2026-11-27),
 % INTERPOLATED (selector USAGE MENDELS med_pmacs.esp:266, 277; kappa2

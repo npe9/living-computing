@@ -1,0 +1,101 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `tcpip_socket`: selectors, argument order and the status `normal` from held
+% callers: PIMOS's src_util/pmeter/xrmonitor.esp (HELD-SOURCE) and
+% pimfep##pimos_tcpip_socket, pimos_socket_receiver, pimos_remote_login_server
+% and remote_pimfep_executor (HELD-CALLER, cells).  Every call gives a status
+% and one more value that no caller reads (`detail`: nil here).  A string of
+% 16-bit elements goes out as two bytes each, the high one first (OURS).
+
+class tcpip_socket has
+
+% INTERPOLATED from xrmonitor.esp `:create(#tcpip_socket, Socket, Stat1, _)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:create(Class, S, Status, nil) :- :do(#tcpip_driver, {socket, tcp}, {Status, Id}), :made(Class, S, Id);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:made(Class, S, Id) :- :new(Class, S), S!id := Id;
+
+instance
+
+attribute id := 0, receive_seconds := 0, send_seconds := 0;
+
+% INTERPOLATED from xrmonitor.esp `:connect(Socket, Address, Stat2, _)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:connect(S, Address, Status, nil) :- :do(#tcpip_driver, {connect, S!id, Address}, {Status, _});
+
+% INTERPOLATED from pimfep##pimos_remote_login_server create_socket/2 @4cb
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:bind(S, Address, Status, nil) :- :do(#tcpip_driver, {bind, S!id, Address}, {Status, _});
+
+% INTERPOLATED from the same @4d9: at most N callers wait
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:listen(S, N, Status, nil) :- :do(#tcpip_driver, {listen, S!id, N}, {Status, _});
+
+% INTERPOLATED from pimfep##remote_pimfep_executor accept/2 @239: the new
+% socket, the caller's address, the status; waits (pimos_tcpip_socket
+% do_accept/3 allows forced events round it)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:accept(S, New, Address, Status, nil) :- Id = S!id,
+        :do(#tcpip_driver, {accept, Id}, Id, read, S!receive_seconds, Status, V),
+        accepted(Status, V, New, Address);
+
+% INTERPOLATED from xrmonitor.esp `:send(O!socket, Code, Stat, _)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:send(S, String, Status, nil) :- string(String, N, _), :send(S, String, N, Status, nil);
+
+% INTERPOLATED from pimfep##pimos_tcpip_socket send/3 @49c: the first Size
+% elements
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:send(S, String, Size, Status, nil) :- sending(S, String, 0, Size, Status);
+
+% INTERPOLATED from pimfep##pimos_socket_receiver receive/5 @a3: the bytes put
+% at the start of Buffer (1024 of 8 bits there), their number (0 at the end
+% of the data, INFERENCE from pimos_tcpip_socket check_receive_status/3 @5bc)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:receive(S, Buffer, Size, Status, nil) :- Id = S!id,
+        :do(#tcpip_driver, {receive, Id, Buffer}, Id, read, S!receive_seconds, Status, V), size(Status, V, Size);
+
+% INTERPOLATED from xrmonitor.esp: seconds (INFERENCE), nil for no limit
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:set_receive_timeout(S, T) :- seconds(T, N), S!receive_seconds := N;
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:set_send_timeout(S, T) :- seconds(T, N), S!send_seconds := N;
+
+% INTERPOLATED from pimfep##remote_pimfep_executor open/1 @11e-120
+% (`so_reuseaddr`): taken and not used (OURS)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:set_socket_option(_, _, normal, nil);
+
+% INTERPOLATED from pimfep##pimos_tcpip_socket close/3 @110: nothing more is
+% sent
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:shut_down(S, Status, nil) :- :do(#tcpip_driver, {shut_down, S!id}, {Status, _});
+
+% INTERPOLATED from xrmonitor.esp `:close_socket(Socket, Stat, _)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:close_socket(S, Status, nil) :- :do(#tcpip_driver, {close, S!id}, {Status, _});
+
+local
+
+accepted(normal, {Id, Address}, New, Address) :- !, :made(#tcpip_socket, New, Id);
+accepted(_, _, nil, nil);
+
+size(normal, N, N) :- !;
+size(_, _, 0);
+
+seconds(N, N) :- integer(N), !;
+seconds(_, 0);
+
+sending(_, _, Size, Size, normal) :- !;
+sending(S, String, From, Size, Status) :- Id = S!id,
+        :do(#tcpip_driver, {send, Id, String, From, Size}, Id, write, S!send_seconds, St, N),
+        more(St, N, S, String, From, Size, Status);
+
+more(normal, N, S, String, From, Size, Status) :- !, sending(S, String, From + N, Size, Status);
+more(St, _, _, _, _, _, St);
+
+end.

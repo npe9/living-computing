@@ -88,7 +88,8 @@ unsafe fn term_obj(t: &Term, syms: &[O]) -> O {
         Term::Mod(v) => two("mod", mkint(*v as i64)),
         Term::Raw(v) => two("raw", mkint(*v as i64)),
         Term::Str(w) => two("str", pystr(&text(w))),
-        Term::Bytes(b) => two("str", pystr(&b.iter().map(|c| *c as char).collect::<String>())),
+        // the 8: kl0 build keeps the type where lib.str8 is on (psi/tcpip.py)
+        Term::Bytes(b) => tup(&[inc(name("str")), pystr(&b.iter().map(|c| *c as char).collect::<String>()), mkint(8)]),
     }
 }
 /// librarian._value

@@ -225,7 +225,7 @@ def _term(rec, b, i):
         n = b[i + 1]
         nw = (n + 1) // 2
         raw = b''.join(bytes((x >> 8, x & 255)) for x in b[i + 2:i + 2 + nw])[:n]
-        return ('str', raw.decode('latin-1')), i + 2 + nw
+        return ('str', raw.decode('latin-1'), 8), i + 2 + nw       # the 8: kl0 build, STR8
     if t == 0x03:
         n = b[i + 1]
         return ('str', ''.join(P.ch(x) for x in b[i + 2:i + 2 + n])), i + 2 + n
@@ -528,6 +528,7 @@ class Librarian:
         self.packages = collections.OrderedDict()   # declared name -> info
         self.atoms = {}
         self._built = {}
+        self.str8 = False       # kl0 build: a held 8-bit constant keeps its type
 
     # loading ---------------------------------------------------------------
     def atom(self, name):

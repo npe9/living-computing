@@ -153,6 +153,10 @@ in `src/` since:
 - a frame with more than the board's 16 save slots.
 - Kappa-II's `on_backtrack/2` (blt 89): its entry in the trail, whose goal is
   woken after the failure that undoes it (gap-kappa2).
+- `dispatch` replaced on one machine, not on the class: SIMPOS's TCP/IP
+  (`psi/tcpip.py`) when a run starts, and the debugger's tracer
+  (`psi/simpos_shell.py`) within one, which says so with `hooks_changed`.
+  Before, the tracer showed no send below a typed goal here.
 
 The kernel's `new` is `kl0.py`'s default since F6 seventeenth, and its two
 steps that are not KL0 instructions of a kind held here (the values, blt

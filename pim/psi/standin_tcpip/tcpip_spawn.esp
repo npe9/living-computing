@@ -1,0 +1,49 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `tcpip_spawn`: the "spawn_server" of net_config.dat's `@boot @@server`
+% (`simpos##tcpip_spawn,5;`, HELD).  It listens at the number of `spawn` in
+% `@spawn @@process` (2000), takes a request and starts, in a process of its
+% own, the program of the class the table gives the name or the number asked
+% for.  A name the table does not have is taken as a class's (INFERENCE: gog
+% COMMU.ESP asks for "cgs##remote_player", and GRAPE's INSTALL adds four
+% lines, for its datagrams, and none for the programs it starts).
+
+class tcpip_spawn has
+
+nature as_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- :get_my_node(#network_node_name, Node), :append(#string, [Node, "::spawn"], Name),
+        :to_tcpip_address(#network_node_name, Name, A), :create(#tcpip_socket, S, normal, _),
+        :bind(S, A, normal, _), :listen(S, 5, normal, _), loop(S);
+
+local
+
+loop(S) :- :accept(S, New, _, normal, _), served(New), !, loop(S);
+loop(S) :- loop(S);
+
+% a caller that asks nothing (hello/4) is let go
+served(S) :- :made(#nline, S, L), :set_receive_timer(L, 60), :take(#connection_request_packet_v1, P),
+        requested(L, P);
+
+requested(L, P) :- :receive(L, P), :set_receive_timer(L, 0),
+        :get_request(P, Node, Type, User, K, Name, Message), !, wanted(K, Name, L, Node, Type, User, Message);
+requested(L, _) :- :free(L);
+
+wanted(K, Name, L, Node, Type, User, Message) :- program(K, Name, C), !, :new(C, X),
+        :set_request(X, L, Node, Type, User, Message),
+        :create(#network_listener_buffer, B, 512, 16), :init(X, L, B, User, ""),
+        :create(#process, P), :activate(P, X);
+wanted(_, _, L, _, _, _, _) :- :take(#connection_reply_packet_v1, R), :set_reply(R, 0, invalid_process, nil),
+        :send(L, R), :free(L);
+
+program(0, Name, C) :- :class_of(#tcpip_network_subsystem, Name, C), !;
+program(0, Name, C) :- !, :service(#tcpip_network_configuration, Name, N), program(N, "", C);
+program(K, _, C) :- :process(#tcpip_network_configuration, K, Name), :class_of(#tcpip_network_subsystem, Name, C);
+
+end.

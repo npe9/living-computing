@@ -75,6 +75,11 @@ attribute port := 0, from := 0, message := 0;
 :on_after(Watch, Time, From, Port, Message) :-
         Watch!alarm := Time, Watch!from := From, Watch!port := Port,
         Watch!message := Message;
+% INTERPOLATED (2026-12-27) from pimfep##remote_pimfep_executor $or$2/2
+% @3a1-3a8: Watch, Time, the stream and the atom `timeout`, then
+% wait_and_return/2: as on_after/5, from no process
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:on_after(Watch, Time, Port, Message) :- :on_after(Watch, Time, 0, Port, Message);
 
 % INTERPOLATED (see above): the next message on the armed port.
 :wait_and_return(Watch, Message) :- :get(Watch!port, Message);

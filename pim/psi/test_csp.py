@@ -424,7 +424,9 @@ class Census(unittest.TestCase):
         # methods remote_device_manager inherits from as_server_program (10)
         # and process get_program_name/2; 2 changed (as_fep_receiver and
         # as_remote_sender go on: network_type/3, nline connect/3), none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11634, 280))
+        # TCP/IP (2026-12-27: pmacs_window resign_window/1, alarm_watch
+        # on_after/4 and the messenger's vector): 2 rows more
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11636, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -539,7 +541,7 @@ class Census(unittest.TestCase):
         # the census's unbound Name meets: its 4 rows success -> failure, and
         # 10 rows of pseudo_csp_pe that ask it (get_packet/4, get_goal_args/3,
         # ..) refused (receiver a slot constant) -> failure
-        self.assertEqual(dict(out), {'success': 4174, 'failure': 1470, 'refused': 5925, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 4176, 'failure': 1470, 'refused': 5925, 'step limit': 30,
                                      'exception': 35})
 
     def test_categories(self):
@@ -654,7 +656,8 @@ class Census(unittest.TestCase):
         # LIA-net (test_totals' 11 new and 2 changed rows): run +10,
         # artefact +2, standin -1
         # gap G1 (2026-12-27): test_totals' 10 refused rows, artefact -> run
-        self.assertEqual(dict(cats), {'run': 5679, 'artefact': 5677, 'standin': 55, 'machine': 8,
+        # TCP/IP (test_totals' 2 new rows): run +2; one row standin -> artefact
+        self.assertEqual(dict(cats), {'run': 5681, 'artefact': 5678, 'standin': 54, 'machine': 8,
                                       'simpos': 61, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

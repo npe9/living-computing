@@ -1,0 +1,60 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `ndatagram` and `sdatagram` on a PSI with TCP/IP: UDP in place of the OURS
+% loopback of psi/standin/sdatagram.esp (its header has the held callers:
+% GRAPE, IFS No. 29).  A port's address is `NODE::NAME`, NAME a line of
+% net_config.dat's `@spawn @@process` (GRAPE's INSTALL 2.3 adds 3000 to 3003).
+% The frame is OURS: the sender's port name's length, the name, the data.
+
+class sdatagram has
+
+instance
+
+% USAGE: the sixteen slots ndatagram_debug copies (portslot.grape:57-91,
+% HELD-SOURCE names)
+attribute address := 0, block_remain := 0, block_size := 0, detail := 0, packet_count := 0, packet_size := 0,
+          receive_position := 0, receive_size := 0, request := 0, sending_buffer := 0, socket := 0, status := 0,
+          string_buffer := 0, table := 0, timer := 0, vector_buffer := 0;
+
+% INTERPOLATED from ctl.grape:293, sender.grape:91 `:send_dgm(Port, Buffer,
+% Address)`.  A datagram to a port nobody opened is lost (OURS)
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:send_dgm(Port, Buffer, Address) :- string(Address, _, _), !, :send_data(Buffer, S, Bytes),
+        :to_tcpip_address(#network_node_name, Address, A),
+        :do(#tcpip_driver, {send_to, Port!socket, Port!address, S, A}, _);
+% GRAPE's empty party (psi/standin/sdatagram.esp's note): refused, as there
+% LABEL: UNKNOWN
+:send_dgm(Port, _, []) :- !, :sdatagram_empty_destination_unwitnessed(Port);
+
+% INTERPOLATED from ctl.grape:431, rcver.grape:67 `:receive_dgm(Port, Buffer,
+% Sender, _)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:receive_dgm(Port, Buffer, Sender, _) :- Id = Port!socket,
+        :do(#tcpip_driver, {receive_from, Id}, Id, read, 0, normal, {Sender, Data, N}),
+        :set_received_bytes(Buffer, Data, N);
+
+% INTERPOLATED from ctl.grape:424, rcver.grape:52
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE callers; body OURS)
+:free(Port) :- Port!status == free, !;
+:free(Port) :- Port!status := free, :do(#tcpip_driver, {close, Port!socket}, _);
+
+end.
+
+class ndatagram has
+
+nature sdatagram;
+
+% INTERPOLATED from portslot.grape:55 `:get_dgm_port(#ndatagram, P, N)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:get_dgm_port(Class, Port, Address) :- :to_tcpip_address(#network_node_name, Address, A),
+        :do(#tcpip_driver, {socket, udp}, {normal, Id}), :do(#tcpip_driver, {bind, Id, A}, {St, _}),
+        opened(St, Id), :new(Class, Port), Port!address := Address, Port!socket := Id, Port!status := open;
+
+local
+
+opened(normal, _) :- !;
+opened(_, Id) :- :do(#tcpip_driver, {close, Id}, _), fail;
+
+end.
