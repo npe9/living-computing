@@ -429,10 +429,15 @@ def page(results):
         shown = '; '.join('`%s` (%s)' % (p[0].strip(), p[1].replace('"', '')) for p in printed) if len(printed) < 4 else (
             '%d lines (%s), from `%s`' % (len(printed), printed[0][1], printed[0][0]))
         own = '; '.join('`%s` (%s)' % v for v in row.get('ours_printed', ()))
-        last = r['steps'][-1] if name != 'helic2_drs' else next(x for x in r['steps'] if x['line'].startswith('run '))
+        if name == 'helic2_drs':
+            goal = [next(x for x in r['steps'] if x['line'].startswith('run '))]
+        elif name.startswith('helic2_cui'):     # the whole session at the program's prompt
+            goal = r['steps'][[x['line'] for x in r['steps']].index('main: main.'):]
+        else:
+            goal = r['steps'][-1:]
         out.append('| %s | %s | %s | %d | %s%s | %s | %s | %s | %.1f s |' % (
             name, row['no'], row['fidelity'], r['n'], o, '' if first == '-' else ': ' + cell(first[:150]), cell(shown),
-            cell(own), format(sum(last['reductions']), ','), last['secs']))
+            cell(own), format(sum(sum(x['reductions']) for x in goal), ','), sum(x['secs'] for x in goal)))
     out += ['', '## Notes', '']
     out += ['- **%s** (%s): %s.' % (n, r['doc'], r['note'].rstrip('.')) for n, r in ROWS.items() if r.get('note')]
     out += ['', '## No PIMOS half held', '']
