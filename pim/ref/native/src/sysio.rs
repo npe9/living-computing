@@ -63,7 +63,14 @@ pub fn new_system(base: &Base, n: usize, mods: &[Option<u32>]) -> System {
     let mut pes = vec![];
     for _ in 0..n {
         let mut mem = vec![0u64; base.size as usize];
-        mem[..base.mem.len()].copy_from_slice(&base.mem);
+        // page by page, the empty ones left untouched (they are zero
+        // already): the slim machine's live cells lie above 76 M empty
+        // ones, 600 MB a PE if written
+        for (d, s) in mem.chunks_mut(512).zip(base.mem.chunks(512)) {
+            if s.iter().any(|c| *c != 0) {
+                d[..s.len()].copy_from_slice(s);
+            }
+        }
         let mut m = crate::snapshot::blank_arc(base.st.clone(), base.size, mem, base.hp);
         m.deadlocks = true;
         pes.push(Box::new(m));

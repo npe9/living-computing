@@ -918,7 +918,7 @@ fn run(m: &mut Machine) -> R<String> {
     m.gc_lines.push(line.clone());
     m.gc_moves.push((lo, hp, to, top));
     m.ev(|| line.clone());
-    if m.heap_limit != 0 && (top - to) as i64 > m.heap_limit as i64 - HEAP_INSURANCE as i64 {
+    if m.heap_limit != 0 && (top - to) as i64 > m.heap_limit as i64 - crate::machine::heap_insurance() {
         return runtime(format!("gc: memory shortage: {} cells live, the limit {}", top - to, m.heap_limit));
     }
     Ok(line)

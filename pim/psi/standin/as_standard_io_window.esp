@@ -28,6 +28,9 @@ class as_standard_io_window has
 
 instance
 
+% its own putt/2 and putb/3 (standard_io_window.esp writes_terms)
+attribute writes_terms := own;
+
 % :putc(W, Code) -- one character at the cursor.  key#cr (13) starts the
 % next row: io_win.esp:30 makes `:nl(Obj) :- :putc(Obj, key#cr)`, its
 % new line (INFERENCE from that name); any other code is as_output's

@@ -107,6 +107,7 @@ class basic_window has
 % other runs, whose windows are pinned in test_11 cells (the font sweep's
 % to take everywhere).
 attribute font_13_cells := off;
+attribute keep_margins := off;     % OURS scope switch: options/2 margin/4
 % GRAPE (fuzclust, 2026-12-12), OURS scope switch: `on` when a menu made
 % with no size grows to its items as add_item/3 and add_items/3 add them
 % (regrow_menu/1 below).  syncer.grape:68-77 makes its state window a
@@ -165,6 +166,7 @@ attribute border_width := 2;
 attribute name := 0;
 % the sash flags, off without the sash mixins (labeled_sash.esp: on);
 % whether the window has inferiors (as_superior.esp: yes)
+attribute margins := 0;
 attribute label_flag := off, border_flag := off, margin_flag := off,
           has_inferiors := no;
 % whether the window has text (as_output.esp: yes)
@@ -733,6 +735,16 @@ options(W, [{title, T} | Os]) :- !, W!title := T, options(W, Os);
 options(W, [{label_flag, F} | Os]) :- !, W!label_flag := F, options(W, Os);
 options(W, [{border_flag, F} | Os]) :- !, W!border_flag := F, options(W, Os);
 options(W, [{margin_flag, F} | Os]) :- !, W!margin_flag := F, options(W, Os);
+% margin(Left, Right, Top, Bottom) in dots (STRTGYSH, IFS No.8, 2026-12-27:
+% USAGE display2.esp `margin(50,0,25,0)`, `margin(10,0,25,0)` beside the
+% PSI's own screens of them, where the drawing's origin is 40 dots further
+% right in the first window than in the second and lower than the label by
+% the same in both: the order SCREENSHOT; set_margins/5's, PRINTED TM-125
+% p16).  Under the class switch keep_margins only (OURS): 19 archives give
+% the option and their recorded screens were made without it.
+% LABEL: INFERENCE (the order SCREENSHOT and PRINTED; the switch OURS)
+options(W, [{margin, L, R, T, B} | Os]) :- #basic_window!keep_margins == on, !,
+        freeze([L, R, T, B], F), W!margins := F, options(W, Os);
 options(W, [{permission, P} | Os]) :- !, W!permission := P, options(W, Os);
 options(W, [{font, F} | Os]) :- !, W!font := F, options(W, Os);
 options(W, [{label_font, F} | Os]) :- !, W!label_font := F, options(W, Os);
@@ -782,6 +794,10 @@ left(W) :- W!superior == 0, !;
 left(W) :- :remove_inferior(W!superior, W);
 
 % the border, label and margin in dots (see the head)
+insets(W, L, T, R, B) :- W!margins \== 0, !,
+        flag(W!border_flag, W!border_width, Bo), label_height(W, Lh),
+        melt(W!margins, Ms), Ms = [ML, MR, MT, MB],
+        L = Bo + ML, R = Bo + MR, T = Bo + Lh + MT, B = Bo + MB;
 insets(W, L, T, R, B) :-
         flag(W!border_flag, W!border_width, Bo), flag(W!margin_flag, 1, M),
         label_height(W, Lh),
@@ -838,12 +854,19 @@ shown(W) :- W!superior == 0, !,
         at_mouse(W),
         :create_frame(#window_pane, W!x, W!y, W!w, W!h, W!label_font,
                       [W!border_flag, W!label_flag, W!margin_flag, W!title], P),
+        margined(W, P),
         W!pane := P,
         :add_window(#coordinator, W, N),
         W!number := N,
         contents(W),
         :select_window(#coordinator, W);
 shown(W) :- :inferior_shown(W!superior, W), again(W);
+
+% the pane's inside, moved in by the margins given (options/2 margin)
+margined(W, _) :- W!margins == 0, !;
+margined(W, P) :- insets(W, L, T, R, B),
+        P!left := P!x + L, P!top := P!y + T,
+        P!iw := W!w - L - R, P!ih := W!h - T - B;
 
 % a temporary window with no position at the mouse (TM-125 p6-7); the
 % frame pane keeps it on the screen

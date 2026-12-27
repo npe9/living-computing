@@ -137,16 +137,22 @@ attribute background := white;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): draw_filled_rectangle/6 `(W, X, Y, Width, Height, Op)` and /8
-% `(W, X, Y, Width, Height, _, Pattern, Op)`.
+% `(W, X, Y, Width, Height, Line, Pattern, Op)`.  Line, STRTGYSH (IFS
+% No.8, 2026-12-27): the width of the outline, drawn along the inside of
+% the rectangle's edge over the pattern, none for 0 (SCREENSHOT: the PSI's
+% screens of April 1992 in the archive, doc/images/shot0.ps to shot11.ps,
+% have a 1 dot outline round each cell that display2.esp draws with Line 1,
+% dot for dot 48 x 48 and 64 x 64; CBCDSS passes 0 where it wants a plain
+% shadow, draw_tree.esp:345).  Before, it was ignored.
 % LABEL: INFERENCE (the drawing OURS)
 :draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, _, _, _, _, Op) :- :graphics_refused(W, Op);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
-:draw_filled_rectangle(W, X, Y, Wd, Ht, _, Pt, Op) :-
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :-
         op_name(Op), :pattern(#window_pane, Pt), !,
-        kept(W, [pattern, X, Y, Wd, Ht, Pt, Op]);
+        kept(W, [pattern, X, Y, Wd, Ht, Pt, Op]), outlined(W, X, Y, Wd, Ht, L, Op);
 :draw_filled_rectangle(W, _, _, _, _, _, Pt, _) :- :graphics_refused(W, Pt);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE window.md §2.5;
@@ -421,6 +427,12 @@ attribute background := white;
 :restore_full_color_image(W, _, _, _, _, _) :- :graphics_refused(W, image);
 
 local
+
+% draw_filled_rectangle/8's outline (see there)
+outlined(_, _, _, _, _, L, _) :- unbound(L), !;
+outlined(W, X, Y, Wd, Ht, L, Op) :- integer(L), L > 0, drawing(L, Op), !,
+        kept(W, [frame, X, Y, Wd, Ht, L, Op]);
+outlined(_, _, _, _, _, _, _);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -693,7 +705,9 @@ shape(P, DX, DY, [transfer, SX, SY, TX, TY, Wd, Ht, Op]) :- !,
 % in the default font (test_11), not the label's: simulation.esp:512-519
 % centres its titles for a 12-dot cell (`TX is X/2 - (Siz*6)`, HELD-SOURCE)
 % under a main window made with a 28-dot label font
-shape(P, DX, DY, [string, X, Y, S, 0, Op]) :- P!font \== 0, !,
+% GRAPE's node labels (fuzclust_10_object.png) are laid out for the frame's
+% font, so only the app_link runs (keep_canvas) take the default font here
+shape(P, DX, DY, [string, X, Y, S, 0, Op]) :- P!font \== 0, #as_graphics!keep_canvas == on, !,
         :create(#font, "font:test_11.font", F),
         :draw_string_in(P, X + DX, Y + DY, S, F, Op);
 shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,

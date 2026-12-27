@@ -441,6 +441,11 @@ class PsiSide:
                 elif p[2] == fepm.GETL and p[0] in self.windows:
                     self.getl = True
             s = m.get_slot(K.ClassRef('simpos##coordinator'), 'events')
+            if got and self.user and getattr(self, 'eager', False):
+                # a user who does not wait for PIMOS to stop (OURS,
+                # app_link.App.eager: strtgysh's automatic mode never does)
+                ev, self.user = self.user, []
+                return [(s, e) for e in ev] + [(self.fe_in, to_str32(raw)) for raw in got]
             if not got and self.user:
                 # the user (OURS): the menu's Login PIMOS and the three
                 # answers, given at the first moment both sides are idle

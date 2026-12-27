@@ -919,7 +919,7 @@ fn put_list(m: &mut Machine, _pc: u32, x: u32, _y: u32, _z: u32, _c16: u32) -> R
 fn put_vector_n(m: &mut Machine, n: u32, x: u32) -> Res {
     let a = m.alloc(n)?;
     m.set_sp(a);
-    m.set_reg(x, w(VECT0 + 2 * n + 1, a));
+    m.set_reg(x, w(VECT0 + 2 * n + new_vector_mrb(), a));
     ok()
 }
 
@@ -1080,12 +1080,12 @@ fn put_reused_structure(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16:
         }
         let (new, a) = m.vnew(z)?;
         m.set_sp(a);
-        m.set_reg(x, w(v.t, new.v));
+        m.set_reg(x, w(if new_vector_mrb() == 0 { new.t } else { v.t }, new.v));
         return ok();
     }
     let a = m.alloc(z)?;
     m.set_sp(a);
-    m.set_reg(x, w(if v.k() == LIST { LIST } else { v.t }, a));
+    m.set_reg(x, w(if v.k() == LIST || new_vector_mrb() == 0 { v.k() } else { v.t }, a));
     ok()
 }
 
