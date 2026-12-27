@@ -182,7 +182,7 @@ file below, run `espc_check.py` (loading and compiling) or
 | `mendels_both.py` | MENDELS's linked route on both emulators |
 | `lockstep.py`, `lockstep_all.py` | the engine against `kl0.py` |
 | `run_tests.py` | the PSI tests on either backend, in parallel |
-| `test_psinative.py` | this directory's own checks (10 s) |
+| `test_psinative.py` | this directory's own checks (a minute) |
 | `espc_check.py` | the reader and the compiler against `espc.py`, on every held program |
 | `screens.py` | every session's screens on both, and the committed ones |
 | `bench.py`, `prof.py` | speed; what is left to Python |
@@ -207,6 +207,14 @@ N-th instruction it compares the whole register state, each term written
 out to depth 6. It prints the first difference with both sides' registers.
 Then it compares what the two runs printed.
 
+The screen and the loading are in it too. After every command drawn on any
+frame: the command, its operands, its status, the CRC of the rows it may
+touch and four on each side, and that of the area drawn on or saved; every
+50th command, of all the frame; every 200th, of the whole save memory. At every class loaded: its whole template, every cell.
+When the program ends: every class of every library built, its order, its
+combined methods, its slots and their hash tables. It stops at the first
+difference, as for an instruction.
+
 Measured 2026-12-27: **472,391,925 instructions, no difference.**
 
 | Program | Instructions | Whole registers at |
@@ -225,7 +233,37 @@ Measured 2026-12-27: **472,391,925 instructions, no difference.**
 A combined method's own steps have no cell and are not compared one by
 one: what they did is compared at the next instruction.
 
-It finds planted faults (`--inject`, `test_psinative.py`).
+It finds planted faults (`--inject`: a variable, a register, a choice point,
+a dot, a word of the save memory, a cell of a class, two methods exchanged;
+`test_psinative.py`).
+
+## The screen, the loader and the compiler by themselves
+
+```
+python3 ref/psinative/test_psinative.py Screen Loading Ported
+python3 ref/psinative/espc_check.py [-j N] [standins | held:PROGRAM | ARCHIVE ...]
+python3 ref/psinative/screens.py [-j N] [NAME ...]
+```
+
+- **Screen**: `winfb.py`'s own bench streams and twelve more random ones, on
+  both sizes of save memory, all the dots compared after every command.
+- **Loading**: the six packages every session loads, with their constants,
+  records and method tables; the archives against `gzip -dc`; the fonts; the
+  stand-ins and `tests/rare.esp` (what no stand-in holds) compiled.
+- **`espc_check.py`**: every held ESP program read and compiled by both.
+  @ESPC@
+- **`screens.py`**: every session's own `--png`, on both, byte for byte, and
+  the committed screens among them. @SCREENS@
+
+Sixteen faults planted in `src/`, one at a time, each found (2026-12-27,
+OBSERVED): in the screen, a line's style from the wrong end, a copy not read
+whole first, a save's pad dots cleared, an area's pad dots written, a pitch of
+256 taken, a PNG not inverted (`Screen`); in the loading, a hash table a cell
+short, a pool's code reference read as two, `after` demons in source order, a
+slot's last declaration winning (`Loading.test_packages`); in the compiler,
+the double back-quote split, a bracketed comma's mark lost, the receiver not
+put last, `a5` for a receiver, the shallow arguments not kept clear, a
+disjunction numbered under the wrong parent (`Loading.test_standins`).
 
 ## MENDELS on both emulators
 
@@ -290,9 +328,6 @@ sources compiled.
   models, and loading.
 - A key in the linked session (`both.py drive --live`), from the press to
   the next quiet moment: median 15.3 ms on `kl0.py`, 1.1 ms on the engine.
-- SIMPOS's start to the debugger's listener, as a whole process: 3.0 s on
-  `kl0.py`, 0.73 s with `simpos.sh`, which keeps the loaded packages and
-  the compiled stand-ins in `~/.cache/psinative` (under the SHA-256 of
-  their sources; `PSINATIVE_CACHE=` turns it off).
+@START@
 - While a KL1 goal of 30 M reductions runs on PIMOS, a key in Pmacs takes
   5.7 ms (`both.py busy`).

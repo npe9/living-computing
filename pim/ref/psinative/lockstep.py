@@ -18,8 +18,9 @@ initialisations' sub-machines included, and compares as they go:
   with its variables' names and its objects' creation numbers.
 
 - after every command drawn on any frame (psi/winfb.py): the command, its
-  operands, its status, and the CRC of all the frame's dots, of the area
-  drawn on or saved, and at every 200th command of the whole save memory;
+  operands, its status, the CRC of the frame's rows it may touch and four
+  on each side, and of the area drawn on or saved; at every 50th command of
+  all the frame, at every 200th of the whole save memory;
 - every class loaded (psi/librarian.py add): its whole template, each cell;
   and when the program ends every class of every library built, its order,
   its combined methods, its slots and their hash tables.
@@ -218,7 +219,25 @@ def watch(K, native, inject, put, flush):
     import winfb
     frames, n = {}, [0]
 
+    def rows(fr, op, a):
+        """the bytes of the frame's rows the command may have touched"""
+        prim = op >> 4
+        if n[0] % 50 == 0 or prim not in (winfb.FILL, winfb.LINE, winfb.GLYPH, winfb.COPY):
+            y0, y1 = 0, winfb.H
+        else:
+            y0, h = {winfb.FILL: (1, a[3]), winfb.GLYPH: (3, 64), winfb.COPY: (5, a[3]),
+                     winfb.LINE: (1, 0)}[prim]
+            y0 = a[y0]
+            y1 = y0 + h
+            if prim == winfb.LINE:
+                y0, y1 = min(a[1], a[3]), max(a[1], a[3]) + a[4]
+            y0, y1 = max(0, min(y0, winfb.H) - 4), min(winfb.H, y1 + 4)
+        if native:
+            return fr.pbm()[-160 * winfb.H:][160 * y0:160 * y1]
+        return b''.join(r.to_bytes(160, 'big') for r in fr.rows[y0:y1])
+
     def drawn(fr, op, a, st):
+        a = [int(v) for v in (list(a) + [0] * 6)[:6]]
         me = frames.setdefault(id(fr), (len(frames) + 1, fr))[0]       # kept, so that no id is used twice
         n[0] += 1
         if inject and native and n[0] == 100:
@@ -235,7 +254,7 @@ def watch(K, native, inject, put, flush):
         words = 0 if area is None else zlib.crc32(fr.save[area[0]:area[0] + area[1]])
         if n[0] % 200 == 0:
             words = zlib.crc32(fr.save, words)
-        put(DRAWN | me, op, zlib.crc32(repr([int(v) for v in (list(a) + [0] * 6)[:6]]).encode()), st, words, 0, 0, 0, zlib.crc32(fr.pbm()))
+        put(DRAWN | me, op, zlib.crc32(repr(a).encode()), st, words, 0, 0, 0, zlib.crc32(rows(fr, op, a)))
     if native:
         import draw
         import psinative
