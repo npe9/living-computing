@@ -72,6 +72,7 @@ def run_one(snap, dest, name, budget):
 
 def run_pes(dest, name, n, timeout, heap):
     os.environ['PE_NATIVE_THREADS'] = '1'
+    import gc
     import threading
     import demo
     import ifs_sweep as sw
@@ -82,6 +83,11 @@ def run_pes(dest, name, n, timeout, heap):
     row = sw.ROWS[name]
     t0 = time.time()
     d = demo.Demo(blob, loaded, n, 1000000, heap)
+    # the machines are the server's now (demo.py: nothing here reads the
+    # Python ones after the put): 0.19 GB a PE given back
+    for pe in d.s.pes:
+        pe.mem.clear()
+    gc.collect()
     text, _r = d.go([])
     assert text.endswith('Shell>> '), text[-200:]
     base = d.last

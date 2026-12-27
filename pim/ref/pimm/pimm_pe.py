@@ -1415,7 +1415,10 @@ class PE(pimm.Machine):
         """The words of a message for w at level 0, sent to PE dst."""
         d = self.deref(w)
         t, mrb = d[0] & ~1, d[0] & 1
-        if t in (INT, ATOM, VECT0):
+        if t in (INT, ATOM, pimm.FLT, VECT0):
+            # FLT too: VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`
+            # (f_int_cl_put_logical_packet_data.psl.c 1229); PIM/m's is
+            # one word, an IEEE single (mmi's DIS, 2026-12-27)
             return [(t, d[1])]
         if t in (pimm.COD, pimm.MOD):
             # code, or a module, as the thrown goal's code goes (rung M4:
@@ -1443,7 +1446,7 @@ class PE(pimm.Machine):
         """The words of a message for w at level 1."""
         d = self.deref(w)
         t = d[0] & ~1
-        if self.unbound(d) or t in (INT, ATOM, VECT0, pimm.COD, pimm.MOD):
+        if self.unbound(d) or t in (INT, ATOM, pimm.FLT, VECT0, pimm.COD, pimm.MOD):
             return self.level0(d, dst)
         self.ran('level 1 %s' % ('list' if t == LIST else 'string' if t == STRG
                                  else 'long vector' if t == LONG_VECT else 'vector'))
@@ -1656,7 +1659,7 @@ class PE(pimm.Machine):
     def get0(self, pk, i):
         """A level-0 word of a message at pk[i]: (the word here, next i)."""
         w = pk[i]
-        if w[0] & ~1 in (INT, ATOM, VECT0):
+        if w[0] & ~1 in (INT, ATOM, pimm.FLT, VECT0):
             return w, i + 1
         if w[0] in (pimm.COD, pimm.MOD, CODE_ID, MODULE_ID):
             return self.code_in(w), i + 1
@@ -1853,6 +1856,10 @@ class PE(pimm.Machine):
             self.ran('merger input to an exported variable')
             self.mem[v[1]] = (REF | (v[0] | strm[0]) & 1, strm[1])
             return
+        if self.unbound(v) and self.mem[v[1]][0] & ~1 == EHOOK:
+            self.ran('merger input to an exported variable goals wait on')
+            self.merger_hook(v, strm)       # HookGrp() has EHOOK too
+            return
         return pimm.Machine.merger_bind(self, strm, w)
 
     def merger_tail_other(self, tref, c, cell):
@@ -1870,6 +1877,10 @@ class PE(pimm.Machine):
             # 2026-12-23, as ref/native/src/pe.rs)
             self.ran('merger tail an exported variable')
             self.mem[tref[1]] = (REF | tref[0] & 1, c)
+            return None
+        if cell[0] & ~1 == EHOOK:
+            self.ran('merger tail an exported variable goals wait on')
+            self.merger_hook(tref, (REF, c))
             return None
         if cell[0] not in EX_TAGS:
             return pimm.Machine.merger_tail_other(self, tref, c, cell)
@@ -1894,6 +1905,10 @@ class PE(pimm.Machine):
 
     def bind(self, ref, w):
         c = self.mem[ref[1]]
+        if c[0] & ~1 == EHOOK and w[0] & ~1 == REF and self.mem[w[1]][0] == pimm.MGHOK:
+            self.ran('merger input to an exported variable goals wait on')
+            self.merger_hook(ref, w)            # not bound: it stays exported
+            return
         if c[0] & ~1 == EHOOK:
             # its goals woken as a plain variable's are (TM-1044: an
             # EHOOK is a HOOK that is exported)

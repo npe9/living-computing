@@ -51,6 +51,12 @@ PIMOS's), N = 2 and 4, home 0:
          with its rest exported; then reverse(R, RR) on PE 0 reads that
          rest from PE 1: RR = [1..6]; throw 1, read 11, answer 11,
          unify 1, release 11; every table empty at the end.
+  float  rev with six floats (FLT, one word: PIM/m's IEEE single), sent
+         at level 0 as an integer is (VPIM's `case AtomicGrp(): ATOM,
+         INT, FLT`, f_int_cl_put_logical_packet_data.psl.c 1229): the
+         same messages; mmi's DIS, 2026-12-27, before refused.  Injected
+         natively, OBSERVED: level0 without FLT raises `exporting (48,
+         1065353216)`, get0 without it `importing (48, 1065353216)`.
   home   reverse([], A, B) thrown to PE 1, A and B of PE 0: PE 1's A = B
          sends %unify(A, B's ID), PE 1 passing B's ID on with its import
          (a white path, rung M3), which comes home and is resolved to B
@@ -357,16 +363,23 @@ def check_monitor(system, repo, n, c):
     return bad
 
 
-def bench_rev(blob, info, n, quota, node_var=False, via=None, want=None, left=None):
-    """rev / node / third: reverse(L, R) on PE 1 (on PE 2 by way of
-    PE 1), then reverse(R, RR) on PE 0."""
+# rev's six elements as floats (FLT, IEEE singles 1.0 .. 6.0)
+FLOATS = [(pimm.FLT, v) for v in (0x3f800000, 0x40000000, 0x40400000, 0x40800000, 0x40a00000, 0x40c00000)]
+
+
+def bench_rev(blob, info, n, quota, node_var=False, via=None, want=None, left=None,
+              items=None):
+    """rev / node / third / float: reverse(L, R) on PE 1 (on PE 2 by way
+    of PE 1), then reverse(R, RR) on PE 0; items: L's words, [1..6]'s
+    unless given."""
+    items = items or [(INT, v) for v in range(1, 7)]
     e2 = info['h']['entry'][('reverse', 2)]
     system = new_system(blob, n)
     p0 = system.pes[0]
     lst = pimm.NIL
-    for v in range(6, 0, -1):
+    for w in reversed(items):
         c = p0.alloc(2)
-        p0.mem[c], p0.mem[c + 1] = (INT, v), lst
+        p0.mem[c], p0.mem[c + 1] = w, lst
         lst = (LIST, c)
     r = p0.new_var()
     if node_var:
@@ -391,9 +404,12 @@ def bench_rev(blob, info, n, quota, node_var=False, via=None, want=None, left=No
     p0.spawn(e2, [r, rr])
     system.run(quota)
     bad = []
-    got = p0.term(rr)
-    if got != [1, 2, 3, 4, 5, 6]:
-        bad.append(('RR', got))
+    got, d = [], p0.deref(rr)
+    while d[0] & ~1 == LIST:
+        got.append(p0.deref(p0.taken(d[1])))
+        d = p0.deref(p0.taken(d[1] + 1))
+    if got != items or (d[0] & ~1, d[1]) != pimm.NIL:
+        bad.append(('RR', got, d))
     sent = dict(sorted(system.sent.items()))
     want = want or {0: 1, 6: 11, 7: 11, 8: 11, 9: 1}
     if sent != want:
@@ -580,6 +596,7 @@ def main(argv):
                         ('wait string', lambda q: bench_wait(blob, info, n, q, 'string')),
                         ('wait vector', lambda q: bench_wait(blob, info, n, q, 'vector')),
                         ('node', lambda q: bench_rev(blob, info, n, q, node_var=True)),
+                        ('float', lambda q: bench_rev(blob, info, n, q, items=FLOATS)),
                         ('third', lambda q: bench_rev(blob, info, n, q, via=n - 2,
                                                       want=THIRD[n][0], left=THIRD[n][1]))):
             for q in QUOTAS:
