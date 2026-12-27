@@ -58,7 +58,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'tools'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 sys.path.insert(0, os.path.join(HERE, '..', 'asm'))
 
-LIMIT = 300      # s for a session (sheet_exit about 85 s measured, 2026-12-12)
+LIMIT = 1200     # s for a session (search 240 s alone, 2026-12-27; dbm is most of it, 280 s beside three other jobs)
 _RUN = {}
 
 

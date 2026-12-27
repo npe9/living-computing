@@ -1,7 +1,7 @@
 {
  "about": "psi/readme/kwic_esp.md (KWIC in ESP, IFS No.47, 2026-12-12): the compiler, reader, library and driver changes the KWIC routes needed; re-run by tools/inject_run.py",
  "tests": [
-  "psi/test_kwic_esp.py"
+  "psi/test_kwic_esp.py::Install,Session,Units"
  ],
  "injections": [
   {
