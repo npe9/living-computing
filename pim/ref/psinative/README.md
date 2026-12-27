@@ -73,8 +73,8 @@ The screen at its end:
 [`docs/simpos/screens/psinative_both_1_listener.png`](../../docs/simpos/screens/psinative_both_1_listener.png).
 
 PIMOS's attention key (Control-C at `demo.py --shell`) is not wired to
-SIMPOS's keyboard: a goal that never ends has to be aborted from PIMOS, or
-the session closed.
+SIMPOS's keyboard, so the only tried way out of a goal that never ends is
+to close the session.
 
 ## The boundary
 
@@ -224,7 +224,8 @@ python3 ref/psinative/run_tests.py native        # or kl0, or both; test names t
 Measured 2026-12-27: **1,013 tests in 47 files run on the engine, none
 failed, 5 skipped.** On `kl0.py` the counts are the same. Four of the
 skipped need a PIMOS checkpoint named in the environment; the fifth is
-skipped for its length (`TXTSTRCT_FULL=1`).
+skipped for its length (`TXTSTRCT_FULL=1`; it passes on the engine, in
+44 s).
 
 ## Speed
 
