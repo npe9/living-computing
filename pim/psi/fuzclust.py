@@ -16,7 +16,9 @@ fuzclust.tar.Z`, Fujitsu IIAS 1992): an ESP application for SIMPOS alone
         through the loopback datagrams to the participant's window;
         prints where it stopped (--report: one JSON line, for
         psi/test_fuzclust.py; --png DIR: a screen per stage, the self
-        route's own from fuzclust_7)
+        route's own from fuzclust_7);
+        --route whole: the self route, then every later phase to the
+        objective decision tree and 終了 (WHOLE below; screens grape_27 on)
 
 The installation (INSTALL 2, HELD):
   2.1 the fonts and icons of install/ copied to >sys>font and >sys>icon
@@ -869,7 +871,70 @@ SELF = SESSION[:3] + [
     # cliant.grape:219-235, HELD menus).  OURS click
     ('same_att', ['click l 575 270', 'quiet']),
 ]
-ROUTES = {'single': SESSION, 'self': SELF}
+# The whole session (2026-12-26, owner decision 11 (a)): SELF, then the
+# phases README 1's flowchart names after the clustering: similar
+# attributes, attributes, the Extended ISM, AHP and the objective decision
+# tree, to 終了.  What to type and choose is what the held windows ask; no
+# held screen shows an input, so the texts, the values and the clicks'
+# places are OURS.  The first click on a window that is not selected only
+# selects it, so some are sent twice.
+
+
+def _c(x, y, n=1):
+    return ['click l %d %d' % (x, y), 'quiet'] * n
+
+
+def _say(*texts):
+    out = _c(500, 800)              # the input window
+    for t in texts:
+        out += ([('text', t)] if t else []) + ['key enter', 'quiet']
+    return out
+
+
+CONFIRM = _c(575, 270)              # the confirm menu's first item, the next state
+ISM_DO, ISM_END = _c(235, 562), _c(235, 598)     # the ISM command menu's 実行, 終了
+WHOLE = SELF + [
+    # get_rui.att: a similar attribute for each fork, the deepest first; an
+    # empty line goes on
+    ('same_1', _say('grain')), ('same_1_next', _say('')),
+    ('same_2', _say('staple')), ('same_2_next', _say('')),
+    ('same_yes', _say('yes')),
+    # get_zoku.att: a concept that tells the children apart, the wanted
+    # direction and its opposite
+    ('att', CONFIRM),
+    ('att_1', _say('price', 'cheap', 'dear')), ('att_1_next', _say('')),
+    ('att_2', _say('health', 'light', 'heavy')),
+    ('att_3', _say('quickness', 'fast', 'slow')),
+    ('att_4', _say('speed', 'fast', 'slow')), ('att_2_next', _say('')),
+    ('att_yes', _say('yes')),
+    # struct.eism: 消す / 残す (a concept given twice: speed goes, quickness
+    # stays), then the start and the end of a dependency (quickness to
+    # health); the first fork has one concept, so its two steps are ended
+    ('ism', CONFIRM),
+    ('ism_1a', ISM_END), ('ism_1b', ISM_END * 2),
+    ('ism_drop', _c(260, 469, 2) + _c(460, 451)), ('ism_drop_do', ISM_DO), ('ism_2a', ISM_END),
+    ('ism_dep', _c(260, 451, 2) + _c(460, 432)), ('ism_dep_do', ISM_DO), ('ism_2b', ISM_END),
+    # comp.comp's menu, 一対比較; a node: the left button shows its name,
+    # another takes it (draw.graph:531-541); the table's cell (row 1, column
+    # 2); the bar toward the first object (4 to 1); 終; 閉; the whole
+    # party's weights; 終了
+    ('ahp', CONFIRM),
+    ('pair_1', _c(540, 331)), ('name_1', _c(313, 749)),
+    ('table_1', ['click r 313 740', 'quiet']), ('bar_1', _c(300, 111, 2)),
+    ('value_1', _c(355, 97)), ('weights_1', _c(538, 41)), ('close_1', _c(410, 12, 2)),
+    ('all_weights', _c(540, 368, 2)), ('ahp_1_end', _c(520, 405)),
+    # the second fork: quickness, the second object 4 to 1; its name has
+    # more than 7 letters, so compare.comp set_menu/3 leaves it out and 終
+    # stands further left
+    ('pair_2', _c(540, 331)), ('table_2', _c(313, 808) + ['click r 313 808', 'quiet']),
+    ('bar_2', _c(300, 111, 2)), ('value_2', _c(520, 97)), ('weights_2', _c(427, 41)),
+    ('close_2', _c(410, 12, 2)),
+    # the last fork done: write_priority/2, the objective decision tree
+    ('decision', _c(520, 405)),
+    # the confirm menu's next state, 終了
+    ('end_all', CONFIRM),
+]
+ROUTES = {'single': SESSION, 'self': SELF, 'whole': WHOLE}
 
 
 def script(upto=None, route='single'):
@@ -962,12 +1027,16 @@ def main(argv):
             out = argv[argv.index('--png') + 1]
             os.makedirs(out, exist_ok=True)
             # the single route's screens are 1-6; the self route's own
-            # stages follow them, from 7 (its first five are the same)
+            # stages follow them, from 7 (its first five are the same); the
+            # whole route's own (past the self route's) are grape_N, from 27
             names = list(frames)
             own = names if route == 'single' else [n for n in names if n not in dict(script(None, 'single'))]
-            first = 1 if route == 'single' else 7
+            stem, first = 'fuzclust', 1 if route == 'single' else 7
+            if route == 'whole':
+                own = [n for n in own if n not in dict(SELF)]
+                stem, first = 'grape', 27
             for i, name in enumerate(own):
-                tutorial.png(frames[name], os.path.join(out, 'fuzclust_%d_%s.png' % (first + i, name)))
+                tutorial.png(frames[name], os.path.join(out, '%s_%d_%s.png' % (stem, first + i, name)))
         return 0
     if argv and argv[0] == 'compile':
         ts, rep = compile_package()
