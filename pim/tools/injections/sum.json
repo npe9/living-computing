@@ -148,6 +148,43 @@
    "expect": [
     "test_method_editor_title_kanji_16"
    ]
+  },
+  {
+   "name": "get_class_id_atom_list_missing",
+   "file": "psi/standin/library_utility.esp",
+   "old": ":get_class_id_atom_list(UT, Name, '$$local', Ids) :-",
+   "new": ":get_class_id_atom_list_x(UT, Name, '$$local', Ids) :-",
+   "expect": [
+    "test_wkm"
+   ]
+  },
+  {
+   "name": "turning_menu_not_a_menu",
+   "file": "psi/standin/as_turning_menu.esp",
+   "old": "nature\n        as_menu;",
+   "new": "nature\n        as_inferior;",
+   "expect": [
+    "test_wkm"
+   ]
+  },
+  {
+   "name": "dynamic_source_not_seeded",
+   "file": "psi/sum.py",
+   "old": "                st[(t.id, p.name[:-len(espc.DYNAMIC_SOURCE)], p.arity)] = [('code', p.offset)]",
+   "new": "                pass",
+   "expect": [
+    "test_analyse",
+    "test_wkm"
+   ]
+  },
+  {
+   "name": "wkm_end_not_clicked",
+   "file": "psi/sum.py",
+   "old": "'wkm': ['menu', 'debugger', 'wkm', 'wkm_end'],",
+   "new": "'wkm': ['menu', 'debugger', 'wkm'],",
+   "expect": [
+    "test_wkm"
+   ]
   }
  ]
 }

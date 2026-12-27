@@ -55,6 +55,14 @@ attribute elements := [];
 % add/2 tests it; body OURS).
 % LABEL: INTERPOLATED (selector USAGE euod, cal-esp; the meaning INFERENCE)
 :in(Set, X) :- melt(Set!elements, Elements), in(X, Elements);
+% KWIC (IFS No.47, 2026-12-26): kwMan.esp:257-258 `( KM_pool == 0,!;
+% :remove(KM_pool, Man) )`, the keyword editor's manipulator taken out of
+% its class's set when the editor ends (編集を終了する).  The element
+% taken out; fails when X is not an element (INFERENCE, as list
+% remove/2 fails then; body OURS).
+% LABEL: INTERPOLATED (selector USAGE kwic-esp; the meaning INFERENCE)
+:remove(Set, X) :- melt(Set!elements, Elements), remove_one(Elements, X, E),
+        to_slot(E, ElementsF), Set!elements := ElementsF;
 
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
@@ -70,6 +78,9 @@ add_all(Set, [X|L]) :- add_one(Set, X), add_all(Set, L);
 add_one(Set, X) :- melt(Set!elements, Elements), in(X, Elements), !;
 add_one(Set, X) :- melt(Set!elements, Elements), append(Elements, [X], E),
         to_slot(E, ElementsF), Set!elements := ElementsF;
+
+remove_one([Y|L], X, L) :- X == Y, !;
+remove_one([Y|L], X, [Y|L1]) :- remove_one(L, X, L1);
 
 in(X, [Y|_]) :- X == Y, !;
 in(X, [_|L]) :- in(X, L);

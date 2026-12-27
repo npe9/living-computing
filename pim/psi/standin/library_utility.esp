@@ -99,7 +99,41 @@ attribute output := 0;
 % OURS representation: the package set_package/2 gave (0: none)
 attribute package := 0;
 
+% :get_packages(UT, ^Packages) -- KWIC (IFS No.47, 2026-12-26).
+% INTERPOLATED (selector and arguments USAGE kwic-esp kwMan.esp:656-659
+% keyword_object_package_name/2, `:get_packages(LibUtil,Packages),
+% member(yourei_keyword_bank,Packages)`: the library's package names, a
+% list of atoms; body OURS): every package of the library, as
+% get_packages_with_wildcard/3 with "*" gives them.
+% LABEL: INFERENCE (USAGE kwic-esp; the body OURS)
+:get_packages(UT, Packages) :- :get_packages_with_wildcard(UT, "*", Packages);
+
+% :get_class_id_atom_list(UT, Name, '$$local', ^Ids) -- COGITO (IFS No.45,
+% 2026-12-26).  INTERPOLATED (selector and arguments USAGE sum main.wkm:65-69
+% load_syori/2 `:get_atom_string(#symbolizer,Data_name,Sname),
+% :get_class_id_atom_list(Lib_obj,Sname,'$$local',Class_id_list),
+% :load(Lib_obj,Class_id_list)` and :140-143, the same list to save/2;
+% librarian.md's row; body OURS): the ids of the classes named Name (a
+% string; a wildcard pattern as get_classes_with_wildcard/5 takes it) in
+% every package of the library.  `'$$local'` read as the machine's own
+% library (INFERENCE: the 6.x Librarian also reaches other machines'
+% libraries over the network, librarian.md §0.5); any other third argument
+% fails.
+% LABEL: INFERENCE (USAGE sum; the body OURS)
+:get_class_id_atom_list(UT, Name, '$$local', Ids) :-
+        :get_packages(UT, Packages),
+        ids_named(UT, Packages, Name, Ids);
+
 local
+
+ids_named(_, [], _, []) :- !;
+ids_named(UT, [P | Ps], Name, Ids) :-
+        :get_classes_with_wildcard(UT, P, Name, all, Ids1),
+        ids_named(UT, Ps, Name, Ids2),
+        append_ids(Ids1, Ids2, Ids);
+
+append_ids([], L, L) :- !;
+append_ids([X | A], L, [X | B]) :- append_ids(A, L, B);
 
 held_output(_, 0) :- !;
 held_output(H, W) :- :set_output(H, W);

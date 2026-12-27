@@ -254,8 +254,10 @@ class Sources(unittest.TestCase):
         # since the whiteboard stand-in (2026-12-15); each new one exact
         # 227 and 226 since with_character.esp (2026-12-18, pmeter)
         # 231 and 230 since EUODHILOS's four menu and window stand-ins
-        # (2026-12-26), each exact
-        self.assertEqual((len(same), sum(same)), (231, 230))
+        # (2026-12-26), each exact; 234 and 233 since KWIC's editor and
+        # COGITO's wkm stand-ins (as_lasting_resource, with_two_labels,
+        # as_turning_menu, 2026-12-26), each exact
+        self.assertEqual((len(same), sum(same)), (234, 233))
 
 
 class Loop(unittest.TestCase):

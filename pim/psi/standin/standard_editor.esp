@@ -1089,6 +1089,14 @@ attribute conv_from := 0, conv_rest := 0;
 % INTERPOLATED (selector HELD, body INFERENCE): see romaji_mode/1.
 :word_processor_mode(Editor) :- Editor!wp_mode == 1, !, Editor!wp_mode := 0;
 :word_processor_mode(Editor) :- Editor!wp_mode := 1;
+% :is_word_processor_mode(Editor) -- KWIC (IFS No.47, 2026-12-26): the
+% keyword editor's input window titles itself by it, kwic-esp
+% inEditor1.esp:267-271 set_input_window_title/2 `:is_word_processor_mode(
+% InEd),!, :set_title(InW,"かな・漢字入力モード")` else "英字入力モード".
+% INTERPOLATED (selector USAGE kwic; body OURS): succeeds when
+% word-processor mode is on (wp_mode 0, as word_processor_mode/1,2 above).
+% LABEL: INFERENCE (USAGE kwic; the body OURS)
+:is_word_processor_mode(Editor) :- Editor!wp_mode == 0;
 
 % KANA-KANJI CONVERSION (2026-12-12; pmacs.md §9 row J, the last of the
 % documented features).  RECONSTRUCTED-FROM-MANUAL, IPSJ 114007 §4 (PDF

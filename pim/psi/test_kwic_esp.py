@@ -254,6 +254,22 @@ class Session(unittest.TestCase):
                                        'command': 137580, 'sheet_end': 129071})
 
 
+    def test_editor(self):
+        # the keyword editor (kwike.tex 「起動する」, 「終了する」, HELD):
+        # キーワードエディタ, the click that places it, the editor window
+        # (KWIC keyword_editor_11: the input pane titled 英字入力モード, the
+        # コマンド menu, the keyword list, the macro pane with its
+        # definitions in kanji), 編集を終了する: the editor's process ends,
+        # the top menu stays.  OBSERVED 2026-12-26 (docs/simpos/screens/
+        # kwic_esp_14-15); before, the place click was missing (the FINDING)
+        stop, rep = session('editor')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> has ended')
+        self.assertEqual(rep['stages'][-3:], ['editor', 'editor_place', 'editor_end'])
+        self.assertEqual({k: rep['dots'][k] for k in ('sheet_end', 'editor', 'editor_place',
+                                                      'editor_end')},
+                         {'sheet_end': 129071, 'editor': 126561, 'editor_place': 150021,
+                          'editor_end': 129071})
+
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
 class Units(unittest.TestCase):
     def test_reader_kanji_after_operator(self):

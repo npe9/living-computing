@@ -161,6 +161,97 @@
    "new": "",
    "expect": []
   },
-  {"name": "font_option_dropped", "file": "psi/standin/standard_choice_window.esp", "old": "font_option([{font, F} | _], W) :- !, W!font := F;", "new": "font_option([{font, _} | _], _) :- !;", "tests": ["psi/test_kwic_esp.py", "psi/test_fuzclust.py"], "expect": []}
+  {
+   "name": "font_option_dropped",
+   "file": "psi/standin/standard_choice_window.esp",
+   "old": "font_option([{font, F} | _], W) :- !, W!font := F;",
+   "new": "font_option([{font, _} | _], _) :- !;",
+   "tests": [
+    "psi/test_kwic_esp.py",
+    "psi/test_fuzclust.py"
+   ],
+   "expect": []
+  },
+  {
+   "name": "editor_place_click_dropped",
+   "file": "psi/kwic_esp.py",
+   "old": "          ('editor_place', ['click l %d %d' % POS['top_editor'], 'quiet'])]",
+   "new": "          ]",
+   "expect": [
+    "test_editor"
+   ]
+  },
+  {
+   "name": "get_packages_missing",
+   "file": "psi/standin/library_utility.esp",
+   "old": ":get_packages(UT, Packages) :-",
+   "new": ":get_packages_x(UT, Packages) :-",
+   "expect": [
+    "test_editor"
+   ]
+  },
+  {
+   "name": "bottom_title_missing",
+   "file": "psi/standin/with_two_labels.esp",
+   "old": ":set_bottom_title(W, T) :-",
+   "new": ":set_bottom_title_x(W, T) :-",
+   "expect": [
+    "test_editor"
+   ]
+  },
+  {
+   "name": "unparsing_operator_missing",
+   "file": "psi/kwic_esp.py",
+   "old": "('set_unparsing_operator', 2): unparser_set_pool,",
+   "new": "",
+   "expect": [
+    "test_editor"
+   ]
+  },
+  {
+   "name": "parsing_operator_missing",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.models[('simpos##as_esp_parser', 'instance', 'set_parsing_operator', 2)] = unparser_set_pool\n",
+   "new": "",
+   "expect": [
+    "test_editor"
+   ]
+  },
+  {
+   "name": "lasting_resource_no_assign",
+   "file": "psi/standin/as_lasting_resource.esp",
+   "old": "nature\n        as_resource;",
+   "new": "nature\n        as_inferior;",
+   "expect": [
+    "test_editor"
+   ]
+  },
+  {
+   "name": "is_word_processor_mode_missing",
+   "file": "psi/standin/standard_editor.esp",
+   "old": ":is_word_processor_mode(Editor) :-",
+   "new": ":is_word_processor_mode_x(Editor) :-",
+   "expect": [
+    "test_editor"
+   ]
+  },
+  {
+   "name": "set_remove_missing",
+   "file": "psi/standin/set.esp",
+   "old": ":remove(Set, X) :-",
+   "new": ":remove_x(Set, X) :-",
+   "expect": [
+    "test_editor"
+   ]
+  },
+  {
+   "name": "unparser_tokens_not_decoded",
+   "file": "psi/kwic_esp.py",
+   "old": "esp_reader.text_codes(K, text))",
+   "new": "_codes(text))",
+   "expect": [
+    "test_editor"
+   ]
+  }
  ]
 }

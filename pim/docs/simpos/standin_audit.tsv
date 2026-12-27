@@ -553,6 +553,8 @@ psi/standin/library_utility.esp	63	library_utility:catalogue/3	HELD	block	-
 psi/standin/library_utility.esp	81	library_utility:save/2	INTERPOLATED	block	-
 psi/standin/library_utility.esp	95	library_utility:set_package/2	INFERENCE	block	-
 psi/standin/library_utility.esp	97	library_utility:get_package/2	INTERPOLATED	block	-
+psi/standin/library_utility.esp	109	library_utility:get_packages/2	INFERENCE	block	-
+psi/standin/library_utility.esp	123	library_utility:get_class_id_atom_list/4	INFERENCE	block	-
 psi/standin/list.esp	24	list:class create/2	INTERPOLATED	block	yes
 psi/standin/list.esp	33	list:add_last/2	INTERPOLATED	block	-
 psi/standin/list.esp	38	list:add/2	INTERPOLATED	block	yes
@@ -909,6 +911,7 @@ psi/standin/set.esp	41	set:clear/1	INTERPOLATED	block	-
 psi/standin/set.esp	44	set:get_contents/2	INTERPOLATED	block	-
 psi/standin/set.esp	51	set:put_contents/2	INTERPOLATED	block	-
 psi/standin/set.esp	57	set:in/2	INTERPOLATED	block	-
+psi/standin/set.esp	64	set:remove/2	INTERPOLATED	block	-
 psi/standin/shell.esp	60	shell:goal/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/shell.esp	77	shell:top_level/1	OURS	block	-
 psi/standin/shell.esp	85	shell:error_in/3	INFERENCE	block	yes
@@ -1061,9 +1064,10 @@ psi/standin/standard_editor.esp	1063	standard_editor:to_whiteboard/1	OURS	block	
 psi/standin/standard_editor.esp	1067	standard_editor:from_whiteboard/1	INTERPOLATED	block	-
 psi/standin/standard_editor.esp	1087	standard_editor:romaji_mode/1	HELD	block	-
 psi/standin/standard_editor.esp	1090	standard_editor:word_processor_mode/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	1157	standard_editor:convert_region/1	OURS	block	-
-psi/standin/standard_editor.esp	1171	standard_editor:set_package/1	OURS	block	-
-psi/standin/standard_editor.esp	1191	standard_editor:catalogue_and_save/1	OURS	block	-
+psi/standin/standard_editor.esp	1099	standard_editor:is_word_processor_mode/1	INFERENCE	block	-
+psi/standin/standard_editor.esp	1165	standard_editor:convert_region/1	OURS	block	-
+psi/standin/standard_editor.esp	1179	standard_editor:set_package/1	OURS	block	-
+psi/standin/standard_editor.esp	1199	standard_editor:catalogue_and_save/1	OURS	block	-
 psi/standin/standard_input_file.esp	45	standard_input_file:class create/3	OURS	block	-
 psi/standin/standard_input_file.esp	66	standard_input_file:close_input/1	INTERPOLATED	block	-
 psi/standin/standard_input_file.esp	72	standard_input_file:file/2	INTERPOLATED	block	-
@@ -1353,6 +1357,10 @@ psi/standin/with_pmacs_window.esp	32	with_pmacs_window:class create_with_input/4
 psi/standin/with_pmacs_window.esp	40	with_pmacs_window:class create_with_input/5	INFERENCE	block	-
 psi/standin/with_shared_window.esp	25	with_shared_window:assign_window/1	INFERENCE	block	-
 psi/standin/with_shared_window.esp	33	with_shared_window:resign_window/1	INFERENCE	block	-
+psi/standin/with_two_labels.esp	32	with_two_labels:set_top_title/2	INFERENCE	block	yes
+psi/standin/with_two_labels.esp	35	with_two_labels:get_top_title/2	INFERENCE	block	-
+psi/standin/with_two_labels.esp	39	with_two_labels:set_bottom_title/2	INFERENCE	block	yes
+psi/standin/with_two_labels.esp	42	with_two_labels:get_bottom_title/2	INFERENCE	block	-
 psi/standin/world.esp	34	world:class create/2	INTERPOLATED	block	yes
 psi/standin/world.esp	46	world:define/3	INTERPOLATED	block	-
 psi/standin/world.esp	53	world:set_default_logical_name/2	INTERPOLATED	block	yes

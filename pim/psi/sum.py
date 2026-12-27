@@ -190,9 +190,21 @@ def install(m, route='held'):
         raise SystemExit('sum: classes fail to compile: %r' % (rep['failed'],))
     if not hasattr(m, 'catalogue'):
         m.catalogue = {}
+    import espc
+    import kl0 as K
+    st = K.dynamic_store(m.lib)
     for t in ts:
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+        # 2026-12-26 (the World Knowledge Editor): a class's dynamic
+        # predicates start with their source clauses, as a catalogued
+        # class's do (librarian_simpos reset_dynamic, espc DYNAMIC_SOURCE;
+        # INFERENCE there).  Without it class wk (wk.v32:28-35 `:- dynamic`,
+        # its 260 rel/is_a/... facts from :38) answered no is_a(root, X),
+        # and main.wkm root_surch/1 asserted is_a(root,icot) in their place
+        for p in t.locals:
+            if p.name.endswith(espc.DYNAMIC_SOURCE):
+                st[(t.id, p.name[:-len(espc.DYNAMIC_SOURCE)], p.arity)] = [('code', p.offset)]
     for name in SAMPLES:
         for ext in ('mea', 'org'):
             txtstrct.put_file(m, FS.ME, '%s.%s' % (name, ext),
@@ -215,6 +227,9 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'end': (170, 258),
     'show_meaning': (510, 150), 'show_anaphora': (510, 168), 'show_frames': (510, 186),
     'show_coherence': (510, 204),
+    # the World Knowledge Editor's command window (main_win.wkm:44-58, its
+    # last item 終, the drawn sum_wkm_3_wkm.png)
+    'wkm_end': (418, 174),
 }
 # the display windows' prompt (windows.v32 menu/1: "リターン:終了,l:一覧,
 # 番号:表示 >"): l lists, a number shows one, RETURN alone ends
@@ -249,7 +264,9 @@ SESSIONS = {
     'show': ['menu', 'summarizing', 'load', 'textname', 'analysis',
              'show_frames', 'frames_list', 'frames_one', 'frames_leave', 'end'],
     'edit': ['menu', 'debugger', 'editor'],
-    'wkm': ['menu', 'debugger', 'wkm'],
+    # MAN 3 (3) "Select "End"": 終 (MAN.j 「終」を選ぶ); MAN 3 (2) names no
+    # particular item to operate, so none is chosen before it
+    'wkm': ['menu', 'debugger', 'wkm', 'wkm_end'],
 }
 
 
@@ -415,7 +432,20 @@ def report(sess, stop):
     _pm, db = utter.window_texts(sess)
     return dict(stop=str(stop), where=where(sess)[:6], stages=getattr(sess, 'sum_stages', []),
                 warnings=sess.sum_warnings, counts=counts, eval=ev, awindow=rows['awindow'],
-                fwindow=rows['fwindow'], debugger=db)
+                fwindow=rows['fwindow'], debugger=db, wk_bak=wk_bak(m))
+
+
+def wk_bak(m):
+    """[line count, first line] of me:wk.bak, the held backup_wk's output
+    (backup.v32: the wk predicates written with putt/2), or None"""
+    import chal
+    import simpos_fs as FS
+    try:
+        f = chal.file_entry(m, 'wk.bak')
+    except KeyError:
+        return None
+    lines = FS.text_of(m.get_slot(f, 'contents').codes()).rstrip('\n').split('\n')
+    return [len(lines), lines[0]]
 
 
 def main(argv):

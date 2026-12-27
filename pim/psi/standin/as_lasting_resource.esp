@@ -1,0 +1,22 @@
+% SCAFFOLDING stand-in for SIMPOS's class `as_lasting_resource`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost.  KWIC (IFS No.47, 2026-12-26): the keyword editor's macro pool
+% (kwic-esp inEditor2.esp, inEditorMacro_Pool, natures as_lasting_resource
+% and with_lock) and the searched-pool manipulator (expMan.esp:55, :154,
+% :1064 `:assign(Pool)`, `:assign(Window)`) send it assign/1 (and resign/1,
+% the census: docs/simpos/required/classes.tsv, the kwic-esp row
+% {as_lasting_resource|with_lock} with assign/1, resign/1, lock/1,
+% unlock/1); pimfep names it too.
+%
+% THE NATURE LIST IS INFERENCE: a resource (as_resource.esp: assign/1,
+% assigned/1, resign/1 on the process's resources) that lasts, i.e. is
+% not given back when the process that assigned it ends; that release is
+% not modelled for as_resource either, so it has no method of its own.
+% LABEL: INFERENCE (the composition, from the name; every body as_resource's)
+
+class as_lasting_resource has
+
+nature
+        as_resource;
+
+end.
