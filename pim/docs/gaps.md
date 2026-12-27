@@ -18,7 +18,7 @@ the source file has the detail.
 | PIMOS | 1 | 2 | 1 | 4 |
 | apps PIMOS | 89 | 0 | 0 | 89 |
 | apps both | 12 | 0 | 0 | 12 |
-| apps SIMPOS | 11 | 0 | 0 | 11 |
+| apps SIMPOS | 10 | 0 | 0 | 10 |
 | apps other | 3 | 0 | 0 | 3 |
 | census classes | 1 | 69 | 0 | 70 |
 | census built-ins | 95 | 0 | 0 | 95 |
@@ -28,7 +28,7 @@ the source file has the detail.
 | reconstruction | 4 | 51 | 0 | 55 |
 | not held | 0 | 0 | 10 | 10 |
 | infrastructure | 2 | 0 | 0 | 2 |
-| **all** | **250** | **439** | **71** | **760** |
+| **all** | **249** | **439** | **71** | **759** |
 
 ## What next, in order (across tracks)
 
@@ -316,18 +316,17 @@ Each FAIL is a `SPOT-*` row below. Earlier audit: `docs/simpos/source_check_2026
 | APP-S:quixote | quixote (No. 11) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS: - (psi/readme/quixote.md: with its ESP half and a client over a loopback socket; six printed answers of... | the difference (ifs_apps.md §4); ESP half: B1 + 0 SIMPOS classes / 3 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-S:helic2 | helic2 (No. 54) | BUILD | RUNS-DIFFERS: RUNS-DIFFERS: - (psi/readme/helic2.md: with its ESP half, the lost build products made again from its own source; 13... | the difference (ifs_apps.md §4); ESP half: B1 + 0 SIMPOS classes / 1 built-ins beyond MENDELS (census), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 
-### apps SIMPOS (11)
+### apps SIMPOS (10)
 
 | id | gap | type | current fill (label) | closing evidence | source |
 |---|---|---|---|---|---|
 | APP-E:cal_esp | Constraint Logic Programming Language: CAL in ESP (No. 19) | BUILD | PARTIAL: cal2.12 (the CAL processor) compiles whole (45 classes, no refusal since espc new_atom/1, F6 tenth); from "CAL" (OURS... | the CAL debugger (deb2.12) and the context tree's node names (initial_set/2 protocol): psi/readme/cal_esp.md, then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-E:papyrus | Program Generation System: PAPYRUS (No. 23) | BUILD | PARTIAL: ICOT's own compiled packages (the ten held .pak files) run on kl0; from "PAPYRUS" (OURS item) the PROOF EDITOR (manua... | inside the Utility, lemmA and tRee menus (manual 3.3-3.4), not tried; owner decision: the blank SIMPOS writes before a bracketed operand... | `docs/run_everything_plan.md` |
-| APP-E:euod | Reasoning System: EUODHILOS (No. 28) | BUILD | PARTIAL: compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to f822; no manual held: from "EUODH... | p107's backward derivation (&I), the interpolated one and joining proof fragments (psi/readme/euod.md), then RUNS-MATCHES | `docs/run_everything_plan.md` |
 | APP-E:fuzclust | Fuzzy Clustering Tool (No. 29) | BUILD | RUNS-NO-ORACLE: compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, problem and participant menus run... | the side routes not driven: del and undel, その他 (another phase), 更新, the range menu's はい, 木 / 枝 / 葉 of the tree window, talk and message;... | `docs/run_everything_plan.md` |
-| APP-E:cil | Linguistic Knowledge Description Language (No. 40) | BUILD | PARTIAL: espc over the held source: 150 ESP classes compile (0 dropped, 0 failed, 103 predicates refused, the kl0 capsule's ma... | the tools past their first window: tracing a goal, inspecting a variable, the editor's compile, the browser (psi/readme/cil.md Open), the... | `docs/run_everything_plan.md` |
+| APP-E:cil | Linguistic Knowledge Description Language (No. 40) | BUILD | PARTIAL: espc over the held source: 150 ESP classes compile (0 dropped, 0 failed, 103 predicates refused, the kl0 capsule's ma... | inspecting a variable, the browser (psi/readme/cil.md Open), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:sum | Summarizing Support System (No. 45) | BUILD | PARTIAL: 109 classes compile (title.v32 skipped, as INSTALL allows); from the debugger with MAN.j's line the Summarizing Progr... | the .con route (open decision 1), MAN 3 (3)'s save window (psi/readme/sum.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:icotext | A Support System for Generating Controled Jpanese Text and S (No. 46) | BUILD | PARTIAL: runs from the system menu (OURS item) to its own exit: a sentence typed or picked from the file goes through LAX (the... | 再解析 from the dependency window fails (FINDING: held ict_gen overwrites its data); the grammar is OURS (rdg_v26_4 not held); the owner que... | `docs/run_everything_plan.md` |
-| APP-E:kwic_esp | A Sentence Retrieval Tool: KWIC(on ESP) (No. 47) | BUILD | PARTIAL: espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, 5 predicates refused (14 with... | the keyword editor's 検索を行う and キーワードを保存する (kwike.tex), then the other top-menu items (psi/readme/kwic_esp.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
+| APP-E:kwic_esp | A Sentence Retrieval Tool: KWIC(on ESP) (No. 47) | BUILD | PARTIAL: espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, 5 predicates refused (14 with... | the results window's other commands (kwod.tex), then the other top-menu items (psi/readme/kwic_esp.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-E:gog_esp | Go Playing Game System "GOG"(The Sequential Version) (No. 52) | BUILD | PARTIAL: 227 classes compile (cgscmp.com's list, HELD; 17 predicates refused, 2026-12-10, the joseki learning tool among them)... | owner question 8b: accept the cut of a primary for every program (recommended; psi/readme/gog_esp.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-C:41 | The Syntactic Analyzer (No. 41) | BUILD | NOT-RUN: SIMPOS entry held under unix/ (apps_plan.md §4) | B1, then an ESP census row, then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |
 | APP-U:pmeter | PIMOS src_util/pmeter | BUILD | PARTIAL: rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, reached by 601/620 through the held pi... | over 64 PEs: blt 57 move_string_elements; idle time measured on ref/native only (paragraph.md), then RUNS-NO-ORACLE | `docs/run_everything_plan.md` |

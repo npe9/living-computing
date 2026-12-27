@@ -782,7 +782,22 @@ efield!(eg_hooked, es_hooked, hooked, false);
 efield!(eg_stop, es_stop, stop_before, false);
 efield!(eg_codes, es_codes, codes, false);
 efield!(eg_models, es_models, models, true);
-efield!(eg_lib, es_lib, lib, false);
+efield!(eg_lib, es_lib0, lib, false);
+/// the library: its templates are watched, so that a class catalogued again
+/// drops the method caches.  Its old code going does not do that when the
+/// code has run: the engine keeps it (code::adopt)
+unsafe extern "C" fn es_lib(o: O, v: O, c: *mut c_void) -> c_int {
+    if !v.is_null() && v != f::Py_None() {
+        let t = f::PyObject_GetAttrString(v, c"templates".as_ptr());
+        if t.is_null() {
+            f::PyErr_Clear();
+        } else {
+            code::watch(t);
+            dec(t);
+        }
+    }
+    es_lib0(o, v, c)
+}
 efield!(eg_cslots, es_cslots, class_slots, false);
 efield!(eg_fh, es_fh, fail_hook, false);
 efield!(eg_dh, es_dh, dispatch_hook, false);

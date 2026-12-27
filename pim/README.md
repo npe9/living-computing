@@ -16,6 +16,11 @@ and many ICOT applications ran on.
 a short page for KL1 researchers. It runs ICOT's unchanged PIMOS 3.6 on
 N PE threads, with ICOT's parallel n-queens programs typed at its shell.
 
+**A tutorial:** [`docs/tutorial.md`](docs/tutorial.md) is a day at ICOT in
+eight short sessions, from logging in to SIMPOS to running MENDELS across
+the PSI and PIMOS, then what people did with these machines and where the
+idea was going.
+
 ## Quick start: running the emulators
 
 How to boot the held PIMOS 3.6 and run the n-queens programs on it;
