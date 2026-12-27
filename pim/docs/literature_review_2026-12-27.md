@@ -178,13 +178,13 @@ Below the line: the discourse and text-structure reports; Kappa's front-end scre
 - **Qute on VAX/UNIX:** ask with the existing Qute request.
 - `acquisition_ask_list.md` §6 has these in its own form.
 
-## 7. Owner questions
+## 7. Owner decisions (2026-12-27)
 
-1. **May this environment reach the ICOT archive?** **Answered 2026-12-27:** "The main computer can the
-   cloud may not". The fetch runs on the main computer (`tools/fetch_trtm.py`).
-2. **Fetch the priority reports, or all 1,689?** Recommended: the priority list now, then all. The 505 held PDFs of
-   `lit/trtm/` take 442 MB, so the rest would be about 1.5 GB (INFERENCE). Keep the bulk on disk with checksums and
-   commit only what a model cites.
-3. **Start on the held oracles now?** Recommended: yes, with DISC's `nemuri`, then EUODHILOS, then GOG's analysis mode. Neither needs network access.
-4. **Pause new OURS work on LAX and SAX until TM-756 and TR-362 are read?** Recommended: yes. Keep what is built, labelled OURS.
-5. **Add §3's systems to the reconstruction list?** Recommended: record them, and build none until §5 is done.
+The owner answered "The main computer can the cloud may not" (question 1) and "Do recommended" (the rest).
+
+1. **Fetching** runs on the main computer: `python3 -I tools/fetch_trtm.py`.
+2. **What to fetch:** the priority list first, then `--all`. The 505 held PDFs of `lit/trtm/` take 442 MB, so the rest
+   would be about 1.5 GB (INFERENCE). The bulk stays on disk with checksums; commit only what a model cites.
+3. **The held oracles start now:** DISC's `nemuri`, then EUODHILOS, then GOG's analysis mode.
+4. **No new OURS work on LAX and SAX** until TM-756 and TR-362 are read. What is built stays, labelled OURS.
+5. **§3's systems are recorded** in `named_not_held.md` §6; none is built until §5's list is done.
