@@ -3502,7 +3502,12 @@ master aed53cfe. Six sets lose blt 46 SUBcnst (leave_off, sderef_off,
 undf_as_ref, model_trap_off, model_refuses_unbound, illegal_input_code_6),
 whose five trapping samples are gone; each is still caught.
 
-@@COUNT@@
+`kl0_count --inject`: **105 injections, 92 caught** (master: 102, 89), the
+same 13 not caught as at the seventeenth milestone, none lost. The three new
+ones put kl0.py's old behaviour back: kl0_unbound_stored and kl0_frozen_read
+are caught on held code (the census; ICOT's switches) and on our cells,
+kl0_melt_copies on our cells only (cases 15 and 16: no held run melts what
+is not frozen).
 
 Spec files: 24 more injections, those that plant in a stand-in the port
 changed (cal_esp, fuzclust, live_memory, papyrus, pmacs_features,
