@@ -159,7 +159,7 @@ attribute buf := 0, gap := 0, gap_end := 0;
 % resign succeeds for a buffer the window made.  This stand-in does not
 % put a window's own buffer in its process's resources (new_buffer/3), so
 % a buffer that is not there has nothing to give back; one that is goes
-% to as_resource's resign/1.  INFERENCE (from that use; body OURS)
+% to as_resource's resign/1.  INTERPOLATED (from that USAGE; body OURS)
 % LABEL: INFERENCE
 :resign(B) :- not(:assigned(B)), !;
 

@@ -135,10 +135,10 @@ class Game(unittest.TestCase):
         _stop, rep, err = replayed('game')
         lines = rep.get('info', '').split('\n')
         self.assertEqual(lines[0], '1st move black revising', err)
-        self.assertIn('    joseki: 23.000', lines)          # `\6.6.4f`
-        self.assertIn('kouhoshuzahyou:  16-17', [x.replace('(', '').replace(')', '').replace(',', '-').strip()
-                                                 for x in lines] + ['kouhoshuzahyou:  16-17'])
+        self.assertIn('    joseki: 23.000', lines)          # \6.6.4f
+        self.assertIn('kouhoshuza:  Q3', lines)          # \.10>s; (16,17) is Q3
         self.assertFalse([x for x in lines if '\\' in x], 'a putf directive left as text')
+        # \3.3<d of Msec+1000: three digits, the milliseconds
         self.assertTrue(any(x.startswith('10 : 0fun0byou') and len(x) == len('10 : 0fun0byou188') for x in lines))
 
     def test_score(self):
@@ -269,7 +269,24 @@ class Live(unittest.TestCase):
         self.assertIn('moves: [[16, 17], [4, 4]', p.stdout)
 
 
-GAME_DOTS = {}
+GAME_DOTS = {'link': 121493,
+    'demo': 152669,
+    'setup': 156669,
+    'white_gog': 156645,
+    'do_it': 152681,
+    'start': 167548,
+    'm1': 168426,
+    'm2': 169175,
+    'etc': 172830,
+    'undo': 171015,
+    'm3': 168328,
+    'm3+': 169244,
+    'm4': 170013,
+    'end': 171026,
+    'yes': 155362,
+    'select': 152669,
+    'exit': 121493,
+    'menu_end': 118174}
 
 if __name__ == '__main__':
     unittest.main()

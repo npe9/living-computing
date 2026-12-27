@@ -64,7 +64,7 @@
 
     % :receive(Port, ^Object) -- PRINTED-INTERFACE: TR-056 PDF p14 (folio
     % 12) "To receive an object from a channel  :receive(Channel,Object)";
-    % the body INFERENCE: the printed receive/3 (channel.esp, TM-100
+    % the body INTERPOLATED: the printed receive/3 (channel.esp, TM-100
     % Fig. 3.7) without its sender, as send/2 above is send/3 with the
     % port as the sender.  HELD-SOURCE callers: GOG FCOMMU.ESP
     % receive_msg/2 and FEP.ESP getb/3 (the two ends of one connection,

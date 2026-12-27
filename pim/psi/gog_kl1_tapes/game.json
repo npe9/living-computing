@@ -297,7 +297,7 @@
     "000000290000000000000001000000010000002c000400030002000a236d2361236b2365213223702368236123732365000200032361236c236c000000000004"
    ],
    "to_psi": [
-    "00000029000000000000026c00000002ffffffff000000c800000001000400020002000c2364236923732370236c23612379213223742369236d2365000500010005000a000400020000000000010000000000050004000200000000000200000000000a0004000200000000000300000000001300040002000000000004000000000005000400020000000000050000000000050004000200000000000600000000000c0004000200000000000700000000000f00040002000000000008000000000000000400020000000000090000000000000004000200000000000a00000000009d"
+    "00000029000000000000026c00000002ffffffff000000c800000001000400020002000c2364236923732370236c23612379213223742369236d2365000500010005000a00040002000000000001000000000005000400020000000000020000000000050004000200000000000300000000002300040002000000000004000000000005000400020000000000050000000000050004000200000000000600000000000c0004000200000000000700000000000f00040002000000000008000000000000000400020000000000090000000000000004000200000000000a00000000009d"
    ]
   },
   {
@@ -686,8 +686,8 @@
    "exit": 121493,
    "menu_end": 118174
   },
-  "instructions": 47528807,
-  "pim_seconds": 3.4,
+  "instructions": 47526325,
+  "pim_seconds": 3.9,
   "window": "Login procedure starts.OK. Your initial program starts.\nGood luck!\nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : pimos\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2] package: define(gog,user) .\n\n[3] default_package gog .\n\n[4] load\">sys>user>cgs>gog_y.exe\" .\nLoad File : PSI::>sys>user>cgs>gog_y.exe.1\n\"gog:: count\" Loaded\n\"gog:: rktcd\" Loaded\n\"gog:: commu\" Loaded\n\"gog:: moyoh\" Loaded\n\"gog:: tencd\" Loaded\n\"gog:: jskdat\" Loaded\n\"gog:: rencd\" Loaded\n\"gog:: shicho\" Loaded\n\"gog:: disp\" Loaded\n\"gog:: cond\" Loaded\n\"gog:: pot\" Loaded\n\"gog:: nzk\" Loaded\n\"gog:: client_y\" Loaded\n\"gog:: server\" Loaded\n\"gog:: capcd\" Loaded\n\"gog:: henten\" Loaded\n\"gog:: d4capcd\" Loaded\n\"gog:: onksn\" Loaded\n\"gog:: d4cap\" Loaded\n\"gog:: gun\" Loaded\n\"gog:: capture\" Loaded\n\"gog:: gog\" Loaded\n\"gog:: mcap\" Loaded\n\"gog:: guncd\" Loaded\n\"gog:: zokub\" Loaded\n\"gog:: ten\" Loaded\n\"gog:: ksncd\" Loaded\n\"gog:: nextmv\" Loaded\n\"gog:: gunb\" Loaded\n\"gog:: kyoudo\" Loaded\n\"gog:: lab\" Loaded\n\"gog:: d4cap_y\" Loaded\n\"gog:: ban\" Loaded\n\"gog:: tcv\" Loaded\n\"gog:: zoku\" Loaded\n\"gog:: tempdm\" Loaded\n\"gog:: ren\" Loaded\n\"gog:: move\" Loaded\n\"gog:: phase\" Loaded\n\"gog:: ucv\" Loaded\n\"gog:: ksn\" Loaded\n\"gog:: ptn\" Loaded\n\"gog:: zahyo\" Loaded\n\"gog:: rin\" Loaded\n\"gog:: ksnb\" Loaded\n\"gog:: client\" Loaded\n\"gog:: jsk\" Loaded\n\"gog:: renketsu\" Loaded\nLoad Succeeded\n\n[5] gog:: gog .\n\n % End of take ( PSI::>sys>user>pmpsi>setup.com.1 ) %\n\n[6] "
  }
 }
