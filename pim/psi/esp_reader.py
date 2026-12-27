@@ -370,11 +370,15 @@ class Reader:
 
 # -- with an operator pool (module doc, MENDELS's operator pool) ------------
 
+# DESQ (IFS No.64, 2026-12-27): a float with an exponent written `E+3`:
+# desq's ESP half reads its KL1 solver's answers with gett/2, which hold
+# 4.861608E+2 (HELD-SOURCE call_to_kl1.esp convert_string_to_term/2;
+# newfloatToReal.esp's comment `2.3E+3`); before, a syntax error
 TOKEN_OPS = re.compile(r'''
    (?P<ws>\s+|%[^\n]*)
  | (?P<str>"(?:[^"]|"")*")
  | (?P<qatom>'(?:[^']|'')*')
- | (?P<flt>-?\d+\.\d+(?:\^-?\d+)?)
+ | (?P<flt>-?\d+\.\d+(?:\^-?\d+|[eE][+-]?\d+)?)
  | (?P<num>-?\d+(?:'[0-9A-Za-z]+)?)
  | (?P<var>[A-Z_][A-Za-z0-9_]*)
  | (?P<atom>(?:[a-z]|<[0-9a-f]{4}>)(?:[A-Za-z0-9_$]|<[0-9a-f]{4}>)*(?:\#\#[A-Za-z_][A-Za-z0-9_]*)?

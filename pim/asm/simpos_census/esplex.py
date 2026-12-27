@@ -133,6 +133,16 @@ def jis_decode(raw):
         if b in (0x0a, 0x0d):
             out.append(chr(b)); i += 1
             continue
+        if mode == 'k' and raw[i:i + 2] == b'~~':
+            # DESQ (IFS No.64, 2026-12-26): 0x7E7E, the last cell of the
+            # code and in no character set, is layout, a full-width blank:
+            # the held desq predic.esp:2119 has four of them between a
+            # goal's `)` and its `,` in a clause the PSI compiled
+            # (INFERENCE: an editor's fill; the only four in the held ESP
+            # files, MEASURED); before, they ended the clause's term and
+            # it was dropped with the 34 that call it
+            out.append('\u3000'); i += 2
+            continue
         if mode == 'k' and 0x21 <= b < 0x7f and i + 1 < n and 0x21 <= raw[i + 1] < 0x7f:
             try:
                 out.append(bytes([b | 0x80, raw[i + 1] | 0x80]).decode('euc_jp'))
@@ -340,6 +350,14 @@ def tokenize(text):
                 # infix `*` and dropped phase(Class,execute)
                 if any(p in OPS and OPS[p][0] is None for p in parts[1:]):
                     parts = [s]
+                # nor when nothing follows that an operand could be: a run
+                # right before `,` `)` `]` `}` or `|` is an atom standing as
+                # an argument (DESQ, IFS No.64, 2026-12-26: qucomp/
+                # operat1.esp:114, :140 `:add_operator(Op_pool, :=:, xfx,
+                # 700)`, HELD-SOURCE, read before as `:=` and `:`; the same
+                # DEC-10 rule, INFERENCE)
+                elif len(parts) > 1 and re.compile(r'\s*[,)\]}|]').match(text, j):
+                    parts = [s]
             first = True
             for p in parts:
                 toks.append(('atom', p, line, ws if first else False))
@@ -520,6 +538,13 @@ class Reader:
             elif typ == 'punct' and v == '|':
                 name = '|'
             elif typ == 'atom' and v in OPS:
+                name = v
+            elif typ == 'qatom' and v in OPS and OPS[v][1] and self.starts_term(self.peek(1)):
+                # a quoted operator name between two terms is the operator
+                # (DESQ, IFS No.64, 2026-12-26: assertretract.esp:146 `Data
+                # '=..' [Predicate|Args]`, HELD-SOURCE; quotes do not
+                # change an atom, INFERENCE); before, `trailing tokens` and
+                # the clause was dropped
                 name = v
             else:
                 break

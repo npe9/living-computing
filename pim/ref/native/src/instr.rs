@@ -647,6 +647,28 @@ fn and(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     }
 }
 
+// pimm.py i_complement (2026-12-15; ported 2026-12-26)
+fn complement(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    match m.g_int(x) {
+        Some(a) => {
+            m.set_reg(y, w(INT, !(a as u32)));
+            ok()
+        }
+        None => m.guard_fail(),
+    }
+}
+
+// pimm.py i_or (2026-12-26)
+fn or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    match (m.g_int(x), m.g_int(y)) {
+        (Some(a), Some(b)) => {
+            m.set_reg(z, w(INT, (a | b) as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
 fn shift_right(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     match (m.g_int(x), m.g_int(y)) {
         (Some(a), Some(b)) if (0..32).contains(&b) => {
@@ -2920,6 +2942,31 @@ fn set_string_element(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u3
     Ok(Next::Jump(pc + 2))
 }
 
+// pimm.py i_copy_string_elements (2026-12-26): the manual's exceptions are
+// raised here as the other string built-ins' are
+fn copy_string_elements(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    let wd = m.cell(pc + 1).v;
+    let ops = [x, y, z, wd >> 24, wd >> 16 & 0xff, wd >> 8 & 0xff, wd & 0xff];
+    m.builtin("copy_string_elements", &ops, &[], None, |m, v| {
+        let (size, mut e1) = m.need_string(v[0])?;
+        let (size2, e2) = m.need_string(v[3])?;
+        let p1 = m.need_int(v[1])?;
+        let n = m.need_int(v[2])?;
+        let p2 = m.need_int(v[4])?;
+        if size != size2 {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(4), "built-in exception: copy_string_elements widths");
+        }
+        let (l1, l2) = (e1.len() as i64, e2.len() as i64);
+        if !(0 <= p1 && 0 <= p2 && 0 <= n && p1 + n <= l1 && p2 + n <= l2) {
+            let at = if !(0 <= p1 && p1 <= l1) { 2 } else if !(0 <= p2 && p2 <= l2) { 5 } else { 3 };
+            return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(at), "built-in exception: copy_string_elements range");
+        }
+        e1[p1 as usize..(p1 + n) as usize].copy_from_slice(&e2[p2 as usize..(p2 + n) as usize]);
+        Ok(vec![m.make_string(size, &e1)?, v[3]])
+    })?;
+    Ok(Next::Jump(pc + 2))
+}
+
 fn new_vector(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     m.builtin("new_vector", &[x, y], &[], None, |m, v| {
         let n = m.need_int(v[0])?;
@@ -3463,6 +3510,8 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_floating_point_divide" => b_floating_point_arith,
         "exclusive_or" => exclusive_or,
         "and" => and,
+        "or" => or,
+        "complement" => complement,
         "shift_right" => shift_right,
         "shift_left" => shift_left,
         "modulo" => modulo,
@@ -3607,6 +3656,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_vector" => b_vector,
         "b_vector_element" => b_vector_element,
         "set_string_element" => set_string_element,
+        "copy_string_elements" => copy_string_elements,
         "new_vector" => new_vector,
         "set_vector_element" => set_vector_element,
         "enqueue_goal_to_processor" => enqueue_goal_to_processor,

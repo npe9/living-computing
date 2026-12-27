@@ -183,6 +183,8 @@ attribute shut := no, collections := 0;
 % 2026-12-14, OURS: the whiteboard (whiteboard/2) and the instance
 % get_instance/2 answers, 0 until first asked for.
 attribute whiteboard := 0, instance := 0;
+% argus_v (2026-12-26, OURS): the windows read for clicks (click(m) below)
+attribute click_readers := [];
 % Step 3m, OURS: `keyboard`, a stream of the character codes typed (the
 % keyboard handler's output, B4: its class is lost), read by the selected
 % window (standard_io_window.esp) until window M7, since then holding only
@@ -399,6 +401,30 @@ attribute whiteboard := 0, instance := 0;
         unpeel(Lifted),
         wake(Class);
 
+% :put_aside(#coordinator, W) and :bring_back(#coordinator, W) -- argus_v
+% (IFS No.31, 2026-12-26; selectors and bodies OURS): a window deactivated
+% leaves the screen with its own dots kept (window_pane.esp lift/1; TM-225
+% p10, a hidden window's image is saved), and activated or shown again
+% comes back on top with them (lay/1).  Until then deactivate/1 erased the
+% pane, and a later show/1 left it off the screen: argus_v's
+% load_select_window is deactivated after `load` and shown for `select`.
+% INTERPOLATED (selectors and bodies OURS): see above.
+:put_aside(Class, W) :-
+        melt(Class!windows, Windows), above(Windows, W, Above),
+        peel(W!pane, Above, Lifted),
+        :lift(W!pane), :kept_aside(W!pane),
+        melt(Class!windows, Windows1), without(Windows1, W, Ws),
+        to_slot(Ws, WindowsF), Class!windows := WindowsF,
+        unpeel(Lifted),
+        wake(Class);
+% INTERPOLATED (selector and body OURS): see put_aside/2.
+:bring_back(Class, W) :-
+        melt(Class!windows, Windows), freeze([W | Windows], WindowsF),
+        Class!windows := WindowsF,
+        :self(#process, P),
+        melt(Class!owners, Owners), freeze([[W, P] | Owners], OwnersF), Class!owners := OwnersF,
+        :brought_back(W!pane), :lay(W!pane);
+
 % :peel(#coordinator, W, Lifted) and :unpeel(#coordinator, Lifted) --
 % window M7 (selectors and bodies OURS): every window above W lifted, top
 % first, so W's pane can be drawn again as the top one (pmacs_window.esp
@@ -557,6 +583,12 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :host_clipboard(Class, S) :- :whiteboard(Class, WB), :write(WB, S);
 
+% :click_reader(#coordinator, W) -- argus_v (2026-12-26; selector and body
+% OURS): W's program reads its clicks
+% INTERPOLATED (selector and body OURS)
+:click_reader(Class, W) :- melt(Class!click_readers, Rs), freeze([W | Rs], F),
+        Class!click_readers := F;
+
 instance
 
 % :get_whiteboard(C, ^WB) -- USAGE (cal-esp deb2.12/dmenu.esp:866, on the
@@ -630,6 +662,17 @@ click(Class, l, X, Y) :- Class!menu_pane \== 0, !, melt(Class!dialogue, Dialogue
 click(Class, l, X, Y) :- Class!dialogue \== [], !, melt(Class!dialogue, Dialogue),
         corner(Class, Dialogue, X, Y);
 click(Class, l, X, Y) :- !, melt(Class!windows, Windows), visit(Class, Windows, X, Y);
+% argus_v (IFS No.31, 2026-12-26, OURS): the middle button's single click
+% `mouse#m` on the selected window goes to it when a program reads its
+% clicks (standard_io_window.esp read_click_with_position/4; PRINTED
+% argus-v MANUAL section 6 and 8 "middle click the ... button", "middle click in the
+% proof courses window"); on any other window it opens the window
+% manipulator, as before
+click(Class, m, X, Y) :- Class!menu_pane == 0, Class!dialogue == [],
+        melt(Class!windows, Windows), under_mouse(Windows, X, Y, W),
+        S = Class!selected, S == W,
+        melt(Class!click_readers, Rs), member(W, Rs), !,
+        :middle_click(W, X, Y);
 click(Class, m, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
         manipulator(Class, Windows, X, Y);
 % kl1graph (2026-12-03, OURS): the left button's double click `mouse#ll`

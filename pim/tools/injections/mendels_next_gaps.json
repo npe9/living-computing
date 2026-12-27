@@ -58,8 +58,8 @@
   {
    "name": "flt_not_ground",
    "file": "psi/espc.py",
-   "old": "    if k in ('atom', 'int', 'str', 'class', 'flt'):",
-   "new": "    if k in ('atom', 'int', 'str', 'class'):",
+   "old": "    if k in ('atom', 'int', 'str', 'str8', 'class', 'flt'):",
+   "new": "    if k in ('atom', 'int', 'str', 'str8', 'class'):",
    "expect": [
     "test_census",
     "test_compile",

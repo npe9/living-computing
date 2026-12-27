@@ -106,6 +106,9 @@ LABELS = {
     ('simpos##standard_output_file', 'instance', 'putt', 2):
         'INTERPOLATED (selector HELD-SOURCE MENDELS med_util.esp:171; the text KNOWN-PLAINTEXT from the held '
         'example*.med, simpos_files.unparse; body OURS)',
+    ('simpos##standard_output_file', 'instance', 'putt', 3):
+        'INTERPOLATED (selector HELD-SOURCE desq compp4t.esp:222, 2026-12-27; INFERENCE putt/4 without VarsOut; '
+        'body OURS)',
     ('simpos##standard_output_file', 'instance', 'putt', 4):
         'INTERPOLATED (selector and form HELD-SOURCE MENDELS cpro_sys.esp:31, window.md §2.4; the named '
         'variables KNOWN-PLAINTEXT the held mendels/tree.key; an unnamed variable `A` KNOWN-PLAINTEXT the held '
@@ -1100,6 +1103,22 @@ def install(models, K):
             out = K.Cons(K.Vec([K.Str(name), var]), out)
         return m.proceed() if m.unify(m.x[2], out) else m.fail()
 
+    def output_putt3(m):
+        """:putt(Out, Term, Table).  HELD-SOURCE callers: desq
+        compp4t.esp:222, :229 `:putt(Fo,Comp_buff,Nvi)`, Nvi bound nowhere
+        and not read again; cal2.12 translate.esp:403, chal
+        translate.esp:250 with a table gett/3 gave.  INFERENCE: putt/4
+        without VarsOut (as standard_io_buffer's putt/3,
+        mendels_simpos.py); an unbound Table is an empty one and gets the
+        table of the names given (DESQ, IFS No.64, 2026-12-27)"""
+        table = K.deref(m.x[1])
+        out = m.x[2]
+        if isinstance(table, K.Var):
+            m.x[1], m.x[2], m.x[3] = K.NIL, table, out
+        else:
+            m.x[2], m.x[3] = K.Var(), out
+        return output_putt4(m)
+
     def putt4_names(term, names):
         """[(Var, name)] for the variables of TERM the table does not name,
         in the order putt writes them: `A`, `B`, ... `Z`, then `A1` ...,
@@ -1210,6 +1229,7 @@ def install(models, K):
         (('simpos##standard_output_file', 'instance', 'putl', 1), output_putl1),
         (('simpos##standard_output_file', 'instance', 'putt', 2), output_putt),
         (('simpos##standard_output_file', 'instance', 'putt', 4), output_putt4),
+        (('simpos##standard_output_file', 'instance', 'putt', 3), output_putt3),
         (('simpos##standard_output_file', 'instance', 'putb', 3), output_putb),
         (('simpos##standard_output_file', 'instance', 'putc', 2), output_putc),
         (('simpos##standard_output_file', 'instance', 'close_output', 1), output_close),

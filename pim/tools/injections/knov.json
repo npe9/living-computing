@@ -65,8 +65,8 @@
   {
    "name": "vector_tail_from_0",
    "file": "psi/kl0.py",
-   "old": "        self.x[c] = Vec(vec[p:])",
-   "new": "        self.x[c] = Vec(vec[:])",
+   "old": "self.vector_part(self.x[a], p, len(vec) - p)\n        self.nxt(code, off)\n\n    def op_put_vector_0",
+   "new": "self.vector_part(self.x[a], 0, len(vec))\n        self.nxt(code, off)\n\n    def op_put_vector_0",
    "expect": [
     "test_ends",
     "test_fig_4_13_hypotheses",

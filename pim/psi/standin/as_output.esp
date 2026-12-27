@@ -32,6 +32,16 @@
 
 class as_output has
 
+% logisim (IFS No.59, 2026-12-26), OURS scope switch: `on` when move_cursor/3
+% on a window whose inside units a program set to 1 dot counts dots, not
+% cells: simulation.esp:893-912 sets the units (1, 1) and puts a string in an
+% ellipse by dots, `:move_cursor(Obj,CntX-Rx+5,CntY-10), :write_line(Obj,Msg)`
+% (HELD-SOURCE), as window units are what a position is given in (TM-115
+% p41 "sets the inside units of the window").  `off`, the default, keeps cells
+% for the applications whose screens were read that way (MENDELS sets the
+% units too).  psi/app_link.py App.dot_cursor.
+attribute dot_cursor := off;
+
 instance
 
 % OURS representation: the window has text (basic_window.esp asks);
@@ -72,7 +82,17 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 % OURS): the cursor to column X, row Y.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 move_cursor/3; cells
 % INFERENCE, see the head)
+:move_cursor(W, X, Y) :- #as_output!dot_cursor == on, melt(W!units, Us), Us = [1, 1], !,
+        freeze([X, Y], F), W!dots_at := F;
 :move_cursor(W, X, Y) :- W!col := X, W!row := Y;
+% OURS: move_cursor/3's place in dots ([X, Y]; 0 none)
+attribute dots_at := 0;
+
+% :change_font(W, Font) -- logisim (2026-12-26), INTERPOLATED (selector and
+% arguments USAGE simulation.esp:881 `:change_font(Obj,Font11)`, before its
+% window's text is written; body OURS): the window's font, as set_font/2
+% LABEL: INFERENCE (USAGE)
+:change_font(W, F) :- :set_font(W, F);
 
 % INTERPOLATED (selector PRINTED-INTERFACE TM-125 p16, window.md §2.3 with
 % move_cursor/3; body OURS): the cursor's column X and row Y, as
@@ -93,7 +113,9 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 % row cleared, the drawings too (as_graphics.esp, OURS, 2026-11-30), and
 % the cursor home.
 % LABEL: INFERENCE (clear and home, window.md §2.3; the body OURS)
-:clear(W) :- W!text_rows := [], W!col := 0, W!row := 0, W!drawings := [], :redraw(W), !;
+:clear(W) :- C = W!canvas, C \== 0, !, :fill_in(C, 0, 0, C!iw, C!ih, reset);
+:clear(W) :- W!text_rows := [], W!col := 0, W!row := 0, W!drawings := [], W!dots_at := 0,
+        :redraw(W), !;
 
 % INTERPOLATED (selector OURS): the rows drawn in the inside, while the
 % top window's pane is uncovered (basic_window.esp contents/1).
@@ -120,6 +142,13 @@ lines(W, [10 | Cs], Acc) :- !,
         lines(W, Cs, []);
 lines(W, [C | Cs], Acc) :- lines(W, Cs, [C | Acc]);
 
+% logisim (OURS, see dot_cursor): at a cursor in dots the codes are drawn
+% there as a string, whole cells, and the cursor moves past it
+put_codes(W, Cs) :- melt(W!dots_at, At), At = [X, Y], !,
+        count(Cs, 0, N), new_string(S, N, 16), set_codes(S, 0, Cs),
+        :draw_string(W, X, Y, S, W!font, copy),
+        cell(W, _, Cw, _), times(N, Cw, 0, D),
+        value(X + D, X1), freeze([X1, Y], F), W!dots_at := F;
 % the codes put at the cursor in its row, the cursor moved past them
 put_codes(W, Cs) :-
         melt(W!text_rows, TextRows), row_codes(TextRows, W!row, Old),
@@ -154,6 +183,13 @@ first([C | Cs], N, [C | Ks]) :- first(Cs, N - 1, Ks);
 drop(L, 0, L) :- !;
 drop([], _, []) :- !;
 drop([_ | L], N, R) :- drop(L, N - 1, R);
+
+set_codes(_, _, []) :- !;
+set_codes(S, I, [C | Cs]) :- set_string_element(S, I, C), set_codes(S, I + 1, Cs);
+
+value(V, V);
+times(0, _, P, P) :- !;
+times(N, C, P0, P) :- times(N - 1, C, P0 + C, P);
 
 % (the empty-list clause's cut: 2026-12-27, the parallel GOG, OURS: the
 % next clause cannot match, and a caller's `fail` re-ran the call)

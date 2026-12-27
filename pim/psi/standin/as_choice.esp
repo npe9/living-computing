@@ -1,16 +1,160 @@
 % SCAFFOLDING stand-in for SIMPOS's mixin `as_choice`,
 % compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
-% the class body is lost.  A nature of 4 held classes (papyrus 3, kappa2;
-% classes.tsv, evidence tier A).
+% the class body is lost.  A nature of 5 held classes (papyrus 3, kappa2,
+% strtgysh's panel_choice_window; classes.tsv, evidence tier A).
 %
 % THE MANUAL: TM-125 p11 (4.2, 2) mixin classes): as_choice "the basic
-% function as a choice window; manages the choice items".  The choice
-% items' protocol is not printed there and no route here reaches a choice
-% window, so the mixin adds nothing yet: a send it should answer is
-% refused loudly as not stood in.
-% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p11, the name and role only;
-% empty)
+% function as a choice window; manages the choice items".  The items'
+% protocol is not printed there.
+%
+% STRTGYSH (IFS No.8, 2026-12-27), whose Control Panel is three inferior
+% windows of the class panel_choice_window (display.esp:216-313: natures
+% with_no_execute_choice_item, as_choice, as_mouse_input,
+% with_superior_input_buffer, inferior_window):
+%   - THE ITEMS, USAGE: the create option choice_list([{Label, choose, Key,
+%     [{Text, Value}, ...], Default, Doc}, ...]), as standard_choice_window
+%     .esp's; `:read(Superior, {Key, Value})` gives a choice at once
+%     (display.esp:79-83); `:set_item_value(W, Key, Value)`,
+%     `:retrieve_item(W, Key, ^Item)`, `:change_item(W, Key, Item)`.
+%   - THE LOOK, SCREENSHOT: the archive holds the PSI's screen of 6 April
+%     1992, dot for dot (doc/images/shot0.ps, shot2.ps, 1280 x 1024).
+%     MEASURED there, in font_13's 13 x 24 cells: an item a row, the rows 26
+%     dots apart, the first line 1 dot below the inside's top; the Label
+%     from the left edge; each Text after it, one cell before and one after
+%     it; the chosen Text on black, that block one dot wider on each side
+%     than the text and the cell's 24 dots high.
+%   - font_13 is not held: its glyphs are the default font's (OURS), in
+%     cells of 13 x 24 when basic_window.esp's switch font_13_cells is on,
+%     else in the font's own.
+% LABEL: INFERENCE (the protocol USAGE; the look SCREENSHOT)
 
 class as_choice has
+
+instance
+
+% basic_window.esp asks: the window draws its items and takes its clicks
+% itself (draw_items/1, item_clicked/3)
+attribute menu := yes;
+% OURS representation: the items (0: still the create option's), the values
+% chosen since ([[Key, Value], ...])
+attribute choice_items := 0, choices := [];
+
+% INTERPOLATED (selector OURS, basic_window.esp contents/1; the look
+% SCREENSHOT, see the head)
+% LABEL: INFERENCE (SCREENSHOT)
+:draw_items(W) :-
+        :inside_rectangle(W, X, Y, _, _), :clip_inside(W, _, _, R, B),
+        cell(W, Id, Cw, Ch), choice_items(W, Is),
+        :fill(#bitmap_display, X, Y, R - X, B - Y, reset),
+        rows(W, Is, Id, Cw, Ch, X, Y + 1, R, B);
+
+% INTERPOLATED (selector OURS, basic_window.esp clicked/3; the click USAGE
+% display.esp:79-83): a left click on a Text chooses it: it is drawn on
+% black, and {Key, Value} is the input
+% LABEL: INFERENCE (USAGE; the hit test OURS)
+:item_clicked(W, X, Y) :-
+        :inside_rectangle(W, X0, Y0, _, _), cell(W, _, Cw, Ch),
+        Y > Y0, quotient(Y - Y0 - 1, Ch + 2, 0, N),
+        choice_items(W, Is), nth(Is, N, I),
+        vector_element(I, 0, Label), string(Label, L, _),
+        vector_element(I, 2, Key), vector_element(I, 3, Es),
+        element_at(Es, X, X0 + L * Cw, Cw, V), !,
+        :set_item_value(W, Key, V),
+        :delivered(W, {Key, V}, 'mouse#l', X - X0, Y - Y0);
+:item_clicked(_, _, _);
+
+% INTERPOLATED (selector and arguments USAGE display.esp:101): the value
+% of the item Key, drawn on black where it is one of the item's
+% LABEL: INFERENCE (USAGE)
+:set_item_value(W, Key, V) :-
+        melt(W!choices, Cs), without(Cs, Key, Ds),
+        freeze([[Key, V] | Ds], F), W!choices := F, :redraw(W);
+
+% INTERPOLATED (selector and arguments USAGE display.esp:127): the item
+% whose key is Key
+% LABEL: INFERENCE (USAGE)
+:retrieve_item(W, Key, I) :- choice_items(W, Is), found(Is, Key, I), !;
+
+% INTERPOLATED (selector and arguments USAGE display.esp:128): the item
+% whose key is Key replaced by I
+% LABEL: INFERENCE (USAGE)
+:change_item(W, Key, I) :-
+        choice_items(W, Is), replaced(Is, Key, I, Js), !,
+        freeze(Js, F), W!choice_items := F, :redraw(W);
+
+local
+
+choice_items(W, Is) :- W!choice_items \== 0, !, melt(W!choice_items, Is);
+choice_items(W, Is) :- melt(W!options, Os), listed(Os, Is);
+
+listed([{choice_list, Is} | _], Is) :- !;
+listed([_ | Os], Is) :- !, listed(Os, Is);
+listed(_, []);
+
+cell(W, Id, 13, 24) :- W!font == 0, #basic_window!font_13_cells == on, !,
+        :default_font(#bitmap_display, Id, _, _);
+cell(W, Id, Cw, Ch) :- W!font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!font, Id = F!id, Cw = F!width, Ch = F!height;
+
+rows(_, [], _, _, _, _, _, _, _) :- !;
+rows(_, _, _, _, Ch, _, Y, _, B) :- Y + Ch > B, !;
+rows(W, [I | Is], Id, Cw, Ch, X, Y, R, B) :-
+        vector_element(I, 0, Label), string(Label, L, _),
+        inset(W, Ch, D), glyphs(Label, 0, L, Id, Cw, X, Y + D, R),
+        vector_element(I, 2, Key), vector_element(I, 3, Es), vector_element(I, 4, Default),
+        chosen(W, Key, Default, V),
+        elements(Es, V, Id, Cw, Ch, D, X + L * Cw, Y, R),
+        rows(W, Is, Id, Cw, Ch, X, Y + Ch + 2, R, B);
+
+elements([], _, _, _, _, _, _, _, _) :- !;
+elements([E | Es], V, Id, Cw, Ch, D, X, Y, R) :-
+        first(E, Text), second(E, Value), string(Text, N, _),
+        glyphs(Text, 0, N, Id, Cw, X + Cw, Y + D, R),
+        on_black(Value, V, X + Cw - 1, Y, N * Cw + 2, Ch, N),
+        elements(Es, V, Id, Cw, Ch, D, X + (N + 2) * Cw, Y, R);
+
+% the default font's glyphs in the middle of a taller cell (OURS)
+inset(W, Ch, D) :- W!font == 0, !,
+        :default_font(#bitmap_display, _, _, H), D = (Ch - H) / 2;
+inset(_, _, 0);
+
+on_black(Value, V, X, Y, Wd, Ht, N) :- Value == V, N > 0, !,
+        :fill(#bitmap_display, X, Y, Wd, Ht, exclusive_or);
+on_black(_, _, _, _, _, _, _);
+
+element_at([E | _], X, X0, Cw, V) :-
+        first(E, Text), string(Text, N, _), N > 0,
+        X >= X0 + Cw, X < X0 + (N + 1) * Cw, !, second(E, V);
+element_at([E | Es], X, X0, Cw, V) :-
+        first(E, Text), string(Text, N, _), element_at(Es, X, X0 + (N + 2) * Cw, Cw, V);
+
+chosen(W, Key, _, V) :- melt(W!choices, Cs), value_of(Cs, Key, V0), !, V = V0;
+chosen(_, _, D, D);
+
+value_of([[K, V] | _], Key, V) :- K == Key, !;
+value_of([_ | Cs], Key, V) :- value_of(Cs, Key, V);
+
+without([], _, []) :- !;
+without([[K, _] | Cs], Key, Ds) :- K == Key, !, without(Cs, Key, Ds);
+without([C | Cs], Key, [C | Ds]) :- without(Cs, Key, Ds);
+
+found([I | _], Key, I) :- vector_element(I, 2, K), K == Key, !;
+found([_ | Is], Key, I) :- found(Is, Key, I);
+
+replaced([I | Is], Key, J, [J | Is]) :- vector_element(I, 2, K), K == Key, !;
+replaced([I | Is], Key, J, [I | Js]) :- replaced(Is, Key, J, Js);
+
+nth([X | _], 0, X) :- !;
+nth([_ | Xs], N, X) :- N > 0, nth(Xs, N - 1, X);
+
+quotient(A, B, Q, Q) :- A < B, !;
+quotient(A, B, Q0, Q) :- quotient(A - B, B, Q0 + 1, Q);
+
+glyphs(_, I, N, _, _, _, _, _) :- I >= N, !;
+glyphs(_, _, _, _, Cw, X, _, R) :- X + Cw > R, !;
+glyphs(S, I, N, Id, Cw, X, Y, R) :-
+        string_element(S, I, C),
+        :glyph(#bitmap_display, Id, C, X, Y, copy),
+        glyphs(S, I + 1, N, Id, Cw, X + Cw, Y, R);
 
 end.

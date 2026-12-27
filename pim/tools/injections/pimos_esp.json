@@ -165,8 +165,8 @@
   {
    "name": "copy_swapped",
    "file": "ref/pimm/pimm.py",
-   "old": "            new[p1:p1 + n] = s2[p2:p2 + n]\n            return [self.make_string(size1, new), b]",
-   "new": "            new[p1:p1 + n] = s2[p2:p2 + n]\n            return [b, self.make_string(size1, new)]",
+   "old": "            return [self.make_string(size, e1), s2]",
+   "new": "            return [s2, self.make_string(size, e1)]",
    "tests": [
     "ref/pimm/ref_string_move.py"
    ],
@@ -177,8 +177,8 @@
   {
    "name": "copy_size",
    "file": "ref/pimm/pimm.py",
-   "old": "if size1 != size2 or min(p1, n, p2) < 0 or p1 + n > len(s1) or p2 + n > len(s2):\n                raise Unimplemented('built-in exception: copy",
-   "new": "if min(p1, n, p2) < 0 or p1 + n > len(s1) or p2 + n > len(s2):\n                raise Unimplemented('built-in exception: copy",
+   "old": "            if size != size2:\n                raise Unimplemented('built-in exception: copy_string_elements widths')",
+   "new": "            if False:\n                raise Unimplemented('built-in exception: copy_string_elements widths')",
    "tests": [
     "ref/pimm/ref_string_move.py"
    ],

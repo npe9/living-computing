@@ -1154,7 +1154,9 @@ class Compile(unittest.TestCase):
         ts, rep = mendels.compile_package()
         # 17 dropped before MENDELS's execute step (2026-12-02): esplex read
         # mendelmain.esp:480 `****` as four `*` and dropped phase(Class,execute)
-        self.assertEqual(len(rep['dropped']), 16)
+        # 16 before DESQ (2026-12-26): esplex reads a symbol run right before
+        # `,` or `)` as one atom, and a quoted infix operator
+        self.assertEqual(len(rep['dropped']), 9)
         self.assertEqual(rep['failed'], {})
         # 8 refused since the doit step (2026-12-02: espc's
         # new_stack_vector/2 and slots named by a variable; reduce 27 -> 0,
@@ -1163,7 +1165,8 @@ class Compile(unittest.TestCase):
         # callers; espc never_bound_slot_object, the simulation step 2026-12-03).
         # 2 -> 1 with vector_tail/3 (KNOV, 2026-12-09): flat_mdl
         # head_name_modify/3 compiles
-        self.assertEqual(len(rep['refused']), 1)
+        # 1 before DESQ (2026-12-26: a never-bound permanent variable)
+        self.assertEqual(len(rep['refused']), 0)
         ids = {t.id for t in ts}
         for c in ('mendel##mendel_esp_device', 'mendel##mendel_loader', 'mendel##esp_utility',
                   'mendel##mendel_path', 'mendel##mendel_main'):

@@ -171,7 +171,7 @@ def num_value(t):
 def num_term(t):
     """('int', v), or ('flt', x) for a decimal float `I.D` (MENDELS,
     2026-11-27: the ESP manual's form integer.decimal, program-e.tex
-    255-258, PRINTED; the exponent form refuses, as before).  A float is
+    255-258, PRINTED), or with an exponent (below).  A float is
     put by pmi a8 with a float cell after it (Body.to_reg)."""
     s = t[1]
     if isinstance(s, str) and '.' in s:
@@ -183,7 +183,10 @@ def num_term(t):
         # form has no sign; a negative integer literal reads the same way)
         if i.startswith('-'):
             i = i[1:]
-        if i.isdigit() and d.isdigit():
+        # the exponent form `I.DeN` (DESQ, IFS No.64, 2026-12-26: slong.esp:30
+        # `ZZ1 < 1.0e-5, ZZ1 > -1.0e-5`, HELD-SOURCE; INFERENCE that it is
+        # the value D reads as; the manual prints no exponent form)
+        if i.isdigit() and re.fullmatch(r'\d+([eE][+-]?\d+)?', d):
             return ('flt', float(s))
     return ('int', num_value(t))
 
@@ -240,6 +243,11 @@ def key_constant(family, b):
     # others.
     if family in MODIFIED_BASE and b[0] == 'str' and len(b[1]) == 1 and ord(b[1]) < 0x80:
         return ('int', MODIFIED_BASE[family] + ord(b[1]))
+    # argus_v (IFS No.31, 2026-12-26): a modified named key, meta#del
+    # (if_util.esp io_line write/2, the line editor's word delete): the
+    # family's base + key#N's ASCII code, as the characters above (OURS)
+    if family in MODIFIED_BASE and KEY_CODES.get(name, 0x80) < 0x80:
+        return ('int', MODIFIED_BASE[family] + KEY_CODES[name])
     return None
 
 
@@ -1194,6 +1202,26 @@ class Unit:
         return 'simpos##%s' % name
 
 
+# A comparison or unification written as DATA is macro-developed too (DESQ,
+# IFS No.64, 2026-12-27).  PRINTED, program-e.tex:7739-7755 ("Macro
+# development suppression"): `p(X,Y) :- q(X = Y);` develops to `p(X,Y) :-
+# q(unify(X,Y));`, "the items (to be executed directly) in the goal of the
+# body are not distinguished from the items (that are treated as data) in
+# the argument"; `(X = Y) and ``(X = Y) keep the operator.  The names are
+# the collating-sequence table's (:7147-7170).  HELD-SOURCE desq uses it:
+# henk.esp:93-96 get_op/4 takes the conditions of its compiled rules as
+# not_less_than(X,Y), less_than(X,Y), equal(X,Y) and unify(X,Y), and
+# compre.esp:487-497 change_cod/2 takes both `(X=Y) and unify(X,Y).  The
+# order of not_less_than's operands is COMPARE's (`X >= Y` is
+# not_less_than(X,Y): KNOWN-PLAINTEXT blt 67, and compre.esp:495); the
+# table prints the two the other way round.  Before, `(X >= Y)` in an
+# argument was the vector of the operator itself.
+GENERATED = {'=': ('unify', False), '==': ('equal', False), '\\==': ('not_equal', False),
+             '=:=': ('identical', False), '=\\=': ('not_identical', False),
+             '<': ('less_than', False), '>': ('less_than', True),
+             '=<': ('not_less_than', True), '>=': ('not_less_than', False)}
+
+
 def classify(t, unit):
     """A term in a body or head position -> a value description:
     ('var', name) ('void',) ('atom', n) ('int', v) ('str', s) ('class', id)
@@ -1313,6 +1341,10 @@ def classify(t, unit):
             # register choice is Body.arith's 'neg' (OURS, fitted to the
             # two witness cells)
             return ('arith', 'neg', v, ('int', 0))
+        if f in GENERATED and len(args) == 2:
+            name, swap = GENERATED[f]
+            a, b = [classify(x, unit) for x in args]
+            return ('vec', [('atom', name)] + ([b, a] if swap else [a, b]))
         # a compound term f(a,...) is the vector {f,a,...} (TM-388 p.26)
         return ('vec', [('atom', atom_text(f))] + [classify(x, unit) for x in args])
     raise CompileRefusal('term', 'unrecognised term kind %r' % (k,))
@@ -1385,6 +1417,17 @@ def pool_term(v):
             out = ('list', pool_term(x), out)
         return out
     raise CompileRefusal('pool', 'not a constant: %r' % (k,))
+
+
+def plain_in(name, v):
+    """variable NAME is in the value V outside an expression or slot read"""
+    if v[0] == 'var':
+        return v[1] == name
+    if v[0] == 'vec':
+        return any(plain_in(name, x) for x in v[1])
+    if v[0] == 'list':
+        return any(plain_in(name, x) for x in v[1]) or plain_in(name, v[2])
+    return False
 
 
 def value_vars(v, acc):
@@ -2166,6 +2209,23 @@ class ClauseCompiler:
             value_vars(v, hv)
         if name in hv:
             return False
+        # DESQ (IFS No.64, 2026-12-26): nor could a call after the clause's
+        # FIRST goal have bound it before that goal ran: assertretract.esp
+        # :177-179 `Obj!next:= Obj1, insert(Obj1,...)` (`:=` for `=`, a slip
+        # in held source that the PSI compiled; its neighbours have `=`),
+        # and dval.esp:331 `t_var(-(X)):- atom(X)`, whose head expression is
+        # computed after the body.  INFERENCE as in to_reg; loud at run time
+        # where the built-in needs a value
+        # (a variable the clause itself unifies later, `X = Obj!flg, Obj = C`,
+        # still refuses: the order is the slip there, or espc's own)
+        users = [g for g in self.clause.goals if name in getattr(g, 'vars', {})]
+        # (nor a first goal that is a call and names it only inside an
+        # expression, `clas(F-FV,X,L,R)`: the expression comes before the call)
+        first = users and users[0]
+        if users and (first.kind not in ('call', 'send') or not any(
+                plain_in(name, v) for v in getattr(first, 'args', ()))) and not any(
+                g.kind == 'unify' and ('var', name) in (g.left, g.right) for g in users):
+            return True
         return all(g.kind == 'builtin' for g in self.clause.goals if name in getattr(g, 'vars', {}))
 
     # -- analysis -----------------------------------------------------------
@@ -2555,7 +2615,23 @@ class ClauseCompiler:
             name = v[1]
             if name in self.y:
                 if name not in self.seen:
-                    raise CompileRefusal('unbound input', 'variable %s used before it is bound, as a built-in input' % name)
+                    if not self.loose_unbound(name) or any(
+                            R.where.get(q) is None for q in self.pending_perm):
+                        raise CompileRefusal('unbound input', 'variable %s used before it is bound, as a built-in input' % name)
+                    # DESQ (2026-12-26): a never-bound PERMANENT variable
+                    # too, a new variable in Y (pmi a0): qucomp/utilit.esp
+                    # :209-211 `clas(F-FV,[X1-X1V|X],...):- X1=<F,
+                    # clas(F-FV,X,L,R)`, whose head expressions are
+                    # computed after the body (the esp/ copy of the same
+                    # file writes ``(F-FV): the slip was found and mended
+                    # there, HELD-SOURCE)
+                    self.ensure_env()
+                    r = pick()
+                    self.seen.add(name)
+                    a.pmi(0xa0, r, self.y[name])
+                    self.unsafe.add(name)
+                    R.set(r, ('perm', name))
+                    return r
                 r = R.where.get(name)
                 if r is not None and R.holder.get(r) in (('perm', name), ('pvar', name)):
                     return r

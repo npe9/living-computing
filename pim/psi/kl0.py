@@ -5239,6 +5239,10 @@ class Machine:
         # a longer source gives its first N elements (Kappa-II, 2026-12-26,
         # HELD use: kappa2 SVUSLOG.ESP:446-458 moves Move_length elements
         # through a 1,024-element work table); a shorter one refused
+        # a longer Subvector gives its first L elements: argus_v (IFS No.31,
+        # 2026-12-26) if_manipu.esp:1495 insert_display_subtree/4 copies the
+        # head of a tree with `set_subvector(New,0,Position+1,Tree)`
+        # (HELD-SOURCE); a shorter one refuses still
         if p < 0 or n < 0 or p + n > len(vec) or len(sub) < n:
             raise Refusal('built-in', 'set_subvector %d+%d of %d from %d' % (p, n, len(vec), len(sub)))
         sub = list(sub)          # the two may be one vector's parts
@@ -6252,6 +6256,10 @@ librarian_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # the methods their ESP needs (psi/apps_simpos.py)
 import apps_simpos  # noqa: E402
 apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PIMOS applications with an ESP front end (apps_plan.md §3 item 3,
+# psi/app_link.py): the methods their ESP needs (psi/linked_simpos.py)
+import linked_simpos  # noqa: E402
+linked_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 
 
 # -- census recipes (step 3f) ----------------------------------------------

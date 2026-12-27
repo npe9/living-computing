@@ -959,6 +959,95 @@ end.'''
         self.assertEqual([r[1] for r in ts[0].refusals], ['unbound input'])
 
 
+class DesqSource(unittest.TestCase):
+    """The constructs the held desq sources use that espc refused or
+    dropped (DESQ, IFS No.64, 2026-12-26; 995 predicates by the census's
+    count of callers): a quoted operator name used infix, a symbol run
+    standing as an argument, a float with an exponent, a variable first
+    used as a built-in's input that only a later call or the head's own
+    expression names, and the filler cell 0x7E7E as layout.
+
+    Injections, OBSERVED 2026-12-26: a quoted atom never infix fails
+    test_quoted_infix; the run split as before fails
+    test_symbol_run_argument; 0x7E7E unmapped fails test_filler_cell; the
+    exponent refused, or its sign lost, fails test_exponent; the
+    never-bound rule off fails test_head_expression_only and
+    test_never_bound_before_a_call."""
+
+    def one(self, body):
+        t = compile_one('class t has\n%s\nend.' % body)
+        self.assertEqual(t.refusals, [])
+        return K.Machine(espc.library([t]))
+
+    def test_quoted_infix(self):
+        # assertretract.esp:146 `Data '=..' [Predicate|Args]`
+        d, nerr = espc.parse_text("class t has\n:p(_,D,F) :- D '=..' [F|_];\nend.")
+        self.assertEqual((nerr, espc.source_refusals(d, 't')), (0, []))
+        q = d[0]['clauses'][0]['body']
+        d, _ = espc.parse_text("class t has\n:p(_,D,F) :- D =.. [F|_];\nend.")
+        self.assertEqual(espc.strip_lines(q), espc.strip_lines(d[0]['clauses'][0]['body']))
+
+    def test_symbol_run_argument(self):
+        # operat1.esp:114 `:add_operator(Op_pool, :=:, xfx, 700)`; `X=-1`
+        # (a run that opens an operand) still splits
+        toks = [t[1] for t in espc.esplex.tokenize('a(O, :=:, x), X=-1, b(<:>)')]
+        self.assertEqual(toks, ['a', '(', 'O', ',', ':=:', ',', 'x', ')', ',', 'X', '=', '-', '1',
+                                ',', 'b', '(', '<:>', ')'])
+
+    def test_exponent(self):
+        # slong.esp:30 `ZZ1 < 1.0e-5, ZZ1 > -1.0e-5`
+        m = self.one(':p(_,X,small) :- X < 1.0e-5, X > -1.0e-5, !;\n:p(_,_,large);')
+        for x, want in ((0.000001, 'small'), (-0.000001, 'small'), (0.0001, 'large'), (-0.0001, 'large')):
+            (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Flt.of(x), K.Var()])
+            self.assertEqual(K.deref(sol[-1]).name, want, x)
+
+    def test_never_bound_before_a_call(self):
+        # assertretract.esp:177-179's `Obj!next:= Obj1, insert(Obj1,...)`:
+        # the clause compiles and the call gets an unbound argument
+        m = self.one('attribute n := 0;\n:p(C,R) :- C!n := X, q(X,R);\nlocal\n'
+                     'q(X,free) :- unbound(X), !;\nq(_,bound);')
+        (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Var()])
+        self.assertEqual(K.deref(sol[-1]).name, 'free')
+
+    def test_head_expression_only(self):
+        # dval.esp:330-331 `t_var(X):- atom(X); t_var(-(X)):- atom(X);`: the
+        # second clause compiles, and fails on its unbound X
+        m = self.one(':p(_,X) :- t_var(X);\nlocal\nt_var(X) :- atom(X);\nt_var(-(X)) :- atom(X);')
+        self.assertEqual(len(K.call_class_method(m, 'user##t', 'p', [K.Atom('a')])), 1)
+        self.assertEqual(K.call_class_method(m, 'user##t', 'p', [3]), [])
+
+    def test_head_expression_permanent(self):
+        # qucomp/utilit.esp:192-214's clas/4, two definitions in one: the
+        # first three clauses answer, and the clauses whose head
+        # expressions `F-FV` are never bound before `X1=<F` compile
+        m = self.one(':p(_,L,A,B) :- clas(3,L,A,B), !;\nlocal\n'
+                     'clas(_,[],[],[]);\nclas(F,[X1|X],[X1|L],R):- X1=<F, clas(F,X,L,R);\n'
+                     'clas(F,[X1|X],L,[X1|R]):- F<X1, clas(F,X,L,R);\n'
+                     'clas(F-FV,[X1-X1V|X],[X1-X1V|L],R):- X1=<F, clas(F-FV,X,L,R);')
+        (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Cons(5, K.Cons(1, K.Cons(3, K.NIL))),
+                                                         K.Var(), K.Var()])
+        self.assertEqual([repr(K.deref(x)) for x in sol[-2:]], ['[1,3]', '[5]'])
+
+    def test_comparison_as_data(self):
+        # program-e.tex:7754 `p(X,Y) :- q(X = Y);` is `q(unify(X,Y));`;
+        # henk.esp:93 get_op(not_less_than,X,Y,...); a back-quote keeps it
+        m = self.one(':p(_,1,(a = b));\n:p(_,2,(a >= b));\n:p(_,3,(a > b));\n:p(_,4,(a =< b));\n'
+                     ':p(_,5,`(a = b));\n:p(_,6,[``(a < b)]);\n:p(_,7,(a == b));\n'
+                     ':p(_,8,N) :- N = 2, 1 < N;')
+        got = {}
+        for n in range(1, 9):
+            (sol,) = K.call_class_method(m, 'user##t', 'p', [n, K.Var()])
+            got[n] = repr(K.deref(sol[-1]))
+        self.assertEqual(got, {1: '{unify,a,b}', 2: '{not_less_than,a,b}', 3: '{less_than,b,a}',
+                               4: '{not_less_than,b,a}', 5: '{=,a,b}', 6: '[{<,a,b}]', 7: '{equal,a,b}', 8: '2'})
+
+    def test_filler_cell(self):
+        # predic.esp:2119, four 0x7E7E between `)` and `,`
+        text, enc = espc.esplex.decode(b':p(_) :- q(1)\x1b$B~~~~\x1b(B, r;')
+        self.assertEqual([t[1] for t in espc.esplex.tokenize(text)],
+                         [':', 'p', '(', '_', ')', ':-', 'q', '(', '1', ')', ',', 'r', ';'])
+
+
 class MendelsMinus(unittest.TestCase):
     """minus/2 (MENDELS's next gaps, owner decision 2026-11-30, "Do
     recommended"; psi/readme/mendels_drives.md "MENDELS's recommended gaps"): minus(X, Y)

@@ -31,7 +31,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 
 - archive: `exper-apps/pimos/cbcdss.tar.Z`; 156 members
 - classes espc fails: car_top (espc internal error KeyError)
-- refusals by construct: calls a refused local 121, character 43, built-in get_output_media/3 5, relative_cut_and_fail/1 3, built-in app_rule/2 1, built-in create_questionDB/1 1, built-in make_rule_replace_/5 1, built-in text_acquisition/3 1, constant macro double_bytes# 1, slot init refused 1, unbound input 1
+- refusals by construct: calls a refused local 89, character 43, built-in get_output_media/3 5, relative_cut_and_fail/1 3, built-in app_rule/2 1, built-in create_questionDB/1 1, built-in make_rule_replace_/5 1, built-in text_acquisition/3 1, constant macro double_bytes# 1, slot init refused 1
 - missing (12): as_scroll A*, double_key_index D, font_13 A*, hash_set C, standard_multi_select_scrolling_menu A, standard_popup_multi_column_menu, standard_popup_multi_select_scrolling_menu D, standard_popup_scrolling_menu D, standard_temporary_multi_select_menu A, standard_temporary_multi_select_scrolling_menu A, standard_temporary_scrolling_menu A, temporary_scrolling_menu A
 - provided (61): array, as_graphics, as_input, as_markers, as_mouse_input, as_multiple_column, as_output, as_program, as_single_select, as_standard_io_window, as_superior, character, coordinator, directory, esp_operator_pool, essential_scrolling_menu_with_superior_input_buffer, font, hash_index, inferior_window, library, library_utility, list, list_index, mathematical_functions, messenger, monogyny_list_index, multi_column_menu, multiple_select_scrolling_menu, name, pmacs_window, popup_choice_window, popup_standard_io_window, process, reshape_notifier, sash, screen, set, standard_input_file, standard_io_buffer, standard_io_window, standard_menu, standard_multi_column_menu, standard_output_file, standard_scrolling_menu, standard_superior_window, standard_temporary_choice_window, standard_temporary_menu, standard_temporary_window, standard_window, string, symbolizer, temporary_menu, temporary_standard_io_window, temporary_window, window_subsystem, with_border, with_click_information, with_icon, with_label, with_margin, with_superior_input_buffer
 - held packages: pimfep##as_pimos_string_io_device
@@ -75,13 +75,12 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## desq
 
 - archive: `exper-apps/pimos/desq.tar.Z`; 142 members
-- refusals by construct: calls a refused local 31, built-in seprate_data/4 7, float constant 3, built-in assert_conflict_state/1 2, unbound input 2, built-in add2/1 1
 - missing (0): -
 - provided (15): as_program, font, list_index, name, pmacs_window, process, standard_input_file, standard_io_buffer, standard_io_window, standard_output_file, stream, stream_set, string, symbolizer, time
 - held packages: pimfep##as_pimos_string_io_device
 - defined in another archive: rule (seqanal)
 - built-ins espc lacks (1): unify/2
-- other goals, neither a local of their class nor a built-in of `builtins.tsv` (4): add2/1, add3/1, assert_conflict_state/1, seprate_data/4
+- other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 
 ## examds
 
@@ -151,7 +150,6 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 
 - archive: `exper-apps/pimos/mendels.tar.Z`; 173 members
 - metis/: 10 ESP files, another program, not compiled
-- refusals by construct: unbound input 1
 - missing (7): as_scroll A*, deexpose_notifier D*, error A*, font_13 A*, internal_error*, syntax_error C*, with_mouse_scroll A*
 - provided (55): array, as_event_handler, as_graphics, as_input, as_markers, as_mouse_input, as_output, as_program, as_scrolling_menu, as_single_select, as_standard_io_window, as_superior, character, directory, editor_text_buffer, essential_scrolling_menu, essential_scrolling_menu_with_superior_input_buffer, essential_window_with_superior_input_buffer, file_utility, font, inferior_window, labeled_sash, library_utility, list, list_index, menu, monogyny_list_index, multi_column_menu, multi_column_menu_with_superior_input_buffer, name, pathname, pmacs_standard_editor, pmacs_window, process, set, standard_input_file, standard_input_text_buffer_accessor, standard_io_buffer, standard_io_window, standard_output_file, standard_output_text_buffer_accessor, standard_superior_window, standard_temporary_menu, stream, string, symbolizer, temporary_menu, temporary_multi_column_menu, temporary_standard_io_window, temporary_superior_window, temporary_window, wildcard, with_icon, with_shared_window, with_superior_input_buffer
 - held packages: pimfep##as_pimos_string_io_device
@@ -236,7 +234,6 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## argus_v
 
 - archive: `solver-prover/pimos/argus-v.tar.Z`; 91 members
-- refusals by construct: constant macro meta# 1
 - missing (0): -
 - provided (10): character, font, monogyny_list_index, pathname, process, standard_io_buffer, standard_io_window, standard_output_file, string, symbolizer
 - held packages: pimfep##as_pimos_string_io_device
@@ -295,7 +292,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - kappa2d1.tar.Z: 4 members, 0 ESP files (0 identical to the compiled archive's)
 - kappa2d2.tar.Z: 6 members, 0 ESP files (0 identical to the compiled archive's)
 - kappa2d3.tar.Z: 4 members, 0 ESP files (0 identical to the compiled archive's)
-- refusals by construct: calls a refused local 47, unbound input 12, built-in on_backtrack/2 5, slot value 2, built-in check_and_conditions/4 1, built-in length/3 1, built-in or_string_elements/5 1
+- refusals by construct: calls a refused local 10, built-in on_backtrack/2 5, slot value 2, built-in check_and_conditions/4 1, built-in length/3 1, built-in or_string_elements/5 1
 - missing (55): access_status A, as_global_object A, as_menu_input A, as_rpc_server_tcp D, as_scroll A*, as_server_program A, ascii_coder A, binary_file_tap A, channel_set A, cmt_device D, color_manipulator A, date A, disk_io_message A, disk_io_request A, disk_unit A, double_key_index D, editor_main_window A, error A*, essential_temporary_window A, expandable_array A, extensible_hash_index A, failure A, fdd_binary_file A, fdd_binary_file_tap A, fdd_volume A, fdd_volume_utility A, font_13 A*, format_printer A, get_request D, kappaREP_select_menu D, kappa_remote_interface D, multiple_select_scrolling_menu_with_superior_input_buffer A, permanent_directory B, pmap_client D, remote_object A, scrolling_on_off_menu A, scrolling_on_off_menu_with_superior_input_buffer A, sparse_array A, standard_multi_select_scrolling_menu A, standard_temporary_multi_select_menu A, standard_temporary_multi_select_scrolling_menu A, standard_temporary_scrolling_menu A, str_machine_id A, string_buffer A, temporary_choice_window A, temporary_multiple_scrolling_menu A, temporary_scrolling_menu A, throw A, two_three_tree A, user_window A, version A, with_default_mouse A, with_key_select A, with_pane A, with_two_labels A
 - provided (110): alarm_watch, array, as_choice, as_class_with_lock, as_event_handler, as_graphics, as_input, as_input_buffer, as_markers, as_menu, as_mouse_input, as_multiple_column, as_multiple_select, as_on_off_menu, as_output, as_program, as_resource, as_scrolling_menu, as_single_select, as_standard_io_window, as_superior, binary_file, binary_file_marker, bitmap, channel, character, choice_window, coordinator, date_time, directory, e_string, editor_text_buffer, esp_macro_expander, essential_scrolling_menu_with_superior_input_buffer, essential_window, file_utility, font, frozen_term, hash_index, inferior_window, inspector, labeled_sash, labeled_superior_window, laser_printer, library, library_utility, list, list_index, list_stack, menu, menu_with_superior_input_buffer, message, messenger, monogyny_hash_index, monogyny_list_index, name, ndatagram, network_listener_buffer, network_node_name, pathname, pmacs_window, popup_choice_window, popup_window, printer, process, reshape_notifier, sash, screen, select_notifier, set, sorted_sequence, standard_choice_window, standard_editor, standard_input_file, standard_io_buffer, standard_io_window, standard_menu, standard_output_file, standard_scrolling_menu, standard_superior_window, standard_temporary_choice_window, standard_temporary_menu, standard_temporary_window, standard_window, stop_watch, stream, string, superior_window, symbolizer, temporary_menu, temporary_multiple_select_menu, temporary_single_scrolling_menu, temporary_standard_io_window, temporary_window, time, user, wildcard, window_subsystem, window_without_label, with_bell, with_border, with_click_information, with_icon, with_label, with_lock, with_margin, with_no_execute_choice_item, with_pmacs_window, with_shared_window, with_superior_input_buffer
 - held packages: net_spawn_user
@@ -318,7 +315,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## cal_esp
 
 - archive: `kbms-clp/simpos/cal-esp.tar.Z`; 110 members
-- refusals by construct: calls a refused local 53, built-in set_system_register/2 4, built-in code_position/4 2, built-in trace_on/0 2, built-in apply/2 1, built-in module_element/3 1, built-in overridden_method_call/4 1, built-in predicate_call/4 1, unbound input 1
+- refusals by construct: calls a refused local 54, built-in set_system_register/2 4, built-in code_position/4 2, built-in trace_on/0 2, built-in apply/2 1, built-in module_element/3 1, built-in overridden_method_call/4 1, built-in predicate_call/4 1
 - missing (19): date A, debugger_variable_with_name D, dummy_debugger D, editor_buffer_window D, esp_compiler M, extensible_hash_index A, font_13 A*, hash_set C, interpreter A, kl0_compiler D, purs_builtin D, standard_temporary_multi_select_menu A, standard_temporary_superior_window D, str_format D, throw A, trace_exception_handler D, two_three_tree A, with_default_mouse A, with_mouse_scroll A*
 - provided (82): as_debugger_goal_input, as_debugger_input_buffer_processing, as_graphics, as_input, as_input_buffer, as_mouse_input, as_multiple_column, as_program, as_single_select, as_superior, binary_file, call_counter, choice_window, coordinator, debugger, debugger_error, debugger_error_with_retry, debugger_gate, debugger_recorder, debugger_stop_watch, directory, editor_text_buffer, esp_macro_expander, essential_window, file_utility, font, hash_index, inferior_window, inspector, library, library_utility, list, list_index, list_stack, mathematical_functions, menu, message, messenger, monogyny_hash_index, monogyny_list_index, multi_column_menu, name, pathname, pmacs_standard_editor, pmacs_window, popup_window, port, process, reshape_notifier, sash, screen, search_table, set, standard_choice_window, standard_editor, standard_input_file, standard_io_buffer, standard_io_window, standard_menu, standard_multi_column_menu, standard_output_file, standard_popup_menu, standard_scrolling_menu, standard_superior_window, standard_temporary_choice_window, stop_watch, string, superior_window, symbolizer, temporary_menu, temporary_multi_column_menu, temporary_single_scrolling_menu, temporary_window, time, window_subsystem, with_border, with_character, with_click_information, with_label, with_pmacs_window, with_shared_window, with_superior_input_buffer
 - defined in another archive: builtin (cil)
@@ -399,7 +396,6 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## icotext
 
 - archive: `natural-lang/simpos/icotext.tar.Z`; 121 members
-- refusals by construct: unbound input 4, calls a refused local 2
 - missing (9): conv_sem_data D, imi_test D, lax##laxinf, make_sem_data2 D, sax##lax_sax, sax##sax_starter, saxobj##rdg_v26_4, std B?, with_keeping_status A
 - provided (49): as_graphics, as_input, as_mouse_input, as_multiple_column, as_multiple_select, as_on_off_menu, as_program, as_scrolling_menu, as_single_select, as_superior, choice_window, directory, essential_scrolling_menu, font, inferior_window, labeled_sash, library_utility, list, list_index, list_stack, mathematical_functions, menu_with_superior_input_buffer, monogyny_list_index, multi_column_menu_with_superior_input_buffer, name, pathname, pmacs_window, popup_window, process, sash, sorted_sequence, standard_input_file, standard_io_buffer, standard_io_window, standard_output_file, standard_popup_choice_window, standard_popup_menu, standard_superior_window, stream, string, symbolizer, temporary_menu, temporary_multiple_select_menu, window_subsystem, with_bell, with_border, with_icon, with_margin, with_superior_input_buffer
 - built-ins espc lacks (2): equal/2*, unify/2
