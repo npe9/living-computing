@@ -170,6 +170,10 @@ def compile_report(window):
 # the memory's end once the heap sits in its third to-space (100M + 50M > 134M:
 # `heap full`, OBSERVED at 256,885,051 instructions); 40M asks before it.  OURS
 HEAP_LIMIT = 40_000_000
+# ... and how far below it a collection is asked for (pimnative's own is 4,096
+# cells: `unload` of the 163 rule modules allocates more than that at once and
+# ran past the limit, OBSERVED at 1,906,231,004 instructions)
+HEAP_INSURANCE = 6_000_000
 BUDGET = 60_000_000_000
 CHECKPOINT_PASSWORD = ''        # mendels.CHECKPOINT_PASSWORD, OURS there
 
@@ -217,7 +221,7 @@ class NativePim:
         self.owed = None            # a command's answer not given to the binary yet
         self.proc = subprocess.Popen(
             [NB.BINARY, 'run', snap, '--pipe', '--budget', str(budget),
-             '--heap-limit', str(HEAP_LIMIT)],
+             '--heap-limit', str(HEAP_LIMIT), '--heap-insurance', str(HEAP_INSURANCE)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.serve_one = NB
         self.run()
@@ -342,6 +346,25 @@ def data_files():
     return out
 
 
+# the rule network the translate session made from circuit.rule (translation,
+# then unload): the held failN.exe, which car.doc has the user load, does not
+# load (its bytes are damaged and cut short).  Our compiler's output, not
+# ICOT's file; without it here the combine session has nothing to load.
+NETWORK = os.path.join(HERE, 'cbcdss_tapes')
+
+
+def network_files():
+    """[(directory of data>, name, 16-bit words)] of the network files"""
+    out = []
+    for n in ('circuit.exe', 'circuit.exeF'):
+        f = os.path.join(NETWORK, n + '.gz')
+        if os.path.exists(f):
+            with gzip.open(f) as g:
+                raw = g.read()
+            out.append(('system', n, [raw[i] << 8 | raw[i + 1] for i in range(0, len(raw), 2)]))
+    return out
+
+
 class PsiSide:
     """fep_bridge's PSI side (the boot program, the held front end, the
     coordinator) with cbcdss's classes in their packages and its data files
@@ -377,7 +400,8 @@ class PsiSide:
         # (OURS-SUBSTITUTE, psi/fonts/README.md)
         M.substitute_font(m, 'kanji_28.font', 'kanji_16.font')
         windev.device(m).fallback = True
-        M.install_row_files(m, [('%s>%s>%s' % (DATA, d, n), w) for d, n, w in data_files()])
+        M.install_row_files(m, [('%s>%s>%s' % (DATA, d, n), w)
+                                 for d, n, w in data_files() + network_files()])
         m.reset()
         U = K.ClassRef('simpos##user')
         for _ in m.solve_send(U, 'register', [K.Str(FS.USER), K.Str(CHECKPOINT_PASSWORD),
@@ -649,6 +673,10 @@ SESSIONS = {
                                           ['pick', 'circuit.rule'], ['pick', 'unload'],
                                           ['select', 'I/O WINDOW'],
                                           ['keys', 'circuit.exe'], ['pick', '[EXIT]']] + EXIT,
+    # car.doc 3.4.3.6 load of that network, 3.4.3.2 select, 3.4.3.5
+    # demo_trans (the candidate's own rules added), 3.4.3.3 combination
+    'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'load'], ['pick', 'circuit.exe'],
+                                        ['pick', 'select']],
 }
 
 
