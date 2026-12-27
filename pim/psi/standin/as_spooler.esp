@@ -1,8 +1,63 @@
 % SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
 % It is NOT SIMPOS.  The general spooling nature that a device's spooler
-% inherits (IPSJ 114017 p1, PROSE: to spool a new device, inherit
-% `as_spooler` and define its output method); nothing reaches a method of
-% its own here (2026-12-26; standin/printer_spooler.esp).
+% inherits (2026-12-26; 2026-12-27 the spooler's process; psi/readme/
+% spooler.md).
+%
+% THE SOURCES
+%   - IPSJ 114017 (4D-12, SIMPOS 2.5, 1986) p1 (PROSE, TRANSLATION, docs/
+%     simpos/subsystems/notes/ipsj.md): the general spooling is in
+%     `as_spooler`; to spool a new device, inherit it and define its output
+%     method; a virtual_printer sends the spooler's process a message when
+%     it is closed; the process runs at low priority, and writes each job
+%     to the management file, so that jobs left at a shut down are printed
+%     after the next boot;
+%   - overview-e.tex:1432-1435 (HELD manual): "When the spooler is used, data
+%     going to the printer is sent to a disk, then output to the printer".
+%
+% OURS: the selectors; that the job is in the management file before the
+% message goes (the paper has the process write it); the process is made at
+% the first job, or at boot when jobs were left; a page is the unit given to
+% the device, which answers `page` when it is out (psi/spooler.py Printer).
 
 class as_spooler has
+
+nature as_program;
+
+% the spooler's process's messages (`job`, `page`), 0 until it is made
+% INTERPOLATED (representation OURS)
+attribute messages := 0;
+
+% :spooled(Class, Name, Text) -- a job for the device.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p1); selector and body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:spooled(Class, Name, S) :- :job_kept(Class, Name, S), :wake(Class);
+% :wake(Class) -- the process told that the queue has changed; made first
+% when there is none and a job waits
+% INTERPOLATED (selector and body OURS)
+:wake(Class) :- Class!messages \== 0, !, :put(Class!messages, job);
+:wake(Class) :- :waiting(Class), !, :create(#stream, M), Class!messages := M,
+        :new(Class, S), :create(#process, P), :activate(P, S), :put(M, job);
+:wake(_);
+% :cancel(Class, K) -- the queue's job K off it; the next one is begun
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2 (3), (4)); selector OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:cancel(Class, K) :- :delete_job(Class, K), :wake(Class);
+
+instance
+
+% :goal(S) -- the spooler's process: it waits for a message, and gives the
+% device a page when it has none.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p1); body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:goal(S) :- :next_message(S, M), served(M, S), begun(S), fail;
+:goal(S) :- :goal(S);
+
+local
+
+served(page, S) :- !, :page_out(S);
+served(_, _);
+
+begun(S) :- :output(S), !;
+begun(_);
+
 end.

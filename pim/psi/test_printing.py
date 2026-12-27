@@ -148,8 +148,9 @@ class Printer(unittest.TestCase):
             ':put_string(P,"two"),:set_font(P,kanji),:set_left_margin(P,60),:set_line_pitch(P,300),'
             ':new_page(P),:release(P).'))])
         self.assertEqual(r.queue()[1:], ['job_0.spool 1 0 printer'])
-        self.assertEqual(r.files('>sys>spool')['job_0.spool.1'], '*** KAPPA remote log ***\n\none two<000c>')
-        self.assertEqual(codes(r.m, '>sys>spool', 'job_0.spool')[-2:-1], [12])      # one code, not its name
+        self.assertEqual(r.files('>sys>spool')['job_0.spool.1'], '*** KAPPA remote log ***\n\none two'
+                         '<001b>Fkanji;<001b>L60;<001b>P300;<000c>')
+        self.assertEqual(codes(r.m, '>sys>spool', 'job_0.spool')[-1:], [12])      # one code, not its name
 
 
 REMOTE = ':get(#laser_printer,P,[dest("mjpsi307")]),:put_line(P,"%s"),:release(P).'

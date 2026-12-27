@@ -52,27 +52,40 @@ class Script:
         return self.click(362 + 11 * col + 5, 305 + 14 * row)
 
 
-def jobs_sent(m, jobs=JOBS):
-    """JOBS printed as a program prints: a virtual_printer each"""
-    for name, s in jobs:
-        (r,) = K.call_class_method(m, 'simpos##virtual_printer', 'create', [K.Str(name), K.Var()])
-        p = r[1]
-        for ln in s.split('\n'):
-            assert send(m, p, 'putl', K.Str(ln))
-        assert send(m, p, 'close')
-        assert not send(m, p, 'putl', K.Str('late'))     # closed: no more
+def idle(n):
+    """N quiet moments in which nothing happens"""
+    return ['quiet'] * n
 
 
-def send(m, obj, sel, *args):
-    m.reset()
-    return any(True for _ in m.solve_send(obj, sel, list(args) + [obj]))
+def printing(name, *lines):
+    """a program printing LINES as the job NAME, typed in the debugger"""
+    return S.menu('debugger') + [('text', ':create(#virtual_printer,"%s",P),%s,:close(P).' % (
+        name, ','.join(':putl(P,"%s")' % ln for ln in lines))), 'key enter', 'quiet']
+
+
+def jobs_left(m, jobs=JOBS, mode='spool', copies=1):
+    """JOBS as a shut down leaves them: on the disk alone, the management
+    file and a spool file each (IPSJ 114017 p1: they are not lost)"""
+    S.place(m, '>sys>spool', 'management.file', '\n'.join(
+        ['mode ' + mode] + ['job_%d.spool %d 0 %s' % (i, copies, n) for i, (n, _) in enumerate(jobs)]))
+    for i, (_, s) in enumerate(jobs):
+        S.place(m, '>sys>spool', 'job_%d.spool' % i, s)
 
 
 class Run:
-    def __init__(self, script, jobs=JOBS, marks=None):
-        # the jobs are sent before the machine starts: the disk alone keeps
-        # them (the management file)
-        sess, stop, self.frames = S.run(marks or [('end', script.lines)], lambda m: jobs_sent(m, jobs))
+    def __init__(self, script=None, jobs=JOBS, marks=None, online=False, disk=None, **left):
+        """the jobs are left on the disk before the machine starts.  ONLINE
+        False: the printer has the first job's page and does not finish it,
+        so the queue stands still under the mouse"""
+        import spooler
+
+        def prepare(m):
+            if jobs:
+                jobs_left(m, jobs, **left)
+            for n, s in (disk or {}).items():       # another run's >sys>spool
+                S.place(m, '>sys>spool', n.rsplit('.', 1)[0], s)
+            spooler.device(m).online = online
+        sess, stop, self.frames = S.run(marks or [('end', script.lines)], prepare)
         self.m, self.stop = sess.m, str(stop)
 
     def files(self, path):
@@ -89,6 +102,9 @@ class Run:
 
     def queue(self):
         return self.files('>sys>spool')['management.file.1'].split('\n')
+
+    def names(self):
+        return [j.split()[-1] for j in self.queue()[1:]]
 
     def columns(self):
         P = self.m.get_slot(K.ClassRef('simpos##spooler_manipulator'), 'last')
@@ -122,42 +138,98 @@ class Spooler(unittest.TestCase):
         self.assertEqual(r.files('>sys>printer'), {})
 
     def test_direct(self):
-        # the jobs printed, then what comes prints at once
+        # the mode is kept with the queue, and what comes in it is printed
+        # with no spool file (overview-e.tex:1432-1435)
         r = Run(Script().command('Direct'))
-        self.assertEqual(r.files('>sys>printer'), {'%s.1' % n: s for n, s in JOBS})
-        self.assertEqual((r.queue(), r.columns()[0][1:3]), (['mode direct'], ['* Direct', '  Spool']))
-        jobs_sent(r.m, [('four.txt', 'fourth')])
-        self.assertEqual(r.files('>sys>printer')['four.txt.1'], 'fourth')
-        self.assertEqual(r.queue(), ['mode direct'])
-        # back to spool: it waits again
+        self.assertEqual((r.queue()[0], r.columns()[0][1:3]), ('mode direct', ['* Direct', '  Spool']))
+        self.assertEqual(len(r.queue()), 4)
         r = Run(Script().command('Direct').command('Spool'))
-        jobs_sent(r.m, [('four.txt', 'fourth')])
-        self.assertEqual(r.queue(), ['mode spool', 'job_0.spool 1 0 four.txt'])
+        self.assertEqual((r.queue()[0], len(r.queue())), ('mode spool', 4))
+        r = Run(marks=[('end', printing('four.txt', 'fourth'))], mode='direct', jobs=[], online=True)
+        self.assertEqual(r.files('>sys>printer'), {})           # spool is what a new disk has
+        r = Run(marks=[('end', printing('four.txt', 'fourth'))], mode='direct', jobs=JOBS[:1], online=True)
+        self.assertEqual(r.files('>sys>printer')['four.txt.1'], 'fourth')
+        self.assertNotIn('job_1.spool.1', r.files('>sys>spool'))
 
     def test_test_print(self):
-        r = Run(Script().command('Test'))
+        r = Run(Script().command('Test'), online=True, jobs=[])
         self.assertTrue(r.files('>sys>printer')['test_print.1'].startswith('TEST PRINT\n'))
-        self.assertEqual(len(r.queue()), 4)
+        self.assertEqual(r.files('>sys>spool'), {})
 
     def test_order(self):
+        # the job being printed stays the first
         r = Run(Script().job(2).op('print first'))
-        self.assertEqual([j.split()[-1] for j in r.queue()[1:]], ['three.txt', 'one.txt', 'two.txt'])
-        r = Run(Script().job(1).op('print earlier').job(1).op('print later'))
-        self.assertEqual([j.split()[-1] for j in r.queue()[1:]], ['two.txt', 'three.txt', 'one.txt'])
+        self.assertEqual(r.names(), ['one.txt', 'three.txt', 'two.txt'])
+        r = Run(Script().job(1).op('print later').job(1).op('print earlier'))
+        self.assertEqual(r.names(), ['one.txt', 'three.txt', 'two.txt'])
+        r = Run(Script().job(1).op('print later').job(2).op('print earlier'))
+        self.assertEqual(r.names(), ['one.txt', 'two.txt', 'three.txt'])
+        r = Run(Script().job(0).op('print later'))
+        self.assertEqual(r.names(), ['one.txt', 'two.txt', 'three.txt'])
 
     def test_delete_by_manipulate(self):
         # Manipulate shows the jobs, then what to do with the one chosen
         r = Run(Script().command('Manipulate').popup(1).op('delete'))
-        self.assertEqual([j.split()[-1] for j in r.queue()[1:]], ['one.txt', 'three.txt'])
+        self.assertEqual(r.names(), ['one.txt', 'three.txt'])
 
     def test_parameters(self):
         # copies 2, left margin 4: two versions printed, each line moved
         s = Script().job(1).op('parameters').choice(16, 0).choice(16, 1).choice(3, 2)
         r = Run(s)
         self.assertEqual(r.queue()[2], 'job_1.spool 2 4 two.txt')
-        r = Run(s.command('Direct'))
-        page = '    second\n    line'
+
+    def test_printed_with_parameters(self):
+        r = Run(marks=[('end', idle(4))], jobs=[JOBS[1]], online=True, copies=2)
+        page = 'second\nline'
         self.assertEqual([r.files('>sys>printer').get('two.txt.%d' % v) for v in (1, 2, 3)], [page, page, None])
+        # the margin: blanks before the lines
+        s = Script().job(1).op('parameters').choice(16, 1).choice(3, 2)
+        r = Run(s)
+        self.assertEqual(r.queue()[2], 'job_1.spool 1 4 two.txt')
+        r.m.printer.online = True
+        q = Run(marks=[('end', idle(4))], jobs=[], online=True, disk=r.files('>sys>spool'))
+        self.assertEqual(q.files('>sys>printer')['two.txt.1'], '    second\n    line')
+
+    # -- the spooler's process and the printer
+
+    def test_prints_in_the_background(self):
+        # nobody touches the manipulator: a page a quiet moment, in order,
+        # and nothing is left in the queue
+        r = Run(marks=[('p%d' % i, idle(1)) for i in range(6)], online=True)
+        self.assertEqual(r.files('>sys>printer'), {'%s.1' % n: s for n, s in JOBS})
+        self.assertEqual(r.files('>sys>spool'), {'management.file.1': 'mode spool'})
+
+    def test_page_a_moment(self):
+        for n in (0, 1, 2):
+            r = Run(marks=[('end', idle(n))], online=True)
+            self.assertEqual(sorted(r.files('>sys>printer')), sorted('%s.1' % j for j, _ in JOBS[:n]))
+            self.assertEqual(r.names(), [j for j, _ in JOBS[n:]])
+
+    def test_program_goes_on(self):
+        # a program's job is in the queue, not on paper, when it goes on
+        r = Run(marks=[('end', printing('four.txt', 'fourth'))], jobs=[], online=False)
+        self.assertEqual(r.queue(), ['mode spool', 'job_0.spool 1 0 four.txt'])
+        self.assertEqual(r.files('>sys>spool')['job_0.spool.1'], 'fourth')
+
+    def test_cancelled_after_a_page(self):
+        # seven pages: Cancel after some; those are out, the rest never, and
+        # the next job is printed
+        text = '\n'.join('line %d' % i for i in range(400))
+        s = Script().command('Cancel')
+        r = Run(marks=[('end', idle(1) + s.lines + idle(4))], jobs=[('long', text), JOBS[1]], online=True)
+        out = r.files('>sys>printer')
+        got = out['long.1'].split('\n')
+        self.assertIn(len(got), (66, 132, 198, 264, 330))
+        self.assertEqual(got, text.split('\n')[:len(got)])
+        self.assertEqual(out['two.txt.1'], 'second\nline')
+
+    def test_outlives_shut_down(self):
+        # printed on one machine and cut off; the disk's files on another:
+        # the job is printed there, from its first page
+        r = Run(marks=[('end', printing('four.txt', 'fourth'))], jobs=[], online=False)
+        q = Run(marks=[('end', idle(3))], jobs=[], online=True, disk=r.files('>sys>spool'))
+        self.assertEqual(q.files('>sys>printer'), {'four.txt.1': 'fourth'})
+        self.assertEqual(q.queue(), ['mode spool'])
 
     def test_exit(self):
         self.assertIn('has ended', Run(Script().command('EXIT')).stop)

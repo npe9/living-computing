@@ -20,10 +20,10 @@
 % INFERENCE: that `printer`, got and released by a program, is a
 % virtual_printer to it, the job given to the spooler at release/1 (held
 % programs name no virtual_printer; notes/ipsj.md's open question 6).
-% OURS: the job's name; the font, margin and pitch are kept, not acted on
-% (their units are not known: sum gives 60 and 3, 300 and 150); a new page
-% is a form feed, code 12; the form of a hardcopy (window_hardcopy/2).
-% Not stood in: kappa2's hard_copy/9 of a saved bitmap.
+% OURS: the job's name; a new page is a form feed, code 12; a font, margin,
+% pitch or underline is a setting in the job (setting/4, psi/printing.py),
+% and psi/printer_page.py has what each does to the page and how its unit was
+% read; the form of a hardcopy (window_hardcopy/2).
 
 class printer has
 
@@ -48,12 +48,20 @@ class printer has
 % LABEL: RECONSTRUCTED-FROM-MANUAL (as /2; the part USAGE cbcdss
 % util_scr.esp:200 `:hardcopy(W,X,Y,W,H)`)
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
-:window_hardcopy(Class, W, X, Y, Wd, Ht) :- P = W!pane, P \== 0, P!surface == 0,
+:window_hardcopy(Class, W, X, Y, Wd, Ht) :- :window_image(Class, W, X, Y, Wd, Ht, S),
+        :create(#virtual_printer, "hardcopy", V), :putl(V, S), :close(V);
+% :window_image(#printer, W, X, Y, Wd, Ht, ^Text) -- its dots as a page; a
+% window not shown (euod DEF/def.esp:906-910 prints one it never activates)
+% has them in its area of bitmap memory (window_pane.esp create_surface/5).
+% INTERPOLATED (selector and body OURS)
+:window_image(Class, W, X, Y, Wd, Ht, S) :- P = W!pane, P \== 0, P!surface == 0, !,
         value(P!x + X, X1), value(P!y + Y, Y1),
         :uncover(#coordinator, P, Lifted),
         :image_text(Class, X1, Y1, Wd, Ht, S),
-        :unpeel(#coordinator, Lifted),
-        :create(#virtual_printer, "hardcopy", V), :putl(V, S), :close(V);
+        :unpeel(#coordinator, Lifted);
+:window_image(Class, W, X, Y, Wd, Ht, S) :- P = W!pane, P \== 0,
+        melt(P!surface, Area), Area = [_, Base, _],
+        :area_text(Class, Base, P!pitch, X, Y, Wd, Ht, S);
 
 local
 dest([], none) :- !;
@@ -63,7 +71,7 @@ dest([_ | R], N) :- dest(R, N);
 instance
 
 % INTERPOLATED (representation OURS)
-attribute output := 0, font := 0, left_margin := 0, line_pitch := 0;
+attribute output := 0;
 
 % INTERPOLATED (selector USAGE; body OURS): a line
 :put_line(P, S) :- :putl(P!output, S);
@@ -75,17 +83,33 @@ attribute output := 0, font := 0, left_margin := 0, line_pitch := 0;
 :new_line(P) :- :putl(P!output, "");
 % INTERPOLATED (selector USAGE; body OURS)
 :new_page(P) :- :putc(P!output, 12);
-% INTERPOLATED (selector USAGE; kept only, see the head)
-:set_font(P, F) :- P!font := F;
-% INTERPOLATED (selector USAGE; kept only, see the head)
-:set_left_margin(P, D) :- P!left_margin := D;
-% INTERPOLATED (selector USAGE; kept only, see the head)
-:set_line_pitch(P, D) :- P!line_pitch := D;
+% INTERPOLATED (selector USAGE you_edit.v32:1391 `kanji`, outDev.esp:136
+% `kanji` or `an`; body OURS). Any other font fails.
+:set_font(P, F) :- set(P, "F", F);
+% INTERPOLATED (selector USAGE you_edit.v32:1392, outDev.esp:137; body OURS)
+:set_left_margin(P, D) :- set(P, "L", D);
+% INTERPOLATED (selector USAGE you_edit.v32:1393; body OURS)
+:set_line_pitch(P, D) :- set(P, "P", D);
+% INTERPOLATED (selector USAGE you_edit.v32:1422, outDev.esp:292; body OURS)
+:put_string_with_underline(P, S) :- set(P, "U", 1), :put_string(P, S), set(P, "U", 0);
+% :hard_copy(P, Bitmap, Extention, Background, X, Y, W, H, ^Status) -- the
+% W x H dots at (X, Y) of a window's saved bits (get_save_area/2), Extention
+% normal or double, Background normal or reverse (their items: menus.esp:
+% 451-457), on a page of its own.
+% INTERPOLATED (selector and arguments USAGE pcn.esp:3043-3045; body OURS,
+% Status `normal` too)
+:hard_copy(P, {Window}, Ext, Back, X, Y, W, H, Status) :-
+        :window_image(#printer, Window, X, Y, W, H, S0), :image_changed(#printer, S0, Ext, Back, S),
+        :putl(P!output, S), :putc(P!output, 12), Status = normal;
 % :release(P) -- the job given to the spooler
 % INTERPOLATED (selector USAGE; meaning INFERENCE, body OURS)
 :release(P) :- :close(P!output);
+% INTERPOLATED (selector USAGE outDev.esp:198, DBCOUWIN.ESP:78; INFERENCE
+% that it is release/1; body OURS)
+:close_output(P) :- :release(P);
 
 local
+set(P, K, V) :- :setting(#printer, K, V, S), :insert_string(P!output!data, S);
 codes(_, N, N, _) :- !;
 codes(S, I, N, V) :- string_element(S, I, C), :putc(V, C), codes(S, I + 1, N, V);
 

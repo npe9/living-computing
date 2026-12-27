@@ -218,7 +218,9 @@ attribute leaving := off;
         :create(#coordinator_program, Prog),
         :create(#process, P, [free, free, free, free]),
         Class!process := P,
-        :activate(P, Prog);
+        :activate(P, Prog),
+        % 2026-12-27: the jobs left at the last shut down (IPSJ 114017 p1)
+        :wake(#printer_spooler), :start(#net_print);
 
 % :information(#coordinator, Key, Value) -- INTERPOLATED (USAGE above).
 :information(Class, Key, Value) :- melt(Class!items, Items), item(Items, Key, Value);

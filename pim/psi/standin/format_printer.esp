@@ -1,0 +1,50 @@
+% SCAFFOLDING stand-in for SIMPOS's class `format_printer`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (2026-12-27; psi/readme/spooler.md).
+%
+% USAGE, kappa2 alone: `:create(#format_printer,P), :set_format_by_operator(
+% P), :get_font(P,Font)`, put_line/2 a line, `:release(P)` (typewin.esp:353-
+% 363, KMACS.ESP:167-177, REPPROCESS.ESP:352-365, MDU.ESP:301-311);
+% `:get(#format_printer,P), :set_format_by_operator(P), !` or "Printer get
+% ---- FAIL !!", then put_string/2, new_line/1, close_output/1 (DBCOUWIN.
+% ESP:57-78).  Every caller makes a character that is no letter, digit or
+% symbol a blank unless Font is `kanji` (typewin.esp:391-407).
+% overview-e.tex:1271-1273 (HELD manual): the printer system "provides the
+% format control spooling function".
+%
+% INFERENCE: it is a printer; the operator is the user, asked in a window,
+% who may give up (DBCOUWIN.ESP's FAIL branch).  OURS: which things are
+% asked (what `printer` can be set to: font, left margin, line pitch), the
+% window's look and words, its place, the values offered.
+
+class format_printer has
+
+nature printer;
+
+% INTERPOLATED (OURS): the job's name
+:job_name(_, "format_printer");
+
+instance
+
+% INTERPOLATED (representation OURS)
+attribute font := an;
+
+% :set_format_by_operator(P) -- asked in a choice window; `abort` fails.
+% INTERPOLATED (selector USAGE; meaning INFERENCE, body OURS: see the head)
+:set_format_by_operator(P) :-
+        :create(#standard_temporary_choice_window, [{choice_list, [
+                {"font        :", choose, font, [{"an", an}, {"kanji", kanji}], an, ""},
+                {"left margin :", choose, margin, [{"0", 0}, {"8", 8}, {"16", 16}], 0, ""},
+                {"line pitch  :", choose, pitch, [{"single", 150}, {"double", 300}], 150, ""}]}], C),
+        :set_title(C, "printer format"), :set_position(C, 360, 280), :activate(C), :read(C, R),
+        list(R), value_in(R, font, F), value_in(R, margin, L), value_in(R, pitch, D), !,
+        P!font := F, :set_font(P, F), :set_left_margin(P, L), :set_line_pitch(P, D);
+% INTERPOLATED (selector USAGE; that it is the atom `kanji` for kanji USAGE
+% typewin.esp:392; body OURS)
+:get_font(P, F) :- F = P!font;
+
+local
+value_in([{K0, V} | _], K, V) :- K0 == K, !;
+value_in([_ | R], K, V) :- value_in(R, K, V);
+
+end.
