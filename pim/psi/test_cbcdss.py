@@ -241,6 +241,23 @@ end.
         self.assertEqual((got[11], got[20]), ('.' * 100, '.' * 10 + '#' + '.' * 37 + '#' + '.' * 51))
         self.assertEqual(sum(r.count('#') for r in got), 95 + 20 + 20 + 2 * 13)
 
+    def test_canvas_shrunk(self):
+        # circuit.esp show_circuit/2: the canvas copied to a second one,
+        # made a quarter as wide and half as high by expand/9, and shown
+        got = self.drawn(''':create(#standard_io_window, [size(400, 100), %s], W),
+          :create(#standard_io_window, [size(400, 100), %s], K),
+          :create(#standard_io_window, [size(200, 60), %s], V), :activate(V),
+          :draw_line(W, 101, 0, 101, 99, 1, solid, set),
+          :draw_line(W, 0, 51, 399, 51, 1, solid, set),
+          :copy(K, W, 0, 0, 0, 0, 400, 100, copy),
+          :expand(K, 0, 0, 0, 0, 400, 100, 0.25, 0.5),
+          :copy(V, K, 0, 0, 0, 0, 150, 60, copy)'''
+                         % (self.WINDOW, self.WINDOW, self.WINDOW), 0, 0, 210, 90)
+        # the inside begins at (3, 20): the lines at 101 / 4 and 51 / 2
+        self.assertEqual([r[3 + 25] for r in got[20:75]], ['#'] * 50 + ['.'] * 5)
+        self.assertEqual(got[20 + 25][3:210].count('#'), 100 + 2)
+        self.assertEqual(sum(r[3:200].count('#') for r in got[20:75]), 100 + 49)
+
     def test_broken_polygon(self):
         # advise_t.esp get_type_line/3: a result's box is broken, 4 dots wide
         body = (''':create(#t_window, [size(100, 60), %s], V), :activate(V),
@@ -340,6 +357,18 @@ class Sessions(unittest.TestCase):
         _psi, tape = self.ends('retrieve')
         sent = [bytes.fromhex(x) for e in tape['exchanges'] for x in e['to_psi']]
         self.assertTrue(any('remember used time' in C.packet_text(x) for x in sent))
+
+    def test_graphic(self):
+        # car.doc 3.5: the block diagram data of case REF10's circuit made
+        # (create), drawn (monitor, load) and scrolled, a block registered
+        # as faulty, the adviser's cause and result entered and saved
+        psi, tape = self.ends('graphic')
+        self.assertTrue(tape['result']['window'].endswith('Shell>> '))
+        (_v, drawn), = C.written(psi.m, 'graphic', 'REF10a.dat')
+        self.assertEqual([sum(ln.startswith(k) for ln in drawn.splitlines())
+                          for k in ('size(1087,555).', 'block1(', 'block2(', 'line(')], [1, 18, 6, 20])
+        (_v, saved), = C.written(psi.m, 'system', 'smeant.dat')
+        self.assertIn('delay', saved)
 
 
 @unittest.skipUnless(os.environ.get('CBCDSS_LIVE'), 'CBCDSS_LIVE=PROMPT.pkl to run it live')

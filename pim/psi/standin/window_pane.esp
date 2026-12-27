@@ -333,6 +333,35 @@ attribute underlines := [], udrawn := [];
         part_shown(Pane, Src, SX, SY, DX, DY, W2, H2);
 :view_in(Pane, _, _, _, _, _, _, _) :- :graphics_refused(Pane, view);
 
+% :surface_in(Pane, Src, SX, SY, DX, DY, Width, Height) and :shrink_in(Pane,
+% Width, Height, RX, RY) -- cbcdss (selectors and bodies OURS): a block of
+% the surface pane Src copied into another surface pane; and the Width x
+% Height dots at the (0, 0) of a surface pane drawn smaller in place, the
+% dot (x, y) at (x * RX, y * RY) cut to whole numbers, RX and RY floats
+% above 0.0 and at most 1.0.  A dot is black when any of the dots that fall
+% on it is (OURS: a one-dot line stays), so rows and then columns are laid
+% over each other with `set`.  Any other pane or ratio refuses loudly.
+% INTERPOLATED (selectors and bodies OURS): surface_in, shrink_in; basis at
+% create_surface/5 and standard_io_window.esp expand/9.
+:surface_in(Pane, Src, SX, SY, DX, DY, W, H) :-
+        Pane!surface \== 0, Src!surface \== 0, Src \== Pane,
+        inside(Src, SX, SY, W, H), inside(Pane, DX, DY, W, H), !,
+        :aim(Pane), melt(Src!surface, Surface), Surface = [_, Base, _],
+        :source(#bitmap_display, Base, Src!pitch, Src!iw, Src!ih),
+        :copy(#bitmap_display, SX, SY, W, H, DX, DY, copy),
+        :surface(#bitmap_display, frame);
+:surface_in(Pane, _, _, _, _, _, _, _) :- :graphics_refused(Pane, surface_copy);
+:shrink_in(Pane, W, H, RX, RY) :- Pane!surface \== 0, inside(Pane, 0, 0, W, H),
+        ratio(RX), ratio(RY), !,
+        :aim(Pane),
+        shrunk_rows(0, H, W, RY, -1), value(H, H1), integer_to_floating_point(H1, Fh),
+        Fh1 is Fh * RY, floating_point_to_integer(Fh1, Nh),
+        shrunk_columns(0, W, Nh + 1, RX, -1),
+        integer_to_floating_point(W, Fw), Fw1 is Fw * RX, floating_point_to_integer(Fw1, Nw),
+        cleared(Nw + 1, 0, W - Nw - 1, H), cleared(0, Nh + 1, W, H - Nh - 1),
+        :surface(#bitmap_display, frame);
+:shrink_in(Pane, _, _, _, _) :- :graphics_refused(Pane, expand);
+
 % :free(Pane) -- window M8's stops, step 3 (selector and body OURS): a
 % surface pane's area given back (a killed window that was never shown).
 % INTERPOLATED (selector and body OURS): free; basis at create_surface/5.
@@ -1020,6 +1049,24 @@ local
 to_slot(X, F) :- list(X), !, freeze(X, F);
 to_slot(X, X);
 
+
+% shrink_in/5 (cbcdss, OURS): row Y (then column X) laid on the one it falls
+% on: the first of them copied, the others set over it
+ratio(R) :- floating_point(R), R > 0.0, R =< 1.0;
+shrunk_rows(Y, H, _, _, _) :- Y >= H, !;
+shrunk_rows(Y, H, W, R, Last) :- falls_on(Y, R, D), laid(D, Last, Op),
+        :copy(#bitmap_display, 0, Y, W, 1, 0, D, Op),
+        shrunk_rows(Y + 1, H, W, R, D);
+shrunk_columns(X, W, _, _, _) :- X >= W, !;
+shrunk_columns(X, W, H, R, Last) :- falls_on(X, R, D), laid(D, Last, Op),
+        :copy(#bitmap_display, X, 0, 1, H, D, 0, Op),
+        shrunk_columns(X + 1, W, H, R, D);
+falls_on(N, R, D) :- integer_to_floating_point(N, F), F1 is F * R,
+        floating_point_to_integer(F1, D);
+laid(D, D, set) :- !;
+laid(_, _, copy);
+cleared(X, Y, W, H) :- W > 0, H > 0, !, :fill(#bitmap_display, X, Y, W, H, reset);
+cleared(_, _, _, _);
 
 % view_in/8 (cbcdss, OURS)
 part_shown(Pane, Src, SX, SY, DX, DY, W, H) :- W > 0, H > 0, !,

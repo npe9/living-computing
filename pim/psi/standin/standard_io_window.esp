@@ -853,11 +853,32 @@ attribute superior := 0;
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, copy) :-
         integer(SX), inner(W, I), Src!inner == 0, pane_of(Src, Q), Q!surface \== 0, !,
         :view_of(I, Q, SX, SY, DX, DY, Wd, Ht);
+% cbcdss (OURS): both never shown (circuit.esp:874 `:copy(WorkW,WorldW,...)`),
+% surface to surface; or a shown window from one never shown (:884
+% `:copy(ShowW,WorkW,...)` when ShowW is on the screen).
+:copy(W, Src, SX, SY, DX, DY, Wd, Ht, copy) :-
+        integer(SX), W!inner == 0, Src!inner == 0, W!killed == 0,
+        pane_of(Src, Q), Q!surface \== 0, pane_of(W, P), !,
+        copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht);
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- integer(Src), !, :graphics_refused(W, matrix_copy);
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,
         pane_of(W, P), pane_of(Src, Q), on_frame(W, P), on_frame(W, Q),
         :copy_in(P, Q, SX, SY, DX, DY, Wd, Ht, Op);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
+% :expand(W, SX, SY, DX, DY, Width, Height, RX, RY) -- cbcdss.
+% INTERPOLATED (selector TM-785 PDF p20 PROSE "magnify and expand"; the
+% arguments USAGE cbcdss circuit.esp:882, 912 `:expand(WorkW,0,0,0,0,WW,WH,
+% Exp_ratioX,Exp_ratioY)`, WW x WH the window's inside and the ratios the
+% floats small / large, "expanding ratio X"; euod def.esp:909 has the same
+% nine, with 2, 2; body OURS): the Width x Height dots at (SX, SY) drawn
+% again at (DX, DY), RX and RY times as large (INFERENCE from the caller's
+% arithmetic).  Stood in: a window not shown, from (0, 0) to (0, 0), the
+% ratios floats at most 1.0 (window_pane.esp shrink_in/5); any other
+% refuses loudly.
+% LABEL: INFERENCE (USAGE; the body OURS)
+:expand(W, 0, 0, 0, 0, Wd, Ht, RX, RY) :- W!inner == 0, !,
+        pane_of(W, P), :shrink_in(P, Wd, Ht, RX, RY);
+:expand(W, _, _, _, _, _, _, _, _) :- :graphics_refused(W, expand);
 % Window M8's stops, step 2 (2026-11-26), PAINT: paint/5 `(W, X, Y,
 % Pattern, Op)` (USAGE kappa2 user_if/pb/pdim.esp:606 `:paint(OPicon1, 1,
 % 1, Pattern1, set)`, gog DISPPBMS.esp:117, cil es_gin.esp:1761) fills the
@@ -1203,6 +1224,11 @@ before(W, P, D) :- P!surface \== 0, !,
         melt(W!drawn_before, DrawnBefore), freeze([D | DrawnBefore], DrawnBeforeF),
         W!drawn_before := DrawnBeforeF, W!surface_kept := W!surface_kept + 1;
 before(_, _, _);
+
+% copy/9 from a window never shown (cbcdss, OURS)
+copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht) :- P!surface \== 0, !,
+        :surface_in(P, Q, SX, SY, DX, DY, Wd, Ht);
+copied_from_surface(P, Q, SX, SY, DX, DY, Wd, Ht) :- :view_in(P, Q, SX, SY, DX, DY, Wd, Ht);
 
 on_frame(_, P) :- P!surface == 0, !;
 on_frame(W, _) :- :graphics_refused(W, surface_copy);
