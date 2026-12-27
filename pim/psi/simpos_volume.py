@@ -488,6 +488,8 @@ class ImageDisk(D.Disk):
 
 def import_directory(vol, root):
     """a host-directory disk's files (simpos_disk.Disk's layout) into VOL"""
+    if not os.path.isdir(os.path.expanduser(root)):
+        raise VolumeError('%s is no directory' % root)
     d = D.Disk.__new__(D.Disk)
     d.root, d.files, d.dirs, d.dropins = os.path.abspath(os.path.expanduser(root)), {}, set(), []
     d._scan()
