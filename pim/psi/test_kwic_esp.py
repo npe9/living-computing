@@ -267,7 +267,9 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['stages'][-3:], ['editor', 'editor_place', 'editor_end'])
         self.assertEqual({k: rep['dots'][k] for k in ('sheet_end', 'editor', 'editor_place',
                                                       'editor_end')},
-                         {'sheet_end': 129071, 'editor': 126561, 'editor_place': 150021,
+                         # editor_place 150021 before the input pane's label
+                         # took its held label_font (kanji_16, 2026-12-26)
+                         {'sheet_end': 129071, 'editor': 126561, 'editor_place': 150078,
                           'editor_end': 129071})
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')

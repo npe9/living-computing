@@ -252,6 +252,15 @@
    "expect": [
     "test_editor"
    ]
+  },
+  {
+   "name": "pmacs_label_font_not_kept",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "kept_key(label_font);\n",
+   "new": "",
+   "expect": [
+    "test_editor"
+   ]
   }
  ]
 }

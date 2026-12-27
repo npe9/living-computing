@@ -401,4 +401,10 @@ get_packages_missing, bottom_title_missing, unparsing_operator_missing,
 parsing_operator_missing, lasting_resource_no_assign,
 is_word_processor_mode_missing, set_remove_missing,
 unparser_tokens_not_decoded. A tenth, top_title_option_ignored, was not
-caught; the option code it removed was taken out (above).
+caught; the option code it removed was taken out (above). An eleventh,
+pmacs_label_font_not_kept, fails test_editor: the input pane's label
+英字入力モード is drawn in the kanji_16 its held creation names
+(inEditor1.esp:151 label_font(Font), windows.esp:85), not the default
+font's partner, since the pmacs_window stand-in keeps the label_font
+option and passes it to its inferior form (INFERENCE; found by the full
+suite's font sweep).
