@@ -50,7 +50,7 @@ instance
 % that)
 % LABEL: OURS
 :set_size(W, Wd, Ht) :- W!pane \== 0, W!active == 0, !,
-        W!pane := 0,
+        :drop_kept(W), W!pane := 0,
         :set_size(W, Wd, Ht);
 :set_size(W, Wd, Ht) :- W!pane == 0, !, melt(W!options, Options),
         freeze([{size, Wd, Ht} | Options], OptionsF), W!options := OptionsF;
@@ -59,7 +59,7 @@ instance
 % basic_window.esp activate/2 at the mouse; body OURS): as set_size/3
 % LABEL: OURS
 :set_position(W, X, Y) :- W!pane \== 0, W!active == 0, !,
-        W!pane := 0,
+        :drop_kept(W), W!pane := 0,
         :set_position(W, X, Y);
 :set_position(W, X, Y) :- W!pane == 0, !, melt(W!options, Options),
         freeze([{position, X, Y} | Options], OptionsF), W!options := OptionsF;

@@ -2545,6 +2545,15 @@ class Machine:
             return self.guard_fail()
         self.reg[z] = (INT, (a & b) & 0xffffffff)
 
+    def i_or(self, pc, x, y, z, c16):            # guard arithmetic
+        # or(Integer1, Integer2, ^NewInteger), beside and and exclusive_or
+        # (PIMOS manual, e-builtin.tex); met 2026-12-26 in logisim's
+        # table_cmp.kl1, whose guards join two 16-bit halves
+        a, b = self.g_int(x), self.g_int(y)
+        if a is None or b is None:
+            return self.guard_fail()
+        self.reg[z] = (INT, (a | b) & 0xffffffff)
+
     def i_shift_right(self, pc, x, y, z, c16):   # guard arithmetic, logical
         a, b = self.g_int(x), self.g_int(y)
         if a is None or b is None or not 0 <= b < 32:
@@ -4917,24 +4926,26 @@ class Machine:
         return pc + 2
 
     def i_copy_string_elements(self, pc, x, y, z, c16):
-        # copy_string_elements(S1, P1, Length, S2, P2, ^New1, ^New2),
-        # 22:D7 r7: New1 is S1 with its Length elements from P1 replaced
-        # by S2's from P2, New2 is S2 (PIMOS manual e-builtin.tex
-        # 1131-1147).  The rest as move_string_elements above.  Met in
-        # alignsa's move (2026-12-26)
-        c = self.cells[pc + 1][1]
+        # copy_string_elements(S1, P1, Length, S2, P2, ^N1, ^N2), 22:D7 r7
+        # (assembler/inst_tab.kl1): N1 is S1 with its Length elements from
+        # P1 replaced by those of S2 from P2, N2 is S2 (PRINTED, the PIMOS
+        # manual e-builtin.tex, "copy_string_elements"; met 2026-12-26 in
+        # argus_v's utility8.kl1).  A new string always, as set_element.
+        # The manual's six exceptions are refused, as search_character's
+        w = self.cells[pc + 1][1]
+        ops = [x, y, z] + [w >> k & 0xff for k in (24, 16, 8, 0)]
 
-        def f(a, p1, n, b, p2):
-            (size1, s1), (size2, s2) = self.need_string(a), self.need_string(b)
+        def f(s1, p1, n, s2, p2):
+            (size, e1), (size2, e2) = self.need_string(s1), self.need_string(s2)
             p1, n, p2 = self.need_int(p1), self.need_int(n), self.need_int(p2)
-            if size1 != size2 or min(p1, n, p2) < 0 or p1 + n > len(s1) or p2 + n > len(s2):
-                raise Unimplemented('built-in exception: copy_string_elements(%d of them, %d, '
-                                    '%d, %d of them, %d)' % (len(s1), p1, n, len(s2), p2))
-            new = list(s1)
-            new[p1:p1 + n] = s2[p2:p2 + n]
-            return [self.make_string(size1, new), b]
-        self.builtin('copy_string_elements', [x, y, z, c >> 24, c >> 16 & 0xff,
-                                              c >> 8 & 0xff, c & 0xff], f)
+            if size != size2:
+                raise Unimplemented('built-in exception: copy_string_elements widths')
+            if not (0 <= p1 and 0 <= p2 and 0 <= n and p1 + n <= len(e1) and p2 + n <= len(e2)):
+                raise Unimplemented('built-in exception: copy_string_elements range')
+            e1 = list(e1)
+            e1[p1:p1 + n] = e2[p2:p2 + n]
+            return [self.make_string(size, e1), s2]
+        self.builtin('copy_string_elements', ops, f)
         return pc + 2
 
     def i_new_vector(self, pc, x, y, z, c16):

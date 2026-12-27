@@ -4954,7 +4954,11 @@ class Machine:
         vec = whole.args
         p, n = self._int(self.x[b], 'set_subvector'), self._int(self.x[c], 'set_subvector')
         sub = self._vec(self.x[s], 'set_subvector').args
-        if p < 0 or n < 0 or p + n > len(vec) or len(sub) != n:
+        # a longer Subvector gives its first L elements: argus_v (IFS No.31,
+        # 2026-12-26) if_manipu.esp:1495 insert_display_subtree/4 copies the
+        # head of a tree with `set_subvector(New,0,Position+1,Tree)`
+        # (HELD-SOURCE); a shorter one refuses still
+        if p < 0 or n < 0 or p + n > len(vec) or len(sub) < n:
             raise Refusal('built-in', 'set_subvector %d+%d of %d from %d' % (p, n, len(vec), len(sub)))
         for i in range(n):
             vec[p + i] = heap_value(sub[i], 'set_subvector') if whole.heap else deref(sub[i])
@@ -5956,6 +5960,10 @@ librarian_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # the methods their ESP needs (psi/apps_simpos.py)
 import apps_simpos  # noqa: E402
 apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PIMOS applications with an ESP front end (apps_plan.md §3 item 3,
+# psi/app_link.py): the methods their ESP needs (psi/linked_simpos.py)
+import linked_simpos  # noqa: E402
+linked_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 
 
 # -- census recipes (step 3f) ----------------------------------------------

@@ -28,6 +28,8 @@ const PROCEED: u32 = 96;
 const MULTIPLY: u32 = 246;
 const SUBTRACT: u32 = 245;
 const JUMP: u32 = 103;
+const OR: u32 = 235;
+const COMPLEMENT: u32 = 237;
 
 fn program() -> Vec<W> {
     vec![
@@ -48,14 +50,15 @@ fn machine(code: Vec<W>) -> pimnative::machine::Machine {
     let mut key = String::new();
     for (op, n) in [(PUT_INTEGER, "put_integer"), (TRY_ME_ELSE, "try_me_else"), (WAIT_INTEGER, "wait_integer"),
                     (DISPLAY_CONSOLE, "display_console"), (PROCEED, "proceed"), (MULTIPLY, "multiply"),
-                    (SUBTRACT, "subtract"), (JUMP, "jump"), (1, "not_ported_here")] {
+                    (SUBTRACT, "subtract"), (JUMP, "jump"), (OR, "or"), (COMPLEMENT, "complement"), (1, "not_ported_here")] {
         if !key.is_empty() {
             key.push(',');
         }
         key.push_str(&format!("\"35:{}\":\"{}\"", op, n));
     }
+    key.push_str(",\"34:215\":\"copy_string_elements\"");
     let names = json::parse(&format!("{{\"key\":{{{}}},\"atom\":{{}},\"functions\":{{}},\"optab\":{{}}}}", key));
-    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}");
+    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"copy_string_elements\":{\"addr\":5000,\"dirs\":\"iiiiioo\",\"words\":2,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}");
     for n in 0..=TO_PROCESSOR_MAX {
         stubs.push_str(&format!(",\"$to_processor{}\":{{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}}", n));
     }
@@ -118,4 +121,50 @@ fn a_machine_can_move_to_a_thread() {
     fn sync<T: Sync + Send>() {}
     send::<pimnative::machine::Machine>();
     sync::<pimnative::machine::Static>();
+}
+
+/// copy_string_elements/7 (22:D7 r7, 2026-12-26), as ref_ifs_stops.py part
+/// 7: a new string, the first one unchanged, the second handed on (the
+/// exceptions need a shoen: the reference's test has the refusals)
+#[test]
+fn copy_string_elements_makes_a_new_string() {
+    let code = vec![w(0x22, 0xd7 << 24 | 1 << 16 | 2 << 8 | 3), w(INT, 4 << 24 | 5 << 16 | 6 << 8 | 7),
+                    ins(PROCEED, 0, 0, 0)];
+    let run = |p1: u32, n: u32, p2: u32| {
+        let mut m = machine(code.clone());
+        let s1 = m.make_string(16, &[1, 2, 3, 4, 5]).unwrap();
+        let s2 = m.make_string(16, &[10, 20, 30]).unwrap();
+        m.spawn(0, &[]).unwrap();
+        for (r, x) in [(1, s1), (2, w(INT, p1)), (3, w(INT, n)), (4, s2), (5, w(INT, p2))] {
+            m.reg[r] = x;
+        }
+        let ok = m.run(1_000).is_ok() && m.reductions == 1;
+        let kept = m.string(s1).unwrap().1 == vec![1, 2, 3, 4, 5];
+        let got = if ok { m.string(m.reg[6]).ok().map(|s| s.1) } else { None };
+        (got, kept, ok && m.reg[7] == s2)
+    };
+    assert_eq!(run(0, 3, 0), (Some(vec![10, 20, 30, 4, 5]), true, true));
+    assert_eq!(run(3, 2, 1), (Some(vec![1, 2, 3, 20, 30]), true, true));
+    assert_eq!(run(5, 0, 3), (Some(vec![1, 2, 3, 4, 5]), true, true));
+}
+
+/// the guards or/3 (23:EB) and complement/2 (23:ED), 2026-12-26, as
+/// ref_ifs_stops.py parts 8 and 6: the values, and a non-integer failing
+#[test]
+fn or_and_complement() {
+    let run = |op: u32, x: W, y: W| {
+        let (a, b, c) = if op == OR { (1, 2, 3) } else { (1, 3, 0) };
+        let mut m = machine(vec![ins(op, a, b, c), ins(PROCEED, 0, 0, 0)]);
+        m.spawn(0, &[]).unwrap();
+        m.reg[1] = x;
+        m.reg[2] = y;
+        let ok = m.run(1_000).is_ok() && m.reductions == 1;
+        if ok { Some(m.reg[3]) } else { None }
+    };
+    let i = |v: i32| w(INT, v as u32);
+    assert_eq!(run(OR, i(5), i(3)), Some(i(7)));
+    assert_eq!(run(OR, i(0x12340000), i(0x5678)), Some(i(0x12345678)));
+    assert_eq!(run(OR, i(1), w(ATOM, 9)), None);
+    assert_eq!(run(COMPLEMENT, i(5), i(0)), Some(i(-6)));
+    assert_eq!(run(COMPLEMENT, w(ATOM, 9), i(0)), None);
 }

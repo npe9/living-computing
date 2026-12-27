@@ -171,7 +171,7 @@ def num_value(t):
 def num_term(t):
     """('int', v), or ('flt', x) for a decimal float `I.D` (MENDELS,
     2026-11-27: the ESP manual's form integer.decimal, program-e.tex
-    255-258, PRINTED; the exponent form refuses, as before).  A float is
+    255-258, PRINTED), or with an exponent (below).  A float is
     put by pmi a8 with a float cell after it (Body.to_reg)."""
     s = t[1]
     if isinstance(s, str) and '.' in s:
@@ -183,7 +183,10 @@ def num_term(t):
         # form has no sign; a negative integer literal reads the same way)
         if i.startswith('-'):
             i = i[1:]
-        if i.isdigit() and d.isdigit():
+        # the exponent form `I.DeN` (DESQ, IFS No.41, 2026-12-26: slong.esp:30
+        # `ZZ1 < 1.0e-5, ZZ1 > -1.0e-5`, HELD-SOURCE; INFERENCE that it is
+        # the value D reads as; the manual prints no exponent form)
+        if i.isdigit() and re.fullmatch(r'\d+([eE][+-]?\d+)?', d):
             return ('flt', float(s))
     return ('int', num_value(t))
 
@@ -240,6 +243,11 @@ def key_constant(family, b):
     # others.
     if family in MODIFIED_BASE and b[0] == 'str' and len(b[1]) == 1 and ord(b[1]) < 0x80:
         return ('int', MODIFIED_BASE[family] + ord(b[1]))
+    # argus_v (IFS No.31, 2026-12-26): a modified named key, meta#del
+    # (if_util.esp io_line write/2, the line editor's word delete): the
+    # family's base + key#N's ASCII code, as the characters above (OURS)
+    if family in MODIFIED_BASE and KEY_CODES.get(name, 0x80) < 0x80:
+        return ('int', MODIFIED_BASE[family] + KEY_CODES[name])
     return None
 
 
@@ -2147,6 +2155,19 @@ class ClauseCompiler:
             value_vars(v, hv)
         if name in hv:
             return False
+        # DESQ (IFS No.41, 2026-12-26): nor could a call after the clause's
+        # FIRST goal have bound it before that goal ran: assertretract.esp
+        # :177-179 `Obj!next:= Obj1, insert(Obj1,...)` (`:=` for `=`, a slip
+        # in held source that the PSI compiled; its neighbours have `=`),
+        # and dval.esp:331 `t_var(-(X)):- atom(X)`, whose head expression is
+        # computed after the body.  INFERENCE as in to_reg; loud at run time
+        # where the built-in needs a value
+        # (a variable the clause itself unifies later, `X = Obj!flg, Obj = C`,
+        # still refuses: the order is the slip there, or espc's own)
+        users = [g for g in self.clause.goals if name in getattr(g, 'vars', {})]
+        if users and users[0].kind not in ('call', 'send') and not any(
+                g.kind == 'unify' and ('var', name) in (g.left, g.right) for g in users):
+            return True
         return all(g.kind == 'builtin' for g in self.clause.goals if name in getattr(g, 'vars', {}))
 
     # -- analysis -----------------------------------------------------------
