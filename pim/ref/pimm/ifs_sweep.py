@@ -137,7 +137,8 @@ import longrun_ipl as L  # noqa: E402
 import pimm  # noqa: E402
 
 IFS = os.path.join(HERE, '..', '..', 'docs', 'nonlocal', 'ifs')
-HEAP_LIMIT = 50_000_000   # cells; why this size: run_row (a row's heap_limit, 40M, where rerun)
+HEAP_LIMIT = 50_000_000   # cells; oracle_suite's and fep_bridge's runs (their pins)
+ROW_HEAP_LIMIT = 40_000_000   # a row's: why this size, run_row (50M until 2026-12-27)
 
 _tars = {}
 
@@ -643,14 +644,26 @@ def run_row(m, loaded, kind, row):
     # 120M, room left for the live part).  The first collection's
     # copy, above the prompt's 80.9M, still leaves L above it.  rodin
     # then compiles to its end (847,808,363 instructions, 17 collections)
-    m.heap_limit = row.get('heap_limit', HEAP_LIMIT)
+    m.heap_limit = row.get('heap_limit', ROW_HEAP_LIMIT)
     m.gc_paths = None
-    served = serve(row)
-    install_listing()
-    install_write_files(m.fep)
-    install_window(m.fep)
+    served, typed = setup_row(m.fep, row)
     log0 = len(m.fep.log)
     sink = Capped(row.get('budget', 50_000_000))
+    try:
+        _o, _e, stop, dev = ls.play(m, loaded, kind, typed, sink)
+    except Budget as e:
+        stop, dev = 'BUDGET: %s' % e, m.fep
+    return row_result(row, served, typed, sink.instructions, stop, dev, log0)
+
+
+def setup_row(f, row):
+    """a row's files served, the runner's services put on the FEP f, and
+    its typed lines: (names served, lines).  Shared with ref/native/
+    ifs_native.py, which plays the same lines on the native emulator"""
+    served = serve(row)
+    install_listing()
+    install_write_files(f)
+    install_window(f)
     kl1 = ','.join('"%s"' % n[:-4] for n in sorted(served) if n.endswith('.kl1'))
     typed = []
     for t in row['typed']:
@@ -665,13 +678,14 @@ def run_row(m, loaded, kind, row):
     # a row's `drop`: commands of an expanded file not typed (consort's
     # cd ">sys>user>desq": the files are served below the home, OURS)
     typed = [t for t in typed if not any(re.search(x, t) for x in row.get('drop', ()))]
-    try:
-        _o, _e, stop, dev = ls.play(m, loaded, kind, typed, sink)
-    except Budget as e:
-        stop, dev = 'BUDGET: %s' % e, m.fep
+    return served, typed
+
+
+def row_result(row, served, typed, instructions, stop, dev, log0):
+    """a run's NAME.json: what classify() and summarize() read"""
     win = ''.join(t for _d, t in dev.log[log0:])
-    written = {p: fepm.unjis(b)[-20000:] for p, b in getattr(m.fep, 'written', {}).items()}
-    return dict(name=row['name'], served=served, instructions=sink.instructions,
+    written = {p: fepm.unjis(b)[-20000:] for p, b in getattr(dev, 'written', {}).items()}
+    return dict(name=row['name'], served=served, instructions=instructions,
                 stop=str(stop)[:400], window=win[-200000:], typed=typed,
                 written=written)
 

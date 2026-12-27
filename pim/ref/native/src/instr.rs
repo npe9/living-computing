@@ -637,6 +637,18 @@ fn exclusive_or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) ->
     }
 }
 
+/// complement(Integer, ^NewInteger), 23:ED r_r (pimm.py i_complement):
+/// the PIMOS manual's e-builtin.tex 405-419; colodex's test_ex:t
+fn complement(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    match m.g_int(x) {
+        Some(a) => {
+            m.set_reg(y, w(INT, !a as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
 fn and(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     match (m.g_int(x), m.g_int(y)) {
         (Some(a), Some(b)) => {
@@ -3463,6 +3475,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_floating_point_divide" => b_floating_point_arith,
         "exclusive_or" => exclusive_or,
         "and" => and,
+        "complement" => complement,
         "shift_right" => shift_right,
         "shift_left" => shift_left,
         "modulo" => modulo,
