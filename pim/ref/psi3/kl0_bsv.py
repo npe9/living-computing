@@ -328,7 +328,7 @@ def install():
                 s.hstops.append('%04x %s' % (upc, 'opaque' if 'opaque' in str(e) else 'r6'))
                 s.stopped(self, None)
                 raise
-            s.stopped(self, 'L %04x' % upc if upc == 0x682c else 'X %04x %s' % (upc & 0xffff, e))
+            s.stopped(self, 'L %04x' % upc if upc in (0x682c, 0x682d) else 'X %04x %s' % (upc & 0xffff, e))
             raise
         except Exception as e:
             s.hstops.append('%04x %s' % (upc, type(e).__name__))
@@ -566,14 +566,18 @@ def jmpf9_f():
 # read, words left to ref/psi3: crePROC's, WCS above).  2026-12-27.  The
 # cycles: one a word, one a stop, and one a read that an instruction's last
 # word issues.  Pinned again on cloud/integrate-2 (F6 eighteenth's samples;
-# its and the applications' stand-ins)
+# its and the applications' stand-ins), and on cloud/integrate-3 (F6-45 to
+# F6-47: check and held lose the census's stores of an unbound argument, rest
+# has freeze / melt's cases 6 7 15-29, simpos the longer boot; and 682d, the
+# second exception entry, is a stop on both sides: 343 more in the sweep.
+# Before Psi3Pu.bsv had that stop, OBSERVED, sweep and rest failed there)
 PINNED = {
-    'check': (4868, 4868, 14107, 88, 0, 0, 14195, 0),
+    'check': (4775, 4775, 13984, 78, 0, 0, 14062, 0),
     'synth': (1142, 1142, 21843, 190, 0, 0, 22033, 0),
-    'simpos': (1, 77090, 371181, 0, 0, 0, 371193, 3476),
-    'held': (530, 31893, 214497, 195, 0, 0, 214711, 0),
-    'sweep': (1, 48821, 198960, 17046, 686, 64, 218896, 0),
-    'rest': (43, 1285, 10608, 6, 0, 28, 10614, 7379),
+    'simpos': (1, 77865, 374359, 0, 0, 0, 374371, 3476),
+    'held': (530, 31433, 211549, 92, 0, 0, 211660, 0),
+    'sweep': (1, 48821, 198119, 17389, 686, 64, 218372, 0),
+    'rest': (60, 2761, 23758, 14, 0, 28, 23772, 7379),
 }
 
 

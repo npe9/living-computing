@@ -3674,14 +3674,14 @@ microaddress. The cycle count is pinned.
 
 | Job | Harness | Instructions | Words, all equal | Distinct |
 |---|---|---|---|---|
-| check | `kl0_check`'s census, each arm | 4,868 (3,724 samples of 3,724) | 14,107 | 150 |
+| check | `kl0_check`'s census, each arm | 4,775 (3,636 samples of 3,636) | 13,984 | 147 |
 | synth | its SYNTHETIC sweep and int -> single | 1,142 | 21,843 | 179 |
-| simpos | `kl0_count`'s counted boot, whole, with chgPROC and iniPROC | 77,090 | 371,181 | 1,459 |
-| held | `kl0_count`'s held census | 31,893 | 214,497 | 721 |
-| sweep | every non-zero syspsi word, from synthetic states (OURS), as itself and as a chgPROC word, up to six words on | 48,821 | 198,960 | 23,107 |
-| rest | the two whole predicates, freeze / melt, search_string_difference, `kl0_chg`'s census | 1,285 | 10,608 | 1,053 |
+| simpos | `kl0_count`'s counted boot, whole, with chgPROC and iniPROC | 77,865 | 374,359 | 1,462 |
+| held | `kl0_count`'s held census | 31,433 | 211,549 | 721 |
+| sweep | every non-zero syspsi word, from synthetic states (OURS), as itself and as a chgPROC word, up to six words on | 48,821 | 198,119 | 23,106 |
+| rest | the two whole predicates, freeze / melt, search_string_difference, `kl0_chg`'s census | 2,761 | 23,758 | 1,165 |
 
-(These are `cloud/integrate-2`'s, 2026-12-27, with F6 eighteenth's samples,
+(These are `cloud/integrate-3`'s, 2026-12-27, with F6-45 to F6-47 and F6 eighteenth's samples,
 the stand-ins of the applications and gap G1's cut of a primary; the branch alone had 4,139, 72,875 and
 198,716 in the first rows.) Two things came with F6 eighteenth. MCF EM1 11,
 "-- lc" and set_alf in one word (279a, EQSTR), was missing in the Bluespec and
@@ -3691,8 +3691,8 @@ Bluespec PU's store does not do. They run on ref/psi3 alone and are counted and
 pinned (3,476 words in simpos, 7,379 in rest, sysinit's few included); then the
 bench is given every register again. Open: a data port on `Psi3Pu.bsv`'s store.
 
-Stops agree too, by address and reason: 479 in the runs (the exception entry,
-the fail word) and 17,046 in the sweep. In the sweep another
+Stops agree too, by address and reason: 374 in the runs (the exception entries
+682c and 682d, the fail word) and 17,389 in the sweep. In the sweep another
 686 are ref/psi3's alone (a Python error on a synthetic state, memory never
 written): the bench halts there, and the words before are compared. Instructions here count every start of the PU, so
 simpos has more than `kl0_count`'s 75,738: the combined methods' cells (OURS)

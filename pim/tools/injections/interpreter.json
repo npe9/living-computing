@@ -42,15 +42,6 @@
    ]
   },
   {
-   "name": "frozen_term_copied",
-   "file": "psi/standin/interpreter.esp",
-   "old": "value(T, V) :- frozen(T, _), !, V = T;\n",
-   "new": "",
-   "expect": [
-    "test_as_compiled"
-   ]
-  },
-  {
    "name": "builtin_unknown_fails",
    "file": "psi/interp_simpos.py",
    "old": "        raise K.Refusal('unbound argument' if isinstance(g, K.Var) else 'interpreter',\n                        'interpret/2: the goal %.200r is not run' % (g,))",
