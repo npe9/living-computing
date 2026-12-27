@@ -1454,6 +1454,22 @@ BUILTINS = {
     # $or$122/2 @4491 `blt 04 00 02 00`)
     ('frozen', 2): ('04', ('in', 'out')),
     ('not_equal_string', 2): ('69', ('in', 'in')),
+    # seqanal (IFS No.68, 2026-12-27; graph.esp:138 `not_equal(Time, 0)`):
+    # blt 63 (kl0_opcodes.tsv row 63; the held mnemonic table's noEQ), not
+    # the 65 of `\\==`.  KNOWN-PLAINTEXT: kappa2's callers of
+    # not_equal/2 are held with 63 (or its test-and-branch form, not
+    # emitted here), e.g. kappa##kappaDBC_duplication_checker
+    # check_index_duplication2/5 @687 `63 06 01 00` (DBCDUPCH.ESP
+    # `not_equal(E,H)`), with_kappaREP_table_table read_with_prompt/4 @663
+    ('not_equal', 2): ('63', ('in', 'in')),
+    # celplace (IFS No.57, 2026-12-27): the 64-bit sum and product.  The
+    # names HELD-SOURCE (cil src/cil_kl0.esp:84, :174); the opcodes the held
+    # microcode's mnemonic table (ADDext 14c, MULext 14e: blt 4c, 4e, as
+    # ADD 140 is blt 40); the layout INFERENCE: divide_with_remainder's (row
+    # 44) and the KL1 sibling's (ref/pimm/pimm.py i_multiply_extended:
+    # High in the third byte, Low in the next cell's high byte)
+    ('add_extended', 4): ('4c', ('in', 'in', 'out', 'out')),
+    ('multiply_extended', 4): ('4e', ('in', 'in', 'out', 'out')),
     # KWIC (F6 tenth milestone, 2026-12-12; kl0_opcodes.tsv): new_atom/1 is
     # blt 18 (its row INFERENCE: the held mnemonic table's nwATOM and
     # pimmcsp flatten1/9 @68b `18 0a 00 00`); value/2 is blt 12

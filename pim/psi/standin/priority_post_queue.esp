@@ -1,0 +1,52 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package
+% `simpos`.  It is NOT SIMPOS: the class name and the model are OURS.  The
+% post queue of a priority_channel (priority_channel.esp): one post_queue
+% (post_queue.esp) for each priority from Low to High; an object is taken
+% from the highest priority that has one, and in the order put within one
+% priority.  (seqanal, IFS No.68, 2026-12-27)
+% LABEL: OURS
+
+class priority_post_queue has
+
+:create(Class, Queue, Low, High) :-
+        :new(Class, Queue),
+        Size is High - Low + 1,
+        new_heap_vector(Queues, Size),
+        filled(0, Size, Queues),
+        Queue!low := Low, Queue!size := Size, Queue!queues := Queues;
+
+local
+filled(Size, Size, _) :- !;
+filled(I, Size, Queues) :-
+        :create(#post_queue, Q), set_vector_element(Queues, I, Q),
+        I1 is I + 1, filled(I1, Size, Queues);
+
+instance
+
+attribute low, size, queues;
+
+% :add_object(Queue, Object) -- an object put with no priority: the lowest
+% (OURS)
+:add_object(Queue, Object) :- :add_object(Queue, Object, Queue!low);
+
+% :add_object(Queue, Object, Priority) -- a priority outside Low..High
+% fails (OURS)
+:add_object(Queue, Object, Priority) :-
+        I is Priority - Queue!low, I >= 0, I < Queue!size,
+        vector_element(Queue!queues, I, Q),
+        :add_object(Q, Object);
+
+:remove_object(Queue, Object) :-
+        found(Queue!size, Queue!queues, Q), !, :remove_object(Q, Object);
+
+:see_object(Queue, Object) :-
+        found(Queue!size, Queue!queues, Q), !, :see_object(Q, Object);
+
+local
+found(N, Queues, Q) :-
+        N > 0, I is N - 1, vector_element(Queues, I, Q0), any(Q0, I, Queues, Q);
+
+any(Q, _, _, Q) :- :see_object(Q, _), !;
+any(_, I, Queues, Q) :- found(I, Queues, Q);
+
+end.

@@ -4195,6 +4195,29 @@ class Machine:
         self.x[ext[3] >> 24] = x - q * y
         self.nxt(code, off, 2)
 
+    def _extended(self, code, off, a, b, c, name, f):
+        # blt 4c / 4e (celplace, IFS No.57, 2026-12-27; kl0_opcodes.tsv,
+        # INFERENCE): the operands taken as unsigned 32-bit words, the
+        # 64-bit result's high word to the third byte's register, its low
+        # word to the next cell's high byte's, each an integer (so a low
+        # word with bit 31 set is negative, as celplace init_place.esp:344
+        # tests, `multiply_extended(Bl100,Total_width,0,LW),LW>=0`); the
+        # KL1 sibling's (ref/pimm/pimm.py i_add_extended, after VPIM)
+        x, y = self._num(self.x[a], name), self._num(self.x[b], name)
+        ext = self.operand(code, off)
+        if ext[1] != 0x00 or ext[3] & 0xffffff:
+            raise Refusal('code', '%s @%x: %s extension cell %r unwitnessed' % (code.id, off, name, ext))
+        r = f(x & 0xffffffff, y & 0xffffffff)
+        for reg, w in ((c, r >> 32), (ext[3] >> 24, r & 0xffffffff)):
+            self.x[reg] = w - (1 << 32) if w >> 31 else w
+        self.nxt(code, off, 2)
+
+    def op_add_extended(self, code, off, a, b, c, v):
+        self._extended(code, off, a, b, c, 'add_extended', lambda x, y: x + y)
+
+    def op_multiply_extended(self, code, off, a, b, c, v):
+        self._extended(code, off, a, b, c, 'multiply_extended', lambda x, y: x * y)
+
     def op_minus(self, code, off, a, b, c, v):
         # MENDELS's next gaps (owner decision 2026-11-30, "Do recommended"):
         # blt 47 X ^R (kl0_opcodes.tsv; KNOWN-PLAINTEXT, kappa2 ROEDIT.ESP
