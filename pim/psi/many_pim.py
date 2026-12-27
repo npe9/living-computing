@@ -63,10 +63,11 @@ def share_cells(heap_rest):
 
 class ManyPim:
     def __init__(self, n, lines=(), cls=None, prepare=None, heap_limit=24 << 20, heap_rest=16 << 20,
-                 insurance=None, budget=10 ** 12, link=LINK):
+                 insurance=None, vectors_single=False, budget=10 ** 12, link=LINK):
         os.environ['PE_NATIVE_THREADS'] = '1'
         os.environ['PE_NATIVE_ATTENTION'] = '1'
-        os.environ['PIMNATIVE_VECTOR_MRB_OFF'] = '1'    # src/machine.rs new_vector_mrb
+        if vectors_single:
+            os.environ['PIMNATIVE_VECTOR_MRB_OFF'] = '1'    # src/machine.rs new_vector_mrb
         if insurance:
             os.environ['PIMNATIVE_HEAP_INSURANCE'] = str(insurance)
         import demo

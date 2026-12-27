@@ -2447,6 +2447,8 @@ end.'''
         self.assertEqual((c['pred compared'], c['pred exact']), (20512, 2310))
         # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
         # ShallowArguments; -> 2,284: UnsafeLoads; none lost
+        # 19,892 -> 19,931 compared, exact unchanged: 39 rows leave refused
+        # with argus_v's and desq's constructs (2026-12-26)
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])

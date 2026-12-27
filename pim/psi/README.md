@@ -371,6 +371,13 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/pmonitor.md`](readme/pmonitor.md) | 85 | pmonitor, the KL1 Performance Monitor: the manual's session to `[quit]`; its printed chart matched dot for dot, and which run it shows (2026-12-26) |
 | [`readme/gpsstap.md`](readme/gpsstap.md) | 79 | gpsstap (IFS No.60): truck agents trade deliveries, both algorithms to their written plans, checked against the example's files (2026-12-26) |
 | [`readme/examds.md`](readme/examds.md) | 154 | examds ("DILEX2", IFS No.67) on both machines: the diagnosis, the learning (both matched) and the simulator, PIMOS on the native emulator (2026-12-27) |
+| [`readme/argus_v.md`](readme/argus_v.md) | 57 | ARGUS/V (IFS No.31), PIMOS + SIMPOS: the whole MANUAL, RUNS-MATCHES (2026-12-26) |
+| [`readme/pax.md`](readme/pax.md) | 40 | PAX (IFS No.39), PIMOS + SIMPOS: the four steps, the parses of its paper, RUNS-MATCHES (2026-12-26) |
+| [`readme/logisim.md`](readme/logisim.md) | 49 | LOGISIM (IFS No.59), PIMOS + SIMPOS: the README's session to its end (2026-12-26) |
+| [`readme/desq.md`](readme/desq.md) | 76 | DESQ and CONSORT (IFS No.64, No.63), PIMOS + SIMPOS: INSTALL's session, the circuit checked by itself (2026-12-27) |
+| [`readme/strtgysh.md`](readme/strtgysh.md) | 54 | SMS (IFS No.8), 64 PEs + SIMPOS: three of the manual's 1992 screens dot for dot, RUNS-MATCHES (2026-12-27) |
+| [`readme/voronoi.md`](readme/voronoi.md) | 36 | The Voronoi program (IFS No.20), PIMOS, GDCC + SIMPOS: the manual's figure, RUNS-MATCHES (2026-12-27) |
+| [`readme/cohlex.md`](readme/cohlex.md) | 59 | Co-HLEX (IFS No.65), PIMOS + SIMPOS: a 144-device chip laid out, the README's session to its end; the MRB kept on a bind (2026-12-27) |
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/kappa2.md`](readme/kappa2.md) | 146 | Kappa-II (IFS No.12), the last: the manual's session from login to TERMINATE; the manual's searches (Table A, Case 1 and 2) and example records matched (2026-12-26) |
@@ -527,6 +534,15 @@ OPERATION.e's session runs to its end, every step, with GOG playing white
 on 4 PEs. `python3 psi/gog_kl1.py live`. Page:
 [`readme/gog_kl1.md`](readme/gog_kl1.md); tapes `gog_kl1_tapes/`; screens
 `docs/simpos/screens/gog_kl1_*.png`.
+
+**Eight more linked programs (2026-12-26 and -27)** run to their
+documented end, their KL1 half on PIMOS, their ESP half here: ARGUS/V, PAX,
+LOGISIM, DESQ, CONSORT, SMS, Voronoi, Co-HLEX. What they share:
+`app_link.py` (the harness: one drive, live, recorded to
+`app_tapes/<name>.json`, or replayed), `native_pim.py` (PIMOS on the native
+emulator `../ref/native`), `many_pim.py` (PIMOS on N PEs), `linked_simpos.py`
+(the SIMPOS classes only they need). `python3 psi/<name>.py replay
+psi/app_tapes/<name>.json` needs no checkpoint; `live SNAP` needs PIMOS's.
 
 **CHAL** (IFS No.15, 2026-12-08), the first application for SIMPOS
 alone: the README's session typed in CHAL's window runs to `halt.`;

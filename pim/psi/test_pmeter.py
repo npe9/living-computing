@@ -143,7 +143,12 @@ class Meter(unittest.TestCase):
         # 16#"0000")
         self.assertEqual(boxes[3], boxes[4])
         self.assertEqual(len(set(boxes.values())), 9, 'the legend\'s boxes are not distinct')
-        self.assertEqual(set(sum(boxes[0], ())), {0})
+        # its outline is set since 2026-12-27: rmon.esp draws the boxes with
+        # draw_filled_rectangle/8's Line 1, an outline on the PSI's own
+        # screens (as_graphics.esp, STRTGYSH)
+        self.assertEqual({v for r in boxes[0][1:-1] for v in r[1:-1]}, {0})
+        edge = boxes[0][0] + boxes[0][-1] + tuple(v for r in boxes[0] for v in (r[0], r[-1]))
+        self.assertEqual(set(edge), {1})
         for c in range(8):
             for k in range(4):
                 if k == 0 and c % 4 == 3:

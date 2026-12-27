@@ -384,6 +384,8 @@ class App:
     eager = False               # an action is taken once its gate opens, PIMOS idle or not
     pes = 1                     # above 1: PIMOS booted on so many PEs (many_pim.py)
     insurance = None            # cells kept free for one reduction, where 4096 do not do (native_pim, many_pim)
+    vectors_single = False      # a new vector is singly referenced (many_pim.py)
+    bind_marks = False          # a bind keeps the reference's MRB (native_pim.py; one PE)
     # a program whose goals never all wait (native_pim, ref/native play.rs):
     # the FEP looked at every `poll` goal switches; `prio`: PIM/m's priorities
     poll, prio, waits, settle = None, False, 2000, 50
@@ -599,14 +601,15 @@ class App:
         elif self.pes > 1:
             import many_pim
             pim = many_pim.ManyPim(self.pes, lines=self.lines, cls=cls, prepare=prepare, budget=self.budget,
-                                   insurance=self.insurance)
+                                   insurance=self.insurance, vectors_single=self.vectors_single)
         elif self.system_pes:
             import native_system
             pim = native_system.NativeSystem(self.system_pes, lines=self.lines, cls=cls, prepare=prepare)
         else:
             pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
                               budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
-                              options=self.options, poll=self.poll, prio=self.prio, insurance=self.insurance)
+                              options=self.options, poll=self.poll, prio=self.prio, insurance=self.insurance,
+                              bind_marks=self.bind_marks)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 

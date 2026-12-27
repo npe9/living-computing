@@ -218,6 +218,21 @@ def env_of_catalogue(e):
 
 # ---------------------------------------------------------------- rows
 
+# The PIMOS applications run whole, their KL1 half on PIMOS and their ESP
+# half on the PSI (psi/app_link.py, 2026-12-26 and -27; psi/readme/NAME.md,
+# psi/test_NAME.py).  ifs_apps.md section 3 has the KL1 half alone
+APP_LINKED = {
+    'argus_v': 'RUNS-MATCHES: the whole of its MANUAL',
+    'pax': 'RUNS-MATCHES: the parses its documentation prints',
+    'logisim': "RUNS-NO-ORACLE: its README's session to its end",
+    'desq': "RUNS-NO-ORACLE: its manual's session; the circuit found checked by itself",
+    'consort': "RUNS-NO-ORACLE: its session to its end, with desq's ESP",
+    'strtgysh': "RUNS-MATCHES: three of usage.tex's printed maps dot for dot, on 64 PEs",
+    'voronoi': "RUNS-MATCHES: the manual's figure, its 16 lines",
+    'cohlex': "RUNS-NO-ORACLE: its README's session to `finished co-HLEX`",
+}
+
+
 class Row:
     def __init__(s, rid, item, held, env, cls, status, nxt, bar, keys, claims=()):
         s.rid, s.item, s.held, s.env, s.cls = rid, item, held, env, cls
@@ -349,7 +364,12 @@ def build():
                   '(7 predicates refused, the sound editor); OPERATION.e\'s session runs to its end, every '
                   'step, GOG playing white on 4 PEs (RUNS-NO-ORACLE), 6.3\'s judgement as it says')
             nxt = 'none (done bar met); the open items: psi/readme/gog_kl1.md'
+        if name in APP_LINKED:
+            cls, nxt = 'DONE', 'none (done bar met)'
+            st = APP_LINKED[name] + f'; psi/{name}.py on psi/app_link.py; the KL1 half alone: ' + st
         bar = 'RUNS-MATCHES' if printed else 'RUNS-NO-ORACLE'
+        if name in APP_LINKED:
+            bar = APP_LINKED[name].split(':')[0]
         if name == 'examds':
             # 2026-12-27 (psi/readme/examds.md, psi/test_examds.py)
             cls, bar = 'DONE', 'RUNS-MATCHES'
@@ -359,7 +379,7 @@ def build():
             nxt = 'full_adder.mdl not held; the editor and the learning\'s windows not driven: psi/readme/examds.md'
         if name == 'objects':
             bar = 'RUNS-NO-ORACLE'
-        e1 = bool(at_budget) and name not in ('mendels',)
+        e1 = bool(at_budget) and name not in ('mendels',) and name not in LINKED and name not in APP_LINKED
         spent = max(js.get(x, {}).get('instructions', 0) or 0 for x in [name] + vs)
         arch = NL + 'ifs/' + r['arch']
         rows.append(Row('S:' + name, f'{name} (No. {r["no"]})', '`ifs/' + r['arch'] + '`',

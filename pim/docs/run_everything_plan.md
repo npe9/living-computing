@@ -138,13 +138,13 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:alignsa | alignsa (No. 56) | `ifs/exper-apps/pimos/alignsa.tar.Z` | both | DONE | RUNS-NO-ORACLE, both halves, DEMO to its CTRL-C and `a` (55 exchanges, 109,957,409 instr.); with short loops (OURS input) to `exit(y)>`; `sa.` to its own end not run, about 10^12 instr. (psi/readme/alignsa.md) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:cbcdss | cbcdss (No. 69) | `ifs/exper-apps/pimos/cbcdss.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 8 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:celplace | celplace (No. 57) | `ifs/exper-apps/pimos/celplace.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 3 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:cohlex | cohlex (No. 65) | `ifs/exper-apps/pimos/cohlex.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:consort | consort (No. 63) | `ifs/exper-apps/pimos/consort.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget | RUNS-NO-ORACLE |  |
-| S:desq | desq (No. 64) | `ifs/exper-apps/pimos/desq.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:cohlex | cohlex (No. 65) | `ifs/exper-apps/pimos/cohlex.tar.Z` | both | DONE | RUNS-NO-ORACLE: its README's session to `finished co-HLEX`; psi/cohlex.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
+| S:consort | consort (No. 63) | `ifs/exper-apps/pimos/consort.tar.Z` | both | DONE | RUNS-NO-ORACLE: its session to its end, with desq's ESP; psi/consort.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | none (done bar met) | RUNS-NO-ORACLE |  |
+| S:desq | desq (No. 64) | `ifs/exper-apps/pimos/desq.tar.Z` | both | DONE | RUNS-NO-ORACLE: its manual's session; the circuit found checked by itself; psi/desq.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:examds | examds (No. 67) | `ifs/exper-apps/pimos/examds.tar.Z` | both | DONE | both halves linked, to the main menu's exit: the packet switch's broken part named, its seven outputs the authors' recorded sequence; the learning writes the archive's mdl_tree3 and mdl_tree4 (RUNS-MATCHES); the simulator RUNS-NO-ORACLE | full_adder.mdl not held; the editor and the learning's windows not driven: psi/readme/examds.md | RUNS-MATCHES |  |
 | S:gog_kl1 | gog_kl1 (No. 53) | `ifs/exper-apps/pimos/gog-kl1.tar.Z` | both | DONE | INSTALL.e's make.com compiles the 48 modules on ref/native; 228 ESP classes compile (7 predicates refused, the sound editor); OPERATION.e's session runs to its end, every step, GOG playing white on 4 PEs (RUNS-NO-ORACLE), 6.3's judgement as it says | none (done bar met); the open items: psi/readme/gog_kl1.md | RUNS-NO-ORACLE |  |
 | S:gpsstap | gpsstap (No. 60) | `ifs/exper-apps/pimos/gpsstap.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:logisim | logisim (No. 59) | `ifs/exper-apps/pimos/logisim.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:logisim | logisim (No. 59) | `ifs/exper-apps/pimos/logisim.tar.Z` | both | DONE | RUNS-NO-ORACLE: its README's session to its end; psi/logisim.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:lsirout | lsirout (No. 58) | `ifs/exper-apps/pimos/lsirout.tar.Z` | both | DONE | RUNS-NO-ORACLE, both halves, INSTALL 2(4) to its end (28 exchanges, 8,337,379 instr.): the held net routed, `A ={1.606250E-2,1,0,1000}` (psi/readme/lsirout.md) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:mendels | mendels (No. 61) | `ifs/exper-apps/pimos/mendels.tar.Z` | both | IN-FLIGHT | NEEDS-SIMPOS (6,157,417 instr.) (ifs_apps.md §3) | MENDELS agent in flight: `psi/MENDELS_STATE.md` | RUNS-NO-ORACLE |  |
 | S:pmonitor | pmonitor (No. 62) | `ifs/exper-apps/pimos/pmonitor.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: missing: !ERROR! unable to open file : chart_ctl (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | missing: !ERROR! unable to open file : chart_ctl; +alt spends its budget (E1); ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
@@ -152,9 +152,9 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:sme | sme (No. 32) | `ifs/solver-prover/pimos/sme.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:exreps | exreps (No. 6) | `ifs/symbolic-proc/pimos/exreps.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:kl1graph | kl1graph (No. 7) | `ifs/symbolic-proc/pimos/kl1graph.tar.Z` | both | IN-FLIGHT | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | kl1graph agent in flight (bring-up from its compiled checkpoint) | RUNS-NO-ORACLE |  |
-| S:strtgysh | strtgysh (No. 8) | `ifs/symbolic-proc/pimos/strtgysh.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:argus_v | argus_v (No. 31) | `ifs/solver-prover/pimos/argus-v.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:voronoi | voronoi (No. 20) | `ifs/kbms-clp/pimos/voronoi.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:strtgysh | strtgysh (No. 8) | `ifs/symbolic-proc/pimos/strtgysh.tar.Z` | both | DONE | RUNS-MATCHES: three of usage.tex's printed maps dot for dot, on 64 PEs; psi/strtgysh.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-MATCHES |  |
+| S:argus_v | argus_v (No. 31) | `ifs/solver-prover/pimos/argus-v.tar.Z` | both | DONE | RUNS-MATCHES: the whole of its MANUAL; psi/argus_v.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-MATCHES |  |
+| S:voronoi | voronoi (No. 20) | `ifs/kbms-clp/pimos/voronoi.tar.Z` | both | DONE | RUNS-MATCHES: the manual's figure, its 16 lines; psi/voronoi.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-MATCHES |  |
 | S:kappa_p | kappa_p (No. 13) | `ifs/kbms-clp/pimos/kappa-p.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 2 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:objects | objects (No. -) | `ifs/contract-research/97/DH9-07/H9-07.tgz` | PIMOS | DONE | RUNS-NO-ORACLE (72,385,608 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:editalign | editalign (No. 76) | `ifs/exper-apps/pimos/editalign.tar.Z` | PIMOS | NEEDS-OTHER | NEEDS-OTHER: fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] (9,250,171 instr.) (ifs_apps.md §3); +alt: fep: FepError: device 39: request [801, b'', b'#p#m#p#s#i', b''] | fep: FepError: device 40: request [801, b'', b'#p#m#p#s#i', b''] | RUNS-NO-ORACLE |  |
@@ -163,7 +163,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:qxt_motif | qxt_motif (No. 83) | `ifs/exper-apps/pimos/qxt_motif.tar.Z` | PIMOS | NEEDS-OTHER | NEEDS-OTHER: other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) (ifs_apps.md §3) | other: Quixote Ver.III (quixote.sav, not held) and its UNIX client (INSTALL:33-64) | RUNS-NO-ORACLE |  |
 | S:robot | robot (No. 16) | `ifs/kbms-clp/pimos/robot.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (197,106,352 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:p_chal | p_chal (No. 17) | `ifs/kbms-clp/pimos/p-chal.tar.Z` | PIMOS | STOPS | STOPS: failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) (33,500,585 instr.); p_chal_normon: STOPS; p_chal_gdcc3: RUNS-MATCHES (ifs_apps.md §3) | failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'(simplex) | RUNS-MATCHES |  |
-| S:pax | pax (No. 39) | `ifs/natural-lang/pimos/pax.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README:23-25); no translated grammar (ifs_apps.md §3) | simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:pax | pax (No. 39) | `ifs/natural-lang/pimos/pax.tar.Z` | both | DONE | RUNS-MATCHES: the parses its documentation prints; psi/pax.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), run in the SIMPOS debugger (README:23-25); no translated grammar (ifs_apps.md §3) | none (done bar met) | RUNS-MATCHES |  |
 | S:helic2 | helic2 (No. 54) | `ifs/exper-apps/pimos/helic2.tar.Z` | both | RUNS-DIFFERS | RUNS-DIFFERS: - (psi/readme/helic2.md: with its ESP half, the lost build products made again from its own source; 13 crime trees, its (ifs_apps.md §3) | the difference (ifs_apps.md §4); ESP half: B1 + 0 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | E:kappa2 | Nested Relational Database Management System: Kappa-II (No. 12) | `ifs/kbms-clp/simpos/kappa2.tar.Z`, `ifs/kbms-clp/simpos/kappa2d1.tar.Z`, `ifs/kbms-clp/simpos/kappa2d2.tar.Z`, `ifs/kbms-clp/simpos/kappa2d3.tar.Z` | SIMPOS | DONE | compiled from the held source (770 classes, 18 of them from kappa.ptf); the manual's session runs from login to TERMINATE on kl0 with the stand-ins: volume, files, database, RUNNING, the schema gene, the loading utility, a user, a report, SHUTDOWN; Table A's Case 1 and Case 2 (6.2.1) and the records of 5.3.2 read back match (RUNS-MATCHES; differences listed in psi/readme/kappa2.md) | NF2 TABLE USER I/F stops as its window opens; BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE and DATABASE CHECKER open, not driven: psi/readme/kappa2.md | RUNS-MATCHES |  |
 | E:chal | Hierarchical Constraint Logic Programming Language: CHAL (No. 15) | `ifs/kbms-clp/simpos/chal.tar.Z` | SIMPOS | DONE | the README's session runs to halt on kl0 with the stand-ins; both meetings' solutions match the README as sets (RUNS-MATCHES; differences listed in psi/readme/chal.md) | none (the clock, the atom order: psi/readme/chal.md) | RUNS-MATCHES |  |
@@ -540,13 +540,13 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 60 | 6 | 3 | 18 | 0 | 2 | 89 | 62 | 8 |
+| DONE | 60 | 14 | 3 | 18 | 0 | 2 | 97 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 17 | 0 | 0 | 1 | 19 | 0 | 0 |
 | RUNS-DIFFERS | 17 | 3 | 0 | 0 | 0 | 0 | 20 | 14 | 0 |
 | STOPS | 40 | 0 | 0 | 3 | 0 | 0 | 43 | 39 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| NEEDS-SIMPOS | 0 | 16 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
+| NEEDS-SIMPOS | 0 | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 |
 | NEEDS-OTHER | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
 | NOT-RUN | 28 | 0 | 2 | 0 | 0 | 0 | 30 | 0 | 10 |
 | KLIC-PORT | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -628,23 +628,16 @@ least the budget the row has already spent.
 |---|---|---|---|---|---|---|
 | cbcdss | NEEDS-SIMPOS | 868,402 | 60,000,001 | 278-1,250 | 2-8 (1-13) | compile |
 | celplace | NEEDS-SIMPOS | 205,924 | 60,000,001 | 66-297 | 0-2 (0-3) | compile |
-| cohlex | NEEDS-SIMPOS | 955,928 | 60,000,001 | 306-1,377 | 2-9 (1-14) | compile |
-| consort | NEEDS-SIMPOS | 954,034 | 60,000,001 | 305-1,374 | 2-9 (1-14) | compile |
-| desq | NEEDS-SIMPOS | 954,034 | 60,000,001 | 305-1,374 | 2-9 (1-14) | compile |
 | examds | DONE | 886,676 | 60,000,001 | 284-1,277 | 2-9 (1-13) | compile |
 | gog_kl1 | DONE | 550,557 | 60,000,001 | 176-793 | 1-5 (0-8) | compile |
 | gpsstap | NEEDS-SIMPOS | 403,484 | 60,000,001 | 129-581 | 1-4 (0-6) | compile |
-| logisim | NEEDS-SIMPOS | 382,961 | 60,000,001 | 123-551 | 1-4 (0-6) | compile |
 | pmonitor | NEEDS-SIMPOS | 38,894 | 60,000,001 | 60-60 | 0-0 (0-1) | compile |
 | seqanal | NEEDS-SIMPOS | 63,542 | 60,000,001 | 60-92 | 0-1 (0-1) | compile |
 | sme | NEEDS-SIMPOS | 224,811 | 60,000,001 | 72-324 | 0-2 (0-3) | compile |
 | exreps | NEEDS-SIMPOS | 154,033 | 60,000,001 | 60-222 | 0-1 (0-2) | compile |
 | kl1graph | IN-FLIGHT | 203,692 | 60,000,001 | 65-293 | 0-2 (0-3) | compile |
-| strtgysh | NEEDS-SIMPOS | 167,895 | 60,000,001 | 60-242 | 0-2 (0-3) | compile |
-| argus_v | NEEDS-SIMPOS | 928,133 | 60,000,001 | 297-1,337 | 2-9 (1-14) | compile |
-| voronoi | NEEDS-SIMPOS | 73,595 | 60,000,001 | 60-106 | 0-1 (0-1) | compile |
 | kappa_p | NEEDS-SIMPOS | 6,510,680 | 60,000,001 | 2,083-9,375 | 14-63 (6-98) | compile |
-| **compile-bound total** | | | | 4,789-20,923 | 32-139 (13-218) | |
+| **compile-bound total** | | | | 3,333-14,563 | 22-97 (9-152) | |
 
 <!-- END run_everything.py e1 -->
 

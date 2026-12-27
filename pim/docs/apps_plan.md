@@ -337,6 +337,23 @@ Ordered:
    documented session's end** (`psi/readme/seqanal.md`, `sme.md`,
    `celplace.md`), RUNS-NO-ORACLE: no held document prints their result.
 
+   **Eight done (2026-12-26 and -27)**, both halves linked on
+   `psi/app_link.py`, each with `psi/<row>.py`, `psi/test_<row>.py` and
+   `psi/readme/<row>.md` (consort's in `desq.md`):
+
+   | row | bar met | compared with |
+   |---|---|---|
+   | argus_v | RUNS-MATCHES | its MANUAL, sections 1 to 11 |
+   | pax | RUNS-MATCHES | its paper: the parses of its 11 sentences |
+   | logisim | RUNS-NO-ORACLE | its README's session, to the end |
+   | desq | RUNS-NO-ORACLE | its INSTALL's session; the circuit solved again without it (OURS), equal to seven digits |
+   | consort | RUNS-NO-ORACLE | its session, with desq's ESP |
+   | strtgysh | RUNS-MATCHES | three of the manual's 1992 screens, dot for dot; on 64 PEs |
+   | voronoi | RUNS-MATCHES | the manual's figure, its 16 lines |
+   | cohlex | RUNS-NO-ORACLE | its README's session, to the end |
+
+   Next by cost: kappa_p, exreps, pmonitor.
+
 ## 4. ESP applications for SIMPOS alone (15 held, 1 lost)
 
 They run on the PSI under SIMPOS, with no PIMOS: Kappa-II (12), CHAL

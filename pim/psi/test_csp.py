@@ -378,7 +378,12 @@ class Census(unittest.TestCase):
         # unbound argument, one on a style), none gone; 2 changed,
         # fep_monitor_window write_packet/3 and write_received_packet/3, past
         # the buffer's getb/3 to the next send (a slot constant)
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11517, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
+        # Co-HLEX (2026-12-27, row by row against its parent commit; the last two here before it): 5 rows
+        # more, menu warp_mouse/3 inherited by three csp menus (success),
+        # essential_window set_margins/5 (success) and set_label_height/2
+        # (failure: an unbound height) by csp_boot_redio_back_window; none
+        # gone, none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11520, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -468,7 +473,7 @@ class Census(unittest.TestCase):
         # row now (kl0_opcodes.tsv), so mpsi_csp_main_program and its
         # pseudo_ sister's get_mpc_debugger/2 run past @194 and fail on an
         # unbound argument: refused -2, failure +2; nothing else
-        self.assertEqual(dict(out), {'success': 4091, 'failure': 1432, 'refused': 5931, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 4094, 'failure': 1432, 'refused': 5931, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -567,7 +572,8 @@ class Census(unittest.TestCase):
         # examds (test_totals' 58 new rows): run +56, artefact +2
         # MENDELS (test_totals' 11 new rows): run +11
         # the linked applications (test_totals' 110 new and 2 changed rows)
-        self.assertEqual(dict(cats), {'run': 5556, 'artefact': 5682, 'standin': 56, 'machine': 8,
+        # Co-HLEX (test_totals' 3 new rows here): run +3
+        self.assertEqual(dict(cats), {'run': 5559, 'artefact': 5682, 'standin': 56, 'machine': 8,
                                       'simpos': 61, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
