@@ -136,6 +136,9 @@ def population():
 # default, so every other boot is as before.
 DISK = None
 SOURCES = False
+# 2026-12-27 (OURS, psi/floppy.py): the floppy images in the drives, or
+# None: no floppy classes, as before
+FLOPPIES = None
 
 # Binary files a run places that no held archive has (OURS, 2026-12-09):
 # {path: bytes}, filled by psi/kanji_font.py install (kanji_16.font).
@@ -209,6 +212,9 @@ def mount(m, homes=(ME,)):
         import simpos_disk
         simpos_disk.mount(m, directory, SOURCES, DISK)
     m.set_slot(K.ClassRef('simpos##directory'), 'root', root)
+    if FLOPPIES is not None:
+        import floppy
+        floppy.install(m, FLOPPIES)
     # step 3l, B7 (OURS): the alias every world sees, `user` := [">sys>user"]
     # (INFERENCE: TM-143 p3 and the held homes >sys>user>NAME, shell.md
     # §4.1), and the one registered user (standin/user.esp's head

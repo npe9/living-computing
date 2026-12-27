@@ -224,6 +224,10 @@ python3 -I psi/test_proton.py
 
 echo "=== PSI side: SIMPOS as a development environment: the apps' sources in the tree, the host disk (two sessions, take-back replay), the edit-recompile loop for CHAL and a stand-in (psi/readme/simpos_disk.md) ==="
 python3 -I psi/test_simpos_disk.py
+echo "=== PSI side: a SIMPOS disk volume in an image file, and Kappa-II's raw disk units in one (psi/readme/disk_volume.md) ==="
+python3 -I psi/test_disk_image.py
+echo "=== PSI side: floppy files, driven by cil's installer and Kappa-II's backup as held (psi/readme/disk_volume.md) ==="
+python3 -I psi/test_floppy.py
 
 echo "=== PSI side: KNOV (IFS No.21): the manual's session to 終了, Figs. 4-5, 4-13 and 4-15 matched (psi/readme/knov.md) ==="
 python3 -I psi/test_knov.py

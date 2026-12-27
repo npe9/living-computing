@@ -220,6 +220,7 @@ def install(m):
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     kappa2_simpos.install(m)
+    kappa2_simpos.restore_units(m)
     # a menu made for a dummy item takes the size of those added after
     # (MOPWINDOW.ESP get_main_menu/3; basic_window.esp's switch)
     m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
