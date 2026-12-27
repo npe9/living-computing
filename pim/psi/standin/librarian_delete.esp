@@ -41,4 +41,39 @@ instance
         :putl(UT, "Class ", Id, " not catalogued."),
         :delete(UT, Ids);
 
+% The other commands of the 5.0 Delete submenu (2026-12-26), each
+% `<Doing> <id>...` and ` end.` for each class, as delete/2.
+% :abolish(UT, ClassIds) -- the class's object taken away, its catalogue
+% entry (the template) kept, so Load or Catalogue makes it again.
+% LABEL: INTERPOLATED (command PRINTED IPSJ 118681 Fig. 2 `("Abolish",
+% abolish)`; its meaning INFERENCE from the held copy's `:abolish(
+% #library, Class_id)` before a load, ds_bep.esp:2007; the words OURS)
+:abolish(_, []) :- !;
+:abolish(UT, [Id | Ids]) :- :check_info(#library, Id, object), !,
+        :putl(UT, "Abolishing ", Id, "..."),
+        :abolish(#library, Id), :putf(UT, "\s", [" end."]),
+        :abolish(UT, Ids);
+:abolish(UT, [Id | Ids]) :- :putl(UT, "Class ", Id, " has no object."), :abolish(UT, Ids);
+% :forget(UT, ClassIds) -- the catalogue entry dropped, the object kept.
+% LABEL: INTERPOLATED (command PRINTED IPSJ 118681 Fig. 2 `("Forget",
+% forget)`; its meaning INFERENCE, the half of Delete that Abolish
+% leaves; the words OURS)
+:forget(_, []) :- !;
+:forget(UT, [Id | Ids]) :- :source(#library, Id, _), !,
+        :putl(UT, "Forgetting ", Id, "..."),
+        :forget(#library, Id), :putf(UT, "\s", [" end."]),
+        :forget(UT, Ids);
+:forget(UT, [Id | Ids]) :- :putl(UT, "Class ", Id, " not catalogued."), :forget(UT, Ids);
+% :delete_resource(UT, ClassIds) -- the class's template files on the
+% disk (librarian.md §3.8) deleted.
+% LABEL: INTERPOLATED (command PRINTED IPSJ 118681 Fig. 2 `("Delete
+% resource", delete_resource)`; that the resource is those files
+% INFERENCE; the words OURS)
+:delete_resource(_, []) :- !;
+:delete_resource(UT, [Id | Ids]) :- :delete_template_files(#library, Id), !,
+        :putl(UT, "Deleting resource of ", Id, "..."), :putf(UT, "\s", [" end."]),
+        :delete_resource(UT, Ids);
+:delete_resource(UT, [Id | Ids]) :-
+        :putl(UT, "Class ", Id, " template file not found "), :delete_resource(UT, Ids);
+
 end.

@@ -12,4 +12,63 @@
 % class, as psi/test_espc.py reads them.)
 
 class librarian_package has
+
+% Packages and environments (2026-12-26, psi/readme/simpos_tools.md §2b):
+% the command-list items of gog-esp cgscmp.com:2-215, which the held
+% command/2 (ds_bep.esp:3381-3411) sends to the library_utility, and the
+% package menu's work (standin/librarian_menus.esp).  Each fails, so the
+% held do_command goes on in silence, when the library's method does.
+
+instance
+
+% :make_environment(UT, Environment, Packages) -- the environment made,
+% inheriting the packages in their order.
+% INTERPOLATED (selector and arguments USAGE cgscmp.com:2
+% `make_environment(cgs_env,[simpos])`; meaning PROSE ESP manual
+% program-e.tex:5250-5934, librarian.md §1.4; body OURS):
+:make_environment(_, E, Ps) :- :make_environment(#library, E, Ps);
+% :save_environment(UT, Environment) -- its `.env` file written in
+% `>sys>library`.
+% INTERPOLATED (selector USAGE cgscmp.com:3; the type `env` USAGE
+% CGS_INSTALLER.esp:379-381; the place INFERENCE, beside the templates of
+% librarian.md §3.8; body OURS):
+:save_environment(_, E) :- :save_environment(#library, E);
+% :save_package(UT, Package) -- its classes' templates written as one
+% file, `>sys>library>P>P.ptf`.
+% INTERPOLATED (selector USAGE cgscmp.com:5; save_package_template/3 and
+% the type `ptf` USAGE ms_ist.esp:388; the place INFERENCE, as
+% save_environment/2; body OURS):
+:save_package(_, P) :- :check_package(#library, P),
+        :get_atom_string(#symbolizer, P, S),
+        :append(#string, [">sys>library>", S, ">", S, ".ptf"], Path),
+        :save_package_template(#library, P, Path);
+% :delete_package(UT, Package), :delete_environment(UT, Environment) --
+% the library's, which refuse a package that has classes and an
+% environment some package uses.
+% INTERPOLATED (selectors USAGE ms_ist.esp:858 on #library and the 5.0
+% package menu's items, IPSJ 118681 Fig. 1; the refusals INFERENCE from
+% the `_forcedly` forms beside them; body OURS):
+:delete_package(_, P) :- :delete_package(#library, P);
+% INTERPOLATED (see delete_package/2 above; body OURS):
+:delete_environment(_, E) :- :delete_environment(#library, E);
+% :fxds(UT, Pathnames) -- the files catalogued in the order given.
+% INTERPOLATED (selector USAGE, 44 uses in cgscmp.com:7-214 and kappa2's
+% *.COM; that it is catalogue/2 INFERENCE, librarian.md §5.2; body OURS):
+:fxds(UT, Paths) :- :catalogue(UT, Paths);
+% :save_all_classes(UT) -- every catalogued class saved.
+% INTERPOLATED (selector USAGE cgscmp.com:215; that it is save/2 on every
+% catalogued class INFERENCE, librarian.md §5.2; body OURS):
+:save_all_classes(UT) :- :catalogued_classes(#library, Ids), saved_each(UT, Ids);
+
+local
+
+% One class a call (OURS).  Given several, the held save/2 saves the later
+% ones again and again here: it is a failure-driven loop (ds_bep.esp
+% :2072-2081) over goals that send display_response_time/6, whose two
+% primaries (librarian_read_term's dummy, :2485, and library_utility's own,
+% :3341-3345, each `:- !`) are alternatives on kl0, so the loop goes on from
+% the second.  FINDING: psi/readme/simpos_tools.md §2b.
+saved_each(_, []) :- !;
+saved_each(UT, [Id | Ids]) :- :save(UT, [Id]), !, saved_each(UT, Ids);
+
 end.

@@ -1,0 +1,448 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The Librarian with its command menu read from an
+% initialization file (2026-12-26; psi/readme/simpos_tools.md §2b), the
+% form SIMPOS 5.0 gave it.  The Librarian of standin/librarian.esp (1.5x's
+% twelve commands) starts this one when the user has such a file, and is
+% unchanged otherwise.
+%
+% THE SOURCES
+%   - IPSJ 118681 (3J-8, 1990; docs/simpos/subsystems/librarian.md §3.5,
+%     §4.3): Fig. 1 (SCREENSHOT, 5.x) the title `librarian <n> ( default:
+%     user )`, the top menu Set up, Check, Catalogue, Save, Load, Delete,
+%     Package, Execute, Utility, ESP tool, [Close], and the submenus
+%     `set_up_menu` and `package`; Fig. 2 (PRINTED) the file's text
+%     `menu_list := [(Label, Command), (Label, Name, [Item, ...]), ...]`,
+%     the commands set_up, save_state, check_menu_item, check, catalogue,
+%     save, load, delete, abolish, forget, delete_resource and `up`; §2
+%     and §4 (PROSE): a command is clicked, its parameter typed in the
+%     text window; the file is edited and saved to get a new menu; the
+%     Librarian shows inheritance and reference relations;
+%   - IPSJ 36239 p5 (SCREENSHOT, 2.50): `File Name>demo`, `Class
+%     Name>[test]`, the rule between commands, and the pop-up `CLASS NAME`
+%     with DO IT, EXIT, ALL BUT SELECTED, FROM WHITE BOARD and the class
+%     names (librarian.md §4.4);
+%   - TM-785 PDF p3 (SCREENSHOT, 5.0): `Package drawing already exists`,
+%     `Cannot load package_template_file` and the error handling menu's
+%     three items; the confirm menu `Really?` with ERASE and STOP;
+%   - utter INSTALL:40-58, papyrus INSTALL:39-41, kwic-esp INSTALL.j:
+%     106-111, euod INSTALL:43-50, cal-esp INSTALL:32-33 (PROSE): Package
+%     -> Other command -> Load package template asks `Directory Name>` and
+%     shows a window with LOAD ALL; Load one package asks a file name; a
+%     catalogue takes a list of wildcard names with commas; SAVE ALL;
+%     classes are made public with the Librarian.
+%
+% INFERENCE: what Set up and Save state do (the file read again; the menu
+% and the default package written to it), the items of Utility and ESP
+% tool, which no page shows open (here 1.5x's commands that the 5.0 top
+% menu lacks, and the two relations of §2), and the CLASS NAME pop-up
+% opened by an empty answer.
+% OURS: the file's name and place (`me:librarian.init`; the paper gives
+% none), the windows' places, a submenu as a pane that stays until its
+% [Exit], and every word not listed above.
+
+class librarian_menus has
+
+% :start(#librarian_menus, L) -- the Librarian L (a simpos##librarian) run
+% from the user's initialization file; fails when there is none.
+% INTERPOLATED (selector and body OURS): see the head.
+:start(Class, L) :-
+        :new(Class, O), O!librarian := L, set_up(O), !,
+        :load_held(#librarian),
+        #librarian!last := L, #librarian_menus!last := O,
+        :create(#debugger_window, [{size, {ch, 48}, {ch, 24}}, {position, 480, 120}], T),
+        :activate(T), L!text := T,
+        :create(#spec_ds##library_utility, UT), L!utility := UT,
+        :create(#librarian_transcript, T, S), L!sink := S, :set_output(UT, S),
+        package_set(O), titled(O),
+        shown(O), loop(O),
+        :kill(O!menu), :kill(T);
+
+attribute last := 0;
+
+instance
+
+% the Librarian program, the menu now shown and its items (frozen), the
+% top menu's items, the submenu (0: none), the default package the file
+% gave (0: none), 1 once [Close] was chosen
+attribute librarian := 0, menu := 0, items := [], top := [], submenu := 0,
+          package := 0, closed := 0;
+
+local
+
+value(V, V);
+
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+
+% the initialization file's terms: menu_list := Items, default_package :=
+% P (Save state's, OURS); fails with no file or no menu_list in it
+set_up(O) :-
+        :retrieve(#directory, File, "me:librarian.init", _), :not_directory(File),
+        :open(File), :create(#standard_input_file, In, File),
+        definitions(O, In, no, Found), :close_input(In), Found == yes;
+
+definitions(O, In, F0, F) :- :gett(In, Term), defined(O, Term, F0, F1), !,
+        definitions(O, In, F1, F);
+definitions(_, _, F, F);
+
+defined(O, {':=', menu_list, Items}, _, yes) :- !,
+        to_slot(Items, ItemsF), O!top := ItemsF;
+defined(O, {':=', default_package, P}, F, F) :- atom(P), !, O!package := P;
+defined(_, {':=', _, _}, F, F);
+
+package_set(O) :- P = O!package, P \== 0, :check_package(#library, P), !, default_set(O, P);
+package_set(_);
+
+default_set(O, P) :-
+        :self(#process, Proc), :set_package(Proc, P),
+        L = O!librarian, UT = L!utility, UT!package := P;
+
+default_package(P) :- :self(#process, Proc), :get_package(Proc, P);
+
+% `librarian <process number> ( default: <package> )`
+titled(O) :-
+        :self(#process, Proc), :get_number(#process, Proc, N), default_package(P),
+        :get_number_string(#symbolizer, N, NS), :get_atom_string(#symbolizer, P, PS),
+        :append(#string, ["librarian ", NS, " ( default: ", PS, " )"], S),
+        L = O!librarian, :set_title(L!text, S);
+
+% the top menu shown
+shown(O) :- old_menu(O), O!items := O!top, melt(O!top, Items), pane(Items, "Command", 296, M),
+        O!menu := M, L = O!librarian, L!command := M, :select_window(#coordinator, M);
+
+old_menu(O) :- O!menu == 0, !;
+old_menu(O) :- :kill(O!menu);
+
+pane(Items, Title, X, M) :-
+        rows(Items, 1, Rows),
+        :create(#librarian_command_menu, [{position, X, 120}, {items_list, [Rows]}], M),
+        :set_title(M, Title), :activate(M);
+
+rows([], _, []) :- !;
+rows([I | Is], K, [R | Rs]) :- label(I, S), row(S, K, R), rows(Is, K + 1, Rs);
+
+% `----` separates and is not chosen
+row(S, K, {S, no_select, K, ""}) :- equal_string(S, "----"), !;
+row(S, K, {S, string, K, ""});
+
+label({',', S, _}, S) :- !;
+label(S, S);
+
+nth([I | _], 1, I) :- !;
+nth([_ | Is], K, I) :- K > 1, nth(Is, K - 1, I);
+
+loop(O) :- O!closed == 1, !;
+loop(O) :- :read(O!menu, K), chosen(O, K), !, loop(O);
+loop(O) :- loop(O);
+
+chosen(O, K) :- integer(K), melt(O!items, Items), nth(Items, K, I), !, item(O, I);
+chosen(_, _);
+
+item(O, {',', _, {',', Name, Items}}) :- !, submenu(O, Name, Items), !, reselected(O);
+item(O, {',', _, Command}) :- command(O, Command), !, reselected(O);
+item(O, _) :- reselected(O);
+
+reselected(O) :- O!closed == 1, !;
+reselected(O) :- :select_window(#coordinator, O!menu);
+
+% a submenu: a pane under its name over the top menu, left by its `up`
+submenu(O, Name, Items) :-
+        :get_atom_string(#symbolizer, Name, S),
+        pane(Items, S, 296, M), O!submenu := M, :select_window(#coordinator, M),
+        sub_loop(O, M, Items), :kill(M), O!submenu := 0;
+
+sub_loop(O, M, Items) :- :read(M, K), sub_chosen(O, Items, K, Next), !, sub_next(O, M, Items, Next);
+sub_loop(O, M, Items) :- sub_loop(O, M, Items);
+
+sub_next(_, _, _, up) :- !;
+sub_next(O, M, Items, _) :- :select_window(#coordinator, M), sub_loop(O, M, Items);
+
+sub_chosen(O, Items, K, Next) :- integer(K), nth(Items, K, I), !, sub_item(O, I, Next);
+sub_chosen(_, _, _, on);
+
+sub_item(_, {',', _, up}, up) :- !;
+sub_item(O, {',', _, {',', Name, Items}}, on) :- !, M = O!submenu,
+        submenu(O, Name, Items), O!submenu := M;
+sub_item(O, {',', _, set_up}, up) :- !, command(O, set_up);
+sub_item(O, {',', _, Command}, on) :- command(O, Command), !;
+sub_item(_, _, on);
+
+% THE COMMANDS, each ended by the rule
+command(O, Command) :- done(O, Command), !, ruled(O);
+command(O, Command) :- known(Command), !, ruled(O);
+command(O, Command) :- :get_atom_string(#symbolizer, Command, S),
+        said(O, ["Command ", S, " is not defined."]), ruled(O);
+
+ruled(O) :- O!closed == 1, !;
+ruled(O) :- said(O, ["- - - - - - - -"]);
+
+said(O, Parts) :- L = O!librarian, :append(#string, Parts, S), :putl(L!text, S);
+
+done(O, close) :- !, O!closed := 1;
+done(O, set_up) :- !, set_up(O), package_set(O), titled(O), shown(O);
+done(O, save_state) :- !, default_package(P),
+        :write_state(#librarian_menus, P, Full), said(O, ["Saved ", Full]);
+done(O, check_menu_item) :- !, melt(O!top, Items), told(O, Items, "");
+% the 2.50 screens' questions; the work is the held library_utility's
+done(O, catalogue) :- !, asked(O, ["File Name>"], A),
+        :files(#librarian_menus, A, Paths), sent(O, catalogue, Paths);
+done(O, save) :- !, class_names(O, Ids), sent_each(O, save, Ids);
+done(O, load) :- !, class_names(O, Ids), local_node, sent(O, load, Ids);
+done(O, delete) :- !, class_names(O, Ids), sent(O, delete, Ids);
+done(O, abolish) :- !, class_names(O, Ids), sent(O, abolish, Ids);
+done(O, forget) :- !, class_names(O, Ids), sent(O, forget, Ids);
+done(O, delete_resource) :- !, class_names(O, Ids), sent(O, delete_resource, Ids);
+done(O, define_public_class) :- !, class_names(O, Ids), Ids \== [],
+        :define_public_classes(#library, Ids), said_ids(O, Ids, " is public.");
+done(O, save_changed_classes) :- !, :get_changed_classes(#library, Ids), sent_each(O, save, Ids);
+done(O, execute) :- !, :command(#librarian_commands, O!librarian, execute);
+% the 1.5x commands by class (standin/librarian_commands.esp)
+done(O, check) :- !, class_names(O, Ids), each_shown(O, Ids, check);
+done(O, predicates) :- !, class_names(O, Ids), each_shown(O, Ids, predicates);
+done(O, uncompile) :- !, class_names(O, Ids), each_shown(O, Ids, uncompile);
+done(O, compile) :- !, class_names(O, Ids), each_shown(O, Ids, compile);
+done(O, print) :- !, class_names(O, Ids), each_shown(O, Ids, print);
+done(O, classes) :- !, :class_lines(#librarian_commands, Ls), lines(O, Ls);
+done(O, superclasses) :- !, class_names(O, Ids), related(O, Ids, super);
+done(O, referred_classes) :- !, class_names(O, Ids), related(O, Ids, referred);
+% packages and environments
+done(O, info) :- !, :package_lines(#librarian_menus, "*", Ls), lines(O, Ls);
+done(O, retrieve) :- !, asked(O, ["Package Name>"], A),
+        :package_lines(#librarian_menus, A, Ls), lines(O, Ls);
+done(O, set_default_package) :- !, default_package(P0), package_asked(O, P0, P),
+        existing(O, P), default_set(O, P), titled(O);
+done(O, define_package) :- !, name_asked(O, "Package Name>", P), new_package(O, P),
+        asked(O, ["Environment Name>[simpos]"], E0), environment_name(E0, E),
+        existing_environment(O, E),
+        L = O!librarian, :make_package(L!utility, P, E), said_name(O, "Package ", P, " defined.");
+done(O, define_environment) :- !, name_asked(O, "Environment Name>", E),
+        new_environment(O, E), asked(O, ["Package Name>"], A),
+        :names(#librarian_menus, A, Ps),
+        L = O!librarian, :make_environment(L!utility, E, Ps),
+        said_name(O, "Environment ", E, " defined.");
+done(O, delete_package) :- !, default_package(P0), name_asked(O, "Package Name>", P),
+        existing(O, P), not_default(O, P, P0), emptied(P),
+        :delete_package_forcedly(#library, P), said_name(O, "Package ", P, " deleted.");
+done(O, delete_environment) :- !, name_asked(O, "Environment Name>", E),
+        existing_environment(O, E), environment_deleted(O, E);
+done(O, load_package_template) :- !, asked(O, ["Directory Name>"], D),
+        directory_loaded(O, D);
+done(O, load_one_package) :- !, asked(O, ["File Name>"], F), template_loaded(O, F);
+done(O, save_package_template) :- !, default_package(P0), package_asked(O, P0, P),
+        existing(O, P), L = O!librarian, :save_package(L!utility, P),
+        said_name(O, "Package ", P, " saved.");
+done(O, save_environment) :- !, name_asked(O, "Environment Name>", E),
+        existing_environment(O, E), L = O!librarian, :save_environment(L!utility, E),
+        said_name(O, "Environment ", E, " saved.");
+
+% the commands above, so one that gave up ends with the rule alone
+known(C) :- :is_command(#librarian_menus, C);
+
+told(_, [], _) :- !;
+told(O, [{',', S, {',', Name, Sub}} | Is], In) :- !,
+        :get_atom_string(#symbolizer, Name, NS), said(O, [In, S, " : ", NS]),
+        :append(#string, [In, "    "], In1), told(O, Sub, In1), told(O, Is, In);
+told(O, [{',', S, C} | Is], In) :- !,
+        :get_atom_string(#symbolizer, C, CS), said(O, [In, S, " : ", CS]), told(O, Is, In);
+told(O, [_ | Is], In) :- told(O, Is, In);
+
+lines(_, []) :- !;
+lines(O, [S | Ss]) :- said(O, [S]), lines(O, Ss);
+
+% a method of the held library_utility on a list, its transcript to the
+% text window
+sent(_, _, []) :- !;
+sent(O, M, Xs) :- L = O!librarian, sent_to(L!utility, M, Xs), :ended(L!sink);
+
+% a class a call (standin/librarian_package.esp saved_each says why)
+sent_each(_, _, []) :- !;
+sent_each(O, M, [X | Xs]) :- sent(O, M, [X]), !, sent_each(O, M, Xs);
+
+sent_to(UT, M, Xs) :- :refute(UT, M, {Xs}), !;
+sent_to(_, _, _);
+
+% the node a load is from, as librarian_commands' load
+local_node :- :self(#process, P), :get_library_environment(P, node_name, _), !;
+local_node :- :self(#process, P), :set_library_environment(P, node_name, "my_node");
+
+% questions
+asked(O, Parts, A) :- L = O!librarian, T = L!text, :append(#string, Parts, Q), :putt(T, Q),
+        :select_window(#coordinator, T), :getl(T, A);
+
+name_asked(O, Q, P) :- asked(O, [Q], A), :names(#librarian_menus, A, [P | _]);
+
+package_asked(O, P0, P) :- :get_atom_string(#symbolizer, P0, S),
+        asked(O, ["Package Name>[", S, "]"], A), chosen_package(A, P0, P);
+
+chosen_package(A, P0, P0) :- string(A, 0, _), !;
+chosen_package(A, _, P) :- :names(#librarian_menus, A, [P | _]);
+
+environment_name(A, simpos) :- string(A, 0, _), !;
+environment_name(A, E) :- :names(#librarian_menus, A, [E | _]);
+
+existing(_, P) :- :check_package(#library, P), !;
+existing(O, P) :- said_name(O, "Package ", P, " does not exist."), fail;
+
+new_package(O, P) :- :check_package(#library, P), !,
+        said_name(O, "Package ", P, " already exists"), fail;
+new_package(_, _);
+
+existing_environment(_, E) :- :check_environment(#library, E), !;
+existing_environment(O, E) :- said_name(O, "Environment ", E, " does not exist."), fail;
+
+new_environment(O, E) :- :check_environment(#library, E), !,
+        said_name(O, "Environment ", E, " already exists"), fail;
+new_environment(_, _);
+
+not_default(O, P, P0) :- P == P0, !, said_name(O, "Package ", P, " is the default package."), fail;
+not_default(_, _, _);
+
+environment_deleted(O, E) :- :delete_environment(#library, E), !,
+        said_name(O, "Environment ", E, " deleted.");
+environment_deleted(O, E) :- said_name(O, "Environment ", E, " is used by a package.");
+
+said_name(O, A, P, B) :- :get_atom_string(#symbolizer, P, S), said(O, [A, S, B]);
+
+said_ids(_, [], _) :- !;
+said_ids(O, [Id | Ids], B) :- said_name(O, "Class ", Id, B), said_ids(O, Ids, B);
+
+% a package that has classes is deleted after `Really?`
+emptied(P) :- :package_classes(#library, P, []), !;
+emptied(_) :- really;
+
+really :-
+        :create(#standard_popup_menu, [{title, "Really?"},
+                {items_list, [{"ERASE", 0, erase, ""}, {"STOP", 0, stop, ""}]}], M),
+        :activate(M), :read(M, C), :kill(M), C == erase;
+
+% class names: typed, with commas between them; an empty answer opens the
+% CLASS NAME pop-up on the default package's classes
+class_names(O, Ids) :- asked(O, ["Class Name>"], A), class_ids(A, Ids);
+
+class_ids(A, Ids) :- string(A, 0, _), !, default_package(P),
+        :package_classes(#library, P, Cs), picked(Cs, [], Ids);
+class_ids(A, Ids) :- :names(#librarian_menus, A, Ids);
+
+% read until DO IT or EXIT; Marked the names chosen
+picked(Cs, Marked, Ids) :-
+        name_rows(Cs, 1, Marked, Rows),
+        :create(#standard_popup_menu, [{title, "CLASS NAME"}, {items_list,
+                [{"DO IT", 0, do_it, ""}, {"EXIT", 0, exit, ""},
+                 {"ALL BUT SELECTED", 0, all_but, ""},
+                 {"FROM WHITE BOARD", 0, from_whiteboard, ""} | Rows]}], M),
+        :activate(M), :read(M, C), :kill(M), picked_on(C, Cs, Marked, Ids);
+
+picked_on(do_it, _, Marked, Ids) :- !, reversed(Marked, [], Ids);
+picked_on(exit, _, _, []) :- !;
+picked_on(all_but, Cs, Marked, Ids) :- !, rest_of(Cs, Marked, Ids);
+picked_on(from_whiteboard, Cs, Marked, Ids) :- !, from_whiteboard(Marked, M1), picked(Cs, M1, Ids);
+picked_on(K, Cs, Marked, Ids) :- integer(K), !, nth(Cs, K, C), turned(C, Marked, M1),
+        picked(Cs, M1, Ids);
+picked_on(_, Cs, Marked, Ids) :- picked(Cs, Marked, Ids);
+
+name_rows([], _, _, []) :- !;
+name_rows([C | Cs], K, Marked, [{S, 0, K, ""} | Rs]) :-
+        :get_atom_string(#symbolizer, C, CS), mark_of(C, Marked, X),
+        :append(#string, [X, CS], S), name_rows(Cs, K + 1, Marked, Rs);
+
+mark_of(C, Marked, "x ") :- in(C, Marked), !;
+mark_of(_, _, "  ");
+
+in(C, [D | _]) :- C == D, !;
+in(C, [_ | Ds]) :- in(C, Ds);
+
+turned(C, Marked, M1) :- in(C, Marked), !, without(Marked, C, M1);
+turned(C, Marked, [C | Marked]);
+
+without([], _, []);
+without([D | Ds], C, R) :- D == C, !, without(Ds, C, R);
+without([D | Ds], C, [D | R]) :- without(Ds, C, R);
+
+rest_of([], _, []);
+rest_of([C | Cs], Marked, R) :- in(C, Marked), !, rest_of(Cs, Marked, R);
+rest_of([C | Cs], Marked, [C | R]) :- rest_of(Cs, Marked, R);
+
+reversed([], R, R);
+reversed([X | Xs], R0, R) :- reversed(Xs, [X | R0], R);
+
+from_whiteboard(Marked, M1) :- :whiteboard(#coordinator, WB), :read(WB, T),
+        :text(#whiteboard, T, S), :names(#librarian_menus, S, Ids), !, added(Ids, Marked, M1);
+from_whiteboard(M, M);
+
+added([], M, M);
+added([I | Is], M, M1) :- in(I, M), !, added(Is, M, M1);
+added([I | Is], M, M1) :- added(Is, [I | M], M1);
+
+each_shown(_, [], _) :- !;
+each_shown(O, [Id | Ids], How) :-
+        :get_atom_string(#symbolizer, Id, S), class_shown(O, How, S, Id), !, each_shown(O, Ids, How);
+
+class_shown(O, compile, S, Id) :- !, said(O, ["Compiling ", S, " ..."]), class_compiled(O, S, Id);
+class_shown(O, print, S, Id) :- !, class_printed(O, S, Id);
+class_shown(O, How, S, _) :- :for_class(#librarian_commands, O!librarian, How, S);
+
+class_compiled(O, S, Id) :- :compile(#library, Id), !, said(O, ["Compiled ", S, "."]);
+class_compiled(O, _, _) :- said(O, ["Not compiled."]);
+
+class_printed(O, S, Id) :- :source(#library, Id, Text), !,
+        melt(#librarian!printed, Ps), freeze([Text | Ps], PsF), #librarian!printed := PsF,
+        :spooled(#printer_spooler, S, Text),
+        said(O, ["Printed."]);
+class_printed(O, _, _) :- said(O, ["Not printed."]);
+
+% inheritance and reference relations, a class a line
+related(_, [], _) :- !;
+related(O, [Id | Ids], How) :- :relation_lines(#librarian_menus, How, Id, Ls), !,
+        lines(O, Ls), related(O, Ids, How);
+related(O, [Id | Ids], How) :- said_name(O, "Class ", Id, " not catalogued."), related(O, Ids, How);
+
+% Load package template: the package template files of the directory in a
+% pop-up with LOAD ALL
+directory_loaded(O, D) :- :templates(#librarian_menus, D, Fs), Fs \== [], !,
+        file_rows(Fs, 1, Rows),
+        :create(#standard_popup_menu, [{title, "package template"},
+                {items_list, [{"LOAD ALL", 0, all, ""} | Rows]}], M),
+        :activate(M), :read(M, C), :kill(M), templates_loaded(O, C, Fs);
+directory_loaded(O, D) :- said(O, ["No package template in ", D, "."]);
+
+file_rows([], _, []) :- !;
+file_rows([{S, _} | Fs], K, [{S, 0, K, ""} | Rs]) :- file_rows(Fs, K + 1, Rs);
+
+templates_loaded(O, all, Fs) :- !, all_loaded(O, Fs);
+templates_loaded(O, K, Fs) :- integer(K), nth(Fs, K, {_, Full}), template_loaded(O, Full);
+
+all_loaded(_, []) :- !;
+all_loaded(O, [{_, Full} | Fs]) :- template_loaded(O, Full), !, all_loaded(O, Fs);
+
+template_loaded(O, F) :- :template_package(#librarian_menus, F, P, Full), !,
+        cleared_for(O, P, Go), template_in(O, Go, P, Full);
+template_loaded(O, F) :- said(O, ["File ", F, " not found."]);
+
+template_in(O, yes, P, Full) :- !,
+        :get_atom_string(#symbolizer, P, PS), said(O, ["Loading package ", PS, "..."]),
+        template_entered(O, P, PS, Full);
+template_in(_, _, _, _);
+
+template_entered(O, P, _, Full) :- :load_package_template(#library, P, Full), !, said(O, [" end."]);
+template_entered(O, _, PS, _) :- said(O, ["Load package ", PS, " failed."]);
+
+absent(P) :- :check_package(#library, P), !, fail;
+absent(_);
+
+% TM-785 p3: a package that exists already
+cleared_for(_, P, yes) :- absent(P), !;
+cleared_for(O, P, Go) :-
+        :get_atom_string(#symbolizer, P, S), :append(#string, ["Package ", S, " already exists"], E),
+        :self(#process, Proc),
+        :show(#error_window, "librarian", Proc, [E, "Cannot load package_template_file"],
+              [{"Erase existing package and continue", 0, erase, ""},
+               {"Inspect the information of this event", 0, inspect, ""},
+               {"Return to librarian top level", 0, top, ""}], C),
+        recovered(O, C, P, Go);
+
+recovered(_, erase, P, yes) :- really, !, :delete_package_forcedly(#library, P);
+recovered(O, inspect, P, Go) :- !, L = O!librarian,
+        :create(#inspector, I), :inspect(I, L!utility), cleared_for(O, P, Go);
+recovered(_, _, _, no);
+
+end.

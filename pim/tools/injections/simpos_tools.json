@@ -88,9 +88,10 @@
   {
    "name": "transcript_line_left_open",
    "file": "psi/standin/librarian_transcript.esp",
-   "old": ":ended(T) :- :putl(T, \"\");",
+   "old": ":ended(T) :- P = T!pending, T!pending := \"\", :putl(T!window, P);",
    "new": ":ended(_);",
    "expect": [
+    "test_delete",
     "test_dialogue"
    ]
   },

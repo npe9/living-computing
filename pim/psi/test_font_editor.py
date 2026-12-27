@@ -149,6 +149,17 @@ class MenuItem(unittest.TestCase):
                          'x ' + FE.MENU_ANCHOR + ',\n           ' + FE.MENU_ITEM + ' y')
 
 
+class PatternEditor(unittest.TestCase):
+    def test_pattern_editor_item(self):
+        # the held login.com's `pattern editor`, on a machine without the
+        # font editor's own item, opens the font editor (owner decision
+        # 2026-12-26, psi/standin/pattern_editor.esp): the same screen
+        import simpos_tools as ST
+        _s, _stop, a = ST.run([('open', ST.menu('pattern editor'))])
+        _s, _stop, b = FE.run(FE.TRIP[:1])
+        self.assertEqual(a['open'], b[FE.TRIP[0][0]])
+
+
 class Trip(unittest.TestCase):
     """the drive (font_editor.TRIP)"""
 
