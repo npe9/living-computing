@@ -104,8 +104,9 @@ seconds(N, N);
 header(H, N) :- new_string(H, 4, 8), set_string_element(H, 0, (N >> 24) /\ 255),
         set_string_element(H, 1, (N >> 16) /\ 255), set_string_element(H, 2, (N >> 8) /\ 255),
         set_string_element(H, 3, N /\ 255);
+% a length of 16 megabytes or more is no message: the line fails (OURS)
 length(H, N) :- string_element(H, 0, A), string_element(H, 1, B), string_element(H, 2, C), string_element(H, 3, D),
-        N = (A << 24) + (B << 16) + (C << 8) + D;
+        A == 0, N = (B << 16) + (C << 8) + D;
 
 sent(0, _, _) :- !;
 sent(_, K, S) :- :send(K, S, normal, _);

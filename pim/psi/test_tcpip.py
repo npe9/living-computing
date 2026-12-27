@@ -11,9 +11,9 @@ What is checked:
   Tables   net_config.dat (HELD) read; addresses as pimfep's held code
            writes them; without TCP/IP `is_installed` fails, as before
   Spawn    pimfep's held net_spawn_user: a program by name and by number, its
-           message, its answer; no such program; a machine that is off; hello
+           message, its answer; a request in pieces; no such program; a machine that is off; hello
   Datagram GRAPE's port names over UDP
-  Ftp      Python's ftplib on the server, both ways of transfer, both types;
+  Ftp      a server of the host for ftp_user; Python's ftplib on the server, both ways of transfer, both types;
            gog's held installer by FTP, and by NODE:: without it; the window
   Talk     GRAPE's held talk (start.talk, input.talk, output.talk)
   Telnet   the window on pimfep's held control server; commands cut anywhere
@@ -24,7 +24,40 @@ What is checked:
            kappaRITR (held); files by NODE::; the remote printer; the users
   Labels   every method of the stand-ins has its LABEL
 
-INJECTIONS
+Injections, OBSERVED 2026-12-27 (tools/injections/tcpip.json; the tests that failed,
+without their `test_`):
+  address_high_byte_first     address, connect, files, ftplib, held_installer, host_server, kvif,
+                              loopback_only, objects, pending, port_taken, spawn, talk, telnet,
+                              two_users, window
+  bound_everywhere            held_installer, loopback_only, window
+  stale_port_kept             port_taken
+  line_length_low_byte_first  files, held_installer, objects, raw_line, spawn, talk
+  part_of_a_message_taken     raw_line
+  any_length_taken            raw_line
+  number_not_looked_up        files, spawn
+  comment_read                config, datagram, files, ftplib, held_installer, host_server, kvif,
+                              objects, pending, raw_line, smtplib, spawn, talk, telnet, two_users,
+                              window
+  ftp_no_login_needed         ftplib
+  ftp_image_as_text           files, ftplib, held_installer
+  ftp_multi_line_reply        host_server
+  telnet_command_not_kept     telnet_commands
+  telnet_by_characters        telnet
+  8_bit_constants_as_16       telnet
+  mail_dot_not_doubled        two_users
+  mail_dot_kept               smtplib, two_users
+  mail_lost_when_off          pending
+  mail_for_anyone             smtplib, two_users
+  rpc_fragments               kvif
+  rpc_padding                 kvif
+  rpc_failure_unanswered      kvif
+  roam_every_object_new       objects
+  roam_nested_call_dropped    objects
+  roam_failure_succeeds       objects
+  roam_line_each_call         objects
+  file_first_part_only        files
+  job_not_done                files
+  datagram_sender             datagram
 """
 import ftplib
 import io
@@ -311,6 +344,32 @@ bad :- :spawn(#net_spawn_user, "icpsi248", "nobody", _, nil, _, S), n(S),
                                'icpsi123 pmpsi nil', 'invalid_process', 'invalid_user', 'connection_error', 'spawn_server_is_dead',
                                'icpsi248', 'icpsi123', 'end'])
 
+    def test_raw_line(self):
+        """a request from a program of the host, cut in pieces; a length that is
+        no message's lets that caller go and no other"""
+        texts = ['vax', 'ueda', 'simpos##echo', 'hi']
+        words = [1, 1, 0, 1, 1] + [len(x) for x in texts] + [c for x in texts for c in K._decode(x)]
+        body = struct.pack('>%dH' % len(words), *words)
+
+        def client(net):
+            at = host_port(net, B, 2000)
+            bad = socket.create_connection(at, 8)
+            bad.sendall(b'\x01\0\0\4')
+            closed = bad.recv(10)
+            s = socket.create_connection(at, 8)
+            for part in (struct.pack('>I', len(body))[:2], struct.pack('>I', len(body))[2:] + body[:7], body[7:50], body[50:]):
+                s.sendall(part)
+                time.sleep(0.1)
+            f = s.makefile('rb')
+            got = f.read(struct.unpack('>I', f.read(4))[0])
+            s.close()
+            return closed, got
+        psi = T.Psi(B, tempfile.mkdtemp(), texts=[ECHO], max_steps=STEPS, coordinator=False)
+        closed, got = with_host(psi, client)
+        self.assertEqual((closed, got[:2]), (b'', b'\0\6'))
+        want = K.Str('successvax ueda hi')
+        self.assertTrue(got.endswith(struct.pack('>%dH' % len(want.codes()), *want.codes())))
+
     def test_datagram(self):
         """GRAPE's calls (ctl.grape, rcver.grape), its port names (HELD)"""
         echo = '''class rcv has nature as_program; instance
@@ -371,6 +430,48 @@ class Ftp(unittest.TestCase):
             self.assertEqual(got[0][0], 'one')
             self.assertIn('4A;z', got[0][1])
         self.assertEqual(out[2:], ['>sys>tcpip>sub', True])
+
+    def test_host_server(self):
+        """ftp_user with a server of the host: replies of several lines, a
+        transfer to the port it gives"""
+        net = tempfile.mkdtemp()
+        door = socket.create_server(('127.0.0.1', 0))
+        door.settimeout(20)
+        tcpnet.expose(net, T.HOSTS['vax'], 21, door.getsockname()[1])
+        heard = []
+
+        def serve():
+            s = door.accept()[0]
+            f = s.makefile('rwb', 0)
+            f.write(b'220-VAX\r\n 331 not this\r\n220 ready\r\n')
+            data = None
+            for line in f:
+                heard.append(line.decode().strip())
+                c, _, a = heard[-1].partition(' ')
+                if c == 'PORT':
+                    n = [int(x) for x in a.split(',')]
+                    data = '.'.join(map(str, n[:4])), n[4] << 8 | n[5]
+                    heard[-1] = 'PORT'
+                elif c == 'RETR':
+                    f.write(b'150 coming\r\n')
+                    with socket.create_connection(data, 8) as d:
+                        d.sendall(b'one\r\ntwo\r\n')
+                f.write({'USER': b'331-your\r\n331 password\r\n', 'PASS': b'230-in\r\nwell\r\n230 in\r\n',
+                         'RETR': b'226 done\r\n', 'QUIT': b'221 bye\r\n'}.get(c, b'200 ok\r\n'))
+                if c == 'QUIT':
+                    break
+            f.close()
+            s.close()
+        t = threading.Thread(target=serve, daemon=True)
+        t.start()
+        got, a, _b = probe('''run :- :create(#ftp_user, F), :connect_command(F, "vax"), :user_command(F, "me", S), n(S),
+    :pass_command(F, "me", R), n(R), :lcwd_command(F, ">sys>tcpip"), :get_command(F, "far.txt", "near.txt"), :quit(F);''',
+                           net=net)
+        t.join(5)
+        door.close()
+        self.assertEqual(got, ['user', 'active', 'end'])
+        self.assertEqual(heard, ['USER me', 'PASS me', 'PORT', 'RETR far.txt', 'QUIT'])
+        self.assertEqual(D.file_text(a, '>sys>tcpip>near.txt'), 'one\ntwo\n')
 
     def test_held_installer(self):
         for by in ('cgs', 'cgsnet'):
