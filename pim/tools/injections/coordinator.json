@@ -1,0 +1,153 @@
+{
+ "about": "psi/readme/coordinator.md: the Coordinator of TR-061 (RCN-coordinator); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_coordinator.py"
+ ],
+ "injections": [
+  {
+   "name": "status_key_moved",
+   "file": "psi/coordinator/experts.esp",
+   "old": "control#\"s\", #coordinator,\n               {status,",
+   "new": "control#\"t\", #coordinator,\n               {status,",
+   "expect": [
+    "test_broadcast",
+    "test_help",
+    "test_remember_goes_back",
+    "test_said",
+    "test_table_answers",
+    "test_table_rows"
+   ]
+  },
+  {
+   "name": "return_is_memorize",
+   "file": "psi/coordinator/experts.esp",
+   "old": ":look_up(Table, Window, key#cr, Port, key#cr, \"send character as it is\") :- !;",
+   "new": ":look_up(Table, Window, key#lf, Port, key#cr, \"send character as it is\") :- !;",
+   "expect": [
+    "test_broadcast",
+    "test_help",
+    "test_kill_and_end",
+    "test_lulled_does_not_run_then_does",
+    "test_remember_goes_back",
+    "test_said",
+    "test_table_answers",
+    "test_whiteboard_example"
+   ]
+  },
+  {
+   "name": "lull_does_not_suspend",
+   "file": "psi/coordinator/experts.esp",
+   "old": "E!lulled := yes, :suspend(E, lulled), told",
+   "new": "E!lulled := yes, told",
+   "expect": [
+    "test_lulled_does_not_run_then_does",
+    "test_said"
+   ]
+  },
+  {
+   "name": "lulled_visited",
+   "file": "psi/coordinator/experts.esp",
+   "old": "command(visit, P, E, _, _) :- E!lulled == yes, !, told",
+   "new": "command(visit, P, E, _, _) :- E!lulled == never, !, told",
+   "expect": [
+    "test_said"
+   ]
+  },
+  {
+   "name": "arouse_not_pointed",
+   "file": "psi/coordinator/experts.esp",
+   "old": "command(arouse, P, E0, _, _) :- pointed(P, E0, E),",
+   "new": "command(arouse, P, E0, _, _) :- E = E0,",
+   "expect": [
+    "test_broadcast",
+    "test_lulled_does_not_run_then_does",
+    "test_remember_goes_back",
+    "test_said"
+   ]
+  },
+  {
+   "name": "remember_the_current",
+   "file": "psi/coordinator/experts.esp",
+   "old": "old([E | _], C, E) :- E \\== C, !;",
+   "new": "old([E | _], C, E) :- !;",
+   "expect": [
+    "test_broadcast",
+    "test_remember_goes_back"
+   ]
+  },
+  {
+   "name": "broadcast_to_all",
+   "file": "psi/coordinator/experts.esp",
+   "old": "sent_to([E | Es], N, C, K0, K) :- equal_string(E!program_name, N), !,",
+   "new": "sent_to([E | Es], N, C, K0, K) :- !,",
+   "expect": [
+    "test_broadcast",
+    "test_said"
+   ]
+  },
+  {
+   "name": "kill_keeps_in_pool",
+   "file": "psi/coordinator/experts.esp",
+   "old": "told(P, E, \" killed\"), :released(P, E), :exterminate(E);",
+   "new": "told(P, E, \" killed\"), :kill(E!window), :exterminate(E);",
+   "expect": [
+    "test_kill_and_end"
+   ]
+  },
+  {
+   "name": "goal_demon_missing",
+   "file": "psi/coordinator/experts.esp",
+   "old": "after:goal(P) :- :ended(#e_process_pool, P!e_process);",
+   "new": "after:goal(P) :- :ended(#e_process_pool, 0);",
+   "expect": [
+    "test_kill_and_end"
+   ]
+  },
+  {
+   "name": "write_goes_nowhere",
+   "file": "psi/coordinator/experts.esp",
+   "old": "written(P) :- :write_object(P, X), !, :whiteboard(#coordinator, WB), :write(WB, X), said",
+   "new": "written(P) :- :write_object(P, X), !, said",
+   "expect": [
+    "test_whiteboard_example"
+   ]
+  },
+  {
+   "name": "help_shows_characters",
+   "file": "psi/coordinator/experts.esp",
+   "old": "meaning(W, C, Port, M), bound(Port), !,",
+   "new": "meaning(W, C, Port, M), !,",
+   "expect": [
+    "test_help"
+   ]
+  },
+  {
+   "name": "meta_command_not_passed",
+   "file": "psi/standin/coordinator.esp",
+   "old": "handle(Class, {Name, E, X, Y}) :- M = Class!manager, M \\== 0,",
+   "new": "handle(Class, {Name, E, X, Y}) :- M = Class!manager, M == 0,",
+   "expect": [
+    "test_broadcast",
+    "test_change_table",
+    "test_help",
+    "test_kill_and_end",
+    "test_lulled_does_not_run_then_does",
+    "test_no_missing_glyph",
+    "test_remember_goes_back",
+    "test_said",
+    "test_table_answers",
+    "test_whiteboard_example"
+   ]
+  },
+  {
+   "name": "click_not_through_table",
+   "file": "psi/standin/coordinator.esp",
+   "old": "clicked(Class, W, _, _) :- M = Class!manager, M \\== 0, :mouse_command(M, W, 'mouse#l'), !;",
+   "new": "clicked(Class, W, _, _) :- M = Class!manager, M == none, :mouse_command(M, W, 'mouse#l'), !;",
+   "expect": [
+    "test_said",
+    "test_whiteboard_example"
+   ]
+  }
+ ]
+}
