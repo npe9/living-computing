@@ -739,6 +739,8 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
     d.dev.typed_into = lambda: wins.cur if getattr(d.dev, 'focus', None) is None else d.dev.focus
     nmsg = [len(d.dev.messages)]
     feplog = bool(os.environ.get('PIMNATIVE_FEPLOG'))
+    # the bytes of each packet logged: 40, or the number PIMNATIVE_FEPLOG gives (above 1)
+    logged = max(40, int(os.environ.get('PIMNATIVE_FEPLOG') or 0))
     command0 = d.dev.command
 
     # held: the window's last unfinished line, kept back while a GO
@@ -771,7 +773,7 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
         held[0] = held[0][k:]
         if feplog and len(d.dev.messages) > nmsg[0]:
             for m in d.dev.messages[nmsg[0]:]:
-                sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:40] for x in m[2]]))
+                sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:logged] for x in m[2]]))
             nmsg[0] = len(d.dev.messages)
 
     def command(*a):

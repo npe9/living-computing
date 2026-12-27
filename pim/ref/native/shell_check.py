@@ -325,8 +325,8 @@ meters.  Their samples are read from the FEP's packets on stderr
            for six kinds of record, 3 samples and the stop's, every PE
            collecting between them: run = stop - start, each sample
            starts where the last stopped, the heap top falls.
-  What they show is full load whatever the load: processor_profile
-  measures nothing between two calls, here as in pimm.py.
+  Until 2026-12-27 they showed full load whatever the load; what they ask
+  now is under "Row 47, real load" below.
   Injections, OBSERVED (2026-12-26, N = 4, checkpoint
   pimos36-slim-c05ec9cb; each planted in a private copy of the crate and
   run through PIMNATIVE_BIN):
@@ -346,6 +346,27 @@ meters.  Their samples are read from the FEP's packets on stderr
            alone FAILs, at 100 samples.
   nocopy   the caller's record installed, not a copy: NOT caught (PIMOS's
            records are fresh and reached only through Next).
+
+Row 47, real load (2026-12-27; docs/shell_probe_2026-12-27_row47/).  The
+checks of rmon, amon, pmon and prdev above asked for idle 0 and GC 0 until
+then; they now ask an idle machine to show idle, and prdev's collections,
+messages and times to be counted (meter.py):
+  load     `rmonitor &` at 200 msec, nq13 as a shell job (73712): every PE
+           idle before and after, busy between, GC flags in some samples.
+  Injections, OBSERVED (2026-12-27, N = 4, private copies of the crate through
+  PIMNATIVE_BIN; load, prdev, amon and rmon run for each):
+  noidle    threads.rs never calls load_idle: all four FAIL (idle 0).
+  runidle   load.rs idle_start adds the run time to the idle total: load
+            FAIL (busy in 0 to 2 samples), prdev FAIL (GC beyond the run
+            time); amon, rmon PASS (the machine is idle).
+  nogc      gc.rs a collection's start not logged: load FAIL (0 GC flags),
+            prdev FAIL (0 collections).
+  gcnotime  load.rs a collection's time not added: prdev alone FAILs.
+  norecv    load.rs received messages not counted: prdev alone FAILs.
+  nsasticks load.rs message time in 16 ns, not in ticks: prdev alone FAILs
+            (message time beyond the run time).
+  Message time that is never written would NOT be caught: here it is mostly
+  under 1 msec a sample, which reads 0.
 
 Rows 2, 3, 7 and 8, what 2026-12-23 left open (2026-12-26;
 docs/shell_probe_2026-12-26_rows2-3-7-8/, whose README has the sources):
@@ -462,7 +483,7 @@ CASE_ARGS = {'prof': ['--heap', '4000000']}
 CASE_ARGS.update(CASE_ARGS_1552)
 # row 47 (2026-12-26); the FEP's packets on stderr, the meter's samples among them
 CASE_FILE['prdev'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_row47', 'pptest.kl1')
-CASE_ENV = {k: {'PIMNATIVE_FEPLOG': '1'} for k in ('rmon', 'amon', 'pmon')}
+CASE_ENV = {k: {'PIMNATIVE_FEPLOG': '4000'} for k in ('rmon', 'amon', 'pmon', 'load')}
 # rows 2, 3, 7, 8 (2026-12-26)
 R2378 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_rows2-3-7-8')
 CASE_FILE.update(back=os.path.join(R2378, 'bg.kl1'), profint=PROFTEST)
@@ -931,6 +952,12 @@ CASES = {
     'rmon': (meter_session('rmonitor', 100, 110), ['pmeter: interval is 100'], 130),
     'amon': (meter_session('amonitor', 200, 10), ['pmeter: interval is 200'], 130),
     'pmon': (meter_session('pmeter', 200, 10), ['pmeter: interval is 200'], 130),
+    # real load (2026-12-27): rmonitor beside nq13, busy PEs while it runs
+    # and idle ones before and after it
+    'load': (['<wait Shell>> 120>', 'compile', '!package work', 'klicshim', 'nq13_s0', '!exit', '<wait Total 300>',
+              '<wait Shell>> 60>', 'setenv pmeter:interval = 200', '<wait is 200 30>',
+              'rmonitor &', '<wait-draws 8 60>', 'work::main:main', '<wait 73712 200>', '<sleep 3>',
+              '<^C>', '<sleep 0.4>', '<^C>', '<wait-exit 30>'], ['pmeter: interval is 200', '73712'], 130),
     # the profiling device from a program, a collection before each sample
     'prdev': (compile_listener('pptest') + [
         'print_depth(20).', 'print_length(60).', '<sleep 1>',
@@ -1059,7 +1086,8 @@ CASES = {
 CASE_CHECK = {'rmon': meter.check_meter('rmonitor', 100, 110),
               'amon': meter.check_meter('amonitor', 200, 10),
               'pmon': meter.check_meter('pmeter', 200, 10),
-              'prdev': meter.check_device(3, 100)}
+              'prdev': meter.check_device(3, 100),
+              'load': meter.check_load(200)}
 
 
 # rows 10 and 33 (2026-12-25), wmt.kl1; compile_listener's prompts

@@ -242,6 +242,8 @@ pub struct Machine {
     pub heap_alert_var: Option<W>,
     pub heap_alert_size: Option<i64>,
     pub profile_record: Option<Vec<W>>,
+    /// load.rs: the time in messages not yet written into the records
+    pub msg_time: crate::load::MsgTime,
     /// the profiling shoen's counts on this machine (prof.rs; None
     /// until one is made here)
     pub prof: Option<Box<crate::prof::Prof>>,
@@ -1318,6 +1320,7 @@ impl Machine {
             self.rotate = false;
             return Ok(false);
         }
+        self.load_run()?;
         let load = self.load;
         self.ev(|| format!("G {}", g - load));
         let st = self.get(g + G_STATUS).v;

@@ -848,15 +848,13 @@ OBSERVED sy1, sy2, sys1, tune_*:
   `pimos:pimos.logins` (OURS; a FEP that writes it would print nothing).
   Control-C at a password prompt does not stop it: the next lines typed
   are taken as passwords.
-- `rmonitor`, `pmeter`, `amonitor` run since 2026-12-26 (row 47,
-  `docs/shell_probe_2026-12-26_row47/`), with four limits.
-  - **They always show full load.** Each sample says run time = the
-    interval, idle time 0, no GC, whatever the PEs do: like the
-    reference model, `ref/native` does not measure idle, message or GC
-    time while the profile is on.
+- `rmonitor`, `pmeter`, `amonitor` run since 2026-12-26 and show real load
+  since 2026-12-27 (row 47, `docs/shell_probe_2026-12-27_row47/`): idle time
+  and GC as measured on these PE threads. Three limits.
   - **No window here.** `demo.py`'s FEP stand-in takes the samples and
     draws nothing. Start with `PIMNATIVE_FEPLOG=1` to log its packets on
-    stderr; `python3 ref/native/meter.py LOG` decodes them (4 PEs at most).
+    stderr; `python3 ref/native/meter.py LOG` decodes them (above 4 PEs start with
+    `PIMNATIVE_FEPLOG=4000`: whole packets).
   - **A meter typed without `&` holds the console**, because `demo.py`
     waits for quiet and a meter always has an alarm set. Control-C twice
     ends the session. `rmonitor &` gives the console back (row 3 (b)):
@@ -865,8 +863,9 @@ OBSERVED sy1, sy2, sys1, tune_*:
   - `setenv pmeter:interval = N`: N from 100 msec (HELD,
     `server/profiler/rdevice.kl1` 128). A smaller N stops the run
     (`reduction failure of arity 7 inside a shoen`).
-- ParaGraph (`paragraph`) needs a viewer on the host side, not written
-  (row 47).
+- ParaGraph (`paragraph`) runs with its own viewer, ICOT's, on the PSI:
+  `python3 psi/paragraph.py live node 16 --shots PREFIX`
+  (`psi/readme/paragraph.md`). `demo.py` itself has no PSI.
 - No network: PIMOS writes `CANNOT MAKE A TCPIP LOGIN SERVICE!!` at
   every boot because the stand-in has no TCP/IP login service (HELD
   message, row 52).

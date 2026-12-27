@@ -730,8 +730,9 @@ impl Machine {
     // ---- sending ------------------------------------------------------------
     pub fn send(&mut self, dst: usize, packet: Packet) {
         let src = self.pe_no();
-        let c = self.ctx();
         let kind = packet[0].v;
+        self.load_sent(kind);
+        let c = self.ctx();
         let n = c.n;
         let k = c.sent.get(&kind).copied().unwrap_or(0);
         c.sent.insert(kind, k + 1);
@@ -779,6 +780,7 @@ impl Machine {
             wtc = WTC_THROW;
             self.ran("throw from a shoen");
         }
+        self.load_encode();
         let n = self.ctx().n as i64;
         let cw = self.code_out(COD, self.load.wrapping_add(code))?;
         // sched.rs (row 9): fields 3, 4 and 9 the shoen's lowest and
@@ -877,6 +879,7 @@ impl Machine {
     }
 
     pub fn to_fp(&mut self, sh: u32, k: usize, kind: i64, extra: &[PW], wtc: i64) -> R<()> {
+        self.load_encode();
         let sid = self.mint(sh, wtc)?;
         let mut pk = vec![pint(kind), pint(sid), pint(wtc)];
         pk.extend_from_slice(extra);
@@ -891,6 +894,7 @@ impl Machine {
         }
         info.wtc -= wtc;
         let sid = info.sid;
+        self.load_encode();
         let mut pk = vec![pint(kind), pint(sid), pint(wtc)];
         pk.extend(extra);
         self.send(id_pe(sid), pk);
@@ -1576,6 +1580,7 @@ impl Machine {
         let cell = self.get(cell_addr);
         let imp = cell.v;
         if self.imp(imp)?.read.is_none() {
+            self.load_encode();
             let v = self.new_var()?;
             let rid = self.new_export(v, false)?;
             self.pm().reading.insert(id_entry(rid), imp);
@@ -1596,6 +1601,7 @@ impl Machine {
     }
 
     pub fn send_release(&mut self, ent: &Imp) {
+        self.load_encode();
         let mut pk = vec![pint(M_RELEASE), pw(ent.tag, ent.id as i64)];
         if ent.black {
             pk.push(pint(ent.wec.unwrap()));
@@ -1629,6 +1635,7 @@ impl Machine {
         }
         let dst = id_pe(ent.id);
         let n = self.ctx().n as i64;
+        self.load_encode();
         let mut pk = vec![pint(M_UNIFY), pint(0), pint(0), pint(0), pint(0), pint(0), pint(n), pw(cell.t, ent.id as i64)];
         if ent.black {
             pk.push(pint(ent.wec.unwrap()));
@@ -1648,6 +1655,7 @@ impl Machine {
 
     pub fn answer(&mut self, reply: PW, x: W) -> R<()> {
         let dst = id_pe(reply.v as u32);
+        self.load_encode();
         let mut pk = vec![pint(M_ANSWER), reply];
         pk.extend(self.level1(x, dst)?);
         self.send(dst, pk);
@@ -1937,7 +1945,9 @@ impl Machine {
     pub fn receive(&mut self, src: usize, packet: &Packet) -> R<()> {
         let sh = self.shoen;
         self.shoen = 0;
+        let t = self.load_received(packet[0].v);
         let r = self.receive_inner(src, packet);
+        self.load_decoded(t);
         self.shoen = sh;
         r
     }

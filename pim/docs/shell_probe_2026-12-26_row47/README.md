@@ -5,6 +5,8 @@
 `processor_profile` was ported from `ref/pimm/pimm.py`. Before, each one
 stopped the run (`docs/shell_probe_2026-12-23b/out_tune_*.txt`).
 
+(2026-12-27: they show real load since; `docs/shell_probe_2026-12-27_row47/`.)
+
 **The meters run, but they always show full load.** Every sample is run
 time = the interval, idle time 0, no GC, whatever the PEs do. `pimm.py`
 gives the same: its `processor_profile` measures nothing between two

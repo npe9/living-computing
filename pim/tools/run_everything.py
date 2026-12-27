@@ -859,13 +859,17 @@ def build():
         cls = 'NOT-RUN' if env != 'other' else 'NOT-TARGET'
         nxt = {'SIMPOS': 'B1, then run on kl0', 'PIMOS': 'serve as home files, compile and load (B3)', 'both': 'B1 and B3'}.get(env, 'none (C, UNIX side)')
         if g == 'paragraph':
-            st = 'held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9)'
+            # 2026-12-27 (psi/readme/paragraph.md)
+            cls = 'DONE'
+            st = ('the held viewer (paragraph.ptf) on kl0 linked to PIMOS on ref/native: six views, What and History '
+                  'manipulators, real load (psi/paragraph.py, test_paragraph.py)')
+            nxt = 'the colour screen; new_win, scroll and scale not driven'
         if g == 'pmeter':
             # 2026-12-18 (psi/readme/pmeter.md)
             cls = 'PARTIAL'
             st = ('rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, '
                   'reached by 601/620 through the held pimfep front end (psi/pmeter.py, test_pmeter.py)')
-            nxt = 'over 64 PEs: blt 57 move_string_elements; idle time not logged by pimm.py, so live bars read 100%'
+            nxt = 'over 64 PEs: blt 57 move_string_elements; idle time measured on ref/native only (paragraph.md)'
         rows.append(Row('U:' + g, f'PIMOS src_util/{g}', '`pimos.tar.Z` src_util/', env, cls,
                         f'{st}; esp {esp}, kl1 {kl}, c/h {c}', nxt,
                         'RUNS-NO-ORACLE' if env != 'other' else 'n/a', ['src_util/' + g, g], []))

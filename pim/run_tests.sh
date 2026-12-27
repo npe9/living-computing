@@ -271,6 +271,8 @@ echo "=== PSI side: CIL v4.0 and SPEC (IFS No.40): espc over the held source, ci
 python3 -I psi/test_cil.py
 echo "=== PSI side: the PIMOS performance meter (src_util/pmeter): rmonitor from the held paragraph.ptf classes, reached by 601/620 through the held pimfep front end; the manual's axes, fill, GC mark and scroll (psi/readme/pmeter.md) ==="
 python3 -I psi/test_pmeter.py
+echo "=== PSI side: ParaGraph: the held viewer replayed against two live runs with PIMOS on ref/native, the meters under real load (psi/readme/paragraph.md) ==="
+python3 -I psi/test_paragraph.py
 echo "=== PSI side: the SIMPOS shell and debugger rebuilt from the manuals: TM-786 p5's call, kappa2's shell_transient, kwic's alias; TM-181 p4-5's trace and error window (psi/readme/simpos_shell.md) ==="
 python3 -I psi/test_simpos_shell.py
 echo "=== PSI side: the SIMPOS whiteboard (TR-061, TR-046 p28 control#r/w, IPSJ 36239 p5-7) across Pmacs and the debugger, and the live view's host clipboard bridge (psi/test_whiteboard.py) ==="
