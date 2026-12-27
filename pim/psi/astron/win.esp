@@ -1,0 +1,20 @@
+% ASTRON (TM-587) §8.1 solver file (2), RECONSTRUCTED-FROM-MANUAL (named
+% only; OURS): the windows.  init (an ATMS file) uses it, so atms_load
+% catalogues it too (OURS).
+
+class win has
+
+% the internal-information window (p36); place and size OURS
+:info_window(_, W) :-
+        :create(#standard_io_window, [{size, {ch, 58}, {ch, 50}}, {position, 20, 40}], W),
+        opened(W);
+:pmacs_window(_, W) :-
+        :create(#pmacs_window, [{size, {ch, 58}, {ch, 50}}, {position, 20, 40}], W),
+        opened(W);
+
+local
+opened(W) :-
+        :create(#font, "font:test_11.font", F),
+        :set_font(W, F), :set_label_font(W, F),
+        :set_title(W, "ASTRON"), :activate(W);
+end.

@@ -1,0 +1,68 @@
+% ASTRON (TM-587) §7.2 (4) (p29-30), RECONSTRUCTED-FROM-MANUAL: the class
+% translator.  Method and predicate names as there; bodies OURS.
+% A rule (p35): `name: if [C1, C2, ...] then Body`.  p35 draws the
+% conditions with `|` between them; every example has commas (p20-21,
+% p39-43), read here.
+
+class translator has
+
+% "入力されたルールから、ルールの各条件部を先頭に持つルールを複製し、それぞれの
+% 条件の先頭要素をキーにして、プロダクションメモリに格納する"
+:set_p_memory(_, Rule) :-
+        get_rule_name(Rule, Name, Cs0, Body),
+        normal(Cs0, Cs),
+        make_rule_key(Cs, Cs, 1, Name, Body);
+
+% "引き数で渡されたキーを持つルールをすべて取り出す", in the order entered
+:key_to_rule_names(_, Key, Rules) :-
+        melt(#inference!production_memory, PM), with_key(PM, Key, Rules);
+
+local
+get_rule_name({(:), Name, {if, {then, Cs, Body}}}, Name, Cs, Body) :- !;
+get_rule_name({if, {then, Cs, Body}}, rule, Cs, Body);
+
+normal([], []) :- !;
+normal([C | Cs], [D | Ds]) :- :normal(#util, C, D), normal(Cs, Ds);
+
+% a copy of the rule for each condition, that condition first
+make_rule_key([], _, _, _, _) :- !;
+make_rule_key([C | Cs], All, I, Name, Body) :-
+        make_rule_key1(C, All, I, Name, Body), !,
+        J = I + 1, make_rule_key(Cs, All, J, Name, Body);
+make_rule_key([_ | Cs], All, I, Name, Body) :-
+        J = I + 1, make_rule_key(Cs, All, J, Name, Body);
+
+make_rule_key1(C, All, I, Name, Body) :-
+        make_rule_key2(C, Key),
+        sort_list(All, I, Sorted),
+        bind_check(Sorted),
+        store_rule(Key, {Name, Sorted, Body});
+
+% premise_search2: a condition that is only a variable is skipped
+make_rule_key2(C, Key) :- :key(#util, C, Key);
+
+store_rule(Key, R) :-
+        melt(#inference!production_memory, PM0),
+        :append(#basic, PM0, [{Key, R}], PM), freeze(PM, F),
+        #inference!production_memory := F;
+
+% the I-th condition moved to the front (premise_search, premise_delete)
+sort_list(Cs, I, [C | Ds]) :- premise_delete(Cs, 1, I, C, Ds);
+premise_delete([C | Cs], I, I, C, Cs) :- !;
+premise_delete([D | Cs], K, I, C, [D | Ds]) :- K1 = K + 1, premise_delete(Cs, K1, I, C, Ds);
+
+% bind_check, bind_check2: INFERENCE.  p29 says a rule whose second and
+% later conditions are not all bound is not stored; yet [not(X),X] fires
+% in Figs. 9-11, where X alone is bound by the key's condition.  So: a
+% condition that is only a variable must occur in a condition before it.
+bind_check([C | Cs]) :- :variables(#util, C, [], Vs), bind_check2(Cs, Vs);
+bind_check2([], _) :- !;
+bind_check2([C | Cs], Vs) :- unbound(C), !, bound_in(C, Vs), bind_check2(Cs, Vs);
+bind_check2([C | Cs], Vs0) :- :variables(#util, C, Vs0, Vs), bind_check2(Cs, Vs);
+bound_in(X, [Y | _]) :- X == Y, !;
+bound_in(X, [_ | Ys]) :- bound_in(X, Ys);
+
+with_key([], _, []) :- !;
+with_key([{K, R} | PM], Key, [R | Rs]) :- K == Key, !, with_key(PM, Key, Rs);
+with_key([_ | PM], Key, Rs) :- with_key(PM, Key, Rs);
+end.

@@ -1,0 +1,17 @@
+rule8: if [not(P),P] then contradiction.
+rule1: if [implies(P,Q),P] then justify(Q,[implies(P,Q),P]).
+rule2: if [not(Q),implies(P,Q)] then justify(not(P),[not(Q),implies(P,Q)]).
+rule3: if [iff(P,Q)] then justify(implies(P,Q),[iff(P,Q)]),justify(implies(Q,P),[iff(P,Q)]).
+rule4: if [and(P1,P2)] then assert(P1),assert(P2).
+rule5: if [or(P,Q),implies(P,R),implies(Q,R)] then justify(R,[or(P,Q),implies(P,R),implies(Q,R)]).
+rule6: if [or(P,Q),not(P)] then justify(Q,[or(P,Q),not(P)]).
+rule7: if [or(P,Q),not(Q)] then justify(P,[or(P,Q),not(Q)]).
+assume(data(a)).
+assertion(implies(data(a),data(b))).
+run.
+assertion(or(data(c),data(d))).
+assertion(and(implies(data(c),not(data(b))),implies(data(d),not(data(b))))).
+run.
+assertion(iff(data(d),data(e))).
+assertion(not(data(e))).
+run.

@@ -1,0 +1,93 @@
+% ASTRON (TM-587) §8.1 ATMS file (3), RECONSTRUCTED-FROM-MANUAL (bodies OURS).
+% A node is <datum, label, justifications> (p7).  Its label keeps the four
+% properties of p6 (5): consistent, sound, complete, minimal.  node1 is
+% the contradiction (Fig. 10 p40, Fig. 11 p42).
+
+class tms_label has
+% the label shared by nodes and assumptions
+instance
+attribute label := [], consequents := [];
+
+% in: some environment supports it; out: none (p10, p27 status_check)
+:status(N, S) :- N!label == [], !, S = out;
+:status(_, in);
+
+:clean_label(N) :- melt(N!label, L0), consistent(L0, L), :kept(#basic, L, LF), N!label := LF;
+
+:add_consequent(N, J) :-
+        melt(N!consequents, C0), :append(#basic, C0, [J], C), freeze(C, CF), N!consequents := CF;
+
+local
+consistent([], []) :- !;
+consistent([E | Es], L) :- E!contradictory == yes, !, consistent(Es, L);
+consistent([E | Es], [E | L]) :- consistent(Es, L);
+end.
+
+class node has
+nature tms_label;
+
+attribute nodes := [], counter := 0;
+
+:clear(C) :- C!nodes := [], C!counter := 0, :create(C, contradiction, N), N!kind := contradiction;
+
+:create(C, Datum, N) :-
+        :new(C, N),
+        C!counter := C!counter + 1,
+        N!index := C!counter,
+        :new_name(#basic, "node", C!counter, Name), N!name := Name,
+        :kept(#basic, Datum, DF), N!datum := DF,
+        melt(C!nodes, Ns0), :append(#basic, Ns0, [N], Ns), freeze(Ns, NF), C!nodes := NF;
+
+:contradiction(C, N) :- melt(C!nodes, [N | _]);
+
+% p36
+:check_node(C, Name) :- melt(C!nodes, Ns), :named(#basic, Name, Ns, N), :node(#print, N);
+
+instance
+attribute name := 0, index := 0, datum := 0, justifications := [], kind := derived;
+
+:datum(N, D) :- melt(N!datum, D);
+
+% <p, {{}}, {{}}>: a premise always holds (p7 (1))
+:premise(N) :- N!kind := premise, :of(#environment, [], E), :update(N, [E]);
+
+:add_justification(N, J) :-
+        melt(N!justifications, J0), :append(#basic, J0, [J], Js), freeze(Js, JF),
+        N!justifications := JF;
+
+% de Kleer's basic algorithm (p24 (1)): the new environments go into the
+% label, and what is new in it goes on to the consequents; at the
+% contradiction they are nogood instead
+:update(N, Es) :- N!kind == contradiction, !, nogoods(Es);
+:update(N, Es) :-
+        melt(N!label, L0), added(Es, L0, L, [], News),
+        :kept(#basic, L, LF), N!label := LF,
+        melt(N!consequents, Js), told(News, Js, N);
+
+local
+nogoods([]) :- !;
+nogoods([E | Es]) :- :register(#nogood, E), nogoods(Es);
+
+told([], _, _) :- !;
+told(_, [], _) :- !;
+told(News, [J | Js], N) :-
+        % an environment made nogood meanwhile is not sent on
+        live(News, Es), :propagate(J, N, Es), told(Es, Js, N);
+
+live([], []) :- !;
+live([E | Es], L) :- E!contradictory == yes, !, live(Es, L);
+live([E | Es], [E | L]) :- live(Es, L);
+
+added([], L, L, News, News) :- !;
+added([E | Es], L0, L, N0, News) :- E!contradictory == yes, !, added(Es, L0, L, N0, News);
+added([E | Es], L0, L, N0, News) :- subsumed(L0, E), !, added(Es, L0, L, N0, News);
+added([E | Es], L0, L, N0, News) :-
+        without(L0, E, L1), without(N0, E, N1),
+        :append(#basic, L1, [E], L2), added(Es, L2, L, [E | N1], News);
+
+subsumed([X | _], E) :- :subset(#environment, X, E), !;
+subsumed([_ | Xs], E) :- subsumed(Xs, E);
+without([], _, []) :- !;
+without([X | Xs], E, L) :- :subset(#environment, E, X), !, without(Xs, E, L);
+without([X | Xs], E, [X | L]) :- without(Xs, E, L);
+end.
