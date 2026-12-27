@@ -29,7 +29,9 @@
   JA BB6B CHECK and PASS.
 - bsc was killed at the memory limit (6.3 GB, kernel log): "FORTRAN IV IOCS decimal tape through MCP".
 
-Re-runs of these ten (the JA scripts under bash, the other with memory free): IN PROGRESS.
+Re-run after the suite, the JA scripts with bash in their first line and the other with memory free:
+all ten pass, and the nine JA sections give exactly b75's clocks and reads. The scripts here are
+unchanged, so a run on Ubuntu will fail the nine again.
 
 ## Clocks against b75 (docs/runs/b75_haltreports.txt on cloud/stretch-b76-suite)
 
