@@ -84,8 +84,22 @@ attribute size := 0,
 % count/2; body OURS).
 % LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
 :count(Hash, N) :- :get_contents(Hash, L), length_of(L, 0, N);
+% :put_contents_with_key(I, List) -- GRAPE (IFS No.29, 2026-12-26):
+% get_zoku.att:28 and struct.eism:27 fill a new hash_index with the
+% {Object, Key} pairs of get_contents_with_key/2's form.  The contents
+% replaced, as list_index's; several objects a key kept (hash_index is
+% not monogyny; struct.eism:71 reads them with get_contents_at/3).
+% LABEL: INTERPOLATED (selector USAGE fuzclust; replace as list_index's; body OURS)
+% one_a_key (OURS): yes in monogyny_hash_index, which has its own.
+attribute one_a_key := no;
+:put_contents_with_key(Hash, List) :-
+        Hash!one_a_key == no, :clear(Hash), put_pairs(List, Hash);
 
 local
+put_pairs([], _) :- !;
+put_pairs([{Object, Key}|L], Hash) :-
+        :add_at(Hash, Object, Key),
+        put_pairs(L, Hash);
 length_of([], N, N) :- !;
 length_of([_|R], K, N) :- length_of(R, K+1, N);
 fill(N, N, _) :- !;

@@ -687,6 +687,10 @@ def install(m):
     # (syncer.grape:68-77, the state window; basic_window.esp
     # regrow_menu/1, OURS switch)
     m.set_slot(K.ClassRef('simpos##basic_window'), 'menu_regrow', K.Atom('on'))
+    # a pmacs_window sized in dots keeps its size under set_font/2 (the
+    # input window 700 x 349, window.net:130; pmacs_window.esp
+    # fitted_again/1, OURS switch, 2026-12-26)
+    m.set_slot(K.ClassRef('simpos##pmacs_window'), 'font_refit', K.Atom('on'))
     # draw_string with the op reset: reverse video for every run since the
     # window clean-up milestone (owner decision 10 (b), 2026-12-13;
     # window_pane.esp string_op/3); GRAPE's switch string_reset_opaque

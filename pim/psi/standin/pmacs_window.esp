@@ -69,6 +69,8 @@
 
 class pmacs_window has
 
+attribute font_refit := off;    % OURS (fitted_again/1)
+
 % INTERPOLATED from: the pimfep `:create(#pmacs_window, Opts, W)` sends;
 % the editor option from pimos_window create_pimos_window/3 (step 3e).
 % Window M4: the window's text buffer and command interpreter are made
@@ -613,6 +615,7 @@ attribute x := 0, y := 0, width := 0, height := 0,
 :set_font(Window, F) :- inner(Window, I), !, Window!font := F, :set_font(I, F);
 :set_font(Window, F) :-
         Window!font := F,
+        fitted_again(Window),
         drawn_again(Window);
 % INTERPOLATED from: window.md §2.2 get_font/2 (USAGE).
 :get_font(Window, F) :-
@@ -1179,7 +1182,15 @@ taken_off(Window) :- Window!pane == 0, !;
 taken_off(Window) :-
         :take_off(#coordinator, Window),
         :remove_window(#coordinator, Window),
+        P = Window!pane, buffer_let_go(Window, P),
         Window!pane := 0, Window!display := 0;
+
+% GRAPE (IFS No.29, 2026-12-26): the text buffer draws in the pane it was
+% given (editor_text_buffer set_pane/2), so it lets go of the pane of a
+% window taken off: tool.graph:421-431 deactivates its attribute window and
+% then resets the buffer, which was drawn over the tree under it.  OURS.
+buffer_let_go(Window, P) :- buffer(Window, B), B!pane == P, !, :set_pane(B, 0);
+buffer_let_go(_, _);
 
 swept_to(Window, {X, Y, W, H}) :- !,
         Window!x := X, Window!y := Y,
@@ -1193,6 +1204,18 @@ text_fits(Window, W, H) :- integer(W), integer(H), !,
         cells(W - 6, Cw, C), cells(H - Ch - 9, Ch, R),
         Window!columns := C, Window!rows := R;
 text_fits(_, _, _);
+
+% GRAPE (2026-12-26): a window made with size(W, H) in dots keeps that size
+% when set_font/2 gives it another font (window.net:42, 130: 700 x 349 at
+% y 595, which ends at the status band; tool.graph:153-161): the characters
+% that fit are worked out again.  INFERENCE (TM-125 p14: size in dots),
+% under the class slot font_refit that fuzclust.install sets (OURS): off,
+% the characters are kept and the window grows, as the other
+% applications' screens have it.
+fitted_again(Window) :- #pmacs_window!font_refit == on,
+        W = Window!width, integer(W), W > 0, !,
+        text_fits(Window, W, Window!height);
+fitted_again(_);
 
 metrics(0, Cw, Ch) :- !, :default_font(#bitmap_display, _, Cw, Ch);
 metrics(Font, Cw, Ch) :- Cw = Font!width, Ch = Font!height;

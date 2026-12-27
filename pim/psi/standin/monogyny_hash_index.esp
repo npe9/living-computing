@@ -20,6 +20,10 @@ nature hash_index;
 
 instance
 
+% OURS (GRAPE, 2026-12-26): one object a key, so hash_index's own
+% put_contents_with_key/2 (add_at/3) leaves this class to the one below
+attribute one_a_key := yes;
+
 % INTERPOLATED (as monogyny_list_index put_at/3): what the key held is
 % removed first, so the key holds one object.
 :put_at(Index, Object, Key) :-
