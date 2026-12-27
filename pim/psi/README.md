@@ -378,6 +378,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/strtgysh.md`](readme/strtgysh.md) | 54 | SMS (IFS No.8), 64 PEs + SIMPOS: three of the manual's 1992 screens dot for dot, RUNS-MATCHES (2026-12-27) |
 | [`readme/voronoi.md`](readme/voronoi.md) | 36 | The Voronoi program (IFS No.20), PIMOS, GDCC + SIMPOS: the manual's figure, RUNS-MATCHES (2026-12-27) |
 | [`readme/cohlex.md`](readme/cohlex.md) | 59 | Co-HLEX (IFS No.65), PIMOS + SIMPOS: a 144-device chip laid out, the README's session to its end; the MRB kept on a bind (2026-12-27) |
+| [`readme/kappa_p.md`](readme/kappa_p.md) | 93 | Kappa-P (IFS No.13): the parallel DBMS from its installation to `exit`, its answers and reports against the ones its documents print (2026-12-26) |
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/kappa2.md`](readme/kappa2.md) | 146 | Kappa-II (IFS No.12), the last: the manual's session from login to TERMINATE; the manual's searches (Table A, Case 1 and 2) and example records matched (2026-12-26) |

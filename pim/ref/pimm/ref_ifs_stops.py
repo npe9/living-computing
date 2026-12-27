@@ -300,6 +300,11 @@ are all, both models):
    r_r_r, or(Integer1, Integer2, ^NewInteger) (PIMOS manual, e-builtin.tex).
    Injections, OBSERVED (as 7's): absent: 6 parts; `and` for `or`: three
    values and Y = 7; exclusive or: o(5, 3, R).
+13. `string_operation` on a vector of four (kappa_p's `string_operation 3
+   on ..`, 2026-12-26), 22:B0: shifting_string_operation (PIMOS manual,
+   e-builtin.tex; compiler/blt.kl1:935 the vector {Pos1, Str1, Len, Pos2};
+   VPIM f_ShiftingStringOpe_Sub), each element read before it is replaced.
+   ref/native's is tests/tiny.rs.
 """
 import os
 import sys
@@ -833,6 +838,44 @@ def check_copy_string(name, make):
     return bad
 
 
+STR_CODE = [(0x22, 0xb0 << 24 | 0 << 16 | 1 << 8 | 4), (pimm.INT, 5 << 24),   # string_operation r0, r1, r4, r5
+         klb(0xbc, 4, 2), klb(0xbc, 5, 3), klb(0x60)]
+STR_NAMES = ['string_operation', None, 'get_value', 'get_value', 'proceed']
+
+
+def check_shifting(name, make):
+    """s(Op, {P1, S, N, P2}, N1, N2): N1 is S with its N elements from P1
+    op(themselves, those from P2), overlapping either way, S unchanged;
+    past the string refused; an unbound length waited on"""
+    bad = []
+    m = make()
+    c = place(m, STR_CODE, STR_NAMES)
+    s = m.make_string(16, [1, 2, 3, 4, 5])
+
+    def text(w):
+        w = m.deref(w)
+        return None if m.unbound(w) else list(m.string(w)[1])
+    for op, p1, n, p2, want in ((3, 0, 3, 2, [3, 4, 5, 4, 5]), (3, 2, 3, 0, [1, 2, 1, 2, 3]),
+                                (6, 1, 3, 0, [1, 3, 1, 7, 5])):
+        r = m.new_var()
+        out = go(m, c, [I(op), vector(m, [I(p1), s, I(n), I(p2)]), r, m.new_var()])
+        if out is not None or text(r) != want or text(s) != [1, 2, 3, 4, 5]:
+            bad.append((name, 's(%d, %d, %d, %d)' % (op, p1, n, p2), text(r), text(s), out))
+    out = go(m, c, [I(3), vector(m, [I(0), s, I(3), I(3)]), m.new_var(), m.new_var()])
+    if 'built-in exception: string_operation' not in (out or ''):
+        bad.append((name, 'past S', out))
+    n, r = m.new_var(), m.new_var()
+    out = go(m, c, [I(3), vector(m, [I(0), s, n, I(4)]), r, m.new_var()])
+    if not (out or '').startswith('Suspend') or text(r) is not None:
+        bad.append((name, 's(.., N, ..), waiting', text(r), out))
+    else:
+        m.unify(n, I(1))
+        out = go(m, None, [])
+        if out is not None or text(r) != [5, 2, 3, 4, 5]:
+            bad.append((name, 's(.., N, ..), N = 1', text(r), out))
+    return bad
+
+
 def check_merger_hook(name, make):
     """part 7: the unifier of a merger's input and a variable goals wait on"""
     bad = []
@@ -984,7 +1027,7 @@ def main():
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
             + check_sve(name, make) + check_complement(name, make) + check_merger_hook(name, make) \
             + check_bind_marks(name, make) + check_copy_string(name, make) + check_or(name, make) \
-            + check_merger(name, make)
+            + check_merger(name, make) + check_shifting(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -997,7 +1040,7 @@ def main():
           'firmware gives them, Old and V1 left to the handler; the guard complement inverting '
           'every bit, failing on a non-integer, waiting on a variable; copy_string_elements making '
           'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; a merger\'s input and a variable '
-          'goals wait on; a value bound through a marked path marked, on pimm_pe.py; a merger input waited on by a goal; the MRB of a value unified across PEs; on pimm.py and pimm_pe.py, 143 parts)')
+          'goals wait on; a value bound through a marked path marked, on pimm_pe.py; a merger input waited on by a goal; the MRB of a value unified across PEs; string_operation on a vector of four; on pimm.py and pimm_pe.py)')
     return 0
 
 

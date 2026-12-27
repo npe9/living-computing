@@ -17,6 +17,12 @@ pub trait Device: Send {
                ticks: u64) -> Result<Option<(i64, Vec<u8>)>, Exc>;
     /// fep.idle(): a scripted event was given
     fn idle(&mut self) -> Result<bool, Exc>;
+    /// asked while an alarm is armed and nothing else is to run (play.rs
+    /// ALARMS): is something waiting for the far side, or typed for a
+    /// window that asks?
+    fn waiting(&mut self) -> Result<bool, Exc> {
+        Ok(false)
+    }
     /// told between two slices of a polled run (play.rs run_polled)
     fn poll(&mut self) -> Result<(), Exc> {
         Ok(())
@@ -99,6 +105,9 @@ impl<R: BufRead + Send, Wr: Write + Send> Device for PipeDevice<R, Wr> {
     }
     fn idle(&mut self) -> Result<bool, Exc> {
         Ok(self.ask("IDLE")? == "1")
+    }
+    fn waiting(&mut self) -> Result<bool, Exc> {
+        Ok(self.ask("ALARM")? == "1")
     }
     fn poll(&mut self) -> Result<(), Exc> {
         self.ask("POLL").map(|_| ())

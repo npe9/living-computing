@@ -1,0 +1,98 @@
+{
+ "about": "psi/readme/kappa_p.md (2026-12-26): the SIMPOS file methods and the FEP's window Kappa-P's ESP half uses, and the test's own checks; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kappa_p.py::Session"
+ ],
+ "injections": [
+  {
+   "name": "write_at_the_start",
+   "file": "psi/kappa_p.py",
+   "old": "    b['bytes'][b['at']:b['at'] + len(raw)] = raw",
+   "new": "    b['bytes'][0:len(raw)] = raw",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "write_drops_the_last_element",
+   "file": "psi/kappa_p.py",
+   "old": "    raw = struct.pack('>%dH' % len(b['data']), *b['data'])",
+   "new": "    raw = struct.pack('>%dH' % (len(b['data']) - 1), *b['data'][:-1])",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "read_half_a_page",
+   "file": "psi/kappa_p.py",
+   "old": "b['at'] + 2 * b['n']])",
+   "new": "b['at'] + b['n']])",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "size_not_kept",
+   "file": "psi/kappa_p.py",
+   "old": "    m.set_slot(f, 'size', len(b['bytes']))\n",
+   "new": "",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "open_finds_nothing",
+   "file": "psi/kappa_p.py",
+   "old": "    if not isinstance(f, K.Instance) or f.cid != 'simpos##binary_file':\n        return m.fail()",
+   "new": "    return m.fail()",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "su_window_no_echo",
+   "file": "psi/esp_c_standins.py",
+   "old": ":putc(W, C) :- new_string(S, 1, 16), set_string_element(S, 0, C), :write_lines(W, S);",
+   "new": ":putc(W, C);",
+   "expect": [
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "su_window_two_echoes",
+   "file": "psi/kappa_p.py",
+   "old": "'pending := [], echo := off,')",
+   "new": "'pending := [], echo := on, ')",
+   "expect": [
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "log_file_of_the_sample",
+   "file": "psi/kappa_p.py",
+   "old": "(b'>LG000', b'>RL000')",
+   "new": "(b'>LG000', b'>LG000')",
+   "expect": [
+    "test_the_files_a_user_writes"
+   ]
+  },
+  {
+   "name": "records_one_short",
+   "file": "psi/kappa_p.py",
+   "old": "                   for i in range(1, 301)).encode()",
+   "new": "                   for i in range(2, 302)).encode()",
+   "expect": [
+    "test_records_read_back"
+   ]
+  },
+  {
+   "name": "rows_not_read",
+   "file": "psi/kappa_p.py",
+   "old": "        elif re.match(r'\\d+ ', line):",
+   "new": "        elif re.match(r'x\\d+ ', line):",
+   "expect": [
+    "test_the_reports_as_printed"
+   ]
+  }
+ ]
+}

@@ -136,6 +136,8 @@ echo "=== pmonitor: its ESP half replayed against two live runs; the manual's pr
 python3 -I psi/test_pmonitor.py
 echo "=== gpsstap (IFS No.60): its ESP half replayed against two live runs, the plans checked against the example's files ==="
 python3 -I psi/test_gpsstap.py
+echo "=== Kappa-P (IFS No.13): its ESP half replayed against the live run, its answers and reports against the printed ones ==="
+python3 -I psi/test_kappa_p.py
 
 echo "=== PSI side: the PIMOS applications with one or two ESP files (IFS kind (a), psi/readme/pimos_esp.md), both halves (the live runs' tapes replayed, the live runs opt-in) ==="
 python3 -I psi/test_lsirout.py
