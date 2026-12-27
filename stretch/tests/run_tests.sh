@@ -5805,6 +5805,13 @@ run "CBJ: AN OPERATION WHILE STATUS BITS WAIT IS REJECTED; RELEASE SEOP CLEARS T
 # >>> A REWOUND TAPE UNIT IS NOT READY, THEN READY WITH A CHANNEL SIGNAL, 2026-12-26. <<<
 # Reference Manual printed p.132 (136, 137), p.112 and Figure 40, p.123; the deck's
 # header.  c0: EOP, not ready; c1: unit 1 ready; c2: ready and CS; c3: unloaded.
+# INJECTIONS, OBSERVED 2026-12-27 on the Bluespec model (bsc 2026.01), each alone
+# in its own copy of the tree; io_channel_signal, io_tape_mark,
+# io_tape_unit_ready, io_channel_busy_reject and io_tape stay green in all four:
+#   tapeNotReadyReject = False                 -> s0 = 2 (CBJ), s3 = 0
+#   the rewind sends no CS (commitCW)          -> c2 = 0x200000000000
+#   137 treated as 136 (tapeRewind(False))     -> c3 = 0x210000000000, s3 = 2
+#   UNRJ after CBJ (not given when CBJ is due) -> s0 = 2
 run "REWIND: not ready, UNRJ, then ready with a channel signal; REWIND AND UNLOAD (Ref. Man. pp.112, 123, 132)" ./run_program.sh ../decks/io_rewind_signal.strap StretchRewindTb \
     "STEPS=100000" "PC=442" "c0:0o500=0x20000000000" "c1:0o501=0x200000000000" "c2:0o502=0x210000000000" "c3:0o503=0" \
     "s0:0o504=4" "s1:0o505=0" "s2:0o506=0" "s3:0o507=4"
