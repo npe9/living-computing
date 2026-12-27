@@ -372,6 +372,12 @@ def tokenize(text):
                 # infix `*` and dropped phase(Class,execute)
                 if any(p in OPS and OPS[p][0] is None for p in parts[1:]):
                     parts = [s]
+                # nor is a split kept when nothing follows for the last part to
+                # take: `:add_operator(OPP,::,xfx,900)` (cbcdss analyzer.esp
+                # :63, psData.esp:59, 2026-12-27) names the atom `::`, read
+                # before as `:` of `:`
+                if len(parts) > 1 and text[j:].lstrip()[:1] in (',', ')'):
+                    parts = [s]
             first = True
             for p in parts:
                 toks.append(('atom', p, line, ws if first else False))

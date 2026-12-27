@@ -140,7 +140,13 @@ def wildcard_match(pattern, name, version):
     return fnmatch.fnmatchcase(name, pattern.replace('[', '[[]').replace('?', '[?]'))
 
 
-PUTT_NAME = re.compile(r'^[a-z][A-Za-z0-9_$]*$')
+# the rest may be two-byte characters: KNOWN-PLAINTEXT (cbcdss, IFS No.69,
+# 2026-12-27): the held Aircon6.anal, written by analyzer.esp's putt/2, has
+# `f11<kanji>...`, `p<kanji>...` bare (3,000-odd names) and quotes only the
+# names with `=`, `>`, `<` in them and the functor `'[]'`.  _TWO: a two-byte
+# character as kl0 writes it, `<hhhh>`, or itself
+_TWO = r'<[0-9a-f]{4}>|[^\x00-\x7f]'
+PUTT_NAME = re.compile(r'^[a-z](%s|[A-Za-z0-9_$])*$' % _TWO)
 PUTT_SYMBOL = re.compile(r'^[-+*/\\^<>=~:.?@#&]+$')
 # a name whose first character is a two-byte JIS character (kl0 writes it
 # <hhhh>, asm/ptfdump.py ch), the rest two-byte characters or ASCII
@@ -149,7 +155,7 @@ PUTT_SYMBOL = re.compile(r'^[-+*/\\^<>=~:.?@#&]+$')
 # make_wmdat.esp's putt/2, has `stype0 = 叙述文;`, `[、,kigou,E]`,
 # `[「,kigou,A]` bare and `'ヘルス・リスナー(上手な聴き役)'` (ASCII
 # brackets in it) quoted; a two-byte character then ASCII is INFERENCE
-PUTT_JIS = re.compile(r'^<[0-9a-f]{4}>(<[0-9a-f]{4}>|[A-Za-z0-9_])*$')
+PUTT_JIS = re.compile(r'^(%s)(%s|[A-Za-z0-9_])*$' % (_TWO, _TWO))
 
 
 def bare_atom(name):
@@ -324,14 +330,19 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
                 a = unparse(K, el[1], pr if typ == 'yf' else pr - 1, who, names, ops, quote)
                 s = joined(a, f)
                 return s if prec >= pr else '(%s)' % s
-        if len(el) > 1 and isinstance(el[0], K.Atom) and el[0].name != '[]':
-            f = el[0].name
+        if len(el) > 1 and isinstance(el[0], K.Atom):
+            # the vector {[],[],[]} too: KNOWN-PLAINTEXT, the held
+            # Aircon6.anal's `synchroInfo('[]'([],[]))` for the held
+            # Aircon6.a_save's three empty lists (cbcdss, 2026-12-27)
+            f = '[]' if el[0] is K.NIL else el[0].name
             # a functor that is not a plain name is quoted, `'::'(a,b)`
             # (OURS, 2026-11-30: no held file shows one; written bare,
             # psi/esp_reader.py cannot read it back, and standard_io_buffer
             # putt/2 then gett/2 round-trip MENDELS's terms, e.g. PIMOS's
             # loaded_library(normal([mendel::example1, ...])))
-            fs = f if PUTT_NAME.match(f) or not quote else "'%s'" % f.replace("'", "''")
+            # (a name of two-byte characters is plain: KNOWN-PLAINTEXT, the
+            # held Aircon6.anal, cbcdss 2026-12-27)
+            fs = f if PUTT_NAME.match(f) or PUTT_JIS.match(f) or not quote else "'%s'" % f.replace("'", "''")
             return '%s(%s)' % (fs, ','.join(unparse(K, e, 999, who, names, ops, quote) for e in el[1:]))
         return '{%s}' % ','.join(unparse(K, e, 999, who, names, ops, quote) for e in el)
     if isinstance(t, K.Instance):
@@ -1064,7 +1075,11 @@ def install(models, K):
         # DISC (2026-12-09): after unquote_atom/1 atoms are written bare
         # (standin/standard_output_file.esp, INFERENCE there)
         q = K.deref(m.get_slot(s, 'quote_atom'))
-        v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'))
+        # cbcdss (2026-12-27): with the pool set_unparsing_operator/2 gave
+        # (standin/standard_output_file.esp), as the buffer's putt/2 (PAPYRUS)
+        import mendels_simpos
+        v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'),
+                         ops=mendels_simpos.unparsing_ops(K, m, s))
         output_add(m, s, v.codes())
         return m.proceed()
 

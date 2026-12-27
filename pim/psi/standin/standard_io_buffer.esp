@@ -76,4 +76,16 @@ attribute unparsing_operators := 0;
 % LABEL: INTERPOLATED (INFERENCE: selector USAGE window.md §2.4 putl/1; the body OURS)
 :putl(B) :- :putl(B, "");
 
+% :unquote_atom(B), :quote_atom(B) -- cbcdss (IFS No.69, 2026-12-27):
+% data_conv.esp:44-56 atom_to_st/3 and term_to_st/3 `:unquote_atom(IO),
+% :putt(IO,Atom), :getl(IO,String)`: atoms written bare from now on, as
+% standard_output_file unquote_atom/1 (DISC) and pmacs_window's (KNOV);
+% quote_atom/1 the other way.  putt/2 (psi/mendels_simpos.py) reads the slot.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE, as
+% standard_output_file's; body OURS)
+:unquote_atom(B) :- B!quote_atom := off;
+% LABEL: INTERPOLATED (the other way of unquote_atom/1; body OURS)
+:quote_atom(B) :- B!quote_atom := on;
+attribute quote_atom := on;
+
 end.

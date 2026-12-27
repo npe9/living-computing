@@ -198,6 +198,7 @@ class NativePim:
         self.run()
         self.compiled = compile_report(self.window())
         say('compile: %d modules, errors %r' % (self.compiled[0], self.compiled[1]))
+        self.compile_end = len(self.window())
         self.bridge()
 
     def bridge(self):
@@ -304,7 +305,8 @@ def data_files():
             assert raw[:2] == b'\x55\x02' and len(raw) % 2 == 0
             words = [raw[i] << 8 | raw[i + 1] for i in range(0, len(raw), 2)]
         else:
-            words = txtstrct.file_codes(text(n))
+            t = text(n)             # file_codes ends every line, the last too
+            words = txtstrct.file_codes(t[:-1] if t.endswith('\n') else t)
         out.append((PLACE[ext], n, words))
     return out
 
@@ -448,7 +450,7 @@ def label_text(s):
     import kanji_font
     import unicodedata
     return ''.join(unicodedata.normalize('NFKC', kanji_font.char(c) or '?')
-                   for c in s.codes()).strip()
+                   for c in s.codes()).replace('\u2212', '-').strip()
 
 
 def menu_items(m):
@@ -559,12 +561,15 @@ SESSIONS = {
     # car.doc 3.1
     'initialize': INITIALIZE + EXIT,
     # car.doc 3.2: the analyzer entered
-    'analyze': INITIALIZE + [['pick', 'analyze']],
+    'analyze': INITIALIZE + [['pick', 'analyze'], ['pick', 'load'], ['pick', 'Aircon6'], ['leave'],
+                             ['pick', 'create'], ['keys', 'ours'], ['pick', '-EXIT-'],
+                             ['pick', 'yes']] + EXIT,
     # car.doc 3.3
     'retrieve': INITIALIZE + RETRIEVE + EXIT,
     # car.doc 3.4: the coordinator's set_up is left at its start values; the
     # solution candidate selected and confirmed, then combination
-    'combine': INITIALIZE + RETRIEVE + [['pick', 'combine']],
+    'combine': INITIALIZE + RETRIEVE + [['pick', 'combine'], ['pick', 'translation'],
+                                        ['pick', 'circuit.rule']],
 }
 
 
@@ -588,7 +593,7 @@ def live(pkl, snap, session='start', record=None):
         psi.shot('stop')
     done = pim.end()
     result = dict(stop=stop, ended=psi.ended, left=len(psi.actions), where=psi.where(),
-                  window=pim.window()[-3000:], compiled=pim.compiled[0],
+                  window=pim.window()[pim.compile_end:][-40000:], compiled=pim.compiled[0],
                   instructions=done['instructions'], pim_stop=str(done['stop'])[:200],
                   exchanges=len(tape), given=psi.given)
     if record:
@@ -610,6 +615,13 @@ def replay(path, session=None, lenient=False):
     left = list(tape['exchanges'])
     stop = psi.run(M.tape_exchange(psi.inner, left, lenient))
     return stop, psi, left
+
+
+def written(m, directory, name):
+    """[(version, text)] of the files DATA>DIRECTORY>NAME on the PSI, newest
+    first"""
+    import txtstrct
+    return txtstrct.file_versions(m, '%s>%s' % (DATA, directory), name)
 
 
 def write_shots(psi, prefix):
@@ -640,6 +652,11 @@ def main(argv):
             print('ended: %s' % psi.ended)
             print('where: %r' % (psi.where(),))
             print('exchanges left: %d; given %r' % (len(left), psi.given))
+        if '--file' in argv:            # DIRECTORY/NAME of data>, to stdout
+            d, n = option(argv, '--file').split('/')
+            for v, t in written(psi.m, d, n):
+                print('==== %s version %s' % (n, v))
+                print(t)
         if '--waits' in argv:
             import mendels as M
             for c in M.waiting_chains(psi.m):
