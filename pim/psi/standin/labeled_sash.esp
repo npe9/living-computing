@@ -54,7 +54,8 @@ attribute label_flag := on, border_flag := on, margin_flag := on, title := 0;
 % :get_title(W, ^Title) -- cbcdss (IFS No.69, 2026-12-27): constraint.esp:386
 % label_check/2, control.esp:770, `:get_title(Win,CT), equal_string(CT,Title)`
 % on a scrolling menu; "" for a window made without one, as
-% temporary_menu.esp's.
+% temporary_menu.esp's.  EUODHILOS (IFS No.28): PROOF/proof2.esp:143-147,
+% :3253-3257, the menu a rule was chosen in, by its title.
 % LABEL: INTERPOLATED (selector PRINTED-INTERFACE TM-115 p59, pmacs_window.esp
 % get_title/2; the "" INFERENCE; body OURS)
 :get_title(W, T) :- W!title == 0, !, T = "";

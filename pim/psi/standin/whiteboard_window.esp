@@ -1,0 +1,71 @@
+% SCAFFOLDING stand-in for the system menu's `whiteboard` item (PRINTED,
+% SCREENSHOT TM-181 PDF p3, SIMPOS 2.10, and TM-143 p3 for 1.x), compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: only the item's
+% name is held; the class name is OURS.
+% INFERENCE from the item: a window on the coordinator's one whiteboard
+% (standin/whiteboard.esp has the sources), which shows what is on it.
+% OURS: `clear` takes it off, `redisplay` looks again; the text broken into
+% lines at its line breaks and at 60 characters, the first 20 shown; an
+% empty whiteboard says so.  Writing on it is the experts' (Pmacs's To
+% Whiteboard, control#"w" in a line reader).
+
+class whiteboard_window has
+
+nature as_program;
+
+% OURS: the last one started (the tests')
+attribute last := 0;
+
+instance
+
+% INTERPOLATED (representation OURS): the menu now shown and its columns
+attribute menu := 0, columns := 0;
+
+% INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's goal; body
+% INFERENCE / OURS, see the head).
+:goal(M) :- #whiteboard_window!last := M, listed(M), loop(M), :kill(M!menu);
+
+local
+
+loop(M) :- :read(M!menu, C), C \== exit, !, command(C), listed(M), loop(M);
+loop(_);
+
+command(clear) :- !, :whiteboard(#coordinator, WB), :clear(WB);
+command(_);
+
+listed(M) :-
+        lines(Ls), rows(Ls, 0, Rows),
+        Columns = [[{"Command", no_select, head, ""}, {"  clear", string, clear, ""},
+                    {"  redisplay", string, redisplay, ""}, {"  EXIT", string, exit, ""}],
+                   [{"Whiteboard", no_select, head, ""} | Rows]],
+        freeze(Columns, ColumnsF), M!columns := ColumnsF,
+        :create(#librarian_command_menu, [{position, 200, 120}, {items_list, Columns}], W),
+        :set_title(W, "whiteboard"),
+        old_menu(M), M!menu := W, :activate(W), :select_window(#coordinator, W);
+
+old_menu(M) :- M!menu == 0, !;
+old_menu(M) :- :kill(M!menu);
+
+rows([], _, []) :- !;
+rows(_, 20, [{"...", no_select, more, ""}]) :- !;
+rows([L | Ls], K, [{L, no_select, line, ""} | Rs]) :- rows(Ls, K + 1, Rs);
+
+lines(Ls) :- :whiteboard(#coordinator, WB), WB!full == yes, !,
+        :text(#whiteboard, WB!term, S), string(S, N, _), split(S, 0, 0, N, Ls);
+lines(["(nothing)"]);
+
+% the text from From, looked at up to I
+split(S, From, N, N, [L]) :- !, piece(S, From, N, L);
+split(S, From, I, N, [L | Ls]) :- string_element(S, I, C), break(C), !,
+        piece(S, From, I, L), split(S, I + 1, I + 1, N, Ls);
+split(S, From, I, N, [L | Ls]) :- I - From >= 60, !,
+        piece(S, From, I, L), split(S, I, I, N, Ls);
+split(S, From, I, N, Ls) :- split(S, From, I + 1, N, Ls);
+
+break(10) :- !;
+break(13);
+
+piece(_, I, I, " ") :- !;
+piece(S, From, I, L) :- substring(S, From, I - From, L);
+
+end.

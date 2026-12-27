@@ -99,6 +99,14 @@ LABELS = {
         'INTERPOLATED (selector USAGE window.md §2.4 end_of_input/1, the held COPY of library_utility, '
         'cil ds_bep.esp catalogue_by_tap; as standard_input_file end_of_input/1 (kl0): succeeds when '
         'what is left after the read position holds no term, here only layout or comments: OURS)',
+    ('simpos##character', 'class', 'is_control', 2):
+        'INFERENCE (selector and arguments USAGE txtstrct lex.esp:105, :183, the rule compiler skips such a '
+        'code after its own tests for key#lf, tab and space); body OURS: the control codes of JIS X 0201, '
+        '0-31 and 127; fails on any other code',
+    ('simpos##character', 'class', 'to_lowercase', 3):
+        'INFERENCE (selector and arguments USAGE txtstrct lex.esp:195 `(:to_lowercase(#character,ARG,ARG1),!, '
+        '.. ARG1 ; .. ARG)`; sum you_edit.v32:1649): a capital letter\'s small one, else it fails, as cil.py '
+        'to_uppercase/3; body OURS: the JIS letters (0x2341-0x235a) and the ASCII ones',
     ('simpos##pmacs_window', 'class', 'term_text', 6):
         'INFERENCE (putt/4 on a window, KNOV 2026-12-09: inf.esp writes each hypothesis rule with '
         '`:putt(W,Clause,Cvi,_)`, the table gett/4 read with it; the text and the table as standard_output_file '
@@ -436,6 +444,14 @@ def install(models, K):
                 out.append(simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'q' and n is None:
                 out.append(simpos_files.unparse(K, arg(d), who='standard_io_buffer'))
+            elif d == 'x' and n is None:
+                # an integer in radix 16 (2026-12-27; INFERENCE from C's):
+                # pimfep##remote_pimfep_executor @372, the bytes of an address
+                # in "Request:\\x.\\x.\\x.\\x.\\d"
+                a = arg(d)
+                if not isinstance(a, int) or isinstance(a, bool):
+                    raise K.Refusal('simpos', 'putf/3: \\x of %r' % (a,))
+                out.append('%x' % (a & 0xffffffff))
             elif d == 'c' and n is None:
                 a = arg(d)
                 if not isinstance(a, int):
@@ -478,6 +494,21 @@ def install(models, K):
         return m.proceed() if m.unify(m.x[0], codes[at]) else m.fail()
 
     models[('simpos##standard_input_file', 'instance', 'getc', 2)] = in_getc
+
+    def is_control(m):
+        """:is_control(#character, Code) -- LABELS"""
+        x = K.deref(m.x[0])
+        return m.proceed() if isinstance(x, int) and (0 <= x < 32 or x == 127) else m.fail()
+
+    def to_lowercase(m):
+        """:to_lowercase(#character, Code, ^Small) -- LABELS"""
+        x = K.deref(m.x[0])
+        if isinstance(x, int) and (0x2341 <= x <= 0x235a or 0x41 <= x <= 0x5a):
+            return m.proceed() if m.unify(m.x[1], x + 0x20) else m.fail()
+        return m.fail()
+
+    models[('simpos##character', 'class', 'is_control', 2)] = is_control
+    models[('simpos##character', 'class', 'to_lowercase', 3)] = to_lowercase
     models[('simpos##standard_output_file', 'instance', 'putf', 2)] = lambda m: out_putf(m, 0, None, 1)
     models[('simpos##standard_output_file', 'instance', 'putf', 3)] = lambda m: out_putf(m, 0, 1, 2)
 
@@ -682,9 +713,15 @@ def install(models, K):
         else:
             raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
                             'library_utility %s: clause %r' % (what, t))
-        if name == ':-':
-            raise K.Refusal('simpos', 'library_utility %s: a rule (only facts are stood in)' % what)
+        if name == ':-' and n == 2:
+            # a rule: kept under its head, its body run by the interpreter
+            # (S6, 2026-12-27; kl0 dynclause, standin/interpreter.esp)
+            return dyn_key(m, cid, t.args[1], what)
         return (cid, name, n)
+
+    def kind_of(clause):
+        t = K.deref(clause)
+        return 'rule' if isinstance(t, K.Vec) and len(t.args) == 3 and K.deref(t.args[0]) == K.Atom(':-') else 'fact'
 
     def asserted(front):
         def model(m):
@@ -693,7 +730,8 @@ def install(models, K):
             cid = dyn_class(m, what)
             clause = unquoted(m.x[1])
             key = dyn_key(m, cid, clause, what)
-            e = ('fact', K.copy_fresh(clause, {}, True))
+            kind = kind_of(clause)
+            e = (kind, K.copy_fresh(clause, {}, kind == 'fact'))
             st = K.dynamic_store(m.lib).setdefault(key, [])
             st.insert(0, e) if front else st.append(e)
             return m.proceed()
@@ -706,7 +744,7 @@ def install(models, K):
         key = dyn_key(m, cid, clause, 'retract/3')
         st = K.dynamic_store(m.lib).get(key, [])
         for i, e in enumerate(st):
-            if e[0] != 'fact':
+            if e[0] != kind_of(clause):
                 continue
             mark = len(m.trail)
             if m.unify(clause, K.copy_fresh(e[1], {}, True)):
@@ -724,7 +762,7 @@ def install(models, K):
             raise K.Refusal('simpos', 'library_utility retract_all/4 on %r/%r' % (name, n))
         st = K.dynamic_store(m.lib)
         if (cid, name.name, n) in st:
-            st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] != 'fact']
+            st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] == 'code']
         return m.proceed()
 
     def get_class_names(m):
@@ -934,3 +972,6 @@ def install(models, K):
     # the shell and the debugger (2026-12-10): their models (psi/simpos_shell.py)
     import simpos_shell
     simpos_shell.install(models, K)
+    # the interpreter (S6, 2026-12-27): psi/interp_simpos.py
+    import interp_simpos
+    interp_simpos.install(models, K)

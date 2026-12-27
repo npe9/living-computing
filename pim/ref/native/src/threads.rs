@@ -564,6 +564,7 @@ fn deliver(m: &mut Machine, k: usize, sh: &Shared) -> R<()> {
         None => return Ok(()),
         Some(b) => b,
     };
+    m.load_run()?;
     let lifo = m.ctx().inject & INJ_LIFO != 0;
     let mut c = 0;
     for (src, mut q) in batches {
@@ -681,6 +682,7 @@ fn pe_thread_run(m: &mut Machine, k: usize, sh: &Shared, limit: u64, drive: bool
             sh.net.beat(k, beat + 1);
             beat = 0;
             jitter(m.ctx());
+            m.load_idle()?;
             match sh.net.idle(k) {
                 Wake::Work => continue,
                 Wake::Quiet => break,

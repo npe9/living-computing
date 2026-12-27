@@ -108,6 +108,24 @@ KEEP = {'focus_pro': 'src/focus_pro.v32'}
 _COMPILED = None
 
 
+# classes the archive does not hold, rebuilt (sum_esp/*.esp, each labelled;
+# 2026-12-27): the windows of the Man-machine Interface, MAN.j 2
+REBUILT = os.path.join(HERE, 'sum_esp')
+
+
+def rebuilt():
+    """[(file, its definitions)]"""
+    import espc
+    out = []
+    for f in sorted(os.listdir(REBUILT)):
+        if f.endswith('.esp'):
+            with open(os.path.join(REBUILT, f), 'rb') as fh:
+                d, nerr = espc.parse_text(espc.esplex.decode(fh.read())[0], f)
+            assert not nerr and not espc.source_refusals(d, f), f
+            out.append((f, d))
+    return out
+
+
 def compile_package():
     """-> (templates, report): the package's classes; a class defined twice
     keeps its later file's definition (see the head)"""
@@ -123,6 +141,9 @@ def compile_package():
                 rep['dropped'].append('%s: %s' % (name, line))
             if nerr and not any(x.startswith(name) for x in rep['dropped']):
                 rep['dropped'].append('%s: %d items not parsed' % (name, nerr))
+            defs += d
+        for f, d in rebuilt():
+            files += [f] * len(d)
             defs += d
         last = {}
         for i, d in enumerate(defs):
@@ -190,9 +211,21 @@ def install(m, route='held'):
         raise SystemExit('sum: classes fail to compile: %r' % (rep['failed'],))
     if not hasattr(m, 'catalogue'):
         m.catalogue = {}
+    import espc
+    import kl0 as K
+    st = K.dynamic_store(m.lib)
     for t in ts:
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
+        # 2026-12-26 (the World Knowledge Editor): a class's dynamic
+        # predicates start with their source clauses, as a catalogued
+        # class's do (librarian_simpos reset_dynamic, espc DYNAMIC_SOURCE;
+        # INFERENCE there).  Without it class wk (wk.v32:28-35 `:- dynamic`,
+        # its 260 rel/is_a/... facts from :38) answered no is_a(root, X),
+        # and main.wkm root_surch/1 asserted is_a(root,icot) in their place
+        for p in t.locals:
+            if p.name.endswith(espc.DYNAMIC_SOURCE):
+                st[(t.id, p.name[:-len(espc.DYNAMIC_SOURCE)], p.arity)] = [('code', p.offset)]
     for name in SAMPLES:
         for ext in ('mea', 'org'):
             txtstrct.put_file(m, FS.ME, '%s.%s' % (name, ext),
@@ -215,6 +248,9 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'end': (170, 258),
     'show_meaning': (510, 150), 'show_anaphora': (510, 168), 'show_frames': (510, 186),
     'show_coherence': (510, 204),
+    # the World Knowledge Editor's command window (main_win.wkm:44-58, its
+    # last item 終, the drawn sum_wkm_3_wkm.png)
+    'wkm_end': (418, 174),
 }
 # the display windows' prompt (windows.v32 menu/1: "リターン:終了,l:一覧,
 # 番号:表示 >"): l lists, a number shows one, RETURN alone ends
@@ -248,12 +284,45 @@ SESSIONS = {
     'analyse': ['menu', 'debugger', 'analyzer', 'load', 'textname', 'analysis', 'end'],
     'show': ['menu', 'summarizing', 'load', 'textname', 'analysis',
              'show_frames', 'frames_list', 'frames_one', 'frames_leave', 'end'],
-    'edit': ['menu', 'debugger', 'editor'],
-    'wkm': ['menu', 'debugger', 'wkm'],
+    # MAN 2 (2)'s example of operation (操作例), whole, 2026-12-27: the text
+    # named; 解析 and 評価 (they run the Summarizing Program from here);
+    # 要約箇所表示, `enter` in the text window; the borderline raised to 4;
+    # 印刷; 切り替え, the extract printed; 切り替え and 終了.  (In the
+    # extract's menu 終了 works as its first command only: end_youyaku2/1,
+    # you_edit.v32:1485-1488, keeps its later answers to itself, a slip of
+    # the held code.  MAN's example goes back first.)
+    'edit': ['menu', 'debugger', 'editor', 'edit_name', 'edit_analysis', 'edit_eval', 'edit_mark', 'edit_enter',
+             'edit_border', 'edit_four', 'edit_enter2', 'edit_print', 'edit_swap', 'edit_print2', 'edit_back',
+             'edit_end'],
+    # MAN 3 (3) "Select "End"": 終 (MAN.j 「終」を選ぶ); MAN 3 (2) names no
+    # particular item to operate, so none is chosen before it
+    'wkm': ['menu', 'debugger', 'wkm', 'wkm_end'],
+}
+
+
+# the editor's menus (sum_esp/windows_of_the_editor.esp), a stage each.  A
+# menu that is not the selected window takes a click to be selected first.
+# `enter` is the PSI's key#enter, the keypad's (you_edit.v32:2412)
+EDIT = {
+    'edit_name': [('text', TEXT), 'key enter', 'quiet'],
+    'edit_analysis': ['click l 963 135', 'quiet'] * 2,
+    'edit_eval': ['click l 1054 135', 'quiet'] * 2,
+    'edit_mark': ['click l 840 89', 'quiet'] * 2,
+    'edit_enter': ['click l 400 500', 'quiet', 'key kpenter', 'quiet'],
+    'edit_border': ['click l 876 200', 'quiet'] * 2,
+    'edit_four': [('text', '4'), 'key enter', 'quiet'],
+    'edit_enter2': ['click l 400 500', 'quiet', 'key kpenter', 'quiet'],
+    'edit_print': ['click l 963 89', 'quiet'] * 2 + ['quiet', 'quiet'],
+    'edit_swap': ['click l 1054 89', 'quiet'],
+    'edit_print2': ['click l 560 112', 'quiet', 'quiet', 'quiet'],
+    'edit_back': ['click l 695 112', 'quiet'],
+    'edit_end': ['click l 1142 89', 'quiet'],
 }
 
 
 def stage_lines(name):
+    if name in EDIT:
+        return EDIT[name]
     if '_' in name and name.split('_', 1)[1] in TYPED:
         return [('text', TYPED[name.split('_', 1)[1]]), 'key enter', 'quiet']
     if name == 'menu':
@@ -415,7 +484,27 @@ def report(sess, stop):
     _pm, db = utter.window_texts(sess)
     return dict(stop=str(stop), where=where(sess)[:6], stages=getattr(sess, 'sum_stages', []),
                 warnings=sess.sum_warnings, counts=counts, eval=ev, awindow=rows['awindow'],
-                fwindow=rows['fwindow'], debugger=db)
+                fwindow=rows['fwindow'], debugger=db, wk_bak=wk_bak(m), printed=printed(m))
+
+
+def wk_bak(m):
+    """[line count, first line] of me:wk.bak, the held backup_wk's output
+    (backup.v32: the wk predicates written with putt/2), or None"""
+    import chal
+    import simpos_fs as FS
+    try:
+        f = chal.file_entry(m, 'wk.bak')
+    except KeyError:
+        return None
+    lines = FS.text_of(m.get_slot(f, 'contents').codes()).rstrip('\n').split('\n')
+    return [len(lines), lines[0]]
+
+
+def printed(m):
+    """[[name, [the lines of each page]]] printed (psi/spooler.py), a part
+    underlined in [ ]"""
+    import spooler
+    return [[n, spooler.printed_text(cs)] for n, cs in spooler.printed(m)]
 
 
 def main(argv):

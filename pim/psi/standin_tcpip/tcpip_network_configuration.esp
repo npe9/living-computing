@@ -1,0 +1,103 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `tcpip_network_configuration`: what >sys>tcpip>net_config.dat says.  THE FILE
+% IS HELD (fuzclust/install/net_config.dat, "version SIMPOS 7_han 91/07/19"):
+% `@section`, `@@item`, entries ended by `;` with `,` between their parts, `%`
+% to the end of the line.  `tcpip_configuration_manipulator` (CONFIG in its
+% menu) edited it (INFERENCE from the name).
+
+class tcpip_network_configuration has
+
+nature tcpip_table;
+
+attribute path := ">sys>tcpip>net_config.dat", entries := 0;
+
+% INTERPOLATED from pimfep##net_spawn_user get_parm/2, /3 @1b8-1df: the
+% entries of `@@Item` under `@Section`, each the list of its parts, as strings
+% (@1ca-1d3: `[[N, Name] | Rest]`, Name compared by equal_string)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_parm(Class, Section, Item, L) :- :table(Class, T), found(T, Section, Item, L);
+
+% INTERPOLATED (selector and body OURS): the number of the process Name in
+% `@spawn @@process`, `2000,spawn;`; `5,simpos##talk_input;` is found by its
+% whole name or by what follows the ##
+% LABEL: OURS
+:service(Class, Name, N) :- :get_parm(Class, "spawn", "process", L), named(L, Name, S),
+        :get_number(#symbolizer, N, S);
+% INTERPOLATED (selector and body OURS): the name of the process number N
+% LABEL: OURS
+:process(Class, N, Name) :- :get_parm(Class, "spawn", "process", L), numbered(L, N, Name);
+
+local
+
+found([{S, I, L} | _], Section, Item, L) :- equal_string(S, Section), equal_string(I, Item), !;
+found([_ | T], Section, Item, L) :- found(T, Section, Item, L);
+
+named([[S, N] | _], Name, S) :- same(N, Name), !;
+named([_ | L], Name, S) :- named(L, Name, S);
+
+same(N, Name) :- equal_string(N, Name), !;
+same(N, Name) :- :split(#e_string, N, #"#", [_, _, Tail]), equal_string(Tail, Name);
+
+numbered([[S, Name] | _], N, Name) :- :get_number(#symbolizer, M, S), M == N, !;
+numbered([_ | L], N, Name) :- numbered(L, N, Name);
+
+end.
+
+% what the two tables of >sys>tcpip share (OURS class): the file read once
+class tcpip_table has
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:initiate(Class) :- :create(#standard_input_file, F, Class!path), read(F, "", "", [], L),
+        :close_input(F), freeze(L, T), Class!entries := T;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:table(Class, T) :- Class!entries == 0, !, :initiate(Class), :table(Class, T);
+:table(Class, T) :- melt(Class!entries, T);
+
+local
+
+% -> [{Section, Item, [Entry, ...]}, ...]; an item is one entry of the list
+read(F, S, I, Es, L) :- :getl(F, Line), !, without_comment(Line, Text), marks(Text, 0, N),
+        taken(N, Text, F, S, I, Es, L);
+read(_, S, I, Es, [{S, I, Rs}]) :- reversed(Es, [], Rs);
+
+without_comment(Line, T) :- :split(#e_string, Line, #"%", [T | _]);
+
+% the number of @ the line starts with, after its blanks; -1 for none
+marks(T, P, N) :- string(T, Len, _), P < Len, !, string_element(T, P, C), marks(C, T, P, N);
+marks(_, _, -1);
+marks(C, T, P, N) :- blank(C), !, marks(T, P + 1, N);
+marks(#"@", T, P, N) :- string(T, Len, _), P + 1 < Len, string_element(T, P + 1, #"@"), !, N = 2;
+marks(#"@", _, _, 1) :- !;
+marks(_, _, _, 0);
+
+blank(#" ");
+blank(9);
+
+taken(-1, _, F, S, I, Es, L) :- !, read(F, S, I, Es, L);
+taken(0, T, F, S, I, Es, L) :- !, :split(#e_string, T, #";", Ps), entries(Ps, Es, Es1), read(F, S, I, Es1, L);
+taken(1, T, F, S, I, Es, [{S, I, Rs} | L]) :- !, reversed(Es, [], Rs), word(T, W), read(F, W, "", [], L);
+taken(2, T, F, S, I, Es, [{S, I, Rs} | L]) :- reversed(Es, [], Rs), word(T, W), read(F, S, W, [], L);
+
+% the name after the marks
+word(T, W) :- :split(#e_string, T, #"@", Ps), last(Ps, X), :cut_space(#e_string, X, W);
+last([X], X) :- !;
+last([_ | L], X) :- last(L, X);
+
+entries([], Es, Es) :- !;
+entries([P | Ps], Es, L) :- :cut_space(#e_string, P, E), string(E, N, _), N > 0, !,
+        :split(#e_string, E, #",", Xs), trimmed(Xs, Ys), entries(Ps, [Ys | Es], L);
+entries([_ | Ps], Es, L) :- entries(Ps, Es, L);
+
+trimmed([], []) :- !;
+trimmed([X | Xs], [Y | Ys]) :- :cut_space(#e_string, X, Y), trimmed(Xs, Ys);
+
+reversed([], L, L) :- !;
+reversed([X | Xs], A, L) :- reversed(Xs, [X | A], L);
+
+end.

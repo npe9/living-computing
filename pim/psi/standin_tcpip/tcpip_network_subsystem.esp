@@ -1,0 +1,45 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `tcpip_network_subsystem` on a PSI with TCP/IP; psi/standin/'s class of the
+% name, on every other PSI, fails.  What it starts is what net_config.dat says
+% under `@boot` (HELD): `@@initiate`, "initiate classes"; `@@server`,
+% "activate server_classes", each with a number (5: INFERENCE, the priority
+% within the process group, as set_sub_priority/2).
+
+class tcpip_network_subsystem has
+
+attribute running := [];
+
+% INTERPOLATED from: pimos_remote_login_server create_socket/2 @4af
+% LABEL: INFERENCE (selector HELD-CALLER; body OURS)
+:is_installed(_);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:initiate(Class) :- :initiate(#tcpip_network_configuration),
+        :get_parm(#tcpip_network_configuration, "boot", "initiate", L), initiated(L),
+        :get_parm(#tcpip_network_configuration, "boot", "server", M), served(M, Class);
+
+% INTERPOLATED (selector and body OURS): the class of a name in the file.  A
+% name with no package is the user's, else SIMPOS's (OURS)
+% LABEL: OURS
+:class_of(_, Name, C) :- :split(#e_string, Name, #"#", [_, _, _]), !, :do(#tcpip_driver, {named, Name}, {normal, C});
+:class_of(Class, Name, C) :- :append(#string, ["user##", Name], N), :do(#tcpip_driver, {named, N}, {normal, C}), !;
+:class_of(Class, Name, C) :- :append(#string, ["simpos##", Name], N), :do(#tcpip_driver, {named, N}, {normal, C});
+
+local
+
+initiated([]) :- !;
+initiated([[Name] | L]) :- initiate(Name), !, initiated(L);
+initiated([_ | L]) :- initiated(L);
+% a class that has nothing to do at the boot, or no file, is passed over (OURS)
+initiate(Name) :- :class_of(#tcpip_network_subsystem, Name, C), :do(#tcpip_driver, {initiable, C}, {normal, _}), :initiate(C);
+
+served([], _) :- !;
+served([[Name, _] | L], Class) :- :class_of(Class, Name, C), !, :create(C, S), :create(#process, P), :activate(P, S),
+        melt(Class!running, R), freeze([Name | R], F), Class!running := F, served(L, Class);
+served([_ | L], Class) :- served(L, Class);
+
+end.

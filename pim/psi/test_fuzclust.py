@@ -24,8 +24,9 @@ entered with its meter (0.5) and sent; new/2 to #fuzzy_clustering, held
 nowhere, goes to the GRAPE-local class fuzzy_clustering (RECONSTRUCTED-
 FROM-MANUAL, owner decision 5, 2026-12-12) and the tree is drawn; a
 second value (0.2), the matrix's end, the next state 類似属性 and the
-average tree; the stop is make_oyako_relation/2, held nowhere (readme
-"Past the fuzzy clustering").  The GRAPE mark and the message windows'
+average tree; make_oyako_relation/2, held nowhere, stopped it there until
+2026-12-26, and now the similar-attribute question waits for its answer
+(owner decision 11 (a); the session on to its end: psi/test_grape.py).  The GRAPE mark and the message windows'
 grape_16 text (owner rule "Fonts"); the GRAPE-local switches (reset
 opaque, font_13's cell, menu regrow, the default font's fallback).
 Only ASCII fragments and counts are pinned (the archive's text is not in
@@ -180,7 +181,9 @@ class Session(unittest.TestCase):
         # menu title in the label_font GRAPE gives it (grape_16; menu_pane
         # create/9); the re-rendered PNGs differ only there
         self.assertEqual(rep['dots'], {'menu': 124460, 'grape': 117845, 'me': 114461,
-                                       'new': 125662, 'problem': 118277, 'single': 118174})
+                                       'new': 125026, 'problem': 118277, 'single': 118174})
+        # (new: 125662 until 2026-12-26, when the problem window, sized in
+        # dots, kept its size under its font: pmacs_window fitted_again/1)
 
 
     def test_self_route(self):
@@ -242,13 +245,16 @@ class Session(unittest.TestCase):
         # next state 類似属性: the data manager makes the average tree
         # (make_average_tree/1: average_matrix/3, create_total_matrix/4,
         # set_matrix/2, make_tree/3 through fuzzy/4 again, drawn bigger)
-        # and STOPS at make_oyako_relation/2 on it (datamng.grape:202),
-        # a message no held member defines (FINDING)
+        # and stopped at make_oyako_relation/2 on it (datamng.grape:202),
+        # a message no held member defines (FINDING), until 2026-12-26:
+        # now average_tree has it and the later phases' others
+        # (INTERPOLATED, owner decision 11 (a)), the attribute window opens
+        # over the tree and the input window asks for the similar
+        # attributes of rice and noodles: every process waits
         stop, rep = session('self')
-        self.assertEqual(stop, 'no method: instance user##average_tree:make_oyako_relation/2 '
-                         'is not in the class')
-        self.assertEqual(rep['where'][:3], ['user##data_mnger @381', 'user##data_mnger @be',
-                                            'user##data_mnger:goal/1 @4'])
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual([w.split(' ')[0] for w in rep['where'][1:4]],
+                         ['simpos##stream_set', 'simpos##stream_set', 'user##tree_window'])
         self.assertEqual(rep['ports'], ['psi::ctlsender', 'psi::ctlrcver', 'psi::sender',
                                         'psi::rcver'])
         self.assertEqual(rep['stages'], ['menu', 'grape', 'me', 'new', 'problem', 'multi', 'own',
@@ -279,13 +285,17 @@ class Session(unittest.TestCase):
         # differing only in rows 70-293); then `reset` in reverse video
         # (decision 10 (b)): the matrix title, 一つ戻る, 終了 and the names
         # white on black (fuzclust_17-24 re-rendered again)
+        # 2026-12-26: the input window keeps its held 700 x 349 under
+        # grape_16 (pmacs_window fitted_again/1; it had grown over the
+        # status band): do_it 98757 ... end 105056 until then; same_att
+        # 131424 at the old stop
         self.assertEqual({k: rep['dots'][k] for k in rep['stages'][5:]},
-                         {'multi': 123331, 'own': 128551, 'do_it': 98757, 'object': 102825,
-                          'object2': 103627, 'object3': 104217, 'end': 105056, 'yes': 137572,
+                         {'multi': 123331, 'own': 128551, 'do_it': 133264, 'object': 137332,
+                          'object2': 138134, 'object3': 138724, 'end': 139563, 'yes': 137572,
                           'cluster': 136986, 'fuzzy': 136752, 'range': 149046, 'cell': 156990,
                           'similarity': 162507, 'meter_do_it': 152803, 'cell2': 158435,
                           'similarity2': 160711, 'meter_do_it2': 153267, 'matrix_end': 150694,
-                          'matrix_yes': 138097, 'same_att': 131424})
+                          'matrix_yes': 138097, 'same_att': 146096})
 
 
 class Units(unittest.TestCase):
@@ -434,7 +444,7 @@ class Units(unittest.TestCase):
         self.assertEqual(len(ts), 79)
         self.assertNotIn('user##average_tree', {t.id for t in ts})
         self.assertEqual([t.id for t in fuzclust.ours_classes()],
-                         ['user##average_tree', 'user##fuzzy_clustering'])
+                         ['user##average_tree', 'user##fuzzy_clustering', 'user##ahp'])
         m = live()
         fuzclust.install(m)
         cls = K.ClassRef('user##average_tree')

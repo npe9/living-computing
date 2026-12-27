@@ -452,7 +452,6 @@ class Disk:
 
     def __init__(self, root, interval=0.0):
         self.root = os.path.abspath(os.path.expanduser(root))
-        os.makedirs(self.root, exist_ok=True)
         self.interval = interval
         self.last = 0.0
         self.files = {}         # SIMPOS path (no version) -> {version: codes}
@@ -462,10 +461,41 @@ class Disk:
         self.deleted = []       # host paths moved to .deleted by sync()
         self.notices = []       # what boot took from the disk (edited sources)
         self.told = set()       # the notices already printed (tools/simpos_live.py)
+        self._attach()
+        self._scan()
+
+    # what the disk is kept on: these seven, and _adopt's drop-in files
+    # (psi/simpos_volume.py ImageDisk has its own)
+    def _attach(self):
+        os.makedirs(self.root, exist_ok=True)
         readme = os.path.join(self.root, '.README')
         if not os.path.exists(readme):
             self._write(readme, README.encode())
-        self._scan()
+
+    def _read(self, path):
+        """the bytes at PATH (host's), or None"""
+        try:
+            with open(path, 'rb') as fh:
+                return fh.read()
+        except OSError:
+            return None
+
+    def _mkdir(self, spath):
+        os.makedirs(self.host(spath), exist_ok=True)
+
+    def _retire(self, path):
+        """PATH deleted in SIMPOS: moved to .deleted/; False if not there"""
+        if not os.path.exists(path):
+            return False
+        dest = os.path.join(self.root, '.deleted', os.path.relpath(path, self.root))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        os.replace(path, dest)
+        return True
+
+    def _tombstone(self, line):
+        """the held file LINE (PATH.VERSION) left out from the next start"""
+        with open(os.path.join(self.root, '.removed'), 'a', encoding='utf-8') as fh:
+            fh.write(line + '\n')
 
     def host(self, spath, version=None):
         rel = spath.lstrip('>').replace('>', os.sep)
@@ -624,19 +654,15 @@ class Disk:
             data = words(c.codes())
             path = self.host(p + '>' + n, v)
             origin[id(f)] = (f, path)
-            try:
-                with open(path, 'rb') as fh:
-                    if fh.read() == data:
-                        continue
-            except OSError:
-                pass
+            if self._read(path) == data:
+                continue
             self._write(path, data)
             self.written.append(path)
             wrote += 1
         for p in dirs:
             if p not in m.disk_dirs:
                 m.disk_dirs.add(p)
-                os.makedirs(self.host(p), exist_ok=True)
+                self._mkdir(p)
         for k in [k for k in base if k not in seen]:
             f, _c, p, n, v = base.pop(k)
             self._gone(m, f, p, n, v)
@@ -652,18 +678,15 @@ class Disk:
         hit = getattr(m, 'disk_origin', {}).get(id(f))
         path = self.host(p + '>' + n, v)
         if hit is not None and hit[1] == path:
-            if os.path.exists(path):
-                dest = os.path.join(self.root, '.deleted', os.path.relpath(path, self.root))
-                os.makedirs(os.path.dirname(dest), exist_ok=True)
-                os.replace(path, dest)
+            if self._retire(path):
                 self.deleted.append(path)
             return
         line = '%s>%s.%d' % (p, n, v)
         if line not in self.tombstones:
             self.tombstones.add(line)
-            with open(os.path.join(self.root, '.removed'), 'a', encoding='utf-8') as fh:
-                fh.write(line + '\n')
+            self._tombstone(line)
             self.deleted.append(line)
+
 
 def disk():
     import simpos_fs as FS

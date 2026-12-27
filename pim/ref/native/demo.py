@@ -8,7 +8,8 @@ answers printed; one command, the System kept in the server.
           [--det] [--quota Q] [--heap CELLS] [--json OUT] [--window OUT]
           [--inject answer]
     pypy3 ref/native/demo.py LINK.pkl --shell [--n N] [--file my.kl1 ...] [--home DIR]
-          [--sim-clock] [--user NAME [--password P]]
+          [--sim-clock] [--user NAME] [--password P]
+          [--disk IMG[,unit=U][,blocks=N][,ro]] [--tape IMG[,unit=U][,block=N][,ro]]
         boot PIMOS on N PE threads and hand its shell to you: each line
         you type goes to PIMOS, its reply is printed; nothing is typed
         for you and nothing is judged (--file: served as HOME>my.kl1;
@@ -17,6 +18,9 @@ answers printed; one command, the System kept in the server.
         if nothing was written; ref/pimm/fep_fs.py);
         PIMOS's system console shows as `PEnn console>` lines, and
         `shutdown`, `yes` ends the session with status 0;
+        --disk, --tape: a SCSI disk (unit 2) and a tape (unit 4) over
+        image files on the host, made if absent, for PIMOS's scsi_request
+        (ref/pimm/scsi_targets.py; each may be given more than once);
         --user logs in as another user of pimos.logins (default pimos)
         (the machine's clock is the wall clock, so PIMOS shows today's
         date and time: src/clock.rs; --sim-clock keeps the
@@ -178,8 +182,24 @@ def opt(argv, flag, default, conv=str):
     return conv(v[-1]) if v else default
 
 
+def scsi_units(argv):
+    """the disks and tapes of --disk and --tape, by unit"""
+    import scsi_targets as st
+    units = {}
+    for flag, kind in (('--disk', st.Disk), ('--tape', st.Tape)):
+        for spec in [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == flag]:
+            try:
+                got = st.parse(kind, spec)
+            except (OSError, ValueError) as e:
+                raise SystemExit('%s: %s' % (flag, e))
+            if set(got) & set(units):
+                raise SystemExit('%s: unit %d is given twice' % (flag, *got))
+            units.update(got)
+    return units
+
+
 class Demo:
-    def __init__(self, blob, loaded, n, quota, heap, home=None, heap_insurance=None):
+    def __init__(self, blob, loaded, n, quota, heap, home=None, heap_insurance=None, targets=None):
         import longrun_ipl as lr
         import fep_fs
         import pe_native
@@ -210,7 +230,7 @@ class Demo:
         # host, the served home files read-only beside them
         self.fs = home and fep_fs.FepFs(home, lr.HOME, lr.home_file, lambda: sorted(lr.HOME_FILES))
         self.dev = b.fep = fepm.Fep(lr.kernel_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
-                                    fs=self.fs)
+                                    fs=self.fs, targets=targets)
         self.s = s
         t = time.time()
         self.srv, self.sid = pe_native.put(s)       # the one put
@@ -413,7 +433,7 @@ def run(argv):
         say('home file %s (%d bytes) from %s' % (os.path.basename(path), len(raw), path))
     if '--shell' in argv:
         return shell(blob, loaded, n, quota, heap, det, opt(argv, '--home', None),
-                     opt(argv, '--user', None), opt(argv, '--password', ''))
+                     opt(argv, '--user', None), opt(argv, '--password', ''), scsi_units(argv))
     if 'far' in goals:
         # the far goals' module, served only when they run (so --shell's
         # home directory and `ls` are unchanged)
@@ -668,7 +688,7 @@ def run(argv):
 HOMES = os.path.join(os.path.expanduser('~'), 'pim-checkpoints', 'home')
 
 
-def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
+def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', targets=None):
     """--shell: boot PIMOS on n PE threads, then type each line read from
     the terminal at it and print what PIMOS writes, until end of input
     (Ctrl-D) or `quit` typed on a line of its own (never passed to PIMOS).
@@ -683,7 +703,8 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     in place of fep.LOGIN's "pimos" and "" (2026-12-24,
     native_full_support row 49, OURS: the held pimos.logins has
     super_pimos, shutdown, pimos, pmpsi, me and kiyo, each with an empty
-    password; PIMOS's own login server checks the name and password,
+    password, until change_password writes a copy under `home`, row 50;
+    PIMOS's own login server checks the name and password,
     login.kl1)."""
     import fep as fepm
     say('PIM/m on multi-core: N = %d PE %s, heap_limit %d cells a PE; booting PIMOS 3.6' % (
@@ -691,8 +712,11 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     fresh = home is None
     if fresh:
         home = os.path.join(HOMES, 'session-%s-%d' % (time.strftime('%Y%m%d-%H%M%S'), os.getpid()))
-    d = Demo(blob, loaded, n, quota, heap, home=home)
-    if user is not None:
+    d = Demo(blob, loaded, n, quota, heap, home=home, targets=targets)
+    for unit, t in sorted((targets or {}).items()):
+        say('SCSI unit %d: %s %s' % (unit, type(t).__name__.lower(), t.path))
+    if user is not None or password:    # --password alone: pimos's
+        user = fepm.LOGIN['un'] if user is None else user
         assert d.dev.script[0][0] == 'login', d.dev.script[:1]
         d.dev.script[0] = ('login', dict(fepm.LOGIN, un=user, up=password))
         say('login as %r' % user)
@@ -717,6 +741,8 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     d.dev.typed_into = lambda: wins.cur if getattr(d.dev, 'focus', None) is None else d.dev.focus
     nmsg = [len(d.dev.messages)]
     feplog = bool(os.environ.get('PIMNATIVE_FEPLOG'))
+    # the bytes of each packet logged: 40, or the number PIMNATIVE_FEPLOG gives (above 1)
+    logged = max(40, int(os.environ.get('PIMNATIVE_FEPLOG') or 0))
     command0 = d.dev.command
 
     # held: the window's last unfinished line, kept back while a GO
@@ -749,7 +775,7 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
         held[0] = held[0][k:]
         if feplog and len(d.dev.messages) > nmsg[0]:
             for m in d.dev.messages[nmsg[0]:]:
-                sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:40] for x in m[2]]))
+                sys.stderr.write('    [fep %s %s %r]\n' % (m[0], m[1], [x if isinstance(x, int) else x[:logged] for x in m[2]]))
             nmsg[0] = len(d.dev.messages)
 
     def command(*a):
@@ -827,7 +853,7 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password=''):
     # incorrect` through the replier (HELD, server/login/login/login.kl1 1088)
     # and waits for the next login, which this stand-in never makes
     # (OURS): the session ends, exit status 2
-    if user is not None and 'Login incorrect' in ''.join(x for _d, x in d.dev.log):
+    if 'Login incorrect' in ''.join(x for _d, x in d.dev.log):
         sys.stderr.write('    [the login as %r was refused; the session ends]\n' % user)
         return 2
     while True:

@@ -1,0 +1,138 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_address_table`: the process symbolic names and their addresses,
+% "kept in a file of the PSI" (TM-401 PDF p8, folio 7).  The files and their
+% form are HELD (pimosman Eman/e-network.tex "LIA-net"):
+% >sys>net>process>nclia.dat and mylia.dat, a line `@process`, then lines
+%     icpsi108::pimos_remote_login_server,89,7C,01,40;
+% node::process, Net_No, LIA_No, Terminal_No and the process, hexadecimal.
+% INFERENCE: these four bytes, in this order, are the 32-bit address.
+
+class network_address_table has
+
+attribute entries := 0;
+
+% INTERPOLATED (selector and body OURS): the two files read; a missing one
+% is passed over (the manual: mylia.dat may not exist)
+% LABEL: OURS
+:initiate(Class) :- :create(#list, L), Class!entries := L,
+        load(Class, ">sys>net>process>nclia.dat"), load(Class, ">sys>net>process>mylia.dat");
+
+% INTERPOLATED (selector and body OURS): all the addresses of a name.  A
+% group name has several lines.  `NODE::HH`, HH two hexadecimal digits,
+% names a process by its number (OURS: a process with no name of its own)
+% LABEL: OURS
+:addresses(Class, Name, As) :- entries(Class, L), named(L, Name, A0), A0 \== [], !, As = A0;
+:addresses(Class, Name, [A]) :- parted(Name, Node, P), string(P, 2, _), hex(P, 0, 2, 0, K),
+        entries(Class, L), machine(L, Node, M), !, A = M \/ K;
+:addresses(_, _, []);
+
+% INTERPOLATED from server @6bf: a list of names, a list of addresses
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:consult_network_address(_, [], []) :- !;
+:consult_network_address(Class, [N | Ns], [A | As]) :- :addresses(Class, N, [A | _]),
+        :consult_network_address(Class, Ns, As);
+
+% INTERPOLATED from pimfep##network_process_name @6a: an address's name
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:consult_process_name(Class, A, Name) :- entries(Class, L), addressed(L, A, Name), !;
+:consult_process_name(Class, A, Name) :- entries(Class, L), at_machine(L, A - (A /\ 255), Node),
+        K = A /\ 255, digits(K, D), :append(#string, [Node, "::", D], Name);
+
+% INTERPOLATED from server @6c6: an address's three node numbers
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:segment_node_address(_, A, Net, Lia, Terminal) :- Net = (A >> 24) /\ 255, Lia = (A >> 16) /\ 255,
+        Terminal = (A >> 8) /\ 255;
+
+% INTERPOLATED from server @6cd: the node of the three numbers
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_node_name(Class, Node, Net, Lia, Terminal) :- entries(Class, L),
+        M = (((Net << 8) \/ Lia) << 16) \/ (Terminal << 8), at_machine(L, M, Node);
+
+% INTERPOLATED (selector and body OURS): a node's machine address
+% LABEL: OURS
+:machine(Class, Node, M) :- entries(Class, L), machine(L, Node, M);
+
+% INTERPOLATED (selector and body OURS): the nodes that have a process P
+% LABEL: OURS
+:nodes(Class, P, Nodes) :- entries(Class, L), having(L, P, Nodes);
+
+local
+
+sub(S, P, N, T) :- new_string(T, N, 16), substring(S, P, N, X), set_substring(T, 0, N, X);
+
+entries(C, L) :- E = C!entries, E \== 0, :get_contents(E, L);
+
+named([], _, []) :- !;
+named([E | L], Name, [A | As]) :- equal_string(E!name, Name), !, A = E!address, named(L, Name, As);
+named([_ | L], Name, As) :- named(L, Name, As);
+
+machine([E | _], Node, M) :- equal_string(E!node, Node), !, M = E!machine;
+machine([_ | L], Node, M) :- machine(L, Node, M);
+
+addressed([E | _], A, Name) :- E!address == A, !, Name = E!name;
+addressed([_ | L], A, Name) :- addressed(L, A, Name);
+
+at_machine([E | _], M, Node) :- E!machine == M, !, Node = E!node;
+at_machine([_ | L], M, Node) :- at_machine(L, M, Node);
+
+having([], _, []) :- !;
+having([E | L], P, [N | Ns]) :- equal_string(E!process, P), !, N = E!node, having(L, P, Ns);
+having([_ | L], P, Ns) :- having(L, P, Ns);
+
+parted(Name, Node, P) :- string(Name, N, _), colons(Name, 0, N - 1, I), sub(Name, 0, I, Node),
+        sub(Name, I + 2, N - I - 2, P);
+
+colons(S, I, N, I) :- I < N, string_element(S, I, #":"), string_element(S, I + 1, #":"), !;
+colons(S, I, N, J) :- I < N, colons(S, I + 1, N, J);
+
+digits(K, D) :- new_string(D, 2, 16), value(K / 16, H), value(K - H * 16, L),
+        digit(H, A), digit(L, B), set_string_element(D, 0, A), set_string_element(D, 1, B);
+digit(V, C) :- V < 10, !, C = #"0" + V;
+digit(V, C) :- C = #"A" + V - 10;
+
+load(C, Path) :- :create(#standard_input_file, In, Path), !, :file(In, F), S = F!contents,
+        string(S, N, _), lines(C, S, 0, N);
+load(_, _);
+
+lines(_, _, P, N) :- P >= N, !;
+lines(C, S, P, N) :- mark(S, P, N, 10, E), line(C, S, P, E), !, lines(C, S, E + 1, N);
+
+mark(_, N, N, _, N) :- !;
+mark(S, P, _, Code, P) :- string_element(S, P, Code), !;
+mark(S, P, N, Code, E) :- mark(S, P + 1, N, Code, E);
+
+line(C, S, P0, E) :- blanks(S, P0, E, P), P < E, string_element(S, P, X), X \== #"@", X \== #"%",
+        mark(S, P, E, #",", K), K < E, tail(S, K, T), sub(S, P, T - P, Name),
+        number(S, K + 1, E, A, P1), number(S, P1, E, B, P2), number(S, P2, E, D, P3), number(S, P3, E, G, _),
+        parted(Name, Node, Pr), !, entry(C, Name, Node, Pr, (((A << 8) \/ B) << 16) \/ (D << 8), G);
+line(_, _, _, _);
+
+entry(C, Name, Node, Pr, M, K) :- :new(#network_address, E), E!name := Name, E!node := Node,
+        E!process := Pr, E!machine := M, E!address := M \/ K, :add_last(C!entries, E);
+
+blanks(S, P, E, Q) :- P < E, string_element(S, P, X), blank(X), !, blanks(S, P + 1, E, Q);
+blanks(_, P, _, P);
+
+tail(S, K, T) :- string_element(S, K - 1, X), blank(X), !, tail(S, K - 1, T);
+tail(_, K, K);
+
+blank(#" ") :- !;
+blank(9);
+
+% a number up to its `,` or `;`, at most two digits
+number(S, P0, E, V, Next) :- blanks(S, P0, E, P), ends(S, P, E, Q), Q > P, Q - P =< 2,
+        hex(S, P, Q, 0, V), blanks(S, Q, E, R), Next = R + 1;
+
+ends(S, P, E, Q) :- P < E, string_element(S, P, X), hex_digit(X, _), !, ends(S, P + 1, E, Q);
+ends(_, P, _, P);
+
+hex(_, Q, Q, V, V) :- !;
+hex(S, P, Q, V0, V) :- string_element(S, P, X), hex_digit(X, D), hex(S, P + 1, Q, V0 * 16 + D, V);
+
+hex_digit(X, D) :- X >= #"0", X =< #"9", !, D = X - #"0";
+hex_digit(X, D) :- X >= #"A", X =< #"F", !, D = X - #"A" + 10;
+hex_digit(X, D) :- X >= #"a", X =< #"f", D = X - #"a" + 10;
+
+end.

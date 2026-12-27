@@ -922,7 +922,12 @@ def install(models, K):
         :97-100 (`:end_of_input(File)` tested first, then `:getl(File,
         LineS)` on TEMP>compiler.msg, opened by med_utility open_file/5).
         INFERENCE: the next line without its newline (0x000a); OURS: fails
-        at the end."""
+        at the end.  HELD USAGE that each line, an empty one too, is given
+        once (gap G2, 2026-12-27): the loops that rebuild a file line by
+        line, kwic-esp src/functions.esp:132-137 copy/3 (getl, putl; run
+        on DISC's texts in test_disc.py), disc util.esp:316-329
+        file_to_window/2 and chal file.esp:155-164 (getl, insert_string,
+        a line feed)."""
         s, codes = input_stream(m, 1, 'getl/2')
         at = m.get_slot(s, 'chars')
         if at >= len(codes):

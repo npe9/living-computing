@@ -94,6 +94,8 @@ echo "=== F3 family (F): the floating-point built-ins (23:E6, 23:FC, 23:FD, the 
 python3 ref/pu/synth_float.py --suite
 echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --check) ==="
 python3 ref/pu/pu_coverage.py --check
+echo "=== G4: the Bluespec PSI-III PU on the held KL0 WCS in lockstep with ref/psi3: kl0_check's samples, every syspsi word swept, the counted SIMPOS boot, the held census (bsv/run_psi3_lockstep.sh) ==="
+bsv/run_psi3_lockstep.sh check synth sweep simpos held rest
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="
 bsv/run_pu_lockstep.sh
 echo "=== F5: the machine around the Bluespec PU, no tape: the first 10000 instructions of ipl:boot/0 record by record, and the last stretch to Shell>> (bsv/run_pu_machine.sh; the whole boot is a manual run, ref/pu/readme/f5_machine.md) ==="
@@ -173,6 +175,7 @@ python3 -I psi/test_mendels_drive.py
 
 echo "=== PSI side: the SIMPOS top level, the debugger's listener starts a held program in a new process (step 3o) ==="
 python3 -I psi/test_boot_route.py
+python3 -I psi/test_esp_route.py
 
 echo "=== PSI side: P5b steps 1-2, the held Pseudo PIM/m CSP (pimmcsp) census and its machine boundary ==="
 python3 -I psi/test_csp.py
@@ -217,13 +220,25 @@ echo "=== PSI side: the spooler manipulator, virtual_printer, the file manipulat
 python3 -I psi/test_spooler.py
 echo "=== PSI side: the printer system: HARDCOPY, printer, remote print (psi/readme/spooler.md) ==="
 python3 -I psi/test_printing.py
+echo "=== PSI side: the user process list, the process manipulator and the whiteboard item (psi/readme/simpos_tools.md §1b) ==="
+python3 -I psi/test_procman.py
+echo "=== PSI side: the speaker, sound_generator play/2: the held CSP's music and GOG's sound editor (psi/readme/sound.md) ==="
+python3 -I psi/test_sound.py
+echo "=== PSI side: the RS-232C line: GOG's held protocol at both ends of a pseudo-terminal, and a game over it (psi/readme/rs232c.md) ==="
+python3 -I psi/test_rs232c.py
 echo "=== PSI side: the Coordinator of TR-061: the printed table, the experts, the meta-commands (psi/readme/coordinator.md) ==="
 python3 -I psi/test_coordinator.py
+echo "=== PSI side: LIA-net: the NCP stand-ins on a simulated medium, Talk, the lia login to PIMOS from its tape (docs/lia_net.md) ==="
+python3 -I psi/test_lianet.py
 echo "=== PSI side: PROTON, rebuilt from TR-226 / TR-281 / TR-227 / TM-189: the printed ESP, the probing menus, the farmer program (psi/readme/proton.md) ==="
 python3 -I psi/test_proton.py
 
 echo "=== PSI side: SIMPOS as a development environment: the apps' sources in the tree, the host disk (two sessions, take-back replay), the edit-recompile loop for CHAL and a stand-in (psi/readme/simpos_disk.md) ==="
 python3 -I psi/test_simpos_disk.py
+echo "=== PSI side: a SIMPOS disk volume in an image file, and Kappa-II's raw disk units in one (psi/readme/disk_volume.md) ==="
+python3 -I psi/test_disk_image.py
+echo "=== PSI side: floppy files, driven by cil's installer and Kappa-II's backup as held (psi/readme/disk_volume.md) ==="
+python3 -I psi/test_floppy.py
 
 echo "=== PSI side: KNOV (IFS No.21): the manual's session to 終了, Figs. 4-5, 4-13 and 4-15 matched (psi/readme/knov.md) ==="
 python3 -I psi/test_knov.py
@@ -233,10 +248,13 @@ python3 -I psi/test_utter.py
 
 echo "=== PSI side: DISC (IFS No.50): INSTALL 3's second route, the three held output files matched, on to the display; the first route (ex_bunkaiseki) held stop and the OURS repair to the analysis (psi/readme/disc.md) ==="
 python3 -I psi/test_disc.py
-echo "=== PSI side: ICOTEXT (IFS No.46): all windows, the sentence input, to the first send to LAX (not held; psi/readme/icotext.md) ==="
+echo "=== PSI side: ICOTEXT (IFS No.46): a typed sentence through LAX and SAX (partly OURS) to its structure and generated sentence, to exit (psi/readme/icotext.md) ==="
 python3 -I psi/test_icotext.py
+python3 -I psi/test_icotext_lax.py
 echo "=== PSI side: GRAPE (fuzclust, IFS No.29): the problem and participants, to the first datagram port (psi/readme/fuzclust.md) ==="
 python3 -I psi/test_fuzclust.py
+echo "=== PSI side: SIMPOS's TCP/IP between two PSIs, over sockets on 127.0.0.1: net_spawn, FTP, talk, TELNET, mail, RPC, ROAM, files by NODE:: (docs/simpos/tcpip.md) ==="
+python3 -I psi/test_tcpip.py
 echo "=== PSI side: PAPYRUS (IFS No.23): the held .pak files, the PROOF EDITOR, Load, a theorem as goal 1 (psi/readme/papyrus.md) ==="
 python3 -I psi/test_papyrus.py
 echo "=== PSI side: CAL in ESP (IFS No.19): espc over cal2.12, the CAL window, Fig. 1's goal and the manual's linear-solver session to halt. (psi/readme/cal_esp.md) ==="
@@ -263,6 +281,8 @@ echo "=== PSI side: CIL v4.0 and SPEC (IFS No.40): espc over the held source, ci
 python3 -I psi/test_cil.py
 echo "=== PSI side: the PIMOS performance meter (src_util/pmeter): rmonitor from the held paragraph.ptf classes, reached by 601/620 through the held pimfep front end; the manual's axes, fill, GC mark and scroll (psi/readme/pmeter.md) ==="
 python3 -I psi/test_pmeter.py
+echo "=== PSI side: ParaGraph: the held viewer replayed against two live runs with PIMOS on ref/native, the meters under real load (psi/readme/paragraph.md) ==="
+python3 -I psi/test_paragraph.py
 echo "=== PSI side: the SIMPOS shell and debugger rebuilt from the manuals: TM-786 p5's call, kappa2's shell_transient, kwic's alias; TM-181 p4-5's trace and error window (psi/readme/simpos_shell.md) ==="
 python3 -I psi/test_simpos_shell.py
 echo "=== PSI side: the SIMPOS whiteboard (TR-061, TR-046 p28 control#r/w, IPSJ 36239 p5-7) across Pmacs and the debugger, and the live view's host clipboard bridge (psi/test_whiteboard.py) ==="
@@ -303,6 +323,8 @@ python3 -I ref/pimm/test_uncovered_ops.py
 echo "=== The FEP stand-in alone: the window device (titles, sizes, places, fonts, text buffers, who gets a typed line) and how ref/native/windows.py shows several windows ==="
 python3 ref/pimm/test_fep_windows.py
 python3 ref/pimm/test_fep_strio.py
+echo "=== The SCSI disk and tape over image files (ref/pimm/scsi_targets.py), command by command ==="
+python3 ref/pimm/test_scsi_targets.py
 
 echo "=== PIM/m reference models alone, one PE and several: wait_value on modules, codes and shoen handles; get_heap_size; X = X, @node, set_heap_alert; @priority of 12 arguments, list, unification_failure; clause_info, @node of 13 arguments waiting; calculate_priority_from_minimum against the held firmware's values ==="
 python3 ref/pimm/ref_wait_value.py

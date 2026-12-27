@@ -72,9 +72,11 @@ is `top_eng.kl1`'s module `legal`.
 
 ## What it needed
 
-- **kl0, `method_cut`**: a cut in a method also drops the same method of the
-  classes above (`docs/simpos/layers/ESP.md` "Cut"). Without it the tree was
-  drawn three times, without its root. A switch, off elsewhere.
+- **kl0, a cut in a method** also drops the same method of the classes above
+  (`docs/simpos/layers/ESP.md` "Cut"). Without it the tree was drawn three
+  times, without its root. A switch of this program's (`method_cut`) until
+  2026-12-27; now every program's (`kl0.METHOD_CUT`, `gog_esp.md` "The cut of
+  a primary").
 - **espc and kl0, `:Class:m(Obj, ..)`**: the method of a named class.
 - **The emulators' heap limit** (OURS): a string of 65,535 characters copied
   across it asks for a collection and no longer ends the run.

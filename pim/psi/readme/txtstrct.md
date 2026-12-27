@@ -65,8 +65,7 @@ RECONSTRUCTED-FROM-MANUAL, KNOWN-PLAINTEXT, INFERENCE, INTERPOLATED, OURS.
   working memory: 31 groups (gr0-gr30) and 27 arcs (the highest arc133). No held result exists
   (RUNS-NO-ORACLE). Headless only (`stage rule_interpreter`): about
   450 s, the phases about 59, 102, 227, 22 and 51 s. `TXTSTRCT_FULL=1`
-  runs it in `test_rule_interpreter`. The live session stops before
-  this command (see Not reached).
+  runs it in `test_rule_interpreter`.
 
 ## What the run needed
 
@@ -113,45 +112,109 @@ Stand-ins (each method labelled in its file):
   meanings Emacs's); editor_command_interpreter reads a shared buffer's
   events (OURS).
 
+## The display and compile commands (2026-12-27)
+
+**表示 (display) and the display after 構造解析実行** end: `str_dsp.esp`
+draws the whole structure of the example (38 sentences, 31 groups, 27
+arcs, the four text parts 序論, 本論1, 本論2, 結論 and 文章), waits for
+its EXIT, and goes back to CTX's window. No held picture of it exists
+(RUNS-NO-ORACLE); every line meets its partner over 77 text lines.
+
+**Why it did not end.** Two causes in our stand-ins, none in the held
+code:
+1. `next_line/1` on the last line FAILED. `print_node/5` puts sentence k
+   on line 2k - 1 by `goto_beginning` and 2k - 2 `next_line/1`
+   (str_dsp.esp:473-508), but each sentence writes only one line end, so
+   the lines between exist only if next_line/1 makes them. The failure
+   sent the held clauses (`put_node_name2/3`'s last disjunction and
+   others have no cut) back through all they had written, writing more
+   each time: exponential backtracking, not a loop in the held code.
+   With output at the buffer's end the later moves were wrong too.
+2. The redisplay of an inferior pmacs window sent `redraw/1`, the whole
+   window, for every row it wrote: the square of the rows for one write.
+   This made it slow; it is not why it did not end.
+
+**The changes** (shared stand-ins, `psi/standin/`):
+- `standard_editor.esp` next_line/1: sent by a program on the last line it
+  adds the line. INFERENCE from two held programs: str_dsp.esp as above,
+  and GOG (`DISPB3.ESP:56`, commented there as making empty lines, until
+  now a special case of execute_command/2). A typed C-n still stops there
+  (`next_new_line` 0, OURS).
+- `pmacs_window.esp` putl, putf, putb, putt, putc write AT THE POINT, OURS
+  (no manual held says where). Witnesses: str_dsp.esp:991-994 with
+  :908-1015; GOG's init_info, which moves the cursor up one line before
+  the next output (`DISPB3.ESP:59`). GOG's information text changed with
+  it: one empty line now after the new game's first line, not before it.
+- `inferior_io_form.esp` show_text/2 (OURS): the text laid out from the
+  first changed row on, only the rows that differ erased and drawn. The first row shown follows the
+  point, so after goto_beginning/1 the top is shown; output at the end
+  scrolls as before.
+- `editor_command_interpreter.esp`: the window is shown before the first
+  input is waited for (OURS).
+- `editor_text_buffer.esp`: lines found in place in the gap buffer, the
+  gap moved in one copy (OURS).
+
+Measured: 8,036 next_line and 106,246 glyph sends to the end of the
+display (before: 69,346 and 3.9 million in 1,443 s, not ended), about 65 s
+on a busy machine. A line added to a long text costs the same after 200
+lines as after 40 (`test_long_output_costs_its_line`).
+
+The full live session (`run --full`, 2026-12-27) ran make_txt,
+make_wmdata, 構造解析実行 (its display, then EXIT, at 1,403 s with other
+jobs running), 表示, EXIT and コンパイル of the whole rule file, to the
+stop below.
+
+**コンパイル (compile)** runs: lex.esp, parse.esp and codegen.esp turn a
+rule file into `ctx:rule>NAME.out`, and its class (`context_rule`) is
+catalogued. With a file of up to 206 rules (the first of
+`txt_struct.rule`, in its order; 30 in the test, 200 in the screens) it
+goes to its end. **With all 423 rules in one file it stops at the last
+step, the catalogue.** The rules are compiled and written, but the class
+does not fit KL0: a local call would go back 32,886 words and the
+instruction's field is 16 bits (`espc.py` refuses it: `code size`). So
+catalogue/3 fails, the held compile/1, which has no cut after gencode,
+goes back into it, and its putl/2 comes after close_code_file/1: the
+session stops at `standard_output_file putl/2 after close_output/1`. The
+held `out_ph*.esp` are the same rules in five classes of 192, 162, 193, 59
+and 54 rules, each of which fits; that the size is why they were cut up
+is INFERENCE. The command needed only `character`
+is_control/2 and to_lowercase/3 (INFERENCE, `apps_simpos.py`).
+RUNS-MATCHES, KNOWN-PLAINTEXT: of the 423 rules, 420 are the clauses of
+the held `out_ph12/13/14/5/6.esp`, none differs, and 3 are in no held
+file (`change_group_ope2`, `change_group_ope3`, `change_rel_group`); the
+held files have 2 rules of their own (`change_grp_ope4`,
+`change_grp_ope5`). All five are the steps from one rule group to the
+next: the held files are the same rules cut up by phase (INFERENCE).
+Both error files are empty. `stage compile` does it headless in about 3
+minutes. The comparison drops white space and comments and reads the
+class's own name as one (`compare_rules`).
+
+`run --wm FILE` gives 表示 the working memory of a former
+rule_interpreter run. `txtstrct_wm6.json` is phase 6's, from the held
+.init, reduced to what str_dsp.esp reads (DERIVED: `stage
+rule_interpreter --wm FILE`; TXTSTRCT_FULL=1 checks it). `run --rules N`
+compiles the first N rules, `run --full` clicks 構造解析実行 too.
+
 ## Not reached
 
-- The structure display that follows rule_interpreter (`str_dsp.esp`).
-  Headless after the five phases it runs but does not end. In 300 s:
-  4,214 insert_string/2 sends, each followed by a whole-buffer
-  redisplay (2,164,462 bitmap_display glyph/6 sends). With redisplay/1
-  stubbed out (a diagnosis only, not committed) it still does not end
-  in 600 s: 16,116 insert_string/2 sends, nearly all of one character,
-  and 67,388 next_line/2. So the redraw cost is not the cause, or not
-  the only one. The display places the cursor before each write
-  (goto_beginning/1, next_line by Y, end_of_line/1; then
-  `:putf(Pmacs, ...)`, str_dsp.esp:489-508, 991-994), and our
-  pmacs_window putf/3 writes at the end of the buffer
-  (standard_io_buffer, end_of_buffer then insert_string). A write at the
-  cursor is what the code seems to expect (INFERENCE, not checked
-  against a manual). The editor methods added for this file
-  (goto_end/1, delete_character_forward/1, delete_character_backward/1,
-  kill_line_forward/1, move_begin_of_line/1, move_end_of_line/1) are
-  labelled but no test exercises them. The live session therefore
-  ends after make_wmdata, and rule_interpreter runs headless only.
-- **Re-run 2026-12-26** (the six-app round): the five phases headless,
-  then `:struct_display(#struct_display, WM)` on a fresh headless
-  machine with phase 6's working memory. The display had not ended
-  when it was stopped after 1,443 s: 69,346 next_line, 38,402
-  current_buffer and 3,945,514 glyph sends. The rate falls as the
-  buffer grows: 19,312 next_line in the first 120 s, 3,110 in the last
-  120 s. That fits each write redrawing the whole buffer. str_dsp.esp's
-  layout (print_one_snode/7, :476-479) puts node k on line 2k-1, reached
-  each time by goto_beginning/1 and k-1 next_line/1 (:489-505). So the
-  next_line count grows with the square of the node count even if every
-  write went to the cursor. Not changed: making pmacs_window putf/2,3
-  and putl/2 write at the point is a shared stand-in change (Pmacs,
-  MENDELS, GRAPE and CIL all write output there), with no manual text
-  behind it. Owner question: (a) leave it (recommended until a manual
-  names putf's position), or (b) a TXTSTRCT-only write at the point,
-  plus a redisplay that appends, to see whether the display ends.
-- The 表示 (display) and コンパイル (compile) commands. The compile command's oracle would be `out_ph*.esp` (the
-compiled rules, held) against what lex/parse/codegen make of
-`txt_struct.rule`.
+Every command of CTX's menu now runs. Left:
+- the whole `txt_struct.rule` as one class (above): a limit of the
+  machine's code, not of a stand-in;
+- the compiled `txt_struct.out` is not itself run on a text (the
+  program's own rule_interpreter calls the held phase classes);
+
+## Owner questions (2026-12-27)
+
+1. Output at the cursor for every pmacs window (as now), or only for
+   windows made with `with_pmacs_window`? Recommended: every one; TXTSTRCT
+   and GOG, two unrelated held programs, both need it.
+2. A typed C-n on the last line: still stops (OURS), while next_line/1 from
+   a program adds a line. Recommended: leave it. (kappa2 sets
+   `next_new_line := 0` itself, which hints that SIMPOS's default was not 0.)
+
+**Owner, 2026-12-27 (standing answer, "do recommended"):** output at the
+cursor for every pmacs window; the typed C-n left as it is. Both are how it
+is now.
 
 ## Injections
 
@@ -163,6 +226,15 @@ putt/2's naming and bare kanji, the template decoding, getc/2,
 enter_atom/3 on codes, get_number_string/4's radix 10, the typed text
 field and the shared input buffer. CHAL's putt injection is now
 `putt_singletons_unnamed` (`tools/injections/chal.json`).
+
+All 33, the display and compile round's added, OBSERVED 2026-12-27: 33 of
+33 caught (the same table; most of the old ones now fail `test_display` and
+`test_compile` too; `input_not_shared` re-aimed, see there). Two were not caught at first (`next_line_uncut`,
+`line_start_past_the_gap`) and the tests were made stronger
+(`test_next_line_makes_the_line`, `test_lines_around_the_gap`). The four
+older injections whose text this round changed (`next_new_line_off`,
+`next_line_adds_no_line`, `putc_output_end_not_kept`,
+`gap_down_off_by_one`) were re-aimed at the new code and re-run.
 
 ## Screens
 
@@ -181,4 +253,16 @@ in kanji_16's cells, not the default font's partner:
 4. `txtstrct_4_make_txt_done.png`: after do_it, make_txt's messages.
 5. `txtstrct_5_make_wmdata_file_menu.png`: make_wmdata's file menu.
 6. `txtstrct_6_make_wmdata_done.png`: after do_it, make_wmdata's
-   messages; the session ends here (suspended, waiting for a command).
+   messages.
+
+2026-12-27 (`run --wm txtstrct_wm6.json --rules 200`; screens 1, 2, 4
+and 6 re-rendered byte for byte the same):
+
+7. `txtstrct_7_display.png`: 表示, the structure from its first line. The
+   display after 構造解析実行 in the full session (`run --full`) is the
+   same picture, byte for byte.
+8. `txtstrct_8_display_end.png`: the same after ESC `>` typed: the last
+   lines, to 結論.
+9. `txtstrct_9_compile_rule_menu.png`: コンパイル's pop-up rule menu.
+10. `txtstrct_10_compile_done.png`: its four messages and コンパイル終了;
+    the session waits for the next command.

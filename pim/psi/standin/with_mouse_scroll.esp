@@ -1,0 +1,10 @@
+% SCAFFOLDING stand-in for SIMPOS's window nature `with_mouse_scroll`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the
+% class is lost (2026-12-27).  window.md §1.2: "scroll by mouse movement and
+% by button clicks; read returns `scroll_request(Offset)`" (1985); USAGE
+% kwic-esp src/displays.esp:894, pimmutil scrolling_view_window.
+% NOT DONE: no scroll_request/1 is given, so such a window scrolls by its
+% program's own commands and bars alone (OURS).
+
+class with_mouse_scroll has
+end.

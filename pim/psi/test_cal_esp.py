@@ -233,14 +233,12 @@ class Contexts(unittest.TestCase):
 
     def test_tree_drawings(self):
         # all_clear leaves the root (3 drawings); load draws the saved
-        # tree again, one drawing more than before the save (12, not 11;
-        # OBSERVED 2026-12-12).  The tree read back is the tree written,
-        # term for term (the file's text and the term gett/2 gives,
-        # unparsed, compared 2026-12-12), so the extra drawing is CAL's
-        # redraw, not the reader's
+        # tree again, the 11 drawings there were before the save (12 until
+        # 2026-12-27, when a cut in a primary was its own and a second one
+        # drew once more, kl0.METHOD_CUT)
         _stop, rep = session('contexts')
         self.assertEqual([rep['texts'][k].get('tree_drawings') for k in rep['stages']],
-                         [None, 3, 3, 7, 11, 11, 11, 11, 3, 12, 12, None])
+                         [None, 3, 3, 7, 11, 11, 11, 11, 3, 11, 11, None])
 
 
 @unittest.skipUnless(have_archive(), 'the CAL archive is not on disk')
@@ -363,8 +361,11 @@ class Debugger(unittest.TestCase):
 
     def test_stop_at_interpreter(self):
         stop, rep = session('debugger')
-        self.assertEqual(stop, 'simpos: send simpos##interpreter:create/3 (class class not loaded)')
-        self.assertEqual(rep['where'][0], 'contrainte##cal_debugger @d0')
+        # since S6 (2026-12-27) create/3 runs (standin/interpreter.esp) and
+        # the debugger's initialisation (init.esp:687) asks for its next
+        # missing class, dummy_debugger
+        self.assertEqual(stop, 'simpos: send simpos##dummy_debugger:new/2 (class class not loaded)')
+        self.assertEqual(rep['where'][0], 'contrainte##as_cal_debugger_initiation @382')
 
     def test_compiles_whole(self):
         import cal_esp

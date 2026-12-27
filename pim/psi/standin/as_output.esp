@@ -48,25 +48,24 @@ instance
 % the rows written ([[Row, Codes], ...], Codes a list of character codes
 % from column 0); the cursor's cell.
 attribute output := yes, text_rows := [], col := 0, row := 0;
+% OURS (GRAPE, put_line/2 below): the column a line feed goes to
+attribute line_start := 0;
+% OURS (GRAPE, with_cell_units.esp): yes where text put on a drawing
+% replaces it; no, the drawings go over the text, as the other windows'
+% screens have it
+attribute text_replaces := no;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): one character at the cursor, which moves one forward.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 write/2; the body OURS)
 :write(W, 13) :- !, W!col := 0;
-:write(W, 10) :- !, W!col := 0, W!row := W!row + 1;
+:write(W, 10) :- !, W!col := W!line_start, W!row := W!row + 1;
 :write(W, C) :- put_codes(W, [C]);
 
 % INTERPOLATED (selector PRINTED-INTERFACE TM-112 p16, window.md §2.3; body
 % OURS): a string at the cursor, which moves past it.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16; the body OURS)
 :write_line(W, S) :- codes(S, Cs), put_codes(W, Cs);
-% examds (IFS No.67, 2026-12-27): put_line/2 (window.md §2.3 "write a line
-% (message windows)", USAGE kwic-esp windows.esp:148; examds k_sim_win0.esp
-% make/3).  INTERPOLATED (selector USAGE; body OURS): as write_line/2, no line
-% feed after it: examds writes one into a window one line high
-% (`size(ch(Nw), ch(1))`), where a feed would scroll it away.
-% LABEL: INFERENCE (USAGE examds)
-:put_line(W, S) :- :write_line(W, S);
 
 % INTERPOLATED (selector and arguments USAGE `(W, Row, String)`, see the
 % head; body OURS): the string at the start of row Row (the cursor there
@@ -90,8 +89,8 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p16 move_cursor/3; cells
 % INFERENCE, see the head)
 :move_cursor(W, X, Y) :- #as_output!dot_cursor == on, melt(W!units, Us), Us = [1, 1], !,
-        freeze([X, Y], F), W!dots_at := F;
-:move_cursor(W, X, Y) :- W!col := X, W!row := Y;
+        freeze([X, Y], F), W!dots_at := F, W!line_start := 0;
+:move_cursor(W, X, Y) :- W!col := X, W!row := Y, W!line_start := 0;
 % OURS: move_cursor/3's place in dots ([X, Y]; 0 none)
 attribute dots_at := 0;
 
@@ -100,6 +99,23 @@ attribute dots_at := 0;
 % window's text is written; body OURS): the window's font, as set_font/2
 % LABEL: INFERENCE (USAGE)
 :change_font(W, F) :- :set_font(W, F);
+
+% :put_line(W, String) -- GRAPE (IFS No.29, 2026-12-26): mat_table.comp:
+% 236-252 write_term_y/3 moves the cursor to column 1 once, then for each
+% name sends put_line/2 and two key#lf; the names stand two rows apart
+% (:79, :209) beside a rule at the middle of column 0 (hikaku.comp:393,
+% 400).  So the string is written at the cursor, the cursor goes back to
+% where it was, and a line feed keeps that column (INFERENCE; the cursor
+% back also fits MENDELS's titles put again and again on one row, which
+% inferior_io_form.esp's own put_line/2 reads as a wrap).  examds (IFS
+% No.67, 2026-12-27; k_sim_win0.esp make/3; window.md §2.3 "write a line
+% (message windows)", kwic-esp windows.esp:148) needs only that no line feed
+% follows: it writes one into a window one line high (`size(ch(Nw), ch(1))`),
+% where a feed would scroll it away.
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:put_line(W, S) :- C = W!col, R = W!row,
+        :write_line(W, S), W!col := C, W!row := R, W!line_start := C;
 
 % INTERPOLATED (selector PRINTED-INTERFACE TM-125 p16, window.md §2.3 with
 % move_cursor/3; body OURS): the cursor's column X and row Y, as
@@ -131,11 +147,38 @@ attribute dots_at := 0;
         :clip_inside(W, X, Y, R, B),
         cell(W, Id, Cw, Ch),
         melt(W!text_rows, TextRows), drawn_rows(TextRows, Id, Cw, Ch, X, Y, R, B);
+% :text_into(W, Iw, Ih) -- the rows drawn at (0, 0) of the surface the
+% device is aimed at (as_graphics.esp hardcopy/2 of a window not shown)
+% INTERPOLATED (selector and body OURS)
+:text_into(W, Iw, Ih) :- cell(W, Id, Cw, Ch),
+        melt(W!text_rows, TextRows), drawn_rows(TextRows, Id, Cw, Ch, 0, 0, Iw, Ih);
+
+% :draw_rows(W, Rows) -- TXTSTRCT (2026-12-27), OURS (selector and body):
+% each of Rows ([[Row, Codes], ...]) erased across the inside and drawn,
+% as draw_text/1 draws it on the erased inside; a row the inside does not
+% hold whole is not drawn (row_glyphs/8).
+% INTERPOLATED (selector and body OURS): see above.
+% LABEL: OURS (the look, see the head)
+:draw_rows(W, Rows) :-
+        :clip_inside(W, X, Y, R, B),
+        cell(W, Id, Cw, Ch),
+        rows_again(Rows, Id, Cw, Ch, X, Y, R, B);
 
 local
 
 cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
 cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
+rows_again([], _, _, _, _, _, _, _) :- !;
+rows_again([[Row, Cs] | Rs], Id, Cw, Ch, X, Y, R, B) :-
+        Ty = Y + Row * Ch,
+        row_erased(X, Ty, R, Ch, B),
+        row_glyphs(Cs, Id, Cw, Ch, X, Ty, R, B),
+        rows_again(Rs, Id, Cw, Ch, X, Y, R, B);
+
+row_erased(X, Y, R, Ch, B) :- X < R, Y + Ch =< B, !,
+        :fill(#bitmap_display, X, Y, R - X, Ch, reset);
+row_erased(_, _, _, _, _);
+
 
 % a string's codes, as a list
 codes(S, Cs) :- string(S, N, _), codes(S, 0, N, Cs);
@@ -165,8 +208,21 @@ put_codes(W, Cs) :-
         drop(P, W!col + N, Post),
         appended(Pre, Cs, A),
         appended(A, Post, New),
+        over_drawings(W!text_replaces, W, W!row, W!col, N, Cs),
         W!col := W!col + N,
         set_row(W, W!row, New);
+
+% the cells cleared and the codes drawn, among the drawings (OURS)
+over_drawings(no, _, _, _, _, _) :- !;
+over_drawings(_, _, _, _, 0, _) :- !;
+over_drawings(yes, W, Row, Col, N, Cs) :-
+        cell(W, _, Cw, Ch),
+        new_string(S, N, 16), filled(Cs, S, 0),
+        X is Col * Cw, Y is Row * Ch, Wd is N * Cw,
+        :draw_filled_rectangle(W, X, Y, Wd, Ch, reset),
+        :draw_string(W, X, Y, S, W!window_font, set);
+filled([], _, _) :- !;
+filled([C | Cs], S, I) :- set_string_element(S, I, C), filled(Cs, S, I + 1);
 
 set_row(W, Row, Cs) :-
         melt(W!text_rows, TextRows), without_key(TextRows, Row, Rs),

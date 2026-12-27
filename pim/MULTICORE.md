@@ -87,6 +87,13 @@ This is the same command for both setups: the quick path's downloaded
 `LINK.pkl`, which is read only when `slim.pkl` is missing. PyPy 3
 (`pypy3` in place of `python3`) is optional.
 
+With less than 16 GB, add `--heap 10000000` (heap cells for each PE;
+the default is 25,165,824). On a 15 GB Linux machine with no swap, the
+scripted demo (`demo.py none --n 16`, no `--shell`) was killed for lack of
+memory at 14 queens with the default, and passed all 26 steps with
+`--heap 10000000` (2026-12-27). A program that needs more live data than
+that on one PE stops with `heap full`.
+
 `--n` sets the number of PEs; each PE is one OS thread. PIMOS prints
 its greeting and `Shell>>` after a few seconds: 2-3 s on 4 threads and
 about 7 s on 16 (2026-12-23, load average 90). Of that, the boot from
@@ -844,19 +851,20 @@ OBSERVED sy1, sy2, sys1, tune_*:
 - `change_password` (since 2026-12-24, rows15-52 passwd) asks
   `Old Password:`, `New Password:`, `Retype New Password:` (nothing
   echoed). A wrong old password prints `Sorry` (HELD). The right one
-  (`""`) prints `Sorry` too: the stand-in refuses to write
-  `pimos:pimos.logins` (OURS; a FEP that writes it would print nothing).
+  (`""` at first) prints nothing, and the new one counts from then on
+  (since 2026-12-27). The changed table is a copy in your `--home`
+  directory (`.pimos/pimos.logins.N`, OURS; the held file is never
+  written): start again with the same `--home DIR` and `--password NEW`
+  to log in. Without `--password` that login is refused.
   Control-C at a password prompt does not stop it: the next lines typed
   are taken as passwords.
-- `rmonitor`, `pmeter`, `amonitor` run since 2026-12-26 (row 47,
-  `docs/shell_probe_2026-12-26_row47/`), with four limits.
-  - **They always show full load.** Each sample says run time = the
-    interval, idle time 0, no GC, whatever the PEs do: like the
-    reference model, `ref/native` does not measure idle, message or GC
-    time while the profile is on.
+- `rmonitor`, `pmeter`, `amonitor` run since 2026-12-26 and show real load
+  since 2026-12-27 (row 47, `docs/shell_probe_2026-12-27_row47/`): idle time
+  and GC as measured on these PE threads. Three limits.
   - **No window here.** `demo.py`'s FEP stand-in takes the samples and
     draws nothing. Start with `PIMNATIVE_FEPLOG=1` to log its packets on
-    stderr; `python3 ref/native/meter.py LOG` decodes them (4 PEs at most).
+    stderr; `python3 ref/native/meter.py LOG` decodes them (above 4 PEs start with
+    `PIMNATIVE_FEPLOG=4000`: whole packets).
   - **A meter typed without `&` holds the console**, because `demo.py`
     waits for quiet and a meter always has an alarm set. Control-C twice
     ends the session. `rmonitor &` gives the console back (row 3 (b)):
@@ -865,8 +873,9 @@ OBSERVED sy1, sy2, sys1, tune_*:
   - `setenv pmeter:interval = N`: N from 100 msec (HELD,
     `server/profiler/rdevice.kl1` 128). A smaller N stops the run
     (`reduction failure of arity 7 inside a shoen`).
-- ParaGraph (`paragraph`) needs a viewer on the host side, not written
-  (row 47).
+- ParaGraph (`paragraph`) runs with its own viewer, ICOT's, on the PSI:
+  `python3 psi/paragraph.py live node 16 --shots PREFIX`
+  (`psi/readme/paragraph.md`). `demo.py` itself has no PSI.
 - No network: PIMOS writes `CANNOT MAKE A TCPIP LOGIN SERVICE!!` at
   every boot because the stand-in has no TCP/IP login service (HELD
   message, row 52).

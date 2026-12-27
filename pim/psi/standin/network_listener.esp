@@ -1,0 +1,130 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_listener`: the network listener interface, "the interface that
+% can use every function the NCP gives; for writers of server systems"
+% (TM-401 PDF p6, folio 5).  EVERY SELECTOR AND ARGUMENT ORDER HERE IS THAT OF
+% THE HELD CALLERS (docs/lia_net.md §5.1: pimfep##pimos_remote_login_server,
+% _replier, as_pimos_login_requester), except the two marked OURS; the
+% bodies are OURS.  A status is 0 when all is well; others: 995 time out
+% (HELD-CALLER), 901 no such name, 902 refused, 903 no answer, 904
+% disconnected, 905 not committed, 906 too long (OURS).
+
+class network_listener has
+
+% INTERPOLATED from server @471, replier @2e6, requester @4cd: the third
+% argument is always `notify`, its meaning UNKNOWN
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:create(Class, L, _, St) :- :is_installed(#network_subsystem), !, :new(Class, L),
+        :create(#network_plug, P), L!plug := P, St = 0;
+:create(_, 0, _, 901);
+
+instance
+
+attribute plug := 0, socket := 0, profile := 0, waiting := 0, closed := no;
+
+% INTERPOLATED from server @48e, requester @600, replier @308
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:attach_user_profile(L, Profile, St) :- P = L!plug,
+        :open_socket(#network_subsystem!node, Profile!address /\ 255, S),
+        S!plug == 0, !, S!plug := P, P!socket := S, L!socket := S, L!profile := Profile, St = 0;
+:attach_user_profile(_, _, 901);
+
+% INTERPOLATED from pimfep##network_process_name get_process_name/3 @60
+% LABEL: INFERENCE (selector HELD-CALLER; body OURS)
+:get_profile(L, Profile) :- Profile = L!profile;
+
+% INTERPOLATED from server @49a and, before each further login, @1af
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:listen(L, St) :- L!socket \== 0, !, request(L, listen, 0, _), St = 0;
+:listen(_, 901);
+
+% INTERPOLATED from server @7a8, whose second argument is `all`
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:cancel_listen(L, all, St) :- request(L, cancel_listen, 0, _), St = 0;
+
+% INTERPOLATED from server @36e (`off`) and @31b, requester @3c8: a number
+% below 6, the seconds of the caller's timer over 61, plus 1, so minutes
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:set_waiting_time(L, off, St) :- !, L!waiting := 0, St = 0;
+:set_waiting_time(L, N, St) :- integer(N), L!waiting := N * 60, St = 0;
+
+% INTERPOLATED from server @37c, @562, requester @571
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:submit_read(L, Buffer, R, St) :- :submit_read(L, Buffer, 0, R, St);
+
+% INTERPOLATED (selector OURS): a read of one group's messages only (4D-9:
+% the user takes messages per cable or per plug)
+% LABEL: OURS
+:submit_read(L, Buffer, G, R, St) :- :request(#network_message, read, R), R!plug := L!plug,
+        R!buffer := Buffer, R!group := G, R!ticks := L!waiting,
+        :request(#network_manager, R), St = 0;
+
+% INTERPOLATED from server @38e, requester @341, @583, replier @211.  Each
+% caller takes the second element of the first vector and leaves the rest
+% void; that the first element is the request is OURS
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:wait(_, R, Answers) :- :get(R!reply, _), St = R!status, Answers = [{R, St}];
+
+% INTERPOLATED from requester @610: the last but one argument is UNKNOWN
+% (never read), 0 here.  A group name calls every member (TM-401 PDF p8)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:connect(L, _, Name, G, 0, St) :- :addresses(#network_address_table, Name, As), As \== [], !,
+        :create(#network_group, L!plug, G), :request(#network_message, connect, M),
+        :create(#list, T), :put_contents(T, As), M!address := T, M!socket := L!socket,
+        M!group := G, M!ticks := L!waiting, :request(#network_manager, M),
+        :get(M!reply, _), St = M!status;
+:connect(_, _, _, 0, 0, 901);
+
+% INTERPOLATED from server @642, requester @32f, replier @1ff
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:write_data(L, Buffer, G, M, St) :- :request(#network_message, write, M), M!group := G,
+        :send_words(Buffer, Data, Size), M!data := Data, M!size := Size,
+        :request(#network_manager, M), St = 0;
+
+% INTERPOLATED (selector OURS): the datagram mode (TM-401 PDF p6); To is a
+% list of process symbolic names, a group name being several addresses
+% LABEL: OURS
+:write_datagram(L, Buffer, To, M, St) :- all_addresses(To, As), !,
+        :request(#network_message, datagram, M), M!socket := L!socket,
+        :send_words(Buffer, Data, Size), M!data := Data, M!size := Size,
+        :create(#list, T), :put_contents(T, As), M!address := T,
+        :request(#network_manager, M), St = 0;
+:write_datagram(_, _, _, 0, 901);
+
+% INTERPOLATED from server @6b6.  INFERENCE: the names of the OTHER members,
+% since the server turns them into the one address of its caller
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:consult_group_member(_, G, Names, 0) :- :get_contents(G!cables, L), names(L, Names);
+
+% INTERPOLATED from server @729 (the server's listener gives the group to
+% the replier's)
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:grant_network_group(_, L2, G, St) :- :request(#network_message, grant, M), M!group := G,
+        M!plug := L2!plug, :request(#network_manager, M), :get(M!reply, _), St = M!status;
+
+% INTERPOLATED from server @426, replier @151
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:disconnect(L, G, St) :- request(L, disconnect, G, _), St = 0;
+
+% INTERPOLATED from server @82b, requester @47b, @646
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:close(L, St) :- L!closed == yes, !, St = 0;
+:close(L, St) :- L!closed := yes, request(L, close, 0, _), St = 0;
+
+local
+
+request(L, Kind, G, M) :- :create(#network_message, Kind, M), M!plug := L!plug, M!socket := L!socket,
+        M!group := G, :request(#network_manager, M);
+
+names([], []) :- !;
+names([C | L], [N | Ns]) :- :consult_process_name(#network_address_table, C!to, N), names(L, Ns);
+
+all_addresses([], []) :- !;
+all_addresses([N | Ns], As) :- :addresses(#network_address_table, N, A), A \== [],
+        all_addresses(Ns, B), joined(A, B, As);
+
+joined([], B, B) :- !;
+joined([X | A], B, [X | C]) :- joined(A, B, C);
+
+end.

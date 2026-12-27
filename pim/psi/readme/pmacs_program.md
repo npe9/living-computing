@@ -471,7 +471,7 @@ the json is current, 14 injections since 2026-12-14):
 | kept_below_not_copied | `save_memory.esp` | test_frames, test_screens_as_whole_saves |
 | pmacs_whole_save | `pmacs.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
 | erased_pane_counted | `pmacs_window.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
-| gap_down_off_by_one | `editor_text_buffer.esp` | test_gap_buffer, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
+| gap_down_off_by_one | `editor_text_buffer.esp` | test_gap_buffer, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
 | gap_never_grows | `editor_text_buffer.esp` | test_catalogue, test_frames, test_gap_buffer, test_held_transcript, test_pmacs_buffers, test_pmacs_echo, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window, test_text_pane, test_typed_equals_placed |
 | print_word | `librarian.esp` | test_t7_frames, test_t7_text_pane |
 | print_nothing_kept | `librarian.esp` | test_t7_printed |
@@ -516,7 +516,7 @@ logged in by the boot program) is unchanged, so no earlier pin moved.
 | `coordinator.esp` logged_in/2 | the coordinator's process takes the user and world, reads the login file, adds the system items, redraws the band: `USER : me` (TM-134 PDF p68, SCREENSHOT) | OURS (order, selector) |
 | `coordinator.esp` system_items/1 | `garbage collection` and `shut down` at the end of the login file's last column (the held login.com's second column has room, so the menu keeps its size and every item its place); only after a typed login | labels PRINTED (TM-181 p3; TM-143 p3); place OURS |
 | `coordinator.esp` shut_down/1 | every program started from the menu that has a window exterminated, every window killed top first, then no event taken (`shut`) | RECONSTRUCTED-FROM-MANUAL (TM-134 PDF p67, folio 63: "if "shut down" is chosen, every window vanishes and it ends"); body OURS. The held archives hold no SIMPOS shut down (grepped: only kappa2's DBMS file manager and PIMOS's shutdown server) |
-| `garbage collection` (C7) | counted in `collections`; nothing collected (TM-1021's modes not modelled) | OURS |
+| `garbage collection` (C7) | counted in `collections`; since 2026-12-27 it collects and shows the figures ([`interpreter_gc.md`](interpreter_gc.md)) | OURS |
 
 What the test checks: the band before login reads `USER :`, after it
 `USER : me`; after `kill` the screen above the band is the one before the

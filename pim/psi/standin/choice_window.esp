@@ -26,7 +26,7 @@ nature standard_choice_window;
 % sheet is put.
 % The cut (2026-12-27, the parallel GOG): this create/3 replaces the
 % inherited one, which a later `fail` ran as a second window (kl0.py
-% cut_to_send).
+% METHOD_CUT).
 % INTERPOLATED (option USAGE window_test.esp:109; body OURS)
 % LABEL: INFERENCE
 :create(Class, Options, W) :-

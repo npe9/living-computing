@@ -392,7 +392,48 @@ class Census(unittest.TestCase):
         # labeled_sash get_title/2, 6 rows more, all success).  Beside the
         # above, row by row against that tree: 67 rows more (39 of its
         # methods were there already), none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11587, 280))
+        # ICOTEXT past LAX (2026-12-26, rows listed): 4 rows more, the new
+        # as_superior do_forcing_input/2 (INFERENCE) inherited by the four
+        # superior windows named above, all refused (the probe's slot 0 for
+        # the buffer); none gone
+        # 2026-12-26 (GRAPE, 11,225 -> 11,239): basic_window dot_set/4 on
+        # the 12 held window classes, as_graphics get_point_value/4 and
+        # as_output put_line/2 on csp_boot_redio_back_window; each runs
+        # and fails on the census's arguments (failure 1,399 -> 1,413); 13
+        # rows beside the above (integrate-2), put_line/2 being examds's row
+        # TXTSTRCT's structure display (2026-12-27, row by row against
+        # 249903ec's stand-ins, variable names normalised): 15 rows more,
+        # the new (OURS) basic_window redraw_rows/2 inherited by 12 csp
+        # windows and menus (success: not on the screen), as_output
+        # draw_rows/2 by csp_boot_redio_back_window (failure) and
+        # standard_editor stops_on_last_line/1 by fep_editor and
+        # pimos_window_editor (refused, get_interpreter/2 to a slot
+        # constant); none gone, none changed
+        # EUODHILOS's sheet of thought (2026-12-26, row by row against
+        # master 95ab25e5, variable names normalised): 19 rows more, none
+        # gone, none changed: the new labeled_sash get_title/2 (6, success)
+        # and as_menu retrieve_all_strings/2 (7, success) on the csp menus;
+        # as_superior read_with_code/4 (4, refused: get/2 to the slot
+        # constant 0, as read_with_code/3's rows); as_markers
+        # get_marker_type/3 and reshape_marker/7 (2, refused, unbound
+        # receiver) on csp_boot_redio_back_window
+        # KWIC's editor (2026-12-26, row by row against d15b041b):
+        # standard_editor is_word_processor_mode/1 (2, failure) on
+        # pimmcsp##fep_editor and pimos_window_editor
+        # LIA-net (2026-12-27; row by row against 5471d881): 11 rows more, the
+        # methods remote_device_manager inherits from as_server_program (10)
+        # and process get_program_name/2; 2 changed (as_fep_receiver and
+        # as_remote_sender go on: network_type/3, nline connect/3), none gone
+        # TCP/IP (2026-12-27: pmacs_window resign_window/1, alarm_watch
+        # on_after/4 and the messenger's vector): 2 rows more
+        # the printer system (2026-12-27, row by row against cloud/
+        # integrate-1 5471d881): 44 rows more, new stand-in methods
+        # inherited: basic_window inside_dots/3 and middle_click/4 (12
+        # each), warp_mouse/3 8, as_resource assign/2 3, with_lock locked/2 2,
+        # and one each of as_graphics hardcopy/1, /2, /5, expand/9,
+        # draw_graph/2, process parent/2, as_output text_into/3; none gone,
+        # none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11680, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -493,8 +534,24 @@ class Census(unittest.TestCase):
         # census's 20,000 (19 'no slot', 7 'receiver a slot constant', 4
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
-        self.assertEqual(dict(out), {'success': 4159, 'failure': 1437, 'refused': 5896, 'step limit': 60,
-                                     'exception': 35})
+        # TXTSTRCT (the 15 rows above): success +12, failure +1, refused +2
+        # F6 eighteenth (2026-12-27, decision F6-40): the census's budget is
+        # 40,000 steps (kl0.fep_machine): those 30 rows reach their refusal
+        # again, 5,783 -> 5,813 and step limit 60 -> 30, the figures before
+        # the kernel's new
+        # EUODHILOS's sheet of thought (2026-12-26, test_totals' 19 rows):
+        # success +13, refused +6
+        # KWIC's editor (2026-12-26, test_totals' 2 rows): failure +2
+        # gap G1 (2026-12-27, kl0.METHOD_CUT: a primary's cut goes back to the
+        # send; row by row): no new row, 14 changes, all through the pseudo
+        # CSP's csp_mm_reg/3, whose first clause `avoid_reg(Name), !, fail`
+        # the census's unbound Name meets: its 4 rows success -> failure, and
+        # 10 rows of pseudo_csp_pe that ask it (get_packet/4, get_goal_args/3,
+        # ..) refused (receiver a slot constant) -> failure
+        # the printer system (test_totals' 44 new rows): success +25, failure
+        # +13, refused +3, step limit +2, exception +1
+        self.assertEqual(dict(out), {'success': 4201, 'failure': 1483, 'refused': 5928, 'step limit': 32,
+                                     'exception': 36})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -599,8 +656,22 @@ class Census(unittest.TestCase):
         # (alone; beside the above, the 67 new and 17 changed rows)
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
-        self.assertEqual(dict(cats), {'run': 5631, 'artefact': 5681, 'standin': 56, 'machine': 8,
-                                      'simpos': 61, 'files': 128, 'opcode': 22})
+        # ICOTEXT past LAX (test_totals' 4 new rows): artefact +4
+        # TXTSTRCT (test_totals' 15 new rows): run +13, artefact +2
+        # F6 eighteenth (2026-12-27, F6-40's 40,000 steps): both back
+        # EUODHILOS's sheet of thought (test_totals' 19 new rows): run +13,
+        # artefact +6
+        # KWIC's editor (test_totals' 2 new rows): run +2
+        # LIA-net (test_totals' 11 new and 2 changed rows): run +10,
+        # artefact +2, standin -1
+        # gap G1 (2026-12-27): test_totals' 10 refused rows, artefact -> run
+        # TCP/IP (test_totals' 2 new rows): run +2; one row standin -> artefact
+        # the printer system (test_totals' 44 new rows): run +39, artefact +5
+        # The garbage collector (S13, 2026-12-27): memory_manager is now a
+        # stand-in, so the one send of it no model answers is `standin`, not
+        # `simpos` (the rows are the same but for that refusal's words)
+        self.assertEqual(dict(cats), {'run': 5720, 'artefact': 5683, 'standin': 55, 'machine': 8,
+                                      'simpos': 60, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -629,7 +700,8 @@ class Census(unittest.TestCase):
         # command/7's new 'no method' stop
         # F6 seventeenth (2026-12-26): (2,158, 2,125), the 19 'no slot' rows
         # that reach the step limit first under the kernel's new (test_totals)
-        self.assertEqual(S.supplied(self.m, self.rows), (2158, 2125))
+        # F6 eighteenth (2026-12-27, F6-40's 40,000 steps): (2,177, 2,144) again
+        self.assertEqual(S.supplied(self.m, self.rows), (2177, 2144))
 
     def test_boot_path_first_stops(self):
         # the first stop of each boot-path method run alone (directed by

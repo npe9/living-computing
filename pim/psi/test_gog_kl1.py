@@ -57,14 +57,12 @@ def packets(route, way):
     return [t for t in out if t is not None]
 
 
-def compiled(text, cut):
+def compiled(text):
     import espc
     import kl0 as K
     ts, failed = espc.compile_text(text, 'user')
     assert not failed, failed
-    m = K.Machine(espc.library(ts))
-    m.cut_to_send = cut
-    return m
+    return K.Machine(espc.library(ts))
 
 
 def machine():
@@ -173,9 +171,9 @@ nature ex1;
 :p(C, 2);
 end."""
 
-    def answers(self, cut, cid, name):
+    def answers(self, cid, name):
         import kl0 as K
-        m = compiled(self.CLASSES, cut)
+        m = compiled(self.CLASSES)
         return [r[0] for r in K.call_class_method(m, 'user##' + cid, name, [K.Var()])]
 
     def test_cut_to_send(self):
@@ -183,17 +181,10 @@ end."""
         # own name is as one with both classes' clauses (program-e.tex
         # 6186-6227), so its cut drops the inherited one; an after demon's
         # cut leaves one solution (Example 4, :6338-6356)
-        self.assertEqual(self.answers(True, 'ex2', 'p'), [2])
-        self.assertEqual(self.answers(True, 'ex4', 'q'), [1])
-        self.assertEqual(self.answers(True, 'ex5', 'p'), [2, 1])        # no cut: both
-        self.assertEqual(self.answers(True, 'ex3', 'q'), [1, 2, 3])
-
-    def test_cut_default(self):
-        # every other program's: unchanged (the owner's 2026-12-10 decision)
-        self.assertEqual(self.answers(False, 'ex2', 'p'), [2, 1])
-        # Example 4's `after` cut reaches the whole method for every program
-        # (kl0 METHOD_CUT, owner decision 2026-12-26)
-        self.assertEqual(self.answers(False, 'ex4', 'q'), [1])
+        self.assertEqual(self.answers('ex2', 'p'), [2])
+        self.assertEqual(self.answers('ex4', 'q'), [1])
+        self.assertEqual(self.answers('ex5', 'p'), [2, 1])        # no cut: both
+        self.assertEqual(self.answers('ex3', 'q'), [1, 2, 3])
 
 
 class StandIns(unittest.TestCase):

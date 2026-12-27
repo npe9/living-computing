@@ -1,8 +1,13 @@
 """The SIMPOS methods Kappa-II needs as kl0 models, installed on a machine
 of psi/kappa2.py only.  OURS; one label a method in LABELS.
 The methods written in ESP are in kappa2_esp/ext_*.esp, each with its source."""
+import os
+import struct
 
 LABELS = {
+    'wildcard rename/5, name/4': 'INFERENCE (USAGE BCKTSAV.ESP:206, BCKDSAV.ESP:175, BCKFIF.ESP:828; the matcher OURS, as string/4\'s)',
+    'binary_file make_only/3': 'INFERENCE (a logical name in the pathname, BCKFIF.ESP:1501; the shared model otherwise)',
+    'pcb word 3 of the system processes': 'OURS (0: they take no time here)',
     'disk_unit transfer/5': 'OURS (the pages of a logical volume, kept on the machine; a page never written is zero)',
     'library check_info/3': 'INFERENCE (the kind `template\' answered as `object\'; what is loaded OURS)',
     'standard_io_buffer begun_with/2': 'OURS (create/3 with a string, USAGE MDUCONV.ESP:406)',
@@ -13,6 +18,13 @@ LABELS = {
     'symbolizer get_atom_token/3, get_number_token/3, enter_atom/3, in/2, get_atom/3':
         'INFERENCE (tokens as code lists, USAGE pool.esp:140-147; an atom entered is itself, KP_ARO.ESP:81)',
 }
+# kappaBCK_timer and kappaLUU_timer (BCKTIME.ESP, LUUTIME.ESP) read word 3
+# of the process control blocks of four system processes (memory manager,
+# timer handler, overseer of I/O time-outs, calendar clock: the slots
+# s_*_no) at the start and the end of the work and print the differences as
+# time.  OURS: those processes take no time on this machine, so the word
+# stays 0.  The numbers: LUUTIME.ESP's and BCKTIME.ESP's slots (HELD).
+SYSTEM_PROCESSES = (2, 8, 17, 36)
 PAGE = 2048             # 16-bit elements (manual 7: 4,096 bytes)
 
 
@@ -34,12 +46,70 @@ def of_words(ws, size):
     return [y for w in ws for y in (w >> 8, w & 255)]
 
 
+# 2026-12-27 (OURS): the image file of the raw disk the units are areas of,
+# ($KAPPA2_DISK) or None: the pages stay in memory, as before.  With one, a unit is there
+# again in the next session (restore_units)
+DISK_IMAGE = os.environ.get('KAPPA2_DISK') or None
+
+
+class RawDisk:
+    """disk_unit's disk in a file.  OURS: page 0 a table of the units, 32
+    bytes each: the name (16 bytes, ASCII), the first page, the pages; then
+    the disk's pages of 4,096 bytes in order, 16-bit words high byte first.
+    (Kappa-II's own format is inside the units, HELD: FLM.MAC.)"""
+    ENTRY = struct.Struct('>16sII8x')
+
+    def __init__(self, path):
+        self.f = open(path, 'r+b' if os.path.exists(path) else 'w+b')
+        self.units = {}
+        table = self.f.read(2 * PAGE)
+        for k in range(0, len(table) - 31, 32):
+            name, start, pages = self.ENTRY.unpack(table[k:k + 32])
+            if name[0]:
+                self.units[name.rstrip(b'\0').decode('ascii')] = start, pages
+
+    def unit(self, name, start, pages):
+        """the pages of a unit, as the dictionary of kappa_disk"""
+        if self.units.get(name) != (start, pages):
+            self.units[name] = start, pages
+            self.f.seek(0)
+            self.f.write(b''.join(self.ENTRY.pack(n.encode('ascii'), s, p) for n, (s, p) in self.units.items())
+                         .ljust(2 * PAGE, b'\0'))
+        return Area(self.f, start)
+
+
+class Area:
+    def __init__(self, f, start):
+        self.f, self.at = f, 1 + start
+
+    def get(self, page):
+        self.f.seek((self.at + page) * 2 * PAGE)
+        return list(struct.unpack('>%dH' % PAGE, self.f.read(2 * PAGE).ljust(2 * PAGE, b'\0')))
+
+    def __setitem__(self, page, words):
+        self.f.seek((self.at + page) * 2 * PAGE)
+        self.f.write(struct.pack('>%dH' % PAGE, *words))
+        self.f.flush()
+
+
+def restore_units(m):
+    """the units of the raw disk's table, made by disk_unit's own create/5"""
+    import kl0 as K
+    U = K.ClassRef('simpos##disk_unit')
+    for name, (start, pages) in m.kappa_raw.units.items() if m.kappa_raw else ():
+        if next(m.solve_send(U, 'create', [K.Var(), K.Str(name), start, pages, U]), False) is not True:
+            raise RuntimeError('the raw disk image: the unit %s does not fit' % name)
+
+
 def install(m):
     import kl0 as K
     import two_three_tree
     m.models = dict(m.models)
     m.kappa_disk = {}           # {volume name: {page: [2048 words]}}
+    raw = m.kappa_raw = RawDisk(DISK_IMAGE) if DISK_IMAGE else None
     m.kappa_io = {'read': 0, 'write': 0}
+    for n in SYSTEM_PROCESSES:
+        m.pcb[(n, 3)] = 0
     m.short_source = True               # kl0 op_copy_string_elements
     two_three_tree.install(m)
     m.models[('simpos##two_three_tree', 'class', 'put_contents', 4)] = put_contents
@@ -52,7 +122,8 @@ def install(m):
         part of the buffer"""
         cmd, buf, page, _e, u = (K.deref(m.x[i]) for i in range(5))
         name, pages = K.deref(m.get_slot(u, 'name')).text, m.get_slot(u, 'pages')
-        disk = m.kappa_disk.setdefault(name, {})
+        disk = m.kappa_disk.setdefault(name, {}) if raw is None else \
+            raw.unit(name, K.deref(m.get_slot(u, 'start')), pages)
         err = 'normal'
         n = len(as_words(buf)) // PAGE
         if not n or not 0 <= page <= pages - n:
@@ -70,6 +141,11 @@ def install(m):
             m.kappa_io[cmd.name] += n
         return m.proceed() if m.unify(m.x[3], K.Atom(err)) else m.fail()
     m.models[('simpos##disk_unit', 'instance', 'transfer', 5)] = transfer
+    M = ('simpos##binary_file', 'class', 'make_only', 3)
+    m.models[M] = with_logical_name(m.models[M])
+    W = 'simpos##wildcard'
+    m.models[(W, 'class', 'rename', 5)] = wildcard_rename
+    m.models[(W, 'class', 'name', 4)] = m.models[(W, 'class', 'string', 4)]
     symbolizer(m)
     P = ('simpos##process', 'instance')
     m.models[P + ('exterminate_core', 1)] = m.models[P + ('exterminate', 1)]
@@ -112,6 +188,45 @@ def put_contents(m):
     new = T._items(m.x[1])
     old = [x for x in T._items(m.x[0]) if not any(T._same(x[0], y[0]) for y in new)]
     return m.proceed() if m.unify(m.x[2], T._term(old + new)) else m.fail()
+
+
+def with_logical_name(make_only):
+    """make_only/3 of `me:gene.bck' (BCKFIF.ESP create_file/4: DIRECTORY
+    me: and the name): the logical name's directory first, as kl0's
+    retrieve finds it (INFERENCE)."""
+    import kl0 as K
+
+    def model(m):
+        path = K.deref(m.x[1])
+        if isinstance(path, K.Str) and ':' in path.text:
+            name, rest = path.text.split(':', 1)
+            d = m.fs_lookup(m.get_slot(K.ClassRef('simpos##directory'), 'root'), name + ':', 0)
+            if d is None:
+                return m.fail()
+            m.x[1] = K.Str('%s>%s' % (K.deref(m.get_slot(d, 'full_name')).text.rstrip('>'), rest))
+        return make_only(m)
+    return model
+
+
+def wildcard_rename(m):
+    """:rename(#wildcard, From, To, Names, ^[{Name, New}, ...]): each name
+    of the list that From matches, with what its asterisks stand for put at
+    To's, in order: "*" to "*.bck" (BCKTSAV.ESP:206), "*.*" to "*.bck"
+    (BCKDSAV.ESP:175, a file's type changed).  INFERENCE"""
+    import re
+    import kl0 as K
+    pat, to = K.deref(m.x[0]).text, K.deref(m.x[1]).text
+    rx = re.compile('^' + '(.*)'.join(re.escape(p) for p in pat.split('*')) + '$', re.S)
+    out, t = [], K.deref(m.x[2])
+    while isinstance(t, K.Cons):
+        name = K.deref(t.args[0])
+        hit = rx.match(name.text)
+        if hit:
+            parts = to.split('*')
+            stars = list(hit.groups()) + [''] * len(parts)
+            out.append(K.Vec([name, K.Str(''.join(a + b for a, b in zip(parts, stars[:len(parts) - 1] + [''])))]))
+        t = K.deref(t.args[1])
+    return m.proceed() if m.unify(m.x[3], codes_list(K, out)) else m.fail()
 
 
 def gip_expand(m):

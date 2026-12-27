@@ -105,6 +105,31 @@ REWRITES = {
         ('class winWithIcon has\n\n% with_kwic_icon %\n\n    nature\n        with_icon ;',
          'class winWithIcon has\n\n% with_kwic_icon %\n\n    nature\n        with_icon , kwic_icon_display_slot ;',
          'with_icon display slot'),
+        # outDev.esp:499-501 blinks the message, `:background(Mw,black), :beep(Mw)`, as
+        # scrolls.esp's marker below (2026-12-27)
+        ('class winMessage has\n\n% kwic_message %\n\n    nature\n        with_border ,',
+         'class winMessage has\n\n% kwic_message %\n\n    nature\n        with_border , as_graphics , with_bell ,',
+         'winMessage background and beep'),
+    ],
+    # the middle button in the output window is its command menu (kwod.tex
+    # "ファイル，プリンタ，テキスト・バッファ出力": 用例表示部をマウス中1回クリック,
+    # HELD; displays.esp:417-418 command(mouse#m, _, output_menu), mouse#mm):
+    # the coordinator stand-in gives it to its window manipulator unless a
+    # window owns it (coordinator.esp own_middle/3; 2026-12-27, OURS place)
+    SRC_DIR + 'displays.esp': [
+        ('    Prog!output_window := Window,\n',
+         '    Prog!output_window := Window,\n'
+         '    :own_middle( #coordinator , Window , m ), :own_middle( #coordinator , Window , mm ),\n',
+         'the output window owns the middle button'),
+    ],
+    # the output window's black marker (`:background(Obj,black)`, :919): a
+    # window class with no as_graphics among its natures, where the
+    # stand-ins have background/2 (2026-12-27; INFERENCE that SIMPOS has it
+    # for every window)
+    SRC_DIR + 'scrolls.esp': [
+        ('class srlH_marker has\n\n% kwic_horizontal_scroll_marker %\n\n    nature\n        with_border ,',
+         'class srlH_marker has\n\n% kwic_horizontal_scroll_marker %\n\n    nature\n        with_border , as_graphics ,',
+         'srlH_marker background'),
     ],
     SRC_DIR + 'dtCompiler.esp': [
         (':set_package( LibUtil , DeclPackage ),\n    :catalogue( LibUtil , [ DeclSource ] , DeclId );',
@@ -519,18 +544,13 @@ end.
 # the date_time stand-in holds (standin/date_time.esp, its class slot date).
 # LABEL: OURS (selector HELD USAGE)
 #
-# standard_temporary_scrolling_menu (missing from the stand-ins; window.md
-# §2 lists it with the scrolling menus, census row c:create/3): KWIC makes
-# its sheet command window (inSheet1.esp:362, fiKwInSheetCom) and its
-# feature-value windows (:418) with it.  INFERENCE: drawn as the
-# standard_temporary_menu stand-in (nature temporary_menu), with no
-# scrolling; here for this session only, as as_menu_input above.
-# LABEL: OURS (class name HELD USAGE)
-SIMPOS_SRC = """class standard_temporary_scrolling_menu has
-nature
-temporary_menu;
-end.
-class as_menu_input has
+# standard_temporary_scrolling_menu: KWIC makes its sheet command window
+# (inSheet1.esp:362, fiKwInSheetCom) and its feature-value windows (:418)
+# with it.  Defined here for this session until 2026-12-26, when
+# EUODHILOS's sheet of thought needed it too: now the shared stand-in
+# psi/standin/standard_temporary_scrolling_menu.esp, the same nature list
+# (temporary_menu, no scrolling; INFERENCE).
+SIMPOS_SRC = """class as_menu_input has
 instance
 :read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
 end.
@@ -622,8 +642,11 @@ def class_id_qualified(inner):
 # ordering use); the two readings differ: an open decision
 # (psi/readme/kwic_esp.md).  Bodies OURS.
 def _codes(text):
+    """TEXT's codes; an atom's name has a kanji as the cell `<hhhh>`, which
+    is that one code (2026-12-27: 出典:5G概要1 came out as its cells)"""
+    import re
     import espc
-    return [espc.jis_code(c) for c in text]
+    return [int(c[1:5], 16) if len(c) == 6 else espc.jis_code(c) for c in re.findall(r'<[0-9a-f]{4}>|.', text, re.S)]
 
 
 def _codes_list(m, codes):
@@ -878,7 +901,12 @@ def unparser_putt(m):
     text = simpos_files.unparse(K, m.x[0], quote=q)
     old = K.deref(m.get_slot(o, 'string'))
     new = K.Str('')
-    new.set_codes(list(old.codes()) + _codes(text))
+    # the text's `<xxxx>` tokens (a code ptfdump.ch has no letter for, a
+    # kanji among them) read back as their codes (2026-12-26: the keyword
+    # editor's macro pane showed `<494a>` for a kanji; esp_reader.text_codes
+    # is Str.codes line by line)
+    import esp_reader
+    new.set_codes(list(old.codes()) + esp_reader.text_codes(K, text))
     m.set_slot(o, 'string', new)
     return m.proceed()
 
@@ -888,8 +916,34 @@ def _slot_names(m, o):
     return [e.name for e in co.instance_slots]
 
 
+# set_unparsing_operator/2, get_unparsing_operator/2 (2026-12-26, the
+# keyword editor): inEditor2.esp:382-383 `:create(#fncSputt,SPT),
+# :set_unparsing_operator(SPT,OpPool)` (HELD USAGE; the pair as
+# standard_output_file's, window.md §2.4, and fncSputt's own class methods
+# functions.esp:503-509).  INFERENCE: the operator pool putt/2 writes with.
+# OURS: kept and answered; putt/2 above does not consult it (it writes
+# with psi/simpos_files.unparse's operators)
+def unparser_set_pool(m):
+    import kl0 as K
+    o = K.deref(m.x[1])
+    if not hasattr(m, 'kwic_unparse_pool'):
+        m.kwic_unparse_pool = {}
+    m.kwic_unparse_pool[o.serial] = K.deref(m.x[0])
+    return m.proceed()
+
+
+def unparser_get_pool(m):
+    import kl0 as K
+    o = K.deref(m.x[1])
+    p = getattr(m, 'kwic_unparse_pool', {}).get(o.serial)
+    if p is None:
+        return m.fail()
+    return m.proceed() if m.unify(m.x[0], p) else m.fail()
+
+
 UNPARSER_MODELS = {('quote_atom', 1): unparser_mode(True), ('unquote_atom', 1): unparser_mode(False),
-                   ('putt', 2): unparser_putt}
+                   ('putt', 2): unparser_putt, ('set_unparsing_operator', 2): unparser_set_pool,
+                   ('get_unparsing_operator', 2): unparser_get_pool}
 
 
 def utility_delete(m):
@@ -940,6 +994,50 @@ def window_set_mode(m):
     return m.run_combined(co, meth, None)
 
 
+# The output window (displays.esp, 2026-12-27) counts a window's inside in
+# characters, with get_inside_units/3 the character's dots: create_output_
+# window/6 (:125-169) takes get_inside_size/3's Width for `size(ch(Width),..)`
+# and `(Win - 2) * Wun` for dots, and shows two rows a sentence.  The shared
+# stand-ins answer dots, 1 x 1 a unit (basic_window.esp, TM-125 Table 1).
+# So the classes that window is made of answer in characters of their font,
+# in this run alone.  INFERENCE from that held use (EUODHILOS's hardcopy
+# window is counted so too, euod.py paper_size); OURS: kept in the driver.
+OUTPUT_WINDOWS = ('simpos##standard_window', PACKAGE + '##dspWindow', PACKAGE + '##dspScrollWindow')
+
+
+def _cell(m, w):
+    import kl0 as K
+    f = K.deref(m.get_slot(w, 'window_font'))
+    return [K.deref(m.get_slot(f, k)) for k in ('width', 'height')] if isinstance(f, K.Instance) else [11, 14]
+
+
+def inside_units(m):
+    """:get_inside_units(W, ^Wd, ^Ht) in OUTPUT_WINDOWS -- above"""
+    import kl0 as K
+    cw, ch = _cell(m, K.deref(m.x[2]))
+    return m.proceed() if m.unify(m.x[0], cw) and m.unify(m.x[1], ch) else m.fail()
+
+
+def inside_size(m):
+    """:get_inside_size(W, ^Columns, ^Rows) in OUTPUT_WINDOWS -- above"""
+    import kl0 as K
+    w = K.deref(m.x[2])
+    cw, ch = _cell(m, w)
+    on = {k: K.deref(m.get_slot(w, k)) == K.Atom('on') for k in ('border_flag', 'margin_flag')}
+    b = K.deref(m.get_slot(w, 'border_width')) if on['border_flag'] else 0
+    ms = K.deref(m.get_slot(w, 'margins'))
+    sides = [1 if on['margin_flag'] else 0] * 4
+    if isinstance(ms, K.Cons):
+        sides, t = [], ms
+        while isinstance(t, K.Cons):
+            sides.append(K.deref(t.args[0]))
+            t = K.deref(t.args[1])
+    wd, ht = (K.deref(m.get_slot(w, k)) for k in ('w', 'h'))
+    label = ch + 4 if K.deref(m.get_slot(w, 'label_flag')) == K.Atom('on') else 0
+    return m.proceed() if m.unify(m.x[0], (wd - 2 * b - sides[0] - sides[1]) // cw) and \
+        m.unify(m.x[1], (ht - 2 * b - sides[2] - sides[3] - label) // ch) else m.fail()
+
+
 def install_models(m):
     install_simpos(m)
     kwic_input_terms(m)
@@ -953,8 +1051,16 @@ def install_models(m):
     table_file.install(m)
     m.models[('simpos##library_utility', 'instance', 'delete', 2)] = utility_delete
     m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode
+    for c in OUTPUT_WINDOWS:
+        m.models[(c, 'instance', 'get_inside_size', 3)] = inside_size
+        m.models[(c, 'instance', 'get_inside_units', 3)] = inside_units
     for (name, n), f in UNPARSER_MODELS.items():
         m.models[('simpos##as_esp_unparser', 'instance', name, n)] = f
+    # as_esp_parser's operator pool (fncSgett, functions.esp:383-416; the
+    # keyword editor's macro manager, inEditor2.esp:385-386): the pair as
+    # the unparser's above (INFERENCE; kept and answered, OURS)
+    m.models[('simpos##as_esp_parser', 'instance', 'set_parsing_operator', 2)] = unparser_set_pool
+    m.models[('simpos##as_esp_parser', 'instance', 'get_parsing_operator', 2)] = unparser_get_pool
     m.models[('simpos##process', 'instance', 'standard_message', 2)] = standard_message
     for (name, n), f in SYMBOLIZER_MODELS.items():
         m.models[('simpos##symbolizer', 'class', name, n)] = f
@@ -991,8 +1097,15 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'top_exit': (920, 680),         # 終了 in the top menu (kwic_esp_2_top.png)
     'top_sheet': (960, 608),        # キーワードシート
     'sheet_command': (187, 212),    # コマンド in the sheet (kwic_esp_11_sheet.png)
+    'editor_end': (912, 91),        # 編集を終了する in the editor's コマンド (kwic_esp_14_editor_place.png)
     'command_end': (304, 351),      # キーワード入力・検索を終了する (kwic_esp_12_command.png; 18-dot kanji_16 menu rows since the font sweep)
     'top_editor': (960, 626),       # キーワードエディタ in the top menu
+    'search_start': (304, 315),     # 検索開始 in the sheet's command window
+    'search_do': (466, 363),        # 検索を行う
+    'result_name': (450, 400),      # the name asked for the result
+    'output_window': (300, 40),     # inside KWIC output(1), clear of its text
+    'output_elsewhere': (420, 144), # ウインドウ以外へ出力する (kwic_esp_*_output_menu.png)
+    'to_printer': (418, 163),       # プリンタ出力 in 出力先指定
 }
 # kwman.tex §2.1.2 (p.10): 終了 in the top menu ends KWIC, the top menu and
 # the windows made from it go away
@@ -1001,10 +1114,15 @@ EXIT = [('exit', ['click l %d %d' % POS['top_exit'], 'quiet'])]
 SHEET = [('sheet', ['click l %d %d' % POS['top_sheet'], 'quiet'])]
 # kwman.tex §2.2.1.2 (kwiks.tex, p.11): the sheet's コマンド (fiKwInSheet ⑥)
 # shows the keyword sheet command window (fiKwInSheetCom)
-# kwman.tex §2.2.2 (kwiks.tex): キーワードエディタ in the top menu.  FINDING
-# (2026-12-12): after the sheet's end, this click shows no editor window
-# and every process waits (not on a route; psi/readme/kwic_esp.md)
-EDITOR = [('editor', ['click l %d %d' % POS['top_editor'], 'quiet'])]
+# kwike.tex §キーワードエディタによる入力 「起動する」 (HELD): キーワードエディタ
+# in the top menu, then "マウスで動かして位置を決めクリックすると" the keyword editor
+# window appears (the 2026-12-12 FINDING, no window, was this second click
+# missing); the place clicked is the item's own (OURS: the stand-in places
+# the window at its default place).  「終了する」: the command menu's
+# 編集を終了する (OURS position, read off kwic_esp_14_editor_place.png)
+EDITOR = [('editor', ['click l %d %d' % POS['top_editor'], 'quiet']),
+          ('editor_place', ['click l %d %d' % POS['top_editor'], 'quiet'])]
+EDITOR_END = [('editor_end', ['click l %d %d' % POS['editor_end'], 'quiet'])]
 COMMAND = [('command', ['click l %d %d' % POS['sheet_command'], 'quiet']),
            ('sheet_end', ['click l %d %d' % POS['command_end'], 'quiet'])]
 def typed(text):
@@ -1026,13 +1144,28 @@ DBM = [('alias_dbm', ['click l %d %d' % POS['shell_text'], 'quiet'] + typed('ali
                      '&def_jukugo ltbroot:source>kwic>idiom.'))]
 MENU = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
 TOP = [('top', ['click l %d %d' % POS['kwic_item'], 'quiet'])]
+# printing a search's result (2026-12-27; kwod.tex, "ファイル，プリンタ，
+# テキスト・バッファ出力", HELD): the sheet left as it opens (any two words
+# together) and searched, 検索開始, 検索を行う; the result named "all"; in
+# the output window one middle click (its menu 出力操作), ウインドウ以外へ
+# 出力する, and プリンタ出力 in 出力先指定.  53 pages, one a quiet moment
+SEARCH = [COMMAND[0], ('search', ['click l %d %d' % POS['search_start'], 'quiet']),
+          ('do_search', ['click l %d %d' % POS['search_do'], 'quiet']),
+          ('result', ['click l %d %d' % POS['result_name']] + ['quiet'] + typed('all') + ['quiet'])]
+PRINT = [('output_menu', ['click m %d %d' % POS['output_window'], 'quiet']),
+         ('output_to', ['click l %d %d' % POS['output_elsewhere'], 'quiet', 'quiet']),
+         ('printing', ['click l %d %d' % POS['to_printer']] + ['quiet'] * 4),
+         ('printed', ['quiet'] * 60)]
 # the routes: 'start' the top menu and its exit (§2.1); 'dtc' INSTALL (4);
 # 'sheet' INSTALL (4), then KWIC and the keyword sheet (§2.2.1.1)
 ROUTES = {'start': MENU + TOP + EXIT,
           'dtc': MENU + DTC,
           'dbm': MENU + DTC + DBM,
           'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET,
-          'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND}
+          'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND,
+          'editor': (MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND + EDITOR
+                     + EDITOR_END),
+          'print': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + SEARCH + PRINT}
 
 
 def script(upto=None, route='start'):
@@ -1114,7 +1247,9 @@ def main(argv):
             import json
             dots = {k: sum(bin(v).count('1') for v in rows) for k, rows in frames.items()}
             import simpos_shell
-            r = dict(stages=list(frames), where=where(sess), dots=dots,
+            import spooler
+            r = dict(printed=[[n, spooler.printed_text(cs)] for n, cs in spooler.printed(sess.m)],
+                     stages=list(frames), where=where(sess), dots=dots,
                      texts=simpos_shell.window_texts(sess), catalogue=sorted(
                          c for c in getattr(sess.m, 'catalogue', {}) if c.startswith(DECL_PACKAGE + '##')))
             print('report: ' + json.dumps(r, ensure_ascii=False))

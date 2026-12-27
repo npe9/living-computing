@@ -1,7 +1,8 @@
 #!/bin/sh
 # The pim checks that run in about a minute: the ten generated-doc checks,
 # the STATE files (tools/state.py --check), the gap register (tools/gaps.py
-# --check, tools/test_gaps.py), ref/native's cargo test and the PSI tests.  Run from anywhere; prints one line per failing check
+# --check, tools/test_gaps.py), ref/native's cargo test, ref/psinative's
+# own checks and the PSI tests.  Run from anywhere; prints one line per failing check
 # and a final verdict line.  Output of each check goes to $QC_LOG
 # (default: a mktemp file, printed at the end on failure).
 #
@@ -45,6 +46,11 @@ run python3 tools/test_run_everything.py
 # N-PE System: tests/pes.rs)
 if command -v cargo >/dev/null 2>&1; then
     run cargo test --release --quiet --manifest-path ref/native/Cargo.toml
+    # the native KL0 engine (ref/psinative/README.md): its arithmetic, then
+    # it and psi/kl0.py in lockstep on a small program (it needs CPython 3.12)
+    run cargo build --release --quiet --manifest-path ref/psinative/Cargo.toml
+    run cargo test --release --quiet --manifest-path ref/psinative/Cargo.toml
+    run python3 ref/psinative/test_psinative.py
 else
     echo "FAIL cargo test (no cargo on PATH: ref/native not checked)"
     fail=$((fail + 1))

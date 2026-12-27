@@ -1,0 +1,62 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `tcpip_host_table`: the machines of >sys>tcpip>host.dat (the file's name
+% HELD: pimosman Eman/e-network.tex).  THE FILE'S FORM IS OURS, that of
+% net_config.dat: `@host`, `@@address`, a line `NAME,A.B.C.D;` each.
+
+class tcpip_host_table has
+
+nature tcpip_table;
+
+attribute path := ">sys>tcpip>host.dat", entries := 0;
+
+% INTERPOLATED from xrmonitor.esp `:get_address(#tcpip_host_table, ServerName,
+% _, Address)`: a new string (its caller writes the port into it).  The third
+% argument, which no caller reads, is the name in the table (OURS)
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:get_address(Class, Name, Full, Address) :- hosts(Class, L), found(L, Name, Full, Ip), !, bytes(Ip, Address);
+:get_address(_, Name, Name, Address) :- bytes(Name, Address);
+
+% INTERPOLATED (selector and body OURS): the name of an address's machine; an
+% address the table does not have, as its four numbers
+% LABEL: OURS
+:get_name(Class, Address, Name) :- hosts(Class, L), at(L, Address, Name), !;
+:get_name(_, A, Name) :- string_element(A, 4, B), string_element(A, 5, C), string_element(A, 6, D),
+        string_element(A, 7, E), number(E, S), number(D, T), number(C, U), number(B, V),
+        :append(#string, [S, ".", T, ".", U, ".", V], Name);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:names(Class, Ns) :- hosts(Class, L), names(L, Ns);
+
+local
+
+hosts(Class, L) :- :table(Class, T), section(T, L);
+section([{S, I, L} | _], L) :- equal_string(S, "host"), equal_string(I, "address"), !;
+section([_ | T], L) :- section(T, L);
+
+found([[N, Ip] | _], Name, N, Ip) :- equal_string(N, Name), !;
+found([_ | L], Name, N, Ip) :- found(L, Name, N, Ip);
+
+at([[N, Ip] | _], A, N) :- bytes(Ip, B), same(4, A, B), !;
+at([_ | L], A, N) :- at(L, A, N);
+same(8, _, _) :- !;
+same(P, A, B) :- string_element(A, P, X), string_element(B, P, X), same(P + 1, A, B);
+
+names([], []) :- !;
+names([[N, _] | L], [N | Ns]) :- names(L, Ns);
+
+number(N, S) :- :get_number_string(#symbolizer, N, S);
+
+% A.B.C.D as an address with port 0, D first (HELD: pimfep##net_spawn_user
+% server_name/3 writes 192.0.2.108 as 6C0200C0)
+bytes(Ip, A) :- :split(#e_string, Ip, #".", [S, T, U, V]), byte(S, B), byte(T, C), byte(U, D), byte(V, E),
+        new_string(A, 16, 8), zeros(A, 0), set_string_element(A, 0, 2), set_string_element(A, 4, E),
+        set_string_element(A, 5, D), set_string_element(A, 6, C), set_string_element(A, 7, B);
+byte(S, N) :- :get_number(#symbolizer, N, S), N >= 0, N < 256;
+zeros(_, 16) :- !;
+zeros(A, P) :- set_string_element(A, P, 0), zeros(A, P + 1);
+
+end.

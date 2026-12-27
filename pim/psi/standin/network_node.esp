@@ -1,0 +1,70 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_node`: IPSJ 33rd 4D-9's node object, "a host; holds its machine
+% address in the network" (TR-055 PDF p20 prints the class name `node`; the
+% prefix is OURS, an application of ours has a class `node`).
+
+class network_node has
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:create(Class, Machine, N) :- :new(Class, N), N!machine := Machine;
+
+instance
+
+% machine: the process address with process number 0
+attribute machine := 0, circuits := 0, dynamic := 127,
+          ( sockets := L :- :create(#list, L) );
+
+% INTERPOLATED (selector and body OURS): the socket of a process number
+% LABEL: OURS
+:socket(N, P, S) :- :get_contents(N!sockets, L), at(L, P, S), !;
+
+% INTERPOLATED (selector and body OURS): found, or made
+% LABEL: OURS
+:open_socket(N, P, S) :- :socket(N, P, S), !;
+:open_socket(N, P, S) :- :create(#network_socket, N, P, S), :add_last(N!sockets, S);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:remove_socket(N, S) :- :remove(N!sockets, S), !;
+:remove_socket(_, _);
+
+% INTERPOLATED (selector and body OURS): a process number nobody uses, from
+% 80 (hexadecimal) up, for a profile made with `new` (OURS: the range is
+% above the 00, 01 and 40 the manual prints)
+% LABEL: OURS
+:new_process(N, P) :- next(N, 128, P);
+
+% INTERPOLATED (selector and body OURS): the node's next circuit number
+% LABEL: OURS
+:new_circuit(N, I) :- N!circuits := (N!circuits + 1) /\ 16#"FFFF", I = N!circuits;
+
+% INTERPOLATED (selector and body OURS): a packet for this node
+% LABEL: OURS
+:received(N, F) :- P = F!to /\ 255, :socket(N, P, S), !, :received(S, F);
+:received(_, F) :- F!kind == 1, !, answer(F, 3);
+:received(_, F) :- F!kind == 9, !, answer(F, 8);
+:received(_, _);
+
+local
+
+at([S | _], P, S) :- S!process == P, !;
+at([_ | L], P, S) :- at(L, P, S);
+
+next(_, 0, _) :- !, fail;
+next(N, K, P) :- D = N!dynamic + 1, wrapped(D, E), N!dynamic := E,
+        :get_contents(N!sockets, L), free(L, E), !, P = E;
+next(N, K, P) :- next(N, K - 1, P);
+
+wrapped(256, 128) :- !;
+wrapped(D, D);
+
+free([], _) :- !;
+free([S | L], P) :- S!process \== P, free(L, P);
+
+answer(F, Kind) :- :create(#lia_command, Kind, F!from, F!to, A),
+        A!to_circuit := F!from_circuit, A!sequence := F!sequence, :command(#lib_handler, A);
+
+end.

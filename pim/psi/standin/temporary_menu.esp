@@ -96,6 +96,9 @@ attribute title := 0, items := [], label_flag := on, font := 0,
 attribute alive := yes;
 % cbcdss, OURS: set_size/3's
 attribute size := 0;
+% OURS: yes in a class whose menu a pick does not end
+% (standard_popup_menu.esp).
+attribute stays := no;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16-17;
 % body OURS): show, the menu at the mouse (TM-125 p6-7, p7).
@@ -113,6 +116,8 @@ attribute size := 0;
 % OURS): read, the item_id chosen, or abort (see the head).
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18: the item_id, abort when the
 % mouse exits; off the screen after it INFERENCE; the body OURS)
+:read(M, Code) :- M!stays == yes, :try_to_get(M!answers, C), !, Code = C;
+:read(M, Code) :- M!stays == yes, M!shown == no, !, :show(M), :get(M!answers, Code);
 :read(M, Code) :- :get(M!answers, Code);
 
 % :read_with_click(M, ^Code, ^Click) -- celplace (IFS No.57, 2026-12-27;
@@ -123,6 +128,15 @@ attribute size := 0;
 % INTERPOLATED (selector and arguments USAGE; body OURS)
 % LABEL: INFERENCE (as a menu's read_with_click/3)
 :read_with_click(M, Code, mouse#l) :- :read(M, Code);
+
+% :read_with_code(M, ^ItemId, ^Code) -- KWIC (kwic-esp src/displays.esp
+% :602-605 read_option_command/2 on a standard_temporary_menu, 2026-12-27):
+% as read_with_click/3, the code being the button's (the caller keeps it
+% and does not test it: do_option_command/3).
+% INTERPOLATED (selector PRINTED-INTERFACE, TM-125's menu list
+% read_with_code/3,4; arguments USAGE; body OURS)
+% LABEL: INFERENCE (as read_with_click/3)
+:read_with_code(M, Id, Code) :- :read_with_click(M, Id, Code);
 
 % :clear_buffer(M) -- sme browse_win.esp read_loop_/2 and cbcdss br_win.esp:171-174 `:show(TempM), :clear_buffer(
 % TempM), :read(TempM,Dir)`: an answer not yet read is dropped, as

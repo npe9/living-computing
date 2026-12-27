@@ -1,0 +1,76 @@
+% What the stand-ins do not hold, for espc_check.py (OURS): it is read and
+% compiled by psi/espc.py and by src/, and never run.
+:- add_operator(@, fx, 90).
+macro_bank rare_bank has
+nature other_bank;
+attribute counter := 0;
+    @limit => 40;
+    @pair(X) => {X, X, 1.5};
+    'IN'(P, X) => X when :self(#process, P);
+    twice(X) => X + X where true;
+    loc(N) => L by M :- !, location(N, M, L);
+    fails(N) => N :- N = 1, integer(N), true;
+:- inserta(l, (first_(0) :- !; first_(X) :- X > 0));
+:- insertz(c, (:last(C, X) :- first_(X)));
+local
+    location(init(N), M, 0) :- !, integer(N), M!counter := N;
+    location(N, M, L) :- integer(N), !, L = M!counter, M!counter := L + N * 2 - 1;
+end.
+
+macro_bank other_bank has
+    @other => "other";
+end.
+
+class rare with_macro rare_bank has
+nature base, *, pkg##far;
+attribute a := 16#"1F", b := "あい漢字", (c := X :- X = 3, not(X = 4)), d is window, e := {1, {2, x}}, f := 2.5;
+component g, h := #rare, i := [];
+    :limits(C, @limit, @pair(C), @other) :- X = loc(init(5)), Y = loc(3), Z = loc(4), put({X, Y, Z});
+    :fails(C, X) :- X = fails(1), Y = fails(2), put(Y);
+    :when(C, 'IN'(_, In)) :- :read(In, Q), 'IN'(_, Out) = Out, put({Q, Out, _, _});
+    :where(C, X) :- X = twice(2);
+    :brackets(C, {a, (b, c)}, {a, b, c}, (,), (|)) :- put({(a, b), c}), put(((a, b), c));
+    :quotes(C, X) :- X == ``(a/`(b + c)), Y = `(X + Y * 2), put(Y), \==(X, Y);
+    :numbers(C, 0'a, 2'1001, 16'FF, -5, - 5, 3.25, -0.5, 4000000000, 0'') :- X = 16#"8000", put(X);
+    :texts(C, "a""b", 'it''s', #"a", key#lf, mouse#l, control#"c", meta#"<", pf#3, string#"xyz",
+           double_bytes#{16#"2149", 8}, 混ぜた名, "半分 half");
+before :demon(C, N) :- C!g := N, N = C!g, C!N := 7, Y = C!N, put(Y);
+after :demon(C, X) :- C!a = X, C!h = C!b, put(X);
+    :arith(C, X, Y, C!g + 1, [X + 1 | Y]) :- Z = (X * 3 + Y / 2) mod 7 - 1, W = 7 - X, V = X << 2 /\ (Y xor 3),
+        U = -X, T = -(-4), S = 7 // 2, R = 9 / -2, put({Z, W, V, U, T, S, R}), !, put(X);
+    :ors(C, X, Y) :- (X = 1, !; X = 2 -> Y = 3; (Y = 4; Y = 5), put(Y); \+ X = Y), put({X, Y}), !, fail;
+    :repeats(C, X) :- :get(C, X), repeat, :get(C, Z), (X == Z; X \== Z, repeat, fail), !;
+    :hooks(C, X) :- bind_hook(X, (put(C), put(_))), put(X), first(X, Y), put(Y);
+    :hook(C) :- bind_hook(H, put(C)), put(H), put(C);
+    :strings(C, S) :- new_string(T, 5, 16), set_substring(T, 0, 2, S), new_heap_vector(V, 3),
+        string(S, L, C!g), xor_string_elements(T, 0, L, S, 0), put(V);
+    :named(C, X) :- pkg##far:do(C, X), rare:do(#rare, X), far:do(C), code(X, Y, Z), put({Y, Z});
+    :levels(C, X) :- level(L), put(L), absolute_cut(L), relative_cut_and_fail(2);
+    :long(C, A, B) :- p9(C, A, B, {1, 2, 3, 4, 5, 6, 7, 8, A}, [1, 2, B | A], [x, y], B, A, "s");
+    :never(C, X) :- X \== New, One == Two, Q!slot = 5, Q = X, put(Q);
+instance
+attribute j := (x, y), k := [1, 2 | 3];
+component l := #"b";
+    :plain(O, X) :- X = 1;
+    :plain(O, X) :- X > 1, !, put(X);
+    :plain(O, X) :- put(O), put(X), !;
+    :plain(O, []);
+    :plain(O, [{}, {A} | A]);
+local
+:- dynamic(store/2);
+:- dynamic(one/1), other;
+:- mode(put(+));
+    store(1, 2);
+    put(_);
+    swap(X, Y) :- X = Y, Y = Z, put(Z), put(X), W = X, put(W);
+    p9(A, B, C, D, E, F, G, H, I) :- put(B), p9(B, A, D, C, F, E, H, G, I);
+    p9(A, A, A, _, _, _, _, _, _) :- A = {A, B, B}, put(B), put(A);
+    none(X) :- nothing_of_that_name(X);
+    floats(X) :- X = 1.5e3;
+    if(X) :- X = 1 -> put(X);
+    calls(X) :- X;
+    after_none(X) :- none(X), put(X);
+    late(X) :- integer(Y), put(Y), put(X);
+end.
+class rare has end.
+class lost with_macro no_such_bank has end.

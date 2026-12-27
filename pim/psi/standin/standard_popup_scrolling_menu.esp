@@ -10,6 +10,8 @@
 % essential_scrolling_menu.esp's with popup_window for inferior_window.  The
 % held file menu has its own "ABORT" item (load_f_w.esp), as a menu that
 % the mouse can leave needs.
+% EUODHILOS (IFS No.28): PROOF/proof2.esp:30, :4694, the sheet of thought's
+% REWRITE and TEMPLATE menus, made with nature([as_menu_input]).
 
 class standard_popup_scrolling_menu has
 

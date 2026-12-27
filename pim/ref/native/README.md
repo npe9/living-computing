@@ -188,6 +188,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `src/json.rs` | a small JSON reader (the crate has no dependencies, so it builds offline) |
 | `src/main.rs` | `pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--prio] [--alarms N] [--trace FILE] [--pipe]`; `pimnative f32diff FILE`; `pimnative serve` |
 | `src/pe.rs` | pimm_pe.py: `System` (the round-robin, delivery, the randomized schedule), the PE methods, the messages, the tables, WEC, fetch, the shoen accounting, the native injections (`INJ_*`) |
+| `src/load.rs` | idle, GC, message counts and encode/decode time logged into the records `processor_profile` installed (row 47): layouts HELD (VPIM), values measured, under the wall clock only, so the traces against `ref/pimm` are unchanged |
 | `src/prof.rs` | the profiling shoen (`create_profiling_shoen`, `shoen_profile`, the counts and `profiling_information`; `docs/native_full_support.md` rows 8, 22): native only, `ref/pimm` has no profiling (its throw packets carry flag 0, so traces without profiling are unchanged) |
 | `src/pyd.rs` | `PyDict` (a Python dict's order) and `PV` (a Python value of the System's log) |
 | `src/sysio.rs`, `src/serve.rs` | a System's state in and out (base, put, get) and the server `pe_native.py` talks to; `drive`, m5_boot's loop |

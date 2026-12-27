@@ -142,6 +142,17 @@ attribute background := white;
 % LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
 :draw_line(W, X1, Y1, X2, Y2, Wd, dotted, Op) :- drawing(Wd, Op), !,
         kept(W, [dashes, X1, Y1, X2, Y2, Wd, Op]);
+% GRAPE (IFS No.29, 2026-12-26): the styles dotted (TM-785 p40, PRINTED),
+% broken and alternate (USAGE a_line.graph:18-43, draw.graph:246-251,
+% 362-368; compare.comp:44-50 the comparison bar's marks): the solid line
+% in pieces.  The lengths on and off (dash/3 below) are OURS: no source
+% gives them.  Beside the clauses above (integrate-2, 2026-12-27) this one
+% serves broken and alternate at a width other than 1.
+% LABEL: INFERENCE (the names HELD; the pieces OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :-
+        dashes(St, Ds), drawing(Wd, Op), !,
+        longer(X2 - X1, Y2 - Y1, N),
+        line_pieces(0, N, Ds, Ds, W, X1, Y1, X2 - X1, Y2 - Y1, Wd, Op);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % :draw_lines(W, Pairs, Width, Style, Op) -- seqanal (IFS No.68,
@@ -151,6 +162,17 @@ attribute background := white;
 :draw_lines(_, [], _, _, _) :- !;
 :draw_lines(W, [{(X1, Y1), (X2, Y2)} | L], Wd, St, Op) :-
         :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op), :draw_lines(W, L, Wd, St, Op);
+
+% :get_point_value(W, X, Y, ^Value) -- GRAPE (IFS No.29, 2026-12-26).
+% PRINTED-INTERFACE TM-125 p17, "the value (0/1) of the pixel".  1 is a dot
+% drawn with `set`: hikaku.comp:146-159 dsp_conviction/6 leaves a mark
+% alone when the value is 1, else draws it with set, and leaves a place
+% with no mark alone when it is 0, else draws over it with reset (HELD
+% USAGE).  FINDING: standard_io_window.esp's get_point_value/4 has the
+% other sense (1 = white, INFERENCE from the saved images); not changed.
+% LABEL: INFERENCE (the sense HELD USAGE; the body OURS)
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:get_point_value(W, X, Y, V) :- :dot_set(W, X, Y, V);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): draw_rectangle/8 `(W, X, Y, Width, Height, Line, Style, Op)`,
@@ -176,6 +198,14 @@ attribute background := white;
         kept(W, [frame, X, Y, Wd, Ht, L, Op]);
 :draw_rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
+% GRAPE (2026-12-26): as draw_line/8's dashed styles above, each side in
+% pieces, L dots wide inward, no dot drawn twice (INFERENCE; OURS)
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :-
+        dashes(St, Ds), drawing(L, Op), !,
+        side_pieces(0, Wd, Ds, Ds, W, across, X, Y, L, Op),
+        side_pieces(0, Wd, Ds, Ds, W, across, X, Y + Ht - L, L, Op),
+        side_pieces(0, Ht - L - L, Ds, Ds, W, down, X, Y + L, L, Op),
+        side_pieces(0, Ht - L - L, Ds, Ds, W, down, X + Wd - L, Y + L, L, Op);
 :draw_rectangle(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
@@ -279,6 +309,9 @@ attribute background := white;
 % lines_in/5, Close 0; the held callers close their own marks, as
 % standard_io_window.esp's draw_graph/2 says).
 % LABEL: INFERENCE (USAGE kl1graph; the drawing OURS)
+% draw_graph/2 (2026-12-27): USAGE kwic-esp src/scrolls.esp:1134-1141, its
+% scroll arrows; one dot wide, as standard_io_window.esp's draw_graph/2.
+:draw_graph(W, Ps) :- :draw_graph(W, Ps, 1, solid, exclusive_or);
 :draw_graph(W, Ps, Wd, St, Op) :- unbound(Wd), !, :draw_graph(W, Ps, 1, St, Op);
 :draw_graph(W, Ps, Wd, St, Op) :- unbound(St), !, :draw_graph(W, Ps, Wd, solid, Op);
 :draw_graph(W, Ps, Wd, solid, Op) :- drawing(Wd, Op), !,
@@ -522,7 +555,51 @@ attribute background := white;
         kept(W, [image, S, X, Y - L, Wd, Ht]);
 :restore_full_color_image(W, _, _, _, _, _) :- :graphics_refused(W, image);
 
+% :hardcopy(W), :hardcopy(W, Printer) and :hardcopy(W, X, Y, Wd, Ht) --
+% 2026-12-27 (psi/readme/spooler.md): the window, or its part, printed, as
+% standard_io_window.esp's; USAGE euod DEF/def.esp:910 `:hardcopy(W,
+% laser_printer)` on a window never activated, whose text and drawings are
+% drawn in a surface for it.
+% LABEL: INTERPOLATED (selectors USAGE; bodies OURS)
+:hardcopy(W) :- :hardcopy(W, printer);
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:hardcopy(W, Where) :- :on_screen(W), !, :inside_rectangle(W, X, Y, Iw, Ih), Iw > 0, Ih > 0,
+        whole(W, X1, Y1), printed_from(W, X1, Y1, W!w, W!h, Where);
+:hardcopy(W, Where) :- unshown_image(W, S), given_to(Where, S);
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:hardcopy(W, X, Y, Wd, Ht) :- :inside_rectangle(W, X0, Y0, _, _),
+        printed_from(W, X0 + X, Y0 + Y, Wd, Ht, printer);
+% :expand(W, SX, SY, DX, DY, Wd, Ht, RX, RY) -- INFERENCE (USAGE euod DEF/
+% def.esp:906-913, the one held caller of it on such a window: reshaped to
+% twice its size, `:expand(W,0,0,0,0,640,472,2,2)`, printed, cleared and
+% reshaped back): its Wd x Ht dots twice as large.  Stood in: those
+% arguments on a window not shown, done when it is printed (OURS); any
+% other refuses loudly.
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE (USAGE; the body OURS)
+:expand(W, 0, 0, 0, 0, Wd, Ht, 2, 2) :- \+(:on_screen(W)), Wd + Wd =< W!w, Ht + Ht =< W!h, !,
+        W!enlarged := {Wd, Ht};
+:expand(W, _, _, _, _, _, _, _, _) :- :graphics_refused(W, expand);
+% INTERPOLATED (representation OURS): expand/9's part, 0 none
+attribute enlarged := 0;
+
 local
+
+% 2026-12-27, hardcopy (above): the window's outer corner on the screen
+whole(W, X, Y) :- W!superior == 0, !, P = W!pane, X = P!x, Y = P!y;
+whole(W, X, Y) :- :inside_rectangle(W!superior, X0, Y0, _, _), value(X0 + W!x, X), value(Y0 + W!y, Y);
+printed_from(W, X, Y, Wd, Ht, Where) :- top(W, T), :uncover(#coordinator, T!pane, Lifted),
+        :image_text(#printer, X, Y, Wd, Ht, S), :unpeel(#coordinator, Lifted), given_to(Where, S);
+given_to(laser_printer, S) :- !, :image_printed(#laser_printer, S);
+given_to(printer, S) :- :image_printed(#printer, S);
+unshown_image(W, S) :- :inside_dots(W, Iw, Ih), :create_surface(#window_pane, Iw, Ih, 0, P),
+        ( W!output == yes, !, :aim(P), :text_into(W, Iw, Ih), :surface(#bitmap_display, frame) ; true ),
+        melt(W!drawings, Drawings), reversed(Drawings, [], Ds), surfaced(P, Ds),
+        unshown_part(W!enlarged, P, Iw, Ih, S), :free(P), W!enlarged := 0;
+unshown_part({Wd, Ht}, P, _, _, S) :- !, dots_of(P, Wd, Ht, S0), :image_changed(#printer, S0, double, normal, S);
+unshown_part(_, P, Iw, Ih, S) :- dots_of(P, Iw, Ih, S);
+dots_of(P, Wd, Ht, S) :- melt(P!surface, Area), Area = [_, Base, _],
+        :area_text(#printer, Base, P!pitch, 0, 0, Wd, Ht, S);
 
 % draw_filled_rectangle/8's outline (see there)
 outlined(_, _, _, _, _, L, _) :- unbound(L), !;
@@ -535,6 +612,47 @@ outlined(_, _, _, _, _, _, _);
 to_slot(X, F) :- list(X), !, freeze(X, F);
 to_slot(X, X);
 
+% GRAPE (2026-12-26): the dashed styles, [(On, Off), ...] in dots (OURS)
+dashes(St, _) :- unbound(St), !, fail;
+dashes(dotted, [(2, 2)]);
+dashes(broken, [(8, 4)]);
+dashes(alternate, [(12, 3), (2, 3)]);
+
+longer(A, B, N) :- size_of(A, A1), size_of(B, B1), larger(A1, B1, N);
+size_of(A, B) :- A < 0, !, B is 0 - A;
+size_of(A, B) :- B is A;
+larger(A, B, A) :- A >= B, !;
+larger(_, B, B);
+smaller(A, B, A) :- A =< B, !;
+smaller(_, B, B);
+
+% the dots K to N of a line, a piece at a time
+line_pieces(K, N, _, _, _, _, _, _, _, _, _) :- K > N, !;
+line_pieces(K, 0, _, _, W, X, Y, _, _, Wd, Op) :- !, kept(W, [line, X, Y, X, Y, Wd, Op]);
+line_pieces(K, N, [], Ds, W, X, Y, DX, DY, Wd, Op) :- !,
+        line_pieces(K, N, Ds, Ds, W, X, Y, DX, DY, Wd, Op);
+line_pieces(K, N, [(On, Off) | R], Ds, W, X, Y, DX, DY, Wd, Op) :-
+        E0 is K + On - 1, smaller(E0, N, E),
+        X1 is X + DX * K / N, Y1 is Y + DY * K / N,
+        X2 is X + DX * E / N, Y2 is Y + DY * E / N,
+        kept(W, [line, X1, Y1, X2, Y2, Wd, Op]),
+        K1 is K + On + Off,
+        line_pieces(K1, N, R, Ds, W, X, Y, DX, DY, Wd, Op);
+
+% the dots K to N - 1 of a rectangle's side
+side_pieces(K, N, _, _, _, _, _, _, _, _) :- K >= N, !;
+side_pieces(K, N, [], Ds, W, Dir, X, Y, L, Op) :- !,
+        side_pieces(K, N, Ds, Ds, W, Dir, X, Y, L, Op);
+side_pieces(K, N, [(On, Off) | R], Ds, W, Dir, X, Y, L, Op) :-
+        smaller(On, N - K, Len0), Len is Len0,
+        side_piece(Dir, W, X, Y, K, Len, L, Op),
+        K1 is K + On + Off,
+        side_pieces(K1, N, R, Ds, W, Dir, X, Y, L, Op);
+side_piece(across, W, X, Y, K, Len, L, Op) :- X1 is X + K, Y1 is Y,
+        kept(W, [fill, X1, Y1, Len, L, Op]);
+side_piece(down, W, X, Y, K, Len, L, Op) :- X1 is X, Y1 is Y + K,
+        kept(W, [fill, X1, Y1, L, Len, Op]);
+
 
 % execute_graphics_command/2's commands (above): the method of that name
 % with the vector's elements, sent to the window
@@ -546,7 +664,9 @@ command(W, transfer, 7, A) :- !,
         :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);
 % celplace (IFS No.57, 2026-12-27): annealing.esp draw_line/7 and
 % draw_temp_id/7 `{draw_line,{Xold,Yold,X,Y,1,L_type,set}}`,
-% `{draw_string,{X,YY,Tid,Font,set}}`
+% `{draw_string,{X,YY,Tid,Font,set}}`; ICOTEXT (2026-12-26): the morpheme
+% and phrase windows' batches (USAGE kei_write_win.esp:201 draw_string,
+% kei_draw_win2.esp:106 draw_line)
 command(W, draw_line, 7, A) :- !,
         vector_element(A, 0, X1), vector_element(A, 1, Y1),
         vector_element(A, 2, X2), vector_element(A, 3, Y2),

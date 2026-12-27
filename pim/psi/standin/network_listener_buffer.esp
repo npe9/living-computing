@@ -40,6 +40,9 @@ instance
 % received_size: OURS (2026-12-10), for the methods below.
 attribute first_argument := 0, second_argument := 0,
           data := 0, send_size := 0, received_size := 0;
+% LIA-net (2026-12-27, docs/lia_net.md §5.1), OURS: the event a read
+% brought, its group, its status; 0 while no NCP read has filled the buffer
+attribute event := 0, group := 0, status := 0;
 
 % :data_buffer(Buffer, ^String) -- the string a sender writes its message
 % into.  USAGE (HELD-SOURCE callers): fuzclust ctl.grape:290-291 `:data_
@@ -71,6 +74,17 @@ attribute first_argument := 0, second_argument := 0,
 % and R_size its size in bytes (INFERENCE, the /2 of a 16-bit string).
 % The four last arguments are never read by a held caller: left unbound
 % (UNKNOWN).  Body OURS.
+% LIA-net (2026-12-27): after a network_listener's read the held
+% pimfep##pimos_remote_login_server (@39f, @585) and as_pimos_login_requester
+% (@58c) read all four: ^Event (connected, read_additional_completion or
+% disconnected), ^Group, ^Status (0) and a last one that must be 0, its
+% meaning UNKNOWN.  A string shorter than the buffer leaves the rest.
+% INTERPOLATED (selector and arguments HELD-CALLER, above; body OURS)
+% LABEL: INFERENCE
+:convert(Buffer, String, Bytes, Event, Group, Status, 0) :-
+        Buffer!event \== 0, !,
+        :data_buffer(Buffer, String), Bytes = Buffer!received_size,
+        Event = Buffer!event, Group = Buffer!group, Status = Buffer!status;
 % INTERPOLATED (selector and arguments USAGE, above; body OURS)
 % LABEL: INFERENCE
 :convert(Buffer, String, Bytes, _, _, _, _) :-
@@ -98,5 +112,50 @@ attribute first_argument := 0, second_argument := 0,
         :data_buffer(Buffer, String),
         set_substring(String, 0, Bytes * 8 / Buffer!second_argument, Data),
         Buffer!received_size := Bytes;
+
+% :send_words(Buffer, ^Words, ^Bytes) -- OURS (selector and body), for the
+% NCP: the data to send as 16-bit elements, the LIA frame's.  A 32-bit
+% buffer (pimfep##remote_stream makes one, 16250 elements) gives each
+% element high half first (OURS, as psi/fep_bridge.py's packets)
+% INTERPOLATED (none: an OURS helper of the NCP)
+% LABEL: OURS
+:send_words(Buffer, Words, Bytes) :- Buffer!second_argument == 32, !,
+        Bytes = Buffer!send_size, :data_buffer(Buffer, String), value(Bytes / 4, N),
+        new_string(Words, N * 2, 16), halved(0, N, String, Words);
+:send_words(Buffer, Words, Bytes) :- :send_data(Buffer, Words, Bytes);
+
+% :take_message(Buffer, Message, ^Rest) -- OURS (selector and body), for the
+% NCP (network_plug.esp): the event of the network message Message, and its
+% data (16-bit elements) as far as the buffer holds it; Rest is a message
+% with what is left, 0 when nothing is
+% INTERPOLATED (none: an OURS helper of the NCP)
+% LABEL: OURS
+:take_message(Buffer, M, Rest) :-
+        Buffer!event := M!event, Buffer!group := M!group, Buffer!status := M!status,
+        Room = Buffer!first_argument * Buffer!second_argument / 8,
+        filled(M!size, Room, Buffer, M, Rest);
+
+local
+
+filled(0, _, B, _, 0) :- !, B!received_size := 0;
+filled(N, Room, B, M, 0) :- N =< Room, !, put(B!second_argument, B, M!data, N);
+filled(N, Room, B, M, R) :- value(Room / 2, W), value((N - Room + 1) / 2, V),
+        part(M!data, 0, W, D), put(B!second_argument, B, D, Room),
+        :create(#network_message, event, R), R!event := M!event, R!group := M!group,
+        part(M!data, W, V, E), R!data := E, R!size := N - Room;
+
+part(S, P, N, T) :- new_string(T, N, 16), substring(S, P, N, X), set_substring(T, 0, N, X);
+
+put(32, B, Words, Bytes) :- !, :data_buffer(B, String), value(Bytes / 4, N),
+        joined(0, N, Words, String), B!received_size := Bytes;
+put(_, B, Words, Bytes) :- :set_received_data(B, Words, Bytes);
+
+halved(N, N, _, _) :- !;
+halved(I, N, S, W) :- string_element(S, I, X), H = (X >> 16) /\ 16#"FFFF", L = X /\ 16#"FFFF",
+        J = I * 2, set_string_element(W, J, H), set_string_element(W, J + 1, L), halved(I + 1, N, S, W);
+
+joined(N, N, _, _) :- !;
+joined(I, N, W, S) :- J = I * 2, string_element(W, J, H), string_element(W, J + 1, L),
+        X = (H << 16) \/ L, set_string_element(S, I, X), joined(I + 1, N, W, S);
 
 end.

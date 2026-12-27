@@ -330,7 +330,9 @@ class Table(unittest.TestCase):
                           ('blt', '72'), ('blt', '73'), ('blt', '82'),
                           ('blt', '83'), ('blt', 'c1'), ('blt', 'c3'), ('blt', 'c4'), ('blt', '91'),
                           ('blt', '18'), ('blt', '12'), ('table', 'cd02'), ('blt', 'e7'),
-                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'd8'), ('pmi', 'fd')])
+                          ('blt', '81'), ('pmi', 'd9'), ('pmi', 'da'), ('pmi', 'd8'), ('pmi', 'fd'),
+                          # exclusive_or_string_elements (TCP/IP, 2026-12-27)
+                          ('blt', '5a')])
         # blt 6a search_string_difference: its shape KNOWN-PLAINTEXT, its
         # sign INFERENCE (decision F6-11, F6 tenth milestone), so the row is.
         # pmi fd jump_external: Utter (IFS No.48, 2026-12-09), a dynamic
@@ -414,7 +416,9 @@ class Table(unittest.TestCase):
         # system_clock, 4d subtract_extended, 6b hash, 11 type, 57 58 5b 7d
         # 7f, KNOWN-PLAINTEXT on kappa2 against kappa.ptf
         # 222: blt 4c, 4e (INFERENCE, celplace, 2026-12-27)
-        self.assertEqual(len(rows), 222)
+        # 224: blt 89 on_backtrack, 8e reset_on_backtrack (Kappa-II, 2026-12-27)
+        # 225: blt 5a (TCP/IP, 2026-12-27)
+        self.assertEqual(len(rows), 225)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -581,8 +585,14 @@ class Table(unittest.TestCase):
         m.x[0], m.x[3] = K.Vec([]), K.NIL
         m.op_vector_to_list(None, 0, 0, 3, 0, None)
         self.assertIs(m.x[0], K.NIL)
-        # unwitnessed: a tail other than [] (vrm.esp:595's `_`), a heap vector
-        for v, t in ((K.Vec([1]), K.Var()), (K.Vec([1], heap=True), K.NIL)):
+        # a tail `_' (vrm.esp:595): the list ends in it (INFERENCE)
+        m.reset()
+        m.x[0], m.x[3] = K.Vec([1]), K.Var()
+        tail = m.x[3]
+        m.op_vector_to_list(None, 0, 0, 3, 0, None)
+        self.assertEqual((m.x[0].args[0], m.x[0].args[1]), (1, tail))
+        # unwitnessed: any other tail, a heap vector
+        for v, t in ((K.Vec([1]), A('a')), (K.Vec([1], heap=True), K.NIL)):
             m.reset()
             m.x[0], m.x[3] = v, t
             with self.assertRaises(K.Refusal):
@@ -816,7 +826,9 @@ class Paragraph(unittest.TestCase):
         # TM-388 §3.4: the primaries are alternatives.  scroll_bottom_icon's
         # own :code(_,_,_,scroll_bottom):-! and, from its nature
         # predicate_bottom_icon, :code(Icon,X,Y,Code):- Code=bottom_predicate
-        # (p_icon2.esp).  The cut is local to the first primary.
+        # (p_icon2.esp).  The cut drops the nature's (METHOD_CUT), so the
+        # icon has one code; a code that is not its own fails in the head,
+        # before the cut, and the nature's clause answers.
         m = machine()
         m.reset()
         icon = K.new_instance(m.lib, 'paragraph##scroll_bottom_icon')
@@ -824,7 +836,7 @@ class Paragraph(unittest.TestCase):
         for code in (K.Var(), A('bottom_predicate'), A('scroll_bottom'), A('other')):
             got[repr(code) if not isinstance(code, K.Var) else '_'] = [
                 repr(s[2]) for s in send(m, icon, 'code', 0, 0, code)]
-        self.assertEqual(got, {'_': ['scroll_bottom', 'bottom_predicate'],
+        self.assertEqual(got, {'_': ['scroll_bottom'],
                                'bottom_predicate': ['bottom_predicate'],
                                'scroll_bottom': ['scroll_bottom'], 'other': []})
 
@@ -1020,9 +1032,12 @@ class Step3eRows(unittest.TestCase):
         m.op_or(code, 0, 0, 1, 3, 0)
         self.assertEqual((m.x[2], m.x[3]), (0b1000, 0b1110))
         # P5b step 3: negatives are 32-bit words (and, or); shift_right is
-        # logical; a result past 32 bits still refuses
+        # logical; a count of 32 still refuses
         for op, x, y, want in ((m.op_shift_right, -8, 1, 0x7ffffffc), (m.op_and, -1, 1, 1),
-                               (m.op_or, 1, -1, -1), (m.op_shift_left, 0x40000000, 1, -(1 << 31))):
+                               (m.op_or, 1, -1, -1), (m.op_shift_left, 0x40000000, 1, -(1 << 31)),
+                               # 2026-12-27: bits past bit 31 are lost (KWIC's
+                               # bit count, searchMan.esp:226-239)
+                               (m.op_shift_left, -65536, 1, -131072), (m.op_shift_left, -(1 << 31), 1, 0)):
             m.x[0], m.x[1] = x, y
             op(code, 0, 0, 1, 2, 0)
             self.assertEqual(m.x[2], want, (op, x, y))
@@ -1618,6 +1633,38 @@ class Step3iRows(unittest.TestCase):
         with self.assertRaises(K.Refusal):
             m.op_list_to_vector(fake, 0, 0, 0, 1, 0)
 
+    def test_on_backtrack(self):
+        # blt 89, 8e (Kappa-II, 2026-12-27), on the witness operands of
+        # kappaLUU_as_kappa_interface @2a5 `89 00 01 00' and @2ac `8e 00
+        # 00 00' (KNOWN-PLAINTEXT LUUKPIF.ESP:95-97): the goal of a point
+        # backtracked past is woken with the values its variables had
+        # there, before the alternative; one reset is not (INFERENCE).
+        # Injection, observed (2026-12-27): held_now not used, the
+        # vector kept as it is: this test FAIL, nothing else in test_kl0
+        m = machine()
+        # (a real code object: the native engine takes no other alternative)
+        fake = K.Syn('test', [('fail',)] * 10)
+        ref = K.CodeRef(fake, 0x74)
+        for reset in (False, True):
+            m.reset()
+            kp = K.Var()                # older than the choice point
+            m.trail, m.stack = [], []
+            m.stack.append(K.Choice((fake, 9), m))
+            m.bind(kp, A('kappa'))
+            m.x[0], m.x[1] = ref, K.Vec([kp, K.Cons(A('gene'), K.NIL)])
+            m.op_on_backtrack(fake, 0, 0, 1, 0, 0)
+            if reset:
+                m.op_reset_on_backtrack(fake, 0, 0, 0, 0, 0)
+            m.fail()
+            self.assertEqual(m.pc, (fake, 9))
+            self.assertIsInstance(K.deref(kp), K.Var)       # the binding is undone
+            self.assertEqual([(g, repr(a)) for g, a in m.wake or []],
+                             [] if reset else [(ref, repr(K.Vec([A('kappa'), K.Cons(A('gene'), K.NIL)])))])
+        m.reset()
+        m.x[0] = 5
+        with self.assertRaises(K.Refusal):
+            m.op_reset_on_backtrack(fake, 0, 0, 0, 0, 0)
+
     def test_pcb(self):
         # blt 90 pcb(N, I, ^V) (step 3k): operands KNOWN-PLAINTEXT from
         # kappa2 LUUTIME.ESP:107 (kappaLUU_timer start_timer/2 @59-5d);
@@ -1909,7 +1956,10 @@ class Census(unittest.TestCase):
         # not_less_than row paragraph##scroll_bar_icon code/4 (f5 on an
         # integer and an unbound variable, the less) succeeds: refused 165
         # -> 164, success 332 -> 333
-        self.assertEqual(out, {'refused': 164, 'success': 333, 'failure': 14, 'step limit': 1,
+        # gap G1 (2026-12-27, METHOD_CUT; row by row): pseudo_csp_address_table
+        # csp_mm_reg/3 success -> failure (avoid_reg/1's cut and fail met by
+        # the census's unbound name, test_held_avoid_reg)
+        self.assertEqual(out, {'refused': 164, 'success': 332, 'failure': 15, 'step limit': 1,
                                'exception': 18})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
@@ -2520,8 +2570,8 @@ class F6EleventhMilestone(unittest.TestCase):
 
 
 class MethodCut(unittest.TestCase):
-    """The cut in a part of a combined method (kl0 METHOD_CUT, owner
-    decision 2026-12-26)."""
+    """The cut in a part of a combined method (kl0 METHOD_CUT: after, owner
+    decision 2026-12-26; primary, gap G1, 2026-12-27)."""
     SRC = """class ex3 has
 :q(_,1);
 :q(_,2);
@@ -2535,6 +2585,29 @@ class ex5 has
 nature ex3;
 :q(_,0) :- !;
 end.
+class ex6 has
+nature ex3;
+:q(_,0);
+end.
+class ex7 has
+nature ex3;
+:q(_,0) :- one(_), !;
+:q(_,9);
+local
+one(1);
+one(2);
+end.
+class ex8 has
+nature ex3;
+:q(_,X) :- own(X);
+local
+own(0) :- !;
+own(9);
+end.
+class ex9 has
+nature ex3;
+:q(_,_) :- !, fail;
+end.
 """
 
     def solutions(self, cls):
@@ -2544,8 +2617,7 @@ end.
         self.assertEqual(failed, {})
         for t in ts:
             m.lib.add(t)
-        x = K.Var()
-        return [K.deref(x) for _ in K.call_class_method(m, 'user##' + cls, 'q', [x])]
+        return [r[0] for r in K.call_class_method(m, 'user##' + cls, 'q', [K.Var()])]
 
     def test_after_demon(self):
         # ESPtex program-e.tex:6324-6339, Example 4 (PRINTED): ex3 leaves
@@ -2554,9 +2626,42 @@ end.
         self.assertEqual(len(self.solutions('ex4')), 1)
 
     def test_primary(self):
-        # a primary's cut is its own: the inherited one is still an
-        # alternative, TM-388 p.43 (p1;p2;p3;fail)
-        self.assertEqual(len(self.solutions('ex5')), 4)
+        # TM-388 p.43 (p1;p2;p3;fail): with no cut the inherited one is an
+        # alternative
+        self.assertEqual(self.solutions('ex6'), [0, 1, 2, 3])
+        # a primary's cut drops it: ESPtex program-e.tex 6186-6227, "Same
+        # meaning" as one class with both clauses (dc, the neck; dd / de
+        # after a call), whether the clause then succeeds or fails
+        self.assertEqual(self.solutions('ex5'), [0])
+        self.assertEqual(self.solutions('ex7'), [0])
+        self.assertEqual(self.solutions('ex9'), [])
+        # a local's cut is its own
+        self.assertEqual(self.solutions('ex8'), [0, 1, 2, 3])
+
+    def test_held_avoid_reg(self):
+        # HELD, pseudo_csp_csbreak_address_table (pimmcsp) csp_mm_reg/3 @55:
+        # `avoid_reg(Name), !, fail` before its own table, and avoid_reg/1
+        # @1ae has one fact, float_mask, which its own table (mreg/2 @68)
+        # does not hold and the inherited csp_system_address_table does.  So
+        # the clause does something only if its cut drops the inherited
+        # primary
+        m = machine()
+
+        def reg(cls, name):
+            m.reset()
+            o = K.new_instance(m.lib, 'pimmcsp##' + cls)
+            return len(send(m, o, 'csp_mm_reg', A(name), K.Var()))
+        self.assertEqual([reg('pseudo_csp_address_table', n) for n in ('float_mask', 'wr0b')], [0, 1])
+        self.assertEqual(reg('csp_system_address_table', 'float_mask'), 1)
+
+    def test_held_cuts(self):
+        # MEASURED over the eleven held packages (psi/method_cuts.py): the
+        # compiler gives a primary only the cuts to the barrier it was
+        # passed in A_arity, a demon or a local only those to its own
+        import method_cuts
+        got = {k: sum(v.values()) for k, v in method_cuts.counts()[0].items()}
+        self.assertEqual(got, {('primary', 'given'): 8005, ('local', 'own'): 21323, ('or', 'own'): 7034,
+                               ('before', 'own'): 20, ('after', 'own'): 36})
 
 
 if __name__ == '__main__':

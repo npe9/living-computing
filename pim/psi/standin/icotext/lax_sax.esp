@@ -1,0 +1,23 @@
+% STAND-IN for `sax##lax_sax`, the step from LAX's result to SAX's input,
+% as ICOTEXT (IFS No.46) calls it.  OURS: the class is not held (psi/
+% readme/icotext.md).  What is known is its one call, `:conv(#sax##
+% lax_sax, Data, ^Sax_In)` (ki_h3.esp:169,323), and both ends (HELD-SOURCE):
+% Data is sax_data_change's second result, [(Surfaces, [lex_word(
+% [no(N), cat(C), ...])]), ...] (sax_data_conv.esp del_list/4), and SAX's
+% input is a list of phrases, each its syntactic features (IFS No.44
+% DOC/rdg_gram_exp.tex 2.1, PRINTED: "[SYN1][SYN2]...[SYNn]").
+use_package(sax).
+
+class lax_sax has
+
+% INFERENCE from: ki_h3.esp:169 and the two formats above.  A phrase LAX
+% left with several readings keeps the first (OURS; select/3 has already
+% chosen one).
+:conv(_, Data, Phrases) :- conv(Data, Phrases);
+
+local
+
+conv([], []) :- !;
+conv([(_, [lex_word(Features)|_])|R], [Features|P]) :- conv(R, P);
+
+end.

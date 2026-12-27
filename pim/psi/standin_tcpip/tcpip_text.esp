@@ -1,0 +1,41 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% Lines of text over a connection, for FTP and mail (OURS class): 7-bit
+% characters, each line ended by CR LF (RFC 959 5.3.1, RFC 821 2.4).
+
+class tcpip_text has
+
+% INTERPOLATED (selectors and bodies OURS)
+% LABEL: OURS
+:create(Class, S, T) :- :new(Class, T), T!socket := S;
+% LABEL: OURS
+:connect(Class, Host, Service, T) :- :get_address(#tcpip_host_table, Host, _, A),
+        :set_port(#network_node_name, A, Service), :create(#tcpip_socket, S, normal, _),
+        :connect(S, A, St, _), connected(St, S), :create(Class, S, T), T!peer := A;
+% LABEL: OURS
+:listen(_, Service, S) :- :get_my_node(#network_node_name, Me), :get_address(#tcpip_host_table, Me, _, A),
+        :set_port(#network_node_name, A, Service), :create(#tcpip_socket, S, normal, _),
+        :bind(S, A, normal, _), :listen(S, 5, normal, _);
+
+local
+
+connected(normal, _) :- !;
+connected(_, S) :- :close_socket(S, _, _), fail;
+
+instance
+
+attribute socket := 0, peer := 0, open := yes;
+
+% INTERPOLATED (selectors and bodies OURS): fails at the end
+% LABEL: OURS
+:getl(T, Line) :- S = T!socket, Id = S!id, :do(#tcpip_driver, {receive_line, Id}, Id, read, S!receive_seconds, normal, B),
+        :to_kanji(#ascii_coder, B, Line);
+% LABEL: OURS
+:putl(T, Parts) :- :append(#string, Parts, S), :do(#tcpip_driver, {line, S}, {normal, B}), :send(T!socket, B, normal, _);
+% LABEL: OURS
+:close(T) :- T!open == yes, !, T!open := no, :close_socket(T!socket, _, _);
+:close(_);
+
+end.

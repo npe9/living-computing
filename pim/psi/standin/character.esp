@@ -1,0 +1,52 @@
+% SCAFFOLDING stand-in for SIMPOS's class `character`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (2026-12-27; psi/readme/spooler.md).
+%
+% USAGE: kappa2 user_if/pb/typewin.esp:379-402 (is_special/2, is_numeric/2,
+% is_alphabetic/2; with a kanji printer font also is_hiragana/2,
+% is_katakana/2, is_kanji/2, is_greek/2, is_russian/2: any other character
+% is printed as a blank); sum src/you_edit.v32:1619-1700 (is_uppercase/2,
+% is_lowercase/2, to_lowercase/3, to_uppercase/3).
+% INFERENCE: a character is its 16-bit JIS X 0208 code (as in every string),
+% and the kinds are the standard's rows: 0x21 special, 0x23 digits and
+% letters, 0x24 hiragana, 0x25 katakana, 0x26 Greek, 0x27 Cyrillic, 0x30 on
+% kanji.  is_special's range is HELD: kappa2 kernel/rdo/RDO.MAC:373-374
+% jis_special_code_min, _max (0x2121 the blank to 0x2177 `@`).
+% Some of these are kl0 models already, and those run (psi/mendels_simpos.py
+% is_special/2, cbcdss_simpos.py is_uppercase/2 and others, cil.py
+% to_uppercase/3 in its own runs); the same meaning, a code no letter of the
+% other case failing.
+
+class character has
+
+% INTERPOLATED (selectors USAGE; bodies INFERENCE: see the head)
+:is_special(_, C) :- between(C, 8481, 8567);
+% INTERPOLATED (as is_special/2)
+:is_numeric(_, C) :- between(C, 16#"2330", 16#"2339");
+% INTERPOLATED (as is_special/2)
+:is_alphabetic(Class, C) :- :is_uppercase(Class, C), !;
+:is_alphabetic(Class, C) :- :is_lowercase(Class, C);
+% INTERPOLATED (as is_special/2)
+:is_uppercase(_, C) :- between(C, 16#"2341", 16#"235a");
+% INTERPOLATED (as is_special/2)
+:is_lowercase(_, C) :- between(C, 16#"2361", 16#"237a");
+% INTERPOLATED (as is_special/2)
+:to_lowercase(Class, C, D) :- :is_uppercase(Class, C), D = C + 32;
+% INTERPOLATED (as is_special/2)
+:to_uppercase(Class, C, D) :- :is_lowercase(Class, C), D = C - 32;
+% INTERPOLATED (as is_special/2)
+:is_hiragana(_, C) :- between(C, 16#"2421", 16#"2473");
+% INTERPOLATED (as is_special/2)
+:is_katakana(_, C) :- between(C, 16#"2521", 16#"2576");
+% INTERPOLATED (as is_special/2)
+:is_greek(_, C) :- between(C, 16#"2621", 16#"2658");
+% INTERPOLATED (as is_special/2)
+:is_russian(_, C) :- between(C, 16#"2721", 16#"2771");
+% INTERPOLATED (as is_special/2)
+:is_kanji(_, C) :- between(C, 16#"3021", 16#"7426");
+
+local
+
+between(C, L, H) :- integer(C), L =< C, C =< H;
+
+end.

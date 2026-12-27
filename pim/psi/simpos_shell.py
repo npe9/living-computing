@@ -420,12 +420,18 @@ def install(models, K):
         e = getattr(m, 'catalogue', {}).get(cid)
         return bool(e and e.get('text') is not None and not e.get('compiled'))
 
+    def hooked(m):
+        # ref/psinative looks for a changed dispatch when a run starts; this
+        # one changes within a run
+        getattr(m, 'hooks_changed', lambda: None)()
+
     def tracer(m):
         """:tracer(#debugger, D) -- LABELS"""
         d = K.deref(m.x[0])
         if not isinstance(d, K.Instance):
             m.traced_by = None
             m.__dict__.pop('dispatch', None)
+            hooked(m)
             return m.proceed()
         m.traced_by = (d, K.deref(m.running_process()))
         if 'dispatch' not in m.__dict__:
@@ -443,6 +449,7 @@ def install(models, K):
                 m.sender = by[0].cid
                 return plain(by[0], 'nested', 2)
             m.dispatch = dispatch
+            hooked(m)
         return m.proceed()
 
     def mark(m):
@@ -725,6 +732,9 @@ def error_hook(m, e):
 def resume(m):
     """kl0's solve loop (kl0 _solve_send) from the registers as they are"""
     import kl0 as K
+    if hasattr(m, 'solutions'):         # ref/psinative's (PSI_ENGINE=native)
+        yield from m.solutions()
+        return
     dec = m.dec
     while True:
         pc = m.pc

@@ -1,0 +1,66 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `network_timer`: the network timer process (IPSJ 33rd 4D-9 Fig. 2, named
+% only).  It takes network messages: set_timer, cancel_timer and tick, the
+% last from the simulated clock (psi/lia.py, OURS); a limit that has run
+% out is sent to the network manager as the message `timeout`.  A tick is
+% one second (OURS).
+
+class network_timer has
+
+nature as_program;
+
+% next: ticks to the nearest limit, 0 for none; the simulated clock reads it
+attribute stream := 0, waiting := 0, next := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:initiate(Class) :- :create(#stream, S), Class!stream := S, :create(#list, L), Class!waiting := L,
+        Class!next := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:set(Class, T) :- :create(#network_message, set_timer, M), M!about := T, :put(Class!stream, M);
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:cancel(Class, T) :- :create(#network_message, cancel_timer, M), M!about := T, :put(Class!stream, M);
+
+% INTERPOLATED (selector and body OURS): the calling process waits for the
+% count of Time, milliseconds (time.esp), at least a tick
+% LABEL: OURS
+:sleep(_, Time) :- :get_count(Time, Ms), :request(#network_message, alarm, M),
+        :start_timer(M, Ms / 1000 + 1), :get(M!reply, _);
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- loop(#network_timer);
+
+local
+
+loop(C) :- :get(C!stream, M), handled(C, M!kind, M), nearest(C), !, loop(C);
+
+handled(C, set_timer, M) :- !, :add_last(C!waiting, M!about);
+handled(C, cancel_timer, M) :- !, dropped(C, M!about);
+handled(C, tick, M) :- :get_contents(C!waiting, L), passed(L, M!ticks, C);
+
+dropped(C, T) :- :remove(C!waiting, T), !;
+dropped(_, _);
+
+passed([], _, _) :- !;
+passed([T | Ts], N, C) :- one(T, N, C), !, passed(Ts, N, C);
+
+one(T, N, _) :- T!ticks > N, !, T!ticks := T!ticks - N;
+one(T, _, C) :- T!ticks := 0, dropped(C, T), :put(#network_manager!stream, T);
+
+nearest(C) :- :get_contents(C!waiting, L), least(L, 0, N), C!next := N;
+
+least([], N, N) :- !;
+least([T | Ts], 0, N) :- !, least(Ts, T!ticks, N);
+least([T | Ts], N0, N) :- T!ticks < N0, !, least(Ts, T!ticks, N);
+least([_ | Ts], N0, N) :- least(Ts, N0, N);
+
+end.

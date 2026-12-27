@@ -4,6 +4,7 @@
 
     python3 ref/psi3/kl0_chg.py --census     chgPROC once on a scratch PU, every
                                              PCB word it reads and writes
+    python3 ref/psi3/kl0_chg.py --ini        iniPROC and crePROC once each (F6 sixteenth, eighteenth)
     (kl0_count.py --check pins the census's lines after its own)
 
 kl0_count.py's counted boot runs the held chgPROC at every process switch
@@ -200,7 +201,154 @@ def install():
     _INSTALLED.append(True)
 
 
+# --------------------------------------------------------------------------
+# F6 eighteenth (decision F6-34): the WCS as data, for crePROC.  A JMPF 1 word
+# with EM3 f is rassy's load_jr (HELD-SOURCE name): JR := (EM & 7ff0) | CNDF,
+# no jump (ref/pu's LOAD_JR reading).  A JMPF 1 word with EM3 c that reads a
+# special register 18-1b (wcs0-wcs3) reads that 16-bit part (wcs0 the low
+# one) of the WCS word at JR + N, N = EM2, for the next word's DR, and goes on
+# at the next word; DSTF e with EM1 18-1b writes a part of the word at JR.
+# READING, INFERENCE: every one of these reads in syspsi follows a load_jr,
+# and rassy's `base(goto(N), jr)' is then the data word's address, not a jump.
+# Support, MEASURED (census line 'chgPROC with the WCS as data'): chgPROC's
+# save reads N = 8..f over JR 7fe0 (7a19), the restore writes 7fe8-7fef by
+# load_jr (7a62-7a93): the same eight words, so PCB words e8-ff come back.
+# On only while a crePROC cell or that census line runs (WCS_ON); chgPROC at
+# the boot keeps r5 (decision F6-31).
+WCS_ON = [False]
+WCS_PARTS = {0x18: ('wcs0', 0), 0x19: ('wcs1', 16), 0x1a: ('wcs2', 32), 0x1b: ('wcs3', 48)}
+WCS_BIT = {n: b for n, b in WCS_PARTS.values()}
+
+
+def wcs_word(cpu, a):
+    """WCS word A: what was written, else the held image's."""
+    a &= 0x7fff
+    v = cpu.__dict__.setdefault('wcs', {}).get(a)
+    return cpu.held_wcs[a] if v is None else v
+
+
+def wcs_evaluate(cpu, upc, plain):
+    import kl0_count as K
+    x = cpu.held[upc]
+    f = K.mekbn.field
+    jump, key, em1 = f(x, 'JMPF') == 1, f(x, 'EM3'), f(x, 'EM1')
+    load = jump and key == 0xf
+    read = jump and key == 0xc and f(x, 'SC1F') == 0xe and em1 in WCS_PARTS
+    jr = cpu.sreg.get('jr')
+    if load or read:
+        y = x
+        for k in ('JMPF', 'CNDF') if load else ('JMPF',):       # (CNDF is the address's low digit)
+            hi, lo = K.mekbn._SPAN[k]
+            y &= ~(((1 << (hi - lo + 1)) - 1) << lo)
+        held, img = cpu.held, cpu.img
+        cpu.held = cpu.img = K._Word(held, upc, y)
+        try:
+            c = chg_evaluate(cpu, upc, plain)
+        finally:
+            cpu.held, cpu.img = held, img
+        c['microword'], c['next'] = x, upc + 1
+        if load:
+            to = f(x, 'EM') & 0x7ff0 | (f(x, 'CNDF') if 'cre_jr_plain' not in K.INJ else 0)
+            c['sregw'] = list(c['sregw']) + [('jr', (0, to))]
+            return c
+        if jr is None:
+            raise K.PU.Unmodelled(upc, 'a WCS read with no JR')
+        name, bit = WCS_PARTS[em1]
+        at = jr[1] + f(x, 'EM2')
+        cpu.__dict__.setdefault('wcs_read', []).append(at)
+        c['sregw'] = list(c['sregw']) + [(name, (0, wcs_word(cpu, at) >> bit & 0xffff))]
+        return c
+    c = chg_evaluate(cpu, upc, plain)
+    for name, v in c.get('sregw') or ():
+        if name in WCS_BIT:
+            if jr is None:
+                raise K.PU.Unmodelled(upc, 'a WCS write with no JR')
+            a, bit = jr[1] & 0x7fff, WCS_BIT[name]
+            cpu.wcs[a] = wcs_word(cpu, a) & ~(0xffff << bit) | (v[1] & 0xffff) << bit
+    return c
+
+
+# 4642-4645 read parts 3 and 2 of WCS word 7ff1.  In syspsi's image 7ff1 is
+# the filler (DBGF alone, 8000000000000000), as 7fe0-7ffb all are: a firmware
+# variable, written when the machine is initialised.  Its writer is held too:
+# sysinit 5097-509c.  sysinit takes the memory's size in pages from the word
+# the console leaves at WCS 7ff9 (5088-508c -> W11), and 5092-509c write 7ff1:
+# parts 1 0 := the pages << 10 (the words), parts 3 2 := 10400 (65 pages of
+# 1024 words) for a memory of 65 pages or more, else the pages << 10 | 3ff.
+# Run here on the held words (MEASURED; the page count OURS), so crePROC
+# reads 10400 on any machine of 65 pages or more: DERIVED.  Support for it
+# against the filler (80000000): crePROC refuses an area whose half is over
+# this value - 401; from 10400 that is ffff, what the map word's 16 bits hold;
+# from the filler it is 7ffffbff, which they do not.
+WCS_VAR = 0x7ff1
+SYSINIT_AT, SYSINIT_LAST = 0x5092, 0x509d
+SYSINIT_BASE = 0x5000
+PAGES = 0x1000              # OURS: 4,096 pages of 1,024 words
+
+
+class _Sysinit(object):
+    """sysinit as a control store (its load address 5000)."""
+    def __init__(self, img):
+        self.img = img
+
+    def __getitem__(self, a):
+        return self.img[a - SYSINIT_BASE]
+
+    def __len__(self):
+        return SYSINIT_BASE + len(self.img)
+
+
+def sysinit_var(pages=PAGES):
+    """WCS word 7ff1 as the held sysinit words leave it for a memory of PAGES."""
+    import kl0_count as K
+    lock = scratch()
+    pu = lock.pu
+    pu.held = pu.img = _Sysinit(pu.st.init)
+    pu.w[0x11] = (K.INT, pages)
+    pu.trace, pu.cycles, pu.writes, pu.sreg_log, pu.mcf_log = [], [], [], [], []
+    pu.mstk, pu.alf, pu.alf_ovf, pu.alu_prev, pu.alu_seen_prev = [], None, None, None, None
+    pu.tdar = pu.cond = None
+    pu.mem.undo = []
+    CHG_ON[0] = WCS_ON[0] = True
+    at = SYSINIT_AT
+    try:
+        for _ in range(SYSINIT_LAST - SYSINIT_AT + 1):
+            if at == SYSINIT_LAST:
+                break
+            at = pu.step(at)
+    finally:
+        CHG_ON[0] = WCS_ON[0] = False
+        pu.mem.undo = None
+    if at != SYSINIT_LAST or set(pu.wcs) != {WCS_VAR}:
+        raise K.Gap('sysinit: at %x, WCS words %s written' % (at, ' '.join('%x' % a for a in pu.wcs)))
+    return pu.wcs[WCS_VAR]
+
+
+_VAR = {}
+
+
+def lay_wcs(pu):
+    """The WCS variables crePROC reads, once per PU: 7ff1 as sysinit's.
+    7ff0 (parts 3 2 the pages left, 1 0 the pages taken: one each an area,
+    MEASURED) keeps the image's filler as its start (OURS): no PCB word
+    depends on it."""
+    import kl0_count as K
+    if 'cre_7ff1_image' in K.INJ or WCS_VAR in pu.__dict__.setdefault('wcs', {}):
+        return
+    if PAGES not in _VAR:
+        on = CHG_ON[0], WCS_ON[0]
+        _VAR[PAGES] = sysinit_var(PAGES)
+        CHG_ON[0], WCS_ON[0] = on
+    pu.wcs[WCS_VAR] = _VAR[PAGES]
+
+
 def evaluate(cpu, upc, plain):
+    if WCS_ON[0]:
+        return wcs_evaluate(cpu, upc, plain)
+    return chg_evaluate(cpu, upc, plain)
+
+
+def chg_evaluate(cpu, upc, plain):
     """CPU.evaluate's chgPROC readings r5 and r6 (exec_misc_read)."""
     import kl0_count as K
     x = cpu.held[upc]
@@ -325,6 +473,78 @@ LIVE_WORDS = frozenset([0, 1] + [k for _a, k in LO_RESTORED])
 BY_VALUE = frozenset((0x71, 0x74, 0xe2, 0xe4, 0xe6))
 
 
+# F6 eighteenth (decision F6-34): crePROC (blt 98) makes the PCB of a process
+# about to run for the first time; iniPROC then runs on the PCB it made.
+CRE_REGS = (0x1d, 0x1e, 0x1f)       # OURS: the registers of N, Code, Vector
+CRE_VEC = 0x000f0000                # OURS: the vector's place (no other area's)
+# OURS: the vector's eight elements, the areas' sizes.  MEASURED what the held
+# words take: exactly 8 elements (46fb-46fd, else code 2 at 4725), each even
+# and with its half no more than 7ff1's upper half - 401 (four values tried;
+# with sysinit's 10400: ffff, the most the 16-bit map word f8+i holds), or -1,
+# an area with no map, which areas 2, 4 and 6 may not be (the global, local and
+# trail stacks: R02, R1d, R1f); PCB words e8+i, f0+i, f8+i := 1, ffff, half
+# the element, or 0, 0, -1.  The unit is not decided
+CRE_AREAS = (0x800,) * 8
+KERNEL_CRE = [False]                # on only in kl0_count.run_simpos
+
+
+def lay_vec(lo, areas):
+    import kl0_count as K
+    lo[CRE_VEC] = (0x0e, len(areas))        # the size word (GVCT writes tag 0e: 0044)
+    for i, v in enumerate(areas):
+        lo[CRE_VEC + 1 + i] = (K.INT, v & 0xffffffff)
+
+
+def cre_first(lock, n, pos):
+    """The held crePROC N, Code, Vector on a PCB in the held free image; ->
+    the PCB it leaves.  The registers are put back (OURS: the running
+    process's own)."""
+    import kl0_count as K
+    pu, lo = lock.pu, lock.pu.mem.lo
+    b = pcb(lo, n)
+    for k in range(PCB_SIZE):
+        lo[b + k] = (K.INT, 0)
+    for k, v in FREE_IMAGE if 'cre_free_off' not in K.INJ else ():
+        lo[b + k] = (K.INT, v)
+    lay_vec(lo, CRE_AREAS)
+    keep = (dict(pu.an), dict(pu.r), dict(pu.w), dict(pu.flags), list(pu.trb), dict(pu.sreg))
+    vals = ((K.INT, n), (K.CODE, pos), (K.SVECT, CRE_VEC))
+    word = 0
+    for r, v in zip(CRE_REGS, vals):
+        pu.an[r] = v
+        word = word << 8 | r
+    lay_wcs(pu)
+    CHG_ON[0] = True
+    WCS_ON[0] = 'cre_wcs_off' not in K.INJ
+    upcs, ours, at = set(lock.upcs), lock.ours_words, lock.pos
+    try:
+        lock.cellrun(pos, (0x21, (INI + 1) << 24 | word), ours=True)
+    finally:
+        CHG_ON[0] = WCS_ON[0] = False
+        lock.cre_upcs.update(a for a, _ in pu.trace)
+        lock.upcs, lock.ours_words, lock.pos = upcs, ours, at
+        pu.an, pu.r, pu.w, pu.flags, pu.trb, pu.sreg = keep
+        c = lock.ctx
+        c.an, c.r, c.w, c.flags, c.trb = pu.an, pu.r, pu.w, pu.flags, pu.trb
+    lock.cre += 1
+    lock.cre_words += len(pu.trace)
+    out = [a for _u, a, _d in pu.writes if not b <= a < b + PCB_SIZE]
+    if out:
+        raise K.Diff('crePROC wrote outside its PCB: %x' % out[0])
+    lock.cre_made += bool(lo[b][1] & MADE)
+    return {k: lo[b + k] for k in range(PCB_SIZE)}
+
+
+def cre_line(lock):
+    """The pinned line of decision F6-34 at the boot."""
+    return ('crePROC at first runs: %d, %d held words, %d distinct; the PCB made by the held words (word 0 bit 29)'
+            ' %d of %d; iniPROC on it writes the same words %d of %d%s; map words e8-ef %s f0-f7 %s f8-ff %s' % (
+                lock.cre, lock.cre_words, len(lock.cre_upcs), lock.cre_made, lock.cre, lock.cre_same[0],
+                lock.cre_same[1], ''.join(' [%02x=%02x,%x/%02x,%x]' % ((k,) + g + h)
+                                          for k, (g, h) in sorted(lock.cre_diff.items())),
+                *[' '.join(sorted({'%x' % v for v in lock.cre_map[i]})) or '-' for i in range(3)]))
+
+
 def ini_first(lock, n, pos):
     """A process's first run: the harness's PCB (lay_pcb, from Lock.enter's
     registers) is the oracle; the held iniPROC lays its own on a PCB that is
@@ -337,8 +557,12 @@ def ini_first(lock, n, pos):
     pu, lo = lock.pu, lock.pu.mem.lo
     b = pcb(lo, n)
     hand = {k: lo[b + k] for k in range(PCB_SIZE)}
-    for k in range(PCB_SIZE):
-        lo[b + k] = (K.INT, 0)
+    # F6 eighteenth: the PCB crePROC made (its "made" bit too), else a PCB
+    # that is only made by hand
+    cre = cre_first(lock, n, pos) if KERNEL_CRE[0] else None
+    if cre is None:
+        for k in range(PCB_SIZE):
+            lo[b + k] = (K.INT, 0)
     lay_live_low(lo, b)
     keep = (dict(pu.an), dict(pu.r), dict(pu.w), dict(pu.flags), list(pu.trb), dict(pu.sreg))
     pu.an[INI_REGS[0]] = (K.INT, n)
@@ -364,6 +588,15 @@ def ini_first(lock, n, pos):
     lock.ini_words += len(pu.trace)
     wrote = sorted({a - b for _u, a, _d in pu.writes if b <= a < b + PCB_SIZE})
     lock.ini += 1
+    if cre is not None:
+        for k in wrote:
+            lock.cre_same[1] += 1
+            lock.cre_same[0] += lo[b + k] == cre[k]
+            if lo[b + k] != cre[k]:
+                lock.cre_diff.setdefault(k, (cre[k], lo[b + k]))
+        for i in range(3):
+            lock.cre_map[i].update(lo[b + 0xe8 + 8 * i + j][1] for j in range(8))
+        hand.update({0xe8 + k: lo[b + 0xe8 + k] for k in range(24)})     # the map words: crePROC's
     for k in wrote:
         got, h = lo[b + k], hand[k]
         if k in LIVE_WORDS:
@@ -379,7 +612,7 @@ def ini_first(lock, n, pos):
             lock.ini_diff.setdefault(k, (got, h))
             lo[b + k] = h           # the hand image's (OURS, counted)
     for k in range(PCB_SIZE):
-        if k not in wrote and hand[k] != (K.INT, 0) and k not in LIVE_WORDS:
+        if k not in wrote and hand[k] != (K.INT, 0) and k not in LIVE_WORDS and k < 0xe8:
             lock.ini_cmp['hand only'].add(k)
             lo[b + k] = hand[k]
     lay_live_low(lo, b)
@@ -690,7 +923,7 @@ FREE_IMAGE = tuple((k, 0) for k in range(0xe8, 0xf8)) + tuple((k, 0xffffffff) fo
 CRE_CODE = 0x24000040
 
 
-def ini_cell(op, regs, vals, pcb_words):
+def ini_cell(op, regs, vals, pcb_words, areas=None, var=None):
     """One blt 97 / 98 cell on the scratch PU, PCB 5 laid from PCB_WORDS
     (the rest 0); -> (lock, the next address or None, why, PCB 5's writes)."""
     import kl0_count as K
@@ -701,20 +934,61 @@ def ini_cell(op, regs, vals, pcb_words):
     for k, v in pcb_words:
         lo[0x100500 + k] = (K.INT, v)
     pu.w[0x1b] = (K.INT, 0)         # as the boot's iniPROC cell (ini_first)
+    if op == INI + 1:
+        # F6 eighteenth: crePROC with the WCS as data (VAR: word 7ff1 instead
+        # of sysinit's), its vector of AREAS laid
+        lay_wcs(pu)
+        if var is not None:
+            pu.wcs[WCS_VAR] = var
+        if areas is not None:
+            lay_vec(lo, areas)
     word = op << 24
     for i, (r, v) in enumerate(zip(regs, vals)):
         pu.an[r] = v
         word |= r << (16 - 8 * i)
     CHG_ON[0] = True
+    WCS_ON[0] = op == INI + 1 and 'cre_wcs_off' not in K.INJ
     why = nxt = None
     try:
         nxt = lock.cellrun(0x24000100, (0x21, word), ours=True)
     except (K.Gap, K.Diff, K.PU.Unmodelled) as e:
         why = '%s: %s' % (type(e).__name__, e)
     finally:
-        CHG_ON[0] = False
+        CHG_ON[0] = WCS_ON[0] = False
     w = {a - 0x100500: d for _u, a, d in pu.writes if 0x100500 <= a < 0x100600}
     return lock, nxt, why, w
+
+
+def wcs_round_trip():
+    """chgPROC 5 from 2, then 2 from 5, on the scratch PU with the WCS as
+    data (r5's eight reads as reads of WCS 7fe8-7fef)."""
+    import kl0_count as K
+    lock = scratch()
+    pu, lo = lock.pu, lock.pu.mem.lo
+    for o in range(24):
+        lo[0x1005e8 + o] = (K.INT, 0x6b00 + o)      # markers of 16 bits
+    lock.chg_words = 0
+    WCS_ON[0] = 'cre_wcs_off' not in K.INJ
+    why = None
+    try:
+        run_cell(lock, 0x24000100, 5)
+        got = ' '.join('%04x' % (pu.wcs.get(0x7fe8, 0) >> b & 0xffff) for b in (32, 16, 0))
+        lo[0x100200] = (K.INT, lo[0x100200][1] | MADE)
+        for o in range(PCB_SIZE):
+            lo.setdefault(0x100200 + o, (K.INT, 0))
+        for o in range(24):
+            lo[0x1005e8 + o] = (K.INT, 0)
+        run_cell(lock, 0x24000100, 2)
+    except (K.Gap, K.Diff, K.PU.Unmodelled) as e:
+        why = '%s: %s' % (type(e).__name__, e)
+    finally:
+        WCS_ON[0] = False
+    if why:
+        return 'chgPROC with the WCS as data: ' + why
+    back = [lo[0x1005e8 + o][1] for o in range(8)]
+    return 'chgPROC with the WCS as data: the restore writes %d words, 7fe8 parts 2 1 0 := %s (PCB e8 f0 f8); the' \
+        ' next save writes e8-ef back %d of 8' % (
+            sum(0x7fe8 <= a <= 0x7fef for a in pu.wcs), got, sum(v == 0x6b00 + o for o, v in enumerate(back)))
 
 
 def ini_census_lines():
@@ -727,21 +1001,50 @@ def ini_census_lines():
         why or 'goes on at %x' % nxt, len(t), len({a for a, _ in t}),
         ' '.join('%02x={%02x,%x}' % ((k,) + w[k]) for k in sorted(w) if w[k] != (0, 0)) +
         '; %d words 0' % sum(1 for k in w if w[k] == (0, 0))))
-    # crePROC 5, Code, a stack vector on a PCB in the held free image
-    # (4714-471c: e8-f7 0, f8-ff ffffffff), not made
-    lock, nxt, why, w = ini_cell(INI + 1, (1, 2, 3), ((K.INT, 5), (K.CODE, CRE_CODE), (K.SVECT, 0x1000)),
-                                 FREE_IMAGE)
+    # crePROC 5, Code, Vector on a PCB in the held free image (4714-471c:
+    # e8-f7 0, f8-ff ffffffff), not made.  F6 eighteenth: past 4642
+    INT5, CODE, VEC = (K.INT, 5), (K.CODE, CRE_CODE), (K.SVECT, CRE_VEC)
+    mixed = (0xffffffff, 0, 0x100, 2, 0x800, 0xffffffff, 0x1000, 0x1fffe)
+    over = (0x20000,) + mixed[1:]
+    iw = w
+    lock, nxt, why, w = ini_cell(INI + 1, (1, 2, 3), (INT5, CODE, VEC), FREE_IMAGE, mixed)
     t = lock.pu.trace
-    out.append('crePROC 5 on a free PCB: %s; %d microcycles, %d distinct words, last %s' % (
-        why or 'goes on at %x' % nxt, len(t), len({a for a, _ in t}), ' '.join('%x' % a for a, _ in t[-4:]) or '-'))
+    same = [k for k in iw if w.get(k) == iw[k]]
+    out.append('crePROC 5 on a free PCB: %s; %d microcycles, %d distinct words, last %s; WCS words read %s; iniPROC\'s'
+               ' words %d of %d; other words %s; areas %s: e8-ef %s, f0-f7 %s, f8-ff %s' % (
+                   why or 'goes on at %x' % nxt, len(t), len({a for a, _ in t}),
+                   ' '.join('%x' % a for a, _ in t[-4:]) or '-',
+                   ' '.join('%x' % a for a in sorted(set(getattr(lock.pu, 'wcs_read', ())))) or '-', len(same), len(iw),
+                   ' '.join('%02x={%02x,%x}' % ((k,) + w[k]) for k in sorted(w) if k not in iw and k < 0xe8 and w[k] != (0, 0)),
+                   ' '.join('%x' % v for v in mixed),
+                   *[' '.join('%x' % w.get(b + i, (0, 0xdead))[1] for i in range(8)) for b in (0xe8, 0xf0, 0xf8)]))
+    # the variable: sysinit's for four memory sizes, and crePROC on the image's filler
+    try:
+        var = ' '.join('%x pages %016x' % (p, sysinit_var(p)) for p in (0x40, 0x41, 0x1000, 0x4000))
+    except (K.Gap, K.PU.Unmodelled) as e:
+        var = '%s: %s' % (type(e).__name__, e)
+    lim = []
+    for v in (None, lock.pu.held_wcs[WCS_VAR]):
+        n2, why2 = ini_cell(INI + 1, (1, 2, 3), (INT5, CODE, VEC), FREE_IMAGE, over, var=v)[1:3]
+        lim.append('taken' if n2 else 'refused' if '682c' in why2 else why2)
+    out.append('WCS 7ff1 by the held sysinit 5092-509c: %s; an area of 20000: %s, with the image\'s filler %s'
+               % (var, lim[0], lim[1]))
+    # chgPROC again with the WCS as data: what the restore loads from e8-ff,
+    # the next save writes back
+    out.append(wcs_round_trip())
     # the arms: a non-integer N (the |4 entries), a made PCB, a PCB not free
     arms = []
-    for name, op, pw, n in (('97 N atom', INI, ((0, MADE),), (K.ATOM, 5)),
-                            ('98 N atom', INI + 1, FREE_IMAGE, (K.ATOM, 5)),
-                            ('97 not made', INI, (), (K.INT, 5)),
-                            ('98 made', INI + 1, FREE_IMAGE + ((0, MADE),), (K.INT, 5)),
-                            ('98 f9 not free', INI + 1, FREE_IMAGE[:-7] + ((0xf9, 0),) + FREE_IMAGE[-6:], (K.INT, 5))):
-        lock, nxt, why, w = ini_cell(op, (1, 2, 3), (n, (K.CODE, CRE_CODE), (K.SVECT, 0x1000)), pw)
+    even = (0x10,) * 8
+    for name, op, pw, n, areas in (('97 N atom', INI, ((0, MADE),), (K.ATOM, 5), None),
+                            ('98 N atom', INI + 1, FREE_IMAGE, (K.ATOM, 5), even),
+                            ('97 not made', INI, (), (K.INT, 5), None),
+                            ('98 made', INI + 1, FREE_IMAGE + ((0, MADE),), (K.INT, 5), even),
+                            ('98 f9 not free', INI + 1, FREE_IMAGE[:-7] + ((0xf9, 0),) + FREE_IMAGE[-6:], (K.INT, 5), even),
+                            ('98 7 areas', INI + 1, FREE_IMAGE, (K.INT, 5), even[:7]),
+                            ('98 9 areas', INI + 1, FREE_IMAGE, (K.INT, 5), even + (0x10,)),
+                            ('98 an odd area', INI + 1, FREE_IMAGE, (K.INT, 5), (0x11,) + even[1:]),
+                            ('98 area 2 -1', INI + 1, FREE_IMAGE, (K.INT, 5), even[:2] + (0xffffffff,) + even[3:])):
+        lock, nxt, why, w = ini_cell(op, (1, 2, 3), (n, CODE, VEC), pw, areas)
         wr = {}
         for cy in lock.pu.cycles:
             wr.update(cy['reg_writes'])
@@ -749,7 +1052,9 @@ def ini_census_lines():
             name, 'exception' if why and '682c' in why else why or 'ends',
             lock.pu.trace[-1][0] if lock.pu.trace else 0,
             wr.get(('W', 0x10), (0, 0))[1], wr.get(('W', 0x11), (0, 0))[1]))
-    out.append('arms: ' + '; '.join(arms))
+    none = [i for i in range(8) if ini_cell(INI + 1, (1, 2, 3), (INT5, CODE, VEC), FREE_IMAGE,
+                                            even[:i] + (0xffffffff,) + even[i + 1:])[1] is not None]
+    out.append('arms: ' + '; '.join(arms) + '; 98 -1 taken for areas ' + ' '.join('%d' % i for i in none))
     return out
 
 
@@ -814,11 +1119,14 @@ CENSUS_PINS = [
 ]
 
 
-# kl0_count --check pins these after CENSUS_PINS (F6 sixteenth)
+# kl0_count --check pins these after CENSUS_PINS (F6 sixteenth; crePROC past 4642,
+# the 7ff1, round-trip lines and four arms: F6 eighteenth)
 INI_PINS = [
     'iniPROC 5 on a made PCB: goes on at 24000101; 95 microcycles, 74 distinct words; writes 60={06,c000000c} 61={1c,400} 62={06,c0000000} 63={06,a0000020} 64={34,1} 67={06,e0000000} 70={1c,24000040} 7c={00,10} e0={06,80000000} e1={06,90000000} e2={06,a0000020} e3={06,b0000000} e4={06,c000000c} e5={06,d0000000} e6={06,e0000000} e7={06,f0000000}; 26 words 0',
-    'crePROC 5 on a free PCB: Gap: 4642: JMPF 1 EM 7fff (S9, special form UNKNOWN); 31 microcycles, 18 distinct words, last 463e 463f 463e 4641',
-    'arms: 97 N atom: exception at 188f, W10 2 W11 1; 98 N atom: exception at 188f, W10 2 W11 1; 97 not made: exception at 4725, W10 18 W11 0; 98 made: exception at 4639, W10 2 W11 1; 98 f9 not free: exception at 4639, W10 2 W11 1',
+    "crePROC 5 on a free PCB: goes on at 24000101; 638 microcycles, 164 distinct words, last 465b 465c 465d 465e; WCS words read 7ff0 7ff1; iniPROC's words 42 of 42; other words 00={00,20000000} 01={00,2} 02={00,3ffffff}; areas ffffffff 0 100 2 800 ffffffff 1000 1fffe: e8-ef 0 1 1 1 1 0 1 1, f0-f7 0 ffff ffff ffff ffff 0 ffff ffff, f8-ff ffffffff 0 80 1 400 ffffffff 800 ffff",
+    "WCS 7ff1 by the held sysinit 5092-509c: 40 pages 000403ff00010000 41 pages 0001040000011000 1000 pages 0001040000400000 4000 pages 0001040001000000; an area of 20000: refused, with the image's filler taken",
+    'chgPROC with the WCS as data: the restore writes 8 words, 7fe8 parts 2 1 0 := 6b00 6b08 6b10 (PCB e8 f0 f8); the next save writes e8-ef back 8 of 8',
+    'arms: 97 N atom: exception at 188f, W10 2 W11 1; 98 N atom: exception at 188f, W10 2 W11 1; 97 not made: exception at 4725, W10 18 W11 0; 98 made: exception at 4639, W10 2 W11 1; 98 f9 not free: exception at 4639, W10 2 W11 1; 98 7 areas: exception at 4725, W10 2 W11 3; 98 9 areas: exception at 4725, W10 2 W11 3; 98 an odd area: exception at 4725, W10 2 W11 3; 98 area 2 -1: exception at 4725, W10 2 W11 3; 98 -1 taken for areas 0 1 3 5 7',
 ]
 
 

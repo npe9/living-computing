@@ -109,6 +109,20 @@ class basic_window has
 % to take everywhere).
 attribute font_13_cells := off;
 attribute keep_margins := off;     % OURS scope switch: options/2 margin/4
+% (TXTSTRCT, 2026-12-27, OURS) how many times a window was drawn whole:
+% see redraw_rows/2
+attribute drawings_whole := 0;
+% EUODHILOS (IFS No.28, 2026-12-26), OURS scope switch: `on` when a window
+% with no inside units set answers get_inside_units/3 with its font's cell,
+% not 1 dot.  window.md's version table: "inside unit default | font_13
+% cell (TM-115) vs 1 dot (TM-125) | per version".  EUODHILOS's held code
+% takes the TM-115 reading: its rule editor sizes its panes as lines of
+% get_inside_units (RULED/ruled1.esp:710-716 reshape_size/2), draws its rule
+% line at UH*3+UH/2 and reads get_mouse_position/3 as text rows 0-4
+% (ruled1.esp:195-200, 288-311), and its calculator sets (1,1) on purpose
+% where it wants dots (CALC/calc.esp:415).  psi/euod.py install sets it;
+% off for the other runs, whose windows are pinned in dots.
+attribute font_cell_units := off;
 % GRAPE (fuzclust, 2026-12-12), OURS scope switch: `on` when a menu made
 % with no size grows to its items as add_item/3 and add_items/3 add them
 % (regrow_menu/1 below).  syncer.grape:68-77 makes its state window a
@@ -120,6 +134,11 @@ attribute menu_regrow := off;
 % examds (IFS No.67, 2026-12-27), OURS scope switch: hide/1 keeps the window
 % activated (hide/1 below).  Off for the other runs; psi/examds.py sets it.
 attribute hide_keeps_active := off;
+% GRAPE (2026-12-26), OURS: right_click/3 gives the window the keys too.
+% EUODHILOS (IFS No.28, 2026-12-26): its rule editor and sheet of thought
+% bind mouse#r to their from-click (RULED/ruled1.esp:987, PROOF/proof1.esp:
+% 1120); psi/euod.py install sets it
+attribute right_button := off;
 
 instance
 
@@ -394,6 +413,15 @@ attribute was_up := no;
 :set_position(_, X, Y) :- ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
 :set_position(W, X, Y) :- moved(W, X, Y, W!w, W!h);
 
+% :warp_mouse(W, X, Y) -- 2026-12-27: as as_markers.esp's (its label and
+% source), for a window without that nature (USAGE kwic-esp src/functions.
+% esp:833, displays.esp:113, :374; as_markers' own comes first where it is)
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:warp_mouse(W, X, Y) :- integer(X), integer(Y), :inside_rectangle(W, AX, AY, _, _), !,
+        :warp_mouse(#coordinator, AX + X, AY + Y);
+:warp_mouse(_, _, _);
+
 % INTERPOLATED (selector USAGE, window.md §2.1 reshape/5 (W,X,Y,Wd,Ht),
 % cal-esp cal2.12/cpwindow.esp:85, icotext kkr_super_win.esp:43-77; body
 % OURS): move and resize at once.
@@ -419,7 +447,14 @@ attribute was_up := no;
 % buffer.esp); the drawing and the hit tests below ask this one.
 % INTERPOLATED (selector and body OURS)
 % LABEL: OURS
-:get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, !, :get_inside_size(W, Iw, Ih);
+% :inside_dots(W, ^Iw, ^Ih) -- 2026-12-27, the same without asking
+% get_inside_size/3, which a program's own class may answer in characters
+% (hardcopy, as_graphics.esp unshown_image/2)
+% INTERPOLATED (selector and body OURS)
+:inside_dots(W, Iw, Ih) :- insets(W, L, T, R, B), Iw = W!w - L - R, Ih = W!h - T - B;
+% INTERPOLATED (selector and body OURS): get_inside_dots, above
+:get_inside_dots(W, Iw, Ih) :- W!inside_in == dots, #basic_window!font_cell_units \== on, !,
+        :get_inside_size(W, Iw, Ih);
 :get_inside_dots(W, Iw, Ih) :-
         insets(W, L, T, R, B),
         Iw = W!w - L - R, Ih = W!h - T - B;
@@ -506,6 +541,10 @@ attribute was_up := no;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 Table 1, the default; the body
 % OURS)
 :get_inside_units(W, UX, UY) :- melt(W!units, Units), Units = [UX, UY], !;
+% EUODHILOS (2026-12-26): the font's cell under the switch font_cell_units
+% (see the head).  LABEL: INFERENCE (TM-115's default, held usage)
+:get_inside_units(W, UX, UY) :- #basic_window!font_cell_units == on,
+        W!inside_in == dots, !, ch_cell(W!window_font, UX, UY);
 :get_inside_units(W, 1, 1) :- W!inside_in == dots;
 
 % INTERPOLATED (selector USAGE MENDELS mendel_win.esp:273, 724-729
@@ -743,11 +782,22 @@ attribute label_dots := 0;
 % read_click_with_position/5) gets the code 'mouse#r' (voronoi, IFS No.20,
 % 2026-12-27: manual.tex, a right click ends adding points, the search and
 % the bucket display); cbcdss (IFS No.69) reads the button too, so every
-% window that is no menu gets it (OURS)
-:right_click(W, X, Y) :- W!menu \== yes, !,
+% window that is no menu gets it (OURS).  GRAPE (IFS No.29, 2026-12-26:
+% draw.graph:531-541 pick_up_main/5, compare.comp:104, hikaku.comp:264 read
+% mouse#r) has the keys go to the window too, as clicked/3 does: under the
+% class slot right_button that fuzclust.install sets (OURS)
+:right_click(W, X, Y) :- W!menu \== yes, !, right_keys(W),
         inside_origin(W, AX, AY),
         delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);
 :right_click(_, _, _);
+% :middle_click(W, Click, X, Y) -- 2026-12-27: the middle button on a window
+% that owns it (coordinator.esp own_middle/3): the code 'mouse#m', or
+% 'mouse#mm' for the double click, to the window under it, as right_click/3
+% (KWIC's output window, kwic-esp src/displays.esp:417-418)
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS (the coordinator protocol)
+:middle_click(W, B, X, Y) :- under(W, X, Y, U), !, inside_origin(U, AX, AY), middle_code(B, C),
+        delivered(U, C, C, X - AX, Y - AY);
 % INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
 % the left button's double click on a selected top window: the code
 % 'mouse#ll' (window.md §3.5) to the window under it, deepest first, with
@@ -794,6 +844,28 @@ attribute label_dots := 0;
 :redraw(W) :- W!superior == 0, W!pane \== 0, !, moved(W, W!x, W!y, W!w, W!h);
 :redraw(W) :- again(W);
 
+% :redraw_rows(W, Rows) -- TXTSTRCT (2026-12-27), OURS (selector and
+% body): of a window of text (as_output.esp) only the rows given
+% ([[Row, Codes], ...]) erased and drawn, where it is shown, the windows
+% above lifted as redraw/1 lifts them.  A window with drawings or
+% inferiors in it is drawn whole (they may lie over the rows), and so is
+% one that is not the last drawn whole (`drawn_whole` against the class's
+% `drawings_whole`): another inferior may lie over it, and a write brings
+% the window written to the front, frame and all, as before (PAPYRUS's
+% two proof panes, its split line).
+% INTERPOLATED (selector and body OURS): see above.
+% LABEL: OURS
+:redraw_rows(W, _) :- not_on_screen(W), !;
+:redraw_rows(W, Rows) :- W!drawings == [], W!has_inferiors \== yes,
+        W!drawn_whole == #basic_window!drawings_whole, !,
+        top_pane(W, P),
+        :uncover(#coordinator, P, Lifted),
+        :draw_rows(W, Rows),
+        :unpeel(#coordinator, Lifted);
+:redraw_rows(W, _) :- :redraw(W);
+% OURS (see redraw_rows/2): the count when this window was last drawn whole
+attribute drawn_whole := none;
+
 % :outer_rectangle(W, X, Y, Wd, Ht) -- OURS (selector and body): the
 % device's rectangle of a window on the screen.
 % INTERPOLATED (selector and body OURS): see the head.
@@ -806,6 +878,16 @@ attribute label_dots := 0;
 % LABEL: OURS
 :inside_rectangle(W, X, Y, Iw, Ih) :- inside_origin(W, X, Y),
         :get_inside_dots(W, Iw, Ih);
+
+% :dot_set(W, X, Y, ^V) -- OURS (selector and body; GRAPE, 2026-12-26): 1
+% when the inside's dot (X, Y) is set on the screen, else 0, read from the
+% top window's pane (window_pane.esp point_in/4, whose 1 is a dot not set).
+% LABEL: OURS
+% INTERPOLATED (the body OURS; the sources above or in the head)
+:dot_set(W, X, Y, V) :-
+        inside_origin(W, AX, AY), top_pane(W, P),
+        :point_in(P, AX + X - P!left, AY + Y - P!top, V0),
+        V is 1 - V0;
 
 % :clip_inside(W, X0, Y0, X1, Y1) -- OURS (selector and body): the part of
 % W's inside that shows, from (X0, Y0) up to (X1, Y1) exclusive: a top
@@ -823,6 +905,8 @@ attribute label_dots := 0;
 
 
 local
+middle_code(m, 'mouse#m');
+middle_code(mm, 'mouse#mm');
 % logisim (OURS): a killed window's canvas given back
 uncanvassed(W) :- C = W!canvas, C \== 0, !, :free(C), W!canvas := 0;
 uncanvassed(_);
@@ -1045,7 +1129,7 @@ again(W) :- W!superior == 0, !,
         P = W!pane,
         :uncover(#coordinator, P, Lifted),
         :fill(#bitmap_display, P!left, P!top, P!iw, P!ih, reset),
-        contents(W),
+        contents(W), whole_drawn(W),
         :unpeel(#coordinator, Lifted);
 again(W) :-
         top_pane(W, P),
@@ -1064,7 +1148,13 @@ whole(W) :-
         cut_fill(X, Y, W!w, W!h, X1, Y1, reset),
         border(W, X, Y, X1, Y1),
         label(W, X, Y, X1, Y1),
-        contents(W);
+        contents(W),
+        whole_drawn(W);
+
+value(V, V);
+
+whole_drawn(W) :- value(#basic_window!drawings_whole + 1, N),
+        #basic_window!drawings_whole := N, W!drawn_whole := N;
 
 border(W, X, Y, X1, Y1) :- W!border_flag == on, !,
         cut_fill(X, Y, W!w, W!h, X1, Y1, set),
@@ -1184,6 +1274,8 @@ under(W, _, _, W);
 
 % PAPYRUS (2026-12-10): the clicked window's buffer owner kept by its top
 % window for the keys (typed/2 above); 0 when it is the top window itself
+right_keys(W) :- #basic_window!right_button == on, !, keys_owned(W);
+right_keys(_);
 keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0, T!key_editor := 0;
 keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0, T!key_editor := 0;
 

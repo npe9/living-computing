@@ -488,6 +488,7 @@ image's own routines are the route, per the U-rungs of
   tables, read); Mitsubishi Denki Giho PSI II and PSI/UX articles (held,
   via `LIT_MANIFEST.md` §1.7).
 - Completeness: specifications.
+- Sound (2026-12-27): `sound_generator` plays to WAV files (`psi/readme/sound.md`); the serial line, `psi/readme/rs232c.md`.
 - Today: display and keyboard (`winfb`, `winview`); disk as host files
   (`psi/simpos_fs.py`). Floppy, tape and printer: none.
 - Route / oracle: devices only as the programs need them (no held
@@ -639,7 +640,10 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `finds.md` §2); TM-225 p7 (interpretive against compiled code); call
   sites in CHAL.
 - Completeness: interfaces plus the built-in table.
-- Today: nothing.
+- Today: **runs** (2026-12-27, `psi/readme/interpreter_gc.md`): 106 of the
+  held table's 187 built-ins, sends, macros, cuts by level, `bind_hook`, an
+  interpreted class's asserted facts and rules; CAL's ESP goals, KWIC's
+  `comm/4` and CIL's control built-ins run through it.
 - Route / oracle: a meta-interpreter over kl0, OURS body, with the held
   built-in table. The oracle is CHAL's README session.
 - Size: M.
@@ -758,12 +762,12 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: **TM-1021** (read): measurements (Tables 1-5), execution modes
   1-3, and the system-menu item "garbage collection" (TM-181 p3).
 - Completeness: design plus measurements.
-- Today: the system-menu item `garbage collection` (C7, 2026-12-10,
-  after a typed login): it counts the request (coordinator.esp slot
-  `collections`) and collects nothing (Python memory).
-- Route / oracle: only as a menu item and a statistics display (the
-  memory is the host's). The oracle is TM-1021 Table 1's area names
-  (the statistics display not made).
+- Today: **runs** (2026-12-27, `psi/psigc.py`,
+  `psi/readme/interpreter_gc.md`): TM-1021's old and new area, heap trail,
+  modes 1-3 and choice of mode over kl0's heap; the system-menu item
+  collects and shows the figures.
+- Route / oracle: TM-1021 (Table 3's modes, Table 1's area names); every
+  PSI test run with collections forced.
 - Size: S. Unblocks: the system-menu item.
 - Verdict: **partial**. U1 D3 S2.
 
@@ -792,10 +796,13 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `simpos/subsystems/notes/ipsj.md`); "Down-sized PSI/SIMPOS TCP/IP
   Network System Manual" (cited `Eman/e-network.tex:56,80`, not held).
 - Completeness: behaviour for ROAM, prose for the rest.
-- Today: `tcpip_network_subsystem`, `network_subsystem`,
+- Today: LIA-net (PSI-NET) runs, with Talk and the lia login to PIMOS
+  (2026-12-27, `docs/lia_net.md`); `tcpip_network_subsystem` and
   `common_network` (INTERPOLATED, minimal).
 - Route / oracle: read the IPSJ papers first. ROAM only if a
   remote-file caller appears.
+- TCP/IP, FTP, TELNET, mail, ROAM and the files of other PSIs run since
+  2026-12-27 (`docs/simpos/tcpip.md`, `psi/test_tcpip.py`).
 - Size: L. Unblocks: pimscsi's socket services (P5a).
 - Verdict: **partial**. U2 D2 S5.
 
@@ -811,7 +818,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - What: the held `login.com` item `spooler_manipulator`; HARDCOPY.
 - Docs: `overview-e.tex` (format control, spooling); menu names.
 - Completeness: name and one paragraph.
-- Today: runs (2026-12-26, `psi/readme/simpos_tools.md` §1a, `psi/test_spooler.py`): the manipulator from the system menu, `virtual_printer`, the queue in a management file. HARDCOPY, the class `printer` and remote print since 2026-12-27 (`psi/readme/spooler.md`, `psi/test_printing.py`). Not built: `format_printer`, `hard_copy/9`.
+- Today: runs (2026-12-26/27, `psi/readme/spooler.md`; `psi/test_printer.py`, `test_spooler.py`, `test_printing.py`): the queue on the disk, the spooler's process, the manipulator, HARDCOPY, `printer`, `format_printer`, `hard_copy/9`, pages as PNG files; EUODHILOS, Kappa-II, KWIC and COGITO print through it. No code of it is held. Not built: a real circuit under remote print (it waits for LIA-net).
 - Route / oracle: IPSJ 33rd convention 4D-12 (`lit/ipsj/114017_KJ00001330823.pdf` pp. 1-2, read 2026-12-12): `virtual_printer`, `printer_spooler` inheriting `as_spooler`, a management file that survives shut-down, the manipulator's four functions; `overview-e.tex` 1271-1273, 1432-1435. Survey grade B (`reconstruction_survey.md`, 2026-12-12).
 - Verdict: **partial** (was **not** until the 4D-12 paper was read, 2026-12-12). U1 D2.
 
@@ -849,10 +856,12 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `psi/standin/whiteboard.esp`, shell.md §2.5): the coordinator's object, Pmacs's
   From/To Whiteboard, the Debugger Menu's items, the inspector's from_WB, the file
   manipulator's to whiteboard, control#"r"/"w" in the line readers, and the OURS
-  macOS clipboard bridge; its system-menu item is not built. The others: nothing.
-- Route / oracle: from the screens.
+  macOS clipboard bridge. Since 2026-12-27 the system menu has its item, the
+  user process list and the process manipulator (`psi/readme/simpos_tools.md`
+  §1b, `psi/test_procman.py`). Their windows are OURS: no picture is held.
+- Route / oracle: from the texts (TM-181 p3, fuzclust README, TM-100 Fig. 3.1).
 - Size: S each. Unblocks: system-menu completeness.
-- Verdict: **partial**. U1 D2 S2.
+- Verdict: **partial** (the windows' look; `window manipulator`, `network`, `kanakan initiate`, `login` as menu items). U1 D2 S2.
 
 **S22. System fonts (`>sys>font>kanji_16.font` etc.).**
 - Layer: S.
@@ -1167,7 +1176,7 @@ for a witness.
 | C4 | done 2026-12-10: the nine App. A classes stood in (`psi/readme/simpos_fs_classes.md`); `directory.esp` stays INTERPOLATED | TR-524 App. A printed file classes; `morphana/_simpos/bfiles.esp` | M |
 | C5 | `basic_window.esp` (14 PRINTED, 117 OURS labels) | TM-065 pp. 15-16 printed `bare_window`, `with_border`, `with_label`, `window_with_border_and_label` | M |
 | C6 | tutorial run on `pimos_login_requester` | TM-134's own program (A1) | S |
-| C7 | DONE (item only, 2026-12-10): `garbage collection` on the system menu after a typed login, counted, nothing collected | TM-1021 (GC modes, area table); label TM-181 p3 | S |
+| C7 | DONE (2026-12-10 the item; 2026-12-27 it collects and shows the figures, S13) | TM-1021 (GC modes, area table); label TM-181 p3 | S |
 | C8 | DONE (2026-12-10): `me`/`me` typed at `login_program.esp`, footer `USER : me`; `pmpsi` kept for the boot route | TM-134 folio 62: `me`/`me` for unregistered users; footer `USER : me` | XS |
 
 ## 7. Documents referenced in what we hold but not held (acquisition gaps)

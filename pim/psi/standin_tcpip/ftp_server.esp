@@ -1,0 +1,160 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `ftp_spawn_server`, in net_config.dat's `@boot @@server` (`simpos##
+% ftp_spawn_server,5;     % ftp_server`, HELD): it listens at FTP's port and
+% starts an `ftp_server` for each caller (INFERENCE from the two names).  The
+% file's `@FTP @@journal no;` (HELD) is `no` here always: no journal is made.
+% The commands and replies are RFC 959's; the words after the numbers OURS.
+
+class ftp_spawn_server has
+
+nature as_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(_) :- :listen(#tcpip_text, 21, S), loop(S);
+
+local
+
+loop(S) :- :accept(S, New, _, normal, _), :new(#ftp_server, X), :create(#tcpip_text, New, T), X!line := T,
+        :create(#process, P), :activate(P, X), !, loop(S);
+
+end.
+
+class ftp_server has
+
+nature as_program;
+
+instance
+
+attribute line := 0, name := "", user := 0, directory := "", type := ascii, port := 0, passive := 0, from := 0;
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(F) :- :get_my_node(#network_node_name, N), say(F, ["220 ", N, " SIMPOS FTP server ready."]), served(F),
+        :close(F!line);
+
+local
+
+say(F, L) :- :putl(F!line, L);
+
+served(F) :- :getl(F!line, L), :do(#tcpip_driver, {command, L}, {normal, {C, A}}), !, next(C, A, F);
+served(_);
+
+next('QUIT', _, F) :- !, say(F, ["221 Goodbye."]);
+next(C, A, F) :- done(C, A, F), !, served(F);
+next(_, _, F) :- say(F, ["550 Not done."]), served(F);
+
+done('USER', A, F) :- !, F!name := A, F!user := 0, say(F, ["331 Password required for ", A, "."]);
+done('PASS', A, F) :- !, passed(A, F);
+done('NOOP', _, F) :- !, say(F, ["200 OK."]);
+done('SYST', _, F) :- !, say(F, ["215 SIMPOS"]);
+done(C, A, F) :- F!user \== 0, command(C, A, F, _), !;
+done(C, _, F) :- F!user == 0, !, say(F, ["530 Please login with USER and PASS."]);
+done(C, _, F) :- known(C), !, say(F, ["550 Not done."]);
+done(_, _, F) :- say(F, ["502 Command not implemented."]);
+
+passed(A, F) :- :identify(#user, F!name, A, U), !, F!user := U,
+        :append(#string, [">sys>user>", F!name], D), home(D, F), say(F, ["230 User ", F!name, " logged in."]);
+passed(_, F) :- say(F, ["530 Login incorrect."]);
+home(D, F) :- directory(D), !, F!directory := D;
+home(_, F) :- F!directory := ">";
+
+directory(P) :- :retrieve(#directory, X, P), :is_directory(X);
+
+known(C) :- member(C, ['CWD', 'RETR', 'STOR', 'LIST', 'NLST', 'DELE', 'MKD', 'RNFR', 'RNTO', 'PORT', 'TYPE']);
+member(X, [X | _]) :- !;
+member(X, [_ | L]) :- member(X, L);
+
+command('CWD', A, F, _) :- !, path(F, A, P), directory(P), F!directory := P, say(F, ["250 Directory is ", P, "."]);
+command('CDUP', _, F, _) :- !, :split(#e_string, F!directory, #">", L), upper(L, P), F!directory := P, say(F, ["200 OK."]);
+command('PWD', _, F, _) :- !, :do(#tcpip_driver, {quoted, F!directory}, {normal, Q}), say(F, ["257 ", Q, " is the directory."]);
+command('TYPE', A, F, _) :- !, type(A, F);
+command('PORT', A, F, _) :- !, :do(#tcpip_driver, {port, A}, {normal, P}), F!port := P, F!passive := 0, say(F, ["200 OK."]);
+command('PASV', _, F, _) :- !, T = F!line, C = T!socket, :create(#tcpip_socket, D, normal, _),
+        :get_my_node(#network_node_name, Me), :get_address(#tcpip_host_table, Me, _, Any),
+        :bind(D, Any, normal, _), :listen(D, 1, normal, _), :do(#tcpip_driver, {outside, D!id, C!id}, {normal, P}),
+        F!passive := D, say(F, ["227 Entering Passive Mode (", P, ")"]);
+command('RETR', A, F, _) :- !, path(F, A, P), :load(#ftp_files, "", P, S), !,
+        :do(#tcpip_driver, {encode, S, F!type}, {normal, B}), transfer(F, send, B);
+command('STOR', A, F, _) :- !, path(F, A, P), stored(F, P);
+command('NLST', A, F, _) :- !, :names(#ftp_list, F!directory, A, Ns), listed(F, Ns);
+command('LIST', A, F, _) :- !, :lines(#ftp_list, F!directory, A, Ls), listed(F, Ls);
+command('DELE', A, F, _) :- !, path(F, A, P), :delete(#directory, _, P), say(F, ["250 Deleted."]);
+command('MKD', A, F, _) :- !, path(F, A, P), :make(#directory, _, P, _), :do(#tcpip_driver, {quoted, P}, {normal, Q}),
+        say(F, ["257 ", Q, " made."]);
+command('RNFR', A, F, _) :- !, path(F, A, P), :retrieve(#directory, _, P), F!from := P, say(F, ["350 Now RNTO."]);
+command('RNTO', A, F, _) :- !, F!from \== 0, path(F, A, P), :rename(#directory, F!from, P, _, _), F!from := 0,
+        say(F, ["250 Renamed."]);
+
+path(F, A, P) :- :path(#ftp_files, F!directory, A, P);
+
+type(A, F) :- string_element(A, 0, C), typed(C, F), say(F, ["200 OK."]);
+typed(#"A", F) :- !, F!type := ascii;
+typed(#"I", F) :- F!type := image;
+
+upper(L, P) :- front(L, M), joined(M, P);
+front([_], []) :- !;
+front([X | L], [X | M]) :- front(L, M);
+joined(["" ], ">") :- !;
+joined([X], P) :- string(X, 0, _), !, P = ">";
+joined([_ | L], P) :- parts(L, Q), :append(#string, Q, P);
+parts([], []) :- !;
+parts([X | L], [">", X | M]) :- parts(L, M);
+
+listed(F, []) :- !, say(F, ["550 No files found."]);
+listed(F, L) :- :do(#tcpip_driver, {unlines, L}, {normal, B}), transfer(F, send, B);
+
+% the file is made when the whole of it has come
+stored(F, P) :- say(F, ["150 Opening data connection."]), connected(F, S), !, Id = S!id,
+        :do(#tcpip_driver, {receive_all, Id}, Id, read, 0, normal, B), :close_socket(S, _, _),
+        :do(#tcpip_driver, {decode, B, F!type}, {normal, X}), saved(F, P, X);
+stored(F, _) :- say(F, ["425 Can't open data connection."]);
+saved(F, P, X) :- :save(#ftp_files, "", P, X), !, say(F, ["226 Transfer complete."]);
+saved(F, _, _) :- say(F, ["553 No such directory."]);
+
+transfer(F, send, B) :- say(F, ["150 Opening data connection."]), connected(F, S), !, :send(S, B, _, _),
+        :close_socket(S, _, _), say(F, ["226 Transfer complete."]);
+transfer(F, _, _) :- say(F, ["425 Can't open data connection."]);
+
+connected(F, S) :- F!passive \== 0, !, D = F!passive, F!passive := 0, :accept(D, S, _, normal, _), :close_socket(D, _, _);
+connected(F, S) :- F!port \== 0, :create(#tcpip_socket, S, normal, _), :connect(S, F!port, normal, _);
+
+end.
+
+% what is in a directory (OURS class)
+class ftp_list has
+
+% INTERPOLATED (selectors and bodies OURS): a directory's own names, or the
+% names a pathname with a * stands for
+% LABEL: OURS
+:names(_, D, A, Ns) :- found(D, A, Es), names(Es, Ns);
+% LABEL: OURS
+:lines(_, D, A, Ls) :- found(D, A, Es), lines(Es, Ls);
+
+local
+
+found(D, A, Es) :- string(A, 0, _), !, all(D, Es);
+found(D, A, Es) :- :path(#ftp_files, D, A, P), at(P, Es);
+at(P, Es) :- :retrieve(#directory, X, P), !, one(X, P, Es);
+at(P, Es) :- :retrieve_with_wildcard(#directory, Es, P, _), !;
+at(_, []);
+one(X, P, Es) :- :is_directory(X), !, all(P, Es);
+one(X, P, [{P, X}]);
+all(D, Es) :- equal_string(D, ">"), !, listed(">*", Es);
+all(D, Es) :- :append(#string, [D, ">*"], P), listed(P, Es);
+listed(P, Es) :- :retrieve_with_wildcard(#directory, Es, P, _), !;
+listed(_, []);
+
+names([], []) :- !;
+names([{N, _} | Es], [N | Ns]) :- names(Es, Ns);
+lines([], []) :- !;
+lines([{N, X} | Es], [L | Ls]) :- line(X, N, L), lines(Es, Ls);
+line(X, N, L) :- :is_directory(X), !, :append(#string, [N, "  <directory>"], L);
+line(X, N, L) :- :size(X, S), :get_number_string(#symbolizer, S, T), :append(#string, [N, "  ", T], L);
+
+end.

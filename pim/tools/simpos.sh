@@ -11,6 +11,8 @@
 # Files saved in SIMPOS are kept in ~/simpos-disk (--disk DIR, --no-disk;
 # the apps' sources are in the tree, --no-sources leaves them out; --held
 # boots without your edits): psi/readme/simpos_disk.md.
+# SIMPOS_PRINTER=DIR: each page printed in SIMPOS is written there as a PNG
+# (psi/readme/spooler.md).
 set -eu
 cd "$(dirname "$0")/.."
 VIEWER=${WINVIEW:-bsv/build-win/winview/winview}

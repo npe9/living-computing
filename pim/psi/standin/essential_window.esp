@@ -24,4 +24,21 @@ nature
         as_mouse_input,
         inferior_window;
 
+instance
+
+% EUODHILOS (IFS No.28, 2026-12-26): under basic_window's switch
+% font_cell_units (see its head) the inside size of an essential window
+% with no inside units set is counted in its font's cells, the units its
+% get_inside_units/3 then answers.  The sheet of thought draws a proof's
+% lines up from get_inside_size/3's height in those units (PROOF/
+% proof1.esp:392-394, :536); its rule editor's panes are essential windows
+% too.  Other windows keep dots (the Pmacs stand-in draws in them).
+% LABEL: INFERENCE (the size in the window's own units, TM-125 Table 1
+% "units(Width,Height) | the inside units (the grid size in the window)";
+% held usage euod)
+% INTERPOLATED (selector TM-125 Table 1's size; the cell count OURS)
+:get_inside_size(W, Iw, Ih) :- #basic_window!font_cell_units == on, W!units == 0, !,
+        :get_inside_dots(W, Dw, Dh), :get_inside_units(W, Cw, Ch),
+        Iw = Dw / Cw, Ih = Dh / Ch;
+
 end.

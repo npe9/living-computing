@@ -260,15 +260,17 @@ class PmacsCommands(TP.PmacsFeatures):
         self.assertEqual(self.buffer_name(), 'feat')
 
     def test_print_buffer(self):
-        # the text spooled as a job named after the buffer
+        # the text spooled as a job named after the buffer, and printed when
+        # nothing else happens (psi/readme/spooler.md; it stayed in the queue
+        # until 2026-12-27)
         import simpos_fs as FS
         self.assertEqual(self.after(*self.mx('print_buffer'))[3], 'Printed')
-        d = self.m10_node(self.m, '>sys>spool')
         got = {FS.text_of(K.deref(K.deref(e).args[0]).codes()):
                FS.text_of(K.deref(self.m.get_slot(K.deref(K.deref(e).args[1]), 'contents')).codes())
-               for e in self._walk(self.m.get_slot(d, 'entries'))}
+               for d in ('>sys>spool', '>sys>printer')
+               for e in self._walk(self.m.get_slot(self.m10_node(self.m, d), 'entries'))}
         self.assertEqual({k: v.rstrip('\n') for k, v in got.items()},
-                         {'job_0.spool': self.TEXT, 'management.file': 'mode spool\njob_0.spool 1 0 feat'})
+                         {'feat': self.TEXT, 'management.file': 'mode spool'})
 
     def test_not_modified(self):
         self.after('x')

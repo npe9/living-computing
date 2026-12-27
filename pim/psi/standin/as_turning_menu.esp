@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in for SIMPOS's class `as_turning_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: no source
+% prints the class (docs/simpos/required/classes.tsv row as_turning_menu,
+% "D:one-program-unconfirmed": COGITO alone names it).  COGITO (IFS No.45,
+% 2026-12-26): the World Knowledge Editor's object window (sum
+% src/main_win.wkm:85-92, natures with_border, as_turning_menu,
+% with_superior_input_buffer, as_single_select, as_mouse_input,
+% inferior_window; created with items_list([]), :38-43) is sent
+% clear_items/1 and add_items/... by main.wkm as its command_window (the
+% same nature list with as_menu) is.
+%
+% THE NATURE LIST IS INFERENCE: a menu (as_menu.esp) whose items turn
+% like pages when they do not fit (from the name, beside as_menu in the
+% same position of the two held nature lists); the turning is not modelled
+% (OURS: every item is kept, those past the inside not drawn).
+% LABEL: INFERENCE (the composition, from the name and the held lists)
+
+class as_turning_menu has
+
+nature
+        as_menu;
+
+end.

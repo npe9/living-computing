@@ -103,12 +103,12 @@ Manipulate, Cancel and EXIT, and a `Listing` column with a job a line,
 | the manipulator | `standin/spooler_manipulator.esp` |
 | what a user prints to | `standin/virtual_printer.esp` (IPSJ 114017 p1: a spool file, sent to the spooler on close) |
 | the spooler | `standin/printer_spooler.esp`, `as_spooler.esp`; models `psi/spooler.py`, each in `LABELS` |
-| test (11, with pattern search) and screens (`--png DIR`) | `psi/test_spooler.py`, `simpos_spooler_<n>_*.png` |
-| injections (12, all caught) | `tools/injections/spooler.json` |
+| test (with pattern search) and screens (`--png DIR`) | `psi/test_spooler.py`, `simpos_spooler_<n>_*.png` |
+| injections (18) | `tools/injections/spooler.json` |
 
 | command | what it does | grade |
 |---|---|---|
-| Direct, Spool | switch the mode, `*` before the one in force. In spool mode the jobs wait; Direct prints them in order, and then each job as it comes | the two modes RECONSTRUCTED-FROM-MANUAL; that spooled jobs wait for Direct OURS (no printer is attached) |
+| Direct, Spool | switch the mode, `*` before the one in force. In spool mode jobs print in the background, a page at a time; in Direct a new job is printed at once | the two modes RECONSTRUCTED-FROM-MANUAL (`overview-e.tex:1432-1435`) |
 | Test | a test page printed at once | RECONSTRUCTED-FROM-MANUAL; the page OURS |
 | Cancel | the first job, the one being printed, taken off | RECONSTRUCTED-FROM-MANUAL |
 | Manipulate, or a click on a job | delete, output parameters (copies, left margin), print first / earlier / later | the operations RECONSTRUCTED-FROM-MANUAL (114017 p2 (4)); which parameters INFERENCE |
@@ -116,9 +116,39 @@ Manipulate, Cancel and EXIT, and a `Listing` column with a job a line,
 The jobs are kept on the disk alone, in `>sys>spool>management.file` and a
 spool file each, so they outlive a shut down (114017 p1). What is printed
 goes to `>sys>printer>NAME`, a version a copy (OURS). The Librarian's Print
-and Pmacs's `M-x print_buffer` spool a job. Remote printing to
-another PSI (114017 p2), HARDCOPY and the class `printer`: since
-2026-12-27, [`spooler.md`](spooler.md). Not built: the MT utility.
+and Pmacs's `M-x print_buffer` spool a job. The spooler's
+process, the page, remote printing, HARDCOPY and the class `printer`:
+[`spooler.md`](spooler.md) (2026-12-27). Not built: the MT utility.
+
+## 1b. The process tools and the whiteboard item (2026-12-27)
+
+A typed login's system menu now has TM-181 p3's `user process list` and
+`whiteboard`, in its order, and SIMPOS 7's `process manipulator`
+(`tools/simpos.sh --login`; the live view's other starts log in by
+themselves and have no system items). No picture
+of any of the three windows is held: TM-181 prints the item names only. The
+windows are drawn like the spooler manipulator's (OURS).
+
+| piece | file |
+|---|---|
+| what the two process tools share | `standin/as_process_manipulator.esp` |
+| the items | `standin/user_process_list.esp`, `process_manipulator.esp`, `whiteboard_window.esp`; `coordinator.esp` system_items/1 |
+| test (9) and screens (`--png DIR`) | `psi/test_procman.py`, `simpos_process_tools_<n>_*.png` |
+| injections (10, all caught) | `tools/injections/procman.json` |
+
+| what | grade |
+|---|---|
+| the item names; each process started, terminated, suspended and resumed by the mouse alone; only one each of these tools | PRINTED, TM-181 p3 4(3) |
+| `parent` shows every process; the process numbers; a process under the one that started it; a system process cannot be terminated | HELD, fuzclust README section 5 (7.1) |
+| a suspended process keeps what is typed to it and reads it after `resume` | PRINTED, TM-100 Fig. 3.1 (suspend/2 and resume/2 by a reason), run as printed |
+| the list shows the processes started from the system menu; the manipulator starts at its own process | INFERENCE |
+| the whiteboard window shows the coordinator's whiteboard | INFERENCE from the name |
+| the states' words, the pop-up, `redisplay`, `clear`, the class names | OURS |
+
+`terminate` does what the system menu's `kill` does: the process ends and
+its windows go. A process it started stays, as the README has them ended one
+by one. Not built: window manipulator, network, kanakan initiate and login as
+menu items (the window manipulator itself opens by the middle button).
 
 ## 2. The Librarian: Execute, Save, Load, Classes, Info
 
@@ -226,14 +256,14 @@ classes, saves the later ones again and again. It is a failure-driven loop
 (ds_bep.esp:2072-2081) over display_response_time/6, which both
 library_utility (:3341-3345) and its nature librarian_read_term (:2485)
 define, each `:- !`. On kl0 the two primaries are alternatives, and the
-first one's cut does not drop the second. DECIDED 2026-12-26, the manuals
-checked: that is right. TM-388 PDF p55 combines whole predicates, `(p1;p2;
-p3;fail)`, so a cut in p1 is its own; and with a wider cut the held CSP
-loses its `start(0)`. How SIMPOS's own save/2 avoided the repeats is not
-known; the stand-ins go on sending one class a call. What was wrong
-is the cut of an after-demon: it drops the primaries' alternatives (TM-388
-PDF p55 (2); ESPtex program-e.tex Example 4), and kl0 does so now
-(METHOD_CUT, `test_kl0.py` MethodCut).
+first one's cut did not drop the second. EXPLAINED 2026-12-27: that was
+kl0's fault. A cut in a primary goes back to the send, so the second is
+dropped (`kl0.METHOD_CUT`; `gog_esp.md` "The cut of a primary", which also
+answers the held CSP's `start(0)`, the reason given here on 2026-12-26 for
+the other reading). The stand-ins still send one class a call; whether they
+need to is not re-tried. An after-demon's cut drops the primaries'
+alternatives too (TM-388 PDF p55 (2); ESPtex program-e.tex Example 4;
+`test_kl0.py` MethodCut).
 
 ## 3. Shared files touched
 

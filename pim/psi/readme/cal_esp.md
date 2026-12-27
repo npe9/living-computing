@@ -133,9 +133,9 @@ context no2), then `retrieve.`, `context(no1).`, `save("ctx").`,
   that does not read that way is read with the system operators
   (esp_reader.SYSTEM_OPS, the ESP manual's table) before it is refused;
   only files refused before read differently (`kl0.INPUT_SYSTEM_OPS`).
-  load then answers `yes`, the tree is drawn again (12 drawings, one more
-  than before the save; the tree read back is the tree written, term for
-  term, so the extra drawing is CAL's redraw) and `context(no2).`
+  load then answers `yes`, the tree is drawn again (11 drawings, as
+  before the save; 12 until 2026-12-27, a fault of kl0's, METHOD_CUT; the
+  tree read back is the tree written, term for term) and `context(no2).`
   answers `true`.
 - Pinned by test_cal_esp.Contexts; screen `cal_esp_12_contexts_load.png`.
 - Not driven: 4.3.2 file input (needs a `.cal` file; Fig. 4's `source`
@@ -193,7 +193,7 @@ context no2), then `retrieve.`, `context(no1).`, `save("ctx").`,
 tree_menu's clear/1 is modelled in the driver, not in as_graphics. In
 as_graphics it would be a second primary beside as_output's clear/1 in
 every essential window, and ESP ORs primaries (TM-388 §3.4). GOG's
-board backtracks into it and its route ran ten times slower: 12 s became
+board then backtracked into it and its route ran ten times slower: 12 s became
 130 s, and test_gog_esp timed out (MEASURED 2026-12-10).
 
 as_graphics copy/9 (scawin.esp redisplay/1's block copy from the world
@@ -243,7 +243,9 @@ run is unchanged.
    `ONLY` entry for cal_esp, as MENDELS has. That would hide the debugger,
    which INSTALL makes part of the app.
 3. **The CAL debugger** (`deb2.12/`, the second menu item; see "The CAL
-   debugger" below). It stops at `:create(#interpreter, ...)`.
+   debugger" below). Since 2026-12-27 `:create(#interpreter, ...)` runs
+   ([`interpreter_gc.md`](interpreter_gc.md)); it now stops at
+   `dummy_debugger`. Before, it stopped at the interpreter.
    Recommended: reconstruct the class interpreter (REC-S6, CLS-interpreter)
    next, as CHAL, kwic and cil need it too; then pcb/3, code/3,
    predicate_call/4 and the other built-ins in the list below, which are
@@ -346,7 +348,8 @@ locals that call those are refused too. Also missing: debugger_indicator,
 as_debugger_heap_indicator, debugger_variable_with_name, dummy_debugger,
 kl0_compiler, purs_builtin, trace_exception_handler,
 standard_temporary_multi_select_menu and
-standard_temporary_scrolling_menu.
+standard_temporary_scrolling_menu (a shared stand-in since 2026-12-26,
+EUODHILOS; not re-run for the debugger here).
 
 Tests: `test_cal_esp.py` classes Debugger (3) and DebuggerUnits (5);
 7 injections, all caught (its header).

@@ -414,12 +414,15 @@ def build():
                   'match the README as sets (RUNS-MATCHES; differences listed in psi/readme/chal.md)')
             nxt = 'none (the clock, the atom order: psi/readme/chal.md)'
         if name == 'txtstrct':
-            # 2026-12-08 (psi/readme/txtstrct.md, psi/test_txtstrct.py)
-            cls = 'PARTIAL'
+            # 2026-12-08, 2026-12-27 (psi/readme/txtstrct.md, psi/test_txtstrct.py)
+            cls = 'DONE'
             st = ('in CTX\'s window make_txt and make_wmdata run from the held example; from the held .txt '
                   'the .init is the held one line for line (RUNS-MATCHES on that intermediate oracle); '
-                  'rule_interpreter\'s five phases end headless (no held result)')
-            nxt = 'the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md'
+                  'rule_interpreter\'s five phases end (no held result); the structure display draws the whole '
+                  'example and ends at its EXIT (RUNS-NO-ORACLE); compile turns txt_struct.rule into 420 of '
+                  'the held out_ph*.esp\'s 422 rules, none different (RUNS-MATCHES; all 423 as one class are too '
+                  'large for KL0, the held ones are five)')
+            nxt = 'none: every command of the menu runs (psi/readme/txtstrct.md)'
         if name == 'knov':
             # 2026-12-09 (psi/readme/knov.md, psi/test_knov.py)
             cls = 'DONE'
@@ -431,13 +434,14 @@ def build():
         if name == 'kappa2':
             # 2026-12-26 (psi/readme/kappa2.md, psi/test_kappa2.py)
             cls = 'DONE'
-            st = ('compiled from the held source (770 classes, 18 of them from kappa.ptf); the manual\'s session '
+            st = ('compiled from the held source (770 classes, 11 of them from kappa.ptf); the manual\'s session '
                   'runs from login to TERMINATE on kl0 with the stand-ins: volume, files, database, RUNNING, the '
-                  'schema gene, the loading utility, a user, a report, SHUTDOWN; Table A\'s Case 1 and Case 2 '
+                  'schema gene, the loading utility, the commands of section 6, BACKUP, LOAD/UNLOAD, INDEX '
+                  'MAINTENANCE, DATABASE CHECKER, an NF2 card sheet, a user, a report, SHUTDOWN; Table A\'s Case 1 and Case 2 '
                   '(6.2.1) and the records of 5.3.2 read back match (RUNS-MATCHES; differences listed in '
                   'psi/readme/kappa2.md)')
-            nxt = ('NF2 TABLE USER I/F stops as its window opens; BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE and '
-                   'DATABASE CHECKER open, not driven: psi/readme/kappa2.md')
+            nxt = ('NF2 beyond a card sheet, the backup of a whole database, and the sample databases '
+                   'kappa2d1-d3 not driven: psi/readme/kappa2.md')
         if name == 'utter':
             # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py); re-run 2026-12-10; done bar 2026-12-26
             cls = 'DONE'
@@ -456,30 +460,30 @@ def build():
             # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py); done bar and route 1, 2026-12-26
             cls = 'DONE'
             st = ('compiles whole; INSTALL 3\'s second route runs from the system menu and writes '
-                  'display1.data, display2.data and bunmyaku.view as the held ones (RUNS-MATCHES, one '
-                  'final newline); with the owner\'s decisions of 2026-12-09 (create/3 with an unbound '
+                  'display1.data, display2.data and bunmyaku.view as the held ones (RUNS-MATCHES); with the owner\'s decisions of 2026-12-09 (create/3 with an unbound '
                   'pathname an OURS scratch file; a scrolling menu\'s inside in characters, INFERENCE) '
                   'on to the display, its chapter and paragraph, waiting for input (INSTALL 3\'s end); '
                   'INSTALL 3\'s first route (2026-12-26): ex_bunkaiseki on the held Data:test.doc stops in '
-                  'the held sentence.esp (`is` on an unbound operand after two empty lines: FINDING); OURS '
+                  'the held sentence.esp (`is` on an unbound operand after two empty lines, where the code '
+                  'needs three: FINDING, not our reader, gap G2 2026-12-27); OURS '
                   '--route syntax_repair (a third empty line) parses all 12 sentences with unilingua '
                   '(builtin class INFERENCE) and runs through to the display (RUNS-NO-ORACLE)')
             nxt = ('the display\'s other commands not driven; owner question: keep syntax_repair past the '
                    'held stop: psi/readme/disc.md')
         if name == 'icotext':
-            # 2026-12-09, 2026-12-10 (psi/readme/icotext.md, psi/test_icotext.py)
+            # 2026-12-09, -10, -26 (psi/readme/icotext.md, psi/test_icotext.py, test_icotext_lax.py)
             cls = 'PARTIAL'
-            st = ('compiles whole; from the system menu (OURS item) all windows open; the semantic-structure '
-                  'window, reopened from its (OURS) icon, draws the held sample structures typed as letters '
-                  '(a, g, r; all 26 draw), the paper\'s prose for Figs. 4.6 and 4.12 matched; no sentence is '
-                  'generated (FINDING: the ict_gen kept takes another input form); the main menu\'s sentence '
-                  'input runs to the dictionary question and stops at the first send to LAX (lax##laxinf), '
-                  'not held for PSI')
-            nxt = ('LAX/SAX parked by the owner 2026-12-10 (option (a)); which ict_gen INSTALL keeps: owner '
-                   '(psi/readme/icotext.md)')
+            st = ('runs from the system menu (OURS item) to its own exit: a sentence typed or picked from the '
+                  'file goes through LAX (the held IFS 37 interpreter on the held source.lax) and SAX (OURS '
+                  'starter and grammar on the printed RDG tables) to the drawn semantic structure and the '
+                  'generated sentence; morpheme, dependency and semantic windows, correction and 再解析, '
+                  'division, settings; all 17 sample sentences analysed; LAX matches the held sample '
+                  '(dummy_ki.esp), SAX the printed output format')
+            nxt = ('再解析 from the dependency window fails (FINDING: held ict_gen overwrites its data); the '
+                   'grammar is OURS (rdg_v26_4 not held); the owner questions in psi/readme/icotext.md')
         if name == 'fuzclust':
             # 2026-12-09 (psi/readme/fuzclust.md, psi/test_fuzclust.py)
-            cls = 'PARTIAL'
+            cls = 'RUNS-NO-ORACLE'
             st = ('compiles whole (held fonts converted to f822); from "GRAPE system" the coordinator, '
                   'problem and participant menus run (RUNS-NO-ORACLE); with the owner\'s OURS datagram '
                   'loopback (2026-12-10) the one-PSI party (this node chosen) starts its participant, which '
@@ -492,12 +496,14 @@ def build():
                   'sent, the fuzzy clustering (class fuzzy_clustering, GRAPE-local, RECONSTRUCTED-FROM-'
                   'MANUAL, owner decision 5, 2026-12-12: the alpha-cuts of the max-min transitive '
                   'similarity relation) gives the tree drawn; a second value, the matrix\'s end and the '
-                  'next state make the average tree, and the data manager stops at make_oyako_relation/2 '
-                  'on it, a message no held member defines; '
+                  'next state make the average tree; since 2026-12-26 (owner decision 11 (a): its later '
+                  'messages and class ahp INTERPOLATED, GRAPE-local) every phase of README 1 runs: similar '
+                  'attributes, attributes, the Extended ISM, AHP and the objective decision tree with its '
+                  'weights, then 終了, which ends every GRAPE process; '
                   '単数 gives an empty party (held), refused at its first send')
-            nxt = ('the later phases\' tree messages (make_oyako_relation/2, make_node_tree/2, '
-                   'get_window_node/3, ...; no held definition: open decision 11, reconstruct '
-                   'recommended) (psi/readme/fuzclust.md)')
+            nxt = ('the side routes not driven: del and undel, その他 (another phase), 更新, the range '
+                   'menu\'s はい, 木 / 枝 / 葉 of the tree window, talk and message; a party of two PSIs '
+                   'needs a network (psi/readme/fuzclust.md "Not driven")')
         if name == 'papyrus':
             # 2026-12-10 (psi/readme/papyrus.md, psi/test_papyrus.py)
             cls = 'PARTIAL'
@@ -539,16 +545,19 @@ def build():
             # 2026-12-12 (psi/readme/kwic_esp.md, psi/test_kwic_esp.py)
             cls = 'PARTIAL'
             st = ('espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, '
-                  '148 predicates refused (157 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
+                  '5 predicates refused (14 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
                   'top menu "KWIC system_N" with the five items of kwman.tex Fig. fiKwSysRoot, and its exit; '
                   'INSTALL (4) dtc and INSTALL (5) dbm in the shell to their ends on the held subset 5G.cil '
                   '+ db/idiom (db29s##declaration_table, dic and its indexes catalogued and saved; '
                   'RUNS-NO-ORACLE), through OURS built-ins new_atom/1, value/2, apply/2 behind one flag '
                   '(owner decision 1, until F6 settles their opcodes); the keyword sheet (kwman.tex 2.2.1.1) '
                   'with its items, its command window and its end (2.2.1.2) (RUNS-MATCHES the text; the '
-                  'figures are blank); the keyword editor (2.2.2) shows no window (FINDING)')
-            nxt = ('the keyword editor (kwman.tex 2.2.2) after the sheet, then the other top-menu items '
-                   '(psi/readme/kwic_esp.md)')
+                  'figures are blank); a search to its 837 cases, and kwod.tex\'s プリンタ出力 of them, 53 pages through the '
+                  'printer\'s spooler (2026-12-27, psi/readme/spooler.md; RUNS-NO-ORACLE); '
+                  'the keyword editor (2.2.2, 2026-12-26) opens with the manual\'s '
+                  'placement click and ends with 編集を終了する; RUNS-NO-ORACLE')
+            nxt = ('the keyword editor\'s 検索を行う and キーワードを保存する (kwike.tex), then the other '
+                   'top-menu items (psi/readme/kwic_esp.md)')
         if name == 'cil':
             # 2026-12-15, follow-ups 2026-12-16 (psi/readme/cil.md, psi/test_cil.py)
             cls = 'PARTIAL'
@@ -572,9 +581,11 @@ def build():
                   'MAN.j\'s line the Summarizing Program loads GOLF, analyses its 16 simple sentences and '
                   ':eval weighs them, to > Success !!, on the OURS .con route (no .con held; the held route '
                   'asks TextName> again); RUNS-NO-ORACLE; 世界知識未登録語の抽出 stops on a held slip '
-                  '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held), the '
-                  'World Knowledge Editor at library_utility get_class_id_atom_list/4 (not stood in)')
-            nxt = 'the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md)'
+                  '(sub.v32 append_string/3); the Man-machine Interface, its twelve window classes rebuilt (not held; '
+                  'RECONSTRUCTED-FROM-MANUAL), runs MAN.j 2 (2)\'s example whole, both 印刷 printed (2026-12-27); the '
+                  'World Knowledge Editor (2026-12-26) runs from MAN 3\'s line to 終 and > Success !!, '
+                  'its backup writing wk.v32\'s 260 facts; MAN 3 (3)\'s save window not drawn')
+            nxt = 'the .con route (open decision 1), MAN 3 (3)\'s save window (psi/readme/sum.md)'
         if name == 'gog_esp':
             # 2026-12-10 (psi/readme/gog_esp.md, psi/test_gog_esp.py)
             cls = 'PARTIAL'
@@ -582,33 +593,35 @@ def build():
                   'joseki learning tool among them); from "CGS" in the system '
                   'menu a game runs (OPERATION.e 3, 5, 6.1, 6.3, 6.4): DEMO, start, a black move, a white '
                   'move, black\'s pass, [end], [yes], the clocks on a virtual clock (owner decision 1, '
-                  'OURS), RUNS-NO-ORACLE; [yes] starts a new game (TM-388 p.43\'s OR combination on held '
-                  'code, INFERENCE) and the route waits for a click; --route score runs the strength analysis '
+                  'OURS), RUNS-NO-ORACLE; [yes] brings back the setup Menu '
+                  'and the route waits for a click; --route score runs the strength analysis '
                   '(blt 6c on a float, F6 tenth milestone, decision F6-12) and stops at the judgement '
                   'display, which shows the territories, komi and "white 5.5 ahead" as OPERATION.e 6.3 '
                   'describes (putf\'s \\N.Md and ~ modifier, F6 eleventh milestone, INFERENCE from kwic-esp '
                   'fncSPutf.esp), then waits for the 5th move')
-            st += ('; 2026-12-26: OPERATION.e 6.2\'s undo and 4\'s setup sheet run; under decision 8 '
-                   'the main process reads DISPB1\'s hidden board after a backtrack, so 4\'s [start], 7\'s '
-                   '[exit] and 8\'s [QUIT] are not taken (FINDING); the opt-in routes operation_commit / '
-                   'setup_commit (kl0.COMMIT_PRIMARIES, OURS) run OPERATION.e to [QUIT]')
-            nxt = ('owner question 8b: make the _commit routes GOG\'s done bar (recommended) or keep the '
-                   'FINDING; the score route\'s next move (psi/readme/gog_esp.md)')
+            st += ('; --route operation runs 6.2\'s undo, 7\'s [exit] and 8\'s [QUIT], --route setup 4\'s '
+                   'setup sheet and a game against GOG, on the default route since 2026-12-27 (a cut in a '
+                   'primary goes back to the send, kl0.METHOD_CUT, INFERENCE from the held cuts)')
+            nxt = ('owner question 8b: accept the cut of a primary for every program (recommended; '
+                   'psi/readme/gog_esp.md)')
         if name == 'euod':
-            # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
+            # 2026-12-10; the documented session's end 2026-12-26 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'
             st = ('compiles whole but one held defect (3 items of wffed1.esp), held fonts converted to '
                   'f822; no manual held: from "EUODHILOS" (OURS item) the RECONSTRUCTED top level (LOGIC '
                   'menu, 1989 slides p106/p109), ** new ** pred, SYNTAX, the slide p105 syntax typed, save, '
                   'make: the held generator writes the parser, unparser and fb classes and the held '
                   'Librarian copy catalogues them (" Generated "); test parses A&(A>B) as formula, '
-                  'formula1, formula2 (RUNS-NO-ORACLE); INFERENCE_RULE, ** new **: the rule window drawn '
-                  'with the held icons; stops at labeled_superior_window read_with_code/4 (not stood in)')
-            nxt = ('read_with_code/4 on the rule window, then the rule notation (no manual): '
-                   'psi/readme/euod.md')
+                  'formula1, formula2 ... success. (p105); INFERENCE_RULE, ** new **: the rule >E '
+                  '(A, A>B / B, p105) written and saved; SHEET_OF_THOUGHT, ** new **: [A] and [A>B] '
+                  'assumed, both from-clicked, RETURN, >E chosen: B derived under them, (>E{1,2}) '
+                  '(RUNS-MATCHES p107\'s printed forward derivation); '
+                  '`print` and the file listing print through the spooler (2026-12-27, psi/readme/spooler.md)')
+            nxt = ('p107\'s backward derivation (&I), the interpolated one and joining proof fragments '
+                   '(psi/readme/euod.md)')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp', 'kappa2') else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp', 'kappa2', 'euod') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row
@@ -848,13 +861,17 @@ def build():
         cls = 'NOT-RUN' if env != 'other' else 'NOT-TARGET'
         nxt = {'SIMPOS': 'B1, then run on kl0', 'PIMOS': 'serve as home files, compile and load (B3)', 'both': 'B1 and B3'}.get(env, 'none (C, UNIX side)')
         if g == 'paragraph':
-            st = 'held object paragraph.ptf loads on kl0 (librarian.py); the meter 601 stood in for p_chal (ifs_apps.md §9)'
+            # 2026-12-27 (psi/readme/paragraph.md)
+            cls = 'DONE'
+            st = ('the held viewer (paragraph.ptf) on kl0 linked to PIMOS on ref/native: six views, What and History '
+                  'manipulators, real load (psi/paragraph.py, test_paragraph.py)')
+            nxt = 'the colour screen; new_win, scroll and scale not driven'
         if g == 'pmeter':
             # 2026-12-18 (psi/readme/pmeter.md)
             cls = 'PARTIAL'
             st = ('rmonitor, pmeter and amonitor draw from the held paragraph.ptf classes on kl0, '
                   'reached by 601/620 through the held pimfep front end (psi/pmeter.py, test_pmeter.py)')
-            nxt = 'over 64 PEs: blt 57 move_string_elements; idle time not logged by pimm.py, so live bars read 100%'
+            nxt = 'over 64 PEs: blt 57 move_string_elements; idle time measured on ref/native only (paragraph.md)'
         rows.append(Row('U:' + g, f'PIMOS src_util/{g}', '`pimos.tar.Z` src_util/', env, cls,
                         f'{st}; esp {esp}, kl1 {kl}, c/h {c}', nxt,
                         'RUNS-NO-ORACLE' if env != 'other' else 'n/a', ['src_util/' + g, g], []))

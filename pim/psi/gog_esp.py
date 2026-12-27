@@ -8,7 +8,7 @@ stand-ins.  OURS.
         the 208 files cgscmp.com names (fxds/1, in its order) compiled by
         psi/espc.py into the package `cgs`; the dropped, failed and
         refused items listed
-    python3 -I psi/gog_esp.py run [--route end|score] [--upto STAGE] [--png DIR] [--report]
+    python3 -I psi/gog_esp.py run [--route NAME] [--upto STAGE] [--png DIR] [--report]
         OPERATION.e: [CGS] from the system menu, then the GOG menu
         (ROUTES below: `end` a game to [end] [yes], the default; `score`
         both players passing); prints where it stopped (--report: one JSON
@@ -127,7 +127,7 @@ def compile_package():
     return _COMPILED
 
 
-def login_com_text(held):
+def login_com_text(held, items=None):
     """this session's login.com: the held GOG login.com's define after the
     held last one, its CGS item after the second column's last (OURS
     places)"""
@@ -136,11 +136,12 @@ def login_com_text(held):
     assert held.count(last) == 1, 'login.com: the last define moved'
     assert held.count(anchor) == 1, 'login.com: the second column\'s last item moved'
     held = held.replace(last, last + ',\n        ' + DEFINE)
-    return held.replace(anchor, anchor + ',\n           ' + MENU_ITEM)
+    return held.replace(anchor, anchor + ',\n           ' + (items or MENU_ITEM))
 
 
-def install(m):
-    """INSTALL.e on machine M"""
+def install(m, items=None):
+    """INSTALL.e on machine M; ITEMS: login.com's menu items in place of
+    MENU_ITEM's CGS alone"""
     import chal
     import fuzclust
     import mendels
@@ -152,7 +153,7 @@ def install(m):
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     f = chal.file_entry(m, 'login.com')
-    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes()), items))
     mendels.install_fonts(m)
     mendels.substitute_font(m, 'kanji_28.font', 'kanji_16.font')
     mendels.substitute_font(m, 'font_13.font', 'test_11.font')
@@ -212,10 +213,20 @@ def place_home_file(m, name, data, text=False):
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'cgs_item': (977, 637),
+    'sound_item': (977, 653),       # the menu's Sound, below CGS (gog_esp_22_sound.png)
+    's_note': (173, 394),           # the sound editor's channel A: note A
+    's_oct': (223, 505),            #   octave 5
+    's_level': (273, 370),          #   level, one step under env
+    's_length': (698, 519),         #   length 5
+    's_noise': (222, 287),          #   noise
+    's_free': (900, 690),           # a bare part of it, the right button
+    's_store': (948, 520),          # store
+    's_file': (995, 335),           # its speaker's picture (gog_esp_22_sound.png)
     'demo': (65, 84),               # the GOG menu's DEMO (gog_esp_2_cgs.png)
     'start': (970, 616),            # the demo's Menu window, start (gog_esp_3_demo.png)
     'tengen': (385, 478),           # the board's centre point (gog_esp_3_demo.png)
     'hoshi': (589, 274),            # the upper right star point (gog_esp_3_demo.png)
+    'lower_left': (181, 682),       # the lower left star point (gog_esp_3_demo.png)
     'pass': (965, 616),             # the Menu window's pass (gog_esp_4_start.png)
     'end': (959, 648),              # the Menu window's end (gog_esp_4_start.png)
     'yes': (827, 605),              # Really?'s yes (gog_esp_9_end.png)
@@ -223,9 +234,10 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'undo': (995, 724),             # etc's menu: undo (gog_esp_11_etc.png)
     'setup': (970, 648),            # the setup Menu's setup (gog_esp_3_demo.png)
     'quit': (65, 120),              # the GOG menu's QUIT (gog_esp_2_cgs.png)
-    'exit': (965, 680),             # the setup Menu's exit (gog_esp_13_yes2.png)
-    'white_gog': (592, 474),        # the setup sheet's white: GOG (gog_esp_15_setup.png)
-    'do_it': (405, 558),            # the setup sheet's do_it (gog_esp_15_setup.png)
+    'exit': (965, 680),             # the setup Menu's exit (gog_esp_9_yes.png)
+    'white_gog': (592, 474),        # the setup sheet's white: GOG (gog_esp_14_setup.png)
+    'white_line': (636, 474),       # the setup sheet's white: IGO3, over RS-232C (gog_esp_14_setup.png)
+    'do_it': (405, 558),            # the setup sheet's do_it (gog_esp_14_setup.png)
 }
 # OPERATION.e 3, 5, 6.1, 6.3, 6.4 (HELD): [DEMO] from the GOG menu; [start]
 # (the setup left as it is: black man, white man, 19, no handicap); a
@@ -244,48 +256,63 @@ SESSION = [('demo', ['click l %d %d' % POS['demo'], 'quiet']),
 SCORE = SESSION[:5] + [('pass2', ['click l %d %d' % POS['pass'], 'quiet'])]
 # 2026-12-26: the rest of OPERATION.e.  `--route operation`: 6.2 (a white
 # move undone by [etc] then [undo], and played again: two clicks, the
-# first selects the board's window after the etc menu, OBSERVED), then the session
-# above to [end] [yes], and [end] [yes] once more (each [end] given two
-# clicks: the first selects the board's window again after Really? is
-# killed, OBSERVED), which brings back the setup Menu (start, restart,
-# setup, exit); then 7's [exit], two clicks.  The exit is NOT read: see
-# psi/readme/gog_esp.md "OPERATION.e 4, 7 and 8 under decision 8"
-# (select_input's second primary reads the hidden standard board).
+# first selects the board's window after the etc menu, OBSERVED), then the
+# session above to [end] [yes], which brings back the setup Menu; 7's
+# [exit] (two clicks: the first selects the board's window again after
+# Really? is killed), the GOG menu, and 8's [QUIT].
 # `--route setup`: OPERATION.e 4, [setup], white: GOG, do_it, then 5's
-# [start] (two clicks), which is not read either, for the same reason.
+# [start] and a black move, which GOG (the computer) answers.
+# Until 2026-12-27 [exit] and [start] were not read, a cut in a primary
+# being its own (kl0.METHOD_CUT; psi/readme/gog_esp.md "The cut of a primary")
 OPERATION = (SESSION[:4]
              + [('etc', ['click l %d %d' % POS['etc'], 'quiet']),
                 ('undo', ['click l %d %d' % POS['undo'], 'quiet']),
                 ('white_again', ['click l %d %d' % POS['hoshi'], 'quiet',
                                  'click l %d %d' % POS['hoshi'], 'quiet'])]
              + SESSION[4:]
-             + [('end2', ['click l %d %d' % POS['end'], 'quiet', 'click l %d %d' % POS['end'], 'quiet']),
-                ('yes2', ['click l %d %d' % POS['yes'], 'quiet']),
-                ('exit', ['click l %d %d' % POS['exit'], 'quiet', 'click l %d %d' % POS['exit'], 'quiet'])])
+             + [('exit', ['click l %d %d' % POS['exit'], 'quiet', 'click l %d %d' % POS['exit'], 'quiet']),
+                ('quit', ['click l %d %d' % POS['quit'], 'quiet'])])
 SETUP = SESSION[:1] + [('setup', ['click l %d %d' % POS['setup'], 'quiet']),
                        ('white_gog', ['click l %d %d' % POS['white_gog'], 'quiet']),
                        ('do_it', ['click l %d %d' % POS['do_it'], 'quiet']),
-                       ('start', ['click l %d %d' % POS['start'], 'quiet',
-                                  'click l %d %d' % POS['start'], 'quiet'])]
-# Under kl0.COMMIT_PRIMARIES (routes *_commit, OURS): [yes] goes back to
-# the setup Menu at once (no replay), so 7's [exit] follows it and 8's
-# [QUIT] the GOG menu; and 4's setup with white: GOG, then 5's [start]
-# (one click) and a black move, which GOG (the computer) answers
-OPERATION_COMMIT = (OPERATION[:-3] + OPERATION[-1:]
-                    + [('quit', ['click l %d %d' % POS['quit'], 'quiet'])])
-SETUP_COMMIT = SETUP[:-1] + [('start', ['click l %d %d' % POS['start'], 'quiet']),
-                             ('move', ['click l %d %d' % POS['tengen'], 'quiet'])]
+                       ('start', ['click l %d %d' % POS['start'], 'quiet']),
+                       ('move', ['click l %d %d' % POS['tengen'], 'quiet'])]
+# `--route line` (2026-12-27): 4's setup
+# with white: IGO3 (the sheet's third choice, `r`, a player over RS-232C;
+# DISPSET.ESP, HELD), then black's move on the centre, which GOG sends over the
+# RS-232C line (REMOTE_MANAGER.ESP, RS232C.ESP, HELD), and the far end's
+# answer (psi/serial_line.py GogFar, OURS: LINE_MOVES) put on the board
+LINE_MOVES = [(16, 4), 'pass']
+# then a second black move, which the far end answers with a pass
+LINE = (SETUP[:2] + [('white_line', ['click l %d %d' % POS['white_line'], 'quiet'])] + SETUP[3:4]
+        + [('start', ['click l %d %d' % POS['start'], 'quiet']),
+           ('move', ['click l %d %d' % POS['tengen'], 'quiet']),
+           ('move2', ['click l %d %d' % POS['lower_left'], 'quiet'])])
+# `--route sound` (2026-12-27): the held login.com of the user cgs also has
+# {"Sound",se_main} (KOUKAON.ESP, KE_SOUND.ESP, KE_WINDOW.ESP): GOG's sound
+# editor.  It plays its default sound (silent) at the start.  s_set: channel
+# A's faders put on note A, octave 5 of its note_data/4, the loudest level
+# without an envelope and length 5, and its noise off (OURS choices; the
+# first click selects the window, as on the demo's board);
+# s_play: the right button plays it; s_store: `store`; s_file: the
+# speaker's picture plays the array, the stored sound first
+SOUND_ITEMS = MENU_ITEM + ',\n           {"Sound",se_main}'
+SOUND = [('sound', ['click l %d %d' % POS['sound_item'], 'quiet']),
+         ('s_set', [x for k in ('s_free', 's_note', 's_oct', 's_level', 's_length', 's_noise')
+                    for x in ('click l %d %d' % POS[k], 'quiet')]),
+         ('s_play', ['click r %d %d' % POS['s_free'], 'quiet']),
+         ('s_store', ['click l %d %d' % POS['s_store'], 'quiet']),
+         ('s_file', ['click l %d %d' % POS['s_file'], 'quiet'])]
 ROUTES = {'end': SESSION, 'score': SCORE, 'operation': OPERATION, 'setup': SETUP,
-          # the same two under kl0.COMMIT_PRIMARIES (OURS, opt-in): a combined
-          # method's primary that succeeds commits to it (not TM-388 p.43's
-          # printed OR; owner question, psi/readme/gog_esp.md)
-          'operation_commit': OPERATION_COMMIT, 'setup_commit': SETUP_COMMIT}
+          'line': LINE, 'sound': SOUND}
 
 
 def script(upto=None, route='end'):
     """[(stage, lines)] of the session ROUTE (simpos_live script lines)"""
-    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
-           ('cgs', ['click l %d %d' % POS['cgs_item'], 'quiet'])] + ROUTES[route]
+    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
+    if route != 'sound':
+        out.append(('cgs', ['click l %d %d' % POS['cgs_item'], 'quiet']))
+    out += ROUTES[route]
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -305,21 +332,22 @@ def run(upto=None, route='end'):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
-    install(sess.m)
+    install(sess.m, SOUND_ITEMS if route == 'sound' else None)
+    if route == 'sound':
+        # the editor's array of sounds (KE_WINDOW.ESP): psi/celplace.py's
+        # stand-in, which this run shares
+        import celplace
+        import espc
+        with open(os.path.join(celplace.OWN, 'expandable_array.esp'), encoding='utf-8') as f:
+            ts, failed = espc.compile_text(f.read(), 'simpos')
+        assert not failed and not any(t.refusals for t in ts), failed
+        for t in ts:
+            t.standin = True
+            sess.m.lib.add(t)
     clock_model(sess.m)
-    import kl0 as K
-    if route.endswith('_commit'):
-        # OURS, opt-in: the resign/1 that DISPB1's close_board sends
-        # (DISPB1.ESP:69-75, HELD: `:resign(Buf)` before the buffer's kill,
-        # unguarded) succeeds on a buffer this process does not hold
-        # (INFERENCE: OPERATION.e 7 [exit] closes the board, so it cannot
-        # fail there; the as_resource stand-in fails then, and is left
-        # alone; psi/cil.py stands in the same resign/1 as success)
-        sess.m.models[('simpos##editor_text_buffer', 'instance', 'resign', 1)] = resign_unheld
-        # and the class's kill/2 by name that follows it (DISPB1.ESP:74,
-        # HELD selector; not in the stand-in): success, the buffer left in
-        # the pool (OURS; nothing on the route creates that name again)
-        sess.m.models[('simpos##editor_text_buffer', 'class', 'kill', 2)] = resign_unheld
+    if route == 'line' and not os.environ.get('SIMPOS_RS232C'):
+        import serial_line
+        sess.m.serial, sess.far = serial_line.gog_line(LINE_MOVES)
     frames = {}
     pending = list(marks)
     state = {'i': 0}
@@ -338,20 +366,10 @@ def run(upto=None, route='end'):
         while pending:
             frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
         return None
-    K.COMMIT_PRIMARIES[0] = route.endswith('_commit')
-    try:
-        stop = sess.run(next_batch)
-    finally:
-        K.COMMIT_PRIMARIES[0] = False
+    stop = sess.run(next_batch)
     while pending:
         frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
     return sess, stop, frames
-
-
-def resign_unheld(m):
-    """editor_text_buffer resign/1 on the *_commit routes (see run):
-    success, the buffer left as it is (psi/cil.py's model).  OURS body."""
-    return m.proceed()
 
 
 # The demo's chess clock (CH_CLOCK.ESP:32-62, HELD) is a process looping
@@ -423,45 +441,26 @@ def clock_model(m, ticks=None):
     m.clock_state = state
 
 
-def info_text(sess):
-    """the text of the demo's information window (the move list: an
-    information_disp_window inside the board's base), read from its text
-    buffer; None when there is none.  The window is found as the outer
-    window of an inferior form below the coordinator's windows (OURS)."""
+def info_text(psi):
+    """The information window's text (its editor buffer: the moves, the
+    thinking times PIMOS reports, the judgement): the longest of the
+    process's information_disp_window instances (OURS), shown or not: with
+    the big board up they are on the standard board, which is hidden"""
+    import gc
     import kl0 as K
     import knov
-    m = sess.m
-    seen, todo = set(), _items(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows'))
-    while todo:
-        w = todo.pop()
-        if not isinstance(w, K.Instance) or id(w) in seen:
-            continue
-        seen.add(id(w))
-        for name in ('inferiors', 'outer'):
-            try:
-                v = K.deref(m.get_slot(w, name))
-            except Exception:
-                continue
-            todo += [K.deref(x) for x in _items(v)] if name == 'inferiors' else [v]
-        if w.cid == 'cgs##information_disp_window':
-            b = K.deref(m.get_slot(K.deref(m.get_slot(w, 'interpreter')), 'original_buffer'))
+    m, texts = psi.m, ['']
+    gc.unfreeze()           # tools/simpos_live.py freezes at quiet moments
+    for w in [o for o in gc.get_objects() if isinstance(o, K.Instance)
+              and o.cid == 'cgs##information_disp_window']:
+        i = K.deref(m.get_slot(w, 'interpreter'))
+        if isinstance(i, K.Instance):
+            b, v = K.deref(m.get_slot(i, 'original_buffer')), K.Var()
             m.reset()
-            v = K.Var()
             for _ in m.solve_send(b, 'contents', [v, b]):
-                return knov.jis_text(K.resolve(v).codes())
-    return None
-
-
-def _items(t):
-    import kl0 as K
-    out = []
-    t = K.deref(t)
-    while isinstance(t, K.Cons):
-        out.append(K.deref(t.args[0]))
-        t = K.deref(t.args[1])
-    if isinstance(t, K.Instance):
-        out.append(t)
-    return out
+                texts.append(knov.jis_text(K.resolve(v).codes()))
+                break
+    return max(texts, key=len)
 
 
 def where(sess):
@@ -508,7 +507,11 @@ def main(argv):
             cs = sess.m.clock_state
             r = dict(stages=list(frames), where=where(sess), dots=dots, ticks=cs['ticks'],
                      clock=sess.m.get_slot(__import__('kl0').ClassRef('simpos##time'), 'clock'),
-                     info=info_text(sess), waits=waits(sess))
+                     info=info_text(sess), waits=waits(sess),
+                     sounds=[p['data'].hex() for p in sess.m.sound.plays] if hasattr(sess.m, 'sound') else [])
+            if hasattr(sess, 'far'):
+                r['line'] = dict(sent=sess.m.serial.log, got=sess.far.got, bad=sess.far.bad,
+                                 mode=sess.m.serial.mode, open=sess.m.serial.is_open)
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

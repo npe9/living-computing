@@ -44,7 +44,10 @@ removed node again); make/4 is make_only/4 (open/1,2 do nothing here);
 open/4 finds the table file the path names, and fails on a path with no
 table file.  OURS: the records held on the Python side (m.kwic_tables, the
 name kept from KWIC), the file placed in its directory as a binary_file
-is; open and close do nothing.
+is; open and close do nothing.  Since F6 eighteenth (2026-12-27) directory
+retrieve/3 runs as ESP (standin/directory.esp), which asks each node it
+meets is_directory/1 and `version`: a table file is no directory (as
+binary_file answers) and has no version (-1), OURS.
 """
 import os
 import sys
@@ -54,7 +57,7 @@ sys.path.insert(0, HERE)
 
 SRC = """class table_file has
 instance
-attribute name := 0, full_name := 0, directory := 0, record_size := 0, data := 0, position := 0;
+attribute name := 0, full_name := 0, directory := 0, record_size := 0, data := 0, position := 0, version := -1;
 :full_pathname(F, Name) :- Name = F!full_name;
 :open(F);
 :open(F, Mode);
@@ -66,6 +69,8 @@ attribute name := 0, full_name := 0, directory := 0, record_size := 0, data := 0
 :set_data_buffer(F, V) :- F!data := V;
 :data_buffer(F, F!data);
 :record_size(F, F!record_size);
+:is_directory(F) :- fail;
+:not_directory(F);
 end.
 """
 

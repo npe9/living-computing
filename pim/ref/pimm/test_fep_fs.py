@@ -37,6 +37,13 @@ the failing checks, then demo.py's FAIL lines):
                                             fileslis listing
   D11 fep_fs: fep_time drops the days       dated with the days in the clock |
       (OBSERVED 2026-12-24, unit test only) (not run)
+  D12 fep_fs: pimos.logins's write passed   logins: written; the copy on the host; an
+      on (OBSERVED 2026-12-27, D12-D14)     unfinished write is not read; written again
+                                            | shell_check passwd
+  D13 fep_fs: login files never read back   logins: written; an unfinished write is not
+                                            read; written again; devices closed |
+                                            shell_check passnew
+  D14 fep_fs: login file always version 2   logins: every version kept | (none)
 """
 import os
 import shutil
@@ -70,7 +77,7 @@ def base_file(name):
 
 def new(root):
     fs = fep_fs.FepFs(root, HOME, base_file, lambda: sorted(BASE))
-    return fs, fepm.Fep(lambda p: None, getb_unit=2, fs=fs)
+    return fs, fepm.Fep(lambda p: J('held\n') if p == J('pimos:pimos.logins') else None, getb_unit=2, fs=fs)
 
 
 def req(f, dev, *msg):
@@ -219,6 +226,19 @@ def main():
               and names(dir_do(f, 54, HOME, 238, J('*.*'))) == ['q8.clause.1'])
         check('undelete a served file', dir_do(f, 54, HOME, 232, J('q8.clause')) == [1]
               and read(f, 55, HOME + '>q8.clause') == '(q(1,1);\n')
+        # PIMOS's login files (row 50): the held file until one is written,
+        # then the copy under ROOT/.pimos; any other pimos: name refused
+        P = 'pimos:pimos.logins'
+        copy = os.path.join(root, '.pimos', 'pimos.logins.2')
+        check('logins: the held file first', read(f, 56, P) == 'held\n')
+        check('logins: written', write(f, 57, P, '{"pimos","abc"}.\n') and read(f, 56, P) == '{"pimos","abc"}.\n')
+        check('logins: the copy on the host', os.path.exists(copy) and open(copy).read() == '{"pimos","abc"}.\n')
+        check('logins: an unfinished write is not read', req(f, 58, 202, b'', 0, 0, J(P)) == [1]
+              and read(f, 56, P) == '{"pimos","abc"}.\n' and req(f, 58, 60) == [1])
+        check('logins: written again', write(f, 57, P, 'x\n') and read(f, 56, P) == 'x\n')
+        check('logins: every version kept', os.path.exists(copy) and os.path.exists(copy[:-1] + '3'))
+        check('logins: another pimos: name refused', req(f, 59, 202, b'', 0, 0, J('pimos:pimos.conf')) == [5])
+        check('logins: not a user path', req(f, 59, 201, b'', 0, 0, J('>.pimos>pimos.logins')) == [5])
         check('devices closed', not fs.dirs and not fs.writing and not f.files)
     finally:
         shutil.rmtree(root, ignore_errors=True)

@@ -240,6 +240,48 @@ def login_com_text(held, debugger=False):
     return held.replace(anchor, anchor + ',\n           ' + items)
 
 
+# The table of a term's variables that gett/4 gives (S6, 2026-12-27).
+# HELD USAGE: the shape CAL takes apart, control.esp:532 and :646-665 --
+# `CVI == []` when the term has no variable, else `second(CVI, CVI_1)` and
+# var_list/2 gathers the strings (the names) in the vector CVI_1 and in the
+# stack vectors in it.  This model's own table is a list of {Name, Var}
+# (kl1graph_simpos.py term_of_line, OURS), which second/2 refuses, so CAL
+# could not run a goal with a capital variable.  For CAL's machine the table
+# is {variables, {variables, Name, Var, ...}} (OURS but for what CAL reads),
+# and get_variable/5 looks a name up in it.
+def variable_tree(m):
+    import kl0 as K
+    LINE = ('simpos##pmacs_window', 'class', 'term_of_line', 6)
+    GET = ('simpos##symbolizer', 'class', 'get_variable', 5)
+    line = m.models[LINE]
+    if getattr(line, 'cal_tree', False):
+        return
+    TAG = K.Atom('variables')
+
+    def term_of_line(m):
+        vo, m.x[4] = m.x[4], K.Var()
+        got = m.x[4]
+        line(m)
+        out, t = [], K.deref(got)
+        if isinstance(t, K.Var) or t is K.NIL:
+            return None if m.unify(vo, t) else m.fail()
+        while isinstance(t, K.Cons):
+            out += K.deref(t.args[0]).args
+            t = K.deref(t.args[1])
+        return None if m.unify(vo, K.Vec([TAG, K.Vec([TAG] + out)])) else m.fail()
+
+    def get_variable(m):
+        """:get_variable(#symbolizer, ^Var, Name, Vi, ^Vo), a name in the tree"""
+        name, t = K.deref(m.x[1]), K.deref(m.x[2])
+        el = K.deref(t.args[1]).args[1:] if isinstance(t, K.Vec) else []
+        for i in range(0, len(el), 2):
+            if K.deref(el[i]).text == name.text:
+                return m.proceed() if m.unify(m.x[0], el[i + 1]) and m.unify(m.x[3], t) else m.fail()
+        raise K.Refusal('simpos', 'symbolizer get_variable/5: %r is not in the tree' % (name,))
+    term_of_line.cal_tree = True
+    m.models[LINE], m.models[GET] = term_of_line, get_variable
+
+
 def install(m, debugger=False):
     """INSTALL on machine M; DEBUGGER: with steps 4 and 12, deb2.12 and
     its system-menu item (the `debugger` route, 2026-12-13; the other
@@ -281,6 +323,7 @@ def install(m, debugger=False):
         m.lib.add(t)
     for n in ('get_parsing_operator', 'set_parsing_operator'):
         m.models[(PACKAGE + '##context_window', 'instance', n, 2)] = pool_method(n)
+    variable_tree(m)
 
 
 # ---------------------------------------------------------------- the session
@@ -341,7 +384,20 @@ CONTEXTS = SESSION[:2] + [goal('alg2', 'alg:x+y=3.'),
 # line (HELD), one row under CAL's (MEASURED on the drawn menu); how far
 # it runs is psi/readme/cal_esp.md "The CAL debugger"
 DEBUGGER = []
-ROUTES = {'start': SESSION, 'contexts': CONTEXTS, 'debugger': DEBUGGER}
+# ESP goals typed to CAL (S6, 2026-12-27): users_manual.tex ch. 7's grammar,
+# <Normal Goal> ::= ... | <ESP Goal>; the held exe_goal/6 (control.esp:560-
+# 603) runs `{Goal, ...}` and `:Method(Object, ...)` by `:interpret(
+# #interpreter, ...)`.  The goals themselves are OURS (the manual prints none).
+# FINDING: a `:send` with goals after it always answers ` no`: the held clause
+# (control.esp:565-571) unifies the receiver with its own argument Obj, the CAL
+# object (`'=..'(Term,[F,Obj|List])`); so a send comes last, or in braces
+ESP_GOALS = [SESSION[0],
+             goal('esp_add', '{add(3,4,X)}.'),
+             goal('esp_either', '{(X=1;X=2),X>1}.'),
+             goal('esp_send', '{:create(#list,L),:add_last(L,cal)},:get_last(L,X).'),
+             goal('esp_then_cal', '{multiply(2,3,N)},alg:x=N+1.'),
+             ('halt', ['type halt.', 'key enter', 'quiet'])]
+ROUTES = {'start': SESSION, 'contexts': CONTEXTS, 'debugger': DEBUGGER, 'esp': ESP_GOALS}
 
 
 def script(upto=None, route='start'):

@@ -772,7 +772,9 @@ impl<'a> Collector<'a> {
 /// One collection (pimm_gc.collect): then deadlock detection's tables
 /// are dropped
 pub fn collect(m: &mut Machine) -> R<String> {
+    m.load_gc_start()?;
     let r = run(m);
+    m.load_gc_stop()?;
     m.dl_void = None;
     m.dl_alone = None;
     let line = r?;

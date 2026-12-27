@@ -1,0 +1,85 @@
+% SCAFFOLDING stand-in for SIMPOS's class `rs232c` (the PSI's RS-232C serial
+% line), compiled by psi/espc.py into the package `simpos`.  It is NOT
+% SIMPOS: no part of `rs232c` is printed or held, and no document found
+% describes it.  2026-12-27.
+% INTERPOLATED (labelled) from its one held caller, gog-esp (ICOT Free
+% Software) RS232C.ESP, class cgs_rs232c (GOG playing over the line):
+%   :20-22  `:create(#simpos##rs232c,R), :set_mode(R,2400,7,on,even,1)`
+%           (its comment: "rs232c no shokika", the line's initialisation),
+%           `:open(R)`;
+%   :28     `:close(R)`;
+%   :50, :56, :62, :67  `:send(R,L)`, L a character code ("1 character
+%           okuru": sends one character);
+%   :51, :57, :61, :66  `:get_data(R,S)`, S the code of the next character
+%           received; the caller has no test for an empty line, so get_data
+%           waits for one (INFERENCE).
+% The line itself (a host pseudo-terminal, a host device, or a pair in
+% memory) is OURS: psi/serial_line.py, the models line_open/7, line_close/1,
+% line_send/2 and line_get/2.
+
+class rs232c has
+
+% INTERPOLATED from: RS232C.ESP:20.
+:create(Class, Line) :-
+        :new(Class, Line);
+
+instance
+
+attribute
+        opened := no,
+        % OURS defaults: the held caller's own mode, set before its open
+        speed := 2400, bits := 7, parity := on, parity_kind := even, stop_bits := 1;
+
+% INTERPOLATED from: RS232C.ESP:21 `:set_mode(R,2400,7,on,even,1)`.  The
+% arguments' names are INFERENCE from their values: the speed, the data
+% bits, parity on or off, even or odd, the stop bits.
+:set_mode(Line, Speed, Bits, Parity, Kind, Stop) :-
+        Line!speed := Speed,
+        Line!bits := Bits,
+        Line!parity := Parity,
+        Line!parity_kind := Kind,
+        Line!stop_bits := Stop,
+        ( Line!opened == no, !
+        ; :line_open(Line, Speed, Bits, Parity, Kind, Stop) );
+
+% INTERPOLATED from: RS232C.ESP:22.
+:open(Line) :-
+        :line_open(Line, Line!speed, Line!bits, Line!parity, Line!parity_kind,
+                Line!stop_bits),
+        Line!opened := yes;
+
+% INTERPOLATED from: RS232C.ESP:28.
+:close(Line) :-
+        :line_close(Line),
+        Line!opened := no;
+
+% INTERPOLATED from: RS232C.ESP:50 `:send(R,13)`.  OURS: it fails on a line
+% that is not open.
+:send(Line, Code) :-
+        Line!opened == yes,
+        :line_send(Line, Code);
+
+% INTERPOLATED from: RS232C.ESP:51.  OURS: it fails on a line that is not
+% open; while nothing has come the process gives way (process give_way/1).
+:get_data(Line, Code) :-
+        Line!opened == yes,
+        get(Line, Code);
+
+% INTERPOLATED (selector and body OURS): modelled by psi/serial_line.py.
+:line_open(Line, Speed, Bits, Parity, Kind, Stop) :- fail;
+
+% INTERPOLATED (selector and body OURS): modelled by psi/serial_line.py.
+:line_close(Line) :- fail;
+
+% INTERPOLATED (selector and body OURS): modelled by psi/serial_line.py.
+:line_send(Line, Code) :- fail;
+
+% INTERPOLATED (selector and body OURS): modelled by psi/serial_line.py.  Fails when nothing has come.
+:line_get(Line, Code) :- fail;
+
+local
+
+get(Line, Code) :- :line_get(Line, Code), !;
+get(Line, Code) :- :give_way(#process), get(Line, Code);
+
+end.

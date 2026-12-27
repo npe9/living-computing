@@ -1,0 +1,105 @@
+{
+ "about": "psi/readme/rs232c.md (the RS-232C line, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_rs232c.py"
+ ],
+ "injections": [
+  {
+   "name": "eighth_bit_sent",
+   "file": "psi/serial_line.py",
+   "old": "ln.send(code & (0x7f if ln.mode[1] == 7 else 0xff))",
+   "new": "ln.send(code)",
+   "expect": [
+    "test_characters"
+   ]
+  },
+  {
+   "name": "eighth_bit_kept",
+   "file": "psi/serial_line.py",
+   "old": "b & (0x7f if line(m).mode[1] == 7 else 0xff)",
+   "new": "b",
+   "expect": [
+    "test_characters"
+   ]
+  },
+  {
+   "name": "mode_not_kept",
+   "file": "psi/standin/rs232c.esp",
+   "old": "        Line!speed := Speed,\n",
+   "new": "        Line!speed := 9600,\n",
+   "expect": [
+    "test_a_game_on_the_line",
+    "test_mode_and_open",
+    "test_the_held_class_talks_to_itself"
+   ]
+  },
+  {
+   "name": "send_when_closed",
+   "file": "psi/standin/rs232c.esp",
+   "old": ":send(Line, Code) :-\n        Line!opened == yes,\n",
+   "new": ":send(Line, Code) :-\n",
+   "expect": [
+    "test_characters"
+   ]
+  },
+  {
+   "name": "get_data_never_waits",
+   "file": "psi/standin/rs232c.esp",
+   "old": "get(Line, Code) :- :give_way(#process), get(Line, Code);",
+   "new": "get(Line, Code) :- fail;",
+   "expect": [
+    "test_an_empty_line_waits"
+   ]
+  },
+  {
+   "name": "close_does_nothing",
+   "file": "psi/serial_line.py",
+   "old": "        line(m).close()\n",
+   "new": "",
+   "expect": [
+    "test_mode_and_open"
+   ]
+  },
+  {
+   "name": "any_mode_taken",
+   "file": "psi/serial_line.py",
+   "old": "bits not in (7, 8)",
+   "new": "bits not in (6, 7, 8)",
+   "expect": [
+    "test_a_mode_no_line_has"
+   ]
+  },
+  {
+   "name": "far_end_no_echo",
+   "file": "psi/serial_line.py",
+   "old": "        self.end.send(b)        # ",
+   "new": "        # ",
+   "expect": [
+    "test_a_game_on_the_line"
+   ]
+  },
+  {
+   "name": "older_bytes_refused",
+   "file": "psi/sound.py",
+   "old": "if not isinstance(t, kl0.Vec) or len(t.args) != 3:",
+   "new": "if True:",
+   "expect": [
+    "test_a_game_on_the_line"
+   ]
+  },
+  {
+   "name": "line_not_modelled",
+   "file": "psi/kl0.py",
+   "old": "serial_line.install(SIMPOS_MODELS, sys.modules[__name__])",
+   "new": "pass",
+   "expect": [
+    "test_a_game_on_the_line",
+    "test_a_mode_no_line_has",
+    "test_an_empty_line_waits",
+    "test_characters",
+    "test_mode_and_open",
+    "test_the_held_class_talks_to_itself"
+   ]
+  }
+ ]
+}

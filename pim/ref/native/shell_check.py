@@ -224,12 +224,16 @@ whose README has the held sources):
            merger example `3 merger inputs were abandoned`, `Abandoned>
            {B,C,D}`, then `e` and the substitute goal give
            `OUT =[koichi,nakao,27,10,1961]`.
-  passwd   row 50: change_password at Shell>>, a wrong old password and
-           the right one, each `Sorry` (the second because the stand-in
-           refuses the 202 write, OURS); then a looping shell job is
-           stopped by Control-C, and a Listener goal is interrupted
-           (Control-C at a password prompt does not stop the command:
-           the next lines typed are taken as passwords, OBSERVED).
+  passwd   row 50: change_password at Shell>>: a wrong old password,
+           `Sorry`; the right one, nothing printed (since 2026-12-27 the
+           202 write of pimos:pimos.logins goes to a copy under --home;
+           before, `Sorry` too); then the old one is wrong and the new
+           one right.  A looping shell job is stopped by Control-C, and a
+           Listener goal is interrupted (Control-C at a password prompt
+           does not stop the command: the next lines typed are taken as
+           passwords, OBSERVED).  Then two sessions on the same --home:
+           passnew logs in with the new password, passold is refused
+           with the held file's.
   user     row 49: demo.py --user super_pimos: `who` `super_pimos:  0`,
            get_puid normal(0), getenv(task:user) normal("super_pimos");
            work::regt:reg(R), register/3 from a program, R = normal_closed
@@ -251,7 +255,8 @@ whose README has the held sources):
            FAIL from the first check (262 console lines `MERGER DEADLOCK
            WAS OCCURRED in PIMOS`).
   no202    ref/pimm/fep.py 202 not served: passwd FAIL from the second
-           `Sorry` (the run stops, FepError on the 202).
+           `Sorry` (the run stops, FepError on the 202).  (Before
+           2026-12-27, when the case waited for a second `Sorry`.)
   no112    fep.py 112 not held: passwd FAIL from the first `New
            Password:` (FepError io(112)).
   nostr    machine.rs two string objects never unify: passwd FAIL from
@@ -260,6 +265,15 @@ whose README has the held sources):
   nouser   demo.py ignores --user: user FAIL at its 4 user checks
            (as pimos, R = got(abnormal), HELD for uid 101);
            baduser FAIL (the session does not end).
+  Injections, OBSERVED (2026-12-27, N = 2, private copies; also
+  ref/pimm/test_fep_fs.py, `unit`), row 50's written pimos.logins:
+  norefuse fep_fs.py passes the 202 of pimos.logins on, refused as
+           before: passwd FAIL at both `!Sorry` only; unit 4 `logins:`.
+  noread   fep_fs.py read_open gives the held file always: passwd PASS,
+           passnew FAIL (`Login incorrect`, the session ends); unit 4.
+  nokeepv  every write is version 2: the sessions PASS, unit 1
+           (`logins: every version kept`).
+  pwalone  demo.py ignores --password without --user: passnew FAIL.
   noprev   fep.py prev_getl (the attention key back to the device
            before a closed window): NOT caught, every flow tried found a
            held getl; so the change was reverted (2026-12-24).
@@ -325,8 +339,8 @@ meters.  Their samples are read from the FEP's packets on stderr
            for six kinds of record, 3 samples and the stop's, every PE
            collecting between them: run = stop - start, each sample
            starts where the last stopped, the heap top falls.
-  What they show is full load whatever the load: processor_profile
-  measures nothing between two calls, here as in pimm.py.
+  Until 2026-12-27 they showed full load whatever the load; what they ask
+  now is under "Row 47, real load" below.
   Injections, OBSERVED (2026-12-26, N = 4, checkpoint
   pimos36-slim-c05ec9cb; each planted in a private copy of the crate and
   run through PIMNATIVE_BIN):
@@ -346,6 +360,27 @@ meters.  Their samples are read from the FEP's packets on stderr
            alone FAILs, at 100 samples.
   nocopy   the caller's record installed, not a copy: NOT caught (PIMOS's
            records are fresh and reached only through Next).
+
+Row 47, real load (2026-12-27; docs/shell_probe_2026-12-27_row47/).  The
+checks of rmon, amon, pmon and prdev above asked for idle 0 and GC 0 until
+then; they now ask an idle machine to show idle, and prdev's collections,
+messages and times to be counted (meter.py):
+  load     `rmonitor &` at 200 msec, nq13 as a shell job (73712): every PE
+           idle before and after, busy between, GC flags in some samples.
+  Injections, OBSERVED (2026-12-27, N = 4, private copies of the crate through
+  PIMNATIVE_BIN; load, prdev, amon and rmon run for each):
+  noidle    threads.rs never calls load_idle: all four FAIL (idle 0).
+  runidle   load.rs idle_start adds the run time to the idle total: load
+            FAIL (busy in 0 to 2 samples), prdev FAIL (GC beyond the run
+            time); amon, rmon PASS (the machine is idle).
+  nogc      gc.rs a collection's start not logged: load FAIL (0 GC flags),
+            prdev FAIL (0 collections).
+  gcnotime  load.rs a collection's time not added: prdev alone FAILs.
+  norecv    load.rs received messages not counted: prdev alone FAILs.
+  nsasticks load.rs message time in 16 ns, not in ticks: prdev alone FAILs
+            (message time beyond the run time).
+  Message time that is never written would NOT be caught: here it is mostly
+  under 1 msec a sample, which reads 0.
 
 Rows 2, 3, 7 and 8, what 2026-12-23 left open (2026-12-26;
 docs/shell_probe_2026-12-26_rows2-3-7-8/, whose README has the sources):
@@ -382,6 +417,16 @@ docs/shell_probe_2026-12-26_rows2-3-7-8/, whose README has the sources):
            count/ 2 -->' on (all but {SpyFork} and the first X answer).
   nospyq   trace.rs spy_enqueue enqueues a plain goal: sf FAIL at the
            second 'mid/ 2' and its c(1,0, only.
+
+The SCSI request server (2026-12-27; docs/shell_probe_2026-12-27_storage/,
+scsi.kl1; injections OBSERVED in ref/pimm/test_scsi_targets.py's header):
+  scsi      the held scsi_request, DAM and SAM drivers on a disk and a
+            tape image (demo.py --disk, --tape) as super_pimos: the bus
+            scan's configuration, blocks written and read, errors, tape
+            records, filemarks, spacing; then the images' bytes checked
+            on the host
+  scsiuser  the same request by user pimos is refused (HELD, the
+            server's protection)
 
 Row 27 (2026-12-26; docs/shell_probe_2026-12-26_row27/, strio.kl1):
   strio    a string I/O device: the manual's KL1 program (e-strio.tex
@@ -452,7 +497,7 @@ CASE_ARGS = {'prof': ['--heap', '4000000']}
 CASE_ARGS.update(CASE_ARGS_1552)
 # row 47 (2026-12-26); the FEP's packets on stderr, the meter's samples among them
 CASE_FILE['prdev'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_row47', 'pptest.kl1')
-CASE_ENV = {k: {'PIMNATIVE_FEPLOG': '1'} for k in ('rmon', 'amon', 'pmon')}
+CASE_ENV = {k: {'PIMNATIVE_FEPLOG': '4000'} for k in ('rmon', 'amon', 'pmon', 'load')}
 # rows 2, 3, 7, 8 (2026-12-26)
 R2378 = os.path.join(PIM, 'docs', 'shell_probe_2026-12-26_rows2-3-7-8')
 CASE_FILE.update(back=os.path.join(R2378, 'bg.kl1'), profint=PROFTEST)
@@ -487,6 +532,13 @@ def meter_session(name, interval, draws):
     """a meter typed at Shell>>, `draws` samples waited for"""
     return ['<wait Shell>> 120>', 'setenv pmeter:interval = %d' % interval, '<wait is %d 30>' % interval,
             name, '<wait-draws %d 90>' % draws, '<^C>', '<sleep 0.4>', '<^C>', '<wait-exit 30>']
+
+
+def passwords(old, new, then=None):
+    """change_password's three prompts answered; `then` waited for."""
+    return (['<wait Old Password: 60>', old, '<wait New Password: 60>', new,
+             '<wait Retype 60>', new] + (['<wait %s 60>' % then] if then else [])
+            + ['<wait Shell>> 60>'])
 
 
 CASES = {
@@ -867,19 +919,21 @@ CASES = {
         'X = ok']),
     # row 50: change_password at Shell>> (server/user/pass_body.kl1): a
     # wrong old password, Sorry (HELD, wait_go04 72-75 of the user
-    # table's abnormal); the right one ("" in the held pimos.logins),
-    # Sorry too, for the stand-in refuses the 202 write of
-    # pimos:pimos.logins (OURS); then the attention key stops a shell
-    # job (the closed window's device no longer has it, fep.py
-    # prev_getl) and reaches a Listener goal
+    # table's abnormal); the right one ("" in the held pimos.logins)
+    # prints nothing: the 202 write of pimos:pimos.logins goes to a copy
+    # under --home (fep_fs.py LOGIN_FILES, OURS); the old password again
+    # is now wrong, the new one right.  Then the attention key stops a
+    # shell job (the closed window's device no longer has it, fep.py
+    # prev_getl) and reaches a Listener goal.  CASE_FOLLOW: two more
+    # sessions on the same --home log in with the new and the old password
     'passwd': (['<wait Shell>> 120>',
                 'compile', '!package work', 'gcdl', '!exit', '<wait COMPILE> 300>',
-                'change_password', '<wait Old Password: 60>', 'x',
-                '<wait New Password: 60>', 'abc', '<wait Retype 60>', 'abc',
-                '<wait Sorry 60>', '<wait Shell>> 60>',
-                'change_password', '<wait Old Password: 60>', '',
-                '<wait New Password: 60>', 'abc', '<wait Retype 60>', 'abc',
-                '<sleep 6>', '',
+                'change_password'] + passwords('x', 'abc', 'Sorry')
+               + ['change_password'] + passwords('', 'abc')
+               + ['cn', '<wait Number 60>', '<wait Shell>> 60>',
+                'change_password'] + passwords('', 'def', 'Sorry')
+               + ['change_password'] + passwords('abc', 'k9')
+               + ['cn', '<wait Number 60>', '<wait Shell>> 60>',
                 'work::gcdl:lp', '<sleep 6>',
                 '<^C>', '<wait Shell>> 60>', '<sleep 2>',
                 'status', '<wait stopped 60>',
@@ -891,7 +945,13 @@ CASES = {
                ['Old Password: ', 'New Password: ', 'Retype New Password: ',
                 'Sorry',
                 'Old Password: ', 'New Password: ', 'Retype New Password: ',
+                '!Sorry',
+                'Number of node',
+                'Old Password: ', 'New Password: ', 'Retype New Password: ',
                 'Sorry',
+                'Old Password: ', 'New Password: ', 'Retype New Password: ',
+                '!Sorry',
+                'Number of node',
                 'stopped',
                 '?? Interruption',
                 'X = ok',
@@ -921,6 +981,12 @@ CASES = {
     'rmon': (meter_session('rmonitor', 100, 110), ['pmeter: interval is 100'], 130),
     'amon': (meter_session('amonitor', 200, 10), ['pmeter: interval is 200'], 130),
     'pmon': (meter_session('pmeter', 200, 10), ['pmeter: interval is 200'], 130),
+    # real load (2026-12-27): rmonitor beside nq13, busy PEs while it runs
+    # and idle ones before and after it
+    'load': (['<wait Shell>> 120>', 'compile', '!package work', 'klicshim', 'nq13_s0', '!exit', '<wait Total 300>',
+              '<wait Shell>> 60>', 'setenv pmeter:interval = 200', '<wait is 200 30>',
+              'rmonitor &', '<wait-draws 8 60>', 'work::main:main', '<wait 73712 200>', '<sleep 3>',
+              '<^C>', '<sleep 0.4>', '<^C>', '<wait-exit 30>'], ['pmeter: interval is 200', '73712'], 130),
     # the profiling device from a program, a collection before each sample
     'prdev': (compile_listener('pptest') + [
         'print_depth(20).', 'print_length(60).', '<sleep 1>',
@@ -1049,7 +1115,8 @@ CASES = {
 CASE_CHECK = {'rmon': meter.check_meter('rmonitor', 100, 110),
               'amon': meter.check_meter('amonitor', 200, 10),
               'pmon': meter.check_meter('pmeter', 200, 10),
-              'prdev': meter.check_device(3, 100)}
+              'prdev': meter.check_device(3, 100),
+              'load': meter.check_load(200)}
 
 
 # rows 10 and 33 (2026-12-25), wmt.kl1; compile_listener's prompts
@@ -1161,7 +1228,106 @@ CASES['strio'] = (['<wait Shell>> 120>', 'compile', '!package work', 'strio', '!
                    'R =[3,1]', '[now in window 1 PIMOS CONSOLE]'])
 
 
+# the SCSI request server (2026-12-27), scsi.kl1: a disk and a tape image
+# made afresh in the case's output directory ({out})
+CASE_FILE['scsi'] = os.path.join(PIM, 'docs', 'shell_probe_2026-12-27_storage', 'scsi.kl1')
+CASE_ARGS['scsi'] = ['--disk', '{out}/scsi_disk.img', '--tape', '{out}/scsi_tape.tap',
+                     '--user', 'super_pimos']
+CASE_FRESH = {'scsi': ('scsi_disk.img', 'scsi_tape.tap')}
+
+
+def scsi_session(goals):
+    return (['<wait Shell>> 120>', 'compile', '!package work', 'scsi', '!exit',
+             '<wait COMPILE> 300>', 'listener', '<wait [1] 120>',
+             'default_package(work).', '<wait [2] 60>', 'print_depth(20).', 'print_length(60).'] +
+            [x for g in goals.split() for x in ('scst:%s(R).' % g, '<wait R = 60>', '<sleep 1>')] +
+            ['exit.', '<wait Shell>> 60>', 'quit'])
+
+
+CASES['scsi'] = (scsi_session('may conf disk again bad tape marks limits none'), [
+    'R = allowed',
+    'R = normal([processor({0,0,0},7,""),direct_access({0,0,0},2,""),sequential_access({0,0,0},4,"")])',
+    'R =[ok,normal,normal(1312343,512),normal(1024),normal(512),same(1024),same(512)]',
+    'R =[ok,same(1024),same(512),differs(1,0)]',
+    'R =[ok,abnormal(check_condition(0,0,extended(0,5,1312344,8#{0,0,0,0,33,0})),0),'
+    'abnormal(others(0,1,0),0),refused,same(512)]',
+    # a filemark (128) and the end of the data (8), each with the 50 not read
+    'R =[ok,normal,normal(50),normal,same(100),same(7),same(1024),'
+    'abnormal(check_condition(0,0,extended(0,128,50,8#{0,0,0,0,0,0})),0),same(50),'
+    'abnormal(check_condition(0,0,extended(0,8,50,8#{0,0,0,0,0,0})),0)]',
+    # 60 asked of a record of 100: the wrong length (32), 60 - 100
+    'R =[ok,normal,same(50),normal,same(7),'
+    'abnormal(check_condition(0,0,extended(0,32,-40,8#{0,0,0,0,0,0})),60),normal,'
+    'abnormal(check_condition(0,0,extended(0,8,50,8#{0,0,0,0,0,0})),0)]',
+    'R =[ok,{0,255,255,1},{0,0,{0,512,0}},abnormal(check_condition(0,0,extended(0,5,8#{0,0,0,0,26,0})))]',
+    'R = abnormal(no_status(8,0))'])
+# an ordinary user, and a bus with the FEP alone
+CASE_FILE['scsiuser'] = CASE_FILE['scsi']
+CASES['scsiuser'] = (scsi_session('may'), ['R = refused'])
+
+
+def scsi_images(text, _err, _n):
+    """the images on the host, read without scsi_targets.py: the bytes
+    scsi.kl1's disk/1 and tape/1 say they wrote, and nothing else"""
+    def buf(n, k):
+        return bytes((i * 7 + k) % 256 for i in range(n))
+    bad = []
+    m = re.search(r'unit 2: disk (.*)', text), re.search(r'unit 4: tape (.*)', text)
+    if None in m:
+        return ['no SCSI images named']
+    disk, tape = m[0].group(1), m[1].group(1)
+    with open(disk, 'rb') as f:
+        f.seek(4 * 512)
+        got = f.read(4 * 512)
+        f.seek(1312342 * 512)
+        end = f.read()
+    if got != bytes(512) + buf(1024, 3) + bytes(512):
+        bad.append('the disk image, blocks 4 to 7')
+    if end != bytes(512) + buf(512, 90):
+        bad.append('the disk image, its last two blocks')
+
+    def rec(b):
+        n = len(b).to_bytes(4, 'little')
+        return n + b + b'\0' * (len(b) % 2) + n
+    three = buf(1024, 3)
+    if open(tape, 'rb').read() != rec(buf(100, 1)) + rec(buf(7, 2)) + rec(three[:512]) + rec(three[512:]) \
+            + bytes(4) + rec(buf(50, 4)):
+        bad.append('the tape image')
+    return bad
+
+
+CASE_CHECK['scsi'] = scsi_images
+# Sessions run after a case that passed, on its --home ('<home>' in the
+# arguments): (name, demo.py's arguments, script, checks[, exit status]).
+CASE_ARGS['passwd'] = ['--home', '<home>']
+CASE_FOLLOW = {'passwd': [
+    # the last password set logs in, and is the one change_password takes
+    ('passnew', ['--home', '<home>', '--password', 'k9'],
+     ['<wait Shell>> 120>', 'who', '<sleep 4>', 'change_password'] + passwords('k9', 'k9')
+     + ['cn', '<wait Number 60>', 'quit'],
+     ['pimos:  0', 'Retype New Password: ', '!Sorry', 'Number of node']),
+    # the held file's password no longer does
+    ('passold', ['--home', '<home>'], ['<wait-exit 120>'],
+     ['Login procedure starts.Login incorrect'], 2)]}
+
+
 def drive(name, n, out_dir, verbose, where=None):
+    """One case, then its CASE_FOLLOW sessions."""
+    home = tempfile.mkdtemp(prefix='home_%s_' % name, dir=out_dir)
+    ok, line = drive1(name, n, out_dir, verbose, where, home)
+    for name2, args, *case in CASE_FOLLOW.get(name, []):
+        if not ok:
+            break
+        CASES[name2], CASE_ARGS[name2] = tuple(case), args
+        try:
+            ok, line2 = drive1(name2, n, out_dir, verbose, where, home)
+        finally:
+            del CASES[name2], CASE_ARGS[name2]
+        line += '\n' + line2
+    return ok, line
+
+
+def drive1(name, n, out_dir, verbose, where, home):
     script, checks = CASES[name][:2]
     # a third element: the session must end by itself (<wait-exit S>)
     # with that exit status
@@ -1177,6 +1343,10 @@ def drive(name, n, out_dir, verbose, where=None):
     env.update(CASE_ENV.get(name, {}))
     cmd = [sys.executable, '-u', os.path.join(HERE, 'demo.py'), 'none', '--shell',
            '--n', str(n), '--file', where or CASE_FILE.get(name, WHERE)] + CASE_ARGS.get(name, [])
+    cmd = [home if x == '<home>' else x.replace('{out}', os.path.abspath(out_dir)) for x in cmd]
+    for x in CASE_FRESH.get(name, ()):
+        if os.path.exists(os.path.join(out_dir, x)):
+            os.unlink(os.path.join(out_dir, x))
     t0 = time.time()
     p = subprocess.Popen(cmd, cwd=PIM, stdin=subprocess.PIPE, stdout=open(out, 'w'),
                          stderr=open(err, 'w'), start_new_session=True, text=True, env=env)

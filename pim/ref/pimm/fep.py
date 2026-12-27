@@ -100,6 +100,9 @@ OURS, each for want of the FEP's own code:
     each window is (its title, size, place, font, text buffer), so that
     a presentation can show several windows (WINDOW_SET and
     Fep.window_request below; ref/native/windows.py shows them).
+  - (2026-12-27) targets=: a disk and a tape on the bus beside the FEP
+    (scsi_targets.py; ref/native/demo.py --disk and --tape).  Without
+    them the bus is as before, the FEP alone.
 Anything else (another unit or LUN, another CDB, another command)
 raises FepError: nothing is guessed.
 
@@ -409,7 +412,7 @@ class Fep:
     ABSENT = (0, 1, 2, 3, 4, 5)
 
     def __init__(self, open_file, getb_unit=1, limit=None, max_buffer=None, lag=False,
-                 getb_bytes=None, lines=(), list_dir=None, fs=None):
+                 getb_bytes=None, lines=(), list_dir=None, fs=None, targets=None):
         """open_file(path bytes) -> the file's bytes, or None.  For
         tests: limit, the number of commands after which the device
         stops answering; max_buffer, another buffer size; lag, every
@@ -422,10 +425,13 @@ class Fep:
         directory (204 answered 5), None for no directories at all;
         fs, a fep_fs.FepFs: the user's files and directories on the host
         (write, make and change directories, wildcards, delete ..),
-        asked before anything else; None: as before (OURS)."""
+        asked before anything else; None: as before (OURS);
+        targets, {unit: scsi_targets.Disk or Tape}: other devices on the
+        same bus, at units 0 to 5 (OURS); none: those units are absent."""
         self.open_file = open_file
         self.list_dir = list_dir
         self.fs = fs
+        self.targets = targets or {}
         self.unget = {}         # window device id -> the bytes ungetb put before the next getl
         self.getb_unit = getb_unit
         self.limit = limit
@@ -611,6 +617,11 @@ class Fep:
         if self.limit is not None and len(self.wire) >= self.limit:
             self.stopped = True
             return None
+        target = self.__dict__.get('targets', {}).get(unit)     # none in an older pickle
+        if target is not None:
+            result, got = target.command(lun, cdb, length, direction, data)
+            self.wire.append(('unit %d' % unit, cdb, data, got))
+            return result, got
         if unit in self.ABSENT and len(cdb) == 5 and cdb[0] == TEST_UNIT_READY \
                 and direction == 0 and length == 0:
             # no device at this unit: the lost built-in's answer, not the
@@ -932,10 +943,11 @@ class Fep:
             # row 202; bios/fep_module/file_dvc.kl1
             # device_create/5, the reply as read_open's).  This stand-in
             # writes no files: refused, [5], as a FEP refuses a file it
-            # cannot create (OURS; met as change_password's write of
-            # pimos:pimos.logins, row 50): a path the fep_fs (rows 5-6,
-            # above) passed, such as pimos:; without fs= it raises, as
-            # every file service does there (test_fep_fs)
+            # cannot create (OURS): a path the fep_fs (rows 5-6, above)
+            # passed, such as pimos:NAME (change_password's write of
+            # pimos:pimos.logins, row 50, is fep_fs's since 2026-12-27:
+            # a copy under its root); without fs= it raises, as every
+            # file service does there (test_fep_fs)
             return [ABNORMAL]
         if cmd == PATHNAME and len(msg) == 1 and dev in self.files \
                 and isinstance(self.files[dev][0], FileData):

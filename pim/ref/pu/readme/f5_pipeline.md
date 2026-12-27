@@ -63,7 +63,7 @@ starts the one before, and is not done at the eop of a short flow.
 | 18 | The CU's ports | E's D-port requests, R / S's reads (since the second step, its own port) and D's I-port reads queue apart. Since 2026-12-25 (the CU's Harvard step, `f5_cu.md` "Harvard") the I-cache serves an I read in the same cycle as the D-cache serves E's request, else R / S's; main memory below them is shared, a D miss first when both miss in one cycle | I beside D CITED (thesis pp. 121, 142; Giho 65(6) p. 606), by the owner's "yes" of 2026-12-25, which replaces the D-port-first decision of 2026-12-24; E before R / S on the D-cache OURS, kept; the both-miss order INFERENCE (`f5_cu.md` H4) | Until 2026-12-25 one request a cycle across all three, E's first, then R / S's, then I (OURS). E's requests made before an R / S read are served before it, so R / S sees E's earlier writes (rule 16 (c) covers the later ones) |
 | 19 | Rf_lock, deref_lock, f_jump | rf_lock holds R / S back (row 16 (b), since the second step); deref_lock and f_jump recorded only (no effect; the KL1 store has no deref_lock word) | as `pu.py`, but rf_lock: INFERENCE | rassy names (HELD-SOURCE) |
 | 20 | A device write (the driver's, at GO) over a cell in D's bundle | the CU drops the I line, and since the second step D is told too (`snoopDev` calls `ds.snoop`) | OURS | done as the owner decided 2026-12-24. D holds nothing at GO: `flushReq` clears D (and drops R / S's bundle) at every event, before the driver writes, so the call changes no run today and no injection can show it; it keeps D right if an event ever leaves a bundle in place. The CU's whole-boot count shows 4,032 I lines dropped by device writes |
-| 21 | The instruction boundary (eop) | since the third step (2026-12-24): a free run's eop word (JMPF 1, EM bit 3 and bit 2 clear: the sequencer's kind 4, 'end') takes the next instruction's set-up from S in its own cycle (`offerS`, `Offer`): F fetches the entry in the eop word's cycle and E runs its first word the next; the set-up goes into E over the eop word's own writes (`doChain`, as `sLoad` did after the end). Taken only when (a) the eop word does not write R04 and the next address (`routine_check.held_npc` on R04, then R04 before the word: a register, not E's result; since F5 timing's F1, 2026-12-25, [`f5_timing.md`](f5_timing.md)) is the bundle's; (b) the eop word writes no register or cell R / S read nor the bundle's two cells (row 16 (a), (c), (d), checked for the eop word's own cycle, which `track` sees only after); (c) the eop word reads no memory; (d) the micro stack is empty after it; (e) S's result is done, not stale, with no S stop; (f) the next instruction is not the driver's limit nor the idle cell. Otherwise the run ends in the eop word's cycle (`endNow`: the end rule's work then, not on a record the cycle after) and E starts the cycle after S is done (`fetchGo` / `setup`, as before) | the mechanism CITED: M92 p. 428 (the second cycle "generates the jump address and fetches the microinstruction"); the eop word HELD-SOURCE: rassy's special_jump/8 (@30ec), keyed on EM3, prints 'eop' / 'return' for its arms (`pu.py` J1_CNDF_WORDS note), the sequencer's kind 4 = `mekbn.flow`'s 'end' (JMPF 1, EM bits 3 and 2 clear); supported by the thesis p. 113 / 117 (PSI-II JMPF "conditional eop", "eop / return selected by EM3"; `psi_microword.md` §2) and Fig. 3-25 (PSI-III JMPF); the entry CITED: M92 p. 428 (D's decode-table entry holds the routine's start address and the nano-code for the stages after) and thesis pp. 121, 125, 128 (A / R / S by nano-code; ODPF / MAF form the start address). (a), (b), (d), (e) INFERENCE: what the bench's end rule and boundary required, so the run's values are unchanged; (a)'s "does not write R04" OURS (F1: the decision off E's ALU path; an eop word that writes R04 ends the run instead); (c) OURS (the hardware may let the read run under the next flow; the answer would land after the set-up); (f) OURS (the bench's events). No end record: INFERENCE (one microinstruction a cycle, M92 pp. 426, 428; TR-733 p. 4). Never reached on the boot, so no injection can show them: (c) (no eop word reads memory: 0 over the whole boot), (d) (0), the bundle's cells written (row 16 (d), 0); `b_run` = E cycles shows no run ended through the old record path |
+| 21 | The instruction boundary (eop) | since the third step (2026-12-24): a free run's eop word (JMPF 1, EM bit 3 and bit 2 clear: the sequencer's kind 4, 'end') takes the next instruction's set-up from S in its own cycle (`offerS`, `Offer`): F fetches the entry in the eop word's cycle and E runs its first word the next; the set-up goes into E over the eop word's own writes (`doChain`, as `sLoad` did after the end). Taken only when (a) the eop word does not write R04 and the next address (`routine_check.held_npc` on R04, then R04 before the word: a register, not E's result; since F5 timing's F1, 2026-12-25, [`f5_timing.md`](f5_timing.md)) is the bundle's; (b) the eop word writes no register or cell R / S read nor the bundle's two cells (row 16 (a), (c), (d), checked for the eop word's own cycle, which `track` sees only after; since F5 timing's P1, 2026-12-26, from the word's fields and MAR, a superset, not from its decoded writes: [`f5_timing.md`](f5_timing.md) "P1 and P3"); (c) the eop word reads no memory; (d) the micro stack is empty after it; (e) S's result is done, not stale, with no S stop; (f) the next instruction is not the driver's limit nor the idle cell. Otherwise the run ends in the eop word's cycle (`endNow`: the end rule's work then, not on a record the cycle after; since P3, 2026-12-26, the next pc formed the cycle after from R04, its write flag and pc + 1 kept in registers, INFERENCE) and E starts the cycle after S is done (`fetchGo` / `setup`, as before) | the mechanism CITED: M92 p. 428 (the second cycle "generates the jump address and fetches the microinstruction"); the eop word HELD-SOURCE: rassy's special_jump/8 (@30ec), keyed on EM3, prints 'eop' / 'return' for its arms (`pu.py` J1_CNDF_WORDS note), the sequencer's kind 4 = `mekbn.flow`'s 'end' (JMPF 1, EM bits 3 and 2 clear); supported by the thesis p. 113 / 117 (PSI-II JMPF "conditional eop", "eop / return selected by EM3"; `psi_microword.md` §2) and Fig. 3-25 (PSI-III JMPF); the entry CITED: M92 p. 428 (D's decode-table entry holds the routine's start address and the nano-code for the stages after) and thesis pp. 121, 125, 128 (A / R / S by nano-code; ODPF / MAF form the start address). (a), (b), (d), (e) INFERENCE: what the bench's end rule and boundary required, so the run's values are unchanged; (a)'s "does not write R04" OURS (F1: the decision off E's ALU path; an eop word that writes R04 ends the run instead); (c) OURS (the hardware may let the read run under the next flow; the answer would land after the set-up); (f) OURS (the bench's events). No end record: INFERENCE (one microinstruction a cycle, M92 pp. 426, 428; TR-733 p. 4). Never reached on the boot, so no injection can show them: (c) (no eop word reads memory: 0 over the whole boot), (d) (0), the bundle's cells written (row 16 (d), 0); `b_run` = E cycles shows no run ended through the old record path |
 
 ## Counts
 
@@ -222,6 +222,30 @@ begun while E ran 189,590,805, redone by the interlock 23,438,653, dropped
 8,241,817 misses; D reads 195,073,595 / 13,478,266; D writes 128,921,565 /
 3,585,541; busy 497,062,860 (484,906,123 waited on).
 
+### F5 timing's P1 and P3 (2026-12-26)
+
+The owner's critical-path rule ([`f5_timing.md`](f5_timing.md) "P1 and
+P3"): keep the eop chain if P1 and P3 bring the no-stops Fmax within 10%
+of step 2's, else drop it; the result must have the best ns a
+microinstruction of the options measured. Kept: P1 + P3 175 ns (seeds 1-4;
+173 over 8), the chain dropped 175 ns (174), master 178 ns.
+
+- P1 (row 21 (b)): the eop word's own writes from its fields (DSTF, MCF
+  10 / 20 / 30, the '++ rfar' step, CCF and MAR) against S's watch, not
+  its decoded writes; a superset where a word scope picks the name (OURS).
+- P3 (`endNow`): R04, its write flag and pc + 1 into registers; the next pc
+  formed from them the cycle after (`pcB`), folded into pc at E's start.
+
+The bounded check: both stretches equal to the pins to the count (the last
+stretch 579,452 Bluesim cycles, 3,027 eop words took the set-up, 1,039 own
+writes); `CU_BOUNDED` unchanged. The whole boot (`run_pu_machine.sh
+--counted --check`): PASS at all 229 checkpoints and the stop, 200,226,415
+instructions, 1,094,520,003 microinstructions, **2,233,873,504 Bluesim
+cycles, 2.041 a microinstruction: every count equal to the Harvard step's**
+(`f5_machine.PIPE5_SEEN` = `PIPE4_SEEN`): the superset refuses no offer the
+old test took (17,119,113 taken, 10,635,213 refused for an own write), and
+P3 moves no cycle.
+
 ## Injections
 
 `pypy3 ref/pu/f5_inject.py NAME ...`, each into a private copy. The value
@@ -299,6 +323,27 @@ caught, stretch 0 (instruction 2839). Every other injection as before. (A
 first try had every stretch's simulator fail to start, read as "caught": a
 development `bluetcl` earlier on PATH answered '' for BLUESPECDIR to the
 simulator's wrapper; `f5_inject.py` now puts the pinned bsc first on PATH.)
+
+**F5 timing's P1 and P3 (2026-12-26, [`f5_timing.md`](f5_timing.md)
+"P1 and P3"): 94 injections, all as expected.** The whole table
+(`f5_inject.py --jobs 4`, the pinned bsc first on PATH, no stretch exiting
+126) gave 91 of 93; the two off were fixed and re-run alone with the new
+one: `pipe_eop_flag_opd_off` (its first patch did not build) caught,
+stretch 0 (instruction 3407); `pipe_endpc_unfolded` NOT caught on the 52
+and not by the timing pins either, listed UNCAUGHT (the fold is not
+observable: the offer's `cur` matters only when R04 is not a value, a chain
+sets pc itself, and an end's `endPc1` differs only where R04 is the real pc
++ 1 and the eop word wrote it, never on the boot); `pipe_endpc_r04_lost`
+caught, stretch 0 (instruction 4).
+
+| Injection | What | Observed |
+|---|---|---|
+| `pipe_eop_flag_regs_off` | P1: the field flags against S's register watch dropped (only the cell tested) | caught, stretch 0 (instruction 59) |
+| `pipe_eop_flag_opd_off` | P1: the A[op / x / y / z] destination left out of the field decode | caught, stretch 0 (instruction 3407) |
+| `pipe_endpc_wr4_lost` | P3: the eop word's R04 write flag not kept for the pc formed the cycle after | caught, stretch 0 (instruction 1914) |
+| `pipe_endpc_r04_lost` | P3: R04 as the eop word left it not kept (the end as if in sequence) | caught, stretch 0 (instruction 4) |
+| `pipe_endpc_unfolded` | P3: the pc not folded into pc at E's start | NOT caught (52 stretches; timing pins equal), UNCAUGHT: not observable |
+| `npc_end_word_off` | re-anchored on `pcB` (the end's pc) and the run rule | caught, stretch 0 (instruction 1914) |
 
 The F5 and CU tables on the pipeline (step 1's run): the 44 F5 injections and
 the CU's 9 caught as before; `fama3_row_off`, `cu_timing_only`,

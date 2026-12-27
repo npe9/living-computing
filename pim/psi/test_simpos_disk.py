@@ -253,7 +253,13 @@ class Sources(unittest.TestCase):
         # 225 since master's kana_kanji_keyboard.esp (2026-12-14), 226
         # since the whiteboard stand-in (2026-12-15); each new one exact
         # 227 and 226 since with_character.esp (2026-12-18, pmeter)
-        self.assertEqual((len(same), sum(same)), (256, 255))      # 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
+        # 231 and 230 since EUODHILOS's four menu and window stand-ins
+        # (2026-12-26), each exact; 234 and 233 since KWIC's editor and
+        # COGITO's wkm stand-ins (as_lasting_resource, with_two_labels,
+        # as_turning_menu, 2026-12-26), each exact
+        # 234 and 233 since GRAPE's seven (2026-12-26: chained_*.esp,
+        # list_index_tap.esp, with_cell_units.esp)
+        self.assertEqual((len(same), sum(same)), (310, 309))      # 307, 306 before interpreter, interpreter_builtin and memory_manager (2026-12-27); 302, 301 before the printer system's five (2026-12-27); 297, 296 before rs232c and the process tools (five, 2026-12-27); 267, 266 before LIA-net's thirty (2026-12-27); 263, 262 before the four of EUODHILOS, KWIC and COGITO not there already; 256, 255 before GRAPE's; 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
 
 
 class Loop(unittest.TestCase):

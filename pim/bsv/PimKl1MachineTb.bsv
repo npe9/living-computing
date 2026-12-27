@@ -72,6 +72,18 @@ module mkPimKl1MachineTb(Empty);
   // ref/pu/f5_machine.py PIPE_NAMES 'b_*')
   Vector#(NBench, Reg#(Bit#(64))) bc <- replicateM(mkReg(0));
   Reg#(Bool) redirected <- mkReg(False);
+  // F5 timing P3 (ref/pu/readme/f5_timing.md "P1 and P3"): an eop word that
+  // took no offer leaves R04 as it wrote it, whether it wrote it, and pc + 1
+  // (from pc, a register) in registers; the next pc is formed from them the
+  // cycle after (the A stage takes R04 then; thesis p. 127: PC has no
+  // interlock flag; INFERENCE), by pcB below, which every reader of pc at
+  // the boundary uses; E's start (startE) folds it into pc, so in a run pc
+  // is the register again
+  Reg#(Bool) endPend <- mkReg(False);
+  Reg#(PV) endR04 <- mkReg(pvNone);
+  Reg#(Bool) endWr4 <- mkReg(False);
+  Reg#(Bit#(32)) endPc1 <- mkReg(0);
+  Bit#(32) pcB = !endPend ? pc : endR04 == pv('h26, endPc1) ? endPc1 : endWr4 ? endR04.v - 1 : endR04.v;
   Reg#(Bit#(32)) hangCount <- mkReg(0);
   Reg#(Bit#(32)) hangCyc <- mkReg(0);
 
@@ -103,7 +115,7 @@ module mkPimKl1MachineTb(Empty);
       'h15: begin mem.load; cu.invalidateAll; cyc <= 0; st <= MLoadW; end
       'h20: begin limit <= w[31:0]; trace <= ix != 0; st <= MSnoop; end      // GO
       'h26: begin ci <= 0; st <= MCount; end                                 // the CU's counts
-      'h21: pc <= w[31:0];
+      'h21: begin pc <= w[31:0]; endPend <= False; end
       'h22: begin di <= 0; st <= MDump; end                                  // the whole state back
       'h23: count <= w[31:0];
       'h24: words <= { words[63:32], w[31:0] };
@@ -151,7 +163,7 @@ module mkPimKl1MachineTb(Empty);
     if (count != hangCount) begin hangCount <= count; hangCyc <= 0; end
     else hangCyc <= hangCyc + 1;
     if (hangCyc == 'hffffff) begin
-      $display("HANG st %0d pc %h count %0d", pack(st), pc, count);
+      $display("HANG st %0d pc %h count %0d", pack(st), pcB, count);
       $finish(2);
     end
     case (st)
@@ -183,7 +195,7 @@ module mkPimKl1MachineTb(Empty);
   // limit) or at the idle cell (the idle test, which reads what the eop word
   // may write): those keep the end rule.  Traced runs step a word: no offer
   rule offerS (st == MRun && !trace);
-    Offer o = ss.offerFor(pc);
+    Offer o = ss.offerFor(pc);              // (endPend is False in a run: startE folded it)
     if (o.why == 0 && (count + 1 == limit || ss.bpc == idleCell)) o.why = 6;
     if (o.why == 1 && ds.ready) o.why = 7;
     pu.offer(o);
@@ -194,8 +206,8 @@ module mkPimKl1MachineTb(Empty);
     words <= words + zeroExtend(e.words);
     if (e.cancelled) bc[5] <= bc[5] + 1;
     if (!e.stkEmpty) event_(EvPending, 0, e.upc);
-    else if (e.r04 == pv('h26, pc + 1) || e.r04.k == KVal) begin
-      pc <= e.r04 == pv('h26, pc + 1) ? pc + 1 : e.wr4 ? e.r04.v - 1 : e.r04.v;
+    else if (e.r04.k == KVal) begin          // (pv('h26, pc + 1) is a KVal too)
+      endPc1 <= pc + 1; endPend <= True; endR04 <= e.r04; endWr4 <= e.wr4;
       count <= count + 1;
       pu_io_kind(zeroExtend(idx));
       st <= MFetch;
@@ -217,7 +229,7 @@ module mkPimKl1MachineTb(Empty);
     count <= count + 1;
     pu_io_kind(zeroExtend(idx));
     idx <= r.idx;
-    pc <= ss.bpc;
+    pc <= ss.bpc; endPend <= False;
     redirected <= False;
   endrule
 
@@ -228,6 +240,7 @@ module mkPimKl1MachineTb(Empty);
     action
       match {.r, .l} <- ss.resp;
       idx <= r.idx;
+      pc <= pcB; endPend <= False;
       if (r.stop != 0) event_(EvSStage, zeroExtend(r.stop), 0);
       else begin
         pu.sLoad(l);
@@ -249,8 +262,8 @@ module mkPimKl1MachineTb(Empty);
   // dropped.  Three rules, so that the rule that only waits calls no method
   // of R / S that would hold R / S's own rules back that cycle)
   Bool pending = pu.peekFlag(fSlit) == tagged Valid True && (pu.peekW('h1f).v & eventBits) != 0;
-  Bool sHere = ss.busy && ss.bpc == pc && !ss.stale;
-  Bool idleHere = pc == idleCell && ss.bir == pv('h23, idleWord) && !pending;
+  Bool sHere = ss.busy && ss.bpc == pcB && !ss.stale;
+  Bool idleHere = pcB == idleCell && ss.bir == pv('h23, idleWord) && !pending;
   rule fetchGo (st == MFetch && count != limit && sHere && !idleHere && ss.done && !ss.hazard);
     redirected <= False;
     startE;
@@ -259,26 +272,26 @@ module mkPimKl1MachineTb(Empty);
     redirected <= False;
     if (idleHere) event_(EvIdle, 0, 0); else st <= MSetup;
   endrule
-  rule fetch (st == MFetch && (count == limit || !sHere && (ss.busy || ds.has(pc) || !ds.fetching(pc))));
+  rule fetch (st == MFetch && (count == limit || !sHere && (ss.busy || ds.has(pcB) || !ds.fetching(pcB))));
     if (count == limit) event_(EvLimit, 0, 0);
     else if (ss.busy) begin
       ss.abort; bc[8] <= bc[8] + 1;
-      if (!ds.has(pc) && !ds.fetching(pc)) begin
-        ds.start(pc); redirected <= True;
+      if (!ds.has(pcB) && !ds.fetching(pcB)) begin
+        ds.start(pcB); redirected <= True;
         if (pu.cancelled) bc[4] <= bc[4] + 1;
       end
     end
-    else if (ds.has(pc)) begin
+    else if (ds.has(pcB)) begin
       let b = ds.first;
-      if (pc == idleCell && b.ir == pv('h23, idleWord) && !pending) event_(EvIdle, 0, 0);
+      if (pcB == idleCell && b.ir == pv('h23, idleWord) && !pending) event_(EvIdle, 0, 0);
       else begin
         ds.deq; ss.req(b); st <= MSetup;
         if (redirected) bc[3] <= bc[3] + 1;      // instructions D fetched again (not at pc + 1 or stale)
         redirected <= False;
       end
     end
-    else if (!ds.fetching(pc)) begin
-      ds.start(pc); redirected <= True;
+    else if (!ds.fetching(pcB)) begin
+      ds.start(pcB); redirected <= True;
       if (pu.cancelled) bc[4] <= bc[4] + 1;    // ... of them, after a run with MCF 08 pipeline_cancel
     end
   endrule
@@ -323,7 +336,7 @@ module mkPimKl1MachineTb(Empty);
     case (ei)
       0: pu_io_emit('h4e, zeroExtend(count));
       1: pu_io_emit('h57, words);
-      2: pu_io_emit('h50, zeroExtend(pc));
+      2: pu_io_emit('h50, zeroExtend(pcB));
       3: pu_io_emit('h55, zeroExtend(evUpc));
       4: pu_io_emit('h51, evStop[63:0]);
       5: pu_io_emit('h52, zeroExtend(evStop[95:64]));

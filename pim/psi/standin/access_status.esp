@@ -1,0 +1,25 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% `access_status`: how a request to another node went.  Class name and
+% get_status/4 from held compiled code, pimfep##net_spawn_user
+% analyze_reply/5 @114-123 and $or$2/6 @30f: the first is `normal` when all
+% is well; when it is not, the second is the status spawn/7 gives.
+
+class access_status has
+
+instance
+
+attribute status := normal, detail := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS
+:set_status(S, success) :- !, S!status := normal, S!detail := success;
+:set_status(S, D) :- S!status := abnormal, S!detail := D;
+
+% INTERPOLATED from pimfep##net_spawn_user @123; the last is not read, its
+% meaning UNKNOWN: 0
+% LABEL: INFERENCE (selector and arguments HELD-CALLER; body OURS)
+:get_status(S, Status, Detail, 0) :- Status = S!status, Detail = S!detail;
+
+end.

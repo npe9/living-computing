@@ -1,0 +1,26 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system: talk.esp has the sources and the labels.
+% the mouse on BYE and MODE, put among the keys of the window (OURS)
+class talk_buttons has
+
+nature as_program;
+
+instance
+
+attribute window := 0;
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(B) :- loop(B!window);
+
+local
+
+loop(W) :- :read_click_with_position(W, 'mouse#l', X, Y), P = W!pane, Ht = P!ih - 24, pressed(W, X, Y, Ht), !, loop(W);
+
+pressed(W, X, Y, Ht) :- Y >= Ht, X < 60, !, :put(W!input, bye);
+pressed(W, X, Y, Ht) :- Y >= Ht, X < 240, !, :put(W!input, mode);
+pressed(_, _, _, _);
+
+end.

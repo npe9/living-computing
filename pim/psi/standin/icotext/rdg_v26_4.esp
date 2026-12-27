@@ -1,0 +1,113 @@
+% STAND-IN for `saxobj##rdg_v26_4`, the Japanese dependency grammar (RDG,
+% Restricted Dependency Grammar) ICOTEXT (IFS No.46) hands to SAX.  OURS:
+% neither it nor INSTALL's rdg_v23.dcg is held; two forms of version 1.0
+% are (IFS No.41, No.44), in Prolog, over features ICOTEXT's phrases do
+% not have (cat(mcand(t),mer(ry)), rank(mcand(a1),mer(a3)), case1(が)).
+% This class puts that grammar's PRINTED table of ranks (IFS No.44
+% DOC/rdg_gram_exp.tex, table "izonseiyaku") over ICOTEXT's features:
+%   cat(体言|用言|連用詞|連体詞), rank(a|b|c|d), gr([..]), sem, inf, frame
+% (sax_data_conv.esp part_data/3, HELD-SOURCE).
+% The names of a relation's detail are HELD-SOURCE: kakari_data_make.esp
+% pic_up_case/4 reads [obj_rel|_], [rel_obj|_], [obj_obj|_], [rel_rel|_]
+% (体言 = obj, 用言 = rel); the rest of the list, and the filling of a
+% verb's frame, are saxobj##check_gr_sem's own (check_gr_sem.esp, "DETAIL
+% ... is given to REL's 4th argument"), the held class of this grammar.
+use_package(saxobj).
+
+class rdg_v26_4 has
+
+% INFERENCE from: the topic rows of the printed tables (は: topic1) and
+% rdg_gram_sem.pl check_topic_main.
+% LABEL: OURS (selector; the rule PRINTED)
+:topic(_, S) :- gr(S, Gr), last(Gr, は);
+
+% OURS: does phrase S1 depend on S2 (to its right)?  Mode is strict or
+% loose (case/7 below).  Near is adj_ph or ph,
+% End is end when S2 ends the sentence.  S2New is S2 with its frame's
+% case bound to S1's number.  Arc is PRINTED (rdg_gram_exp.tex 2.1):
+% r(A, B, C, D), r the arc's rank, A and B the numbers, C modif or coord,
+% D the detail list.
+:depend(_, Mode, S1, S2, Near, End, S2New, {Rank, N1, N2, Kind, Detail}) :-
+        no(S1, N1), no(S2, N2), cat(S1, C1), cat(S2, C2),
+        relation(C1, C2, Mode, S1, S2, Near, End, S2New, Rank, Kind, Detail);
+
+local
+
+% 体言 -> 体言 (table row a1): の, a relation between nouns (rnn), a list
+relation(体言, 体言, _, S1, S2, _, _, S2, a, Kind, [obj_obj]) :- noun_link(S1, Kind), !;
+% a noun that ends the sentence as a predicate (column D, ty)
+relation(体言, 用言, _, S1, S2, _, _, S2, a, Kind, [obj_obj]) :-
+        noun_link(S1, Kind), feature(S2, sem, _), !;
+% 体言 -> 用言 (rows a3; は: row tp1)
+relation(体言, 用言, Mode, S1, S2, _, End, S2New, Rank, modif, [obj_rel|Detail]) :-
+        gr(S1, Gr), Gr = [_|_], sem(S1, Sem), no(S1, N1),
+        case(Mode, Sem, Gr, N1, S2, S2New, Detail),
+        ( last(Gr, は), !, receiver(S2, End, Rank) ; Rank = a ), !;
+% 用言 -> 体言: the 連体 form
+relation(用言, 体言, _, S1, S2, _, _, S2, a, modif, [rel_obj, no_case]) :- adnominal(S1), !;
+% 用言 -> 用言 (rows a4, b, c, d): the receiver is no stronger
+relation(用言, 用言, _, S1, S2, Near, End, S2, Rank, modif, [rel_rel, no_case]) :-
+        \+ adnominal(S1), rank(S1, R1), receiver(S2, End, R2), no_weaker(R1, R2),
+        ( Near = adj_ph, !, Rank = R1 ; Rank = R2 ), !;
+% 連用詞 -> 用言 (row a2); 連体詞 -> 体言 (row a1)
+relation(連用詞, 用言, _, _, S2, _, _, S2, a, modif, [adv_rel]) :- !;
+relation(連体詞, 体言, _, _, S2, _, _, S2, a, modif, [rel_obj, no_case]) :- !;
+
+% The case filled in a frame, or a phrase that is no case (check_gr_sem's
+% details [no_case, topic|composite|free]); a verb with no frame takes any.
+% check_gr_sem binds TF to tf when a frame took the case.  Loose: a case
+% no frame took is let by.  HELD-SOURCE evidence that this grammar did so:
+% check_gr_sem.esp:151-164, where the clauses that failed with TF unbound
+% are commented out ("2.26 TOKO") and the nouns' missing features "must
+% succeed"; that a frame that fits is preferred is OURS.
+case(Mode, Sem, Gr, N1, S2, S2New, Detail) :-
+        feature(S2, frame, Frame), !,
+        :check_gr_sem(#saxobj##check_gr_sem, Sem, Gr, N1, Frame, New, Detail, objrel, TF),
+        ( Detail = [case], Mode = strict, !, bound(TF) ; true ), !,
+        replace(S2, Frame, New, S2New);
+case(_, _, _, _, S2, S2, [no_case]);
+
+noun_link(S, Kind) :-
+        gr(S, Gr), last(Gr, G),
+        ( G = の, !, Kind = modif
+        ; ( G = と ; G = や ; G = とか ; G = か ), !, Kind = coord ), !;
+
+adnominal(S) :- feature(S, inf, Inf), member(連体, Inf);
+
+% the rank a phrase receives at: the last phrase d (column D)
+receiver(_, end, d) :- !;
+receiver(S, _, R) :- rank(S, R);
+
+no_weaker(A, B) :- order(A, X), order(B, Y), X =< Y;
+order(a, 1) :- !;
+order(b, 2) :- !;
+order(c, 3) :- !;
+order(d, 4) :- !;
+
+no([no(N)|_], N) :- !;
+no([_|R], N) :- no(R, N);
+cat([cat(C)|_], C) :- !;
+cat([_|R], C) :- cat(R, C);
+rank([rank(X)|_], X) :- !;
+rank([_|R], X) :- rank(R, X);
+rank([], a) :- !;
+gr([gr(G)|_], G) :- !;
+gr([_|R], G) :- gr(R, G);
+gr([], []) :- !;
+sem([sem(X)|_], X) :- !;
+sem([_|R], X) :- sem(R, X);
+sem([], []) :- !;
+
+feature([{Name, Value}|_], Name, Value) :- !;
+feature([_|R], Name, Value) :- feature(R, Name, Value);
+
+replace([frame(_)|R], _, New, [frame(New)|R]) :- !;
+replace([X|R], Old, New, [X|S]) :- replace(R, Old, New, S);
+
+last([X], X) :- !;
+last([_|R], X) :- last(R, X);
+
+member(X, [X|_]) :- !;
+member(X, [_|R]) :- member(X, R);
+
+end.

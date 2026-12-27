@@ -1,0 +1,98 @@
+{
+ "about": "psi/readme/simpos_tools.md \"The process tools\" (user process list, process manipulator, whiteboard, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_procman.py"
+ ],
+ "injections": [
+  {
+   "name": "suspend_does_nothing",
+   "file": "psi/standin/as_process_manipulator.esp",
+   "old": "done(suspend, Q) :- :suspend(Q, process_manipulator), !;",
+   "new": "done(suspend, Q) :- !;",
+   "expect": [
+    "test_suspend_and_resume"
+   ]
+  },
+  {
+   "name": "resume_does_nothing",
+   "file": "psi/standin/as_process_manipulator.esp",
+   "old": "done(resume, Q) :- :resume(Q, process_manipulator), !;",
+   "new": "done(resume, Q) :- !;",
+   "expect": [
+    "test_suspend_and_resume"
+   ]
+  },
+  {
+   "name": "terminate_keeps_the_windows",
+   "file": "psi/standin/coordinator.esp",
+   "old": ":terminate_process(Class, P) :- :exterminate(P), melt(Class!owners, Owners), kill_windows(Owners, P);",
+   "new": ":terminate_process(Class, P) :- :exterminate(P);",
+   "expect": [
+    "test_terminate"
+   ]
+  },
+  {
+   "name": "system_process_like_any",
+   "file": "psi/standin/as_process_manipulator.esp",
+   "old": "        not_users(Q), !;",
+   "new": "        fail, !;",
+   "expect": [
+    "test_a_system_process_stays"
+   ]
+  },
+  {
+   "name": "parent_stays",
+   "file": "psi/standin/process_manipulator.esp",
+   "old": ":command(M, parent) :- parent(M!root, P), !, M!root := P;",
+   "new": ":command(M, parent);",
+   "expect": [
+    "test_parent_shows_all"
+   ]
+  },
+  {
+   "name": "no_children_shown",
+   "file": "psi/standin/process_manipulator.esp",
+   "old": "        :children(Q, L), :get_contents(L, Cs), under(Cs, D + 1, Rest, Ps);",
+   "new": "        under([], D + 1, Rest, Ps);",
+   "expect": [
+    "test_parent_shows_all"
+   ]
+  },
+  {
+   "name": "dead_listed",
+   "file": "psi/standin/coordinator.esp",
+   "old": "living([[_, P] | R], [P | Ps]) :- P!status \\== nil, !,",
+   "new": "living([[_, P] | R], [P | Ps]) :- !,",
+   "expect": [
+    "test_terminate"
+   ]
+  },
+  {
+   "name": "many_of_each",
+   "file": "psi/standin/coordinator.esp",
+   "old": "chosen(Class, _, Name, _, _) :- media_system(Name),",
+   "new": "chosen(Class, _, Name, _, _) :- fail, media_system(Name),",
+   "expect": [
+    "test_only_one_of_each"
+   ]
+  },
+  {
+   "name": "whiteboard_not_cleared",
+   "file": "psi/standin/whiteboard_window.esp",
+   "old": "command(clear) :- !, :whiteboard(#coordinator, WB), :clear(WB);",
+   "new": "command(clear) :- !;",
+   "expect": [
+    "test_shown_and_cleared"
+   ]
+  },
+  {
+   "name": "whiteboard_lines_not_broken",
+   "file": "psi/standin/whiteboard_window.esp",
+   "old": "split(S, From, I, N, [L | Ls]) :- string_element(S, I, C), break(C), !,",
+   "new": "split(S, From, I, N, [L | Ls]) :- string_element(S, I, C), fail, break(C), !,",
+   "expect": [
+    "test_shown_and_cleared"
+   ]
+  }
+ ]
+}

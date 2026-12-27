@@ -44,7 +44,7 @@
    "name": "no_logged_in",
    "file": "psi/standin/login_program.esp",
    "old": "        :logged_in(#coordinator, SU);",
-   "new": "        true;",
+   "new": "        true,",
    "expect": [
     "test_files_saved_in_pmpsi",
     "test_footer",
@@ -83,8 +83,8 @@
   {
    "name": "no_shut_down_item",
    "file": "psi/standin/coordinator.esp",
-   "old": "system_items([{\"garbage collection\", garbage_collection}, {\"shut down\", shut_down}]);",
-   "new": "system_items([{\"garbage collection\", garbage_collection}]);",
+   "old": "{\"garbage collection\", garbage_collection}, {\"shut down\", shut_down}]);",
+   "new": "{\"garbage collection\", garbage_collection}]);",
    "expect": [
     "test_frames",
     "test_garbage_collection_and_after_shut_down",
@@ -113,8 +113,8 @@
   {
    "name": "gc_not_counted",
    "file": "psi/standin/coordinator.esp",
-   "old": "        Class!collections := Class!collections + 1;",
-   "new": "        true;",
+   "old": "        Class!collections := Class!collections + 1,",
+   "new": "        true,",
    "expect": [
     "test_garbage_collection_and_after_shut_down"
    ]

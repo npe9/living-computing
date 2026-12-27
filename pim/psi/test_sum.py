@@ -19,7 +19,8 @@ the debugger with MAN.j's line:
     世界知識未登録語の抽出 stops on an unbound receiver (held slip, sub.v32
     append_string/3);
   edit: stops at the class gen_menu_win (not held);
-  wkm: stops at library_utility get_class_id_atom_list/4 (not stood in);
+  wkm: the World Knowledge Editor from MAN 3's line to 終 and the
+    debugger's `> Success !!`, wk.bak written by the held backup_wk;
   analyse on the held route: TextName> asked again (no .con held).
 Only ASCII fragments, kanji the stand-ins draw (the frame table's
 header), and counts are pinned.
@@ -87,7 +88,8 @@ WARNINGS = ['analyze_np1>', 'analyze_np3>', 'analyze_np1>', 'analyze_np1>', 'ana
 class Compile(unittest.TestCase):
     def test_compile(self):
         ts, rep = S.compile_package()
-        self.assertEqual(len(ts), 109)
+        # 109 of the archive's, 14 rebuilt (sum_esp/, 2026-12-27)
+        self.assertEqual(len(ts), 123)
         self.assertEqual(rep['failed'], {})
         self.assertEqual(len(rep['dropped']), 2)
         self.assertTrue(all(x.startswith('src/title.v32') for x in rep['dropped']))
@@ -121,10 +123,17 @@ class Session(unittest.TestCase):
         # GOLF.mea read whole (its own counts), the analysis's results
         self.assertEqual((c['meaning/4'], c['topic/2'], c['unit_tbl/8']), (89, 5, 76))
         self.assertEqual((c['max_ss/1'], c['frame/7'], c['meaning2/4'], c['anaphora/9'],
-                          c['theme/3'], c['dep/3'], c['coherence/5']), (1, 65, 66, 42, 16, 16, 29))
+                          c['theme/3'], c['dep/3'], c['coherence/5']), (1, 64, 66, 39, 16, 16, 28))
+        # re-pinned 2026-12-26 (65, 42, 29 -> 64, 39, 28 frames, anaphora,
+        # coherence): the classes' dynamic predicates now start with their
+        # source clauses (sum.py install, as a catalogued class's), so the
+        # world knowledge of class wk (wk.v32, 260 facts) is there for the
+        # analysis; before, it was empty.  No printed oracle for the counts
         # :eval(#cogito_v32##eval) after 終了: one value per simple sentence
         self.assertEqual([e[1] for e in rep['eval']], list(range(1, 17)))
-        self.assertEqual(rep['eval'][0], ['tanbun', 1, 17])
+        # 17 before 2026-12-26: with wk's world knowledge (above) sentence
+        # 1 weighs 4
+        self.assertEqual(rep['eval'][0], ['tanbun', 1, 4])
         self.assertTrue(rep['debugger'][-1].endswith('> Success !!:- '))
         self.assertEqual(rep['awindow'][0].count('単文番号 = '), 16)
 
@@ -148,17 +157,49 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['warnings'], [])
 
     def test_edit(self):
+        # MAN.j 2 (2)'s example of operation, whole (2026-12-27: the windows
+        # rebuilt, sum_esp/; before, the stop was gen_menu_win), back in the
+        # debugger
+        stop, rep = session('edit')
+        self.assertEqual(rep['stages'][-3:], ['edit_print2', 'edit_back', 'edit_end'])
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertTrue(rep['debugger'][-1].endswith('> Success !!:- '))
+        # the same values as the Summarizing Program's own (test_analyse)
+        self.assertEqual([e[1] for e in rep['eval']], list(range(1, 17)))
+
+    def test_edit_printed(self):
+        # its two 印刷, through the printer's spooler: the text, what is over
+        # the borderline (4) underlined; then the extract, which is just that
+        _stop, rep = session('edit')
+        (n1, (text,)), (n2, (extract,)) = rep['printed']
+        self.assertEqual((n1, n2), ('printer.1', 'printer.2'))
+        import re
+        self.assertEqual(''.join(re.findall(r'\[(.*?)\]', ''.join(text))), ''.join(extract))
+        # the units of GOLF.mea, which gives five of them twice, in order
+        org = re.sub(r'\s', '', S.text('src/GOLF.org'))
+        got = re.sub(r'[\[\]\s]', '', ''.join(text))
+        self.assertTrue(got.startswith(org[:org.index('スコアだった。') + 7][:60]), got[:80])
+        self.assertEqual(got.count('スコアだった。'), 2)
+
+    def test_edit_held(self):
+        # with no .con (the held route) the text is not read
         stop, rep = session('edit', 'held')
-        self.assertEqual(stop, 'simpos: send simpos##gen_menu_win:gen_menu_win/3 (class class not loaded)')
-        # (offset moved 2026-12-19 by the LOCelm after each class constant,
-        # espc.CLASS_LOC; with it off @163c holds)
-        self.assertEqual(rep['where'][0], 'cogito_v32##youyaku_edit @17be')
+        self.assertEqual(rep['printed'], [])
 
     def test_wkm(self):
+        # MAN 3: the line, the World Knowledge Editor (世界知識管理プログラム:
+        # root, its entries from wk.v32, the command window), 終: the
+        # editor's windows go, the debugger answers `> Success !!` and :backup(#backup_wk) has written wk.bak,
+        # 260 lines, one per fact of wk.v32 (29 is_a, 94 rel, 85 val, 27 numeric,
+        # 23 part_of, 1 unique, 1 prohibit; counted in the archive) (OBSERVED
+        # 2026-12-26, docs/simpos/screens/sum_11_wkm.png, sum_12_wkm_end.png).
+        # Before: the stop at library_utility get_class_id_atom_list/4
         stop, rep = session('wkm', 'held')
-        self.assertEqual(stop, 'simpos: send simpos##library_utility:get_class_id_atom_list/4 '
-                               '(not in the stand-in)')
-        self.assertEqual(rep['where'][0], 'cogito_v32##main @b8')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(rep['stages'], ['menu', 'debugger', 'wkm', 'wkm_end'])
+        self.assertIn('> Success !!', rep['debugger'][-1])
+        self.assertEqual(rep['wk_bak'][0], 260)
+        self.assertTrue(rep['wk_bak'][1].startswith('rel('))
 
     def test_held_route(self):
         # no .con held: the load asks TextName> again, nothing read

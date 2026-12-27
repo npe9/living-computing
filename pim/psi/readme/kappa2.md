@@ -14,11 +14,13 @@ RECONSTRUCTED-FROM-MANUAL, INFERENCE, OURS; HELD-COMPILED is a class taken
 from the held package `kappa.ptf` instead of our compilation of its source.
 
 **Verdict: RUNS-MATCHES.** The manual's session runs from the login to
-TERMINATE, and what the manual prints as results comes out.
+TERMINATE, and what the manual prints as results comes out.  Since
+2026-12-27 it also runs the rest of section 6, section 9's utilities (but
+the cartridge tape's, 9.1.2) and the NF2 table interface.
 
 ## The route
 
-    python3 -I psi/kappa2.py run --png DIR      # about 70 s
+    python3 -I psi/kappa2.py run --png DIR      # about 140 s
     python3 -I psi/kappa2.py run --upto STAGE
 
 The manual is `kappa2.doc.ps` in the archive (typeset pages below).
@@ -37,10 +39,22 @@ The manual is `kappa2.doc.ps` in the archive (typeset pages below).
 | `loading` | 5.4.3 | in the shell, `loading gene { user:gip>data>bct_gene.vl` |
 | `unloading` | - | in the shell, `unloading gene`: the records written back |
 | `table_a` | 6.2.1 (b), 6.6 | the manual's class `access_kappa` searches Table A |
+| `backup` .. | 9.1.1 | BACKUP: Table A saved in `me:Table A.bck` |
+| `primitives` | 6.1-6.5 | OURS class `primitive_example`: conditions, `search_data`, la, ld, reset_tap, temporary reading, replace, delete, roll_back |
+| `restore` .. | 9.1.1 | BACKUP: Table A, which `primitives` changed, restored |
+| `luu` .. | 9 | LOAD/UNLOAD: gene unloaded in `me:gene.luu`, loaded as `gene2` |
+| `index` .. | 9 | INDEX MAINTENANCE: an index on `length` of gene |
+| `maintained` .. | 6.2.1, 5.3.2 | Table A listed, gene searched by the new index, gene2 written out |
+| `checker` .. | 9 | DATABASE CHECKER: `check c al`, `check m gene length`, `check m gene2 name` |
+| `nf2` .. | - | NF2 TABLE USER I/F: Table A as a card, NEXT, EXIT |
 | `report` .. | 9 | REPORTING, DATABASE, PHYSICAL |
 | `shutdown` .. `terminate_ok` | 3.4 | SHUTDOWN, then TERMINATE: the kernel's process ends |
 
-The session writes 356 pages to the disk model and reads 154.
+**PRINT in REPORTING** (2026-12-27) asks the format (`format_printer`: font,
+left margin, line pitch; its items OURS) and prints the report's 20 lines
+through SIMPOS's spooler ([`spooler.md`](spooler.md)). The remote log's and
+PCN's sends to `printer` are stood in too; HARDCOPY of a table sheet is behind
+the NF2 stop below.
 
 ## What matches the manual
 
@@ -56,6 +70,12 @@ The session writes 356 pages to the disk model and reads 154.
    round trip: the manual's records are also the input.
 3. **The error window of 3.3**: the summary `volume_not_found` and the
    supplement `[volume_name("DK0")]`.
+4. **Section 9's utilities** agree with one another: Table A comes back from
+   its backup as it was, gene2's records are those of 5.3.2, and the held
+   DATABASE CHECKER finds no fault in the pages our disk, hash and 2-3 tree
+   leave.  Its whole check (`check a`, 836 lines, about two minutes, so not
+   in the session) printed 255 SUCCESS and no ERROR (OBSERVED 2026-12-27,
+   before the index was made).
 
 Kappa-II also checks its input: the manual's sample user asks for 10,000
 pages, and on this 2,000-page database the kernel answers
@@ -73,12 +93,26 @@ enters 1,000.
   As the manual prints it, the search refuses the attribute.
 - `unloading` writes `{nil,[..]}` as `nil([..])`, the shared `\q` format's
   form of the same term.
+- `la` and `ld` need the value too: V4.2 refuses `la(name)`
+  (`wrong_access_type`), which 6.3.2 allows.
+- `replace_record` takes a tap on a Case 2 set only; a Case 1 set, with the
+  places in the repeating groups, is refused (`tap_type_error`).  6.5.2
+  does not say so.
+- The checker's guide says `check [a|c|t|m] [al|...]`, but `check a` takes no
+  second word: `check a al` is no command (DBCMIN.ESP exec_command/3).
+- **A fault in V4.2 itself** (held code only): a table with an index made
+  after it, unloaded and loaded, comes back with its indexes under one
+  another's names.  UNLOAD writes them in the order of their numbers
+  (LUUUNLD1.ESP `unload_index_loop`), LOAD numbers them as they come
+  (LUULOAD1.ESP `regist_xrt`), the new table by its schema.  DATABASE
+  CHECKER reports it (OBSERVED: gene's `length` index holds `definition`'s
+  strings).  So the session unloads before it makes the index.
 - Page counts, dates and the clock are the stand-ins' (OURS).
 
 ## The compilation
 
 The held CATALOG.COMs, read in order through the held login.com's logical
-names, name 649 files: 770 classes. 18 are HELD-COMPILED: 15 whose source
+names, name 649 files: 770 classes. 11 are HELD-COMPILED: eight whose source
 has a slip espc refuses, and three whose `class` line has a comment before
 `has`, which the reader misses (kappaPCM_nest, _unnest,
 _unnest_nest_converter). One class has two slot values that are not
@@ -93,6 +127,12 @@ GOG 7 to 0, KWIC 151 to 148. The nine new opcode rows (blt 92, 4d, 6b,
 11, 57, 58, 5b, 7d, 7f) are KNOWN-PLAINTEXT. blt 7d also runs in ICOT's
 own CSP code, which stopped there before (`test_csp.py`).
 
+Two more rows are KNOWN-PLAINTEXT since 2026-12-27: blt 89 `on_backtrack`
+and 8e `reset_on_backtrack` (LUUKPIF.ESP:95-97; the held microcode names
+them ON_BACK and rstONBK).  The goal runs when that point is backtracked
+past (INFERENCE).  espc does not emit them, so the classes that use them
+stay HELD-COMPILED.
+
 ## What is stood in
 
 - **The disk** (`kappa2_esp/disk.esp`, `transfer/5`): Kappa-II bypasses
@@ -106,19 +146,31 @@ own CSP code, which stopped there before (`test_csp.py`).
 - Hash, sorted and expandable containers, the 2-3 tree, users, alarm
   clocks, the temporary menus and choice windows: selectors USAGE, bodies
   OURS or INFERENCE, each with its source line.
-- Fonts `opicon`, `pb_*`, `demo_font`, `fgcs_demo_font`, `kanji_28` are
+- **SIMPOS files** for BACKUP and LOAD/UNLOAD: `string_buffer`,
+  `binary_file_tap`, `wildcard` rename and name, `file_utility` (selectors
+  USAGE, bodies OURS) over the shared binary_file.
+- **The scrolling on/off menus** (INFERENCE: a click turns the item over).
+- **The select notice** goes out from the coordinator's own process
+  (`kappa2.py` COORDINATOR, a copy of the shared stand-in with one line
+  changed).  INFERENCE: NF2 needs it so.
+- A program that ends tells its class (`cut_off`), which unlocks the utility.
+- Word 3 of four system processes' PCBs is 0: they take no time here (OURS),
+  so the utilities' timings mean nothing.
+- Fonts `scroll`, `opicon2` and `tiny_7` are the archive's own, converted
+  from the PSI-II font file format (`euod.f822_of`).  `opicon`, `pb_*`,
+  `demo_font`, `fgcs_demo_font`, `kanji_28` are
   not held; Kappa-II falls back to `font_13`, stood in by `test_11`.
 
 ## Where it stops, and what is missing
 
-- **NF2 TABLE USER I/F** (`pb_manager`): after its `FONT NO
-  RELEASE` warnings, its window's select notice runs before the program has given
-  the window its manager (`receiver a slot constant`, pbwin.esp:72).
-  INFERENCE: SIMPOS sends that notice later, from the window's process;
-  the shared coordinator sends it at once.
-- **BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE, DATABASE CHECKER** open and
-  wait for input; not driven. The checker's `check a al` returns to its
-  prompt with nothing written (cause not looked into).
+- **NF2** has no page of the manual.  A sheet of the type TABLE is refused
+  here (`sheet_width over`, `sheet_height over`: Kappa-II's own check
+  against its window, with our font sizes); CARD fits Table A but not gene.
+  SEARCH, ADD, JOIN TABLE, HIGH LEVEL and the rest are not driven.  Its
+  bottom label (`Cancel:C-c`) is not drawn.
+- **BACKUP of the whole database** (in the shutdown state), INDEX
+  MAINTENANCE's sub-index, delete and reorganize, and the utilities' SET UP
+  menus are not driven.
 - `kappa2d1`, `d2`, `d3` (sample databases, `.luu` images) wait for
   LOAD/UNLOAD. Their contents have no printed result.
 - The network server (`kernel/net`) is not in the held catalogue.
@@ -127,10 +179,14 @@ own CSP code, which stopped there before (`test_csp.py`).
 ## The test
 
 `psi/test_kappa2.py` runs the whole session once and compares the text of
-its windows. Six injected faults are caught (its header). Two are not: the
-2-3 tree's `put_contents/4` dropping a pair, and `hash_index`
-`put_contents_with_key/2` putting none. The session reaches both methods
-but no result depends on them, so they are unchecked INFERENCE.
+its windows, and what the screen alone shows (`kappa2.py` DRAWN).  All
+13 injected faults are caught (its header).  Two were not until
+2026-12-27, because the session ran no command that depends on them:
+
+- the 2-3 tree's `put_contents/4` dropping a pair: used when a search joins
+  two repeating groups with `or` (6.2.1 (a), `kappaPCM_unnest`);
+- `hash_index` `put_contents_with_key/2` putting none: used to bring back
+  the taps after `roll_back` (6.1.2, `kappaITR_tap_table`).
 
 ## Findings and questions for the owner
 
@@ -143,7 +199,12 @@ but no result depends on them, so they are unchecked INFERENCE.
    programs read it so, CAL alone does not). Not made yet.
 2. `write_line/2` ends its line here (FMP.ESP:560-575); the shared
    stand-in does not (MENDELS). Kept apart as well.
-3. A select notice sent later, from the window's process, would pass the
-   NF2 stop but changes the shared coordinator. Wanted?
+   **Owner, 2026-12-27 (standing answer, "do recommended"):** it ends its line
+   in the shared stand-in too (`spooler.md` decision 4). Not made yet.
+3. A select notice sent later passes the NF2 stop.  It is done for Kappa-II
+   alone, in its copy of the coordinator (2026-12-27).  Should the shared
+   stand-in do the same?  Recommended: not until a second program needs it.
+   **Owner, 2026-12-27 (standing answer, "do recommended"):** not until then;
+   as now.
 4. The hash function's value is OURS (the PSI's is not printed). It fixes
    only the order in which a hash index lists its contents.

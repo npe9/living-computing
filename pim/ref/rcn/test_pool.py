@@ -273,16 +273,16 @@ class Pin(unittest.TestCase):
 
 
 def squash(lines):
-    # The prompt is a line of its own: what an agent says while the prompt
-    # waits lands after it on one system and on the next line on the other
-    # (the last prompt of the session, on PDSS on macOS, 2026-12-27).
+    """the lines without spaces and quotes; the prompt on a line of its own:
+    which agent speaks first after it, so on its line, changes with the
+    length of the path PDSS runs in (integrate-2, 2026-12-27)"""
     out = []
     for x in lines:
         x = re.sub(r'[\s\']', '', x)
-        if x.startswith('command:') and len(x) > len('command:'):
-            out += ['command:', x[len('command:'):]]
-        else:
-            out.append(x)
+        if x.startswith('command:') and x != 'command:':
+            out.append('command:')
+            x = x[len('command:'):]
+        out.append(x)
     return out
 
 

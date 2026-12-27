@@ -1,0 +1,51 @@
+% SCAFFOLDING stand-in for SIMPOS's class `with_two_labels`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §1 "with_two_labels | top and
+% bottom labels"; its methods set_top_title/2 and set_bottom_title/2 are
+% PRINTED-INTERFACE TM-125 p15, window.md's selector table).  KWIC (IFS
+% No.47, 2026-12-26): the keyword editor's manipulator (kwic-esp
+% kwMan.esp:13-21, natures with_two_labels, with_border, as_superior, ...)
+% writes its messages in the bottom label, :190-194 get_message/2
+% `:get_bottom_title(Man,Message)` and set_message/2
+% `:set_bottom_title(Man,Message)`; menus.esp:69 and windows.esp:633 the
+% same, expMan.esp:89 and windows.esp:750 set_top_title/2.
+%
+% A mixin with no nature of its own: the window it is mixed into keeps the
+% label (basic_window's title, set at create by the option top_title/1,
+% basic_window.esp options/2).  The top label is that title (INFERENCE:
+% the top label is the window's one label of TM-125 Figure 5).  The bottom
+% label is kept and answered but NOT DRAWN (OURS gap: no source shows
+% where or in which font SIMPOS draws it).
+% LABEL: INFERENCE (selectors PRINTED-INTERFACE TM-125 p15 and USAGE kwic;
+% bodies OURS)
+
+class with_two_labels has
+
+instance
+
+% OURS representation: the bottom label's string (0: none), and what a
+% program sets of the labels (KWIC windows.esp:722-750, 2026-12-27)
+attribute bottom_title := 0, bottom_label_font := 0, bottom_label_flag := on;
+
+% INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15; body OURS): the
+% top label, the window's title, drawn again.
+% LABEL: INFERENCE (see the head)
+:set_top_title(W, T) :- W!title := T, :redraw(W);
+% INTERPOLATED (selector the converse of set_top_title/2; body OURS)
+% LABEL: INFERENCE (see the head)
+:get_top_title(W, T) :- T = W!title;
+% INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15; body OURS): the
+% bottom label kept, not drawn (see the head).
+% LABEL: INFERENCE (see the head; not drawn, OURS)
+:set_bottom_title(W, T) :- W!bottom_title := T;
+% INTERPOLATED (selector USAGE kwMan.esp:191; body OURS)
+% LABEL: INFERENCE (see the head)
+:get_bottom_title(W, T) :- T = W!bottom_title;
+% INTERPOLATED (selector USAGE euod PROOF/proof1.esp; body OURS)
+:set_top_label_font(W, F) :- :set_label_font(W, F);
+% INTERPOLATED (selector USAGE; kept only, OURS)
+:set_bottom_label_font(W, F) :- W!bottom_label_font := F;
+% INTERPOLATED (selector USAGE; kept only, OURS)
+:set_bottom_label_flag(W, F) :- W!bottom_label_flag := F;
+
+end.

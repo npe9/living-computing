@@ -563,6 +563,10 @@ def _decode(t):
             out.append(0x2100 | _PUNCT_CODE[c])
         elif '!' <= c <= '~':
             out.append(0x2300 | ord(c))
+        elif c < ' ':
+            # a held 8-bit constant's control character (2026-12-27: 8"\r" of
+            # pimfep##remote_pimfep_executor crlf/1 @313), its own code
+            out.append(ord(c))
         else:
             raise Refusal('built-in', 'string element %r has no code here' % c)
         i += 1
@@ -722,11 +726,23 @@ class Instance:
 # alternatives (i.e., multiple solutions), they may be limited to one of them
 # by an after-demon predicate"; ESPtex program-e.tex:6317-6339, Example 4,
 # `after :q(_,_) :- !;` leaves :q(#ex4,X) no alternative.  Until then such a
-# cut was the demon's own.  'primary' is not in it: TM-388 p.43 combines
-# whole predicates, `(p1;p2;p3;fail)`, so a cut in p1 is p1's; tried
-# (2026-12-26), it lost the held CSP's `start(0)` (test_csp_after_start) and
-# moved test_cal_esp's trees.  () restores the behaviour before.
-METHOD_CUT = ('after',)
+# cut was the demon's own.
+# 'primary' since 2026-12-27 (gap G1; INFERENCE from the evidence below, an
+# owner question in psi/readme/gog_esp.md "The cut of a primary"): a cut in a
+# primary goes back to the send, so it drops the other classes' primaries
+# too.  HELD: over the eleven packages every cut in a primary (kinds 25, 35)
+# is pmi dc / dd / de, to the barrier passed in register A_arity, and every
+# cut in a demon or a local is d0-d6, to its own
+# (psi/method_cuts.py); and pseudo_csp_csbreak_address_table csp_mm_reg/3's
+# `avoid_reg(N), !, fail` avoids only what an inherited primary answers
+# (test_held_avoid_reg).  PRINTED: ESPtex program-e.tex 6186-6227 ("Same
+# meaning" as one class with both clauses) and the thesis p.244 (method_cut;
+# docs/simpos/layers/ESP.md "Cut").  TM-388 p.43's `(p1;p2;p3;fail)` does not
+# say what a cut in p1 does.  The CSP's `start(0)`, the reason it was left
+# out on 2026-12-26, was a fault of the narrow reading: the clause for
+# {start,N} had cut and succeeded, and the `fail` of system_start/1's loop
+# (pseudo_csp_pes_control @c2) went back into the default writer.
+METHOD_CUT = ('after', 'primary')
 
 
 class Barrier:
@@ -952,6 +968,14 @@ def build(code, x):
     if k == 'atom':
         return Atom(x[1])
     if k == 'str':
+        if len(x) == 3 and code.lib.str8:
+            # a held package's 8-bit constant, its type kept (2026-12-27: 8"900:
+            # Welcome to PIMFEP" of pimfep##remote_pimfep_executor goes out on
+            # a line).  A switch, on with TCP/IP (psi/tcpip.py): the pinned
+            # runs were made with every constant a 16-bit string
+            t = Str('', 8)
+            t.set_codes(x[1].encode('latin-1'))
+            return t
         return Str(x[1])
     if k == 'str8':
         # an 8-bit string constant (espc's ascii#"..", bytes#{..}; Kappa-II)
@@ -1011,6 +1035,39 @@ class HookUndo:
             self.m.hooked.pop(self.var, None)
         else:
             self.m.hooked[self.var] = self.prev
+
+
+class OnBacktrack:
+    """The trail entry of on_backtrack(Goal, ID) (blt 89): when the machine
+    backtracks past it, still armed, the goal is put on the machine's list
+    of goals to run (Machine.fail), its variables' values taken now, since
+    the older bindings are undone next"""
+    __slots__ = ('m', 'goal', 'args', 'armed', 'id')
+
+    def __init__(self, m, goal, args):
+        self.m, self.goal, self.args, self.armed = m, goal, args, True
+        m.back_count += 1
+        self.id = m.back_count
+
+    @property
+    def ref(self):
+        return None
+
+    @ref.setter
+    def ref(self, _none):
+        if self.armed:
+            self.armed = False
+            self.m.back_goals = (self.m.back_goals or []) + [(self.goal, held_now(self.args))]
+
+
+def held_now(t):
+    """T with the values its variables have now (OnBacktrack)"""
+    t = deref(t)
+    if isinstance(t, Cons):
+        return Cons(held_now(t.args[0]), held_now(t.args[1]))
+    if type(t) is Vec and not t.heap:
+        return Vec([held_now(a) for a in t.args])
+    return t
 
 
 def same_term(x, y):
@@ -1110,9 +1167,8 @@ class Machine:
                 raise ValueError('table row without an implementation: %r' % r['mnemonic'])
             self.handlers[(r['class'], r['opcode'])] = fn
         self.trace = None
-        # whether a cut in one step of a combined method cuts back to the
-        # send (Machine.syn 'call'); False: to that step only
-        self.cut_to_send = False
+        self.back_goals = None  # on_backtrack/2's goals backtracked past (OnBacktrack)
+        self.back_count = 0     # its IDs given
         self.dec = {}           # exec1: decoded cells by pc (OURS, speed)
         # census recipes (step 3f, OURS): a send whose (name, arity) is in
         # this set raises CreatorStopped instead of being dispatched
@@ -1263,6 +1319,8 @@ class Machine:
         self.x = collections.defaultdict(Var, ch.x)
         self.env, self.cont, self.b0 = ch.env, ch.cont, ch.b0
         self.pc = ch.alt
+        if self.back_goals:             # on_backtrack/2: run before the alternative
+            self.wake, self.back_goals = self.back_goals, None
 
     def cut_to(self, b):
         del self.stack[b:]
@@ -1390,17 +1448,9 @@ class Machine:
         self.enter_pred(p)
         self.pc = (code, target)
 
-    # a cut in a primary also cuts the primaries of the classes after it:
-    # HELD description, docs/simpos/layers/ESP.md "Cut" (TH p.244, method_cut).
-    # A switch, on where an application needs it (HELIC-II, IFS No.54,
-    # 2026-12-27: its tree was drawn once per class with a name_and_id/4);
-    # the pinned runs were made without it
-    method_cut = False
-
-    def enter_pred(self, p, under=0):
-        """A predicate's entry barrier: in B0, and in register A_arity.
-        UNDER: that many choice points below the top are the call's too."""
-        self.b0 = Level(len(self.stack) - under, self.b0)
+    def enter_pred(self, p):
+        """A predicate's entry barrier: in B0, and in register A_arity."""
+        self.b0 = Level(len(self.stack), self.b0)
         self.x[p.arity] = Barrier(self.b0)
 
     def proceed(self):
@@ -1485,6 +1535,10 @@ class Machine:
             # F6 sixteenth (decision F6-28): the printed suspend/2 runs as
             # sent; the stand-in's after demon dispatches (OURS)
             self.suspend_guard()
+        elif ESP_ROUTE[0] and (cid, section, name, arity) in ESP_ROUTED and cid in self.lib.templates:
+            # F6 eighteenth: the stand-in's own method runs (OURS ESP)
+            model = ESP_ROUTED[cid, section, name, arity](self)
+            routed = model is None
         else:
             model = self.models.get((cid, section, name, arity))
         if model is None and cid in self.lib.templates and not routed:
@@ -1719,22 +1773,11 @@ class Machine:
                 ops.append(('try', None) if k == 0 else (('retry', None) if k + 1 < len(primaries) else ('trust',)))
             ops.append(('restore', n))
             ops.append(('new', co.id) if cid == 'class' else ('refuse', p) if cid == 'refused'
-                       else ('call', cid, p.offset, 'primary') + (('more',) if k + 1 < len(primaries) else ()))
-            if COMMIT_PRIMARIES[0] and len(primaries) > 1:
-                ops.append(('commit', None))
+                       else ('call', cid, p.offset, 'primary'))
             jumps.append(len(ops))
             ops.append(('jump', None))
         for k in range(len(primaries) - 1):
             ops[heads[k]] = (ops[heads[k]][0], heads[k + 1])
-        if COMMIT_PRIMARIES[0] and len(primaries) > 1:
-            # the committed choice point's alternative: drop it and fail on
-            ops.append(('jump', None))
-            skip = len(ops) - 1
-            ops += [('trust',), ('fail',)]
-            ops[skip] = ('jump', len(ops))
-            for i, o in enumerate(ops):
-                if o == ('commit', None):
-                    ops[i] = ('commit', skip + 1)
         for j in jumps:
             ops[j] = ('jump', len(ops))
         for cid, p in after:
@@ -1815,26 +1858,9 @@ class Machine:
         if k == 'call':
             self.cont = (code, off + 1, self.env, self.b0)
             c = self.code(op[1])
-            # a primary with others behind it (op[4]): their choice point is
-            # the last one made
-            self.enter_pred(c.preds[op[2]], 1 if self.method_cut and len(op) > 4 else 0)
-            if len(op) > 3 and op[3] in METHOD_CUT or \
-                    self.cut_to_send and code.ops[0][0] == 'save':     # run_combined's, its frame saved
-                # the cut of a part of a combined method reaches the whole
-                # method: always for the parts METHOD_CUT names, and with
-                # cut_to_send for every part.
-                # the parallel GOG (2026-12-27): a combined method's cut
-                # goes back to the send.  PRINTED, the ESP manual
-                # (program-e.tex 6186-6227): a class inheriting a method
-                # of the same name has the "Same meaning" as one class
-                # with the clauses of both, so a cut in the child's clause
-                # drops the parent's; and Example 4 (:6338-6356): the cut
-                # of `after :q(_,_) :- !` drops the main method's
-                # alternatives.  HELD: a method's cuts take the barrier the
-                # send leaves in register A_arity (pmi dc / dd / de), a
-                # local's its own (d0).  Off by default: the owner's
-                # 2026-12-10 decision (gog_esp.md 8) read TM-388 p.43 the
-                # other way (psi/readme/gog_kl1.md, the open question)
+            self.enter_pred(c.preds[op[2]])
+            if len(op) > 3 and op[3] in METHOD_CUT:
+                # the cut of this part goes back to the send (METHOD_CUT)
                 b = Level(self.env.b0, self.b0.up)
                 self.b0, self.x[c.preds[op[2]].arity] = b, Barrier(b)
             self.pc = (c, op[2])
@@ -1854,15 +1880,6 @@ class Machine:
             return self.nxt(code, off)
         if k == 'trust':
             self.stack.pop()
-            return self.nxt(code, off)
-        if k == 'commit':
-            # COMMIT_PRIMARIES: the primaries' choice point of this
-            # combined method (the newest whose alternative is in CODE),
-            # if still there, now leads to trust+fail
-            for ch in reversed(self.stack[self.env.b0:]):
-                if ch.alt[0] is code:
-                    ch.alt = (code, op[1])
-                    break
             return self.nxt(code, off)
         if k == 'jump':
             self.pc = (code, op[1])
@@ -2473,6 +2490,32 @@ class Machine:
             return self.fail()
         return self.proceed()
 
+    def retrieve_guard(self, n):
+        """retrieve/3 and /4 under ESP_ROUTE (F6 eighteenth): a guard that
+        computes nothing, as suspend_guard.  It refuses what directory_retrieve
+        refuses (an unbound pathname, one that is no string, no file system
+        mounted), where the stand-in's body (standin/directory.esp) would
+        fail.  -> None, or directory_retrieve where a harness has changed the
+        Python walk of the tree (psi/euod.py's names ending in `..'), or the
+        installed model where TCP/IP is on and the pathname names a node
+        (`NODE::>sys>..', psi/tcpip.py on_paths)."""
+        path = deref(self.x[1])
+        if getattr(self, 'tcpnet', None) and isinstance(path, Str) and '::' in path.text:
+            return self.models['simpos##directory', 'class', 'retrieve', n]
+        if isinstance(path, Str) and isinstance(self.get_slot(ClassRef('simpos##directory'), 'root'), Instance) \
+                and not getattr(self, 'euod_dotted', False):
+            return None
+        return lambda m: m.directory_retrieve(n)
+
+    def end_guard(self):
+        """end_of_input/1 under ESP_ROUTE, a guard as retrieve_guard: a
+        stream whose file holds no text is refused by the Python models."""
+        s = deref(self.x[0])
+        f = self.get_slot(s, 'file') if isinstance(s, Instance) else None
+        if isinstance(f, Instance) and isinstance(self.get_slot(f, 'contents'), Str):
+            return None
+        return self.models['simpos##standard_input_file', 'instance', 'end_of_input', 1]
+
     def input_terms(self, inp, var_names=None):
         """The terms of a standard_input_file's file (psi/esp_reader.py,
         OURS), its position, and the reader's error after the last term
@@ -2559,6 +2602,7 @@ class Machine:
                 self.unread.append(('standard_input_file', err))
             return self.fail()
         self.set_slot(inp, 'position', pos + 1)
+        self.set_slot(inp, 'unread', len(terms) - pos - 1 + (err is not None))
         return self.proceed() if self.unify(self.x[0], terms[pos]) else self.fail()
 
     def input_gett4(self):
@@ -2596,6 +2640,7 @@ class Machine:
         if isinstance(t, Var):
             vin = NIL
         self.set_slot(inp, 'position', pos + 1)
+        self.set_slot(inp, 'unread', len(terms) - pos - 1 + (err is not None))
         out = vin
         for n, v in reversed(list(names[pos].items())):
             if n not in known:
@@ -3228,6 +3273,36 @@ class Machine:
             self.wake = (self.wake or []) + [(ref, args)]
         self.nxt(code, off)
 
+    def op_on_backtrack(self, code, off, a, b, c, v):
+        # blt 89 ON_BACK (kl0_opcodes.tsv, KNOWN-PLAINTEXT kappaLUU_as_
+        # kappa_interface @2a5 `89 00 01 00'): on_backtrack(Goal, ^ID),
+        # the goal a code reference and the vector of its variables, as
+        # bind_hook's.  The goal runs when this point is backtracked past,
+        # before the alternative, unless blt 8e took it back (OnBacktrack)
+        ref = deref(self.x[a])
+        if not isinstance(ref, CodeRef):
+            raise Refusal('built-in', 'on_backtrack: the goal %r is not a code reference' % (ref,))
+        e = OnBacktrack(self, ref, self.x[b])
+        self.trail.append(e)
+        # OURS: the ID a number, counted (not the entry's place in the trail,
+        # which a garbage collection moves: psi/psigc.py squeeze)
+        self.x[c] = e.id
+        self.nxt(code, off)
+
+    def op_reset_on_backtrack(self, code, off, a, b, c, v):
+        # blt 8e rstONBK: reset_on_backtrack(ID): that goal does not run
+        i = deref(self.x[a])
+        if not isinstance(i, int) or not 0 < i <= self.back_count:
+            raise Refusal('built-in', 'reset_on_backtrack of %r' % (i,))
+        for k in range(len(self.trail) - 1, -1, -1):
+            e = self.trail[k]
+            if isinstance(e, OnBacktrack) and e.id == i:
+                e.armed = False
+                break
+        # none: backtracked past, or no choice point can undo it any more and
+        # a collection took it out
+        self.nxt(code, off)
+
     def op_code(self, code, off, a, b, c, v):
         # blt 07 (kl0_opcodes.tsv, INFERENCE; CIL 2026-12-18): code(X, ^Z),
         # what code(X, Y, Z) compiles to (cil src/cil_kl0.esp:67, HELD).
@@ -3651,7 +3726,7 @@ class Machine:
         each entry is tried in order, a fact unified with the arguments, a
         ('code', offset) entry (the source clauses espc compiled for a
         catalogued class, espc `$source`) jumped to; a rule asserted at
-        run time refuses."""
+        run time has its body interpreted (S6)."""
         p = code.preds.get(off - 1)
         if p is None:
             raise Refusal('code', '%s @%x: pmi fd not the second cell of a predicate' % (code.id, off))
@@ -3675,14 +3750,23 @@ class Machine:
             self.enter_pred(c.preds[e[1]])
             self.pc = (c, e[1])
             return
-        t = copy_fresh(e[1], {}, True)
-        if arity == 0:
+        t, body = copy_fresh(e[1], {}, e[0] != 'rule'), None
+        if e[0] == 'rule':
+            # S6 (2026-12-27): an asserted rule; its head here, its body by
+            # the interpreter (standin/interpreter.esp interpret_clause/4),
+            # whose cut cuts this predicate's call
+            t, body, level = deref(t.args[1]), t.args[2], self.b0
+        if arity == 0 and body is None:
             return self.proceed()
-        if not isinstance(t, Vec) or len(t.args) != arity + 1:
+        if arity and (not isinstance(t, Vec) or len(t.args) != arity + 1):
             raise Refusal('built-in', 'dynamic clause %r for arity %d' % (t, arity))
         for i in range(arity):
             if not self.unify(self.x[i], t.args[i + 1]):
                 return self.fail()
+        if body is not None:
+            self.x = collections.defaultdict(Var, enumerate(
+                [Atom(cid), body, level.depth, ClassRef('simpos##interpreter')]))
+            return self.dispatch(self.x[3], 'interpret_clause', 4)
         return self.proceed()
 
     def op_class_object(self, code, off, a, b, c, v):
@@ -5033,10 +5117,12 @@ class Machine:
             # unwitnessed, anything else is not a vector
             raise Refusal('built-in', 'vector_to_list on %r' % t)
         tail = deref(self.x[b])
-        if tail is not NIL:
-            # only `[]` is settled by plaintext (vrm.esp:595 passes `_`)
+        if tail is not NIL and not isinstance(tail, Var):
             raise Refusal('operand', 'vector_to_list with tail %r: unwitnessed' % tail)
-        out = NIL
+        # `_' (vrm.esp:595, pcn.esp:2152): the list ends in that variable.
+        # INFERENCE; both go on to list_to_vector(..,..,_), for which it
+        # makes no difference (Kappa-II, 2026-12-27)
+        out = tail
         for e in reversed(t.args):
             out = Cons(e, out)
         self.x[c] = out
@@ -5252,6 +5338,20 @@ class Machine:
         if min(p, n, i) < 0 or p + n > len(cl):
             raise Refusal('built-in', 'and_string_elements %d+%d of %d' % (p, n, len(cl)))
         s.set_slice(p, [cl[p + k] & (ul[i + k] if i + k < len(ul) else 0) for k in range(n)])
+        self.nxt(code, off, 2)
+
+    def op_exclusive_or_string_elements(self, code, off, a, b, c, v):
+        # blt 5a S, P, N; next cell T << 24 | Q << 16 (INFERENCE, 2026-12-27:
+        # kl0_opcodes.tsv): every held use has T the same string as S, to clear
+        t, q, low = self.ext_cell(code, off, 'exclusive_or_string_elements')
+        if low:
+            raise Refusal('operand', 'exclusive_or_string_elements operand cell with low bytes set: unwitnessed')
+        s, u = (self._str(self.x[k], 'exclusive_or_string_elements') for k in (a, t))
+        p, n, i = (self._int(self.x[k], 'exclusive_or_string_elements') for k in (b, c, q))
+        cl, ul = s.code_list(), u.code_list()
+        if min(p, n, i) < 0 or p + n > len(cl) or i + n > len(ul):
+            raise Refusal('built-in', 'exclusive_or_string_elements %d+%d of %d' % (p, n, len(cl)))
+        s.set_slice(p, [cl[p + k] ^ ul[i + k] for k in range(n)])
         self.nxt(code, off, 2)
 
     def op_complement_string(self, code, off, a, b, c, v):
@@ -5475,12 +5575,6 @@ class Machine:
                           % (a, b, c))
         self._put_vector(code, off, a, c)
 
-    def _bits(self, t, what):
-        x = self._int(t, what)
-        if x < 0:
-            raise Refusal('built-in', '%s on %d: sign and width of the word unwitnessed' % (what, x))
-        return x
-
     def _word32(self, t, what):
         """P5b step 3 (2026-12-02): an operand of `and`/`or` as a 32-bit
         two's-complement word.  The integer is 32 bits with bit 31 its sign:
@@ -5519,11 +5613,8 @@ class Machine:
         return n
 
     def op_shift_left(self, code, off, a, b, c, v):
-        x, n = self._bits(self.x[a], 'shift_left'), self._shift_count(self.x[b], 'shift_left')
-        r = x << n
-        if r >= 1 << 32:
-            raise Refusal('built-in', 'shift_left %d by %d overflows: the 32-bit word on overflow is unwitnessed'
-                          % (x, n))
+        x, n = self._word32(self.x[a], 'shift_left'), self._shift_count(self.x[b], 'shift_left')
+        r = (x << n) & 0xffffffff
         # P5b step 3 (2026-12-02): a result reaching bit 31 is the 32-bit
         # word with its sign bit set, a negative integer (_word32).
         # INFERENCE from held use: pimmcsp builds such words this way,
@@ -5531,7 +5622,10 @@ class Machine:
         # pimm.MEkbn's 100,864 words have bit 31 set) and area_address/3
         # @5c-5d `Area << 28` (area 10, the code area's); the loaded
         # words are checked against the file (psi/test_csp_impl.py).
-        # Bits shifted past bit 31 still refuse (unwitnessed).
+        # Bits shifted past bit 31 are lost, and a negative word is its 32
+        # bits (2026-12-27).  INFERENCE from held use: KWIC searchMan.esp:
+        # 226-239 counts a word's bits, `and(E,16#"80000000",0)` then
+        # shift_left(E,1,E2), until E is 0.
         self.x[c] = r - (1 << 32) if r >= 1 << 31 else r
         self.nxt(code, off)
 
@@ -6335,14 +6429,6 @@ KERNEL_CHG = [False]
 # off, the fifteenth milestone's model routes the send (kl0_count injection
 # 'kernel_route_off').
 KERNEL_ROUTE = [True]
-# A combined method whose primary succeeds commits to it (OURS, an opt-in
-# reading for psi/gog_esp.py's routes operation_commit / setup_commit,
-# 2026-12-26; NOT TM-388 p.43's printed OR, which stays the default): the
-# later primaries are not tried on backtracking (the primary's own
-# alternatives are kept).  run_combined adds a ('commit',) after each
-# primary's call; syn() turns the primaries' choice point into trust+fail.
-# Off everywhere else (owner decision 8, gog_esp readme).
-COMMIT_PRIMARIES = [False]
 KERNEL_CHG_CID = 'simpos##kernel_dispatch'
 KERNEL_CHG_ESP = """class kernel_dispatch has
 local
@@ -6395,6 +6481,22 @@ SIMPOS_MODELS = {
     # (standin/as_input.esp read_sense/2)
     ('simpos##process', 'class', 'give_way', 1): Machine.process_give_way,
 }
+# F6 eighteenth (2026-12-27; owner 2026-12-26: a stand-in is fine where the
+# original is not held): the SIMPOS methods whose OURS stand-in ESP runs in place
+# of the Python model above, each with its guard (-> None: the ESP runs; else
+# the model that answers).  ESP_ROUTE False: the Python models again.
+ESP_ROUTE = [True]
+ESP_ROUTED = {
+    ('simpos##directory', 'class', 'retrieve', 3): lambda m: m.retrieve_guard(3),
+    ('simpos##directory', 'class', 'retrieve', 4): lambda m: m.retrieve_guard(4),
+    ('simpos##standard_input_file', 'instance', 'end_of_input', 1): lambda m: m.end_guard(),
+}
+# ref/psinative (OURS, 2026-12-27): with PSI_ENGINE=native the instructions
+# are run by the native engine; everything above is unchanged by default
+if os.environ.get('PSI_ENGINE') == 'native':
+    sys.path.insert(1, os.path.join(HERE, '..', 'ref', 'psinative'))
+    import psinative
+    psinative.install(sys.modules[__name__])
 # window M0/M3/M5 (OURS): the display device's simpos##bitmap_display
 # selectors (psi/windev.py; the window stand-ins draw through them)
 import windev  # noqa: E402
@@ -6411,6 +6513,12 @@ kl1graph_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # (psi/cbcdss_simpos.py)
 import cbcdss_simpos  # noqa: E402
 cbcdss_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PSI's speaker (2026-12-27): sound_generator play/2 (psi/sound.py)
+import sound  # noqa: E402
+sound.install(SIMPOS_MODELS, sys.modules[__name__])
+# the PSI's serial line (2026-12-27): rs232c's host line (psi/serial_line.py)
+import serial_line  # noqa: E402
+serial_line.install(SIMPOS_MODELS, sys.modules[__name__])
 # the FEP store step (2026-11-28): the file-system methods the held
 # pimfep##pimos_directory and pimos_file send (psi/simpos_files.py)
 import simpos_files  # noqa: E402
@@ -6427,6 +6535,10 @@ apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # psi/app_link.py): the methods their ESP needs (psi/linked_simpos.py)
 import linked_simpos  # noqa: E402
 linked_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the heap model and its garbage collector (S13, 2026-12-27): psi/psigc.py,
+# which wraps this module's constructors and heap-writing built-ins
+import psigc  # noqa: E402
+psigc.install(sys.modules[__name__])
 
 
 # -- census recipes (step 3f) ----------------------------------------------
@@ -6811,8 +6923,9 @@ def census_row(m, cid, section, name, n, recipes=None):
 FEP_PACKAGES = ('pimfep', 'pimscsi')
 
 
-def fep_machine(max_steps=20000):
-    """The six packages plus the stand-ins of psi/standin/ (espc.py)."""
+def fep_machine(max_steps=40000):
+    """The six packages plus the stand-ins of psi/standin/ (espc.py).  The step
+    budget was 20,000 until the kernel's new took more steps (decision F6-40)."""
     import espc
     lib = load_six()
     for t in espc.standins():

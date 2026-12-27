@@ -1,0 +1,95 @@
+% STAND-IN for `laxsys##imf_dictionary`, LAX's open intermediate
+% dictionary.  OURS: IFS No.37 holds the class (_source/imf_dic.esp) as a
+% set of UNIX/CESP files (cat, cid, ent_i, fea, sem, sid, trie_i; README
+% 4); this one keeps the same tables in memory, as the classes psi/
+% icotext_lax.py translates from the held src/source.lax.  Its messages
+% are those the held interpreters send (HELD-SOURCE callers: _source/
+% lex_inter.esp, _source/sem_inter.esp), so those run unchanged.  One
+% object plays the parts Lex!dic, Lex!cat, Lex!id and Lex!sem (OURS).
+use_package(laxsys).
+
+class imf_dictionary has
+
+% INFERENCE from: README 5 `:open(Class,^LEX,Dictname,MdifDir)`, without
+% the directory (OURS).  A name other than the translated dictionary's
+% fails.
+:open(Class, Lex, Name) :-
+        :dictionary_name(#laxobj##source_control, N), equal_string(N, Name),
+        :new(Class, Lex),
+        Lex!dic := Lex, Lex!cat := Lex, Lex!id := Lex, Lex!sem := Lex;
+
+instance
+
+% The slots the held interpreters read.  The four connection numbers are
+% those trans.esp pass/7 registers: end_lcg {end,[文節,文末]}, undef_lcg
+% {end,[文節]}, top_rcg {end,[文節,文頭]}, undef_rcg {end,[文節]}.
+% trie_len 64: source.lax "classes(64)" (trans.esp pass_decl2: dict_num).
+attribute dic, cat, id, sem, trie_len := 64,
+        end_lcg := 1, undef_lcg := 2, top_rcg := 1, undef_rcg := 2;
+
+% INFERENCE from: dict.esp gets/4 (HELD): the entries that begin the text
+% SurL, shorter ones first, one surface's in the dictionary's order.  The
+% entry numbers (the third argument) are not given (OURS: lex_inter.esp
+% lex11/4 does not read them).
+:gets(Obj, SurL, _, Entries) :-
+        SurL = [Key|Rest], and(Key, Obj!trie_len-1, N),
+        :dict_class(#laxobj##source_control, N, Dict), !,
+        ( :entries(Dict, Key, L), !, pick(L, Rest, Entries) ; Entries = [] );
+
+% INFERENCE from: lex_inter.esp transfer/4.
+:get_catinf(_, No, Inf) :-
+        :table_class(#laxobj##source_control, cat, No, C), :cat(C, No, Inf);
+
+% INFERENCE from: lex_inter.esp conn2/7 and id.esp get_sbitp (a pair of
+% numbers: both sets).  A set is [{Matrix, Features}, ...], not a bit
+% string (OURS).
+:get_sid_bitp(_, {A, B}, S) :- !, sid(A, SA), sid(B, SB), append(SA, SB, S);
+:get_sid_bitp(_, No, S) :- sid(No, S);
+% INFERENCE from: lex_inter.esp conn/7.
+:get_cid_bitp(_, No, C) :-
+        :table_class(#laxobj##source_control, cid, No, T), :cid(T, No, C);
+
+% INFERENCE from: id.esp get_match_cgbits (HELD): the matrices both sets
+% name, in the left set's order, each with its common features.  A list
+% of no matrix is [], and then nothing connects.
+:get_match_cgbits(_, S, C, Match) :- match(S, C, Match);
+% INFERENCE from: id.esp decode_bitpL (HELD); nothing to decode here.
+:decode_bitpL(_, Match, Match);
+
+% INFERENCE from: sem_inter.esp const/13: the rule [Variables|Calls] with
+% fresh variables; number 0 is no rule (sem.esp get_sem, HELD).
+:get_sem(_, 0, _, _) :- !;
+:get_sem(_, No, Sem, _) :-
+        :table_class(#laxobj##source_control, sem, No, C), :sem(C, No, Sem);
+
+local
+
+pick([], _, []) :- !;
+pick([{Tail, Entry}|R], Text, [Entry|E]) :- prefix(Tail, Text), !, pick(R, Text, E);
+pick([_|R], Text, E) :- pick(R, Text, E);
+
+prefix([], _) :- !;
+prefix([X|R], [X|T]) :- prefix(R, T);
+
+sid(No, S) :- :table_class(#laxobj##source_control, sid, No, T), :sid(T, No, S);
+
+match([], _, []) :- !;
+match([{M, F}|R], C, Match) :-
+        features(C, M, G), common(G, F, Common), Common = [_|_], !,
+        Match = [{M, Common}|Match1], match(R, C, Match1);
+match([_|R], C, Match) :- match(R, C, Match);
+
+features([{M, F}|_], M, F) :- !;
+features([_|R], M, F) :- features(R, M, F);
+
+common([], _, []) :- !;
+common([X|R], F, [X|C]) :- member(X, F), !, common(R, F, C);
+common([_|R], F, C) :- common(R, F, C);
+
+member(X, [X|_]) :- !;
+member(X, [_|R]) :- member(X, R);
+
+append([], X, X) :- !;
+append([X|R], Y, [X|Z]) :- append(R, Y, Z);
+
+end.

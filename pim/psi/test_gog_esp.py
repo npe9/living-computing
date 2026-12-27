@@ -4,8 +4,9 @@ stand-ins: psi/gog_esp.py, docs/apps_plan.md §4, psi/readme/gog_esp.md.
 
 The route (OPERATION.e 3, 5, 6.1, 6.3, 6.4, HELD): the system menu, CGS,
 DEMO, start, black on the centre, white on the upper right star point,
-black's pass, [end], [yes]; the game starts again (TM-388 p.43, the
-primaries ORed) and every process waits.  `--route score`: both players
+black's pass, [end], [yes]; the setup Menu comes back and every process
+waits (until 2026-12-27 a new game started: a cut in a primary was its
+own then, kl0.METHOD_CUT, readme "The cut of a primary").  `--route score`: both players
 pass; the analysis runs (owner decision 9, F6-12) and the stop is the
 putf/3 stand-in's `\\s` of an integer in the judgement display.
 
@@ -25,9 +26,9 @@ caught as documented):
   when_macro_plain: test_compile, test_route, test_score_route, test_when_macro
   by_macro_not_evaluated: test_by_macro_counter, test_route, test_score_route
   xor_string_elements_not_lowered: test_compile, test_route, test_score_route, test_xor_string_elements
-  time_plus_minus: test_route, test_time_plus
+  time_plus_minus: test_route, test_score_route, test_time_plus
   check_class_id_always_0: test_check_class_id
-  get_a_code_fails: test_route
+  get_a_code_fails: test_route, test_score_route
   expand_goals_refuses_all: test_route, test_score_route
   add_icon_same_file_fails: test_route, test_score_route
   draw_line_5_missing: test_route, test_score_route
@@ -42,8 +43,8 @@ caught as documented):
   get_inside_units_not_delegated: test_route, test_score_route
   suuji2_font_not_placed: test_route, test_score_route
   clock_wait_never_yields: test_route, test_score_route
-  clock_tick_not_put: test_route
-  clock_time_not_advanced: test_route
+  clock_tick_not_put: test_route, test_score_route
+  clock_time_not_advanced: test_route, test_score_route
   get_text_window_missing: test_route, test_score_route
   get_cursor_position_missing: test_route, test_score_route
   execute_command_missing: test_route, test_score_route (score since F6-12)
@@ -54,6 +55,9 @@ caught as documented):
   backslash_escapes_in_strings: test_backslash_string, test_compile
   fe_code_not_read: test_compile, test_fe_code
   fe_code_not_mapped: test_compile, test_fe_code
+(re-run 2026-12-27, gap G1: 33 of 33 caught; the score route in time_plus_minus,
+get_a_code_fails, clock_tick_not_put and clock_time_not_advanced is new to the
+list, and the same on the tree before, since the route goes on past the putf)
 Not proven: the clock's guard on a suspended waiter (readme).
 Not proven: mendels_simpos keeping m.loaded_ids (readme).
 """
@@ -137,13 +141,16 @@ class Session(unittest.TestCase):
         stop, rep = session()
         # OPERATION.e 3, 5, 6.1, 6.3, 6.4: DEMO, start, black on the centre,
         # white on the upper right star point, black passes, end, yes.
-        # After yes the board is cleared and a new game starts ("1st move
-        # black"): select(start)'s `fail` (MAIN_O_P.ESP:47) backtracks into
-        # the second primary of get_items_list/3 (TM-388 p.43, the
-        # primaries ORed), and execute/1 runs again.  Every process then
-        # waits: the main one for a click, the new clock for its tick
+        # After yes the board is cleared and the setup Menu (start,
+        # restart, setup, exit) is back: select(start)'s `fail`
+        # (MAIN_O_P.ESP:47) goes back to its `repeat`, the cut of
+        # get_items_list/3's first primary having dropped the second.
+        # Every process then waits: the main one for a click (the clock's
+        # process waits too, `waits`)
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
-        self.assertEqual(rep['where'][3:5], ['cgs##chess_clock @67', 'cgs##chess_clock:goal/1 @4'])
+        self.assertEqual(rep['where'][3:7], ['cgs##display_big @580', 'cgs##display_big @143',
+                                             'cgs##demo_taikyoku:select_input/2 @4',
+                                             'cgs##main_of_play @60'])
         self.assertEqual(rep['stages'], ['menu', 'cgs', 'demo', 'start', 'move', 'white', 'pass',
                                          'end', 'yes'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/gog_esp_1-9): the
@@ -152,16 +159,26 @@ class Session(unittest.TestCase):
         # black's pass, "Really?", the cleared board
         # 2026-12-12 (the font sweep): cgs 121936 -> 121721, the band's
         # 碁世代 in kanji_16 for three boxes, nothing else moved
-        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 157998,
-                                       'start': 172865, 'move': 173519, 'white': 173733,
-                                       'pass': 174213, 'end': 175255, 'yes': 175561})
+        # 2026-12-27: the standard board's window, which showed behind the
+        # big one from demo on (demo 157998), is not shown any more: it is
+        # activated only when `:get_big_d_flag(Obj,no)` (DISPB1.ESP:60-61,
+        # "is the normal board shown?"), and DISPBIG.ESP:34's clause, cut,
+        # answers yes
+        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 152669,
+                                       'start': 167536, 'move': 168190, 'white': 168375,
+                                       'pass': 168863, 'end': 169902, 'yes': 155362})
         # the virtual clock: one tick (1000 ms) per input batch after the
         # clock started (owner decision 1, 2026-12-10)
         self.assertEqual((rep['ticks'], rep['clock']), (5, 5000))
         # the move list (the information window's text buffer, through
         # get_text_window/2 and the editor's C-n / DEL / C-p of init_info)
+        # 2026-12-27: output goes in at the cursor (pmacs_window.esp WHERE
+        # OUTPUT GOES, OURS), so the second game's first line is above the
+        # one empty line init_info leaves, where its C-p put the cursor
+        # (DISPB3.ESP:56-59, commented there: make empty lines, delete them
+        # but one, move the cursor up one); before, it was below it
         self.assertEqual(rep['info'], '1st move black \n2nd move white \n3rd move black pass \n'
-                         '4th move white \n\n1st move black \n')
+                         '4th move white \n\n')
 
     def test_score_route(self):
         stop, rep = session('score')
@@ -198,9 +215,9 @@ class Session(unittest.TestCase):
         self.assertIn('\n            black   white \nterritory   180.5   180.5\n'
                       'komi                  5.5\n--------------------------\n'
                       'total       180.5   186  \nwhite 5.5 ahead\n5th move black ', rep['info'])
-        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 157998,
-                                       'start': 172865, 'move': 173519, 'white': 173733,
-                                       'pass': 174213, 'pass2': 176169})
+        self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 152669,
+                                       'start': 167536, 'move': 168190, 'white': 168375,
+                                       'pass': 168863, 'pass2': 170819})
 
 class Units(unittest.TestCase):
     def test_when_macro(self):

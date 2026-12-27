@@ -1172,7 +1172,10 @@ class LiveMemory(unittest.TestCase):
         last = regs[-50:]
         self.assertEqual({c for c, _t in last}, {last[0][0]}, last)
         trails = [t for _c, t in last]
-        self.assertLess(max(trails) - min(trails), 50, trails)
+        # the most it rises over any earlier value: it may fall, when a
+        # garbage collection squeezes it (psi/psigc.py, 2026-12-27)
+        rise = max(t - min(trails[:i + 1]) for i, t in enumerate(trails))
+        self.assertLess(rise, 50, trails)
 
     def test_long_edit(self):
         import kl0 as K

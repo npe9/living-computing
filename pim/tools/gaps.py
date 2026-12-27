@@ -614,16 +614,15 @@ ORDER = [
      'script (recreation_plan.md section 1.3 item 7)',
      ['REC-S3', 'REC-S1', 'REC-S2', 'REC-S4', 'REC-A1', 'REC-A2']),
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
-     'open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE at '
-     'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
-     'definition: open decision 11), EUODHILOS at read_with_code/4, COGITO\'s .con '
-     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), TXTSTRCT\'s '
-     'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
+     'open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE runs to '
+     'its end (2026-12-26; its side routes not driven, readme "Not driven"), EUODHILOS past p107\'s forward derivation (the backward and interpolated derivations), COGITO\'s .con '
+     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d); '
+     'ICOTEXT\'s dependency 再解析 (held data overwritten) and its wider sentences',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp',
-      'APP-E:txtstrct', 'FONT-kanji28']),
+      'FONT-kanji28']),
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; '
      'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, '
-     'value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor shows no window, '
+     'value/2 and apply/2 behind one flag; the keyword sheet searches and its result prints; the keyword editor opens (with its placement click) and ends, '
      'psi/readme/kwic_esp.md), CIL (cil_install\'s SPEC compiler to its end; the workspace in the cil environment '
      'answers the manual\'s goal, from the command menu\'s clicks; bind_hook/2 binds, psi/readme/cil.md), Kappa-II done (the manual\'s session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',
@@ -786,7 +785,8 @@ def markdown(rows, ms, spot, cstats):
         L.append('| %s | %d | %s | %s |' % (name, len(g), ' | '.join(str(c.get(k, 0)) for k in SA.ORDER),
                                             ', '.join('%s %d' % kv for kv in sorted(f.items()))))
     import glob
-    allf = glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp'))
+    allf = (glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp'))
+            + glob.glob(os.path.join(PIM, 'psi', 'standin', '*', '*.esp')))
     L += ['', '%d of the %d stand-in files define no method of their own (natures and slots only).' % (
         len(allf) - len({m['file'] for m in ms if m['kind'] == 'esp'}), len(allf))]
     c = collections.Counter(r['status'] for r in spot)

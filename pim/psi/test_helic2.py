@@ -6,7 +6,7 @@ needed.
 
     python3 psi/test_helic2.py
 
-Injections: tools/injections/helic2.json (9, all caught, OBSERVED 2026-12-27),
+Injections: tools/injections/helic2.json (8, all caught, OBSERVED 2026-12-27),
 run by tools/inject_run.py."""
 import os
 import re
@@ -48,7 +48,7 @@ class Session(unittest.TestCase):
 
     def test_compiled_whole(self):
         ts, rep = helic2.APP.compile_esp()
-        self.assertEqual((len(ts), rep), (59, dict(dropped=[], failed={}, refused=[])))
+        self.assertEqual((len(ts), rep), (58, dict(dropped=[], failed={}, refused=[])))
 
     def test_session_to_its_end(self):
         """every packet as recorded and every click taken; the Listener's prompt"""
@@ -119,14 +119,13 @@ def jis(data):
 
 class Methods(unittest.TestCase):
     """kl0: a method of a named class, and a cut in a method"""
-    def answers(self, name, method_cut=False):
+    def answers(self, name):
         ts, failed = espc.compile_text(METHODS, 'legal')
         self.assertEqual(failed, {})
         lib = K.load_six()
         for t in espc.standins() + ts:
             lib.add(t)
         m = K.Machine(lib)
-        m.method_cut = method_cut
         o = K.new_instance(lib, 'legal##lower', m)
         m.reset()
         v = K.Var()                                 # the receiver last
@@ -137,10 +136,10 @@ class Methods(unittest.TestCase):
         self.assertEqual(self.answers('named'), ['upper'])
 
     def test_method_cut(self):
-        """ESP.md "Cut" (TH p.244); a switch, off elsewhere"""
-        self.assertEqual(self.answers('pick', True), ['lower'])
-        self.assertEqual(self.answers('pick'), ['lower', 'upper'])
-        self.assertEqual(self.answers('which', True), ['lower', 'upper'])
+        """ESP.md "Cut" (TH p.244); the default since 2026-12-27 (kl0
+        METHOD_CUT), a switch of this program's before"""
+        self.assertEqual(self.answers('pick'), ['lower'])
+        self.assertEqual(self.answers('which'), ['lower', 'upper'])
 
 
 if __name__ == '__main__':

@@ -382,6 +382,10 @@ installer.
    2026-12-15 `directory` instance `purge/1` is stood in (TM-401's purge,
    `psi/simpos_files.py`, RECONSTRUCTED-FROM-MANUAL) and the file
    manipulator offers it as `purge`; `purge/2` is still MISSING.
+   Since 2026-12-27 there is also a volume image with 7G-2's system core
+   (`psi/simpos_volume.py`, optional, offsets OURS), and the `fdd_*`
+   classes run cil's installer and Kappa-II's backup clauses on floppy
+   images (`psi/floppy.py`); `psi/readme/disk_volume.md`.
 
 The rows go to the stand-in work as one RECONSTRUCT item per class; the
 register (`docs/gaps.md`) already counts these classes through the census
