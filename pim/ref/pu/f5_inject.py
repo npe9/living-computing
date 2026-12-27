@@ -131,10 +131,6 @@ UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 
             # bundle (one at the next address would end the run with EvSStage, which the
             # boot never does), so rule 21 (a) refuses it before the stop test matters
             'pipe_eop_stop_offered',
-            # ... and no eop word in the 52 finds the idle cell's bundle in R / S: the
-            # idle cell is entered by a jump (D fetches it again), and its own eop
-            # jumps to itself while R / S holds the cell after it
-            'pipe_eop_idle_offered',
             # F5 CU Harvard step: no D write meets an I line in the boot (count
             # i_dropped_by_d 0), so none meets one refilled in the same cycle
             'cu_same_cycle_drop_old',
@@ -146,7 +142,10 @@ UNCAUGHT = {'fama3_row_off', 'cu_timing_only', 'cu_i_stale_kept', 'cu_i_stale', 
             # and the bounded check's timing pins equal, 2026-12-26)
             'pipe_endpc_unfolded',
             # F5 split: as pipe_rs_cells_off (no E write meets a bundle's cells in the boot)
-            'split_stale_not_moved'}
+            'split_stale_not_moved',
+            # F5 split: not observable (52 stretches equal, 2026-12-27): a dropped bundle's
+            # re-read is over in R before S can wait for another one's (fromRedo asks S)
+            'split_redo_orphan'}
 
 # F5 pipeline (ref/pu/readme/f5_pipeline.md "Injections"): each a list of
 # (file, old, new) edits.  Those in PIPE_TIMING change cycles, not values:
@@ -256,8 +255,10 @@ PIPE = {
     # --- F5 split (f5_pipeline.md "The split"): R and S as two stages
     # an answer taken whatever its tag (a dropped or remade bundle's, the other stage's): S's ...
     'split_s_any_answer': [(M, "&& !abortReq && port.tok == r.tok);", "&& !abortReq);")],
-    # ... R's
-    'split_r_any_answer': [(M, "!w.hazard && !abortReq && port.tok == rb[0].tok);", "!w.hazard && !abortReq);")],
+    # ... R's (and dropAnswer leaves R one it does not wait for: without that the
+    # wrong answer is thrown away before R can take it, 52 stretches equal)
+    'split_r_any_answer': [(M, "!w.hazard && !abortReq && port.tok == rb[0].tok);", "!w.hazard && !abortReq);"),
+                           (T, "&& rs.wants != tagged Valid sp.tok);", "&& !isValid(rs.wants));")],
     # an answer no stage waits for not thrown away (it blocks the port)
     'split_no_drop_answer': [(T, "  rule dropAnswer (ss.wants", "  rule dropAnswer (False && ss.wants")],
     # E's write to what R read forgotten in R (the bundle neither read again nor marked)
@@ -280,7 +281,9 @@ PIPE = {
     # timing: S's bundle read again only once E has ended (the second step's rule)
     'split_redo_late': [(T, "  rule redoS (onPath && ss.busy", "  rule redoS (onPath && st != MRun && ss.busy")],
     # timing: S takes R's bundle the cycle after E took the one before, not in that cycle
-    'split_s_takes_late': [(M, "  method Bool empty = stC[1] == SIdle && !abortReq;", "  method Bool empty = stC[0] == SIdle && !abortReq;")],
+    'split_s_takes_late': [(M, "  method Bool empty = stC[1] == SIdle && !abortReq;", "  method Bool empty = stC[0] == SIdle && !abortReq;"),
+                           (M, "if (stC[1] == SIdle && !abortReq);\n    r <= x; stC[1] <= x.next;",
+                            "if (stC[0] == SIdle && !abortReq);\n    r <= x; stC[0] <= x.next;")],
     # timing: R's bundle dropped with S's though it is the one at the next address
     'split_r_not_kept': [(T, "Bool rHere = rs.busy && rs.bpc == pcB && !rs.stale;", "Bool rHere = False;")],
 }
