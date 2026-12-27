@@ -450,11 +450,23 @@ impl Machine {
         if self.heap_limit != 0 {
             let lo = self.heap_lo;
             let used = (a as i64 + n as i64) - lo.unwrap_or(self.load + HEAP) as i64;
-            if lo.is_some() && used > self.heap_limit as i64 {
+            // on a System one allocation may be more than the insurance (a
+            // vector of 4096: recon/phi, 2026-12-27): the limit gives an
+            // eighth more until the collection at the next reduction (OURS;
+            // the memory's own end is checked above)
+            let slack = if self.multi { self.heap_limit as i64 / 8 } else { 0 };
+            if lo.is_some() && used > self.heap_limit as i64 + slack {
                 return runtime("heap full: past the heap limit");
             }
             if used > self.heap_limit as i64 - HEAP_INSURANCE as i64 {
                 self.gc_request = true;
+                if self.multi {
+                    // at the next reduction, not only at the next goal
+                    // switch: a goal going on by execute allocated past
+                    // the insurance and stopped with "heap full: past
+                    // the heap limit" (sched.rs, 2026-12-27)
+                    self.slit_at = 0;
+                }
             }
         }
         self.hp += n;

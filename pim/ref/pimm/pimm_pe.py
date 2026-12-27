@@ -1907,6 +1907,11 @@ class PE(pimm.Machine):
 
     def bind(self, ref, w):
         c = self.mem[ref[1]]
+        if w[0] & ~1 == REF:
+            # HELD-SOURCE, VPIM f_reduce_active_unify.psl.c 49-69: the MRB
+            # is the OR of the pointer's and the new word's (ref/native
+            # src/pe.rs pe_bind, the same, 2026-12-27)
+            w = (w[0] | ref[0] & 1, w[1])
         if c[0] & ~1 == EHOOK:
             # its goals woken as a plain variable's are (TM-1044: an
             # EHOOK is a HOOK that is exported)

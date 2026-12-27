@@ -45,6 +45,18 @@ entry (before, the next use stopped with `KeyError: <import>`; found by
 m4_shoen did not fit in memory there and were not compared. Known limit: export
 entries are never reused, so a run stops after 2^20 exports by one PE.
 
+The same day, on Systems of more than one PE:
+- a collection wanted is taken at the next reduction, VPIM's
+  `_PAGE_ALLOC_FAIL_EVENT` (`src/sched.rs`), and the heap limit gives an
+  eighth more until then (OURS); before, a goal going on by execute, or
+  one large vector, stopped with "heap full: past the heap limit". Native
+  only, as the other slit rules are;
+- a variable bound to a variable takes over the pointer's MRB (HELD-SOURCE,
+  VPIM `f_IfSuccessActUnifyWithPtrMRBX`; pimm_pe.py too); before, two
+  readers could be reported as a deadlock. `master` did so on `recon/phi`;
+- floats go between PEs (the lines of branch cloud/pimos-kl1-apps).
+Each but the last has a test in tests/pes.rs that fails without it.
+
 ## Results (2026-12-10)
 
 The 21 KLIC oracle programs (`ref/pimm/oracle_suite.py`, set `klic`)

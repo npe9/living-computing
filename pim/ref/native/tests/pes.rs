@@ -177,3 +177,42 @@ fn an_import_reached_through_a_shared_one_is_kept() {
     }
     assert_eq!(kept, ["mrb", "twice", "read"]);
 }
+
+/// a goal going on by `execute` while a collection is wanted gives way at
+/// its next reduction (sched.rs).  OBSERVED with alloc's slit_at line
+/// removed: fails (slit_due false).
+#[test]
+fn a_collection_wanted_is_a_slit() {
+    let mut s = system(2);
+    let m = &mut s.pes[0];
+    m.heap_limit = 5000;
+    m.slit_at = u64::MAX;
+    m.alloc(100).unwrap();
+    assert!(!m.gc_request && !m.slit_due());
+    m.alloc(1000).unwrap();
+    assert!(m.gc_request && m.slit_due());
+    // and one allocation past the limit itself is not yet the end (it was,
+    // "past the heap limit", before the slack; a second one that big is)
+    m.heap_limit = 40_000;
+    m.heap_lo = Some(m.hp);
+    m.alloc(39_000).unwrap();
+    m.alloc(4_100).unwrap();
+    assert!(m.alloc(4_100).is_err());
+}
+
+/// A variable reached through a shared pointer and bound to another one
+/// leaves the other shared (pe.rs pe_bind).  OBSERVED with the OR removed:
+/// fails at the first assertion.
+#[test]
+fn a_shared_variable_bound_to_one_shares_it() {
+    let mut s = system(2);
+    let m = &mut s.pes[0];
+    let a = m.new_var().unwrap();
+    let b = m.new_var().unwrap();
+    m.pe_unify(w(a.t | 1, a.v), b).unwrap();
+    assert_eq!(m.get(a.v), w(REF | 1, b.v));
+    let c = m.new_var().unwrap();
+    let d = m.new_var().unwrap();
+    m.pe_unify(c, d).unwrap();
+    assert_eq!(m.get(c.v), w(REF, d.v));
+}

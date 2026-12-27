@@ -1963,6 +1963,13 @@ impl Machine {
 
     pub fn pe_bind(&mut self, rf: W, x: W) -> R<()> {
         let c = self.get(rf.v);
+        // HELD-SOURCE, VPIM f_reduce_active_unify.psl.c 49-69
+        // (f_IfSuccessActUnifyWithPtrMRBX): the MRB of what a variable is
+        // bound to is the OR of the pointer's and the new word's.  Here
+        // for a variable bound to a variable: without it the second looked
+        // unshared, and two readers of it were reported as a deadlock,
+        // suspend(HOOKo) (recon/phi on 2 PEs, 2026-12-27; tests/pes.rs)
+        let x = if x.k() == REF { w(x.t | rf.t & 1, x.v) } else { x };
         if c.k() == EHOOK && self.ctx().inject & INJ_NOWAKE == 0 {
             self.put(rf.v, w(HOOK, c.v))?;
         }
