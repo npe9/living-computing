@@ -16,7 +16,12 @@ The session (psi/txtstrct.py run): the system menu's CTX item (INSTALL
     the first 1,077 are, and the held file has 11 more (14-2's block);
   - 構造解析実行 (rule_interpreter) runs the five compiled rule phases on
     the held .init (no held result: RUNS-NO-ORACLE); TXTSTRCT_FULL=1 runs
-    it headless (about 8 minutes) and pins what it left.
+    it headless (about 8 minutes) and pins what it left;
+  - 表示 (display) draws that working memory (WM6) to its EXIT (no held
+    picture: RUNS-NO-ORACLE);
+  - コンパイル (compile) of the first rules of txt_struct.rule makes the
+    held out_ph*.esp's clauses; TXTSTRCT_FULL=1 compiles all 423 (420 are
+    the held ones, 3 in no held file).
 
 Units: the compiler, writer and machine rules the run needed, each
 against its source (labels in the code).
@@ -43,6 +48,26 @@ listed there):
   radix_10_not_plain        test_get_number_string_radix_10
   text_field_not_keyed      test_make_txt, test_make_wmdata
   input_not_shared          test_make_txt, test_make_wmdata
+
+The display and compile round's, OBSERVED 2026-12-27 (same file; 14 of 14
+caught, each run on the tests its row names in "tests": class Window and
+test_character, or the session's test_compile or test_display):
+  next_line_stops           test_next_line_makes_the_line
+  next_line_uncut           test_next_line_makes_the_line
+  putf_at_the_end           test_a_write_draws_its_row, test_output_goes_to_the_point
+  putl_at_the_end           test_output_goes_to_the_point
+  putc_at_the_end           test_output_goes_to_the_point
+  row_not_erased            test_frames_as_before, test_only_rows_that_differ
+  every_row_drawn           test_a_write_draws_its_row
+  view_stays_at_the_top     test_frames_as_before, test_view_follows_the_point
+  view_stays_at_the_end     test_view_follows_the_point
+  empty_rows_under_the_text
+                            test_frames_as_before
+  line_start_past_the_gap   test_lines_around_the_gap
+  is_control_takes_all      test_character, test_compile
+  to_lowercase_fails        test_character
+  not_shown_before_the_first_input
+                            test_display
 """
 import hashlib
 import json

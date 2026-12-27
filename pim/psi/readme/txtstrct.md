@@ -197,6 +197,14 @@ enter_atom/3 on codes, get_number_string/4's radix 10, the typed text
 field and the shared input buffer. CHAL's putt injection is now
 `putt_singletons_unnamed` (`tools/injections/chal.json`).
 
+The display and compile round's 14, OBSERVED 2026-12-27: 14 of 14 caught
+(the same table). Two were not caught at first (`next_line_uncut`,
+`line_start_past_the_gap`) and the tests were made stronger
+(`test_next_line_makes_the_line`, `test_lines_around_the_gap`). The four
+older injections whose text this round changed (`next_new_line_off`,
+`next_line_adds_no_line`, `putc_output_end_not_kept`,
+`gap_down_off_by_one`) were re-aimed at the new code and re-run.
+
 ## Screens
 
 `psi/txtstrct.py run --png DIR` (2026-12-08), in

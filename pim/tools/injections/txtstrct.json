@@ -314,6 +314,9 @@
    "new": ":command_interpret(I) :- loop(I);",
    "tests": [
     "psi/test_txtstrct.py::test_display"
+   ],
+   "expect": [
+    "test_display"
    ]
   }
  ]
