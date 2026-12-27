@@ -108,6 +108,16 @@ attribute background := white;
         line_pieces(0, N, Ds, Ds, W, X1, Y1, X2 - X1, Y2 - Y1, Wd, Op);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
+% :get_point_value(W, X, Y, ^Value) -- GRAPE (IFS No.29, 2026-12-26).
+% PRINTED-INTERFACE TM-125 p17, "the value (0/1) of the pixel".  1 is a dot
+% drawn with `set`: hikaku.comp:146-159 dsp_conviction/6 leaves a mark
+% alone when the value is 1, else draws it with set, and leaves a place
+% with no mark alone when it is 0, else draws over it with reset (HELD
+% USAGE).  FINDING: standard_io_window.esp's get_point_value/4 has the
+% other sense (1 = white, INFERENCE from the saved images); not changed.
+% LABEL: INFERENCE (the sense HELD USAGE; the body OURS)
+:get_point_value(W, X, Y, V) :- :dot_set(W, X, Y, V);
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): draw_rectangle/8 `(W, X, Y, Width, Height, Line, Style, Op)`,
 % the outline Line dots wide inward, or filled.

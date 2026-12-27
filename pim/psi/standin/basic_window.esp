@@ -683,6 +683,15 @@ attribute drawings := [];
 :inside_rectangle(W, X, Y, Iw, Ih) :- inside_origin(W, X, Y),
         :get_inside_dots(W, Iw, Ih);
 
+% :dot_set(W, X, Y, ^V) -- OURS (selector and body; GRAPE, 2026-12-26): 1
+% when the inside's dot (X, Y) is set on the screen, else 0, read from the
+% top window's pane (window_pane.esp point_in/4, whose 1 is a dot not set).
+% LABEL: OURS
+:dot_set(W, X, Y, V) :-
+        inside_origin(W, AX, AY), top_pane(W, P),
+        :point_in(P, AX + X - P!left, AY + Y - P!top, V0),
+        V is 1 - V0;
+
 % :clip_inside(W, X0, Y0, X1, Y1) -- OURS (selector and body): the part of
 % W's inside that shows, from (X0, Y0) up to (X1, Y1) exclusive: a top
 % window's whole inside; an inferior's inside cut to its superior's

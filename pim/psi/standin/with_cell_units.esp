@@ -17,6 +17,12 @@ class with_cell_units has
 instance
 
 attribute inside_in := characters;
+% text put on a drawing replaces it (as_output.esp over_drawings/6): the
+% table reverses the cell it asks about (mat_table.comp:61-64) and never
+% turns it back but by writing the answer there (hikaku.comp:219-225; with
+% no answer written, :290, it does), and marks the consistency line's
+% place while it computes it (:546, 560-561).  INFERENCE (USAGE fuzclust)
+attribute text_replaces := yes;
 
 :get_inside_size(W, Iw, Ih) :-
         :get_inside_dots(W, Dw, Dh),

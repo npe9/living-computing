@@ -40,6 +40,10 @@ instance
 attribute output := yes, text_rows := [], col := 0, row := 0;
 % OURS (GRAPE, put_line/2 below): the column a line feed goes to
 attribute line_start := 0;
+% OURS (GRAPE, with_cell_units.esp): yes where text put on a drawing
+% replaces it; no, the drawings go over the text, as the other windows'
+% screens have it
+attribute text_replaces := no;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p16; body
 % OURS): one character at the cursor, which moves one forward.
@@ -143,8 +147,21 @@ put_codes(W, Cs) :-
         drop(P, W!col + N, Post),
         appended(Pre, Cs, A),
         appended(A, Post, New),
+        over_drawings(W!text_replaces, W, W!row, W!col, N, Cs),
         W!col := W!col + N,
         set_row(W, W!row, New);
+
+% the cells cleared and the codes drawn, among the drawings (OURS)
+over_drawings(no, _, _, _, _, _) :- !;
+over_drawings(_, _, _, _, 0, _) :- !;
+over_drawings(yes, W, Row, Col, N, Cs) :-
+        cell(W, _, Cw, Ch),
+        new_string(S, N, 16), filled(Cs, S, 0),
+        X is Col * Cw, Y is Row * Ch, Wd is N * Cw,
+        :draw_filled_rectangle(W, X, Y, Wd, Ch, reset),
+        :draw_string(W, X, Y, S, W!font, set);
+filled([], _, _) :- !;
+filled([C | Cs], S, I) :- set_string_element(S, I, C), filled(Cs, S, I + 1);
 
 set_row(W, Row, Cs) :-
         melt(W!text_rows, TextRows), without_key(TextRows, Row, Rs),
