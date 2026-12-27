@@ -1,0 +1,73 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  The window (Fig. 4-1): the
+% label with the mode, the text with the box, the status line, the echo
+% area.  In string mode the box is in reverse, in structure mode all but
+% the box (Fig. 4-2).
+
+class semacs_window has
+
+nature pmacs_window;
+
+instance
+
+% words after the title other than the mode's; what is drawn over the text
+attribute words := 0, titled := 0, over := 0, rects := [], name := "";
+
+before:refresh(W) :- lifted(W);
+after:refresh(W) :- W!display \== 0, !, titled(W), status(W), boxed(W);
+after:refresh(_);
+
+:double_click(W, X, Y) :- W!click_x := X, W!click_y := Y, :input(W!interpreter, 'mouse#ll');
+:middle_click(W, mm, X, Y) :- W!click_x := X, W!click_y := Y, :input(W!interpreter, 'mouse#mm');
+
+% the point's line first on the screen
+:top_line(W) :- :current_buffer(W, B), :text(B, Cs), :current_position(B, P), line(Cs, 0, P, 0, L),
+        :set_view_top(W!display, W!active, L);
+
+local
+line(_, P, P, L, L) :- !;
+line([10 | Cs], I, P, L0, L) :- !, J = I + 1, L1 = L0 + 1, line(Cs, J, P, L1, L);
+line([_ | Cs], I, P, L0, L) :- J = I + 1, line(Cs, J, P, L0, L);
+
+titled(W) :- :current_buffer(W, B), mode_words(W!words, B!kind, M),
+        ( W!titled == M, ! ; W!titled := M, N = W!name, :append(#string, [N, M], S), :set_title(W, S) );
+mode_words(0, string, "   ===> String Mode...") :- !;
+mode_words(0, structure, "   ===> Structure Mode...") :- !;
+mode_words(M, _, M);
+
+% Fig. 4-1: `SEMACS(esp)[46,11] *46/1*   --Top-- *`, over Pmacs's own
+status(W) :- D = W!display, P = D!pane, :current_buffer(W, B),
+        :number_text(#semacs_util, D!cols, CS), :number_text(#semacs_util, D!rows, RS), N = B!name,
+        :line_count(B, L), place(D!top, D!rows, L, PS),
+        :append(#string, ["SEMACS(esp)[", CS, ",", RS, "] ", N, "   ", PS, " *"], S), :codes(#semacs_util, S, Cs),
+        R = D!rows, :draw_row(P, R, Cs, copy), Y = R * P!ch, Y0 = Y - 1, Y1 = Y + P!ch - 1,
+        :fill_in(P, 0, Y0, P!iw, 1, set), :fill_in(P, 0, Y1, P!iw, 1, set);
+place(0, _, _, "--Top--") :- !;
+place(T, H, L, "--Bot--") :- T + H >= L, !;
+place(_, _, _, "--Mid--");
+
+% the box, and in structure mode the whole text, turned over
+lifted(W) :- W!over == 0, !;
+lifted(W) :- P = W!over, ( P == W!pane, !, melt(W!rects, Rs), fills(Rs, P) ; true ), W!over := 0;
+boxed(W) :- D = W!display, P = W!pane, :current_buffer(W, B), :view_rows(D, W!active, R0, H, Top),
+        ( :in_box(B, F, T), !, :text(B, Cs), rects(Cs, 0, 0, F, T, Top, Top + H, D!cols, L0) ; L0 = [] ),
+        moved(L0, R0 - Top, L), ( B!kind == structure, !, Rs = [{0, R0, D!cols, H} | L] ; Rs = L ),
+        fills(Rs, P), :kept(#semacs_util, Rs, RF), W!rects := RF, W!over := P;
+fills([], _) :- !;
+fills([{C, R, W, H} | Rs], P) :- :fill_in(P, C * P!cw, R * P!ch, W * P!cw, H * P!ch, exclusive_or), fills(Rs, P);
+moved([], _, []) :- !;
+moved([{C, R, W, H} | L], D, [{C, Q, W, H} | M]) :- Q = R + D, moved(L, D, M);
+
+% a line's part in the box, its end one place more (as the screens)
+rects(_, Pos, Ln, _, T, _, End, _, []) :- ( Pos >= T, ! ; Ln >= End ), !;
+rects(Cs, Pos, Ln, F, T, Top, End, Cols, Rs) :- line_of(Cs, Pos, E, More, Ds), greater(F, Pos, A), less(T, E + 1, Z),
+        A1 = A - Pos, less(Z - Pos, Cols, Z1),
+        ( Ln >= Top, A1 < Z1, !, W = Z1 - A1, Rs = [{A1, Ln, W, 1} | Rs1] ; Rs = Rs1 ),
+        ( More == yes, !, Q = E + 1, M = Ln + 1, rects(Ds, Q, M, F, T, Top, End, Cols, Rs1) ; Rs1 = [] );
+line_of([], P, P, no, []) :- !;
+line_of([10 | Cs], P, P, yes, Cs) :- !;
+line_of([_ | Cs], P, E, More, Ds) :- Q = P + 1, line_of(Cs, Q, E, More, Ds);
+greater(A, B, A) :- A > B, !;
+greater(_, B, B);
+less(A, B, A) :- A < B, !;
+less(_, B, B);
+end.

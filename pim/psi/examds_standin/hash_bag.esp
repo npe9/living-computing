@@ -1,0 +1,13 @@
+% SCAFFOLDING stand-in for SIMPOS's class `hash_bag`, NOT SIMPOS.  examds
+% (2026-12-27): editor2/f_refresh.esp:62-68, 575-582 make one of 256 with
+% create/3, add/2 frozen terms and read them all with get_contents/2; a bag
+% keeps equal elements (INFERENCE, the name against hash_set).
+% A list (../standin/list.esp) under the three-argument create: the bucket
+% count is not used, and the order is that of the adds (OURS: the PSI's
+% hash is lost, ../standin/hash_index.esp's head).
+% LABEL: INFERENCE (USAGE examds)
+
+class hash_bag has
+nature list;
+:create(Class, Bag, _) :- :new(Class, Bag);
+end.

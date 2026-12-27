@@ -62,8 +62,10 @@ What it does now (the drive, `simpos_files_<n>_<step>.png` in
 | 12 | make | `Directory Name > work`, `Made !`, `work>` listed |
 | 13 | abort | the manipulator's two windows taken away; the Pmacs window stays (its own process) |
 
-`copy to fdd` and `pattern search` answer `<item>: not
-stood in.` (OURS): there is no floppy or search dialogue. `to whiteboard`
+`copy to fdd` answers `copy to fdd: not stood in.` (OURS): there is no
+floppy. `pattern search` (2026-12-26) asks `<name> Pattern > ` and writes
+each line holding the string, `<number> : <line>`, then `Found : <n>`; `*`
+stands for any characters (INFERENCE). `to whiteboard`
 (2026-12-14) writes the file's full pathname to the SIMPOS whiteboard and
 answers `Written to the whiteboard` (the object INFERENCE; shell.md §2.5).
 `refresh` lists the directory again. A destination may be a name in the
@@ -88,6 +90,35 @@ Not built: the `top menu` pop-up seen in `file_manipulator_2` in the
 simpos.wmv video (`listing`, `world`, `mount volume`, ..., `MT utility`,
 `ipl maintenance`; `docs/simpos/subsystems/notes/video.md` §5): what opens
 it is not shown, and the volume operations have nothing to act on here.
+
+## 1a. The spooler manipulator and the printer's spooler (2026-12-26)
+
+The system menu's `spooler` opens the window `spooler manipulator` (IPSJ
+36239 p7, SCREENSHOT): a `Command` column with Direct, Spool, Test,
+Manipulate, Cancel and EXIT, and a `Listing` column with a job a line,
+`0 : psi::one.txt.1`. All of it works by mouse (IPSJ 114017 p2).
+
+| piece | file |
+|---|---|
+| the manipulator | `standin/spooler_manipulator.esp` |
+| what a user prints to | `standin/virtual_printer.esp` (IPSJ 114017 p1: a spool file, sent to the spooler on close) |
+| the spooler | `standin/printer_spooler.esp`, `as_spooler.esp`; models `psi/spooler.py`, each in `LABELS` |
+| test (11, with pattern search) and screens (`--png DIR`) | `psi/test_spooler.py`, `simpos_spooler_<n>_*.png` |
+| injections (12, all caught) | `tools/injections/spooler.json` |
+
+| command | what it does | grade |
+|---|---|---|
+| Direct, Spool | switch the mode, `*` before the one in force. In spool mode the jobs wait; Direct prints them in order, and then each job as it comes | the two modes RECONSTRUCTED-FROM-MANUAL; that spooled jobs wait for Direct OURS (no printer is attached) |
+| Test | a test page printed at once | RECONSTRUCTED-FROM-MANUAL; the page OURS |
+| Cancel | the first job, the one being printed, taken off | RECONSTRUCTED-FROM-MANUAL |
+| Manipulate, or a click on a job | delete, output parameters (copies, left margin), print first / earlier / later | the operations RECONSTRUCTED-FROM-MANUAL (114017 p2 (4)); which parameters INFERENCE |
+
+The jobs are kept on the disk alone, in `>sys>spool>management.file` and a
+spool file each, so they outlive a shut down (114017 p1). What is printed
+goes to `>sys>printer>NAME`, a version a copy (OURS). The Librarian's Print
+and Pmacs's `M-x print_buffer` spool a job. Remote printing to
+another PSI (114017 p2), HARDCOPY and the class `printer`: since
+2026-12-27, [`spooler.md`](spooler.md). Not built: the MT utility.
 
 ## 2. The Librarian: Execute, Save, Load, Classes, Info
 
@@ -147,6 +178,63 @@ Load (INFERENCE). Tests: `test_simpos_files.py` Librarian
 test_check_screen, test_uncompile_makes_interpretive, test_predicates,
 test_delete; six injections, all caught (its header).
 
+## 2b. The 5.0 menus, packages and environments (2026-12-26)
+
+When `me:librarian.init` exists, the system menu's `librarian` starts the
+Librarian in its SIMPOS 5.0 form: the command menu is read from that file
+(IPSJ 118681 Fig. 2, PRINTED: `menu_list := [(Label, Command), (Label,
+Name, [Item, ...]), ...]`), and the title is Fig. 1's `librarian <n> (
+default: <package> )`. Without the file the 1.5x pane of section 2 runs,
+unchanged. A ready file, Fig. 2's text completed from Fig. 1, is
+`psi/tutorial/librarian.init`. The file's name and place are OURS (the
+paper gives none).
+
+| piece | file |
+|---|---|
+| the menus, questions, pop-ups | `standin/librarian_menus.esp` |
+| package and environment methods of the library_utility | `standin/librarian_package.esp` |
+| Abolish, Forget, Delete resource | `standin/librarian_delete.esp` |
+| the models, each in `LABELS` | `psi/librarian50.py` |
+| test (15) and screens (`--png DIR`) | `psi/test_librarian_menus.py`, `simpos_librarian50_<n>_*.png` |
+| injections (16, all caught) | `tools/injections/librarian_menus.json` |
+
+| command | what it does | grade |
+|---|---|---|
+| Set up; Save state; Check menu item | read the file again; write a new version of it with the default package; list the items and their commands | names PRINTED Fig. 2; meanings INFERENCE |
+| Check, Catalogue, Save, Load, Execute | `Class Name>` / `File Name>` (SCREENSHOT IPSJ 36239 p5), then the held library_utility. Names may be a comma list, files may have `*` (PROSE euod INSTALL:43-50), and `.esp` is added | RECONSTRUCTED-FROM-MANUAL |
+| an empty `Class Name>` | the pop-up `CLASS NAME`: DO IT, EXIT, ALL BUT SELECTED, FROM WHITE BOARD, the package's classes, `x` before those chosen | items SCREENSHOT IPSJ 36239 p5; that an empty answer opens it INFERENCE |
+| Delete, Abolish, Forget, Delete resource | both halves; the object only; the catalogue entry only; the template files | names PRINTED Fig. 2; meanings INFERENCE |
+| Package: Set default package, Define package, Define environment, Delete package, Delete environment, Retrieve | the items of Fig. 1 | names SCREENSHOT; dialogues OURS |
+| Other command: Load package template | `Directory Name>`, then a pop-up with LOAD ALL (PROSE utter INSTALL:40-58). A package that exists gives TM-785 p3's error window and `Really?` ERASE / STOP | RECONSTRUCTED-FROM-MANUAL |
+| Other command: Load one package, Save package template, Save environment, Define public class | PROSE papyrus INSTALL:39-41, cal-esp INSTALL:32-33; cgscmp.com:3-5 | places INFERENCE |
+| Utility, ESP tool | no page shows them open: here the 1.5x commands the 5.0 top menu lacks, Save changed classes, and the inheritance and reference relations of IPSJ 118681 §2 | INFERENCE |
+
+A command file run by Execute now does what gog-esp's `cgscmp.com` asks:
+make_environment, save_environment, make_package, save_package,
+use_package, fxds and save_all_classes (they were ignored in silence, as
+the held command/2 ignores an unknown item). The `.ptf` and `.env` files
+written are OURS text forms, not SIMPOS's compiled ones, so a held `.ptf`
+is not read by them.
+
+A class name with no package is now looked up in the default package
+first when several packages hold it (librarian.md §1.4, rule 1), and then
+among the public classes of the packages the environment inherits (rule
+2). Before, two classes of one name were refused.
+
+FINDING (kl0 semantics, not changed here): the held save/2, given several
+classes, saves the later ones again and again. It is a failure-driven loop
+(ds_bep.esp:2072-2081) over display_response_time/6, which both
+library_utility (:3341-3345) and its nature librarian_read_term (:2485)
+define, each `:- !`. On kl0 the two primaries are alternatives, and the
+first one's cut does not drop the second. DECIDED 2026-12-26, the manuals
+checked: that is right. TM-388 PDF p55 combines whole predicates, `(p1;p2;
+p3;fail)`, so a cut in p1 is its own; and with a wider cut the held CSP
+loses its `start(0)`. How SIMPOS's own save/2 avoided the repeats is not
+known; the stand-ins go on sending one class a call. What was wrong
+is the cut of an after-demon: it drops the primaries' alternatives (TM-388
+PDF p55 (2); ESPtex program-e.tex Example 4), and kl0 does so now
+(METHOD_CUT, `test_kl0.py` MethodCut).
+
 ## 3. Shared files touched
 
 - `psi/apps_simpos.py`: two lines at the end of `install()` import
@@ -177,5 +265,11 @@ test_delete; six injections, all caught (its header).
 6. CHAL through the Librarian (Execute) vs INSTALL's `catalogue_and_save`
    through Pmacs: the Execute route is what the drive shows; INSTALL's
    route stays the Python loader's (`psi/chal.py`).
-7. The spooler manipulator (IPSJ 36239 p7 screen, IPSJ 114017): not built
-   (time). `spooler` stays a refused system-menu item.
+7. The spooler manipulator: built 2026-12-26 (section 1a). `pattern
+   editor` starts the font editor, taken as the same program under its
+   later name (owner decision 2026-12-26, INFERENCE;
+   `standin/pattern_editor.esp`), so no item of the held login.com's first
+   column is refused any more.
+8. The Librarian's era: the 5.0 menu runs only with `me:librarian.init`
+   (section 2b). Decided 2026-12-26: the 1.5x pane stays the default,
+   which the tutorial follows.

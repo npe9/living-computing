@@ -4,8 +4,9 @@
 //! ref/native/README.md "The FEP bridge"); `NoDevice` is for runs
 //! without one (cargo test).
 
-use crate::machine::Exc;
+use crate::machine::{Exc, CONSOLE, CONSOLE_BUSY, CONSOLE_TYPED, CONSOLE_WAITS};
 use std::io::{BufRead, Write};
+use std::sync::atomic::Ordering::SeqCst;
 
 pub trait Device: Send {
     /// fep.MAX_BUFFER
@@ -16,6 +17,16 @@ pub trait Device: Send {
                ticks: u64) -> Result<Option<(i64, Vec<u8>)>, Exc>;
     /// fep.idle(): a scripted event was given
     fn idle(&mut self) -> Result<bool, Exc>;
+    /// asked while an alarm is armed and nothing else is to run (play.rs
+    /// ALARMS): is something waiting for the far side, or typed for a
+    /// window that asks?
+    fn waiting(&mut self) -> Result<bool, Exc> {
+        Ok(false)
+    }
+    /// told between two slices of a polled run (play.rs run_polled)
+    fn poll(&mut self) -> Result<(), Exc> {
+        Ok(())
+    }
 }
 
 pub struct NoDevice;
@@ -95,6 +106,12 @@ impl<R: BufRead + Send, Wr: Write + Send> Device for PipeDevice<R, Wr> {
     fn idle(&mut self) -> Result<bool, Exc> {
         Ok(self.ask("IDLE")? == "1")
     }
+    fn waiting(&mut self) -> Result<bool, Exc> {
+        Ok(self.ask("ALARM")? == "1")
+    }
+    fn poll(&mut self) -> Result<(), Exc> {
+        self.ask("POLL").map(|_| ())
+    }
 }
 
 /// The FEP bridge sharing stdin/stdout with a command loop (pimnative
@@ -136,6 +153,18 @@ impl Device for ShareDevice {
         self.commands += 1;
         let a = self.ask(&format!("CMD {} {} {} {} {} {} {}", unit, lun, hex(cdb), length, dir, ticks,
                                   if out.is_empty() { "-".to_string() } else { hex(out) }))?;
+        // under --shell the answer ends in the console's state (OURS,
+        // pe_native.py console_state)
+        let a = if let Some(x) = a.strip_suffix(" WAITS") {
+            CONSOLE.store(CONSOLE_WAITS, SeqCst);
+            x.to_string()
+        } else if let Some(x) = a.strip_suffix(" TYPED") {
+            CONSOLE.store(CONSOLE_TYPED, SeqCst);
+            x.to_string()
+        } else {
+            CONSOLE.store(CONSOLE_BUSY, SeqCst);
+            a
+        };
         if a == "NONE" {
             return Ok(None);
         }
@@ -145,7 +174,14 @@ impl Device for ShareDevice {
         let d = it.next().unwrap_or("-");
         Ok(Some((r, if d == "-" { vec![] } else { unhex(d) })))
     }
+    fn poll(&mut self) -> Result<(), Exc> {
+        self.ask("POLL").map(|_| ())
+    }
     fn idle(&mut self) -> Result<bool, Exc> {
-        Ok(self.ask("IDLE")? == "1")
+        let given = self.ask("IDLE")? == "1";
+        if given {
+            CONSOLE.store(CONSOLE_BUSY, SeqCst);
+        }
+        Ok(given)
     }
 }

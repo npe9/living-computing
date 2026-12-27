@@ -48,6 +48,19 @@ pub type R<T> = Result<T, Exc>;
 /// threads.rs attention_check): PE 0 polls its waiting SCSI commands
 pub static ATTENTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// the console, as pe_native.py's answers to the FEP's commands say it
+/// (device.rs, only under `--shell`; row 3 of native_full_support, OURS):
+/// CONSOLE_BUSY; CONSOLE_WAITS, PIMOS has a getl held and no line is
+/// typed; CONSOLE_TYPED, a line is typed for the getl held
+pub static CONSOLE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(CONSOLE_BUSY);
+pub const CONSOLE_BUSY: u32 = 0;
+pub const CONSOLE_WAITS: u32 = 1;
+pub const CONSOLE_TYPED: u32 = 2;
+
+/// the run is to leave off with goals still to run (threads.rs
+/// background): every PE gives way at its next goal switch
+pub static PAUSE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// the interactive console (demo.py --shell; PIMNATIVE_ATTN set, row 3,
 /// OURS): a PE busy in one goal still takes interrupts.  Every 65,536
 /// instructions it looks: PE 0 polls the FEP when the attention key is
@@ -215,6 +228,14 @@ pub struct Machine {
     pub alarm_var: Option<W>,
     pub tick_skip: u64,
     pub heap_limit: u64,
+    /// the large allocations since the collection that set heap_lo
+    pub heap_big: (Option<u32>, i64),
+    pub set_in_place: bool,
+    /// `--mark-bound`: pimm.py mark_bound
+    pub mark_bound: bool,
+    /// how far before heap_limit the collection is asked for: VPIM's
+    /// HEAP_INSURANCE, or a runner's (main.rs --heap-insurance, OURS)
+    pub heap_insurance: u64,
     pub heap_lo: Option<u32>,
     pub gc_request: bool,
     pub gc_count: u64,
@@ -437,11 +458,31 @@ impl Machine {
         if self.heap_limit != 0 {
             let lo = self.heap_lo;
             let used = (a as i64 + n as i64) - lo.unwrap_or(self.load + HEAP) as i64;
-            if lo.is_some() && used > self.heap_limit as i64 {
-                return runtime("heap full: past the heap limit");
+            // allocations larger than the margin below are no overrun before
+            // the collection they ask for (pimm.py alloc; OURS)
+            if n as u64 > HEAP_INSURANCE {
+                let before = if self.heap_big.0 == lo { self.heap_big.1 } else { 0 };
+                self.heap_big = (lo, before + n as i64);
             }
-            if used > self.heap_limit as i64 - HEAP_INSURANCE as i64 {
+            // on a System the limit gives an eighth more until the
+            // collection at the next reduction (recon/phi, 2026-12-27; OURS;
+            // the memory's own end is checked above)
+            let slack = if self.multi { self.heap_limit as i64 / 8 } else { 0 };
+            if lo.is_some() && used > self.heap_limit as i64 + slack {
+                let big = if self.heap_big.0 == lo { self.heap_big.1 } else { 0 };
+                if used - big > self.heap_limit as i64 + slack {
+                    return runtime("heap full: past the heap limit");
+                }
+            }
+            if used > self.heap_limit as i64 - self.heap_insurance as i64 {
                 self.gc_request = true;
+                // the collection is made at the next goal switch: a chain
+                // that would run past the limit before it (gav's string
+                // loops, IFS 94; recon/phi, 2026-12-27) ends at its next execute
+                // instead, the slit check (sched.rs; pimm.py alloc)
+                if self.multi && used > self.heap_limit as i64 - HEAP_INSURANCE as i64 / 2 {
+                    self.slit_at = 0;
+                }
             }
         }
         self.hp += n;
@@ -491,8 +532,22 @@ impl Machine {
             return self.merger_bind(rf, x);
         }
         if old.k() == HOOK && x.k() == REF && self.get(x.v).t == MGHOK {
-            return unimpl("a variable goals wait on bound to a merger input: not read on the firmware");
+            return self.merger_wait(rf, x);
         }
+        let mut x = x;
+        if rf.t & 1 != 0 && x.t == REF && self.mark_bound {
+            // a variable bound to another: pimm.py bind (2026-12-27),
+            // HELD-SOURCE VPIM f_IfSuccessActUnifyWithPtrMRBX
+            x = marked(x);
+        }
+        // a marked path marks the value (pimm.py bind_marks: HELD-SOURCE,
+        // VPIM f_reduce_active_unify.psl.c 49-69
+        // f_IfSuccessActUnifyWithPtrMRBX, PDSS unify.c): without it two
+        // readers of a variable were reported as a deadlock (rodin on 8 PEs,
+        // recon/phi on 2, 2026-12-27; tests/pes.rs).  On a System, as
+        // pimm_pe.py; one machine is pimm.py's, which leaves it out unless
+        // PIMNATIVE_BIND_MARKS asks for it (Co-HLEX, IFS No.65)
+        let x = if (self.multi || bind_marks()) && rf.t & 1 != 0 { marked(x) } else { x };
         self.put(rf.v, x)?;
         if old.k() == HOOK {
             let mut s = old.v;
@@ -664,6 +719,32 @@ impl Machine {
     }
 
     pub fn set_element(&mut self, s: W, i: i64, e: i64) -> R<W> {
+        if self.set_in_place {
+            return self.set_element_in_place(s, i, e);
+        }
+        self.set_element_copy(s, i, e)
+    }
+
+    /// `--set-in-place` (OURS, opt-in): a string reached with its MRB off is
+    /// written in place, M92 p. 430's rule, which set_vector_element follows;
+    /// the copy the first write makes is answered with the MRB off.  Without
+    /// it an unload of QUIXOTE's 130 modules (IFS No.11), written element by
+    /// element in one goal, passes any heap.  The same strings either way
+    fn set_element_in_place(&mut self, s: W, i: i64, e: i64) -> R<W> {
+        let (size, n) = self.string_length(s)?;
+        if s.t & 1 != 0 || !(0 <= i && i < n as i64) {
+            let c = self.set_element_copy(s, i, e)?;
+            return Ok(W { t: c.t & !1, ..c });
+        }
+        let (i, per) = (i as u32, 32 / size);
+        let (a, sh) = (s.v + 1 + i / per, 32 - size * (i % per + 1));
+        let mask = (((1u64 << size) - 1) as u32) << sh;
+        let old = self.get(a);
+        self.put(a, W { v: old.v & !mask | ((e as u32) << sh & mask), ..old })?;
+        Ok(s)
+    }
+
+    fn set_element_copy(&mut self, s: W, i: i64, e: i64) -> R<W> {
         let (size, mut elems) = self.string(s)?;
         if !(0 <= i && i < elems.len() as i64) {
             return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(2), format!("built-in exception: string index {}", i));
@@ -730,13 +811,13 @@ impl Machine {
     pub fn vnew(&mut self, n: u32) -> R<(W, u32)> {
         if n <= 6 {
             let a = self.alloc(n)?;
-            return Ok((w(VECT0 + 2 * n + 1, a), a));
+            return Ok((w(VECT0 + 2 * n + new_vector_mrb(), a), a));
         }
         let a = self.alloc(n + 3)?;
         self.put(a, w(VDESC, a + 3))?;
         self.put(a + 1, w(INT, n))?;
         self.put(a + 2, w(INT, n))?;
-        Ok((w(VECT0 + 15, a), a + 3))
+        Ok((w(VECT0 + 14 + new_vector_mrb(), a), a + 3))
     }
 
     pub fn taken(&mut self, a: u32, single: bool, mark: bool) -> R<W> {
@@ -1100,13 +1181,10 @@ impl Machine {
         for (k, x) in first.iter().enumerate() {
             self.put(f + k as u32, *x)?;
         }
-        let a = self.alloc(av.len().max(1) as u32)?;
-        for (k, x) in av.iter().enumerate() {
-            self.put(a + k as u32, *x)?;
-        }
+        let argv = if av.is_empty() { w(VECT0, self.alloc(1)?) } else { self.dl_vector(&av)? };
         let pair = self.alloc(2)?;
         self.put(pair, w(VECT0 + 2 * first.len() as u32, f))?;
-        self.put(pair + 1, w(VECT0 + 2 * av.len() as u32, a))?;
+        self.put(pair + 1, argv)?;
         self.exception(EXC_UNDEFINED, 1u64 << (16 + EXC_UNDEFINED),
                        vec![Slot::W(w(MOD, md)), Slot::W(w(INT, offs)), Slot::W(w(VECT0 + 4, pair))])
     }
@@ -1182,8 +1260,13 @@ impl Machine {
     pub fn hook_base(&mut self, g: u32, var: u32) -> R<()> {
         let old = self.get(var);
         if old.t == MGHOK {
-            return unimpl("a goal suspends on a merger input: not read on the firmware");
+            // pimm.py hook (2026-12-27), HELD-SOURCE VPIM f_WaitMGHOK
+            let c = self.alloc(1)?;
+            self.put(c, old)?;
+            self.put(var, w(UNDF, 0))?;
+            self.merger_wait(w(REF | 1, var), w(REF, c))?;
         }
+        let old = self.get(var);
         let s = self.alloc(S_SIZE)?;
         self.put(s + S_NEXT, w(INT, if old.k() == HOOK { old.v } else { 0 }))?;
         self.put(s + S_GOAL, w(INT, g))?;
@@ -1406,13 +1489,17 @@ impl Machine {
     /// interactive(): the look every 65,536 instructions (OURS)
     pub fn interrupt_check(&mut self) -> R<()> {
         use std::sync::atomic::Ordering::SeqCst;
+        crate::threads::alive(self);
         if self.pe_no() == 0 {
             if ATTENTION.swap(false, SeqCst) {
                 self.scsi_poll()?;
                 self.rotate = true;
             }
+            if self.console_typed()? {
+                self.rotate = true;
+            }
         }
-        if self.mwh != 0 || self.mq != 0 || crate::threads::has_mail(self) {
+        if self.mwh != 0 || self.mq != 0 || crate::threads::has_mail(self) || PAUSE.load(SeqCst) {
             self.slit = true;
         }
         Ok(())
@@ -1634,15 +1721,17 @@ impl Machine {
         self.chain_of(sh).iter().any(|s| self.get(s + SH_MASK).v as u64 & tag != 0)
     }
 
-    fn dl_vector(&mut self, words: &[W]) -> R<W> {
+    pub fn dl_vector(&mut self, words: &[W]) -> R<W> {
         if words.is_empty() {
             return Ok(w(VECT0, 0));
         }
-        let v = self.alloc(words.len() as u32)?;
+        // more than six: a long vector (vnew; examds's check_uni2/8, whose
+        // report had the tag 0x20, 2026-12-27)
+        let (v, a) = self.vnew(words.len() as u32)?;
         for (k, x) in words.iter().enumerate() {
-            self.put(v + k as u32, *x)?;
+            self.put(a + k as u32, *x)?;
         }
-        Ok(w(VECT0 + 2 * words.len() as u32, v))
+        Ok(w(v.k(), v.v))
     }
 
     fn dl_held_once(&self, args: &[W], var: u32) -> bool {
@@ -2194,6 +2283,19 @@ impl Machine {
     }
 
     // ---- the SCSI device ----------------------------------------------
+    /// a line typed while goals still run (a background job): the FEP
+    /// gives it to the getl it holds, as it does at quiescence, and the
+    /// waiting SCSI commands are polled (OURS)
+    pub fn console_typed(&mut self) -> R<bool> {
+        use std::sync::atomic::Ordering::SeqCst;
+        if CONSOLE.compare_exchange(CONSOLE_TYPED, CONSOLE_BUSY, SeqCst, SeqCst).is_err() {
+            return Ok(false);
+        }
+        self.dev.idle()?;
+        self.scsi_poll()?;
+        Ok(true)
+    }
+
     pub fn scsi_poll(&mut self) -> R<u32> {
         let mut n = 0;
         let cmds: Vec<ScsiCmd> = self.scsi_waiting.clone();
@@ -2240,4 +2342,46 @@ impl Machine {
         let n = if c.dir == 2 { data.len() as i64 } else { c.length };
         Ok(Some(vec![word, iw(INT, n), iw(INT, result & M32 as i64)]))
     }
+}
+
+/// A variable reached by a path with its MRB on is bound: PDSS
+/// (emulator/unify.c active_unify_with_undef, `SetAll(undef, .., Mrbof(reg)
+/// | mrb)`) and the held firmware's merger bind write the value with the MRB
+/// on; pimm.py and the core write it as it is.  Then a reader that reaches
+/// the variable by its one unmarked reference takes the value for its own
+/// and set_vector_element changes it in place: OBSERVED, cohlex
+/// (IFS No.65, psi/readme/cohlex.md), a value lost and the layout stopped.
+/// PIMNATIVE_BIND_MARKS set: as PDSS.  Off by default: the traces of the
+/// three models would move (an owner's decision)
+pub fn bind_marks() -> bool {
+    static P: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PIMNATIVE_BIND_MARKS").map_or(false, |x| !x.is_empty()))
+}
+
+/// The cells below the heap limit at which a collection is asked for:
+/// HEAP_INSURANCE, or PIMNATIVE_HEAP_INSURANCE (OURS) for a program one
+/// reduction of which makes more than that (psi/strtgysh.py: a vector of
+/// 100,000).  Not the oracle's collections: never set in a lockstep
+#[inline(always)]
+pub fn heap_insurance() -> i64 {
+    static P: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PIMNATIVE_HEAP_INSURANCE").ok().and_then(|x| x.parse().ok())
+                   .unwrap_or(HEAP_INSURANCE as i64))
+}
+
+/// The MRB of a pointer to a vector just made: 1, as pimm.py and the core
+/// (U1's declared 'mrb'; safe, but every set_vector_element of a vector
+/// that has been through a goal made by `apply` copies it).  With
+/// PIMNATIVE_VECTOR_MRB_OFF set, 0: the one reference there is, as
+/// put_list has it from the held microcode (F1 close) and as the MRB is
+/// defined.  INFERENCE for vectors; for the programs that keep a large
+/// array in one (psi/strtgysh.py: 100,000 elements), which on PIM/m were
+/// updated in place.  OBSERVED unsafe elsewhere: with it cohlex's
+/// prepare_partitioning is reported deadlocked (the detector's HOOKo rule,
+/// pimm.py "deadlock detection") where without it the run goes on.  Not
+/// the oracle's order of cells: never set in a
+/// lockstep or a trace comparison
+pub fn new_vector_mrb() -> u32 {
+    static P: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("PIMNATIVE_VECTOR_MRB_OFF").map_or(1, |x| x.is_empty() as u32))
 }

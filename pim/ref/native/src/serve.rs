@@ -13,10 +13,20 @@
 //!                            scripted event)                  -> RAN
 //!   TRACE id path|- [pre]    the whole trace of every PE to path,
 //!                            each line after "PREk " (k the PE) -> OK
-//!   GO id dir quota limit    DRIVE with no pre-copy and no get:
+//!   GO id dir quota limit [console|bg|poll=N]
+//!                            DRIVE with no pre-copy and no get:
 //!                            dir/go.json, a summary (S5), and
 //!                            "console": each PE's display_console
 //!                            C/S lines new since the last GO  -> RAN
+//!                            console: may leave off while a job runs,
+//!                            PIMOS waiting for a line; bg: goes on with
+//!                            it until told (threads.rs Leave);
+//!                            poll=N: `drive`'s POLL (psi/native_pim.py)
+//!                            slice:R: as DRIVE, but left after R
+//!                            rounds of the PEs (quota switches each)
+//!                            though they are busy, the SCSI polled
+//!                            after each round; stop is `slice` then
+//!                            (psi/native_system.py)           -> RAN
 //!   STAT id dir              that summary, no drive           -> OK
 //!   FREE id                  System id forgotten              -> OK
 //!
@@ -79,7 +89,12 @@ pub fn catch<T>(f: impl FnOnce() -> R<T>) -> R<T> {
 /// m5_boot.boot's loop (m6_mgtpn.drive): the System run to quiescence;
 /// then PE 0's waiting SCSI commands given the FEP again; else every
 /// armed alarm moved to; else the FEP's next scripted event
-pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
+///
+/// POLL (0: none; the round-robin's only, OURS): a System whose goals never
+/// all wait still talks to the FEP: after every POLL rounds PE 0's SCSI
+/// commands are given it again and the bridge is told (`Device::poll`),
+/// as src/play.rs run_polled does on one PE
+pub fn drive(sys: &mut System, quota: u64, limit: u64, poll: u64) -> R<String> {
     if sys.threads {
         if sys.rng.is_some() {
             return unimpl("threads: a seeded schedule is the round-robin's only");
@@ -88,6 +103,12 @@ pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
     }
     let mut skips = 0;
     loop {
+        if poll != 0 && !sys.threads {
+            while sys.run(quota, limit, Some(poll))?.iter().any(|x| *x != 0) {
+                sys.pes[0].scsi_poll()?;
+                sys.pes[0].dev.poll()?;
+            }
+        }
         sys.run(quota, limit, None)?;
         if sys.rng.is_some() {
             // S4: the seeded schedule checks WEC at each quiescence, as
@@ -121,6 +142,46 @@ pub fn drive(sys: &mut System, quota: u64, limit: u64) -> R<String> {
     }
     let n: i64 = sys.pes.iter().map(|m| m.nsusp).sum();
     Ok(format!("nothing left to run, {} goals waiting", n))
+}
+
+/// drive, left after `rounds` rounds of the PEs though they are busy: for a
+/// program that never waits (seqanal's search, IFS No.68, 2026-12-27, OURS),
+/// whose packets for the PSI would else stay here for ever.  The SCSI is
+/// polled after each round, as the threads' PE 0 polls it while it runs
+/// (threads.rs), so the FEP's answers come in meanwhile.  The round-robin
+/// scheduler only
+fn drive_slice(sys: &mut System, quota: u64, limit: u64, rounds: u64) -> R<String> {
+    if sys.threads || sys.rng.is_some() {
+        return unimpl("GO slice: the deterministic round-robin's only");
+    }
+    let mut skips = 0;
+    for _ in 0..rounds {
+        let ran: u64 = sys.run(quota, limit, Some(1))?.iter().sum();
+        let polled = sys.pes[0].scsi_poll()? != 0;
+        if ran != 0 || polled || !sys.queues_empty() {
+            skips = 0;
+            continue;
+        }
+        // quiet: as drive, the alarms, then the typed lines; never drive
+        // itself, whose run would not come back
+        let armed: Vec<usize> = (0..sys.n()).filter(|k| sys.pes[*k].alarm_var.is_some()).collect();
+        if !armed.is_empty() {
+            skips += 1;
+            if skips > 100 {
+                return unimpl("100 alarms in a row with nothing else to do");
+            }
+            for k in armed {
+                sys.pes[k].alarm_skip();
+            }
+            continue;
+        }
+        skips = 0;
+        if !sys.pes[0].dev.idle()? {
+            let n: i64 = sys.pes.iter().map(|m| m.nsusp).sum();
+            return Ok(format!("nothing left to run, {} goals waiting", n));
+        }
+    }
+    Ok("slice".to_string())
 }
 
 /// GO's summary (S5): cumulative counters of the System, per PE and
@@ -234,7 +295,7 @@ pub fn serve() {
                         Err(e) => (format!("{{\"exc\":{}", sysio::exc_json(&e)), None),
                     }
                 } else {
-                    match catch(|| drive(sys, quota, limit)) {
+                    match catch(|| drive(sys, quota, limit, 0)) {
                         Ok(s) => ("{".to_string(), Some(s)),
                         Err(e) => (format!("{{\"exc\":{}", sysio::exc_json(&e)), None),
                     }
@@ -269,7 +330,19 @@ pub fn serve() {
                 let quota: u64 = f[3].parse().unwrap();
                 let limit: u64 = f[4].parse().unwrap();
                 let t0 = Instant::now();
-                let r = catch(|| drive(sys, quota, limit));
+                sys.leave = match f.get(5) {
+                    Some(&"console") => crate::threads::Leave::Console,
+                    Some(&"bg") => crate::threads::Leave::Told,
+                    _ => crate::threads::Leave::Never,
+                };
+                let poll = f.get(5).and_then(|x| x.strip_prefix("poll=")).map(|x| x.parse().unwrap()).unwrap_or(0);
+                let slice: Option<u64> = f.get(5).and_then(|x| x.strip_prefix("slice:")).map(|x| x.parse().unwrap());
+                sys.ctx.quiet = true;       // nobody reads the logs of a GO
+                let r = catch(|| match slice {
+                    Some(n) => drive_slice(sys, quota, limit, n),
+                    None => drive(sys, quota, limit, poll),
+                });
+                sys.ctx.quiet = false;
                 let secs = t0.elapsed().as_secs_f64();
                 let (stop, exc) = match r {
                     Ok(s) => (json::quote(&s), "null".to_string()),

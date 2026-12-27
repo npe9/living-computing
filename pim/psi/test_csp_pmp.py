@@ -101,7 +101,18 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # 5380 -> 5386 (2026-12-19): espc.py's class constants are followed by
         # LOCelm, as held (5380 with espc.CLASS_LOC off)
         # 5386 -> 5463, F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
-        self.assertEqual(r['steps'], 5463)
+        # 5463 -> 5488, F6 sixteenth (2026-12-26, decision F6-28): suspend/2
+        # is no longer a Python model; activate/1's suspend(pmp_scheduler)
+        # runs the printed body as a combined method with the stand-in's
+        # after demon (kernel_dispatch/1); re-pinned by tools/repin.py
+        # 5488 -> 5484 (2026-12-27, the parallel GOG): string.esp's append
+        # cuts in its empty-list clauses (MEASURED: that file put back, 5488)
+        # and 5484 -> 5486, cbcdss (2026-12-27): boot_process sizes its table by
+        # `#context!limit`, a slot read, where it had the number 63
+        # 5488 -> 6907 (+1,419), F6 seventeenth (2026-12-26): the kernel's new
+        # is kl0.py's default; the run's 236 new/2 (700 slots, MEASURED) each
+        # run make/4, blt 1e and set_slot/3 per slot; re-pinned by tools/repin.py
+        self.assertEqual(r['steps'], 6905)
 
     def test_memory_manager(self):
         r = pmp_run()

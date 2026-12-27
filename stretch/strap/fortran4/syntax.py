@@ -360,6 +360,8 @@ def parse(text, card=None):
     m = re.fullmatch(r'ASSIGN(\d+)TO([A-Z][A-Z0-9]*)', sq)
     if m:
         return 'ASSIGN', ['ASG', str(int(m.group(1))), name_ok(m.group(2))]
+    if sq.startswith(('GOTO', 'ASSIGN')):
+        raise CompileError('cannot read the GO TO or ASSIGN statement (p.8)', card)
     if sq.startswith('IF('):
         j = close_paren(sq, 2)
         cond, tail = expression(sq[3:j], h), sq[j + 1:]

@@ -1,0 +1,64 @@
+* TAPE LABELING.  A RECONSTRUCTION, 2026-12, from C22-6728-1 p.250 and
+* Figure 141, p.252.  Not IBM's code; none is known to survive.
+* Specification: strap/p1401/programs.py tape_labeling.  The names START and
+* STRD and the stops are Figure 141's.  Syntax: strap/p1401/asm1401.py.
+* Assembled for 4,000 positions, no special feature; uses no column binary.
+*
+* 001-080 the label card, 201-332 the line, REC the 11 characters for the tape.
+         ORG  600
+BEGIN    CS   80               no word marks in the card
+         BIN  ESTOPL,?         a check while this deck was read
+START    BLC  FIN              LAST CARD READ
+STRD     R
+         BIN  ERR,?            READ A CARD AND TEST FOR AN ERROR
+         BCE  LABEL,1,L        L PUNCH IN COLUMN 1
+         B    START            (the figure: STRD; docs/p1401.md)
+LABEL    BCE  MODE,15,L        L PUNCH IN COLUMN 15
+         MCW  HIGH,15          SET AN H IN COLUMN 15 FOR HIGH DENSITY
+MODE     BCE  SHOW,16,E        E OR C PUNCH IN COLUMN 16
+         BCE  SHOW,16,C
+         MCW  ODD,16           SET AN O IN COLUMN 16 FOR ODD PARITY
+SHOW     SW   1
+         MCW  80,280           PRINT LABEL CARD
+         CW   1
+         W
+         MCW  20,REC           columns 10-20
+AGAIN    RWD  1                REWIND TAPE, WRITE LABEL, CHECK ERROR
+         WT   1,REC-10
+         BER  AGAIN
+         WTM  1                WRITE EOF, UNLOAD TAPE, PRINT INSTRCTS
+         RWU  1
+         CS   299
+         MCW  M1,200+#M1
+         W
+         CS   299
+         MCW  M2,200+#M2
+         W
+         CS   299
+         MCW  M3,200+#M3
+         W
+         CS   299
+STOP1    H
+         B    START
+FIN      MCW  M4,200+#M4           PRINT END MESSAGE
+         W
+         CS   299
+STOP2    H
+         B    START
+ERR      MCW  M5,200+#M5           PRINT ERROR MESSAGE
+         W
+         CS   299
+ESTOP    H
+         B    STRD
+ESTOPL   H    ESTOPL           the deck itself was misread: load it again
+HIGH     DCW  @H@
+ODD      DCW  @O@
+REC      DCW  #11
+         DCW  @}@              group mark with a word mark
+* Messages: M1 to M3 are p.250's words, M4 and M5 are CHOSEN.
+M1       DCW  @WRITE THE ABOVE INFORMATION ONTO OUTER LABEL OF TAPE ON UNIT 1.@
+M2       DCW  @READY NEW TAPE ON UNIT 1 - HIGH DENSITY.@
+M3       DCW  @PUSH START TO CONTINUE.@
+M4       DCW  @END OF TAPE LABELING.@
+M5       DCW  @CARD READER ERROR. CORRECT LAST CARD IN N/R STACKER, RELOAD, PUSH START.@
+         END  BEGIN

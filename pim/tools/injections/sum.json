@@ -80,8 +80,8 @@
   {
    "name": "unquote_atom_missing",
    "file": "psi/standin/as_standard_io_window.esp",
-   "old": ":unquote_atom(W);",
-   "new": ":unquote_atom_off(W);",
+   "old": ":unquote_atom(W) :- W!quote_atom := off;",
+   "new": ":unquote_atom_off(W) :- W!quote_atom := off;",
    "expect": [
     "test_analyse",
     "test_edit",

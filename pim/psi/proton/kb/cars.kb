@@ -1,0 +1,38 @@
+%  TR-281 PDF p5, PRINTED: the frames mark_car, car and vehicle.  OURS: the
+%  template engine (named there, not printed) and the source garage.
+te mark_car
+  super car
+  attribute
+    id
+    owner "Mark"
+    color if_modified after
+      esp:(:display(#window,
+           id,color))
+end.
+te car
+  super vehicle
+  attribute
+    maker
+  has_part
+    engine(te:engine)
+end.
+te vehicle
+  attribute
+    capacity
+end.
+te engine attribute cylinders 4 end.
+
+ks:garage, strategy:do1, type:fc.
+paint::
+        hit:single
+==>
+        make(te:mark_car:Car#(id^7, color^red)),
+        modify(te:mark_car:Car#(color^blue)).
+owned::
+        hit:single,
+        te:vehicle:Car#(owner^Owner, capacity^null, engine^Engine),
+        te:engine:Engine#(cylinders^N)
+==>
+        {nl, write(Owner), write(" owns "), write(Car), write(" with "), write(Engine),
+         write(", cylinders "), write(N)}.
+end.

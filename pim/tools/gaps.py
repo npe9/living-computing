@@ -469,10 +469,18 @@ def survey_grades():
     return out
 
 
+def survey_built():
+    """docs/reconstruction_survey.md "## 4a. Built": lines "- (backquoted id): text" -> {id: text}"""
+    t = read(SURVEY).split('## 4a. Built')
+    return dict(re.findall(r'^- `(\S+)`: (.+?)(?=\n- |\n\n|\Z)', t[1].split('\n## ')[0], re.M | re.S)) \
+        if len(t) > 1 else {}
+
+
 def nnh_rows(rec):
     src = 'docs/named_not_held.md'
     t = read(src).split('## 4. The table')[1]
     grades = survey_grades()
+    built = survey_built()
     types = {r.id: r.type for r in rec}
     out, bad, seen, n = [], [], set(), 0
     for ln in t.split('\n'):
@@ -491,7 +499,8 @@ def nnh_rows(rec):
                 bad.append('SURVEY %s is %s but the register says %s' % (c[0], rid, types.get(rid)))
             if not rid.startswith('REC-'):
                 out.append(Row(rid, 'reconstruction', clip(c[0], 90), 'RECONSTRUCT',
-                               clip('none held; survey grade %s: %s' % (g, ev), 160),
+                               clip(' '.join(built[rid].split()) if rid in built else
+                                    'none held; survey grade %s: %s' % (g, ev), 160),
                                clip('the reconstruction, against: %s (an original from a holder would replace it)'
                                     % oracle, 150), SURVEY))
             continue
@@ -608,17 +617,17 @@ ORDER = [
      'open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE at '
      'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
      'definition: open decision 11), EUODHILOS past p107\'s forward derivation (the backward and interpolated derivations), COGITO\'s .con '
-     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), Utter\'s next turn\'s menu (the save memory full, a window stand-in finding), TXTSTRCT\'s '
+     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), TXTSTRCT\'s '
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
-     ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
+     ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp',
       'APP-E:txtstrct', 'FONT-kanji28']),
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; '
      'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, '
      'value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor opens (with its placement click) and ends, '
      'psi/readme/kwic_esp.md), CIL (cil_install\'s SPEC compiler to its end; the workspace in the cil environment '
-     'answers the manual\'s goal, from the command menu\'s clicks; bind_hook/2 binds, psi/readme/cil.md), Kappa-II last; each takes the class and built-in rows it needs, one row per '
+     'answers the manual\'s goal, from the command menu\'s clicks; bind_hook/2 binds, psi/readme/cil.md), Kappa-II done (the manual\'s session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',
-     ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', 'APP-E:kappa2', '@CLS', '@BLT']),
+     ['APP-E:cal_esp', 'APP-E:kwic_esp', 'APP-E:cil', '@CLS', '@BLT']),
     ('F6 beside it (U5, the PSI-III kl0, ref/psi3/README.md): the KL0 rows the applications stop at (F6-10..F6-12 '
      'done 2026-12-12: pmi ce, blt 6a, blt 6c; structure/1 on a string; KWIC\'s questions F6-13..F6-15: the '
      '`##` term, class_name/2, espc new_atom/1 and value/2, value/2\'s meaning on an atom open), the pool\'s cell image (8c00 / 8b00 '
@@ -647,21 +656,20 @@ ORDER = [
      'inside mkPimmExec goes on (stage 2 the write-only CU adapter, stage 3 the split-phase read) or that '
      'machine is U4\'s route, with the memory unit (a split-phase PuMem) and the FEP bridge next',
      ['U4-2', 'U4-3']),
-    ('PIMOS sweep: the one-row stops (apps_plan.md section 2 item 1; 2026-12-15, ifs_apps.md section 9: '
-     'colodex\'s Par-Par test and rodin, compile and USAGE:58 run, done; dulcinea and aya+alt next, one '
-     'stop: the model collects only at a goal switch, a lead decision as it moves lockstep pins), then '
-     'E1 speed for the undetermined rows (laputa past its heap stop)',
-     ['APP-S:dulcinea', 'APP-S:aya', 'APP-S:laputa']),
+    ('PIMOS sweep (2026-12-27, ifs_apps.md section 2: run natively, no row outside NEEDS-SIMPOS left at its '
+     'budget, the multi-PE rows on their PEs, h907_nseq, aya+alt, multialign_run and p_chal_gdcc3 match): what is left are the '
+     'archives\' own stops and the owner questions, a marked path marking the value in pimm.py and the '
+     'Bluespec core (bind_marks) first, then second tries as the archives\' texts need them',
+     ['APP-S:dulcinea', 'APP-S:aya', 'APP-S:ppss', 'APP-S:ldlib']),
     ('The multi-core sidequest\'s leftovers (owner 2026-12-10; S0-S5 done, docs/multicore_demo.md): '
      'priorities per PE, the stale-hook rule in the Bluespec core', ['MCORE-1']),
     ('Acquisition, owner letters (no contact by agents): the PU microassembler definition file and '
-     'listings, pimm_patch.com / kl1pat.com, the JIS font terms (SAM and QUTE left this item 2026-12-12: '
-     'their reports are held, now reconstruction rows)',
+     'listings, pimm_patch.com / kl1pat.com, the JIS font terms (SAM left this item 2026-12-12: its '
+     'reports are held, now a reconstruction row; QUTE is built, psi/readme/qute.md)',
      ['MC-ACQ-1', 'MC-ACQ-2', 'BOOT-02', 'FONT-kanji24']),
-    ('Last, by the owner\'s standing order: the E6 multi-PE application rows as placed (beyond the '
-     'multi-core demo; run_everything_plan.md "Deferred"), then the board steps (H4 / H7), then the WASM '
-     'port', ['APP-S:mgtp_n', 'APP-S:mmi', 'APP-S:h907_nseq', 'APP-S:multialign', 'APP-S:dpool',
-              'APP-S:p_chal', 'BOARD-H4H7', 'WASM-port']),
+    ('Last, by the owner\'s standing order: the board steps (H4 / H7), then the WASM port (the E6 multi-PE '
+     'application rows are placed since 2026-12-27; what differs is explained in ifs_apps.md section 2)',
+     ['APP-S:mgtp_n', 'APP-S:p_chal', 'BOARD-H4H7', 'WASM-port']),
 ]
 
 

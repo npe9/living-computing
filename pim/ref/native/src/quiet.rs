@@ -66,6 +66,11 @@ pub struct Net<P, Q, A> {
     active: AtomicI64,
     quiet: AtomicBool,
     abort: AtomicBool,
+    /// the run is to leave off, its goals and packets kept (threads.rs
+    /// background): sleepers wake, each PE leaves at its goal switch
+    pause: AtomicBool,
+    /// PEs that have left so
+    left: AtomicUsize,
     pub inject: u32,
     /// PEs asleep in idle()
     pub sleepers: AtomicUsize,
@@ -90,6 +95,8 @@ impl<P, Q, A> Net<P, Q, A> {
             active: AtomicI64::new(n as i64),
             quiet: AtomicBool::new(false),
             abort: AtomicBool::new(false),
+            pause: AtomicBool::new(false),
+            left: AtomicUsize::new(0),
             inject,
             sleepers: AtomicUsize::new(0),
             bar: Mutex::new((0, 0)),
@@ -198,7 +205,7 @@ impl<P, Q, A> Net<P, Q, A> {
                 self.sleepers.fetch_sub(1, SeqCst);
                 return Wake::Quiet;
             }
-            if ib.pending.load(SeqCst) > 0 || !g.req.is_empty() {
+            if ib.pending.load(SeqCst) > 0 || !g.req.is_empty() || self.pausing() {
                 break;
             }
             g = ib.cv.wait(g).unwrap_or_else(|e| e.into_inner());
@@ -227,6 +234,35 @@ impl<P, Q, A> Net<P, Q, A> {
     pub fn set_abort(&self) {
         self.abort.store(true, SeqCst);
         self.wake_all();
+    }
+
+    /// the run is to leave off (the watcher): a PE that looks at
+    /// pausing() at its goal switch, not quiet, leaves by `leave`.  It
+    /// still counts in `active`, so once one has left the System cannot
+    /// become quiet, and every PE leaves the same way
+    pub fn set_pause(&self) {
+        self.pause.store(true, SeqCst);
+        self.wake_all();
+    }
+
+    pub fn pausing(&self) -> bool {
+        self.pause.load(SeqCst)
+    }
+
+    /// k has left; until all have, it serves the requests that come (a
+    /// PE inside an instruction may wait for a module of k's)
+    pub fn leave(&self, k: usize, mut serve: impl FnMut(Q)) {
+        self.left.fetch_add(1, SeqCst);
+        while self.left.load(SeqCst) < self.n && !self.aborted() {
+            match self.take_req(k) {
+                Some(r) => serve(r),
+                None => std::thread::sleep(std::time::Duration::from_micros(50)),
+            }
+        }
+    }
+
+    pub fn all_left(&self) -> bool {
+        self.left.load(SeqCst) == self.n
     }
 
     /// a new run after a quiet one (by one PE, with every PE at the
@@ -350,7 +386,7 @@ impl<P, Q, A> Net<P, Q, A> {
 /// asleep with something still counted active for `stall` seconds (a
 /// lost wake-up or a lost count), or if nothing has progressed for
 /// `idle` seconds; the report aborts the run
-pub fn watch<P, Q, A>(net: &Net<P, Q, A>, done: impl Fn() -> bool, stall: f64, idle: f64) -> Option<String> {
+pub fn watch<P, Q, A>(net: &Net<P, Q, A>, mut done: impl FnMut() -> bool, stall: f64, idle: f64) -> Option<String> {
     let t = std::time::Instant::now;
     let mut last = net.beats();
     let mut since = t();

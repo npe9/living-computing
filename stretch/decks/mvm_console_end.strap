@@ -1,0 +1,42 @@
+! A CONSOLE WRITE ENDS AT ITS END CODE.  docs/model_vs_manual.md, 17.  Reference
+! Manual printed p.156, "Format": "In the single-block mode the end code causes the
+! WRITE operation to be terminated with an end-of-operation regardless of whether or
+! not the word count has reached zero."  IBM's maintenance tape control routine
+! (JA UC1A, 751.0) types with a count of zero, 2**18 words, and lets the END code
+! end it.
+!     A   the count left in the control word after a WRITE of 8 words whose
+!         fifth holds the END code FE: 3 (p.107: the count "always indicates how
+!         many words remain to be transferred between the exchange and the
+!         external unit")
+!     B   the control: the same without an END code, 0
+! FAILS ON THE BLUESPEC MODEL (A is 0; docs/console.md 1.6 says the END code is not
+! built) AND ON THE EMULATOR, --manual too, as of 2026-12-25.  NOT registered in
+! tests/run_tests.sh: it is the acceptance test for the fix.  Hand-written, not IBM's
+! code.  Channel 35 is the model's console.
+        SLC, (8)4100.0
+START   W(SEOP), 17.32, CW1
+WT1     CCW, 17.32, W1
+        BB, W1+.24, WT1
+        L(BU,18), W1+.28
+        ST(BU,64), A
+        REL(SEOP), 17.32
+        W(SEOP), 17.32, CW2
+WT2     CCW, 17.32, W2
+        BB, W2+.24, WT2
+        L(BU,18), W2+.28
+        ST(BU,64), B
+PASS    BEW, $
+        SLC, (8)4200.0
+CW1     CW(CR), MSG1, 8, 0
+CW2     CW(CR), MSG2, 8, 0
+MSG1    DD(BU,64), 0, 0, 0
+        DD(BU,64,8), (8)0000000000000000000000
+        DD(BU,64,8), (8)1767760000000000000000      ! FD FE
+        DD(BU,64), 0, 0, 0
+MSG2    DD(BU,64), 0, 0, 0, 0, 0, 0, 0, 0
+        SLC, (8)4300.0
+A       DD(BU,64), 0
+B       DD(BU,64), 0
+W1      DD(BU,64), 0
+W2      DD(BU,64), 0
+        END, START

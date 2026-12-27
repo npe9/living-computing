@@ -393,8 +393,17 @@ PU_OPEN = [
 MENDELS_SECTION = ((os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'),
                     "**The create step's drives"),
                    (os.path.join(PIM, 'psi', 'readme', 'mendels_execute_plan.md'),
-                    '## The port net'))
+                    '## The port net'),
+                   (os.path.join(PIM, 'psi', 'readme', 'mendels_drives.md'), '## The TSL formula, proved and run'))
 MENDELS_NEXT = [
+    ('constrain.json', 'manual.j §4 driven to its end (2026-12-27): RUNS-NO-ORACLE; the TSL panes match the one'
+     ' printed screen that shows them (FGCS\'92 demo 18).  In one run on the execute route: t1 edited in the'
+     ' method editor (§4 (1) 詳細), `□(t1⇒○(¬t1∪t2))` proved by the tableau on PIMOS, the arbiter made part of'
+     ' example1 ($e1, $e2, $t2_1, $t2_2), registered, compiled, fired: each t1 is followed by $t2_2'
+     ' (constrain.json, test_mendels_drive CONSTRAIN; mendels_formula_mdl.png).  Also special_reduce\'s number'
+     ' (LEVEL) and the data phase\'s `list` (list.json, LIST: the net ends by itself).  Open, owner: the unheld'
+     ' font_13 is 13 dots wide on the printed screen, our stand-in 11; closed PIMOS windows stay on the PSI;'
+     ' psi/readme/mendels_drives.md "The TSL formula, proved and run"'),
     ('pnet', 'a net that ends (manual.j:269-294 §4 (4)-(6), 2026-12-04): an OURS net, the external input'
      ' port in! linked to the method m1, registered as pnet; the data phase leaves in! as window (the default of set_stdio/1); execute;'
      ' `take "fmnet"` opens the port window \'in(pnet,0)\' (:292), `a.` fires m1 once, `eos.` ends the'
@@ -422,7 +431,7 @@ MENDELS_NEXT = [
      ' 215 doc.json\'s), PIMOS 10,304,511 instructions; test_mendels_drive EDGES, 31 actions.  New: simpos set'
      ' stand-in, a bracketed comma one vector element (esplex.Paren), get_atom_string/3 fails on an integer.'
      '  doc.json keeps domain([2]) (no edge, `WAR: TSL graph data not exist`).  [7]\'s mdl and [8] save done'
-     ' since (tsl_save.json below); not done: a formula (spc pane; syntax HELD-SOURCE, a printed use FGCS\'92 demo 18; which formula an owner question, rec. an OURS one on the printed pattern: mendels_drives.md "MENDELS\'s last two items"); psi/readme/mendels_drives.md "The TSL edges"'),
+     ' since (tsl_save.json below); a formula since (constrain.json above); psi/readme/mendels_drives.md "The TSL edges"'),
     ('tsl_save.json', 'TSL [7] mdl and [8] save (manual.j:266-267, 2026-12-09): after graph, mdl writes the'
      ' automaton as the MDL object \'$current\' (state $e1; TEMP>$current.mdl) and expands it'
      ' (mendels_tsl_mdl.png); exit; the Top Menu\'s tsl twice (the first click only selects the window, the OURS'

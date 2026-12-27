@@ -1,0 +1,542 @@
+! JA UC1A, the maintenance tape's control routine, with JA UD1A, "TAPE LOAD" (TP LD1),
+! the program that writes the tape (PRINID "TP LDR,J.HANNIGAN JA UC1A", August 31, 1961):
+! the WHOLE listing, docs/ja_uc1a_maintenance_tape.pdf PDF pp.11-21, octal
+! 000077.00-000763.00.  IBM'S CODE, TRANSCRIBED (not reconstructed), 2026-12-25,
+! from page images; tests/verify_uc1a_listing.py compares every row of printed
+! machine code (450, 0 differ).
+!
+!   77-540    TP LD1, in storage only while a tape is made: reads a control card and a
+!             program's PUNFUL deck, writes them after a copy of the control routine
+!   547-571   the tape's last record: rewinds and reads the first record again
+!   577-760   the control routine, assembled here and run at 77-260: every address in
+!             it is written -CW1+64.  It is the head of every record, so an INITIAL
+!             PROGRAM LOAD of any record gives it control; it reads maintenance
+!             switches 0-31, moves the tape to the program asked for, and starts it
+! The write-up is PDF pp.2-8.  Changes of September 7, 1961, entered by hand on a form
+! (PDF pp.9-10), are NOT applied here; tests/check_uc1a_tape.py describes them.
+!
+! WHAT IS NOT AS PRINTED (the print is in a comment, or below):
+!   * TC1 to CNSL are SYN,32 33 36 39 on the page: channel numbers.  Here they are the
+!     addresses those give, 16.0 16.32 18.0 19.32, as the codes print them.
+!   * HD, ODDNEC, BS, ERG and WEF (SEOP) are written CTL(SEOP) with the codes the page
+!     prints for them, 36 157 176 56 117.  This listing is the assembler's own
+!     statement of those five codes.
+!   * "$" before an operation (KFI, BB, &I, CM0000) is dropped, SF%BU,19,8@ is CM0101,
+!     as its code says, and a field length left to a symbol's DD or DR, or to STRAP's 24
+!     for an immediate, is written out.
+!   * CTLCD+.2%11@ and CTLCD%72@+.3 (an element of an array of 12-bit columns) are
+!     written as bit addresses.
+!   * CH3 (570.0) is given by its printed code: its address, EWT, is a half-word one,
+!     and the page keeps bit 18 and flags the row "V".
+!   * %, lozenge, & and @ (comment) are written (, ), + and !.  B and R, E and F look
+!     alike in the source columns (the print has lost its lower edge); an operation is
+!     settled by its code, a name by nothing.
+!   * 513.0's message has "@" for its "%" on the page, so IBM's assembler took it for a
+!     comment, and the message is empty.  Kept.
+! ---- PDF p.11
+! AUGUST 31,1961
+        SEM,6,C
+        PRNS
+        SLC,63.0
+        CW(CDSC),START,CH1-START+1,CH1
+START   BD,$+.32                        ! DISABLE INTERRUPT
+        REL(SEOP),RDR                   ! CLEAR CHANNELS
+        REL(SEOP),TC1
+        REL(SEOP),TC2
+        REL(SEOP),CNSL
+        BPG1Z,$+.32                     ! CLEAR INDICATOR
+        BPG2Z,$+.32
+        SIC,TPWTX
+        B,TPWT
+        LOC(SEOP),TC1,0.0                   ! SET UP TAPES
+        BZB,$MB+.40,$+3.                ! BYPASS IF INITIAL LOAD
+        SIC,RTPWX
+        B,RTPWT
+        LOC(SEOP),TC2,0.0
+        SIC,TPWTX
+        B,TPWT
+        CTL(SEOP),TC1,(8)36.                    ! HI DENSITY
+        BZB,$MB+.40,$+3.                ! BR IF INITIAL LOAD
+        SIC,RTPWX
+        B,RTPWT
+        CTL(SEOP),TC2,(8)36.
+        SIC,TPWTX
+        B,TPWT
+        CTL(SEOP),TC1,(8)157.                ! ODD PARITY-NO ECC
+        BZB,$MB+.40,$+3.                ! BR IF INITIAL LOAD
+        SIC,RTPWX
+        B,RTPWT
+        CTL(SEOP),TC2,(8)157.
+        SIC,TPWTX
+        B,TPWT
+        REW(SEOP),TC1                   ! REWIND TAPE
+        BZB,$MB+.40,MDYW
+        SIC,RTPWX
+        B,RTPWT
+        REW(SEOP),TC2
+MDYW1   CCW,TC2,CWTEM                   ! WAIT FOR CHAN SIG
+        BZB,CWTEM+.23,MDYW1
+        REL(SEOP),TC2
+MDYW    CCW,TC1,CWTEM                   ! WAIT FOR CHAN SIGS
+        BZB,CWTEM+.23,MDYW
+        REL(SEOP),TC1                   ! CLEAR CHAN SIG
+        LVI,$X14,HDG
+        SIC,CNSWX
+! ---- PDF p.12
+        B,CNSWT
+STRT1   SIC,CTLCX
+        B,RCTLC                         ! READ CONTROL CARD
+        BZB,$MB+.40,CDRD1               ! BYPASS IF INITIAL LOAD
+        BPG2,CDRD1
+TPRD    CCW,TC2,CWTEM                   ! IS TAPE READY
+        BZB,CWTEM+.18,ERD
+        RD(SEOP),TC2,CWTR               ! READ RECORD
+TPR1    CCW,TC2,CWTEM
+        BB,CWTEM+.24,TPR1               ! WAIT FOR SEOP
+        L(BU,6),CWTEM+.19               ! CHECK TAPE OPERATN
+        BZRZ,ERD                        ! READ NO MORE
+        L(BU,18),CWTEM+.28              ! LOAD COUNT
+        BRZ,TPR1A                       ! INCOMPLETE RECORD IS LAST
+ERD     BZB1,$PG2,CDRD1                 ! SET TAPE END INDICATOR
+TPR1A   BPG1,WRT                        ! BR IF RDR EMPTY
+        L(BU),PO1
+        ST(BU),CHAR                     ! IN PRINT IMAGE
+        L(BU,24),ID                     ! LOAD TAPE ID
+        KF(BU,6),CDID                   ! COMPARE TO CARD ID
+        BZAL,CDRD                       ! REPLACE RECORD WITH CARD PROGRAM
+        B,WRT
+CDRD1   BPG1,FINIS                      ! FINISH UP IF CARDS ALSO OUT
+CDRD    SIC,CDDKX
+        B,RCDDK                         ! READ CARD DECK
+        BZB,$MB+.40,WRT                 ! BYPASS IF INITIAL LOAD
+        CM1111(BU,1),SEQ+.21
+WRT     SIC,TPWRX
+        B,TPWRT                         ! WRITE OUTPUT TAPE
+        SIC,TPWTX                       ! WAIT FOR TAPE
+        B,TPWT
+        L(BU,6),CWTEM+.19               ! LOAD TAPE STATUS BITS
+        BZRZ,WRER
+        LVI,$X14,TYPO
+        SIC,CNSWX
+        B,CNSWT                         ! WAIT FOR CONSOLE EOP
+BYP     M+1(BU,24),ID                   ! INCREASE SEQUENCE NUMBER.
+        TI,1,CW2,CWLST                  ! SAVE IPL CONTROL WORD
+        BZB,$MB+.40,STRT1
+        BBZ,SEQ+.21,STRT1
+        B,STRT1+2.0
+WRER    REL(SEOP),TC1                   ! RELEASE TAPE
+        CTL(SEOP),CNSL,127.0
+        L(BU,56),ST
+        CI0100(BU,21,3),-1,1            ! CLEAR NUMBER FIELD
+        C0111(BU,7,1),CWTEM+.18,1       ! DEPOSIT STATUS BITS
+        ST(BU,56),ST                    ! STORE IN IMAGE
+        LVI,$X14,TPER
+! ---- PDF p.13
+        SIC,CNSWX                       ! WRITE MSG
+        B,CNSWT
+BSTP    CTL(SEOP),TC1,(8)176.                    ! BACKSPACE ONE RECORD
+        SIC,TPWTX
+        B,TPWT
+        RD(SEOP),TC1,CWRD1              ! READ CONTROL WORD
+        SIC,TPWTX
+        B,TPWT
+        L(BU),CWLST                     ! LOOK FOR LAST GOOD RECORD
+        K(BU),CWTP
+        BZAE,BSTP1
+BSTP2   CTL(SEOP),TC1,(8)56.
+        SIC,TPWTX
+        B,TPWT
+        B,TPWRT
+BSTP1   CTL(SEOP),TC1,(8)176.
+        SIC,TPWTX
+        B,TPWT                          ! WAIT
+        BZB,CWTEM+.19,BSTP              ! BRANCH IF NOT AT LOADPT.
+        REL(SEOP),TC1
+        SIC,TPWTX
+        B,TPWT
+        B,BSTP2
+FINIS   W(SEOP),TC1,CWETR               ! WRITE LAST RECORD
+        SIC,TPWTX                       ! WAIT FOR TAPE
+        B,TPWT
+        LI(BU,19),CWETR
+        CM0101(BU,19,8),TPWRX-1.0+.32
+        LVI,$X14,FINIS+1.0
+        SVA,$X14,TPWRX
+        L(BU,6),CWTEM+.19
+        BZRZ,WRER
+        LVI,$X14,FIN
+        SIC,CNSWX                       ! WAIT FOR CONSOLE
+        B,CNSWT
+        SIC,TPWTX                       ! WAIT FOR TAPE
+        B,TPWT
+        CTL(SEOP),TC1,(8)117.                   ! WRITE TAPE MARK
+        SIC,TPWTX
+        B,TPWT
+        REW(SEOP),TC1                   ! REWIND TAPE
+FNSHD   B,$
+RCTLC   CCW,RDR,CWTEM                   ! WAIT UNTIL
+        BZB,CWTEM+.18,RCTLC             ! CARD READER READY
+        RD(SEOP),RDR,CWCTL
+        SIC,RDWTX                       ! WAIT FOR XFR.
+        B,RDWT
+        L(BU,12),CTLCD                         ! CHECK COL 1
+        KFI(BU,24),(8)21.00             ! COMPARE TO L
+        BAE,CNVT                        ! BR. TO CONVERT ADDRESSES
+        KFI(BU,24),(8)40.20                   ! COMPARE TO E
+        BZAE,RCT2                       ! NOT END
+        BZB1,$PG1,CTLCX                 ! SET ENDING INDICATOR
+! ---- PDF p.14
+RCT2    LX,$X2,CWCTL                    ! CHECK IF CARD IS BLANK
+RCTLC1  L(V+IC)(BU),1.0($X2)
+        BZRZ,ERRCD                      ! BR IF NOT BLANK
+        BXCZ,RCTLC                      ! TRY NEXT CARD
+        B,RCTLC1
+CNVT    LX,$X2,CVX2                     ! COLUMN CHECK
+        LX,$X3,CVX3                     ! ADDRESS PASIT
+CNVT0   L(BU,12),.70($X2)               ! CHECK FOR PERIOD
+        KFI(BU,24),(8)41.02             ! COMPARE TO PERIOD
+        BZAE,CVTSK                      ! NOT PERIOD, SKIP
+CNVT1   CT0011(V+I)(BU,8),.12($X2)      ! CONVERT ROW 0-7 TO OCTAL
+        L(BU,3),$LZC+.4                 ! BLANK IS 0
+        ST(V+IC)(BU,3),.3($X3)          ! STORE IN ADDRESS
+        BZXCZ,CNVT1
+        BZB,.12+.4($X2),CNVT2           ! CHECK FOR 4 PUNCH
+        CM1111(BU,1),-0($X3)            ! SET HALF WORD ADDRESS
+CNVT2   V+,$X2,B36                      ! INCREMENT INDEX TO NEXT COL
+        V+,$X3,B1                       ! INDEX STEPPED ONE MORE
+        C+I,$X3,6                       ! RESET COUNT
+CNVT3   CB,$X2,CNVT0
+        B,CVTID                         ! CONVERT ID HOLLERITH.
+CVTSK   V+C,$X2,B108                    ! INCREMENT TO NEXT FIELD
+        BZXCZ,CNVT0                     ! TRY NEXT FIELD
+CVTID   LV,$X2,CVIX2                    ! COLUMN LOC + COUNT
+        LX,$X3,CVIX3
+CVTI2   CT0011(V+I)(BU,9),.12($X2)      ! MINOR SORT 1-9
+        L(BU,7),$LZC,43                       ! BRING DOWN LEFT ZERO COUNT
+        BB,-.12-.3($X2),CVTI1          ! TEST FOR 12 PUNCH
+        +I(BU,24),9,43                  ! STEP TO NEXT BLOCK
+        BB,-.12-.2($X2),CVTI1          ! TEST FOR 11 PUNCH
+        +I(BU,24),9,43                        ! INCREMENT BLOCK
+        BZB,-.13($X2),$+3.              ! CHK ZERO ROW
+        BB,$AOC+.6,CVTI1                ! CHK FOR NUMBER PUNCH
+        -I(BU,24),18,43
+        +I(BU,24),9,43                        ! INCREMENT BLOCK
+CVTI1   LV,$X4,$R                       ! LOAD INDEX FROM ACCUMULATOR
+        L(BU,8),TYPE($X4)                     ! FETCH CODE
+        ST(V+IC)(BU,8,8),.8($X3)        ! STORE IN IMAGE
+        BZXCZ,CVTI2                     ! DECODE NEXT COL.
+        BZB,$MB+.40,CTLCX1              ! BYPASS IF INITIAL LOAD
+        Z,$R
+        CT0011(BU,10),CTLCD+.48+.2      ! COL 5
+        BRZ,$+1.32
+        C0011(BU,4),$LZC+.3             ! UNITS
+        CT0011(BU,10),CTLCD+.36+.2      ! COL 4
+        BRZ,$+1.32
+        C0011(BU,4),$LZC+.3,4
+        CV(DU,8,4),
+        ST(BU,5),CDID+.1,68
+! ROUTINE TO DECODE + STORE
+! NUMBER OF PASSES DESIRED
+CTLCX1  Z,$R
+        LVI,$X2,0                       ! WILL INDEX ADDRESS
+        LVI,$X3,0
+        LCI,$X3,3
+! ---- PDF p.15
+CTLCX2  CT0011(BU,9),CTLCD+.96+.2($X2),64! COL 7,8,+9 HAVE PASS NO.
+        BRZ,$+1.32                      ! BYPASS ADD IF ZERO
+        +(BU,3,1),$LZC+.04,($X3)
+        V+,$X3,VF1
+        V+,$X2,VF2
+        CB,$X3,CTLCX2
+        ST(BU,18,1),PSLMT
+CTLCX   B,$
+RCDDK   CCW,RDR,CWTEM                   ! WAIT FOR READR READY
+        BZB,CWTEM+.18,RCDDK
+        RD(SEOP),RDR,CWDK               ! READ ENTIRE PROGRAM
+        SIC,RDWTX
+        B,RDWT                          ! WAIT FOR END OF XFR
+        L(BU,6),CWTEM+.19               ! CHECK FOR UK
+        BRZ,RCDDK1
+        CCW,RDR,CWTEM
+        BZB,CWTEM+.23,$-1.0             ! WAIT FOR CS
+        REL(SEOP),RDR
+        LCI,$X10,4
+        CB,$X10,$
+        B,RCDDK
+RCDDK1  LCV(BU,6),ID+.18                ! STORE SEQ NO.
+        ST(BU,4),PO+.3,4                ! IN IMAGES
+        ST(BU,4),PO+.11
+        ST(BU,4),SEQ+.3,4
+        ST(BU,4),SEQ+.11
+        LI(BU,18),(8)765432.            ! SET UP LAST CW IDENT
+        LVI,$X2,CW2                     ! REFILL ADDRESS FOR CHAIN
+        LCI,$X2,30.                     ! UP TO 30 CHAIN LINKS
+        LVI,$X1,CW2                     ! LOCATION OF CNTR WRD
+CMF     CM0000(BU,1),.26($X1)           ! CLEAR MULTIPLE FLAG
+        LX,$X0,0($X1)                   ! BRING UP ORIGINAL CW
+        BZB,.25($X1),STID               ! TEST FOR NO CHAIN
+        BXVZ,STID                       ! TEST FOR ZERO VALUE FROM LAST REFILL
+        SR,$X0,$X1                      ! SET VAL XI FROM REFILL ADDR
+        LVI,$X3,-CW1+65.0               ! SET CW REFILL TO CW2+N+1
+        V+,$X3,$X2
+        LR,$X0,$X3
+        CB+,$X2,CMF                     ! CHAIN UP TO LIMIT
+STID    ST(BU,18),.46($X2)
+        L(BU,64),CHAR                   ! STORE ID
+        ST(BU),PO1
+        LX,$X3,CVX3                     ! INSERT BRANCHES
+BDST2   L(V+I)(BU,19),.19($X3),45       ! LOAD ADDRESS
+        BRZ,BDST1                       ! NON IN POSITION
+        CM0000(BU,19),-.19($X3)        ! CLEAR STORAGE
+        LV,$X5,$R                       ! SET ADDRESS IN INDEX
+        L(BU,32),BD                     ! LOAD BRANCH TO CONTROL
+BDST    ST(BU,32),0($X5)                ! STORE IN PROGRAM
+BDST1   CB,$X3,BDST2
+        L(BU,12),CTLCD+.12              ! CHECK COLUMN 2
+        KFI(BU,24),(8)20.40             ! COMPARE TO M
+        L(BU,1),$AE                     ! SET TO NOP OR BRANCH
+        CM1010(BU,1),BNOP+.19           ! ACCORDING TO COMPARE RESULT
+CDDKX   B,$                             ! EXIT
+BD      BD,RETRN-CW1+64.0               ! RETURN TO CONTROL ROUTINE
+! ---- PDF p.16
+TPWRT   CCW,TC1,CWTEM                   ! CHECK IF READY
+        BZB,CWTEM+.18,TNR
+        W(SEOP),TC1,CW1K                ! WRITE CONTROL + PROGRAM
+TPWRX   B,$                             ! EXIT
+TNR     CTL(SEOP),CNSL,127.0              ! TAPE NOT READY
+        LVI,$X14,TNRM
+        SIC,CNSWX                       ! WRITE CONSOLE
+        B,CNSWT
+        CCW,TC1,CWTEM
+        BZB,CWTEM+.23,$-1               ! WAIT FOR CHAN SIG
+        REL(SEOP),TC1
+        B,TPWRT                         ! TRY AGAIN
+ERRCD   LVI,$X14,CRDER
+        CTL(SEOP),CNSL,127.0
+        SIC,CNSWX
+        B,CNSWT                         ! CONSOLE WRITE
+        CCW,RDR,CWTEM                   ! WAIT FOR CHAN SIG
+        BZB,CWTEM+.23,$-1.0
+        REL(SEOP),RDR                   ! CLEAR CHANNEL
+ERCDX   B,RCTLC                         ! READ CONTROL CARD
+CNSWT   CCW,CNSL,CWTEM
+        BB,$MB+.32,CNSWX                ! BYPASS PRINT
+        BZB,CWTEM+.18,CNSWX             ! CONSOLE NOT READY
+CNWT1   BB,CWTEM+.24,CNSWT              ! WAIT FOR SEOP
+        TI,4,0($X14),MSG
+        W(SEOP),CNSL,CNSCW
+CNSWX   B,$                             ! EXIT
+RTPWT   CCW,TC2,CWTEM                   ! WAIT FOR SEOP
+        BB,CWTEM+.24,RTPWT
+RTPWX   $B,0
+TPWT    CCW,TC1,CWTEM                   ! GET CTL WRD
+        BB,CWTEM+.24,TPWT               ! WAIT FOR SEOP
+TPWTX   B,$                             ! EXIT.
+RDWT    CCW,RDR,CWTEM                   ! GET CTL WRD
+        BB,CWTEM+.21,RDWT1              ! CHECK FOR END EXCEPT
+        BB,CWTEM+.24,RDWT               ! WAIT FOR SEOP
+RDWTX   B,$                             ! EXIT
+RDWT1   CCW,RDR,CWTEM                   ! WAIT FOR CHAN SIG
+        BZB,CWTEM+.23,RDWT1
+        REL(SEOP),RDR                   ! CLEAR
+        BB,CWTEM+.22,RDWTX
+        RD(SEOP),RDR,CWTEM              ! CONTINUE READ
+RPTWT   CCW,TC2,CWTEM
+        BB,CWTEM+.24,RTPWT
+        B,RDWT
+CWTEM   CW,0                            ! TEMP STORAGE
+CWCTL   CW(CR),CTLCD,15                 ! READS 1 CARD + IX FOR CHECK
+CVX2    XW,CTLCD+.134,6               ! START COL 12 ROW 0
+CVX3    XW,BDAD,6                       ! START ADDRESS CONVERTED
+! ---- PDF p.17
+CVIX3   XW,CHAR,8                       ! HOLLERITH CODES
+CWDK    CW(CCR),CW2,1,CW2               ! READ CW + CHAIN
+CW1K    CW(CCR),CW1A1,RL,CW2            ! WRITE IPL RECORD
+CWETR   CW(CD),ECT,ECW1A-ECT+1
+CWRD1   CW(CR),CWTP,1
+CWTP    CW,0
+CWLST   CW,0
+CWTR    CW(SCCR),,ID-CW1A1,CWTR1        ! SKIP FIRST PART
+CNSCW   CW(CR),CONS,7
+CWTR1   CW(CCR),ID,RL-ID+CW1A1,CW2
+CWTR2   CW(SCCR),,RL-CH2+CW1A1,CW2      ! SKIP END OF CTL REC
+CTLCD   DR(BU,12),(80)                  ! 80 COLUMNS.
+CONS    DR(BU),(3)                      ! LITES
+MSG     DR(BU),(4)                      ! TYPEWRITER
+TYPO    DD(BU,8),(8)375
+SEQ     (IQS*)DD(BU,8,8),00. *          ! SEQUENCE NO
+CHAR    DR(BU,8,8),(8)                  ! IDENTITY
+        DD(BU,8,8),(8)376
+        CNOP
+FIN     DD(BU,8),(8)375
+        (IQS*)DD(BU,8,8),END*
+        DD(BU,8,8),(8)376               ! END CODE
+        CNOP
+CRDER   DD(BU,8),(8)375                 ! CAR RTN
+! IQS*)DD(BU,8,8),CARD ERROR-RELOAD CONTROL CARD*
+        DD(BU,8,8),(8)376               ! END
+        CNOP
+HDG     DD(BU,8,8),(8)375
+        (IQS*)DD(BU,8,8),PROGRAM SEQUENCE*
+        DD(BU,16,8),(8)176775           ! DOUBLE SPACE
+        (IQS*)DD(BU,8,8),NO. IDENTITY*
+        DD(BU,8,8),(8)376
+        CNOP
+TNRM    (IQSZ)DD(BU,8,8),  TC1 UNIT 0 NOT RDY.Z
+        DD(BU,16),(8)176776
+        CNOP
+TPER    (IQS*)DD(BU,8,8), TAPE ERR-STATUS BITS  *
+ST      (IQS*)DD(BU,8,8),0000000*
+        DD(BU,16,8),(8)176776
+B36     VF,.36
+VF1     VF,1.32
+VF2     VF,-0.12
+B108    VF,.108
+CDID    DR(BU,6),(1)
+CVIX2   VF,CTLCD+.867                 ! ID COLUMN START-73
+BDAD    DR(BU,19),(6)                   ! ADDRESSES FOR BRANCH DISABLE
+TYPE    (IQS*)DD(BU,8,8),ABCDEFGHIJKLMNOPQR0STUVWXYZ123456789 *
+CH1     CW(CDSC),CW1A1,CH2-CW1A1+1,CH2
+! ---- PDF p.18
+        SLC,(8)547.
+! THIS CONTROL ROUTINE STARTS AT
+! LOCATION 100(8).
+ECT     CW(CR),64.,RL-1
+ENDTP   BD,ECW-ENDTP+65.0
+EWT     CCW,TC1($X7),ECW-ENDTP+64.
+        BB,ECW-ENDTP+64.24,EWT-ENDTP+64.
+EWX     B,0($X15)
+ECW     XW,-1                           ! CONTROL WORD WITH SEOP SET
+        LI(BU,18),(8)765432.            ! FIND CHAN NUMBER OF IPL
+        LX,$X7,$Z                       ! REFILL FIELD OF CW WILL HAVE ID
+ECSH    CCW,TC1($X7),ECW-ENDTP+64.      ! CHK ALL CW S
+        KF(BU,18),ECW-ENDTP+64.46       ! COMPARE REFILL ADDR TO ID
+        BAE,$-ENDTP+65.0                ! THIS IS IT
+        CBH,$X7,ECSH-ENDTP+64.          ! KEEP SEARCHING
+        B,EWAIT-ENDTP+64.0
+EREAD   RD(SEOP),TC1($X7),ECW1A-ENDTP+64.! READ FIRST RECORD
+EWAIT   SIC,$X15
+        B,EWT-ENDTP+64.
+        REW(SEOP),TC1($X7)              ! REWIND
+! WAIT FOR CHANNEL SIGNAL
+        CCW,TC1($X7),ECW-ENDTP+64.
+        BZB,ECW-ENDTP+64.23,$-ENDTP+63.
+        REL(SEOP),TC1($X7)
+        B,EREAD-ENDTP+64.0              ! TO READ RECORD
+        CNOP
+CH3     DD(BU,64),(8)0001321006000212000762   ! CW(CDSC),EWT,END-EWT+1,END
+ECW1A   CW(CCR),$-ENDTP+64.,1,$-ENDTP+64.
+!
+TC1     SYN, 16.0                       ! SYN,32
+TC2     SYN, 16.32                      ! SYN,33
+RDR     SYN, 18.0                       ! SYN,36
+CNSL    SYN, 19.32                      ! SYN,39
+RL      SYN, CH2-CW1A1
+! ---- PDF p.19
+! THIS CONTROL ROUTINE STARTS AT
+! LOCATION 100(8).
+        SLC,(8)577.
+! LOAD SELF + CHAIN
+CW1A1   CW(CCR),64.,RL-1,CW2-CW1+64.
+CW1     BD,CW3-CW1+65.0
+WAITC   CCW,TC1($X7),CW3-CW1+64.        ! WAIT FOR SEOP
+        BB,CW3-CW1+64.24,WAITC-CW1+64.
+WTXC    B,0($X15)                       ! EXIT
+CW3     XW,-1
+        LI(BU,18),(8)765432.            ! FIND CHANNEL NUMBER OF IPL
+        LX,$X7,$Z                       ! REFILL FIELD OF CW WILL HAVE ID
+CHSCH   CCW,TC1($X7),CW3-CW1+64.        ! CHK ALL CW S
+        KF(BU,18),CW3-CW1+64.46         ! COMPARE ID TO REFILL FIELD
+        BAE,$-CW1+65.                   ! THIS WAS THE CHAN
+        CBH,$X7,CHSCH-CW1+64.           ! KEEP SEARCHING-
+        B,WAIT-CW1+64.0
+READ    RD(SEOP),TC1($X7),CW1A-CW1+64.  ! READ NEXT RECORD
+WAIT    SIC,$X15
+        B,WAITC-CW1+64.                 ! TO COMMON WAIT
+        SVA,$X7,TCID-CW1+64.0
+        LVI,$X6,0
+        LCI,$X6,8
+        REL(SEOP),TC1($X6)
+        CBH,$X6,$-CW1+64.0-.32
+TEST    L(BU,6),CW3-CW1+64.0+.19        ! LOAD STATUS BITS
+        BZRZ,$-CW1+64.0                 ! HANG IF ANY ERRORS
+        C0011(BU,32),$MB                ! CONVET SWITCH POSITION
+        BRZ,EXIT-CW1+64.                ! NONE SET
+        LV,$X3,ID-CW1+64.               ! TEST SWITCH POSITION
+        BB,$MB($X3),EXIT-CW1+64.
+TST     LI(BU,6),31,55                  ! CHECK IF ANY SELECTIONS
+        -(BU,6),ID-CW1+64.18,55
+        BRZ,BKSPC-CW1+64.
+        LV,$X4,$R
+        L(BU),$MB+.1($X3),64($X4)       ! ANY ABOVE ID
+        BRZ,BKSPC-CW1+64.               ! NONE ABOVE
+        B,READ-CW1+64.0                 ! MOVE TAPE FORWARD.
+BKSPC   LV,$X2,7.0                      ! RESET IX TO LOWEST SELECTION
+BK1     CTL(SEOP),TC1($X7),(8)176.              ! BACK ONE RECORD
+        SIC,$X15
+        B,WAITC-CW1+64.
+        V+,$X2,B1-CW1+64.0              ! STEP COUNTER
+        KV,$X2,ID-CW1+64.0              ! WAIT UNTIL IX IS STEPPED HIGHER
+        BZXH,BK1-CW1+64.0               ! THAN ID
+        B,READ-CW1+64.0                 ! TAPE IN POSITION-READ NEXT RECO
+B1      VF,.1
+! ---- PDF p.20
+EXIT    CCW,CNSL,CW3-CW1+64.0
+        BZB,CW3-CW1+64.0+.18,BNOP-CW1+64.0-.32
+        W(SEOP),CNSL,TY-CW1+64.0        ! WRITE ID
+CN      CCW,CNSL,CW3-CW1+64.0
+        BB,CW3-CW1+64.0+.24,CN-CW1+64.0 ! WAIT FOR SEOP
+        SIC,WTX-CW1+64.                 ! TO MAN INTUN IF REQUIRED
+BNOP    B,WAIT63-CW1+64.0               ! CHANGED TO NOP IF NOT NEEDED
+OUT     LV,$X1,CW2-CW1+64.0             ! SET EXIT ADDRESS
+        M+1(BU,18),WTX-CW1+64.32        ! STEP PASS COUNTER
+        B,0($X1)                        ! TO START OF PROGRAM
+! RETURN FROM MAIN PROGRAM AFTER A PASS
+RETRN   LVI,$X0,0                       ! LOAD PASS COUNT
+        M+1(BU,18),RETRN-CW1+64.        ! STEP PASS COUNT
+PSLMT   KVI,$X0,0                       ! COMPARE TO LIMIT
+        BZXE,OUT-CW1+64.0
+TCID    LVI,$X7,0                       ! SET UP CHANNEL NUMBER
+        CM0000(BU,18),RETRN-CW1+64.     ! CLEAR PASS COUNTER
+        LOC(SEOP),TC1($X7),0.0             ! SET UP TAPE
+        SIC,$X15
+        B,WAITC-CW1+64.
+        CTL(SEOP),TC1($X7),(8)157.
+        SIC,$X15
+        B,WAITC-CW1+64.
+        CTL(SEOP),TC1($X7),(8)36.
+        SIC,$X15
+        B,WAITC-CW1+64.
+        C0011(BU,32),$MB                ! CONVERT SELECTION
+        BRZ,READ-CW1+64.                ! NO SELECTION-CONTINUE
+        LV,$X3,ID-CW1+64.               ! SET X3 TO ID
+        LV,$X2,$AOC-.12                 ! HOW MANY SELECTIONS
+        KVI,$X2,.32
+        BXH,TST-CW1+64.                 ! MORE THAN ONE
+        BB,$MB+.37,OUT-CW1+64.0         ! INDEFINITE LOOP SELECTED
+        SIC,WTX-CW1+64.0                ! TO MINT LOOP
+        B,WAIT63-CW1+64.0
+WTAFT   B,TEST-CW1+64.0                 ! AFTER LOOP-TRY AGAIN
+WAIT63  LX,$X0,WTX-CW1+64.              ! DISPLAY LOCATION IN UPPER
+        SX,$X0,$UB                      ! AND PASS COUNT IN LOWER BOUNDARIES
+        L(BU,1),$MB+.63                 ! SET INITIAL SETTING OF MB63
+        CM1010(BU,1),WT2+.30-CW1+64.    ! MODIFY BRANCH IND ON/OFF
+WT1     L(BU,1),$MB+.63                 ! LOAD ONE BIT
+WT2     BZRZ,WT1-CW1+64.0               ! WAIT FOR CHANGE
+        CNOP
+WTX     B,$                             ! EXIT WHEN CHANGED
+        VF,0                            ! PASS COUNTER
+        SLC,(8)750.0
+ID      VF,0
+TY      CW(CR),$-CW1+65.
+        DR(BU),(3)
+        DD(BU,8,8),(8)375
+PO      (IQS*)DD(BU,32,8),00.  *
+PO1     DD(BU,64),0
+        DD(BU,8,8),(8)376
+! ---- PDF p.21
+CW1A    CW(CCR),$-CW1+64.,1,$-CW1+64.   ! SIMULATE IPL
+CW2     CW,0
+CH2     CW(CDSC),ECT,CH3-ECT+1,CH3
+END     CW(CR),END,15,END
+        END,START

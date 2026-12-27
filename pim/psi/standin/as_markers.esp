@@ -121,6 +121,15 @@ attribute markers := [];
 :erase_marker(W, M) :- M!shown == 0, !;
 :erase_marker(W, M) :- xored(W, M), M!shown := 0;
 
+% :get_marker_size(W, M, ^Wd, ^Ht), :get_marker_position(W, M, ^X, ^Y) --
+% cbcdss (IFS No.69, 2026-12-27): b_tree.esp:1018-1021, 1075, 1925-1930
+% (the tree browser's scroll bar): what set_marker_size/4 and
+% set_marker_position/4 set (INFERENCE from the names; body OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:get_marker_size(_, M, Wd, Ht) :- Wd = M!w, Ht = M!h;
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:get_marker_position(_, M, X, Y) :- X = M!x, Y = M!y;
+
 % INTERPOLATED (selector and arguments USAGE MENDELS marker.esp:114,
 % :415 `(W, X, Y)`, a dot of the window's inside; body OURS): the mouse
 % cursor moved to that dot (the coordinator's mouse, coordinator.esp

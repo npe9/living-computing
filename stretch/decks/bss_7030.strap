@@ -221,6 +221,10 @@
 !      p.10's words with K = I, U = I (each IOD a unit), and R = the reels
 !      named, one more for each IOD; and less the 18 words of the chain's own
 !      IOD, whose tables are above BSS's upper limit while it writes at U.
+!   M8 (2026-12-25) as the last link of several, BSS reads its cards from TWS
+!      (p.7 "from the disk"), from arc 0, the region's word 7.0 arcs, in the
+!      loader's form (M3), and writes them back without the B cards it drops:
+!      never ahead of its reading.  docs/lpc.md.
 !
 ! REGISTERS: $4 the card, $5-$8 and $10-$14 table walkers, $9 the print
 ! position, $15 linkage (LVI,$15,$+1.0 / B,routine / B,0($15)); a routine
@@ -1452,12 +1456,50 @@ NXIN    LVI, $15, $+1.0
 NXX     LX, $15, NXSV
         B, 0($15)
 INCARD  LVI, $4, CARDB
+        L(BU,18), CREG+0.0
+        KI(BU,18), 1
+        BZAE, INDSK              ! not the only link: from TWS (M8)
         B, $MCP                  ! $SCR (C22-6678-1 pp.19-20)
         , $SCR
         , CARDB
         , 1.0
         , 0
         B, SCORD                 ! no more cards (M2)
+        B, 0($15)
+INDSK   L(BU,8), INJ
+        KI(BU,8), 0
+        BZAE, IND1
+        L(BU,18), INARC          ! the next arc
+        K(BU,18), CREG+7.0
+        BAE, SCORD               ! no branch card
+        ST(BU,18), ARCLOC
+        LV, $10, ARCLOC
+        B, $MCP
+        , $LOCS
+        , TWSIOD
+        , 0($10)
+        B, $MCP
+        , $RD
+        , TWSIOD
+        , INCW
+        B, $MCP
+        , $WAIT
+        , TWSIOD
+        L(BU,5), TOE+1.9
+        KI(BU,5), 2
+        BZAE, ARCERR
+        L(BU,18), INARC
+        +I(BU,18), 1
+        ST(BU,18), INARC
+        LVI, $10, INBUF+2.0
+        SV, $10, INP
+        LI(BU,8), 34
+IND1    -I(BU,8), 1
+        ST(BU,8), INJ
+        LV, $10, INP
+        TI, 15, 0($10), CARDB
+        V+I, $10, 15.0
+        SV, $10, INP
         B, 0($15)
 ! TWPUT: CARDB to TWS (M3), unless it is a B card of no use to MCP there.
 TWPUT   L(BU,12), CARDB
@@ -1737,6 +1779,10 @@ TOE     DR(BU,64), 2             ! TWS's table of exits: four $RETs
         , $RET
 ARCCW   CW, ARCB, 512
 ARCP    XW, ARCB+2.0
+INCW    CW, INBUF, 512
+INP     XW, INBUF+2.0
+INJ     DD(BU,64), 0             ! cards left in INBUF
+INARC   DD(BU,64), 0             ! the next arc to read
 ARCLOC  DD(BU,64), 0
 TWARC   DD(BU,64), 0             ! arcs written
 TWOFF   DD(BU,64), 0             ! the next card's place on TWS
@@ -1909,5 +1955,6 @@ CARDB   SYN, BSSORG+4352.0
 ARCB    SYN, BSSORG+4368.0
 LIBB    SYN, BSSORG+4880.0
 LDIR    SYN, BSSORG+5392.0
+INBUF   SYN, BSSORG+5904.0
 INPUT   SYN, $
         END, BSS

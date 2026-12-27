@@ -69,7 +69,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 
 import gog_esp  # noqa: E402
 
-LIMIT = 120      # s for a whole session (about 12 s measured, 2026-12-10)
+LIMIT = 400      # s for a whole session (about 12 s measured, 2026-12-10; the 2026-12-26 routes 60-150 s)
 _RUN = {}
 
 
@@ -127,7 +127,9 @@ class Compile(unittest.TestCase):
         # CIL (2026-12-15): espc's divide/3 row (blt 43, psi/readme/cil.md)
         # compiles gakushu_set get_center/8 and the 3 locals calling it:
         # 7 refused (MEASURED against espc.py before that row)
-        self.assertEqual(len(rep['refused']), 7)
+        # Kappa-II (2026-12-26): bytes# a constant (psi/readme/kappa2.md):
+        # the 3 constant macros and the locals calling them, 7 -> 0
+        self.assertEqual(len(rep['refused']), 0)
 
 
 class Session(unittest.TestCase):
@@ -199,7 +201,6 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 157998,
                                        'start': 172865, 'move': 173519, 'white': 173733,
                                        'pass': 174213, 'pass2': 176169})
-
 
 class Units(unittest.TestCase):
     def test_when_macro(self):

@@ -1,0 +1,64 @@
+   0.1s home file proftest.kl1 (7381 bytes) from <repo>/pim/docs/shell_probe_2026-12-23_rows8-22/proftest.kl1
+   0.1s PIM/m on multi-core: N = 4 PE threads (one OS thread a PE), heap_limit 25165824 cells a PE; booting PIMOS 3.6
+
+You are at the PIMOS shell, on 4 PE threads.  Type a line and press
+Return; PIMOS's reply follows.  `quit` on its own line (or Ctrl-D) ends.
+The FEP does not echo, so your typing shows only as you type it.
+Typed lines are read by PIMOS one at a time, as at its console.
+
+13 queens (KLIC 2.002 disttest/nq13.kl1), one line at a time:
+    cn                           how many PEs PIMOS sees
+    compile                      the KL1 compiler; it asks for files:
+    !package work                  compile into package `work`
+    klicshim                       io:outstream (a 20-line shim)
+    nq13_s0                        nq13.kl1, ported
+    !exit                          back to Shell>>
+    listener                     the KL1 Listener
+    default_package(work).
+    statistics.                  print reductions after each goal
+    main:main.                   73712
+    exit.                        back to Shell>>
+
+N queens (disttest/nqueen.kl1): compile `klicshim` and `nqueen_s0` the
+same way, then at the Listener `main:main(12).` (14200) or
+`main:main(14).` (365596).  Your own file: give `--file my.kl1` when
+starting, and compile `my` the same way.
+
+Login procedure starts.OK. Your initial program starts.
+Good luck!
+PE00 console> PIMOS V 3.600 20-May-93
+PE00 console> LOCAL  LOGIN SERVICE STARTS ***
+PE00 console> (  INTo) 00 00000000
+PE00 console> CANNOT MAKE A TCPIP LOGIN SERVICE!!
+PE00 console> (  INTo) 00 00000000
+Shell>> ** KL1 Compiler **
+COMPILE> Package : work
+!WARNING! not included in the working packages : work
+COMPILE> Compile File : PSI::>sys>user>pmpsi>proftest.kl1.1
+!WARNING! no with_macro declaraion. assumed `pimos'.
+[proftest.kl1@0] Compile Module : proftest
+=>  :- module proftest .
+Compile Succeeded : proftest
+
+"work:: proftest" Loaded
+Total Number of Warning : 1
+COMPILE> Shell>> *** KL1 LISTENER (V 3.600 20-May-93) ***
+DEFAULT PACKAGE   : pimos
+CURRENT DIRECTORY : >sys>user>pmpsi
+
+[1] 
+[2]  ?? Interruption (3000 msec): Attention accepted
+ 1: proftest: loop
+  82797597 reductions
+  3500 msec
+
+[3]  X = after1
+
+[4]  ?? Interruption (2999 msec): Attention accepted
+ 2: proftest: farloop
+  85652924 reductions
+  3531 msec
+
+[5]  X = after2
+
+[6] Shell>> 

@@ -124,10 +124,10 @@ guide) adds CREATE. We follow TM-112 **RM**.
 | REAL SIZE: the black part inside the box at real size; the parameters come from the box | p18 | RM |
 | SCALE: `Grid size (5-25) ? ` | p18; TM-115 p36, p104 | RM |
 | registers: click an empty one to store the black part, a full one to fetch it into black | p19 B.3.6; TM-115 p103 | RM |
-| middle / double middle in the pattern window: reshape or move the box | p19 B.3.7 2-3 | RM (coded; see decision 3) |
+| middle / double middle in the pattern window: reshape or move the box | p19 B.3.7 2-3 | RM (2026-12-27: reaches the window, `BOX_TRIP`) |
 | ROTATE, REFLECT, DRAW LINE: `X is not implemented yet.` | p18 B.3.4 ("not yet implemented") | RM |
 | HELP: `HELP is not implemented yet.` | TM-112 p17; TM-115 p108 says "a message of encouragement" | RM per TM-112 (see decision 5) |
-| DRAW: the message only; mouse motion is not followed | p18 B.3.4 7 | OURS stub (see decision 6) |
+| DRAW: the pen follows the mouse in the pattern window, painting with the brush; a left click quits (2026-12-27) | p18 B.3.4 7 | RM |
 
 Dialogues use `font_temporary_window`, TM-115 p92-94's name. It is
 placed at (420, 400) **OURS**.
@@ -152,9 +152,7 @@ Not driven:
 
 - HELP, REFLECT and DRAW LINE. These give the same message path as
   ROTATE.
-- DRAW.
 - An abort (an empty answer) at a name prompt.
-- The middle-button box commands (decision 3).
 
 ## File formats (`psi/font_files.py`, each rule labelled there)
 
@@ -177,7 +175,7 @@ Not driven:
 - Load reads a registered pair. Failing that, it reads the held
   `>sys>font>NAME.font` **OURS**.
 
-## Verified (`psi/test_font_editor.py`, 16 tests)
+## Verified (`psi/test_font_editor.py`, 17 tests)
 
 - The codec:
   - the six held fonts re-encode byte-equal;
@@ -195,7 +193,7 @@ Not driven:
   loader and equals the held `A` plus the two dots. The pair agrees.
   The held `>sys>font>test_11.font` is untouched.
 - 0 glyph boxes (`winfb.MISSING_DRAWS` empty).
-- 12 injections, all caught as documented (the test's header), two of
+- 14 injections, all caught as documented (the test's header), two of
   them the held-file guard.
 - Screens: `docs/simpos/screens/font_editor_<n>_<step>.png`, 20 of them.
 
@@ -214,16 +212,15 @@ these:
 
 Open questions for the owner:
 
-3. **Middle button.** The coordinator always opens the window
-   manipulator on a middle click, so the box can't be reshaped or moved
-   live. The code exists but is not tested. In SIMPOS 1.00 the
-   manipulator was on the system menu (TM-125 p8).
+3. **Middle button** (closed 2026-12-27). The editor asks the coordinator
+   for the whole mouse (`take_mouse/2`), so a middle click on it reshapes
+   or moves the box, and the window manipulator does not open over it.
 4. **1.00's per-window selection** (TM-115 ch. 4's select/deselect
    notes) is not modelled. Windows react directly to clicks.
 5. **HELP**: we follow TM-112 ("not implemented"), not TM-115 p108's "a
    message of encouragement".
-6. **DRAW** needs mouse motion, which the stand-ins do not deliver. It
-   is a stub.
+6. **DRAW** (closed 2026-12-27) follows the mouse through the same
+   `take_mouse/2`.
 7. **The prompt and message words** are OURS. TM-115 names the
    dialogues, not their text.
 8. **font_13** (the figure's font) is not held, so the trip uses

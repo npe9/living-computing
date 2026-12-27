@@ -1,0 +1,530 @@
+{
+"app": "voronoi",
+"exchanges": [
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": " The value of task: package is gdcc . \nLoad File : PSI::>sys>user>pmpsi>shell.sav.1\n\"gdcc:: set\" Loaded\n\"gdcc:: expander_sub\" Loaded\n\"gdcc:: expander_commands\" Loaded\n\"gdcc:: ground_term\" Updated\n\"gdcc:: exp_cs\" Loaded\n\"gdcc:: var\" Loaded\n\"gdcc:: query\" Loaded\n\"gdcc:: wconvert\" Loaded\n\"gdcc:: pe_spec\" Loaded\n\"gdcc:: rule_project\" Loaded\n\"gdcc:: gdcc_expander\" Loaded\n\"gdcc:: gdcc\" Loaded\n\"gdcc:: override_pool\" Loaded\n\"gdcc:: expand_options\" Loaded\n\"gdcc:: gdcc_mac\" Loaded\n\"gdcc:: expand_utility\" Loaded\n\"gdcc:: list\" Loaded\n\"gdcc:: gdcc_expander_main\" Loaded\n\"gdcc:: std_block\" Loaded\n\"gdcc:: trans_block\" Loaded\n\"gdcc:: convert\" Updated\nLoad Succeeded\n The value of task: package is alg . \nLoad File : PSI::>sys>user>pmpsi>alg.sav.1\n\"alg:: mole\" Loaded\n\"alg:: find\" Loaded\n\"alg:: std_con\" Loaded\n\"alg:: solver\" Loaded\n\"alg:: for_debug\" Loaded\n\"alg:: wombat\" Loaded\n\"alg:: poly_filter\" Loaded\n\"alg:: poly\" Loaded\n\"alg:: criteria\" Loaded\n\"alg:: ask_daemon\" Loaded\n\"alg:: pe_spec\" Updated\n\"alg:: rule_project\" Updated\n\"alg:: interface\" Loaded\n\"alg:: maze\" Loaded\n\"alg:: otter\" Loaded\n\"alg:: rule_db\" Loaded\n\"alg:: platypus\" Loaded\n\"alg:: rewrite\" Loaded\nLoad Succeeded\n The value of task: package is simplex . \nLoad File : PSI::>sys>user>pmpsi>simplex_if.sav.1\n\"simplex:: std_con\" Loaded\n\"simplex:: solver\" Loaded\n\"simplex:: std\" Loaded\n\"simplex:: ground_term\" Updated\n\"simplex:: var\" Updated\n\"simplex:: smp_util\" Loaded\n\"simplex:: poly_filter1\" Loaded\n\"simplex:: poly\" Loaded\n\"simplex:: rule_project1\" Loaded\n\"simplex:: smplx_if\" Loaded\n\"simplex:: simplex\" Loaded\n\"simplex:: contents\" Loaded\n\"simplex:: defns\" Loaded\n\"simplex:: list\" Updated\n\"simplex:: smplx\" Loaded\nLoad Succeeded\n The value of task: package is bool . \nLoad File : PSI::>sys>user>pmpsi>bool.sav.1\n\"bool:: solver\" Loaded\n\"bool:: bool\" Loaded\n\"bool:: bool_if\" Loaded\nLoad Succeeded\n The value of task: package is parser . \nLoad File : PSI::>sys>user>pmpsi>parser.sav.1\n\"parser:: reader\" Loaded\n\"parser:: variable\" Updated\n\"parser:: var_util\" Loaded\n\"parser:: kl1cmp_wrap\" Updated\n\"parser:: transform\" Loaded\n\"parser:: parms\" Loaded\n\"parser:: analyze\" Loaded\n\"parser:: translator\" Loaded\n\"parser:: output\" Loaded\n\"parser:: normalize\" Loaded\nLoad Succeeded\n The value of task: package is gdcc . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : gdcc\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] change_macro(gdcc:: gdcc_expander) .\n [pimos] => [gdcc:: gdcc_expander]\n\n[2]  # set_mode(go) .\n\n[3] default_package gdcc .\n\n[4] display_variables(all) .\n\n[5] display_alloc(all) .\n\n[6] display_constraints(all) .\n\n[7]  # use(alg), # register(alg,alg) .\n\n[8] remember .\n\n[9] print_depth 16 .\n\n[10] print_length 128 .\n\n[11] st .\n 1296 reductions\n 9 msec\n\n % End of take ( PSI::>sys>user>pmpsi>gdcc.com.1 ) %\n\n[12]  The value of task: package is voronoi . \n** KL1 Compiler **\nParameter File : \"PSI::>sys>user>pmpsi>compile.param.1\"\n\nCompile File : PSI::>sys>user>pmpsi>backet.kl1.1\n[backet.kl1@0] Compile Module : backet\n=>  :- module backet .\nCompile Succeeded : backet\n\n!WARNING![backet.kl1@33] unused predicate found : make_backet_size/ 2\n=> make_backet_size(Num,Size) :- true |\n      N := Num  - 1 ,\n      rational: eval( - N  ** 6/(6* 5* 4* 3* 2) + N  ** 4/(4* 3* 2) - N  ** 2/ 2+ 1,NN) ,\n      max(NN,1,M) ,\n      rational: rational_to_float(M,F) ,\n      floating_point_to_integer(F,I) ,\n      exp(2,I,Size) .\nCompile File : PSI::>sys>user>pmpsi>balancer.kl1.1\n[balancer.kl1@0] Compile Module : multi_level_load_balancer\n=>  :- module multi_level_load_balancer .\nCompile Succeeded : multi_level_load_balancer\n\nCompile File : PSI::>sys>user>pmpsi>db.kl1.1\n[db.kl1@0] Compile Module : db\n=>  :- module db .\nCompile Succeeded : db\n\nCompile File : PSI::>sys>user>pmpsi>env.kl1.1\n[env.kl1@0] Compile Module : env\n=>  :- module env .\nCompile Succeeded : env\n\nCompile File : PSI::>sys>user>pmpsi>file_io.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[file_io.kl1@0] Compile Module : file_io\n=>  :- module file_io .\nCompile Succeeded : file_io\n\nCompile File : PSI::>sys>user>pmpsi>stot.kl1.1\n[stot.kl1@0] Compile Module : stot\n=>  :- module stot .\nCompile Succeeded : stot\n\nCompile File : PSI::>sys>user>pmpsi>vline.kl1.1\n[vline.kl1@0] Compile Module : vline\n=>  :- module vline .\nCompile Succeeded : vline\n\nCompile File : PSI::>sys>user>pmpsi>voronoi_fig.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[voronoi_fig.kl1@0] Compile Module : voronoi_fig\n=>  :- module voronoi_fig .\nCompile Succeeded : voronoi_fig\n\nCompile File : PSI::>sys>user>pmpsi>vpoint.kl1.1\n[vpoint.kl1@0] Compile Module : vpoint\n=>  :- module vpoint .\nCompile Succeeded : vpoint\n\nCompile File : PSI::>sys>user>pmpsi>vpoly.kl1.1\n[vpoly.kl1@0] Compile Module : vpoly\n=>  :- module vpoly .\nCompile Succeeded : vpoly\n\nCompile File : PSI::>sys>user>pmpsi>demo3.gdcc.1\n*** Translating module demo3 ***\n*** Analyzing ***\n*** Normalizing ***\n*** Transforming ***\n*** Output ***\n[demo3.gdcc] Compile Module : demo3\nCompile Succeeded : demo3\n\nCompile File : PSI::>sys>user>pmpsi>roundr3.gdcc.1\n*** Translating module disp_voronoi_with_round3 ***\n*** Analyzing ***\n*** Normalizing ***\n*** Transforming ***\n*** Output ***\n[roundr3.gdcc] Compile Module : disp_voronoi_with_round3\nCompile Succeeded : disp_voronoi_with_round3\n\nCompile File : PSI::>sys>user>pmpsi>vexec.gdcc.1\n*** Translating module voronoi_exec ***\n*** Analyzing ***\n*** Normalizing ***\n*** Transforming ***\n*** Output ***\n[vexec.gdcc] Compile Module : voronoi_exec\nCompile Succeeded : voronoi_exec\n\n\"voronoi:: file_io\" Loaded\n\"voronoi:: disp_voronoi_with_round3\" Loaded\n\"voronoi:: voronoi_exec\" Loaded\n\"voronoi:: demo3\" Loaded\n\"voronoi:: voronoi_fig\" Loaded\n\"voronoi:: multi_level_load_balancer\" Loaded\n\"voronoi:: backet\" Loaded\n\"voronoi:: vpoly\" Loaded\n\"voronoi:: env\" Loaded\n\"voronoi:: vline\" Loaded\n\"voronoi:: vpoint\" Loaded\n\"voronoi:: db\" Loaded\n\"voronoi:: stot\" Loaded\nTotal Number of Warning : 3\nCompilation Time = 16333 [MSEC]\n\"voronoi:: file_io\" Updated\n\"voronoi:: disp_voronoi_with_round3\" Updated\n\"voronoi:: voronoi_exec\" Updated\n\"voronoi:: demo3\" Updated\n\"voronoi:: voronoi_fig\" Updated\n\"voronoi:: multi_level_load_balancer\" Updated\n\"voronoi:: backet\" Updated\n\"voronoi:: vpoly\" Updated\n\"voronoi:: env\" Updated\n\"voronoi:: vline\" Updated\n\"voronoi:: vpoint\" Updated\n\"voronoi:: db\" Updated\n\"voronoi:: stot\" Updated\nRelink Succeeded\nUnload File : PSI::>sys>user>pmpsi>voronoi.sav.1\n  voronoi::voronoi_fig unloaded\n  voronoi::stot unloaded\n  voronoi::file_io unloaded\n  voronoi::vpoly unloaded\n  voronoi::vline unloaded\n  voronoi::vpoint unloaded\n  voronoi::db unloaded\n  voronoi::voronoi_exec unloaded\n  voronoi::multi_level_load_balancer unloaded\n  voronoi::disp_voronoi_with_round3 unloaded\n  voronoi::demo3 unloaded\n  voronoi::backet unloaded\n  voronoi::env unloaded\nUnload Succeeded\nShell>> "
+},
+{
+"from_psi": [],
+"to_psi": [
+"00000079000000000000025900000004000000000000000a00000000000000282370236d237023732369000a2376236f2372236f236e236f2369217421742376236f2372236f236e236f23692132236623652370"
+],
+"typed": [
+"take(\"voronoi.com\")."
+],
+"shown": " 3531 reductions\n 21 msec\n\n[13]  # use(simplex), # register(simplex,simplex) .\n 4 reductions\n 0 msec\n\n[14] default_package voronoi .\n 1355 reductions\n 10 msec\n\n[15] demo3: go .\n"
+},
+{
+"from_psi": [
+"00000079000000000000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000008000000002369236e23692374"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000c236e236f2372236d2361236c"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000010000000012374236f23702132236d2365236e2375"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000200040000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff0000000800000004236c236f23612364"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000079000000000000000100000001000000d42150214e214e2331233623382124233523352335214f2124214e2339233523342124233423352339214f2124214e2336233323332124233623322337214f2124214e2339233123352124233123352339214f2124214e2332233423332124233223372333214f2124214e2334233323352124233523302331214f2124214e23312330233923352124233423382339214f2124214e2333233323362124233723342337214f2124214e233623332330212423362339214f2124214e2334233823332124233123392338214f214f2124233123302151"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000010000000012374236f23702132236d2365236e2375"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000200020000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff000000100000000523632361236c2363214a23312330214b"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000079000000000000000100000001000000362150214e233021272331214f21242331212423312124236e2375236d214a2337214b2124215023312124233121512124236f236e21510000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff000000da00000005237223652364236923732370214a214e214e2331233623382124233523352335214f2124214e2339233523342124233423352339214f2124214e2336233323332124233623322337214f2124214e2339233123352124233123352339214f2124214e2332233423332124233223372333214f2124214e2334233323352124233523302331214f2124214e23312330233923352124233423382339214f2124214e2333233323362124233723342337214f2124214e233623332330212423362339214f2124214e2334233823332124233123392338214f214f214b2406"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000421492149"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff000000b600000003215023312336233821242335233523352124214e214e21502332233823322124233423332334215121242150233021242333233523392151214f2124214e21502333233123352124233523392335215121242150233021242338233723312151214f2124214e2150233323312335212423352339233521512124215023322338233221242334233323342151214f2124214e215023302124233823372331215121242150233021242333233523392151214f214f21512333"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff000000ca00000003215023392335233421242334233523392124214e214e2150233723312333212423332333233721512124215023362339233921242333233623332151214f2124214e21502331233023362333212423322339233221512124215023372331233321242333233323372151214f2124214e21502331233023362333212423322339233221512124215023392334233721242338233323362151214f2124214e2150233923342337212423382333233621512124215023362339233921242333233623332151214f214f21512333"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff0000011e00000003215023362333233321242336233223372124214e214e2150233623392339212423332336233321512124215023362335233121242333233723392151214f2124214e2150233523362334212423382338233621512124215023342337233321242336233523392151214f2124214e2150233623352331212423332337233921512124215023342337233321242336233523392151214f2124214e2150233923362331212423382338233621512124215023392334233721242338233323362151214f2124214e2150233923342337212423382333233621512124215023362339233921242333233623332151214f2124214e2150233923362331212423382338233621512124215023352336233421242338233823362151214f214f21510023"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff0000011a00000003215023392331233521242331233523392124214e214e2150233723312333212423332333233721512124215023372331233021242333233023392151214f2124214e215023312332233223302124233223302336215121242150233123302336233321242332233923322151214f2124214e21502331233023362333212423322339233221512124215023372331233321242333233323372151214f2124214e21502338233023382124233021512124215023372331233021242333233023392151214f2124214e2150233123322332233021242332233023362151212421502331233223322330212423302151214f2124214e2150233123322332233021242330215121242150233823302338212423302151214f214f2151214f"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff000000d200000003215023322334233321242332233723332124214e214e2150233323392335212423332333233921512124215023322338233221242334233323342151214f2124214e21502332233823322124233423332334215121242150233021242333233523392151214f2124214e21502333233923352124233323332339215121242150233223382339212423302151214f2124214e2150233223382339212423302151212421502330212423302151214f2124214e2150233021242333233523392151212421502330212423302151214f214f21512124"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff000000f200000003215023342333233521242335233023312124214e214e2150233623352331212423332337233921512124215023342337233321242336233523392151214f2124214e2150233623352331212423332337233921512124215023332339233521242333233323392151214f2124214e2150233323392335212423332333233921512124215023322338233221242334233323342151214f2124214e2150233423372333212423362335233921512124215023332331233521242335233923352151214f2124214e2150233323312335212423352339233521512124215023322338233221242334233323342151214f214f2151214e"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000100000000032150233123302339233521242334233823392124214e214e215023312332233223302124233223302336215121242150233123302336233321242332233923322151214f2124214e2150233923362331212423382338233621512124215023392334233721242338233323362151214f2124214e21502331233023362333212423322339233221512124215023392334233721242338233323362151214f2124214e21502331233223322330212423382338233621512124215023392336233121242338233823362151214f2124214e215023312332233223302124233823382336215121242150233123322332233021242332233023362151214f214f2151"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff000000e200000003215023332333233621242337233423372124214e214e2150233523362334212423382338233621512124215023342337233321242336233523392151214f2124214e2150233423372333212423362335233921512124215023332331233521242335233923352151214f2124214e21502333233123352124233523392335215121242150233021242338233723312151214f2124214e21502335233623342124233823382336215121242150233021242338233823362151214f2124214e215023302124233823382336215121242150233021242338233723312151214f214f21512151"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff000000880000000321502336233323302124233623392124214e214e21502337233123302124233323302339215121242150233423332339212423302151214f2124214e21502338233023382124233021512124215023372331233021242333233023392151214f2124214e215023382330233821242330215121242150233423332339212423302151214f214f2151"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff0000013a00000003215023342338233321242331233923382124214e214e2150233623392339212423332336233321512124215023362335233121242333233723392151214f2124214e2150233723312333212423332333233721512124215023362339233921242333233623332151214f2124214e21502337233123302124233323302339215121242150233423332339212423302151214f2124214e2150233723312333212423332333233721512124215023372331233021242333233023392151214f2124214e2150233623352331212423332337233921512124215023332339233521242333233323392151214f2124214e21502333233923352124233323332339215121242150233223382339212423302151214f2124214e215023342333233921242330215121242150233223382339212423302151214f214f21510000"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000008000000032333233623342337"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000010000000012374236f23702132236d2365236e2375"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000200050000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff0000000c00000004237323652361237223632368"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000079000000000000000100000001000000122150233523392337212423342334233921510000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000188000000052366236c237523732368214a21502335212423342333233521242335233023312124214e214f2124214e214f2124214e21502150233423372333213f212123312124233623352339213f21212331215121242150233623352331213f212123312124233323372339213f2121233121512151212421502150233423372333213f212123312124233623352339213f21212331215121242150233323312335213f212123312124233523392335213f2121233121512151212421502150233223382332213f212123312124233423332334213f21212331215121242150233323312335213f212123312124233523392335213f2121233121512151212421502150233323392335213f212123312124233323332339213f21212331215121242150233223382332213f212123312124233423332334213f2121233121512151212421502150233323392335213f212123312124233323332339213f21212331215121242150233623352331213f212123312124233323372339213f2121233121512151214f2151214b"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000079000000000000000100000001000000082374237223752365"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff0000000c00000004237323652361237223632368"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000010000000012374236f23702132236d2365236e2375"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000200060000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff0000000c00000004236223612363236b23652374"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000079000000000000000100000001000000082374237223752365"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000010000000012374236f23702132236d2365236e2375"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000200070000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff0000000a000000042363236c2365236123722365"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000421492149"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000010000000012374236f23702132236d2365236e2375"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000200030000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000006000000042361236423642132"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000002a214e214e2336233923372124233623372339214f2124214e2332233923372124233223372339214f214f0000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000044000000052364236923732370213223762370236f2369236e2374214a214e214e2336233923372124233623372339214f2124214e2332233923372124233223372339214f214f214b"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000790000000000000001000000010000000421492149"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000010000000012374236f23702132236d2365236e2375"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000002000f0000"
+],
+"to_psi": [
+"00000079000000000000026c00000002ffffffff00000006000000022365236e23642132"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000007900000000000000010000000100000000"
+],
+"to_psi": [
+"00000079000000000000004600000000",
+"00000079000000000000003c00000000"
+],
+"typed": [],
+"shown": " 1777142 reductions\n 3722 msec\n\n % End of take ( PSI::>sys>user>pmpsi>voronoi.com.1 ) %\n\n[16] "
+},
+{
+"from_psi": [
+"00000079000000000000000100000000"
+],
+"to_psi": [],
+"typed": [],
+"shown": ""
+}
+],
+"result": {
+"stop": "would suspend: no process is ready: <simpos##process> is suspended",
+"ended": null,
+"where": [
+"simpos##process @47e",
+"simpos##process:suspend/2 @6",
+"simpos##stream @78",
+"simpos##stream @54",
+"pimfep##fep_scsi_output @1a9",
+"pimfep##fep_scsi_output:goal/1 @4",
+"simpos##as_program @74",
+"simpos##as_program @6a",
+"<simpos##process> ends @0"
+],
+"given": [
+[
+1,
+"go"
+],
+[
+4,
+"load"
+],
+[
+6,
+"file_name"
+],
+[
+7,
+"option"
+],
+[
+9,
+"calculate"
+],
+[
+11,
+"do_it"
+],
+[
+25,
+"search"
+],
+[
+27,
+"point"
+],
+[
+30,
+"found"
+],
+[
+32,
+"display_backet"
+],
+[
+34,
+"backets"
+],
+[
+36,
+"clear"
+],
+[
+39,
+"add_point"
+],
+[
+41,
+"point_1"
+],
+[
+42,
+"point_2"
+],
+[
+43,
+"points_done"
+],
+[
+46,
+"finish"
+]
+],
+"left": [],
+"screen": {
+"sha256": "6b524d73128ccc49bf5a5dbc8b99c1d395affe349d1bcd02ed85de0c142575bd",
+"dots": 118174
+},
+"pimos": "nothing left to run, 982 goals waiting",
+"instructions": 184753318,
+"exchanges": 50,
+"not_typed": []
+}
+}

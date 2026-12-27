@@ -1,0 +1,220 @@
+{
+"app": "consort",
+"exchanges": [
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": " The value of task: package is work . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>bignum_macro.mac.1\n[bignum_macro.mac@0] Compile Module : bignum_macro\n=>  :- macro_module(bignum_macro) .\nCompile Succeeded : bignum_macro\n\n\"work:: bignum_macro\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 2217 [MSEC]\n\n[2] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>long_macro.mac.1\n[long_macro.mac@0] Compile Module : long_macro\n=>  :- macro_module(long_macro) .\nCompile Succeeded : long_macro\n\n\"work:: long_macro\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 918 [MSEC]\n\n[3] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>rational.kl1.1\n[rational.kl1@0] Compile Module : rational\n=>  :- module rational .\nCompile Succeeded : rational\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>bignum.kl1.1\n[bignum.kl1@0] Compile Module : bignum\n=>  :- module bignum .\nCompile Succeeded : bignum\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>c_util.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[c_util.kl1@0] Compile Module : c_util\n=>  :- module c_util .\nCompile Succeeded : c_util\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>long_fn.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[long_fn.kl1@0] Compile Module : long_with_filter\n=>  :- module long_with_filter .\nCompile Succeeded : long_with_filter\n\n[long_fn.kl1@20] Compile Module : long\n=>  :- module long .\nCompile Succeeded : long\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>toFloatInDic.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[toFloatInDic.kl1@0] Compile Module : real_to_float_in_dic\n=>  :- module real_to_float_in_dic .\nCompile Succeeded : real_to_float_in_dic\n\n\"work:: long_with_filter\" Loaded\n\"work:: long\" Loaded\n\"work:: rational\" Updated\n\"work:: bignum\" Updated\n\"work:: c_util\" Loaded\n\"work:: real_to_float_in_dic\" Loaded\nTotal Number of Warning : 3\nCompilation Time = 53402 [MSEC]\n\n[4] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>gcd.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[gcd.kl1@0] Compile Module : gcd\n=>  :- module gcd .\nCompile Succeeded : gcd\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>gb_ctl2.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[gb_ctl2.kl1@0] Compile Module : gb_ctl\n=>  :- module gb_ctl .\nCompile Succeeded : gb_ctl\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>new_gb.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[new_gb.kl1@0] Compile Module : gb\n=>  :- module gb .\nCompile Succeeded : gb\n\n\"work:: gcd\" Loaded\n\"work:: gb_ctl\" Loaded\n\"work:: gb\" Loaded\nTotal Number of Warning : 3\nCompilation Time = 6477 [MSEC]\n\n[5] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>smp_util.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[smp_util.kl1@0] Compile Module : smp_util\n=>  :- module smp_util .\nCompile Succeeded : smp_util\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>wsmplx3-2.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[wsmplx3-2.kl1@0] Compile Module : smplx\n=>  :- module smplx .\nCompile Succeeded : smplx\n\n\"work:: smp_util\" Loaded\n\"work:: smplx\" Loaded\nTotal Number of Warning : 2\nCompilation Time = 11289 [MSEC]\n\n[6] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interface1.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interface1.kl1@0] Compile Module : interv_interface\n=>  :- module interv_interface .\nCompile Succeeded : interv_interface\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interv3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv3.kl1@0] Compile Module : interv3\n=>  :- module interv3 .\nCompile Succeeded : interv3\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interv3_util2.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv3_util2.kl1@0] Compile Module : interv3_util2\n=>  :- module interv3_util2 .\nCompile Succeeded : interv3_util2\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interv3_util1.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv3_util1.kl1@0] Compile Module : interv3_util1\n=>  :- module interv3_util1 .\nCompile Succeeded : interv3_util1\n\n!WARNING! register shortage in the guard 64 time(s) : new_constraint_var02/ 7\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interv3_util3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv3_util3.kl1@0] Compile Module : interv3_util3\n=>  :- module interv3_util3 .\nCompile Succeeded : interv3_util3\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interv3_util4.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv3_util4.kl1@0] Compile Module : interv3_util4\n=>  :- module interv3_util4 .\nCompile Succeeded : interv3_util4\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interv3_gt.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv3_gt.kl1@0] Compile Module : interv3_gt\n=>  :- module interv3_gt .\nCompile Succeeded : interv3_gt\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interv3_util5.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv3_util5.kl1@0] Compile Module : interv3_util5\n=>  :- module interv3_util5 .\nCompile Succeeded : interv3_util5\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>interv3_ge.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv3_ge.kl1@0] Compile Module : interv3_ge\n=>  :- module interv3_ge .\nCompile Succeeded : interv3_ge\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>intere3.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[intere3.kl1@0] Compile Module : intere3\n=>  :- module intere3 .\nCompile Succeeded : intere3\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>intere3_util1.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[intere3_util1.kl1@0] Compile Module : intere3_util1\n=>  :- module intere3_util1 .\nCompile Succeeded : intere3_util1\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>enter3_eq.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[enter3_eq.kl1@0] Compile Module : enter3_eq\n=>  :- module enter3_eq .\nCompile Succeeded : enter3_eq\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>enter3_gt.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[enter3_gt.kl1@0] Compile Module : enter3_gt\n=>  :- module enter3_gt .\nCompile Succeeded : enter3_gt\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>enter3_ge.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[enter3_ge.kl1@0] Compile Module : enter3_ge\n=>  :- module enter3_ge .\nCompile Succeeded : enter3_ge\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>process3_eq.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[process3_eq.kl1@0] Compile Module : process3_eq\n=>  :- module process3_eq .\nCompile Succeeded : process3_eq\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>process3_exp.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[process3_exp.kl1@0] Compile Module : process3_exp\n=>  :- module process3_exp .\nCompile Succeeded : process3_exp\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>process3_gt.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[process3_gt.kl1@0] Compile Module : process3_gt\n=>  :- module process3_gt .\nCompile Succeeded : process3_gt\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>process3_ge.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[process3_ge.kl1@0] Compile Module : process3_ge\n=>  :- module process3_ge .\nCompile Succeeded : process3_ge\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>listener_util.kl1.1\n[listener_util.kl1@0] Compile Module : listener_util\n=>  :- module listener_util .\nCompile Succeeded : listener_util\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>for_loop.kl1.1\n[for_loop.kl1@0] Compile Module : for_loop\n=>  :- module for_loop .\nCompile Succeeded : for_loop\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>for_long.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[for_long.kl1@0] Compile Module : long_result\n=>  :- module long_result .\nCompile Succeeded : long_result\n\n[for_long.kl1@43] Compile Module : check_rational_type\n=>  :- module check_rational_type .\nCompile Succeeded : check_rational_type\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>result1.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[result1.kl1@0] Compile Module : interv_result\n=>  :- module interv_result .\nCompile Succeeded : interv_result\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>window_in.kl1.1\n[window_in.kl1@0] Compile Module : window_disp_in\n=>  :- module window_disp_in .\nCompile Succeeded : window_disp_in\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>interv>window_out.kl1.1\n[window_out.kl1@0] Compile Module : window_disp_out\n=>  :- module window_disp_out .\nCompile Succeeded : window_disp_out\n\n\"work:: for_loop\" Loaded\n\"work:: enter3_gt\" Loaded\n\"work:: interv3_gt\" Loaded\n\"work:: check_rational_type\" Loaded\n\"work:: enter3_eq\" Loaded\n\"work:: long_result\" Loaded\n\"work:: process3_eq\" Loaded\n\"work:: process3_ge\" Loaded\n\"work:: interv3_util2\" Loaded\n\"work:: interv3_util1\" Loaded\n\"work:: window_disp_out\" Loaded\n\"work:: process3_gt\" Loaded\n\"work:: interv3_util4\" Loaded\n\"work:: interv3\" Loaded\n\"work:: process3_exp\" Loaded\n\"work:: intere3_util1\" Loaded\n\"work:: interv_interface\" Loaded\n\"work:: interv_result\" Loaded\n\"work:: interv3_util5\" Loaded\n\"work:: window_disp_in\" Loaded\n\"work:: listener_util\" Loaded\n\"work:: interv3_util3\" Loaded\n\"work:: interv3_ge\" Loaded\n\"work:: enter3_ge\" Loaded\n\"work:: intere3\" Loaded\nTotal Number of Warning : 21\nCompilation Time = 50446 [MSEC]\n\n[7] ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>dummy_debug_w.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dummy_debug_w.kl1@0] Compile Module : debug_window\n=>  :- module debug_window .\nCompile Succeeded : debug_window\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>dummy_err_disp.kl1.1\n[dummy_err_disp.kl1@0] Compile Module : error_disp\n=>  :- module error_disp .\nCompile Succeeded : error_disp\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>debug_copy.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[debug_copy.kl1@0] Compile Module : debug_copy\n=>  :- module debug_copy .\nCompile Succeeded : debug_copy\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>grouping.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[grouping.kl1@0] Compile Module : grouping\n=>  :- module grouping .\nCompile Succeeded : grouping\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>calc_all.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[calc_all.kl1@0] Compile Module : calc_all\n=>  :- module calc_all .\nCompile Succeeded : calc_all\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>call_to_smplx.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[call_to_smplx.kl1@0] Compile Module : call_to_smplx\n=>  :- module call_to_smplx .\nCompile Succeeded : call_to_smplx\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>smp_sec.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[smp_sec.kl1@0] Compile Module : smplx_section\n=>  :- module smplx_section .\nCompile Succeeded : smplx_section\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>eval.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[eval.kl1@0] Compile Module : eval\n=>  :- module eval .\nCompile Succeeded : eval\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>msg_check.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[msg_check.kl1@0] Compile Module : message_checker\n=>  :- module message_checker .\nCompile Succeeded : message_checker\n\n[msg_check.kl1@23] Compile Module : consort_break\n=>  :- module consort_break .\nCompile Succeeded : consort_break\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>conv.kl1.1\n[conv.kl1@0] Compile Module : consort_data_convert\n=>  :- module consort_data_convert .\nCompile Succeeded : consort_data_convert\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>interv_sec.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interv_sec.kl1@0] Compile Module : interv_sec\n=>  :- module interv_sec .\nCompile Succeeded : interv_sec\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>gb_sec.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[gb_sec.kl1@0] Compile Module : gb_sec\n=>  :- module gb_sec .\nCompile Succeeded : gb_sec\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>gb_part.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[gb_part.kl1@0] Compile Module : gb_part\n=>  :- module gb_part .\nCompile Succeeded : gb_part\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>freeze_ineq.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[freeze_ineq.kl1@0] Compile Module : freeze_ineq\n=>  :- module freeze_ineq .\nCompile Succeeded : freeze_ineq\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>freeze_proc.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[freeze_proc.kl1@0] Compile Module : freeze_proc\n=>  :- module freeze_proc .\nCompile Succeeded : freeze_proc\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>freeze_remove.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[freeze_remove.kl1@0] Compile Module : freeze_remove\n=>  :- module freeze_remove .\nCompile Succeeded : freeze_remove\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>sel_solv.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[sel_solv.kl1@0] Compile Module : select_solv\n=>  :- module select_solv .\nCompile Succeeded : select_solv\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>remove_div.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[remove_div.kl1@0] Compile Module : remove_divide\n=>  :- module remove_divide .\nCompile Succeeded : remove_divide\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>data_proc.kl1.1\n[data_proc.kl1@0] Compile Module : data_proc\n=>  :- module data_proc .\nCompile Succeeded : data_proc\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>enter_rel.kl1.1\n[enter_rel.kl1@0] Compile Module : enter_rel\n=>  :- module enter_rel .\nCompile Succeeded : enter_rel\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>freeze_sec.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[freeze_sec.kl1@0] Compile Module : freeze_sec\n=>  :- module freeze_sec .\nCompile Succeeded : freeze_sec\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>consort_1pe.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[consort_1pe.kl1@0] Compile Module : consort\n=>  :- module consort .\nCompile Succeeded : consort\n\nCompile File : PSI::>sys>user>pmpsi>kl1_source>consort>main.kl1.1\n[main.kl1@0] Compile Module : kl1_start\n=>  :- module kl1_start .\nCompile Succeeded : kl1_start\n\n!WARNING![main.kl1@13] unused predicate found : to_consort_with_performance/ 8\n=> to_consort_with_performance(Query,Stm,Answer,StmR,TIM,MSec,TIMR,Msec) :-\n    wait(Query) |\n      TIM =[get_count(Now),Next|TIMR] ,\n      to_consort_with_p(Now,Query,Stm,Answer,StmR,Next,MSec,Msec) .\n\"work:: select_solv\" Loaded\n\"work:: debug_copy\" Loaded\n\"work:: error_disp\" Loaded\n\"work:: freeze_sec\" Loaded\n\"work:: eval\" Loaded\n\"work:: interv_sec\" Loaded\n\"work:: gb_part\" Loaded\n\"work:: debug_window\" Loaded\n\"work:: smplx_section\" Loaded\n\"work:: freeze_proc\" Loaded\n\"work:: consort_data_convert\" Loaded\n\"work:: freeze_remove\" Loaded\n\"work:: calc_all\" Loaded\n\"work:: data_proc\" Loaded\n\"work:: consort\" Loaded\n\"work:: kl1_start\" Loaded\n\"work:: consort_break\" Loaded\n\"work:: enter_rel\" Loaded\n\"work:: call_to_smplx\" Loaded\n\"work:: gb_sec\" Loaded\n\"work:: grouping\" Loaded\n\"work:: freeze_ineq\" Loaded\n\"work:: message_checker\" Loaded\n\"work:: remove_divide\" Loaded\nTotal Number of Warning : 19\nCompilation Time = 39347 [MSEC]\n\n[8] "
+},
+{
+"from_psi": [],
+"to_psi": [
+"00000194000000000000025900000004000000000000000a000000000000001c2370236d237023732369212123752373236523722174217423642361237423612132236723652374"
+],
+"typed": [
+"kl1_start:start(\"me:rect.dat\",new,T)."
+],
+"shown": ""
+},
+{
+"from_psi": [
+"00000194000000000000000100000000"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff000000160000006e236d23652127237223652363237421252364236123742372"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000194000000000000000100000001000000122361236c236c2132237223652373236523740000"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff00000014000000012361236e2373237723652372214a236f236b214b"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000001940000000000000001000000010000000a237223652373236523740000"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff00000056000000012361236e2373237723652372214a214e214a236e2365237721322365236e23762124236b23652379214a2331214b214b2124214a236f236c236421322365236e23762124236b23652379214a2330214b214b214f214b2121"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000194000000000000000100000001000000242373236523742132236c236f236f23702132236e2375236d236223652372214a2333214b"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff00000016000000012361236e2373237723652372214a237323652374214b2377"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000001940000000000000001000000010000008e2365236e237423652372213223722365236c236123742369236f236e214a214e214a214a23732375236d2124233121242330214b21242365237823702124214e214a2378216123312330215c214a215d2379214b2124214e237821242379214f214b2124214a2379216123312330215c214a215d2378214b2124214e237921242378214f214b214f214b214f214b0000"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff0000001e000000012361236e2373237723652372214a2373237523632363236523732373214b2376"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000194000000000000000100000001000000a82365236e237423652372213223722365236c236123742369236f236e214a214e214a214a23612372236523612124233121242330214b21242365237823702124214e214a237021612378217623792124214e23702124237821242379214f214b2124214a237821612370213f23792124214e23782124237021242379214f214b2124214a237921612370213f23782124214e23792124237021242378214f214b214f214b214f214b"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff0000001e000000012361236e2373237723652372214a2373237523632363236523732373214b2376"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000001940000000000000001000000010000005e2365236e237423652372213223722365236c236123742369236f236e214a214e214a214a236c236f23772124233121242330214b21242369236e236523712124214e214a23782164216123312124214e2378214f214b214f214b214f214b0000"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff0000001e000000012361236e2373237723652372214a2373237523632363236523732373214b2376"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000001940000000000000001000000010000001623672365237421322361236c236c23642369236323730000"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff000000f2000000012361236e2373237723652372214a214e214a23702124236d2369236e237523732369236e236621242375236e236b236e236f2377236e21242369236e2366214b2124214a23782124233121252330233023302330233023302345215c233021242375236e236b236e236f2377236e21242369236e2366214b2124214a23792124236d2369236e237523732369236e236621242375236e236b236e236f2377236e2124233921252330233023302330233023302345215c2330214b2124214a236e23312124236d2369236e237523732369236e236621242375236e236b236e236f2377236e21242369236e2366214b214f214b2368"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000194000000000000000100000001000000642365236e237423652372213223722365236c236123742369236f236e214a214e214a214a236c23612372236723652124233121242330214b21242369236e236523712124214e214a237021642161233223312124214e2370214f214b214f214b214f214b"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff0000001e000000012361236e2373237723652372214a2373237523632363236523732373214b2373"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000001940000000000000001000000010000001623672365237421322361236c236c23642369236323730000"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff00000134000000012361236e2373237723652372214a214e214a23702124233221252331233023302330233023302345215c233121242375236e236b236e236f2377236e2124233921252330233023302330233023302345215c2331214b2124214a23782124233221252333233323332333233323332345215c233021242375236e236b236e236f2377236e2124233721252339233023302330233023302345215c2330214b2124214a23792124233221252331233023302330233023302345215c233021242375236e236b236e236f2377236e2124233721252336233623362336233623372345215c2330214b2124214a236e23312124233221252331233023302330233023302345215c233121242375236e236b236e236f2377236e2124233921252330233023302330233023302345215c2331214b214f214b"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000001940000000000000001000000010000001c236523762361236c2375236123742365214a2370216421612330214b"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff0000001e000000012361236e2373237723652372214a2373237523632363236523732373214b2330"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000001940000000000000001000000010000001c236523762361236c2375236123742365214a2378216421612338214b"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff00000018000000012361236e2373237723652372214a236623612369236c214b"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000001940000000000000001000000010000001c236523762361236c2375236123742365214a2378216421612335214b"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff0000001e000000012361236e2373237723652372214a23732375237323702365236e2364214b2330"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"00000194000000000000000100000001000000062365236e23640000"
+],
+"to_psi": [
+"00000194000000000000026c00000002ffffffff000000080000000323732374236f2370"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"0000019400000000000000010000000100000004236f236b"
+],
+"to_psi": [
+"00000194000000000000004600000000",
+"00000194000000000000003c00000000"
+],
+"typed": [],
+"shown": " T = 0\n\n[9] "
+},
+{
+"from_psi": [
+"00000194000000000000000100000000"
+],
+"to_psi": [],
+"typed": [],
+"shown": ""
+}
+],
+"result": {
+"stop": "would suspend: no process is ready: <simpos##process> is suspended",
+"ended": null,
+"where": [
+"simpos##process @47e",
+"simpos##process:suspend/2 @6",
+"simpos##stream @78",
+"simpos##stream @54",
+"pimfep##fep_scsi_output @1a9",
+"pimfep##fep_scsi_output:goal/1 @4",
+"simpos##as_program @74",
+"simpos##as_program @6a",
+"<simpos##process> ends @0"
+],
+"given": [
+[
+1,
+"start"
+],
+[
+15,
+"return_key"
+]
+],
+"left": [],
+"screen": {
+"sha256": "6b524d73128ccc49bf5a5dbc8b99c1d395affe349d1bcd02ed85de0c142575bd",
+"dots": 118174
+},
+"pimos": "nothing left to run, 931 goals waiting",
+"instructions": 1112835773,
+"exchanges": 19,
+"not_typed": []
+}
+}

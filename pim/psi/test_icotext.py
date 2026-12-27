@@ -103,10 +103,11 @@ class Compile(unittest.TestCase):
         self.assertEqual(len(rep['dropped']), 1)
         self.assertTrue(rep['dropped'][0].startswith('src/ki_dat.esp'))
         self.assertEqual(rep['failed'], {})
-        self.assertEqual(sorted((r[0], r[1][0]) for r in rep['refused']), [
-            ('ict4##bunkatu', 'doushi_shikaku'), ('ict4##imi_draw_win', '$or$100'),
-            ('ict4##imi_draw_win', '$or$109'), ('ict4##imi_draw_win', '$or$111'),
-            ('ict4##imi_draw_win', '$or$99'), ('ict4##imi_draw_win', 'dummy')])
+        # 6 -> 0 (DESQ, 2026-12-26 and 27: espc puts a variable that no goal
+        # before a built-in could bind as a new variable, permanent ones
+        # too): bunkatu's doushi_shikaku and imi_draw_win's $or$99, $or$100,
+        # $or$109, $or$111 and dummy compile
+        self.assertEqual(rep['refused'], [])
         self.assertEqual(len(rep['replaced']), 9)
 
 
@@ -326,6 +327,14 @@ class Units(unittest.TestCase):
         list(m.solve_send(w, 'close', [w]))
         i = K.deref(m.get_slot(w, 'icon_window'))
         self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (0, 1))
+        # selected with the mouse elsewhere (the window over it hidden: sme,
+        # 2026-12-27) it stays; with the mouse on it, it opens
+        for _ in m.solve_send(i, 'has_been_selected', [i]):
+            break
+        self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (0, 1))
+        c = K.ClassRef('simpos##coordinator')
+        for s, d in (('mouse_x', 'x'), ('mouse_y', 'y')):
+            m.set_slot(c, s, K.deref(m.get_slot(i, d)) + 2)
         for _ in m.solve_send(i, 'has_been_selected', [i]):
             break
         self.assertEqual((K.deref(m.get_slot(w, 'active')), K.deref(m.get_slot(i, 'active'))), (1, 0))

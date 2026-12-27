@@ -1,0 +1,149 @@
+% formula_proc.kl1: operations on linear forms in the internal
+% representation (TM-882 p. 1).  RECONSTRUCTED-FROM-MANUAL: the operations
+% are those the rules of pp. 5-6 need; names and layout OURS.
+%
+% Reals are the machine's 32-bit floats.  Two coefficients nearer than
+% 0.00001 are taken as equal (OURS; the manual does not say).
+
+:- module formula_proc.
+:- public merge_forms/4, add_form/3, mult_form/3, take_var/4, sign/2,
+          supp/4, value/3, not_above/3, add_lin/3, mult_lin/3.
+
+% min(V1 ++ V2) for sup, max for inf: one number at most, no form twice,
+% and the infinite one that decides alone.
+merge_forms(K,[],V,Val) :- wait(K) | Val=V.
+merge_forms(K,[F|Fs],V,Val) :- true | insert(K,F,V,V1), merge_forms(K,Fs,V1,Val).
+
+insert(_,F,[],Val) :- true | Val=[F].
+insert(sup,minus_infinite,[_|_],Val) :- true | Val=[minus_infinite].
+insert(inf,infinite,[_|_],Val) :- true | Val=[infinite].
+insert(sup,infinite,V,Val) :- V=[_|_] | Val=V.
+insert(inf,minus_infinite,V,Val) :- V=[_|_] | Val=V.
+insert(K,lin(C,Ts),[F|Fs],Val) :- true | insert1(F,K,C,Ts,Fs,Val).
+
+insert1(infinite,sup,C,Ts,_,Val) :- true | Val=[lin(C,Ts)].
+insert1(minus_infinite,sup,_,_,_,Val) :- true | Val=[minus_infinite].
+insert1(infinite,inf,_,_,_,Val) :- true | Val=[infinite].
+insert1(minus_infinite,inf,C,Ts,_,Val) :- true | Val=[lin(C,Ts)].
+insert1(lin(D,Us),K,C,Ts,Fs,Val) :- true |
+    same_terms(Ts,Us,YN), insert2(YN,K,C,Ts,D,Us,Fs,Val).
+
+% The same variables with the same coefficients: the tighter number stays.
+insert2(yes,sup,C,Ts,D,_,Fs,Val) :- C$=<D | Val=[lin(C,Ts)|Fs].
+insert2(yes,sup,C,Ts,D,_,Fs,Val) :- C$>D  | Val=[lin(D,Ts)|Fs].
+insert2(yes,inf,C,Ts,D,_,Fs,Val) :- C$>=D | Val=[lin(C,Ts)|Fs].
+insert2(yes,inf,C,Ts,D,_,Fs,Val) :- C$<D  | Val=[lin(D,Ts)|Fs].
+insert2(no,K,C,Ts,D,Us,Fs,Val) :- true |
+    Val=[lin(D,Us)|V1], insert(K,lin(C,Ts),Fs,V1).
+
+same_terms([],[],YN) :- true | YN=yes.
+same_terms([],[_|_],YN) :- true | YN=no.
+same_terms([t(A,X)|Ts],Us,YN) :- true |
+    take(X,Us,B,Us1), D$:=A-B, sign(D,S), same1(S,Ts,Us1,YN).
+
+same1(zero,Ts,Us,YN) :- true | same_terms(Ts,Us,YN).
+otherwise.
+same1(_,_,_,YN) :- true | YN=no.
+
+% a linear form added to every form of a list
+add_form(_,[],Val) :- true | Val=[].
+add_form(L,[F|Fs],Val) :- true |
+    add_lin(L,F,G), Val=[G|V1], add_form(L,Fs,V1).
+
+add_lin(lin(C,Ts),lin(D,Us),R) :- true |
+    E$:=C+D, add_terms(Ts,Us,Vs), R=lin(E,Vs).
+add_lin(lin(_,_),infinite,R) :- true | R=infinite.
+add_lin(lin(_,_),minus_infinite,R) :- true | R=minus_infinite.
+add_lin(infinite,F,R) :- wait(F) | R=infinite.
+add_lin(minus_infinite,F,R) :- wait(F) | R=minus_infinite.
+
+add_terms([],Us,Vs) :- true | Vs=Us.
+add_terms([t(A,X)|Ts],Us,Vs) :- true |
+    take(X,Us,B,Us1), C$:=A+B, sign(C,S), add1(S,C,X,Vs,Vs1),
+    add_terms(Ts,Us1,Vs1).
+
+add1(zero,_,_,Vs,Vs1) :- true | Vs=Vs1.
+otherwise.
+add1(_,C,X,Vs,Vs1) :- true | Vs=[t(C,X)|Vs1].
+
+% a form's coefficient of X (0.0 when it has none) and the rest
+take_var(X,lin(C,Ts),B,R) :- true | take(X,Ts,B,Us), R=lin(C,Us).
+take_var(_,infinite,B,R) :- true | B=0.0, R=infinite.
+take_var(_,minus_infinite,B,R) :- true | B=0.0, R=minus_infinite.
+
+take(_,[],B,Us) :- true | B=0.0, Us=[].
+take(X,[t(A,X)|Ts],B,Us) :- true | B=A, Us=Ts.
+otherwise.
+take(X,[T|Ts],B,Us) :- true | Us=[T|Us1], take(X,Ts,B,Us1).
+
+% s4: a times every form; a negative number turns the infinities over
+mult_form(_,[],Val) :- true | Val=[].
+mult_form(A,[F|Fs],Val) :- true |
+    mult_lin(A,F,G), Val=[G|V1], mult_form(A,Fs,V1).
+
+mult_lin(A,lin(C,Ts),R) :- true | D$:=A*C, mult_terms(A,Ts,Us), R=lin(D,Us).
+mult_lin(A,infinite,R) :- A$>0.0 | R=infinite.
+mult_lin(A,infinite,R) :- A$<0.0 | R=minus_infinite.
+mult_lin(A,minus_infinite,R) :- A$>0.0 | R=minus_infinite.
+mult_lin(A,minus_infinite,R) :- A$<0.0 | R=infinite.
+
+mult_terms(_,[],Us) :- true | Us=[].
+mult_terms(A,[t(B,X)|Ts],Us) :- true |
+    C$:=A*B, Us=[t(C,X)|Us1], mult_terms(A,Ts,Us1).
+
+sign(A,S) :- A$>0.00001 | S=plus.
+sign(A,S) :- A$< -0.00001 | S=minus.
+sign(A,S) :- A$=<0.00001, A$>= -0.00001 | S=zero.
+
+% ---- supp and inff (p. 5, definition 3 and the table under it).
+% supp(sup,X,Z) is supp(X,Z), supp(inf,X,Z) is inff(X,Z).
+supp(K,X,Z,Val) :- true | supp1(Z,K,X,[],Val).
+
+supp1([],K,_,V,Val) :- true | empty(V,K,Val).
+supp1([F|Fs],K,X,V,Val) :- true |
+    supp_one(F,K,X,G), insert(K,G,V,V1), supp1(Fs,K,X,V1,Val).
+
+% no upper (lower) form at all: definition 2, p. 5
+empty([],sup,Val) :- true | Val=[infinite].
+empty([],inf,Val) :- true | Val=[minus_infinite].
+empty(V,_,Val) :- V=[_|_] | Val=V.
+
+supp_one(infinite,_,_,G) :- true | G=infinite.
+supp_one(minus_infinite,_,_,G) :- true | G=minus_infinite.
+supp_one(lin(C,Ts),K,X,G) :- true |
+    take(X,Ts,A,Us), D$:=1.0-A, sign(D,S), supp2(S,K,D,C,Us,G).
+
+% D = 1 - a.  3.2: a < 1: G/(1-a) (also 1: no X in F, a = 0)
+supp2(plus,_,D,C,Us,G) :- true | E$:=1.0/D, mult_lin(E,lin(C,Us),G).
+% 3.1: a > 1
+supp2(minus,sup,_,_,_,G) :- true | G=infinite.
+supp2(minus,inf,_,_,_,G) :- true | G=minus_infinite.
+% 3.3 (and 2, where G is 0): a = 1
+supp2(zero,sup,_,_,[_|_],G) :- true | G=infinite.
+supp2(zero,inf,_,_,[_|_],G) :- true | G=minus_infinite.
+supp2(zero,K,_,C,[],G) :- true | sign(C,S), supp3(S,K,G).
+
+supp3(minus,sup,G) :- true | G=minus_infinite.
+supp3(plus,inf,G) :- true | G=infinite.
+otherwise.
+supp3(_,sup,G) :- true | G=infinite.
+supp3(_,inf,G) :- true | G=minus_infinite.
+
+% ---- a result without variables: one number or an infinity
+value(K,Fs,V) :- true | value1(Fs,K,V).
+
+value1([lin(C,[])],_,V) :- true | V=C.
+value1([infinite],_,V) :- true | V=infinite.
+value1([minus_infinite],_,V) :- true | V=minus_infinite.
+
+not_above(minus_infinite,S,YN) :- wait(S) | YN=yes.
+not_above(infinite,infinite,YN) :- true | YN=yes.
+not_above(I,infinite,YN) :- floating_point(I) | YN=yes.
+not_above(I,S,YN) :- floating_point(I), floating_point(S) |
+    D$:=S-I, sign(D,G), not_minus(G,YN).
+otherwise.
+not_above(_,_,YN) :- true | YN=no.
+
+not_minus(minus,YN) :- true | YN=no.
+otherwise.
+not_minus(_,YN) :- true | YN=yes.

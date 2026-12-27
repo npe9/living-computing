@@ -1,0 +1,19 @@
+% stio.kl1: dbt_stringIo, a term to a string and back, in place of HLIB/stio.kl1
+% (KLIC's klicio:in/3 and out/3, IFS 100): PIMOS's infinite length buffer
+% (buffer:character_pool/1).  OURS (ref/native/helic2_port.py).
+:- module dbt_stringIo.
+:- public output_stream/2, input_stream/2.
+:- with_macro pimos.
+
+output_stream(K,String) :- true |
+    buffer:character_pool(P),
+    P=[print_depth(100000),print_length(100000),print_string_length(1000000),print_atom_length(100000)|P1],
+    copy(K,P1,[nl,getl(String)]).
+copy([],P,Z) :- true | P=Z.
+copy([fwrite(B)|K],P,Z) :- true | P=[putb(B)|P1], copy(K,P1,Z).
+copy([fwrite(B,N)|K],P,Z) :- true | N=0, P=[putb(B)|P1], copy(K,P1,Z).
+otherwise.
+copy([M|K],P,Z) :- true | P=[M|P1], copy(K,P1,Z).
+
+input_stream(K,String) :- true |
+    buffer:character_pool(P), P=[putl(String)|P1], klicio:in(K,P1).

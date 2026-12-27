@@ -1,0 +1,62 @@
+% SCAFFOLDING stand-in for SIMPOS's class `hash_set`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3: a pool class, not printed).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: the slots partDB, ruleDB, relation,
+% attrib, function (adviser.esp:64-69), getMediaSet (analyzer.esp:46),
+% funcSet, idSet (function.esp:23-24), circuitSet, divideSet
+% (hierarchy.esp:23, 29), flowSet, failParts, obstacle, work_set.
+%
+% PRINTED (prose only): TR-056 p8 (PDF p10) "(5) Other pools": a set is a
+% bag without duplicated objects (set.esp).  The name (hash_index is the
+% index kept as a hash array, TR-056 p7): that set kept as a hash array.
+% INFERENCE: so it is set.esp's set, create/3's third argument the hash
+% array's size (as hash_index create/3's, hash_index.esp), not the first
+% contents of set create/3: every held call gives 100.
+% OURS: the hash array is not modelled; the contents come in the order
+% first added (set.esp).
+%
+% APP-LOCAL: psi/cbcdss.py loads it, not espc.standins(): psi/cil.py
+% has a stand-in of this name of its own.
+
+class hash_set has
+
+nature
+        set;
+
+% LABEL: INTERPOLATED (selector USAGE cbcdss adviser.esp:64; the size
+% INFERENCE from hash_index create/3)
+:create(Class, Set, Size) :- integer(Size), :new(Class, Set);
+
+instance
+
+% :remove(Set, X) -- cbcdss tree_op.esp, hierarchy.esp:
+% `:remove(Obj!divideSet, Old)`, and `(:remove(Obj!divideSet,H),! ; ...)`:
+% X taken out of the set, failing when it is not in it (INFERENCE from the
+% second form; body OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:remove(Set, X) :- melt(Set!elements, L), without(L, X, R),
+        to_slot(R, F), Set!elements := F;
+
+% :select_member(Set, List, ^Found), :select_not_member(Set, List, ^Rest)
+% -- cbcdss function.esp:175-177: the menu's items are the function ids
+% (List) not yet used (funcSet), `:select_not_member(Obj!funcSet, IDs,
+% Items0)`; hierarchy.esp `:select_not_member(Obj!circuitSet, [Name],
+% [Name])` tests that Name is new.  So the elements of List that are, or
+% are not, in the set, in List's order (INFERENCE; body OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:select_member(Set, List, Found) :- selected(List, Set, Found, _);
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:select_not_member(Set, List, Rest) :- selected(List, Set, _, Rest);
+
+local
+to_slot(X, F) :- X = [_ | _], !, freeze(X, F);
+to_slot(X, X);
+
+without([Y | L], X, L) :- X == Y, !;
+without([Y | L], X, [Y | R]) :- without(L, X, R);
+
+selected([], _, [], []) :- !;
+selected([X | L], Set, [X | F], R) :- :in(Set, X), !, selected(L, Set, F, R);
+selected([X | L], Set, F, [X | R]) :- selected(L, Set, F, R);
+
+end.

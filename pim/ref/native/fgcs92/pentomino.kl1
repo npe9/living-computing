@@ -1,0 +1,193 @@
+% pentomino.kl1: the packing piece puzzle of the FGCS'92 PIM/m benchmarks.
+%
+% OURS, RECONSTRUCTED FROM ITS PRINTED DESCRIPTION: ICOT's program is not
+% held (docs/fgcs92_benchmarks.md).  The sources:
+%   TR-531 3.2.1 (p. 12): "A program to find out all solutions of a 5 x 8
+%     packing piece puzzle. That is, it finds all the ways of packing a
+%     5 x 8 rectangular box by ten various shaped pieces, each made up of
+%     four unit squares"; "does an exhaustive search of an OR-tree of
+%     possible piece placements. One master PE starts at the root node
+%     (corresponding to the empty box) and searches the tree down to a
+%     certain fixed depth, and evenly distributes the subtrees below that
+%     depth to all PEs by a dynamic load balancing scheme"; processor
+%     groups: "At the higher level, the processor groups are balanced by
+%     distributing super-subtasks to them, and at the lower level, within
+%     each processor group, the load of the processors are balanced by
+%     distributing subtasks to them".
+%   FGCS'92 PIM/m paper, Table 1 ("8 x 5 box") and Figure 10 ("10 x 6 box").
+% INFERENCE: the ten pieces are two of each of the five four-square
+% shapes, the two of a pair not told apart; the 10 x 6 box is packed by the
+% twelve five-square pieces.  Rotated and turned-over pieces are allowed.
+% The count is of all placements in the box as it stands.
+%
+%   go(Box, PerGroup, Depth1, Depth2, Count)
+% Box = b8x5 or b10x6; PerGroup PEs a processor group; the master searches
+% to Depth1 pieces placed, a group's first PE from there to Depth2.
+
+:- module pentomino.
+:- public go/5.
+:- with_macro pimos.
+
+go(Box,PerGroup,D1,D2,Count) :- true |
+    box(Box,Width,Rows,Shapes),
+    pieces(Shapes,Width,Pieces),
+    current_node(_,PEs),
+    expand(D1,Rows,Pieces,Width,Tasks,[]),
+    dispatch(Requests,Tasks),
+    merge(Groups,Requests),
+    groups(0,PEs,PerGroup,D1,D2,Width,Groups,0,Count).
+
+% ---- the two boxes: the width of a row, the rows (bits set are full)
+box(b8x5,W,Rows,Shapes) :- true | W=5, Rows=[0,0,0,0,0,0,0,0],
+    Shapes=[{2,[{0,0},{0,1},{0,2},{0,3}]}, {2,[{0,0},{0,1},{1,0},{1,1}]},
+            {2,[{0,0},{0,1},{0,2},{1,1}]}, {2,[{0,0},{0,1},{1,1},{1,2}]},
+            {2,[{0,0},{0,1},{0,2},{1,0}]}].
+box(b10x6,W,Rows,Shapes) :- true | W=6, Rows=[0,0,0,0,0,0,0,0,0,0],
+    Shapes=[{1,[{0,1},{0,2},{1,0},{1,1},{2,1}]}, {1,[{0,0},{0,1},{0,2},{0,3},{0,4}]},
+            {1,[{0,0},{1,0},{2,0},{3,0},{3,1}]}, {1,[{0,1},{1,1},{2,0},{2,1},{3,0}]},
+            {1,[{0,0},{0,1},{1,0},{1,1},{2,0}]}, {1,[{0,0},{0,1},{0,2},{1,1},{2,1}]},
+            {1,[{0,0},{0,2},{1,0},{1,1},{1,2}]}, {1,[{0,0},{1,0},{2,0},{2,1},{2,2}]},
+            {1,[{0,0},{1,0},{1,1},{2,1},{2,2}]}, {1,[{0,1},{1,0},{1,1},{1,2},{2,1}]},
+            {1,[{0,1},{1,0},{1,1},{2,1},{3,1}]}, {1,[{0,0},{0,1},{1,1},{2,1},{2,2}]}].
+
+% ---- the load balancing: a request is answered with one task
+dispatch([get(T)|Rs],[X|Xs]) :- true | T=task(X), dispatch(Rs,Xs).
+dispatch([get(T)|Rs],[]) :- true | T=none, dispatch(Rs,[]).
+dispatch([],_) :- true | true.
+
+groups(PE,PEs,_,_,_,_,Gs,N0,N) :- PE>=PEs | Gs=[], N=N0.
+groups(PE,PEs,Per,D1,D2,W,Gs,N0,N) :- PE<PEs, Next:=PE+Per | Gs={G,Gs1},
+    group(PE,PEs,Next,D1,D2,W,G,N0,N1)@node(PE),
+    groups(Next,PEs,Per,D1,D2,W,Gs1,N1,N).
+
+% a group, on its first PE: super-subtasks asked for one at a time, each
+% expanded to subtasks for the group's own PEs
+group(PE,PEs,Next,D1,D2,W,G,N0,N) :- D:=D2-D1 |
+    supers(G,D,W,Subtasks),
+    dispatch(Requests,Subtasks),
+    merge(Ws,Requests),
+    workers(PE,PEs,Next,W,Ws,N0,N).
+
+supers(G,D,W,Ts) :- true | G=[get(T)|G1], supers1(T,G1,D,W,Ts).
+supers1(none,G,_,_,Ts) :- true | G=[], Ts=[].
+supers1(task({Rows,Ps}),G,D,W,Ts) :- true |
+    expand(D,Rows,Ps,W,Ts,Ts1),
+    more(Ts1,G,D,W).
+% the next super-subtask once this one's subtasks are all taken
+more(Ts,G,D,W) :- true | supers(G,D,W,Ts)@priority($,-1000).
+
+workers(PE,_,Next,_,Ws,N0,N) :- PE>=Next | Ws=[], N=N0.
+workers(PE,PEs,_,_,Ws,N0,N) :- PE>=PEs | Ws=[], N=N0.
+workers(PE,PEs,Next,W,Ws,N0,N) :- PE<PEs, PE<Next, PE1:=PE+1 | Ws={R,Ws1},
+    worker(R,W,N0,N1)@node(PE)@priority($,-2000),
+    workers(PE1,PEs,Next,W,Ws1,N1,N).
+
+% a PE asks for the next subtask when it has nothing better to do: the
+% asking goal's priority is below the search's
+worker(R,W,N0,N) :- true | R=[get(T)|R1], worker1(T,R1,W,N0,N).
+worker1(none,R,_,N0,N) :- true | R=[], N=N0.
+worker1(task({Rows,Ps}),R,W,N0,N) :- true |
+    search(Rows,Ps,W,N0,N1)@priority($,2000),
+    worker(R,W,N1,N).
+
+% ---- the search
+% expand(D, ..): the nodes D pieces below as tasks {Rows, Pieces}
+expand(0,Rows,Ps,_,Ts,Tz) :- true | Ts=[{Rows,Ps}|Tz].
+expand(D,Rows,Ps,W,Ts,Tz) :- D>0, D1:=D-1 |
+    children(Rows,Ps,W,Cs), expand_all(Cs,D1,W,Ts,Tz).
+expand_all([],_,_,Ts,Tz) :- true | Ts=Tz.
+expand_all([{Rows,Ps}|Cs],D,W,Ts,Tz) :- true |
+    expand(D,Rows,Ps,W,Ts,T1), expand_all(Cs,D,W,T1,Tz).
+
+search(Rows,[],_,N0,N) :- true | N:=N0+1.       % every piece placed: the box is full
+otherwise.
+search(Rows,Ps,W,N0,N) :- true |
+    children(Rows,Ps,W,Cs), search_all(Cs,W,N0,N).
+search_all([],_,N0,N) :- true | N=N0.
+search_all([{Rows,Ps}|Cs],W,N0,N) :- true |
+    search(Rows,Ps,W,N0,N1), search_all(Cs,W,N1,N).
+
+% every placement of every piece left that covers the first empty square
+children([R|Rs],Ps,W,Cs) :- R=:=(1<<W)-1 | children(Rs,Ps,W,Cs).
+children([R|Rs],Ps,W,Cs) :- R=\=(1<<W)-1 |
+    first_empty(R,0,C), each_piece(Ps,[],C,[R|Rs],Cs,[]).
+
+first_empty(R,I,C) :- (R>>I)/\1=:=0 | C=I.
+first_empty(R,I,C) :- (R>>I)/\1=:=1, I1:=I+1 | first_empty(R,I1,C).
+
+each_piece([],_,_,_,Cs,Cz) :- true | Cs=Cz.
+each_piece([P|Ps],Done,C,Rows,Cs,Cz) :- P={Left,Table}, vector_element(Table,C,Os) |
+    used(Left,Table,Done,Ps,Rest),
+    each_way(Os,Rows,Rest,Cs,C1),
+    each_piece(Ps,[P|Done],C,Rows,C1,Cz).
+
+used(1,_,Done,Ps,Rest) :- true | back(Done,Ps,Rest).
+used(Left,Table,Done,Ps,Rest) :- Left>1, L1:=Left-1 | back(Done,[{L1,Table}|Ps],Rest).
+back([],Ps,Rest) :- true | Rest=Ps.
+back([P|Done],Ps,Rest) :- true | back(Done,[P|Ps],Rest).
+
+each_way([],_,_,Cs,Cz) :- true | Cs=Cz.
+each_way([O|Os],Rows,Rest,Cs,Cz) :- true |
+    put(O,Rows,New,Fits), kept(Fits,New,Rest,Cs,C1), each_way(Os,Rows,Rest,C1,Cz).
+kept(yes,New,Rest,Cs,Cz) :- true | Cs=[{New,Rest}|Cz].
+kept(no,_,_,Cs,Cz) :- true | Cs=Cz.
+
+put([],Rows,New,F) :- true | New=Rows, F=yes.
+put([_|_],[],New,F) :- true | New=[], F=no.
+put([M|Ms],[R|Rs],New,F) :- M/\R=:=0, R1:=M\/R | New=[R1|New1], put(Ms,Rs,New1,F).
+put([M|_],[R|_],New,F) :- M/\R=\=0 | New=[], F=no.
+
+% ---- the tables: a piece's ways to lie with its first square (the top
+% row's leftmost) at column C, each a list of row masks
+pieces([],_,Ps) :- true | Ps=[].
+pieces([{Left,Shape}|Ss],W,Ps) :- true | Ps=[{Left,Table}|Ps1],
+    ways(0,Shape,[],Ways), new_vector(T0,W), columns(0,W,Ways,T0,Table), pieces(Ss,W,Ps1).
+
+columns(C,W,_,T0,T) :- C>=W | T=T0.
+columns(C,W,Ways,T0,T) :- C<W, C1:=C+1 |
+    at_column(Ways,C,W,Os), set_vector_element(T0,C,_,Os,T1), columns(C1,W,Ways,T1,T).
+
+at_column([],_,_,Os) :- true | Os=[].
+at_column([Way|Ways],C,W,Os) :- true |
+    masks(Way,0,0,C,W,Ms), in_box(Ms,Os,Os1), at_column(Ways,C,W,Os1).
+in_box(no,Os,Oz) :- true | Os=Oz.
+otherwise.
+in_box(Ms,Os,Oz) :- true | Os=[Ms|Oz].
+
+% masks(Squares in row order, this row, its bits, C, W, Masks or no)
+masks([],_,M,_,_,Ms) :- true | Ms=[M].
+masks([{X,Y}|Sq],X,M,C,W,Ms) :- Y+C>=0, Y+C<W, M1:=M\/(1<<(Y+C)) | masks(Sq,X,M1,C,W,Ms).
+masks([{X,Y}|_],X,_,C,W,Ms) :- Y+C<0 | Ms=no.
+masks([{X,Y}|_],X,_,C,W,Ms) :- Y+C>=W | Ms=no.
+otherwise.
+masks(Sq,X,M,C,W,Ms) :- X1:=X+1 | masks(Sq,X1,0,C,W,Ms1), row(Ms1,M,Ms).
+row(no,_,Ms) :- true | Ms=no.
+otherwise.
+row(Ms1,M,Ms) :- true | Ms=[M|Ms1].
+
+% the eight ways K = 0..7: a quarter turn each, turned over at 4; the same
+% way twice is kept once
+ways(8,_,Seen,Ways) :- true | Ways=Seen.
+ways(K,Shape,Seen,Ways) :- K<8, K1:=K+1 |
+    normal(Shape,Way), add(Seen,Way,Seen,Seen1),
+    turn(K,Shape,Shape1), ways(K1,Shape1,Seen1,Ways).
+add([],Way,All,New) :- true | New=[Way|All].
+add([Way|_],Way,All,New) :- true | New=All.
+otherwise.
+add([_|S],Way,All,New) :- true | add(S,Way,All,New).
+
+turn(_,[],T) :- true | T=[].
+turn(3,[{X,Y}|S],T) :- Y1:=0-Y | T=[{X,Y1}|T1], turn(3,S,T1).
+turn(K,[{X,Y}|S],T) :- K=\=3, X1:=0-X | T=[{Y,X1}|T1], turn(K,S,T1).
+
+normal(Shape,Way) :- true | sort(Shape,[],S), move(S,Way).
+sort([],Acc,S) :- true | S=Acc.
+sort([Q|Qs],Acc,S) :- true | insert(Q,Acc,Acc1), sort(Qs,Acc1,S).
+insert(Q,[],S) :- true | S=[Q].
+insert({X,Y},[{A,B}|T],S) :- X<A | S=[{X,Y},{A,B}|T].
+insert({X,Y},[{X,B}|T],S) :- Y<B | S=[{X,Y},{X,B}|T].
+otherwise.
+insert(Q,[P|T],S) :- true | S=[P|S1], insert(Q,T,S1).
+move([{A,B}|T],Way) :- true | move1([{A,B}|T],A,B,Way).
+move1([],_,_,W) :- true | W=[].
+move1([{X,Y}|T],A,B,W) :- X1:=X-A, Y1:=Y-B | W=[{X1,Y1}|W1], move1(T,A,B,W1).

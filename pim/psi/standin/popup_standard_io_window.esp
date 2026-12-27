@@ -22,6 +22,10 @@ nature
 
 instance
 
+% sme (2026-12-27): not one that goes away with the mouse, but taken off the
+% screen by hide/1 (coordinator.esp hide_window/2; INFERENCE from the name)
+attribute at_mouse := popup;
+
 % :change_font(W, Font) -- INTERPOLATED (selector and arguments USAGE
 % kl1graph queue.esp:574 `:change_font(NW,#pp_font!regular)`; body OURS):
 % the font of what is written and read from now on, as set_font/2.
@@ -50,7 +54,7 @@ instance
 % that)
 % LABEL: OURS
 :set_size(W, Wd, Ht) :- W!pane \== 0, W!active == 0, !,
-        W!pane := 0,
+        :drop_kept(W), W!pane := 0,
         :set_size(W, Wd, Ht);
 :set_size(W, Wd, Ht) :- W!pane == 0, !, melt(W!options, Options),
         freeze([{size, Wd, Ht} | Options], OptionsF), W!options := OptionsF;
@@ -59,7 +63,7 @@ instance
 % basic_window.esp activate/2 at the mouse; body OURS): as set_size/3
 % LABEL: OURS
 :set_position(W, X, Y) :- W!pane \== 0, W!active == 0, !,
-        W!pane := 0,
+        :drop_kept(W), W!pane := 0,
         :set_position(W, X, Y);
 :set_position(W, X, Y) :- W!pane == 0, !, melt(W!options, Options),
         freeze([{position, X, Y} | Options], OptionsF), W!options := OptionsF;

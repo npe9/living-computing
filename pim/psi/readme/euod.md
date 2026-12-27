@@ -252,7 +252,7 @@ INFERENCE):
    `euod.dotted_names` into kl0.py's fs_walk, as TR-524 p9 reads.
    kl0.py was another agent's file, so the wrapper is session-scoped.
 3. **`read_with_code/4`.** Done 2026-12-26 (as_superior.esp, from its
-   three held callers).
+   three held callers; cbcdss, 2026-12-27, stood it in the same way).
 5. **login.com's package line.** The stand-in login does not read
    `package :- X .`; EUODHILOS answers it with a session model.
    Recommended: have the login stand-in set the process's package from

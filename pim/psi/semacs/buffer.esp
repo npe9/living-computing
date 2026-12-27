@@ -1,0 +1,80 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  A buffer with a mode (p34:
+% changing to a buffer changes to the mode it was in), the tree edited in
+% it, the area, and the box: the part of the text that is the area's, shown
+% in reverse (p21).  Bodies OURS.
+
+class semacs_buffer has
+
+nature editor_text_buffer;
+
+% those made, newest first: only they have a mode
+attribute made := [];
+
+% :make(#semacs_buffer, Name, ^B), in the system's one pool
+:make(C, Name, B) :- :create_in(C, #editor_text_buffer, B, Name, 0), melt(C!made, L), freeze([B | L], F), C!made := F;
+:known(C, B) :- melt(C!made, L), :member(#semacs_util, B, L), !;
+:named(C, Name, B) :- melt(C!made, L), named(L, Name, B), !;
+:list(C, L) :- melt(C!made, L);
+
+instance
+
+attribute kind := string,                       % or structure
+          grammar := 0, top := 0,               % names, once given
+          tree := 0, area := [], extents := [],
+          box_from := none, box_to := 0;
+
+:in_box(B, F, T) :- B!box_from \== none, F = B!box_from, T = B!box_to;
+:set_box(B, F, T) :- B!box_from := F, B!box_to := T;
+
+% the box goes with the text round it (what is typed at its ends is in it)
+before:insert_code(B, _) :- put_in(B, 1);
+before:insert_string(B, S) :- string(S, N, _), put_in(B, N);
+before:delete(B, F, T) :- cut_out(B, F, T);
+
+:tree(B, T) :- B!tree \== 0, melt(B!tree, T);
+:area(B, P) :- melt(B!area, P);
+:extents(B, Es) :- melt(B!extents, Es);
+
+% :structure(B, G, T, P): the tree T shown, laid out, its area at P (or
+% above it, when a holophrasted part hides P)
+:structure(B, G, T, P) :-
+        :print(#semacs_printer, G, T, Cs, Es), :string_of(#semacs_util, Cs, S),
+        B!box_from := none, :reset(B), :insert_string(B, S),
+        freeze(T, TF), B!tree := TF, freeze(Es, EF), B!extents := EF, B!kind := structure, B!mark := none,
+        shown(Es, P, Q, F, E), :kept(#semacs_util, Q, QF), B!area := QF, :set_box(B, F, E), :move_to(B, F);
+
+% :string(B, G): the same text to be edited; what was hidden is shown
+:string(B, G) :- :tree(B, T0), :whole(#semacs_tree, T0, T), :area(B, P), :structure(B, G, T, P), B!kind := string;
+
+:start(B) :- B!kind := string, B!tree := 0, B!area := [], B!extents := [], B!box_from := none;
+
+% -- §4.10: what is saved in structure mode is the structure's data, and a
+% file of that kind opens in structure mode.  Its form OURS
+:contents(B, S) :- B!kind == structure, !, :tree(B, T), :area(B, P),
+        :enter_atom(#symbolizer, G, B!grammar),
+        :term_codes(#semacs_util, {G, B!top, P, T}, Cs), :string_of(#semacs_util, Cs, S0),
+        :append(#string, ["SEMACS structure", S0], S);
+after:load_file(B, _) :- :start(B), :text(B, Cs),
+        ( :codes(#semacs_util, "SEMACS structure", H), :append(#semacs_util, H, Ts, Cs), !, loaded(B, Ts) ; true );
+
+local
+named([B | _], Name, B) :- N = B!name, equal_string(N, Name), !;
+named([_ | L], Name, B) :- named(L, Name, B);
+
+loaded(B, Cs) :- :codes_term(#semacs_util, Cs, {A, Top, P, T}), :get_atom_string(#symbolizer, A, Name),
+        :get(#semacs_grammar, Name, G), !, B!grammar := Name, B!top := Top, :structure(B, G, T, P), B!modified := 0;
+loaded(_, _);
+put_in(B, _) :- B!box_from == none, !;
+put_in(B, N) :- P = B!point,
+        ( P < B!box_from, !, B!box_from := B!box_from + N, B!box_to := B!box_to + N
+        ; P =< B!box_to, !, B!box_to := B!box_to + N ; true );
+cut_out(B, _, _) :- B!box_from == none, !;
+cut_out(B, F, T) :- left(B!box_from, F, T, F1), left(B!box_to, F, T, T1), B!box_from := F1, B!box_to := T1;
+left(P, F, _, P) :- P =< F, !;
+left(P, F, T, F) :- P =< T, !;
+left(P, F, T, Q) :- Q = P - (T - F);
+shown(Es, P, P, F, T) :- extent(Es, P, F, T), !;
+shown(Es, P, Q, F, T) :- :up(#semacs_tree, P, U, _), shown(Es, U, Q, F, T);
+extent([{P, F, T} | _], P, F, T) :- !;
+extent([_ | Es], P, F, T) :- extent(Es, P, F, T);
+end.

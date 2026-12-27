@@ -322,11 +322,16 @@ end.''')
         self.assertEqual((t, rest), (K.Atom('.'), 'rule2(a). '))
 
     def test_unparse_unquoted(self):
-        # unquote_atom/1 (kvs_win.esp): atoms written bare
+        # unquote_atom/1 (kvs_win.esp): atoms written bare.  A lower-case
+        # name with a two-byte character in it is bare either way since
+        # cbcdss (2026-12-27: its held Aircon6.anal, simpos_files.PUTT_NAME)
         import esp_reader
         import simpos_files
         (t,) = esp_reader.read_terms(K, 'db(type,bc<4073>1l). ')
-        self.assertEqual(simpos_files.unparse(K, t, who='x'), "db(type,'bc<4073>1l')")
+        self.assertEqual(simpos_files.unparse(K, t, who='x'), 'db(type,bc<4073>1l)')
+        q = K.Vec([K.Atom('db'), K.Atom('a b')])
+        self.assertEqual(simpos_files.unparse(K, q, who='x'), "db('a b')")
+        self.assertEqual(simpos_files.unparse(K, q, who='x', quote=False), 'db(a b)')
         self.assertEqual(simpos_files.unparse(K, t, who='x', quote=False), 'db(type,bc<4073>1l)')
 
     def test_standins(self):

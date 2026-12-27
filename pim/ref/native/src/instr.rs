@@ -637,10 +637,33 @@ fn exclusive_or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) ->
     }
 }
 
+/// complement(Integer, ^NewInteger), 23:ED r_r (pimm.py i_complement):
+/// the PIMOS manual's e-builtin.tex 405-419; colodex's test_ex:t
+fn complement(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    match m.g_int(x) {
+        Some(a) => {
+            m.set_reg(y, w(INT, !a as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
 fn and(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     match (m.g_int(x), m.g_int(y)) {
         (Some(a), Some(b)) => {
             m.set_reg(z, w(INT, (a & b) as u32));
+            ok()
+        }
+        _ => m.guard_fail(),
+    }
+}
+
+// pimm.py i_or (2026-12-26)
+fn or(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    match (m.g_int(x), m.g_int(y)) {
+        (Some(a), Some(b)) => {
+            m.set_reg(z, w(INT, (a | b) as u32));
             ok()
         }
         _ => m.guard_fail(),
@@ -897,7 +920,7 @@ fn put_list(m: &mut Machine, _pc: u32, x: u32, _y: u32, _z: u32, _c16: u32) -> R
 fn put_vector_n(m: &mut Machine, n: u32, x: u32) -> Res {
     let a = m.alloc(n)?;
     m.set_sp(a);
-    m.set_reg(x, w(VECT0 + 2 * n + 1, a));
+    m.set_reg(x, w(VECT0 + 2 * n + new_vector_mrb(), a));
     ok()
 }
 
@@ -1058,12 +1081,12 @@ fn put_reused_structure(m: &mut Machine, _pc: u32, x: u32, y: u32, z: u32, _c16:
         }
         let (new, a) = m.vnew(z)?;
         m.set_sp(a);
-        m.set_reg(x, w(v.t, new.v));
+        m.set_reg(x, w(if new_vector_mrb() == 0 { new.t } else { v.t }, new.v));
         return ok();
     }
     let a = m.alloc(z)?;
     m.set_sp(a);
-    m.set_reg(x, w(if v.k() == LIST { LIST } else { v.t }, a));
+    m.set_reg(x, w(if v.k() == LIST || new_vector_mrb() == 0 { v.k() } else { v.t }, a));
     ok()
 }
 
@@ -1579,7 +1602,7 @@ fn string_op(op: u32, a: u32, b: u32) -> u32 {
 fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     let w4 = m.cell(pc + 1).v >> 24;
     m.builtin("string_operation", &[x, y, z, w4], &[], Some(|m, v| {
-        if matches!(m.vsize(v[1]), Some(3) | Some(5)) {
+        if matches!(m.vsize(v[1]), Some(3..=5)) {
             m.unbound_elements(v[1])
         } else {
             Ok(vec![])
@@ -1588,7 +1611,9 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let op = m.need_int(v[0])?;
         let vv = v[1];
         let n = m.vsize(vv);
-        if !matches!(n, Some(3) | Some(5)) || !(0..=15).contains(&op) {
+        // of three: the unary form; of four: the shifting one, Str1 against
+        // itself from Pos2 (pimm.py i_string_operation)
+        if !matches!(n, Some(3..=5)) || !(0..=15).contains(&op) {
             return unimpl(format!("string_operation {} on {}", op, vv.repr()));
         }
         let n = n.unwrap();
@@ -1596,6 +1621,8 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let mut e: Vec<W> = (0..n).map(|i| m.deref(m.get(base + i))).collect();
         if e.len() == 3 {
             e.push(e[0]);
+        }
+        if e.len() == 4 {
             e.push(e[1]);
         }
         let p1 = m.need_int(e[0])?;
@@ -2015,11 +2042,71 @@ impl Machine {
         if self.multi {
             return self.pe_merger_tail_other(tref, c, cell);
         }
-        self.merger_tail_other_base(cell)
+        self.merger_tail_other_base(tref, c, cell)
     }
 
-    pub fn merger_tail_other_base(&mut self, cell: W) -> R<Option<W>> {
+    pub fn merger_tail_other_base(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if cell.k() == HOOK {
+            self.merger_wait(tref, w(REF, c))?;
+            return Ok(None);
+        }
+        if cell.t == MGHOK {
+            self.merger_merger(w(REF, c), tref)?;
+            return Ok(None);
+        }
         unimpl(format!("merger: the input's tail {} is not a plain variable: not read on the firmware", cell.repr()))
+    }
+
+    /// pimm.py merger_wait (2026-12-27): the merger input strm unified with
+    /// the variable var goals wait on, a unifier goal hooked on var.
+    /// HELD-SOURCE: VPIM f_Unify_MGHOK_HookGrp_Sub, f_HookUnifier_Sub
+    /// (not on several PEs: refused there)
+    pub fn merger_wait(&mut self, var: W, strm: W) -> R<()> {
+        // the old cell is a path to the variable whichever its MRB (pimm.py)
+        let rec = self.get(strm.v).v;
+        self.put(strm.v, w(REF | 1, var.v))?;
+        let c = self.alloc(1)?;
+        self.put(c, w(MGHOK, rec))?;
+        // the variable's path MRB on: the merger copies (pimm.py)
+        let a = [marked(var), w(REF, c)];
+        self.set_argv(1, a[0]);
+        self.set_argv(2, a[1]);
+        let addr = self.st.stub_merger_unify;
+        let g = self.record(SUSPENDED, addr, &a, None)?;
+        self.nsusp += 1;
+        self.hook(g, var.v)
+    }
+
+    /// pimm.py merger_merger (2026-12-27): two merger inputs unified.
+    /// HELD-SOURCE: VPIM f_Unify_MGHOK_MGHOK_Sub
+    fn merger_merger(&mut self, a: W, b: W) -> R<()> {
+        if self.multi {
+            return unimpl("two merger inputs unified: not on several PEs");
+        }
+        if a.v == b.v {
+            return Ok(());
+        }
+        if (a.t | b.t) & 1 == 0 {
+            return unimpl("two merger inputs unified, both MRB off: a deadlock");
+        }
+        let (low, keep) = if a.t & b.t & 1 != 0 {
+            let (low, high) = if a.v < b.v { (a, b) } else { (b, a) };
+            let other = self.get(high.v);
+            self.put(high.v, w(REF | 1, low.v))?;
+            let c = self.alloc(1)?;
+            self.put(c, other)?;
+            (low, w(REF, c))
+        } else if a.t & 1 != 0 {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        let c = self.alloc(1)?;
+        let cell = self.get(low.v);
+        self.put(c, cell)?;
+        self.put(low.v, w(UNDF, 0))?;
+        self.merger_wait(low, keep)?;
+        self.merger_wait(low, w(REF, c))
     }
 
     pub fn merger_bind_base(&mut self, strm: W, x: W) -> R<()> {
@@ -2035,9 +2122,10 @@ impl Machine {
                 self.put(v.v, w(REF | (v.t | strm.t) & 1, c))?;
                 return Ok(());
             }
-            return unimpl(format!("merger input unified with {} ({}): not read on the firmware",
-                                  if cell.t == MGHOK { "another merger input" } else { "a variable goals wait on" },
-                                  cell.repr()));
+            if cell.k() == HOOK {
+                return self.merger_wait(v, strm);
+            }
+            return self.merger_merger(strm, v);
         }
         self.merger_parent_check(rec)?;
         if strm.t & 1 != 0 {
@@ -2176,10 +2264,24 @@ impl Machine {
     /// cell (`default`) goes to f_UnifyRetryByDcode_Sub, the generic
     /// unifier (native_full_support row 2: before this, the message was
     /// written into the import cell and never reached its reader)
-    fn merger_output(&mut self, out: W, x: W) -> R<()> {
+    pub fn merger_output(&mut self, out: W, x: W) -> R<()> {
         let o = self.deref(out);
         if !Machine::unbound(o) {
-            return unimpl(format!("merger output already bound to {}: not decoded", o.repr()));
+            // [] on an output that is [] (pimm.py merger_output, HELD-SOURCE)
+            if o.k() == ATOM && o.k() == x.k() && o.v == x.v {
+                return Ok(());
+            }
+            if self.multi {
+                // bound by the reader itself (alignga's master ends its
+                // stream with [], IFS 94, 2026-12-27; then the merger
+                // closes it): the same `default` arm, the generic unifier
+                // (also f_Unify_MGHOK_NIL_Sub's)
+                self.ran("merger output already bound");
+                return self.unify(o, x);
+            }
+            // one machine: a goal that unifies the two, in the current shoen
+            let sh = self.shoen;
+            return self.merger_goal(sh, o, x);
         }
         if self.get(o.v).t == MGHOK && x.k() == LIST {
             let r = self.get(o.v).v;
@@ -2330,19 +2432,23 @@ fn predicate_to_code(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
     Ok(Next::Jump(pc + 2))
 }
 
+/// apply's most arguments (OURS): the argument registers from the second on.
+/// 16 until 2026-12-27; QUIXOTE (IFS No.11) applies a predicate of 20
+const APPLY_MAX: u32 = 31;
+
 fn apply(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     m.builtin("apply", &[x, y], &[], None, |m, v| {
         let (code, args) = (v[0], v[1]);
         let n = m.vsize(args);
         let head = if code.t == COD { Some(m.get(code.v - 2)) } else { None };
         let ok_ = match (head, n) {
-            (Some(h), Some(n)) => h.t == PREDH && n <= 16 && n == h.v >> 24,
+            (Some(h), Some(n)) => h.t == PREDH && n <= APPLY_MAX && n == h.v >> 24,
             _ => false,
         };
         if !ok_ {
             let text = format!("built-in exception: apply({}, {})", code.repr(), args.repr());
             // VPIM kblt_b_apply: illegal_input (Code not a code, ArgV
-            // not a vector), arity_mismatch; more than 16 arguments is
+            // not a vector), arity_mismatch; more than APPLY_MAX arguments is
             // this model's limit, still refused
             return match (head, n) {
                 (Some(h), _) if h.t != PREDH => unimpl(text),
@@ -2920,6 +3026,31 @@ fn set_string_element(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u3
     Ok(Next::Jump(pc + 2))
 }
 
+// pimm.py i_copy_string_elements (2026-12-26): the manual's exceptions are
+// raised here as the other string built-ins' are
+fn copy_string_elements(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
+    let wd = m.cell(pc + 1).v;
+    let ops = [x, y, z, wd >> 24, wd >> 16 & 0xff, wd >> 8 & 0xff, wd & 0xff];
+    m.builtin("copy_string_elements", &ops, &[], None, |m, v| {
+        let (size, mut e1) = m.need_string(v[0])?;
+        let (size2, e2) = m.need_string(v[3])?;
+        let p1 = m.need_int(v[1])?;
+        let n = m.need_int(v[2])?;
+        let p2 = m.need_int(v[4])?;
+        if size != size2 {
+            return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(4), "built-in exception: copy_string_elements widths");
+        }
+        let (l1, l2) = (e1.len() as i64, e2.len() as i64);
+        if !(0 <= p1 && 0 <= p2 && 0 <= n && p1 + n <= l1 && p2 + n <= l2) {
+            let at = if !(0 <= p1 && p1 <= l1) { 2 } else if !(0 <= p2 && p2 <= l2) { 5 } else { 3 };
+            return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(at), "built-in exception: copy_string_elements range");
+        }
+        e1[p1 as usize..(p1 + n) as usize].copy_from_slice(&e2[p2 as usize..(p2 + n) as usize]);
+        Ok(vec![m.make_string(size, &e1)?, v[3]])
+    })?;
+    Ok(Next::Jump(pc + 2))
+}
+
 fn new_vector(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     m.builtin("new_vector", &[x, y], &[], None, |m, v| {
         let n = m.need_int(v[0])?;
@@ -3123,7 +3254,230 @@ fn set_heap_alert(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32)
     ok()
 }
 
-fn read_eagerly(_m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+/// processor_profile's slots (pimm.py PROFILE_SLOTS): idling_time, gevc,
+/// encoded_message_frequency, decoded_message_frequency, local_gc,
+/// log_event, message_handling_time (PIMOS server/profiler/process.kl1
+/// item_index/2 152-158): each record a 32-bit string (false) or a
+/// vector (true), its element count's bounds
+const PROFILE_SLOTS: [(bool, u32, u32); 7] = [
+    (false, 6, 0x100000),
+    (false, 4, 0x100000),
+    (false, 32, 32),
+    (false, 32, 32),
+    (false, 6, 0x100000),
+    (true, 2, 0x100000),
+    (false, 2, 4),
+];
+
+/// processor_profile(Next, ^Current): pimm.py i_processor_profile, which
+/// gives the sources (VPIM klb_body_blt_profile.psl.c 48-120,
+/// f_reduce_processor_profiler.psl.c 59-123, 415-533, HELD-SOURCE; the
+/// record shapes PIMOS server/profiler/process.kl1 104-117 and device.kl1
+/// 194-271, `case(mpsi,pimm)`).  Next {}: the profile off; a vector of at
+/// most 7 slots, each 0 or a record: those records installed.  Current:
+/// {} if it was off, else the 7 records installed until now, terminated.
+/// The order of the writes is pimm.py's, for the trace.  As there,
+/// nothing is measured between two calls: the run time is the time
+/// between them and the idle time 0
+fn processor_profile(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
+    m.builtin("processor_profile", &[x, y], &[], Some(|m, v| {
+        if m.vsize(v[0]).unwrap_or(0) != 0 {
+            m.unbound_elements(v[0])
+        } else {
+            Ok(vec![])
+        }
+    }), |m, v| {
+        let nxt = v[0];
+        let n = match m.vsize(nxt) {
+            Some(n) => n,
+            None => return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("processor_profile of {}: illegal_input", nxt.repr())),
+        };
+        if n > 7 {
+            return blt_exc(EXC_RANGE_OVERFLOW, BltPos::At(1), format!("processor_profile of {} slots: range_overflow", n));
+        }
+        let zero = w(INT, 0);
+        let mut new = None;
+        if n != 0 {
+            let mut recs = [zero; 7];
+            for i in 0..n {
+                let t = m.taken(m.vbase(nxt) + i, false, false)?;
+                let r = m.deref(t);
+                if r.k() == INT && r.v == 0 {
+                    continue;
+                }
+                if !profile_record_ok(m, r, PROFILE_SLOTS[i as usize]) {
+                    return blt_exc(EXC_ILLEGAL_INPUT, BltPos::At(1), format!("processor_profile slot {} {}: illegal_input", i, r.repr()));
+                }
+                recs[i as usize] = r;
+            }
+            new = Some(recs);
+        }
+        let old = m.profile_record.clone();
+        // every new record copied, then Current made, then slot 6 down to
+        // 0 the new record initialised and the one it replaces terminated
+        if let Some(recs) = new.as_mut() {
+            for r in recs.iter_mut() {
+                if r.k() != INT {
+                    *r = profile_copy(m, *r)?;
+                }
+            }
+        }
+        let cur = match &old {
+            None => w(VECT0, 0),
+            Some(o) => {
+                let (c, a) = m.vnew(7)?;
+                for (i, r) in o.iter().enumerate() {
+                    m.put(a + i as u32, *r)?;
+                }
+                c
+            }
+        };
+        for i in (0..7).rev() {
+            if let Some(recs) = &new {
+                if recs[i].k() != INT {
+                    profile_init(m, i, recs[i])?;
+                }
+            }
+            if let Some(o) = &old {
+                if o[i].k() != INT {
+                    profile_terminate(m, i, o[i])?;
+                }
+            }
+        }
+        m.profile_record = new.map(|r| r.to_vec());
+        Ok(vec![cur])
+    })?;
+    ok()
+}
+
+fn profile_record_ok(m: &Machine, r: W, (vector, lo, hi): (bool, u32, u32)) -> bool {
+    if vector {
+        return m.vsize(r).is_some_and(|n| (lo..=hi).contains(&n));
+    }
+    r.k() == STRG && matches!(m.string_length(r), Ok((32, n)) if (lo..=hi).contains(&n))
+}
+
+/// element i of a 32-bit string record (s_Put32BitStringElement)
+fn profile_put(m: &mut Machine, r: W, i: u32, v: u32) -> R<()> {
+    let n = m.string_length(r)?.1;
+    if i >= n {
+        return unimpl(format!("processor_profile: record element {} of {}", i, n));
+    }
+    m.put(r.v + 1 + i, w(INT, v))
+}
+
+fn profile_get(m: &Machine, r: W, i: u32) -> u32 {
+    m.get(r.v + 1 + i).v
+}
+
+/// a record's copy, its MRB off
+fn profile_copy(m: &mut Machine, r: W) -> R<W> {
+    let c = if let Some(n) = m.vsize(r) {
+        let (c, a) = m.vnew(n)?;
+        for k in 0..n {
+            let e = m.get(m.vbase(r) + k);
+            m.put(a + k, e)?;
+        }
+        c
+    } else {
+        let e = m.string(r)?.1;
+        m.make_string(32, &e)?
+    };
+    Ok(w(c.k(), c.v))
+}
+
+/// a record initialised as it is installed (VPIM str_processor_profiler.
+/// psl.c, the s_Init.. routines pimm.py profile_init names)
+fn profile_init(m: &mut Machine, slot: usize, r: W) -> R<()> {
+    let now = m.timer() as u32;
+    let used = m.heap_size().1 as u32;
+    match slot {
+        0 => {
+            for (k, v) in [3, 0, 0, now].into_iter().enumerate() {
+                profile_put(m, r, k as u32, v)?;
+            }
+        }
+        2 | 3 => {
+            for k in 0..32 {
+                profile_put(m, r, k, 0)?;
+            }
+        }
+        4 => {
+            for (k, v) in [5, 0, 0, 0, now, used].into_iter().enumerate() {
+                profile_put(m, r, k as u32, v)?;
+            }
+        }
+        5 => {
+            for k in 0..m.vsize(r).unwrap_or(0) {
+                m.put(m.vbase(r) + k, w(INT, 0))?;
+            }
+        }
+        6 => {
+            let n = m.string_length(r)?.1;
+            for k in 0..n.min(2) {
+                profile_put(m, r, k, 0)?;
+            }
+            if n > 2 {
+                profile_put(m, r, 2, now)?;
+            }
+        }
+        // gevc: VPIM writes nothing, the copy as given (pimm.py, OURS)
+        _ => {}
+    }
+    Ok(())
+}
+
+/// an installed record terminated as it is replaced (the s_Terminate..
+/// routines pimm.py profile_terminate names): idle's stop time and total
+/// run time, local_gc's stop time and heap top, their index moved onto
+/// what was written (INFERENCE, pimm.py), message_handling_time's stop
+/// time if it has room
+fn profile_terminate(m: &mut Machine, slot: usize, r: W) -> R<()> {
+    let now = m.timer() as u32;
+    let used = m.heap_size().1 as u32;
+    if !matches!(slot, 0 | 4 | 6) {
+        return Ok(());
+    }
+    let n = m.string_length(r)?.1;
+    let idx = profile_get(m, r, 0);
+    match slot {
+        0 => {
+            let prev = if n - 1 > idx {
+                let prev = profile_get(m, r, idx);
+                profile_put(m, r, idx + 1, now)?;
+                profile_put(m, r, 0, idx + 1)?;
+                prev
+            } else {
+                let prev = profile_get(m, r, n - 1);
+                profile_put(m, r, n - 1, now)?;
+                prev
+            };
+            let run = profile_get(m, r, 1).wrapping_add(now).wrapping_sub(prev);
+            profile_put(m, r, 1, run)?;
+        }
+        4 => {
+            let over = idx >= n - 2;
+            let at = if over { (n & !3) - 2 } else { idx + 1 };
+            profile_put(m, r, at, now)?;
+            profile_put(m, r, at + 1, used)?;
+            if !over {
+                profile_put(m, r, 0, at + 1)?;
+            }
+        }
+        _ => {
+            if n > 3 {
+                profile_put(m, r, 3, now)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `alternatively` (pimm_pe.py i_read_eagerly); nothing on one PE
+fn read_eagerly(m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
+    if m.multi {
+        m.pe_read_eagerly()?;
+    }
     ok()
 }
 
@@ -3244,6 +3598,8 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_floating_point_divide" => b_floating_point_arith,
         "exclusive_or" => exclusive_or,
         "and" => and,
+        "or" => or,
+        "complement" => complement,
         "shift_right" => shift_right,
         "shift_left" => shift_left,
         "modulo" => modulo,
@@ -3388,6 +3744,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "b_vector" => b_vector,
         "b_vector_element" => b_vector_element,
         "set_string_element" => set_string_element,
+        "copy_string_elements" => copy_string_elements,
         "new_vector" => new_vector,
         "set_vector_element" => set_vector_element,
         "enqueue_goal_to_processor" => enqueue_goal_to_processor,
@@ -3395,6 +3752,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
         "collect_garbage" => collect_garbage,
         "get_heap_size" => get_heap_size,
         "set_heap_alert" => set_heap_alert,
+        "processor_profile" => processor_profile,
         "read_eagerly" => read_eagerly,
         "scsi_init" => scsi_init,
         "scsi_command" => scsi_command,
@@ -3405,7 +3763,7 @@ pub fn handler_for(name: &str) -> Option<Handler> {
 /// pimm.py's handlers this port does not have (README "Not ported"):
 /// refused at run time with a message naming the port, so that a run
 /// reaching one stops loud, never silently differs
-pub const NOT_PORTED: &[&str] = &["processor_profile"];
+pub const NOT_PORTED: &[&str] = &[];
 
 fn not_ported(m: &mut Machine, pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
     let c = m.cell(pc);

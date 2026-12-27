@@ -1,0 +1,21 @@
+% SCAFFOLDING stand-in for SIMPOS's class
+% `standard_multi_column_multi_select_menu`, NOT SIMPOS.  examds
+% (2026-12-27): diag/tpg_base.win, the part-selection menu, whose comment
+% (:9-15, HELD-SOURCE) writes the class out: two_labeled_sash,
+% as_multiple_column, as_multiple_select, as_on_off_menu, as_mouse_input,
+% inferior_window.  INFERENCE: the comment lists this class's own natures.
+% The caller sets each item's status itself (diag_kl1/diag_demo.esp:
+% 236-262 set_item_status/3 after each read), and reads one item_id a
+% click, so the menu's own click does not reverse the item (OURS).
+% LABEL: INFERENCE (the comment; as_menu.esp's items and look)
+
+class standard_multi_column_multi_select_menu has
+nature
+        labeled_sash,
+        as_menu,
+        as_multiple_column,
+        as_multiple_select,
+        as_mouse_input,
+        as_input,
+        inferior_window;
+end.

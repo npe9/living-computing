@@ -1,0 +1,12 @@
+% out.kl1 (OURS): the output file of recon/'s programs.  open(Name, S): S a
+% stream of putb/putt/nl/... to HOME>Name, as the held aligndp opens its
+% result file (IFS 55 dp_color.kl1 main/10).
+%   term(Name, X): X as one term on a line (to a print depth of 60).
+:- module out.
+:- public open/2, term/2.
+:- with_macro pimos.
+open(Name, S) :- true |
+    shoen:raise(pimos_tag#task, general_request, G), G = [file(normal(F,_,_))],
+    F = [open(Name, write(normal(O,_,_)))], buffer:output_filter(S1, O),
+    S1 = [print_string_length(_,1000), print_length(_,100000), print_depth(_,60)|S].
+term(Name, X) :- true | open(Name, S), S = [putt(X), nl].

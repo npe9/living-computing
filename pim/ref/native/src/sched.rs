@@ -35,6 +35,11 @@
 //!   inside the instruction, as VPIM's slit check does, but at the goal
 //!   switch the forced reschedule leads to (`threads.rs` delivers before
 //!   each goal switch);
+//! - a collection wanted (2026-12-27): VPIM's `_PAGE_ALLOC_FAIL_EVENT`
+//!   (`src/basics/bsc_slit_check.psl.c` 83) is one of the events the slit
+//!   check looks at, so `machine.rs` alloc makes the budget 0 with its
+//!   gc_request, and the goal switch that follows collects.  Before, a
+//!   goal that went on by execute never came to one;
 //! - the forced reschedule: the continuation (execute's target, its
 //!   arity's registers) becomes a READY goal record of the same shoen,
 //!   as `suspend_goal` makes one, and the reduction ends.  The machine's
@@ -55,6 +60,8 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 pub const INJ_NO_CONSUME: u32 = 1 << 12;
 /// no look at the inbox during a chain (row 20, across PEs)
 pub const INJ_NO_BELL: u32 = 1 << 13;
+/// a collection asked for waits for the chain's own end
+pub const INJ_NO_GC_SLIT: u32 = 1 << 15;
 
 impl Machine {
     /// the slit budget of the goal just taken to run (taken_check said
@@ -108,7 +115,19 @@ impl Machine {
     /// arrived on this PE's thread
     #[inline(always)]
     pub fn slit_due(&self) -> bool {
-        self.chain >= self.slit_at || (self.bells[0] != 0 && self.bell())
+        self.chain >= self.slit_at || (self.bells[0] != 0 && (self.bell() || self.gc_slit()))
+    }
+
+    /// the heap past its warning line: the slit check hands over to the
+    /// collection (VPIM f_event_handler_main.psl.c 273: the slit check's
+    /// handler calls f_RequestLocalGC on _PAGE_ALLOC_FAIL_EVENT,
+    /// HELD-SOURCE).  Before (2026-12-27), a chain that ran on past the
+    /// warning was only collected at its end, and gog's unload:package
+    /// (unload.kl1 unload_file/10, a string copied each reduction) ran
+    /// into the limit.  Under threads only, as the bells (OURS).
+    #[inline(always)]
+    fn gc_slit(&self) -> bool {
+        self.gc_request && self.ctx().inject & INJ_NO_GC_SLIT == 0
     }
 
     /// f_ForceReschedule: the continuation onto the ready queue, the
@@ -179,7 +198,7 @@ impl Machine {
 //   variable's integer (anything else: TOP, OURS).
 //
 // Injection `no_prio`: none of row 9 (one LIFO, no priority cells, a
-// shoen's initial goal held until start, S0's "resource_low again").
+// shoen's initial goal held until start).
 
 /// the tag of a goal record's priority cell (OURS)
 pub const PRIO_CELL: u32 = 0x3e;
@@ -228,7 +247,8 @@ pub fn entry(p: u32) -> usize {
 impl Machine {
     /// a PE's priorities on or off, at a put (sysio.rs)
     pub fn prio_setup(&mut self) {
-        if self.ctx().inject & INJ_NO_PRIO != 0 {
+        // off a System (pimnative run --prio) there is no PE context to ask
+        if self.multi && self.ctx().inject & INJ_NO_PRIO != 0 {
             self.prio = None;
         } else if self.prio.is_none() {
             self.prio = Some(Box::new(Prio::new()));

@@ -1,0 +1,29 @@
+% SCAFFOLDING stand-in for SIMPOS's program `pattern_editor` (the system
+% menu's `pattern editor` item, the held login.com's `{"pattern editor",
+% pattern_editor}`), compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: the program is lost, and only its name is held.
+%
+% It runs the reconstructed font editor (psi/font_editor/, TM-112 and
+% TM-115), taken as the same program under its later name (owner decision
+% 2026-12-26, "Do recommended").  INFERENCE: the 2.10 and 2.50 system
+% menus have `font_editor` / `Font_editor` (TM-181 p3, IPSJ 36239 p4) and
+% no pattern editor; the login files of 6.2 to 8.x have `pattern editor`
+% and no font editor (docs/simpos/subsystems/shell.md §4.3); and the font
+% editor edits patterns, icons among them (TM-112 "pattern mode"; IPSJ
+% 36239 p6).
+
+class pattern_editor has
+
+nature as_program;
+
+instance
+
+% :goal(P) -- INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's
+% goal; body INFERENCE, see the head): the font editor's classes put in
+% the library if they are not there (psi/tools_simpos.py load_editor/1),
+% then its program run in this process.
+:goal(_) :-
+        :load_editor(#pattern_editor),
+        :new(#font_editor##font_editor, E), :goal(E);
+
+end.

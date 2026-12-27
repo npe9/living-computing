@@ -23,10 +23,35 @@ fn stop_of(e: Exc) -> String {
     }
 }
 
-fn play_inner(m: &mut Machine, events: &mut Vec<u64>) -> R<String> {
+/// POLL goal switches at a time, the SCSI commands looked at and the
+/// device told between two (`Device::poll`), until the ready queue is
+/// empty: a program whose goals never all wait still talks to the FEP
+/// (OURS; on PIM/m the FEP's interrupt does it)
+fn run_polled(m: &mut Machine, poll: u64) -> R<()> {
+    loop {
+        for _ in 0..poll {
+            let limit = m.steps + 1_000_000_000_000;
+            if !m.goal_switch(limit)? {
+                m.shoen = 0;
+                return Ok(());
+            }
+        }
+        m.shoen = 0;
+        m.scsi_poll()?;
+        m.dev.poll()?;
+    }
+}
+
+/// ALARMS (0: the bench's order, an armed alarm moved to at once and the
+/// 101st in a row refused): a program that keeps a timer armed as long as it
+/// runs (Kappa-P's watch over its LDBMSs, IFS No.13).  The far side takes
+/// what waits for it before the clock is moved, and after ALARMS alarms in a
+/// row with nothing else to do it has its turn, as at a quiescence without
+/// an alarm.  OURS
+fn play_inner(m: &mut Machine, events: &mut Vec<u64>, poll: u64, alarms: u64) -> R<String> {
     let mut skips = 0;
     loop {
-        match m.run(1_000_000_000_000) {
+        match if poll != 0 { run_polled(m, poll).map(|_| 0) } else { m.run(1_000_000_000_000) } {
             Ok(_) | Err(Exc::Suspend(_)) => {}
             Err(e) => return Err(e),
         }
@@ -35,6 +60,14 @@ fn play_inner(m: &mut Machine, events: &mut Vec<u64>) -> R<String> {
             continue;
         }
         if m.alarm_var.is_some() {
+            if alarms != 0 && (skips >= alarms || m.dev.waiting()?) {
+                skips = 0;
+                if !m.dev.idle()? {
+                    break;
+                }
+                events.push(m.instructions);
+                continue;
+            }
             skips += 1;
             if skips > 100 {
                 return unimpl("100 alarms in a row with nothing else to do");
@@ -51,9 +84,9 @@ fn play_inner(m: &mut Machine, events: &mut Vec<u64>) -> R<String> {
     Ok(format!("nothing left to run, {} goals waiting", m.nsusp))
 }
 
-pub fn play(m: &mut Machine) -> Outcome {
+pub fn play(m: &mut Machine, poll: u64, alarms: u64) -> Outcome {
     let mut events = vec![];
-    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| play_inner(m, &mut events)));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| play_inner(m, &mut events, poll, alarms)));
     let stop = match r {
         Ok(Ok(s)) => s,
         Ok(Err(e)) => stop_of(e),

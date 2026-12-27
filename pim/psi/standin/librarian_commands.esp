@@ -46,6 +46,19 @@ class librarian_commands has
 :command(_, L, delete) :- !, delete(L);
 :command(_, L, predicates) :- !, predicates(L);
 
+% :for_class(#librarian_commands, L, Command, Name) -- the same command's
+% output for the class named, without its question (2026-12-26, the 5.0
+% menus, standin/librarian_menus.esp, which ask `Class Name>`).
+% LABEL: OURS
+% INTERPOLATED (selector OURS, body OURS): psi/readme/simpos_tools.md §2b.
+:for_class(_, L, check, Name) :- !, :enter_atom(#symbolizer, Atom, Name),
+        checked(L, L!text, Name, Atom);
+:for_class(_, L, predicates, Name) :- !, :enter_atom(#symbolizer, Atom, Name),
+        listed_predicates(L!text, Name, Atom);
+:for_class(_, L, uncompile, Name) :- :enter_atom(#symbolizer, Atom, Name),
+        :append(#string, ["Uncompiling ", Name, " ..."], S0), :putl(L!text, S0),
+        uncompiled(L, L!text, Name, Atom);
+
 local
 
 % Execute: `Command>`, a term typed after it, run by the held command/2.
@@ -193,7 +206,6 @@ check(L) :-
         :putl(T, "- - - - - - - -");
 
 checked(L, T, Name, Atom) :-
-        :catalogued(#library, Atom),
         :check(L!utility, [Atom], [Info]), !,
         :putl(T, Name),
         check_rows(T, Info, 1, Atom);

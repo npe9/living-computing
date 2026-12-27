@@ -1,0 +1,6 @@
+% ASTRON (TM-587) §7.2 (5) (p30), RECONSTRUCTED-FROM-MANUAL (body OURS):
+% `:tre_init(#tre_init)` starts the problem solver (p34 §8.2 (2)).
+
+class tre_init has
+:tre_init(_) :- :clear(#assertion), :clear(#inference);
+end.

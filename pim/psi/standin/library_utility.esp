@@ -66,6 +66,19 @@ attribute output := 0;
         held_output(H, UT!output),
         :catalogue(H, Sources, Ids);
 
+% :get_classes_from_source(UT, Sources, ^Classes) -- examds (IFS No.67,
+% 2026-12-27): ed_main.esp set_up_editor/1 sends it the pathnames of
+% `me:func_data>*.func` and walks the answer as [{Path, Class names} | _]
+% (set_func/2).  HELD-SOURCE: the COPY's method (cil ds_bep.esp:1858-1862,
+% 2139-2192: the classes each source file defines), run by a hand-over as
+% catalogue/3 above.
+% LABEL: HELD-SOURCE: ds_bep.esp:1858-1862 (the hand-over OURS)
+:get_classes_from_source(UT, Sources, Classes) :-
+        :load_held(#librarian),
+        :create(#spec_ds##library_utility, H),
+        held_output(H, UT!output),
+        :get_classes_from_source(H, Sources, Classes);
+
 % :save(UT, Ids) -- txtstrct (IFS No.49, 2026-12-08): make_wmdat.esp
 % make_mor_data/3 `:catalogue(Obj1,[M_fname],C1), :save(Obj1,C1)`.
 % The COPY's save/2 (cil ds_bep.esp:1836-1838, 2060-2107) writes, per

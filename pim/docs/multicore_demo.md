@@ -377,7 +377,9 @@ machine `pimos36-slim-c05ec9cb.pkl`), MEASURED:
   queue ran the query first; the clock counts instructions, so this
   msec is the model's, not PIM/m's. nq13's runs no longer take
   the path `resource_low again after allow_resource_report` (the rule
-  applies only under `no_prio`).
+  applied only under `no_prio` until 2026-12-27; it applies always since:
+  a job over 4 PEs that took the shoens above it past one whole grant
+  ended with no answer, `src/pe.rs` pe_allow_shoen_resource_report).
 - `ref/pimm/s5_far.py`: PASS (the answer with the rules; the S5 arm
   reached under `no_consume`); `--inject old` caught (2 FAIL lines, the
   no_consume run's), as native's far_no_consume step.

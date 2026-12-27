@@ -1,0 +1,235 @@
+% odl_translator_top.kl1: the POOL translator (TM-803 2.6, appendices 1, 3).
+% RECONSTRUCTED-FROM-MANUAL.  Page numbers are TM-803's printed ones.
+%
+%   go(R)      reads file names at the window "ODL Translator" until `end`
+%              (pp. 14-16, figures 4-8); NAME is NAME.odl, a file of class
+%              definitions, made into NAME.ghc, one module for each class.
+%
+% A term read has $VAR(N,Name) for a variable (pool_host gives it so).
+% The module made has the predicates figure 11 (p. 17) lists for a compiled
+% class, in its order.  What their arguments are is not printed: OURS.  In
+% a clause made, four variables are added:
+%   ODL_Ins  the object's name        ODL_Sys  the stream to the run-time
+%   ODL_Res  done / nomethod          ODL_Cls  the class of the clause
+
+:- module odl_translator_top.
+:- public go/1.
+
+go(R) :- true |
+    pool_host:window(W,"ODL Translator"),
+    ask(W,R).
+
+ask(W,R) :- true |
+    W=[putb("ODL-FileName: "),getl(L)|W1], asked(L,W1,R).
+
+asked(end_of_file,W,R) :- true | W=[], R=[].
+asked("end",W,R) :- true | W=[], R=[].
+otherwise.
+asked(L,W,R) :- true |
+    pool_util:unquote(L,L1),
+    pool_util:concat([L1,".odl"],In), pool_util:concat([L1,".ghc"],Out),
+    pool_host:open_in(S,In,St), opened(St,S,In,Out,W,W1), ask(W1,R).
+
+opened(success,S,In,Out,W,W1) :- true |
+    W=[putb("-- Open "),putq(In),putb(" ...Ok."),nl|W2],
+    pool_host:open_out(O,Out,St), made(St,S,O,In,Out,W2,W1).
+otherwise.
+opened(_,S,In,_,W,W1) :- true | S=[],
+    W=[putb("--Open "),putq(In),putb("... ERROR: Open failed!!"),nl|W1].
+
+made(success,S,O,In,Out,W,W1) :- true |
+    W=[putb("-- Make "),putq(Out),putb(" ...OK."),nl|W2],
+    S=[get(T,St)|S1], classes(St,T,S1,O,W2,[nl,
+        putb("-- End_of_Input detected."),nl,
+        putb("-- Files "),putq(In),putb(" and "),putq(Out),
+        putb(" are closed."),nl,nl|W1]).
+otherwise.
+made(_,S,O,_,Out,W,W1) :- true | S=[], O=[],
+    W=[putb("--Make "),putq(Out),putb("... ERROR: Make failed!!"),nl|W1].
+
+% One `i` for a class read, one `o` for a clause written (figure 7 shows
+% such a row: INFERENCE what its letters count).
+classes(end_of_file,_,S,O,W,W1) :- true | S=[], O=[], W=W1.
+classes(success,T,S,O,W,W1) :- true |
+    W=[putb("i")|W2], class(T,O,O1,W2,W3),
+    S=[get(T1,St)|S1], classes(St,T1,S1,O1,W3,W1).
+otherwise.
+classes(_,_,S,O,W,W1) :- true |
+    W=[nl,putb(">>ERROR: Input-term error!!"),nl|W2],
+    S=[get(T1,St)|S1], classes(St,T1,S1,O,W2,W1).
+
+class(class(name(N),super(SP),slot(SL),method(M),local(L)),O,O1,W,W1) :- true |
+    class_name(N,N1,W,W2),
+    supers(SP,SP1,W2,W3), slots(SL,SL1,W3,W4),
+    predicates(M,method,M1,W4,W5), predicates(L,local,L1,W5,W6),
+    names(L1,Ls),
+    module(N1,SP1,SL1,M1,L1,Ls,Cs),
+    O=[putb(":- module "),putq(N1),putb("."),nl,
+       putb(":- public name/1, agent_group/1, super/1, slot/2, "),
+       putb("make_initial_status/1, new/6, top_new/2, object/4, "),
+       putb("method/6, "),putq(UM),putb("/5, local/5."),nl,nl|O2],
+    pool_util:user_method(UM), write(Cs,O2,O1,W6,W1).
+otherwise.
+class(X,O,O1,W,W1) :- true | O=O1, error(top-syntax(X),W,W1).
+
+error(E,W,W1) :- true |
+    W=[nl,putb(">>TRANS-ERROR: "),putq(E),nl|W1].
+
+write([],O,O1,W,W1) :- true | O=[nl|O1], W=W1.
+write([C|Cs],O,O1,W,W1) :- true |
+    O=[putq(C),putb("."),nl|O2], W=[putb("o")|W2], write(Cs,O2,O1,W2,W1).
+
+% ---- the parts, each error as appendix 3 has it (p. 37).  The part with an
+% error is left out and the rest translated (OURS; for the name the manual
+% says that zzzz is used from there on).
+class_name(N,N1,W,W1) :- atom(N) | N1=N, W=W1.
+otherwise.
+class_name(N,N1,W,W1) :- true | N1=zzzz, error(name(N,zzzz),W,W1).
+
+supers(SP,SP1,W,W1) :- true | pool_util:is_list(SP,YN), supers(YN,SP,SP1,W,W1).
+
+supers(no,SP,SP1,W,W1) :- true | SP1=[], error(super_list(SP),W,W1).
+supers(yes,[],SP1,W,W1) :- true | SP1=[], W=W1.
+supers(yes,[S|Ss],SP1,W,W1) :- atom(S) | SP1=[S|SP2], supers(yes,Ss,SP2,W,W1).
+otherwise.
+supers(yes,[S|Ss],SP1,W,W1) :- true |
+    error(super_name(S),W,W2), supers(yes,Ss,SP1,W2,W1).
+
+slots(SL,SL1,W,W1) :- true | pool_util:is_list(SL,YN), slots(YN,SL,SL1,W,W1).
+
+slots(no,SL,SL1,W,W1) :- true | SL1=[], error(slots_def(SL),W,W1).
+slots(yes,[],SL1,W,W1) :- true | SL1=[], W=W1.
+slots(yes,[S|Ss],SL1,W,W1) :- atom(S) |      % the default value is 0 (p. 6)
+    SL1=[S-0|SL2], slots(yes,Ss,SL2,W,W1).
+slots(yes,[{S,V}|Ss],SL1,W,W1) :- atom(S) | SL1=[S-V|SL2], slots(yes,Ss,SL2,W,W1).
+otherwise.
+slots(yes,[S|Ss],SL1,W,W1) :- true |
+    error(slot_1_def(S),W,W2), slots(yes,Ss,SL1,W2,W1).
+
+% predicates(Defs,Kind,Clauses,..): a definition is one clause or a list.
+predicates(L,K,Cs,W,W1) :- true |
+    pool_util:is_list(L,YN), predicates(YN,L,L,K,Cs,W,W1).
+
+predicates(no,L,_,K,Cs,W,W1) :- true | Cs=[], error(predicate_defs(K,L),W,W1).
+predicates(yes,[],_,_,Cs,W,W1) :- true | Cs=[], W=W1.
+predicates(yes,[(H:-G)|Ds],L,K,Cs,W,W1) :- true |
+    clause((H:-G),L,K,Cs,Cs1,W,W2), predicates(yes,Ds,L,K,Cs1,W2,W1).
+predicates(yes,[[]|Ds],L,K,Cs,W,W1) :- true | predicates(yes,Ds,L,K,Cs,W,W1).
+predicates(yes,[[C|D]|Ds],L,K,Cs,W,W1) :- true |
+    clause(C,L,K,Cs,Cs1,W,W2), predicates(yes,[D|Ds],L,K,Cs1,W2,W1).
+otherwise.
+predicates(yes,[_|Ds],L,K,Cs,W,W1) :- true |
+    error(predicate_defs(K,L),W,W2), predicates(yes,Ds,L,K,Cs,W2,W1).
+
+clause((H:-(G|B)),_,_,Cs,Cs1,W,W1) :- true | Cs=[{H,G,B}|Cs1], W=W1.
+otherwise.
+clause(_,L,K,Cs,Cs1,W,W1) :- true | Cs=Cs1, error(predicate_defs(K,L),W,W1).
+
+% the local predicates' names: [Name/Arity,...]
+names([],Ls) :- true | Ls=[].
+names([{H,_,_}|Cs],Ls) :- true |
+    pool_util:functor(H,F,A), Ls=[F/A|Ls1], names(Cs,Ls1).
+
+% ---- the module (figure 11's predicates, in its order)
+module(N,SP,SL,Ms,Ls,Names,Cs) :- true |
+    var(0,"X",X), var(1,"Y",Y), var(2,"G",G), var(3,"P",P), var(4,"Q",Q),
+    var(5,"_",Any), var(6,"S",S),
+    ins(I), sys(Sy), res(Re), cls(Cl), pool_util:user_method(UM),
+    Cs=[(name(X):-true|X=N),
+        (agent_group(X):-true|X=[]),
+        (super(X):-true|X=SP),
+        (slot(X,Y):-true|X=SL1),
+        (make_initial_status(X):-true|odl_runtime:initial_status(N,X)),
+        (new(X,Y,P,Q,I,Sy):-true|odl_runtime:new(N,X,Y,P,Q,I,Sy)),
+        (top_new(X,Y):-true|odl_runtime:top_new(N,X,Y)),
+        (object(X,I,S,Sy):-true|odl_runtime:object(X,N,I,S,Sy)),
+        (method(G,I,Sy,Re,Cl,Y):-true|odl_runtime:method(N,G,I,Sy,Re,Cl,Y))
+       |Cs1],
+    slot_list(SL,Y,SL1),
+    last(Ms,({UM,Any,Any,Sy,Re,Any}:-true|(Sy=[],Re=nomethod)),Cs3,Cs2),
+    methods(Ms,UM,N,Names,Cs1,Cs3),
+    locals(Ls,N,Names,Cs2,[]).
+
+last([],C,Cs,Cs1) :- true | Cs=[C|Cs1].
+last([_|_],C,Cs,Cs1) :- true | Cs=[otherwise,C|Cs1].
+
+slot_list([],Y,L) :- true | L=Y.
+slot_list([S|Ss],Y,L) :- true | L=[S|L1], slot_list(Ss,Y,L1).
+
+ins(V) :- true | var(900,"ODL_Ins",V).
+sys(V) :- true | var(901,"ODL_Sys",V).
+res(V) :- true | var(902,"ODL_Res",V).
+cls(V) :- true | var(903,"ODL_Cls",V).
+
+% The variable's term is put together here: written out in this file it
+% would be taken for a variable by PDSS's own compiler.
+var(N,Name,V) :- true |
+    new_vector(V0,3), set_vector_element(V0,0,_,'$VAR',V1),
+    set_vector_element(V1,1,_,N,V2), set_vector_element(V2,2,_,Name,V).
+
+methods([],_,_,_,Cs,Cs1) :- true | Cs=Cs1.
+methods([{H,G,B}|Ms],UM,N,Ls,Cs,Cs1) :- true |
+    ins(I), sys(Sy), res(Re), cls(Cl),
+    Cs=[({UM,H,I,Sy,Re,Cl}:-G|B1)|Cs2],
+    body(B,Ls,I,Sy,[Re=done],B1), methods(Ms,UM,N,Ls,Cs2,Cs1).
+
+% A class without local predicates still has local/5 (figure 11 lists it).
+locals([],_,_,Cs,Cs1) :- true |
+    sys(Sy), var(5,"_",Any),
+    Cs=[(local('$none',Any,Sy,Any,Any):-true|Sy=[])|Cs1].
+locals([L|Ls],N,Names,Cs,Cs1) :- true | locals1([L|Ls],Names,Cs,Cs1).
+
+locals1([],_,Cs,Cs1) :- true | Cs=Cs1.
+locals1([{H,G,B}|Ms],Ls,Cs,Cs1) :- true |
+    ins(I), sys(Sy), res(Re), cls(Cl),
+    Cs=[(local(H,I,Sy,Re,Cl):-G|B1)|Cs2],
+    body(B,Ls,I,Sy,[],B1), locals1(Ms,Ls,Cs2,Cs1).
+
+% body(Body,Locals,Ins,Sys,More,NewBody): POOL's own goals become messages
+% on ODL_Sys, in the order written; each local goal has a branch of it.
+body(B,Ls,I,Sy,More,B1) :- true |
+    goals(B,[],Gs), split(Gs,Ls,I,1,Msgs,Ways,Sy1,Rest,More),
+    branches(Ways,W), pool_util:append(Msgs,W,Sy1),
+    conj([Sy=Sy1|Rest],B1).
+
+goals((A,B),Gs0,Gs) :- true | goals(A,Gs1,Gs), goals(B,Gs0,Gs1).
+otherwise.
+goals(G,Gs0,Gs) :- true | Gs=[G|Gs0].
+
+branches([],W) :- true | W=[].
+branches([V],W) :- true | W=V.
+branches([V1,V2|Vs],W) :- true | pool_util:list_to_vector([V1,V2|Vs],W).
+
+split([],_,_,_,Ms,Ws,_,Gs,More) :- true | Ms=[], Ws=[], Gs=More.
+split([G|Gs],Ls,I,N,Ms,Ws,Sy,Rs,More) :- true |
+    kind(G,Ls,I,K), split1(K,Gs,Ls,I,N,Ms,Ws,Sy,Rs,More).
+
+split1(message(M),Gs,Ls,I,N,Ms,Ws,Sy,Rs,More) :- true |
+    Ms=[M|Ms1], split(Gs,Ls,I,N,Ms1,Ws,Sy,Rs,More).
+split1(local(G),Gs,Ls,I,N,Ms,Ws,Sy,Rs,More) :- true |
+    pool_util:number_name("ODL_Sys",N,Nm), V0:=910+N, var(V0,Nm,V),
+    res(Re), cls(Cl), N1:=N+1,
+    Ws=[V|Ws1], Rs=[local(G,I,V,Re,Cl)|Rs1],
+    split(Gs,Ls,I,N1,Ms,Ws1,Sy,Rs1,More).
+split1(goal(G),Gs,Ls,I,N,Ms,Ws,Sy,Rs,More) :- true |
+    Rs=[G|Rs1], split(Gs,Ls,I,N,Ms,Ws,Sy,Rs1,More).
+
+% p. 7: new/2, kill_all/0, send/2 cannot be local predicates.
+kind(new(C,O),_,I,K) :- true | K=message(new(C,O,I)).
+kind(kill_all,_,I,K) :- true | K=message(kill_all(I)).
+kind(send(O,M),_,I,K) :- true | self(O,I,O1), K=message(send(O1,M,I)).
+kind(esp_link@G,_,I,K) :- true | K=message(esp(G,I)).
+kind(M@G,_,_,K) :- M\=esp_link | K=goal(M:G).
+otherwise.
+kind(G,Ls,_,K) :- true |
+    pool_util:functor(G,F,A), pool_util:member(F/A,Ls,YN), kind1(YN,G,K).
+
+kind1(yes,G,K) :- true | K=local(G).
+kind1(no,G,K) :- true | K=goal(G).
+
+self(self,I,O) :- true | O=I.
+otherwise.
+self(X,_,O) :- true | O=X.
+
+conj([G],B) :- true | B=G.
+conj([G|Gs],B) :- Gs=[_|_] | B=(G,B1), conj(Gs,B1).

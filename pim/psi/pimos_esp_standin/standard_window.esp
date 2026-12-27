@@ -1,0 +1,17 @@
+% SCAFFOLDING, OURS: psi/standin/standard_window.esp (its nature list,
+% INFERENCE there) with colour_canvas.esp in as_graphics' place, for the
+% runners of psi/pimos_esp.py only.
+
+class standard_window has
+
+nature
+        colour_canvas,
+        labeled_sash,
+        as_scroll,
+        as_output,
+        as_markers,
+        as_input,
+        as_mouse_input,
+        inferior_window;
+
+end.

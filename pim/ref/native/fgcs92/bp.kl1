@@ -1,0 +1,179 @@
+% bp.kl1: best-path, the shortest path benchmark of the FGCS'92 PIM/m paper.
+%
+% OURS, RECONSTRUCTED: the module bp that ICOT's held driver calls
+% (PDSS sample/bestpath.kl1: bp:bp(UX,UY,U,RParam,Start,all,_,[])) is not
+% held (docs/fgcs92_benchmarks.md).  The sources:
+%   the driver: the eight arguments; get_id/4, which numbers the vertex
+%     {Ui,Vi,Mi,Ni} (Mi, Ni its place in the unit Ui, Vi) as
+%     (UX*U)*(U*Vi+Ni) + Ui*U + Mi + 1: a grid of UX x UY units of U x U
+%     vertices, numbered from 1 along the rows.
+%   TR-531 3.2.1 (pp. 12-13): "A 160 x 160 grid graph is given together
+%     with randomly generated nonnegative edge costs. A program determines
+%     the lowest cost path from a vertex to all other vertices of the
+%     graph"; "generates the grid first, and then performs a distributed
+%     shortest path algorithm"; the grid is divided into superblocks, each
+%     "again divided into so many blocks as the Multi-PSI PEs and
+%     statically mapped onto them"; "The inter-vertex cost information
+%     packets in the distributed algorithm are represented by goals to
+%     utilize the priority mechanism of the KL1 implementation"; note 3:
+%     packets that cross processor boundaries are goals thrown.
+%   The FGCS'92 PIM/m paper p. 432: "the shortest path between two vertices of a directed
+%     weighted graph with a parallelized Dijkstra's algorithm and static
+%     load distribution"; p. 433: "a PE transmits messages only to its
+%     adjacent PEs".
+% INFERENCE: a unit is TR-531's block; RParam = {A,B,C,_,_,Max} makes the
+% edge costs (0..Max-1; the fourth and fifth, 99, are not used here); the
+% last two arguments are the difference list of {Vertex,Cost,From}, From
+% the vertex before it on its path (0 for the start).
+
+:- module bp.
+:- public bp/8, sum/3, path/4.
+:- with_macro pimos.
+
+bp(UX,UY,U,RParam,Start,all,Rs,Rz) :- W:=UX*U, H:=UY*U |
+    current_node(_,PEs), shape(PEs,1,PX),
+    G={U,W,H,RParam,Start,UX,UY,PX,PEs},
+    sides(UX,Us0), rows(0,G,Us0,Ready,ok,Fin,Begin,Rs,Rz),
+    begin(Ready,Begin,Fin).
+
+% the grid is made; the start vertex gets cost 0; when no packet is left
+% (the short circuit is closed) every vertex reports
+begin(ok,Begin,Fin) :- true | Begin=go(done,Fin).
+
+% the PEs as PX x PEs/PX, PX the largest divisor up to the square root
+shape(N,I,PX) :- I*I>N | largest(~(I-1),N,PX).
+shape(N,I,PX) :- I*I=<N, I1:=I+1 | shape(N,I1,PX).
+largest(I0,N,PX) :- I:=I0 | largest1(I,N,PX).
+largest1(I,N,PX) :- N mod I=:=0 | PX=I.
+largest1(I,N,PX) :- N mod I=\=0, I1:=I-1 | largest1(I1,N,PX).
+
+% a side is {Down, Up}: the streams across it one way and the other, each
+% a list of one stream a vertex, made by the unit that sends on them
+sides(0,S) :- true | S=[].
+sides(N,S) :- N>0, N1:=N-1 | S=[{_,_}|S1], sides(N1,S1).
+
+rows(V,G,_,R0,R,_,_,Rs,Rz) :- G={_,_,_,_,_,_,UY,_,_}, V>=UY | R0=R, Rs=Rz.
+rows(V,G,North,R0,R,Fin,Begin,Rs,Rz) :- G={_,_,_,_,_,UX,UY,_,_}, V<UY, V1:=V+1 |
+    sides(UX,South),
+    units(0,V,G,{_,_},North,South,R0,R1,Fin,Begin,Rs,Rs1),
+    rows(V1,G,South,R1,R,Fin,Begin,Rs1,Rz).
+
+units(_,_,_,_,[],_,R0,R,_,_,Rs,Rz) :- true | R0=R, Rs=Rz.
+units(I,V,G,West,[N|Ns],[S|Ss],R0,R,Fin,Begin,Rs,Rz) :-
+    G={_,_,_,_,_,_,_,PX,PEs}, PE:=(I mod PX)+PX*(V mod (PEs/PX)), I1:=I+1 |
+    East={_,_},
+    unit(I,V,G,West,East,N,S,R0,R1,Fin,Begin,Rs,Rs1)@node(PE),
+    units(I1,V,G,East,Ns,Ss,R1,R,Fin,Begin,Rs1,Rz).
+
+% one unit's U x U vertices on its PE
+unit(I,V,G,{WE,EW},{EE,EWin},{NS,SN},{SS,SNin},R0,R,Fin,Begin,Rs,Rz) :-
+    G={U,_,_,_,_,_,_,_,_}, X0:=I*U, Y0:=V*U |
+    fresh(U,NIn), attach(I,V,NS,NIn,north,G), fresh(U,NOut), SN=NOut,
+    fresh(U,WIn), attach(I,V,WE,WIn,west,G), fresh(U,WOut), EW=WOut,
+    lines(0,X0,Y0,G,NIn,NOut,WIn,WOut,EE,EInL,SS,SInL,Cs,[],Rs,Rz,R0,R),
+    attach(I,V,EWin,EInL,east,G), attach(I,V,SNin,SInL,south,G),
+    control(Begin,Cs,G).
+
+fresh(0,L) :- true | L=[].
+fresh(N,L) :- N>0, N1:=N-1 | L=[_|L1], fresh(N1,L1).
+
+% the streams a neighbour unit sends on, joined to our vertices' inputs;
+% at the grid's border nothing comes in
+attach(I,_,_,In,west,_) :- I=:=0 | none(In).
+attach(_,V,_,In,north,_) :- V=:=0 | none(In).
+attach(I,_,_,In,east,{_,_,_,_,_,UX,_,_,_}) :- I=:=UX-1 | none(In).
+attach(_,V,_,In,south,{_,_,_,_,_,_,UY,_,_}) :- V=:=UY-1 | none(In).
+otherwise.
+attach(_,_,Ext,In,_,_) :- true | join(Ext,In).
+none([]) :- true | true.
+none([S|Ss]) :- true | S=[], none(Ss).
+join([],[]) :- true | true.
+join([E|Es],[S|Ss]) :- true | S=E, join(Es,Ss).
+
+% the lines of a unit, north to south.  NIn, NOut: from and to the line
+% above; Ea, Ei: to and from the unit to the east, one a line
+lines(J,_,_,G,NIn,NOut,_,_,Ea,Ei,So,Si,Cs,Cz,Rs,Rz,R0,R) :- G={U,_,_,_,_,_,_,_,_}, J>=U |
+    Ea=[], Ei=[], So=NIn, Si=NOut, Cs=Cz, Rs=Rz, R0=R.
+lines(J,X0,Y0,G,NIn,NOut,[WI|WIs],[WO|WOs],Ea,Ei,So,Si,Cs,Cz,Rs,Rz,R0,R) :-
+    G={U,_,_,_,_,_,_,_,_}, J<U, J1:=J+1, Y:=Y0+J |
+    Ea=[EO|Ea1], Ei=[EI|Ei1],
+    line(X0,Y,G,U,WI,WO,EO,EI,NIn,NOut,SIn,SOut,Cs,Cs1,Rs,Rs1,R0,R1),
+    lines(J1,X0,Y0,G,SIn,SOut,WIs,WOs,Ea1,Ei1,So,Si,Cs1,Cz,Rs1,Rz,R1,R).
+
+% the vertices of a line, west to east.  WI, WO: from and to the west.
+% SIn: what the line below takes in from this one; SOut: what it sends up
+line(_,_,_,0,WI,WO,EO,EI,_,_,SIn,SOut,Cs,Cz,Rs,Rz,R0,R) :- true |
+    EO=WI, WO=EI, SIn=[], SOut=[], Cs=Cz, Rs=Rz, R0=R.
+line(X,Y,G,N,WI,WO,EO,EI,[NI|NIs],[NO|NOs],SIn,SOut,Cs,Cz,Rs,Rz,R0,R) :-
+    N>0, N1:=N-1, X1:=X+1, G={_,W,_,_,_,_,_,_,_}, Id:=W*Y+X+1 |
+    SIn=[SO|SIn1], SOut=[SI|SOut1], Cs=[{Id,C}|Cs1], Rs=Rv,
+    merge({NI,WI,E,SI,C},In),
+    edges(X,Y,Id,G,NO,WO,E0,SO,Es),
+    vertex(In,Id,G,99999999,0,Es,Rv,Rs1),
+    line(X1,Y,G,N1,E0,E,EO,EI,NIs,NOs,SIn1,SOut1,Cs1,Cz,Rs1,Rz,R0,R).
+
+% the edges out of a vertex: {neighbour, cost, its stream, its PE}
+edges(X,Y,Id,G,NO,WO,EO,SO,Es) :- G={_,W,H,_,_,_,_,_,_} |
+    X1:=X-1, X2:=X+1, Y1:=Y-1, Y2:=Y+1, W1:=W-1, H1:=H-1,
+    A:=Id-W, B:=Id-1, C:=Id+1, D:=Id+W,
+    edge(Y,0,A,X,Y1,0,Id,G,NO,Es,Es1), edge(X,0,B,X1,Y,1,Id,G,WO,Es1,Es2),
+    edge(X,W1,C,X2,Y,2,Id,G,EO,Es2,Es3), edge(Y,H1,D,X,Y2,3,Id,G,SO,Es3,[]).
+edge(K,K,_,_,_,_,_,_,O,Es,Ez) :- true | O=[], Es=Ez.
+otherwise.
+edge(_,_,To,X,Y,Dir,Id,G,O,Es,Ez) :-
+    G={U,_,_,{A,B,C,_,_,Max},_,_,_,PX,PEs},
+    PE:=((X/U) mod PX)+PX*((Y/U) mod (PEs/PX)),
+    R0:=(A*Id+B*Dir+C)/\65535, R1:=(R0*1309+13849)/\65535,
+    R2:=(R1*1309+13849)/\65535, Cost:=R2 mod Max |
+    Es=[{To,Cost,O,PE}|Ez].
+
+% the start's first packet, and the reports when the circuit has closed
+control(go(L,Fin),Cs,{_,_,_,_,Start,_,_,_,_}) :- true | control1(Cs,Start,L,Fin).
+control1([],_,_,_) :- true | true.
+control1([{Id,C}|Cs],Id,L,Fin) :- true |
+    C=[cost(0,0,L,Fin)|C1], close(Fin,C1), control1(Cs,Id,L,Fin).
+otherwise.
+control1([{_,C}|Cs],Start,L,Fin) :- true | close(Fin,C), control1(Cs,Start,L,Fin).
+close(done,C) :- true | C=[end].
+
+% a vertex: its least cost so far and where that came from.  A packet
+% that is no better joins its circuit; a better one goes on to every
+% neighbour but the one it came from, the least cost first
+vertex([cost(C,_,L,R)|In],Id,G,Best,From,Es,Rs,Rz) :- C>=Best |
+    L=R, vertex(In,Id,G,Best,From,Es,Rs,Rz).
+vertex([cost(C,P,L,R)|In],Id,G,Best,_,Es,Rs,Rz) :- C<Best |
+    send(Es,Id,P,C,Es1,L,R), vertex(In,Id,G,C,P,Es1,Rs,Rz).
+vertex([end|In],Id,_,Best,From,Es,Rs,Rz) :- true |
+    Rs=[{Id,Best,From}|Rz], shut(Es), drain(In).
+shut([]) :- true | true.
+shut([{_,_,O,_}|Es]) :- true | O=[], shut(Es).
+drain([]) :- true | true.
+
+send([],_,_,_,Es,L,R) :- true | Es=[], L=R.
+send([{P,W,O,PE}|Es],Id,P,C,New,L,R) :- true |
+    New=[{P,W,O,PE}|New1], send(Es,Id,P,C,New1,L,R).
+otherwise.
+send([{To,W,O,PE}|Es],Id,P,C,New,L,R) :- C1:=C+W, Pr:=0-(C1/4) |
+    O={S,O1}, New=[{To,W,O1,PE}|New1],
+    throw(PE,Pr,S,C1,Id,L,M),
+    send(Es,Id,P,C,New1,M,R).
+
+% the packet: a goal of the neighbour's PE, the lower its cost the higher
+% its priority (4096 steps; a cost past them has the lowest)
+throw(PE,Pr,S,C,Id,L,R) :- Pr< -4000 | packet(S,C,Id,L,R)@node(PE)@priority($,-4000).
+throw(PE,Pr,S,C,Id,L,R) :- Pr>= -4000 | packet(S,C,Id,L,R)@node(PE)@priority($,Pr).
+packet(S,C,Id,L,R) :- true | S=[cost(C,Id,L,R)].
+
+% ---- for a driver: {how many vertices, the sum of their costs, the greatest}
+sum(Rs,{N,S,M},T) :- true | sum1(Rs,N,S,M,T).
+sum1([],N,S,M,T) :- true | T={N,S,M}.
+sum1([{_,C,_}|Rs],N,S,M,T) :- N1:=N+1, S1:=S+C | greater(C,M,M1), sum1(Rs,N1,S1,M1,T).
+greater(A,B,C) :- A>=B | C=A.
+greater(A,B,C) :- A<B | C=B.
+
+% the path to Goal, from the reports (Size vertices)
+path(Rs,Size,Goal,Path) :- N:=Size+1 | new_vector(V,N), fill(Rs,V,V1), back(Goal,V1,[],Path).
+fill([],V,V1) :- true | V1=V.
+fill([{Id,_,F}|Rs],V,V1) :- true | set_vector_element(V,Id,_,F,V2), fill(Rs,V2,V1).
+back(0,_,Acc,P) :- true | P=Acc.
+back(Id,V,Acc,P) :- Id>0, vector_element(V,Id,F) | back(F,V,[Id|Acc],P).

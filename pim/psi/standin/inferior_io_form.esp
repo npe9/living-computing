@@ -61,6 +61,20 @@ nature
 
 instance
 
+% :background(W, black|white) -- sme (IFS No.32, 2026-12-27; b_tree.esp:1261,
+% the tree window's title line white on black): the inside's dots inverted
+% each time it is drawn while black, so text written later is white too
+% (standard_io_window.esp's own background/2 for a top window; as_graphics'
+% keeps one inversion among the drawings, which clear/1 forgets).
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE (USAGE; the inversion OURS)
+:background(W, C) :- W!background := C, :redraw(W);
+% INTERPOLATED (draw_text: selector OURS; body OURS)
+after:draw_text(W) :- W!drawings == [], !, inverted(W);
+after:draw_text(_);
+% INTERPOLATED (drawings_again: selector OURS; body OURS)
+after:drawings_again(W) :- inverted(W);
+
 % :put_line(W, String) -- INTERPOLATED (selector USAGE: MENDELS
 % med_show.esp:113-118, 404-426 on a standard_io_window inferior, kwic-esp
 % windows.esp:148 on an essential_temporary_window; window.md §2.3 "write
@@ -105,6 +119,11 @@ instance
         cells(X - X0, Cw, Col), cells(Y - Y0, Ch, Row);
 
 local
+inverted(W) :- W!background == black, !, :on_screen(W),
+        :inside_rectangle(W, X, Y, _, _), :clip_inside(W, _, _, R, B), dark(X, Y, R - X, B - Y);
+inverted(_);
+dark(X, Y, Wd, Ht) :- Wd > 0, Ht > 0, !, :fill(#bitmap_display, X, Y, Wd, Ht, exclusive_or);
+dark(_, _, _, _);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -152,8 +171,8 @@ count([_ | R], N0, N) :- count(R, N0 + 1, N);
 fill([], _, _);
 fill([C | R], S, I) :- set_string_element(S, I, C), fill(R, S, I + 1);
 
-cell_width(W, Cw) :- W!font == 0, !, :default_font(#bitmap_display, _, Cw, _);
-cell_width(W, Cw) :- F = W!font, Cw = F!width;
+cell_width(W, Cw) :- W!window_font == 0, !, :default_font(#bitmap_display, _, Cw, _);
+cell_width(W, Cw) :- F = W!window_font, Cw = F!width;
 
 next_row(W) :-
         :get_inside_size(W, _, Ih),
@@ -162,7 +181,7 @@ next_row(W) :-
         W!col := 0, W!row := W!row + 1;
 next_row(W) :- W!col := 0, W!row := 0;
 
-cell_height(W, Ch) :- W!font == 0, !, :default_font(#bitmap_display, _, _, Ch);
-cell_height(W, Ch) :- F = W!font, Ch = F!height;
+cell_height(W, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, _, _, Ch);
+cell_height(W, Ch) :- F = W!window_font, Ch = F!height;
 
 end.

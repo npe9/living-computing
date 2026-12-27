@@ -75,6 +75,15 @@ attribute size := 0,
 :get_contents_with_key(Hash, List) :-
         collect(0, Hash!size, Hash!vector, pairs, List);
 % INTERPOLATED from: the selector get_keys/2 (classes.tsv).
+% celplace (IFS No.57, 2026-12-27): the pairs {Object, Key} get_contents_
+% with_key/2 gives, added (parser.esp get_domain_parameter/2), or put in place
+% of what is there (handler.esp make_cell_DB/2, list_index.esp's method).
+% INTERPOLATED (selectors and arguments USAGE; bodies OURS)
+% LABEL: INFERENCE
+:add_contents_with_key(Hash, List) :- add_pairs(List, Hash);
+% INTERPOLATED (put_contents_with_key: selector and arguments USAGE, as above or in the head; body OURS)
+:put_contents_with_key(Hash, List) :- :clear(Hash), add_pairs(List, Hash);
+% INTERPOLATED (get_keys: selector and arguments USAGE, as above or in the head; body OURS)
 :get_keys(Hash, List) :-
         collect(0, Hash!size, Hash!vector, keys, List);
 % :count(I, ^N) -- KNOV (IFS No.21, 2026-12-09): ass_m.esp:48
@@ -84,8 +93,20 @@ attribute size := 0,
 % count/2; body OURS).
 % LABEL: INTERPOLATED (selector USAGE knov; the meaning INFERENCE; body OURS)
 :count(Hash, N) :- :get_contents(Hash, L), length_of(L, 0, N);
+% :stick_tap(Hash, ^Tap) -- examds (IFS No.67, 2026-12-27): func_index.esp,
+% node_index.esp and link.esp stick a tap on a monogyny_hash_index when it
+% is made; census rows hash_index and monogyny_hash_index stick_tap/2.
+% The tap is list.esp's stick_tap/2's (list_tap.esp): the objects, in
+% get_contents/2's order.
+% LABEL: INTERPOLATED (selector USAGE examds; the tap as list's; body OURS)
+:stick_tap(Hash, Tap) :- :new(#list_tap, Tap), Tap!list := Hash, Tap!next := 0;
+% :empty(Hash) -- census row monogyny_hash_index empty/1, as list_index's.
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:empty(Hash) :- :get_contents(Hash, []);
 
 local
+add_pairs([], _) :- !;
+add_pairs([{Object, Key} | L], Hash) :- :add_at(Hash, Object, Key), add_pairs(L, Hash);
 length_of([], N, N) :- !;
 length_of([_|R], K, N) :- length_of(R, K+1, N);
 fill(N, N, _) :- !;
@@ -93,6 +114,14 @@ fill(I, N, V) :-
         :create(#list_index, L),
         set_vector_element(V, I, L),
         fill(I+1, N, V);
+% examds (IFS No.67, 2026-12-27; OURS): an integer key in a table of 1000
+% buckets or more is spread over them (editwin.esp create_grid/1 puts
+% 40,000 grids under the keys X*10000+Y in one of 1000; in one bucket that
+% is a walk of 40,000 entries a put).  Any other key, and a smaller table,
+% keeps bucket 0 (above).  The spread is not the PSI's.
+bucket(Hash, Key, L) :- integer(Key), Key >= 0, Hash!size >= 1000, !,
+        N = Hash!size, I = (Key + Key / N) mod N,
+        vector_element(Hash!vector, I, L);
 bucket(Hash, Key, L) :- vector_element(Hash!vector, 0, L);
 clear_all(N, N, _) :- !;
 clear_all(I, N, V) :-

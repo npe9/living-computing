@@ -22,20 +22,23 @@ source).  The session ends with the display waiting for input.
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).
 
-Injections, OBSERVED 2026-12-09 (python3 tools/inject_run.py
-tools/injections/disc.json; 11 of 11 caught, each failed set as listed
-there; R = test_route, D = test_display):
+Injections, OBSERVED 2026-12-26 on 10ceef5e (python3 tools/inject_run.py
+tools/injections/disc.json; 14 of 14 caught, each failed set as listed
+there; R = test_route, D = test_display, S = test_repair_route):
   unquote_atom_ignored          test_unquote_atom
-  title_not_put                 R, D
-  load_id_term_refused          R, D
-  superior_window_not_superior  R, D
-  typed_not_to_superior         R, D
-  choice_window_at_origin       test_choice_window_position, R, D
-  menu_clear_missing            R, D
-  less_than_not_builtin         test_compile, R, D
-  create_unbound_name_fails     test_create_unbound_pathname, R, D
-  menu_inside_in_dots           test_menu_inside_in_characters, R, D
-  get_font_missing              R
+  title_not_put                 R, D, test_pool_route_parsed
+  load_id_term_refused          R, D, S
+  superior_window_not_superior  R, D, S
+  typed_not_to_superior         R, D, S
+  choice_window_at_origin       test_choice_window_position, R, D, S
+  menu_clear_missing            R, D, S
+  less_than_not_builtin         test_compile, R, D, S, test_held_stop, test_pool_route_parsed
+  create_unbound_name_fails     test_create_unbound_pathname, R, D, S
+  menu_inside_in_dots           test_menu_inside_in_characters, R, D, S
+  get_font_missing              R, S
+  eq_not_builtin                test_builtin, S
+  test_doc_not_repaired         test_repaired_test_doc, S
+  exception_not_the_stop        test_held_stop
 """
 import json
 import os
@@ -53,24 +56,26 @@ LIMIT = 300      # s for a whole session (about 5 s, 2026-12-09)
 _RUN = {}
 
 
-def session():
-    """(stop, report) of a whole session, run once in a child process
-    killed after LIMIT s (psi/test_utter.py's form)"""
-    if not _RUN:
-        args = [sys.executable, '-I', os.path.join(HERE, 'disc.py'), 'run', '--report']
+def session(route='pool'):
+    """(stop, report) of a whole session on ROUTE, run once in a child
+    process killed after LIMIT s (psi/test_utter.py's form; route
+    syntax_repair about 125 s, 2026-12-26)"""
+    if route not in _RUN:
+        args = [sys.executable, '-I', os.path.join(HERE, 'disc.py'), 'run', '--report',
+                '--route', route]
         try:
             p = subprocess.run(args, capture_output=True, text=True, timeout=LIMIT)
         except subprocess.TimeoutExpired:
-            _RUN[0] = ('timeout', {})
-            return _RUN[0]
+            _RUN[route] = ('timeout', {})
+            return _RUN[route]
         stop, rep = None, {}
         for line in p.stdout.splitlines():
             if line.startswith('stop: '):
                 stop = line[6:]
             elif line.startswith('report: '):
                 rep = json.loads(line[8:])
-        _RUN[0] = (stop, rep)
-    return _RUN[0]
+        _RUN[route] = (stop, rep)
+    return _RUN[route]
 
 
 class Compile(unittest.TestCase):
@@ -120,13 +125,107 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['menus'][1:], [[16, 17], []])
 
 
+class SyntaxRoute(unittest.TestCase):
+    """INSTALL 3's first route ("In case of execution from syntactic
+    anlysis", 2026-12-26): ex_bunkaiseki from the system menu (the held
+    login.com's item jo_exk##exec_bunkaiseki) reads Data:test.doc into the
+    data pool (sentence.esp) and parses each title and sentence with the
+    grammar object unilingua##bobj_TOSSFTB50 (analy.esp; its cond/2 ends
+    in the builtin class, disc.install_builtin, INFERENCE); then through
+    and INSTALL 3 (3) as on the second route."""
+
+    def test_held_stop(self):
+        # the held test.doc has two empty lines before each title; the
+        # held sen_set/10 leaves BN unbound after the second (state
+        # para2), and the title line's last clause adds 1 to it: the
+        # firmware's illegal-input exception (kl0.Trapped; nothing
+        # catches it, no SIMPOS handler modelled).  A FINDING in held code
+        # and held data, as Utter's held route (OBSERVED 2026-12-26)
+        stop, rep = session('syntax')
+        self.assertTrue(stop.startswith("exception: ('illegal_input', 'add on "), stop)
+        self.assertEqual(rep['where'][:5], ['tjbunmyaku##sentence @e0', 'tjbunmyaku##sentence @90',
+                                            'tjbunmyaku##sentence @63', 'tjbunmyaku##sentence @2d',
+                                            'tjbunmyaku##exec_bunkaiseki_tmp @40'])
+        self.assertEqual(rep['transcripts'][0], ['SENTENCE START'])
+
+    def test_repair_route(self):
+        # route syntax_repair (OURS): test.doc with a third empty line
+        # before each title (disc.repaired_test_doc).  The 12 sentences
+        # of its three chapters are read and every one parses (a Result
+        # other than []); through runs its eleven steps and writes the
+        # three files (new versions, no held copy for test.doc: the held
+        # ones are analysis.data's); the display takes chapter 1 and
+        # paragraph 1 and waits (RUNS-NO-ORACLE; OBSERVED 2026-12-26)
+        stop, rep = session('syntax_repair')
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
+        self.assertEqual(rep['stages'], ['menu', 'ex_bunkaiseki', 'through_menu', 'through',
+                                         'chapter', 'paragraph'])
+        self.assertEqual(rep['where'][3:6], ['tjbunmyaku##context_disp @175',
+                                             'tjbunmyaku##context_disp @41',
+                                             'tjbunmyaku##demo_through_tmp @de'])
+        self.assertEqual(rep['transcripts'][0], ['SENTENCE START', ' --> sentence end.', '',
+                                                 'ANALYZE START', ' --> analyze end.', ''])
+        through = rep['transcripts'][-1]
+        self.assertEqual((len(through), through[-1]), (11, 'struct executing...'))
+        self.assertEqual(rep['parsed'], [12, 12])
+        self.assertEqual({k: v['ours'] for k, v in rep['files'].items()},
+                         {'display1.data': 3617, 'display2.data': 9061, 'bunmyaku.view': 4779})
+        self.assertEqual(rep['menus'][0], [' 1[1]          0'])
+
+    def test_pool_route_parsed(self):
+        # the second route's pool comes from analysis.data, whose 18
+        # entries all hold a parse
+        stop, rep = session()
+        self.assertEqual(rep['parsed'], [18, 18])
+
+
 class Units(unittest.TestCase):
+    def test_repaired_test_doc(self):
+        t = 'a\n\n\n\u25cfb\nc\n\n\n\u25cfd'
+        self.assertEqual(disc.repaired_test_doc(t), 'a\n\n\n\n\u25cfb\nc\n\n\n\n\u25cfd')
+        held = disc.text('DATA/test.doc')
+        self.assertEqual(held.count('\n\n\n\u25cf'), 2)
+        self.assertEqual(disc.repaired_test_doc(held).count('\n\n\n\n\u25cf'), 2)
+
+    def test_builtin(self):
+        import kl0 as K
+
+        class M:
+            def __init__(self, x):
+                self.x, self.out = [x], None
+
+            def proceed(self):
+                self.out = 'proceed'
+
+            def fail(self):
+                self.out = 'fail'
+
+            def unify(self, a, b):
+                return K.Machine.unify(self, a, b)
+
+            def bind(self, v, t):
+                v.ref = t
+        v = K.Var()
+        eq = K.Vec([K.Atom('='), v, K.Atom('a')])
+        for f, x, want in ((disc.builtin_is_builtin, eq, 'proceed'),
+                           (disc.builtin_is_builtin, K.Vec([K.Atom('unify'), v, 1]), 'proceed'),
+                           (disc.builtin_is_builtin, K.Vec([K.Atom('foo'), 1]), 'fail')):
+            m = M(x)
+            f(m)
+            self.assertEqual(m.out, want)
+        m = M(eq)
+        disc.builtin_execute_builtin(m)
+        self.assertEqual((m.out, K.deref(v)), ('proceed', K.Atom('a')))
+        with self.assertRaises(K.Refusal):
+            disc.builtin_execute_builtin(M(K.Vec([K.Atom('<'), 1, 2])))
+
     def test_login_com(self):
         held = ('"pimos" := [ ">sys>csp>PIMOS.DIR"]\n'
                 '{"(Pseudo)Multi-PSI Installer",user##multi_psi_installer}')
         t = disc.login_com_text(held)
         self.assertIn('"me" := [ "user:bunmyaku" ]', t)
         self.assertIn('tjbunmyaku##demo_through_tmp', t)
+        self.assertIn('jo_exk##exec_bunkaiseki', t)
 
     def test_create_unbound_pathname(self):
         # standard_input_file create/3 with an unbound pathname (the

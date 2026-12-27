@@ -1,0 +1,47 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  The grammar guide (p32-33):
+% a category's right sides in a menu, `s( )` a keyword.  The double click
+% of the middle button takes one; any other only shows more of it
+% (only-detail-see-mode, Fig. 4-7).  Bodies OURS.
+
+class semacs_guide has
+
+% :guide(C, G, Category, Head, ^Tree): Tree none when nothing was taken;
+% Head yes: the category is written over the right sides (Fig. 5-7)
+:guide(_, G, C, Head, N) :- offered(G, C, Head, As, R), taken(R, G, C, As, N), !;
+:detail(_, G, C) :- detail(G, C), !;
+% (Fig. 5-9)
+:nothing(_, S) :- :append(#string, ["<", S, ">"], T), menu([{T, no_select, 0, ""}], _);
+
+:item_text(_, A, S) :- item(A, Cs), :string_of(#semacs_util, Cs, S), !;
+
+local
+offered(G, C, Head, As, R) :- :rule(#semacs_grammar, G, C, As), items(As, 1, Is),
+        ( Head == yes, !, :get_atom_string(#symbolizer, C, CS), :append(#string, ["<", CS, ">"], T), Js = [{T, no_select, 0, ""} | Is]
+        ; Js = Is ), menu(Js, R);
+menu(Is, R) :- :create(#temporary_menu, [{title, "menu"}, {items_list, Is}], M), :show(M), :read(M, R);
+items([], _, []) :- !;
+items([A | As], I, [{S, select, I, ""} | Is]) :- :item_text(#semacs_guide, A, S), J = I + 1, items(As, J, Is);
+item({list, X, none}, Cs) :- !, :symbol_text(#semacs_util, X, menu, Xs), listed(Xs, [], Cs);
+item({list, X, S}, Cs) :- !, :symbol_text(#semacs_util, X, menu, Xs), :symbol_text(#semacs_util, S, menu, Ss),
+        listed(Xs, [#"," | Ss], Cs);
+item(A, Cs) :- texts(A, Cs);
+listed(Xs, Ss, Cs) :- :codes(#semacs_util, "list(", L), :append(#semacs_util, Ss, [#")"], T),
+        :append(#semacs_util, Xs, T, U), :append(#semacs_util, L, U, Cs);
+texts([S], Cs) :- !, :symbol_text(#semacs_util, S, menu, Cs);
+texts([S | Ss], Cs) :- :symbol_text(#semacs_util, S, menu, As), texts(Ss, Bs), :append(#semacs_util, As, [#" " | Bs], Cs);
+
+taken({'mouse#mm', I}, _, C, As, N) :- !, :nth(#semacs_util, I, As, A), :expanded(#semacs_tree, C, A, N);
+taken(R, G, _, As, none) :- integer(R), !, :nth(#semacs_util, R, As, A), parts(A, G);
+taken(_, _, _, _, none);
+
+% each category of the right side in turn; the mouse off the menu (a click
+% outside it here) goes on to the next
+detail(G, C) :- offered(G, C, yes, As, R), ( number(R, I), !, :nth(#semacs_util, I, As, A), parts(A, G) ; true );
+number({_, I}, I) :- !;
+number(I, I) :- integer(I);
+parts({list, X, _}, G) :- !, parts([X], G);
+parts([], _) :- !;
+parts([{c, C} | Ss], G) :- !, detail(G, C), parts(Ss, G);
+parts([{o, Os} | Ss], G) :- !, parts(Os, G), parts(Ss, G);
+parts([_ | Ss], G) :- parts(Ss, G);
+end.

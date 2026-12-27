@@ -104,6 +104,14 @@ attribute pool := [], count := 0;
 % INTERPOLATED (body OURS): see THE BUFFER POOL above.
 :get_buffer_instance_list(Class, List) :- melt(Class!pool, Pool), List = Pool;
 
+% :kill(#editor_text_buffer, Name) -- the buffer of that name taken out of
+% the pool.  INTERPOLATED (USAGE: GOG DISPB1.ESP:69-75 close_board/1, on
+% the information window's own buffer; MENDELS swindow.esp:124; body OURS):
+% a name that is not in the pool (a window's own buffer, new_buffer/3) has
+% nothing to take out, and the call succeeds.
+% LABEL: INFERENCE
+:kill(Class, Name) :- melt(Class!pool, Pool), unpooled(Pool, Name, Rest), to_slot(Rest, F), Class!pool := F;
+
 % LIVE FAULT (g) (2026-12-14): THE POOL NAMED.  create_in/5,
 % get_buffer_instance_in/4 and get_buffer_instance_list_in/3 are OURS
 % selectors: create/4, get_buffer_instance/3 and get_buffer_instance_list/2
@@ -144,6 +152,16 @@ attribute name := "", text := [], length := 0, point := 0, region := 0,
 % 16-bit string, the slot names, 64 codes of room) is OURS.  Every method
 % answers as with the list alone.
 attribute buf := 0, gap := 0, gap_end := 0;
+
+% :resign(B) -- the parallel GOG (IFS No.53, 2026-12-27): its board's
+% close_board/1 (DISPB1.ESP:69-75) sends the information window's own
+% buffer resign/1, then kills it by name and kills the windows, so the
+% resign succeeds for a buffer the window made.  This stand-in does not
+% put a window's own buffer in its process's resources (new_buffer/3), so
+% a buffer that is not there has nothing to give back; one that is goes
+% to as_resource's resign/1.  INTERPOLATED (from that USAGE; body OURS)
+% LABEL: INFERENCE
+:resign(B) :- not(:assigned(B)), !;
 
 % INTERPOLATED from putb/4 @181 (USAGE): the point.
 :current_position(B, P) :- P = B!point;
@@ -271,6 +289,16 @@ attribute read_only := off;
         changed(B, From),
         shrunk(B, To - From, From);
 
+% :delete_backward(B, N, ^M) -- cbcdss (IFS No.69, 2026-12-27): special_i.esp
+% :738-741 `:move_to_last(Buf), ..., :delete_backward(Buf,Length,_)`, the
+% last string typed taken back.  The N codes before the point removed, M the
+% number that was there to remove (INFERENCE; no held caller reads M; body
+% OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:delete_backward(B, N, M) :- N =< B!point, !, M = N, P = B!point,
+        :delete(B, P - N, P);
+:delete_backward(B, _, M) :- P = B!point, M = P, :delete(B, 0, P);
+
 % INTERPOLATED from clear/3 @3b (USAGE): the buffer emptied (OURS: the
 % region and the point home).
 :reset(B) :-
@@ -291,8 +319,7 @@ attribute read_only := off;
 :redisplay(B) :- B!pane == 0, !;
 :redisplay(B) :-
         B!valid == B!shown, !,
-        text(B, T),
-        drop(T, B!shown, Rest),
+        text_from(B, B!shown, Rest),
         :put_codes(B!pane, Rest),
         B!shown := B!length, B!valid := B!length;
 :redisplay(B) :-
@@ -642,6 +669,11 @@ set_codes([C | Cs], S, I) :- set_string_element(S, I, C), set_codes(Cs, S, I + 1
 pooled([B | _], Name, B) :- N = B!name, equal_string(N, Name), !;
 pooled([_ | Bs], Name, B) :- pooled(Bs, Name, B);
 
+% kill/2: the pool less the buffer of that name (OURS)
+unpooled([], _, []) :- !;
+unpooled([B | Bs], Name, Bs) :- N = B!name, equal_string(N, Name), !;
+unpooled([B | Bs], Name, [B | Rs]) :- unpooled(Bs, Name, Rs);
+
 pool_in(Class, B) :-
         value(Class!count + 1, N),
         Class!count := N,
@@ -768,6 +800,16 @@ fill([C | R], S, I, N) :- set_string_element(S, I, C), fill(R, S, I + 1, N);
 text(B, T) :- B!buf == 0, !, melt(B!text, Text), T = Text;
 text(B, T) :- melt(B!text, T0), T0 \== stale, !, T = T0;
 text(B, T) :- whole(B, T), to_slot(T, TextF), B!text := TextF;
+
+% the codes from position P on (DESQ, 2026-12-27, for speed: redisplay/1
+% of what was added at the end took the whole text as a list first, and
+% desq's trace writes thousands of pieces); out of the gap buffer when P
+% is before its gap, else out of the list
+text_from(B, P, Rest) :- B!buf \== 0, P =< B!gap, !,
+        S = B!buf, string(S, Cap, _),
+        codes(S, P, B!gap, Front), codes(S, B!gap_end, Cap, Back),
+        append(Front, Back, Rest);
+text_from(B, P, Rest) :- text(B, T), drop(T, P, Rest);
 
 whole(B, T) :-
         S = B!buf, string(S, Cap, _),

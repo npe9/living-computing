@@ -107,8 +107,8 @@
   {
    "name": "purge_keeps_every_version",
    "file": "psi/simpos_files.py",
-   "old": "        m.set_slot(d, 'entries', as_list(keep))\n        return m.proceed()\n\n    def expunge(m):",
-   "new": "        m.set_slot(d, 'entries', as_list(es))\n        return m.proceed()\n\n    def expunge(m):",
+   "old": "        m.set_slot(d, 'entries', as_list(keep))\n\n    def remove(m):",
+   "new": "        m.set_slot(d, 'entries', as_list(es))\n\n    def remove(m):",
    "expect": [
     "test_purge_two_sessions"
    ]

@@ -10,12 +10,16 @@
 %
 % THE NATURE LIST IS INFERENCE: standard_menu's (this directory, window.md's
 % prefix `standard_`: labelled, bordered, single select) with
-% as_multiple_column, multi_column_menu's column layout.  read/2 as
+% as_multiple_column, multi_column_menu's column layout, and with_icon:
+% the parallel GOG (IFS No.53, 1992) sends set_icon/2 to one made with no
+% nature option (its CGS_MAIN.ESP:104-110), where No.52 (1993) asks for
+% nature([with_icon]) and icon(3) instead (HELD-SOURCE usage, 2026-12-27).  read/2 as
 % standard_menu's (OURS, its labels).
 
 class standard_multi_column_menu has
 
 nature
+        with_icon,
         with_label,
         with_border,
         as_menu,

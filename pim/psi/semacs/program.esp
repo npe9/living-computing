@@ -1,0 +1,30 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  The program, started from
+% the system menu (p19).  Its session has the shape of the Pmacs program's
+% (psi/standin/pmacs.esp).
+
+class semacs has
+
+nature as_program;
+
+attribute count := 0, last := 0;
+
+:goal(_, Win) :- opened(Win), !;
+
+instance
+
+:goal(_) :- :goal(#semacs, Win), :get_interpreter(Win, I), I!deferred := 1, I!fails_back := 1,
+        :command_interpret(I), :kill(Win);
+
+local
+% the window with an empty buffer, on the screen
+opened(Win) :-
+        #semacs!count := #semacs!count + 1, :number_text(#semacs_util, #semacs!count, NS),
+        :append(#string, ["semacs_", NS], Title), place(X, Y, W, H),
+        :create(#semacs_window, [title(Title), position(X, Y), size(W, H), editor(#semacs_editor), under(hidden_part)], Win),
+        Win!name := Title,
+        :append(#string, ["*", NS, "/1*"], Name), :make(#semacs_buffer, Name, B),
+        :set_input_buffer(Win, B), :activate(Win), #semacs!last := Win,
+        :own_middle(#coordinator, Win, mm), :select_window(#coordinator, Win);
+place(X, Y, W, H) :- :swept(#coordinator, X, Y, W, H), !;
+place(40, 40, 640, 480);
+end.

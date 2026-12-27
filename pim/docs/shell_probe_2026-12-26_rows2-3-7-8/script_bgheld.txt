@@ -1,0 +1,27 @@
+<wait Shell>> 120>
+compile
+!package work
+klicshim
+bg
+!exit
+<wait Total 300>
+<wait Shell>> 30>
+work::bg:lp &
+<sleep 1>
+listener
+<sleep 5>
+<^C>
+<wait Shell>> 30>
+status
+<wait running 10>
+kill 2
+<wait aborted 10>
+status
+<sleep 1>
+fore 3
+<wait [1] 20>
+X = ok1.
+<wait ok1 20>
+exit.
+<wait Shell>> 20>
+quit

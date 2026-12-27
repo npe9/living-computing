@@ -1,0 +1,34 @@
+% ASTRON (TM-587) §8.1 ATMS file (7), RECONSTRUCTED-FROM-MANUAL (bodies OURS).
+% A nogood is an environment that causes a contradiction (p6 (6)); so is
+% every superset of it (p16 §6.2: {A} nogood takes {A,B,C} and {A,D,E}
+% from every label).
+
+class nogood has
+
+% the minimal nogoods
+attribute nogoods := [];
+
+:clear(C) :- C!nogoods := [];
+
+:covers(C, E) :- melt(C!nogoods, Ns), covered(Ns, E);
+
+:register(_, E) :- E!contradictory == yes, !;
+:register(C, E) :-
+        melt(C!nogoods, Ns0), kept_ones(Ns0, E, Ns1),
+        :append(#basic, Ns1, [E], Ns), freeze(Ns, NF), C!nogoods := NF,
+        melt(#environment!environments, Es), marked(Es, E),
+        melt(#node!nodes, Nodes), cleaned(Nodes),
+        melt(#assumption!assumptions, As), cleaned(As);
+
+local
+covered([N | _], E) :- :subset(#environment, N, E), !;
+covered([_ | Ns], E) :- covered(Ns, E);
+kept_ones([], _, []) :- !;
+kept_ones([N | Ns], E, Ks) :- :subset(#environment, E, N), !, kept_ones(Ns, E, Ks);
+kept_ones([N | Ns], E, [N | Ks]) :- kept_ones(Ns, E, Ks);
+marked([], _) :- !;
+marked([X | Es], E) :- :subset(#environment, E, X), !, X!contradictory := yes, marked(Es, E);
+marked([_ | Es], E) :- marked(Es, E);
+cleaned([]) :- !;
+cleaned([N | Ns]) :- :clean_label(N), cleaned(Ns);
+end.

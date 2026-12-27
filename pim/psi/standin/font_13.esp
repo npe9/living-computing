@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in for SIMPOS's class `font_13`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §2.2 "font_13": the default font).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: `:set_font(Menu, #font_13)`, the
+% class object itself given as a font (ioDevice.esp:230-231, circuit.esp
+% :36-37, window.esp:1124).
+%
+% PRINTED: TM-115 p27, TM-125 p20 (window.md "font_13"): the window's
+% default font, 13 x 19 dots.  Its file is not held: the device's default
+% font is test_11 (OURS substitute, psi/windev.py), so here font_13 is that
+% font: the id 0 and the cell the device gives it, 11 x 14 dots
+% (test_cbcdss.py checks them against the device).  They are CLASS slots,
+% as the class object is what the callers pass.
+
+class font_13 has
+
+% OURS representation, font.esp's slots: the device's font id, the cell.
+attribute id := 0, width := 11, height := 14;
+
+end.

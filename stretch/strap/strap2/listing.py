@@ -110,7 +110,7 @@ def floating_form(w):
 
 def field_form(value, width, mode, bs):
     if mode in ("D", "DU"):
-        data = width - (bs if mode == "D" else 0)
+        data = width - (min(bs, width) if mode == "D" else 0)
         v = value >> (width - data)
         digits = []
         for k in range(data // bs):
@@ -120,8 +120,10 @@ def field_form(value, width, mode, bs):
             text += f" {value & ((1 << bs) - 1):0{(bs + 2) // 3}o}"
         return text
     if mode == "B":
+        bs = min(bs, width)
         data = width - bs
-        return (f"{value >> bs:0{(data + 2) // 3}o}"
+        head = f"{value >> bs:0{(data + 2) // 3}o}" if data else ""
+        return (head +
                 f" {value & ((1 << bs) - 1):0{(bs + 2) // 3}o}")
     return f"{value:0{(width + 2) // 3}o}"
 
@@ -168,7 +170,7 @@ class Listing:
     def bits(self, at, n):
         v = 0
         for k in range(at, at + n):
-            word = self.p2.image.words.get(k // 64, 0)
+            word = self.image.words.get(k // 64, 0)
             v = (v << 1) | ((word >> (63 - k % 64)) & 1)
         return v
 
@@ -199,6 +201,9 @@ class Listing:
         p2 = self.p2
         e = p2._entry(unit)
         printed = p2.printed.get(unit)
+        # after SLCRCOM a unit's bits are the common's, not the program's
+        reg = p2.unit_region.get(unit)
+        self.image = p2.image if reg is None else p2.common_images.get(reg, p2.image)
         name, symbol = self.names.get(unit, ("", ""))
         stmt = self.statement_lines(unit)
         mark_from = len(self.lines)
@@ -206,7 +211,10 @@ class Listing:
         if flags:
             self.add(Line(flags=flags))
         first = Line(name=name)
-        if e.name == "SYN":
+        if e.name in ("SYN", "DDI"):
+            # a DDI: "Pass 2 will recognize and treat the unit as one for a SYN"
+            # (C22-6729 p.34)
+            printed = None
             first.location, first.binary, first.dds = self.syn(unit, symbol)
             first.right = True
         extra = []
@@ -227,6 +235,11 @@ class Listing:
                 first.location = loc(at)
                 if ename in ("XW", "CW"):
                     first.binary = index_form(self.bits(at, 64))
+                elif n == 25:       # VF, as MCP printed pp.2, 85: 000000.05-
+                    v = self.bits(at, 25)
+                    first.binary = loc(v >> 1) + ("-" if v & 1 else "+")
+                elif n == 18:       # CF, RF, as MCP printed p.26: 000001
+                    first.binary = f"{self.bits(at, 18):06o}"
                 elif n == 64:
                     first.binary = f"{halfword(self.bits(at, 32))} {halfword(self.bits(at + 32, 32))}"
                 else:
@@ -247,7 +260,7 @@ class Listing:
             elif kind == "EXT":
                 _, at, n = printed
                 first.location = loc(at)
-                first.binary = f"{self.bits(at, n):0{(n + 2) // 3}o}"
+                first.binary = f"{self.bits(at, n):0{(n + 2) // 3}o}" if n else ""
                 first.right = True
         if len(name) > 8:
             self.add(first)
@@ -269,11 +282,13 @@ class Listing:
     def bounds(self):
         im = self.p2.image
         used = [w for w, m in im._written.items() if m]
+        zeros = getattr(im, "_fill", {})        # DRZ's (strap_asm reserve_zero)
+        used += [w for w, m in zeros.items() if m]
         for at, width in im.reservations:
             used += [at // 64, (at + width - 1) // 64]
         if not used:
             return None
-        low = min(used) if self.form == "1963" else min(used) - 1
+        low = min(used) if self.form == "1963" else max(min(used) - 1, 0)
         return low * 64, (max(used) + 1) * 64
 
     def build(self):
@@ -322,7 +337,14 @@ class Listing:
         if b:
             out.append(f"{loc(b[0])} LOWER MEMORY BOUND")
             out.append(f"{loc(b[1])} UPPER MEMORY BOUND")
-        for ln in self.lines:
+        heading = out[:2 if self.form == "1963" else 3]
+        for k, ln in enumerate(self.lines):
+            # a new page has its heading (OEDIT, guide p.165), above the flags
+            # that go with its first line
+            nxt = self.lines[k + 1] if ln.flags else ln
+            if nxt.number == 1 and nxt.page > 1 and not (k and self.lines[k - 1].flags):
+                out += [h.replace("PAGE" + " " * 13 + "1", f"PAGE{nxt.page:14d}")
+                        .replace("PAGE NUMBER    1", f"PAGE NUMBER{nxt.page:5d}") for h in heading]
             if ln.flags:
                 out.append(" " * LOC + " ".join(ln.flags))
                 continue
@@ -351,16 +373,16 @@ class Listing:
         lists = self.p2.lists
         out = []
         for name, at in lists["undefined"]:
-            out.append(f"{name}  {loc(at)}")
+            out.append(f"{name}  {loc(abs(at))}")     # CHOSEN: no sign
         for key in ("unused", "multiple", "circular"):
             if lists[key]:
                 out.append(HEADERS[key])
                 for name, at in lists[key]:
-                    out.append(name if at is None else f"{name}  {loc(at)}")
+                    out.append(name if at is None else f"{name}  {loc(abs(at))}")
         if lists.get("all"):        # PRNTALL: chart EH 30A-30C, after the rest
             out.append(HEADERS["all"])
             for name, at in lists["all"]:
-                out.append(name if at is None else f"{name}  {loc(at)}")
+                out.append(name if at is None else f"{name}  {loc(abs(at))}")
         return out
 
 

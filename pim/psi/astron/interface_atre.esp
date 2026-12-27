@@ -1,0 +1,146 @@
+% ASTRON (TM-587) §7.2 (3) (p28), RECONSTRUCTED-FROM-MANUAL: the class
+% interface_atre: assertion, assert_all, referent, assume, justify,
+% justify_assume, nogood; insert, fact_to_assertion, get_fact_list,
+% make_tms_nodes.  Bodies OURS.
+
+class interface_atre has
+
+% a fact: a premise ("前提の宣言")
+:assertion(C, F) :- :referent(C, F, A), N = A!tms_node, premised(N);
+:assert_all(_, []) :- !;
+:assert_all(C, [F | Fs]) :- :assertion(C, F), :assert_all(C, Fs);
+
+% the assertion of a fact, made with its node if there is none
+:referent(_, F, A) :- fact_to_assertion(F, A), !;
+:referent(_, F, A) :- insert(F, A);
+
+% an assumption and its assumed node: Fig. 11's ass1, Just1, node2
+:assume(_, F) :- fact_to_assertion(F, A), !, assumed_again(F, A);
+:assume(_, F) :-
+        :assume_node(#interface, F, F, _, N),
+        :make_assertions(#assertion, F, N, A), :add_wm1(#inference, A);
+
+:justify(C, F, As) :- :justify(C, user, F, As);
+:justify(C, Informant, F0, Fs) :-
+        expanded(F0, F),
+        make_tms_nodes(Fs, C, Ns), :referent(C, F, A),
+        :justify(#interface, Informant, Ns, A!tms_node, _);
+
+% Reiter's normal default a(x) : M b(x) / b(x) (p13): the assumption, its
+% temporary node, and antecedents + temporary -> b (Fig. 10's ASS1,
+% Just1, node5, Just2).  Not when the assumption is known to be nogood
+% ("B という仮説の存在が矛盾を起こさないなら", p13)
+:justify_assume(C, F, Fs) :- :justify_assume(C, user, F, Fs);
+:justify_assume(C, Informant, F, Fs) :-
+        make_tms_nodes(Fs, C, Ns),
+        temporary(F, T), consistent(T),
+        :referent(C, F, A),
+        :append(#basic, Ns, [T], Ns1),
+        :justify(#interface, Informant, Ns1, A!tms_node, _);
+
+:nogood(C, Fs) :- :nogood(C, user, Fs);
+:nogood(C, Informant, Fs) :- make_tms_nodes(Fs, C, Ns), :nogood(#interface, Informant, Ns, _);
+
+% p32-33 (§7.4, planned there; the meaning is printed): choose(P,Q) =
+% assume(P), assume(Q), assert(or(P,Q)); justify_choose([c1..cn]) from
+% antecedents labelled {{A}}: ci {{A,Ci}}, or(c1..cn) {{A}}
+:choose(C, Cs) :- each_assumed(Cs, C), or_of(Cs, O), :assertion(C, O);
+:justify_choose(C, Informant, Cs, Fs) :-
+        each_justified(Cs, C, Informant, Fs), or_of(Cs, O), :justify(C, Informant, O, Fs);
+
+% the assumption made for the fact F, if any (OURS)
+:named_datum(_, As, F, A) :- :normal(#util, F, G), assumption_of(As, G, A);
+
+:rule(_, R) :- :set_p_memory(#translator, R);
+:run(_) :- :run_rules(#inference);
+
+% :do(C, T) -- one term of an example file (OURS, user.esp)
+:do(C, T) :- :do(C, T, user, []);
+
+% :do(C, Body, Rule, Facts) -- the action part (§8.3 (1), p35): the
+% matched conditions are the antecedents when the action does not give
+% them (the short forms of A.1 and A.2, p39 and p41)
+:do(C, T, _, _) :- unbound(T), !, fail;
+:do(C, {(,), A, B}, R, As) :- !, :do(C, A, R, As), :do(C, B, R, As);
+:do(C, {(:), N, B}, _, _) :- !, :rule(C, {(:), N, B});
+:do(C, {if, B}, _, _) :- !, :rule(C, {if, B});
+:do(C, run, _, _) :- !, :run(C);
+:do(C, contradiction, R, As) :- !, conditions(As, Fs), :nogood(C, R, Fs);
+:do(C, assertion(F), _, _) :- !, :assertion(C, F);
+:do(C, assert(F), _, _) :- !, :assertion(C, F);
+:do(C, assume(F), _, _) :- !, :assume(C, F);
+:do(C, justify(F), R, As) :- !, conditions(As, Fs), :justify(C, R, F, Fs);
+:do(C, justify(F, Fs), R, _) :- !, :justify(C, R, F, Fs);
+:do(C, justify_assume(F), R, As) :- !, conditions(As, Fs), :justify_assume(C, R, F, Fs);
+:do(C, justify_assume(F, Fs), R, _) :- !, :justify_assume(C, R, F, Fs);
+:do(C, nogood(Fs), R, _) :- !, :nogood(C, R, Fs);
+:do(C, choose(A, B), _, _) :- !, :choose(C, [A, B]);
+:do(C, justify_choose(Cs), R, As) :- !, conditions(As, Fs), :justify_choose(C, R, Cs, Fs);
+% p20 `if [penguin(X)] then not(fly(X))`: a fact is justified by the
+% conditions
+:do(C, F, R, [A | As]) :- conditions([A | As], Fs), :justify(C, R, F, Fs);
+
+local
+assumption_of([A | _], G, A) :- :datum(A, D), :normal(#util, D, E), alike(G, E), !;
+assumption_of([_ | As], G, A) :- assumption_of(As, G, A);
+
+fact_to_assertion(F, A) :- melt(#assertion!assertions, As), :normal(#util, F, G),
+        same_fact(As, G, A);
+same_fact([A | _], F, A) :- melt(A!pattern, G), alike(F, G), !;
+same_fact([_ | As], F, A) :- same_fact(As, F, A);
+
+% equal without binding F's variables
+alike(F, G) :- unbound(F), !, F == G;
+alike(F, G) :- unbound(G), !, F == G;
+alike([X | Xs], [Y | Ys]) :- !, alike(X, Y), alike(Xs, Ys);
+alike(F, G) :- stack_vector(F, N), !, stack_vector(G, N), alike_elements(0, N, F, G);
+alike(F, G) :- string(F, _, _), !, equal_string(F, G);
+alike(F, G) :- F == G;
+alike_elements(N, N, _, _) :- !;
+alike_elements(I, N, F, G) :- vector_element(F, I, X), vector_element(G, I, Y), alike(X, Y),
+        J = I + 1, alike_elements(J, N, F, G);
+
+insert(F, A) :-
+        :create_node(#interface, F, N),
+        :make_assertions(#assertion, F, N, A), :add_wm1(#inference, A);
+
+premised(N) :- N!kind == premise, !;
+premised(N) :- :premise(N);
+
+% p28 make_tms_nodes: the nodes of a list of facts
+make_tms_nodes([], _, []) :- !;
+make_tms_nodes([F | Fs], C, [N | Ns]) :- :referent(C, F, A), N = A!tms_node,
+        make_tms_nodes(Fs, C, Ns);
+
+% the facts of matched assertions; p28 get_fact_list
+conditions([], []) :- !;
+conditions([A | As], [F | Fs]) :- melt(A!fact, F), conditions(As, Fs);
+
+% one temporary node for each defaulted fact ("temporary(...)", Fig. 10)
+temporary(F, T) :- melt(#assumption!assumptions, As), :named_datum(#interface_atre, As, F, Ass), !,
+        T = Ass!node;
+temporary(F, T) :- :assume_node(#interface, F, temporary(F), _, T);
+
+consistent(T) :- :status(T, in);
+
+assumed_again(F, A) :- melt(#assumption!assumptions, As), :named_datum(#interface_atre, As, F, _), !;
+assumed_again(F, A) :-
+        :create(#assumption, F, Ass), Ass!node := A!tms_node,
+        :justify(#interface, assume, [Ass], A!tms_node, _);
+
+each_assumed([], _) :- !;
+each_assumed([F | Fs], C) :- :assume(C, F), each_assumed(Fs, C);
+each_justified([], _, _, _) :- !;
+each_justified([F | Fs], C, R, As) :- each_default(C, R, F, As), each_justified(Fs, C, R, As);
+each_default(C, R, F, As) :- :justify_assume(C, R, F, As), !;
+each_default(_, _, _, _);
+or_of(Cs, O) :- list_to_vector([or | Cs], H, []), melt(H, O);
+
+expanded(F, F) :- unbound(F), !;
+expanded(F, G) :- stack_vector(F, 3), first(F, K), relation(K), !,
+        second(F, V), vector_element(F, 2, E0), :value(#util, E0, E), G = {K, V, E};
+expanded(F, F);
+relation(equal) :- !;
+relation(more_than) :- !;
+relation(less_than);
+end.

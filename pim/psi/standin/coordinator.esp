@@ -136,8 +136,8 @@
 %     geometry is set).  Output to a covered window: permission `out`
 %     for every window (uncover/3, window_pane.esp's head).
 % Window M7's rest (2026-11-26): EXPAND, MENU, PERMISSION and EXIT added
-% in TM-125 p8's order (HARDCOPY, SUPERIOR, INFERIOR not offered: no
-% printer or window hierarchy; ATTRIBUTE, not offered until window M9, is
+% in TM-125 p8's order (HARDCOPY since 2026-12-27, the printer system;
+% SUPERIOR, INFERIOR not offered: no window hierarchy; ATTRIBUTE, not offered until window M9, is
 % a choice window: manipulate/3; psi/readme/window_m0-m7.md "Window M7's rest", window_m8-m11.md "Window
 % M9"); the four output permissions ("OUTPUT PERMISSION"
 % below); an open pop-up and a sweep's outline kept on top of a writing
@@ -162,6 +162,9 @@ attribute windows := [], count := 0, mouse_x := 640, mouse_y := 472,
 % first) and the windows' owners ([W, P]).
 attribute dialogue := [], outline := [], placement := [], programs := [],
           owners := [];
+% 2026-12-27, OURS: the e_process_pool that manages the experts of TR-061
+% (psi/coordinator/experts.esp), 0 when no expert was ever made.
+attribute manager := 0;
 % Window M7, output permission (OURS, see the head comment): the writers
 % held back, [W, S, Kind] (Kind the window's permission when it asked:
 % wait or notify; notified once its notify window was shown), each
@@ -169,7 +172,11 @@ attribute dialogue := [], outline := [], placement := [], programs := [],
 attribute waiters := [];
 % Window M9, OURS: the shown choice windows (standard_choice_window.esp),
 % whose left clicks go to their choose/3, not to a selection.
+attribute lift_once := off, bare := 0;      % examds, OURS: see uncover/3
 attribute choices := [];
+% SEMACS (2026-12-27), OURS: the windows that take a middle button's
+% clicks themselves, [{Window, m or mm} ...] (own_middle/3).
+attribute middles := [];
 % Window M9, OURS: the manipulator's open ATTRIBUTE sheet ([W, Sheet]; []
 % none).
 attribute sheet := [];
@@ -180,6 +187,13 @@ attribute shut := no, collections := 0;
 % 2026-12-14, OURS: the whiteboard (whiteboard/2) and the instance
 % get_instance/2 answers, 0 until first asked for.
 attribute whiteboard := 0, instance := 0;
+% argus_v (2026-12-26, OURS): the windows read for clicks (click(m) below)
+attribute click_readers := [];
+% 2026-12-27, OURS: the windows that take the whole mouse (take_mouse/2).
+attribute takers := [];
+% sme (IFS, 2026-12-27): `on` for a run whose temporary windows go away as
+% the mouse leaves them (left_behind/2; psi/sme.py sets it; OURS scope)
+attribute leaving := off;
 % Step 3m, OURS: `keyboard`, a stream of the character codes typed (the
 % keyboard handler's output, B4: its class is lost), read by the selected
 % window (standard_io_window.esp) until window M7, since then holding only
@@ -233,10 +247,20 @@ attribute whiteboard := 0, instance := 0;
 % LABEL: OURS
 :mouse_position(Class, X, Y) :- X = Class!mouse_x, Y = Class!mouse_y;
 
+% :watch_mouse(#coordinator, W) -- cbcdss (IFS No.69, 2026-12-27), selector
+% and body OURS: a temporary window W is shown (temporary_window.esp); W is
+% told (mouse_left/1) at the first move of the mouse to a dot outside it
+% (TM-125 p6-7, PROSE: it disappears when the cursor goes out of it).
+% INTERPOLATED (selector and body OURS): see above.
+:watch_mouse(Class, W) :- melt(Class!temporaries, Ts), watched(Ts, W), !;
+:watch_mouse(Class, W) :- melt(Class!temporaries, Ts),
+        freeze([W | Ts], TemporariesF), Class!temporaries := TemporariesF;
+attribute temporaries := [];
+
 % :event(#coordinator, Event) -- INTERPOLATED (OURS selector): one event,
 % as the coordinator process takes it from its stream.
 :event(Class, Event) :- Class!shut == yes, !;
-:event(Class, Event) :- handle(Class, Event), !, settled(Class);
+:event(Class, Event) :- left_behind(Class, Event), handle(Class, Event), !, settled(Class);
 
 % :retitled(#coordinator, W) -- OURS (2026-12-11, decision D2 of
 % docs/simpos/interface_evidence.md): W's title changed; when W is the
@@ -265,6 +289,11 @@ attribute whiteboard := 0, instance := 0;
         type_ahead(Class, W),
         :has_been_selected(W),
         wake(Class);
+
+% :raise_window(#coordinator, W) -- basic_window.esp show/1 (2026-12-27): W
+% to the top of the stack, the selection as it was.
+% INTERPOLATED (selector and body OURS): raise_window
+:raise_window(Class, W) :- raise(Class, W);
 
 % :add_window(#coordinator, W, N) -- window M4/M6 (selector and body
 % OURS): W is drawn; N its number.
@@ -301,6 +330,9 @@ attribute whiteboard := 0, instance := 0;
 % (hide/2 below: to the bottom of the stack; if W was selected, the new
 % top window is selected).
 % INTERPOLATED (selector and body OURS): see above.
+% sme (2026-12-27): a window that appeared at the mouse is taken off the
+% screen, not hidden (TM-125 p6-7), in a run with `leaving` on
+:hide_window(Class, W) :- Class!leaving == on, W!at_mouse \== no, !, :deactivate(W);
 :hide_window(Class, W) :- hide(Class, W);
 
 % :editor_menu(#coordinator, W, Columns) -- window M10 (selector and body
@@ -396,6 +428,30 @@ attribute whiteboard := 0, instance := 0;
         unpeel(Lifted),
         wake(Class);
 
+% :put_aside(#coordinator, W) and :bring_back(#coordinator, W) -- argus_v
+% (IFS No.31, 2026-12-26; selectors and bodies OURS): a window deactivated
+% leaves the screen with its own dots kept (window_pane.esp lift/1; TM-225
+% p10, a hidden window's image is saved), and activated or shown again
+% comes back on top with them (lay/1).  Until then deactivate/1 erased the
+% pane, and a later show/1 left it off the screen: argus_v's
+% load_select_window is deactivated after `load` and shown for `select`.
+% INTERPOLATED (selectors and bodies OURS): see above.
+:put_aside(Class, W) :-
+        melt(Class!windows, Windows), above(Windows, W, Above),
+        peel(W!pane, Above, Lifted),
+        :lift(W!pane), :kept_aside(W!pane),
+        melt(Class!windows, Windows1), without(Windows1, W, Ws),
+        to_slot(Ws, WindowsF), Class!windows := WindowsF,
+        unpeel(Lifted),
+        wake(Class);
+% INTERPOLATED (selector and body OURS): see put_aside/2.
+:bring_back(Class, W) :-
+        melt(Class!windows, Windows), freeze([W | Windows], WindowsF),
+        Class!windows := WindowsF,
+        :self(#process, P),
+        melt(Class!owners, Owners), freeze([[W, P] | Owners], OwnersF), Class!owners := OwnersF,
+        :brought_back(W!pane), :lay(W!pane);
+
 % :peel(#coordinator, W, Lifted) and :unpeel(#coordinator, Lifted) --
 % window M7 (selectors and bodies OURS): every window above W lifted, top
 % first, so W's pane can be drawn again as the top one (pmacs_window.esp
@@ -408,7 +464,9 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (selector and body OURS): unpeel; basis above and in the
 % head comment.
 :unpeel(Class, surface) :- !, :surface(#bitmap_display, frame);
+:unpeel(_, bare) :- !;
 :unpeel(Class, {M, O, Lifted}) :- !,
+        Class!bare := 0,
         unpeel(Lifted), menu_on(M), outline_on(O);
 :unpeel(Class, Lifted) :- unpeel(Lifted);
 
@@ -427,6 +485,12 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (selector and body OURS): uncover; basis above and in the
 % head comment.
 :uncover(Class, Pane, surface) :- Pane!surface \== 0, !, :aim(Pane);
+% examds (IFS No.67, 2026-12-27), OURS scope switch lift_once: a redraw
+% uncovers its pane once (basic_window.esp again/1) and each drawing in it
+% again, which lifts and lays every window over it a drawing; with the
+% switch `on` the drawings inside an uncovered pane find it uncovered.  The
+% dots are the same.  Off for the other runs (their device logs pinned).
+:uncover(Class, Pane, bare) :- Class!bare == Pane, !, :surface(#bitmap_display, frame);
 :uncover(Class, Pane, {M, O, Lifted}) :-
         :surface(#bitmap_display, frame),
         melt(Class!windows, Windows), owner(Windows, Pane, W), !,
@@ -435,7 +499,8 @@ attribute whiteboard := 0, instance := 0;
         lifting(Pane, Above, Lifted),
         outline_off(Class, O),
         menu_off(Class, Pane, Lifted, M),
-        lift_all_in(Lifted, Pane);
+        lift_all_in(Lifted, Pane),
+        bared(Class, Pane);
 :uncover(Class, Pane, {M, O, []}) :-
         :surface(#bitmap_display, frame),
         outline_off(Class, O),
@@ -495,6 +560,14 @@ attribute whiteboard := 0, instance := 0;
 % INTERPOLATED (selector and body OURS): sweep_window; basis above.
 :sweep_window(Class, S) :- freeze([window_sweep, S], DialogueF), Class!dialogue := DialogueF;
 
+% :own_middle(#coordinator, W, Click) -- SEMACS (RCN-semacs, 2026-12-27;
+% selector and body OURS): the middle button's Click (m or mm) on W goes to
+% W's middle_click(W, Click, X, Y), not to the manipulator (TM-784 p32-45:
+% mouse#mm the grammar guide, mouse#m on the tree window).
+% LABEL: OURS (the clicks RECONSTRUCTED-FROM-MANUAL)
+% INTERPOLATED (selector and body OURS): basis above.
+:own_middle(Class, W, B) :- melt(Class!middles, L), freeze([{W, B} | L], F), Class!middles := F;
+
 % :draw_status(#coordinator) -- window M6 (selector and body OURS): the
 % status band (status_band.esp).
 % INTERPOLATED (selector and body OURS): draw_status; basis above and in
@@ -540,12 +613,40 @@ attribute whiteboard := 0, instance := 0;
 :get_instance(Class, C) :- Class!instance == 0, !,
         :new(Class, C), Class!instance := C;
 :get_instance(Class, C) :- C = Class!instance;
+% :manage(#coordinator, Pool) -- 2026-12-27 (psi/readme/coordinator.md):
+% Pool, an e_process_pool, takes the meta-commands {Name, Expert, X, Y} (TR-061
+% PDF p5: "implemented to be an active object for processing special
+% commands") and the clicks on its experts' windows.
+% LABEL: OURS (selector and body)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:manage(Class, Pool) :- Class!manager := Pool;
 % :host_clipboard(#coordinator, String) -- OURS (selector and body): the
 % live view's bridge (tools/simpos_live.py, OURS): the Mac's clipboard
 % text, a string, written to the whiteboard as an object of the host.
 % LABEL: OURS
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :host_clipboard(Class, S) :- :whiteboard(Class, WB), :write(WB, S);
+
+% :click_reader(#coordinator, W) -- argus_v (2026-12-26; selector and body
+% OURS): W's program reads its clicks
+% INTERPOLATED (selector and body OURS)
+:click_reader(Class, W) :- melt(Class!click_readers, Rs), freeze([W | Rs], F),
+        Class!click_readers := F;
+% THE WHOLE MOUSE (2026-12-27, RCN-graphics_tool; OURS): a program whose
+% manual gives it the middle button and the mouse's movement takes them for
+% its window: TM-785 PDF p8 "middle click: edit the figure or the image",
+% p20-21 (the eraser and the curve follow the mouse); TM-112 PDF p18-19
+% (DRAW, the middle clicks on the box).  :take_mouse(#coordinator, W), then
+% a middle click, a double middle click and, with no menu or dialogue open,
+% a move over W is sent as :mouse_code(W, Code, X, Y), Code mouse#m,
+% mouse#mm or mouse#move.  Any other window: the manipulator, as before.
+% INTERPOLATED (selectors and bodies OURS): see above.
+% LABEL: OURS (the need RECONSTRUCTED-FROM-MANUAL, the protocol OURS)
+:take_mouse(Class, W) :- melt(Class!takers, L), freeze([W | L], F), Class!takers := F;
+% INTERPOLATED (selector and body OURS): the same.
+% LABEL: OURS
+:leave_mouse(Class, W) :- melt(Class!takers, L), without(L, W, R), to_slot(R, F),
+        Class!takers := F;
 
 instance
 
@@ -578,13 +679,17 @@ handle(Class, {select, Label}) :- !,
         melt(Class!shown, Shown1), find_item(Shown1, Label, Name),
         close_menu(Class),
         start(Class, Name);
+% 2026-12-27: a meta-command of TR-061 (PDF p7-p8, p13), for the manager
+handle(Class, {Name, E, X, Y}) :- M = Class!manager, M \== 0, Name \== mouse, !,
+        :meta_command(M, {Name, E, X, Y});
 % window M6 (OURS, see the head comment)
 handle(Class, {mouse, Button, X, Y}) :- !,
         Class!mouse_x := X, Class!mouse_y := Y,
         click(Class, Button, X, Y);
 handle(Class, {move, X, Y}) :- !,
         Class!mouse_x := X, Class!mouse_y := Y,
-        melt(Class!dialogue, Dialogue), moved(Class, Class!menu_pane, Dialogue, X, Y);
+        melt(Class!dialogue, Dialogue), moved(Class, Class!menu_pane, Dialogue, X, Y),
+        move_taken(Class, X, Y);
 
 settled(Class) :- wake(Class), offer(Class);
 
@@ -617,6 +722,29 @@ click(Class, l, X, Y) :- Class!menu_pane \== 0, !, melt(Class!dialogue, Dialogue
 click(Class, l, X, Y) :- Class!dialogue \== [], !, melt(Class!dialogue, Dialogue),
         corner(Class, Dialogue, X, Y);
 click(Class, l, X, Y) :- !, melt(Class!windows, Windows), visit(Class, Windows, X, Y);
+% argus_v (IFS No.31, 2026-12-26, OURS): the middle button's single click
+% `mouse#m` on the selected window goes to it when a program reads its
+% clicks (standard_io_window.esp read_click_with_position/4; PRINTED
+% argus-v MANUAL section 6 and 8 "middle click the ... button", "middle click in the
+% proof courses window"); on any other window it opens the window
+% manipulator, as before
+click(Class, m, X, Y) :- Class!menu_pane == 0, Class!dialogue == [],
+        melt(Class!windows, Windows), under_mouse(Windows, X, Y, W),
+        S = Class!selected, S == W,
+        melt(Class!click_readers, Rs), member(W, Rs), !,
+        :middle_click(W, X, Y);
+% SEMACS (2026-12-27): own_middle/3; and mouse#mm on a temporary_menu's
+% item, which answers {mouse#mm, Id} (TM-784 p32, Fig. 4-7: the guide's
+% menu tells the two clicks apart).  Before, mouse#mm did nothing
+click(Class, B, X, Y) :- middle(B), Class!menu_pane == 0, Class!dialogue == [],
+        melt(Class!middles, Middles), Middles \== [], melt(Class!windows, Windows),
+        under_mouse(Windows, X, Y, W), owned(Middles, W, B), !, :middle_click(W, B, X, Y);
+click(Class, mm, X, Y) :- Class!menu_pane \== 0, melt(Class!dialogue, [temporary_menu, M]),
+        :item_at(Class!menu_pane, X, Y, _, {item, Id}), !,
+        close_menu(Class), Class!dialogue := [], :chosen(M, {'mouse#mm', Id});
+% a window that takes the whole mouse (take_mouse/2, OURS)
+click(Class, m, X, Y) :- taker(Class, X, Y, W), !, :mouse_code(W, 'mouse#m', X, Y);
+click(Class, mm, X, Y) :- taker(Class, X, Y, W), !, :mouse_code(W, 'mouse#mm', X, Y);
 click(Class, m, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
         manipulator(Class, Windows, X, Y);
 % kl1graph (2026-12-03, OURS): the left button's double click `mouse#ll`
@@ -631,6 +759,16 @@ click(Class, ll, X, Y) :- Class!menu_pane == 0, Class!dialogue == [], !,
 click(Class, r, X, Y) :- !, cancel(Class), melt(Class!windows, Windows),
         right(Class, Windows, X, Y);
 click(_, _, _, _);
+
+middle(m);
+middle(mm);
+owned([{W0, B0} | _], W, B) :- W0 == W, B0 == B, !;
+owned([_ | L], W, B) :- owned(L, W, B);
+taker(Class, X, Y, W) :- Class!takers \== [], Class!menu_pane == 0, Class!dialogue == [],
+        melt(Class!windows, Ws), under_mouse(Ws, X, Y, W),
+        melt(Class!takers, L), member(W, L), !;
+move_taken(Class, X, Y) :- taker(Class, X, Y, W), !, :mouse_code(W, 'mouse#move', X, Y);
+move_taken(_, _, _);
 
 right(Class, Ws, X, Y) :- under_mouse(Ws, X, Y, W), not_choice(Class, W), !,
         :right_click(W, X, Y);
@@ -832,7 +970,24 @@ moved(Class, _, [reshape_corner, _, X1, Y1], X2, Y2) :- !,
         unoutline(Class),
         span(X1, X2, X, W), span(Y1, Y2, Y, H),
         outline(Class, X, Y, W, H);
+moved(Class, _, _, X, Y) :- melt(Class!temporaries, Ts), Ts \== [], !,
+        left_windows(Ts, X, Y, Rest),
+        to_slot(Rest, TemporariesF), Class!temporaries := TemporariesF;
 moved(_, _, _, _, _);
+
+% cbcdss (IFS No.69, 2026-12-27): of the temporary windows watched, those
+% the mouse is still in; one it has left is told so (temporary_window.esp
+% mouse_left/1), one no longer shown is forgotten
+left_windows([], _, _, []) :- !;
+left_windows([W | Ws], X, Y, Rest) :- W!pane == 0, !, left_windows(Ws, X, Y, Rest);
+left_windows([W | Ws], X, Y, [W | Rest]) :-
+        :outer_rectangle(W, X0, Y0, Wd, Ht),
+        X >= X0, Y >= Y0, X < X0 + Wd, Y < Y0 + Ht, !,
+        left_windows(Ws, X, Y, Rest);
+left_windows([W | Ws], X, Y, Rest) :- :mouse_left(W), left_windows(Ws, X, Y, Rest);
+
+watched([V | _], W) :- V == W, !;
+watched([_ | Vs], W) :- watched(Vs, W);
 
 cancel(Class) :- unoutline(Class), melt(Class!dialogue, Dialogue), aborted(Dialogue),
         Class!dialogue := [];
@@ -883,7 +1038,9 @@ kill_windows([], _);
 kill_windows([[W, P1] | R], P) :- P1 == P, !, :kill(W), kill_windows(R, P);
 kill_windows([_ | R], P) :- kill_windows(R, P);
 
-disowned([], _, []);
+% (the empty-list clause's cut: 2026-12-27, the parallel GOG, OURS: the
+% next clause cannot match, and a caller's `fail` re-ran the call)
+disowned([], _, []) :- !;
 disowned([[X, _] | R], W, R) :- X == W, !;
 disowned([X | R], W, [X | T]) :- disowned(R, W, T);
 
@@ -1024,7 +1181,7 @@ manipulator(Class, Ws, X, Y) :- under_mouse(Ws, X, Y, W), not_choice(Class, W), 
                 [[{"SHOW", show}, {"HIDE", hide}, {"RESHAPE", reshape},
                   {"MOVE", move}, {"EXPAND", expand}, {"MENU", menu},
                   {"PERMISSION", permission}, {"ATTRIBUTE", attribute},
-                  {"EXIT", exit}]], X, Y, M),
+                  {"HARDCOPY", hardcopy}, {"EXIT", exit}]], X, Y, M),
         Class!menu_pane := M,
         freeze([manipulator, W], DialogueF), Class!dialogue := DialogueF;
 manipulator(_, _, _, _);
@@ -1070,6 +1227,9 @@ manipulate(Class, attribute, W) :- !,
         :set_position(M, Class!mouse_x, Class!mouse_y),
         freeze([W, M], SheetF), Class!sheet := SheetF,
         :activate(M);
+% 2026-12-27: HARDCOPY "take the window's hardcopy" (TM-125 PDF p8 9)): a
+% job for the printer's spooler (standin/printer.esp)
+manipulate(_, hardcopy, W) :- !, :window_hardcopy(#printer, W);
 manipulate(_, exit, _) :- !;
 manipulate(_, _, _);
 
@@ -1218,7 +1378,7 @@ offer(_);
 notices([[W, S, notify] | R], W, [[W, S, notified] | R]) :- !;
 notices([X | R], W, [X | T]) :- notices(R, W, T);
 
-unwaited([], _, []);
+unwaited([], _, []) :- !;
 unwaited([[X, _, _] | R], W, Vs) :- X == W, !, unwaited(R, W, Vs);
 unwaited([V | R], W, [V | Vs]) :- unwaited(R, W, Vs);
 
@@ -1234,6 +1394,9 @@ notified(_, _, _);
 % back last (its lift/1, lay/1); a sweep's outline (exclusive_or) is
 % taken off before anything and drawn again after, so no text is drawn
 % into it.  OURS order.
+bared(Class, Pane) :- Class!lift_once == on, !, Class!bare := Pane;
+bared(_, _);
+
 lifting(P, Above, Above) :- overlapped(P, Above), !;
 lifting(_, _, []);
 
@@ -1294,6 +1457,25 @@ double_clicked(Class, W, X, Y) :-
         :select_window(Class, W);
 double_clicked(Class, W, _, _) :- :select_window(Class, W);
 
+% sme (IFS, 2026-12-27): a temporary window that appeared at the mouse "will
+% disappear when the mouse cursor goes out of it" and is taken off the screen,
+% not hidden (TM-125 p6-7).  RECONSTRUCTED-FROM-MANUAL; OURS: it is looked at
+% when a move or a click comes at a place outside it, before the event
+% goes on to what is there
+left_behind(Class, Event) :- Class!leaving == on, place(Event, X, Y),
+        melt(Class!windows, Ws), behind(Ws, X, Y, W), !,
+        :deactivate(W);
+left_behind(_, _);
+
+place({move, X, Y}, X, Y) :- !;
+place({mouse, _, X, Y}, X, Y);
+
+behind([W | _], X, Y, W) :- W!at_mouse == yes, not_within(W, X, Y), !;
+behind([_ | Ws], X, Y, W) :- behind(Ws, X, Y, W);
+
+not_within(W, X, Y) :- :contains(W, X, Y), !, fail;
+not_within(_, _, _);
+
 visit(_, [], _, _);
 visit(Class, [W | _], X, Y) :- :contains(W, X, Y), !, clicked(Class, W, X, Y);
 visit(Class, [_ | Ws], X, Y) :- visit(Class, Ws, X, Y);
@@ -1305,6 +1487,9 @@ attribute_set(W, [{permission, P}]) :- :set_permission(W, P);
 % window a selection
 clicked(Class, W, X, Y) :- melt(Class!choices, Choices), member(W, Choices), !,
         :choose(W, X, Y);
+% 2026-12-27: a click on an expert's window goes through its translation
+% table (TR-061 PDF p13: mouse#l is visit)
+clicked(Class, W, _, _) :- M = Class!manager, M \== 0, :mouse_command(M, W, 'mouse#l'), !;
 % pmacs.md §4.6 (2026-11-27, OURS): a click on the window already
 % selected goes to it (a Pmacs window's mouse#l), then is a selection
 % again as before (raise, selected/1, the waiters woken); the first one
@@ -1340,7 +1525,7 @@ unselect(Class, W) :- S = Class!selected, S == W, !,
         :show_selected(#status_band, 0, 0);
 unselect(_, _);
 
-without([], _, []);
+without([], _, []) :- !;
 without([X | R], W, R) :- X == W, !;
 without([X | R], W, [X | T]) :- without(R, W, T);
 
@@ -1353,6 +1538,11 @@ read_items(_, _);
 
 apply(Class, {':-', menu, {items_list, Columns}}) :- !,
         to_slot(Columns, MenuF), Class!menu := MenuF;
+% Kappa-II (2026-12-26): an attribute before the items, `menu :- font(
+% "font:test_11.font"), items_list([...]).` (HELD, kappa2 login.com:11-12);
+% the font is not applied (OURS: test_11 is this menu's font already)
+apply(Class, {':-', menu, {',', _, Rest}}) :- !,
+        apply(Class, {':-', menu, Rest});
 apply(Class, {':-', define, Definitions}) :- !,
         :world(#process, World),
         define(World, Definitions);

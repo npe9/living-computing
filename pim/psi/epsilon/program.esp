@@ -1,0 +1,1536 @@
+% EPSILON/One (RCN-epsilon), RECONSTRUCTED-FROM-MANUAL: the program.  Compiled
+% by psi/espc.py into the package `epsilon` (psi/epsilon.py).  NOT ICOT's code.
+% SOURCE: TM-746; page numbers are its printed ones.  Labels, and every choice
+% the manual leaves open: psi/readme/epsilon.md.  The Japanese the program shows
+% is the manual's screens' (a few words are too small to read there: listed in
+% that page).
+%
+% THE KNOWLEDGE BASE (OURS layout), kept in one slot by key:
+%   ops       [Name, ...]                    operations, in the order given
+%   links     [{Pre, Post}, ...]             the pre-post relation
+%   types     [{Op, Type}, ...]              select classify convert combine
+%                                            sort input output (p. 10)
+%   sources   [{Op, Group}, ...]             source element groups
+%   groups    [{Op, Group}, ...]             a classification's items
+%   inputs    [{Op, [In, ...]}, ...]         In: src(G), out(Op), out(Op, G)
+%                                            or line (the ---- of p. 16)
+%   evals     [{Op, Name, Eval}, ...]
+%   elements  [{Element, Group, [{Attribute, Value}, ...]}, ...]
+%   classes, instances [{Root, [{Parent, Child}, ...]}, ...]
+% Names are atoms.  A value is an atom or a number; `undecided` (未定) or
+% `unrelated` (無関係) (p. 31).
+
+class epsilon has
+
+nature as_program;
+
+attribute last := 0;
+
+% p. 3: `:create(#epsilon, Epsilon), :invoke(Epsilon)`, or a process activated
+% with it; from the system menu, class name `epsilon`
+:create(Class, E) :- :new(Class, E);
+
+instance
+
+attribute top := 0, select := 0, tree := 0, arrows := 0, io := 0, command := 0,
+          reference := 0, font := 0, kb := [], offx := 0, offy := 0,
+          result := [], done := [], drawn := 0, trace := [];
+
+:goal(E) :- :invoke(E);
+
+:invoke(E) :-
+        #epsilon!last := E,
+        cleared(E),
+        opened(E),
+        commands(E),
+        repeat,
+          top_input(E, C),
+          top_command(E, C),
+        !,
+        :kill(E!top);
+
+% for the tests: a knowledge-base entry (OURS)
+:entry(E, K, V) :- kb(E, K, V);
+
+local
+
+% -- the knowledge base --------------------------------------------------
+cleared(E) :- freeze([{ops, []}, {links, []}, {types, []}, {sources, []},
+        {groups, []}, {inputs, []}, {evals, []}, {elements, []},
+        {classes, []}, {instances, []}], F), E!kb := F;
+kb(E, K, V) :- melt(E!kb, L), entry(L, K, V);
+entry([{K, V} | _], K, V) :- !;
+entry([_ | L], K, V) :- entry(L, K, V);
+put_kb(E, K, V) :- melt(E!kb, L), entered(L, K, V, L1), freeze(L1, F), E!kb := F;
+entered([{K, _} | L], K, V, [{K, V} | L]) :- !;
+entered([X | L], K, V, [X | L1]) :- entered(L, K, V, L1);
+added(E, K, X) :- kb(E, K, V), \+ member(X, V), !, append(V, [X], V1), put_kb(E, K, V1);
+added(_, _, _);
+removed(E, K, X) :- kb(E, K, V), without(V, X, V1), put_kb(E, K, V1);
+
+% -- lists ---------------------------------------------------------------
+member(X, [X | _]) :- !;
+member(X, [_ | L]) :- member(X, L);
+append([], L, L);
+append([X | L], M, [X | N]) :- append(L, M, N);
+without([], _, []);
+without([X | L], X, M) :- !, without(L, X, M);
+without([Y | L], X, [Y | M]) :- without(L, X, M);
+count([], N, N);
+count([_ | L], N0, N) :- count(L, N0 + 1, N);
+value(X, X);
+lookup([{K, V} | _], K, V) :- !;
+lookup([_ | L], K, V) :- lookup(L, K, V);
+% values_of(L, K, Vs): every V of {K, V}
+values_of([], _, []);
+values_of([{K, V} | L], K, [V | Vs]) :- !, values_of(L, K, Vs);
+values_of([_ | L], K, Vs) :- values_of(L, K, Vs);
+keys_of([], _, []);
+keys_of([{K, V} | L], V, [K | Ks]) :- !, keys_of(L, V, Ks);
+keys_of([_ | L], V, Ks) :- keys_of(L, V, Ks);
+without_key([], _, []);
+without_key([{K, _} | L], K, M) :- !, without_key(L, K, M);
+without_key([X | L], K, [X | M]) :- without_key(L, K, M);
+without_value([], _, []);
+without_value([{_, V} | L], V, M) :- !, without_value(L, V, M);
+without_value([X | L], V, [X | M]) :- without_value(L, V, M);
+toggled(L, X, M) :- member(X, L), !, without(L, X, M);
+toggled(L, X, M) :- append(L, [X], M);
+
+% -- the screen (p. 4) ---------------------------------------------------
+opened(E) :-
+        :create(#font, "font:kanji_16.font", F), E!font := F,
+        :create(#epsilon_top, [{position, 0, 0}, {size, 1280, 944},
+                {title, "EPSILON/One (Version 1.0)"}, {label_font, F}], S),
+        E!top := S, :activate(S), :select_window(#coordinator, S),
+        pane(E, select, 0, 0, 1274, 438, "選択ウインドウ", P1), E!select := P1,
+        pane(E, tree, 0, 0, 1274, 408, "treeウインドウ", P2), E!tree := P2,
+        pane(E, arrows, 0, 408, 1274, 30, 0, P3), E!arrows := P3,
+        pane(E, command, 980, 440, 294, 440, "コマンド　メニュー", P4), E!command := P4,
+        pane(E, reference, 980, 880, 294, 38, 0, P5), E!reference := P5,
+        :create(#epsilon_io, [{superior, S}, {position, 0, 440}, {size, 978, 478},
+                {title, "入出力ウインドウ"}, {font, F}, {label_font, F}], W), E!io := W, :activate(W),
+        :wipe(P3), :wipe(P5),
+        :item(P3, left, 20, 4, "←", plain, F), :item(P3, right, 100, 4, "→", plain, F),
+        :item(P3, up, 180, 4, "↑", plain, F), :item(P3, down, 260, 4, "↓", plain, F),
+        :item(P3, end, 340, 4, "end", plain, F),
+        :item(P5, reference, 100, 6, "参照", plain, F),
+        show_select(E);
+pane(E, N, X, Y, Wd, Ht, T, P) :-
+        label(T, E!font, Os),
+        :create(#epsilon_pane, [{superior, E!top}, {position, X, Y}, {size, Wd, Ht}
+                | Os], P),
+        :set_pane_id(P, N), :activate(P);
+label(0, _, [{label_flag, off}]) :- !;
+label(T, F, [{title, T}, {label_font, F}]);
+
+show_select(E) :- :hide(E!tree), :hide(E!arrows), :activate(E!select);
+show_tree(E, T) :- :set_title(E!tree, T), :hide(E!select), :activate(E!tree), :activate(E!arrows);
+
+% click(E, Panes, ^Pane, ^Id): the next thing clicked in one of Panes; Id is
+% `nothing` between the things (p. 8: a click where there is no node)
+click(E, Ps, N, Id) :- repeat, clicked(E, Ps, N, Id), !;
+clicked(E, Ps, N, Id) :-
+        :next_input(E!top, S, D, X, Y), D == 'mouse#l',
+        :pane_id(S, N0), member(N0, Ps), at(S, X, Y, Id0), N = N0, Id = Id0;
+at(S, X, Y, Id) :- :spot_at(S, X, Y, Id), !;
+at(_, _, _, nothing);
+
+% -- text ----------------------------------------------------------------
+say(E, S) :- :putl(E!io, S);
+says(E, Ps) :- text(Ps, S), say(E, S);
+% text(Parts, ^String): strings, atoms and numbers put together
+text(Ps, S) :- strings(Ps, Ss), :joined(#epsilon_letters, Ss, S);
+strings([], []);
+strings([P | Ps], [S | Ss]) :- to_string(P, S), strings(Ps, Ss);
+to_string(P, P) :- string(P, _, _), !;
+to_string(P, S) :- integer(P), !, :get_number_string(#symbolizer, P, S);
+to_string(P, S) :- floating_point(P), !, real_string(P, S);
+to_string(P, S) :- :get_atom_string(#symbolizer, P, S);
+% a real with two figures after the point at most (OURS)
+real_string(R, S) :- R < 0.0, !, value(0.0 - R, R1), real_string(R1, S1), text(["-", S1], S);
+real_string(R, S) :-
+        floating_point_to_integer(R * 100.0 + 0.5, N),
+        value(N / 100, I), value((N mod 100) / 10, T), value(N mod 10, H), hundredths(I, T, H, S);
+hundredths(I, T, 0, S) :- !, text([I, ".", T], S);
+hundredths(I, T, H, S) :- text([I, ".", T, H], S);
+heading(E, S) :- says(E, ["＊＊＊　　　", S, "　　　＊＊＊"]);
+
+% asked(E, Prompt, ^Atom): a line typed after the prompt
+asked(E, P, A) :- :puts(E!io, P), :select_window(#coordinator, E!io), :getl(E!io, L),
+        :select_window(#coordinator, E!top),
+        :enter_atom(#symbolizer, A, L);
+% names(E, Prompt, ^Names): lines until `end`
+names(E, P, Ns) :- asked(E, P, A), names(E, P, A, Ns);
+names(_, _, end, []) :- !;
+names(E, P, '', Ns) :- !, names(E, P, Ns);
+names(E, P, A, [A | Ns]) :- names(E, P, Ns);
+
+% -- the menus in the selection window -----------------------------------
+% menu(E, Items, ^Id): Items {Id, Text}, a line each; {-, 0} is a blank line
+menu(E, Is, Id) :- drawn_menu(E, Is), choose(E, Id);
+drawn_menu(E, Is) :- show_select(E), :wipe(E!select), lines(E, E!select, Is, 30, 10);
+choose(E, Id) :- repeat, click(E, [select], _, Id), Id \== nothing, !;
+lines(_, _, [], _, _);
+lines(E, P, [{-, _} | Is], X, Y) :- !, lines(E, P, Is, X, Y + 20);
+lines(E, P, [{Id, T} | Is], X, Y) :-
+        to_string(T, S), :item(P, Id, X, Y, S, plain, E!font),
+        lines(E, P, Is, X, Y + 20);
+named_items([], []);
+named_items([N | Ns], [{name(N), N} | Is]) :- named_items(Ns, Is);
+
+% popup(E, Items, ^Id): the small menus: SIMPOS's temporary menu, at the
+% mouse; `abort` when the mouse leaves it (pp. 7, 12: "マウスを外すと削除されない")
+popup(E, Is, Id) :- popup(E, "選択ウインドウ", Is, Id);
+popup(E, T, Is, Id) :- pop_items(Is, Ls), freeze(Ls, F),
+        :create(#temporary_menu, [{title, T}, {items_list, F}], M),
+        :set_font(M, E!font), :set_label_font(M, E!font), :show(M), :read(M, Id), :kill(M);
+pop_items([], []);
+pop_items([{-, _} | Is], [{"−−−−−−", no_select, line, ""} | Ls]) :- !, pop_items(Is, Ls);
+pop_items([{Id, T} | Is], [{S, string, Id, ""} | Ls]) :- to_string(T, S), pop_items(Is, Ls);
+
+% choices(E, Rows, ^Chosen): rows {Label, [{Id, Text}, ...], Id0}, one choice
+% black in each, then do_it and abort (pp. 10, 17-24, 31).  Chosen is the list
+% of Ids, or `abort`.
+choices(E, Rows, R) :- show_select(E), started(Rows, Cs), choosing(E, Rows, Cs, R);
+started([], []);
+started([{_, _, C} | Rs], [C | Cs]) :- started(Rs, Cs);
+choosing(E, Rows, Cs, R) :-
+        :wipe(E!select), rows(E, Rows, Cs, 0, 10, Y),
+        :item(E!select, do_it, 160, Y, "do_it", plain, E!font),
+        :item(E!select, abort, 420, Y, "abort", plain, E!font),
+        choose(E, Id), choosing(E, Rows, Cs, Id, R);
+choosing(_, _, Cs, do_it, Cs) :- !;
+choosing(_, _, _, abort, abort) :- !;
+choosing(E, Rows, Cs, at(N, C), R) :- set_nth(Cs, N, C, Cs1), choosing(E, Rows, Cs1, R);
+rows(_, [], [], _, Y, Y);
+rows(E, [{T, Is, _} | Rs], [C | Cs], N, Y, Y1) :-
+        short(T, 8, S), :item(E!select, nothing, 10, Y, S, plain, E!font),
+        across(E, Is, C, N, 260, Y),
+        rows(E, Rs, Cs, N + 1, Y + 22, Y1);
+across(_, [], _, _, _, _);
+across(E, [{Id, T} | Is], C, N, X, Y) :-
+        to_string(T, S), string(S, K, _), chosen_style(Id, C, St),
+        :item(E!select, at(N, Id), X, Y, S, St, E!font),
+        across(E, Is, C, N, X + K * 16 + 40, Y);
+chosen_style(C, C, black) :- !;
+chosen_style(_, _, plain);
+set_nth([_ | L], 0, X, [X | L]) :- !;
+set_nth([Y | L], N, X, [Y | M]) :- set_nth(L, N - 1, X, M);
+% a name of more than N letters: its first N - 1 and a star (p. 10
+% 大歯車材質チェ＊; p. 42 DP(PSI-88), LIA(PSI-8＊ with N ten)
+short(T, N, S) :- to_string(T, S0), string(S0, K, _), K =< N, !, S = S0;
+short(T, N, S) :- to_string(T, S0), substring(S0, 0, N - 1, S1), text([S1, "＊"], S);
+
+% -- the command menus at the right --------------------------------------
+commands(E) :- P = E!command, :wipe(P),
+        lines(E, P, [{extract, "抽出"}, {correct, "修正"}, {refine, "リファイン"},
+                {evaluate, "評価−実行"}, {simulate, "シュミレータ"}, {save, "セーブ"},
+                {load, "ロード"}, {exit, "終了"}], 40, 10);
+top_input(E, C) :- repeat, click(E, [command, reference], _, C), C \== nothing, !;
+
+top_command(E, C) :- noted(E, C), top(E, C), !, C == exit;
+% a command that fails is told, not passed over (OURS)
+top_command(E, _) :- say(E, "　この操作は続けられません。"), commands(E), wiped(E), fail;
+noted(E, X) :- melt(E!trace, T), freeze([X | T], F), E!trace := F;
+
+top(_, exit) :- !;
+top(E, extract) :- !, steps(E, extract), commands(E), wiped(E);
+top(E, correct) :- !, steps(E, correct), commands(E), wiped(E);
+top(E, refine) :- !, heading(E, "リファイン"), refining(E), wiped(E);
+top(E, evaluate) :- !, evaluation(E), wiped(E);
+top(E, simulate) :- !, simulation(E), wiped(E);
+top(E, save) :- !, saving(E);
+top(E, load) :- !, loading(E), wiped(E);
+top(E, reference) :- !, reference(E), wiped(E);
+wiped(E) :- show_select(E), :wipe(E!select);
+
+% ===== 4.1 抽出 and 4.2 修正 (pp. 5-32) ===================================
+% The menu of the extraction commands (p. 5): several can be picked, each
+% black, then 実行.  抽出 picks all.
+steps(E, How) :- picked_steps(E, How, [], Ss), stepping(E, How, Ss);
+step_items([{names, "オペレーション名"}, {links, "プリ−ポスト関係"},
+        {types, "オペレーション・タイプ"}, {sources, "ソース要素グループ"},
+        {groups, "分類項目"}, {inputs, "入力要素グループ"}, {evals, "エバリュエータ"},
+        {-, 0}, {elements, "要素名"}, {attributes, "要素属性"}]);
+step_ids([names, links, types, sources, groups, inputs, evals, elements, attributes]);
+how(extract, "抽出");
+how(correct, "修正");
+picked_steps(E, How, Ss, R) :-
+        show_select(E), P = E!select, :wipe(P), how(How, T), F = E!font,
+        :item(P, all, 30, 10, T, plain, F), :item(P, nothing, 30, 30, "−−−−−−−−", plain, F),
+        :item(P, go, 30, 50, "実行", plain, F),
+        step_items(Is), step_lines(E, P, Is, Ss, 30, 90),
+        choose(E, Id), picked_steps(E, How, Ss, Id, R);
+picked_steps(_, _, _, all, Ss) :- !, step_ids(Ss);
+picked_steps(_, _, Ss, go, R) :- !, step_ids(All), in_order(All, Ss, R);
+picked_steps(E, How, Ss, Id, R) :- toggled(Ss, Id, Ss1), picked_steps(E, How, Ss1, R);
+in_order([], _, []);
+in_order([S | All], Ss, [S | R]) :- member(S, Ss), !, in_order(All, Ss, R);
+in_order([_ | All], Ss, R) :- in_order(All, Ss, R);
+step_lines(_, _, [], _, _, _);
+step_lines(E, P, [{-, _} | Is], Ss, X, Y) :- !,
+        :item(P, nothing, X, Y, "−−−−−−−−", plain, E!font), step_lines(E, P, Is, Ss, X, Y + 20);
+step_lines(E, P, [{Id, T} | Is], Ss, X, Y) :- step_style(Id, Ss, St),
+        :item(P, Id, X, Y, T, St, E!font), step_lines(E, P, Is, Ss, X, Y + 20);
+step_style(Id, Ss, black) :- member(Id, Ss), !;
+step_style(_, _, plain);
+
+stepping(_, _, []);
+stepping(E, How, [S | Ss]) :-
+        noted(E, S),
+        P = E!command, :wipe(P), step_items(Is), step_lines(E, P, Is, [S], 20, 10),
+        step(E, How, S), stepping(E, How, Ss);
+
+step(E, How, names) :- !, names_step(E, How);
+step(E, How, links) :- !, links_step(E, How);
+step(E, How, types) :- !, types_step(E, How);
+step(E, How, sources) :- !, sources_step(E, How);
+step(E, How, groups) :- !, groups_step(E, How);
+step(E, How, inputs) :- !, inputs_step(E, How);
+step(E, How, evals) :- !, evals_step(E, How);
+step(E, How, elements) :- !, elements_step(E, How);
+step(E, How, attributes) :- !, attributes_step(E, How);
+
+% -- 4.1.1 the operations' names (pp. 6-7)
+names_step(E, How) :- heading(E, "オペレーション名の抽出"),
+        first_names(E, How), edited_ops(E);
+first_names(_, correct) :- !;
+first_names(E, _) :- say(E, "　オペレーションをいくつかあげてください。"),
+        names(E, "オペレーション名　＞", Ns), new_ops(E, Ns);
+new_ops(_, []);
+new_ops(E, [N | Ns]) :- added(E, ops, N), new_ops(E, Ns);
+edited_ops(E) :-
+        say(E, "　オペレーションの追加、削除　がある場合には上記のメニューよりおこなってください。"),
+        say(E, "（終了時　：　終了　選択）"), op_menu(E);
+op_menu(E) :- kb(E, ops, Os), named_items(Os, Is),
+        menu(E, [{new, "新しいオペレーションの追加"}, {end, "終了"}, {-, 0} | Is], Id),
+        op_menu(E, Id);
+op_menu(_, end) :- !;
+op_menu(E, new) :- !, names(E, "オペレーション名　＞", Ns), new_ops(E, Ns), op_menu(E);
+op_menu(E, name(N)) :- popup(E, [{delete, "削除"}], R), op_deleted(E, N, R), op_menu(E);
+op_deleted(E, N, delete) :- !, op_gone(E, N);
+op_deleted(_, _, _);
+op_gone(E, N) :- removed(E, ops, N),
+        kb(E, links, Ls), without_key(Ls, N, L1), without_value(L1, N, L2), put_kb(E, links, L2),
+        gone_from(E, N, [types, sources, groups, inputs]),
+        kb(E, evals, Vs), without_eval(Vs, N, V1), put_kb(E, evals, V1);
+gone_from(_, _, []);
+gone_from(E, N, [K | Ks]) :- kb(E, K, L), without_key(L, N, L1), put_kb(E, K, L1), gone_from(E, N, Ks);
+without_eval([], _, []);
+without_eval([{N, _, _} | L], N, M) :- !, without_eval(L, N, M);
+without_eval([X | L], N, [X | M]) :- without_eval(L, N, M);
+
+% -- 4.1.2 the pre-post relation (pp. 8-9)
+links_step(E, extract) :- !, heading(E, "プリ−ポスト関係の抽出"),
+        kb(E, ops, Os), relate(E, Os), corrected_links(E);
+links_step(E, correct) :- corrected_links(E);
+relate(_, []);
+relate(E, [O | Os]) :- kb(E, ops, All), member(O, All), !,
+        says(E, ["　［", O, "］の前に行う作業（プリオペレーション）は何ですか？"]),
+        others(E, O, pre), linked(E, O, pre),
+        says(E, ["　［", O, "］の後に行う作業（ポストオペレーション）は何ですか？"]),
+        others(E, O, post), linked(E, O, post), relate(E, Os);
+relate(E, [_ | Os]) :- relate(E, Os);
+% those known already are told (p. 9 "ただし、…は除いてください")
+others(E, O, W) :- known(E, O, W, Ks), Ks \== [], !, listed(Ks, Ps),
+        append(["　ただし、" | Ps], ["は除いてください。"], Qs), says(E, Qs);
+others(E, _, _) :- say(E, "　上記メニューより選択してください。");
+listed([X], [X]) :- !;
+listed([X | Xs], [X, "，" | Ps]) :- listed(Xs, Ps);
+known(E, O, pre, Ks) :- kb(E, links, Ls), keys_of(Ls, O, Ks);
+known(E, O, post, Ks) :- kb(E, links, Ls), values_of(Ls, O, Ks);
+linked(E, O, W) :- picking(E, [], Ns), linked_all(E, O, W, Ns);
+linked_all(_, _, _, []);
+linked_all(E, O, pre, [N | Ns]) :- !, new_link(E, N, O), linked_all(E, O, pre, Ns);
+linked_all(E, O, post, [N | Ns]) :- new_link(E, O, N), linked_all(E, O, post, Ns);
+% a link that would close a ring is not taken (OURS)
+new_link(E, A, B) :- A \== start, B \== start, A \== B, \+ reaches(E, B, A), !, added(E, links, {A, B});
+new_link(_, _, _);
+reaches(E, A, B) :- kb(E, links, Ls), values_of(Ls, A, Ns), reached(E, Ns, B);
+reached(_, [N | _], N) :- !;
+reached(E, [N | _], B) :- reaches(E, N, B), !;
+reached(E, [_ | Ns], B) :- reached(E, Ns, B);
+% picking(E, Black, ^Names): nodes clicked, black, until `end`; a click where
+% there is no node gives the menu 追加, 削除 (p. 8)
+picking(E, Bs, Ns) :- op_tree(E, Bs), tree_click(E, Id), picking(E, Bs, Id, Ns);
+picking(_, Bs, end, Bs) :- !;
+picking(E, Bs, nothing, Ns) :- !, popup(E, [{add, "追加"}, {delete, "削除"}], R),
+        ops_changed(E, R), picking(E, Bs, Ns);
+picking(E, Bs, Id, Ns) :- toggled(Bs, Id, Bs1), picking(E, Bs1, Ns);
+ops_changed(E, add) :- !, names(E, "オペレーション名　＞", Ns), new_ops(E, Ns);
+ops_changed(E, delete) :- !, op_tree(E, []), tree_click(E, N), deleted_node(E, N);
+ops_changed(_, _);
+deleted_node(E, N) :- kb(E, ops, Os), member(N, Os), !, op_gone(E, N);
+deleted_node(_, _);
+corrected_links(E) :-
+        say(E, "　オペレーションのプリ−ポスト関係を上記メニュー上で修正してください。"),
+        links_menu(E);
+links_menu(E) :- op_tree(E, []), tree_click(E, Id), links_menu(E, Id);
+links_menu(_, end) :- !;
+links_menu(E, N) :- N \== nothing, N \== start, !,
+        popup(E, [{delete, "削除"}, {add, "追加"}, {-, 0}, {addpre, "プリ・オペレーションの追加"},
+                {addpost, "ポスト・オペレーションの追加"}, {delpre, "プリ・オペレーションの削除"},
+                {delpost, "ポスト・オペレーションの削除"}], R),
+        link_change(E, N, R), links_menu(E);
+links_menu(E, _) :- links_menu(E);
+link_change(E, N, delete) :- !, op_gone(E, N);
+link_change(E, _, add) :- !, ops_changed(E, add);
+link_change(E, N, addpre) :- !, linked(E, N, pre);
+link_change(E, N, addpost) :- !, linked(E, N, post);
+link_change(E, N, delpre) :- !, picking(E, [], Ns), unlinked(E, Ns, N, pre);
+link_change(E, N, delpost) :- !, picking(E, [], Ns), unlinked(E, Ns, N, post);
+link_change(_, _, _);
+unlinked(_, [], _, _);
+unlinked(E, [M | Ms], N, pre) :- !, removed(E, links, {M, N}), unlinked(E, Ms, N, pre);
+unlinked(E, [M | Ms], N, post) :- removed(E, links, {N, M}), unlinked(E, Ms, N, post);
+
+% -- 4.1.3 the types (p. 10)
+types_step(E, _) :- heading(E, "オペレーション・タイプの抽出"),
+        say(E, "　オペレーションのタイプを上記のメニューより選択してください。"),
+        kb(E, ops, Os), typed_ops(E, Os);
+type_items([{input, "入力"}, {output, "出力"}, {select, "選択"}, {classify, "分類"},
+        {combine, "組み合わせ"}, {sort, "ソート"}, {convert, "変換"}]);
+typed_ops(_, []) :- !;
+typed_ops(E, Os) :- type_rows(E, Os, Rs), choices(E, Rs, Cs), types_set(E, Os, Cs);
+type_rows(_, [], []);
+type_rows(E, [O | Os], [{O, Is, T} | Rs]) :- type_items(Is), type_of(E, O, T), type_rows(E, Os, Rs);
+type_of(E, O, T) :- kb(E, types, Ts), lookup(Ts, O, T), !;
+type_of(_, _, select);
+types_set(_, _, abort) :- !;
+types_set(_, [], []);
+types_set(E, [O | Os], [T | Ts]) :- put_pair(E, types, O, T), types_set(E, Os, Ts);
+put_pair(E, K, O, V) :- kb(E, K, L), without_key(L, O, L1), append(L1, [{O, V}], L2), put_kb(E, K, L2);
+type_text(T, S) :- type_items(Is), lookup(Is, T, S);
+
+% -- 4.1.4 the source element groups (pp. 11-12)
+sources_step(E, How) :- heading(E, "ソース要素グループの抽出"),
+        first_sources(E, How), corrected_groups(E, sources);
+first_sources(_, correct) :- !;
+first_sources(E, _) :- top_ops(E, Os), op_tree(E, []), asked_sources(E, Os);
+% p. 11: an operation without a pre-operation
+top_ops(E, Ts) :- kb(E, ops, Os), kb(E, links, Ls), without_pre(Os, Ls, Ts);
+without_pre([], _, []);
+without_pre([O | Os], Ls, Ts) :- keys_of(Ls, O, [_ | _]), !, without_pre(Os, Ls, Ts);
+without_pre([O | Os], Ls, [O | Ts]) :- without_pre(Os, Ls, Ts);
+asked_sources(_, []);
+asked_sources(E, [O | Os]) :-
+        says(E, ["　オペレーション名　：　", O, "のソース要素グループ名を入力してください。"]),
+        one_or_more(E, "ソース要素グループ名　＞", "　ソース要素グループは一つ以上なくてはいけません。", Ns),
+        given(E, sources, O, Ns), asked_sources(E, Os);
+one_or_more(E, P, M, Ns) :- names(E, P, N0), one_or_more(E, P, M, N0, Ns);
+one_or_more(E, P, M, [], Ns) :- !, say(E, M), one_or_more(E, P, M, Ns);
+one_or_more(_, _, _, Ns, Ns);
+given(_, _, _, []);
+given(E, K, O, [N | Ns]) :- added(E, K, {O, N}), given(E, K, O, Ns);
+corrected_groups(E, sources) :- !,
+        say(E, "　上記メニューより任意のオペレーションのソース要素グループを入力してください。"),
+        say(E, "（終了時　：　end　選択）"), source_nodes(E);
+corrected_groups(E, groups) :- kb(E, types, Ts), keys_of(Ts, classify, [_ | _]), !,
+        say(E, "　分類オペレーションのグループ名の修正を上記のメニューよりおこなってください。"),
+        say(E, "（終了時　：　終了　選択）"), group_menu(E);
+corrected_groups(_, _);
+source_nodes(E) :- op_tree(E, []), tree_click(E, Id), source_nodes(E, Id);
+source_nodes(_, end) :- !;
+source_nodes(E, O) :- O \== nothing, O \== start, !,
+        kb(E, sources, Ss), values_of(Ss, O, Gs), named_items(Gs, Is),
+        popup(E, [{add, "追加"} | Is], R), group_change(E, sources, O, "ソース要素グループ名　＞", R),
+        source_nodes(E);
+source_nodes(E, _) :- source_nodes(E);
+group_change(E, K, O, P, add) :- !, names(E, P, Ns), given(E, K, O, Ns);
+group_change(E, K, O, _, name(G)) :- !, popup(E, [{delete, "削除"}], R), group_gone(E, K, O, G, R);
+group_change(_, _, _, _, _);
+group_gone(E, K, O, G, delete) :- !, removed(E, K, {O, G});
+group_gone(_, _, _, _, _);
+
+% -- 4.1.5 the classification items (pp. 13-14)
+groups_step(E, How) :- heading(E, "分類項目の抽出"),
+        first_groups(E, How), corrected_groups(E, groups);
+first_groups(_, correct) :- !;
+first_groups(E, _) :- kb(E, types, Ts), keys_of(Ts, classify, Os), shown_tree(E, Os), asked_groups(E, Os);
+shown_tree(_, []) :- !;
+shown_tree(E, _) :- op_tree(E, []);
+asked_groups(_, []);
+asked_groups(E, [O | Os]) :-
+        says(E, ["　", O, "は、分類オペレーションですが、分類されるグループ名は何ですか？"]),
+        say(E, "（終了時　：　end　入力　）"),
+        one_or_more(E, "グループ名　＞", "　分類項目は一つ以上なくてはいけません。", Ns),
+        given(E, groups, O, Ns), asked_groups(E, Os);
+group_menu(E) :- kb(E, types, Ts), keys_of(Ts, classify, Os), named_items(Os, Is),
+        menu(E, [{end, "終了"}, {-, 0} | Is], Id), group_menu(E, Id);
+group_menu(_, end) :- !;
+group_menu(E, name(O)) :- kb(E, groups, Gs), values_of(Gs, O, Ns), named_items(Ns, Is),
+        popup(E, [{add, "新しいグループ名の追加"}, {end, "終了"}, {-, 0} | Is], R),
+        group_change(E, groups, O, "グループ名　＞", R), group_menu(E);
+
+% -- 4.1.6 the input element groups (pp. 15-16)
+inputs_step(E, How) :- heading(E, "入力要素グループの抽出"),
+        first_inputs(E, How), corrected_inputs(E), step_menu(E, inputs);
+first_inputs(_, correct) :- !;
+first_inputs(E, _) :- kb(E, ops, Os), asked_inputs(E, Os);
+asked_inputs(_, []);
+asked_inputs(E, [O | Os]) :- one_input(E, O), asked_inputs(E, Os);
+one_input(E, O) :-
+        says(E, ["　オペレーション名　", O, "　の入力要素グループを上記のメニューより選択してください。"]),
+        input_of(E, O, In0), ended(In0, In), collect_input(E, O, In);
+input_of(E, O, In) :- kb(E, inputs, Is), lookup(Is, O, In), !;
+input_of(_, _, []);
+ended([], []) :- !;
+ended(In, [line | In]);
+% In is kept with the last first while it is collected.  One `end` closes a
+% group (the ---- line), a second one after it ends (p. 15)
+collect_input(E, O, In) :- op_tree(E, []), input_list(E, In), tree_or_list(E, P, Id),
+        collect_input(E, O, In, P, Id);
+collect_input(E, O, [line | In], arrows, end) :- !, reversed(In, [], L), put_pair(E, inputs, O, L);
+collect_input(E, O, [], arrows, end) :- !, collect_input(E, O, []);
+collect_input(E, O, In, arrows, end) :- !, collect_input(E, O, [line | In]);
+collect_input(E, O, In, tree, nothing) :- !, popup(E, [{clear, "クリアー"}, {correct, "修正"}], R),
+        input_change(E, O, In, R);
+collect_input(E, O, In, tree, start) :- !, kb(E, sources, Ss), all_values(Ss, Gs),
+        one_of(E, Gs, src, S), taken(S, In, In1), collect_input(E, O, In1);
+collect_input(E, O, In, tree, N) :- !, kb(E, groups, Gs), values_of(Gs, N, Ns),
+        output_of(E, N, Ns, S), taken(S, In, In1), collect_input(E, O, In1);
+collect_input(E, O, In, _, _) :- collect_input(E, O, In);
+input_change(E, O, _, clear) :- !, collect_input(E, O, []);
+input_change(E, O, In, correct) :- !,
+        say(E, "　入力要素グループの修正を上記メニューより行ってください。"),
+        click(E, [command], _, Id), struck(Id, In, In1), collect_input(E, O, In1);
+input_change(E, O, In, _) :- collect_input(E, O, In);
+struck(row(N), In, In1) :- !, reversed(In, [], L), drop_nth(L, N, L1), reversed(L1, [], In1);
+struck(_, In, In);
+drop_nth([_ | L], 0, L) :- !;
+drop_nth([X | L], N, [X | M]) :- drop_nth(L, N - 1, M);
+drop_nth([], _, []);
+reversed([], R, R);
+reversed([X | L], R0, R) :- reversed(L, [X | R0], R);
+taken(none, In, In) :- !;
+taken(S, In, [S | In]);
+all_values([], []);
+all_values([{_, V} | L], Vs) :- all_values(L, V0), once_in(V, V0, Vs);
+once_in(V, L, L) :- member(V, L), !;
+once_in(V, L, [V | L]);
+one_of(_, [G], _, src(G)) :- !;
+one_of(_, [], _, none) :- !;
+one_of(E, Gs, _, S) :- named_items(Gs, Is), popup(E, Is, R), chosen_source(R, S);
+chosen_source(name(G), src(G)) :- !;
+chosen_source(_, none);
+output_of(_, N, [], out(N)) :- !;
+output_of(E, N, Gs, S) :- named_items(Gs, Is), popup(E, Is, R), chosen_output(N, R, S);
+chosen_output(N, name(G), out(N, G)) :- !;
+chosen_output(_, _, none);
+tree_or_list(E, P, Id) :- repeat, click(E, [tree, arrows], P, Id0), scrolled(E, P, Id0), !, Id = Id0;
+input_list(E, In) :- reversed(In, [], L), P = E!command, :wipe(P), input_rows(E, P, L, 0);
+input_rows(_, _, [], _);
+input_rows(E, P, [I | L], N) :- input_text(I, S), :item(P, row(N), 20, 10 + N * 20, S, plain, E!font),
+        input_rows(E, P, L, N + 1);
+input_text(line, "−−−−") :- !;
+input_text(src(G), S) :- !, text(["source(", G, ")"], S);
+input_text(out(O), S) :- !, to_string(O, S);
+input_text(out(O, G), S) :- text([O, "(", G, ")"], S);
+step_menu(E, S) :- P = E!command, :wipe(P), step_items(Is), step_lines(E, P, Is, [S], 20, 10);
+corrected_inputs(E) :- step_menu(E, inputs),
+        say(E, "　入力要素グループの修正を上記メニューより行ってください。"), input_nodes(E);
+input_nodes(E) :- input_tree(E), tree_click(E, Id), input_nodes(E, Id);
+input_nodes(_, end) :- !;
+input_nodes(E, O) :- kb(E, ops, Os), member(O, Os), !, one_input(E, O), step_menu(E, inputs), input_nodes(E);
+input_nodes(E, _) :- input_nodes(E);
+
+% -- 4.1.7 the evaluators (pp. 17-29)
+evals_step(E, How) :- heading(E, "エバリュエータの抽出"), kb(E, ops, Os), evaluators(E, How, Os);
+evaluators(E, extract, Os) :- !, each_eval(E, Os);
+evaluators(E, correct, Os) :- named_items(Os, Is), menu(E, [{end, "終了"}, {-, 0} | Is], Id),
+        one_eval(E, Os, Id);
+one_eval(_, _, end) :- !;
+one_eval(E, Os, name(O)) :- each_eval(E, [O]), evaluators(E, correct, Os);
+each_eval(_, []);
+each_eval(E, [O | Os]) :- type_of(E, O, T), type_text(T, S),
+        says(E, ["　", O, "は", S, "オペレーションですが、このエバリュエータに必要な情報を上記のメニューより入力してください。"]),
+        eval_rows(T, Rs), choices(E, [{"エバリュエータ名入力：", [{default, "default"}, {yes, "yes"}], default} | Rs], Cs),
+        got_eval(E, O, T, Cs), each_eval(E, Os);
+attr_choices([{all, "すべて"}, {given, "指定"}, {none, "なし"}]);
+eval_rows(input, [{"入力元：", [{io, "モニターウインドウ"}], io}, {"入力属性：", As, none},
+        {"出力メッセージ入力：", [{yes, "yes"}], yes}]) :- !, attr_choices(As);
+eval_rows(output, [{"出力元：", [{io, "モニターウインドウ"}], io}, {"出力属性：", As, none},
+        {"出力メッセージ入力：", [{yes, "yes"}], yes}]) :- !, attr_choices(As);
+eval_rows(sort, [{"ソート対象属性入力：", [{yes, "yes"}], yes},
+        {"ソートタイプ：", [{ascend, "昇順"}, {descend, "降順"}, {given, "指定"}], ascend}]) :- !;
+eval_rows(combine, [{"生成要素名：", [{yes, "yes"}], yes}]) :- !;
+eval_rows(convert, [{"変換タイプ：", [{elements, "新しい要素の追加"}, {attributes, "属性の追加"}], elements}]) :- !;
+eval_rows(_, [{"評価式入力：", [{yes, "yes"}], yes}]);
+got_eval(_, _, _, abort) :- !;
+got_eval(E, O, T, [N | Cs]) :- eval_name(E, N, O, Nm), eval_body(E, O, T, Cs, V),
+        kb(E, evals, Vs), without_eval(Vs, O, V1), append(V1, [{O, Nm, V}], V2), put_kb(E, evals, V2);
+eval_name(_, default, O, O) :- !;
+eval_name(E, yes, _, N) :- asked(E, "エバリュエータ名　＞", N);
+
+eval_body(E, _, input, [_, A, _], input(As, Ms)) :- !, attributes_for(E, A, "入力属性名　＞", As), messages(E, Ms);
+eval_body(E, _, output, [_, A, _], output(As, Ms)) :- !, attributes_for(E, A, "出力属性名　＞", As), messages(E, Ms);
+eval_body(E, _, sort, [_, given], sort(A, order(Vs))) :- !, sort_attribute(E, A),
+        say(E, "　属性値を順番に入力してください。"), say(E, "（　終了時　：　end　入力　）"),
+        names(E, "属性値　＞", Vs);
+eval_body(E, _, sort, [_, D], sort(A, D)) :- !, sort_attribute(E, A);
+eval_body(E, _, combine, _, combine(N)) :- !, say(E, "　生成要素名を入力してください。"), asked(E, "生成要素名　＞", N);
+eval_body(E, _, convert, [elements], elements(Ps)) :- !, new_elements(E, Ps);
+eval_body(E, _, convert, [attributes], V) :- !,
+        menu(E, [{numeric, "数値演算"}, {logical, "論理演算"}], K), formulas(E, K, Fs), computed(K, Fs, V);
+eval_body(E, O, classify, _, classify(Gs)) :- !, kb(E, groups, G0), values_of(G0, O, Ns), conditions(E, Ns, Gs);
+eval_body(E, _, _, _, select(C)) :- condition(E, C);
+computed(numeric, Fs, numeric(Fs)) :- !;
+computed(logical, Fs, logical(Fs));
+attributes_for(_, all, _, all) :- !;
+attributes_for(_, none, _, []) :- !;
+attributes_for(E, given, P, As) :- say(E, "　属性名をあげてください。"), say(E, "（　終了時　：　end　入力　）"), names(E, P, As);
+messages(E, Ms) :- say(E, "　出力メッセージを入力してください。"), say(E, "（　終了時　：　end　入力　）"),
+        names(E, "出力メッセージ　＞", Ms);
+sort_attribute(E, A) :- asked(E, "ソート対象属性名　＞", A);
+% 分類 (p. 21): a selection's condition for each item
+conditions(_, [], []);
+conditions(E, [G | Gs], [{G, C} | Cs]) :- says(E, ["　グループ　", G, "　の選択基準"]), condition(E, C), conditions(E, Gs, Cs);
+
+% new elements (pp. 25-26)
+new_elements(E, Ps) :- say(E, "　対象となる要素を入力してください。"), say(E, "（　終了時　：　end　入力　）"),
+        names(E, "対象要素　＞", Ns), generated(E, Ns, P0),
+        say(E, "　修正がある場合は、上記のメニューよりおこなってください。"),
+        say(E, "（　終了時　：　終了　選択　）"), elements_menu(E, P0, Ps);
+generated(_, [], []);
+generated(E, [N | Ns], [{N, Gs} | Ps]) :-
+        says(E, ["　要素　：　", N, "に対して生成される要素を入力してください。"]),
+        say(E, "（　終了時　：　end　入力　）"), names(E, "要素名　＞", Gs), generated(E, Ns, Ps);
+elements_menu(E, P0, Ps) :- first_of(P0, Ns), named_items(Ns, Is),
+        menu(E, [{end, "終了"}, {new, "新しい対象要素の追加"}, {-, 0} | Is], Id), elements_menu(E, P0, Id, Ps);
+elements_menu(_, Ps, end, Ps) :- !;
+elements_menu(E, P0, new, Ps) :- !, names(E, "対象要素　＞", Ns), generated(E, Ns, P1), append(P0, P1, P2),
+        elements_menu(E, P2, Ps);
+elements_menu(E, P0, name(N), Ps) :- popup(E, [{delete, "削除"}, {correct, "修正"}], R),
+        element_change(E, P0, N, R, P1), elements_menu(E, P1, Ps);
+element_change(_, P0, N, delete, P1) :- !, without_key(P0, N, P1);
+element_change(E, P0, N, correct, P2) :- !, without_key(P0, N, P1), generated(E, [N], G), append(P1, G, P2);
+element_change(_, P, _, _, P);
+first_of([], []);
+first_of([{K, _} | L], [K | Ks]) :- first_of(L, Ks);
+
+% ----- the formula window (pp. 19-21, 27-29).  A formula being made is
+% f(Target, Value, Compared, Operator, Tokens), nil where nothing is yet.
+% select: Target Operator Tokens; numeric: Target <- Tokens; logical: Target
+% <- Value : Compared Operator Tokens.
+condition(E, Or) :- formulas(E, select, Fs), junction(E, Fs, [], [], Or);
+formulas(E, K, Fs) :- formula(E, K, f(nil, nil, nil, nil, []), [], Fs);
+formula(E, K, F, Done, Fs) :- formula_screen(E, K, F, Done), choose(E, Id), formula(E, K, F, Done, Id, Fs);
+formula(_, K, F, Done, end, Fs) :- complete(K, F, T), !, append(Done, [T], Fs);
+formula(_, _, f(nil, nil, nil, nil, []), [D | Ds], end, [D | Ds]) :- !;
+formula(E, K, F, Done, next, Fs) :- complete(K, F, T), !, append(Done, [T], D1),
+        formula(E, K, f(nil, nil, nil, nil, []), D1, Fs);
+formula(E, K, F, Done, Id, Fs) :- change(E, K, Id, F, F1), !, formula(E, K, F1, Done, Fs);
+formula(E, K, F, Done, done(N), Fs) :- !, popup(E, [{delete, "削除"}], R), formula_gone(R, N, Done, D1),
+        formula(E, K, F, D1, Fs);
+formula(E, K, F, Done, _, Fs) :- say(E, "　式が完成していません。"), formula(E, K, F, Done, Fs);
+formula_gone(delete, N, D, D1) :- !, drop_nth(D, N, D1);
+formula_gone(_, _, D, D);
+complete(select, f(A, _, _, O, Ts), {A, O, X}) :- A \== nil, O \== nil, parsed(Ts, X);
+complete(numeric, f(A, _, _, _, Ts), {A, X}) :- A \== nil, parsed(Ts, X);
+complete(logical, f(A, V, C, O, Ts), {A, V, C, O, X}) :- A \== nil, V \== nil, C \== nil, O \== nil, parsed(Ts, X);
+change(_, _, clear, _, f(nil, nil, nil, nil, []));
+change(_, _, delete, f(A, V, C, O, Ts), f(A, V, C, O, T1)) :- append(T1, [_], Ts);
+change(_, _, sign(S), f(A, V, C, O, Ts), f(A, V, C, O, T1)) :- append(Ts, [S], T1);
+change(E, _, target, f(_, V, C, O, Ts), f(A, V, C, O, Ts)) :- asked(E, "対象属性名　＞", A);
+change(E, _, value, f(A, _, C, O, Ts), f(A, V, C, O, Ts)) :- asked(E, "対象属性値　＞", V0), number_or_atom(V0, V);
+change(E, _, compared, f(A, V, _, O, Ts), f(A, V, C, O, Ts)) :- asked(E, "比較属性名　＞", C);
+change(E, _, operator, f(A, V, C, _, Ts), f(A, V, C, O, Ts)) :- operators(Is), popup(E, Is, O0), O0 \== abort, value(O0, O);
+change(E, _, computed, f(A, V, C, O, Ts), f(A, V, C, O, T1)) :- asked(E, "計算属性名　＞", N), append(Ts, [attr(N)], T1);
+change(E, _, number, f(A, V, C, O, Ts), f(A, V, C, O, T1)) :- asked(E, "数値　＞", N0), number_or_atom(N0, N), \+ atom(N), append(Ts, [N], T1);
+change(E, _, word, f(A, V, C, O, Ts), f(A, V, C, O, T1)) :- asked(E, "文字　＞", N), append(Ts, [word(N)], T1);
+number_or_atom(A, N) :- :get_atom_string(#symbolizer, A, S), number_in(S, N), !;
+number_or_atom(A, A);
+% digits with one point at most (OURS: the real is made from integers)
+number_in(S, N) :- string(S, K, _), K > 0, digits(S, 0, K, 0, N);
+digits(_, K, K, N, N) :- !;
+digits(S, I, K, N0, N) :- string_element(S, I, C), figure(C, D), !, value(N0 * 10 + D, N1), digits(S, I + 1, K, N1, N);
+digits(S, I, K, N0, N) :- string_element(S, I, C), point(C), I > 0, I + 1 < K,
+        integer_to_floating_point(N0, F0), decimals(S, I + 1, K, F0, 0.1, N);
+decimals(_, K, K, F, _, F) :- !;
+decimals(S, I, K, F0, U, F) :- string_element(S, I, C), figure(C, D), integer_to_floating_point(D, G),
+        value(F0 + G * U, F1), value(U * 0.1, U1), decimals(S, I + 1, K, F1, U1, F);
+figure(C, D) :- C >= 9008, C =< 9017, value(C - 9008, D);
+point(8485);
+% p. 19: @ compares an attribute with characters, $ two attributes' characters
+operators([{'==', "＝＝"}, {'/==', "／＝＝"}, {'<', "＜"}, {'>', "＞"}, {'=<', "＝＜"}, {'>=', "＞＝"},
+        {'@==', "＠＝＝"}, {'@/==', "＠／＝＝"}, {'$==', "＄＝＝"}, {'$/==', "＄／＝＝"}]);
+operator_text(O, S) :- operators(Is), lookup(Is, O, S);
+formula_screen(E, K, F, Done) :- show_select(E), P = E!select, :wipe(P), Fo = E!font,
+        lines(E, P, [{end, "終了"}, {next, "次"}, {delete, "削除"}, {clear, "クリアー"}, {nothing, "−−−−"},
+                {sign('+'), "＋"}, {sign('-'), "−"}, {sign('*'), "＊"}, {sign('/'), "／"}, {sign(')'), "）"},
+                {sign('('), "（"}], 20, 6),
+        :item(P, nothing, 300, 6, "属性名", black, Fo), menu21(K, As), lines(E, P, As, 320, 30),
+        :item(P, nothing, 300, 120, "入力タイプ", black, Fo), menu22(K, Bs), lines(E, P, Bs, 320, 144),
+        :item(P, nothing, 680, 6, "計算式", black, Fo), done_lines(E, P, K, Done, 0),
+        :draw_line(P, 0, 300, 1268, 300, 1, solid, exclusive_or),
+        formula_text(K, F, S), :item(P, nothing, 20, 320, S, plain, Fo);
+menu21(logical, [{target, "対象属性名の入力"}, {compared, "比較属性名の入力"}, {computed, "計算属性名の入力"}]) :- !;
+menu21(_, [{target, "対象属性名の入力"}, {computed, "計算属性名の入力"}]);
+menu22(select, [{operator, "オペレータ入力"}, {number, "数値入力"}, {word, "文字入力"}]) :- !;
+menu22(logical, [{value, "対象属性値入力"}, {operator, "比較オペレータ入力"}, {number, "数値入力"}]) :- !;
+menu22(_, [{number, "数値入力"}]);
+done_lines(_, _, _, [], _);
+done_lines(E, P, K, [D | Ds], N) :- done_text(D, S), :item(P, done(N), 700, 30 + N * 20, S, plain, E!font),
+        done_lines(E, P, K, Ds, N + 1);
+done_text({A, X}, S) :- !, formula_parts(X, Ps), text([A, "　←　" | Ps], S);
+done_text({A, O, X}, S) :- !, operator_text(O, T), formula_parts(X, Ps), text([A, "　", T, "　" | Ps], S);
+done_text({A, V, C, O, X}, S) :- operator_text(O, T), formula_parts(X, Ps),
+        text([A, "　←　", V, "　：　", C, "　", T, "　" | Ps], S);
+formula_parts(X, [X]) :- atom(X), !;
+formula_parts(X, [X]) :- integer(X), !;
+formula_parts(X, [X]) :- floating_point(X), !;
+formula_parts(attr(A), [A]) :- !;
+formula_parts(word(A), [A]) :- !;
+formula_parts(op(O, X, Y), Ps) :- formula_parts(X, A), formula_parts(Y, B),
+        append(["(" | A], [O | B], C), append(C, [")"], Ps);
+% `* * *` before anything is given (p. 20)
+star(nil, "＊") :- !;
+star(X, X);
+formula_text(select, f(A, _, _, O, Ts), S) :- !, star(A, A1), star_operator(O, O1), tokens(Ts, Ps), text([A1, "　", O1, "　" | Ps], S);
+formula_text(numeric, f(A, _, _, _, Ts), S) :- !, star(A, A1), tokens(Ts, Ps), text([A1, "　←　" | Ps], S);
+formula_text(logical, f(A, V, C, O, Ts), S) :- star(A, A1), star(V, V1), star(C, C1), star_operator(O, O1), tokens(Ts, Ps),
+        text([A1, "　←　", V1, "　：　", C1, "　", O1, "　" | Ps], S);
+star_operator(nil, "＊") :- !;
+star_operator(O, S) :- operator_text(O, S);
+tokens([], ["＊"]) :- !;
+tokens(Ts, Ps) :- token_parts(Ts, Ps);
+token_parts([], []);
+token_parts([T | Ts], [P | Ps]) :- token(T, P), token_parts(Ts, Ps);
+token(attr(A), A) :- !;
+token(word(A), A) :- !;
+token(T, T);
+% the usual strength of the signs, to the left (OURS: the manual has none)
+parsed(Ts, X) :- sum(Ts, X, []);
+sum(Ts, X, R) :- product(Ts, A, R0), sums(R0, A, X, R);
+sums(['+' | Ts], A, X, R) :- !, product(Ts, B, R0), sums(R0, op('+', A, B), X, R);
+sums(['-' | Ts], A, X, R) :- !, product(Ts, B, R0), sums(R0, op('-', A, B), X, R);
+sums(R, X, X, R);
+product(Ts, X, R) :- factor(Ts, A, R0), products(R0, A, X, R);
+products(['*' | Ts], A, X, R) :- !, factor(Ts, B, R0), products(R0, op('*', A, B), X, R);
+products(['/' | Ts], A, X, R) :- !, factor(Ts, B, R0), products(R0, op('/', A, B), X, R);
+products(R, X, X, R);
+factor(['(' | Ts], X, R) :- !, sum(Ts, X, [')' | R]);
+factor([T | R], T, R) :- \+ sign(T);
+sign('+'); sign('-'); sign('*'); sign('/'); sign('('); sign(')');
+
+% and / or (p. 21): the conditions picked become one `and` group; the groups
+% are joined by `or`.  Those left alone at the end stand by themselves.
+junction(E, Fs, Ps, Gs, Or) :- junction_screen(E, Fs, Ps, Gs), choose(E, Id), junction(E, Fs, Ps, Gs, Id, Or);
+junction(_, Fs, _, Gs, end, Or) :- !, alone(Fs, Gs, As), append(Gs, As, Or);
+junction(E, Fs, _, _, back, Or) :- !, formula(E, select, f(nil, nil, nil, nil, []), Fs, F1), junction(E, F1, [], [], Or);
+junction(E, Fs, [P | Ps], Gs, and, Or) :- !, append(Gs, [[P | Ps]], G1), junction(E, Fs, [], G1, Or);
+junction(E, Fs, Ps, Gs, one(F), Or) :- !, toggled(Ps, F, P1), junction(E, Fs, P1, Gs, Or);
+junction(E, Fs, Ps, Gs, _, Or) :- junction(E, Fs, Ps, Gs, Or);
+alone([], _, []);
+alone([F | Fs], Gs, As) :- grouped(F, Gs), !, alone(Fs, Gs, As);
+alone([F | Fs], Gs, [[F] | As]) :- alone(Fs, Gs, As);
+grouped(F, [G | _]) :- member(F, G), !;
+grouped(F, [_ | Gs]) :- grouped(F, Gs);
+junction_screen(E, Fs, Ps, Gs) :- show_select(E), P = E!select, :wipe(P),
+        lines(E, P, [{end, "終了"}, {back, "戻る"}, {and, "and"}], 20, 10), junction_lines(E, P, Fs, Ps, 90),
+        and_lines(E, P, Gs, 10);
+junction_lines(_, _, [], _, _);
+junction_lines(E, P, [F | Fs], Ps, Y) :- done_text(F, S), step_style(F, Ps, St),
+        :item(P, one(F), 20, Y, S, St, E!font), junction_lines(E, P, Fs, Ps, Y + 20);
+and_lines(_, _, [], _);
+and_lines(E, P, [G | Gs], Y) :- and_group(E, P, G, Y, Y1), and_lines(E, P, Gs, Y1 + 10);
+and_group(_, _, [], Y, Y);
+and_group(E, P, [F | Fs], Y, Y1) :- done_text(F, S), :item(P, nothing, 680, Y, S, plain, E!font), and_group(E, P, Fs, Y + 20, Y1);
+
+% -- 4.1.8 the elements' names (p. 30)
+elements_step(E, How) :- heading(E, "要素名の抽出"), first_elements(E, How), corrected_elements(E);
+first_elements(_, correct) :- !;
+first_elements(E, _) :- kb(E, sources, Ss), all_values(Ss, Gs), asked_elements(E, Gs);
+asked_elements(_, []);
+asked_elements(E, [G | Gs]) :- says(E, ["　", G, "に含まれる要素をあげてください。"]),
+        names(E, "要素名　＞", Ns), new_members(E, G, Ns), asked_elements(E, Gs);
+new_members(_, _, []);
+new_members(E, G, [N | Ns]) :- element(E, N, _, _), !, new_members(E, G, Ns);
+new_members(E, G, [N | Ns]) :- added(E, elements, {N, G, []}), new_members(E, G, Ns);
+element(E, N, G, As) :- kb(E, elements, L), element_in(L, N, G, As);
+element_in([{N, G, As} | _], N, G, As) :- !;
+element_in([_ | L], N, G, As) :- element_in(L, N, G, As);
+element_names([], []);
+element_names([{N, _, _} | L], [N | Ns]) :- element_names(L, Ns);
+corrected_elements(E) :-
+        say(E, "　要素の追加　削除　名前変更がある場合には上記のメニューよりおこなってください。"),
+        say(E, "（終了時　：　終了　選択）"), element_menu(E);
+element_menu(E) :- kb(E, elements, L), element_names(L, Ns), named_items(Ns, Is),
+        menu(E, [{new, "新しい要素の追加"}, {end, "終了"}, {-, 0} | Is], Id), element_menu(E, Id);
+element_menu(_, end) :- !;
+element_menu(E, new) :- !, kb(E, sources, Ss), all_values(Ss, Gs), one_of(E, Gs, src, S), more_members(E, S), element_menu(E);
+element_menu(E, name(N)) :- popup(E, [{delete, "削除"}, {rename, "名前変更"}], R), member_change(E, N, R), element_menu(E);
+more_members(_, none) :- !;
+more_members(E, src(G)) :- names(E, "要素名　＞", Ns), new_members(E, G, Ns);
+member_change(E, N, delete) :- !, kb(E, elements, L), without_element(L, N, L1), put_kb(E, elements, L1);
+member_change(E, N, rename) :- !, asked(E, "要素名　＞", M), kb(E, elements, L), renamed_element(L, N, M, L1), put_kb(E, elements, L1);
+member_change(_, _, _);
+without_element([], _, []);
+without_element([{N, _, _} | L], N, L) :- !;
+without_element([X | L], N, [X | M]) :- without_element(L, N, M);
+renamed_element([], _, _, []);
+renamed_element([{N, G, As} | L], N, M, [{M, G, As} | L]) :- !;
+renamed_element([X | L], N, M, [X | L1]) :- renamed_element(L, N, M, L1);
+
+% -- 4.1.9 the elements' attributes (p. 31).  The attributes asked are those the
+% evaluators read (INFERENCE: the manual does not say where they come from).
+attributes_step(E, How) :- heading(E, "要素属性の抽出"), first_attributes(E, How), corrected_attributes(E);
+first_attributes(_, correct) :- !;
+first_attributes(E, _) :- kb(E, elements, L), element_names(L, Ns), asked_attributes(E, Ns);
+asked_attributes(_, []);
+asked_attributes(E, [N | Ns]) :- one_attributes(E, N), asked_attributes(E, Ns);
+one_attributes(E, N) :- read_attributes(E, As), one_attributes(E, N, As);
+one_attributes(_, _, []) :- !;
+one_attributes(E, N, As) :-
+        says(E, ["　", N, "の属性値を上記のメニューより選択してください。"]),
+        element(E, N, _, Vs), attribute_rows(E, As, Vs, Rs), choices(E, Rs, Cs), attributes_set(E, N, As, Cs);
+attribute_rows(_, [], _, []);
+attribute_rows(E, [A | As], Vs, [{A, Is, C} | Rs]) :- attribute_state(Vs, A, C), known_values(E, A, Ks), value_items(Ks, Is),
+        attribute_rows(E, As, Vs, Rs);
+% the menu メニュー only where values are known (p. 41 shows rows without it)
+value_items([], [{typed, "入力"}, {undecided, "未定"}, {unrelated, "無関係"}]) :- !;
+value_items(_, [{menu, "メニュー"}, {typed, "入力"}, {undecided, "未定"}, {unrelated, "無関係"}]);
+attribute_state(Vs, A, C) :- lookup(Vs, A, V), special(V), !, C = V;
+attribute_state(_, _, typed);
+special(undecided); special(unrelated);
+known_values(E, A, Ks) :- kb(E, elements, L), values_seen(L, A, [], Ks);
+values_seen([], _, Ks, Ks);
+values_seen([{_, _, Vs} | L], A, K0, Ks) :- lookup(Vs, A, V), \+ special(V), \+ member(V, K0), !,
+        append(K0, [V], K1), values_seen(L, A, K1, Ks);
+values_seen([_ | L], A, K0, Ks) :- values_seen(L, A, K0, Ks);
+attributes_set(_, _, _, abort) :- !;
+attributes_set(_, _, [], []);
+attributes_set(E, N, [A | As], [C | Cs]) :- attribute_value(E, N, A, C, V), put_attribute(E, N, A, V), attributes_set(E, N, As, Cs);
+attribute_value(E, _, A, menu, V) :- known_values(E, A, Ks), named_items(Ks, Is), popup(E, Is, name(V)), !;
+attribute_value(E, N, A, C, V) :- member(C, [menu, typed]), !, text([N, "の", A, "　＞"], P), asked(E, P, V0), number_or_atom(V0, V);
+attribute_value(_, _, _, C, C);
+put_attribute(E, N, A, V) :- kb(E, elements, L), attribute_put(L, N, A, V, L1), put_kb(E, elements, L1);
+attribute_put([{N, G, Vs} | L], N, A, V, [{N, G, V2} | L]) :- !, without_key(Vs, A, V1), append(V1, [{A, V}], V2);
+attribute_put([X | L], N, A, V, [X | M]) :- attribute_put(L, N, A, V, M);
+corrected_attributes(E) :- read_attributes(E, As), As \== [], !,
+        say(E, "　要素の属性を修正する場合は、上記のメニューよりおこなってください。"), attribute_menu(E);
+corrected_attributes(_);
+attribute_menu(E) :- kb(E, elements, L), element_names(L, Ns), named_items(Ns, Is),
+        menu(E, [{end, "終了"}, {-, 0} | Is], Id), attribute_menu(E, Id);
+attribute_menu(_, end) :- !;
+attribute_menu(E, name(N)) :- one_attributes(E, N), attribute_menu(E);
+
+% the attributes the evaluators read or set, in the order met
+read_attributes(E, As) :- kb(E, evals, Vs), eval_attributes(Vs, [], A0), kb(E, elements, L), held_attributes(L, A0, As);
+eval_attributes([], As, As);
+eval_attributes([{_, _, V} | Vs], A0, As) :- attributes_in(V, A0, A1), eval_attributes(Vs, A1, As);
+attributes_in(select(Or), A0, A) :- !, in_all(Or, A0, A);
+attributes_in(classify([]), A, A) :- !;
+attributes_in(classify([{_, Or} | Gs]), A0, A) :- !, in_all(Or, A0, A1), attributes_in(classify(Gs), A1, A);
+attributes_in(sort(X, _), A0, A) :- !, noted_attribute(X, A0, A);
+attributes_in(input(Xs, _), A0, A) :- !, noted_attributes(Xs, A0, A);
+attributes_in(output(Xs, _), A0, A) :- !, noted_attributes(Xs, A0, A);
+attributes_in(numeric([]), A, A) :- !;
+attributes_in(numeric([{X, Y} | Fs]), A0, A) :- !, in_formula(Y, A0, A1), noted_attribute(X, A1, A2), attributes_in(numeric(Fs), A2, A);
+attributes_in(logical([]), A, A) :- !;
+attributes_in(logical([{X, _, C, _, Y} | Fs]), A0, A) :- !, noted_attribute(C, A0, A1), in_formula(Y, A1, A2), noted_attribute(X, A2, A3),
+        attributes_in(logical(Fs), A3, A);
+attributes_in(_, A, A);
+in_all([], A, A);
+in_all([C | Cs], A0, A) :- in_and(C, A0, A1), in_all(Cs, A1, A);
+in_and([], A, A);
+in_and([{X, _, Y} | Fs], A0, A) :- noted_attribute(X, A0, A1), in_formula(Y, A1, A2), in_and(Fs, A2, A);
+in_formula(attr(X), A0, A) :- !, noted_attribute(X, A0, A);
+in_formula(op(_, X, Y), A0, A) :- !, in_formula(X, A0, A1), in_formula(Y, A1, A);
+in_formula(_, A, A);
+noted_attribute(X, A, A) :- member(X, A), !;
+noted_attribute(X, A0, A) :- append(A0, [X], A);
+noted_attributes([X | Xs], A0, A) :- !, noted_attribute(X, A0, A1), noted_attributes(Xs, A1, A);
+noted_attributes(_, A, A);
+held_attributes([], A, A);
+held_attributes([{_, _, Vs} | L], A0, A) :- first_of(Vs, Ks), noted_attributes(Ks, A0, A1), held_attributes(L, A1, A);
+
+% ===== the tree window ===================================================
+% op_tree(E, Black): start, then each operation right of the last of its
+% pre-operations, joined to them by lines (p. 9)
+op_tree(E, Bs) :- drew(E, {ops, Bs}), show_tree(E, "treeウインドウ"), P = E!tree, :wipe(P), kb(E, ops, Os), kb(E, links, Ls),
+        placed_ops(Os, Ls, Os, [], Cs), draw_tree(E, P, Cs, Ls, Bs);
+% placed_ops: {Op, Column}, the longest way from start
+placed_ops([], _, _, Cs, Cs);
+placed_ops([O | Os], Ls, All, C0, Cs) :- column(O, Ls, K), append(C0, [{O, K}], C1), placed_ops(Os, Ls, All, C1, Cs);
+column(O, Ls, K) :- keys_of(Ls, O, Ps), farthest(Ps, Ls, 0, K0), value(K0 + 1, K);
+farthest([], _, K, K);
+farthest([P | Ps], Ls, K0, K) :- column(P, Ls, K1), larger(K0, K1, K2), farthest(Ps, Ls, K2, K);
+larger(A, B, A) :- A >= B, !;
+larger(_, B, B);
+draw_tree(E, P, Cs, Ls, Bs) :-
+        node_places(Cs, [], Ns0), OX = E!offx, OY = E!offy,
+        widths(Cs, 1, Ws), at_dots(Ns0, Ws, OX, OY, Ns),
+        value(10 + OX, SX), value(60 + OY, SY),
+        node(E, P, start, "start", SX, SY, Bs),
+        draw_nodes(E, P, Ns, Bs), draw_links(P, Ns, Ls, {start, SX, SY, 88}, Ns);
+% rows are given in each column from the top
+node_places([], Ns, Ns);
+node_places([{O, K} | Cs], N0, Ns) :- in_column(N0, K, 0, R), append(N0, [{O, K, R}], N1), node_places(Cs, N1, Ns);
+in_column([], _, R, R);
+in_column([{_, K, _} | L], K, R0, R) :- !, in_column(L, K, R0 + 1, R);
+in_column([_ | L], K, R0, R) :- in_column(L, K, R0, R);
+% widths(Cs, K, ^Xs): where each column begins, from its longest name
+widths(Cs, _, Xs) :- width_from(Cs, 1, 150, Xs);
+width_from(Cs, K, X, [{K, X} | Xs]) :- longest(Cs, K, 0, W), W > 0, !, value(X + W * 16 + 60, X1), width_from(Cs, K + 1, X1, Xs);
+width_from(_, _, _, []);
+longest([], _, W, W);
+longest([{O, K} | Cs], K, W0, W) :- !, node_text(O, S), string(S, N, _), larger(W0, N, W1), longest(Cs, K, W1, W);
+longest([_ | Cs], K, W0, W) :- longest(Cs, K, W0, W);
+node_text(src(G), S) :- !, text(["source(", G, ")"], S0), short(S0, 12, S);
+node_text(and(N), S) :- !, to_string(N, S);
+node_text(O, S) :- short(O, 14, S);
+at_dots([], _, _, _, []);
+at_dots([{O, K, R} | Ns], Ws, OX, OY, [{O, X, Y, W} | Ds]) :- lookup(Ws, K, X0), value(X0 + OX, X), value(30 + R * 40 + OY, Y),
+        node_text(O, S), string(S, N, _), value(N * 16 + 8, W), at_dots(Ns, Ws, OX, OY, Ds);
+node(E, P, Id, S, X, Y, Bs) :- inside(X, Y), !, node_style(Id, Bs, St), string(S, N, _), value(N * 16 + 8, W),
+        :item(P, Id, X, Y, S, St, E!font), node_frame(P, St, X, Y, W);
+node(_, _, _, _, _, _, _);
+inside(X, Y) :- X >= 0, Y >= 0, X < 1230, Y < 340;
+node_style(Id, Bs, black) :- member(Id, Bs), !;
+node_style(_, _, plain);
+node_frame(P, plain, X, Y, W) :- !, :draw_rectangle(P, X, Y, W, 21, 1, solid, exclusive_or);
+node_frame(_, _, _, _, _);
+draw_nodes(_, _, [], _);
+draw_nodes(E, P, [{O, X, Y, _} | Ns], Bs) :- node_text(O, S), node(E, P, O, S, X, Y, Bs), draw_nodes(E, P, Ns, Bs);
+draw_links(_, [], _, _, _);
+draw_links(P, [{O, X, Y, _} | Ns], Ls, S, All) :- keys_of(Ls, O, Ps), link_lines(P, Ps, X, Y, S, All), draw_links(P, Ns, Ls, S, All);
+link_lines(P, [], X, Y, {start, SX, SY, W}, _) :- !, link_line(P, SX + W, SY, X, Y);
+link_lines(P, Ps, X, Y, _, All) :- each_link(P, Ps, X, Y, All);
+each_link(_, [], _, _, _);
+each_link(P, [Q | Ps], X, Y, All) :- place_of(All, Q, QX, QY, W), !, link_line(P, QX + W, QY, X, Y), each_link(P, Ps, X, Y, All);
+each_link(P, [_ | Ps], X, Y, All) :- each_link(P, Ps, X, Y, All);
+place_of([{Q, X, Y, W} | _], Q, X, Y, W) :- !;
+place_of([_ | L], Q, X, Y, W) :- place_of(L, Q, X, Y, W);
+link_line(P, X1, Y1, X2, Y2) :- X1 >= 0, X2 < 1260, Y1 >= 0, Y2 >= 0, Y1 < 340, Y2 < 340, !,
+        :draw_line(P, X1, Y1 + 10, X2, Y2 + 10, 1, solid, exclusive_or);
+link_line(_, _, _, _, _);
+
+% the arrows move the tree by 200 across and 80 down (OURS steps)
+tree_click(E, Id) :- repeat, click(E, [tree, arrows], P, Id0), scrolled(E, P, Id0), !, Id = Id0;
+% scrolled succeeds when Id is no arrow; an arrow moves the tree and fails, so
+% that the caller waits again
+scrolled(E, arrows, Id) :- arrow(Id, DX, DY), !, E!offx := E!offx + DX, E!offy := E!offy + DY, redrawn_tree(E), fail;
+scrolled(_, arrows, nothing) :- !, fail;
+scrolled(_, _, _);
+arrow(left, 200, 0);
+arrow(right, -200, 0);
+arrow(up, 0, 80);
+arrow(down, 0, -80);
+% what is in the tree window is remembered, to draw it at its new place (OURS)
+drew(E, D) :- freeze(D, F), E!drawn := F;
+redrawn_tree(E) :- melt(E!drawn, D), drawn_again(E, D);
+drawn_again(E, {ops, Bs}) :- !, op_tree(E, Bs);
+drawn_again(E, inputs) :- !, input_tree(E);
+drawn_again(E, {parts, R, Ls, Bs}) :- part_tree(E, R, Ls, Bs);
+
+% the operations by their inputs (p. 16): source groups, and a number where
+% several inputs come together
+input_tree(E) :- drew(E, inputs), show_tree(E, "treeウインドウ"), P = E!tree, :wipe(P), kb(E, ops, Os), kb(E, inputs, Is),
+        input_links(Os, Is, 0, [], Ls, [], Ns), append(Ns, Os, All), placed_ops(All, Ls, All, [], Cs), draw_tree(E, P, Cs, Ls, []);
+input_links([], _, _, Ls, Ls, Ns, Ns);
+input_links([O | Os], Is, K, L0, Ls, N0, Ns) :- lookup(Is, O, In), split_lines(In, [], Gs), !,
+        group_links(Gs, O, K, K1, L0, L1, N0, N1), input_links(Os, Is, K1, L1, Ls, N1, Ns);
+input_links([_ | Os], Is, K, L0, Ls, N0, Ns) :- input_links(Os, Is, K, L0, Ls, N0, Ns);
+% split_lines(In, [], ^Groups): the and-groups between the ---- lines
+split_lines([], [], []) :- !;
+split_lines([], G, [G]);
+split_lines([line | In], [], Gs) :- !, split_lines(In, [], Gs);
+split_lines([line | In], G, [G | Gs]) :- !, split_lines(In, [], Gs);
+split_lines([X | In], G, Gs) :- append(G, [X], G1), split_lines(In, G1, Gs);
+group_links([], _, K, K, L, L, N, N);
+group_links([[X] | Gs], O, K0, K, L0, L, N0, N) :- !, input_node(X, M, N0, N1), append(L0, [{M, O}], L1), group_links(Gs, O, K0, K, L1, L, N1, N);
+group_links([G | Gs], O, K0, K, L0, L, N0, N) :- append(N0, [and(K0)], N1), and_links(G, K0, L0, L1, N1, N2),
+        append(L1, [{and(K0), O}], L2), group_links(Gs, O, K0 + 1, K, L2, L, N2, N);
+and_links([], _, L, L, N, N);
+and_links([X | G], K, L0, L, N0, N) :- input_node(X, M, N0, N1), append(L0, [{M, and(K)}], L1), and_links(G, K, L1, L, N1, N);
+input_node(src(G), src(G), N0, N) :- !, noted_attribute(src(G), N0, N);
+input_node(out(O), O, N, N) :- !;
+input_node(out(O, _), O, N, N);
+
+% ===== 4.4 評価−実行 (pp. 44-45) ==========================================
+evaluation(E) :- heading(E, "評価−実行"), top_ops(E, Ts), begin_evaluation(E, Ts);
+begin_evaluation(E, []) :- !, say(E, "　専門家モデルがありません。");
+begin_evaluation(E, Ts) :- E!result := [], E!done := [],
+        op_tree(E, []), say(E, "　最初に実行するオペレーション名はどれですか？"),
+        named_items(Ts, Is), popup_until(E, Is, name(O)),
+        executed(E, O), going_on(E);
+popup_until(E, Is, R) :- popup_until(E, "選択ウインドウ", Is, R);
+popup_until(E, T, Is, R) :- repeat, popup(E, T, Is, R0), R0 \== abort, !, R = R0;
+% `end` runs the next operation; a node clicked shows its menu (p. 44)
+going_on(E) :- melt(E!done, D), op_tree(E, D), tree_click(E, Id), going_on(E, Id);
+going_on(E, end) :- !, next_op(E, N), going_next(E, N);
+going_on(E, nothing) :- !, going_on(E);
+going_on(E, start) :- !, kb(E, sources, Ss), all_values(Ss, Gs), one_of(E, Gs, src, S), source_shown(E, S), going_on(E);
+going_on(E, O) :- popup(E, [{information, "オペレーション情報"}, {output, "出力要素"}, {control, "コントロール"}], R),
+        node_shown(E, O, R), going_on(E);
+going_next(E, none) :- !, say(E, "　評価−実行を終了します。");
+going_next(E, O) :- executed(E, O), going_on(E);
+% the next one: in the order given, with every pre-operation done (INFERENCE)
+next_op(E, O) :- kb(E, ops, Os), kb(E, links, Ls), melt(E!done, D), ready_op(Os, Ls, D, O), !;
+next_op(_, none);
+ready_op([O | _], Ls, D, O) :- \+ member(O, D), keys_of(Ls, O, Ps), all_in(Ps, D), !;
+ready_op([_ | Os], Ls, D, O) :- ready_op(Os, Ls, D, O);
+all_in([], _);
+all_in([X | Xs], D) :- member(X, D), all_in(Xs, D);
+
+% A result: {Op, Group, [{Name, Attributes}, ...]}; Group `all`, or an item
+executed(E, O) :- says(E, ["　", O, "を実行します。"]),
+        input_elements(E, O, Is), run_eval(E, O, Is, Rs),
+        melt(E!result, R0), append(R0, Rs, R1), freeze(R1, F), E!result := F,
+        melt(E!done, D0), append(D0, [O], D1), freeze(D1, F2), E!done := F2;
+% the input: a list of alternatives, each a list of element lists
+input_elements(E, O, Is) :- input_of(E, O, In), split_lines(In, [], Gs), default_input(E, O, Gs, G1), fetched(E, G1, Is);
+% no input given: the sources, or else what the pre-operations gave (OURS)
+default_input(E, O, [], [S]) :- !, kb(E, sources, Ss), values_of(Ss, O, Gs), default_sources(E, O, Gs, S);
+default_input(_, _, Gs, Gs);
+default_sources(E, O, [], S) :- !, kb(E, links, Ls), keys_of(Ls, O, Ps), as_out(Ps, S);
+default_sources(_, _, Gs, S) :- as_src(Gs, S);
+as_out([], []); as_out([P | Ps], [out(P) | S]) :- as_out(Ps, S);
+as_src([], []); as_src([G | Gs], [src(G) | S]) :- as_src(Gs, S);
+fetched(_, [], []);
+fetched(E, [G | Gs], [L | Ls]) :- fetched_group(E, G, L), fetched(E, Gs, Ls);
+fetched_group(_, [], []);
+fetched_group(E, [X | G], [L | Ls]) :- fetched_one(E, X, L), fetched_group(E, G, Ls);
+fetched_one(E, src(G), L) :- !, kb(E, elements, Es), group_members(Es, G, L);
+fetched_one(E, out(O), L) :- !, melt(E!result, Rs), results_of(Rs, O, L);
+fetched_one(E, out(O, G), L) :- melt(E!result, Rs), result_in(Rs, O, G, L);
+group_members([], _, []);
+group_members([{N, G, As} | Es], G, [{N, As} | L]) :- !, group_members(Es, G, L);
+group_members([_ | Es], G, L) :- group_members(Es, G, L);
+results_of([], _, []);
+results_of([{O, _, L0} | Rs], O, L) :- !, results_of(Rs, O, L1), append(L0, L1, L);
+results_of([_ | Rs], O, L) :- results_of(Rs, O, L);
+result_in([{O, G, L} | _], O, G, L) :- !;
+result_in([_ | Rs], O, G, L) :- !, result_in(Rs, O, G, L);
+result_in([], _, _, []);
+% `or` takes one of its groups (p. 15): the first that is not empty (INFERENCE)
+one_group([], []);
+one_group([G], G) :- !;
+one_group([G | _], G) :- some_in(G), !;
+one_group([_ | Gs], G) :- one_group(Gs, G);
+some_in([[_ | _] | _]) :- !;
+some_in([_ | G]) :- some_in(G);
+flat([], []);
+flat([L | Ls], M) :- flat(Ls, M0), append(L, M0, M);
+
+eval_of(E, O, V) :- kb(E, evals, Vs), eval_in(Vs, O, V), !;
+eval_of(_, _, none);
+eval_in([{O, _, V} | _], O, V) :- !;
+eval_in([_ | Vs], O, V) :- eval_in(Vs, O, V);
+run_eval(E, O, Is, Rs) :- eval_of(E, O, V), one_group(Is, G), run(E, V, O, G, Rs);
+run(_, select(Or), O, G, [{O, all, L}]) :- !, flat(G, L0), chosen(L0, Or, L);
+run(_, classify(Cs), O, G, Rs) :- !, flat(G, L), classed(Cs, O, L, Rs);
+run(_, sort(A, D), O, G, [{O, all, L}]) :- !, flat(G, L0), sorted(L0, A, D, [], L);
+run(_, combine(N), O, G, [{O, all, L}]) :- !, products_of(G, [{[], []}], Ps), numbered(Ps, N, 1, L);
+run(_, elements(Ps), O, G, [{O, all, L}]) :- !, flat(G, L0), converted(L0, Ps, L);
+run(_, numeric(Fs), O, G, [{O, all, L}]) :- !, flat(G, L0), computed_all(L0, Fs, numeric, L);
+run(_, logical(Fs), O, G, [{O, all, L}]) :- !, flat(G, L0), computed_all(L0, Fs, logical, L);
+run(E, input(As, Ms), O, G, [{O, all, L}]) :- !, flat(G, L0), message_lines(E, Ms), typed_values(E, L0, As, L);
+run(E, output(As, Ms), O, G, [{O, all, L}]) :- !, flat(G, L), message_lines(E, Ms), put_elements(E, L, As);
+run(_, _, O, G, [{O, all, L}]) :- flat(G, L);
+message_lines(_, []);
+message_lines(E, [M | Ms]) :- says(E, ["　", M]), message_lines(E, Ms);
+chosen([], _, []);
+chosen([X | L], Or, [X | M]) :- holds(Or, X), !, chosen(L, Or, M);
+chosen([_ | L], Or, M) :- chosen(L, Or, M);
+holds([C | _], X) :- all_hold(C, X), !;
+holds([_ | Cs], X) :- holds(Cs, X);
+all_hold([], _);
+all_hold([{A, O, Y} | Fs], X) :- comparison(A, O, Y, X), all_hold(Fs, X);
+% p. 19: @ and $ compare characters, the others numbers
+comparison(A, O, Y, {_, As}) :- lookup(As, A, V), \+ special(V), compared(O, V, Y, As);
+compared('@==', V, Y, _) :- !, word_of(Y, W), V == W;
+compared('@/==', V, Y, _) :- !, word_of(Y, W), V \== W;
+compared('$==', V, attr(B), As) :- !, lookup(As, B, W), V == W;
+compared('$/==', V, attr(B), As) :- !, lookup(As, B, W), V \== W;
+compared(O, V, Y, As) :- number(V), number_value(Y, As, W), as_reals(V, W, R, S), ordered(O, R, S);
+word_of(word(W), W) :- !;
+word_of(attr(W), W) :- !;
+word_of(W, W);
+number(V) :- integer(V), !;
+number(V) :- floating_point(V);
+as_reals(V, W, R, S) :- real(V, R), real(W, S);
+real(V, R) :- integer(V), !, integer_to_floating_point(V, R);
+real(V, V);
+ordered('==', R, S) :- near(R, S);
+ordered('/==', R, S) :- \+ near(R, S);
+ordered('<', R, S) :- R < S;
+ordered('>', R, S) :- R > S;
+ordered('=<', R, S) :- R =< S;
+ordered('>=', R, S) :- R >= S;
+near(R, S) :- value(R - S, D), D < 0.0001, D > -0.0001;
+number_value(attr(A), As, V) :- !, lookup(As, A, V), number(V);
+number_value(op(O, X, Y), As, V) :- !, number_value(X, As, A), number_value(Y, As, B), calculated(O, A, B, V);
+number_value(V, _, V) :- number(V);
+% whole numbers stay whole but for a division with a rest (OURS)
+calculated('/', A, B, V) :- !, as_reals(A, B, R, S), \+ near(S, 0.0), value(R / S, Q), whole(Q, V);
+calculated(O, A, B, V) :- integer(A), integer(B), !, calculated_i(O, A, B, V);
+calculated(O, A, B, V) :- as_reals(A, B, R, S), calculated_r(O, R, S, V);
+calculated_i('+', A, B, V) :- value(A + B, V);
+calculated_i('-', A, B, V) :- value(A - B, V);
+calculated_i('*', A, B, V) :- value(A * B, V);
+calculated_r('+', A, B, V) :- value(A + B, V);
+calculated_r('-', A, B, V) :- value(A - B, V);
+calculated_r('*', A, B, V) :- value(A * B, V);
+whole(Q, V) :- floating_point_to_integer(Q, V), integer_to_floating_point(V, R), near(Q, R), !;
+whole(Q, Q);
+classed([], _, _, []);
+classed([{G, Or} | Cs], O, L, [{O, G, M} | Rs]) :- chosen(L, Or, M), classed(Cs, O, L, Rs);
+% sorted: put in one by one, equal ones in the order they came.  p. 22: 昇順
+% gives the large values first, 降順 the small ones, as it is printed
+sorted([], _, _, L, L);
+sorted([X | Xs], A, D, L0, L) :- placed(X, L0, A, D, L1), sorted(Xs, A, D, L1, L);
+placed(X, [], _, _, [X]);
+placed(X, [Y | L], A, D, [X, Y | L]) :- before(X, Y, A, D), !;
+placed(X, [Y | L], A, D, [Y | M]) :- placed(X, L, A, D, M);
+before({_, As}, {_, Bs}, A, D) :- lookup(As, A, V), lookup(Bs, A, W), !, first_is(D, V, W);
+before({_, As}, _, A, _) :- lookup(As, A, _);
+first_is(ascend, V, W) :- number(V), number(W), as_reals(V, W, R, S), R > S;
+first_is(descend, V, W) :- number(V), number(W), as_reals(V, W, R, S), R < S;
+first_is(order(Vs), V, W) :- earlier(Vs, V, W);
+earlier([V | _], V, W) :- !, V \== W;
+earlier([X | Vs], V, W) :- X \== W, earlier(Vs, V, W);
+% 組み合わせ: one from each input group; the new element has the attributes of
+% its parts, a name in two of them from the first (OURS), and `parts`
+products_of([], Ps, Ps);
+products_of([L | Ls], P0, Ps) :- each_with(P0, L, P1), products_of(Ls, P1, Ps);
+each_with([], _, []);
+each_with([P | Ps], L, Qs) :- with_each(L, P, Q0), each_with(Ps, L, Q1), append(Q0, Q1, Qs);
+with_each([], _, []);
+with_each([{N, As} | L], {Ns, Bs}, [{N1, B1} | Qs]) :- append(Ns, [N], N1), merged(As, Bs, B1), with_each(L, {Ns, Bs}, Qs);
+merged([], Bs, Bs);
+merged([{A, V} | As], Bs, Cs) :- lookup(Bs, A, W), special(W), !, without_key(Bs, A, B0), append(B0, [{A, V}], B1), merged(As, B1, Cs);
+merged([{A, _} | As], Bs, Cs) :- lookup(Bs, A, _), !, merged(As, Bs, Cs);
+merged([X | As], Bs, Cs) :- append(Bs, [X], B1), merged(As, B1, Cs);
+numbered([], _, _, []);
+numbered([{Ns, As} | Ps], N, K, [{M, [{parts, Ns} | As]} | L]) :- text([N, K], S), :enter_atom(#symbolizer, M, S), numbered(Ps, N, K + 1, L);
+% new elements for those named (p. 25); the others are not passed on (INFERENCE)
+converted([], _, []);
+converted([{N, As} | L], Ps, M) :- lookup(Ps, N, Gs), !, copies(Gs, As, C), converted(L, Ps, M0), append(C, M0, M);
+converted([_ | L], Ps, M) :- converted(L, Ps, M);
+copies([], _, []);
+copies([G | Gs], As, [{G, As} | C]) :- copies(Gs, As, C);
+computed_all([], _, _, []);
+computed_all([{N, As} | L], Fs, K, [{N, Bs} | M]) :- computed_one(Fs, K, As, Bs), computed_all(L, Fs, K, M);
+computed_one([], _, As, As);
+computed_one([F | Fs], K, As, Bs) :- formula_run(F, K, As, A1), !, computed_one(Fs, K, A1, Bs);
+computed_one([_ | Fs], K, As, Bs) :- computed_one(Fs, K, As, Bs);
+formula_run({A, X}, numeric, As, Bs) :- number_value(X, As, V), without_key(As, A, A1), append(A1, [{A, V}], Bs);
+formula_run({A, V, C, O, X}, logical, As, Bs) :- comparison(C, O, X, {x, As}), without_key(As, A, A1), append(A1, [{A, V}], Bs);
+typed_values(_, [], _, []);
+typed_values(E, [{N, As} | L], Xs, [{N, Bs} | M]) :- asked_names(Xs, As, Ks), typed_each(E, N, Ks, As, Bs), typed_values(E, L, Xs, M);
+asked_names(all, As, Ks) :- !, first_of(As, Ks);
+asked_names(Xs, _, Xs);
+typed_each(_, _, [], As, As);
+typed_each(E, N, [K | Ks], As, Bs) :- text([N, "の", K, "　＞"], P), asked(E, P, V0), number_or_atom(V0, V),
+        without_key(As, K, A1), append(A1, [{K, V}], A2), typed_each(E, N, Ks, A2, Bs);
+put_elements(_, [], _);
+put_elements(E, [{N, As} | L], Xs) :- shown_values(Xs, As, Ps), says(E, ["　　", N | Ps]), put_elements(E, L, Xs);
+shown_values(all, As, Ps) :- !, value_parts(As, Ps);
+shown_values([], _, []);
+shown_values([X | Xs], As, ["　", X, "＝", T | Ps]) :- lookup(As, X, V), !, value_text(V, T), shown_values(Xs, As, Ps);
+shown_values([_ | Xs], As, Ps) :- shown_values(Xs, As, Ps);
+value_parts([], []);
+value_parts([{A, V} | As], Ps) :- A == parts, !, listed(V, Q), append(["　（" | Q], ["）"], Q1), value_parts(As, P1), append(Q1, P1, Ps);
+value_parts([{A, V} | As], ["　", A, "＝", T | Ps]) :- value_text(V, T), value_parts(As, Ps);
+value_text(undecided, "未定") :- !;
+value_text(unrelated, "無関係") :- !;
+value_text(V, V);
+
+node_shown(E, O, information) :- !, op_information(E, O);
+node_shown(E, O, output) :- !, says(E, ["　", O, "の出力要素"]), melt(E!result, Rs), shown_results(E, Rs, O);
+node_shown(E, O, control) :- !, melt(E!done, D), control(E, O, D);
+node_shown(_, _, _);
+shown_results(_, [], _);
+shown_results(E, [{O, G, L} | Rs], O) :- !, group_head(E, G), put_elements(E, L, all), shown_results(E, Rs, O);
+shown_results(E, [_ | Rs], O) :- shown_results(E, Rs, O);
+group_head(_, all) :- !;
+group_head(E, G) :- says(E, ["　グループ　", G]);
+control(E, O, D) :- member(O, D), !, says(E, ["　", O, "　：　実行済み"]), waits_for(E, O);
+control(E, O, _) :- says(E, ["　", O, "　：　未実行"]), waits_for(E, O);
+waits_for(E, O) :- kb(E, links, Ls), keys_of(Ls, O, Ps), values_of(Ls, O, Qs),
+        name_line(E, "　プリ・オペレーション　：　", Ps), name_line(E, "　ポスト・オペレーション　：　", Qs);
+name_line(_, _, []) :- !;
+name_line(E, T, Ns) :- listed(Ns, Ps), says(E, [T | Ps]);
+op_information(E, O) :- type_of(E, O, T), type_text(T, S),
+        says(E, ["　オペレーション名　：　", O]), says(E, ["　オペレーション・タイプ　：　", S]), waits_for(E, O),
+        kb(E, sources, Ss), values_of(Ss, O, Gs), name_line(E, "　ソース要素グループ　：　", Gs),
+        kb(E, groups, G0), values_of(G0, O, Cs), name_line(E, "　分類項目　：　", Cs), eval_lines(E, O);
+eval_lines(E, O) :- eval_of(E, O, V), eval_text(V, Ls), text_lines(E, Ls);
+text_lines(_, []);
+text_lines(E, [S | Ls]) :- says(E, ["　評価式　：　", S]), text_lines(E, Ls);
+eval_text(select(Or), Ls) :- !, or_text(Or, Ls);
+eval_text(classify(Cs), Ls) :- !, class_text(Cs, Ls);
+eval_text(numeric(Fs), Ls) :- !, all_text(Fs, Ls);
+eval_text(logical(Fs), Ls) :- !, all_text(Fs, Ls);
+eval_text(combine(N), [N]) :- !;
+eval_text(sort(A, _), [A]) :- !;
+eval_text(_, []);
+class_text([], []);
+class_text([{G, Or} | Cs], [G | Ls]) :- or_text(Or, L0), class_text(Cs, L1), append(L0, L1, Ls);
+or_text([], []);
+or_text([C | Cs], [S | Ls]) :- all_text(C, Ts), joined(Ts, " and ", Ps), text(Ps, S), or_text(Cs, Ls);
+all_text([], []);
+all_text([F | Fs], [S | Ls]) :- done_text(F, S), all_text(Fs, Ls);
+joined([X], _, [X]) :- !;
+joined([X | Xs], J, [X, J | Ps]) :- joined(Xs, J, Ps);
+source_shown(_, none) :- !;
+source_shown(E, src(G)) :- says(E, ["　ソース要素グループ　", G]), fetched_one(E, src(G), L), put_elements(E, L, all);
+
+% ===== 4.5 シュミレータ (p. 46): the demonstration on the gear model =========
+% The knowledge base is put aside and the gear model (GEAR.japanese's, p. 47) is
+% run; before each operation a line or a click is read.
+simulation(E) :- K0 = E!kb, model_file(E, "gear.japanese", K), !, E!kb := K, E!result := [], E!done := [],
+        :create(#epsilon_pane, [{superior, E!top}, {position, 0, 0}, {size, 1274, 918}, {title, "GREEN"}, {label_font, E!font}], P),
+        :set_pane_id(P, demo), :activate(P), kb(E, ops, Os), demo_run(E, P, Os), :kill(P), E!kb := K0,
+        E!result := [], E!done := [];
+simulation(E) :- say(E, "　デモ用の専門家モデル　gear.japanese　がありません。");
+demo_run(E, P, Os) :- demo_picture(E, P, Os), :next_input(E!top, _, _, _, _), next_op(E, O), demo_step(E, P, Os, O);
+demo_step(_, _, _, none) :- !;
+demo_step(E, P, Os, O) :- executed(E, O), next_op(E, N), demo_on(E, P, Os, N);
+% p. 45: the window goes by itself after the last
+demo_on(E, P, Os, none) :- !, demo_picture(E, P, Os);
+demo_on(E, P, Os, _) :- demo_run(E, P, Os);
+% The figure of p. 46: what goes in and comes out of each operation in ovals,
+% the operations upright in boxes.  RM: the figure and where AND and OR stand;
+% the places in dots measured from it (OURS).  The last two ovals: what came
+% by the first and by the second ratio check (INFERENCE).
+demo_picture(E, P, [A, B, C, D, F, G | _]) :-
+        :wipe(P), K = E!font, member_names(E, A, As), member_names(E, B, Bs),
+        oval(E, P, 76, 110, 98, As), oval(E, P, 76, 308, 98, Bs),
+        upright(P, K, 156, 14, 182, "大歯車材質", "チェック"), upright(P, K, 156, 222, 182, "小歯車材質", "チェック"),
+        given_by(E, A, A1), oval(E, P, 296, 110, 98, A1), given_by(E, B, B1), oval(E, P, 296, 308, 98, B1),
+        upright(P, K, 374, 110, 198, "歯車を組み", "合わせる"), :words(P, 326, 202, "AND", K),
+        given_by(E, C, C1), oval(E, P, 517, 210, 196, C1), upright(P, K, 595, 110, 198, "減速比計算", ""),
+        given_by(E, D, D1), oval(E, P, 714, 210, 196, D1),
+        upright(P, K, 792, 14, 182, "減速比", "チェック１"), upright(P, K, 792, 222, 182, "減速比", "チェック２"),
+        given_by(E, F, F1), oval(E, P, 935, 110, 98, F1), given_by(E, G, G1), oval(E, P, 935, 308, 98, G1),
+        upright(P, K, 1013, 110, 198, "歯車の組み", "合わせ表示"), :words(P, 976, 202, "OR", K),
+        shown_last(E, F, G, F1, G1, L1, L2), oval(E, P, 1151, 110, 98, L1), oval(E, P, 1151, 308, 98, L2),
+        demo_lines(P, [[134, 110, 156, 110], [134, 308, 156, 308], [214, 110, 238, 110], [214, 308, 238, 308],
+                [354, 110, 374, 180], [354, 308, 374, 240], [432, 210, 459, 210], [575, 210, 595, 210], [632, 210, 656, 210],
+                [772, 210, 792, 110], [772, 210, 792, 308], [850, 110, 877, 110], [850, 308, 877, 308],
+                [993, 110, 1013, 180], [993, 308, 1013, 240], [1071, 210, 1093, 110], [1071, 210, 1093, 308]]);
+demo_lines(_, []);
+demo_lines(P, [[X1, Y1, X2, Y2] | Ls]) :- :draw_line(P, X1, Y1, X2, Y2, 1, solid, exclusive_or), demo_lines(P, Ls);
+upright(P, K, X, Y, Ht, A, B) :- string(B, 0, _), !, :draw_rectangle(P, X, Y, 38, Ht, 1, solid, exclusive_or), :vertical(P, X + 11, Y + 8, A, K);
+upright(P, K, X, Y, Ht, A, B) :- :draw_rectangle(P, X, Y, 58, Ht, 1, solid, exclusive_or),
+        :vertical(P, X + 35, Y + 8, A, K), :vertical(P, X + 7, Y + 60, B, K);
+oval(E, P, X, Y, R, L) :- :draw_ellipse(P, X, Y, 58, R, 1, solid, exclusive_or), count(L, 0, N), oval_names(E, P, L, X, Y - N * 9);
+oval_names(_, _, [], _, _);
+oval_names(E, P, [N | L], X, Y) :- short(N, 7, S), string(S, K, _), :words(P, X - K * 8, Y, S, E!font), oval_names(E, P, L, X, Y + 18);
+member_names(E, O, Ns) :- input_elements(E, O, Is), one_group(Is, G), flat(G, L), first_of(L, Ns);
+given_by(E, O, Ns) :- melt(E!result, Rs), results_of(Rs, O, L), first_of(L, Ns);
+shown_last(E, _, G, F1, G1, L1, L2) :- kb(E, ops, Os), after(Os, G, O), melt(E!done, D), member(O, D), !, given_by(E, O, L), by_way(L, F1, L1), by_way_only(F1, L, G1, L2);
+shown_last(_, _, _, _, _, [], []);
+after([G, O | _], G, O) :- !;
+after([_ | Os], G, O) :- after(Os, G, O);
+by_way([], _, []);
+by_way([X | L], F, [X | M]) :- member(X, F), !, by_way(L, F, M);
+by_way([_ | L], F, M) :- by_way(L, F, M);
+by_way_only([], L, G, M) :- !, by_way(L, G, M);
+by_way_only(_, _, _, []);
+
+% ===== 4.6 セーブ, 4.7 ロード (pp. 47-48) ====================================
+% >sys>user>epsilon>application, a model a file: the knowledge base as one term
+saving(E) :- op_tree(E, []), heading(E, "セーブ"), say(E, "　セーブするファイル名を入力してください。"),
+        say(E, "（　注　：　ディレクトリ名は省略してください。）"), say(E, "（　例　：　test.eps　）"),
+        asked(E, "ファイル名　＞", N), kept_file(E, N);
+kept_file(_, '') :- !;
+kept_file(E, N) :- melt(E!kb, L), model_part(L, M), path(">sys>user>epsilon>application>", N, "", F), term_saved(F, M),
+        says(E, ["　ファイル　", N, "へのセーブを終了します。"]), wiped(E);
+model_part([], []);
+model_part([{K, _} | L], M) :- member(K, [classes, instances]), !, model_part(L, M);
+model_part([X | L], [X | M]) :- model_part(L, M);
+path(D, N, X, F) :- text([D, N, X], F);
+% a file is one entry a line, a vector as the program holds it (OURS form)
+term_saved(F, T) :- :create(#standard_output_file, O, F), entries_put(O, T), :close_output(O);
+entries_put(_, []);
+entries_put(O, [X | L]) :- :term_text(#epsilon_text, X, S), :putl(O, S), entries_put(O, L);
+loading(E) :- heading(E, "ロード"), files_in(">sys>user>epsilon>application", Fs), load_menu(E, Fs);
+load_menu(E, []) :- !, say(E, "　ロードするファイルがありません。");
+load_menu(E, Fs) :- named_items(Fs, Is), popup(E, Is, R), load_file(E, R);
+load_file(E, name(N)) :- !, model_file(E, N, K), E!kb := K, E!offx := 0, E!offy := 0,
+        op_tree(E, []), says(E, ["　ファイル　", N, "のロードを終了します。"]), tree_click(E, _);
+load_file(_, _);
+model_file(E, N, K) :- path(">sys>user>epsilon>application>", N, "", F), term_loaded(F, M),
+        kb(E, classes, Cs), kb(E, instances, Is), append(M, [{classes, Cs}, {instances, Is}], L), freeze(L, K);
+term_loaded(F, T) :- :create(#standard_input_file, I, F), entries_got(I, T);
+entries_got(I, L) :- :getl(I, S), !, entry_got(I, S, L);
+entries_got(_, []);
+entry_got(I, S, L) :- string(S, 0, _), !, entries_got(I, L);
+entry_got(I, S, [X | L]) :- :text_term(#epsilon_text, S, X), entries_got(I, L);
+files_in(D, Ns) :- :retrieve(#directory, Dir, D), !, melt(Dir!entries, Es), file_names(Es, [], Ns);
+files_in(_, []);
+% every version, as pp. 43 and 48 show them
+file_names([], Ns, Ns);
+file_names([{_, F} | Es], N0, Ns) :- :is_directory(F), !, file_names(Es, N0, Ns);
+file_names([{S, F} | Es], N0, Ns) :- text([S, ".", F!version], T), :enter_atom(#symbolizer, A, T), file_names(Es, [A | N0], Ns);
+
+% ===== 4.9 参照 (p. 49) ====================================================
+reference(E) :- popup(E, [{ops, "オペレーション"}, {elements, "要素"}, {inputs, "入力要素グループ"}], R), referred(E, R);
+referred(E, ops) :- !, kb(E, ops, Os), named_items(Os, Is), popup(E, Is, R), refer_op(E, R);
+referred(E, elements) :- !, kb(E, elements, L), refer_elements(E, L);
+referred(E, inputs) :- !, input_tree(E), tree_click(E, _);
+referred(_, _);
+refer_op(E, name(O)) :- !, op_information(E, O);
+refer_op(_, _);
+refer_elements(_, []);
+refer_elements(E, [{N, G, As} | L]) :- value_parts(As, Ps), says(E, ["　", N, "　（", G, "）" | Ps]), refer_elements(E, L);
+
+% ===== 4.3 リファイン (pp. 33-43) ===========================================
+refining(E) :- popup_until(E, "サブコマンド　メニュー", [{extract, "構造情報抽出"}, {compare, "要素比較法"},
+                {classes, "クラス情報の追加／削除"}, {instances, "インスタンス情報の追加／削除"},
+                {show, "構造情報表示"}, {save, "構造情報セーブ"}, {load, "構造情報ロード"}, {end, "終了"}], C),
+        noted(E, refine(C)), refine(E, C), refine_next(E, C);
+% 終了: the attributes of the elements found missing are asked now (p. 33 [5])
+refine_next(E, end) :- !, bare_elements(E, Ns), asked_attributes(E, Ns);
+refine_next(E, _) :- refining(E);
+bare_elements(E, Ns) :- kb(E, elements, L), bare(L, Ns);
+bare([], []);
+bare([{N, _, []} | L], [N | Ns]) :- !, bare(L, Ns);
+bare([_ | L], Ns) :- bare(L, Ns);
+refine(E, extract) :- !, heading(E, "構造情報抽出"),
+        popup(E, "抽出タイプメニュー", [{classes, "クラス情報"}, {instances, "インスタンス情報"}, {exit, "exit"}], K), structure(E, K);
+refine(E, compare) :- !, heading(E, "要素比較法"), comparing(E);
+refine(E, classes) :- !, target(E, classes, "リファイン対象選択メニュー", R), retouch(E, classes, R);
+refine(E, instances) :- !, target(E, instances, "リファイン対象選択メニュー", R), retouch(E, instances, R);
+refine(E, show) :- !, showing(E);
+refine(E, save) :- !, structure_save(E);
+refine(E, load) :- !, structure_load(E);
+refine(_, _);
+
+% 4.3.1 (1) the classes (pp. 34-37)
+structure(E, classes) :- !, say(E, "　構造情報（クラス）の抽出を行います"), a_class(E), say(E, "　構造情報（クラス）の抽出を終了します"), success(E);
+structure(E, instances) :- !, say(E, "　構造情報（インスタンス）の抽出を行います"), an_instance(E), success(E);
+structure(_, _);
+success(E) :- say(E, "＊＊＊　成功　＊＊＊");
+a_class(E) :- say(E, "　システム名の抽出"), say(E, "　システム名を入力してください"), asked(E, "システム名＞", R),
+        say(E, "　システム名の抽出終了"), say(E, "　初期要素抽出"), say(E, "　初期要素を入力してください"),
+        names(E, "ＥＰＳ＞", Ns), children(R, Ns, Ls0), refined(E, R, Ls0, Ls),
+        says(E, ["　クラス　", R, "　のデータ抽出を終了します"]),
+        yes_no(E, "　この構造情報のクラスデータを登録しますか？（ｙｅｓ／ｎｏ）", Y), registered(E, classes, R, Ls, Y, "　この構造情報のクラスデータを登録します"),
+        yes_no(E, "　構造情報のクラスデータの抽出を続けますか？（ｙｅｓ／ｎｏ）", Z), again_class(E, Z);
+again_class(E, yes) :- !, a_class(E);
+again_class(_, _);
+yes_no(E, Q, Y) :- say(E, Q), asked(E, "ＥＰＳ＞", A), yes_no(E, Q, A, Y);
+yes_no(_, _, yes, yes) :- !;
+yes_no(_, _, no, no) :- !;
+yes_no(E, Q, _, Y) :- yes_no(E, Q, Y);
+registered(E, K, R, Ls, yes, T) :- !, say(E, T), put_pair(E, K, R, Ls);
+registered(_, _, _, _, _, _);
+children(_, [], []);
+children(P, [N | Ns], [{P, N} | Ls]) :- children(P, Ns, Ls);
+% ② the refinement: a level, a way, until exit (pp. 34-37)
+refined(E, R, Ls0, Ls) :- part_tree(E, R, Ls0, []), say(E, "　抽出対象となる階層をメニューより選択してください"),
+        level(E, R, Ls0, all, P), refined(E, R, Ls0, P, Ls);
+refined(_, _, Ls, exit, Ls) :- !;
+refined(E, R, Ls0, level(P), Ls) :- say(E, "　階層生成手法をメニューから選択してください"),
+        popup(E, "抽出方法メニュー", [{group, "統合化"}, {detail, "詳細化"}, {delete, "削除"}, {rename, "名称変更"}, {end, "終了"}], W),
+        reworked(E, W, R, P, Ls0, Ls1), refined(E, R, Ls1, Ls);
+% level(E, Root, Links, Which, ^P): 階層選択メニュー, `whole: parts`
+level(_, _, _, level(P), level(P)) :- !;
+level(_, _, _, exit, exit) :- !;
+level(E, R, Ls, _, P) :- wholes([R], Ls, Ws), level_items(Ws, Ls, Is), append(Is, [{exit, "exit"}], Js), popup_until(E, "階層選択メニュー", [{none, "階層名　　　構成要素"} | Js], P0), level(E, R, Ls, P0, P1), P = P1;
+wholes([], _, []);
+wholes([N | Ns], Ls, [N | Ws]) :- values_of(Ls, N, [C | Cs]), !, append([C | Cs], Ns, Ms), wholes(Ms, Ls, Ws);
+wholes([_ | Ns], Ls, Ws) :- wholes(Ns, Ls, Ws);
+level_items([], _, []);
+level_items([W | Ws], Ls, [{level(W), S} | Is]) :- values_of(Ls, W, Cs), few(Cs, 4, Ps), text([W, "：" | Ps], S), level_items(Ws, Ls, Is);
+few([C], _, [S]) :- !, short(C, 10, S);
+few(_, 0, ["．．．"]) :- !;
+few([C | Cs], N, [S, "，　" | Ps]) :- short(C, 10, S), few(Cs, N - 1, Ps);
+reworked(E, group, R, P, L0, L) :- !, popup(E, "統合化手法メニュー", [{part, "part"}, {brother, "brother"}], K), grouped_by(E, K, R, P, L0, L);
+reworked(E, detail, R, P, L0, L) :- !, say(E, "　詳細化対象要素をマウスクリックしてください"), part_click(E, R, L0, N),
+        detailed(E, N, L0, L), value(P, _);
+reworked(E, delete, R, _, L0, L) :- !, say(E, "　削除対象要素をマウスクリックしてください"), part_click(E, R, L0, N), part_gone(N, R, L0, L);
+reworked(E, rename, R, _, L0, L) :- !, say(E, "　名称変更対象要素をマウスクリックしてください"), part_click(E, R, L0, N), part_renamed(E, N, R, L0, L);
+reworked(_, _, _, _, L, L);
+part_click(E, R, Ls, N) :- part_tree(E, R, Ls, []), tree_or_list(E, _, N);
+detailed(_, N, L, L) :- member(N, [nothing, end]), !;
+detailed(E, N, L0, L) :- say(E, "　部分名を入力してください"), names(E, "部分名＞", Ns), children(N, Ns, Ls), new_parts(Ls, L0, L);
+new_parts([], L, L);
+new_parts([X | Xs], L0, L) :- noted_attribute(X, L0, L1), new_parts(Xs, L1, L);
+part_gone(R, R, L, L) :- !;
+part_gone(N, R, L0, L) :- values_of(L0, N, Cs), parts_gone(Cs, R, L0, L1), without_key(L1, N, L2), without_value(L2, N, L);
+parts_gone([], _, L, L);
+parts_gone([C | Cs], R, L0, L) :- part_gone(C, R, L0, L1), parts_gone(Cs, R, L1, L);
+part_renamed(_, N, R, L, L) :- member(N, [nothing, end, R]), !;
+part_renamed(E, N, _, L0, L) :- say(E, "　変更後の名称を入力してください"), asked(E, "名称＞", M), renamed_links(L0, N, M, L);
+renamed_links([], _, _, []);
+renamed_links([{A, B} | L], N, M, [{A1, B1} | K]) :- renamed(A, N, M, A1), renamed(B, N, M, B1), renamed_links(L, N, M, K);
+renamed(N, N, M, M) :- !;
+renamed(X, _, _, X);
+% エ) grouping: part puts the new wholes under P, brother beside it (pp. 35-36)
+grouped_by(_, abort, _, _, L, L) :- !;
+grouped_by(E, K, R, P, L0, L) :- part_tree(E, P, L0, []), say(E, "　全体名を入力してください"), names(E, "全体名＞", Ws), values_of(L0, P, Cs),
+        group_matrix(E, Ws, Cs, [], Ps), group_under(K, P, L0, U), regrouped(Ws, U, L0, L1), moved_parts(Ps, P, L1, L2), value(R, _), value(L2, L);
+group_under(part, P, _, P) :- !;
+group_under(brother, P, L, U) :- keys_of(L, P, [U | _]), !;
+group_under(_, P, _, P);
+regrouped([], _, L, L);
+regrouped([W | Ws], U, L0, L) :- noted_attribute({U, W}, L0, L1), regrouped(Ws, U, L1, L);
+moved_parts([], _, L, L);
+moved_parts([{C, W} | Ps], P, L0, L) :- without(L0, {P, C}, L1), noted_attribute({W, C}, L1, L2), moved_parts(Ps, P, L2, L);
+% 統合化メニュー (p. 36): a row for each part, a column for each whole, DO_IT
+group_matrix(_, [], _, Ps, Ps) :- !;
+group_matrix(E, Ws, Cs, P0, Ps) :- show_select(E), P = E!select, :wipe(P), matrix_heads(E, P, Ws, 300), matrix_rows(E, P, Cs, Ws, P0, 40, Y),
+        :item(P, do_it, 60, Y, "DO_IT", plain, E!font), choose(E, Id), group_matrix(E, Ws, Cs, P0, Id, Ps);
+group_matrix(_, _, _, Ps, do_it, Ps) :- !;
+group_matrix(E, Ws, Cs, P0, {C, W}, Ps) :- member({C, W}, P0), !, without(P0, {C, W}, P1), group_matrix(E, Ws, Cs, P1, Ps);
+group_matrix(E, Ws, Cs, P0, {C, W}, Ps) :- without_key(P0, C, P1), append(P1, [{C, W}], P2), group_matrix(E, Ws, Cs, P2, Ps);
+matrix_heads(_, _, [], _);
+matrix_heads(E, P, [W | Ws], X) :- to_string(W, S), :item(P, nothing, X, 10, S, plain, E!font), matrix_heads(E, P, Ws, X + 200);
+matrix_rows(_, _, [], _, _, Y, Y);
+matrix_rows(E, P, [C | Cs], Ws, Ps, Y0, Y) :- to_string(C, S), :item(P, nothing, 60, Y0, S, plain, E!font), matrix_cells(E, P, C, Ws, Ps, 300, Y0),
+        matrix_rows(E, P, Cs, Ws, Ps, Y0 + 24, Y);
+matrix_cells(_, _, _, [], _, _, _);
+matrix_cells(E, P, C, [W | Ws], Ps, X, Y) :- step_style({C, W}, Ps, St), :item(P, {C, W}, X, Y, "　　　　", St, E!font),
+        :draw_rectangle(P, X, Y, 72, 20, 1, solid, exclusive_or), matrix_cells(E, P, C, Ws, Ps, X + 200, Y);
+
+% part_tree: the part-of tree from R (part-of関係トリー, pp. 35-39)
+part_tree(E, R, Ls, Bs) :- drew(E, {parts, R, Ls, Bs}), show_tree(E, "part−of関係トリー"), P = E!tree, :wipe(P), OX = E!offx, OY = E!offy,
+        part_nodes(E, P, R, Ls, Bs, 10 + OX, OY + 10, _, _);
+% a node stands beside the middle of its parts; Y1 is the next free line
+part_nodes(E, P, N, Ls, Bs, X, Y0, Y1, Y) :- short(N, 8, S), string(S, K, _), W = K * 16 + 8, values_of(Ls, N, Cs),
+        part_children(E, P, Cs, Ls, Bs, X + W + 50, Y0, Y1, Ys), middle(Ys, Y0, Y), node(E, P, N, S, X, Y, Bs), part_lines(P, Ys, X + W, Y, X + W + 50);
+part_children(_, _, [], _, _, _, Y0, Y1, []) :- value(Y0 + 28, Y1);
+part_children(E, P, [C], Ls, Bs, X, Y0, Y1, [Y]) :- !, part_nodes(E, P, C, Ls, Bs, X, Y0, Y1, Y);
+part_children(E, P, [C | Cs], Ls, Bs, X, Y0, Y1, [Y | Ys]) :- part_nodes(E, P, C, Ls, Bs, X, Y0, Y2, Y), part_children(E, P, Cs, Ls, Bs, X, Y2, Y1, Ys);
+middle([], Y0, Y0) :- !;
+middle([Y | Ys], _, M) :- last_of([Y | Ys], Z), value((Y + Z) / 2, M);
+last_of([X], X) :- !;
+last_of([_ | L], X) :- last_of(L, X);
+part_lines(_, [], _, _, _);
+part_lines(P, [Y1 | Ys], X, Y, X1) :- link_line(P, X, Y, X1, Y1), part_lines(P, Ys, X, Y, X1);
+
+% 4.3.1 (2) the instances (pp. 37-38)
+an_instance(E) :- kb(E, classes, Cs), Cs \== [], !, say(E, "　抽出対象となるクラスをメニューより選択してください"), first_of(Cs, Ns), named_items(Ns, Is),
+        popup_until(E, "クラス選択メニュー", Is, name(C)), says(E, ["　クラス　", C, "　のインスタンスデータを抽出します"]), lookup(Cs, C, Ls),
+        says(E, ["　このクラス　", C, "　のインスタンスデータを入力してください"]), names(E, "ＩＮＳ＞", Rs), say(E, "　抽出終了"),
+        each_instance(E, C, Ls, Rs), says(E, ["　クラス　", C, "　のインスタンスデータの抽出を終了します"]),
+        yes_no(E, "　構造情報のインスタンスデータの抽出を続けますか？（ｙｅｓ／ｎｏ）", Y), again_instance(E, Y);
+% p. 34: the classes must be there first
+an_instance(E) :- say(E, "　クラス情報がありません。");
+again_instance(E, yes) :- !, an_instance(E);
+again_instance(_, _);
+each_instance(_, _, _, []);
+each_instance(E, C, Ls, [R | Rs]) :- says(E, ["−−−　インスタンス　", R, "　の抽出を行います　−−−"]), instance_parts(E, C, Ls, R, R, [], Is),
+        says(E, ["−−−　インスタンス　", R, "　の抽出を終了します　−−−"]),
+        yes_no(E, "　この構造情報のインスタンスデータを登録しますか？（ｙｅｓ／ｎｏ）", Y),
+        registered(E, instances, R, Is, Y, "　この構造情報のインスタンスデータを登録します"), registered_shown(E, R, Is, Y), each_instance(E, C, Ls, Rs);
+% p. 38: what was registered can be shown, or `exit'
+registered_shown(E, R, Is, yes) :- !, popup(E, "表示対象インスタンス選択ウインドウ", [{show, R}, {exit, "exit"}], W), instance_shown(E, R, Is, W);
+registered_shown(_, _, _, _);
+instance_shown(E, R, Is, show) :- !, part_tree(E, R, Is, []), tree_end(E);
+instance_shown(_, _, _, _);
+% R the system, I the instance whose parts are asked
+instance_parts(E, C, Ls, R, I, L0, L) :- values_of(Ls, C, Ds), parts_asked(E, Ds, Ls, R, I, L0, L);
+parts_asked(_, [], _, _, _, L, L);
+parts_asked(E, [D | Ds], Ls, R, I, L0, L) :- whose(I, R, W), says(E, ["　instance　", W, "に属するクラス　", D, "　のインスタンスを入力してください"]),
+        names(E, "ＩＮＳ＞", Ns), say(E, "　抽出終了"), children(I, Ns, Ks), append(L0, Ks, L1), deeper(E, D, Ls, R, Ns, L1, L2), parts_asked(E, Ds, Ls, R, I, L2, L);
+whose(R, R, R) :- !;
+whose(I, R, S) :- text([I, "の", R], S);
+deeper(_, _, _, _, [], L, L);
+deeper(E, D, Ls, R, [N | Ns], L0, L) :- instance_parts(E, D, Ls, R, N, L0, L1), deeper(E, D, Ls, R, Ns, L1, L);
+
+% 4.3.2 要素比較法 (pp. 39-41): the leaves of the instances that no source
+% element group has (INFERENCE: the elements compared are the parts without
+% parts of their own)
+comparing(E) :- kb(E, instances, Is), Is \== [], !, leaves_of(Is, Vs), kb(E, elements, L), element_names(L, Ns), missing(Vs, Ns, Ms), found_missing(E, Ms);
+comparing(E) :- say(E, "　構造情報知識ベースがありません。");
+leaves_of([], []);
+leaves_of([{R, Ls} | Is], Vs) :- leaves(Ls, Ls, R, V0), leaves_of(Is, V1), append(V0, V1, Vs);
+leaves([], _, _, []);
+leaves([{_, N} | L], Ls, R, Vs) :- values_of(Ls, N, [_ | _]), !, leaves(L, Ls, R, Vs);
+leaves([{_, N} | L], Ls, R, [{N, R} | Vs]) :- leaves(L, Ls, R, Vs);
+missing([], _, []);
+missing([{N, _} | Vs], Ns, Ms) :- member(N, Ns), !, missing(Vs, Ns, Ms);
+missing([X | Vs], Ns, [X | Ms]) :- missing(Vs, Ns, Ms);
+found_missing(E, []) :- !, say(E, "　抽出漏れ要素はありません"), success(E);
+found_missing(E, Ms) :- first_of(Ms, Ns), listed(Ns, Ps), append(["　抽出漏れ要素は　" | Ps], ["です"], Qs), says(E, Qs), each_missing(E, Ms), success(E);
+each_missing(_, []);
+each_missing(E, [{N, R} | Ms]) :- says(E, ["　抽出漏れの要素　", N, "についてのリファインを行います！"]),
+        says(E, ["　抽出漏れの要素　", N, "はシステム　", R, "の構成要素であり、"]), say(E, "　トリーウインドウの反転表示の要素です　！！"),
+        kb(E, instances, Is), lookup(Is, R, Ls), part_tree(E, R, Ls, [N]), tree_end(E), neighbours(E, Ls, N),
+        say(E, "　抽出漏れ要素はソース要素グループ／変換オペレーションのどちらに属しますか？"), say(E, "　セットグループ選択ウインドウからどちらか一方を選択してください"),
+        popup_until(E, "セットグループ選択ウインドウ", [{source, "ソース要素グループ"}, {convert, "変換オペレーション"}], W), set_in(E, N, W), each_missing(E, Ms);
+tree_end(E) :- repeat, tree_click(E, Id), Id == end, !;
+% where its brothers are (p. 39)
+neighbours(E, Ls, N) :- keys_of(Ls, N, [P | _]), !, values_of(Ls, P, Bs), told_groups(E, Bs);
+neighbours(_, _, _);
+told_groups(_, []);
+told_groups(E, [B | Bs]) :- element(E, B, G, _), !, says(E, ["　要素", B, "はソース要素グループ", G, "に属しています"]), told_groups(E, Bs);
+told_groups(E, [_ | Bs]) :- told_groups(E, Bs);
+set_in(E, N, source) :- !, says(E, ["　抽出漏れ要素　", N, "　をソース要素グループへセットします"]), say(E, "　要素セット対象選択ウインドウからセット対象を選択してください"),
+        kb(E, sources, Ss), all_values(Ss, Gs), group_page(E, Gs, 0, G), set_element(E, N, G);
+set_in(E, N, _) :- says(E, ["　抽出漏れ要素　", N, "　を変換オペレーションへセットします"]), kb(E, types, Ts), keys_of(Ts, convert, Os), named_items(Os, Is), set_converted(E, N, Is);
+% BEFORE, NEXT, EXIT and the groups; two groups' elements are shown (p. 40)
+group_page(E, Gs, K, G) :- show_select(E), P = E!select, :wipe(P), shown_groups(E, P, Gs, K, 0), named_items(Gs, Is),
+        popup_until(E, "要素セット対象選択メニュー", [{previous, "BEFORE"}, {next, "NEXT"}, {exit, "EXIT"}, {-, 0} | Is], R), group_page(E, Gs, K, R, G);
+group_page(E, Gs, K, previous, G) :- !, back_one(K, K1), group_page(E, Gs, K1, G);
+group_page(E, Gs, K, next, G) :- !, count(Gs, 0, N), on_one(K, N, K1), group_page(E, Gs, K1, G);
+group_page(_, _, _, exit, none) :- !;
+group_page(_, _, _, name(G), G);
+back_one(0, 0) :- !;
+back_one(K, K1) :- value(K - 1, K1);
+on_one(K, N, K1) :- K + 1 < N, !, value(K + 1, K1);
+on_one(K, _, K);
+shown_groups(_, _, [], _, _);
+shown_groups(_, _, _, _, 2) :- !;
+shown_groups(E, P, [G | Gs], 0, C) :- !, text(["グループ名：", G], S), X = 10 + C * 640, :item(P, nothing, X, 4, S, black, E!font), kb(E, elements, L), group_members(L, G, Ms), member_lines(E, P, Ms, X + 20, 30),
+        shown_groups(E, P, Gs, 0, C + 1);
+shown_groups(E, P, [_ | Gs], K, C) :- shown_groups(E, P, Gs, K - 1, C);
+member_lines(_, _, [], _, _);
+member_lines(E, P, [{N, _} | Ms], X, Y) :- to_string(N, S), :item(P, nothing, X, Y, S, plain, E!font), member_lines(E, P, Ms, X, Y + 20);
+set_element(_, _, none) :- !;
+set_element(E, N, G) :- says(E, ["　要素", N, "をソース要素グループ", G, "にセットします"]), new_members(E, G, [N]);
+set_converted(E, _, []) :- !, say(E, "　変換オペレーションがありません。");
+set_converted(E, N, Is) :- popup(E, Is, R), converted_by(E, N, R);
+% it is made by that operation, from an element that is asked (INFERENCE)
+converted_by(E, N, name(O)) :- !, asked(E, "対象要素　＞", T), kb(E, evals, Vs), eval_of(E, O, V), more_elements(V, T, N, V1), without_eval(Vs, O, W0), append(W0, [{O, O, V1}], W), put_kb(E, evals, W);
+converted_by(_, _, _);
+more_elements(elements(Ps), T, N, elements(Qs)) :- lookup(Ps, T, Gs), !, without_key(Ps, T, P1), append(Gs, [N], G1), append(P1, [{T, G1}], Qs);
+more_elements(elements(Ps), T, N, elements(Qs)) :- !, append(Ps, [{T, [N]}], Qs);
+more_elements(_, T, N, elements([{T, [N]}]));
+
+% 4.3.3, 4.3.4 (p. 41)
+target(E, K, T, R) :- kb(E, K, L), first_of(L, Ns), named_items(Ns, Is), append(Is, [{exit, "exit"}], Js), popup(E, T, Js, R);
+shown_title(classes, "表示対象クラス選択メニュー");
+shown_title(instances, "表示対象インスタンス選択メニュー");
+retouch(E, K, name(R)) :- !, kb(E, K, L), lookup(L, R, Ls0), refined(E, R, Ls0, Ls), put_pair(E, K, R, Ls);
+retouch(_, _, _);
+% 4.3.5 (pp. 41-42)
+showing(E) :- popup(E, "表示タイプメニュー", [{classes, "クラス情報"}, {instances, "インスタンス情報"}, {exit, "exit"}], K), showing(E, K);
+showing(E, K) :- member(K, [classes, instances]), !, shown_title(K, T), target(E, K, T, R), show_form(E, K, R);
+showing(_, _);
+show_form(E, K, name(R)) :- !, kb(E, K, L), lookup(L, R, Ls),
+        popup(E, "表示形式メニュー", [{whole, "part-of関係全体表示"}, {part, "part-of関係部分表示"}, {one, "part-of関係の一階層表示"}, {exit, "exit"}], F), show_as(E, R, Ls, F);
+show_form(_, _, _);
+show_as(E, R, Ls, whole) :- !, part_tree(E, R, Ls, []), tree_end(E);
+show_as(E, R, Ls, F) :- member(F, [part, one]), !, level(E, R, Ls, all, P), show_level(E, Ls, F, P);
+show_as(_, _, _, _);
+show_level(_, _, _, exit) :- !;
+show_level(E, Ls, part, level(P)) :- !, part_tree(E, P, Ls, []), tree_end(E);
+show_level(E, Ls, one, level(P)) :- values_of(Ls, P, Cs), children(P, Cs, L1), part_tree(E, P, L1, []), tree_end(E);
+% 4.3.6, 4.3.7 (pp. 42-43): >sys>user>epsilon, `.ref` added
+structure_save(E) :- heading(E, "構造情報セーブ"), say(E, "　セーブ対象をメニューウインドウから選択してください"),
+        kept_menu(E, [classes, instances], Cs), structure_kept(E, Cs);
+% セーブ対象選択メニュー (p. 43): both black at first, a click turns one
+kept_menu(E, Ks, Cs) :- show_select(E), P = E!select, :wipe(P), step_lines(E, P, [{classes, "クラス"}, {instances, "インスタンス"}], Ks, 60, 10),
+        lines(E, P, [{abort, "abort"}, {do_it, "do_it"}], 60, 50), choose(E, Id), kept_menu(E, Ks, Id, Cs);
+kept_menu(_, _, abort, abort) :- !;
+kept_menu(_, Ks, do_it, Ks) :- !;
+kept_menu(E, Ks, K, Cs) :- toggled(Ks, K, K1), kept_menu(E, K1, Cs);
+structure_kept(_, abort) :- !;
+structure_kept(E, Ks) :- say(E, "　セーブするファイル名を入力してください"), asked(E, "ファイル名＞", N), part_kept(E, classes, Ks, A), part_kept(E, instances, Ks, B),
+        path(">sys>user>epsilon>", N, ".ref", F), term_saved(F, [{classes, A}, {instances, B}]), says(E, ["　ファイル　", N, "へのセーブを終了します　！！＊＊＊"]), success(E);
+part_kept(E, K, Ks, V) :- member(K, Ks), !, kb(E, K, V);
+part_kept(_, _, _, []);
+structure_load(E) :- heading(E, "構造情報ロード"), files_in(">sys>user>epsilon", Fs), named_items(Fs, Is), append(Is, [{exit, "exit"}], Js), popup(E, "ロードファイル選択メニュー", Js, R), structure_read(E, R);
+structure_read(E, name(N)) :- !, path(">sys>user>epsilon>", N, "", F), term_loaded(F, [{classes, A}, {instances, B}]), put_kb(E, classes, A), put_kb(E, instances, B), success(E);
+structure_read(_, _);
+
+end.

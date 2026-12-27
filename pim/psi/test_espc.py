@@ -959,6 +959,95 @@ end.'''
         self.assertEqual([r[1] for r in ts[0].refusals], ['unbound input'])
 
 
+class DesqSource(unittest.TestCase):
+    """The constructs the held desq sources use that espc refused or
+    dropped (DESQ, IFS No.64, 2026-12-26; 995 predicates by the census's
+    count of callers): a quoted operator name used infix, a symbol run
+    standing as an argument, a float with an exponent, a variable first
+    used as a built-in's input that only a later call or the head's own
+    expression names, and the filler cell 0x7E7E as layout.
+
+    Injections, OBSERVED 2026-12-26: a quoted atom never infix fails
+    test_quoted_infix; the run split as before fails
+    test_symbol_run_argument; 0x7E7E unmapped fails test_filler_cell; the
+    exponent refused, or its sign lost, fails test_exponent; the
+    never-bound rule off fails test_head_expression_only and
+    test_never_bound_before_a_call."""
+
+    def one(self, body):
+        t = compile_one('class t has\n%s\nend.' % body)
+        self.assertEqual(t.refusals, [])
+        return K.Machine(espc.library([t]))
+
+    def test_quoted_infix(self):
+        # assertretract.esp:146 `Data '=..' [Predicate|Args]`
+        d, nerr = espc.parse_text("class t has\n:p(_,D,F) :- D '=..' [F|_];\nend.")
+        self.assertEqual((nerr, espc.source_refusals(d, 't')), (0, []))
+        q = d[0]['clauses'][0]['body']
+        d, _ = espc.parse_text("class t has\n:p(_,D,F) :- D =.. [F|_];\nend.")
+        self.assertEqual(espc.strip_lines(q), espc.strip_lines(d[0]['clauses'][0]['body']))
+
+    def test_symbol_run_argument(self):
+        # operat1.esp:114 `:add_operator(Op_pool, :=:, xfx, 700)`; `X=-1`
+        # (a run that opens an operand) still splits
+        toks = [t[1] for t in espc.esplex.tokenize('a(O, :=:, x), X=-1, b(<:>)')]
+        self.assertEqual(toks, ['a', '(', 'O', ',', ':=:', ',', 'x', ')', ',', 'X', '=', '-', '1',
+                                ',', 'b', '(', '<:>', ')'])
+
+    def test_exponent(self):
+        # slong.esp:30 `ZZ1 < 1.0e-5, ZZ1 > -1.0e-5`
+        m = self.one(':p(_,X,small) :- X < 1.0e-5, X > -1.0e-5, !;\n:p(_,_,large);')
+        for x, want in ((0.000001, 'small'), (-0.000001, 'small'), (0.0001, 'large'), (-0.0001, 'large')):
+            (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Flt.of(x), K.Var()])
+            self.assertEqual(K.deref(sol[-1]).name, want, x)
+
+    def test_never_bound_before_a_call(self):
+        # assertretract.esp:177-179's `Obj!next:= Obj1, insert(Obj1,...)`:
+        # the clause compiles and the call gets an unbound argument
+        m = self.one('attribute n := 0;\n:p(C,R) :- C!n := X, q(X,R);\nlocal\n'
+                     'q(X,free) :- unbound(X), !;\nq(_,bound);')
+        (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Var()])
+        self.assertEqual(K.deref(sol[-1]).name, 'free')
+
+    def test_head_expression_only(self):
+        # dval.esp:330-331 `t_var(X):- atom(X); t_var(-(X)):- atom(X);`: the
+        # second clause compiles, and fails on its unbound X
+        m = self.one(':p(_,X) :- t_var(X);\nlocal\nt_var(X) :- atom(X);\nt_var(-(X)) :- atom(X);')
+        self.assertEqual(len(K.call_class_method(m, 'user##t', 'p', [K.Atom('a')])), 1)
+        self.assertEqual(K.call_class_method(m, 'user##t', 'p', [3]), [])
+
+    def test_head_expression_permanent(self):
+        # qucomp/utilit.esp:192-214's clas/4, two definitions in one: the
+        # first three clauses answer, and the clauses whose head
+        # expressions `F-FV` are never bound before `X1=<F` compile
+        m = self.one(':p(_,L,A,B) :- clas(3,L,A,B), !;\nlocal\n'
+                     'clas(_,[],[],[]);\nclas(F,[X1|X],[X1|L],R):- X1=<F, clas(F,X,L,R);\n'
+                     'clas(F,[X1|X],L,[X1|R]):- F<X1, clas(F,X,L,R);\n'
+                     'clas(F-FV,[X1-X1V|X],[X1-X1V|L],R):- X1=<F, clas(F-FV,X,L,R);')
+        (sol,) = K.call_class_method(m, 'user##t', 'p', [K.Cons(5, K.Cons(1, K.Cons(3, K.NIL))),
+                                                         K.Var(), K.Var()])
+        self.assertEqual([repr(K.deref(x)) for x in sol[-2:]], ['[1,3]', '[5]'])
+
+    def test_comparison_as_data(self):
+        # program-e.tex:7754 `p(X,Y) :- q(X = Y);` is `q(unify(X,Y));`;
+        # henk.esp:93 get_op(not_less_than,X,Y,...); a back-quote keeps it
+        m = self.one(':p(_,1,(a = b));\n:p(_,2,(a >= b));\n:p(_,3,(a > b));\n:p(_,4,(a =< b));\n'
+                     ':p(_,5,`(a = b));\n:p(_,6,[``(a < b)]);\n:p(_,7,(a == b));\n'
+                     ':p(_,8,N) :- N = 2, 1 < N;')
+        got = {}
+        for n in range(1, 9):
+            (sol,) = K.call_class_method(m, 'user##t', 'p', [n, K.Var()])
+            got[n] = repr(K.deref(sol[-1]))
+        self.assertEqual(got, {1: '{unify,a,b}', 2: '{not_less_than,a,b}', 3: '{less_than,b,a}',
+                               4: '{not_less_than,b,a}', 5: '{=,a,b}', 6: '[{<,a,b}]', 7: '{equal,a,b}', 8: '2'})
+
+    def test_filler_cell(self):
+        # predic.esp:2119, four 0x7E7E between `)` and `,`
+        text, enc = espc.esplex.decode(b':p(_) :- q(1)\x1b$B~~~~\x1b(B, r;')
+        self.assertEqual([t[1] for t in espc.esplex.tokenize(text)],
+                         [':', 'p', '(', '_', ')', ':-', 'q', '(', '1', ')', ',', 'r', ';'])
+
+
 class MendelsMinus(unittest.TestCase):
     """minus/2 (MENDELS's next gaps, owner decision 2026-11-30, "Do
     recommended"; psi/readme/mendels_drives.md "MENDELS's recommended gaps"): minus(X, Y)
@@ -1173,8 +1262,9 @@ end.'''
         # (reduce.esp, db.esp, table.esp; the doit step, 2026-12-02); 8 -> 2
         # with a slot read of a never-bound object (switch.esp chkLink/2's
         # chain, MENDELS's simulation step, 2026-12-03); 2 -> 1 with
-        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3)
-        self.assertEqual(len(r['refused']), 1)
+        # vector_tail/3 (KNOV, 2026-12-09: flat_mdl head_name_modify/3);
+        # 1 -> 0 with DESQ's never-bound variable (2026-12-26)
+        self.assertEqual(len(r['refused']), 0)
 
 
 class RegisterCache(unittest.TestCase):
@@ -2347,9 +2437,20 @@ end.'''
         # e4 or c4 by the held rule and d0 in a local (2026-12-19, TryKind):
         # 2,022 -> 2,220 exact (198 from moves and environment; 90 more of
         # those -> registers; no row moves the other way)
-        self.assertEqual((c['pred compared'], c['pred exact']), (19892, 2284))
+        # Kappa-II's built-in rows (2026-12-26: hash/2, type/2, system_clock/2,
+        # subtract_extended/4, word/3, set_word/3, substring/7, and_string,
+        # move_string_elements/5 ...; row by row against 95ab25e5): 637
+        # refused or uncompared rows are compared, 2,284 -> 2,310 exact (21
+        # refused and 5 $or$ rows of them), no exact row lost
+        # not_equal/2 and a computed cut level (seqanal, sme, 2026-12-27):
+        # 19,892 -> 20,012 compared; no exact row lost or gained
+        # beside argus_v's and desq's constructs, not_equal/2 as blt 63 (held):
+        # 20,512 -> 20,558, exact unchanged (the integration, 2026-12-27)
+        self.assertEqual((c['pred compared'], c['pred exact']), (20558, 2310))
         # 2,220 -> 2,235: SmallVectorsAndClassConstants; -> 2,275:
         # ShallowArguments; -> 2,284: UnsafeLoads; none lost
+        # 19,892 -> 19,931 compared, exact unchanged: 39 rows leave refused
+        # with argus_v's and desq's constructs (2026-12-26)
         self.assertNotIn('built-in equal/2', r['refusals'])
         self.assertNotIn('not/1', r['refusals'])
         self.assertNotIn('built-in increment/2', r['refusals'])
@@ -2398,7 +2499,13 @@ end.'''
         # hoist_slots without 'arith'): the LUU index and record loaders'
         # get_next_lpn/5 $or$ #2, refused before, now compiled; it pairs
         # with the held #2 of another arity, as their #1 above
-        self.assertEqual(c['$or$ paired with another arity'], 17)
+        # 17 -> 20 with not_equal/2 (2026-12-27): merge_occ_element/11's #5,
+        # #5#1 and #8, refused before, shifted by one as its #6 above
+        # 17 -> 20 with argus_v's and desq's constructs (2026-12-27, row by
+        # row against master 7516255a: no exact row lost): kappaPCM_occ_
+        # pool_merge merge_occ_element/11, refused before, now compiled;
+        # three of its $or$s pair with held ones of another arity
+        self.assertEqual(c['$or$ paired with another arity'], 20)
         # the held cells witness two of the key macros' values (espc.py
         # key_constant): KMACS2.ESP `:command(Self,mouse#r,kappa_menu)` is
         # exact only with mouse#r the atom named `mouse#r`, and DUMP.ESP
@@ -2633,18 +2740,35 @@ class Standins(unittest.TestCase):
         'simpos##error_window', 'simpos##inspector', 'simpos##shell', 'simpos##shell_command',
         'simpos##shell_stream', 'simpos##shell_window',
         'simpos##sorted_sequence', 'simpos##window_icon',                   # ICOTEXT (2026-12-10)
+        # seqanal, sme and celplace (2026-12-27)
+        'simpos##priority_channel', 'simpos##priority_message', 'simpos##priority_port',
+        'simpos##priority_post_queue', 'simpos##standard_multi_select_scrolling_menu',
+        'simpos##standard_temporary_multi_column_menu', 'simpos##standard_temporary_scrolling_menu',
+        'simpos##inferior_choice_form',
         'simpos##debugger_listener_window',                                 # debugger menus (2026-12-13)
         'simpos##debugger_error', 'simpos##debugger_error_with_retry',      # the CAL debugger (2026-12-13)
         'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',
         'simpos##as_debugger_goal_input', 'simpos##as_debugger_input_buffer_processing',
         'simpos##whiteboard',                                               # the whiteboard (2026-12-14)
         # EUODHILOS's sheet of thought (2026-12-26): nature lists only
-        'simpos##standard_popup_superior_window', 'simpos##standard_popup_scrolling_menu',
-        'simpos##standard_popup_multi_select_scrolling_menu',
-        'simpos##standard_temporary_scrolling_menu',
+        # (its other three menus are cbcdss's and sme's, below)
+        'simpos##standard_popup_superior_window',
         # KWIC's keyword editor and COGITO's World Knowledge Editor
         # (2026-12-26): nature lists, with_two_labels's four title methods
         'simpos##as_lasting_resource', 'simpos##with_two_labels', 'simpos##as_turning_menu',
+        'simpos##as_pmacs_commands',                                        # Pmacs's further commands (2026-12-26)
+        'simpos##spooler_manipulator', 'simpos##printer_spooler', 'simpos##as_spooler',
+        'simpos##virtual_printer',                                          # the printer's spooler (2026-12-26)
+        'simpos##printer', 'simpos##laser_printer', 'simpos##net_print', 'simpos##net_print_send',
+        'simpos##net_print_receive',                                        # remote print, HARDCOPY (2026-12-27)
+        'simpos##pattern_editor',                                           # the font editor by its later name (2026-12-26)
+        'simpos##librarian_menus',                                          # the Librarian's 5.0 menus (2026-12-26)
+        # cbcdss (IFS No.69, 2026-12-27)
+        'simpos##as_scroll', 'simpos##double_key_index', 'simpos##font_13',
+        'simpos##standard_popup_multi_column_menu',
+        'simpos##standard_popup_multi_select_scrolling_menu', 'simpos##standard_popup_scrolling_menu',
+        'simpos##standard_temporary_multi_select_menu',
+        'simpos##standard_temporary_multi_select_scrolling_menu', 'simpos##temporary_scrolling_menu',
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole
@@ -2724,8 +2848,9 @@ class Standins(unittest.TestCase):
         # kana_kanji_dictionary loaded/candidates/longest/romaji,
         # editor_text_buffer set_/clear_/get_input_start, window_pane
         # set_marks); 97 since the Pmacs follow-ups (pmacs.md §9.6,
-        # 2026-12-14: window_pane set_underlines)
-        self.assertEqual(n, 97)     # the methods whose block cites pmacs.md
+        # 2026-12-14: window_pane set_underlines); 142 since the further
+        # commands (pmacs.md §9.7, 2026-12-26: as_pmacs_commands.esp)
+        self.assertEqual(n, 142)     # the methods whose block cites pmacs.md
 
     def test_source_check_labels(self):
         # docs/simpos/source_check_2026-11-24.md §5, applied 2026-11-25:
@@ -3632,7 +3757,16 @@ end.''', 'simpos')
         # (failure), so pimos_socket_manager_table set_socket/5 refused ->
         # success; pimos_window_editor is_word_processor_mode/1 (failure):
         # 1,698, 897 / 280 / 503
-        self.assertEqual((len(rows), out), (1698, {'success': 897, 'failure': 280, 'refused': 503, 'exception': 17,
+        # Pmacs's further commands (pmacs.md §9.7, 2026-12-26): +55 rows,
+        # all pimos_window_editor's inherited methods, no old row changed
+        # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
+        # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
+        # apps A merged with the above (2026-12-27, row by row against
+        # 5471d881): their 7 new rows (assign/1 success; add_after/3,
+        # add_before/3, remove_at/3, assigned/1, resign/1, is_word_processor_
+        # mode/1 failure) and set_socket/5 refused -> success, nothing else:
+        # 1,755, 898 / 281 / 558
+        self.assertEqual((len(rows), out), (1755, {'success': 898, 'failure': 281, 'refused': 558, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3670,7 +3804,7 @@ end.''', 'simpos')
         # convert_region/1
         # 268 since CIL's get1/2 (2026-12-16, pimos_window: buffer/2 to a
         # slot constant)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 268)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 323)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3879,7 +4013,14 @@ end.''', 'simpos')
         # list rows, failure here too: 1,694, 962 / 325 / 389
         # KWIC's editor and COGITO's wkm (2026-12-26): test_fep_census's 4
         # new rows and set_socket/5's refused -> success: 1,698, 964 / 328 / 388
-        self.assertEqual((len(rows), out), (1698, {'success': 964, 'failure': 328, 'refused': 388,
+        # Pmacs's further commands (pmacs.md §9.7, 2026-12-26): +55 rows,
+        # all pimos_window_editor's inherited methods, no old row changed
+        # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
+        # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
+        # apps A merged with the above (2026-12-27, row by row against
+        # 5471d881): test_fep_census's 7 new rows and the one changed:
+        # 1,755, 978 / 358 / 401
+        self.assertEqual((len(rows), out), (1755, {'success': 978, 'failure': 358, 'refused': 401,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -3942,7 +4083,7 @@ end.''', 'simpos')
         # KL1 development (2026-12-14): 45, pimos_window_editor
         # reshape_by_mouse/3 (waiting for the user's sweep, above)
         # 46 since CIL's get1/2 (2026-12-16, pimos_window: the key read)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 46)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'would suspend'), 59)
         self.assertNotIn('simpos##stream:see/2', {K.simpos_target(r[5]) for r in rows})
         self.assertEqual(by[('as_pimos_device', 'instance', 'loop_main/1')][:2],
                          ('refused', 'receiver a slot constant'))
@@ -4153,7 +4294,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1698)       # 1,694 before KWIC's editor and COGITO's wkm (2026-12-26), 1,691 before EUODHILOS's 3 list rows (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1755)       # 1,748 before apps A's 7 rows (EUODHILOS's 3 list rows, KWIC's editor and COGITO's 4; merged 2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound
@@ -6398,7 +6539,7 @@ end.
         'sweep': ('fa15cf6eb8a324518ccd4464dc287452fb7cf456fc9a3879a71a0fa4ab1693fa', 118436),
         # window M7, the manipulator (test_win_m7_manip)
         # (window M9: nine items, ATTRIBUTE added; was e7201fee..., 106,491)
-        'manip': ('b661ab8f17ec8cdea32f13114c4485034cdf13f607b95230469880d44cf3e59d', 122829),
+        'manip': ('42a2a8da5b5f72c17e073f4eac0dc3a809f2ed4016a29faf413596cf0f9affbf', 123200),
         'hidden': ('8168c19d787cdb75f6547982cbfa61c6de16f6ab156f5b38e2e474d2a5e76deb', 120534),
         'reshaped': ('efc3652b509a93ebdbd9c1a18418846de9793510740a1302a001b85f4f187672', 120572),
         # window M7's other items and the notify window
@@ -6584,11 +6725,14 @@ end.
         # (the item was `librarian` until 2026-12-02, when the Librarian
         # program was made, psi/readme/librarian_program.md, then `shell`
         # until 2026-12-10, when the shell was made, psi/readme/
-        # simpos_shell.md: now `spooler` (spooler_manipulator), the next row, whose class is not
-        # loaded)
-        m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 610)])
+        # simpos_shell.md, then `spooler` until 2026-12-26, when the spooler
+        # manipulator was made: now `pattern editor` (pattern_editor), the
+        # last row, its class hidden for the test)
+        import simpos_tools
+        with simpos_tools.class_not_loaded('pattern_editor'):
+            m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626)])
         self.assertEqual((stop.cause, stop.detail),
-                         ('simpos', 'library get_class_object/3: simpos##spooler_manipulator is not loaded'))
+                         ('simpos', 'library get_class_object/3: simpos##pattern_editor is not loaded'))
         self.assertEqual(closed.rows, before.rows)
         # out of save memory: loud.  A full-screen area is 80 x 944 =
         # 75,520 words: more than the board's 65,536 (BADSAVE on a
@@ -6649,7 +6793,7 @@ end.
             # submenu; EXIT
             expand=[L('m', 200, 150), L('l', 280, 171 + 7 + 16 * 4)],
             windows=[menu, item(5)],
-            exit=[menu, item(8)],        # window M9: ATTRIBUTE is item 7
+            exit=[menu, item(9)],        # window M9: ATTRIBUTE is item 7; 2026-12-27: HARDCOPY 8
             # PERMISSION's submenu at (700, 684): out, wait, show, notify
             permission=[menu, item(6)],
             # window M9: ATTRIBUTE's sheet at (700, 700) (inside (703, 720),
@@ -6856,10 +7000,10 @@ end.
         self.assertEqual(stop.cause, 'would suspend')
         P = m.get_slot(C, 'menu_pane')
         self.assertEqual([K.resolve(m.get_slot(P, k)) for k in ('x', 'y', 'w', 'h', 'items_top')],
-                         [620, 560, 224, 167, 581])     # window M9: 151 -> 167, ATTRIBUTE added
+                         [620, 560, 224, 183, 581])     # window M9: 151 -> 167, ATTRIBUTE; 183, HARDCOPY
         self.assertEqual(windev.read_cells(menu, 620 + 3, 563, 18, 1), ['WINDOW MANIPULATOR'])   # left-aligned (F1)
         for i, label in enumerate(('SHOW', 'HIDE', 'RESHAPE', 'MOVE', 'EXPAND', 'MENU', 'PERMISSION',
-                                   'ATTRIBUTE', 'EXIT')):
+                                   'ATTRIBUTE', 'HARDCOPY', 'EXIT')):
             n = len(label)
             self.assertEqual(windev.read_cells(menu, 622 + (220 - 11 * n) // 2, 582 + 16 * i, n, 1), [label])
         self.assertEqual((windev.pbm_sha256(menu), menu.count()), self.SHOT_PINS['manip'])
@@ -7136,8 +7280,8 @@ end.
         # M7, the manipulator's items after SHOW, HIDE, RESHAPE and MOVE,
         # in TM-125 p8's order (PRINTED-INTERFACE): EXPAND, MENU,
         # PERMISSION (test_win_m7_permissions), EXIT.  ATTRIBUTE (the
-        # Fig. 4 choice window: window M9), HARDCOPY (no printer is
-        # modelled) and SUPERIOR / INFERIOR (no window hierarchy: every
+        # Fig. 4 choice window: window M9) and HARDCOPY (2026-12-27,
+        # test_printing.py) have come since.  SUPERIOR / INFERIOR (no window hierarchy: every
         # window is the screen's inferior) are not offered (README).
         #   - EXPAND "expand the window size as large as possible but not
         #     hide another fully shown window": window 2, moved to (100,
@@ -8097,7 +8241,8 @@ end."""
                      ('draw_circle', 100, 100, 10, 1, S, 1),
                      ('draw_arc', 100, 100, 10, 0, -1, 1, S, SET),
                      ('draw_ellipse', 100, 100, 10, 5, 0, S, SET),
-                     ('draw_polygon', plist([(10, 10), (450, 20), (10, 30)]), 0, 0, 0, 0, 1, S, SET),
+                     # a polygon that leaves the inside is cut at it since
+                     # cbcdss (2026-12-27, window_pane.esp lines_in/5)
                      ('draw_fan', 100, 20, 40, 60, 120, 1, S, SET),
                      ('draw_filled_circle', 100, 100, 10, 1, A('zigzag'), SET),
                      # TM-785 p40's six-element draw_filled_ellipse vector,
@@ -8238,7 +8383,8 @@ end."""
         #     size") 4,080 x 5,200 (1,326,000 words > the software model's
         #     1,310,720); until then icotext util_scroll.esp's 2000 x 2000
         #     (250,000 words > 65,536), which now fits;
-        #   - copy/9 from a window never shown refuses loudly (surface_copy).
+        #   - copy/9 from a window never shown refuses loudly (surface_copy)
+        #     with an op other than `copy` (any op until 2026-12-27).
         #   - the device's stream replays to the same frame AND bitmap
         #     memory (winfb.run_stream).
         # Injections, OBSERVED (2026-11-26; each from a backup copy,
@@ -8327,12 +8473,14 @@ end."""
         self.assertIsNone(d.aim)
         self.assertNotEqual(fr.rows, rows)
         self.assertEqual(fr.rows[Y0] >> (1280 - X0 - 8) & 0xff, 0xff)
-        # icotext's canvas; copy from a window never shown
+        # icotext's canvas; copy from a window never shown, but with `copy`
+        # (that one works since cbcdss, 2026-12-27: test_cbcdss.py
+        # test_canvas_copied)
         opts = K.Cons(K.Vec([A('size'), 4080, 5200]), K.NIL)
         ((_o, big),) = K.call_class_method(m, 'simpos##standard_io_window', 'create', [opts, K.Var()])
         rows = list(fr.rows)
         for obj, args in [(big, ('draw_filled_rectangle', 0, 0, 10, 10, SET)),
-                          (w, ('copy', u, 0, 0, 20, 20, 10, 10, A('copy')))]:
+                          (w, ('copy', u, 0, 0, 20, 20, 10, 10, A('exclusive_or')))]:
             with self.assertRaises(K.Refusal) as e:
                 self.send(m, obj, *args)
             self.assertIn('graphics_refused', str(e.exception.detail))
@@ -8607,7 +8755,8 @@ end."""
         #   - refused loudly, the frame unchanged: the other held form
         #     (an integer second argument: util_scroll.esp:218's matrix
         #     copy, here a rotation: step 4 stands in only scales), a
-        #     source not shown (util_scroll's hide_window), an
+        #     source not shown (util_scroll's hide_window; with `copy` it
+        #     works since cbcdss, 2026-12-27), an
         #     area leaving the inside, a colour (integer) op.
         # paint/5 (USAGE kappa2 pdim.esp:606) with an integer (colour) op is
         # refused loudly too (it was a STOP until step 2 of m8_stops.md;
@@ -8682,7 +8831,7 @@ end."""
         rows = list(fr.rows)
         (_o, hidden), = K.call_class_method(m, 'simpos##standard_io_window', 'create', [K.NIL, K.Var()])
         for args in [('copy', 0, 0, w, 0, 0, 60, 40, K.Vec([0, 1, 0, 1, 0, 0])),
-                     ('copy', hidden, 0, 0, 20, 20, 60, 40, A('copy')),
+                     ('copy', hidden, 0, 0, 20, 20, 60, 40, A('exclusive_or')),
                      ('copy', w, 0, 0, 200, 20, 60, 40, A('copy')),
                      ('copy', w, 0, 0, 20, 20, 60, 40, 1),
                      ('paint', 1, 1, A('light_paint'), 1)]:
@@ -9543,7 +9692,7 @@ end."""),
         # my_mode_changer, not loaded: an empty class here).
         # Injections, OBSERVED: the table after test_win_m10_keys (P1).
         k = self.m10_key
-        m, fr, stop = self.pmacs_run('select', [k(self.C_X)] + self.m10_keys('b'))
+        m, fr, stop = self.pmacs_run('select', [k(self.C_X)] + self.m10_keys('b') + [k(13)])
         w = self.m10_window(m)
         E = K.deref(m.get_slot(w, 'editor'))
         self.assertEqual(E.cid, 'simpos##my_buffer_selecter')

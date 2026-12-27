@@ -1,0 +1,13 @@
+% TM-784 p16, PRINTED (its hyphens in names written `_`)
+class pp_information_for_example has
+:pp_info(Class, Category, PP_info) :-
+        pp_info(Category, PP_info);
+local
+pp_info(top_category, [{program, list1}]);
+pp_info(statement, [{s(if), dum},
+                    {test, dum},
+                    {s(then), nltab(2)},
+                    {statement, dum},
+                    {s(else), nltab(2)},
+                    {statement, dum}]);
+end.

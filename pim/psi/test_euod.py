@@ -89,7 +89,11 @@ class Session(unittest.TestCase):
                                          'premise1', 'premise2', 'conclusion', 'rule_save',
                                          'sheet', 'sheet_new', 'assume_a', 'assume_ab', 'forward',
                                          'apply_rule'])
-        self.assertIn('simpos##process:suspend/2 + dispatcher @4', rep['where'])
+        # the sheet's editor process waits on its port set.  Until the merge
+        # with F6's kernel suspend (2026-12-27) the first frame was the Syn
+        # 'simpos##process:suspend/2 + dispatcher @4', as test_papyrus's
+        self.assertEqual(rep['where'][0].split(' @')[0], 'simpos##process')
+        self.assertIn('euodhilos##prf_editor:goal/1 @14', rep['where'])
         # OBSERVED 2026-12-10 (docs/simpos/screens/euod_1-14): the system
         # menu with EUODHILOS; the LOGIC menu (** new **, ** end **); the
         # name window; the function menu `pred`; SYNTAX : pred with save
@@ -160,12 +164,15 @@ class Install(unittest.TestCase):
         # INSTALL 3's seven directories and the reconstructed classes
         # (MEASURED 2026-12-10).  CIL (2026-12-15): espc's set_slot/3 row
         # (blt 2f, psi/readme/cil.md) compiles kk_delete delete/2 and the 5
-        # locals calling it: 42 -> 36 refused (MEASURED against espc.py
+        # locals calling it: 42 -> 36 refused; DESQ (merged 2026-12-27, a
+        # variable bound after the call that names it): 36 -> 10 (MEASURED against espc.py
         # before that row)
+        # Kappa-II (2026-12-26): espc's rows for its built-ins and bytes#
+        # (psi/readme/kappa2.md): 36 -> 10 refused, none newly refused
         import euod
         ts, rep = euod.compile_package()
         self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused']),
-                          rep['replaced']), (162, 1, 0, 36, ['euodhilos##kk_gc']))
+                          rep['replaced']), (162, 1, 0, 10, ['euodhilos##kk_gc']))
         self.assertEqual(rep['dropped'], ['WFFED/wffed1.esp: 3 items not parsed'])
 
     def test_fonts(self):

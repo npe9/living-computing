@@ -130,7 +130,7 @@
   {
    "name": "text_field_not_keyed",
    "file": "psi/standin/standard_choice_window.esp",
-   "old": "keyed_item({_, string, A, K, _, V, _}, K, V) :- A \\== no_select, !;\n",
+   "old": "keyed_item({_, string, _, K, _, V, _}, K, V) :- K \\== no_select, !;\n",
    "new": "",
    "expect": [
     "test_make_txt",

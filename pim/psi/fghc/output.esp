@@ -1,0 +1,81 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  OUTPUT.ESP and
+% LOG.ESP: what is written to standard-I/O, and the log (p8 (c)): the file
+% `-fghc-.log`, lengthened when it exists.
+
+class fghc_output has
+
+attribute window := 0, log := "";
+
+:window(C, W) :- C!window := W;
+:put(C, S) :- :putt(C!window, S), logged(C, S);
+:line(C, S) :- :putl(C!window, S), logged(C, S), logged(C, "\n");
+:lines(_, []) :- !;
+:lines(C, [S | Ss]) :- :line(C, S), :lines(C, Ss);
+
+% what is typed is on the window already
+:typed(C, S) :- logged(C, S), logged(C, "\n");
+
+% the log is written out when logging goes off and when the system ends
+% (OURS: SIMPOS's file would grow as it is written)
+:flush_log(C) :- string(C!log, 0, _), !;
+:flush_log(C) :-
+        old_log(Old),
+        :join(#fghc_util, [Old, C!log], S), string(S, N, _),
+        :create(#standard_output_file, Out, "me:-fghc-.log"),
+        :putb(Out, S, N), :close_output(Out),
+        C!log := "";
+
+% a term as text, by the print depth and length (p8 (d))
+:text(_, T, S) :-
+        limited(T, #fghc_state!depth, #fghc_state!length, L),
+        writer(W), :term_text(#pmacs_window, W, L, S);
+:full_text(_, T, S) :- writer(W), :term_text(#pmacs_window, W, T, S);
+% with the variables' names, [{Name, Variable}...]
+:named_text(_, T, Vs, S) :- writer(W), :term_text(#pmacs_window, W, T, Vs, _, S);
+
+% a new line on a window or the log
+:new_line(C) :- :putl(C!window, ""), logged(C, "\n");
+
+local
+writer(W) :- #fghc_writer!last \== 0, !, W = #fghc_writer!last;
+writer(W) :- :new(#fghc_writer, W), :create(#operator_pool, P), :add(#fghc_operator, P),
+        W!operators := P, #fghc_writer!last := W;
+
+logged(C, S) :- #fghc_state!logging == on, !, :join(#fghc_util, [C!log, S], T), C!log := T;
+logged(_, _);
+
+old_log(S) :- :retrieve(#directory, F, "me:-fghc-.log", _), !, S = F!contents;
+old_log("");
+
+% deeper than the depth, or past the length: `...` (the mark OURS)
+limited(T, _, _, T) :- unbound(T), !;
+limited(T, _, _, T) :- atomic(T), !;
+limited([X | Y], D, N, L) :- !, below(D, D1), elements([X | Y], D1, N, N, L);
+% Module@Goal and a conjunction are not a level (OURS)
+limited({(@), M, G}, D, N, {(@), M, L}) :- !, limited(G, D, N, L);
+limited((A, B), D, N, (K, L)) :- !, limited(A, D, N, K), limited(B, D, N, L);
+limited(T, D, N, L) :- stack_vector(T, K), !, below(D, D1), new_stack_vector(L, K),
+        arguments(0, K, T, D1, N, L);
+limited(T, _, _, T);
+below(D, D1) :- D1 = D - 1;
+elements(L, _, _, _, L) :- unbound(L), !;
+elements([X | Y], D, K, N, L) :- !, first_ones(K, D, X, Y, N, L);
+elements(T, _, _, _, T);
+first_ones(0, _, _, _, _, (...)) :- !;
+first_ones(K, D, X, Y, N, [A | L]) :- inside(X, D, N, A), K1 = K - 1, elements(Y, D, K1, N, L);
+arguments(K, K, _, _, _, _) :- !;
+arguments(I, K, T, D, N, L) :- vector_element(T, I, X), inside(X, D, N, A),
+        vector_element(L, I, B), B = A, J = I + 1, arguments(J, K, T, D, N, L);
+inside(X, _, _, X) :- unbound(X), !;
+inside(X, _, _, X) :- atomic(X), !;
+inside(X, _, _, X) :- string(X, _, _), !;
+inside(_, 0, _, (...)) :- !;
+inside(X, D, N, A) :- limited(X, D, N, A);
+end.
+
+class fghc_writer has
+% what term_text/4 reads of a window: its operators (OURS)
+attribute last := 0;
+instance
+attribute operators := 0, unparsing_operators := 0, quote_atom := on;
+end.

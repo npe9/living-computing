@@ -1,23 +1,21 @@
-% SCAFFOLDING stand-in for SIMPOS's class
-% `standard_popup_multi_select_scrolling_menu`, compiled by psi/espc.py
-% into the package `simpos`.  It is NOT SIMPOS: the class is lost
-% (docs/simpos/subsystems/window.md §0.3; §1.4 as_multiple_select).
-% EUODHILOS (IFS No.28, 2026-12-26): the sheet of thought's SAVE PROOFS
-% menu, PROOF/proof1.esp:84 `:create(#standard_popup_multi_select_
-% scrolling_menu,[nature([as_menu_input]),items_list([]),size(ch(20),
-% ch(20)),title(" SAVE PROOFS"),font(Font)],Menu)`; the census
-% (docs/simpos/required/classes.tsv) has it in EUODHILOS alone, with
-% add_items/3, clear_items/1, hide/1, read/2, show/1.
+% SCAFFOLDING stand-in for SIMPOS's class `standard_popup_multi_select_scrolling_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the multiple-select
+% menus).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: window.esp:329, :478, :713.
 %
-% THE NATURE LIST IS INFERENCE: as temporary_multiple_select_menu.esp,
-% temporary_menu.esp's menu.  NOT STOOD IN, as there: choosing several
-% items (read/2 answers the one item chosen, OURS); the scrolling (every
-% item drawn, OURS).  It has no method of its own.
-% LABEL: INFERENCE (the composition; every body the natures')
+% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): popup_
+% as in standard_popup_scrolling_menu.esp (at the mouse, stays when the
+% mouse leaves), the policy multiple_select_scrolling_menu.esp's.
 
 class standard_popup_multi_select_scrolling_menu has
 
 nature
-        temporary_menu;
+        multiple_select_scrolling_menu;
+
+instance
+
+% OURS: popup_window.esp's (the other base class is in the nature list)
+attribute at_mouse := yes;
 
 end.

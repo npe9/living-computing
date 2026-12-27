@@ -1,0 +1,49 @@
+% ASTRON (TM-587), RECONSTRUCTED-FROM-MANUAL: ATMS file (10) basic.esp of
+% §8.1 (p34).  No ASTRON source is held: the report prints the file, class,
+% slot and method names and no bodies, so every body in these files is OURS.
+% This file: list and name helpers shared by the ATMS classes.  OURS.
+
+class basic has
+
+% names node1, ass1, just1, env1: the form of Figs. 10-11 (p40, p42);
+% "env" from Fig. 10's ENV2.
+:new_name(_, Prefix, N, Atom) :-
+        :get_number_string(#symbolizer, N, S),
+        :append(#string, [Prefix, S], T),
+        :enter_atom(#symbolizer, Atom, T);
+
+:member(_, X, L) :- mem(X, L), !;
+:append(_, A, B, C) :- app(A, B, C);
+:length(_, L, N) :- len(L, 0, N);
+:reverse(_, L, R) :- rev(L, [], R);
+
+% what a slot keeps: atoms and integers as they are, terms and lists
+% frozen (TM-388 PDF p110: a slot may not hold a list)
+:kept(_, X, F) :- atomic(X), !, F = X;
+:kept(_, X, F) :- object(X, _, _), !, F = X;
+:kept(_, X, F) :- freeze(X, F);
+
+% the object called Name in a list of objects with a `name` slot
+:named(_, Name, L, O) :- find(L, Name, O);
+:names(_, L, Ns) :- names(L, Ns);
+
+% [n1,n2] as text, for the listings
+:names_string(C, L, S) :- names(L, Ns), text(Ns, Ts), :append(#string, ["{" | Ts], S);
+
+local
+mem(X, [Y | _]) :- X == Y, !;
+mem(X, [_ | L]) :- mem(X, L);
+app([], L, L);
+app([X | A], B, [X | C]) :- app(A, B, C);
+len([], N, N) :- !;
+len([_ | L], K, N) :- K1 = K + 1, len(L, K1, N);
+rev([], R, R) :- !;
+rev([X | L], A, R) :- rev(L, [X | A], R);
+find([O | _], Name, O) :- O!name == Name, !;
+find([_ | L], Name, O) :- find(L, Name, O);
+names([], []) :- !;
+names([O | L], [N | Ns]) :- N = O!name, names(L, Ns);
+text([], ["}"]) :- !;
+text([N], [S, "}"]) :- !, :get_atom_string(#symbolizer, N, S);
+text([N | Ns], [S, "," | Ts]) :- :get_atom_string(#symbolizer, N, S), text(Ns, Ts);
+end.

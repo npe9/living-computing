@@ -1,0 +1,10 @@
+% test_out.kl1: a line `@X` in the window, for the tests.  OURS.
+:- module test_out.
+:- public print/1, print_all/2.
+print(X) :- true | print_all([X],_).
+% when all of the list have values; Done after that
+print_all(L,Done) :- true | ground(L,Ok), print1(Ok,L,Done).
+print1(ok,L,Done) :- true | pool_host:window(W,"out"),
+    W=[putb("@"),putq(L),nl], Done=done.
+ground([],Ok) :- true | Ok=ok.
+ground([X|Xs],Ok) :- wait(X) | ground(Xs,Ok).

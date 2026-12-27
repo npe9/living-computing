@@ -156,7 +156,7 @@ labelled there.  In brief:
   of the resource (VPIM f_Consume / f_SlitCheck_Sub / f_ForceReschedule,
   HELD-SOURCE; the share OURS).  PE_NATIVE_INJECT=no_prio,no_consume
   (the native System's names, read here too) turns them off: the LIFO
-  without priorities and S0's "resource_low again" rule, as before.
+  without priorities, as before.
   The inbox bell (row 20 across PEs) is the native System's on OS
   threads only; here, as in its deterministic mode, there is none.
 
@@ -290,8 +290,11 @@ class Prio:
         return self.mask.bit_length() - 1 if self.mask else None
 
 
+ENTRIES = 1 << 20       # an external ID's entry numbers: VPIM's 20-bit export offset
+
+
 def ext_id(pe, entry):
-    if not (0 <= pe < 256 and 0 < entry < 1 << 20):
+    if not (0 <= pe < 256 and 0 < entry < ENTRIES):
         raise Unimplemented('an external reference ID out of range: PE %d, entry %d' % (pe, entry))
     return pe << 24 | entry
 
@@ -307,12 +310,13 @@ def id_entry(ident):
 class PE(pimm.Machine):
     """One processing element.  Made by System from a loaded machine."""
     VAR_TAGS = pimm.Machine.VAR_TAGS + (EUNDF, EHOOK)
+    bind_marks = True       # pimm.Machine.bind: a marked path marks the value
 
     def setup(self, system, pe):
         self.system = system
         self.pe = pe
         self.exports = {}           # entry -> the exported word
-        self.next_export = 1        # entries are never reused
+        self.next_export = 1        # next_entry: reused only past the last number
         self.wec = {}               # black entry -> its WEC (negative: what it gave out)
         self.black = {}             # (tag, address) of a black entry's word -> entry
         self.imports = {}           # entry -> {'id', 'cell', 'read', 'tag', 'black', 'wec'}
@@ -681,6 +685,13 @@ class PE(pimm.Machine):
         self.reg[y] = (INT, self.system.n)
         self.reg[z] = (INT, 1)
 
+    def goes_indirect(self, v):
+        """forward would export the external cell at v again (indirectly)"""
+        ent = self.imports[self.mem[v[1]][1]]
+        if not ent['black']:
+            return bool(v[0] & 1)
+        return bool((v[0] & 1 or ent['read'] is not None or ent['multi']) and ent['wec'] < 2)
+
     def i_unbound(self, pc, x, y, z, c16):
         v = self.deref(self.reg[x])
         if self.is_ex(v) and self.mem[v[1]][0] & ~1 == EXVAL:
@@ -701,6 +712,18 @@ class PE(pimm.Machine):
             self.ran('unbound/2 thrown to the owner')
             r = self.new_var()
             k = id_pe(self.imports[self.mem[v[1]][1]]['id'])
+            if self.goes_indirect(v):
+                # the owner would get a reference back to this PE and throw
+                # the goal here again, for ever (ExReps, IFS No.6, polls so).
+                # VPIM sends the cell's own ID (f_Send_IntClMsg_ThrowUnbound_
+                # Sub), and asks for a black one if it cannot.  OURS, the
+                # same end with the messages there are: the external cell
+                # made one with a new variable here by %unify, and the goal
+                # thrown with that; a pair of PEs' messages keep their order,
+                # so the owner's value, if any, is here before the answer
+                self.ran('unbound/2 of a reference that would go indirect')
+                v0, v = v, pimm.marked(self.new_var())
+                self.send_unify(v0[1], v)
             self.throw(k, self.stubs['unbound']['addr'], [v, r])
             self.reg[y] = r
             return
@@ -850,8 +873,7 @@ class PE(pimm.Machine):
         root of the collector, holds the record."""
         h = self.homes.get(sh)
         if h is None:
-            e = self.next_export
-            self.next_export += 1
+            e = self.next_entry()
             w = (SHREC, sh)
             self.exports[e] = w
             self.wec[e] = 0
@@ -1039,10 +1061,11 @@ class PE(pimm.Machine):
         # the Bluespec lockstep pins (lockstep_shoen3 'resource: reported
         # again': the second resource_low only at the next park); there
         # a one-machine nq13 still parks (open)
-        # Since the scheduler (2026-12-24, row 9) the Listener's monitor
-        # runs first by its priority, as on PIM/m: the rule applies only
-        # under PE_NATIVE_INJECT=no_prio (as in ref/native's pe.rs)
-        if self.prio is None and self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
+        # From 2026-12-24 to 2026-12-27 the rule applied only without
+        # priorities; but a job spread over PEs can take the shoens above
+        # it past one whole grant, and nothing then asked for the next
+        # (ref/native's pe.rs, the same function, says which runs)
+        if self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
                 and self.mem[sh + SH_GOAL][1] \
                 and not self.mem[sh + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
             self.ran('resource_low again after allow_resource_report')
@@ -1317,8 +1340,7 @@ class PE(pimm.Machine):
             e = self.black[key(w)]
             self.ran('black entry again')
         else:
-            e = self.next_export
-            self.next_export += 1
+            e = self.next_entry()
             self.exports[e] = w
             if black:
                 self.black[key(w)] = e
@@ -1327,6 +1349,23 @@ class PE(pimm.Machine):
         if black:
             self.wec[e] -= WEC_UNIT
         return ext_id(self.pe, e)
+
+    def next_entry(self):
+        """The next free export entry: upward from the last one, and past
+        the last number from 1 again, over the entries still in use (pe.rs
+        next_entry; OURS, the machine kept a free list)."""
+        if len(self.exports) >= ENTRIES - 1:
+            raise Unimplemented('the export table of PE %d is full: %d entries in use' % (
+                self.pe, len(self.exports)))
+        e = self.next_export
+        while True:
+            if e >= ENTRIES:
+                e = 1
+            if e not in self.exports:
+                break
+            e += 1
+        self.next_export = e + 1
+        return e
 
     def free_entry(self, e):
         w = self.exports.pop(e)
@@ -1415,7 +1454,10 @@ class PE(pimm.Machine):
         """The words of a message for w at level 0, sent to PE dst."""
         d = self.deref(w)
         t, mrb = d[0] & ~1, d[0] & 1
-        if t in (INT, ATOM, VECT0):
+        if t in (INT, ATOM, pimm.FLT, VECT0):
+            # FLT too: VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`
+            # (f_int_cl_put_logical_packet_data.psl.c 1229); PIM/m's is
+            # one word, an IEEE single (mmi's DIS, 2026-12-27)
             return [(t, d[1])]
         if t in (pimm.COD, pimm.MOD):
             # code, or a module, as the thrown goal's code goes (rung M4:
@@ -1443,7 +1485,7 @@ class PE(pimm.Machine):
         """The words of a message for w at level 1."""
         d = self.deref(w)
         t = d[0] & ~1
-        if self.unbound(d) or t in (INT, ATOM, VECT0, pimm.COD, pimm.MOD):
+        if self.unbound(d) or t in (INT, ATOM, pimm.FLT, VECT0, pimm.COD, pimm.MOD):
             return self.level0(d, dst)
         self.ran('level 1 %s' % ('list' if t == LIST else 'string' if t == STRG
                                  else 'long vector' if t == LONG_VECT else 'vector'))
@@ -1485,6 +1527,21 @@ class PE(pimm.Machine):
             self.send(id_pe(ent['id']), pk)
         return ent['read']
 
+    def i_read_eagerly(self, pc, x, y, z, c16):
+        """`alternatively` on N PEs: the %read of each external cell noted
+        by the clauses before it, the last noted first, the suspension
+        stack unchanged (HELD-SOURCE, VPIM f_ReadEagerly, f_reduce_susp_
+        resume.psl.c: "the hooking is done by the suspend that may
+        follow"; TM-1044 s3 alternatively()).  The clause after it is then
+        tried, so a goal that polls a variable of another PE this way
+        learns its value at a later poll.  Before (seqanal, IFS No.68,
+        2026-12-27) no %read was sent, and sga.kl1's generate/11 never saw
+        its Stop.  One %read a cell (send_read), as the RDHOK case there"""
+        for var in reversed(self.waiting):
+            if self.mem[var][0] in EX_TAGS:
+                self.ran('eager read')
+                self.send_read(var)
+
     def send_release(self, ent):
         """%release of an import (dropped): {8, ID}, black {8, ID, WEC}."""
         pk = [(INT, M_RELEASE), (ent['tag'], ent['id'])]
@@ -1492,11 +1549,26 @@ class PE(pimm.Machine):
             pk.append((INT, ent['wec']))
         self.send(id_pe(ent['id']), pk)
 
-    def send_unify(self, cell_addr, v):
+    def send_unify(self, cell_addr, v, shared=False):
         """A unification of the external cell with v (not a variable of
-        this PE): %unify to the owner; the cell is v here."""
+        this PE): %unify to the owner; the cell is v here.  shared: the
+        reference to the cell has its MRB on.  Then, or when the cell was
+        imported twice or has a read pending, something here still leads
+        to the cell and so to v: v goes out with its MRB on, so that when
+        it is an external cell too its import entry stays (OURS,
+        2026-12-27; ref/native src/pe.rs send_unify, the same)."""
         cell = self.mem[cell_addr]
         ent = self.drop_import(cell[1])
+        # any value is marked, not only an external cell (celplace,
+        # 2026-12-27: a goal waits on the reply's variable, which v is
+        # bound to below, a second path to v)
+        if shared or ent['multi'] or ent['read'] is not None:
+            v = self.deref(v)
+            if self.is_ex(v):
+                self.ran('external cell to a shared external cell')
+                v = (v[0] | 1, v[1])
+            else:
+                v = pimm.marked(v)
         dst = id_pe(ent['id'])
         # a black ID takes all its WEC with it (VPIM f_GetExrefIdAndWec_forUnify1_BEX)
         self.send(dst, [(INT, M_UNIFY), (INT, 0), (INT, 0), (INT, 0), (INT, 0),
@@ -1656,7 +1728,7 @@ class PE(pimm.Machine):
     def get0(self, pk, i):
         """A level-0 word of a message at pk[i]: (the word here, next i)."""
         w = pk[i]
-        if w[0] & ~1 in (INT, ATOM, VECT0):
+        if w[0] & ~1 in (INT, ATOM, pimm.FLT, VECT0):
             return w, i + 1
         if w[0] in (pimm.COD, pimm.MOD, CODE_ID, MODULE_ID):
             return self.code_in(w), i + 1
@@ -1844,7 +1916,7 @@ class PE(pimm.Machine):
         v = self.deref(w)
         if self.is_ex(v):
             self.ran('merger input to external cell')
-            self.send_unify(v[1], strm)
+            self.send_unify(v[1], strm, v[0] & 1)
             return
         if self.unbound(v) and self.mem[v[1]][0] & ~1 == EUNDF and v[1] != strm[1]:
             # an exported variable with no goal waiting is a variable
@@ -1852,6 +1924,10 @@ class PE(pimm.Machine):
             # f_Unify_MGHOK_UNDF_Sub takes UNDF or EUNDF; row 2, 2026-12-23)
             self.ran('merger input to an exported variable')
             self.mem[v[1]] = (REF | (v[0] | strm[0]) & 1, strm[1])
+            return
+        if self.unbound(v) and self.mem[v[1]][0] & ~1 == EHOOK:
+            self.ran('merger input to an exported variable goals wait on')
+            self.merger_wait(v, strm)       # HookGrp() has EHOOK too
             return
         return pimm.Machine.merger_bind(self, strm, w)
 
@@ -1871,10 +1947,14 @@ class PE(pimm.Machine):
             self.ran('merger tail an exported variable')
             self.mem[tref[1]] = (REF | tref[0] & 1, c)
             return None
+        if cell[0] & ~1 == EHOOK:
+            self.ran('merger tail an exported variable goals wait on')
+            self.merger_wait(tref, (REF, c))
+            return None
         if cell[0] not in EX_TAGS:
             return pimm.Machine.merger_tail_other(self, tref, c, cell)
         self.ran('merger tail an external cell')
-        self.send_unify(tref[1], (REF | tref[0] & 1, c))
+        self.send_unify(tref[1], (REF | tref[0] & 1, c), tref[0] & 1)
         return None
 
     def merger_output(self, out, w):
@@ -1890,10 +1970,21 @@ class PE(pimm.Machine):
             self.ran('merger output to an external cell')
             self.unify(o, w)
             return
+        if not self.unbound(o):
+            # bound by the reader itself (alignga's master ends its stream
+            # with [], IFS 94, 2026-12-27; then the merger closes it): the
+            # same `default` arm, also f_Unify_MGHOK_NIL_Sub's
+            self.ran('merger output already bound')
+            self.unify(o, w)
+            return
         return pimm.Machine.merger_output(self, out, w)
 
     def bind(self, ref, w):
         c = self.mem[ref[1]]
+        if c[0] & ~1 == EHOOK and w[0] & ~1 == REF and self.mem[w[1]][0] == pimm.MGHOK:
+            self.ran('merger input to an exported variable goals wait on')
+            self.merger_wait(ref, w)            # not bound: it stays exported
+            return
         if c[0] & ~1 == EHOOK:
             # its goals woken as a plain variable's are (TM-1044: an
             # EHOOK is a HOOK that is exported)
@@ -1916,6 +2007,19 @@ class PE(pimm.Machine):
         self.mem[g + G_STATUS] = (INT, TAKEN)
         self.answer((EXREF, self.mem[g + G_ARGS + 1][1]), d)
 
+    def unsafe_for(self, var, ex):
+        """The binding order rule, which keeps two PEs from pointing at
+        each other: an exported variable is not bound to an unsafe external
+        reference (TR-390 6.1, printed pp. 16-17; TM-1044 s9 1672-1693:
+        unsafe, %unify with the variable as its second argument; safe,
+        bound here).  Safe: the exporting PE's number is below this PE's
+        (TM-1044 s9 799-805).  A variable never exported is bound always
+        (s9 1666-1668), and an EXVAL cell is a value on its way."""
+        cell = self.mem[ex[1]]
+        if self.mem[var[1]][0] & ~1 not in (EUNDF, EHOOK) or cell[0] & ~1 == EXVAL:
+            return False
+        return id_pe(self.imports[cell[1]]['id']) > self.pe
+
     def unify(self, a, b):
         da, db = self.deref(a), self.deref(b)
         ea, eb = self.is_ex(da), self.is_ex(db)
@@ -1926,10 +2030,25 @@ class PE(pimm.Machine):
         if eb and da[1] == db[1]:
             return                              # the same external cell
         if self.unbound(db) and not eb:
+            if self.unsafe_for(db, da):
+                self.ran('exported variable to an unsafe external cell')
+                # kept here too, so on a marked path: its one black ID, by
+                # which the other PE knows it again
+                self.send_unify(da[1], pimm.marked(db))
+                return
             self.ran('variable to external cell')
             self.bind(db, da)                   # a variable here points at the cell
             return
-        self.send_unify(da[1], db)
+        # the cell held elsewhere too (its path's MRB on) points at db from
+        # now on, so what is sent is not db's only reference.  HELD-SOURCE:
+        # VPIM f_reduce_active_unify.psl.c f_IfSuccessActUnifyWithPtrMRBX,
+        # the new value's MRB the OR of the pointer's and its own.  Before
+        # (celplace on 4 PEs, recon/timewarp_router on 3, 2026-12-27) a
+        # single-reference ID was passed on, its import dropped and the cell
+        # left pointing at it
+        if da[0] & 1:
+            self.ran('unify with a cell held elsewhere')
+        self.send_unify(da[1], db, da[0] & 1)
 
 
 def key(w):

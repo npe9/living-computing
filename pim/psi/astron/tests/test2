@@ -1,0 +1,11 @@
+assume(a).
+assume(b).
+assume(c).
+assume(d).
+assume(e).
+justify(ab,[a,b]).
+justify(abc,[ab,c]).
+justify(ad,[a,d]).
+justify(ade,[ad,e]).
+justify(be,[b,e]).
+nogood([a]).

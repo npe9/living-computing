@@ -1,0 +1,38 @@
+% ASTRON (TM-587) §7.2 (1) (p25), RECONSTRUCTED-FROM-MANUAL: the class
+% assertion.  Class slots assertions, counter, name_to_obj; the class
+% method make_assertions; instance slots name, index, tms_node, fact, key:
+% all named there.  Bodies OURS.
+
+class assertion has
+
+attribute assertions := [], counter := 0, name_to_obj := [];
+
+:clear(C) :- C!assertions := [], C!counter := 0, C!name_to_obj := [];
+
+% :make_assertions(C, Fact, Node, ^A) (arguments OURS)
+:make_assertions(C, F, N, A) :-
+        :new(C, A),
+        C!counter := C!counter + 1,
+        A!index := C!counter,
+        :new_name(#basic, "assertion", C!counter, Name), A!name := Name,
+        A!tms_node := N,
+        :kept(#basic, F, FF), A!fact := FF,
+        :normal(#util, F, G), :kept(#basic, G, GF), A!pattern := GF,
+        :key(#util, G, K), A!key := K,
+        melt(C!assertions, As0), :append(#basic, As0, [A], As), freeze(As, AF),
+        C!assertions := AF,
+        melt(C!name_to_obj, NO0), freeze([{Name, A} | NO0], NOF), C!name_to_obj := NOF;
+
+% p36
+:check_assertion(C, Name) :- melt(C!name_to_obj, NO), pair(NO, Name, A), :one_assertion(#print, A);
+
+instance
+% pattern: the fact as matched (util normal/3); waiting: taken from
+% working memory 1 while out (inference.esp); both OURS
+attribute name := 0, index := 0, tms_node := 0, fact := 0, key := 0,
+          pattern := 0, waiting := no;
+
+local
+pair([{N, A} | _], Name, A) :- N == Name, !;
+pair([_ | L], Name, A) :- pair(L, Name, A);
+end.

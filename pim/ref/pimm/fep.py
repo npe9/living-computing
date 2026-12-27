@@ -289,6 +289,20 @@ STD_WINDOW = 'pimos_standard_io_window'
 # the same bytes, [1] then [1, ""] (psi/pmeter.py, psi/readme/pmeter.md,
 # 2026-12-18)
 PMETER = 'paragraph##performance_meter'
+# The PIMOS manual's own string I/O device (2026-12-26,
+# native_full_support row 27).  Its ESP text is HELD, printed whole in
+# pimosman.tar.Z Eman/e-strio.tex ("Example of Programming", "ESP program
+# on FEP"): class string_io_example of package my_device_package, nature
+# pimfep##as_pimos_string_io_device.  OURS: Fep.example_io, a stand-in in
+# Python that does what each clause of that text does; no ESP runs, and
+# its menu and its pmacs_window are records of ours, for whoever shows
+# the windows (ref/native/windows.py).  Its :trace_string_io(Obj) (the
+# SIMPOS debugger) does nothing here
+EXAMPLE = 'my_device_package##string_io_example'
+EXAMPLE_ITEMS = (('test', 0), ('analysis', 1), ('manipulate', 2), ('check', 3), ('exit', 4))
+# ids for windows the FEP's own programs make, which PIMOS knows nothing
+# of: above every device id (32 bits on the wire)
+OWN_WINDOW = 1 << 32
 # The scripted login (fep_services.md 7.5): Node "local" (SOURCED,
 # login.kl1:1256), RN "pmpsi" and RP "" (OURS; the name HELD in
 # login.com), UN "pimos" and UP "" (HELD FILE, pimos.logins), the ID 0
@@ -493,6 +507,8 @@ class Fep:
             self.held[dev] = 'getl'
             self.last_getl = dev
             return None
+        if name == EXAMPLE:
+            return self.example_io(dev, command, data)
         if name == PMETER:
             # rmonitor.esp execute/4 (above, PMETER): "" to every command
             if command == 2:
@@ -506,6 +522,88 @@ class Fep:
             n = int.from_bytes(data[:2], 'big')
             return [NORMAL, jis('>sys>user>') + data[4:4 + 2 * n]]
         raise FepError('device %d: io(%r, %r) on %s' % (dev, command, data, name))
+
+    def own_window(self, title, size, at):
+        """A window made by a program on the FEP, not by PIMOS (OURS, a
+        record as a PIMOS window's); at None: where the mouse is."""
+        dev = OWN_WINDOW + self.__dict__.setdefault('own_windows', 0)
+        self.own_windows += 1
+        self.windows.add(dev)
+        w = self.window(dev)
+        w.update(title=jis(title), size=size, at=w['mouse'] if at is None else at, state='shown')
+        self.window_note(dev, 'create')
+        self.window_note(dev, 'shown')
+        return dev
+
+    def own_putl(self, dev, text):
+        self.window_text(dev, text + '\n')
+        self.log.append((dev, text + '\n'))
+
+    def example_io(self, dev, command, data):
+        """EXAMPLE's :io/4, clause by clause (e-strio.tex, HELD).  A
+        clause that fails, or no clause for the command, is abnormal
+        (e-strio.tex "Method to be defined"; e-ioctrl.tex io/3)."""
+        if not isinstance(data, bytes):
+            raise FepError('device %d: io(%r, %r) on %s' % (dev, command, data, EXAMPLE))
+        made = self.__dict__.setdefault('example', {})
+        if command == 0:
+            # :init/3: the menu, then the echo window at the size and
+            # position (dots) of Input's first four elements; answers "".
+            # string_element/3 past the end fails, the menu already made
+            menu = self.own_window('MENU', (max(len(t) for t, _v in EXAMPLE_ITEMS), len(EXAMPLE_ITEMS)), None)
+            made.setdefault(dev, dict(all=[], echo=None))
+            made[dev]['all'].append(menu)
+            made[dev]['menu'] = menu
+            for text, _value in EXAMPLE_ITEMS:
+                self.own_putl(menu, text)
+            if len(data) < 8:
+                return [ABNORMAL]
+            sx, sy, x, y = struct.unpack('>4H', data[:8])
+            made[dev]['echo'] = self.own_window(
+                'ECHO WINDOW', (max(sx // FONT_CELL[0], 1), max(sy // FONT_CELL[1], 1)), (x, y))
+            made[dev]['all'].append(made[dev]['echo'])
+            return [NORMAL, b'']
+        if command in (1, 2) and dev in made and made[dev]['echo'] is not None:
+            self.own_putl(made[dev]['echo'], unjis(data))
+            if command == 2:
+                return [NORMAL, b'']            # :write_to_window/3
+            # :read_from_menu/3: held until an item is chosen, then
+            # answers one character, the item's value (Fep.choose)
+            self.held[dev] = 'menu'
+            self.held[made[dev]['menu']] = 'getl'
+            return None
+        # (1 or 2 before 0: no window in the slot, so the send to it
+        # fails, INFERENCE)
+        return [ABNORMAL]
+
+    def choose(self, menu, line):
+        """A line typed at EXAMPLE's menu: an item's name chooses it, as
+        the mouse's click on it does on a PSI (OURS).  False: no such
+        item, nothing chosen and the menu still waits."""
+        value = dict(EXAMPLE_ITEMS).get(line.strip())
+        if value is None:
+            self.window_note(menu, 'nochoice')
+            return False
+        dev = [d for d, m in self.example.items() if m['menu'] == menu][0]
+        del self.held[menu], self.held[dev]
+        self.answer(dev, [NORMAL, value.to_bytes(2, 'big')])
+        return True
+
+    def example_close(self, dev):
+        """The device's end: :pimos_user_exit/1 (e-strio.tex, HELD)
+        writes "Terminate Device" in the echo window.  The windows then
+        go with the program that made them (OURS)."""
+        m = self.__dict__.get('example', {}).pop(dev, None)
+        if m is None:
+            return
+        if m['echo'] is not None:
+            self.own_putl(m['echo'], 'Terminate Device')
+        self.held.pop(dev, None)
+        for w in m['all']:
+            self.held.pop(w, None)
+            self.window_note(w, 'close')
+            self.windows.discard(w)
+            del self.win[w]
 
     def command(self, unit, lun, cdb, length, direction, data):
         """One scsi_command.  Returns (result, bytes received), or None
@@ -596,9 +694,10 @@ class Fep:
         Called when attention_pending is set (by demo.py --shell's
         SIGINT handler), at the next RECEIVE.  False if no console
         device has asked a getl yet."""
-        held = [d for d, k in sorted(self.held.items()) if k == 'getl']
+        # (a window of the FEP's own program is no device of PIMOS's)
+        held = [d for d, k in sorted(self.held.items()) if k == 'getl' and d < OWN_WINDOW]
         dev = held[0] if held else getattr(self, 'last_getl', None)
-        if getattr(self, 'focus', None) in self.windows:
+        if getattr(self, 'focus', None) in self.windows and self.focus < OWN_WINDOW:
             dev = self.focus        # the window the user chose (getl_device)
         if dev is None:
             return False
@@ -627,6 +726,8 @@ class Fep:
                 return True
             if k == kind == 'getl' and dev == self.getl_device():
                 self.script.pop(0)
+                if dev >= OWN_WINDOW:
+                    return self.choose(dev, what) or self.idle()
                 del self.held[dev]
                 if dev in self.windows:
                     self.window_text(dev, what + '\n')
@@ -907,11 +1008,18 @@ class Fep:
             return [NORMAL] + ATTRIBUTES
         if cmd == CREATE_STRING_IO and len(msg) == 5 and not self.known(dev):
             # {C, 601, Node, User, Password, Name}: an object of the
-            # program named (fep_services.md 6.4); the three a login
-            # uses
+            # program named (fep_services.md 6.4): the three a login
+            # uses, and the others above
             name = unjis(msg[4])
-            if name not in (REPLIER, SERVER, USER_DEVICE, STD_WINDOW, PMETER):
-                raise FepError('device %d: create_string_io of %r' % (dev, name))
+            if name not in (REPLIER, SERVER, USER_DEVICE, STD_WINDOW, PMETER, EXAMPLE):
+                # HELD: "If the specified ESP device (class) does not
+                # exist, abnormal is returned" (pimosman Eman/
+                # e-ioctrl.tex 1014, string I/O request device, create);
+                # PIMOS takes the 5 and makes no device
+                # (bios/fep_module/strio_dvc.kl1 60-63 reply/5, server/
+                # fep/string_io/strioRdvc.kl1 135-137).  Row 27,
+                # 2026-12-26; it was a FepError
+                return [ABNORMAL]
             self.strio[dev] = name
             return [NORMAL]
         if cmd == IO and len(msg) == 3 and dev in self.strio and dev not in self.held:
@@ -949,6 +1057,7 @@ class Fep:
             return None
         if cmd == CLOSE and len(msg) == 1 and (dev in self.strio or dev in self.windows):
             # fep_services.md 6.10: one reply [1]
+            self.example_close(dev)
             self.strio.pop(dev, None)
             self.windows.discard(dev)
             self.__dict__.get('unget', {}).pop(dev, None)
@@ -957,6 +1066,8 @@ class Fep:
         if cmd == ABORT and len(msg) == 1 and dev in self.held:
             # no reply to the 70; the request it interrupts gets 6
             # (fep_services.md 6.7)
+            if self.held[dev] == 'menu':
+                self.held.pop(self.example[dev]['menu'], None)
             del self.held[dev]
             return [ABORTED]
         if cmd == GET_DATE_TIME and len(msg) == 1 and dev in self.timers:

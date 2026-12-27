@@ -60,6 +60,8 @@ A13_BUGS = [
     ("EXE hides the branch address's AD and IF", "exec.rs", "ind.put(EXE, true);\n        if ", "ind.put(EXE, true);\n        if true {} else if "),
     ("EXE hides the refill address's DF", "exec.rs", "                    o.alarm = o.ind;\n", ""),
     ("AD beside IF whatever IF's mask bit", "exec.rs", "w >= WORDS && !(prot && on)", "w >= WORDS"),
+    ("no channel busy reject", "io.rs", "if base < 4 && cw.0 & STATUS != 0 {", "if false && base < 4 {"),
+    ("an EX chain has no time limit but 100,000 links", "exec.rs", "if links > 1000 { d.ind.put(USA, true); return Ok(d); }", "if links > 100000 { return Ok(d); }"),
 ]
 CHECKS = [["with_emu.sh", "run_ipl_test.sh"], ["with_emu.sh", "check_tape_reels.py"],
           ["with_emu.sh", "run_tape_test.sh"], ["with_emu.sh", "run_mcp_start_test.sh"], ["check_jobs.py"],

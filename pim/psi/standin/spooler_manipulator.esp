@@ -1,0 +1,115 @@
+% SCAFFOLDING stand-in for SIMPOS's program `spooler_manipulator` (the
+% system menu's `spooler` item, the held login.com's `{"spooler",
+% spooler_manipulator}`), compiled by psi/espc.py into the package
+% `simpos`.  It is NOT SIMPOS: the program is lost (2026-12-26;
+% psi/readme/simpos_tools.md §1a).
+%
+% THE SOURCES
+%   - IPSJ 36239 p7 (SIMPOS 2.50, 08-Sep-86; SCREENSHOT, docs/simpos/
+%     subsystems/notes/ipsj.md): the window `spooler manipulator`, its pane
+%     `Command` with Direct, Spool, Test, Manipulate (blurred), Cancel and
+%     EXIT, its pane `Listing` with a job a line, `0 : i3psi7::<file
+%     name>.1`;
+%   - IPSJ 114017 (4D-12) p1-2 (PROSE, TRANSLATION, same notes): the
+%     manipulator (1) switches spool mode and direct mode, (2) test prints,
+%     (3) cancels the spool file being printed, (4) operates on the queued
+%     spool files: delete, show and change the output parameters, change
+%     the output order; all by mouse.
+%
+% INFERENCE: the first job of the listing is the one being printed, so
+% Cancel takes that one; Manipulate shows the jobs to choose one, then what
+% to do with it; the parameters are the copies and the left margin
+% (set_left_margin/2 is the held `printer`'s, kappa2).
+% OURS: no printer is attached here, so in spool mode the jobs wait, and
+% Direct prints them, in order, as pages in `>sys>printer>`
+% (psi/spooler.py); the two panes as one menu of two columns, their names
+% its first row; the marks `*` on the mode; the windows' places; Test's
+% page; the words of the pop-ups.
+
+class spooler_manipulator has
+
+nature as_program;
+
+attribute last := 0;
+
+instance
+
+% INTERPOLATED (representation OURS): the menu now shown and its columns
+attribute menu := 0, columns := 0;
+
+% :goal(P) -- INTERPOLATED (selector PRINTED TM-100 Fig. 3.3, as_program's
+% goal; body RECONSTRUCTED-FROM-MANUAL / OURS, see the head).
+:goal(P) :- #spooler_manipulator!last := P, listed(P), loop(P), :kill(P!menu);
+
+local
+
+loop(P) :- :read(P!menu, C), C \== exit, !, command(C), !, listed(P), loop(P);
+loop(_);
+
+listed(P) :-
+        :listing(#printer_spooler, Jobs), rows(Jobs, 0, Rows),
+        :mode(#printer_spooler, Mode), marked(Mode, direct, D), marked(Mode, spool, S),
+        Columns = [[{"Command", no_select, head, ""},
+                    {D, string, direct, ""}, {S, string, spool, ""},
+                    {"  Test", string, test, ""}, {"  Manipulate", string, manipulate, ""},
+                    {"  Cancel", string, cancel, ""}, {"  EXIT", string, exit, ""}],
+                   [{"Listing", no_select, listing, ""} | Rows]],
+        freeze(Columns, ColumnsF), P!columns := ColumnsF,
+        :create(#librarian_command_menu, [{position, 200, 120}, {items_list, Columns}], M),
+        :set_title(M, "spooler manipulator"),
+        old_menu(P), P!menu := M, :activate(M), :select_window(#coordinator, M);
+
+old_menu(P) :- P!menu == 0, !;
+old_menu(P) :- :kill(P!menu);
+
+marked(direct, direct, "* Direct") :- !;
+marked(_, direct, "  Direct") :- !;
+marked(spool, spool, "* Spool") :- !;
+marked(_, spool, "  Spool");
+
+rows([], _, []) :- !;
+rows([S | Ss], K, [{S, string, {job, K}, ""} | Rs]) :- rows(Ss, K + 1, Rs);
+
+command(direct) :- !, :set_mode(#printer_spooler, direct);
+command(spool) :- !, :set_mode(#printer_spooler, spool);
+command(test) :- !, :test_print(#printer_spooler);
+command(cancel) :- :delete_job(#printer_spooler, 0), !;
+command(manipulate) :- :listing(#printer_spooler, Jobs), Jobs \== [], !, chosen(Jobs, K), job(K);
+command({job, K}) :- !, job(K);
+command(_) :- :self(#process, _);
+
+chosen(Jobs, K) :- items(Jobs, 0, Is), popup("Manipulate", Is, K);
+
+items([], _, [{"EXIT", 0, exit, ""}]) :- !;
+items([S | Ss], K, [{S, 0, K, ""} | Is]) :- items(Ss, K + 1, Is);
+
+popup(Title, Is, C) :- :create(#standard_popup_menu, [{title, Title}, {items_list, Is}], M),
+        :activate(M), :read(M, C), :kill(M);
+
+job(K) :- integer(K), :job_name(#printer_spooler, K, Name), !,
+        popup(Name, [{"delete", 0, delete, ""}, {"parameters", 0, parameters, ""},
+                     {"print first", 0, first, ""}, {"print earlier", 0, earlier, ""},
+                     {"print later", 0, later, ""}, {"EXIT", 0, exit, ""}], Op),
+        operated(Op, K);
+job(_);
+
+operated(delete, K) :- !, :delete_job(#printer_spooler, K);
+operated(parameters, K) :- !, :parameters(#printer_spooler, K, Copies, Margin),
+        :create(#standard_temporary_choice_window, [{choice_list, [
+                {"copies      :", choose, copies, [{"1", 1}, {"2", 2}, {"3", 3}, {"4", 4}], Copies, ""},
+                {"left margin :", choose, margin, [{"0", 0}, {"4", 4}, {"8", 8}], Margin, ""}]}], C),
+        :set_title(C, "parameters"), :set_position(C, 360, 280), :activate(C), :read(C, R),
+        parameters_set(K, R);
+operated(first, K) :- !, :move_job(#printer_spooler, K, 0);
+operated(earlier, K) :- K > 0, !, :move_job(#printer_spooler, K, K - 1);
+operated(later, K) :- !, :move_job(#printer_spooler, K, K + 1);
+operated(_, _);
+
+parameters_set(K, R) :- list(R), value_in(R, copies, C), value_in(R, margin, M), !,
+        :set_parameters(#printer_spooler, K, C, M);
+parameters_set(_, _);
+
+value_in([{K0, V} | _], K, V) :- K0 == K, !;
+value_in([_ | R], K, V) :- value_in(R, K, V);
+
+end.

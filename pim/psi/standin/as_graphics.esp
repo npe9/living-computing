@@ -43,6 +43,16 @@
 
 class as_graphics has
 
+% logisim (IFS No.59, 2026-12-26), OURS scope switch: `on` when a window
+% that copy/9 copies from while it is not on the screen keeps its DOTS (a
+% canvas: a surface pane of its inside, window_pane.esp create_surface/5;
+% TM-225 p10 the PSI kept a window's dots), not the list of its drawings.
+% simulation.esp's scroll_window (HELD-SOURCE) draws an endless trace in a
+% never-shown `cache`, scrolls it by `:transfer` and copies the part in
+% view.  `off`, the default, keeps ICOTEXT's 2000 x 2000 canvas, which
+% bitmap memory cannot hold, as drawings.  psi/app_link.py App.canvas.
+attribute keep_canvas := off;
+
 instance
 
 % OURS (2026-12-10): the background set by background/2, white at first.
@@ -93,10 +103,54 @@ attribute background := white;
 % solid.  INFERENCE: a style given by number, 0 the first of TM-785 p40's
 % list (solid, dotted); no held source gives the numbering.
 % LABEL: INFERENCE
+% cohlex (IFS No.65, 2026-12-27): the op given by number, on a window
+% made with color_pairs_list (USAGE kio_main.esp `:draw_line(Wobj,1,44,Esx,
+% 44,1,solid,1)`, `:draw_string(..,Font_16,1)`): the number of a colour of
+% those pairs, 0 the first pair's white, 1 its black.  On this one-plane
+% screen a number other than 0 draws as `set`, so what is drawn is seen;
+% 0 is still refused.  Likewise draw_filled_rectangle/8 and draw_string/6.
+% LABEL: INFERENCE (the numbers USAGE; one plane OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, St, Op) :- colour_number(Op), !,
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, set);
 :draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);
 :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [line, X1, Y1, X2, Y2, Wd, Op]);
+% logisim (IFS No.59, 2026-12-26): the style `dotted` (PRINTED TM-785 p40;
+% USAGE simulation.esp:1515 `:draw_line(Obj!cache,Pos,0,Pos,Height,1,dotted,
+% set)`, and gog, cbcdss, sme): every second dot of the line, from its first
+% end.  THE DOTS ARE OURS; the width is 1 in every held call.
+% LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
+:draw_line(W, X1, Y1, X2, Y2, 1, dotted, Op) :- op_name(Op), !,
+        kept(W, [dotted, X1, Y1, X2, Y2, Op]);
+% celplace (IFS No.57, 2026-12-27): the styles broken, alternate and dashed
+% (HELD USAGE annealing.esp line_type/2, `solid, broken, dotted, alternate,
+% dashed` for the energy curves of five temperatures in turn): the dots of
+% style_dots/2 below, from the line's first end.  voronoi (IFS No.20) uses
+% `broken` (draw_widow.esp:118 `:draw_line(Window,NX1,NY1,NX2,NY2,1,broken,
+% set)`) and `dashed` (backet.esp:44); dulcinea's list has them too.  THE
+% DOTS ARE OURS (TM-785 p7's icons name solid, dashed, dotted, dash-dot; no
+% lengths).
+% LABEL: INFERENCE (the names USAGE; the dots OURS)
+:draw_line(W, X1, Y1, X2, Y2, 1, St, Op) :- atom(St), style_dots(St, _), op_name(Op), !,
+        kept(W, [styled, X1, Y1, X2, Y2, St, Op]);
+% examds (IFS No.67, 2026-12-27): the style `dotted` at any other width (PRINTED
+% TM-785 p40; USAGE editor2/pwin.esp draw_l/7 `:draw_line(Win, ..., 2, dotted,
+% exclusive_or)`; MENDELS display.esp:1110-1141, a `link`, a synchronous
+% firing or an or-method's part, drawn dotted, an arc solid): Width dots on,
+% Width off, from the first end.  THE DOTS
+% ARE OURS.
+% LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
+:draw_line(W, X1, Y1, X2, Y2, Wd, dotted, Op) :- drawing(Wd, Op), !,
+        kept(W, [dashes, X1, Y1, X2, Y2, Wd, Op]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
+
+% :draw_lines(W, Pairs, Width, Style, Op) -- seqanal (IFS No.68,
+% 2026-12-27), as standard_io_window.esp's: each pair of points a line
+% INTERPOLATED (selector and arguments USAGE seqanal draw.esp:57; body OURS)
+% LABEL: INFERENCE (USAGE; the drawing draw_line/8's)
+:draw_lines(_, [], _, _, _) :- !;
+:draw_lines(W, [{(X1, Y1), (X2, Y2)} | L], Wd, St, Op) :-
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op), :draw_lines(W, L, Wd, St, Op);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): draw_rectangle/8 `(W, X, Y, Width, Height, Line, Style, Op)`,
@@ -112,6 +166,12 @@ attribute background := white;
 :draw_rectangle(W, X, Y, Wd, Ht, L, St) :- :draw_rectangle(W, X, Y, Wd, Ht, L, St, exclusive_or);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(L), !, :draw_rectangle(W, X, Y, Wd, Ht, 1, St, Op);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(St), !, :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op);
+% celplace (IFS No.57, 2026-12-27): the colour 1 in the operation's place.
+% HELD USAGE windows.esp:199-205 method_name/5: the same cell is drawn with
+% `solid,set` on a monochrome screen and `solid,1` on a colour one, so on
+% ours, monochrome, 1 is set; manipulator.esp:252 gives 1 on either.
+% LABEL: INFERENCE (from that pair)
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, 1) :- !, :draw_rectangle(W, X, Y, Wd, Ht, L, St, set);
 :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- drawing(L, Op), !,
         kept(W, [frame, X, Y, Wd, Ht, L, Op]);
 :draw_rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- op_name(Op), !,
@@ -120,16 +180,26 @@ attribute background := white;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): draw_filled_rectangle/6 `(W, X, Y, Width, Height, Op)` and /8
-% `(W, X, Y, Width, Height, _, Pattern, Op)`.
+% `(W, X, Y, Width, Height, Line, Pattern, Op)`.  Line, STRTGYSH (IFS
+% No.8, 2026-12-27): the width of the outline, drawn along the inside of
+% the rectangle's edge over the pattern, none for 0 (SCREENSHOT: the PSI's
+% screens of April 1992 in the archive, doc/images/shot0.ps to shot11.ps,
+% have a 1 dot outline round each cell that display2.esp draws with Line 1,
+% dot for dot 48 x 48 and 64 x 64; CBCDSS passes 0 where it wants a plain
+% shadow, draw_tree.esp:345).  Before, it was ignored.
 % LABEL: INFERENCE (the drawing OURS)
 :draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, _, _, _, _, Op) :- :graphics_refused(W, Op);
+% cohlex: the op a colour's number (draw_line/8 above)
+% LABEL: INFERENCE (as draw_line/8's)
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :- colour_number(Op), !,
+        :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, set);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
-:draw_filled_rectangle(W, X, Y, Wd, Ht, _, Pt, Op) :-
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :-
         op_name(Op), :pattern(#window_pane, Pt), !,
-        kept(W, [pattern, X, Y, Wd, Ht, Pt, Op]);
+        kept(W, [pattern, X, Y, Wd, Ht, Pt, Op]), outlined(W, X, Y, Wd, Ht, L, Op);
 :draw_filled_rectangle(W, _, _, _, _, _, Pt, _) :- :graphics_refused(W, Pt);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE window.md §2.5;
@@ -189,6 +259,15 @@ attribute background := white;
 % LABEL: INFERENCE (from MENDELS; the drawing OURS)
 :draw_polygon(W, Ps, Wd, solid, Op) :- drawing(Wd, Op), !,
         kept(W, [polygon, Ps, Wd, Op]);
+% cbcdss (2026-12-27; USAGE advise_t.esp get_type_line/3: broken and dotted,
+% 4 dots wide, a tree node's box): the points taken as an open polyline
+% (the caller gives the first point again), each horizontal or vertical
+% side in pieces: broken 12 dots on and 6 off, dotted as long as it is wide
+% on and off (the lengths OURS, no source prints them).  A slanted side
+% refuses loudly.
+% LABEL: INFERENCE (USAGE; the pieces OURS)
+:draw_polygon(W, Ps, Wd, St, Op) :- drawing(Wd, Op), dashes(St, Wd, On, Off), upright(Ps), !,
+        dashed(Ps, W, Wd, On, Off, Op);
 :draw_polygon(W, _, _, St, _) :- :graphics_refused(W, St);
 
 % kl1graph (IFS No.7, 2026-12-02): draw_graph/5.
@@ -237,6 +316,10 @@ attribute background := white;
 % standard_io_window.esp's draw_string/6 draws it (window_pane.esp
 % draw_string_in/6), kept with the other drawings.
 % LABEL: INFERENCE (the form USAGE; the drawing OURS)
+% cohlex: the op a colour's number (draw_line/8 above)
+% LABEL: INFERENCE (as draw_line/8's)
+:draw_string(W, X, Y, S, Font, Op) :- colour_number(Op), !,
+        :draw_string(W, X, Y, S, Font, set);
 :draw_string(W, X, Y, S, Font, Op) :- string(S, _, _), op_name(Op), !,
         font_arg(Font, F),
         kept(W, [string, X, Y, S, F, Op]);
@@ -315,12 +398,59 @@ attribute background := white;
 % The other form, a transformation matrix for the zoomed view
 % (no_condition_copy/1's `{A, 0, 0, 0, A, 0}`), and any other operation
 % are refused loudly.
+% cbcdss (2026-12-27): a block smaller than the destination's inside (util_
+% scr.esp no_condition_copy/1 with a margin: the patterned frame gakubuchi/3
+% draws stays round it) leaves the destination's drawings whose anchor is
+% outside the block, under it.  A block covering the inside is as before.
 % LABEL: INFERENCE (the form USAGE icotext; the copy OURS)
+% logisim (2026-12-26, see keep_canvas; OURS): from a window with a canvas
+% the dots are read and drawn in the destination as one image, both cut to
+% the two insides; a copy that covers the destination's inside replaces
+% what was kept for it.
+% LABEL: INFERENCE (the form USAGE simulation.esp:1495; the copy OURS)
+:copy(D, S, SX, SY, DX, DY, Wd, Ht, copy) :- integer(SX), canvas(S, C), !,
+        :get_inside_dots(D, Iw, Ih),
+        low(Wd, C!iw - SX, W1), low(W1, Iw - DX, W2),
+        low(Ht, C!ih - SY, H1), low(H1, Ih - DY, H2),
+        in_sight(D, DX, DY, Vw, Vh), low(W2, Vw, W3), low(H2, Vh, H3),
+        copied(D, C, SX, SY, DX, DY, W3, H3, W2, H2, Iw, Ih);
 :copy(D, S, SX, SY, DX, DY, Wd, Ht, copy) :- integer(SX), !,
         melt(S!drawings, Drawings),
         moved_all(Drawings, DX - SX, DY - SY, SX, SY, SX + Wd, SY + Ht, L),
-        to_slot(L, DrawingsF), D!drawings := DrawingsF, :redraw(D);
+        around(D, DX, DY, Wd, Ht, L, L1),
+        to_slot(L1, DrawingsF), D!drawings := DrawingsF, :redraw(D);
+% celplace (IFS No.57, 2026-12-27): the form with a matrix, HELD USAGE
+% annealing.esp get_energy_window/1 `:copy(E_axis,5,40,T_axis,0,0,82,22,
+% {0,1,0,-1,0,82})`, the word "Energy" written along the T axis's window and
+% turned to stand on the energy axis.  INFERENCE: (Dst, DX, DY, Src, SX, SY,
+% Wd, Ht, {A,B,C,D,E,F}), a dot (x, y) of the source rectangle at (A x + B y +
+% C, D x + E y + F) from (DX, DY); the matrix's order also seqanal's
+% `{2,0,0,0,2,0}`, twice as large.  OURS: the source's kept drawings drawn
+% into a surface pane, its dots kept in the destination as one image
+:copy(D, DX, DY, S, SX, SY, Wd, Ht, Matrix) :- object(S, _, _), stack_vector(Matrix, 6), !,
+        :get_inside_dots(S, Iw, Ih),
+        :create_surface(#window_pane, Iw, Ih, 0, P), !,
+        melt(S!drawings, Drawings), reversed(Drawings, [], Ds), surfaced(P, Ds),
+        words((Wd + 15) / 16 * Ht, N), new_string(Dots, N, 16),
+        :read_in(P, Dots, SX, SY, Wd, Ht), :free(P),
+        :transformed(#bitmap_display, Dots, Wd, Ht, Matrix, Dots1, W1, H1),
+        kept(D, [image, Dots1, DX, DY, W1, H1]);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
+
+% :view_of(W, P, SX, SY, DX, DY, Wd, Ht) -- cbcdss (2026-12-27; selector and
+% body OURS): copy/9 with `copy` from a window drawn on but never shown,
+% whose dots are the surface pane P (standard_io_window.esp copy/9; USAGE
+% circuit.esp copy_draw_data/4 `:copy(ViewW,WorldW,0,0,0,0,Width,Height,
+% copy)`, WorldW 2000 x 2000 and never activated).  The dots themselves are
+% copied, cut to W's inside, so a line across the edge shows its part.  A
+% block covering the inside takes the place of W's drawings; a smaller one
+% joins them.  OURS limit: the drawing names P and not a copy of its dots,
+% so W drawn again after P was drawn on shows P's later dots.
+% INTERPOLATED (selector and body OURS): view_of; basis above.
+% LABEL: OURS
+:view_of(W, P, SX, SY, DX, DY, Wd, Ht) :- :get_inside_dots(W, Iw, Ih),
+        low(Wd, Iw - DX, W1), low(Ht, Ih - DY, H1),
+        view_kept(W, [view, P, SX, SY, DX, DY, W1, H1], Iw, Ih);
 
 % The performance meter (PIMOS src_util/pmeter, 2026-12-18): the HELD
 % paragraph##runtime_monitor (pimos.tar.Z src_util/pmeter/rmon.esp, run
@@ -393,6 +523,12 @@ attribute background := white;
 :restore_full_color_image(W, _, _, _, _, _) :- :graphics_refused(W, image);
 
 local
+
+% draw_filled_rectangle/8's outline (see there)
+outlined(_, _, _, _, _, L, _) :- unbound(L), !;
+outlined(W, X, Y, Wd, Ht, L, Op) :- integer(L), L > 0, drawing(L, Op), !,
+        kept(W, [frame, X, Y, Wd, Ht, L, Op]);
+outlined(_, _, _, _, _, _, _);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -408,6 +544,20 @@ command(W, transfer, 7, A) :- !,
         vector_element(A, 4, Wd), vector_element(A, 5, Ht),
         vector_element(A, 6, Op),
         :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);
+% celplace (IFS No.57, 2026-12-27): annealing.esp draw_line/7 and
+% draw_temp_id/7 `{draw_line,{Xold,Yold,X,Y,1,L_type,set}}`,
+% `{draw_string,{X,YY,Tid,Font,set}}`
+command(W, draw_line, 7, A) :- !,
+        vector_element(A, 0, X1), vector_element(A, 1, Y1),
+        vector_element(A, 2, X2), vector_element(A, 3, Y2),
+        vector_element(A, 4, Wd), vector_element(A, 5, St),
+        vector_element(A, 6, Op),
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op);
+command(W, draw_string, 5, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, S), vector_element(A, 3, F),
+        vector_element(A, 4, Op),
+        :draw_string(W, X, Y, S, F, Op);
 command(W, draw_filled_polygon, 4, A) :- !,
         vector_element(A, 0, Ps), vector_element(A, 1, Wd),
         vector_element(A, 2, Pt), vector_element(A, 3, Op),
@@ -424,6 +574,18 @@ command(W, draw_rectangle, 7, A) :- !,
         vector_element(A, 4, L), vector_element(A, 5, St),
         vector_element(A, 6, Op),
         :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op);
+% cohlex (IFS No.65, 2026-12-27): the two circles, and draw_line and draw_string
+% above, as its gmemory.esp transfer_position/4 writes them (USAGE).
+command(W, draw_circle, 6, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, R), vector_element(A, 3, L),
+        vector_element(A, 4, St), vector_element(A, 5, Op),
+        :draw_circle(W, X, Y, R, L, St, Op);
+command(W, draw_filled_circle, 6, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, R), vector_element(A, 3, L),
+        vector_element(A, 4, Pt), vector_element(A, 5, Op),
+        :draw_filled_circle(W, X, Y, R, L, Pt, Op);
 command(W, draw_polygon, 4, A) :-
         vector_element(A, 0, Ps), vector_element(A, 1, Wd),
         vector_element(A, 2, St), vector_element(A, 3, Op),
@@ -468,8 +630,105 @@ rows_of([(_, Y) | Ps], A, B, Y0, Y1) :- low(A, Y, A1), high(B, Y, B1),
 
 % a drawing kept (newest first) and drawn when the window is on the
 % screen (OURS: a window off the screen keeps it for when it is shown)
+% (logisim: with a canvas, drawn there)
+kept(W, D) :- C = W!canvas, C \== 0, !, on_canvas(C, D);
 kept(W, D) :- melt(W!drawings, Drawings), freeze([D | Drawings], DrawingsF),
         W!drawings := DrawingsF, drawn(W, D);
+
+% logisim (OURS, keep_canvas): the window's canvas, made at its first copy
+% while it is off the screen, its drawings so far drawn on it
+canvas(W, C) :- C = W!canvas, C \== 0, !;
+canvas(W, C) :- #as_graphics!keep_canvas == on, W!superior == 0, W!pane == 0, W!killed == 0,
+        :get_inside_dots(W, Iw, Ih),
+        :create_surface(#window_pane, Iw, Ih, 0, C),
+        melt(W!drawings, Drawings), reversed(Drawings, [], Ds), all_on_canvas(C, Ds),
+        W!drawings := [], W!canvas := C;
+
+all_on_canvas(_, []) :- !;
+all_on_canvas(C, [D | Ds]) :- on_canvas(C, D), all_on_canvas(C, Ds);
+
+% a transfer is cut to the canvas (scroll_window moves the whole cache to
+% the left of its edge); the rest is drawn as on any pane
+on_canvas(C, [transfer, SX, SY, TX, TY, Wd, Ht, Op]) :- !,
+        high(0 - SX, 0 - TX, L0), high(L0, 0, L), high(0 - SY, 0 - TY, U0), high(U0, 0, U),
+        high(SX, TX, MX), high(SY, TY, MY),
+        low(Wd, C!iw - MX, R), low(Ht, C!ih - MY, B),
+        cut_transfer(C, SX + L, SY + U, TX + L, TY + U, R - L, B - U, Op);
+% a slanted 1-dot line that leaves the canvas is drawn dot by dot, the dots
+% outside left out (fill_in/6 cuts them): simulation.esp:1469 joins a trace's
+% points where a value lies above the window
+on_canvas(C, [line, X1, Y1, X2, Y2, 1, Op]) :- X1 =\= X2, Y1 =\= Y2,
+        (off_canvas(C, X1, Y1) ; off_canvas(C, X2, Y2)), !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
+        dots(C, 0, N, 1, X1, Y1, X2 - X1, Y2 - Y1, Op);
+on_canvas(C, D) :- shape(C, 0, 0, D);
+
+off_canvas(_, X, _) :- X < 0, !;
+off_canvas(_, _, Y) :- Y < 0, !;
+off_canvas(C, X, _) :- X >= C!iw, !;
+off_canvas(C, _, Y) :- Y >= C!ih;
+
+cut_transfer(_, _, _, _, _, Wd, Ht, _) :- (Wd =< 0 ; Ht =< 0), !;
+cut_transfer(C, SX, SY, TX, TY, Wd, Ht, Op) :- :transfer_in(C, SX, SY, TX, TY, Wd, Ht, Op);
+
+copied(_, _, _, _, _, _, Wd, Ht, _, _, _, _) :- (Wd =< 0 ; Ht =< 0), !;
+copied(D, C, SX, SY, DX, DY, Wd, Ht, W2, H2, Iw, Ih) :-
+        words((Wd + 15) / 16 * Ht, N), new_string(S, N, 16),
+        :read_in(C, S, SX, SY, Wd, Ht),
+        covers(D, DX, DY, W2, H2, Iw, Ih),
+        kept(D, [image, S, DX, DY, Wd, Ht]);
+
+% the dots right of and below (DX, DY) that a window on the screen shows
+% (its own inside may reach past its superiors': an image is drawn whole or
+% refused, window_pane.esp image_in/6)
+in_sight(D, DX, DY, Vw, Vh) :- D!canvas == 0, :on_screen(D),
+        :inside_rectangle(D, AX, AY, _, _), :clip_inside(D, _, _, X1, Y1), !,
+        Vw = X1 - AX - DX, Vh = Y1 - AY - DY;
+in_sight(_, _, _, 100000, 100000);
+
+words(N, N);
+
+covers(D, 0, 0, Iw, Ih, Iw, Ih) :- D!canvas == 0, !, D!drawings := [];
+covers(_, _, _, _, _, _, _);
+
+% copy/9's block smaller than the inside (cbcdss, OURS): the drawings newest
+% first, the block's, the block cleared, the older ones outside it
+around(D, DX, DY, Wd, Ht, L, L) :- :get_inside_dots(D, Iw, Ih),
+        DX =< 0, DY =< 0, DX + Wd >= Iw, DY + Ht >= Ih, !;
+around(D, DX, DY, Wd, Ht, L, L1) :- melt(D!drawings, Old),
+        X1 = DX + Wd, Y1 = DY + Ht, outside(Old, DX, DY, X1, Y1, Kept),
+        joined(L, [[fill, DX, DY, Wd, Ht, reset] | Kept], L1);
+outside([], _, _, _, _, []) :- !;
+outside([D | Ds], X0, Y0, X1, Y1, L) :- within(D, X0, Y0, X1, Y1), !,
+        outside(Ds, X0, Y0, X1, Y1, L);
+outside([D | Ds], X0, Y0, X1, Y1, [D | L]) :- outside(Ds, X0, Y0, X1, Y1, L);
+joined([], L, L);
+joined([X | A], L, [X | B]) :- joined(A, L, B);
+
+% draw_polygon/5's broken and dotted sides (cbcdss, OURS)
+dashes(broken, _, 12, 6);
+dashes(dotted, Wd, Wd, Wd);
+upright([_]) :- !;
+upright([(X, _), (X1, Y1) | Ps]) :- X1 == X, !, upright([(X1, Y1) | Ps]);
+upright([(_, Y), (X1, Y1) | Ps]) :- Y1 == Y, upright([(X1, Y1) | Ps]);
+dashed([_], _, _, _, _, _) :- !;
+dashed([(X, Y), (X1, Y1) | Ps], W, Wd, On, Off, Op) :-
+        low(X, X1, XA), high(X, X1, XB), low(Y, Y1, YA), high(Y, Y1, YB),
+        pieces(W, XA, YA, XB, YB, Wd, On, Off, Op),
+        dashed([(X1, Y1) | Ps], W, Wd, On, Off, Op);
+pieces(_, X, Y, X1, Y1, _, _, _, _) :- (X > X1 ; Y > Y1), !;
+pieces(W, X, Y, X1, Y, Wd, On, Off, Op) :- X < X1, !, low(X + On - 1, X1, E),
+        kept(W, [line, X, Y, E, Y, Wd, Op]),
+        pieces(W, X + On + Off, Y, X1, Y, Wd, On, Off, Op);
+pieces(W, X, Y, X, Y1, Wd, On, Off, Op) :- low(Y + On - 1, Y1, E),
+        kept(W, [line, X, Y, X, E, Wd, Op]),
+        pieces(W, X, Y + On + Off, X, Y1, Wd, On, Off, Op);
+
+% view_of/8 (cbcdss, OURS)
+view_kept(W, [view, P, SX, SY, 0, 0, Iw, Ih], Iw, Ih) :- !,
+        to_slot([[view, P, SX, SY, 0, 0, Iw, Ih]], DrawingsF),
+        W!drawings := DrawingsF, :redraw(W);
+view_kept(W, D, _, _) :- kept(W, D);
 
 % copy/9 (OURS): the drawings inside the source rectangle [X0, X1) x
 % [Y0, Y1), in their order (newest first), moved by (OX, OY)
@@ -480,10 +739,15 @@ moved_all([_ | Ds], OX, OY, X0, Y0, X1, Y1, L) :- moved_all(Ds, OX, OY, X0, Y0, 
 
 within([line, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
+within([dotted, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
+        point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
+within([styled, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
+        point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([transfer, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([K, Ps | _], X0, Y0, X1, Y1) :- (K == polygon ; K == graph ; K == fpolygon), !,
         points_in(Ps, X0, Y0, X1, Y1);
+within([view, _, _, _, A, B | _], X0, Y0, X1, Y1) :- !, point_in(A, B, X0, Y0, X1, Y1);
 within([image, _, A, B | _], X0, Y0, X1, Y1) :- !, point_in(A, B, X0, Y0, X1, Y1);
 within([_, A, B | _], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1);
 
@@ -494,10 +758,15 @@ points_in([(A, B) | Ps], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1),
 
 moved([line, A1, B1, A2, B2, Wd, Op], OX, OY, [line, C1, D1, C2, D2, Wd, Op]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
+moved([dotted, A1, B1, A2, B2 | R], OX, OY, [dotted, C1, D1, C2, D2 | R]) :- !,
+        C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
+moved([styled, A1, B1, A2, B2 | R], OX, OY, [styled, C1, D1, C2, D2 | R]) :- !,
+        C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([transfer, A1, B1, A2, B2 | R], OX, OY, [transfer, C1, D1, C2, D2 | R]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([K, Ps | R], OX, OY, [K, Qs | R]) :- (K == polygon ; K == graph ; K == fpolygon), !,
         shifted(Ps, OX, OY, Qs);
+moved([view, P, SX, SY, A, B | R], OX, OY, [view, P, SX, SY, C, D | R]) :- !, C = A + OX, D = B + OY;
 moved([image, S, A, B | R], OX, OY, [image, S, C, D | R]) :- !, C = A + OX, D = B + OY;
 moved([K, A, B | R], OX, OY, [K, C, D | R]) :- C = A + OX, D = B + OY;
 
@@ -546,13 +815,68 @@ in_view(_, P, _, _, _, L, T, IW, IH, _, _, _, _) :-
 % only a clear: a fill with the op reset ([fill, X, Y, W, H, Op])
 boxy([fill, _, _, _, _, reset]);
 
+% a line's dots, one in Step, by steps along its longer side
+dots(_, I, N, _, _, _, _, _, _) :- I > N, !;
+dots(P, _, 0, _, X, Y, _, _, Op) :- !, :fill_in(P, X, Y, 1, 1, Op);
+dots(P, I, N, Step, X, Y, Ex, Ey, Op) :-
+        :fill_in(P, X + Ex * I / N, Y + Ey * I / N, 1, 1, Op),
+        dots(P, I + Step, N, Step, X, Y, Ex, Ey, Op);
+
+% the dots of a dotted line (draw_line/8 above): from the start by (A, B)
+% over N steps along the longer side, the dot at step I and the next
+bits(_, _, _, _, _, I, N, _, _) :- I > N, !;
+bits(P, X, Y, _, _, _, 0, Wd, Op) :- !, :draw_line_in(P, X, Y, X, Y, Wd, Op);
+bits(P, X, Y, A, B, I, N, Wd, Op) :-
+        low(I + Wd - 1, N, J),
+        :draw_line_in(P, X + A * I / N, Y + B * I / N, X + A * J / N, Y + B * J / N, Wd, Op),
+        bits(P, X, Y, A, B, I + 2 * Wd, N, Wd, Op);
+
+span(A, B, D) :- A >= B, !, D = A - B;
+span(A, B, D) :- D = B - A;
+
 high(A, B, A) :- A >= B, !;
 high(_, B, B);
 low(A, B, A) :- A =< B, !;
 low(_, B, B);
 
+% a line style as runs of dots, {drawn, left out} in turn (OURS)
+style_dots(broken, [{8, 4}]);
+style_dots(alternate, [{8, 2}, {2, 2}]);
+style_dots(dashed, [{4, 4}]);
+style_runs(_, I, N, _, _, _, _, _, _, _) :- I > N, !;
+style_runs(P, I, N, [], All, X, Y, LX, LY, Op) :- !, style_runs(P, I, N, All, All, X, Y, LX, LY, Op);
+style_runs(P, I, N, [{On, Off} | Rs], All, X, Y, LX, LY, Op) :-
+        low(I + On - 1, N, E), along(N, M),
+        :draw_line_in(P, X + LX * I / M, Y + LY * I / M, X + LX * E / M, Y + LY * E / M, 1, Op),
+        style_runs(P, I + On + Off, N, Rs, All, X, Y, LX, LY, Op);
+along(0, 1) :- !;
+along(N, N);
+
+shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :-
+        leaves(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Op), !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
+        :uncover(#coordinator, P, Lifted),
+        squares(P, 0, N, 1, Wd, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op),
+        :unpeel(#coordinator, Lifted);
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
         :draw_line_in(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Wd, Op);
+shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op]) :- !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
+        dots(P, 0, N, 2, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+shape(P, DX, DY, [styled, X1, Y1, X2, Y2, St, Op]) :- !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N), style_dots(St, Runs),
+        style_runs(P, 0, N, Runs, Runs, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+% MENDELS's (2026-12-27) for a line inside the pane, pieces as long as the line
+% is wide; examds's squares for one that leaves it, which window_pane refuses
+shape(P, DX, DY, [dashes, X1, Y1, X2, Y2, Wd, Op]) :-
+        not((off_pane(P, X1 + DX, Y1 + DY) ; off_pane(P, X2 + DX, Y2 + DY))), !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
+        bits(P, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, 0, N, Wd, Op);
+shape(P, DX, DY, [dashes, X1, Y1, X2, Y2, Wd, Op]) :- !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
+        :uncover(#coordinator, P, Lifted),
+        squares(P, 0, N, Wd + Wd, Wd, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op),
+        :unpeel(#coordinator, Lifted);
 shape(P, DX, DY, [frame, X, Y, Wd, Ht, L, Op]) :- !,
         :frame_in(P, X + DX, Y + DY, Wd, Ht, L, Op);
 shape(P, DX, DY, [fill, X, Y, Wd, Ht, Op]) :- !,
@@ -576,6 +900,8 @@ shape(P, DX, DY, [fpolygon, Ps, Op]) :- !,
         shifted(Ps, DX, DY, Qs),
         rows_of(Qs, 100000, -100000, Y0, Y1),
         fpoly_rows(P, Qs, Y0, Y1, Op);
+shape(P, DX, DY, [view, Q, SX, SY, X, Y, Wd, Ht]) :- !,
+        :view_in(P, Q, SX, SY, X + DX, Y + DY, Wd, Ht);
 shape(P, DX, DY, [image, S, X, Y, Wd, Ht]) :- !,
         :image_in(P, S, X + DX, Y + DY, Wd, Ht);
 shape(P, DX, DY, [graph, Ps, Wd, Op]) :- !,
@@ -585,11 +911,38 @@ shape(P, DX, DY, [paint, X, Y, Pt, Op]) :- !,
         :paint_in(P, X + DX, Y + DY, Pt, Op);
 shape(P, DX, DY, [transfer, SX, SY, TX, TY, Wd, Ht, Op]) :- !,
         :transfer_in(P, SX + DX, SY + DY, TX + DX, TY + DY, Wd, Ht, Op);
+% logisim (IFS No.59, 2026-12-26, OURS): a string given no font, in a frame
+% whose own font is a label font (label_font(F), basic_window.esp), is drawn
+% in the default font (test_11), not the label's: simulation.esp:512-519
+% centres its titles for a 12-dot cell (`TX is X/2 - (Siz*6)`, HELD-SOURCE)
+% under a main window made with a 28-dot label font
+% GRAPE's node labels (fuzclust_10_object.png) are laid out for the frame's
+% font, so only the app_link runs (keep_canvas) take the default font here
+shape(P, DX, DY, [string, X, Y, S, 0, Op]) :- P!font \== 0, #as_graphics!keep_canvas == on, !,
+        :create(#font, "font:test_11.font", F),
+        :draw_string_in(P, X + DX, Y + DY, S, F, Op);
 shape(P, DX, DY, [string, X, Y, S, F, Op]) :- !,
         :draw_string_in(P, X + DX, Y + DY, S, F, Op);
 shape(P, DX, DY, [font, X, Y, C, F, Op]) :-
         new_string(S, 1, 16), set_string_element(S, 0, C),
         :string_in(P, X + DX, Y + DY, S, F, Op);
+
+% a dotted line's dots (examds), by steps along its longer side
+squares(P, _, 0, _, Wd, X, Y, _, _, Op) :- !, :fill_in(P, X, Y, Wd, Wd, Op);
+squares(_, I, N, _, _, _, _, _, _, _) :- I > N, !;
+squares(P, I, N, Step, Wd, X, Y, Ex, Ey, Op) :-
+        :fill_in(P, X + Ex * I / N, Y + Ey * I / N, Wd, Wd, Op),
+        squares(P, I + Step, N, Step, Wd, X, Y, Ex, Ey, Op);
+% a slanted line with an end outside the pane's inside (which window_pane.esp
+% draw_line_in/7 refuses): drawn dot by dot, the dots outside cut (examds
+% pwin.esp:437-470, its PSI's lower edge; as a window cuts any drawing: OURS).
+% `set` or `reset` only: overlapping dots would undo an exclusive_or
+leaves(P, X1, Y1, X2, Y2, Op) :- X1 =\= X2, Y1 =\= Y2, Op \== exclusive_or,
+        (off_pane(P, X1, Y1) ; off_pane(P, X2, Y2)), !;
+off_pane(_, X, _) :- X < 0, !;
+off_pane(_, _, Y) :- Y < 0, !;
+off_pane(P, X, _) :- X >= P!iw, !;
+off_pane(P, _, Y) :- Y >= P!ih;
 
 shifted([], _, _, []);
 shifted([Pt | R], DX, DY, [Q | S]) :- Pt = (X, Y),
@@ -625,6 +978,8 @@ angles(A1, A2, B1, B2) :- integer(A1), integer(A2), A1 >= -360, A2 >= -360, !,
 
 degrees(A, B) :- A < 0, !, B = A + 180 + 180;
 degrees(A, A);
+
+colour_number(Op) :- integer(Op), Op > 0;
 
 op_name(set);
 op_name(reset);

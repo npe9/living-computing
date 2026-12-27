@@ -140,6 +140,9 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % the menu's item id (set_item_status(Menu, Code, on)); body OURS):
 % read/6 without the dot.
 % LABEL: INFERENCE (the meaning from the three held callers)
+% cbcdss (IFS No.69, 2026-12-27) reads it the same way: cont_ana.esp:29-31
+% `:read_with_code(TopW,SW,ID,_), (SW == Win, ...)`, cont_spe.esp:151-157
+% (Data an item's id, Code the click's).
 :read_with_code(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});
 
 % :read_sense(S, ^Source, ^Data, ^Code, ^X, ^Y) -- MENDELS's census-30

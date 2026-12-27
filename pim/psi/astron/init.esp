@@ -1,0 +1,12 @@
+% ASTRON (TM-587) §8.1 ATMS file (11), RECONSTRUCTED-FROM-MANUAL (body OURS):
+% `:init(#init)` typed in the debugger starts the ATMS (p34 §8.2 (2)).
+
+class init has
+:init(_) :-
+        :clear(#nogood),
+        :clear(#environment),
+        :clear(#node),
+        :clear(#assumption),
+        :clear(#justification),
+        :open(#print);
+end.

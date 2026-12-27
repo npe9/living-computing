@@ -1,0 +1,73 @@
+%% TR-529 section 9.2.2 (pp. 32-33), PRINTED: sorting and removing doubles
+%% over a tree of processors, Ver1, transcribed.  merge_result/4 is OURS:
+%% the manual leaves its listing out "for the sake of brevity" (p. 33) and
+%% says what it does; Ver2 calls it as ex2:merge_resul/4, public here.
+
+:- module ex2.
+:- public par_sort/4, par_sort1/3, loc_sort/5, merge_resul/4, sorted/2.
+
+% 9.2.1, "Sort, then suppression of double, using FLIB predicates"
+sorted(Xin, Xout) :- true | list:quicksort_a(Xin, X1), list:nodoub(X1, Xout).
+
+par_sort(ProIn, Xin, Xout, STREAM) :- true |
+        fel:get_code(ex2, par_sort1, 3, FctCode, normal),
+        util:start_stats(FctCode, {ProIn, Xin, Xout}, STREAM).
+
+par_sort1(ProIn, Xin, Xout) :- true |
+        list:length(Xin, Xin1, Xln),
+        fel:mini(Xln, ProIn, Pro),
+        list:list_to_string(Xin1, 32, XinZ),
+        (wait(Pro), wait(XinZ) ->
+            sync_create_2_tree_of_p(1, Pro, [XinZ, Xln, Pro], Data),
+            apply_2_tree_of_p(Data, ex2, loc_sort,
+                              {data_in, processor_in, tree_left_in, tree_right_in,
+                               tree_up_out}, Global_result),
+            string:string_to_list(Global_result, Final_result),
+            measure_time(Final_result, Xout)).
+
+loc_sort([XinZ, Xln, Pro], Cur_pro, TLI, TRI, TUO) :- true |
+        string:string_to_list(XinZ, Xin),
+        loc_sublist(Xin, Xln, Pro, Cur_pro, My_part),
+        list:sync_quicksort_a(My_part, Res),
+        list:nodoub(Res, Resdl),
+        list:list_to_string(Resdl, 32, ResZ),
+        merge_result(ResZ, TLI, TRI, TUO).
+
+sync_create_2_tree_of_p(1, Pro, Elem, Data) :- true |
+        util:req_rel_time("compression", Sync),
+        (wait(Sync) -> par:sync_create_2_tree_of_p(1, Pro, Elem, Data)).
+
+apply_2_tree_of_p(Data, Mod, Pred, Arg, Resul) :-
+    wait(Data) |
+        util:req_rel_time("data spreading", Sync),
+        (wait(Sync) ->
+            par:apply_2_tree_of_p(Data, _, Mod, Pred, Arg, _, _, [], Resul, [], _, [])).
+
+loc_sublist(Xin, Xln, Pro, Cur_pro, Resul) :- true |
+        Seg := Xln/Pro + 1,
+        Start := (Cur_pro - 1) * Seg,
+        list:sublist(Xin, Start, Seg, Resul, []).
+
+measure_time(Resul, Resul1) :- true |
+        util:sync_rec_wait(Resul, Resul1),
+        (wait(Resul1) -> util:req_time("Total time", _)).
+
+% OURS from here.  The local result and those of the children, strings, are
+% merged without doubles and sent up.  The stream up is the string itself:
+% par_sort1 reads Global_result with string_to_list, not as a list of
+% messages (p. 33); a missing child's is [] (its stream closed)
+merge_resul(R, L, Rt, Up) :- true | merge_result(R, L, Rt, Up).
+merge_result(R, L, Rt, Up) :- true |
+        listed(R, A), listed(L, B), listed(Rt, C),
+        merged(A, B, D), merged(D, C, E), list:list_to_string(E, 32, Up).
+listed([], L) :- true | L = [].
+% what comes from a child is sorted here before it is merged.  FINDING: in
+% Ver2 a processor with no right child sends half of its data to
+% tree_right_out all the same, and gets it back unsorted (p. 17's loop);
+% the printed code relies on merge_result, whose listing is left out
+listed(S, L) :- string(S, _, _) | string:string_to_list(S, L1), sorted(L1, L).
+merged([X|A], [X|B], C) :- true | C = [X|C1], merged(A, B, C1).
+merged([X|A], [Y|B], C) :- X < Y | C = [X|C1], merged(A, [Y|B], C1).
+merged([X|A], [Y|B], C) :- X > Y | C = [Y|C1], merged([X|A], B, C1).
+merged([], B, C) :- true | C = B.
+merged(A, [], C) :- true | C = A.

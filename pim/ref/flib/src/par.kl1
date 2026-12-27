@@ -1,0 +1,149 @@
+%% FLIB (TR-529), RECONSTRUCTED-FROM-MANUAL.  Module par (section 5,
+%% pp. 14-18): data spread over processors as a list or a binary tree, and
+%% a user predicate applied to it.  Bodies OURS.
+%% The list is [P, Data, P+1, Data, ...] (Fig. 3); a tree node is
+%% {P, Data, Left, Right}, no tree [] (OURS: its form is not printed).
+
+:- module par.
+:- public create_list_of_p/4, sync_create_list_of_p/4, apply_list_of_p/8,
+          create_2_tree_of_p/4, sync_create_2_tree_of_p/4, apply_2_tree_of_p/12,
+          sync_wait_list_of_p/2, sync_rec_wait_list_of_p/2,
+          sync_wait_2_tree_of_p/2, sync_rec_wait_2_tree_of_p/2, version/2.
+
+fin(done, X, R) :- true | R = X.
+both(done, done, D) :- true | D = done.
+
+% -- 5.1, lists: each processor copies the data, then hands it to the next
+create_list_of_p(S, E, Data, L) :- true | spread(S, E, Data, L, _).
+sync_create_list_of_p(S, E, Data, L) :- true | spread(S, E, Data, L1, D), fin(D, L1, L).
+spread(S, E, Data, L, D) :- S =< E | spread1(S, E, Data, L, D)@processor(S).
+spread(S, E, _, L, D) :- S > E | L = [], D = done.
+spread1(P, E, Data, L, D) :- true | util:sync_copy(Data, C1, C2), spread2(C1, C2, P, E, L, D).
+spread2(C1, C2, P, E, L, D) :- wait(C1), wait(C2) | L = [P,C1|L1], P1 := P + 1, spread(P1, E, C2, L1, D).
+
+% apply_list_of_p(List, ^Copy, Mod, Pred, Args, ^MO, ^SO, SI)
+apply_list_of_p(L, C, Mod, Pred, Args, MO, SO, SI) :- vector(Args, N) |
+    fel:get_code(Mod, Pred, N, Code, St), begin(St, L, C, Code, Args, MO, SO, SI).
+begin(normal, L, C, Code, Args, MO, SO, SI) :- true | merge(M, MO), apply_all(L, C, Code, Args, M, SO, SI).
+apply_all([P,X|L], C, Code, Args, M, SO, SI) :- true |
+    C = [P,Y|C1], M = {M1,M2}, local(P, X, Y, Code, Args, M1, SO, S)@processor(P),
+    apply_all(L, C1, Code, Args, M2, S, SI).
+apply_all([], C, _, _, M, SO, SI) :- true | C = [], M = [], SO = SI.
+% Args is copied from one processor to another (p. 15)
+local(P, X, Y, Code, Args, M, SO, SI) :- true |
+    util:sync_copy(Args, _, A), local1(P, X, Y, Code, A, M, SO, SI).
+local1(P, X, Y, Code, A, M, SO, SI) :- vector(A, N) |
+    listed(P, X, Y, M, SO, SI, T, []), places(0, N, A, A1, T), apply(Code, A1).
+
+% places(I, N, A0, ^A, Atoms): the special atoms replaced; the third
+% argument of each is(Atom, Value, ^Used) tells yes or no
+places(I, N, A0, A, T) :- I < N, vector_element(A0, I, X) |
+    lookup(X, T, V, T1), set_vector_element(A0, I, _, V, A1), I1 := I + 1, places(I1, N, A1, A, T1).
+places(N, N, A0, A, T) :- true | A = A0, unused(T).
+lookup(X, [is(X,V0,U)|T], V, T1) :- true | V = V0, note(U, T1, T, X, V0).
+lookup(X, [used(X,V0)|T], V, T1) :- true | V = V0, T1 = [used(X,V0)|T].
+lookup(X, [], V, T1) :- true | V = X, T1 = [].
+otherwise.
+lookup(X, [Y|T], V, T1) :- true | T1 = [Y|T2], lookup(X, T, V, T2).
+note(U, T1, T, X, V) :- true | U = yes, T1 = [used(X,V)|T].
+unused([is(_,_,U)|T]) :- true | U = no, unused(T).
+unused([used(_,_)|T]) :- true | unused(T).
+unused([]) :- true | true.
+
+% neither data atom: the data as it was; data_out: what it was bound to;
+% data_in alone: a variable (p. 15)
+data(no, no, X, _, Y) :- true | Y = X.
+data(_, yes, _, Y1, Y) :- true | Y = Y1.
+data(yes, no, _, _, _) :- true | true.
+% an output stream nobody was given is closed
+used(yes, S1, S) :- true | S = S1.
+used(no, _, S) :- true | S = [].
+% neither stream atom: the next one's stream is passed on (p. 16)
+stream(no, no, _, SI, SO) :- true | SO = SI.
+stream(yes, _, S1, _, SO) :- true | SO = S1.
+stream(no, yes, _, _, SO) :- true | SO = [].
+
+% -- 5.1, trees: on [S, E] the head on S, the left tree on [S+1,
+% (S+E+1)/2], the right one on [(S+E+3)/2, E] (p. 16)
+create_2_tree_of_p(S, E, Data, T) :- true | grow(S, E, Data, T, _).
+sync_create_2_tree_of_p(S, E, Data, T) :- true | grow(S, E, Data, T1, D), fin(D, T1, T).
+grow(S, E, Data, T, D) :- S =< E | grow1(S, E, Data, T, D)@processor(S).
+grow(S, E, _, T, D) :- S > E | T = [], D = done.
+grow1(S, E, Data, T, D) :- true | util:sync_copy(Data, C1, C2), grow2(C1, C2, S, E, T, D).
+grow2(C1, C2, S, E, T, D) :- wait(C1), wait(C2) |
+    T = {S,C1,L,R}, L1 := S + 1, L2 := (S + E + 1) / 2, R1 := (S + E + 3) / 2,
+    grow(L1, L2, C2, L, D1), grow(R1, E, C2, R, D2), both(D1, D2, D).
+
+% apply_2_tree_of_p(Tree, ^Copy, Mod, Pred, Args, ^MO, ^SO, SI, ^TO, TI, ^BO, BI)
+apply_2_tree_of_p(T, C, Mod, Pred, Args, MO, SO, SI, TO, TI, BO, BI) :- vector(Args, N) |
+    fel:get_code(Mod, Pred, N, Code, St), begin2(St, T, C, Code, Args, MO, SO, SI, TO, TI, BO, BI).
+begin2(normal, T, C, Code, Args, MO, SO, SI, TO, TI, BO, BI) :- true |
+    merge(M, MO), merge({B,B1}, All), tagged(BI, top, B1),
+    node(T, C, Code, Args, 0, 0, M, SO, SI, TO, TI, B, Hear, []), share(All, BO, Hear).
+% every message, {From, Message}, to each processor but its sender; those
+% of the processors to BO too (p. 17)
+share([{F,X}|A], BO, H) :- true | tell(H, F, X, H1), out(F, X, BO, BO1), share(A, BO1, H1).
+share([], BO, H) :- true | BO = [], shut(H).
+tell([hear(P,S)|H], F, X, H1) :- P \= F | S = [X|S1], H1 = [hear(P,S1)|H2], tell(H, F, X, H2).
+tell([hear(F,S)|H], F, X, H1) :- true | H1 = [hear(F,S)|H2], tell(H, F, X, H2).
+tell([], _, _, H1) :- true | H1 = [].
+out(top, _, BO, BO1) :- true | BO = BO1.
+otherwise.
+out(_, X, BO, BO1) :- true | BO = [X|BO1].
+shut([hear(_,S)|H]) :- true | S = [], shut(H).
+shut([]) :- true | true.
+tagged([X|S], P, T) :- true | T = [{P,X}|T1], tagged(S, P, T1).
+tagged([], _, T) :- true | T = [].
+
+% one node, then its trees.  The sequential stream goes in the processors'
+% order: the head, the left tree, the right one.  A tree that is not there
+% gives back what is sent to it (p. 17)
+node({P,X,L,R}, C, Code, Args, Rank, Path, M, SO, SI, UO, UI, B, H, H1) :- true |
+    C = {P,Y,L1,R1}, M = {M1,M2,M3}, B = {B1,B2,B3}, H = [hear(P,BI)|H2],
+    children(L, R, K), Rank1 := Rank + 1, PL := Path * 2, PR := Path * 2 + 1,
+    local2(P, X, Y, Code, Args, Rank, Path, K, {M1,SO,S1,UO,UI,LO,LI,RO,RI,B1,BI})@processor(P),
+    node(L, L1, Code, Args, Rank1, PL, M2, S1, S2, LI, LO, B2, H2, H3),
+    node(R, R1, Code, Args, Rank1, PR, M3, S2, SI, RI, RO, B3, H3, H1).
+node([], C, _, _, _, _, M, SO, SI, UO, UI, B, H, H1) :- true |
+    C = [], M = [], SO = SI, UO = UI, B = [], H = H1.
+children([], [], K) :- true | K = 0.
+children({_,_,_,_}, [], K) :- true | K = 1.
+children({_,_,_,_}, {_,_,_,_}, K) :- true | K = 2.
+local2(P, X, Y, Code, Args, Rank, Path, K, S) :- true |
+    util:sync_copy(Args, _, A), local3(P, X, Y, Code, A, Rank, Path, K, S).
+% (the table in two halves and the ends of the streams in goals of their
+% own: PDSS's compiler has not registers enough for one clause)
+local3(P, X, Y, Code, A, Rank, Path, K, {M,SO,SI,UO,UI,LO,LI,RO,RI,B,BI}) :- vector(A, N) |
+    listed(P, X, Y, M, SO, SI, T, T1),
+    trees(P, Rank, Path, K, {UO,UI,LO,LI,RO,RI,B,BI}, T1),
+    places(0, N, A, A1, T), apply(Code, A1).
+listed(P, X, Y, M, SO, SI, T, T1) :- true |
+    T = [is(processor_in,P,_), is(data_in,X,UI), is(data_out,Y1,UO), is(merge_out,M1,UM),
+         is(stream_out,S1,US), is(stream_in,SI,UT)|T1],
+    data(UI, UO, X, Y1, Y), used(UM, M1, M), stream(US, UT, S1, SI, SO).
+trees(P, Rank, Path, K, {UO,UI,LO,LI,RO,RI,B,BI}, T) :- true |
+    T = [is(tree_up_in,UI,_), is(tree_left_in,LI,_), is(tree_right_in,RI,_), is(broadcast_in,BI,_),
+         is(rank_in,Rank,_), is(path_in,Path,_), is(children_in,K,_)|T1],
+    sent([{tree_up_out,UO},{tree_left_out,LO},{tree_right_out,RO},{broadcast_out,B1}], T1),
+    tagged(B1, P, B).
+sent([{A,S}|L], T) :- true | T = [is(A,S1,U)|T1], used(U, S1, S), sent(L, T1).
+sent([], T) :- true | T = [].
+
+% -- 5.2 Synchronization: each piece of data looked at where it is
+sync_wait_list_of_p(L, C) :- true | waits(L, one, C1, D), fin(D, C1, C).
+sync_rec_wait_list_of_p(L, C) :- true | waits(L, all, C1, D), fin(D, C1, C).
+waits([P,X|L], H, C, D) :- true |
+    C = [P,Y|C1], there(H, X, Y, D1)@processor(P), waits(L, H, C1, D2), both(D1, D2, D).
+waits([], _, C, D) :- true | C = [], D = done.
+there(one, X, Y, D) :- true | util:sync_wait(X, Y), known(Y, D).
+there(all, X, Y, D) :- true | util:sync_rec_wait(X, Y), known(Y, D).
+known(Y, D) :- wait(Y) | D = done.
+sync_wait_2_tree_of_p(T, C) :- true | waitt(T, one, C1, D), fin(D, C1, C).
+sync_rec_wait_2_tree_of_p(T, C) :- true | waitt(T, all, C1, D), fin(D, C1, C).
+waitt({P,X,L,R}, H, C, D) :- true |
+    C = {P,Y,L1,R1}, there(H, X, Y, D1)@processor(P), waitt(L, H, L1, D2), waitt(R, H, R1, D3),
+    both(D1, D2, D4), both(D3, D4, D).
+waitt([], _, C, D) :- true | C = [], D = done.
+
+version(Num, Comment) :- true |
+    Num = {1,0}, Comment = "FLIB 1.0 par, reconstructed from TR-529".

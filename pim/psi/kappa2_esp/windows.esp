@@ -1,0 +1,101 @@
+% SCAFFOLDING: SIMPOS window classes Kappa-II names that no stand-in of
+% psi/standin/ gives.  Compiled by psi/kappa2.py into simpos for its own
+% runs only.  Selectors USAGE (the file cited), bodies OURS.
+
+% LVM.ESP:396-460, FMP: a message window without a scroll bar.
+% INFERENCE: standard_temporary_window's features (its put_line/2 is the
+% shared as_output's since 2026-12-27).
+class essential_temporary_window has
+nature standard_temporary_window;
+end.
+
+% as_global_object: LVM.ESP:43-47 `:new(#as_global_object,User),
+% :owner_name(User,User_name), string_tail(User_name,9,Login_user),
+% equal_string(Login_user,"kappa")`: the login user's name after nine
+% characters.  INFERENCE: `NODE:NAME` with an ICOT node name of eight
+% (icpsi200, MOPKAPPA.ESP's first line).
+class as_global_object has
+instance
+:owner_name(_, Name) :- :user(#user, U), :local_name(U, N),
+        :append(#string, ["icpsi200:", N], Name);
+end.
+
+% str_machine_id: VOL1.ESP:119 `:me_psi(#str_machine_id),!, % Now PSI/UX`.
+% The machine here is a PSI-III under SIMPOS, so it fails (OURS).
+class str_machine_id has
+:me_psi(Class) :- fail;
+end.
+
+% font_13: the system's 13-dot font, named as a class where a font object
+% is taken (MOPMANAGER.ESP:130-143 `font(#font_13)`, `:draw_string(Window,
+% 10,10,Line1,#font_13)`).  Its glyphs are not held: the display's default
+% font (test_11, HELD) stands for it (OURS-SUBSTITUTE).
+class font_13 has
+attribute id := 0,
+        (width := W :- :default_font(#bitmap_display, _, W, _)),
+        (height := H :- :default_font(#bitmap_display, _, _, H));
+end.
+
+% date: the class beside time (SVCML.ESP:287 `:now(#date,D)`, ITRTIM.ESP
+% :27 `:get_value(Date,Y,M,D)`, VOL2.ESP:42 make_value/5, KFILMP.ESP:260
+% make_string/5).  INFERENCE: date_time's date part; make_string as the
+% status band writes a date (20-May-93).
+class date has
+:create(Class, D) :- :new(Class, D);
+:now(Class, D) :- :new(Class, D), :present(#date_time, C, _), D!count := C;
+:make_value(Class, Count, Y, M, Day) :- :new(Class, D), D!count := Count, :get_value(D, Y, M, Day);
+:make_string(_, String, Y, M, D) :- month(M, Sm),
+        :get_number_string(#symbolizer, D, Sd), :get_number_string(#symbolizer, Y, Sy),
+        :append(#string, [Sd, "-", Sm, "-", Sy], String);
+instance
+attribute count := 0;
+:set_count(D, C) :- D!count := C;
+:get_count(D, C) :- C = D!count;
+% the year's last two figures: ITRTIM.ESP:36-42 puts it in two characters
+:get_value(D, Y, M, Day) :- :create(#date_time, T), :set_count(T, D!count, 0),
+        :get_value(T, Y4, M, Day, _, _, _, _), Y = Y4 mod 100;
+local
+month(1, "Jan"); month(2, "Feb"); month(3, "Mar"); month(4, "Apr");
+month(5, "May"); month(6, "Jun"); month(7, "Jul"); month(8, "Aug");
+month(9, "Sep"); month(10, "Oct"); month(11, "Nov"); month(12, "Dec");
+end.
+
+% editor_main_window: MDU.ESP:285-300 kappaMDU_editor_main_window, natures
+% as_input, with_superior_input_buffer, editor_main_window, its slot
+% `editor' the class of its editor.  INFERENCE: the Pmacs window's text part
+% without the echo area and mode line of its own; pmacs_window stands for
+% it, which takes the editor's class from that slot and a superior.  With
+% the nature with_superior_input_buffer its commands come from the
+% superior's input buffer (TM-125 p11; MDU.ESP's menu beside it, with the
+% same nature, gives `table', `access' ... as the editor's commands).
+class editor_main_window has
+nature pmacs_window;
+after :create(_, _, W) :- shared(W);
+local
+shared(W) :- S = W!superior, S \== 0, W!input_to == superior, !,
+        I = W!interpreter, I!input := S!buffer;
+shared(_);
+end.
+
+% The menus the utilities make over the tables, users and volumes there are
+% (TABLE.ESP:146-165, USER.ESP:157-175, `items_list', then add_items/3 of
+% the commands): the temporary menus of window.md, scrolling when the
+% items do not fit.  INFERENCE: chosen and read as temporary_menu; every
+% item is drawn (OURS: nothing here is long enough to scroll).
+% standard_temporary_scrolling_menu is the shared stand-in since 2026-12-27.
+class temporary_scrolling_menu has
+nature temporary_menu;
+end.
+class standard_temporary_multi_select_menu has
+nature temporary_multiple_select_menu;
+end.
+class standard_temporary_multi_select_scrolling_menu has
+nature temporary_multiple_select_menu;
+end.
+
+% BCKUIF1.ESP:204 `:create(#temporary_choice_window,[choice_list(..),
+% label_font(F),font(F),title(..)],W)`: standard_ is the complete, labelled
+% form of the same window (window.md 1.6; INFERENCE: one behaviour).
+class temporary_choice_window has
+nature standard_temporary_choice_window;
+end.

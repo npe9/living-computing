@@ -1,0 +1,194 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  SCHEDULER.ESP,
+% GOAL.ESP, META.ESP: the goals, run "bounded depth first" (p8 (b)): the
+% goals of a body go in front of the queue with one less of the bound, and
+% to its end, with the bound renewed, when it is used up.
+%
+% A goal (OURS): {Module, Goal, Bound, Id, Group, Node, Shown}.  Group is
+% {Object, Result, Parent}: the goals of one call/3, or of the top level
+% (Parent 0).  Node is {Goal, ClauseNo, Children} for the algorithmic
+% debugger, or 0.  Suspended goals wait in a list, with the variables they
+% wait for; a mark at the end of the queue has them looked at (OURS).
+
+class fghc_scheduler has
+
+attribute reductions := 0, ids := 0, suspensions := 0, stopped := no;
+
+% :solve(C, Module, Goals, Node, ^R, ^Left): R success, deadlock, fail or
+% abort; Left the goals still suspended
+:solve(C, M, Gs, Node, R, Left) :-
+        C!reductions := 0, C!ids := 0, C!suspensions := 0, C!stopped := no,
+        :start(#fghc_tracer),
+        :new(#fghc_group, G), Grp = {G, R1, 0},
+        children(Gs, Node, Ns),
+        bodies(Gs, Ns, M, #fghc_state!bound, Grp, shown, C, Recs, [mark | T]),
+        :length(#fghc_util, Gs, K), G!count := K,
+        run(Recs, T, [], C, Grp, R0, Left), !, R = R0;
+
+:new_id(C, N) :- C!ids := C!ids + 1, N = C!ids;
+
+local
+% the nodes of a body's goals, when nodes are kept
+children(_, 0, []) :- !;
+children(Gs, {_, _, Ns}, Ns) :- nodes(Gs, Ns);
+nodes([], []) :- !;
+nodes([G | Gs], [{G, _, _} | Ns]) :- nodes(Gs, Ns);
+
+bodies([], _, _, _, _, _, _, T, T) :- !;
+bodies([G | Gs], Ns, M, B, Grp, Sh, C, [{M, G, B, Id, Grp, Nd, Sh} | L], T) :-
+        :new_id(C, Id), node_of(Ns, Nd, Ns1), bodies(Gs, Ns1, M, B, Grp, Sh, C, L, T);
+node_of([], 0, []) :- !;
+node_of([N | Ns], N, Ns);
+
+% -- the loop: run(Queue, its open end, Suspended, C, TopGroup, ^R, ^Left)
+run(_, _, _, C, _, abort, []) :- C!stopped == yes, !;
+run(_, _, _, _, {_, Rt, _}, fail, []) :- Rt == fail, !;
+run([mark | Q], T, Ss, C, Top, R, Left) :- !,
+        resumed(Ss, Ready, Rest, C), after_mark(Ready, Q, T, Rest, C, Top, R, Left);
+run([Rec | Q], T, Ss, C, Top, R, Left) :-
+        step(Rec, Q, T, Ss, C, Q1, T1, Ss1), !,
+        run(Q1, T1, Ss1, C, Top, R, Left);
+
+after_mark([], Q, _, Rest, _, _, R, Left) :- unbound(Q), !, ended(Rest, Left, R);
+after_mark(Ready, Q, T, Rest, C, Top, R, Left) :-
+        :append(#fghc_util, Ready, Q, Q1), T = [mark | T1],
+        run(Q1, T1, Rest, C, Top, R, Left);
+
+% a deadlock only when every goal is suspended (p2 (6)); the watch kept on
+% call/3's Control is not a goal
+ended(Rest, Left, R) :- goals_only(Rest, Left), ( Left == [], !, R = success ; R = deadlock );
+goals_only([], []) :- !;
+goals_only([{_, _, {_, {'$control', _, _}, _, _, _, _, _}} | Ss], L) :- !, goals_only(Ss, L);
+goals_only([{_, _, Rec} | Ss], L) :- Rec = {_, _, _, _, Grp, _, _}, dead(Grp), !, goals_only(Ss, L);
+goals_only([{_, _, Rec} | Ss], [Rec | L]) :- goals_only(Ss, L);
+
+resumed([], [], [], _) :- !;
+resumed([S | Ss], [Rec1 | Ready], Rest, C) :- S = {Vs, No, Rec}, some_bound(Vs), !,
+        Rec = {M, G, _, Id, Grp, Nd, Sh}, B = #fghc_state!bound,
+        ( dead(Grp), ! ; ports(resume, No, Rec, _) ),
+        Rec1 = {M, G, B, Id, Grp, Nd, Sh},
+        resumed(Ss, Ready, Rest, C);
+resumed([S | Ss], Ready, [S | Rest], C) :- resumed(Ss, Ready, Rest, C);
+some_bound([V | _]) :- bound(V), !;
+some_bound([_ | Vs]) :- some_bound(Vs);
+
+% a goal of a call/3 that has failed or been stopped is dropped
+dead({G, _, _}) :- G!dead == yes, !;
+dead({_, _, P}) :- P \== 0, dead(P);
+
+ports(Port, No, {M, G, B, Id, _, _, Sh}, A) :-
+        :port(#fghc_tracer, Port, No, M, G, B, Id, Sh, A);
+
+% -- one goal --------------------------------------------------------------
+step(Rec, Q, T, Ss, _, Q, T, Ss) :- Rec = {_, _, _, _, Grp, _, _}, dead(Grp), !;
+step(Rec, Q, T, Ss, C, Q1, T1, Ss1) :-
+        ports(call, 0, Rec, A),
+        called(A, Rec, Q, T, Ss, C, Q1, T1, Ss1);
+
+called(abort, _, Q, T, Ss, C, Q, T, Ss) :- !, C!stopped := yes;
+called(enqueue, Rec, Q, T, Ss, _, Q, T1, Ss) :- !, T = [Rec | T1];
+called(fail, Rec, Q, T, Ss, C, Q1, T1, Ss1) :- !, outcome(fail, Rec, Q, T, Ss, C, Q1, T1, Ss1);
+called(shown(Sh), {M, G, B, Id, Grp, Nd, _}, Q, T, Ss, C, Q1, T1, Ss1) :-
+        Rec = {M, G, B, Id, Grp, Nd, Sh},
+        C!reductions := C!reductions + 1,
+        done(G, Rec, C, R), !,
+        outcome(R, Rec, Q, T, Ss, C, Q1, T1, Ss1);
+
+% what the goal comes to: the interpreter's or the built-in's outcome,
+% goals(Gs) in the same module, or goals(Module, Gs)
+done(G, _, _, susp([G])) :- unbound(G), !;
+done({(,), A, B}, _, _, goals([A, B])) :- !;
+done({(@), M, G}, {M0, _, _, _, _, _, _}, _, R) :- !, in_module(M, G, M0, R);
+done({reduce, G, Bs}, {M, _, _, _, _, _, _}, _, R) :- !, reduced(G, M, Bs, R);
+done({call, G, Rt, Ct}, _, _, R) :- !,
+        ( unbound(G), !, R = susp([G]) ; :conjunction(#fghc_translator, G, Gs), R = group(Gs, Rt, Ct) );
+done({'$control', Ct, G}, _, _, R) :- !, ( unbound(Ct), !, R = susp([Ct]) ; G!dead := yes, R = stopped );
+done({merge, Out, Rq}, _, _, goals([{'$merge', Out, Rq, []}])) :- !;
+done({'$merge', Out, Rq, Is}, _, _, R) :- !, :merge(#fghc_io, Out, Rq, Is, R);
+done({create_io_stream, Ty, Op, S}, _, _, R) :- !, :create_stream(#fghc_io, Ty, Op, S, R);
+done({'$io', Dev, S}, _, _, R) :- !, :command(Dev, S, R);
+done(G, {M, _, _, _, _, _, _}, _, R) :- :body(#fghc_builtin, G, R0), ( R0 \== unknown, !, R = R0
+        ; user(G, M, R) );
+
+user(G, M, R) :- M \== 0, :functor(#fghc_util, G, F, A), :procedure(M, F, A, P), !,
+        :reduce(#fghc_interpreter, P, G, R);
+user(G, _, fail) :- :text(#fghc_output, G, S),
+        :join(#fghc_util, ["Undefined predicate : ", S], L), :line(#fghc_output, L);
+
+% Module@Goal (p7 §5-3): only what the module makes public
+in_module(M, G, _, susp([V])) :- ( unbound(M), !, V = M ; unbound(G), !, V = G ), !;
+in_module(Name, _, _, fail) :- \+(:module(#fghc_kb, Name, _)), !,
+        :text(#fghc_output, Name, NS), :join(#fghc_util, ["No such module : ", NS], L),
+        :line(#fghc_output, L);
+in_module(Name, G, M0, R) :-
+        ( :module(#fghc_kb, Name, M), :functor(#fghc_util, G, F, A), ( M == M0, ! ; :public(M, F, A) ), !,
+          R = goals(M, [G])
+        ; :functor(#fghc_util, G, F, A), :number_text(#fghc_util, A, AS), :get_atom_string(#symbolizer, F, FS),
+          :get_atom_string(#symbolizer, Name, NS),
+          :join(#fghc_util, ["Not public : ", NS, "@", FS, "/", AS], L), :line(#fghc_output, L), R = fail );
+
+% reduce(Goal, ^BodyGoals) (p4 (k)): one reduction; only interpretive code
+% can be reduced (p7 §5-2).  The goals as one conjunction, `true` when
+% none (INFERENCE)
+reduced(G, _, _, susp([G])) :- unbound(G), !;
+reduced({(@), Name, G}, _, Bs, R) :- :module(#fghc_kb, Name, M), !, reduced(G, M, Bs, R);
+reduced(G, M, Bs, R) :- M \== 0, :functor(#fghc_util, G, F, A), :procedure(M, F, A, P), !,
+        ( M!kind == compiled, !, :line(#fghc_output, "reduce : compiled code"), R = fail
+        ; :reduce(#fghc_interpreter, P, G, R0), body_goals(R0, Bs, R) );
+reduced(_, _, _, fail);
+body_goals(reduced(_, Gs), Bs, R) :- !, conjoined(Gs, B), ( Bs = B, !, R = ok ; R = fail );
+body_goals(fail, Bs, R) :- !, ( Bs = fail, !, R = ok ; R = fail );
+body_goals(R, _, R);
+conjoined([], true) :- !;
+conjoined([G], G) :- !;
+conjoined([G | Gs], (G, B)) :- conjoined(Gs, B);
+
+outcome(ok, Rec, Q, T, Ss, _, Q, T, Ss) :- !, node(Rec, 0, []), ports(exit, 0, Rec, _), finished(Rec);
+outcome(stopped, _, Q, T, Ss, _, Q, T, Ss) :- !;
+outcome(reduced(No, Gs), Rec, Q, T, Ss, C, Q1, T1, Ss) :- !,
+        ports(reduced, No, Rec, _), Rec = {M, _, _, _, _, _, _}, node(Rec, No, Gs),
+        ( Gs == [], !, ports(exit, 0, Rec, _) ; true ),
+        put(Gs, M, Rec, Q, T, C, Q1, T1);
+outcome(goals(Gs), Rec, Q, T, Ss, C, Q1, T1, Ss) :- !, Rec = {M, _, _, _, _, _, _},
+        node(Rec, 0, Gs), put(Gs, M, Rec, Q, T, C, Q1, T1);
+outcome(goals(M, Gs), Rec, Q, T, Ss, C, Q1, T1, Ss) :- !, node(Rec, 0, Gs), put(Gs, M, Rec, Q, T, C, Q1, T1);
+outcome(susp(Vs), Rec, Q, T, Ss, C, Q, T, [{Vs, No, Rec} | Ss]) :- !,
+        ( Rec = {_, {'$control', _, _}, _, _, _, _, _}, !, No = 0
+        ; C!suspensions := C!suspensions + 1, No = C!suspensions, ports(suspend, No, Rec, _) );
+outcome(group(Gs, Rt, Ct), Rec, Q, T, Ss, C, Q1, T1, Ss) :- !,
+        Rec = {M, _, B, _, Grp, _, Sh},
+        :new(#fghc_group, G), New = {G, Rt, Grp}, :length(#fghc_util, Gs, K), G!count := K,
+        node(Rec, 0, Gs), children_of(Rec, Ns),
+        Watch = {M, {'$control', Ct, G}, B, 0, New, 0, hidden},
+        bodies(Gs, Ns, M, B, New, Sh, C, Q1, [Watch | Q]), T1 = T,
+        ( K == 0, !, emptied(New) ; true );
+outcome(fail, Rec, Q, T, Ss, _, Q, T, Ss) :- ports(fail, 0, Rec, _), failed(Rec);
+
+% the body goes in front while the bound lasts, else to the end
+put(Gs, M, Rec, Q, T, C, Q1, T1) :-
+        Rec = {_, _, B, _, Grp, _, Sh}, Grp = {G, _, _}, children_of(Rec, Ns),
+        :length(#fghc_util, Gs, K), G!count := G!count + K - 1,
+        ( G!count == 0, !, emptied(Grp) ; true ),
+        ( B > 1, !, B1 = B - 1, bodies(Gs, Ns, M, B1, Grp, Sh, C, Q1, Q), T1 = T
+        ; bodies(Gs, Ns, M, #fghc_state!bound, Grp, Sh, C, T, T1), Q1 = Q );
+
+node({_, _, _, _, _, 0, _}, _, _) :- !;
+node({_, _, _, _, _, {_, No, Ns}, _}, No, Gs) :- nodes(Gs, Ns);
+children_of({_, _, _, _, _, 0, _}, []) :- !;
+children_of({_, _, _, _, _, {_, _, Ns}, _}, Ns);
+
+finished({_, _, _, _, Grp, _, _}) :- Grp = {G, _, _}, G!count := G!count - 1,
+        ( G!count == 0, !, emptied(Grp) ; true );
+% call's Result (p4 (l)): success, or fail; that unification failing is
+% the call's own failure
+emptied({_, Rt, P}) :- P == 0, !, Rt = success;
+emptied({G, Rt, P}) :- G!dead := yes, told(Rt, success, P);
+failed({_, _, _, _, {_, Rt, 0}, _, _}) :- !, Rt = fail;
+failed({_, _, _, _, {G, Rt, P}, _, _}) :- G!dead := yes, told(Rt, fail, P);
+told(Rt, V, P) :- Rt = V, !, finished({0, 0, 0, 0, P, 0, 0});
+told(_, _, P) :- failed({0, 0, 0, 0, P, 0, 0});
+end.
+
+class fghc_group has
+instance
+attribute count := 0, dead := no;
+end.

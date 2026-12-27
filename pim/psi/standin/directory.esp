@@ -60,5 +60,11 @@ attribute deleted := 0;
 % pathname retrieve/4 returns for a directory (no version: TR-524 PDF p9
 % gives versions to files only).
 :full_name(Node, Name) :- Name = Node!full_name;
+% PAX (IFS No.39, 2026-12-26): pathname/2, INTERPOLATED: the selector HELD,
+% pimfep##pimos_directory pathname/3 @10e (the FEP's 221, asked by PIMOS's
+% `cd` in the Listener); the directory's full name, as full_name/2 (body
+% OURS)
+% LABEL: INFERENCE (as pimos_file's full_pathname/2, binary_file.esp)
+:pathname(Node, Name) :- Name = Node!full_name;
 
 end.

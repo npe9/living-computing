@@ -64,8 +64,8 @@
   {
    "name": "change_item_not_stored",
    "file": "psi/standin/as_menu.esp",
-   "old": "replaced(Items, Id, New, Is), to_slot(Is, ItemsF),\n        W!items := ItemsF, :redraw(W);",
-   "new": "replaced(Items, Id, New, Is), :redraw(W);",
+   "old": "        melt(W!items, Items), replaced_in(Items, Id, New, Is), to_slot(Is, ItemsF),\n        W!items := ItemsF, :redraw(W);",
+   "new": "        melt(W!items, Items), replaced_in(Items, Id, New, Is), :redraw(W);",
    "expect": ["test_port_replay", "test_port_steps"]
   },
   {

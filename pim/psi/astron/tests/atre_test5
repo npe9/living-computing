@@ -1,0 +1,8 @@
+rule1: if [equal(x1,X),equal(x2,Y),equal(x3,Z)] then justify(equal(y,2*X*X+3*Y+Z)).
+rule2: if [equal(x1,X),equal(x2,Y),equal(x3,Z)] then justify(more_than(w,X*Y*Z)).
+rule3: if [less_than(V,X),equal(V,X)] then contradiction.
+assume(equal(x1,3)).
+assertion(equal(x2,5)).
+assertion(equal(x3,1)).
+assertion(less_than(y,34)).
+run.

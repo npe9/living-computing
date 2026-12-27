@@ -1,0 +1,180 @@
+% escops_calc.kl1: ESCOPS's numbers (TM-803 1.2, 3.3).  Page numbers are
+% TM-803's printed ones.
+%
+% PRINTED: the nine bonds of figure 20 (p. 25: name, class, redemption,
+%   coupon, final yield, return) and their risks (figure 21, p. 26).
+% RECONSTRUCTED-FROM-MANUAL: a portfolio's return, risk and the objective
+%   F = E - S*S/k (pp. 2-3), and what the five strategies measure (p. 28).
+% DERIVED: five of the correlations (`fig21`), solved from the five splits of
+%   money figure 21 prints, with k = 1.2 for the risk tolerance "medium".
+%   Only k from 1.19 to 1.25 gives five correlations in [-1,1].
+% OURS: the other correlations, k for large and small, the forecast (every
+%   yield down 0.40 %), the yield curve, the block of money moved (500).
+%
+% A portfolio is [Bond-Money,...], Bond 0-8, money in 10,000 yen.  What a
+% strategy measures is an integer: 1/100 % or months.
+
+:- module escops_calc.
+:- public pair/4, k/2, measure/5, moves/2, share/3, bond/2, put/3, total/2.
+
+% bond(I,{Name,Class,Months left at S63/11,Final yield,Return,Risk})
+bond(0,B) :- true | B={13, short,  0,5.00,7.45,1.95}.
+bond(1,B) :- true | B={21, short,  9,4.98,6.93,1.72}.
+bond(2,B) :- true | B={28, middle,18,4.93,6.45,1.45}.
+bond(3,B) :- true | B={41, middle,33,5.21,6.30,1.47}.
+bond(4,B) :- true | B={43, middle,39,5.28,6.53,1.98}.
+bond(5,B) :- true | B={64, long,  68,5.66,5.42,1.09}.
+bond(6,B) :- true | B={78, long,  80,5.77,4.82,0.72}.
+bond(7,B) :- true | B={89, long,  91,5.67,4.77,0.88}.
+bond(8,B) :- true | B={101,long, 103,6.44,5.93,0.71}.
+
+k(large,K)  :- true | K=2.4.
+k(medium,K) :- true | K=1.2.
+k(small,K)  :- true | K=0.6.
+
+% corr(I,J,R), I<J
+corr(I,I,R) :- true | R=1.0.
+corr(I,J,R) :- I>J  | corr(J,I,R).
+corr(I,J,R) :- I<J  | row(I,V), J1:=J-I-1, corr1(J1,V,R).
+
+corr1(J,V,R) :- vector_element(V,J,E) | R=E.
+
+row(0,V) :- true | V={0.851,0.751,0.977,0.828,0.916,0.853,0.883,0.87264}. % 0-8 fig21
+row(1,V) :- true | V={0.90660,0.815,0.808,0.794,0.96199,0.907,0.894}.  % 1-2, 1-6 fig21
+row(2,V) :- true | V={0.699,0.770,0.653,0.96199,0.888,0.928}.        % 2-6 fig21
+row(3,V) :- true | V={0.842,0.97294,0.798,0.868,0.804}.              % 3-5 fig21
+row(4,V) :- true | V={0.863,0.757,0.96682,0.817}.                    % 4-7 fig21
+row(5,V) :- true | V={0.743,0.856,0.727}.
+row(6,V) :- true | V={0.888,0.941}.
+row(7,V) :- true | V={0.925}.
+
+% ---- the standard portfolio.  A side is [Bond-Weight,...], weights 1 in all.
+% pair(A,B,K,Res): the split X of the two's money to A that makes F largest:
+% good(Gain,X), or none when all should go to one of them.  Gain is over
+% equal shares.
+pair(A,B,K,Res) :- true |
+    ret(A,0.0,E1), ret(B,0.0,E2), cov(A,A,0.0,V1), cov(B,B,0.0,V2),
+    cov(A,B,0.0,C), D$:=V1+V2-2.0*C, pair1(E1,E2,V1,V2,C,D,K,Res).
+
+pair1(E1,E2,V1,V2,C,D,K,Res) :- D$>0.001 |
+    X$:=((E1-E2)*K/2.0+V2-C)/D,
+    objective(X,E1,E2,V1,V2,C,K,F), objective(0.5,E1,E2,V1,V2,C,K,F0),
+    G$:=F-F0, pair2(X,G,Res).
+pair1(_,_,_,_,_,D,_,Res) :- D$=<0.001 | Res=none.
+
+pair2(X,G,Res) :- X$>0.0, X$<1.0, G$>0.0001 | Res=good(G,X).
+otherwise.
+pair2(_,_,Res) :- true | Res=none.
+
+objective(X,E1,E2,V1,V2,C,K,F) :- true |
+    Y$:=1.0-X, F$:=X*E1+Y*E2-(X*X*V1+Y*Y*V2+2.0*X*Y*C)/K.
+
+ret([],E0,E) :- true | E=E0.
+ret([I-W|A],E0,E) :- true | bond(I,B), ret1(B,W,A,E0,E).
+ret1({_,_,_,_,R,_},W,A,E0,E) :- true | E1$:=E0+W*R, ret(A,E1,E).
+
+cov([],_,C0,C) :- wait(C0) | C=C0.
+cov([I-W|A],B,C0,C) :- true | cov1(B,I,W,C0,C1), cov(A,B,C1,C).
+cov1([],_,_,C0,C) :- true | C=C0.
+cov1([J-W2|B],I,W,C0,C) :- true |
+    bond(I,B1), bond(J,B2), corr(I,J,R), cov2(B1,B2,R,W,W2,C0,C1),
+    cov1(B,I,W,C1,C).
+cov2({_,_,_,_,_,S1},{_,_,_,_,_,S2},R,W,W2,C0,C) :- true |
+    C$:=C0+W*W2*S1*S2*R.
+
+% share(Money,X,Part): X of the money, to the nearest unit
+share(M,X,P) :- true |
+    integer_to_floating_point(M,F), G$:=F*X+0.5,
+    floating_point_to_integer(G,P).
+
+% ---- the strategies' measures (table 4, p. 28; table 1, p. 4)
+% measure(Strategy,Portfolio,Period,Reinvest,Value)
+% interest, spread: the yield over the holding period (1/100 %)
+% immune: the average time left, in months, less the target: 4 years 2
+%   months (figure 25); how far it is off
+% barbell: |short - long|, ladder: the largest less the smallest of three
+%   groups by the time left (to 3, to 6, over 6 years), in 1/100 % of all
+measure(S,P,T,Re,V) :- true | total(P,M), measure1(S,P,T,Re,M,V).
+
+measure1(interest,P,T,Re,M,V) :- true | sum(P,interest,T,Re,0.0,F), mean(F,M,V).
+measure1(spread,P,T,Re,M,V) :- true | sum(P,spread,T,Re,0.0,F), mean(F,M,V).
+measure1(immune,P,T,Re,M,V) :- true |
+    sum(P,months,T,Re,0.0,F), mean(F,M,V1), V2:=V1/100-50, abs(V2,V).
+measure1(barbell,P,_,_,M,V) :- true |
+    money(P,short,0,A), money(P,long,0,B), D:=(A-B)*100/M*100, abs(D,V).
+measure1(ladder,P,_,_,M,V) :- true |
+    money(P,to3,0,A), money(P,to6,0,B), money(P,over6,0,C),
+    max3(A,B,C,X), min3(A,B,C,Y), V:=(X-Y)*100/M*100.
+
+total(P,M) :- true | total(P,0,M).
+total([],M0,M) :- true | M=M0.
+total([_-A|P],M0,M) :- true | M1:=M0+A, total(P,M1,M).
+
+abs(X,Y) :- X>=0 | Y=X.
+abs(X,Y) :- X<0  | Y:=0-X.
+
+larger(A,B,X) :- A>=B | X=A.
+larger(A,B,X) :- A<B  | X=B.
+smaller(A,B,X) :- A=<B | X=A.
+smaller(A,B,X) :- A>B  | X=B.
+max3(A,B,C,X) :- true | larger(A,B,D), larger(D,C,X).
+min3(A,B,C,X) :- true | smaller(A,B,D), smaller(D,C,X).
+
+mean(F,M,V) :- true |
+    integer_to_floating_point(M,G), H$:=F*100.0/G+0.5,
+    floating_point_to_integer(H,V).
+
+sum([],_,_,_,S0,S) :- true | S=S0.
+sum([I-A|P],K,T,Re,S0,S) :- true |
+    bond(I,B), value(K,B,T,Re,V), integer_to_floating_point(A,F),
+    S1$:=S0+F*V, sum(P,K,T,Re,S1,S).
+
+value(months,{_,_,M,_,_,_},_,_,V) :- true | integer_to_floating_point(M,V).
+value(interest,{_,_,M,Y,_,_},T,Re,V) :- true | holding(M,T,Y,0.40,Re,V).
+value(spread,{_,_,M,Y,_,_},T,Re,V) :- true |
+    integer_to_floating_point(M,F), D$:=Y-4.85-0.0125*F, holding(M,T,Y,D,Re,V).
+
+% the yield over T months of a bond bought at yield Y that is sold when its
+% yield is D lower; one redeemed before is reinvested at Re
+holding(M,T,Y,D,_,V) :- M>T |
+    A:=M-T, integer_to_floating_point(A,F), integer_to_floating_point(T,G),
+    V$:=Y+D*F/G.
+holding(M,T,Y,_,Re,V) :- M=<T |
+    A:=T-M, integer_to_floating_point(A,F), integer_to_floating_point(M,H),
+    integer_to_floating_point(T,G), V$:=(Y*H+Re*F)/G.
+
+money([],_,M0,M) :- true | M=M0.
+money([I-A|P],K,M0,M) :- true | bond(I,B), in(K,B,YN), money1(YN,A,P,K,M0,M).
+money1(yes,A,P,K,M0,M) :- true | M1:=M0+A, money(P,K,M1,M).
+money1(no,_,P,K,M0,M) :- true | money(P,K,M0,M).
+
+in(to3,{_,_,M,_,_,_},YN) :- M=<36 | YN=yes.
+in(to6,{_,_,M,_,_,_},YN) :- M>36, M=<72 | YN=yes.
+in(over6,{_,_,M,_,_,_},YN) :- M>72 | YN=yes.
+in(K,{_,K,_,_,_,_},YN) :- true | YN=yes.
+otherwise.
+in(_,_,YN) :- true | YN=no.
+
+% ---- moves(Portfolio,Portfolios): every one with a block of money, or all
+% there is, moved from one bond to another
+moves(P,Ps) :- true | from(P,P,Ps,[]).
+
+from([],_,Ps,Ps1) :- true | Ps=Ps1.
+from([I-A|Q],P,Ps,Ps1) :- A>0 | smaller(A,500,B), to(P,I,B,P,Ps,Ps2), from(Q,P,Ps2,Ps1).
+from([_-0|Q],P,Ps,Ps1) :- true | from(Q,P,Ps,Ps1).
+
+to([],_,_,_,Ps,Ps1) :- true | Ps=Ps1.
+to([I-_|Q],I,B,P,Ps,Ps1) :- true | to(Q,I,B,P,Ps,Ps1).
+otherwise.
+to([J-_|Q],I,B,P,Ps,Ps1) :- true | Ps=[P1|Ps2], move(P,I,J,B,P1), to(Q,I,B,P,Ps2,Ps1).
+
+move([],_,_,_,P1) :- true | P1=[].
+move([I-A|P],I,J,B,P1) :- true | A1:=A-B, P1=[I-A1|P2], move(P,I,J,B,P2).
+move([J-A|P],I,J,B,P1) :- true | A1:=A+B, P1=[J-A1|P2], move(P,I,J,B,P2).
+otherwise.
+move([X|P],I,J,B,P1) :- true | P1=[X|P2], move(P,I,J,B,P2).
+
+% put(I-A,Portfolio,Portfolio1), kept in the order of the bonds
+put(X,[],P1) :- true | P1=[X].
+put(I-A,[J-B|P],P1) :- I<J | P1=[I-A,J-B|P].
+put(I-A,[J-B|P],P1) :- I>J | P1=[J-B|P2], put(I-A,P,P2).

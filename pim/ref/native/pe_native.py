@@ -41,6 +41,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import weakref
 from collections import deque
 
@@ -62,7 +63,9 @@ INJECT = {'local': 1, 'lifo': 2, 'nowake': 4, 'oldwait': 8, 'no_unify': 16, 'nod
           'lost_wake': 1 << 8, 'racy_count': 1 << 9, 'no_quiet_wait': 1 << 10,
           # src/sched.rs: row 21 (the slit check's resource count), row 20
           # (an inbox bell ends a chain), row 9 (the priority goal stack)
-          'no_consume': 1 << 12, 'no_bell': 1 << 13, 'no_prio': 1 << 14}
+          'no_consume': 1 << 12, 'no_bell': 1 << 13, 'no_prio': 1 << 14,
+          # a collection asked for ends a chain (gog's unload, 2026-12-27)
+          'no_gc_slit': 1 << 15}
 
 STATS = {'runs': 0, 'native_s': 0.0, 'put_cells': 0, 'get_cells': 0, 'puts': 0}
 
@@ -104,12 +107,80 @@ class Server:
 
             def pre():
                 signal.signal(signal.SIGINT, signal.SIG_IGN)
+            os.mkdir(os.path.join(self.dir, 'bg'))
+        self.pump = None                # the background GO's thread
+        self.pumped = None              # what its last GO gave (go.json)
+        self.pump_error = None
         self.proc = subprocess.Popen([BINARY, 'serve'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      text=True, bufsize=1, env=env, preexec_fn=pre)
         self.bases = set()
         self.ids = 0
 
     def ask(self, line, fep=None, tape=None):
+        if self.attn is None:
+            return self._ask(line, fep, tape)
+        self.pump_stop()
+        go = line.startswith('GO ')
+        if go and self.pumped is not None and self.pumped['exc'] is not None:
+            # the job's run stopped on an error: that is this GO's answer
+            old, self.pumped = self.pumped, None
+            with open(os.path.join(line.split(' ')[2], 'go.json'), 'w') as h:
+                json.dump(old, h)
+            return 'RAN'
+        if go:
+            line += ' console'
+        a = self._ask(line, fep, tape)
+        if go:
+            self.go_done(line.split(' '), fep, tape)
+        return a
+
+    # ---- a job in the background (row 3 of docs/native_full_support.md,
+    # OURS): under demo.py --shell a GO ends when PIMOS waits for the next
+    # line, though a job (`&`, `back`) still runs (src/threads.rs Leave).
+    # While the person types nothing, `pump` goes on with the run in a
+    # second GO on a thread of its own, the FEP served from there (so what
+    # the job prints shows as it comes); the next request stops it first
+    LEFT_OFF = 'goals still run in the background'
+
+    def go_done(self, f, fep, tape):
+        """a GO's go.json: the pump's console lines put before its own;
+        the pump started when the run left off with goals to run"""
+        path = os.path.join(f[2], 'go.json')
+        with open(path) as h:
+            r = json.load(h)
+        old, self.pumped = self.pumped, None
+        if old is not None:
+            r['console'] = [a + b for a, b in zip(old['console'], r['console'])]
+            with open(path, 'w') as h:
+                json.dump(r, h)
+        if r['exc'] is None and self.LEFT_OFF in (r['stop'] or ''):
+            f = ['GO', f[1], os.path.join(self.dir, 'bg'), f[3], f[4], 'bg']
+            self.pump = threading.Thread(target=self.pump_run, args=(' '.join(f), fep, tape), daemon=True)
+            self.pump.start()
+
+    def pump_run(self, line, fep, tape):
+        try:
+            self._ask(line, fep, tape)
+            path = os.path.join(self.dir, 'bg', 'go.json')
+            with open(path) as h:
+                self.pumped = json.load(h)
+            os.unlink(path)
+        except BaseException as e:      # raised again by pump_stop
+            self.pump_error = e
+
+    def pump_stop(self):
+        if self.pump is None:
+            return
+        stop = self.attn + '.stop'
+        open(stop, 'w').close()
+        self.pump.join()
+        self.pump = None
+        os.unlink(stop)
+        if self.pump_error is not None:
+            e, self.pump_error = self.pump_error, None
+            raise e
+
+    def _ask(self, line, fep=None, tape=None):
         p = self.proc
         p.stdin.write(line + '\n')
         p.stdin.flush()
@@ -120,10 +191,19 @@ class Server:
             a = a.rstrip('\n')
             if a in ('OK', 'RAN'):
                 return a
-            p.stdin.write(fep_answer(a, fep, tape) + '\n')
+            r = fep_answer(a, fep, tape)
+            if self.attn and a.startswith('CMD '):
+                r += console_state(fep)
+            p.stdin.write(r + '\n')
             p.stdin.flush()
 
     def close(self):
+        if self.pump is not None:
+            open(self.attn + '.stop', 'w').close()
+            self.pump.join(timeout=3)
+            if self.pump.is_alive():
+                self.proc.kill()
+            self.pump = None            # close comes twice (demo.py, atexit)
         try:
             self.proc.stdin.close()
             if self.attn:
@@ -139,6 +219,29 @@ class Server:
         except Exception:
             pass
         shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def console_state(dev):
+    """put after the answer to a FEP command under demo.py --shell
+    (src/device.rs CONSOLE): ' WAITS', PIMOS has a getl held (a console
+    wants its next line) and none is typed; ' TYPED', the next scripted
+    event is a line for it; '' otherwise.  The console is the window
+    typed into when demo.py names it (dev.typed_into, windows.py's
+    choice): a getl held in another window, such as a program's or the
+    inspector's while the Listener's goal still runs, does not end the
+    GO, which runs on to quiet as before row 3 (b), so that window
+    becomes the one typed into only when nothing else is going on
+    (shell_check.py case windows)"""
+    into = getattr(dev, 'typed_into', None)
+    w = into() if into is not None else None
+    if w is not None and w in dev.windows:
+        if dev.held.get(w) != 'getl':
+            return ''
+    elif 'getl' not in dev.held.values():
+        return ''
+    if not dev.script:
+        return ' WAITS'
+    return ' TYPED' if dev.script[0][0] == 'getl' else ''
 
 
 def fep_answer(line, dev, tape):
@@ -421,7 +524,7 @@ def pe_put(pe, full, base_hp, data):
         nsusp=pe.nsusp, steps=pe.steps, reductions=pe.reductions, builtin_waits=pe.builtin_waits,
         goal_waits=pe.goal_waits, scsi_commands=pe.scsi_commands, scsi_deferred=pe.scsi_deferred,
         alarm_time=pe.alarm_time, alarm_var=ow(pe.alarm_var), tick_skip=pe.tick_skip,
-        heap_limit=pe.heap_limit, gc_request=pe.gc_request, gc_count=getattr(pe, 'gc_count', 0),
+        heap_limit=pe.heap_limit, heap_insurance=getattr(pe, 'heap_insurance', None), gc_request=pe.gc_request, gc_count=getattr(pe, 'gc_count', 0),
         heap_alert_var=ow(pe.heap_alert_var), heap_alert_size=pe.heap_alert_size,
         profile_record=None if getattr(pe, 'profile_record', None) is None else [list(w) for w in pe.profile_record],
         deadlocks=bool(pe.deadlocks), dl_off=list(pe.dl_off), ahead=bool(pe.ahead),

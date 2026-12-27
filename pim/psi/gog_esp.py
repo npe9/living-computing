@@ -219,6 +219,13 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'pass': (965, 616),             # the Menu window's pass (gog_esp_4_start.png)
     'end': (959, 648),              # the Menu window's end (gog_esp_4_start.png)
     'yes': (827, 605),              # Really?'s yes (gog_esp_9_end.png)
+    'etc': (959, 664),              # the Menu window's etc (gog_esp_4_start.png)
+    'undo': (995, 724),             # etc's menu: undo (gog_esp_11_etc.png)
+    'setup': (970, 648),            # the setup Menu's setup (gog_esp_3_demo.png)
+    'quit': (65, 120),              # the GOG menu's QUIT (gog_esp_2_cgs.png)
+    'exit': (965, 680),             # the setup Menu's exit (gog_esp_13_yes2.png)
+    'white_gog': (592, 474),        # the setup sheet's white: GOG (gog_esp_15_setup.png)
+    'do_it': (405, 558),            # the setup sheet's do_it (gog_esp_15_setup.png)
 }
 # OPERATION.e 3, 5, 6.1, 6.3, 6.4 (HELD): [DEMO] from the GOG menu; [start]
 # (the setup left as it is: black man, white man, 19, no handicap); a
@@ -235,7 +242,44 @@ SESSION = [('demo', ['click l %d %d' % POS['demo'], 'quiet']),
 # OPERATION.e 6.3's other half: both players pass in turn, and the game is
 # over (`--route score`): the stages to the first pass, then white's pass
 SCORE = SESSION[:5] + [('pass2', ['click l %d %d' % POS['pass'], 'quiet'])]
-ROUTES = {'end': SESSION, 'score': SCORE}
+# 2026-12-26: the rest of OPERATION.e.  `--route operation`: 6.2 (a white
+# move undone by [etc] then [undo], and played again: two clicks, the
+# first selects the board's window after the etc menu, OBSERVED), then the session
+# above to [end] [yes], and [end] [yes] once more (each [end] given two
+# clicks: the first selects the board's window again after Really? is
+# killed, OBSERVED), which brings back the setup Menu (start, restart,
+# setup, exit); then 7's [exit], two clicks.  The exit is NOT read: see
+# psi/readme/gog_esp.md "OPERATION.e 4, 7 and 8 under decision 8"
+# (select_input's second primary reads the hidden standard board).
+# `--route setup`: OPERATION.e 4, [setup], white: GOG, do_it, then 5's
+# [start] (two clicks), which is not read either, for the same reason.
+OPERATION = (SESSION[:4]
+             + [('etc', ['click l %d %d' % POS['etc'], 'quiet']),
+                ('undo', ['click l %d %d' % POS['undo'], 'quiet']),
+                ('white_again', ['click l %d %d' % POS['hoshi'], 'quiet',
+                                 'click l %d %d' % POS['hoshi'], 'quiet'])]
+             + SESSION[4:]
+             + [('end2', ['click l %d %d' % POS['end'], 'quiet', 'click l %d %d' % POS['end'], 'quiet']),
+                ('yes2', ['click l %d %d' % POS['yes'], 'quiet']),
+                ('exit', ['click l %d %d' % POS['exit'], 'quiet', 'click l %d %d' % POS['exit'], 'quiet'])])
+SETUP = SESSION[:1] + [('setup', ['click l %d %d' % POS['setup'], 'quiet']),
+                       ('white_gog', ['click l %d %d' % POS['white_gog'], 'quiet']),
+                       ('do_it', ['click l %d %d' % POS['do_it'], 'quiet']),
+                       ('start', ['click l %d %d' % POS['start'], 'quiet',
+                                  'click l %d %d' % POS['start'], 'quiet'])]
+# Under kl0.COMMIT_PRIMARIES (routes *_commit, OURS): [yes] goes back to
+# the setup Menu at once (no replay), so 7's [exit] follows it and 8's
+# [QUIT] the GOG menu; and 4's setup with white: GOG, then 5's [start]
+# (one click) and a black move, which GOG (the computer) answers
+OPERATION_COMMIT = (OPERATION[:-3] + OPERATION[-1:]
+                    + [('quit', ['click l %d %d' % POS['quit'], 'quiet'])])
+SETUP_COMMIT = SETUP[:-1] + [('start', ['click l %d %d' % POS['start'], 'quiet']),
+                             ('move', ['click l %d %d' % POS['tengen'], 'quiet'])]
+ROUTES = {'end': SESSION, 'score': SCORE, 'operation': OPERATION, 'setup': SETUP,
+          # the same two under kl0.COMMIT_PRIMARIES (OURS, opt-in): a combined
+          # method's primary that succeeds commits to it (not TM-388 p.43's
+          # printed OR; owner question, psi/readme/gog_esp.md)
+          'operation_commit': OPERATION_COMMIT, 'setup_commit': SETUP_COMMIT}
 
 
 def script(upto=None, route='end'):
@@ -263,6 +307,19 @@ def run(upto=None, route='end'):
     sess = SL.Session(SL.Screen(None))
     install(sess.m)
     clock_model(sess.m)
+    import kl0 as K
+    if route.endswith('_commit'):
+        # OURS, opt-in: the resign/1 that DISPB1's close_board sends
+        # (DISPB1.ESP:69-75, HELD: `:resign(Buf)` before the buffer's kill,
+        # unguarded) succeeds on a buffer this process does not hold
+        # (INFERENCE: OPERATION.e 7 [exit] closes the board, so it cannot
+        # fail there; the as_resource stand-in fails then, and is left
+        # alone; psi/cil.py stands in the same resign/1 as success)
+        sess.m.models[('simpos##editor_text_buffer', 'instance', 'resign', 1)] = resign_unheld
+        # and the class's kill/2 by name that follows it (DISPB1.ESP:74,
+        # HELD selector; not in the stand-in): success, the buffer left in
+        # the pool (OURS; nothing on the route creates that name again)
+        sess.m.models[('simpos##editor_text_buffer', 'class', 'kill', 2)] = resign_unheld
     frames = {}
     pending = list(marks)
     state = {'i': 0}
@@ -281,10 +338,20 @@ def run(upto=None, route='end'):
         while pending:
             frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
         return None
-    stop = sess.run(next_batch)
+    K.COMMIT_PRIMARIES[0] = route.endswith('_commit')
+    try:
+        stop = sess.run(next_batch)
+    finally:
+        K.COMMIT_PRIMARIES[0] = False
     while pending:
         frames[pending.pop(0)[1]] = list(sess.dev.frame.rows)
     return sess, stop, frames
+
+
+def resign_unheld(m):
+    """editor_text_buffer resign/1 on the *_commit routes (see run):
+    success, the buffer left as it is (psi/cil.py's model).  OURS body."""
+    return m.proceed()
 
 
 # The demo's chess clock (CH_CLOCK.ESP:32-62, HELD) is a process looping
@@ -314,7 +381,9 @@ TICK_MS = 1000
 STREAMS = 4                     # watch streams, made before the run
 
 
-def clock_model(m):
+def clock_model(m, ticks=None):
+    """TICKS(puts): whether an idle batch is a tick (default: every one;
+    gog_kl1.py's batches are also PIMOS's packets, which are not)"""
     import kl0 as K
     T = K.ClassRef('simpos##time')
     m.set_slot(T, 'clock', 0)
@@ -325,7 +394,7 @@ def clock_model(m):
 
     def hook(mm):
         puts = state['hooked'](mm)
-        if puts:
+        if puts and (ticks is None or ticks(puts)):
             state['ticks'] += 1
             mm.set_slot(T, 'clock', K.deref(mm.get_slot(T, 'clock')) + TICK_MS)
             puts = list(puts) + [(s, K.Atom("tick")) for s, p in waiting
@@ -400,6 +469,32 @@ def where(sess):
     return disc.where(sess)
 
 
+def waits(sess):
+    """where each process not running waits: for every process the
+    dispatcher holds (Machine.saved), its first three cgs## frames, the
+    processes with none left out; sorted (OURS, the report's view)"""
+    m = sess.m
+    out = []
+    for _p, regs in m.saved.values():
+        frames, k = [], regs[3]
+        if regs[0] and regs[0] != ('halt',):
+            frames.append(regs[0])
+        while k and k != ('halt',) and len(frames) < 25:
+            frames.append(k)
+            e = k[2]
+            k = e.cont if e is not None else None
+        names = []
+        for f in frames:
+            try:
+                names.append('%s @%x' % (f[0].id, f[1]))
+            except Exception:
+                pass
+        cgs = [n for n in names if n.startswith('cgs##')][:3]
+        if cgs:
+            out.append(cgs)
+    return sorted(out)
+
+
 def main(argv):
     if argv and argv[0] == 'run':
         import tutorial
@@ -413,7 +508,7 @@ def main(argv):
             cs = sess.m.clock_state
             r = dict(stages=list(frames), where=where(sess), dots=dots, ticks=cs['ticks'],
                      clock=sess.m.get_slot(__import__('kl0').ClassRef('simpos##time'), 'clock'),
-                     info=info_text(sess))
+                     info=info_text(sess), waits=waits(sess))
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

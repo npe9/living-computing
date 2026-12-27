@@ -334,6 +334,9 @@
     "test_compile",
     "test_fe_code"
    ]
-  }
+  },
+  {"name": "undo_row_missed", "tests": ["psi/test_gog_esp_ops.py"], "file": "psi/gog_esp.py", "old": "    'undo': (995, 724),", "new": "    'undo': (995, 740),", "expect": ["test_operation_commit_route", "test_operation_route"]},
+  {"name": "commit_keeps_alternatives", "tests": ["psi/test_gog_esp_ops.py"], "file": "psi/kl0.py", "old": "                    ch.alt = (code, op[1])", "new": "                    pass", "expect": ["test_commit_primaries", "test_operation_commit_route", "test_setup_commit_route"]},
+  {"name": "close_board_resign_held_only", "tests": ["psi/test_gog_esp_ops.py"], "file": "psi/gog_esp.py", "old": "        sess.m.models[('simpos##editor_text_buffer', 'instance', 'resign', 1)] = resign_unheld", "new": "        pass", "expect": ["test_operation_commit_route"]}
  ]
 }

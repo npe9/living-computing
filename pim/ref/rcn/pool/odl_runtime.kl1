@@ -1,0 +1,263 @@
+% odl_runtime.kl1: the POOL run-time system (TM-803 2.1, 2.7, appendix 4).
+% RECONSTRUCTED-FROM-MANUAL.  Page numbers are TM-803's printed ones.
+%
+% One process, system/4, knows the objects by name; everything an object
+% does outside itself is a message to it (OURS: the report tells of a
+% dictionary, gdic and ldic, by its error messages only, pp. 38-39):
+%   new(Class,Name,Ins)  send(Name,Method,Ins)  kill_all(Ins)
+%   esp(Call,Ins)        error(Message)
+% An object is a process on a stream of method goals.  It takes them one at
+% a time, so what the built-in methods do to a slot is exclusive (p. 7);
+% user methods, once started, run in parallel with it (p. 1).
+
+:- module odl_runtime.
+:- public top_new/3, new/7, initial_status/2, object/5, method/7.
+
+% <class>@top_new(Name,[Goal,...]) at the top level (p. 17)
+top_new(C,O,Gs) :- true |
+    pool_host:window(W,"PE#1"),
+    pool_host:esp(Esp),
+    top_goals(Gs,O,Ms), merge([new(C,O,[])|Ms],In), system(In,[],W,Esp).
+
+top_goals([],_,Ms) :- true | Ms=[].
+top_goals([G|Gs],O,Ms) :- true | Ms=[send(O,G,[])|Ms1], top_goals(Gs,O,Ms1).
+
+% ---- the system process.  Objs is [Name-Stream,...], or `killed` after
+% kill_all.
+system([],Objs,W,Esp) :- true | W=[], Esp=[], close(Objs).
+system([new(C,O,I)|In],Objs,W,Esp) :- list(Objs) | make(C,O,I,In,Objs,W,Esp).
+system([new(C,O,I)|In],[],W,Esp) :- true | make(C,O,I,In,[],W,Esp).
+system([new(C,O,_)|In],killed,W,Esp) :- true |
+    error(killed_gdic(new(C,O)),W,W1), system(In,killed,W1,Esp).
+system([send(O,M,I)|In],Objs,W,Esp) :- wait(O), wait(M) |
+    find(O,Objs,F), send(F,O,M,I,In,Objs,W,Esp).
+system([kill_all(_)|In],Objs,W,Esp) :- true |
+    close(Objs), system(In,killed,W,Esp).
+system([esp(G,_)|In],Objs,W,Esp) :- true | Esp=[G|Esp1], system(In,Objs,W,Esp1).
+system([error(E)|In],Objs,W,Esp) :- true |
+    error(E,W,W1), system(In,Objs,W1,Esp).
+% A message whose receiver or method is not known yet waits by itself.
+alternatively.
+system([send(O,M,I)|In],Objs,W,Esp) :- true |
+    later(O,M,I,L), merge({In,L},In1), system(In1,Objs,W,Esp).
+
+later(O,M,I,L) :- wait(O), wait(M) | L=[send(O,M,I)].
+
+% "<message> CR >>ODLSYSERROR:" (p. 38)
+error(E,W,W1) :- true |
+    pool_util:snapshot(E,E1), W=[putq(E1),nl,putb(">>ODLSYSERROR:"),nl,flush|W1].
+
+close(killed) :- true | true.
+close([]) :- true | true.
+close([_-S|Os]) :- true | S=[], close(Os).
+
+% An object made under a name already used takes the name over, and the old
+% one gets no more messages (INFERENCE; the report has no message for it).
+make(C,O,I,In,Objs,W,Esp) :- true |
+    pool_host:exists(C,make_initial_status,1,YN),
+    make1(YN,C,O,I,In,Objs,W,Esp).
+
+make1(yes,C,O,I,In,Objs,W,Esp) :- true |
+    pool_host:apply(C,new,{O,S,St,[],I,Sys}), merge({In,Sys},In1),
+    remove(O,Objs,Objs1), made(St,O,S,In1,Objs1,W,Esp).
+make1(no,C,_,_,In,Objs,W,Esp) :- true |
+    error(make_super_classes_initial_status_failure(C),W,W1),
+    system(In,Objs,W1,Esp).
+
+made(ok,O,S,In,Objs,W,Esp) :- true | system(In,[O-S|Objs],W,Esp).
+
+send(_,_,M,_,In,killed,W,Esp) :- true |
+    error(killed_gdic(M),W,W1), system(In,killed,W1,Esp).
+send(found,O,kill,_,In,Objs,W,Esp) :- true |
+    remove(O,Objs,Objs1), system(In,Objs1,W,Esp).
+otherwise.
+send(found,O,M,_,In,Objs,W,Esp) :- true |
+    put(Objs,O,M,Objs1), system(In,Objs1,W,Esp).
+send(none,O,M,[],In,Objs,W,Esp) :- true |
+    error(send_to_nonexist_obj_g(O,M),W,W1), system(In,Objs,W1,Esp).
+otherwise.
+send(none,O,kill,I,In,Objs,W,Esp) :- true |
+    error(no_remove_ldic_entry(O,I),W,W1), system(In,Objs,W1,Esp).
+otherwise.
+send(none,O,M,I,In,Objs,W,Esp) :- true |
+    error(send_to_nonexist_obj_lg(O,M,I),W,W1), system(In,Objs,W1,Esp).
+
+find(_,killed,F) :- true | F=none.
+find(_,[],F) :- true | F=none.
+find(O,[O-_|_],F) :- true | F=found.
+otherwise.
+find(O,[_|Os],F) :- true | find(O,Os,F).
+
+remove(_,[],Os1) :- true | Os1=[].
+remove(O,[O-S|Os],Os1) :- true | S=[], Os1=Os.
+otherwise.
+remove(O,[X|Os],Os1) :- true | Os1=[X|Os2], remove(O,Os,Os2).
+
+put([O-S|Os],O,M,Os1) :- true | S=[M|S1], Os1=[O-S1|Os].
+otherwise.
+put([X|Os],O,M,Os1) :- true | Os1=[X|Os2], put(Os,O,M,Os2).
+
+% ---- making an object: new/6 of its class comes here
+new(C,O,S,St,_,_,Sys) :- true |
+    initial_status(C,Slots0,Es),
+    pool_host:apply(C,object,{S,O,Slots,Sys1}), Sys={Sys1,Es},
+    ready(Slots0,Slots,St).
+
+ready(S0,S,St) :- wait(S0) | S=S0, St=ok.
+
+% Slots and their first values: those of the class, then of its super
+% classes in the order written, depth first (pp. 1, 5); the first found of
+% a name stands (INFERENCE).
+initial_status(C,Slots) :- true | initial_status(C,Slots,_).
+
+initial_status(C,Slots,Es) :- true | collect([C],[],Slots0,Es), clean(Slots0,[],Slots).
+
+collect([],Ss0,Ss,Es) :- true | Ss=Ss0, Es=[].
+collect([C|Cs],Ss0,Ss,Es) :- true |
+    pool_host:exists(C,slot,2,YN), collect1(YN,C,Cs,Ss0,Ss,Es).
+
+collect1(yes,C,Cs,Ss0,Ss,Es) :- true |
+    pool_host:apply(C,slot,{Ss,Ss1}), pool_host:apply(C,super,{SP}),
+    pool_util:append(SP,Cs,Cs1), collect(Cs1,Ss0,Ss1,Es).
+collect1(no,C,Cs,Ss0,Ss,Es) :- true |
+    Es=[error(make_super_classes_initial_status_failure(C))|Es1],
+    collect(Cs,Ss0,Ss,Es1).
+
+clean([],_,Ss) :- true | Ss=[].
+clean([N-V|Ss0],Seen,Ss) :- true |
+    pool_util:member(N,Seen,YN), clean1(YN,N,V,Ss0,Seen,Ss).
+
+clean1(yes,_,_,Ss0,Seen,Ss) :- true | clean(Ss0,Seen,Ss).
+clean1(no,N,V,Ss0,Seen,Ss) :- true | Ss=[N-V|Ss1], clean(Ss0,[N|Seen],Ss1).
+
+% ---- the object.  The built-in methods (p. 7), then the user's.
+object([],_,_,_,Sys) :- true | Sys=[].
+object([get(N,X)|In],C,I,Ss,Sys) :- true |
+    slot(N,Ss,F), got(F,N,X,I,Es), Sys={Es,Sys1}, object(In,C,I,Ss,Sys1).
+object([set(N,V)|In],C,I,Ss,Sys) :- true |
+    store(N,V,Ss,Ss1,F), stored(F,N,V,I,_,Es), Sys={Es,Sys1},
+    object(In,C,I,Ss1,Sys1).
+object([set(N,V,Flag)|In],C,I,Ss,Sys) :- true |
+    store(N,V,Ss,Ss1,F), stored(F,N,V,I,Flag,Es), Sys={Es,Sys1},
+    object(In,C,I,Ss1,Sys1).
+object([getandset(N,X,V)|In],C,I,Ss,Sys) :- true |
+    store(N,V,Ss,Ss1,F), swapped(F,N,X,V,I,Es), Sys={Es,Sys1},
+    object(In,C,I,Ss1,Sys1).
+otherwise.
+object([M|In],C,I,Ss,Sys) :- true |
+    pool_host:apply(C,method,{M,I,Sys2,F,C,[]}), Sys={Sys2,Es,Sys1},
+    answered(F,M,Es), object(In,C,I,Ss,Sys1).
+
+slot(_,[],F) :- true | F=none.
+slot(N,[N-V|_],F) :- true | F=value(V).
+otherwise.
+slot(N,[_|Ss],F) :- true | slot(N,Ss,F).
+
+store(_,_,[],Ss1,F) :- true | Ss1=[], F=none.
+store(N,V,[N-V0|Ss],Ss1,F) :- true | Ss1=[N-V|Ss], F=value(V0).
+otherwise.
+store(N,V,[S|Ss],Ss1,F) :- true | Ss1=[S|Ss2], store(N,V,Ss,Ss2,F).
+
+got(none,N,X,I,Es) :- true | Es=[error(getting_from_nonexist_slot(N,X,I))].
+got(value(V),N,X,I,Es) :- true | unify(X,V,R), got1(R,N,X,V,I,Es).
+
+got1(ok,_,_,_,_,Es) :- true | Es=[].
+got1(fail,N,X,V,I,Es) :- true |
+    Es=[error(getvalue_return_unification_failure(N,X,V,I))].
+
+stored(value(_),_,_,_,Flag,Es) :- true | Flag=ok, Es=[].
+stored(none,N,V,I,Flag,Es) :- true |
+    Flag=fail, Es=[error(set_to_nonexist_slot(N,V,I))].
+
+swapped(none,N,X,V,I,Es) :- true |
+    Es=[error(getandset_to_nonexistent_slot(N,X,V,I))].
+swapped(value(V0),N,X,V,I,Es) :- true |
+    unify(X,V0,R), swapped1(R,N,X,V,V0,I,Es).
+
+swapped1(ok,_,_,_,_,_,Es) :- true | Es=[].
+swapped1(fail,N,X,V,V0,I,Es) :- true |
+    Es=[error(getandsetvalue_return_unification_failure(N,X,V,V0,I))].
+
+% unify(X,Y,R): X=Y, and a failure is an answer, not the program's end
+unify(X,Y,R) :- wait(X), wait(Y) | unify1(X,Y,R).
+alternatively.
+unify(X,Y,R) :- true | X=Y, R=ok.
+
+unify1([X|Xs],[Y|Ys],R) :- true | unify(X,Y,R1), unify(Xs,Ys,R2), both(R1,R2,R).
+unify1(X,Y,R) :- vector(X,N), vector(Y,N) | unify_v(0,N,X,Y,R).
+unify1(X,X,R) :- atom(X) | R=ok.
+unify1(X,X,R) :- integer(X) | R=ok.
+unify1(X,X,R) :- floating_point(X) | R=ok.
+unify1(X,X,R) :- string(X,_,_) | R=ok.
+otherwise.
+unify1(_,_,R) :- true | R=fail.
+
+unify_v(N,N,_,_,R) :- true | R=ok.
+unify_v(I,N,X,Y,R) :- I<N, vector_element(X,I,E), vector_element(Y,I,F) |
+    I1:=I+1, unify(E,F,R1), unify_v(I1,N,X,Y,R2), both(R1,R2,R).
+
+both(ok,ok,R) :- true | R=ok.
+both(fail,_,R) :- true | R=fail.
+both(_,fail,R) :- true | R=fail.
+
+% nomethod(N) (p. 38): no definition, or no clause whose guard succeeds
+answered(done,_,Es) :- true | Es=[].
+answered(nomethod,M,Es) :- true | Es=[error(nomethod(M))].
+
+% ---- a user method.  method/6 of a class comes here: its own clauses,
+% then its super classes'.  The report has a parallel search from the lower
+% class up (p. 5).  Here the super classes are tried in the order written,
+% each one whole before the next (OURS: the same method is always found).
+method(C,M,I,Sys,F,Low,_) :- true |
+    pool_util:user_method(U),
+    pool_host:call(C,U,{M,I,Sys1,R,C},End), ended(End,R,R1,Sys1),
+    method1(End,R1,C,M,I,Sys1,Sys,F,Low).
+
+% The clause was taken and its body ran, or runs, to its end.
+method1(ok,done,_,_,_,Sys1,Sys,F,_) :- true | Sys=Sys1, F=done.
+method1(ok,nomethod,C,M,I,_,Sys,F,Low) :- true |
+    pool_host:apply(C,super,{SP}), supers(SP,M,I,Sys,F,Low).
+% do_body_fail(C,B) (pp. 38-39): B is the goal as the translator made it.
+method1(failed,_,C,M,I,Sys1,Sys,F,_) :- true |
+    pool_util:user_method(U), F=done,
+    Sys={Sys1,[error(do_body_fail(C,C@{U,M,I,Sys1,done,C}))]}.
+alternatively.
+method1(End,done,C,M,I,Sys1,Sys,F,_) :- true |
+    F=done, Sys={Sys1,Es}, late(End,C,M,I,Es).
+
+late(ok,_,_,_,Es) :- true | Es=[].
+late(failed,C,M,I,Es) :- true |
+    pool_util:user_method(U),
+    Es=[error(do_body_fail(C,C@{U,M,I,'_',done,C}))].
+
+% A goal that failed leaves the end of its stream open: it is closed here.
+ended(ok,R,R1,_) :- true | R1=R.
+ended(failed,_,R1,Sys) :- true | R1=failed, close_tail(Sys).
+alternatively.
+ended(End,done,R1,Sys) :- true | R1=done, ended1(End,Sys).
+
+ended1(ok,_) :- true | true.
+ended1(failed,Sys) :- true | close_tail(Sys).
+
+close_tail([]) :- true | true.
+close_tail([_|S]) :- true | close_tail(S).
+close_tail(V) :- vector(V,N) | close_tails(0,N,V).
+alternatively.
+close_tail(S) :- true | S=[].
+
+close_tails(N,N,_) :- true | true.
+close_tails(I,N,V) :- I<N, vector_element(V,I,S) |
+    I1:=I+1, close_tail(S), close_tails(I1,N,V).
+
+supers([],_,_,Sys,F,_) :- true | Sys=[], F=nomethod.
+supers([C|Cs],M,I,Sys,F,Low) :- true |
+    pool_host:exists(C,method,6,YN), supers1(YN,C,Cs,M,I,Sys,F,Low).
+
+supers1(no,_,Cs,M,I,Sys,F,Low) :- true | supers(Cs,M,I,Sys,F,Low).
+supers1(yes,C,Cs,M,I,Sys,F,Low) :- true |
+    pool_host:apply(C,method,{M,I,Sys1,F1,Low,[]}),
+    supers2(F1,Cs,M,I,Sys1,Sys,F,Low).
+
+supers2(done,_,_,_,Sys1,Sys,F,_) :- true | Sys=Sys1, F=done.
+supers2(nomethod,Cs,M,I,Sys1,Sys,F,Low) :- true |
+    Sys={Sys1,Sys2}, supers(Cs,M,I,Sys2,F,Low).

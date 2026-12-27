@@ -18,6 +18,13 @@ with the SIMPOS stand-ins.  OURS.
         with an unbound name succeeds: the owner's decision of 2026-12-09,
         OURS, standin/standard_input_file.esp create/3), and INSTALL 3 (3)'s
         chapter and paragraph are typed (CHAPTER_STAGES below)
+    python3 -I psi/disc.py run --route syntax|syntax_repair [...]
+        INSTALL 3's first route (2026-12-26): ex_bunkaiseki from the
+        system menu reads Data:test.doc and parses it, then through and
+        the chapter and paragraph.  syntax stops in the held
+        sentence.esp (an `is` on an unbound operand, from the held
+        test.doc's two empty lines before a title); syntax_repair (OURS)
+        gives test.doc a third (repaired_test_doc) and runs to the display
 
 The installation (INSTALL 2, HELD):
   (1)-(3) the packages jo_exk, tjbunmyaku and unilingua defined, the
@@ -73,7 +80,8 @@ DEFINE = ('"BUNMYAKU" := [">sys>user>bunmyaku"],\n'
           '        "Data" := [">sys>user>bunmyaku>DATA"],\n'   # INSTALL (4) (HELD)
           '        "me" := [ "user:bunmyaku" ]')                # the held login.com's
 MENU_ITEMS = ('{"3:bun_cut    ", tjbunmyaku##demo_bun_cut}',
-              '{"through", tjbunmyaku##demo_through_tmp}')  # the held login.com's
+              '{"through", tjbunmyaku##demo_through_tmp}',  # the held login.com's
+              '{"ex_bunkaiseki", jo_exk##exec_bunkaiseki}')  # (2026-12-26, route syntax)
 TITLE_AS = ('DATA/title1.data', 'title.data')     # see data_files()
 
 T0 = time.time()
@@ -183,8 +191,22 @@ def login_com_text(held):
     return held.replace(anchor, anchor + ''.join(',\n           ' + i for i in MENU_ITEMS))
 
 
-def install(m):
-    """INSTALL 2 on machine M"""
+def repaired_test_doc(text):
+    """Data:test.doc for route syntax_repair (OURS): a third empty line
+    where the held file has two before a title line.  sentence.esp
+    sen_set/10 (HELD) reads the empty lines after a paragraph as states
+    sen -> para -> para2 -> chap, and only `chap` ends a chapter
+    (para_set/7's second clause); after two empty lines (state para2) the
+    title line ●... falls to the last clause, whose `BN2 is BN + 1` meets
+    the BN the para2 clause left unbound (the held route's stop).  Three
+    empty lines are what the code reads as a chapter's end (INFERENCE from
+    the clauses; DATA/test1.doc ends with three)"""
+    return text.replace('\n\n\n\u25cf', '\n\n\n\n\u25cf')
+
+
+def install(m, route='pool'):
+    """INSTALL 2 on machine M (ROUTE syntax_repair: Data:test.doc as
+    repaired_test_doc gives it)"""
     import chal
     import mendels
     import simpos_fs as FS
@@ -198,28 +220,112 @@ def install(m):
         m.lib.add(t)
         m.catalogue[t.id] = dict(text=None, file=None, version=None, object=True)
     for d, name, txt in data_files():
+        if route == 'syntax_repair' and name == 'test.doc':
+            txt = repaired_test_doc(txt)
         txtstrct.put_file(m, d, name, txt)
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
+    install_builtin(m)
+
+
+# builtin (SIMPOS's class of the built-in predicates; not printed or held;
+# the census row names it for cal-esp and disc).  HELD USAGE: the
+# grammar object unilingua##bobj_TOSSFTB50_main15 (DATA/TOSSFTB99.esp:
+# 7122-7124, the same class in TOSSFTB50's compiled form) ends cond/2 with
+# `:is_builtin(#builtin, B), :execute_builtin(#builtin, B)`; conv.esp:342-
+# 344 runs a rule body's goal the same way before `:refute/3`.  The
+# dictionary entries' conditions reaching it are `SYN = [...]`,
+# `REL = [...]`, `F = (...)` (and B, D, E): unifications.  INFERENCE:
+# is_builtin/2 succeeds for a goal whose name and arity is a built-in
+# espc compiles (espc.BUILTINS, ARITH_BUILTINS, COMPARE_BUILTINS, the
+# level cuts) or `=`/2, the unification ESP compiles inline (TM-388
+# p.21); execute_builtin/2 runs `=`/2 as unification and refuses any other
+# goal loudly (none met).  A `X = Y` written as data is `unify(X, Y)`
+# once compiled (PRINTED, program-e.tex:7739-7755; espc.GENERATED,
+# 2026-12-27), so that name is the same goal; a condition `X == Y` or
+# `X \== Y` is equal/2 or not_equal/2 the same way, run as their blt.  For this session only (2026-12-26, route
+# syntax); bodies OURS (Python).
+BUILTIN_SRC = """class builtin has
+:is_builtin(C, X);
+:execute_builtin(C, X);
+end.
+"""
+
+
+def _builtin_key(x):
+    import kl0 as K
+    x = K.deref(x)
+    if isinstance(x, K.Atom):
+        return (x.name, 0)
+    if isinstance(x, K.Vec) and x.args and isinstance(K.deref(x.args[0]), K.Atom):
+        return (K.deref(x.args[0]).name, len(x.args) - 1)
+    return None
+
+
+def _builtin_names():
+    import espc
+    out = set(espc.BUILTINS) | set(espc.ARITH_BUILTINS) | set(espc.COMPARE_BUILTINS)
+    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)} | {('unify', 2)}
+
+
+def builtin_is_builtin(m):
+    return m.proceed() if _builtin_key(m.x[0]) in _builtin_names() else m.fail()
+
+
+def builtin_execute_builtin(m):
+    import kl0 as K
+    x = K.deref(m.x[0])
+    if _builtin_key(x) in (('=', 2), ('unify', 2)):
+        return m.proceed() if m.unify(x.args[1], x.args[2]) else m.fail()
+    if _builtin_key(x) in (('equal', 2), ('not_equal', 2)):
+        same = K.same_term(x.args[1], x.args[2])
+        return m.proceed() if same == (_builtin_key(x)[0] == 'equal') else m.fail()
+    raise K.Refusal('not stood in', 'builtin execute_builtin/2 on %r (only =/2, ==/2 and \\==/2 are)'
+                    % (_builtin_key(x),))
+
+
+def install_builtin(m):
+    import espc
+    ts, failed = espc.compile_text(BUILTIN_SRC, 'simpos')
+    assert not failed, failed
+    for t in ts:
+        if t.id in m.lib.templates:
+            continue
+        t.standin = True
+        m.lib.add(t)
+    m.models[('simpos##builtin', 'class', 'is_builtin', 2)] = builtin_is_builtin
+    m.models[('simpos##builtin', 'class', 'execute_builtin', 2)] = builtin_execute_builtin
 
 
 # ---------------------------------------------------------------- the session
 SYSTEM_MENU = (640, 560)
 POS = {                         # MEASURED on the drawn screens (--png)
     'bun_cut_item': (955, 637), 'through_item': (977, 653),
+    'ex_bunkaiseki_item': (977, 669),
     # demo_bun_cut's standard_menu (demo_bun_cut.esp goal/1)
     'to_pool': (98, 79), 'bun_cut_exit': (54, 159),
 }
 
 
-def script(upto=None):
-    """[(stage, lines)] of the session (simpos_live script lines)"""
-    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
-           ('bun_cut', ['click l %d %d' % POS['bun_cut_item'], 'quiet']),
-           ('to_pool', ['click l %d %d' % POS['to_pool'], 'quiet']),
-           ('bun_cut_exit', ['click l %d %d' % POS['bun_cut_exit'], 'quiet']),
-           ('through_menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
+ROUTES = ('pool', 'syntax', 'syntax_repair')
+
+
+def script(upto=None, route='pool'):
+    """[(stage, lines)] of the session (simpos_live script lines) on
+    ROUTE: 'pool' INSTALL 3's second route (bun_cut, file -> pool, exit),
+    'syntax' its first ("In case of execution from syntactic anlysis":
+    ex_bunkaiseki from the system menu, which reads Data:test.doc and
+    parses it, exec_tmp.esp / exbunseki.esp); then both run through and
+    type the chapter and paragraph"""
+    out = [('menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet'])]
+    if route in ('syntax', 'syntax_repair'):
+        out += [('ex_bunkaiseki', ['click l %d %d' % POS['ex_bunkaiseki_item'], 'quiet'])]
+    else:
+        out += [('bun_cut', ['click l %d %d' % POS['bun_cut_item'], 'quiet']),
+                ('to_pool', ['click l %d %d' % POS['to_pool'], 'quiet']),
+                ('bun_cut_exit', ['click l %d %d' % POS['bun_cut_exit'], 'quiet'])]
+    out += [('through_menu', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM_MENU, 'quiet']),
            ('through', ['click l %d %d' % POS['through_item'], 'quiet'])]
     out += CHAPTER_STAGES
     if upto:
@@ -236,20 +342,20 @@ CHAPTER_STAGES = [('chapter', ['click l 280 26', 'quiet', ('text', '1'), 'key en
                   ('paragraph', ['click l 280 40', 'quiet', ('text', '1'), 'key enter', 'quiet'])]
 
 
-def run(upto=None):
-    """Run the session (knov.run's form).  -> (session, stop, {stage:
-    frame rows})"""
+def run(upto=None, route='pool'):
+    """Run the session (knov.run's form) on ROUTE.  -> (session, stop,
+    {stage: frame rows})"""
     import simpos_live as SL
     import tutorial
     import kl0 as K
     events, t, pos, marks = [], 0, None, []
-    for name, lines in script(upto):
+    for name, lines in script(upto, route):
         ev, t, pos = tutorial.compile_lines(lines, t, pos)
         events += ev
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
-    install(sess.m)
+    install(sess.m, route)
     frames = {}
     pending = list(marks)
     state = {'i': 0}
@@ -281,6 +387,11 @@ def run(upto=None):
     K.new_instance = recording
     try:
         stop = sess.run(next_batch)
+    except K.Raised as e:
+        # an exception nothing catches (kl0.Raised / Trapped: no SIMPOS
+        # handler is modelled for a program's process) is the stop
+        # (route syntax: sentence.esp's `is` on an unbound operand)
+        stop = 'exception: %r' % (e.info,)
     finally:
         K.new_instance = orig
     while pending:
@@ -354,19 +465,61 @@ def report(sess):
         held, ours = vs.get(1), vs.get(2)
         files[name] = dict(held=len(held or ''), ours=None if ours is None else len(ours),
                            same=ours is not None and held is not None and held == ours + '\n')
-    return dict(transcripts=tr, menus=menus, files=files)
+    return dict(transcripts=tr, menus=menus, files=files, parsed=parsed(sess))
+
+
+def parsed(sess):
+    """[sentences, parsed]: the analysis pool's entries (analy.esp
+    analy2/3 sets one per sentence, `[[Chap,Para,PN,BN],Sentence,Result]`)
+    and how many have a Result other than [] (the grammar object's goal
+    succeeded), over the chapters get_chap_num/1 gives; None when the pool
+    holds no chapter"""
+    import kl0 as K
+    m = sess.m
+    try:
+        m.reset()
+        n = K.Var()
+        if not any(True for _ in K.call_class_method(m, 'tjbunmyaku##new_data_pool',
+                                                      'get_chap_num', [n])):
+            return None
+        chaps = K.deref(n)
+        total = ok = 0
+        for c in range(1, chaps + 1):
+            m.reset()
+            v = K.Var()
+            key = K.Cons(c, K.Atom('[]'))
+            if not any(True for _ in K.call_class_method(m, 'tjbunmyaku##new_data_pool',
+                                                          'get_data_pool',
+                                                          [K.Atom('analysis'), key, v])):
+                continue
+            t = K.deref(v)
+            while isinstance(t, K.Cons):
+                e = K.deref(t.args[0])
+                total += 1
+                # [Head, Sentence, Result]: the third element
+                r = K.deref(K.deref(K.deref(e.args[1]).args[1]).args[0])
+                ok += 0 if r == K.Atom('[]') else 1
+                t = K.deref(t.args[1])
+        return [total, ok]
+    except (K.Refusal, K.Raised):
+        return None
 
 
 def main(argv):
     if argv and argv[0] == 'run':
         import tutorial
         upto = argv[argv.index('--upto') + 1] if '--upto' in argv else None
-        sess, stop, frames = run(upto)
+        route = argv[argv.index('--route') + 1] if '--route' in argv else 'pool'
+        if route not in ROUTES:
+            print('route: one of %s' % ', '.join(ROUTES))
+            return 2
+        sess, stop, frames = run(upto, route)
         print('stop:', stop)
         if '--report' in argv:
             import json
+            w = where(sess)         # before report(): parsed() runs the machine
             r = report(sess)
-            r.update(stages=list(frames), where=where(sess))
+            r.update(stages=list(frames), where=w)
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

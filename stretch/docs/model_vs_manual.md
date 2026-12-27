@@ -1,8 +1,8 @@
 # Where the Bluespec model and the Reference Manual disagree
 
-**2026-12-25: every case but 10 is fixed**, in `bsv/StretchFP.bsv`,
+**2026-12-25: of cases 1 to 13 every one but 10 is fixed**, in `bsv/StretchFP.bsv`,
 `bsv/StretchExecute.bsv` and the emulator's default, and their decks are in
-`tests/run_tests.sh`. A section marked FIXED describes the model as it was.
+`tests/run_tests.sh`. Cases 14 to 19 came with the recreations and are not fixed. A section marked FIXED describes the model as it was.
 Settled on the way:
 
 - **PSH in ADD TO MEMORY** (case 2) follows p.89's own sentence: an N and an
@@ -13,8 +13,8 @@ Settled on the way:
   A NORMALIZED division never sets LC (case 11).
 
 The specification for the fixes. Written 2026-12-24 by the diagnostics
-stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12 and 13**, all
-against the model. The list began as the "Manual and model"
+stream; `bsv/` was not changed. **IBM's own code decides cases 1, 12, 13, 14, 16 and 17**, all
+against the model (14 to 17, and 19, were added 2026-12-25). The list began as the "Manual and model"
 table of `emu/README.md`, which had been read mostly in OCR text. Every
 passage below was read in the PAGE IMAGE of 22-6530-2 (PDF page = printed
 page + 3).
@@ -40,11 +40,17 @@ cited lines.
 | 6 | a protected level of LVE | page | **fixed 2026-12-25** |
 | 7 | DF at a progressive index's refill | page, twice | **fixed 2026-12-25** |
 | 8 | the next instruction protected (IF masked on) | page | **fixed 2026-12-25** |
-| 9 | an uninstalled operand of index, R/RCZ, BB, T | page | **fixed 2026-12-25** |
+| 9 | an uninstalled operand of index, R/RCZ, BB, T | page AND IBM's KA UA1 | **fixed 2026-12-25** |
 | 10 | normalized single-precision sum, high 48 bits zero | page, against one remark in C22-6578 | the text is clear; the witnesses are not |
 | 11 | LC from a dropped 49th remainder bit, normalized D/ | p.101 and Figure 30, against p.99 (the owner's choice) | **fixed 2026-12-25** |
 | 12 | M+ of two operands with the same flagged exponent | page AND IBM's F204A9 | **fixed 2026-12-25** |
 | 13 | SRT of a number whose exponent is minus zero | IBM's random root test; no page says | **fixed 2026-12-25** |
+| 14 | Unit Ready is lost when a WRITE or READ adopts its control word | page AND IBM's SSIP | fix the model |
+| 15 | a branch to an address below 32 | the page and IBM's SSIP disagree | OPEN |
+| 16 | where a chained INITIAL PROGRAM LOAD starts | page AND IBM's JA UC1A | fix the model |
+| 17 | a console WRITE goes on past its END code | page AND IBM's JA UC1A | fix the model |
+| 18 | an exchange program check seen while disabled | the page and IBM's KA UA1 disagree | OPEN |
+| 19 | tape has no blocks: READ, SPACE BLOCK, BACKSPACE BLOCK, ERASE LONG GAP | page AND IBM's KA UA1 | build it, or keep the stand-ins |
 
 The command lines are run from `stretch/emu`; on the model, replace
 `./run_deck.py` by `../tests/run_program.sh`. `W4300` is the result word at
@@ -262,6 +268,12 @@ Observed by default: AD only from Z (W4303); X1 is loaded with zeros; BZB
 branches; the T writes zeros. RCZ, SV/SC/SR, LC/LR, KV/KC, V+ and SVA are the
 same path and are not each tested.
 
+**IBM's code needs it** (added 2026-12-25). The Diagnostic Control Program finds the
+end of storage with `LR,$X1,0($X1)` in steps of 4,096 words and then back one word at
+a time, waiting for AD (`BZAD,$-1.0`, KA UA1 PDF p.32, 4762.0-4766.0). Before the
+fix AD never came and it never ended; now it stops at 98,303, the last word:
+`tests/check_dcp_start.py`, "last word of storage".
+
 ## 10. A normalized single-precision sum with nothing in its high 48 bits
 
 `docs/NEXT.md`, "C22-6578 CHAPTER 3" item 5, has this case and its deck,
@@ -347,6 +359,164 @@ other operations do with minus zero are not.
 With the sign kept when the operand's exponent magnitude is zero and its flag
 off, in a copy of the emulator, all 64,000 agree with IBM's root and with
 Python's.
+
+## 14. Unit Ready and the control word a WRITE or READ brings
+
+**Page.** p.107 (PDF 110), bits 18 to 24: "When obtaining a control word from
+core storage, the exchange ignores these bits and treats them as if they were
+zero. Inside the exchange, however, these same bit positions are used to retain
+the status bits which indicate the status of the unit." And bit 18: "This bit is
+on whenever the unit is in condition to accept an instruction from the computer
+or is executing an operation."
+
+**Model.** `StretchExecute.bsv`, the RD/W arm: `io.writeChanCW(chAddr, cw0)`
+stores the word from core storage whole, after setting only SEOP. So bit 18 is
+whatever the program's control word had, nearly always 0, and COPY CONTROL WORD
+says "not ready" from the first WRITE on. The tape channel is right, because
+`readChanCW` replaces the bit there (`StretchIO.bsv` line 1205); the console, the
+reader, the printer and the disk are not. The emulator has the same rule
+(`io.rs`, `cw = Cw(self.read(a2))`), `--manual` too. Bits 19-23 differ too: they are
+to be ignored, and the model keeps them.
+
+**IBM's code decides it.** SSIP copies the console's control word before every
+message and isolates bit 18 by shifting ("LEFT SHIFT ONE, TO GET UNIT READY
+BIT", `ja_ua1_ssip` PDF p.25, 002000.40-002014.00; the interrupt printout the
+same, "THERE IS A UNIT ON C39", p.43, 002475.40-002503.40). When it is off,
+nothing is typed. Its control words have zeros there (002100.00). Under the
+model's rule SSIP types its first message and no other.
+
+    ./run_deck.py ../decks/mvm_unit_ready.strap MvmReady A:2240=1 B:2241=1 C:2242=1
+    ./with_emu.sh check_ssip_run.py        # its last line
+
+**So does JA UC1A, for bits 19-23 as well.** Its tape writing program, when the card
+reader runs out in the middle of a READ, copies the channel's control word, waits
+for the operator, RELEASEs the channel and goes on with `RD(SEOP),RDR,CWTEM`, CWTEM
+being the copy with End Exception and Channel Signal on in it (PDF p.16,
+433.40-437.40). A machine that kept them would see End Exception again after a good
+READ. `tests/check_uc1a_tape.py` has a patch at 437.40 for it.
+
+Observed: B is 0. `check_ssip_run.py` sets bit 18 in SSIP's own four control
+words to get past this; drop `control_word_ready()` with the fix.
+
+## 15. A branch to an address below 32 -- OPEN
+
+**Page.** p.45 (PDF 48), AD: "The affected instruction is executed as a NO
+OPERATION. Branching to an address below 32 also actuates the indicator."
+
+**Model and emulator.** A `B,0.0` turns AD on and the next instruction is executed.
+
+**IBM's code.** SSIP's "stop on error", sense switch 33, is (PDF p.18,
+001613.40-001615.40)
+
+    K(BU,64,8),DSEN       the error's address, into a register to be looked at
+    B,0.0
+    BADZ,SIP8             * HANG UP HERE WITH SW 33 DOWN ******
+    B,SIP8
+
+and its write-up says "An error halt (SSW33 active) requires a manual branch from
+the maintenance bits to continue" (PDF p.5, printed p.7). On the model the
+branch falls through, `BADZ` turns AD off and SSIP goes on: **switch 33 does not
+stop**. The page read strictly gives the model's behaviour, and the two rows after
+the branch are only of use if it can fall through. Three readings, none decided:
+the 7101's maintenance mode stopped the machine there (the write-up: "Programmed
+halts in SSIP may be bypass" when that switch is off, PDF p.3); or the branch was
+taken and the processor sat at location 0; or the machine of February 1961 did not
+yet do what the manual of 1961 and later says. R23-9694 (OCR, "6.2.1") adds only
+"Instructions cannot be executed from location 0".
+
+## 16. Where a chained INITIAL PROGRAM LOAD starts
+
+**Page.** p.126 (PDF 129), step 5: "The computer, upon receipt of the initial-start
+signal, fetches and executes the instruction in the location specified by the data
+word address field of the control word in core storage location 4." Location 4 holds
+the first word read (step 3), whatever control words follow it in a chain.
+
+**Model.** `StretchCore.bsv` line 2284, `if (iplActive) iplEntry <= n.dataAddr`, runs
+at every refill, so a chained load starts at its LAST control word's address. The
+emulator is the same (`io.rs`, `x.ipl = Some(cw.addr())`). The remark at `iplEntry`
+describes one refill, the case the model was tried with.
+
+**IBM's code decides it.** Every record of the maintenance tape begins with
+`CW(CCR),64.,RL-1,CW2-CW1+64.` (JA UC1A, PDF p.19, 577.0): it loads the control
+routine at 100(8) and chains to the program's own control word. "Each record on the
+Maintenance Tape consists of the control routine and the maintenance program, and is
+of the IPL format" (PDF p.6), and the control routine must be entered first, at its
+BD. On the model the program is entered instead.
+
+    ./with_emu.sh check_uc1a_tape.py       # its FINDING line
+
+The fix is to take the address at the first refill only. The check goes round it
+with a starter that reads the record as IBM's own routine reads the next one.
+
+## 17. A console WRITE goes on past its END code
+
+**Page.** p.155 (PDF 159): "In the single-block mode the end code causes the WRITE
+operation to be terminated with an end-of-operation regardless of whether or not the
+word count has reached zero."
+
+**Model.** Not built; `docs/console.md` 1.6 says so and what pins would move. The
+emulator is the same.
+
+**IBM's code needs it.** JA UC1A types each program's number and name with
+`CW(CR),$-CW1+65.` (PDF p.20, 751.0), a count of zero: 2^18 words, ended by the FE
+after the name. `check_uc1a_tape.py` gives its running copy a count.
+
+    ./run_deck.py ../decks/mvm_console_end.strap MvmConEnd A:2240=3 B:2241=0
+
+Observed: A is 0, all eight words were taken.
+
+## 18. An exchange program check while the system is disabled -- OPEN
+
+**Page.** p.118 (PDF 121): the input-output status indicators "can be set up only if both
+of the following conditions are satisfied", the second being that the interruption
+system is enabled; a program that stays disabled gets the status bits "by means of COPY
+CONTROL WORD". EPGK is one of the five.
+
+**Model and emulator.** As the page says.
+
+**IBM's code.** The Diagnostic Control Program starts with `BD,$+1` ("DISABLE INRPT
+SYST", KA UA1 PDF p.24, 4374.0) and enables nowhere on the way to its search for
+low-speed channels (PDF pp.28-30, 4615.0-4712.4). There it tells one kind of unit from
+another by giving each channel LOCATE, READ, GONG and CARD RUN OUT, all SEOP, and
+branching on the indicator EPGK in the very next instruction, with no COPY CONTROL WORD:
+
+    4632.40  LOC(SEOP),0($X1),0($X3)
+    4633.40  BEPGKZ,F1A4H              * NOT TAPE CHANNEL
+
+On the model the branch is never taken and every channel tried is entered as a tape.
+Two readings, not decided: the exchange set EPGK at once for an instruction it could not
+accept, as it does EKJ, UNRJ and CBJ, enabled or not; or this part of the program of
+February 1962 did not work (its write-up has the operator name the channels that differ
+from a built-in table, so it was not used in every start). With the four tests replaced
+by COPY CONTROL WORD and a test of bit 19 the same code finds the model's reader,
+printer, tape (eight units) and console: `./with_emu.sh check_dcp_start.py`, "probe".
+
+## 19. Tape has no blocks
+
+**Page.** p.132 (PDF 135), octal 076, Space Block: "The tape is moved forward one block to
+the next gap, without reading or writing", with end exception if the block is a tape mark;
+176 the same backward; 056, Erase Long Gap: before the next block or mark there is "a blank
+gap of eight and one-half inches".
+
+**Model.** A reel is a row of words (`StretchTapeSource.bsv`, `StretchTypes.bsv` "THIS MODEL
+HAS NO RECORDS"). A READ goes on until its count is out, over the end of the block and over
+tape marks; 176 goes back one word; 076 gives EPGK; 056 leaves no room. The headers there say
+so: this is a known omission, not a mistake. The emulator is the same, but for `--manual`,
+which has SPACE BLOCK and ends a READ at a tape mark; the stand-ins below are for the
+default, and `check_dcp_tape.py --manual` does not pass with them.
+
+**IBM's code needs it.** The Diagnostic Control Program reads every record with a count larger
+than any (60000 octal words, KA UA1 PDF p.138, 15242.0; 40000, p.44, 5637.0; 14000, p.139,
+15427.0), and knows the end of the file by a READ that meets a tape mark and gets EE and EOP
+together (p.135, 15124.4). It spaces over its caller (15065.4), backspaces to read again
+(15717.0, 6406.4), and erases a gap (14776.4) so that the DCP, two words longer the second time
+(p.134, 15101.4), can be written over the first copy.
+
+`check_dcp_tape.py` stands in for each of these; its header lists them. With blocks in the
+model all of them can go, except the channel numbers, and the DCP's error recovery,
+repositioning, updating and duplicating of tapes could be run.
+
+    ./with_emu.sh check_dcp_tape.py
 
 ## For the emulator
 

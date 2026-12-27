@@ -262,7 +262,11 @@ kanji_28 options: no held 28-dot kanji font is known. Candidates are:
 Until one is built, the runs that open font:kanji_28.font enter the name
 for kanji_16.font's file (`mendels.substitute_font`, OURS-SUBSTITUTE, the
 owner's 2026-12-03 substitute rule): psi/gog_esp.py, psi/icotext.py,
-psi/sum.py, and psi/utter.py since 2026-12-11 (owner, "do recommended").
+psi/sum.py, and psi/utter.py since 2026-12-11 (owner, "do recommended"). And
+psi/cbcdss.py since 2026-12-27 (its label fonts). The four arrows of
+cbcdss's scroll commands, codes 0x2b21-0x2b24, are HELD: kanji_16.font has
+them in its row 0x2b (the archive's Shift-JIS writes them 0x8640-0x8643,
+`asm/simpos_census/esplex.py` sjis_decode).
 
 ## GRAPE's boxes removed (2026-12-12, owner rule "Fonts")
 

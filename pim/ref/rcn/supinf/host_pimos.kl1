@@ -1,0 +1,22 @@
+% host_pimos.kl1: what the SUP-INF solver takes from its host, for PIMOS.
+% fel:open_file/4 is FLIB's (TM-882 p. 2, "not strictly needed"); only the
+% call the solver makes is here, OURS.  atom_string/2: OURS.
+
+:- module fel.
+:- public open_file/4.
+
+open_file(Stream,FileN,w,Status) :- true |
+    si_host:atom_string(FileN,Name),
+    shoen:raise(pimos_tag#task,general_request,[file(normal(FR,_,_))]),
+    FR=[open(Name,write(St))], open1(St,Stream,Status).
+
+open1(normal(F,_,_),Stream,Status) :- true |
+    buffer:output_filter(B,F), Status=normal,
+    B=[print_depth(1000000),print_length(1000000)|Stream].
+otherwise.
+open1(_,_,Status) :- true | Status=abnormal.
+
+:- module si_host.
+:- public atom_string/2.
+
+atom_string(X,S) :- true | atom_table:get_atom_name(X,normal(S)).

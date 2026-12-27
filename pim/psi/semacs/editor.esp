@@ -1,0 +1,350 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  The editor: Pmacs's own in
+% string mode (p21), the commands of p23-37 and p46-47 in structure mode.
+% The methods have the manual's command names, `-` written `_`.
+
+class semacs_editor has
+
+nature pmacs_standard_editor;
+
+% the yank stack, newest first, one for every window (TM-639 p5 joins
+% parts made in other windows: INFERENCE)
+attribute stack := [];
+
+instance
+
+attribute digit := 0,                   % the key of n-child
+          last := none, before := none, % the command run, and the one before it
+          yanked := 0,                  % how far down the stack
+          category := 0, origin := none,        % the search's symbol, and where it began
+          unyanked := 0,                % the tree and the area before the last yank
+        kept := 0, taken := 0,        % replacing: the area as it was, the tree taken
+          tree_window := 0;
+
+% -- the keys
+:command(E, X, M) :- structure(E), !, ( key(X, M, E), ! ; M = no_command ), noted(E, M);
+:control_x(E, X, M) :- structure(E), !, ( after_x(X, M), ! ; M = no_command ), noted(E, M);
+:escape(E, X, M) :- structure(E), !, ( after_esc(X, M), ! ; M = no_command ), noted(E, M);
+% string mode's own (p20-22); C-x h marks all the text as the box
+% (INFERENCE from Fig. 4-2's echo area, `C-x h` before the box is there)
+:control_x(_, control#"p", return_with_parse);
+:control_x(_, control#"s", return_without_parse);
+:control_x(_, #"h", box_whole_buffer);
+:escape(_, control#"b", box_region);
+:command(_, 'mouse#mm', buffer_menu);
+
+:no_command(E) :- :undefined_key(E, structure);
+
+% -- §4.2, changing the mode
+:return_with_parse(E) :- buffer(E, B), grammar(E, B, G), box(B, F, T), :text(B, Cs), part(Cs, F, T, Ds),
+        W = E!window, W!words := " ===> Parser Running...", :refresh(W), W!words := 0,
+        ( edited(B, Tree, P, S), :parse(#semacs_parser, G, S, Ds, N), !,
+          :put(#semacs_tree, Tree, P, N, New), :structure(B, G, New, P), E!last := none
+        ; at_error(B, F), :beep(W), :message(E, "Syntax error") );
+:return_without_parse(E) :- buffer(E, B), grammar(E, B, G), edited(B, T, P, _), :structure(B, G, T, P);
+:goto_simple_string_mode(E) :- buffer(E, B), grammar(E, B, G), :string(B, G);
+:goto_simple_string_with_delete(E) :- :goto_simple_string_mode(E), buffer(E, B), :in_box(B, F, T), :delete(B, F, T);
+:box_whole_buffer(E) :- buffer(E, B), :mark_whole_buffer(E), :end_of_buffer(B, N), :set_box(B, 0, N);
+:box_region(E) :- buffer(E, B), :get_mark(B, M), :current_position(B, P),
+        ( M =< P, !, :set_box(B, M, P) ; :set_box(B, P, M) );
+
+% -- §4.3, moving the area
+:top(E) :- moved(E, []);
+:parent(E) :- where(E, _, T, P), :parent(#semacs_tree, T, P, Q), moved(E, Q);
+:child(E) :- where(E, _, T, P), :child(#semacs_tree, T, P, Q), moved(E, Q);
+:youngest_child(E) :- where(E, _, T, P), :youngest_child(#semacs_tree, T, P, Q), moved(E, Q);
+:elder_brother(E) :- where(E, _, T, P), :elder(#semacs_tree, T, P, Q), moved(E, Q);
+:younger_brother(E) :- where(E, _, T, P), :younger(#semacs_tree, T, P, Q), moved(E, Q);
+:eldest_brother(E) :- where(E, _, T, P), :eldest(#semacs_tree, T, P, Q), moved(E, Q);
+:youngest_brother(E) :- where(E, _, T, P), :youngest(#semacs_tree, T, P, Q), moved(E, Q);
+:n_child(E) :- where(E, _, T, P), :n_child(#semacs_tree, T, P, E!digit, Q), moved(E, Q);
+% C-z (p47): the number typed in the echo area (INFERENCE)
+:any_child(E) :- number(E, "Child? >", N), where(E, _, T, P), :n_child(#semacs_tree, T, P, N, Q), moved(E, Q);
+:move_area_with_mouse_pointing(E) :- :cursor_with_mouse(E), buffer(E, B), :current_position(B, P), to(E, P, P);
+
+% -- §4.4, taking the area out and putting it back
+:kill_area(E) :- where(E, B, T, P), :at(#semacs_tree, T, P, N), emptied(E, B, T, P, N, save);
+:delete_area(E) :- where(E, B, T, P), :at(#semacs_tree, T, P, N), emptied(E, B, T, P, N, no);
+:put_area(E) :- where(E, _, T, P), :at(#semacs_tree, T, P, N), pushed(N);
+:yank_area(E) :- yanked(E, 1, 1);
+% (p27) only right after yank-area or a meta-yank-area that worked
+:meta_yank_area(E) :- E!before == yank_area, !, N = E!yanked + 1, where(E, B, T, P), melt(E!unyanked, {U, Q}),
+        back(E, B, U, Q), ( yanked(E, N, E!yanked), !, E!last := yank_area ; back(E, B, T, P), E!last := none, fail );
+
+% -- §4.6, a list's elements
+:insert_forward(E) :- where(E, B, T, P), :at(#semacs_tree, T, P, N), gram(B, G),
+        ( N = {n, C, Ks, _}, :list_rule(#semacs_grammar, G, C, X, _), !, :length(#semacs_util, Ks, K), J = K + 1,
+          new(E, B, G, T, P, J, X)
+        ; :element(#semacs_tree, G, T, P, X), :up(#semacs_tree, P, U, I), J = I + 1, new(E, B, G, T, U, J, X) );
+:insert_backward(E) :- where(E, B, T, P), :at(#semacs_tree, T, P, N), gram(B, G),
+        ( N = {n, C, _, _}, :list_rule(#semacs_grammar, G, C, X, _), !, new(E, B, G, T, P, 1, X)
+        ; :element(#semacs_tree, G, T, P, X), :up(#semacs_tree, P, U, I), new(E, B, G, T, U, I, X) );
+% the area is then the next element, or the last (INFERENCE)
+:delete_area_element(E) :- where(E, B, T, P), gram(B, G), :element(#semacs_tree, G, T, P, _),
+        :up(#semacs_tree, P, U, I), :at(#semacs_tree, T, U, {n, _, Ks, _}), :length(#semacs_util, Ks, K),
+        ( K == 1, !, :kill_area(E)
+        ; :at(#semacs_tree, T, P, N), pushed(N), :removed(#semacs_tree, T, P, V), ( I == K, !, J = K - 1 ; J = I ),
+          :append(#semacs_util, U, [J], Q0), :raised(#semacs_tree, V, Q0, Q), :structure(B, G, V, Q) );
+
+% -- §4.7, holophrasting
+:holophrast(E) :- held(E, _, 0);
+:one_level_unholo(E) :- held(E, _, _);
+:holophrast_with_level(E) :- number(E, "Level? >", N), held(E, _, N);
+:unholophrast(E) :- where(E, B, T, P), :at(#semacs_tree, T, P, N), :whole(#semacs_tree, N, M), replaced(B, T, P, M);
+
+% -- §4.5, searching
+:tree_search(E) :- sought(E, forward);
+:reverse_tree_search(E) :- sought(E, backward);
+:new_tree_search(E) :- series(E), !, asked(E), found(E, forward);
+:return_before_searching(E) :- E!origin \== none, melt(E!origin, P), moved(E, P), E!origin := none;
+:pattern_search(E) :- pattern(E, forward);
+:reverse_pattern_search(E) :- pattern(E, backward);
+:replace_area(E) :- replacing(E, replace_area);
+:reverse_replace_area(E) :- replacing(E, reverse_replace_area);
+:return_before_replace(E) :- E!kept \== 0, melt(E!kept, {T, P}), buffer(E, B), back(E, B, T, P), E!taken := 0;
+
+% -- §4.8
+:guide(E) :- where(E, B, T, P), :at(#semacs_tree, T, P, N), :symbol(#semacs_tree, N, {c, C}), gram(B, G),
+        :guide(#semacs_guide, G, C, no, M), M \== none, replaced(B, T, P, M);
+:nt_guide(E) :- buffer(E, B), gram(B, G), :read_with_prompt(E!window, ["category>"], S), :enter_atom(#symbolizer, C, S),
+        :rule(#semacs_grammar, G, C, _), :detail(#semacs_guide, G, C);
+
+% -- §5
+:area_window(E) :- where(E, B, T, P), :at(#semacs_tree, T, P, N), gram(B, G),
+        ( E!tree_window == 0, !, :create(#semacs_tree_window, W), E!tree_window := W ; W = E!tree_window ),
+        :edit(W, G, N, M), :select_window(#coordinator, E!window),
+        ( M \== none, !, replaced(B, T, P, M) ; true );
+
+% -- p46: what is Pmacs's in structure mode too
+:return_box(E) :- buffer(E, B), :in_box(B, F, _), :move_to(B, F), :top_line(E!window);
+:extended_command(E) :- structure(E), !, :read_with_prompt(E!window, ["M-x "], S), :enter_atom(#symbolizer, M, S),
+        ( :member(#semacs_util, M, [other_window, view_next_screen, view_previous_screen, return_box, write_file,
+                                    visit_file, find_file, select_buffer]), !, :refute(E, M, {})
+        ; :beep(E!window), :message(E, "Undefined command") );
+
+% -- §4.9: `Buffer(NAME): ` (Fig. 4-9), the one before when none is typed
+:select_buffer(E) :- buffer(E, B), :list(#semacs_buffer, L), other(L, B, D), DN = D!name,
+        :read_with_prompt(E!window, ["Buffer(", DN, "): "], S),
+        ( equal_string(S, ""), !, N = D ; :named(#semacs_buffer, S, N) ), !, :select_buffer(E, N);
+% the list of Fig. 4-8; its EXPUNGE does nothing here
+:buffer_menu(E) :- :list(#semacs_buffer, L0), :reverse(#semacs_util, L0, L), entries(L, 0, Is),
+        :create(#temporary_menu, [{title, "   # Buffer Mode File_name"}, {items_list, [{"EXPUNGE", no_select, 0, ""} | Is]}], M),
+        :show(M), :read(M, R), ( integer(R), !, J = R + 1, :nth(#semacs_util, J, L, B), :select_buffer(E, B) ; true );
+
+% -- §4.10: a file opens in the mode its contents say (semacs_buffer)
+:find_file(E, Path) :- ( :retrieve(#directory, F, Path, Full), :not_directory(F), !, opened(E, F, Full)
+        ; new_buffer(E, Path, B), B!path := Path, :select_buffer(E, B), :message(E, "<NEW-FILE>") ), !;
+
+local
+buffer(E, B) :- :current_buffer(E, B);
+structure(E) :- buffer(E, B), B!kind == structure;
+gram(B, G) :- :get(#semacs_grammar, B!grammar, G);
+where(E, B, T, P) :- buffer(E, B), B!kind == structure, :tree(B, T), :area(B, P);
+moved(E, P) :- where(E, B, T, _), gram(B, G), :structure(B, G, T, P);
+replaced(B, T, P, N) :- gram(B, G), :put(#semacs_tree, T, P, N, U), :structure(B, G, U, P);
+back(_, B, T, P) :- gram(B, G), :structure(B, G, T, P);
+
+% (p47)
+key(control#"p", parent, _);
+key(key#up, parent, _);
+key('mouse#ll', parent, _);
+key(control#"n", child, _);
+key(key#down, child, _);
+key(X, n_child, E) :- integer(X), D = X - #"0", D >= 1, D =< 9, E!digit := D;
+key(control#"z", any_child, _);
+key(control#"a", top, _);
+key(control#"b", elder_brother, _);
+key(key#left, elder_brother, _);
+key(control#"f", younger_brother, _);
+key(key#right, younger_brother, _);
+key('mouse#l', move_area_with_mouse_pointing, _);
+key(control#"d", delete_area, _);
+key(control#"w", kill_area, _);
+key(control#"y", yank_area, _);
+key('mouse#mm', guide, _);
+key(#"s", tree_search, _);
+key(#"r", reverse_tree_search, _);
+key(control#"s", pattern_search, _);
+key(control#"r", reverse_pattern_search, _);
+key(#"/", reverse_replace_area, _);
+key(control#"h", holophrast, _);
+key(control#"e", one_level_unholo, _);
+key(#"t", goto_simple_string_with_delete, _);
+key(control#"v", view_next_screen, _);
+key(#"v", return_box, _);
+key(control#"x", control_x, _);
+key(key#esc, escape, _);
+key(X, M, _) :- integer(X), X >= 16#"8300", X < 16#"8380", C = X - 16#"8300", meta(C, M);
+after_esc(X, M) :- integer(X), ( X < 128, !, C = X ; jis(X, C) ), meta(C, M);
+% ESC's second key, by its ASCII code
+meta(110, youngest_child);              % n
+meta(98, eldest_brother);               % b
+meta(102, youngest_brother);            % f
+meta(119, put_area);                    % w
+meta(121, meta_yank_area);              % y
+meta(115, new_tree_search);             % s
+meta(114, return_before_searching);     % r
+meta(47, replace_area);                 % /
+meta(116, area_window);                 % t
+meta(118, view_previous_screen);        % v
+meta(120, extended_command);            % x
+jis(#"/", 47) :- !;
+jis(X, C) :- C = X - 16#"2300";
+after_x(control#"t", goto_simple_string_mode);
+after_x(#"f", insert_forward);
+after_x(#"b", insert_backward);
+after_x(control#"d", delete_area_element);
+after_x(#"g", guide);
+after_x(#"n", nt_guide);
+after_x(control#"h", holophrast_with_level);
+after_x(control#"u", unholophrast);
+after_x(#"r", return_before_replace);
+after_x(control#"w", write_file);
+after_x(control#"v", visit_file);
+after_x(control#"f", find_file);
+after_x(control#"z", exit);             % not in the manual's list (OURS)
+
+noted(_, control_x) :- !;
+noted(_, escape) :- !;
+noted(E, M) :- E!before := E!last, E!last := M;
+
+% the grammar and the top category, asked for once (Fig. 4-2)
+grammar(E, B, G) :- B!grammar \== 0, !, ( gram(B, G), ! ; :message(E, "No grammar"), fail );
+grammar(E, B, G) :- W = E!window, :read_with_prompt(W, ["Grammar name? >"], N),
+        ( :get(#semacs_grammar, N, G), ! ; :beep(W), :message(E, "No grammar"), fail ),
+        G = {g, _, D, _, _}, :get_atom_string(#symbolizer, D, DS),
+        :read_with_prompt(W, ["Top Category name(", DS, ")? >"], T),
+        ( equal_string(T, ""), !, Top = D ; :enter_atom(#symbolizer, Top, T) ),
+        ( :rule(#semacs_grammar, G, Top, _), ! ; :beep(W), :message(E, "No category"), fail ),
+        B!grammar := N, B!top := Top;
+% the tree, the area and its symbol; the top category alone at first
+edited(B, T, P, S) :- :tree(B, T), !, :area(B, P), :at(#semacs_tree, T, P, N), symbol(B, T, P, N, S);
+edited(B, {e, {c, C}}, [], {c, C}) :- C = B!top;
+symbol(B, T, P, {n, optional, _, _}, {o, Is}) :- !, :up(#semacs_tree, P, U, _), :at(#semacs_tree, T, U, {n, C, _, _}),
+        gram(B, G), :rule(#semacs_grammar, G, C, As), optional(As, Is);
+symbol(_, _, _, N, S) :- :symbol(#semacs_tree, N, S);
+optional([A | _], Is) :- list(A), option(A, Is);
+optional([_ | As], Is) :- optional(As, Is);
+option([{o, Is} | _], Is);
+option([_ | A], Is) :- option(A, Is);
+box(B, F, T) :- :in_box(B, F, T), !;
+box(B, 0, T) :- :end_of_buffer(B, T);
+part(_, F, T, []) :- F >= T, !;
+part([C | Cs], 0, T, [C | Ds]) :- !, T1 = T - 1, part(Cs, 0, T1, Ds);
+part([_ | Cs], F, T, Ds) :- F1 = F - 1, T1 = T - 1, part(Cs, F1, T1, Ds);
+% the point where the parser could go no further (OURS)
+at_error(B, F) :- P = F + #semacs_parser!far, :end_of_buffer(B, N), ( P =< N, !, :move_to(B, P) ; :move_to(B, N) );
+
+number(E, Prompt, N) :- :read_with_prompt(E!window, [Prompt], S), :codes(#semacs_util, S, Cs), Cs \== [], digits(Cs, 0, N);
+digits([], N, N) :- !;
+digits([D | Ds], K, N) :- D >= #"0", D =< #"9", K1 = K * 10 + D - #"0", digits(Ds, K1, N);
+
+% the smallest subtree with the text From .. To in it
+to(E, F, T) :- where(E, B, Tree, _), :extents(B, Es), smallest(Es, F, T, none, P), P \== none,
+        :raised(#semacs_tree, Tree, P, Q), moved(E, Q);
+smallest([], _, _, P, P) :- !;
+smallest([{P, A, Z} | Es], F, T, _, Q) :- A =< F, F < Z, T =< Z, !, smallest(Es, F, T, P, Q);
+smallest([_ | Es], F, T, P, Q) :- smallest(Es, F, T, P, Q);
+
+pushed(N0) :- :whole(#semacs_tree, N0, N), melt(#semacs_editor!stack, L), freeze([N | L], F), #semacs_editor!stack := F;
+% an optional part goes altogether and is not kept (p26); the area is then
+% what it was in (INFERENCE)
+emptied(_, B, T, P, {n, optional, _, _}, _) :- !, :removed(#semacs_tree, T, P, V), :up(#semacs_tree, P, U, _),
+        :raised(#semacs_tree, V, U, Q), gram(B, G), :structure(B, G, V, Q);
+emptied(_, B, T, P, N, Save) :- there(N), :symbol(#semacs_tree, N, S),
+        ( Save == save, !, pushed(N) ; true ), replaced(B, T, P, {e, S});
+there({k, _}) :- !, fail;
+there({e, _}) :- !, fail;
+there(_);
+% the I'th tree of the stack, from K on, that the area can take
+yanked(E, I, K) :- where(E, B, T, P), :at(#semacs_tree, T, P, N), :symbol(#semacs_tree, N, S), melt(#semacs_editor!stack, L),
+        ( K == I, !, only(L, I, S, M, J) ; fitting(L, 1, I, S, M, J) ), freeze({T, P}, F), gram(B, G),
+        ( :element(#semacs_tree, G, T, P, _), !, :up(#semacs_tree, P, U, A), :inserted(#semacs_tree, T, U, A, M, V),
+          :structure(B, G, V, P)
+        ; replaced(B, T, P, M) ), E!unyanked := F, E!yanked := J;
+% C-y takes the newest or nothing (p26); M-y goes back to one that fits
+% (INFERENCE)
+only([N | _], I, S, M, I) :- :connected(#semacs_tree, N, S, M);
+fitting([N | _], K, I, S, M, K) :- K >= I, :connected(#semacs_tree, N, S, M), !;
+fitting([_ | L], K, I, S, M, J) :- K1 = K + 1, fitting(L, K1, I, S, M, J);
+
+new(_, B, G, T, U, J, X) :- :inserted(#semacs_tree, T, U, J, {e, X}, V), :append(#semacs_util, U, [J], Q), :structure(B, G, V, Q);
+
+held(E, H, L) :- where(E, B, T, P), :at(#semacs_tree, T, P, {n, C, Ks, H}), held_at(H, L), replaced(B, T, P, {n, C, Ks, L});
+held_at(_, L) :- integer(L), !;
+held_at(H, L) :- H \== off, L = H + 1;
+
+% -- searching: nodes in the order of the text, one before its children
+series(E) :- :member(#semacs_util, E!before, [tree_search, reverse_tree_search, new_tree_search]);
+sought(E, D) :- ( series(E), ! ; where(E, _, _, P), :kept(#semacs_util, P, F), E!origin := F, asked(E) ), found(E, D);
+asked(E) :- :read_with_prompt(E!window, ["category>"], S),
+        ( equal_string(S, ""), !, E!category \== 0 ; E!category := S );
+found(E, D) :- where(E, _, T, P), :nodes(#semacs_tree, T, L), parted(L, P, A, _, Z), C = E!category,
+        ( D == forward, !, first(Z, C, Q) ; first(A, C, Q) ), moved(E, Q);
+% the nodes before the area, the nearest first; the area; those after it
+parted(L, P, A, N, Z) :- parted(L, P, [], A, N, Z);
+parted([{P, N} | Z], P, A, A, N, Z) :- !;
+parted([X | L], P, A0, A, N, Z) :- parted(L, P, [X | A0], A, N, Z);
+first([{P, N} | _], C, P) :- :symbol(#semacs_tree, N, S), :symbol_text(#semacs_util, S, tree, Cs), :string_of(#semacs_util, Cs, CS),
+        equal_string(CS, C), !;
+first([_ | L], C, P) :- first(L, C, P);
+
+% `/` takes the trees before the area, backwards, M-/ those from the
+% text's beginning, one more each time (p28-29)
+replacing(E, M) :- where(E, B, T, P), ( E!before == M, E!taken > 0, ! ; freeze({T, P}, F), E!kept := F, E!taken := 0 ),
+        :at(#semacs_tree, T, P, N), :symbol(#semacs_tree, N, S), :nodes(#semacs_tree, T, L), parted(L, P, A, _, Z),
+        ( M == reverse_replace_area, !, Xs = A
+        ; :reverse(#semacs_util, A, A1), outside(Z, P, Z1), :append(#semacs_util, A1, Z1, Xs) ),
+        K = E!taken + 1, alike(Xs, S, K, X), replaced(B, T, P, X), E!taken := K;
+alike([{_, N} | L], S, K, X) :- there(N), :symbol(#semacs_tree, N, S), !,
+        ( K == 1, !, :whole(#semacs_tree, N, X) ; K1 = K - 1, alike(L, S, K1, X) );
+alike([_ | L], S, K, X) :- alike(L, S, K, X);
+outside([{Q, _} | L], P, M) :- :append(#semacs_util, P, _, Q), !, outside(L, P, M);
+outside(L, _, L);
+
+% C-s and C-r: the string typed is looked for as it grows; ESC ends, and
+% the area is the smallest subtree with it (p29)
+pattern(E, D) :- where(E, B, _, _), :in_box(B, F, T), ( D == forward, !, S = T ; S = F ), typed(E, B, D, S, S, []);
+typed(E, B, D, S, At, R) :- :reverse(#semacs_util, R, Cs), :string_of(#semacs_util, Cs, CS),
+        ( D == forward, !, A = "I-search:" ; A = "Reverse I-search:" ), :join(#semacs_util, [A, CS], M), :message(E, M),
+        W = E!window, :refresh(W), :get_interpreter(W, I), :next_input(I, X), answered(X, E, B, D, S, At, R);
+answered(key#esc, E, _, _, _, At, R) :- !, R \== [], :length(#semacs_util, R, N), T = At + N, to(E, At, T);
+answered(7, E, B, _, _, _, _) :- !, :in_box(B, F, _), :move_to(B, F), :message(E, "Quit");
+answered(control#"s", E, B, _, S, At, R) :- !, A = At + 1, again(E, B, forward, S, A, At, R);
+answered(control#"r", E, B, _, S, At, R) :- !, A = At - 1, again(E, B, backward, S, A, At, R);
+answered(X, E, B, D, S, _, [_ | R]) :- ( X == 8, ! ; X == 127 ), !, again(E, B, D, S, S, S, R);
+answered(X, E, B, D, S, At, R) :- integer(X), X >= 32, again(E, B, D, S, At, At, [X | R]);
+again(E, B, D, S, From, At, R) :- :reverse(#semacs_util, R, Cs), :text(B, Text),
+        ( place(D, Cs, Text, From, P), !, :move_to(B, P), typed(E, B, D, S, P, R)
+        ; :beep(E!window), ( R = [_ | R1], ! ; R1 = [] ), typed(E, B, D, S, At, R1) );
+place(forward, Cs, Text, From, P) :- !, next(Text, 0, From, Cs, P);
+place(backward, Cs, Text, From, P) :- before(Text, 0, From, Cs, none, P), P \== none;
+next(Text, I, From, Cs, I) :- I >= From, :append(#semacs_util, Cs, _, Text), !;
+next([_ | Text], I, From, Cs, P) :- J = I + 1, next(Text, J, From, Cs, P);
+before([], _, _, _, P, P) :- !;
+before(_, I, From, _, P, P) :- I > From, !;
+before([C | Text], I, From, Cs, _, P) :- :append(#semacs_util, Cs, _, [C | Text]), !, J = I + 1, before(Text, J, From, Cs, I, P);
+before([_ | Text], I, From, Cs, P0, P) :- J = I + 1, before(Text, J, From, Cs, P0, P);
+
+% -- buffers and files
+other([D | _], B, D) :- D \== B, !;
+other([_ | L], B, D) :- !, other(L, B, D);
+other([], B, B);
+entries([], _, []) :- !;
+entries([B | Bs], I, [{S, select, I, ""} | Is]) :- :number_text(#semacs_util, I, NS), N = B!name,
+        ( B!file == 0, !, F = "" ; F0 = B!file, F = F0!full_name ),
+        :join(#semacs_util, ["* ", NS, "  ", N, "  (esp)  ", F], S), J = I + 1, entries(Bs, J, Is);
+opened(E, _, Full) :- :list(#semacs_buffer, L), visiting(L, Full, B), !, :select_buffer(E, B);
+opened(E, F, Full) :- new_buffer(E, F!name, B), :load_file(B, F), :select_buffer(E, B),
+        :append(#string, ["Read: ", Full], S), :message(E, S);
+visiting([B | _], Full, B) :- F = B!file, F \== 0, N = F!full_name, equal_string(N, Full), !;
+visiting([_ | Bs], Full, B) :- visiting(Bs, Full, B);
+new_buffer(_, Path, B) :- :codes(#semacs_util, Path, Cs), last(Cs, Cs, L), stem(L, N), N \== [],
+        :string_of(#semacs_util, N, S), :make(#semacs_buffer, S, B), !;
+new_buffer(_, Path, B) :- :make(#semacs_buffer, Path, B);
+last([], L, L) :- !;
+last([C | Cs], _, L) :- ( C == #">", ! ; C == #":" ), !, last(Cs, Cs, L);
+last([_ | Cs], L0, L) :- last(Cs, L0, L);
+stem([], []) :- !;
+stem([#"." | _], []) :- !;
+stem([C | Cs], [C | Ds]) :- stem(Cs, Ds);
+end.

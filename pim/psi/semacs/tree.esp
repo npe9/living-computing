@@ -1,0 +1,79 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  The tree, by paths: a path
+% the numbers of the children from the top.  Bodies OURS.
+
+class semacs_tree has
+
+nature semacs_node;
+
+:at(_, T, P, N) :- at(P, T, N), !;
+:put(_, T, P, N, U) :- put(P, T, N, U), !;
+:up(_, P, Q, I) :- split(P, Q, I), !;
+% every node before its children, {Path, Node}
+:nodes(_, T, L) :- nodes(T, [], L, []), !;
+
+% -- §4.3, moving the area.  A subtree with no brother is not an area
+% (p24): it is passed over
+:parent(_, T, P, Q) :- split(P, P1, _), raised(T, P1, Q), !;
+:child(_, T, P, Q) :- family(T, P, P1, _), :append(#semacs_util, P1, [1], Q), !;
+:youngest_child(_, T, P, Q) :- family(T, P, P1, K), :append(#semacs_util, P1, [K], Q), !;
+:n_child(_, T, P, N, Q) :- family(T, P, P1, K), N >= 1, N =< K, :append(#semacs_util, P1, [N], Q), !;
+:elder(_, T, P, Q) :- raised(T, P, R), split(R, U, I), I > 1, J = I - 1, :append(#semacs_util, U, [J], Q), !;
+:younger(_, T, P, Q) :- raised(T, P, R), split(R, U, I), count(T, U, K), I < K, J = I + 1, :append(#semacs_util, U, [J], Q), !;
+:eldest(_, T, P, Q) :- raised(T, P, R), split(R, U, _), :append(#semacs_util, U, [1], Q), !;
+:youngest(_, T, P, Q) :- raised(T, P, R), split(R, U, _), count(T, U, K), :append(#semacs_util, U, [K], Q), !;
+:raised(_, T, P, Q) :- raised(T, P, Q), !;
+
+% is the node at P an element of a list: its {Element, Separator}
+:element(_, G, T, P, X) :- split(P, U, _), at(U, T, {n, C, _, _}), :list_rule(#semacs_grammar, G, C, X, _), !;
+
+% a new brother at the place I of the node at U; a brother taken out
+:inserted(_, T, U, I, N, V) :- at(U, T, {n, C, Ks, H}), into(Ks, I, N, Ls), put(U, T, {n, C, Ls, H}, V), !;
+:removed(_, T, P, V) :- split(P, U, I), at(U, T, {n, C, Ks, H}), out(Ks, I, Ls), put(U, T, {n, C, Ls, H}, V), !;
+
+% -- §4.4: the part of a tree that can stand where Symbol is: itself, or
+% what is under it with no brother (p26's expr, expr1, expr0)
+:connected(_, N, S, M) :- connected(N, S, M), !;
+
+% -- §4.7: every mark of holophrasting taken off
+:whole(_, N, M) :- whole(N, M), !;
+
+% -- §4.8: a category's right side as a tree, its parts not yet expanded
+:expanded(_, C, {list, X, _}, {n, C, [{e, X}], off}) :- !;
+:expanded(_, C, Is, {n, C, Ks, off}) :- parts(Is, Ks), !;
+
+local
+at([], N, N) :- !;
+at([I | P], {n, _, Ks, _}, N) :- :nth(#semacs_util, I, Ks, K), at(P, K, N);
+put([], _, N, N) :- !;
+put([I | P], {n, C, Ks, H}, N, {n, C, Ls, H}) :- replaced(Ks, I, P, N, Ls);
+replaced([K | Ks], 1, P, N, [L | Ks]) :- !, put(P, K, N, L);
+replaced([K | Ks], I, P, N, [K | Ls]) :- J = I - 1, replaced(Ks, J, P, N, Ls);
+split([I], [], I) :- !;
+split([J | P], [J | Q], I) :- split(P, Q, I);
+count(T, P, K) :- at(P, T, {n, _, Ks, _}), !, :length(#semacs_util, Ks, K);
+count(_, _, 0);
+raised(_, [], []) :- !;
+raised(T, P, Q) :- split(P, U, _), count(T, U, 1), !, raised(T, U, Q);
+raised(_, P, P);
+family(T, P, Q, K) :- count(T, P, N), N > 0,
+        ( N == 1, !, :append(#semacs_util, P, [1], P1), family(T, P1, Q, K) ; Q = P, K = N );
+nodes({n, C, Ks, H}, P, [{P, {n, C, Ks, H}} | L], T) :- !, each(Ks, 1, P, L, T);
+nodes(N, P, [{P, N} | T], T);
+each([], _, _, T, T) :- !;
+each([K | Ks], I, P, L, T) :- :append(#semacs_util, P, [I], Q), nodes(K, Q, L, M), J = I + 1, each(Ks, J, P, M, T);
+into(Ks, 1, N, [N | Ks]) :- !;
+into([K | Ks], I, N, [K | Ls]) :- J = I - 1, into(Ks, J, N, Ls);
+out([_ | Ks], 1, Ks) :- !;
+out([K | Ks], I, [K | Ls]) :- J = I - 1, out(Ks, J, Ls);
+connected(N, S, N) :- :symbol(#semacs_tree, N, S), !;
+connected({n, _, [K], _}, {c, C}, M) :- connected(K, {c, C}, M);
+whole({n, C, Ks, _}, {n, C, Ls, off}) :- !, wholes(Ks, Ls);
+whole(N, N);
+wholes([], []) :- !;
+wholes([K | Ks], [L | Ls]) :- whole(K, L), wholes(Ks, Ls);
+parts([], []) :- !;
+parts([{s, A} | Is], [{k, A} | Ks]) :- !, parts(Is, Ks);
+% (Fig. 5-7: an optional part is expanded with the rest)
+parts([{o, Js} | Is], [{n, optional, Ls, off} | Ks]) :- !, parts(Js, Ls), parts(Is, Ks);
+parts([S | Is], [{e, S} | Ks]) :- parts(Is, Ks);
+end.

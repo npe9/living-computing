@@ -1,0 +1,126 @@
+% The FGHC system (TM-177), RECONSTRUCTED-FROM-MANUAL.  IO_CONTROL.ESP,
+% FGHCWINDOW.ESP, FGHCFILE.ESP: create_io_stream (p5 (p)) and merge (p5
+% (q)), run by the scheduler as goals '$io' and '$merge' (OURS).
+
+class fghc_io has
+
+:create_stream(_, Ty, _, _, susp([Ty])) :- unbound(Ty), !;
+:create_stream(_, _, Op, _, susp([Op])) :- unbound(Op), !;
+:create_stream(C, Ty, Op, S, R) :- made(Ty, Op, C, D), !, R = goals([{'$io', D, S}]);
+:create_stream(_, _, _, _, fail);
+
+% merge(Merged, Requests): merge(S) in Requests adds the stream S; what is
+% on the streams goes to Merged as it comes
+:merge(_, Out, Rq, Is0, R) :-
+        requests(Rq, Rq1, New), :append(#fghc_util, Is0, New, Is1),
+        taken(Is1, Is, Xs), merged(Xs, Out, Out1), next(Xs, New, Out1, Rq1, Is, R);
+
+local
+% user: standard-I/O, the option not looked at; window: size, position and
+% title; file: input, output or append
+made(user, _, C, D) :- !, :new(C, D), D!kind := user;
+made(window, Op, C, D) :- !,
+        size(Op, W, H), place(Op, X, Y), title(Op, T),
+        :create(#fghc_text_window, [{size, {ch, W}, {ch, H}}, {position, X, Y}], Win),
+        :create(#font, "font:test_11.font", F), :set_font(Win, F), :set_label_font(Win, F),
+        :set_title(Win, T), :activate(Win),
+        :new(C, D), D!kind := window, D!window := Win;
+made({file, N}, Op, C, D) :- name(N, S), way(Op, Way), :new(C, D), D!kind := file, D!file := S, D!way := Way;
+
+name(N, S) :- atom(N), !, :get_atom_string(#symbolizer, N, S);
+name(N, S) :- list(N), :string_of(#fghc_util, N, S);
+way(Op, Op) :- atom(Op), Op \== [], !;
+way([O | _], O) :- atom(O);
+size(Op, W, H) :- option(Op, {size, W, H}), !;
+size(_, 40, 10);
+place(Op, X, Y) :- option(Op, {position, X, Y}), !;
+place(_, 80, 420);
+title(Op, T) :- option(Op, {title, N}), !, name(N, T);
+title(_, "FGHC Window");
+option([O | _], O) :- !;
+option([_ | Os], O) :- option(Os, O);
+option(O, O);
+
+requests(Rq, Rq, []) :- unbound(Rq), !;
+requests([{merge, S} | Rq], Rq1, [S | Is]) :- !, requests(Rq, Rq1, Is);
+requests([], [], []);
+% one element of each stream that has one, in the order of the streams
+taken([], [], []) :- !;
+taken([S | Ss], [S | Is], Xs) :- unbound(S), !, taken(Ss, Is, Xs);
+taken([[X | S] | Ss], [S | Is], [X | Xs]) :- !, taken(Ss, Is, Xs);
+taken([_ | Ss], Is, Xs) :- taken(Ss, Is, Xs);
+merged([], Out, Out) :- !;
+merged([X | Xs], [X | Out], Out1) :- merged(Xs, Out, Out1);
+next([], [], Out, Rq, Is, R) :- !, ( Rq == [], !, waited(Is, Out, R)
+        ; :append(#fghc_util, [Rq], Is, Vs), held(Out, Rq, Is, Vs, R) );
+next(_, _, Out, Rq, Is, goals([{'$merge', Out, Rq, Is}]));
+waited([], Out, R) :- !, ( Out = [], !, R = ok ; R = fail );
+waited(Is, Out, R) :- held(Out, [], Is, Is, R);
+held(_, _, _, Vs, susp(Vs));
+
+instance
+attribute kind := user, window := 0, file := 0, way := output, stream := 0,
+          operators := 0, text := [];
+
+% :command(D, S, ^R): the next message of the stream
+:command(_, S, susp([S])) :- unbound(S), !;
+:command(D, [], ok) :- !, closed(D);
+:command(D, [M | S], R) :- unbound(M), !, R = susp([M]);
+:command(D, [M | S], R) :- did(M, D, R0), !, ( R0 == ok, !, R = goals([{'$io', D, S}]) ; R = R0 );
+:command(_, _, fail);
+
+local
+% write waits for its argument's first level, write_chars for the whole
+% list, put for its code (INFERENCE: the guide says only what is written)
+did({write, X}, _, susp([X])) :- unbound(X), !;
+did({write, X}, D, ok) :- !, :full_text(#fghc_output, X, S), out(D, S);
+did({write_chars, L}, D, R) :- !, ( open_end(L, V), !, R = susp([V])
+        ; :string_of(#fghc_util, L, S), out(D, S), R = ok );
+did({put, X}, _, susp([X])) :- unbound(X), !;
+did({put, X}, D, ok) :- !, :string_of(#fghc_util, [X], S), out(D, S);
+did(nl, D, ok) :- !, new_line(D);
+did({read, X}, D, R) :- !, ( in_term(D, T), !, ( X = T, !, R = ok ; R = fail ) ; R = fail );
+did({get, X}, D, R) :- !, ( in_code(D, C), !, ( X = C, !, R = ok ; R = fail ) ; R = fail );
+did(open, D, ok) :- !, opened(D);
+did(close, D, ok) :- !, closed(D);
+did({add_operator, P, T, O}, D, ok) :- pool(D, Pool), :add_operator(Pool, O, T, P);
+
+open_end(L, L) :- unbound(L), !;
+open_end([C | _], C) :- unbound(C), !;
+open_end([_ | L], V) :- open_end(L, V);
+
+pool(D, P) :- D!operators \== 0, !, P = D!operators;
+pool(D, P) :- :create(#operator_pool, P), :add(#fghc_operator, P), D!operators := P;
+
+opened(D) :- D!kind == file, !, ready(D);
+opened(_);
+ready(D) :- D!stream \== 0, !;
+ready(D) :- D!way == input, !,
+        :retrieve(#directory, F, D!file, _), :open(F),
+        :create(#standard_input_file, In, F), D!stream := In;
+ready(D) :- D!way == append, :retrieve(#directory, F, D!file, _), !, Old = F!contents,
+        :create(#standard_output_file, Out, D!file), D!stream := Out,
+        string(Old, N, _), :putb(Out, Old, N);
+ready(D) :- :create(#standard_output_file, Out, D!file), D!stream := Out;
+
+out(D, S) :- D!kind == user, !, :put(#fghc_output, S);
+out(D, S) :- D!kind == window, !, :putt(D!window, S);
+out(D, S) :- ready(D), string(S, N, _), :putb(D!stream, S, N);
+
+new_line(D) :- D!kind == user, !, :new_line(#fghc_output);
+new_line(D) :- D!kind == window, !, :putl(D!window, "");
+new_line(D) :- ready(D), :putc(D!stream, 10);
+
+closed(D) :- D!kind == file, D!stream \== 0, !,
+        ( D!way == input, !, :close_input(D!stream) ; :close_output(D!stream) ), D!stream := 0;
+closed(_);
+
+in_term(D, T) :- D!kind == file, !, ready(D), :get_parsing_operator(D!stream, P), :add(#fghc_operator, P),
+        :gett(D!stream, T0), :goal(#fghc_translator, 0, T0, T);
+in_term(D, T) :- in_window(D, W), :getl(W, L), :parse(#fghc_input, L, T);
+in_code(D, C) :- D!kind == file, !, ready(D), new_string(B, 1, 16), :getb(D!stream, B, 1),
+        string_element(B, 0, C);
+in_code(D, C) :- in_window(D, W), :read(W, C);
+in_window(D, W) :- D!kind == user, !, W = #fghc_output!window;
+in_window(D, W) :- W = D!window;
+end.

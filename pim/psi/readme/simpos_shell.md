@@ -161,6 +161,48 @@ debugger cuts after each read it may fail back over (top-level redo,
 Tests: `test_simpos_shell.py` class Menus (7 tests); 12 injections, all
 caught (its header).
 
+## Below the typed goal, and the rest of the menus (2026-12-26)
+
+`python3 -I psi/simpos_shell.py run deep [--png DIR]` drives it; screens
+`simpos_debugger_deep_1_tm181.png` ... `_7_changed.png`; tests
+`test_simpos_shell.py` class Deep (11); 14 injections, all caught
+(`tools/injections/simpos_debugger_deep.json`).
+
+- **The trace below a typed goal.** TM-181 PDF p4 prints `(22)2 CALL>
+  :putl(...)` below `(17)1 CALL> :test($my_window)` and says that trace
+  works only in interpretive code. A send made by an interpretive class (one
+  the Librarian catalogued and has not Compiled) is now a box one deeper,
+  with CALL, EXIT, REDO and FAIL (TR-057 p8). `step`, `skip`, `leap`,
+  `fail`, `retry`, `print` and `no_trace` work there. A compiled class is
+  one box, as before. OURS mechanism: while a debugger traces, the
+  machine's dispatch is wrapped (`simpos_shell.py` TRACER); kl0.py is not
+  edited. Not reached: built-in goals (`builtin>`), local calls and the
+  clause ports `unify`, `pick`, `next`, `miss`.
+- **The gate of each port** in the Mode_Leash window: CALL, EXIT, REDO and
+  FAIL, each leash, trace or off (DERIVED create.esp:1483-1505). Another
+  level sets the four to that level's.
+- **The Spy window whole** (DERIVED debug.tex:285-339): PACKAGE>, CLASS> with
+  all / public / local classes, PREDICATE> with all / own, the class,
+  instance and local switches, set, reset, reset all, refresh, and the spy
+  points listed as `predicate(class)`. A spy point below an untraced goal
+  now stops there.
+- **From last input, Input string** (simpos.wmv@129-137; CAL copy
+  dmenu.esp:1042-1190): the last line, or one chosen from those typed, is
+  put after the prompt to be edited and entered.
+- **break**: typed at a port, or the inspector's `break`: `<< Break (level
+  1) >>`, a listener, and `<< Return (top level) >>` at control#"z" (DERIVED
+  break.esp:38-100).
+- **The settings file** `me:debugger.ini` (DERIVED debug.tex:356-387):
+  debugger_size, cal_sw, display, leash, print_depth, print_length, font,
+  package, macro, control_menu, and a leash level defined as
+  `half([target(...),gate(...)])`.
+- **The inspector**: `parameters` and `break` (SCREENSHOT IPSJ 36239 p6),
+  `Memory` (the objects seen, that screen's other pane) and `change` (a slot
+  given a new value; TM-229 p7, PROSE).
+
+The Debugger Menu grew by two items, so the `menus` and `debugger` screens
+were drawn again.
+
 ## The error hook (OURS mechanism)
 
 kl0 ends the whole run at a Refusal or an uncaught Raised. With
@@ -190,10 +232,9 @@ in `test_simpos_shell.py`'s header).
    logout). Recommended: keep `help` and the alias listing as OURS, add
    nothing else until a held text names one; logout stays a system-menu
    item (gog-esp INSTALL.e:34).
-2. **Depth below a typed send.** Recommended: an interpretive mode for
-   classes whose source the Librarian holds (the debugger interprets their
-   clauses, as SIMPOS traced interpretive code), so TM-181's depth-2 line
-   can be reached; costs an ESP meta-interpreter with cut.
+2. **Depth below a typed send.** Done 2026-12-26 for sends ("Below the
+   typed goal"), by a tracer in place of a meta-interpreter. Left: the
+   clause ports and built-in goals, which need one.
 3. **The error hook in the live view.** Recommended: on by default in
    `tools/simpos_live.py` (a refusal in the debugger would then show the
    error window instead of replaying from boot); it needs a one-line call
