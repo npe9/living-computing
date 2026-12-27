@@ -139,12 +139,21 @@
   },
   {
    "name": "input_not_shared",
-   "file": "psi/standin/with_pmacs_window.esp",
-   "old": "        W!input_to := superior,\n        shared(W, Superior);",
-   "new": "        W!input_to := superior;",
    "expect": [
     "test_make_txt",
     "test_make_wmdata"
+   ],
+   "patches": [
+    {
+     "file": "psi/standin/with_pmacs_window.esp",
+     "old": "        W!input_to := superior,\n        shared(W, Superior);",
+     "new": "        W!input_to := superior;"
+    },
+    {
+     "file": "psi/standin/pmacs_window.esp",
+     "old": "input_shared(W, Os, I) :- W!superior \\== 0, shares_input(Os), !,",
+     "new": "input_shared(W, Os, I) :- W!superior \\== 0, shares_input(Os), fail,"
+    }
    ]
   },
   {
