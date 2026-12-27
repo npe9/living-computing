@@ -10,7 +10,15 @@ a collection while goals or mergers nobody can wake are waiting.
 Compared: every PE's whole trace (instructions, register and memory
 writes, the K line of each collection with its checksum of the new
 heap), and what the Listener shows, which must also hold WANT's lines.
-The clock is the deterministic one (pe_tracediff.py)."""
+The clock is the deterministic one (pe_tracediff.py).
+
+Observed 2026-12-27: N = 1, 12,198,636 instructions, 8 collections;
+N = 2, 12,199,188 instructions, 8 collections; identical.  About 70 s each.
+Injections into ref/pimm alone, each in a private copy, N = 1, OBSERVED
+FAIL: the collector as it was before the reports; a taken goal's record
+keeping its arguments; every lost goal reported, not only the maximal
+ones; lost mergers not looked for; no built-in's site for a goal a
+built-in made (`add'); a merger input's unifier reported too (`uni')."""
 import os
 import subprocess
 import sys
