@@ -195,6 +195,64 @@ def install(snap, budget=20_000_000_000):
                 relinked='Relink Succeeded' in win, window=win)
 
 
+# -- the learning module (KL1 alone) -------------------------------------------
+
+# cmpMDL5gc.inf names, by module, the members the archive carries under
+# shortened names
+MDL_RENAMED = {'mdl_demo>m_gct_df51_p.kl1': 'mdl_demo/m_gct_df51_p.k',
+               'mdl_demo>m_gct_df52_p.kl1': 'mdl_demo/m_gct_df52_p.k',
+               'mdl_demo>a_mdl_util_1.kl1': 'mdl_demo/a_mdl_util_1.k',
+               'mdl_demo>b_STB_util_1.kl1': 'mdl_demo/b_STB_util_1.k'}
+
+
+def serve_learning():
+    """cmpMDL5gc.inf's files under the account's home, and mdl_DB's data files
+    at the `me:` paths the goals name; -> INSTALL step 9's command"""
+    import re
+    import ifs_sweep as X
+    import longrun_ipl as L
+    # the archive's text files end in NUL padding
+    files = {n: raw.rstrip(b'\0') for n, raw in members().items()}
+    text = files['mdl_demo/cmpMDL5gc.inf'].decode('latin-1')
+    cmd = ''.join(ln for ln in text.split('\n') if not ln.startswith('%')).strip()
+    for n in re.findall(r'"(mdl_[^"]+)"', cmd):
+        n = n if n.endswith('.kl1') else n + '.kl1'
+        L.add_home_file(n, X.jis_to_euc(files[MDL_RENAMED.get(n, n.replace('>', '/'))]))
+    for n, raw in files.items():
+        if n.startswith('mdl_DB/') and n.endswith('.dat'):
+            X.serve_abs('me:' + n.replace('/', '>'), raw)
+            L.add_home_file(n.replace('/', '>'), X.jis_to_euc(uncommented(raw)))
+    return cmd
+
+
+def uncommented(raw):
+    """a data file without its %-comments (OURS mend, for mdl:run alone):
+    m_file.kl1 read_string/5 takes every line feed out of a term before it
+    reads it, so the banner the distribution put on each file in October 1992
+    makes the whole file one comment (OBSERVED); the results of July 1992
+    beside them (mdl_DB/mdl_tree..mdl_tree4) are from before it"""
+    return b'\n'.join(ln.split(b'%')[0] for ln in raw.split(b'\n'))
+
+
+def learn(snap, goals, budget=20_000_000_000):
+    """INSTALL step 9, then GOALS typed in the listener.  -> the result"""
+    import examds_native as N
+    import ifs_sweep as X
+    cmd = serve_learning()
+    X.install_listing()
+    pim = N.NativePim(snap, [PACKAGE_LINE, cmd, 'listener'] + goals, budget, HEAP_LIMIT)
+    try:
+        while pim.run():
+            pass
+        pim.finish()
+    finally:
+        pim.close()
+    win = pim.window()
+    return dict(stop=pim.stop(), instructions=pim.done and pim.done['instructions'],
+                succeeded=win.count('Compile Succeeded'), errors=win.count('!ERROR!'), window=win,
+                written={n: N.text(raw) for n, raw in pim.dev.written.items()})
+
+
 # -- the run -------------------------------------------------------------------
 
 # INSTALL, the diagnosis module: "listener 上で kl1_main:start(S)." (the shell
@@ -308,7 +366,7 @@ class PsiSide:
     """kl1graph.PsiSide's shape for examds: fep_bridge's PSI side with the
     package dilex2, the archive's files under `me:`, and scripted actions"""
 
-    def __init__(self, actions=(), max_steps=4_000_000_000):
+    def __init__(self, actions=(), answers=(), max_steps=4_000_000_000):
         import espc
         import examds_simpos
         import fep_bridge as FB
@@ -356,7 +414,7 @@ class PsiSide:
         inner.user_at = inner.shell_at = None
         inner.windows, inner.getl, inner.exchanges = set(), False, 0
         self.inner, self.m = inner, m
-        self.actions = list(actions)
+        self.actions, self.answers = list(actions), list(answers)
         self.given, self.shots = [], []
 
     def shot(self, label):
@@ -369,10 +427,12 @@ class PsiSide:
 
         def wrapped(from_psi):
             out = exchange(from_psi)
-            if not out and not inner.user and self.actions:
-                ev, gate, what = self.actions[0][:3]
-                if gate is None or gate(self.m):
-                    self.actions.pop(0)
+            if not out and not inner.user:
+                asked = [a for a in self.answers if a[1](self.m)]
+                now = asked[:1] or [a for a in self.actions[:1] if a[1](self.m)]
+                for ev, _gate, what in now:
+                    if not asked:
+                        self.actions.pop(0)
                     self.shot(what)
                     ev = ev(self.m) if callable(ev) else ev
                     # a click with the mouse's way there first (a temporary menu
@@ -471,6 +531,18 @@ def part(name):
     return ev
 
 
+def do_it(cls):
+    """the click on `do_it` of the choice window kept in the class CLS's
+    slot `window` (standard_choice_window.esp: the bottom row, from cell 0)"""
+    def ev(m):
+        import kl0 as K
+        w = K.deref(m.get_slot(K.ClassRef('dilex2##' + cls), 'window'))
+        p = K.deref(m.get_slot(w, 'pane'))
+        left, top, cw, ch = (K.deref(m.get_slot(p, s)) for s in ('left', 'top', 'cw', 'ch'))
+        return ['mouse', 'l', left + 3 * cw, top + (K.deref(m.get_slot(w, 'rows')) - 1) * ch + ch // 2]
+    return ev
+
+
 def items(t):
     import kl0 as K
     t, out = K.deref(t), []
@@ -562,6 +634,12 @@ PACKET = [
     (pick('diag_demo', 'nomal_diag'), at_menu('diag_demo'), 'fault_set'),
 ]
 ACTIONS = PACKET
+# what the diagnosis asks of its operator, as often as it asks: is this test
+# pattern the one to run (diag_kl1/diag_demo.esp tp_user_check/3)?  `do_it`
+ANSWERS = [
+    (do_it('tpg_result_window'),
+     lambda m: waits_in(m, 'simpos##standard_choice_window', 'dilex2##diag_demo_kl1'), 'test_pattern'),
+]
 
 
 def live(snap, actions=ACTIONS, record=None, budget=20_000_000_000):
@@ -575,7 +653,7 @@ def live(snap, actions=ACTIONS, record=None, budget=20_000_000_000):
     typed = install_lines() + GOAL_LINES
     pim = N.NativePim(snap, typed, budget, HEAP_LIMIT)
     pim.start()                 # the install runs while the PSI side is made
-    psi = PsiSide(actions=actions)
+    psi = PsiSide(actions=actions, answers=ANSWERS)
     tape = []
     try:
         stop = psi.run(M.pim_exchange(pim, tape))

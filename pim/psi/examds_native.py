@@ -20,6 +20,13 @@ BINARY = os.environ.get('PIMNATIVE_BIN') or os.path.join(HERE, '..', 'ref', 'nat
                                                          'release', 'pimnative')
 
 
+def text(raw):
+    """a written file's bytes as text (fep.unjis; an element below 20h itself)"""
+    import fep as fepm
+    return ''.join(chr(raw[i + 1]) if raw[i] == 0 and raw[i + 1] < 0x20 else fepm.unjis(raw[i:i + 2])
+                   for i in range(0, len(raw), 2))
+
+
 class NativePim:
     """PIMOS from SNAP (export_image.py's directory), TYPED at its prompt; run()
     is mendels.PimSide.run's contract: run until the packets for the PSI are the
