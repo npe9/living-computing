@@ -1,5 +1,5 @@
 {
- "about": "psi/readme/papyrus.md \"Save, press and Delete\" (2026-12-27): the regions that follow their text, Save's class, get_class_object/3 on a class not there; OBSERVED 2026-12-27; re-run by tools/inject_run.py",
+ "about": "psi/readme/papyrus.md \"Save, press and Delete\" (2026-12-27): the regions that follow their text, Save's class; OBSERVED 2026-12-27; re-run by tools/inject_run.py",
  "tests": [
   "psi/test_papyrus_edit.py"
  ],
@@ -66,7 +66,9 @@
    "file": "psi/standin/buffer_region.esp",
    "old": "value(S + N, E1), :set_position(R, S, E1);",
    "new": "value(S + N, E1);",
-   "expect": []
+   "expect": [
+    "test_regions_follow_the_text"
+   ]
   },
   {
    "name": "save_in_the_user_package",
@@ -89,13 +91,6 @@
     "test_press_and_open_the_whole_proof",
     "test_save_is_what_icot_saved"
    ]
-  },
-  {
-   "name": "missing_class_refused",
-   "file": "psi/kl0.py",
-   "old": "        if cid is None:\n            return self.fail()\n        return self.proceed() if self.unify(self.x[1], ClassRef(cid))",
-   "new": "        if cid is None:\n            raise Refusal('simpos', 'not loaded')\n        return self.proceed() if self.unify(self.x[1], ClassRef(cid))",
-   "expect": []
   }
  ]
 }

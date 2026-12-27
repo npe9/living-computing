@@ -181,7 +181,8 @@ class Regions(unittest.TestCase):
                 ':narrow_buffer(B, 5, 5), :insert_string(B, "12"), :set_region(B, 0, 2, transparence, W), '
                 ':widen_buffer(B), :position(W, 5, 7), :position(X, 0, 3), :position(Y, 3, 8), :position(Z, 8, 11)',
                 # a region's text replaced
-                ':replace(Y, ""), :position(Y, 3, 3), :position(Z, 3, 6), :size(B, 7)'):
+                ':replace(Y, ""), :position(Y, 3, 3), :position(Z, 3, 6), :size(B, 7)',
+                ':replace(Y, "1234"), :position(X, 0, 3), :position(Y, 3, 7), :size(B, 11)'):
             self.assertTrue(self.goal(self.MADE + body), body)
 
     def test_delete_after_the_point(self):
