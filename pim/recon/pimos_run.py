@@ -60,11 +60,30 @@ def session(files, goals, n=4, timeout=300, keep=None, extra=()):
         with open(keep, 'w') as f:
             f.write(text + '\n=== stderr\n' + r.stderr)
     bad = [x for x in names if '" Loaded' not in text or not re.search(r'Compile Succeeded', text)]
-    m = re.search(r'(?i)(compile failed|syntax error|!error!|exception>|undefined (module|predicate)>|deadlock).*', text)
+    m = re.search(r'(?i)(compile failed|!error!(?! undefined module)|syntax error|exception>|failure>|undefined (module|predicate)>|deadlock).*', text)
     if r.returncode or bad or m or '; stop:' in r.stderr:
         raise RunError('%s\n%s\n%s' % (m.group(0) if m else 'rc %d' % r.returncode, text[-6000:], r.stderr[-1500:]))
     return dict(text=text, err=r.stderr, files=out)
 
+
+
+def held(archive, names, into):
+    """the members of a held IFS archive (docs/nonlocal/ifs/ARCHIVE) whose
+    last names are names.kl1, copied unchanged into the directory `into`;
+    their paths, in the order of names.  Nothing in them is run here."""
+    import tarfile
+    r = subprocess.run(['gzip', '-dc', os.path.join(PIM, 'docs', 'nonlocal', 'ifs', archive)],
+                       capture_output=True, check=True)
+    import io
+    got = {}
+    with tarfile.open(fileobj=io.BytesIO(r.stdout)) as t:
+        for m in t.getmembers():
+            b = os.path.basename(m.name)
+            if m.isfile() and b.endswith('.kl1') and b[:-4] in names:
+                got[b[:-4]] = os.path.join(into, b)
+                with open(got[b[:-4]], 'wb') as f:
+                    f.write(t.extractfile(m).read())
+    return [got[n] for n in names]
 
 if __name__ == '__main__':
     n = 4

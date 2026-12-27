@@ -1,0 +1,547 @@
+% mascot.kl1: MASCOT, ICOT's multiple alignment system for protein
+% sequences, RECONSTRUCTED-FROM-MANUAL (OURS code) from TR-728 (English)
+% and TR-725 (Japanese), M. Hirosawa, M. Hoshida, M. Ishikawa, T. Toya,
+% 1992-01.  Pages are TR-728's own numbers.  README.md has the table of what
+% is printed, inferred and ours.
+%   run(Seqs, Gp, Sa, R)  the whole system; Seqs = [{Name, "RESIDUES"},...]
+%   clusters(Seqs, Gp, Hist, Cls)   Cluster Analysis alone (section 5)
+%   fig2(R)          Fig. 2's merge, from its printed Step 0
+% ICOT's own modules, called unchanged (HELD-SOURCE):
+%   IFS 76 dp_2d_paircost (2-way DP), dp_aligned_list3_new (DP between two
+%   groups), energy (sum of pairs), rechange_outgap, cp; IFS 56 exp_new.
+% The score is Dayhoff's as those modules have it, the lower the better, a
+% gap 4 to open and 1 a residue, an outer gap free: their own default.
+% Fig. 3 needs {2,1,1} or the like on the sequences printed (README.md).
+:- module mascot.
+:- public run/4, clusters/4, fig2/1, tri_goal/4, core_goal/5, one/5, pair_goal/5, temper/7, refine/5.
+:- with_macro pimos.
+
+% ================================================== the four modules (Fig. 1)
+% Gp = {open, a residue, outer gap}; Sa = {rounds, moves a round}
+run(Seqs, Gp, Sa, R) :- true |
+    clusters(Seqs, Gp, Hist, _), vec_of(Seqs, SV),
+    intra(Hist, SV, Gp, Als), refine(Als, 1, Gp, Sa, Als1),
+    inter(Hist, SV, Gp, Als1, Whole), evaluate(Whole, Ev),
+    R = {Hist, Als, Als1, Whole, Ev}.
+
+vec_of(L, V) :- true | len(L, 0, N), vec1(N, L, V).
+vec1(N, L, V) :- integer(N) | new_vector(V0, N), fill(L, 0, V0, V).
+fill([], _, V, R) :- true | R = V.
+fill([X|L], I, V, R) :- I1 := I + 1 | set_vector_element(V, I, _, X, V1), fill(L, I1, V1, R).
+len([], N, R) :- true | R = N.
+len([_|L], N, R) :- N1 := N + 1 | len(L, N1, R).
+app([], L, R) :- true | R = L.
+app([X|L], M, R) :- true | R = [X|R1], app(L, M, R1).
+
+% ================================================== Cluster Analysis (sec. 5)
+% S(p,q): the score of p and q's 2-way DP; R(i,j,k) = S(i,j)+S(j,k)+S(k,i);
+% the triplets, the most alike first, and four rules (p. 7).
+clusters(Seqs, Gp, Hist, Cls) :- true |
+    vec_of(Seqs, SV), len(Seqs, 0, N), current_node(_, NN),
+    clusters1(N, NN, SV, Gp, Hist, Cls).
+clusters1(N, NN, SV, Gp, Hist, Cls) :- integer(N), NQ := N * N, N1 := N + 1 |
+    new_vector(M0, NQ), pairs(0, 1, N, NN, 0, {SV,Gp}, M0, M),
+    triplets(0, 1, 2, N, M, Ts, []), msort(Ts, Ts1),
+    new_vector(W0, N), noclusters(0, N, W0, W), new_vector(Cn, N1),
+    rules(Ts1, {W,Cn}, [], 1, Hist, Cls).
+noclusters(I, N, V, R) :- I >= N | R = V.
+noclusters(I, N, V, R) :- I < N, I1 := I + 1 | set_vector_element(V, I, _, {0,0}, V1), noclusters(I1, N, V1, R).
+
+pairs(I, _, N, _, _, _, M, R) :- I >= N | R = M.
+pairs(I, J, N, NN, K, SV, M, R) :- I < N, J >= N, I1 := I + 1, J1 := I + 2 | pairs(I1, J1, N, NN, K, SV, M, R).
+pairs(I, J, N, NN, K, {SV,Gp}, M, R) :- J < N, J1 := J + 1, K1 := K + 1, Nd := K mod NN,
+    A := I * N + J, B := J * N + I, vector_element(SV, I, {_,P}), vector_element(SV, J, {_,Q}) |
+    pair_goal(P, Q, Gp, S, _)@node(Nd),
+    set_vector_element(M, A, _, S, M1), set_vector_element(M1, B, _, S, M2),
+    pairs(I, J1, N, NN, K1, {SV,Gp}, M2, R).
+pair_goal(P, Q, {U,V,G}, S, T) :- string(P, _, _), string(Q, _, _) |
+    dp_2d_paircost:main(P, Q, 0, U, V, G, S0, A, B), pair1(S0, A, B, S, T).
+pair1(S0, A, B, S, T) :- integer(S0) | S = S0, T = [A,B].
+
+triplets(I, _, _, N, _, T, T1) :- I >= N | T = T1.
+triplets(I, J, _, N, M, T, T1) :- I < N, J >= N, I1 := I + 1, J1 := I + 2, K1 := I + 3 | triplets(I1, J1, K1, N, M, T, T1).
+triplets(I, J, K, N, M, T, T1) :- J < N, K >= N, J1 := J + 1, K1 := J + 2 | triplets(I, J1, K1, N, M, T, T1).
+triplets(I, J, K, N, M, T, T1) :- K < N, K1 := K + 1, A := I * N + J, B := J * N + K, C := I * N + K,
+    vector_element(M, A, X), vector_element(M, B, Y), vector_element(M, C, Z), R := X + Y + Z |
+    T = [{R,I,J,K}|T2], triplets(I, J, K1, N, M, T2, T1).
+
+msort([], R) :- true | R = [].
+msort([X], R) :- true | R = [X].
+msort([X,Y|L], R) :- true | halve([X,Y|L], A, B), msort(A, A1), msort(B, B1), mer(A1, B1, R).
+halve([], A, B) :- true | A = [], B = [].
+halve([X|L], A, B) :- true | A = [X|B1], halve(L, B, B1).
+mer([], L, R) :- true | R = L.
+mer(L, [], R) :- true | R = L.
+mer([X|L], [Y|M], R) :- true | before(X, Y, F), mer1(F, X, L, Y, M, R).
+mer1(y, X, L, Y, M, R) :- true | R = [X|R1], mer(L, [Y|M], R1).
+mer1(n, X, L, Y, M, R) :- true | R = [Y|R1], mer([X|L], M, R1).
+before({A,_,_,_}, {B,_,_,_}, F) :- A < B | F = y.
+before({A,_,_,_}, {B,_,_,_}, F) :- A > B | F = n.
+before({A,I,_,_}, {A,J,_,_}, F) :- I < J | F = y.
+before({A,I,_,_}, {A,J,_,_}, F) :- I > J | F = n.
+before({A,I,J,_}, {A,I,K,_}, F) :- J < K | F = y.
+before({A,I,J,_}, {A,I,K,_}, F) :- J > K | F = n.
+before({A,I,J,K}, {A,I,J,L}, F) :- K =< L | F = y.
+before({A,I,J,K}, {A,I,J,L}, F) :- K > L | F = n.
+
+% W = {V,Cn}: V, for each sequence, {the cluster it is in now, the inner
+% cluster}: after rule (3) Fig. 3 still draws the clusters combined inside
+% the whole, and a sequence that joins two of one inner cluster is counted
+% in that one (INFERENCE from Fig. 3: BLV and FoamyV), else in the whole
+% only (inner 0; "attached to clusters that are already inter cluster
+% aligned", p. 8).  Cn: each inner cluster's size.
+%   core(C,I,J,K,R)       rule (1): a new cluster
+%   core4(C,X,P,Q,R)      rule (2)'s special case: the fourth core sequence,
+%                         by its triplet with P and Q
+%   attach(C,X,P,Q,R)     rule (2); C = 0: to the clusters combined so far
+%   combine(A,B,P,X,R)    rule (3): the cluster of P and that of X
+rules([], _, C, _, H, R) :- true | H = [], R = C.
+rules([{R0,I,J,K}|Ts], {V,Cn}, C, N, H, R) :-
+    vector_element(V, I, A), vector_element(V, J, B), vector_element(V, K, D) |
+    rule(A, B, D, {I,J,K,R0}, {V,Cn}, W1, C, C1, N, N1, H, H1), rules(Ts, W1, C1, N1, H1, R).
+rule({0,_}, {0,_}, {0,_}, {I,J,K,R}, {W,Cn}, W1, C, C1, N, N1, H, H1) :- N2 := N + 1 |
+    H = [core(N,I,J,K,R)|H1], N1 = N2, C1 = [{N,[K,J,I]}|C], W1 = {W4,Cn1},
+    set_vector_element(Cn, N, _, 3, Cn1),
+    set_vector_element(W, I, _, {N,N}, W2), set_vector_element(W2, J, _, {N,N}, W3),
+    set_vector_element(W3, K, _, {N,N}, W4).
+rule({A,F}, {A,G}, {D,_}, {I,J,K,R}, W, W1, C, C1, N, N1, H, H1) :- A =\= 0, D =\= A |
+    N1 = N, two(F, G, Z), join(D, A, Z, K, I, J, R, W, W1, C, C1, H, H1).
+rule({A,F}, {D,_}, {A,G}, {I,J,K,R}, W, W1, C, C1, N, N1, H, H1) :- A =\= 0, D =\= A |
+    N1 = N, two(F, G, Z), join(D, A, Z, J, I, K, R, W, W1, C, C1, H, H1).
+rule({D,_}, {A,F}, {A,G}, {I,J,K,R}, W, W1, C, C1, N, N1, H, H1) :- A =\= 0, D =\= A |
+    N1 = N, two(F, G, Z), join(D, A, Z, I, J, K, R, W, W1, C, C1, H, H1).
+otherwise.
+rule(_, _, _, _, W, W1, C, C1, N, N1, H, H1) :- true | W1 = W, C1 = C, N1 = N, H1 = H.
+two(F, F, Z) :- true | Z = F.
+otherwise.
+two(_, _, Z) :- true | Z = 0.
+join(0, A, Z, X, P, Q, R, {W,Cn}, W1, C, C1, H, H1) :- true |
+    set_vector_element(W, X, _, {A,Z}, W2), member_of(C, A, X, C1),
+    set_vector_element(Cn, Z, L, L1, Cn1), add(L, 1, L1), W1 = {W2,Cn1}, how(L, Z, X, P, Q, R, H, H1).
+join(D, A, _, X, P, _, R, {W,Cn}, W1, C, C1, H, H1) :- D =\= 0 |
+    H = [combine(A,D,P,X,R)|H1], remove(C, D, Ms, C2), into(C2, A, Ms, C1), relabel(Ms, A, W, W2), W1 = {W2,Cn}.
+how(3, Z, X, P, Q, R, H, H1) :- Z > 0 | H = [core4(Z,X,P,Q,R)|H1].
+otherwise.
+how(_, Z, X, P, Q, R, H, H1) :- true | H = [attach(Z,X,P,Q,R)|H1].
+add(A, B, C) :- C1 := A + B | C = C1.
+member_of([{A,M}|C], A, X, C1) :- true | C1 = [{A,[X|M]}|C].
+otherwise.
+member_of([Y|C], A, X, C1) :- true | C1 = [Y|C2], member_of(C, A, X, C2).
+remove([{D,M}|C], D, Ms, C1) :- true | Ms = M, C1 = C.
+otherwise.
+remove([Y|C], D, Ms, C1) :- true | C1 = [Y|C2], remove(C, D, Ms, C2).
+into([{A,M}|C], A, Ms, C1) :- true | C1 = [{A,M1}|C], app(Ms, M, M1).
+otherwise.
+into([Y|C], A, Ms, C1) :- true | C1 = [Y|C2], into(C, A, Ms, C2).
+relabel([], _, W, R) :- true | R = W.
+relabel([X|Ms], A, W, R) :- true |
+    set_vector_element(W, X, {_,E}, {A,E}, W1), relabel(Ms, A, W1, R).
+
+% ================================================== Intra-cluster Alignment
+% (Fig. 1 lower, sec. 3-4): the core, then the attachments in their order,
+% each cluster on a node of its own.  An alignment is {[ids],[strings]}.
+intra(Hist, SV, Gp, Als) :- true | current_node(_, NN), intra1(Hist, Hist, 0, NN, SV, Gp, Als).
+intra1([], _, _, _, _, _, R) :- true | R = [].
+intra1([core(C,I,J,K,_)|H], H0, N, NN, SV, Gp, R) :- N1 := N + 1, Nd := N mod NN |
+    of(H0, C, Es), R = [{C,Al}|R1], one(Es, {I,J,K}, SV, Gp, Al)@node(Nd), intra1(H, H0, N1, NN, SV, Gp, R1).
+otherwise.
+intra1([_|H], H0, N, NN, SV, Gp, R) :- true | intra1(H, H0, N, NN, SV, Gp, R).
+of([], _, R) :- true | R = [].
+of([core4(C,X,P,Q,_)|H], C, R) :- true | R = [core4(X,P,Q)|R1], of(H, C, R1).
+of([attach(C,X,_,_,_)|H], C, R) :- true | R = [attach(X)|R1], of(H, C, R1).
+otherwise.
+of([_|H], C, R) :- true | of(H, C, R).
+
+one([core4(X,P,Q)|Es], {I,J,K}, SV, Gp, Al) :- true |
+    third([I,J,K], P, Q, Z), core_goal({Z,P,Q,X}, SV, Gp, Al0, _), attach(Es, SV, Gp, Al0, Al).
+otherwise.
+one(Es, {I,J,K}, SV, Gp, Al) :- vector_element(SV, I, {_,A}), vector_element(SV, J, {_,B}), vector_element(SV, K, {_,C}) |
+    tri_goal({A,B,C}, Gp, As, _), attach(Es, SV, Gp, {[I,J,K],As}, Al).
+third([X|_], P, Q, Z) :- X =\= P, X =\= Q | Z = X.
+otherwise.
+third([_|L], P, Q, Z) :- true | third(L, P, Q, Z).
+% "DP is used to attach each sequence" (p. 6)
+attach([], _, _, Al, R) :- true | R = Al.
+attach([attach(X)|Es], SV, Gp, {Ids,As}, R) :- vector_element(SV, X, {_,S}) |
+    two_groups(As, [S], Gp, A, B, _), app(A, B, As1), app(Ids, [X], Ids1), attach(Es, SV, Gp, {Ids1,As1}, R).
+
+% DP between two groups, the held module; its outer gaps ("#") written "-"
+two_groups(A, B, {U,V,S}, A1, B1, E) :- true |
+    check_outgap:check_outgap(A, A2), check_outgap:check_outgap(B, B2), ready(A2, F), ready(B2, G), two1(F, G, A2, B2, U, V, S, A1, B1, E).
+two1(y, y, A, B, U, V, S, A1, B1, E) :- true |
+    dp_aligned_list3_new:main_list(A, B, 0, U, V, S, E, A2, B2),
+    rechange_outgap:rechange_outgap(A2, A1), rechange_outgap:rechange_outgap(B2, B1).
+ready([], F) :- true | F = y.
+ready([S|L], F) :- string(S, _, _) | ready(L, F).
+
+% the core of four: two 3-way alignments merged, or the fourth attached to
+% the first, "the higher evaluated one is selected" (p. 6)
+core_goal({Z,P,Q,X}, SV, Gp, Al, How) :- vector_element(SV, Z, {_,A}), vector_element(SV, P, {_,B}),
+    vector_element(SV, Q, {_,C}), vector_element(SV, X, {_,D}) |
+    current_node(Me, NN), other_node(Me, NN, Nd),
+    tri_goal({A,B,C}, Gp, As, _), tri_goal({B,C,D}, Gp, Bs, _)@node(Nd),
+    copy(As, As1, As2), merge3(As1, Bs, Gp, M, _), two_groups(As2, [D], Gp, A1, B1, _), app(A1, B1, T),
+    score(M, Gp, M1, EM), score(T, Gp, T1, ET), choose(EM, ET, M1, T1, R, How), Al = {[Z,P,Q,X],R}.
+other_node(Me, NN, Nd) :- N := (Me + NN / 2) mod NN | Nd = N.
+choose(EM, ET, M, _, R, How) :- EM =< ET | R = M, How = merged(EM,ET).
+choose(EM, ET, _, T, R, How) :- EM > ET | R = T, How = attached(EM,ET).
+copy([], A, B) :- true | A = [], B = [].
+copy([X|L], A, B) :- string(X, _, _) | cp:cp(X, X1, X2), A = [X1|A1], B = [X2|B1], copy(L, A1, B1).
+% the sum of all pairs' scores (held energy, IFS 76)
+score(L, {U,V,S}, L1, E) :- true | ready(L, F), score1(F, L, U, V, S, L1, E).
+score1(y, L, U, V, S, L1, E) :- true |
+    check_outgap:check_outgap(L, L2), ready(L2, F), score2(F, L2, U, V, S, L1, E).
+score2(y, L, U, V, S, L1, E) :- true |
+    energy:energy(L, {U,V,0,0,0,S}, E, L2), ready(L2, F), score3(F, L2, L1).
+score3(y, L, L1) :- true | rechange_outgap:rechange_outgap(L, L1).
+
+% ================================================== 3-way DP merging (Fig. 2)
+% X = [z,p,q], Y = [p,q,d] as strings.  A column of p and q is the same in
+% both if it sets the same residues of p and q ('1'); between two such the
+% region is inconsistent ('0').  A column with neither p nor q is a gap
+% put in (the figure's '.').
+merge3(X, Y, Gp, R, Marks) :- true |
+    columns(X, Cx), columns(Y, Cy), keyx(Cx, 0, 0, Kx), keyy(Cy, 0, 0, Ky),
+    walk(Kx, Ky, [], [], Gp, Bl, Marks, []), glue(Bl, R).
+columns([A,B,C], R) :- string(A, N, _), string(B, _, _), string(C, _, _) | cols(0, N, A, B, C, R).
+cols(I, N, _, _, _, R) :- I >= N | R = [].
+cols(I, N, A, B, C, R) :- I < N, string_element(A, I, X), string_element(B, I, Y), string_element(C, I, Z), I1 := I + 1 |
+    R = [{X,Y,Z}|R1], cols(I1, N, A, B, C, R1).
+% {position in p, in q after it, column}; a column with neither: none
+keyx([], _, _, R) :- true | R = [].
+keyx([{Z,P,Q}|L], I, J, R) :- true | step(P, I, I1), step(Q, J, J1), key(I, J, I1, J1, {Z,P,Q}, R, R1), keyx(L, I1, J1, R1).
+keyy([], _, _, R) :- true | R = [].
+keyy([{P,Q,D}|L], I, J, R) :- true | step(P, I, I1), step(Q, J, J1), key(I, J, I1, J1, {P,Q,D}, R, R1), keyy(L, I1, J1, R1).
+step(C, I, I1) :- C =\= #"-", C =\= #"#", I2 := I + 1 | I1 = I2.
+otherwise.
+step(_, I, I1) :- true | I1 = I.
+key(I, J, I, J, C, R, R1) :- integer(I), integer(J) | R = [{none,C}|R1].
+otherwise.
+key(I, J, I1, J1, C, R, R1) :- K := ((I * 256 + J) * 4 + (I1 - I)) * 2 + (J1 - J) | R = [{K,C}|R1].
+
+% walk: Rx, Ry the columns since the last common one, the latest first
+walk(X, Y, Rx, Ry, Gp, Bl, Mk, Mk1) :- true | nextc(X, Y, Rx, Ry, F), walk1(F, Gp, Bl, Mk, Mk1).
+walk1({end,Rx,Ry}, Gp, Bl, Mk, Mk1) :- true | region(Rx, Ry, Gp, Bl, [], Mk, Mk1).
+walk1({at,{Z,P,Q},{_,_,D},X,Y,Rx,Ry}, Gp, Bl, Mk, Mk1) :- true |
+    region(Rx, Ry, Gp, Bl, Bl1, Mk, Mk2), Bl1 = [col(Z,P,Q,D)|Bl2], Mk2 = [1|Mk3], walk(X, Y, [], [], Gp, Bl2, Mk3, Mk1).
+% the next column with the same key in both: keys grow along each list
+nextc([{none,C}|X], Y, Rx, Ry, F) :- true | nextc(X, Y, [{none,C}|Rx], Ry, F).
+otherwise.
+nextc(X, [{none,C}|Y], Rx, Ry, F) :- true | nextc(X, Y, Rx, [{none,C}|Ry], F).
+otherwise.
+nextc([{K,C}|X], [{K,D}|Y], Rx, Ry, F) :- integer(K) | F = {at,C,D,X,Y,Rx,Ry}.
+nextc([{K,C}|X], [{L,D}|Y], Rx, Ry, F) :- K < L | nextc(X, [{L,D}|Y], [{K,C}|Rx], Ry, F).
+nextc([{K,C}|X], [{L,D}|Y], Rx, Ry, F) :- K > L | nextc([{K,C}|X], Y, Rx, [{L,D}|Ry], F).
+nextc([{K,C}|X], [], Rx, Ry, F) :- integer(K) | nextc(X, [], [{K,C}|Rx], Ry, F).
+nextc([], [{K,C}|Y], Rx, Ry, F) :- integer(K) | nextc([], Y, Rx, [{K,C}|Ry], F).
+nextc([], [], Rx, Ry, F) :- true | F = {end,Rx,Ry}.
+
+region(Rx, Ry, Gp, Bl, Bl1, Mk, Mk1) :- true |
+    plain(Rx, Fx), plain(Ry, Fy), region1(Fx, Fy, Rx, Ry, Gp, Bl, Bl1, Mk, Mk1).
+plain([], F) :- true | F = y.
+plain([{none,_}|L], F) :- true | plain(L, F).
+otherwise.
+plain(_, F) :- true | F = n.
+% only gaps put in: a consistent region, each side's columns as they are
+region1(y, y, Rx, Ry, _, Bl, Bl1, Mk, Mk1) :- true |
+    putx(Rx, [], Bl, Bl2, Mk, Mk2), puty(Ry, [], Bl2, Bl1, Mk2, Mk1).
+otherwise.
+region1(_, _, Rx, Ry, Gp, Bl, Bl1, Mk, Mk1) :- true |
+    strs(Rx, X), strs(Ry, Y), wider(Rx, Ry, 0, 0, Mk, Mk1), best4(X, Y, Gp, R), Bl = [block(R)|Bl1].
+putx([], [], Bl, Bl1, Mk, Mk1) :- true | Bl = Bl1, Mk = Mk1.
+putx([], [{Z,_,_}|A], Bl, Bl1, Mk, Mk1) :- true |
+    Bl = [col(Z,#"-",#"-",#"-")|Bl2], Mk = [1|Mk2], putx([], A, Bl2, Bl1, Mk2, Mk1).
+putx([{_,C}|L], A, Bl, Bl1, Mk, Mk1) :- true | putx(L, [C|A], Bl, Bl1, Mk, Mk1).
+puty([], [], Bl, Bl1, Mk, Mk1) :- true | Bl = Bl1, Mk = Mk1.
+puty([], [{_,_,D}|A], Bl, Bl1, Mk, Mk1) :- true |
+    Bl = [col(#"-",#"-",#"-",D)|Bl2], Mk = [1|Mk2], puty([], A, Bl2, Bl1, Mk2, Mk1).
+puty([{_,C}|L], A, Bl, Bl1, Mk, Mk1) :- true | puty(L, [C|A], Bl, Bl1, Mk, Mk1).
+% a '0' for each column of the wider side
+wider([], [], _, _, Mk, Mk1) :- true | Mk = Mk1.
+wider([_|X], [_|Y], A, B, Mk, Mk1) :- true | Mk = [0|Mk2], wider(X, Y, A, B, Mk2, Mk1).
+wider([_|X], [], A, B, Mk, Mk1) :- true | Mk = [0|Mk2], wider(X, [], A, B, Mk2, Mk1).
+wider([], [_|Y], A, B, Mk, Mk1) :- true | Mk = [0|Mk2], wider([], Y, A, B, Mk2, Mk1).
+
+% the reversed columns as three lists of residues
+strs(L, R) :- true | strs1(L, [], [], [], R).
+strs1([], A, B, C, R) :- true | R = {A,B,C}.
+strs1([{_,{X,Y,Z}}|L], A, B, C, R) :- true | strs1(L, [X|A], [Y|B], [Z|C], R).
+
+% p. 6's four ways to align an inconsistent region, the best kept, the
+% first of equals
+best4({Z,P,Q}, {P1,Q1,D}, Gp, R) :- true |
+    way([Z,P,Q], [D], Gp, zpq, A), way([Z,P], [Q1,D], Gp, zpq, B),
+    way([Z,Q], [P1,D], Gp, zqp, C), way([Z], [P1,Q1,D], Gp, zpq, E),
+    bet(A, B, X), bet(X, C, Y), bet(Y, E, {_,R}).
+bet({E,R}, {F,_}, X) :- E =< F | X = {E,R}.
+bet({E,_}, {F,S}, X) :- E > F | X = {F,S}.
+way(A, B, Gp, Ord, R) :- true |
+    squeeze(A, A1, Na), squeeze(B, B1, Nb), way1(Na, Nb, A1, B1, Gp, L), way2(L, Ord, Gp, R).
+way1(0, N, A, _, _, L) :- N =:= 0 | L = {A,[]}.
+way1(0, N, A, B, _, L) :- N > 0 | dashes(A, N, A1), strings(B, B1), L = {A1,B1}.
+way1(M, 0, A, B, _, L) :- M > 0 | strings(A, A1), dashes(B, M, B1), L = {A1,B1}.
+way1(M, N, A, B, Gp, L) :- M > 0, N > 0 |
+    strings(A, A1), strings(B, B1), two_groups(A1, B1, Gp, A2, B2, _), L = {A2,B2}.
+% the DP leaves an outer gap of the region free, the evaluation charges it
+% as the inner gap it is in the whole (INFERENCE: of the four combinations
+% only this one makes the printed region of Fig. 2 the best)
+way2({A,B}, Ord, {U,V,_}, R) :- true | app(A, B, L), ready(L, F), way4(F, L, U, V, E, L1), way3(E, L1, Ord, R).
+% scored between two columns of one residue, which makes its gaps inner ones
+way4(y, L, U, V, E, L1) :- true |
+    fenced(L, Fs, L1), ready(Fs, F), way5(F, Fs, U, V, E).
+way5(y, Fs, U, V, E) :- true | energy:energy(Fs, {U,V,0,0,0,0}, E, _).
+fenced([], Fs, L1) :- true | Fs = [], L1 = [].
+fenced([S|L], Fs, L1) :- string(S, N, _) |
+    spill1(0, N, S, T, [#"A"]), str_of([#"A"|T], F), Fs = [F|F1], L1 = [S|L2], fenced(L, F1, L2).
+way3(E, [Z,P,Q,D], zpq, R) :- integer(E) | R = {E,[Z,P,Q,D]}.
+way3(E, [Z,Q,P,D], zqp, R) :- integer(E) | R = {E,[Z,P,Q,D]}.
+dashes([], _, R) :- true | R = [].
+dashes([_|L], N, R) :- integer(N) | rep(N, D), str_of(D, S), R = [S|R1], dashes(L, N, R1).
+rep(0, R) :- true | R = [].
+rep(N, R) :- N > 0, N1 := N - 1 | R = [#"-"|R1], rep(N1, R1).
+strings([], R) :- true | R = [].
+strings([L|Ls], R) :- true | str_of(L, S), R = [S|R1], strings(Ls, R1).
+str_of(L, S) :- true | len(L, 0, N), str1(N, L, S).
+str1(N, L, S) :- integer(N) | new_string(S0, N, 16), str2(L, 0, S0, S).
+str2([], _, S, R) :- true | R = S.
+str2([X|L], I, S, R) :- integer(X), I1 := I + 1 | set_string_element(S, I, X, S1), str2(L, I1, S1, R).
+% the columns of a group that are all gaps go
+squeeze(Ls, R, N) :- true | squeeze1(Ls, Hs, Ts, E), squeeze2(E, Hs, Ts, R, N).
+squeeze1([], H, T, E) :- true | H = [], T = [], E = gap.
+squeeze1([[]|_], _, _, E) :- true | E = end.
+squeeze1([[X|L]|Ls], H, T, E) :- X =\= #"-", X =\= #"#" | H = [X|H1], T = [L|T1], E = col, squeeze1(Ls, H1, T1, _).
+squeeze1([[X|L]|Ls], H, T, E) :- X =:= #"-" | H = [X|H1], T = [L|T1], squeeze1(Ls, H1, T1, E).
+squeeze1([[X|L]|Ls], H, T, E) :- X =:= #"#" | H = [#"-"|H1], T = [L|T1], squeeze1(Ls, H1, T1, E).
+squeeze2(gap, _, T, R, N) :- true | squeeze(T, R, N).
+squeeze2(col, H, T, R, N) :- true | squeeze(T, R1, N1), add(N1, 1, N), front(H, R1, R).
+squeeze2(end, _, _, R, N) :- true | R = nil, N = 0.
+front([], _, R) :- true | R = [].
+front([X|H], nil, R) :- true | R = [[X]|R1], front(H, nil, R1).
+front([X|H], [L|Ls], R) :- true | R = [[X|L]|R1], front(H, Ls, R1).
+
+% the blocks written one after another
+glue(Bl, R) :- true | glue1(Bl, A, B, C, D), strings([A,B,C,D], R).
+glue1([], A, B, C, D) :- true | A = [], B = [], C = [], D = [].
+glue1([col(X,Y,Z,W)|Bl], A, B, C, D) :- true | A = [X|A1], B = [Y|B1], C = [Z|C1], D = [W|D1], glue1(Bl, A1, B1, C1, D1).
+glue1([block([P,Q,R,S])|Bl], A, B, C, D) :- true |
+    spill(P, A, A1), spill(Q, B, B1), spill(R, C, C1), spill(S, D, D1), glue1(Bl, A1, B1, C1, D1).
+spill(S, L, T) :- string(S, N, _) | spill1(0, N, S, L, T).
+spill1(I, N, _, L, T) :- I >= N | L = T.
+spill1(I, N, S, L, T) :- I < N, string_element(S, I, X), I1 := I + 1 | L = [X|L1], spill1(I1, N, S, L1, T).
+
+% Fig. 2, p. 11, its Step 0 as printed
+fig2(R) :- true |
+    X = ["LLQAIAHLGKPSYINT","VLQAISLLGKPLHINT","LLEAIVHLGRPKKLNT"],
+    Y = ["VLQAI-SLLGK-PLH-INT","LLEAIVHL-GR-PKK-LNT","FL--L-KLAGRWPVKTIHT"],
+    merge3(X, Y, {4,1,0}, M, Mk), R = {M,Mk}.
+
+% ================================================== 3-way DP (sec. 3)
+% IFS 55's grid of processes is ICOT's own 3-way DP; a process a cell does
+% not fit here for sequences of a hundred residues (README.md), so this is
+% a sweep of planes (OURS), with its cost: the three pairs' scores, a gap
+% of a pair U + V to open and V to go on, S outside.  Only the cells with
+% |j-i| and |k-i| within Bd are visited (OURS, after the Cut_ratio of IFS
+% 76's 2-way DP).  A cell: {Cost, St, moves so far, the last first}, or 0;
+% St: for pairs ab, ac, bc two bits: 1 the second had the gap last, 2 the
+% first.  A move: 1 = c, 2 = b, 4 = a goes on.
+tri_goal({A,B,C}, Gp, As, E) :- string(A, L1, _), string(B, L2, _), string(C, L3, _) |
+    absd(L1, L2, D1), absd(L1, L3, D2), tri1({A,B,C}, L1, L2, L3, D1, D2, Gp, As, E).
+absd(X, Y, D) :- X >= Y, Z := X - Y | D = Z.
+absd(X, Y, D) :- X < Y, Z := Y - X | D = Z.
+tri1({A,B,C}, L1, L2, L3, D1, D2, {U,V,S}, As, E) :- Bd := D1 + D2 + 16, Sz := 2 * Bd + 1 |
+    new_vector(P0, Sz),
+    planes(0, P0, {A,B,C}, {L1,L2,L3}, {U,V,S}, Bd, Sz, Cell), ended(Cell, {A,B,C}, {L1,L2,L3}, As, E).
+planes(I, Prev, Q, Ls, G, Bd, Sz, Cell) :- Ls = {L1,L2,L3}, I =< L1, I1 := I + 1 |
+    new_vector(V0, Sz), rows(0, I, Prev, V0, Pl, Q, Ls, G, Bd, Sz), planes1(I, L1, L2, L3, I1, Pl, Q, G, Bd, Sz, Cell).
+planes1(I, L1, L2, L3, I1, Pl, Q, G, Bd, Sz, Cell) :- I < L1, wait(Pl) | planes(I1, Pl, Q, {L1,L2,L3}, G, Bd, Sz, Cell).
+planes1(L1, L1, L2, L3, _, Pl, _, _, Bd, _, Cell) :- wait(Pl), J := L2 - L1 + Bd, K := L3 - L1 + Bd |
+    set_vector_element(Pl, J, Row, 0, _), at(Row, K, Cell).
+% the plane before is read three rows at a time, each row then given on
+rows(J, _, _, V, R, _, _, _, _, Sz) :- J >= Sz | R = V.
+rows(J, I, Prev, V, R, Q, Ls, G, Bd, Sz) :- J < Sz, J1 := J + 1, Y := I + J - Bd, J0 := J - 1 |
+    row_of(Prev, J1, Sz, R10, Prev1), row_of(Prev1, J, Sz, R11, Prev2), row_of(V, J0, Sz, R01, V1),
+    row(Y, I, R10, R11, R01, Q, Ls, G, Bd, Sz, Row), set(V1, J, Row, V2), rows(J1, I, Prev2, V2, R, Q, Ls, G, Bd, Sz).
+set(V, J, X, R) :- wait(X) | set_vector_element(V, J, _, X, R).
+row_of(V, J, Sz, R, V1) :- J >= 0, J < Sz | set_vector_element(V, J, R, R, V1).
+row_of(V, J, _, R, V1) :- J < 0 | R = 0, V1 = V.
+row_of(V, J, Sz, R, V1) :- J >= Sz | R = 0, V1 = V.
+at(Row, K, C) :- vector_element(Row, K, X) | C = X.
+otherwise.
+at(_, _, C) :- true | C = 0.
+row(Y, _, _, _, _, _, _, _, _, _, Row) :- Y < 0 | Row = 0.
+row(Y, _, _, _, _, _, {_,L2,_}, _, _, _, Row) :- Y > L2 | Row = 0.
+row(Y, X, R10, R11, R01, {A,B,C}, {L1,L2,L3}, G, Bd, Sz, Row) :- Y >= 0, Y =< L2 |
+    residue(A, X, Ra), residue(B, Y, Rb), pc(Ra, Rb, Ab), edge(X, L1, Oa), edge(Y, L2, Ob),
+    new_vector(V0, Sz), at(R10, 0, P10), at(R11, 0, P11),
+    row1(0, X, Y, V0, R10, R11, R01, P10, P11, 0, 0, {Ra,Rb,Ab,Oa,Ob,C,L3}, G, Bd, Sz, Row).
+residue(_, 0, R) :- true | R = 0.
+residue(S, X, R) :- X > 0, X1 := X - 1, string_element(S, X1, E) | R = E.
+pc(0, _, C) :- true | C = 0.
+pc(_, 0, C) :- true | C = 0.
+otherwise.
+pc(A, B, C) :- true | paircost:pairCost(A, B, C).
+edge(0, _, O) :- true | O = 1.
+edge(L, L, O) :- true | O = 1.
+otherwise.
+edge(_, _, O) :- true | O = 0.
+row1(K, _, _, V, _, _, _, _, _, _, _, _, _, _, Sz, Row) :- K >= Sz | Row = V.
+row1(K, X, Y, V, R10, R11, R01, P10, P11, P01, Lf, Ev, G, Bd, Sz, Row) :- K < Sz, K1 := K + 1, Z := X + K - Bd |
+    at(R10, K1, N10), at(R11, K1, N11), at(R01, K, N01),
+    cell(Z, X, Y, P11, N11, P10, P01, N10, N01, Lf, Ev, G, Cl), set(V, K, Cl, V1),
+    row1(K1, X, Y, V1, R10, R11, R01, N10, N11, N01, Cl, Ev, G, Bd, Sz, Row).
+cell(Z, _, _, _, _, _, _, _, _, _, _, _, Cl) :- Z < 0 | Cl = 0.
+cell(Z, _, _, _, _, _, _, _, _, _, {_,_,_,_,_,_,L3}, _, Cl) :- Z > L3 | Cl = 0.
+cell(0, 0, 0, _, _, _, _, _, _, _, _, _, Cl) :- true | Cl = {0,0,[]}.
+otherwise.
+cell(Z, _, _, D, Eab, Eac, Ebc, Fa, Fb, Fc, {Ra,Rb,Ab,Oa,Ob,C,L3}, G, Cl) :- true |
+    residue(C, Z, Rc), pc(Ra, Rc, Ac), pc(Rb, Rc, Bc), edge(Z, L3, Oc),
+    m7(D, Ab, Ac, Bc, B1), m2(Eab, 6, Ab, 0, 2, 4, 1, 1, Oc, G, 20, B2), m2(Eac, 5, Ac, 0, 0, 4, 1, 2, Ob, G, 33, B3),
+    m2(Ebc, 3, Bc, 0, 0, 2, 2, 2, Oa, G, 10, B4),
+    m1(Fa, 4, 0, 2, 1, 1, Ob, Oc, G, 48, 5, B5), m1(Fb, 2, 0, 4, 2, 1, Oa, Oc, G, 12, 18, B6),
+    m1(Fc, 1, 2, 4, 2, 2, Oa, Ob, G, 3, 40, B7),
+    least(B1, B2, C1), least(C1, B3, C2), least(C2, B4, C3), least(C3, B5, C4), least(C4, B6, C5), least(C5, B7, C6),
+    made(C6, Cl).
+made(none, Cl) :- true | Cl = 0.
+made({E,St,M,P}, Cl) :- true | Cl = {E,St,[M|P]}.
+% ties: the earlier move, as IFS 55 prefers the match
+least(none, B, R) :- true | R = B.
+least(A, none, R) :- A \= none | R = A.
+least({E,S,M,P}, {F,_,_,_}, R) :- E =< F | R = {E,S,M,P}.
+least({E,_,_,_}, {F,S,M,P}, R) :- E > F | R = {F,S,M,P}.
+m7(0, _, _, _, B) :- true | B = none.
+m7({E,_,P}, X, Y, Z, B) :- F := E + X + Y + Z | B = {F,0,7,P}.
+% two go on, the third has gaps in two pairs (at bits S1, S2, kinds W1, W2)
+m2(0, _, _, _, _, _, _, _, _, _, _, B) :- true | B = none.
+m2({E,St,P}, M, X, _, S1, S2, W1, W2, O, G, N, B) :- true |
+    gap(St, S1, W1, O, G, G1), gap(St, S2, W2, O, G, G2), m21(E, X, G1, G2, N, M, P, B).
+m21(E, X, G1, G2, N, M, P, B) :- F := E + X + G1 + G2 | B = {F,N,M,P}.
+% one goes on, the others each have a gap; their own pair is as it was
+m1(0, _, _, _, _, _, _, _, _, _, _, B) :- true | B = none.
+m1({E,St,P}, M, S1, S2, W1, W2, O1, O2, G, Keep, N, B) :- N1 := (St /\ Keep) + N |
+    gap(St, S1, W1, O1, G, G1), gap(St, S2, W2, O2, G, G2), m21(E, 0, G1, G2, N1, M, P, B).
+gap(_, _, _, 1, {_,_,S}, R) :- true | R = S.
+gap(St, Sh, W, 0, {_,V,_}, R) :- (St >> Sh) /\ 3 =:= W | R = V.
+gap(St, Sh, W, 0, {U,V,_}, R) :- (St >> Sh) /\ 3 =\= W, X := U + V | R = X.
+ended({E0,_,P}, {A,B,C}, {L1,L2,L3}, As, E) :- true |
+    E = E0, back(P, L1, L2, L3, {A,B,C}, [], [], [], As).
+back([], _, _, _, _, X, Y, Z, R) :- true | strings([X,Y,Z], R).
+back([M|P], I, J, K, Q, X, Y, Z, R) :- Q = {A,B,C}, F := M /\ 4, G := M /\ 2, H := M /\ 1 |
+    took(F, A, I, I1, X, X1), took(G, B, J, J1, Y, Y1), took(H, C, K, K1, Z, Z1),
+    back(P, I1, J1, K1, Q, X1, Y1, Z1, R).
+took(0, _, I, I1, X, X1) :- true | I1 = I, X1 = [#"-"|X].
+took(F, S, I, I1, X, X1) :- F > 0, I2 := I - 1, string_element(S, I2, E) | I1 = I2, X1 = [E|X].
+
+% ================================================== Refinement (sec. 4)
+% Temperature-parallel simulated annealing: a temperature a node, each
+% moving one gap at a time; at intervals neighbours exchange their states
+% with the probability of Kimura and Taki.  The best state seen is kept.
+% A move is IFS 56's (its DOC: a random gap of a random sequence put in at
+% another place); of the four temperatures 3, 18 and 23 are the lowest of
+% its 63 (input3.kl1), 1 is OURS.
+refine([], _, _, _, R) :- true | R = [].
+refine([{C,{Ids,As}}|L], N, Gp, Sa, R) :- N1 := N + 1 |
+    score(As, Gp, A1, E), anneal(E, A1, N, Gp, Sa, A2, E2), R = [{C,{Ids,A2},E,E2}|R1], refine(L, N1, Gp, Sa, R1).
+anneal(E, As, _, _, {0,_}, R, E2) :- integer(E) | R = As, E2 = E.
+anneal(E, As, N, Gp, {Rd,Mv}, R, E2) :- integer(E), Rd > 0, Sd := N * 7919 |
+    states([1,3,18,23], As, E, Sd, Ss), sweeps(Rd, Mv, Gp, Ss, {E,As}, R, E2).
+states([], _, _, _, R) :- true | R = [].
+states([T|Ts], As, E, Sd, R) :- Sd1 := Sd + 104729 | copy(As, A1, A2), R = [{T,A1,E,Sd}|R1], states(Ts, A2, E, Sd1, R1).
+sweeps(0, _, _, _, {E,As}, R, E2) :- true | R = As, E2 = E.
+sweeps(Rd, Mv, Gp, Ss, Best, R, E2) :- Rd > 0, Rd1 := Rd - 1, Od := Rd mod 2 | current_node(Me, NN),
+    each_temp(Ss, Me, NN, Mv, Gp, Rs), bests(Rs, Best, Best1, S1), swap(Od, S1, S2), sweeps1(Best1, S2, Rd1, Mv, Gp, R, E2).
+sweeps1({E,As}, Ss, Rd, Mv, Gp, R, E2) :- integer(E) | sweeps(Rd, Mv, Gp, Ss, {E,As}, R, E2).
+each_temp([], _, _, _, _, R) :- true | R = [].
+each_temp([{T,As,E,Sd}|Ss], Nd, NN, Mv, Gp, R) :- N1 := (Nd + 1) mod NN |
+    R = [X|R1], temper(Mv, T, As, E, Sd, {E,As}, {Gp,X})@node(Nd), each_temp(Ss, N1, NN, Mv, Gp, R1).
+temper(0, T, As, E, Sd, Be, {_,X}) :- true | X = {{T,As,E,Sd},Be}.
+temper(M, T, As, E, Sd, Be, {Gp,X}) :- M > 0, M1 := M - 1 |
+    rnd(Sd, S1), rnd(S1, S2), rnd(S2, S3), rnd(S3, S4), move(As, S1, S2, S3, New), score(New, Gp, New1, F),
+    accept(F, E, T, S4, As, New1, Be, As1, E1, Be1), temper1(E1, M1, T, As1, S4, Be1, {Gp,X}).
+temper1(E, M, T, As, Sd, Be, X) :- integer(E), integer(Sd) | temper(M, T, As, E, Sd, Be, X).
+rnd(S, R) :- S1 := (S * 1103 + 12345) mod 1048576 | R = S1.
+accept(F, E, _, _, _, New, {B,A}, As1, E1, Be1) :- F =< E | As1 = New, E1 = F, better(F, New, B, A, Be1).
+accept(F, E, T, S, As, New, Be, As1, E1, Be1) :- F > E, N := (F - E) * 200 / T | Be1 = Be, prob(N, P), accept1(P, S, As, New, E, F, As1, E1).
+accept1(P, S, _, New, _, F, As1, E1) :- S =< P | As1 = New, E1 = F.
+accept1(P, S, As, _, E, _, As1, E1) :- S > P | As1 = As, E1 = E.
+better(F, New, B, _, R) :- F < B | R = {F,New}.
+better(F, _, B, A, R) :- F >= B | R = {B,A}.
+% exp(-N/200) of 2^20, from the held table (exp1.kl1: N < 1000)
+prob(N, P) :- N < 1000 | exp_new:exponential(N, Q), prob1(Q, P).
+prob(N, P) :- N >= 1000 | P = 0.
+prob1(Q, P) :- P1 := Q >> 11 | P = P1.
+bests([], Be, Be1, S) :- true | Be1 = Be, S = [].
+bests([{St,{E,A}}|Rs], {B,C}, Be1, S) :- integer(E) | S = [St|S1], better(E, A, B, C, Be2), bests(Rs, Be2, Be1, S1).
+swap(0, Ss, R) :- true | swap1(Ss, R).
+swap(1, [X|Ss], R) :- true | R = [X|R1], swap1(Ss, R1).
+swap1([{T,A,E,S},{T1,A1,E1,S1}|Ss], R) :- N := (T1 - T) * (E1 - E) * 200 / (T * T1) |
+    swap2(N, S, Y), R = [X1,X2|R1], swap3(Y, {T,A,E,S}, {T1,A1,E1,S1}, X1, X2), swap1(Ss, R1).
+otherwise.
+swap1(Ss, R) :- true | R = Ss.
+swap2(N, _, Y) :- N =< 0 | Y = y.
+swap2(N, S, Y) :- N > 0 | prob(N, P), swap4(S, P, Y).
+swap4(S, P, Y) :- S =< P | Y = y.
+swap4(S, P, Y) :- S > P | Y = n.
+swap3(y, {T,A,E,S}, {T1,A1,E1,S1}, X, Y) :- true | X = {T,A1,E1,S}, Y = {T1,A,E,S1}.
+swap3(n, P, Q, X, Y) :- true | X = P, Y = Q.
+% one gap of one sequence taken out and put in at another place
+move(As, S1, S2, S3, R) :- true | len(As, 0, N), move1(N, As, S1, S2, S3, R).
+move1(N, As, S1, S2, S3, R) :- K := (S1 / 64) mod N | move2(K, As, S2, S3, R).
+move2(0, [S|As], S2, S3, R) :- string(S, N, _) | R = [S1|As], gaps_of(0, N, S, 0, G), move3(G, N, S, S2, S3, S1).
+move2(K, [S|As], S2, S3, R) :- K > 0, K1 := K - 1 | R = [S|R1], move2(K1, As, S2, S3, R1).
+gaps_of(I, N, _, G, R) :- I >= N | R = G.
+gaps_of(I, N, S, G, R) :- I < N, string_element(S, I, X), X =:= #"-", I1 := I + 1, G1 := G + 1 | gaps_of(I1, N, S, G1, R).
+otherwise.
+gaps_of(I, N, S, G, R) :- true | I1 := I + 1, gaps_of(I1, N, S, G, R).
+move3(0, _, S, _, _, R) :- true | R = S.
+move3(G, N, S, S2, S3, R) :- G > 0, K := (S2 / 64) mod G, P := (S3 / 64) mod N | take_out(0, N, S, K, L), put_in(P, L, L1), str_of(L1, R).
+take_out(I, N, _, _, R) :- I >= N | R = [].
+take_out(I, N, S, 0, R) :- I < N, string_element(S, I, X), X =:= #"-", I1 := I + 1 | take_out(I1, N, S, -1, R).
+take_out(I, N, S, K, R) :- I < N, K > 0, string_element(S, I, X), X =:= #"-", I1 := I + 1, K1 := K - 1 | R = [X|R1], take_out(I1, N, S, K1, R1).
+otherwise.
+take_out(I, N, S, K, R) :- string_element(S, I, X), I1 := I + 1 | R = [X|R1], take_out(I1, N, S, K, R1).
+put_in(0, L, R) :- true | R = [#"-"|L].
+put_in(P, [], R) :- P > 0 | R = [#"-"].
+put_in(P, [X|L], R) :- P > 0, P1 := P - 1 | R = [X|R1], put_in(P1, L, R1).
+
+% ================================================== Inter-cluster Alignment
+% clusters combined, and late sequences attached, in the order found
+inter([], _, _, Als, R) :- true | only(Als, R).
+inter([combine(_,_,P,X,_)|H], SV, Gp, Als, R) :- true |
+    holder(Als, P, A, Als1), holder(Als1, X, B, Als2), joined(A, B, Gp, C), inter(H, SV, Gp, [{0,C,0,0}|Als2], R).
+inter([attach(0,X,P,_,_)|H], SV, Gp, Als, R) :- vector_element(SV, X, {_,S}) |
+    holder(Als, P, A, Als1), joined(A, {[X],[S]}, Gp, C), inter(H, SV, Gp, [{0,C,0,0}|Als1], R).
+otherwise.
+inter([_|H], SV, Gp, Als, R) :- true | inter(H, SV, Gp, Als, R).
+only([], R) :- true | R = [].
+only([{_,A,_,_}|L], R) :- true | R = [A|R1], only(L, R1).
+joined({I,A}, {J,B}, Gp, C) :- true | two_groups(A, B, Gp, A1, B1, _), app(I, J, K), app(A1, B1, D), C = {K,D}.
+holder([{C,{Ids,As},E,F}|L], X, A, R) :- true | has(Ids, X, Y), holder1(Y, {C,{Ids,As},E,F}, L, X, A, R).
+holder1(y, {_,A0,_,_}, L, _, A, R) :- true | A = A0, R = L.
+holder1(n, Y, L, X, A, R) :- true | R = [Y|R1], holder(L, X, A, R1).
+has([], _, F) :- true | F = n.
+has([X|_], X, F) :- true | F = y.
+otherwise.
+has([_|L], X, F) :- true | has(L, X, F).
+
+% ================================================== Evaluation (p. 5)
+% For each alignment: the residues conserved in every sequence, in order,
+% and the motifs of the dictionary found among them.  The one motif the
+% report names is H H C C, the zinc finger (p. 9).
+evaluate([], R) :- true | R = [].
+evaluate([{_,As}|L], R) :- true |
+    kept(As, K), str_of(K, KS), motif(K, [#"H",#"H",#"C",#"C"], F), R = [ev(KS,zinc_finger(F))|R1], evaluate(L, R1).
+kept(As, K) :- As = [S|_], string(S, N, _) | kept1(0, N, As, K).
+kept1(I, N, _, K) :- I >= N | K = [].
+kept1(I, N, As, K) :- I < N, I1 := I + 1, As = [S|L], string_element(S, I, X) | all_same(L, I, X, F), kept2(F, X, K, K1), kept1(I1, N, As, K1).
+kept2(y, X, K, K1) :- X =\= #"-" | K = [X|K1].
+otherwise.
+kept2(_, _, K, K1) :- true | K = K1.
+all_same([], _, _, F) :- true | F = y.
+all_same([S|L], I, X, F) :- string_element(S, I, X) | all_same(L, I, X, F).
+otherwise.
+all_same(_, _, _, F) :- true | F = n.
+motif(_, [], F) :- true | F = y.
+motif([X|K], [X|M], F) :- true | motif(K, M, F).
+motif([], [_|_], F) :- true | F = n.
+otherwise.
+motif([_|K], M, F) :- true | motif(K, M, F).
