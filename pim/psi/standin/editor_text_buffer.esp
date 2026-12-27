@@ -187,6 +187,15 @@ attribute regions := [];
         :create(#buffer_region, R), :set_position(R, S, E), :set_type(R, Kind),
         melt(B!regions, Regions), freeze([{R, Kind} | Regions], RegionsF),
         B!regions := RegionsF;
+% :set_region(B, Size, Kind, ^Region) and :get_regions_list(B, ^Regions) --
+% 2026-12-27, USAGE sum src/you_edit.v32: `:move_to(B,P_s), :set_region(B,
+% Size,Type,Region)` (:1276-1277), Size characters from the point
+% (INFERENCE), `:get_regions_list(B,L)`, each then remove_region/2 (:523-556)
+% LABEL: INFERENCE (USAGE; bodies OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:set_region(B, N, Kind, R) :- :set_region(B, B!point, B!point + N, Kind, R);
+% INTERPOLATED (selector USAGE; body OURS): see set_region/4
+:get_regions_list(B, L) :- melt(B!regions, Regions), only_regions(Regions, L);
 % INTERPOLATED (USAGE goal_op.esp.1:86, 96; body OURS): a region taken out
 :remove_region(B, R) :- melt(B!regions, Regions), without_region(Regions, R, Rs),
         to_slot(Rs, RegionsF), B!regions := RegionsF;
@@ -416,6 +425,13 @@ attribute file := 0, modified := 0, number := 0;
         lines(Codes, 0, K), B!lines := K,
         B!file := File, B!modified := 0;
 
+% :size(B, ^N) -- 2026-12-27: how many characters the text has.  USAGE sum
+% src/you_edit.v32:2335 `:size(T,Size)`, then positions up to Size; kappa2
+% typewin.esp:343 (its own extension until now, kappa2_esp/ext_windows.esp)
+% LABEL: INFERENCE (USAGE; the body OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:size(B, N) :- N = B!length;
+
 % :contents(B, String) -- OURS selector: the whole text as a new 16-bit
 % string (what a save writes).
 % INTERPOLATED (selector and body OURS): see THE EDITOR'S BUFFER above.
@@ -644,6 +660,8 @@ to_slot(X, X);
 
 
 % remove_region/2: the list less R (R not there: the list as it is, OURS)
+only_regions([], []) :- !;
+only_regions([{R, _} | Rs], [R | L]) :- only_regions(Rs, L);
 without_region([], _, []) :- !;
 without_region([{R0, _} | Rs], R, Rs) :- R0 == R, !;
 without_region([X | Rs0], R, [X | Rs]) :- without_region(Rs0, R, Rs);

@@ -37,6 +37,7 @@ class Printer:
         self.pages = []         # its pages not yet begun (printer_page.Page)
         self.now = None         # the page being printed
         self.out = []           # the codes of its pages printed
+        self.printed = []       # (NAME.VERSION, codes) of all it printed
         self.dir = os.environ.get('SIMPOS_PRINTER')
 
     def due(self, clock):
@@ -57,6 +58,32 @@ def device(m):
     if getattr(m, 'printer', None) is None:
         m.printer = Printer()
     return m.printer
+
+
+def printed(m):
+    """[[NAME.VERSION, its codes]] of what the printer has printed on the
+    machine M, in the order printed (for the tests and the apps' reports)"""
+    return [list(x) for x in device(m).printed]
+
+
+def printed_text(codes):
+    """what stands on the pages of CODES: a list of lines a page, or for a
+    picture its size `WxH, N dots`; the settings left out"""
+    import printer_page as P
+    out = []
+    for page in P.pages(codes):
+        if page.picture:
+            w, h, rows = page.picture
+            out.append(['picture %dx%d, %d dots' % (w, h, sum(bin(r).count('1') for r in rows))])
+            continue
+        lines = {}
+        for x, y, _f, under, cs in page.runs:
+            s = ''.join(chr(c & 0xff) if c >> 8 == 0x23 else ' ' if c == 0x2121 else
+                        bytes([0x1b, 0x24, 0x42, c >> 8, c & 0xff, 0x1b, 0x28, 0x42]).decode('iso2022_jp', 'replace')
+                        for c in cs)
+            lines[y] = lines.get(y, '') + ('[%s]' % s if under else s)
+        out.append([lines[y] for y in sorted(lines)])
+    return out
 
 
 LABELS = {
@@ -132,8 +159,9 @@ def install(models, K, tools):
         """CODES, printed: a file, and its pages on the host"""
         f = F.write(m, PRINTER, name, codes)
         pr = device(m)
+        pr.printed.append(('%s.%d' % (name, K.deref(m.get_slot(f, 'version'))), list(codes)))
         if pr.dir:
-            P.write(codes, pr.dir, '%s.%d' % (name, K.deref(m.get_slot(f, 'version'))))
+            P.write(codes, pr.dir, pr.printed[-1][0])
 
     def printing_first(m, jobs):
         """the first job is the one the printer has"""

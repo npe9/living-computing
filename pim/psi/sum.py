@@ -108,6 +108,24 @@ KEEP = {'focus_pro': 'src/focus_pro.v32'}
 _COMPILED = None
 
 
+# classes the archive does not hold, rebuilt (sum_esp/*.esp, each labelled;
+# 2026-12-27): the windows of the Man-machine Interface, MAN.j 2
+REBUILT = os.path.join(HERE, 'sum_esp')
+
+
+def rebuilt():
+    """[(file, its definitions)]"""
+    import espc
+    out = []
+    for f in sorted(os.listdir(REBUILT)):
+        if f.endswith('.esp'):
+            with open(os.path.join(REBUILT, f), 'rb') as fh:
+                d, nerr = espc.parse_text(espc.esplex.decode(fh.read())[0], f)
+            assert not nerr and not espc.source_refusals(d, f), f
+            out.append((f, d))
+    return out
+
+
 def compile_package():
     """-> (templates, report): the package's classes; a class defined twice
     keeps its later file's definition (see the head)"""
@@ -123,6 +141,9 @@ def compile_package():
                 rep['dropped'].append('%s: %s' % (name, line))
             if nerr and not any(x.startswith(name) for x in rep['dropped']):
                 rep['dropped'].append('%s: %d items not parsed' % (name, nerr))
+            defs += d
+        for f, d in rebuilt():
+            files += [f] * len(d)
             defs += d
         last = {}
         for i, d in enumerate(defs):
@@ -248,12 +269,43 @@ SESSIONS = {
     'analyse': ['menu', 'debugger', 'analyzer', 'load', 'textname', 'analysis', 'end'],
     'show': ['menu', 'summarizing', 'load', 'textname', 'analysis',
              'show_frames', 'frames_list', 'frames_one', 'frames_leave', 'end'],
-    'edit': ['menu', 'debugger', 'editor'],
+    # MAN 2 (2)'s example of operation (操作例), whole, 2026-12-27: the text
+    # named; 解析 and 評価 (they run the Summarizing Program from here);
+    # 要約箇所表示, `enter` in the text window; the borderline raised to 4;
+    # 印刷; 切り替え, the extract printed; 切り替え and 終了.  (In the
+    # extract's menu 終了 works as its first command only: end_youyaku2/1,
+    # you_edit.v32:1485-1488, keeps its later answers to itself, a slip of
+    # the held code.  MAN's example goes back first.)
+    'edit': ['menu', 'debugger', 'editor', 'edit_name', 'edit_analysis', 'edit_eval', 'edit_mark', 'edit_enter',
+             'edit_border', 'edit_four', 'edit_enter2', 'edit_print', 'edit_swap', 'edit_print2', 'edit_back',
+             'edit_end'],
     'wkm': ['menu', 'debugger', 'wkm'],
 }
 
 
+# the editor's menus (sum_esp/windows_of_the_editor.esp), a stage each.  A
+# menu that is not the selected window takes a click to be selected first.
+# `enter` is the PSI's key#enter, the keypad's (you_edit.v32:2412)
+EDIT = {
+    'edit_name': [('text', TEXT), 'key enter', 'quiet'],
+    'edit_analysis': ['click l 963 135', 'quiet'] * 2,
+    'edit_eval': ['click l 1054 135', 'quiet'] * 2,
+    'edit_mark': ['click l 840 89', 'quiet'] * 2,
+    'edit_enter': ['click l 400 500', 'quiet', 'key kpenter', 'quiet'],
+    'edit_border': ['click l 876 200', 'quiet'] * 2,
+    'edit_four': [('text', '4'), 'key enter', 'quiet'],
+    'edit_enter2': ['click l 400 500', 'quiet', 'key kpenter', 'quiet'],
+    'edit_print': ['click l 963 89', 'quiet'] * 2 + ['quiet', 'quiet'],
+    'edit_swap': ['click l 1054 89', 'quiet'],
+    'edit_print2': ['click l 560 112', 'quiet', 'quiet', 'quiet'],
+    'edit_back': ['click l 695 112', 'quiet'],
+    'edit_end': ['click l 1142 89', 'quiet'],
+}
+
+
 def stage_lines(name):
+    if name in EDIT:
+        return EDIT[name]
     if '_' in name and name.split('_', 1)[1] in TYPED:
         return [('text', TYPED[name.split('_', 1)[1]]), 'key enter', 'quiet']
     if name == 'menu':
@@ -415,7 +467,14 @@ def report(sess, stop):
     _pm, db = utter.window_texts(sess)
     return dict(stop=str(stop), where=where(sess)[:6], stages=getattr(sess, 'sum_stages', []),
                 warnings=sess.sum_warnings, counts=counts, eval=ev, awindow=rows['awindow'],
-                fwindow=rows['fwindow'], debugger=db)
+                fwindow=rows['fwindow'], debugger=db, printed=printed(m))
+
+
+def printed(m):
+    """[[name, [the lines of each page]]] printed (psi/spooler.py), a part
+    underlined in [ ]"""
+    import spooler
+    return [[n, spooler.printed_text(cs)] for n, cs in spooler.printed(m)]
 
 
 def main(argv):
