@@ -1,0 +1,149 @@
+{
+ "about": "docs/lia_net.md: LIA-net; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_lianet.py"
+ ],
+ "injections": [
+  {
+   "name": "address_bytes_swapped",
+   "file": "psi/standin/network_address_table.esp",
+   "old": "(((A << 8) \\/ B) << 16)",
+   "new": "(((B << 8) \\/ A) << 16)"
+  },
+  {
+   "name": "no_retransmission",
+   "file": "psi/standin/network_cable.esp",
+   "old": "C!retries >= 5, !, broken",
+   "new": "C!retries >= 0, !, broken"
+  },
+  {
+   "name": "repeat_not_acknowledged",
+   "file": "psi/standin/network_cable.esp",
+   "old": "F!sequence =< C!got, !, reply",
+   "new": "F!sequence < C!got, !, reply"
+  },
+  {
+   "name": "no_carried_ack",
+   "file": "psi/standin/network_cable.esp",
+   "old": "F!received >= O!sequence",
+   "new": "F!received > O!sequence"
+  },
+  {
+   "name": "no_cutting",
+   "file": "psi/standin/network_cable.esp",
+   "old": "Left > 1400, !",
+   "new": "Left > 14000, !"
+  },
+  {
+   "name": "refusal_accepted",
+   "file": "psi/standin/network_socket.esp",
+   "old": "S!server == no, !",
+   "new": "S!server == never, !"
+  },
+  {
+   "name": "timeout_is_zero",
+   "file": "psi/standin/network_plug.esp",
+   "old": ":complete(R, 995)",
+   "new": ":complete(R, 0)"
+  },
+  {
+   "name": "no_commitment",
+   "file": "psi/standin/network_group.esp",
+   "old": "written(L, 6, M)",
+   "new": "written(L, 5, M)"
+  },
+  {
+   "name": "one_member_only",
+   "file": "psi/standin/network_address_table.esp",
+   "old": "A = E!address, named(L, Name, As)",
+   "new": "A = E!address, As = []"
+  },
+  {
+   "name": "long_datagram",
+   "file": "psi/standin/network_socket.esp",
+   "old": "M!size > 1400, !",
+   "new": "M!size > 14000, !"
+  },
+  {
+   "name": "bridge_open",
+   "file": "psi/lia.py",
+   "old": "return b in seen",
+   "new": "return True"
+  },
+  {
+   "name": "grant_ignored",
+   "file": "psi/standin/network_group.esp",
+   "old": "G!plug := P, :add_last(P!groups, G), :moved(Q, G, P)",
+   "new": "true"
+  },
+  {
+   "name": "unknown_program_started",
+   "file": "psi/standin/network_spawn_server.esp",
+   "old": ":give_answer(X, invalid_process, nil)",
+   "new": ":give_answer(X, success, nil)"
+  },
+  {
+   "name": "dead_node_unnoticed",
+   "file": "psi/standin/net_spawn_user.esp",
+   "old": "_, nil, spawn_server_is_dead)",
+   "new": "_, nil, success)"
+  },
+  {
+   "name": "comment_lost",
+   "file": "psi/standin/connection_request_packet_v1.esp",
+   "old": "set_string_element(S, 5, N4)",
+   "new": "set_string_element(S, 5, 0)"
+  },
+  {
+   "name": "mode_starts_line",
+   "file": "psi/standin/talk.esp",
+   "old": "attribute unit := word",
+   "new": "attribute unit := line"
+  },
+  {
+   "name": "bye_one_side",
+   "file": "psi/standin/talk.esp",
+   "old": ":free(Line), :kill(W), :partner_gone(#talk, Node)",
+   "new": ":free(Line), :kill(W)"
+  },
+  {
+   "name": "refusal_is_success",
+   "file": "psi/standin/talk.esp",
+   "old": "{\"REFUSE\", 0, invalid_user, \"\"}",
+   "new": "{\"REFUSE\", 0, success, \"\"}"
+  },
+  {
+   "name": "words_swapped_32",
+   "file": "psi/standin/network_listener_buffer.esp",
+   "old": "set_string_element(W, J, H), set_string_element(W, J + 1, L)",
+   "new": "set_string_element(W, J, L), set_string_element(W, J + 1, H)"
+  },
+  {
+   "name": "dead_children_kept",
+   "file": "psi/standin/process.esp",
+   "old": "P!status == nil, !, :remove(List, P)",
+   "new": "P!status == nil, !"
+  },
+  {
+   "name": "always_installed",
+   "file": "psi/standin/network_subsystem.esp",
+   "old": ":- Class!installed == yes",
+   "new": ":- Class!installed \\== yess"
+  },
+  {
+   "name": "duplicate_taken",
+   "patches": [
+    {
+     "file": "psi/standin/network_cable.esp",
+     "old": "F!sequence =< C!got, !, reply",
+     "new": "F!sequence < 0, !, reply"
+    },
+    {
+     "file": "psi/standin/network_cable.esp",
+     "old": "F!sequence =:= C!got + 1",
+     "new": "F!sequence >= 0"
+    }
+   ]
+  }
+ ]
+}

@@ -219,6 +219,8 @@ echo "=== PSI side: the printer system: HARDCOPY, printer, remote print (psi/rea
 python3 -I psi/test_printing.py
 echo "=== PSI side: the Coordinator of TR-061: the printed table, the experts, the meta-commands (psi/readme/coordinator.md) ==="
 python3 -I psi/test_coordinator.py
+echo "=== PSI side: LIA-net: the NCP stand-ins on a simulated medium, Talk, the lia login to PIMOS from its tape (docs/lia_net.md) ==="
+python3 -I psi/test_lianet.py
 echo "=== PSI side: PROTON, rebuilt from TR-226 / TR-281 / TR-227 / TM-189: the printed ESP, the probing menus, the farmer program (psi/readme/proton.md) ==="
 python3 -I psi/test_proton.py
 

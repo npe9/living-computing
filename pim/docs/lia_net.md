@@ -186,3 +186,105 @@ asks its FEP for the service named in `pimos.conf`, `{FEP,lia,NODE}`
 (login.kl1 957-993), and prints `LIA    LOGIN SERVICE STARTS ***`. The user
 gives the FEP's node name to the requester on another PSI. From there the
 exchange is that of `fep_services.md` §6.5, over a group instead of a port.
+
+## 7. The recreation (2026-12-27)
+
+    python3 -I psi/lianet.py talk --png DIR           two PSIs talk
+    python3 psi/lianet.py login ~/pim-checkpoints/slim.pkl --png DIR
+                                                      SIMPOS logs in to PIMOS by lia
+    python3 -I psi/lianet.py replay psi/lianet_tapes/login.json
+    python3 -I psi/test_lianet.py                     the tests
+
+`slim.pkl` is the public release image (`MULTICORE.md` "Quick path").
+
+### 7.1 What is held and what is not
+
+| Part | Grade |
+|---|---|
+| The login: requester, server, replier, the FEP's front end, the remote FEP and its spawn client (`pimfep`) | **HELD**, run as compiled |
+| PIMOS, its login service (`login.kl1`) | **HELD**, on ref/native |
+| `pimos.conf`'s second service, `{0,lia,0}` for `{0,tcpip,0}` | OURS edit; the form is HELD |
+| Selectors, argument orders and events of the listener, the line and the spawn packets | HELD-CALLER (§5) |
+| Their bodies, the statuses other than 0 and 995 | OURS |
+| node, socket, cable, plug; manager, LIB handler, timer; network message, LIA command | names and roles PRINTED (4D-9), code OURS |
+| Talk | RECONSTRUCTED-FROM-MANUAL (§6); who starts what INFERENCE from GRAPE's talk |
+| The frame, the acknowledgements, the time limits, the two spawn packets' layouts | OURS |
+| The medium (`psi/lia.py`), its turns and its clock | OURS |
+
+The classes are in `psi/standin/`: `network_subsystem`, `network_message`,
+`network_manager`, `lib_handler`, `network_timer`, `lia_command`,
+`network_node`, `network_socket`, `network_cable`, `network_plug`,
+`network_group`, `network_listener`, `user_process_profile`,
+`network_address_table`, `nline`, `net_spawn_user`, `as_server_program`,
+`network_spawn_server`, `connection_request_packet_v1`,
+`connection_reply_packet_v1`, `access_status`, `talk`. The four objects of
+4D-9 carry the prefix `network_` (OURS): ASTRON has a class `node`.
+
+`network_subsystem is_installed/1` still fails until `initiate/1` has run,
+so a PSI that is not on a net is as it was. `kl0.py` is unchanged.
+
+### 7.2 The frame and the protocol (OURS)
+
+Eleven 16-bit words, high byte first, then at most 1400 bytes of data:
+
+| Word | |
+|---|---|
+| 0-1, 2-3 | the process addresses, to and from |
+| 4 | kind: 1 call, 2 accepted, 3 refused, 4 the call waits, 5 data, 6 prepare, 7 datagram, 8 acknowledge, 9 disconnect, 10 commit, 11 abort |
+| 5 | 1: more of the message follows |
+| 6, 7 | circuit numbers, the receiver's and the sender's |
+| 8, 9 | sequence number; the last one received |
+| 10 | length of the data in bytes |
+
+- Kinds 5, 6, 9, 10 and 11 are numbered and sent one at a time. One without
+  its 8 is sent again after 5 ticks (seconds) and given up after 5 times.
+- A message longer than a packet is cut, and joined at the other end.
+- A group with several members uses **prepare**, then **commit** when all
+  have acknowledged, or **abort**: all may read the message or none. As in
+  any two-phase commit, a member lost after the commit began is the
+  exception.
+- One `listen` takes one connection; later calls wait. INFERENCE: the held
+  server sends `listen/2` again for each login (@1af).
+- A datagram is one packet, not acknowledged; a longer one is refused.
+
+### 7.3 The medium (OURS)
+
+`psi/lia.py` is a TCP server on 127.0.0.1. It reads a frame's two addresses,
+carries the frame to the host at that place and joins networks by the bridges
+it is given; it can lose or repeat frames for the tests. PSIs may be threads
+of one process or processes of their own (`lianet.py host`). One host runs at
+a time, so a run is repeatable. The clock moves only when nothing else can.
+
+### 7.4 What the login showed
+
+- The held lia clauses ran as they are, at the first attempt, once the
+  classes of §5 existed. They name the caller's node from its address.
+- PIMOS makes the shell's window **on the user's own PSI**: the FEP starts
+  `pimfep##remote_pimfep_invoker` there through `net_spawn_user` and passes
+  its own process name as `spawn/7`'s fifth argument, for the call back.
+- **`pimfep`'s own `net_spawn_user` always asks for `tcpip`** (@3d), even after
+  a lia login. So on a PSI with LIA-net alone this version (compiled 1993)
+  would not open the window. Here `nline` carries it over the LIA net
+  whatever the type says: OURS.
+- A front end that ends waits for its child processes with a timed wait. So
+  `alarm_watch wait/1` now waits on a PSI with a network, and `process
+  children/2` leaves out children that have ended.
+
+### 7.5 Screens
+
+`simpos/screens/lianet_talk_1_partners.png`, `_2_calling`, `_3_request`,
+`_4_caller`, `_5_partner`, `_6_caller_after_bye`, `_7_partner_after_bye`;
+`lianet_login_1_shell.png`, `lianet_login_2_cn.png`.
+
+## 8. Not done
+
+- Mail, bulletin board, remote file access (ROAM), remote print, remote
+  screen display, NETCP. The spawn server and the line carry them when they
+  are rebuilt.
+- GRAPE's own talk (HELD source) has not been run on this net: its classes
+  need its line in the spawn table and its window classes.
+- `site_names/2`, `site_psi_names/3` and `hello/4` (CIL).
+- Priority data (TM-401 PDF p6), named with no interface.
+- The system menu has no TALK entry: `login.com` as held has none. The demo
+  starts the class `talk` at the boot.
+- The Bluespec FEP emulator (gaps plan, networking) is untouched.

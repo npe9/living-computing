@@ -1,0 +1,273 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS: no part of the network subsystem is held as code.
+% docs/lia_net.md has the search, the specification and the citations.
+% The Talk system, RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9, folio 8, read
+% on the image; IPSJ 36239 p7, SCREENSHOT, docs/simpos/subsystems/notes/
+% ipsj.md): "(1) the partner is chosen from a list of the users logged in
+% now in a composite network; (2) a short comment may go with the request;
+% (3) the side asked accepts or refuses; (4) one's own input and the
+% partner's output are in separate windows; (5) sending is by character,
+% by word or by line, at first by word".  The windows' headers are the
+% screenshot's: `TALK INPUT` with `TO i3psi7 :: reiko`, `TALK OUTPUT` with
+% `FROM i3psi7 :: reiko`, and BYE and MODE at the foot of the input window.
+% The class names talk, talk_input and talk_output are HELD (net_config.dat
+% `TALK, simpos##talk;`, `5,simpos##talk_input;`, `6,simpos##talk_output;`).
+% INFERENCE: who starts what, from GRAPE's own talk (HELD-SOURCE, IFS No. 29,
+% start.talk, input.talk, output.talk): the caller starts talk_input at the
+% partner's PSI; each side starts talk_output at the other's, and each line
+% carries one direction.  OURS: sizes, places, the words of the dialogue.
+
+% what both sides do once the partner has agreed (OURS class)
+class as_talk has
+
+instance
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9; IPSJ 36239 p7)
+:converse(_, Node, User) :-
+        :spawn(#net_spawn_user, Node, "talk_output", Line, nil, _, Status), Status == success, !,
+        title("TALK INPUT     TO ", Node, User, T),
+        :create(#talk_input_window, [{size, {ch, 48}, {ch, 14}}, {position, 120, 120}], W),
+        :set_title(W, T), :activate(W), :select_window(#coordinator, W), :foot(W),
+        :new(#talk_session, S), S!node := Node, S!window := W, :add_last(#talk!sessions, S),
+        :create(#talk_buttons, B), B!window := W, :create(#process, P), :activate(P, B),
+        :create(#list, Typed), typed(W, Line, Typed),
+        :exterminate(P), :free(Line), :kill(W), left(S);
+:converse(_, _, _);
+
+local
+
+title(H, Node, User, T) :- :append(#string, [H, Node, " :: ", User], T);
+
+left(S) :- :remove(#talk!sessions, S), !;
+left(_);
+
+typed(W, Line, Typed) :- :read_talk(W, C), key(C, W, Line, Typed), !, typed(W, Line, Typed);
+typed(_, _, _);
+
+% fails to end: BYE, or the line is lost
+key(bye, _, _, _) :- !, fail;
+key(mode, W, Line, Typed) :- !, :next_mode(W), sent(Typed, Line);
+key(C, W, Line, Typed) :- integer(C), :show_code(W, C), :add_last(Typed, C), due(W!unit, C), !, sent(Typed, Line);
+key(_, _, _, _);
+
+due(char, _) :- !;
+due(_, 13) :- !;
+due(word, #" ");
+
+sent(Typed, _) :- :empty(Typed), !;
+sent(Typed, Line) :- :get_contents(Typed, Cs), :clear(Typed), :create(#network_listener_buffer, B, 256, 16),
+        :data_buffer(B, D), filled(Cs, D, 0, N), :set_send_data_size(B, N * 2), :send(Line, B);
+
+filled([], _, N, N) :- !;
+filled([C | Cs], D, I, N) :- set_string_element(D, I, C), filled(Cs, D, I + 1, N);
+
+end.
+
+% `TALK, simpos##talk;` of the network menu: the caller's side
+class talk has
+
+nature as_talk, as_program;
+
+attribute ( sessions := L :- :create(#list, L) );
+
+% INTERPOLATED (selector and body OURS): the partner has gone, so this
+% side's input window ends as by BYE
+% LABEL: OURS
+:partner_gone(Class, Node) :- :get_contents(Class!sessions, L), session(L, Node, S), !,
+        W = S!window, :put(W!input, bye);
+:partner_gone(_, _);
+
+local
+
+session([S | _], Node, S) :- equal_string(S!node, Node), !;
+session([_ | L], Node, S) :- session(L, Node, S);
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9)
+:goal(T) :- partners(Ps), chosen(Ps, Node, User), !, request(T, Node, User);
+:goal(_);
+
+local
+
+% the users logged in now, asked of every PSI in the address table
+partners(Ps) :- :nodes(#network_address_table, "spawn", Ns), :get_my_node(#network_node_name, My),
+        asked(Ns, My, Ps);
+
+asked([], _, []) :- !;
+asked([N | Ns], My, Ps) :- equal_string(N, My), !, asked(Ns, My, Ps);
+asked([N | Ns], My, [{N, User} | Ps]) :-
+        :spawn(#net_spawn_user, N, "login_users", Line, nil, User, Status), Status == success, !,
+        :free(Line), asked(Ns, My, Ps);
+asked([_ | Ns], My, Ps) :- asked(Ns, My, Ps);
+
+chosen(Ps, Node, User) :- items(Ps, 0, Is),
+        :create(#standard_popup_menu, [{title, "TALK"}, {items_list, Is}], M),
+        :activate(M), :read(M, K), :kill(M), integer(K), nth(Ps, K, Node, User);
+
+items([], _, [{"EXIT", 0, exit, ""}]) :- !;
+items([{N, U} | Ps], K, [{S, 0, K, ""} | Is]) :- :append(#string, [N, " :: ", U], S), items(Ps, K + 1, Is);
+
+nth([{N, U} | _], 0, N, U) :- !;
+nth([_ | Ps], K, N, U) :- nth(Ps, K - 1, N, U);
+
+request(T, Node, User) :-
+        :append(#string, ["TALK     TO ", Node, " :: ", User], Title),
+        :create(#debugger_window, [{size, {ch, 60}, {ch, 4}}, {position, 330, 430}], W),
+        :set_title(W, Title), :activate(W), :select_window(#coordinator, W),
+        :putt(W, "comment > "), :getl(W, Comment), :putl(W, "Calling."),
+        :spawn(#net_spawn_user, Node, "talk_input", Line, Comment, _, Status),
+        answered(Status, T, W, Line, Node, User);
+
+answered(success, T, W, Line, Node, User) :- !, :kill(W), :converse(T, Node, User), :free(Line);
+answered(invalid_user, _, W, _, _, _) :- !, :putl(W, "Refused."), :beep(W), :getl(W, _), :kill(W);
+answered(_, _, W, _, _, _) :- :putl(W, "No answer."), :beep(W), :getl(W, _), :kill(W);
+
+end.
+
+% process 5: the side asked
+class talk_input has
+
+nature as_talk, as_server_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9)
+:goal(P) :- :convert_con_req(P, Node, _, User, _, Comment), agreed(Node, User, Comment, Answer),
+        :give_answer(P, Answer, nil), begun(Answer, P, Node, User);
+
+local
+
+agreed(Node, User, Comment, Answer) :-
+        :append(#string, ["TALK     FROM ", Node, " :: ", User], T), said(Comment, C),
+        :create(#standard_popup_menu, [{title, T}, {items_list, [{C, no_select, comment, ""},
+                {"ACCEPT", 0, success, ""}, {"REFUSE", 0, invalid_user, ""}]}], M),
+        :activate(M), :read(M, Answer), :kill(M);
+
+said(nil, "") :- !;
+said(C, C);
+
+begun(success, P, Node, User) :- !, :converse(P, Node, User), :get_line(P, Line), :free(Line);
+begun(_, _, _, _);
+
+end.
+
+% process 6: what the partner types
+class talk_output has
+
+nature as_server_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-401 PDF p9; IPSJ 36239 p7)
+:goal(P) :- :convert_con_req(P, Node, _, User, _, _), :give_answer(P, success, nil), :get_line(P, Line),
+        :append(#string, ["TALK OUTPUT    FROM ", Node, " :: ", User], T),
+        :create(#debugger_window, [{size, {ch, 48}, {ch, 14}}, {position, 120, 420}], W),
+        :set_title(W, T), :activate(W), :create(#network_listener_buffer, B, 256, 16),
+        shown(Line, B, W), :free(Line), :kill(W), :partner_gone(#talk, Node);
+
+local
+
+shown(Line, B, W) :- :receive(Line, B), !, :convert(B, S, Bytes, _, _, _, _), value(Bytes / 2, N),
+        codes(0, N, S, W), shown(Line, B, W);
+shown(_, _, _);
+
+codes(N, N, _, _) :- !;
+codes(I, N, S, W) :- string_element(S, I, C), code(C, W), codes(I + 1, N, S, W);
+
+code(13, W) :- !, :putl(W, "");
+code(C, W) :- :putc(W, C);
+
+end.
+
+% process 10 (OURS): the user logged in on this PSI, for Talk's list
+class login_user_server has
+
+nature as_server_program;
+
+instance
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(P) :- :self(#process, Q), :user(Q, U), U \== 0, :local_name(U, Name), !,
+        :give_answer(P, success, Name), :get_line(P, Line), :free(Line);
+:goal(P) :- :give_answer(P, invalid_user, nil), :get_line(P, Line), :free(Line);
+
+end.
+
+% the input window: typed text above, BYE and MODE below (OURS drawing)
+class talk_input_window has
+
+nature debugger_window;
+
+instance
+
+attribute unit := word, rows := 0;
+
+% INTERPOLATED (selector and body OURS)
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7, the two words; TM-401 PDF p9)
+:foot(W) :- P = W!pane, Wd = P!iw, Ht = P!ih, :draw_filled_rectangle(W, 0, Ht - 24, Wd, 24, reset), :draw_line(W, 0, Ht - 24, Wd, Ht - 24),
+        name(W!unit, M), :draw_string(W, 8, Ht - 20, "BYE"), :draw_string(W, 88, Ht - 20, "MODE"),
+        :draw_string(W, 144, Ht - 20, M);
+
+% INTERPOLATED (selector and body OURS): by word, line, character, word
+% LABEL: OURS
+:next_mode(W) :- next(W!unit, M), W!unit := M, :foot(W);
+
+% INTERPOLATED (selector and body OURS): a code typed, or bye, or mode
+% LABEL: OURS
+:read_talk(W, C) :- :get(W!input, C);
+
+% INTERPOLATED (selector and body OURS): shown above the foot
+% LABEL: OURS
+:show_code(W, 13) :- W!rows >= 10, !, W!rows := 0, :clear(W), :foot(W);
+:show_code(W, 13) :- !, W!rows := W!rows + 1, :putl(W, "");
+:show_code(W, C) :- :putc(W, C);
+
+local
+
+next(word, line) :- !;
+next(line, char) :- !;
+next(_, word);
+
+name(word, "word") :- !;
+name(line, "line") :- !;
+name(_, "character");
+
+end.
+
+% the mouse on BYE and MODE, put among the keys of the window (OURS)
+class talk_buttons has
+
+nature as_program;
+
+instance
+
+attribute window := 0;
+
+% INTERPOLATED (selector TM-100 Fig. 3.3; body OURS)
+% LABEL: OURS
+:goal(B) :- loop(B!window);
+
+local
+
+loop(W) :- :read_click_with_position(W, 'mouse#l', X, Y), P = W!pane, Ht = P!ih - 24, pressed(W, X, Y, Ht), !, loop(W);
+
+pressed(W, X, Y, Ht) :- Y >= Ht, X < 60, !, :put(W!input, bye);
+pressed(W, X, Y, Ht) :- Y >= Ht, X < 240, !, :put(W!input, mode);
+pressed(_, _, _, _);
+
+end.
+
+% a conversation of this PSI (OURS)
+class talk_session has
+
+instance
+
+attribute node := 0, window := 0;
+
+end.

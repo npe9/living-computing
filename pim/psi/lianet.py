@@ -6,10 +6,16 @@ board joined to the simulated medium of psi/lia.py over TCP on 127.0.0.1.
 
     python3 -I psi/lianet.py talk [--png DIR] [--log]
         the Talk demo: two PSIs, i3psi7 (reiko) and i3psi009 (hiroyuki)
-    python3 -I psi/lianet.py host NODE --port P [--png FILE]
-        one PSI of that demo in a process of its own, on a medium started
-        with `python3 -I psi/lia.py --hosts 2 --port P`
+    python3 -I psi/lianet.py login SLIM [--png DIR] [--record TAPE] [--log]
+        a user at icpsi123 logs in by lia to PIMOS, which runs on ref/native
+        (SLIM: MULTICORE.md "Quick path") behind the PSI icpsi108
+    python3 -I psi/lianet.py replay TAPE [--png DIR] [--log]
+        the same without PIMOS: its packets from TAPE, each exchange checked
+    python3 -I psi/lianet.py host i3psi7|i3psi009 --port P [--png DIR]
+        one PSI of the Talk demo in a process of its own, on a medium
+        started with `python3 -I psi/lia.py --hosts 2 --port P`
 """
+import json
 import os
 import sys
 import threading
@@ -295,3 +301,123 @@ def run(psis, **kw):
         raise [e for e in errors if not isinstance(e, lia.LiaError)][0] if any(
             not isinstance(e, lia.LiaError) for e in errors) else (medium.error or errors[0])
     return medium.finish()
+
+
+# -- the demos ----------------------------------------------------------------
+
+TAPE = os.path.join(HERE, 'lianet_tapes', 'login.json')
+TALK_NODES = {'i3psi7': (0x33, 0x07, 0x01), 'i3psi009': (0x33, 0x09, 0x01)}     # names IPSJ 36239 p7; numbers OURS
+LOGIN_NODES = {'icpsi108': (0x89, 0x7C, 0x01), 'icpsi123': (0x89, 0x7D, 0x01)}  # 108 HELD (e-network.tex); 123 OURS
+# HELD: the line the manual has the user add
+MYLIA = '@process\n    icpsi108::pimos_remote_login_server,89,7C,01,40;\n'
+PARTNER, ACCEPT, REFUSE = (762, 500), (812, 515), (812, 531)
+BYE, MODE = (140, 326), (220, 326)
+
+
+def click(xy):
+    return ['mouse', 'l'] + list(xy)
+
+
+def shot(name):
+    """a batch that only keeps the screen, as NAME"""
+    def take(psi):
+        import windev
+        psi.shots[name] = windev.png_bytes(psi.frame())
+        return []
+    return take
+
+
+def talk_script(answer=ACCEPT, talk=True):
+    """{node: batches}: the request with its comment, the answer, a line
+    each way, MODE, BYE"""
+    a = [(1, shot('talk_1_partners')), (2, [click(PARTNER)]), (3, FB.key_script('about the demo')),
+         (4, shot('talk_2_calling'))]
+    b = [(5, shot('talk_3_request')), (6, [click(answer)])]
+    if talk:
+        a += [(7, FB.key_script('hello, is the PIM/m free')), (9, [click(MODE)]), (10, FB.key_script('thank you')),
+              (11, shot('talk_4_caller')), (13, [click(BYE)]), (14, shot('talk_6_caller_after_bye'))]
+        b += [(8, FB.key_script('yes, log in by lia')), (12, shot('talk_5_partner')),
+              (15, shot('talk_7_partner_after_bye'))]
+    else:
+        a += [(7, shot('talk_8_refused'))]
+    return {'i3psi7': a, 'i3psi009': b}
+
+
+def talk_psi(node, script=None):
+    return Psi(node, TALK_NODES, user={'i3psi7': 'reiko', 'i3psi009': 'hiroyuki'}[node],
+               program='talk' if node == 'i3psi7' else None, batches=(script or talk_script())[node])
+
+
+def login_psis(answer):
+    """[the FEP's PSI, the user's]"""
+    user = [(1, FB.login_script(('icpsi108', 'pimos', ''))), (2, shot('login_1_shell')),
+            (3, FB.shell_script(['cn'])), (4, shot('login_2_cn'))]
+    return [Psi('icpsi108', LOGIN_NODES, mine=MYLIA, answer=answer),
+            Psi('icpsi123', LOGIN_NODES, mine=MYLIA, batches=user)]
+
+
+def from_tape(exchanges):
+    """PIMOS's side from a tape; the FEP's packets must be the recorded ones"""
+    left = list(exchanges)
+
+    def answer(out):
+        if not left:
+            raise AssertionError('the FEP asks for an exchange the tape does not have: %r' % [FB.show(r) for r in out])
+        e, got = left.pop(0), [r.hex() for r in out]
+        if got != e['from_psi']:
+            raise AssertionError('exchange %d: the FEP sent %r, the recorded run %r' % (
+                len(exchanges) - len(left), [FB.show(r) for r in out],
+                [FB.show(bytes.fromhex(r)) for r in e['from_psi']]))
+        return [bytes.fromhex(r) for r in e['to_psi']]
+    answer.left = left
+    return answer
+
+
+def main(argv):
+    def opt(name):
+        return argv[argv.index(name) + 1] if name in argv else None
+    what, log = argv[1] if len(argv) > 1 else '', None
+    if what == 'talk':
+        psis = [talk_psi(n) for n in TALK_NODES]
+        log = run(psis)
+    elif what == 'host':
+        psis = [talk_psi(argv[2])]
+        psis[0].run_on(int(opt('--port')))
+    elif what == 'login':
+        for d in ('pimm',):
+            sys.path.insert(0, os.path.join(HERE, '..', 'ref', d))
+        tape = []
+        pim = pimos(argv[2])
+        psis = login_psis(answering(pim, tape))
+        log = run(psis)
+        print(repr(pim.window()))
+        pim.finish()
+        if opt('--record'):
+            os.makedirs(os.path.dirname(os.path.abspath(opt('--record'))), exist_ok=True)
+            with open(opt('--record'), 'w') as f:
+                json.dump(dict(exchanges=tape), f, indent=0)
+                f.write('\n')
+    elif what == 'replay':
+        with open(argv[2]) as f:
+            answer = from_tape(json.load(f)['exchanges'])
+        psis = login_psis(answer)
+        log = run(psis)
+        print('exchanges left: %d' % len(answer.left))
+    else:
+        print(__doc__)
+        return 2
+    for p in psis:
+        for name, png in p.shots.items():
+            if opt('--png'):
+                path = os.path.join(opt('--png'), 'lianet_%s.png' % name)
+                with open(path, 'wb') as f:
+                    f.write(png)
+                print(path)
+    if log and '--log' in argv:
+        for e in log:
+            print(lia.log_line(e))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

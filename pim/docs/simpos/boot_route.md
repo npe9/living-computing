@@ -807,7 +807,7 @@ login run (§4.5). Open, in order:
    shell's window on the PSI: DONE in window M4 (§4.8), on stand-ins for
    the lost PMACS editor's buffer and command loop; the screen's chrome
    (M6) and save areas (M7, part) since; the window manipulator (M7) and
-   per-window keyboard input since. Open: lia / tcpip logins; the output
+   per-window keyboard input since. Open: the tcpip login (lia: `docs/lia_net.md`, 2026-12-27); the output
    permissions other than `out` (M7).
 2. The FEP census side items:
    - blt 0d: DONE in step 3n as an INFERENCE (`object/3`, outputs
@@ -951,9 +951,11 @@ scope) was not changed.
   elements as 32-bit (@122).
 - **The clock.** No alarm fires (`alarm_watch` stand-in), so the
   requester's 120000 and the server's 60000 timeouts never happen.
-- **lia and tcpip.** Only `local_login` runs. `network_subsystem` is not
-  installed (OURS), and the requester's `lia` and `tcpip` branches need
-  `user_process_profile`, network groups and sockets that are lost.
+- **lia: DONE 2026-12-27** on stand-ins for the lost network classes: two
+  PSIs on a simulated LIA net, the held lia clauses, PIMOS's `Shell>>`
+  (`docs/lia_net.md`). A boot without a net is as before.
+- **tcpip.** Its classes (`tcpip_socket` and others) are lost and not stood
+  in.
 - **RP.** See §6.3 and §6.5.
 - **PIMOS itself.** In step 3m the probe sent `login.kl1`'s texts in the
   order of §7.3 for a login that succeeds, and checked nothing. Since
