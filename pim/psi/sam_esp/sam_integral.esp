@@ -14,8 +14,8 @@
 %   - for one exp or log on top (and so on below it): Risch's polynomial
 %     part, the differential equation y' + n u' y = p only for polynomials
 %     p, u and y.
-% Anything else fails, and SAM prints the integral as it was given
-% (failure does not prove that there is no elementary integral).
+% Anything else fails, and SAM says it cannot compute it (which does not
+% prove that there is no elementary integral).
 % OURS: the representation: polynomials in the variable W as lists of
 % values (sam_value), the highest coefficient first, no 0 at the front.
 % LABEL: INFERENCE (the methods named, not printed), OURS as said

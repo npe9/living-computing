@@ -133,6 +133,7 @@ primary(_, [{n, N} | Ts], N, 0, Ts) :- !;
 primary(_, [{v, A} | Ts], {v, A}, 0, Ts) :- !;
 primary(_, [{s, S} | Ts], {s, S}, 0, Ts) :- !;
 primary(_, [{a, A}, {o, open} | Ts], T, 0, Rest) :- !, arguments(Ts, As, Rest), T = {c, A, As};
+primary(P, [{a, not} | Ts], {c, not, [T]}, 900, Rest) :- P >= 900, !, parse(900, Ts, T, Rest);
 primary(_, [{a, A} | Ts], {a, A}, 0, Ts) :- !;
 primary(_, [{o, cut} | Ts], cut, 0, Ts) :- !;
 primary(_, [{o, open} | Ts], T, 0, Rest) :- !, parse(1200, Ts, T, [{o, close} | Rest]);
