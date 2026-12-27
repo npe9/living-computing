@@ -1025,8 +1025,13 @@ margined(W, P) :- insets(W, L, T, R, B),
 % (TRANSLATION), and car.doc 3.2 has the zone on the screen.  activate/1 is
 % left as it was (it schedules on the superior).
 superior_up(W) :- W!superior == 0, !;
+% a superior that is no basic_window (alignsa's color_palette_window, a
+% standard_io_window, IFS No.56) keeps no was_up: left as it was
+superior_up(W) :- S = W!superior, no_state(S), !;
 superior_up(W) :- S = W!superior, :never_activated(S), !, :show(S);
 superior_up(W) :- :superior_up(W!superior);
+no_state(S) :- :slot(S, was_up), !, fail;
+no_state(_);
 
 % a temporary window with no position at the mouse (TM-125 p6-7); the
 % frame pane keeps it on the screen
