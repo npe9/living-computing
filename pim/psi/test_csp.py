@@ -349,7 +349,9 @@ class Census(unittest.TestCase):
         # (success), save_full_color_image/6 (step limit: unbound sizes) and
         # restore_full_color_image/6 (trap, subtract on an unbound Y)
         # inherited by csp_boot_redio_back_window; none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11335, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
+        # HARDCOPY (2026-12-27, rows listed): 3 rows more, standard_io_window
+        # hardcopy/1, /2 and /5 inherited by csp_eyecon (failure: no pane)
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11338, 280))     # 11,225 before Pmacs's further commands (2026-12-26): 55 rows in each of two editor heirs
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -439,7 +441,7 @@ class Census(unittest.TestCase):
         # row now (kl0_opcodes.tsv), so mpsi_csp_main_program and its
         # pseudo_ sister's get_mpc_debugger/2 run past @194 and fail on an
         # unbound argument: refused -2, failure +2; nothing else
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1401, 'refused': 5921, 'step limit': 30,
+        self.assertEqual(dict(out), {'success': 3950, 'failure': 1404, 'refused': 5921, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -532,7 +534,8 @@ class Census(unittest.TestCase):
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
         # Kappa-II (test_totals' 2 rows, opcode -> failure): opcode -2, run +2
-        self.assertEqual(dict(cats), {'run': 5384, 'artefact': 5676, 'standin': 53, 'machine': 8,
+        # HARDCOPY (test_totals' 3 new rows): run +3
+        self.assertEqual(dict(cats), {'run': 5387, 'artefact': 5676, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

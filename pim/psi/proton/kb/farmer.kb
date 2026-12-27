@@ -1,0 +1,167 @@
+%  The farmer's dilemma, a whole program.  The three rules of TR-226 PDF p20
+%  Fig. 6 are PRINTED (farmer_printed.kb has the page as it is); everything
+%  else is OURS, completed from what the printed part prepares: the
+%  elements safe-check and repeat-check say there are rules that check a new
+%  hypothesis for safety and for repetition.
+%  REPAIRED in the printed rules: the condition opposite-side added to
+%  farmer-and-fox-to-another-bank (without it Opposite-bank is never
+%  bound), Opposide-bank, the blank before "with Fox".
+
+te start attribute flg end.
+te opposite-side attribute this-bank another-bank end.
+te safe-check attribute flg end.
+te repeat-check attribute flg end.
+% number: a hypothesis's own number, given when first asked for
+te hypo
+   attribute
+      level parent
+      number if-gotten, null, before esp:(number := Obj!proton_tag)
+      farmer fox goat cabbage
+end.
+te answer attribute number text end.
+
+make(te:start:_#(flg^on)).
+
+ks:dilemma_of_farmer,
+        strategy:crs,
+        type    :fc.
+
+preparation::
+        hit:single,
+        te:start:Start#(flg^on)
+==>
+        remove(te:start:Start),
+        make(te:opposite-side:OS1#(this-bank^bank-1, another-bank^bank-2)),
+        make(te:opposite-side:OS2#(this-bank^bank-2, another-bank^bank-1)),
+        make(te:safe-check:Safe-check#(flg^ok)),
+        make(te:repeat-check:Repeat-check#(flg^ok)),
+        make(te:hypo:Hypo#(level^0,
+                           parent^self,
+                           number^_,
+                           farmer^bank-1,
+                           fox^bank-1,
+                           goat^bank-1,
+                           cabbage^bank-1)).
+
+farmer-to-another-bank::
+        hit:multiple,
+        te:opposite-side:OS#(this-bank^bank-2, another-bank^bank-1),
+        te:hypo:Hypo#(level^No,
+                      number^Number,
+                      farmer^bank-2,
+                      fox^Bank1,
+                      goat^Bank2,
+                      cabbage^Bank3)
+==>
+        {N is No + 1},
+        make(te:hypo:NewHypo#(level^N,
+                              parent^Number,
+                              number^_,
+                              farmer^bank-1,
+                              fox^Bank1,
+                              goat^Bank2,
+                              cabbage^Bank3)),
+        {nl, write("Farmer only crosses to another bank")}.
+
+farmer-and-fox-to-another-bank::
+        hit:multiple,
+        te:opposite-side:OS#(this-bank^Bank, another-bank^Opposite-bank),
+        te:hypo:Hypo#(level^No,
+                      number^Number,
+                      farmer^Bank,
+                      fox^Bank,
+                      goat^Bank1,
+                      cabbage^Bank2)
+==>
+        {N is No + 1},
+        make(te:hypo:NewHypo#(level^N,
+                              parent^Number,
+                              number^_,
+                              farmer^Opposite-bank,
+                              fox^Opposite-bank,
+                              goat^Bank1,
+                              cabbage^Bank2)),
+        {nl, write("Farmer crosses to "), atom_to_string(Opposite-bank, OB),
+         write(OB), write(" with Fox")}.
+
+farmer-and-goat-to-another-bank::
+        hit:multiple,
+        te:opposite-side:OS#(this-bank^Bank, another-bank^Opposite-bank),
+        te:hypo:Hypo#(level^No, number^Number, farmer^Bank, goat^Bank,
+                      fox^Bank1, cabbage^Bank2)
+==>
+        {N is No + 1},
+        make(te:hypo:NewHypo#(level^N, parent^Number, number^_,
+                              farmer^Opposite-bank, goat^Opposite-bank,
+                              fox^Bank1, cabbage^Bank2)),
+        {nl, write("Farmer crosses to "), atom_to_string(Opposite-bank, OB),
+         write(OB), write(" with Goat")}.
+
+farmer-and-cabbage-to-another-bank::
+        hit:multiple,
+        te:opposite-side:OS#(this-bank^Bank, another-bank^Opposite-bank),
+        te:hypo:Hypo#(level^No, number^Number, farmer^Bank, cabbage^Bank,
+                      fox^Bank1, goat^Bank2)
+==>
+        {N is No + 1},
+        make(te:hypo:NewHypo#(level^N, parent^Number, number^_,
+                              farmer^Opposite-bank, cabbage^Opposite-bank,
+                              fox^Bank1, goat^Bank2)),
+        {nl, write("Farmer crosses to "), atom_to_string(Opposite-bank, OB),
+         write(OB), write(" with Cabbage")}.
+
+%  safe-check and repeat-check are younger than the opposite-sides, so by
+%  recency these rules come before the crossings for the same hypothesis
+
+fox-eats-goat::
+        te:safe-check:SC#(flg^ok),
+        te:hypo:Hypo#(farmer^Bank, fox^Bank1, goat^Bank1),
+        {Bank \== Bank1}
+==>
+        remove(te:hypo:Hypo),
+        {nl, write("  not safe: Fox eats Goat")}.
+
+goat-eats-cabbage::
+        te:safe-check:SC#(flg^ok),
+        te:hypo:Hypo#(farmer^Bank, goat^Bank1, cabbage^Bank1),
+        {Bank \== Bank1}
+==>
+        remove(te:hypo:Hypo),
+        {nl, write("  not safe: Goat eats Cabbage")}.
+
+repeated::
+        te:repeat-check:RC#(flg^ok),
+        te:hypo:Hypo#(number^N, farmer^A, fox^B, goat^C, cabbage^D),
+        te:hypo:Old#(number^M, farmer^A, fox^B, goat^C, cabbage^D),
+        {M < N}
+==>
+        remove(te:hypo:Hypo),
+        {nl, write("  seen before")}.
+
+all-crossed::
+        te:repeat-check:RC#(flg^ok),
+        te:hypo:Hypo#(number^N, farmer^bank-2, fox^bank-2, goat^bank-2,
+                      cabbage^bank-2)
+==>
+        {nl, write("All crossed.")},
+        make(te:answer:_#(number^N, text^"")).
+
+%  the way back from the answer to the first hypothesis
+way::
+        te:answer:Answer#(number^N, text^T),
+        te:hypo:Hypo#(number^N, parent^P, farmer^A, fox^B, goat^C, cabbage^D),
+        {P \== self}
+==>
+        {atom_to_string(A, AS), atom_to_string(B, BS), atom_to_string(C, CS),
+         atom_to_string(D, DS),
+         :append(#string, [" / ", AS, " ", BS, " ", CS, " ", DS, T], S)},
+        modify(te:answer:Answer#(number^P, text^S)).
+
+solution::
+        te:answer:Answer#(number^N, text^T),
+        te:hypo:Hypo#(number^N, parent^self)
+==>
+        {nl, write("Solution"), write(T)},
+        halt.
+
+end.

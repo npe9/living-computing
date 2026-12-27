@@ -808,6 +808,10 @@ def install(models, K):
     import spooler
     spooler.install(models, K, dict(lookup=lookup, made_dir=made_dir, files_named=files_named,
                                     new_file=new_file, codes_of=codes_of))
+    # hardcopy and remote print (2026-12-27)
+    import printing
+    printing.install(models, K, dict(lookup=lookup, made_dir=made_dir, files_named=files_named,
+                                      new_file=new_file, codes_of=codes_of))
     # packages, environments and the 5.0 menus (2026-12-26)
     import librarian50
     librarian50.install(models, K, dict(

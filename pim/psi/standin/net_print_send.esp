@@ -1,0 +1,28 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The net print send process of remote print
+% (2026-12-27; IPSJ 114017 p2; standin/net_print.esp has the sources and
+% what is ours; psi/readme/spooler.md).
+%
+% the net print send process: job after job, each over a circuit of its own
+class net_print_send has
+nature as_program;
+instance
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2); body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:goal(_) :- sent, #net_print!sending := no;
+local
+sent :- :next_job(#net_print, K, N, Name, S), !, circuit(N, C, R),
+        :put(C, {open, Name}), lines(S, C), :put(C, close), :get(R, _),
+        :net_done(#net_print, K), sent;
+sent;
+% the logical circuit: a stream there and a stream back, the receive
+% process at its other end
+circuit(N, C, R) :- :create(#stream, C), :create(#stream, R), :new(#net_print_receive, P),
+        P!node := N, P!circuit := C, P!reply := R, :create(#process, Q), :activate(Q, P);
+lines(S, C) :- string(S, N, _), blocks(S, 0, N, C);
+% in blocks of 256 codes (OURS)
+blocks(_, I, N, _) :- I >= N, !;
+blocks(S, I, N, C) :- length(N - I, L), substring(S, I, L, B), :put(C, {data, B}), blocks(S, I + L, N, C);
+length(L, 256) :- L > 256, !;
+length(L, L);
+end.

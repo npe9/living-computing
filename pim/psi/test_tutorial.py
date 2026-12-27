@@ -803,7 +803,7 @@ FRAMES = {
     't5_ratio2': '1629a77562726a17',
     # Fig. 6-3's move (2026-12-14): the manipulator, MOVE's outline at
     # (344, 7), the second window moved there (tutorial_t5_moved.png)
-    't5_manipulator': '16a291cf1eb9d56d',
+    't5_manipulator': '287bd910872e50fd',     # HARDCOPY in its menu (2026-12-27)
     't5_move': '07591cb16e0040ca',
     't5_moved': '4791ec347585aa22',
 }

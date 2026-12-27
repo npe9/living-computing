@@ -2646,6 +2646,8 @@ class Standins(unittest.TestCase):
         'simpos##as_pmacs_commands',                                        # Pmacs's further commands (2026-12-26)
         'simpos##spooler_manipulator', 'simpos##printer_spooler', 'simpos##as_spooler',
         'simpos##virtual_printer',                                          # the printer's spooler (2026-12-26)
+        'simpos##printer', 'simpos##laser_printer', 'simpos##net_print', 'simpos##net_print_send',
+        'simpos##net_print_receive',                                        # remote print, HARDCOPY (2026-12-27)
         'simpos##pattern_editor',                                           # the font editor by its later name (2026-12-26)
         'simpos##librarian_menus',                                          # the Librarian's 5.0 menus (2026-12-26)
         ]))
@@ -6390,7 +6392,7 @@ end.
         'sweep': ('fa15cf6eb8a324518ccd4464dc287452fb7cf456fc9a3879a71a0fa4ab1693fa', 118436),
         # window M7, the manipulator (test_win_m7_manip)
         # (window M9: nine items, ATTRIBUTE added; was e7201fee..., 106,491)
-        'manip': ('b661ab8f17ec8cdea32f13114c4485034cdf13f607b95230469880d44cf3e59d', 122829),
+        'manip': ('42a2a8da5b5f72c17e073f4eac0dc3a809f2ed4016a29faf413596cf0f9affbf', 123200),
         'hidden': ('8168c19d787cdb75f6547982cbfa61c6de16f6ab156f5b38e2e474d2a5e76deb', 120534),
         'reshaped': ('efc3652b509a93ebdbd9c1a18418846de9793510740a1302a001b85f4f187672', 120572),
         # window M7's other items and the notify window
@@ -6644,7 +6646,7 @@ end.
             # submenu; EXIT
             expand=[L('m', 200, 150), L('l', 280, 171 + 7 + 16 * 4)],
             windows=[menu, item(5)],
-            exit=[menu, item(8)],        # window M9: ATTRIBUTE is item 7
+            exit=[menu, item(9)],        # window M9: ATTRIBUTE is item 7; 2026-12-27: HARDCOPY 8
             # PERMISSION's submenu at (700, 684): out, wait, show, notify
             permission=[menu, item(6)],
             # window M9: ATTRIBUTE's sheet at (700, 700) (inside (703, 720),
@@ -6851,10 +6853,10 @@ end.
         self.assertEqual(stop.cause, 'would suspend')
         P = m.get_slot(C, 'menu_pane')
         self.assertEqual([K.resolve(m.get_slot(P, k)) for k in ('x', 'y', 'w', 'h', 'items_top')],
-                         [620, 560, 224, 167, 581])     # window M9: 151 -> 167, ATTRIBUTE added
+                         [620, 560, 224, 183, 581])     # window M9: 151 -> 167, ATTRIBUTE; 183, HARDCOPY
         self.assertEqual(windev.read_cells(menu, 620 + 3, 563, 18, 1), ['WINDOW MANIPULATOR'])   # left-aligned (F1)
         for i, label in enumerate(('SHOW', 'HIDE', 'RESHAPE', 'MOVE', 'EXPAND', 'MENU', 'PERMISSION',
-                                   'ATTRIBUTE', 'EXIT')):
+                                   'ATTRIBUTE', 'HARDCOPY', 'EXIT')):
             n = len(label)
             self.assertEqual(windev.read_cells(menu, 622 + (220 - 11 * n) // 2, 582 + 16 * i, n, 1), [label])
         self.assertEqual((windev.pbm_sha256(menu), menu.count()), self.SHOT_PINS['manip'])
@@ -7131,8 +7133,8 @@ end.
         # M7, the manipulator's items after SHOW, HIDE, RESHAPE and MOVE,
         # in TM-125 p8's order (PRINTED-INTERFACE): EXPAND, MENU,
         # PERMISSION (test_win_m7_permissions), EXIT.  ATTRIBUTE (the
-        # Fig. 4 choice window: window M9), HARDCOPY (no printer is
-        # modelled) and SUPERIOR / INFERIOR (no window hierarchy: every
+        # Fig. 4 choice window: window M9) and HARDCOPY (2026-12-27,
+        # test_printing.py) have come since.  SUPERIOR / INFERIOR (no window hierarchy: every
         # window is the screen's inferior) are not offered (README).
         #   - EXPAND "expand the window size as large as possible but not
         #     hide another fully shown window": window 2, moved to (100,

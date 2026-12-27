@@ -51,19 +51,20 @@ def install(models, K, tools):
 
     def text(t):
         t = K.deref(t)
-        return FS.text_of(t.codes()) if isinstance(t, K.Str) else None
+        # a new page's code 12 as itself, not text_of's `<000c>`
+        return FS.text_of(t.codes()).replace('<000c>', '\x0c') if isinstance(t, K.Str) else None
 
     def read(m, d, name):
         dd = tools['lookup'](m, d)
         fs = tools['files_named'](m, dd, name) if dd is not None else []
-        return FS.text_of(tools['codes_of'](m, fs[-1][1])) if fs else None
+        return FS.text_of(tools['codes_of'](m, fs[-1][1])).replace('<000c>', '\x0c') if fs else None
 
     def write(m, d, name, s, keep=True):
-        import tutorial
+        import printing
         dd = tools['made_dir'](m, d)
         if not keep:
             drop(m, d, name)
-        tools['new_file'](m, dd, name, tutorial.file_codes(s))
+        tools['new_file'](m, dd, name, printing.page_codes(s))
 
     def drop(m, d, name):
         dd = tools['lookup'](m, d)

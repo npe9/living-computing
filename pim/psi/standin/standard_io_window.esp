@@ -561,6 +561,18 @@ attribute superior := 0;
         W!killed := 1, W!active := 0, gone(W),
         :remove_window(#coordinator, W);
 
+% :hardcopy(W), :hardcopy(W, laser_printer), :hardcopy(W, X, Y, Wd, Ht) --
+% 2026-12-27 (psi/readme/spooler.md): the window, or its part, printed.
+% USAGE: icotext src/util_scroll.esp:170, euod DEF/def.esp:910, cbcdss
+% util_scr.esp:200; TM-125 PDF p8 HARDCOPY.
+% LABEL: INTERPOLATED (selectors USAGE; bodies OURS, printer.esp)
+:hardcopy(W) :- :window_hardcopy(#printer, W);
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:hardcopy(W, laser_printer) :- !, :window_hardcopy(#laser_printer, W);
+:hardcopy(W, printer) :- :window_hardcopy(#printer, W);
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:hardcopy(W, X, Y, Wd, Ht) :- :window_hardcopy(#printer, W, X, Y, Wd, Ht);
+
 % :right_click(W, X, Y) -- window M10 (selector and body OURS): the
 % coordinator's right button on the window; a plain window binds nothing
 % to it (a Pmacs window opens its EDITOR MENU, pmacs_window.esp).
