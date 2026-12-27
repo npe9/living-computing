@@ -1898,7 +1898,7 @@ INJ_OBSERVED = {
     'e18_uw_off': 'pmi 2b GRTRTL, pmi 43 UVALT, pmi 45 ULVALT, seq',
     'e18_cnd1_off': 'pmi 2b GRTRTL, pmi 43 UVALT, pmi 45 ULVALT, seq',
     'e18_cnd1_borrow': 'pmi 2b GRTRTL, pmi 43 UVALT, pmi 45 ULVALT',
-    'seq_bound_off': '',
+    'seq_bound_off': 'seq',
     'built_check_off': 'seq',
 }
 
