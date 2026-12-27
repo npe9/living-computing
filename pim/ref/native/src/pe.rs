@@ -2257,9 +2257,17 @@ impl Machine {
     }
 
     /// PE.i_allow_shoen_resource_report: pimm.py's, then (1) a started
-    /// shoen out of resource with goals parked reports resource_low at
-    /// once (OURS scaffolding for the queue without priorities), and
-    /// (2) the foster parents still asking are supplied (VPIM's order)
+    /// shoen still out of resource with goals parked reports resource_low
+    /// at once, and (2) the foster parents still asking are supplied
+    /// (VPIM's order).  (1) is VPIM's
+    /// f_Send_IntClMsg_SupplyResource_ToResourceRequestFPs_Sub, called by
+    /// f_AllowShoenResourceReport_Sub (f_shoen_control.psl.c), for the
+    /// shoen's own PE, whose parked goals are the request (INFERENCE).
+    /// From 2026-12-23 to 2026-12-27 it ran only without priorities; but
+    /// a job spread over PEs charges the shoens above it by whole
+    /// answers, their deficit can pass one grant (PIMOS adds 10^9), and
+    /// nothing then asked for the next: work(4,400000000,R) and the 10x6
+    /// pentomino ended with no answer
     pub fn pe_allow_shoen_resource_report(&mut self, pc: u32, x: u32, y: u32, z: u32, c16: u32) -> R<crate::machine::Next> {
         let h = self.deref(self.reg[x as usize]);
         let nxt = crate::instr::allow_shoen_resource_report_base(self, pc, x, y, z, c16)?;
@@ -2267,8 +2275,7 @@ impl Machine {
             return Ok(nxt);
         }
         let sh = h.v;
-        if self.prio.is_none()
-            && self.get(sh + SH_STATUS).v == STARTED && self.rsc_left(sh) <= 0 && self.get(sh + SH_GOAL).v != 0
+        if self.get(sh + SH_STATUS).v == STARTED && self.rsc_left(sh) <= 0 && self.get(sh + SH_GOAL).v != 0
             && self.get(sh + SH_RSC_FLAGS).v & RSC_REPORT_DISALLOWED == 0 {
             self.ran("resource_low again after allow_resource_report");
             let f = self.get(sh + SH_RSC_FLAGS).v | RSC_REPORT_DISALLOWED;

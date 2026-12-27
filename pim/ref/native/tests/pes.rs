@@ -56,7 +56,7 @@ fn machine(code: Vec<W>) -> Box<pimnative::machine::Machine> {
         key.push_str(&format!("\"35:{}\":\"{}\"", op, n));
     }
     let names = json::parse(&format!("{{\"key\":{{{}}},\"atom\":{{}},\"functions\":{{}},\"optab\":{{}}}}", key));
-    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}");
+    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"allow_shoen_resource_report\":{\"addr\":5000,\"dirs\":\"io\",\"words\":0,\"fn\":null}");
     for n in 0..=TO_PROCESSOR_MAX {
         stubs.push_str(&format!(",\"$to_processor{}\":{{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}}", n));
     }
@@ -181,4 +181,43 @@ fn a_chain_near_the_heap_limit_is_cut() {
     assert_eq!(m.slit_at, u64::MAX);
     m.alloc(2000).unwrap(); // the last 2,048 cells
     assert_eq!(m.slit_at, 0);
+}
+
+/// allow_shoen_resource_report of a started shoen still out of resource,
+/// goals parked on it: resource_low is reported again (2026-12-27: a job
+/// over 4 PEs took the shoens above it past one whole grant, and nothing
+/// asked for the next).  Resource left, or no goal parked: no report.
+/// Injected, OBSERVED: the rule only without priorities, as it was: this
+/// test alone fails.
+#[test]
+fn a_shoen_still_short_after_a_grant_asks_again() {
+    let mut s = system(1);
+    let m = &mut s.pes[0];
+    m.multi = true;
+    m.prio = Some(Box::new(pimnative::sched::Prio::new()));
+    let mut reports = |left: i32, goal: u32| {
+        let sh = m.alloc(SH_SIZE).unwrap();
+        for k in 0..SH_SIZE {
+            m.put(sh + k, w(INT, 0)).unwrap();
+        }
+        let tail = m.alloc(1).unwrap();
+        m.put(tail, w(UNDF, 0)).unwrap();
+        for (k, v) in [(SH_STATUS, STARTED), (SH_GOAL, goal), (SH_RSC_HI, (left >> 31) as u32),
+                       (SH_RSC_LO, left as u32), (SH_RSC_FLAGS, RSC_REPORT_DISALLOWED)] {
+            m.put(sh + k, w(INT, v)).unwrap();
+        }
+        m.put(sh + SH_REPORT, w(REF, tail)).unwrap();
+        m.reg[0] = w(SHREC, sh);
+        m.pe_allow_shoen_resource_report(0, 0, 1, 0, 0).unwrap();
+        let mut got = vec![];
+        let mut x = m.deref(w(REF, tail));
+        while x.t == LIST {
+            got.push(m.get(x.v).v);
+            x = m.deref(w(REF, x.v + 1));
+        }
+        (got, m.get(sh + SH_RSC_FLAGS).v)
+    };
+    assert_eq!(reports(-5, 8), (vec![7, 6], RSC_REPORT_DISALLOWED));
+    assert_eq!(reports(5, 8), (vec![7], 0));
+    assert_eq!(reports(-5, 0), (vec![7], 0));
 }

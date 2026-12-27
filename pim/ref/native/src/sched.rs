@@ -179,7 +179,7 @@ impl Machine {
 //   variable's integer (anything else: TOP, OURS).
 //
 // Injection `no_prio`: none of row 9 (one LIFO, no priority cells, a
-// shoen's initial goal held until start, S0's "resource_low again").
+// shoen's initial goal held until start).
 
 /// the tag of a goal record's priority cell (OURS)
 pub const PRIO_CELL: u32 = 0x3e;

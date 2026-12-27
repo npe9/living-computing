@@ -156,7 +156,7 @@ labelled there.  In brief:
   of the resource (VPIM f_Consume / f_SlitCheck_Sub / f_ForceReschedule,
   HELD-SOURCE; the share OURS).  PE_NATIVE_INJECT=no_prio,no_consume
   (the native System's names, read here too) turns them off: the LIFO
-  without priorities and S0's "resource_low again" rule, as before.
+  without priorities, as before.
   The inbox bell (row 20 across PEs) is the native System's on OS
   threads only; here, as in its deterministic mode, there is none.
 
@@ -1041,10 +1041,11 @@ class PE(pimm.Machine):
         # the Bluespec lockstep pins (lockstep_shoen3 'resource: reported
         # again': the second resource_low only at the next park); there
         # a one-machine nq13 still parks (open)
-        # Since the scheduler (2026-12-24, row 9) the Listener's monitor
-        # runs first by its priority, as on PIM/m: the rule applies only
-        # under PE_NATIVE_INJECT=no_prio (as in ref/native's pe.rs)
-        if self.prio is None and self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
+        # From 2026-12-24 to 2026-12-27 the rule applied only without
+        # priorities; but a job spread over PEs can take the shoens above
+        # it past one whole grant, and nothing then asked for the next
+        # (ref/native's pe.rs, the same function, says which runs)
+        if self.mem[sh + SH_STATUS][1] == STARTED and self.rsc_left(sh) <= 0 \
                 and self.mem[sh + SH_GOAL][1] \
                 and not self.mem[sh + SH_RSC_FLAGS][1] & RSC_REPORT_DISALLOWED:
             self.ran('resource_low again after allow_resource_report')

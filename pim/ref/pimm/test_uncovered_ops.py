@@ -6,8 +6,9 @@ no checkpoint:
     python3 -I ref/pimm/test_uncovered_ops.py
 
 The same cases as ref/native/tests/tiny.rs a_string_shifted_over_itself,
-the_guard_or, and tests/pes.rs export_entries_wrap_over_those_in_use and
-a_chain_near_the_heap_limit_is_cut.  A bare Machine is made here (memory, registers); `builtin` is replaced by
+the_guard_or, and tests/pes.rs export_entries_wrap_over_those_in_use,
+a_chain_near_the_heap_limit_is_cut and
+a_shoen_still_short_after_a_grant_asks_again.  A bare Machine is made here (memory, registers); `builtin` is replaced by
 the call of the operation itself, so the stub's waiting is not checked.
 
 Injected into a private copy, OBSERVED 2026-12-27 (python3 -B: a patch of
@@ -17,6 +18,7 @@ the same size in the same second is hidden by a stale .pyc):
   no wrap past the last entry                 export wrap
   no test for an entry in use                 export wrap
   `self.slit_at = 0` removed from alloc       slit near the heap limit
+  resource_low again only without priorities  a grant that leaves it short
 """
 import os
 import sys
@@ -24,6 +26,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pimm      # noqa: E402
 import pimm_pe   # noqa: E402
+from pimm_layout import SH_STATUS, SH_GOAL, SH_RSC_HI, SH_RSC_LO, SH_RSC_FLAGS, STARTED   # noqa: E402
 
 INT, ATOM = pimm.INT, pimm.ATOM
 
@@ -92,6 +95,26 @@ def near_limit():
     return out
 
 
+def allow(left, goal):
+    """the reports of allow_shoen_resource_report, and the flag after, for
+    a started shoen with `left` resource and `goal` parked on it"""
+    p = bare(pimm_pe.PE)
+    p.prio, p.homes, p.fpi, sh, out = [], {}, {}, 2048, []
+    p.ran = lambda what: None
+    for k, v in ((SH_STATUS, STARTED), (SH_GOAL, goal), (SH_RSC_HI, left >> 32 & 0xffffffff),
+                 (SH_RSC_LO, left & 0xffffffff), (SH_RSC_FLAGS, pimm.RSC_REPORT_DISALLOWED)):
+        p.mem[sh + k] = (INT, v)
+    p.reg[0] = (pimm.SHREC, sh)
+    p.builtin = lambda name, regs, f: f((pimm.SHREC, sh))
+    report = pimm.Machine.report
+    pimm.Machine.report = lambda self, sh, code, car=None: out.append(code)
+    try:
+        p.i_allow_shoen_resource_report(0, 0, 1, 0, 0)
+    finally:
+        pimm.Machine.report = report
+    return out, p.mem[sh + SH_RSC_FLAGS][1]
+
+
 def main():
     bad = []
 
@@ -106,7 +129,10 @@ def main():
     check('or of an atom', guard_or((ATOM, 0xc), (INT, 0xa)), 'fail')
     check('export wrap', wrap(), [1, 2, 3, 4, 5, pimm_pe.ENTRIES - 1, 1, 2, 4])
     check('slit near the heap limit', near_limit(), [(True, 'far'), (True, 0)])
-    print('test_uncovered_ops: %s' % ('FAIL (%d)' % len(bad) if bad else 'PASS (7 checks)'))
+    check('a grant that leaves it short', allow(-5, 8), ([7, 6], 1))
+    check('a grant that is enough', allow(5, 8), ([7], 0))
+    check('short, no goal parked', allow(-5, 0), ([7], 0))
+    print('test_uncovered_ops: %s' % ('FAIL (%d)' % len(bad) if bad else 'PASS (10 checks)'))
     return 1 if bad else 0
 
 
