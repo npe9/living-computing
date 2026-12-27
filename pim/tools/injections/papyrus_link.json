@@ -58,9 +58,9 @@
   },
   {
    "name": "missing_class_refused",
-   "file": "psi/papyrus.py",
-   "old": "    m.missing_class_fails = True\n",
-   "new": "",
+   "file": "psi/kl0.py",
+   "old": "        if cid is None:\n            return self.fail()\n        return self.proceed() if self.unify(self.x[1], ClassRef(cid))",
+   "new": "        if cid is None:\n            raise Refusal('simpos', 'not loaded')\n        return self.proceed() if self.unify(self.x[1], ClassRef(cid))",
    "expect": [
     "test_a_class_not_there_fails",
     "test_imp_test_is_icots_program"

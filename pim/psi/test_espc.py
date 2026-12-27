@@ -6701,9 +6701,14 @@ end.
         import simpos_tools
         with simpos_tools.class_not_loaded('pattern_editor'):
             m, closed, stop = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626)])
-        self.assertEqual((stop.cause, stop.detail),
-                         ('simpos', 'library get_class_object/3: simpos##pattern_editor is not loaded'))
+            # get_class_object/3 fails on it (owner 2026-12-27; a refusal
+            # before): the menu closes, nothing starts, and the coordinator
+            # goes on (the menu opens again)
+            _m2, opened2, stop2 = self.later_run(login, [FB.mouse('rr', 700, 500), FB.mouse('l', 720, 626),
+                                                         FB.mouse('rr', 700, 500)])
+        self.assertEqual((stop.cause, stop2.cause), ('would suspend', 'would suspend'))
         self.assertEqual(closed.rows, before.rows)
+        self.assertEqual(opened2.rows, opened.rows)
         # out of save memory: loud.  A full-screen area is 80 x 944 =
         # 75,520 words: more than the board's 65,536 (BADSAVE on a
         # board-sized device, winfb.BOARD_SAVE_WORDS), within the software

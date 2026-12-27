@@ -181,10 +181,18 @@ attribute buf := 0, gap := 0, gap_end := 0;
 % the buffer's list; Kind is kept and not drawn (`transparence`, INFERENCE:
 % a region that is not shown).
 % LABEL: INFERENCE (USAGE; bodies OURS)
+% 2026-12-27: the regions follow their text (moved_in/3, moved_out/4
+% below).  HELD USAGE: my_press.esp puts `*` in at a goal's start and
+% reset_press_mark/2 deletes the character at that goal's start again, so
+% text put in at a region's start is inside it and text at its end is not;
+% insert_since_block/4 then puts a proof in where the next goal starts and
+% sets that goal's start itself (my_pdl_print.esp
+% set_brother_region_start_position/3, "Call after widen buffer!").
 attribute regions := [];
 % INTERPOLATED (USAGE pdl_print.esp.1:238; body OURS): a region made
 :set_region(B, S, E, Kind, R) :-
         :create(#buffer_region, R), :set_position(R, S, E), :set_type(R, Kind),
+        :set_buffer(R, B),
         melt(B!regions, Regions), freeze([{R, Kind} | Regions], RegionsF),
         B!regions := RegionsF;
 % INTERPOLATED (USAGE goal_op.esp.1:86, 96; body OURS): a region taken out
@@ -237,6 +245,11 @@ attribute read_only := off;
 % LABEL: INFERENCE (a code at the point, from the held calls)
 :insert(B, Code) :- :insert_code(B, Code);
 
+% :size(B, ^N) -- PAPYRUS (2026-12-27): INTERPOLATED (selector USAGE
+% my_save.esp:99-107, that many characters then read with see_position/4;
+% body OURS): the length
+:size(B, N) :- N = B!length;
+
 % INTERPOLATED from getl_from_buffer/3 @423 and after attention/1 @303
 % (USAGE): the position after the last code.
 :end_of_buffer(B, E) :- E = B!length;
@@ -283,6 +296,12 @@ attribute read_only := off;
 % :delete(B, From, To) -- INTERPOLATED from after attention/1 @2f2
 % ($or$6/3, USAGE): the codes From .. To-1 removed; the point is kept
 % before them (OURS).
+% With To unbound, delete/3 is SIMPOS's `:delete(Buffer, N, ^M)`, N codes
+% after the point (PAPYRUS, 2026-12-27; HELD USAGE my_press.esp
+% reset_press_mark/2 `:move_to(Buffer,Pos), :delete(Buffer,1,_)`; M as
+% delete_backward/3's, INFERENCE, no held caller reads it).
+:delete(B, N, M) :- unbound(M), !, P = B!point, value(B!length - P, Rest),
+        fewer(N, Rest, M), value(P + M, To), :delete(B, P, To);
 :delete(B, From, To) :-
         From =< To, To =< B!length, !,
         cut(B, From, To),
@@ -460,13 +479,15 @@ attribute narrow_head := 0, narrow_tail := 0;
 :narrow_buffer(B, S, E) :-
         0 =< S, S =< E, E =< B!length, !,
         L = B!length, P = B!point, M = B!mark, Mod = B!modified,
+        Rs = B!regions, B!regions := [],
         :see_position(B, 0, S, H), :see_position(B, E, L - E, T),
         :delete(B, E, L), :delete(B, 0, S),
         joined_head(B!narrow_head, H, H1), joined_tail(T, B!narrow_tail, T1),
         B!narrow_head := H1, B!narrow_tail := T1, B!modified := Mod,
         value(E - S, N),
         narrowed_position(P, S, N, P1), B!point := P1,
-        narrowed_mark(M, S, N, M1), B!mark := M1;
+        narrowed_mark(M, S, N, M1), B!mark := M1,
+        B!regions := Rs, melt(Rs, Regions), regions_by(Regions, 0 - S);
 % :widen_buffer(B) -- HELD selector (papyrus, see NARROWING): the whole
 % text again, the point and the mark where they were in it; nothing when
 % B is not narrowed.  INFERENCE.
@@ -474,11 +495,13 @@ attribute narrow_head := 0, narrow_tail := 0;
 :widen_buffer(B) :- H = B!narrow_head, H \== 0, !,
         T = B!narrow_tail, P = B!point, M = B!mark, Mod = B!modified,
         string(H, NH, _),
+        Rs = B!regions, B!regions := [],
         B!point := B!length, :insert_string(B, T),
         B!point := 0, :insert_string(B, H),
         B!narrow_head := 0, B!narrow_tail := 0, B!modified := Mod,
         value(P + NH, P1), B!point := P1,
-        widened_mark(M, NH, M1), B!mark := M1;
+        widened_mark(M, NH, M1), B!mark := M1,
+        B!regions := Rs, melt(Rs, Regions), regions_by(Regions, NH);
 :widen_buffer(_);
 % :narrowed(B) -- OURS selector: B is narrowed (the mode line's `Narrow`,
 % pmacs_display.esp).  OURS.
@@ -895,8 +918,39 @@ lowered(_, _);
 
 % the length and the point after N codes went in at P (the point moves
 % past them: see insert_string/2)
-grown(B, N, P) :- B!length := B!length + N, B!point := P + N;
-shrunk(B, N, From) :- B!length := B!length - N, B!point := From;
+grown(B, N, P) :- B!length := B!length + N, B!point := P + N, in_regions(B!regions, P, N);
+shrunk(B, N, From) :- B!length := B!length - N, B!point := From, out_regions(B!regions, From, N);
+
+% the regions of set_region/5 after N codes put in at P, or cut out from
+% From (see `regions`)
+in_regions([], _, _) :- !;
+in_regions(RegionsF, P, N) :- melt(RegionsF, Regions), moved_in(Regions, P, N);
+
+moved_in([], _, _) :- !;
+moved_in([{R, _} | Rs], P, N) :- :position(R, S, E), after_in(S, P, N, S1), after_in(E, P, N, E1),
+        :set_position(R, S1, E1), moved_in(Rs, P, N);
+
+after_in(X, P, _, X) :- X =< P, !;
+after_in(X, _, N, Y) :- value(X + N, Y);
+
+out_regions([], _, _) :- !;
+out_regions(RegionsF, From, N) :- melt(RegionsF, Regions), moved_out(Regions, From, N);
+
+moved_out([], _, _) :- !;
+moved_out([{R, _} | Rs], F, N) :- :position(R, S, E), after_out(S, F, N, S1), after_out(E, F, N, E1),
+        :set_position(R, S1, E1), moved_out(Rs, F, N);
+
+after_out(X, F, _, X) :- X =< F, !;
+after_out(X, F, N, F) :- X - F =< N, !;
+after_out(X, _, N, Y) :- value(X - N, Y);
+
+% every region by D (a narrowed buffer's positions count from its start)
+regions_by([], _) :- !;
+regions_by([{R, _} | Rs], D) :- :position(R, S, E), value(S + D, S1), value(E + D, E1),
+        :set_position(R, S1, E1), regions_by(Rs, D);
+
+fewer(N, M, N) :- N =< M, !;
+fewer(_, M, M);
 
 
 % NARROWING (2026-12-11, OURS): the parts outside kept, nested

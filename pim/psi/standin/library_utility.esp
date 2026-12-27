@@ -60,11 +60,19 @@ attribute output := 0;
 % Librarian stand-in does) and the send handed to a
 % spec_ds##library_utility made for it, with this one's output.
 % LABEL: HELD-SOURCE: ds_bep.esp:1805 (the copy's catalogue/3; the hand-over OURS)
-:catalogue(UT, Sources, Ids) :-
-        :load_held(#librarian),
-        :create(#spec_ds##library_utility, H),
-        held_output(H, UT!output),
-        :catalogue(H, Sources, Ids);
+% With a package set (set_package/2), the classes go to that one and are
+% named with it (PAPYRUS, 2026-12-27).  HELD USAGE: my_save.esp
+% create_save_class/3 sends set_package/2 with `cap_proof`, catalogue/3 with
+% a class term and no use_package, then assert/3 and save/2 on the id it
+% answers, where cap_type and cap_ext hold a class of the same name.  The
+% COPY takes the default package from the process (ds_bep.esp:3023-3040), so
+% it is the process's for the hand-over; the id with its package INFERENCE.
+:catalogue(UT, Sources, Ids) :- UT!package \== 0, !,
+        :self(#process, P), :get_package(P, Old), :set_package(P, UT!package),
+        handed(UT, Sources, Names), !,
+        :set_package(P, Old),
+        qualified(Names, UT!package, Ids);
+:catalogue(UT, Sources, Ids) :- handed(UT, Sources, Ids);
 
 % :get_classes_from_source(UT, Sources, ^Classes) -- examds (IFS No.67,
 % 2026-12-27): ed_main.esp set_up_editor/1 sends it the pathnames of
@@ -113,6 +121,18 @@ attribute output := 0;
 attribute package := 0;
 
 local
+
+handed(UT, Sources, Ids) :-
+        :load_held(#librarian),
+        :create(#spec_ds##library_utility, H),
+        held_output(H, UT!output),
+        :catalogue(H, Sources, Ids);
+
+qualified([], _, []) :- !;
+qualified([N | Ns], P, [Id | Ids]) :-
+        :get_atom_string(#symbolizer, N, S), :get_atom_string(#symbolizer, P, PS),
+        :append(#string, [PS, "##", S], T), :enter_atom(#symbolizer, Id, T),
+        qualified(Ns, P, Ids);
 
 held_output(_, 0) :- !;
 held_output(H, W) :- :set_output(H, W);

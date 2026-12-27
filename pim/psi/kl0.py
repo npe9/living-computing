@@ -1098,7 +1098,6 @@ class Syn:
 
 class Machine:
     def __init__(self, lib, table=None, max_steps=200000):
-        self.missing_class_fails = False    # library_get_class_object
         self.new_atoms = 0      # new_atom/1's so far (op_new_atom)
         self.lib = lib
         self.rows = table if table is not None else load_table()
@@ -2002,9 +2001,11 @@ class Machine:
         """:get_class_object(#library, Name, Class).  INTERPOLATED from the
         same call sites and fep_services.md §6.4 (601: "the class object of
         that name is taken from simpos##library").  A class not loaded here
-        is refused (fail or raise is not known, gaps.md librarian row 1),
-        but fails on a machine with missing_class_fails (PAPYRUS, whose held
-        proof imp_test shows it failed: psi/papyrus.py install)."""
+        fails (owner 2026-12-27, "Do recommended"; refused before).  HELD
+        evidence: PAPYRUS's saved proof cap_proof##imp_test names the filter
+        class system(nil), which no package holds, and has its extracted
+        program, so Extract went on through my_extract.esp's
+        `filter(_,Program,Program)`, reached only when this fails."""
         name = deref(self.x[0])
         cname = class_atom_name(name)   # an atom or a '##' term (F6 tenth)
         if cname is None:
@@ -2012,9 +2013,7 @@ class Machine:
                           'library get_class_object/3 on %r' % (name,))
         cid = self.lib_class_named(cname)
         if cid is None:
-            if self.missing_class_fails:
-                return self.fail()
-            raise Refusal('simpos', 'library get_class_object/3: %s is not loaded' % cname)
+            return self.fail()
         return self.proceed() if self.unify(self.x[1], ClassRef(cid)) else self.fail()
 
     def symbolizer_enter_atom(self):

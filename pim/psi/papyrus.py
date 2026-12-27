@@ -142,13 +142,6 @@ def install(m, rule=False, standins=True):
     # INSTALL 6 (HELD), "Save all classes using the librarian window": each
     # has its template file, so Load finds a held proof (manual 3.3.1)
     m.saved_classes = set()
-    # library get_class_object/3 fails on a class that is not there.  HELD:
-    # the saved proof cap_proof##imp_test names the filter class system(nil),
-    # which no package holds, and has its extracted program, so Extract went
-    # on through my_extract.esp's `filter(_,Program,Program)`, reached only
-    # when get_class_object/3 fails.  For this application's sessions; kl0
-    # refuses elsewhere (open decision 5)
-    m.missing_class_fails = True
     for p in PACKAGES:
         data = archive()['PACKAGE/%s.pak.1' % p]
         m.lib.load_ptf(data, p)
@@ -248,9 +241,6 @@ STANDIN_ADDS = {
     # refresh (STRUCTURE menu): my_pdl_print.esp:76 `:message(Window,"pretty
     # printing ...")`, my_reader.esp:41; as standard_editor's message/2
     'pmacs_window': ''':message(Window, S) :- :echo(Window, S);
-''',
-    # Save (manual 3.3.5): my_save.esp:99-104 reads that many characters
-    'editor_text_buffer': ''':size(B, N) :- N = B!length;
 ''',
     # Help: text_window.esp:187-189 `:read_file(Editor,FileName,_)`, then
     # current_buffer/2 made read-only: the file's buffer visited
@@ -372,6 +362,25 @@ for _name in ('imp_test', 'primes'):
                      # then ext's: the installed ones kept
                      ('type_kept', ['type n', 'quiet']), ('ext_kept', ['type n', 'quiet']),
                      ] + PROVE[-2:]
+# the held proof imp_test changed and saved (manual 3.3.4, 3.3.5; psi/
+# test_papyrus_edit.py): the right click selects a goal, press closes or
+# opens its reason, Delete asks (yes, its place MEASURED)
+_LOADED = ROUTES['imp_test'][:4]
+_SAVE = [('save', ['click l 60 310', 'quiet'])]
+
+
+def _press(x, y, *names):
+    return [(n, ['click r %d %d' % (x, y), 'quiet', 'click l 60 541', 'quiet']) for n in names]
+
+
+_ROOT, _INNER = (260, 54), (300, 138)
+ROUTES.update(
+    save=_LOADED + _SAVE,
+    press=_LOADED + _press(*_INNER, 'pressed') + _SAVE,
+    press_open=_LOADED + _press(*_INNER, 'pressed', 'opened') + _SAVE,
+    press_all=_LOADED + _press(*_ROOT, 'pressed', 'opened') + _SAVE,
+    delete=_LOADED + [('delete', ['click r %d %d' % _INNER, 'quiet', 'click l 60 446', 'quiet']),
+                      ('delete_yes', ['click l 150 475', 'quiet'])] + _SAVE)
 RULE_ROUTES = ('manual',)
 
 
