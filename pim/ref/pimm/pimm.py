@@ -3547,7 +3547,12 @@ class Machine:
         # binary one with String1 and Position1 in place of the second
         # string's ("Dummy"), so op(e, e) for each element; NewS2 gets
         # Str1 here (OURS: VPIM's unary built-in has no such output).
-        # The vector of four (the shifting form) is refused.  An
+        # The vector of four is the shifting form,
+        # shifting_string_operation(Op, Str1, Pos1, Len, Pos2, NewS1)
+        # (blt.kl1:935): {Pos1, Str1, Len, Pos2}, the second string
+        # Str1 itself, each element read before it is replaced (VPIM
+        # f_ShiftingStringOpe_Sub, :1078-1086: forwards or backwards by
+        # the two positions); NewS2 as the unary form's.  An
         # element of the vector that is not yet a value is waited for
         # (the manual says the built-in waits; builtin_utility:
         # append_string/2 gives it a new_string whose length is not
@@ -3557,11 +3562,13 @@ class Machine:
 
         def f(op, v):
             op = self.need_int(op)
-            if self.vsize(v) not in (3, 5) or not 0 <= op <= 15:
+            if self.vsize(v) not in (3, 4, 5) or not 0 <= op <= 15:
                 raise Unimplemented('string_operation %d on %r' % (op, v))
             e = [self.deref(self.mem[self.vbase(v) + i]) for i in range(self.vsize(v))]
             if len(e) == 3:
-                e = e + [e[0], e[1]]
+                e = e + [e[0]]
+            if len(e) == 4:
+                e = e + [e[1]]
             p1, n, p2 = self.need_int(e[0]), self.need_int(e[2]), self.need_int(e[3])
             size1, s1 = self.need_string(e[1])
             size2, s2 = self.need_string(e[4])
@@ -3579,7 +3586,7 @@ class Machine:
                                | (fn(s1[p1 + i], s2[p2 + i]) & mask) << sh)
             return [new, e[4]]
         self.builtin('string_operation', [x, y, z, w4], f, elements=lambda op, v: (
-            self.unbound_elements(v) if self.vsize(v) in (3, 5) else []))
+            self.unbound_elements(v) if self.vsize(v) in (3, 4, 5) else []))
         return pc + 2
 
     def i_multiply_bignum_word(self, pc, x, y, z, c16):

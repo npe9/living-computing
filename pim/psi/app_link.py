@@ -25,6 +25,8 @@ the PsiSide, or None for "at once".  EVENT:
   ['listener', LINE, ...] the same, in the newest window whose text ends at a
                           Listener's prompt, `[N] ` (the user's click on that
                           window: fep.py Fep.focus)
+  ['prompt', REGEX, LINE, ...]  the same, in the newest window whose text ends
+                          at REGEX (an application's own prompt)
   ['keys', TEXT]          TEXT and RETURN typed on the PSI
   ['raw', TEXT]           TEXT alone typed on the PSI
   ['mouse', B, X, Y], ['select', LABEL], ['move', X, Y]   fep_bridge.event
@@ -58,14 +60,15 @@ def say(text):
         print('%6.0fs %s' % (time.time() - T0, text), file=sys.stderr, flush=True)
 
 
-def listener_window(dev, log0):
-    """the newest PIMOS window whose text ends at a Listener's prompt"""
+def listener_window(dev, log0, prompt=r'\[\d+\]\s*$'):
+    """the newest PIMOS window whose text ends at a Listener's prompt (or
+    at PROMPT, a regex)"""
     text = {}
     for d, t in dev.log[log0:]:
         text[d] = text.get(d, '') + t
-    at = [d for d in sorted(text) if re.search(r'\[\d+\]\s*$', text[d])]
+    at = [d for d in sorted(text) if re.search(prompt, text[d])]
     if not at:
-        raise ValueError('no Listener waits: %r' % {d: t[-40:] for d, t in text.items()})
+        raise ValueError('no window waits at %s: %r' % (prompt, {d: t[-40:] for d, t in text.items()}))
     return at[-1]
 
 
@@ -152,6 +155,18 @@ SEEDS = """        dot_at(Pane, Rows, X, Y, V),
 """
 REGION = """        :paint_region(#bitmap_display, Pane!left, Pane!top, Pane!iw, H, X, Y, Spans),
 """
+
+
+def tape_file(path, mode='r'):
+    """a tape's file; one named .gz is gzip's, without a time in it (a
+    tape of a database's pages, psi/kappa_p.py)"""
+    import gzip
+    import io
+    if not path.endswith('.gz'):
+        return open(path, mode)
+    if mode == 'r':
+        return gzip.open(path, 'rt')
+    return io.TextIOWrapper(gzip.GzipFile(path, 'wb', mtime=0))
 
 
 def edited(name, text, edits):
@@ -252,6 +267,9 @@ class App:
     codes = (601,)
     memory = None               # cells, where the snapshot's do not do
     insurance = None            # cells below heap_limit a collection is asked for (native_pim)
+    # a program with a timer always armed: the alarms in a row with nothing
+    # else to do after which its user acts (ref/native play.rs ALARMS)
+    alarms = None
     # a program whose goals never all wait (native_pim, ref/native play.rs):
     # the FEP looked at every `poll` goal switches; `prio`: PIM/m's priorities
     poll, prio, waits, settle = None, False, 2000, 50
@@ -260,6 +278,9 @@ class App:
     # turns of nothing else the application waits for its user, and the last
     # ones are answered after the next action (or never, the drive over)
     senses, quiet = (), 4
+    # classes put before fep_bridge.BridgeFep in the FEP's: requests the
+    # stand-in FEP refuses and this application's PIMOS half sends
+    fep = ()
     # PEs: PIMOS on ref/native's N-PE System, SNAP then slim.pkl
     # (native_pim.NativePimN)
     nodes = None
@@ -409,7 +430,7 @@ class App:
         def mended(row, n, raw):
             return self.members()[n] if n in self.mends else mend(row, n, raw)
         X.mend = mended
-        cls = type('AppFep', (FB.BridgeFep,), dict(BRIDGED=tuple(self.codes)))
+        cls = type('AppFep', tuple(self.fep) + (FB.BridgeFep,), dict(BRIDGED=tuple(self.codes)))
         row_files = N.row_prepare(self.row())
 
         def prepare(dev):
@@ -423,7 +444,8 @@ class App:
         else:
             pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
                               budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
-                              poll=self.poll, prio=self.prio, insurance=self.insurance)
+                              poll=self.poll, prio=self.prio, insurance=self.insurance,
+                              alarms=self.alarms)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 
@@ -432,7 +454,8 @@ class App:
                 say('psi > pim %.300r' % (FB.show(raw),))
                 pim.dev.from_psi(raw)
             if typed:
-                pim.dev.focus = listener_window(pim.dev, pim.log0) if listener else None
+                pim.dev.focus = (None if not listener else listener_window(pim.dev, pim.log0) if listener is True
+                                 else listener_window(pim.dev, pim.log0, listener))
             pim.type(*typed)
             at = len(pim.dev.log)
             to_psi = pim.run()
@@ -456,14 +479,14 @@ class App:
                       instructions=(done or {}).get('instructions'), exchanges=len(tape),
                       not_typed=[ln for _k, ln in pim.dev.script])
         if record:
-            with open(record, 'w') as f:
+            with tape_file(record, 'w') as f:
                 json.dump(dict(app=self.name, exchanges=tape, result=result), f, indent=0)
         return result, psi, pim
 
     def replay(self, path, lenient=False, actions=None):
         """the PSI side alone.  LENIENT: once the PSI's packets leave the
         tape's, PIMOS is silent (psi.diverged: the exchange)"""
-        with open(path) as f:
+        with tape_file(path) as f:
             t = json.load(f)
         psi, left = PsiSide(self, actions), list(t['exchanges'])
         psi.diverged = None
@@ -746,6 +769,8 @@ class PsiSide:
                     self.shot(what)
                     if j[0] in ('pimos', 'listener'):
                         out = ask([], j[1:], j[0] == 'listener')
+                    elif j[0] == 'prompt':
+                        out = ask([], j[2:], j[1])
                     elif j[0] != 'check':
                         self.inner.user = self.events(j)
             except (N.Stopped, RuntimeError) as e:

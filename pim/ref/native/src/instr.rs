@@ -1601,7 +1601,7 @@ fn string_op(op: u32, a: u32, b: u32) -> u32 {
 fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32) -> Res {
     let w4 = m.cell(pc + 1).v >> 24;
     m.builtin("string_operation", &[x, y, z, w4], &[], Some(|m, v| {
-        if matches!(m.vsize(v[1]), Some(3) | Some(5)) {
+        if matches!(m.vsize(v[1]), Some(3..=5)) {
             m.unbound_elements(v[1])
         } else {
             Ok(vec![])
@@ -1610,7 +1610,9 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let op = m.need_int(v[0])?;
         let vv = v[1];
         let n = m.vsize(vv);
-        if !matches!(n, Some(3) | Some(5)) || !(0..=15).contains(&op) {
+        // of three: the unary form; of four: the shifting one, Str1 against
+        // itself from Pos2 (pimm.py i_string_operation)
+        if !matches!(n, Some(3..=5)) || !(0..=15).contains(&op) {
             return unimpl(format!("string_operation {} on {}", op, vv.repr()));
         }
         let n = n.unwrap();
@@ -1618,6 +1620,8 @@ fn string_operation(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32)
         let mut e: Vec<W> = (0..n).map(|i| m.deref(m.get(base + i))).collect();
         if e.len() == 3 {
             e.push(e[0]);
+        }
+        if e.len() == 4 {
             e.push(e[1]);
         }
         let p1 = m.need_int(e[0])?;

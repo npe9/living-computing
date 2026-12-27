@@ -56,9 +56,9 @@ fn machine(code: Vec<W>) -> pimnative::machine::Machine {
         }
         key.push_str(&format!("\"35:{}\":\"{}\"", op, n));
     }
-    key.push_str(",\"34:215\":\"copy_string_elements\"");
+    key.push_str(",\"34:215\":\"copy_string_elements\",\"34:176\":\"string_operation\"");
     let names = json::parse(&format!("{{\"key\":{{{}}},\"atom\":{{}},\"functions\":{{}},\"optab\":{{}}}}", key));
-    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"copy_string_elements\":{\"addr\":5000,\"dirs\":\"iiiiioo\",\"words\":2,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}");
+    let mut stubs = String::from("\"apply\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"$unify_step\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null},\"copy_string_elements\":{\"addr\":5000,\"dirs\":\"iiiiioo\",\"words\":2,\"fn\":null},\"string_operation\":{\"addr\":5000,\"dirs\":\"iioo\",\"words\":2,\"fn\":null},\"$merger_unify\":{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}");
     for n in 0..=TO_PROCESSOR_MAX {
         stubs.push_str(&format!(",\"$to_processor{}\":{{\"addr\":5000,\"dirs\":\"\",\"words\":0,\"fn\":null}}", n));
     }
@@ -146,6 +146,29 @@ fn copy_string_elements_makes_a_new_string() {
     assert_eq!(run(0, 3, 0), (Some(vec![10, 20, 30, 4, 5]), true, true));
     assert_eq!(run(3, 2, 1), (Some(vec![1, 2, 3, 20, 30]), true, true));
     assert_eq!(run(5, 0, 3), (Some(vec![1, 2, 3, 4, 5]), true, true));
+}
+
+/// string_operation (22:B0) on a vector of four, shifting_string_operation
+/// (Kappa-P, 2026-12-26), as ref_ifs_stops.py part 9: elements moved within
+/// one string, each read before it is replaced
+#[test]
+fn string_operation_within_one_string() {
+    let run = |op: u32, p1: u32, n: u32, p2: u32| {
+        let mut m = machine(vec![w(0x22, 0xb0 << 24 | 1 << 16 | 2 << 8 | 3), w(INT, 4 << 24), ins(PROCEED, 0, 0, 0)]);
+        let s = m.make_string(16, &[1, 2, 3, 4, 5]).unwrap();
+        let v = m.alloc(4).unwrap();
+        for (i, x) in [w(INT, p1), s, w(INT, n), w(INT, p2)].into_iter().enumerate() {
+            m.put(v + i as u32, x).unwrap();
+        }
+        m.spawn(0, &[]).unwrap();
+        m.reg[1] = w(INT, op);
+        m.reg[2] = w(VECT0 + 8, v);
+        let ok = m.run(1_000).is_ok() && m.reductions == 1;
+        if ok { Some(m.string(m.reg[3]).unwrap().1) } else { None }
+    };
+    assert_eq!(run(3, 0, 3, 2), Some(vec![3, 4, 5, 4, 5]));
+    assert_eq!(run(3, 2, 3, 0), Some(vec![1, 2, 1, 2, 3]));
+    assert_eq!(run(6, 1, 3, 0), Some(vec![1, 3, 1, 7, 5]));
 }
 
 /// the guards or/3 (23:EB) and complement/2 (23:ED), 2026-12-26, as

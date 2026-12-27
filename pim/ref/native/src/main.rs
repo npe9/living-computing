@@ -1,4 +1,4 @@
-//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--size N] [--trace FILE] [--prio] [--poll N] [--pipe]
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--size N] [--trace FILE] [--prio] [--poll N] [--alarms N] [--pipe]
 //! pimnative serve   (N PEs: src/serve.rs, ref/native/pe_native.py)
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
@@ -44,14 +44,14 @@ fn main() {
         std::process::exit(if bad != 0 { 1 } else { 0 });
     }
     if args.len() < 3 || args[1] != "run" {
-        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--size N] [--trace FILE] [--prio] [--poll N] [--pipe]");
+        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--size N] [--trace FILE] [--prio] [--poll N] [--alarms N] [--pipe]");
         std::process::exit(2);
     }
     let dir = &args[2];
     let (mut budget, mut trace, mut pipe, mut heap_limit) = (u64::MAX, None, false, None);
     let mut size: Option<u32> = None;
     let mut insurance: Option<u64> = None;
-    let (mut prio, mut poll) = (false, 0u64);
+    let (mut prio, mut poll, mut alarms) = (false, 0u64, 0u64);
     let mut i = 3;
     while i < args.len() {
         match args[i].as_str() {
@@ -92,6 +92,11 @@ fn main() {
                 poll = args[i + 1].parse().unwrap();
                 i += 1;
             }
+            // a run that keeps an alarm armed (src/play.rs ALARMS; OURS)
+            "--alarms" => {
+                alarms = args[i + 1].parse().unwrap();
+                i += 1;
+            }
             "--pipe" => pipe = true,
             a => panic!("pimnative: unknown argument {}", a),
         }
@@ -125,7 +130,7 @@ fn main() {
     if prio {
         m.prio_setup();
     }
-    let out = play::play(&mut m, poll);
+    let out = play::play(&mut m, poll, alarms);
     let trun = t1.elapsed().as_secs_f64();
     m.tr = None;
     let csp: Vec<String> = m.csp.iter().map(|(n, l)| format!("[{},{}]", n, quote(l))).collect();

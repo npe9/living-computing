@@ -44,7 +44,7 @@ class NativePim:
     once before the run (the files served)"""
 
     def __init__(self, snap, lines=(), cls=None, prepare=None, budget=10 ** 12, heap_limit=None, size=None,
-                 poll=None, prio=False, insurance=None):
+                 poll=None, prio=False, insurance=None, alarms=None):
         import ifs_sweep as X
         import longrun_ipl as L
         with open(os.path.join(snap, 'fep.pkl'), 'rb') as f:
@@ -62,7 +62,8 @@ class NativePim:
             [BINARY, 'run', snap, '--pipe', '--budget', str(budget),
              '--heap-limit', str(heap_limit or X.HEAP_LIMIT)] + (['--size', str(size)] if size else [])
             + (['--insurance', str(insurance)] if insurance else [])
-            + (['--prio'] if prio else []) + (['--poll', str(poll)] if poll else []),
+            + (['--prio'] if prio else []) + (['--poll', str(poll)] if poll else [])
+            + (['--alarms', str(alarms)] if alarms else []),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.asked_idle = False     # an IDLE question left open
         self.asked_poll = False     # a POLL left open (a run that goes on by itself)
@@ -136,6 +137,12 @@ class NativePim:
                     out, dev.to_psi = dev.to_psi, []
                     return out
                 self.answer('1')
+                continue
+            if line == 'ALARM':
+                # a timer is armed (play.rs ALARMS): packets for the PSI, or
+                # a line for a window that asks, go before it
+                self.answer('1' if getattr(dev, 'to_psi', None)
+                            or dev.script and 'getl' in dev.held.values() else '0')
                 continue
             if line != 'IDLE':
                 self.answer(self.request(line))
