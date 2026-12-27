@@ -9,8 +9,8 @@ computes what they compute. With
 pair run on one computer, linked by the FEP.
 
 Ported from `psi/kl0.py` blob `67478f3d665717dd115bd14f439fb155e9a2f043` and brought up, with the other
-references, to `4a021373b6bf276ad0446dee72441afe36bae0f3` (its hook for this engine
-included; "Brought up to integrate-2" below). A change to `kl0.py`'s instructions, `unify`, `bind`, `fail`,
+references, to `a5688b28822f4ee062a6da9c18e458e2126553e6` (its hook for this engine
+included; "Brought up to integrate-3" below). A change to `kl0.py`'s instructions, `unify`, `bind`, `fail`,
 `dispatch`, `run_combined` or `syn` needs the same change here;
 `lockstep.py` finds where they part. A change to a SIMPOS model, a
 stand-in or a refusal's text needs none: that code is run as it is.
