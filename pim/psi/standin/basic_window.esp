@@ -763,6 +763,14 @@ attribute label_dots := 0;
         inside_origin(W, AX, AY),
         delivered(W, 'mouse#r', 'mouse#r', X - AX, Y - AY);
 :right_click(_, _, _);
+% :middle_click(W, Click, X, Y) -- 2026-12-27: the middle button on a window
+% that owns it (coordinator.esp own_middle/3): the code 'mouse#m', or
+% 'mouse#mm' for the double click, to the window under it, as right_click/3
+% (KWIC's output window, kwic-esp src/displays.esp:417-418)
+% INTERPOLATED (selector and body OURS)
+% LABEL: OURS (the coordinator protocol)
+:middle_click(W, B, X, Y) :- under(W, X, Y, U), !, inside_origin(U, AX, AY), middle_code(B, C),
+        delivered(U, C, C, X - AX, Y - AY);
 % INTERPOLATED (selector and body OURS, kl1graph 2026-12-03): double_click,
 % the left button's double click on a selected top window: the code
 % 'mouse#ll' (window.md §3.5) to the window under it, deepest first, with
@@ -838,6 +846,8 @@ attribute label_dots := 0;
 
 
 local
+middle_code(m, 'mouse#m');
+middle_code(mm, 'mouse#mm');
 % logisim (OURS): a killed window's canvas given back
 uncanvassed(W) :- C = W!canvas, C \== 0, !, :free(C), W!canvas := 0;
 uncanvassed(_);

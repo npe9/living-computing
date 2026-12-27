@@ -110,6 +110,17 @@ REWRITES = {
     # window class with no as_graphics among its natures, where the
     # stand-ins have background/2 (2026-12-27; INFERENCE that SIMPOS has it
     # for every window)
+    # the middle button in the output window is its command menu (kwod.tex
+    # "ファイル，プリンタ，テキスト・バッファ出力": 用例表示部をマウス中1回クリック,
+    # HELD; displays.esp:417-418 command(mouse#m, _, output_menu), mouse#mm):
+    # the coordinator stand-in gives it to its window manipulator unless a
+    # window owns it (coordinator.esp own_middle/3; 2026-12-27, OURS place)
+    SRC_DIR + 'displays.esp': [
+        ('    Prog!output_window := Window,\n',
+         '    Prog!output_window := Window,\n'
+         '    :own_middle( #coordinator , Window , m ), :own_middle( #coordinator , Window , mm ),\n',
+         'the output window owns the middle button'),
+    ],
     SRC_DIR + 'scrolls.esp': [
         ('class srlH_marker has\n\n% kwic_horizontal_scroll_marker %\n\n    nature\n        with_border ,',
          'class srlH_marker has\n\n% kwic_horizontal_scroll_marker %\n\n    nature\n        with_border , as_graphics ,',
@@ -537,7 +548,7 @@ end.
 # LABEL: OURS (class name HELD USAGE)
 SIMPOS_SRC = """class standard_temporary_scrolling_menu has
 nature
-temporary_menu;
+temporary_menu, with_shared_window;
 end.
 class as_menu_input has
 instance
@@ -631,8 +642,11 @@ def class_id_qualified(inner):
 # ordering use); the two readings differ: an open decision
 # (psi/readme/kwic_esp.md).  Bodies OURS.
 def _codes(text):
+    """TEXT's codes; an atom's name has a kanji as the cell `<hhhh>`, which
+    is that one code (2026-12-27: 出典:5G概要1 came out as its cells)"""
+    import re
     import espc
-    return [espc.jis_code(c) for c in text]
+    return [int(c[1:5], 16) if len(c) == 6 else espc.jis_code(c) for c in re.findall(r'<[0-9a-f]{4}>|.', text, re.S)]
 
 
 def _codes_list(m, codes):

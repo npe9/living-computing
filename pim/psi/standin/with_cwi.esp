@@ -16,6 +16,8 @@
 
 class with_cwi has
 
+nature as_graphics;             % OURS: what update/3 draws with
+
 instance
 
 % LABEL: INFERENCE (USAGE; the body OURS)
@@ -24,6 +26,12 @@ instance
 % LABEL: INFERENCE (USAGE; the body OURS)
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :update(W, Cwi, _) :- W!drawings := [], F = W!window_font, heap_vector(Cwi, R), drawn(W, Cwi, 0, R, F, F!width, F!height);
+
+% :move_cursor(W, X, Y) -- displays.esp:727-732 has a clause for X < 0 and an
+% after: demon that keeps the place, so the rest is inherited (INFERENCE:
+% from here); no cursor is drawn over the image (OURS).
+% INTERPOLATED (selector and arguments TM-125 p16; body OURS)
+:move_cursor(_, X, _) :- X >= 0;
 
 local
 
