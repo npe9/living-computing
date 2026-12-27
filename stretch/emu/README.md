@@ -148,7 +148,7 @@ Not in it:
   stops there with a FAIL, where the model would wait for its step cap.
 
 What the model has not, this has not either: overlap of the processor and a
-transfer, records on tape, a Unit Not Ready reject for a unit not ready.
+transfer, records on tape.
 
 Storage never written reads `AAAA...`, as the Bluespec model's does, because
 some pinned checks read it. That is nothing about the machine.

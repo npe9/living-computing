@@ -5794,8 +5794,11 @@ run "MCP printed p.98 -- the SYN cards, 18 rows bit-exact" python3 verify_mcp_bo
 #     s9, s10
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 935 -> 932.
+# RE-PINNED 2026-12-27: CYCLES 932 -> 3347, MEMREADS 69 -> 328.  The deck now
+# waits after its REWIND until the unit is ready again (Ref. Manual p.132),
+# which is the next oscillator pulse (3,255 clocks apart; a model choice).
 run "CBJ: AN OPERATION WHILE STATUS BITS WAIT IS REJECTED; RELEASE SEOP CLEARS THEM (Ref. Man. pp.118, 121)" ./run_program.sh ../decks/io_channel_busy_reject.strap StretchIoBusyTb \
-    "PC=473" "CYCLES=932+-0" "MEMREADS=69" "c0:323=0x0000220000000000" "c1:324=0x0000200000000000" \
+    "PC=473" "CYCLES=3347+-0" "MEMREADS=328" "c0:323=0x0000220000000000" "c1:324=0x0000200000000000" \
     "x0:326=7" "x1:327=8" "b0:328=0x0f00000000000000" "b1:329=0x12d687" \
     "s0:330=0" "s1:331=1" "s2:332=1" "s3:333=1" "s4:334=1" "s5:335=0" "s6:336=0" "s7:337=1" "s8:338=0" "s9:339=0" "s10:340=0"
 
@@ -5803,7 +5806,7 @@ run "CBJ: AN OPERATION WHILE STATUS BITS WAIT IS REJECTED; RELEASE SEOP CLEARS T
 # Reference Manual printed p.132 (136, 137), p.112 and Figure 40, p.123; the deck's
 # header.  c0: EOP, not ready; c1: unit 1 ready; c2: ready and CS; c3: unloaded.
 run "REWIND: not ready, UNRJ, then ready with a channel signal; REWIND AND UNLOAD (Ref. Man. pp.112, 123, 132)" ./run_program.sh ../decks/io_rewind_signal.strap StretchRewindTb \
-    "c0:0o500=0x20000000000" "c1:0o501=0x200000000000" "c2:0o502=0x210000000000" "c3:0o503=0" \
+    "STEPS=100000" "PC=442" "c0:0o500=0x20000000000" "c1:0o501=0x200000000000" "c2:0o502=0x210000000000" "c3:0o503=0" \
     "s0:0o504=4" "s1:0o505=0" "s2:0o506=0" "s3:0o507=4"
 
 run "EKJ vs UNRJ -- no channel and no unit are different rejects" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \
