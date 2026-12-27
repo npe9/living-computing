@@ -222,7 +222,7 @@ def example():
         defs += espc.class_defs(segs, name)
     ts, failed = espc.compile_classes(defs, PACKAGE)
     refused = [r for t in ts for r in t.refusals]
-    assert len(ts) == 3 and not failed and not refused, (len(ts), failed, refused)
+    assert len(ts) == 4 and not failed and not refused, (len(ts), failed, refused)
     return ts
 
 
@@ -262,7 +262,9 @@ def install(m):
     import simpos_fs as FS
     for n in ('opicon2.font', 'scroll.font', 'tiny_7.font', 'ui1.icon'):
         data = archive()['kappa2/font/' + n]
-        euod.place_file(m, FS.FONT, n, data)
+        # the .font files are in the PSI-II font file format, EUODHILOS's
+        # (euod.f822_of converts the layout only)
+        euod.place_file(m, FS.FONT, n, euod.f822_of(data) if n.endswith('.font') else data)
 
 
 # ---------------------------------------------------------------- the session
@@ -422,8 +424,72 @@ LOADING = [                             # manual 5.4.3, Appendix A and B
 ]
 EXAMPLE = [                             # manual 6.2.1 (b), 6.6
     ('table_a', ['click l 300 250', 'quiet'] + typed('call kappa##table_a_example')),
-    # the rest of section 6 (kappa2_example.esp)
+]
+BACKUP = from_menu('BACKUP')
+SAVE = [                                # manual 9.1.1: "easy to operate according to menus"
+    ('backup', BACKUP),
+    ('backup_tables', [('pick', 'TABLE'), ('pick', 'SAVE')]),
+    ('backup_set_up', [('pick', 'Table A')]),
+    ('backup_saved', typed('yes')),
+    ('backup_end', ['key enter', 'quiet', ('pick', 'EXIT')]),
+]
+PRIMITIVES = [                          # manual 6.1-6.5, kappa2_example.esp: Table A changed
     ('primitives', ['click l 300 250', 'quiet'] + typed('call kappa##primitive_example')),
+]
+RESTORE = [                             # manual 9.1.1: Table A as it was saved
+    ('restore', BACKUP + [('pick', 'TABLE'), ('pick', 'RESTORE')]),
+    ('restore_file', typed('yes')),
+    ('restore_asked', [('pick', 'Table A.bck')]),
+    ('restored', typed('yes')),
+    ('restore_end', ['key enter', 'quiet', ('pick', 'EXIT')]),
+]
+INDEX = [                               # manual 9: "Creation .. of index"
+    ('index', from_menu('INDEX MAINTENANCE') + [('pick', 'CREATE INDEX')]),
+    ('index_attributes', [('pick', 'gene', 1)]),        # gene2, Table A, gene
+    ('index_rate', [('pick', 'length'), ('pick', 'DO IT')]),
+    ('index_asked', typed('60')),
+    ('index_made', typed('yes')),
+    ('index_end', ['key enter', 'quiet', ('pick', 'EXIT')]),
+]
+# UNLOAD comes before CREATE INDEX: V4.2 unloads the indexes in the order of
+# their numbers, an index made later last (LUUUNLD1.ESP unload_index_loop),
+# and LOAD numbers them as they come (LUULOAD1.ESP regist_xrt), while the
+# new table's are numbered in the schema's order; so a table with an index
+# made later comes back with indexes under one another's names (OBSERVED:
+# DATABASE CHECKER's `Index & record matching check ERROR').  HELD code only
+UNLOAD = [                              # manual 9: Load/Unload utility, by way of a file
+    ('luu', from_menu('LOAD/UNLOAD') + [('pick', 'UNLOAD', 0, 40)]),
+    ('luu_tables', typed('yes')),
+    ('luu_unload', [('pick', 'gene'), ('pick', 'DO IT')]),
+    ('luu_unloaded', typed('do')),
+    ('luu_load', ['key enter', 'quiet', ('pick', 'LOAD', 1, 40)]),
+    ('luu_files', typed('yes')),
+    ('luu_file', [('pick', 'gene.luu'), ('pick', 'DO IT')]),
+    ('luu_name', typed('do')),
+    ('luu_loaded', typed('gene2')),
+    ('luu_end', ['key enter', 'quiet', ('pick', 'EXIT')]),
+]
+MAINTAINED = [
+    ('maintained', ['click l 300 250', 'quiet'] + typed('call kappa##maintained_example')),
+    ('unloading_gene2', typed('unloading gene2')),
+]
+CHECKER = [                             # manual 9: "Diagnosis of database structure"
+    # `check' takes two words but `a' (all of it) only one, for all that its
+    # guide says [a|c|t|m] [al|..] (DBCMIN.ESP exec_command/3)
+    ('checker', from_menu('DATABASE CHCKER')),
+    ('checked_control', typed('check c al')),
+    ('checked_index', typed('check m gene length')),
+    ('checked_gene2', typed('check m gene2 name')),
+    ('checker_exit', typed('exit') + typed('yes')),
+]
+NF2 = [                                 # user_if/pb: no page of the manual
+    ('nf2', from_menu('NF2 TABLE USER I/F')),
+    ('nf2_ready', ['key enter', 'quiet']),      # `FONT NO RELEASE', kanji_28
+    ('nf2_tables', ['click l 32 62', 'quiet']),         # the icon mAKE SHEET
+    ('nf2_display', [('pick', 'Table A(b)')]),
+    ('nf2_sheet', [('pick', 'CARD'), ('pick', 'do_it')]),
+    ('nf2_next', [('pick', 'NEXT', 0, 90, 810)]),
+    ('nf2_exit', ['click l 715 58', 'quiet', ('pick', 'YES')]),         # the icon eXIT
 ]
 REPORT = [                              # manual 9
     ('report', from_menu('REPORTING') + [('pick', 'DATABASE'), ('pick', 'PHYSICAL')]),
@@ -438,7 +504,7 @@ CLOSE = [                               # manual 3.4
     ('terminate', ['click l 640 350', 'quiet', ('pick', 'TERMINATE')]),
     ('terminate_ok', [('pick', 'OK')]),
 ]
-SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING + EXAMPLE + REPORT + CLOSE
+SESSION = START + VOLUME + FILES + DATABASE + METADATA + LOADING + EXAMPLE + SAVE + PRIMITIVES + RESTORE + UNLOAD + INDEX + MAINTAINED + CHECKER + NF2 + REPORT + CLOSE
 
 
 def script():
@@ -543,15 +609,25 @@ def window_texts(m):
     return out
 
 
+# what only the screen shows (find_text): the last lines of a report longer
+# than its window; the cells of NF2's sheet
+DRAWN = {'checked_gene2': ['check m gene2 name', 'check c al'],
+         'nf2_sheet': ['Value1-1', 'Value21-11', 'Value22-11'],
+         'nf2_next': ['Value1-2', 'Value21-21', 'Value22-21', 'Value1-1']}
+
+
 def report(upto=None):
     """The session run to UPTO -> {stop, stages, texts: {stage: windows},
-    unloaded, io} (psi/test_kappa2.py)"""
-    texts = {}
+    drawn: {stage: labels of DRAWN on the screen}, io} (psi/test_kappa2.py)"""
+    texts, drawn = {}, {}
 
     def each(sess, name):
         texts[name] = window_texts(sess.m)
+        if name in DRAWN:
+            drawn[name] = [t for t in DRAWN[name] if find_text(sess.dev, t)]
     sess, stop, frames = run(upto, each=each)
-    return dict(stop=str(stop), stages=[n for n in frames if n != 'end'], texts=texts, io=sess.m.kappa_io)
+    return dict(stop=str(stop), stages=[n for n in frames if n != 'end'], texts=texts, drawn=drawn,
+                io=sess.m.kappa_io)
 
 
 def main(argv):

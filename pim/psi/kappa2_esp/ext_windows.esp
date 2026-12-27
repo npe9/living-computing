@@ -58,6 +58,13 @@ end.
 
 class x_basic_window has
 instance
+% inwin.esp:54 `:set_bottom_label_flag(INwin,on)': the bottom label of
+% with_two_labels (window.md 1.4) shown.  Kept, not drawn (OURS).
+:set_bottom_label_flag(_, Flag) :- (Flag == on ; Flag == off), !;
+% inwin.esp:148-177: the titles of its two labels; the top one is the
+% window's title, the bottom one is not drawn (OURS).
+:set_top_title(W, T) :- :set_title(W, T);
+:set_bottom_title(_, _);
 % LVM.ESP:399 `:beep(Error)`, and most message windows (OURS: silent; the
 % bell is with_bell's count where a window has it).
 :beep(W);
@@ -90,6 +97,26 @@ instance
 % display_information/2 (a line a string).  The shared stand-in ends
 % neither (MENDELS's use), so it is changed for Kappa-II only.
 :write_line(W, S) :- :write_lines(W, S), :write(W, 10);
+% DATABASE CHECKER's report is longer than its essential_window: the last
+% rows are shown, the older ones above it (TM-125 p16: output scrolls;
+% INFERENCE).  Drawn so only: the rows and the cursor's place count from
+% the first line written (OURS).  The shared stand-in draws from the top.
+:draw_text(W) :- :clip_inside(W, X, Y, R, B), cell(W, Id, Cw, Ch), N = (B - Y) / Ch,
+        top(W!row + 1 - N, Top), melt(W!text_rows, Rows), drawn(Rows, Top, Id, Cw, Ch, X, Y, R, B);
+local
+cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
+cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
+top(N, 0) :- N =< 0, !;
+top(N, T) :- T = N;
+drawn([], _, _, _, _, _, _, _, _) :- !;
+drawn([[Row, Cs] | Rs], Top, Id, Cw, Ch, X, Y, R, B) :- Row >= Top, !,
+        glyphs(Cs, Id, Cw, Ch, X, Y + (Row - Top) * Ch, R, B), drawn(Rs, Top, Id, Cw, Ch, X, Y, R, B);
+drawn([_ | Rs], Top, Id, Cw, Ch, X, Y, R, B) :- drawn(Rs, Top, Id, Cw, Ch, X, Y, R, B);
+glyphs(_, _, _, Ch, _, Y, _, B) :- Y + Ch > B, !;
+glyphs([], _, _, _, _, _, _, _) :- !;
+glyphs(_, _, Cw, _, X, _, R, _) :- X + Cw > R, !;
+glyphs([C | Cs], Id, Cw, Ch, X, Y, R, B) :- :glyph(#bitmap_display, Id, C, X, Y, copy),
+        glyphs(Cs, Id, Cw, Ch, X + Cw, Y, R, B);
 end.
 
 % i_NAME: as x_NAME, but only for a window inside a superior (its slot

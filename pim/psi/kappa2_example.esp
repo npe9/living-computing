@@ -135,3 +135,24 @@ records(K, T, Out) :- :read_record(K, T, _, R), line(Out, R), R \== end, !, reco
 records(_, _, _);
 line(Out, X) :- :putf(Out, "\q\n", [X]);
 end.
+
+% After BACKUP's RESTORE and INDEX MAINTENANCE's CREATE INDEX (manual 9):
+% Table A read through, and gene searched on the attribute whose index was
+% made there (:search_index refuses one without, 6.2.1).  OURS.
+class maintained_example has
+nature as_program;
+instance
+:goal(Obj) :-
+        :self(#process, Process), :standard_output(Process, Out),
+        :create(#kappa##kappa, on, K), :open(K, []),
+        :begin_transaction(K, [{gene, read}, {'Table A', read}]),
+        :putl(Out, "restored"), :create_tap(K, rs, 'Table A', T1), records(K, T1, Out),
+        :putl(Out, "index"),
+        :search_index(K, gene, ``(length > 200), S),
+        :create_tap(K, ss(S), ``(gene(article_id, length)), T2), records(K, T2, Out),
+        :end_transaction(K), :close(K),
+        :putl(Out, "maintained");
+local
+records(K, T, Out) :- :read_record(K, T, _, R), :putf(Out, "\q\n", [R]), R \== end, !, records(K, T, Out);
+records(_, _, _);
+end.

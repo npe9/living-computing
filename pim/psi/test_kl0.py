@@ -414,7 +414,8 @@ class Table(unittest.TestCase):
         # system_clock, 4d subtract_extended, 6b hash, 11 type, 57 58 5b 7d
         # 7f, KNOWN-PLAINTEXT on kappa2 against kappa.ptf
         # 222: blt 4c, 4e (INFERENCE, celplace, 2026-12-27)
-        self.assertEqual(len(rows), 222)
+        # 224: blt 89 on_backtrack, 8e reset_on_backtrack (Kappa-II, 2026-12-27)
+        self.assertEqual(len(rows), 224)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -581,8 +582,14 @@ class Table(unittest.TestCase):
         m.x[0], m.x[3] = K.Vec([]), K.NIL
         m.op_vector_to_list(None, 0, 0, 3, 0, None)
         self.assertIs(m.x[0], K.NIL)
-        # unwitnessed: a tail other than [] (vrm.esp:595's `_`), a heap vector
-        for v, t in ((K.Vec([1]), K.Var()), (K.Vec([1], heap=True), K.NIL)):
+        # a tail `_' (vrm.esp:595): the list ends in it (INFERENCE)
+        m.reset()
+        m.x[0], m.x[3] = K.Vec([1]), K.Var()
+        tail = m.x[3]
+        m.op_vector_to_list(None, 0, 0, 3, 0, None)
+        self.assertEqual((m.x[0].args[0], m.x[0].args[1]), (1, tail))
+        # unwitnessed: any other tail, a heap vector
+        for v, t in ((K.Vec([1]), A('a')), (K.Vec([1], heap=True), K.NIL)):
             m.reset()
             m.x[0], m.x[3] = v, t
             with self.assertRaises(K.Refusal):
@@ -1617,6 +1624,37 @@ class Step3iRows(unittest.TestCase):
         m.x[0] = K.Var()
         with self.assertRaises(K.Refusal):
             m.op_list_to_vector(fake, 0, 0, 0, 1, 0)
+
+    def test_on_backtrack(self):
+        # blt 89, 8e (Kappa-II, 2026-12-27), on the witness operands of
+        # kappaLUU_as_kappa_interface @2a5 `89 00 01 00' and @2ac `8e 00
+        # 00 00' (KNOWN-PLAINTEXT LUUKPIF.ESP:95-97): the goal of a point
+        # backtracked past is woken with the values its variables had
+        # there, before the alternative; one reset is not (INFERENCE).
+        # Injection, observed (2026-12-27): held_now not used, the
+        # vector kept as it is: this test FAIL, nothing else in test_kl0
+        m = machine()
+        fake = types.SimpleNamespace(id='test', cells={}, preds={})
+        ref = K.CodeRef(fake, 0x74)
+        for reset in (False, True):
+            m.reset()
+            kp = K.Var()                # older than the choice point
+            m.trail, m.stack = [], []
+            m.stack.append(K.Choice((fake, 9), m))
+            m.bind(kp, A('kappa'))
+            m.x[0], m.x[1] = ref, K.Vec([kp, K.Cons(A('gene'), K.NIL)])
+            m.op_on_backtrack(fake, 0, 0, 1, 0, 0)
+            if reset:
+                m.op_reset_on_backtrack(fake, 0, 0, 0, 0, 0)
+            m.fail()
+            self.assertEqual(m.pc, (fake, 9))
+            self.assertIsInstance(K.deref(kp), K.Var)       # the binding is undone
+            self.assertEqual([(g, repr(a)) for g, a in m.wake or []],
+                             [] if reset else [(ref, repr(K.Vec([A('kappa'), K.Cons(A('gene'), K.NIL)])))])
+        m.reset()
+        m.x[0] = 5
+        with self.assertRaises(K.Refusal):
+            m.op_reset_on_backtrack(fake, 0, 0, 0, 0, 0)
 
     def test_pcb(self):
         # blt 90 pcb(N, I, ^V) (step 3k): operands KNOWN-PLAINTEXT from

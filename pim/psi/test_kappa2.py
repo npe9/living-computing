@@ -53,9 +53,9 @@ def session():
             p = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'kappa2.py'), 'report'],
                                capture_output=True, text=True, timeout=LIMIT)
             _RUN.append(json.loads(p.stdout) if p.returncode == 0 else
-                        {'stop': 'crashed: ' + p.stderr[-800:], 'stages': [], 'texts': {}, 'io': {}})
+                        {'stop': 'crashed: ' + p.stderr[-800:], 'stages': [], 'texts': {}, 'drawn': {}, 'io': {}})
         except subprocess.TimeoutExpired:
-            _RUN.append({'stop': 'timeout after %d s' % LIMIT, 'stages': [], 'texts': {}, 'io': {}})
+            _RUN.append({'stop': 'timeout after %d s' % LIMIT, 'stages': [], 'texts': {}, 'drawn': {}, 'io': {}})
     return _RUN[0]
 
 
@@ -116,7 +116,7 @@ class Package(unittest.TestCase):
     def test_example(self):
         # the manual's class of 6.6 compiles as typed
         self.assertEqual([t.id for t in kappa2.example()], ['kappa##access_kappa', 'kappa##table_a_example',
-                                                             'kappa##primitive_example'])
+                                                             'kappa##primitive_example', 'kappa##maintained_example'])
 
 
 class Session(unittest.TestCase):
@@ -179,6 +179,54 @@ class Session(unittest.TestCase):
         got = self.primitives('replace_record', 'delete_record')
         self.assertEqual((got[0], got[2:]), ("{'Value1-2'}", [replaced, "{'Value1-3'([])}", 'end']))
         self.assertEqual(self.primitives('delete_record', 'closed'), [replaced, "{'Value1-3'([])}", 'end'])
+
+    def maintained(self):
+        text = shown('maintained', 'simpos##shell_window')
+        return text[text.index('\nrestored\n'):].split('\n')
+
+    def test_backup_and_restore(self):
+        # 9.1.1: Table A saved in a SIMPOS file, changed (primitives), then
+        # restored: the two records as they were
+        self.assertIn('Table A saved', shown('backup_saved'))
+        self.assertIn('Table A.bck', shown('backup_saved'))
+        got = self.maintained()
+        self.assertEqual(got[2:5], [
+            "{'Value1-1'(['Value21-11'(['Value22-111','Value22-112']),'Value21-12'(['Value22-121','Value22-122']),"
+            "'Value21-13'(['Value22-131'])])}",
+            "{'Value1-2'(['Value21-21'(['Value22-211','Value22-212'])])}", 'end'])
+
+    def test_create_index(self):
+        # 9: search_index on the attribute given an index just before (it
+        # refuses one without: request_attribute_is_not_index, OBSERVED)
+        self.assertIn('Create index success !', shown('index_made'))
+        got = self.maintained()
+        self.assertEqual(got[got.index('index') + 1:][:3], ['{2,261}', 'end', 'maintained'])
+
+    def test_unload_and_load(self):
+        # 9: gene unloaded into gene.luu and loaded as gene2: the records of
+        # 5.3.2 again
+        self.assertIn('All table unloaded !', shown('luu_unloaded'))
+        text = shown('unloading_gene2', 'simpos##shell_window')
+        text = text[text.index('\nmaintained\n'):]
+        got = term(text[text.index('{1,'):text.rindex('$')])
+        import kappa2_manual as M
+        want = term('\n'.join(s + ' .' if s.strip() == '}' else s for s in M.records()))
+        self.assertEqual(nulls(got), nulls(want))
+
+    def test_database_checker(self):
+        # 9 "Diagnosis of database structure": the held checker finds no
+        # fault in the pages as our disk, hash and tree left them
+        text = shown('checked_control')
+        self.assertEqual((text.count('SUCCESS'), text.count('ERROR')), (12, 0))
+        text = shown('checked_gene2')
+        self.assertEqual((text.count('Index & record matching check SUCCESS'), text.count('ERROR')), (2, 0))
+        self.assertEqual(session()['drawn']['checked_gene2'], ['check m gene2 name'])      # scrolled
+
+    def test_nf2(self):
+        # NF2 TABLE USER INTERFACE: a card of Table A's first record, NEXT
+        drawn = session()['drawn']
+        self.assertEqual(drawn.get('nf2_sheet'), ['Value1-1', 'Value21-11', 'Value22-11'])
+        self.assertEqual(drawn.get('nf2_next'), ['Value1-2', 'Value21-21', 'Value22-21'])
 
     def test_records_read_back(self):
         # RUNS-MATCHES: the two records of 5.3.2, loaded, then written by

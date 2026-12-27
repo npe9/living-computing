@@ -51,6 +51,9 @@ instance
 attribute count := 0;
 :set_count(D, C) :- D!count := C;
 :get_count(D, C) :- C = D!count;
+% BCKTIME.ESP get_time_date/2 puts it before the time in the line
+% "DATE  TIME": as make_string (INFERENCE)
+:get_string(D, S) :- :get_value(D, Y, M, Day), :make_string(#date, S, Y, M, Day);
 % the year's last two figures: ITRTIM.ESP:36-42 puts it in two characters
 :get_value(D, Y, M, Day) :- :create(#date_time, T), :set_count(T, D!count, 0),
         :get_value(T, Y4, M, Day, _, _, _, _), Y = Y4 mod 100;
@@ -121,6 +124,32 @@ instance
         :delivered(W, {Id, S}, 'mouse#l', X - IX, Y - IY);
 :item_clicked(_, _, _);
 local
+other(on, off) :- !;
+other(_, on);
+end.
+
+% scrolling_on_off_menu: a nature of pb_scrolling_on_off_menu (NF2's list
+% of the records of a sheet, tam.esp:10-45), whose after select_item(Menu,
+% Item,_,_) turns the item chosen before off again with
+% do_set_item_status/3 (window.md 2.9).  INFERENCE: the menu above, not
+% read from a superior; a click selects the item.  Bodies OURS.
+class scrolling_on_off_menu has
+nature labeled_sash, as_scrolling_menu, as_single_select, as_mouse_input,
+        inferior_window;
+instance
+:item_clicked(W, X, Y) :-
+        :item_at(W, X, Y, Item), vector_element(Item, 1, Type), Type \== no_select, !,
+        :inside_rectangle(W, IX, IY, _, _),
+        :select_item(W, Item, X - IX, Y - IY);
+:item_clicked(_, _, _);
+:select_item(W, Item, X, Y) :- vector_element(Item, 2, Id), chosen(W, Item, Id, Code),
+        :delivered(W, Code, 'mouse#l', X, Y);
+:do_set_item_status(W, Id, Status) :- :set_item_status(W, Id, Status);
+:get_item_id(Item, Id) :- vector_element(Item, 2, Id);
+local
+chosen(W, Item, Id, Code) :- vector_element(Item, 1, switch), !,
+        :get_item_status(W, Id, S0), other(S0, S), :set_item_status(W, Id, S), Code = {Id, S};
+chosen(_, _, Id, Id);
 other(on, off) :- !;
 other(_, on);
 end.

@@ -76,10 +76,38 @@ end.
 % access_status: the nature of kappaSTO_status.  VOL1.ESP:178-191 sends
 % set_io_status/2 (the request), set_status/2 (a list) and error_process/2;
 % VOL2.ESP reads the slot io_status.  INFERENCE: it keeps them.
+% BCKFIF.ESP:1454 and LUUFIF.ESP make one of the class itself.
 class access_status has
+:create(Class, S) :- :new(Class, S);
 instance
 attribute io_status := nil, access_error := [];
 :set_io_status(S, Request) :- S!io_status := Request;
 :set_status(S, L) :- freeze(L, F), S!access_error := F;
 :error_process(_, _);
+end.
+
+% The files BACKUP and LOAD/UNLOAD write in SIMPOS's own file system
+% (BCKFIF.ESP and LUUFIF.ESP, class .._as_simpos_file_interface), over the
+% shared stand-in binary_file.
+% string_buffer: `:create(#string_buffer,Buffer,2048,16)', put_data/2,
+% get_data/2.  INFERENCE: TR-524's buffer with its size given: Length
+% elements of Width bits (one of that class, which the file model takes).
+class string_buffer has
+:create(_, B, Length, Width) :- :create(#buffer, B),
+        B!element_size := Width, B!byte_size := Length * Width / 8;
+end.
+% binary_file_tap: `:create(#binary_file_tap,Tap,File)', then write(Tap,
+% Buffer), read(Tap,Buffer) one after the other and at_end(Tap).
+% INFERENCE: a place in the file that each moves on.  Bodies OURS.
+class binary_file_tap has
+:create(Class, T, File) :- :new(Class, T), T!file := File,
+        :create(#binary_file_marker, M), T!marker := M;
+instance
+attribute file := 0, marker := 0;
+:write(T, B) :- :write(T!file, B, T!marker, immediate), :increment_position(T!marker, B);
+% it fails at the end of the file: LUULOAD1.ESP:656-665 reads page after
+% page `( :read_file(FIF,Work_buffer,UIF),!, .. ; :check_eof(FIF), .. )'
+:read(T, B) :- :at_end(T), !, fail;
+:read(T, B) :- :read(T!file, B, T!marker, immediate), :increment_position(T!marker, B);
+:at_end(T) :- :position(T!marker, P), :size(T!file, N), P >= N;
 end.

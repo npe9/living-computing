@@ -3,6 +3,8 @@ of psi/kappa2.py only.  OURS; one label a method in LABELS.
 The methods written in ESP are in kappa2_esp/ext_*.esp, each with its source."""
 
 LABELS = {
+    'wildcard rename/5, name/4': 'INFERENCE (USAGE BCKTSAV.ESP:206, BCKDSAV.ESP:175, BCKFIF.ESP:828; the matcher OURS, as string/4\'s)',
+    'binary_file make_only/3': 'INFERENCE (a logical name in the pathname, BCKFIF.ESP:1501; the shared model otherwise)',
     'pcb word 3 of the system processes': 'OURS (0: they take no time here)',
     'disk_unit transfer/5': 'OURS (the pages of a logical volume, kept on the machine; a page never written is zero)',
     'library check_info/3': 'INFERENCE (the kind `template\' answered as `object\'; what is loaded OURS)',
@@ -80,6 +82,11 @@ def install(m):
             m.kappa_io[cmd.name] += n
         return m.proceed() if m.unify(m.x[3], K.Atom(err)) else m.fail()
     m.models[('simpos##disk_unit', 'instance', 'transfer', 5)] = transfer
+    M = ('simpos##binary_file', 'class', 'make_only', 3)
+    m.models[M] = with_logical_name(m.models[M])
+    W = 'simpos##wildcard'
+    m.models[(W, 'class', 'rename', 5)] = wildcard_rename
+    m.models[(W, 'class', 'name', 4)] = m.models[(W, 'class', 'string', 4)]
     symbolizer(m)
     P = ('simpos##process', 'instance')
     m.models[P + ('exterminate_core', 1)] = m.models[P + ('exterminate', 1)]
@@ -122,6 +129,45 @@ def put_contents(m):
     new = T._items(m.x[1])
     old = [x for x in T._items(m.x[0]) if not any(T._same(x[0], y[0]) for y in new)]
     return m.proceed() if m.unify(m.x[2], T._term(old + new)) else m.fail()
+
+
+def with_logical_name(make_only):
+    """make_only/3 of `me:gene.bck' (BCKFIF.ESP create_file/4: DIRECTORY
+    me: and the name): the logical name's directory first, as kl0's
+    retrieve finds it (INFERENCE)."""
+    import kl0 as K
+
+    def model(m):
+        path = K.deref(m.x[1])
+        if isinstance(path, K.Str) and ':' in path.text:
+            name, rest = path.text.split(':', 1)
+            d = m.fs_lookup(m.get_slot(K.ClassRef('simpos##directory'), 'root'), name + ':', 0)
+            if d is None:
+                return m.fail()
+            m.x[1] = K.Str('%s>%s' % (K.deref(m.get_slot(d, 'full_name')).text.rstrip('>'), rest))
+        return make_only(m)
+    return model
+
+
+def wildcard_rename(m):
+    """:rename(#wildcard, From, To, Names, ^[{Name, New}, ...]): each name
+    of the list that From matches, with what its asterisks stand for put at
+    To's, in order: "*" to "*.bck" (BCKTSAV.ESP:206), "*.*" to "*.bck"
+    (BCKDSAV.ESP:175, a file's type changed).  INFERENCE"""
+    import re
+    import kl0 as K
+    pat, to = K.deref(m.x[0]).text, K.deref(m.x[1]).text
+    rx = re.compile('^' + '(.*)'.join(re.escape(p) for p in pat.split('*')) + '$', re.S)
+    out, t = [], K.deref(m.x[2])
+    while isinstance(t, K.Cons):
+        name = K.deref(t.args[0])
+        hit = rx.match(name.text)
+        if hit:
+            parts = to.split('*')
+            stars = list(hit.groups()) + [''] * len(parts)
+            out.append(K.Vec([name, K.Str(''.join(a + b for a, b in zip(parts, stars[:len(parts) - 1] + [''])))]))
+        t = K.deref(t.args[1])
+    return m.proceed() if m.unify(m.x[3], codes_list(K, out)) else m.fail()
 
 
 def gip_expand(m):
