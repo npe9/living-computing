@@ -97,31 +97,34 @@ PIPE5_SEEN = dict(date='2026-12-26', i_hit=504031670, i_miss=8242036, stall=5088
 # the bounded check's CU counts and timing, pinned (2026-12-22): 0-10000 and
 # the last stretch (caches empty at its start); a change of the CU's timing,
 # index or policy moves them (f5_cu.md "Injections": cu_timing_only)
-CU_BOUNDED = {'first': dict(i_miss=1878, d_read_miss=1837, d_read_stack_part=3, d_write_miss=786,
-                            d_write_stack_noload=7627, store_back=6760, stall_cycles=162550, wait_cycles=147999,
-                            bluesim=426329,
+# re-pinned 2026-12-27 for the split of R and S (readme/f5_pipeline.md "The split"): R / S less
+# in the open (b_setup), D one bundle further ahead (I misses up), the interlock's re-reads at
+# once and so more of them (b_s_redo), more eop words served (p_chain)
+CU_BOUNDED = {'first': dict(i_miss=1941, d_read_miss=1855, d_read_stack_part=3, d_write_miss=792,
+                            d_write_stack_noload=7627, store_back=6769, stall_cycles=164937, wait_cycles=151020,
+                            bluesim=419420,
                             # F5 pipeline: the timing oracle (ref/pu/readme/f5_pipeline.md); re-pinned
                             # 2026-12-24 for the second step (R / S overlap E, row 16): the
                             # I misses rise (D two ahead while R / S holds a bundle), R / S
                             # cycles fall
-                            p_cycles=247486, p_stall_read=57676, b_fetch=30701, b_setup=16883, b_refetch=1178,
-                            b_s_redo=769, b_s_ahead=9294, b_s_drop=1631,
+                            p_cycles=248875, p_stall_read=58892, b_fetch=28708, b_setup=10578, b_refetch=1172,
+                            b_s_redo=1629, b_s_ahead=9261, b_s_drop=1633,
                             # re-pinned 2026-12-25 for the CU's Harvard step (f5_cu.md "Harvard"):
                             # the I-cache served beside the D-cache over a shared main memory
-                            cu_dual=1283, cu_both_miss=10, i_mem_wait=1850, d_mem_wait=1703),
+                            cu_dual=1732, cu_both_miss=8, i_mem_wait=2418, d_mem_wait=2168),
               # re-pinned 2026-12-25 for the third step (the instruction boundary, row 21):
               # the first stretch is traced (a word a step, no eop chain): unchanged; the
               # last: no end record (b_run = p_cycles), 3004 eop words take S's set-up, E
               # ends sooner so R / S and D are less hidden (b_setup, b_fetch up), the
               # interlock's counts move with the earlier starts
-              'last': dict(i_miss=7314, d_read_miss=5624, d_read_stack_part=2, d_write_miss=892,
-                           d_write_stack_noload=199, store_back=2598, stall_cycles=246759, wait_cycles=235326,
-                           bluesim=579452,
-                           p_cycles=396441, p_stall_read=108215, b_fetch=113447, b_setup=69564, b_refetch=3957,
-                           b_refetch_cancel=2108, b_cancel=2263, b_s_redo=2654, b_s_ahead=23019, b_s_drop=4534,
-                           b_run=396441, p_chain=3027, p_chain_nooffer=20447, p_chain_npc=1902, p_chain_hz=1039,
+              'last': dict(i_miss=7673, d_read_miss=5636, d_read_stack_part=2, d_write_miss=892,
+                           d_write_stack_noload=199, store_back=2600, stall_cycles=258502, wait_cycles=248341,
+                           bluesim=560549,
+                           p_cycles=399367, p_stall_read=110919, b_fetch=118127, b_setup=43055, b_refetch=3902,
+                           b_refetch_cancel=2054, b_cancel=2263, b_s_redo=4532, b_s_ahead=23188, b_s_drop=4430,
+                           b_run=399367, p_chain=4261, p_chain_nooffer=18496, p_chain_npc=2160, p_chain_hz=1498,
                            # the CU's Harvard step, 2026-12-25 (as 'first')
-                           cu_dual=8168, cu_both_miss=92, i_mem_wait=7457, d_mem_wait=6745)}
+                           cu_dual=10776, cu_both_miss=82, i_mem_wait=12658, d_mem_wait=8063)}
 
 
 def cu_pinned(which, c):
