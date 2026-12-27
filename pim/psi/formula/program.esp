@@ -37,6 +37,7 @@ attribute window := 0, defs := [], done := 0, lines := [],
 local
 
 to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, F) :- stack_vector(X, _), !, freeze(X, F);
 to_slot(X, X);
 
 % ---- the window ---------------------------------------------------------

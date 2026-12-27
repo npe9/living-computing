@@ -24,11 +24,15 @@ runs now.** `python3 -I psi/disc.py run --route syntax` takes
 ex_bunkaiseki from the system menu (the held login.com's item
 `jo_exk##exec_bunkaiseki`): it reads Data:test.doc into the data pool
 (sentence.esp) and **stops in the held code**: `exception:
-('illegal_input', 'add on _G..')` at tjbunmyaku##sentence @e0. The held
+('illegal_input', 'an unbound variable stored in a heap vector ..')`
+under tjbunmyaku##sentence @df (since decision F6-47, 2026-12-27; before,
+`'add on _G..'` at @e0, the next goal of the same clause). The held
 test.doc has two empty lines before each title; sen_set/10 reads empty
 lines as states sen -> para -> para2 -> chap, and only `chap` ends a
 chapter. After two (para2) the title line falls to the last clause,
-whose `BN2 is BN + 1` meets the BN the para2 clause left unbound: the
+which files the sentence under the Para the para2 clause left unbound
+(a key in our list_index's entry) and whose `BN2 is BN + 1` meets the BN
+it left unbound: either way the
 firmware's illegal-input exception (kl0.Trapped), which nothing catches
 (no SIMPOS handler is modelled). A FINDING in held code and held data,
 like Utter's held route (checked again 2026-12-27, "Gap G2" below: not

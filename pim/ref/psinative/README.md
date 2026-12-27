@@ -165,6 +165,15 @@ The kernel's `new` is `kl0.py`'s default since F6 seventeenth, and its two
 steps that are not KL0 instructions of a kind held here (the values, blt
 1e) are `kl0.py`'s: two of its steps for every object made.
 
+### Brought up to integrate-3 (2026-12-27)
+
+The stricter held words (decisions F6-45 to F6-47, `ref/psi3/README.md`): a
+frozen list is no list to `list/1` and `jmpULST`, and is refused by a list
+pattern, a switch, unify and `==`; an unbound variable is not stored in a slot
+or a heap vector; `melt/2` runs here for a frozen term only, and `freeze/2` of a
+variable (`kl0.FrozenVar`) is left to `kl0.py`. Their four switches must be at
+their defaults.
+
 ### Kept on purpose, because it shows
 
 - Variables are numbered as `kl0.py` numbers them (`_G123` is printed in

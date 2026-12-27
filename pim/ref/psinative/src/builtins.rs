@@ -146,7 +146,8 @@ pub unsafe fn both_empty(a: O, b: O) -> R<bool> {
 #[inline(always)]
 unsafe fn heap_value(t: O) -> Option<O> {
     let t = deref(t);
-    if is_cons(t) && !frozen(t) {
+    // a list, or an unbound variable (F6-47)
+    if is_cons(t) && !frozen(t) || !is_bar(t) && is_var(t) {
         return None;
     }
     Some(obj(t))
@@ -391,7 +392,8 @@ pub unsafe fn exec(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
         0x00 => test!(is_atom(s.xd(a))),
         0x01 => test!(is_int(s.xd(a))),
         0x02 => test!(is_flt(s.xd(a))),
-        0x0c => test!(is_cons(s.xd(a))),
+        // a frozen list is none (kl0 is_list, F6-46)
+        0x0c => test!(is_list(s.xd(a))),
         0x10 => test!(bound_kind!(s.xd(a), |t| is_var(t))),
         0x16 => test!(!bound_kind!(s.xd(a), |t| is_var(t))),
         0x13 => {
@@ -535,7 +537,7 @@ pub unsafe fn exec(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
             let heap = is_heap(t);
             if heap && (0..n as usize).any(|i| {
                 let x = deref(lget(m, i));
-                is_cons(x) && !frozen(x)
+                is_cons(x) && !frozen(x) || !is_bar(x) && is_var(x)
             }) {
                 pyh!()
             }
@@ -573,11 +575,20 @@ pub unsafe fn exec(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
             next!()
         }
         0x3e => {
+            // a frozen variable is kl0.FrozenVar
+            if bound_kind!(s.xd(a), |t| is_var(t)) {
+                pyh!()
+            }
             let v = frozen_copy(s.xg(a))?;
             s.xs(b, v);
             next!()
         }
         0x3f => {
+            // F6-45: a list or stack vector not frozen is refused; a
+            // frozen variable, too, is kl0.py's
+            if !frozen(s.xd(a)) {
+                pyh!()
+            }
             let v = melted_copy(s.xg(a))?;
             s.xs(b, v);
             next!()
@@ -887,7 +898,7 @@ pub unsafe fn exec(e: *mut Eng, cp: *mut CodeN, off: i32) -> R<()> {
         }
         0xe0 => branch!(is_atom(s.xd(a))),
         0xe1 => branch!(is_int(s.xd(a))),
-        0xe5 => branch!(is_cons(s.xd(a))),
+        0xe5 => branch!(is_list(s.xd(a))),
         0xe8 => {
             let t = s.xd(a);
             branch!(is_int(t) || is_flt(t))

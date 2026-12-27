@@ -457,7 +457,7 @@ def binary_open5(m):
     full = K.deref(m.get_slot(node, 'full_name')).text.rsplit('.', 1)[0]
     data = csp.simpos_file_bytes(full)
     csp.binaries[id(node)] = [node, data, None, None]
-    m.set_slot(node, 'opened', K.Vec([mode, share]))
+    m.set_slot(node, 'opened', K.Vec([mode, share], heap=True))
     return m.proceed() if m.unify(m.x[0], node) else m.fail()
 
 

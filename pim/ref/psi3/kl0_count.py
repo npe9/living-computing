@@ -352,6 +352,8 @@ class CPU(K0.KL0PU):
         self.words = 0
 
     def step_kl0(self, upc):
+        if upc == 0x682d:       # stsubVC's way in (2529), its code in W16 not read (INFERENCE)
+            raise PU.Unmodelled(upc, 'the exception entry 682d')
         if upc == 0x682c:
             raise PU.Unmodelled(upc, 'the exception entry 682c, code %s' % (self.w.get(0x10),))
         if 0x6c05 <= upc <= 0x6c0f:
@@ -1187,7 +1189,7 @@ class Lock(object):
         if w[0] & 63 != FROZEN:
             return False
         mem, a, num = self.pu.mem, w[1], {}
-        todo = [(mem.get(a + 1), t)]
+        todo = [(mem.get(a + 1), Var() if isinstance(t, kl0.FrozenVar) else t)]
         while todo:
             e, x = todo.pop()
             x = deref(x)
@@ -1226,7 +1228,7 @@ class Lock(object):
             for i, e in enumerate(es):
                 mem[b + long + i] = e
             return (LIST if isinstance(x, Cons) else SVECT if long else 0x10 | n, b)
-        w, a = body(t), self.host(2)
+        w, a = body(Var() if isinstance(t, kl0.FrozenVar) else t), self.host(2)
         mem[a], mem[a + 1] = (INT, len(num)), w
         self.st[id(t)] = ((FROZEN, a), t)
         return (FROZEN, a)
@@ -1602,12 +1604,14 @@ SENDS = (0x73, 0x74, 0x75)
 # FINDING 1: a store into a slot or a heap vector whose value is a list, a stack
 # vector or an unbound variable takes the exception 682c with code 2
 # (137f-138f).  TM-388 (PDF p110, p138) prints the same rule: such a value
-# `cannot be saved in a slot'.  A LIST (decision F6-22, 2026-12-20): kl0.py
-# refuses it too, and both sides must (both_refuse).  An unbound variable or a
-# stack vector kl0.py still stores: the model's effect stands for both sides
-# there, each one counted (the census's calls with unbound arguments; none on
-# the boot).
+# `cannot be saved in a slot'.  A list (decision F6-22) and an unbound variable
+# (F6-47, 2026-12-20): kl0.py refuses it too, and both sides must
+# (both_refuse).  A stack vector kl0.py still stores (CAL's held text does):
+# the model's effect stands for both sides there, each one counted (none on the
+# boot, none in the census).
 HEAPSTORE = ('stSLOT', 'stFRST', 'stSCND', 'stVelm')
+# melt/2 of a list or stack vector that is not frozen (F6-45): the same trap
+TRAPS = HEAPSTORE + ('MELT', 'stsubVC')
 LOCALS = (0x60, 0x61, 0x62, 0x6c)
 YSTORE = (0x20, 0x21, 0x24, 0x25, 0x2c, 0x2e, 0x3c, 0x40, 0x42, 0x44, 0x46)
 # a gap may be stepped over (look-ahead) only where the model's change is in
@@ -1646,8 +1650,12 @@ def step(self, m):
     try:
         m.exec1()
     except kl0.Trapped:
-        if kind.split()[-1] in HEAPSTORE:
+        if kind.split()[-1] in TRAPS:
             self.both_refuse(m, cell, xs, at, kind)
+        raise
+    except kl0.Refusal as e:
+        if e.cause == 'frozen list':
+            self.not_a_list(m, code, off, cell, at, kind)
         raise
     if self.ctx is not ctx:
         # the model switched processes inside the instruction, or ran a
@@ -1677,7 +1685,7 @@ def step(self, m):
     except Gap as e:
         val = deref(xs.get(cell[3] & 255 if kind.split()[-1] in ('stSLOT', 'stVelm') else cell[3] >> 8 & 255))
         refused = (kind.split()[-1] in HEAPSTORE and str(e).startswith('682c')
-                   and (isinstance(val, Var) or isinstance(val, Vec) and not val.heap))
+                   and isinstance(val, Vec) and not val.heap)
         (self.refused if refused else self.gaps)[(kind, str(e))] += 1
         if refused:
             self.values[type(val).__name__] += 1
@@ -1889,18 +1897,38 @@ def seed(self):
 
 
 def both_refuse(self, m, cell, xs, at, kind):
-    """kl0.py refused a store into a slot or a heap vector (a list, F6-22):
-    the held words must take the exception 682c on it, code 2."""
+    """kl0.py refused a store into a slot or a heap vector (a list, F6-22;
+    an unbound variable, F6-47) or a melt (F6-45): the held words must take
+    the exception 682c on it, code 2."""
     if self.slot_kind(cell):
         self.prepare_slot(m, cell, xs)
     try:
         self.cellrun(at, self.pu.mem.lo[at])
     except Gap as e:
-        if str(e).startswith('682c') and 'code (0, 2)' in str(e):
+        if str(e).startswith('682c') and 'code (0, 2)' in str(e) or kind.split()[-1] == 'stsubVC' and str(e).startswith('682d'):
             self.trapped[kind] += 1
             return
         raise
-    raise Diff('%s %s: kl0.py refuses the store, the held words do it' % (self.where, kind))
+    raise Diff('%s %s: kl0.py refuses it, the held words do it' % (self.where, kind))
+
+
+def not_a_list(self, m, code, off, cell, at, kind):
+    """kl0.py refused to read a frozen list (F6-46): the held words must not
+    take it as a list, that is, not go where a list goes (the next cell; the
+    list target of a switch_on_term)."""
+    op = cell[3] >> 24 if cell[1] == 0x20 else None
+    to = off + (2 if op == 0xc9 else 3 + (code.cells[off + 2][3] & 0xffff) if op == 0xc6 else 1)
+    try:
+        pos = self.cellrun(at, self.pu.mem.lo[at])
+    except Gap as e:
+        if not (str(e).startswith('682c') and 'code (0, 2)' in str(e)):
+            raise
+        pos = None
+    if pos == self.addr((code, to)) and not (op == 0xc9 and _s16(code.cells[off + 1][3]) == 0):
+        # (a JNLST whose chain over every clause starts at the list clause has
+        # one address for both: 70 of the held 485 at a predicate's start)
+        raise Diff('%s %s: kl0.py refuses the frozen list, the held words read it' % (self.where, kind))
+    self.trapped[kind] += 1
 
 
 def whole_chain(self, m, code, off, cell, xs, nxt, pos):
@@ -2259,7 +2287,7 @@ def after_syn(self, m, tail, stack):
     self.check(m, failed=self.failed, stack=stack, local=True)
 
 
-for _f in (seed, both_refuse, whole_chain, strings, strwords, step, made, kernel_slot, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
+for _f in (seed, both_refuse, not_a_list, whole_chain, strings, strwords, step, made, kernel_slot, slot_kind, prepare_slot, prepare_send, target, model_call, sync, after, filled, check, nargs, describe, syn_step,
            after_syn):
     setattr(Lock, _f.__name__, _f)
 
@@ -2552,8 +2580,12 @@ def run_paragraph():
 # psi/espc.py; the words that run are held): each case's answer is R.
 # Variables that occur twice, a nested frozen term, a heap vector inside a
 # frozen list (the same vector after, not a copy: R is read from V), a frozen
-# vector, stack_vector/2 and melt/2 of what is not frozen; then four stores
-# of a list.
+# vector, stack_vector/2 and melt/2 of what is not frozen; list/1 on a frozen
+# list and a whole set_subvector/4; then four stores of a list; then the
+# refusals of F6-45 to F6-47 (2026-12-20): melt/2 of a list and a stack
+# vector (F6-45: 15, 16), a frozen list met by a pattern, unify, == and a
+# nested pattern (F6-46: 17-20), an unbound variable stored (F6-47: 21-25), a
+# list by set_subvector (26).
 FREEZE = """class zf has
 :go(C,K,R) :- :new(C,O), :put(O,K,R);
 instance
@@ -2564,10 +2596,46 @@ attribute s := nil;
         melt(O!s,[E|_]), set_first(E,7), first(V,R);
 :put(O,4,R) :- !, freeze({1,X,[X]},F), O!s:=F, melt(O!s,R);
 :put(O,5,R) :- !, stack_vector({a,b,c},N), melt(nil,A), melt([],B), melt("s",D), R=[N,A,B,D];
+:put(O,6,R) :- !, freeze([1,2],F), lt(F,R);
+:put(O,7,R) :- !, new_heap_vector(V,2), set_subvector(V,0,1,{5}), first(V,R);
 :put(O,11,R) :- !, O!s:=[1];
 :put(O,12,R) :- !, new_heap_vector(V,2), set_first(V,[1]);
 :put(O,13,R) :- !, new_heap_vector(V,2), set_second(V,[1]);
 :put(O,14,R) :- !, new_heap_vector(V,2), set_vector_element(V,1,[1]);
+:put(O,15,R) :- !, melt([1],R);
+:put(O,16,R) :- !, melt({1,2},R);
+:put(O,17,R) :- !, freeze([1,2],F), ix(F,R);
+:put(O,18,R) :- !, freeze([1,2],F), eq(F,[1,2],R);
+:put(O,19,R) :- !, freeze([1,2],F), eqq(F,[1,2],R);
+:put(O,20,R) :- !, freeze([1,2],F), nest([F],R);
+:put(O,21,R) :- !, ss(O,_);
+:put(O,22,R) :- !, new_heap_vector(V,2), s1(V,_);
+:put(O,23,R) :- !, new_heap_vector(V,2), s2(V,_);
+:put(O,24,R) :- !, new_heap_vector(V,2), sv(V,_);
+:put(O,25,R) :- !, new_heap_vector(V,2), sb(V,_);
+:put(O,26,R) :- !, new_heap_vector(V,2), set_subvector(V,0,1,{[1]});
+:put(O,27,R) :- !, fz(_,F), melt(F,R);
+:put(O,28,R) :- !, new_heap_vector(V,2), fs(V,_), second(V,F), melt(F,R);
+:put(O,29,R) :- !, fz(_,F), O!s:=F, freeze([O!s,O!s],G), melt(G,[A|_]), melt(A,R);
+local
+ss(O,X) :- O!s := X;
+fz(X,F) :- freeze(X,F);
+fs(V,X) :- freeze(X,F), set_vector_element(V,1,F);
+s1(V,X) :- set_first(V,X);
+s2(V,X) :- set_second(V,X);
+sv(V,X) :- set_vector_element(V,1,X);
+sb(V,X) :- set_subvector(V,0,1,{X});
+lt(X,yes) :- list(X), !;
+lt(_,other);
+ix([],nil) :- !;
+ix([A|_],A) :- !;
+ix(_,other);
+eq(X,X,yes) :- !;
+eq(_,_,other);
+eqq(X,Y,yes) :- X==Y, !;
+eqq(_,_,other);
+nest([[A|_]],A) :- !;
+nest(_,other);
 end.
 """
 
@@ -2639,7 +2707,7 @@ def run_freeze():
     ts, failed = espc.compile_text(FREEZE, 'simpos')
     assert not failed, failed
     out = []
-    for k in (1, 2, 3, 4, 5, 11, 12, 13, 14):
+    for k in list(range(1, 8)) + list(range(11, 30)):
         m = kl0.Machine(kl0.load_six(), max_steps=3000)
         for t in ts:
             m.lib.add(t)
@@ -2648,13 +2716,45 @@ def run_freeze():
         try:
             sols = kl0.call_class_method(m, 'simpos##zf', 'go', [k, kl0.Var()])
             why = re.sub(r'_G[0-9]+', '_', '; '.join(repr(s[1]) for s in sols)) or 'fails'
-        except kl0.Trapped:
+        except (kl0.Trapped, kl0.Refusal) as e:
+            if isinstance(e, kl0.Refusal) and e.cause != 'frozen list':
+                raise
             why = 'refused on both sides' if sum(lock.trapped.values()) == 1 else 'refused by kl0.py alone'
         except (Diff, Gap) as e:
             why = '%s: %s' % (type(e).__name__, e)
         finally:
             LOCK[0] = None
         out.append((k, why, lock))
+    return out
+
+
+def run_switches():
+    """F6-46 at ICOT's own switches: every predicate of the six held packages
+    whose first cell is a switch on argument 1 (JNLST, SWT), called with the
+    frozen list [1,2] there and the rest unbound.  Both sides refuse it or the
+    run stops (Diff).  -> Counter of (kind, what ended it)"""
+    m = kl0.Machine(kl0.load_six(), max_steps=2000)
+    out = collections.Counter()
+    for cid in list(m.lib.templates):
+        code = m.code(cid)
+        for off, p in code.preds.items():
+            c = code.cells.get(off)
+            if not c or c[1] != 0x20 or c[3] >> 24 not in (0xc6, 0xc9) or c[3] >> 16 & 255:
+                continue
+            lock = Lock(ahead=False, limit=None)
+            attach(lock)
+            f = kl0.frozen_copy(kl0.Cons(1, kl0.Cons(2, kl0.NIL)))
+            try:
+                for _ in m.solve((code, off), [f] + [kl0.Var() for _ in range(p.arity - 1)]):
+                    pass
+                why = 'ran'
+            except kl0.Refusal as e:
+                why = 'refused' if e.cause == 'frozen list' and sum(lock.trapped.values()) == 1 else e.cause
+            except (Diff, Gap) as e:
+                why = type(e).__name__
+            finally:
+                LOCK[0] = None
+            out[('JNLST' if c[3] >> 24 == 0xc9 else 'SWT', why)] += 1
     return out
 
 
@@ -2669,6 +2769,7 @@ def summary(which='all'):
         out.append('freeze and melt: %s; %d instructions, %d held words, %d distinct' % (
             ', '.join('%d %s' % r[:2] for r in fr), sum(r[2].n for r in fr), sum(r[2].words for r in fr),
             len(set().union(*(set(r[2].upcs) for r in fr)))))
+        out.append("a frozen list at ICOT's switches: " + ', '.join('%s %s %d' % (k + (n,)) for k, n in sorted(run_switches().items())))
         out.append('search_string_difference: %s' % ', '.join('%d %s' % r for r in run_ssd()))
         rows = run_held()
         c = collections.Counter(r[3] or r[4].split(':')[0] for r in rows)
@@ -2705,23 +2806,33 @@ def summary(which='all'):
 # by blt 1e / set_slot/3 on the held words too: freeze and melt 321 -> 546
 # instructions, the held census 28,504 -> 31,258 of 98 -> 99 kinds (the
 # same outcomes); re-pinned by tools/repin.py --kl0-count
+# F6-45 to F6-47 (a7a0's change, on this tree 2026-12-27): freeze and melt gained
+# cases 6, 7, 15-29 (546 -> 1,908 instructions); the switches' line is new; the held
+# census refuses its 192 stores of an unbound argument on both sides (433 -> 522 of
+# 522 alike, 192 -> 0 stores refused); the boot 75,738 -> 76,326 (post_queue's cell
+# has a third element, one kind more)
 PINS = [
     'paragraph##predicate_bottom_icon draw_box/7: returns a list of 6; 109 instructions, 13 kinds, 195 '
     'held words, 28 distinct',
     'paragraph##array_index_buffer get_at/7: returns a list of 2; 154 instructions, 22 kinds, 660 held '
     'words, 109 distinct',
     "freeze and melt: 1 [[a,_],[_|_],{1,_,{3,_}},<simpos##zf>,string#'abc',{1,2,3,4,5,6,7}], 2 [1,_], "
-    "3 7, 4 {1,_,[_]}, 5 [3,nil,[],string#'s'], 11 refused on both sides, 12 refused on both sides, 13 "
-    'refused on both sides, 14 refused on both sides; 546 instructions, 5575 held words, 538 distinct',
+    "3 7, 4 {1,_,[_]}, 5 [3,nil,[],string#'s'], 6 other, 7 5, 11 refused on both sides, 12 refused on "
+    'both sides, 13 refused on both sides, 14 refused on both sides, 15 refused on both sides, 16 '
+    'refused on both sides, 17 refused on both sides, 18 refused on both sides, 19 refused on both '
+    'sides, 20 refused on both sides, 21 refused on both sides, 22 refused on both sides, 23 refused '
+    'on both sides, 24 refused on both sides, 25 refused on both sides, 26 refused on both sides, 27 '
+    '_, 28 _, 29 _; 1908 instructions, 18193 held words, 647 distinct',
+    "a frozen list at ICOT's switches: JNLST refused 485, SWT operand 1, SWT pool 1, SWT refused 27",
     'search_string_difference: 1 -3 value equal, tag 03, 2 2 value equal, tag 03, 3 -3 value equal, tag 0e, '
     '4 2 value equal, tag 0e, 5 fails on both sides, 6 0 value equal, tag 03, 7 -1 value equal, tag 03, '
     '8 -8 value equal, tag 03, 9 7 value equal, tag 03',
-    'held census: Diff 5, Gap 3, exception 18, failure 13, refused 163, step limit 1, success 327; 433 of '
-    '522 end alike with no store refused; 31246 instructions of 99 kinds, 209716 held words, 705 '
-    'distinct; 192 stores refused',
+    'held census: Diff 5, Gap 3, exception 102, failure 13, refused 161, step limit 1, success 245; 522 of '
+    '522 end alike with no store refused; 30889 instructions of 98 kinds, 208417 held words, 703 '
+    'distinct; 0 stores refused',
     # the printer system (integrate-2, 2026-12-27): the coordinator's start wakes the
     # spooler and the net printer, whose waiting/1 and next_job/5 are models: 4 -> 6
-    "our recreated SIMPOS: 75738 instructions of 106 kinds, 360240 held words, 1106 distinct; combined steps 1280; Python models 6 (device calls 630, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32486 75738; would suspend: no process is ready: <simpos##process> is suspended",
+    "our recreated SIMPOS: 76326 instructions of 107 kinds, 361346 held words, 1109 distinct; combined steps 1280; Python models 6 (device calls 630, guard calls 16); the kernel's new 88; change_process 7 (6 blt 99, 5398 held words, 279 distinct, 336 registers kept); stores refused 0; every clause 1; quiet at 32500 76326; would suspend: no process is ready: <simpos##process> is suspended",
     # (74,017 instructions, 352,335 words, 1,097 distinct before the stand-ins of
     # integrate-1 and TXTSTRCT, GRAPE and ICOTEXT beside it, integrate-2, 2026-12-27)
     # F6 sixteenth (decision F6-33): R07 against the saved R0e
@@ -2756,6 +2867,10 @@ def _heap_copied(old):
 
 # wrong behaviours put into kl0.py (this process's module only)
 KL0INJ = {'kl0_list_in_slot': lambda: setattr(kl0, 'heap_value', _list_kept),
+          # F6-45 to F6-47: kl0.py's behaviour before them
+          'kl0_melt_copies': lambda: setattr(kl0, 'MELT_REFUSES', False),
+          'kl0_frozen_read': lambda: setattr(kl0, 'FROZEN_LIST_REFUSED', False),
+          'kl0_unbound_stored': lambda: setattr(kl0, 'UNBOUND_STORE_REFUSED', False),
           # thirteenth milestone: decision F6-11's rival in kl0.py (the opposite sign)
           'kl0_ssd_sign_swapped': lambda: setattr(kl0, 'SSD_SIGN_SWAPPED', True),
           'kl0_freeze_copies_heap': lambda: setattr(kl0, '_struct_copy', _heap_copied(kl0._struct_copy)),
@@ -2872,8 +2987,9 @@ def main(argv):
             print(x)
         return 0
     if argv[:1] == ['--check']:
-        bad = 0
-        for got, pin in zip(summary(), PINS):
+        lines = summary()
+        bad = len(lines) != len(PINS)
+        for got, pin in zip(lines, PINS):
             bad += got != pin
             print(('ok    ' if got == pin else 'FAIL  pinned: %s\n      got: ' % pin) + got)
         print('%s kl0_count: our recreated SIMPOS and the held methods on the held PSI-III microcode' % (

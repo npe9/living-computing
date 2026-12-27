@@ -964,7 +964,7 @@ class Step3eRows(unittest.TestCase):
             op(code, 7, 0, 0, 0, 0)
             self.assertEqual(m.pc[1], 8)
         m.reset()
-        self.assertEqual(len(K.call_class_method(m, 'pimfep##pimfep_message_log', 'log', [K.Var()])), 1)
+        self.assertEqual(len(K.call_class_method(m, 'pimfep##pimfep_message_log', 'log', [3])), 1)     # (bound since F6-47: it is stored)
 
     def test_vector_puts(self):
         # pmi b1 on held code: HLCAPRSUB.ESP:425-427 make_nest_vector(2, a, F)
@@ -1959,8 +1959,11 @@ class Census(unittest.TestCase):
         # gap G1 (2026-12-27, METHOD_CUT; row by row): pseudo_csp_address_table
         # csp_mm_reg/3 success -> failure (avoid_reg/1's cut and fail met by
         # the census's unbound name, test_held_avoid_reg)
-        self.assertEqual(out, {'refused': 164, 'success': 332, 'failure': 15, 'step limit': 1,
-                               'exception': 18})
+        # F6-47 (2026-12-20; every changed row listed): 89 rows now stop on
+        # the store of an unbound variable, each the census's own argument:
+        # success -82, refused -2, and 5 that were exceptions before
+        self.assertEqual(out, {'refused': 162, 'success': 250, 'failure': 15, 'step limit': 1,
+                               'exception': 102})
         # the one method the register cut (pmi dd/de) decides here: it fails
         # cleanly with unbound arguments (no source held)
         (r,) = [r for r in rows if r[:3] == ('pimmcsp##pseudo_csp_csbreak_address_table',
@@ -1999,7 +2002,7 @@ class Census(unittest.TestCase):
             # ('unbound receiver' 24 -> 26)
             # Utter (2026-12-09): state_pe run/3 goes past blt 63 to a send
             # to an unbound receiver (26 -> 27)
-            'no method': 56, 'no slot': 40, 'built-in': 24, 'unbound receiver': 27,
+            'no method': 56, 'no slot': 40, 'built-in': 24, 'unbound receiver': 26,
             # step 3d: subtract_immediate with R != A is witnessed, so six
             # methods go further; five stopped at divide_immediate (R != A)
             # and up_down_icon code/4 at an unbound argument.  Step 3e:
@@ -2043,7 +2046,7 @@ class Census(unittest.TestCase):
             # exception: 27 -> 9
             # F6 seventh milestone: scroll_bar_icon code/4 (f5 as blt 67)
             # succeeds: 9 -> 8
-            'receiver a slot constant': 9, 'unbound argument': 8})
+            'receiver a slot constant': 8, 'unbound argument': 8})
             # step 3n: pmi 36 rowed: its 3 rows succeed (the count above)
             # step 3g: pmi c3 (retry) witnessed: pe_registers
             # register_type/3 succeeds (its unbound first argument takes
@@ -2120,8 +2123,12 @@ class SlotListSharing(unittest.TestCase):
         m, v, o = K.fep_machine(), K.Var(), K.Var()
         seen = []
         for _ in m.solve_send(K.ClassRef('simpos##list'), 'create', [o, K.ClassRef('simpos##list')]):
-            for _ in m.solve_send(K.deref(o), 'put_contents', [v, K.deref(o)]):
-                seen.append(type(K.deref(v)))
+            # (since F6-47, 2026-12-20, the store itself is refused; a head
+            # [X|L] would bind V to a list and store that)
+            with self.assertRaises(K.Trapped):
+                for _ in m.solve_send(K.deref(o), 'put_contents', [v, K.deref(o)]):
+                    pass
+            seen.append(type(K.deref(v)))
         self.assertEqual(seen, [K.Var])
 
     def test_trace_sees_every_cell(self):
@@ -2141,6 +2148,137 @@ class SlotListSharing(unittest.TestCase):
         self.assertGreater(len(warm.dec), 0)
         self.assertGreaterEqual(len(cold), 4)
         self.assertEqual(traced(warm), cold)
+
+
+class HeldStricter(unittest.TestCase):
+    """The four cases of 2026-12-20 where the held KL0 words are stricter than
+    kl0.py (docs/pu_fast_plan.md F6-45 to F6-48; ref/psi3/kl0_count.py runs
+    the same cases on the held words).  Injections:
+    tools/injections/kl0_held_stricter.json, OBSERVED there."""
+    PROG = """class zh has
+:new_one(C,O) :- :new(C,O);
+:make_queue(C,Q) :- :create(#post_queue,Q);
+instance
+attribute s := nil;
+:melt(O,X,R) :- melt(X,R);
+:pattern(O,[A|_],A);
+:is_list(O,X) :- list(X);
+:same(O,X,X);
+:equal(O,X,Y) :- X == Y;
+:store(O,X) :- O!s := X;
+:first(O,X) :- new_heap_vector(V,2), set_first(V,X);
+:pair(O,{A,_},A);
+:heap(O,V) :- new_heap_vector(V,2), set_first(V,5), set_second(V,6);
+:frz(O,X,R) :- freeze(X,F), O!s := F, melt(O!s,R);
+:isf(O,X) :- freeze(X,F), frozen(F,_);
+end.
+"""
+    _m = None
+
+    @classmethod
+    def setUpClass(cls):
+        import espc
+        ts, failed = espc.compile_text(cls.PROG, 'simpos')
+        assert not failed, failed
+        cls.m = K.fep_machine()
+        for t in ts:
+            cls.m.lib.add(t)
+        cls.o = K.make_instance(cls.m, 'simpos##zh')
+
+    def go(self, sel, *args):
+        self.m.reset()
+        return sum(1 for _ in self.m.solve_send(self.o, sel, list(args) + [self.o]))
+
+    def trap(self, sel, *args):
+        with self.assertRaises(K.Trapped) as e:
+            self.go(sel, *args)
+        self.assertEqual(e.exception.kind, 'illegal_input')
+
+    def test_melt_not_frozen(self):
+        # F6-45
+        self.trap('melt', K.Cons(1, K.NIL), K.Var())
+        self.trap('melt', K.Vec([1]), K.Var())
+        for t in (K.frozen_copy(K.Cons(1, K.NIL)), K.NIL, 3, K.Vec([1], heap=True)):
+            self.assertEqual(self.go('melt', t, K.Var()), 1)
+
+    def test_frozen_list_read(self):
+        # F6-46: a pattern, unify and == stop loud; list/1 fails
+        f, l = K.frozen_copy(K.Cons(1, K.NIL)), K.Cons(1, K.NIL)
+        for sel, args in (('pattern', (f, K.Var())), ('same', (f, l)), ('equal', (f, l))):
+            with self.assertRaises(K.Refusal) as e:
+                self.go(sel, *args)
+            self.assertEqual(e.exception.cause, 'frozen list', sel)
+        self.assertEqual((self.go('is_list', f), self.go('is_list', l)), (0, 1))
+        self.assertEqual((self.go('same', f, f), self.go('equal', f, f)), (1, 1))     # the same word
+
+    def test_unbound_stored(self):
+        # F6-47
+        self.trap('store', K.Var())
+        self.trap('first', K.Var())
+        for t in (K.NIL, 3, K.Vec([1], heap=True)):
+            self.assertEqual(self.go('store', t), 1)
+
+    def test_unbound_frozen_is_stored(self):
+        # freeze/2 of an unbound variable gives a frozen term (PRINTED,
+        # program-e.tex:1913; held words alike, kl0_count cases 27 to 29),
+        # which a slot takes and melt/2 gives back as a new variable
+        v, r = K.Var(), K.Var()
+        self.assertEqual((self.go('frz', v, r), self.go('isf', K.Var())), (1, 1))
+        self.m.reset()
+        next(self.m.solve_send(self.o, 'frz', [v, r, self.o]))
+        self.assertIsInstance(K.deref(r), K.Var)
+        self.assertIsNot(K.deref(r), K.deref(v))
+        # ICOT's own use: scsi_low_if reset/2 makes the result variable,
+        # scsi_communicator @242-243 freezes it and stores it.  The run
+        # goes on to the unset channel, its stop before F6-47
+        row = K.census_row(K.fep_machine(), 'pimscsi##scsi', 'class', 'reset', 1)
+        self.assertEqual(row[3:5], ('refused', 'receiver a slot constant'))
+
+    def test_stack_vector_still_stored(self):
+        # F6-47, stopped: CAL's held text stores {"root"} (cal-esp
+        # astrnd.esp:70), though the held words refuse it
+        self.assertEqual(self.go('store', K.Vec([1])), 1)
+
+    def test_heap_vector_matches(self):
+        # F6-48, open: kl0.py still takes a heap vector apart by a pattern,
+        # which the held GVCT2 does not
+        v = K.Var()
+        self.assertEqual(self.go('heap', v), 1)
+        self.m.reset()
+        self.assertEqual(self.go('pair', K.Vec([5, 6], heap=True), K.Var()), 1)
+
+    def test_queue_keeps_the_callers_freezing(self):
+        # post_queue gives a list back melted, and what the caller froze
+        # itself frozen (GRAPE msgport.grape:30-36)
+        m, q = self.m, K.Var()
+        m.reset()
+        next(m.solve_send(K.ClassRef('simpos##post_queue'), 'create', [q, K.ClassRef('simpos##post_queue')]))
+        q = K.deref(q)
+        for t in (K.Cons(1, K.NIL), K.frozen_copy(K.Cons(2, K.NIL))):
+            m.reset()
+            next(m.solve_send(q, 'add_object', [t, q]))
+        got = []
+        for _ in range(2):
+            m.reset()
+            r = K.Var()
+            next(m.solve_send(q, 'remove_object', [r, q]))
+            got.append((repr(K.deref(r)), getattr(K.deref(r), 'frozen', False)))
+        self.assertEqual(got, [('[1]', False), ('[2]', True)])
+
+    def test_slot_sends_are_the_slot(self):
+        # get_slot/3 and set_slot/3: the slot's own word (GRAPE
+        # ctl.grape:73-74 melts after get_slot/3)
+        m, o = self.m, self.o
+        f = K.frozen_copy(K.Cons(1, K.NIL))
+        m.reset()
+        self.assertTrue(any(True for _ in m.solve_send(o, 'set_slot', [K.Atom('s'), f, o])))
+        r = K.Var()
+        m.reset()
+        next(m.solve_send(o, 'get_slot', [K.Atom('s'), r, o]))
+        self.assertIs(K.deref(r), f)
+        m.reset()
+        with self.assertRaises(K.Trapped):
+            any(True for _ in m.solve_send(o, 'set_slot', [K.Atom('s'), K.Cons(1, K.NIL), o]))
 
 
 class F6NinthMilestone(unittest.TestCase):
