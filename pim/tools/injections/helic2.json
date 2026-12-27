@@ -1,0 +1,80 @@
+{
+ "about": "psi/readme/helic2.md (HELIC-II, IFS No.54, 2026-12-27); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_helic2.py"
+ ],
+ "injections": [
+  {
+   "name": "method_cut_not_applied",
+   "file": "psi/kl0.py",
+   "old": "1 if self.method_cut and len(op) > 3 else 0",
+   "new": "0"
+  },
+  {
+   "name": "method_cut_when_off",
+   "file": "psi/kl0.py",
+   "old": "1 if self.method_cut and len(op) > 3 else 0",
+   "new": "1 if len(op) > 3 else 0",
+   "tests": [
+    "psi/test_helic2.py::Methods"
+   ],
+   "expect": [
+    "test_method_cut"
+   ]
+  },
+  {
+   "name": "named_class_is_own_class",
+   "file": "psi/kl0.py",
+   "old": "            cid, section = named, 'instance'\n",
+   "new": "            cid, section = recv.cid, 'instance'\n",
+   "tests": [
+    "psi/test_helic2.py::Methods"
+   ],
+   "expect": [
+    "test_named"
+   ]
+  },
+  {
+   "name": "named_method_a_plain_send",
+   "file": "psi/espc.py",
+   "old": "            if m[0] == 'cmp' and m[1] == ':' and len(m[2]) == 2 and m[2][1][0] == 'cmp'",
+   "new": "            if False and m[0] == 'cmp' and m[1] == ':' and len(m[2]) == 2 and m[2][1][0] == 'cmp'"
+  },
+  {
+   "name": "character_one_dot_wider",
+   "file": "psi/helic2_simpos.py",
+   "old": "m.unify(m.x[1], r[2]) and",
+   "new": "m.unify(m.x[1], r[2] + 1) and"
+  },
+  {
+   "name": "hash_mend_the_other_wording",
+   "file": "psi/helic2.py",
+   "old": "b'X1 = 1')",
+   "new": "b'X1 = 0')",
+   "expect": [
+    "test_screens"
+   ]
+  },
+  {
+   "name": "one_click_fewer",
+   "file": "psi/helic2.py",
+   "old": "684]] * 70",
+   "new": "684]] * 68"
+  },
+  {
+   "name": "tree_children_dropped",
+   "file": "psi/helic2.py",
+   "old": "tuple(sorted(map(tree, why[n]))))",
+   "new": "())"
+  },
+  {
+   "name": "lib_exe_not_made",
+   "file": "psi/helic2.py",
+   "old": "    'lib.exe': 'CBR>BG>lib.exe', ",
+   "new": "    ",
+   "expect": [
+    "test_built"
+   ]
+  }
+ ]
+}

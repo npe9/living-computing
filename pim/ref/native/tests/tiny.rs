@@ -168,3 +168,25 @@ fn or_and_complement() {
     assert_eq!(run(COMPLEMENT, i(5), i(0)), Some(i(-6)));
     assert_eq!(run(COMPLEMENT, w(ATOM, 9), i(0)), None);
 }
+
+/// the heap limit (OURS, pimm.py alloc; ref_merger_wait.py part 7): an
+/// allocation larger than its margin that crosses it asks for the
+/// collection, small ones past it end the run
+#[test]
+fn a_large_copy_crosses_the_heap_limit() {
+    let mut m = machine(program());
+    m.heap_lo = Some(m.hp);
+    m.heap_limit = 100_000;
+    let start = m.hp;
+    for _ in 0..25 {
+        m.alloc(3_800).unwrap();
+    }
+    assert!(!m.gc_request);
+    for n in [32_768, 10, 32_768, 10] {
+        m.alloc(n).unwrap();
+    }
+    assert!(m.gc_request);
+    m.alloc(4_000).unwrap();
+    assert!(m.alloc(2_000).is_err());
+    assert_eq!(m.hp - start, 95_000 + 2 * 32_778 + 4_000);
+}

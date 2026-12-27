@@ -93,6 +93,8 @@ class Helic2(A.App):
     options = ('--set-in-place',)
     sav = None
     mends = {'helic2/IF/PROGRAM/EXPLAIN/cbrtrans.esp': MEND}
+    screens = dict(model='helic2_1_models.png', object='helic2_2_conclusions.png', tree='helic2_3_tree.png',
+                   statute='helic2_4_statute.png', case='helic2_5_case.png')
     lines = START + ['load("%s")' % (LEGAL + BUILT['plib.sav']), 'listener',
                      'take("%sCOM>load_all_eng.com").' % LEGAL]
 
@@ -274,7 +276,7 @@ def crimes(ms):
     for m in ms:
         for o in split(m[4]):
             o = split(o)
-            if o[1] == '[constituteCrime]':
+            if len(o) == 3 and o[1] == '[constituteCrime]':     # not `-{..}`, a denied one
                 a = dict(re.match(r'(\w+)\((\w+)\)$', x).groups() for x in split(o[2]))
                 k = a['agent'], a['action'], a['crimeName']
                 out[k] = out.get(k, 0) + 1

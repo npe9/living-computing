@@ -68,6 +68,15 @@
    ]
   },
   {
+   "name": "large_copy_ends_the_run",
+   "file": "ref/pimm/pimm.py",
+   "old": "            if n > HEAP_INSURANCE:\n",
+   "new": "            if False:\n",
+   "tests": [
+    "ref/pimm/ref_merger_wait.py"
+   ]
+  },
+  {
    "name": "purge_keeps_old_versions",
    "file": "psi/quixote_simpos.py",
    "old": "    keep_but(m, d, [K.deref(e.args[1]) for e in hit])\n",

@@ -315,6 +315,8 @@ Ordered:
    (`esp_census.md`). The cost does not count refused predicates; a row
    with many (desq 995, gog_kl1 1,105) is more espc work than its class
    count says.
+   **Done 2026-12-27: quixote and helic2** (`psi/readme/quixote.md`,
+   `psi/readme/helic2.md`).
 
 ## 4. ESP applications for SIMPOS alone (15 held, 1 lost)
 

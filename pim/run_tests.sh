@@ -216,6 +216,8 @@ echo "=== PSI side: the font sweep: no missing-glyph box, the default font's par
 python3 -I psi/test_font_sweep.py
 echo "=== PSI side: QUIXOTE (IFS No.11) on PIMOS and SIMPOS: its FEP sockets, the client's dialogue against the printed answers, the persistence manager's packets replayed (psi/readme/quixote.md) ==="
 python3 -I psi/test_quixote.py
+echo "=== PSI side: HELIC-II (IFS No.54) on PIMOS and SIMPOS: its linked session replayed, the screens, the engines' models (psi/readme/helic2.md) ==="
+python3 -I psi/test_helic2.py
 python3 -I tools/font_sweep.py check "$WINFB_MISSING_LOG" "$WINFB_PARTNER_LOG"
 python3 -I tools/font_sweep.py scan | tail -1
 unset WINFB_MISSING_LOG WINFB_PARTNER_LOG

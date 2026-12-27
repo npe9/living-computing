@@ -16,6 +16,10 @@ merger's input, O its output.
 4. An output already [] is closed; an output bound to another value refused.
 5. mark_bound: a variable reached MRB on, bound to an MRB-off one, keeps the
    MRB in its cell; without the switch the cell is as before.
+7. The heap limit (OURS): an allocation larger than its margin that crosses it
+   asks for the collection and does not end the run; the next small one past
+   it neither; one more than the limit in small ones does (HELIC-II, IFS
+   No.54, copies strings of 65,535 characters).
 6. apply(p/20, {1, .., 20}, ): the last argument arrives; 32 are refused.
 
 Injections: tools/injections/quixote.json."""
@@ -134,6 +138,20 @@ def check():
             want('6 apply of 20', (out, term(m, x)), (None, 20))
         else:
             want('6 apply of 32', 'built-in exception: apply' in (out or ''), True)
+    m = pimm.Machine()
+    m.heap_lo, m.heap_limit, m.gc_request = m.hp, 100_000, False
+    for _ in range(25):
+        m.alloc(3_800)
+    want('7 below the margin', m.gc_request, False)
+    try:
+        for n in (32_768, 10, 32_768, 10):
+            m.alloc(n)
+        want('7 large ones cross it', m.gc_request, True)
+        m.alloc(4_000)
+        m.alloc(2_000)
+        want('7 small ones past it', 'taken', 'refused')
+    except RuntimeError as e:
+        want('7 the end', (str(e), m.hp - m.heap_lo), ('heap full: past the heap limit', 95_000 + 2 * 32_778 + 4_000))
     return bad
 
 
@@ -143,7 +161,7 @@ def main():
         print('ref merger wait: FAIL %d: %r' % (len(bad), bad))
         return 1
     print('ref merger wait: PASS (a merger input met with a variable goals wait on, with a waiting goal '
-          'and with another input; an output already []; mark_bound; apply of 20)')
+          'and with another input; an output already []; mark_bound; apply of 20; the heap limit and large copies)')
     return 0
 
 

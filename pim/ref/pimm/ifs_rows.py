@@ -106,7 +106,7 @@ PINNED = {
     'p_chal_gdcc3': ('STOPS', 'failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element '
                      'Caller> std_block: c'),
     'pax': ('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP '),
-    'helic2': ('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '),
+    'helic2': ('RUNS-DIFFERS', '- (psi/readme/helic2.md: with its ESP ha'),
 }
 
 
@@ -644,6 +644,5 @@ def define_rows(row0, archive):
         static=('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), '
                 'run in the SIMPOS debugger (README:23-25); no translated grammar is shipped'))
     row('helic2', no=54, archive='exper-apps/pimos/helic2.tar.Z',
-        static=('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '
-                '(compile.param, listener.com, CBR>BG>*.exe, ...); plib.sav is text, cbr.exe '
-                'and cbr_eng.exe JIS-converted'))
+        static=('RUNS-DIFFERS', '- (psi/readme/helic2.md: with its ESP half, the lost build products made '
+                'again from its own source; 13 crime trees, its paper prints 12; 390 of 590 files missing)'))

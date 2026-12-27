@@ -82,5 +82,5 @@ builds the parser with gcc and compares).
     python3 ref/pimm/ref_merger_wait.py
 
 `SNAP` is `ref/native`'s export of the PIMOS checkpoint (`../../MULTICORE.md`).
-The live run is 133,825,607 instructions, 12 s. The injections: 13, all caught
+The live run is 133,825,607 instructions, 12 s. The injections: 14, all caught
 (OBSERVED 2026-12-27).
