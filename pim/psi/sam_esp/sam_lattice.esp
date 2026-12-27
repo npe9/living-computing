@@ -1,0 +1,194 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_lattice, the lattice algorithms.
+%
+% DOCUMENTED:
+%   - basis reduction over Z: TR-155 p. 3 definition 1 and p. 7 (2-4 (A)),
+%     TR-365 p. 7 definition 2.10 (2.15) and p. 9 example 2.1: the basis is
+%     kept with |mu_ij| =< 1/2 and changed until |B*_i|^2 >= 1/2
+%     |B*_(i-1)|^2 (Kaltofen's condition, the one the reports say they
+%     take, not Lenstra's 3/4);
+%   - factor/3: TR-155 p. 2 (2-1 (i)-(iii)), TR-365 pp. 15-23 (algorithm
+%     4.1): one irreducible factor H modulo p, lifted to p^k; for m = l,
+%     l+1, ..., n-1 the lattice L_m with the basis { p^k X^i, i < l } and
+%     { H X^j, j =< m - l }; the first short vector with |F|^m |B|^n <
+%     p^(k l) (TR-365 (4.22), theorem 4.4) is the irreducible factor that H
+%     divides; none: F is irreducible.  k by TR-365 (4.40), with delta =
+%     2^((n-1)/2) (4.50) and c(F) = binomial(2n, n)^(1/2) |F| (4.36).  F not
+%     monic: F0(X) = lc^(n-1) F(X / lc), TR-365 (4.1), (4.2);
+%   - gcd/3: TR-365 p. 11 algorithm 3.1 and p. 14 example 3.1, the GCD of
+%     two integers from a lattice of dimension 2.  (3.12) prints a' = 2|a| +
+%     1 and (3.13) uses |a| + 1; the assumption 3.2, d(a') >= delta d(a) + 1
+%     with delta = 2, asks for the first, used here.
+% Whether SAM itself factored by lattices is not said by any document held
+% (TM-475 p. 3: the C prototype had the norm method only); it is a command
+% of its own here (OURS).
+% OURS: the Gram-Schmidt numbers kept as integers (d_i, lambda_ij).
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TR-155, TR-365)
+
+class sam_lattice has
+
+% (A method finds its result in Out and only then unifies it with the
+% argument, so that a call may give the result it expects.)
+
+% the reduced basis of a list of independent integer vectors
+:reduce(_, Bs, Rs) :- !, reduce(Bs, [], Rs);
+% the irreducible factors of a square-free primitive coefficient list
+:factor(_, Cs, Ls) :- !, factor(Cs, Ls);
+:gcd(_, A, B, G) :- !, gcd(A, B, Out), G = Out;
+
+local
+
+length([], N, N) :- !;
+length([_ | T], N0, N) :- N1 = N0 + 1, length(T, N1, N);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+zadd(A, B, C) :- :add(#sam_integer, A, B, C);
+zmul(A, B, C) :- :multiply(#sam_integer, A, B, C);
+
+% ---- basis reduction.  Done: the part reduced, the last vector first, as
+% {B, Lambda, D, D1}: Lambda = [lambda_(i,i-1), ..., lambda_(i,1)], D = d_i,
+% D1 = d_(i-1)
+
+reduce([], Done, Rs) :- !, vectors(Done, [], Rs);
+reduce([B | Bs], [], Rs) :- !, dot(B, B, 0, D), reduce(Bs, [{B, [], D, 1}], Rs);
+reduce([B | Bs], Done, Rs) :- lambdas(Done, B, Ls), size_reduce(Done, B, Ls, B1, Ls1), Done = [{_, _, D1, _} | _],
+        dot(B1, B1, 0, X), last_d(Done, Ls1, X, D), step(D, D1, B1, Ls1, Bs, Done, Rs);
+
+vectors([], Rs, Rs) :- !;
+vectors([{B, _, _, _} | Done], Rs0, Rs) :- vectors(Done, [B | Rs0], Rs);
+
+dot([X | A], [Y | B], S0, S) :- !, zmul(X, Y, Z), zadd(S0, Z, S1), dot(A, B, S1, S);
+dot(_, _, S, S);
+
+% lambda_(k,j) for every j before k, the last j first
+lambdas([], _, []) :- !;
+lambdas([{Bj, Lj, _, _} | Done], B, [L | Ls]) :- lambdas(Done, B, Ls), dot(B, Bj, 0, U), project(Done, Lj, Ls, U, L);
+
+% u := (d_i u - lambda_ki lambda_ji) / d_(i-1) for i = 1, ..., j - 1
+project([], _, _, U, U) :- !;
+project([{_, _, D, D1} | Done], [Lj | Ljs], [Lk | Lks], U0, U) :- project(Done, Ljs, Lks, U0, U1),
+        zmul(D, U1, X), zmul(Lk, Lj, Y), :subtract(#sam_integer, X, Y, Z), :exact(#sam_integer, Z, D1, U);
+
+last_d(Done, Ls, U0, U) :- project(Done, Ls, Ls, U0, U);
+
+% |mu_kj| =< 1/2 for j = k - 1 down to 1
+size_reduce([], B, Ls, B, Ls) :- !;
+size_reduce([{Bj, Lj, D, _} | Done], B, [L | Ls], B2, [L1 | Ls2]) :- nearest(L, D, Q), reduce_by(Q, Bj, Lj, D, B, L, Ls, B1, L1, Ls1),
+        size_reduce(Done, B1, Ls1, B2, Ls2);
+
+nearest(L, D, Q) :- zmul(L, 2, X), zadd(X, D, Y), zmul(D, 2, Z), :modulo(#sam_integer, Y, Z, R),
+        :subtract(#sam_integer, Y, R, W), :exact(#sam_integer, W, Z, Q);
+
+reduce_by(0, _, _, _, B, L, Ls, B, L, Ls) :- !;
+reduce_by(Q, Bj, Lj, D, B, L, Ls, B1, L1, Ls1) :- :negate(#sam_integer, Q, Q1), row(Bj, Q1, B, B1), row(Lj, Q1, Ls, Ls1),
+        zmul(Q1, D, X), zadd(L, X, L1);
+
+row([Y | B], X, [T | Ts], [Z | C]) :- !, zmul(X, Y, U), zadd(U, T, Z), row(B, X, Ts, C);
+row(_, _, T, T);
+
+% 2 |B*_k|^2 >= |B*_(k-1)|^2, that is 2 d_k d_(k-2) >= d_(k-1)^2: go on;
+% else the last vector goes back and B before it
+step(D, D1, B, Ls, Bs, Done, Rs) :- Done = [{_, _, _, D2} | _], zmul(D, D2, X), zmul(X, 2, Y), zmul(D1, D1, Z),
+        :compare(#sam_integer, Y, Z, S), S >= 0, !, reduce(Bs, [{B, Ls, D, D1} | Done], Rs);
+step(_, _, B, _, Bs, [{C, _, _, _} | Done], Rs) :- reduce([B, C | Bs], Done, Rs);
+
+% ---- factorisation
+
+factor([A, B], [[A, B]]) :- !;
+factor([1 | Cs], Ls) :- !, monic([1 | Cs], Ls);
+factor(Cs, Ls) :- Cs = [L | Ds], scale_up(Ds, L, 1, Es), monic([1 | Es], Ms), scale_down_each(Ms, L, Ls);
+
+% F0(X) = L^(n-1) F(X / L): the coefficient of X^(n-i) times L^(i-1)
+scale_up([], _, _, []) :- !;
+scale_up([C | Cs], L, P, [D | Ds]) :- zmul(C, P, D), zmul(P, L, P1), scale_up(Cs, L, P1, Ds);
+
+% a factor of F0 at L X, its primitive part
+scale_down_each([], _, []) :- !;
+scale_down_each([M | Ms], L, [H | Hs]) :- length(M, -1, D), :power(#sam_integer, L, D, P), scale_down(M, L, P, M1),
+        contents(M1, 0, C), over(M1, C, H), scale_down_each(Ms, L, Hs);
+
+scale_down([], _, _, []) :- !;
+scale_down([C | Cs], L, P, [D | Ds]) :- zmul(C, P, D), smaller_power(P, L, P1), scale_down(Cs, L, P1, Ds);
+
+smaller_power(1, _, 1) :- !;
+smaller_power(P, L, P1) :- :exact(#sam_integer, P, L, P1);
+
+contents(_, 1, 1) :- !;
+contents([], G, G) :- !;
+contents([X | A], G0, G) :- :gcd(#sam_integer, X, G0, G1), contents(A, G1, G);
+
+over(A, 1, A) :- !;
+over([], _, []) :- !;
+over([X | A], C, [Y | B]) :- :exact(#sam_integer, X, C, Y), over(A, C, B);
+
+monic([A, B], [[A, B]]) :- !;
+monic(F, Ls) :- :choose(#sam_factor, F, P, R), monic(R, P, F, Ls);
+
+monic(1, _, F, [F]) :- !;
+monic(_, P, F, Ls) :- residues(F, P, Fp), :factor(#sam_galois, P, Fp, _, [{H1, _} | _]), length(H1, -1, L), length(F, -1, N),
+        dot(F, F, 0, F2), exponent(N, F2, P, L, K, Pk, Bound), :divide(#sam_galois, P, Fp, H1, G1, _),
+        :lift(#sam_factor, F, P, K, [H1, G1], [H, _]), true_factor(L, N, H, L, Pk, F2, Bound, F, G, Q), rest(Q, G, Ls);
+
+rest([_], G, [G]) :- !;
+rest(Q, G, [G | Ls]) :- monic(Q, Ls);
+
+residues([], _, []) :- !;
+residues([C | Cs], P, [R | Rs]) :- :residue(#sam_integer, C, P, R), residues(Cs, P, Rs);
+
+% K with (P^K)^(2 L) = Bound > (|F|^2)^n (2^(n-1) binomial(2n, n) |F|^2)^n
+exponent(N, F2, P, L, K, Pk, Bound) :- N1 = N - 1, :power(#sam_integer, 2, N1, X), N2 = N + N, binomial(N, N2, 1, 1, C),
+        zmul(X, C, Y), zmul(Y, F2, Z), zmul(Z, F2, W), :power(#sam_integer, W, N, B), L2 = L + L,
+        :power(#sam_integer, P, L2, Q), exponents(1, Q, Q, B, K, Bound), :power(#sam_integer, P, K, Pk);
+
+exponents(K, M, _, B, K, M) :- :compare(#sam_integer, M, B, 1), !;
+exponents(K0, M0, Q, B, K, M) :- zmul(M0, Q, M1), K1 = K0 + 1, exponents(K1, M1, Q, B, K, M);
+
+binomial(0, _, _, B, B) :- !;
+binomial(H, D, I, B0, B) :- N = D - I + 1, zmul(B0, N, B1), :exact(#sam_integer, B1, I, B2),
+        H1 = H - 1, I1 = I + 1, binomial(H1, D, I1, B2, B);
+
+% G the factor of F that H divides, Q = F / G
+true_factor(N, N, _, _, _, _, _, F, F, [1]) :- !;
+true_factor(M, N, H, L, Pk, F2, Bound, F, G, Q) :- D = M - L, basis(D, L, H, Pk, Bs), reduce(Bs, [], [B | _]),
+        dot(B, B, 0, B2), :power(#sam_integer, F2, M, X), :power(#sam_integer, B2, N, Y), zmul(X, Y, Z),
+        :compare(#sam_integer, Z, Bound, S), short(S, B, M, N, H, L, Pk, F2, Bound, F, G, Q);
+
+short(-1, B, _, _, _, _, _, _, _, F, G, Q) :- !, strip(B, B1), contents(B1, 0, C), positive(B1, C, C1), over(B1, C1, G),
+        :from_coefficients(#sam_polynomial, 1, F, Fp), :from_coefficients(#sam_polynomial, 1, G, Gp),
+        :exact(#sam_polynomial, Fp, Gp, Qp), :coefficients(#sam_polynomial, 1, Qp, Q);
+short(_, _, M, N, H, L, Pk, F2, Bound, F, G, Q) :- M1 = M + 1, true_factor(M1, N, H, L, Pk, F2, Bound, F, G, Q);
+
+strip([0 | T], L) :- !, strip(T, L);
+strip(L, L);
+
+positive([X | _], C, C1) :- :sign(#sam_integer, X, S), zmul(S, C, C1);
+
+% the vectors of dimension M + 1, the coefficient of X^M first: p^k X^i for
+% i < L, then H X^j for j = 0, ..., D (= M - L)
+basis(D, L, H, Pk, Bs) :- M1 = D + L + 1, powers_of_modulus(0, L, M1, Pk, Bs, Bs1), multiples(0, D, H, Bs1);
+
+powers_of_modulus(L, L, _, _, Bs, Bs) :- !;
+powers_of_modulus(I, L, M1, Pk, [B | Bs], Tail) :- K = M1 - I - 1, zeros(I, [], Z), zeros(K, [Pk | Z], B), I1 = I + 1,
+        powers_of_modulus(I1, L, M1, Pk, Bs, Tail);
+
+multiples(J, D, _, []) :- J > D, !;
+multiples(J, D, H, [B | Bs]) :- zeros(J, [], Z), append(H, Z, B0), K = D - J, zeros(K, B0, B), J1 = J + 1, multiples(J1, D, H, Bs);
+
+zeros(0, T, T) :- !;
+zeros(K, T, [0 | R]) :- K1 = K - 1, zeros(K1, T, R);
+
+% ---- the GCD of two integers: U = (b a', 1), V = (a a', 0); the short
+% vector is (0, x2), x2 = k a / gcd, |k| =< 2, and the GCD is a s / x2 with
+% s the larger of 1, 2 that divides x2 with a s | x2 b
+
+gcd(0, B, G) :- !, :abs(#sam_integer, B, G);
+gcd(A, 0, G) :- !, :abs(#sam_integer, A, G);
+gcd(A, B, G) :- :abs(#sam_integer, A, A1), zmul(A1, 2, X), zadd(X, 1, Y), zmul(B, Y, U), zmul(A, Y, V),
+        reduce([[U, 1], [V, 0]], [], [[0, X2] | _]), divisor(2, A, B, X2, S), zmul(A, S, Z), :exact(#sam_integer, Z, X2, W),
+        :abs(#sam_integer, W, G);
+
+divisor(S, A, B, X2, S1) :- :exact(#sam_integer, X2, S, _), zmul(A, S, U), zmul(X2, B, V), :exact(#sam_integer, V, U, _), !, S1 = S;
+divisor(_, _, _, _, 1);
+
+end.

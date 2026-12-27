@@ -1,0 +1,142 @@
+{
+ "about": "psi/readme/sam.md (SAM, IFS No.27, RECONSTRUCTED): one fault in each part of psi/sam_esp; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_sam.py::Random,Theorems"
+ ],
+ "injections": [
+  {
+   "name": "carry_lost",
+   "file": "psi/sam_esp/sam_integer.esp",
+   "old": "carry(N, X, 1) :- X = N - 10000;",
+   "new": "carry(N, X, 0) :- X = N - 10000;",
+   "tests": [
+    "psi/test_sam.py::test_integers"
+   ],
+   "expect": [
+    "test_integers"
+   ]
+  },
+  {
+   "name": "printed_distinct_degrees",
+   "file": "psi/sam_esp/sam_galois.esp",
+   "old": "S = (V - W) / (M * Pi * (P - 1)) - Sum,",
+   "new": "S = (V - W - Sum) / (Pi * (P - 1)),",
+   "tests": [
+    "psi/test_sam.py::test_tr194_degrees"
+   ],
+   "expect": [
+    "test_tr194_degrees"
+   ]
+  },
+  {
+   "name": "gcd_not_verified",
+   "file": "psi/sam_esp/sam_polynomial.esp",
+   "old": "        exact(A, G1, _), exact(B, G1, _), !, G = G1;",
+   "new": "        !, G = G1;",
+   "tests": [
+    "psi/test_sam.py::test_gcd_false_candidate,test_polynomials"
+   ],
+   "expect": [
+    "test_gcd_false_candidate"
+   ]
+  },
+  {
+   "name": "resultant_sign",
+   "file": "psi/sam_esp/sam_galois.esp",
+   "old": "sign(_, S, P, S1) :- S1 = (P - S) mod P;",
+   "new": "sign(_, S, _, S);",
+   "tests": [
+    "psi/test_sam.py::test_resultant,test_tr329_theorem2"
+   ],
+   "expect": [
+    "test_resultant"
+   ]
+  },
+  {
+   "name": "no_recombination",
+   "file": "psi/sam_esp/sam_factor.esp",
+   "old": "combine(K, R, _, _, _, Cs, [Cs]) :- K + K > R, !;",
+   "new": "combine(K, R, _, _, _, Cs, [Cs]) :- K > 1, !;",
+   "tests": [
+    "psi/test_sam.py::test_tm698_f2,test_tm698_f3,test_tr329_splitting"
+   ],
+   "expect": [
+    "test_tm698_f2",
+    "test_tm698_f3"
+   ]
+  },
+  {
+   "name": "lattice_half",
+   "file": "psi/sam_esp/sam_lattice.esp",
+   "old": "        :compare(#sam_integer, Y, Z, S), S >= 0, !, reduce(Bs",
+   "new": "        :compare(#sam_integer, Y, Z, _), !, reduce(Bs",
+   "tests": [
+    "psi/test_sam.py::test_tr365_lattice"
+   ],
+   "expect": [
+    "test_tr365_lattice"
+   ]
+  },
+  {
+   "name": "closure_one_field_short",
+   "file": "psi/sam_esp/sam_algebraic.esp",
+   "old": "splitting_next(N, N, _, _, _, H, _, _, _, H) :- !;",
+   "new": "splitting_next(_, _, _, _, _, H, _, _, _, H) :- !;",
+   "tests": [
+    "psi/test_sam.py::test_tr329_splitting,test_tr463_closure"
+   ],
+   "expect": [
+    "test_tr329_splitting"
+   ]
+  },
+  {
+   "name": "hermite_factor",
+   "file": "psi/sam_esp/sam_integral.esp",
+   "old": "lsub(T, C, Z, A1),",
+   "new": "ladd(T, C, Z, A1),",
+   "tests": [
+    "psi/test_sam.py::test_integrals"
+   ],
+   "expect": [
+    "test_integrals"
+   ]
+  },
+  {
+   "name": "coefficient_one_shown",
+   "file": "psi/sam_esp/sam_output.esp",
+   "old": "term({E, 1}, V, T, 1, Cs, Tail) :- !, power(E, V, T, Cs, Tail);\nterm({E, D}, V, T, D, Cs, Tail) :- !, power(E, V, T, Cs, Tail);\n",
+   "new": "",
+   "tests": [
+    "psi/test_sam.py::test_fig4_screen,Session"
+   ],
+   "expect": [
+    "test_fig4_screen",
+    "test_on_simpos"
+   ]
+  },
+  {
+   "name": "cut_ignored",
+   "file": "psi/sam_esp/sam_interpreter.esp",
+   "old": "decide(cut_fail) :- !, relative_cut_and_fail(1);",
+   "new": "decide(cut_fail) :- !, fail;",
+   "tests": [
+    "psi/test_sam.py::test_control"
+   ],
+   "expect": [
+    "test_control"
+   ]
+  },
+  {
+   "name": "menu_item_wrong",
+   "file": "psi/sam.py",
+   "old": "MENU_ITEM = '{\"SAM\", sam##sam}'",
+   "new": "MENU_ITEM = '{\"SAM\", sam##sam_reader}'",
+   "tests": [
+    "psi/test_sam.py::Session"
+   ],
+   "expect": [
+    "test_on_simpos"
+   ]
+  }
+ ]
+}

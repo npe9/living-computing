@@ -981,7 +981,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: abstract only, `ifs/_catalogue/abst/027.html` (read: features
   list, "manual (Japanese)").
 - Completeness: abstract.
-- Today: nothing.
+- Today: reconstructed 2026-12-27 (`psi/readme/sam.md`, `psi/sam_esp/`, `psi/test_sam.py`): 16 ESP classes run from the system menu; the algebra from the algorithm reports, every printed result in the reports in git matched; the language and command names INFERENCE (the 5L-10 paper and the thesis were not reachable).
 - Route / oracle: acquisition. The commented path
   `solver-prover/simpos/sam.tar.Z` gives HTTP 500 and 404
   (`IFS_MANIFEST.md`).

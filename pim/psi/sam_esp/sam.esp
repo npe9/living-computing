@@ -1,0 +1,64 @@
+% SAM (IFS No.27), RECONSTRUCTED: the program started from the system menu,
+% and its window.  SAM's own source and its manual (Japanese) are LOST; the
+% archive's link was never made (docs/recreation_plan.md A3).
+%
+% DOCUMENTED: IFS 27 abstract, "Machine: PSI-II, Environment: SIMPOS,
+% Language: ESP"; its configuration is an interpreter/evaluator, a
+% computation engine and an output part: sam_reader and sam_interpreter;
+% sam_integer to sam_integral; sam_output.
+% INFERENCE: started as the other SIMPOS applications are, by an item of
+% the system menu that starts a program in a process of its package
+% (CHAL's cal_start.esp and control.esp, held, are the pattern).
+% (CHAL too leaves its window on the screen when it ends.)
+% OURS: the names, the title, the prompt `SAM> ', the window's place and size;
+% a command may go over several lines, up to its full stop.
+% LABEL: INFERENCE (the start), OURS (the window)
+
+class sam has
+
+nature  as_program;
+
+:goal(_) :- :create(#sam, Prog), :create(#process, Proc), :set_package(Proc, sam), :activate(Proc, Prog);
+
+instance
+
+:goal(Obj) :- run(Obj), :self(#process, S), :exterminate(S), :die(S);
+
+local
+
+run(_) :- :create(#sam_window, [nature([with_shared_window]), position(20, 20), size(1000, 800), title("SAM")], W), :show(W), :activate(W),
+        :create(#sam_interpreter, W, I), :putl(W, "SAM (reconstructed)"), loop(W, I);
+
+% The interpreter keeps its state in slots, so each command can be undone
+% and forgotten: repeat keeps the stacks from growing
+loop(W, I) :- repeat, read_command(W, "SAM> ", [], Cs), one_command(Cs, I, End), End = halt, !;
+
+one_command([], _, End) :- !, End = go;
+one_command(Cs, I, End) :- :command(I, Cs, E), !, End = E;
+one_command(_, _, go);
+
+read_command(W, Prompt, Cs0, Cs) :- :putb(W, Prompt, 5), :getl(W, S), :string_to_list(#symbolizer, L, S), append(Cs0, L, Cs1),
+        read_more(W, Cs1, Cs);
+
+read_more(_, Cs, []) :- :empty(#sam_reader, Cs), !;
+read_more(_, Cs, Cs) :- :complete(#sam_reader, Cs), !;
+read_more(_, Cs, Cs) :- not_readable(Cs), !;
+read_more(W, Cs0, Cs) :- append(Cs0, [10], Cs1), read_command(W, "   | ", Cs1, Cs);
+
+% a character no token begins with: the interpreter says so
+not_readable(Cs) :- :empty(#sam_reader, Cs), !, fail;
+not_readable(Cs) :- append(Cs, [#"."], Cs1), complete(Cs1), !, fail;
+not_readable(_);
+
+complete(Cs) :- :complete(#sam_reader, Cs);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+end.
+
+class sam_window has
+
+nature  pmacs_window;
+
+end.

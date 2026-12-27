@@ -1,0 +1,440 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_factor, the factorisation of
+% polynomials with integer coefficients.
+%
+% DOCUMENTED: IFS 27 abstract, "Factorization of polynomials".
+%   - One variable: TM-698 §4-1 (p. 4), the four steps, "the original
+%     algorithm": 1) several primes p, the rank of the Frobenius matrix of
+%     f mod p, the prime with the fewest factors kept (the count 5 is
+%     printed there: "p was chosen 5 times, one after another"); 2) the
+%     factorisation over GF(p) (sam_galois, TR-194); 3) the Mignotte bound
+%     and the lifting; 4) trial division.  TM-475 p. 3 calls it "quite
+%     ordinary Berlekamp-Hensel"; TR-155 p. 1 gives the same frame.
+%   - The Hensel construction: TR-155 p. 8 theorem 4.  It is done here by a
+%     tree of two-factor steps that double the exponent: OURS ("parallel
+%     lifting" is not described further).
+%   - Several variables: the reports name the problem (TR-463, TM-418 p. 1)
+%     and print no algorithm for the rationals.  INFERENCE, after TM-418
+%     p. 2 (4)(4): a large integer for the last variable, the factorisation
+%     there, the factors' coefficients read back as digits, trial division.
+% OURS: the square-free decomposition (Yun), and f(x) = g(x^k) factored
+% through g.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-698, TR-155) for the univariate
+% steps, INFERENCE for several variables, OURS where said
+
+class sam_factor has
+
+% A = C * product of G^E over Fs = [{G, E}, ...]; C an integer, each G
+% irreducible over the rationals, primitive, its first coefficient positive
+:factor(_, A, C, Fs) :- !, :primitive(#sam_polynomial, A, C, B), factors(B, Fs0, []), sorted(Fs0, Fs);
+% the same, each G only square-free
+:square_free(_, A, C, Fs) :- !, :primitive(#sam_polynomial, A, C, B), parts(B, Fs, []);
+% what step 1 finds: the prime taken and the number of factors modulo it
+:choose(_, Cs, P, R) :- !, choose_prime(Cs, P, R);
+% Gs monic modulo P^K with the product of A's coefficient list Cs modulo
+% P^K, from Hs modulo P (sam_lattice)
+:lift(_, Cs, P, K, Hs, Gs) :- !, lift(Cs, P, K, Hs, Gs);
+:mignotte(_, Cs, B) :- !, mignotte(Cs, B);
+
+local
+
+length([], N, N) :- !;
+length([_ | T], N0, N) :- N1 = N0 + 1, length(T, N1, N);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+number({big, _, _}) :- !;
+number(N) :- integer(N);
+
+% ---- the square-free parts and their factors, as a list with a tail
+
+factors(1, Fs, Fs) :- !;
+factors(A, Fs, Tail) :- parts(A, Ps, []), factor_parts(Ps, Fs, Tail);
+
+factor_parts([], Fs, Fs) :- !;
+factor_parts([{G, E} | Ps], Fs, Tail) :- irreducibles(G, Hs), with_power(Hs, E, Fs, Fs1), factor_parts(Ps, Fs1, Tail);
+
+with_power([], _, Fs, Fs) :- !;
+with_power([H | Hs], E, [{H, E} | Fs], Tail) :- with_power(Hs, E, Fs, Tail);
+
+% the content in the main variable has its own parts
+parts(A, Fs, Fs) :- number(A), !;
+parts(A, Fs, Tail) :- A = {p, V, _}, :content(#sam_polynomial, V, A, C, B), parts(C, Fs, Fs1),
+        :primitive(#sam_polynomial, B, _, B1), :derivative(#sam_polynomial, V, B1, D), :gcd(#sam_polynomial, B1, D, G),
+        :exact(#sam_polynomial, B1, G, W), :exact(#sam_polynomial, D, G, Y), yun(W, Y, V, 1, Fs1, Tail);
+
+yun(W, _, _, _, Fs, Fs) :- number(W), !;
+yun(W, Y, V, I, Fs, Tail) :- :derivative(#sam_polynomial, V, W, D), :subtract(#sam_polynomial, Y, D, Z),
+        :gcd(#sam_polynomial, W, Z, G), :exact(#sam_polynomial, W, G, W1), :exact(#sam_polynomial, Z, G, Y1),
+        part(G, I, Fs, Fs1), I1 = I + 1, yun(W1, Y1, V, I1, Fs1, Tail);
+
+part(1, _, Fs, Fs) :- !;
+part(G, I, [{G, I} | Fs], Fs);
+
+% by degree in the main variable, the lower first (OURS)
+sorted([], []) :- !;
+sorted([F | Fs], S) :- sorted(Fs, S1), insert(S1, F, S);
+
+insert([], F, [F]) :- !;
+insert([G | S], F, [F, G | S]) :- before(F, G), !;
+insert([G | S], F, [G | R]) :- insert(S, F, R);
+
+before({A, E}, {B, F}) :- weight(A, Va, Da, Na), weight(B, Vb, Db, Nb), before([Va, Da, Na, E], [Vb, Db, Nb, F], yes);
+
+before([], [], R) :- !, R = yes;
+before([A | _], [B | _], R) :- A < B, !, R = yes;
+before([A | S], [A | T], R) :- !, before(S, T, R);
+before(_, _, no);
+
+weight({p, V, Ts}, V, D, N) :- Ts = [{D, _} | _], length(Ts, 0, N);
+
+% ---- the irreducible factors of a square-free primitive G
+
+irreducibles(G, [G]) :- G = {p, _, [{1, _} | _]}, !;
+irreducibles(G, Hs) :- G = {p, V, _}, :variables(#sam_polynomial, G, Vs), irreducibles(Vs, V, G, Hs);
+
+irreducibles([V], _, G, Hs) :- !, :coefficients(#sam_polynomial, V, G, Cs), univariate(Cs, Ls), polynomials(Ls, V, Hs);
+irreducibles(Vs, V, G, Hs) :- last(Vs, W), by_value(W, V, G, Hs);
+
+polynomials([], _, []) :- !;
+polynomials([L | Ls], V, [H | Hs]) :- :from_coefficients(#sam_polynomial, V, L, H), polynomials(Ls, V, Hs);
+
+last([X], X) :- !;
+last([_ | T], X) :- last(T, X);
+
+% ---- several variables: W := X (module comment)
+
+% First a small X.  Each factor of G(W = X) that reads back as a divisor of
+% G is irreducible; when all do, that is the factorisation.  Otherwise X
+% is taken above twice the coefficients any factor (times G's leading
+% coefficient) can have, and products of them are tried too.
+by_value(W, V, G, Hs) :- :largest(#sam_polynomial, G, N), :multiply(#sam_integer, N, 2, N2), :add(#sam_integer, N2, 29, X),
+        value_factors(W, V, G, X, X1, Gx, Ls), by_value(Ls, W, V, G, X1, Gx, Hs);
+
+by_value([_], _, _, G, _, _, [G]) :- !;
+by_value(Ls, W, V, G, X, Gx, Hs) :- all_divide(Ls, W, V, X, Gx, G, Hs), !;
+by_value(_, W, V, G, _, _, Hs) :- factor_bound(G, V, B), value_factors(W, V, G, B, X, _, Ls), length(Ls, 0, R),
+        combine_values(1, R, Ls, W, V, X, G, Hs);
+
+% X1 >= X where G keeps its degree in V and stays square-free; Ls the
+% factors there that have V
+value_factors(W, V, G, X, X1, Gx, Ls) :- :substitute(#sam_polynomial, W, X, G, Gx), :degree(#sam_polynomial, V, G, D),
+        :degree(#sam_polynomial, V, Gx, D), :primitive(#sam_polynomial, Gx, _, Gp), factors(Gp, Fs, []),
+        simple(Fs, V, Ls), !, X1 = X;
+value_factors(W, V, G, X, X1, Gx, Ls) :- :add(#sam_integer, X, 1, X2), value_factors(W, V, G, X2, X1, Gx, Ls);
+
+simple([], _, []) :- !;
+simple([{{p, V, T}, 1} | Fs], V, [{p, V, T} | Ls]) :- !, simple(Fs, V, Ls);
+simple([{{p, W, _}, _} | Fs], V, Ls) :- W > V, simple(Fs, V, Ls);
+
+all_divide([], _, _, _, _, G, []) :- !, number(G);
+all_divide([L | Ls], W, V, X, Gx, G, [H | Hs]) :- read_back(L, W, V, X, G, H, G1), all_divide(Ls, W, V, X, Gx, G1, Hs);
+
+% H the primitive part of the polynomial whose value is L times G's
+% leading coefficient over L's; G = H * G1, else failure
+read_back(L, W, V, X, G, H, G1) :- :leading(#sam_polynomial, V, G, Lg), :substitute(#sam_polynomial, W, X, Lg, Lx),
+        :leading(#sam_polynomial, V, L, Ll), :multiply(#sam_polynomial, L, Lx, M), :exact(#sam_polynomial, M, Ll, N),
+        digits(N, 0, W, X, 0, H0), :content(#sam_polynomial, V, H0, _, H1), :primitive(#sam_polynomial, H1, _, H),
+        :degree(#sam_polynomial, V, H, D), D > 0, :exact(#sam_polynomial, G, H, G1);
+
+digits(0, _, _, _, H, H) :- !;
+digits(A, E, W, X, H0, H) :- symmetric(A, X, D), :subtract(#sam_polynomial, A, D, A1), :exact(#sam_polynomial, A1, X, A2),
+        :from_terms(#sam_polynomial, W, [{E, 1}], M), :multiply(#sam_polynomial, D, M, D1), :add(#sam_polynomial, H0, D1, H1),
+        E1 = E + 1, digits(A2, E1, W, X, H1, H);
+
+symmetric({p, V, S}, X, R) :- !, symmetric_terms(S, X, T), :from_terms(#sam_polynomial, V, T, R);
+symmetric(N, X, R) :- :symmetric(#sam_integer, N, X, R);
+
+symmetric_terms([], _, []) :- !;
+symmetric_terms([{E, C} | S], X, T) :- symmetric(C, X, D), symmetric_term(D, E, T, T1), symmetric_terms(S, X, T1);
+
+symmetric_term(0, _, T, T) :- !;
+symmetric_term(D, E, [{E, D} | T], T);
+
+% 2 |lc(G)| |G| 3^(sum of the degrees), above twice a factor's coefficients
+% times lc(G)'s (Gel'fond's inequality, named TM-418 p. 1 (1)(3): a factor
+% of G has coefficients at most e^(sum of the degrees) |G|)
+factor_bound(G, V, B) :- :norm(#sam_polynomial, G, N), :leading(#sam_polynomial, V, G, L), :norm(#sam_polynomial, L, M),
+        :variables(#sam_polynomial, G, Vs), degrees(Vs, G, 0, S), :power(#sam_integer, 3, S, T),
+        :multiply(#sam_integer, N, M, X), :multiply(#sam_integer, X, T, Y), :multiply(#sam_integer, Y, 2, B);
+
+degrees([], _, S, S) :- !;
+degrees([V | Vs], G, S0, S) :- :degree(#sam_polynomial, V, G, D), S1 = S0 + D, degrees(Vs, G, S1, S);
+
+combine_values(K, R, _, _, _, _, G, [G]) :- K + K > R, !;
+combine_values(K, R, Ls, W, V, X, G, [H | Hs]) :- choose(K, Ls, Ss, Rest), values_product(Ss, 1, L),
+        read_back(L, W, V, X, G, H, G1), !, R1 = R - K, rest_values(R1, K, Rest, W, V, X, G1, Hs);
+combine_values(K, R, Ls, W, V, X, G, Hs) :- K1 = K + 1, combine_values(K1, R, Ls, W, V, X, G, Hs);
+
+rest_values(0, _, _, _, _, _, _, []) :- !;
+rest_values(R, K, Ls, W, V, X, G, Hs) :- combine_values(K, R, Ls, W, V, X, G, Hs);
+
+values_product([], L, L) :- !;
+values_product([S | Ss], L0, L) :- :multiply(#sam_polynomial, S, L0, L1), values_product(Ss, L1, L);
+
+% K of the list, the others in Rest; every choice on backtracking
+choose(0, Ls, [], Ls) :- !;
+choose(K, [L | Ls], [L | Ss], Rest) :- K1 = K - 1, choose(K1, Ls, Ss, Rest);
+choose(K, [L | Ls], Ss, [L | Rest]) :- choose(K, Ls, Ss, Rest);
+
+% ---- one variable: Cs the coefficients, the highest first; square-free,
+% primitive, the first positive
+
+univariate(Cs, Ls) :- constant_zero(Cs, Ds), !, Ls = [[1, 0] | Ms], rest(Ds, Ms);
+univariate(Cs, Ls) :- spread(Cs, K), univariate(K, Cs, Ls);
+
+rest([_], []) :- !;
+rest(Ds, Ms) :- univariate(Ds, Ms);
+
+constant_zero([0], []) :- !;
+constant_zero([C | Cs], [C | Ds]) :- constant_zero(Cs, Ds);
+
+univariate(1, Cs, Ls) :- !, zassenhaus(Cs, Ls);
+univariate(K, Cs, Ls) :- every(Cs, K, Ds), zassenhaus(Ds, Ms), spread_factors(Ms, K, Ls);
+
+% K the greatest common divisor of the exponents
+spread([_ | Cs], K) :- spread(Cs, 1, 0, K);
+
+spread([], _, K, K) :- !;
+spread([0 | Cs], I, K0, K) :- !, I1 = I + 1, spread(Cs, I1, K0, K);
+spread([_ | Cs], I, K0, K) :- :gcd(#sam_integer, I, K0, K1), I1 = I + 1, spread(Cs, I1, K1, K);
+
+every([C | Cs], K, [C | Ds]) :- K1 = K - 1, drop(K1, Cs, Rs), !, every(Rs, K, Ds);
+every([C], _, [C]) :- !;
+every([], _, []);
+
+drop(0, L, L) :- !;
+drop(K, [_ | T], L) :- K1 = K - 1, drop(K1, T, L);
+
+spread_factors([], _, []) :- !;
+spread_factors([M | Ms], K, Ls) :- widen(M, K, W), zassenhaus(W, Ws), append(Ws, Ls1, Ls), spread_factors(Ms, K, Ls1);
+
+widen([C], _, [C]) :- !;
+widen([C | Cs], K, [C | Ds]) :- K1 = K - 1, zeros(K1, Ds, Rs), widen(Cs, K, Rs);
+
+zeros(0, T, T) :- !;
+zeros(K, [0 | L], T) :- K1 = K - 1, zeros(K1, L, T);
+
+zassenhaus([A, B], [[A, B]]) :- !;
+zassenhaus(Cs, Ls) :- choose_prime(Cs, P, R), zassenhaus(R, P, Cs, Ls);
+
+zassenhaus(1, _, Cs, [Cs]) :- !;
+zassenhaus(R, P, Cs, Ls) :- residues(Cs, P, Fp), :factor(#sam_galois, P, Fp, _, Fs), bases(Fs, Hs), exponent(Cs, P, K, M),
+        lifted(K, R, P, Cs, Hs, M, Ls);
+
+% "Early detection of the true factors" (TM-698 p. 4, naming Wang): at half
+% the exponent each lifted factor is tried alone.  When all divide, each is
+% irreducible, being so modulo P.  Half the exponent, and not trying it
+% with more than 8 factors, are OURS.
+lifted(K, R, P, Cs, Hs, _, Ls) :- K > 3, R =< 8, K2 = (K + 1) / 2, lift(Cs, P, K2, Hs, Gs), :power(#sam_integer, P, K2, M),
+        alone(Gs, M, Cs, Ls), !;
+lifted(K, R, P, Cs, Hs, M, Ls) :- lift(Cs, P, K, Hs, Gs), Cs = [L | _], combine(1, R, Gs, M, L, Cs, Ls);
+
+alone([_], _, Cs, [Cs]) :- !;
+alone([G | Gs], M, Cs, [H | Hs]) :- Cs = [L | _], last(Cs, C0), :multiply(#sam_integer, L, C0, LC),
+        constant([G], L, M, X), X \== 0, :exact(#sam_integer, LC, X, _), candidate([G], M, [L], H),
+        exact_division(Cs, H, Ds), alone(Gs, M, Ds, Hs);
+
+bases([], []) :- !;
+bases([{H, _} | Fs], [H | Hs]) :- bases(Fs, Hs);
+
+residues([C | Cs], P, [R | Rs]) :- !, :residue(#sam_integer, C, P, R), residues(Cs, P, Rs);
+residues([], _, []);
+
+% step 1: five primes from 11 up (the start is OURS), each keeping the
+% degree and the square-freeness, the one with the fewest factors
+choose_prime(Cs, P, R) :- choose_prime(5, 11, Cs, 0, 1000000, P, R);
+
+choose_prime(0, _, _, P, R, P, R) :- !;
+choose_prime(_, _, _, P, 1, P, 1) :- !;
+choose_prime(N, Q, Cs, P0, R0, P, R) :- prime(Q), residues(Cs, Q, F), F = [L | _], L \== 0, :square_free(#sam_galois, Q, F), !,
+        :monic(#sam_galois, Q, F, G), :count(#sam_galois, Q, G, R1), fewer(R1, Q, R0, P0, R2, P2),
+        N1 = N - 1, Q1 = Q + 2, choose_prime(N1, Q1, Cs, P2, R2, P, R);
+choose_prime(N, Q, Cs, P0, R0, P, R) :- Q1 = Q + 2, choose_prime(N, Q1, Cs, P0, R0, P, R);
+
+fewer(R1, Q, R0, _, R1, Q) :- R1 < R0, !;
+fewer(_, _, R0, P0, R0, P0);
+
+prime(N) :- no_divisor(3, N);
+
+no_divisor(D, N) :- D * D > N, !;
+no_divisor(D, N) :- R = N mod D, R > 0, D1 = D + 2, no_divisor(D1, N);
+
+% step 3: K with M = P^K > 2 |lc| B, B Mignotte's bound for a factor
+exponent(Cs, P, K, M) :- mignotte(Cs, B), Cs = [L | _], :multiply(#sam_integer, L, B, X), :multiply(#sam_integer, X, 2, Y),
+        exponent(P, 1, P, Y, K, M);
+
+exponent(M, K, _, B, K, M) :- :compare(#sam_integer, M, B, 1), !;
+exponent(M0, K0, P, B, K, M) :- :multiply(#sam_integer, M0, P, M1), K1 = K0 + 1, exponent(M1, K1, P, B, K, M);
+
+% Of a factor and its cofactor one has a degree d =< h = n / 2: only that
+% one is made from the lifted factors (combine/7), so B is for degree h.
+% Mignotte: the coefficients are at most binomial(d, i) ||F||.  The other
+% bound is (1 + r)^h, r above every root's size (OURS); the smaller is used.
+mignotte(Cs, B) :- length(Cs, -1, N), squares(Cs, 0, S), :square_root(#sam_integer, S, R), :add(#sam_integer, R, 1, R1),
+        H = N / 2, Q = H / 2, binomial(Q, H, 1, 1, C), :multiply(#sam_integer, C, R1, B1),
+        root_bound(2, Cs, X), :add(#sam_integer, X, 1, X1), :power(#sam_integer, X1, H, B2), smaller(B1, B2, B);
+
+smaller(A, B, C) :- :compare(#sam_integer, A, B, S), smaller(S, A, B, C);
+
+smaller(1, _, B, B) :- !;
+smaller(_, A, _, A);
+
+% the first X = 2, 4, 8, ... with |a_(n-i)| =< |a_n| (X/2)^i for every i:
+% then every root is smaller than X (Fujiwara)
+root_bound(X, Cs, Y) :- Cs = [L | Ds], :exact(#sam_integer, X, 2, Z), all_below(Ds, L, Z), !, Y = X;
+root_bound(X, Cs, Y) :- :multiply(#sam_integer, X, 2, X1), root_bound(X1, Cs, Y);
+
+all_below([], _, _) :- !;
+all_below([C | Cs], L, Z) :- :multiply(#sam_integer, L, Z, L1), :abs(#sam_integer, C, D),
+        :compare(#sam_integer, D, L1, S), S =< 0, all_below(Cs, L1, Z);
+
+squares([], S, S) :- !;
+squares([C | Cs], S0, S) :- :multiply(#sam_integer, C, C, D), :add(#sam_integer, S0, D, S1), squares(Cs, S1, S);
+
+binomial(0, _, _, B, B) :- !;
+binomial(H, D, I, B0, B) :- N = D - I + 1, :multiply(#sam_integer, B0, N, B1), :exact(#sam_integer, B1, I, B2),
+        H1 = H - 1, I1 = I + 1, binomial(H1, D, I1, B2, B);
+
+% ---- the lifting
+
+lift(Cs, P, K, Hs, Gs) :- exponents(K, [], Es), moduli(Es, P, Ms), last(Ms, M), Cs = [L | Ds],
+        inverse(L, P, Ms, I), scaled(Ds, I, M, F), lift_tree([1 | F], P, Ms, Hs, Gs, []);
+
+% K, its half rounded up, ... down to 1, the smallest first, 1 left out
+exponents(1, Es, Es) :- !;
+exponents(K, Es0, Es) :- K1 = (K + 1) / 2, exponents(K1, [K | Es0], Es);
+
+moduli([], P, [P]) :- !;
+moduli(Es, P, Ms) :- powers(Es, P, Ms);
+
+powers([], _, []) :- !;
+powers([E | Es], P, [M | Ms]) :- :power(#sam_integer, P, E, M), powers(Es, P, Ms);
+
+% 1 / L modulo the last of Ms
+inverse(L, P, Ms, I) :- :residue(#sam_integer, L, P, L1), :inverse(#sam_galois, P, L1, I0), inverse_steps(Ms, L, I0, I);
+
+inverse_steps([], _, I, I) :- !;
+inverse_steps([M | Ms], L, I0, I) :- :multiply(#sam_integer, L, I0, X), :subtract(#sam_integer, 2, X, Y),
+        times(I0, Y, M, I1), inverse_steps(Ms, L, I1, I);
+
+times(A, B, M, C) :- :multiply(#sam_integer, A, B, X), :modulo(#sam_integer, X, M, C);
+
+scaled([], _, _, []) :- !;
+scaled([C | Cs], I, M, [D | Ds]) :- times(C, I, M, D), scaled(Cs, I, M, Ds);
+
+lift_tree(F, _, _, [_], [F | Gs], Gs) :- !;
+lift_tree(F, P, Ms, Hs, Gs, Tail) :- length(Hs, 0, N), N2 = N / 2, cut(N2, Hs, Ls, Rs),
+        galois_product(Ls, P, G), galois_product(Rs, P, H), :bezout(#sam_galois, P, G, H, S, T),
+        hensel(Ms, F, G, H, S, T, G1, H1), lift_tree(G1, P, Ms, Ls, Gs, Gs1), lift_tree(H1, P, Ms, Rs, Gs1, Tail);
+
+cut(0, L, [], L) :- !;
+cut(N, [X | T], [X | L], R) :- N1 = N - 1, cut(N1, T, L, R);
+
+galois_product([H], _, H) :- !;
+galois_product([H | Hs], P, G) :- galois_product(Hs, P, G1), :multiply(#sam_galois, P, H, G1, G);
+
+% F = G H modulo the next modulus, from S G + T H = 1 modulo the last one
+hensel([], _, G, H, _, _, G, H) :- !;
+hensel([M | Ms], F, G, H, S, T, G2, H2) :- reduced(F, M, F1), product(G, H, M, X), less(F1, X, M, E),
+        product(S, E, M, Y), divide(Y, H, M, Q, R), product(T, E, M, Z), product(Q, G, M, U), plus(Z, U, M, W),
+        plus(G, W, M, G1), plus(H, R, M, H1), hensel_next(Ms, M, F, G1, H1, S, T, G2, H2);
+
+hensel_next([], _, _, G, H, _, _, G, H) :- !;
+hensel_next(Ms, M, F, G, H, S, T, G2, H2) :- product(S, G, M, X), product(T, H, M, Y), plus(X, Y, M, Z), less(Z, [1], M, B),
+        product(S, B, M, U), divide(U, H, M, C, D), less(S, D, M, S1), product(T, B, M, V), less(T, V, M, T0),
+        product(C, G, M, W), less(T0, W, M, T1), hensel(Ms, F, G, H, S1, T1, G2, H2);
+
+% lists of coefficients modulo M, the highest first, no 0 at the front
+strip([0 | T], L) :- !, strip(T, L);
+strip(L, L);
+
+reduced(L, M, R) :- reduce_each(L, M, R0), strip(R0, R);
+
+reduce_each([X | T], M, [Y | R]) :- !, :modulo(#sam_integer, X, M, Y), reduce_each(T, M, R);
+reduce_each([], _, []);
+
+plus(A, B, M, C) :- length(A, 0, Na), length(B, 0, Nb), D = Na - Nb, plus_by(D, A, B, C0), reduced(C0, M, C);
+
+plus_by(0, A, B, C) :- !, plus_each(A, B, C);
+plus_by(D, [X | A], B, [X | C]) :- D > 0, !, D1 = D - 1, plus_by(D1, A, B, C);
+plus_by(D, A, [Y | B], [Y | C]) :- D1 = D + 1, plus_by(D1, A, B, C);
+
+plus_each([X | A], [Y | B], [Z | C]) :- !, :add(#sam_integer, X, Y, Z), plus_each(A, B, C);
+plus_each([], [], []);
+
+negated([X | A], [Y | B]) :- !, :negate(#sam_integer, X, Y), negated(A, B);
+negated([], []);
+
+less(A, B, M, C) :- negated(B, B1), plus(A, B1, M, C);
+
+product([], _, _, []) :- !;
+product(_, [], _, []) :- !;
+product(A, B, M, C) :- product(A, B, C0), reduced(C0, M, C);
+
+product([X], B, C) :- !, row(B, X, [], C);
+product([X | A], B, C) :- product(A, B, T), row(B, X, [0 | T], C);
+
+row([Y | B], X, [T | Ts], [Z | C]) :- !, :multiply(#sam_integer, X, Y, U), :add(#sam_integer, U, T, Z), row(B, X, Ts, C);
+row([], _, T, T) :- !;
+row([Y | B], X, _, [Z | C]) :- :multiply(#sam_integer, X, Y, Z), row(B, X, [], C);
+
+% A = Q B + R modulo M, B monic
+divide(A, B, M, Q, R) :- length(A, 0, Na), length(B, 0, Nb), D = Na - Nb, divide_monic(D, A, B, M, Q, R);
+
+divide_monic(D, A, _, _, [], A) :- D < 0, !;
+divide_monic(D, A, [_ | B], M, Q, R) :- quotient(D, A, B, M, Q0, R0), strip(Q0, Q), reduced(R0, M, R);
+
+quotient(-1, A, _, _, [], A) :- !;
+quotient(D, [X | A], B, M, [Y | Q], R) :- :modulo(#sam_integer, X, M, Y), :negate(#sam_integer, Y, Z), row(B, Z, A, A1),
+        D1 = D - 1, quotient(D1, A1, B, M, Q, R);
+
+% ---- step 4: products of K of the R lifted factors, tried as divisors
+
+combine(K, R, _, _, _, Cs, [Cs]) :- K + K > R, !;
+combine(K, R, Gs, M, L, Cs, [H | Hs]) :- last(Cs, C0), :multiply(#sam_integer, L, C0, LC), length(Cs, -1, N),
+        choose(K, Gs, Ss, Rest), degree_sum(Ss, 0, D), one_factor(D, N, Ss, Rest, LC, M, L, Cs, H, Ds), !,
+        R1 = R - K, combine_rest(R1, K, Rest, M, Ds, Hs);
+combine(K, R, Gs, M, L, Cs, Hs) :- K1 = K + 1, combine(K1, R, Gs, M, L, Cs, Hs);
+
+degree_sum([], D, D) :- !;
+degree_sum([G | Gs], D0, D) :- length(G, -1, E), D1 = D0 + E, degree_sum(Gs, D1, D);
+
+% Cs = H * Ds, H from the lifted factors Ss, Ds from the Rest: the one of
+% degree =< N / 2 is made, the other is the quotient
+one_factor(D, N, Ss, _, LC, M, L, Cs, H, Ds) :- D + D =< N, !, divisor(Ss, LC, M, L, Cs, H, Ds);
+one_factor(_, _, _, Rest, LC, M, L, Cs, H, Ds) :- divisor(Rest, LC, M, L, Cs, Ds, H);
+
+divisor(Ss, LC, M, L, Cs, H, Ds) :- constant(Ss, L, M, X), X \== 0, :exact(#sam_integer, LC, X, _),
+        candidate(Ss, M, [L], H), exact_division(Cs, H, Ds);
+
+combine_rest(0, _, _, _, _, []) :- !;
+combine_rest(R, K, Gs, M, Cs, Hs) :- Cs = [L | _], combine(K, R, Gs, M, L, Cs, Hs);
+
+% the constant term of the candidate, tested first: it must divide lc F(0)
+constant([], X, M, Y) :- !, :symmetric(#sam_integer, X, M, Y);
+constant([G | Gs], X0, M, Y) :- last(G, C), times(X0, C, M, X1), constant(Gs, X1, M, Y);
+
+candidate([], M, A, H) :- !, symmetrics(A, M, B), contents(B, 0, C), over(B, C, H);
+candidate([G | Gs], M, A, H) :- product(G, A, M, B), candidate(Gs, M, B, H);
+
+symmetrics([], _, []) :- !;
+symmetrics([X | A], M, [Y | B]) :- :symmetric(#sam_integer, X, M, Y), symmetrics(A, M, B);
+
+contents(_, 1, 1) :- !;
+contents([], G, G) :- !;
+contents([X | A], G0, G) :- :gcd(#sam_integer, X, G0, G1), contents(A, G1, G);
+
+over([X | A], C, H) :- :sign(#sam_integer, X, S), :multiply(#sam_integer, S, C, D), over_each([X | A], D, H);
+
+over_each(A, 1, A) :- !;
+over_each([], _, []) :- !;
+over_each([X | A], D, [Y | B]) :- :exact(#sam_integer, X, D, Y), over_each(A, D, B);
+
+exact_division(A, B, Q) :- length(A, 0, Na), length(B, 0, Nb), D = Na - Nb, D >= 0, B = [L | T], exact_steps(D, A, L, T, Q);
+
+exact_steps(-1, A, _, _, []) :- !, strip(A, []);
+exact_steps(D, [X | A], L, B, [Y | Q]) :- :exact(#sam_integer, X, L, Y), :negate(#sam_integer, Y, Z), row(B, Z, A, A1),
+        D1 = D - 1, exact_steps(D1, A1, L, B, Q);
+
+end.

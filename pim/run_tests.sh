@@ -178,6 +178,8 @@ python3 -I psi/test_tutorial_me.py
 
 echo "=== PSI side: CHAL (IFS No.15), the first SIMPOS-only application: the README's session to halt, its solutions matched (psi/readme/chal.md) ==="
 python3 -I psi/test_chal.py
+echo "=== PSI side: SAM (IFS No.27), reconstructed: the reports' printed results, a session from the system menu (psi/readme/sam.md) ==="
+python3 -I psi/test_sam.py
 
 echo "=== PSI side: Kappa-II (IFS No.12): the manual's session from login to TERMINATE, Table A's searches and the example records matched (psi/readme/kappa2.md) ==="
 python3 -I psi/test_kappa2.py
