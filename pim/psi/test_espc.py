@@ -2040,7 +2040,9 @@ class Behaviour(unittest.TestCase):
         # the one 'refused held only' row now agrees ('same outcome' 160 ->
         # 161; the held code ran past an f4 / f5 the compiled code does not
         # use)
-        self.assertEqual(dict(self.r['census']), {'same outcome': 161, 'both refused': 65,
+        # F6-40 (2026-12-20): one more row traps on both sides (a store of
+        # the census's unbound argument) before its refusal
+        self.assertEqual(dict(self.r['census']), {'same outcome': 162, 'both refused': 64,
                                                   'refused compiled only': 1})
 
 
@@ -3117,7 +3119,9 @@ end.''', 'simpos')
         m = self.m
         m.reset()
         t = K.make_instance(m, 'pimfep##fep_device_table')
-        regs = [K.Var() for _ in range(4)] + [t]
+        # (its arguments bound since F6-40, 2026-12-20: they go into a heap
+        # vector, which takes no unbound variable)
+        regs = [0, 1, 2, 3, t]
         self.assertTrue(any(True for _ in m.solve_send(t, 'add_at', regs)))
         m.reset()
         t = K.make_instance(m, 'pimfep##fep_device_table')
@@ -3614,7 +3618,11 @@ end.''', 'simpos')
         # set_key_assign/4, get_insert_code/2, input_window/2,
         # change_input_window/2 success, get1/2 refused (a slot constant):
         # 1,691, 895 / 274 / 504
-        self.assertEqual((len(rows), out), (1691, {'success': 895, 'failure': 274, 'refused': 504, 'exception': 17,
+        # F6-40 (2026-12-20; every changed row listed against 55112371): 314
+        # rows now stop on the store of an unbound variable, each the
+        # census's own argument: success -294, refused -19, failure -1;
+        # nothing else changed
+        self.assertEqual((len(rows), out), (1691, {'success': 601, 'failure': 273, 'refused': 485, 'exception': 331,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3651,7 +3659,9 @@ end.''', 'simpos')
         # convert_region/1
         # 268 since CIL's get1/2 (2026-12-16, pimos_window: buffer/2 to a
         # slot constant)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 268)
+        # 253 since F6-40 (2026-12-20): 15 of the 314 rows above stop at a
+        # store before it
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 253)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3856,8 +3866,15 @@ end.''', 'simpos')
         # CIL follow-ups (2026-12-16): test_fep_census's 5 new rows; with
         # the recipes get1/2 would suspend at the key read: 1,691, 962 /
         # 322 / 389
-        self.assertEqual((len(rows), out), (1691, {'success': 962, 'failure': 322, 'refused': 389,
-                                                   'exception': 17, 'step limit': 1}))
+        # F6-40 (2026-12-20; every changed row listed against 55112371): 328
+        # rows now stop on the store of an unbound variable, 326 of them the
+        # census's own argument and 2 a size our pmacs_window did not get
+        # from an unset `inner' (set_size/3, set_position_by_mouse/3, both
+        # refused before): success -306, refused -21, failure -1.  The six
+        # initiate/1, goal/1, invoke/1 rows of pimos_file and
+        # pimos_directory now have a pathname and stop at the file system
+        self.assertEqual((len(rows), out), (1691, {'success': 656, 'failure': 321, 'refused': 368,
+                                                   'exception': 345, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
         # window M0: 111 -> 108 (the login requester's three rows, as in
@@ -3873,7 +3890,9 @@ end.''', 'simpos')
         # KL1 development (2026-12-14): 120 -> 119, reshape_by_mouse/3 now
         # waits for the user's sweep (pmacs_window reshape/5 `manipulator`,
         # coordinator sweep_window/2): refused, would suspend
-        self.assertEqual(slot_const, 119)
+        # F6-40 (2026-12-20): 119 -> 102, 17 of the 328 rows above stop at a
+        # store before it
+        self.assertEqual(slot_const, 102)
         self.assertEqual(by[('pimos_window_editor', 'instance', 'reshape_by_mouse/3')][:2],
                          ('refused', 'would suspend'))
         self.assertEqual(by[('pimos_timer', 'instance', 'get_count/3')][0], 'success')
@@ -3930,8 +3949,10 @@ end.''', 'simpos')
         # kl0 directory_retrieve); the recipe gives no pathname, so it
         # refuses on the unbound one
         for sel in ('initiate/1', 'goal/1'):
-            self.assertEqual(by[('pimos_file', 'instance', sel)][:2], ('refused', 'unbound argument'))
-            self.assertIn('directory retrieve/3 on an unbound pathname',
+            # (the recipe names the file since F6-40, 2026-12-20: they go on
+            # to the file system the census does not mount)
+            self.assertEqual(by[('pimos_file', 'instance', sel)][:2], ('refused', 'simpos'))
+            self.assertIn('directory retrieve/3: no file system is mounted',
                           by[('pimos_file', 'instance', sel)][2])
         # step 3g: the device replies to the request REQUEST_ID
         for c in ('pimos_timer', 'pimos_directory', 'pimos_window_process', 'pimos_file',
@@ -3958,9 +3979,12 @@ end.''', 'simpos')
         self.assertEqual(by[('pimos_window_editor', 'instance', 'get_title/3')],
                          ('refused', 'receiver a slot constant', 'send put/2 to 0 (a slot constant)'))
         # set_size/3: past has_been_reshaped/1 since window M4, to its reply
+        # F6-40 (2026-12-20): the census window's `inner' is unset, so our
+        # pmacs_window has no height to store and stops there
         self.assertEqual(by[('pimos_window_editor', 'instance', 'set_size/3')],
-                         ('refused', 'receiver a slot constant', 'send put/2 to 0 (a slot constant)'))
-        self.assertEqual(by[('pimos_window', 'instance', 'set_output_stream/2')][0], 'success')
+                         ('exception', 'trap', "('illegal_input', 'an unbound variable stored in a slot height')"))
+        # (the setter with the census's unbound argument: F6-40)
+        self.assertEqual(by[('pimos_window', 'instance', 'set_output_stream/2')][:2], ('exception', 'trap'))
 
     def test_step3g_stream_see(self):
         # stream see/2, try_to_see/2, try_to_get/2 (step 3g, INTERPOLATED

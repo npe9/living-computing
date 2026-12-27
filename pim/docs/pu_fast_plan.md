@@ -1935,6 +1935,45 @@ F6-24. **JNC / JNVCT / JNLST on a string, float, object or heap vector**
     beside it, an owner question: GVCT on a heap vector fails on the held
     words and matches in kl0.py (FINDING 8).
 
+F6, the stricter held words (2026-12-20 on a7a0's branch, numbered F6-25 to
+    F6-28 there; ported and renumbered 2026-12-27; `ref/psi3/README.md`
+    "The stricter held words"): the four cases where the held KL0 words were stricter than
+    kl0.py, decided by the owner ("Do recommended"). Rule for all four: a
+    held class, or a held application's own text, that does the thing is
+    evidence against the reading; it is reported, not rewritten, and kl0.py
+    goes on accepting it.
+
+F6-38. **melt of a list that is not frozen is refused** (owner,
+    2026-12-20). DONE, a stack vector too (the same held row): 21ea-21ee to
+    682c, code 2, run. It found two faults of ours, fixed: post_queue melted
+    what the caller had frozen, and get_slot/3 / set_slot/3 (sends) melted
+    and froze. No held text does it. The held words refuse an unbound
+    variable too; kl0.py does not (not named by the decision; open).
+
+F6-39. **A frozen list is not read without melt** (owner, 2026-12-20).
+    DONE: a list pattern, a switch, unify and == stop with `frozen list`;
+    list/1 fails. On the held words none of them takes it as a list (run,
+    485 JNLST and 27 SWT of ICOT's code among them); they go to another
+    clause, the stop is OURS, so that a new case is seen. No program did it.
+    A frozen VECTOR is the same word and is still read: open.
+
+F6-40. **An unbound variable or a stack vector in a slot** (owner,
+    2026-12-20). DONE for the unbound variable: refused, as the held words
+    refuse it (run); our classes were rewritten first, and freeze/2 of an
+    unbound variable now gives a frozen term, as printed and as the held
+    words do (ICOT's scsi reset stores one). **Stopped for the stack
+    vector**: CAL's held source stores one (astrnd.esp:70, gritem.esp:31),
+    but only under the owner's decision 8 that a cut in a primary is local
+    to it; with TH p.244's method_cut it stores none (MEASURED). kl0.py
+    still stores it: open, with the question of the cut.
+
+F6-41. **A heap vector against a vector pattern: open, kl0.py unchanged**
+    (owner, 2026-12-20: only if ICOT-compiled code confirms it). Nothing
+    held decides. Of 19,882 slot reads in the held compiled code none is
+    matched unmelted against a vector or list pattern, which agrees with
+    the held words but works under both readings. Before kl0.py could
+    follow, its dynamic clauses must stop making heap vectors.
+
 ### Boot milestones and the boot-assumption register (owner, 2026-12-08)
 
 Three milestones, reported separately:

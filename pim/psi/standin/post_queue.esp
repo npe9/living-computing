@@ -7,7 +7,7 @@
 % strings, can be put into the queue", and from the printed stream:put/2
 % and get/2 that call it (Fig. 3.6).  A stream is first in, first out
 % (TR-056 pp.12-13, printed interface of stream).
-% Model (F6-22, 2026-12-20): a chain of heap vectors {Object, Next}, the
+% Model (F6-22, 2026-12-20): a chain of heap vectors {Object, Next, Mark}, the
 % oldest at `root', the newest at `tail', as ICOT's own list_index_buffer
 % keeps one (paragraph p_buf.esp, held source; its empty cell after the
 % newest is not made here: `nil' ends the chain, so that a subclass with a
@@ -33,8 +33,9 @@ attribute root := nil, tail := nil;
 % INTERPOLATED from: the printed stream:put/2, `:add_object(Stream!
 % post_queue, Object)` (TM-100 Fig. 3.6, PDF p14): appends.
 :add_object(Queue, Object) :-
-        kept(Object, F),
-        new_heap_vector(Cell, 2), set_first(Cell, F), set_second(Cell, nil),
+        kept(Object, F, Mark),
+        new_heap_vector(Cell, 3), set_first(Cell, F), set_second(Cell, nil),
+        set_vector_element(Cell, 2, Mark),
         linked(Queue, Queue!tail, Cell), Queue!tail := Cell;
 % INTERPOLATED from: the printed stream:get/2, `(:remove_object(Stream!
 % post_queue, Object), ! ; ...suspend...)` (TM-100 Fig. 3.6, PDF p14-15):
@@ -53,7 +54,11 @@ local
 % the oldest object and the cell after it; fails when the queue is empty
 front(Queue, Object, Next) :-
         Cell = Queue!root, Cell \== nil,
-        second(Cell, Next), first(Cell, F), melt(F, Object);
+        second(Cell, Next), first(Cell, F), vector_element(Cell, 2, Mark),
+        given(Mark, F, Object);
+
+given(ours, F, Object) :- !, melt(F, Object);
+given(_, Object, Object);
 
 linked(Queue, nil, Cell) :- !, Queue!root := Cell;
 linked(_, Last, Cell) :- set_second(Last, Cell);
@@ -63,7 +68,10 @@ emptied(_, _);
 
 % a heap vector, like a slot, may not hold a list or a stack vector
 % (TM-388 PDF p110, p138): such an object is frozen (OURS)
-kept(X, F) :- list(X), !, freeze(X, F);
-kept(X, F) :- stack_vector(X, _), !, freeze(X, F);
-kept(X, X);
+% A cell's third element says whose freezing it is (F6-38, 2026-12-20): an
+% object the caller froze itself comes back frozen (GRAPE freezes its
+% messages and melts what it takes out: msgport.grape:32-35, held source)
+kept(X, F, ours) :- list(X), !, freeze(X, F);
+kept(X, F, ours) :- stack_vector(X, _), !, freeze(X, F);
+kept(X, X, own);
 end.

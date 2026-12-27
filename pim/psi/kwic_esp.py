@@ -273,7 +273,7 @@ def get_a_code_local(inner):
         t = m.lib.templates.get(cid)
         if t is None or not any((q.name, q.arity) == (name.name, n) for q in t.locals):
             return m.fail()
-        code = K.Vec([K.Atom('kwic_code'), K.Atom(cid), name, n])
+        code = K.Vec([K.Atom('kwic_code'), K.Atom(cid), name, n], heap=True)     # kept in slots (F6-40)
         return m.proceed() if m.unify(m.x[5], code) else m.fail()
     return model
 

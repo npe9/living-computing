@@ -210,7 +210,7 @@ row(F, file, Label, Full) :-
                 {"word count", string, word_count, ""},
                 {"pattern search", string, pattern_search, ""},
                 {"to whiteboard", string, to_whiteboard, ""}],
-        F!popup := {Label, Ops},
+        freeze({Label, Ops}, PopupF), F!popup := PopupF,
         :create(#standard_popup_menu, [{title, Label}, {items_list, Ops}], P),
         :activate(P),
         :read(P, Op),

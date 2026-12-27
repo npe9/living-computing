@@ -373,8 +373,8 @@ psi/standin/debugger.esp	116	debugger:error_in/3	RECONSTRUCTED-FROM-MANUAL	block
 psi/standin/debugger_error.esp	27	debugger_error:class raise/4	INTERPOLATED	block	-
 psi/standin/debugger_error.esp	29	debugger_error:class raise/5	INTERPOLATED	block	-
 psi/standin/debugger_error_with_retry.esp	21	debugger_error_with_retry:class raise/4	INTERPOLATED	block	-
-psi/standin/debugger_gate.esp	26	debugger_gate:set/3	INTERPOLATED	block	-
-psi/standin/debugger_gate.esp	29	debugger_gate:get/3	INTERPOLATED	block	-
+psi/standin/debugger_gate.esp	27	debugger_gate:set/3	INTERPOLATED	block	-
+psi/standin/debugger_gate.esp	30	debugger_gate:get/3	INTERPOLATED	block	-
 psi/standin/debugger_listener_window.esp	38	debugger_listener_window:double_click/3	OURS	block	-
 psi/standin/debugger_listener_window.esp	43	debugger_listener_window:getl/2	OURS	block	-
 psi/standin/debugger_recorder.esp	20	debugger_recorder:class save/3	INTERPOLATED	block	-
@@ -694,8 +694,8 @@ psi/standin/pmacs_display.esp	160	pmacs_display:set_view_top/3	OURS	block	-
 psi/standin/pmacs_display.esp	166	pmacs_display:message/2	OURS	block	-
 psi/standin/pmacs_display.esp	172	pmacs_display:forget/1	OURS	block	-
 psi/standin/pmacs_program_editor.esp	28	pmacs_program_editor:written/3	INTERPOLATED	block	-
-psi/standin/pmacs_request.esp	26	pmacs_request:class create/4	INTERPOLATED	block	-
-psi/standin/pmacs_request.esp	40	pmacs_request:argument/2	OURS	block	-
+psi/standin/pmacs_request.esp	27	pmacs_request:class create/4	INTERPOLATED	block	-
+psi/standin/pmacs_request.esp	41	pmacs_request:argument/2	OURS	block	-
 psi/standin/pmacs_window.esp	76	pmacs_window:class create/3	INTERPOLATED	block	-
 psi/standin/pmacs_window.esp	94	pmacs_window:class create/4	INTERPOLATED	block	-
 psi/standin/pmacs_window.esp	107	pmacs_window:class create_with_input/5	INFERENCE	block	yes
@@ -803,8 +803,8 @@ psi/standin/port.esp	76	port:who_is_connecting_to/2	INTERPOLATED	block	-
 psi/standin/port_set.esp	33	port_set:receive/2	INTERPOLATED	block	-
 psi/standin/post_queue.esp	25	post_queue:class create/2	INTERPOLATED	block	-
 psi/standin/post_queue.esp	35	post_queue:add_object/2	INTERPOLATED	block	yes
-psi/standin/post_queue.esp	42	post_queue:remove_object/2	INTERPOLATED	block	yes
-psi/standin/post_queue.esp	49	post_queue:see_object/2	INTERPOLATED	block	-
+psi/standin/post_queue.esp	43	post_queue:remove_object/2	INTERPOLATED	block	yes
+psi/standin/post_queue.esp	50	post_queue:see_object/2	INTERPOLATED	block	-
 psi/standin/post_queue_for_message.esp	22	post_queue_for_message:class create/2	INTERPOLATED	block	yes
 psi/standin/process.esp	63	process:class create/2	PRINTED	block	yes
 psi/standin/process.esp	70	process:class create_core/3	PRINTED	block	yes
@@ -888,8 +888,8 @@ psi/standin/sdatagram.esp	53	sdatagram:class mailbox/3	OURS	block	-
 psi/standin/sdatagram.esp	81	sdatagram:send_dgm/3	OURS	block	-
 psi/standin/sdatagram.esp	110	sdatagram:receive_dgm/4	OURS	block	-
 psi/standin/sdatagram.esp	120	sdatagram:free/1	OURS	block	-
-psi/standin/search_table.esp	28	search_table:class create/2	INFERENCE	block	-
-psi/standin/search_table.esp	36	search_table:get_table/3	INFERENCE	block	-
+psi/standin/search_table.esp	30	search_table:class create/2	INFERENCE	block	-
+psi/standin/search_table.esp	38	search_table:get_table/3	INFERENCE	block	-
 psi/standin/semaphore.esp	34	semaphore:class create/3	INTERPOLATED	block	yes
 psi/standin/semaphore.esp	45	semaphore:p_operation/1	INTERPOLATED	block	yes
 psi/standin/semaphore.esp	51	semaphore:v_operation/1	INTERPOLATED	block	yes

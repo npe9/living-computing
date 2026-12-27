@@ -1126,7 +1126,7 @@ PINNED = {
     # fourth milestone: 196 -> 159 run, the same shape correction: the 88
     # 'var' and 79 'var-bound' samples are 164 unbound when put_value_t ran
     # (one shape 'var', capped at 40) and 3 bound ('var-bound')
-    'pmi a3 PVALT': (159, 159, 0, 0, 0, 6, 6, '0c02'),
+    'pmi a3 PVALT': (158, 158, 0, 0, 0, 6, 6, '0c02'),
     'pmi a7 PINT': (42, 42, 0, 0, 0, 2, 2, '0806'),
     # fourth milestone (the S-stage dereference stand-in, kl0_pu.sderef):
     # a variable bound to an integer when the instruction ran dereferences
@@ -1143,8 +1143,9 @@ PINNED = {
     'blt 41 SUB': (11, 11, 0, 0, 0, 2, 2, '1130 1131 / 4 1134 1135 1136 1137 1138 -> exception,'
                    ' W16 2 | 5 1134 1135 1136 1137 1138 -> exception, W16 2'),
     'blt 45 ADDcnst': (48, 48, 0, 0, 0, 2, 2, '11a1 11a2'),
-    'blt 46 SUBcnst': (45, 45, 0, 0, 0, 2, 2, '11a7 11a8 / 4 11a7 11ab 11ac 1143 -> exception,'
-                       ' W16 2 | 5 11a7 11ab 11ac 1143 -> exception, W16 2'),
+    # F6-40 (2026-12-20): 45 -> 40; the five paragraph icons' draw/6 that
+    # trapped here stop at a store before it (an unbound argument)
+    'blt 46 SUBcnst': (40, 40, 0, 0, 0, 1, 1, '11a7 11a8'),
     # second milestone.  Utter (2026-12-09): 16 -> 18 run, all equal;
     # MEASURED against 2ab4c87a, the 2 new samples are pimmcsp##state_pe
     # @260 and @265 (one more each), the class whose stop/3 and run/3 run
@@ -1193,10 +1194,10 @@ PINNED = {
     # held samples, every one in write mode (kl0.census() calls with
     # unbound arguments), equal: the one word 0144 writes {gundf, R02} at
     # R02, A := {ref, that cell} (the model's new element), R02 + 1
-    'pmi 41 UVART': (1911, 1911, 0, 0, 0, 1, 1, '0144 -> bind'),
+    'pmi 41 UVART': (1907, 1907, 0, 0, 0, 1, 1, '0144 -> bind'),
     # thirteenth milestone, new kind: put_value_p ('y_env'): all 403 held
     # samples equal, the one word 0c01 (A := the Y cell's word)
-    'pmi a2 PVALP': (403, 403, 0, 0, 0, 1, 1, '0c01'),
+    'pmi a2 PVALP': (325, 325, 0, 0, 0, 1, 1, '0c01'),
     # seventeenth milestone, new kind: get_vector_2 ('vec_w'): all 39 held
     # samples, an unbound A bound to a new 2-vector (write mode), equal in
     # the four arms: 0055 (entry | 4) takes TDAR into get_integer's bind
@@ -1269,7 +1270,12 @@ SYNTH_REFUSED_PINNED = {}
 # 67 (an unbound operand is the less), so the census row scroll_bar_icon
 # code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
 # 7791: + f4 8, + f5 1, + ALLOC 2,095
-PINNED_TOTAL = (24884, 98, 10188)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44; thirteenth: + UVART 1911, PVALP 403; seventeenth: + GVCT2 39)
+# F6-40 (a7a0's change, on this tree 2026-12-27): 24,884 -> 24,528, formed
+# 10,188 -> 10,098: the 89 census rows that stop at the store of an unbound
+# variable (psi/test_kl0.py test_census) run fewer instructions (UVART 1,911 ->
+# 1,907, PVALP 403 -> 325, PVALT 159 -> 158, SUBcnst 45 -> 40); every sample
+# that runs is equal
+PINNED_TOTAL = (24528, 98, 10098)     # executed, kinds executed, executed with a form (fourth milestone: + GNIL 25; fifth: + GLIST 1835; sixth: + GVARP 2289; seventh: + f4 8, f5 1, ALLOC 2095; eighth: + GSCNST 44; thirteenth: + UVART 1911, PVALP 403; seventeenth: + GVCT2 39)
 # fifth milestone: get_list @59 now has a form; its A5 is unbound (write
 # mode; lockstep now gives the PU the sample's unbound variables, as
 # run_one).  In the carried state MDR2 holds the previous instruction's
@@ -1521,6 +1527,9 @@ def fmt_paths(ps):
 # (no case's rounding add differs under it):
 # the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
+    # F6-40 (2026-12-27): six (leave_off, sderef_off, undf_as_ref, model_trap_off,
+    # model_refuses_unbound, illegal_input_code_6) no longer move blt 46 SUBcnst,
+    # whose five trapping census samples are gone (PINNED); all six are still caught
     'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 20 GVARP, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, pmi 41 UVART, pmi 5f ALLOC, pmi a2 PVALP, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms, unbound, floats',
     'start_low15': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 26 GNIL, pmi 2a GLIST, pmi 32 GVCT2, pmi 41 UVART, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, glist arms, unbound, floats',
     'blt_class0': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, blt f5 jmpILET, pmi 20 GVARP, pmi 21 GVART, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 41 UVART, seq, total, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, synth pmi 27 GINT 27010201, synth refused, unbound, floats',
@@ -1537,7 +1546,7 @@ INJ_OBSERVED = {
     'tgt_col_tdpf': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
     'tgt_none': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms',
     'cnd5_ne': 'pmi 27 GINT, pmi 29 GSCNST, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
-    'leave_off': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, unbound',
+    'leave_off': 'blt 41 SUB, blt 49 DIVcnst, pmi 27 GINT, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, unbound',
     'seed_stale_off': 'blt 49 DIVcnst, pmi 27 GINT, pmi 41 UVART, seq, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005',
     'mul_cnd1_off': 'blt 48 MULcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, glist arms, floats',
     'mul_shift_off': 'blt 48 MULcnst, synth blt 42 MUL 42010201, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404',
@@ -1571,17 +1580,17 @@ INJ_OBSERVED = {
     'uw_new_mar1': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, glist arms',     # + GSCNST at the ninth milestone (F6-5: the bind rows 024a-025d are CCF 1a)
     'gint_cnd1_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 32 GVCT2, seq',
     'gint_cnd1_borrow': 'pmi 26 GNIL, pmi 27 GINT, pmi 32 GVCT2',
-    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms, unbound',
+    'sderef_off': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms, unbound',
     'gint_bind_off': 'pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms',
     'gnil_row_entry': 'pmi 26 GNIL, pmi 2a GLIST, glist arms',
     'nil_serial': 'pmi 26 GNIL',
-    'undf_as_ref': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms',
+    'undf_as_ref': 'blt 41 SUB, blt 49 DIVcnst, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, seq, glist arms',
     # fifth milestone (2026-12-10): every set re-observed.  The new pin
     # keys 'glist arms' and 'unbound' join the sets of the injections that
     # move get_list's gundf arms and the unbound-operand cells; these are new
-    'model_trap_off': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, unbound',
-    'model_refuses_unbound': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, unbound',
-    'illegal_input_code_6': 'blt 41 SUB, blt 46 SUBcnst, blt 49 DIVcnst, unbound',
+    'model_trap_off': 'blt 41 SUB, blt 49 DIVcnst, unbound',
+    'model_refuses_unbound': 'blt 41 SUB, blt 49 DIVcnst, unbound',
+    'illegal_input_code_6': 'blt 41 SUB, blt 49 DIVcnst, unbound',
     'glist_form_off': 'pmi 2a GLIST, seq, total, glist arms',
     'glist_uw_off': 'pmi 2a GLIST, seq, glist arms',
     'glist_cnd1_off': 'pmi 2a GLIST, glist arms',
