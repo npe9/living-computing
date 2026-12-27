@@ -76,6 +76,9 @@ attribute text := 0, command := 0, utility := 0, sink := 0;
 % goal; body RECONSTRUCTED-FROM-MANUAL / OURS, see the head): the two
 % windows of TM-143 p3, the held library_utility with its output to a
 % window never shown, then the command loop.
+% With an initialization file in the user's directory the 5.0 menus run
+% instead (2026-12-26, standin/librarian_menus.esp).
+:goal(L) :- :start(#librarian_menus, L), !;
 :goal(L) :-
         :load_held(#librarian),
         #librarian!last := L,
@@ -164,6 +167,7 @@ printed(Name, T) :-
         :source(#library, Atom, Text), !,
         melt(#librarian!printed, Printed), freeze([Text | Printed], PrintedF),
         #librarian!printed := PrintedF,
+        :spooled(#printer_spooler, Name, Text),
         :putl(T, "Printed.");
 printed(_, T) :- :putl(T, "Not printed.");
 

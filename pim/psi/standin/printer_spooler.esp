@@ -1,0 +1,18 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The printer's spooler (2026-12-26; psi/readme/
+% simpos_tools.md §1a).
+%
+% IPSJ 114017 (4D-12, 1986) p1, Fig. 1 (PROSE and PRINTED labels, notes/
+% ipsj.md): `printer_spooler` does the output to the printer device and
+% inherits the general spooling from `as_spooler`; it writes every job to a
+% management file when it gets it, so the jobs outlive a shut down.  Here
+% (OURS) the queue, the management file and the pages printed are kept by
+% the models of psi/spooler.py, each labelled there: spooled/3, mode/2,
+% set_mode/2, listing/2, test_print/1, delete_job/2, move_job/3,
+% job_name/3, parameters/4, set_parameters/4.
+
+class printer_spooler has
+
+nature as_spooler;
+
+end.

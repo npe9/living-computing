@@ -87,12 +87,19 @@ def login_com_text(held):
 def install(m):
     """the font editor on machine M (module doc)"""
     import chal
+    import simpos_fs as FS
+    install_program(m)
+    f = chal.file_entry(m, 'login.com')
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
+
+
+def install_program(m):
+    """the program without its menu item (the system menu's `pattern
+    editor` starts it too: psi/standin/pattern_editor.esp)"""
     import kl0 as K
     import simpos_fs as FS
     for t in compile_package():
         m.lib.add(t)
-    f = chal.file_entry(m, 'login.com')
-    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     if m.models is K.SIMPOS_MODELS:
         m.models = dict(m.models)
     for k, fn in models(K).items():

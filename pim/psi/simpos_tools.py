@@ -40,7 +40,24 @@ def say(text):
 # row 16 dots)
 SYSTEM_MENU = (640, 560)
 ITEM = {'debugger': (730, 589), 'pmacs': (730, 605), 'file': (730, 621),
-        'librarian': (730, 637), 'shell': (730, 653), 'spooler': (730, 669)}
+        'librarian': (730, 637), 'shell': (730, 653), 'spooler': (730, 669),
+        'pattern editor': (730, 685)}
+
+
+def class_not_loaded(name):
+    """a context in which #library knows no class simpos##NAME: the refusal
+    a system-menu item gives whose program is not stood in.  For the tests
+    of what the session does with a refusal, now that every item of the
+    held login.com's first column has a program (2026-12-26; OURS)"""
+    from unittest import mock
+    key = ('simpos##library', 'class', 'get_class_object', 3)
+    model = K.SIMPOS_MODELS[key]
+
+    def get_class_object(m):
+        if (K.class_atom_name(K.deref(m.x[0])) or '').split('##')[-1] == name:
+            raise K.Refusal('simpos', 'library get_class_object/3: simpos##%s is not loaded' % name)
+        return model(m)
+    return mock.patch.dict(K.SIMPOS_MODELS, {key: get_class_object})
 
 
 def menu(item):

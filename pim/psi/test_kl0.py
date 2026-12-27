@@ -2495,5 +2495,45 @@ class F6EleventhMilestone(unittest.TestCase):
         self.assertEqual(len(terms), 1)
 
 
+class MethodCut(unittest.TestCase):
+    """The cut in a part of a combined method (kl0 METHOD_CUT, owner
+    decision 2026-12-26)."""
+    SRC = """class ex3 has
+:q(_,1);
+:q(_,2);
+:q(_,3);
+end.
+class ex4 has
+nature ex3;
+after:q(_,_) :- !;
+end.
+class ex5 has
+nature ex3;
+:q(_,0) :- !;
+end.
+"""
+
+    def solutions(self, cls):
+        import espc
+        m = K.fep_machine()
+        ts, failed = espc.compile_text(self.SRC, 'user')
+        self.assertEqual(failed, {})
+        for t in ts:
+            m.lib.add(t)
+        x = K.Var()
+        return [K.deref(x) for _ in K.call_class_method(m, 'user##' + cls, 'q', [x])]
+
+    def test_after_demon(self):
+        # ESPtex program-e.tex:6324-6339, Example 4 (PRINTED): ex3 leaves
+        # alternatives, ex4 none, "cut by the rear daemon method"
+        self.assertEqual(len(self.solutions('ex3')), 3)
+        self.assertEqual(len(self.solutions('ex4')), 1)
+
+    def test_primary(self):
+        # a primary's cut is its own: the inherited one is still an
+        # alternative, TM-388 p.43 (p1;p2;p3;fail)
+        self.assertEqual(len(self.solutions('ex5')), 4)
+
+
 if __name__ == '__main__':
     unittest.main()

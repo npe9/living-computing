@@ -100,6 +100,65 @@ psi/standin/as_output.esp	82	as_output:get_cursor_position/3	RECONSTRUCTED-FROM-
 psi/standin/as_output.esp	87	as_output:clear_line/1	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/as_output.esp	96	as_output:clear/1	INFERENCE	block	-
 psi/standin/as_output.esp	101	as_output:draw_text/1	OURS	block	-
+psi/standin/as_pmacs_commands.esp	35	as_pmacs_commands:command/3	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	44	as_pmacs_commands:control_x/3	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	55	as_pmacs_commands:escape/3	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	85	as_pmacs_commands:keyboard_quit/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	90	as_pmacs_commands:open_line/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	94	as_pmacs_commands:newline_and_indent/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	100	as_pmacs_commands:tab_to_tab_stop/1	OURS	block	-
+psi/standin/as_pmacs_commands.esp	107	as_pmacs_commands:transpose_characters/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	116	as_pmacs_commands:quoted_insert/1	OURS	block	-
+psi/standin/as_pmacs_commands.esp	121	as_pmacs_commands:insert_parentheses/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	129	as_pmacs_commands:just_one_space/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	131	as_pmacs_commands:delete_horizontal_space/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	135	as_pmacs_commands:back_to_indentation/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	140	as_pmacs_commands:delete_indentation/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	149	as_pmacs_commands:delete_blank_lines/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	155	as_pmacs_commands:transpose_lines/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	162	as_pmacs_commands:goto_line/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	172	as_pmacs_commands:transpose_words/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	174	as_pmacs_commands:transpose_sexps/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	180	as_pmacs_commands:kill_sentence/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	182	as_pmacs_commands:backward_kill_sentence/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	184	as_pmacs_commands:kill_sexp/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	186	as_pmacs_commands:backward_kill_sexp/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	188	as_pmacs_commands:kill_paragraph/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	190	as_pmacs_commands:backward_kill_paragraph/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	194	as_pmacs_commands:zap_to_char/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	202	as_pmacs_commands:append_next_kill/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	207	as_pmacs_commands:push_to_yank/3 (after)	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	213	as_pmacs_commands:yank_pop/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	226	as_pmacs_commands:mark_word/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	228	as_pmacs_commands:mark_sexp/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	230	as_pmacs_commands:mark_paragraph/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	239	as_pmacs_commands:mark_term/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	241	as_pmacs_commands:beginning_of_term/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	245	as_pmacs_commands:end_of_term/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	250	as_pmacs_commands:backward_up_list/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	253	as_pmacs_commands:down_list/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	260	as_pmacs_commands:replace_string/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	267	as_pmacs_commands:query_replace/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	275	as_pmacs_commands:switch_to_buffer/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	279	as_pmacs_commands:insert_buffer/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	286	as_pmacs_commands:kill_buffer/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	293	as_pmacs_commands:rename_buffer/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	299	as_pmacs_commands:revert_buffer/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	307	as_pmacs_commands:not_modified/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	312	as_pmacs_commands:insert_file/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	319	as_pmacs_commands:find_file_read_only/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	325	as_pmacs_commands:write_region/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	334	as_pmacs_commands:print_buffer/1	INTERPOLATED	block	yes
+psi/standin/as_pmacs_commands.esp	341	as_pmacs_commands:delete_window/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	345	as_pmacs_commands:scroll_other_window/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	350	as_pmacs_commands:move_to_window_line/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	360	as_pmacs_commands:what_cursor_position/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	365	as_pmacs_commands:what_line/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	369	as_pmacs_commands:count_lines_region/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	376	as_pmacs_commands:describe_key/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	387	as_pmacs_commands:universal_argument/1	OURS	block	-
+psi/standin/as_pmacs_commands.esp	390	as_pmacs_commands:digit_argument/1	INTERPOLATED	block	-
+psi/standin/as_pmacs_commands.esp	394	as_pmacs_commands:set_comment_column/1	INTERPOLATED	block	-
 psi/standin/as_program.esp	31	as_program:class create/2	PRINTED	block	yes
 psi/standin/as_program.esp	37	as_program:goal/1	PRINTED	block	yes
 psi/standin/as_program.esp	42	as_program:assign/1	PRINTED	block	yes
@@ -368,8 +427,10 @@ psi/standin/date_time.esp	41	date_time:class now/2	INTERPOLATED	block	-
 psi/standin/date_time.esp	53	date_time:get_count/3	INTERPOLATED	block	-
 psi/standin/date_time.esp	59	date_time:set_count/3	INTERPOLATED	block	-
 psi/standin/date_time.esp	70	date_time:get_value/8	INTERPOLATED	block	-
-psi/standin/debugger.esp	89	debugger:goal/1	INTERPOLATED	block	-
-psi/standin/debugger.esp	116	debugger:error_in/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/debugger.esp	95	debugger:goal/1	INTERPOLATED	block	-
+psi/standin/debugger.esp	123	debugger:break/1	DERIVED	block	-
+psi/standin/debugger.esp	134	debugger:error_in/3	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/debugger.esp	151	debugger:nested/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/debugger_error.esp	27	debugger_error:class raise/4	INTERPOLATED	block	-
 psi/standin/debugger_error.esp	29	debugger_error:class raise/5	INTERPOLATED	block	-
 psi/standin/debugger_error_with_retry.esp	21	debugger_error_with_retry:class raise/4	INTERPOLATED	block	-
@@ -377,6 +438,7 @@ psi/standin/debugger_gate.esp	26	debugger_gate:set/3	INTERPOLATED	block	-
 psi/standin/debugger_gate.esp	29	debugger_gate:get/3	INTERPOLATED	block	-
 psi/standin/debugger_listener_window.esp	38	debugger_listener_window:double_click/3	OURS	block	-
 psi/standin/debugger_listener_window.esp	43	debugger_listener_window:getl/2	OURS	block	-
+psi/standin/debugger_listener_window.esp	51	debugger_listener_window:put_line/2	OURS	block	-
 psi/standin/debugger_recorder.esp	20	debugger_recorder:class save/3	INTERPOLATED	block	-
 psi/standin/debugger_recorder.esp	28	debugger_recorder:restore/2	INTERPOLATED	block	-
 psi/standin/debugger_stop_watch.esp	23	debugger_stop_watch:class create/2	INTERPOLATED	block	-
@@ -494,7 +556,7 @@ psi/standin/file_accessor.esp	16	file_accessor:class create/3	PRINTED	block	yes
 psi/standin/file_accessor.esp	27	file_accessor:put_data/2	PRINTED	block	yes
 psi/standin/file_accessor.esp	31	file_accessor:get_data/2	PRINTED	block	yes
 psi/standin/file_accessor.esp	40	file_accessor:set_accessor/2	INTERPOLATED	block	-
-psi/standin/file_manipulator.esp	114	file_manipulator:goal/1	INTERPOLATED	block	-
+psi/standin/file_manipulator.esp	119	file_manipulator:goal/1	INTERPOLATED	block	-
 psi/standin/file_type.esp	32	file_type:goal/1	INTERPOLATED	block	-
 psi/standin/font.esp	30	font:class create/3	INTERPOLATED	block	-
 psi/standin/font.esp	45	font:pathname/2	INTERPOLATED	block	-
@@ -514,7 +576,7 @@ psi/standin/inferior_io_form.esp	74	inferior_io_form:put_line/2	INFERENCE	block	
 psi/standin/inferior_io_form.esp	90	inferior_io_form:put_codes/2	INFERENCE	block	yes
 psi/standin/inferior_io_form.esp	101	inferior_io_form:cell_at/5	OURS	block	-
 psi/standin/inspector.esp	29	inspector:class create/2	INFERENCE	block	-
-psi/standin/inspector.esp	39	inspector:inspect/2	RECONSTRUCTED-FROM-MANUAL	block	yes
+psi/standin/inspector.esp	44	inspector:inspect/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/kana_kanji_dictionary.esp	43	kana_kanji_dictionary:class loaded/1	OURS	block	-
 psi/standin/kana_kanji_dictionary.esp	49	kana_kanji_dictionary:class candidates/3	OURS	block	-
 psi/standin/kana_kanji_dictionary.esp	61	kana_kanji_dictionary:class longest/4	OURS	block	-
@@ -528,18 +590,30 @@ psi/standin/labeled_sash.esp	53	labeled_sash:set_title/2	RECONSTRUCTED-FROM-MANU
 psi/standin/labeled_sash.esp	58	labeled_sash:set_label_font/2	INFERENCE	block	-
 psi/standin/labeled_sash.esp	65	labeled_sash:get_border_width/2	RECONSTRUCTED-FROM-MANUAL	block	yes
 psi/standin/labeled_sash.esp	72	labeled_sash:get_label_height/2	OURS	block	-
-psi/standin/librarian.esp	79	librarian:goal/1	INTERPOLATED	block	yes
+psi/standin/librarian.esp	81	librarian:goal/1	INTERPOLATED	block	yes
 psi/standin/librarian_catalogue.esp	29	librarian_catalogue:add_class_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	35	librarian_catalogue:add_file_name/2	INTERPOLATED	block	-
 psi/standin/librarian_catalogue.esp	42	librarian_catalogue:add_discordant_class/2	INTERPOLATED	block	-
 psi/standin/librarian_commands.esp	38	librarian_commands:class command/3	OURS	block	-
+psi/standin/librarian_commands.esp	54	librarian_commands:class for_class/4	OURS	block	-
 psi/standin/librarian_delete.esp	33	librarian_delete:delete/2	INTERPOLATED	block	-
+psi/standin/librarian_delete.esp	51	librarian_delete:abolish/2	INTERPOLATED	block	-
+psi/standin/librarian_delete.esp	61	librarian_delete:forget/2	INTERPOLATED	block	-
+psi/standin/librarian_delete.esp	72	librarian_delete:delete_resource/2	INTERPOLATED	block	-
+psi/standin/librarian_menus.esp	48	librarian_menus:class start/2	INTERPOLATED	block	-
+psi/standin/librarian_package.esp	29	librarian_package:make_environment/3	INTERPOLATED	block	-
+psi/standin/librarian_package.esp	35	librarian_package:save_environment/2	INTERPOLATED	block	-
+psi/standin/librarian_package.esp	41	librarian_package:save_package/2	INTERPOLATED	block	-
+psi/standin/librarian_package.esp	51	librarian_package:delete_package/2	INTERPOLATED	block	-
+psi/standin/librarian_package.esp	53	librarian_package:delete_environment/2	INTERPOLATED	block	-
+psi/standin/librarian_package.esp	57	librarian_package:fxds/2	INTERPOLATED	block	-
+psi/standin/librarian_package.esp	61	librarian_package:save_all_classes/1	INTERPOLATED	block	-
 psi/standin/librarian_transcript.esp	17	librarian_transcript:class create/3	INTERPOLATED	block	-
-psi/standin/librarian_transcript.esp	29	librarian_transcript:putl/2	INTERPOLATED	block	-
-psi/standin/librarian_transcript.esp	34	librarian_transcript:putf/3	INTERPOLATED	block	-
-psi/standin/librarian_transcript.esp	38	librarian_transcript:putt/2	INTERPOLATED	block	-
-psi/standin/librarian_transcript.esp	41	librarian_transcript:flash/1	INTERPOLATED	block	-
-psi/standin/librarian_transcript.esp	43	librarian_transcript:ended/1	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	31	librarian_transcript:putl/2	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	38	librarian_transcript:putf/3	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	42	librarian_transcript:putt/2	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	45	librarian_transcript:flash/1	INTERPOLATED	block	-
+psi/standin/librarian_transcript.esp	47	librarian_transcript:ended/1	INTERPOLATED	block	-
 psi/standin/library_utility.esp	29	library_utility:class create/2	INFERENCE	block	-
 psi/standin/library_utility.esp	41	library_utility:set_output/2	HELD	block	-
 psi/standin/library_utility.esp	48	library_utility:load/2	HELD	block	-
@@ -683,6 +757,7 @@ psi/standin/pathname.esp	65	pathname:class get_last/4	HELD	block	-
 psi/standin/pathname.esp	77	pathname:class check_pathname/3	INFERENCE	block	-
 psi/standin/pathname.esp	83	pathname:class append/4	HELD	block	-
 psi/standin/pathname.esp	98	pathname:class append_names/3	HELD	block	-
+psi/standin/pattern_editor.esp	25	pattern_editor:goal/1	INTERPOLATED	block	-
 psi/standin/physical_binary_file.esp	17	physical_binary_file:class create/3	INTERPOLATED	block	-
 psi/standin/pmacs.esp	75	pmacs:goal/1	INTERPOLATED	block	-
 psi/standin/pmacs_display.esp	79	pmacs_display:class create/6	OURS	block	-
@@ -927,6 +1002,7 @@ psi/standin/sorted_sequence.esp	33	sorted_sequence:add/2	INTERPOLATED	block	-
 psi/standin/sorted_sequence.esp	36	sorted_sequence:get_contents/2	INTERPOLATED	block	-
 psi/standin/sound_generator.esp	17	sound_generator:class get/2	INTERPOLATED	block	-
 psi/standin/sound_generator.esp	28	sound_generator:play/2	INTERPOLATED	block	-
+psi/standin/spooler_manipulator.esp	42	spooler_manipulator:goal/1	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	77	standard_choice_window:class create/3	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	81	standard_choice_window:class create/4	OURS	block	-
 psi/standin/standard_choice_window.esp	132	standard_choice_window:set_item_value/3	INTERPOLATED	block	-
@@ -943,118 +1019,118 @@ psi/standin/standard_choice_window.esp	211	standard_choice_window:selected/1	INF
 psi/standin/standard_choice_window.esp	213	standard_choice_window:has_been_selected/1	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	215	standard_choice_window:deselect_window/1	INTERPOLATED	block	-
 psi/standin/standard_choice_window.esp	217	standard_choice_window:typed/2	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	100	standard_editor:class push_yank/2	OURS	block	-
-psi/standin/standard_editor.esp	105	standard_editor:class top_yank/2	OURS	block	-
-psi/standin/standard_editor.esp	118	standard_editor:class put_whiteboard/2	INFERENCE	block	yes
-psi/standin/standard_editor.esp	125	standard_editor:class whiteboard/2	INFERENCE	block	-
-psi/standin/standard_editor.esp	137	standard_editor:class create/4	INFERENCE	block	-
-psi/standin/standard_editor.esp	157	standard_editor:buffer_pool/2	OURS	block	-
-psi/standin/standard_editor.esp	171	standard_editor:word_processor_mode/2	INFERENCE	block	-
-psi/standin/standard_editor.esp	178	standard_editor:get_window/2	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	187	standard_editor:clear_buffer/3	INFERENCE	block	-
-psi/standin/standard_editor.esp	199	standard_editor:move_to_input_position/1	INFERENCE	block	-
-psi/standin/standard_editor.esp	212	standard_editor:carriage_return/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	219	standard_editor:command/3	OURS	block	-
-psi/standin/standard_editor.esp	263	standard_editor:control_x/3	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	280	standard_editor:escape/3	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	291	standard_editor:forward_character/1	OURS	block	-
-psi/standin/standard_editor.esp	293	standard_editor:backward_character/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	295	standard_editor:next_line/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	303	standard_editor:previous_line/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	305	standard_editor:beginning_of_line/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	307	standard_editor:end_of_line/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	309	standard_editor:goto_beginning/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	311	standard_editor:delete_character/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	315	standard_editor:delete_backward_character/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	327	standard_editor:goto_end/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	329	standard_editor:delete_character_forward/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	331	standard_editor:delete_character_backward/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	333	standard_editor:kill_line_forward/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	337	standard_editor:kill_line/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	344	standard_editor:insert/2	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	346	standard_editor:current_buffer/2	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	349	standard_editor:set_current_buffer/2	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	351	standard_editor:select_buffer/2	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	355	standard_editor:select_buffer/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	366	standard_editor:list_buffers/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	372	standard_editor:save_file/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	375	standard_editor:save_all_files/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	388	standard_editor:mark/1	HELD	block	-
-psi/standin/standard_editor.esp	393	standard_editor:exchange_point/1	HELD	block	-
-psi/standin/standard_editor.esp	403	standard_editor:next_term/1	HELD	block	-
-psi/standin/standard_editor.esp	410	standard_editor:kill_region/1	OURS	block	-
-psi/standin/standard_editor.esp	418	standard_editor:copy_region/1	OURS	block	-
-psi/standin/standard_editor.esp	432	standard_editor:push_to_yank/3	HELD	block	-
-psi/standin/standard_editor.esp	437	standard_editor:yank/1	OURS	block	-
-psi/standin/standard_editor.esp	449	standard_editor:clear_input/1	HELD	block	-
-psi/standin/standard_editor.esp	456	standard_editor:cursor_with_mouse/1	HELD	block	-
-psi/standin/standard_editor.esp	464	standard_editor:view_next_screen/1	OURS	block	-
-psi/standin/standard_editor.esp	466	standard_editor:view_previous_screen/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	473	standard_editor:two_windows/1	HELD	block	-
-psi/standin/standard_editor.esp	478	standard_editor:other_window/1	HELD	block	-
-psi/standin/standard_editor.esp	486	standard_editor:one_window/1	OURS	block	-
-psi/standin/standard_editor.esp	501	standard_editor:find_file/2	HELD	block	yes
-psi/standin/standard_editor.esp	515	standard_editor:find_file/1	OURS	block	-
-psi/standin/standard_editor.esp	530	standard_editor:write_file/4	HELD	block	yes
-psi/standin/standard_editor.esp	545	standard_editor:written/3	OURS	block	-
-psi/standin/standard_editor.esp	552	standard_editor:write_file/1	OURS	block	-
-psi/standin/standard_editor.esp	558	standard_editor:read_file/4	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	566	standard_editor:exit/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	568	standard_editor:abort/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	578	standard_editor:show_menu/1	INTERPOLATED	block	yes
-psi/standin/standard_editor.esp	588	standard_editor:exception/2	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	592	standard_editor:message/2	OURS	block	-
-psi/standin/standard_editor.esp	596	standard_editor:undefined_key/2	OURS	block	-
-psi/standin/standard_editor.esp	613	standard_editor:execute_command/2	INFERENCE	block	-
-psi/standin/standard_editor.esp	637	standard_editor:recenter/1	INFERENCE	block	-
-psi/standin/standard_editor.esp	641	standard_editor:command_failed/2	OURS	block	-
-psi/standin/standard_editor.esp	743	standard_editor:self_insert/2	OURS	block	-
-psi/standin/standard_editor.esp	758	standard_editor:auto_save/1	OURS	block	-
-psi/standin/standard_editor.esp	771	standard_editor:forward_word/1	OURS	block	yes
-psi/standin/standard_editor.esp	774	standard_editor:backward_word/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	781	standard_editor:kill_word/1	OURS	block	-
-psi/standin/standard_editor.esp	785	standard_editor:backward_kill_word/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	796	standard_editor:forward_sentence/1	OURS	block	-
-psi/standin/standard_editor.esp	800	standard_editor:backward_sentence/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	809	standard_editor:forward_paragraph/1	OURS	block	-
-psi/standin/standard_editor.esp	814	standard_editor:backward_paragraph/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	828	standard_editor:upcase_word/1	OURS	block	-
-psi/standin/standard_editor.esp	830	standard_editor:downcase_word/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	832	standard_editor:capitalize_word/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	834	standard_editor:upcase_region/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	836	standard_editor:downcase_region/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	846	standard_editor:indent_for_comment/1	OURS	block	-
-psi/standin/standard_editor.esp	859	standard_editor:forward_sexp/1	OURS	block	-
-psi/standin/standard_editor.esp	863	standard_editor:backward_sexp/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	873	standard_editor:see_region/2	HELD	block	-
-psi/standin/standard_editor.esp	883	standard_editor:replace_region/3	HELD	block	-
-psi/standin/standard_editor.esp	891	standard_editor:mark_position/2	HELD	block	-
-psi/standin/standard_editor.esp	896	standard_editor:mark_whole_buffer/1	HELD	block	-
-psi/standin/standard_editor.esp	905	standard_editor:read_only_buffer/1	HELD	block	-
-psi/standin/standard_editor.esp	909	standard_editor:toggle_read_only/1	OURS	block	-
-psi/standin/standard_editor.esp	918	standard_editor:view_two_windows/1	HELD	block	-
-psi/standin/standard_editor.esp	927	standard_editor:narrow_to_region/1	OURS	block	-
-psi/standin/standard_editor.esp	931	standard_editor:widen/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	951	standard_editor:search_forward/1	OURS	block	-
-psi/standin/standard_editor.esp	954	standard_editor:search_backward/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	965	standard_editor:visit_file/1	OURS	block	-
-psi/standin/standard_editor.esp	977	standard_editor:start_kbd_macro/1	OURS	block	-
-psi/standin/standard_editor.esp	981	standard_editor:end_kbd_macro/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	985	standard_editor:call_last_kbd_macro/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	992	standard_editor:bind_keyboard_macro/1	OURS	block	-
-psi/standin/standard_editor.esp	1006	standard_editor:extended_command/1	OURS	block	-
-psi/standin/standard_editor.esp	1017	standard_editor:set_variable/1	OURS	block	-
-psi/standin/standard_editor.esp	1032	standard_editor:set_size/1	OURS	block	-
-psi/standin/standard_editor.esp	1040	standard_editor:set_window_size_by_menu/1	OURS	block	-
-psi/standin/standard_editor.esp	1048	standard_editor:set_font_by_menu/1	OURS	block	yes
-psi/standin/standard_editor.esp	1052	standard_editor:set_echo_font_by_menu/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	1063	standard_editor:to_whiteboard/1	OURS	block	yes
-psi/standin/standard_editor.esp	1067	standard_editor:from_whiteboard/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	1087	standard_editor:romaji_mode/1	HELD	block	-
-psi/standin/standard_editor.esp	1090	standard_editor:word_processor_mode/1	INTERPOLATED	block	-
-psi/standin/standard_editor.esp	1157	standard_editor:convert_region/1	OURS	block	-
-psi/standin/standard_editor.esp	1171	standard_editor:set_package/1	OURS	block	-
-psi/standin/standard_editor.esp	1191	standard_editor:catalogue_and_save/1	OURS	block	-
+psi/standin/standard_editor.esp	103	standard_editor:class push_yank/2	OURS	block	-
+psi/standin/standard_editor.esp	108	standard_editor:class top_yank/2	OURS	block	-
+psi/standin/standard_editor.esp	121	standard_editor:class put_whiteboard/2	INFERENCE	block	yes
+psi/standin/standard_editor.esp	128	standard_editor:class whiteboard/2	INFERENCE	block	-
+psi/standin/standard_editor.esp	140	standard_editor:class create/4	INFERENCE	block	-
+psi/standin/standard_editor.esp	160	standard_editor:buffer_pool/2	OURS	block	-
+psi/standin/standard_editor.esp	174	standard_editor:word_processor_mode/2	INFERENCE	block	-
+psi/standin/standard_editor.esp	181	standard_editor:get_window/2	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	190	standard_editor:clear_buffer/3	INFERENCE	block	-
+psi/standin/standard_editor.esp	202	standard_editor:move_to_input_position/1	INFERENCE	block	-
+psi/standin/standard_editor.esp	215	standard_editor:carriage_return/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	222	standard_editor:command/3	OURS	block	-
+psi/standin/standard_editor.esp	266	standard_editor:control_x/3	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	283	standard_editor:escape/3	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	294	standard_editor:forward_character/1	OURS	block	-
+psi/standin/standard_editor.esp	296	standard_editor:backward_character/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	298	standard_editor:next_line/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	306	standard_editor:previous_line/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	308	standard_editor:beginning_of_line/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	310	standard_editor:end_of_line/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	312	standard_editor:goto_beginning/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	314	standard_editor:delete_character/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	318	standard_editor:delete_backward_character/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	330	standard_editor:goto_end/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	332	standard_editor:delete_character_forward/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	334	standard_editor:delete_character_backward/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	336	standard_editor:kill_line_forward/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	340	standard_editor:kill_line/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	347	standard_editor:insert/2	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	349	standard_editor:current_buffer/2	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	352	standard_editor:set_current_buffer/2	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	354	standard_editor:select_buffer/2	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	360	standard_editor:select_buffer/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	373	standard_editor:list_buffers/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	379	standard_editor:save_file/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	382	standard_editor:save_all_files/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	395	standard_editor:mark/1	HELD	block	-
+psi/standin/standard_editor.esp	400	standard_editor:exchange_point/1	HELD	block	-
+psi/standin/standard_editor.esp	410	standard_editor:next_term/1	HELD	block	-
+psi/standin/standard_editor.esp	417	standard_editor:kill_region/1	OURS	block	-
+psi/standin/standard_editor.esp	425	standard_editor:copy_region/1	OURS	block	-
+psi/standin/standard_editor.esp	439	standard_editor:push_to_yank/3	HELD	block	-
+psi/standin/standard_editor.esp	444	standard_editor:yank/1	OURS	block	-
+psi/standin/standard_editor.esp	456	standard_editor:clear_input/1	HELD	block	-
+psi/standin/standard_editor.esp	463	standard_editor:cursor_with_mouse/1	HELD	block	-
+psi/standin/standard_editor.esp	471	standard_editor:view_next_screen/1	OURS	block	-
+psi/standin/standard_editor.esp	473	standard_editor:view_previous_screen/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	480	standard_editor:two_windows/1	HELD	block	-
+psi/standin/standard_editor.esp	485	standard_editor:other_window/1	HELD	block	-
+psi/standin/standard_editor.esp	493	standard_editor:one_window/1	OURS	block	-
+psi/standin/standard_editor.esp	508	standard_editor:find_file/2	HELD	block	yes
+psi/standin/standard_editor.esp	522	standard_editor:find_file/1	OURS	block	-
+psi/standin/standard_editor.esp	537	standard_editor:write_file/4	HELD	block	yes
+psi/standin/standard_editor.esp	552	standard_editor:written/3	OURS	block	-
+psi/standin/standard_editor.esp	559	standard_editor:write_file/1	OURS	block	-
+psi/standin/standard_editor.esp	565	standard_editor:read_file/4	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	573	standard_editor:exit/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	575	standard_editor:abort/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	585	standard_editor:show_menu/1	INTERPOLATED	block	yes
+psi/standin/standard_editor.esp	595	standard_editor:exception/2	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	599	standard_editor:message/2	OURS	block	-
+psi/standin/standard_editor.esp	603	standard_editor:undefined_key/2	OURS	block	-
+psi/standin/standard_editor.esp	620	standard_editor:execute_command/2	INFERENCE	block	-
+psi/standin/standard_editor.esp	644	standard_editor:recenter/1	INFERENCE	block	-
+psi/standin/standard_editor.esp	648	standard_editor:command_failed/2	OURS	block	-
+psi/standin/standard_editor.esp	750	standard_editor:self_insert/2	OURS	block	-
+psi/standin/standard_editor.esp	765	standard_editor:auto_save/1	OURS	block	-
+psi/standin/standard_editor.esp	778	standard_editor:forward_word/1	OURS	block	yes
+psi/standin/standard_editor.esp	781	standard_editor:backward_word/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	788	standard_editor:kill_word/1	OURS	block	-
+psi/standin/standard_editor.esp	792	standard_editor:backward_kill_word/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	803	standard_editor:forward_sentence/1	OURS	block	-
+psi/standin/standard_editor.esp	807	standard_editor:backward_sentence/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	816	standard_editor:forward_paragraph/1	OURS	block	-
+psi/standin/standard_editor.esp	821	standard_editor:backward_paragraph/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	835	standard_editor:upcase_word/1	OURS	block	-
+psi/standin/standard_editor.esp	837	standard_editor:downcase_word/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	839	standard_editor:capitalize_word/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	841	standard_editor:upcase_region/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	843	standard_editor:downcase_region/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	853	standard_editor:indent_for_comment/1	OURS	block	-
+psi/standin/standard_editor.esp	866	standard_editor:forward_sexp/1	OURS	block	-
+psi/standin/standard_editor.esp	870	standard_editor:backward_sexp/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	880	standard_editor:see_region/2	HELD	block	-
+psi/standin/standard_editor.esp	890	standard_editor:replace_region/3	HELD	block	-
+psi/standin/standard_editor.esp	898	standard_editor:mark_position/2	HELD	block	-
+psi/standin/standard_editor.esp	903	standard_editor:mark_whole_buffer/1	HELD	block	-
+psi/standin/standard_editor.esp	912	standard_editor:read_only_buffer/1	HELD	block	-
+psi/standin/standard_editor.esp	916	standard_editor:toggle_read_only/1	OURS	block	-
+psi/standin/standard_editor.esp	925	standard_editor:view_two_windows/1	HELD	block	-
+psi/standin/standard_editor.esp	934	standard_editor:narrow_to_region/1	OURS	block	-
+psi/standin/standard_editor.esp	938	standard_editor:widen/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	958	standard_editor:search_forward/1	OURS	block	-
+psi/standin/standard_editor.esp	961	standard_editor:search_backward/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	972	standard_editor:visit_file/1	OURS	block	-
+psi/standin/standard_editor.esp	984	standard_editor:start_kbd_macro/1	OURS	block	-
+psi/standin/standard_editor.esp	988	standard_editor:end_kbd_macro/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	992	standard_editor:call_last_kbd_macro/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	999	standard_editor:bind_keyboard_macro/1	OURS	block	-
+psi/standin/standard_editor.esp	1013	standard_editor:extended_command/1	OURS	block	-
+psi/standin/standard_editor.esp	1024	standard_editor:set_variable/1	OURS	block	-
+psi/standin/standard_editor.esp	1039	standard_editor:set_size/1	OURS	block	-
+psi/standin/standard_editor.esp	1047	standard_editor:set_window_size_by_menu/1	OURS	block	-
+psi/standin/standard_editor.esp	1055	standard_editor:set_font_by_menu/1	OURS	block	yes
+psi/standin/standard_editor.esp	1059	standard_editor:set_echo_font_by_menu/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	1070	standard_editor:to_whiteboard/1	OURS	block	yes
+psi/standin/standard_editor.esp	1074	standard_editor:from_whiteboard/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	1094	standard_editor:romaji_mode/1	HELD	block	-
+psi/standin/standard_editor.esp	1097	standard_editor:word_processor_mode/1	INTERPOLATED	block	-
+psi/standin/standard_editor.esp	1164	standard_editor:convert_region/1	OURS	block	-
+psi/standin/standard_editor.esp	1178	standard_editor:set_package/1	OURS	block	-
+psi/standin/standard_editor.esp	1198	standard_editor:catalogue_and_save/1	OURS	block	-
 psi/standin/standard_input_file.esp	45	standard_input_file:class create/3	OURS	block	-
 psi/standin/standard_input_file.esp	66	standard_input_file:close_input/1	INTERPOLATED	block	-
 psi/standin/standard_input_file.esp	72	standard_input_file:file/2	INTERPOLATED	block	-
@@ -1252,6 +1328,10 @@ psi/standin/user.esp	85	user:user_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	89	user:initial_mode/2	INTERPOLATED	block	-
 psi/standin/user.esp	93	user:login_password/2	INTERPOLATED	block	-
 psi/standin/user.esp	100	user:passwords/3	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	19	virtual_printer:class create/3	INTERPOLATED	block	yes
+psi/standin/virtual_printer.esp	29	virtual_printer:putl/2	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	31	virtual_printer:putc/2	INTERPOLATED	block	-
+psi/standin/virtual_printer.esp	35	virtual_printer:close/1	INTERPOLATED	block	-
 psi/standin/waiting_queue.esp	19	waiting_queue:class create/2	INTERPOLATED	block	-
 psi/standin/waiting_queue.esp	28	waiting_queue:empty/1	INTERPOLATED	block	yes
 psi/standin/waiting_queue.esp	31	waiting_queue:hook/2	INTERPOLATED	block	-
@@ -1381,17 +1461,25 @@ psi/mendels_simpos.py	0	character:class is_special/2	INFERENCE	LABELS	-
 psi/tools_simpos.py	0	class_descriptor:check_info/2	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	class_descriptor:write_class_template/1	INTERPOLATED	LABELS	yes
 psi/simpos_files.py	0	date_time:get_string/3	INTERPOLATED	LABELS	-
+psi/simpos_shell.py	0	debugger:class cut_to/2	OURS	LABELS	-
 psi/simpos_shell.py	0	debugger:class goal_text/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/simpos_shell.py	0	debugger:class goal_text/5	RECONSTRUCTED-FROM-MANUAL	LABELS	-
 psi/simpos_shell.py	0	debugger:class macro_class/2	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class mark/2	OURS	LABELS	-
 psi/simpos_shell.py	0	debugger:class measure/2	OURS	LABELS	-
 psi/simpos_shell.py	0	debugger:class measured/4	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class not_spied/4	INFERENCE	LABELS	-
 psi/simpos_shell.py	0	debugger:class number_text/3	OURS	LABELS	-
 psi/kl0.py	0	debugger:class read_goal/4	OURS	docstring	yes
 psi/simpos_shell.py	0	debugger:class redo_answer/3	INFERENCE	LABELS	-
+psi/simpos_shell.py	0	debugger:class same_spy/3	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class settings/2	DERIVED	LABELS	-
+psi/simpos_shell.py	0	debugger:class spy_entry/3	DERIVED	LABELS	-
 psi/simpos_shell.py	0	debugger:class spy_selector/3	OURS	LABELS	-
+psi/simpos_shell.py	0	debugger:class spy_text/3	DERIVED	LABELS	-
 psi/simpos_shell.py	0	debugger:class super_command/3	INFERENCE	LABELS	yes
 psi/simpos_shell.py	0	debugger:class trace_answer/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/simpos_shell.py	0	debugger:class tracer/2	OURS	LABELS	-
 psi/kl0.py	0	debugger:class variable_lines/3	OURS	docstring	yes
 psi/apps_simpos.py	0	directory:class change_directory/3	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	directory:class current_directory/3	INFERENCE	LABELS	-
@@ -1412,6 +1500,7 @@ psi/librarian_simpos.py	0	esp_macro_expander:expand_goals/3	INTERPOLATED	docstri
 psi/tools_simpos.py	0	file_manipulator:class appended/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
 psi/tools_simpos.py	0	file_manipulator:class copied/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/tools_simpos.py	0	file_manipulator:class dump_lines/3	RECONSTRUCTED-FROM-MANUAL	LABELS	-
+psi/tools_simpos.py	0	file_manipulator:class found_lines/5	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/tools_simpos.py	0	file_manipulator:class home/2	OURS	LABELS	-
 psi/tools_simpos.py	0	file_manipulator:class listing/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/tools_simpos.py	0	file_manipulator:class made_directory/3	INFERENCE	LABELS	yes
@@ -1420,38 +1509,64 @@ psi/tools_simpos.py	0	file_manipulator:class renamed/3	RECONSTRUCTED-FROM-MANUAL
 psi/tools_simpos.py	0	file_manipulator:class word_count/5	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/tools_simpos.py	0	file_manipulator:class yes/2	INFERENCE	LABELS	-
 psi/simpos_files.py	0	file_utility:class copy/3	INTERPOLATED	LABELS	-
+psi/simpos_shell.py	0	inspector:class set_slot/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/simpos_shell.py	0	inspector:class slot_items/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/simpos_shell.py	0	inspector:class slot_items/5	INFERENCE	LABELS	-
+psi/simpos_shell.py	0	inspector:class slot_name/4	OURS	LABELS	-
 psi/librarian_simpos.py	0	librarian:class load_held/1	OURS	docstring	-
 psi/tools_simpos.py	0	librarian_commands:class class_lines/2	OURS	LABELS	-
 psi/tools_simpos.py	0	librarian_commands:class package_lines/2	OURS	LABELS	-
 psi/tools_simpos.py	0	librarian_commands:class type_is/3	OURS	LABELS	-
+psi/librarian50.py	0	librarian_menus:class files/3	OURS	LABELS	-
+psi/librarian50.py	0	librarian_menus:class is_command/2	OURS	LABELS	-
+psi/librarian50.py	0	librarian_menus:class names/3	OURS	LABELS	-
+psi/librarian50.py	0	librarian_menus:class package_lines/3	OURS	LABELS	-
+psi/librarian50.py	0	librarian_menus:class relation_lines/4	RECONSTRUCTED-FROM-MANUAL	LABELS	-
+psi/librarian50.py	0	librarian_menus:class template_package/4	OURS	LABELS	-
+psi/librarian50.py	0	librarian_menus:class templates/3	OURS	LABELS	-
+psi/librarian50.py	0	librarian_menus:class write_state/3	INFERENCE	LABELS	-
 psi/tools_simpos.py	0	librarian_version:check/3	INTERPOLATED	LABELS	yes
 psi/tools_simpos.py	0	library:class abolish/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class abolish_class_object/2	INTERPOLATED	docstring	-
 psi/kl0.py	0	library:class assign/1	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class catalogue_class/2	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class catalogued/2	OURS	docstring	-
+psi/librarian50.py	0	library:class catalogued_classes/2	OURS	LABELS	-
 psi/librarian_simpos.py	0	library:class check_class_id/3	INTERPOLATED	docstring	-
+psi/librarian50.py	0	library:class check_environment/2	OURS	LABELS	-
 psi/librarian_simpos.py	0	library:class check_info/3	INFERENCE	docstring	-
 psi/kl0.py	0	library:class check_info/3	INTERPOLATED	docstring	yes
 psi/librarian_simpos.py	0	library:class check_package/2	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class check_package/3	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class compile/2	INTERPOLATED	docstring	-
 psi/tools_simpos.py	0	library:class compiled/2	OURS	LABELS	yes
+psi/librarian50.py	0	library:class define_public_classes/2	INTERPOLATED	LABELS	yes
+psi/librarian50.py	0	library:class delete_environment/2	INTERPOLATED	LABELS	-
+psi/librarian50.py	0	library:class delete_environment_forcedly/2	INTERPOLATED	LABELS	-
+psi/librarian50.py	0	library:class delete_package/2	INTERPOLATED	LABELS	-
+psi/librarian50.py	0	library:class delete_package_forcedly/2	INTERPOLATED	LABELS	-
+psi/librarian50.py	0	library:class delete_template_files/2	OURS	LABELS	-
 psi/tools_simpos.py	0	library:class forget/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class get_a_code/7	INTERPOLATED	docstring	-
 psi/tools_simpos.py	0	library:class get_all_predicates_with_information/4	INTERPOLATED	LABELS	-
+psi/librarian50.py	0	library:class get_changed_classes/2	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class get_class_descriptor/6	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class get_class_id/5	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class get_class_id_in_package/6	INTERPOLATED	docstring	-
 psi/librarian_simpos.py	0	library:class get_class_object/3	INTERPOLATED	docstring	-
 psi/kl0.py	0	library:class get_class_object/3	INTERPOLATED	docstring	-
+psi/librarian50.py	0	library:class get_direct_referred_classes/3	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class get_direct_superclasses/3	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class get_predicates_with_information/4	INTERPOLATED	LABELS	-
+psi/librarian50.py	0	library:class load_package_template/3	INTERPOLATED	LABELS	-
 psi/apps_simpos.py	0	library:class make_class_object/2	INTERPOLATED	LABELS	-
 psi/tools_simpos.py	0	library:class make_class_template/2	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class make_class_template_from_internal_format/4	INTERPOLATED	docstring	-
+psi/librarian50.py	0	library:class make_environment/3	INTERPOLATED	LABELS	-
+psi/librarian50.py	0	library:class package_classes/3	OURS	LABELS	-
 psi/librarian_simpos.py	0	library:class register/2	INTERPOLATED	docstring	-
+psi/librarian50.py	0	library:class save_environment/2	OURS	LABELS	-
+psi/librarian50.py	0	library:class save_package_template/3	INTERPOLATED	LABELS	-
 psi/librarian_simpos.py	0	library:class source/3	OURS	docstring	-
 psi/tools_simpos.py	0	library:class uncompile/2	INTERPOLATED	LABELS	yes
 psi/librarian_simpos.py	0	library:class update_class_source_file/4	INTERPOLATED	docstring	-
@@ -1473,6 +1588,7 @@ psi/apps_simpos.py	0	operator_pool:is_infix/2	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	operator_pool:is_prefix/2	INFERENCE	LABELS	-
 psi/apps_simpos.py	0	operator_pool:operator/4	INFERENCE	LABELS	-
 psi/simpos_files.py	0	pathname:class remote_or_local/6	INFERENCE	LABELS	yes
+psi/tools_simpos.py	0	pattern_editor:class load_editor/1	OURS	LABELS	-
 psi/simpos_files.py	0	physical_binary_file:add/4	OURS	LABELS	-
 psi/simpos_files.py	0	physical_binary_file:open/4	OURS	LABELS	-
 psi/simpos_files.py	0	physical_binary_file:read/4	OURS	LABELS	-
@@ -1481,6 +1597,16 @@ psi/kl1graph_simpos.py	0	pmacs_window:class term_of_line/5	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_of_line/6	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/4	OURS	LABELS	-
 psi/apps_simpos.py	0	pmacs_window:class term_text/6	INFERENCE	LABELS	-
+psi/spooler.py	0	printer_spooler:class delete_job/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class job_name/3	OURS	LABELS	-
+psi/spooler.py	0	printer_spooler:class listing/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class mode/2	OURS	LABELS	-
+psi/spooler.py	0	printer_spooler:class move_job/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class parameters/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class set_mode/2	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class set_parameters/4	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class spooled/3	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
+psi/spooler.py	0	printer_spooler:class test_print/1	RECONSTRUCTED-FROM-MANUAL	LABELS	yes
 psi/kl0.py	0	process:class give_way/1	OURS	docstring	-
 psi/tools_simpos.py	0	process:catch/5	INTERPOLATED	LABELS	-
 psi/kl0.py	0	process:exterminate/1	OURS	docstring	-

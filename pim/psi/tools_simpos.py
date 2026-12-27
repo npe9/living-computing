@@ -130,6 +130,9 @@ LABELS = {
         'meaning UNKNOWN); body OURS)',
     # the file manipulator (psi/standin/file_manipulator.esp; its head
     # gives the sources)
+    ('simpos##pattern_editor', 'class', 'load_editor', 1):
+        'OURS (selector and body: the reconstructed font editor, psi/font_editor.py, put on the machine the first '
+        'time, as :load_held(#librarian) does the held Librarian)',
     ('simpos##file_manipulator', 'class', 'home', 2):
         'OURS (selector and body: the directory the manipulator lists first, the user\'s home '
         '>sys>user>pmpsi, psi/simpos_fs.py ME)',
@@ -157,6 +160,9 @@ LABELS = {
     ('simpos##file_manipulator', 'class', 'dump_lines', 3):
         'RECONSTRUCTED-FROM-MANUAL (IPSJ 114016 dump "output in hexadecimal"); form OURS: the first 64 '
         '16-bit codes, eight a line after the byte offset',
+    ('simpos##file_manipulator', 'class', 'found_lines', 5):
+        'RECONSTRUCTED-FROM-MANUAL (IPSJ 36239 p7, TM-229 p8 name pattern search); a string, `*` any characters '
+        'within a line INFERENCE; the lines `<number> : <line>` and an empty pattern failing OURS',
     ('simpos##file_manipulator', 'class', 'yes', 2):
         'INFERENCE (kappa2 KFILMP.ESP read_yes_with_message, :915-925, a Y or y); OURS: y or yes, any case',
 }
@@ -268,6 +274,11 @@ def install(models, K):
         if '##' in t.name:
             return t.name if t.name in known else None
         hits = sorted(c for c in known if c.split('##', 1)[-1] == t.name)
+        if len(hits) > 1:       # 2026-12-26: the default package's first
+            import librarian50
+            cur = '%s##%s' % (librarian50.process_package(m, K), t.name)
+            if cur in hits:
+                return cur
         own = [c for c in hits if c.startswith('user##')]
         return own[0] if own else (hits[0] if len(hits) == 1 else None)
 
@@ -630,7 +641,28 @@ def install(models, K):
         a = (text(m.x[0]) or '').strip().lower()
         return m.proceed() if a in ('y', 'yes') else m.fail()
 
+    def found_lines(m):
+        """:found_lines(#file_manipulator, Full, Pattern, ^Lines, ^N) -- LABELS"""
+        hit = file_at(m, str_arg(m, 0))
+        codes = codes_of(m, hit[1]) if hit else None
+        pat = str_arg(m, 1)
+        if codes is None or not pat.strip('*'):
+            return m.fail()
+        rx = re.compile('.*?'.join(re.escape(p) for p in pat.split('*')))
+        lines = ['%d : %s' % (i, ln) for i, ln in enumerate(FS.text_of(codes).split('\n'), 1) if rx.search(ln)]
+        return m.proceed() if m.unify(m.x[2], string_list(m, lines)) and m.unify(m.x[3], len(lines)) else m.fail()
+
+    def load_editor(m):
+        """:load_editor(#pattern_editor) -- LABELS"""
+        if getattr(m, 'font_editor', None) is None:
+            import font_editor
+            made_dir(m, font_editor.FONT_DIR)       # (made here without running the machine)
+            font_editor.install_program(m)
+        return m.proceed()
+    new[('simpos##pattern_editor', 'class', 'load_editor', 1)] = load_editor
+
     F = 'simpos##file_manipulator'
+    new[(F, 'class', 'found_lines', 5)] = found_lines
     new[(F, 'class', 'home', 2)] = home
     new[(F, 'class', 'listing', 3)] = listing
     new[(F, 'class', 'parent_path', 3)] = parent_path
@@ -772,6 +804,15 @@ def install(models, K):
         assert k not in models, 'tools_simpos: %r is modelled already' % (k,)
         assert k in LABELS, 'tools_simpos: %r has no label' % (k,)
         models[k] = f
+    # the printer spooler (2026-12-26)
+    import spooler
+    spooler.install(models, K, dict(lookup=lookup, made_dir=made_dir, files_named=files_named,
+                                    new_file=new_file, codes_of=codes_of))
+    # packages, environments and the 5.0 menus (2026-12-26)
+    import librarian50
+    librarian50.install(models, K, dict(
+        class_id_of=class_id_of, lookup=lookup, made_dir=made_dir, files_named=files_named,
+        new_file=new_file, codes_of=codes_of, template_file=template_file))
     # the one model this module wraps rather than adds (LABELS), kl0's
     # library check_info/3, is put in a machine's own model table by
     # templates_seen/1 when Save writes a template file there, not here

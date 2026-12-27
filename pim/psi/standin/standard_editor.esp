@@ -80,6 +80,9 @@
 
 class standard_editor has
 
+% Further commands (2026-12-26, pmacs.md §9.7): as_pmacs_commands.esp.
+nature as_pmacs_commands;
+
 % PMACS RECONSTRUCTION (2026-11-27): THE YANK BUFFER (pmacs.md §4.3).
 % INFERENCE that the killed texts are one store for every editor: the
 % ESP manual overview (PDF p25) says "the system manages the text buffer
@@ -349,13 +352,17 @@ attribute wp_mode := 1;
 :set_current_buffer(Editor, B) :- :set_input_buffer(Editor!window, B);
 % INTERPOLATED (selector HELD, body OURS): the editor visits B.
 :select_buffer(Editor, B) :- :set_input_buffer(Editor!window, B);
-% INTERPOLATED (selector HELD, body OURS): Pmacs asks for a buffer's
-% name; here the next pooled buffer after the current one (OURS: no
-% prompt is stood in), its name in the echo line.
+% INTERPOLATED (selector HELD, body INFERENCE): C-x b asks for a buffer's
+% name, the next pooled buffer after the current one its default, and
+% shows that buffer, made when there is none (IPSJ 114007 §3 and man15 PDF
+% p75, PROSE: a buffer is reached by its name; Emacs's prompt; owner
+% decision 2026-12-26.  Until then it went to the next one unasked).
 :select_buffer(Editor) :-
         buffer(Editor, B),
         pooled_buffers(Editor, L),
-        next_in(L, B, L, N),
+        next_in(L, B, L, Next), :get_name(Next, Default),
+        :read_with_prompt(Editor!window, ["Switch to buffer(", Default, "):"], A),
+        chosen_buffer(Editor, A, Next, N),
         :select_buffer(Editor, N),
         :get_name(N, Name),
         :append(#string, ["Buffer: ", Name], S),
@@ -1341,6 +1348,11 @@ inserted(B, X) :- :insert_string(B, X);
 next_in([B, N | _], B, _, N) :- !;
 next_in([B], B, [N | _], N) :- !;
 next_in([_ | R], B, L, N) :- next_in(R, B, L, N);
+
+chosen_buffer(_, A, Next, Next) :- string(A, 0, _), !;
+chosen_buffer(Editor, A, _, B) :- :buffer_pool(Editor, H),
+        :get_buffer_instance_in(#editor_text_buffer, H, A, B), !;
+chosen_buffer(Editor, A, _, B) :- pooled_new(Editor, B, A);
 
 names([], []);
 names([B | Bs], [" ", Name | Parts]) :- :get_name(B, Name), names(Bs, Parts);
