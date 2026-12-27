@@ -276,7 +276,7 @@ attribute background := white;
 :set_input_buffer(Window, B) :- inner(Window, I), !,
         :set_buffer(Window!interpreter, B),
         :set_original_buffer(Window!interpreter, B),
-        :set_pane(B, I);
+        :set_form(B, I);
 :set_input_buffer(Window, B) :-
         :set_buffer(Window!interpreter, B),
         :set_original_buffer(Window!interpreter, B),
@@ -722,10 +722,21 @@ attribute label_font := 0;
 % :putl(W, Line) -- Window M4, INTERPOLATED (body OURS) from window.md
 % §2.4 putl/2 ("write the line, then a newline"; PRINTED Giho 8609 p20)
 % and the census's pimfep_message_log dump_log/1 stop: the line and a
-% key#lf go in at the end of the buffer, which is redisplayed.
+% key#lf go in at the point of the buffer, which is redisplayed.
+%
+% WHERE OUTPUT GOES (TXTSTRCT, 2026-12-27): AT THE POINT, which moves past
+% it: putl/1,2, putf/2,3, putb/3, putt/2,4 and putc/2 alike.  OURS: no
+% manual held says where a Pmacs window writes; the choice is from held
+% USAGE: txtstrct's str_dsp.esp moves the editor before each write
+% (:991-994 move_posi/3 goto_beginning, next_line, end_of_line, then
+% :908-1015 putf/2; :1332-1334 backward_character,
+% delete_character_forward, putf) and draws its lines so, one text in two
+% dimensions.  A program that only writes never moves the point from the
+% end, so its text is the one it was (until then every write went to the
+% end of the buffer).  After a user moved the cursor, output goes in where
+% the cursor is (OURS).
 :putl(Window, Line) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_string(B, Line), :insert_code(B, 10),
         :redisplay(B);
 
@@ -871,8 +882,8 @@ attribute label_font := 0;
 :set_unparsing_operator(Window, P) :- Window!unparsing_operators := P;
 
 % :putb(W, String, Len) -- the first Len characters, no newline (USAGE
-% window.md §2.4 putb/3, cal-esp deb2.12/pmod.esp:68).  At the end of the
-% buffer, as putl/2 above.
+% window.md §2.4 putb/3, cal-esp deb2.12/pmod.esp:68).  At the point, as
+% putl/2 above.
 % LABEL: INTERPOLATED (selector and meaning USAGE; body OURS)
 :putb(Window, S, N) :- substring(S, 0, N, T), written(Window, T);
 
@@ -880,7 +891,7 @@ attribute label_font := 0;
 % writes it (psi/simpos_files.py unparse; window.md §2.4 putt/2 "write a
 % term in ESP syntax"), with the operators of the window's pool too
 % (KNOWN-PLAINTEXT, CHAL's README: `1++p(tue)++p(wed)`, `++` an operator
-% CHAL adds only to its window's pool), at the end of the buffer
+% CHAL adds only to its window's pool), at the point
 % (term_text/4, psi/apps_simpos.py).
 % LABEL: INTERPOLATED (selector and meaning USAGE window.md; the writer
 % the buffer model's; body OURS)
@@ -891,7 +902,7 @@ attribute label_font := 0;
 % term with its variables named by the table (window.md §2.4 putt/4;
 % KNOV inf.esp shows a generated hypothesis rule, manual.j Fig. 4-13
 % `rule1(1,105,[A],[A,B,C]):-`), as standard_output_file putt/4 writes it
-% (term_text/6, psi/apps_simpos.py), at the end of the buffer.
+% (term_text/6, psi/apps_simpos.py), at the point.
 % LABEL: INTERPOLATED (selector USAGE window.md, knov; the writer the
 % file's; body OURS)
 :putt(Window, T, VIn, VOut) :-
@@ -919,7 +930,7 @@ attribute label_font := 0;
 :expose(Window) :- :show(Window);
 
 % :putf(W, Format, Args) -- the formatted text (standard_io_buffer
-% putf/3, psi/apps_simpos.py, which labels the directives) at the end of
+% putf/3, psi/apps_simpos.py, which labels the directives) at the point of
 % the buffer.
 % LABEL: INTERPOLATED (selector and the argument list USAGE window.md
 % §2.4; body OURS)
@@ -934,7 +945,7 @@ attribute label_font := 0;
 % LABEL: INTERPOLATED (selector USAGE; that it is putf/3 with [] OURS)
 :putf(Window, F) :- :putf(Window, F, []);
 
-% :putc(W, Code) -- one character at the end of the buffer; :putl(W) --
+% :putc(W, Code) -- one character at the point; :putl(W) --
 % a newline (key#lf, 10, as putl/2 above ends its line).  GRAPE
 % (fuzclust, 2026-12-10): the end of the output is kept, as written/2
 % keeps it, so the line getl/2 reads after a prompt put with putc/2 is the
@@ -944,9 +955,8 @@ attribute label_font := 0;
 % window.md for putl/1; bodies OURS)
 :putc(Window, C) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_code(B, C), :redisplay(B),
-        :end_of_buffer(B, E1), Window!output_end := E1;
+        :current_position(B, P), Window!output_end := P;
 :putl(Window) :- :putc(Window, 10);
 
 % :clear_buffer(W) -- "discard pending input" (window.md §2.4, USAGE
@@ -1078,7 +1088,7 @@ inferior_made(W, Os) :-
         I!outer := W,
         routed(W, I),
         W!inner := I,
-        buffer(W, B), :set_pane(B, I);
+        buffer(W, B), :set_form(B, I);
 
 routed(W, I) :- W!input_to == superior, !, I!input_to := superior;
 routed(_, _);
@@ -1182,13 +1192,12 @@ input_start(W, L, P, F) :- F0 = W!input_from, W!input_from := -1,
 input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 =< P, !, F = F0;
 input_start(_, L, _, L);
 
-% the string S at the end of the window's buffer, redisplayed (putl/2's
+% the string S at the point of the window's buffer, redisplayed (putl/2's
 % way, above; OURS)
 written(Window, S) :-
         buffer(Window, B),
-        :end_of_buffer(B, E), :move_to(B, E),
         :insert_string(B, S), :redisplay(B),
-        :end_of_buffer(B, E1), Window!output_end := E1;
+        :current_position(B, P), Window!output_end := P;
 
 % window M10: the held create options a window keeps (OURS bodies):
 % title(T) (exshow :24), position(X, Y) and size(W, H) in dots (exshow's

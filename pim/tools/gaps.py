@@ -616,10 +616,10 @@ ORDER = [
     ('The SIMPOS-only applications running in part, past their stops (psi/README.md, each readme\'s '
      'open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE runs to '
      'its end (2026-12-26; its side routes not driven, readme "Not driven"), EUODHILOS at read_with_code/4, COGITO\'s .con '
-     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), TXTSTRCT\'s '
-     'structure display; ICOTEXT\'s dependency 再解析 (held data overwritten) and its wider sentences',
+     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d); '
+     'ICOTEXT\'s dependency 再解析 (held data overwritten) and its wider sentences',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp',
-      'APP-E:txtstrct', 'FONT-kanji28']),
+      'FONT-kanji28']),
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; '
      'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, '
      'value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor shows no window, '

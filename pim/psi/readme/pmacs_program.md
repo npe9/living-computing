@@ -471,7 +471,7 @@ the json is current, 14 injections since 2026-12-14):
 | kept_below_not_copied | `save_memory.esp` | test_frames, test_screens_as_whole_saves |
 | pmacs_whole_save | `pmacs.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
 | erased_pane_counted | `pmacs_window.esp` | test_frames, test_stop, test_t5_curve, test_t5_save_memory, test_t5_top_left, test_t5_window |
-| gap_down_off_by_one | `editor_text_buffer.esp` | test_gap_buffer, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
+| gap_down_off_by_one | `editor_text_buffer.esp` | test_gap_buffer, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window |
 | gap_never_grows | `editor_text_buffer.esp` | test_catalogue, test_frames, test_gap_buffer, test_held_transcript, test_pmacs_buffers, test_pmacs_echo, test_sin_runs, test_stop, test_t5_curve, test_t5_first_curve, test_t5_save_memory, test_t5_top_left, test_t5_window, test_t7_catalogued_twice, test_t7_curve, test_t7_frames, test_t7_killed, test_t7_saved, test_t7_stop, test_t7_text_pane, test_t7_variables, test_t7_window, test_text_pane, test_typed_equals_placed |
 | print_word | `librarian.esp` | test_t7_frames, test_t7_text_pane |
 | print_nothing_kept | `librarian.esp` | test_t7_printed |

@@ -148,10 +148,32 @@ attribute dots_at := 0;
         cell(W, Id, Cw, Ch),
         melt(W!text_rows, TextRows), drawn_rows(TextRows, Id, Cw, Ch, X, Y, R, B);
 
+% :draw_rows(W, Rows) -- TXTSTRCT (2026-12-27), OURS (selector and body):
+% each of Rows ([[Row, Codes], ...]) erased across the inside and drawn,
+% as draw_text/1 draws it on the erased inside; a row the inside does not
+% hold whole is not drawn (row_glyphs/8).
+% INTERPOLATED (selector and body OURS): see above.
+% LABEL: OURS (the look, see the head)
+:draw_rows(W, Rows) :-
+        :clip_inside(W, X, Y, R, B),
+        cell(W, Id, Cw, Ch),
+        rows_again(Rows, Id, Cw, Ch, X, Y, R, B);
+
 local
 
 cell(W, Id, Cw, Ch) :- W!window_font == 0, !, :default_font(#bitmap_display, Id, Cw, Ch);
 cell(W, Id, Cw, Ch) :- F = W!window_font, Id = F!id, Cw = F!width, Ch = F!height;
+rows_again([], _, _, _, _, _, _, _) :- !;
+rows_again([[Row, Cs] | Rs], Id, Cw, Ch, X, Y, R, B) :-
+        Ty = Y + Row * Ch,
+        row_erased(X, Ty, R, Ch, B),
+        row_glyphs(Cs, Id, Cw, Ch, X, Ty, R, B),
+        rows_again(Rs, Id, Cw, Ch, X, Y, R, B);
+
+row_erased(X, Y, R, Ch, B) :- X < R, Y + Ch =< B, !,
+        :fill(#bitmap_display, X, Y, R - X, Ch, reset);
+row_erased(_, _, _, _, _);
+
 
 % a string's codes, as a list
 codes(S, Cs) :- string(S, N, _), codes(S, 0, N, Cs);

@@ -49,8 +49,10 @@ class Routes(unittest.TestCase):
                                          'yes2', 'exit'])
         self.assertIn(['cgs##display_board1 @30c', 'cgs##display_board1 @16a',
                        'cgs##demo_taikyoku:select_input/2 @8'], rep['waits'])
-        self.assertEqual(rep['info'], '1st move black \n2nd move white \n3rd move black \n\n'
-                         '2nd move white \n3rd move black pass \n4th move white \n\n'
+        # (2026-12-27: output at the cursor, init_info's one empty line
+        # after the next line written; test_gog_esp.py test_route)
+        self.assertEqual(rep['info'], '1st move black \n2nd move white \n3rd move black \n'
+                         '2nd move white \n3rd move black pass \n4th move white \n'
                          '1st move black \n\n')
         # OBSERVED 2026-12-26 (gog_esp_11..14): the etc menu, the undone
         # board, the setup Menu after yes2; exit leaves the screen as demo

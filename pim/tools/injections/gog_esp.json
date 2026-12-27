@@ -269,8 +269,8 @@
   {
    "name": "next_line_adds_no_line",
    "file": "psi/standin/standard_editor.esp",
-   "old": "        :insert_code(B, 10), !;\nexecuted(Editor, M) :- :refute(Editor, M, {}), !;",
-   "new": "        fail, :insert_code(B, 10), !;\nexecuted(Editor, M) :- :refute(Editor, M, {}), !;",
+   "old": ":next_line(Editor) :-\n        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E), :insert_code(B, 10);",
+   "new": ":next_line(Editor) :-\n        fail, buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E), :insert_code(B, 10);",
    "expect": [
     "test_route"
    ]

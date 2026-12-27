@@ -295,13 +295,29 @@ attribute wp_mode := 1;
 % INTERPOLATED (selector HELD, body OURS): see THE COMMANDS.
 :backward_character(Editor) :- buffer(Editor, B), :backward_character(B);
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
-:next_line(Editor) :- buffer(Editor, B), :column(B, C), :next_line(B, C);
+:next_line(Editor) :- buffer(Editor, B), :column(B, C), :next_line(B, C), !;
 % PMACS FEATURES (2026-12-11, pmacs.md §9 row V): with the state variable
 % next_new_line not 0, C-n on the last line adds an empty line and goes
 % there (INFERENCE from the HELD-SOURCE name, kappa2 KMACS.ESP:31, and
 % GOG's execute_command/2 use below; Emacs's next-line-add-newlines).
-:next_line(Editor) :- Editor!next_new_line \== 0,
+% TXTSTRCT (2026-12-27): sent by a program it adds the line whatever
+% next_new_line is.  INFERENCE from two held programs: str_dsp.esp puts
+% sentence k on line 2k - 1 by `goto_beginning` and 2k - 2 `next_line`
+% (:473-508) while each sentence written ends one line, so every other
+% line exists only if next_line/1 makes it; and GOG's execute_command/2
+% below (DISPB3.ESP:56, commented there as making empty lines).  Failing there sent the held clauses, which have no
+% cut, back through all they had written: the display never ended.  A
+% typed C-n still stops on the last line (stops_on_last_line/1, OURS).
+:next_line(Editor) :-
         buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E), :insert_code(B, 10);
+% :stops_on_last_line(E) -- OURS selector: the typed C-n
+% (editor_command_interpreter.esp do/2) does nothing here: the point is on
+% the last line and next_new_line is 0.
+% INTERPOLATED (selector and body OURS): see next_line/1 above.
+:stops_on_last_line(Editor) :- Editor!next_new_line == 0,
+        buffer(Editor, B), :current_position(B, P),
+        :end_of_line(B), :current_position(B, E), :move_to(B, P),
+        :end_of_buffer(B, E);
 % INTERPOLATED (selector OURS, body OURS): see THE COMMANDS.
 :previous_line(Editor) :- buffer(Editor, B), :column(B, C), :previous_line(B, C);
 % INTERPOLATED (selector HELD, body OURS): see THE COMMANDS.
@@ -610,8 +626,8 @@ attribute wp_mode := 1;
 % as the interpreter runs a typed key; one that fails beeps
 % (command_failed/2), as there.  An input no table binds (a string, a
 % prefix key) is not stood in (refused loudly).  C-n given this way on
-% the last line adds an empty line at the end and goes there (executed/2
-% below; INFERENCE: DISPB3.ESP:56 do_editor(Sp,control#"n",Edt) is
+% the last line adds an empty line at the end and goes there (next_line/1;
+% INFERENCE: DISPB3.ESP:56 do_editor(Sp,control#"n",Edt) is
 % commented "kuuhaku gyou wo tukuru", make empty lines, in a window whose
 % buffer ends at the cursor; Emacs's next-line at the end of the buffer).
 % A typed C-n is unchanged: it stops at the last line (window M10).
@@ -1216,10 +1232,6 @@ to_slot(X, X);
 
 buffer(Editor, B) :- :current_buffer(Editor, B);
 
-executed(Editor, next_line) :- :next_line(Editor), !;
-executed(Editor, next_line) :-
-        buffer(Editor, B), :end_of_buffer(B, E), :move_to(B, E),
-        :insert_code(B, 10), !;
 executed(Editor, M) :- :refute(Editor, M, {}), !;
 executed(Editor, M) :- :command_failed(Editor, M);
 

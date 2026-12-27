@@ -401,7 +401,15 @@ class Census(unittest.TestCase):
         # as_output put_line/2 on csp_boot_redio_back_window; each runs
         # and fails on the census's arguments (failure 1,399 -> 1,413); 13
         # rows beside the above (integrate-2), put_line/2 being examds's row
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11604, 280))
+        # TXTSTRCT's structure display (2026-12-27, row by row against
+        # 249903ec's stand-ins, variable names normalised): 15 rows more,
+        # the new (OURS) basic_window redraw_rows/2 inherited by 12 csp
+        # windows and menus (success: not on the screen), as_output
+        # draw_rows/2 by csp_boot_redio_back_window (failure) and
+        # standard_editor stops_on_last_line/1 by fep_editor and
+        # pimos_window_editor (refused, get_interpreter/2 to a slot
+        # constant); none gone, none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11619, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -502,7 +510,8 @@ class Census(unittest.TestCase):
         # census's 20,000 (19 'no slot', 7 'receiver a slot constant', 4
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
-        self.assertEqual(dict(out), {'success': 4159, 'failure': 1450, 'refused': 5900, 'step limit': 60,
+        # TXTSTRCT (the 15 rows above): success +12, failure +1, refused +2
+        self.assertEqual(dict(out), {'success': 4171, 'failure': 1451, 'refused': 5902, 'step limit': 60,
                                      'exception': 35})
 
     def test_categories(self):
@@ -609,7 +618,8 @@ class Census(unittest.TestCase):
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
         # ICOTEXT past LAX (test_totals' 4 new rows): artefact +4
-        self.assertEqual(dict(cats), {'run': 5644, 'artefact': 5685, 'standin': 56, 'machine': 8,
+        # TXTSTRCT (test_totals' 15 new rows): run +13, artefact +2
+        self.assertEqual(dict(cats), {'run': 5657, 'artefact': 5687, 'standin': 56, 'machine': 8,
                                       'simpos': 61, 'files': 128, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

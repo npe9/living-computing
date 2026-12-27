@@ -3748,7 +3748,11 @@ end.''', 'simpos')
         # all pimos_window_editor's inherited methods, no old row changed
         # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
         # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1748, {'success': 896, 'failure': 275, 'refused': 559, 'exception': 17,
+        # TXTSTRCT's structure display (2026-12-27; row by row against
+        # 249903ec's stand-ins): 1 new row, nothing else:
+        # pimos_window_editor stops_on_last_line/1 (standard_editor, OURS),
+        # refused (a slot constant): 1,692, 895 / 274 / 505
+        self.assertEqual((len(rows), out), (1749, {'success': 896, 'failure': 275, 'refused': 560, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']
         self.assertEqual((len(eoi), set(eoi)), (28, {'success'}))
@@ -3785,7 +3789,7 @@ end.''', 'simpos')
         # convert_region/1
         # 268 since CIL's get1/2 (2026-12-16, pimos_window: buffer/2 to a
         # slot constant)
-        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 323)
+        self.assertEqual(sum(1 for r in rows if r[4] == 'receiver a slot constant'), 324)   # 323 before TXTSTRCT's row (2026-12-27)
         self.assertEqual(sorted(r[2] for r in rows if r[0] == 'pimfep##pimos_login_requester'
                                 and 'no file system is mounted' in r[5]),
                          ['goal/1', 'initiate/1', 'invoke/1'])
@@ -3994,7 +3998,10 @@ end.''', 'simpos')
         # all pimos_window_editor's inherited methods, no old row changed
         # and the MENDELS method editor's editor_waits/1 (2026-12-27): +1, failure
         # and pmacs_window's set_superior/2 (cbcdss, 2026-12-27): +1, success
-        self.assertEqual((len(rows), out), (1748, {'success': 976, 'failure': 352, 'refused': 402,
+        # TXTSTRCT (2026-12-27): test_fep_census's new row, success with the
+        # recipes; next_line/1 failure -> success (it adds the line on the
+        # recipe's empty buffer): 1,692, 964 / 321 / 389
+        self.assertEqual((len(rows), out), (1749, {'success': 978, 'failure': 351, 'refused': 402,
                                                    'exception': 17, 'step limit': 1}))
         slot_const = sum(1 for r in rows if r[4] == 'receiver a slot constant')
         # step 3l: 107 -> 110, as in test_fep_census; step 3n: 111, get_title/3;
@@ -4268,7 +4275,7 @@ end.''', 'simpos')
             # (2026-12-09): 1; the shell's as_program get_arguments/2
             # (2026-12-10): 28; Pmacs's features (2026-12-11): 50;
             # Pmacs's convert_region/1 (2026-12-12): 1
-            self.assertEqual(len(fwd), 1748)       # 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
+            self.assertEqual(len(fwd), 1749)       # 1,748 before TXTSTRCT's stops_on_last_line/1 (2026-12-27), 1,747 before cbcdss's set_superior/2 (2026-12-27), 1,746 before the MENDELS method editor's editor_waits/1 (2026-12-27; pimos_window, failure), 1,691 before Pmacs's further commands (2026-12-26), 1,686 before CIL's 5 (2026-12-16), 1,685 before live fault (g)'s buffer_pool/2, 1,682 before CAL's 2, 1,584 before KNOV's 8 new rows, 1,592 before Utter's 4, 1,597 before GOG's 3, 1,600 before PAPYRUS's 4, 1,604 before the shell's 28
             diff = sorted(k for k in fwd if fwd[k] != bwd.get(k))
             self.assertEqual(diff, [], recipes is not None)
         # the order effect step 3h left open: set_log_table/2's unbound

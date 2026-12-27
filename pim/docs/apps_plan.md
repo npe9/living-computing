@@ -413,11 +413,11 @@ source, on stand-in classes. Ordered:
    the held .org lacks sentence 14-2), and make_wmdata writes the .init
    (from the held .txt all 1,089 data lines are the held .init's, "output
    of sentence analysis" by its README). rule_interpreter runs its five
-   phases headless to groups gr0-gr30, 27 arcs (no held result). Not
-   reached: the structure display after it (does not end; our
-   pmacs_window putf writes at the buffer's end, not at the cursor
-   str_dsp.esp places, INFERENCE), the display and compile
-   commands. Page `psi/readme/txtstrct.md`, test `psi/test_txtstrct.py`.
+   phases headless to groups gr0-gr30, 27 arcs (no held result). Since
+   2026-12-27 every command runs: the structure display draws the whole
+   example and ends (our next_line/1 failed on the last line, and
+   output went to the buffer's end), and compile makes 420 of the held
+   out_ph*.esp's 422 rules, none different. Page `psi/readme/txtstrct.md`, test `psi/test_txtstrct.py`.
    Census row now 2/5 (the 2 left are not sent on the route run so far;
    the display may need them). It took 29
    classes compiled whole (4 refused before), four espc fixes, putt/2

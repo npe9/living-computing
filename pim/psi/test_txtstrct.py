@@ -16,36 +16,108 @@ The session (psi/txtstrct.py run): the system menu's CTX item (INSTALL
     the first 1,077 are, and the held file has 11 more (14-2's block);
   - 構造解析実行 (rule_interpreter) runs the five compiled rule phases on
     the held .init (no held result: RUNS-NO-ORACLE); TXTSTRCT_FULL=1 runs
-    it headless (about 8 minutes) and pins what it left.
+    it headless (about 8 minutes) and pins what it left;
+  - 表示 (display) draws that working memory (WM6) to its EXIT (no held
+    picture: RUNS-NO-ORACLE);
+  - コンパイル (compile) of the first rules of txt_struct.rule makes the
+    held out_ph*.esp's clauses; TXTSTRCT_FULL=1 compiles all 423 (420 are
+    the held ones, 3 in no held file).
 
 Units: the compiler, writer and machine rules the run needed, each
 against its source (labels in the code).
 
-Injections, OBSERVED 2026-12-08 (python3 tools/inject_run.py
-tools/injections/txtstrct.json; 14 of 14 caught, each failed set as
-listed there):
-  head_temporary_free       setUpClass, test_compiles_whole, test_make_txt,
-                            test_make_wmdata, ..._from_the_held_txt,
-                            test_repeated_head_temporary
-  singleton_argument_free   test_make_wmdata, ..._from_the_held_txt,
-                            test_singleton_argument_kept
-  cut_and_fail_no_cut       test_cut_and_fail
-  add_as_minus              test_add_subtract
-  double_bytes_reversed     test_double_bytes
-  atom_text_raw             test_make_txt, test_make_wmdata, ..._from_the_held_txt
-  putt_singletons_unnamed   test_make_wmdata, ..._from_the_held_txt,
-                            test_putt_names_and_bare_kanji
-  kanji_atom_quoted         test_make_wmdata, ..._from_the_held_txt,
-                            test_putt_names_and_bare_kanji
-  template_kanji_undecoded  test_make_txt, test_make_wmdata, ..._from_the_held_txt
-  getc_stays                test_getc_reads_the_file
-  enter_atom_no_codes       test_enter_atom_codes
-  radix_10_not_plain        test_get_number_string_radix_10
-  text_field_not_keyed      test_make_txt, test_make_wmdata
-  input_not_shared          test_make_txt, test_make_wmdata
+Injections, OBSERVED 2026-12-27 (python3 tools/inject_run.py
+tools/injections/txtstrct.json; 33 of 33 caught; one with its own "tests"
+there ran on those only: class Window and test_character, test_compile or
+test_display).  input_not_shared had stopped being caught when
+pmacs_window.esp came to share the buffer itself (PAPYRUS, 2026-12-10); it
+now takes out both:
+  head_temporary_free:
+      setUpClass, test_a_write_draws_its_row, test_compile,
+      test_compiles_whole, test_display, test_frames_as_before,
+      test_lines_around_the_gap, test_long_output_costs_its_line,
+      test_make_txt, test_make_wmdata, test_make_wmdata_from_the_held_txt,
+      test_next_line_makes_the_line, test_only_rows_that_differ,
+      test_output_goes_to_the_point, test_overlapping_windows,
+      test_repeated_head_temporary, test_resized,
+      test_view_follows_the_point
+  singleton_argument_free:
+      test_make_wmdata, test_make_wmdata_from_the_held_txt,
+      test_singleton_argument_kept
+  cut_and_fail_no_cut:
+      test_cut_and_fail
+  add_as_minus:
+      test_add_subtract, test_compile, test_display, test_make_txt
+  double_bytes_reversed:
+      test_double_bytes
+  atom_text_raw:
+      test_compile, test_display, test_make_txt, test_make_wmdata,
+      test_make_wmdata_from_the_held_txt
+  putt_singletons_unnamed:
+      test_make_wmdata, test_make_wmdata_from_the_held_txt,
+      test_putt_names_and_bare_kanji
+  kanji_atom_quoted:
+      test_display, test_make_wmdata, test_make_wmdata_from_the_held_txt,
+      test_putt_names_and_bare_kanji
+  template_kanji_undecoded:
+      test_compile, test_display, test_make_txt, test_make_wmdata,
+      test_make_wmdata_from_the_held_txt
+  getc_stays:
+      test_compile, test_display, test_getc_reads_the_file, test_make_txt,
+      test_make_wmdata
+  enter_atom_no_codes:
+      test_enter_atom_codes
+  radix_10_not_plain:
+      test_compile, test_display, test_get_number_string_radix_10,
+      test_make_txt
+  text_field_not_keyed:
+      test_compile, test_display, test_make_txt, test_make_wmdata
+  input_not_shared:
+      test_compile, test_display, test_make_txt, test_make_wmdata
+  next_line_stops:
+      test_next_line_makes_the_line
+  next_line_uncut:
+      test_next_line_makes_the_line
+  putf_at_the_end:
+      test_a_write_draws_its_row, test_output_goes_to_the_point
+  putl_at_the_end:
+      test_output_goes_to_the_point
+  putc_at_the_end:
+      test_output_goes_to_the_point
+  row_not_erased:
+      test_frames_as_before, test_only_rows_that_differ
+  every_row_drawn:
+      test_a_write_draws_its_row
+  view_stays_at_the_top:
+      test_frames_as_before, test_view_follows_the_point
+  view_stays_at_the_end:
+      test_view_follows_the_point
+  empty_rows_under_the_text:
+      test_frames_as_before
+  line_start_past_the_gap:
+      test_lines_around_the_gap
+  is_control_takes_all:
+      test_character, test_compile
+  to_lowercase_fails:
+      test_character
+  not_shown_before_the_first_input:
+      test_display
+  layout_resumed_too_late:
+      test_a_write_draws_its_row, test_frames_as_before,
+      test_only_rows_that_differ
+  compared_from_the_next_row:
+      test_frames_as_before
+  layout_not_resumed:
+      test_long_output_costs_its_line
+  rows_only_under_another_window:
+      test_overlapping_windows, test_resized
+  old_size_not_forgotten:
+      test_resized
 """
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -61,14 +133,24 @@ import txtstrct  # noqa: E402
 LIMIT = 300      # s for the session to make_wmdata (about 25 s, 2026-12-08)
 LIMIT_FULL = 2400
 PHASE6 = (30, 133, 31, 27)   # (highest gr, highest arc, distinct gr, distinct arc) after phase 6
+DISPLAY = '8b14568abe430e5b2f42b82cdc2a75a4'   # md5 of the 77 lines (screens txtstrct_7, _8)
+SENTENCES = 38
+SENTENCE = re.compile('[主\u3000][\u3000０-９][０-９]＿[０-９]')
+FRAMES = 'e030d3660ebfb15884d0ff13896deed8'
 _RUN = {}
 
 
-def session(upto='make_wmdata'):
+WM6 = os.path.join(HERE, 'txtstrct_wm6.json')   # phase 6's working memory, reduced (DERIVED)
+RULES = 30       # the first rules of txt_struct.rule the session's compile command is given
+
+
+def session(upto='compile'):
     """(stop, report) of the session to UPTO, run once in a child process
-    killed after LIMIT s (CHAL's form, psi/test_chal.py)"""
+    killed after LIMIT s (CHAL's form, psi/test_chal.py): make_txt,
+    make_wmdata, 表示 of WM6 and its EXIT, コンパイル of RULES rules"""
     if upto not in _RUN:
-        args = [sys.executable, '-I', os.path.join(HERE, 'txtstrct.py'), 'run']
+        args = [sys.executable, '-I', os.path.join(HERE, 'txtstrct.py'), 'run',
+                '--wm', WM6, '--rules', str(RULES)]
         if upto:
             args += ['--upto', upto]
         try:
@@ -145,16 +227,60 @@ class Session(unittest.TestCase):
         same, diff = txtstrct.compare(txtstrct.our_codes(t), txtstrct.held_codes('1002_2.init'))
         self.assertEqual((v, same, diff), (1, 1089, []))
 
+    def test_display(self):
+        # 表示 (ctx_system.esp display/1): str_dsp.esp draws phase 6's
+        # working memory and waits; its EXIT goes back to CTX's window,
+        # where the compile command after it is taken.  No held picture of
+        # it exists: DISPLAY pins ours (RUNS-NO-ORACLE); the layout is the
+        # held code's: sentence k on line 2k - 1 (print_one_snode/7)
+        stop, r = session()
+        self.assertIn('suspended', stop)
+        self.assertEqual(list(r['displays']), ['display'])
+        text, first_row = r['displays']['display']
+        lines = text.split('\n')
+        self.assertEqual([k for k, x in enumerate(lines) if SENTENCE.match(x)],
+                         [2 * k for k in range(SENTENCES)])
+        self.assertEqual(hashlib.md5(text.encode()).hexdigest(), DISPLAY)
+        # goto_beginning/1 last (:1414), then command_interpret/1: the top
+        self.assertEqual(first_row, 0)
+
+    def test_compile(self):
+        # コンパイル (compile/1): lex, parse, gencode, then catalogue/3 of
+        # the class.  KNOWN-PLAINTEXT: each rule's clause is the one of
+        # the held out_ph*.esp
+        _stop, r = session()
+        c = r['compiled']
+        self.assertEqual((c['rules'], c['equal'], c['absent'], c['differ']), (RULES, RULES, [], []))
+        self.assertEqual(r['errors'], [['err.prs', ''], ['err.gen', '']])
+        self.assertTrue(r['catalogued'])
+
+    @unittest.skipUnless(os.environ.get('TXTSTRCT_FULL'), 'TXTSTRCT_FULL=1 compiles all 423 rules (~3 min)')
+    def test_compile_all(self):
+        # the whole txt_struct.rule, headless: 420 of its 423 rules are
+        # the held out_ph*.esp's; the 3 others are in none of them, and
+        # those have 2 of their own (the rules that go from one phase to the
+        # next; the held files are a phase each)
+        ok, files = txtstrct.stage('compile')
+        self.assertTrue(ok)
+        c = txtstrct.compare_rules(files['out'][0][1])
+        self.assertEqual((c['rules'], c['equal'], len(c['absent']), c['differ'], len(c['held_only'])),
+                         (423, 420, 3, [], 2))
+        # as one class they do not fit a local call's 16-bit displacement
+        # (the held files are five classes): the session's catalogue/3
+        # fails on it (readme/txtstrct.md)
+        _ts, failed = espc.compile_text(txtstrct.printed(files['out'][0][1]), 'user')
+        self.assertIn('code size', str(failed['context_rule']))
+
     @unittest.skipUnless(os.environ.get('TXTSTRCT_FULL'), 'TXTSTRCT_FULL=1 runs rule_interpreter (~8 min)')
     def test_rule_interpreter(self):
         # RUNS-NO-ORACLE, headless from the held .init: the five rule
         # phases (12, 13, 14, 5, 6) end; phase 6 leaves gr0-gr30 and 27 arcs
-        # up to arc133 (440 s, 2026-12-08). The live session stops before
-        # this command: the struct display that follows it does not end
-        # (psi/readme/txtstrct.md "Not reached").
+        # up to arc133 (440 s, 2026-12-08); reduced, it is WM6
         ok, out = txtstrct.stage('rule_interpreter')
         self.assertTrue(ok)
         self.assertEqual(highest(out['wm_phase6']), PHASE6)
+        with open(WM6, encoding='utf-8') as f:
+            self.assertEqual(txtstrct.wm_reduced(out['wm_phase6']), json.load(f)['wm'])
 
 
 def highest(wm):
@@ -303,6 +429,238 @@ class Machine(unittest.TestCase):
             self.assertTrue(list(m.solve_send(f, 'getc', [c, f])))
             got.append(K.deref(c))
         self.assertEqual(got, held)
+
+
+    def test_character(self):
+        # lex.esp:105, :183 is_control/2, :195 to_lowercase/3 (INFERENCE)
+        C = K.ClassRef('simpos##character')
+        m = self.m
+
+        def small(c):
+            m.reset()
+            v = K.Var()
+            return [K.deref(v) for _ in m.solve_send(C, 'to_lowercase', [c, v, C])]
+
+        def control(c):
+            m.reset()
+            return bool(list(m.solve_send(C, 'is_control', [c, C])))
+        A_ = espc.jis_code('A')
+        self.assertEqual([small(c) for c in (A_, A_ + 25, A_ + 26, 0x41, espc.jis_code('a'), 0x2422)],
+                         [[espc.jis_code('a')], [espc.jis_code('z')], [], [0x61], [], []])
+        self.assertEqual([control(c) for c in (0, 13, 31, 32, 127, A_, 0x2121)],
+                         [True, True, True, False, True, False, False])
+
+
+class Window(unittest.TestCase):
+    """an inferior pmacs window (CTX's and the structure display's form):
+    where output goes, what next_line/1 does, and the redisplay that
+    draws only the rows that differ (standin/inferior_io_form.esp)"""
+
+    def setUp(self):
+        self.sess, self.m = txtstrct.headless_machine()
+        size = lambda k, a, b: K.Vec([A(k), a, b])
+        self.top = self.made('standard_superior_window', [size('size', 500, 260), size('position', 20, 30)])
+        self.w = self.made('pmacs_window', [size('size', 470, 200), size('position', 4, 4),
+                                            K.Vec([A('superior'), self.top])])
+        self.send(self.top, 'activate')
+        self.send(self.w, 'activate')
+        self.ed = self.send(self.w, 'get_editor', K.Var())[0]
+        self.buf = self.send(self.w, 'current_buffer', K.Var())[0]
+        self.form = K.deref(self.m.get_slot(self.w, 'inner'))
+
+    def made(self, cls, options):
+        return self.send(K.ClassRef('simpos##' + cls), 'create', lst(options), K.Var())[1]
+
+    def send(self, obj, sel, *args):
+        """the arguments after the first solution; None: it fails"""
+        self.m.reset()
+        for _ in self.m.solve_send(obj, sel, list(args) + [obj]):
+            return [K.resolve(a) for a in args]
+        return None
+
+    def text(self):
+        s = self.send(self.buf, 'contents', K.Var())[0]
+        return ''.join('\n' if c == 10 else chr(c - 0x2300 if c >> 8 == 0x23 else c) for c in s.codes())
+
+    def frame(self):
+        return repr(list(self.sess.dev.frame.rows))
+
+    @staticmethod
+    def string(t):
+        s = K.Str('')
+        s.set_codes([10 if c == '\n' else espc.jis_code(c) for c in t])
+        return s
+
+    def step(self, k, s, code):
+        if k in ('putl', 'putf'):
+            self.send(self.w, k, self.string(s))
+        elif k == 'nl':
+            self.send(self.w, 'putc', 10)
+        elif k == 'typed':
+            self.send(self.buf, 'insert_code', code)
+        elif k == 'rub':
+            self.send(self.ed, 'goto_end')
+            self.send(self.ed, 'delete_backward_character')
+        else:
+            self.send(self.ed, k)
+        self.send(self.buf, 'redisplay')
+
+    WORDS = ['abc', 'rule ', '文章構造', 'x' * 70, '', 'a\nb', '構' * 45]
+
+    def test_next_line_makes_the_line(self):
+        # str_dsp.esp:489-508: sentence k on line 2k - 1 by goto_beginning
+        # and 2k - 2 next_line/1, one line written each time.  It succeeds
+        # once (what the held clauses fail back into must not add lines)
+        for y, s in ((0, 'p'), (2, 'q'), (4, 'r')):
+            self.send(self.ed, 'goto_beginning')
+            for _ in range(y):
+                self.assertIsNotNone(self.send(self.ed, 'next_line'))
+            self.send(self.w, 'putl', self.string(s))
+        self.assertEqual(self.text(), 'p\n\nq\n\nr\n')
+        for place in ('goto_beginning', 'goto_end'):
+            self.send(self.ed, place)
+            self.m.reset()
+            self.assertEqual(len(list(self.m.solve_send(self.ed, 'next_line', [self.ed]))), 1, place)
+
+    def test_lines_around_the_gap(self):
+        # the line's start, end and column wherever the buffer's gap is:
+        # every position of a text against the text itself, the gap put
+        # at each of its places by a code typed there and rubbed out
+        t = 'ab\n\ncde\nf'
+        self.send(self.w, 'putf', self.string(t))
+        for gap in range(len(t) + 1):
+            self.send(self.buf, 'move_to', gap)
+            self.send(self.buf, 'insert_code', espc.jis_code('x'))
+            self.send(self.buf, 'delete', gap, gap + 1)
+            for p in range(len(t) + 1):
+                start = t.rfind('\n', 0, p) + 1
+                end = t.find('\n', p) if '\n' in t[p:] else len(t)
+                got = []
+                for sel in ('beginning_of_line', 'end_of_line'):
+                    self.send(self.buf, 'move_to', p)
+                    self.send(self.buf, sel)
+                    got.append(self.send(self.buf, 'current_position', K.Var())[0])
+                self.send(self.buf, 'move_to', p)
+                got.append(self.send(self.buf, 'column', K.Var())[0])
+                self.assertEqual(got, [start, end, p - start], (gap, p))
+        self.assertEqual(self.text(), t)
+
+    def test_output_goes_to_the_point(self):
+        # str_dsp.esp:991-994, 908-915: end_of_line/1 of a line above the
+        # last, then putf/2 there; putc/2, putl/2 and putb/3 the same
+        self.send(self.w, 'putl', self.string('ab'))
+        self.send(self.w, 'putl', self.string('cd'))
+        self.send(self.ed, 'goto_beginning')
+        self.send(self.ed, 'end_of_line')
+        self.send(self.w, 'putf', self.string('1'))
+        self.send(self.w, 'putc', espc.jis_code('2'))
+        self.send(self.w, 'putb', self.string('345'), 1)
+        self.send(self.w, 'putl', self.string('4'))
+        self.assertEqual(self.text(), 'ab1234\n\ncd\n')
+
+    def test_frames_as_before(self):
+        # output at the end of the text, scrolling: after each of 60 steps
+        # the frame is the one the stand-in drew before the redisplay was
+        # changed (FRAMES: made with commit 249903ec's stand-ins)
+        import random
+        R = random.Random(5)
+        seen = []
+        for _ in range(60):
+            k = R.choice(['putl', 'putf', 'putl', 'rub', 'nl', 'typed'])
+            s = R.choice(self.WORDS)
+            self.step(k, s, R.choice([65, 0x3021, 10]) if k == 'typed' else 0)
+            seen.append(hashlib.md5(self.frame().encode()).hexdigest()[:10])
+        self.assertGreater(len(set(seen)), 40)
+        self.assertEqual(hashlib.md5(' '.join(seen).encode()).hexdigest(), FRAMES)
+
+    def test_only_rows_that_differ(self):
+        # anywhere in the text: the frame is the one the whole window
+        # drawn again gives
+        import random
+        R = random.Random(9)
+        for i in range(60):
+            k = R.choice(['putl', 'putf', 'goto_beginning', 'next_line', 'end_of_line', 'backward_character',
+                          'delete_character', 'putf', 'goto_end'])
+            self.step(k, R.choice(self.WORDS), 0)
+            got = self.frame()
+            self.send(self.form, 'redraw')
+            self.assertEqual(got, self.frame(), (i, k))
+
+    def test_a_write_draws_its_row(self):
+        # five lines, then a code at the end of the first: that row's
+        # glyphs are sent, no other row's
+        for _ in range(5):
+            self.send(self.w, 'putl', self.string('abcd'))
+        self.send(self.ed, 'goto_beginning')
+        self.send(self.ed, 'end_of_line')
+        glyphs = []
+        key = ('simpos##bitmap_display', 'class', 'glyph', 6)
+        model = self.m.models[key]
+        self.m.models[key] = lambda m: (glyphs.append(1), model(m))[1]
+        self.addCleanup(self.m.models.__setitem__, key, model)
+        self.send(self.w, 'putf', self.string('z'))
+        self.assertEqual(len(glyphs), 5)
+
+    def test_long_output_costs_its_line(self):
+        # a line added to a long text is laid out alone: as many steps
+        # after 200 lines as after 40 (the window is full at both)
+        cost = []
+        for i in range(201):
+            self.send(self.w, 'putl', self.string('%03d' % i))
+            cost.append(self.m.steps)          # since send's reset()
+        self.assertLess(cost[200], cost[40] * 1.2, (cost[40], cost[200]))
+
+    def test_resized(self):
+        # another size: no row of the old size is left, on the screen or
+        # in what a redraw draws
+        for i in range(12):
+            self.send(self.w, 'putl', self.string('row %02d' % i))
+        for h in (100, 200):
+            self.send(self.w, 'set_size', 470, h)
+            self.send(self.w, 'putl', self.string('at %d' % h))
+            rows = [K.deref(e.args[0]) for e in items(self.m.get_slot(self.form, 'text_rows'))]
+            self.assertEqual(len(rows), len(set(rows)))
+            got = self.frame()
+            self.send(self.form, 'redraw')
+            self.assertEqual(got, self.frame(), h)
+            self.assertLess(max(rows), h // 13)
+
+    def test_overlapping_windows(self):
+        # two windows of one superior, one over the other: a write brings
+        # the one written to the front whole, its frame too (PAPYRUS's
+        # proof panes), as the whole window drawn again gives
+        size = lambda k, a, b: K.Vec([A(k), a, b])
+        other = self.made('pmacs_window', [size('size', 300, 90), size('position', 40, 30),
+                                           K.Vec([A('superior'), self.top])])
+        self.send(other, 'activate')
+        for i in range(8):
+            w = (self.w, other)[i // 2 % 2]
+            self.send(w, 'putl', self.string('row %d' % i))
+            got = self.frame()
+            self.send(K.deref(self.m.get_slot(w, 'inner')), 'redraw')
+            self.assertEqual(got, self.frame(), i)
+
+    def test_view_follows_the_point(self):
+        # more lines than the window holds: the last are shown while the
+        # point is at the end, the first after goto_beginning/1 (OURS, as
+        # pmacs_display.esp's)
+        for i in range(30):
+            self.send(self.w, 'putl', self.string('%02d' % i))
+        rows = lambda: sorted((r, c) for r, c in (
+            (K.deref(e.args[0]), ''.join(chr(K.deref(x) - 0x2300) for x in items(e.args[1].args[0])))
+            for e in items(self.m.get_slot(self.form, 'text_rows'))) if c)
+        self.assertEqual(rows()[-1][1], '29')
+        self.assertNotEqual(rows()[0][1], '00')
+        self.send(self.ed, 'goto_beginning')
+        self.send(self.buf, 'redisplay')
+        self.assertEqual(rows()[0], (0, '00'))
+
+
+def items(t):
+    t = K.deref(t)
+    while isinstance(t, K.Cons):
+        yield K.deref(t.args[0])
+        t = K.deref(t.args[1])
 
 
 if __name__ == '__main__':

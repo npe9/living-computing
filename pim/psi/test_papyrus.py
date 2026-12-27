@@ -141,9 +141,10 @@ WAIT = 'would suspend: no process is ready: <simpos##process> is suspended'
 # (re-pinned by tools/repin.py; the other frames unchanged)
 WAITING = ['simpos##process @47e', 'simpos##stream @78',
            # (@291 before espc.SHALLOW_ARGS, 2026-12-20, @2b3 before
-           # set_original_buffer/2, cbcdss, 2026-12-27: the same instruction)
-           'simpos##stream @54', 'simpos##editor_command_interpreter @2ba',
-           'simpos##editor_command_interpreter @fb', 'papyrus##main_editor_window @f2']
+           # set_original_buffer/2, cbcdss, 2026-12-27, @2ba before
+           # command_interpret/1's refresh, TXTSTRCT: the same instruction)
+           'simpos##stream @54', 'simpos##editor_command_interpreter @2d0',
+           'simpos##editor_command_interpreter @102', 'papyrus##main_editor_window @f2']
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')
