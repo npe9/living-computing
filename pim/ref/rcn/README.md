@@ -7,6 +7,7 @@ runner, test and page.
 | Program | Page | Test |
 |---|---|---|
 | the parallel SUP-INF solver (`RCN-supinf`, TM-882) | [readme/supinf.md](readme/supinf.md) | `test_supinf.py` |
+| POOL, a parallel object-oriented language, and ESCOPS (`RCN-pool`, TM-803) | [readme/pool.md](readme/pool.md) | `test_pool.py` |
 
 `kl1host.py` runs a program on either host: PDSS (`ref/pdss`; needs no
 checkpoint, what the tests use) or PIMOS on the native emulator

@@ -370,7 +370,8 @@ FLIB, SUP-INF, POOL, EPSILON/One, Qute.
    and appendix 2's sample coding, its error messages (appendices 3, 4),
    the run-time on PDSS ("Pseudo Multi-PSI": INFERENCE), and ESCOPS's
    operation (§3). Test: the sample coding translates and runs; the
-   error-message tables. RECONSTRUCTED-FROM-MANUAL.
+   error-message tables. RECONSTRUCTED-FROM-MANUAL. BUILT 2026-12-27
+   (§4a), ESCOPS's screens as text.
 10. **EPSILON/One** (`RCN-epsilon`; TM-746). Knowledge-acquisition
     support: extraction of operation names, pre/post relations, types,
     source and input element groups, classification items and
@@ -426,6 +427,7 @@ would still replace it.
 
 - `REC-A4`: built 2026-12-27 (`psi/readme/qute.md`): Qute 1.0 as a standalone interpreter (host OURS); TR-106's debugger session, error dialogues and seven example programs run, five of the seven results as printed, two differing from the print only in the report's own slips.
 - `RCN-supinf`: built 2026-12-27 (`ref/rcn/readme/supinf.md`): TM-882's six KL1 modules (its printed clauses, the rest from its rules) on PIMOS and PDSS; example 21 and 80 random systems agree with an exact elimination.
+- `RCN-pool`: built 2026-12-27 (`ref/rcn/readme/pool.md`): TM-803's translator and run-time system on PIMOS and PDSS; the sample class runs, 11 of 13 translator and 12 of 20 run-time messages, Fig. 21's money with the pairs given; ESCOPS as text, its ESP screens not built.
 
 ## 5. Dependencies shared across the list
 

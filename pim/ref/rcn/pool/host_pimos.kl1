@@ -1,0 +1,146 @@
+% host_pimos.kl1: what the POOL system takes from its host, for PIMOS.  OURS.
+% The predicates are those host_pdss.kl1 describes.  A term read is a
+% wrapped term here (PIMOS manual, "Normal term and wrapped term"); it is
+% made into the form PDSS reads, $VAR(N,Name) for a variable, and back.
+
+:- module pool_host.
+:- public window/2, open_in/3, open_out/3, apply/3, call/4, exists/4, esp/1,
+          nothing/0.
+
+% One window, the Listener's, for all titles (OURS).
+window(W,_) :- true |
+    shoen:raise(pimos_tag#shell,get_std_inter,D),
+    D=[print_depth(100000),print_length(100000),print_atom_length(100000)|D1], out(W,D1).
+
+out([],D) :- true | D=[].
+out([putb(S)|W],D) :- true | D=[putb(S)|D1], out(W,D1).
+out([putq(T)|W],D) :- true | wrap(T,WT), putq(WT,D,D1), out(W,D1).
+out([nl|W],D) :- true | D=[nl|D1], out(W,D1).
+out([flush|W],D) :- true | D=[flush(_)|D1], out(W,D1).
+out([getl(L)|W],D) :- true | D=[getl(R)|D1], line(R,L), out(W,D1).
+
+putq(WT,D,D1) :- wait(WT) | D=[putwtq(WT)|D1].
+
+line(normal(S),L) :- true | L=S.
+otherwise.
+line(X,L) :- string(X,_,_) | L=X.
+otherwise.
+line(X,L) :- wait(X) | L=end_of_file.
+
+open_in(S,File,Status) :- true | device(open(File,read(R)),R,open_in,S,Status).
+
+open_out(S,File,Status) :- true | device(open(File,write(R)),R,open_out,S,Status).
+
+device(Request,R,K,S,Status) :- true |
+    shoen:raise(pimos_tag#task,general_request,[file(normal(FR,_,_))]),
+    FR=[Request], device1(R,K,S,Status).
+
+device1(normal(F,_,_),open_in,S,Status) :- true |
+    Status=success, buffer:input_filter(B,F), in(S,B).
+device1(normal(F,_,_),open_out,S,Status) :- true |
+    Status=success, buffer:output_filter(B,F),
+    B=[print_depth(100000),print_length(100000),print_string_length(100000),
+       print_atom_length(100000)|B1],
+    out(S,B1).
+otherwise.
+device1(_,_,_,Status) :- true | Status=fail.
+
+in([],D) :- true | D=[].
+in([get(T,St)|S],D) :- true | D=[getwt(R)|D1], got(R,T,St), in(S,D1).
+
+got(normal(end_of_file),T,St) :- true | T=end_of_file, St=end_of_file.
+got(end_of_file,T,St) :- true | T=end_of_file, St=end_of_file.
+otherwise.
+got(normal(WT),T,St) :- true | St=success, unwrap(WT,T).
+otherwise.
+got(X,T,St) :- wait(X) | T=[], St=syntax_error.
+
+unwrap(atom(X),T) :- true | T=X.
+unwrap(integer(X),T) :- true | T=X.
+unwrap(floating_point(X),T) :- true | T=X.
+unwrap(string(X),T) :- true | T=X.
+unwrap(variable(N),T) :- true |
+    new_vector(V0,3), set_vector_element(V0,0,_,'$VAR',V1),
+    set_vector_element(V1,1,_,0,V2), set_vector_element(V2,2,_,N,T).
+unwrap(list([X|Y]),T) :- true | T=[X1|Y1], unwrap(X,X1), unwrap(Y,Y1).
+unwrap(vector(V),T) :- vector(V,N) | unwrap_v(0,N,V,T).
+
+unwrap_v(N,N,V,T) :- true | T=V.
+unwrap_v(I,N,V,T) :- I<N |
+    set_vector_element(V,I,X,Y,V1), unwrap(X,Y), I1:=I+1, unwrap_v(I1,N,V1,T).
+
+wrap(X,W) :- atom(X) | W=atom(X).
+wrap(X,W) :- integer(X) | W=integer(X).
+wrap(X,W) :- floating_point(X) | W=floating_point(X).
+wrap(X,W) :- string(X,_,_) | W=string(X).
+wrap([X|Y],W) :- true | W=list([X1|Y1]), wrap(X,X1), wrap(Y,Y1).
+wrap(X,W) :- vector(X,N), N=\=3 | wrap_v(0,N,X,W1), W=vector(W1).
+wrap(X,W) :- vector(X,3), vector_element(X,0,E) | wrap3(E,X,W).
+otherwise.
+wrap(X,W) :- wait(X) | W=unknown(X).
+
+wrap3('$VAR',X,W) :- vector_element(X,2,N) | W=variable(N).
+otherwise.
+wrap3(_,X,W) :- true | wrap_v(0,3,X,W1), W=vector(W1).
+
+wrap_v(N,N,V,W) :- true | W=V.
+wrap_v(I,N,V,W) :- I<N |
+    set_vector_element(V,I,X,Y,V1), wrap(X,Y), I1:=I+1, wrap_v(I1,N,V1,W).
+
+% The programs are compiled into the package work.
+code(M,P,N,St) :- true | module_table:cache_table([get_code(work,M,P,N,St)]).
+
+apply(M,P,Args) :- vector(Args,N) | code(M,P,N,St), apply1(St,Args).
+
+apply1(normal(Code),Args) :- true | apply(Code,Args).
+
+exists(M,P,N,YN) :- atom(M) | code(M,P,N,St), exists1(St,YN).
+otherwise.
+exists(M,_,_,YN) :- wait(M) | YN=no.
+
+exists1(normal(_),YN) :- true | YN=yes.
+otherwise.
+exists1(St,YN) :- wait(St) | YN=no.
+
+call(M,P,Args,End) :- vector(Args,N) | code(M,P,N,St), call1(St,Args,End).
+
+% The mask is bits 16 to 28, the machine's own exceptions (e-shoen.tex, table
+% "Exception Tag Bit Positions"): PIMOS's requests, bits 8 to 15, pass, so a
+% method may use a window.
+call1(normal(Code),Args,End) :- true |
+    shoen:execute(Code,Args,0,4096,16'1FFF0000,C,R),
+    C=[start,add_resource(0,1000000000)|C1], watch(R,C1,End).
+
+watch([terminated|R],C,End) :- true | End=ok, C=[], drain(R).
+% The goal asked for in place of the one that failed is nothing/0.  Without
+% one the shoen does not leave its parent, though aborted (OBSERVED on
+% ref/native).
+watch([exception(_,_,NC,NA)|R],C,End) :- true |
+    code(pool_host,nothing,0,St), instead(St,NC,NA,C,C1), stopped(R,C1,End).
+watch([resource_low|R],C,End) :- true |
+    C=[add_resource(0,1000000000),allow_resource_report|C1], watch(R,C1,End).
+otherwise.
+watch([_|R],C,End) :- true | watch(R,C,End).
+
+instead(normal(Code),NC,NA,C,C1) :- true | NC=Code, NA={}, C=[abort|C1].
+
+nothing :- true | true.
+
+% a second failure before the abort is answered
+stopped([exception(_,_,NC,NA)|R],C,End) :- true |
+    code(pool_host,nothing,0,St), instead(St,NC,NA,_,_), stopped(R,C,End).
+stopped([terminated|R],C,End) :- true | End=failed, C=[], drain(R).
+otherwise.
+stopped([_|R],C,End) :- true | stopped(R,C,End).
+
+drain([]) :- true | true.
+drain([_|R]) :- true | drain(R).
+
+% No link to SIMPOS is made here: every call into ESP answers fail.
+esp([]) :- true | true.
+esp([G|S]) :- true | esp1(G), esp(S).
+
+esp1(esp_class_call(_,_,_,F)) :- true | F=fail.
+esp1(esp_call(_,_,_,F)) :- true | F=fail.
+esp1(esp_class_waitcall(_,_,_,_,F)) :- true | F=fail.
+esp1(esp_waitcall(_,_,_,_,F)) :- true | F=fail.

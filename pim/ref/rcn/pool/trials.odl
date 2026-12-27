@@ -1,0 +1,75 @@
+% trials.odl: OURS, for test_pool.py.  Inheritance, the slots, and the
+% run-time errors of TM-803 appendix 4 (its numbers in the comments).
+
+class(name(top1),super([]),slot([{a,top1},{b,top1},{c,top1}]),
+      method([(who(X):-true|X=top1),
+              (deep(X):-true|X=top1),
+              (small(N,X):-true|X=top1(N))]),
+      local([])).
+
+class(name(left),super([top1]),slot([{b,left}]),
+      method([(who(X):-true|X=left)]),
+      local([])).
+
+class(name(right),super([]),slot([{c,right},{d,right}]),
+      method([(only(X):-true|X=right),
+              (deep(X):-true|X=right)]),
+      local([])).
+
+% slots: the class, then left, top1, right (depth first): c is top1's
+class(name(low),super([left,right]),slot([{e,low}]),
+      method([(small(N,X):-N<10|X=low(N))]),
+      local([])).
+
+class(name(orphan),super([nowhere]),slot([{s,1}]),method([]),local([])).
+
+class(name(trial),super([]),slot([n,{m,5}]),
+      method([
+        (inherit:-true|
+            new(low,l),
+            send(l,get(a,A)),send(l,get(b,B)),send(l,get(c,C)),
+            send(l,get(d,D)),send(l,get(e,E)),
+            send(l,who(W)),send(l,only(O)),send(l,deep(P)),
+            send(l,small(3,S)),send(l,small(30,T)),
+            end([A,B,C,D,E,W,O,P,S,T])),
+        (slots:-true|
+            send(self,get(n,N)),
+            send(self,set(n,1)),send(self,set(m,2,F)),
+            send(self,set(zz,2,G)),
+            send(self,getandset(n,Old,New)),
+            send(self,get(n,Var)), later(F,New),
+            end([N,F,G,Old,Var])),
+        [(count(0,D):-true|D=done),
+         (count(I,D):-I>0|
+            send(self,getandset(m,O,Q)), next(O,Q),
+            I1:=I-1, send(self,count(I1,D)))],
+        (exclusive(N):-true|
+            send(self,count(N,D)),send(self,count(N,E)),
+            send(self,count(N,F)), total(D,E,F)),
+        (e6:-true|send(self,set(zz,1)),kill_all),
+        (e7:-true|send(self,getandset(zz,V,1)),kill_all),
+        (e8:-true|send(self,get(zz,V)),kill_all),
+        (e9:-true|send(self,get(m,4)),kill_all),
+        (e10:-true|send(self,getandset(m,4,1)),kill_all),
+        (e11:-true|send(self,absent(1)),kill_all),
+        [(guarded(N):-N>5|true)],
+        (e11g:-true|send(self,guarded(1)),kill_all),
+        (e12:-true|Y=1,Y=2),
+        (e12l:-true|only2(3)),
+        (then:-true|kill_all),
+        (e13:-true|send(nobody,kill),kill_all),
+        (e1:-true|new(orphan,o),send(o,get(s,S)),end([S])),
+        (e1n:-true|new(nowhere,o),kill_all),
+        (e15:-true|send(nobody,hello),kill_all),
+        (e15k:-true|new(top1,u),send(u,kill),send(u,who(_)),kill_all),
+        (e17:-true|kill_all,send(self,hello),new(top1,u)),
+        (e16:-true|kill_all),
+        (esp:-true|esp_link@esp_class_call(window,create,{1},F),end([F]))]),
+      local([
+        (end(L):-true|test_out@print_all(L,Done),end1(Done)),
+        (end1(done):-true|kill_all),
+        (later(ok,New):-true|New=late),
+        (only2(2):-true|true),
+        (next(O,Q):-true|Q:=O+1),
+        (total(done,done,done):-true|send(self,get(m,M)),end([M]))])).
+
