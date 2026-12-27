@@ -851,7 +851,7 @@ hover_box(P, _, _) :- :unbox(P);
 chosen(Class, _, shut_down, _, _) :- !, shut_down(Class);
 chosen(Class, _, garbage_collection, X, Y) :- !,
         Class!collections := Class!collections + 1,
-        :request(#memory_manager), collected(Class, X, Y);
+        :start_gc(#memory_manager), collected(Class, X, Y);
 chosen(Class, Label, Name, X, Y) :-
         melt(Class!owners, Owners), melt(Class!programs, Programs),
         running(Owners, Programs, Name, _), !,

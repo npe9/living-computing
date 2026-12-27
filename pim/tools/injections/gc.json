@@ -127,6 +127,7 @@
    "old": "            if i < lowest:\n                continue\n",
    "new": "",
    "expect": [
+    "test_choice_points_moved",
     "test_trail_squeezed"
    ]
   },
@@ -169,13 +170,22 @@
   {
    "name": "menu_item_counts_only",
    "file": "psi/standin/coordinator.esp",
-   "old": ":request(#memory_manager), collected(Class, X, Y);",
+   "old": ":start_gc(#memory_manager), collected(Class, X, Y);",
    "new": "true;",
    "tests": [
     "psi/test_tutorial_me.py::garbage"
    ],
    "expect": [
     "test_garbage_collection_and_after_shut_down"
+   ]
+  },
+  {
+   "name": "free_pages_not_counted",
+   "file": "psi/psigc.py",
+   "old": "return max(0, MEMORY - -(-used // PAGE))",
+   "new": "return MEMORY",
+   "expect": [
+    "test_held_gc_checker"
    ]
   }
  ]

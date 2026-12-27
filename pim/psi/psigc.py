@@ -65,7 +65,8 @@ import weakref
 
 LIMIT = 1 << 20         # OURS: words allocated since the last GC that start one ("no page free")
 FEW = 0.25              # OURS: TM-1021's "set value": freed / collected at or under it, mode 1 follows
-PAGE = 1024             # words a page: TR-213's page-level GC names no size; the PSI's 1 K word page
+PAGE = 1024             # words a page: HELD, pimmcsp csp_sys_init page_size/2 (psi/csp_machine.py)
+MEMORY = 0x10000        # pages of memory: 64 Mw, INFERENCE as csp_machine.SYSTEM_REGISTERS[4]
 STRICT = [bool(os.environ.get('PSI_GC_STRICT'))]
 AREAS = ('system', 'heap', 'global', 'local', 'trail')      # TM-1021 Table 1's rows, in its order
 
@@ -431,6 +432,13 @@ class Heap:
         look = self.old.items() if mode == 1 else list(self.trail.items()) + list(area.items())
         self.trail = {k: b for k, b in look if out(b)}
 
+    def free(self):
+        """system register 5: the free pages (HELD, IFS No.67 examds editor2/
+        gc_checker.esp:21-26): MEMORY less what was in use after the last GC
+        and what was allocated since"""
+        used = self.words + (sum(self.last['after'].values()) if self.last else self.code_words())
+        return max(0, MEMORY - -(-used // PAGE))
+
     # -- the memory manager's policy (TM-1021 3.2) ---------------------------
     def code_made(self):
         return sum(len(lib.templates) for lib in self.libs())
@@ -580,6 +588,16 @@ def install(K):
     for name, value in (('op_set_vector_element', 'c'), ('op_set_first', 'b'), ('op_set_second', 'b'),
                         ('op_set_location_element', 'b'), ('op_set_subvector', None), ('op_slot_set', 'c')):
         writes(name, value)
+    system_register = M.op_system_register
+
+    def register(self, code, off, a, b, c, v):
+        n = K.deref(self.x[a])
+        if self.csp is None and n in (4, 5) and not c:     # (A, ^R as espc compiles it: INFERENCE)
+            self.x[b] = MEMORY if n == 4 else h.free()
+            return self.nxt(code, off)
+        return system_register(self, code, off, a, b, c, v)
+    register.__doc__ = system_register.__doc__
+    M.op_system_register = register
     set_slot = M.set_slot
 
     def slot(self, obj, name, value):

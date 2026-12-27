@@ -869,7 +869,7 @@ psi/standin/mathematical_functions.esp	57	mathematical_functions:class sin/3	INF
 psi/standin/mathematical_functions.esp	60	mathematical_functions:class cos/3	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	63	mathematical_functions:class atan/4	INFERENCE	block	-
 psi/standin/mathematical_functions.esp	68	mathematical_functions:class atan/3	INFERENCE	block	-
-psi/standin/memory_manager.esp	21	memory_manager:class request/1	INFERENCE	block	yes
+psi/standin/memory_manager.esp	23	memory_manager:class start_gc/1	INFERENCE	block	yes
 psi/standin/menu.esp	31	menu:warp_mouse/3	INFERENCE	block	-
 psi/standin/menu_pane.esp	57	menu_pane:class create/6	OURS	block	-
 psi/standin/menu_pane.esp	65	menu_pane:class create/7	OURS	block	-

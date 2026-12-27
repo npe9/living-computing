@@ -24,10 +24,11 @@ Injections, OBSERVED (tools/injections/gc.json, tools/inject_run.py):
   host_holds_ignored       test_held_by_the_host
   trail_index_not_moved    test_choice_points_moved
   host_var_dropped         test_reachable_is_kept
-  trail_not_squeezed       test_trail_squeezed
+  trail_not_squeezed       test_choice_points_moved, test_trail_squeezed
   code_does_not_matter     test_modes_chosen
   few_freed_ignored        test_few_freed_then_all
   no_trigger               test_trigger
+  free_pages_not_counted   test_held_gc_checker
   code_not_in_the_heap     test_table_1
   menu_item_counts_only    test_garbage_collection_and_after_shut_down
 """
@@ -281,6 +282,43 @@ class Programs(Base):
                 self.assertEqual({s['mode'] for s in got}, {1, 2, 3})
                 self.assertGreater(sum(s['freed'] for s in got), 1000)
                 H.every = 0
+
+
+class Held(Base):
+    """IFS No.67 examds editor2/gc_checker.esp, the held program that starts
+    a collection: when system register 5 is under a tenth of register 4 it
+    shows a menu and sends :start_gc(#memory_manager)"""
+    STUBS = ('class temporary_menu has\n:create(_, _, 1);\nend.\n'
+             'class font_def has\nattribute k16_font := 0;\nend.\n')
+
+    def test_held_gc_checker(self):
+        for d in ('../tools', '../ref/pimm', '../asm'):
+            sys.path.insert(0, os.path.join(HERE, d))
+        import ifs_sweep
+        try:
+            src = dict(ifs_sweep.archive('exper-apps/pimos/examds.tar.Z'))['examds/editor2/gc_checker.esp']
+        except OSError as e:
+            self.skipTest('archive not on disk: %s' % e)
+        text = espc.esplex.decode(src)[0].replace(':show(Menu)', 'true').replace(':read(Menu,_)', 'true')
+        for src, package in ((self.STUBS, 'simpos'), (text, 'user')):
+            ts, failed = espc.compile_text(src, package)
+            self.assertFalse(failed or [r for t in ts for r in t.refusals])
+            for t in ts:
+                self.m.lib.add(t)
+        call(self.m, 'garbage', 100, K.Var())
+        memory = psigc.MEMORY
+
+        def check():
+            n = len(H.stats)
+            self.assertEqual(len(K.call_class_method(self.m, 'user##gc_checker', 'check_memory', [])), 1)
+            return len(H.stats) - n
+        try:
+            self.assertEqual(check(), 0)                    # memory enough
+            psigc.MEMORY = 1 + (H.code_words() + H.words) // psigc.PAGE
+            self.assertEqual(check(), 1)                    # under a tenth free
+            self.assertEqual(H.last['mode'], 1)
+        finally:
+            psigc.MEMORY = memory
 
 
 class Figures(Base):

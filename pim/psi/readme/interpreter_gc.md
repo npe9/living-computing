@@ -64,6 +64,13 @@ It starts when 1 M words were allocated since the last one (OURS; TR-213 p4:
 when no page is free). What is OURS in the model, and how blocks held only by
 the host's Python are kept, is in the head of `psi/psigc.py`.
 
+**HELD evidence from a program.** EXAMDS (IFS No.67,
+`editor2/gc_checker.esp:21-31`) reads system register 4 (the machine's pages)
+and 5 (its free pages), and when under a tenth is free shows a menu and sends
+`:start_gc(#memory_manager)`. So `start_gc/1` is the selector here (what it
+collects, mode 1, is INFERENCE), the two registers answer from the heap (64 Mw
+of 1,024-word pages, as the CSP model), and `test_gc.py` runs the held class.
+
 **A freed block is destroyed.** Its cells become `SWEPT`, and using one stops
 the program. So a run that finishes with the same results shows that no root
 was missed, not only that nothing looked wrong.
