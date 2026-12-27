@@ -391,6 +391,8 @@ header.  Injections, OBSERVED 2026-12-18: all 35 re-run, all caught (six
 new: code/3's rewrite, blt 07, the code/2 and location/1 rows, the string
 buffer's set_max models, show_once; Units 2, Tools 4); several earlier
 sets widened by the new Tools tests, as the header lists.
+Injections, OBSERVED 2026-12-27: 45, all caught, ten of them new on Trace
+(the route's steps, the new stand-in and psi/cil.py's five models).
 
 ## Open
 

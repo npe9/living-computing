@@ -100,6 +100,21 @@ test_tracer_and_editor_opened, test_tracer_ended.  Six more:
   table: appended/3's second clause, left as an alternative, fails at once
   on retry, so the tracer's fall-back passes it; the cut is kept as
   hygiene (no answer changes), the load-bearing fix is show_once
+
+Injections, OBSERVED 2026-12-27 (the whole table, 45, all caught; the 35
+above with the same sets; every set is in the JSON's `expect`).  Ten new,
+on Trace:
+  trace_capsule_not_defined, buffer_without_name_fails: nothing compiled,
+                                                test_answer, test_compiled_in_the_editor,
+                                                test_one_key_a_leash_point, test_printed_trace
+  prompt_in_inferior_form_unread (pmacs_window) those and test_gate_menu_closed
+  trace_module_not_on                           test_one_key_a_leash_point, test_printed_trace
+  trace_expand_left_off                         test_printed_trace
+  on_off_menu_read_twice (cil.py as_menu_input) test_gate_menu_closed
+  see_buffer_missing, suspended_reader_woken, on_off_item_not_turned
+                                                test_answer, test_one_key_a_leash_point,
+                                                test_printed_trace
+  nameless_class_refused                        test_answer, test_printed_trace
 """
 import json
 import os
