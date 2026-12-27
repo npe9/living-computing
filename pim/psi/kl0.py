@@ -6436,6 +6436,10 @@ apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # psi/app_link.py): the methods their ESP needs (psi/linked_simpos.py)
 import linked_simpos  # noqa: E402
 linked_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the heap model and its garbage collector (S13, 2026-12-27): psi/psigc.py,
+# which wraps this module's constructors and heap-writing built-ins
+import psigc  # noqa: E402
+psigc.install(sys.modules[__name__])
 
 
 # -- census recipes (step 3f) ----------------------------------------------
