@@ -578,6 +578,45 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
     return tuple3(s, f, n);
   endfunction
 
+  // F5 timing P1 (ref/pu/readme/f5_timing.md "P1 and P3"): the registers and
+  // the cell the eop word may write, from its own fields and registers only
+  // (DSTF with WRBF, IR's operand fields and RFAR; MCF 10 / 20 / 30; the
+  // S1 / S2 '++ rfar' step; CCF's write and its MAR), no word scope, no ALU
+  // result: the interlock flags for the eop word's own cycle (thesis p. 127:
+  // a flag per RF entry, set through the instruction's LKF field;
+  // INFERENCE).  A superset of what commit writes: where a word scope picks
+  // between two names (SEL_D_LOW_R_WORDS, SPECIAL_DST_WORDS,
+  // MCF_30_SR_WORDS, ECR_WRITE_WORDS, TIMER_HIGH_WORDS) the register or
+  // cell counts as written (OURS), so an offer refused today stays refused
+  function Tuple3#(Bit#(64), Bit#(32), Bit#(2)) fieldWrites(MW x);
+    Bit#(64) am = 0; Bit#(32) rm = 0; Bit#(2) mw = 0;   // mw[0]: MAR1's cell, mw[1]: MAR2's
+    let d = fDST(x); Bit#(5) e1 = truncate(fEM1(x));
+    if (d != 0) begin
+      if (d == 'hc && !fWRB(x)) begin am[rr[6].v[5:0]] = 1; rm[6] = 1; end   // A[rfar], RFAR + 1
+      else if (fWRB(x)) begin
+        if (d == 'hd) rm[{1'b1, e1[3:0]}] = 1;                          // R(10 | EM1)
+        else if (d < 'h10) rm[d] = 1;                                     // R(d); W(d) is no RF entry
+      end
+      else if (d == 'hd) begin if (fEM1(x) <= 'hf) rm[{1'b1, e1[3:0]}] = 1; end   // R(10 | EM1) or W(EM1)
+      else if (d >= 8 && d <= 'hb) begin                                  // A[op / x / y / z]
+        Bit#(32) i = ir.v;
+        Bit#(8) n = case (d) 8: zeroExtend(i[28:24]); 9: i[23:16]; 'ha: i[15:8]; default: i[7:0]; endcase;
+        am[n[5:0]] = 1;
+      end
+      else rm[d] = 1;                                                     // R(d), DSTF e's special register too
+    end
+    if (fMCF(x) && fEM1(x) == 'h10) rm[3] = 1;                           // -- lc
+    if (fMCF(x) && fEM1(x) == 'h20) rm[2] = 1;                           // ++ gr
+    if (fMCF(x) && fEM1(x) == 'h30) rm[1] = 1;                           // ++ sr
+    if (!fWRB(x) && (fSC1(x) == 'hc || fSC2(x) == 'hc)) rm[6] = 1;        // '++ rfar'
+    if (rdBit(x) || wrBit(x) || incBit(x)) begin
+      let ccf = fCCF(x);
+      if (ccf >= 'h10 && ccf <= 'h17) mw = ccf[0] == 1 ? 2 : 1;
+      else if (ccf == 'h1b) mw = 2;                                       // MDR2 at MAR2 (ECR)
+    end
+    return tuple3(am, rm, mw);
+  endfunction
+
   function PV regRead(RN f, Bit#(8) n);
     PV v = pvNone;
     if (f == NR) v = rr[n[4:0]];
@@ -1434,13 +1473,20 @@ module mkKl1Pu#(PuMemPort mem)(Kl1Pu);
           Bool inSeq = rr[4] == pv('h26, ofr.cur + 1);
           Bit#(32) npc = inSeq ? ofr.cur + 1 : rr[4].v;
           Bool npcOk = !wr4 && (inSeq || rr[4].k == KVal) && npc == ofr.npc;
-          Bool hit = (am & ofr.wA) != 0 || (rm & ofr.wR) != 0;
-          if (q.memw matches tagged Valid {.wa, .*}) begin
-            for (Integer i = 0; i < 4; i = i + 1)
-              if (fromInteger(i) < ofr.mn && ofr.ma[i] == wa) hit = True;
-            if (ofr.mn > 4) hit = True;
-            if (wa == ofr.npc || wa == ofr.npc + 1) hit = True;
-          end
+          // rule 21 (b) from the flags (F5 timing P1): the eop word's field
+          // writes against S's watch; its cell from MAR as it is (a
+          // register), not the address phase 2 forms
+          match {.fam, .frm, .fmw} = fieldWrites(x);
+          Bool hit = (fam & ofr.wA) != 0 || (frm & ofr.wR) != 0;
+          for (Integer m = 0; m < 2; m = m + 1)
+            if (fmw[m] == 1) begin
+              Bit#(32) wa = wr[m == 0 ? wMAR1 : wMAR2].v;
+              for (Integer i = 0; i < 4; i = i + 1)
+                if (fromInteger(i) < ofr.mn && ofr.ma[i] == wa) hit = True;
+              if (ofr.mn > 4) hit = True;
+              if (wa == ofr.npc || wa == ofr.npc + 1) hit = True;
+              if (m == 0 && wa == 'h3a) hit = True;                       // TIMER_HIGH_WORDS: another cell
+            end
           if (q.rd) pc[pcChainRead] <= pc[pcChainRead] + 1;
           else if (!npcOk) pc[pcChainNpc] <= pc[pcChainNpc] + 1;
           else if (hit) pc[pcChainHz] <= pc[pcChainHz] + 1;
