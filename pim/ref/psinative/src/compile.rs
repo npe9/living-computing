@@ -19,7 +19,8 @@ type Job = Box<dyn FnOnce() + Send>;
 /// child has none)
 static mut ROOM: Option<(u32, std::sync::mpsc::Sender<Job>)> = None;
 /// F in a thread with room for the recursion espc.py has (its limit is
-/// 50,000 frames).  F touches nothing of Python's; this thread waits.
+/// 50,000 frames, and a held data table is one term thousands deep); this
+/// thread waits
 unsafe fn deep<X>(f: impl FnOnce() -> X) -> X {
     struct Any<T>(T);
     unsafe impl<T> Send for Any<T> {}
@@ -578,25 +579,37 @@ unsafe fn dict(v: &[(&'static str, O)]) -> O {
 unsafe fn args<const K: usize>(a: O) -> Option<[O; K]> {
     items(a)?.try_into().ok()
 }
-unsafe fn or_none(r: R<Option<O>>) -> O {
-    match r {
-        Ok(Some(o)) => o,
-        Ok(None) => inc(f::Py_None()),
-        Err(_) => null_mut(),
+/// FUN(A) in `deep`'s thread, which has the interpreter meanwhile: its
+/// result, None for none, or its exception
+unsafe fn apart(a: O, fun: unsafe fn(O) -> R<Option<O>>) -> O {
+    let me = f::PyEval_SaveThread();
+    let (r, e) = deep(|| {
+        let g = f::PyGILState_Ensure();
+        let r = match fun(a) {
+            Ok(Some(o)) => (o, null_mut()),
+            Ok(None) => (inc(f::Py_None()), null_mut()),
+            Err(_) => (null_mut(), f::PyErr_GetRaisedException()),
+        };
+        f::PyGILState_Release(g);
+        r
+    });
+    f::PyEval_RestoreThread(me);
+    if !e.is_null() {
+        f::PyErr_SetRaisedException(e)
     }
+    r
 }
 /// esp_parse(text, operators, path) -> (class definitions, items not
 /// parsed)
 unsafe extern "C" fn m_parse(_o: O, a: O) -> O {
-    or_none((|| {
+    apart(a, |a| {
         let Some([t, ops, path]) = args(a) else { return Ok(None) };
         let (Some(t), Some(ops)) = (utf8(t), ops_from(ops)) else { return Ok(None) };
-        let Ok((defs, nerr)) = deep(|| definitions(t, &ops)) else { return Ok(None) };
+        let Ok((defs, nerr)) = definitions(t, &ops) else { return Ok(None) };
         let mut to = To::default();
         let l = list(defs.iter().map(|d| to.def(d, path)).collect());
-        deep(move || drop(defs));
         Ok(Some(tup(&[l, mkint(nerr)])))
-    })())
+    })
 }
 /// what is compiled from: esp_compile's arguments after its first
 struct How {
@@ -644,15 +657,11 @@ unsafe fn how(a: &[O]) -> Option<How> {
 /// counters after)
 unsafe fn compiled(defs: Vec<Def>, h: How, source: impl Fn(usize) -> O) -> R<Option<O>> {
     let jis = &*(*addr_of_mut!(JIS)).get_or_insert_with(HashMap::default);
-    let (made, serial, anon, trash) = deep(move || {
-        let How { package, known, counters, fixed } = h;
-        let mut u = Unit::new(package, known, &defs, jis, &fixed.witnessed, &fixed.lowered, counters);
-        let r = compile_classes(&mut u);
-        let (s, a) = (u.serial, u.anon);
-        drop(u);
-        (r, s, a, defs)
-    });
-    let r = match &made {
+    let How { package, known, counters, fixed } = h;
+    let mut u = Unit::new(package, known, &defs, jis, &fixed.witnessed, &fixed.lowered, counters);
+    let made = compile_classes(&mut u);
+    let (serial, anon) = (u.serial, u.anon);
+    match &made {
         Err(_) => Ok(None),
         Ok(v) => {
             let mut to = To::default();
@@ -681,13 +690,11 @@ unsafe fn compiled(defs: Vec<Def>, h: How, source: impl Fn(usize) -> O) -> R<Opt
                 Ok(Some(tup(&[l, mkint(serial), mkint(anon)])))
             }
         }
-    };
-    deep(move || drop((made, trash)));
-    r
+    }
 }
 /// esp_compile(definitions, package, ...): espc.compile_classes
 unsafe extern "C" fn m_compile(_o: O, a: O) -> O {
-    or_none((|| {
+    apart(a, |a| {
         let Some([d, rest @ ..]) = items(a) else { return Ok(None) };
         let (Some(ds), Some(h)) = (items(*d), how(rest)) else { return Ok(None) };
         let mut from = From { names: HashMap::default() };
@@ -697,15 +704,15 @@ unsafe extern "C" fn m_compile(_o: O, a: O) -> O {
         compiled(defs, h, |i| {
             tup(&[key(ds[i], c"file").map_or_else(none, |x| inc(x)), key(ds[i], c"line").map_or_else(none, |x| inc(x))])
         })
-    })())
+    })
 }
 /// esp_compile_text(text, operators, path, package, ...): espc.compile_text,
 /// when it has nothing to refuse in the text
 unsafe extern "C" fn m_compile_text(_o: O, a: O) -> O {
-    or_none((|| {
+    apart(a, |a| {
         let Some([t, ops, path, rest @ ..]) = items(a) else { return Ok(None) };
         let (Some(t), Some(ops), Some(h)) = (utf8(*t), ops_from(*ops), how(rest)) else { return Ok(None) };
-        let Ok((defs, nerr)) = deep(|| definitions(t, &ops)) else { return Ok(None) };
+        let Ok((defs, nerr)) = definitions(t, &ops) else { return Ok(None) };
         let lost = |c: &ClauseD| {
             matches!(&*c.name, "," | ";" | "->" | "|") || &*c.name == "\\+" && c.head.len() == 1
         };
@@ -715,7 +722,7 @@ unsafe extern "C" fn m_compile_text(_o: O, a: O) -> O {
         learn(t)?;
         let lines: Vec<i64> = defs.iter().map(|d| d.line).collect();
         compiled(defs, h, |i| tup(&[inc(*path), mkint(lines[i])]))
-    })())
+    })
 }
 /// the character of a JIS X 0208 pair, by its two bytes, as Python's
 /// euc_jp decodes it: 1 none, 0 not asked yet

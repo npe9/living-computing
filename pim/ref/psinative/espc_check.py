@@ -2,10 +2,12 @@
 """The engine's reading and compiling of ESP against psi/espc.py (OURS;
 README.md "The loader and the compiler").
 
-    python3 ref/psinative/espc_check.py [-j N] [standins | ARCHIVE ...]
+    python3 ref/psinative/espc_check.py [-j N] [standins | held:PROGRAM | ARCHIVE ...]
 
-ARCHIVE: a path under docs/nonlocal/ifs (default: the stand-ins and every
-archive there with ESP in it).  Of each file the class definitions read
+PROGRAM: one of espc.PROGRAMS, whose compiled form is held (paragraph,
+kappa2, utter), with its include files.  ARCHIVE: a path under
+docs/nonlocal/ifs.  Default: the stand-ins, the three and every archive there
+with ESP in it.  Of each file the class definitions read
 (every term, its lines and its brackets), of the file and of the whole
 archive the templates compiled (every cell, constant, slot, symbol) and the
 refusals, word for word.  Prints a line an archive, with how many units
@@ -25,10 +27,13 @@ IFS = os.path.join(PIM, 'docs', 'nonlocal', 'ifs')
 def one(name):
     sys.path[:0] = [os.path.join(PIM, 'psi'), HERE, os.path.join(PIM, 'tools')]
     import espc as E
+    import held
     import librarian as LB
     import loading
     import lockstep
     import psinative
+    # this file's own walks over terms nested thousands deep
+    sys.setrecursionlimit(1000000)
     N = psinative.load()
     N.load_init(LB)
     own = loading.install_espc(N, LB, E)
@@ -55,6 +60,8 @@ def one(name):
         # what no stand-in holds; it is a unit of its own too
         with open(os.path.join(HERE, 'tests', 'rare.esp')) as fh:
             texts.append(('rare.esp', fh.read()))
+    elif name.startswith('held:'):
+        texts = []                      # read by plaintext.parse_program: one unit
     else:
         import esp_census
         texts = esp_census.esp_files(esp_census.read_archive(name)[0])
@@ -88,7 +95,7 @@ def one(name):
             bad.append('%s %s: %r | %r' % (f, what, x[0][max(0, i - 150):i + 80], y[0][max(0, i - 150):i + 80])
                        if x[0] != y[0] else '%s %s: counters %s %s' % (f, what, x[1:], y[1:]))
         return mine
-    defs = []
+    defs = E.parse_program(name[5:], held.src_files(name[5:])) if name.startswith('held:') else []
     for path, text in texts:
         same(path, 'parse_text', text, path)
         try:
@@ -110,6 +117,8 @@ def one(name):
         ran(own['compile_classes'], d1, 'p', {'window': 'other##window'})
         if lockstep.plain(d1) != lockstep.plain(d2):
             bad.append('compile_classes leaves other definitions behind')
+    if not texts:
+        n = count[1:]
     print('%-44s %4d files %5d classes %7d cells%s  %s' % (
         name, count[0], n[0], n[1], '  whole left to espc.py' if left else '', 'SAME' if not bad else 'DIFFERENT'))
     for b in bad[:6]:
@@ -121,14 +130,14 @@ def main(argv):
     jobs = os.cpu_count()
     if argv[:1] == ['-j']:
         jobs, argv = int(argv[1]), argv[2:]
-    names = argv or ['standins'] + sorted(
+    names = argv or ['standins', 'held:paragraph', 'held:kappa2', 'held:utter'] + sorted(
         (os.path.relpath(p, IFS) for p in glob.glob(os.path.join(IFS, '**', '*.t*'), recursive=True)
          if p.lower().endswith(('.tar.z', '.tgz', '.tar'))), key=lambda p: -os.path.getsize(os.path.join(IFS, p)))
     bad = files = 0
     with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
         for p in ex.map(lambda n: subprocess.run([sys.executable, os.path.abspath(__file__), '--one', n],
                                                  capture_output=True, text=True), names):
-            if '    0 files' not in p.stdout or p.returncode:
+            if '    0 files     0 classes' not in p.stdout or p.returncode:
                 sys.stdout.write(p.stdout or '')
                 files += 1
             if p.returncode:

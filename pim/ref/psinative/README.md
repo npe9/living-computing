@@ -1,8 +1,10 @@
 # ref/psinative: a native engine for the KL0 machine (OURS)
 
-SIMPOS on the PSI, as `psi/kl0.py` models it, with the instructions run by
-Rust. The same compiled classes, stand-ins, applications and tests run on
-it; `kl0.py` stays the reference, and this computes what it computes. With
+SIMPOS on the PSI, as `psi/kl0.py` models it, with the instructions, the
+screen, the loading of packages and the ESP compiler in Rust. The same
+stand-ins, applications and tests run on it; `kl0.py`, `winfb.py`,
+`windev.py`, `librarian.py` and `espc.py` stay the references, and this
+computes what they compute. With
 `ref/native` (PIMOS on the PIM/m) beside it, both machines of the ICOT
 pair run on one computer, linked by the FEP.
 
@@ -89,9 +91,17 @@ the applications' sessions and the tests. So the cut is made inside
 | the instruction loop, every KL0 instruction, unification, binding, the trail | a refusal, a trap, an operand pattern the engine does not cover: `kl0.py`'s own `op_` handler runs it |
 | registers, environments, continuations, choice points, cut barriers | the SIMPOS models, called with the machine as they always were |
 | variables and the terms the instructions make | the terms' classes (`Cons`, `Vec`, `Str`, `Instance`, ...) |
-| the built-ins, ESP sends, combined methods, slots, `new/2` from constant slots | class loading and method tables (`psi/librarian.py`), espc |
-| saving and restoring a process's registers | which process runs next (`kl0.py`'s dispatcher), the idle hook |
-| | windows, screen and fonts; the FEP and the SCSI link |
+| the built-ins, ESP sends, combined methods, slots, `new/2` from constant slots | which process runs next (`kl0.py`'s dispatcher), the idle hook |
+| saving and restoring a process's registers | |
+| **the screen**: the frame, the save memory, the surfaces and every command of `psi/winfb.py`; 15 of the 20 `bitmap_display` selectors of `psi/windev.py`, from the registers to the dots; the PBM, and a PNG's lines | `read/7`, `save_words/2` and the three selectors that name or load a font; a code no font holds; the live view's messages to the viewer (`tools/simpos_live.py`); zlib |
+| **fonts**: an f822 file decoded, glyphs drawn from its strip | the scaled partner font (`windev.scaled_font`), made once when first needed |
+| **loading**: `.Z` archives, `.ptf` packages, templates, constant pools, method and slot tables (`asm/ptfdump.py`, `psi/librarian.py`) | tar (`tarfile`); the inheritance order (`linearise`); a class whose record is irregular (1 of 1,455) |
+| **the ESP compiler**: ISO-2022-JP text, the lexer, the reader, class definitions, macro banks with their bodies, every cell, pool and table of `psi/espc.py` | the refusal of a whole source text, include files, `espc.py`'s reports |
+| | the SIMPOS models of files, disks and the library; the FEP and the SCSI link |
+
+The windows themselves (panes, scrolling, cursors, menus, the manipulator)
+are ESP stand-ins (`psi/standin/`): KL0 instructions, which the engine runs,
+down to `bitmap_display`.
 
 **Where this departs from `ref/native`.** `ref/native` is a separate
 program with a heap of its own words. This is a CPython extension module,
@@ -106,6 +116,24 @@ An instruction arm changes nothing until it knows it can finish, so what it
 cannot do goes to `kl0.py`'s handler with the machine as it was, and
 refuses with `kl0.py`'s words. `prof.py` counts these: in CHAL's session,
 1,532 of 6,456,673 instructions.
+
+The screen, the loader and the compiler keep the same rule: what one of them
+does not cover it leaves, nothing changed, to the reference's own code, on
+the same dots and the same objects. So `Frame.rows`, `.save` and `.status`,
+a `Template` and its `Pred`s, a class definition's lists are what they were
+to every program that reads them.
+
+### When a reference changes
+
+`loading.py` `PORTED` holds the SHA-256 of `winfb.py`, `windev.py`,
+`librarian.py`, `held.py`, `ptfdump.py`, `espc.py`, `esplex.py` and
+`espscan.py` as they were ported, their comments and blank lines left out.
+One that has changed since runs itself again, slower and right, until the
+change is made in `src/` too. `test_psinative.py` Ported (in
+`tools/quick_checks.sh`) fails and names it. Then: make the change in the
+file below, run `espc_check.py` (loading and compiling) or
+`test_psinative.py Screen` (drawing) and `lockstep_all.py`, and put what
+`python3 ref/psinative/loading.py pins` prints into `PORTED`.
 
 ### Kept on purpose, because it shows
 
@@ -127,7 +155,9 @@ refuses with `kl0.py`'s words. `prof.py` counts these: in CHAL's session,
 - The switches `kl0.py` keeps for its injections (`WRITE`, `SWV_N_KEY`, ...)
   must be at their defaults; otherwise the engine refuses to load.
 - A checkpoint cannot be made of a machine on the engine (`kl0.Var` does
-  not pickle).
+  not pickle), nor a pickle of a `winfb.Frame`.
+- `Frame.dst` and `.src` take an area of the save memory or None; anything
+  else is refused where `winfb.py` would fail at the next command.
 
 ## Files
 
@@ -139,17 +169,26 @@ refuses with `kl0.py`'s words. `prof.py` counts these: in CHAL's session,
 | `src/exec.rs` | the instruction loop, unification, calls, choice points |
 | `src/builtins.rs` | the `blt` cells |
 | `src/num.rs` | 32-bit integers and floats (`cargo test`) |
+| `src/raster.rs` | the screen's dots, no Python in it (`cargo test`) |
+| `src/draw.rs` | `winfb.Frame`'s state, fonts, `windev.py`'s selectors |
+| `src/ptf.rs`, `src/load.rs` | archives and packages read; templates, pools, method tables made |
+| `src/esp.rs` | the ESP lexer and reader, class definitions |
+| `src/espc.rs`, `src/macros.rs` | the compiler; a macro rule's own body |
+| `src/compile.rs` | definitions and templates to and from Python |
 | `psinative.py` | puts the engine under `kl0.Machine` |
+| `draw.py`, `loading.py` | put the screen, the loader and the compiler in the references' places |
 | `simpos.sh` | SIMPOS live, alone or with PIMOS |
 | `both.py`, `pimos.py` | PIMOS on `ref/native` for the PSI side; the primer's session |
 | `mendels_both.py` | MENDELS's linked route on both emulators |
 | `lockstep.py`, `lockstep_all.py` | the engine against `kl0.py` |
 | `run_tests.py` | the PSI tests on either backend, in parallel |
 | `test_psinative.py` | this directory's own checks (10 s) |
-| `screen.py` | `psi/winfb.py`'s slowest operations a row at a time, with the same results |
+| `espc_check.py` | the reader and the compiler against `espc.py`, on every held program |
+| `screens.py` | every session's screens on both, and the committed ones |
 | `bench.py`, `prof.py` | speed; what is left to Python |
 
-Changed outside this directory: `psi/kl0.py` calls `psinative.install` when
+Changed outside this directory (all of it before the screen and the loading
+came here, which needed no hook): `psi/kl0.py` calls `psinative.install` when
 `PSI_ENGINE=native` (six lines, nothing otherwise), and `psi/simpos_shell.py`
 `resume` uses the engine's loop when there is one.
 
