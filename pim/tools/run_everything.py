@@ -539,14 +539,16 @@ def build():
             # 2026-12-12 (psi/readme/kwic_esp.md, psi/test_kwic_esp.py)
             cls = 'PARTIAL'
             st = ('espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, '
-                  '148 predicates refused (157 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
+                  '5 predicates refused (14 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
                   'top menu "KWIC system_N" with the five items of kwman.tex Fig. fiKwSysRoot, and its exit; '
                   'INSTALL (4) dtc and INSTALL (5) dbm in the shell to their ends on the held subset 5G.cil '
                   '+ db/idiom (db29s##declaration_table, dic and its indexes catalogued and saved; '
                   'RUNS-NO-ORACLE), through OURS built-ins new_atom/1, value/2, apply/2 behind one flag '
                   '(owner decision 1, until F6 settles their opcodes); the keyword sheet (kwman.tex 2.2.1.1) '
                   'with its items, its command window and its end (2.2.1.2) (RUNS-MATCHES the text; the '
-                  'figures are blank); the keyword editor (2.2.2) shows no window (FINDING)')
+                  'figures are blank); a search to its 837 cases, and kwod.tex\'s プリンタ出力 of them, 53 pages through the '
+                  'printer\'s spooler (2026-12-27, psi/readme/spooler.md; RUNS-NO-ORACLE); '
+                  'the keyword editor (2.2.2) shows no window (FINDING)')
             nxt = ('the keyword editor (kwman.tex 2.2.2) after the sheet, then the other top-menu items '
                    '(psi/readme/kwic_esp.md)')
         if name == 'cil':
@@ -572,7 +574,8 @@ def build():
                   'MAN.j\'s line the Summarizing Program loads GOLF, analyses its 16 simple sentences and '
                   ':eval weighs them, to > Success !!, on the OURS .con route (no .con held; the held route '
                   'asks TextName> again); RUNS-NO-ORACLE; 世界知識未登録語の抽出 stops on a held slip '
-                  '(sub.v32 append_string/3), the Man-machine Interface at gen_menu_win (not held), the '
+                  '(sub.v32 append_string/3); the Man-machine Interface, its twelve window classes rebuilt (not held; '
+                  'RECONSTRUCTED-FROM-MANUAL), runs MAN.j 2 (2)\'s example whole, both 印刷 printed (2026-12-27); the '
                   'World Knowledge Editor at library_utility get_class_id_atom_list/4 (not stood in)')
             nxt = 'the .con route (open decision 1), then get_class_id_atom_list/4 (psi/readme/sum.md)'
         if name == 'gog_esp':
@@ -603,8 +606,9 @@ def build():
                   'make: the held generator writes the parser, unparser and fb classes and the held '
                   'Librarian copy catalogues them (" Generated "); test parses A&(A>B) as formula, '
                   'formula1, formula2 (RUNS-NO-ORACLE); INFERENCE_RULE, ** new **: the rule window drawn '
-                  'with the held icons; stops at labeled_superior_window read_with_code/4 (not stood in)')
-            nxt = ('read_with_code/4 on the rule window, then the rule notation (no manual): '
+                  'with the held icons, waiting for the user; `print` and the file listing print through the spooler '
+                  '(2026-12-27, psi/readme/spooler.md)')
+            nxt = ('a rule entered in the rule window: the rule notation (no manual): '
                    'psi/readme/euod.md')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,

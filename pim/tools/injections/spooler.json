@@ -28,7 +28,8 @@
    "old": "command(cancel) :- :cancel(#printer_spooler, 0), !;",
    "new": "command(cancel) :- :cancel(#printer_spooler, 2), !;",
    "expect": [
-    "test_cancel"
+    "test_cancel",
+    "test_cancelled_after_a_page"
    ]
   },
   {

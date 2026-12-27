@@ -811,7 +811,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - What: the held `login.com` item `spooler_manipulator`; HARDCOPY.
 - Docs: `overview-e.tex` (format control, spooling); menu names.
 - Completeness: name and one paragraph.
-- Today: runs (2026-12-26, `psi/readme/simpos_tools.md` §1a, `psi/test_spooler.py`): the manipulator from the system menu, `virtual_printer`, the queue in a management file. HARDCOPY, the class `printer` and remote print since 2026-12-27 (`psi/readme/spooler.md`, `psi/test_printing.py`). Not built: `format_printer`, `hard_copy/9`.
+- Today: runs (2026-12-26/27, `psi/readme/spooler.md`; `psi/test_printer.py`, `test_spooler.py`, `test_printing.py`): the queue on the disk, the spooler's process, the manipulator, HARDCOPY, `printer`, `format_printer`, `hard_copy/9`, pages as PNG files; EUODHILOS, Kappa-II, KWIC and COGITO print through it. No code of it is held. Not built: a real circuit under remote print (it waits for LIA-net).
 - Route / oracle: IPSJ 33rd convention 4D-12 (`lit/ipsj/114017_KJ00001330823.pdf` pp. 1-2, read 2026-12-12): `virtual_printer`, `printer_spooler` inheriting `as_spooler`, a management file that survives shut-down, the manipulator's four functions; `overview-e.tex` 1271-1273, 1432-1435. Survey grade B (`reconstruction_survey.md`, 2026-12-12).
 - Verdict: **partial** (was **not** until the 4D-12 paper was read, 2026-12-12). U1 D2.
 

@@ -73,6 +73,7 @@
    "old": "                    rows.append(r >> 16 * pitch - w)",
    "new": "                    rows.append(r)",
    "expect": [
+    "test_hard_copy",
     "test_picture_dots"
    ]
   },

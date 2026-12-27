@@ -42,6 +42,12 @@ The manual is `kappa2.doc.ps` in the archive (typeset pages below).
 
 The session writes 356 pages to the disk model and reads 154.
 
+**PRINT in REPORTING** (2026-12-27) asks the format (`format_printer`: font,
+left margin, line pitch; its items OURS) and prints the report's 20 lines
+through SIMPOS's spooler ([`spooler.md`](spooler.md)). The remote log's and
+PCN's sends to `printer` are stood in too; HARDCOPY of a table sheet is behind
+the NF2 stop below.
+
 ## What matches the manual
 
 1. **Table A (6.2.1 (b)).** The figure gives the results of two searches
