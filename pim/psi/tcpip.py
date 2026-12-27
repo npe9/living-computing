@@ -712,7 +712,7 @@ end.'''
 PROGRAM = ':create(#%s, X%d), :create(#process, P%d), :activate(P%d, X%d),'
 
 
-WRITES = ('putl', 'putb', 'putf', 'show')
+WRITES = ('putl', 'putb', 'putf', 'putc', 'show')
 WINDOWS = {'simpos##standard_io_window', 'simpos##pmacs_window', 'simpos##messenger'}
 
 
@@ -763,6 +763,8 @@ class Psi:
         m.dispatch = seen
 
     def keep(self, name, args):
+        if name == 'putc' and isinstance(args[0], int):
+            args = [K.Str(K._encode([args[0]]))]
         t = [text8(x).decode('iso2022_jp') for x in args if isinstance(x, K.Str) and x.type == 16]
         self.wrote += (t[0].replace('\\n', '\n') if t else '') + ('\n' if name == 'putl' else '')
 

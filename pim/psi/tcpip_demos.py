@@ -105,6 +105,7 @@ def names_open(psi):
 
 
 def talk(net=None):
+    """each user types once the held program has written its prompt `>`: before that the keys go to another window"""
     import fuzclust
     net = net or tempfile.mkdtemp()
 
@@ -114,15 +115,11 @@ def talk(net=None):
             m.set_slot(K.ClassRef('simpos##standard_io_window'), x, K.Atom('on'))
     a = T.Psi(A, net, setup=grape, programs=['user##two_psi_talk'], batches=[
         (listens(B, 2000), T.shot('talk_1_node')), (0.2, T.shot('talk_1_node')), (0, keys(B)),
-        (lambda p: accepts(p) >= 1, keys('hello from 123')), (said('this is 248'), T.shot('talk_2_a')),
+        (said('>'), keys('hello from 123')), (said('this is 248'), T.shot('talk_2_a')),
         (0.2, T.shot('talk_2_a')), (0, keys('exit'))], until=lambda p: 'exit' in b.wrote)
     b = T.Psi(B, net, setup=grape, batches=[
-        (said('hello from 123'), keys('this is 248')), (0.2, T.shot('talk_3_b'))])
+        (lambda p: said('hello from 123')(p) and said('>')(p), keys('this is 248')), (0.2, T.shot('talk_3_b'))])
     return Pair(a, b)
-
-
-def accepts(psi):
-    return sum(e[:2] == ('accept', 'normal') for e in psi.net.log)
 
 
 CONTROL = 2011
