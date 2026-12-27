@@ -78,6 +78,9 @@ ALLOW_RUNS = {
 NO_FONT = 'held code gives the window no font: the default font, so its partner'
 STANDIN = 'a stand-in draws it, no held caller on the stack: the default font'
 FONT_LOST = 'OPEN: held code names a font the stand-in drops (psi/fonts/README.md)'
+FONT_13 = ('held code names #font_13, SIMPOS\'s default font (cbsdss b_tree.esp sax_tb_font: '
+           'get_font(font_13, #font_13)), whose file is not held: the default font, so its partner')
+RECON_FONT = 'a window RECONSTRUCTED-FROM-MANUAL whose manual names no font: the default font, so its partner'
 ALLOW_PARTNER = {
     # the window clean-up milestone (2026-12-13): Utter's window_pane draws
     # (tt_renew_belief, inf_graph, converter, sancho_interface) write to
@@ -103,6 +106,14 @@ ALLOW_PARTNER = {
     ('test_live', 'simpos##window_pane'): STANDIN + " (the debugger's listener: typed yen, kana, kanji)",
     # the Pmacs follow-ups (2026-12-14, docs/simpos/subsystems/pmacs.md §9.6)
     ('pmacs_followups', 'simpos##window_pane'): STANDIN + " (Pmacs's converted text, and the keyboard handler's taken kanji in the test's window made with no font)",
+    # cloud/integrate-1 (2026-12-27): the sites its applications added
+    ('cbcdss', 'as_output<-sax##sax_tb_browse_window'): FONT_13 + ' (CAR\'s tree browser, b_tree.esp:1245-1254: standard_io_window font(Font) of sax_tb_font)',
+    ('cbcdss', 'window_pane<-sax##sax_tb_browse_window'): FONT_13 + ' (CAR\'s tree browser, b_tree.esp:1245-1254)',
+    ('cbcdss', 'window_pane<-retriever##browse_window'): FONT_13 + " (CAR's retriever, br_win.esp:70-72: the world's font type, font_13 unless set)",
+    ('helic2', 'window_pane<-legal##legal_outputWindow'): 'held code names tiny_7.font (LWindows.esp:61-66, the English demo), '
+        "which holds no kana or kanji: tiny_7's own partner, kanji_7.font (Misaki; psi/fonts/README.md 'kanji_7.font')",
+    ('drawing', 'window_pane<-drawing##drawing_executive'): RECON_FONT + ' (the figure tool, TM-785; psi/readme/drawing.md)',
+    ('semacs', 'menu_pane<-user##semacs_tree_window'): RECON_FONT + " (SEMACS's tree window's confirm menu, TM-784; psi/semacs/treewin.esp)",
     ('pmacs_followups', 'simpos##basic_window'): "psi/test_pmacs_followups.py inner_plain: the label 対話ウインドウ drawn with no set_label_font on purpose, against which test_label_font_inner_form proves kanji_16 (§9.6 (c))",
 }
 

@@ -94,3 +94,12 @@ is `top_eng.kl1`'s module `legal`.
 `SNAP` is `ref/native`'s export of the PIMOS checkpoint (`../../MULTICORE.md`).
 The live run is 2,811,101,954 instructions on one PE, 57 s; the program asks
 for 64 PEs and is given 1.
+
+## Fonts: the output window's Japanese (2026-12-27, the cloud/integrate-1 merge)
+
+The English demo gives the output window tiny_7 (held LWindows.esp:61-66),
+and the held English case base and cbrtrans.esp write Japanese into it
+(theory= 因果関係条件説; the causation sentence). tiny_7 holds no kana or
+kanji: 36 codes were boxes (the suite's font sweep). They are drawn from
+kanji_7.font, Misaki Gothic at tiny_7's height (OURS-SUBSTITUTE,
+`psi/fonts/README.md` "kanji_7.font"); `helic2_5_case.png` re-rendered.

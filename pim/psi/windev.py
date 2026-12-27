@@ -113,6 +113,7 @@ SPACE = 0x2121
 PARTNER_ID = 255        # the default font's kanji partner (Device.partner), OURS
 HELD_PARTNER_ID = 254   # its held partner ahead of it, b_8_14's row 0x21 symbols
 SCALED_ID = 253         # the last rung: kanji_16 scaled (scaled_font, below)
+TINY_PARTNER_ID = 252   # tiny_7.font's kana/kanji partner, Misaki (psi/kanji7_font.py), OURS
 
 
 # The bitmap memory of the devices made here (2026-12-13, owner: the
@@ -199,7 +200,7 @@ class Device:
         """{id: Font} of the fonts loaded (ids >= 1), for winfb.run_stream
         and for a tee's own frame."""
         out = {i: f for i, f in enumerate(self.fonts) if i}
-        for pid in (SCALED_ID, HELD_PARTNER_ID, PARTNER_ID):
+        for pid in (TINY_PARTNER_ID, SCALED_ID, HELD_PARTNER_ID, PARTNER_ID):
             if pid in self.frame.fonts:
                 out[pid] = self.frame.fonts[pid]
         return out
@@ -211,7 +212,9 @@ class Device:
         OURS; psi/kanji11_font.py).  The partner is entered in the frame's
         font table at its first use, under a fixed id, so the ids
         load_font/5 gives are not moved."""
-        if fid != 0 or code in winfb.test_11().records:
+        if fid != 0:
+            return self.tiny_partner(fid, code, log)
+        if code in winfb.test_11().records:
             return fid
         import kanji11_font
         h = kanji11_font.held_partner()
@@ -235,6 +238,41 @@ class Device:
             with open(path, 'a') as fh:
                 fh.write('%s %s %04x - - - %s\n' % (app, f.name, code, str(ctx).replace(' ', '_')))
         return pid
+
+    def tiny_partner(self, fid, code, log=True):
+        """FID itself, or, for a code held tiny_7.font lacks that kanji_7.font
+        holds, TINY_PARTNER_ID (2026-12-27, OURS; psi/kanji7_font.py: HELIC-II's
+        English output window, held LWindows.esp:61-66, writes kana and kanji
+        in tiny_7)."""
+        f = self.fonts[fid] if 0 < fid < len(self.fonts) else None
+        if f is None or code in f.records or not is_tiny_7(f):
+            return fid
+        import kanji7_font
+        p = kanji7_font.font()
+        if code not in p.records:
+            return fid
+        self.frame.fonts[TINY_PARTNER_ID] = p
+        path = os.environ.get('WINFB_PARTNER_LOG') if log else None
+        if path:
+            ctx = winfb.CONTEXT() if callable(winfb.CONTEXT) else winfb.CONTEXT
+            app = os.environ.get('WINFB_APP') or os.path.basename(sys.argv[0] or '?')
+            with open(path, 'a') as fh:
+                fh.write('%s %s %04x - - - %s\n' % (app, p.name, code, str(ctx).replace(' ', '_')))
+        return TINY_PARTNER_ID
+
+
+_TINY_7 = []
+
+
+def is_tiny_7(font):
+    """FONT is the held tiny_7.font (its words, as Device.font_id compares)"""
+    if not _TINY_7:
+        import kanji7_font
+        try:
+            _TINY_7.append(kanji7_font.tiny_7().words)
+        except Exception:                   # no >sys>font here: no tiny_7 to match
+            _TINY_7.append(None)
+    return font.words == _TINY_7[0]
 
 
 def device(m):
