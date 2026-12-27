@@ -34,6 +34,9 @@ at the best level, are not the 4,386 made here), and N above 1 PE.
   (HELD-SOURCE, places cited there). Changed for `app_link` runs only.
   Owner question: make it the shared model? Recommended: yes. cal2.12
   only orders by the token, so its orders, and pinned answers, may move.
+  **Owner decision (2026-12-26, "do recommended"):** yes, the list of codes is
+  the shared model. Not made yet: CAL's pinned answers are re-read with it,
+  a step of its own after the cloud branches land.
 - directory `pathname/2` (`standin/directory.esp`): the selector HELD
   (pimfep##pimos_directory pathname/3), asked by the Listener's `cd`.
 - `util.kl1`, which exc.kl1 calls and the README's compile list omits;

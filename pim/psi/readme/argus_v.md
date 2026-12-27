@@ -55,3 +55,6 @@ session 849,913,535 PIMOS instructions, 140 exchanges, about 45 s live and
 - Owner question: make `string_set` = `copy` and `keep_dots` = `on` the
   default for every application, re-reading their pinned screens?
   Recommended: yes, both, in one pass.
+  **Owner decision (2026-12-26, "do recommended"):** yes, both. Not made
+  yet: it draws every application's pinned screens again, so it is a step
+  of its own after the cloud branches land.

@@ -138,6 +138,9 @@ but no result depends on them, so they are unchecked INFERENCE.
    Kappa-II (pool.esp:140-147). Decision F6-9 reads it as the atom's
    number, from CAL. Each reading fits its own program; Kappa-II's is
    loaded for Kappa-II only. Is there one that fits both?
+   **Owner decision (2026-12-26, "do recommended"):** the list of codes becomes the
+   shared model (`pax.md`, whose recommendation this is; six more held
+   programs read it so, CAL alone does not). Not made yet.
 2. `write_line/2` ends its line here (FMP.ESP:560-575); the shared
    stand-in does not (MENDELS). Kept apart as well.
 3. A select notice sent later, from the window's process, would pass the
