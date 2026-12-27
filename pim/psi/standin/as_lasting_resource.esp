@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in for SIMPOS's nature `as_lasting_resource`, compiled
+% by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (2026-12-27; KWIC, IFS No.47).  USAGE: kwic-esp src/windows.esp:484-
+% 552 and inEditor2.esp, windows kept from one use to the next, each given to
+% the parent process (as_resource.esp assign/2).  INFERENCE: a resource that
+% outlives the process that made it.  Here no resource is cut off when its
+% process ends, so it is as_resource (OURS).
+
+class as_lasting_resource has
+
+nature as_resource;
+
+instance
+
+% :resign(R) -- given back by a process it may not be assigned to (windows.
+% esp:551 assigns the window to the parent process, :531 the running one
+% resigns it): that is no failure, INFERENCE from kill_object/1, whose
+% callers go on after it.
+% INTERPOLATED (selector as_resource's; body OURS)
+:resign(R) :- :assigned(R), !, :self(#process, P), :remove(P!resources, R);
+:resign(_) :- !;
+
+end.

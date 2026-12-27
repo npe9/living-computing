@@ -1,0 +1,32 @@
+% SCAFFOLDING stand-in for SIMPOS's window nature `with_two_labels`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the
+% class is lost (2026-12-27, KWIC's keyword windows; psi/readme/kwic_esp.md).
+%
+% PRINTED-INTERFACE TM-125 p15 (window.md §2.1): `set_top_title/2`,
+% `set_bottom_title/2`, "the two labels of with_two_labels".  USAGE kwic-esp
+% src/windows.esp:722-750 (set_bottom_label_font/2; the window's own
+% set_title/2 sends set_top_title/2), menus.esp, kwMan.esp.
+% OURS: the top label is the window's one label here; the bottom label is
+% kept and NOT DRAWN (its place in a window's layout is in no source held).
+
+class with_two_labels has
+
+instance
+
+% INTERPOLATED (representation OURS)
+attribute bottom_title := "", bottom_label_font := 0, bottom_label_flag := on;
+
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the drawing OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:set_top_title(W, T) :- W!title := T, :redraw(W);
+% INTERPOLATED (selector USAGE euod PROOF/proof1.esp; body OURS)
+:set_top_label_font(W, F) :- :set_label_font(W, F);
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; kept only, OURS)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:set_bottom_title(W, T) :- W!bottom_title := T;
+% INTERPOLATED (selector USAGE; kept only, OURS)
+:set_bottom_label_font(W, F) :- W!bottom_label_font := F;
+% INTERPOLATED (selector USAGE; kept only, OURS)
+:set_bottom_label_flag(W, F) :- W!bottom_label_flag := F;
+
+end.

@@ -9,9 +9,13 @@
 % complete form of a ready-made class (window.md §1.6).
 % LABEL: INFERENCE
 
+% 2026-12-27: with_shared_window, given in the option nature(..) by its one
+% caller that assigns it (kwic-esp src/windows.esp:691-696; a temporary
+% menu's options do not add natures here, OURS); its methods do nothing.
+
 class standard_temporary_scrolling_menu has
 
 nature
-        temporary_single_scrolling_menu;
+        temporary_single_scrolling_menu, with_shared_window;
 
 end.

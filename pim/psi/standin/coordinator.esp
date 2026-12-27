@@ -606,6 +606,12 @@ attribute temporaries := [];
 :whiteboard(Class, WB) :- Class!whiteboard == 0, !,
         :create(#whiteboard, WB), Class!whiteboard := WB;
 :whiteboard(Class, WB) :- WB = Class!whiteboard;
+% :login_user(#coordinator, ^Name) -- 2026-12-27: the name of the user logged
+% in, a string (USAGE kwic-esp src/kwMan.esp:505, :623 `:putf(..,"% keyword
+% file ( count:\d ) \s \s by \s\n",[..,User])`; four other held callers).
+% LABEL: INFERENCE (USAGE; the body OURS, the user of its process)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:login_user(Class, N) :- :user(Class!process, U), :local_name(U, N);
 % :get_instance(#coordinator, ^C) -- USAGE (cal-esp deb2.12/dmenu.esp:865,
 % kwic-esp src/searchMan.esp:278): the coordinator object.  Here the
 % coordinator's state is in its class slots (see the head), so the

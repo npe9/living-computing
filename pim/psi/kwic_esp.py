@@ -106,6 +106,15 @@ REWRITES = {
          'class winWithIcon has\n\n% with_kwic_icon %\n\n    nature\n        with_icon , kwic_icon_display_slot ;',
          'with_icon display slot'),
     ],
+    # the output window's black marker (`:background(Obj,black)`, :919): a
+    # window class with no as_graphics among its natures, where the
+    # stand-ins have background/2 (2026-12-27; INFERENCE that SIMPOS has it
+    # for every window)
+    SRC_DIR + 'scrolls.esp': [
+        ('class srlH_marker has\n\n% kwic_horizontal_scroll_marker %\n\n    nature\n        with_border ,',
+         'class srlH_marker has\n\n% kwic_horizontal_scroll_marker %\n\n    nature\n        with_border , as_graphics ,',
+         'srlH_marker background'),
+    ],
     SRC_DIR + 'dtCompiler.esp': [
         (':set_package( LibUtil , DeclPackage ),\n    :catalogue( LibUtil , [ DeclSource ] , DeclId );',
          ':catalogue( LibUtil , [ use_package( DeclPackage ) , DeclSource ] , DeclId );',
@@ -940,6 +949,50 @@ def window_set_mode(m):
     return m.run_combined(co, meth, None)
 
 
+# The output window (displays.esp, 2026-12-27) counts a window's inside in
+# characters, with get_inside_units/3 the character's dots: create_output_
+# window/6 (:125-169) takes get_inside_size/3's Width for `size(ch(Width),..)`
+# and `(Win - 2) * Wun` for dots, and shows two rows a sentence.  The shared
+# stand-ins answer dots, 1 x 1 a unit (basic_window.esp, TM-125 Table 1).
+# So the classes that window is made of answer in characters of their font,
+# in this run alone.  INFERENCE from that held use (EUODHILOS's hardcopy
+# window is counted so too, euod.py paper_size); OURS: kept in the driver.
+OUTPUT_WINDOWS = ('simpos##standard_window', PACKAGE + '##dspWindow', PACKAGE + '##dspScrollWindow')
+
+
+def _cell(m, w):
+    import kl0 as K
+    f = K.deref(m.get_slot(w, 'window_font'))
+    return [K.deref(m.get_slot(f, k)) for k in ('width', 'height')] if isinstance(f, K.Instance) else [11, 14]
+
+
+def inside_units(m):
+    """:get_inside_units(W, ^Wd, ^Ht) in OUTPUT_WINDOWS -- above"""
+    import kl0 as K
+    cw, ch = _cell(m, K.deref(m.x[2]))
+    return m.proceed() if m.unify(m.x[0], cw) and m.unify(m.x[1], ch) else m.fail()
+
+
+def inside_size(m):
+    """:get_inside_size(W, ^Columns, ^Rows) in OUTPUT_WINDOWS -- above"""
+    import kl0 as K
+    w = K.deref(m.x[2])
+    cw, ch = _cell(m, w)
+    on = {k: K.deref(m.get_slot(w, k)) == K.Atom('on') for k in ('border_flag', 'margin_flag')}
+    b = K.deref(m.get_slot(w, 'border_width')) if on['border_flag'] else 0
+    ms = K.deref(m.get_slot(w, 'margins'))
+    sides = [1 if on['margin_flag'] else 0] * 4
+    if isinstance(ms, K.Cons):
+        sides, t = [], ms
+        while isinstance(t, K.Cons):
+            sides.append(K.deref(t.args[0]))
+            t = K.deref(t.args[1])
+    wd, ht = (K.deref(m.get_slot(w, k)) for k in ('w', 'h'))
+    label = ch + 4 if K.deref(m.get_slot(w, 'label_flag')) == K.Atom('on') else 0
+    return m.proceed() if m.unify(m.x[0], (wd - 2 * b - sides[0] - sides[1]) // cw) and \
+        m.unify(m.x[1], (ht - 2 * b - sides[2] - sides[3] - label) // ch) else m.fail()
+
+
 def install_models(m):
     install_simpos(m)
     kwic_input_terms(m)
@@ -953,6 +1006,9 @@ def install_models(m):
     table_file.install(m)
     m.models[('simpos##library_utility', 'instance', 'delete', 2)] = utility_delete
     m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode
+    for c in OUTPUT_WINDOWS:
+        m.models[(c, 'instance', 'get_inside_size', 3)] = inside_size
+        m.models[(c, 'instance', 'get_inside_units', 3)] = inside_units
     for (name, n), f in UNPARSER_MODELS.items():
         m.models[('simpos##as_esp_unparser', 'instance', name, n)] = f
     m.models[('simpos##process', 'instance', 'standard_message', 2)] = standard_message

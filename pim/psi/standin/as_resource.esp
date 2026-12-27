@@ -49,6 +49,13 @@ class as_resource has
         :self(#process, Process),
         :add_last(Process!resources, Resource) ;
 
+    % :assign(Resource, Process) -- 2026-12-27: it is Process that holds it.
+    % USAGE kwic-esp src/windows.esp:551 (its window given to the process
+    % that made the running one, so that it outlives this one: a class with
+    % the nature as_lasting_resource, as_lasting_resource.esp).
+    % INTERPOLATED (selector USAGE; INFERENCE, body OURS)
+    :assign(Resource, Process) :- :add_last(Process!resources, Resource) ;
+
     % INTERPOLATED: see the header.  Fails when Resource is not held.
     :assigned(Resource) :-
         :self(#process, Process),
