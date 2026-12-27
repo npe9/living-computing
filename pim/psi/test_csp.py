@@ -392,7 +392,14 @@ class Census(unittest.TestCase):
         # labeled_sash get_title/2, 6 rows more, all success).  Beside the
         # above, row by row against that tree: 67 rows more (39 of its
         # methods were there already), none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11587, 280))
+        # the printer system (2026-12-27, row by row against cloud/
+        # integrate-1 5471d881): 44 rows more, new stand-in methods
+        # inherited: basic_window inside_dots/3 and middle_click/4 (12
+        # each), warp_mouse/3 8, as_resource assign/2 3, with_lock locked/2 2,
+        # and one each of as_graphics hardcopy/1, /2, /5, expand/9,
+        # draw_graph/2, process parent/2, as_output text_into/3; none gone,
+        # none changed
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11631, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -493,8 +500,10 @@ class Census(unittest.TestCase):
         # census's 20,000 (19 'no slot', 7 'receiver a slot constant', 4
         # simpos).  MEASURED: run again at 40,000 steps, all 30 end as they
         # did with class_new (the same refusal)
-        self.assertEqual(dict(out), {'success': 4159, 'failure': 1437, 'refused': 5896, 'step limit': 60,
-                                     'exception': 35})
+        # the printer system (test_totals' 44 new rows): success +25, failure
+        # +13, refused +3, step limit +2, exception +1
+        self.assertEqual(dict(out), {'success': 4184, 'failure': 1450, 'refused': 5899, 'step limit': 62,
+                                     'exception': 36})
 
     def test_categories(self):
         cats, keys = S.ranked(self.rows)
@@ -599,7 +608,8 @@ class Census(unittest.TestCase):
         # (alone; beside the above, the 67 new and 17 changed rows)
         # F6 seventeenth (2026-12-26, test_totals' 30 rows refused -> step
         # limit, the kernel's new): artefact +4, files -4
-        self.assertEqual(dict(cats), {'run': 5631, 'artefact': 5681, 'standin': 56, 'machine': 8,
+        # the printer system (test_totals' 44 new rows): run +39, artefact +5
+        self.assertEqual(dict(cats), {'run': 5670, 'artefact': 5686, 'standin': 56, 'machine': 8,
                                       'simpos': 61, 'files': 128, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])

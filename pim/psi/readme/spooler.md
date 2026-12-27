@@ -118,8 +118,9 @@ says one is up; its receive process then runs in this machine, its disk being
 | `test_printing.py` | HARDCOPY, `printer`, remote print |
 | `test_euod.py` Print, `test_kappa2.py` test_report_printed, `test_sum.py` test_edit_printed, `test_kwic_esp.py` test_print (5.5 min) | the four programs |
 
-Injections: `tools/injections/{printer,spooler,printing}.json`, and one or
-two each in `euod`, `kappa2`, `sum`, `kwic_esp`: INJ_RESULT
+Injections: `tools/injections/{printer,spooler,printing}.json` (19, 18, 11), and
+1 to 3 each in `euod`, `kappa2`, `sum` and `kwic_esp` (7): all 55 caught, each by
+just the tests its `expect` names (OBSERVED 2026-12-27).
 
 ## Screens
 
