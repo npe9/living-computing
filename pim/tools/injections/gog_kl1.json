@@ -3,7 +3,7 @@
  "tests": ["psi/test_gog_kl1.py"],
  "injections": [
   {"name": "cut_to_step_only", "file": "psi/kl0.py",
-   "old": "            if self.cut_to_send:\n", "new": "            if False and self.cut_to_send:\n"},
+   "old": "            if self.cut_to_send and code", "new": "            if False and self.cut_to_send and code"},
   {"name": "cut_to_send_everywhere", "file": "psi/kl0.py",
    "old": "        self.cut_to_send = False\n", "new": "        self.cut_to_send = True\n"},
   {"name": "port_receive_missing", "file": "psi/standin/port.esp",

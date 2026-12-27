@@ -1633,7 +1633,7 @@ class Machine:
             self.cont = (code, off + 1, self.env, self.b0)
             c = self.code(op[1])
             self.enter_pred(c.preds[op[2]])
-            if self.cut_to_send:
+            if self.cut_to_send and code.ops[0][0] == 'save':     # run_combined's, its frame saved
                 # the parallel GOG (2026-12-27): a combined method's cut
                 # goes back to the send.  PRINTED, the ESP manual
                 # (program-e.tex 6186-6227): a class inheriting a method

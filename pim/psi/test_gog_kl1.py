@@ -256,6 +256,12 @@ class Live(unittest.TestCase):
         return subprocess.run([sys.executable, os.path.join(HERE, 'gog_kl1.py')] + list(args),
                               capture_output=True, text=True, timeout=600, env=dict(os.environ, **env))
 
+    def test_0_no_gc_slit(self):
+        # without the slit check's collection (the emulator's own
+        # injection), make.com's unload:package runs out of heap
+        p = self.run_cli('install', PE_NATIVE_INJECT='no_gc_slit')
+        self.assertIn('heap full', p.stderr)
+
     def test_1_install(self):
         import shutil
         shutil.rmtree(os.path.join(G.WORK, 'home'), ignore_errors=True)
