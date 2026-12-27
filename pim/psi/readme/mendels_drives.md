@@ -2135,3 +2135,84 @@ owner's decision, 2026-12-04). The held sources decide the syntax:
 (the FGCS'92 screen), and it exercises the tableau on a real
 constraint. It is a new drive and a new tape (pim-mendels-retape), so
 it would be a milestone of its own.
+
+## The TSL formula, proved and run (2026-12-27)
+
+The steps of manual.j §4 that were left: the method editor (§4 (1)
+《詳細の作成》), special_reduce's number (§4 (2) [4]), a TSL formula (§4 (3)
+[4]) and a data format other than `window` (§4 (4) [3]). All input is OURS
+(the manual names none); the steps are the manual's. Pinned in
+test_mendels_drive: FORMULAS, LEVEL, DETAIL, CONSTRAIN, LIST.
+
+**The TSL panes against the printed screen.** FORMULAS types the domain
+line and the three formulas of the one printed TSL window (SCREENSHOT,
+FGCS'92 demo 18, 92jDEMO18.pdf p4 図2, pane [6]). The panes show the same
+text in the same form (`mendels_tsl_formulas.png`): operators infix, a
+space after `□` and `○` before a bracket and between `⇒` and `○`, none
+elsewhere, and a long row cut at the inside's characters less 2. The row
+breaks differ, as our panes are narrower or wider than the printed ones
+(next paragraph). The figure's net (exp92) is not held, so it is not
+proved.
+
+**FINDING, the default font's width.** The left column is as wide as the
+EXTERN title's items in the default font (mendel_win.esp create_port_title/6,
+30 characters and 6 dots of sash). test_11, OURS for the unheld font_13,
+is 11 dots wide: 336. The printed screen's left column measures about 399
+of 1280 dots, and 30 x 13 + 6 = 396: font_13's cell is 13 dots wide
+(INFERENCE; the figure is Ver. 4.0, the held source 5.0). It also explains
+sp_between_string/3's 15 + `window` = 21 characters, exactly what a
+396-dot pane of kanji_16 shows less 2; ours shows 18, so EXTERN's
+`window` and `list` lose their last characters. Not changed: the default
+font is every SIMPOS screen's (owner question).
+
+**The formula proved.** CONSTRAIN opens example1, edits t1 in the method
+editor, and asks for `□(t1⇒○(¬t1∪t2))`: after t1 fires, it does not fire
+again until t2 has. PIMOS's tableau returns two states: e(1,1,t2),
+e(1,2,t1), e(2,1,t2), which is the formula's automaton
+(`mendels_formula_graph.png`). MENDELS's mdl makes it part of the program
+(`mendels_formula_mdl.png`): t1 takes `$e1` to `$e2`, and t2 becomes
+`$t2_1` ($e1 to $e1) or `$t2_2` ($e2 to $e1) under an or-method. The names
+are the open object's own (`t1`), as in the printed figure. A subobject's
+name ('t1(example1,1)') is proved as well, but object_mdl.esp
+loop_method_list/7 gives the arbiter to the object's own methods only, so
+that program has its states and no method.
+
+**The program run.** Registered, compiled by PIMOS, expanded, executed
+(§4 (5)-(6)). Every t1 is followed by `$t2_2`, the transition that leaves
+the state t1 entered, and `$t2_2` follows nothing else (72 firings
+under the budget). example1 without the formula takes turns too
+(execute.json), so the evidence is which transition fires, not the turns.
+
+**The list format.** LIST sets `in!` to the list `[a,b]`: no port window
+opens, m1 fires twice, `$blink-end`, and `exit` closes the shell
+(18,011,053 instructions, 302 exchanges).
+
+What was missing on the PSI side:
+
+| gap | now | label |
+|---|---|---|
+| tsl_input.esp change_spc_operator/2: ten clauses dropped, so PIMOS got `□`, `⇒` and decomp.kl1 failed | esplex reads a quoted atom as the declared operator it names, where the text was a syntax error (16 items dropped, now 1) | HELD-SOURCE |
+| no key for `□` | a character outside ASCII is typed as its JIS code (med_editor.esp:50-57 binds PF keys that enter the same codes) | OURS |
+| `¬t1∪t2` read as one name | a two-byte cell the pool has as an operator is a token | SCREENSHOT |
+| putt/2 wrote `'□'('⇒'(..))` | the buffer writes with its parsing pool, as get_unparsing_operator/2 already answered | SCREENSHOT |
+| change_top_item/2 | as_menu, the item's row first | INFERENCE |
+| the first row's next character shown twice at a break | a scrolling menu's last cell left free | SCREENSHOT |
+| typed keys never reached the method editor | a key goes to the clicked pane's own waiting editor loop | OURS |
+| edits never saved: med_show.esp items_to_In_Out_L/5 reads five elements where the items had four | retrieve_all_items/2 gives five, the fifth the status now | HELD-SOURCE (also EUODHILOS ruled2.esp:561-588) |
+| PIMOS's `[ormethod(or1/or,[..],t2)]` not read, so the or-method never lit | a buffer whose pool was never asked for falls back on the system operators, for text that failed before | HELD-SOURCE use, INFERENCE |
+| draw_line/8 `dotted` (links) | as_graphics, dots as long as the line is wide | PRINTED style, pitch OURS |
+
+HELD-SOURCE oddity, left alone: expand_mdl.esp:364-371 states/5 marks only
+the first initial state on, so mdl draws `$e1` without its token. The .mdl
+and the run have both.
+
+Tapes: constrain.json (431 exchanges, budget 24,000,000; at 20,000,000 the
+net has not started firing) and list.json
+are new. The five older ones, recorded again: doc 251, tsl 253, tsl_save
+258, port 308, execute 324 exchanges, every one identical; the screens differ in the menus' last cell only.
+
+Injections: tools/injections/mendels_formula.json (13).
+
+manual.j §4 is now driven to its end, so MENDELS is RUNS-NO-ORACLE; the two
+TSL panes match the one printed screen that shows them. The manual's own
+screens (§3, §6) are ruled sketches of the panes and menus, not captures.

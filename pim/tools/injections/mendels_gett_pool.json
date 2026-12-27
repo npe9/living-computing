@@ -7,8 +7,8 @@
   {
    "name": "buffer_pool_not_read",
    "file": "psi/mendels_simpos.py",
-   "old": "            got = read_one(sys_K(), rest, m.input_pool(b))\n",
-   "new": "            got = read_one(sys_K(), rest, None)\n",
+   "old": "            got = read_default(sys_K(), rest, m.input_pool(b))\n",
+   "new": "            got = read_default(sys_K(), rest, None)\n",
    "expect": [
     "test_gett_pool",
     "test_in"

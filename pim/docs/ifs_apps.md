@@ -1396,6 +1396,12 @@ From the sweep, not from the documentation alone:
      where **drawing any part of a net stops**, the fixed net and the
      owner's live view alike (`psi/readme/mendels_drives.md` "The create step's drives").
    The stand-ins added for it are listed in `psi/readme/mendels_link.md` "MENDELS".
+
+   **The end of manual.j §4 (2026-12-27): RUNS-NO-ORACLE.** A formula is
+   proved by the tableau on PIMOS, its arbiter made part of example1, and
+   the program compiled and run (`psi/readme/mendels_drives.md` "The TSL
+   formula, proved and run"). The §3 row stays NEEDS-SIMPOS: it is the
+   KL1 half alone.
 2. **aligndp (No.55) and logisim (No.59).** Each has one ESP file
    (`dna3d.esp`, 503 lines; `simulation.esp`, 1,691) that reaches the
    KL1 half through `pimfep##as_pimos_string_io_device`, the FEP string

@@ -184,10 +184,21 @@ def write_ops():
 SYMBOL_CHARS = set('+-*/\\^<>=~:.?@#&$`')
 
 
+CELL_NAME = re.compile(r'<[0-9a-f]{4}>$')
+
+
+def comma_term(K, t):
+    t = K.deref(t)
+    return (isinstance(t, K.Vec) and len(t.args) == 3
+            and getattr(K.deref(t.args[0]), 'name', None) == ',')
+
+
 def joined(*parts):
     """PARTS written one after another, a space between two that would
     otherwise read as one token (two symbol characters, or two name
-    characters, meeting; OURS)"""
+    characters, meeting; OURS).  Two two-byte cells, written `<hhhh>`, meet
+    as `>` and `<`, so they too are parted: `⇒ ○` as printed (SCREENSHOT
+    FGCS'92 demo 18, unparse below)"""
     out = ''
     for x in parts:
         if out and x and ((out[-1] in SYMBOL_CHARS and x[0] in SYMBOL_CHARS)
@@ -308,7 +319,15 @@ def unparse(K, t, prec=1200, who='standard_output_file', names=None, ops=None, q
             if len(el) == 2 and 'prefix' in d:
                 pr, typ = d['prefix']
                 a = unparse(K, el[1], pr if typ == 'fy' else pr - 1, who, names, ops, quote)
-                if a[:1] == '(' or f in ('-', '+') and a[:1].isdigit():
+                if a[:1] == '(' and CELL_NAME.match(f) and not comma_term(K, el[1]):
+                    # a two-byte operator before a bracketed operator term:
+                    # one pair of brackets after a space, SCREENSHOT
+                    # FGCS'92 demo 18 (92jDEMO18.pdf p4), on its 16-dot
+                    # cells: `□ (append_datas⇒ ○ (¬renew_DB∪find_c`
+                    # (the MENDELS formula step, 2026-12-27); the ASCII
+                    # ones below keep the OURS second pair
+                    s = '%s %s' % (f, a)
+                elif a[:1] == '(' or f in ('-', '+') and a[:1].isdigit():
                     # f((A)): a functor right before `(` reads as one
                     # (`public (a,b)` would read as public/2), and `-1` as
                     # a number

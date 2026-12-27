@@ -754,6 +754,10 @@ attribute clicks := 0;
 % INTERPOLATED (selector and body OURS): typed; basis above and in
 % the head comment.
 :typed(W, Code) :- :put(W!input, Code);
+% INTERPOLATED (selector and body OURS): a standard_io_window has no
+% editor's command loop (basic_window.esp editor_reads/1 asks it).
+% LABEL: OURS
+:editor_waits(_) :- !, fail;
 % INTERPOLATED (selector and body OURS): contains; basis above and in
 % the head comment.
 :contains(W, X, Y) :- W!pane \== 0, :contains(W!pane, X, Y);

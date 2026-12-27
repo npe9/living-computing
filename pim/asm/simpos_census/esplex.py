@@ -446,6 +446,19 @@ class Reader:
             out.append(self.parse(999))
         return out
 
+    def quoted_prefix(self, v, nt):
+        """A quoted atom V is a prefix operator before the token NT.
+        HELD-SOURCE: MENDELS tsl_input.esp:788-828 change_spc_operator/2
+        writes its declared operators quoted, `('**' InternalP)`,
+        `(P '&&' Q)`, `'<>' halt '&&' '**'(...)`, so ICOT's reader took a
+        quoted atom as the operator it names (the MENDELS formula step,
+        2026-12-27).  Only where a term starts at NT and NT is no infix
+        operator, i.e. where an atom could not be followed by NT; an
+        infix one (parse) likewise follows a complete operand.  Both were
+        syntax errors before, so no text that read reads otherwise."""
+        return (v in OPS and OPS[v][0] is not None and self.starts_term(nt)
+                and not (nt[0] in ('atom', 'qatom') and nt[1] in OPS and OPS[nt[1]][1]))
+
     def primary(self, maxp):
         tok = self.nxt()
         typ, v, line = tok[0], tok[1], tok[2]
@@ -503,7 +516,7 @@ class Reader:
                 a = self.args()
                 self.expect(')')
                 return ['cmp', v, a, line], 0
-            if typ == 'atom' and v in OPS:
+            if (typ == 'atom' or self.quoted_prefix(v, nt)) and v in OPS:
                 pre, inf, post = OPS[v]
                 if pre:
                     # '-' followed by number: negative literal
@@ -551,7 +564,8 @@ class Reader:
                 name = ','
             elif typ == 'punct' and v == '|':
                 name = '|'
-            elif typ == 'atom' and v in OPS:
+            elif typ in ('atom', 'qatom') and v in OPS:
+                # (a quoted one: quoted_prefix's note)
                 name = v
             elif typ == 'qatom' and v in OPS and OPS[v][1] and self.starts_term(self.peek(1)):
                 # a quoted operator name between two terms is the operator

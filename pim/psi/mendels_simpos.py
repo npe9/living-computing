@@ -96,6 +96,27 @@ def write(K, t, ops=None):
     return simpos_files.unparse(K, t, who='standard_io_buffer')
 
 
+def read_default(K, text, pool):
+    """read_one, and for a buffer whose pool was never asked for (POOL
+    None), text that does not read so is read with the pool's default, the
+    system operators (esp_reader SYSTEM_OPS).  HELD-SOURCE: MENDELS's run
+    (test_mendels_drive CONSTRAIN, 2026-12-27) reads
+    `[ormethod(or1/or,['$t2_1','$t2_2'],t2)]`, its own names (expand_mdl
+    .esp:80 `(Name/or)), with a buffer it gave no operator; before,
+    gett/2 failed there and the or-method never lit.  INFERENCE that a
+    new buffer's pool is not empty, as esp_reader's module doc says of a
+    file's.  Only text that failed before reads otherwise."""
+    try:
+        return read_one(K, text, pool)
+    except ValueError as e:
+        if pool is not None:
+            raise
+        try:
+            return read_one(K, text, [])
+        except ValueError:
+            raise e from None
+
+
 def read_one(K, text, pool=None, names=None):
     """(term, rest) of TEXT: the first term, ended by `.` or by the
     text's end (module doc).  None when TEXT holds no term.  POOL: None,
@@ -115,7 +136,7 @@ def read_one(K, text, pool=None, names=None):
         return esp_reader.class_term(K, mt.group(1), text[lead:end]), text[end:]
     ops = None if pool is None else esp_reader.op_table(pool)
     ends = []
-    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text, ends)
+    toks = esp_reader.tokens(text) if ops is None else esp_reader.tokens_ops(text, ends, ops)
     if not toks:
         return None
     if toks[0][0] == 'end':
@@ -260,13 +281,23 @@ def install(models, K):
         after the pretty printer gives it the window's unparsing pool
         (demo/EDITOR/temporary.esp.1:12-15, pmacs_pretty.esp.1:20-23).
         OURS: the newest entry of a name and kind wins, as
-        apps_simpos.window_written overlays a window's pool."""
+        apps_simpos.window_written overlays a window's pool.
+        The MENDELS formula step (2026-12-27): with no unparsing pool
+        given, the parsing pool, if one was asked for, as
+        get_unparsing_operator/2 already answers.  SCREENSHOT, FGCS'92
+        demo 18 (92jDEMO18.pdf p4): the TSL pane shows its formulas with
+        the operators, and its text is this buffer's putt/2 (HELD-SOURCE
+        tsl_input.esp:672-684 ck_syntax/4), whose only pool work is
+        get_parsing_operator/2 and add_operator/4 (:62-104).  Before,
+        quoted functors, `'::'(a,b)`."""
         import esp_reader
         import simpos_files
         try:
             u = K.deref(m.get_slot(b, 'unparsing_operators'))
         except Exception:
             return None
+        if not isinstance(u, K.Instance):
+            u = K.deref(m.get_slot(b, 'operators'))
         if not isinstance(u, K.Instance):
             return None
         ops = {k: dict(v) for k, v in simpos_files.write_ops().items()}
@@ -387,7 +418,7 @@ def install(models, K):
         try:
             # the buffer's operator pool, when one was asked for (owner
             # decision 2026-12-01, "Yes to both"; module doc)
-            got = read_one(sys_K(), rest, m.input_pool(b))
+            got = read_default(sys_K(), rest, m.input_pool(b))
         except ValueError as e:
             # text the reader cannot read: gett/2 fails (the owner's
             # decision, 2026-11-30; INFERENCE from the held callers, module

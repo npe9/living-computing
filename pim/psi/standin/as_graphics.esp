@@ -123,7 +123,9 @@ attribute background := white;
         kept(W, [dotted, X1, Y1, X2, Y2, Op, On, Per]);
 % examds (IFS No.67, 2026-12-27): the style `dotted` at any other width (PRINTED
 % TM-785 p40; USAGE editor2/pwin.esp draw_l/7 `:draw_line(Win, ..., 2, dotted,
-% exclusive_or)`): Width dots on, Width off, from the first end.  THE DOTS
+% exclusive_or)`; MENDELS display.esp:1110-1141, a `link`, a synchronous
+% firing or an or-method's part, drawn dotted, an arc solid): Width dots on,
+% Width off, from the first end.  THE DOTS
 % ARE OURS.
 % LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
 :draw_line(W, X1, Y1, X2, Y2, Wd, dotted, Op) :- drawing(Wd, Op), !,
@@ -670,6 +672,15 @@ dots(P, I, N, Step, X, Y, Ex, Ey, Op) :-
         :fill_in(P, X + Ex * I / N, Y + Ey * I / N, 1, 1, Op),
         dots(P, I + Step, N, Step, X, Y, Ex, Ey, Op);
 
+% the dots of a dotted line (draw_line/8 above): from the start by (A, B)
+% over N steps along the longer side, the dot at step I and the next
+bits(_, _, _, _, _, I, N, _, _) :- I > N, !;
+bits(P, X, Y, _, _, _, 0, Wd, Op) :- !, :draw_line_in(P, X, Y, X, Y, Wd, Op);
+bits(P, X, Y, A, B, I, N, Wd, Op) :-
+        low(I + Wd - 1, N, J),
+        :draw_line_in(P, X + A * I / N, Y + B * I / N, X + A * J / N, Y + B * J / N, Wd, Op),
+        bits(P, X, Y, A, B, I + 2 * Wd, N, Wd, Op);
+
 % the pieces of a line N dots long (its longer side), from its first end
 pieces(broken, 8, 12) :- !;
 pieces(dashed, 4, 8);
@@ -703,6 +714,12 @@ shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op]) :- !,
 shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op, On, Per]) :- !,
         span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
         dashes(P, 0, N, On, Per, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+% MENDELS's (2026-12-27) for a line inside the pane, pieces as long as the line
+% is wide; examds's squares for one that leaves it, which window_pane refuses
+shape(P, DX, DY, [dashes, X1, Y1, X2, Y2, Wd, Op]) :-
+        not((off_pane(P, X1 + DX, Y1 + DY) ; off_pane(P, X2 + DX, Y2 + DY))), !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
+        bits(P, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, 0, N, Wd, Op);
 shape(P, DX, DY, [dashes, X1, Y1, X2, Y2, Wd, Op]) :- !,
         span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
         :uncover(#coordinator, P, Lifted),
