@@ -14457,8 +14457,11 @@ run "EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear" .
 # CYCLES 10644 -> 10639.
 run "USA keeps the IF of an EX in a protected word (Ref. Man. pp.32, 45)" ./run_program.sh ../decks/ex_usa_if.strap StretchExUsaIfTb \
     fi:0o4300=1 marku:0o4301=1
+# RE-PINNED 2026-12-27: the deck takes enabled interruptions, and since 4fb779a9
+# (2026-12-26, intRisingHolds) the I-box starts nothing in the clock before one is
+# latched.  Measured the same on 4fb779a9 itself: CYCLES 10639 -> 10642.
 run "EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17)" ./run_program.sh ../decks/ex_usa.strap StretchExUsaTb \
-    "PC=4250" "CYCLES=10639+-0" "MEMREADS=1155" \
+    "PC=4250" "CYCLES=10642+-0" "MEMREADS=1155" \
     "x8:24=0x400000000000" "x9:25=0x400000000000" "x10:26=0x1c00000000000" "x11:27=0x400000000000" \
     "psi2:3332=0x342400000000000" "save1:3328=1" "save2:3329=1" "save3:3330=1" "save4:3331=0"
 
