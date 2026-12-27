@@ -129,19 +129,238 @@ def sources():
 #     "平均木作成中" the tree window shows meanwhile, no message to the class.
 # So: nature tree, and create_average_tree/3 is create_tree/3 (the
 # Psinode "average", the key datamng.grape:83, 89, 106, 110 test for).
-# NOT reconstructed (later phases, no held definition anywhere): the
-# messages sent to Obj!tree from the same-attribute phase on
-# (make_oyako_relation/2, make_node_tree/2, get_window_node/3,
-# get_name_tree/2, get_same_att_index_contents/2, get_att_index_contents/2,
-# get_fork_node_id/2, init_priority/1, write_priority/2) and its slots
-# ko_index (datamng.grape:286) and id_priority_list (:524); a send of one
-# of them fails loud (no method).
+# The later phases' messages (owner decision 11 (a), 2026-12-26, "do
+# recommended"; readme "The later phases' tree messages"), INTERPOLATED
+# from their call sites, every body OURS.  A fork is a node of the drawn
+# tree with two children or more; a node with one child is the same
+# cluster repeated a level down (fuzzy/4 gives a level per value), and
+# stands for the node below it.  That rule is the held readers': get_rui.att
+# and get_zoku.att make_data/3 number the clusters of the name tree from 0
+# in level order (count_and_data/3), drop those of one object, and of equal
+# clusters keep the last number (ready_register/2), so the N they send in
+# get_same_att(N) is the deepest node's; and node.tree
+# get_child_daitaian_name/2 needs a name of every child, which only such
+# nodes and the objects get.
+#   make_oyako_relation/2 (:202)  [(Id, Children)], the forks, Id
+#     ascending; [] children: an object
+#   make_node_tree/2 (:203)  one held `node` (node.tree) per entry: its id,
+#     oya (the fork above it), ko (the children's nodes by id), an object's
+#     daitaian_name its name (extended_ism/1's Bottoms; no phase asks a
+#     name of it); and ko_index (:286, 291: a fork's children's ids)
+#   get_window_node/3 (:101 and 20 more)  the node of an id
+#   get_name_tree/2 (:123)  the levels of clusters of names, fuzzy/4's own
+#     output form, as get_rui.att change_data/3 reads it
+#   get_same_att_index_contents/2 (:127), get_att_index_contents/2 (:130)
+#     [{Attribute, Id}], put_contents_with_key/2's form (get_zoku.att:28,
+#     struct.eism:27)
+#   get_fork_node_id/2 (:133)  the forks' ids, the last first (the order
+#     the other phases take them in; INFERENCE)
+#   init_priority/1 (:236)  an empty id_priority_list (:524)
+#   write_priority/2 (:493)  the priorities composed from the root (1.0)
+#     down, as subtree.tree set_ave_compose_priority/2 does in a subtree,
+#     and shown as hikaku.comp write_ave_priority_1/4 shows them (a hundred
+#     times, rounded), one dmng(write_priority(Id,String)) a node
+#     (tool.graph:433, 467); a fork with no list yet ends its branch
 AVERAGE_TREE = '''
 class average_tree has
 nature
   tree;
     :create_average_tree(My,Psinode,Tree):-
         :create_tree(My,Psinode,Tree);
+instance
+attribute
+    (window_node := Index :- :create(#monogyny_hash_index,Index,64)),
+    (ko_index := Index :- :create(#hash_index,Index,64)),
+    id_priority_list;
+
+    :make_oyako_relation(Obj,List) :-
+        children(Obj!arc,0,Pairs),
+        node_ids(Obj!node,0,Ids),
+        relation(Ids,Pairs,List),!;
+
+    :make_node_tree(Obj,List) :-
+        :clear(Obj!window_node),
+        :clear(Obj!ko_index),
+        make_nodes(List,Obj),
+        link_nodes(List,Obj),!;
+
+    :get_window_node(Obj,Node,N) :-
+        :get_at(Obj!window_node,Node,N),!;
+
+    :get_name_tree(Obj,NameTree) :-
+        children(Obj!arc,0,Pairs),
+        node_ids(Obj!node,0,Ids),
+        roots(Ids,Pairs,Roots),
+        name_levels(Roots,Pairs,Obj!node,NameTree),!;
+
+    :get_same_att_index_contents(Obj,Contents) :-
+        fork_ids(Obj,Ids),
+        same_atts(Ids,Obj,Contents),!;
+
+    :get_att_index_contents(Obj,Contents) :-
+        fork_ids(Obj,Ids),
+        atts(Ids,Obj,Contents),!;
+
+    :get_fork_node_id(Obj,Ids) :-
+        fork_ids(Obj,Ids),!;
+
+    :init_priority(Obj) :-
+        :create(#monogyny_list_index,Index),
+        :set_slot(Obj,id_priority_list,Index),!;
+
+    :write_priority(Obj,Window) :-
+        fork_ids(Obj,Ids),
+        last(Ids,Root),
+        write_priority(Root,1.0,Obj,Window),!;
+local
+    append([],L,L) :- !;
+    append([H|T],L,[H|R]) :- append(T,L,R);
+
+    last([X],X) :- !;
+    last([_|T],X) :- last(T,X);
+
+    children(Arc,K,[(Oya,Ko)|Pairs]) :-
+        :get_at(Arc,Heap,K),!,
+        vector_element(Heap,0,Oya),
+        vector_element(Heap,1,Ko),
+        K1 = K + 1,
+        children(Arc,K1,Pairs);
+    children(_,_,[]);
+
+    node_ids(Node,K,[K|Ids]) :-
+        :get_at(Node,_,K),!,
+        K1 = K + 1,
+        node_ids(Node,K1,Ids);
+    node_ids(_,_,[]);
+
+    children_of(_,[],[]) :- !;
+    children_of(Id,[(Oya,Ko)|Pairs],[Ko|Kos]) :- Oya == Id,!,
+        children_of(Id,Pairs,Kos);
+    children_of(Id,[_|Pairs],Kos) :- children_of(Id,Pairs,Kos);
+
+    deepest(Id,Pairs,Last) :-
+        children_of(Id,Pairs,Kos),
+        deepest(Kos,Id,Pairs,Last);
+    deepest([Ko],_,Pairs,Last) :- !, deepest(Ko,Pairs,Last);
+    deepest(_,Id,_,Id);
+
+    deepest_all([],_,[]) :- !;
+    deepest_all([Id|Ids],Pairs,[Last|Lasts]) :-
+        deepest(Id,Pairs,Last),
+        deepest_all(Ids,Pairs,Lasts);
+
+    relation([],_,[]) :- !;
+    relation([Id|Ids],Pairs,List) :-
+        children_of(Id,Pairs,Kos),
+        relation(Kos,Id,Pairs,List,List1),
+        relation(Ids,Pairs,List1);
+    relation([_],_,_,List,List) :- !;
+    relation(Kos,Id,Pairs,[(Id,Lasts)|List],List) :-
+        deepest_all(Kos,Pairs,Lasts);
+
+    make_nodes([],_) :- !;
+    make_nodes([(Id,Kos)|List],Obj) :-
+        :new(#node,Node),
+        :set_slot(Node,id,Id),
+        object_name(Kos,Id,Node,Obj),
+        :put_at(Obj!window_node,Node,Id),
+        make_nodes(List,Obj);
+
+    object_name([],Id,Node,Obj) :- !,
+        :get_at(Obj!node,Heap,Id),
+        vector_element(Heap,0,Name),
+        :set_slot(Node,daitaian_name,Name);
+    object_name(_,_,_,_);
+
+    link_nodes([],_) :- !;
+    link_nodes([(Id,Kos)|List],Obj) :-
+        :get_at(Obj!window_node,Node,Id),
+        link_kos(Kos,Id,Node,Obj),
+        link_nodes(List,Obj);
+    link_kos([],_,_,_) :- !;
+    link_kos([Ko|Kos],Id,Node,Obj) :-
+        :get_at(Obj!window_node,KoNode,Ko),
+        :set_slot(KoNode,oya,Node),
+        :add_at(Node!ko,KoNode,Ko),
+        :add_at(Obj!ko_index,Ko,Id),
+        link_kos(Kos,Id,Node,Obj);
+
+    roots([],_,[]) :- !;
+    roots([Id|Ids],Pairs,Roots) :- is_ko(Id,Pairs),!,
+        roots(Ids,Pairs,Roots);
+    roots([Id|Ids],Pairs,[Id|Roots]) :- roots(Ids,Pairs,Roots);
+    is_ko(Id,[(_,Ko)|_]) :- Ko == Id,!;
+    is_ko(Id,[_|Pairs]) :- is_ko(Id,Pairs);
+
+    name_levels([],_,_,[]) :- !;
+    name_levels(Ids,Pairs,Node,[Level|Levels]) :-
+        clusters(Ids,Pairs,Node,Level),
+        next_ids(Ids,Pairs,Next),
+        name_levels(Next,Pairs,Node,Levels);
+    next_ids([],_,[]) :- !;
+    next_ids([Id|Ids],Pairs,Next) :-
+        children_of(Id,Pairs,Kos),
+        next_ids(Ids,Pairs,Next1),
+        append(Kos,Next1,Next);
+    clusters([],_,_,[]) :- !;
+    clusters([Id|Ids],Pairs,Node,[Names|Level]) :-
+        names([Id],Pairs,Node,Names),
+        clusters(Ids,Pairs,Node,Level);
+    names([],_,_,[]) :- !;
+    names([Id|Ids],Pairs,Node,Names) :-
+        children_of(Id,Pairs,Kos),
+        names_of(Kos,Id,Pairs,Node,Names1),
+        names(Ids,Pairs,Node,Names2),
+        append(Names1,Names2,Names);
+    names_of([],Id,_,Node,[Name]) :- !,
+        :get_at(Node,Heap,Id),
+        vector_element(Heap,0,Name);
+    names_of(Kos,_,Pairs,Node,Names) :- names(Kos,Pairs,Node,Names);
+
+    fork_ids(Obj,Ids) :-
+        :make_oyako_relation(Obj,List),
+        forks(List,[],Ids);
+    forks([],Ids,Ids) :- !;
+    forks([(_,[])|List],Ids0,Ids) :- !, forks(List,Ids0,Ids);
+    forks([(Id,_)|List],Ids0,Ids) :- forks(List,[Id|Ids0],Ids);
+
+    same_atts([],_,[]) :- !;
+    same_atts([Id|Ids],Obj,Contents) :-
+        :get_at(Obj!window_node,Node,Id),
+        :get_keys(Node!same_att,Atts),
+        with_id(Atts,Id,Contents1),
+        same_atts(Ids,Obj,Contents2),
+        append(Contents1,Contents2,Contents);
+    atts([],_,[]) :- !;
+    atts([Id|Ids],Obj,Contents) :-
+        :get_at(Obj!window_node,Node,Id),
+        :get_keys(Node!att,Atts),
+        with_id(Atts,Id,Contents1),
+        atts(Ids,Obj,Contents2),
+        append(Contents1,Contents2,Contents);
+    with_id([],_,[]) :- !;
+    with_id([Att|Atts],Id,[{Att,Id}|Contents]) :- with_id(Atts,Id,Contents);
+
+    write_priority(Id,Value,Obj,Window) :-
+        V100 = Value * 100.0,
+        floating_point_to_integer(V100+0.5,V),
+        :get_number_string(#symbolizer,V,String),
+        :put_msg(Window,dmng(write_priority(Id,String))),
+        :get_contents_at(Obj!ko_index,Kos,Id),
+        ko_priorities(Kos,Id,Value,Obj,Window);
+    ko_priorities([],_,_,_,_) :- !;
+    ko_priorities(Kos,Id,Value,Obj,Window) :-
+        :get_at(Obj!id_priority_list,List,Id),!,
+        ko_priority(Kos,List,Value,Obj,Window);
+    ko_priorities(_,_,_,_,_);
+    ko_priority([],_,_,_,_) :- !;
+    ko_priority([Ko|Kos],List,Value,Obj,Window) :-
+        :get_at(List,P,Ko),!,
+        V = Value * P,
+        write_priority(Ko,V,Obj,Window),
+        ko_priority(Kos,List,Value,Obj,Window);
+    ko_priority([_|Kos],List,Value,Obj,Window) :-
+        ko_priority(Kos,List,Value,Obj,Window);
 end.
 '''
 AVERAGE_TREE_NAME = 'OURS:average_tree (INTERPOLATED)'
