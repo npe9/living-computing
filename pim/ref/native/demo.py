@@ -23,9 +23,11 @@ answers printed; one command, the System kept in the server.
         (ref/pimm/scsi_targets.py; each may be given more than once);
         --user logs in as another user of pimos.logins (default pimos)
         --net: PIMOS on the network, 127.0.0.1 only: its TELNET on port
-        5023, its tcpip login service on 2010 (ref/pimm/fep_net.py,
+        5023, its tcpip login service on 2010 of the node icpsi108
+        (python3 ref/pimm/fep_remote.py DIR logs in; ref/pimm/fep_net.py,
         docs/network.md); --net-port P=H puts PIMOS's port P on the host's
-        port H (0: any free one; it is printed)
+        port H (0: any free one; it is printed); --net-dir DIR: the
+        directory where the nodes find each other's ports (psi/tcpnet.py)
         (the machine's clock is the wall clock, so PIMOS shows today's
         date and time: src/clock.rs; --sim-clock keeps the
         instruction-counted clock, the same on every run)
@@ -214,7 +216,8 @@ def net_ports(argv):
         except ValueError:
             raise SystemExit('--net-port %s: PIMOS\'s port = the host\'s, two numbers' % spec)
         ports[p] = h
-    return ports if '--net' in argv or ports else None
+    where = opt(argv, '--net-dir', None)
+    return dict(ports, dir=where) if '--net' in argv or ports or where else None
 
 
 class NetLines:
@@ -310,7 +313,11 @@ class Demo:
         self.dev = b.fep = Fep(open_file, getb_unit=2, lines=[], list_dir=lr.home_listing,
                                fs=self.fs, targets=targets)
         if ports is not None:
+            import fep_remote
+            ports = dict(ports)
+            self.net_dir = ports.pop('dir', None) or os.path.join(os.environ['PE_NATIVE_TMP'], 'net')
             self.dev.net = fep_net.HostNet(ports)
+            self.dev.logins = fep_remote.Logins(self.dev, self.net_dir)
         self.s = s
         t = time.time()
         self.srv, self.sid = pe_native.put(s)       # the one put
@@ -901,6 +908,10 @@ def shell(blob, loaded, n, quota, heap, det, home=None, user=None, password='', 
                 told.add(p)
                 put('%s[network: PIMOS\'s port %d is 127.0.0.1:%d]\n' % (
                     '' if last[0] == '\n' else '\n', p, d.dev.net.at(p)))
+            if d.dev.logins.n is not None and 'dir' not in told:
+                told.add('dir')
+                put('[network: tcpip logins at %s: python3 ref/pimm/fep_remote.py %s]\n' % (
+                    d.dev.logins.node, d.net_dir))
         red = sum(r['d_reductions'])
         if not quiet:
             sys.stderr.write('\n    [%.3f s on %d PE threads, %d reductions%s]\n' % (

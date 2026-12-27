@@ -159,7 +159,49 @@ class HostNet:
 
 
 class NetFep(fep_socket.SocketService):
-    """fep_socket's service, its other ends real; to put before fep.Fep"""
+    """fep_socket's service, its other ends real; to put before fep.Fep.
+    logins, a fep_remote.Logins: the tcpip login service too (N3); without
+    it `tcpip` is refused, as by fep.py"""
+    logins = None
+
+    def string_io(self, dev, name, command, data):
+        s = self.logins
+        if s is not None and name == fep.SERVER:
+            if command == 0 and fep.unjis(data) == 'tcpip':
+                if not s.start():
+                    return [fep.ABNORMAL]
+                self.login_dev = dev
+                return [fep.NORMAL, b'']
+            if command == 1 and dev == getattr(self, 'login_dev', None):
+                self.held[dev] = 'tcpip'
+                return None             # a login lets it go (remote_event)
+        if s is not None and name == fep.REPLIER and command in (1, 2):
+            ident = int.from_bytes(data[:2], 'big')
+            if command == 1:
+                got = s.text(ident, data[2:])
+                if got is not None:
+                    return [fep.NORMAL, got]
+            elif s.done(ident):
+                return [fep.NORMAL, b'']
+        return super().string_io(dev, name, command, data)
+
+    def request(self, dev, msg):
+        if self.logins is not None and self.logins.takes(dev, msg):
+            return None                 # the answer comes from the user's node
+        return super().request(dev, msg)
+
+    def remote_event(self):
+        """the logins' turn; True if PIMOS has a packet"""
+        s = self.logins
+        if s is None:
+            return False
+        got = s.turn()
+        dev = getattr(self, 'login_dev', None)
+        if s.waiting and self.held.get(dev) == 'tcpip':
+            del self.held[dev]
+            self.answer(dev, [fep.NORMAL, s.waiting.popleft()])
+            got = True
+        return got
 
     def clock(self):
         return time.monotonic()
@@ -176,6 +218,8 @@ class NetFep(fep_socket.SocketService):
         return s.since + t if s.waiting is not None and t > 0 else None
 
     def socket_event(self):
+        if self.remote_event():
+            return True
         for s in self.socks().values():
             if isinstance(s.peer, HostPeer):
                 s.peer.push()
@@ -200,6 +244,8 @@ class NetFep(fep_socket.SocketService):
         """(sockets to read, sockets to write, the next time-out or None):
         what the FEP waits for outside"""
         r, w, due = [], [], None
+        if self.logins is not None:
+            r, w = self.logins.socks()
         for s in list(self.socks().values()):
             if isinstance(s.peer, HostPeer):
                 if s.peer.out and not s.peer.broken:
