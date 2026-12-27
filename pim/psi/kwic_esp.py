@@ -424,6 +424,23 @@ def add_alias(m, name, path):
                                    m.get_slot(W, 'system')))
 
 
+# The output window's size (2026-12-27).  The user draws the window with the
+# mouse (displays.esp:125-131 `size(manipulator)`), which is not stood in:
+# the window comes out one example high.  The held yourei.constant has the
+# setting that gives the size instead, written out but commented out,
+# `%display_window_size(1100,500).`; True takes the `%` off (OURS: the
+# numbers are the file's own), as the `search` route does
+DRAWN_WINDOW = [False]
+
+
+def constants(name):
+    t = text(SRC_DIR + name)
+    if name == 'yourei.constant' and DRAWN_WINDOW[0]:
+        assert t.count('\n%display_window_size(1100,500).') == 1
+        t = t.replace('\n%display_window_size(', '\ndisplay_window_size(')
+    return t
+
+
 def install(m):
     """INSTALL on machine M"""
     import chal
@@ -468,7 +485,7 @@ def install(m):
     for n in DATA_FILES:
         txtstrct.put_file(m, SOURCE, n, text(SRC_DIR + n))
     for n in ('yourei.constant', 'keyMacro.def'):
-        txtstrct.put_file(m, FILES, n, text(SRC_DIR + n))
+        txtstrct.put_file(m, FILES, n, constants(n))
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
@@ -1403,6 +1420,7 @@ def run(upto=None, route='start'):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
+    DRAWN_WINDOW[0] = route == 'search'
     install(sess.m)
     frames = {}
     pending = list(marks)
