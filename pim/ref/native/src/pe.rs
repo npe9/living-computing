@@ -1419,8 +1419,8 @@ impl Machine {
     pub fn level0(&mut self, x: W, dst: usize) -> R<Vec<PW>> {
         let d = self.deref(x);
         let (t, mrb) = (d.t & !1, d.t & 1 != 0);
-        // a float goes as its word, an atomic value (seqanal's crossover
-        // rate thrown to node 1, IFS No.68, 2026-12-27; pimm_pe.py the same)
+        // FLT too: VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`
+        // (f_int_cl_put_logical_packet_data.psl.c 1229), as pimm_pe.py
         if t == INT || t == ATOM || t == FLT || t == VECT0 {
             return Ok(vec![pw(t, d.v as i64)]);
         }
@@ -1947,6 +1947,10 @@ impl Machine {
 
     pub fn pe_bind(&mut self, rf: W, x: W) -> R<()> {
         let c = self.get(rf.v);
+        if c.k() == EHOOK && x.k() == REF && self.get(x.v).t == MGHOK {
+            self.ran("merger input to an exported variable goals wait on");
+            return self.merger_hook(rf, x);         // not bound: it stays exported
+        }
         if c.k() == EHOOK && self.ctx().inject & INJ_NOWAKE == 0 {
             self.put(rf.v, w(HOOK, c.v))?;
         }
@@ -2192,6 +2196,10 @@ impl Machine {
             self.ran("merger input to an exported variable");
             return self.put(v.v, w(REF | (v.t | strm.t) & 1, strm.v));
         }
+        if Machine::unbound(v) && self.get(v.v).k() == EHOOK {
+            self.ran("merger input to an exported variable goals wait on");
+            return self.merger_hook(v, strm);       // HookGrp() has EHOOK too
+        }
         self.merger_bind_base(strm, x)
     }
 
@@ -2209,8 +2217,13 @@ impl Machine {
             self.put(tref.v, w(REF | tref.t & 1, c))?;
             return Ok(None);
         }
+        if cell.k() == EHOOK {
+            self.ran("merger tail an exported variable goals wait on");
+            self.merger_hook(tref, w(REF, c))?;
+            return Ok(None);
+        }
         if !is_ex_tag(cell.t) {
-            return self.merger_tail_other_base(cell);
+            return self.merger_tail_other_base(tref, c, cell);
         }
         self.ran("merger tail an external cell");
         self.send_unify(tref.v, w(REF | tref.t & 1, c))?;

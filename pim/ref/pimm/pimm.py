@@ -558,15 +558,15 @@ class Machine:
         """Write w over the unbound cell, then wake every goal hooked on
         it, in list order (the most recently hooked first).  A merger's
         input cell is not written: the merger acts (merger_bind).  A
-        variable goals wait on is not bound to a merger input (not read
-        on the firmware: refused)."""
+        variable goals wait on is not bound to a merger input: a unifier
+        of the two waits on it with them (merger_hook)."""
         old = self.mem[ref[1]]
         if old[0] == MGHOK:
             self.merger_bind(ref, w)
             return
         if old[0] & ~1 == HOOK and w[0] & ~1 == REF and self.mem[w[1]][0] == MGHOK:
-            raise Unimplemented('a variable goals wait on bound to a merger input: not read'
-                                ' on the firmware')
+            self.merger_hook(ref, w)
+            return
         self.mem[ref[1]] = w
         if old[0] & ~1 == HOOK:
             alone = self.__dict__.get('_dl_alone')
@@ -3996,9 +3996,11 @@ class Machine:
                 # 'var': the variable := {REF, the input cell}, the input untouched
                 self.mem[v[1]] = (REF | (v[0] | strm[0]) & 1, c)
                 return
+            if cell[0] & ~1 == HOOK:
+                self.merger_hook(v, strm)
+                return
             raise Unimplemented('merger input unified with %s (%r): not read on the firmware'
-                                % ('another merger input' if cell[0] == MGHOK
-                                   else 'a variable goals wait on', cell))
+                                % ('another merger input' if cell[0] == MGHOK else 'an unbound cell', cell))
         self.merger_parent_check(rec)
         if strm[0] & 1:
             # 'strmx*' (3e35-3e40): the old cell := the value MRB on, a new
@@ -4023,6 +4025,27 @@ class Machine:
                 return
             raise Unimplemented('merger input bound to %r: illegal_merger_input, the'
                                 ' firmware\'s exception path not decoded' % (v,))
+
+    def merger_hook(self, var, strm):
+        """A merger's input strm unified with a variable var that goals
+        wait on (ppss's andor_top:go, 2026-12-27; not read on the
+        firmware).  HELD-SOURCE: VPIM functions/f_reduce_merger_unify.
+        psl.c f_Unify_MGHOK_HookGrp_Sub: a unifier goal of the two waits
+        on the variable (f_HookUnifier_Sub; here the merger's stub
+        $merger_unify, as merger_vector's goals); the input reached MRB
+        off keeps its cell, MRB on it becomes the path to the variable
+        and the goal has a new input cell.  Both ends MRB off is a
+        deadlock there; here unify() has asked dl_unify first."""
+        c = strm[1]
+        if strm[0] & 1:
+            cell = self.mem[c]
+            self.mem[c] = marked((REF, var[1]))
+            c = self.alloc(1)
+            self.mem[c] = cell
+        self.argv[1], self.argv[2] = var, (REF, c)
+        g = self.record(SUSPENDED, self.stubs['$merger_unify']['addr'], self.argv[1:3])
+        self.nsusp += 1
+        self.hook(g, var[1])
 
     def merger_parent_check(self, rec):
         """3cff / 3d00: the record's foster parent is the current one, or
@@ -4099,8 +4122,13 @@ class Machine:
 
     def merger_tail_other(self, tref, c, cell):
         """merger_message's unbound tail tref (input cell c) when it is not
-        a plain variable: refused here (one machine); pimm_pe.PE takes an
-        external cell (S0, 2026-12-10).  Returns None (done)."""
+        a plain variable: one goals wait on as merger_hook (VPIM
+        f_Unify_MGHOK_LIST_Sub, the CDR's `case HookGrp()`), another
+        merger's input refused; pimm_pe.PE takes an external cell (S0,
+        2026-12-10).  Returns None (done)."""
+        if cell[0] & ~1 == HOOK:
+            self.merger_hook(tref, (REF, c))
+            return None
         raise Unimplemented('merger: the input\'s tail %r is not a plain variable: not'
                             ' read on the firmware' % (cell,))
 

@@ -67,6 +67,22 @@ of 2026-11-28 (docs/ifs_apps.md 4), after ref_prio_list.py's.
    (PIMOS manual e-builtin.tex 405-419; the firmware model's routine,
    ref/pimf/arith.py complement_3b20, itself SYNTHETIC from the manual:
    VPIM deleted kblt_integer_complement, so the manual is the contract).
+7. A merger's input unified with a variable goals wait on (ppss's
+   andor_top:go: `a variable goals wait on bound to a merger input`,
+   2026-12-27): a unifier of the two waits on the variable (HELD-SOURCE,
+   VPIM functions/f_reduce_merger_unify.psl.c
+   f_Unify_MGHOK_HookGrp_Sub; pimm.py merger_hook).  The input O's
+   merger has, V the variable, W the goal V waits with (R = V):
+     var     V = input: V := [1] gives O = [1], closed, and R = [1]
+     input   input = V, the same
+     shared  V = input, the input reached MRB on: its cell is the path
+             to V (HELD-SOURCE, the routine's (i)), a new input cell
+     tail    input = [1 | V]: V := [2] gives O = [1, 2], closed
+   ref/native's is the same code (ppss ends alike on both).
+   Injections, OBSERVED (2026-12-27, a private copy; FAIL parts on both
+   models): bind refusing as before: var, shared (4); the MRB not looked
+   at: shared (2); the tail refused: tail (2); the unifier made ready,
+   not waiting: every part, one goal waiting and not two (8).
 
 The code, cells in the heap of a bare machine of each model:
   c(R, S) :- true | R = 1, S = 2, with clause_info before each unify:
@@ -807,12 +823,57 @@ def check_copy_string(name, make):
     return bad
 
 
+def check_merger_hook(name, make):
+    """part 7: the unifier of a merger's input and a variable goals wait on"""
+    bad = []
+    for case in ('var', 'input', 'shared', 'tail'):
+        m = make()
+        goal = place(m, GCODE, GNAMES)
+        o, v, r = m.new_var(), m.new_var(), m.new_var()
+        rec = m.alloc(pimm.MERGER_SIZE)             # as i_merge makes it, at the root
+        for i, w in enumerate((o, (pimm.GOAL, 1), (pimm.FPREC, 0), I(0), I(0))):
+            m.mem[rec + i] = w
+        c = m.alloc(1)
+        m.mem[c] = (pimm.MGHOK, rec)
+        g = m.record(pimm.SUSPENDED, goal, [v, r])
+        m.nsusp += 1
+        m.hook(g, v[1])
+
+        def cons(x, y):
+            a = m.alloc(2)
+            m.mem[a], m.mem[a + 1] = I(x), y
+            return (pimm.LIST, a)
+        try:
+            if case == 'var':
+                m.unify(v, (pimm.REF, c))
+            elif case == 'input':
+                m.unify((pimm.REF, c), v)
+            elif case == 'shared':
+                m.unify(v, (pimm.REF | 1, c))
+                if m.mem[c] != (pimm.REF | 1, v[1]):
+                    bad.append((name, case, 'the input cell', m.mem[c]))
+            else:
+                m.unify((pimm.REF, c), cons(1, v))
+        except pimm.Unimplemented as e:
+            bad.append((name, case, 'refused: %s' % e))
+            continue
+        waiting = m.nsusp
+        m.unify(v, cons(2 if case == 'tail' else 1, pimm.NIL))
+        out = go(m, None, [])
+        want = [1, 2] if case == 'tail' else [1]
+        got = (waiting, out, term(m, o), term(m, r))
+        if got != (2, None, want, want[-1:]):
+            bad.append((name, case) + got)
+    return bad
+
+
 def main():
     bad = []
     for name, make in (('pimm', pimm.Machine), ('pimm_pe', pe)):
         bad += check(name, make) + check_gc(name, make) + check_profile(name, make) \
             + check_sve(name, make) + check_complement(name, make) \
-            + check_copy_string(name, make) + check_or(name, make)
+            + check_copy_string(name, make) + check_or(name, make) \
+            + check_merger_hook(name, make)
     if bad:
         print('ref ifs stops: FAIL %d: %r' % (len(bad), bad))
         return 1
@@ -824,8 +885,9 @@ def main():
           'records installed and terminated as VPIM\'s firmware does, through a collection; set_vector_element\'s exceptions reported as PIM/m\'s '
           'firmware gives them, Old and V1 left to the handler; the guard complement inverting '
           'every bit, failing on a non-integer, waiting on a variable; copy_string_elements making '
-          'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; on pimm.py '
-          'and pimm_pe.py, 114 parts)')
+          'a new string, refusing a range or width mismatch, waiting on a position; the guard or, the same as complement; '
+          'a merger\'s input and a variable goals wait on; on pimm.py '
+          'and pimm_pe.py, 122 parts)')
     return 0
 
 

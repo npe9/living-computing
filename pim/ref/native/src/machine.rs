@@ -504,7 +504,7 @@ impl Machine {
             return self.merger_bind(rf, x);
         }
         if old.k() == HOOK && x.k() == REF && self.get(x.v).t == MGHOK {
-            return unimpl("a variable goals wait on bound to a merger input: not read on the firmware");
+            return self.merger_hook(rf, x);
         }
         self.put(rf.v, x)?;
         if old.k() == HOOK {
