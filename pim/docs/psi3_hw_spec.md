@@ -109,6 +109,16 @@ its evidence is):
 | S1 select 0 | DR | HELD names |
 | S1 select e, EM1 1 | the mask of the argument registers in use (R0e) | INFERENCE |
 
+**FINDING G4-1.** `kl0_count` takes ref/pu's load_jr (a JMPF 1 word whose EM3
+is f sets jr and does not jump) at every word. Its test also takes in JMPF 9,
+the conditional long call, when the called address ends in f. There are seven
+such words in syspsi: 04d5 2190 2212 48da 4f0c 52af 74a2. The addresses they
+name are routines: 691f, 786f and 534f are called by other words as well. So
+they are calls (HELD). A run reaches one of them, 2212 (in the freeze and melt job), 28 times, always
+with COND false. There ref/psi3 writes 2270 into jr, where the call is simply
+not taken; with COND true it would skip the call. The Bluespec keeps the call.
+ref/psi3 was not changed; the comparison declares and counts these words.
+
 ## 4. The pipeline
 
 | Item | Specification | Label |
@@ -130,7 +140,7 @@ its evidence is):
 | Item | Specification | Label |
 |---|---|---|
 | Trail buffer (TRB) | in the CU, a stack over the top of the trail: a binding write pushes the address; undo pops and resets a cell | CITED [III][m] PS 8.6 |
-| Its size | 16 words (thesis p. 123, PSI-III) against 32 entries (Giho91, PIM/m) | conflict, not reconciled. The held KL0 words give no bound: they read the depth (CCF 07) and store the rest themselves |
+| Its size | 16 words (thesis p. 123, PSI-III) against 32 entries (Giho91, PIM/m) | conflict, not reconciled. HELD, measured on `kl0_count`'s runs: the counted SIMPOS boot never holds more than 10, which fits either; one method of the held census holds 1,818, so a full buffer must be handled somehow |
 | What undo writes | the model writes back the word the cell held before | OURS (`kl0_count`). The papers say only that the CU resets it. For a variable cell that word is always {gundf or lundf, its own address}, so the CU needs the address and one bit |
 | Read / write mode (MODE_A) | a flag S sets from A's tag (nano MDF 1), or to write (MDF 2); LNF 1 with it ORs 4 into the start address | CITED [III] the flag, thesis pp. 128, 137; the codes INFERENCE |
 | Shallow backtrack mode | COL; MDF 3 clears it; it also changes the start address | CITED [III] that a mode does so (thesis p. 127); the codes INFERENCE |
@@ -156,13 +166,23 @@ trailed, 0033: 2 and 3 words, the printed 2 and 3.
 
 | Unit | Module | State |
 |---|---|---|
-| F, the microinstruction fetch | `mkPsi3Fetch` | a word a cycle (§4) |
-| Registers | `mkPsi3Regs` | RF, R / W, the phase-2 registers |
-| E phase 1, phase 2 | `Psi3EBox.bsv` | the two buses; the ALU, MCF and CCF |
-| Sequencer | `mkPsi3Seq` | COND, TDAR, JR, MSTK, the next address |
-| Memory | `mkPsi3MBox` | split-phase, with the trail buffer |
-| D, A, R, S | not built | the harness gives E the set-up, as rung U4a did for the PIM/m. `PimKl1Machine.bsv` is the pattern for the next step |
-| CU | not built | `PimKl1Cu.bsv` has the caches' sizes and can stand behind the same port |
+| F, the microinstruction fetch | `mkPsi3Fetch` (`Psi3Pu.bsv`) | a word a cycle; the next address and the WCS read in one cycle (§4) |
+| Registers | `mkPsi3Regs` (`Psi3Pu.bsv`) | R, W, A, the phase-2 registers, the special registers, the flags, the ALF latch |
+| E phase 1 | `mkPsi3Phase1` | the S1 and S2 buses, DR |
+| E phase 2 | `mkPsi3Phase2`, `mkPsi3Alu` | the ALU, ADF and DSTF, MCF, the CCF request |
+| Sequencer | `mkPsi3Seq` | COND, TDAR, the micro stack, the next address |
+| Memory | `mkPsi3MBox` | the split-phase port, with the trail buffer |
+| D, A, R, S | not built | the harness gives E the set-up between instructions, as rung U4a did for the PIM/m. `PimKl1Machine.bsv` is the pattern, `kl0_count.sstage` the rules |
+| CU, TLB | not built | a flat memory that answers in one cycle. `PimKl1Cu.bsv` has the caches' sizes |
+
+Both phases are combinational within one cycle, as in the PIM/m model (PS
+3.1a), so E runs a word a cycle: the counted boot is 347,909 words in 347,944
+cycles, the 35 being reads that an instruction's last word issues. The cycles
+between instructions are the harness's and mean nothing: no speed can be read
+from this model yet, and §6's cycle checks wait for D, A, R and S.
+
+The lockstep, its coverage and its injections: `../ref/psi3/README.md`
+"The Bluespec PU (G4)".
 
 ## 8. Unknown, and how each is inferred
 
@@ -170,8 +190,8 @@ trailed, 0033: 2 and 3 words, the printed 2 and 3.
    8 + 32 from TM-858 and the held stamps. INFERENCE.
 2. The WR file's size against the figure (§2). INFERENCE.
 3. The trail buffer: 16 or 32 entries; what happens when it is full; whether
-   it holds addresses only. The model holds the old word and stops loudly
-   when full. OURS.
+   it holds addresses only. The model holds the old word, has 2,048 entries
+   and stops loudly when full. OURS.
 4. The code values of the nano fields (ACF, OS1F, OS2F, ODSF, MDF, LNF, LKF,
    IFF): the thesis gives functions, no codes. `sysidat.py` and
    `kl0_count.sstage` infer them entry by entry from the first held words.

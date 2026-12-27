@@ -2,7 +2,7 @@
 # The Bluespec PSI-III PU (Psi3Pu.bsv) in lockstep with ref/psi3, held KL0
 # microinstruction by held microinstruction (gap G4; docs/psi3_hw_spec.md;
 # ref/psi3/kl0_bsv.py has the method and the pins).
-#   bsv/run_psi3_lockstep.sh [JOB ...]     check synth simpos held rest
+#   bsv/run_psi3_lockstep.sh [JOB ...]     check synth sweep simpos held rest
 #                                          (default: check synth, under 2 min)
 # Each job: kl0_bsv.py record (the harness's pokes and ref/psi3's records),
 # the bench, kl0_bsv.py compare.  The jobs run side by side.  Everything
@@ -22,6 +22,8 @@ if [ -z "$BSC" ] || [ ! -x "$BSC" ]; then
 fi
 PATH=$(dirname "$BSC"):$PATH
 export PATH
+D=$(dirname "$BSC")/../libexec/lib       # the Homebrew layout (as run_pu_lockstep.sh)
+if [ -d "$D" ]; then BLUESPECDIR=$(cd "$D" && pwd); export BLUESPECDIR; fi
 
 B=build/psi3
 O=${PSI3_OBJ:-$B/obj}
@@ -36,10 +38,10 @@ mkdir -p "$O"
 build() {
   "$BSC" +RTS -K2G -RTS -sim -u -g mkPsi3PuTb -p "$P" -bdir "$O" -simdir "$O" -info-dir "$O" \
     "$SRC/Psi3PuTb.bsv" > "$O/bsc.log" 2>&1 || { cat "$O/bsc.log"; return 1; }
-  # from inside $O: bsc puts the C objects in the current directory
-  S=$(pwd)
+  # bsc puts each C object beside its source: link copies, inside $O
+  cp bsv/Psi3PuMem.c bsv/PimKl1PuMem.c "$O"
   (cd "$O" && "$BSC" -sim -parallel-sim-link 4 -e mkPsi3PuTb -bdir . -simdir . -o sim_psi3 \
-    "$S/bsv/Psi3PuMem.c" "$S/bsv/PimKl1PuMem.c" > link.log 2>&1) || { cat "$O/link.log"; return 1; }
+    Psi3PuMem.c PimKl1PuMem.c > link.log 2>&1) || { cat "$O/link.log"; return 1; }
 }
 build &
 BUILD=$!

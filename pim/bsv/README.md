@@ -1145,6 +1145,19 @@ D-cache, direct-mapped, 4-word lines, store back, behind the split-phase
 `PuMemPort` of `PimKl1Pu.bsv`, over the C store; parameters and their
 sources: `../ref/pu/readme/f5_cu.md`.
 
+## The held KL0 control store on a Bluespec PSI-III PU (`Psi3Pu.bsv`, G4)
+
+The PSI-III's E stage running ICOT's held KL0 / ESP microcode (`syspsi`), in
+lockstep with `ref/psi3`. Structure and sources: `../docs/psi3_hw_spec.md`.
+Units: `Psi3Types` (bundles), `Psi3Phase1`, `Psi3Phase2` (with the ALU),
+`Psi3Seq`, `Psi3MBox` (with the trail buffer), `Psi3Pu` (fetch, registers and
+the rule that joins them). The microword's fields and the tagged word are
+imported from `PimKl1Pu.bsv`: it is the same chip.
+
+    bsv/run_psi3_lockstep.sh check synth sweep simpos held rest     (in run_tests.sh, about 1.5 min)
+
+Coverage, pins and injections: `../ref/psi3/README.md` "The Bluespec PU (G4)".
+
 ## Regression
 
 `../run_tests.sh` chains the assembler selftest, the ISA table check,

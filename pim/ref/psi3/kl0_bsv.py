@@ -16,6 +16,8 @@ The jobs (bsv/run_psi3_lockstep.sh runs them):
   synth    kl0_check's SYNTHETIC sweep and its int -> single cases
   simpos   kl0_count's counted boot of our recreated SIMPOS
   held     kl0_count's held census (522 methods, a fresh PU each)
+  sweep    every non-zero syspsi word from synthetic states, up to six words
+           on (OURS states): the words and the operand pairs no run reaches
   rest     kl0_count's two whole held predicates, freeze / melt,
            search_string_difference, and kl0_chg's chgPROC / iniPROC census
 
@@ -59,7 +61,8 @@ M_CHECK, M_CHG = 1, 2
 # (Psi3Types.bsv); then u4_lockstep.REASONS
 REASONS = [(r'special register \w+ read$', 7), (r'undo with an empty', 8), (r'value_to_tag on', 10),
            (r'the trap', 11), (r'the carry of ALU operation', 50), (r'CNDF 1 without', 50),
-           (r'CNDF 4 on', 49), (r'CNDF 5 on', 52)]
+           (r'CNDF 4 on', 49), (r'CNDF 5 on', 52), (r'base\(goto\(N\), jr\) with no JR', 88),
+           (r'An index over 31', 63)]
 
 
 def word(op, idx=0, k=0, aux=0, tag=0, val=0):
@@ -123,6 +126,7 @@ class Stream(object):
         self.mem, self.trb, self.depth = {}, [], 0
         self.ir = self.dpt = self.mode = None
         self.space, self.spaces = 0, 0
+        self.over = False
         self.pokes, self.runs, self.hstops = collections.Counter(), 0, []
 
     # -- the harness's side, before an instruction
@@ -206,6 +210,15 @@ class Stream(object):
 
     # -- one word
     def ran(self, p, c, drop):
+        if any(re.match('A', n) and int(n[1:], 16) > 31 for n, _v in c['reg_reads']) \
+                or any(f == 'A' and n > 31 for (f, n), _v in c['reg_writes']):
+            # RFAR past A1f (the sweep's state): ref/psi3's dict has a cell
+            # there, the register file none.  The bench stops without the
+            # word, so what it holds is not ref's: everything is poked again
+            self.expect.append('X %04x An index over 31' % c['micro_pc'])
+            self.r, self.w, self.an, self.wr, self.fl, self.sr = {}, {}, {}, {}, {}, {}
+            self.ir, self.over = None, True
+            return
         x = c['microword']
         ccf = PU.field(x, 'CCF')
         if getattr(p, 'trb', None) is not None:
@@ -290,6 +303,13 @@ def install():
         try:
             nxt = ostep(self, upc)
         except PU.Unmodelled as e:
+            if 'opaque word' in str(e) or ('zero micro' in str(e) and self.st.psi[upc]):
+                # tag 3f is kl0_check's marker, not a tag; and a word that is
+                # exec_misc_read alone is empty once kl0_chg's r6 has taken
+                # its CCF out: neither is the machine's stop
+                s.hstops.append('%04x %s' % (upc, 'opaque' if 'opaque' in str(e) else 'r6'))
+                s.stopped(self, None)
+                raise
             s.stopped(self, 'L %04x' % upc if upc == 0x682c else 'X %04x %s' % (upc & 0xffff, e))
             raise
         except Exception as e:
@@ -385,7 +405,83 @@ def job_rest():
     return {}
 
 
-JOBS = dict(check=job_check, synth=job_synth, simpos=job_simpos, held=job_held, rest=job_rest)
+SWEEP_WORDS = 6
+SWEEP_TAGS = (0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 0xa, 0xd, 0x17, 0x18, 0x1c, 0x26)
+SWEEP_VALUES = (0, 1, 2, 5, 31, 32, 0x81, 0x12345678, 0x7fffffff, 0x80000000, 0xffffffff)
+SWEEP_MEM = 0x24000000
+
+
+def job_sweep():
+    """Every non-zero syspsi word (but the exception and trap entries) as the
+    first of up to SWEEP_WORDS words, twice, from a synthetic state (OURS,
+    seeded by the address): the words no other job reaches, and tags and
+    values the runs do not pair.  The second time as a chgPROC cell."""
+    import random
+    K = install_count()
+    K.K0.UNIFY_WRITE_WORDS = K.uw_words()
+    LABEL[0] = lambda: 'sweep'
+    p = K.CPU()
+    p.mem.lo.update({SWEEP_MEM + i: (SWEEP_TAGS[i % 16], SWEEP_MEM + (i * 37 & 255) if i & 1 else i) for i in range(256)})
+    p.pc = SWEEP_MEM + 7
+    calls = jmpf9_f()
+    ended = collections.Counter()
+    for turn in (0, 1):
+        CHG[0] = bool(turn)
+        for upc, x in enumerate(p.held):
+            if not x:
+                continue
+            g = random.Random(upc * 2 + turn)
+
+            def v():
+                t = g.choice(SWEEP_TAGS)
+                return (t, g.choice(SWEEP_VALUES) if g.random() < .5 else SWEEP_MEM + g.randrange(16))
+            a, b = v(), v()
+            for r in U.WR_ORDER:
+                p.wr[r] = g.choice((a, b, (b[0], a[1]), v()))       # equal words, equal values, others
+            for n in (1, 2, 3, 6, g.randrange(8, 32), g.randrange(8, 32)):
+                p.r[n] = v()
+            p.r[6] = (0, g.randrange(32))
+            for n in range(32):
+                if type(p.r[n]) is not tuple:
+                    p.r[n] = v()
+                if type(p.w[n]) is not tuple:
+                    p.w[n] = v()
+                if n not in dict.keys(p.an) or type(p.an[n]) is not tuple:
+                    p.an[n] = v()
+            p.an[g.randrange(32)] = v()
+            for n in [n for n in dict.keys(p.an) if n > 31]:
+                del p.an[n]
+            p.sreg = {name: v() for name in SREG_ID}
+            for n in FLAGS:
+                p.flags[n] = g.random() < .5
+            p.flags.update(ASAVE=(), **{K.kl0_chg.RCOND[k]: False for k in K.kl0_chg.R2_CONDS})
+            p.ir = (0x21, g.randrange(1 << 8) << 24 | g.randrange(32) << 16 | g.randrange(32) << 8 | g.randrange(32))
+            p.cond, p.cond_cycle, p.tdar = g.random() < .5, 'S', ('S', g.choice((0, 4, 8, 12, 0x10)))
+            p.trb = []
+            p.trace, p.cycles, p.writes, p.sreg_log, p.mcf_log, p.mstk = [], [], [], [], [], []
+            p.alf = p.alf_ovf = p.alu_prev = p.alu_seen_prev = None
+            s = stream(p)
+            s.fresh, s.over, at, n = True, False, upc, 0
+            try:
+                while at is not None and n < SWEEP_WORDS:
+                    if '%04x' % at in calls and p.cond is True:
+                        break                       # G4-1, taken: ref would skip the call
+                    at = p.step(at)
+                    n += 1
+                    if s.over or any(name[:4] == 'sreg' for name, _v in p.cycles[-1]['sregw']):
+                        break                       # G4-2: ref would not read back what it wrote
+                if n and at is not None and not s.over:
+                    s.stopped(p, None)              # the limit: the bench halts after as many
+                ended['ran'] += 1
+            except PU.Unmodelled:
+                ended['stop'] += 1
+            except Exception as e:                  # ref/pu itself fails on the synthetic state
+                ended[type(e).__name__] += 1
+    CHG[0] = False
+    return dict(ended)
+
+
+JOBS = dict(sweep=job_sweep, check=job_check, synth=job_synth, simpos=job_simpos, held=job_held, rest=job_rest)
 
 
 def record(job, d):
@@ -439,6 +535,14 @@ def jmpf9_f():
             if f(x, 'JMPF') == 9 and f(x, 'EM3') == 0xf}
 
 
+# FINDING G4-2, met by the sweep alone.  A special register written through DSTF
+# e is kept under the name pu.SPECIAL_REGS gives its number and read back (DR)
+# under SREG_READ_NAMES's: the same name only for 10 and 18-1f.  So ref/psi3
+# never reads back what a word wrote to 08 09 0a 0c 11-14 20-22 (kl0_chg's
+# restore writes 08 09 22: always 0 in the boot).  The PU has one register a
+# number.  The sweep ends a run after such a write.
+
+
 # what each job is pinned to: (PUs, instructions, words, stops, harness
 # stops, words equal but for G4-1, cycles E held a word or waited for its
 # read).  2026-12-27.  The cycles: one a word, one a stop, and one a read that
@@ -448,6 +552,7 @@ PINNED = {
     'synth': (1142, 1142, 21843, 190, 0, 0, 22033),
     'simpos': (1, 72875, 347909, 0, 0, 0, 347944),
     'held': (530, 31910, 214475, 195, 0, 0, 214689),
+    'sweep': (1, 48821, 198716, 17114, 686, 64, 218716),
     'rest': (28, 1289, 10678, 10, 0, 28, 10688),
 }
 
@@ -520,6 +625,7 @@ def compare(job, d, out=None):
         w, c = int(end.split()[2]), int(end.split()[4])
         print('  %s; %d cycles for %d words in E' % (json.dumps(meta['result']) if job != 'check' else 'each arm a PU', c, w))
     if whys:
+        print('DIFFER %s %d' % (job, sum(whys.values())))
         print('  first differences by word: %s' % ' '.join('%s:%d' % kv for kv in whys.most_common(12)))
     if tuple(PINNED.get(job, ())) != pin:
         bad += 1

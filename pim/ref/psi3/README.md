@@ -3354,6 +3354,64 @@ count reduced" is not met this milestone**; owner question 1 below.
    step, re-pinning test_csp once, so the census sees as far as before;
    accepted as re-pinned for now.
 
+## The Bluespec PU (G4, 2026-12-27)
+
+`bsv/Psi3Pu.bsv` runs the held syspsi words in Bluesim, and `kl0_bsv.py`
+compares it with this directory's PU word by word. Structure, sources and
+unknowns: `../../docs/psi3_hw_spec.md`. Nothing here was changed:
+`kl0_bsv.py` wraps `PU.run` and `KL0PU.step` in its own process.
+
+    bsv/run_psi3_lockstep.sh check synth sweep simpos held rest    (in run_tests.sh, about 1.5 min)
+    python3 ref/psi3/kl0_bsv_inject.py --jobs 4              the injections (about 20 min, not in run_tests.sh)
+
+**What is compared.** The harness pokes state only between two KL0
+instructions: the S stage's set-up, and what psi/kl0.py's side wrote to
+registers and memory. Then the PU gets an entry address and sequences itself
+to the end of the instruction. Each word's record is compared: the reads,
+every register and memory write, COND, TDAR, MCF, flags, the ALF latch, the
+micro stack, special registers, the trail buffer's depth, the next
+microaddress. The cycle count is pinned.
+
+| Job | Harness | Instructions | Words, all equal | Distinct |
+|---|---|---|---|---|
+| check | `kl0_check`'s census, each arm | 4,139 (3,352 samples of 3,352) | 11,681 | 127 |
+| synth | its SYNTHETIC sweep and int -> single | 1,142 | 21,843 | 179 |
+| simpos | `kl0_count`'s counted boot, whole, with chgPROC and iniPROC | 72,875 | 347,909 | 1,339 |
+| held | `kl0_count`'s held census | 31,910 | 214,475 | 727 |
+| sweep | every non-zero syspsi word, from synthetic states (OURS), as itself and as a chgPROC word, up to six words on | 48,821 | 198,716 | 23,098 |
+| rest | the two whole predicates, freeze / melt, search_string_difference, `kl0_chg`'s census | 1,289 | 10,678 | 1,071 |
+
+Stops agree too, by address and reason: 428 in the runs (the exception entry,
+the fail word, crePROC's 4642) and 17,114 in the sweep. In the sweep another
+686 are ref/psi3's alone (a Python error on a synthetic state, memory never
+written): the bench halts there, and the words before are compared. Instructions here count every start of the PU, so
+simpos has more than `kl0_count`'s 71,580: the combined methods' cells (OURS)
+and the process switches are in it.
+
+**One rule set.** The Bluespec has `kl0_count`'s readings, taken at every word;
+the word-scoped ones of `kl0_pu` agree with them on every sample but for a
+marker (CCF 0f, words 1138 and 1143; the bench's MODE bit 0). chgPROC's
+readings r1-r8 are on only while a chgPROC or iniPROC cell runs (MODE bit 1),
+as in `kl0_chg.py`.
+
+**FINDING G4-1** (spec section 3): `kl0_count.install_rules` reads a JMPF 9
+call whose target ends in f as load_jr. Word 2212 runs 28 times in the freeze and
+melt job, never with COND true, so no result changed. The comparison drops ref's jr
+write there and pins the count.
+
+**FINDING G4-2**: a special register written through DSTF e is not the one DR
+reads back, but for jr and 18-1f. `pu.SPECIAL_REGS` and `SREG_READ_NAMES` give
+the two sides different names (`sreg22` and `istr`). The boot is not touched:
+chgPROC's restore writes 08, 09 and 22, always with 0. The Bluespec has one
+register a number; the sweep ends a run after such a write.
+
+**Not covered.** The S stage, D, A, R and the caches are not in Bluespec
+(spec section 7). A reading that both sides share is not tested by the
+lockstep: it checks the Bluespec against this directory, and this directory
+against psi/kl0.py.
+
+INJECTIONS_HERE
+
 ## INFERENCE list
 
 - (seventeenth) get_vector_2's S-stage loads (kl0_count's rule carried),

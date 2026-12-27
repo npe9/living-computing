@@ -26,6 +26,14 @@ module mkPsi3PuTb(Empty);
   Psi3MBox mbox <- mkPsi3MBox(mem);
   Psi3Pu pu <- mkPsi3Pu(mbox);
   Reg#(Bit#(32)) memA <- mkReg(0);
+  Reg#(Bit#(20)) since <- mkReg(0);                   // cycles since the last script word
+
+  // ref/psi3 stops an instruction at 200,000 words; a PU that never ends one
+  // (an injection) ends the run here, short of the script's end
+  rule hang (since == 'hfffff);
+    $display("HANG");
+    $finish(0);
+  endrule
 
   rule show;
     let r <- pu.result;
@@ -37,7 +45,13 @@ module mkPsi3PuTb(Empty);
     showPRes(o);
   endrule
 
+  (* preempts = "play, waits" *)
+  rule waits;
+    since <= since + 1;
+  endrule
+
   rule play (pu.idle);
+    since <= 0;
     let w <- psi3_script;
     Bit#(8) op = w[63:56]; Bit#(8) idx = w[55:48]; Bit#(4) kk = w[47:44]; Bit#(4) aux = w[43:40];
     PV v = PV { k: unpack(truncate(kk)), tag: w[39:32], v: w[31:0] };

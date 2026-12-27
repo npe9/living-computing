@@ -94,6 +94,8 @@ echo "=== F3 family (F): the floating-point built-ins (23:E6, 23:FC, 23:FD, the 
 python3 ref/pu/synth_float.py --suite
 echo "=== image-2 coverage of the pinned ref/pu runs (ref/pu/pu_coverage.py --check) ==="
 python3 ref/pu/pu_coverage.py --check
+echo "=== G4: the Bluespec PSI-III PU on the held KL0 WCS in lockstep with ref/psi3: kl0_check's samples, every syspsi word swept, the counted SIMPOS boot, the held census (bsv/run_psi3_lockstep.sh) ==="
+bsv/run_psi3_lockstep.sh check synth sweep simpos held rest
 echo "=== the Bluespec PU on the held KL1 WCS in lockstep with ref/pu (bsv/run_pu_lockstep.sh, rung U4a) ==="
 bsv/run_pu_lockstep.sh
 echo "=== F5: the machine around the Bluespec PU, no tape: the first 10000 instructions of ipl:boot/0 record by record, and the last stretch to Shell>> (bsv/run_pu_machine.sh; the whole boot is a manual run, ref/pu/readme/f5_machine.md) ==="
