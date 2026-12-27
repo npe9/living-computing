@@ -538,7 +538,8 @@ def build():
                   '(max = 7 at x = 3, y = 2; +inf; -inf; max = 5), then halt. (RUNS-MATCHES); the '
                   'manual\'s smplx:clear is not in the held solver; --route contexts runs 4.4.1\'s '
                   'commands (retrieve answers no on the held code, F6-18; context true; save; all_clear; '
-                  'load yes, F6-19; RUNS-NO-ORACLE); deb2.12 (the CAL debugger) not run')
+                  'load yes, F6-19; RUNS-NO-ORACLE); --route fgcs88 the five goals of FGCS\'88 demonstration 5B, '
+                  'answered as printed (RUNS-MATCHES, 2026-12-27); deb2.12 (the CAL debugger) not run')
             nxt = ('the CAL debugger (deb2.12) and the context tree\'s node names (initial_set/2 '
                    'protocol): psi/readme/cal_esp.md')
         if name == 'kwic_esp':
@@ -603,7 +604,9 @@ def build():
                   'fncSPutf.esp), then waits for the 5th move')
             st += ('; --route operation runs 6.2\'s undo, 7\'s [exit] and 8\'s [QUIT], --route setup 4\'s '
                    'setup sheet and a game against GOG, on the default route since 2026-12-27 (a cut in a '
-                   'primary goes back to the send, kl0.METHOD_CUT, INFERENCE from the held cuts)')
+                   'primary goes back to the send, kl0.METHOD_CUT, INFERENCE from the held cuts); the analysis mode '
+                   '(2026-12-27) on FGCS\'88 demonstration 18: the 40-move ladder and the four captures as '
+                   'printed (RUNS-MATCHES), the candidate values version 8.1\'s, not the page\'s 3.0 (FINDING)')
             nxt = ('owner question 8b: accept the cut of a primary for every program (recommended; '
                    'psi/readme/gog_esp.md)')
         if name == 'euod':
@@ -620,6 +623,8 @@ def build():
                   '(RUNS-MATCHES p107\'s printed forward derivation); the route p107 (2026-12-27): the '
                   'backward derivation (&I), the interpolated one (search_rule) and the two proof '
                   'fragments joined and separated at B, each the tree p107 prints; '
+                  'FGCS\'88 demonstration 6A (2026-12-27): the type theory and Hoare proofs whole, the dynamic logic '
+                  'proof\'s visible half and the three input tools as printed (RUNS-MATCHES); '
                   '`print` and the file listing print through the spooler (2026-12-27, psi/readme/spooler.md)')
             nxt = 'none (done bar met)'
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',

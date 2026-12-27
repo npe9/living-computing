@@ -343,7 +343,7 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 ## euod
 
 - archive: `solver-prover/simpos/euod.tar.Z`; 20 members
-- refusals by construct: calls a refused local 7, character constant 2, slot init refused 2, built-in get_print_lines2/4 1, character 1
+- refusals by construct: calls a refused local 2, built-in get_print_lines2/4 1
 - missing (7): expandable_array A, font_editor M, kk_qsort D, ras_text_utility D, ras_with_font_key_assignment D, ras_with_input_window D, two_three_tree A
 - provided (67): alarm_watch, as_graphics, as_input, as_message, as_mouse_input, as_output, as_program, as_superior, character, date_time, directory, double_key_index, editor_text_buffer, esp_operator_pool, essential_scrolling_menu, essential_window, file_utility, font, font_13, hash_index, inferior_window, labeled_superior_window, library, library_utility, list, list_index, messenger, monogyny_hash_index, monogyny_list_index, multi_column_menu, name, pathname, pmacs_window, port, port_set, printer, process, reshape_notifier, screen, set, standard_choice_window, standard_editor, standard_input_file, standard_input_text_buffer_accessor, standard_io_buffer, standard_io_window, standard_menu, standard_multi_column_menu, standard_output_file, standard_popup_choice_window, standard_popup_multi_select_scrolling_menu, standard_popup_scrolling_menu, standard_popup_superior_window, standard_scrolling_menu, standard_superior_window, standard_temporary_scrolling_menu, standard_window, string, superior_window, symbolizer, temporary_menu, time, wildcard, with_border, with_margin, with_superior_input_buffer, with_two_labels
 - built-ins espc lacks (4): equal/2*, get_print_lines2/4, less_than/2, unify/2

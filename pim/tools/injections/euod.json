@@ -705,6 +705,179 @@
    "expect": [
     "test_file_listed"
    ]
+  },
+  {
+   "name": "structured_key_by_identity",
+   "file": "psi/two_three_tree.py",
+   "old": "        return _one_key(a[1], b[1])",
+   "new": "        return K.same_term(a[1], b[1])",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
+    "test_last_step",
+    "test_steps",
+    "test_tree",
+    "test_whole"
+   ]
+  },
+  {
+   "name": "class_object_not_written",
+   "file": "psi/simpos_files.py",
+   "old": "        return '#' + t.cid\n    raise",
+   "new": "        pass\n    raise",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
+    "test_keyboard",
+    "test_last_step",
+    "test_steps",
+    "test_tree",
+    "test_whole"
+   ]
+  },
+  {
+   "name": "window_font_not_used",
+   "file": "psi/standin/as_graphics.esp",
+   "old": "text_font(W, F) :- #basic_window!font_cell_units == on, !, F = W!window_font;\n",
+   "new": "",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_dynamic",
+    "test_hoare_layout",
+    "test_tree"
+   ]
+  },
+  {
+   "name": "middle_button_not_owned",
+   "file": "psi/euod.py",
+   "old": "'    :own_middle(#coordinator,Swindow,m), :own_middle(#coordinator,Swindow,mm),\\n'",
+   "new": "''",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_last_step",
+    "test_steps",
+    "test_tree",
+    "test_whole"
+   ]
+  },
+  {
+   "name": "tenkey_not_assigned",
+   "file": "psi/euod.py",
+   "old": "for k in '0123456789') + ', !;",
+   "new": "for k in 'Z') + ', !;",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_dynamic",
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema",
+    "test_last_step",
+    "test_steps",
+    "test_tree",
+    "test_whole"
+   ]
+  },
+  {
+   "name": "own_characters_not_coded",
+   "file": "psi/espc.py",
+   "old": "        return ord(c) - esplex.PUA_USER",
+   "new": "        return ord(c)",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_calculator"
+   ]
+  },
+  {
+   "name": "superior_without_mouse_input",
+   "file": "psi/standin/standard_superior_window.esp",
+   "old": "        as_mouse_input,\n",
+   "new": "",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_calculator"
+   ]
+  },
+  {
+   "name": "icon_read_missing",
+   "file": "psi/euod.py",
+   "old": "'\\n:read(Obj,Code):-\\n    :get(Obj!buffer,{_,Code,_,_,_}), !;\\n'",
+   "new": "'\\n:read_no(Obj,Code):-\\n    :get(Obj!buffer,{_,Code,_,_,_}), !;\\n'",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_calculator"
+   ]
+  },
+  {
+   "name": "while_binds_tighter",
+   "file": "psi/fgcs88_demo6a.py",
+   "old": "imply;slash,assign;semi_colon;while,if;left_brace",
+   "new": "imply;slash,assign;while,if;semi_colon;left_brace",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_hoare",
+    "test_hoare_layout"
+   ]
+  },
+  {
+   "name": "star_binds_looser",
+   "file": "psi/fgcs88_demo6a.py",
+   "old": "question;star;assign;semi_colon",
+   "new": "question;assign;semi_colon;star",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_dynamic"
+   ]
+  },
+  {
+   "name": "schema_as_printed",
+   "file": "psi/fgcs88_demo6a.py",
+   "old": "HOARE_SCHEMA = 'P(T/X){",
+   "new": "HOARE_SCHEMA = 'P(T){",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_hoare",
+    "test_hoare_layout",
+    "test_hoare_schema"
+   ]
+  },
+  {
+   "name": "abort_key_model_missing",
+   "file": "psi/euod.py",
+   "old": "    for n in ('disable_abort_key', 'disable_help_key'):",
+   "new": "    for n in ():",
+   "tests": [
+    "psi/test_euod.py::IntuType,Demo6A"
+   ],
+   "expect": [
+    "test_keyboard"
+   ]
   }
  ]
 }
