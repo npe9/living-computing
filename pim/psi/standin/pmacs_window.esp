@@ -528,8 +528,8 @@ attribute x := 0, y := 0, width := 0, height := 0,
 
 % INTERPOLATED from: window.md §2.1 set_position/3 (TM-125 p15).
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
-% cbcdss (2026-12-27): `manipulator`, as basic_window.esp's set_position/3
-:set_position(_, X, Y) :- ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
+:set_position(_, X, Y) :-         % cbcdss: `manipulator`, as basic_window.esp's
+        ( unbound(X) ; unbound(Y) ; X == manipulator ; Y == manipulator ), !;
 :set_position(Window, X, Y) :- inner(Window, I), !,
         Window!x := X, Window!y := Y, :set_position(I, X, Y);
 :set_position(Window, X, Y) :-
