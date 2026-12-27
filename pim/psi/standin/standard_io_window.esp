@@ -1116,9 +1116,9 @@ permission([{permission, P} | _], P) :- permission_name(P), !;
 permission([_ | Os], P) :- !, permission(Os, P);
 permission(_, out);
 
-permission_name(out);
-permission_name(wait);
-permission_name(show);
+permission_name(out) :- !;
+permission_name(wait) :- !;
+permission_name(show) :- !;
 permission_name(notify);
 
 position(Options, manipulator, 0) :- unbound(Options), !;

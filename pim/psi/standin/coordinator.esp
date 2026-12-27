@@ -883,7 +883,9 @@ kill_windows([], _);
 kill_windows([[W, P1] | R], P) :- P1 == P, !, :kill(W), kill_windows(R, P);
 kill_windows([_ | R], P) :- kill_windows(R, P);
 
-disowned([], _, []);
+% (the empty-list clause's cut: 2026-12-27, the parallel GOG, OURS: the
+% next clause cannot match, and a caller's `fail` re-ran the call)
+disowned([], _, []) :- !;
 disowned([[X, _] | R], W, R) :- X == W, !;
 disowned([X | R], W, [X | T]) :- disowned(R, W, T);
 
@@ -1218,7 +1220,7 @@ offer(_);
 notices([[W, S, notify] | R], W, [[W, S, notified] | R]) :- !;
 notices([X | R], W, [X | T]) :- notices(R, W, T);
 
-unwaited([], _, []);
+unwaited([], _, []) :- !;
 unwaited([[X, _, _] | R], W, Vs) :- X == W, !, unwaited(R, W, Vs);
 unwaited([V | R], W, [V | Vs]) :- unwaited(R, W, Vs);
 
@@ -1340,7 +1342,7 @@ unselect(Class, W) :- S = Class!selected, S == W, !,
         :show_selected(#status_band, 0, 0);
 unselect(_, _);
 
-without([], _, []);
+without([], _, []) :- !;
 without([X | R], W, R) :- X == W, !;
 without([X | R], W, [X | T]) :- without(R, W, T);
 

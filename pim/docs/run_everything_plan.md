@@ -142,7 +142,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:consort | consort (No. 63) | `ifs/exper-apps/pimos/consort.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget | RUNS-NO-ORACLE |  |
 | S:desq | desq (No. 64) | `ifs/exper-apps/pimos/desq.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:examds | examds (No. 67) | `ifs/exper-apps/pimos/examds.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 11 SIMPOS classes / 3 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
-| S:gog_kl1 | gog_kl1 (No. 53) | `ifs/exper-apps/pimos/gog-kl1.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 6 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:gog_kl1 | gog_kl1 (No. 53) | `ifs/exper-apps/pimos/gog-kl1.tar.Z` | both | DONE | INSTALL.e's make.com compiles the 48 modules on ref/native; 228 ESP classes compile (7 predicates refused, the sound editor); OPERATION.e's session runs to its end, every step, GOG playing white on 4 PEs (RUNS-NO-ORACLE), 6.3's judgement as it says | none (done bar met); the open items: psi/readme/gog_kl1.md | RUNS-NO-ORACLE |  |
 | S:gpsstap | gpsstap (No. 60) | `ifs/exper-apps/pimos/gpsstap.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:logisim | logisim (No. 59) | `ifs/exper-apps/pimos/logisim.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:lsirout | lsirout (No. 58) | `ifs/exper-apps/pimos/lsirout.tar.Z` | both | DONE | RUNS-NO-ORACLE, both halves, INSTALL 2(4) to its end (28 exchanges, 8,337,379 instr.): the held net routed, `A ={1.606250E-2,1,0,1000}` (psi/readme/lsirout.md) | none (done bar met) | RUNS-NO-ORACLE |  |
@@ -540,13 +540,13 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 55 | 4 | 3 | 18 | 0 | 2 | 82 | 62 | 8 |
+| DONE | 55 | 5 | 3 | 18 | 0 | 2 | 83 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 17 | 0 | 0 | 1 | 19 | 0 | 0 |
 | RUNS-DIFFERS | 18 | 1 | 0 | 0 | 0 | 0 | 19 | 14 | 0 |
 | STOPS | 43 | 0 | 0 | 3 | 0 | 0 | 46 | 39 | 0 |
 | BUDGET | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| NEEDS-SIMPOS | 0 | 18 | 0 | 0 | 0 | 0 | 18 | 0 | 0 |
+| NEEDS-SIMPOS | 0 | 17 | 0 | 0 | 0 | 0 | 17 | 0 | 0 |
 | NEEDS-OTHER | 3 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
 | NOT-RUN | 28 | 0 | 2 | 0 | 0 | 0 | 30 | 0 | 10 |
 | KLIC-PORT | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -633,7 +633,7 @@ least the budget the row has already spent.
 | consort | NEEDS-SIMPOS | 954,034 | 60,000,001 | 305-1,374 | 2-9 (1-14) | compile |
 | desq | NEEDS-SIMPOS | 954,034 | 60,000,001 | 305-1,374 | 2-9 (1-14) | compile |
 | examds | NEEDS-SIMPOS | 886,676 | 60,000,001 | 284-1,277 | 2-9 (1-13) | compile |
-| gog_kl1 | NEEDS-SIMPOS | 550,557 | 60,000,001 | 176-793 | 1-5 (0-8) | compile |
+| gog_kl1 | DONE | 550,557 | 60,000,001 | 176-793 | 1-5 (0-8) | compile |
 | gpsstap | NEEDS-SIMPOS | 403,484 | 60,000,001 | 129-581 | 1-4 (0-6) | compile |
 | logisim | NEEDS-SIMPOS | 382,961 | 60,000,001 | 123-551 | 1-4 (0-6) | compile |
 | pmonitor | NEEDS-SIMPOS | 38,894 | 60,000,001 | 60-60 | 0-0 (0-1) | compile |

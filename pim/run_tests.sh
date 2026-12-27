@@ -135,6 +135,8 @@ python3 -I psi/test_aligndp.py
 python3 -I psi/test_colodex.py
 python3 -I psi/test_dulcinea.py
 python3 -I psi/test_alignsa.py
+echo "=== PSI side: GOG, the parallel version (IFS No.53), its KL1 half on PIMOS (ref/native) and its ESP half on the PSI (the live runs' tapes replayed, the live run opt-in) ==="
+python3 -I psi/test_gog_kl1.py
 
 echo "=== the gap register and the per-method stand-in audit (tools/gaps.py --check: docs/gaps.md and docs/simpos/standin_audit.tsv equal a fresh run; tools/test_gaps.py) ==="
 python3 tools/gaps.py --check

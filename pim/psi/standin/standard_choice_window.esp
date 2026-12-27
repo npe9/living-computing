@@ -244,11 +244,14 @@ font_option([_ | R], W) :- !, font_option(R, W);
 font_option(_, _);
 
 items([{choice_list, L} | _], L) :- !;
-items([_ | R], L) :- items(R, L);
-items([], []);
+items([_ | R], L) :- !, items(R, L);
+items([], []) :- !;
 
 % the keyed fields' defaults, in item order
-defaults([], []);
+% (2026-12-27, the parallel GOG: the empty-list clauses here cut, as the
+% list clause cannot match them: a library call left a choice point a
+% later `fail` of the caller re-ran, OURS)
+defaults([], []) :- !;
 defaults([I | R], [[K, V] | Vs]) :- keyed_item(I, K, V), !, defaults(R, Vs);
 defaults([_ | R], Vs) :- defaults(R, Vs);
 
@@ -266,11 +269,11 @@ replaced([X | R], K, V, [X | Rs]) :- replaced(R, K, V, Rs);
 current([[K, V] | _], K, V) :- !;
 current([_ | R], K, V) :- current(R, K, V);
 
-rows([], R, R);
+rows([], R, R) :- !;
 rows([_ | Is], R0, R) :- rows(Is, R0 + 1, R);
 
 % the widest row in cells (at least the button row's 14)
-widest([], C, C);
+widest([], C, C) :- !;
 widest([I | Is], C0, C) :- row_width(I, N), N > C0, !, widest(Is, N, C);
 widest([_ | Is], C0, C) :- widest(Is, C0, C);
 
@@ -360,7 +363,7 @@ buttons(W, P) :-
         value((W!rows - 1) * P!ch, Y),
         :string_in(P, 0, Y, " do_it  abort ", 0, copy);
 
-drawn_rows(_, _, [], _);
+drawn_rows(_, _, [], _) :- !;
 drawn_rows(W, P, [I | Is], R) :-
         drawn_row(W, P, I, R),
         drawn_rows(W, P, Is, R + 1);
@@ -383,7 +386,7 @@ rest(_, P, I, Y, N0) :- text_of(I, T), !, value(N0 * P!cw, X),
         :string_in(P, X, Y, T, 0, copy);
 rest(_, _, _, _, _);
 
-drawn_options(_, [], _, _, _);
+drawn_options(_, [], _, _, _) :- !;
 drawn_options(P, [{T, V0} | Os], Y, X0, V) :-
         string(T, K, _), value((X0 + 1) * P!cw, X),
         :string_in(P, X, Y, T, 0, copy),

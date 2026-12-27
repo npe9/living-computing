@@ -27,7 +27,7 @@ nature as_message;
 % @538-53c, pimos_remote_login_server receive_block/3 @50d-511 and
 % send_reply/4 @5f6-5fa; each then sets the content (set_content/2).  A
 % new message with no content (OURS).
-:create(Class, Message) :- :new(Class, Message);
+:create(Class, Message) :- :new(Class, Message), !;
 
 instance
 

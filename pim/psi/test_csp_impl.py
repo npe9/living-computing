@@ -115,7 +115,10 @@ STOP_BOOT_AT = ('pimmcsp##pseudo_mpc', 0x5c9)
 # espc.CLASS_LOC; with it off 16610399 holds)
 # (16610400 before espc.SHALLOW_ARGS, 2026-12-20: moves after the cut; the
 # old count holds with it off)
-BOOT_STEPS = 16610364    # 16,610,404 before F6-22
+# 16610364 -> 16610356 (2026-12-27, the parallel GOG): string.esp's append
+# cuts in its two empty-list clauses, so no choice point is left (MEASURED:
+# string.esp alone put back gives the old counts; the stop the same)
+BOOT_STEPS = 16610356    # 16,610,404 before F6-22
 
 
 def impl_run():

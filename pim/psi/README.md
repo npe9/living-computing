@@ -363,6 +363,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/librarian_program.md`](readme/librarian_program.md) | 213 | The Librarian program and the TM-134 tutorial (2026-12-02): transcriptions, the held 6.1 catalogue, Catalogue and Compile scripted from login |
 | [`readme/simpos_tools.md`](readme/simpos_tools.md) | 148 | SIMPOS tools (2026-12-10): the file manipulator from the system menu (list, open, copy, rename, delete, describe, word count, dump, type in Pmacs) and the Librarian's Execute/Save/Load/Classes/Info, CHAL catalogued, saved and loaded through the UI |
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 329 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
+| [`readme/gog_kl1.md`](readme/gog_kl1.md) | 183 | GOG, the parallel version (gog_kl1, IFS No.53): make.com on ref/native, OPERATION.e's session to its end with GOG playing on 4 PIMOS PEs; how far a method's cut reaches (2026-12-27) |
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/kappa2.md`](readme/kappa2.md) | 146 | Kappa-II (IFS No.12), the last: the manual's session from login to TERMINATE; the manual's searches (Table A, Case 1 and 2) and example records matched (2026-12-26) |
@@ -500,6 +501,14 @@ stops at the second step, where the held code names a goal
 first(first(pred)). Page:
 [`readme/kl1graph.md`](readme/kl1graph.md); tape
 `kl1graph_tapes/clause.json`; screens `docs/simpos/screens/kl1graph_*.png`.
+
+**GOG, the parallel version** (gog_kl1, IFS No.53, 2026-12-27), the third
+SIMPOS + PIMOS program and the first on `ref/native`: its 48 KL1 modules
+compiled by its own `make.com`, its 207 ESP files by espc (228 classes);
+OPERATION.e's session runs to its end, every step, with GOG playing white
+on 4 PEs. `python3 psi/gog_kl1.py live`. Page:
+[`readme/gog_kl1.md`](readme/gog_kl1.md); tapes `gog_kl1_tapes/`; screens
+`docs/simpos/screens/gog_kl1_*.png`.
 
 **CHAL** (IFS No.15, 2026-12-08), the first application for SIMPOS
 alone: the README's session typed in CHAL's window runs to `halt.`;

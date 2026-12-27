@@ -63,7 +63,9 @@ INJECT = {'local': 1, 'lifo': 2, 'nowake': 4, 'oldwait': 8, 'no_unify': 16, 'nod
           'lost_wake': 1 << 8, 'racy_count': 1 << 9, 'no_quiet_wait': 1 << 10,
           # src/sched.rs: row 21 (the slit check's resource count), row 20
           # (an inbox bell ends a chain), row 9 (the priority goal stack)
-          'no_consume': 1 << 12, 'no_bell': 1 << 13, 'no_prio': 1 << 14}
+          'no_consume': 1 << 12, 'no_bell': 1 << 13, 'no_prio': 1 << 14,
+          # a collection asked for ends a chain (gog's unload, 2026-12-27)
+          'no_gc_slit': 1 << 15}
 
 STATS = {'runs': 0, 'native_s': 0.0, 'put_cells': 0, 'get_cells': 0, 'puts': 0}
 

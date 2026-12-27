@@ -201,8 +201,11 @@ def install(models, K):
     # :51) and its put_number_complemental/3 (:204) leaves the number as
     # it is: INFERENCE (`~` has no effect here, as there); the name says
     # SIMPOS gave it a meaning ("complemental") that no held text shows.
-    # Before, `\3.3~d` was not a directive: `\s` then took the integer
-    DIRECTIVE = re.compile(r'\\([0-9.@]*)([<~]*)([A-Za-z])')
+    # Before, `\3.3~d` was not a directive: `\s` then took the integer.
+    # `>` (the parallel GOG, 2026-12-27: DISPB3.ESP:97 `\.10>s:  \s`): a
+    # modifier there too (:49), and only `<` changes the side (put_aside/7),
+    # so it is the default, right-justified (INFERENCE)
+    DIRECTIVE = re.compile(r'\\([0-9.@]*)([<~>]*)([A-Za-z])')
     PUTF_TILDE = True        # False: `~` not a modifier, as before (injection putf_tilde_not_a_modifier)
 
     def putf3(m):
@@ -285,7 +288,13 @@ def install(models, K):
                 if not isinstance(a, int) or isinstance(a, bool):
                     raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
                 w, pr = (int(x) for x in ps.split('.'))
-                t = str(int(a))[:pr]
+                # with `<`, the last M digits: the parallel GOG (2026-12-27)
+                # DISPB3.ESP:413-417 writes a time's milliseconds by
+                # `\3.3<d` of Msec+1000, which is their three digits (188 ->
+                # 1188 -> `188`) only so.  INFERENCE from that use, for `<`
+                # only (kwic's cut_list keeps the first ones)
+                t = str(int(a))
+                t = t[-pr:] if left and pr else t[:pr]
                 out.append(t.ljust(w) if left else t.rjust(w))
                 i = mt.end()
                 continue
@@ -335,6 +344,24 @@ def install(models, K):
                     t.set_codes(cs)
                     pad = ' ' * (mm - len(cs))
                     out.append(t.text + pad if left else pad + t.text)
+                i = mt.end()
+                continue
+            if d == 'f' and (mf := re.fullmatch(r'(\d+)\.(\d+)(?:\.(\d+))?', ps)):
+                # the parallel GOG (IFS No.53, 2026-12-27): `\N.M.Kf` and
+                # `\N.Mf`, a floating-point number (DISPB3.ESP:102, :281,
+                # :292 `\6.6.4f`, DS_A_A.ESP:171 `\4.4f`, SCOND.ESP:168
+                # `\3.3f`; candidate values and weights): K digits after the
+                # point (without K, as many as the number needs), the text
+                # cut to M characters and right-justified in N.  INFERENCE:
+                # N and M as `\N.Md` above; K and the digits OURS (kwic's
+                # fncSPutf.esp has no `f`, no held text describes it)
+                a = arg(d)
+                if isinstance(a, bool) or not isinstance(a, (int, K.Flt)):
+                    raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
+                v = float(a.value if isinstance(a, K.Flt) else a)
+                w, pr, kd = int(mf[1]), int(mf[2]), mf[3]
+                t = ('%.*f' % (int(kd), v) if kd else repr(float('%.6g' % v)))[:pr]
+                out.append(t.ljust(w) if left else t.rjust(w))
                 i = mt.end()
                 continue
             if ps and n is None:
