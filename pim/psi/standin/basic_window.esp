@@ -276,6 +276,14 @@ attribute drawings := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64; the body OURS)
 :get_size(W, Wd, Ht) :- Wd = W!w, Ht = W!h;
 
+% :get_maximum_size(W, ^Wd, ^Ht) -- cbcdss (IFS No.69, 2026-12-27): b_tree.esp
+% :672-673, 1244-1245, the size a tree window's world window is made with.
+% INFERENCE: the largest a window can be, the screen (SIMPOS V4.0's tree
+% browser, which this file copies, scrolls a world larger than its view);
+% body OURS.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:get_maximum_size(_, Wd, Ht) :- :get_size(#screen, Wd, Ht);
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-115 p64,
 % window.md §2.1; body OURS): the position in the superior.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64, TM-125 p15 "the position to

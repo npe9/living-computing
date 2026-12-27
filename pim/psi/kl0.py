@@ -5921,6 +5921,10 @@ mendels_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # needs (psi/kl1graph_simpos.py)
 import kl1graph_simpos  # noqa: E402
 kl1graph_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# cbcdss (psi/cbcdss.py, 2026-12-27): the SIMPOS methods its ESP half needs
+# (psi/cbcdss_simpos.py)
+import cbcdss_simpos  # noqa: E402
+cbcdss_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # the FEP store step (2026-11-28): the file-system methods the held
 # pimfep##pimos_directory and pimos_file send (psi/simpos_files.py)
 import simpos_files  # noqa: E402

@@ -1,0 +1,633 @@
+#!/usr/bin/env python3
+"""cbcdss (IFS No.69, ICOT 1992): "An Experimental Circuit Design Support
+System", CAR, a case-based designer of digital circuits: its KL1 half on
+PIMOS and its ESP half on SIMPOS, linked by the FEP's string I/O as MENDELS
+and kl1graph are.  OURS.
+
+    python3 -I psi/cbcdss.py compile [-v]
+        INSTALL:48-50 "catalogue files in the 'car>source>esp' by SIMPOS
+        librarian": the 73 .esp compiled by espc.py, each file into the
+        package its use_package/1 names (car, retriever, psc, sax:
+        INSTALL:43-46)
+    python3 -I psi/cbcdss.py live PROMPT.pkl [--snap DIR] [--session NAME]
+            [--record TAPE] [--shots PREFIX] [--waits]
+        INSTALL:48-49 "First, please compile files in the 'car>source>kl1'
+        by PIMOS shell": the 60 .kl1 compiled by PIMOS's own compiler, then
+        car.doc 2.(6)[2]: `car:top` typed at the shell, on the NATIVE
+        emulator (ref/native; about 40 s for the compile); the ESP half on
+        the PSI (psi/kl0.py), the manual's commands as scripted picks
+        (SESSIONS below).  --snap: the emulator's snapshot of PROMPT.pkl,
+        made there by ref/native/export_image.py if it is not there yet
+    python3 -I psi/cbcdss.py replay TAPE [--session NAME] [--shots PREFIX]
+        the PSI side alone, fed PIMOS's packets from TAPE
+
+car.doc is the archive's own manual (Shift-JIS, 1,606 lines); a line of it is
+cited as car.doc:N.  Third-party files: the archive (docs/nonlocal/ifs/
+exper-apps/pimos/cbcdss.tar.Z, IFS_MANIFEST.md) is read in memory only.
+"""
+import gzip
+import json
+import os
+import pickle
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+NATIVE = os.path.join(HERE, '..', 'ref', 'native')
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
+
+ARCHIVE = 'exper-apps/pimos/cbcdss.tar.Z'
+SRC = 'cbsdss/'
+T0 = time.time()
+
+
+def say(text):
+    print('%6.0fs %s' % (time.time() - T0, text), file=sys.stderr, flush=True)
+
+
+# -- the archive ---------------------------------------------------------------
+
+# The damaged line.  specif.esp:481 and :531 and material.the:5 hold the same
+# broken name: `プラズマデ`, a NUL and eight bytes that are no Shift-JIS text
+# (a conversion's damage: the bytes b8..d7 of the rest shifted), which leaves
+# the clause unreadable.  st_s_menu.esp holds the same list of words whole
+# (`"ジョセフソン素子素子","プラズマディスプレイ","lcd","電荷転送素子"`, HELD),
+# so the name is KNOWN from there.  OURS repair, in memory only.
+DAMAGED = b'\x83v\x83\x89\x83Y\x83}\x83f\x00\x89\xa3\x8dD\x9cD\xe6\xa3\xa4'
+WHOLE = 'プラズマディスプレイ'.encode('shift_jis')
+DAMAGED_IN = {'specif.esp': 2, 'material.the': 1}
+
+
+def archive():
+    """{base name: bytes} of the archive, the damaged name repaired"""
+    import ifs_sweep as X
+    out = {}
+    for n, raw in X.archive(ARCHIVE).items():
+        base = n[len(SRC):] if n.startswith(SRC) else n
+        k = DAMAGED_IN.get(base, 0)
+        assert raw.count(DAMAGED) == k, (base, raw.count(DAMAGED))
+        out[base] = raw.replace(DAMAGED, WHOLE)
+    return out
+
+
+def text(base):
+    """a member as text (the archive is Shift-JIS, esplex.decode)"""
+    from espc import esplex
+    return esplex.decode(archive()[base])[0]
+
+
+# -- the ESP half ("catalogued") -------------------------------------------------
+
+USE_PACKAGE = re.compile(r'^[ \t]*use_package\((\w+)\)[ \t]*\.', re.M)
+PACKAGES = ('car', 'retriever', 'psc', 'sax')       # INSTALL:43-46
+
+_COMPILED = None
+
+
+def package_of(t):
+    """the package a file's use_package/1 names (the Librarian's
+    special_term, psi/cil.py parts()); a file names at most one.  The one
+    file with none (connect-block and the four cgm ones have it commented
+    out) goes to `car`, which its users name (INFERENCE)"""
+    names = set(USE_PACKAGE.findall(t))
+    assert len(names) <= 1, names
+    return names.pop() if names else 'car'
+
+
+def compile_esp():
+    """-> (templates, report): every class, in its package; nothing dropped
+    silently"""
+    global _COMPILED
+    if _COMPILED is None:
+        import espc
+        rep = dict(dropped=[], failed={}, refused=[], packages={}, twice=[])
+        by_pkg = {}
+        for f in sorted(archive()):
+            if not f.endswith('.esp'):
+                continue
+            t = text(f)
+            d, nerr = espc.parse_text(t, f)
+            bad = ['%s: %s' % (f, x) for x in espc.source_refusals(d, f)]
+            rep['dropped'] += bad or ['%s: %d items not parsed' % (f, nerr)] * bool(nerr)
+            by_pkg.setdefault(package_of(t), []).extend(d)
+        assert sorted(by_pkg) == sorted(PACKAGES), sorted(by_pkg)
+        ts = []
+        for pkg, defs in sorted(by_pkg.items()):
+            names = [d['name'] for d in defs if d['kw'] == 'class']
+            rep['twice'] += sorted('%s##%s' % (pkg, n) for n in set(names) if names.count(n) > 1)
+            t, failed = espc.compile_classes(defs, pkg)
+            rep['packages'][pkg] = len(t)
+            rep['failed'].update({'%s##%s' % (pkg, c): str(e) for c, e in failed.items()})
+            ts += t
+        rep['refused'] = [(x.id, k, why, str(det)) for x in ts for k, why, det in x.refusals]
+        _COMPILED = ts, rep
+    return _COMPILED
+
+
+# -- the KL1 half ----------------------------------------------------------------
+
+# PIMOS refuses a compile into the login's package pimos, so the sweep's
+# `work` (OURS, ref/pimm/ifs_rows.py WORK); INSTALL names no KL1 package
+PACKAGE_LINE = 'setenv task:package=work'
+GOAL = 'car:top'                                    # car.doc 2.(6)[2]
+
+
+def kl1_files():
+    return sorted(n[:-4] for n in archive() if n.endswith('.kl1'))
+
+
+def install_lines():
+    return [PACKAGE_LINE, 'compile([%s])' % ','.join('"%s"' % n for n in kl1_files())]
+
+
+def compile_report(window):
+    """the compiler's window -> (modules `Compile Succeeded`, error lines)"""
+    ok = window.count('Compile Succeeded')
+    bad = [ln for ln in window.splitlines() if '!ERROR!' in ln or 'Compile Failed' in ln]
+    return ok, bad
+
+
+# PIMOS's heap limit (cells).  The sweep's 50M asks for a collection only past
+# the memory's end once the heap sits in its third to-space (100M + 50M > 134M:
+# `heap full`, OBSERVED at 256,885,051 instructions); 40M asks before it.  OURS
+HEAP_LIMIT = 40_000_000
+BUDGET = 60_000_000_000
+CHECKPOINT_PASSWORD = ''        # mendels.CHECKPOINT_PASSWORD, OURS there
+
+
+def native_bridge():
+    """ref/native/fep_bridge.py as a module (its name is also psi's)"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('native_fep_bridge',
+                                                  os.path.join(NATIVE, 'fep_bridge.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class NativePim:
+    """PIMOS on the native emulator from PROMPT.pkl's snapshot; its FEP is
+    ref/pimm/fep.py here, at the other end of the binary's pipe.  The compile
+    runs with every device fep.py's; from `car:top` on the FEP is a bridge
+    (fep_bridge.BridgeFep) whose string I/O (601), files (201-205) and
+    windows (104) are the PSI's, as on MENDELS's execute route.
+
+    The binary asks IDLE when PIMOS has nothing to run; run() leaves that
+    question open while the PSI works, and answers it at the next run()."""
+
+    def __init__(self, snap, budget=BUDGET):
+        import ifs_sweep as X
+        import longrun_ipl as L
+        NB = native_bridge()
+        with open(os.path.join(snap, 'fep.pkl'), 'rb') as f:
+            dev, _loaded, _info = pickle.load(f)
+        for n in kl1_files():
+            L.add_home_file(n + '.kl1', text(n + '.kl1').encode('euc_jp'))
+        X.install_listing()
+        dev.open_file, dev.list_dir = L.kernel_file, L.home_listing
+        dev.script = [('getl', ln) for ln in install_lines()]
+        self.dev, self.log0, self.done, self.asked = dev, len(dev.log), None, False
+        self.proc = subprocess.Popen(
+            [NB.BINARY, 'run', snap, '--pipe', '--budget', str(budget),
+             '--heap-limit', str(HEAP_LIMIT)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        self.serve_one = NB
+        self.run()
+        self.compiled = compile_report(self.window())
+        say('compile: %d modules, errors %r' % (self.compiled[0], self.compiled[1]))
+        self.bridge()
+
+    def bridge(self):
+        import fep_bridge as FB
+        dev = self.dev
+        dev.__class__ = type('CbcdssFep', (FB.BridgeFep,),
+                             dict(BRIDGED=(601, 201, 202, 203, 204, 205, FB.fepm.CREATE_WINDOW)))
+        dev.bridged, dev.to_psi = set(), []
+        dev.script = [('getl', GOAL)]
+
+    def window(self):
+        return ''.join(t for _d, t in self.dev.log[self.log0:])
+
+    def reply(self, s):
+        self.proc.stdin.write(s + '\n')
+        self.proc.stdin.flush()
+
+    def run(self):
+        """PIMOS run until it has nothing to do; -> its packets for the PSI"""
+        dev = self.dev
+        if self.done is not None:
+            return []
+        if self.asked:
+            if not (dev.replies or dev.idle()):
+                return []
+            self.asked = False
+            self.reply('1')
+        while True:
+            line = self.proc.stdout.readline()
+            if not line:
+                raise RuntimeError('pimnative ended (status %s)' % self.proc.wait())
+            f = line.rstrip('\n').split(' ')
+            if f[0] == 'DONE':
+                self.done = json.loads(line[5:])
+                say('PIMOS ended: %s' % self.done['stop'])
+                break
+            if f[0] == 'IDLE':
+                if not getattr(dev, 'to_psi', None) and dev.idle():
+                    self.reply('1')
+                    continue
+                self.asked = True
+                break
+            if f[0] == 'MAXBUF':
+                self.reply(str(dev.MAX_BUFFER))
+                continue
+            assert f[0] == 'CMD', line[:80]
+            data = b'' if f[7] == '-' else bytes.fromhex(f[7])
+            dev.ticks = int(f[6])
+            got = dev.command(int(f[1]), int(f[2]), bytes.fromhex(f[3]), int(f[4]), int(f[5]), data)
+            self.reply('NONE' if got is None else
+                       'OK %d %s' % (got[0], got[1].hex() if got[1] else '-'))
+        out = getattr(dev, 'to_psi', [])
+        dev.to_psi = []
+        return out
+
+    def end(self):
+        """the binary told there is nothing more; -> its DONE numbers"""
+        if self.done is None:
+            self.reply('0')
+            line = self.proc.stdout.readline()
+            assert line.startswith('DONE '), line[:80]
+            self.done = json.loads(line[5:])
+        self.proc.stdin.close()
+        self.proc.wait()
+        return self.done
+
+
+def snapshot(pkl, snap):
+    """the native snapshot of PKL at SNAP (made if absent)"""
+    if not os.path.exists(os.path.join(snap, 'fep.pkl')):
+        os.makedirs(snap, exist_ok=True)
+        subprocess.run([sys.executable, '-I', os.path.join(NATIVE, 'export_image.py'), pkl, snap],
+                       check=True)
+    return snap
+
+
+# -- the PSI side ----------------------------------------------------------------
+
+# car.doc 2.(5) and INSTALL:21-41: the directories under the user's home and
+# what goes where, by extension (HELD placement).  The home is pmpsi's
+HOME = '>sys>user>pmpsi'
+DATA = HOME + '>car>data'
+DATA_DIRS = ['application', 'graphic', 'output', 'save', 'system']
+PLACE = {'case': 'application', 'anal': 'output', 'a_save': 'save', 'dat': 'system',
+         'the': 'system', 'rule': 'system', 'exe': 'system', 'exeF': 'system'}
+
+
+def data_files():
+    """[(directory, name, 16-bit words)] of the archive's data files, as
+    INSTALL "2.2 Files Store" places them: text as its JIS words, a tab 9,
+    a line end 10 (txtstrct.file_codes).  failN.exe is a PIMOS object file
+    (its first word 5502h) that a kanji-code conversion on the way to the
+    archive filled with ESC $ B and ESC ( B (MEASURED): those are taken out
+    again; what is left ends inside its first module (asm/unlsav.py), so it
+    is placed as it is and cannot be loaded"""
+    import txtstrct
+    out = []
+    for n, raw in sorted(archive().items()):
+        ext = n.rsplit('.', 1)[-1]
+        if ext not in PLACE:
+            continue
+        if n == 'failN.exe':
+            raw = re.sub(rb'\x1b(\$B|\(B)', b'', raw)
+            assert raw[:2] == b'\x55\x02' and len(raw) % 2 == 0
+            words = [raw[i] << 8 | raw[i + 1] for i in range(0, len(raw), 2)]
+        else:
+            words = txtstrct.file_codes(text(n))
+        out.append((PLACE[ext], n, words))
+    return out
+
+
+class PsiSide:
+    """fep_bridge's PSI side (the boot program, the held front end, the
+    coordinator) with cbcdss's classes in their packages and its data files
+    in the home; no login typed (PIMOS's checkpoint is logged in), pmpsi
+    registered with the checkpoint's password as MENDELS registers it.  The
+    boot lines are kl1graph.PsiSide's."""
+
+    def __init__(self, actions=(), max_steps=2_000_000_000):
+        import espc
+        import fep_bridge as FB
+        import kl0 as K
+        import mendels as M
+        import simpos_fs as FS
+        import windev
+        ts, failed = espc.compile_text(FB.BOOT, 'simpos')
+        assert not failed
+        self.esp, self.report = compile_esp()
+        lib = K.load_six()
+        for t in espc.standins() + ts + self.esp:
+            lib.add(t)
+        m = K.Machine(lib, max_steps=max_steps)
+        saved = FS.EMPTY_DIRS
+        FS.EMPTY_DIRS = list(saved) + ['%s>%s' % (DATA, d) for d in DATA_DIRS]
+        try:
+            FS.mount(m)
+        finally:
+            FS.EMPTY_DIRS = saved
+        M.install_fonts(m)
+        # kanji_28 (window.esp:16, adviser.esp:1373) is not held: its name is
+        # entered for kanji_16.font's file, as ICOTEXT, sum and GOG have it
+        # (OURS-SUBSTITUTE, psi/fonts/README.md)
+        M.substitute_font(m, 'kanji_28.font', 'kanji_16.font')
+        windev.device(m).fallback = True
+        M.install_row_files(m, [('%s>%s>%s' % (DATA, d, n), w) for d, n, w in data_files()])
+        m.reset()
+        U = K.ClassRef('simpos##user')
+        for _ in m.solve_send(U, 'register', [K.Str(FS.USER), K.Str(CHECKPOINT_PASSWORD),
+                                              K.Atom('general'), U]):
+            break
+        (prog,) = K.call_class_method(m, 'simpos##b3n_boot', 'create', [K.Var()])[0]
+        (fi,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
+        (fo,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
+        m.set_slot(prog, 'fe_in', fi[0])
+        m.set_slot(prog, 'fe_out', fo[0])
+        inner = self.inner = FB.PsiSide.__new__(FB.PsiSide)
+        inner.fe_in, inner.fe_out, inner.m, inner.prog = fi[0], fo[0], m, prog
+        inner.script = dict(login=[], shell=[])
+        inner.user, inner.shell = [], []
+        inner.user_at = inner.shell_at = None
+        inner.windows, inner.getl, inner.exchanges = set(), False, 0
+        self.m = m
+        self.actions = list(actions)
+        self.given = []         # (exchange, what) of each action given
+        self.shots = []         # (label, png bytes): before each action, and the end
+        self.ended = None       # why the script stopped early: the pick not found
+
+    @property
+    def exchanges(self):
+        return self.inner.exchanges
+
+    def shot(self, label):
+        import windev
+        self.shots.append((label, windev.png_bytes(windev.device(self.m).frame)))
+
+    def next_action(self):
+        """the next action's coordinator events, or [] (none left, or its
+        item is not on the screen: `ended` says so)"""
+        import fep_bridge as FB
+        act = self.actions[0]
+        kind = act[0]
+        what = ' '.join(str(x) for x in act)
+        if kind == 'pick':
+            found = [i for i in menu_items(self.m) if i['label'] == act[1]]
+            if not found:
+                self.ended = 'no item %r on the screen; its items: %r' % (
+                    act[1], [i['label'] for i in menu_items(self.m)][:60])
+                return []
+            it = found[0]
+            ev = [['mouse', 'l', it['x'], it['y']]] * (1 if it['selected'] else 2)
+        elif kind == 'keys':
+            ev = FB.key_script(act[1])
+        elif kind == 'leave':
+            # the mouse taken off a temporary window ("マウスをはずすまで",
+            # message_w.esp wait/1): to the screen's lower right corner
+            ev = [['move', 1270, 940]]
+        else:
+            ev = [act]
+        self.actions.pop(0)
+        self.shot(re.sub(r'\W+', '_', what).strip('_').lower() or 'action')
+        self.given.append((self.exchanges + 1, what))
+        say('action: %s' % what)
+        return [FB.event(e) for e in ev]
+
+    def run(self, exchange):
+        inner = self.inner
+
+        def wrapped(from_psi):
+            out = exchange(from_psi)
+            if not out and not inner.user and self.actions and self.ended is None:
+                inner.user = self.next_action()
+            return out
+        stop = inner.run(wrapped)
+        self.shot('stop')
+        return stop
+
+    def where(self):
+        return self.inner.where()
+
+
+def items_of(t):
+    """a kl0 list (frozen or not) as a Python list"""
+    import kl0 as K
+    t, out = K.deref(t), []
+    while isinstance(t, K.Cons):
+        out.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    return out
+
+
+def label_text(s):
+    """a string's JIS cells as text, the full-width letters, digits and
+    signs as ASCII (unicodedata NFKC; the PSI has one code for both)"""
+    import kanji_font
+    import unicodedata
+    return ''.join(unicodedata.normalize('NFKC', kanji_font.char(c) or '?') for c in s.codes())
+
+
+def menu_items(m):
+    """Every item that can be chosen on the screen: [{label, x, y, selected}],
+    (x, y) the item's middle on the device, `selected` whether a click there
+    counts at once (a pop-up, or a menu in the selected window; elsewhere the
+    first click only selects the window, TM-115 p111).  Read from the
+    stand-ins' own slots (menu_pane.esp, basic_window.esp, as_menu.esp), with
+    their layout rules; the click itself goes through them."""
+    import kl0 as K
+    C = K.ClassRef('simpos##coordinator')
+
+    def slot(o, n):
+        return K.deref(m.get_slot(o, n))
+    out = []
+    pane = slot(C, 'menu_pane')
+    if isinstance(pane, K.Instance):
+        x = slot(pane, 'x') + 2
+        for col, w in zip(items_of(slot(pane, 'columns')), items_of(slot(pane, 'widths'))):
+            for r, it in enumerate(items_of(col)):
+                if K.deref(it.args[1]) != K.Atom('no_select'):
+                    y = slot(pane, 'items_top') + r * (slot(pane, 'ch') + 2) + slot(pane, 'ch') // 2
+                    out.append(dict(label=label_text(K.deref(it.args[0])), x=x + w // 2, y=y,
+                                    selected=True, on='pop-up'))
+            x += w
+    sel = slot(C, 'selected')
+
+    def cell(w):
+        f = slot(w, 'font')
+        if isinstance(f, K.Instance):
+            return slot(f, 'width'), slot(f, 'height')
+        return 11, 14
+
+    def insets(w):
+        b = slot(w, 'border_width') if slot(w, 'border_flag') == K.Atom('on') else 0
+        g = 1 if slot(w, 'margin_flag') == K.Atom('on') else 0
+        lh = 0
+        if slot(w, 'label_flag') == K.Atom('on'):
+            f = slot(w, 'label_font')
+            lh = (slot(f, 'height') if isinstance(f, K.Instance) else 14) + 4
+        return b + g, b + lh + g
+
+    def walk(w, ox, oy, top):
+        """W's outer corner at (OX, OY)"""
+        try:
+            menu = slot(w, 'menu')
+        except (KeyError, K.Refusal):
+            return
+        l, t = insets(w)
+        ix, iy = ox + l, oy + t
+        if menu == K.Atom('yes'):
+            cw, ch = cell(w)
+            iw, ih = slot(w, 'w') - 2 * l, slot(w, 'h') - t - l
+            cols = items_of(slot(w, 'items'))
+            if not (cols and (isinstance(cols[0], K.Cons) or cols[0] == K.NIL)):
+                cols = [cols]
+            x = ix
+            for col in cols:
+                its = items_of(col) if not isinstance(col, list) else col
+                wd = max([len(K.deref(i.args[0]).codes()) for i in its] + [0]) + 2
+                wd = iw if len(cols) == 1 else wd * cw
+                for r, it in enumerate(its):
+                    y = iy + r * (ch + 2)
+                    if y + ch + 2 > iy + ih or x >= ix + iw:
+                        break
+                    if K.deref(it.args[1]) != K.Atom('no_select'):
+                        out.append(dict(label=label_text(K.deref(it.args[0])),
+                                        x=min(x + wd // 2, ix + iw - 2), y=y + ch // 2,
+                                        selected=sel is top, on=w.cid))
+                x += wd
+        try:
+            inferiors = items_of(slot(w, 'shown_inferiors'))
+        except (KeyError, K.Refusal):
+            inferiors = []
+        for i in inferiors:
+            walk(i, ix + slot(i, 'x'), iy + slot(i, 'y'), top)
+    for w in items_of(slot(C, 'windows')):
+        try:
+            walk(w, slot(w, 'x'), slot(w, 'y'), w)
+        except (KeyError, K.Refusal):
+            continue
+    return out
+
+
+# -- the sessions ------------------------------------------------------------------
+
+# car.doc 2.(6)[2]: "initialize, analyze, retrieve, combine, graphic, store",
+# initialize first; "using data already saved, a design may be started from
+# the middle": the archive's own saved problem Aircon6.anal is retrieve's
+# input and REF10.case the case base.  The picks are the menus' own labels
+SESSIONS = {
+    # start, then EXIT (ioDevice.esp exit_check/1 asks `exit?`)
+    'start': [['pick', 'EXIT'], ['pick', 'yes']],
+    # car.doc 3.1
+    'initialize': [['pick', 'initialize'], ['pick', 'REF10'], ['leave'],
+                   ['pick', 'EXIT'], ['pick', 'yes']],
+}
+
+
+def live(pkl, snap, session='start', record=None):
+    import fep_bridge as FB
+    import mendels as M
+    from concurrent.futures import ThreadPoolExecutor
+    snapshot(pkl, snap)
+    with ThreadPoolExecutor(1) as ex:       # the compile runs in the binary meanwhile
+        started = ex.submit(NativePim, snap)
+        psi = PsiSide(SESSIONS[session])
+        pim = started.result()
+    tape = []
+    try:
+        stop = psi.run(M.pim_exchange(pim, tape))
+        stop = '%s: %s' % (stop.cause, stop.detail) if stop else None
+    except Exception as e:      # noqa: BLE001 -- a stop, reported
+        import traceback
+        traceback.print_exc()
+        stop = '%s: %s' % (type(e).__name__, e)
+        psi.shot('stop')
+    done = pim.end()
+    result = dict(stop=stop, ended=psi.ended, left=len(psi.actions), where=psi.where(),
+                  window=pim.window()[-3000:], compiled=pim.compiled[0],
+                  instructions=done['instructions'], pim_stop=str(done['stop'])[:200],
+                  exchanges=len(tape), given=psi.given)
+    if record:
+        with gzip.GzipFile(record, 'wb', mtime=0) as f:
+            f.write(json.dumps(dict(session=session, exchanges=tape, result=result)).encode())
+    return result, psi, pim
+
+
+def load_tape(path):
+    with gzip.open(path) as f:
+        return json.loads(f.read())
+
+
+def replay(path, session=None, lenient=False):
+    """the PSI side alone, fed the tape's packets.  -> (stop, psi, left)"""
+    import mendels as M
+    tape = load_tape(path)
+    psi = PsiSide(SESSIONS[session or tape['session']])
+    left = list(tape['exchanges'])
+    stop = psi.run(M.tape_exchange(psi.inner, left, lenient))
+    return stop, psi, left
+
+
+def write_shots(psi, prefix):
+    out = []
+    for n, (label, data) in enumerate(psi.shots, 1):
+        out.append('%s_%d_%s.png' % (prefix, n, label))
+        with open(out[-1], 'wb') as f:
+            f.write(data)
+    return out
+
+
+def option(argv, name, default=None):
+    return argv[argv.index(name) + 1] if name in argv else default
+
+
+def main(argv):
+    if len(argv) > 2 and argv[1] in ('live', 'replay'):
+        if argv[1] == 'live':
+            snap = option(argv, '--snap', os.path.join(os.path.dirname(os.path.abspath(argv[2])),
+                                                       'native-prompt'))
+            result, psi, _pim = live(argv[2], snap, option(argv, '--session', 'start'),
+                                     option(argv, '--record'))
+            for k, v in result.items():
+                print('%s: %s' % (k, v))
+        else:
+            stop, psi, left = replay(argv[2], option(argv, '--session'), '--lenient' in argv)
+            print('stop: %s: %s' % (stop.cause, stop.detail) if stop else 'stop: none')
+            print('ended: %s' % psi.ended)
+            print('where: %r' % (psi.where(),))
+            print('exchanges left: %d; given %r' % (len(left), psi.given))
+        if '--waits' in argv:
+            import mendels as M
+            for c in M.waiting_chains(psi.m):
+                if any(isinstance(x, str) and x.split('##')[0] in PACKAGES for x in c):
+                    print('waits: ' + ' < '.join(map(str, c[:14])))
+        if '--shots' in argv:
+            for p in write_shots(psi, option(argv, '--shots')):
+                print('shot: ' + p)
+        return 0
+    if len(argv) > 1 and argv[1] == 'compile':
+        ts, rep = compile_esp()
+        print('classes compiled: %d (%s); failed: %d; twice: %r' % (
+            len(ts), ', '.join('%s %d' % kv for kv in sorted(rep['packages'].items())),
+            len(rep['failed']), rep['twice']))
+        print('items dropped by the parser: %d' % len(rep['dropped']))
+        print('predicates refused: %d' % len(rep['refused']))
+        if '-v' in argv:
+            for r in rep['dropped'] + sorted(rep['failed'].items()) + rep['refused']:
+                print('  %s' % (r,))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_multi_select_scrolling_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the multiple-select
+% menus).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: window.esp:901, :924, :1311, :1374-1416,
+% adviser.esp:1461, :1515, :1533.
+%
+% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): standard_
+% the complete form of multiple_select_scrolling_menu.esp, whose policy
+% the held callers here ask for too: analyzer.esp:494-520 make_path_list/6
+% takes `abort` (an item of type abort with no item_id), `all` (a common
+% item's id) or the list of the pick_up items chosen (on `DO IT`, type
+% do_it).
+
+class standard_multi_select_scrolling_menu has
+
+nature
+        multiple_select_scrolling_menu;
+
+end.

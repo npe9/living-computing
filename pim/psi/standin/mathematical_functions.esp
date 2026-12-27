@@ -55,6 +55,11 @@ class mathematical_functions has
 % INTERPOLATED (as sqrt/3 above: USAGE imi_draw_win.esp; numerics OURS)
 % LABEL: INFERENCE
 :atan(_Class, Y, X, R) :- float(Y, FY), float(X, FX), atan2(FY, FX, R);
+% cbcdss (IFS No.69, 2026-12-27): flow_win.esp:496-499 `:atan(#..., FY/FX,
+% Ra), Th0 is 180.0 * Ra / pi`: the arctangent of one number, in radians
+% (numerics OURS, atan/4's).
+% LABEL: INFERENCE (USAGE cbcdss)
+:atan(_Class, X, R) :- float(X, F), atan_of(F, R);
 
 local
 float(X, X) :- floating_point(X), !;

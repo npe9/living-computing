@@ -1,0 +1,16 @@
+% SCAFFOLDING stand-in for SIMPOS's class `temporary_scrolling_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6, the scrolling menus).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: window.esp:107, the browser's menu
+% (b_w_man.esp browser/1), `size(150,300)`.
+%
+% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): as
+% standard_temporary_scrolling_menu.esp, without standard_ (no difference
+% is modelled).
+
+class temporary_scrolling_menu has
+
+nature
+        standard_temporary_scrolling_menu;
+
+end.

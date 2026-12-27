@@ -1,0 +1,27 @@
+% SCAFFOLDING stand-in for SIMPOS's class `standard_popup_multi_column_menu`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3, §1.6).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: window.esp:104, :681 the verb search
+% menu, data_flow.esp:1360.
+%
+% THE NATURE LIST IS INFERENCE (window.md §1.6, the name's parts): popup_
+% as in standard_popup_scrolling_menu.esp; multi_column_ as
+% standard_multi_column_menu.esp, items_list a list of columns.
+
+class standard_popup_multi_column_menu has
+
+nature
+        labeled_sash,
+        as_menu,
+        as_multiple_column,
+        as_single_select,
+        as_mouse_input,
+        popup_window;
+
+instance
+
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18: the item_id; as
+% essential_scrolling_menu.esp read/2; the body OURS)
+:read(W, Code) :- :get(W!buffer, {_, Code, _, _, _});
+
+end.

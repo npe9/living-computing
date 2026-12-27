@@ -174,6 +174,13 @@ attribute menu_background := white, help_click := off;
         melt(W!items, Items), without_label(Items, String, Is), to_slot(Is, ItemsF),
         W!items := ItemsF, :redraw(W);
 
+% :delete_items(M, Ids) -- cbcdss (IFS No.69, 2026-12-27): data_f_s.esp:89
+% `:delete_items(ComW,[modify,do_it,abort])`, the items of each id.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE; body
+% OURS)
+:delete_items(_, []) :- !;
+:delete_items(W, [Id | Ids]) :- :delete_item(W, Id), :delete_items(W, Ids);
+
 % INTERPOLATED (selector and arguments USAGE `(M, Id, on|off)`, see the
 % head; body OURS): the item's status, drawn reversed when on.
 % LABEL: INFERENCE (on/off of an item by its id, USAGE; reversed TM-125 p12
@@ -227,7 +234,42 @@ attribute menu_background := white, help_click := off;
         W!items := ItemsF, :redraw(W);
 :change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
 
+% cbcdss (IFS No.69, 2026-12-27): the multiple-column forms.
+% `:add_item(M, Item, Column, Position)` b_ot_win.esp:78 (columns 0..3 of a
+% menu made with items_list([[],[],[],[]])), circuit_c.esp:215, data_flow.esp
+% :377; `:add_items(M, Items, Column, Position)` b_tree.esp:791, 1368,
+% special_i.esp:25: add_item/3 and add_items/3 in the column Column, counted
+% from 0 (INFERENCE from b_ot_win.esp's Column =< 3; a column the items do
+% not have yet is made empty: OURS, clear_items/1 leaves none).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE; body
+% OURS)
+:add_item(W, Item, Column, Position) :- :add_items(W, [Item], Column, Position);
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE; body
+% OURS)
+:add_items(W, Items, Column, Position) :-
+        impure_items(Items, New),
+        melt(W!items, Items1), as_columns(Items1, Cs),
+        in_column(Cs, New, Column, Position, Is), to_slot(Is, ItemsF),
+        W!items := ItemsF, regrown(W),
+        :redraw(W);
+
+% `:retrieve_all_strings(M, ^Strings)` cbcdss contex.esp:68-75: the items'
+% strings in the menu's order (INFERENCE: it reads the one string of a
+% one-item menu back as a term; body OURS).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE)
+:retrieve_all_strings(W, Strings) :- melt(W!items, Items), columns(Items, Cs),
+        strings_of(Cs, Strings);
+
 local
+as_columns([], []) :- !;
+as_columns(Items, Cs) :- columns(Items, Cs);
+in_column([C | Cs], New, 0, P, [C1 | Cs]) :- !, inserted(C, New, P, C1);
+in_column([], New, 0, _, [New]) :- !;
+in_column([C | Cs], New, N, P, [C | Ds]) :- !, in_column(Cs, New, N - 1, P, Ds);
+in_column([], New, N, P, [[] | Ds]) :- in_column([], New, N - 1, P, Ds);
+strings_of([], []) :- !;
+strings_of([[] | Cs], Ss) :- !, strings_of(Cs, Ss);
+strings_of([[I | Is] | Cs], [S | Ss]) :- vector_element(I, 0, S), strings_of([Is | Cs], Ss);
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.

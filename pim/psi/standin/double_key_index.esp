@@ -1,0 +1,56 @@
+% SCAFFOLDING stand-in for SIMPOS's class `double_key_index`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost (docs/simpos/subsystems/window.md §0.3: a pool class, not printed).  cbcdss (IFS
+% No.69, psi/cbcdss.py), 2026-12-27: the slots vertical_lane,
+% horizontal_lane, st_blvd (bac_data.esp:30-31, 40), the lanes and
+% crossings of the block diagram by {street, boulevard}.
+%
+% PRINTED (prose only): TR-056 p7 (PDF p9): an index gives an object by its
+% key.  INFERENCE from the held callers (bac_data.esp:131-140 set_double/5,
+% get_double/5: `:put_at(I, F, Key1, Key2)`, `:get_at(I, F, Key1, Key2)`):
+% an index of two keys, one object to a pair (put_at/4 replaces, as the
+% monogyny index's put_at/3), create/3's third argument the hash array's
+% size (as hash_index create/3's; every held call gives 100).
+% OURS: the model, a monogyny_list_index under the vector {Key1, Key2}
+% (compared by its elements), and the order of the contents.
+
+class double_key_index has
+
+% LABEL: INTERPOLATED (selector USAGE cbcdss bac_data.esp:30; body OURS)
+:create(Class, I, Size) :- integer(Size), :new(Class, I);
+
+instance
+
+% OURS: the entries, [[Object, Key1, Key2], ...], newest last.
+attribute entries := [];
+
+% LABEL: INTERPOLATED (selector USAGE cbcdss bac_data.esp:134; replacing
+% INFERENCE; body OURS)
+:put_at(I, Object, Key1, Key2) :- melt(I!entries, L),
+        without(L, Key1, Key2, R), appended(R, [[Object, Key1, Key2]], N),
+        freeze(N, F), I!entries := F;
+% LABEL: INTERPOLATED (selector USAGE cbcdss bac_data.esp:138; fails when
+% the pair has none, as list_index get_at/3; body OURS)
+:get_at(I, Object, Key1, Key2) :- melt(I!entries, L),
+        found(L, Key1, Key2, O), !, Object = O;
+% LABEL: INTERPOLATED (selector USAGE cbcdss bac.esp, as the other
+% indexes' clear/1; body OURS)
+:clear(I) :- I!entries := [];
+% LABEL: INTERPOLATED (as the other indexes' get_contents/2; body OURS)
+:get_contents(I, Objects) :- melt(I!entries, L), objects(L, Objects);
+
+local
+without([], _, _, []) :- !;
+without([[_, K1, K2] | L], Key1, Key2, L) :- K1 == Key1, K2 == Key2, !;
+without([E | L], Key1, Key2, [E | R]) :- without(L, Key1, Key2, R);
+
+found([[O, K1, K2] | _], Key1, Key2, O) :- K1 == Key1, K2 == Key2, !;
+found([_ | L], Key1, Key2, O) :- found(L, Key1, Key2, O);
+
+appended([], L, L) :- !;
+appended([X | L1], L2, [X | L3]) :- appended(L1, L2, L3);
+
+objects([], []) :- !;
+objects([[O, _, _] | L], [O | R]) :- objects(L, R);
+
+end.
