@@ -280,6 +280,18 @@ attribute stays := no;
         melt(M!status, Status1), without_key(Status1, Id, Ss),
         freeze([[Id, Status] | Ss], StatusF), M!status := StatusF;
 
+% KWIC in ESP (IFS No.47, 2026-12-27): `:assign_window(Menu)`,
+% `:resign_window(Menu)` around the use of a menu made with nature([
+% as_menu_input,with_shared_window]), HELD USAGE kwic-esp windows.esp:660-
+% 708 (the names typed before, 入力履歴): no-ops, as basic_window.esp's
+% assign_window/2 (any process may read any menu here).
+% INTERPOLATED (selectors USAGE; body OURS)
+% LABEL: INFERENCE
+:assign_window(_);
+% INTERPOLATED (selector USAGE, above; body OURS)
+% LABEL: INFERENCE
+:resign_window(_);
+
 local
 drained(S) :- :try_to_get(S, _), !, drained(S);
 drained(_);

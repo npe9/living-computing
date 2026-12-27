@@ -481,6 +481,158 @@
     "test_inspector_started",
     "test_tracer_ended"
    ]
+  },
+  {
+   "name": "trace_capsule_not_defined",
+   "file": "psi/cil.py",
+   "old": "TRACE_PROGRAM = (':-define test.', ",
+   "new": "TRACE_PROGRAM = (",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_compiled_in_the_editor",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "trace_expand_left_off",
+   "file": "psi/cil.py",
+   "old": "('expand_on', _clicks('expand'))",
+   "new": "('expand_on', ['quiet'])",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "trace_module_not_on",
+   "file": "psi/cil.py",
+   "old": "('module_on', _clicks('module_a'))",
+   "new": "('module_on', ['quiet'])",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "on_off_menu_read_twice",
+   "file": "psi/cil.py",
+   "old": ":read(W, _) :- :slot(W, on_off), !, fail;\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_gate_menu_closed"
+   ]
+  },
+  {
+   "name": "see_buffer_missing",
+   "file": "psi/cil.py",
+   "old": ":see_buffer(W, Code) :- :try_to_see(W!buffer, {_, Code, _, _, _});\n",
+   "new": "",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "suspended_reader_woken",
+   "file": "psi/cil.py",
+   "old": "    p = (free or frames)[0]\n",
+   "new": "    p = frames[0]\n",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "nameless_class_refused",
+   "file": "psi/cil.py",
+   "old": "        return m.fail() if unbound_class_id(m.x[0]) else shared(m)\n",
+   "new": "        return shared(m)\n",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "buffer_without_name_fails",
+   "file": "psi/cil.py",
+   "old": "isinstance(f, K.Instance) else K.Atom('nil')\n    return m.proceed() if m.unify(m.x[0], p) else m.fail()",
+   "new": "isinstance(f, K.Instance) else None\n        if p is None:\n            return m.fail()\n    return m.proceed() if m.unify(m.x[0], p) else m.fail()",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_compiled_in_the_editor",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "on_off_item_not_turned",
+   "file": "psi/standin/scrolling_on_off_menu.esp",
+   "old": "        other(S0, S),\n",
+   "new": "        S = S0,\n",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "prompt_in_inferior_form_unread",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "        next_key(Window, X),\n        answered(",
+   "new": "        :next_input(Window!interpreter, X),\n        answered(",
+   "tests": [
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_answer",
+    "test_compiled_in_the_editor",
+    "test_gate_menu_closed",
+    "test_one_key_a_leash_point",
+    "test_printed_trace"
+   ]
+  },
+  {
+   "name": "putf_window_pool_unused",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "pool_given(Window, B), :putf(B, F, A),",
+   "new": ":putf(B, F, A),",
+   "tests": [
+    "psi/test_cil.py::Shared",
+    "psi/test_cil.py::Trace"
+   ],
+   "expect": [
+    "test_printed_trace",
+    "test_putf_window_operators"
+   ]
   }
  ]
 }

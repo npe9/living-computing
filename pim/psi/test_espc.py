@@ -2806,6 +2806,7 @@ class Standins(unittest.TestCase):
         'simpos##mt_utility_window', 'simpos##string_buffer', 'simpos##system_tracer',
         'simpos##tape_access_status', 'simpos##tape_device', 'simpos##tape_file', 'simpos##tape_file_tap',
         'simpos##tape_multi_volume', 'simpos##unlabeled_volume', 'simpos##variable_length_tape_file',
+        'simpos##scrolling_on_off_menu',                                    # CIL's tracer (2026-12-27)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

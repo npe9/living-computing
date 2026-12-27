@@ -104,9 +104,15 @@ attribute markers := [];
 % LABEL: INFERENCE (USAGE euod; the body OURS)
 :get_marker_type(W, M, T) :- T = M!type;
 % INTERPOLATED: reshape_marker/7, see get_marker_type/3 just above.
+% The place and size are in the window's inside units (2026-12-27: both
+% callers count them in text columns and rows, proof1.esp:381-388 from
+% get_inside_size/3; before, the sheet's markers were a few dots at its
+% top left), kept in dots.
 % LABEL: INFERENCE (USAGE euod; the body OURS)
 :reshape_marker(W, M, X, Y, Wd, Ht, T) :- marker_type(T), S = M!shown,
-        :erase_marker(W, M), M!x := X, M!y := Y, M!w := Wd, M!h := Ht, M!type := T,
+        :get_inside_units(W, UX, UY),
+        :erase_marker(W, M), M!x := X * UX, M!y := Y * UY,
+        M!w := Wd * UX, M!h := Ht * UY, M!type := T,
         again(W, M, S);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body

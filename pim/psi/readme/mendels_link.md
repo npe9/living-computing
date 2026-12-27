@@ -445,7 +445,7 @@ checks; all 19 were run again on the final file, with this result):
 | get_superior answers 0 | test_sys_click, test_sys_shown |
 | the text buffer not drawn in the form (no set_pane) | test_replay, test_sys_shown |
 | getl on an inferior not refused (reads the interpreter) | test_sys_refused |
-| read_with_prompt on an inferior not refused | test_sys_refused |
+| read_with_prompt on an inferior not refused | test_sys_refused (no longer plantable: stood in since CIL's trace, 2026-12-27) |
 | set_input_buffer on an inferior not refused | test_sys_refused |
 | mendels.py: the phase/2 watch off | test_replay |
 | mendels.py: the watch fires on any failure inside phase/2 (a clause tried) | test_replay |

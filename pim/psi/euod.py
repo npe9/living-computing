@@ -581,7 +581,105 @@ LISTING = [('debugger', ['click r %d %d' % SYSTEM_MENU, 'click r %d %d' % SYSTEM
                          'click l 730 589', 'quiet']),
            ('listing', [('text', ':print(#euodhilos##kk_print,"ras:THEORY>pred>syntax",full).'), 'key enter',
                         'quiet', 'quiet', 'quiet'])]
-ROUTES = {'start': SESSION, 'print': SESSION[:5] + PRINT + LISTING}
+
+
+# ---- the route p107: the rest of the slides' p107 (思考シート上の操作)
+# The syntax has p107's letters C, D and E too (OURS: basic_formula rows
+# more), so that its last figure is run letter for letter.  p107 prints no
+# name for the rules [B]/C and C [D]/E: `r1` and `r2` are OURS.  The
+# letters are the rules' own constants, as in >E (a metasymbol is a
+# nonterminal named meta_*, DB/db1.esp:816-818, which the slides' syntax
+# does not show).
+SYNTAX_P107 = SYNTAX[:-2] + ['basic_formula --> "%s";' % c for c in 'BCD'] + \
+    ['basic_formula --> "E".', SYNTAX[-1]]
+
+
+def _l(pos, n=1):
+    return ['click l %d %d' % pos, 'quiet'] * n
+
+
+def _r(pos):
+    return ['click r %d %d' % pos, 'quiet']
+
+
+def _rule(tag, name, premises, conclusion):
+    """the stage: a rule written and saved (as rule_new to rule_save); the
+    clicks before the name only select the name menu and the new window"""
+    out = _l(POS['rule_new'], 2) + _l(POS['rule_name'], 2) + _l(POS['input_text']) + \
+        ['type ' + name, 'key enter', 'quiet']
+    for pos, x in zip((POS['rule_premise'], POS['rule_premise2']), premises):
+        out += _write_at(pos, x)
+    return 'rule_' + tag, out + _write_at(POS['rule_conclusion'], conclusion) + _l(POS['rule_save'], 2)
+
+
+def _assume(x, text, y=715, select=1):
+    """[TEXT] written on the sheet at (X, Y): the to-click, RETURN,
+    `assumption` in the COMMAND menu at the mouse, the text in INPUT"""
+    return _l((x, y), 1 + select) + ['key enter', 'quiet'] + _l((x + 115, y + 28)) + \
+        _l(POS['input_text']) + ['type ' + text, 'key enter', 'quiet']
+
+
+def _pick(x, row, y=715):
+    """the ROWth rule of the INFERENCE_RULE column, the rule menu opened
+    with the mouse at (X, Y)"""
+    return _l((x + 30, y + 31 + 16 * row - 5))
+
+
+def _search_input(x, y=715):
+    """search_rule(input) of the COMMAND column, as _pick"""
+    return _l((x + 822, y + 62))
+
+
+RULE_ROWS = ('>E', '&I', 'r1', 'r2')       # the menu's order: kk_qsort's, by JIS code
+MODE_ICON, COPY_ICON = (300, 402), (340, 402)       # the sheet's 6th and 7th icons
+P107 = [(n, x) for n, x in SESSION if n in ('new', 'name', 'syntax')] + [
+    ('type_syntax', _l(POS['syntax_text']) +
+     [x for ln in SYNTAX_P107 for x in ('type ' + ln, 'key enter')] + ['quiet']),
+    ('make', _l(POS['make'])),
+    ('inference_rule', _l(POS['inference_rule'], 2)),
+    _rule('imp_e', '>E', ('A', 'A>B'), 'B'),
+    _rule('and_i', '&I', ('A', 'B'), 'A&B'),
+    _rule('r1', 'r1', ('B',), 'C'),
+    _rule('r2', 'r2', ('C', 'D'), 'E'),
+    ('sheet', _l(POS['sheet'], 2)),
+    # 後ろ向き導出: A&B, the backward arrow, the from-click, RETURN, &I
+    ('back_sheet', _l(POS['proof_new'])),
+    ('back_goal', _assume(300, 'A&B', y=500, select=0)),
+    ('back_menu', _l(MODE_ICON, 2) + _r((148, 715)) + ['key enter', 'quiet']),
+    ('backward', _pick(148, RULE_ROWS.index('&I'))),
+    # 補間導出: the goal A&B, still the backward arrow, RETURN, 規則を探索
+    # search_rule(input), "Input expressions to be deduced>" A and B: the
+    # held search finds &I
+    ('inter_goal', _l(POS['proof_new'], 2) + _assume(300, 'A&B', y=500, select=0)),
+    ('inter_ask', _l(POS['sheet_text']) + _r((148, 715)) + ['key enter', 'quiet'] + _search_input(148)),
+    ('inter_back', _l(POS['input_text']) + ['type A', 'key enter', 'type B', 'key enter', 'key enter',
+                                            'quiet']),
+    # and from the other side (the forward arrow again): A and B
+    # from-clicked, search_rule(input), "conclusion expression>" A&B
+    ('inter_premises', _l(POS['proof_new'], 2) + _assume(300, 'A', y=500, select=0) + _assume(300, 'B')),
+    ('inter_ask2', _l(MODE_ICON, 2) + _r((145, 715)) + _r((200, 715)) + ['key enter', 'quiet'] +
+     _search_input(200)),
+    ('interpolated', _l(POS['input_text']) + ['type A&B', 'key enter', 'quiet']),
+    # 証明断片の結合・分離: the two fragments
+    ('join_sheet', _l(POS['proof_new'], 2)),
+    ('join_left', _assume(300, 'A', y=500, select=0) + _assume(300, 'A>B') + _l(POS['sheet_text']) +
+     _r(POS['sheet_a']) + _r(POS['sheet_ab']) + ['key enter', 'quiet'] +
+     _pick(210, RULE_ROWS.index('>E'))),
+    ('join_c', _assume(450, 'B') + _l(POS['sheet_text']) + _r((276, 715)) + ['key enter', 'quiet'] +
+     _pick(276, RULE_ROWS.index('r1'))),
+    ('join_d', _assume(450, 'D')),
+    ('join_right', _l(POS['sheet_text']) + _r((265, 715)) + _r((386, 715)) + ['key enter', 'quiet'] +
+     _pick(386, RULE_ROWS.index('r2'))),
+    # Bで結合: the to-click on [B], the from-click on B, copy -> move, RETURN
+    # (execute_move, PROOF/proof2.esp:3200-3216: connect/4)
+    ('join_marks', _l(POS['sheet_text']) + _l((276, 659)) + _r((189, 715)) + _l(COPY_ICON)),
+    ('joined', ['key enter', 'quiet']),
+    # Bで分離: the from-click on B in the tree, the to-click left of it,
+    # still move, RETURN (execute_move: delete_tree/4 leaves [B], insert/5)
+    ('separate_marks', _l((112, 715), 1) + _r((189, 659))),
+    ('separated', ['key enter', 'quiet']),
+]
+ROUTES = {'start': SESSION, 'print': SESSION[:5] + PRINT + LISTING, 'p107': P107}
 
 
 def script(upto=None, route='start'):
@@ -607,6 +705,7 @@ def run(upto=None, route='start'):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
+    sess.trees = {}
     install(sess.m)
     frames = {}
     pending = list(marks)
@@ -616,6 +715,8 @@ def run(upto=None, route='start'):
         while pending and pending[0][0] <= state['i']:
             name = pending.pop(0)[1]
             frames[name] = list(sess.dev.frame.rows)
+            if name in TREE_STAGES:
+                sess.trees[name] = sheet_trees(sess.m)
             say('stage %s' % name)
         while state['i'] < len(events):
             ev = events[state['i']]
@@ -657,6 +758,54 @@ SHEET_PROOF = (104, 680, 400, 724)
 SHEET_STAGES = ('sheet_new', 'assume_a', 'assume_ab', 'forward', 'apply_rule')
 
 
+# the stages after which the newest sheet's proofs are read (sheet_trees)
+TREE_STAGES = ('apply_rule', 'backward', 'inter_goal', 'inter_back', 'inter_premises', 'interpolated',
+               'join_right', 'joined', 'separated')
+
+
+def _slots(m, obj):
+    """{slot name without its class: value} of an instance"""
+    import kl0 as K
+    return {e.name.split('$')[-1]: K.deref(v)
+            for e, v in zip(m.lib.build(obj.cid).instance_slots, obj.slots)}
+
+
+def _elements(m, lst):
+    import kl0 as K
+    out, t = [], K.deref(m.get_slot(lst, 'elements'))
+    while isinstance(t, K.Cons):
+        out.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    return out
+
+
+def sheet_trees(m):
+    """the proofs of the newest sheet of thought, left to right, read from
+    the program's own objects (ras_proof_data, PROOF/proof1.esp:934-1040),
+    not from the screen: `[A]9` an assumption and its number; `(X Y)
+    /RULE{deps}/ C` the conclusion C under X and Y.  OURS (for the test)."""
+    import gc
+    import kl0 as K
+    cid = PACKAGE + '##prf_window_process'
+    gc.unfreeze()           # the session's start froze its heap (get_objects skips it)
+    sheets = [o for o in gc.get_objects() if type(o) is K.Instance and o.cid == cid]
+    gc.freeze()
+
+    def tree(o):
+        d = _slots(m, o)
+        dep, kids = d['dependency'], d['children']
+        wff = d['wff'].text
+        if not isinstance(kids, K.Instance) or not _elements(m, kids):
+            return '[%s]%s' % (wff, dep)
+        deps = ','.join(map(str, _elements(m, dep))) if isinstance(dep, K.Instance) else str(dep)
+        rule = d['rule_name'].text if isinstance(d['rule_name'], K.Str) else str(d['rule_name'])
+        return '(%s) /%s{%s}/ %s' % (' '.join(map(tree, _elements(m, kids))), rule, deps, wff)
+    if not sheets:
+        return None
+    proof = _slots(m, max(sheets, key=lambda o: o.serial))['proof']
+    return [tree(o) for o in _elements(m, proof)]
+
+
 def region_dots(rows, x0, y0, x1, y1):
     """the dots set in the rectangle (rows: one 1280-bit int per row, dot
     x the bit 1279 - x, as tutorial.frame_sha writes them big-endian)"""
@@ -695,7 +844,7 @@ def main(argv):
             r = dict(stages=list(frames), where=where(sess), dots=dots, theory=theory_files(sess.m),
                      sheet={k: region_dots(rows, *SHEET_PROOF) for k, rows in frames.items()
                             if k in SHEET_STAGES},
-                     printed=printed(sess.m))
+                     printed=printed(sess.m), trees=sess.trees)
             print('report: ' + json.dumps(r, ensure_ascii=False))
             return 0
         for w in where(sess)[:8]:

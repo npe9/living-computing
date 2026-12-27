@@ -1,7 +1,7 @@
 {
  "about": "psi/readme/kwic_esp.md (KWIC in ESP, IFS No.47, 2026-12-12): the compiler, reader, library and driver changes the KWIC routes needed; re-run by tools/inject_run.py",
  "tests": [
-  "psi/test_kwic_esp.py"
+  "psi/test_kwic_esp.py::Install,Session,Units"
  ],
  "injections": [
   {
@@ -14,6 +14,7 @@
     "test_compile",
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_inserted_locals",
     "test_sheet",
     "test_start_route"
@@ -27,6 +28,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_shared_anonymous",
     "test_sheet"
    ]
@@ -39,6 +41,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -50,6 +53,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -61,6 +65,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -72,6 +77,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -83,6 +89,7 @@
    "expect": [
     "test_dbm",
     "test_dtc",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -94,6 +101,7 @@
    "expect": [
     "test_compile",
     "test_dbm",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -113,6 +121,7 @@
    "new": "         '    :catalogue( LiU_C , DicSource , DicIds ),!,',\n",
    "expect": [
     "test_dbm",
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -123,6 +132,7 @@
    "new": "        if False:\n",
    "expect": [
     "test_dbm",
+    "test_editor",
     "test_prefix_section_word",
     "test_sheet"
    ]
@@ -141,9 +151,7 @@
    "file": "psi/standin/as_menu.esp",
    "old": "cell(W, Id, Cw, Ch) :- W!window_font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);\n",
    "new": "",
-   "expect": [
-    "test_sheet"
-   ]
+   "expect": []
   },
   {
    "name": "set_mode_model_off",
@@ -151,6 +159,7 @@
    "old": "    m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode\n",
    "new": "",
    "expect": [
+    "test_editor",
     "test_sheet"
    ]
   },
@@ -167,7 +176,7 @@
    "old": "font_option([{font, F} | _], W) :- !, W!font := F;",
    "new": "font_option([{font, _} | _], _) :- !;",
    "tests": [
-    "psi/test_kwic_esp.py",
+    "psi/test_kwic_esp.py::Install,Session,Units",
     "psi/test_fuzclust.py"
    ],
    "expect": []
@@ -221,7 +230,7 @@
    "name": "lasting_resource_no_assign",
    "file": "psi/standin/as_lasting_resource.esp",
    "old": "nature\n        as_resource;",
-   "new": "nature\n        as_inferior;",
+   "new": "nature\n        as_multiple_select;",
    "expect": [
     "test_editor"
    ]
@@ -278,6 +287,298 @@
    "new": "with_border ,",
    "expect": [
     "test_print"
+   ]
+  },
+  {
+   "name": "macro_vector_term_off",
+   "file": "psi/espc.py",
+   "old": "        if k == 'brace':                        # a vector: name {}, no atom's\n",
+   "new": "        if k == 'brace_off':\n",
+   "tests": [
+    "psi/test_kwic_esp.py::Units,Install"
+   ],
+   "expect": [
+    "test_builtins_off",
+    "test_compile",
+    "test_macro_bank_vectors"
+   ]
+  },
+  {
+   "name": "macro_argument_not_valued",
+   "file": "psi/espc.py",
+   "old": "        args = tuple(self.summed(a) for a in args)\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Units,Install"
+   ],
+   "expect": [
+    "test_macro_bank_vectors"
+   ]
+  },
+  {
+   "name": "or_string_elements_ands",
+   "file": "psi/espc.py",
+   "old": "        C is A \\\\/ B, set_string_element(D, P, C),",
+   "new": "        C is A /\\\\ B, set_string_element(D, P, C),",
+   "tests": [
+    "psi/test_kwic_esp.py::Units,Install,Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_or_string_elements",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "shift_left_bits_kept",
+   "file": "psi/kl0.py",
+   "old": "        r = (x << n) & 0xffffffff\n",
+   "new": "        r = x << n\n",
+   "tests": [
+    "psi/test_kl0.py::Step3eRows",
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_bit_operations",
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "search_plus_dropped",
+   "file": "psi/kwic_esp.py",
+   "old": "'type +', 'quiet', ",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_saved",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "search_save_dropped",
+   "file": "psi/kwic_esp.py",
+   "old": "('save', ['click l 935 73', 'quiet'])",
+   "new": "('save', ['quiet'])",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_saved",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "search_one_click",
+   "file": "psi/kwic_esp.py",
+   "old": "['click l 895 55', 'quiet', 'click l 895 55', 'quiet']",
+   "new": "['click l 895 55', 'quiet']",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "search_coordinator_missing",
+   "file": "psi/standin/coordinator.esp",
+   "old": ":abort(_, H) :- #abort_handler!coordinators",
+   "new": ":abort_unused(_, H) :- #abort_handler!coordinators",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "locked_missing",
+   "file": "psi/standin/with_lock.esp",
+   "old": ":locked(_, Process) :- :self(#process, Process);",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "parser_gett_missing",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.models[('simpos##as_esp_parser', 'instance', 'gett', 2)] = parser_gett\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_saved",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "key_source_not_kept",
+   "file": "psi/standin/basic_window.esp",
+   "old": "sharing_form(W, W) :- W!menu \\== yes, W!input_to == superior, !;",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_saved",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "character_code_not_inserted",
+   "file": "psi/standin/standard_editor.esp",
+   "old": "X >= 16#\"2121\", X =< 16#\"7e7e\", !,",
+   "new": "X >= 16#\"7e7f\", X =< 16#\"7e7e\", !,",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_saved",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "lasting_resign_as_resource",
+   "file": "psi/standin/as_lasting_resource.esp",
+   "old": ":resign(_) :- !;",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_found",
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_saved",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "results_size_not_given",
+   "file": "psi/kwic_esp.py",
+   "old": "    DRAWN_WINDOW[0] = route == 'search'\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_results_window",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "results_rows_other_cells",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.models[(OUTPUT_WINDOWS[0], 'instance', 'set_size', 3)] = set_size_cells\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_window",
+    "test_scrolled"
+   ]
+  },
+  {
+   "name": "results_dots_in_cells",
+   "file": "psi/kwic_esp.py",
+   "old": "        m.models[(c, 'instance', 'get_inside_dots', 3)] = inside_dots\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_results_drawn"
+   ]
+  },
+  {
+   "name": "cwi_reverse_not_drawn",
+   "file": "psi/standin/with_cwi.esp",
+   "old": "        ( and(C, 16#\"10000\", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, Ch, exclusive_or) ),\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_results_drawn"
+   ]
+  },
+  {
+   "name": "key_source_pmacs_only",
+   "file": "psi/standin/basic_window.esp",
+   "old": "sharing_form(W, W) :- W!menu \\== yes, W!input_to == superior, !;",
+   "new": "sharing_form(W, W) :- W!outer \\== 0, W!input_to == superior, !;",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ],
+   "expect": [
+    "test_page_right",
+    "test_results_drawn",
+    "test_results_end",
+    "test_scrolled"
    ]
   }
  ]

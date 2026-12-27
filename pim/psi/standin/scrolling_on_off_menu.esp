@@ -1,0 +1,47 @@
+% SCAFFOLDING stand-in for SIMPOS's class `scrolling_on_off_menu`,
+% compiled by psi/espc.py into the package `simpos`.  It is NOT SIMPOS:
+% the class is lost (docs/simpos/subsystems/window.md §1.6, the on/off
+% menus; classes.tsv tier A: cil, kappa2).  CIL (IFS No.40), 2026-12-27:
+% the object menu of its multiple-select selector (src_ms_utl.esp
+% create_object_menu/4), where the tracer turns modules on and off
+% (manual tracer.tex, "トレース・モジュールの指定": a module chosen is
+% shown black while on, white while off).
+%
+% THE NATURE LIST IS INFERENCE: essential_scrolling_menu.esp's menu (the
+% name is a scrolling menu's with the on/off policy).  as_on_off_menu is
+% left out: its read/2 turns the item over when the answer is READ, and
+% here the reader is the superior window (nature with_superior_input_
+% buffer), which never calls this menu's read/2; so the item is turned
+% over by the click itself, below.
+
+class scrolling_on_off_menu has
+
+nature
+        essential_scrolling_menu;
+
+instance
+
+% :item_clicked(W, X, Y) -- a click on a `switch` item turns it over (on
+% -> off, anything else -> on; drawn reversed while on, as_menu.esp) and
+% gives {Id, NewStatus}, the answer the held reader takes (HELD-SOURCE
+% cil src_ms_utl.esp do_code/2: `do_code({Item_id, On_off}, Read_pool)`).
+% A click on any other item is as_menu.esp's item_clicked/3 (which
+% follows; a no_select item gives nothing).
+% INTERPOLATED (from the held caller above; body OURS)
+% LABEL: INFERENCE (the answer HELD-SOURCE)
+:item_clicked(W, X, Y) :-
+        :item_at(W, X, Y, Item),
+        vector_element(Item, 1, switch), !,
+        vector_element(Item, 2, Id),
+        :get_item_status(W, Id, S0),
+        other(S0, S),
+        :set_item_status(W, Id, S),
+        :inside_rectangle(W, IX, IY, _, _),
+        :delivered(W, {Id, S}, 'mouse#l', X - IX, Y - IY);
+
+local
+
+other(on, off) :- !;
+other(_, on);
+
+end.

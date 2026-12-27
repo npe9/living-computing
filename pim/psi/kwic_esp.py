@@ -424,6 +424,23 @@ def add_alias(m, name, path):
                                    m.get_slot(W, 'system')))
 
 
+# The output window's size (2026-12-27).  The user draws the window with the
+# mouse (displays.esp:125-131 `size(manipulator)`), which is not stood in:
+# the window comes out one example high.  The held yourei.constant has the
+# setting that gives the size instead, written out but commented out,
+# `%display_window_size(1100,500).`; True takes the `%` off (OURS: the
+# numbers are the file's own), as the `search` route does
+DRAWN_WINDOW = [False]
+
+
+def constants(name):
+    t = text(SRC_DIR + name)
+    if name == 'yourei.constant' and DRAWN_WINDOW[0]:
+        assert t.count('\n%display_window_size(1100,500).') == 1
+        t = t.replace('\n%display_window_size(', '\ndisplay_window_size(')
+    return t
+
+
 def install(m):
     """INSTALL on machine M"""
     import chal
@@ -468,7 +485,7 @@ def install(m):
     for n in DATA_FILES:
         txtstrct.put_file(m, SOURCE, n, text(SRC_DIR + n))
     for n in ('yourei.constant', 'keyMacro.def'):
-        txtstrct.put_file(m, FILES, n, text(SRC_DIR + n))
+        txtstrct.put_file(m, FILES, n, constants(n))
     f = chal.file_entry(m, 'login.com')
     chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     mendels.install_fonts(m)
@@ -941,6 +958,51 @@ def unparser_get_pool(m):
     return m.proceed() if m.unify(m.x[0], p) else m.fail()
 
 
+# as_esp_parser gett/2 (a SIMPOS nature, missing from the stand-ins): KWIC's
+# fncSgett (functions.esp:476 on, HELD) keeps a string in its slot `string`,
+# gives it to the parser through end_of_input/1 and getb/3 and sends gett/2;
+# the keyword editor reads the keyword typed so (inEditor1.esp:378-382
+# parse/3).  Its comment there (HELD): "String中に文法エラーがあると、fail
+# する", through a syntax_error handler that proceeds with `fail`.
+# INFERENCE: one term read with the operators of the pool given by
+# set_parsing_operator/2 (the system's when none was), ended by `.` or the
+# string's end (kwike.tex's keywords have no `.`), the rest left in the
+# string; no term or a syntax error fails.  Body OURS (mendels_simpos
+# read_term, the buffers' gett/2)
+def parser_gett(m):
+    import kl0 as K
+    import mendels_simpos
+    o = K.deref(m.x[1])
+    if not isinstance(o, K.Instance) or not any(n.endswith('$string') for n in _slot_names(m, o)):
+        raise K.Refusal('simpos', 'as_esp_parser gett/2 on %r (OURS model: an object with a string slot)' % (o,))
+    p = getattr(m, 'kwic_unparse_pool', {}).get(o.serial)
+    pool = [] if p is None else pool_operators(m, p)
+    try:
+        r = mendels_simpos.read_term(K, K.file_text(K.deref(m.get_slot(o, 'string')).codes()), pool)
+    except ValueError:
+        r = None
+    rest = K.Str('')
+    if r is not None and r[1].strip():
+        import esp_reader
+        rest.set_codes(esp_reader.text_codes(K, r[1]))
+    m.set_slot(o, 'string', rest)
+    if r is None:
+        return m.fail()
+    return m.proceed() if m.unify(m.x[0], r[0]) else m.fail()
+
+
+def pool_operators(m, pool):
+    """[(Op, Type, Priority)] newest first of an operator pool object
+    (kl0 Machine.input_pool's reading)"""
+    import kl0 as K
+    out, t = [], K.deref(m.get_slot(pool, 'operators'))
+    while isinstance(t, K.Cons):
+        e, t = K.deref(t.args[0]), K.deref(t.args[1])
+        d = K.deref(e.args[1])
+        out.append((K.deref(e.args[0]).name, K.deref(d.args[0]).name, K.deref(K.deref(d.args[1]).args[0])))
+    return out
+
+
 UNPARSER_MODELS = {('quote_atom', 1): unparser_mode(True), ('unquote_atom', 1): unparser_mode(False),
                    ('putt', 2): unparser_putt, ('set_unparsing_operator', 2): unparser_set_pool,
                    ('get_unparsing_operator', 2): unparser_get_pool}
@@ -994,6 +1056,55 @@ def window_set_mode(m):
     return m.run_combined(co, meth, None)
 
 
+def _held_by(m, p):
+    """(the list object, its elements) of process P's resources"""
+    import kl0 as K
+    lst = K.deref(m.get_slot(p, 'resources'))
+    items, t = [], K.deref(m.get_slot(lst, 'elements'))
+    while isinstance(t, K.Cons):
+        items.append(K.deref(t.args[0]))
+        t = K.deref(t.args[1])
+    return lst, items
+
+
+def _hold(m, lst, items):
+    import kl0 as K
+    out = K.NIL
+    for x in reversed(items):
+        out = K.Cons(x, out)
+    m.set_slot(lst, 'elements', out)
+
+
+# the SIMPOS window classes KWIC assigns: its own windows' nature, and the
+# keyword manipulator's panes (kwMan.esp:728-737)
+RESOURCE_WINDOWS = ('as_inferior', 'pmacs_window')
+
+
+def window_resource(what):
+    """assigned/1, assign/1 and resign/1 on a KWIC window: HELD USAGE
+    kwMan.esp:174-206 (the keyword manipulator and its panes, `(
+    :assigned( Man ),!,... ; :assign( Man ),...` and `:resign( Man )`),
+    outDev.esp:469, :486.  INFERENCE: a SIMPOS window is a resource of the
+    process that uses it (window.md: assign_window, resign_window), so these
+    are as_resource's (standin/as_resource.esp) and come with the window
+    natures; kept here for KWIC's as_inferior windows (as window_set_mode;
+    in the shared stand-ins the rows of test_csp would move).  Body OURS"""
+    def model(m):
+        import kl0 as K
+        p = K.deref(m.get_slot(K.ClassRef('simpos##process'), 'current'))
+        w = K.deref(m.x[0])
+        lst, items = _held_by(m, p)
+        held = [i for i, x in enumerate(items) if x is w]
+        if what == 'assign':
+            _hold(m, lst, items + [w])
+        elif not held:
+            return m.fail()
+        elif what == 'resign':
+            _hold(m, lst, items[:held[0]] + items[held[0] + 1:])
+        return m.proceed()
+    return model
+
+
 # The output window (displays.esp, 2026-12-27) counts a window's inside in
 # characters, with get_inside_units/3 the character's dots: create_output_
 # window/6 (:125-169) takes get_inside_size/3's Width for `size(ch(Width),..)`
@@ -1018,11 +1129,10 @@ def inside_units(m):
     return m.proceed() if m.unify(m.x[0], cw) and m.unify(m.x[1], ch) else m.fail()
 
 
-def inside_size(m):
-    """:get_inside_size(W, ^Columns, ^Rows) in OUTPUT_WINDOWS -- above"""
+def _inside(m, w, ch):
+    """W's inside in dots: less the border, the label (a row of CH and 4)
+    and the margins"""
     import kl0 as K
-    w = K.deref(m.x[2])
-    cw, ch = _cell(m, w)
     on = {k: K.deref(m.get_slot(w, k)) == K.Atom('on') for k in ('border_flag', 'margin_flag')}
     b = K.deref(m.get_slot(w, 'border_width')) if on['border_flag'] else 0
     ms = K.deref(m.get_slot(w, 'margins'))
@@ -1034,8 +1144,49 @@ def inside_size(m):
             t = K.deref(t.args[1])
     wd, ht = (K.deref(m.get_slot(w, k)) for k in ('w', 'h'))
     label = ch + 4 if K.deref(m.get_slot(w, 'label_flag')) == K.Atom('on') else 0
-    return m.proceed() if m.unify(m.x[0], (wd - 2 * b - sides[0] - sides[1]) // cw) and \
-        m.unify(m.x[1], (ht - 2 * b - sides[2] - sides[3] - label) // ch) else m.fail()
+    return wd - 2 * b - sides[0] - sides[1], ht - 2 * b - sides[2] - sides[3] - label
+
+
+def inside_size(m):
+    """:get_inside_size(W, ^Columns, ^Rows) in OUTPUT_WINDOWS -- above"""
+    import kl0 as K
+    w = K.deref(m.x[2])
+    cw, ch = _cell(m, w)
+    wd, ht = _inside(m, w, ch)
+    return m.proceed() if m.unify(m.x[0], wd // cw) and m.unify(m.x[1], ht // ch) else m.fail()
+
+
+def inside_dots(m):
+    """:get_inside_dots(W, ^Width, ^Height) in OUTPUT_WINDOWS (2026-12-27):
+    basic_window.esp takes the dots from get_inside_size/3, which is in
+    characters here, and clipped every inferior to them: the scroll bars'
+    borders, the arrows and the centring mark were cut away.  OURS"""
+    import kl0 as K
+    w = K.deref(m.x[2])
+    wd, ht = _inside(m, w, _cell(m, w)[1])
+    return m.proceed() if m.unify(m.x[0], wd) and m.unify(m.x[1], ht) else m.fail()
+
+
+def set_size_cells(m):
+    """:set_size(W, ch(C), ch(R)) on the output window's base: C by R of the
+    same cells get_inside_size/3 counts it in (above).  INFERENCE from the
+    held use: create_output_window/6 makes R even (get_output_window_height_
+    sub/3 takes off the remainder of 2) and reads the size back; the shared
+    set_size/3 adds two dots a line (basic_window.esp, menus' rows), so 28
+    rows came back as 31 and an example's two lines came apart (OBSERVED
+    2026-12-27).  Body OURS"""
+    import kl0 as K
+    w, ns = K.deref(m.x[2]), []
+    for x in (m.x[0], m.x[1]):
+        x = K.deref(x)
+        if isinstance(x, K.Vec) and len(x.args) == 2 and K.deref(x.args[0]) == K.Atom('ch'):
+            ns.append(K.deref(x.args[1]))
+    if len(ns) == 2:
+        cw, ch = _cell(m, w)
+        b = 2 * K.deref(m.get_slot(w, 'border_width')) + 2      # the border, the margin's dots
+        m.x[0], m.x[1] = ns[0] * cw + b, ns[1] * ch + b + ch + 4
+    co = m.lib.build(w.cid)
+    return m.run_combined(co, m.lib.send(co, 'instance', 'set_size', 3), None)
 
 
 def install_models(m):
@@ -1051,9 +1202,11 @@ def install_models(m):
     table_file.install(m)
     m.models[('simpos##library_utility', 'instance', 'delete', 2)] = utility_delete
     m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode
+    m.models[(OUTPUT_WINDOWS[0], 'instance', 'set_size', 3)] = set_size_cells
     for c in OUTPUT_WINDOWS:
         m.models[(c, 'instance', 'get_inside_size', 3)] = inside_size
         m.models[(c, 'instance', 'get_inside_units', 3)] = inside_units
+        m.models[(c, 'instance', 'get_inside_dots', 3)] = inside_dots
     for (name, n), f in UNPARSER_MODELS.items():
         m.models[('simpos##as_esp_unparser', 'instance', name, n)] = f
     # as_esp_parser's operator pool (fncSgett, functions.esp:383-416; the
@@ -1061,7 +1214,11 @@ def install_models(m):
     # the unparser's above (INFERENCE; kept and answered, OURS)
     m.models[('simpos##as_esp_parser', 'instance', 'set_parsing_operator', 2)] = unparser_set_pool
     m.models[('simpos##as_esp_parser', 'instance', 'get_parsing_operator', 2)] = unparser_get_pool
+    m.models[('simpos##as_esp_parser', 'instance', 'gett', 2)] = parser_gett
     m.models[('simpos##process', 'instance', 'standard_message', 2)] = standard_message
+    for w in ('assigned', 'assign', 'resign'):
+        for c in RESOURCE_WINDOWS:
+            m.models[('simpos##' + c, 'instance', w, 1)] = window_resource(w)
     for (name, n), f in SYMBOLIZER_MODELS.items():
         m.models[('simpos##symbolizer', 'class', name, n)] = f
     # m.models is the machine's shared model table: wrap once
@@ -1129,6 +1286,31 @@ def typed(text):
     return ['type ' + text, 'key enter', 'quiet']
 
 
+# the keyword editor's 「キーワードを保存する」 and 「検索を行う」 (kwike.tex,
+# HELD; 2026-12-27): a keyword of the manual's kind, a noun or pronoun
+# followed by a case particle (kwike.tex example 5), built from the macro
+# pane's 体言 and 格助詞 with `+` typed between; saved under the name taigen
+# (OURS), which the editor asks for in a window; then the search, whose
+# result an output process shows.  The first click on 「検索を行う」 selects
+# the editor again (the naming window had the input), the second runs it.
+# MEASURED on the drawn screens (--png)
+KEYWORD = [('macro_taigen', ['click l 795 399', 'quiet']),
+           ('macro_kaku', ['click l 400 53', 'quiet', 'type +', 'quiet', 'click l 800 435', 'quiet']),
+           ('save', ['click l 935 73', 'quiet']),
+           ('named', ['click l 900 110', 'quiet'] + typed('taigen')),
+           ('search', ['click l 895 55', 'quiet', 'click l 895 55', 'quiet'])]
+# the results window (kwod.tex §スクロール操作, HELD): ctrl-N one example
+# down, ctrl-V a page down, ctrl-H a page right; C-x C-z ends it (the
+# window's own help, displays.esp:398-411), asked 「Exit ?」, Yes.  The click
+# on the examples first gives them the keys (kwod.tex: 用例表示部をマウスで
+# クリックする)
+RESULTS = [('next_line', ['click l 300 100', 'quiet', 'ctrlkey n', 'quiet']),
+           ('next_page', ['ctrlkey v', 'quiet']),
+           ('page_right', ['ctrlkey h', 'quiet']),
+           ('exit_asked', ['ctrlkey x', 'ctrlkey z', 'quiet']),
+           ('results_end', ['click l 364 149', 'quiet'])]
+
+
 # INSTALL (4) (HELD): "SIMPOS shell: $ alias dtc yourei_v2##
 # dbDeclTableCompiler.  $ dtc +s { ltbroot:source>kwic>standard.decl."  The
 # shell is the held login.com's system-menu item `shell`
@@ -1163,6 +1345,7 @@ ROUTES = {'start': MENU + TOP + EXIT,
           'dbm': MENU + DTC + DBM,
           'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET,
           'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND,
+          'search': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + EDITOR + KEYWORD + RESULTS,
           'editor': (MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND + EDITOR
                      + EDITOR_END),
           'print': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + SEARCH + PRINT}
@@ -1190,15 +1373,20 @@ def run(upto=None, route='start'):
         marks.append((len(events), name))
     inp = SL.Input()
     sess = SL.Session(SL.Screen(None))
+    DRAWN_WINDOW[0] = route == 'search'
     install(sess.m)
     frames = {}
     pending = list(marks)
     state = {'i': 0}
 
+    sess.pages = {}
+
     def next_batch():
         while pending and pending[0][0] <= state['i']:
             name = pending.pop(0)[1]
             frames[name] = list(sess.dev.frame.rows)
+            if route == 'search':
+                sess.pages[name] = results_page(sess)
             say('stage %s' % name)
         while state['i'] < len(events):
             ev = events[state['i']]
@@ -1213,11 +1401,15 @@ def run(upto=None, route='start'):
     # the shell's windows recorded for their texts (simpos_shell.run's way)
     import kl0 as K
     made, orig = {}, K.new_instance
+    kwic = sess.kwic = []
 
     def recording(lib, cid, m=None):
         inst = orig(lib, cid, m)
         if cid == 'simpos##shell_window':
             made.setdefault(cid.split('##')[1], []).append(inst)
+        if route == 'search' and cid in (
+                'yourei_v2##dspProcess', 'yourei_v2##dspScrollWindow', 'simpos##standard_scrolling_menu'):
+            kwic.append(inst)
         return inst
     K.new_instance = recording
     try:
@@ -1229,6 +1421,76 @@ def run(upto=None, route='start'):
         frames[name] = list(sess.dev.frame.rows)
     sess.made = made
     return sess, stop, frames
+
+
+def results_page(sess):
+    """the results window's rows as text, a reversed part between [ and ]
+    (the character image the held code keeps: dspSW_scroll cwi_object, one
+    string a row, bit 16 of an element its reverse, displays.esp:859-868);
+    None when there is no window or it is gone.  OURS"""
+    import kl0 as K
+    import librarian_simpos as LS
+    m = sess.m
+    ws = [i for i in getattr(sess, 'kwic', []) if i.cid.endswith('##dspScrollWindow')]
+    try:
+        if not ws or K.deref(m.get_slot(ws[-1], 'active')) != 1 or \
+                K.deref(m.get_slot(K.deref(m.get_slot(ws[-1], 'superior')), 'active')) != 1:
+            return None
+        rows = K.deref(m.get_slot(ws[-1], 'cwi_object')).args
+    except Exception:
+        return None
+    out = []
+    for row in rows:
+        t, on = '', False
+        for c in K.deref(row).codes():
+            if bool(c & 0x10000) != on:
+                on = not on
+                t += '[' if on else ']'
+            k = K.Str('')
+            k.set_codes([c & 0xffff])
+            t += LS.cells_as_chars(k.text)
+        out.append((t + ']' * on).rstrip())
+    return out
+
+
+def keyword_report(sess, name='taigen'):
+    """what the keyword editor left (the `search` route), read from KWIC's
+    own objects (OURS): `saved`, the lists with an item called NAME (the
+    held code pads it, `         taigen `); and
+    `found`, for each output process the search started, its window's title
+    and the matches of its result pool, {sentence: [[first, last word]]}"""
+    import kl0 as K
+    import librarian_simpos as LS
+    m = sess.m
+    saved, found = [], []
+
+    def nodes(t):
+        t, stack = None, [t]
+        while stack:
+            x = K.deref(stack.pop())
+            yield x
+            if isinstance(x, (K.Vec, K.Cons)):
+                stack.extend(reversed(x.args))
+
+    def slot(i, n):
+        try:
+            return K.deref(m.get_slot(i, n))
+        except Exception:
+            return None
+    for i in getattr(sess, 'kwic', []):
+        items = slot(i, 'items')
+        if any(isinstance(x, K.Str) and x.text.strip() == name for x in nodes(items) if items is not None):
+            saved.append(i.cid.split('##')[1])
+        if i.cid == 'yourei_v2##dspProcess':
+            title, pool, hits = slot(i, 'title_string'), slot(i, 'original_output_list'), {}
+            for x in nodes(pool.slots[1]) if isinstance(pool, K.Instance) else ():
+                # {sentence, {match, {match, ...}}, count, left, right}
+                if isinstance(x, K.Vec) and len(x.args) == 5 and isinstance(K.deref(x.args[0]), int):
+                    ws = [y.codes() for y in nodes(x.args[1]) if isinstance(y, K.Str)]
+                    if ws:
+                        hits[K.deref(x.args[0])] = [list(w) for w in ws]
+            found.append(dict(title=LS.cells_as_chars(title.text), hits=hits))
+    return dict(saved=saved, found=found)
 
 
 def where(sess):
@@ -1252,6 +1514,9 @@ def main(argv):
                      stages=list(frames), where=where(sess), dots=dots,
                      texts=simpos_shell.window_texts(sess), catalogue=sorted(
                          c for c in getattr(sess.m, 'catalogue', {}) if c.startswith(DECL_PACKAGE + '##')))
+            if route == 'search':
+                r['keyword'] = keyword_report(sess)
+                r['pages'] = sess.pages
             print('report: ' + json.dumps(r, ensure_ascii=False))
         else:
             for w in where(sess)[:8]:

@@ -277,6 +277,45 @@ a window not selected only selects it).  Until 2026-12-18 the step (then
 `raise`) also brought the coordinator over the tracer's window left
 drawn.
 
+### The trace of a(X) (2026-12-27)
+
+**RUNS-MATCHES the manual's printed trace** (tracer.tex
+§トレース・コントロール・モデル): `--route trace`, about 8 minutes, screens
+cil_trace_*.
+
+1. spec_ds → editor: the manual's program typed, 「コンパイル」 clicked, the
+   file name the editor offers accepted. The held SPEC compiler makes the
+   module test/a. OURS: the line `:-define test.` first; without it the held
+   compiler says 「モジュール名(test/a)が不正です」.
+2. spec_es → tracer: 「トレース」 → test → `a` (shown black) → 「実行する」;
+   「ゲート」 → イクスパンド on (off by default, as the manual says; its
+   listing shows ECALL) → 「終了」.
+3. spec_es → workspace: the environment cil, 「使用する」 test/a, and the goal
+   `a(X).`; then `c` (child) at every leash point, 16 of them.
+
+Every line of the manual's listing comes, in its order, from
+` 1  HCALL (H1  test/a  10)>  a(A)` to `BEXIT one(1)`, the demon
+`integer(X?)` made by DGEN and run at level 3 inside HCALL one(1); the
+workspace answers `X => 1`, 成功 (the manual's `yes`). Two differences:
+
+- two more ECALL/EEXIT pairs, `true`, the expansion of a head with nothing
+  to expand; the manual's listing leaves them out;
+- variables are named by the window (A, not X).
+
+`integer(X?)` is written with CIL's own postfix operator, which the held
+tracer gives its goal window (operator_tool add_operator/3): a Pmacs
+window's putf/3 writes a term (`\q`) with the window's operators, as putt/2
+does (2026-12-27; `'?'(A)` before).
+
+What it needed (each labelled in place): the stand-in
+scrolling_on_off_menu (new, for the modules' on/off menu); pmacs_window
+read_with_prompt/3 in a window's inferior form (the editor asks the file
+name; refused before; its echo area is not drawn, OURS gap); in psi/cil.py the
+editor's models, as_menu_input leaving an on/off menu's reading to
+as_on_off_menu, see_buffer/2, unhook_reader (the traced program suspends the
+tracer's process before it reads a leash command, es_trc.esp change note 33,
+so a key wakes the reader that can run) and nameless_class_id.
+
 ### The tracer's end (2026-12-18)
 
 Cause: the held loop (es_trc.esp:145-162) is `get_tracer_command(...),
@@ -346,8 +385,8 @@ unsuppress, macro_constant, two_three_tree, hash_set and character),
 BindHook (bind_hook/2 on small classes, no archive), Session (the
 `session` route once, about 5 minutes: the MESSAGE lines and the MESSAGE
 window's fit, the catalogue and its refusals, the coordinator's capsules,
-the workspace's text from the clicks and the stop) and Tools (the `tools`
-route once). Injections, OBSERVED: the test file's header.
+the workspace's text from the clicks and the stop), Tools (the `tools`
+route once) and Trace (the `trace` route once). Injections, OBSERVED: the test file's header.
 
 Injections, OBSERVED 2026-12-16: 16 more in tools/injections/cil.json
 (bind_hook 8 on BindHook, the click and the MESSAGE window 4 on Session,
@@ -356,6 +395,8 @@ header.  Injections, OBSERVED 2026-12-18: all 35 re-run, all caught (six
 new: code/3's rewrite, blt 07, the code/2 and location/1 rows, the string
 buffer's set_max models, show_once; Units 2, Tools 4); several earlier
 sets widened by the new Tools tests, as the header lists.
+Injections, OBSERVED 2026-12-27: 45, all caught, ten of them new on Trace
+(the route's steps, the new stand-in and psi/cil.py's five models).
 
 ## Open
 
@@ -369,10 +410,18 @@ sets widened by the new Tools tests, as the header lists.
   and ends; above.)
 - The editor's window stays drawn after its process dies: SIMPOS's
   release of a process's resources is not modelled.
-- The tools past their first window: tracing a goal (the manual's
-  `a(X)` example prints bind_hook boxes), inspecting a variable (from the
-  workspace through the whiteboard, 「WBより」), the editor's compile, the
-  browser.
+- (Closed 2026-12-27: tracing the manual's `a(X)`, and the editor's
+  compile; "The trace of a(X)" above.)
+- The tools past their first window: inspecting a variable (from the
+  workspace through the whiteboard, 「WBより」), the browser.
+- What a combined method does when the caller fails back into it (TM-388
+  p.43 prints the primaries as alternatives; gog_esp's open decision 8):
+  the tracer's gate menu is a second held program that needs the first
+  primary's answer to be the only one (psi/cil.py as_menu_input).  Owner,
+  2026-12-27: the printed OR stays the default here. `cloud/integrate-2`
+  has settled it since from held packages (a cut in a primary drops the
+  other primaries, kl0.METHOD_CUT); as_menu_input's guard is harmless
+  there.
 - The workspace's 「モジュール」 menu and the tools' confirm menus open at
   the mouse; the route's click positions are read off the screens
   (POS in psi/cil.py).

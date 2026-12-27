@@ -361,6 +361,8 @@ Taken 2026-12-10 too, by kl0.py's owner (the F6 fifth-milestone agent):
    **Owner, 2026-12-27 (standing answer, "do recommended"), on 8b and 8c:**
    8b accepted, as it is now (it replaces decision 8 of 2026-12-10); 8c a
    milestone of its own, not made yet.
+   CIL's gate menu is a second held caller that needs the first primary's
+   answer to be final (`cil.md`).
 9. Taken 2026-12-10 (option (a), above).
 10. (Taken 2026-12-10: its own milestone, see above.) **espc has no first-argument indexing** (its header: "the held code
     indexes"). So espc-compiled fact tables and the stand-ins' list
