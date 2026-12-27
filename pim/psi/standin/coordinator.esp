@@ -182,7 +182,7 @@ attribute middles := [];
 attribute sheet := [];
 % T1/T6/C7 (2026-12-10), OURS: `shut`, yes once `shut down` has been
 % chosen (every event is then ignored); `collections`, how many times
-% `garbage collection` has been chosen (the model collects nothing).
+% `garbage collection` has been chosen.
 attribute shut := no, collections := 0;
 % 2026-12-14, OURS: the whiteboard (whiteboard/2) and the instance
 % get_instance/2 answers, 0 until first asked for.
@@ -883,8 +883,9 @@ hover_box(P, _, _) :- :unbox(P);
 
 % T6 and C7 (2026-12-10): the system items (system_items/1 below)
 chosen(Class, _, shut_down, _, _) :- !, shut_down(Class);
-chosen(Class, _, garbage_collection, _, _) :- !,
-        Class!collections := Class!collections + 1;
+chosen(Class, _, garbage_collection, X, Y) :- !,
+        Class!collections := Class!collections + 1,
+        :start_gc(#memory_manager), collected(Class, X, Y);
 chosen(Class, _, Name, _, _) :- media_system(Name),
         melt(Class!owners, Owners), melt(Class!programs, Programs),
         running(Owners, Programs, Name, P), !,
@@ -904,6 +905,17 @@ chosen(Class, Label, Name, X, Y) :-
 chosen(Class, _, Name, _, _) :- swept_first(Name), !, freeze([sweep, Name], DialogueF),
         Class!dialogue := DialogueF;
 chosen(Class, _, Name, _, _) :- start(Class, Name);
+
+% S13 (2026-12-27): after `garbage collection`, a pop-up with the
+% collection's figures: the rows and column heads of TM-1021 Tables 1 and
+% 4 (PRINTED), the figures this collection's (psi/psigc.py).  That SIMPOS
+% showed them on the screen is INFERENCE; the pop-up's look is
+% menu_pane.esp's.  A click closes it (menu_click/4's last clause).
+collected(Class, X, Y) :- :statistics(#memory_manager, Title, Columns), !,
+        :create(#menu_pane, Title, Columns, X, Y, on, kanji, kanji, M),
+        Class!menu_pane := M,
+        freeze([gc_statistics], DialogueF), Class!dialogue := DialogueF;
+collected(_, _, _);
 
 swept_first('simpos##pmacs');
 % F6 tenth milestone (2026-12-12): the login file's `simpos##pmacs` reads

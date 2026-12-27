@@ -56,6 +56,9 @@ import pu as PU          # noqa: E402
 import sysidat           # noqa: E402
 PIM = K0.PIM
 sys.path.insert(0, os.path.join(PIM, 'psi'))
+# kl0's own collector (psi/psigc.py, 2026-12-27) stays out of the lockstep:
+# it takes entries off the trail that the held words' trail still has
+os.environ['PSI_GC'] = 'off'
 import kl0               # noqa: E402
 # kl0_chg imports this module by name: run as a script, it is __main__, and
 # a second copy would have its own INJ and exception classes

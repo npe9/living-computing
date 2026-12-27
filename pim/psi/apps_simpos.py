@@ -713,9 +713,15 @@ def install(models, K):
         else:
             raise K.Refusal('unbound argument' if isinstance(t, K.Var) else 'simpos',
                             'library_utility %s: clause %r' % (what, t))
-        if name == ':-':
-            raise K.Refusal('simpos', 'library_utility %s: a rule (only facts are stood in)' % what)
+        if name == ':-' and n == 2:
+            # a rule: kept under its head, its body run by the interpreter
+            # (S6, 2026-12-27; kl0 dynclause, standin/interpreter.esp)
+            return dyn_key(m, cid, t.args[1], what)
         return (cid, name, n)
+
+    def kind_of(clause):
+        t = K.deref(clause)
+        return 'rule' if isinstance(t, K.Vec) and len(t.args) == 3 and K.deref(t.args[0]) == K.Atom(':-') else 'fact'
 
     def asserted(front):
         def model(m):
@@ -724,7 +730,8 @@ def install(models, K):
             cid = dyn_class(m, what)
             clause = unquoted(m.x[1])
             key = dyn_key(m, cid, clause, what)
-            e = ('fact', K.copy_fresh(clause, {}, True))
+            kind = kind_of(clause)
+            e = (kind, K.copy_fresh(clause, {}, kind == 'fact'))
             st = K.dynamic_store(m.lib).setdefault(key, [])
             st.insert(0, e) if front else st.append(e)
             return m.proceed()
@@ -737,7 +744,7 @@ def install(models, K):
         key = dyn_key(m, cid, clause, 'retract/3')
         st = K.dynamic_store(m.lib).get(key, [])
         for i, e in enumerate(st):
-            if e[0] != 'fact':
+            if e[0] != kind_of(clause):
                 continue
             mark = len(m.trail)
             if m.unify(clause, K.copy_fresh(e[1], {}, True)):
@@ -755,7 +762,7 @@ def install(models, K):
             raise K.Refusal('simpos', 'library_utility retract_all/4 on %r/%r' % (name, n))
         st = K.dynamic_store(m.lib)
         if (cid, name.name, n) in st:
-            st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] != 'fact']
+            st[(cid, name.name, n)] = [e for e in st[(cid, name.name, n)] if e[0] == 'code']
         return m.proceed()
 
     def get_class_names(m):
@@ -965,3 +972,6 @@ def install(models, K):
     # the shell and the debugger (2026-12-10): their models (psi/simpos_shell.py)
     import simpos_shell
     simpos_shell.install(models, K)
+    # the interpreter (S6, 2026-12-27): psi/interp_simpos.py
+    import interp_simpos
+    interp_simpos.install(models, K)

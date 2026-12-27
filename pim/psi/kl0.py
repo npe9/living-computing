@@ -1042,10 +1042,12 @@ class OnBacktrack:
     backtracks past it, still armed, the goal is put on the machine's list
     of goals to run (Machine.fail), its variables' values taken now, since
     the older bindings are undone next"""
-    __slots__ = ('m', 'goal', 'args', 'armed')
+    __slots__ = ('m', 'goal', 'args', 'armed', 'id')
 
     def __init__(self, m, goal, args):
         self.m, self.goal, self.args, self.armed = m, goal, args, True
+        m.back_count += 1
+        self.id = m.back_count
 
     @property
     def ref(self):
@@ -1166,6 +1168,7 @@ class Machine:
             self.handlers[(r['class'], r['opcode'])] = fn
         self.trace = None
         self.back_goals = None  # on_backtrack/2's goals backtracked past (OnBacktrack)
+        self.back_count = 0     # its IDs given
         self.dec = {}           # exec1: decoded cells by pc (OURS, speed)
         # census recipes (step 3f, OURS): a send whose (name, arity) is in
         # this set raises CreatorStopped instead of being dispatched
@@ -3281,17 +3284,23 @@ class Machine:
             raise Refusal('built-in', 'on_backtrack: the goal %r is not a code reference' % (ref,))
         e = OnBacktrack(self, ref, self.x[b])
         self.trail.append(e)
-        # OURS: the ID a number, the entry's place in the trail
-        self.x[c] = len(self.trail) - 1
+        # OURS: the ID a number, counted (not the entry's place in the trail,
+        # which a garbage collection moves: psi/psigc.py squeeze)
+        self.x[c] = e.id
         self.nxt(code, off)
 
     def op_reset_on_backtrack(self, code, off, a, b, c, v):
         # blt 8e rstONBK: reset_on_backtrack(ID): that goal does not run
         i = deref(self.x[a])
-        e = self.trail[i] if isinstance(i, int) and 0 <= i < len(self.trail) else None
-        if not isinstance(e, OnBacktrack):
+        if not isinstance(i, int) or not 0 < i <= self.back_count:
             raise Refusal('built-in', 'reset_on_backtrack of %r' % (i,))
-        e.armed = False
+        for k in range(len(self.trail) - 1, -1, -1):
+            e = self.trail[k]
+            if isinstance(e, OnBacktrack) and e.id == i:
+                e.armed = False
+                break
+        # none: backtracked past, or no choice point can undo it any more and
+        # a collection took it out
         self.nxt(code, off)
 
     def op_code(self, code, off, a, b, c, v):
@@ -3717,7 +3726,7 @@ class Machine:
         each entry is tried in order, a fact unified with the arguments, a
         ('code', offset) entry (the source clauses espc compiled for a
         catalogued class, espc `$source`) jumped to; a rule asserted at
-        run time refuses."""
+        run time has its body interpreted (S6)."""
         p = code.preds.get(off - 1)
         if p is None:
             raise Refusal('code', '%s @%x: pmi fd not the second cell of a predicate' % (code.id, off))
@@ -3741,14 +3750,23 @@ class Machine:
             self.enter_pred(c.preds[e[1]])
             self.pc = (c, e[1])
             return
-        t = copy_fresh(e[1], {}, True)
-        if arity == 0:
+        t, body = copy_fresh(e[1], {}, e[0] != 'rule'), None
+        if e[0] == 'rule':
+            # S6 (2026-12-27): an asserted rule; its head here, its body by
+            # the interpreter (standin/interpreter.esp interpret_clause/4),
+            # whose cut cuts this predicate's call
+            t, body, level = deref(t.args[1]), t.args[2], self.b0
+        if arity == 0 and body is None:
             return self.proceed()
-        if not isinstance(t, Vec) or len(t.args) != arity + 1:
+        if arity and (not isinstance(t, Vec) or len(t.args) != arity + 1):
             raise Refusal('built-in', 'dynamic clause %r for arity %d' % (t, arity))
         for i in range(arity):
             if not self.unify(self.x[i], t.args[i + 1]):
                 return self.fail()
+        if body is not None:
+            self.x = collections.defaultdict(Var, enumerate(
+                [Atom(cid), body, level.depth, ClassRef('simpos##interpreter')]))
+            return self.dispatch(self.x[3], 'interpret_clause', 4)
         return self.proceed()
 
     def op_class_object(self, code, off, a, b, c, v):
@@ -6517,6 +6535,10 @@ apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 # psi/app_link.py): the methods their ESP needs (psi/linked_simpos.py)
 import linked_simpos  # noqa: E402
 linked_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
+# the heap model and its garbage collector (S13, 2026-12-27): psi/psigc.py,
+# which wraps this module's constructors and heap-writing built-ins
+import psigc  # noqa: E402
+psigc.install(sys.modules[__name__])
 
 
 # -- census recipes (step 3f) ----------------------------------------------

@@ -189,6 +189,9 @@ made(Class, Title, Columns, X, Y, Label, Font, LabelFont, Menu) :-
 % a font object's device id and cell; 0, the device's default font (as
 % basic_window.esp's font_cell/4)
 font_cell(0, Id, Cw, Ch) :- !, :default_font(#bitmap_display, Id, Cw, Ch);
+% `kanji`: the held kanji_16.font, as status_band.esp draws from (S13,
+% 2026-12-27, the garbage collection's figures; OURS)
+font_cell(kanji, Id, Cw, Ch) :- !, :kanji_font(#bitmap_display, Id, Cw, Ch);
 font_cell(F, Id, Cw, Ch) :- Id = F!id, Cw = F!width, Ch = F!height;
 
 title_width(off, _, _, 0) :- !;

@@ -2758,6 +2758,7 @@ class Standins(unittest.TestCase):
         'simpos##priority_post_queue', 'simpos##standard_multi_select_scrolling_menu',
         'simpos##standard_temporary_multi_column_menu', 'simpos##standard_temporary_scrolling_menu',
         'simpos##inferior_choice_form',
+        'simpos##interpreter', 'simpos##interpreter_builtin', 'simpos##memory_manager',  # S6, S13 (2026-12-27)
         'simpos##debugger_listener_window',                                 # debugger menus (2026-12-13)
         'simpos##debugger_error', 'simpos##debugger_error_with_retry',      # the CAL debugger (2026-12-13)
         'simpos##debugger_gate', 'simpos##debugger_recorder', 'simpos##debugger_stop_watch',

@@ -516,7 +516,7 @@ logged in by the boot program) is unchanged, so no earlier pin moved.
 | `coordinator.esp` logged_in/2 | the coordinator's process takes the user and world, reads the login file, adds the system items, redraws the band: `USER : me` (TM-134 PDF p68, SCREENSHOT) | OURS (order, selector) |
 | `coordinator.esp` system_items/1 | `garbage collection` and `shut down` at the end of the login file's last column (the held login.com's second column has room, so the menu keeps its size and every item its place); only after a typed login | labels PRINTED (TM-181 p3; TM-143 p3); place OURS |
 | `coordinator.esp` shut_down/1 | every program started from the menu that has a window exterminated, every window killed top first, then no event taken (`shut`) | RECONSTRUCTED-FROM-MANUAL (TM-134 PDF p67, folio 63: "if "shut down" is chosen, every window vanishes and it ends"); body OURS. The held archives hold no SIMPOS shut down (grepped: only kappa2's DBMS file manager and PIMOS's shutdown server) |
-| `garbage collection` (C7) | counted in `collections`; nothing collected (TM-1021's modes not modelled) | OURS |
+| `garbage collection` (C7) | counted in `collections`; since 2026-12-27 it collects and shows the figures ([`interpreter_gc.md`](interpreter_gc.md)) | OURS |
 
 What the test checks: the band before login reads `USER :`, after it
 `USER : me`; after `kill` the screen above the band is the one before the
