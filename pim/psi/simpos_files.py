@@ -59,6 +59,9 @@ LABELS = {
         '`:purge(Directory)`; the meaning RECONSTRUCTED-FROM-MANUAL TM-401 PDF p11 (folio 10) (7): of the files '
         'in the remote side\'s current directory, every same-name file but the latest version erased; the same on '
         'a local directory INFERENCE; TR-524 PDF p9: versions kept until the user purges them; body OURS)',
+    ('simpos##directory', 'instance', 'purge', 2):
+        'INTERPOLATED (selector USAGE cbcdss analyzer.esp:745-748: a dictionary written again, then '
+        '`:purge(Dir,Obj!pred_name)`; the meaning INFERENCE, purge/1 for the files of one name; body OURS)',
     ('simpos##directory', 'instance', 'expunge', 1):
         'INTERPOLATED (selector HELD, pimos_directory expunge/3 @13f-142; TR-524 Table 3 :expunge/i; body OURS)',
     ('simpos##directory', 'class', 'parent_directory', 5):
@@ -574,7 +577,16 @@ def install(models, K):
         (抹消, not the deleted list: TM-401's purge, beside its separate
         expunge of deleted files).  A directory entry is kept.  OURS: a
         file with no version counts as version 0."""
-        d = directory(m, 0)
+        purged(m, directory(m, 0), None)
+        return m.proceed()
+
+    def purge2(m):
+        """:purge(Dir, Name) (cbcdss, 2026-12-27, LABELS): purge/1 for the
+        files of that name only."""
+        purged(m, directory(m, 1), string_arg(m, 0, 'purge/2 name'))
+        return m.proceed()
+
+    def purged(m, d, only):
         es = items(m.get_slot(d, 'entries'))
         newest = {}
         for e in es:
@@ -586,9 +598,9 @@ def install(models, K):
                     newest[n] = (v, x)
         keep = [e for e in es if not (isinstance(K.deref(e.args[1]), K.Instance)
                                       and K.deref(e.args[1]).cid == 'simpos##binary_file')
+                or only is not None and K.deref(e.args[0]).text != only
                 or newest[K.deref(e.args[0]).text][1] is K.deref(e.args[1])]
         m.set_slot(d, 'entries', as_list(keep))
-        return m.proceed()
 
     def expunge(m):
         """:expunge(Dir).  HELD call site: pimos_directory expunge/3
@@ -1242,6 +1254,7 @@ def install(models, K):
         (('simpos##directory', 'instance', 'delete_with_wildcard', 3), delete_with_wildcard),
         (('simpos##directory', 'instance', 'expunge', 1), expunge),
         (('simpos##directory', 'instance', 'purge', 1), purge),
+        (('simpos##directory', 'instance', 'purge', 2), purge2),
         (('simpos##directory', 'class', 'delete', 4), class_delete),
         (('simpos##directory', 'class', 'delete', 3), class_delete3),
         (('simpos##directory', 'class', 'rename', 5), class_rename),
