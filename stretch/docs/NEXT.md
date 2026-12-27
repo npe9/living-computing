@@ -241,7 +241,16 @@ STILL OPEN, in order:
    (Ref. Manual printed p.40, p.48) -- a switch refusing it there was
    tried and backed out, because with it no deck moved: the BD the
    divider deck reached came AFTER the level, in item 3's clocks.
-3. **A BD IN THE LATCH CLOCKS.** interruptDue() is two clocks behind the
+3. **A BD IN THE LATCH CLOCKS -- DONE 2026-12-26** (StretchCore
+   `intRisingHolds`): while the system is enabled and a masked-on indicator is
+   on, but the latch does not show it yet, the I-box starts nothing. The NOPs
+   are out of div_box_release, mvm_lve_refill_df, int_recovery_levels,
+   int_recovery_index_stores and check_dcp_run.py case "int". Without the
+   switch mvm_lve_refill_df (H2 = 0) and the DCP fail; the other decks no
+   longer lose their interruption either way. A side effect: an instruction
+   that drains the look-ahead (TI, SIC + B) only ever ran ahead in that clock,
+   so int_recovery_levels case B and int_recovery_index_stores case 6 now have
+   nothing to give back. As it was: interruptDue() is two clocks behind the
    indicator; an unconditional branch prepared in those clocks drains the
    (empty) look-ahead and, if it disables, the interruption is lost
    (`int_recovery_resume` case F's slack note; int_timing_bracket's).
@@ -254,15 +263,15 @@ STILL OPEN, in order:
    IBM'S OWN DCP SHOWS IT TOO (tests/check_dcp_run.py case "int", 2026-12-26): L of an
    uninstalled word, then BD: the AD is not taken in that pass but after the next pass's
    BE, one word early. Two NOPs there as well; the same fix should take them out.
-4. **OTHER SOURCES.** An interruption due for any reason other than the
+4. **OTHER SOURCES -- the first instruction after the rise is held since
+   2026-12-26 (item 3's switch); no recovery still.** An interruption due for any reason other than the
    level that just completed (an I/O report, the timer, an I-box
    instruction's own indicator, one due before the level completed) is
    still taken after the levels drain, with no recovery.  REACHED by
    decks/mvm_lve_refill_df.strap case B (2026-12-26): a second-level LVE's DF
-   lands one instruction late, so the deck has a NOP after it; take it out to
-   test a fix.  Candidate, not built: hold rl_prepare while a masked-on
-   indicator is on and the system enabled, as armExecHold does disabled (item
-   3's BD too).
+   landed one instruction late, and the deck had a NOP after it until the
+   switch.  LEFT: instructions that ran ahead BEFORE such an indicator rose
+   are not given back.
 5. **THE TIME.** Housecleaning is not charged (no page found gives a
    number; Perf. Char. Vol. 1 PDF 11 and 63 list its steps). The
    recovery's refetch at the restored counter is discarded by

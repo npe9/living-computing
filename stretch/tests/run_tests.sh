@@ -3403,7 +3403,7 @@ run "FP BOX: AN I-BOX STORE IN THE HOLD CLOCKS (p.3-20, p.3-24, Table A-2; MODEL
 #   K1 (deferIboxStores := False): wheres 0x0213800000000000, stws 0x0000200000000000,
 #     x9 0x0000200000000000, CYCLES 861, MEMREADS 61; case S not recovered.
 #   IH (iboxHazard skipped beside a held level): zout 0x000aaaaaaaaaaaa0 only.
-#   Case L's two NOPs before DONEL's BD: with none, wherel 0 and x7 = x8 =
+#   Case L's two NOPs before DONEL's BD (gone 2026-12-26): with none, wherel 0 and x7 = x8 =
 #     0x0000200000000000 (docs/NEXT.md item 3; measured on the deck's draft).
 # RE-PINNED 2026-11-28 (fidelity_plan.md A7 part 2): MEMREADS 63 -> 73.
 # Cause: see the split in fidelity_plan.md A7 part 2.
@@ -3434,11 +3434,18 @@ run "FP BOX: AN I-BOX STORE IN THE HOLD CLOCKS (p.3-20, p.3-24, Table A-2; MODEL
 #   failure, 954 / 70).
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 929 -> 921.
+# RE-PINNED 2026-12-26 (StretchCore intRisingHolds: the I-box starts nothing in
+# the clock before the interruption latch shows it, docs/NEXT.md "AN INTERRUPTION
+# RAISED BY A LEVEL" item 3):
+# CYCLES 921 -> 913, MEMREADS 72 -> 68; PC 4296 -> 4292 and wheres 4247 -> 4245
+# are the deck's four NOPs taken out.  With them out and the switch off the
+# interruption of case L is NOT lost any more (926 / 71, values passing): the
+# timing changes since 2026-11-23 moved the BD out of that clock.
 run "BOX LEVEL RELEASE: THE DIVIDER (p.3-16, p.3-18, p.48; MODEL)" ./run_program.sh ../decks/div_box_release.strap StretchDivBoxRelTb \
-    "PC=4296" \
-    "CYCLES=921+-0" \
-    "MEMREADS=72" \
-    "wherel:3328=0x0211600000000000" "wheres:3329=0x0212e00000000000" \
+    "PC=4292" \
+    "CYCLES=913+-0" \
+    "MEMREADS=68" \
+    "wherel:3328=0x0211600000000000" "wheres:3329=0x0212a00000000000" \
     "stws:3330=0" "outl:3331=0x000aaaaaaaaaaaa0" "zout:3332=0" \
     "x7:23=0" "x8:24=0" "x9:25=0" "tout:3333=0x000aaaaaaaaaaaa0" "tmpt:3334=0"
 # THE DECIMAL ADDER RELEASES ITS LEVEL, 2026-11-23 (plan §1c 5f stage 3; the
@@ -3697,10 +3704,14 @@ run "INTERRUPTION RECOVERY: what is given back runs again once (Perf. Char. p.3-
 # and earlier.
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 595 -> 584.
+# RE-PINNED 2026-12-26 (StretchCore intRisingHolds: the I-box starts nothing in
+# the clock before the interruption latch shows it, docs/NEXT.md "AN INTERRUPTION
+# RAISED BY A LEVEL" item 3):
+# CYCLES 584 -> 578, MEMREADS 62 -> 60.
 run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. p.3-20, Table A-2)" ./run_program.sh ../decks/int_recovery_store.strap StretchIntRecStoreTb \
     "PC=4268" \
-    "CYCLES=584+-0" \
-    "MEMREADS=62" \
+    "CYCLES=578+-0" \
+    "MEMREADS=60" \
     "whereg:3328=0x0211800000000000" "whereh:3329=0x0213400000000000" \
     "wherei:3332=0x0214c00000000000" \
     "stwg:3330=0" "stwh:3331=0" "stwi:3333=0" \
@@ -3756,11 +3767,18 @@ run "INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. 
 # re-run switched on (step 8's injections are store_row_levels' own).
 # RE-PINNED 2026-12-25 (fidelity_plan.md A11a, the 7-clock memory cycle):
 # CYCLES 480 -> 475.
+# RE-PINNED 2026-12-26 (StretchCore intRisingHolds: the I-box starts nothing in
+# the clock before the interruption latch shows it, docs/NEXT.md "AN INTERRUPTION
+# RAISED BY A LEVEL" item 3):
+# CYCLES 475 -> 442, MEMREADS 49 -> 45 (431 / 45 with case A's two NOPs still in);
+# PC 4260 -> 4258 and whereb 4253 -> 4251 are those NOPs taken out.  Case B's TI
+# drains the look-ahead, so it only ever started in the clock now held: the
+# interruption lands on it with nothing to recover (one recovery line, not two).
 run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (Perf. Char. p.3-22, p.3-24)" ./run_program.sh ../decks/int_recovery_levels.strap StretchIntRecLevelsTb \
-    "PC=4260" \
-    "CYCLES=475+-0" \
-    "MEMREADS=49" \
-    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213a00000000000" "dstb:3331=0" \
+    "PC=4258" \
+    "CYCLES=442+-0" \
+    "MEMREADS=45" \
+    "wherea:3328=0x0211a00000000000" "whereb:3329=0x0213600000000000" "dstb:3331=0" \
     "x5:21=0x0000a00000000000" "x6:22=0" "x7:23=0" "x8:24=0" "x9:25=0"
 
 # >>> EVERY I-BOX STORE INTO AN INDEX WORD IS GIVEN BACK, AND THE OLDEST OLD
@@ -3818,9 +3836,15 @@ run "INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (
 # UP, TRACED on the bus: in each of four cases one more wrong-path refill
 # (words 2123, 2131, 2139, 2147) is taken just before the interruption
 # redirects the fetch, and the redirected fetch waits behind it.
+# RE-PINNED 2026-12-26 (StretchCore intRisingHolds: the I-box starts nothing in
+# the clock before the interruption latch shows it, docs/NEXT.md "AN INTERRUPTION
+# RAISED BY A LEVEL" item 3):
+# CYCLES 1478 -> 1484, MEMREADS 159 -> 154 (1452 / 155 with the fourteen NOPs still
+# in); PC and w2-w7 are the NOPs taken out.  Case 6's SIC + B drains the look-ahead,
+# as int_recovery_levels case B's TI does: held, so nothing is given back there.
 run "INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word given back; oldest wins (Perf. Char. Tables 4, 6-8; R23-9732 Fig 3.2.27)" ./run_program.sh ../decks/int_recovery_index_stores.strap StretchIntRecIxStoresTb \
-    "PC=4352" "CYCLES=1478+-0" "MEMREADS=159" \
-    "w1:3328=0x0212800000000000" "w2:3329=0x0214800000000000" "w3:3330=0x0216800000000000" "w4:3331=0x0218800000000000" "w5:3332=0x021a800000000000" "w6:3333=0x021c800000000000" "w7:3334=0x021ea00000000000" \
+    "PC=4338" "CYCLES=1484+-0" "MEMREADS=154" \
+    "w1:3328=0x0212800000000000" "w2:3329=0x0214400000000000" "w3:3330=0x0216000000000000" "w4:3331=0x0217c00000000000" "w5:3332=0x0219800000000000" "w6:3333=0x021b400000000000" "w7:3334=0x021d200000000000" \
     "x1:17=0x000065000324012d" "x2:18=0x000066000328012e" "x3:19=0x00006700032c012f" "x4:20=0x0000680003300130" "x5:21=0x0000690003340131" "x6:22=0" "x7:23=0" "x8:24=0x00006c0003400134" "x9:25=0x00006d0003440135"
 
 # >>> AN I-BOX INSTRUCTION'S LOOK-AHEAD LEVEL TAKES E-BOX TIME, 2026-12-01
