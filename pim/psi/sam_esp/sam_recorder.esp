@@ -1,0 +1,29 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_recorder, where a SAM without a
+% window writes: the lines kept in order.  For programs that use SAM as a
+% part, and for the tests.  LABEL: OURS (whole class)
+
+class sam_recorder has
+
+:create(Class, R) :- !, :new(Class, R);
+% one session: the commands (strings), the lines it wrote
+:session(Class, Commands, Lines) :- !, :create(Class, R), :create(#sam_interpreter, R, I), commands(Commands, I), melt(R!lines, Ls),
+        turned(Ls, [], Lines);
+
+local
+
+commands([], _) :- !;
+commands([S | Ss], I) :- :string_to_list(#symbolizer, L, S), :command(I, L, End), commands(End, Ss, I);
+
+commands(halt, _, _) :- !;
+commands(_, Ss, I) :- commands(Ss, I);
+
+turned([], R, R) :- !;
+turned([X | T], S, R) :- turned(T, [X | S], R);
+
+instance
+
+attribute lines := [];
+
+:putl(R, S) :- !, melt(R!lines, Ls), freeze([S | Ls], F), R!lines := F;
+
+end.

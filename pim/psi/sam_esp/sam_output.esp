@@ -1,0 +1,82 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_output, the output part.
+%
+% DOCUMENTED: IFS 27 abstract, "Output Part: Displays result of the
+% computation".  The form of a polynomial: TM-698 Fig. 4 (p. 8), the
+% screen of the group's C prototype,
+%     ((2)*y)*x^5+(((2)*u)*y^2+(-3))*x^4+...+(((3)*u)*y+(u))*x+((u^2)*y)
+% read: recursive in the main variable, the powers falling; a coefficient
+% in parentheses, left out when it is 1; x for x^1; the last coefficient
+% alone in parentheses; a number at the top without them (the 1 printed
+% under test(G+H)).  That SAM printed the same form is INFERENCE.
+% OURS: a rational coefficient (1/2); (N)/(D); F mod P; lists as [A, B];
+% sqrt(2), exp(U), log(U); rootsum(R, T*log(G)), the sum over the roots T of R.
+% LABEL: INFERENCE (TM-698 Fig. 4 for the C prototype), OURS as said
+
+class sam_output has
+
+% the codes of a value (or a term of the language), before Tail
+:codes(_, T, A, Codes, Tail) :- !, codes(A, T, Codes, Tail);
+
+local
+
+number({big, _, _}) :- !;
+number(N) :- integer(N);
+
+codes(A, _, Cs, Tail) :- number(A), !, :codes(#sam_integer, A, Cs, Tail);
+codes({p, V, S}, T, Cs, Tail) :- !, terms(S, V, T, 1, Cs, Tail);
+codes({q, N, D}, _, Cs, Tail) :- number(N), !, :codes(#sam_integer, N, Cs, [#"/" | Cs1]), :codes(#sam_integer, D, Cs1, Tail);
+codes({q, {p, V, S}, D}, T, Cs, Tail) :- number(D), !, terms(S, V, T, D, Cs, Tail);
+codes({q, N, D}, T, [#"(" | Cs], Tail) :- !, codes(N, T, Cs, [#")", #"/", #"(" | Cs1]), codes(D, T, Cs1, [#")" | Tail]);
+codes({m, P, F}, T, Cs, Tail) :- !, codes(F, T, Cs, [#" ", #"m", #"o", #"d", #" " | Cs1]), codes(P, T, Cs1, Tail);
+codes([], _, [#"[", #"]" | Tail], Tail) :- !;
+codes([A | As], T, [#"[" | Cs], Tail) :- !, codes(A, T, Cs, Cs1), elements(As, T, Cs1, [#"]" | Tail]);
+codes({s, S}, _, Cs, Tail) :- !, string_codes(S, Cs, Tail);
+codes({a, A}, _, Cs, Tail) :- !, :get_atom_string(#symbolizer, A, S), string_codes(S, Cs, Tail);
+codes({v, A}, _, Cs, Tail) :- !, :get_atom_string(#symbolizer, A, S), string_codes(S, Cs, Tail);
+codes({c, F, As}, T, Cs, Tail) :- !, :get_atom_string(#symbolizer, F, S), string_codes(S, Cs, [#"(" | Cs1]), arguments(As, T, Cs1, [#")" | Tail]);
+codes({array, _, N}, T, Cs, Tail) :- !, string_codes("array(", Cs, Cs1), codes(N, T, Cs1, [#")" | Tail]);
+codes(_, _, [#"_" | Tail], Tail);
+
+arguments([A], T, Cs, Tail) :- !, codes(A, T, Cs, Tail);
+arguments([A | As], T, Cs, Tail) :- codes(A, T, Cs, [#"," | Cs1]), arguments(As, T, Cs1, Tail);
+
+elements([], _, Cs, Cs) :- !;
+elements([A | As], T, [#",", #" " | Cs], Tail) :- !, codes(A, T, Cs, Cs1), elements(As, T, Cs1, Tail);
+elements(A, T, [#"|" | Cs], Tail) :- codes(A, T, Cs, Tail);
+
+string_codes(S, Cs, Tail) :- :string_to_list(#symbolizer, L, S), append(L, Tail, Cs);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+% the terms of a polynomial in V, every number over D
+terms([X], V, T, D, Cs, Tail) :- !, term(X, V, T, D, Cs, Tail);
+terms([X | S], V, T, D, Cs, Tail) :- term(X, V, T, D, Cs, [#"+" | Cs1]), terms(S, V, T, D, Cs1, Tail);
+
+term({0, C}, _, T, D, [#"(" | Cs], Tail) :- !, coefficient(C, T, D, Cs, [#")" | Tail]);
+term({E, 1}, V, T, 1, Cs, Tail) :- !, power(E, V, T, Cs, Tail);
+term({E, D}, V, T, D, Cs, Tail) :- !, power(E, V, T, Cs, Tail);
+term({E, C}, V, T, D, [#"(" | Cs], Tail) :- coefficient(C, T, D, Cs, [#")", #"*" | Cs1]), power(E, V, T, Cs1, Tail);
+
+coefficient({p, V, S}, T, D, Cs, Tail) :- !, terms(S, V, T, D, Cs, Tail);
+coefficient(N, _, 1, Cs, Tail) :- !, :codes(#sam_integer, N, Cs, Tail);
+coefficient(N, _, D, Cs, Tail) :- :gcd(#sam_integer, N, D, G), :exact(#sam_integer, N, G, N1), :exact(#sam_integer, D, G, D1),
+        fraction(D1, N1, Cs, Tail);
+
+fraction(1, N, Cs, Tail) :- !, :codes(#sam_integer, N, Cs, Tail);
+fraction(D, N, Cs, Tail) :- :codes(#sam_integer, N, Cs, [#"/" | Cs1]), :codes(#sam_integer, D, Cs1, Tail);
+
+power(1, V, T, Cs, Tail) :- !, variable(V, T, Cs, Tail);
+power(E, V, T, Cs, Tail) :- variable(V, T, Cs, [#"^" | Cs1]), :codes(#sam_integer, E, Cs1, Tail);
+
+variable(V, T, Cs, Tail) :- :shown(T, V, S), shown(S, T, Cs, Tail);
+
+shown({name, A}, _, Cs, Tail) :- !, :get_atom_string(#symbolizer, A, S), string_codes(S, Cs, Tail);
+shown({number, {sqrt, N}}, _, Cs, Tail) :- !, string_codes("sqrt(", Cs, Cs1), :codes(#sam_integer, N, Cs1, [#")" | Tail]);
+shown({number, A}, _, Cs, Tail) :- !, :get_atom_string(#symbolizer, A, S), string_codes(S, Cs, Tail);
+shown({exp, A}, T, Cs, Tail) :- !, string_codes("exp(", Cs, Cs1), codes(A, T, Cs1, [#")" | Tail]);
+shown({log, A}, T, Cs, Tail) :- !, string_codes("log(", Cs, Cs1), codes(A, T, Cs1, [#")" | Tail]);
+shown({roots, {R, Z, G}}, T, Cs, Tail) :- string_codes("rootsum(", Cs, Cs1), codes(R, T, Cs1, [#",", #" " | Cs2]),
+        variable(Z, T, Cs2, Cs3), string_codes("*log(", Cs3, Cs4), codes(G, T, Cs4, [#")", #")" | Tail]);
+
+end.

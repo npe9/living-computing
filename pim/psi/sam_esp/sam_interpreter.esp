@@ -1,0 +1,515 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_interpreter, the evaluator of
+% the SAM language.
+%
+% DOCUMENTED: IFS 27 abstract, "Interpreter/Evaluator: Reads and interprets
+% mathematical expressions together with commands for algebraic
+% computations, and evaluates the commands to process them" and "a
+% programming language SAM and its interpreter/evaluator is available for
+% processing higher level algebraic computations"; the facilities are the
+% abstract's list.  docs/recreation_plan.md A3: Prolog-like.
+% PRINTED names: resultant/3, TM-698 p. 6 (resultant(f(x - 2y), f(y), y)).
+% INFERENCE: every other name of a command is the abstract's or the
+% reports' word for it (factor, gcd, diff, integral, ...); Prolog's
+% clauses, control and lists; V := E, E evaluated.
+% OURS: a line that is no goal is an expression, and its value is printed
+% (the C prototype's screen answers `G' with G's value, TM-698 Fig. 4); a
+% variable given a value at the top keeps it for the next lines (the same
+% screen: test(G+H) after G and H); a predicate with one argument more
+% serves as a function, its last argument the value; the messages.
+% LABEL: INFERENCE (names, control), OURS as said
+
+class sam_interpreter has
+
+% Out: an object with putl/2 (the window)
+:create(Class, Out, I) :- !, :new(Class, I), I!out := Out, :create(#sam_table, T), I!table := T;
+
+instance
+
+attribute out := 0,
+        table := 0,
+% {Name, Arity, Args, Body}, in order
+        program := [],
+% {Name, Value} of the variables of the top
+        variables := [];
+
+% one command, a list of character codes ending with a full stop.
+% End = halt after `halt.', else go
+:command(I, Codes, End) :- :term(#sam_reader, Codes, Term), !, command(Term, I, E), End = E;
+:command(I, _, go) :- !, message(I, "?? syntax error");
+
+:get_table(I, T) :- !, T = I!table;
+% the value of a term already read, for programs that use SAM as a part
+:value(I, Term, Value) :- !, eval(Term, I, Value);
+
+local
+
+message(I, S) :- Out = I!out, :putl(Out, S);
+
+print(I, A) :- T = I!table, :codes(#sam_output, T, A, Cs, []), :list_to_string(#symbolizer, Cs, S), message(I, S);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+length([], N, N) :- !;
+length([_ | T], N0, N) :- N1 = N0 + 1, length(T, N1, N);
+
+number({big, _, _}) :- !;
+number(N) :- integer(N);
+
+% ---- the commands of the top
+
+command({a, halt}, _, halt) :- !;
+command({c, (:-), [H, B]}, I, go) :- !, add_clause(H, B, I);
+command({c, (:-), [B]}, I, go) :- !, goal(B, I);
+command({c, (:=), [{v, X}, E]}, I, go) :- !, assignment(X, E, I);
+command({c, load, [F]}, I, go) :- !, load(F, I);
+command(G, I, go) :- is_goal(G, I), !, goal(G, I);
+command(E, I, go) :- !, expression(E, I);
+
+assignment(X, E, I) :- given(E, I, E1, _), eval(E1, I, A), !, keep(X, A, I);
+assignment(_, _, I) :- message(I, " no");
+
+expression(E, I) :- given(E, I, E1, _), eval(E1, I, A), !, print(I, A);
+expression(_, I) :- message(I, " no");
+
+goal(G, I) :- given(G, I, G1, Env), run(G1, I, S), S \== cut_fail, !, keep_new(Env, I), message(I, " yes");
+goal(_, I) :- message(I, " no");
+
+% the variables of the top put in; Env the new ones, {Name, Var}
+given(E, I, E1, Env) :- melt(I!variables, Vs), instance(E, Vs, E1, [], Env);
+
+keep(X, A, I) :- melt(I!variables, Vs0), without(Vs0, X, Vs), freeze([{X, A} | Vs], F), I!variables := F;
+
+without([], _, []) :- !;
+without([{X, _} | Vs], X, Vs) :- !;
+without([V | Vs], X, [V | Ws]) :- without(Vs, X, Ws);
+
+% a new variable that got a value is shown and kept
+keep_new([], _) :- !;
+keep_new([{X, V} | Env], I) :- ground(V), !, keep_new(Env, I), keep(X, V, I), T = I!table, :get_atom_string(#symbolizer, X, S),
+        :string_to_list(#symbolizer, L, S), :codes(#sam_output, T, V, Cs, []), append(L, [#" ", #"=", #" " | Cs], Ds),
+        :list_to_string(#symbolizer, Ds, R), message(I, R);
+keep_new([_ | Env], I) :- keep_new(Env, I);
+
+ground(V) :- unbound(V), !, fail;
+ground([]) :- !;
+ground([A | B]) :- !, ground(A), ground(B);
+ground({c, _, As}) :- !, ground(As);
+ground(_);
+
+% E with its {v, Name} replaced: by the value Given has, else by a new
+% variable, one for each name (Env); _ is new every time
+instance({v, '_'}, _, _, Env, Env) :- !;
+instance({v, X}, Given, V, Env0, Env) :- !, variable(X, Given, Env0, Env, V);
+instance([], _, [], Env, Env) :- !;
+instance([A | As], Given, [B | Bs], Env0, Env) :- !, instance(A, Given, B, Env0, Env1), instance(As, Given, Bs, Env1, Env);
+instance({c, F, As}, Given, {c, F, Bs}, Env0, Env) :- !, instance(As, Given, Bs, Env0, Env);
+instance(A, _, A, Env, Env);
+
+variable(X, Given, Env, Env, V) :- found(Given, X, V1), !, V = V1;
+variable(X, _, Env, Env, V) :- found(Env, X, V1), !, V = V1;
+variable(X, _, Env, [{X, V} | Env], V);
+
+found([{X, V} | _], X, V1) :- !, V1 = V;
+found([_ | T], X, V) :- found(T, X, V);
+
+% ---- the program
+
+add_clause(H, B, I) :- head(H, F, As), !, length(As, 0, N), melt(I!program, P), append(P, [{F, N, As, B}], P1), freeze(P1, P2), I!program := P2;
+add_clause(_, _, I) :- message(I, "?? a clause needs a name");
+
+head({a, F}, F, []) :- !;
+head({c, F, As}, F, As);
+
+% a file of clauses and commands, each to its full stop
+load({s, Name}, I) :- :create(#standard_input_file, File, Name), !, load_lines(File, [], I), :close_input(File), message(I, " yes");
+load(_, I) :- message(I, "?? no such file");
+
+load_lines(File, Cs0, I) :- :end_of_input(File), !, load_rest(Cs0, I);
+load_lines(File, Cs0, I) :- :getl(File, S), :string_to_list(#symbolizer, L, S), append(Cs0, L, Cs1), append(Cs1, [10], Cs2),
+        load_line(Cs2, Cs3, I), load_lines(File, Cs3, I);
+
+load_rest(Cs, _) :- :empty(#sam_reader, Cs), !;
+load_rest(_, I) :- message(I, "?? the file ends inside a command");
+
+load_line(Cs, [], I) :- :complete(#sam_reader, Cs), !, :term(#sam_reader, Cs, T), loaded(T, I);
+load_line(Cs, Cs, _);
+
+% in a file a line that is no command is a fact
+loaded({c, (:-), [H, B]}, I) :- !, add_clause(H, B, I);
+loaded({c, (:-), [B]}, I) :- !, goal(B, I);
+loaded({c, (:=), [{v, X}, E]}, I) :- !, assignment(X, E, I);
+loaded(H, I) :- add_clause(H, {a, true}, I);
+
+defined(F, N, I) :- melt(I!program, P), defined_in(P, F, N);
+
+defined_in([{F, N, _, _} | _], F, N) :- !;
+defined_in([_ | P], F, N) :- defined_in(P, F, N);
+
+is_goal({a, F}, I) :- !, goal_name(F, 0, I);
+is_goal({c, F, As}, I) :- !, length(As, 0, N), goal_name(F, N, I);
+is_goal(cut, _);
+
+goal_name(F, N, _) :- control(F, N), !;
+goal_name(F, N, I) :- defined(F, N, I);
+
+control(and, 2) :- !;
+control((;), 2) :- !;
+control((->), 2) :- !;
+control((=), 2) :- !;
+control((:=), 2) :- !;
+control((==), 2) :- !;
+control((\==), 2) :- !;
+control((<), 2) :- !;
+control((>), 2) :- !;
+control((=<), 2) :- !;
+control((>=), 2) :- !;
+control(not, 1) :- !;
+control(write, 1) :- !;
+control(true, 0) :- !;
+control(fail, 0);
+
+% ---- running a goal.  run/3 gives S = go, or S = cut when a cut was
+% passed; when what comes after a cut fails, it gives S = cut_fail once, so
+% that the caller fails as a whole.
+
+run(G, I, S) :- unbound(G), !, message(I, "?? a goal without a value"), S = cut_fail;
+run({c, and, [A, B]}, I, S) :- !, run(A, I, S1), run_next(S1, B, I, S);
+run(cut, _, S) :- !, run_cut(S);
+run({c, (;), [{c, (->), [C, A]}, B]}, I, S) :- !, run_choice(C, A, B, I, S);
+run({c, (;), [A, B]}, I, S) :- !, run_either(A, B, I, S);
+run({c, (->), [C, A]}, I, S) :- !, run_choice(C, A, {a, fail}, I, S);
+run({c, not, [A]}, I, S) :- !, run_not(A, I), S = go;
+run({a, true}, _, S) :- !, S = go;
+run({a, fail}, _, _) :- !, fail;
+run({c, (=), [A, B]}, _, S) :- !, A = B, S = go;
+run({c, (:=), [A, E]}, I, S) :- !, eval(E, I, V), A = V, S = go;
+run({c, write, [E]}, I, S) :- !, write(E, I), S = go;
+run({c, F, [A, B]}, I, S) :- compared(F), !, eval(A, I, X), eval(B, I, Y), compare(F, X, Y, I), S = go;
+run({a, F}, I, S) :- !, call(F, [], I), S = go;
+run({c, F, As}, I, S) :- !, actual(As, I, Bs), call(F, Bs, I), S = go;
+
+run_cut(cut);
+run_cut(cut_fail);
+
+run_next(cut_fail, _, _, S) :- !, S = cut_fail;
+run_next(go, B, I, S) :- !, run(B, I, S);
+run_next(cut, B, I, S) :- after_cut(B, I, S);
+
+after_cut(B, I, S) :- run(B, I, S1), passed(S1, S);
+after_cut(_, _, cut_fail);
+
+passed(go, cut) :- !;
+passed(S, S);
+
+run_choice(C, A, _, I, S) :- once(C, I), !, run(A, I, S);
+run_choice(_, _, B, I, S) :- run(B, I, S);
+
+once(C, I) :- run(C, I, S), S \== cut_fail, !;
+
+run_either(A, _, I, S) :- run(A, I, S);
+run_either(_, B, I, S) :- run(B, I, S);
+
+run_not(A, I) :- once(A, I), !, fail;
+run_not(_, _);
+
+write({s, S}, I) :- !, message(I, S);
+write(E, I) :- eval(E, I, A), print(I, A);
+
+compared(==) :- !;
+compared(\==) :- !;
+compared(<) :- !;
+compared(>) :- !;
+compared(=<) :- !;
+compared(>=);
+
+% == and \== on any values (their difference is 0), the others on numbers
+compare((==), A, B, I) :- !, same(A, B, I);
+compare((\==), A, B, I) :- same(A, B, I), !, fail;
+compare((\==), _, _, _) :- !;
+compare(F, A, B, I) :- T = I!table, :subtract(#sam_value, T, A, B, C), :parts(#sam_value, C, N, _), number(N), :sign(#sam_integer, N, S), ordered(F, S);
+
+same(A, A, _) :- !;
+same([A | As], [B | Bs], I) :- !, same(A, B, I), same(As, Bs, I);
+same(A, B, I) :- algebraic(A), algebraic(B), T = I!table, :subtract(#sam_value, T, A, B, 0);
+
+algebraic(A) :- number(A), !;
+algebraic({p, _, _}) :- !;
+algebraic({q, _, _});
+
+ordered((<), S) :- !, S < 0;
+ordered((>), S) :- !, S > 0;
+ordered((=<), S) :- !, S =< 0;
+ordered((>=), S) :- S >= 0;
+
+% an argument without unbound variables is evaluated when it is an
+% expression; else it is passed as it stands
+actual([], _, []) :- !;
+actual([A | As], I, [B | Bs]) :- actual_one(A, I, B), actual(As, I, Bs);
+
+actual_one(A, _, B) :- unbound(A), !, B = A;
+actual_one({c, F, As}, I, B) :- ground(As), eval({c, F, As}, I, B1), !, B = B1;
+actual_one(A, _, A);
+
+% the clauses in order; a cut_fail from a body fails the call
+call(F, As, I) :- length(As, 0, N), known(F, N, I), melt(I!program, P), clause(P, F, N, As, I, S), decide(S);
+
+decide(cut_fail) :- !, relative_cut_and_fail(1);
+decide(_);
+
+known(F, N, I) :- defined(F, N, I), !;
+known(F, _, I) :- :get_atom_string(#symbolizer, F, S), :append(#string, ["?? not defined: ", S], M), message(I, M), fail;
+
+clause([{F, N, Hs, B} | _], F, N, As, I, S) :- instance({c, h, [B | Hs]}, [], {c, _, [B1 | Hs1]}, [], _), As = Hs1, run(B1, I, S);
+clause([_ | P], F, N, As, I, S) :- clause(P, F, N, As, I, S);
+
+% ---- evaluation
+
+eval(A, I, _) :- unbound(A), !, message(I, "?? a variable without a value"), fail;
+eval({a, A}, I, B) :- !, T = I!table, :name(T, A, V), :variable(#sam_polynomial, V, B);
+eval([], _, []) :- !;
+eval([A | As], I, [B | Bs]) :- !, eval(A, I, B), eval(As, I, Bs);
+eval({c, F, As}, I, B) :- !, function(F, As, I, B);
+eval(A, _, A);
+
+function(F, As, I, B) :- length(As, 0, N), N1 = N + 1, defined(F, N1, I), !, actual(As, I, As1), append(As1, [V], As2), call(F, As2, I), !, B = V;
+function(algebraic, [{a, A}, M], I, B) :- !, eval(M, I, M1), new_number(A, M1, I, B);
+function(array, [N], I, B) :- !, eval(N, I, M), integer(M), M > 0, :create(#array, A, M), zeros(0, M, A), B = {array, A, M};
+function(subst, [A, E], I, B) :- !, eval(A, I, A1), equations(E, I, A1, B1), B = B1;
+function(F, As, I, B) :- eval(As, I, Bs), T = I!table, apply(F, Bs, T, B1), !, B = B1;
+function(F, _, I, _) :- :get_atom_string(#symbolizer, F, S), :append(#string, ["?? cannot compute: ", S], M), message(I, M), fail;
+
+zeros(N, N, _) :- !;
+zeros(K, N, A) :- freeze([0], Z), :put_at(A, Z, K), K1 = K + 1, zeros(K1, N, A);
+
+% subst(A, [x = 1, y = 2]) or subst(A, x = 1), one after another
+equations([], _, A, A) :- !;
+equations([E | Es], I, A, B) :- !, equations(E, I, A, A1), equations(Es, I, A1, B);
+equations({c, (=), [X, E]}, I, A, B) :- eval(X, I, X1), variable_of(X1, V), eval(E, I, E1), T = I!table, :substitute(#sam_value, T, V, E1, A, B);
+
+variable_of({p, V, [{1, 1}]}, V);
+
+% algebraic(w, M): M a polynomial in w alone; it is made monic
+new_number(A, M, I, B) :- T = I!table, :name(T, A, W), :variables(#sam_value, M, [W]), :next_number(T, V), :variable(#sam_polynomial, V, X),
+        :substitute(#sam_polynomial, W, X, M, M1), :leading(#sam_polynomial, V, M1, 1), :factor(#sam_factor, M1, _, [{_, 1}]),
+        :adjoin(#sam_field, T, A, V, M1, B), !;
+new_number(_, _, I, _) :- message(I, "?? algebraic: not monic and irreducible, or not a new number"), fail;
+
+apply((+), [A, B], T, C) :- !, sum(A, B, T, C);
+apply((-), [A, B], T, C) :- !, :negate(#sam_value, T, B, D), sum(A, D, T, C);
+apply(minus, [A], T, C) :- !, :negate(#sam_value, T, A, C);
+apply((*), [A, B], T, C) :- !, :multiply(#sam_value, T, A, B, C);
+apply((/), [A, B], T, C) :- !, :divide(#sam_value, T, A, B, C);
+apply((^), [A, B], T, C) :- !, to_power(A, B, T, C);
+apply(mod, [A, P], T, C) :- !, number(P), :compare(#sam_integer, P, 1, 1), :residue(#sam_value, T, A, P, C);
+apply(exp, [A], T, C) :- !, :exponential(#sam_value, T, A, C);
+apply(log, [A], T, C) :- !, :logarithm(#sam_value, T, A, C);
+apply(sqrt, [A], T, C) :- !, :square_root(#sam_value, T, A, C);
+apply(numerator, [A], _, C) :- !, :parts(#sam_value, A, C, _);
+apply(denominator, [A], _, C) :- !, :parts(#sam_value, A, _, C);
+apply(diff, [A, X], T, C) :- !, variable_of(X, V), :derivative(#sam_value, T, V, A, C);
+apply(diff, [A, X, N], T, C) :- !, variable_of(X, V), repeated(N, A, V, T, C);
+apply(subst, [A, X, E], T, C) :- !, variable_of(X, V), :substitute(#sam_value, T, V, E, A, C);
+apply(integral, [A, X], T, C) :- !, variable_of(X, V), :integral(#sam_integral, T, V, A, C);
+apply(gcd, [A, B], T, C) :- !, common(A, B, T, C);
+apply(factor, [A], T, C) :- !, factors(A, T, C);
+apply(factor, [A, Ks], T, C) :- !, factors_over(A, Ks, T, C);
+apply(square_free, [A], _, C) :- !, :square_free(#sam_factor, A, N, Fs), pairs(Fs, Ps), with_content(N, Ps, C);
+apply(resultant, [A, B, X], T, C) :- !, variable_of(X, V), :resultant(#sam_polynomial, V, A, B, D), :quotient(#sam_value, T, D, 1, C);
+apply(discriminant, [A, X], T, C) :- !, variable_of(X, V), discriminant(A, V, T, C);
+apply(degree, [A, X], _, C) :- !, variable_of(X, V), polynomial(A, F, _), :degree(#sam_polynomial, V, F, C);
+apply(coefficient, [A, X, N], T, C) :- !, variable_of(X, V), polynomial(A, F, D), :terms(#sam_polynomial, V, F, Ts), at_exponent(Ts, N, B),
+        :quotient(#sam_value, T, B, D, C);
+apply(remainder, [A, B, X], T, C) :- !, variable_of(X, V), long_division(A, B, V, T, _, C);
+apply(quotient, [A, B, X], T, C) :- !, variable_of(X, V), long_division(A, B, V, T, C, _);
+apply(determinant, [M], T, C) :- !, :determinant(#sam_value, T, M, C);
+apply(transpose, [M], _, C) :- !, :transpose(#sam_value, M, C);
+apply(inverse, [M], T, C) :- !, :inverse(#sam_value, T, M, C);
+apply(element, [A, N], _, C) :- !, element(A, N, C);
+apply(put, [{array, A, N}, K, E], _, {array, A, N}) :- !, integer(K), K >= 0, K < N, freeze([E], F), :put_at(A, F, K);
+apply(length, [A], _, C) :- !, length(A, 0, C);
+apply(primitive_element, [A, B], T, C) :- !, primitive_element(A, B, T, C);
+apply(splitting_field, [A], T, C) :- !, one_variable(A, V), :name(T, alpha, W), W \== V, :splitting(#sam_algebraic, V, W, A, _, C);
+apply(factor_c, [A], T, C) :- !, over_closure(A, T, C);
+apply(factor_lattice, [A], _, C) :- !, one_variable(A, V), :square_free(#sam_factor, A, 1, [{B, 1}]), :coefficients(#sam_polynomial, V, B, Cs),
+        :factor(#sam_lattice, Cs, Ls), polynomials(Ls, V, C);
+apply(gcd_lattice, [A, B], _, C) :- !, number(A), number(B), :gcd(#sam_lattice, A, B, C);
+apply(gcd_degree, [A, B, N], _, C) :- same_modulus(A, B, P, F, G, V), :gcd_with_degree(#sam_galois, P, F, G, N, D),
+        :from_coefficients(#sam_polynomial, V, D, E), C = {m, P, E};
+
+% a number and a vector or matrix do not add
+sum(A, B, T, C) :- :add(#sam_value, T, A, B, C);
+
+% A^N, exp(1)^B and A^B only for an integer N (else exp(B log(A)) must be
+% written so)
+to_power(A, N, T, C) :- integer(N), :power(#sam_value, T, A, N, C);
+
+repeated(0, A, _, _, A) :- !;
+repeated(N, A, V, T, C) :- integer(N), N > 0, :derivative(#sam_value, T, V, A, B), N1 = N - 1, repeated(N1, B, V, T, C);
+
+% a polynomial with rational coefficients: F / D
+polynomial(A, F, D) :- :parts(#sam_value, A, F, D), number(D);
+
+at_exponent([], _, 0) :- !;
+at_exponent([{N, C} | _], N, C1) :- !, C1 = C;
+at_exponent([_ | Ts], N, C) :- at_exponent(Ts, N, C);
+
+element({array, A, N}, K, C) :- !, integer(K), K >= 0, K < N, :get_at(A, F, K), melt(F, [C]);
+element([A | _], 1, C) :- !, C = A;
+element([_ | As], K, C) :- integer(K), K > 1, K1 = K - 1, element(As, K1, C);
+
+% D(F) = (-1)^(n(n-1)/2) Res(F, F') / lc(F) (TR-329 p. 11)
+discriminant(F, V, T, C) :- :derivative(#sam_polynomial, V, F, D), :resultant(#sam_polynomial, V, F, D, R), :leading(#sam_polynomial, V, F, L),
+        :degree(#sam_polynomial, V, F, N), S = (N * (N - 1) / 2) mod 2, :quotient(#sam_value, T, R, L, Q), signed(S, Q, T, C);
+
+signed(0, Q, _, Q) :- !;
+signed(_, Q, T, C) :- :negate(#sam_value, T, Q, C);
+
+% A = Q B + R in V over the field of the other variables
+long_division(A, B, V, T, Q, R) :- polynomial_degree(A, V, N), polynomial_degree(B, V, M), long_division(N, M, A, B, V, T, 0, Q, R);
+
+polynomial_degree(A, V, N) :- :parts(#sam_value, A, F, D), :degree(#sam_polynomial, V, D, 0), :degree(#sam_polynomial, V, F, N);
+
+long_division(N, M, A, _, _, _, Q, Q, A) :- N < M, !;
+long_division(N, M, A, B, V, T, Q0, Q, R) :- leading_value(A, V, T, La), leading_value(B, V, T, Lb), :divide(#sam_value, T, La, Lb, K), E = N - M,
+        :from_terms(#sam_polynomial, V, [{E, 1}], X), :multiply(#sam_value, T, K, X, S), :multiply(#sam_value, T, S, B, U),
+        :subtract(#sam_value, T, A, U, A1), :add(#sam_value, T, Q0, S, Q1), division_next(A1, N, M, B, V, T, Q1, Q, R);
+
+division_next(0, _, _, _, _, _, Q, Q, 0) :- !;
+division_next(_, 0, _, _, _, _, Q, Q, 0) :- !;
+division_next(A, _, M, B, V, T, Q0, Q, R) :- polynomial_degree(A, V, N), long_division(N, M, A, B, V, T, Q0, Q, R);
+
+leading_value(A, V, T, L) :- :parts(#sam_value, A, F, D), :leading(#sam_polynomial, V, F, C), :quotient(#sam_value, T, C, D, L);
+
+% ---- GCD and factors of any value
+
+common({m, P, A}, {m, P, B}, _, C) :- !, same_modulus({m, P, A}, {m, P, B}, P, F, G, V), :gcd(#sam_galois, P, F, G, D),
+        :from_coefficients(#sam_polynomial, V, D, E), C = {m, P, E};
+common(A, B, T, C) :- with_number(A, B, T, Rules, V), !, over_field(Rules, V, A, B, C);
+common(A, B, _, C) :- polynomial(A, F, 1), polynomial(B, G, 1), :gcd(#sam_polynomial, F, G, C);
+
+% the rule of the one algebraic number in A and B, V their one variable
+with_number(A, B, T, Rule, V) :- :variables(#sam_value, [A, B], _), !, with_number_of(A, B, T, Rule, V);
+with_number(A, B, T, Rule, V) :- with_number_of(A, B, T, Rule, V);
+
+with_number_of(A, B, T, Rule, V) :- :variables(#sam_value, A, Va), :variables(#sam_value, B, Vb), numbers_in(Va, Na), numbers_in(Vb, Nb),
+        one_of(Na, Nb, N), :get_rules(T, Rs), rule(Rs, N, Rule), Va = [V | _], V < 5000;
+
+numbers_in([], []) :- !;
+numbers_in([V | Vs], [V | Ns]) :- V > 5000, !, numbers_in(Vs, Ns);
+numbers_in([_ | Vs], Ns) :- numbers_in(Vs, Ns);
+
+one_of([N], [], N) :- !;
+one_of([], [N], N) :- !;
+one_of([N], [N], N);
+
+rule([{N, M} | _], N, R) :- !, R = {N, M};
+rule([_ | Rs], N, R) :- rule(Rs, N, R);
+
+over_field(Rule, V, A, B, C) :- polynomial(A, F, _), polynomial(B, G, _), :gcd(#sam_algebraic, Rule, V, F, G, C);
+
+% both univariate in V modulo the prime P, as sam_galois's lists
+same_modulus({m, P, A}, {m, P, B}, P, F, G, V) :- integer(P), P < 32768, one_variable_of(A, B, V), :coefficients(#sam_polynomial, V, A, F0),
+        :coefficients(#sam_polynomial, V, B, G0), zero_list(F0, F), zero_list(G0, G);
+
+zero_list([0], []) :- !;
+zero_list(L, L);
+
+one_variable_of(A, B, V) :- :variables(#sam_polynomial, A, Va), :variables(#sam_polynomial, B, Vb), one_of_two(Va, Vb, V);
+
+one_of_two([V], [V], V) :- !;
+one_of_two([V], [], V) :- !;
+one_of_two([], [V], V);
+
+one_variable(A, V) :- :variables(#sam_value, A, [V]);
+
+% [[F, E], ...]: first the number, when it is not 1, with E = 1
+factors({m, P, A}, _, C) :- !, integer(P), P < 32768, is_prime(P), one_variable(A, V), :coefficients(#sam_polynomial, V, A, L),
+        :factor(#sam_galois, P, L, K, Fs), ring_pairs(Fs, V, P, Ps), ring_content(K, P, Ps, C);
+factors({q, N, D}, T, C) :- !, factors(N, T, Cn), factors(D, T, Cd), under(Cd, Cu), append(Cn, Cu, C);
+factors(A, T, C) :- :variables(#sam_value, A, Vs), numbers_in(Vs, [_ | _]), !, :get_rules(T, Rs), over_rules(Rs, A, T, C);
+factors(A, _, C) :- :factor(#sam_factor, A, N, Fs), pairs(Fs, Ps), with_content(N, Ps, C);
+
+is_prime(2) :- !;
+is_prime(P) :- P > 2, P1 = P + 1, :prime_below(#sam_polynomial, P1, P);
+
+under([], []) :- !;
+under([[F, E] | Ps], [[F, G] | Qs]) :- G = 0 - E, under(Ps, Qs);
+
+pairs([], []) :- !;
+pairs([{G, E} | Fs], [[G, E] | Ps]) :- pairs(Fs, Ps);
+
+with_content(1, [P | Ps], [P | Ps]) :- !;
+with_content(N, Ps, [[N, 1] | Ps]);
+
+ring_pairs([], _, _, []) :- !;
+ring_pairs([{L, E} | Fs], V, P, [[{m, P, G}, E] | Ps]) :- :from_coefficients(#sam_polynomial, V, L, G), ring_pairs(Fs, V, P, Ps);
+
+ring_content(1, _, [P | Ps], [P | Ps]) :- !;
+ring_content(K, P, Ps, [[{m, P, K}, 1] | Ps]);
+
+% factor(A, K): over Q(K), K an algebraic number of the session or a list
+factors_over(A, Ks, T, C) :- numbers_of(Ks, Ns), :get_rules(T, Rs), chosen(Rs, Ns, Rules), over_rules(Rules, A, T, C);
+
+numbers_of([], []) :- !;
+numbers_of([K | Ks], Ns) :- !, numbers_of(K, N1), numbers_of(Ks, N2), append(N1, N2, Ns);
+numbers_of(K, Ns) :- :variables(#sam_value, K, Vs), numbers_in(Vs, Ns);
+
+chosen([], _, []) :- !;
+chosen([{V, M} | Rs], Ns, [{V, M} | Cs]) :- member(Ns, V), !, chosen(Rs, Ns, Cs);
+chosen([_ | Rs], Ns, Cs) :- chosen(Rs, Ns, Cs);
+
+member([V | _], V) :- !;
+member([_ | T], V) :- member(T, V);
+
+% the factors are primitive with integer coefficients; the number K0 with A
+% = K0 * their product comes first when it is not 1
+over_rules(Rules, A, T, C) :- polynomial(A, F, _), :variables(#sam_polynomial, F, Vs), polynomial_variables(Vs, [V]),
+        :factor_over(#sam_field, T, Rules, V, F, Fs), pairs(Fs, Ps), product(Ps, T, 1, G), :divide(#sam_value, T, A, G, K), with_content(K, Ps, C);
+
+polynomial_variables([], []) :- !;
+polynomial_variables([V | Vs], [V | Ws]) :- V < 5000, !, polynomial_variables(Vs, Ws);
+polynomial_variables([_ | Vs], Ws) :- polynomial_variables(Vs, Ws);
+
+product([], _, G, G) :- !;
+product([[F, E] | Ps], T, G0, G) :- :power(#sam_value, T, F, E, H), :multiply(#sam_value, T, G0, H, G1), product(Ps, T, G1, G);
+
+polynomials([], _, []) :- !;
+polynomials([L | Ls], V, [F | Fs]) :- :from_coefficients(#sam_polynomial, V, L, F), polynomials(Ls, V, Fs);
+
+% ---- fields
+
+% [T, M, A, B]: c = a + T b, a root of A and b of B, M(c) = 0, a = A(c), b =
+% B(c); in the variable of A (TR-329 algorithms 2, 3, 5)
+primitive_element(A, B, T, [K, M, Ra, Rb]) :- one_variable(A, V), one_variable(B, W), :variable(#sam_polynomial, 5001, Xa), :variable(#sam_polynomial, 5000, Xb),
+        :substitute(#sam_polynomial, V, Xa, A, A1), :substitute(#sam_polynomial, W, Xb, B, B1),
+        :primitive(#sam_algebraic, {5001, A1}, {5000, B1}, V, K, M, {Na, Da}, {Nb, Db}),
+        :quotient(#sam_value, T, Na, Da, Ra), :quotient(#sam_value, T, Nb, Db, Rb);
+
+% over the algebraic closure: [[F, E], ...]; the number needed is made
+% known under the name a1, a2, ... and its polynomial put first, [a1, M]
+over_closure(A, T, C) :- :factor(#sam_factor, A, N, Fs), closure_each(Fs, T, 1, Ps), with_content(N, Ps, C);
+
+closure_each([], _, _, []) :- !;
+closure_each([{F, E} | Fs], T, K, Ps) :- :variables(#sam_polynomial, F, Vs), closure_variables(Vs, X, Y), :next_number(T, V),
+        :over_closure(#sam_algebraic, F, X, Y, V, M, Gs), closure_field(M, T, K, K1, Ps, Ps1), closure_pairs(Gs, E, Ps1, Ps2),
+        closure_each(Fs, T, K1, Ps2);
+
+closure_variables([X, Y], X, Y) :- !;
+closure_variables([X], X, 4999);
+
+closure_field(1, _, K, K, Ps, Ps) :- !;
+closure_field(M, T, K, K1, [[X, M1] | Ps], Ps) :- :get_rules(T, []), number_name(K, T, A), :next_number(T, V), :add_number(T, A, M),
+        :variable(#sam_polynomial, V, X), shown_polynomial(M, V, T, M1), K1 = K + 1;
+
+number_name(1, _, a1) :- !;
+number_name(2, _, a2) :- !;
+number_name(3, _, a3);
+
+% M in another variable of the session, so that it is not reduced to 0
+shown_polynomial(M, V, T, M1) :- :name(T, w, W), :variable(#sam_polynomial, W, X), :substitute(#sam_polynomial, V, X, M, M1);
+
+closure_pairs([], _, Ps, Ps) :- !;
+closure_pairs([G | Gs], E, [[G, E] | Ps], Tail) :- closure_pairs(Gs, E, Ps, Tail);
+
+end.
