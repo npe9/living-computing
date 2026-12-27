@@ -546,7 +546,9 @@ command(W, transfer, 7, A) :- !,
         :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);
 % celplace (IFS No.57, 2026-12-27): annealing.esp draw_line/7 and
 % draw_temp_id/7 `{draw_line,{Xold,Yold,X,Y,1,L_type,set}}`,
-% `{draw_string,{X,YY,Tid,Font,set}}`
+% `{draw_string,{X,YY,Tid,Font,set}}`; ICOTEXT (2026-12-26): the morpheme
+% and phrase windows' batches (USAGE kei_write_win.esp:201 draw_string,
+% kei_draw_win2.esp:106 draw_line)
 command(W, draw_line, 7, A) :- !,
         vector_element(A, 0, X1), vector_element(A, 1, Y1),
         vector_element(A, 2, X2), vector_element(A, 3, Y2),

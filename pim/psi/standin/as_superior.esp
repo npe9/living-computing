@@ -109,7 +109,13 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p27, p105: read through the
 % superior with the window it came from; TM-125 p18 the codes; the form
 % USAGE MENDELS, icotext)
-:read(S, Source, Data) :- :get(S!buffer, {Source, Data, _, _, _});
+% ICOTEXT (2026-12-26): the oldest input is taken, then unified, so a
+% read for one window (Source bound) fails on another's input and that
+% input is gone; before, it stayed at the head of the queue and no later
+% input could be read.  INFERENCE from the held ki_h3.esp ki/1 and
+% select_input_mode/2, `repeat, ... :read(Oya, Com, Code)` with Com bound,
+% whose buffer close_loop/1 also puts `close` in (ki_window.esp:45).
+:read(S, Source, Data) :- :get(S!buffer, Input), Input = {Source, Data, _, _, _};
 
 % :read(S, ^Source, ^Data, ^Code, ^X, ^Y) -- INTERPOLATED (selector and
 % arguments USAGE cal-esp cpwindow.esp:124-137, see the head; body OURS):
@@ -168,6 +174,15 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % a freeze/melt copy (OURS, removed).
 :input_data(S, Source, Data, Code, X, Y) :-
         :put(S!buffer, {Source, Data, Code, X, Y});
+
+% ICOTEXT (IFS No.46, 2026-12-26), INTERPOLATED from: `:do_forcing_input(Win, close)` (held
+% dummy_ki.esp close_loop/1, :23,26,29), sent by another process to a
+% superior window whose own loop then reads `close` from read/3 and closes
+% it (kei_main.esp read_loop/1, `Data = close`).  No manual names it
+% (docs/simpos/required/requirements.tsv).  The datum put in the input
+% buffer as an input of the window itself; code and place OURS.
+% LABEL: INFERENCE (USAGE: the three held sends and the loops that read)
+:do_forcing_input(S, Data) :- :put(S!buffer, {S, Data, Data, 0, 0});
 
 local
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a

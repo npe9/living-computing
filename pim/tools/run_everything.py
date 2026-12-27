@@ -467,16 +467,16 @@ def build():
             nxt = ('the display\'s other commands not driven; owner question: keep syntax_repair past the '
                    'held stop: psi/readme/disc.md')
         if name == 'icotext':
-            # 2026-12-09, 2026-12-10 (psi/readme/icotext.md, psi/test_icotext.py)
+            # 2026-12-09, -10, -26 (psi/readme/icotext.md, psi/test_icotext.py, test_icotext_lax.py)
             cls = 'PARTIAL'
-            st = ('compiles whole; from the system menu (OURS item) all windows open; the semantic-structure '
-                  'window, reopened from its (OURS) icon, draws the held sample structures typed as letters '
-                  '(a, g, r; all 26 draw), the paper\'s prose for Figs. 4.6 and 4.12 matched; no sentence is '
-                  'generated (FINDING: the ict_gen kept takes another input form); the main menu\'s sentence '
-                  'input runs to the dictionary question and stops at the first send to LAX (lax##laxinf), '
-                  'not held for PSI')
-            nxt = ('LAX/SAX parked by the owner 2026-12-10 (option (a)); which ict_gen INSTALL keeps: owner '
-                   '(psi/readme/icotext.md)')
+            st = ('runs from the system menu (OURS item) to its own exit: a sentence typed or picked from the '
+                  'file goes through LAX (the held IFS 37 interpreter on the held source.lax) and SAX (OURS '
+                  'starter and grammar on the printed RDG tables) to the drawn semantic structure and the '
+                  'generated sentence; morpheme, dependency and semantic windows, correction and 再解析, '
+                  'division, settings; all 17 sample sentences analysed; LAX matches the held sample '
+                  '(dummy_ki.esp), SAX the printed output format')
+            nxt = ('再解析 from the dependency window fails (FINDING: held ict_gen overwrites its data); the '
+                   'grammar is OURS (rdg_v26_4 not held); the owner questions in psi/readme/icotext.md')
         if name == 'fuzclust':
             # 2026-12-09 (psi/readme/fuzclust.md, psi/test_fuzclust.py)
             cls = 'PARTIAL'

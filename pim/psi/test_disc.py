@@ -96,8 +96,11 @@ class Session(unittest.TestCase):
         # waiting for its next input (context_disp select_disp/1's read/3)
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         # (the same instructions: offsets moved 2026-12-19 by the LOCelm after
-        # each class constant, espc.CLASS_LOC; with it off the old ones hold)
-        self.assertEqual(rep['where'][3:6], ['tjbunmyaku##context_disp @175',
+        # each class constant, espc.CLASS_LOC; with it off the old ones hold;
+        # 2026-12-26 one place further in: as_superior read/3 has a frame of
+        # its own while it waits, matching the input after it is taken)
+        self.assertEqual(rep['where'][3], 'simpos##as_superior @d0')
+        self.assertEqual(rep['where'][4:7], ['tjbunmyaku##context_disp @175',
                                              'tjbunmyaku##context_disp @41',
                                              'tjbunmyaku##demo_through_tmp @de'])
         self.assertEqual(rep['stages'], ['menu', 'bun_cut', 'to_pool', 'bun_cut_exit',
@@ -160,7 +163,7 @@ class SyntaxRoute(unittest.TestCase):
         self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(rep['stages'], ['menu', 'ex_bunkaiseki', 'through_menu', 'through',
                                          'chapter', 'paragraph'])
-        self.assertEqual(rep['where'][3:6], ['tjbunmyaku##context_disp @175',
+        self.assertEqual(rep['where'][4:7], ['tjbunmyaku##context_disp @175',
                                              'tjbunmyaku##context_disp @41',
                                              'tjbunmyaku##demo_through_tmp @de'])
         self.assertEqual(rep['transcripts'][0], ['SENTENCE START', ' --> sentence end.', '',

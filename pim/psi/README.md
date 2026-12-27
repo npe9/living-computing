@@ -386,7 +386,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
 | [`readme/utter.md`](readme/utter.md) | 477 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) past KL0 rows blt e5, f4 on floats and blt 39 / 2d (locations) through qxt's terms to sancho_driver's missing font:kanji_28.font (2026-12-11); with a kanji_16 substitute and kl0's pool code reference, to blt 6a search_string_difference in sancho5 (2026-12-12); the turn's three sentences, then the next turn's double click stops at the window stand-ins' full save memory (F6 eleventh) |
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
-| [`readme/icotext.md`](readme/icotext.md) | 361 | ICOTEXT (IFS No.46), the sixth: compiles whole; all windows opened; the semantic-structure window, reopened from its (OURS) icon, draws the held samples (a, g, r; all 26 draw; the paper's prose for Figs. 4.6, 4.12 matched; no sentence generated, FINDING); the main menu's sentence input to the dictionary question; stops at LAX (not held for PSI; parked by the owner 2026-12-10) |
+| [`readme/icotext.md`](readme/icotext.md) | 439 | ICOTEXT (IFS No.46), the sixth: to its own exit (2026-12-26). A sentence typed or picked goes through LAX (HELD IFS 37 interpreter and source.lax) and SAX (OURS on the printed RDG tables) to its drawn structure and generated sentence; correction, 再解析, division; 17 of 17 sample sentences; matches the held LAX sample |
 | [`readme/fuzclust.md`](readme/fuzclust.md) | 763 | GRAPE (fuzclust, IFS No.29), the seventh: compiles whole; the problem and the participants set; the OURS datagram loopback; the one-PSI party's participant to the similarity matrix and the fuzzy clustering's tree (reconstructed); stops at make_oyako_relation/2 (held nowhere) |
 | [`readme/gog_esp.md`](readme/gog_esp.md) | 369 | GOG (gog_esp, IFS No.52), the eighth: compiles whole; DEMO, a game to [end] and [yes], the board restarts; owner decisions 1-8, 10 (2026-12-10); the score route's judgement displayed (putf `\N.Md` and `~`, F6 eleventh) |
 | [`readme/cal_esp.md`](readme/cal_esp.md) | 301 | CAL in ESP (IFS No.19), the tenth: espc over cal2.12; the CAL window, Fig. 1's goal and the manual's linear-solver session as printed, to halt. (2026-12-10); its three kl0.py workarounds removed by F6-7..F6-9 (2026-12-11); `--route contexts`, manual 4.4.1's commands past halt (F6-18, F6-19, 2026-12-12) |
@@ -634,13 +634,12 @@ paragraph and ends waiting for input. Page:
 **ICOTEXT** (IFS No.46, 2026-12-09), the sixth: the archive compiles
 whole (122 classes). From the system menu (OURS item) its goal opens the
 morpheme, semantic, dependency and sentence-division windows; the main
-window's 文入力 asks for the dictionary and `y` goes to LAX, which is not
-held for PSI (the archive's own BUGS says so): the stop. Since
-2026-12-10 the semantic-structure window, reopened from its icon (OURS),
-draws the held sample structures typed as letters, matching the paper's
-prose for Figs. 4.6 and 4.12; no sentence is generated (FINDING, open
-decision). Page: [`readme/icotext.md`](readme/icotext.md); test
-`test_icotext.py`.
+window's 文入力 asks for the dictionary. Since 2026-12-26 it goes on: LAX
+(the held IFS 37 interpreter on the held source.lax) and SAX (OURS, on the
+printed RDG tables) analyse a typed or picked sentence, its structure is
+drawn, the held generator writes it back, readings are corrected and
+analysed again, and exit ends the program. Page: [`readme/icotext.md`](readme/icotext.md); tests
+`test_icotext.py`, `test_icotext_lax.py`.
 
 **GRAPE** (fuzclust, IFS No.29, 2026-12-09), the seventh: the archive
 compiles whole (79 classes; its held 32-bit fonts converted to the

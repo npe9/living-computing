@@ -618,7 +618,7 @@ ORDER = [
      'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
      'definition: open decision 11), EUODHILOS at read_with_code/4, COGITO\'s .con '
      'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), TXTSTRCT\'s '
-     'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
+     'structure display; ICOTEXT\'s dependency 再解析 (held data overwritten) and its wider sentences',
      ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp',
       'APP-E:txtstrct', 'FONT-kanji28']),
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; '
@@ -786,7 +786,8 @@ def markdown(rows, ms, spot, cstats):
         L.append('| %s | %d | %s | %s |' % (name, len(g), ' | '.join(str(c.get(k, 0)) for k in SA.ORDER),
                                             ', '.join('%s %d' % kv for kv in sorted(f.items()))))
     import glob
-    allf = glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp'))
+    allf = (glob.glob(os.path.join(PIM, 'psi', 'standin', '*.esp'))
+            + glob.glob(os.path.join(PIM, 'psi', 'standin', '*', '*.esp')))
     L += ['', '%d of the %d stand-in files define no method of their own (natures and slots only).' % (
         len(allf) - len({m['file'] for m in ms if m['kind'] == 'esp'}), len(allf))]
     c = collections.Counter(r['status'] for r in spot)
