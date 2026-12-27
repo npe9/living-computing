@@ -9,7 +9,8 @@ Sessions: the PSI side fed PIMOS's packets from psi/cbcdss_tapes/ (recorded
 by `cbcdss.py live PROMPT.pkl --session NAME --record TAPE`; each packet the
 PSI sends is checked against the live run's).  Session analyze has an
 oracle: the problem file the analyzer writes from the held Aircon6.a_save
-equals the authors' own Aircon6.anal, byte for byte.
+equals the authors' own Aircon6.anal, byte for byte; so do edit's save
+(Aircon6.a_save) and build's merge (REF10.case).
 
 CBCDSS_SLOW=1 also replays the session translate, 15 minutes (passed
 2026-12-27: Ran 2 tests in 940 s, with test_combine).
@@ -44,6 +45,21 @@ where named; "+ whole" is test_compiles_whole failing too):
     a shrunk row's last dots win                   test_canvas_shrunk
   as_graphics: a dash 10 dots long                 test_broken_polygon
   standard_io_window: the dotted box's top solid   test_canvas_copied
+  esp_reader: class names in ASCII only            test_class_named_in_kanji, test_edit
+  librarian_simpos: a kanji class kept under its characters  test_edit
+  librarian: an inherited component not found      test_inherited_component_slot, test_edit
+    the first of two taken                         test_inherited_component_slot
+  as_menu: item_status not kept in the item        test_status_in_item
+    an item vector not replaced in a column        test_change_item_vector_in_column
+  temporary_menu, labeled_sash: no title given as 0  test_titles_read_back, test_edit
+    clear_buffer/1 keeps the answer                test_pop_up_buffer_cleared
+  as_superior: read_with_click's two swapped       test_read_with_click
+  window_pane: small_check's second row like the third  test_small_check
+  basic_window: the superior's buffer not shared   test_inferior_reads_shared_buffer
+    a slot named font                              test_font_slot_free
+  inferior_io_form: clear/1 forgets the black      test_background_of_an_inferior
+  as_standard_io_window: unquote_atom/1 a no-op    test_unquoted_atom_putt
+  kl0.py: slot/2 always succeeds                   test_has_slot
   cbcdss.py: the rule network not placed            test_combine
     the diagram files not placed                   test_refer
   ref/native sched.rs: one entry for all priorities

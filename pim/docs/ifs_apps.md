@@ -1318,11 +1318,11 @@ From the sweep, not from the documentation alone:
    PIMOS, 114 ESP classes with nothing refused. The table's row (§3) is
    the KL1 half alone at the sweep's 60M budget; the compile needs 975M
    instructions. Against car.doc's session:
-   - initialize, analyze, retrieve, combine, build and graphic each run to
-     their end with PIMOS back at `Shell>>`;
+   - initialize, analyze (all eight commands), retrieve, combine, build and
+     graphic each run to their end with PIMOS back at `Shell>>`;
    - **RUNS-MATCHES** where a held file is the program's own output: the
-     problem analyzer writes Aircon6.anal, and the case merger writes
-     REF10.case, code for code;
+     problem analyzer writes Aircon6.anal, its `save` Aircon6.a_save, and
+     the case merger REF10.case, code for code;
    - RUNS-NO-ORACLE elsewhere. The coordinator, with the rule network made
      here from circuit.rule (the held failN.exe is damaged and cut short),
      finds no solution as released: the release joins modification

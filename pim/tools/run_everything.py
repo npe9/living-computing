@@ -313,7 +313,7 @@ def build():
         if name == 'cbcdss':
             # both halves linked, outside the sweep (2026-12-27)
             cls = 'DONE'
-            st = 'both halves run (psi/cbcdss.py); two outputs equal to the held files'
+            st = 'both halves run (psi/cbcdss.py); three outputs equal to the held files'
             nxt = 'none (done bar met: `psi/readme/cbcdss.md`)'
         bar = 'RUNS-MATCHES' if printed else 'RUNS-NO-ORACLE'
         if name == 'objects':

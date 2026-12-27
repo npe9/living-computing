@@ -39,6 +39,8 @@ refused, 12 SIMPOS classes were missing.
 |---|---|---|
 | `initialize` | 3.1 | the case base REF10 read into the retriever |
 | `analyze` | 3.2 | the problem analyzer: the held Aircon6.a_save loaded, `create` writes the problem file. **RUNS-MATCHES: it equals the authors' own Aircon6.anal, byte for byte** (48,912 codes) |
+| `edit` | 3.2.3 | every analyzer command but `data_flow` on that problem: `save`, the specification table, the function hierarchy tree in its editor, `constraint`, `control` to its end. **RUNS-MATCHES: `save` writes the authors' Aircon6.a_save again** (104,994 codes) |
+| `flow` | 3.2.3.3 | `data_flow`: the analysis made again, five rounds of shared components chosen, a target structure browsed and scrolled |
 | `retrieve` | 3.3 | `case_mapping` of Aircon6 against the case base; solution candidates in ansCan.can |
 | `translate` | 3.4.3.4, 3.4.3.7 | circuit.rule's 163 rules to KL1 modules, each compiled by PIMOS, relinked, unloaded as circuit.exe / .exeF |
 | `combine` | 3.4.3 | that network loaded, candidate 1 selected, its own rules added (`demo_trans`), the starting fact made, `combination`: flows 1-4 verified, flow 6 fails, back to flow 4, and the program's own `解なし` (no solution). "As released", below |
@@ -51,8 +53,9 @@ car.doc prints no other result, so the other sessions are RUNS-NO-ORACLE.
 
 ## The coordinator: as released, no solution
 
-Aircon6 has eight solution candidates. CANDS_PLACEHOLDER Flows 1 to 4 pass. Flow 6 (the key signals, 20 of them) does not fit any stored
-circuit: `入力データの情報量不適合`, then `修正開始...失敗(修正知識なし)`, "no
+Aircon6 has eight solution candidates. Each was selected and combined,
+and each ends in the program's own `解なし`. In candidate 1, flows 1 to 4
+pass. Flow 6 (the key signals, 20 of them) does not fit any stored circuit: `入力データの情報量不適合`, then `修正開始...失敗(修正知識なし)`, "no
 modification knowledge".
 
 The case base does hold the knowledge: 開始曲番設定回路's fix
@@ -126,6 +129,15 @@ diagram, runs to its end; what stops the released program is its naming.
   and the production system stopped silently after its third rule.
 - **A predicate of 22 arguments.** The repair applies adact/22
   (adamain.kl1); the emulators' `apply` took 16 and takes 31 now.
+- **A class made at run time.** The function editor writes ESP source for a
+  class named by the root function (`class エアコンの... has`), catalogues it
+  with `library_utility` and calls it (function.esp creClass/3). The buffer
+  reader and the class maker take names in two-byte characters now.
+- **Slots of SIMPOS's windows.** The program shows three things about the lost
+  classes (HELD-SOURCE): a window has slots `width` and `height`; it has none
+  called `font`, so basic_window's own is `window_font`; and a window with
+  `with_superior_input_buffer` can be read itself, its buffer being the
+  superior's.
 - **Copies between windows.** The circuit window shows a block of a 2000 x
   2000 window that is never on the screen. The stand-ins copy its dots
   (`window_pane.esp` view_in/8); `show`'s reduced view is `expand/9`
@@ -137,14 +149,14 @@ diagram, runs to its end; what stops the released program is its naming.
 - One session that ran candidates 5, 8, 3 and 2 one after the other went
   silent in the fourth `combination` (PIMOS idle, 4,279 goals waiting).
   Candidate 2 alone ends normally. Not diagnosed.
+- control's special functions (3.2.3.4 (2)) are given up with `abort`, not
+  filled in; new specifications and nouns (3.2.3.1 step 1 on) not entered.
 - `store` (car.doc 3.7) cannot be picked: the release's own top menu makes it
   `no_select` (ioDevice.esp). Not driven:
   `browser` in retrieve, the coordinator's working-memory commands other
   than make, clearstate and addstate, `trace` past `how` (typed `how` waits
   for ever: inference.kl1 prints the unbound tail of its rule list,
-  HELD-SOURCE), and most of the problem editors (specification, function,
-  data_flow, control, constraint): the analyzer is run on the held saved
-  problem.
+  HELD-SOURCE).
 - A frame drawn round a scrolled window (util_scr.esp gakubuchi/3) shows one
   of its four corner lines: the other three end one dot outside the window
   and the stand-in's copy keeps only lines wholly inside (OURS limit).

@@ -314,8 +314,8 @@ Ordered:
    (`esp_census.md`). The cost does not count refused predicates; a row
    with many (desq 995, gog_kl1 1,105) is more espc work than its class
    count says.
-   **cbcdss, the costliest row: DONE 2026-12-27**, RUNS-MATCHES on its two
-   held outputs (Aircon6.anal, REF10.case), RUNS-NO-ORACLE for the rest of
+   **cbcdss, the costliest row: DONE 2026-12-27**, RUNS-MATCHES on its three
+   held outputs (Aircon6.anal, Aircon6.a_save, REF10.case), RUNS-NO-ORACLE for the rest of
    car.doc's session (`../psi/readme/cbcdss.md`). Its two "missing" classes
    in the table are app-local stand-ins (`psi/cbcdss_standin/`).
 

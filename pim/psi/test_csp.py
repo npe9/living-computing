@@ -354,8 +354,9 @@ class Census(unittest.TestCase):
         # superior_up/1, get_maximum_size/3, set_margins/5 (12 each), as_menu
         # delete_items/2, add_item/4, add_items/4, retrieve_all_strings/2 (7
         # each), set_label_position/2 6, clear/1 4, read_with_code/4 4,
-        # set_superior/2 3 and seven single ones; none gone
-        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11325, 280))
+        # set_superior/2 3 and seven single ones; none gone.  Its editors:
+        # labeled_sash get_title/2, 6 rows more, all success
+        self.assertEqual((len(self.rows), len({r[0] for r in self.rows})), (11331, 280))
         # Utter, less_than with an unbound operand (2026-12-09, row by row
         # against the tree before it, variable names normalised: 69 rows,
         # nothing else): blt 66 / 67 take an unbound operand as the less
@@ -442,8 +443,10 @@ class Census(unittest.TestCase):
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
         # cbcdss (2026-12-27, test_totals' 100 rows and test_categories' 19):
-        # success +102, failure +8, refused -12, exception +2
-        self.assertEqual(dict(out), {'success': 4052, 'failure': 1407, 'refused': 5801, 'step limit': 30,
+        # success +102, failure +8, refused -12, exception +2; its editors:
+        # success +6 (get_title/2) and -5, failure +5 (basic_window
+        # right_click/3, now an input, on windows never shown)
+        self.assertEqual(dict(out), {'success': 4053, 'failure': 1412, 'refused': 5801, 'step limit': 30,
                                      'exception': 35})
 
     def test_categories(self):
@@ -537,8 +540,8 @@ class Census(unittest.TestCase):
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
         # cbcdss (test_totals' 100 new rows: run +93, artefact +7), and 19
         # rows refused -> run: set_superior/2's clause for the screen (12
-        # succeed), change_item/3's attribute list (7 fail)
-        self.assertEqual(dict(cats), {'run': 5494, 'artefact': 5554, 'standin': 53, 'machine': 8,
+        # succeed), change_item/3's attribute list (7 fail); get_title/2 +6
+        self.assertEqual(dict(cats), {'run': 5500, 'artefact': 5554, 'standin': 53, 'machine': 8,
                                       'simpos': 60, 'files': 132, 'opcode': 24})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
