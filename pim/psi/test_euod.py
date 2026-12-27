@@ -134,10 +134,12 @@ class Install(unittest.TestCase):
         # (blt 2f, psi/readme/cil.md) compiles kk_delete delete/2 and the 5
         # locals calling it: 42 -> 36 refused (MEASURED against espc.py
         # before that row)
+        # Kappa-II (2026-12-26): espc's rows for its built-ins and bytes#
+        # (psi/readme/kappa2.md): 36 -> 10 refused, none newly refused
         import euod
         ts, rep = euod.compile_package()
         self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused']),
-                          rep['replaced']), (162, 1, 0, 36, ['euodhilos##kk_gc']))
+                          rep['replaced']), (162, 1, 0, 10, ['euodhilos##kk_gc']))
         self.assertEqual(rep['dropped'], ['WFFED/wffed1.esp: 3 items not parsed'])
 
     def test_fonts(self):

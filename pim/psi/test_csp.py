@@ -435,7 +435,11 @@ class Census(unittest.TestCase):
         # refused +3
         # the performance meter (2026-12-18, test_totals' 4 rows): success
         # +2, step limit +1, exception +1
-        self.assertEqual(dict(out), {'success': 3950, 'failure': 1399, 'refused': 5923, 'step limit': 30,
+        # Kappa-II (2026-12-26; row by row against 95ab25e5): blt 7d has a
+        # row now (kl0_opcodes.tsv), so mpsi_csp_main_program and its
+        # pseudo_ sister's get_mpc_debugger/2 run past @194 and fail on an
+        # unbound argument: refused -2, failure +2; nothing else
+        self.assertEqual(dict(out), {'success': 3950, 'failure': 1401, 'refused': 5921, 'step limit': 30,
                                      'exception': 33})
 
     def test_categories(self):
@@ -527,8 +531,9 @@ class Census(unittest.TestCase):
         # live fault (g) (test_totals' 2 new rows): run +2
         # CIL follow-ups (test_totals' 15 new rows): run +12, artefact +3
         # The performance meter (test_totals' 4 new rows): run +3, artefact +1
-        self.assertEqual(dict(cats), {'run': 5382, 'artefact': 5676, 'standin': 53, 'machine': 8,
-                                      'simpos': 60, 'files': 132, 'opcode': 24})
+        # Kappa-II (test_totals' 2 rows, opcode -> failure): opcode -2, run +2
+        self.assertEqual(dict(cats), {'run': 5384, 'artefact': 5676, 'standin': 53, 'machine': 8,
+                                      'simpos': 60, 'files': 132, 'opcode': 22})
         self.assertNotIn('simpos##time:set_value/5', keys['standin'])
         self.assertNotIn('simpos##list:put_contents/2', keys['standin'])
         self.assertEqual(keys['standin'].most_common(1),
@@ -541,7 +546,7 @@ class Census(unittest.TestCase):
         # blt e7 (csp_pes get_pe/3 @34c, 9 rows) has a handler since step 3
         # blt 63 (state_pe @114, 2 rows) has a handler since Utter (2026-12-09)
         # pmi 31 (5 rows) has a handler since the F6 sixth milestone
-        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22, 'blt 7d': 2})
+        self.assertEqual(dict(keys['opcode']), {'pmi 00': 22})
 
     def test_mixin_artefacts(self):
         # 'no method' and 'no slot' stops: the method or slot is supplied
@@ -618,7 +623,8 @@ class Scan(unittest.TestCase):
         # 23 since CIL (2026-12-15): blt 53 complement and pmi d8
         # absolute_cut rows (kl0_opcodes.tsv, INFERENCE; 9 cells; the only
         # table change, MEASURED)
-        self.assertEqual(len(self.s['unnamed']), 23)
+        # 20 since Kappa-II (2026-12-26): blt 7d (kl0_opcodes.tsv; 3 cells)
+        self.assertEqual(len(self.s['unnamed']), 20)
         self.assertEqual(c['pmi 31'], 0)
         self.assertEqual(c['pmi f4'], 15)
 

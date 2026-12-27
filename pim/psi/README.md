@@ -365,6 +365,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 329 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03) |
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
+| [`readme/kappa2.md`](readme/kappa2.md) | 146 | Kappa-II (IFS No.12), the last: the manual's session from login to TERMINATE; the manual's searches (Table A, Case 1 and 2) and example records matched (2026-12-26) |
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
 | [`readme/utter.md`](readme/utter.md) | 477 | Utter (IFS No.48), the fourth: USAGE 1-4.2, the first turn to its utterances; less_than with an unbound operand (PRINTED); stops in the held fts##estimate on an empty input (2026-12-09); opt-in OURS `--route repair` (decision (b)) past KL0 rows blt e5, f4 on floats and blt 39 / 2d (locations) through qxt's terms to sancho_driver's missing font:kanji_28.font (2026-12-11); with a kanji_16 substitute and kl0's pool code reference, to blt 6a search_string_difference in sancho5 (2026-12-12); the turn's three sentences, then the next turn's double click stops at the window stand-ins' full save memory (F6 eleventh) |
 | [`readme/disc.md`](readme/disc.md) | 200 | DISC (IFS No.50), the fifth: compiles whole; INSTALL 3 second route, display1/2.data and bunmyaku.view the held text; past the unbound create (OURS) and the menu width (INFERENCE), owner decisions 2026-12-09, to the display, chapter and paragraph typed (2026-12-09) |
@@ -506,6 +507,13 @@ loaded at run time, and both meetings print the README's solutions
 (RUNS-MATCHES as sets; the listed differences are the atom order, the
 clock, the pathname and a line break). Page:
 [`readme/chal.md`](readme/chal.md); test `test_chal.py`.
+
+**Kappa-II** (IFS No.12, 2026-12-26), the nested relational database
+system: `kappa2.py` compiles the held source and runs the manual's
+session from the login to TERMINATE; the manual's searches and records
+match (RUNS-MATCHES). Its own stand-ins are in `kappa2_esp/`, loaded for
+it alone. Page: [`readme/kappa2.md`](readme/kappa2.md); test
+`test_kappa2.py`.
 
 **SIMPOS tools** (2026-12-10): the file manipulator (system menu `file`)
 lists a directory as IPSJ 36239 p7 prints it, opens directories, and a

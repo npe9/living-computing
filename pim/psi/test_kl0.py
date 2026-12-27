@@ -408,7 +408,10 @@ class Table(unittest.TestCase):
         # 2026-12-22, ref/psi3/README.md: the kernel's new); 211 with blt
         # 99 change_process (INFERENCE, the F6 fifteenth milestone,
         # 2026-12-24, ref/psi3/README.md: the kernel's dispatcher)
-        self.assertEqual(len(rows), 211)
+        # 220 with Kappa-II's nine (2026-12-26, psi/readme/kappa2.md): blt 92
+        # system_clock, 4d subtract_extended, 6b hash, 11 type, 57 58 5b 7d
+        # 7f, KNOWN-PLAINTEXT on kappa2 against kappa.ptf
+        self.assertEqual(len(rows), 220)
 
     def test_if_identical_f2(self):
         # blt f2 (step 3e, 2026-11-24): g_window's two disjunctions, run
@@ -2355,13 +2358,31 @@ class F6TenthMilestone(unittest.TestCase):
         # blt 12 value/2 (KWIC question 4): an address (a string, an
         # unbound variable) is refused; since F6-21 (F6 eleventh
         # milestone) an integer gives itself and an atom its number
-        # (F6EleventhMilestone.test_value_word)
         m = self._m()
         code = self.Stub({})
-        for t in (K.Str('s'), K.Var()):
-            m.x[1] = t
-            with self.assertRaises(K.Refusal):
-                m.op_value(code, 10, 1, 2, 0, 0x12010200)
+        # (F6EleventhMilestone.test_value_word).  Kappa-II (2026-12-26): a
+        # string gives the address of its descriptor (kappa##term_code
+        # str8_to_str16/1, the cells of test_value_held_cells), which
+        # word/3 and set_word/3 then read and change
+        m.x[1] = K.Var()
+        with self.assertRaises(K.Refusal):
+            m.op_value(code, 10, 1, 2, 0, 0x12010200)
+        s = m.x[1] = K.Str('s')
+        m.op_value(code, 10, 1, 2, 0, 0x12010200)
+        self.assertIsInstance(m.x[2], K.StrAddr)
+        # and a substring's descriptor rewritten reads the same storage by
+        # the new size (KP_BFMOM.ESP string_type_16_to_32)
+        r = K.Str('')
+        r.set_codes([9, 0, 1, 0, 3, 9])
+        sub = K.SubStr(r, 2, 4)
+        with self.assertRaises(K.Refusal):          # not on a 32-bit place
+            m.retype_string(K.SubStr(r, 1, 4), 0x05000002)
+        m.retype_string(sub, 0x05000002)
+        self.assertEqual(sub.code_list(), [0x10000, 0x30009])
+        sub.set_code(0, 0x20005)
+        self.assertEqual(r.code_list(), [9, 0, 2, 5, 3, 9])
+        m.retype_string(sub, 0x04000004)
+        self.assertEqual(sub.code_list(), [2, 5, 3, 9])
 
     def test_value_held_cells(self):
         # KNOWN-PLAINTEXT: kappa##term_code str8_to_str16/1 @108 `12 01 01

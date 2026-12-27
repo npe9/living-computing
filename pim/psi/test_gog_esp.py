@@ -127,7 +127,9 @@ class Compile(unittest.TestCase):
         # CIL (2026-12-15): espc's divide/3 row (blt 43, psi/readme/cil.md)
         # compiles gakushu_set get_center/8 and the 3 locals calling it:
         # 7 refused (MEASURED against espc.py before that row)
-        self.assertEqual(len(rep['refused']), 7)
+        # Kappa-II (2026-12-26): bytes# a constant (psi/readme/kappa2.md):
+        # the 3 constant macros and the locals calling them, 7 -> 0
+        self.assertEqual(len(rep['refused']), 0)
 
 
 class Session(unittest.TestCase):

@@ -172,6 +172,9 @@ python3 -I psi/test_tutorial_me.py
 echo "=== PSI side: CHAL (IFS No.15), the first SIMPOS-only application: the README's session to halt, its solutions matched (psi/readme/chal.md) ==="
 python3 -I psi/test_chal.py
 
+echo "=== PSI side: Kappa-II (IFS No.12): the manual's session from login to TERMINATE, Table A's searches and the example records matched (psi/readme/kappa2.md) ==="
+python3 -I psi/test_kappa2.py
+
 echo "=== PSI side: SIMPOS's file manipulator and the Librarian's Execute/Save/Load/Classes/Info, from the system menu (psi/readme/simpos_tools.md) ==="
 python3 -I psi/test_simpos_files.py
 echo "=== PSI side: the Librarian's 5.0 menus, packages and environments (psi/readme/simpos_tools.md §2b) ==="

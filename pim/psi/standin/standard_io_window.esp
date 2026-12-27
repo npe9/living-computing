@@ -550,6 +550,13 @@ attribute superior := 0;
 % step 3m, INTERPOLATED (body OURS) from exit_program/1 @28e.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :kill(W) :- inner(W, I), !, W!killed := 1, W!active := 0, :kill(I);
+% Kappa-II (2026-12-26): a window deactivated before (kappa2 LVM.ESP:417-418,
+% deactivate/1 in input_set/3, then kill/1) is off the screen and off the
+% coordinator's list already; before, erasing its pane again failed.
+% (A window never shown keeps a surface pane, which gone/1 below frees.)
+% LABEL: INFERENCE
+:kill(W) :- P = W!pane, P \== 0, P!surface == 0, C = #coordinator, melt(C!windows, Ws), off_screen(Ws, W), !,
+        W!killed := 1, W!active := 0, W!pane := 0;
 :kill(W) :-
         W!killed := 1, W!active := 0, gone(W),
         :remove_window(#coordinator, W);
@@ -1138,6 +1145,9 @@ erased(_);
 % the title step (MENDELS, 2026-11-28; OURS): erased/1 for a window that
 % leaves the screen for good (kill/1, deactivate/1): off the stack before
 % the windows above it are laid back (coordinator.esp take_away/2)
+off_screen([], _);
+off_screen([X | Xs], W) :- X \== W, off_screen(Xs, W);
+
 gone(W) :- P = W!pane, P \== 0, P!surface \== 0, !, :free(P), W!pane := 0;
 gone(W) :- W!pane \== 0, !, :take_away(#coordinator, W);
 gone(_);

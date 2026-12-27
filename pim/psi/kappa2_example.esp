@@ -1,0 +1,42 @@
+% The manual's Table A (6.2.1 (b), the illustration of Case 1 and Case 2),
+% run by a class of our own: OURS, but for the calls, which are the manual's
+% (6.1, 6.2.1, 6.3.1, 6.5.1), and access_kappa, the manual's class of 6.6
+% (typeset pages 19-20, read from the archive at run time).  The records are
+% the illustration's; that each value is an atom follows from
+% ``('Attr21' = 'Value21-12') (single quotes, manual 5.3.1).
+% Case 2's condition stands in braces here, `Table ::: {Condition}': the
+% manual's line has none (and Case 1's a `}' too many at its end), but every
+% use in Kappa-II's source has them (HLCEXTSEL.ESP:371, KP_MDMART.ESP:33)
+% and so does its error message, "V1.0 Condition => ``(Table_name :::
+% {Condition})" (kappaPCM_index_condition_analyzer v1_check/3).  As the
+% manual prints it, `:::' (100) binds before `=' (700) and the search
+% refuses the attribute {:::,'Table A','Attr21'}.
+include(">sys>kappa>KP_ADDOPE.INC").
+
+class table_a_example has
+nature as_program;
+instance
+:goal(Obj) :-
+        :self(#process, Process), :standard_output(Process, Out),
+        entered(Out),
+        :putl(Out, "Case 1"),
+        :get_record_with_index(#access_kappa, 'Table A', ``('Attr21' = 'Value21-12'), Case1),
+        shown(Case1, Out),
+        :putl(Out, "Case 2"),
+        :get_record_with_index(#access_kappa, 'Table A', ``('Table A' ::: {'Attr21' = 'Value21-12'}), Case2),
+        shown(Case2, Out);
+local
+entered(Out) :-
+        :create(#kappa##kappa, on, Kappa),
+        :open(Kappa, []),
+        :begin_transaction(Kappa, [{'Table A', exclusive}]),
+        :create_tap(Kappa, rs, 'Table A', Tap),
+        :add_record(Kappa, Tap, {{'Value1-1', [{'Value21-11', ['Value22-111', 'Value22-112']},
+                                               {'Value21-12', ['Value22-121', 'Value22-122']},
+                                               {'Value21-13', ['Value22-131']}]}}),
+        :add_record(Kappa, Tap, {{'Value1-2', [{'Value21-21', ['Value22-211', 'Value22-212']}]}}),
+        :end_transaction(Kappa),
+        :close(Kappa);
+shown([], _) :- !;
+shown([Record | Records], Out) :- :putf(Out, "\q.\n", [Record]), shown(Records, Out);
+end.

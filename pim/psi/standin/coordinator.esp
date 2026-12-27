@@ -1353,6 +1353,11 @@ read_items(_, _);
 
 apply(Class, {':-', menu, {items_list, Columns}}) :- !,
         to_slot(Columns, MenuF), Class!menu := MenuF;
+% Kappa-II (2026-12-26): an attribute before the items, `menu :- font(
+% "font:test_11.font"), items_list([...]).` (HELD, kappa2 login.com:11-12);
+% the font is not applied (OURS: test_11 is this menu's font already)
+apply(Class, {':-', menu, {',', _, Rest}}) :- !,
+        apply(Class, {':-', menu, Rest});
 apply(Class, {':-', define, Definitions}) :- !,
         :world(#process, World),
         define(World, Definitions);

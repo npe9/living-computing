@@ -1244,6 +1244,19 @@ def classify(t, unit):
             v = key_constant(atom_name(a), b)
             if v is not None:
                 return v
+            # Kappa-II (2026-12-26): ascii#N is N (KNOWN-PLAINTEXT, kappa2
+            # VOL1.ESP:189 `put_console(ascii#7)` held as `a7 00 00 07`);
+            # ascii#"..." and bytes#{...} are 8-bit strings (bytes# PRINTED
+            # beside double_bytes#; the held pool's cells of tag 03 08)
+            if atom_name(a) == 'ascii' and b[0] == 'num':
+                return classify(b, unit)
+            if atom_name(a) == 'ascii' and b[0] == 'str':
+                return ('str8', tuple(ord(c) & 0xff for c in b[1]))
+            if atom_name(a) == 'bytes' and b[0] == 'brace':
+                codes = [classify(x, unit) for x in flat_vector(b[1])]
+                if not all(c[0] == 'int' and 0 <= c[1] <= 0xff for c in codes):
+                    raise CompileRefusal('constant macro bytes#', 'an element not 0..255')
+                return ('str8', tuple(c[1] for c in codes))
             raise CompileRefusal('constant macro %s#' % (atom_name(a) or a[0]), 'no value table held')
         if f == '!' and len(args) == 2:
             nm = atom_name(args[1])
@@ -1327,7 +1340,7 @@ def quoted(t, unit, deep):
 
 def ground(v):
     k = v[0]
-    if k in ('atom', 'int', 'str', 'class', 'flt'):
+    if k in ('atom', 'int', 'str', 'str8', 'class', 'flt'):
         # a float is a constant (MENDELS's next gaps, 2026-11-30): a
         # pool constant when it is got in a head or inside a structure
         # (pool_term); put in a body it stays pmi a8 (Body.to_reg)
@@ -1346,8 +1359,8 @@ def pool_term(v):
         return ('atom', v[1])
     if k == 'int':
         return ('int', v[1] & 0xffffffff)
-    if k == 'str':
-        return ('str', v[1])
+    if k in ('str', 'str8'):
+        return (k, v[1])
     if k == 'class':
         return ('classref', v[1])
     if k == 'flt':
@@ -1643,6 +1656,24 @@ BUILTINS = {
     # the source goal (listed for the census, psi/esp_census.py; goal()
     # compiles it by ClassCompiler.bind_hook into the row above)
     ('bind_hook', 2): ('8a', ('in', 'in')),
+    # Kappa-II (IFS No.12, 2026-12-26): built-ins its kernel calls, each
+    # KNOWN-PLAINTEXT from kappa2's own source against kappa.ptf (the
+    # witnesses are in kl0_opcodes.tsv's rows).  and_string/4 is held as
+    # the five-operand instruction with a source position 0 (builtin()).
+    ('system_clock', 2): ('92', ('out', 'out')),
+    ('subtract_extended', 4): ('4d', ('in', 'in', 'out', 'out')),
+    ('hash', 2): ('6b', ('in', 'out')),
+    ('type', 2): ('11', ('in', 'out')),
+    ('move_string_elements', 4): ('57', ('in', 'in', 'in', 'in')),
+    ('and_string', 4): ('58', ('in', 'in', 'in', 'in')),
+    ('and_string_elements', 5): ('58', ('in', 'in', 'in', 'in', 'in')),
+    ('complement_string', 3): ('5b', ('in', 'in', 'in')),
+    ('word', 3): ('72', ('in', 'out', 'out')),
+    ('set_word', 3): ('73', ('in', 'in', 'in')),
+    ('location_element', 2): ('25', ('in', 'out')),
+    ('put_console', 1): ('7d', ('in',)),
+    ('display_console', 1): ('7f', ('in',)),
+    ('substring', 7): ('36', ('in', 'in', 'in', 'in', 'out', 'out', 'out')),
 }
 # KNOV (IFS No.21, 2026-12-09): the cuts by level, TM-388 4.6 p.111-112
 # (PRINTED meanings): relative_cut(Level) cuts "all alternatives below the
@@ -1709,10 +1740,14 @@ COMPARE_BUILTINS = {('equal', 2): '==',
                     # make_schema_attri_group_cu/8 compile exact with it
                     # (test_espc test_kappa2).  A class's own local
                     # less_than/2 is a call (LOCAL_FIRST below, OURS)
-                    ('less_than', 2): '<'}
+                    ('less_than', 2): '<',
+                    # Kappa-II (2026-12-26): not_equal(X, Y), the predicate
+                    # `X \\== Y` generates (PRINTED, program-e.tex:7162's
+                    # table, beside equal/2)
+                    ('not_equal', 2): '\\=='}
 # names in COMPARE_BUILTINS a local predicate of the same name and arity
 # overrides (OURS: as add/3; equal/2 kept as it was)
-LOCAL_FIRST = {('less_than', 2)}
+LOCAL_FIRST = {('less_than', 2), ('not_equal', 2)}
 # built-ins written by name that are an arithmetic macro: Y = X op 1.
 # increment/2 KNOWN-PLAINTEXT (MENDELS's create step drives, 2026-11-28):
 # kappa2 hash.esp:312 `increment(N,N1)` is held as kappa##pb_hash_stack
@@ -2624,6 +2659,14 @@ class ClauseCompiler:
             return self.arith(v, prefer, avoid)
         if k in ('list', 'vec'):
             return self.build(v, prefer, avoid)
+        if k == 'void':
+            # `_` as a built-in's input is a new variable, as a singleton
+            # above (Kappa-II, 2026-12-26: pcn.esp:2152 `vector_to_list(V,
+            # _,L)`, a list with an open tail)
+            r = pick()
+            a.pmi(0xa1, r, r)
+            R.set(r, ('val', id(v)))
+            return r
         raise CompileRefusal('value', 'cannot put a %s' % k)
 
     def hoist_slots(self, v):
@@ -3104,6 +3147,9 @@ class ClauseCompiler:
             # T5 (BUILTINS): copy_string_elements(Dst, Pos, Len, Src, 0)
             args = list(g.args) + [('int', 0)]
             op, roles = BUILTINS[('copy_string_elements', 5)]
+        if g.name == 'and_string':
+            args = list(g.args) + [('int', 0)]
+            op, roles = BUILTINS[('and_string_elements', 5)]
         regs = []
         keep = []
         if g.name == 'new_heap_vector':
@@ -3136,7 +3182,10 @@ class ClauseCompiler:
                 # a variable's register stays the variable's (its uses not
                 # yet consumed keep it live), so a later input that reads
                 # the same variable (`substring(S, H, T - H, P)`) finds it
-                if not (v[0] == 'var' and self.R.holder.get(r) == ('var', v[1])):
+                # (nor a permanent one's still to be saved, 'pvar': Kappa-II,
+                # 2026-12-26, whose later input makes the environment and
+                # saves it from there; espc crashed before)
+                if not (v[0] == 'var' and self.R.holder.get(r) in (('var', v[1]), ('pvar', v[1]))):
                     self.R.set(r, ('val', 'in'))
                 regs.append(r)
             else:
@@ -3159,8 +3208,8 @@ class ClauseCompiler:
         ops = regs + [0] * (3 - len(regs))
         self.asm.blt(int(op, 16), *ops[:3])
         if len(regs) > 3:
-            ext = regs[3:] + [0]
-            self.asm.items.append(('cell', 0x00, 0, ext[0] << 24 | ext[1] << 16))
+            ext = regs[3:] + [0] * (7 - len(regs))
+            self.asm.items.append(('cell', 0x00, 0, ext[0] << 24 | ext[1] << 16 | ext[2] << 8 | ext[3]))
         for i in outs:
             self.bind_out(args[i], regs[i], emitted=True)
 
@@ -3744,7 +3793,9 @@ class ClassCompiler:
             pre = []
             roles = BUILTINS[(f, len(args))][1]
             for i, (v, ro) in enumerate(zip(vals, roles)):
-                if ro == 'out' and v[0] == 'slot':
+                # (an arithmetic macro there the same: Kappa-II, 2026-12-26,
+                # sheet_obj.esp:2420 `vector_element(Path,1,Record_number + 1)`)
+                if ro == 'out' and v[0] in ('slot', 'arith'):
                     nv = ('var', '$slot%d_%d' % (id(t) % 100000, i))
                     pre.append(Goal('unify', left=nv, right=v, vars=self.vcount([nv, v])))
                     vals[i] = nv
@@ -3753,6 +3804,9 @@ class ClassCompiler:
 
     def local_call(self, name, vals):
         if (name, len(vals)) not in self.locals_:
+            if not vals and (name, 0) in BUILTINS:
+                # inhibit_interrupt, allow_interrupt (Kappa-II, 2026-12-26)
+                return Goal('builtin', name=name, args=[], vars=self.vcount([]))
             raise CompileRefusal('built-in %s/%d' % (name, len(vals)),
                                  'not a local predicate of the class, and no witnessed opcode')
         return Goal('call', name=name, args=vals, vars=self.vcount(vals))
