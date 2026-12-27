@@ -1,28 +1,28 @@
 {
 "aligndp": {
 "errors": [],
-"instructions": 60000001,
+"instructions": 355671188,
 "loads": [],
 "name": "aligndp",
-"stop": "BUDGET: budget of 60000000 instructions spent",
+"stop": "nothing left to run, 712 goals waiting",
 "typed": [
 "setenv task:package=work",
 "compile([\"Dayhoff\",\"P1\",\"P1_SUB\",\"P2\",\"P2_SUB\",\"dp_color\",\"inputTDN\",\"makeGrid\"])"
 ],
-"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>inputTDN.kl1.1\n[inputTDN.kl1@0] Compile Module : input\n=>  :- module input .\n",
+"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>Dayhoff.kl1.1\n[Dayhoff.kl1@0] Compile Module : cost\n=>  :- module cost .\nCompile Succeeded : cost\n\nCompile File : PSI::>sys>user>pmpsi>P1.kl1.1\n[P1.kl1@0] Compile Module : p1\n=>  :- module p1 .\nCompile Succeeded : p1\n\n!WARNING! register shortage in the guard 10 time(s) : p_0JK/ 11\n!WARNING! register shortage in the guard 10 time(s) : p_I0K/ 11\n!WARNING! register shortage in the guard 10 time(s) : p_IJ0/ 11\nCompile File : PSI::>sys>user>pmpsi>P1_SUB.kl1.1\n[P1_SUB.kl1@0] Compile Module : p1_sub\n=>  :- module p1_sub .\nCompile Succeeded : p1_sub\n\n!WARNING! register shortage in the guard 3 time(s) : min_jk_Cend/ 11\n!WARNING! register shortage in the guard 3 time(s) : min_jk_Bend/ 11\n!WARNING! register shortage in the guard 19 time(s) : min_jk/ 11\n!WARNING! register shortage in the guard 2 time(s) : min_ik_Cend/ 11\n!WARNING! register shortage in the guard 3 time(s) : min_ik_Aend/ 11\n!WARNING! register shortage in the guard 19 time(s) : min_ik/ 11\n!WARNING! register shortage in the guard 2 time(s) : min_ij_Bend/ 11\n!WARNING! register shortage in the guard 3 time(s) : min_ij_Aend/ 11\n!WARNING! register shortage in the guard 19 time(s) : min_ij/ 11\nCompile File : PSI::>sys>user>pmpsi>P2.kl1.1\n[P2.kl1@0] Compile Module : p2\n=>  :- module p2 .\nCompile Succeeded : p2\n\n!WARNING! register shortage in the guard 28 time(s) : p_IJK/ 3\n!WARNING! register shortage in the guard 13 time(s) : p_xyK/ 3\n!WARNING! register shortage in the guard 14 time(s) : p_xJz/ 3\n!WARNING! register shortage in the guard 14 time(s) : p_Iyz/ 3\n!WARNING! register shortage in the guard 20 time(s) : p_xJK/ 3\n!WARNING! register shortage in the guard 20 time(s) : p_IyK/ 3\n!WARNING! register shortage in the guard 20 time(s) : p_IJz/ 3\nCompile File : PSI::>sys>user>pmpsi>P2_SUB.kl1.1\n[P2_SUB.kl1@0] Compile Module : p2_sub\n=>  :- module p2_sub .\nCompile Succeeded : p2_sub\n\nCompile File : PSI::>sys>user>pmpsi>dp_color.kl1.1\n[dp_color.kl1@0] Compile Module : dp\n=>  :- module dp .\nCompile Succeeded : dp\n\nCompile File : PSI::>sys>user>pmpsi>inputTDN.kl1.1\n[inputTDN.kl1@0] Compile Module : input\n=>  :- module input .\nCompile Succeeded : input\n\nCompile File : PSI::>sys>user>pmpsi>makeGrid.kl1.1\n[makeGrid.kl1@0] Compile Module : makeGrid\n=>  :- module makeGrid .\nCompile Succeeded : makeGrid\n\n!WARNING! register shortage in the guard 1 time(s) : makeMiddleMiddle_2/ 15\n\"work:: p2\" Loaded\n\"work:: input\" Loaded\n\"work:: p1\" Loaded\n\"work:: p2_sub\" Loaded\n\"work:: p1_sub\" Loaded\n\"work:: makeGrid\" Loaded\n\"work:: cost\" Loaded\n\"work:: dp\" Loaded\nTotal Number of Warning : 20\nCompilation Time = 52524 [MSEC]\nShell>> ",
 "written": {}
 },
 "alignsa": {
 "errors": [],
-"instructions": 60000001,
+"instructions": 307534511,
 "loads": [],
 "name": "alignsa",
-"stop": "BUDGET: budget of 60000000 instructions spent",
+"stop": "nothing left to run, 712 goals waiting",
 "typed": [
 "setenv task:package=work",
 "compile([\"cp1\",\"dayhoff3\",\"energy3\",\"etable3\",\"exp1\",\"input3\",\"io3\",\"move_io3\",\"sa3_1\"])"
 ],
-"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>sa3_1.kl1.1\n[sa3_1.kl1@0] Compile Module : sa\n=>  :- module sa .\n",
+"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>cp1.kl1.1\n[cp1.kl1@0] Compile Module : cp\n=>  :- module cp .\nCompile Succeeded : cp\n\nCompile File : PSI::>sys>user>pmpsi>energy3.kl1.1\n[energy3.kl1@0] Compile Module : energy\n=>  :- module energy .\nCompile Succeeded : energy\n\nCompile File : PSI::>sys>user>pmpsi>dayhoff3.kl1.1\n[dayhoff3.kl1@0] Compile Module : dayhoff\n=>  :- module dayhoff .\nCompile Succeeded : dayhoff\n\nCompile File : PSI::>sys>user>pmpsi>etable3.kl1.1\n[etable3.kl1@0] Compile Module : energy_table\n=>  :- module energy_table .\nCompile Succeeded : energy_table\n\nCompile File : PSI::>sys>user>pmpsi>input3.kl1.1\n[input3.kl1@0] Compile Module : input\n=>  :- module input .\nCompile Succeeded : input\n\nCompile File : PSI::>sys>user>pmpsi>exp1.kl1.1\n[exp1.kl1@0] Compile Module : exp_new\n=>  :- module exp_new .\nCompile Succeeded : exp_new\n\nCompile File : PSI::>sys>user>pmpsi>io3.kl1.1\n[io3.kl1@0] Compile Module : io\n=>  :- module io .\nCompile Succeeded : io\n\nCompile File : PSI::>sys>user>pmpsi>move_io3.kl1.1\n[move_io3.kl1@0] Compile Module : move\n=>  :- module move .\nCompile Succeeded : move\n\nCompile File : PSI::>sys>user>pmpsi>sa3_1.kl1.1\n[sa3_1.kl1@0] Compile Module : sa\n=>  :- module sa .\nCompile Succeeded : sa\n\n\"work:: input\" Loaded\n\"work:: energy_table\" Loaded\n\"work:: energy\" Loaded\n\"work:: sa\" Loaded\n\"work:: dayhoff\" Loaded\n\"work:: cp\" Loaded\n\"work:: exp_new\" Loaded\n\"work:: move\" Loaded\n\"work:: io\" Loaded\nCompilation(s) Succeeded\nCompilation Time = 45411 [MSEC]\nShell>> ",
 "written": {}
 },
 "argus_v": {
@@ -762,15 +762,15 @@
 },
 "lsirout": {
 "errors": [],
-"instructions": 60000001,
+"instructions": 221692623,
 "loads": [],
 "name": "lsirout",
-"stop": "BUDGET: budget of 60000000 instructions spent",
+"stop": "nothing left to run, 712 goals waiting",
 "typed": [
 "setenv task:package=work",
 "compile([\"top_l\",\"part1\",\"part2\",\"part3\",\"top_p\",\"dists\",\"masters\",\"lines\",\"terminals\",\"utilities\"])"
 ],
-"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>utilities.kl1.1\n[utilities.kl1@0] Compile Module : utilities\n=>  :- module utilities .\nCompile Succeeded : utilities\n\nCompile File : PSI::>sys>user>pmpsi>terminals.kl1.1\n[terminals.kl1@0] Compile Module : terminals\n",
+"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>top_l.kl1.1\n[top_l.kl1@0] Compile Module : top_level\n=>  :- module top_level .\nCompile Succeeded : top_level\n\nCompile File : PSI::>sys>user>pmpsi>part1.kl1.1\n[part1.kl1@0] Compile Module : part1\n=>  :- module part1 .\nCompile Succeeded : part1\n\nCompile File : PSI::>sys>user>pmpsi>part2.kl1.1\n[part2.kl1@0] Compile Module : part2\n=>  :- module part2 .\nCompile Succeeded : part2\n\nCompile File : PSI::>sys>user>pmpsi>part3.kl1.1\n[part3.kl1@0] Compile Module : part3\n=>  :- module part3 .\nCompile Succeeded : part3\n\nCompile File : PSI::>sys>user>pmpsi>top_p.kl1.1\n[top_p.kl1@0] Compile Module : top_process\n=>  :- module top_process .\nCompile Succeeded : top_process\n\n!WARNING! register shortage in the guard 3 time(s) : top_process/ 12\nCompile File : PSI::>sys>user>pmpsi>dists.kl1.1\n[dists.kl1@0] Compile Module : distributors\n=>  :- module distributors .\nCompile Succeeded : distributors\n\nCompile File : PSI::>sys>user>pmpsi>masters.kl1.1\n[masters.kl1@0] Compile Module : master_lines\n=>  :- module master_lines .\nCompile Succeeded : master_lines\n\nCompile File : PSI::>sys>user>pmpsi>terminals.kl1.1\n[terminals.kl1@0] Compile Module : terminals\n=>  :- module terminals .\nCompile Succeeded : terminals\n\nCompile File : PSI::>sys>user>pmpsi>utilities.kl1.1\n[utilities.kl1@0] Compile Module : utilities\n=>  :- module utilities .\nCompile Succeeded : utilities\n\nCompile File : PSI::>sys>user>pmpsi>lines.kl1.1\n[lines.kl1@0] Compile Module : lines\n=>  :- module lines .\nCompile Succeeded : lines\n\n!WARNING! register shortage in the guard 1 time(s) : filter/ 13\n\"work:: top_process\" Loaded\n\"work:: part1\" Loaded\n\"work:: master_lines\" Loaded\n\"work:: part2\" Loaded\n\"work:: part3\" Loaded\n\"work:: top_level\" Loaded\n\"work:: utilities\" Loaded\n\"work:: lines\" Loaded\n\"work:: terminals\" Loaded\n\"work:: distributors\" Loaded\nTotal Number of Warning : 2\nCompilation Time = 32727 [MSEC]\nShell>> ",
 "written": {}
 },
 "mendels": {
@@ -1185,19 +1185,23 @@
 "written": {}
 },
 "ppss": {
-"errors": [],
-"instructions": 195974854,
+"errors": [
+"Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> []"
+],
+"instructions": 197489660,
 "loads": [],
 "name": "ppss",
-"stop": "refused: a variable goals wait on bound to a merger input: not read on the firmware",
+"stop": "nothing left to run, 1717 goals waiting",
 "typed": [
 "setenv task:package=work",
 "compile([\"a_builtin\",\"andTran2\",\"andor_io\",\"apool\",\"atpimos\",\"ioutil\",\"mode_analyzer\",\"orTran\",\"ppri\",\"rand1024\",\"spcc\",\"tandor\",\"top\",\"utandor\"])",
 "listener",
 "andor_top:go([\"compute.ar2\",\"cycle.ar2\"])."
 ],
-"window": "\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>a_builtin.kl1.1\n[a_builtin.kl1@0] Compile Module : a_builtin\n=>  :- module a_builtin .\nCompile Succeeded : a_builtin\n\nCompile File : PSI::>sys>user>pmpsi>andTran2.kl1.1\n[andTran2.kl1@0] Compile Module : andTran\n=>  :- module andTran .\nCompile Succeeded : andTran\n\n!WARNING! register shortage in the guard 3 time(s) : chng_bd/ 8\nCompile File : PSI::>sys>user>pmpsi>andor_io.kl1.1\n[andor_io.kl1@1] Compile Module : andor_io\n=>  :- module andor_io .\nCompile Succeeded : andor_io\n\nCompile File : PSI::>sys>user>pmpsi>apool.kl1.1\n[apool.kl1@0] Compile Module : apool\n=>  :- module apool .\nCompile Succeeded : apool\n\nCompile File : PSI::>sys>user>pmpsi>ioutil.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[ioutil.kl1@0] Compile Module : ioutil\n=>  :- module ioutil .\nCompile Succeeded : ioutil\n\nCompile File : PSI::>sys>user>pmpsi>atpimos.kl1.1\n[atpimos.kl1@0] Compile Module : compat\n=>  :- module compat .\nCompile Succeeded : compat\n\nCompile File : PSI::>sys>user>pmpsi>orTran.kl1.1\n[orTran.kl1@0] Compile Module : orTran\n=>  :- module orTran .\nCompile Succeeded : orTran\n\nCompile File : PSI::>sys>user>pmpsi>mode_analyzer.kl1.1\n[mode_analyzer.kl1@0] Compile Module : mode_analyzer\n=>  :- module mode_analyzer .\nCompile Succeeded : mode_analyzer\n\nCompile File : PSI::>sys>user>pmpsi>ppri.kl1.1\n[ppri.kl1@0] Compile Module : ppri\n=>  :- module ppri .\nCompile Succeeded : ppri\n\nCompile File : PSI::>sys>user>pmpsi>rand1024.kl1.1\n[rand1024.kl1@0] Compile Module : randor\n=>  :- module randor .\nCompile Succeeded : randor\n\nCompile File : PSI::>sys>user>pmpsi>spcc.kl1.1\n[spcc.kl1@1] Compile Module : spcc\n=>  :- module spcc .\nCompile Succeeded : spcc\n\nCompile File : PSI::>sys>user>pmpsi>tandor.kl1.1\n[tandor.kl1@0] Compile Module : tandor\n=>  :- module tandor .\nCompile Succeeded : tandor\n\nCompile File : PSI::>sys>user>pmpsi>top.kl1.1\n[top.kl1@0] Compile Module : andor_top\n=>  :- module andor_top .\nCompile Succeeded : andor_top\n\nCompile File : PSI::>sys>user>pmpsi>utandor.kl1.1\n[utandor.kl1@0] Compile Module : utandor\n=>  :- module utandor .\nCompile Succeeded : utandor\n\n\"work:: ioutil\" Loaded\n\"work:: andTran\" Loaded\n\"work:: ppri\" Loaded\n\"work:: orTran\" Loaded\n\"work:: spcc\" Loaded\n\"work:: randor\" Loaded\n\"work:: mode_analyzer\" Loaded\n\"work:: compat\" Loaded\n\"work:: a_builtin\" Loaded\n\"work:: tandor\" Loaded\n\"work:: andor_io\" Loaded\n\"work:: andor_top\" Loaded\n\"work:: apool\" Loaded\n\"work:: utandor\" Loaded\nTotal Number of Warning : 2\nCompilation Time = 28876 [MSEC]\nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] ",
-"written": {}
+"window": "Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> []\n...\n The value of task: package is work . \nShell>> ** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>a_builtin.kl1.1\n[a_builtin.kl1@0] Compile Module : a_builtin\n=>  :- module a_builtin .\nCompile Succeeded : a_builtin\n\nCompile File : PSI::>sys>user>pmpsi>andTran2.kl1.1\n[andTran2.kl1@0] Compile Module : andTran\n=>  :- module andTran .\nCompile Succeeded : andTran\n\n!WARNING! register shortage in the guard 3 time(s) : chng_bd/ 8\nCompile File : PSI::>sys>user>pmpsi>andor_io.kl1.1\n[andor_io.kl1@1] Compile Module : andor_io\n=>  :- module andor_io .\nCompile Succeeded : andor_io\n\nCompile File : PSI::>sys>user>pmpsi>apool.kl1.1\n[apool.kl1@0] Compile Module : apool\n=>  :- module apool .\nCompile Succeeded : apool\n\nCompile File : PSI::>sys>user>pmpsi>ioutil.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[ioutil.kl1@0] Compile Module : ioutil\n=>  :- module ioutil .\nCompile Succeeded : ioutil\n\nCompile File : PSI::>sys>user>pmpsi>atpimos.kl1.1\n[atpimos.kl1@0] Compile Module : compat\n=>  :- module compat .\nCompile Succeeded : compat\n\nCompile File : PSI::>sys>user>pmpsi>orTran.kl1.1\n[orTran.kl1@0] Compile Module : orTran\n=>  :- module orTran .\nCompile Succeeded : orTran\n\nCompile File : PSI::>sys>user>pmpsi>mode_analyzer.kl1.1\n[mode_analyzer.kl1@0] Compile Module : mode_analyzer\n=>  :- module mode_analyzer .\nCompile Succeeded : mode_analyzer\n\nCompile File : PSI::>sys>user>pmpsi>ppri.kl1.1\n[ppri.kl1@0] Compile Module : ppri\n=>  :- module ppri .\nCompile Succeeded : ppri\n\nCompile File : PSI::>sys>user>pmpsi>rand1024.kl1.1\n[rand1024.kl1@0] Compile Module : randor\n=>  :- module randor .\nCompile Succeeded : randor\n\nCompile File : PSI::>sys>user>pmpsi>spcc.kl1.1\n[spcc.kl1@1] Compile Module : spcc\n=>  :- module spcc .\nCompile Succeeded : spcc\n\nCompile File : PSI::>sys>user>pmpsi>tandor.kl1.1\n[tandor.kl1@0] Compile Module : tandor\n=>  :- module tandor .\nCompile Succeeded : tandor\n\nCompile File : PSI::>sys>user>pmpsi>top.kl1.1\n[top.kl1@0] Compile Module : andor_top\n=>  :- module andor_top .\nCompile Succeeded : andor_top\n\nCompile File : PSI::>sys>user>pmpsi>utandor.kl1.1\n[utandor.kl1@0] Compile Module : utandor\n=>  :- module utandor .\nCompile Succeeded : utandor\n\n\"work:: ioutil\" Loaded\n\"work:: andTran\" Loaded\n\"work:: ppri\" Loaded\n\"work:: orTran\" Loaded\n\"work:: spcc\" Loaded\n\"work:: randor\" Loaded\n\"work:: mode_analyzer\" Loaded\n\"work:: compat\" Loaded\n\"work:: a_builtin\" Loaded\n\"work:: tandor\" Loaded\n\"work:: andor_io\" Loaded\n\"work:: andor_top\" Loaded\n\"work:: apool\" Loaded\n\"work:: utandor\" Loaded\nTotal Number of Warning : 2\nCompilation Time = 28876 [MSEC]\nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] ANDOR-II Compiler\nstarted\nresource_low\nresource_added\nresource_report_allowed\n\nCompiling... Error> buffer: output_filter\n  Info> illegal wrapped term in putwt(q)/printwt\n  Data> []\n  Node> 0\n    Pe> 0\n !! Exception (216 msec)? ",
+"written": {
+">sys>user>pmpsi>-TEMP-.KL1": ""
+}
 },
 "robot": {
 "errors": [],

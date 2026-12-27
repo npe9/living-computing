@@ -88,6 +88,33 @@ EXTRA_CLAIMS = ['pdss.tar.Z', 'vpim.tar.Z', 'psdpim.tar.Z', 'pimos.tar.Z', 'pkl1
                 'pimosobj.tar.Z', 'ifs/solver-prover/pimos/mgtp.tar.Z',
                 'ifs/kbms-clp/klic/bigqxt/server-org.tgz']
 
+# The PIMOS applications whose two halves run together (psi/pimos_esp.py,
+# IFS kind (a)): name -> its state, the numbers from its tape
+LINKED = {
+    'lsirout': ('RUNS-NO-ORACLE, both halves, INSTALL 2(4) to its end ({exchanges} exchanges, '
+                '{instructions:,} instr.): the held net routed, `A ={{1.606250E-2,1,0,1000}}` '
+                '(psi/readme/lsirout.md)'),
+    'aligndp': ('RUNS-NO-ORACLE, both halves, DEMO to `q` at END> ({exchanges} exchanges, '
+                '{instructions:,} instr.): the six triples aligned (psi/readme/aligndp.md)'),
+    'alignsa': ('RUNS-NO-ORACLE, both halves, DEMO to its CTRL-C and `a` ({exchanges} exchanges, '
+                '{instructions:,} instr.); with short loops (OURS input) to `exit(y)>`; `sa.` to '
+                'its own end not run, about 10^12 instr. (psi/readme/alignsa.md)'),
+    'colodex': ('RUNS-NO-ORACLE, both halves, `adder8:go.` to `q` ({exchanges} exchanges, '
+                '{instructions:,} instr.): a design of 1436 basic cells, 21 ns '
+                '(psi/readme/colodex.md)'),
+    'dulcinea': ('RUNS-DIFFERS, both halves, `gen(1).` with the good and the bad parameters to '
+                 '`quit` ({exchanges} exchanges, {instructions:,} instr.): the two texts '
+                 'nlc2.tex prints, sentence by sentence, and one paragraph more '
+                 '(psi/readme/dulcinea.md)'),
+}
+
+
+def linked_facts(name):
+    """the exchanges and PIMOS instructions of NAME's session tape"""
+    with open(os.path.join(PIM, 'psi', 'pimos_esp_tapes', name + '.json')) as f:
+        return json.load(f)['result']
+
+
 def sh(*a):
     return subprocess.run(a, capture_output=True, cwd=PIM).stdout
 
@@ -306,6 +333,11 @@ def build():
                 # (colodex, 2026-12-15): the row stays open on its ESP half
                 cls = 'NEEDS-SIMPOS'
                 nxt = nxt.replace('none (done bar met)', 'the KL1 half done')
+        if name in LINKED:
+            # both halves run (psi/pimos_esp.py, 2026-12-26): the tape's facts
+            cls, st, nxt = 'DONE', LINKED[name].format(**linked_facts(name)), 'none (done bar met)'
+            if st.startswith('RUNS-DIFFERS'):
+                cls, nxt = 'RUNS-DIFFERS', 'the difference (psi/readme/%s.md)' % name
         if name in ('mendels', 'kl1graph'):
             cls = 'IN-FLIGHT'
             nxt = ('MENDELS agent in flight: `psi/MENDELS_STATE.md`' if name == 'mendels' else

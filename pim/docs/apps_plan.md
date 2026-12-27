@@ -303,6 +303,11 @@ Ordered:
    MENDELS names / built-ins beyond MENDELS's) after E3's string I/O
    link: aligndp 1/1, alignsa 1/1, colodex 2/0, lsirout 5/0,
    dulcinea 7/0. Each also needs its KL1 half past its budget (E1).
+   **Status 2026-12-27: all five run linked to their documented session's
+   end** (`psi/readme/pimos_esp.md`): lsirout, aligndp, alignsa and colodex
+   RUNS-NO-ORACLE (their documentation prints no result), dulcinea
+   RUNS-DIFFERS by one paragraph from its paper's two printed texts. Left
+   open: alignsa's full `sa.` to its own end (about 10^12 instructions).
 3. **Kind (b) by E5's cost**, the same measure: argus_v 0/3,
    quixote 0/6 (also needs sockets, E3), pax 1/1, logisim 1/2, desq 1/13
    (consort follows it), strtgysh 2/0, voronoi 3/0, cohlex 3/4,
