@@ -10,7 +10,7 @@
 
 class window_subsystem has
 
-attribute icons := [];
+attribute icons := [], mouse_markers := [];
 
 % :add_icon(Class, icon, Path, Id) -- INTERPOLATED (selector and
 % arguments USAGE window.md §8 c:add_icon/4, utls.esp:19; body OURS): Id
@@ -31,6 +31,16 @@ attribute icons := [];
 :add_icon(Class, icon, Path, Id) :-
         integer(Id), string(Path, _, _), melt(Class!icons, Icons), same_file(Id, Path, Icons),
         !;
+% examds (IFS No.67, 2026-12-27): the kind `mouse`, a mouse marker's glyph
+% file under a number of its own (k_sim_win1.esp:34 `:add_icon(#window_
+% subsystem, mouse, "me:simulator>sim_atts", 24)`, then set_mouse_marker/2
+% of the window with it).  Registered as an icon is; no marker is drawn
+% from it (basic_window.esp keeps the number: OURS).
+% LABEL: INFERENCE (USAGE examds)
+:add_icon(Class, mouse, Path, Id) :-
+        integer(Id), string(Path, _, _), melt(Class!mouse_markers, Ms),
+        (not_member(Id, Ms), !, freeze([{Id, Path}|Ms], F), Class!mouse_markers := F ;
+         same_file(Id, Path, Ms), !);
 
 local
 

@@ -255,6 +255,11 @@ attribute drawings := [];
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18 5.7; the body OURS)
 :kill(W) :- taken_off(W), W!killed := 1, left(W);
 
+% :alive(W) -- INTERPOLATED (selector USAGE examds k_sim_mnu0.esp kill2/1
+% `:alive(WO), !, :kill(WO)`, 2026-12-27; body OURS): succeeds until kill/1.
+% LABEL: INFERENCE (USAGE examds)
+:alive(W) :- W!killed == 0;
+
 % MENDELS's census-30 gaps (2026-12-01).  INTERPOLATED (selector USAGE:
 % MENDELS marker.esp:464, :489, graph_sel.esp:3221, garnet_win.esp:774,
 % lib_win.esp:878, med_mesg.esp:86 test the value `== 1` / `== 0`; knov
@@ -284,6 +289,10 @@ attribute drawings := [];
 % get_mouse_marker/2; body OURS): the number kept, not drawn.
 % LABEL: INFERENCE (USAGE MENDELS; kept only, OURS)
 :reset_mouse_marker(W, N) :- W!mouse_marker := N;
+% INTERPOLATED (selector window.md §2 set_mouse_marker/2 "mouse-cursor shape
+% number"; USAGE examds k_sim_win1.esp:37; body OURS): as reset_mouse_marker/2.
+% LABEL: INFERENCE (kept only, OURS)
+:set_mouse_marker(W, N) :- W!mouse_marker := N;
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-115 p50, p64
 % get_size/3, window.md §2.1; body OURS): the outer size.

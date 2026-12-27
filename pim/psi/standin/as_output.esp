@@ -50,6 +50,13 @@ attribute output := yes, text_rows := [], col := 0, row := 0;
 % OURS): a string at the cursor, which moves past it.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-112 p16; the body OURS)
 :write_line(W, S) :- codes(S, Cs), put_codes(W, Cs);
+% examds (IFS No.67, 2026-12-27): put_line/2 (window.md §2.3 "write a line
+% (message windows)", USAGE kwic-esp windows.esp:148; examds k_sim_win0.esp
+% make/3).  INTERPOLATED (selector USAGE; body OURS): as write_line/2, no line
+% feed after it: examds writes one into a window one line high
+% (`size(ch(Nw), ch(1))`), where a feed would scroll it away.
+% LABEL: INFERENCE (USAGE examds)
+:put_line(W, S) :- :write_line(W, S);
 
 % INTERPOLATED (selector and arguments USAGE `(W, Row, String)`, see the
 % head; body OURS): the string at the start of row Row (the cursor there

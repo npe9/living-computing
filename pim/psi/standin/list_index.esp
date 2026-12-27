@@ -149,11 +149,13 @@ add_last(E, Object, Key, E) :-
 % held editor/link.esp puts a link's path, a plain list, under its key
 % (:remove, :add_first and add_at of `[{X,Y},...]`), and a heap vector holds
 % no unfrozen list (F6-22, TM-388 PDF p110).  INFERENCE: the index freezes
-% what it keeps and gives it back melted; the mark '$$list' is OURS, so a
-% term the caller froze comes back frozen.  Before, the add refused.
-kept(X, {'$$list', F}) :- bound(X), X = [_ | _], !, freeze(X, F);
+% what it keeps and gives it back melted; the mark '$$list' is OURS.  The
+% marked vector is frozen whole, so the element keeps it when the caller is
+% backtracked over (k_sim_mnu1.esp read_end/5 `cut_and_fail`).  Before, the
+% add refused.
+kept(X, F) :- bound(X), X = [_ | _], !, freeze({'$$list', X}, F);
 kept(X, X);
-given(F, X) :- stack_vector(F, 2), first(F, T), T == '$$list', !, second(F, L), melt(L, X);
+given(F, X) :- heap_vector(F, 2), first(F, T), T == '$$list', !, second(F, L), melt(L, X);
 given(X, X);
 find(E, Object, Key) :-
         E \== '$$void',

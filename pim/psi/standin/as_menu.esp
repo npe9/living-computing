@@ -244,6 +244,16 @@ attribute menu_background := white, help_click := off;
 % it fails loud.
 % LABEL: INFERENCE (USAGE; the body OURS)
 % The MENDELS port step (2026-12-04) met it first.
+% examds (IFS No.67, 2026-12-27; k_sim_mnu0.esp change_items/2): NewItem the
+% list of the attributes to change, {Name, Value} each, the names TM-125 p15
+% gives an item's fields (item_string, item_type, item_id, documentation,
+% item_status); the others are kept.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15's names; USAGE; body OURS)
+:change_item(W, Id, Attributes) :- list(Attributes), !,
+        :retrieve_item(W, Id, Item), attributed(Attributes, Item, New),
+        :change_item(W, Id, New),
+        vector_element(New, 2, Id1), vector_element(New, 4, Status),
+        (bound(Status), :set_item_status(W, Id1, Status), ! ; true);
 :change_item(W, Id, Item) :-
         vector_element(Item, 0, _), !,
         impure_items([Item], [New]),
@@ -252,6 +262,15 @@ attribute menu_background := white, help_click := off;
 :change_item(W, Id, Item) :- :change_item_attributes(W, Id, Item);
 
 local
+attributed([], I, I) :- !;
+attributed([{Name, V} | R], {A, B, C, D, S}, New) :-
+        attribute_put(Name, V, {A, B, C, D, S}, I), !, attributed(R, I, New);
+attribute_put(item_string, V, {_, B, C, D, S}, {V, B, C, D, S});
+attribute_put(item_type, V, {A, _, C, D, S}, {A, V, C, D, S});
+attribute_put(item_id, V, {A, B, _, D, S}, {A, B, V, D, S});
+attribute_put(documentation, V, {A, B, C, _, S}, {A, B, C, V, S});
+attribute_put(item_status, V, {A, B, C, D, _}, {A, B, C, D, V});
+
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.

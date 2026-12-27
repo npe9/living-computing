@@ -119,7 +119,12 @@ class Install(unittest.TestCase):
         self.assertEqual((rep['classes'], rep['dups'], len(ts) - len(rep['ours']),
                           len(rep['dropped']), len(rep['failed']), len(rep['refused']),
                           len(rep['ours'])),
-                         (109, 2, 107, 0, 0, 151, 5))
+                         (109, 2, 107, 0, 0, 121, 5))
+        # examds, 2026-12-27 (espc.py MacroEval carries an argument with
+        # variables through a rule that does not look into it): 151 -> 121,
+        # fncExPool's and fncExArray's 30 of v2_macro.mac rsx_pool_macro,
+        # `'CELL_ELEMENT'(Cell, Label, Element) => vector_element(Cell,
+        # Position, Element) :- cell_label_position(Label, Position)`
 
     def test_inserted_locals(self):
         # the macro banks' `:- inserta(l, (...))` predicates are compiled
@@ -134,7 +139,8 @@ class Install(unittest.TestCase):
         # tenth milestone dbD_Maker's goal/5 called locals refused for the
         # built-ins new_atom/1 and value/2 (205 refused); espc now has both
         # (decision F6-15: blt 18 and blt 12), so dbD_Maker compiles whole
-        # and 160 are refused (OBSERVED 2026-12-12; kl0 refuses value/2's
+        # and 160 are refused (OBSERVED 2026-12-12; 130 since examds,
+        # 2026-12-27, as test_compile's 121; kl0 refuses value/2's
         # operand at run time, the meaning not laid).  A child process, so
         # the flag-on compile here is not touched
         code = ('import sys; sys.path[:0] = %r\n'
@@ -150,7 +156,7 @@ class Install(unittest.TestCase):
         p = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True,
                            timeout=LIMIT)
         lines = p.stdout.splitlines()
-        self.assertEqual(lines[0], '160 4', p.stderr[-500:])
+        self.assertEqual(lines[0], '130 4', p.stderr[-500:])
         self.assertEqual(lines[1:], ['', 'False'])
 
     def test_builtin_sites(self):

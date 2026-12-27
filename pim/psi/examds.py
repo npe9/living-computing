@@ -234,6 +234,26 @@ def uncommented(raw):
     return b'\n'.join(ln.split(b'%')[0] for ln in raw.split(b'\n'))
 
 
+# model_main:run/7 with the example its source gives and prints the answer of
+# (m_dmain5_g.kl1:29-41, HELD-SOURCE; its data is obs_DB3.dat, found by the
+# attributes and the 32 observations it prints), and mdl:run/7 (mdl_demo.kl1),
+# whose mdl_tree3 and mdl_tree4 the archive holds.  PEs [0]: one PE here
+LEARN_GOALS = ['model_main:run([[2,2.0,5],[0]],{{set,set,set,set,set,"me:mdl_DB>obs_DB3.dat"},T},A,P,To,TT,Tot).',
+               'mdl:run(3,[0],"obs_DB2.dat",set,set,R,S).',
+               'mdl:run(4,[0],"packet.dat",ignore,set,R,S).']
+
+
+def learned(result):
+    """[(file, the same as the archive's mdl_DB/FILE), ...]"""
+    files = members()
+    out = []
+    for n in ('mdl_tree3', 'mdl_tree4'):
+        got = result['written'].get('%s>mdl_DB>%s' % (HOME, n), '')
+        # the archive pads its last block with NUL (or LF)
+        out.append((n, got.rstrip('\n') == files['mdl_DB/' + n].decode('latin-1').rstrip('\0\n')))
+    return out
+
+
 def learn(snap, goals, budget=20_000_000_000):
     """INSTALL step 9, then GOALS typed in the listener.  -> the result"""
     import examds_native as N
@@ -362,6 +382,10 @@ def standins():
     return out
 
 
+# the shared stand-ins' switches this program's machine turns on (OURS)
+SWITCHES = [('basic_window', 'hide_keeps_active'), ('window_pane', 'host_flood'), ('coordinator', 'lift_once')]
+
+
 class PsiSide:
     """kl1graph.PsiSide's shape for examds: fep_bridge's PSI side with the
     package dilex2, the archive's files under `me:`, and scripted actions"""
@@ -397,9 +421,8 @@ class PsiSide:
         (prog,) = K.call_class_method(m, 'simpos##b3n_boot', 'create', [K.Var()])[0]
         (fi,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
         (fo,) = K.call_class_method(m, 'simpos##stream', 'create', [K.Var()])
-        m.set_slot(K.ClassRef('simpos##basic_window'), 'hide_keeps_active', K.Atom('on'))
-        m.set_slot(K.ClassRef('simpos##window_pane'), 'host_flood', K.Atom('on'))
-        m.set_slot(K.ClassRef('simpos##coordinator'), 'lift_once', K.Atom('on'))
+        for c, slot in SWITCHES:
+            m.set_slot(K.ClassRef('simpos##' + c), slot, K.Atom('on'))
         import windev
         # each shown window saves the dots under it in a slot of the display
         # device; the packet switch's 28 pin windows need more than its 16
@@ -468,8 +491,13 @@ def pick(cls, item):
     CLS: its row's centre, from as_menu.esp's layout (OURS: the program is
     asked nothing, the stand-in's geometry is read)"""
     def ev(m):
-        w = shown_window(m, cls)
-        return click(m, w, *item_place(m, w, item))
+        for w in reversed(shown_windows(m, cls)):
+            try:
+                at = item_place(m, w, item)
+            except LookupError:
+                continue
+            return click(m, w, *at)
+        raise LookupError('no item %r in a %s on the screen' % (item, cls))
     return ev
 
 
@@ -531,15 +559,54 @@ def part(name):
     return ev
 
 
-def do_it(cls):
-    """the click on `do_it` of the choice window kept in the class CLS's
-    slot `window` (standard_choice_window.esp: the bottom row, from cell 0)"""
+def sheet(m, cls, slot='window'):
+    """the choice window kept in the class CLS's slot SLOT, its pane, or
+    (None, None) when it is not on the screen; SLOT None: the one shown"""
+    import kl0 as K
+    if slot is None:
+        w = [w for w in items(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows'))
+             if isinstance(w, K.Instance) and w.cid == 'dilex2##' + cls][-1:]
+        w = w[0] if w else None
+    else:
+        w = K.deref(m.get_slot(K.ClassRef('dilex2##' + cls), slot))
+    p = K.deref(m.get_slot(w, 'pane')) if isinstance(w, K.Instance) else None
+    return (w, p) if isinstance(p, K.Instance) else (None, None)
+
+
+def at_sheet(cls, slot='window'):
+    """the gate of a click in that sheet: it is shown and being read"""
+    return lambda m: sheet(m, cls, slot)[0] and waits_in(m, 'simpos##standard_choice_window')
+
+
+def sheet_click(m, w, p, row, cell):
+    import kl0 as K
+    left, top, cw, ch = (K.deref(m.get_slot(p, s)) for s in ('left', 'top', 'cw', 'ch'))
+    return ['mouse', 'l', left + cell * cw + cw // 2, top + row * ch + ch // 2]
+
+
+def do_it(cls, slot='window'):
+    """the click on `do_it` of that sheet (standard_choice_window.esp: the
+    bottom row, from cell 0)"""
     def ev(m):
         import kl0 as K
-        w = K.deref(m.get_slot(K.ClassRef('dilex2##' + cls), 'window'))
-        p = K.deref(m.get_slot(w, 'pane'))
-        left, top, cw, ch = (K.deref(m.get_slot(p, s)) for s in ('left', 'top', 'cw', 'ch'))
-        return ['mouse', 'l', left + 3 * cw, top + (K.deref(m.get_slot(w, 'rows')) - 1) * ch + ch // 2]
+        w, p = sheet(m, cls, slot)
+        return sheet_click(m, w, p, K.deref(m.get_slot(w, 'rows')) - 1, 3)
+    return ev
+
+
+def option(cls, slot, key, value):
+    """the click on the text of the value VALUE of that sheet's field KEY"""
+    def ev(m):
+        import kl0 as K
+        w, p = sheet(m, cls, slot)
+        for row, it in enumerate(items(m.get_slot(w, 'items'))):
+            if K.deref(it.args[1]) == K.Atom('choose') and matches(it.args[2], key):
+                x = len(K.deref(it.args[0]).codes())
+                for o in items(it.args[3]):
+                    if matches(o.args[1], value):
+                        return sheet_click(m, w, p, row, x + 1)
+                    x += len(K.deref(o.args[0]).codes()) + 1
+        raise LookupError('no %s: %s in the sheet' % (key, value))
     return ev
 
 
@@ -553,7 +620,11 @@ def items(t):
 
 
 def shown_window(m, cls):
-    """the activated instance of dilex2##CLS, in the coordinator's windows
+    return shown_windows(m, cls)[-1]
+
+
+def shown_windows(m, cls):
+    """the activated instances of dilex2##CLS, in the coordinator's windows
     and their inferiors"""
     import kl0 as K
     seen, todo = [], items(m.get_slot(K.ClassRef('simpos##coordinator'), 'windows'))
@@ -568,7 +639,7 @@ def shown_window(m, cls):
     hits = [w for w in seen if w.cid == 'dilex2##' + cls and K.deref(m.get_slot(w, 'active')) == 1]
     if not hits:
         raise LookupError('no %s on the screen: %r' % (cls, [w.cid for w in seen]))
-    return hits[-1]
+    return hits
 
 
 def inside_origin(m, w):
@@ -608,6 +679,14 @@ def item_place(m, w, item):
 # The session (OURS input; no document scripts the clicks): the main menu
 # (main/demo_menu.esp), its items' ids edit, sim, diag, exit
 MAIN = (pick('demo_menu', 'diag'), at_menu('demo_menu'), 'main_menu')
+# 終了 of the diagnosis menu, then of the main menu, `Yes` to each `EXIT ?`:
+# kl1_main ends
+ENDING = [
+    (pick('diag_demo', 'exit'), at_menu('diag_demo'), 'learned_diagnosed'),
+    (pop('yes'), at_menu('exit_check'), 'diag_exit'),
+    (pick('demo_menu', 'exit'), at_menu('demo_menu'), 'main_menu_again'),
+    (pop('yes'), at_menu('exit_check'), 'main_exit'),
+]
 # The full adder (cmp_data>full_adder.cmp): drawn, then its input values.
 # That pick fails in the program: load_mdl_data/3 (editor2/mdl_intf.esp) opens
 # mdl_data>full_adder.mdl, and the archive holds packet.mdl only (HELD
@@ -632,13 +711,41 @@ PACKET = [
     (part('llc(2,0)'), at_menu('init_load'), 'part_wanted'),
     (pop('llc_x1'), at_menu('init_load'), 'faults'),
     (pick('diag_demo', 'nomal_diag'), at_menu('diag_demo'), 'fault_set'),
-]
+    # the same fault again with the learning's result used (経験知識 使う,
+    # 学習プログラム結果 利用する; 学習 しない)
+    (pick('diag_demo', 'jikko_mode'), at_menu('diag_demo'), 'diagnosed'),
+    (option('diag_mode', 'window', 'knowledge', 'yes'), at_sheet('diag_mode'), 'mode'),
+    (option('diag_mode', 'window', 'learn', 'no'), at_sheet('diag_mode'), 'mode_knowledge'),
+    (do_it('diag_mode'), at_sheet('diag_mode'), 'mode_no_learning'),
+    (option('diag_mode', 'knowledge_window', 'know_mdl', 'yes'),
+     at_sheet('diag_mode', 'knowledge_window'), 'knowledge'),
+    (do_it('diag_mode', 'knowledge_window'), at_sheet('diag_mode', 'knowledge_window'), 'knowledge_learned'),
+    (pick('know_menu_window', 'exit'), at_menu('draw_knowledge'), 'learned_knowledge'),
+    (pick('diag_demo', 'nomal_diag'), at_menu('diag_demo'), 'mode_set'),
+] + ENDING
+# シミュレーター of the main menu (simulator_kl1/k_sim_intf.esp io/3)
+SIMULATOR = [
+    (pick('demo_menu', 'sim'), at_menu('demo_menu'), 'main_menu'),
+    (pick('k_sim_ctrl_menu', 'sub'), at_menu('k_sim_ctrl_menu'), 'sim_menu'),
+    (pop('*packet.cmp'), at_menu('select_file_window'), 'sim_device_menu'),
+    (pick('k_sim_ctrl_menu', 'in'), at_menu('k_sim_ctrl_menu'), 'sim_packet_switch'),
+    (option('k_sim_in_choice', None, '$$', 'file'), at_sheet('k_sim_in_choice', None), 'sim_input'),
+    (pop('*packet.p_11'), at_menu('select_file_window'), 'sim_input_file'),
+    (option('k_sim_in_choice', None, '$$', 'do_it'), at_sheet('k_sim_in_choice', None), 'sim_input_loaded'),
+    # the parts' states, from the same file (state menu: ファイル, 終了)
+    (pick('k_sim_ctrl_menu', 'st'), at_menu('k_sim_ctrl_menu'), 'sim_input_set'),
+    (pick('k_sim_menu1', 'file'), at_menu('k_sim_state_menu'), 'sim_states'),
+    (pick('k_sim_menu1', 'exit'), at_menu('k_sim_state_menu'), 'sim_states_loaded'),
+    (pick('k_sim_ctrl_menu', 'exe'), at_menu('k_sim_ctrl_menu'), 'sim_states_set'),
+    (pick('k_sim_menu1', 'yes'), at_menu('k_sim_subctrl_window'), 'sim_run'),
+    (pick('k_sim_ctrl_menu', 'end'), at_menu('k_sim_ctrl_menu'), 'sim_done'),
+    (pick('k_sim_menu1', 'yes'), at_menu('k_sim_subctrl_window'), 'sim_end'),
+] + ENDING[2:]
 ACTIONS = PACKET
 # what the diagnosis asks of its operator, as often as it asks: is this test
 # pattern the one to run (diag_kl1/diag_demo.esp tp_user_check/3)?  `do_it`
 ANSWERS = [
-    (do_it('tpg_result_window'),
-     lambda m: waits_in(m, 'simpos##standard_choice_window', 'dilex2##diag_demo_kl1'), 'test_pattern'),
+    (do_it('tpg_result_window'), at_sheet('tpg_result_window'), 'test_pattern'),
 ]
 
 
@@ -672,6 +779,48 @@ def live(snap, actions=ACTIONS, record=None, budget=20_000_000_000):
     return result, psi, pim
 
 
+def replay(path, actions=None, lenient=False, exchanges=None):
+    """the PSI side alone, fed PIMOS's packets from the tape PATH, each
+    packet it sends checked against the live run's (mendels.tape_exchange);
+    EXCHANGES: the first that many only, then the PSI is left waiting.
+    -> (stop, psi, left)"""
+    import mendels as M
+    with open(path) as f:
+        tape = json.load(f)
+    psi = PsiSide(actions=ACTIONS if actions is None else actions, answers=ANSWERS)
+    left = list(tape['exchanges'])[:exchanges]
+    from_tape = M.tape_exchange(psi.inner, left, lenient)
+    stop = psi.run((lambda sent: from_tape(sent) if left else []) if exchanges else from_tape)
+    return stop, psi, left
+
+
+def diagnoses(path):
+    """what a tape says of each diagnosis: [([observed output, ...], the part
+    the program names), ...] (io 309 and io 20's text)"""
+    import mendels as M
+    with open(path) as f:
+        tape = json.load(f)
+    out, seen = [], []
+    for e in M.strings_io(tape):
+        if e[0] == '>' and e[2] == 309:
+            seen.append(e[3])
+        elif e[0] == '>' and e[2] == 20:
+            out.append((seen, e[3]))
+            seen = []
+    return out
+
+
+def recorded_outputs(name):
+    """editor_kl1/super.esp's outputs recorded from the authors' own runs
+    (HELD-SOURCE), get_output1/3 (`db`), get_output3/3 (`hyoka`) or
+    get_output4/3 (`keiken`), in their order"""
+    import re
+    text = members()['editor_kl1/super.esp'].decode('latin-1')
+    got = re.findall(r'^%s\((\d+),"([^"]*)"' % name, text, re.M)
+    assert [int(n) for n, _t in got] == list(range(len(got))), name
+    return [t for _n, t in got]
+
+
 def write_shots(psi, prefix):
     out = []
     for i, (label, data) in enumerate(psi.shots):
@@ -695,6 +844,20 @@ def main(argv):
         if '--shots' in argv:
             print(write_shots(psi, argv[argv.index('--shots') + 1]))
         return 0
+    if argv[1:2] == ['replay']:
+        stop, psi, left = replay(argv[2])
+        print('%s; %d exchanges left' % (stop, len(left)))
+        for w in psi.where():
+            print('  ' + w)
+        if '--shots' in argv:
+            print(write_shots(psi, argv[argv.index('--shots') + 1]))
+        return 1 if left else 0
+    if argv[1:2] == ['learn']:
+        r = learn(argv[2], LEARN_GOALS)
+        print(r['window'][r['window'].rfind('KL1 LISTENER'):])
+        for n, ok in learned(r):
+            print('%s: %s' % (n, 'as the archive\'s file' if ok else 'DIFFERS'))
+        return 0 if all(ok for _n, ok in learned(r)) else 1
     if argv[1:2] == ['compile']:
         ts, rep = compile_esp()
         print('classes %d failed %r' % (len(ts), rep['failed']))

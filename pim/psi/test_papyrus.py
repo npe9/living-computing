@@ -248,12 +248,16 @@ class Session(unittest.TestCase):
             'macro_class': 165802, 'macro_nature': 166692, 'macro_done': 169402,
             'type_mode': 167748, 'type_file': 170266, 'type_macro': 171235,
             'type_done': 169351, 'ext_mode': 170566, 'ext_file': 171128, 'ext_done': 169351,
-            'definition_exit': 161027, 'setup': 159352, 'setup_default': 165163,
-            'setup_logic': 163133, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
+            'definition_exit': 161027, 'setup': 159352, 'setup_default': 165609,
+            'setup_logic': 165013, 'setup_do_it': 158722, 'load': 159373, 'name': 160735,
             'theorem': 164170, 'type_class': 164385, 'ext_class': 163590, 'type_a': 163566,
             'type_b': 164410, 'goal_select': 164410, 'prover': 163723,
             'prover_do_it': 165440, 'extract': 165914, 'execute': 166265})
         # 2026-12-14: the press mark `*` drawn (+48), as on the start route
+        # examds, 2026-12-27 (standard_choice_window.esp reads the create
+        # option title(T)): setup_default 165163 -> 165609, setup_logic
+        # 163133 -> 165013, the sheet's own title `set up(default)` in its
+        # label strip and in the status line; nothing else
 
 
 @unittest.skipUnless(have_archive(), 'the PAPYRUS archive is not on disk')

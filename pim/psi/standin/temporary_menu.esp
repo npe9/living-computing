@@ -135,6 +135,9 @@ attribute alive := yes;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p18 5.7; `alive` USAGE; the body
 % OURS)
 :kill(M) :- taken_down(M), M!alive := no;
+% INTERPOLATED, LABEL: INFERENCE (alive/1 as basic_window.esp's; examds
+% k_sim_mnu3.esp kill2/1, 2026-12-27)
+:alive(M) :- M!alive == yes;
 
 % INTERPOLATED (selector USAGE MENDELS med_comm.esp:74-77 create/1,
 % `object(CkWin,_,_), :name(CkWin,_)`: the menus are made again only when

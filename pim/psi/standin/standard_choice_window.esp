@@ -125,7 +125,7 @@ attribute font := 0, label_font := 0;
 
 % KNOV (OURS): no when the class has no do_it item (the
 % `..._with_no_execute` classes, temporary_choice_window_with_no_execute.esp)
-attribute execute := yes;
+attribute execute := yes, killed := 0;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): set_item_value.
@@ -171,6 +171,8 @@ attribute execute := yes;
         to_slot(Vs, ValuesF), W!values := ValuesF,
         resized(W);
 % INTERPOLATED, LABEL: INFERENCE (as add_item/3)
+:retrieve_all_items(W, Items) :- melt(W!items, Items0), six_fields(Items0, Items);
+% INTERPOLATED, LABEL: INFERENCE (as add_item/3)
 :clear_items(W) :- W!items := [], W!values := [], W!editing := 0, resized(W);
 
 % INTERPOLATED (selectors USAGE examds diag_demo.esp open_window/2; bodies
@@ -180,6 +182,20 @@ attribute execute := yes;
 :show(W) :- W!popup == no, :activate(W);
 % INTERPOLATED, LABEL: INFERENCE (as show/1)
 :hide(W) :- :deactivate(W);
+
+% :get_item_value(W, Key, ^V) -- the field's current value (OURS helper,
+% the getter of set_item_value/3; window.md §2.10 names get_item_value/3
+% USAGE).  DISC's, moved here from choice_window_with_no_execute.esp for
+% examds (k_sim_mnu1.esp set_val/3).
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:get_item_value(W, K, V) :- melt(W!values, Vs), keyed(Vs, K), melt(W!values, Vs1), current(Vs1, K, V);
+
+% :activate(W, mouse) -- examds k_sim_mnu1.esp activate/5: at the mouse, as
+% basic_window.esp's activate/2.
+% LABEL: INFERENCE (USAGE; body OURS)
+:activate(W, mouse) :- W!pane \== 0, !;
+:activate(W, mouse) :- !, :set_position(W, manipulator, manipulator), :activate(W);
+:activate(W, _) :- :activate(W);
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): activate, the window drawn and registered.
@@ -218,7 +234,9 @@ attribute execute := yes;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): kill.
-:kill(W) :- :deactivate(W);
+:kill(W) :- :deactivate(W), W!killed := 1;
+% INTERPOLATED, LABEL: INFERENCE (alive/1 as basic_window.esp's; examds)
+:alive(W) :- W!killed == 0;
 
 % :choose(W, X, Y) -- window M9 (selector and body OURS): a left click at
 % screen (X, Y), given by the coordinator: a choose or boolean field's
@@ -296,6 +314,14 @@ measured(W, Items) :-
 resized(W) :- melt(W!items, Items), measured(W, Items), reshown(W);
 reshown(W) :- W!pane == 0, !;
 reshown(W) :- :deactivate(W), :activate(W);
+
+% retrieve_all_items/2's items: a 7-element field without its third element,
+% so that every item's key is its third (HELD-SOURCE examds k_sim_mnu1.esp
+% init2/2, show2/3: `vector_element(Vt, 2, Id)`, with '$c' and '$$', the keys
+% of its 7- and 6-element items, then passed over).  INFERENCE
+six_fields([], []);
+six_fields([{L, string, _, K, N, V, D} | R], [{L, string, K, N, V, D} | S]) :- !, six_fields(R, S);
+six_fields([I | R], [I | S]) :- six_fields(R, S);
 
 inserted(L, Xs, 0, R) :- !, appended(Xs, L, R);
 inserted([X | L], Xs, N, [X | R]) :- N > 0, inserted(L, Xs, N - 1, R);
