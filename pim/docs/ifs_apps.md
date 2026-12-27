@@ -1331,6 +1331,13 @@ From the sweep, not from the documentation alone:
    `doc/nlc/nlc2.tex` prints (in English) is generated, in order, and one
    paragraph more, from beliefs the archive holds.
 
+5. **quixote (No.11) and helic2 (No.54)** (2026-12-27): both halves run, on
+   PIMOS and SIMPOS together, to the end of their sessions. RUNS-DIFFERS
+   both: QUIXOTE gives six printed answers of seven, and the seventh with an
+   extra one (`psi/readme/quixote.md`); HELIC-II finds 13 crime trees where
+   its paper counts 12 (`psi/readme/helic2.md`). Section 3's rows are older:
+   a sweep's results are needed to print them again.
+
 ## 7. Running it
 
 ```sh

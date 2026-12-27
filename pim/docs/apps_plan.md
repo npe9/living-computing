@@ -69,7 +69,8 @@ These come before per-row work, because each moves several rows.
   arguments with a priority, the guard `list`, unification failure).
   Done means: `lockstep_shell` runs each row that the reference model
   runs past those stops. This is also the route to the board (last).
-- **E3. FEP services.** Sockets (801: editalign; the Quixote client),
+- **E3. FEP services.** Sockets (801: editalign; QUIXOTE's, done
+  2026-12-27, `ref/pimm/fep_socket.py`),
   the directory and wildcard services now only in the sweep's runner
   (`ifs_apps.md` §1), and the FEP string I/O link to the PSI
   (`pimfep##as_pimos_string_io_device`), which most NEEDS-SIMPOS rows
@@ -324,6 +325,8 @@ Ordered:
    (RUNS-NO-ORACLE). espc's later work had already brought the 1,105
    refusals to 7, all in the sound editor
    (`psi/readme/gog_kl1.md`, `psi/gog_kl1.py`).
+   **Done 2026-12-27: quixote and helic2** (`psi/readme/quixote.md`,
+   `psi/readme/helic2.md`).
 
 ## 4. ESP applications for SIMPOS alone (15 held, 1 lost)
 

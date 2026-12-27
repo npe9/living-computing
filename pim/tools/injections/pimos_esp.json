@@ -386,7 +386,7 @@
   {
    "name": "merger_tail",
    "file": "ref/pimm/pimm.py",
-   "old": "            self.merger_bind((REF, c), tref)\n            return None",
+   "old": "            self.merger_wait(tref, (REF, c))\n            return None",
    "new": "            return None",
    "tests": [
     "ref/pimm/ref_merger_wait.py"
@@ -398,8 +398,8 @@
   {
    "name": "merger_conses_taken",
    "file": "ref/pimm/pimm.py",
-   "old": "[(REF | 1, var), (REF, c)])",
-   "new": "[(REF, var), (REF, c)])",
+   "old": "self.argv[1], self.argv[2] = marked(var), (REF, c)",
+   "new": "self.argv[1], self.argv[2] = (REF, var[1]), (REF, c)",
    "tests": [
     "ref/pimm/ref_merger_wait.py"
    ],
@@ -410,8 +410,8 @@
   {
    "name": "merger_path_not_written",
    "file": "ref/pimm/pimm.py",
-   "old": "            self.mem[c] = marked(v)         # others",
-   "new": "            pass                            # others",
+   "old": "            self.mem[c] = (REF | 1, var[1])\n",
+   "new": "            pass\n",
    "tests": [
     "ref/pimm/ref_merger_wait.py"
    ],
@@ -422,7 +422,7 @@
   {
    "name": "merger_one_unifier",
    "file": "ref/pimm/pimm.py",
-   "old": "        self.merger_unifier(b[1], kept)\n",
+   "old": "        self.merger_wait(low, keep)\n",
    "new": "",
    "tests": [
     "ref/pimm/ref_merger_wait.py"
@@ -434,8 +434,8 @@
   {
    "name": "merger_same_cell",
    "file": "ref/pimm/pimm.py",
-   "old": "            kept = self.merger_moved(a[1])\n",
-   "new": "            kept = a[1]\n",
+   "old": "            keep = (REF, c)\n",
+   "new": "            keep = high\n",
    "tests": [
     "ref/pimm/ref_merger_wait.py"
    ],
@@ -456,10 +456,10 @@
    ]
   },
   {
-   "name": "merger_unordered",
+   "name": "merger_high_not_referred",
    "file": "ref/pimm/pimm.py",
-   "old": "            if a[0] & 1:\n                a, b = b, a\n            kept",
-   "new": "            kept",
+   "old": "            self.mem[high[1]] = (REF | 1, low[1])\n",
+   "new": "            pass\n",
    "tests": [
     "ref/pimm/ref_merger_wait.py"
    ],

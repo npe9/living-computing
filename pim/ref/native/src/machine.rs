@@ -228,6 +228,11 @@ pub struct Machine {
     pub alarm_var: Option<W>,
     pub tick_skip: u64,
     pub heap_limit: u64,
+    /// the large allocations since the collection that set heap_lo
+    pub heap_big: (Option<u32>, i64),
+    pub set_in_place: bool,
+    /// `--mark-bound`: pimm.py mark_bound
+    pub mark_bound: bool,
     pub heap_lo: Option<u32>,
     pub gc_request: bool,
     pub gc_count: u64,
@@ -450,8 +455,17 @@ impl Machine {
         if self.heap_limit != 0 {
             let lo = self.heap_lo;
             let used = (a as i64 + n as i64) - lo.unwrap_or(self.load + HEAP) as i64;
+            // allocations larger than the margin below are no overrun before
+            // the collection they ask for (pimm.py alloc; OURS)
+            if n as u64 > HEAP_INSURANCE {
+                let before = if self.heap_big.0 == lo { self.heap_big.1 } else { 0 };
+                self.heap_big = (lo, before + n as i64);
+            }
             if lo.is_some() && used > self.heap_limit as i64 {
-                return runtime("heap full: past the heap limit");
+                let big = if self.heap_big.0 == lo { self.heap_big.1 } else { 0 };
+                if used - big > self.heap_limit as i64 {
+                    return runtime("heap full: past the heap limit");
+                }
             }
             if used > self.heap_limit as i64 - HEAP_INSURANCE as i64 {
                 self.gc_request = true;
@@ -504,7 +518,13 @@ impl Machine {
             return self.merger_bind(rf, x);
         }
         if old.k() == HOOK && x.k() == REF && self.get(x.v).t == MGHOK {
-            return unimpl("a variable goals wait on bound to a merger input: not read on the firmware");
+            return self.merger_wait(rf, x);
+        }
+        let mut x = x;
+        if rf.t & 1 != 0 && x.t == REF && self.mark_bound {
+            // a variable bound to another: pimm.py bind (2026-12-27),
+            // HELD-SOURCE VPIM f_IfSuccessActUnifyWithPtrMRBX
+            x = marked(x);
         }
         self.put(rf.v, x)?;
         if old.k() == HOOK {
@@ -677,6 +697,32 @@ impl Machine {
     }
 
     pub fn set_element(&mut self, s: W, i: i64, e: i64) -> R<W> {
+        if self.set_in_place {
+            return self.set_element_in_place(s, i, e);
+        }
+        self.set_element_copy(s, i, e)
+    }
+
+    /// `--set-in-place` (OURS, opt-in): a string reached with its MRB off is
+    /// written in place, M92 p. 430's rule, which set_vector_element follows;
+    /// the copy the first write makes is answered with the MRB off.  Without
+    /// it an unload of QUIXOTE's 130 modules (IFS No.11), written element by
+    /// element in one goal, passes any heap.  The same strings either way
+    fn set_element_in_place(&mut self, s: W, i: i64, e: i64) -> R<W> {
+        let (size, n) = self.string_length(s)?;
+        if s.t & 1 != 0 || !(0 <= i && i < n as i64) {
+            let c = self.set_element_copy(s, i, e)?;
+            return Ok(W { t: c.t & !1, ..c });
+        }
+        let (i, per) = (i as u32, 32 / size);
+        let (a, sh) = (s.v + 1 + i / per, 32 - size * (i % per + 1));
+        let mask = (((1u64 << size) - 1) as u32) << sh;
+        let old = self.get(a);
+        self.put(a, W { v: old.v & !mask | ((e as u32) << sh & mask), ..old })?;
+        Ok(s)
+    }
+
+    fn set_element_copy(&mut self, s: W, i: i64, e: i64) -> R<W> {
         let (size, mut elems) = self.string(s)?;
         if !(0 <= i && i < elems.len() as i64) {
             return blt_exc(EXC_OUT_OF_BOUNDS, BltPos::At(2), format!("built-in exception: string index {}", i));
@@ -1193,9 +1239,17 @@ impl Machine {
     }
 
     pub fn hook_base(&mut self, g: u32, var: u32) -> R<()> {
-        let old = self.get(var);
+        let mut old = self.get(var);
         if old.t == MGHOK {
-            return unimpl("a goal suspends on a merger input: not read on the firmware");
+            // pimm.py hook (2026-12-27), HELD-SOURCE VPIM f_WaitMGHOK
+            if self.multi {
+                return unimpl("a goal suspends on a merger input: not on several PEs");
+            }
+            let c = self.alloc(1)?;
+            self.put(c, old)?;
+            self.put(var, w(UNDF, 0))?;
+            self.merger_wait(w(REF | 1, var), w(REF, c))?;
+            old = self.get(var);
         }
         let s = self.alloc(S_SIZE)?;
         self.put(s + S_NEXT, w(INT, if old.k() == HOOK { old.v } else { 0 }))?;

@@ -1390,9 +1390,17 @@ class Machine:
         self.enter_pred(p)
         self.pc = (code, target)
 
-    def enter_pred(self, p):
-        """A predicate's entry barrier: in B0, and in register A_arity."""
-        self.b0 = Level(len(self.stack), self.b0)
+    # a cut in a primary also cuts the primaries of the classes after it:
+    # HELD description, docs/simpos/layers/ESP.md "Cut" (TH p.244, method_cut).
+    # A switch, on where an application needs it (HELIC-II, IFS No.54,
+    # 2026-12-27: its tree was drawn once per class with a name_and_id/4);
+    # the pinned runs were made without it
+    method_cut = False
+
+    def enter_pred(self, p, under=0):
+        """A predicate's entry barrier: in B0, and in register A_arity.
+        UNDER: that many choice points below the top are the call's too."""
+        self.b0 = Level(len(self.stack) - under, self.b0)
         self.x[p.arity] = Barrier(self.b0)
 
     def proceed(self):
@@ -1443,7 +1451,9 @@ class Machine:
             # named class's combined class method runs with the receiver
             # as given.  A receiver that is not a class object, or whose
             # class does not have the named class in its order, refuses
-            if not isinstance(recv, ClassRef):
+            # An instance (`:Class:m(Obj, ...)`, HELIC-II, 2026-12-27): the
+            # named class's combined instance method, the same way
+            if not isinstance(recv, (ClassRef, Instance)):
                 raise Refusal('receiver not an object' if not isinstance(recv, Var) else 'unbound receiver',
                               'send %s:%s/%d to %r' % (named, name, arity, recv))
             if named not in self.lib.templates or recv.cid not in self.lib.templates:
@@ -1451,9 +1461,12 @@ class Machine:
             if named not in self.lib.build(recv.cid).order:
                 raise Refusal('built-in', 'send %s:%s/%d: %s is not in the order of %s'
                               % (named, name, arity, named, recv.cid))
-            recv = ClassRef(named)
+            if isinstance(recv, ClassRef):
+                recv = ClassRef(named)
         if isinstance(recv, ClassRef):
             cid, section = recv.cid, 'class'
+        elif named is not None:
+            cid, section = named, 'instance'
         elif isinstance(recv, Instance):
             cid, section = recv.cid, 'instance'
         elif isinstance(recv, Var):
@@ -1668,7 +1681,7 @@ class Machine:
                 ops.append(('try', None) if k == 0 else (('retry', None) if k + 1 < len(primaries) else ('trust',)))
             ops.append(('restore', n))
             ops.append(('new', co.id) if cid == 'class' else ('refuse', p) if cid == 'refused'
-                       else ('call', cid, p.offset, 'primary'))
+                       else ('call', cid, p.offset, 'primary') + (('more',) if k + 1 < len(primaries) else ()))
             jumps.append(len(ops))
             ops.append(('jump', None))
         for k in range(len(primaries) - 1):
@@ -1753,7 +1766,9 @@ class Machine:
         if k == 'call':
             self.cont = (code, off + 1, self.env, self.b0)
             c = self.code(op[1])
-            self.enter_pred(c.preds[op[2]])
+            # a primary with others behind it (op[4]): their choice point is
+            # the last one made
+            self.enter_pred(c.preds[op[2]], 1 if self.method_cut and len(op) > 4 else 0)
             if len(op) > 3 and op[3] in METHOD_CUT or \
                     self.cut_to_send and code.ops[0][0] == 'save':     # run_combined's, its frame saved
                 # the cut of a part of a combined method reaches the whole
@@ -2872,6 +2887,7 @@ class Machine:
         """`slot is Q` (TM-388 p.49): :new(#Q, Obj) on its own (OURS: a
         sub-machine, first solution, as init_value); InitFailed if new fails."""
         sub = Machine(self.lib, self.rows, max_steps=self.max_steps)
+        sub.models = self.models        # a run's own table (app_link.py), else the shared one
         depth = getattr(self, 'init_depth', 0)
         if depth > 50:
             raise Refusal('slot init', 'slot %s of %s: initialisation nested over 50 deep' % (e.name, e.owner))
@@ -2910,6 +2926,7 @@ class Machine:
         if depth > 50:
             raise Refusal('slot init', 'slot %s of %s: initialisation nested over 50 deep' % (e.name, e.owner))
         sub = Machine(self.lib, self.rows, max_steps=self.max_steps)
+        sub.models = self.models        # a run's own table (app_link.py), else the shared one
         sub.codes, sub.class_slots, sub.init_depth = self.codes, self.class_slots, depth + 1
         self.share_device(sub)
         v = Var()

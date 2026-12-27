@@ -128,6 +128,7 @@ The partly held programs, re-checked:
   both are BUILD (a host build of the client, or a stub of its protocol),
   not reconstructions. `docs/ifs_apps.md` (from `ref/pimm/ifs_rows.py`)
   still says "quixote.sav, not held": left for that file's owner (§7).
+  Since 2026-12-27 QUIXOTE runs, with a stub client (`psi/readme/quixote.md`).
 - **rodin (IFS 70)**: only the saved image `rodin.sav` is damaged (4 of
   111 modules recovered, `archive_search_notes.md`); the source is held
   and compiles (`ifs_apps.md`: it stops on "heap full" while compiling).
@@ -139,6 +140,9 @@ The partly held programs, re-checked:
   MB). Grade **B** for the missing parts: rebuild them from IFS 100's
   counterparts where the module names match (DERIVED) and from the HELIC-II
   papers (92eRERR-7). The row stays `APP-S:helic2` (BUILD, NEEDS-OTHER).
+  **CHECKED 2026-12-27: IFS 100 shares no source file with IFS 54 and
+  recovers nothing.** What the English system loads was built again from IFS
+  54's own source instead, and it runs (`psi/readme/helic2.md`).
 
 ## 3. The table
 
@@ -405,7 +409,8 @@ FLIB, SUP-INF, POOL, EPSILON/One, Qute.
 7. The Time Warp router (`RCN-timewarp_router`), on the held IFS 59 / 58.
 8. MASCOT (`RCN-mascot`), on the held IFS 55 / 76.
 9. The FGCS'92 benchmarks (`REC-A6`): pentomino and best-path.
-10. The missing helic2 files (`APP-S:helic2`), from IFS 100.
+10. (The missing helic2 files, `APP-S:helic2`: not in IFS 100; the program runs
+   without them since 2026-12-27, §2.)
 11. PHI (`RCN-phi`): needs a relational engine first.
 12. Common ESP (`REC-E3`): opens the held CESP packages on a host.
 13. SAM (`REC-A3`): algorithms only, no user manual. Built 2026-12-27

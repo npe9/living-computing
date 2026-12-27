@@ -1,0 +1,128 @@
+{
+ "about": "psi/readme/quixote.md (QUIXOTE, IFS No.11, 2026-12-27) and the emulator's merger cases it met (ref/pimm/ref_merger_inputs.py); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_quixote.py"
+ ],
+ "injections": [
+  {
+   "name": "merger_wait_goal_not_hooked",
+   "file": "ref/pimm/pimm.py",
+   "old": "        self.hook(g, var[1])\n\n    def merger_merger",
+   "new": "        pass\n\n    def merger_merger",
+   "tests": [
+    "ref/pimm/ref_merger_inputs.py"
+   ]
+  },
+  {
+   "name": "merger_wait_mrb_on_as_off",
+   "file": "ref/pimm/pimm.py",
+   "old": "        rec = self.mem[c][1]\n        if strm[0] & 1:\n            self.mem[c] = (REF | 1, var[1])",
+   "new": "        rec = self.mem[c][1]\n        if False:\n            self.mem[c] = (REF | 1, var[1])",
+   "tests": [
+    "ref/pimm/ref_merger_inputs.py"
+   ]
+  },
+  {
+   "name": "hook_on_input_loses_merger",
+   "file": "ref/pimm/pimm.py",
+   "old": "            self.merger_wait((REF | 1, var), (REF, c))\n",
+   "new": "            pass\n",
+   "tests": [
+    "ref/pimm/ref_merger_inputs.py"
+   ]
+  },
+  {
+   "name": "merger_merger_second_dropped",
+   "file": "ref/pimm/pimm.py",
+   "old": "        self.merger_wait(low, (REF, c))\n",
+   "new": "        pass\n",
+   "tests": [
+    "ref/pimm/ref_merger_inputs.py"
+   ]
+  },
+  {
+   "name": "closed_output_any_atomic",
+   "file": "ref/pimm/pimm.py",
+   "old": "if o[0] & ~1 == ATOM and (o[0] & ~1, o[1]) == (w[0] & ~1, w[1]):",
+   "new": "if True:",
+   "tests": [
+    "ref/pimm/ref_merger_inputs.py"
+   ]
+  },
+  {
+   "name": "mark_bound_ignored",
+   "file": "ref/pimm/pimm.py",
+   "old": "        if self.mark_bound and ref[0] & 1 and w[0] == REF:",
+   "new": "        if False and ref[0] & 1 and w[0] == REF:",
+   "tests": [
+    "ref/pimm/ref_merger_inputs.py"
+   ]
+  },
+  {
+   "name": "apply_limit_16",
+   "file": "ref/pimm/pimm.py",
+   "old": "or n > 31 or n != head[1] >> 24",
+   "new": "or n > 16 or n != head[1] >> 24",
+   "tests": [
+    "ref/pimm/ref_merger_inputs.py"
+   ]
+  },
+  {
+   "name": "large_copy_ends_the_run",
+   "file": "ref/pimm/pimm.py",
+   "old": "            if n > HEAP_INSURANCE:\n",
+   "new": "            if False:\n",
+   "tests": [
+    "ref/pimm/ref_merger_inputs.py"
+   ]
+  },
+  {
+   "name": "purge_keeps_old_versions",
+   "file": "psi/quixote_simpos.py",
+   "old": "    keep_but(m, d, [K.deref(e.args[1]) for e in hit])\n",
+   "new": "",
+   "expect": [
+    "test_files"
+   ]
+  },
+  {
+   "name": "rename_star_is_first_part",
+   "file": "psi/quixote_simpos.py",
+   "old": "K.deref(e.args[0]).text.rpartition('.')[0])",
+   "new": "K.deref(e.args[0]).text.partition('_')[0])",
+   "expect": [
+    "test_files"
+   ]
+  },
+  {
+   "name": "local_still_an_operator",
+   "file": "psi/quixote_simpos.py",
+   "old": "if k not in gone}",
+   "new": "if True}",
+   "expect": [
+    "test_local_not_an_operator"
+   ]
+  },
+  {
+   "name": "variable_answer_not_shown",
+   "file": "psi/quixote_client.py",
+   "old": "        out += map(show, variables)\n",
+   "new": ""
+  },
+  {
+   "name": "client_waits_one_line_less",
+   "file": "psi/quixote_client.py",
+   "old": "            self.state = 'done'\n",
+   "new": "            self.state = 'result'\n",
+   "expect": [
+    "test_client"
+   ]
+  },
+  {
+   "name": "accept_not_claimed",
+   "file": "ref/pimm/fep_socket.py",
+   "old": "new.peer, new.claimed = calls.pop(0), False",
+   "new": "new.peer, new.claimed = calls.pop(0), True"
+  }
+ ]
+}

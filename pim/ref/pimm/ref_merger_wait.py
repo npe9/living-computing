@@ -15,9 +15,12 @@ has another input, left open), and every other reader's list is still
 [1, 2] (the merger copies the conses, it does not take them); no goal is
 left waiting; each order of the arguments and each marking of the paths;
 an input with itself, nothing; an output already
-bound unified with what the inputs give; every path unmarked refused (a
-perpetual suspension; under a shoen that takes the exception, deadlock
-detection reports it before).
+bound unified with what the inputs give; two inputs, every path unmarked,
+refused (a perpetual suspension; under a shoen that takes the exception,
+deadlock detection reports it before).  An input and a variable goals wait
+on, both unmarked, is taken since the merge with quixote-helic2 (2026-12-27):
+the model's HOOK cell has no MRB of its own, so VPIM's perpetual suspension
+is left to the collector (pimm.py merger_wait; ref_merger_inputs.py).
 
 Injections, OBSERVED (tools/injections/pimos_esp.json, the merger rows).
 """
@@ -82,8 +85,6 @@ def hooked(name, make, mark_in, mark_var, swap):
     m.hook(g, x[1])
     a, b = (REF | mark_in, c), (REF | mark_var, x[1])
     got = attempt(m, *((b, a) if swap else (a, b)))
-    if not mark_in and not mark_var:
-        return (got or '')[:8], 'refused:'
     before = items(m, out), m.nsusp
     m.unify((REF | 1, c if mark_in else x[1]), one_two(m))      # through either path
     end = go(m, None, [])
@@ -102,8 +103,9 @@ def two(name, make, mark1, mark2, swap):
     c = c1 if mark1 else c2
     m.unify((REF | 1, c), one_two(m))
     end = go(m, None, [])
-    return ((got, before, end, items(m, o1), items(m, o2), items(m, (REF | 1, c)), m.nsusp),
-            (None, ([None], [None], 2), None, [1, 2, None], [1, 2, None], [1, 2], 0))
+    other = items(m, (REF | 1, c2)) if mark1 and mark2 else [1, 2]     # the second input's readers
+    return ((got, before, end, items(m, o1), items(m, o2), items(m, (REF | 1, c)), other, m.nsusp),
+            (None, ([None], [None], 2), None, [1, 2, None], [1, 2, None], [1, 2], [1, 2], 0))
 
 
 def tail(name, make, kind, mark):
@@ -121,7 +123,7 @@ def tail(name, make, kind, mark):
     a = m.alloc(2)
     m.mem[a], m.mem[a + 1] = I(3), (REF | mark, t)
     got = attempt(m, (REF, c), (pimm.LIST, a))
-    if not mark:
+    if kind and not mark:
         return (got or '')[:8], 'refused:'
     before = items(m, out), m.nsusp
     m.unify((REF | 1, t), one_two(m))

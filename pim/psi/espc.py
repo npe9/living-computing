@@ -3730,6 +3730,19 @@ class ClassCompiler:
             raise CompileRefusal('not/1', 'negation as failure: its compiled form is not witnessed here')
         if f == ':' and len(args) == 1:
             m = args[0]
+            if m[0] == 'cmp' and m[1] == ':' and len(m[2]) == 2 and m[2][1][0] == 'cmp' and m[2][1][2] \
+                    and espscan.name_of(m[2][0]):
+                # `:Class:m(Obj, ...)` (HELIC-II, IFS No.54, 2026-12-27:
+                # LEGAL/ESP/scawin.esp:202 `:as_input_buffer:read(Window,
+                # Code)`, whose own class has a read/2): the instance method
+                # of the named class.  Compiled as `Class:m(...)` below is,
+                # a send that names the class (OURS encoding); it was a
+                # send of `:`/2 to the atom before
+                nm, m = espscan.name_of(m[2][0]), m[2][1]
+                vals = [classify(x, u) for x in m[2]]
+                named = u.qualify(nm[0], nm[1])
+                self.ref(named)
+                return [Goal('send', name=m[1], args=vals[1:] + vals[:1], vars=self.vcount(vals), named=named)]
             if m[0] == 'cmp':
                 vals = [classify(x, u) for x in m[2]]
                 # the receiver is the first source argument and the last register

@@ -516,6 +516,8 @@ class Machine:
     # end (VPIM's "PANIC Heap Overflow").  A class default: a machine
     # pickled before it has none.  The core's: PimmGBox.bsv take, RESTORE 5
     heap_limit = 0
+    # bind's rule for any variable bound to another (OURS, a switch)
+    mark_bound = False
 
     def alloc(self, n):
         a = self.hp
@@ -524,8 +526,17 @@ class Machine:
         if self.heap_limit:
             lo = getattr(self, 'heap_lo', None)
             used = a + n - (lo or self.load + HEAP)
+            if n > HEAP_INSURANCE:
+                # larger than the margin the request below leaves (a string
+                # of 65,535 characters copied: HELIC-II, IFS No.54): not an
+                # overrun before the collection it asks for (OURS, as the
+                # limit is)
+                big = getattr(self, 'heap_big', (lo, 0))
+                self.heap_big = (lo, n + (big[1] if big[0] == lo else 0))
             if lo and used > self.heap_limit:
-                raise RuntimeError('heap full: past the heap limit')
+                big = getattr(self, 'heap_big', (lo, 0))
+                if big[0] != lo or used - big[1] > self.heap_limit:
+                    raise RuntimeError('heap full: past the heap limit')
             if used > self.heap_limit - HEAP_INSURANCE:
                 self.gc_request = True
         self.hp += n
@@ -557,15 +568,28 @@ class Machine:
     def bind(self, ref, w):
         """Write w over the unbound cell, then wake every goal hooked on
         it, in list order (the most recently hooked first).  A merger's
-        input cell is not written: the merger acts (merger_bind); so too
-        when a variable goals wait on meets one (merger_hooked)."""
+        input cell is not written: the merger acts (merger_bind).  A
+        variable goals wait on, met with one: merger_wait."""
         old = self.mem[ref[1]]
         if old[0] == MGHOK:
             self.merger_bind(ref, w)
             return
         if old[0] & ~1 == HOOK and w[0] & ~1 == REF and self.mem[w[1]][0] == MGHOK:
-            self.merger_hooked(w, ref)
+            self.merger_wait(ref, w)
             return
+        if self.mark_bound and ref[0] & 1 and w[0] == REF:
+            # a variable bound to another: the cell written is MRB on if
+            # either path is (HELD-SOURCE, VPIM f_reduce_active_unify.psl.c
+            # f_IfSuccessActUnifyWithPtrMRBX: "the MRB of the variable is
+            # the OR of the pointer register's and the new value's").  The
+            # variable's was dropped until 2026-12-27, OBSERVED in QUIXOTE
+            # (IFS No.11): a stream given to a merger and to a goal went to
+            # the merger alone, and two goals reading one list were
+            # reported as a deadlock.  A bound value keeps its own tag as
+            # before (OURS, left: whoever reads it comes through a REFx).
+            # Only with mark_bound on: the pinned counts of the runs so far
+            # were made without it (ref_scsi.py's move)
+            w = marked(w)
         self.mem[ref[1]] = w
         if old[0] & ~1 == HOOK:
             alone = self.__dict__.get('_dl_alone')
@@ -1205,11 +1229,21 @@ class Machine:
 
     def hook(self, g, var):
         """Add goal record g to the goals waiting on the unbound cell.
-        A goal waiting on a merger's input cell is not read on the
-        firmware: refused."""
+        On a merger's input cell (IFS No.11 QUIXOTE, 2026-12-27) the
+        merger moves to a new input cell and a unifier goal of the two
+        waits first, so that both are served when it is bound.
+        HELD-SOURCE: VPIM f_reduce_susp_resume.psl.c
+        f_HookSingleSuspendGoal_Sub case StreamGrp, f_WaitMGHOK; PIM/m's
+        firmware is not read here.  VPIM reports a perpetual suspension
+        when the path is MRB off, which a cell's address does not tell
+        here: left to the collector's detection (OURS)"""
         old = self.mem[var]
         if old[0] == MGHOK:
-            raise Unimplemented('a goal suspends on a merger input: not read on the firmware')
+            c = self.alloc(1)
+            self.mem[c] = old
+            self.mem[var] = (UNDF, 0)
+            self.merger_wait((REF | 1, var), (REF, c))
+            old = self.mem[var]
         s = self.alloc(S_SIZE)
         self.mem[s + S_NEXT] = (INT, old[1] if old[0] & ~1 == HOOK else 0)
         self.mem[s + S_GOAL] = (INT, g)
@@ -3996,12 +4030,10 @@ class Machine:
                 self.mem[v[1]] = (REF | (v[0] | strm[0]) & 1, c)
                 return
             if cell[0] & ~1 == HOOK:
-                self.merger_hooked(strm, v)
+                self.merger_wait(v, strm)
                 return
-            if cell[0] == MGHOK:
-                self.merger_merger(strm, v)
-                return
-            raise Unimplemented('merger input unified with %r: not read on the firmware' % (cell,))
+            self.merger_merger(strm, v)
+            return
         self.merger_parent_check(rec)
         if strm[0] & 1:
             # 'strmx*' (3e35-3e40): the old cell := the value MRB on, a new
@@ -4027,66 +4059,61 @@ class Machine:
             raise Unimplemented('merger input bound to %r: illegal_merger_input, the'
                                 ' firmware\'s exception path not decoded' % (v,))
 
-    # An input unified with a variable goals wait on, or with another
-    # input (2026-12-26, met by dulcinea and by colodex; refused until
-    # then): VPIM's, HELD-SOURCE f_reduce_merger_unify.psl.c 632-816
-    # (f_Unify_MGHOK_HookGrp_Sub) and 818-1009 (f_Unify_MGHOK_MGHOK_Sub).
-    # That the PIM/m firmware does the same is INFERENCE (not read on
-    # it).  A merger makes no reduction, so it cannot wait itself: a goal
-    # that unifies the variable with the input is hooked on the variable
-    # (f_HookUnifier_Sub), here $merger_unify's stub, counted in the
-    # current shoen.  With every path MRB off nobody else can bind the
-    # variable: a perpetual suspension, which dl_unify (deadlock detection)
-    # reports before this is reached; one it does not take is refused here.
-    def merger_unifier(self, var, c):
-        """Hook on the cell var a goal unifying it with the input cell c.
-        The variable's path is marked MRB on: other goals read it, so the
-        merger must copy the conses it is given, not reuse them (VPIM
-        passes the path's own MRB; always on is OURS, the safe side)."""
-        g = self.record(SUSPENDED, self.stubs['$merger_unify']['addr'],
-                        [(REF | 1, var), (REF, c)])
-        self.nsusp += 1
-        self.hook(g, var)
-
-    def merger_moved(self, c):
-        """A new input cell of the merger of input cell c."""
-        n = self.alloc(1)
-        self.mem[n] = (MGHOK, self.mem[c][1])
-        return n
-
-    def merger_hooked(self, strm, v):
-        """Input strm with the variable v goals wait on."""
+    def merger_wait(self, var, strm):
+        """The merger input strm unified with the variable var goals wait
+        on (IFS No.11 QUIXOTE's streams, 2026-12-27): a unifier goal of
+        the two is hooked on var, and so runs when var is bound.
+        HELD-SOURCE (VPIM functions/f_reduce_merger_unify.psl.c
+        f_Unify_MGHOK_HookGrp_Sub, f_reduce_active_unify.psl.c
+        f_HookUnifier_Sub, f_MakeUnifier_Sub): reached with its MRB off
+        the input cell itself is the goal's argument; with it on, the
+        cell becomes a REFx to var and a new input cell is.  The goal is
+        the current foster parent's.  PIM/m's own firmware is not read
+        here.  VPIM reports a perpetual suspension when both paths and
+        the hook are MRB off; this model's HOOK cell has no MRB of its
+        own, so that is left to the collector's detection (OURS)"""
         c = strm[1]
+        rec = self.mem[c][1]
         if strm[0] & 1:
-            n = self.merger_moved(c)
-            self.mem[c] = marked(v)         # others see the input: they see v
-            c = n
-        elif not v[0] & 1 and not self.mem[v[1]][0] & 1:
-            raise Unimplemented('merger input unified with a variable goals wait on, both paths'
-                                ' MRB off: a perpetual suspension deadlock detection did not take')
-        self.merger_unifier(v[1], c)
+            self.mem[c] = (REF | 1, var[1])
+            c = self.alloc(1)
+            self.mem[c] = (MGHOK, rec)
+        # the variable's path marked MRB on: other goals read it (they wait
+        # on it), so the merger must copy the conses it is given, not reuse
+        # them (IFS No.42 dulcinea, 2026-12-26; VPIM passes the path's own
+        # MRB; always on is OURS, the safe side)
+        self.argv[1], self.argv[2] = marked(var), (REF, c)
+        g = self.record(SUSPENDED, self.stubs['$merger_unify']['addr'], self.argv[1:3])
+        self.nsusp += 1
+        self.hook(g, var[1])
 
     def merger_merger(self, a, b):
-        """Input a with input b, two cells.  One path MRB off: the other
-        cell becomes the variable, both mergers' unifiers on it.  Both on:
-        the cell at the higher address refers to the lower, which becomes
-        the variable, and both inputs get new cells."""
+        """Two merger inputs unified (2026-12-27): both mergers move to new
+        input cells and a unifier goal for each waits on the variable the
+        two become, so that each is given what it is bound to.
+        HELD-SOURCE: VPIM f_reduce_merger_unify.psl.c
+        f_Unify_MGHOK_MGHOK_Sub, f_Unify_MGHOKo_MGHOKx,
+        f_Unify_MGHOKx_MGHOKx (the path from the higher address to the
+        lower).  Both reached MRB off, VPIM reports a merger deadlock of
+        the two: refused here (dl_unify raises it where detection is on)"""
+        if a[1] == b[1]:
+            return
         if not (a[0] | b[0]) & 1:
-            raise Unimplemented('merger input unified with another merger input, both paths'
-                                ' MRB off: a perpetual suspension deadlock detection did not take')
+            raise Unimplemented('two merger inputs unified, both MRB off: a deadlock')
         if a[0] & b[0] & 1:
-            if a[1] < b[1]:
-                a, b = b, a
-            kept = self.merger_moved(a[1])
-            self.mem[a[1]] = b              # MRB on
+            low, high = sorted((a, b), key=lambda r: r[1])
+            other = self.mem[high[1]]
+            self.mem[high[1]] = (REF | 1, low[1])
+            c = self.alloc(1)
+            self.mem[c] = other
+            keep = (REF, c)
         else:
-            if a[0] & 1:
-                a, b = b, a
-            kept = a[1]
-        n = self.merger_moved(b[1])
-        self.mem[b[1]] = (UNDF, 0)
-        self.merger_unifier(b[1], kept)
-        self.merger_unifier(b[1], n)
+            low, keep = (a, b) if a[0] & 1 else (b, a)
+        c = self.alloc(1)
+        self.mem[c] = self.mem[low[1]]
+        self.mem[low[1]] = (UNDF, 0)
+        self.merger_wait(low, keep)
+        self.merger_wait(low, (REF, c))
 
     def merger_parent_check(self, rec):
         """3cff / 3d00: the record's foster parent is the current one, or
@@ -4163,12 +4190,14 @@ class Machine:
 
     def merger_tail_other(self, tref, c, cell):
         """merger_message's unbound tail tref (input cell c) when it is not
-        a plain variable: one goals wait on or another merger's input as
-        merger_bind has them (VPIM f_Unify_MGHOK_LIST_Sub 1220-1246);
-        pimm_pe.PE takes an external cell (S0, 2026-12-10); anything
-        else refused.  Returns None (done)."""
-        if cell[0] & ~1 == HOOK or cell[0] == MGHOK:
-            self.merger_bind((REF, c), tref)
+        a plain variable: refused here (one machine); pimm_pe.PE takes an
+        external cell (S0, 2026-12-10).  One goals wait on: merger_wait
+        (VPIM's dispatch is the same for a tail).  Returns None (done)."""
+        if cell[0] & ~1 == HOOK:
+            self.merger_wait(tref, (REF, c))
+            return None
+        if cell[0] == MGHOK:
+            self.merger_merger((REF, c), tref)
             return None
         raise Unimplemented('merger: the input\'s tail %r is not a plain variable: not'
                             ' read on the firmware' % (cell,))
@@ -4180,11 +4209,15 @@ class Machine:
         []; a list there is 'out_input', a goal, below).  A bound output
         ('out_bound', not decoded): VPIM's, a goal that unifies the two
         (HELD-SOURCE f_reduce_merger_unify.psl.c f_Unify_MGHOK_NIL_Sub
-        and f_Unify_MGHOK_LIST_Sub, `default: f_UnifyRetryByDcode_Sub`),
-        in the current shoen (2026-12-26, met by dulcinea; the PIM/m
-        firmware the same: INFERENCE)."""
+        and f_Unify_MGHOK_LIST_Sub, `default: f_UnifyRetryByDcode_Sub`,
+        and f_UnifyRetryMergerOutputInOtherFP), in the current shoen
+        (2026-12-26, met by dulcinea; the PIM/m firmware the same:
+        INFERENCE).  [] on an output that is [] needs no goal (QUIXOTE's
+        `shutdown`, 2026-12-27)."""
         o = self.deref(out)
         if not self.unbound(o):
+            if o[0] & ~1 == ATOM and (o[0] & ~1, o[1]) == (w[0] & ~1, w[1]):
+                return
             self.merger_goal(self.shoen, o, w)
             return
         if self.mem[o[1]][0] == MGHOK and w[0] & ~1 == LIST:
@@ -4377,14 +4410,15 @@ class Machine:
         # so is a vector of seven or more (its size is in memory).  The
         # empty vector makes a goal of no argument (2026-11-24: met in
         # pim:go/4 with the device).
-        # A vector of 7 to 16 elements (2026-11-24, met in pim:go/4
+        # A vector of 7 to 31 elements (16 until 2026-12-27: QUIXOTE, IFS
+        # No.11, applies a predicate of 20; 2026-11-24, met in pim:go/4
         # after the login): its elements from the descriptor's first,
         # every one into an argument register, as enqueue_goal's
         # spread leaves a goal of more than 11 (OURS, that limit's)
         def f(code, args):
             n = self.vsize(args)
             head = self.mem[code[1] - 2] if code[0] == COD else None
-            if head is None or head[0] != PREDH or n is None or n > 16 or n != head[1] >> 24:
+            if head is None or head[0] != PREDH or n is None or n > 31 or n != head[1] >> 24:
                 raise Unimplemented('built-in exception: apply(%r, %r)' % (code, args))
             base = self.vbase(args) if n else 0
             for i in range(n):

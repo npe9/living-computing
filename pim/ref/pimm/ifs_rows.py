@@ -101,7 +101,7 @@ PINNED = {
     'editalign': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'editalign+alt': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'mssd': ('NEEDS-OTHER', 'budget'),
-    'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
+    'quixote': ('RUNS-DIFFERS', '- (psi/readme/quixote.md: with its ESP h'),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
     'robot': ('RUNS-NO-ORACLE', '-'),
     'p_chal': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
@@ -109,7 +109,7 @@ PINNED = {
     'p_chal_gdcc3': ('STOPS', 'failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element '
                      'Caller> std_block: c'),
     'pax': ('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP '),
-    'helic2': ('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '),
+    'helic2': ('RUNS-DIFFERS', '- (psi/readme/helic2.md: with its ESP ha'),
 }
 
 
@@ -548,8 +548,8 @@ def define_rows(row0, archive):
         needs='other', note='results go to a remote TCP peer not in the archive; the rest '
         'of the package is C++ for SGI IRIX', budget=S)
     row('quixote', no=11, archive='kbms-clp/pimos/quixote.tar.gz',
-        static=('NEEDS-OTHER', 'other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS '
-                'socket, port 5678 (qifServer.kl1:50-70)'),
+        static=('RUNS-DIFFERS', '- (psi/readme/quixote.md: with its ESP half and a client over a '
+                'loopback socket; six printed answers of seven, the seventh with an extra one)'),
         note='the KL1 server is 129 files (83,939 lines); qxtv3.com builds it (INSTALL:13-19)')
     row('qxt_motif', no=83, archive='exper-apps/pimos/qxt_motif.tar.Z',
         static=('NEEDS-OTHER', 'other: Quixote Ver.III (quixote.sav, not held) and its UNIX '
@@ -651,6 +651,5 @@ def define_rows(row0, archive):
         static=('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), '
                 'run in the SIMPOS debugger (README:23-25); no translated grammar is shipped'))
     row('helic2', no=54, archive='exper-apps/pimos/helic2.tar.Z',
-        static=('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '
-                '(compile.param, listener.com, CBR>BG>*.exe, ...); plib.sav is text, cbr.exe '
-                'and cbr_eng.exe JIS-converted'))
+        static=('RUNS-DIFFERS', '- (psi/readme/helic2.md: with its ESP half, the lost build products made '
+                'again from its own source; 13 crime trees, its paper prints 12; 390 of 590 files missing)'))
