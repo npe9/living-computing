@@ -11,6 +11,7 @@
    "new": "        if not is_list(deref(self.x[a])):\n            self.nxt(code, off)\n        else:\n            self.pc = (code, off + 2 + c)\n\n    def op_if_atomic",
    "expect": [
     "test_if_list_get_vector_1",
+    "test_repair_halt",
     "test_repair_output",
     "test_repair_sancho",
     "test_repair_stop"
@@ -23,6 +24,7 @@
    "new": "witnessed'\n                          % (code.id, off, a, b, c))\n        if is_list(deref(self.x[0])):",
    "expect": [
     "test_if_list_get_vector_1",
+    "test_repair_halt",
     "test_repair_output",
     "test_repair_sancho",
     "test_repair_stop"

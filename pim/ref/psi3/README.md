@@ -3481,7 +3481,36 @@ psi/test_kl0.py's pins of those censuses hold here unchanged.
    list_index's layout (INTERPOLATED, the key at element 2 as KPPOOL.ESP
    reads it) makes the key reach a heap vector.
 
-@@INJ@@
+### Injections, OBSERVED (all re-run on this tree, 2026-12-27)
+
+`tools/inject_run.py tools/injections/kl0_held_stricter.json`
+(psi/test_kl0.py HeldStricter and SlotListSharing), 11 of 11 caught:
+
+| Injection | Fails |
+|---|---|
+| melt_copies, melt_stack_vector_copied | test_melt_not_frozen |
+| frozen_list_read | test_frozen_list_read, test_queue_keeps_the_callers_freezing |
+| frozen_list_eq, frozen_list_unify | test_frozen_list_read |
+| unbound_stored | test_unbound_stored, test_unbound_not_made_a_list |
+| freeze_gives_the_variable | test_unbound_frozen_is_stored |
+| queue_melts_the_callers, queue_all_melted | test_queue_keeps_the_callers_freezing |
+| slot_sends_by_the_model | test_slot_sends_are_the_slot |
+| stack_vector_refused (the decision's stopped half) | test_stack_vector_still_stored |
+
+`kl0_check --injections --check`: 104 injections, 93 caught, the counts of
+master aed53cfe. Six sets lose blt 46 SUBcnst (leave_off, sderef_off,
+undf_as_ref, model_trap_off, model_refuses_unbound, illegal_input_code_6),
+whose five trapping samples are gone; each is still caught.
+
+@@COUNT@@
+
+Spec files: 24 more injections, those that plant in a stand-in the port
+changed (cal_esp, fuzclust, live_memory, papyrus, pmacs_features,
+pmacs_program, simpos_tools, tutorial_t7, whiteboard), DISC's two that
+name test_held_stop, kl0_if_list_get_vector_1 and kl0_slot_lists: all
+caught, as documented. kl0_if_list_get_vector_1's two sets now name
+test_repair_sancho and test_repair_halt, tests newer than the spec (master
+fails the same set).
 
 ## INFERENCE list
 
