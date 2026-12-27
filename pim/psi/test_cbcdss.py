@@ -30,7 +30,7 @@ import kl0 as K  # noqa: E402
 TAPES = os.path.join(HERE, 'cbcdss_tapes')
 
 
-def solve(src, method, args, cid='t##t'):
+def solve(src, method, args, cid='t##t', machine=None):
     """SRC compiled into package t with nothing dropped, failed or refused;
     -> ARGS after METHOD's first solution, or None"""
     defs, nerr = espc.parse_text(src, 'x')
@@ -41,8 +41,10 @@ def solve(src, method, args, cid='t##t'):
     lib = K.load_six()
     for t in espc.standins() + C.local_standins() + ts:
         lib.add(t)
-    m = K.Machine(lib, max_steps=400000)
+    m = K.Machine(lib, max_steps=2000000)
     m.reset()
+    if machine is not None:
+        machine.append(m)
     for _ in m.solve_send(K.ClassRef(cid), method, list(args) + [K.ClassRef(cid)]):
         return [K.resolve(a) for a in args]
     return None
@@ -184,6 +186,89 @@ end.
 '''
         l, m = solve(src, 'go', [K.Var(), K.Var()])
         self.assertEqual([[x.text for x in C.items_of(y)] for y in (l, m)], [['a', 'c', 'b'], ['a', 'c']])
+
+    def test_change_item_attributes(self):
+        # advise_t.esp:40 and data_flow.esp:1470-1497 `[item_string(S),
+        # item_type(T),item_status(on),documentation(D)]`, in a column
+        src = '''class t has
+:go(C, L, S, T, U) :- :create(#standard_popup_multi_column_menu,
+                [items_list([[{"a", common, a, _}], [{"b", common, b, "doc"}]])], W),
+        :change_item(W, b, [item_string("new"), item_status(on)]),
+        :retrieve_all_strings(W, L), :get_item_status(W, b, S), :retrieve_item(W, b, I),
+        vector_element(I, 1, T),
+        ( :change_item(W, z, [item_string("no")]), !, U = yes ; U = no );
+end.
+'''
+        l, s, t, u = solve(src, 'go', [K.Var() for _ in range(4)])
+        self.assertEqual([x.text for x in C.items_of(l)], ['a', 'new'])
+        self.assertEqual((repr(s), repr(t), repr(u)), ('on', 'common', 'no'))
+
+    def test_temporary_menu_size(self):
+        # adviser.esp set_size/5 reads and sets a pop-up's size before its items
+        src = '''class t has
+:go(C, W, H, W2, H2) :- :create(#standard_temporary_menu,
+                [title("ab"), items_list([{"abcd", common, a, _}])], M),
+        :get_size(M, W, H), :set_size(M, ch(10), 50), :get_size(M, W2, H2);
+end.
+'''
+        self.assertEqual(solve(src, 'go', [K.Var() for _ in range(4)]), [66, 32, 110, 50])
+
+    def drawn(self, body, x, y, w, h):
+        """the frame's W x H dots at (X, Y) after BODY (one clause of go/1),
+        a list of row strings"""
+        import windev
+        ms = []
+        self.assertIsNotNone(solve('class t has\n:go(C) :- %s;\nend.\n' % body, 'go', [], machine=ms))
+        f = windev.device(ms[0]).frame
+        return [''.join('#' if f.dot(x + i, y + j) else '.' for i in range(w)) for j in range(h)]
+
+    WINDOW = '''label_flag(off), margin_flag(off), border_flag(off), position(0, 0)'''
+
+    def test_canvas_copied(self):
+        # cir_w_man.esp's never-shown 2000 x 2000 window, drawn on (a dotted
+        # box, circuit.esp's bp2) and a block of it copied onto an inferior
+        # window, circuit.esp copy_draw_data/4 and cir_scroll.esp
+        got = self.drawn(''':create(#standard_superior_window, [size(200, 200), %s], S),
+          :create(#standard_io_window, [size(100, 100), superior(S), label_flag(off),
+             margin_flag(off), border_flag(off), position(0, 0)], V), :set_margin_flag(V, off),
+          :create(#standard_io_window, [label_flag(off), margin_flag(off), size(2000, 2000)], W),
+          :activate(S), :activate(V),
+          :draw_line(W, 1005, 1004, 1300, 1004, 1, solid, set),
+          :draw_rectangle(W, 1010, 1010, 40, 30, 2, dotted, set),
+          :copy(V, W, 1000, 1000, 0, 0, 100, 100, copy)''' % self.WINDOW, 0, 0, 100, 60)
+        self.assertEqual(got[4], '.' * 5 + '#' * 95)
+        self.assertEqual(got[10], '.' * 10 + '#.' * 20 + '.' * 50)
+        self.assertEqual((got[11], got[20]), ('.' * 100, '.' * 10 + '#' + '.' * 37 + '#' + '.' * 51))
+        self.assertEqual(sum(r.count('#') for r in got), 95 + 20 + 20 + 2 * 13)
+
+    def test_broken_polygon(self):
+        # advise_t.esp get_type_line/3: a result's box is broken, 4 dots wide
+        body = (''':create(#t_window, [size(100, 60), %s], V), :activate(V),
+          :draw_polygon(V, [(10, 10), (60, 10), (60, 40), (10, 40), (10, 10)], 1, broken, set)'''
+                % self.WINDOW)
+        got = self.drawn(body + ''';
+end.
+class t_window has nature as_graphics, basic_window''', 0, 0, 80, 50)
+        # three pieces of the upper side, then the right side's first dot
+        self.assertEqual(got[10], '.' * 10 + ('#' * 12 + '.' * 6) * 2 + '#' * 12 + '..#' + '.' * 19)
+        self.assertEqual([r[60] for r in got], ['.'] * 10 + ['#'] * 12 + ['.'] * 6 + ['#'] * 12 +
+                         ['.'] * 6 + ['.'] * 4)
+
+    def test_font_once(self):
+        # circuit.esp get_oneLineSize/6 tells a font by unification: one
+        # object a file, whatever its spelling
+        import simpos_fs as FS
+        lib = K.load_six()
+        for t in espc.standins():
+            lib.add(t)
+        m = K.Machine(lib, max_steps=2000000)
+        FS.mount(m)
+        import mendels as M
+        M.install_fonts(m)
+        fs = [K.call_class_method(m, 'simpos##font', 'create', [K.Str(n), K.Var()])[0][1]
+              for n in ('font:kanji_16', '>sys>font>kanji_16.font', 'font:test_11')]
+        self.assertIs(K.deref(fs[0]), K.deref(fs[1]))
+        self.assertIsNot(K.deref(fs[0]), K.deref(fs[2]))
 
     def test_models_labelled(self):
         import cbcdss_simpos as S
