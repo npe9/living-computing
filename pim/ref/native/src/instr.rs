@@ -3461,6 +3461,7 @@ fn profile_terminate(m: &mut Machine, slot: usize, r: W) -> R<()> {
     Ok(())
 }
 
+/// `alternatively` (pimm_pe.py i_read_eagerly); nothing on one PE
 fn read_eagerly(m: &mut Machine, _pc: u32, _x: u32, _y: u32, _z: u32, _c16: u32) -> Res {
     if m.multi {
         m.pe_read_eagerly()?;

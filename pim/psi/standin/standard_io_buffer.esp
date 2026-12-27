@@ -27,6 +27,11 @@ class standard_io_buffer has
 % manager's buffer; body OURS): create/2's buffer; Size (INFERENCE: an
 % initial size; the text here grows as written) is not used.
 % LABEL: INFERENCE (USAGE; the body OURS)
+% A string: the buffer made with it as its text (celplace, IFS No.57,
+% 2026-12-27; HELD USAGE vpnr_parser.esp:57-58 `:create(#standard_io_buffer,
+% R_data,Buffer)`, a file's text without its comments, then read with
+% end_of_input/1 and getl/2).  INFERENCE
+:create(Class, S, B) :- string(S, _, _), !, :create(Class, B), B!text := S;
 :create(Class, _, B) :- :create(Class, B);
 
 instance
@@ -38,6 +43,13 @@ attribute text := 0, position := 0;
 attribute operators := 0;
 % the pool putt writes with, once set (PAPYRUS 2026-12-10, below)
 attribute unparsing_operators := 0;
+attribute quote_atom := on;
+
+% INFERENCE: how putt/2 writes atoms, as standard_output_file's and
+% pmacs_window's methods of the same names (KNOV and DISC).  USAGE: sme
+% data_conv.esp atom_to_st/2 (unquote_atom, putt, getl, reset).
+:quote_atom(B) :- B!quote_atom := on;
+:unquote_atom(B) :- B!quote_atom := off;
 
 % :get_parsing_operator(B, ^Pool) -- INTERPOLATED (selector and arguments
 % USAGE MENDELS extern.esp:99-102, flat_data.esp:50-60 (the pool then
@@ -74,6 +86,13 @@ attribute unparsing_operators := 0;
 % buffer).  CHAL (2026-12-08): translate.esp:59, 64, 69, 252 end each
 % line of the class text it writes with it.
 % LABEL: INTERPOLATED (INFERENCE: selector USAGE window.md §2.4 putl/1; the body OURS)
+% celplace (IFS No.57, 2026-12-27; also KNOV): the end of what is written; the
+% buffer keeps its text, which the program reads next (annealing.esp
+% reply_domain_data/2).
+% INTERPOLATED (selector USAGE window.md, 1 use; body OURS: nothing to do)
+% LABEL: INFERENCE
+:close_output(_);
+
 :putl(B) :- :putl(B, "");
 
 end.

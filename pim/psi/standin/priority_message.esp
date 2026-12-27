@@ -1,0 +1,21 @@
+% SCAFFOLDING stand-in for SIMPOS's class `priority_message`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost and no report names it.  A message (message.esp, TR-056 p12) sent
+% through a priority_channel.  USAGE: seqanal gademo.esp:233-235
+% create/2, set_content/2, dl_main.esp:72 get_content/2; celplace
+% annealing.esp:185 `:create(#priority_message, Message, Statistics,
+% Main_port)`: the content, then the port it is sent from (INFERENCE: the
+% census's message create/4, and Main_port is the port the next line sends
+% on).
+% LABEL: INTERPOLATED
+
+class priority_message has
+
+nature message;
+
+:create(Class, Message, Content, Sender) :-
+        :new(Class, Message),
+        :set_content(Message, Content),
+        :set_sender(Message, Sender);
+
+end.

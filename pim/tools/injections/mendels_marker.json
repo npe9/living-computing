@@ -48,8 +48,8 @@
   {
    "name": "give_way_no_hook",
    "file": "psi/kl0.py",
-   "old": "        puts = self.idle_hook(self) if getattr(self, 'idle_hook', None) else None\n        if puts:\n            self.saved[id(run)] = (run, self.registers())\n            return self.interrupt(puts)\n        raise Refusal('would suspend', 'polls:",
-   "new": "        puts = None\n        if puts:\n            self.saved[id(run)] = (run, self.registers())\n            return self.interrupt(puts)\n        raise Refusal('would suspend', 'polls:",
+   "old": "        puts = self.idle_hook(self) if getattr(self, 'idle_hook', None) else None\n        if puts:\n            self.fruitless = 0\n",
+   "new": "        puts = None\n        if puts:\n            self.fruitless = 0\n",
    "expect": [
     "test_census30_gaps",
     "test_compile",

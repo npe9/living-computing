@@ -173,6 +173,34 @@ def jis_decode(raw):
     return ''.join(out), bad
 
 
+# sme (IFS No.32, 2026-12-27): JIS rows 0x29-0x2f, in no JIS X 0208 table
+# but in the PSI's own fonts (rows 0x2b-0x2e: psi/fonts/README.md, the held
+# grape_16.font), written in an EUC file as any other row: sm_image.esp:273
+# `{"\\xab\\xa3",common,up,_}` is the code 0x2b23, an arrow up.  Python's
+# euc_jp refuses the pair, and with it the whole file fell to latin-1 (sme:
+# 34 predicates refused).  Carried as private-use characters (OURS), which
+# psi/espc.py jis_code maps back
+PUA_ROWS = 0xE100
+ROWS = range(0x29, 0x30)
+
+
+def euc_rows(raw):
+    """RAW decoded as EUC-JP with the rows ROWS allowed; UnicodeDecodeError
+    as the codec's for anything else it does not know"""
+    out, at = [], 0
+    while True:
+        try:
+            return ''.join(out) + raw[at:].decode('euc_jp')
+        except UnicodeDecodeError as e:
+            k = at + e.start
+            pair = raw[k:k + 2]
+            if len(pair) < 2 or pair[0] - 0x80 not in ROWS or not 0xa1 <= pair[1] <= 0xfe:
+                raise
+            out.append(raw[at:k].decode('euc_jp'))
+            out.append(chr(PUA_ROWS + (pair[0] - 0x80 - ROWS[0]) * 0x80 + (pair[1] & 0x7f)))
+            at = k + 2
+
+
 def decode(raw):
     """bytes -> (str, encoding label)."""
     if b'\x1b' in raw:
@@ -183,6 +211,11 @@ def decode(raw):
             return raw.decode(enc), enc
         except UnicodeDecodeError:
             pass
+        if enc == 'euc_jp':
+            try:
+                return euc_rows(raw), 'euc_jp'
+            except UnicodeDecodeError:
+                pass
     return raw.decode('latin-1'), 'latin-1'
 
 
@@ -313,7 +346,7 @@ def tokenize(text):
                 j += 1
             s = text[i:j]
             # NUL padding right after the last `end.` (examds, IFS No.67,
-            # 2026-12-27: main/exit_check.esp and six more, MEASURED with od)
+            # 2026-12-27: main/exit_check.esp and six more, MEASURED with od; sme's files too)
             # is layout as above, so the stop ends the clause
             if s == '.' and (j >= n or text[j].isspace() or text[j] in '%\x00'):
                 toks.append(('end', '.', line, ws))
@@ -531,7 +564,13 @@ class Reader:
                     if v == '`' and nt[0] == 'atom' and nt[1] == '!' and not self.starts_term(self.peek(1)):
                         self.nxt()
                         return ['cmp', v, [['atom', '!', nt[2]]], line], 0
-                    if self.functor_at(0) or self.starts_term(nt) and not (
+                    # `nature *, a, b;`: the `*`, the class itself among its
+                    # superclasses, first in the list (sme b_tree.esp:2129,
+                    # IFS No.32, 2026-12-27; celplace main.esp:10 has it
+                    # second): an atom, not the operator
+                    star = (v == 'nature' and nt[0] == 'atom' and nt[1] == '*'
+                            and (self.peek(1)[0] == 'eof' or self.peek(1)[1] == ','))
+                    if star or self.functor_at(0) or self.starts_term(nt) and not (
                             nt[0] == 'atom' and nt[1] in OPS and OPS[nt[1]][1]
                             and not OPS[nt[1]][0] and nt[0] != 'punct'):
                         ptyp, pp = pre

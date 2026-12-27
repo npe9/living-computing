@@ -165,6 +165,15 @@ attribute at_mouse := no;
 % PAPYRUS (2026-12-10, OURS): the window whose buffer the keys go to, 0 for
 % this one (typed/2)
 attribute key_owner := 0, key_sticky := 0;
+% seqanal (IFS No.68, 2026-12-27), OURS: on the top window, the inferior
+% choice window whose text field is typed into (inferior_choice_form.esp;
+% 0: none); a click anywhere in the window ends it
+attribute key_editor := 0;
+% sme (IFS No.32, 2026-12-27): slots a program sets on a window of its own
+% that inherits this class, b_tree.esp:1238-1241 initiation/2 `Class!width :=
+% W, Class!height := H` (and x, y, above) with the size it was made with.
+% INFERENCE that SIMPOS's window has them; kept only (OURS), the size is w, h
+attribute width := 0, height := 0;
 % GRAPE (2026-12-09): the border's width in dots, 2 by default (TM-125
 % p15, window.md §3.2 set_border_width/2)
 attribute border_width := 2;
@@ -313,6 +322,22 @@ attribute canvas := 0;
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-115 p64, TM-125 p15 "the position to
 % the superior window"; the body OURS)
 :get_position(W, X, Y) :- X = W!x, Y = W!y;
+
+% :set_margins(W, Top, Bottom, Left, Right) -- sme (IFS No.32, 2026-12-27;
+% util_scroll.esp gakubuchi/3, sm_mg1.esp:1140 `(Win,0,0,0,0)`, no margin, so
+% that the frame is drawn to the border).  INTERPOLATED (selector USAGE; the
+% margins' order as get_margins/5's; body OURS): none, or the one dot on each
+% side a window here has; other margins refuse loudly.
+% LABEL: INFERENCE (USAGE)
+:set_margins(W, 0, 0, 0, 0) :- !, W!margin_flag := off, :redraw(W);
+:set_margins(W, 1, 1, 1, 1) :- !, W!margin_flag := on, :redraw(W);
+:set_margins(W, T, B, L, R) :- :margins_refused(W, T, B, L, R);
+
+% :get_maximum_size(W, ^Width, ^Height) -- sme (IFS No.32, 2026-12-27;
+% b_tree.esp:1248, the size of the hidden window a tree is drawn in):
+% INTERPOLATED (selector and arguments USAGE; body OURS): the screen's size
+% LABEL: INFERENCE (USAGE; the value OURS)
+:get_maximum_size(_, Wd, Ht) :- :get_size(#screen, Wd, Ht);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): set_size, drawn again where it is shown.
@@ -575,7 +600,39 @@ attribute canvas := 0;
 % INTERPOLATED (selector and body OURS): has_been_reshaped (window.md
 % §2.12); the manipulator's reshape has moved the rectangle already.
 % LABEL: OURS (the coordinator protocol)
+% celplace (IFS No.57, 2026-12-27): the reshape notifier tells the object
+% set_notified/2 gave it, `:has_been_reshaped(Obj, W)` (HELD USAGE main.esp:
+% 183 `:set_notified(Base,Obj)` of a window made with nature([reshape_notifier]),
+% :288 `:has_been_reshaped(Obj,Base)`).  LABEL: INFERENCE (body OURS)
+:has_been_reshaped(W) :- N = W!notified, N \== 0, !, :has_been_reshaped(N, W);
 :has_been_reshaped(W);
+% :assign_window(W, Process), nature([with_shared_window]): a no-op, as
+% standard_io_window.esp's (any process may read any window here)
+% INTERPOLATED (selector USAGE annealing.esp:438; body OURS)
+% LABEL: INFERENCE
+:assign_window(_, _);
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: INFERENCE
+:set_notified(W, Obj) :- W!notified := Obj;
+attribute notified := 0;
+% celplace (2026-12-27): :set_label_height(W, Dots), HELD USAGE main.esp:525,
+% :529 (80 for the title's 67-dot glyphs, 20 for test_11), before the window
+% is shown.  A window made with no size of its own grows with its label
+% (INFERENCE: the program asks get_size/3 next and puts the window below it).
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE
+:set_label_height(W, H) :- integer(H), H > 0,
+        W!label_dots := H, :label_fitted(W);
+% OURS: that sizing, sent by set_title/2 (labeled_sash.esp) also
+:label_fitted(W) :- W!label_dots > 0, W!sized \== yes, W!menu == yes, !, sized(W);
+:label_fitted(_);
+% celplace: `:select(Cmd_menu)`, main.esp:241, a menu in the base window.
+% INTERPOLATED (selector PRINTED TM-225 p10 "select"; body OURS): the window
+% selected, an inferior's top window
+% LABEL: INFERENCE
+:select(W) :- W!superior == 0, !, :select_window(#coordinator, W);
+:select(W) :- :select(W!superior);
+attribute label_dots := 0;
 % INTERPOLATED (selector USAGE MENDELS med_win.esp:165-168, `object(CkWin,
 % _,_), :name(CkWin,_)`: the method editor's windows are made again only
 % when this fails; body OURS): the window's title, failing once the
@@ -621,6 +678,7 @@ attribute canvas := 0;
 % OURS: the keys go where a reader waits, and the keys after one so given
 % follow it until the next click, since the reader is resumed by the
 % first and waits no longer while the rest arrive).
+:typed(W, Code) :- E = W!key_editor, E \== 0, !, :edited(E, Code);
 :typed(W, Code) :- O = W!key_owner, O \== 0, O!killed == 0, keys_read(W, O), !,
         W!key_sticky := O, key_given(O, Code);
 % PAPYRUS (2026-12-10, OURS, the same rule): with no key owner, a
@@ -818,7 +876,7 @@ sized(W) :- melt(W!size_ch, SizeCh), SizeCh = [C, R], !,
         insets(W, L, T, Ri, B),
         W!w := C * Cw + L + Ri, W!h := R * (Ch + 2) + T + B, W!sized := yes;
 sized(W) :- W!menu == yes, !,
-        :natural_size(W, Iw, Ih),
+        :natural_size(W, Iw0, Ih), titled(W, Iw0, Iw),
         insets(W, L, T, R, B),
         W!w := Iw + L + R, W!h := Ih + T + B;
 sized(W) :- W!superior == 0, !,
@@ -827,6 +885,11 @@ sized(W) :- W!superior == 0, !,
 sized(W) :-
         :get_inside_size(W!superior, Iw, Ih),
         W!w := Iw - W!x, W!h := Ih - W!y;
+
+% the inside as wide as the title, in a run that set the label's height
+titled(W, Iw, Jw) :- W!label_dots > 0, string(W!title, N, _),
+        font_cell(W!label_font, Id, _, _), title_dots(W!title, 0, N, Id, 2, Tw), Tw > Iw, !, Jw = Tw;
+titled(_, Iw, Iw);
 
 entered(W) :- W!superior == 0, !;
 entered(W) :- :add_inferior(W!superior, W);
@@ -848,6 +911,7 @@ flag(on, D, D) :- !;
 flag(_, _, 0);
 
 label_height(W, 0) :- W!label_flag \== on, !;
+label_height(W, H) :- H = W!label_dots, H > 0, !;
 label_height(W, H) :- font_cell(W!label_font, _, _, Ch), H = Ch + 4;
 
 % ch(N) given (an unbound argument is not one: set_size/3 above)
@@ -954,9 +1018,10 @@ border(_, _, _, _, _);
 label(W, X, Y, X1, Y1) :- W!label_flag == on, !,
         flag(W!border_flag, 2, Bo),
         font_cell(W!label_font, Id, Cw, Ch),
-        cut_fill(X + Bo, Y + Bo + Ch + 2, W!w - Bo - Bo, 1, X1, Y1, set),
+        label_height(W, Lh),
+        cut_fill(X + Bo, Y + Bo + Lh - 2, W!w - Bo - Bo, 1, X1, Y1, set),
         low(X + W!w - Bo, X1, R),
-        title_codes(W!title, Id, Cw, Ch, X + Bo + 1, Y + Bo + 1, R, Y1);
+        label_title(W, Id, Cw, Ch, X + Bo + 1, Y + Bo + 1, R, Y1);
 label(_, _, _, _, _);
 
 % (X1, Y1) cut to the shown part of W's superior's inside (clip_inside/5)
@@ -975,6 +1040,23 @@ cut_fill(X, Y, Wd, Ht, X1, Y1, Op) :-
         X < R, Y < B, !,
         :fill(#bitmap_display, X, Y, R - X, B - Y, Op);
 cut_fill(_, _, _, _, _, _, _);
+
+% in a run that set the label's height (celplace) each glyph takes its own
+% width (glyph_width/4), else the font's cell
+label_title(W, Id, _, _, X, Y, R, _) :- W!label_dots > 0, string(W!title, N, _), !,
+        own_widths(W!title, 0, N, Id, X, Y, R);
+label_title(W, Id, Cw, Ch, X, Y, R, B) :- title_codes(W!title, Id, Cw, Ch, X, Y, R, B);
+
+own_widths(_, N, N, _, _, _, _) :- !;
+own_widths(T, I, N, Id, X, Y, R) :-
+        string_element(T, I, C), :glyph_width(#bitmap_display, Id, C, Gw),
+        X + Gw =< R, !, :glyph(#bitmap_display, Id, C, X, Y, copy),
+        own_widths(T, I + 1, N, Id, X + Gw, Y, R);
+own_widths(_, _, _, _, _, _, _);
+
+title_dots(_, N, N, _, S, S) :- !;
+title_dots(T, I, N, Id, S0, S) :- string_element(T, I, C),
+        :glyph_width(#bitmap_display, Id, C, Gw), title_dots(T, I + 1, N, Id, S0 + Gw, S);
 
 title_codes(_, _, _, Ch, _, Y, _, B) :- Y + Ch > B, !;
 title_codes(T, Id, Cw, Ch, X, Y, R, _) :- string(T, N, _), !,
@@ -1041,8 +1123,8 @@ under(W, _, _, W);
 
 % PAPYRUS (2026-12-10): the clicked window's buffer owner kept by its top
 % window for the keys (typed/2 above); 0 when it is the top window itself
-keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0;
-keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0;
+keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0, T!key_editor := 0;
+keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0, T!key_editor := 0;
 
 % a process waits on the window's input buffer (stream.esp get/2 hooks the
 % reader in the stream's waiting_queue)

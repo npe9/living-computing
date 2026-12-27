@@ -144,6 +144,16 @@ def png_bytes(m):
             + chunk(b'IDAT', zlib.compress(bytes(out), 9)) + chunk(b'IEND', b''))
 
 
+def uncovered(p, c):
+    """the parts of the rectangle P (x0, y0, x1, y1) that C does not cover"""
+    x0, y0, x1, y1 = p
+    cx0, cy0, cx1, cy1 = max(x0, c[0]), max(y0, c[1]), min(x1, c[2]), min(y1, c[3])
+    if cx0 >= cx1 or cy0 >= cy1:
+        return [p]
+    return [q for q in ((x0, y0, x1, cy0), (x0, cy1, x1, y1), (x0, cy0, cx0, cy1), (cx1, cy0, x1, cy1))
+            if q[0] < q[2] and q[1] < q[3]]
+
+
 OPS = {'set': 1, 'reset': 0, 'exclusive_or': 'xor', 'copy': 1}
 
 
@@ -273,6 +283,33 @@ def install(models, K):
                             continue
                         c.dot(x + i, y + j, op)
             c.touch(x - r, y - r, x + r + 1, y + r + 1)
+        elif name == 'transfer':
+            # seqanal (IFS No.68, 2026-12-27): transfer(SX, SY, DX, DY, Wd,
+            # Ht, Op) in the window itself: Op copy, exclusive_or (the
+            # colour numbers xor-ed, plane by plane), or the matrix {A, B,
+            # C, D, E, F} (gademo.esp:140 {2,0,0,0,2,0}, the title's two
+            # lines enlarged): the dot (x, y) to (A x + B y + C, D x + E y +
+            # F) (INFERENCE, the form of docs/simpos/subsystems/window.md's
+            # matrix), here integer scales only
+            sx, sy, dx, dy, w, h = ints(a[:6])
+            block = [[c.dots[(sy + j) * c.w + sx + i] if 0 <= sx + i < c.w and 0 <= sy + j < c.h
+                      else 0 for i in range(w)] for j in range(h)]
+            op, kx, ky = K.deref(a[6]), 1, 1
+            if isinstance(op, K.Vec):
+                kx, b0, c0, d0, ky, f0 = ints(op.args)
+                if b0 or c0 or d0 or f0 or kx < 1 or ky < 1:
+                    refuse('transfer matrix', op)
+                op = 'copy'
+            elif getattr(op, 'name', None) in ('copy', 'exclusive_or'):
+                op = op.name
+            else:
+                refuse('transfer operation', op)
+            for j in range(h * ky):
+                for i in range(w * kx):
+                    x, y, v = dx + i, dy + j, block[j // ky][i // kx]
+                    if 0 <= x < c.w and 0 <= y < c.h:
+                        c.dots[y * c.w + x] = v ^ c.dots[y * c.w + x] if op == 'exclusive_or' else v
+            c.touch(dx, dy, dx + w * kx, dy + h * ky)
         elif name == 'copy':
             src = canvases(m).get(id(K.deref(a[0])))
             if src is None:
@@ -323,14 +360,22 @@ def install(models, K):
         out = K.Vec(list(c.box or (0, 0, 0, 0)))
         return m.proceed() if m.unify(m.x[6], out) else m.fail()
 
-    def present(m):
+    def present(m, covers=()):
         """:present(#colour_device, W, AX, AY, BX, BY, X0, Y0, X1, Y1): the
         canvas's [X0, X1) x [Y0, Y1) at the inside's top-left (AX, AY), cut
-        at (BX, BY)"""
+        at (BX, BY).  present/11 (seqanal, 2026-12-27): one more argument,
+        the list of the frame's rectangles {X, Y, Width, Height} of windows
+        in front, whose dots stay"""
         c = canvases(m)[id(K.deref(m.x[0]))]
         ax, ay, bx, by, x0, y0, x1, y1 = ints([m.x[i] for i in range(1, 9)])
         x1, y1 = min(x1, bx - ax, c.w), min(y1, by - ay, c.h)
-        if x0 < x1 and y0 < y1:
+        parts = [(x0, y0, x1, y1)]
+        for v in covers:
+            x, y, w, h = ints(K.deref(v).args)
+            parts = [q for p in parts for q in uncovered(p, (x - ax, y - ay, x - ax + w, y - ay + h))]
+        for x0, y0, x1, y1 in parts:
+            if x0 >= x1 or y0 >= y1:
+                continue
             d, k = windev.device(m), ink(m)
             d.aim_at(None)
             k.quiet = True
@@ -363,3 +408,4 @@ def install(models, K):
     models[(DEVICE, 'class', 'size', 6)] = size
     models[(DEVICE, 'class', 'paint', 8)] = paint
     models[(DEVICE, 'class', 'present', 10)] = present
+    models[(DEVICE, 'class', 'present', 11)] = lambda m: present(m, items(m.x[9]))

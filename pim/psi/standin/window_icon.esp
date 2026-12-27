@@ -55,13 +55,20 @@ attribute owner := 0, armed := no;
 % :shown_icon(I) -- OURS: the icon shown, then armed.
 % INTERPOLATED (selector and body OURS): see the head.
 % LABEL: OURS
+% :opened(I) -- OURS (sme, 2026-12-27): the owner opened by the program: the
+% icon off the screen
+:opened(I) :- I!armed := no, :deactivate(I);
+
 :shown_icon(I) :- I!armed := no, :activate(I), !, I!armed := yes;
 
 % the window system's selection of the icon (coordinator.esp
 % select_window/2): the window shown again (OURS, see the head)
 % INTERPOLATED (selector and body OURS): see the head.
 % LABEL: OURS
-:has_been_selected(I) :- I!armed == yes, !, reopened(I);
+% sme (2026-12-27): selected by the mouse on it, and not because the window
+% above it was hidden (coordinator.esp hide/2 selects the new top window)
+:has_been_selected(I) :- I!armed == yes, :mouse_position(#coordinator, X, Y), :contains(I, X, Y), !,
+        reopened(I);
 :has_been_selected(_);
 % a left click on the icon once it is selected (basic_window.esp
 % left_click/3): the window shown again (OURS, see the head)

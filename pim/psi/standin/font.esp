@@ -32,7 +32,8 @@ class font has
         F!name := Name,
         font_file(Name, File),
         :load_font(#bitmap_display, File, Id, W, H),
-        F!id := Id, F!width := W, F!height := H;
+        F!id := Id, F!width := W, F!height := H,
+        F!max_width := W, F!standard_line_height := H;
 
 instance
 
@@ -44,7 +45,14 @@ attribute name := 0, id := 0, width := 0, height := 0;
 % subsystems/notes/ptf.tsv): the name the font was made from.
 :pathname(F, Name) :- Name = F!name;
 
+% sme (IFS, 2026-12-27): the slots a program reads of a font (USAGE b_tree.esp
+% sax_tb_font graphic_unit_size/3 `:slot(Font, max_width), !, UW = Font!max_width`,
+% get_unit_size/3 Font!standard_line_height).  INFERENCE: the cell's width and height, the
+% values its tables pair with the names (11 test_11, 16 kanji_16, 28 kanji_28)
+attribute max_width := 0, standard_line_height := 0;
+
 local
+
 
 % ICOTEXT (IFS No.46, 2026-12-09): a name without the type, "font:kanji_16"
 % and "font:kanji_28" (icotext ki_window.esp:18-19), is the .font file of

@@ -75,6 +75,13 @@ attribute size := 0,
 :get_contents_with_key(Hash, List) :-
         collect(0, Hash!size, Hash!vector, pairs, List);
 % INTERPOLATED from: the selector get_keys/2 (classes.tsv).
+% celplace (IFS No.57, 2026-12-27): the pairs {Object, Key} get_contents_
+% with_key/2 gives, added (parser.esp get_domain_parameter/2), or put in place
+% of what is there (handler.esp make_cell_DB/2, list_index.esp's method).
+% INTERPOLATED (selectors and arguments USAGE; bodies OURS)
+% LABEL: INFERENCE
+:add_contents_with_key(Hash, List) :- add_pairs(List, Hash);
+:put_contents_with_key(Hash, List) :- :clear(Hash), add_pairs(List, Hash);
 :get_keys(Hash, List) :-
         collect(0, Hash!size, Hash!vector, keys, List);
 % :count(I, ^N) -- KNOV (IFS No.21, 2026-12-09): ass_m.esp:48
@@ -96,6 +103,8 @@ attribute size := 0,
 :empty(Hash) :- :get_contents(Hash, []);
 
 local
+add_pairs([], _) :- !;
+add_pairs([{Object, Key} | L], Hash) :- :add_at(Hash, Object, Key), add_pairs(L, Hash);
 length_of([], N, N) :- !;
 length_of([_|R], K, N) :- length_of(R, K+1, N);
 fill(N, N, _) :- !;

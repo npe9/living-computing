@@ -34,6 +34,15 @@ attribute icon_window := 0;
 % LABEL: INFERENCE
 :close(W) :- :deactivate(W), iconified(W), !;
 
+% :open_icon(W) -- sme (IFS, 2026-12-27): the closed window opened again by
+% the program (USAGE sm_tremenu.esp:143-149, a second Base or Target of the
+% Edit_Menu; sm_mg1.esp:822), as a click on its icon does; on a window that is
+% not closed, shown (OURS)
+% INTERPOLATED (selector and argument USAGE; body OURS)
+% LABEL: INFERENCE
+:open_icon(W) :- I = W!icon_window, I \== 0, !, :opened(I), :activate(W);
+:open_icon(W) :- :activate(W);
+
 % :set_icon(W, Id) -- INTERPOLATED (selector and arguments USAGE window.md
 % §3.2 set_icon/2 "icon glyph for with_icon, an id registered with
 % window_subsystem:add_icon/4"; utls.esp:16; body OURS: kept, not drawn)

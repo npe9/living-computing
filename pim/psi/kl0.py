@@ -1569,6 +1569,24 @@ class Machine:
                 except (KeyError, LookupError) as e:
                     raise Refusal('no method', '%s/3: %r has no slot %s (%s)' % (name, obj, slot.name, e))
                 return self.proceed()
+            if (name, arity) == ('slot', 2):
+                # :slot(Obj, Name), with get_slot/3 (2026-12-27): succeeds
+                # when the object has a slot of that name.  HELD USAGE: sme
+                # b_tree.esp:1711-1712 (`:slot(World, Slot), !, :get_slot(
+                # World, Slot, Val)`), :2813; celplace init_para.esp
+                # check_slot/2 (a file's parameter names filtered by it).
+                # The name and the test INFERENCE from those
+                slot, obj = deref(self.x[0]), deref(self.x[1])
+                if not isinstance(slot, Atom):
+                    raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
+                                  'slot/2 slot name %r' % (slot,))
+                try:
+                    self.get_slot(obj, slot.name)
+                except Refusal as e:        # a class of the stand-ins counts as whole (OURS)
+                    if ' of ' not in str(e):
+                        raise
+                    return self.fail()
+                return self.proceed()
             if section == 'class' and (name, arity) == ('class_name', 2) and \
                     (CLASS_NAME_ANY_PACKAGE or cid.startswith('simpos##')):
                 # step 3m: :class_name(Class, Name), one of the four implicit
@@ -2156,6 +2174,9 @@ class Machine:
         self.pc = (Syn('%s:suspend/2 + dispatcher' % PROCESS,
                        [('save', 2), ('restore', 2), ('call', cid, p.offset), ('yield',), ('return',)]), 0)
 
+    poll_once = 0               # looks in a row with nothing pending that pass
+    fruitless = 0
+
     def process_exterminate(self, sel='exterminate'):
         """:exterminate(Process) (step 3n): the stand-in's body
         (standin/process.esp: the status becomes nil, dead), then, OURS,
@@ -2296,8 +2317,15 @@ class Machine:
             return self.switch_to(nxt[0])
         puts = self.idle_hook(self) if getattr(self, 'idle_hook', None) else None
         if puts:
+            self.fruitless = 0
             self.saved[id(run)] = (run, self.registers())
             return self.interrupt(puts)
+        # celplace (IFS No.57, 2026-12-27): a program that looks once and goes
+        # on (main.esp:196 `:read_sense(Base,_)`, a key typed ahead dropped)
+        # is not a loop; a drive may let POLL_ONCE such looks in a row pass
+        self.fruitless += 1
+        if self.fruitless <= self.poll_once:
+            return
         raise Refusal('would suspend', 'polls: %r gives way with nothing pending, and no input comes'
                       % (run,))
 
@@ -4364,6 +4392,29 @@ class Machine:
         self.x[ext[3] >> 24] = x - q * y
         self.nxt(code, off, 2)
 
+    def _extended(self, code, off, a, b, c, name, f):
+        # blt 4c / 4e (celplace, IFS No.57, 2026-12-27; kl0_opcodes.tsv,
+        # INFERENCE): the operands taken as unsigned 32-bit words, the
+        # 64-bit result's high word to the third byte's register, its low
+        # word to the next cell's high byte's, each an integer (so a low
+        # word with bit 31 set is negative, as celplace init_place.esp:344
+        # tests, `multiply_extended(Bl100,Total_width,0,LW),LW>=0`); the
+        # KL1 sibling's (ref/pimm/pimm.py i_add_extended, after VPIM)
+        x, y = self._num(self.x[a], name), self._num(self.x[b], name)
+        ext = self.operand(code, off)
+        if ext[1] != 0x00 or ext[3] & 0xffffff:
+            raise Refusal('code', '%s @%x: %s extension cell %r unwitnessed' % (code.id, off, name, ext))
+        r = f(x & 0xffffffff, y & 0xffffffff)
+        for reg, w in ((c, r >> 32), (ext[3] >> 24, r & 0xffffffff)):
+            self.x[reg] = w - (1 << 32) if w >> 31 else w
+        self.nxt(code, off, 2)
+
+    def op_add_extended(self, code, off, a, b, c, v):
+        self._extended(code, off, a, b, c, 'add_extended', lambda x, y: x + y)
+
+    def op_multiply_extended(self, code, off, a, b, c, v):
+        self._extended(code, off, a, b, c, 'multiply_extended', lambda x, y: x * y)
+
     def op_minus(self, code, off, a, b, c, v):
         # MENDELS's next gaps (owner decision 2026-11-30, "Do recommended"):
         # blt 47 X ^R (kl0_opcodes.tsv; KNOWN-PLAINTEXT, kappa2 ROEDIT.ESP
@@ -4633,7 +4684,9 @@ class Machine:
             # an integer is itself.  INFERENCE: the held microcode names blt 6d
             # NtoINT (a number, not a float), and examds (IFS No.67, 2026-12-27)
             # diag2/know_win.esp draw_bar/5 sends the integer failure counts of
-            # its experience file through it (exp_data/packet.exp)
+            # its experience file through it (exp_data/packet.exp); seqanal (IFS No.68) dlgraph.esp:310
+            # `floating_point_to_integer(H, Int)` of dl_main.esp divide_cl_value/2's
+            # `CL10 is CL / 10`, integers, at every result (HELD-SOURCE)
             self.x[b] = f
             return self.nxt(code, off)
         if not isinstance(f, Flt):

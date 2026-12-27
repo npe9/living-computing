@@ -288,7 +288,10 @@ class Reader:
         if k == 'num':
             return number(v)
         if k == 'flt':
-            # GOG (IFS No.52, 2026-12-10): a floating-point number.
+            # GOG (IFS No.52, 2026-12-10): a floating-point number;
+            # sme (IFS, 2026-12-27): PIMOS's own form with a signed
+            # exponent, `5.666400E+0` (OBSERVED: written by its puttq), which
+            # the held sm_topmenu.esp load/2 reads back with :gett/2.
             # PRINTED, the ESP manual's notation table, ESPtex.tar.Z
             # program-e.tex:256-258: `integer.decimal^exponent`
             # (`1.4142  -2.1`, `51.2^8`, `51.2^-4`); KNOWN-PLAINTEXT, the

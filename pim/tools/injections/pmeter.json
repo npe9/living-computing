@@ -7,8 +7,8 @@
   {
    "name": "P1_transfer_swapped",
    "file": "psi/standin/as_graphics.esp",
-   "old": "        :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);\ncommand(W, draw_filled_polygon",
-   "new": "        :transfer(W, DX, DY, SX, SY, Wd, Ht, Op);\ncommand(W, draw_filled_polygon",
+   "old": "        vector_element(A, 6, Op),\n        :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);",
+   "new": "        vector_element(A, 6, Op),\n        :transfer(W, DX, DY, SX, SY, Wd, Ht, Op);",
    "expect": [
     "test_axes_and_deciles",
     "test_fill_left_to_right",

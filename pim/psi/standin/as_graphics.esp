@@ -113,14 +113,17 @@ attribute background := white;
 % LABEL: INFERENCE (the form PRINTED and USAGE; the dots OURS)
 :draw_line(W, X1, Y1, X2, Y2, 1, dotted, Op) :- op_name(Op), !,
         kept(W, [dotted, X1, Y1, X2, Y2, Op]);
-% voronoi (IFS No.20, 2026-12-27): `broken` (USAGE draw_widow.esp:118
-% `:draw_line(Window,NX1,NY1,NX2,NY2,1,broken,set)`, dulcinea's list
-% {solid,dotted,broken,alternate,..}) and `dashed` (USAGE backet.esp:44):
-% pieces of the line, 8 dots of 12 and 4 of 8.  THE PIECES ARE OURS
-% (TM-785 p7's icons name solid, dashed, dotted, dash-dot; no lengths).
-% LABEL: INFERENCE (the form USAGE; the pieces OURS)
-:draw_line(W, X1, Y1, X2, Y2, 1, St, Op) :- pieces(St, On, Per), op_name(Op), !,
-        kept(W, [dotted, X1, Y1, X2, Y2, Op, On, Per]);
+% celplace (IFS No.57, 2026-12-27): the styles broken, alternate and dashed
+% (HELD USAGE annealing.esp line_type/2, `solid, broken, dotted, alternate,
+% dashed` for the energy curves of five temperatures in turn): the dots of
+% style_dots/2 below, from the line's first end.  voronoi (IFS No.20) uses
+% `broken` (draw_widow.esp:118 `:draw_line(Window,NX1,NY1,NX2,NY2,1,broken,
+% set)`) and `dashed` (backet.esp:44); dulcinea's list has them too.  THE
+% DOTS ARE OURS (TM-785 p7's icons name solid, dashed, dotted, dash-dot; no
+% lengths).
+% LABEL: INFERENCE (the names USAGE; the dots OURS)
+:draw_line(W, X1, Y1, X2, Y2, 1, St, Op) :- atom(St), style_dots(St, _), op_name(Op), !,
+        kept(W, [styled, X1, Y1, X2, Y2, St, Op]);
 % examds (IFS No.67, 2026-12-27): the style `dotted` at any other width (PRINTED
 % TM-785 p40; USAGE editor2/pwin.esp draw_l/7 `:draw_line(Win, ..., 2, dotted,
 % exclusive_or)`; MENDELS display.esp:1110-1141, a `link`, a synchronous
@@ -131,6 +134,14 @@ attribute background := white;
 :draw_line(W, X1, Y1, X2, Y2, Wd, dotted, Op) :- drawing(Wd, Op), !,
         kept(W, [dashes, X1, Y1, X2, Y2, Wd, Op]);
 :draw_line(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
+
+% :draw_lines(W, Pairs, Width, Style, Op) -- seqanal (IFS No.68,
+% 2026-12-27), as standard_io_window.esp's: each pair of points a line
+% INTERPOLATED (selector and arguments USAGE seqanal draw.esp:57; body OURS)
+% LABEL: INFERENCE (USAGE; the drawing draw_line/8's)
+:draw_lines(_, [], _, _, _) :- !;
+:draw_lines(W, [{(X1, Y1), (X2, Y2)} | L], Wd, St, Op) :-
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op), :draw_lines(W, L, Wd, St, Op);
 
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p17; body
 % OURS): draw_rectangle/8 `(W, X, Y, Width, Height, Line, Style, Op)`,
@@ -146,6 +157,12 @@ attribute background := white;
 :draw_rectangle(W, X, Y, Wd, Ht, L, St) :- :draw_rectangle(W, X, Y, Wd, Ht, L, St, exclusive_or);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(L), !, :draw_rectangle(W, X, Y, Wd, Ht, 1, St, Op);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(St), !, :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op);
+% celplace (IFS No.57, 2026-12-27): the colour 1 in the operation's place.
+% HELD USAGE windows.esp:199-205 method_name/5: the same cell is drawn with
+% `solid,set` on a monochrome screen and `solid,1` on a colour one, so on
+% ours, monochrome, 1 is set; manipulator.esp:252 gives 1 on either.
+% LABEL: INFERENCE (from that pair)
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, 1) :- !, :draw_rectangle(W, X, Y, Wd, Ht, L, St, set);
 :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- drawing(L, Op), !,
         kept(W, [frame, X, Y, Wd, Ht, L, Op]);
 :draw_rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- op_name(Op), !,
@@ -165,6 +182,9 @@ attribute background := white;
 :draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, _, _, _, _, Op) :- :graphics_refused(W, Op);
+% celplace: the colour 1, as draw_rectangle/8's above
+% LABEL: INFERENCE (as there)
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, 1) :- !, :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, set);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, Op) :-
@@ -371,6 +391,22 @@ attribute background := white;
         melt(S!drawings, Drawings),
         moved_all(Drawings, DX - SX, DY - SY, SX, SY, SX + Wd, SY + Ht, L),
         to_slot(L, DrawingsF), D!drawings := DrawingsF, :redraw(D);
+% celplace (IFS No.57, 2026-12-27): the form with a matrix, HELD USAGE
+% annealing.esp get_energy_window/1 `:copy(E_axis,5,40,T_axis,0,0,82,22,
+% {0,1,0,-1,0,82})`, the word "Energy" written along the T axis's window and
+% turned to stand on the energy axis.  INFERENCE: (Dst, DX, DY, Src, SX, SY,
+% Wd, Ht, {A,B,C,D,E,F}), a dot (x, y) of the source rectangle at (A x + B y +
+% C, D x + E y + F) from (DX, DY); the matrix's order also seqanal's
+% `{2,0,0,0,2,0}`, twice as large.  OURS: the source's kept drawings drawn
+% into a surface pane, its dots kept in the destination as one image
+:copy(D, DX, DY, S, SX, SY, Wd, Ht, Matrix) :- object(S, _, _), stack_vector(Matrix, 6), !,
+        :get_inside_dots(S, Iw, Ih),
+        :create_surface(#window_pane, Iw, Ih, 0, P), !,
+        melt(S!drawings, Drawings), reversed(Drawings, [], Ds), surfaced(P, Ds),
+        words((Wd + 15) / 16 * Ht, N), new_string(Dots, N, 16),
+        :read_in(P, Dots, SX, SY, Wd, Ht), :free(P),
+        :transformed(#bitmap_display, Dots, Wd, Ht, Matrix, Dots1, W1, H1),
+        kept(D, [image, Dots1, DX, DY, W1, H1]);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
 
 % The performance meter (PIMOS src_util/pmeter, 2026-12-18): the HELD
@@ -465,6 +501,20 @@ command(W, transfer, 7, A) :- !,
         vector_element(A, 4, Wd), vector_element(A, 5, Ht),
         vector_element(A, 6, Op),
         :transfer(W, SX, SY, DX, DY, Wd, Ht, Op);
+% celplace (IFS No.57, 2026-12-27): annealing.esp draw_line/7 and
+% draw_temp_id/7 `{draw_line,{Xold,Yold,X,Y,1,L_type,set}}`,
+% `{draw_string,{X,YY,Tid,Font,set}}`
+command(W, draw_line, 7, A) :- !,
+        vector_element(A, 0, X1), vector_element(A, 1, Y1),
+        vector_element(A, 2, X2), vector_element(A, 3, Y2),
+        vector_element(A, 4, Wd), vector_element(A, 5, St),
+        vector_element(A, 6, Op),
+        :draw_line(W, X1, Y1, X2, Y2, Wd, St, Op);
+command(W, draw_string, 5, A) :- !,
+        vector_element(A, 0, X), vector_element(A, 1, Y),
+        vector_element(A, 2, S), vector_element(A, 3, F),
+        vector_element(A, 4, Op),
+        :draw_string(W, X, Y, S, F, Op);
 command(W, draw_filled_polygon, 4, A) :- !,
         vector_element(A, 0, Ps), vector_element(A, 1, Wd),
         vector_element(A, 2, Pt), vector_element(A, 3, Op),
@@ -597,6 +647,8 @@ within([line, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([dotted, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
+within([styled, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
+        point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([transfer, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([K, Ps | _], X0, Y0, X1, Y1) :- (K == polygon ; K == graph ; K == fpolygon), !,
@@ -612,6 +664,8 @@ points_in([(A, B) | Ps], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1),
 moved([line, A1, B1, A2, B2, Wd, Op], OX, OY, [line, C1, D1, C2, D2, Wd, Op]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([dotted, A1, B1, A2, B2 | R], OX, OY, [dotted, C1, D1, C2, D2 | R]) :- !,
+        C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
+moved([styled, A1, B1, A2, B2 | R], OX, OY, [styled, C1, D1, C2, D2 | R]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([transfer, A1, B1, A2, B2 | R], OX, OY, [transfer, C1, D1, C2, D2 | R]) :- !,
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
@@ -681,17 +735,6 @@ bits(P, X, Y, A, B, I, N, Wd, Op) :-
         :draw_line_in(P, X + A * I / N, Y + B * I / N, X + A * J / N, Y + B * J / N, Wd, Op),
         bits(P, X, Y, A, B, I + 2 * Wd, N, Wd, Op);
 
-% the pieces of a line N dots long (its longer side), from its first end
-pieces(broken, 8, 12) :- !;
-pieces(dashed, 4, 8);
-
-dashes(_, I, N, _, _, _, _, _, _, _) :- I > N, !;
-dashes(P, _, 0, _, _, X, Y, _, _, Op) :- !, :fill_in(P, X, Y, 1, 1, Op);
-dashes(P, I, N, On, Per, X, Y, Ex, Ey, Op) :-
-        low(I + On - 1, N, J),
-        :draw_line_in(P, X + Ex * I / N, Y + Ey * I / N, X + Ex * J / N, Y + Ey * J / N, 1, Op),
-        dashes(P, I + Per, N, On, Per, X, Y, Ex, Ey, Op);
-
 span(A, B, D) :- A >= B, !, D = A - B;
 span(A, B, D) :- D = B - A;
 
@@ -699,6 +742,19 @@ high(A, B, A) :- A >= B, !;
 high(_, B, B);
 low(A, B, A) :- A =< B, !;
 low(_, B, B);
+
+% a line style as runs of dots, {drawn, left out} in turn (OURS)
+style_dots(broken, [{8, 4}]);
+style_dots(alternate, [{8, 2}, {2, 2}]);
+style_dots(dashed, [{4, 4}]);
+style_runs(_, I, N, _, _, _, _, _, _, _) :- I > N, !;
+style_runs(P, I, N, [], All, X, Y, LX, LY, Op) :- !, style_runs(P, I, N, All, All, X, Y, LX, LY, Op);
+style_runs(P, I, N, [{On, Off} | Rs], All, X, Y, LX, LY, Op) :-
+        low(I + On - 1, N, E), along(N, M),
+        :draw_line_in(P, X + LX * I / M, Y + LY * I / M, X + LX * E / M, Y + LY * E / M, 1, Op),
+        style_runs(P, I + On + Off, N, Rs, All, X, Y, LX, LY, Op);
+along(0, 1) :- !;
+along(N, N);
 
 shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :-
         leaves(P, X1 + DX, Y1 + DY, X2 + DX, Y2 + DY, Op), !,
@@ -711,9 +767,9 @@ shape(P, DX, DY, [line, X1, Y1, X2, Y2, Wd, Op]) :- !,
 shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op]) :- !,
         span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
         dots(P, 0, N, 2, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
-shape(P, DX, DY, [dotted, X1, Y1, X2, Y2, Op, On, Per]) :- !,
-        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N),
-        dashes(P, 0, N, On, Per, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
+shape(P, DX, DY, [styled, X1, Y1, X2, Y2, St, Op]) :- !,
+        span(X1, X2, Lx), span(Y1, Y2, Ly), high(Lx, Ly, N), style_dots(St, Runs),
+        style_runs(P, 0, N, Runs, Runs, X1 + DX, Y1 + DY, X2 - X1, Y2 - Y1, Op);
 % MENDELS's (2026-12-27) for a line inside the pane, pieces as long as the line
 % is wide; examds's squares for one that leaves it, which window_pane refuses
 shape(P, DX, DY, [dashes, X1, Y1, X2, Y2, Wd, Op]) :-

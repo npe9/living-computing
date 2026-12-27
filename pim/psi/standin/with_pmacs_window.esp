@@ -40,6 +40,12 @@ nature pmacs_window;
 :create_with_input(Class, Init, _, Superior, W) :-
         :create_with_input(Class, Init, Superior, W);
 
+% celplace (IFS No.57, 2026-12-27): the frame's slot current_window, HELD
+% USAGE main.esp:563-566 `:create(#std_cell_pmacs_window,[..],_,Text),
+% :set_border_width(Text!current_window,1)`: the Pmacs pane shown in it, here
+% the window itself (the model of the head).  INFERENCE (body OURS)
+after:create(Class, Init, _, W) :- W!current_window := W;
+
 local
 
 % the window's command loop reads the superior's input buffer (TM-125
@@ -51,5 +57,9 @@ local
 % ctx_system_commands's command/3 (`:command(Editor, make_txt,
 % make_txt)`, ctx_system.esp:16-22) through command_interpret/1 (:472)
 shared(W, Superior) :- :get_interpreter(W, I), I!input := Superior!buffer;
+
+instance
+
+attribute current_window := 0;
 
 end.

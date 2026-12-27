@@ -509,6 +509,11 @@ same_id(K, Id) :- string(K, _, _), !, string(Id, _, _), equal_string(K, Id);
 same_id(K, Id) :- K == Id;
 
 % change_item/3's replacement: the first item whose id is Id (same_id)
+% (a multi-column menu's items are a list of columns: sme, IFS No.32,
+% 2026-12-27, browse_win.esp:18-19 `:delete_item(Menu,exit),
+% :change_item(Menu,others,{...})`; the column that has the item)
+replaced([C | R], Id, New, [C1 | R]) :- list(C), in_column(C, Id), !, replaced(C, Id, New, C1);
+replaced([C | R], Id, New, [C | R1]) :- list(C), !, replaced(R, Id, New, R1);
 replaced([I | R], Id, New, [New | R]) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
 replaced([I | R], Id, New, [I | R2]) :- replaced(R, Id, New, R2);
 
@@ -541,8 +546,18 @@ appended([], L, L) :- !;
 appended([X | R], L, [X | S]) :- appended(R, L, S);
 
 without_label([], _, []);
+% (columns, as replaced/4; a column left with no item goes, OURS)
+without_label([C | R], S, L) :- list(C), without_label(C, S, C1), changed_column(C, C1), !,
+        column_left(C1, R, L);
+without_label([C | R], S, [C | L]) :- list(C), !, without_label(R, S, L);
 without_label([I | Is], S, Is) :- labelled(I, S), !;
 without_label([I | Is], S, [I | R]) :- without_label(Is, S, R);
+
+in_column([I | _], Id) :- vector_element(I, 2, K), bound(K), same_id(K, Id), !;
+in_column([_ | Is], Id) :- in_column(Is, Id);
+changed_column(C, C1) :- count(C, 0, N), count(C1, 0, N1), N1 < N;
+column_left([], R, R) :- !;
+column_left(C, R, [C | R]);
 
 % delete_item/2's match: a string by the item's label (TM-125 p15), any
 % other argument by the item's id (INFERENCE, see delete_item/2)

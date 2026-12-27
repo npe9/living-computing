@@ -224,8 +224,8 @@
   {
    "name": "io_buffer_putt_comma_bracketed",
    "file": "psi/mendels_simpos.py",
-   "old": "    return simpos_files.unparse(K, t, who='standard_io_buffer')",
-   "new": "    return simpos_files.unparse(K, t, 999, who='standard_io_buffer')",
+   "old": "    return simpos_files.unparse(K, t, who='standard_io_buffer', quote=quote)",
+   "new": "    return simpos_files.unparse(K, t, 999, who='standard_io_buffer', quote=quote)",
    "expect": [
     "test_io_buffer_putt"
    ]

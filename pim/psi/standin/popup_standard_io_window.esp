@@ -22,6 +22,10 @@ nature
 
 instance
 
+% sme (2026-12-27): not one that goes away with the mouse, but taken off the
+% screen by hide/1 (coordinator.esp hide_window/2; INFERENCE from the name)
+attribute at_mouse := popup;
+
 % :change_font(W, Font) -- INTERPOLATED (selector and arguments USAGE
 % kl1graph queue.esp:574 `:change_font(NW,#pp_font!regular)`; body OURS):
 % the font of what is written and read from now on, as set_font/2.

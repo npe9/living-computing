@@ -274,6 +274,10 @@ def jis_code(c):
         # JIS row 0x7E, read by esplex.jis_decode from 0xFE + a byte (GOG
         # DISPPBMS.esp, 2026-12-10; INFERENCE, see there)
         return 0x7e00 | (ord(c) - esplex.PUA_7E)
+    if esplex.PUA_ROWS <= ord(c) < esplex.PUA_ROWS + 0x80 * len(esplex.ROWS):
+        # the PSI's own rows 0x29-0x2f (sme, 2026-12-27; esplex.euc_rows)
+        row, low = divmod(ord(c) - esplex.PUA_ROWS, 0x80)
+        return (esplex.ROWS[0] + row) << 8 | low
     try:
         b = c.encode('euc_jp')
     except UnicodeEncodeError:
@@ -1298,6 +1302,10 @@ def classify(t, unit):
                 return ('int', int(b[1], int(a[1])))
             if atom_name(a) == 'string' and b[0] == 'str':
                 return ('str', jis_text(b[1]))
+            if atom_name(a) == 'double_bytes' and atom_name(b) == '{}':
+                # the empty one (sme b_tree.esp:3041 `set_substring(S, 0, Len,
+                # double_bytes#{})`, 2026-12-27)
+                return ('str', '')
             if atom_name(a) == 'double_bytes' and b[0] == 'brace':
                 # double_bytes#{V1,...}: the 16-bit string of those
                 # elements, each 0..65535 (PRINTED, program-e.tex:926-947);
@@ -1548,6 +1556,22 @@ BUILTINS = {
     # $or$122/2 @4491 `blt 04 00 02 00`)
     ('frozen', 2): ('04', ('in', 'out')),
     ('not_equal_string', 2): ('69', ('in', 'in')),
+    # seqanal (IFS No.68, 2026-12-27; graph.esp:138 `not_equal(Time, 0)`):
+    # blt 63 (kl0_opcodes.tsv row 63; the held mnemonic table's noEQ), not
+    # the 65 of `\\==`.  KNOWN-PLAINTEXT: kappa2's callers of
+    # not_equal/2 are held with 63 (or its test-and-branch form, not
+    # emitted here), e.g. kappa##kappaDBC_duplication_checker
+    # check_index_duplication2/5 @687 `63 06 01 00` (DBCDUPCH.ESP
+    # `not_equal(E,H)`), with_kappaREP_table_table read_with_prompt/4 @663
+    ('not_equal', 2): ('63', ('in', 'in')),
+    # celplace (IFS No.57, 2026-12-27): the 64-bit sum and product.  The
+    # names HELD-SOURCE (cil src/cil_kl0.esp:84, :174); the opcodes the held
+    # microcode's mnemonic table (ADDext 14c, MULext 14e: blt 4c, 4e, as
+    # ADD 140 is blt 40); the layout INFERENCE: divide_with_remainder's (row
+    # 44) and the KL1 sibling's (ref/pimm/pimm.py i_multiply_extended:
+    # High in the third byte, Low in the next cell's high byte)
+    ('add_extended', 4): ('4c', ('in', 'in', 'out', 'out')),
+    ('multiply_extended', 4): ('4e', ('in', 'in', 'out', 'out')),
     # KWIC (F6 tenth milestone, 2026-12-12; kl0_opcodes.tsv): new_atom/1 is
     # blt 18 (its row INFERENCE: the held mnemonic table's nwATOM and
     # pimmcsp flatten1/9 @68b `18 0a 00 00`); value/2 is blt 12
@@ -3201,8 +3225,12 @@ class ClauseCompiler:
         if k == 'slotset':
             vr = self.to_reg(g.value, scratch=True)
             hv = self.R.holder.get(vr)
-            self.R.set(vr, ('val', 'v'))
-            orr = self.to_reg(g.obj, scratch=True)
+            # `W!slot := W` (celplace's window frame, 2026-12-27): one
+            # variable, one register, both operands; before, a KeyError
+            same = g.obj == g.value and g.obj[0] in ('var', 'pvar')
+            if not same:
+                self.R.set(vr, ('val', 'v'))
+            orr = vr if same else self.to_reg(g.obj, scratch=True)
             ho = self.R.holder.get(orr)
             self.R.set(orr, ('val', 'o'))
             if isinstance(g.slot, tuple):       # named by a variable
@@ -3868,6 +3896,15 @@ class ClassCompiler:
             return [self.bind_hook(t, outside)]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             n = num_value(args[0])
+            if n is None:
+                # sme (IFS No.32, 2026-12-27): sme_browse.esp:238 `level(Level),
+                # relative_cut_and_fail(Level-Gp)`, a Level computed at run
+                # time: relative_cut(Level), then fail, which TM-388 4.6 p.112
+                # (PRINTED) says it is.  OURS (the held form of pmi db with a
+                # Level not a constant is not witnessed)
+                v = classify(args[0], u)
+                return [Goal('level_cut', name='relative_cut', value=v, vars=self.vcount([v])),
+                        Goal('fail', vars={})]
             if not isinstance(n, int) or not 1 <= n < 0x8000:
                 raise CompileRefusal('relative_cut_and_fail/1', 'a Level that is not a positive integer')
             return [Goal('relative_cut_and_fail', level=n, vars={})]

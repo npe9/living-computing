@@ -63,6 +63,10 @@ LABELS = {
     ('simpos##pmacs_window', 'class', 'term_of_line', 6):
         'OURS (term_of_line/5, psi/kl1graph_simpos.py, read with the window\'s operator pool when one '
         'was asked for, as a standard_io_buffer reads, owner decision 2026-12-01)',
+    ('simpos##standard_io_buffer', 'instance', 'getb', 3):
+        'INFERENCE (as standard_input_file getb/3; selector and arguments USAGE celplace annealing.esp)',
+    ('simpos##standard_io_buffer', 'instance', 'putf', 2):
+        'INFERENCE (as putf/3 with no arguments; selector USAGE celplace vpnr_parser.esp)',
     ('simpos##standard_io_buffer', 'instance', 'putf', 3):
         'INTERPOLATED (selector and the argument list USAGE docs/simpos/subsystems/window.md §2.4 putf/3, '
         'cil ds_bep.esp:1484; the directives the window.md table\'s, INFERENCE from kwic\'s '
@@ -152,7 +156,7 @@ def install(models, K):
 
     def text(m, b):
         t = K.deref(m.get_slot(b, 'text'))
-        return t.text if isinstance(t, K.Str) else ''
+        return t.text.replace('<000a>', '\n') if isinstance(t, K.Str) else ''   # a file's line end (celplace)
 
     def set_text(m, b, s):
         v = K.Str('')
@@ -219,6 +223,29 @@ def install(models, K):
         \\d)."""
         b = buf(m, 2)
         set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], m.x[1]))
+        return m.proceed()
+
+    def getb3(m):
+        """:getb(Buf, String, ^N): what is not read yet put in STRING from its
+        first element, N how many (celplace annealing.esp write_to_file/2,
+        IFS No.57, 2026-12-27; as standard_input_file getb/3, simpos_files)"""
+        b = buf(m, 2)
+        pos = K.deref(m.get_slot(b, 'position'))
+        s, t = K.deref(m.x[0]), text(m, b)
+        if not isinstance(s, K.Str):
+            raise K.Refusal('simpos', 'standard_io_buffer getb/3 into %r' % (s,))
+        room = s.codes()
+        got = list(esp_reader.text_codes(K, t[pos if isinstance(pos, int) else 0:]))[:len(room)]
+        s.set_codes(got + list(room[len(got):]))
+        m.set_slot(b, 'position', len(t))
+        return m.proceed() if m.unify(m.x[1], len(got)) else m.fail()
+
+    def putf2(m):
+        """:putf(Buf, Format): no arguments (celplace, IFS No.57, 2026-12-27,
+        vpnr_parser.esp cell_param/6 `:putf(Buff,Ltop)`, a string with no
+        directive in it; as standard_output_file's putf/2)"""
+        b = buf(m, 1)
+        set_text(m, b, text(m, b) + formatted(m, 'standard_io_buffer', m.x[0], K.NIL))
         return m.proceed()
 
     def formatted(m, who, f, t):
@@ -351,8 +378,15 @@ def install(models, K):
                 # `\N.Mf`, a floating-point number (DISPB3.ESP:102, :281,
                 # :292 `\6.6.4f`, DS_A_A.ESP:171 `\4.4f`, SCOND.ESP:168
                 # `\3.3f`; candidate values and weights): K digits after the
-                # point (without K, as many as the number needs), the text
-                # cut to M characters and right-justified in N.  INFERENCE:
+                # point, the text cut to M characters and right-justified in N.
+                # Without K the number's text is its decimal form with 7
+                # places (single precision, OURS): seqanal (IFS No.68,
+                # 2026-12-27), paraw.esp put_parameter/6 `:putf(Win," \\3d \\3d
+                # \\4.4f \\4.4f\\n", [PE, NP, CR, MR])` under the title "   PE
+                # NP   CR   MR", and MENDELS's `\\4.4f(\\4.4f)`; with 4 columns
+                # the row's fields end under the title's, the C reading (M
+                # decimals) gives 1.0000 and a row wider than the held 242-dot
+                # window.  INFERENCE:
                 # N and M as `\N.Md` above; K and the digits OURS (kwic's
                 # fncSPutf.esp has no `f`, no held text describes it)
                 a = arg(d)
@@ -360,7 +394,7 @@ def install(models, K):
                     raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
                 v = float(a.value if isinstance(a, K.Flt) else a)
                 w, pr, kd = int(mf[1]), int(mf[2]), mf[3]
-                t = ('%.*f' % (int(kd), v) if kd else repr(float('%.6g' % v)))[:pr]
+                t = ('%.*f' % (int(kd), v) if kd else '%.7f' % v)[:pr]
                 out.append(t.ljust(w) if left else t.rjust(w))
                 i = mt.end()
                 continue
@@ -370,10 +404,13 @@ def install(models, K):
                 out.append('\n' * (1 if n is None else n))
             elif d == 'b':
                 out.append(' ' * (1 if n is None else n))
-            elif d == 'd':
+            elif d in ('d', 'i'):
+                # sme (IFS, 2026-12-27): `\\i` with no radix, sme_browse.esp
+                # set_io_window/4 "...\\i<件>\\n" with a count: radix 10
+                # (INFERENCE: window.md's `\\N.M.Ri`, its default)
                 a = arg(d)
                 if not isinstance(a, int) or isinstance(a, bool):
-                    raise K.Refusal('simpos', 'putf/3: \\d of %r' % (a,))
+                    raise K.Refusal('simpos', 'putf/3: \\%s of %r' % (d, a))
                 s = str(int(a))
                 out.append(s if n is None else (s.ljust(n) if left else s.rjust(n)))
             elif d == 's' and n is None and k >= len(args):
@@ -390,6 +427,13 @@ def install(models, K):
                 if not isinstance(a, K.Str):
                     raise K.Refusal('simpos', 'putf/3: \\s of %r' % (a,))
                 out.append(a.text)
+            elif d == 'f' and n is None:
+                # sme (IFS, 2026-12-27): sme_browse.esp gmaps__/2 `\\f` of a
+                # Gmap set's score; INFERENCE: as putt/2 writes the number
+                a = arg(d)
+                if not isinstance(a, K.Flt):
+                    raise K.Refusal('simpos', 'putf/3: \\f of %r' % (a,))
+                out.append(simpos_files.unparse(K, a, who='standard_io_buffer'))
             elif d == 'q' and n is None:
                 out.append(simpos_files.unparse(K, arg(d), who='standard_io_buffer'))
             elif d == 'c' and n is None:
@@ -869,6 +913,9 @@ def install(models, K):
     models[('simpos##pmacs_window', 'class', 'term_of_line', 6)] = term_of_line
     C = 'simpos##standard_io_buffer'
     models[(C, 'instance', 'putf', 3)] = putf3
+    models[(C, 'instance', 'putf', 2)] = putf2
+    if (C, 'instance', 'getb', 3) not in models:
+        models[(C, 'instance', 'getb', 3)] = getb3
     models[(C, 'instance', 'putc', 2)] = putc2
     models[(C, 'instance', 'text_string', 2)] = text_string
 

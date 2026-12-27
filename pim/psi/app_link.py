@@ -18,6 +18,10 @@ A live run types the documented lines in PIMOS and on the PSI, in the
 order of App.actions; a replay runs the PSI side alone against the
 recorded packets, each packet the PSI sends compared.
 
+An action whose event is ['busy', N, EVENT] is given after N exchanges
+since the action before it, also while PIMOS and the PSI go on sending each
+other packets (seqanal's search never waits); its gate is not used.
+
 An action is (event, gate, label, citation).  It is given at the first
 moment neither side has anything to do and its GATE holds: a function of
 the PsiSide, or None for "at once".  EVENT:
@@ -363,6 +367,8 @@ class App:
     are the PSI's (fep_bridge.BridgeFep.BRIDGED)"""
     name = archive = esp = None
     package = 'user'
+    # [(member's regex, package)] of the members catalogued into another one
+    packages = ()
     serve = ()
     serve_raw = ()
     # {home name: bytes} of KL1 files the archive names and does not hold
@@ -459,7 +465,12 @@ class App:
             if nerr and not any(x.startswith(name) for x in dropped):
                 dropped.append('%s: %d items not parsed' % (name, nerr))
             defs += d
-        ts, failed = espc.compile_classes(defs, self.package, known=self.known)
+            for d1 in d:
+                d1['package'] = next((p for rx, p in self.packages if re.search(rx, name)), self.package)
+        ts, failed = [], {}
+        for p in dict.fromkeys(d['package'] for d in defs):
+            a, b = espc.compile_classes([d for d in defs if d['package'] == p], p, known=self.known)
+            ts, failed = ts + a, dict(failed, **b)
         refused = [(t.id, k, why, str(detail)) for t in ts for k, why, detail in t.refusals]
         return ts, dict(dropped=dropped, failed={c: str(e) for c, e in failed.items()},
                         refused=refused)
@@ -518,6 +529,26 @@ class App:
         each action's label (taken just before it) and `end`"""
         return None
 
+    # -- hooks (seqanal, 2026-12-27; OURS): an application's own stand-ins and
+    # device, for its runs only --
+
+    # PIMOS on this many PEs, in slices (psi/native_system.py; SNAP is not
+    # read); None: native_pim's one PE from SNAP
+    system_pes = None
+
+    # fep_bridge.BOOT, or that with the line INSTALL types to the SIMPOS
+    # debugger added
+    boot = None
+
+    def models(self, K):
+        """{(class, kind, method, arity): model} besides kl0's"""
+        return {}
+
+    def png(self, m):
+        """the screen as a PNG"""
+        import windev
+        return windev.png_bytes(windev.device(m).frame)
+
     def install(self, m):
         """the application's own preparation of the PSI (default: none)"""
 
@@ -569,6 +600,9 @@ class App:
             import many_pim
             pim = many_pim.ManyPim(self.pes, lines=self.lines, cls=cls, prepare=prepare, budget=self.budget,
                                    insurance=self.insurance)
+        elif self.system_pes:
+            import native_system
+            pim = native_system.NativeSystem(self.system_pes, lines=self.lines, cls=cls, prepare=prepare)
         else:
             pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
                               budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
@@ -694,7 +728,7 @@ class PsiSide:
         import kl0 as K
         import mendels as M
         import simpos_fs as FS
-        ts, failed = espc.compile_text(FB.BOOT, 'simpos')
+        ts, failed = espc.compile_text(app.boot or FB.BOOT, 'simpos')
         assert not failed
         self.app = app
         self.esp, self.report = app.compile_esp()
@@ -709,6 +743,7 @@ class PsiSide:
         m.models.update(models)
         import linked_simpos
         m.models.update(linked_simpos.linked_models(K))
+        m.models.update(app.models(K))
         saved = FS.EMPTY_DIRS
         FS.EMPTY_DIRS = list(saved) + list(app.psi_dirs)
         try:
@@ -814,8 +849,7 @@ class PsiSide:
         return False
 
     def shot(self, label):
-        import windev
-        self.shots.append((label, windev.png_bytes(windev.device(self.m).frame)))
+        self.shots.append((label, self.app.png(self.m)))
         self.seen[label] = self.app.watch(self)
 
     def write_shots(self, prefix):
@@ -835,6 +869,7 @@ class PsiSide:
         import native_pim as N
         import simpos_fs as FS
         ended, held, asked, denied = [], [], [0], [0]
+        parked, late, since = [], [], [0]       # the `busy` actions'
 
         def sensed(out):
             for raw in out:
@@ -858,7 +893,30 @@ class PsiSide:
             if ended:
                 return []
             try:
-                out, waits = ask(from_psi), 0
+                since[0] += 1
+                if parked:
+                    # PIMOS may wait for the answers to these: they go to the
+                    # PSI before PIMOS runs on (what the PSI sent waits too)
+                    out = parked[:]
+                    del parked[:]
+                    late.extend(from_psi)
+                    return out
+                out, waits = ask(late + from_psi), 0
+                del late[:]
+                if self.actions and self.actions[0][0][0] == 'busy' and not self.inner.user:
+                    (_b, n, j), _g, what = self.actions[0][:3]
+                    if since[0] < n and out:
+                        return out
+                    # the packets wait for the next exchange: the user's
+                    # events are taken only when none come (fep_bridge.run)
+                    parked.extend(out)
+                    self.actions.pop(0)
+                    self.given.append((self.inner.exchanges + 1, what))
+                    say('action %s' % what)
+                    self.shot(what)
+                    since[0] = 0
+                    self.inner.user = self.events(j)
+                    return []
                 out, held[:] = held + out, []
                 asked[0] = asked[0] + 1 if sensed(out) else 0
                 if asked[0] >= self.app.quiet:
@@ -879,6 +937,8 @@ class PsiSide:
                             continue
                         break
                     j, gate, what = self.actions[0][:3]
+                    if j[0] == 'busy':
+                        break
                     if gate is not None and not gate(self):
                         # PIMOS asks again and again and may be working too
                         if held and denied[0] < self.app.waits:
@@ -892,6 +952,7 @@ class PsiSide:
                             out = ask([])
                             continue
                         break
+                    since[0] = 0
                     self.actions.pop(0)
                     denied[0] = 0
                     self.given.append((self.inner.exchanges + 1, what))

@@ -1,0 +1,9 @@
+% SCAFFOLDING stand-in for SIMPOS's class `with_default_mouse`, for
+% psi/celplace.py's runs only (celplace.py standins()): "detects mouse movement
+% and shows the cursor" (docs/simpos/subsystems/window.md, the nature table).
+% It is NOT SIMPOS.  Nothing here: the coordinator follows the mouse for every
+% window, and no held program sends it anything (a nature only).  OURS.
+
+class with_default_mouse has
+
+end.

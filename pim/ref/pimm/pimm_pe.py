@@ -682,17 +682,6 @@ class PE(pimm.Machine):
         self.reg[y] = (INT, self.system.n)
         self.reg[z] = (INT, 1)
 
-    def i_read_eagerly(self, pc, x, y, z, c16):
-        """`alternatively`: every external cell on the suspension stack is
-        read, the stack as it was (TM-1044 s3 alternatively(); VPIM
-        f_reduce_susp_resume.psl.c f_ReadEagerly), so that a goal that
-        always goes on past it sees the value the next time.  `suspend`
-        finds the read already sent."""
-        for a in list(self.waiting):
-            if self.is_ex((REF, a)):
-                self.ran('eager read')
-                self.send_read(a)
-
     def goes_indirect(self, v):
         """forward would export the external cell at v again (indirectly)"""
         ent = self.imports[self.mem[v[1]][1]]
@@ -1519,6 +1508,21 @@ class PE(pimm.Machine):
             self.send(id_pe(ent['id']), pk)
         return ent['read']
 
+    def i_read_eagerly(self, pc, x, y, z, c16):
+        """`alternatively` on N PEs: the %read of each external cell noted
+        by the clauses before it, the last noted first, the suspension
+        stack unchanged (HELD-SOURCE, VPIM f_ReadEagerly, f_reduce_susp_
+        resume.psl.c: "the hooking is done by the suspend that may
+        follow"; TM-1044 s3 alternatively()).  The clause after it is then
+        tried, so a goal that polls a variable of another PE this way
+        learns its value at a later poll.  Before (seqanal, IFS No.68,
+        2026-12-27) no %read was sent, and sga.kl1's generate/11 never saw
+        its Stop.  One %read a cell (send_read), as the RDHOK case there"""
+        for var in reversed(self.waiting):
+            if self.mem[var][0] in EX_TAGS:
+                self.ran('eager read')
+                self.send_read(var)
+
     def send_release(self, ent):
         """%release of an import (dropped): {8, ID}, black {8, ID, WEC}."""
         pk = [(INT, M_RELEASE), (ent['tag'], ent['id'])]
@@ -1536,11 +1540,16 @@ class PE(pimm.Machine):
         2026-12-27; ref/native src/pe.rs send_unify, the same)."""
         cell = self.mem[cell_addr]
         ent = self.drop_import(cell[1])
+        # any value is marked, not only an external cell (celplace,
+        # 2026-12-27: a goal waits on the reply's variable, which v is
+        # bound to below, a second path to v)
         if shared or ent['multi'] or ent['read'] is not None:
             v = self.deref(v)
             if self.is_ex(v):
                 self.ran('external cell to a shared external cell')
                 v = (v[0] | 1, v[1])
+            else:
+                v = pimm.marked(v)
         dst = id_pe(ent['id'])
         # a black ID takes all its WEC with it (VPIM f_GetExrefIdAndWec_forUnify1_BEX)
         self.send(dst, [(INT, M_UNIFY), (INT, 0), (INT, 0), (INT, 0), (INT, 0),
@@ -2004,6 +2013,15 @@ class PE(pimm.Machine):
             self.ran('variable to external cell')
             self.bind(db, da)                   # a variable here points at the cell
             return
+        # the cell held elsewhere too (its path's MRB on) points at db from
+        # now on, so what is sent is not db's only reference.  HELD-SOURCE:
+        # VPIM f_reduce_active_unify.psl.c f_IfSuccessActUnifyWithPtrMRBX,
+        # the new value's MRB the OR of the pointer's and its own.  Before
+        # (celplace on 4 PEs, recon/timewarp_router on 3, 2026-12-27) a
+        # single-reference ID was passed on, its import dropped and the cell
+        # left pointing at it
+        if da[0] & 1:
+            self.ran('unify with a cell held elsewhere')
         self.send_unify(da[1], db, da[0] & 1)
 
 

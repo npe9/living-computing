@@ -191,6 +191,9 @@ attribute whiteboard := 0, instance := 0;
 attribute click_readers := [];
 % 2026-12-27, OURS: the windows that take the whole mouse (take_mouse/2).
 attribute takers := [];
+% sme (IFS, 2026-12-27): `on` for a run whose temporary windows go away as
+% the mouse leaves them (left_behind/2; psi/sme.py sets it; OURS scope)
+attribute leaving := off;
 % Step 3m, OURS: `keyboard`, a stream of the character codes typed (the
 % keyboard handler's output, B4: its class is lost), read by the selected
 % window (standard_io_window.esp) until window M7, since then holding only
@@ -247,7 +250,7 @@ attribute takers := [];
 % :event(#coordinator, Event) -- INTERPOLATED (OURS selector): one event,
 % as the coordinator process takes it from its stream.
 :event(Class, Event) :- Class!shut == yes, !;
-:event(Class, Event) :- handle(Class, Event), !, settled(Class);
+:event(Class, Event) :- left_behind(Class, Event), handle(Class, Event), !, settled(Class);
 
 % :retitled(#coordinator, W) -- OURS (2026-12-11, decision D2 of
 % docs/simpos/interface_evidence.md): W's title changed; when W is the
@@ -317,6 +320,9 @@ attribute takers := [];
 % (hide/2 below: to the bottom of the stack; if W was selected, the new
 % top window is selected).
 % INTERPOLATED (selector and body OURS): see above.
+% sme (2026-12-27): a window that appeared at the mouse is taken off the
+% screen, not hidden (TM-125 p6-7), in a run with `leaving` on
+:hide_window(Class, W) :- Class!leaving == on, W!at_mouse \== no, !, :deactivate(W);
 :hide_window(Class, W) :- hide(Class, W);
 
 % :editor_menu(#coordinator, W, Columns) -- window M10 (selector and body
@@ -1423,6 +1429,25 @@ double_clicked(Class, W, X, Y) :-
         :double_click(W, X, Y),
         :select_window(Class, W);
 double_clicked(Class, W, _, _) :- :select_window(Class, W);
+
+% sme (IFS, 2026-12-27): a temporary window that appeared at the mouse "will
+% disappear when the mouse cursor goes out of it" and is taken off the screen,
+% not hidden (TM-125 p6-7).  RECONSTRUCTED-FROM-MANUAL; OURS: it is looked at
+% when a move or a click comes at a place outside it, before the event
+% goes on to what is there
+left_behind(Class, Event) :- Class!leaving == on, place(Event, X, Y),
+        melt(Class!windows, Ws), behind(Ws, X, Y, W), !,
+        :deactivate(W);
+left_behind(_, _);
+
+place({move, X, Y}, X, Y) :- !;
+place({mouse, _, X, Y}, X, Y);
+
+behind([W | _], X, Y, W) :- W!at_mouse == yes, not_within(W, X, Y), !;
+behind([_ | Ws], X, Y, W) :- behind(Ws, X, Y, W);
+
+not_within(W, X, Y) :- :contains(W, X, Y), !, fail;
+not_within(_, _, _);
 
 visit(_, [], _, _);
 visit(Class, [W | _], X, Y) :- :contains(W, X, Y), !, clicked(Class, W, X, Y);

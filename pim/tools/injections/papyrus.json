@@ -88,8 +88,8 @@
   {
    "name": "buffer_ignores_unparsing_pool",
    "file": "psi/mendels_simpos.py",
-   "old": "        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b)))",
-   "new": "        set_text(m, b, text(m, b) + write(K, m.x[0], None))",
+   "old": "write(K, m.x[0], unparsing_ops(m, b), quote))",
+   "new": "write(K, m.x[0], None, quote))",
    "expect": [
     "test_buffer_unparsing_pool",
     "test_manual_route",

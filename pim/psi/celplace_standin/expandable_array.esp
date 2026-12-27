@@ -1,0 +1,33 @@
+% SCAFFOLDING stand-in for SIMPOS's class `expandable_array`, for
+% psi/celplace.py's runs only (celplace.py standins()).  It is NOT SIMPOS: no
+% body of it is printed or held.  USAGE celplace annealing.esp:
+% `:create(#expandable_array,E_pool,Size)` (:431), then `:size(E_pool,Size),
+% E_index < Size` and else `:expand(E_pool,Inc)` (check_pool_size/3, :880-884)
+% before `:put_at(E_pool,V,E_index)`; :get_at/3.  INFERENCE from those: an
+% array (array.esp, its body taken) that expand/2 makes Inc elements longer,
+% those there kept.  The others USAGE of docs/simpos/required/classes.tsv.
+
+class expandable_array has
+
+nature array;
+
+instance
+
+% INTERPOLATED (selector and arguments USAGE, above; body OURS)
+% LABEL: INFERENCE
+:expand(A, Inc) :- integer(Inc), Inc > 0,
+        Old = A!elements, heap_vector(Old, N), M = N + Inc,
+        new_heap_vector(New, M),
+        moved(0, N, Old, New), blank(N, M, New),
+        A!elements := New;
+
+local
+
+moved(N, N, _, _) :- !;
+moved(I, N, Old, New) :- vector_element(Old, I, X), set_vector_element(New, I, X),
+        moved(I + 1, N, Old, New);
+
+blank(M, M, _) :- !;
+blank(I, M, New) :- set_vector_element(New, I, '$$void'), blank(I + 1, M, New);
+
+end.

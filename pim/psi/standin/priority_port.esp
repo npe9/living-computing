@@ -1,0 +1,43 @@
+% SCAFFOLDING stand-in for SIMPOS's class `priority_port`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost and no report names it.  A port (port.esp, TM-100 Fig. 3.8) whose
+% messages have priorities (priority_channel.esp).  USAGE, celplace (IFS
+% No.57): annealing.esp:755-759 `:create(#priority_port, Main_port, 0,
+% 2)`, `:connect(Reader_port, Manipulator_port)`; :186 and g_read.esp:36
+% `:send_with_priority(Main_port, Message, 0)`; g_mani.esp:58 `:receive(
+% M_port, Message)`; g_mani.esp:97 `:send_to(M_port, Message,
+% Obj!reader_port)`.
+% LABEL: INTERPOLATED
+
+class priority_port has
+
+nature port, priority_channel;
+
+instance
+
+% to every port connected, as port's PRINTED send/3 (its one-port branch;
+% more than one: each gets the same message object, OURS)
+:send_with_priority(Port, Message, Priority) :-
+        :set_sender(Message, Port),
+        :get_contents(Port!out_port, Ports),
+        sent(Ports, Message, Priority);
+
+% to one of the ports connected (by the name and the call; INFERENCE), at
+% the lowest priority (OURS)
+:send_to(Port, Message, Other) :-
+        :set_sender(Message, Port),
+        :put(Other, Message);
+
+local
+
+sent([], _, _) :- !;
+sent([P | Ps], Message, Priority) :-
+        :inhibit_interrupt(#process),
+        :add_object(P!post_queue, Message, Priority),
+        (   :empty(P!waiting_queue), !
+        ;   :unhook(P!waiting_queue, Process),
+            :resume(Process, stream(P)) ),
+        :allow_interrupt(#process),
+        sent(Ps, Message, Priority);
+
+end.

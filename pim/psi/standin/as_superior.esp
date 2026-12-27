@@ -128,6 +128,13 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % LABEL: INFERENCE (the meaning from the one held caller)
 :read_with_code(S, Data, Code) :- :get(S!buffer, {_, Data, Code, _, _});
 
+% :read_with_click(S, ^Source, ^Data, ^Click) -- celplace (IFS No.57,
+% 2026-12-27; g_read.esp goal/1 `:read_with_click(Menu,Sub_menu,Code,Click)`
+% on the superior of two menus, Click compared with mouse#ll).  INTERPOLATED
+% (selector and arguments USAGE; body OURS): read/6's first, second and third
+% LABEL: INFERENCE (as a menu's read_with_click/3)
+:read_with_click(S, Source, Data, Click) :- :read(S, Source, Data, Click, _, _);
+
 % :read_sense(S, ^Source, ^Data, ^Code, ^X, ^Y) -- MENDELS's census-30
 % gaps (2026-12-01).  INTERPOLATED (selector USAGE MENDELS garnet_win.esp
 % :743 read_window/3 `:read_sense(Base,Source_win,Data,InData,_,_)` in a

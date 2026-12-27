@@ -138,6 +138,11 @@ def wildcard_match(pattern, name, version):
     want = None
     if len(parts) >= 3 and parts[-1].isdigit():
         pattern, want = '.'.join(parts[:-1]), int(parts[-1])
+    elif len(parts) >= 3 and parts[-1] == '*':
+        # any version: "*.sme.*" lists flow.sme (HELD-SOURCE USAGE sme, IFS,
+        # 2026-12-27, sm_filesec.esp:37 find_with_wildcard/3, which must
+        # find the `….sme` files sme.doc has the user save; INFERENCE)
+        pattern = '.'.join(parts[:-1])
     if want is not None and want != version:
         return False
     return fnmatch.fnmatchcase(name, pattern.replace('[', '[[]').replace('?', '[?]'))
@@ -828,6 +833,12 @@ def install(models, K):
         refuses there.  FINDING for kl0.py's owner: fold this in."""
         path = K.deref(m.x[0])
         if isinstance(path, K.Str) and '::' not in path.text and not m.unify(m.x[3], path):
+            return m.fail()
+        # the sixth, the kind of node (celplace, IFS No.57, 2026-12-27; HELD
+        # USAGE vpnr parser.esp:134-145, :169-176: the callers' clauses take
+        # the atom remote_node, else local): `local_node`, INFERENCE by its
+        # pair; unbound, it unified with remote_node
+        if isinstance(path, K.Str) and '::' not in path.text and not m.unify(m.x[4], K.Atom('local_node')):
             return m.fail()
         return remote_or_local_kl0(m)
 

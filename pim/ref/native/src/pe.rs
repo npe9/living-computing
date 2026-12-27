@@ -483,12 +483,12 @@ impl Machine {
     }
 
     /// `alternatively`: every external cell on the suspension stack is
-    /// read, the stack as it was (TM-1044 s3 alternatively(); VPIM
+    /// read, the last noted first, the stack as it was (TM-1044 s3 alternatively(); VPIM
     /// f_reduce_susp_resume.psl.c f_ReadEagerly), so that a goal that
     /// always goes on past it (ExReps' put_pe_window1/5) sees the value
     /// the next time.  `suspend` finds the read already sent
     pub fn pe_read_eagerly(&mut self) -> R<()> {
-        for a in self.waiting.clone() {
+        for a in self.waiting.clone().into_iter().rev() {
             if is_ex_tag(self.get(a).t) {
                 self.ran("eager read");
                 self.send_read(a)?;
@@ -1573,12 +1573,17 @@ impl Machine {
     pub fn send_unify(&mut self, cell_addr: u32, v: W, shared: bool) -> R<()> {
         let cell = self.get(cell_addr);
         let ent = self.drop_import(cell.v)?;
+        // Any value is marked, not only an external cell (celplace,
+        // 2026-12-27: a goal waits on the reply's variable, which v is bound
+        // to below, a second path to v)
         let mut v = v;
         if shared || ent.multi || ent.read.is_some() {
             v = self.deref(v);
             if self.is_ex(v) {
                 self.ran("external cell to a shared external cell");
                 v = w(v.t | 1, v.v);
+            } else {
+                v = marked(v);
             }
         }
         let dst = id_pe(ent.id);
@@ -2069,6 +2074,16 @@ impl Machine {
             }
             self.ran("variable to external cell");
             return self.bind(db, da);
+        }
+        // the cell held elsewhere too (its path's MRB on) points at db from
+        // now on, so what is sent is not db's only reference.  HELD-SOURCE:
+        // VPIM f_reduce_active_unify.psl.c f_IfSuccessActUnifyWithPtrMRBX,
+        // the new value's MRB the OR of the pointer's and its own.  Before
+        // (celplace on 4 PEs, recon/timewarp_router on 3, 2026-12-27) a
+        // single-reference ID was passed on, its import dropped and the cell
+        // left pointing at it (`KeyError` at the next %read)
+        if da.t & 1 != 0 {
+            self.ran("unify with a cell held elsewhere");
         }
         self.send_unify(da.v, db, da.t & 1 != 0)
     }

@@ -81,7 +81,7 @@ import re
 import esp_reader
 
 
-def write(K, t, ops=None):
+def write(K, t, ops=None, quote=True):
     """putt/2's text: simpos_files.unparse, standard_output_file's writer
     (MENDELS's next gaps, owner decision 2026-11-30, "Go": one writer for
     both classes).  Its layout is KNOWN-PLAINTEXT (the held
@@ -92,8 +92,8 @@ def write(K, t, ops=None):
     comma term written as ','(A,B))."""
     import simpos_files
     if ops is not None:
-        return simpos_files.unparse(K, t, who='standard_io_buffer', ops=ops)
-    return simpos_files.unparse(K, t, who='standard_io_buffer')
+        return simpos_files.unparse(K, t, who='standard_io_buffer', ops=ops, quote=quote)
+    return simpos_files.unparse(K, t, who='standard_io_buffer', quote=quote)
 
 
 def read_default(K, text, pool):
@@ -118,6 +118,27 @@ def read_default(K, text, pool):
 
 
 def read_one(K, text, pool=None, names=None):
+    """read_term, and once more with the system operators for a text that the
+    plain read refuses (celplace, IFS No.57, 2026-12-27: vpnr_parser.esp
+    get_positions/3 reads a pin's place, `(10-40,570)`, with gett/2 and takes
+    it as `(`(X1-X2),Y)`; so a buffer given no operator pool has SIMPOS's own
+    operators.  INFERENCE; what read before reads as before)"""
+    if pool is not None:
+        return read_term(K, text, pool, names)
+    seen = None if names is None else dict(names)
+    try:
+        return read_term(K, text, None, names)
+    except ValueError as plain:
+        if names is not None:
+            names.clear()
+            names.update(seen)
+        try:
+            return read_term(K, text, [], names)
+        except ValueError:
+            raise plain
+
+
+def read_term(K, text, pool=None, names=None):
     """(term, rest) of TEXT: the first term, ended by `.` or by the
     text's end (module doc).  None when TEXT holds no term.  POOL: None,
     or the buffer's operator pool [(Op, Type, Priority), ...] newest
@@ -220,7 +241,7 @@ def install(models, K):
 
     def text(m, b):
         t = K.deref(m.get_slot(b, 'text'))
-        return t.text if isinstance(t, K.Str) else ''
+        return t.text.replace('<000a>', '\n') if isinstance(t, K.Str) else ''   # a file's line end (celplace)
 
     def set_text(m, b, s, pos=None):
         v = K.Str('')
@@ -267,7 +288,11 @@ def install(models, K):
 
     def putt(m):
         b = recv(m, 1)
-        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b)))
+        # sme (IFS, 2026-12-27): after unquote_atom/1 atoms are written bare
+        # (standin/standard_io_buffer.esp, INFERENCE there)
+        q = K.deref(m.get_slot(b, 'quote_atom'))
+        quote = not (isinstance(q, K.Atom) and q.name == 'off')
+        set_text(m, b, text(m, b) + write(K, m.x[0], unparsing_ops(m, b), quote))
         m.proceed()
 
     def unparsing_ops(m, b):
