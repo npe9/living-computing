@@ -144,6 +144,8 @@ attribute font_options := off;
 % (shown_surface/2 below), and a window whose cursor was erased shows none.
 % USAGE sme_browse.esp :clear, :putf, then :show (sme_browser_tree_window/6)
 attribute early_text := off;
+% GRAPE's talk (2026-12-27; OURS scope switch, psi/tcpip.py): getl/2 below
+attribute getl_shows := off;
 % argus_v (2026-12-26): see "OURS scope switch" at the instance slot aside
 attribute string_set := set;
 % argus_v (2026-12-26), OURS scope switch: `on` when a deactivated window
@@ -613,6 +615,15 @@ attribute superior := 0;
 
 % :getl(W, Line) -- step 3m, INTERPOLATED (body OURS) from read/4 @100,
 % @11b: the codes up to RETURN (13), as a new 16-bit string.
+% GRAPE's start.talk (IFS No.29, 2026-12-27): `:create(#standard_io_window,..,
+% MW), .., :set_position(MW,manipulator,_), :putf(MW,"ノード名:"), :getl(MW,
+% Psi_Node)`, with no activate/1: such a window is shown and selected when its
+% input is asked for (INFERENCE: the user types the name into it).  A switch,
+% off by default (OURS): psi/tcpip.py turns it on for that program
+% INTERPOLATED (as below)
+% LABEL: INFERENCE (USAGE)
+:getl(W, Line) :- #standard_io_window!getl_shows == on, W!pane == 0, :activate(W),
+        :select_window(#coordinator, W), fail;
 :getl(W, Line) :-
         line(W, Codes),
         count(Codes, 0, N),

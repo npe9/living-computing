@@ -1,0 +1,130 @@
+% Stand-in, compiled by psi/espc.py into the package `simpos` on a PSI with
+% TCP/IP only (psi/tcpip.py install; docs/simpos/tcpip.md has the sources
+% and the held callers).  It is NOT SIMPOS: no class of its TCP/IP system is
+% held as code.
+% `ftp_user`: the user's side of FTP (RFC 959).  Every selector but
+% put_command/3 and delete_command/2 is gog-esp CGS_INSTALLER.esp's (HELD
+% SOURCE), whose use of each is cited; the bodies are OURS, from RFC 959.  A
+% transfer's connection is made by the server, to the PORT the user gives
+% (RFC 959 3.2, the default way).
+
+class ftp_user has
+
+% INTERPOLATED from: CGS_INSTALLER.esp get_ptf/2 `:create(#ftp_user,Net)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:create(Class, F) :- :new(Class, F);
+
+instance
+
+attribute line := 0, directory := "", local_directory := "", type := ascii, reply := "";
+
+% INTERPOLATED: `:connect_command(Net,PsiId)`: fails when it cannot
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:connect_command(F, Host) :- :quit(F), :connect(#tcpip_text, Host, 21, T), F!line := T, answer(F, 220);
+
+% INTERPOLATED: `:user_command(Net,"me",State)`: `active`, or `user` when a
+% password is wanted (its comments)
+% LABEL: INFERENCE (selector, arguments and states HELD-SOURCE caller; body OURS)
+:user_command(F, Name, State) :- put(F, ["USER ", Name]), answer(F, C), state(C, State);
+% INTERPOLATED: `:pass_command(Net,"me",_)`.  INFERENCE: the state again
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:pass_command(F, Word, State) :- put(F, ["PASS ", Word]), answer(F, C), state(C, State);
+
+% INTERPOLATED: `:cwd_command(Net,">sys>user>cgs")`, the far side's directory
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:cwd_command(F, Path) :- put(F, ["CWD ", Path]), answer(F, 250);
+% INTERPOLATED: `:lcwd_command(Net,Me)`, this side's
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:lcwd_command(F, Path) :- F!local_directory := Path;
+% INTERPOLATED: `:type_command(Net,image)`
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:type_command(F, image) :- !, put(F, ["TYPE I"]), answer(F, 200), F!type := image;
+:type_command(F, ascii) :- put(F, ["TYPE A"]), answer(F, 200), F!type := ascii;
+
+% INTERPOLATED: `:dir_command(Net,Path,Chk)`: [] when nothing is there; else
+% the lines of the list (INFERENCE: no caller reads one)
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:dir_command(F, Path, List) :- :transfer(F, ["NLST ", Path], receive, B), !,
+        :do(#tcpip_driver, {lines, B}, {normal, List});
+:dir_command(_, _, []);
+
+% INTERPOLATED: `:get_command(Net,"install.init","install.init")`, the far
+% name and this side's, each in the directory set; fails when it cannot
+% LABEL: INFERENCE (selector and arguments HELD-SOURCE caller; body OURS)
+:get_command(F, Far, Near) :- :transfer(F, ["RETR ", Far], receive, B), !,
+        :do(#tcpip_driver, {decode, B, F!type}, {normal, S}), :save(#ftp_files, F!local_directory, Near, S);
+
+% INTERPOLATED (selector and body OURS, as get_command/3)
+% LABEL: OURS
+:put_command(F, Near, Far) :- :load(#ftp_files, F!local_directory, Near, S),
+        :do(#tcpip_driver, {encode, S, F!type}, {normal, B}), :transfer(F, ["STOR ", Far], send, B);
+% LABEL: OURS
+:delete_command(F, Far) :- put(F, ["DELE ", Far]), answer(F, 250);
+
+% INTERPOLATED: `:quit(Net)`
+% LABEL: INFERENCE (selector HELD-SOURCE caller; body OURS)
+:quit(F) :- F!line == 0, !;
+:quit(F) :- put(F, ["QUIT"]), left(F), :close(F!line), F!line := 0;
+
+% INTERPOLATED (selector and body OURS): a command with a transfer
+% LABEL: OURS
+:transfer(F, Command, Way, B) :- T = F!line, C = T!socket, :create(#tcpip_socket, D, normal, _),
+        :get_my_node(#network_node_name, Me), :get_address(#tcpip_host_table, Me, _, Any),
+        :do(#tcpip_driver, {bind, D!id, Any}, {normal, _}), :listen(D, 1, normal, _),
+        :do(#tcpip_driver, {outside, D!id, C!id}, {normal, Port}),
+        put(F, ["PORT ", Port]), answer(F, 200), put(F, Command), answer(F, C1),
+        begun(C1, D), :accept(D, S, _, normal, _), :close_socket(D, _, _),
+        moved(Way, S, B), :close_socket(S, _, _), !, answer(F, C2), C2 >= 200, C2 < 300;
+
+local
+
+put(F, Parts) :- F!line \== 0, :putl(F!line, Parts);
+
+% the reply's number; a reply of several lines ends at one with the number
+% and a blank (RFC 959 4.2)
+answer(F, Code) :- :getl(F!line, L), :do(#tcpip_driver, {reply, L}, {normal, {N, Last}}), ended(Last, N, F, L, C), Code = C;
+ended(yes, N, F, L, N) :- !, F!reply := L;
+ended(_, _, F, _, N) :- more(F, N);
+more(F, N) :- :getl(F!line, L), :do(#tcpip_driver, {reply, L}, {normal, {M, Last}}), ended(Last, M, F, L, N);
+
+state(230, active) :- !;
+state(331, user) :- !;
+state(202, active);
+
+begun(C, _) :- C >= 100, C < 200, !;
+begun(_, D) :- :close_socket(D, _, _), fail;
+
+moved(receive, S, B) :- Id = S!id, :do(#tcpip_driver, {receive_all, Id}, Id, read, 0, normal, B);
+moved(send, S, B) :- :send(S, B, normal, _);
+
+left(F) :- answer(F, _), !;
+left(_);
+
+end.
+
+% the files of both sides (OURS class)
+class ftp_files has
+
+% INTERPOLATED (selectors and bodies OURS): a name with no directory of its
+% own is in Directory
+% LABEL: OURS
+:path(_, _, Name, Name) :- string_element(Name, 0, #">"), !;
+:path(_, _, Name, Name) :- :split(#e_string, Name, #":", [_, _ | _]), !;
+:path(_, "", Name, Name) :- !;
+:path(_, D, Name, Path) :- string(D, 0, _), !, Path = Name;
+:path(_, D, Name, Path) :- :append(#string, [D, ">", Name], Path);
+% LABEL: OURS
+:save(Class, D, Name, S) :- :path(Class, D, Name, P), :create(#standard_output_file, F, P),
+        string(S, N, _), saved(N, F, S), :close_output(F);
+% LABEL: OURS
+:load(Class, D, Name, S) :- :path(Class, D, Name, P), :retrieve(#directory, X, P), :not_directory(X),
+        :size(X, B), N = B / 2, new_string(S, N, 16), loaded(N, P, S);
+
+local
+
+saved(0, _, _) :- !;
+saved(N, F, S) :- :putb(F, S, N);
+loaded(0, _, _) :- !;
+loaded(_, P, S) :- :create(#standard_input_file, F, P), :getb(F, S, _), :close_input(F);
+
+end.
