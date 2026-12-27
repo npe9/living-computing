@@ -429,7 +429,6 @@ lacking built-in its kind in `simpos/required/builtins.tsv` (`-` not there).
 - built-ins espc lacks (6): add/3, cut_and_fail/0, equal/2*, rule/5, subtract/3, unify/2
 - other goals, neither a local of their class nor a built-in of `builtins.tsv` (0): -
 - own classes inheriting a window-family class (9): ctx_file_menu, ctx_rule_menu, ctx_system_menu, ctx_system_pmacs, ctx_system_window, message_window, struct_display_menu, struct_display_pmacs, struct_display_window
-- class sends to a provided class with no such method (1): character:is_control/2
 
 ## disc
 
