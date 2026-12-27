@@ -30,7 +30,10 @@ the word's strict meaning.
    (`dulcinea_3_text.png`).
 5. `take("para1").` (doc/manual-e 8, "for bad text structure") and
    `gen(1).` again (`dulcinea_4_text_bad.png`); `quit.` 316 exchanges,
-   234,404,139 instructions.
+   234,441,405 instructions (recorded again 2026-12-27: its two `add_items`
+   messages, which hold `=`, are read since a buffer with no operator pool
+   reads with the system's operators, MENDELS's step; before, both failed and
+   the program's menus stayed empty. No other packet changed).
 
 ## Against the printed texts
 

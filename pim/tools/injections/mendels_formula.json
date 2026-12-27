@@ -36,8 +36,8 @@
   {
    "name": "putt_without_parsing_pool",
    "file": "psi/mendels_simpos.py",
-   "old": "            u = K.deref(m.get_slot(b, 'operators'))\n        if not isinstance(u, K.Instance):\n            return None",
-   "new": "            return None",
+   "old": "            u = K.deref(m.get_slot(b, 'operators'))\n    except",
+   "new": "            pass\n    except",
    "expect": [
     "test_constrain_steps",
     "test_formulas_printed"

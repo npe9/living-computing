@@ -88,8 +88,8 @@
   {
    "name": "buffer_ignores_unparsing_pool",
    "file": "psi/mendels_simpos.py",
-   "old": "write(K, m.x[0], unparsing_ops(m, b), quote))",
-   "new": "write(K, m.x[0], None, quote))",
+   "old": "write(K, m.x[0], unparsing_ops(m, b), quoting(m, b)))",
+   "new": "write(K, m.x[0], None, quoting(m, b)))",
    "expect": [
     "test_buffer_unparsing_pool",
     "test_manual_route",
@@ -362,8 +362,8 @@
   {
    "name": "inferior_show_redrawn",
    "file": "psi/standin/basic_window.esp",
-   "old": "        :inferior_on_top(S, W), !, raised(W);",
-   "new": "        :inferior_on_top(S, W), fail, !, raised(W);",
+   "old": "        :inferior_on_top(S, W), !, superior_up(W), raised(W);",
+   "new": "        :inferior_on_top(S, W), fail, !, superior_up(W), raised(W);",
    "expect": [
     "test_manual_route",
     "test_route"

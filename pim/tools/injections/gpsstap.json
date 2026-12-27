@@ -25,8 +25,8 @@
   {
    "name": "default_font_scale",
    "file": "psi/esp_c_standins.py",
-   "old": ":draw_string(W, X, Y, S) :- F = W!font, F \\\\== 0, W!label_font == 0, !,",
-   "new": ":draw_string(W, X, Y, S) :- F = W!font, F \\\\== 0, W!label_font == 1, !,",
+   "old": ":draw_string(W, X, Y, S) :- :get_font(W, F), F \\\\== 0, W!label_font == 0, !,",
+   "new": ":draw_string(W, X, Y, S) :- :get_font(W, F), F \\\\== 0, W!label_font == 1, !,",
    "expect": [
     "test_session_to_its_end"
    ]

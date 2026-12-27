@@ -85,7 +85,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 CHG_ON = [False]
-KERNEL_CHG = [False]        # on only in kl0_count.run_simpos (as kl0.KERNEL_NEW)
+KERNEL_CHG = [False]        # on only in kl0_count.run_simpos (kl0.KERNEL_NEW was too, until F6 seventeenth: now kl0.py's default)
 OP = 0x99                   # blt 99 chgPROC (sysidat entry 199, start 4593)
 OPREG = 0x1f                # OURS: the operand register the harness gives N in
 PCB_SIZE = 0x100            # MEASURED: 4599 shifts N left by 8

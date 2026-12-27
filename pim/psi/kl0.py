@@ -4570,7 +4570,8 @@ class Machine:
         t = deref(self.x[b])
         if not isinstance(t, Template):
             raise Trapped('illegal_input', 'new_object on %r' % (t,))
-        self.x[a] = Instance(t.cid, [0] * len(self.lib.build(t.cid).instance_slots))
+        self.x[a] = inst = Instance(t.cid, [0] * len(self.lib.build(t.cid).instance_slots))
+        announce_made(self.lib, t.cid, self, inst)   # FINDING 13: a harness's wrapper sees it
         self.nxt(code, off)
 
     def op_change_process(self, code, off, a, b, c, v):
@@ -6196,8 +6197,39 @@ def has_var(t):
 def new_instance(lib, cid, m=None):
     """An instance as the OURS new/2 makes it.  Slots initialised by code
     run their predicate on machine M (InitFailed if one fails); without M
-    they refuse (cause 'slot init by code')."""
+    they refuse (cause 'slot init by code').  While blt 1e announces the
+    object it made (announce_made), that object."""
+    if _MADE:
+        return _MADE[-1]
     return Instance(cid, slot_values(lib, cid, m))
+
+
+# FINDING 13 (F6 seventeenth milestone, 2026-12-26; OURS harness plumbing).
+# The application harnesses (disc.py, knov.py, cil.py, kwic_esp.py, sum.py,
+# utter.py, simpos_shell.py, test_simpos_disk.py) hold a program's windows
+# by wrapping kl0.new_instance for the run, since nothing on the machine
+# lists a program's instances.  The kernel's new (KERNEL_NEW) makes the
+# object by blt 1e and never called new_instance, so those wrappers saw no
+# window and the reports read empty (DISC `menus: []`): the machine ran
+# the same, the harness lost sight of it.  blt 1e now hands its object to
+# the wrapper, if one is installed: new_instance then returns that object
+# (no slot is computed again, nothing runs on the machine).
+_MADE = []
+
+
+def announce_made(lib, cid, m, inst):
+    """Hand INST, made by blt 1e, to a wrapper of new_instance, if any."""
+    f = globals()['new_instance']
+    if f is _NEW_INSTANCE:
+        return
+    _MADE.append(inst)
+    try:
+        f(lib, cid, m)
+    finally:
+        _MADE.pop()
+
+
+_NEW_INSTANCE = new_instance
 
 
 def slot_values(lib, cid, m=None):
@@ -6236,15 +6268,21 @@ def make_instance(m, cid):
 # `Obj!Slot := X`) gives each slot its initial value, then the object is
 # unified with new/2's argument.  SIMPOS's own kernel is not held; no held
 # compiled code calls blt 1e (0 of 87,473 blt cells, ref/psi3/README.md).
-# Off by default: on, every new/2 takes more instructions (the counted
-# boot: +4,864 for its 88), so it is switched on only by the counted run (ref/psi3/kl0_count.py
-# run_simpos), whose pins it moves; the boot's other pins stay.  F6
+# Off by default until F6 seventeenth: on, every new/2 takes more instructions (the counted
+# boot: +4,864 for its 88), so it was switched on only by the counted run (ref/psi3/kl0_count.py
+# run_simpos), whose pins it moves; the boot's other pins stayed.  F6
 # sixteenth milestone (2026-12-26): tried on by default, it changed what
 # 13 PSI test files see, not only their step counts (windows left empty in
 # CIL, KWIC, DISC, KNOV, CAL, Utter, the shell; census outcome categories
 # in test_csp): FINDING 13, ref/psi3/README.md "Sixteenth milestone".
-# Kept off until that is understood.
-KERNEL_NEW = [False]
+# F6 seventeenth milestone (2026-12-26): FINDING 13 found.  The machine ran
+# the same; the harnesses lost sight of the windows: they hold a program's
+# windows by wrapping kl0.new_instance, which the kernel's new never called
+# (announce_made above now hands blt 1e's object to such a wrapper).  The
+# census categories moved only by rows reaching the step limit first.  So
+# the kernel's new is the default (owner decision F6-37), pins re-pinned by
+# tools/repin.py; ref/psi3/kl0_check.py's held census keeps class_new.
+KERNEL_NEW = [True]
 KERNEL_CID = 'simpos##kernel_new'
 KERNEL_ESP = """class kernel_new has
 local
@@ -6266,7 +6304,7 @@ end.
 # refuses another N.  When no process is ready, dispatch/0 does nothing and
 # the yield after it runs the idle hook or stops.  SIMPOS's dispatcher is
 # not held.  Switched on only by the counted run (ref/psi3/kl0_count.py
-# run_simpos), as KERNEL_NEW.
+# run_simpos), as KERNEL_NEW was until F6 seventeenth.
 KERNEL_CHG = [False]
 # F6 sixteenth (2026-12-26, decision F6-28): suspend/2 is no longer a Python
 # model.  The printed body runs as sent (a Python guard, suspend_guard, keeps

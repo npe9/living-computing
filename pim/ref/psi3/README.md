@@ -66,7 +66,22 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
   not reached this milestone); pmi ce with a vector element 0 (PAPYRUS's
   new stop).
 
-## Current state (2026-12-26, sixteenth milestone)
+## Current state (2026-12-26, seventeenth milestone)
+
+- **The kernel's new is kl0.py's default** (decision F6-37): every new/2
+  in every PSI test makes its object by blt 1e and fills it by set_slot/3
+  (blt 2f). FINDING 13 was the harnesses' view, not the machine: their
+  wrapper of `kl0.new_instance` never saw blt 1e's objects
+  (`kl0.announce_made` now hands them over). 8 PSI pins moved, all step
+  counts or census rows that reach the step limit first (table below).
+- **get_vector_2 runs on the held words** (`kl0_pu` 'vec_w', write
+  mode): 39 of 39 census samples equal; kl0_check 3,352 of 3,352; the
+  lockstep 36/36, stopping at an atom cell (@5d) the workload does not
+  sample.
+- Python models 642 (unchanged): 625 are the display device's
+  primitives, which have no held routine (owner question 1).
+
+## State at the sixteenth milestone (2026-12-26)
 
 - **Counted run** (`kl0_count --check`): 0 stores refused, the same
   stop, 71,580 instructions of 105 kinds, all equal to kl0.py. The 5
@@ -3141,8 +3156,210 @@ Not caught (13): the fifteenth milestone's 12 and `route_guard_off`.
    off outside the counted run until FINDING 13 is found, then switch it
    on with a scripted re-pin.
 
+## Seventeenth milestone (2026-12-26)
+
+### Owner decisions F6-34..F6-37 (2026-12-26, "do recommended" on the sixteenth milestone's questions)
+
+F6-34. **crePROC's WCS read**: read the firmware variable at 4642 from
+    syspsi's WCS image (a held word), and model the page map only when a
+    created process needs one. Until then the iniPROC route stays for the
+    first runs. Not started this milestone (open, "Next").
+F6-35. **R01 / R11 at a first run (FINDING 12)**: the hand values stay
+    OURS (a0000020, the HALT stub, which kl0_count needs to end a
+    process); iniPROC's values (R01 0, R11 {1c, 400}) are the held
+    reading, recorded in the iniPROC line's "differ" field.
+F6-36. **suspend_guard stays a Python guard**, counted as a guard, not a
+    model (it computes nothing; the census's boot processes need it). The
+    Python-model count never included it: kl0_count counts calls through
+    the model table (`Counted`), and the guard is called directly from
+    kl0.py's dispatch (MEASURED by reading kl0.py, line 1350).
+F6-37. **The kernel's new stays off until FINDING 13 is found, then is
+    switched on with a scripted re-pin.** Done below: found, switched on,
+    re-pinned by `tools/repin.py` (the pins it cannot read by hand, each
+    explained in its test).
+
+### FINDING 13 found: the harnesses lost sight of the windows (`kl0.announce_made`)
+
+**Cause.** The machine ran the same with the kernel's new; what changed
+was what the application harnesses could see. `disc.py`, `knov.py`,
+`cil.py`, `kwic_esp.py`, `sum.py`, `utter.py`, `simpos_shell.py` and
+`test_simpos_disk.py` hold a program's windows by wrapping
+`kl0.new_instance` for the run (nothing on the machine lists a program's
+instances; OURS harness plumbing). `Machine.class_new` called
+`new_instance`; `Machine.kernel_new` computes the slot values with
+`slot_values` and makes the object by blt 1e, so the wrapper never saw a
+window and the reports read empty. MEASURED on DISC (`disc.py run`,
+KERNEL_NEW on, before the fix): the same stop (`would suspend: no
+process is ready`), 3,428,908 steps against 3,403,864 with class_new
+(+25,044, the kernel's make/4 and fill/3), and `menus: []`,
+`transcripts: []`; after the fix, the same steps and `menus` (1, 2, 0
+items), `transcripts` (2, 11 lines), as with class_new.
+
+**Fix (OURS).** blt 1e (`op_new_object`) hands the object it made to a
+wrapper of `new_instance`, if one is installed (`announce_made`): the
+wrapper's call of the real `new_instance` then returns that object, with
+no slot computed again and nothing run on the machine. Without a
+wrapper nothing happens. The object is the one set_slot/3 fills after,
+so a harness reading its slots at the end sees the held stores.
+
+**The census categories** (test_csp) moved for another reason, also not
+the kernel's: 30 rows went from refused to step limit (19 'no slot', 7
+'receiver a slot constant', 4 simpos) because a row that makes objects
+takes more instructions under the kernel's new and the census stops a
+row at 20,000. MEASURED: those 30 rows run again at 40,000 steps end the
+same with the kernel's new and with class_new (30 of 30). The other 354
+rows that differ between the two runs differ only in a variable's name
+(`_G1013` / `_G1095`).
+
+**Ruled out** (sixteenth milestone and here): a list stored in a slot (no
+blt 2f trap under DISC; F6-22 refuses one, and none was refused); a
+step-count-dependent behaviour (interrupt / idle timing): DISC, the
+other 8 window tests and the counted boot stop at the same place with
+the same outcome; a combined new/2: no test moved outcome once the
+wrapper saw the objects.
+
+**The kernel's new is kl0.py's default now** (`KERNEL_NEW = [True]`).
+ref/psi3/kl0_check.py's workload, the held census, keeps class_new
+(`workload()` switches it off for its run): make/4 and fill/3 are OURS
+ESP, and their cells would join the held samples (OURS choice; the counted
+run checks the kernel's new). MEASURED with it on: 27,638 instructions
+of 99 kinds, 3,509 samples run, 3,469 equal, 40 STOP, all in
+`simpos##kernel_new` fill/3 @22: its first clause's get_nil on a list
+(the projection gives a list no KL0 word, so the S stage stops); its
+get_nil on nil (40) and put_value_t (40) are equal. kl0_count's held
+census and freeze-and-melt lines, which run whole methods on the held
+words (not samples), do take the kernel's new (below). Owner question 2.
+All 47 PSI test files pass.
+
+**PSI test pins moved** (each explained in its test; the merges with the
+application agents should take these values, or re-run
+`tools/repin.py` on a tree that has both):
+
+| Test | Pin | Before -> after | How |
+|---|---|---|---|
+| test_csp_impl test_impl_pins | `r['steps']` | 14,714,377 -> 14,714,753 (+376) | repin.py |
+| test_csp_impl test_boot_stops_at_version | `BOOT_STEPS` | 16,610,364 -> 16,611,610 (+1,246) | by hand (a tuple) |
+| test_csp_impl test_clear_and_init | `INIT_STEPS` | 49,082 -> 49,447 (+365) | by hand (a module constant) |
+| test_csp_ipl test_ipl_pins | `r['ipl_steps']` | 1,843,419 -> 1,843,795 (+376) | repin.py |
+| test_csp_pmp test_create8_completes | `r['steps']` | 5,488 -> 6,907 (+1,419; 236 new/2, 700 slots) | repin.py |
+| test_csp test_totals | outcomes | refused 5,813 -> 5,783, step limit 30 -> 60 | by hand (a dict) |
+| test_csp test_categories | categories | artefact 5,566 -> 5,570, files 132 -> 128 | by hand (a dict) |
+| test_csp test_mixin_artefacts | supplied | (2,177, 2,144) -> (2,158, 2,125) | by hand (a tuple) |
+
+No other PSI pin moved: the window tests' step pins, MENDELS's tape
+(re-recorded: 251 exchanges, identical byte for byte) and the counted
+boot (which already ran the kernel's new) are unchanged. kl0_count's two
+lines outside the counted boot now run the kernel's new too, with the
+same outcomes (`tools/repin.py --kl0-count`, which now also reads a pin
+quoted with `"`): freeze and melt 321 -> 546 instructions (4,459 ->
+5,575 held words, 467 -> 538 distinct); the held census 28,504 -> 31,258
+instructions of 98 -> 99 kinds (196,250 -> 209,678 held words, 657 ->
+711 distinct).
+
+| Injection | What it breaks | Outcome (OBSERVED, `tools/inject_run.py`, 2026-12-26) |
+|---|---|---|
+| `f13_announce_off` (`tools/injections/kernel_new.json`) | `announce_made` never calls the wrapper (the sixteenth milestone's state, KERNEL_NEW on) | caught in all 9 window-test files run (43 tests): test_simpos_shell 21, test_cil 7, test_knov 5, test_utter 4, test_disc 2, test_kwic_esp 2, test_cal_esp, test_simpos_disk, test_sum 1 each (the windows' texts read empty again); the 9 files pass on the clean tree |
+
+### get_vector_2 (pmi 32 GVCT2, `kl0_pu` 'vec_w'): the lockstep's stop, passed
+
+GVCT2 (decode entry 032, start 0051; ACF 5, OS1F 4, ODSF 2, TDPF 1,
+EMO2 12) gets the counted run's S-stage rule for the get_vector family
+(`kl0_count.sstage`, ops 30-36), carried to the sample path as
+unify_variable_t's was: MDR1 := A's dereferenced word, MAR1 := MAR2 :=
+its cell, MDR2 := R02 (the heap top), TDAR from its tag (column 7 -
+TDPF), entry | 4 when the tag is not EMO2. A register that holds {ref, a
+cell} (unify_variable_t's new element) is followed one step to the cell's
+word. Write mode only: a vector already there (read mode) is read, not
+run, since the projection gives a vector no KL0 word.
+
+- Census (`kl0_check --suite`): 39 of 39 held samples run, all equal, in
+  the four arms: 0055 (entry | 4) takes TDAR into get_integer's bind
+  rows, which write {12, R02} at A's cell (12 = GVCT2's EMO2, the vector
+  tag the S stage tests) and push the trail below the boundary, as
+  get_list's. MEASURED: R02 is not stepped by GVCT2 (the elements'
+  unify_variable_t step it). Samples 3,313 -> 3,352, executed with a form
+  10,149 -> 10,188.
+- Lockstep `draw_box/7` 35/35 -> 36/36. The next cell, @5d, is an atom
+  cell (tag 60, unify draw_line), which the workload does not sample:
+  the stop now reads `STOP @5d: a cell that is not pmi / blt (not
+  sampled)` (before, the report named the instruction after the gap,
+  @5e UVART, as having no form, which was wrong).
+- INFERENCE: the S-stage loads (as kl0_count's); the held words decide
+  what they write.
+
+| Injection | What it breaks | Outcome (OBSERVED, `--injections --check`) |
+|---|---|---|
+| `gvct2_form_off` | no form | caught: GVCT2, seq, total |
+| `gvct2_mdr2_stale` | MDR2 not the heap top | caught: GVCT2, seq |
+| `gvct2_row_entry` | the entry, not entry \| 4, for an unbound A | caught: GVCT2 (the lockstep compares registers only) |
+| `gvct2_no_ref_deref` | a {ref, cell} register not followed | caught: seq (the census gives the variable as an opaque word) |
+| `gvct2_tag_list` | the harness expects the list tag at A's cell | caught: GVCT2 |
+
+kl0_check `--injections --check`: PASS, 104 injections (5 new), 93 caught. The 15 earlier injections
+that break the S stage, the bind rows or the store (kl1_store,
+start_low15, tgt_52c0, tgt_col_tdpf, tgt_none, mul_cnd1_off, uw_off,
+uw_mdr1, uw_keep_tag, uw_new_mar1, gint_cnd1_off, gint_cnd1_borrow,
+sderef_off, gint_bind_off, undf_as_ref) now move GVCT2 too (tgt_52c0
+and gint_cnd1_off also the lockstep); none lost a pin (sixteenth: 99
+injections, 88 caught).
+
+kl0_count `--inject` (re-run 2026-12-26 on the kernel's new as default):
+102 injections, 89 caught, the same 13 not caught as at the sixteenth
+milestone (the fifteenth milestone's 12 and `route_guard_off`); none
+lost.
+
+### The Python models (642, unchanged)
+
+The counted boot's 642 model calls (MEASURED, `kl0_count.run_simpos`,
+`lock.models`): 625 are the display device's primitives,
+`simpos##bitmap_display` glyph/6 330, line/8 118, has_glyph/3 91, fill/6
+57, surface/2 23, get_size/3 4, default_font/4 4, save/7, restore/3,
+load_font/5 1 each (psi/windev.py, the window M0-M8 frame buffer); 17
+are file and library methods (standard_input_file end_of_input/1 4,
+gett/2 3; directory retrieve/3 3, /4 1; library get_class_object/3 1).
+syspsi's mnemonic table has no raster built-in (blt 100-1ff,
+`asm/pu_sysinit.py --mnemonics`, MEASURED); that the PSI-III's display
+is reached through the I/O built-ins (1a0-1af putBYTE ... getwTAG) or
+physical words (PHYWRD / stPHWRD) is INFERENCE from those names, and
+SIMPOS's own display class is not held. The 17 are SIMPOS methods with
+INTERPOLATED Python bodies: end_of_input/1 and gett/2 read through the
+OURS term reader's state (`input_terms`), retrieve/3, /4 resolve
+pathnames over the world's aliases (TR-524, TR-056), get_class_object/3
+looks the library up. Each could become stand-in ESP as suspend/2 did,
+but the term reader and the path resolution are large and live in
+files the application agents edit (standin/directory.esp,
+standard_input_file.esp); not attempted. **So the brief's "Python-model
+count reduced" is not met this milestone**; owner question 1 below.
+
+### Owner questions (seventeenth milestone)
+
+1. **The display device's primitives (625 of the 642 model calls).**
+   Recommended: count `simpos##bitmap_display` as a device, apart from
+   the Python models (as suspend_guard is a guard, F6-36): it stands for
+   the PSI-III's bitmap display hardware, which no held routine draws
+   through. The model count on the boot would then read 17 (files and
+   library), with the device line beside it. The rival: route glyph /
+   line / fill through the held I/O built-ins (putVCT / putSTR) to an
+   OURS display device; no held source gives that protocol.
+2. **kl0_check's held census keeps class_new** while kl0_count's held
+   census runs the kernel's new. Recommended: keep both (kl0_check
+   compares single instructions of held code against the model, and the
+   kernel's OURS fill/3 meets a shape the projection cannot give; kl0_count
+   runs whole methods, where the kernel's new is just more held words).
+3. **The CSP census's step budget.** Under the kernel's new 30 census
+   rows reach the 20,000-step limit before the refusal they reached
+   before (the same refusal at 40,000, MEASURED); test_csp's mixin count
+   drops 2,177 -> 2,158 for that reason only. Recommended: raise the
+   census budget (`fep_machine(max_steps=...)`) to 40,000 in a later
+   step, re-pinning test_csp once, so the census sees as far as before;
+   accepted as re-pinned for now.
+
 ## INFERENCE list
 
+- (seventeenth) get_vector_2's S-stage loads (kl0_count's rule carried),
+  and the one-step follow of a {ref, cell} register. OURS: blt 1e's
+  object handed to a harness's wrapper (`kl0.announce_made`); kl0_check's
+  held census on class_new.
 - (sixteenth) The stand-in's dispatcher, `kernel_dispatch/1` (OURS, run
   by an after demon of suspend/2): the first ready process in the queue.
   SIMPOS's own is not held (TM-100 Fig. 3.4). The pair blt 9a / 9b for
@@ -3243,9 +3460,13 @@ Not caught (13): the fifteenth milestone's 12 and `route_guard_off`.
 
 ## Next
 
-- FINDING 13: which new/2 the kernel's new gets wrong outside the boot
-  (start from `disc.py run --report`, `menus: []`), then the kernel's new
-  as kl0.py's default.
+- Done at the seventeenth milestone: FINDING 13 (the harnesses' wrapper),
+  the kernel's new as kl0.py's default, get_vector_2 on the sample path.
+- The lockstep's next stop: @5d, an atom cell (tag 60, unify draw_line).
+  The workload samples only pmi / blt cells; kl0_count's S stage has the
+  atom cells' rule (`sstage`, op < 20), to carry as GVCT2's was.
+- The display device's primitives (625 of 642 model calls): owner
+  question 1 (seventeenth milestone).
 - crePROC past 4642: the firmware variable it reads from WCS, and the
   page map it walks (a tag-17 vector), so that a created process's PCB
   comes from blt 98 (owner question 1).
@@ -3256,7 +3477,6 @@ Not caught (13): the fifteenth milestone's 12 and `route_guard_off`.
   resume.
 - new_word (blt 1f): a kl0.py row when a program needs it (cal-esp
   pmod.esp:570).
-- get_vector_2 (pmi 32 GVCT2): the lockstep's next stop (@5c).
 - FINDING 11 (thirteenth milestone): the tag of schSTdf's result (W13 /
   ~W13), for F4.
 - The class record's cell image (tenth milestone's recommendation): where

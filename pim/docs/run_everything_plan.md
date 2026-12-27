@@ -133,17 +133,17 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:colodex | colodex (No. 66) | `ifs/exper-apps/pimos/colodex.tar.Z` | both | DONE | RUNS-NO-ORACLE, both halves, `adder8:go.` to `q` (23 exchanges, 70,880,401 instr.): a design of 1436 basic cells, 21 ns (psi/readme/colodex.md) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:mmi | mmi (No. 71) | `ifs/exper-apps/pimos/mmi.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (644,867,910 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:rodin | rodin (No. 70) | `ifs/exper-apps/pimos/rodin.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (847,808,363 instr.); rodin_run: RUNS-NO-ORACLE (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
-| S:dulcinea | dulcinea (No. 42) | `ifs/natural-lang/pimos/dulcinea.tar.Z` | both | RUNS-DIFFERS | RUNS-DIFFERS, both halves, `gen(1).` with the good and the bad parameters to `quit` (316 exchanges, 234,404,139 instr.): the two texts nlc2.tex prints, sentence by sentence, and one paragraph more (psi/readme/dulcinea.md) | the difference (psi/readme/dulcinea.md) | RUNS-NO-ORACLE |  |
+| S:dulcinea | dulcinea (No. 42) | `ifs/natural-lang/pimos/dulcinea.tar.Z` | both | RUNS-DIFFERS | RUNS-DIFFERS, both halves, `gen(1).` with the good and the bad parameters to `quit` (316 exchanges, 234,441,405 instr.): the two texts nlc2.tex prints, sentence by sentence, and one paragraph more (psi/readme/dulcinea.md) | the difference (psi/readme/dulcinea.md) | RUNS-NO-ORACLE |  |
 | S:aligndp | aligndp (No. 55) | `ifs/exper-apps/pimos/aligndp.tar.Z` | both | DONE | RUNS-NO-ORACLE, both halves, DEMO to `q` at END> (71 exchanges, 2,372,272,610 instr.): the six triples aligned (psi/readme/aligndp.md) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:alignsa | alignsa (No. 56) | `ifs/exper-apps/pimos/alignsa.tar.Z` | both | DONE | RUNS-NO-ORACLE, both halves, DEMO to its CTRL-C and `a` (55 exchanges, 109,957,409 instr.); with short loops (OURS input) to `exit(y)>`; `sa.` to its own end not run, about 10^12 instr. (psi/readme/alignsa.md) | none (done bar met) | RUNS-NO-ORACLE |  |
-| S:cbcdss | cbcdss (No. 69) | `ifs/exper-apps/pimos/cbcdss.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 8 SIMPOS classes / 1 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:cbcdss | cbcdss (No. 69) | `ifs/exper-apps/pimos/cbcdss.tar.Z` | both | DONE | both halves run (psi/cbcdss.py); three outputs equal to the held files | none (done bar met: `psi/readme/cbcdss.md`) | RUNS-NO-ORACLE |  |
 | S:celplace | celplace (No. 57) | `ifs/exper-apps/pimos/celplace.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 3 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:cohlex | cohlex (No. 65) | `ifs/exper-apps/pimos/cohlex.tar.Z` | both | DONE | RUNS-NO-ORACLE: its README's session to `finished co-HLEX`; psi/cohlex.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:consort | consort (No. 63) | `ifs/exper-apps/pimos/consort.tar.Z` | both | DONE | RUNS-NO-ORACLE: its session to its end, with desq's ESP; psi/consort.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:desq | desq (No. 64) | `ifs/exper-apps/pimos/desq.tar.Z` | both | DONE | RUNS-NO-ORACLE: its manual's session; the circuit found checked by itself; psi/desq.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:examds | examds (No. 67) | `ifs/exper-apps/pimos/examds.tar.Z` | both | DONE | both halves linked, to the main menu's exit: the packet switch's broken part named, its seven outputs the authors' recorded sequence; the learning writes the archive's mdl_tree3 and mdl_tree4 (RUNS-MATCHES); the simulator RUNS-NO-ORACLE | full_adder.mdl not held; the editor and the learning's windows not driven: psi/readme/examds.md | RUNS-MATCHES |  |
 | S:gog_kl1 | gog_kl1 (No. 53) | `ifs/exper-apps/pimos/gog-kl1.tar.Z` | both | DONE | INSTALL.e's make.com compiles the 48 modules on ref/native; 228 ESP classes compile (none refused); OPERATION.e's session runs to its end, every step, GOG playing white on 4 PEs (RUNS-NO-ORACLE), 6.3's judgement as it says | none (done bar met); the open items: psi/readme/gog_kl1.md | RUNS-NO-ORACLE |  |
-| S:gpsstap | gpsstap (No. 60) | `ifs/exper-apps/pimos/gpsstap.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 1 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
+| S:gpsstap | gpsstap (No. 60) | `ifs/exper-apps/pimos/gpsstap.tar.Z` | both | NEEDS-SIMPOS | NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3) | E1 speed: spends its budget; ESP half: B1 + 0 SIMPOS classes / 0 built-ins beyond MENDELS (census) | RUNS-NO-ORACLE |  |
 | S:logisim | logisim (No. 59) | `ifs/exper-apps/pimos/logisim.tar.Z` | both | DONE | RUNS-NO-ORACLE: its README's session to its end; psi/logisim.py on psi/app_link.py; the KL1 half alone: NEEDS-SIMPOS: budget (60,000,001 instr.) (ifs_apps.md §3); +alt: budget | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:lsirout | lsirout (No. 58) | `ifs/exper-apps/pimos/lsirout.tar.Z` | both | DONE | RUNS-NO-ORACLE, both halves, INSTALL 2(4) to its end (28 exchanges, 8,337,379 instr.): the held net routed, `A ={1.606250E-2,1,0,1000}` (psi/readme/lsirout.md) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:mendels | mendels (No. 61) | `ifs/exper-apps/pimos/mendels.tar.Z` | both | IN-FLIGHT | NEEDS-SIMPOS (6,157,417 instr.) (ifs_apps.md §3) | MENDELS agent in flight: `psi/MENDELS_STATE.md` | RUNS-NO-ORACLE |  |
@@ -540,13 +540,13 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 60 | 14 | 3 | 18 | 0 | 2 | 97 | 62 | 8 |
+| DONE | 60 | 15 | 3 | 18 | 0 | 2 | 98 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 17 | 0 | 0 | 1 | 19 | 0 | 0 |
 | RUNS-DIFFERS | 17 | 3 | 0 | 0 | 0 | 0 | 20 | 14 | 0 |
 | STOPS | 40 | 0 | 0 | 3 | 0 | 0 | 43 | 39 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| NEEDS-SIMPOS | 0 | 8 | 0 | 0 | 0 | 0 | 8 | 0 | 0 |
+| NEEDS-SIMPOS | 0 | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 0 |
 | NEEDS-OTHER | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
 | NOT-RUN | 28 | 0 | 2 | 0 | 0 | 0 | 30 | 0 | 10 |
 | KLIC-PORT | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -626,7 +626,7 @@ least the budget the row has already spent.
 
 | row | class | KL1 bytes held | spent (instr.) | est. compile (M instr., 320-1,440/B, at least the spent budget) | minutes at 2.5M/s (1.6M-6.1M, PyPy) | bound |
 |---|---|---|---|---|---|---|
-| cbcdss | NEEDS-SIMPOS | 868,402 | 60,000,001 | 278-1,250 | 2-8 (1-13) | compile |
+| cbcdss | DONE | 868,402 | 60,000,001 | 278-1,250 | 2-8 (1-13) | compile |
 | celplace | NEEDS-SIMPOS | 205,924 | 60,000,001 | 66-297 | 0-2 (0-3) | compile |
 | examds | DONE | 886,676 | 60,000,001 | 284-1,277 | 2-9 (1-13) | compile |
 | gog_kl1 | DONE | 550,557 | 60,000,001 | 176-793 | 1-5 (0-8) | compile |

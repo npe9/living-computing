@@ -83,7 +83,7 @@ class Dulcinea(C.Session):
               'gen_1_para1', 'quit']
     SHOTS = {'demo': 'dulcinea_1_listener.png', 'gen_1': 'dulcinea_2_goals.png',
              'para1': 'dulcinea_3_text.png', 'quit': 'dulcinea_4_text_bad.png'}
-    PINS = dict(exchanges=316, instructions=234404139)
+    PINS = dict(exchanges=316, instructions=234441405)
 
     @classmethod
     def setUpClass(cls):

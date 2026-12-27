@@ -120,7 +120,8 @@ class TestIpl(unittest.TestCase):
         # 1,843,459 -> 1,843,419, F6-22 (2026-12-20): lists frozen in slots, post_queue a chain
         # 1,843,419 -> 1,843,488, examds (2026-12-27): the window stand-ins' new OURS switch and option
         # tests (coordinator lift_once, standard_choice_window title), steps only
-        self.assertEqual(r['ipl_steps'], 1843488)
+        # 1,843,419 -> 1,843,795 (+376), F6 seventeenth (2026-12-26): the kernel's new (blt 1e, set_slot/3) is kl0.py's default
+        self.assertEqual(r['ipl_steps'], 1843864)
         self.assertEqual(psi.opened, ['>sys>csp>PIMOS.DIR>pimm_ipl.kbn'])
         # the first two are build()'s create/8 (P5b step 5, 2026-12-03)
         self.assertEqual(psi.requests, [('allocate_kl1_network_area', 0, 3, 13),

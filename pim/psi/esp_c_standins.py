@@ -66,8 +66,8 @@ after:draw_text(W) :- W!background == black, !,
         X < X1, Y < Y1, :fill(#bitmap_display, X, Y, X1 - X, Y1 - Y, exclusive_or);
 after:draw_text(_);
 """
-ASIO_PUTT = [("        :create(#standard_io_buffer, B),\n        :putt(B, T),",
-              "        :create(#standard_io_buffer, B), pool_given(W, B),\n        :putt(B, T),"),
+ASIO_PUTT = [("        :create(#standard_io_buffer, B),\n        ( W!quote_atom",
+              "        :create(#standard_io_buffer, B), pool_given(W, B),\n        ( W!quote_atom"),
              ("\nlocal\n", "\nlocal\npool_given(W, B) :- P = W!unparsing_operators, P \\== 0, !, "
               ":set_unparsing_operator(B, P);\npool_given(_, _);\n")]
 

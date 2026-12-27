@@ -7,8 +7,8 @@
   {
    "name": "unquote_atom_ignored",
    "file": "psi/simpos_files.py",
-   "old": "v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'))",
-   "new": "v.text = unparse(K, m.x[0], quote=True)",
+   "old": "v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'),",
+   "new": "v.text = unparse(K, m.x[0], quote=True,",
    "expect": [
     "test_unquote_atom"
    ]
@@ -110,8 +110,8 @@
   {
    "name": "get_font_missing",
    "file": "psi/standin/basic_window.esp",
-   "old": ":get_font(W, F) :- F = W!font;",
-   "new": ":get_font_off(W, F) :- F = W!font;",
+   "old": ":get_font(W, F) :- F = W!window_font;",
+   "new": ":get_font_off(W, F) :- F = W!window_font;",
    "expect": [
     "test_route"
    ]
