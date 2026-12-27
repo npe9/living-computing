@@ -1041,9 +1041,17 @@ module mkStretchIO(StretchIO);
   RWire#(Tuple2#(Bool, Bit#(3))) rewindW <- mkRWire;   // tapeRewind: unload, the selected unit
   PulseWire       tapeClkW   <- mkPulseWire;
   Bool tapeStatusOff = (tapeCW.epgk | tapeCW.uk | tapeCW.ee | tapeCW.eop | tapeCW.cs) == 0;
-  Bool rewindEnds = tapeClkW && tapeRewinding != 0 && tapeStatusOff
-                    && !isValid(cwW.wget) && !isValid(rewindW.wget)
-                    && !isValid(readyMaskW.wget) && !isValid(readyUnitW.wget);
+  // Decided in a rule of its own, which writes only this wire: it reads tapeCW
+  // and tapeRewinding, and if the two commit rules below read them, each would
+  // have to go before the other (G0005, 2026-12-27).
+  PulseWire       rewindEnds <- mkPulseWire;
+
+  (* fire_when_enabled, no_implicit_conditions *)
+  rule rewindDone (tapeClkW && tapeRewinding != 0 && tapeStatusOff
+                   && !isValid(cwW.wget) && !isValid(rewindW.wget)
+                   && !isValid(readyMaskW.wget) && !isValid(readyUnitW.wget));
+    rewindEnds.send;
+  endrule
 
   (* fire_when_enabled, no_implicit_conditions *)
   rule commitTapeReady;
