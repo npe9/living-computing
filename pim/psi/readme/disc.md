@@ -25,7 +25,7 @@ ex_bunkaiseki from the system menu (the held login.com's item
 `jo_exk##exec_bunkaiseki`): it reads Data:test.doc into the data pool
 (sentence.esp) and **stops in the held code**: `exception:
 ('illegal_input', 'an unbound variable stored in a heap vector ..')`
-under tjbunmyaku##sentence @df (since decision F6-40, 2026-12-27; before,
+under tjbunmyaku##sentence @df (since decision F6-47, 2026-12-27; before,
 `'add on _G..'` at @e0, the next goal of the same clause). The held
 test.doc has two empty lines before each title; sen_set/10 reads empty
 lines as states sen -> para -> para2 -> chap, and only `chap` ends a

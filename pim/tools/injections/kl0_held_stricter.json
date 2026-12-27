@@ -1,5 +1,5 @@
 {
- "about": "decisions F6-38 to F6-41 (2026-12-20): the four cases where the held KL0 words are stricter than kl0.py (psi/test_kl0.py HeldStricter), and the two faults of ours they showed. EXPECT is the OBSERVED failed set, 2026-12-20",
+ "about": "decisions F6-45 to F6-48 (2026-12-20): the four cases where the held KL0 words are stricter than kl0.py (psi/test_kl0.py HeldStricter), and the two faults of ours they showed. EXPECT is the OBSERVED failed set, 2026-12-20",
  "tests": [
   "psi/test_kl0.py::HeldStricter,SlotListSharing"
  ],

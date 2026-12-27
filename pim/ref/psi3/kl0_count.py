@@ -1579,12 +1579,12 @@ SENDS = (0x73, 0x74, 0x75)
 # vector or an unbound variable takes the exception 682c with code 2
 # (137f-138f).  TM-388 (PDF p110, p138) prints the same rule: such a value
 # `cannot be saved in a slot'.  A list (decision F6-22) and an unbound variable
-# (F6-40, 2026-12-20): kl0.py refuses it too, and both sides must
+# (F6-47, 2026-12-20): kl0.py refuses it too, and both sides must
 # (both_refuse).  A stack vector kl0.py still stores (CAL's held text does):
 # the model's effect stands for both sides there, each one counted (none on the
 # boot, none in the census).
 HEAPSTORE = ('stSLOT', 'stFRST', 'stSCND', 'stVelm')
-# melt/2 of a list or stack vector that is not frozen (F6-38): the same trap
+# melt/2 of a list or stack vector that is not frozen (F6-45): the same trap
 TRAPS = HEAPSTORE + ('MELT', 'stsubVC')
 LOCALS = (0x60, 0x61, 0x62, 0x6c)
 YSTORE = (0x20, 0x21, 0x24, 0x25, 0x2c, 0x2e, 0x3c, 0x40, 0x42, 0x44, 0x46)
@@ -1871,7 +1871,7 @@ def seed(self):
 
 def both_refuse(self, m, cell, xs, at, kind):
     """kl0.py refused a store into a slot or a heap vector (a list, F6-22;
-    an unbound variable, F6-40) or a melt (F6-38): the held words must take
+    an unbound variable, F6-47) or a melt (F6-45): the held words must take
     the exception 682c on it, code 2."""
     if self.slot_kind(cell):
         self.prepare_slot(m, cell, xs)
@@ -1886,7 +1886,7 @@ def both_refuse(self, m, cell, xs, at, kind):
 
 
 def not_a_list(self, m, code, off, cell, at, kind):
-    """kl0.py refused to read a frozen list (F6-39): the held words must not
+    """kl0.py refused to read a frozen list (F6-46): the held words must not
     take it as a list, that is, not go where a list goes (the next cell; the
     list target of a switch_on_term)."""
     op = cell[3] >> 24 if cell[1] == 0x20 else None
@@ -2487,9 +2487,9 @@ def run_paragraph():
 # frozen list (the same vector after, not a copy: R is read from V), a frozen
 # vector, stack_vector/2 and melt/2 of what is not frozen; list/1 on a frozen
 # list and a whole set_subvector/4; then four stores of a list; then the
-# refusals of F6-38 to F6-40 (2026-12-20): melt/2 of a list and a stack
-# vector (F6-38: 15, 16), a frozen list met by a pattern, unify, == and a
-# nested pattern (F6-39: 17-20), an unbound variable stored (F6-40: 21-25), a
+# refusals of F6-45 to F6-47 (2026-12-20): melt/2 of a list and a stack
+# vector (F6-45: 15, 16), a frozen list met by a pattern, unify, == and a
+# nested pattern (F6-46: 17-20), an unbound variable stored (F6-47: 21-25), a
 # list by set_subvector (26).
 FREEZE = """class zf has
 :go(C,K,R) :- :new(C,O), :put(O,K,R);
@@ -2634,7 +2634,7 @@ def run_freeze():
 
 
 def run_switches():
-    """F6-39 at ICOT's own switches: every predicate of the six held packages
+    """F6-46 at ICOT's own switches: every predicate of the six held packages
     whose first cell is a switch on argument 1 (JNLST, SWT), called with the
     frozen list [1,2] there and the rest unbound.  Both sides refuse it or the
     run stops (Diff).  -> Counter of (kind, what ended it)"""
@@ -2707,7 +2707,7 @@ def summary(which='all'):
 # by blt 1e / set_slot/3 on the held words too: freeze and melt 321 -> 546
 # instructions, the held census 28,504 -> 31,258 of 98 -> 99 kinds (the
 # same outcomes); re-pinned by tools/repin.py --kl0-count
-# F6-38 to F6-40 (a7a0's change, on this tree 2026-12-27): freeze and melt gained
+# F6-45 to F6-47 (a7a0's change, on this tree 2026-12-27): freeze and melt gained
 # cases 6, 7, 15-29 (546 -> 1,908 instructions); the switches' line is new; the held
 # census refuses its 192 stores of an unbound argument on both sides (433 -> 522 of
 # 522 alike, 192 -> 0 stores refused); the boot 71,580 -> 72,168 (post_queue's cell
@@ -2765,7 +2765,7 @@ def _heap_copied(old):
 
 # wrong behaviours put into kl0.py (this process's module only)
 KL0INJ = {'kl0_list_in_slot': lambda: setattr(kl0, 'heap_value', _list_kept),
-          # F6-38 to F6-40: kl0.py's behaviour before them
+          # F6-45 to F6-47: kl0.py's behaviour before them
           'kl0_melt_copies': lambda: setattr(kl0, 'MELT_REFUSES', False),
           'kl0_frozen_read': lambda: setattr(kl0, 'FROZEN_LIST_REFUSED', False),
           'kl0_unbound_stored': lambda: setattr(kl0, 'UNBOUND_STORE_REFUSED', False),

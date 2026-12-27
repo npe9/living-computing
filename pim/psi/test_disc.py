@@ -142,7 +142,7 @@ class SyntaxRoute(unittest.TestCase):
         # firmware's illegal-input exception (kl0.Trapped; nothing
         # catches it, no SIMPOS handler modelled).  A FINDING in held code
         # and held data, as Utter's held route (OBSERVED 2026-12-26: at the
-        # add, sentence @e0; since F6-40, 2026-12-27, one goal earlier, at
+        # add, sentence @e0; since F6-47, 2026-12-27, one goal earlier, at
         # sentence @df: the unbound key stored in list_index's entry, the
         # same exception)
         stop, rep = session('syntax')

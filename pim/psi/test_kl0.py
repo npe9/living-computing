@@ -946,7 +946,7 @@ class Step3eRows(unittest.TestCase):
             op(code, 7, 0, 0, 0, 0)
             self.assertEqual(m.pc[1], 8)
         m.reset()
-        self.assertEqual(len(K.call_class_method(m, 'pimfep##pimfep_message_log', 'log', [3])), 1)     # (bound since F6-40: it is stored)
+        self.assertEqual(len(K.call_class_method(m, 'pimfep##pimfep_message_log', 'log', [3])), 1)     # (bound since F6-47: it is stored)
 
     def test_vector_puts(self):
         # pmi b1 on held code: HLCAPRSUB.ESP:425-427 make_nest_vector(2, a, F)
@@ -1903,7 +1903,7 @@ class Census(unittest.TestCase):
         # not_less_than row paragraph##scroll_bar_icon code/4 (f5 on an
         # integer and an unbound variable, the less) succeeds: refused 165
         # -> 164, success 332 -> 333
-        # F6-40 (2026-12-20; every changed row listed against 55112371): 89
+        # F6-47 (2026-12-20; every changed row listed against 55112371): 89
         # rows now stop on the store of an unbound variable, each the
         # census's own argument: success -82, refused -2, and 5 that were
         # exceptions before
@@ -2068,7 +2068,7 @@ class SlotListSharing(unittest.TestCase):
         m, v, o = K.fep_machine(), K.Var(), K.Var()
         seen = []
         for _ in m.solve_send(K.ClassRef('simpos##list'), 'create', [o, K.ClassRef('simpos##list')]):
-            # (since F6-40, 2026-12-20, the store itself is refused; a head
+            # (since F6-47, 2026-12-20, the store itself is refused; a head
             # [X|L] would bind V to a list and store that)
             with self.assertRaises(K.Trapped):
                 for _ in m.solve_send(K.deref(o), 'put_contents', [v, K.deref(o)]):
@@ -2097,7 +2097,7 @@ class SlotListSharing(unittest.TestCase):
 
 class HeldStricter(unittest.TestCase):
     """The four cases of 2026-12-20 where the held KL0 words are stricter than
-    kl0.py (docs/pu_fast_plan.md F6-38 to F6-41; ref/psi3/kl0_count.py runs
+    kl0.py (docs/pu_fast_plan.md F6-45 to F6-48; ref/psi3/kl0_count.py runs
     the same cases on the held words).  Injections:
     tools/injections/kl0_held_stricter.json, OBSERVED there."""
     PROG = """class zh has
@@ -2140,14 +2140,14 @@ end.
         self.assertEqual(e.exception.kind, 'illegal_input')
 
     def test_melt_not_frozen(self):
-        # F6-38
+        # F6-45
         self.trap('melt', K.Cons(1, K.NIL), K.Var())
         self.trap('melt', K.Vec([1]), K.Var())
         for t in (K.frozen_copy(K.Cons(1, K.NIL)), K.NIL, 3, K.Vec([1], heap=True)):
             self.assertEqual(self.go('melt', t, K.Var()), 1)
 
     def test_frozen_list_read(self):
-        # F6-39: a pattern, unify and == stop loud; list/1 fails
+        # F6-46: a pattern, unify and == stop loud; list/1 fails
         f, l = K.frozen_copy(K.Cons(1, K.NIL)), K.Cons(1, K.NIL)
         for sel, args in (('pattern', (f, K.Var())), ('same', (f, l)), ('equal', (f, l))):
             with self.assertRaises(K.Refusal) as e:
@@ -2157,7 +2157,7 @@ end.
         self.assertEqual((self.go('same', f, f), self.go('equal', f, f)), (1, 1))     # the same word
 
     def test_unbound_stored(self):
-        # F6-40
+        # F6-47
         self.trap('store', K.Var())
         self.trap('first', K.Var())
         for t in (K.NIL, 3, K.Vec([1], heap=True)):
@@ -2175,17 +2175,17 @@ end.
         self.assertIsNot(K.deref(r), K.deref(v))
         # ICOT's own use: scsi_low_if reset/2 makes the result variable,
         # scsi_communicator @242-243 freezes it and stores it.  The run
-        # goes on to the unset channel, its stop before F6-40
+        # goes on to the unset channel, its stop before F6-47
         row = K.census_row(K.fep_machine(), 'pimscsi##scsi', 'class', 'reset', 1)
         self.assertEqual(row[3:5], ('refused', 'receiver a slot constant'))
 
     def test_stack_vector_still_stored(self):
-        # F6-40, stopped: CAL's held text stores {"root"} (cal-esp
+        # F6-47, stopped: CAL's held text stores {"root"} (cal-esp
         # astrnd.esp:70), though the held words refuse it
         self.assertEqual(self.go('store', K.Vec([1])), 1)
 
     def test_heap_vector_matches(self):
-        # F6-41, open: kl0.py still takes a heap vector apart by a pattern,
+        # F6-48, open: kl0.py still takes a heap vector apart by a pattern,
         # which the held GVCT2 does not
         v = K.Var()
         self.assertEqual(self.go('heap', v), 1)

@@ -81,7 +81,7 @@ value, and get_atom_token/3 is kl0's (see "Ninth milestone").
 - Python models 642 (unchanged): 625 are the display device's
   primitives, which have no held routine (owner question 1).
 
-- **The stricter held words** (decisions F6-38..F6-41, ported 2026-12-27
+- **The stricter held words** (decisions F6-45..F6-48, ported 2026-12-27
   from a7a0's unmerged branch): kl0.py refuses melt of an unfrozen list or
   stack vector, a frozen list read unmelted, and an unbound variable in a
   slot; freeze of one gives a frozen term. The held census ends alike in
@@ -2105,7 +2105,7 @@ boot, 119.
    test (MEASURED: every refusal was logged). MENDELS freezes even its
    initial values (data_class.esp:495).
    An unbound variable or a stack vector is refused by the held words too:
-   decided since (F6-40, "The stricter held words" below).
+   decided since (F6-47, "The stricter held words" below).
 2. **An unbound variable against an integer.** On the held words `LESST`,
    `noLESST` and `jmpILET` order two different tags by tag number (104a-104f), so an
    unbound variable (tag 4 / 5) is the greater; TM-388 p.67-68 prints it the
@@ -2181,7 +2181,7 @@ boot, 119.
    same word afterwards, not a copy; kl0.py used to copy the vector and
    drop the inner mark. melt gives back an atom, number, string, object or
    heap vector itself. Still different: melt of a list or stack vector that
-   is not frozen stops on the held words (682c, code 2), and since F6-38 on
+   is not frozen stops on the held words (682c, code 2), and since F6-45 on
    kl0.py;
    freeze of an atom, string or heap vector reaches 2008 / 201c, whose
    operand select is not decided, so the stand-ins never freeze [].
@@ -3366,26 +3366,28 @@ A second "thirteenth" agent (worktree a7a0, 11 commits on 3831df68, branch
 `cloud/base-a7a0`) worked beside the thirteenth milestone above and was
 never merged. Its decisions were numbered F6-25 to F6-28, numbers master
 later gave to other decisions (the kernel's new, the process switch, F6-11's
-sign, suspend/2's route); they are **F6-38 to F6-41** here. Reviewed
+sign, suspend/2's route); they are **F6-45 to F6-48** here. (They were ported as F6-38 to F6-41,
+and renumbered at cloud/integrate-3: the eighteenth milestone had meanwhile
+taken those numbers.) Reviewed
 2026-12-27: none of its changes was on master and no later owner decision
 contradicts one, so all were ported and every pin re-measured on master
 aed53cfe (after the seventeenth milestone). No text of the owner's answer
 other than a7a0's own record of it ("Do recommended", 2026-12-20) is in the
 repository.
 
-Decisions F6-38 to F6-41 (docs/pu_fast_plan.md): the four cases where the
+Decisions F6-45 to F6-48 (docs/pu_fast_plan.md): the four cases where the
 held words were stricter than kl0.py. Every refusal below was run on the held
 words (`kl0_count.py --check`, "freeze and melt" cases 15-29, and ICOT's
 switches), except where it says so.
 
 | Decision | Held words (run) | kl0.py now | State |
 |---|---|---|---|
-| F6-38 melt of a list or stack vector not frozen | 21ea-21ee to 682c, code 2 | refused, illegal_input | done |
-| F6-39 a frozen list read as a list | GLIST, GVALT, EQ, LIST? fail; JNLST and SWT do not take the list target: 485 JNLST, 27 SWT at the start of ICOT's predicates | pattern, switch, unify, == stop (`frozen list`); list/1 fails | done |
-| F6-40 an unbound variable stored | stSLOT, stFRST, stSCND, stVelm to 682c, code 2; stsubVC to 682d | refused | done |
-| F6-40 freeze of an unbound variable | 202f gives {1d, A}, a slot and a heap vector take it, melt gives a new variable | the same (FrozenVar); before, the variable itself | done (a fault of ours) |
-| F6-40 a stack vector stored | stSLOT, stFRST the same trap | stored, as before | **stopped: held text does it, under the owner's reading of the cut (FINDING 2)** |
-| F6-41 a heap vector against a vector pattern | GVCT fails | matches, as before | **open** |
+| F6-45 melt of a list or stack vector not frozen | 21ea-21ee to 682c, code 2 | refused, illegal_input | done |
+| F6-46 a frozen list read as a list | GLIST, GVALT, EQ, LIST? fail; JNLST and SWT do not take the list target: 485 JNLST, 27 SWT at the start of ICOT's predicates | pattern, switch, unify, == stop (`frozen list`); list/1 fails | done |
+| F6-47 an unbound variable stored | stSLOT, stFRST, stSCND, stVelm to 682c, code 2; stsubVC to 682d | refused | done |
+| F6-47 freeze of an unbound variable | 202f gives {1d, A}, a slot and a heap vector take it, melt gives a new variable | the same (FrozenVar); before, the variable itself | done (a fault of ours) |
+| F6-47 a stack vector stored | stSLOT, stFRST the same trap | stored, as before | **stopped: held text does it, under the owner's reading of the cut (FINDING 2)** |
+| F6-48 a heap vector against a vector pattern | GVCT fails | matches, as before | **open** |
 
 ### What ran (MEASURED on this tree, 2026-12-27)
 
@@ -3431,7 +3433,7 @@ psi/test_kl0.py's pins of those censuses hold here unchanged.
 3. **freeze/2 of an unbound variable was wrong in kl0.py.** PRINTED,
    program-e.tex:1913: "If the data is a undefined variable, stack vector,
    or list, it is converted to a special format on the heap"; the held words
-   do it (202f). kl0.py gave the variable back, so with F6-40 it refused
+   do it (202f). kl0.py gave the variable back, so with F6-47 it refused
    what ICOT's code does: scsi_low_if reset/2 makes a result variable, and
    scsi_communicator @242-243 freezes and stores it. Now a frozen term;
    pimscsi##scsi reset/1 runs in lockstep past the store. With it **no held
@@ -3449,13 +3451,13 @@ psi/test_kl0.py's pins of those censuses hold here unchanged.
    against size 2 (the scan's first version had hits; each was a register
    written again, and the scan was tightened). All of it agrees with the held words and none of it needs
    them. (Static scan, following registers within a clause.)
-5. **Programs that match a heap vector today** (would change under F6-41):
+5. **Programs that match a heap vector today** (would change under F6-48):
    Utter (tour), PAPYRUS (cc_main, cc_trans, system_filter), SUM
    (cogito_v32), and our editor_command_interpreter (Pmacs, MENDELS, the
    live runs). Those of Utter and PAPYRUS are all made by kl0.py's dynamic clauses** (`copy_fresh(..., heap=True)`): ICOT's
    compiled tour classes take facts apart by pattern. A compiled clause would
    build a stack vector, so this copy is probably wrong (INFERENCE), and
-   kl0.py cannot follow the held words on F6-41 before it is changed. Not
+   kl0.py cannot follow the held words on F6-48 before it is changed. Not
    changed here.
 6. **Open beside the decisions**: melt of an unbound variable traps on the
    held words, kl0.py gives a new one; a frozen VECTOR read by first, second
@@ -3477,7 +3479,7 @@ psi/test_kl0.py's pins of those censuses hold here unchanged.
    master the add trapped (illegal_input); now the store traps, the same
    exception, one goal earlier. It is held text that does it, but on a run
    that could not go on under either reading, so it is not evidence against
-   F6-40 (INFERENCE); route `syntax_repair` is unchanged. Only our
+   F6-47 (INFERENCE); route `syntax_repair` is unchanged. Only our
    list_index's layout (INTERPOLATED, the key at element 2 as KPPOOL.ESP
    reads it) makes the key reach a heap vector.
 

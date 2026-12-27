@@ -17,7 +17,7 @@
 % (OURS: what it holds is not printed); its third argument is nil (OURS:
 % what it holds is UNKNOWN; cil's position_parser, ds_fep.esp:1716-1725,
 % names it Head_stopper / Goal_stopper and stores it in a slot, so it is
-% bound: a slot holds no unbound variable, F6-40; the others pass `_`).  set/2 and copy/2 (cil only)
+% bound: a slot holds no unbound variable, F6-47; the others pass `_`).  set/2 and copy/2 (cil only)
 % and the buffer's string_search are not stood in (refused loudly when
 % sent).
 % LABEL: INFERENCE (the selectors USAGE; the bodies OURS)

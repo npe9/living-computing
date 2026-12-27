@@ -219,13 +219,13 @@ CLASS_NAME_ANY_PACKAGE = True
 # False: gives the variable back, as before 2026-12-20
 FREEZE_VARIABLE = True
 # blt 3f melt refuses a list or a stack vector that is not frozen (decision
-# F6-38; op_melt).  False: a copy, as before
+# F6-45; op_melt).  False: a copy, as before
 MELT_REFUSES = True
 # a list pattern, unify or `==` that would read a frozen list is refused
-# (decision F6-39; frozen_list).  False: read as a list, as before
+# (decision F6-46; frozen_list).  False: read as a list, as before
 FROZEN_LIST_REFUSED = True
 # an unbound variable stored in a slot or a heap vector is refused (decision
-# F6-40; heap_value).  False: stored, as before
+# F6-47; heap_value).  False: stored, as before
 UNBOUND_STORE_REFUSED = True
 # step 3j: the dispatcher's names
 PROCESS = 'simpos##process'
@@ -922,12 +922,12 @@ class HookUndo:
 
 def is_list(t):
     """A list cell as list/1, jmpULST and the switches see one: a frozen
-    list is none (F6-39; HELD, run: LIST? fails on {1d, A})."""
+    list is none (F6-46; HELD, run: LIST? fails on {1d, A})."""
     return isinstance(t, Cons) and not (FROZEN_LIST_REFUSED and getattr(t, 'frozen', False))
 
 
 def frozen_list(t, what):
-    """Decision F6-39 (owner, 2026-12-20, "Do recommended"): T, a frozen
+    """Decision F6-46 (owner, 2026-12-20, "Do recommended"): T, a frozen
     list, read as a list without melt/2 is refused, loudly.  HELD (run by
     ref/psi3/kl0_count.py): the word {1d, A} is no list: GLIST, the general
     unify and EQ fail on it and JNLST does not take its list target, so the
@@ -1475,7 +1475,7 @@ class Machine:
                     raise Refusal('unbound argument' if isinstance(slot, Var) else 'built-in',
                                   '%s/3 slot name %r' % (name, slot))
                 # The slot's own word, as blt 27 / 2f give and take it: a
-                # frozen list stays frozen, a list is refused (F6-38,
+                # frozen list stays frozen, a list is refused (F6-45,
                 # 2026-12-20; GRAPE ctl.grape:73-74 `:get_slot(Obj,party,
                 # FMembers), melt(FMembers,Members)`, HELD SOURCE).  Before,
                 # the Python models' get_slot / set_slot below were used
@@ -5248,7 +5248,7 @@ class Machine:
             self.fail()
 
     def op_melt(self, code, off, a, b, c, v):
-        """blt 3f (kl0_opcodes.tsv), melt/2: melted_copy.  Decision F6-38
+        """blt 3f (kl0_opcodes.tsv), melt/2: melted_copy.  Decision F6-45
         (owner, 2026-12-20, "Do recommended"): a list or a stack vector
         that is not frozen is refused, as the held words refuse it (21ea-
         21ee to 682c, code 2, run by ref/psi3/kl0_count.py).  They refuse
@@ -5576,7 +5576,7 @@ def heap_value(t, what, name=''):
     object; "Use freeze/melt to store terms".  HELD: stSLOT, stVelm,
     stFRST and stSCND go to 682c with code 2 on it (137f, 138f; W16 2 is
     `illegal_input', Trapped).
-    F6-40 (owner, 2026-12-20, "Do recommended"): an unbound variable is
+    F6-47 (owner, 2026-12-20, "Do recommended"): an unbound variable is
     refused as well, as the held words refuse it.  A STACK VECTOR they
     refuse too (run), but kl0.py still stores it: CAL's held source does
     that here (astrnd.esp:70 `Node!name := Name`, gritem.esp:31), but only
@@ -5669,7 +5669,7 @@ def melted_copy(t, seen):
     frozen_copy): a heap vector that is not frozen is given back itself, at
     the top and inside (before, kl0.py made a stack copy of it); an atom,
     number, string or object too.  A list or stack vector that is not
-    frozen is refused before this (op_melt, F6-38)."""
+    frozen is refused before this (op_melt, F6-45)."""
     t = deref(t)
     if isinstance(t, FrozenVar):
         return Var()
@@ -6152,7 +6152,7 @@ apps_simpos.install(SIMPOS_MODELS, sys.modules[__name__])
 #     (@73-76); Y3 = A3 (@5a) to set_device_id (@80-82).
 # A fixed argument in double quotes is a string: the pathname (pimos_file
 # A7, directory A8) and the buffer name (create_with_buffer A8) go to a
-# slot, which takes no unbound variable (F6-40, 2026-12-20; MEASURED, only
+# slot, which takes no unbound variable (F6-47, 2026-12-20; MEASURED, only
 # that argument bound lets the creator reach activate/2).  Values OURS.
 DEVICE_CREATORS = {
     'pimfep##pimos_timer': ('create_timer', 9, '@19-48', 0, 3, {}),

@@ -14,7 +14,7 @@
 % LABELS: the class, the two slots and set/3, get/3: INTERPOLATED
 % (selectors, the names target and gate and their values HELD COPY call
 % sites; bodies OURS: a slot each, 0 until set, the vector frozen there,
-% as a slot holds no stack vector: TM-388 PDF p138, F6-40).
+% as a slot holds no stack vector: TM-388 PDF p138, F6-47).
 
 class debugger_gate has
 

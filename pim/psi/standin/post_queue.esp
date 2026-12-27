@@ -68,7 +68,7 @@ emptied(_, _);
 
 % a heap vector, like a slot, may not hold a list or a stack vector
 % (TM-388 PDF p110, p138): such an object is frozen (OURS)
-% A cell's third element says whose freezing it is (F6-38, 2026-12-20): an
+% A cell's third element says whose freezing it is (F6-45, 2026-12-20): an
 % object the caller froze itself comes back frozen (GRAPE freezes its
 % messages and melts what it takes out: msgport.grape:32-35, held source)
 kept(X, F, ours) :- list(X), !, freeze(X, F);

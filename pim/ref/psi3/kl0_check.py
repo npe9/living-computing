@@ -1143,7 +1143,7 @@ PINNED = {
     'blt 41 SUB': (11, 11, 0, 0, 0, 2, 2, '1130 1131 / 4 1134 1135 1136 1137 1138 -> exception,'
                    ' W16 2 | 5 1134 1135 1136 1137 1138 -> exception, W16 2'),
     'blt 45 ADDcnst': (48, 48, 0, 0, 0, 2, 2, '11a1 11a2'),
-    # F6-40 (2026-12-20): 45 -> 40; the five paragraph icons' draw/6 that
+    # F6-47 (2026-12-20): 45 -> 40; the five paragraph icons' draw/6 that
     # trapped here stop at a store before it (an unbound argument)
     'blt 46 SUBcnst': (40, 40, 0, 0, 0, 1, 1, '11a7 11a8'),
     # second milestone.  Utter (2026-12-09): 16 -> 18 run, all equal;
@@ -1270,7 +1270,7 @@ SYNTH_REFUSED_PINNED = {}
 # 67 (an unbound operand is the less), so the census row scroll_bar_icon
 # code/4 runs past @27e (refused -> success, psi/test_kl0.py); formed 5687 ->
 # 7791: + f4 8, + f5 1, + ALLOC 2,095
-# F6-40 (a7a0's change, on this tree 2026-12-27): 24,884 -> 24,528, formed
+# F6-47 (a7a0's change, on this tree 2026-12-27): 24,884 -> 24,528, formed
 # 10,188 -> 10,098: the 89 census rows that stop at the store of an unbound
 # variable (psi/test_kl0.py test_census) run fewer instructions (UVART 1,911 ->
 # 1,907, PVALP 403 -> 325, PVALT 159 -> 158, SUBcnst 45 -> 40); every sample
@@ -1527,7 +1527,7 @@ def fmt_paths(ps):
 # (no case's rounding add differs under it):
 # the pin keys each injection moves ('' = none).
 INJ_OBSERVED = {
-    # F6-40 (2026-12-27): six (leave_off, sderef_off, undf_as_ref, model_trap_off,
+    # F6-47 (2026-12-27): six (leave_off, sderef_off, undf_as_ref, model_trap_off,
     # model_refuses_unbound, illegal_input_code_6) no longer move blt 46 SUBcnst,
     # whose five trapping census samples are gone (PINNED); all six are still caught
     'kl1_store': 'blt 40 ADD, blt 41 SUB, blt 45 ADDcnst, blt 46 SUBcnst, blt 48 MULcnst, blt 49 DIVcnst, blt f4 jmpULET, pmi 20 GVARP, pmi 21 GVART, pmi 26 GNIL, pmi 27 GINT, pmi 29 GSCNST, pmi 2a GLIST, pmi 32 GVCT2, pmi 41 UVART, pmi 5f ALLOC, pmi a2 PVALP, pmi a3 PVALT, pmi a7 PINT, seq, synth blt 40 ADD 40010302, synth blt 41 SUB 41000400, synth blt 42 MUL 42010201, synth blt 43 DIVIDE 43010201, synth blt 45 ADDcnst 45030103, synth blt 46 SUBcnst 46020107, synth blt 48 MULcnst 48000700, synth blt 48 MULcnst 48030404, synth blt 48 MULcnst 48031404, synth blt 49 DIVcnst 49000000, synth blt 49 DIVcnst 49000300, synth blt 49 DIVcnst 49000a00, synth blt 49 DIVcnst 49030203, synth blt 49 DIVcnst 49030403, synth blt f4 jmpULET f4000205, synth blt f4 jmpULET f4010000, synth blt f5 jmpILET f5000101, synth blt f5 jmpILET f5000209, synth pmi 27 GINT 2700ffff, synth pmi 27 GINT 27010005, glist arms, unbound, floats',

@@ -108,7 +108,7 @@ class TestPseudoMultiPSI(unittest.TestCase):
         # 5488 -> 6907 (+1,419), F6 seventeenth (2026-12-26): the kernel's new
         # is kl0.py's default; the run's 236 new/2 (700 slots, MEASURED) each
         # run make/4, blt 1e and set_slot/3 per slot; re-pinned by tools/repin.py
-        # 6907 -> 6909 (+2), F6-40 (2026-12-27): pmacs_request freezes its arguments
+        # 6907 -> 6909 (+2), F6-47 (2026-12-27): pmacs_request freezes its arguments
         self.assertEqual(r['steps'], 6909)
 
     def test_memory_manager(self):
