@@ -1,0 +1,106 @@
+% strio.kl1 (2026-12-26, native_full_support.md row 27).  Module
+% string_io_example is the PIMOS manual's own program, as printed
+% (pimosman.tar.Z Eman/e-strio.tex 155-198, "KL1 program on Unit"),
+% nothing changed; module siot is OURS, a test of the edges.
+:- module string_io_example.
+:- public go/0.
+:- with_macro pimos.
+
+go :- true |
+    shoen:raise(pimos_tag#task, general_request, GRD),
+    GRD = [string_io(STGIO)],
+    go1(STGIO).
+
+go1(normal(STGIO,_,_)) :- true |
+    STGIO = [create(string#"my_device_package##string_io_example",STGIOR)],
+    go2(STGIOR).
+
+go2(normal(STGIO,_,_)) :- true |
+    new_string(S, 4, 16),
+    set_string_element(S, 0, 400, S1),
+    set_string_element(S1, 1, 190, S2),
+    set_string_element(S2, 2, 180, S3),
+    set_string_element(S3, 3, 0, S4),
+    STGIO = [io(0,S4,FromFEP)|STGIOR],
+    read_menu(FromFEP, STGIOR).
+
+read_menu(normal(_), STGIO) :- true |
+    STGIO = [io(1,string#"PLEASE SELECT MENU",FromFEP)|STGIOR],
+    execute(FromFEP, STGIOR).
+
+execute(normal(FromFEP), STGIO) :- true |
+    string_element(FromFEP, 0, Type, _),
+    processing(Type, STGIO).
+
+processing(0, STGIO) :- true |          % "test"
+    STGIO = [io(2, string#"test start ... end", FromFEP)|STGIO2],
+    read_menu(FromFEP, STGIO2).
+processing(1, STGIO) :- true |          % "analysis"
+    STGIO = [io(2, string#"analysis start ... end", FromFEP)|STGIO2],
+    read_menu(FromFEP, STGIO2).
+processing(2, STGIO) :- true |          % "manipulate"
+    STGIO = [io(2, string#"manipulate start ... end", FromFEP)|STGIO2],
+    read_menu(FromFEP, STGIO2).
+processing(3, STGIO) :- true |          % "check"
+    STGIO = [io(2, string#"check start ... end", FromFEP)|STGIO2],
+    read_menu(FromFEP, STGIO2).
+processing(4, STGIO) :- true |          % "exit"
+    STGIO = [io(2, string#"SESSION END", _)].
+
+:- module siot.
+:- with_macro pimos.
+:- public missing/2, edges/1, early/1, twice/1.
+
+% missing(Name, R): create of a class the FEP does not have, then, on
+% the same request device, the manual's class.
+missing(Name, R) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [string_io(R0)], missing1(R0, Name, R).
+missing1(normal(SR, _, _), Name, R) :- true |
+    SR = [create(Name, R1), create(string#"my_device_package##string_io_example", R2)],
+    R = [R1|R3], missing2(R2, R3).
+otherwise.
+missing1(X, _, R) :- true | R = [request(X)].
+missing2(normal(S, _, _), R) :- true | S = [], R = [made].
+otherwise.
+missing2(X, R) :- true | R = [X].
+
+% device(S, A): the manual's class; A its abort line
+device(S, A) :- true |
+    shoen:raise(pimos_tag#task, general_request, GR),
+    GR = [string_io(normal(SR, _, _))],
+    SR = [create(string#"my_device_package##string_io_example", normal(S, A, _))].
+
+% early(R): commands before the initialization, and one with no clause.
+early(R) :- true |
+    device(S, _),
+    S = [io(2, string#"too early", A), io(1, string#"too early", B), io(9, string#"", C)],
+    R = [A, B, C].
+
+% edges(R): too short an initialization, then a right one, a line, and
+% a command with no clause; the device goes on after each abnormal.
+edges(R) :- true |
+    device(S, _),
+    new_string(T, 1, 16), set_string_element(T, 0, 400, T1),
+    size4(I),
+    S = [io(0, T1, A), io(0, I, B), io(2, string#"a line", C), io(3, string#"", D),
+         io(2, string#"another", E)],
+    R = [A, B, C, D, E].
+
+% twice(R): two devices at once, a menu each.
+twice(R) :- true |
+    device(S, _), size4(I),
+    S = [io(0, I, Z), io(1, string#"first", A)],
+    twice1(Z, B), item(A, C), item(B, D), R = [C, D].
+% the second device after the first one's menu is made
+twice1(normal(_), B) :- true |
+    device(T, _), size4(J),
+    T = [io(0, J, _), io(1, string#"second", B)].
+item(normal(X), Y) :- true | string_element(X, 0, Y, _).
+otherwise.
+item(X, Y) :- true | Y = X.
+
+size4(S) :- true |
+    new_string(S0, 4, 16), set_string_element(S0, 0, 400, S1),
+    set_string_element(S1, 1, 190, S2), set_string_element(S2, 2, 180, S3),
+    set_string_element(S3, 3, 0, S).

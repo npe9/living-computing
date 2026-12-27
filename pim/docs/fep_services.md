@@ -799,6 +799,23 @@ code: 104, 60, 130, 124, 121, 141, 142, 111, 110, 112, 145. That is
 why those keys are in a string-I/O class (§2.6); it is not the window
 device. Not needed for a login.
 
+**Other names (2026-12-26, `native_full_support.md` row 27).** A class
+the FEP does not have: `{Id, 5}` (HELD contract, e-ioctrl.tex 1014: "If
+the specified ESP device (class) does not exist, abnormal is returned").
+`my_device_package##string_io_example` is the manual's example, its ESP
+text HELD (e-strio.tex 91-150); fep.py stands in for it (OURS):
+
+| Command | What the clause does (HELD text) | Answer |
+|---|---|---|
+| 0 with `[Sizex, Sizey, Positionx, Positiony]` | makes and activates the menu, then the echo window; fewer than four elements fail | `""` |
+| 1 with a text | writes the text in the echo window, waits for a menu choice | one character, the item's value 0-4 |
+| 2 with a text | writes the text in the echo window | `""` |
+| any other; 1 or 2 before 0 (INFERENCE) | no clause, or a send to an empty slot: `io/4` fails | `{Id, 5}` |
+| 60 (close) | `:pimos_user_exit`: writes "Terminate Device" | `{Id, 1}` |
+
+Checked by `ref/pimm/test_fep_strio.py` and, with PIMOS,
+`ref/native/shell_check.py` case `strio`.
+
 ### 6.5 U2: the login record. SETTLED
 
 **What the requester sends** (`as_pimos_login_requester` local

@@ -15,7 +15,9 @@ Every other window is a stream of labelled lines:
     [3 out] a line PIMOS wrote in window 3, whose title is `out`
     [3 out: opened, 47 x 14 at (248,248)]        and what else happened to it
 
-The number is Fep.window's, never used again in a session.  Text that
+The number is Fep.window's, never used again in a session.  A menu (the string I/O example's, row 27: a window of the FEP's own
+program, not of PIMOS) shows its items, one a line; typing an item's name
+chooses it, in place of the mouse.  Text that
 is no part of a window (the login's own lines, the shutdown dialogue's
 standard-I/O window) is printed as it is.
 
@@ -134,7 +136,9 @@ class Windows:
         if d in self.opened:
             return []
         self.opened.add(d)
-        w = self.names.setdefault(d, dict(self.dev.window(d)))
+        if d not in self.names:     # (asking Fep.window of a closed one makes a record)
+            self.names[d] = dict(self.dev.window(d))
+        w = self.names[d]
         return [(False, '[%s: opened, %d x %d at (%d,%d)]\n' % ((name(w),) + w['size'] + w['at']))]
 
     def note(self, d, what, w):
@@ -149,6 +153,7 @@ class Windows:
             return []
         said = {'beep': 'beep', 'clear': 'cleared', 'hidden': 'under the other windows',
                 'off': 'off the screen', 'close': 'closed', 'shown': 'shown',
+                'nochoice': 'no such item, nothing chosen',
                 'buffer': 'text buffer %s' % fepm.unjis(w['buffer']),
                 'size': '%d x %d at (%d,%d)' % (w['size'] + w['at'])}.get(what)
         out = []
