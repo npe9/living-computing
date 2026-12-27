@@ -295,7 +295,9 @@ execution operations: `EX` executes as of 2026-09-25 and `EXIC` as of
   `TAPEREADY=MASK`; the default is every unit ready, as before).  Found
   by naming the traps MCP took after its held $W: one CS readied every
   unit, so MCP's KSTAB (MCP printed p.126 l.2) cleared CT21's MOUNT too.
-  A not-ready unit gives no Unit Not Ready Reject (NOT MODELLED);
+  READ, WRITE and CONTROL to a not-ready unit give UNRJ, and a REWIND
+  leaves its unit not ready until it ends with a channel signal
+  (2026-12-26, p.132; `decks/io_rewind_signal.strap`);
   `decks/io_tape_unit_ready.strap`.  **Per-unit reels, 2026-12-04 (an
   owner decision):** every tape method acts on the selected unit's reel
   (printed p.120, PDF 123: after LOCATE "all operations giving this

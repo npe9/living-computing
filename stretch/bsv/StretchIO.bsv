@@ -167,15 +167,10 @@
 // to demonstrate tape position actually being a persistent, mutable
 // register rather than a documentation-only field:
 //   octal 136 (REWIND) / 137 (REWIND AND UNLOAD): both reset tapePos
-//     to 0. This model has no separate "unloaded" unit state, so the
-//     two codes are not distinguished -- a documented simplification.
-//     Deviates from the manual's note that REWIND's EOP indication is
-//     given at the *initiation* of the operation, not its completion
-//     (p.132: "the end-of-operation indication is given as soon as the
-//     operation is initiated at the unit") -- this synchronous model
-//     has no notion of "still rewinding" separate from "done", so
-//     REWIND completes (and sets EOP) in the same execute()/CTL case
-//     as every other CONTROL function, not asynchronously.
+//     to 0 and give EOP at once (p.132: "as soon as the operation is
+//     initiated at the unit").  Since 2026-12-26 the unit is then not
+//     ready until the rewind ends with a channel signal (136), or until
+//     the operator readies it (137): tapeRewind, tapeClock below.
 //   octal 176 (BACKSPACE BLOCK): decrements tapePos by one, UNLESS
 //     tapePos is already 0 (the load point), in which case the
 //     instruction is "terminated with an exchange-program-check
@@ -767,11 +762,26 @@ interface StretchIO;
   // host build a unit given $STRETCH_TAPE_<u> has its own reel and
   // position; every other unit, and every unit of the vector build,
   // shares the common reel and its one position, as before.
-  // NOT MODELLED: no instruction but LOCATE and RELEASE is rejected for
-  // a not-ready unit (Unit Not Ready Reject, p.113, is not built).
+  // UNIT NOT READY REJECT (2026-12-26): READ, WRITE and CONTROL to a
+  // not-ready selected unit give UNRJ (StretchExecute; printed p.112 and
+  // Figure 40, p.123: LOCATE, RELEASE and COPY CONTROL WORD do not).
+  //   tapeRewind   -- CONTROL 136 / 137 (unload), printed p.132: "while
+  //                   rewinding takes place, the unit is not ready.  When the
+  //                   operation is completed, the unit automatically becomes
+  //                   ready and sends a channel-signal indication"; after 137
+  //                   it "does not automatically become ready" and "No channel
+  //                   signal is given".
+  //   tapeClock    -- one oscillator pulse with no transfer in progress
+  //                   (Figure 40: CS comes "at any time except when channel is
+  //                   in operation").  THE TIME IS A MODEL CHOICE: a rewind
+  //                   ends at the first pulse (1/1024 s) that finds the
+  //                   channel's earlier status bits reported or released, not
+  //                   after the seconds a reel takes; one unit a pulse.
   method Action selectTapeUnit(Bit#(3) unit);
   method Action setTapeUnitsReady(Bit#(8) mask);
   method Action operatorReadyTape(WordAddr ch, Bit#(3) unit);
+  method Action tapeRewind(Bool unload);
+  method Action tapeClock();
 endinterface
 
 module mkStretchIO(StretchIO);
@@ -1027,6 +1037,13 @@ module mkStretchIO(StretchIO);
   Reg#(Bit#(8)) tapeReady <- mkReg('1);
   RWire#(Bit#(8)) readyMaskW <- mkRWire;   // setTapeUnitsReady
   RWire#(Bit#(3)) readyUnitW <- mkRWire;   // operatorReadyTape
+  Reg#(Bit#(8))   tapeRewinding <- mkReg(0);   // 136 given, CS still to come
+  RWire#(Bool)    rewindW    <- mkRWire;   // tapeRewind(unload), the selected unit
+  PulseWire       tapeClkW   <- mkPulseWire;
+  Bool tapeStatusOff = (tapeCW.epgk | tapeCW.uk | tapeCW.ee | tapeCW.eop | tapeCW.cs) == 0;
+  Bool rewindEnds = tapeClkW && tapeRewinding != 0 && tapeStatusOff
+                    && !isValid(cwW.wget) && !isValid(rewindW.wget)
+                    && !isValid(readyMaskW.wget) && !isValid(readyUnitW.wget);
 
   (* fire_when_enabled, no_implicit_conditions *)
   rule commitTapeReady;
@@ -1034,6 +1051,15 @@ module mkStretchIO(StretchIO);
       tapeReady <= m;
     else if (readyUnitW.wget matches tagged Valid .u)
       tapeReady <= tapeReady | (1 << u);
+    else if (rewindW.wget matches tagged Valid .unload) begin
+      tapeReady <= tapeReady & ~(1 << tapeUnit);
+      if (!unload) tapeRewinding <= tapeRewinding | (1 << tapeUnit);
+    end
+    else if (rewindEnds) begin
+      Bit#(8) low = tapeRewinding & (~tapeRewinding + 1);   // the lowest unit
+      tapeReady <= tapeReady | low;
+      tapeRewinding <= tapeRewinding & ~low;
+    end
   endrule
 
   (* fire_when_enabled, no_implicit_conditions *)
@@ -1049,6 +1075,7 @@ module mkStretchIO(StretchIO);
       // one (p.116: it "can originate at any time"), so it goes on last.
       if (sigW.wget matches tagged Valid .ch &&& kindOf(ch) == d)
         r.cs = 1;
+      if (rewindEnds && d == DevTape) r.cs = 1;
       return r;
     endfunction
     readerCW  <= next(DevReader,  readerCW);
@@ -1231,6 +1258,12 @@ module mkStretchIO(StretchIO);
   method Action operatorReadyTape(WordAddr ch, Bit#(3) unit);
     readyUnitW.wset(unit);
     sigW.wset(ch);
+  endmethod
+  method Action tapeRewind(Bool unload);
+    rewindW.wset(unload);
+  endmethod
+  method Action tapeClock();
+    tapeClkW.send;
   endmethod
 endmodule
 

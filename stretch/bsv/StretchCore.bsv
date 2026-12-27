@@ -2014,6 +2014,7 @@ module mkStretchCore(StretchCore);
     if (acc >= fromInteger(oscPulseDenom)) begin
       acc = acc - fromInteger(oscPulseDenom);
       st.oscillatorPulse();
+      if (!isValid(ioPending)) ioDev.tapeClock;   // a rewind ends (StretchIO)
     end
     oscAcc <= acc;
   endrule

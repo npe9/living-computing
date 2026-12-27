@@ -30,7 +30,8 @@ source and its evidence. Open, in order:
 
 1. The recreations on the Bluespec model (they passed on the emulator). First the
    model's I/O, which they need, each with its page in the document named:
-   REWIND's not-ready state and channel signal (`docs/fortran_jobs.md`); Unit
+   REWIND's not-ready state and channel signal (DONE 2026-12-26, with UNRJ for a
+   tape unit that is not ready: `decks/io_rewind_signal.strap`); Unit
    Ready and status bits 19-23, a chained IPL's start address, a console WRITE's
    END code, and tape records (`docs/model_vs_manual.md` cases 14, 16, 17, 19);
    the arc register after a READ ending inside an arc, and R/RCZ's index

@@ -70,6 +70,9 @@ START   LVI, $1, 34      !X1 = tape channel 34: LVI puts it in value bits 0-18, 
         REL(SEOP), 0($1), 0
         CTL, 0($1), 94     !REWIND (octal 136) -- position -> 0
         CCW, 0($1), CCWD
+        REL(SEOP), 0($1), 0
+RW1     CCW, 0($1), CWT    !until the rewind ends: unit ready again, with
+        BZB, CWT+.18, RW1 !a channel signal (Ref. Manual p.132)
 
         REL(SEOP), 0($1), 0
         RD, 0($1), CTLW4   !read 2 words into BLOCK3 (position 0->2) --
@@ -91,6 +94,9 @@ START   LVI, $1, 34      !X1 = tape channel 34: LVI puts it in value bits 0-18, 
         CTL, 0($1), 94     !REWIND again -> position 0, to set up the
                             !BACKSPACE-at-load-point test below
         CCW, 0($1), CCWH
+        REL(SEOP), 0($1), 0
+RW2     CCW, 0($1), CWT    !until the rewind ends: unit ready again, with
+        BZB, CWT+.18, RW2 !a channel signal (Ref. Manual p.132)
 
         REL(SEOP), 0($1), 0
         CTL, 0($1), 126    !BACKSPACE BLOCK at the load point (position
@@ -118,11 +124,18 @@ START   LVI, $1, 34      !X1 = tape channel 34: LVI puts it in value bits 0-18, 
         REL(SEOP), 0($1), 0
         CTL, 0($1), 94     !plain REWIND first, for a known position 0
         REL(SEOP), 0($1), 0
+RW3     CCW, 0($1), CWT    !until the rewind ends: unit ready again, with
+        BZB, CWT+.18, RW3 !a channel signal (Ref. Manual p.132)
+        REL(SEOP), 0($1), 0
         RD(SEOP), 0($1), CTLW7 !RDSEOP: 1 word, position 0->1, EOP suppressed
         CCW, 0($1), CCWK   !expect eop=0 -- a plain RD here would give 1
         CTL(SEOP), 0($1), 94 !REWIND SEOP: reads the control word CCWK just
                             !captured and must leave it EXACTLY as it is
         CCW, 0($1), CCWL   !expect CCWL == CCWK, bit for bit
+        REL(SEOP), 0($1), 0
+RW4     CCW, 0($1), CWT    !until the rewind ends: unit ready again, with
+        BZB, CWT+.18, RW4 !a channel signal (Ref. Manual p.132)
+        REL(SEOP), 0($1), 0
 
 !   12-15. THE OTHER THREE COPIES OF THE SEOP RULE.  "if (!seop)
 !   cw.eop = 1" is written out SIX times in this model -- normal
@@ -173,6 +186,9 @@ START   LVI, $1, 34      !X1 = tape channel 34: LVI puts it in value bits 0-18, 
                             !step above and the RD below took an immediate
                             !End Exception, transferring nothing.
         REL(SEOP), 0($1), 0
+RW5     CCW, 0($1), CWT    !until the rewind ends: unit ready again, with
+        BZB, CWT+.18, RW5 !a channel signal (Ref. Manual p.132)
+        REL(SEOP), 0($1), 0
         RD(SEOP), 0($1), CTLWA !count=1 chain=1 refill->CTLWB; CTLWB
                             !then takes it to CHBLK2 for three more
         CCW, 0($1), CCWQ
@@ -219,6 +235,7 @@ BLOCK5  DD(BU,64), 0
 BLOCK6  DD(BU,64), 0
 BLOCK7  DD(BU,64), 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 CCWQ    DD(BU,64), 0
+CWT     DD(BU,64), 0        !the waits' control word
 CHBLK1  DD(BU,64), 0        !the one word CTLWA's count allows
 CHBLK2  DD(BU,64), 0,0,0    !the three CTLWB takes after the refill
 SRC     DD(BU,64), 999,888

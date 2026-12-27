@@ -7342,6 +7342,7 @@ endfunction
 // 124).  Five of the project's own decks did not and were given it,
 // 2026-12-24.  MCP's bootstrap and its P1 run meet no channel busy reject.
 Bool channelBusyReject = True;
+Bool tapeNotReadyReject = True;   // UNRJ for the selected tape unit; the switch
 function Bool busyRejects(Bit#(3) base, ControlWord cw) =
   (base == 3'b000 || base == 3'b001 || base == 3'b010 || base == 3'b011)
   && {cw.epgk, cw.uk, cw.ee, cw.eop, cw.cs} != 0;
@@ -7438,6 +7439,13 @@ function ActionValue#(IoOutcome)
         // operated ... The instruction is not executed."  No control
         // word anywhere is touched.
         ind = setBit(ind, ind_UNRJ, 1);
+      end else if (tapeNotReadyReject && tapeCh && (base == 3'b000 || base == 3'b001 || base == 3'b010)
+                   && io.readChanCW(chAddr).unitReady == 0) begin
+        // THE SELECTED TAPE UNIT IS NOT READY (2026-12-26): no reel mounted,
+        // rewinding, or unloaded.  Figure 40 (printed p.123): READ, WRITE and
+        // CONTROL only; printed p.112: before CBJ in priority.
+        ind = setBit(ind, ind_UNRJ, 1);
+        $display("StretchCore: unit not ready reject, channel %0d", chAddr);
       end else if (channelBusyReject && busyRejects(base, io.readChanCW(chAddr))) begin
         // CHANNEL BUSY REJECT: see busyRejects.  After UNRJ, because only
         // the reject of highest priority is given (printed p.112).
@@ -7498,9 +7506,9 @@ function ActionValue#(IoOutcome)
               case (effA2)
                 18'o136, 18'o137: begin // REWIND / REWIND AND UNLOAD
                                           // (p.132) -- see StretchIO.bsv
-                                          // for why both map to the
-                                          // same behavior here.
+                                          // for what differs after it.
                   io.setTapePos(0);
+                  io.tapeRewind(effA2 == 18'o137);   // not ready; 136: then ready, with CS
                   ControlWord cw = io.readChanCW(chAddr);
                   if (!seop) cw.eop = 1;
                   io.writeChanCW(chAddr, cw);

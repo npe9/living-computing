@@ -101,10 +101,9 @@ model.
 CHITRAN, Kolmogorov and BI-CHI, whose printed output `check_fortran_jobs.py`
 compares with the reports'.
 
-For these runs, not for the suite's benches, a REWIND makes the unit not ready
-and then ready with a channel signal (`rewindcs`), as Reference Manual p.132 says.
-The Bluespec model sends no such signal, and MCP then holds the next operation on
-that tape for ever.
+A REWIND makes the unit not ready and then ready with a channel signal, as Reference
+Manual p.132 says, and READ, WRITE and CONTROL to a tape unit that is not ready give
+UNRJ (p.112). The Bluespec model does the same since 2026-12-26.
 
 ## The clock is NOT 7030 time
 
@@ -334,7 +333,7 @@ runs them both ways, and `with_emu.sh --manual CHECKER` runs a checker so. With
 off in a copied control word), and `io_tape_mark`, `io_tape_control_modes` and
 `io_channel_busy_reject` (a tape mark read as a word).
 
-`run_job.py` asks for the tape rules (`tapemarks`, `rewindcs`) and for one of the disk
+`run_job.py` asks for the tape-mark rules (`tapemarks`) and for one of the disk
 (`arcused`) without `--manual`, because MCP needs them.
 
 **Ahead of the model by default** (found by running MCP; the page image read again): `R`
