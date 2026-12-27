@@ -51,6 +51,7 @@ search route's 13: psi/readme/kwic_esp.md).
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -304,6 +305,21 @@ def held_pairs():
     return {n: c for n, c in out.items() if c}
 
 
+def held_matches():
+    """[(sentence, [word, particle])] of held_pairs' pairs, in the text's
+    order: the words' 出現形"""
+    import kwic_esp
+    import librarian_simpos as LS
+    t = LS.cells_as_chars(kwic_esp.text(kwic_esp.DB_DIR + '5G.cil'))
+    out = []
+    for n, s in enumerate(re.split(r'\n\s*sentence\(', '\n' + t)[1:], 1):
+        w = [ln for ln in s.split('\n') if '品詞/' in ln]
+        form = [re.search("出現形/'?([^,}']+)", ln)[1] for ln in w]
+        out += [(n, form[i:i + 2]) for i in range(len(w) - 1)
+                if re.search('品詞/(名詞|代名詞)[,}]', w[i]) and re.search('品詞/助詞.*種類/格助詞', w[i + 1])]
+    return out
+
+
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')
 class Search(unittest.TestCase):
     """the `search` route (2026-12-27; kwike.tex, HELD): in the keyword
@@ -314,8 +330,9 @@ class Search(unittest.TestCase):
         cls.stop, cls.rep = session('search')
 
     def test_stages(self):
-        self.assertEqual(self.rep.get('stages', [])[-7:],
-                         ['editor', 'editor_place', 'macro_taigen', 'macro_kaku', 'save', 'named', 'search'])
+        self.assertEqual(self.rep.get('stages', [])[-8:],
+                         ['save', 'named', 'search', 'next_line', 'next_page', 'page_right', 'exit_asked',
+                          'results_end'])
 
     def test_saved(self):
         # the window キーワードに名前を付けてください read the name, and the
@@ -338,10 +355,53 @@ class Search(unittest.TestCase):
         want[2] += 1
         self.assertEqual({n: len(h) for n, h in hits.items()}, want)
 
-    def test_stop(self):
-        # the results DISPLAY (kwod.tex 検索結果出力) is a part of its own:
-        # its scroll window's with_cwi is not stood in, and says so
-        self.assertRegex(self.stop or '', r'dspScrollWindow:create_cwi/2')
+    def shown(self, stage):
+        """[(example number, sentence, the reversed words)] of the results
+        window's page after STAGE; each example is its heading row and its
+        sentence row"""
+        rows = self.rep['pages'][stage]
+        self.assertEqual(len(rows) % 2, 0, rows)
+        out = []
+        for head, line in zip(rows[::2], rows[1::2]):
+            h = re.match(r'用例(\d+) *出典:5G概要1/第(\d+)文$', head)
+            self.assertTrue(h, head)
+            out.append((int(h[1]), int(h[2]), ' '.join(re.findall(r'\[(.*?)\]', line)).split()))
+        return out
+
+    def test_results_window(self):
+        # the KWIC display (kwod.tex §スクロール操作 ⑦ ⑧): an example's
+        # number, source and sentence, then the sentence, the words that
+        # match reversed.  The oracle: the words counted from the held text
+        # (held_matches), in its order; example 11 is the idiom's
+        want = held_matches()
+        want.insert(10, (2, ['世代コンピュータ', 'を']))
+        page = self.shown('search')
+        self.assertEqual([n for n, _s, _w in page], list(range(1, 14)))
+        self.assertEqual([(s, w) for _n, s, w in page], want[:13])
+
+    def test_scrolled(self):
+        # ctrl-N: one example down; ctrl-V: a page less one
+        # (:next_page, displays.esp:341-344), the words still the text's
+        want = held_matches()
+        want.insert(10, (2, ['世代コンピュータ', 'を']))
+        for stage, first in (('next_line', 2), ('next_page', 14)):
+            page = self.shown(stage)
+            self.assertEqual([n for n, _s, _w in page], list(range(first, first + 13)), stage)
+            self.assertEqual([(s, w) for _n, s, w in page], want[first - 1:first + 12], stage)
+
+    def test_page_right(self):
+        # ctrl-H: the same examples, the sentences moved a page: the centred
+        # words are off the window
+        page = self.shown('page_right')
+        self.assertEqual([n for n, _s, _w in page], list(range(14, 27)))
+        self.assertEqual([w for _n, _s, w in page if w], [])
+
+    def test_results_end(self):
+        # C-x C-z, 「Exit ?」, Yes: the window goes and its process ends; the
+        # keyword editor waits
+        self.assertIsNotNone(self.rep['pages']['exit_asked'])
+        self.assertIsNone(self.rep['pages']['results_end'])
+        self.assertTrue((self.stop or '').startswith('would suspend: no process is ready'), self.stop)
 
 
 @unittest.skipUnless(have_archive(), 'the KWIC archive is not on disk')

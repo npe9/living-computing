@@ -2770,6 +2770,8 @@ class Standins(unittest.TestCase):
         'simpos##standard_temporary_multi_select_menu',
         'simpos##standard_temporary_multi_select_scrolling_menu', 'simpos##temporary_scrolling_menu',
         'simpos##scrolling_on_off_menu',                                    # CIL's tracer (2026-12-27)
+        'simpos##with_cwi', 'simpos##with_mouse_scroll',
+        'simpos##standard_multi_select_menu',                               # KWIC's results window (2026-12-27)
         ]))
         # the HELD-SOURCE classes (morphana _simpos/, step 3c) keep the
         # predicates espc refuses; every other stand-in compiles whole

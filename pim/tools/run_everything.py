@@ -548,9 +548,9 @@ def build():
                   'with its items, its command window and its end (2.2.1.2) (RUNS-MATCHES the text; the '
                   'figures are blank); the keyword editor (2.2.2, 2026-12-26) opens with the manual\'s '
                   'placement click, saves a keyword (キーワードを保存する) and searches with it (検索を行う, 2026-12-27): '
-                  '132 matches in 20 sentences, 131 counted from the held text and one idiom compound '
-                  '(RUNS-MATCHES)')
-            nxt = ('the results display (検索結果出力, kwod.tex: with_cwi, with_mouse_scroll), then the other '
+                  '132 matches in 20 sentences, 131 counted from the held text and one idiom compound; '
+                  'the results window shows them centred and reversed, scrolls and ends (kwod.tex; RUNS-MATCHES)')
+            nxt = ('the results window\'s other commands and 検索結果出力 (kwod.tex), then the other '
                    'top-menu items (psi/readme/kwic_esp.md)')
         if name == 'cil':
             # 2026-12-15, follow-ups 2026-12-16 (psi/readme/cil.md, psi/test_cil.py)

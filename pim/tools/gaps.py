@@ -623,7 +623,7 @@ ORDER = [
       'APP-E:txtstrct', 'FONT-kanji28']),
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; '
      'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, '
-     'value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor opens and ends, saves a keyword and searches with it; the results display waits for with_cwi, '
+     'value/2 and apply/2 behind one flag; the keyword sheet opens and ends; the keyword editor opens and ends, saves a keyword and searches with it, and its results window shows and scrolls them, '
      'psi/readme/kwic_esp.md), CIL (cil_install\'s SPEC compiler to its end; the workspace in the cil environment '
      'answers the manual\'s goal, from the command menu\'s clicks; bind_hook/2 binds; the tracer gives the manual\'s trace of a(X), psi/readme/cil.md), Kappa-II done (the manual\'s session to its end, psi/readme/kappa2.md); each takes the class and built-in rows it needs, one row per '
      'class or built-in, shared across the apps',

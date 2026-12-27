@@ -1242,11 +1242,10 @@ def inside_units(m):
     return m.proceed() if m.unify(m.x[0], cw) and m.unify(m.x[1], ch) else m.fail()
 
 
-def inside_size(m):
-    """:get_inside_size(W, ^Columns, ^Rows) in OUTPUT_WINDOWS -- above"""
+def _inside(m, w, ch):
+    """W's inside in dots: less the border, the label (a row of CH and 4)
+    and the margins"""
     import kl0 as K
-    w = K.deref(m.x[2])
-    cw, ch = _cell(m, w)
     on = {k: K.deref(m.get_slot(w, k)) == K.Atom('on') for k in ('border_flag', 'margin_flag')}
     b = K.deref(m.get_slot(w, 'border_width')) if on['border_flag'] else 0
     ms = K.deref(m.get_slot(w, 'margins'))
@@ -1258,8 +1257,49 @@ def inside_size(m):
             t = K.deref(t.args[1])
     wd, ht = (K.deref(m.get_slot(w, k)) for k in ('w', 'h'))
     label = ch + 4 if K.deref(m.get_slot(w, 'label_flag')) == K.Atom('on') else 0
-    return m.proceed() if m.unify(m.x[0], (wd - 2 * b - sides[0] - sides[1]) // cw) and \
-        m.unify(m.x[1], (ht - 2 * b - sides[2] - sides[3] - label) // ch) else m.fail()
+    return wd - 2 * b - sides[0] - sides[1], ht - 2 * b - sides[2] - sides[3] - label
+
+
+def inside_size(m):
+    """:get_inside_size(W, ^Columns, ^Rows) in OUTPUT_WINDOWS -- above"""
+    import kl0 as K
+    w = K.deref(m.x[2])
+    cw, ch = _cell(m, w)
+    wd, ht = _inside(m, w, ch)
+    return m.proceed() if m.unify(m.x[0], wd // cw) and m.unify(m.x[1], ht // ch) else m.fail()
+
+
+def inside_dots(m):
+    """:get_inside_dots(W, ^Width, ^Height) in OUTPUT_WINDOWS (2026-12-27):
+    basic_window.esp takes the dots from get_inside_size/3, which is in
+    characters here, and clipped every inferior to them: the scroll bars'
+    borders, the arrows and the centring mark were cut away.  OURS"""
+    import kl0 as K
+    w = K.deref(m.x[2])
+    wd, ht = _inside(m, w, _cell(m, w)[1])
+    return m.proceed() if m.unify(m.x[0], wd) and m.unify(m.x[1], ht) else m.fail()
+
+
+def set_size_cells(m):
+    """:set_size(W, ch(C), ch(R)) on the output window's base: C by R of the
+    same cells get_inside_size/3 counts it in (above).  INFERENCE from the
+    held use: create_output_window/6 makes R even (get_output_window_height_
+    sub/3 takes off the remainder of 2) and reads the size back; the shared
+    set_size/3 adds two dots a line (basic_window.esp, menus' rows), so 28
+    rows came back as 31 and an example's two lines came apart (OBSERVED
+    2026-12-27).  Body OURS"""
+    import kl0 as K
+    w, ns = K.deref(m.x[2]), []
+    for x in (m.x[0], m.x[1]):
+        x = K.deref(x)
+        if isinstance(x, K.Vec) and len(x.args) == 2 and K.deref(x.args[0]) == K.Atom('ch'):
+            ns.append(K.deref(x.args[1]))
+    if len(ns) == 2:
+        cw, ch = _cell(m, w)
+        b = 2 * K.deref(m.get_slot(w, 'border_width')) + 2      # the border, the margin's dots
+        m.x[0], m.x[1] = ns[0] * cw + b, ns[1] * ch + b + ch + 4
+    co = m.lib.build(w.cid)
+    return m.run_combined(co, m.lib.send(co, 'instance', 'set_size', 3), None)
 
 
 def install_models(m):
@@ -1277,9 +1317,11 @@ def install_models(m):
     table_file.install(m)
     m.models[('simpos##library_utility', 'instance', 'delete', 2)] = utility_delete
     m.models[('simpos##as_inferior', 'instance', 'set_mode', 2)] = window_set_mode
+    m.models[(OUTPUT_WINDOWS[0], 'instance', 'set_size', 3)] = set_size_cells
     for c in OUTPUT_WINDOWS:
         m.models[(c, 'instance', 'get_inside_size', 3)] = inside_size
         m.models[(c, 'instance', 'get_inside_units', 3)] = inside_units
+        m.models[(c, 'instance', 'get_inside_dots', 3)] = inside_dots
     for (name, n), f in UNPARSER_MODELS.items():
         m.models[('simpos##as_esp_unparser', 'instance', name, n)] = f
     # as_esp_parser's operator pool (fncSgett, functions.esp:383-416; the
@@ -1369,6 +1411,16 @@ KEYWORD = [('macro_taigen', ['click l 795 399', 'quiet']),
            ('save', ['click l 935 73', 'quiet']),
            ('named', ['click l 900 110', 'quiet'] + typed('taigen')),
            ('search', ['click l 895 55', 'quiet', 'click l 895 55', 'quiet'])]
+# the results window (kwod.tex §スクロール操作, HELD): ctrl-N one example
+# down, ctrl-V a page down, ctrl-H a page right; C-x C-z ends it (the
+# window's own help, displays.esp:398-411), asked 「Exit ?」, Yes.  The click
+# on the examples first gives them the keys (kwod.tex: 用例表示部をマウスで
+# クリックする)
+RESULTS = [('next_line', ['click l 300 100', 'quiet', 'ctrlkey n', 'quiet']),
+           ('next_page', ['ctrlkey v', 'quiet']),
+           ('page_right', ['ctrlkey h', 'quiet']),
+           ('exit_asked', ['ctrlkey x', 'ctrlkey z', 'quiet']),
+           ('results_end', ['click l 364 149', 'quiet'])]
 
 
 # INSTALL (4) (HELD): "SIMPOS shell: $ alias dtc yourei_v2##
@@ -1393,7 +1445,7 @@ ROUTES = {'start': MENU + TOP + EXIT,
           'dbm': MENU + DTC + DBM,
           'sheet': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET,
           'sheet_exit': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND,
-          'search': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + EDITOR + KEYWORD,
+          'search': MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + EDITOR + KEYWORD + RESULTS,
           'editor': (MENU + DTC + DBM + [('menu2', MENU[0][1])] + TOP + SHEET + COMMAND + EDITOR
                      + EDITOR_END)}
 
@@ -1426,10 +1478,14 @@ def run(upto=None, route='start'):
     pending = list(marks)
     state = {'i': 0}
 
+    sess.pages = {}
+
     def next_batch():
         while pending and pending[0][0] <= state['i']:
             name = pending.pop(0)[1]
             frames[name] = list(sess.dev.frame.rows)
+            if route == 'search':
+                sess.pages[name] = results_page(sess)
             say('stage %s' % name)
         while state['i'] < len(events):
             ev = events[state['i']]
@@ -1443,13 +1499,15 @@ def run(upto=None, route='start'):
         return None
     # the shell's windows recorded for their texts (simpos_shell.run's way)
     import kl0 as K
-    made, orig, kwic = {}, K.new_instance, []
+    made, orig = {}, K.new_instance
+    kwic = sess.kwic = []
 
     def recording(lib, cid, m=None):
         inst = orig(lib, cid, m)
         if cid == 'simpos##shell_window':
             made.setdefault(cid.split('##')[1], []).append(inst)
-        if route == 'search' and cid in ('yourei_v2##dspProcess', 'simpos##standard_scrolling_menu'):
+        if route == 'search' and cid in (
+                'yourei_v2##dspProcess', 'yourei_v2##dspScrollWindow', 'simpos##standard_scrolling_menu'):
             kwic.append(inst)
         return inst
     K.new_instance = recording
@@ -1461,8 +1519,37 @@ def run(upto=None, route='start'):
         name = pending.pop(0)[1]
         frames[name] = list(sess.dev.frame.rows)
     sess.made = made
-    sess.kwic = kwic
     return sess, stop, frames
+
+
+def results_page(sess):
+    """the results window's rows as text, a reversed part between [ and ]
+    (the character image the held code keeps: dspSW_scroll cwi_object, one
+    string a row, bit 16 of an element its reverse, displays.esp:859-868);
+    None when there is no window or it is gone.  OURS"""
+    import kl0 as K
+    import librarian_simpos as LS
+    m = sess.m
+    ws = [i for i in getattr(sess, 'kwic', []) if i.cid.endswith('##dspScrollWindow')]
+    try:
+        if not ws or K.deref(m.get_slot(ws[-1], 'active')) != 1 or \
+                K.deref(m.get_slot(K.deref(m.get_slot(ws[-1], 'superior')), 'active')) != 1:
+            return None
+        rows = K.deref(m.get_slot(ws[-1], 'cwi_object')).args
+    except Exception:
+        return None
+    out = []
+    for row in rows:
+        t, on = '', False
+        for c in K.deref(row).codes():
+            if bool(c & 0x10000) != on:
+                on = not on
+                t += '[' if on else ']'
+            k = K.Str('')
+            k.set_codes([c & 0xffff])
+            t += LS.cells_as_chars(k.text)
+        out.append((t + ']' * on).rstrip())
+    return out
 
 
 def keyword_report(sess, name='taigen'):
@@ -1526,6 +1613,7 @@ def main(argv):
                          c for c in getattr(sess.m, 'catalogue', {}) if c.startswith(DECL_PACKAGE + '##')))
             if route == 'search':
                 r['keyword'] = keyword_report(sess)
+                r['pages'] = sess.pages
             print('report: ' + json.dumps(r, ensure_ascii=False))
         else:
             for w in where(sess)[:8]:

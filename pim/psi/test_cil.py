@@ -415,6 +415,29 @@ end.''')
         b = K.Vec([K.Atom('b'), K.NIL, K.Str('V'), K.Atom('val'), K.NIL])
         self.assertEqual(K.deref(call('get', [b, K.Var(), K.Str('V')])[0][1]), K.Atom('val'))
 
+    def test_putf_window_operators(self):
+        # a Pmacs window's putf/3 writes a term (`\\q`) with the window's own
+        # operators, as putt/2 does (2026-12-27; CIL's `?`, a postfix one);
+        # with none, as before
+        import cil
+        import fep_bridge as FB
+        import kl0 as K
+        m, A = FB.PsiSide().m, K.Atom
+        m.reset()
+        w = K.call_class_method(m, 'simpos##pmacs_window', 'create', [K.NIL, K.Var()])[0][1]
+
+        def send(obj, name, *args):
+            m.reset()
+            self.assertTrue(any(True for _ in m.solve_send(obj, name, list(args) + [obj])), name)
+        t = K.Vec([A('integer'), K.Vec([A('?'), A('x')])])
+        send(w, 'putf', K.Str('\\q\n'), K.Cons(t, K.NIL))
+        pool = K.Var()
+        m.reset()
+        next(iter(m.solve_send(w, 'get_parsing_operator', [pool, w])))
+        send(K.deref(pool), 'add_operator', A('?'), A('xf'), 180)
+        send(w, 'putf', K.Str('\\q\n'), K.Cons(t, K.NIL))
+        self.assertEqual(cil.pmacs_text(m, w), "integer('?'(x))\ninteger(x?)\n")
+
     def test_hash_set_and_character(self):
         import cil
         import espc

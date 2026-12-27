@@ -619,6 +619,16 @@
     "test_one_key_a_leash_point",
     "test_printed_trace"
    ]
+  },
+  {
+   "name": "putf_window_pool_unused",
+   "file": "psi/standin/pmacs_window.esp",
+   "old": "pool_given(Window, B), :putf(B, F, A),",
+   "new": ":putf(B, F, A),",
+   "tests": [
+    "psi/test_cil.py::Shared",
+    "psi/test_cil.py::Trace"
+   ]
   }
  ]
 }

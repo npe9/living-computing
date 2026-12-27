@@ -410,7 +410,7 @@
   {
    "name": "key_source_not_kept",
    "file": "psi/standin/basic_window.esp",
-   "old": "sharing_form(W, W) :- W!outer \\== 0, W!input_to == superior, !;",
+   "old": "sharing_form(W, W) :- W!menu \\== yes, W!input_to == superior, !;",
    "new": "",
    "tests": [
     "psi/test_kwic_esp.py::Search"
@@ -447,6 +447,51 @@
     "test_found",
     "test_saved",
     "test_stop"
+   ]
+  },
+  {
+   "name": "results_size_not_given",
+   "file": "psi/kwic_esp.py",
+   "old": "    DRAWN_WINDOW[0] = route == 'search'\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "results_rows_other_cells",
+   "file": "psi/kwic_esp.py",
+   "old": "    m.models[(OUTPUT_WINDOWS[0], 'instance', 'set_size', 3)] = set_size_cells\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "results_dots_in_cells",
+   "file": "psi/kwic_esp.py",
+   "old": "        m.models[(c, 'instance', 'get_inside_dots', 3)] = inside_dots\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "cwi_reverse_not_drawn",
+   "file": "psi/standin/with_cwi.esp",
+   "old": "        ( and(C, 16#\"10000\", 0), ! ; :draw_filled_rectangle(W, X, Y, Cw, Ch, exclusive_or) ),\n",
+   "new": "",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
+   ]
+  },
+  {
+   "name": "key_source_pmacs_only",
+   "file": "psi/standin/basic_window.esp",
+   "old": "sharing_form(W, W) :- W!menu \\== yes, W!input_to == superior, !;",
+   "new": "sharing_form(W, W) :- W!outer \\== 0, W!input_to == superior, !;",
+   "tests": [
+    "psi/test_kwic_esp.py::Search"
    ]
   }
  ]

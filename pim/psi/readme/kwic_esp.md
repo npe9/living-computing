@@ -10,8 +10,8 @@ routes the held INSTALL and manual print.
 - Driver: `psi/kwic_esp.py`
 - Test: `psi/test_kwic_esp.py`
 - Injections: `tools/injections/kwic_esp.json`
-- Screens: `docs/simpos/screens/kwic_esp_1-20` (1-3 the start route, 4-13
-  the sheet_exit route, 14-15 the editor route, 16-20 the search route)
+- Screens: `docs/simpos/screens/kwic_esp_1-24` (1-3 the start route, 4-13
+  the sheet_exit route, 14-15 the editor route, 16-24 the search route)
 
 The archive is read in memory only. Nothing from it is in git except short
 fragments and counts.
@@ -24,8 +24,8 @@ the sheet ends as kwman §2.2.1.2 says. INSTALL (5) runs through three OURS
 built-ins (below), behind one flag, until F6 settles their opcodes. The
 keyword editor (2026-12-26) opens and ends (editor route, below), and
 since 2026-12-27 it builds a keyword, saves it and searches with it (search
-route, below). The window that displays the search's results (kwod.tex) is
-not stood in yet: the route stops there, loudly.
+route, below). Its results window shows and
+scrolls them (kwod.tex).
 
 - **start route** (`--route start`): system menu → KWIC (OURS place) → the
   top menu "KWIC system_6" → 終了.
@@ -132,8 +132,27 @@ not stood in yet: the route stops there, loudly.
     search's, but for one more in sentence 2: there the idiom dictionary's
     compound 第5世代コンピュータ, four words, is a noun as well
     (test_kwic_esp Search.test_found).
-  - The route then stops at `dspScrollWindow:create_cwi/2`: the results
-    display is the next part (open decision 5).
+  - **The results window** (kwod.tex §スクロール操作, HELD; 2026-12-27;
+    screens kwic_esp_20-24): each example is a heading (number, source,
+    sentence) and its sentence with the matched words reversed in the middle,
+    13 to a page at the size yourei.constant itself writes out,
+    `display_window_size(1100,500)` (its `%` taken off, OURS: the user draws
+    the window with the mouse); the scroll bars beside and below it, the
+    centring column marked. `ctrl-N` goes one example down, `ctrl-V` a page,
+    `ctrl-H` a page right; `C-x C-z`, 「Exit ?」, Yes end it.
+    **RUNS-MATCHES the text**: on three pages every example's sentence number
+    and reversed words are those counted from the held `5G.cil`, in its order
+    (test_kwic_esp Search.test_results_window, test_scrolled).
+  - with_cwi, with_mouse_scroll, standard_multi_select_menu and
+    as_graphics draw_graph/2 are `cloud/integrate-2`'s (made for KWIC's
+    printing), taken as they are, with the driver's cell sizes. Mended here:
+    the driver's size in characters was also taken for dots, which cut away
+    the scroll bars and arrows (`inside_dots`); `set_size(ch(..), ch(..))`
+    counted another line height, which left an odd number of rows
+    (`set_size_cells`).
+  - Not run: the other commands of its menu (one sentence, details, settings,
+    printing; the last on `cloud/integrate-2`), the mouse on the bars, and
+    amikake, the shade behind the headings, which no source shows.
   - What it needed, each labelled in place:
     - espc: vectors in a macro bank's bodies (v2_macro.mac:235-350 finds an
       element's place by its name at compile time), or_string_elements/5 as
@@ -388,10 +407,9 @@ pool goes to kl0's input_terms), and every KWIC route runs as before
      draw with the given font, re-pinning MENDELS, disc and KNOV.
 5. **The keyword editor FINDING: closed 2026-12-26** (the placement
    click); 検索を行う and キーワードを保存する (kwike.tex) run since
-   2026-12-27. Next: the results display (検索結果出力, kwod.tex), whose
-   dspScrollWindow needs with_cwi (`create_cwi/2`) and with_mouse_scroll,
-   two lost SIMPOS mixins. Recommendation: a milestone of its own that
-   stands both in from their held uses (displays.esp:667-900).
+   2026-12-27, and the results window shows and scrolls. Next: its menu's
+   other commands, then the top menu's 検索結果出力 (choosing and combining
+   results).
 6. **The scaled-glyph fallback for every app.** It is on only for KWIC's
    device (`windev.Device.fallback`). Turned on everywhere, it removes the
    boxes of CAL, GOG, fuzclust and kl1graph too, and moves their pins.

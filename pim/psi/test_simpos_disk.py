@@ -261,7 +261,9 @@ class Sources(unittest.TestCase):
         # standard_popup_superior_window, as_lasting_resource,
         # with_two_labels, as_turning_menu (the three menus were in both)
         # scrolling_on_off_menu, CIL's tracer (2026-12-27), exact
-        self.assertEqual((len(same), sum(same)), (261, 260))      # 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
+        # KWIC's results window (2026-12-27): with_cwi, with_mouse_scroll,
+        # standard_multi_select_menu, each exact
+        self.assertEqual((len(same), sum(same)), (264, 263))      # 247, 246 before cbcdss's nine (2026-12-27); 227, 226 before the seven stand-ins of 2026-12-26 and the thirteen of 2026-12-27
 
 
 class Loop(unittest.TestCase):

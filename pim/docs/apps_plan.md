@@ -488,7 +488,7 @@ source, on stand-in classes. Ordered:
    placement click and ends with 編集を終了する (the 2026-12-12 FINDING
    was that click missing), and since 2026-12-27 saves a keyword and
    searches with it (132 matches in 20 sentences, checked against the held
-   text); the results display is next (with_cwi).
+   text), which its results window shows and scrolls.
    Kappa-II (No.12, 2026-12-26, `psi/readme/kappa2.md`), the last, is
    DONE: RUNS-MATCHES. Compiled from the held source (649 files, 770
    classes, 18 of them taken from the held `kappa.ptf`), it runs the

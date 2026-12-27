@@ -196,7 +196,7 @@ attribute key_owner := 0, key_sticky := 0;
 % 0: none); a click anywhere in the window ends it
 attribute key_editor := 0;
 % KWIC in ESP (2026-12-27), OURS: on the top window, the clicked inferior
-% form of a pmacs window that shares its buffer (typed/2; 0: none)
+% window (no menu) that shares its buffer (typed/2; 0: none)
 attribute key_source := 0;
 % sme (IFS No.32, 2026-12-27): slots a program sets on a window of its own
 % that inherits this class, b_tree.esp:1238-1241 initiation/2 `Class!width :=
@@ -763,8 +763,8 @@ attribute label_dots := 0;
         W!key_owner := O, W!key_sticky := O,
         delivered(O, Code, Code, nil, nil);
 % KWIC in ESP (IFS No.47, 2026-12-27, the same rule, OURS): the window last
-% clicked is a pmacs window's inferior form that shares this window's
-% buffer: the key comes as that window's input, not this one's.  HELD
+% clicked is an inferior (no menu) that shares this window's buffer: the
+% key comes as that window's input, not this one's.  HELD
 % USAGE kwic-esp inEditor1.esp:207-211 edit_loop/5 takes a key only when
 % `Source == InW` (the pmacs window), read from the frame's buffer.
 :typed(W, Code) :- K = W!key_source, K \== 0, K!killed == 0, !,
@@ -1240,7 +1240,7 @@ right_keys(W) :- #basic_window!right_button == on, !, keys_owned(W);
 right_keys(_);
 keys_owned(W) :- owner_of_buffer(W, O), top_of(W, T), T \== O, !, T!key_owner := O, T!key_sticky := 0, T!key_editor := 0, T!key_source := 0;
 keys_owned(W) :- top_of(W, T), T!key_owner := 0, T!key_sticky := 0, T!key_editor := 0, sharing_form(W, K), T!key_source := K;
-sharing_form(W, W) :- W!outer \== 0, W!input_to == superior, !;
+sharing_form(W, W) :- W!menu \== yes, W!input_to == superior, !;
 sharing_form(_, 0);
 
 % a process waits on the window's input buffer (stream.esp get/2 hooks the
