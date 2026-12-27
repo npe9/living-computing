@@ -848,6 +848,11 @@ attribute superior := 0;
 :copy(W, DX, DY, Src, SX, SY, Wd, Ht, {A, 0, 0, 0, E, 0}) :-
         integer(DX), integer(A), integer(E), A >= 1, E >= 1, !,
         pane_of(W, P), pane_of(Src, Q), :magnify_in(P, Q, SX, SY, Wd, Ht, DX, DY, A, E);
+% cbcdss (OURS): an inferior form copies from a window never shown (its
+% dots a surface pane) through as_graphics.esp view_of/8.
+:copy(W, Src, SX, SY, DX, DY, Wd, Ht, copy) :-
+        integer(SX), inner(W, I), Src!inner == 0, pane_of(Src, Q), Q!surface \== 0, !,
+        :view_of(I, Q, SX, SY, DX, DY, Wd, Ht);
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- integer(Src), !, :graphics_refused(W, matrix_copy);
 :copy(W, Src, SX, SY, DX, DY, Wd, Ht, Op) :- op_name(Op), !,
         pane_of(W, P), pane_of(Src, Q), on_frame(W, P), on_frame(W, Q),
@@ -1218,6 +1223,17 @@ rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- !,
 rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- !,
         pane_of(W, P), before(W, P, [fill, X, Y, Wd, Ht, Op]),
         :fill_in(P, X, Y, Wd, Ht, Op);
+% cbcdss, OURS (USAGE circuit.esp bp2 => dotted, `:draw_rectangle(WorldW,X,
+% Y,Width,Height,bw2,bp2,set)`; TM-785 p40 prints the style): a dotted
+% outline is its four sides painted with the pattern dotted
+% (window_pane.esp's: every second dot of every second row, INFERENCE), so
+% a side 2 dots wide shows one row of dots.  A side 1 dot wide could fall
+% between the pattern's rows, so it stays refused.
+rectangle(W, X, Y, Wd, Ht, L, dotted, Op) :- integer(L), L >= 2, !,
+        :draw_filled_rectangle(W, X, Y, Wd, L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X, Y + Ht - L, Wd, L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X, Y + L, L, Ht - L - L, 0, dotted, Op),
+        :draw_filled_rectangle(W, X + Wd - L, Y + L, L, Ht - L - L, 0, dotted, Op);
 rectangle(W, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
 
 % window M8's rest, shapes (OURS, see "SHAPES" above)

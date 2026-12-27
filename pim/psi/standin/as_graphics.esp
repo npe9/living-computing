@@ -322,6 +322,21 @@ attribute background := white;
         to_slot(L, DrawingsF), D!drawings := DrawingsF, :redraw(D);
 :copy(W, _, _, _, _, _, _, _, Op) :- :graphics_refused(W, Op);
 
+% :view_of(W, P, SX, SY, DX, DY, Wd, Ht) -- cbcdss (2026-12-27; selector and
+% body OURS): copy/9 with `copy` from a window drawn on but never shown,
+% whose dots are the surface pane P (standard_io_window.esp copy/9; USAGE
+% circuit.esp copy_draw_data/4 `:copy(ViewW,WorldW,0,0,0,0,Width,Height,
+% copy)`, WorldW 2000 x 2000 and never activated).  The dots themselves are
+% copied, cut to W's inside, so a line across the edge shows its part.  A
+% block covering the inside takes the place of W's drawings; a smaller one
+% joins them.  OURS limit: the drawing names P and not a copy of its dots,
+% so W drawn again after P was drawn on shows P's later dots.
+% INTERPOLATED (selector and body OURS): view_of; basis above.
+% LABEL: OURS
+:view_of(W, P, SX, SY, DX, DY, Wd, Ht) :- :get_inside_dots(W, Iw, Ih),
+        low(Wd, Iw - DX, W1), low(Ht, Ih - DY, H1),
+        view_kept(W, [view, P, SX, SY, DX, DY, W1, H1], Iw, Ih);
+
 % The performance meter (PIMOS src_util/pmeter, 2026-12-18): the HELD
 % paragraph##runtime_monitor (pimos.tar.Z src_util/pmeter/rmon.esp, run
 % from paragraph.ptf) draws on a paragraph##runtime_window (rmon_win.esp:
@@ -471,6 +486,12 @@ rows_of([(_, Y) | Ps], A, B, Y0, Y1) :- low(A, Y, A1), high(B, Y, B1),
 kept(W, D) :- melt(W!drawings, Drawings), freeze([D | Drawings], DrawingsF),
         W!drawings := DrawingsF, drawn(W, D);
 
+% view_of/8 (cbcdss, OURS)
+view_kept(W, [view, P, SX, SY, 0, 0, Iw, Ih], Iw, Ih) :- !,
+        to_slot([[view, P, SX, SY, 0, 0, Iw, Ih]], DrawingsF),
+        W!drawings := DrawingsF, :redraw(W);
+view_kept(W, D, _, _) :- kept(W, D);
+
 % copy/9 (OURS): the drawings inside the source rectangle [X0, X1) x
 % [Y0, Y1), in their order (newest first), moved by (OX, OY)
 moved_all([], _, _, _, _, _, _, []) :- !;
@@ -484,6 +505,7 @@ within([transfer, A1, B1, A2, B2 | _], X0, Y0, X1, Y1) :- !,
         point_in(A1, B1, X0, Y0, X1, Y1), point_in(A2, B2, X0, Y0, X1, Y1);
 within([K, Ps | _], X0, Y0, X1, Y1) :- (K == polygon ; K == graph ; K == fpolygon), !,
         points_in(Ps, X0, Y0, X1, Y1);
+within([view, _, _, _, A, B | _], X0, Y0, X1, Y1) :- !, point_in(A, B, X0, Y0, X1, Y1);
 within([image, _, A, B | _], X0, Y0, X1, Y1) :- !, point_in(A, B, X0, Y0, X1, Y1);
 within([_, A, B | _], X0, Y0, X1, Y1) :- point_in(A, B, X0, Y0, X1, Y1);
 
@@ -498,6 +520,7 @@ moved([transfer, A1, B1, A2, B2 | R], OX, OY, [transfer, C1, D1, C2, D2 | R]) :-
         C1 = A1 + OX, D1 = B1 + OY, C2 = A2 + OX, D2 = B2 + OY;
 moved([K, Ps | R], OX, OY, [K, Qs | R]) :- (K == polygon ; K == graph ; K == fpolygon), !,
         shifted(Ps, OX, OY, Qs);
+moved([view, P, SX, SY, A, B | R], OX, OY, [view, P, SX, SY, C, D | R]) :- !, C = A + OX, D = B + OY;
 moved([image, S, A, B | R], OX, OY, [image, S, C, D | R]) :- !, C = A + OX, D = B + OY;
 moved([K, A, B | R], OX, OY, [K, C, D | R]) :- C = A + OX, D = B + OY;
 
@@ -576,6 +599,8 @@ shape(P, DX, DY, [fpolygon, Ps, Op]) :- !,
         shifted(Ps, DX, DY, Qs),
         rows_of(Qs, 100000, -100000, Y0, Y1),
         fpoly_rows(P, Qs, Y0, Y1, Op);
+shape(P, DX, DY, [view, Q, SX, SY, X, Y, Wd, Ht]) :- !,
+        :view_in(P, Q, SX, SY, X + DX, Y + DY, Wd, Ht);
 shape(P, DX, DY, [image, S, X, Y, Wd, Ht]) :- !,
         :image_in(P, S, X + DX, Y + DY, Wd, Ht);
 shape(P, DX, DY, [graph, Ps, Wd, Op]) :- !,

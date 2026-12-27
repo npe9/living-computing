@@ -317,6 +317,22 @@ attribute underlines := [], udrawn := [];
         :free(Pane);
 :shown_in(_, _);
 
+% :view_in(Pane, Src, SX, SY, DX, DY, Width, Height) -- cbcdss (selector
+% and body OURS): the block of the surface pane Src at (SX, SY) copied to
+% (DX, DY) of the inside of the shown Pane, cut to both; Src's area stays
+% as it is (the device's show_part/11).  as_graphics.esp keeps it as the
+% drawing [view, ...].  A Src freed since (its window killed or shown)
+% draws nothing; a Pane that is itself a surface refuses loudly.
+% INTERPOLATED (selector and body OURS): view_in; basis at
+% create_surface/5 and copy_in/9.
+:view_in(_, Src, _, _, _, _, _, _) :- Src!surface == 0, !;
+:view_in(Pane, Src, SX, SY, DX, DY, W, H) :-
+        Pane!surface == 0, SX >= 0, SY >= 0, DX >= 0, DY >= 0, !,
+        low_end(W, Src!iw - SX, W1), low_end(W1, Pane!iw - DX, W2),
+        low_end(H, Src!ih - SY, H1), low_end(H1, Pane!ih - DY, H2),
+        part_shown(Pane, Src, SX, SY, DX, DY, W2, H2);
+:view_in(Pane, _, _, _, _, _, _, _) :- :graphics_refused(Pane, view);
+
 % :free(Pane) -- window M8's stops, step 3 (selector and body OURS): a
 % surface pane's area given back (a killed window that was never shown).
 % INTERPOLATED (selector and body OURS): free; basis at create_surface/5.
@@ -1004,6 +1020,18 @@ local
 to_slot(X, F) :- list(X), !, freeze(X, F);
 to_slot(X, X);
 
+
+% view_in/8 (cbcdss, OURS)
+part_shown(Pane, Src, SX, SY, DX, DY, W, H) :- W > 0, H > 0, !,
+        melt(Src!surface, Surface), Surface = [_, Base, _],
+        value(Src!iw, Iw), value(Src!ih, Ih), value(Src!pitch, Pitch),
+        value(Pane!left + DX, X), value(Pane!top + DY, Y),
+        :uncover(#coordinator, Pane, Lifted),
+        cursor_off(Pane),
+        :show_part(#bitmap_display, Base, Pitch, Iw, Ih, SX, SY, W, H, X, Y),
+        cursor_on(Pane),
+        :unpeel(#coordinator, Lifted);
+part_shown(_, _, _, _, _, _, _, _);
 
 % window M8's stops, reading dots back (OURS, see read_in/6, paint_in/5)
 % the dot of word Wd at B (0 = its MSB, the leftmost dot): espc divides by
