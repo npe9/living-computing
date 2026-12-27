@@ -1,0 +1,110 @@
+% ASTRON (TM-587) §7.2 (2) (p26-27), RECONSTRUCTED-FROM-MANUAL: the class
+% inference, "Inference Engine like OPS" (Fig. 2, p9), by the Version 2
+% algorithm (p11), the one implemented.  Names of slots, methods and
+% predicates as on p26-27; bodies OURS.
+% FINDING: p11 puts new facts in working memory 1 and matches the other
+% conditions with working memory 2; p26 describes the two slots the other
+% way round.  p11's use is taken.
+% macro_expander is listed among the class SLOTS (p26) with a method's
+% description ("キューされていたルールの実行部を interpret する"); here it is
+% interface_atre's do/2 and the slot is kept, unused.
+
+class inference has
+
+attribute production_memory := [], working_memory1 := [], working_memory2 := [],
+          q_memory := [], macro_expander := 0;
+% p22 (iv), planned there: less_than and more_than conditions met by a
+% tighter bound.  Off unless set (OURS switch)
+attribute inequality := off;
+
+:clear(C) :- C!production_memory := [], C!working_memory1 := [], C!working_memory2 := [],
+        C!q_memory := [];
+:inequality(C, S) :- C!inequality := S;
+
+:add_wm1(C, A) :- melt(C!working_memory1, W0), :append(#basic, W0, [A], W), freeze(W, F),
+        C!working_memory1 := F;
+
+% p11 <3>-<7>: one fact at a time until working memory 1 is empty; the
+% facts taken so far (this one too) are in working memory 2
+:run_rules(C) :- C!working_memory1 == [], melt(#assertion!assertions, As), woken(As, C),
+        C!working_memory1 == [], !;
+:run_rules(C) :-
+        melt(C!working_memory1, [A | W]), :kept(#basic, W, WF), C!working_memory1 := WF,
+        :rule_match(C, A),
+        :fire_action(C),
+        :run_rules(C);
+
+% matching succeeds only for facts that are in (p10 (2)).  A fact taken
+% while out waits, and goes back to working memory 1 when it is in (Fig. 2
+% draws an arrow from the ATMS to the working memory; when it is taken up
+% again is OURS)
+:rule_match(C, A) :- status_check(A, out), !, A!waiting := yes;
+:rule_match(C, A) :-
+        A!waiting := no,
+        entered(C, A),
+        rule_match_check(C, A);
+
+% the queue in the order queued (p16 §6.1 "キューされた順に機械的に実行")
+:fire_action(C) :- C!q_memory == [], !;
+:fire_action(C) :-
+        melt(C!q_memory, [Q | Qs]), :kept(#basic, Qs, QF), C!q_memory := QF,
+        :fire_action2(C, Q),
+        :fire_action(C);
+:fire_action2(_, {Name, Facts, Body}) :- :do(#interface_atre, Body, Name, Facts), !;
+:fire_action2(_, _);
+
+:status_check(_, A, S) :- status_check(A, S);
+
+local
+woken([], _) :- !;
+woken([A | As], C) :- A!waiting == yes, status_check(A, in), !,
+        A!waiting := no, :add_wm1(C, A), woken(As, C);
+woken([_ | As], C) :- woken(As, C);
+
+entered(C, A) :- melt(C!working_memory2, W), :member(#basic, A, W), !;
+entered(C, A) :- melt(C!working_memory2, W0), :append(#basic, W0, [A], W), freeze(W, F),
+        C!working_memory2 := F;
+
+% the rules with the fact's key, one after another; each complete match
+% is queued, then failure looks for the next
+rule_match_check(C, A) :-
+        :key_to_rule_names(#translator, A!key, Rules), rule_match_check2(Rules, C, A);
+rule_match_check2([], _, _) :- !;
+rule_match_check2([R | Rs], C, A) :- rule_match_check3(R, C, A), rule_match_check2(Rs, C, A);
+
+rule_match_check3({Name, [P | Ps], Body}, C, A) :-
+        rule_match_check5(P, A, C),
+        rule_match_check4(Ps, C, Facts),
+        facts([A | Facts], Fs),
+        melt(C!q_memory, Q0), :append(#basic, Q0, [{Name, Fs, Body}], Q), freeze(Q, QF),
+        C!q_memory := QF,
+        fail;
+rule_match_check3(_, _, _);
+
+rule_match_check4([], _, []);
+rule_match_check4([P | Ps], C, [A | As]) :-
+        melt(C!working_memory2, W), one_of(A, W),
+        status_check(A, in),
+        rule_match_check5(P, A, C),
+        rule_match_check4(Ps, C, As);
+
+one_of(A, [A | _]);
+one_of(A, [_ | L]) :- one_of(A, L);
+
+% a condition against a fact: ESP's unification (p11)
+rule_match_check5(P, A, _) :- melt(A!pattern, F), P = F;
+rule_match_check5(P, A, C) :- C!inequality == on, melt(A!pattern, F), looser(P, F);
+
+% less_than(x,5) meets the condition less_than(x,10) (p22)
+looser(P, F) :- bound(P), stack_vector(P, 3), stack_vector(F, 3), first(P, K), first(F, K),
+        second(P, V), second(F, V), vector_element(P, 2, B), vector_element(F, 2, X),
+        integer(B), integer(X), tighter(K, X, B);
+tighter(less_than, X, B) :- X < B;
+tighter(more_than, X, B) :- X > B;
+
+% fact_to_node (p27): here the assertions' own objects are kept in the
+% queue, and interface_atre takes their nodes
+facts(L, L);
+
+status_check(A, S) :- :status(A!tms_node, S);
+end.

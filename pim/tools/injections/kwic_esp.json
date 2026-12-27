@@ -139,7 +139,7 @@
   {
    "name": "font_13_clause_off",
    "file": "psi/standin/as_menu.esp",
-   "old": "cell(W, Id, Cw, Ch) :- W!font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);\n",
+   "old": "cell(W, Id, Cw, Ch) :- W!window_font == #font_13, !, :default_font(#bitmap_display, Id, Cw, Ch);\n",
    "new": "",
    "expect": [
     "test_sheet"

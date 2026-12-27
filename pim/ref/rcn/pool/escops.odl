@@ -1,0 +1,397 @@
+% escops.odl: ESCOPS, the Experimental System for Cooperative Portfolio
+% Selection (TM-803 1.2 and 3), in POOL.  RECONSTRUCTED-FROM-MANUAL; page
+% numbers are TM-803's printed ones.  The classes of investment options are
+% those of the FGCS'88 R&D report's figure 8.8.1 (88eRandD-6.pdf, p. 107).
+% The strategies' goals are the report's own sample class, goala (p. 36).
+
+% ---- the standard portfolio: every bond an agent, that looks for a partner
+class(name(investment_option_agent),super([]),
+      slot([id,{part_of,none}]),
+      method([
+        % seek(K,World,Answer): my best partner among World, [Id-Side,...]
+        (seek(K,World,Ans):-true|
+            send(self,get(id,I)), send(self,side(A)),
+            seek1(World,I,A,K,none,Best), tell(Best,I,Ans)),
+        (joined(J,N,Done):-true|
+            send(self,get(id,I)), send(self,set(part_of,N)),
+            escops_io@say(["#",I,": combined with #",J,", part of the composite agent #",N],Done)),
+        (finished(Done):-true|
+            send(self,get(id,I)),
+            escops_io@say(["#",I,": the search for partners ends"],Done))]),
+      local([
+        [(seek1([],_,_,_,Best,B):-true|B=Best),
+         (seek1([I-_|W],I,A,K,Best,B):-true|seek1(W,I,A,K,Best,B)),
+         (seek1([J-S|W],I,A,K,Best,B):-I<J|
+            escops_calc@pair(A,S,K,R), better(R,J,Best,Best1),
+            seek1(W,I,A,K,Best1,B)),
+         % both sides work the pair out in the same order
+         (seek1([J-S|W],I,A,K,Best,B):-I>J|
+            escops_calc@pair(S,A,K,R), better(R,J,Best,Best1),
+            seek1(W,I,A,K,Best1,B))],
+        [(better(none,_,Best,B):-true|B=Best),
+         (better(good(G,X),J,none,B):-true|B=best(G,X,J)),
+         (better(good(G,X),J,best(G1,_,_),B):-G$>G1|B=best(G,X,J)),
+         (better(good(G,_),_,best(G1,X1,J1),B):-G$=<G1|B=best(G1,X1,J1))],
+        [(tell(none,I,Ans):-true|
+            escops_io@say(["#",I,": there is no good partner"]), Ans=none),
+         (tell(best(_,X,J),_,Ans):-true|Ans=partner(J,X))]])).
+
+class(name(simple_capital_product_agent),super([investment_option_agent]),
+      slot([{amount,0}]),
+      method([
+        (side(A):-true|send(self,get(id,I)), A=[I-1.0]),
+        (set_amount(M,P0,P):-true|
+            send(self,set(amount,M)), send(self,get(id,I)),
+            escops_calc@put(I-M,P0,P))]),
+      local([])).
+
+class(name(bond_agent),super([simple_capital_product_agent]),slot([]),
+      method([]),local([])).
+
+class(name(government_bond_agent),super([bond_agent]),slot([]),
+      method([]),local([])).
+
+class(name(composite_capital_product_agent),super([investment_option_agent]),
+      slot([first,second,{x,0.0}]),
+      method([
+        (make(N,I,J,X):-true|
+            send(self,set(id,N)),send(self,set(first,I)),
+            send(self,set(second,J)),send(self,set(x,X))),
+        % side: the bonds in me, weighted
+        (side(A):-true|
+            send(self,get(first,I)),send(self,get(second,J)),
+            send(self,get(x,X)),
+            ask_side(I,A1),ask_side(J,A2),
+            Y$:=1.0-X, weigh(A1,X,A,B), weigh(A2,Y,B,[])),
+        % the money goes down to the two parts
+        (set_amount(M,P0,P):-true|
+            send(self,get(first,I)),send(self,get(second,J)),
+            send(self,get(x,X)),
+            escops_calc@share(M,X,M1), M2:=M-M1,
+            down(I,M1,P0,P1), down(J,M2,P1,P))]),
+      local([
+        (ask_side(I,A):-integer(I)|send(I,side(A))),
+        (down(I,M,P0,P):-integer(I),integer(M)|send(I,set_amount(M,P0,P))),
+        [(weigh([],_,A,B):-true|A=B),
+         (weigh([I-W|S],X,A,B):-true|V$:=W*X, A=[I-V|A1], weigh(S,X,A1,B))]])).
+
+class(name(portfolio_agent),super([composite_capital_product_agent]),slot([]),
+      method([]),local([])).
+
+% The plan: rounds of seeking.  Two agents that are each other's best
+% partner make a composite agent, those of the highest number first: OURS (the
+% report does not say how a partner is chosen; taken in this order the five
+% pairs of figure 21 get the numbers #9 to #13 it shows).
+class(name(standard_plan),super([]),slot([{next,9}]),
+      method([
+        (plan(Fund,Risk,P):-true|
+            begin(0,D), escops_calc@k(Risk,K),
+            started(D,K,Live),
+            finish(Live,Fund,P)),
+        % follow(Pairs,..): the same with the pairs given
+        (follow(Pairs,Fund,Risk,P):-true|
+            begin(0,D), escops_calc@k(Risk,K),
+            started(D,Pairs,K,Live),
+            finish(Live,Fund,P)),
+        (round(Live,K,End):-true|
+            sides(Live,World), seek_all(World,World,K,Answers),
+            pairs(Answers,Answers,Pairs), send(self,join(Pairs,Live,K,End))),
+        [(join([],Live,_,End):-true|End=Live),
+         (join([P|Ps],Live,K,End):-true|
+            make_all([P|Ps],Live,Live1), again(Live1,K,End))],
+        (given([],Live,_,End):-true|End=Live),
+        (given([[I,J]|Ps],Live,K,End):-true|
+            sides([I,J],[_-A,_-B]), escops_calc@pair(A,B,K,R),
+            take(R,I,J,Live,Live1), rest(Live1,Ps,K,End)),
+        (compose(I,J,X,N,Done):-true|
+            send(self,getandset(next,N,N1)), N1:=N+1,
+            named(N,I,J,X,Done))]),
+      local([
+        [(begin(9,D):-true|D=ok),
+         (begin(I,D):-I<9|new(government_bond_agent,I), send(I,set(id,I,F)),
+            I1:=I+1, begun(F,I1,D))],
+        (begun(ok,I,D):-true|begin(I,D)),
+        (started(ok,K,Live):-true|
+            send(self,round([8,7,6,5,4,3,2,1,0],K,Live))),
+        (started(ok,Pairs,K,Live):-true|
+            send(self,given(Pairs,[8,7,6,5,4,3,2,1,0],K,Live))),
+        [(sides([],W):-true|W=[]),
+         (sides([I|Is],W):-true|send(I,side(A)), W=[I-A|W1], sides(Is,W1))],
+        [(seek_all([],_,_,As):-true|As=[]),
+         (seek_all([I-A|W],World,K,As):-true|
+            send(I,seek(K,World,R)), As=[I-R|As1], seek_all(W,World,K,As1))],
+        [(pairs([],_,Ps):-true|Ps=[]),
+         (pairs([_-none|As],All,Ps):-true|pairs(As,All,Ps)),
+         (pairs([J-partner(I,X)|As],All,Ps):-I<J|
+            best_of(All,I,R), mutual(R,I,J,X,Ps,Ps1), pairs(As,All,Ps1)),
+         (pairs([J-partner(I,_)|As],All,Ps):-I>J|pairs(As,All,Ps))],
+        [(best_of([I-R|_],I,B):-true|B=R),
+         (best_of([J-_|As],I,B):-I\=J|best_of(As,I,B))],
+        [(mutual(partner(J,_),I,J,X,Ps,Ps1):-true|Ps=[pair(I,J,X)|Ps1]),
+         (mutual(partner(L,_),_,J,_,Ps,Ps1):-L\=J|Ps=Ps1),
+         (mutual(none,_,_,_,Ps,Ps1):-true|Ps=Ps1)],
+        [(make_all([],Live,L1):-true|L1=Live),
+         (make_all([pair(I,J,X)|Ps],Live,L1):-true|
+            send(self,compose(I,J,X,N,Done)), made(Done,N,I,J,Live,L2),
+            next_pair(L2,Ps,L1))],
+        (next_pair(L2,Ps,L1):-wait(L2)|make_all(Ps,L2,L1)),
+        (made(done,N,I,J,Live,L):-true|drop(Live,I,J,L0), L=[N|L0]),
+        [(drop([],_,_,L):-true|L=[]),
+         (drop([I|Is],I,J,L):-true|drop(Is,I,J,L)),
+         (drop([J|Is],I,J,L):-true|drop(Is,I,J,L)),
+         (drop([H|Is],I,J,L):-H\=I,H\=J|L=[H|L1], drop(Is,I,J,L1))],
+        (named(N,I,J,X,Done):-integer(N)|
+            new(portfolio_agent,N), send(N,make(N,I,J,X)),
+            send(I,joined(J,N,D1)), both(D1,I,J,N,Done)),
+        (both(done,I,J,N,Done):-true|send(J,joined(I,N,Done))),
+        (again(L,K,End):-wait(L)|send(self,round(L,K,End))),
+        (take(good(_,X),I,J,Live,L1):-true|make_all([pair(I,J,X)],Live,L1)),
+        (rest(L,Ps,K,End):-wait(L)|send(self,given(Ps,L,K,End))),
+        (finish(Live,Fund,P):-wait(Live)|
+            count(Live,0,N), money(Live,N,Fund,[],P)),
+        [(count([],N0,N):-true|N=N0),
+         (count([I|Is],N0,N):-true|send(I,side(A)), size(A,N0,N1), count(Is,N1,N))],
+        [(size([],N0,N):-true|N=N0),
+         (size([_|A],N0,N):-true|N1:=N0+1, size(A,N1,N))],
+        % every bond brings the same money to its group (figure 21: each
+        % group's money is 1000 for each of its bonds)
+        [(money([],_,_,P0,P):-true|P=P0),
+         (money([I|Is],N,Fund,P0,P):-true|
+            send(I,side(A)), size(A,0,S), part(S,N,Fund,I,P0,P1),
+            money(Is,N,Fund,P1,P))],
+        (part(S,N,Fund,I,P0,P):-integer(S),integer(N)|
+            M:=Fund*S/N, send(I,set_amount(M,P0,P)), send(I,finished(_)))])).
+
+% ---- the working portfolio: five strategies that make proposals and vote.
+% goalb is goala for a measure that is better when smaller (OURS mirror).
+class(name(goalb),super([goal]),slot([]),
+      method([
+        (rank(Estimate,Rank):-true|
+            send(self,get(max_goal,Max)),send(self,get(min_goal,Min)),
+            rank0(Estimate,Max,Min,Rank)),
+        [(estimate(Estimate1,Estimate2,Approval):-Estimate1>Estimate2|Approval=approve),
+         (estimate(Estimate1,Estimate2,Approval):-Estimate1<Estimate2|Approval=reject),
+         (estimate(Estimate,Estimate,Approval):-true|Approval=draw)],
+        (goal_up(Rank,Estimate,Goal):-true|
+            send(self,get(min_goal,Min)),send(self,get(increment,Increment)),
+            goal_up0(Rank,Min,Increment,Estimate,Goal))]),
+      local([
+        [(rank0(Estimate,Max,_,Rank):-Estimate=<Max|Rank=maximum),
+         (rank0(Estimate,_,Min,Rank):-Estimate>Min|Rank=minimum),
+         (rank0(Estimate,Max,Min,Rank):-Estimate>Max,Estimate=<Min|Rank=mid)],
+        [(goal_up0(Rank,_,Increment,Estimate,Goal):-Rank\=minimum|
+            Goal:=Estimate-Increment),
+         (goal_up0(minimum,Min,Increment,Estimate,Goal):-true|
+            E1:=Estimate-Increment, min1(E1,Min,Goal))],
+        [(min1(X,Y,Z):-X=<Y|Z=X),(min1(X,Y,Z):-X>Y|Z=Y)]])).
+
+class(name(goal),super([]),
+      slot([{max_goal,0},{min_goal,0},{increment,0}]),
+      method([]),local([])).
+
+class(name(strategy_agent),super([]),
+      slot([name,measure,unit,{period,9},{reinvest,6.0}]),
+      method([
+        (value(P,V):-true|
+            send(self,get(measure,S)),send(self,get(period,T)),
+            send(self,get(reinvest,Re)), escops_calc@measure(S,P,T,Re,V)),
+        % one vote on a new portfolio, the level now and the level then
+        (vote(P,P1,Vote,Rank0,Rank):-true|
+            send(self,value(P,V)),send(self,value(P1,V1)),
+            send(self,estimate(V,V1,Vote)),
+            send(self,rank(V,Rank0)),send(self,rank(V1,Rank))),
+        (show(P,Done):-true|
+            send(self,get(name,N)),send(self,get(unit,U)),
+            send(self,value(P,V)),send(self,rank(V,R)),
+            shown(N,U,V,R,Done)),
+        % propose(P,All,New): New is a better portfolio that was agreed on, or
+        % `none`
+        (propose(P,All,New):-true|
+            send(self,value(P,V)),send(self,rank(V,R)),
+            propose1(R,V,P,All,New)),
+        (reach(Goal,P,All,New):-true|
+            escops_calc@moves(P,Ps), send(self,get(name,N)),
+            send(self,get(unit,U)), say_goal(N,U,Goal),
+            candidates(Ps,Goal,P,All,N,New))]),
+      local([
+        [(propose1(maximum,_,_,_,New):-true|New=none),
+         (propose1(R,V,P,All,New):-R\=maximum|
+            send(self,goal_up(R,V,G)), send(self,reach(G,P,All,New)))],
+        [(candidates([],_,_,_,N,New):-true|
+            escops_io@say([N,": no proposal was agreed on"],D), nothing(D,New)),
+         (candidates([P1|Ps],G,P,All,N,New):-true|
+            send(self,value(P1,V1)), send(self,estimate(G,V1,A)),
+            reached(A,P1,Ps,G,P,All,N,New))],
+        (nothing(done,New):-true|New=none),
+        [(reached(reject,_,Ps,G,P,All,N,New):-true|candidates(Ps,G,P,All,N,New)),
+         (reached(A,P1,Ps,G,P,All,N,New):-A\=reject|
+            votes(All,P,P1,{0,0,0},{0,0,0},0,T,L,W),
+            decide(T,W,L,P1,Ps,G,P,All,N,New))],
+        [(votes([],_,_,T0,L0,W0,T,L,W):-true|T=T0,L=L0,W=W0),
+         (votes([A|As],P,P1,T0,L0,W0,T,L,W):-true|
+            send(A,vote(P,P1,V,R0,R)), add_vote(V,T0,T1), add_rank(R,L0,L1),
+            add_worse(R0,R,W0,W1), votes(As,P,P1,T1,L1,W1,T,L,W))],
+        [(add_worse(minimum,_,W0,W):-true|W=W0),
+         (add_worse(R0,minimum,W0,W):-R0\=minimum|W:=W0+1),
+         (add_worse(R0,R,W0,W):-R0\=minimum,R\=minimum|W=W0)],
+        [(add_vote(approve,{A,B,C},T):-true|A1:=A+1,T={A1,B,C}),
+         (add_vote(draw,{A,B,C},T):-true|B1:=B+1,T={A,B1,C}),
+         (add_vote(reject,{A,B,C},T):-true|C1:=C+1,T={A,B,C1})],
+        [(add_rank(maximum,{A,B,C},T):-true|A1:=A+1,T={A1,B,C}),
+         (add_rank(mid,{A,B,C},T):-true|B1:=B+1,T={A,B1,C}),
+         (add_rank(minimum,{A,B,C},T):-true|C1:=C+1,T={A,B,C1})],
+        % more for than against, and nobody put below the acceptable level:
+        % INFERENCE from figure 25, the two proposals it shows made
+        [(decide({A,B,C},0,{X,Y,Z},P1,_,_,_,_,N,New):-A>C|
+            escops_io@say([N,": agreed: for ",A,", abstained ",B,", against ",C,
+                "; satisfied ",X,", acceptable ",Y,", not satisfied ",Z],D),
+            agreed(D,P1,New)),
+         (decide({A,_,C},W,_,_,Ps,G,P,All,N,New):-A=<C,wait(W)|
+            candidates(Ps,G,P,All,N,New)),
+         (decide({A,_,C},W,_,_,Ps,G,P,All,N,New):-A>C,W>0|
+            candidates(Ps,G,P,All,N,New))],
+        (agreed(done,P1,New):-true|New=P1),
+        [(say_goal(N,percent,G):-true|escops_io@say([N,": goal of the proposal ",percent(G)])),
+         (say_goal(N,months,G):-true|escops_io@say([N,": goal of the proposal ",months(G)]))],
+        [(shown(N,percent,V,R,D):-wait(R)|escops_io@say([N,": ",percent(V),", ",R],D)),
+         (shown(N,months,V,R,D):-wait(R)|escops_io@say([N,": ",months(V),", ",R],D))]])).
+
+class(name(up_strategy),super([strategy_agent,goala]),slot([]),method([]),local([])).
+class(name(down_strategy),super([strategy_agent,goalb]),slot([]),method([]),local([])).
+
+% The defaults are figure 24's conditions; the increments are read off figure
+% 25 (8.07 to 8.17 %, 6 y 0 m to 5 y 10 m, 43 to 41 %, 25 to 23 %).
+class(name(working_plan),super([]),
+      slot([{active,[interest,spread,immune,barbell,ladder]},{turns,0}]),
+      method([
+        (set_up(Done):-true|
+            new(up_strategy,interest),  send(interest,set(name,'interest forecast')),
+            send(interest,set(measure,interest)), send(interest,set(unit,percent)),
+            send(interest,set(max_goal,1000)), send(interest,set(min_goal,800)),
+            send(interest,set(increment,10)),
+            new(up_strategy,spread),    send(spread,set(name,'yield spread')),
+            send(spread,set(measure,spread)), send(spread,set(unit,percent)),
+            send(spread,set(max_goal,850)), send(spread,set(min_goal,650)),
+            send(spread,set(increment,10)),
+            new(down_strategy,immune),  send(immune,set(name,'immunization')),
+            send(immune,set(measure,immune)), send(immune,set(unit,months)),
+            send(immune,set(max_goal,6)), send(immune,set(min_goal,22)),
+            send(immune,set(increment,2)),
+            new(down_strategy,barbell), send(barbell,set(name,'barbell')),
+            send(barbell,set(measure,barbell)), send(barbell,set(unit,percent)),
+            send(barbell,set(max_goal,1000)), send(barbell,set(min_goal,4500)),
+            send(barbell,set(increment,200)),
+            new(down_strategy,ladder),  send(ladder,set(name,'ladder')),
+            send(ladder,set(measure,ladder)), send(ladder,set(unit,percent)),
+            send(ladder,set(max_goal,1000)), send(ladder,set(min_goal,3000)),
+            send(ladder,set(increment,200)),
+            send(ladder,set(increment,200,D)), set_up1(D,Done)),
+        (plan(P,New):-true|
+            send(self,get(active,As)), send(self,turn(As,As,P,P,New))),
+        % each strategy proposes in turn, until a whole turn agrees on nothing
+        [(turn([],All,P,P0,New):-true|
+            pool_util@same(P,P0,YN), send(self,getandset(turns,N,N1)), N1:=N+1,
+            over(YN,N1,All,P,New)),
+         (turn([A|As],All,P,P0,New):-true|
+            send(A,propose(P,All,R)), after(R,As,All,P,P0,New))],
+        (show(P,Done):-true|
+            send(self,get(active,As)), show1(As,P,done,Done))]),
+      local([
+        (set_up1(ok,Done):-true|Done=done),
+        [(over(yes,_,_,P,New):-true|New=P),
+         (over(no,N,All,P,New):-N<20|send(self,turn(All,All,P,P,New))),
+         (over(no,N,_,P,New):-N>=20|New=P)],
+        [(after(none,As,All,P,P0,New):-true|send(self,turn(As,All,P,P0,New))),
+         (after([X|Y],As,All,_,P0,New):-true|
+            send(self,turn(As,All,[X|Y],P0,New)))],
+        [(show1([],_,D,Done):-true|Done=D),
+         (show1([A|As],P,done,Done):-true|send(A,show(P,D)), show1(As,P,D,Done))]])).
+
+% ---- the top level: the command menu of figure 14 (p. 21)
+class(name(top_level_object),super([]),
+      slot([{fund,6000},{year,62},{month,7},{risk,medium},{portfolio,none}]),
+      method([
+        (do(_):-true|
+            new(standard_plan,standard), new(working_plan,working),
+            send(working,set_up(D)), ready(D)),
+        (menu:-true|
+            escops_io@say(["<Cooperative problem solving system>"]),
+            escops_io@say(["standard portfolio: 1 enter conditions  2 show conditions  3 plan"]),
+            escops_io@say(["working portfolio:  4 enter conditions  5 show conditions  6 plan"]),
+            escops_io@say(["7 end"],D), command(D)),
+        [(run("1"):-true|
+            escops_io@ask("fund (10,000 yen): ",F), send(self,entered(fund,F))),
+         (run("2"):-true|
+            send(self,get(fund,F)),send(self,get(year,Y)),
+            send(self,get(month,M)),send(self,get(risk,R)),
+            escops_io@say(["fund ",F," x 10,000 yen, from Showa ",Y,"/",M,
+                ", risk tolerance ",R],D), back(D)),
+         (run("3"):-true|
+            send(self,get(fund,F)),send(self,get(risk,R)),
+            new(standard_plan,standard),
+            send(standard,plan(F,R,P)), planned(P)),
+         (run("4"):-true|
+            escops_io@ask("strategy: ",S), send(self,strategy(S))),
+         (run("5"):-true|
+            send(working,get(active,As)),
+            escops_io@say(["active strategies: ",As],D), back(D)),
+         (run("6"):-true|send(self,get(portfolio,P)), work(P)),
+         (run("7"):-true|kill_all),
+         (run(end_of_file):-true|kill_all)],
+        (entered(fund,L):-wait(L)|
+            escops_io@number(L,N), fund(N),
+            escops_io@ask("risk tolerance (large/medium/small): ",R),
+            escops_io@word(R,["large"-large,"medium"-medium,"small"-small],W),
+            risk(W)),
+        (strategy(S):-wait(S)|
+            escops_io@ask("active or inactive: ",A), send(self,activate(S,A))),
+        (activate(S,A):-wait(A)|
+            escops_io@word(S,["interest"-interest,"spread"-spread,
+                "immune"-immune,"barbell"-barbell,"ladder"-ladder],S1),
+            escops_io@word(A,["active"-yes,"inactive"-no],YN),
+            send(working,get(active,As)),
+            keep([interest,spread,immune,barbell,ladder],S1,YN,As,Bs),
+            send(working,set(active,Bs,F)), back1(F))]),
+      local([
+        (ready(done):-true|send(self,menu)),
+        (command(done):-true|escops_io@ask("command: ",L), command1(L)),
+        (command1(L):-wait(L)|send(self,run(L))),
+        (back(done):-true|send(self,menu)),
+        (back1(ok):-true|send(self,menu)),
+        [(fund(N):-integer(N)|send(self,set(fund,N))),(fund(none):-true|true)],
+        [(risk(none):-true|send(self,menu)),
+         (risk(W):-W\=none|send(self,set(risk,W)),send(self,menu))],
+        (planned(P):-true|list_all(P,done,D), planned1(D,P)),
+        (planned1(done,P):-true|send(self,set(portfolio,P,F)), back1(F)),
+        [(list_all([],D,D1):-true|D1=D),
+         (list_all([I-M|P],done,D1):-true|
+            escops_calc@bond(I,B), listed(B,M,D), list_all(P,D,D1))],
+        (listed({N,_,_,_,_,_},M,D):-true|
+            escops_io@say(["government bond ",N,": ",M],D)),
+        [(work(none):-true|
+            escops_io@say(["there is no standard portfolio yet"],D), back(D)),
+         (work([X|P]):-true|
+            send(working,set(turns,0)), send(working,plan([X|P],New)),
+            worked(New))],
+        (worked([X|P]):-true|
+            send(working,show([X|P],D)), worked1(D,[X|P])),
+        (worked1(done,P):-true|planned(P)),
+        [(keep([],_,_,_,Bs):-true|Bs=[]),
+         (keep([S|L],S,yes,As,Bs):-true|Bs=[S|Bs1],keep(L,S,yes,As,Bs1)),
+         (keep([S|L],S,no,As,Bs):-true|keep(L,S,no,As,Bs)),
+         (keep([S|L],S,none,As,Bs):-true|
+            pool_util@member(S,As,In), keep1(In,S,Bs,Bs1), keep(L,S,none,As,Bs1)),
+         (keep([A|L],S,YN,As,Bs):-A\=S|
+            pool_util@member(A,As,In), keep1(In,A,Bs,Bs1), keep(L,S,YN,As,Bs1))],
+        [(keep1(yes,A,Bs,Bs1):-true|Bs=[A|Bs1]),(keep1(no,_,Bs,Bs1):-true|Bs=Bs1)]])).
+
+% The pairs figure 21 shows, in the order of its numbers #9 to #13.
+class(name(figure21),super([]),slot([]),
+      method([
+        (do(_):-true|
+            new(standard_plan,standard),
+            send(standard,follow([[0,8],[1,2],[6,10],[4,7],[3,5]],9000,medium,P)),
+            show(P))]),
+      local([
+        (show(P):-true|test_out@print_all(P,D), stop(D)),
+        (stop(done):-true|kill_all)])).

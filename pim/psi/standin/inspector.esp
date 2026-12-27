@@ -32,12 +32,18 @@ class inspector has
 
 instance
 
+% 2026-12-26: the debugger that made it (0: none), the print depth and
+% length of the slot lines, the objects seen, newest first.
+% INTERPOLATED (representation OURS)
+attribute debugger := 0, print_depth := 8, print_length := 0, memory := [];
+
 % :inspect(I, Obj) -- the inspector on Obj until exit
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-229 p7, IPSJ 36239 p6; the menu form
 % OURS, see the head)
 % INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
 :inspect(I, Obj) :-
-        :slot_items(#inspector, Obj, Slots),
+        remembered(I, Obj),
+        :slot_items(#inspector, Obj, I!print_depth, I!print_length, Slots),
         :goal_text(#debugger, Obj, Head),
         items(Slots, 1, Is),
         :create(#standard_popup_menu,
@@ -50,7 +56,12 @@ local
 
 % `from_WB` after `exit` (the 2.50 Command pane's order: exit, parameters,
 % break, from_WB; SCREENSHOT IPSJ 36239 p6)
-items([], _, [{"exit", 0, exit, ""}, {"from_WB", 0, from_wb, ""}]) :- !;
+% `parameters` and `break` since 2026-12-26; `Memory`, the 2.50 screen's
+% other pane (there the objects seen, `$window@1:4087FC`), and `change`
+% (IPSJ 36239 p6 and TM-229 p7, PROSE: the inspector changes slot values,
+% and a value changed is passed back to the debugger) as items: OURS place
+items([], _, [{"exit", 0, exit, ""}, {"parameters", 0, parameters, ""}, {"break", 0, break, ""},
+              {"from_WB", 0, from_wb, ""}, {"Memory", 0, memory, ""}, {"change", 0, change, ""}]) :- !;
 items([[L, _, _] | Ss], K, [{L, 0, K, ""} | Is]) :- items(Ss, K + 1, Is);
 
 went(_, _, _, exit) :- !;
@@ -61,8 +72,67 @@ went(_, _, _, abort) :- !;
 went(I, Obj, _, from_wb) :- :whiteboard(#coordinator, WB), :read(WB, T), !,
         :write(WB, T), :inspect(I, T);
 went(I, Obj, _, from_wb) :- !, :inspect(I, Obj);
+% parameters: the print depth and length of the values shown, typed (0: no
+% limit).  LABEL: RECONSTRUCTED-FROM-MANUAL (the item, SCREENSHOT IPSJ 36239
+% p6); that these are its parameters INFERENCE (the debugger's state
+% window has the same two)
+went(I, Obj, _, parameters) :- !,
+        :get_number_string(#symbolizer, I!print_depth, DS),
+        :get_number_string(#symbolizer, I!print_length, LS),
+        :create(#standard_temporary_choice_window,
+                [{choice_list, [{" print depth   >", string, print_depth, 10, DS, ""},
+                                {"       length  >", string, print_length, 10, LS, ""}]}], C),
+        :set_title(C, "parameters"), :set_position(C, 360, 280), :activate(C), :read(C, R),
+        parameters_set(I, R), :inspect(I, Obj);
+% break: a listener inside the inspector, then the object again.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (the item, as above); DERIVED (cal-esp
+% deb2.12 break.esp:38 break_by_inspector/4)
+went(I, Obj, _, break) :- D = I!debugger, D \== 0, !, :break(D), :inspect(I, Obj);
+went(I, Obj, _, memory) :- !, melt(I!memory, Ms), memory_items(Ms, 1, Is),
+        :create(#standard_popup_menu, [{title, "Memory"}, {items_list, Is}], M),
+        :show(M), :read(M, K), recalled(I, Obj, Ms, K);
+went(I, Obj, Slots, change) :- D = I!debugger, D \== 0, !, slot_names(Slots, 1, Is),
+        :create(#standard_popup_menu, [{title, "change"}, {items_list, Is}], M),
+        :show(M), :read(M, K), changed(D, Obj, Slots, K), :inspect(I, Obj);
 went(I, Obj, Slots, K) :- nth(Slots, K, [_, V, object]), !, :inspect(I, V);
 went(I, Obj, _, _) :- :inspect(I, Obj);
+
+remembered(I, Obj) :- melt(I!memory, Ms), not_in(Ms, Obj, Rest), freeze([Obj | Rest], MsF),
+        I!memory := MsF;
+
+not_in([], _, []) :- !;
+not_in([M | Ms], X, R) :- M == X, !, not_in(Ms, X, R);
+not_in([M | Ms], X, [M | R]) :- not_in(Ms, X, R);
+
+memory_items([], _, [{"exit", 0, exit, ""}]) :- !;
+memory_items([X | Xs], K, [{T, 0, K, ""} | Is]) :- :goal_text(#debugger, X, T),
+        memory_items(Xs, K + 1, Is);
+
+recalled(I, _, Ms, K) :- integer(K), nth(Ms, K, X), !, :inspect(I, X);
+recalled(I, Obj, _, _) :- :inspect(I, Obj);
+
+slot_names([], _, [{"exit", 0, exit, ""}]) :- !;
+slot_names([[L, _, _] | Ss], K, [{L, 0, K, ""} | Is]) :- slot_names(Ss, K + 1, Is);
+
+% the new value typed in the debugger's window as a term
+changed(D, Obj, Slots, K) :- integer(K), nth(Slots, K, [L, _, _]), !, W = D!window,
+        :slot_name(#inspector, L, Name, NS),
+        :putl(W, ""), :append(#string, [NS, " = "], Q), :putt(W, Q),
+        :select_window(#coordinator, W), :getl(W, S), value_read(S, V),
+        D!said := 1, :set_slot(#inspector, Obj, Name, V), !;
+changed(_, _, _, _);
+
+value_read(S, V) :- :append(#string, [S, "."], S1),
+        :create(#standard_io_buffer, B), :putl(B, S1), :reread(B), :gett(B, V);
+
+parameters_set(_, abort) :- !;
+parameters_set(I, R) :- value_in(R, print_depth, DS), :number_text(#debugger, DS, Dp),
+        value_in(R, print_length, LS), :number_text(#debugger, LS, Ln), !,
+        I!print_depth := Dp, I!print_length := Ln;
+parameters_set(_, _);
+
+value_in([{K0, V} | _], K, V) :- K0 == K, !;
+value_in([_ | R], K, V) :- value_in(R, K, V);
 
 nth([X | _], 1, X) :- !;
 nth([_ | Xs], K, X) :- nth(Xs, K - 1, X);

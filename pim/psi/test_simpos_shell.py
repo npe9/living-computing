@@ -120,6 +120,11 @@ def window(r, cls, title):
     return ws[0][1].split('\n') if len(ws) == 1 else []
 
 
+# the inspector's commands (IPSJ 36239 p6: exit, parameters, break, from_WB;
+# Memory and change OURS places, 2026-12-26)
+INSPECT = ['exit', 'parameters', 'break', 'from_WB', 'Memory', 'change']
+
+
 def in_order(lines, expected):
     """EXPECTED's lines found in LINES in order, consecutive"""
     for i in range(len(lines) - len(expected) + 1):
@@ -233,10 +238,10 @@ class Debugger(unittest.TestCase):
     def test_inspector(self):
         stop, r = session('debugger')
         ms = r['windows']['standard_popup_menu']
-        self.assertEqual(ms[1], ['Inspector', '$my_window', 'window = $standard_io_window', 'exit', 'from_WB'])
+        self.assertEqual(ms[1], ['Inspector', '$my_window', 'window = $standard_io_window'] + INSPECT)
         self.assertEqual(ms[2][:2], ['Inspector', '$standard_io_window'])
         self.assertIn('history = ["Pmacs ..."]', ms[2])
-        self.assertEqual(ms[2][-2:], ['exit', 'from_WB'])
+        self.assertEqual(ms[2][-6:], INSPECT)
 
     def test_spy(self):
         self.assertTrue(in_order(self.lines(), [':- spy(test).', '> Success !!', '', ':- :test(W).',
@@ -271,7 +276,9 @@ class Menus(unittest.TestCase):
         # left click (debug.tex:127-133)
         # + To whiteboard, From whiteboard (2026-12-14, the A00 video's
         # Debugger Menu, simpos.wmv@129-137)
-        dm = ['Debugger Menu', 'Mode_Leash', 'State', 'Set Spy', 'Inspector', 'To whiteboard',
+        # + From last input, Input string (2026-12-26, the same)
+        dm = ['Debugger Menu', 'Mode_Leash', 'State', 'Set Spy', 'From last input', 'Input string',
+              'Inspector', 'To whiteboard',
               'From whiteboard', 'Re-display', 'Abort', '[EXIT]']
         self.assertEqual([m for m in self.menus() if m[0] == 'Debugger Menu'], [dm] * 10)
 
@@ -309,7 +316,7 @@ class Menus(unittest.TestCase):
 
     def test_inspector_from_menu(self):
         self.assertIn(['Inspector', 'W', 'X', 'L', 'Y', 'Z', 'exit'], self.menus())
-        self.assertIn(['Inspector', '$my_window', 'window = $standard_io_window', 'exit', 'from_WB'], self.menus())
+        self.assertIn(['Inspector', '$my_window', 'window = $standard_io_window'] + INSPECT, self.menus())
 
     def test_leash_half_and_abort(self):
         # half: the method target off, so a traced send shows no port
@@ -329,8 +336,8 @@ class Menus(unittest.TestCase):
         # ($my_window, written by To whiteboard) inspected (IPSJ 36239 p6)
         ms = self.menus()
         i = next(k for k, m in enumerate(ms) if m[:2] == ['Inspector', '$standard_io_window'])
-        self.assertEqual(ms[i][-2:], ['exit', 'from_WB'])
-        self.assertEqual(ms[i + 1], ['Inspector', '$my_window', 'window = $standard_io_window', 'exit', 'from_WB'])
+        self.assertEqual(ms[i][-6:], INSPECT)
+        self.assertEqual(ms[i + 1], ['Inspector', '$my_window', 'window = $standard_io_window'] + INSPECT)
 
     def test_from_whiteboard(self):
         # W's value, written by To whiteboard, read into the new variable V
@@ -340,6 +347,107 @@ class Menus(unittest.TestCase):
         self.assertTrue(in_order(self.lines(), ['variable name> V', ':- :test(V).', 'V = $my_window;']))
         stop, r = session('menus')
         self.assertIn('V = $my_window;', window(r, 'debugger_window', 'Variable Window'))
+
+
+class Deep(unittest.TestCase):
+    """the `deep` session (2026-12-26): the settings file, the trace below
+    a typed goal (TM-181 p4-5), REDO and retry there, a gate by itself, a
+    spy point on a class, the inputs, break, the inspector's commands"""
+
+    def lines(self):
+        stop, r = session('deep')
+        self.assertTrue(stop.startswith('would suspend'), stop)
+        return window(r, 'debugger_window', 'debugger_1')
+
+    def menus(self):
+        return session('deep')[1].get('windows', {}).get('standard_popup_menu', [])
+
+    def after(self, goal, n, nth=0):
+        """the N lines after the NTH line `:- GOAL`"""
+        ls = self.lines()
+        i = [k for k, x in enumerate(ls) if x == ':- ' + goal][nth]
+        return ls[i + 1:i + 1 + n]
+
+    def test_tm181(self):
+        # TM-181 p4-5: test at depth 1, the putl it sends at depth 2
+        self.assertEqual(self.after(':test(W).', 5), [
+            '(1)1 CALL> :test($my_window) ? step',
+            '(2)2 CALL> :putl($standard_io_window,"Pmacs ...") ? skip_predicate',
+            '(2)2 EXIT> :putl($standard_io_window,"Pmacs ...") ? step',
+            '(1)1 EXIT> :test($my_window) ? no_trace', '> Success !!'])
+
+    def test_redo(self):
+        self.assertEqual(self.after(':run(#deep_demo,X).', 11), [
+            '(3)1 CALL> :run(#deep_demo,A) ? step',
+            '(4)2 CALL> :pick(#deep_demo,A) ? step', '(4)2 EXIT> :pick(#deep_demo,1) ? step',
+            '(5)2 CALL> :big(#deep_demo,1) ? step', '(5)2 FAIL> :big(#deep_demo,1) ? step',
+            '(4)2 REDO> :pick(#deep_demo,1) ? step', '(4)2 EXIT> :pick(#deep_demo,2) ? step',
+            '(6)2 CALL> :big(#deep_demo,2) ? step', '(6)2 EXIT> :big(#deep_demo,2) ? step',
+            '(3)1 EXIT> :run(#deep_demo,2) ? step', '> Success !!'])
+
+    def test_retry_below(self):
+        # retry at an EXIT runs pick again from its first solution
+        self.assertEqual(self.after(':run(#deep_demo,Y).', 6), [
+            '(7)1 CALL> :run(#deep_demo,A) ? step',
+            '(8)2 CALL> :pick(#deep_demo,A) ? step', '(8)2 EXIT> :pick(#deep_demo,1) ? retry',
+            '(8)2 CALL> :pick(#deep_demo,A) ? step', '(8)2 EXIT> :pick(#deep_demo,1) ? no_trace',
+            '> Success !!'])
+
+    def test_gate_alone(self):
+        # EXIT set to `trace` in the Mode_Leash window: shown, not asked
+        self.assertEqual(self.after(':run(#deep_demo,Z).', 5), [
+            '(9)1 CALL> :run(#deep_demo,A) ? step', '(10)2 CALL> :pick(#deep_demo,A) ? step',
+            '(10)2 EXIT> :pick(#deep_demo,1)', '(11)2 CALL> :big(#deep_demo,1) ? no_trace', '> Success !!'])
+
+    def test_spy_class(self):
+        # big of class deep_demo spied: the untraced goal stops below, at
+        # each call of it; reset takes it away
+        self.assertEqual(self.after(':run(#deep_demo,V).', 3), [
+            '(12)2 CALL> :big(#deep_demo,1) ? leap', '(13)2 CALL> :big(#deep_demo,2) ? no_trace',
+            '> Success !!'])
+        self.assertEqual(self.after(':run(#deep_demo,U).', 1), ['> Success !!'])
+        # pick of class my_window spied: deep_demo's is not it
+        self.assertEqual(self.after(':run(#deep_demo,R).', 1), ['> Success !!'])
+
+    def test_skip(self):
+        self.assertEqual(self.after(':run(#deep_demo,S).', 3), [
+            '(15)1 CALL> :run(#deep_demo,A) ? skip', '(15)1 EXIT> :run(#deep_demo,2)', '> Success !!'])
+
+    def test_inputs(self):
+        # From last input ran the last line again, Input string the one
+        # before it
+        ls = [x for x in self.lines() if x.startswith(':- :run')]
+        self.assertEqual(ls[4:7], [':- :run(#deep_demo,U).', ':- :run(#deep_demo,U).', ':- :run(#deep_demo,V).'])
+        m = [m for m in self.menus() if m[0] == 'Input string'][0]
+        self.assertEqual(m[1:4] + m[-2:], [':run(#deep_demo,U).', ':run(#deep_demo,V).', 'notrace.', 'Purge',
+                                           '[Exit]'])
+
+    def test_break(self):
+        self.assertEqual(self.after(':run(#deep_demo,T).', 10), [
+            '(14)1 CALL> :run(#deep_demo,A) ? break', '', '<< Break (level 1) >>', ':- :big(#deep_demo,5).',
+            '> Success !!', '', ':- ', '<< Return (top level) >>', '(14)1 CALL> :run(#deep_demo,A) ? no_trace',
+            '> Success !!'])
+        # the inspector's break
+        self.assertTrue(in_order(self.lines(), [':- ', '<< Break (level 1) >>', ':- :big(#deep_demo,1).',
+                                                '> Fail !!', '', ':- ', '<< Return (top level) >>']))
+
+    def test_inspector_commands(self):
+        ms = [m for m in self.menus() if m[0] in ('Inspector', 'Memory', 'change')]
+        self.assertIn(['Inspector', '$my_window', 'window = $standard_io_window'] + INSPECT, ms)
+        self.assertIn(['Memory', '$my_window', 'exit'], ms)
+        self.assertIn(['change', 'window = $standard_io_window', 'exit'], ms)
+        # the value changed is the object's: seen by the next inspect
+        self.assertEqual(ms[-1], ['Inspector', '$my_window', 'window = 7'] + INSPECT)
+        self.assertIn(':- inspect(W).', self.lines())
+
+    def test_settings_file(self):
+        stop, r = session('deep')
+        self.assertEqual(r['debugger'], {'print_length': 4, 'levels': 1})
+
+    def test_parameters(self):
+        # print length 2 typed: the inspector's slots within it
+        stop, r = session('deep')
+        self.assertEqual(r['inspector_length'], 2)
 
 
 if __name__ == '__main__':

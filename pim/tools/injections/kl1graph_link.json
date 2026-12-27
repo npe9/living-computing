@@ -1,0 +1,62 @@
+{
+ "about": "psi/readme/kl1graph.md 'To the end' (2026-12-26); re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kl1graph_link.py"
+ ],
+ "injections": [
+  {
+   "name": "goal_named_pred",
+   "file": "psi/kl1graph_link.py",
+   "old": "(['keys', 'append'] if",
+   "new": "(['keys', 'pred'] if",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "a_step_short",
+   "file": "psi/kl1graph_link.py",
+   "old": "STEPS = 5 ",
+   "new": "STEPS = 4 ",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "menu_answers_no_status",
+   "file": "psi/standin/as_on_off_menu.esp",
+   "old": "Code = {Id, S};",
+   "new": "Code = Id;",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "list_data_out_of_order",
+   "file": "psi/kl1graph.py",
+   "old": "zip(FIG_DATA, LIST_ARGS)]",
+   "new": "zip(FIG_DATA, LIST_ARGS[::-1])]",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "click_only_selects",
+   "file": "psi/app_link.py",
+   "old": "return ev + [FB.event(['mouse', j[1], x, y])]",
+   "new": "return ev or [FB.event(['mouse', j[1], x, y])]",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "expected_queue_wrong",
+   "file": "psi/test_kl1graph_link.py",
+   "old": "[2, 3, 4], [3, 4]",
+   "new": "[1, 2, 3, 4], [3, 4]",
+   "expect": [
+    "test_each_reduction"
+   ]
+  }
+ ]
+}

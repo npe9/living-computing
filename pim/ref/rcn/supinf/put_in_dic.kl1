@@ -1,0 +1,128 @@
+% put_in_dic.kl1: linear inequalities to the internal form, and that form
+% into the dictionary (TM-882 p. 1).
+%
+% PRINTED: the names normalize/4 and put_ineq_in_dic/3 with their arguments
+%   (pp. 2-3) and the dictionary's layout (p. 2):
+%     t(Left,Node,Right), Node = [VarX,ValueX,UpperX,LowerX,
+%                                 UpperLinearFormsX,LowerLinearFormsX],
+%     "in a tree by the name of the variable atom", first called with nil/0.
+% RECONSTRUCTED-FROM-MANUAL: the bodies.  INFERENCE: in Tree/N, N counts the
+%   nodes; `unknown` stands for a value not (yet) determined; < and > are
+%   taken as =< and >= (the bounds are the same); = is two inequalities
+%   (p. 4).
+
+:- module put_in_dic.
+:- public normalize/4, put_ineq_in_dic/3, bounds/4, contradiction/2,
+          update/4.
+
+% normalize(Exps,NormExps,Dic1,Dic11): each inequality as lin(C,Ts) =< 0;
+% every variable gets its node.
+normalize([],N,D,D1) :- true | N=[], D1=D.
+normalize([E|Es],N,D,D1) :- true |
+    norm(E,N,N1), new_vars(E,D,D2), normalize(Es,N1,D2,D1).
+
+norm((A=<B),N,N1) :- true | diff(A,B,L), N=[L|N1].
+norm((A<B), N,N1) :- true | diff(A,B,L), N=[L|N1].
+norm((A>=B),N,N1) :- true | diff(B,A,L), N=[L|N1].
+norm((A>B), N,N1) :- true | diff(B,A,L), N=[L|N1].
+norm((A=B), N,N1) :- true | diff(A,B,L), diff(B,A,M), N=[L,M|N1].
+
+diff(A,B,L) :- true |
+    linear(A,F), linear(B,G), formula_proc:mult_lin(-1.0,G,G1),
+    formula_proc:add_lin(F,G1,L).
+
+linear(X,L) :- atom(X) | L=lin(0.0,[t(1.0,X)]).
+linear(X,L) :- floating_point(X) | L=lin(X,[]).
+linear(X,L) :- integer(X) | integer_to_floating_point(X,F), L=lin(F,[]).
+linear(A+B,L) :- true | linear(A,F), linear(B,G), formula_proc:add_lin(F,G,L).
+linear(A-B,L) :- true | diff(A,B,L).
+linear(-A,L) :- true | linear(A,F), formula_proc:mult_lin(-1.0,F,L).
+linear(+A,L) :- true | linear(A,L).
+linear(A*B,L) :- true | linear(A,F), linear(B,G), times(F,G,L).
+linear(A/B,L) :- true | linear(A,F), linear(B,G), over(F,G,L).
+
+times(lin(C,[]),G,L) :- true | scale(C,G,L).
+times(F,lin(C,[]),L) :- F=lin(_,[_|_]) | scale(C,F,L).
+
+over(F,lin(C,[]),L) :- true | D$:=1.0/C, scale(D,F,L).
+
+scale(C,F,L) :- true | formula_proc:sign(C,S), scale1(S,C,F,L).
+scale1(zero,_,_,L) :- true | L=lin(0.0,[]).
+otherwise.
+scale1(_,C,F,L) :- true | formula_proc:mult_lin(C,F,L).
+
+new_vars(X,D,D1) :- atom(X) | update(X,none,D,D1).
+new_vars(X,D,D1) :- floating_point(X) | D1=D.
+new_vars(X,D,D1) :- integer(X) | D1=D.
+new_vars(X,D,D1) :- vector(X,N) | new_vars1(1,N,X,D,D1).
+
+new_vars1(N,N,_,D,D1) :- true | D1=D.
+new_vars1(I,N,X,D,D1) :- I<N, vector_element(X,I,E) |
+    I1:=I+1, new_vars(E,D,D2), new_vars1(I1,N,X,D2,D1).
+
+% put_ineq_in_dic(NormExps,Dic11,Dic12): solve each for each variable.
+put_ineq_in_dic([],D,D1) :- true | D1=D.
+put_ineq_in_dic([lin(C,[])|Ls],D,D1) :- true |
+    formula_proc:sign(C,S), ground(S,D,D2), put_ineq_in_dic(Ls,D2,D1).
+put_ineq_in_dic([L|Ls],D,D1) :- L=lin(_,Ts), Ts=[_|_] |
+    solve(Ts,L,D,D2), put_ineq_in_dic(Ls,D2,D1).
+
+% A false inequality between numbers is kept as the node '$contradiction'
+% (OURS: the manual has no case for it).
+ground(plus,D,D1) :- true | update('$contradiction',none,D,D1).
+otherwise.
+ground(_,D,D1) :- true | D1=D.
+
+solve([],_,D,D1) :- true | D1=D.
+solve([t(A,X)|Ts],L,D,D1) :- true |
+    formula_proc:take_var(X,L,_,R), E$:= -1.0/A,
+    formula_proc:mult_lin(E,R,F), formula_proc:sign(A,S),
+    solve1(S,X,F,D,D2), solve(Ts,L,D2,D1).
+
+solve1(plus,X,F,D,D1) :- true | update(X,upper(F),D,D1).
+solve1(minus,X,F,D,D1) :- true | update(X,lower(F),D,D1).
+
+% upper(X;CT) for sup, lower(X;CT) for inf (p. 5, definition 2); [] when
+% there is none.
+bounds(K,X,T/_,F) :- true | s_util:name_of(X,S), find(T,X,S,Node), bounds1(Node,K,F).
+
+bounds1([],_,F) :- true | F=[].
+bounds1([_,_,_,_,U,_],sup,F) :- true | F=U.
+bounds1([_,_,_,_,_,L],inf,F) :- true | F=L.
+
+contradiction(T/_,R) :- true |
+    s_util:name_of('$contradiction',S), find(T,'$contradiction',S,Node),
+    contradiction1(Node,R).
+
+contradiction1([],R) :- true | R=success.
+contradiction1([_|_],R) :- true | R=fail.
+
+find(nil,_,_,Node) :- true | Node=[].
+find(t(L,N,R),X,S,Node) :- N=[Y|_] | 
+    s_util:compare_names(X,S,Y,C), find1(C,L,N,R,X,S,Node).
+
+find1(same,_,N,_,_,_,Node) :- true | Node=N.
+find1(before,L,_,_,X,S,Node) :- true | find(L,X,S,Node).
+find1(after,_,_,R,X,S,Node) :- true | find(R,X,S,Node).
+
+% update(X,What,Dic,Dic1): X's node, new when there is none, changed by
+% none, upper(F), lower(F) or bounds(Value,Upper,Lower).
+update(X,W,T/N,D1) :- true |
+    s_util:name_of(X,S), up(T,X,S,W,T1,I), N1:=N+I, D1=T1/N1.
+
+up(nil,X,_,W,T1,I) :- true |
+    change(W,[X,unknown,unknown,unknown,[],[]],Node),
+    T1=t(nil,Node,nil), I=1.
+up(t(L,N,R),X,S,W,T1,I) :- N=[Y|_] |
+    s_util:compare_names(X,S,Y,C), up1(C,L,N,R,X,S,W,T1,I).
+
+up1(same,L,N,R,_,_,W,T1,I) :- true | change(W,N,N1), T1=t(L,N1,R), I=0.
+up1(before,L,N,R,X,S,W,T1,I) :- true | T1=t(L1,N,R), up(L,X,S,W,L1,I).
+up1(after,L,N,R,X,S,W,T1,I) :- true | T1=t(L,N,R1), up(R,X,S,W,R1,I).
+
+change(none,N,N1) :- true | N1=N.
+change(upper(F),[X,V,Up,Lo,U,L],N1) :- true |
+    s_util:append(U,[F],U1), N1=[X,V,Up,Lo,U1,L].
+change(lower(F),[X,V,Up,Lo,U,L],N1) :- true |
+    s_util:append(L,[F],L1), N1=[X,V,Up,Lo,U,L1].
+change(bounds(V,Up,Lo),[X,_,_,_,U,L],N1) :- true | N1=[X,V,Up,Lo,U,L].

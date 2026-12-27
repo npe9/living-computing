@@ -1,0 +1,328 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_value, the arithmetic on SAM's
+% data.
+%
+% DOCUMENTED: IFS 27 abstract, the list of data: integers and rational
+% numbers, residue class rings of the rational integers, algebraic
+% extension fields, polynomials and rational functions, expressions with
+% exp and log, vectors and matrices, lists.
+% OURS: the forms.
+%   - An integer or a polynomial (sam_polynomial); {q, N, D}, the rational
+%     function N / D: no common factor, D not 1, its first integer positive,
+%     and no algebraic number in D.
+%   - {m, P, F}: F's coefficients are residues modulo the integer P > 1.
+%   - a list: a vector; a list of lists of one length: a matrix.
+% Every method's second argument is the session's sam_table.
+% LABEL: OURS (the data documented, the forms not)
+
+class sam_value has
+
+:add(_, T, A, B, C) :- !, add(T, A, B, C);
+:subtract(_, T, A, B, C) :- !, negate(T, B, B1), add(T, A, B1, C);
+:multiply(_, T, A, B, C) :- !, mul(T, A, B, C);
+:divide(_, T, A, B, C) :- !, divide(T, A, B, C);
+:negate(_, T, A, B) :- !, negate(T, A, B);
+:power(_, T, A, N, B) :- !, power(T, A, N, B);
+:residue(_, T, A, P, B) :- !, residue(T, A, P, B);
+% N / D of a rational function
+:parts(_, A, N, D) :- !, parts(A, N, D);
+:quotient(_, T, N, D, A) :- !, normal(T, N, D, A);
+:derivative(_, T, V, A, B) :- !, derivative(T, V, A, B);
+:substitute(_, T, V, G, A, B) :- !, substitute(T, V, G, A, B);
+:exponential(_, T, A, B) :- !, exponential(T, A, B);
+:logarithm(_, T, A, B) :- !, logarithm(T, A, B);
+:square_root(_, T, A, B) :- !, square_root(T, A, B);
+% the variables of A that V has a part in: V itself, and exp and log of it
+:depending(_, T, V, A, Vs) :- !, variables(A, Us), depending(Us, T, V, Vs);
+:variables(_, A, Vs) :- !, variables(A, Vs);
+:determinant(_, T, M, D) :- !, determinant(M, T, D);
+:transpose(_, M, N) :- !, transpose(M, N);
+:inverse(_, T, M, N) :- !, inverse(M, T, N);
+
+local
+
+number({big, _, _}) :- !;
+number(N) :- integer(N);
+
+parts({q, N, D}, N1, D1) :- !, N1 = N, D1 = D;
+parts({p, V, S}, {p, V, S}, 1) :- !;
+parts(N, N, 1) :- number(N);
+
+% N / D in its form
+normal(T, N, D, A) :- D \== 0, :get_rules(T, Rs), normal_by(Rs, N, D, A);
+
+normal_by([], N, D, A) :- !, lowest(N, D, A);
+normal_by(Rs, N, D, A) :- :reduce(#sam_algebraic, Rs, D, D1), D1 \== 0, :inverse(#sam_algebraic, Rs, D1, S, R),
+        :multiply(#sam_polynomial, N, S, N1), :reduce(#sam_algebraic, Rs, N1, N2), lowest(N2, R, A);
+
+lowest(N, 1, N) :- !;
+lowest(N, D, A) :- :gcd(#sam_polynomial, N, D, G), :exact(#sam_polynomial, N, G, N1), :exact(#sam_polynomial, D, G, D1),
+        :first_integer(#sam_polynomial, D1, F), :sign(#sam_integer, F, S), signed(S, N1, D1, A);
+
+signed(-1, N, D, A) :- !, :negate(#sam_polynomial, N, N1), :negate(#sam_polynomial, D, D1), over(D1, N1, A);
+signed(_, N, D, A) :- over(D, N, A);
+
+over(1, N, N) :- !;
+over(D, N, {q, N, D});
+
+plain({q, _, _}) :- !, fail;
+plain({m, _, _}) :- !, fail;
+plain({p, _, _}) :- !;
+plain(N) :- number(N);
+
+add(T, A, B, C) :- plain(A), plain(B), !, :add(#sam_polynomial, A, B, C1), reduced(T, C1, C);
+add(_, [], [], []) :- !;
+add(T, [A | As], [B | Bs], [C | Cs]) :- !, add(T, A, B, C), add(T, As, Bs, Cs);
+add(T, {m, P, A}, B, C) :- !, same_ring(T, B, P, B1), :add(#sam_polynomial, A, B1, D), ring(D, P, C);
+add(T, A, {m, P, B}, C) :- !, add(T, {m, P, B}, A, C);
+add(T, A, B, C) :- parts(A, Na, Da), parts(B, Nb, Db), pmul(Na, Db, X), pmul(Nb, Da, Y), :add(#sam_polynomial, X, Y, N),
+        pmul(Da, Db, D), normal(T, N, D, C);
+
+pmul(A, B, C) :- :multiply(#sam_polynomial, A, B, C);
+
+reduced(T, A, B) :- :get_rules(T, Rs), reduced_by(Rs, A, B);
+
+reduced_by([], A, A) :- !;
+reduced_by(Rs, A, B) :- :reduce(#sam_algebraic, Rs, A, B);
+
+negate(_, [], []) :- !;
+negate(T, [A | As], [B | Bs]) :- !, negate(T, A, B), negate(T, As, Bs);
+negate(_, {m, P, A}, C) :- !, :negate(#sam_polynomial, A, B), ring(B, P, C);
+negate(_, {q, N, D}, {q, M, D}) :- !, :negate(#sam_polynomial, N, M);
+negate(_, A, B) :- :negate(#sam_polynomial, A, B);
+
+mul(T, A, B, C) :- plain(A), plain(B), !, pmul(A, B, C1), reduced(T, C1, C);
+mul(T, [A | As], [B | Bs], C) :- !, list_product(T, [A | As], [B | Bs], C);
+mul(T, [A | As], B, C) :- !, scaled([A | As], B, T, C);
+mul(T, A, [B | Bs], C) :- !, scaled([B | Bs], A, T, C);
+mul(T, {m, P, A}, B, C) :- !, same_ring(T, B, P, B1), pmul(A, B1, D), ring(D, P, C);
+mul(T, A, {m, P, B}, C) :- !, mul(T, {m, P, B}, A, C);
+mul(T, A, B, C) :- parts(A, Na, Da), parts(B, Nb, Db), pmul(Na, Nb, N), pmul(Da, Db, D), normal(T, N, D, C);
+
+scaled([], _, _, []) :- !;
+scaled([A | As], B, T, [C | Cs]) :- mul(T, A, B, C), scaled(As, B, T, Cs);
+
+% matrix by matrix, matrix by vector, vector by matrix, inner product
+list_product(T, [[A | R] | M], [[B | S] | N], C) :- !, transpose([[B | S] | N], Nt), rows_product([[A | R] | M], Nt, T, C);
+list_product(T, [[A | R] | M], V, C) :- !, row_product([[A | R] | M], V, T, C);
+list_product(T, V, [[B | S] | N], C) :- !, transpose([[B | S] | N], Nt), row_product(Nt, V, T, C);
+list_product(T, V, W, C) :- inner(V, W, T, 0, C);
+
+rows_product([], _, _, []) :- !;
+rows_product([R | M], Nt, T, [C | Cs]) :- row_product(Nt, R, T, C), rows_product(M, Nt, T, Cs);
+
+row_product([], _, _, []) :- !;
+row_product([R | M], V, T, [C | Cs]) :- inner(R, V, T, 0, C), row_product(M, V, T, Cs);
+
+inner([], [], _, C, C) :- !;
+inner([A | V], [B | W], T, C0, C) :- mul(T, A, B, X), add(T, C0, X, C1), inner(V, W, T, C1, C);
+
+divide(T, {m, P, A}, B, C) :- !, same_ring(T, B, P, B1), ring_quotient(A, B1, P, C);
+divide(T, A, {m, P, B}, C) :- !, same_ring(T, A, P, A1), ring_quotient(A1, B, P, C);
+divide(T, [A | As], B, C) :- !, divide(T, 1, B, B1), scaled([A | As], B1, T, C);
+divide(T, A, B, C) :- parts(A, Na, Da), parts(B, Nb, Db), Nb \== 0, pmul(Na, Db, N), pmul(Da, Nb, D), normal(T, N, D, C);
+
+% by an integer with an inverse modulo P only
+ring_quotient(A, B, P, C) :- number(B), inverse_modulo(B, P, K), pmul(A, K, D), ring(D, P, C);
+
+inverse_modulo(B, P, K) :- inverse_modulo(P, B, 0, 1, K);
+
+inverse_modulo(_, 1, _, S, K) :- !, K = S;
+inverse_modulo(A, B, S0, S1, K) :- B \== 0, :divide(#sam_integer, A, B, Q, R), :multiply(#sam_integer, Q, S1, X),
+        :subtract(#sam_integer, S0, X, S2), inverse_modulo(B, R, S1, S2, K);
+
+% a value of the ring: a residue modulo the same P, an integer polynomial,
+% or a fraction whose denominator has an inverse
+same_ring(_, {m, P, B}, P, B1) :- !, B1 = B;
+same_ring(T, {q, N, D}, P, B) :- !, residue(T, {q, N, D}, P, {m, P, B});
+same_ring(_, B, P, C) :- plain(B), ring(B, P, {m, P, C});
+
+residue(_, {m, Q, A}, P, B) :- !, :exact(#sam_integer, Q, P, _), ring(A, P, B);
+residue(_, [], _, []) :- !;
+residue(T, [A | As], P, [B | Bs]) :- !, residue(T, A, P, B), residue(T, As, P, Bs);
+residue(_, {q, N, D}, P, B) :- !, ring_quotient(N, D, P, B);
+residue(_, A, P, B) :- ring(A, P, B);
+
+ring(A, P, {m, P, B}) :- ring_part(A, P, B);
+
+ring_part({p, V, S}, P, B) :- !, ring_terms(S, P, R), :from_terms(#sam_polynomial, V, R, B);
+ring_part(N, P, M) :- :modulo(#sam_integer, N, P, M);
+
+ring_terms([], _, []) :- !;
+ring_terms([{E, C} | S], P, R) :- ring_part(C, P, D), ring_term(D, E, R, R1), ring_terms(S, P, R1);
+
+ring_term(0, _, R, R) :- !;
+ring_term(D, E, [{E, D} | R], R);
+
+power(T, A, N, B) :- integer(N), N < 0, !, M = 0 - N, power(T, A, M, C), inverse_of(C, T, B);
+power(_, _, 0, 1) :- !;
+power(_, A, 1, A) :- !;
+power(T, {q, N, D}, E, {q, N1, D1}) :- :get_rules(T, []), !, :power(#sam_polynomial, N, E, N1), :power(#sam_polynomial, D, E, D1);
+power(T, A, N, B) :- divide_with_remainder(N, 2, M, R), power(T, A, M, C), mul(T, C, C, D), odd(R, T, A, D, B);
+
+inverse_of([R | M], T, B) :- !, inverse([R | M], T, B);
+inverse_of(C, T, B) :- divide(T, 1, C, B);
+
+odd(0, _, _, D, D) :- !;
+odd(_, T, A, D, B) :- mul(T, A, D, B);
+
+% ---- the variables of a value
+
+variables({q, N, D}, Vs) :- !, :variables(#sam_polynomial, N, Us), :variables(#sam_polynomial, D, Ws), joined(Ws, Us, Vs);
+variables({m, _, A}, Vs) :- !, :variables(#sam_polynomial, A, Vs);
+variables(A, Vs) :- :variables(#sam_polynomial, A, Vs);
+
+joined([], Vs, Vs) :- !;
+joined([V | Vs], Us, Ws) :- one_more(Us, V, Us1), joined(Vs, Us1, Ws);
+
+one_more([], V, [V]) :- !;
+one_more([V | T], V, R) :- !, R = [V | T];
+one_more([U | T], V, [V, U | T]) :- V < U, !;
+one_more([U | T], V, [U | R]) :- one_more(T, V, R);
+
+depending([], _, _, []) :- !;
+depending([V | Us], T, V, R) :- !, R = [V | Vs], depending(Us, T, V, Vs);
+depending([U | Us], T, V, R) :- U < 100, :shown(T, U, {Kind, Arg}), Kind \== roots, variables(Arg, Ws), depending(Ws, T, V, [_ | _]), !,
+        R = [U | Vs], depending(Us, T, V, Vs);
+depending([_ | Us], T, V, Vs) :- depending(Us, T, V, Vs);
+
+% ---- differentiation by V
+
+derivative(_, _, [], []) :- !;
+derivative(T, V, [A | As], [B | Bs]) :- !, derivative(T, V, A, B), derivative(T, V, As, Bs);
+derivative(_, V, {m, P, A}, B) :- !, :derivative(#sam_polynomial, V, A, C), ring(C, P, B);
+derivative(T, V, {q, N, D}, B) :- !, derivative(T, V, N, N1), derivative(T, V, D, D1), mul(T, N1, D, X), mul(T, N, D1, Y),
+        negate(T, Y, Z), add(T, X, Z, U), pmul(D, D, W), divide(T, U, W, B);
+derivative(T, V, A, B) :- :variables(#sam_polynomial, A, Us), by_each(Us, T, V, A, 0, B);
+
+by_each([], _, _, _, B, B) :- !;
+by_each([U | Us], T, V, A, B0, B) :- inner_derivative(U, T, V, D), by_one(D, U, T, A, B0, B1), by_each(Us, T, V, A, B1, B);
+
+by_one(0, _, _, _, B, B) :- !;
+by_one(D, U, T, A, B0, B) :- :derivative(#sam_polynomial, U, A, P), mul(T, P, D, X), add(T, B0, X, B);
+
+inner_derivative(V, _, V, 1) :- !;
+inner_derivative(U, T, V, D) :- U < 100, !, :shown(T, U, {Kind, Arg}), kernel_derivative(Kind, U, Arg, T, V, D);
+inner_derivative(_, _, _, 0);
+
+kernel_derivative(exp, U, Arg, T, V, D) :- !, derivative(T, V, Arg, A), :variable(#sam_polynomial, U, X), mul(T, X, A, D);
+kernel_derivative(log, _, Arg, T, V, D) :- !, derivative(T, V, Arg, A), divide(T, A, Arg, D);
+
+% ---- A with G for V, inside exp and log too
+
+substitute(_, _, _, [], []) :- !;
+substitute(T, V, G, [A | As], [B | Bs]) :- !, substitute(T, V, G, A, B), substitute(T, V, G, As, Bs);
+substitute(T, V, G, {q, N, D}, B) :- !, substitute(T, V, G, N, X), substitute(T, V, G, D, Y), divide(T, X, Y, B);
+substitute(T, V, G, {m, P, A}, B) :- !, same_ring(T, G, P, G1), :substitute(#sam_polynomial, V, G1, A, C), ring(C, P, B);
+substitute(T, V, G, A, B) :- plain(G), :variables(#sam_polynomial, A, Us), no_kernel(Us, T, V), !,
+        :substitute(#sam_polynomial, V, G, A, C), reduced(T, C, B);
+substitute(T, V, G, {p, U, S}, B) :- !, for_variable(U, T, V, G, X), horner(S, X, T, V, G, 0, 0, B);
+substitute(_, _, _, A, A);
+
+no_kernel([], _, _) :- !;
+no_kernel([U | Us], T, V) :- not_inside(U, T, V), no_kernel(Us, T, V);
+
+not_inside(V, _, V) :- !;
+not_inside(U, T, V) :- depending([U], T, V, []);
+
+for_variable(V, _, V, G, G) :- !;
+for_variable(U, T, V, G, X) :- U < 100, :shown(T, U, {Kind, Arg}), Kind \== roots, !, substitute(T, V, G, Arg, A), kernel_of(Kind, T, A, X);
+for_variable(U, _, _, _, X) :- :variable(#sam_polynomial, U, X);
+
+kernel_of(exp, T, A, X) :- !, exponential(T, A, X);
+kernel_of(log, T, A, X) :- !, logarithm(T, A, X);
+
+% B0 is the sum so far, to be multiplied by X^(E - the next exponent)
+horner([], X, T, _, _, E, B0, B) :- !, power(T, X, E, P), mul(T, B0, P, B);
+horner([{F, C} | S], X, T, V, G, E, B0, B) :- substitute(T, V, G, C, D), step_down(E, F, T, X, B0, B1), add(T, B1, D, B2),
+        horner(S, X, T, V, G, F, B2, B);
+
+step_down(_, _, _, _, 0, B) :- !, B = 0;
+step_down(E, F, T, X, B0, B) :- N = E - F, power(T, X, N, P), mul(T, B0, P, B);
+
+% ---- exp, log and square roots
+
+% exp(0) = 1, exp(log(A)) = A, exp(n U) = exp(U)^n when exp(U) is there; OURS
+exponential(_, 0, 1) :- !;
+exponential(T, {p, V, [{1, 1}]}, B) :- V < 100, :shown(T, V, {log, A}), !, B = A;
+exponential(T, A, B) :- :get_kernels(T, Ks), multiple(Ks, T, A, V, N), !, :variable(#sam_polynomial, V, X), power(T, X, N, B);
+exponential(T, A, B) :- :kernel(T, exp, A, V), :variable(#sam_polynomial, V, B);
+
+multiple([{V, exp, U} | _], T, A, V1, N) :- divide(T, A, U, N1), integer(N1), !, V1 = V, N = N1;
+multiple([_ | Ks], T, A, V, N) :- multiple(Ks, T, A, V, N);
+
+logarithm(_, 1, 0) :- !;
+logarithm(T, {p, V, [{1, 1}]}, B) :- V < 100, :shown(T, V, {exp, A}), !, B = A;
+logarithm(T, A, B) :- A \== 0, :kernel(T, log, A, V), :variable(#sam_polynomial, V, B);
+
+% the square root of an integer: its square part outside, the rest a new
+% algebraic number; it must be a new one: X^2 - N irreducible over the
+% numbers there are (TR-329 p. 3), else its value there
+square_root(T, {q, N, D}, B) :- number(N), number(D), !, :multiply(#sam_integer, N, D, M), square_root(T, M, C), divide(T, C, D, B);
+square_root(_, 0, 0) :- !;
+square_root(T, N, B) :- number(N), :sign(#sam_integer, N, S), :abs(#sam_integer, N, A), square_part(2, A, 1, R, F),
+        :multiply(#sam_integer, S, R, M), root_of(M, T, X), mul(T, F, X, B);
+
+% A = R F^2, R without the square of a number below 1000 (OURS limit)
+square_part(1000, A, F0, R, F) :- !, square_rest(A, F0, R, F);
+square_part(K, A, F0, R, F) :- K2 = K * K, :compare(#sam_integer, K2, A, S), S =< 0, !, square_by(K, K2, A, F0, R, F);
+square_part(_, A, F, A, F);
+
+square_by(K, K2, A, F0, R, F) :- :exact(#sam_integer, A, K2, A1), !, :multiply(#sam_integer, F0, K, F1), square_part(K, A1, F1, R, F);
+square_by(K, _, A, F0, R, F) :- K1 = K + 1, square_part(K1, A, F0, R, F);
+
+square_rest(A, F0, R, F) :- :square_root(#sam_integer, A, Q), :multiply(#sam_integer, Q, Q, A), !, R = 1, :multiply(#sam_integer, F0, Q, F);
+square_rest(A, F, A, F);
+
+root_of(1, _, 1) :- !;
+root_of(M, T, X) :- :number(T, {sqrt, M}, V), !, :variable(#sam_polynomial, V, X);
+root_of(M, T, X) :- :next_number(T, V), :negate(#sam_integer, M, M1), P = {p, V, [{2, 1}, {0, M1}]},
+        :adjoin(#sam_field, T, {sqrt, M}, V, P, X);
+
+% ---- matrices
+
+transpose([[] | _], []) :- !;
+transpose(M, [C | N]) :- heads(M, C, M1), transpose(M1, N);
+
+heads([], [], []) :- !;
+heads([[X | R] | M], [X | C], [R | M1]) :- heads(M, C, M1);
+
+determinant([], _, 1) :- !;
+determinant(M, T, D) :- pivot(M, 1, S, [X | R], Rest), !, cleared(Rest, X, R, T, M1), determinant(M1, T, D1), mul(T, X, D1, D2),
+        mul(T, S, D2, D);
+determinant(_, _, 0);
+
+pivot([[X | R] | M], S, S, [X | R], M) :- zero(X, no), !;
+pivot([R | M], S0, S, P, [R | Rest]) :- S1 = 0 - S0, pivot(M, S1, S, P, Rest);
+
+zero(0, yes) :- !;
+zero({m, _, 0}, yes) :- !;
+zero(_, no);
+
+cleared([], _, _, _, []) :- !;
+cleared([[Y | S] | M], X, R, T, [S1 | M1]) :- divide(T, Y, X, K), negate(T, K, K1), row_added(S, K1, R, T, S1), cleared(M, X, R, T, M1);
+
+row_added([], _, [], _, []) :- !;
+row_added([A | S], K, [B | R], T, [C | S1]) :- mul(T, K, B, D), add(T, A, D, C), row_added(S, K, R, T, S1);
+
+% by elimination on [M | I]
+inverse(M, T, N) :- determinant(M, T, D), zero(D, no), length(M, 0, K), joined_identity(M, 0, K, A), gauss(K, A, T, N);
+
+length([], N, N) :- !;
+length([_ | T], N0, N) :- N1 = N0 + 1, length(T, N1, N);
+
+joined_identity([], _, _, []) :- !;
+joined_identity([R | M], I, K, [S | A]) :- unit(0, K, I, U), append(R, U, S), I1 = I + 1, joined_identity(M, I1, K, A);
+
+unit(K, K, _, []) :- !;
+unit(J, K, J, [1 | U]) :- !, J1 = J + 1, unit(J1, K, J, U);
+unit(J, K, I, [0 | U]) :- J1 = J + 1, unit(J1, K, I, U);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+% K columns to go; the pivot's row goes last, so the rows end in order
+gauss(0, A, _, A) :- !;
+gauss(K, A, T, N) :- pivot(A, 1, _, [X | R], Rest), divide(T, 1, X, Y), scaled(R, Y, T, R1), cleared(Rest, 1, R1, T, A1),
+        append(A1, [R1], A2), K1 = K - 1, gauss(K1, A2, T, N);
+
+end.

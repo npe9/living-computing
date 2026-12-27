@@ -419,7 +419,7 @@ class PmacsFeatures(test_espc.Window):
     def test_other_window_one_view(self):
         # C-x 2, C-x o (the lower view), C-x b (another buffer there), C-x 1
         # (that view kept): C-x o shows the hidden `feat`; again, the other
-        base = [C_X, '2', C_X, 'o', C_X, 'b', C_X, '1']
+        base = [C_X, '2', C_X, 'o', C_X, 'b', RET, C_X, '1']
         m, fr = self.feat(*base)
         name = K.resolve(m.get_slot(self.buffer(m), 'name')).text
         self.assertNotEqual(name, 'feat')

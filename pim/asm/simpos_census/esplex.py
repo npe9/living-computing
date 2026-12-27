@@ -133,6 +133,16 @@ def jis_decode(raw):
         if b in (0x0a, 0x0d):
             out.append(chr(b)); i += 1
             continue
+        if mode == 'k' and raw[i:i + 2] == b'~~':
+            # DESQ (IFS No.64, 2026-12-26): 0x7E7E, the last cell of the
+            # code and in no character set, is layout, a full-width blank:
+            # the held desq predic.esp:2119 has four of them between a
+            # goal's `)` and its `,` in a clause the PSI compiled
+            # (INFERENCE: an editor's fill; the only four in the held ESP
+            # files, MEASURED); before, they ended the clause's term and
+            # it was dropped with the 34 that call it
+            out.append('\u3000'); i += 2
+            continue
         if mode == 'k' and 0x21 <= b < 0x7f and i + 1 < n and 0x21 <= raw[i + 1] < 0x7f:
             try:
                 out.append(bytes([b | 0x80, raw[i + 1] | 0x80]).decode('euc_jp'))
@@ -163,6 +173,63 @@ def jis_decode(raw):
     return ''.join(out), bad
 
 
+# sme (IFS No.32, 2026-12-27): JIS rows 0x29-0x2f, in no JIS X 0208 table
+# but in the PSI's own fonts (rows 0x2b-0x2e: psi/fonts/README.md, the held
+# grape_16.font), written in an EUC file as any other row: sm_image.esp:273
+# `{"\\xab\\xa3",common,up,_}` is the code 0x2b23, an arrow up.  Python's
+# euc_jp refuses the pair, and with it the whole file fell to latin-1 (sme:
+# 34 predicates refused).  Carried as private-use characters (OURS), which
+# psi/espc.py jis_code maps back
+PUA_ROWS = 0xE100
+ROWS = range(0x29, 0x30)
+PUA_2B = PUA_ROWS + (0x2b - ROWS[0]) * 0x80      # row 0x2B's first (sjis_decode)
+
+
+def euc_rows(raw):
+    """RAW decoded as EUC-JP with the rows ROWS allowed; UnicodeDecodeError
+    as the codec's for anything else it does not know"""
+    out, at = [], 0
+    while True:
+        try:
+            return ''.join(out) + raw[at:].decode('euc_jp')
+        except UnicodeDecodeError as e:
+            k = at + e.start
+            pair = raw[k:k + 2]
+            if len(pair) < 2 or pair[0] - 0x80 not in ROWS or not 0xa1 <= pair[1] <= 0xfe:
+                raise
+            out.append(raw[at:k].decode('euc_jp'))
+            out.append(chr(PUA_ROWS + (pair[0] - 0x80 - ROWS[0]) * 0x80 + (pair[1] & 0x7f)))
+            at = k + 2
+
+
+def sjis_decode(raw):
+    """Shift-JIS with the PSI's extension row 0x2B, which JIS X 0208 leaves
+    undefined, or None if RAW is not that (cbcdss, IFS No.69, 2026-12-27:
+    the whole archive is Shift-JIS, and nine of its files hold the pairs
+    0x8640-0x8643, JIS 0x2B21-0x2B24, on which Python's shift_jis stops;
+    before, those files were read as latin-1).  The four are `→ ← ↑ ↓`:
+    HELD-SOURCE the items' codes right, left, up, down (cbcdss b_w_man.esp
+    :499-500), and the held grape_16 font's glyphs at those codes
+    (psi/fonts/README.md).  Carried as private-use characters (OURS), which
+    psi/espc.py jis_code maps back.  Any other undefined pair: None"""
+    out, i, n = [], 0, len(raw)
+    while i < n:
+        b = raw[i]
+        if b < 0x80 or 0xa1 <= b <= 0xdf:
+            out.append(raw[i:i + 1].decode('shift_jis')); i += 1
+            continue
+        pair = raw[i:i + 2]
+        if pair[0] == 0x86 and len(pair) == 2 and 0x40 <= pair[1] <= 0x9e and pair[1] != 0x7f:
+            out.append(chr(PUA_2B + pair[1] - (0x1f if pair[1] < 0x7f else 0x20)))
+        else:
+            try:
+                out.append(pair.decode('shift_jis'))
+            except UnicodeDecodeError:
+                return None
+        i += 2
+    return ''.join(out)
+
+
 def decode(raw):
     """bytes -> (str, encoding label)."""
     if b'\x1b' in raw:
@@ -173,6 +240,14 @@ def decode(raw):
             return raw.decode(enc), enc
         except UnicodeDecodeError:
             pass
+        if enc == 'euc_jp':
+            try:
+                return euc_rows(raw), 'euc_jp'
+            except UnicodeDecodeError:
+                pass
+    t = sjis_decode(raw)
+    if t is not None:
+        return t, 'shift_jis+2b'
     return raw.decode('latin-1'), 'latin-1'
 
 
@@ -302,7 +377,10 @@ def tokenize(text):
             while j < n and text[j] in SYMCH:
                 j += 1
             s = text[i:j]
-            if s == '.' and (j >= n or text[j].isspace() or text[j] == '%'):
+            # NUL padding right after the last `end.` (examds, IFS No.67,
+            # 2026-12-27: main/exit_check.esp and six more, MEASURED with od; sme's files too)
+            # is layout as above, so the stop ends the clause
+            if s == '.' and (j >= n or text[j].isspace() or text[j] in '%\x00'):
                 toks.append(('end', '.', line, ws))
                 i = j
                 ws = True
@@ -339,6 +417,19 @@ def tokenize(text):
                 # name, top_down.esp:93 '****'), which split into four
                 # infix `*` and dropped phase(Class,execute)
                 if any(p in OPS and OPS[p][0] is None for p in parts[1:]):
+                    parts = [s]
+                # nor when nothing follows that an operand could be: a run
+                # right before `,` `)` `]` `}` or `|` is an atom standing as
+                # an argument (DESQ, IFS No.64, 2026-12-26: qucomp/
+                # operat1.esp:114, :140 `:add_operator(Op_pool, :=:, xfx,
+                # 700)`, HELD-SOURCE, read before as `:=` and `:`; the same
+                # DEC-10 rule, INFERENCE); and examds (IFS No.67, 2026-12-27)
+                # load_data.esp:207-209 `:add_operator(Op,(-:),xfx,1100)`,
+                # `(-::)`, `(-:::)`: the atoms -:, -::, -:::, read before as
+                # the arithmetic `- (:)`
+                # nor (cbcdss, IFS No.69, 2026-12-27) analyzer.esp:63, psData.esp:59
+                # `:add_operator(OPP,::,xfx,900)`: the atom `::`
+                elif len(parts) > 1 and re.compile(r'\s*[,)\]}|]').match(text, j):
                     parts = [s]
             first = True
             for p in parts:
@@ -422,6 +513,19 @@ class Reader:
             out.append(self.parse(999))
         return out
 
+    def quoted_prefix(self, v, nt):
+        """A quoted atom V is a prefix operator before the token NT.
+        HELD-SOURCE: MENDELS tsl_input.esp:788-828 change_spc_operator/2
+        writes its declared operators quoted, `('**' InternalP)`,
+        `(P '&&' Q)`, `'<>' halt '&&' '**'(...)`, so ICOT's reader took a
+        quoted atom as the operator it names (the MENDELS formula step,
+        2026-12-27).  Only where a term starts at NT and NT is no infix
+        operator, i.e. where an atom could not be followed by NT; an
+        infix one (parse) likewise follows a complete operand.  Both were
+        syntax errors before, so no text that read reads otherwise."""
+        return (v in OPS and OPS[v][0] is not None and self.starts_term(nt)
+                and not (nt[0] in ('atom', 'qatom') and nt[1] in OPS and OPS[nt[1]][1]))
+
     def primary(self, maxp):
         tok = self.nxt()
         typ, v, line = tok[0], tok[1], tok[2]
@@ -479,14 +583,29 @@ class Reader:
                 a = self.args()
                 self.expect(')')
                 return ['cmp', v, a, line], 0
-            if typ == 'atom' and v in OPS:
+            if (typ == 'atom' or self.quoted_prefix(v, nt)) and v in OPS:
                 pre, inf, post = OPS[v]
                 if pre:
                     # '-' followed by number: negative literal
                     if v == '-' and nt[0] == 'num' and not nt[3]:
                         self.nxt()
                         return ['num', '-' + nt[1], line], 0
-                    if self.functor_at(0) or self.starts_term(nt) and not (
+                    # the back-quote before a cut, `` `! `` (TM-388 §3.7.2 (5),
+                    # p.71: ` before a term; examds, IFS No.67, 2026-12-27:
+                    # know_win.esp:89 `...),`!;`): the cut is the operand when
+                    # nothing that opens a term follows it; before, the infix
+                    # `!` ended the term and the clause was dropped
+                    if v == '`' and nt[0] == 'atom' and nt[1] == '!' and not self.starts_term(self.peek(1)):
+                        self.nxt()
+                        return ['cmp', v, [['atom', '!', nt[2]]], line], 0
+                    # `nature *, a, b;`: the `*`, the class itself among its
+                    # superclasses, first in the list (sme b_tree.esp:2129,
+                    # IFS No.32, 2026-12-27; celplace main.esp:10 has it
+                    # second; cbcdss b_tree.esp:2120, IFS No.69, alone): an
+                    # atom, not the operator
+                    star = (v == 'nature' and nt[0] == 'atom' and nt[1] == '*'
+                            and (self.peek(1)[0] == 'eof' or self.peek(1)[1] in (',', ';')))
+                    if star or self.functor_at(0) or self.starts_term(nt) and not (
                             nt[0] == 'atom' and nt[1] in OPS and OPS[nt[1]][1]
                             and not OPS[nt[1]][0] and nt[0] != 'punct'):
                         ptyp, pp = pre
@@ -519,7 +638,15 @@ class Reader:
                 name = ','
             elif typ == 'punct' and v == '|':
                 name = '|'
-            elif typ == 'atom' and v in OPS:
+            elif typ in ('atom', 'qatom') and v in OPS:
+                # (a quoted one: quoted_prefix's note)
+                name = v
+            elif typ == 'qatom' and v in OPS and OPS[v][1] and self.starts_term(self.peek(1)):
+                # a quoted operator name between two terms is the operator
+                # (DESQ, IFS No.64, 2026-12-26: assertretract.esp:146 `Data
+                # '=..' [Predicate|Args]`, HELD-SOURCE; quotes do not
+                # change an atom, INFERENCE); before, `trailing tokens` and
+                # the clause was dropped
                 name = v
             else:
                 break

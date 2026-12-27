@@ -1,0 +1,19 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  The net print receive process of remote print
+% (2026-12-27; IPSJ 114017 p2; standin/net_print.esp has the sources and
+% what is ours; psi/readme/spooler.md).
+%
+% the net print receive process, on the other PSI
+class net_print_receive has
+nature as_program;
+instance
+attribute node := "", circuit := 0, reply := 0;
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2); body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:goal(P) :- C = P!circuit, :get(C, {open, Name}), :new_buffer(#editor_text_buffer, Name, B), received(C, B),
+        :contents(B, S), :net_received(#net_print, P!node, Name, S), :put(P!reply, received);
+local
+received(C, B) :- :get(C, X), received(X, C, B);
+received({data, S}, C, B) :- !, :insert_string(B, S), received(C, B);
+received(close, _, _);
+end.

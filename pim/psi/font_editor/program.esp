@@ -55,6 +55,7 @@ attribute last := 0;
         FE!superior := S,
         :activate(S),
         :select_window(#coordinator, S),
+        :take_mouse(#coordinator, S),
         :new_edit(#font_store, FE!grid, E),
         FE!edit := E,
         made(FE, char_mode),
@@ -91,6 +92,7 @@ attribute superior := 0, display_mode := char_mode, windows := [],
 :kill(FE) :-
         saved(FE),
         windows_of(FE, Ws), killed_all(Ws),
+        :leave_mouse(#coordinator, FE!superior),
         :kill(FE!superior),
         FE!killed := 1;
 
@@ -100,7 +102,8 @@ attribute superior := 0, display_mode := char_mode, windows := [],
 local
 
 % -- the top level ------------------------------------------------------
-order(FE, _, 'mouse#r', _, _) :- !, said(FE, stopped);
+order(FE, _, 'mouse#r', _, _) :- !, :leave_mouse(#coordinator, FE!superior), said(FE, stopped);
+order(_, _, 'mouse#move', _, _) :- !, fail;
 order(FE, S, Data, X, Y) :-
         :name(S, Name), !,
         traced(FE, Name, Data),
@@ -324,16 +327,28 @@ vector(FE, X0, Y0, X1, Y1, M) :-
 vector2(FE, normal, X1, Y1, M) :- !, point(FE, X1, Y1, M);
 vector2(_, M, _, _, M);
 point(FE, X, Y, M) :-
-        :next_input(FE!superior, S, D, X0, Y0),
+        clicked_input(FE, S, D, X0, Y0),
         :name(S, N),
         pointed(N, D, X0, Y0, X, Y, M);
+% the next input that is not a move of the mouse
+clicked_input(FE, S, D, X, Y) :- :next_input(FE!superior, S0, D0, X0, Y0),
+        clicked_input(FE, S0, D0, X0, Y0, S, D, X, Y);
+clicked_input(FE, _, 'mouse#move', _, _, S, D, X, Y) :- !, clicked_input(FE, S, D, X, Y);
+clicked_input(_, S, D, X, Y, S, D, X, Y);
 pointed(pattern_window, 'mouse#l', X0, Y0, X0, Y0, normal) :- !;
 pointed(_, _, _, _, _, _, abort);
 
-% DRAW (B.3.4 7): the pen follows the mouse; a left click quits (OURS: the
-% mouse positions are read at each input, not between them: the stand-in
-% sends no moves to a window)
-drawing(FE) :- told(FE, "DRAW: click left to quit.");
+% DRAW (B.3.4 7): the pen follows the mouse in the pattern window, painting
+% with the brush; a left click quits, and any other input (RM; since
+% 2026-12-27 the moves reach the window, coordinator.esp take_mouse/2)
+drawing(FE) :- :next_input(FE!superior, S, D, X, Y), :name(S, N), said_draw(FE, N, D),
+        drawing(FE, N, D, X, Y);
+drawing(FE, pattern_window, 'mouse#move', X, Y) :- !,
+        :paint(#font_store, FE!edit, X, Y, FE!grid), drawn(FE, pattern_window), drawing(FE);
+drawing(FE, _, 'mouse#move', _, _) :- !, drawing(FE);
+drawing(_, _, _, _, _);
+said_draw(_, _, 'mouse#move') :- !;
+said_draw(FE, _, _) :- said(FE, draw_quit);
 
 % SCALE (B.3.3 5): a grid size from 5 to 25 (TM-115 p36, p104)
 scaled(FE) :-

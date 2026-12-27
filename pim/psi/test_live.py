@@ -205,7 +205,8 @@ class Live(unittest.TestCase):
 
     def test_live_takeback(self):
         # the live loop (simpos_live.sessions) on a stand-in viewer: the
-        # system menu's `spooler` (its class not stood in: a refusal; until
+        # system menu's `pattern editor` (its class hidden: a refusal;
+        # `spooler` until the spooler manipulator, 2026-12-26; until
         # P1, 2026-12-03, the item was `pmacs`, now a program) is
         # taken back, the session runs again without that batch, and the
         # line typed next reaches the debugger; the events kept replay to
@@ -233,11 +234,13 @@ class Live(unittest.TestCase):
             evs, t, _p = L.compile_script(lines, t)
             return evs, t + 1000
         pre, t, _p = L.compile_script(L.STARTS['debugger'])
-        menu, t = group(['click r 640 560', 'click r 640 560', 'click l 700 669'], t + 1000)
+        menu, t = group(['click r 640 560', 'click r 640 560', 'click l 700 685'], t + 1000)
         line, t = group(['type :create(#process,P).', 'key enter'], t)
         v = FakeViewer([menu, line])
         taken = list(pre)
-        self.assertEqual(L.sessions(v, taken, []), 1)
+        import simpos_tools
+        with simpos_tools.class_not_loaded('pattern_editor'):
+            self.assertEqual(L.sessions(v, taken, []), 1)
         self.assertEqual([e for e in taken if e[1] != 'Q'], pre[:-1] + line)
         peer = L.Peer()
         sess, stop, inp = L.replay(taken, peer)
@@ -1109,8 +1112,12 @@ class LiveMemory(unittest.TestCase):
     # reverse video (pmacs.md §4.2, owner decision 2): with mark_at/2 and
     # input_at/2 in pmacs_display made to fail, the old pin
     # (1032, '7fac8d26ff77e84d', '2272c8bd31c1a92f') still held, every
-    # batch's frame alike, so only the mark cells moved
-    LONG_EDIT = (1032, 'f1063ac4c8cdc517', 'c4ef26161b08922b')
+    # batch's frame alike, so only the mark cells moved.  Re-pinned
+    # 2026-12-26 for C-x b asking a buffer's name (owner decision): the
+    # first 1,011 batches' frames alike, the last 21 the script's `C-x b main
+    # RETURN` and what follows, typed into the text before; the old pin was
+    # (1032, 'f1063ac4c8cdc517', 'c4ef26161b08922b')
+    LONG_EDIT = (1032, 'ec4d17ba3318e1f0', 'c9c6ede466b985c4')
 
     def test_leaf_cuts(self):
         import kl0 as K

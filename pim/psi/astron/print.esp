@@ -1,0 +1,72 @@
+% ASTRON (TM-587) §8.1 ATMS file (2), RECONSTRUCTED-FROM-MANUAL: the output
+% interface of §8.3 (3) (p35-36).  HELD NAMES: :assertion(#print, Name),
+% :assertions(#print), :pmac(#print), the slot print_obj.  The listing's
+% form is not printed anywhere held: OURS, with the names and in/out of
+% Fig. 10 (p40).  :nodes, :justifications, :assumptions, :environments and
+% :nogoods are OURS, in the shape of :assertions.
+
+class print has
+
+% the window written to ("内部情報ウィンドウ", p36)
+attribute print_obj := 0;
+
+:open(C) :- C!print_obj \== 0, !, :clear(C!print_obj);
+:open(C) :- :info_window(#win, W), C!print_obj := W;
+
+% p36: the internal-information window made a pmacs one, from which
+% `:gett(#print!print_obj, X)` reads a term
+:pmac(C) :- closed(C!print_obj), :pmacs_window(#win, W), C!print_obj := W;
+
+:assertion(C, Name) :-
+        melt(#assertion!assertions, As), :named(#basic, Name, As, A), :one_assertion(C, A);
+:assertions(C) :- melt(#assertion!assertions, As), each_assertion(As, C);
+:one_assertion(C, A) :-
+        melt(A!fact, F), N = A!tms_node, :status(N, S),
+        line(C, [n(A!name), n(N!name), t(F), n(S)]);
+
+:nodes(C) :- melt(#node!nodes, Ns), each_node(Ns, C);
+:node(C, N) :-
+        melt(N!datum, D), :status(N, S), melt(N!label, L), melt(N!justifications, Js),
+        :names_string(#basic, L, LS), :names_string(#basic, Js, JS),
+        line(C, [n(N!name), t(D), n(S), s(LS), s(JS)]);
+
+:justifications(C) :- melt(#justification!justifications, Js), each_just(Js, C);
+:justification(C, J) :-
+        melt(J!antecedents, As), :names_string(#basic, As, AS), N = J!consequent,
+        line(C, [n(J!name), s(AS), s("->"), n(N!name), t(J!informant)]);
+
+:assumptions(C) :- melt(#assumption!assumptions, As), each_assumption(As, C);
+:assumption(C, A) :-
+        melt(A!datum, D), :status(A, S), N = A!node,
+        line(C, [n(A!name), t(D), n(S), s("->"), n(N!name)]);
+
+:environments(C) :- melt(#environment!environments, Es), each_env(Es, C);
+:nogoods(C) :- melt(#nogood!nogoods, Es), each_env(Es, C);
+:environment(C, E) :-
+        melt(E!assumptions, As), :names_string(#basic, As, S), :status(E, St),
+        line(C, [n(E!name), s(S), n(St)]);
+
+:line(C, S) :- :putl(C!print_obj, S);
+
+local
+closed(0) :- !;
+closed(W) :- :kill(W);
+each_assertion([], _) :- !;
+each_assertion([A | As], C) :- :one_assertion(C, A), each_assertion(As, C);
+each_node([], _) :- !;
+each_node([N | Ns], C) :- :node(C, N), each_node(Ns, C);
+each_just([], _) :- !;
+each_just([J | Js], C) :- :justification(C, J), each_just(Js, C);
+each_assumption([], _) :- !;
+each_assumption([A | As], C) :- :assumption(C, A), each_assumption(As, C);
+each_env([], _) :- !;
+each_env([E | Es], C) :- :environment(C, E), each_env(Es, C);
+
+line(C, Items) :- texts(Items, Ts), :append(#string, Ts, S), :putl(C!print_obj, S);
+texts([], []) :- !;
+texts([I], [S]) :- !, text(I, S);
+texts([I | Is], [S, "  " | Ss]) :- text(I, S), texts(Is, Ss);
+text(n(A), S) :- :get_atom_string(#symbolizer, A, S);
+text(s(S), S);
+text(t(T), S) :- :term_text(#pmacs_window, 0, T, S);
+end.

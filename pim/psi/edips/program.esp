@@ -1,0 +1,205 @@
+% Edips, the structure editor of SIMPOS 1.x (REC-S20), RECONSTRUCTED-FROM-
+% MANUAL in part.  Compiled by psi/espc.py into the package `edips`
+% (psi/edips.py).  NOT ICOT's code: no manual of Edips is held, only its
+% design (TR-057 PDF p9, TR-087 PDF p8), three screens (TM-143 PDF p3,
+% TM-126 PDF p6, TM-125 PDF p4) and a paragraph (TM-143 p3 (5)).  What they
+% give is RM below; the rest is INFERENCE or OURS, each marked, and listed
+% in psi/readme/edips.md.
+%
+% THE KERNEL is here: the windows, the menu, the dialogues, the orders.  The
+% text and the transducer (the tokens and the operator precedence grammar,
+% TR-087 p8: "Edips consists of the editor kernel and the transducer") are
+% models on the class transducer (psi/edips.py, labelled there).
+
+class edips has
+
+nature as_program;
+
+attribute last := 0, count := 0;
+
+instance
+
+attribute handle := 0, superior := 0, body := 0, mode_line := 0, echo := 0, done := 0,
+          trace := [];
+
+% RM (TM-125 p4, TM-126 p6): the window editor_<n>; in it the text, the mode
+% line `EDIPS(string)[46,27] escher.esp`, under it a small window for the
+% messages.  46 by 27 are the text's columns and rows (MEASURED on TM-125
+% p4 Fig. 2, which shows 27 rows)
+:goal(E) :-
+        #edips!last := E,
+        #edips!count := #edips!count + 1,
+        N = #edips!count,
+        :new_text(#transducer, 61, 28, N, H, Name), E!handle := H,
+        :create(#edips_window, [{position, 20 * N, 20 * N}, {size, 687, 546}, {title, Name},
+                                {margin_flag, off}], S),
+        E!superior := S,
+        :activate(S),
+        pane(S, body, 0, 454, B), E!body := B,
+        pane(S, mode_line, 454, 24, M), E!mode_line := M,
+        pane(S, echo, 478, 48, C), E!echo := C,
+        :select_window(#coordinator, S),
+        shown(E), message(E, ""),
+        repeat, ordered(E), E!done == 1, !,
+        :kill(B), :kill(M), :kill(C), :kill(S);
+
+local
+
+pane(S, Name, Y, Ht, W) :-
+        :create(#edips_pane, [{superior, S}, {position, 0, Y}, {size, 683, Ht}, {label_flag, off},
+                              {margin_flag, off}], W),
+        :set_name(W, Name), :activate(W);
+
+to_slot(X, F) :- list(X), !, freeze(X, F);
+to_slot(X, X);
+said(E, What) :- melt(E!trace, L), freeze([What | L], F), E!trace := F;
+
+% ---- the display: the text, the target in reverse video (TM-143 p3's
+% screen; "ターゲット", the range an order works on), the cursor (TM-125 p4)
+shown(E) :-
+        B = E!body, :clear(B),
+        :lines(#transducer, E!handle, Ls), strings(B, Ls),
+        :marks(#transducer, E!handle, Ms), marked(B, Ms),
+        M = E!mode_line, :clear(M),
+        :mode_text(#transducer, E!handle, T), :draw_string(M, 2, 2, T),
+        :set_title(E!superior, E!superior!title);
+strings(_, []) :- !;
+strings(W, [{X, Y, S} | L]) :- :draw_string(W, X, Y, S), strings(W, L);
+marked(_, []) :- !;
+marked(W, [{X, Y, Wd, Ht} | L]) :- :draw_filled_rectangle(W, X, Y, Wd, Ht, exclusive_or), marked(W, L);
+
+message(E, S) :- W = E!echo, :clear(W), :add_message(#transducer, E!handle, S, Ls), strings(W, Ls);
+
+% ---- the orders -------------------------------------------------------
+ordered(E) :-
+        :next_input(E!superior, S, D, X, Y), :name(S, N),
+        input(E, N, D, X, Y), !;
+ordered(_);
+
+% the mouse points the target and the place shown (TM-143 p3 (5)) RM; how:
+% a click makes the token (string mode: the cursor) there the target, a
+% click on the target widens it to the structure around it, a double click
+% at another place stretches a string target to it (OURS)
+input(E, body, 'mouse#l', X, Y) :- !, :point(#transducer, E!handle, X, Y), shown(E);
+input(E, body, 'mouse#ll', X, Y) :- !, :stretch(#transducer, E!handle, X, Y), shown(E);
+input(E, _, 'mouse#r', _, _) :- !, menu(E);
+% a click on the mode line changes the mode, string or structure (the two
+% modes RM, TM-143 p3 (5); the click OURS)
+input(E, mode_line, 'mouse#l', _, _) :- !, :change_mode(#transducer, E!handle), shown(E);
+input(_, _, D, _, _) :- atom(D), !;
+input(E, _, Code, _, _) :- integer(Code), :typed(#transducer, E!handle, Code), shown(E);
+
+% the EDITOR MENU: its two columns of six RM (TM-143 p3's screen; `exit` is
+% OURS: no held screen shows how Edips ends)
+menu(E) :-
+        :create(#standard_multi_column_menu,
+                [{title, "EDITOR MENU"}, {position, 260, 300}, {size, 460, 170},
+                 {items_list, [[{"kill", string, kill, ""}, {"duplicate", string, duplicate, ""},
+                                {"move", string, move, ""}, {"visit_file", string, visit_file, ""},
+                                {"from_whiteboard", string, from_whiteboard, ""},
+                                {"yank(show_kill)", string, yank, ""}],
+                               [{"meta_kill", string, meta_kill, ""},
+                                {"meta_duplicate", string, meta_duplicate, ""},
+                                {"meta_move", string, meta_move, ""}, {"write_file", string, write_file, ""},
+                                {"to_whiteboard", string, to_whiteboard, ""},
+                                {"file_name", string, file_name, ""}],
+                               [{"exit", string, exit, ""}]]}], M),
+        :activate(M), :select_window(#coordinator, M),
+        :read(M, I), :kill(M), :select_window(#coordinator, E!superior),
+        said(E, I), chosen(E, I);
+
+% kill, duplicate, move work on the target; meta_ on the structure around
+% it (INFERENCE: the names alone are held)
+chosen(E, I) :- target_order(I), !, :order(#transducer, E!handle, I, St), after(E, St), shown(E);
+chosen(E, visit_file) :- !, asked(E, "visit file : ", N), visited(E, N), shown(E);
+chosen(E, write_file) :- !, :file_of(#transducer, E!handle, F), written(E, F);
+chosen(E, file_name) :- !, asked(E, "file name : ", N), named(E, N), shown(E);
+chosen(_, to_whiteboard) :- !, #edips!last \== 0, E = #edips!last,
+        :target_text(#transducer, E!handle, S), :whiteboard(#coordinator, WB), :write(WB, S);
+chosen(E, from_whiteboard) :- !, :whiteboard(#coordinator, WB), :read(WB, S),
+        :insert(#transducer, E!handle, S), shown(E);
+chosen(E, yank) :- !, :kills(#transducer, E!handle, Ks), yanked(E, Ks), shown(E);
+chosen(E, exit) :- !, E!done := 1;
+chosen(_, _);
+
+target_order(kill);
+target_order(meta_kill);
+target_order(duplicate);
+target_order(meta_duplicate);
+target_order(move);
+target_order(meta_move);
+
+% move: the next click says where (OURS); a right click gives it up
+after(E, where) :- !, message(E, "move to where ?"), shown(E), place(E, X, Y), moved(E, X, Y), message(E, "");
+after(E, none) :- !, message(E, "no target");
+after(_, _);
+place(E, X, Y) :- :next_input(E!superior, S, D, X0, Y0), :name(S, N), place(E, N, D, X0, Y0, X, Y);
+place(_, body, 'mouse#l', X, Y, X, Y) :- !;
+place(_, _, 'mouse#r', _, _, nil, nil) :- !;
+place(E, _, _, _, _, X, Y) :- place(E, X, Y);
+moved(E, X, Y) :- :put_moved(#transducer, E!handle, X, Y);
+
+% yank(show_kill): the kills are shown, one is taken (RM the item, the rest
+% INFERENCE)
+yanked(E, []) :- !, message(E, "nothing killed");
+yanked(E, Ks) :-
+        :create(#standard_popup_menu, [{title, "KILLS"}, {items_list, Ks}], M),
+        :activate(M), :read(M, K), :kill(M), :select_window(#coordinator, E!superior),
+        said(E, {yank, K}), yank(E, K);
+yank(E, K) :- integer(K), !, :yank(#transducer, E!handle, K);
+yank(_, _);
+
+% the file's messages RM (TM-126 p6: `reading...`, `PATH >read end`); those
+% of a write INFERENCE
+visited(E, "") :- !;
+visited(E, N) :- message(E, "reading..."), :visit(#transducer, E!handle, N, P), !,
+        :append(#string, [P, " >read end"], M), message(E, M), said(E, read);
+visited(E, _) :- message(E, "no such file");
+written(E, 0) :- !, asked(E, "file name : ", N), named(E, N), :file_of(#transducer, E!handle, F),
+        F \== 0, written(E, F), shown(E);
+written(E, _) :- message(E, "writing..."), :write_text_file(#transducer, E!handle, P), !,
+        :append(#string, [P, " >write end"], M), message(E, M), said(E, written);
+written(E, _) :- message(E, "cannot be written");
+named(_, "") :- !;
+named(E, N) :- :set_file(#transducer, E!handle, N), !;
+named(E, _) :- message(E, "not a file name");
+
+% a question in the message window, the answer typed after it (OURS)
+asked(E, Q, S) :- answer(E, Q, "", S);
+answer(E, Q, S0, S) :- W = E!echo, :clear(W), :append(#string, [Q, S0], T), :draw_string(W, 2, 2, T),
+        :next_input(E!superior, _, C, _, _), answered(E, Q, S0, C, S);
+answered(_, _, S0, 13, S0) :- !;
+answered(E, Q, S0, C, S) :- integer(C), !, :answer_key(#transducer, S0, C, S1), answer(E, Q, S1, S);
+answered(_, _, _, 'mouse#r', "") :- !;
+answered(E, Q, S0, _, S) :- answer(E, Q, S0, S);
+
+end.
+
+class edips_window has
+
+nature as_superior, as_input_buffer, labeled_sash, inferior_window;
+
+instance
+
+attribute name := window;
+:name(W, N) :- N = W!name;
+:next_input(W, Source, Data, X, Y) :- :get(W!buffer, {Source, Data, _, X, Y});
+
+end.
+
+class edips_pane has
+
+nature with_superior_input_buffer, labeled_sash, as_graphics, as_mouse_input, inferior_window;
+
+instance
+
+attribute name := 0;
+:name(W, N) :- N = W!name;
+:set_name(W, N) :- W!name := N;
+:right_click(W, X, Y) :- !, :delivered(W, 'mouse#r', 'mouse#r', X, Y);
+
+end.
+
+% the text and the transducer (psi/edips.py LABELS); no ESP body (OURS)
+class transducer has
+end.

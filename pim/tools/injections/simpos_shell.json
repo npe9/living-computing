@@ -73,19 +73,27 @@
   {
    "name": "exit_port_named_wrong",
    "file": "psi/standin/debugger.esp",
-   "old": "after(D, N, G, A) :- moded(D, A), sent(G), !, port(D, N, \"EXIT\", G, B), moded(D, B);",
-   "new": "after(D, N, G, A) :- moded(D, A), sent(G), !, port(D, N, \"Exit\", G, B), moded(D, B);",
+   "old": "port_name(exit, \"EXIT\");",
+   "new": "port_name(exit, \"Exit\");",
    "expect": [
+    "test_gate_alone",
+    "test_leash_tight_and_length",
+    "test_print_and_retry",
+    "test_redo",
+    "test_retry_below",
+    "test_skip",
+    "test_tm181",
     "test_trace"
    ]
   },
   {
    "name": "string_abbreviated_at_6",
    "file": "psi/simpos_shell.py",
-   "old": "            return '\"%s\"' % (s if len(s) <= 5 else s[:5] + ' ...')",
-   "new": "            return '\"%s\"' % (s if len(s) <= 6 else s[:6] + ' ...')",
+   "old": "(s if not sl or len(s) <= sl else s[:sl] + ' ...')",
+   "new": "(s if not sl or len(s) <= sl + 1 else s[:sl + 1] + ' ...')",
    "expect": [
-    "test_inspector"
+    "test_inspector",
+    "test_tm181"
    ]
   },
   {
@@ -139,9 +147,17 @@
   {
    "name": "spy_ignored",
    "file": "psi/standin/debugger.esp",
-   "old": "exec(D, G) :- D!tracing \\== step, melt(D!spies, Spies), unspied(Spies, G), !, sent(G);",
+   "old": "exec(D, G) :- D!tracing \\== step, melt(D!spies, Spies), unspied(Spies, G), !,\n        below(D, Spies, G);",
    "new": "exec(D, G) :- D!tracing \\== step, !, sent(G);",
-   "expect": ["test_run_error", "test_spy", "test_spy_window"]
+   "expect": [
+    "test_break",
+    "test_inputs",
+    "test_run_error",
+    "test_skip",
+    "test_spy",
+    "test_spy_class",
+    "test_spy_window"
+   ]
   },
   {
    "name": "menu_item_manual_spelling",
@@ -184,17 +200,22 @@
   {
    "name": "retry_as_step",
    "file": "psi/simpos_shell.py",
-   "old": "'retry': 'retry', 'print': 'print'}",
-   "new": "'retry': 'step', 'print': 'print'}",
+   "old": "'retry': 'retry', 'print': 'print',",
+   "new": "'retry': 'step', 'print': 'print',",
    "expect": [
-    "test_print_and_retry"
+    "test_break",
+    "test_gate_alone",
+    "test_print_and_retry",
+    "test_retry_below",
+    "test_skip",
+    "test_spy_class"
    ]
   },
   {
    "name": "print_as_step",
    "file": "psi/simpos_shell.py",
-   "old": "'retry': 'retry', 'print': 'print'}",
-   "new": "'retry': 'retry', 'print': 'step'}",
+   "old": "'retry': 'retry', 'print': 'print',",
+   "new": "'retry': 'retry', 'print': 'step',",
    "expect": [
     "test_print_and_retry"
    ]

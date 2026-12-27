@@ -1,0 +1,107 @@
+%% FLIB (TR-529), RECONSTRUCTED-FROM-MANUAL.  No source is held: the manual
+%% gives each predicate's arguments and meaning, and the bodies are OURS.
+%% Module fel for PDSS (section 2, pp. 5-6): the predicates whose form
+%% differs between PDSS and the Multi-PSI.  mpsi_fel.kl1 is the same module
+%% for PIMOS.  The predicates under "OURS" at the end are not FLIB's: what
+%% the other modules need of each system, kept here as fel's purpose is.
+
+:- module fel.
+:- with_macro pdss.
+:- public open_window/3, open_file/4, timer/1,
+          appendstring/3, appendstring/2, sub_string/5, setsubstring/4, char_to_ascii/2,
+          mini/3, maxi/3, atom_to_name/2, name_to_atom/2, atom_to_number/2,
+          get_code/5, shoen_execute/7, shoen_raise/3, version/2,
+          if_unbound/3, console/2, new_default_string/2, processor/1, supply/2,
+          stats_tag/2.
+
+% 2.1 Virtual device open
+open_window(Stream, Name, Status) :- true |
+    window:create(S1, Name, St), window1(St, Stream, S1, Status).
+window1(success, Stream, S1, Status) :- true | Status = normal, S1 = [show|Stream].
+otherwise.
+window1(_, _, S1, Status) :- true | Status = abnormal, S1 = [].
+
+open_file(Stream, Name, Mode, Status) :- true |
+    file:create(S1, Name, Mode, St), file1(St, Stream, S1, Status).
+file1(success, Stream, S1, Status) :- true | Status = normal, S1 = Stream.
+otherwise.
+file1(_, _, S1, Status) :- true | Status = abnormal, S1 = [].
+
+% The latest PIMOS's messages (p. 5; e-ioctrl.tex): get_count(^normal(C)),
+% on_at(C, ^normal(Now)), on_after(C, ^normal(Now)), Now bound to wake_up,
+% over Micro PIMOS's older ones, each of which carries the rest of the
+% stream (mpimos_timdev.kl1), its status fep#normal
+timer(Stream) :- true | mpimos_timer_device:timer(T), timer1(Stream, T).
+timer1([get_count(R)|S], T) :- true | T = get_count(C, St, T1), timed(St, C, R), timer1(S, T1).
+timer1([on_at(C, R)|S], T) :- true | T = on_at(C, N, St, T1), awaited(St, N, R), timer1(S, T1).
+timer1([on_after(C, R)|S], T) :- true | T = on_after(C, N, St, T1), awaited(St, N, R), timer1(S, T1).
+timer1([], T) :- true | T = [].
+timed(fep#normal, C, R) :- true | R = normal(C).
+otherwise.
+timed(_, _, R) :- true | R = abnormal.
+awaited(fep#normal, N, R) :- true | R = normal(W), woken(N, W).
+otherwise.
+awaited(_, _, R) :- true | R = abnormal.
+woken(N, W) :- wait(N) | W = wake_up.
+
+% 2.2 Strings
+appendstring(A, B, R) :- true | append_string(A, B, R).
+appendstring([], R) :- true | R = "".
+appendstring([S], R) :- true | R = S.
+appendstring([A,B|L], R) :- true | append_string(A, B, C), appendstring([C|L], R).
+sub_string(S, P, L, Sub, Copy) :- true | substring(S, P, L, Sub, Copy).
+setsubstring(S, P, R, New) :- true | set_substring(S, P, R, New).
+% PDSS's strings are ASCII
+char_to_ascii(C, A) :- true | A = C.
+
+% 2.3 Comparison
+mini(A, B, M) :- A =< B | M = A.
+mini(A, B, M) :- A > B | M = B.
+maxi(A, B, M) :- A >= B | M = A.
+maxi(A, B, M) :- A < B | M = B.
+
+% 2.4 Atoms
+atom_to_name(A, N) :- true | atom_name(A, N).
+name_to_atom(N, A) :- true | intern_atom(A, N).
+atom_to_number(A, N) :- true | atom_number(A, N).
+
+% 2.5 Code
+get_code(M, P, A, Code, Status) :- true | predicate_to_code(M, P, A, C), code1(C, Code, Status).
+code1([], _, Status) :- true | Status = abnormal.
+otherwise.
+code1(C, Code, Status) :- true | Code = C, Status = normal.
+
+% 2.6 Shoen.  The reports: raise as the latest PIMOS's exception(raised,
+% ...) here raised(Info, Data); statistics as one integer (p. 6)
+shoen_execute(Code, Argv, Min, Max, Mask, Ctl, Rpt) :- true |
+    'Sho-en':execute(Code, Argv, Min, Max, Mask, Ctl, R), report(R, Rpt).
+report([exception(12, {_, Type, Info}, C, A)|R], Rpt) :- true |
+    C = [], A = {}, Rpt = [raised(Type, Info)|Rpt1], report(R, Rpt1).
+report([statistics({N})|R], Rpt) :- true | Rpt = [statistics(N)|Rpt1], report(R, Rpt1).
+report([], Rpt) :- true | Rpt = [].
+otherwise.
+report([X|R], Rpt) :- true | Rpt = [X|Rpt1], report(R, Rpt1).
+shoen_raise(Tag, Info, Data) :- true | raise(Tag, Info, Data).
+
+% 2.7 Version: the manual's own, 1.0 (p. 1)
+version(Num, Comment) :- true |
+    Num = {1,0}, Comment = "FLIB 1.0 fel for PDSS, reconstructed from TR-529".
+
+% -- OURS ---------------------------------------------------------------
+% if_unbound(X, ^R, ^X1): R yes when X has no value now
+if_unbound(X, R, X1) :- true | unbound(X, V), unbound1(V, R, X1).
+unbound1({X}, R, X1) :- true | R = no, X1 = X.
+otherwise.
+unbound1({_, _, X}, R, X1) :- true | R = yes, X1 = X.
+% console(String, ^Done)
+console(S, D) :- string(S, N, _) | console1(0, N, S, D).
+console1(I, N, S, D) :- I < N, string_element(S, I, C), put_console(C) |
+    I1 := I + 1, console1(I1, N, S, D).
+console1(N, N, _, D) :- true | D = done.
+new_default_string(S, N) :- true | new_string(S, N, 8).
+processor(P) :- true | current_processor(P, _, _).
+% supply(^Control, Control1): a shoen given reductions, at its start and at
+% each resource_low
+supply(C, C1) :- true | C = [add_resource(1000000000),allow_resource_report|C1].
+% stats_tag(^Tag, ^Mask): start_stats's own exception and its shoen's mask
+stats_tag(T, M) :- true | T = 256, M = -1.

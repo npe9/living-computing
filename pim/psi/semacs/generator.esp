@@ -1,0 +1,197 @@
+% SEMACS (TM-784), RECONSTRUCTED-FROM-MANUAL.  The parser generator (p18
+% §3.3): a grammar in the notation of p12-15 (Name.grm) made into the
+% parser's data (Name.ldt) and the grammar guide's (Name.gid).
+%
+% INFERENCE: .ldt is a left decision tree, as TM-639 p2 names the parser
+% ("左決定木による汎用パーサ"): for each symbol, the right sides that begin
+% with it, their common beginnings joined.  An optional part makes two
+% right sides (TM-639 p6).  What the two files look like is OURS.
+
+class parser_generator has
+
+% where the grammars are (p2 of the installation guide)
+attribute directory := "grm:";
+
+% :pre_parse(#parser_generator) (p18): the grammar's name is asked for
+% (`Grammar.` and RETURN), in a window of its own (OURS)
+:pre_parse(C) :-
+        :create(#debugger_window, [{size, {ch, 40}, {ch, 6}}, {position, 560, 420}], W),
+        :set_title(W, "parser_generator"), :activate(W), :show(W), :select_window(#coordinator, W),
+        :putt(W, "Grammar name? >"), :getl(W, L),
+        :codes(#semacs_util, L, Cs0), named(Cs0, Cs), :string_of(#semacs_util, Cs, Name),
+        :generate(C, Name, M), :putl(W, ""), :putl(W, M);
+
+% :generate(C, Name, ^Message)
+:generate(C, Name, M) :- made(C, Name, M), !;
+
+% the parts, for the tests: a grammar's text to its rules, and its data
+:rules(_, Cs, Rs, M) :- rules(Cs, Rs, M), !;
+:data(_, Rs, Ldt) :- ldt(Rs, Ldt), !;
+
+local
+named([], []) :- !;
+named([#"."], []) :- !;
+named([C | Cs], [C | Ds]) :- named(Cs, Ds);
+
+made(C, Name, M) :- D = C!directory, :append(#string, [D, Name, ".grm"], P),
+        ( :file_codes(#semacs_util, P, Cs), !, compiled(Cs, D, Name, M)
+        ; :append(#string, ["No grammar file: ", P], M) );
+compiled(Cs, D, Name, M) :- rules(Cs, Rs, E),
+        ( E == ok, !, ldt(Rs, Ldt),
+          :term_codes(#semacs_util, Rs, Gs), :append(#string, [Name, ".gid"], G), :save(#semacs_util, D, G, Gs),
+          :term_codes(#semacs_util, Ldt, Ls), :append(#string, [Name, ".ldt"], L), :save(#semacs_util, D, L, Ls),
+          :append(#string, [Name, ".ldt and ", Name, ".gid made"], M)
+        ; M = E );
+
+% -- the notation: tokens {w, Name}, {s, Keyword}, and the marks
+rules(Cs, Rs, M) :- tokens(Cs, Ts), defs(Ts, Rs, M0), checked(M0, Rs, M);
+tokens([], []) :- !;
+tokens([C | Cs], Ts) :- :blank(#semacs_util, C), !, tokens(Cs, Ts);
+tokens([#"%" | Cs], Ts) :- !, line_end(Cs, Rs), tokens(Rs, Ts);
+tokens([#":", #":", #"=" | Cs], [def | Ts]) :- !, tokens(Cs, Ts);
+tokens([Q | Cs], [{s, A} | Ts]) :- quote(Q), !, quoted(Cs, Q, As, Rs), :codes_atom(#semacs_util, As, A), tokens(Rs, Ts);
+tokens([C | Cs], [M | Ts]) :- mark(C, M), !, tokens(Cs, Ts);
+tokens([C | Cs], [{w, A} | Ts]) :- :alnum(#semacs_util, C), !, word(Cs, As, Rs),
+        :codes_atom(#semacs_util, [C | As], A), tokens(Rs, Ts);
+tokens([C | Cs], [{bad, C} | Ts]) :- tokens(Cs, Ts);
+quote(#"'");
+quote(#"""");
+mark(#"|", bar);
+mark(#",", comma);
+mark(#".", dot);
+mark(#"(", lp);
+mark(#")", rp);
+mark(#"[", lb);
+mark(#"]", rb);
+line_end([], []) :- !;
+line_end([10 | Cs], Cs) :- !;
+line_end([_ | Cs], Rs) :- line_end(Cs, Rs);
+quoted([Q, Q | Cs], Q, [Q | As], Rs) :- !, quoted(Cs, Q, As, Rs);
+quoted([Q | Cs], Q, [], Cs) :- !;
+quoted([C | Cs], Q, [C | As], Rs) :- quoted(Cs, Q, As, Rs);
+word([C | Cs], [C | As], Rs) :- name_code(C), !, word(Cs, As, Rs);
+word(Cs, [], Cs);
+% `c-op` in TM-639's figure, `c_op` in TM-784's
+name_code(#"-") :- !;
+name_code(C) :- :alnum(#semacs_util, C);
+
+% rules {Category, Alternatives}; an alternative [Symbol, ...] or
+% {list, Symbol, Separator or none}
+defs([], [], ok) :- !;
+defs([{w, C}, def | Ts], [{C, As} | Rs], M) :- alts(Ts, As, [dot | Us]), !, defs(Us, Rs, M);
+defs([{w, C} | _], [], M) :- !, :get_atom_string(#symbolizer, C, S),
+        :append(#string, ["Illegal definition: ", S], M);
+defs(_, [], "Illegal grammar");
+alts(Ts, [A | As], Us) :- alt(Ts, A, Vs), more_alts(Vs, As, Us);
+more_alts([bar | Ts], As, Us) :- !, alts(Ts, As, Us);
+more_alts(Ts, [], Ts);
+% (p15 (2)(c)) list stands alone on a right side
+alt([{w, list}, lp | Ts], {list, X, S}, Us) :- !, item(Ts, X, Vs), separator(Vs, S, [rp | Us]);
+alt(Ts, Is, Us) :- items(Ts, Is, Us);
+separator([comma, {s, A} | Us], {s, A}, Us) :- !;
+separator(Us, none, Us);
+items(Ts, [I | Is], Us) :- item(Ts, I, Vs), more_items(Vs, Is, Us);
+more_items([comma | Ts], Is, Us) :- !, items(Ts, Is, Us);
+more_items(Ts, [], Ts);
+item([{s, A} | Us], {s, A}, Us) :- !;
+item([{w, t}, lp, {w, T}, rp | Us], {t, T}, Us) :- !, built_in(T);
+item([lb | Ts], {o, Is}, Us) :- !, items(Ts, Is, [rb | Us]);
+item([{w, list}, lp | _], _, _) :- !, fail;
+item([{w, C} | Us], {c, C}, Us);
+% the built-in constructions a terminal is of (p12)
+built_in(name);
+built_in(integer);
+
+% every category used is defined; a top category there is (p15 (1))
+checked(ok, Rs, M) :- !, ( rule(Rs, top_category, [[{c, _}]]), !, ( missing(Rs, Rs, C), !,
+          :get_atom_string(#symbolizer, C, S), :append(#string, ["Undefined category: ", S], M) ; M = ok )
+        ; M = "No top_category" );
+checked(M, _, M);
+rule([{C, As} | _], C, As) :- !;
+rule([_ | Rs], C, As) :- rule(Rs, C, As);
+missing([{_, As} | _], Rs, C) :- in_alts(As, Rs, C), !;
+missing([_ | L], Rs, C) :- missing(L, Rs, C);
+in_alts([{list, X, _} | _], Rs, C) :- in_items([X], Rs, C), !;
+in_alts([A | _], Rs, C) :- list(A), in_items(A, Rs, C), !;
+in_alts([_ | As], Rs, C) :- in_alts(As, Rs, C);
+in_items([{c, C} | _], Rs, C) :- defined(Rs, C, no), !;
+in_items([{o, Is} | _], Rs, C) :- in_items(Is, Rs, C), !;
+in_items([_ | Is], Rs, C) :- in_items(Is, Rs, C);
+defined(Rs, C, D) :- ( rule(Rs, C, _), !, D = yes ; D = no );
+
+% -- the left decision tree
+% {ldt, Entries, Reach, Words}: an entry {Symbol, Lists, Tree}, a tree
+% {Ends, Branches}, an end {Category, Shape}, a branch {Symbol, Categories
+% it can come to, Tree}; Reach, for each category, every symbol that can
+% begin it; Words, the keywords that a name cannot be
+ldt(Rs, {ldt, Es, Reach, Ws}) :-
+        expanded(Rs, Xs), entries(Xs, [], Es),
+        reaches(Rs, Es, Reach), words(Rs, [], Ws);
+expanded([], []) :- !;
+expanded([{C, As} | Rs], Xs) :- expand_alts(As, C, Xs, Ys), expanded(Rs, Ys);
+expand_alts([], _, Ys, Ys) :- !;
+expand_alts([{list, X, S} | As], C, [{X, list, S, C} | Xs], Ys) :- !, expand_alts(As, C, Xs, Ys);
+expand_alts([A | As], C, Xs, Ys) :- forms(A, Fs), of_forms(Fs, C, Xs, Zs), expand_alts(As, C, Zs, Ys);
+of_forms([], _, Ys, Ys) :- !;
+of_forms([{[X | Xs], Sh} | Fs], C, [{X, Xs, Sh, C} | Zs], Ys) :- !, of_forms(Fs, C, Zs, Ys);
+of_forms([_ | Fs], C, Zs, Ys) :- of_forms(Fs, C, Zs, Ys);
+% the forms {Symbols, Shape} of a right side: x a symbol, {o, Shape} an
+% optional part that is there
+forms([], [{[], []}]) :- !;
+forms([{o, Is} | R], Fs) :- !, forms(Is, As), forms(R, Bs), crossed(As, Bs, Fs, Bs);
+forms([I | R], Fs) :- forms(R, Bs), headed(Bs, I, Fs);
+headed([], _, []) :- !;
+headed([{Xs, Sh} | Bs], I, [{[I | Xs], [x | Sh]} | Fs]) :- headed(Bs, I, Fs);
+crossed([], _, T, T) :- !;
+crossed([{Xs, Sh} | As], Bs, Fs, T) :- before(Bs, Xs, Sh, Fs, Fs1), crossed(As, Bs, Fs1, T);
+before([], _, _, T, T) :- !;
+before([{Ys, Sg} | Bs], Xs, Sh, [{Zs, [{o, Sh} | Sg]} | Fs], T) :- :append(#semacs_util, Xs, Ys, Zs),
+        before(Bs, Xs, Sh, Fs, T);
+
+entries([], Es, Es) :- !;
+entries([{X, L, Sh, C} | Xs], Es0, Es) :- entered(Es0, X, L, Sh, C, Es1), entries(Xs, Es1, Es);
+entered([], X, L, Sh, C, [E]) :- !, into({X, [], {[], []}}, L, Sh, C, E);
+entered([{X, Ls, T} | Es], X, L, Sh, C, [E | Es]) :- !, into({X, Ls, T}, L, Sh, C, E);
+entered([E | Es], X, L, Sh, C, [E | Fs]) :- entered(Es, X, L, Sh, C, Fs);
+into({X, Ls, T}, list, S, C, {X, Ms, T}) :- !, :append(#semacs_util, Ls, [{C, S}], Ms);
+into({X, Ls, T}, L, Sh, C, {X, Ls, U}) :- grown(T, L, Sh, C, U);
+grown({Es, Bs}, [], Sh, C, {Fs, Bs}) :- !, :append(#semacs_util, Es, [{C, Sh}], Fs);
+grown({Es, Bs}, [Y | Ys], Sh, C, {Es, Cs}) :- branched(Bs, Y, Ys, Sh, C, Cs);
+branched([], Y, Ys, Sh, C, [{Y, [C], T}]) :- !, grown({[], []}, Ys, Sh, C, T);
+branched([{Y, Gs, T} | Bs], Y, Ys, Sh, C, [{Y, Hs, U} | Bs]) :- !, added(Gs, C, Hs), grown(T, Ys, Sh, C, U);
+branched([B | Bs], Y, Ys, Sh, C, [B | Cs]) :- branched(Bs, Y, Ys, Sh, C, Cs);
+added(L, X, L) :- :member(#semacs_util, X, L), !;
+added(L, X, M) :- :append(#semacs_util, L, [X], M);
+
+% the symbols that can begin each category
+reaches([], _, []) :- !;
+reaches([{top_category, _} | Rs], Es, Reach) :- !, reaches(Rs, Es, Reach);
+reaches([{C, _} | Rs], Es, [{C, L} | Reach]) :- begins([{c, C}], Es, [{c, C}], L), reaches(Rs, Es, Reach);
+begins([], _, L, L) :- !;
+begins([{c, C} | Q], Es, L0, L) :- !, lefts(Es, C, Ss), fresh(Ss, L0, L1, Q, Q1), begins(Q1, Es, L1, L);
+begins([_ | Q], Es, L0, L) :- begins(Q, Es, L0, L);
+lefts([], _, []) :- !;
+lefts([{X, Ls, T} | Es], C, [X | Ss]) :- leads(Ls, T, C), !, lefts(Es, C, Ss);
+lefts([_ | Es], C, Ss) :- lefts(Es, C, Ss);
+leads([{C, _} | _], _, C) :- !;
+leads([_ | Ls], T, C) :- !, leads(Ls, T, C);
+leads([], {Es, Bs}, C) :- ( ends(Es, C), ! ; comes(Bs, C) );
+ends([{C, _} | _], C) :- !;
+ends([_ | Es], C) :- ends(Es, C);
+comes([{_, Cs, _} | _], C) :- :member(#semacs_util, C, Cs), !;
+comes([_ | Bs], C) :- comes(Bs, C);
+fresh([], L, L, Q, Q) :- !;
+fresh([S | Ss], L0, L, Q0, Q) :- :member(#semacs_util, S, L0), !, fresh(Ss, L0, L, Q0, Q);
+fresh([S | Ss], L0, L, Q0, Q) :- :append(#semacs_util, L0, [S], L1), fresh(Ss, L1, L, [S | Q0], Q);
+
+words([], Ws, Ws) :- !;
+words([{_, As} | Rs], Ws0, Ws) :- words_in(As, Ws0, Ws1), words(Rs, Ws1, Ws);
+words_in([], Ws, Ws) :- !;
+words_in([{list, X, S} | As], Ws0, Ws) :- !, word_of([X, S], Ws0, Ws1), words_in(As, Ws1, Ws);
+words_in([A | As], Ws0, Ws) :- word_of(A, Ws0, Ws1), words_in(As, Ws1, Ws);
+word_of([], Ws, Ws) :- !;
+word_of([{s, A} | Is], Ws0, Ws) :- :atom_codes(#semacs_util, A, [C | _]), :letter(#semacs_util, C), !,
+        added(Ws0, A, Ws1), word_of(Is, Ws1, Ws);
+word_of([{o, Js} | Is], Ws0, Ws) :- !, word_of(Js, Ws0, Ws1), word_of(Is, Ws1, Ws);
+word_of([_ | Is], Ws0, Ws) :- word_of(Is, Ws0, Ws);
+end.

@@ -1,0 +1,59 @@
+% ASTRON (TM-587) §8.1 solver file (1), RECONSTRUCTED-FROM-MANUAL (the file
+% named only; contents OURS): terms, keys, the operators of the rule form.
+
+class util has
+
+% `if`, `then` and `:` as the rule form of §8.3 (1) needs them (OURS
+% precedences: a body of several actions, A.3 rule3, is one `,` term)
+:operators(_, P) :-
+        :add_operator(P, (:), xfx, 1190),
+        :add_operator(P, if, fx, 1180),
+        :add_operator(P, then, xfx, 1170);
+
+% the search key: the first element of the fact ("fly(bird(tweety)) なら、
+% fly がキーになる", p25); an atom is its own key; a variable has none
+:key(_, X, _) :- unbound(X), !, fail;
+:key(_, X, K) :- stack_vector(X, N), N > 0, !, first(X, K), atom(K);
+:key(_, X, K) :- atomic(X), K = X;
+
+% not(P, A1, ...) read as not(P(A1, ...)): INFERENCE.  A.2 writes
+% not(close,school) and not(wicked,Man) beside wicked(X), and Fig. 10's
+% Just6 fires rule1, [not(X),X], on not(wicked,fin) and wicked(fin).
+:normal(_, X, X) :- unbound(X), !;
+:normal(_, X, Y) :- stack_vector(X, N), N > 2, first(X, F), F == not,
+        second(X, P), atom(P), !,
+        M = N - 1, new_stack_vector(V, M), moved(1, N, X, V), Y = not(V);
+:normal(_, X, X);
+
+% the value of an expression in a constraint's consequent (p21, p23 (v)
+% "計算式を展開"): integers with + - *
+:value(_, X, X) :- unbound(X), !;
+:value(_, X, V) :- stack_vector(X, 3), first(X, F), second(X, A0), vector_element(X, 2, B0),
+        operator(F), :value(#util, A0, A), :value(#util, B0, B),
+        integer(A), integer(B), !, computed(F, A, B, V);
+:value(_, X, X);
+
+% variables: X is closed when every variable of it is in the list Vs
+:variables(_, X, Vs0, Vs) :- vars(X, Vs0, Vs);
+
+local
+moved(N, N, _, _) :- !;
+moved(I, N, X, V) :- vector_element(X, I, E), J = I - 1, vector_element(V, J, E),
+        K = I + 1, moved(K, N, X, V);
+operator((+)) :- !;
+operator((-)) :- !;
+operator((*)) :- !;
+computed((+), A, B, V) :- !, V = A + B;
+computed((-), A, B, V) :- !, V = A - B;
+computed((*), A, B, V) :- !, V = A * B;
+vars(X, Vs, Vs) :- unbound(X), seen(X, Vs), !;
+vars(X, Vs, [X | Vs]) :- unbound(X), !;
+vars([X | Y], V0, V) :- !, vars(X, V0, V1), vars(Y, V1, V);
+vars(X, V0, V) :- stack_vector(X, N), !, elements(0, N, X, V0, V);
+vars(_, V, V);
+elements(N, N, _, V, V) :- !;
+elements(I, N, X, V0, V) :- vector_element(X, I, E), vars(E, V0, V1), J = I + 1,
+        elements(J, N, X, V1, V);
+seen(X, [Y | _]) :- X == Y, !;
+seen(X, [_ | Ys]) :- seen(X, Ys);
+end.

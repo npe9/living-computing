@@ -12,4 +12,16 @@
 % class, as psi/test_espc.py reads them.)
 
 class librarian_subroutine has
+
+instance
+
+% :term_to_string(UT, Term, ^String) -- INTERPOLATED: the selector HELD
+% COPY, cil ds_bep.esp:2147 (get_classes_from_source/3 shows a file's
+% class names) and :2311 (push/3); that librarian_subroutine supplies it is
+% INFERENCE (its name).  Body OURS: the term written to a
+% standard_io_buffer and read back as a line.  examds (IFS No.67,
+% 2026-12-27)
+:term_to_string(UT, Term, String) :-
+        :create(#standard_io_buffer, B), :putt(B, Term), :getl(B, String);
+
 end.

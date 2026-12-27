@@ -67,6 +67,9 @@
 
 class window_pane has
 
+% examds (2026-12-27), OURS scope switch: see found_region/6
+attribute host_flood := off;
+
 % :create(#window_pane, X, Y, Cols, Rows, Font, Pane) -- INTERPOLATED
 % (selector and body OURS) from the layout above: a pane of Cols x Rows
 % cells of Font at the outer top-left (X, Y), or, when X is the atom
@@ -254,6 +257,8 @@ attribute frame := no;
 % (save_memory.esp [Id, Base, Size]; 0: the pane is on the frame) and its
 % words a row.
 attribute surface := 0, pitch := 0;
+% argus_v (2026-12-26, OURS): kept_aside/1's place on the screen, or 0
+attribute aside := 0;
 % MENDELS's title (2026-11-27), OURS: the inside shown inverted (yes after
 % invert/1, the window's background black): text is drawn white on black.
 attribute inverted := no;
@@ -298,8 +303,32 @@ attribute underlines := [], udrawn := [];
 % device's surfaces set to the pane's: its area, or the frame.
 % INTERPOLATED (selector and body OURS): aim; basis at create_surface/5.
 :aim(Pane) :- melt(Pane!surface, Surface), Surface = [_, Base, _], !,
-        :surface(#bitmap_display, Base, Pane!pitch, Pane!iw, Pane!ih);
+        :surface(#bitmap_display, Base, Pane!pitch, Pane!w, Pane!h);
 :aim(_) :- :surface(#bitmap_display, frame);
+
+% :kept_aside(Pane) and :brought_back(Pane) -- argus_v (IFS No.31,
+% 2026-12-26; selectors and bodies OURS): a deactivated window's pane, its
+% own dots saved by lift/1, becomes a surface pane on that save area (the
+% whole pane, border and title too), so what the program draws in the
+% window meanwhile goes into its kept image; brought back, it is a lifted
+% pane at its place again (lay/1 follows).  Until then drawing in a
+% deactivated window wrote on the screen where it had been: argus_v sets
+% its rule buttons' status (if_window.esp set_status/2) while its Apply
+% Rules window is deactivated.
+% INTERPOLATED (selectors and bodies OURS): see above.
+:kept_aside(Pane) :-
+        X = Pane!x, Y = Pane!y,
+        Pane!surface := Pane!image, Pane!image := 0,
+        value((Pane!w + 15) / 16, N), Pane!pitch := N,
+        freeze([X, Y], At), Pane!aside := At,
+        Pane!left := Pane!left - X, Pane!top := Pane!top - Y,
+        Pane!x := 0, Pane!y := 0;
+% INTERPOLATED (selector and body OURS): see kept_aside/1.
+:brought_back(Pane) :-
+        melt(Pane!aside, At), At = [X, Y], Pane!aside := 0,
+        Pane!left := Pane!left + X, Pane!top := Pane!top + Y,
+        Pane!x := X, Pane!y := Y,
+        Pane!image := Pane!surface, Pane!surface := 0;
 
 % :shown_in(Pane, Q) -- window M8's stops, step 3 (selector and body OURS):
 % the surface pane's dots copied into the inside of the shown pane Q (cut
@@ -316,6 +345,50 @@ attribute underlines := [], udrawn := [];
         :unpeel(#coordinator, Lifted),
         :free(Pane);
 :shown_in(_, _);
+
+% :view_in(Pane, Src, SX, SY, DX, DY, Width, Height) -- cbcdss (selector
+% and body OURS): the block of the surface pane Src at (SX, SY) copied to
+% (DX, DY) of the inside of the shown Pane, cut to both; Src's area stays
+% as it is (the device's show_part/11).  as_graphics.esp keeps it as the
+% drawing [view, ...].  A Src freed since (its window killed or shown)
+% draws nothing; a Pane that is itself a surface refuses loudly.
+% INTERPOLATED (selector and body OURS): view_in; basis at
+% create_surface/5 and copy_in/9.
+:view_in(_, Src, _, _, _, _, _, _) :- Src!surface == 0, !;
+:view_in(Pane, Src, SX, SY, DX, DY, W, H) :-
+        Pane!surface == 0, SX >= 0, SY >= 0, DX >= 0, DY >= 0, !,
+        low_end(W, Src!iw - SX, W1), low_end(W1, Pane!iw - DX, W2),
+        low_end(H, Src!ih - SY, H1), low_end(H1, Pane!ih - DY, H2),
+        part_shown(Pane, Src, SX, SY, DX, DY, W2, H2);
+:view_in(Pane, _, _, _, _, _, _, _) :- :graphics_refused(Pane, view);
+
+% :surface_in(Pane, Src, SX, SY, DX, DY, Width, Height) and :shrink_in(Pane,
+% Width, Height, RX, RY) -- cbcdss (selectors and bodies OURS): a block of
+% the surface pane Src copied into another surface pane; and the Width x
+% Height dots at the (0, 0) of a surface pane drawn smaller in place, the
+% dot (x, y) at (x * RX, y * RY) cut to whole numbers, RX and RY floats
+% above 0.0 and at most 1.0.  A dot is black when any of the dots that fall
+% on it is (OURS: a one-dot line stays), so rows and then columns are laid
+% over each other with `set`.  Any other pane or ratio refuses loudly.
+% INTERPOLATED (selectors and bodies OURS): surface_in, shrink_in; basis at
+% create_surface/5 and standard_io_window.esp expand/9.
+:surface_in(Pane, Src, SX, SY, DX, DY, W, H) :-
+        Pane!surface \== 0, Src!surface \== 0, Src \== Pane,
+        inside(Src, SX, SY, W, H), inside(Pane, DX, DY, W, H), !,
+        :aim(Pane), melt(Src!surface, Surface), Surface = [_, Base, _],
+        :source(#bitmap_display, Base, Src!pitch, Src!iw, Src!ih),
+        :copy(#bitmap_display, SX, SY, W, H, DX, DY, copy),
+        :surface(#bitmap_display, frame);
+:surface_in(Pane, _, _, _, _, _, _, _) :- :graphics_refused(Pane, surface_copy);
+% INTERPOLATED (selector and body OURS): shrink_in; basis above.
+:shrink_in(Pane, W, H, RX, RY) :- Pane!surface \== 0, inside(Pane, 0, 0, W, H),
+        ratio(RX), ratio(RY), !,
+        :aim(Pane),
+        shrunk_rows(0, H, W, RY, -1), value(H - 1, Hl), falls_on(Hl, RY, Yl),
+        shrunk_columns(0, W, Yl + 1, RX, -1), value(W - 1, Wl), falls_on(Wl, RX, Xl),
+        cleared(Xl + 1, 0, W - Xl - 1, H), cleared(0, Yl + 1, W, H - Yl - 1),
+        :surface(#bitmap_display, frame);
+:shrink_in(Pane, _, _, _, _) :- :graphics_refused(Pane, expand);
 
 % :free(Pane) -- window M8's stops, step 3 (selector and body OURS): a
 % surface pane's area given back (a killed window that was never shown).
@@ -841,7 +914,18 @@ attribute underlines := [], udrawn := [];
         segments(Pane, Qs, Wd, Op),
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
-:lines_in(Pane, _, _, _, _) :- :graphics_refused(Pane, line);
+% cbcdss (IFS No.69, 2026-12-27): a graph with a slanted segment that leaves
+% the inside is drawn cut to it (window.esp:144-154, the "3-D shadow" of the
+% analyzer's zone: 4 dots wide, from (0,0) and to the bottom edge).  That a
+% window's drawing is cut at its inside is what every other shape here does;
+% the slanted segment dot column by dot column, clipped_line/8 (OURS).
+:lines_in(Pane, Ps, Close, Wd, Op) :-
+        closed(Ps, Close, Qs),
+        :uncover(#coordinator, Pane, Lifted),
+        cursor_off(Pane),
+        clipped_segments(Pane, Qs, Wd, Op),
+        cursor_on(Pane),
+        :unpeel(#coordinator, Lifted);
 
 % :copy_in(Pane, Src, SX, SY, DX, DY, Width, Height, Op) -- window M8's
 % rest (2026-11-26), INTERPOLATED (selector and body OURS) from window.md
@@ -980,7 +1064,7 @@ attribute underlines := [], udrawn := [];
         value(Pane!ih, H),
         new_heap_vector(Rows, H), new_heap_vector(Spans, H),
         dot_at(Pane, Rows, X, Y, V),
-        seeds(Pane, Rows, Spans, V, [{X, Y}]),
+        found_region(Pane, Rows, Spans, V, X, Y),
         painted(Pane, Spans, 0, Pt, Op),
         cursor_on(Pane),
         :unpeel(#coordinator, Lifted);
@@ -993,6 +1077,36 @@ local
 to_slot(X, F) :- list(X), !, freeze(X, F);
 to_slot(X, X);
 
+
+% shrink_in/5 (cbcdss, OURS): row Y (then column X) laid on the one it falls
+% on: the first of them copied, the others set over it
+ratio(R) :- floating_point(R), R > 0.0, R =< 1.0;
+shrunk_rows(Y, H, _, _, _) :- Y >= H, !;
+shrunk_rows(Y, H, W, R, Last) :- falls_on(Y, R, D), laid(D, Last, Op),
+        :copy(#bitmap_display, 0, Y, W, 1, 0, D, Op),
+        shrunk_rows(Y + 1, H, W, R, D);
+shrunk_columns(X, W, _, _, _) :- X >= W, !;
+shrunk_columns(X, W, H, R, Last) :- falls_on(X, R, D), laid(D, Last, Op),
+        :copy(#bitmap_display, X, 0, 1, H, D, 0, Op),
+        shrunk_columns(X + 1, W, H, R, D);
+falls_on(N, R, D) :- integer_to_floating_point(N, F), F1 is F * R,
+        floating_point_to_integer(F1, D);
+laid(D, D, set) :- !;
+laid(_, _, copy);
+cleared(X, Y, W, H) :- W > 0, H > 0, !, :fill(#bitmap_display, X, Y, W, H, reset);
+cleared(_, _, _, _);
+
+% view_in/8 (cbcdss, OURS)
+part_shown(Pane, Src, SX, SY, DX, DY, W, H) :- W > 0, H > 0, !,
+        melt(Src!surface, Surface), Surface = [_, Base, _],
+        value(Src!iw, Iw), value(Src!ih, Ih), value(Src!pitch, Pitch),
+        value(Pane!left + DX, X), value(Pane!top + DY, Y),
+        :uncover(#coordinator, Pane, Lifted),
+        cursor_off(Pane),
+        :show_part(#bitmap_display, Base, Pitch, Iw, Ih, SX, SY, W, H, X, Y),
+        cursor_on(Pane),
+        :unpeel(#coordinator, Lifted);
+part_shown(_, _, _, _, _, _, _, _);
 
 % window M8's stops, reading dots back (OURS, see read_in/6, paint_in/5)
 % the dot of word Wd at B (0 = its MSB, the leftmost dot): espc divides by
@@ -1034,6 +1148,13 @@ row_of(Pane, Rows, Y, S) :-
 % span gives its row's maximal run [L, R] (Spans holds each row's frozen
 % list of {L, R}), and each run of V dots in [L, R] on the rows above and below
 % gives a seed
+% examds (IFS No.67, 2026-12-27), OURS scope switch: `on` when a driver has
+% given the display device flood/7 (psi/examds_simpos.py), the same region
+% found by the host (its PSI picture's six fills are 65 million steps here)
+found_region(Pane, _, Spans, _, X, Y) :- #window_pane!host_flood == on, !,
+        :flood(#bitmap_display, Pane!left, Pane!top, Pane!iw, Pane!ih, X, Y, Spans);
+found_region(Pane, Rows, Spans, V, X, Y) :- seeds(Pane, Rows, Spans, V, [{X, Y}]);
+
 seeds(_, _, _, _, []) :- !;
 seeds(Pane, Rows, Spans, V, [{X, Y} | Q]) :-
         dot_at(Pane, Rows, X, Y, V), row_spans_of(Spans, Y, Ss), not_in(Ss, X), !,
@@ -1168,7 +1289,7 @@ white_words(S, Base, N, M, K) :-
 
 % a pane's image origin (see save_image_in/6): (3, 8) above-left of a
 % surface pane's inside (MEASURED), the inside's top-left on the screen
-image_origin(Pane, 3, 8) :- melt(Pane!surface, Surface), Surface = [_, _, _], !;
+image_origin(Pane, 3, 8) :- Pane!aside == 0, melt(Pane!surface, Surface), Surface = [_, _, _], !;
 image_origin(_, 0, 0);
 
 % window M8's rest, images (OURS, see image_in/6)
@@ -1281,6 +1402,11 @@ named(rough_dotted, 2, 16#"2222") :- !;
 named(rough_dotted, _, 0) :- !;
 named(mesh, 0, 16#"FFFF") :- !;
 named(mesh, _, 16#"8888") :- !;
+% small_check (USAGE cbcdss data_flow.esp:1861, a window's frame): a check of
+% two-dot squares; the dots are OURS, as the other names'
+named(small_check, 0, 16#"CCCC") :- !;
+named(small_check, 1, 16#"CCCC") :- !;
+named(small_check, _, 16#"3333") :- !;
 named(small_mesh, 0, 16#"AAAA") :- !;
 named(small_mesh, 2, 16#"AAAA") :- !;
 named(small_mesh, _, 16#"5555") :- !;
@@ -1826,6 +1952,39 @@ segments(Pane, [P1, P2 | R], Wd, Op) :- !,
         line_in(Pane, X1, Y1, X2, Y2, Wd, Op),
         segments(Pane, [P2 | R], Wd, Op);
 segments(_, _, _, _);
+
+% segments/4 for segments that may leave the inside: one that does not is
+% line_in/7's; a slanted one that does goes step by step along its longer
+% side, the width the way line_in/7 widens it (up, or right), each step a
+% fill cut to the inside
+clipped_segments(Pane, [P1, P2 | R], Wd, Op) :- !,
+        point(P1, X1, Y1), point(P2, X2, Y2),
+        clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op),
+        clipped_segments(Pane, [P2 | R], Wd, Op);
+clipped_segments(_, _, _, _);
+
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :- drawable(Pane, X1, Y1, X2, Y2, Wd), !,
+        line_in(Pane, X1, Y1, X2, Y2, Wd, Op);
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :- x_major(X1, Y1, X2, Y2), X1 > X2, !,
+        clipped_segment(Pane, X2, Y2, X1, Y1, Wd, Op);
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :- x_major(X1, Y1, X2, Y2), !,
+        clipped_steps(Pane, x, X1, Y1, 0, X2 - X1, Y2 - Y1, Wd, Op);
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :- Y1 > Y2, !,
+        clipped_segment(Pane, X2, Y2, X1, Y1, Wd, Op);
+clipped_segment(Pane, X1, Y1, X2, Y2, Wd, Op) :-
+        clipped_steps(Pane, y, X1, Y1, 0, Y2 - Y1, X2 - X1, Wd, Op);
+
+clipped_steps(_, _, _, _, I, N, _, _, _) :- I > N, !;
+clipped_steps(Pane, x, X, Y, I, N, D, Wd, Op) :- !,
+        slope(I, N, D, K), fill_cut(Pane, X + I, Y + K - Wd + 1, 1, Wd, Op),
+        clipped_steps(Pane, x, X, Y, I + 1, N, D, Wd, Op);
+clipped_steps(Pane, y, X, Y, I, N, D, Wd, Op) :-
+        slope(I, N, D, K), fill_cut(Pane, X + K, Y + I, Wd, 1, Op),
+        clipped_steps(Pane, y, X, Y, I + 1, N, D, Wd, Op);
+
+% I * D / N to the nearest dot
+slope(I, N, D, K) :- D < 0, !, slope(I, N, 0 - D, K0), value(0 - K0, K);
+slope(I, N, D, K) :- value((2 * I * D + N) / (2 * N), K);
 
 % a point: (X, Y), the term ','(X, Y), is the vector {',', X, Y} (TM-388
 % p.26: a compound term is a vector); {X, Y} too (OURS)

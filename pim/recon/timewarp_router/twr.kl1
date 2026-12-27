@@ -1,0 +1,770 @@
+% twr.kl1: the Time Warp router, RECONSTRUCTED-FROM-MANUAL (OURS code).
+% The original (Y. Matsumoto, K. Taki, ICOT, 1992-94) is not held.  The
+% algorithm is that of TR-805, TR-830 and FGCS'94 WS6 "Applications of the
+% Time Warp Mechanism to LSI-CAD" pp. 6-8; README.md has the page of each
+% part and what is INFERENCE or OURS.
+%   route(Prob, P, Mode, R)  Prob on P nodes (more than there are: dealt
+%       round again); Mode tw: every net started at
+%       once (TR-830 5(a)); seq: a net starts when the one before has ended
+%       (5(b)); win(K), OURS: K nets at once, so that a node that lags
+%       (a busy host) cannot let the others run too far ahead.
+%   case_a(R), case_b(R), case_l(R): the message traces of TR-830 Figs. 8, 9
+%       and 10, one object driven by hand.
+% Prob = {{GX,GY},{WH,WV,Pen},Nets,HObs,VObs}: the grid (< 128 a side), the
+% cost of a unit of length on each layer and of a bend; an obstacle is
+% {X1,X2,Y1,Y2}, cells inclusive; a net {N,SL,SX,SY,TL,TX,TY,W,Max}: a
+% terminal is the W x W square with its low corner at X,Y on layer h or v.
+% A tile works in its own frame: u along its wires, t across (h: u = x;
+% v: u = y), so one code serves both layers.
+% Timestamp (TR-830 3.3): A = net * 65536 + f.  B, C, D break ties (OURS):
+% B = depth * 4096 + sender, C and D the place, so a message is always
+% later than the one that caused it and the answer is the same on any P.
+% Every message to an object needs its own (A,B,C,D): two arrivals at a
+% target from two entries of one tile once had the same, and a 2-node run
+% then took another path of the same cost.
+:- module twr.
+:- public route/4, show/3, case_a/1, case_b/1, case_l/1, pe/10.
+:- with_macro pimos.
+
+% ================================================== the driver
+route({{GX,GY},Cst,Nets,HO,VO}, P, Mode, R) :- true |
+    squares(Nets, h, HO, HO1),
+    squares(Nets, v, VO, VO1),
+    tiles(GX, GY, HO1, HT),
+    swap_all(VO1, VO2),
+    tiles(GY, GX, VO2, VT),
+    number(HT, h, 1, I1, Ts, Ts1),
+    number(VT, v, I1, I2, Ts1, []),
+    count(Nets, 0, NN),
+    NObj := I2 + 2 * NN,
+    mkouts(0, P, P, Outs, Ins),
+    spawn(0, P, {NObj,NN}, I2, Cst, Ts, Nets, Outs, Ins, Ms),
+    drive(Mode, Nets, I2, P, Ms, Res, Sts),
+    pack(Res, Sts, I2, R).
+
+pack(Res, Sts, I2, R) :- true |
+    T := I2 - 1, sort(Res, Res1), R = result(tiles(T), Res1, Sts).
+
+squares([], _, O, R) :- true | R = O.
+squares([{_,SL,SX,SY,TL,TX,TY,W,_}|Ns], L, O, R) :- true |
+    sq(SL, SX, SY, W, L, O, O1), sq(TL, TX, TY, W, L, O1, O2),
+    squares(Ns, L, O2, R).
+sq(L, X, Y, W, L, O, R) :- X2 := X + W - 1, Y2 := Y + W - 1 | R = [{X,X2,Y,Y2}|O].
+otherwise.
+sq(_, _, _, _, _, O, R) :- true | R = O.
+
+swap_all([], R) :- true | R = [].
+swap_all([{A,B,C,D}|L], R) :- true | R = [{C,D,A,B}|R1], swap_all(L, R1).
+
+count([], N, R) :- true | R = N.
+count([_|L], N, R) :- N1 := N + 1 | count(L, N1, R).
+
+number([], _, I, J, T, T1) :- true | J = I, T = T1.
+number([G|Gs], L, I, J, T, T1) :- I1 := I + 1 |
+    T = [{I,L,G}|T2], number(Gs, L, I1, J, T2, T1).
+
+% the routable area cut into strips along u at the obstacles' vertices
+% (TR-805 2.1, Fig. 1); strips with the same u-range are joined again
+tiles(GU, GT, Obs, R) :- true |
+    cuts(Obs, GT, [0,GT], Cs), sort(Cs, Cs1), bands(Cs1, GU, Obs, [], R).
+cuts([], _, C, R) :- true | R = C.
+cuts([{_,_,T1,T2}|O], GT, C, R) :- T3 := T2 + 1 | cuts(O, GT, [T1,T3|C], R).
+
+bands([A,A|C], GU, Obs, Open, R) :- true | bands([A|C], GU, Obs, Open, R).
+otherwise.
+bands([A,B|C], GU, Obs, Open, R) :- B1 := B - 1 |
+    across(Obs, A, Xs), sort(Xs, Xs1), gaps(Xs1, 0, GU, Fr),
+    join(Open, Fr, A, B1, Open1, R, R1),
+    bands([B|C], GU, Obs, Open1, R1).
+otherwise.
+bands(_, _, _, Open, R) :- true | R = Open.
+across([], _, R) :- true | R = [].
+across([{U1,U2,T1,T2}|O], A, R) :- T1 =< A, A =< T2 | R = [{U1,U2}|R1], across(O, A, R1).
+otherwise.
+across([_|O], A, R) :- true | across(O, A, R).
+gaps([], U, GU, R) :- U < GU, U2 := GU - 1 | R = [{U,U2}].
+gaps([], U, GU, R) :- U >= GU | R = [].
+gaps([{A,B}|O], U, GU, R) :- U < A, U2 := A - 1, U3 := B + 1 | R = [{U,U2}|R1], gaps(O, U3, GU, R1).
+gaps([{A,B}|O], U, GU, R) :- U >= A, B >= U, U3 := B + 1 | gaps(O, U3, GU, R).
+gaps([{A,B}|O], U, GU, R) :- U >= A, B < U | gaps(O, U, GU, R).
+% an open strip goes on if the next band has the same range, else is closed
+join([], Fr, A, B, Open1, R, R1) :- true | R = R1, opens(Fr, A, B, Open1).
+join([{U1,U2,T1,T2}|O], Fr, A, B, Open1, R, R1) :- true |
+    del(Fr, {U1,U2}, Fr1, F),
+    join1(F, {U1,U2,T1,T2}, O, Fr1, A, B, Open1, R, R1).
+join1(y, {U1,U2,T1,_}, O, Fr, A, B, Open1, R, R1) :- true |
+    Open1 = [{U1,U2,T1,B}|Open2], join(O, Fr, A, B, Open2, R, R1).
+join1(n, S, O, Fr, A, B, Open1, R, R1) :- true |
+    R = [S|R2], join(O, Fr, A, B, Open1, R2, R1).
+opens([], _, _, R) :- true | R = [].
+opens([{U1,U2}|F], A, B, R) :- true | R = [{U1,U2,A,B}|R1], opens(F, A, B, R1).
+del([], _, R, F) :- true | R = [], F = n.
+del([X|L], X, R, F) :- true | R = L, F = y.
+otherwise.
+del([Y|L], X, R, F) :- true | R = [Y|R1], del(L, X, R1, F).
+
+% insertion sort, duplicates kept (integers, or vectors by element)
+sort(L, R) :- true | sort1(L, [], R).
+sort1([], A, R) :- true | R = A.
+sort1([X|L], A, R) :- true | ins(A, X, A1), sort1(L, A1, R).
+ins([], X, R) :- true | R = [X].
+ins([Y|L], X, R) :- true | key(X, KX), key(Y, KY), ins1(KX, KY, X, Y, L, R).
+ins1(KX, KY, X, Y, L, R) :- KX =< KY | R = [X,Y|L].
+ins1(KX, KY, X, Y, L, R) :- KX > KY | R = [Y|R1], ins(L, X, R1).
+key(X, K) :- integer(X) | K = X.
+key(X, K) :- vector_element(X, 0, E), integer(E) | K = E.
+
+% ================================================== the nodes
+% Outs of node I: a stream to every node; Ins of node J: the master's
+% stream and one from every node, merged
+mkouts(I, P, _, Outs, Ins) :- I >= P | Outs = [], nils(P, Ins).
+mkouts(I, P, N, Outs, Ins) :- I < P, I1 := I + 1 |
+    new_vector(V, P), row(0, P, V, V1, Ins, Ins1),
+    Outs = [V1|Outs1], mkouts(I1, P, N, Outs1, Ins1).
+row(J, P, V, V1, Ins, Ins1) :- J >= P | V1 = V, Ins = [], Ins1 = [].
+row(J, P, V, V1, Ins, Ins1) :- J < P, J1 := J + 1 |
+    set_vector_element(V, J, _, S, V2),
+    Ins = [[S|T]|Ins2], Ins1 = [T|Ins3], row(J1, P, V2, V1, Ins2, Ins3).
+nils(0, R) :- true | R = [].
+nils(N, R) :- N > 0, N1 := N - 1 | R = [[]|R1], nils(N1, R1).
+
+spawn(I, P, _, _, _, _, _, _, _, Ms) :- I >= P | Ms = [].
+spawn(I, P, NObj, I2, Cst, Ts, Nets, [O|Outs], [In|Ins], Ms) :- I < P, I1 := I + 1 |
+    Ms = [M|Ms1], list_to_vec([M|In], V), current_node(_, NN), J := I mod NN,
+    node(I, P, NObj, I2, Cst, Ts, Nets, O, V)@node(J),
+    spawn(I1, P, NObj, I2, Cst, Ts, Nets, Outs, Ins, Ms1).
+list_to_vec(L, V) :- true | count(L, 0, N), l2v(N, L, V).
+l2v(N, L, V) :- integer(N) | new_vector(V0, N), l2v1(L, 0, V0, V).
+l2v1([], _, V, R) :- true | R = V.
+l2v1([X|L], I, V, R) :- I1 := I + 1 | set_vector_element(V, I, _, X, V1), l2v1(L, I1, V1, R).
+
+% objects dealt round-robin (TR-830 4.4): object K on node K mod P
+node(Me, P, {NObj,NN}, I2, Cst, Ts, Nets, Outs, V0) :- Sz := NObj / P + 1, NN1 := NN + 1, vector(V0, _) |
+    streams(0, V0, V00), merge(V00, In),
+    new_vector(V, Sz),
+    mktiles(Ts, Me, P, Ts, Cst, V, V1),
+    mkterms(Nets, I2, Me, P, Ts, Cst, V1, V2),
+    import(In, In1),
+    new_vector(Tm0, NN1), empties(0, NN1, Tm0, Tm),
+    pe(In1, [], [], V2, Outs, Me, P, 1, Tm, {0,0,0,0})@priority($,-100).
+empties(I, N, V, R) :- I >= N | R = V.
+empties(I, N, V, R) :- I < N, I1 := I + 1 | set_vector_element(V, I, _, [], V1), empties(I1, N, V1, R).
+
+% arrivals are fetched whole and at a higher priority than the work, as the
+% held simulator's read_filter does ("eagerly data importation", IFS 59
+% engine.kl1): a node that does not see them speculates too far
+import([msg({A,B,C,D,Id,K,Bd},L,R)|In], O) :- wait(A), wait(B), wait(C), wait(D), wait(Id), wait(K) |
+    fetch(Bd, F), import1(F, {A,B,C,D,Id,K,Bd}, L, R, In, O).
+import([commit(A,B)|In], O) :- true | O = [commit(A,B)|O1], import(In, O1).
+import([fin(A,B,C)|_], O) :- true | O = [fin(A,B,C)].
+import1(y, M, L, R, In, O) :- true | O = [msg(M,L,R)|O1], import(In, O1).
+fetch(srch({N,W,TL,X,Y,Mx,_},U,_,_,{R1,_,_,_},_,_,{E,_,_,_},_), F) :-
+    wait(N), wait(W), wait(TL), wait(X), wait(Y), wait(Mx), wait(U), wait(R1), wait(E) | F = y.
+fetch(back({E,_,_,_},_,_,_,_,_), F) :- wait(E) | F = y.
+fetch(arr(_,_,_,{E,_,_,_},_), F) :- wait(E) | F = y.
+fetch(term, F) :- true | F = y.
+fetch(anti, F) :- true | F = y.
+fetch(aterm, F) :- true | F = y.
+fetch(start, F) :- true | F = y.
+
+% every input stream is given a new end here, so the merger is this node's
+streams(I, V, R) :- vector(V, N), I >= N | R = V.
+streams(I, V, R) :- vector(V, N), I < N, I1 := I + 1 |
+    set_vector_element(V, I, S, S1, V1), relay(S, S1), streams(I1, V1, R).
+relay([X|S], T) :- true | T = [X|T1], relay(S, T1).
+relay([], T) :- true | T = [].
+
+mktiles([], _, _, _, _, V, R) :- true | R = V.
+mktiles([{K,L,G}|Ts], Me, P, All, Cst, V, R) :- K mod P =:= Me, I := K / P |
+    nbrs(All, L, G, Nb), wts(L, Cst, WU, WT, Pen),
+    set_vector_element(V, I, _, {tile,{K,L,G,WU,WT,Pen},Nb,[],[]}, V1),
+    mktiles(Ts, Me, P, All, Cst, V1, R).
+otherwise.
+mktiles([_|Ts], Me, P, All, Cst, V, R) :- true | mktiles(Ts, Me, P, All, Cst, V, R).
+wts(h, {A,B,C}, U, T, P) :- true | U = A, T = B, P = C.
+wts(v, {A,B,C}, U, T, P) :- true | U = B, T = A, P = C.
+% the orthogonal tiles that overlap (TR-805 2.3)
+nbrs([], _, _, R) :- true | R = [].
+nbrs([{K,L1,{A,B,C,D}}|Ts], L, {U1,U2,T1,T2}, R) :-
+    L1 \= L, A =< T2, B >= T1, C =< U2, D >= U1 |
+    R = [{K,{A,B,C,D}}|R1], nbrs(Ts, L, {U1,U2,T1,T2}, R1).
+otherwise.
+nbrs([_|Ts], L, G, R) :- true | nbrs(Ts, L, G, R).
+
+% the start of the I-th net is object I2+2I, its target the next
+mkterms([], _, _, _, _, _, V, R) :- true | R = V.
+mkterms([Net|Ns], K, Me, P, Ts, Cst, V, R) :- K1 := K + 1, K2 := K + 2 |
+    term_s(Net, K, Me, P, Ts, V, V1), term_t(K1, Me, P, V1, V2),
+    mkterms(Ns, K2, Me, P, Ts, Cst, V2, R).
+term_s({N,SL,SX,SY,TL,TX,TY,W,Max}, K, Me, P, Ts, V, R) :- K mod P =:= Me, I := K / P, K1 := K + 1 |
+    frame(SL, SX, SY, U, T), touch(Ts, SL, U, T, W, Tc),
+    set_vector_element(V, I, _, {start,{K,{N,W,TL,TX,TY,Max,K1},U,T},Tc,[],[]}, R).
+otherwise.
+term_s(_, _, _, _, _, V, R) :- true | R = V.
+term_t(K, Me, P, V, R) :- K mod P =:= Me, I := K / P |
+    set_vector_element(V, I, _, {target,K,[],[],[]}, R).
+otherwise.
+term_t(_, _, _, V, R) :- true | R = V.
+frame(h, X, Y, U, T) :- true | U = X, T = Y.
+frame(v, X, Y, U, T) :- true | U = Y, T = X.
+% tiles of its layer that a terminal touches along a whole edge
+% (TR-830 2.1, Fig. 3), with the square next to it
+touch([], _, _, _, _, R) :- true | R = [].
+touch([{K,L,G}|Ts], L, U, T, W, R) :- true |
+    sides(U, T, W, Ss), inside(Ss, G, W, K, R, R1), touch(Ts, L, U, T, W, R1).
+otherwise.
+touch([_|Ts], L, U, T, W, R) :- true | touch(Ts, L, U, T, W, R).
+sides(U, T, W, R) :- A := U - W, B := U + W, C := T - W, D := T + W |
+    R = [{A,T},{B,T},{U,C},{U,D}].
+inside([], _, _, _, R, R1) :- true | R = R1.
+inside([{A,B}|S], {U1,U2,T1,T2}, W, K, R, R1) :-
+    A >= U1, A + W - 1 =< U2, B >= T1, B + W - 1 =< T2 |
+    R = [{K,A,B}|R2], inside(S, {U1,U2,T1,T2}, W, K, R2, R1).
+otherwise.
+inside([_|S], G, W, K, R, R1) :- true | inside(S, G, W, K, R, R1).
+
+% ================================================== the driver's messages
+% The end is found by a short circuit through every message, as the held
+% simulator's messages carry one (IFS 59 engine.kl1 pri_que, Acc = NAcc).
+drive(tw, Nets, I2, P, Ms, Res, Sts) :- true |
+    starts(Nets, I2, P, Ms, Ms1, C, end), finish(C, Ms1, Res, Sts).
+drive(seq, Nets, I2, P, Ms, Res, Sts) :- true | batch(Nets, 1, I2, P, end, Ms, Res, Sts).
+drive(win(W), Nets, I2, P, Ms, Res, Sts) :- true | batch(Nets, W, I2, P, end, Ms, Res, Sts).
+batch([], _, _, _, end, Ms, Res, Sts) :- true | finish(end, Ms, Res, Sts).
+batch(Nets, W, K, P, end, Ms, Res, Sts) :- list(Nets) |
+    take(W, Nets, Now, Rest), K2 := K + 2 * W,
+    starts(Now, K, P, Ms, Ms1, C, end), commit(C, Ms1, Ms2, C2, end),
+    batch(Rest, W, K2, P, C2, Ms2, Res, Sts).
+% nothing before a batch's end can be rolled back any more: it is the
+% Global Virtual Time, and the histories are dropped (TR-805 3.1, GVT for
+% memory management; the batch as the way to know it is OURS)
+commit(end, Ms, Ms1, C, C1) :- true | commit1(Ms, Ms1, C, C1).
+commit1([], Ms1, C, C1) :- true | Ms1 = [], C = C1.
+commit1([S|Ms], Ms1, C, C1) :- true | S = [commit(C,C2)|S1], Ms1 = [S1|Ms2], commit1(Ms, Ms2, C2, C1).
+take(0, L, A, B) :- true | A = [], B = L.
+take(N, [], A, B) :- N > 0 | A = [], B = [].
+take(N, [X|L], A, B) :- N > 0, N1 := N - 1 | A = [X|A1], take(N1, L, A1, B).
+starts([], _, _, Ms, Ms1, C, C1) :- true | Ms1 = Ms, C = C1.
+starts([{N,_,_,_,_,_,_,_,_}|Ns], K, P, Ms, Ms1, C, C1) :-
+    A := N * 65536, J := K mod P, K2 := K + 2 |
+    to(J, msg({A,0,0,0,0,K,start}, C, C2), Ms, Ms2), starts(Ns, K2, P, Ms2, Ms1, C2, C1).
+to(0, M, [S|Ms], R) :- true | S = [M|S1], R = [S1|Ms].
+to(J, M, [S|Ms], R) :- J > 0, J1 := J - 1 | R = [S|R1], to(J1, M, Ms, R1).
+finish(end, Ms, Res, Sts) :- true | fin(Ms, Res, [], Sts).
+fin([], Res, Res1, Sts) :- true | Res = Res1, Sts = [].
+fin([S|Ms], Res, Res1, Sts) :- true |
+    S = [fin(Res, Res2, St)], Sts = [St|Sts1], fin(Ms, Res2, Res1, Sts1).
+
+% ================================================== a node's scheduler
+% One for each node (TR-830 4.2): the message with the smallest timestamp
+% goes to its object.  Arrivals are taken in before the next is picked, as
+% in the held pri_que.  Hold: the parts of the circuit this node keeps,
+% one for each message that came, closed when nothing waits here.
+% Tm: for each net, the terminate messages that have come to this node.
+% St = {searches evaluated, antimessages, rolled back, sent away}
+pe([msg(M,A,B)|In], Q, H, Os, Outs, Me, P, Se, Tm, St) :- true |
+    mg({M,[],[]}, Q, Q1), pe(In, Q1, [{A,B}|H], Os, Outs, Me, P, Se, Tm, St).
+pe([fin(Res,Res1,S)|_], [], [], Os, Outs, Me, _, _, _, St) :- vector(Os, Sz) |
+    S = st(Me, St), close(Outs), answers(0, Sz, Os, Res, Res1).
+pe([commit(A,B)|In], [], [], Os, Outs, Me, P, Se, Tm, St) :- vector(Os, Sz), vector(Tm, NN) |
+    forget(0, Sz, Os, Os1), empties(0, NN, Tm, Tm1), next1(Os1, Tm1, A, B, In, Outs, Me, P, Se, St).
+alternatively.
+pe(In, {M,QL,QR}, H, Os, Outs, Me, P, Se, Tm, St) :- true |
+    mg(QL, QR, Q), pick(Q, M, F, Q1),
+    turn(F, M, In, Q1, H, Os, Outs, Me, P, Se, Tm, St).
+
+next1(Os, Tm, A, B, In, Outs, Me, P, Se, St) :- wait(Os), wait(Tm) |
+    A = B, pe(In, [], [], Os, Outs, Me, P, Se, Tm, St).
+forget(I, Sz, V, R) :- I >= Sz | R = V.
+forget(I, Sz, V, R) :- I < Sz, I1 := I + 1 |
+    set_vector_element(V, I, O, O1, V1), forget1(O, O1), forget(I1, Sz, V1, R).
+forget1({tile,S,Nb,_,Wr}, O) :- true | O = {tile,S,Nb,[],Wr}.
+otherwise.
+forget1(X, O) :- true | O = X.
+
+close(V) :- vector(V, N) | close1(0, N, V).
+close1(I, N, _) :- I >= N | true.
+close1(I, N, V) :- I < N, I1 := I + 1 | set_vector_element(V, I, S, [], V1), S = [], close1(I1, N, V1).
+answers(I, N, _, R, R1) :- I >= N | R = R1.
+answers(I, N, V, R, R1) :- I < N, I1 := I + 1 |
+    set_vector_element(V, I, O, 0, V1), answer(O, R, R2), answers(I1, N, V1, R2, R1).
+answer({start,{_,{Net,_,_,_,_,_,_},_,_},_,Ev,_}, R, R1) :- true | R = [Ans|R1], routed(Ev, Net, Ans).
+otherwise.
+answer(_, R, R1) :- true | R = R1.
+routed([], N, A) :- true | A = {N,unrouted}.
+routed([{_,_,done(F,Path),_}|_], N, A) :- true | A = {N,F,Path}.
+otherwise.
+routed([_|E], N, A) :- true | routed(E, N, A).
+
+% a message and its antimessage in the queue annihilate (Jefferson)
+pick({{_,_,_,_,Id,_,anti},L,R}, {_,_,_,_,Id,_,B}, F, Q) :- B \= anti | F = gone, mg(L, R, Q).
+pick({{_,_,_,_,Id,_,aterm},L,R}, {_,_,_,_,Id,_,term}, F, Q) :- true | F = gone, mg(L, R, Q).
+otherwise.
+pick(Q, _, F, Q1) :- true | F = go, Q1 = Q.
+
+turn(gone, _, In, Q, H, Os, Outs, Me, P, Se, Tm, St) :- true |
+    idle(Q, H, H1), pe(In, Q, H1, Os, Outs, Me, P, Se, Tm, St).
+turn(go, {A,B,C,D,Id,K,Bd}, In, Q, H, Os, Outs, Me, P, Se, Tm, St) :- Bd \= term, Bd \= aterm,
+    I := K / P, N := A / 65536 |
+    set_vector_element(Os, I, O, O1, Os1), set_vector_element(Tm, N, T, T, Tm1),
+    event({A,B,C,D,Id,K,Bd}, O, P, T, O1, Out, Back, St, St1),
+    after(Out, Back, In, Q, H, Os1, Outs, Me, P, Se, Tm1, St1).
+% a terminate message, or its antimessage, is for every object here: the
+% later searches of the net are rolled back, to be ignored or taken up again
+turn(go, {A,B,C,D,Id,K,term}, In, Q, H, Os, Outs, Me, P, Se, Tm, St) :- N := A / 65536, vector(Os, Sz) |
+    set_vector_element(Tm, N, T, [{A,B,Id}|T], Tm1),
+    all(0, Sz, Os, {A,B,C,D,Id,K,term}, add, N, Os1, Out, [], Back, [], 0, Rb),
+    tally(St, 0, 0, Rb, St1), after(Out, Back, In, Q, H, Os1, Outs, Me, P, Se, Tm1, St1).
+turn(go, {A,B,C,D,Id,K,aterm}, In, Q, H, Os, Outs, Me, P, Se, Tm, St) :- N := A / 65536, vector(Os, Sz) |
+    set_vector_element(Tm, N, T, T1, Tm1), tdel(T, Id, T1),
+    all(0, Sz, Os, {A,B,C,D,Id,K,term}, del, N, Os1, Out, [], Back, [], 0, Rb),
+    tally(St, 0, 1, Rb, St1), after(Out, Back, In, Q, H, Os1, Outs, Me, P, Se, Tm1, St1).
+tdel([], _, R) :- true | R = [].
+tdel([{_,_,Id}|T], Id, R) :- true | R = T.
+otherwise.
+tdel([X|T], Id, R) :- true | R = [X|R1], tdel(T, Id, R1).
+all(I, Sz, Os, _, _, _, Os1, O, O1, Bk, Bk1, Rb, Rb1) :- I >= Sz | Os1 = Os, O = O1, Bk = Bk1, Rb1 = Rb.
+all(I, Sz, Os, M, Op, N, Os1, O, O1, Bk, Bk1, Rb, Rb1) :- I < Sz, I1 := I + 1 |
+    set_vector_element(Os, I, Ob, Ob1, Os2),
+    one(Ob, M, Op, N, Ob1, O, O2, Bk, Bk2, Rb, Rb2),
+    all(I1, Sz, Os2, M, Op, N, Os1, O2, O1, Bk2, Bk1, Rb2, Rb1).
+one({tile,S,Nb,Ev,Wr}, M, Op, N, Ob, O, O1, Bk, Bk1, Rb, Rb1) :- true |
+    met(Ev, N, F), one1(F, {tile,S,Nb,Ev,Wr}, M, Op, N, Ob, O, O1, Bk, Bk1, Rb, Rb1).
+otherwise.
+one(X, _, _, _, Ob, O, O1, Bk, Bk1, Rb, Rb1) :- true | Ob = X, O = O1, Bk = Bk1, Rb1 = Rb.
+one1(n, X, _, _, _, Ob, O, O1, Bk, Bk1, Rb, Rb1) :- true | Ob = X, O = O1, Bk = Bk1, Rb1 = Rb.
+one1(y, {tile,S,Nb,Ev,Wr}, M, Op, N, Ob, O, O1, Bk, Bk1, Rb, Rb1) :- true |
+    cut(Ev, M, [], La, Er),
+    sweep(La, [term(Op,N)], S, Er, Ev1, Wr, Wr1, O, O1, B0, 0, R1), app(B0, Bk1, Bk),
+    Ob = {tile,S,Nb,Ev1,Wr1}, add(Rb, R1, Rb1).
+met([{_,N1,_,_}|Ev], N, F) :- N1 > N | met(Ev, N, F).
+met([{_,N,_,_}|_], N, F) :- true | F = y.
+otherwise.
+met(_, _, F) :- true | F = n.
+
+after(Out, Back, In, Q, H, Os, Outs, Me, P, Se, Tm, St) :- true |
+    label(Out, Se, Se1, Me, P, Q, Q1, H, H1, Outs, Outs1, St, St1),
+    requeue(Back, Q1, Q2),
+    next(Q2, H1, In, Os, Outs1, Me, P, Se1, Tm, St1).
+next(Q, H, In, Os, Outs, Me, P, Se, Tm, St) :- wait(Q), wait(H), integer(Se) |
+    idle(Q, H, H1), pe(In, Q, H1, Os, Outs, Me, P, Se, Tm, St).
+idle([], [{L,R}|H], H1) :- true | L = R, idle([], H, H1).
+otherwise.
+idle(_, H, H1) :- true | H1 = H.
+
+requeue([], Q, R) :- true | R = Q.
+requeue([M|B], Q, R) :- true | mg({M,[],[]}, Q, Q1), requeue(B, Q1, R).
+
+% the messages an event made: numbered, then to this node's queue or away
+label([], Se, Se1, _, _, Q, Q1, H, H1, O, O1, St, St1) :- true |
+    Se1 = Se, Q1 = Q, H1 = H, O1 = O, St1 = St.
+label([{A,B,C,D,Id,K,Bd}|Ms], Se, Se1, Me, P, Q, Q1, H, H1, O, O1, St, St1) :-
+    J := K mod P, Se2 := Se + 1, I := Se * 64 + Me |
+    ident(Bd, Id, I),
+    send(J, {A,B,C,D,Id,K,Bd}, Me, Q, Q2, H, H2, O, O2, St, St2),
+    label(Ms, Se2, Se1, Me, P, Q2, Q1, H2, H1, O2, O1, St2, St1).
+ident(anti, _, _) :- true | true.
+ident(aterm, _, _) :- true | true.
+otherwise.
+ident(_, Id, I) :- true | Id = I.
+send(J, M, J, Q, Q1, H, H1, O, O1, St, St1) :- true | mg({M,[],[]}, Q, Q1), H1 = H, O1 = O, St1 = St.
+otherwise.
+send(J, M, _, Q, Q1, [{L,R}|H], H1, O, O1, {S1,S2,S3,S4}, St1) :- S6 := S4 + 1 |
+    set_vector_element(O, J, S, S0, O1), S = [msg(M, L, X)|S0], H1 = [{X,R}|H], Q1 = Q,
+    St1 = {S1,S2,S3,S6}.
+
+% the queue: a skew heap on (A,B,C,D,Id), a message before its antimessage
+mg([], Q, R) :- true | R = Q.
+mg(Q, [], R) :- true | R = Q.
+mg({M1,L1,R1}, {M2,L2,R2}, R) :- true |
+    lt(M1, M2, F), mg1(F, M1, L1, R1, M2, L2, R2, R).
+mg1(y, M1, L1, R1, M2, L2, R2, R) :- true | R = {M1,X,L1}, mg(R1, {M2,L2,R2}, X).
+mg1(n, M1, L1, R1, M2, L2, R2, R) :- true | R = {M2,X,L2}, mg(R2, {M1,L1,R1}, X).
+lt({A,_,_,_,_,_,_}, {E,_,_,_,_,_,_}, F) :- A < E | F = y.
+lt({A,_,_,_,_,_,_}, {E,_,_,_,_,_,_}, F) :- A > E | F = n.
+lt({A,B,_,_,_,_,_}, {A,E,_,_,_,_,_}, F) :- B < E | F = y.
+lt({A,B,_,_,_,_,_}, {A,E,_,_,_,_,_}, F) :- B > E | F = n.
+lt({A,B,C,_,_,_,_}, {A,B,E,_,_,_,_}, F) :- C < E | F = y.
+lt({A,B,C,_,_,_,_}, {A,B,E,_,_,_,_}, F) :- C > E | F = n.
+lt({A,B,C,D,_,_,_}, {A,B,C,E,_,_,_}, F) :- D < E | F = y.
+lt({A,B,C,D,_,_,_}, {A,B,C,E,_,_,_}, F) :- D > E | F = n.
+lt({A,B,C,D,I,_,_}, {A,B,C,D,E,_,_}, F) :- I < E | F = y.
+lt({A,B,C,D,I,_,_}, {A,B,C,D,E,_,_}, F) :- I > E | F = n.
+lt({A,B,C,D,I,_,anti}, {A,B,C,D,I,_,_}, F) :- true | F = n.
+lt({A,B,C,D,I,_,aterm}, {A,B,C,D,I,_,_}, F) :- true | F = n.
+otherwise.
+lt(_, _, F) :- true | F = y.
+
+% ================================================== an object's event
+% The history: {Msg, Net, Result, Sent}, the latest first.  A message that
+% comes out of timestamp order is evaluated at its own place in it; the
+% events after it are rolled back only if it changes what they saw (the
+% localized time-anomaly check, TR-830 4.3, Fig. 10).
+event(M, {Kd,S,Nb,Ev,Wr}, P, Tm, O1, Out, Back, St, St1) :- M = {_,_,_,_,Id,_,anti} |
+    cut(Ev, M, [], La, Er), undo_it(Er, Id, Er1, Ch, Out, Out1, Wr, Wr1),
+    sweep(La, Ch, S, Er1, Ev1, Wr1, Wr2, Out1, [], Back, 0, Rb),
+    O1 = {Kd,S,Nb,Ev1,Wr2}, tally(St, 0, 1, Rb, St1).
+otherwise.
+event(M, {Kd,S,Nb,Ev,Wr}, P, Tm, O1, Out, Back, St, St1) :- M = {A,_,_,_,_,_,Bd}, Net := A / 65536 |
+    cut(Ev, M, [], La, Er),
+    eval(Bd, M, Net, Kd, S, Nb, Er, Wr, {P,Tm}, Res, New),
+    effect(add, Res, M, Net, Ch, []),
+    wired(Res, M, Wr, Wr1),
+    copies(New, Out1, [], Sent),
+    sweep(La, Ch, S, [{M,Net,Res,Sent}|Er], Ev1, Wr1, Wr2, Out, Out1, Back, 0, Rb),
+    O1 = {Kd,S,Nb,Ev1,Wr2}, kind(Bd, Se), tally(St, Se, 0, Rb, St1).
+kind(srch(_,_,_,_,_,_,_,_,_), S) :- true | S = 1.
+otherwise.
+kind(_, S) :- true | S = 0.
+tally({A,B,C,D}, A1, B1, C1, R) :- A2 := A + A1, B2 := B + B1, C2 := C + C1 | R = {A2,B2,C2,D}.
+copies([], O, O1, S) :- true | O = O1, S = [].
+copies([{A,B,C,D,Id,K,Bd}|N], O, O1, S) :- true |
+    O = [{A,B,C,D,Id,K,Bd}|O2], S = [{A,B,C,D,Id,K,Ab}|S1], anti_of(Bd, Ab), copies(N, O2, O1, S1).
+anti_of(term, A) :- true | A = aterm.
+otherwise.
+anti_of(_, A) :- true | A = anti.
+
+% La: the events later than M, the earliest first; Er: the others
+cut([], _, La, R, Er) :- true | R = La, Er = [].
+cut([E|Ev], M, La, R, Er) :- E = {M1,_,_,_} | lt(M, M1, F), cut1(F, E, Ev, M, La, R, Er).
+cut1(y, E, Ev, M, La, R, Er) :- true | cut(Ev, M, [E|La], R, Er).
+cut1(n, E, Ev, _, La, R, Er) :- true | R = La, Er = [E|Ev].
+
+undo_it([{{A,B,C,D,Id,K,Bd},N,Res,Sent}|Ev], Id, Er, Ch, O, O1, Wr, Wr1) :- true |
+    Er = Ev, effect(del, Res, {A,B,C,D,Id,K,Bd}, N, Ch, []), app(Sent, O1, O),
+    unwired(Res, Id, Wr, Wr1).
+otherwise.
+undo_it(Ev, _, Er, Ch, O, O1, Wr, Wr1) :- true | Er = Ev, Ch = [], O = O1, Wr1 = Wr.
+app([], L, R) :- true | R = L.
+app([X|L], M, R) :- true | R = [X|R1], app(L, M, R1).
+
+sweep([], _, _, Ev, Ev1, Wr, Wr1, O, O1, Bk, N, Rb) :- true | Ev1 = Ev, Wr1 = Wr, O = O1, Bk = [], Rb = N.
+sweep([E|La], [], _, Ev, Ev1, Wr, Wr1, O, O1, Bk, N, Rb) :- true |
+    sweep(La, [], [], [E|Ev], Ev1, Wr, Wr1, O, O1, Bk, N, Rb).
+sweep([E|La], Ch, S, Ev, Ev1, Wr, Wr1, O, O1, Bk, N, Rb) :- list(Ch) |
+    dep(Ch, E, F), sweep1(F, E, La, Ch, S, Ev, Ev1, Wr, Wr1, O, O1, Bk, N, Rb).
+sweep1(n, E, La, Ch, S, Ev, Ev1, Wr, Wr1, O, O1, Bk, N, Rb) :- true |
+    sweep(La, Ch, S, [E|Ev], Ev1, Wr, Wr1, O, O1, Bk, N, Rb).
+sweep1(y, {M,Net,Res,Sent}, La, Ch, S, Ev, Ev1, Wr, Wr1, O, O1, Bk, N, Rb) :-
+    N1 := N + 1, M = {_,_,_,_,Id,_,_} |
+    Bk = [M|Bk1], effect(del, Res, M, Net, Ch1, Ch), app(Sent, O2, O), unwired(Res, Id, Wr, Wr2),
+    sweep(La, Ch1, S, Ev, Ev1, Wr2, Wr1, O2, O1, Bk1, N1, Rb).
+
+wired(wire(R,_), {A,B,_,_,Id,_,_}, Wr, W1) :- true | winsert(Wr, {A,B,Id,R}, W1).
+otherwise.
+wired(_, _, Wr, W1) :- true | W1 = Wr.
+winsert([], X, R) :- true | R = [X].
+winsert([{A,B,I,S}|W], {A1,B1,I1,S1}, R) :- A < A1 | R = [{A,B,I,S}|R1], winsert(W, {A1,B1,I1,S1}, R1).
+winsert([{A,B,I,S}|W], {A,B1,I1,S1}, R) :- B < B1 | R = [{A,B,I,S}|R1], winsert(W, {A,B1,I1,S1}, R1).
+otherwise.
+winsert(W, X, R) :- true | R = [X|W].
+unwired(wire(_,_), Id, Wr, W1) :- true | wdel(Wr, Id, W1).
+otherwise.
+unwired(_, _, Wr, W1) :- true | W1 = Wr.
+wdel([], _, R) :- true | R = [].
+wdel([{_,_,I,_}|W], I, R) :- true | R = W.
+otherwise.
+wdel([X|W], I, R) :- true | R = [X|R1], wdel(W, I, R1).
+
+% what an event's coming (add) or going (del) changes for later ones
+effect(Op, ent(Es), {A,B,C,D,_,_,_}, N, Ch, C1) :- true | Ch = [ent(Op,N,Es), ev(A,B,C,D)|C1].
+effect(_, wire(_,Sg), _, _, Ch, C1) :- true | Ch = [seg(Sg)|C1].
+effect(Op, reach, _, _, Ch, C1) :- true | Ch = [reach(Op)|C1].
+otherwise.
+effect(_, _, _, _, Ch, C1) :- true | Ch = C1.
+
+dep([], _, F) :- true | F = n.
+dep([C|Ch], E, F) :- true | dep1(C, E, F1), dep2(F1, Ch, E, F).
+dep2(y, _, _, F) :- true | F = y.
+dep2(n, Ch, E, F) :- true | dep(Ch, E, F).
+dep1(seg({U1,U2,T1,T2}), {{_,_,_,_,_,_,srch({_,W,_,_,_,_,_},_,_,_,{A,B,C,D},_,_,_,_)},_,ent(_),_}, F) :-
+    A =< U2, B + W - 1 >= U1, C =< T2, D + W - 1 >= T1 | F = y.
+dep1(seg({U1,U2,T1,T2}), {_,_,wire({A,B,C,D},_),_}, F) :-
+    A =< U2, B >= U1, C =< T2, D >= T1 | F = y.
+dep1(seg(_), {_,_,nowire,_}, F) :- true | F = y.
+dep1(ent(Op,N,Es), {_,N,ent(E2),_}, F) :- true | touched(Op, E2, Es, F).
+dep1(ev(A,B,C,D), {{_,_,_,_,_,_,back({A,B,C,D},_,_,_,_,_)},_,_,_}, F) :- true | F = y.
+dep1(term(add,N), {_,N,ent(_),_}, F) :- true | F = y.
+dep1(term(del,N), {_,N,ign,_}, F) :- true | F = y.
+dep1(reach(add), {_,_,reach,_}, F) :- true | F = y.
+dep1(reach(del), {_,_,late,_}, F) :- true | F = y.
+otherwise.
+dep1(_, _, F) :- true | F = n.
+% add: a later entry that one of Es makes useless; del: a later entry
+% refused in a segment where one of Es goes
+touched(_, [], _, F) :- true | F = n.
+touched(add, [E|Es], L, F) :- E = {_,_,_,_,_,_,_,y} | covered(L, E, F1), touched1(F1, add, Es, L, F).
+touched(del, [E|Es], L, F) :- E = {_,_,_,_,_,_,_,n} | same(L, E, F1), touched1(F1, del, Es, L, F).
+otherwise.
+touched(Op, [_|Es], L, F) :- true | touched(Op, Es, L, F).
+touched1(y, _, _, _, F) :- true | F = y.
+touched1(n, Op, Es, L, F) :- true | touched(Op, Es, L, F).
+same([], _, F) :- true | F = n.
+same([{_,S,_,_,_,_,_,y}|_], {_,S,_,_,_,_,_,_}, F) :- true | F = y.
+otherwise.
+same([_|L], E, F) :- true | same(L, E, F).
+% an entry {Ix,Seg,U,T,Jl,Jh,{G,WU,WT},Accepted} is useless if one before it in
+% the segment gets to the same place with the same tracks for no more
+covered([], _, F) :- true | F = n.
+covered([{_,S,U,T,Jl,Jh,{G,WU,WT},y}|L], {I,S,U1,T1,K1,K2,{G1,WU,WT},Y}, F) :- Jl =< K1, Jh >= K2 |
+    dist(U, U1, WU, T, T1, WT, D), cov1(G, D, G1, L, {I,S,U1,T1,K1,K2,{G1,WU,WT},Y}, F).
+otherwise.
+covered([_|L], E, F) :- true | covered(L, E, F).
+cov1(G, D, G1, _, _, F) :- G + D =< G1 | F = y.
+cov1(G, D, G1, L, E, F) :- G + D > G1 | covered(L, E, F).
+
+dist(A, B, W, C, D, X, R) :- true | absd(A, B, P), absd(C, D, Q), dist1(P, W, Q, X, R).
+dist1(P, W, Q, X, R) :- R1 := P * W + Q * X | R = R1.
+absd(A, B, R) :- A >= B, C := A - B | R = C.
+absd(A, B, R) :- A < B, C := B - A | R = C.
+
+% ================================================== evaluation
+% -- the start terminal: searches to the tiles it touches
+eval(start, _, _, start, {K,Nt,U,T}, Tc, _, _, _, Res, New) :- true |
+    Res = none, first(Tc, K, Nt, U, T, New).
+eval(back(_,_,_,_,Path,F), _, _, start, _, _, _, _, _, Res, New) :- true |
+    Res = done(F, Path), New = [].
+% -- the target: the first arrival ends the search (TR-805 2.3): terminate
+% broadcast (one message a node, OURS), traceback along the chain
+eval(arr(Cu,Ct,Sn,EK,Ix), {A,B,_,_,_,K,_}, _, target, _, _, Er, _, {P,_}, Res, New) :- true |
+    reached(Er, F), arrive(F, A, B, K, Cu, Ct, Sn, EK, Ix, P, Res, New).
+% -- a tile
+eval(srch(Nt,U,T,G,Rg,Pen,Sn,EK,Ix), M, Net, tile, S, Nb, Er, Wr, {_,Tm}, Res, New) :- true |
+    ended(Tm, M, F), earlier(Er, Net, Es),
+    search(F, {Nt,U,T,G,Rg,Pen,Sn,EK,Ix}, M, S, Nb, Es, Wr, Res, New).
+eval(back(EK,Ix,Uv,Tv,Path,F), M, _, tile, S, _, Er, Wr, _, Res, New) :- true |
+    find(Er, EK, Ix, En), trace(En, Uv, Tv, Path, F, M, S, Wr, Res, New).
+
+first([], _, _, _, _, R) :- true | R = [].
+first([{K1,A,B}|Tc], K, Nt, U, T, R) :- Nt = {N,W,_,_,_,_,_}, Key := N * 65536, B1 := 4096 + K,
+    C1 := (A * 128 + B) * 4096 + K |
+    R = [{Key,B1,C1,0,_,K1,srch(Nt,U,T,0,{A,A,B,B},0,K,{0,0,0,0},0)}|R1], first(Tc, K, Nt, U, T, R1).
+
+reached([], F) :- true | F = n.
+reached([{_,_,reach,_}|_], F) :- true | F = y.
+otherwise.
+reached([_|E], F) :- true | reached(E, F).
+arrive(y, _, _, _, _, _, _, _, _, _, Res, New) :- true | Res = late, New = [].
+arrive(n, A, B, K, Cu, Ct, Sn, EK, Ix, P, Res, New) :-
+    B1 := (B / 4096 + 1) * 4096 + K, B2 := B1 + 4096, F := A mod 65536 |
+    Res = reach, New = [{A,B2,0,0,_,Sn,back(EK,Ix,Cu,Ct,[],F)}|New1],
+    terms(0, P, A, B1, New1).
+terms(I, P, _, _, R) :- I >= P | R = [].
+terms(I, P, A, B, R) :- I < P, I1 := I + 1 | R = [{A,B,0,0,_,I,term}|R1], terms(I1, P, A, B, R1).
+
+% has the net been terminated before M; this net's entries before M
+ended([], _, F) :- true | F = n.
+ended([{A,B,_}|_], {A1,_,_,_,_,_,_}, F) :- A < A1 | F = y.
+ended([{A,B,_}|_], {A,B1,_,_,_,_,_}, F) :- B =< B1 | F = y.
+otherwise.
+ended([_|T], M, F) :- true | ended(T, M, F).
+earlier([{_,N,ent(E),_}|Er], N, Es) :- true | app(E, Es1, Es), earlier(Er, N, Es1).
+earlier([{_,N1,_,_}|_], N, Es) :- N1 < N | Es = [].
+earlier([], _, Es) :- true | Es = [].
+otherwise.
+earlier([_|Er], N, Es) :- true | earlier(Er, N, Es).
+
+search(y, _, _, _, _, _, _, Res, New) :- true | Res = ign, New = [].
+search(n, Q, {A,B,C,D,_,_,_}, S, Nb, Es, Wr, Res, New) :- S = {_,_,Geo,_,_,_} |
+    segments(Wr, A, B, [Geo], Sgs),
+    each(Sgs, 0, Q, {A,B,C,D}, S, Nb, Es, Ent, New, []), Res = ent(Ent).
+
+% the free sub-rectangles at timestamp (A,B): the first rectangle less the
+% wires fixed before (Fig. 7); each wire cuts the one that holds it
+segments([], _, _, Sg, R) :- true | R = Sg.
+segments([{A1,B1,_,W}|Wr], A, B, Sg, R) :- A1 < A | slice(Sg, W, Sg1), segments(Wr, A, B, Sg1, R).
+segments([{A,B1,_,W}|Wr], A, B, Sg, R) :- B1 < B | slice(Sg, W, Sg1), segments(Wr, A, B, Sg1, R).
+otherwise.
+segments(_, _, _, Sg, R) :- true | R = Sg.
+slice([], _, R) :- true | R = [].
+slice([{U1,U2,T1,T2}|Sg], {A,B,C,D}, R) :- A >= U1, B =< U2, C >= T1, D =< T2 |
+    D1 := D + 1, C1 := C - 1, A1 := A - 1, B1 := B + 1,
+    piece(U1, U2, D1, T2, R, R1), piece(U1, U2, T1, C1, R1, R2),
+    piece(U1, A1, C, D, R2, R3), piece(B1, U2, C, D, R3, Sg).
+otherwise.
+slice([S|Sg], W, R) :- true | R = [S|R1], slice(Sg, W, R1).
+piece(A, B, C, D, R, R1) :- A =< B, C =< D | R = [{A,B,C,D}|R1].
+otherwise.
+piece(_, _, _, _, R, R1) :- true | R = R1.
+
+% the square of the region Rg in rectangle G nearest to (U,T) (Fig. 4)
+place({R1,R2,R3,R4}, U, T, {U1,U2,T1,T2}, W, F, Pu, Pt, Jl, Jh) :-
+    U3 := U2 - W + 1, T3 := T2 - W + 1 |
+    max(R1, U1, A), min(R2, U3, B), max(R3, T1, C), min(R4, T3, D),
+    place1(A, B, C, D, U, T, F, Pu, Pt, Jl, Jh).
+place1(A, B, C, D, U, T, F, Pu, Pt, Jl, Jh) :- A =< B, C =< D |
+    F = y, clamp(U, A, B, Pu), clamp(T, C, D, Pt), Jl = C, Jh = D.
+place1(A, B, C, D, _, _, F, _, _, _, _) :- A > B | F = n.
+place1(A, B, C, D, _, _, F, _, _, _, _) :- C > D | F = n.
+max(A, B, R) :- A >= B | R = A.
+max(A, B, R) :- A < B | R = B.
+min(A, B, R) :- A =< B | R = A.
+min(A, B, R) :- A > B | R = B.
+clamp(U, A, _, R) :- U < A | R = A.
+clamp(U, _, B, R) :- U > B | R = B.
+clamp(U, A, B, R) :- U >= A, U =< B | R = U.
+
+% h (TR-830 2.1): the Manhattan distance to the target and the least bends
+rest({_,W,TL,TX,TY,_,_}, L, U, T, Jl, Jh, WU, WT, Pen, H) :- true |
+    frame(L, TX, TY, A, B), dist(U, A, WU, T, B, WT, D),
+    bends(L, TL, Jl, Jh, B, W, Pen, Q), add(D, Q, H).
+bends(L, TL, _, _, _, _, P, Q) :- L \= TL | Q = P.
+bends(L, L, Jl, Jh, T, _, _, Q) :- Jl =< T, T =< Jh | Q = 0.
+bends(L, L, Jl, Jh, T, W, _, Q) :- Jl =< T - W, T - W =< Jh | Q = 0.
+bends(L, L, Jl, Jh, T, W, _, Q) :- Jl =< T + W, T + W =< Jh | Q = 0.
+otherwise.
+bends(_, _, _, _, _, _, P, Q) :- Q1 := 2 * P | Q = Q1.
+add(A, B, C) :- C1 := A + B | C = C1.
+
+each([], _, _, _, _, _, _, Ent, N, N1) :- true | Ent = [], N = N1.
+each([Sg|Sgs], Ix, Q, Ky, S, Nb, Es, Ent, N, N1) :- Q = {{_,W,_,_,_,_,_},U,T,_,Rg,_,_,_,_}, I1 := Ix + 1 |
+    place(Rg, U, T, Sg, W, F, Pu, Pt, Jl, Jh),
+    each1(F, Pu, Pt, Jl, Jh, Sg, Ix, Q, Ky, S, Nb, Es, Ent, Ent1, N, N2),
+    each(Sgs, I1, Q, Ky, S, Nb, Es, Ent1, N2, N1).
+each1(n, _, _, _, _, _, _, _, _, _, _, _, Ent, Ent1, N, N1) :- true | Ent = Ent1, N = N1.
+each1(y, Pu, Pt, Jl, Jh, Sg, Ix, Q, Ky, S, Nb, Es, Ent, Ent1, N, N1) :-
+    Q = {Nt,U,T,G,_,Pen,_,_,_}, S = {_,L,_,WU,WT,P} |
+    dist(U, Pu, WU, T, Pt, WT, D), add(G, D, G1), add(G1, Pen, G2),
+    rest(Nt, L, Pu, Pt, Jl, Jh, WU, WT, P, H), add(G2, H, F),
+    each2(F, G2, {Ix,Sg,Pu,Pt,Jl,Jh}, Q, Ky, S, Nb, Es, Ent, Ent1, N, N1).
+% f of the nearest free piece is the message's own: entered now; more: the
+% object sends itself the search for that piece at its own f (INFERENCE:
+% keeps the f order when the state has several pieces, Fig. 7)
+each2(F, G, {Ix,Sg,Pu,Pt,Jl,Jh}, Q, {A,B,C,D}, S, Nb, Es, Ent, Ent1, N, N1) :- A mod 65536 >= F, S = {_,_,_,WU,WT,_} |
+    covered(Es, {Ix,Sg,Pu,Pt,Jl,Jh,{G,WU,WT},y}, Cv),
+    enter(Cv, {Ix,Sg,Pu,Pt,Jl,Jh,{G,WU,WT}}, Q, {A,B,C,D}, S, Nb, Ent, Ent1, N, N1).
+each2(F, G, {_,_,Pu,Pt,Jl,Jh}, {Nt,U,T,G0,{R1,R2,_,_},Pen,Sn,EK,Ex}, {A,B,_,_}, S, _, _, Ent, Ent1, N, N1) :-
+    A mod 65536 < F, S = {K,_,_,_,_,_}, Nt = {_,_,_,_,_,Max,_},
+    A1 := (A / 65536) * 65536 + F, B1 := (B / 4096 + 1) * 4096 + K,
+    C1 := ((R1 mod 32) * 16384 + Pu * 128 + Pt) * 4096 + Sn,
+    D1 := ((R2 mod 8) * 16384 + Jl * 128 + Jh) * 16384 + U * 128 + T |
+    Ent = Ent1,
+    within(F, Max, {A1,B1,C1,D1,_,K,srch(Nt,U,T,G0,{R1,R2,Jl,Jh},Pen,Sn,EK,Ex)}, N, N1).
+within(F, Max, M, N, N1) :- F =< Max | N = [M|N1].
+within(F, Max, _, N, N1) :- F > Max | N = N1.
+
+enter(y, {I,Sg,U,T,Jl,Jh,G}, _, _, _, _, Ent, Ent1, N, N1) :- true |
+    Ent = [{I,Sg,U,T,Jl,Jh,G,n}|Ent1], N = N1.
+enter(n, {I,Sg,U,T,Jl,Jh,Gw}, Q, Ky, S, Nb, Ent, Ent1, N, N1) :-
+    Q = {Nt,_,_,_,_,_,_,_,_}, Nt = {_,W,TL,TX,TY,_,Tid}, S = {_,L,_,WU,WT,_},
+    Sg = {U1,U2,_,_}, U3 := U2 - W + 1, Gw = {G,_,_} |
+    Ent = [{I,Sg,U,T,Jl,Jh,Gw,y}|Ent1],
+    goal(L, TL, TX, TY, W, {U1,U3,Jl,Jh}, U, T, G, WU, WT, Go),
+    arrival(Go, Nt, Tid, {U,T}, Ky, I, S, N, N2),
+    fan(Nb, {Jl,Jh,U1,U3}, T, U, G, Nt, Ky, I, S, N2, N1).
+
+% the target beside this segment: the square next to it, the least cost
+goal(L, L, TX, TY, W, Rg, U, T, G, WU, WT, Go) :- true |
+    frame(L, TX, TY, A, B), sides(A, B, W, Ss), goal1(Ss, Rg, A, B, U, T, G, WU, WT, none, Go).
+otherwise.
+goal(_, _, _, _, _, _, _, _, _, _, _, Go) :- true | Go = none.
+goal1([], _, _, _, _, _, _, _, _, Be, Go) :- true | Go = Be.
+goal1([{Cu,Ct}|Ss], {R1,R2,R3,R4}, A, B, U, T, G, WU, WT, Be, Go) :- Cu >= R1, Cu =< R2, Ct >= R3, Ct =< R4 |
+    dist(U, Cu, WU, T, Ct, WT, D), dist(Cu, A, WU, Ct, B, WT, E), add(D, E, X), add(G, X, F),
+    better(Be, F, Cu, Ct, Be1), goal1(Ss, {R1,R2,R3,R4}, A, B, U, T, G, WU, WT, Be1, Go).
+otherwise.
+goal1([_|Ss], Rg, A, B, U, T, G, WU, WT, Be, Go) :- true | goal1(Ss, Rg, A, B, U, T, G, WU, WT, Be, Go).
+better(none, F, U, T, R) :- integer(F) | R = {F,U,T}.
+better({F0,U0,T0}, F, _, _, R) :- F0 =< F | R = {F0,U0,T0}.
+better({F0,_,_}, F, U, T, R) :- F0 > F | R = {F,U,T}.
+arrival(none, _, _, _, _, _, _, N, N1) :- true | N = N1.
+arrival({F,Cu,Ct}, {Net,_,_,_,_,Max,_}, Tid, {U,T}, {A,B,C,D}, I, {K,_,_,_,_,_}, N, N1) :-
+    A1 := Net * 65536 + F, B1 := (B / 4096 + 1) * 4096 + K, C1 := Cu * 128 + Ct,
+    D1 := (U * 128 + T) * 16384 + I |
+    within(F, Max, {A1,B1,C1,D1,_,Tid,arr(Cu,Ct,K,{A,B,C,D},I)}, N, N1).
+
+% searches to the orthogonal tiles where a via fits
+fan([], _, _, _, _, _, _, _, _, N, N1) :- true | N = N1.
+fan([{K1,Geo}|Nb], Rg, U, T, G, Nt, Ky, I, S, N, N1) :- Nt = {_,W,_,_,_,_,_} |
+    place(Rg, U, T, Geo, W, F, Pu, Pt, Jl, Jh),
+    fan1(F, Pu, Pt, Jl, Jh, K1, Rg, U, T, G, Nt, Ky, I, S, N, N2),
+    fan(Nb, Rg, U, T, G, Nt, Ky, I, S, N2, N1).
+fan1(n, _, _, _, _, _, _, _, _, _, _, _, _, _, N, N1) :- true | N = N1.
+fan1(y, Pu, Pt, Jl, Jh, K1, Rg, U, T, G, Nt, Ky, I, S, N, N1) :- S = {_,L,_,WU,WT,Pen} |
+    other(L, L1), dist(U, Pu, WT, T, Pt, WU, D), add(G, D, G1), add(G1, Pen, G2),
+    rest(Nt, L1, Pu, Pt, Jl, Jh, WT, WU, Pen, H), add(G2, H, F),
+    fan2(F, {Rg,U,T,G,Pen}, K1, Nt, Ky, I, S, N, N1).
+fan2(F, {{R1,R2,R3,R4},U,T,G,Pen}, K1, Nt, {A,B,C,D}, I, {K,_,_,_,_,_}, N, N1) :-
+    Nt = {Net,_,_,_,_,Max,_}, A1 := Net * 65536 + F, B1 := (B / 4096 + 1) * 4096 + K,
+    C1 := (U * 128 + T) * 4096 + K, D1 := (R1 * 128 + R2) * 16384 |
+    within(F, Max, {A1,B1,C1,D1,_,K1,srch(Nt,U,T,G,{R1,R2,R3,R4},Pen,K,{A,B,C,D},I)}, N, N1).
+other(h, L) :- true | L = v.
+other(v, L) :- true | L = h.
+
+% the path-fix phase (TR-830 2.2, Fig. 6): the wire runs from the entry
+% to the via at (Uv,Tv) on track Tv; the tile before learns its own via
+find([], _, _, E) :- true | E = none.
+find([{{A,B,C,D,_,_,Bd},_,ent(Es),_}|_], {A,B,C,D}, Ix, E) :- true | find1(Es, Ix, Bd, E).
+otherwise.
+find([_|Er], EK, Ix, E) :- true | find(Er, EK, Ix, E).
+find1([], _, _, E) :- true | E = none.
+find1([{I,_,U,_,_,_,_,y}|_], I, srch({_,W,_,_,_,_,_},_,_,_,_,_,Sn,EK,Ex), E) :- true | E = {U,W,Sn,EK,Ex}.
+otherwise.
+find1([_|Es], I, Bd, E) :- true | find1(Es, I, Bd, E).
+
+trace(none, _, _, _, _, _, _, _, Res, New) :- true | Res = nowire, New = [].
+trace({U,W,Sn,EK,Ex}, Uv, Tv, Path, F, {A,B,_,_,_,K,_}, {_,L,Geo,_,_,_}, Wr, Res, New) :- T2 := Tv + W - 1 |
+    min(U, Uv, U1), max(U, Uv, U0), add(U0, W, U3), segments(Wr, A, B, [Geo], Sgs),
+    trace1(U3, U1, Tv, T2, Sgs, U, Sn, EK, Ex, Path, F, A, B, K, L, Res, New).
+trace1(U3, U1, T1, T2, Sgs, U, Sn, EK, Ex, Path, F, A, B, K, L, Res, New) :- integer(U1), U2 := U3 - 1 |
+    holds(Sgs, {U1,U2,T1,T2}, H), trace2(H, {U1,U2,T1,T2}, U, Sn, EK, Ex, Path, F, A, B, K, L, Res, New).
+holds([], _, H) :- true | H = none.
+holds([{U1,U2,T1,T2}|_], {A,B,C,D}, H) :- A >= U1, B =< U2, C >= T1, D =< T2 | H = {U1,U2,T1,T2}.
+otherwise.
+holds([_|S], R, H) :- true | holds(S, R, H).
+trace2(none, _, _, _, _, _, _, _, _, _, _, _, Res, New) :- true | Res = nowire, New = [].
+otherwise.
+trace2(Sg, R, U, Sn, EK, Ex, Path, F, A, B, K, L, Res, New) :- R = {A1,A2,T1,T2}, B1 := (B / 4096 + 1) * 4096 + K |
+    Res = wire(R, Sg), piece_of(L, K, A1, A2, T1, T2, Pc),
+    New = [{A,B1,0,0,_,Sn,back(EK,Ex,T1,U,[Pc|Path],F)}].
+piece_of(h, K, A, B, C, D, P) :- true | P = {h,K,A,B,C,D}.
+piece_of(v, K, A, B, C, D, P) :- true | P = {v,K,C,D,A,B}.
+
+% ================================================== TR-830's examples
+% One object, its messages in the order the figures give; the reply is the
+% list of messages it sends, a list for each message it gets.
+run([], _, _, R) :- true | R = [].
+run([M|Ms], O, P, R) :- true |
+    R = [Out1|R1], event(M, O, P, [], O1, Out, Back, {0,0,0,0}, _),
+    ids(Out, Out1, Out2), again(Back, O1, P, O2, Out2, []), run(Ms, O2, P, R1).
+again([], O, _, O1, Out, T) :- true | O1 = O, Out = T.
+again([M|B], O, P, O1, Out, T) :- true |
+    event(M, O, P, [], O2, Ot, _, {0,0,0,0}, _), ids(Ot, Out, Out1), again(B, O2, P, O1, Out1, T).
+ids([], R, R1) :- true | R = R1.
+ids([{A,_,_,_,_,K,B}|O], R, R1) :- N := A / 65536, F := A mod 65536 |
+    word(B, W), R = [m(W,N,F,K)|R2], ids(O, R2, R1).
+word(anti, W) :- true | W = anti.
+word(aterm, W) :- true | W = anti_tm.
+word(term, W) :- true | W = tm.
+word(back(_,_,_,_,_,_), W) :- true | W = tr.
+word(srch(_,_,_,_,_,_,_,_,_), W) :- true | W = s.
+word(arr(_,_,_,_,_), W) :- true | W = s.
+word(start, W) :- true | W = start.
+% Fig. 8: target 3 (tm goes to nodes 0 and 1) gets S(10,100) from object 1, then S(10,50) from 2
+case_a(R) :- A := 10 * 65536 + 100, B := 10 * 65536 + 50 |
+    run([{A,4097,0,0,1,3,arr(0,0,1,{0,0,0,0},0)}, {B,4098,0,0,2,3,arr(0,0,2,{0,0,0,0},0)}],
+        {target,3,[],[],[]}, 2, R).
+% Fig. 9: tile 5 has linked nets 5 (from object 7) and 10 (from 8) through
+% the same sub-rectangle; TR(10,100) comes, then TR(5,200)
+case_b(R) :- true | two(0, 0, R).
+% Fig. 10, left: the same, but the wires touch different sub-rectangles
+case_l(R) :- true | two(6, 1, R).
+two(T, Far, R) :- A := 10 * 65536, B := 5 * 65536, A1 := A + 100, B1 := B + 200, T1 := T + 1 |
+    first_wire(Far, Pre),
+    app(Pre, [{B,1,0,0,2,5,srch({5,1,h,2,0,0,9},2,0,0,{2,2,0,0},0,7,{0,0,0,0},0)},
+        {A,1,0,0,3,5,srch({10,1,h,4,T,0,9},4,T,0,{4,4,T,T},0,8,{0,0,0,0},0)},
+        {A1,100000,0,0,4,5,back({A,1,0,0},0,8,T,[],100)},
+        {B1,100000,0,0,5,5,back({B,1,0,0},Far,6,0,[],200)}], Ms),
+    run(Ms, {tile,{5,h,{0,9,0,9},1,1,0},[],[],[]}, 4, R).
+% a wire of net 1 at t = 3 cuts tile 5 in two first
+first_wire(0, L) :- true | L = [].
+first_wire(1, L) :- true |
+    L = [{65536,1,0,0,8,5,srch({1,1,h,0,3,0,9},0,3,0,{0,0,3,3},0,6,{0,0,0,0},0)},
+         {65537,100000,0,0,9,5,back({65536,1,0,0},0,9,3,[],1)}].
+
+% ================================================== the answer in print
+% show(R, Os, Os1): a line for each net, then each node's counts
+show(result(tiles(T), Res, Sts), Os, Os1) :- true |
+    Os = [putt(tiles(T)), nl|Os2], show1(Res, Os2, Os3), show1(Sts, Os3, Os1).
+show1([], O, O1) :- true | O = O1.
+show1([X|L], O, O1) :- true | O = [putt(X), nl|O2], show1(L, O2, O1).

@@ -7,8 +7,8 @@
   {
    "name": "unquote_atom_ignored",
    "file": "psi/simpos_files.py",
-   "old": "v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'))",
-   "new": "v.text = unparse(K, m.x[0], quote=True)",
+   "old": "v.text = unparse(K, m.x[0], quote=not (isinstance(q, K.Atom) and q.name == 'off'),",
+   "new": "v.text = unparse(K, m.x[0], quote=True,",
    "expect": [
     "test_unquote_atom"
    ]
@@ -79,15 +79,15 @@
   {
    "name": "get_font_missing",
    "file": "psi/standin/basic_window.esp",
-   "old": ":get_font(W, F) :- F = W!font;",
-   "new": ":get_font_off(W, F) :- F = W!font;",
+   "old": ":get_font(W, F) :- F = W!window_font;",
+   "new": ":get_font_off(W, F) :- F = W!window_font;",
    "expect": ["test_repair_route", "test_route"]
   },
   {
    "name": "eq_not_builtin",
    "file": "psi/disc.py",
-   "old": "    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)}",
-   "new": "    return out | {(n, 1) for n in espc.LEVEL_CUTS}",
+   "old": "    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)} | {('unify', 2)}",
+   "new": "    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)}",
    "expect": ["test_builtin", "test_repair_route"]
   },
   {

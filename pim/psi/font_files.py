@@ -164,6 +164,33 @@ def encode_f822(font):
     return struct.pack('>%dH' % len(words), *words)
 
 
+def decode_f32(data, name=''):
+    """The font files of the PIMOS applications celplace (title, arrow and
+    GRID36io.font; examds's and gog-kl1's are of the same family, not read
+    here): f822's layout without its first word and with the head in 32-bit
+    words (MEASURED on the three, 2026-12-27; the length identity holds on
+    each): line height, highest point, count, strip width, strip height, a
+    default record in 8-15; from word 16 one 8-word record a glyph (code, x,
+    y, width, height, bias, 0, 0); then the strip, ceil(width/16) 16-bit
+    words a row.  (Whether PIMOS or SIMPOS loaded this form is UNKNOWN; the
+    program names the file to SIMPOS's `:create(#font, Name, F)`.)"""
+    n = len(data) // 4
+    w = struct.unpack('>%dI' % n, data[:4 * n])
+    if len(data) % 4 or n < 16 or w[0] >> 16:
+        raise ValueError('not a 32-bit-head font')
+    count, bits, height = w[2:5]
+    wpr, base = (bits + 15) // 16, 4 * (16 + 8 * count)
+    if len(data) - base not in (2 * wpr * height, 2 * wpr * height + 2):
+        raise ValueError('32-bit-head font: length identity fails')
+    strip = [int.from_bytes(data[base + 2 * wpr * j:base + 2 * wpr * (j + 1)], 'big') for j in range(height)]
+    glyphs = {}
+    for i in range(count):
+        code, x, y, gw, gh, bias = w[16 + 8 * i:22 + 8 * i]
+        rows = [(strip[y + r] >> (16 * wpr - x - gw)) & ((1 << gw) - 1) for r in range(gh)]
+        glyphs[code] = Glyph(code, gw, gh, bias, rows)
+    return Font(name, glyphs)
+
+
 # ------------------------------------------------- the 1985 pair (TM-115)
 
 def encode_pair(font):

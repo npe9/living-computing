@@ -1,0 +1,517 @@
+% phi.kl1: PHI, ICOT and Oki's deductive database system, RECONSTRUCTED-
+% FROM-MANUAL (OURS code) from TR-716 (H. Haniuda, Y. Abiru, N. Miyazaki,
+% 1991-12) and TM-255 (PHI/K2, 1987).  The original ran on the PSI in ESP;
+% this is KL1 on PIMOS.  README.md says what is printed, inferred and ours.
+%   query(Goal, IDB, EDB, Strat, R)   R = {Rules,Comps,Answers,Stats}
+%   rewrite(Goal, IDB, Strat, G, Rules)   the transformations alone
+%   comps(Goal, IDB, Cs)                  the strong components, in order
+%   evaluate(Kind, Strat, N, R)           TR-716 section 5's experiment
+% Strat: a list of p, s, r (HCT/P, /S, /R), done in that order.  An atom is
+% {Pred,[Args]}, a variable v(N), a clause {Head,[Atoms]}, a fact in EDB
+% {Pred,[{A,B..},...]}; a restrictor's predicate is r(P,[b,f,..]).
+% Stats = {iterations, tuples made, tuples kept}.
+:- module phi.
+:- public query/5, rewrite/5, comps/3, evaluate/4, step1/5.
+:- with_macro pimos.
+
+% ================================================== Knowledge Management Layer
+query(Goal, IDB, EDB, Strat, R) :- true |
+    rewrite(Goal, IDB, Strat, G, Rules), comps(G, Rules, Cs),
+    dbml(G, Cs, EDB, Ans, St), R = {Rules, Cs, Ans, St}.
+rewrite(G, Rs, [], G1, R) :- true | G1 = G, R = Rs.
+rewrite(G, Rs, [p|S], G1, R) :- true | related(G, Rs, Rs0), hct_p(G, Rs0, Rs1), rewrite(G, Rs1, S, G1, R).
+rewrite(G, Rs, [s|S], G1, R) :- true | hct_s(G, Rs, Rs1), rewrite(G, Rs1, S, G1, R).
+rewrite(G, Rs, [r|S], G1, R) :- true | hct_r(G, Rs, Rs1), rewrite(G, Rs1, S, G1, R).
+
+app([], L, R) :- true | R = L.
+app([X|L], M, R) :- true | R = [X|R1], app(L, M, R1).
+in([], _, F) :- true | F = n.
+in([X|_], X, F) :- true | F = y.
+otherwise.
+in([_|L], X, F) :- true | in(L, X, F).
+len([], N, R) :- true | R = N.
+len([_|L], N, R) :- N1 := N + 1 | len(L, N1, R).
+heads([], R) :- true | R = [].
+heads([{{P,_},_}|Rs], R) :- true | heads(Rs, R1), put(R1, P, R).
+put(L, P, R) :- true | in(L, P, F), put1(F, L, P, R).
+put1(y, L, _, R) :- true | R = L.
+put1(n, L, P, R) :- true | R = [P|L].
+
+% the part of the IDB related to the query (section 4, (1))
+related({P,_}, Rs, R) :- true | heads(Rs, Hs), reach([P], [], Hs, Rs, Ps), only(Rs, Ps, R).
+reach([], Seen, _, _, R) :- true | R = Seen.
+reach([P|Q], Seen, Hs, Rs, R) :- true | in(Seen, P, F), reach1(F, P, Q, Seen, Hs, Rs, R).
+reach1(y, _, Q, Seen, Hs, Rs, R) :- true | reach(Q, Seen, Hs, Rs, R).
+reach1(n, P, Q, Seen, Hs, Rs, R) :- true | uses(Rs, P, Hs, Us, Q), reach(Us, [P|Seen], Hs, Rs, R).
+% the derived predicates in P's bodies
+uses([], _, _, U, U1) :- true | U = U1.
+uses([{{P,_},B}|Rs], P, Hs, U, U1) :- true | uses1(B, Hs, U, U2), uses(Rs, P, Hs, U2, U1).
+otherwise.
+uses([_|Rs], P, Hs, U, U1) :- true | uses(Rs, P, Hs, U, U1).
+uses1([], _, U, U1) :- true | U = U1.
+uses1([{Q,_}|B], Hs, U, U1) :- true | in(Hs, Q, F), uses2(F, Q, B, Hs, U, U1).
+uses2(y, Q, B, Hs, U, U1) :- true | U = [Q|U2], uses1(B, Hs, U2, U1).
+uses2(n, _, B, Hs, U, U1) :- true | uses1(B, Hs, U, U1).
+only([], _, R) :- true | R = [].
+only([{{P,A},B}|Rs], Ps, R) :- true | in(Ps, P, F), only1(F, {{P,A},B}, Rs, Ps, R).
+only1(y, C, Rs, Ps, R) :- true | R = [C|R1], only(Rs, Ps, R1).
+only1(n, _, Rs, Ps, R) :- true | only(Rs, Ps, R).
+
+% -------------------------------------------------- HCT/P (4.2)
+% a derived predicate that is not the goal's and does not call itself is
+% resolved away; again until there is none
+hct_p({G,A}, Rs, R) :- true | heads(Rs, Hs), victim(Hs, G, Rs, V), hct_p1(V, {G,A}, Rs, R).
+hct_p1(none, _, Rs, R) :- true | R = Rs.
+hct_p1(some(Q), G, Rs, R) :- true | split(Rs, Q, Ds, Os), unfold(Os, Q, Ds, Rs1), hct_p(G, Rs1, R).
+victim([], _, _, V) :- true | V = none.
+victim([G|Hs], G, Rs, V) :- true | victim(Hs, G, Rs, V).
+otherwise.
+victim([P|Hs], G, Rs, V) :- true | uses(Rs, P, [P], U, []), victim1(U, P, Hs, G, Rs, V).
+victim1([], P, _, _, _, V) :- true | V = some(P).
+victim1([_|_], _, Hs, G, Rs, V) :- true | victim(Hs, G, Rs, V).
+split([], _, D, O) :- true | D = [], O = [].
+split([{{Q,A},B}|Rs], Q, D, O) :- true | D = [{{Q,A},B}|D1], split(Rs, Q, D1, O).
+otherwise.
+split([C|Rs], Q, D, O) :- true | O = [C|O1], split(Rs, Q, D, O1).
+unfold([], _, _, R) :- true | R = [].
+unfold([{H,B}|Cs], Q, Ds, R) :- true | pick(B, Q, [], F), unfold1(F, {H,B}, Cs, Q, Ds, R).
+unfold1(none, C, Cs, Q, Ds, R) :- true | R = [C|R1], unfold(Cs, Q, Ds, R1).
+unfold1({Pre,A,Post}, {H,_}, Cs, Q, Ds, R) :- true |
+    topv([H,A|Pre], 0, M0), topv(Post, M0, M), resolve(Ds, H, Pre, A, Post, M, New, Cs), unfold(New, Q, Ds, R).
+pick([], _, _, F) :- true | F = none.
+pick([{Q,A}|B], Q, Pre, F) :- true | rev(Pre, [], P1), F = {P1,A1,B}, A1 = {Q,A}.
+otherwise.
+pick([X|B], Q, Pre, F) :- true | pick(B, Q, [X|Pre], F).
+rev([], A, R) :- true | R = A.
+rev([X|L], A, R) :- true | rev(L, [X|A], R).
+topv([], M, R) :- true | R = M.
+topv([{_,A}|L], M, R) :- true | topa(A, M, M1), topv(L, M1, R).
+topa([], M, R) :- true | R = M.
+topa([v(N)|A], M, R) :- N >= M, N1 := N + 1 | topa(A, N1, R).
+otherwise.
+topa([_|A], M, R) :- true | topa(A, M, R).
+resolve([], _, _, _, _, _, New, New1) :- true | New = New1.
+resolve([{{_,As},B}|Ds], H, Pre, {Q,Bs}, Post, M, New, New1) :- integer(M) |
+    shift(As, M, As1), shifts(B, M, B1), mgu(As1, Bs, [], E), resolve1(E, B1, Ds, H, Pre, {Q,Bs}, Post, M, New, New1).
+resolve1(fail, _, Ds, H, Pre, A, Post, M, New, New1) :- true | resolve(Ds, H, Pre, A, Post, M, New, New1).
+otherwise.
+resolve1(E, B1, Ds, H, Pre, A, Post, M, New, New1) :- true |
+    app(B1, Post, B2), app(Pre, B2, B3), substs([H|B3], E, [H1|B4]), New = [{H1,B4}|New2],
+    resolve(Ds, H, Pre, A, Post, M, New2, New1).
+shift([], _, R) :- true | R = [].
+shift([v(N)|A], M, R) :- N1 := N + M | R = [v(N1)|R1], shift(A, M, R1).
+otherwise.
+shift([C|A], M, R) :- true | R = [C|R1], shift(A, M, R1).
+shifts([], _, R) :- true | R = [].
+shifts([{P,A}|B], M, R) :- true | R = [{P,A1}|R1], shift(A, M, A1), shifts(B, M, R1).
+% unification without functions: E, a list of {variable, term}
+mgu([], [], E, R) :- true | R = E.
+mgu([X|A], [Y|B], E, R) :- true | value(X, E, X1), value(Y, E, Y1), mgu1(X1, Y1, A, B, E, R).
+mgu1(X, X, A, B, E, R) :- true | mgu(A, B, E, R).
+otherwise.
+mgu1(v(N), Y, A, B, E, R) :- true | mgu(A, B, [{N,Y}|E], R).
+otherwise.
+mgu1(X, v(N), A, B, E, R) :- true | mgu(A, B, [{N,X}|E], R).
+otherwise.
+mgu1(_, _, _, _, _, R) :- true | R = fail.
+value(v(N), E, R) :- true | look(E, N, F), value1(F, N, E, R).
+otherwise.
+value(C, _, R) :- true | R = C.
+value1(none, N, _, R) :- true | R = v(N).
+value1(some(T), _, E, R) :- true | value(T, E, R).
+look([], _, F) :- true | F = none.
+look([{N,T}|_], N, F) :- true | F = some(T).
+otherwise.
+look([_|E], N, F) :- true | look(E, N, F).
+subst([], _, R) :- true | R = [].
+subst([X|A], E, R) :- true | R = [Y|R1], value(X, E, Y), subst(A, E, R1).
+substs([], _, R) :- true | R = [].
+substs([{P,A}|B], E, R) :- true | R = [{P,A1}|R1], subst(A, E, A1), substs(B, E, R1).
+
+% -------------------------------------------------- HCT/S (4.3)
+% A selection {Pred,[constant or free]} is put into Pred's rules at the
+% places where every call of Pred to itself hands the argument on as it is
+% (the text's commutativity; a predicate in a wider recursion is left as it
+% is, INFERENCE); the selections of the bodies follow.
+hct_s({G,A}, Rs, R) :- true | heads(Rs, Hs), hct_s1([{G,A}], [], Hs, Rs, R).
+hct_s1([], _, _, _, R) :- true | R = [].
+hct_s1([{P,A}|Q], Seen, Hs, Rs, R) :- true | in(Hs, P, F), hct_s2(F, {P,A}, Q, Seen, Hs, Rs, R).
+hct_s2(n, _, Q, Seen, Hs, Rs, R) :- true | hct_s1(Q, Seen, Hs, Rs, R).
+hct_s2(y, {P,A}, Q, Seen, Hs, Rs, R) :- true |
+    selects(A, A1), scc_of(P, Hs, Rs, Cc), stable(Rs, P, Cc, A1, A2), in(Seen, {P,A2}, F),
+    hct_s3(F, {P,A2}, Q, Seen, Hs, Rs, R).
+hct_s3(y, _, Q, Seen, Hs, Rs, R) :- true | hct_s1(Q, Seen, Hs, Rs, R).
+hct_s3(n, S, Q, Seen, Hs, Rs, R) :- S = {P,A} |
+    put_in(Rs, P, A, R, R1, Cs, []), app(Q, Cs, Q1), hct_s1(Q1, [S|Seen], Hs, Rs, R1).
+selects([], R) :- true | R = [].
+selects([v(_)|A], R) :- true | R = [free|R1], selects(A, R1).
+otherwise.
+selects([C|A], R) :- true | R = [C|R1], selects(A, R1).
+frees([], R) :- true | R = [].
+frees([_|A], R) :- true | R = [free|R1], frees(A, R1).
+stable(Rs, P, [_], A, R) :- true | stable1(Rs, P, A, R).
+otherwise.
+stable(_, _, _, A, R) :- true | frees(A, R).
+stable1([], _, A, R) :- true | R = A.
+stable1([{{P,H},B}|Rs], P, A, R) :- true | calls(B, P, H, A, A1), stable1(Rs, P, A1, R).
+otherwise.
+stable1([_|Rs], P, A, R) :- true | stable1(Rs, P, A, R).
+calls([], _, _, A, R) :- true | R = A.
+calls([{P,X}|B], P, H, A, R) :- true | kept(X, H, A, A1), calls(B, P, H, A1, R).
+otherwise.
+calls([_|B], P, H, A, R) :- true | calls(B, P, H, A, R).
+kept([], [], [], R) :- true | R = [].
+kept([X|Xs], [X|Hs], [A|As], R) :- true | R = [A|R1], kept(Xs, Hs, As, R1).
+otherwise.
+kept([_|Xs], [_|Hs], [_|As], R) :- true | R = [free|R1], kept(Xs, Hs, As, R1).
+put_in([], _, _, R, R1, C, C1) :- true | R = R1, C = C1.
+put_in([{{P,H},B}|Rs], P, A, R, R1, C, C1) :- true | sel_mgu(H, A, [], E), put_in1(E, {{P,H},B}, Rs, P, A, R, R1, C, C1).
+otherwise.
+put_in([_|Rs], P, A, R, R1, C, C1) :- true | put_in(Rs, P, A, R, R1, C, C1).
+put_in1(fail, _, Rs, P, A, R, R1, C, C1) :- true | put_in(Rs, P, A, R, R1, C, C1).
+otherwise.
+put_in1(E, {H,B}, Rs, P, A, R, R1, C, C1) :- true |
+    substs([H|B], E, HB), put_in2(HB, R, R2, C, C2), put_in(Rs, P, A, R2, R1, C2, C1).
+put_in2([H|B], R, R1, C, C1) :- true | R = [{H,B}|R1], app(B, C1, C).
+sel_mgu([], [], E, R) :- true | R = E.
+sel_mgu([_|H], [free|A], E, R) :- true | sel_mgu(H, A, E, R).
+otherwise.
+sel_mgu([X|H], [C|A], E, R) :- true | value(X, E, X1), sel_mgu1(X1, C, H, A, E, R).
+sel_mgu1(C, C, H, A, E, R) :- true | sel_mgu(H, A, E, R).
+otherwise.
+sel_mgu1(v(N), C, H, A, E, R) :- true | sel_mgu(H, A, [{N,C}|E], R).
+otherwise.
+sel_mgu1(_, _, _, _, _, R) :- true | R = fail.
+
+% -------------------------------------------------- HCT/R (4.4)
+% A restrictor r(P,Ad) holds the values asked of P's arguments marked b.
+% In a body the first atom with a bound argument comes next and binds the
+% rest of its own (INFERENCE from the printed same-generation example,
+% where p(Y,B) is passed over); a derived atom so reached is asked for.
+hct_r({G,A}, Rs, R) :- true | heads(Rs, Hs), adorn(A, [], Ad, Bs), hct_r0(Ad, Bs, G, Hs, Rs, R).
+hct_r0(Ad, Bs, G, Hs, Rs, R) :- true | in(Ad, b, F), hct_r1(F, Ad, Bs, G, Hs, Rs, R).
+hct_r1(n, _, _, _, _, Rs, R) :- true | R = Rs.
+hct_r1(y, Ad, Bs, G, Hs, Rs, R) :- true | R = [{{r(G,Ad),Bs},[]}|R1], hct_r2([{G,Ad}], [], Hs, Rs, R1).
+% Bs: the bound arguments; an argument is bound if a constant or in Bv
+adorn([], _, Ad, Bs) :- true | Ad = [], Bs = [].
+adorn([v(N)|A], Bv, Ad, Bs) :- true | in(Bv, N, F), adorn1(F, v(N), A, Bv, Ad, Bs).
+otherwise.
+adorn([C|A], Bv, Ad, Bs) :- true | adorn1(y, C, A, Bv, Ad, Bs).
+adorn1(y, X, A, Bv, Ad, Bs) :- true | Ad = [b|Ad1], Bs = [X|Bs1], adorn(A, Bv, Ad1, Bs1).
+adorn1(n, _, A, Bv, Ad, Bs) :- true | Ad = [f|Ad1], adorn(A, Bv, Ad1, Bs).
+hct_r2([], _, _, _, R) :- true | R = [].
+hct_r2([S|Q], Seen, Hs, Rs, R) :- true | in(Seen, S, F), hct_r3(F, S, Q, Seen, Hs, Rs, R).
+hct_r3(y, _, Q, Seen, Hs, Rs, R) :- true | hct_r2(Q, Seen, Hs, Rs, R).
+hct_r3(n, {P,Ad}, Q, Seen, Hs, Rs, R) :- true |
+    guarded(Rs, P, Ad, Hs, R, R1, C, []), app(Q, C, Q1), hct_r2(Q1, [{P,Ad}|Seen], Hs, Rs, R1).
+guarded([], _, _, _, R, R1, C, C1) :- true | R = R1, C = C1.
+guarded([{{P,H},B}|Rs], P, Ad, Hs, R, R1, C, C1) :- true |
+    bound(H, Ad, Bs, Bv), G = {r(P,Ad),Bs}, R = [{{P,H},[G|B]}|R2],
+    ask(B, Bv, [G], Hs, R2, R3, C, C2), guarded(Rs, P, Ad, Hs, R3, R1, C2, C1).
+otherwise.
+guarded([_|Rs], P, Ad, Hs, R, R1, C, C1) :- true | guarded(Rs, P, Ad, Hs, R, R1, C, C1).
+bound([], [], Bs, Bv) :- true | Bs = [], Bv = [].
+bound([X|H], [b|Ad], Bs, Bv) :- true | Bs = [X|Bs1], bound(H, Ad, Bs1, Bv1), vars([X], Bv1, Bv).
+bound([_|H], [f|Ad], Bs, Bv) :- true | bound(H, Ad, Bs, Bv).
+vars([], V, R) :- true | R = V.
+vars([v(N)|A], V, R) :- true | put(V, N, V1), vars(A, V1, R).
+otherwise.
+vars([_|A], V, R) :- true | vars(A, V, R).
+% Pre: the atoms gone through, the last first; next: the first atom with a
+% bound argument
+ask(B, Bv, Pre, Hs, R, R1, C, C1) :- true | next(B, Bv, [], N), ask0(N, B, Bv, Pre, Hs, R, R1, C, C1).
+ask0({{P,A},Ad,Bs,Rest}, _, Bv, Pre, Hs, R, R1, C, C1) :- true |
+    in(Hs, P, D), ask1(D, {P,A}, Ad, Bs, Rest, Bv, Pre, Hs, R, R1, C, C1).
+ask0(none, B, _, _, Hs, R, R1, C, C1) :- true | whole(B, Hs, R, R1, C, C1).
+next([], _, _, N) :- true | N = none.
+next([{P,A}|B], Bv, Pre, N) :- true | adorn(A, Bv, Ad, Bs), in(Ad, b, F), next1(F, {P,A}, Ad, Bs, B, Bv, Pre, N).
+next1(y, A, Ad, Bs, B, _, Pre, N) :- true | rev(Pre, B, Rest), N = {A,Ad,Bs,Rest}.
+next1(n, A, _, _, B, Bv, Pre, N) :- true | next(B, Bv, [A|Pre], N).
+ask1(n, {P,A}, _, _, B, Bv, Pre, Hs, R, R1, C, C1) :- true | vars(A, Bv, Bv1), ask(B, Bv1, [{P,A}|Pre], Hs, R, R1, C, C1).
+ask1(y, {P,A}, Ad, Bs, B, Bv, Pre, Hs, R, R1, C, C1) :- true |
+    rev(Pre, [], Bd), ask2(Bd, {r(P,Ad),Bs}, R, R2), C = [{P,Ad}|C2],
+    vars(A, Bv, Bv1), ask(B, Bv1, [{P,A}|Pre], Hs, R2, R1, C2, C1).
+% derived atoms nothing leads to: asked for in full
+whole([], _, R, R1, C, C1) :- true | R = R1, C = C1.
+whole([{P,A}|B], Hs, R, R1, C, C1) :- true | in(Hs, P, D), whole1(D, {P,A}, B, Hs, R, R1, C, C1).
+whole1(n, _, B, Hs, R, R1, C, C1) :- true | whole(B, Hs, R, R1, C, C1).
+whole1(y, {P,A}, B, Hs, R, R1, C, C1) :- true |
+    adorn(A, [], Ad, _), R = [{{r(P,Ad),[]},[]}|R2], C = [{P,Ad}|C2], whole(B, Hs, R2, R1, C2, C1).
+% a restrictor defined by itself alone says nothing
+ask2([G], G, R, R1) :- true | R = R1.
+otherwise.
+ask2(Bd, H, R, R1) :- true | R = [{H,Bd}|R1].
+
+% -------------------------------------------------- the strong components
+% (TM-255 example 2): the least fixpoint is taken component by component,
+% the ones used first.  Cs = [{[Preds], linear or nonlinear or flat, [Rules]}]
+comps({G,_}, Rs, Cs) :- true | heads(Rs, Hs), order([G], [], Hs, Rs, _, Cs).
+% depth first: a predicate's component comes after those it uses
+order([], Done, _, _, D, Cs) :- true | D = Done, Cs = [].
+order([P|Q], Done, Hs, Rs, D, Cs) :- true | in(Done, P, F), order1(F, P, Q, Done, Hs, Rs, D, Cs).
+order1(y, _, Q, Done, Hs, Rs, D, Cs) :- true | order(Q, Done, Hs, Rs, D, Cs).
+order1(n, P, Q, Done, Hs, Rs, D, Cs) :- true |
+    in(Hs, P, F), order2(F, P, Q, Done, Hs, Rs, D, Cs).
+order2(n, _, Q, Done, Hs, Rs, D, Cs) :- true | order(Q, Done, Hs, Rs, D, Cs).
+order2(y, P, Q, Done, Hs, Rs, D, Cs) :- true |
+    scc_of(P, Hs, Rs, Cc), below(Cc, Cc, Hs, Rs, Us, []), app(Cc, Done, Dn1),
+    order(Us, Dn1, Hs, Rs, Dn2, Cs1), only(Rs, Cc, Rc), kind(Rc, Cc, flat, K),
+    order(Q, Dn2, Hs, Rs, D, Cs2), app(Cs1, [{Cc,K,Rc}|Cs2], Cs).
+below([], _, _, _, U, U1) :- true | U = U1.
+below([P|L], Cc, Hs, Rs, U, U1) :- true | uses(Rs, P, Hs, V, []), without(V, Cc, U, U2), below(L, Cc, Hs, Rs, U2, U1).
+without([], _, U, U1) :- true | U = U1.
+without([P|V], Cc, U, U1) :- true | in(Cc, P, F), without1(F, P, V, Cc, U, U1).
+without1(y, _, V, Cc, U, U1) :- true | without(V, Cc, U, U1).
+without1(n, P, V, Cc, U, U1) :- true | U = [P|U2], without(V, Cc, U2, U1).
+% P's component: those P reaches that reach P
+scc_of(P, Hs, Rs, Cc) :- true | reach([P], [], Hs, Rs, Ps), back_to(Ps, P, Hs, Rs, Cc).
+back_to([], _, _, _, R) :- true | R = [].
+back_to([Q|Ps], P, Hs, Rs, R) :- true | reach([Q], [], Hs, Rs, Qs), in(Qs, P, F), back_to1(F, Q, Ps, P, Hs, Rs, R).
+back_to1(y, Q, Ps, P, Hs, Rs, R) :- true | R = [Q|R1], back_to(Ps, P, Hs, Rs, R1).
+back_to1(n, _, Ps, P, Hs, Rs, R) :- true | back_to(Ps, P, Hs, Rs, R).
+% linear: no body with two atoms of the component
+kind([], _, K, R) :- true | R = K.
+kind([{_,B}|Rs], Cc, K, R) :- true | own(B, Cc, 0, N), kind1(N, K, K1), kind(Rs, Cc, K1, R).
+own([], _, N, R) :- true | R = N.
+own([{P,_}|B], Cc, N, R) :- true | in(Cc, P, F), own1(F, B, Cc, N, R).
+own1(y, B, Cc, N, R) :- N1 := N + 1 | own(B, Cc, N1, R).
+own1(n, B, Cc, N, R) :- true | own(B, Cc, N, R).
+kind1(0, K, R) :- true | R = K.
+kind1(1, flat, R) :- true | R = linear.
+kind1(1, linear, R) :- true | R = linear.
+kind1(_, nonlinear, R) :- true | R = nonlinear.
+kind1(N, _, R) :- N >= 2 | R = nonlinear.
+
+% ================================================== Database Management Layer
+% A relational engine of the least size (OURS; TR-716 prints no command
+% syntax): a relation is {tuples, buckets}, the buckets 1,024 lists by the
+% hash of the whole tuple; select, join (an index of the inner relation made on the
+% join's columns), project, union with the new tuples kept apart, and the
+% iteration until no virtual relation changes (section 4).  A linear
+% component is computed semi-naively, a non-linear one naively, a rule a
+% node.  Constants are integers: an atom is given a number from 1,000,000.
+dbml(G, Cs, EDB, Ans, St) :- true |
+    load(EDB, [], Sy, [], Db), steps(Cs, Db, Sy, {0,0,0}, Db1, Sy1, St), answer(G, Db1, Sy1, Ans).
+
+code(C, Sy, Sy1, N) :- integer(C) | N = C, Sy1 = Sy.
+otherwise.
+code(C, Sy, Sy1, N) :- true | look(Sy, C, F), code1(F, C, Sy, Sy1, N).
+code1(some(K), _, Sy, Sy1, N) :- true | N = K, Sy1 = Sy.
+code1(none, C, Sy, Sy1, N) :- true | len(Sy, 1000000, K), code2(K, C, Sy, Sy1, N).
+code2(K, C, Sy, Sy1, N) :- integer(K) | N = K, Sy1 = [{C,K}|Sy].
+name(K, _, C) :- K < 1000000 | C = K.
+name(K, Sy, C) :- K >= 1000000 | name1(Sy, K, C).
+name1([{C,K}|_], K, R) :- true | R = C.
+otherwise.
+name1([_|Sy], K, R) :- true | name1(Sy, K, R).
+
+load([], Sy, Sy1, Db, Db1) :- true | Sy1 = Sy, Db1 = Db.
+load([{P,Ts}|E], Sy, Sy1, Db, Db1) :- true |
+    codes(Ts, Sy, Sy2, Cs), empty(R0), union(Cs, R0, R1, _, 0, _), load(E, Sy2, Sy1, [{P,R1}|Db], Db1).
+codes([], Sy, Sy1, R) :- true | Sy1 = Sy, R = [].
+codes([T|Ts], Sy, Sy1, R) :- vector(T, N) | R = [L|R1], codet(0, N, T, Sy, Sy2, L), codes(Ts, Sy2, Sy1, R1).
+codet(I, N, _, Sy, Sy1, L) :- I >= N | Sy1 = Sy, L = [].
+codet(I, N, T, Sy, Sy1, L) :- I < N, vector_element(T, I, C), I1 := I + 1 | L = [K|L1], code(C, Sy, Sy2, K), codet(I1, N, T, Sy2, Sy1, L1).
+
+% a tuple is a list of integers
+empty(R) :- true | new_vector(V, 1024), blank(0, 1024, V, V1), R = {[],V1}.
+blank(I, N, V, R) :- I >= N | R = V.
+blank(I, N, V, R) :- I < N, I1 := I + 1 | set_vector_element(V, I, _, [], V1), blank(I1, N, V1, R).
+hash([], N, H) :- H1 := N mod 1024 | H = H1.
+hash([K|L], N, H) :- integer(K), N1 := (N * 31 + K) mod 1048573 | hash(L, N1, H).
+% union: Ts into R; New the ones that were not there, K their count
+union([], R, R1, New, K, K1) :- true | R1 = R, New = [], K1 = K.
+union([T|Ts], R, R1, New, K, K1) :- true | hash(T, 7, H), union1(H, T, Ts, R, R1, New, K, K1).
+union1(H, T, Ts, {S,V}, R1, New, K, K1) :- integer(H) |
+    set_vector_element(V, H, B, B1, V1), member(B, T, F), union2(F, T, Ts, B, B1, S, V1, R1, New, K, K1).
+union2(y, _, Ts, B, B1, S, V, R1, New, K, K1) :- true | B1 = B, union(Ts, {S,V}, R1, New, K, K1).
+union2(n, T, Ts, B, B1, S, V, R1, New, K, K1) :- K2 := K + 1 |
+    B1 = [T|B], New = [T|New1], union(Ts, {[T|S],V}, R1, New1, K2, K1).
+member([], _, F) :- true | F = n.
+member([T|_], T, F) :- true | F = y.
+otherwise.
+member([_|B], T, F) :- true | member(B, T, F).
+tuples({L,_}, R) :- true | R = L.
+
+rel([], _, R) :- true | R = none.
+rel([{P,R}|_], P, X) :- true | X = R.
+otherwise.
+rel([_|Db], P, X) :- true | rel(Db, P, X).
+setrel([], P, X, R) :- true | R = [{P,X}].
+setrel([{P,_}|Db], P, X, R) :- true | R = [{P,X}|Db].
+otherwise.
+setrel([Y|Db], P, X, R) :- true | R = [Y|R1], setrel(Db, P, X, R1).
+
+% component by component; St = {iterations, tuples made, tuples kept}
+steps([], Db, Sy, St, Db1, Sy1, St1) :- true | Db1 = Db, Sy1 = Sy, St1 = St.
+steps([{Ps,K,Rs}|Cs], Db, Sy, St, Db1, Sy1, St1) :- true |
+    fresh(Ps, Db, Db2), consts(Rs, Sy, Sy2, Rs1), fix(K, Ps, Rs1, Db2, St, Db3, St2), steps(Cs, Db3, Sy2, St2, Db1, Sy1, St1).
+fresh([], Db, R) :- true | R = Db.
+fresh([P|Ps], Db, R) :- true | rel(Db, P, X), fresh1(X, P, Db, Db1), fresh(Ps, Db1, R).
+fresh1(none, P, Db, R) :- true | empty(E), R = [{P,E}|Db].
+otherwise.
+fresh1(_, _, Db, R) :- true | R = Db.
+% a rule's constants to c(K)
+consts([], Sy, Sy1, R) :- true | Sy1 = Sy, R = [].
+consts([{H,B}|Rs], Sy, Sy1, R) :- true | constb([H|B], Sy, Sy2, HB), consts1(HB, R, R1), consts(Rs, Sy2, Sy1, R1).
+consts1([H|B], R, R1) :- true | R = [{H,B}|R1].
+constb([], Sy, Sy1, R) :- true | Sy1 = Sy, R = [].
+constb([{P,A}|B], Sy, Sy1, R) :- true | R = [{P,A1}|R1], consta(A, Sy, Sy2, A1), constb(B, Sy2, Sy1, R1).
+consta([], Sy, Sy1, R) :- true | Sy1 = Sy, R = [].
+consta([v(N)|A], Sy, Sy1, R) :- true | R = [v(N)|R1], consta(A, Sy, Sy1, R1).
+otherwise.
+consta([C|A], Sy, Sy1, R) :- true | R = [c(K)|R1], code(C, Sy, Sy2, K), consta(A, Sy2, Sy1, R1).
+
+% naive: every rule over whole relations until nothing is new; flat: once
+fix(flat, Ps, Rs, Db, St, Db1, St1) :- true | once(Rs, Ps, none, Db, St, Db1, _, _, St1).
+fix(nonlinear, Ps, Rs, Db, St, Db1, St1) :- true | once(Rs, Ps, none, Db, St, Db2, _, K, St2), naive(K, Ps, Rs, Db2, St2, Db1, St1).
+% semi-naive: after the first round the rules that call the component, with
+% the last round's new tuples in that place
+fix(linear, Ps, Rs, Db, St, Db1, St1) :- true |
+    leaves(Rs, Ps, Ls, Ns), once(Ls, Ps, none, Db, St, Db2, Dl, K, St2), semi(K, Ps, Ns, Dl, Db2, St2, Db1, St1).
+naive(0, _, _, Db, St, Db1, St1) :- true | Db1 = Db, St1 = St.
+naive(K, Ps, Rs, Db, St, Db1, St1) :- K > 0 | fix(nonlinear, Ps, Rs, Db, St, Db1, St1).
+semi(0, _, _, _, Db, St, Db1, St1) :- true | Db1 = Db, St1 = St.
+semi(K, Ps, Ns, Dl, Db, St, Db1, St1) :- K > 0 | once(Ns, Ps, Dl, Db, St, Db2, Dl2, K2, St2), semi(K2, Ps, Ns, Dl2, Db2, St2, Db1, St1).
+leaves([], _, L, N) :- true | L = [], N = [].
+leaves([{H,B}|Rs], Ps, L, N) :- true | own(B, Ps, 0, K), leaves1(K, {H,B}, Rs, Ps, L, N).
+leaves1(0, C, Rs, Ps, L, N) :- true | L = [C|L1], leaves(Rs, Ps, L1, N).
+leaves1(K, C, Rs, Ps, L, N) :- K > 0 | N = [C|N1], leaves(Rs, Ps, L, N1).
+
+% one round: every rule on a node of its own, then the unions
+once(Rs, Ps, Dl, Db, {I,M,S}, Db1, Dl1, K, St1) :- I1 := I + 1 |
+    current_node(Me, NN), rules(Rs, Ps, Dl, Db, Me, NN, Outs), gather(Outs, Db, Db1, [], Dl1, 0, K, 0, Md),
+    once1(Md, K, I1, M, S, St1).
+once1(Md, K, I, M, S, R) :- M1 := M + Md, S1 := S + K | R = {I,M1,S1}.
+rules([], _, _, _, _, _, R) :- true | R = [].
+rules([{{P,A},B}|Rs], Ps, Dl, Db, Nd, NN, R) :- N1 := (Nd + 1) mod NN |
+    R = [{P,Ts}|R1], inputs(B, Ps, Dl, Db, Bs), rule(A, Bs, Ts)@node(Nd), rules(Rs, Ps, Dl, Db, N1, NN, R1).
+% each body atom with its tuples: the new ones in the component's place,
+% and that atom first
+inputs(B, Ps, none, Db, R) :- true | inputs1(B, Db, R).
+otherwise.
+inputs(B, Ps, Dl, Db, R) :- true | inputs2(B, Ps, Dl, Db, [], R).
+inputs1([], _, R) :- true | R = [].
+inputs1([{P,A}|B], Db, R) :- true | R = [{A,Ts}|R1], rel(Db, P, X), all_of(X, Ts), inputs1(B, Db, R1).
+all_of(none, T) :- true | T = [].
+otherwise.
+all_of(X, T) :- true | tuples(X, T).
+inputs2([], _, _, _, Pre, R) :- true | rev(Pre, [], R).
+inputs2([{P,A}|B], Ps, Dl, Db, Pre, R) :- true | in(Ps, P, F), inputs3(F, {P,A}, B, Ps, Dl, Db, Pre, R).
+inputs3(y, {P,A}, B, _, Dl, Db, Pre, R) :- true |
+    rel(Dl, P, X), news(X, Ts), R = [{A,Ts}|R1], rev(Pre, R2, R1), inputs1(B, Db, R2).
+inputs3(n, {P,A}, B, Ps, Dl, Db, Pre, R) :- true | rel(Db, P, X), all_of(X, Ts), inputs2(B, Ps, Dl, Db, [{A,Ts}|Pre], R).
+news(none, T) :- true | T = [].
+otherwise.
+news(X, T) :- true | T = X.
+gather([], Db, Db1, Dl, Dl1, K, K1, M, M1) :- true | Db1 = Db, Dl1 = Dl, K1 = K, M1 = M.
+gather([{P,Ts}|Os], Db, Db1, Dl, Dl1, K, K1, M, M1) :- true |
+    len(Ts, 0, L), rel(Db, P, X), union(Ts, X, X1, New, 0, N), setrel(Db, P, X1, Db2),
+    rel(Dl, P, D), news(D, D1), app(New, D1, D2), setrel(Dl, P, D2, Dl2), gather1(L, N, Os, Db2, Db1, Dl2, Dl1, K, K1, M, M1).
+gather1(L, N, Os, Db, Db1, Dl, Dl1, K, K1, M, M1) :- K2 := K + N, M2 := M + L | gather(Os, Db, Db1, Dl, Dl1, K2, K1, M2, M1).
+
+% a rule: the bindings, a list of lists [{variable, value},...], grow atom
+% by atom, the next one always an atom already bound to if there is one
+% (the join order TR-716 leaves to the DBML)
+rule(H, Bs, R) :- true | joins(Bs, [], [[]], Es), project(Es, H, R).
+joins(_, _, [], Es) :- true | Es = [].
+joins([], _, Es, R) :- Es = [_|_] | R = Es.
+joins([B|Bs], Bv, Es, R) :- Es = [_|_] | choose([B|Bs], Bv, [], C), joins1(C, B, Bs, Bv, Es, R).
+joins1(none, B, Bs, Bv, Es, R) :- true | joins2(B, Bs, Bv, Es, R).
+joins1({B,Rest}, _, _, Bv, Es, R) :- true | joins2(B, Rest, Bv, Es, R).
+joins2({A,Ts}, Bs, Bv, Es, R) :- true | columns(A, Bv, Ks), select(Ts, A, Ts1), step1(Ks, A, Ts1, Es, Es1), vars(A, Bv, Bv1), joins(Bs, Bv1, Es1, R).
+choose([], _, _, R) :- true | R = none.
+choose([{A,Ts}|Bs], Bv, Pre, R) :- true | columns(A, Bv, Ks), choose1(Ks, {A,Ts}, Bs, Bv, Pre, R).
+choose1([], B, Bs, Bv, Pre, R) :- true | choose(Bs, Bv, [B|Pre], R).
+choose1([_|_], B, Bs, _, Pre, R) :- true | rev(Pre, Bs, Rest), R = {B,Rest}.
+% the variables of an atom bound before it
+columns([], _, R) :- true | R = [].
+columns([v(N)|A], Bv, R) :- true | in(Bv, N, F), columns1(F, N, A, Bv, R).
+otherwise.
+columns([_|A], Bv, R) :- true | columns(A, Bv, R).
+columns1(y, N, A, Bv, R) :- true | columns(A, Bv, R1), put(R1, N, R).
+columns1(n, _, A, Bv, R) :- true | columns(A, Bv, R).
+% selection: the constants and the variables written twice; a tuple becomes
+% its own binding
+select([], _, R) :- true | R = [].
+select([T|Ts], A, R) :- true | binds(A, T, [], E), select1(E, Ts, A, R).
+select1(fail, Ts, A, R) :- true | select(Ts, A, R).
+otherwise.
+select1(E, Ts, A, R) :- true | R = [E|R1], select(Ts, A, R1).
+binds([], [], E, R) :- true | R = E.
+binds([c(K)|A], [K|T], E, R) :- true | binds(A, T, E, R).
+binds([v(N)|A], [K|T], E, R) :- true | look(E, N, F), binds1(F, N, K, A, T, E, R).
+otherwise.
+binds(_, _, _, R) :- true | R = fail.
+binds1(none, N, K, A, T, E, R) :- true | binds(A, T, [{N,K}|E], R).
+binds1(some(K), _, K, A, T, E, R) :- true | binds(A, T, E, R).
+otherwise.
+binds1(_, _, _, _, _, _, R) :- true | R = fail.
+% join: the smaller side is not looked for; the atom's side is indexed
+step1([], _, Ts, Es, R) :- true | cross(Es, Ts, R).
+step1(Ks, _, Ts, Es, R) :- Ks = [_|_] | new_vector(V, 1024), blank(0, 1024, V, V1), index(Ts, Ks, V1, V2), probe(Es, Ks, V2, R).
+index([], _, V, R) :- true | R = V.
+index([T|Ts], Ks, V, R) :- true | keyof(Ks, T, 7, H), index1(H, T, Ts, Ks, V, R).
+index1(H, T, Ts, Ks, V, R) :- integer(H) | set_vector_element(V, H, B, [T|B], V1), index(Ts, Ks, V1, R).
+keyof([], _, N, H) :- H1 := N mod 1024 | H = H1.
+keyof([K|Ks], E, N, H) :- true | look(E, K, F), keyof1(F, Ks, E, N, H).
+keyof1(some(X), Ks, E, N, H) :- integer(X), N1 := (N * 31 + X) mod 1048573 | keyof(Ks, E, N1, H).
+probe([], _, _, R) :- true | R = [].
+probe([E|Es], Ks, V, R) :- true | keyof(Ks, E, 7, H), probe1(H, E, Es, Ks, V, R).
+probe1(H, E, Es, Ks, V, R) :- vector_element(V, H, B) | merged(B, E, R, R1), probe(Es, Ks, V, R1).
+merged([], _, R, R1) :- true | R = R1.
+merged([T|B], E, R, R1) :- true | both(T, E, E, X), merged1(X, B, E, R, R1).
+merged1(fail, B, E, R, R1) :- true | merged(B, E, R, R1).
+otherwise.
+merged1(X, B, E, R, R1) :- true | R = [X|R2], merged(B, E, R2, R1).
+both([], _, E, R) :- true | R = E.
+both([{N,K}|T], E0, E, R) :- true | look(E0, N, F), both1(F, N, K, T, E0, E, R).
+both1(none, N, K, T, E0, E, R) :- true | both(T, E0, [{N,K}|E], R).
+both1(some(K), _, K, T, E0, E, R) :- true | both(T, E0, E, R).
+otherwise.
+both1(_, _, _, _, _, _, R) :- true | R = fail.
+cross([], _, R) :- true | R = [].
+cross([E|Es], Ts, R) :- true | merged(Ts, E, R, R1), cross(Es, Ts, R1).
+project([], _, R) :- true | R = [].
+project([E|Es], H, R) :- true | R = [T|R1], proj(H, E, T), project(Es, H, R1).
+proj([], _, T) :- true | T = [].
+proj([c(K)|A], E, T) :- true | T = [K|T1], proj(A, E, T1).
+proj([v(N)|A], E, T) :- true | look(E, N, F), proj1(F, A, E, T).
+proj1(some(K), A, E, T) :- true | T = [K|T1], proj(A, E, T1).
+
+% the answer set: the goal's instances
+answer({P,A}, Db, Sy, R) :- true | consta(A, Sy, Sy1, A1), rel(Db, P, X), all_of(X, Ts), answer1(Ts, A1, Sy1, R).
+answer1([], _, _, R) :- true | R = [].
+answer1([T|Ts], A, Sy, R) :- true | binds(A, T, [], E), answer2(E, T, Ts, A, Sy, R).
+answer2(fail, _, Ts, A, Sy, R) :- true | answer1(Ts, A, Sy, R).
+otherwise.
+answer2(_, T, Ts, A, Sy, R) :- true | R = [T1|R1], names(T, Sy, T1), answer1(Ts, A, Sy, R1).
+names([], _, R) :- true | R = [].
+names([K|T], Sy, R) :- true | R = [C|R1], name(K, Sy, C), names(T, Sy, R1).
+
+% ================================================== the experiment (sec. 5)
+% Kind: d ?- ancestor(c,Y), l ?- ancestor(X,c), both with the linear rules,
+% nl ?- ancestor(X,c) with the non-linear one.  father and mother form a
+% cylinder: H layers of W nodes, a node's two parents in the next layer;
+% about N tuples, H = log2 N, c in the middle layer (the widths OURS).
+evaluate(Kind, Strat, N, R) :- true | log2(N, 0, H), evaluate1(H, Kind, Strat, N, R).
+evaluate1(H, Kind, Strat, N, R) :- W := N / (2 * (H - 1)), C := (H / 2) * W |
+    cylinder(0, H, W, Fs, Ms), goal(Kind, C, G, Rs), query(G, Rs, [{father,Fs},{mother,Ms}], Strat, Q), brief(Q, R).
+brief({_,_,A,S}, R) :- true | len(A, 0, L), R = {L,S}.
+log2(N, K, R) :- N =< 1 | R = K.
+log2(N, K, R) :- N > 1, N1 := N / 2, K1 := K + 1 | log2(N1, K1, R).
+cylinder(L, H, _, F, M) :- L >= H - 1 | F = [], M = [].
+cylinder(L, H, W, F, M) :- L < H - 1, L1 := L + 1 | layer(0, L, W, F, F1, M, M1), cylinder(L1, H, W, F1, M1).
+layer(J, _, W, F, F1, M, M1) :- J >= W | F = F1, M = M1.
+layer(J, L, W, F, F1, M, M1) :- J < W, J1 := J + 1, X := L * W + J, Y := (L + 1) * W + J, Z := (L + 1) * W + (J + 1) mod W |
+    F = [{X,Y}|F2], M = [{X,Z}|M2], layer(J1, L, W, F2, F1, M2, M1).
+goal(d, C, G, R) :- true | G = {ancestor,[C,v(0)]}, linear(R).
+goal(l, C, G, R) :- true | G = {ancestor,[v(0),C]}, linear(R).
+goal(nl, C, G, R) :- true | G = {ancestor,[v(0),C]},
+    R = [{{ancestor,[v(0),v(1)]},[{parent,[v(0),v(1)]}]},
+         {{ancestor,[v(0),v(1)]},[{ancestor,[v(0),v(2)]},{ancestor,[v(2),v(1)]}]}|R1], parents(R1).
+linear(R) :- true |
+    R = [{{ancestor,[v(0),v(1)]},[{parent,[v(0),v(1)]}]},
+         {{ancestor,[v(0),v(1)]},[{parent,[v(0),v(2)]},{ancestor,[v(2),v(1)]}]}|R1], parents(R1).
+parents(R) :- true |
+    R = [{{parent,[v(0),v(1)]},[{father,[v(0),v(1)]}]}, {{parent,[v(0),v(1)]},[{mother,[v(0),v(1)]}]}].

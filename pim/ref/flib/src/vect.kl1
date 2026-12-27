@@ -1,0 +1,175 @@
+%% FLIB (TR-529), RECONSTRUCTED-FROM-MANUAL.  Module vect (section 8,
+%% pp. 25-28).  Bodies OURS; most go through lists and module list.
+
+:- module vect.
+:- public append/3, reverse/2, rec_reverse/2, sync_rec_reverse/2, subst/5, rec_subst/5,
+          sync_rec_subst/5, remove/4, rec_remove/4, sync_rec_remove/4, member/5,
+          findsubvect/5, subvect/4, setsubvect/6, split/4, union/3, inter/4,
+          comparator/5, sort_a/2, sort_d/2, quicksort_a/2, quicksort_d/2, nodoub/2,
+          mini/3, maxi/3, sum/3, product/3, andv/3, sync_andv/3, orv/3, sync_orv/3,
+          vector_add/3, vector_sub/3, vector_scal_product/3,
+          vector_to_list/2, sync_vector_to_list/2, rec_vector_to_list/2, sync_rec_vector_to_list/2,
+          vector_to_string/4, vector_to_col_matrix/2, vector_to_line_matrix/2, version/2.
+
+% -- 8.1 Basic vector primitives ------------------------------------------
+append(A, B, R) :- vector(A, NA), vector(B, NB) |
+    N := NA + NB, new_vector(R0, N), move(0, NA, A, 0, R0, R1), move(0, NB, B, NA, R1, R).
+% elements I to N-1 of A into R from J on; they need not be bound
+move(I, N, A, J, R0, R) :- I < N, vector_element(A, I, X) |
+    set_vector_element(R0, J, _, X, R1), I1 := I + 1, J1 := J + 1, move(I1, N, A, J1, R1, R).
+move(N, N, _, _, R0, R) :- true | R = R0.
+
+reverse(A, R) :- vector(A, N) | new_vector(R0, N), J := N - 1, back(0, N, A, J, R0, R).
+back(I, N, A, J, R0, R) :- I < N, vector_element(A, I, X) |
+    set_vector_element(R0, J, _, X, R1), I1 := I + 1, J1 := J - 1, back(I1, N, A, J1, R1, R).
+back(N, N, _, _, R0, R) :- true | R = R0.
+
+rec_reverse(A, R) :- vector(A, N) | reverse(A, R1), each(0, N, reverse, R1, R, _).
+sync_rec_reverse(A, R) :- vector(A, N) | reverse(A, R1), each(0, N, reverse, R1, R2, D), fin(D, R2, R).
+fin(done, X, R) :- true | R = X.
+both(done, done, D) :- true | D = done.
+% the operation on each element that is a vector
+each(I, N, Op, V0, V, D) :- I < N |
+    set_vector_element(V0, I, X, Y, V1), one(X, Op, Y, D1), I1 := I + 1,
+    each(I1, N, Op, V1, V, D2), both(D1, D2, D).
+each(N, N, _, V0, V, D) :- true | V = V0, D = done.
+one(X, reverse, Y, D) :- vector(X, _) | sync_rec_reverse(X, Y), known(Y, D).
+one(X, subst(O, N), Y, D) :- vector(X, _) | sync_rec_subst(X, O, _, N, Y), known(Y, D).
+one(X, remove(E), Y, D) :- vector(X, _) | sync_rec_remove(X, E, _, Y), known(Y, D).
+otherwise.
+one(X, _, Y, D) :- wait(X) | Y = X, D = done.
+known(Y, D) :- wait(Y) | D = done.
+
+subst(A, O, C, N, R) :- vector(A, M) | C = O, sub(0, M, O, N, A, R).
+sub(I, M, O, N, V0, V) :- I < M, vector_element(V0, I, X) |
+    same(X, O, W), sub1(W, I, M, O, N, V0, V).
+sub(M, M, _, _, V0, V) :- true | V = V0.
+sub1(yes, I, M, O, N, V0, V) :- true |
+    set_vector_element(V0, I, _, N, V1), I1 := I + 1, sub(I1, M, O, N, V1, V).
+sub1(no, I, M, O, N, V0, V) :- true | I1 := I + 1, sub(I1, M, O, N, V0, V).
+same(X, X, W) :- true | W = yes.
+otherwise.
+same(_, _, W) :- true | W = no.
+
+% a vector equal to Old is replaced whole; the new elements are not looked
+% into
+rec_subst(A, O, C, N, R) :- vector(A, _) | C = O, vector_to_list(A, L), rsub(L, O, N, L1, _),
+    list:list_to_vector(L1, R).
+sync_rec_subst(A, O, C, N, R) :- vector(A, _) | C = O, vector_to_list(A, L), rsub(L, O, N, L1, D),
+    list:list_to_vector(L1, R1), fin(D, R1, R).
+rsub([X|L], O, N, R, D) :- true |
+    same(X, O, W), rsub1(W, X, O, N, Y, D1), R = [Y|R1], rsub(L, O, N, R1, D2), both(D1, D2, D).
+rsub([], _, _, R, D) :- true | R = [], D = done.
+rsub1(yes, _, _, N, Y, D) :- true | Y = N, D = done.
+rsub1(no, X, O, N, Y, D) :- true | one(X, subst(O, N), Y, D).
+
+remove(A, E, C, R) :- vector(A, _) | C = E, vector_to_list(A, L), list:remove(L, E, _, L1),
+    list:list_to_vector(L1, R).
+rec_remove(A, E, C, R) :- vector(A, _) | C = E, vector_to_list(A, L), list:remove(L, E, _, L1),
+    eachl(L1, remove(E), L2, _), list:list_to_vector(L2, R).
+sync_rec_remove(A, E, C, R) :- vector(A, _) | C = E, vector_to_list(A, L), list:remove(L, E, _, L1),
+    eachl(L1, remove(E), L2, D), list:list_to_vector(L2, R1), fin(D, R1, R).
+eachl([X|L], Op, R, D) :- true | R = [Y|R1], one(X, Op, Y, D1), eachl(L, Op, R1, D2), both(D1, D2, D).
+eachl([], _, R, D) :- true | R = [], D = done.
+
+% member(Vect, ^VectCopy, Elem, ^Copy, ^Pos): -1 when there is none
+member(A, VC, E, C, P) :- vector(A, N) | VC = A, C = E, mem(0, N, A, E, P).
+mem(I, N, A, E, P) :- I < N, vector_element(A, I, X) | same(X, E, W), mem1(W, I, N, A, E, P).
+mem(N, N, _, _, P) :- true | P = -1.
+mem1(yes, I, _, _, _, P) :- true | P = I.
+mem1(no, I, N, A, E, P) :- true | I1 := I + 1, mem(I1, N, A, E, P).
+
+% -- 8.2 Subvectors ---------------------------------------------------------
+% findsubvect: Knuth-Morris-Pratt.  T(i) is the length of the longest
+% proper prefix of the pattern that ends at i.  An empty pattern is found
+% nowhere (OURS)
+findsubvect(S, SC, A, AC, R) :- vector(S, M), vector(A, N) | SC = S, AC = A, kmp(M, S, N, A, R).
+kmp(0, _, _, _, R) :- true | R = [].
+kmp(M, S, N, A, R) :- M > 0 | new_vector(T0, M), table(1, 0, M, S, T0, T), scan(0, 0, N, A, M, S, T, R).
+table(I, K, M, S, T0, T) :- I < M, vector_element(S, I, X), vector_element(S, K, Y) |
+    same(X, Y, W), table1(W, I, K, M, S, T0, T).
+table(M, _, M, _, T0, T) :- true | T = T0.
+table1(yes, I, K, M, S, T0, T) :- true |
+    K1 := K + 1, set_vector_element(T0, I, _, K1, T1), I1 := I + 1, table(I1, K1, M, S, T1, T).
+table1(no, I, 0, M, S, T0, T) :- true | I1 := I + 1, table(I1, 0, M, S, T0, T).
+table1(no, I, K, M, S, T0, T) :- K > 0, K1 := K - 1, vector_element(T0, K1, F) | table(I, F, M, S, T0, T).
+% K elements of the pattern match before element I of the vector
+scan(I, K, N, A, M, S, T, R) :- I < N, K < M, vector_element(A, I, X), vector_element(S, K, Y) |
+    same(X, Y, W), scan1(W, I, K, N, A, M, S, T, R).
+scan(I, M, N, A, M, S, T, R) :- K1 := M - 1, vector_element(T, K1, F) |
+    P := I - M, R = [P|R1], scan(I, F, N, A, M, S, T, R1).
+scan(N, K, N, _, M, _, _, R) :- K < M | R = [].
+scan1(yes, I, K, N, A, M, S, T, R) :- true | I1 := I + 1, K1 := K + 1, scan(I1, K1, N, A, M, S, T, R).
+scan1(no, I, 0, N, A, M, S, T, R) :- true | I1 := I + 1, scan(I1, 0, N, A, M, S, T, R).
+scan1(no, I, K, N, A, M, S, T, R) :- K > 0, K1 := K - 1, vector_element(T, K1, F) |
+    scan(I, F, N, A, M, S, T, R).
+
+% the part of Start, Lng inside 0 .. N: first and end
+clip(S, L, N, F, E) :- true |
+    fel:maxi(S, 0, F1), fel:mini(F1, N, F), E0 := S + L, fel:mini(E0, N, E1), fel:maxi(E1, F, E).
+subvect(A, S, L, R) :- vector(A, N) | clip(S, L, N, F, E), part(F, E, A, R).
+part(F, E, A, R) :- wait(F), wait(E) | K := E - F, new_vector(R0, K), move(F, E, A, 0, R0, R).
+
+setsubvect(A, S, L, O, I, R) :- vector(A, N) | clip(S, L, N, F, E), setv(F, E, N, A, O, I, R).
+setv(F, E, N, A, O, I, R) :- wait(F), wait(E) |
+    part(F, E, A, O), part(0, F, A, B), part(E, N, A, C), append(B, I, BI), append(BI, C, R).
+
+split(A, P, B, F) :- vector(A, N) | K := P + 1, clip(0, K, N, _, E), split1(E, N, A, B, F).
+split1(E, N, A, B, F) :- wait(E) | part(0, E, A, B), part(E, N, A, F).
+
+% -- 8.3 Set operations, 8.4 Sorting ----------------------------------------
+union(A, B, R) :- true | vector_to_list(A, LA), vector_to_list(B, LB), list:union(LA, LB, L),
+    list:list_to_vector(L, R).
+inter(A, B, C, R) :- true | C = B, vector_to_list(A, LA), vector_to_list(B, LB), list:inter(LA, LB, _, L),
+    list:list_to_vector(L, R).
+comparator(A, B, S, L, W) :- true | list:comparator(A, B, S, L, W).
+sort_a(A, R) :- true | vector_to_list(A, L), list:sort_a(L, L1), list:list_to_vector(L1, R).
+sort_d(A, R) :- true | vector_to_list(A, L), list:sort_d(L, L1), list:list_to_vector(L1, R).
+quicksort_a(A, R) :- true | vector_to_list(A, L), list:quicksort_a(L, L1), list:list_to_vector(L1, R).
+quicksort_d(A, R) :- true | vector_to_list(A, L), list:quicksort_d(L, L1), list:list_to_vector(L1, R).
+nodoub(A, R) :- true | vector_to_list(A, L), list:nodoub(L, L1), list:list_to_vector(L1, R).
+
+% -- 8.5 Set arithmetic -----------------------------------------------------
+mini(A, C, M) :- true | C = A, vector_to_list(A, L), list:mini(L, _, M).
+maxi(A, C, M) :- true | C = A, vector_to_list(A, L), list:maxi(L, _, M).
+sum(A, C, M) :- true | C = A, vector_to_list(A, L), list:sum(L, _, M).
+product(A, C, M) :- true | C = A, vector_to_list(A, L), list:product(L, _, M).
+andv(A, C, R) :- true | C = A, vector_to_list(A, L), list:andl(L, _, R).
+sync_andv(A, C, R) :- true | C = A, vector_to_list(A, L), list:sync_andl(L, _, R).
+orv(A, C, R) :- true | C = A, vector_to_list(A, L), list:orl(L, _, R).
+sync_orv(A, C, R) :- true | C = A, vector_to_list(A, L), list:sync_orl(L, _, R).
+
+% -- 8.6 Vector arithmetic --------------------------------------------------
+vector_add(A, B, R) :- vector(A, N) | adds(0, N, 1, A, B, A, R).
+vector_sub(A, B, R) :- vector(A, N) | adds(0, N, -1, A, B, A, R).
+adds(I, N, G, A, B, V0, V) :- I < N, vector_element(A, I, X), vector_element(B, I, Y) |
+    Z := X + G * Y, set_vector_element(V0, I, _, Z, V1), I1 := I + 1, adds(I1, N, G, A, B, V1, V).
+adds(N, N, _, _, _, V0, V) :- true | V = V0.
+vector_scal_product(A, B, S) :- vector(A, N) | scal(0, N, A, B, 0, S).
+scal(I, N, A, B, S0, S) :- I < N, vector_element(A, I, X), vector_element(B, I, Y) |
+    S1 := S0 + X * Y, I1 := I + 1, scal(I1, N, A, B, S1, S).
+scal(N, N, _, _, S0, S) :- true | S = S0.
+
+% -- 8.7 Data conversion ----------------------------------------------------
+vector_to_list(A, L) :- vector(A, N) | listed(0, N, A, L, _).
+sync_vector_to_list(A, L) :- vector(A, N) | listed(0, N, A, L1, D), fin(D, L1, L).
+listed(I, N, A, L, D) :- I < N, vector_element(A, I, X) | L = [X|L1], I1 := I + 1, listed(I1, N, A, L1, D).
+listed(N, N, _, L, D) :- true | L = [], D = done.
+rec_vector_to_list(A, L) :- vector(A, N) | listed(0, N, A, L1, _), rlist(L1, L, _).
+sync_rec_vector_to_list(A, L) :- vector(A, N) | listed(0, N, A, L1, _), rlist(L1, L2, D), fin(D, L2, L).
+rlist([X|L], R, D) :- true | R = [Y|R1], rlist1(X, Y, D1), rlist(L, R1, D2), both(D1, D2, D).
+rlist([], R, D) :- true | R = [], D = done.
+rlist1(X, Y, D) :- vector(X, _) | sync_rec_vector_to_list(X, Y), known(Y, D).
+otherwise.
+rlist1(X, Y, D) :- true | Y = X, D = done.
+
+vector_to_string(A, C, Bits, S) :- true | C = A, vector_to_list(A, L), list:list_to_string(L, Bits, S).
+% a matrix is a vector of its columns (p. 12)
+vector_to_col_matrix(A, M) :- true | M = {A}.
+vector_to_line_matrix(A, M) :- vector(A, N) | columns(0, N, A, A, M).
+columns(I, N, A, V0, V) :- I < N, vector_element(A, I, X) |
+    set_vector_element(V0, I, _, {X}, V1), I1 := I + 1, columns(I1, N, A, V1, V).
+columns(N, N, _, V0, V) :- true | V = V0.
+
+version(Num, Comment) :- true |
+    Num = {1,0}, Comment = "FLIB 1.0 vect, reconstructed from TR-529".

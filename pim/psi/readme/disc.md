@@ -201,7 +201,8 @@ Methods and rules:
   form commented out). The conditions that reach it are unifications
   (`SYN = [...]`, `REL = [...]`, `F = (...)`). INFERENCE: is_builtin/2
   succeeds for a built-in espc compiles or `=`/2; execute_builtin/2 runs
-  `=`/2 and refuses any other goal loudly (none met). Tests
+  `=`/2, or `unify`/2, which a `X = Y` written as data becomes (espc
+  `GENERATED`, 2026-12-27), and refuses any other goal loudly (none met). Tests
   test_builtin, test_repair_route.
 - Data:test.doc for route syntax_repair: a third empty line before each
   title (OURS, `disc.repaired_test_doc`; test_repaired_test_doc).

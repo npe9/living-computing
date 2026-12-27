@@ -87,12 +87,19 @@ def login_com_text(held):
 def install(m):
     """the font editor on machine M (module doc)"""
     import chal
+    import simpos_fs as FS
+    install_program(m)
+    f = chal.file_entry(m, 'login.com')
+    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
+
+
+def install_program(m):
+    """the program without its menu item (the system menu's `pattern
+    editor` starts it too: psi/standin/pattern_editor.esp)"""
     import kl0 as K
     import simpos_fs as FS
     for t in compile_package():
         m.lib.add(t)
-    f = chal.file_entry(m, 'login.com')
-    chal.set_text(m, f, login_com_text(FS.text_of(m.get_slot(f, 'contents').codes())))
     if m.models is K.SIMPOS_MODELS:
         m.models = dict(m.models)
     for k, fn in models(K).items():
@@ -932,6 +939,16 @@ SHOTS = ['1_char_mode', '2_pattern_mode', '5_square_line', '7_cut', '8_register'
          '9_swap', '11_add', '12_real_size', '16_create', '18_save', '20b_used',
          '21_unknown', '21_load_name', '21b_down', '22_select_a', '23_edit_a', '24_paint_a', '24c_codes',
          '24e_grid', '28_exit']
+# TM-112 PDF p18 B.3.4 7 (DRAW) and p19 B.3.7 2-3 (the middle clicks on the
+# box): a drive of their own (2026-12-27), so TRIP's pins stay
+BOX_TRIP = TRIP[0:1] + [
+    ('2_pattern_mode', [click(CHAR['edit']), 'quiet']),
+    ('3_reshape', ['click m %d %d' % sq(20, 20), 'quiet']),
+    ('4_move', ['click m %d %d' % sq(35, 20)] * 2 + ['quiet']),
+    ('5_draw', [click(PAT['draw']), 'quiet'] + [ln for x in range(4) for ln in ('moveto %d %d' % sq(3 + x, 5 + x), 'quiet')]),
+    ('6_quit', [click(sq(8, 5)), 'quiet', 'moveto %d %d' % sq(12, 12), 'quiet']),
+    ('7_exit', ['click r %d %d' % sq(30, 30), 'quiet']),
+]
 # the dots painted in `A` at 24_paint_a, in the glyph's own coordinates: the
 # box takes A's 11 x 14 at (18, 12) (Edit.put), so squares (24, 21) and
 # (24, 22) are its (6, 9) and (6, 10)

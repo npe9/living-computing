@@ -34,7 +34,7 @@ attribute label_flag := on, title := 0;
 % body OURS, labeled_sash.esp's): the label's string, the window drawn
 % again.
 % LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15-16)
-:set_title(W, T) :- W!title := T, :redraw(W);
+:set_title(W, T) :- W!title := T, :label_fitted(W), :redraw(W);
 
 % INTERPOLATED (selector and arguments USAGE icotext kkr_super_win.esp:28,
 % txtstrct ctx_system.esp:422; body OURS, labeled_sash.esp's)

@@ -1,0 +1,40 @@
+% The FGHC system v1.33 (TM-177), RECONSTRUCTED-FROM-MANUAL.  No source is
+% held: the guide lists the 47 source files (p14) and prints none, so every
+% body in these files is OURS; the file names follow that list.
+% UTIL.ESP: lists, texts, and what a slot keeps.
+
+class fghc_util has
+
+:append(_, A, B, C) :- app(A, B, C);
+:reverse(_, L, R) :- rev(L, [], R);
+:member(_, X, L) :- mem(L, X), !;
+:length(_, L, N) :- len(L, 0, N);
+:kept(_, X, F) :- atomic(X), !, F = X;
+:kept(_, X, F) :- object(X, _, _), !, F = X;
+:kept(_, X, F) :- freeze(X, F);
+
+:number_text(_, N, S) :- :get_number_string(#symbolizer, N, S);
+:join(_, L, S) :- :append(#string, L, S);
+
+% the character codes of a string, and back
+:codes(_, S, Cs) :- string(S, N, _), codes(0, N, S, Cs);
+:string_of(_, Cs, S) :- len(Cs, 0, N), new_string(S, N, 16), put(Cs, 0, S);
+
+% a goal's functor and arity; an atom is a goal of none
+:functor(_, G, F, 0) :- atom(G), !, F = G;
+:functor(_, G, F, A) :- stack_vector(G, N), N > 0, first(G, F), atom(F), A = N - 1;
+
+local
+app([], L, L);
+app([X | A], B, [X | C]) :- app(A, B, C);
+rev([], R, R) :- !;
+rev([X | L], A, R) :- rev(L, [X | A], R);
+mem([Y | _], X) :- X == Y, !;
+mem([_ | L], X) :- mem(L, X);
+len([], N, N) :- !;
+len([_ | L], K, N) :- K1 = K + 1, len(L, K1, N);
+codes(N, N, _, []) :- !;
+codes(I, N, S, [C | Cs]) :- string_element(S, I, C), J = I + 1, codes(J, N, S, Cs);
+put([], _, _) :- !;
+put([C | Cs], I, S) :- set_string_element(S, I, C), J = I + 1, put(Cs, J, S);
+end.

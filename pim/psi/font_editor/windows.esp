@@ -44,6 +44,15 @@ attribute name := superior;
 % OURS.  Body OURS: the superior's buffer (basic_window.esp delivered/5).
 :next_input(W, Source, Data, X, Y) :- :get(W!buffer, {Source, Data, _, X, Y});
 
+% :mouse_code(W, Code, X, Y) -- a middle click, a double middle click or a
+% mouse move at the screen's (X, Y) (coordinator.esp take_mouse/2,
+% 2026-12-27, OURS), given to the inferior there: TM-112 PDF p18-19 gives
+% them to the pattern window (DRAW, the box)
+:mouse_code(W, Code, X, Y) :- :inferior_at(W, X, Y, I), !,
+        :inside_rectangle(I, AX, AY, _, _),
+        :delivered(I, Code, Code, X - AX, Y - AY);
+:mouse_code(_, _, _, _);
+
 % :pending(W) -- some input waits (OURS; DRAW mode's "without waiting",
 % TM-115 p85)
 :pending(W) :- :try_to_see(W!buffer, _);

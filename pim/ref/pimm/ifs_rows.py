@@ -35,22 +35,25 @@ PINNED = {
     'mgtp': ('RUNS-DIFFERS', '-'),
     'mgtp_tarZ': ('RUNS-DIFFERS', '- (code identical to mgtp.tgz: row mgtp)'),
     'mgtp_n': ('RUNS-DIFFERS', '-'),
-    'h907_nseq': ('RUNS-DIFFERS', '-'),
+    'h907_nseq': ('RUNS-MATCHES', '-'),
     'h907_nseq+alt': ('STOPS', 'compile: Shell>> *** Syntax Error ***'),
-    'h907_nogc': ('STOPS', 'memory: the heap full'),
-    'h907_shell': ('RUNS-DIFFERS', '-'),
+    'h907_nogc': ('RUNS-MATCHES', '-'),
+    'h907_shell': ('RUNS-MATCHES', '-'),
     'aya': ('STOPS', 'missing: !ERROR! unable to open file : ayaparse'),
-    'aya+alt': ('STOPS', 'memory: the heap full'),
+    'aya+alt': ('RUNS-MATCHES', '-'),
     'gdcc': ('RUNS-DIFFERS', '-'),
-    'laputa': ('BUDGET', 'budget'),
+    'laputa': ('RUNS-NO-ORACLE', '-'),
     'multialign': ('RUNS-NO-ORACLE', '-'),
     'multialign+alt': ('RUNS-NO-ORACLE', '-'),
-    'multialign_run': ('STOPS', 'memory: the heap full'),
-    'dpool': ('STOPS', 'failure: [3]  Failure> dp_bench: wait_pool_request_device/ 2'),
+    'multialign_run': ('RUNS-MATCHES', '-'),
+    'dpool': ('RUNS-NO-ORACLE', '-'),
     'ldlib': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib+alt': ('STOPS', 'compile: !ERROR![misc.kl1@0] *** Syntax Error ***'),
     'ldlib_mended': ('STOPS', 'compile: !ERROR! invalid macro argument: vector'),
-    'ppss': ('STOPS', 'model: a variable goals wait on bound to a merger input: not read on the firmware'),
+    # ppss: past the merger's refusal (2026-12-27, ref_merger_wait.py) the
+    # application's own: ioutil.kl1 73 ends a wrapped list in a plain [],
+    # where this PIMOS wants atom([]) (inptfilter.kl1 153-156)
+    'ppss': ('STOPS', 'failure: Error> buffer: output_filter Info> illegal wrapped term in putwt'),
     'colodex': ('RUNS-NO-ORACLE', '-'),
     'colodex+alt': ('RUNS-NO-ORACLE', '-'),
     # mmi, mssd: since the float stubs (2026-11-30) b_floating_point_multiply
@@ -60,14 +63,14 @@ PINNED = {
     # Listener's ` Error>` rule (ifs_sweep.LISTENER_ERROR, 2026-12-04,
     # owner) its `Error> multiply_keyed_bag` report is the stop, no
     # longer RUNS-NO-ORACLE
-    'mmi': ('STOPS', 'failure: Error> multiply_keyed_bag Info> tried_to_get_nonexistent_element Data> getp'),
+    'mmi': ('RUNS-NO-ORACLE', '-'),
     'rodin': ('RUNS-NO-ORACLE', '-'),
     'rodin+alt': ('RUNS-NO-ORACLE', '-'),
     'rodin_run': ('RUNS-NO-ORACLE', '-'),
-    'dulcinea': ('STOPS', 'memory: the heap full'),
-    'dulcinea+alt': ('STOPS', 'memory: the heap full'),
-    'aligndp': ('NEEDS-SIMPOS', 'budget'),
-    'alignsa': ('NEEDS-SIMPOS', 'budget'),
+    'dulcinea': ('STOPS', 'missing: !ERROR! undefined module : soc2:: f '),
+    'dulcinea+alt': ('RUNS-NO-ORACLE', '-'),
+    'aligndp': ('NEEDS-SIMPOS', '-'),
+    'alignsa': ('NEEDS-SIMPOS', '-'),
     'cbcdss': ('NEEDS-SIMPOS', 'budget'),
     'celplace': ('NEEDS-SIMPOS', 'budget'),
     'cohlex': ('NEEDS-SIMPOS', 'budget'),
@@ -81,7 +84,7 @@ PINNED = {
     'gpsstap': ('NEEDS-SIMPOS', 'budget'),
     'logisim': ('NEEDS-SIMPOS', 'budget'),
     'logisim+alt': ('NEEDS-SIMPOS', 'budget'),
-    'lsirout': ('NEEDS-SIMPOS', 'budget'),
+    'lsirout': ('NEEDS-SIMPOS', '-'),
     'mendels': ('NEEDS-SIMPOS', '-'),
     'pmonitor': ('NEEDS-SIMPOS', 'missing: !ERROR! unable to open file : chart_ctl'),
     'pmonitor+alt': ('NEEDS-SIMPOS', 'budget'),
@@ -97,16 +100,15 @@ PINNED = {
     'objects': ('RUNS-NO-ORACLE', '-'),
     'editalign': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
     'editalign+alt': ('NEEDS-OTHER', 'fep: FepError: device N: request [801]'),
-    'mssd': ('NEEDS-OTHER', 'budget'),
-    'quixote': ('NEEDS-OTHER', 'other: a UNIX client '),
+    'mssd': ('NEEDS-OTHER', '-'),
+    'quixote': ('RUNS-DIFFERS', '- (psi/readme/quixote.md: with its ESP h'),
     'qxt_motif': ('NEEDS-OTHER', 'other: Quixote Ver.III '),
     'robot': ('RUNS-NO-ORACLE', '-'),
     'p_chal': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
     'p_chal_normon': ('STOPS', "failure: Raised> GDCC Shell internal errors Data> 'Nonexistent package'"),
-    'p_chal_gdcc3': ('STOPS', 'failure: Exception> out_of_bounds_at_arg2 Builtin> set_vector_element '
-                     'Caller> std_block: c'),
+    'p_chal_gdcc3': ('RUNS-MATCHES', '-'),
     'pax': ('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP '),
-    'helic2': ('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '),
+    'helic2': ('RUNS-DIFFERS', '- (psi/readme/helic2.md: with its ESP ha'),
 }
 
 
@@ -192,6 +194,7 @@ def define_rows(row0, archive):
         static=('RUNS-DIFFERS', '- (code identical to mgtp.tgz: row mgtp)'),
         note='diff -r against MGTP/mgtp.tgz: only README and README.j differ')
     row('mgtp_n', no=91, archive='solver-prover/pimos/MGTP-N/MGTP-N-KL1.tgz',
+        pes=6,      # INSTALL.j's main(1,5,..): the master on 0, workers 1..5
         doc='INSTALL.j:25-130',
         serve=[(r'\.kl1$', None)],
         # INSTALL.j:25-31's st., pl., pd. are the site's aliases (a
@@ -219,6 +222,7 @@ def define_rows(row0, archive):
         # it ends at 156,224,303 instructions (nothing left to run): the budget is above that
         budget=200_000_000)
     row('h907_nseq', no='97/H9-07', archive='contract-research/97/DH9-07/H9-07.tgz',
+        pes=51, pes_heap=8_000_000,     # ns(50): nodes 1..50 (mgtpNS7.kl1 5-10)
         doc='nseq/pim/Nseq.com; documents/manual.tex:834; aitec19980402.log:1-33',
         serve=[(r'nseq/pim/[^/]+\.(sav|com|kl1)$', None)],
         typed=['listener', 'take("Nseq").', 'compile("SYN002-1-020dom_merc.kl1").',
@@ -227,9 +231,11 @@ def define_rows(row0, archive):
                  ('unsat', 'aitec19980402.log:29')],
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
         # it ends at 774,599,913 instructions (nothing left to run; the +alt row keeps 150M and its pinned stop): the budget is above that
-        budget_alt=150_000_000,
+        # natively (2026-12-27) it ends inside this
+        budget_alt=1_000_000_000,
         budget=800_000_000)
     row('h907_nogc', alt_of='h907_nseq', no='97/H9-07', archive='contract-research/97/DH9-07/H9-07.tgz',
+        pes=51, pes_heap=8_000_000,
         doc='aitec19980402.log:1-33 (the session as logged, Nseq.com\'s gc step left out)',
         serve=[(r'nseq/pim/[^/]+\.(sav|com|kl1)$', None)],
         typed=['listener', 'compile("SYN002-1-020dom_merc.kl1").', 'load("mgtpNS7").',
@@ -243,6 +249,7 @@ def define_rows(row0, archive):
         # it ends at 447,467,555 instructions (heap full): the budget is above that
         budget=500_000_000)
     row('h907_shell', alt_of='h907_nseq', no='97/H9-07', archive='contract-research/97/DH9-07/H9-07.tgz',
+        pes=51, pes_heap=8_000_000,
         doc='aitec19980402.log:1-33 with the held objects: the problem\'s compile stops '
             'at the shell as at the Listener (wait_value of a variable with itself, '
             'OBSERVED 2026-11-26), so the held SYN002-1-020dom_merc.sav is loaded instead '
@@ -276,9 +283,11 @@ def define_rows(row0, archive):
         # the alt row only (ifs_sweep.row: budget_alt)
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
         # it ends at 529,911,012 for the alt row instructions (past the heap limit): the budget is above that
-        budget_alt=600_000_000,
+        heap_insurance=20_000_000,
+        # natively (2026-12-27) it ends inside this
+        budget_alt=1_000_000_000,
         printed=[('\n2\n3\n5\n7\n11\n13\n17\n19\n', 'doc/INSTALL:55-63')],
-        budget=150_000_000)
+        budget=1_000_000_000)
     row('gdcc', no=18, archive='kbms-clp/pimos/gdcc.tar.gz',
         doc='README:37-56',
         serve=[(r'^[a-z_]+\.sav$', None), (r'^gdcc\.(init|com)$', None),
@@ -302,27 +311,30 @@ def define_rows(row0, archive):
         # 37 collections, 11.6M cells live at the last): BUDGET, its end not
         # observed.  The budget is that run's; the runner's limit 40M
         heap_limit=40_000_000,
-        budget=2_000_000_000)
+        # natively (2026-12-27) it compiles to its end, 3,285,387,504
+        budget=4_000_000_000)
     row('multialign', no=75, archive='exper-apps/pimos/multialign.tar.Z',
         doc='INSTALL:32-34; DOC.pia:27-123',
         serve=[(r'^src/[^/]+$', None)],
         typed=[WORK, 'listener', 'take"load.pia".'],
         note='the prebuilt pia_s2.exe loaded; the printed run is 12,963,187,445 reductions '
-             '(DOC.pia:122), beyond any budget here, so only the load is tried',
+             '(DOC.pia:122), so only the load is tried here; the run is multialign_run',
         budget=40_000_000)
     row('multialign_run', alt_of='multialign', no=75,
         archive='exper-apps/pimos/multialign.tar.Z',
+        pes=16, pes_heap=20_000_000, heap_insurance=10_000_000,     # it takes the nodes it finds (README:142: 254)
         doc='DOC.pia:27-60 (the query as printed, its comments dropped, one line), after the '
             'load as in multialign+alt',
         serve=[(r'^src/[^/]+$', None)],
         typed=[WORK, 'take"load.pia"', 'listener', _pia_query(archive)],
         printed=[('Count = 33', 'DOC.pia:61'), ('Energy = -19749', 'DOC.pia:62')],
-        note='the printed run is 12,963,187,445 reductions on PIM/m (DOC.pia:122): only its '
-             'first stop is in reach',
+        note='the printed run is 12,963,187,445 reductions on PIM/m (DOC.pia:122); natively on 16 '
+             'PEs 57 minutes on 4 cores (2026-12-27)',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
         # it ends at 1,346,945,136 instructions (heap full): the budget is above that
         budget=1_400_000_000)
     row('dpool', no=86, archive='symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz',
+        pes=3,      # test_pool(2,..): nodes 1 and 2
         doc='INSTALL:28-35; test/eval_access.com:14',
         serve=[(r'^dpool/obj/', 'dpool/'), (r'^dpool/test/dp_bench[^/]*\.kl1$', None)],
         typed=[WORK, 'listener', 'load("obj>owner-migration>dpool.sav").',
@@ -336,7 +348,8 @@ def define_rows(row0, archive):
         serve=[(r'^src/[^/]+/[^/]+$', None)],
         typed=['listener', 'take("Make.com").', 'compile_all.'],
         note='Make.com names files bare: src/ served flat (INSTALL:11-24 copies them so)',
-        budget=80_000_000)
+        # natively (2026-12-27) it ends inside this
+        budget=300_000_000)
     # The plain row's first stop is the archive's own text: misc.kl1:10
     # is `1w%----...`, two stray characters before a comment line (an
     # editor's keystrokes, INFERENCE), which the compiler reads as
@@ -364,7 +377,8 @@ def define_rows(row0, archive):
                'listener', 'andor_top:go(["compute.ar2","cycle.ar2"]).'],
         note='one rand*.kl1 by world count (INSTALL:45-47): rand1024 (OURS, the smallest)',
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 1G under PyPy,
-        # it ends at 195,974,854 instructions (a model stop): the budget is above that
+        # it ended at 195,974,854 instructions (a model stop), since 2026-12-27
+        # at 197,489,660 (the Listener's ` Error>`): the budget is above that
         budget=250_000_000)
     row('colodex', no=66, archive='exper-apps/pimos/colodex.tar.Z',
         doc='install:23-25; Par-Par/test_ex.kl1:14',
@@ -378,6 +392,7 @@ def define_rows(row0, archive):
         # Listener's 931 goals waiting, as mgtp_n's): the budget is above that
         budget=250_000_000)
     row('mmi', no=71, archive='exper-apps/pimos/mmi.tar.Z',
+        pes=16, pes_heap=8_000_000,     # README:25-26, "Necessary number of PEs 16PEs"
         doc='README:120-176',
         serve=[(r'^system\.sav$', None), (r'^(DIS|MMI|TOTAL)/', '/')],
         typed=[WORK, 'listener', 'load("system.sav").', 'main:go.', '0.', '10.'],
@@ -402,6 +417,7 @@ def define_rows(row0, archive):
         budget=1_000_000_000,
         alt=['listener', '{TAKE prog>compile>rodin}'])
     row('rodin_run', alt_of='rodin', no=70, archive='exper-apps/pimos/rodin.tar.Z',
+        pes=8, pes_heap=40_000_000,     # USAGE:58, eight masters
         doc='USAGE:58-59 (the eight-processor example, after the compile as in rodin)',
         serve=[(r'^rodin/(prog|data)/.*(?<!\.sav)$', 'rodin/')],
         typed=['listener', 'take("prog>compile>rodin").',
@@ -426,7 +442,10 @@ def define_rows(row0, archive):
         typed=['listener', 'take "install.com".'],
         # E1 (docs/speed_e1.md, 2026-12-04): run with --budget 3G under PyPy,
         # it ends at 105,039,404 (105,053,615 in a run at 40M, 2026-12-15, the same stop), the +alt row 407,135,418 instructions (heap full): the budget is above that
-        budget=450_000_000)
+        heap_insurance=20_000_000,
+        # natively (2026-12-27), PSI:: names and written files served, it ends
+        # inside this
+        budget=1_500_000_000)
     # ================= KL1 half of an application with an ESP half ===
     for name, no, arc, serve, typed, doc in [
         ('aligndp', 55, 'exper-apps/pimos/aligndp.tar.Z', [(r'\.kl1$', None)],
@@ -500,8 +519,11 @@ def define_rows(row0, archive):
         ('kappa_p', 13, 'kbms-clp/pimos/kappa-p.tar.Z', [(r'^src/', 'src/')],
          ['take("KL1comp.com")'], 'INSTALL:18-66; 7 .esp catalogued as a required step'),
     ]:
+        # aligndp, alignsa, lsirout: the compile runs to its end (2026-12-26;
+        # both halves run in psi/aligndp.py, alignsa.py, lsirout.py)
+        long = {'aligndp': 450_000_000, 'alignsa': 350_000_000, 'lsirout': 300_000_000}
         row(name, no=no, archive=arc, serve=serve, typed=typed, doc=doc, needs='simpos',
-            budget=S)
+            budget=long.get(name, S), **({'heap_limit': 40_000_000} if name in long else {}))
     # ================= the held PIMOS objects, each loaded ============
     H9 = 'contract-research/97/DH9-07/H9-07.tgz'
     DP = 'symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz'
@@ -539,10 +561,10 @@ def define_rows(row0, archive):
         serve=[(r'^ProteinStruct/parallel/[^/]+\.kl1$', None)],
         typed=['compile', 'cp1,wavelet,geometric1,data,calcH5,main5_p,socket5', '!exit'],
         needs='other', note='results go to a remote TCP peer not in the archive; the rest '
-        'of the package is C++ for SGI IRIX', budget=S)
+        'of the package is C++ for SGI IRIX', budget=200_000_000)
     row('quixote', no=11, archive='kbms-clp/pimos/quixote.tar.gz',
-        static=('NEEDS-OTHER', 'other: a UNIX client (C, X11R5, GNU Emacs) over a PIMOS '
-                'socket, port 5678 (qifServer.kl1:50-70)'),
+        static=('RUNS-DIFFERS', '- (psi/readme/quixote.md: with its ESP half and a client over a '
+                'loopback socket; six printed answers of seven, the seventh with an extra one)'),
         note='the KL1 server is 129 files (83,939 lines); qxtv3.com builds it (INSTALL:13-19)')
     row('qxt_motif', no=83, archive='exper-apps/pimos/qxt_motif.tar.Z',
         static=('NEEDS-OTHER', 'other: Quixote Ver.III (quixote.sav, not held) and its UNIX '
@@ -630,6 +652,7 @@ def define_rows(row0, archive):
     # dpool, its pin the one-PE stop (owner's decision 2026-11-30: no
     # gear(1,..) variant)
     row('p_chal_gdcc3', alt_of='p_chal', no=17, archive='kbms-clp/pimos/p-chal.tar.Z',
+        pes=16, pes_heap=8_000_000,     # gear(16,..)
         doc='README:69-118 (the query README:93-97), on GDCC v3.0 (gdcc README:19-22)',
         serve=[(r'^(pchal|gear|meeting)\.gdcc$', None), (r'^gdcc\.com$', None),
                (r'^[a-z_]+\.sav$', None, 'kbms-clp/pimos/gdcc.tar.gz'),
@@ -644,6 +667,5 @@ def define_rows(row0, archive):
         static=('NEEDS-SIMPOS', 'simpos: the DCG-to-KL1 translator is ESP (TRANS/*.esp), '
                 'run in the SIMPOS debugger (README:23-25); no translated grammar is shipped'))
     row('helic2', no=54, archive='exper-apps/pimos/helic2.tar.Z',
-        static=('NEEDS-OTHER', 'damaged: about 390 of the 590 files README lists are missing '
-                '(compile.param, listener.com, CBR>BG>*.exe, ...); plib.sav is text, cbr.exe '
-                'and cbr_eng.exe JIS-converted'))
+        static=('RUNS-DIFFERS', '- (psi/readme/helic2.md: with its ESP half, the lost build products made '
+                'again from its own source; 13 crime trees, its paper prints 12; 390 of 590 files missing)'))

@@ -1,0 +1,678 @@
+{
+"app": "logisim",
+"exchanges": [
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": " The value of task: package is work . \nShell>> *** KL1 LISTENER (V 3.600 20-May-93) ***\nDEFAULT PACKAGE   : work\nCURRENT DIRECTORY : >sys>user>pmpsi\n\n[1] \n[2] compile[\"batch\",\"block\",\"data\",\"dbms\",\"demo_io\",\"diag\",\"dsp_lib\",\"engine\",\"expand\",\"fileio\",\"global\",\"interface\",\"keio\",\"main\",\"memrep\",\"param\",\"parse\",\"partition\",\"rn0\",\"table\",\"table_cmp\",\"truth_tbl\",\"tw_ctrl\"] .\n** KL1 Compiler **\nCompile File : PSI::>sys>user>pmpsi>batch.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[batch.kl1@0] Compile Module : batch\n=>  :- module batch .\nCompile Succeeded : batch\n\nCompile File : PSI::>sys>user>pmpsi>block.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[block.kl1@0] Compile Module : block\n=>  :- module block .\nCompile Succeeded : block\n\n!WARNING![block.kl1@20] unused predicate found : dmy/ 2\n=> dmy(X,Y) :-\n    X = Y  |\n      true .\nCompile File : PSI::>sys>user>pmpsi>data.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[data.kl1@0] Compile Module : data\n=>  :- module data .\nCompile Succeeded : data\n\nCompile File : PSI::>sys>user>pmpsi>dbms.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dbms.kl1@0] Compile Module : dbms\n=>  :- module dbms .\nCompile Succeeded : dbms\n\n!WARNING![dbms.kl1@19] unused predicate found : min_/ 3\n=> min_(A,B,X) :-\n    A >= B  |\n      X = B  .\n!WARNING![dbms.kl1@21] unused predicate found : dmy/ 1\n=> dmy(_) :- true |\n      true .\nCompile File : PSI::>sys>user>pmpsi>demo_io.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[demo_io.kl1@0] Compile Module : demo_io\n=>  :- module demo_io .\nCompile Succeeded : demo_io\n\n!WARNING![demo_io.kl1@82] unused predicate found : time_trans/ 2\n=> time_trans(Time,Time1) :-\n    Time < 0 |\n      Time1 = 0 .\nCompile File : PSI::>sys>user>pmpsi>diag.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[diag.kl1@0] Compile Module : diag\n=>  :- module diag .\nCompile Succeeded : diag\n\nCompile File : PSI::>sys>user>pmpsi>dsp_lib.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[dsp_lib.kl1@0] Compile Module : dsp_lib\n=>  :- module dsp_lib .\nCompile Succeeded : dsp_lib\n\nCompile File : PSI::>sys>user>pmpsi>engine.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[engine.kl1@0] Compile Module : engine\n=>  :- module engine .\nCompile Succeeded : engine\n\n!WARNING! register shortage in the guard 2 time(s) : reentry_line/ 15\n!WARNING![engine.kl1@90] unused predicate found : min_/ 3\n=> min_(A,B,X) :-\n    A > B  |\n      X = B  .\n!WARNING![engine.kl1@108] unused predicate found : unif_sync/ 4\n=> unif_sync(Sync,A,B,NSync) :-\n    wait(Sync) |\n      A = B  ,\n      NSync = Sync  .\n!WARNING![engine.kl1@246] unused predicate found : get_events/ 3\n=> get_events(GATE,EVNTs,NGATE) :- true |\n      set_vector_element(GATE,10,EVNTs,EVNTs,NGATE) .\n!WARNING![engine.kl1@248] unused predicate found : set_events/ 4\n=> set_events(GATE,OEVNTs,NEVNTs,NGATE) :- true |\n      set_vector_element(GATE,10,OEVNTs,NEVNTs,NGATE) .\n!WARNING![engine.kl1@259] unused predicate found : func_trans/ 2\n=> func_trans(string#\"AND\",Func) :- true |\n      Func = and .\n!WARNING![engine.kl1@288] unused predicate found : monitor/ 5\n=> monitor(Ref,Gate,Comment,Mon,NMon) :-\n    Ref = Gate  ,\n    wait(Mon) |\n      monitor(Comment,Mon,NMon) .\n!WARNING![engine.kl1@302] unused predicate found : mon/ 3\n=> mon(Key,Pe,{GateID,LineID,Time,Val,MsgCnt}) :-\n    Pe = 0 ,\n    GateID = 0 |\n      mon1(Key,{GateID,LineID,Time,Val,MsgCnt}) .\n!WARNING![engine.kl1@306] unused predicate found : display_console/ 1\n=> display_console(_) :- true |\n      true .\nCompile File : PSI::>sys>user>pmpsi>expand.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[expand.kl1@0] Compile Module : expand\n=>  :- module expand .\nCompile Succeeded : expand\n\n!WARNING![expand.kl1@109] unused predicate found : chk_outgates/ 5\n=> chk_outgates(batch,_,_,PARAM,NPARAM) :- true |\n      NPARAM = PARAM  .\n!WARNING![expand.kl1@187] unused predicate found : unif/ 2\n=> unif(A,B) :- true |\n      A = B  .\n!WARNING![expand.kl1@218] unused predicate found : set_string_element_/ 4\n=> set_string_element_(A,B,C,D) :- true |\n      set_string_element(A,B,C,D) .\n!WARNING![expand.kl1@236] unused predicate found : all_close/ 3\n=> all_close(Cnt,V,Sync) :- true |\n      all_close(Cnt,V,sync,Sync) .\nCompile File : PSI::>sys>user>pmpsi>fileio.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[fileio.kl1@0] Compile Module : fileio\n=>  :- module fileio .\nCompile Succeeded : fileio\n\nCompile File : PSI::>sys>user>pmpsi>global.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[global.kl1@0] Compile Module : global\n=>  :- module global .\nCompile Succeeded : global\n\nCompile File : PSI::>sys>user>pmpsi>keio.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[keio.kl1@0] Compile Module : keio\n=>  :- module keio .\nCompile Succeeded : keio\n\nCompile File : PSI::>sys>user>pmpsi>interface.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[interface.kl1@0] Compile Module : interface\n=>  :- module interface .\nCompile Succeeded : interface\n\n!WARNING! in 'table_read/4_2' / 5 : always succeeds. (Ignored) : variable(7) = variable(7)\nCompile File : PSI::>sys>user>pmpsi>main.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[main.kl1@0] Compile Module : main\n=>  :- module main .\nCompile Succeeded : main\n\nCompile File : PSI::>sys>user>pmpsi>memrep.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[memrep.kl1@0] Compile Module : memrep\n=>  :- module memrep .\nCompile Succeeded : memrep\n\nCompile File : PSI::>sys>user>pmpsi>param.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[param.kl1@0] Compile Module : param\n=>  :- module param .\nCompile Succeeded : param\n\nCompile File : PSI::>sys>user>pmpsi>parse.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[parse.kl1@0] Compile Module : parse\n=>  :- module parse .\nCompile Succeeded : parse\n\nCompile File : PSI::>sys>user>pmpsi>rn0.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[rn0.kl1@0] Compile Module : rn0\n=>  :- module rn0 .\nCompile Succeeded : rn0\n\nCompile File : PSI::>sys>user>pmpsi>partition.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[partition.kl1@0] Compile Module : partition\n=>  :- module partition .\nCompile Succeeded : partition\n\n!WARNING! in 'get_min_subclst1/9_3' / 9 : always succeeds. (Ignored) : variable(17) = variable(17)\n!WARNING! in 'get_min_subclst1/9_3' / 9 : always succeeds. (Ignored) : variable(19) = variable(19)\n!WARNING! in 'get_min_subclst1/9_3' / 9 : always succeeds. (Ignored) : variable(17) = variable(17)\n!WARNING! in 'get_min_subclst1/9_3' / 9 : always succeeds. (Ignored) : variable(19) = variable(19)\n!WARNING! in 'random_delay_set/7_6' / 8 : always succeeds. (Ignored) : variable(19) = variable(19)\n!WARNING! in 'random_delay_set/7_6' / 8 : always succeeds. (Ignored) : variable(14) = variable(14)\n!WARNING! in 'random_delay_set/7_6' / 8 : always succeeds. (Ignored) : variable(16) = variable(16)\n!WARNING! in 'pe_numbering/5_5' / 8 : always succeeds. (Ignored) : variable(29) = variable(29)\n!WARNING! in 'pe_numbering/5_5' / 8 : always succeeds. (Ignored) : variable(16) = variable(16)\n!WARNING! in 'get_sorter_info/5_1' / 8 : always succeeds. (Ignored) : variable(18) = variable(18)\n!WARNING! in 'self_clst/6_7' / 8 : always succeeds. (Ignored) : variable(26) = variable(26)\n!WARNING! in 'list_set/6_2' / 5 : always succeeds. (Ignored) : variable(14) = variable(14)\n!WARNING! in 'block_init_merge/7_8' / 10 : always succeeds. (Ignored) : variable(20) = variable(20)\n!WARNING! in 'block_init_merge/7_8' / 10 : always succeeds. (Ignored) : variable(22) = variable(22)\n!WARNING! in 'pick_and_enq_nextgate/11_0' / 13 : always succeeds. (Ignored) : variable(26) = variable(26)\n!WARNING![partition.kl1@107] unused predicate found : blockvct_trans/ 2\n=> blockvct_trans(BLKVCT,BLST) :-\n    vector(BLKVCT,Siz) |\n      blockvct_trans(BLKVCT,0,Siz,BLST) .\n!WARNING![partition.kl1@116] unused predicate found : label_set/ 7\n=> label_set(TBL,BLST,TotalSiz,ClstSiz,PeMax,INFO,NTBL) :- true |\n      dsp_lib: stream_dsp(clustering_report,[siz(ClstSiz)|REP1]) ,\n      new_vector(V,PeMax) ,\n      clstinfo(REP,V,INFO,REP1) ,\n      label_set(0,0,TBL,BLST,TotalSiz,ClstSiz,PeMax,REP,NTBL) .\n!WARNING![partition.kl1@126] unused predicate found : get_elm/ 3\n=> get_elm(E,S,B) :-\n    E ={S1,B1} |\n      S = S1  ,\n      B = B1  .\n!WARNING![partition.kl1@161] unused predicate found : shuffle/ 3\n=> shuffle(Pe,BLST,NBLST) :- true |\n      new_vector(V,Pe) ,\n      var_set(0,Pe,V,V1) ,\n      shuffle1(0,Pe,BLST,V1,V2) ,\n      short(NBLST,Pe,V2) .\nCompile File : PSI::>sys>user>pmpsi>table.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[table.kl1@0] Compile Module : table\n=>  :- module table .\nCompile Succeeded : table\n\nCompile File : PSI::>sys>user>pmpsi>table_cmp.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[table_cmp.kl1@0] Compile Module : table_cmp\n=>  :- module table_cmp .\nCompile Succeeded : table_cmp\n\nCompile File : PSI::>sys>user>pmpsi>truth_tbl.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[truth_tbl.kl1@0] Compile Module : truth_table\n=>  :- module truth_table .\nCompile Succeeded : truth_table\n\nCompile File : PSI::>sys>user>pmpsi>tw_ctrl.kl1.1\n!WARNING! no with_macro declaraion. assumed `pimos'.\n[tw_ctrl.kl1@0] Compile Module : tw_ctrl\n=>  :- module tw_ctrl .\nCompile Succeeded : tw_ctrl\n\n\"work:: param\" Loaded\n\"work:: tw_ctrl\" Loaded\n\"work:: table_cmp\" Loaded\n\"work:: block\" Loaded\n\"work:: partition\" Loaded\n\"work:: global\" Loaded\n\"work:: interface\" Loaded\n\"work:: parse\" Updated\n\"work:: table\" Loaded\n\"work:: engine\" Loaded\n\"work:: diag\" Loaded\n\"work:: dsp_lib\" Loaded\n\"work:: truth_table\" Loaded\n\"work:: batch\" Loaded\n\"work:: keio\" Loaded\n\"work:: memrep\" Loaded\n\"work:: dbms\" Loaded\n\"work:: main\" Loaded\n\"work:: data\" Loaded\n\"work:: rn0\" Loaded\n\"work:: expand\" Loaded\n\"work:: demo_io\" Loaded\n\"work:: fileio\" Loaded\nTotal Number of Warning : 60\nCompilation Time = 64762 [MSEC]\n\n % End of take ( PSI::>sys>user>pmpsi>compile.com.1 ) %\n\n[3] "
+},
+{
+"from_psi": [],
+"to_psi": [
+"000000b1000000000000025900000004000000000000000a000000000000002c2370236d237023732369237423732369236d2375236c236123742369236f236e2174217423732369236d2375236c236123742369236f236e"
+],
+"typed": [
+"main:simulation."
+],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b1000000000000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000000000003e9"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [],
+"typed": [],
+"shown": " input filename(s38584.256d16)> "
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [
+"s13207.256d12"
+],
+"shown": "input Node > "
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [
+""
+],
+"shown": "input Def_dir > "
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [
+""
+],
+"shown": " use pe  => 1\n Clock   => 20\n TMax    => 20000\n Gs      => 100\n StkLmt  => 50000\n GcCycl  => 20000\n Outgate => [\"g4665\",\"g1246\",\"g1894\"]\n RTPSiz => 10\n Vcc    => off\n Ground => off\n TWMode => var\n REPTIMSFT => 3\n EvntLmt => 50000\n RlbkLmt => 20\nSampleNo => 5\nPrfmMon => off\nMemrep => off\nHistgram => off\n\n ?? all parameters are OK ?? (y) > "
+},
+{
+"from_psi": [],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000006000000000190000000012348"
+],
+"typed": [
+"n",
+"",
+"",
+"400",
+"",
+"20000",
+"",
+"",
+"",
+"",
+"",
+"",
+"",
+"",
+"",
+"",
+"",
+"",
+"on",
+"on",
+"on"
+],
+"shown": " input use pe(1)=>  input clock cycle(20)=>  input simulation span(20000)=>  input generation size(100)=>  input stack limit(50000)=>  input gc cycle(20000)=>  input output gate(g4665) => input output gate(g1246) => input output gate(g1894) => input remote packet siz(10)=>  vcc exist(on or off) (off)=>  ground exist(on or off) (off)=>  input time window siz (var)=>  input tw reptiming sft (3)=>  input EvntLmt (50000)=>  input RlbkLmt (20)=>  input SampleNo (5)=>  input PrfmMon(on or off) (off)=>  input Memrep(on or off) (off)=>  input Hstgrm(on or off) (off)=> "
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff0000001a000000322373233123332332233023372125233223352336236423312332236f"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff0000001000000033000100140190000000644e2000004e20"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff0000000c00000001000023672334233623362335"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff0000000c00000001000123672331233223342336"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff0000000c00000001000223672331233823392334"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000018000001f42365237823702361236e2364212123732374236123722374"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000020000001f423732369236d2375236c236123742369236f236e212123732374236123722374"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a00080000000000000001005000000001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000160000000a000b00020000000000010018000000000050000000002373"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a00080001000000000001005000000001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a0008000000000000000100a000000001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000160000000a000b000200180000000000670000000200a0000000022373"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a0008000100000000000100a000000001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a0008000000000000000100f500000001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a0008000200670000000200f500000002"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000160000000a000b000100000000000100b80000000000f5000000002373"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000020000012c00070001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a00080000000000000001014000000001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a00080002006700000002014000000002"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000160000000a000b000100b8000000000107000000020140000000022373"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a00080000000000000001019000000001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a00080002006700000002019000000002"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000100000000a00080001010700000002019000000002"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000080000019000f50000000f0006"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000020000006500050000"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff0000000c000000c87c3700017c35000100020000"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff0000001c000000647c3700017c35000100000000000200001cb6000033ba000000000000"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff000000020000025800000001"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000012000001f500002363236f236e23742369236e237523650000"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff0000000a000001f5000123712375236923742369"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000002000001f600022371"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200010000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000018000001f50000237223652361236c236c23792129215d2164234e234f"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000018000001f50001237223652361236c236c2379215d2164235923452353"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200000000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000002000001f600022372"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [],
+"to_psi": [],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b10000000000000001000000010000000200010000"
+],
+"to_psi": [
+"000000b1000000000000026c00000002ffffffff00000000000003e8"
+],
+"typed": [],
+"shown": ""
+},
+{
+"from_psi": [
+"000000b100000000000000010000000100000000"
+],
+"to_psi": [
+"000000b1000000000000004600000000",
+"000000b1000000000000003c00000000"
+],
+"typed": [],
+"shown": "\n[4] "
+},
+{
+"from_psi": [
+"000000b1000000000000000100000000"
+],
+"to_psi": [],
+"typed": [],
+"shown": ""
+}
+],
+"result": {
+"stop": "would suspend: no process is ready: <simpos##process> is suspended",
+"ended": null,
+"where": [
+"simpos##process @47e",
+"simpos##process:suspend/2 @6",
+"simpos##stream @78",
+"simpos##stream @54",
+"pimfep##fep_scsi_output @1a9",
+"pimfep##fep_scsi_output:goal/1 @4",
+"simpos##as_program @74",
+"simpos##as_program @6a",
+"<simpos##process> ends @0"
+],
+"given": [
+[
+1,
+"go"
+],
+[
+3,
+"file"
+],
+[
+3,
+"node"
+],
+[
+3,
+"dir"
+],
+[
+3,
+"change"
+],
+[
+10,
+"expand"
+],
+[
+12,
+"start"
+],
+[
+34,
+"amtc"
+],
+[
+35,
+"left"
+],
+[
+36,
+"right"
+],
+[
+37,
+"amtc_done"
+],
+[
+38,
+"percent"
+],
+[
+39,
+"down"
+],
+[
+40,
+"up"
+],
+[
+41,
+"percent_done"
+],
+[
+42,
+"outputs"
+],
+[
+43,
+"later"
+],
+[
+44,
+"earlier"
+],
+[
+45,
+"outputs_done"
+],
+[
+46,
+"results_done"
+],
+[
+50,
+"quit"
+],
+[
+54,
+"yes"
+]
+],
+"left": [],
+"screen": {
+"sha256": "6b524d73128ccc49bf5a5dbc8b99c1d395affe349d1bcd02ed85de0c142575bd",
+"dots": 118174
+},
+"pimos": "nothing left to run, 931 goals waiting",
+"instructions": 593459367,
+"exchanges": 62,
+"not_typed": []
+}
+}

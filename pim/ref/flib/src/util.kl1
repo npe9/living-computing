@@ -1,0 +1,288 @@
+%% FLIB (TR-529), RECONSTRUCTED-FROM-MANUAL.  Module util (section 7,
+%% pp. 21-24).  Bodies OURS.
+
+:- module util.
+:- public dec_int_to_name/2, hex_int_to_name/2, bas_int_to_name/3, dec_name_to_int/2,
+          hex_name_to_int/2, bas_name_to_int/3, copy/3, sync_copy/3, flash_copy/4,
+          object_to_string/3, string_to_object/3,
+          create_list_of_p/4, sync_create_list_of_p/4, apply_list_of_p/8, sync_wait_list_of_p/2,
+          sync_rec_wait_list_of_p/2, sync_wait/2, sync_rec_wait/2,
+          p_console/2, sync_p_console/2, flash_p_console/3,
+          timer/1, start_stats/3, req_time/2, req_rel_time/2, req_red/2, req_rel_red/2,
+          random/2, random_bound/4, version/2, nothing/0.
+
+fin(done, X, R) :- true | R = X.
+both(done, done, D) :- true | D = done.
+
+% -- 7.1 Integer to string and vice-versa ---------------------------------
+% the digits are taken from a string of the default type, so nothing here
+% depends on its code
+digits(D) :- true | D = "0123456789abcdefghijklmnopqrstuvwxyz".
+capitals(D) :- true | D = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".
+signs(D) :- true | D = "- ".
+dec_int_to_name(I, S) :- true | bas_int_to_name(I, 10, S).
+hex_int_to_name(I, S) :- true | bas_int_to_name(I, 16, S).
+bas_int_to_name(I, B, S) :- true | image(I, B, L, []), text(L, S).
+text(L, S) :- true | list:length(L, L1, N), fel:new_default_string(S0, N), fill(L1, 0, S0, S).
+fill([C|L], I, S0, S) :- true | set_string_element(S0, I, C, S1), I1 := I + 1, fill(L, I1, S1, S).
+fill([], _, S0, S) :- true | S = S0.
+% the characters of I in base B, before T.  Down from 0, so that the
+% smallest integer, whose negative there is not, is written too
+image(I, B, L, T) :- I >= 0 | digits(D), J := 0 - I, image1(J, B, D, L, T).
+image(I, B, L, T) :- I < 0 | digits(D), signs(G), minus(G, L, L1), image1(I, B, D, L1, T).
+minus(G, L, L1) :- string_element(G, 0, C) | L = [C|L1].
+image1(J, B, D, L, T) :- K := 0 - B, J > K, I := 0 - J, string_element(D, I, C) | L = [C|T].
+image1(J, B, D, L, T) :- K := 0 - B, J =< K, Q := J / B, R := Q * B - J, string_element(D, R, C) |
+    image1(Q, B, D, L, [C|T]).
+
+dec_name_to_int(S, I) :- true | bas_name_to_int(S, 10, I).
+hex_name_to_int(S, I) :- true | bas_name_to_int(S, 16, I).
+% p. 21 prints the first argument as Int; it is the string.  Letters of
+% either case are read (OURS)
+bas_name_to_int(S, B, I) :- string(S, N, _) |
+    digits(D), capitals(E), signs(G), value(0, N, S, B, {D,E,G}, plus, 0, I).
+value(I, N, S, B, T, G, V, R) :- I < N, string_element(S, I, C) |
+    kind(C, B, T, K), I1 := I + 1, value1(K, I1, N, S, B, T, G, V, R).
+value(N, N, _, _, _, _, V, R) :- true | R = V.
+value1(blank, I, N, S, B, T, G, V, R) :- true | value(I, N, S, B, T, G, V, R).
+value1(minus, I, N, S, B, T, plus, 0, R) :- true | value(I, N, S, B, T, minus, 0, R).
+value1(X, I, N, S, B, T, plus, V, R) :- integer(X) | V1 := V * B + X, value(I, N, S, B, T, plus, V1, R).
+value1(X, I, N, S, B, T, minus, V, R) :- integer(X) | V1 := V * B - X, value(I, N, S, B, T, minus, V1, R).
+kind(C, _, {_,_,G}, K) :- string_element(G, 0, C) | K = minus.
+kind(C, _, {_,_,G}, K) :- string_element(G, 1, C) | K = blank.
+otherwise.
+kind(C, B, {D,E,_}, K) :- true | place(0, B, C, D, E, K).
+place(I, B, C, D, _, K) :- I < B, string_element(D, I, C) | K = I.
+place(I, B, C, _, E, K) :- I < B, string_element(E, I, C) | K = I.
+otherwise.
+place(I, B, C, D, E, K) :- I < B | I1 := I + 1, place(I1, B, C, D, E, K).
+
+% -- 7.2 General copy & compaction ----------------------------------------
+copy(X, C1, C2) :- true | C1 = X, dup(X, C2, _).
+sync_copy(X, C1, C2) :- true | dup(X, Y, D), fin(D, X, C1), fin(D, Y, C2).
+dup([X|L], Y, D) :- true | Y = [X1|L1], dup(X, X1, D1), dup(L, L1, D2), both(D1, D2, D).
+dup(X, Y, D) :- vector(X, N) | new_vector(V, N), dupv(0, N, X, V, Y, D).
+dup(X, Y, D) :- string(X, N, B) | new_string(S, N, B), dups(0, N, X, S, Y, D).
+dup(X, Y, D) :- atom(X) | Y = X, D = done.
+dup(X, Y, D) :- integer(X) | Y = X, D = done.
+dupv(I, N, X, V0, V, D) :- I < N, vector_element(X, I, E) |
+    dup(E, E1, D1), set_vector_element(V0, I, _, E1, V1), I1 := I + 1, dupv(I1, N, X, V1, V, D2),
+    both(D1, D2, D).
+dupv(N, N, _, V0, V, D) :- true | V = V0, D = done.
+dups(I, N, X, S0, S, D) :- I < N, string_element(X, I, E) |
+    set_string_element(S0, I, E, S1), I1 := I + 1, dups(I1, N, X, S1, S, D).
+dups(N, N, _, S0, S, D) :- true | S = S0, D = done.
+
+% what is unbound when it is met is a new variable in the copy; the end of
+% a list is waited for (p. 22)
+flash_copy(X, C1, C2, Sync) :- true | C1 = X, fel:if_unbound(X, U, X1), flash(U, X1, C2, Sync).
+flash(yes, _, _, D) :- true | D = done.
+flash(no, X, Y, D) :- true | flash1(X, Y, D).
+flash1([X|L], Y, D) :- true |
+    Y = [X1|L1], fel:if_unbound(X, U, X0), flash(U, X0, X1, D1), flash1(L, L1, D2), both(D1, D2, D).
+flash1(X, Y, D) :- vector(X, N) | new_vector(V, N), flashv(0, N, X, V, Y, D).
+otherwise.
+flash1(X, Y, D) :- wait(X) | dup(X, Y, D).
+flashv(I, N, X, V0, V, D) :- I < N, vector_element(X, I, E) |
+    fel:if_unbound(E, U, E0), flash(U, E0, E1, D1), set_vector_element(V0, I, _, E1, V1), I1 := I + 1,
+    flashv(I1, N, X, V1, V, D2), both(D1, D2, D).
+flashv(N, N, _, V0, V, D) :- true | V = V0, D = done.
+
+% object_to_string: the object's cells in preorder, a string of 32-bit
+% elements (the format OURS): 0 I integer, 1 N atom number, 2 list cell, 3 N
+% vector, 4 N Bits string.  An atom comes back as its number (p. 22)
+object_to_string(X, C, S) :- true | C = X, flat(X, L, []), list:list_to_string(L, 32, S).
+flat([X|Y], L, T) :- true | L = [2|L1], flat(X, L1, L2), flat(Y, L2, T).
+flat(X, L, T) :- integer(X) | L = [0,X|T].
+flat(X, L, T) :- atom(X) | L = [1,N|T], fel:atom_to_number(X, N).
+flat(X, L, T) :- vector(X, N) | L = [3,N|L1], flatv(0, N, X, L1, T).
+flat(X, L, T) :- string(X, N, B) | L = [4,N,B|L1], flats(0, N, X, L1, T).
+flatv(I, N, X, L, T) :- I < N, vector_element(X, I, E) | flat(E, L, L1), I1 := I + 1, flatv(I1, N, X, L1, T).
+flatv(N, N, _, L, T) :- true | L = T.
+flats(I, N, X, L, T) :- I < N, string_element(X, I, E) | L = [E|L1], I1 := I + 1, flats(I1, N, X, L1, T).
+flats(N, N, _, L, T) :- true | L = T.
+string_to_object(S, C, X) :- string(S, _, _) | C = S, build(0, S, X, _).
+build(I, S, X, J) :- string_element(S, I, 0), I1 := I + 1, string_element(S, I1, E) | signed(E, X), J := I + 2.
+% [] is a number too then, so a list's end is seen by its atom's number
+build(I, S, X, J) :- string_element(S, I, 1), I1 := I + 1, string_element(S, I1, N) | X = N, J := I + 2.
+build(I, S, X, J) :- string_element(S, I, 2) | I1 := I + 1, build(I1, S, A, I2), X = [A|B], tail(I2, S, B, J).
+build(I, S, X, J) :- string_element(S, I, 3), I1 := I + 1, string_element(S, I1, N) |
+    new_vector(V, N), I2 := I + 2, buildv(0, N, I2, S, V, X, J).
+build(I, S, X, J) :- string_element(S, I, 4), I1 := I + 1, string_element(S, I1, N),
+        I2 := I + 2, string_element(S, I2, B) |
+    new_string(T, N, B), I3 := I + 3, builds(0, N, I3, S, T, X, J).
+% the tail [] is kept as [], or no list would be one again (INFERENCE:
+% p. 30 and 33 pass lists' and vectors' elements through these)
+tail(I, S, X, J) :- integer(I), string_element(S, I, 1), I1 := I + 1, string_element(S, I1, N) |
+    fel:atom_to_number([], E), end(N, E, X), J := I + 2.
+otherwise.
+tail(I, S, X, J) :- integer(I) | build(I, S, X, J).
+end(N, N, X) :- true | X = [].
+otherwise.
+end(N, _, X) :- integer(N) | X = N.
+signed(E, X) :- true | X = E.
+buildv(K, N, I, S, V0, V, J) :- K < N, integer(I) |
+    build(I, S, E, I1), set_vector_element(V0, K, _, E, V1), K1 := K + 1, buildv(K1, N, I1, S, V1, V, J).
+buildv(N, N, I, _, V0, V, J) :- true | V = V0, J = I.
+builds(K, N, I, S, T0, T, J) :- K < N, string_element(S, I, E) |
+    set_string_element(T0, K, E, T1), K1 := K + 1, I1 := I + 1, builds(K1, N, I1, S, T1, T, J).
+builds(N, N, I, _, T0, T, J) :- true | T = T0, J = I.
+
+% -- 7.3: the code is in par
+create_list_of_p(S, E, Data, L) :- true | par:create_list_of_p(S, E, Data, L).
+sync_create_list_of_p(S, E, Data, L) :- true | par:sync_create_list_of_p(S, E, Data, L).
+apply_list_of_p(L, C, M, P, A, MO, SO, SI) :- true | par:apply_list_of_p(L, C, M, P, A, MO, SO, SI).
+sync_wait_list_of_p(L, C) :- true | par:sync_wait_list_of_p(L, C).
+sync_rec_wait_list_of_p(L, C) :- true | par:sync_rec_wait_list_of_p(L, C).
+
+% -- 7.4 Synchronization ----------------------------------------------------
+sync_wait(X, C) :- list(X) | elems(X, D), fin(D, X, C).
+sync_wait(X, C) :- vector(X, N) | elemv(0, N, X, D), fin(D, X, C).
+otherwise.
+sync_wait(X, C) :- wait(X) | C = X.
+elems([X|L], D) :- wait(X) | elems(L, D).
+elems([], D) :- true | D = done.
+elemv(I, N, X, D) :- I < N, vector_element(X, I, E), wait(E) | I1 := I + 1, elemv(I1, N, X, D).
+elemv(N, N, _, D) :- true | D = done.
+sync_rec_wait(X, C) :- true | ground(X, D), fin(D, X, C).
+ground([X|L], D) :- true | ground(X, D1), ground(L, D2), both(D1, D2, D).
+ground(X, D) :- vector(X, N) | groundv(0, N, X, D).
+otherwise.
+ground(X, D) :- wait(X) | D = done.
+groundv(I, N, X, D) :- I < N, vector_element(X, I, E) |
+    ground(E, D1), I1 := I + 1, groundv(I1, N, X, D2), both(D1, D2, D).
+groundv(N, N, _, D) :- true | D = done.
+
+% -- 7.5 Console output -----------------------------------------------------
+% one line for each object (the line's end OURS)
+p_console(X, C) :- true | C = X, ground(X, D), show(D, X, _).
+sync_p_console(X, C) :- true | ground(X, D), show(D, X, D1), fin(D1, X, C).
+flash_p_console(X, C, Sync) :- true |
+    C = X, write_flash(X, L, T, D), newline(T), shown(D, L, Sync).
+show(done, X, D) :- true | write(X, L, T), newline(T), text(L, S), fel:console(S, D).
+shown(done, L, D) :- true | text(L, S), fel:console(S, D).
+newline(T) :- true | T = [10].
+% write(X, ^L, T): the characters of X, before T
+write(X, L, T) :- integer(X) | image(X, 10, L, T).
+write([], L, T) :- true | chars("[]", L, T).
+write([X|Y], L, T) :- true | chars("[", L, L1), write(X, L1, L2), write_tail(Y, L2, T).
+write(X, L, T) :- vector(X, N) | chars("{", L, L1), write_vector(0, N, X, L1, T).
+write(X, L, T) :- string(X, _, _) | chars("""", L, L1), chars(X, L1, L2), chars("""", L2, T).
+otherwise.
+write(X, L, T) :- atom(X) | fel:atom_to_name(X, N), chars(N, L, T).
+write_tail([], L, T) :- true | chars("]", L, T).
+write_tail([X|Y], L, T) :- true | chars(",", L, L1), write(X, L1, L2), write_tail(Y, L2, T).
+otherwise.
+write_tail(X, L, T) :- wait(X) | chars("|", L, L1), write(X, L1, L2), chars("]", L2, T).
+write_vector(I, N, X, L, T) :- I < N, vector_element(X, I, E) |
+    comma(I, L, L1), write(E, L1, L2), I1 := I + 1, write_vector(I1, N, X, L2, T).
+write_vector(N, N, _, L, T) :- true | chars("}", L, T).
+comma(0, L, T) :- true | L = T.
+otherwise.
+comma(_, L, T) :- true | chars(",", L, T).
+chars(S, L, T) :- string(S, N, _) | chars(0, N, S, L, T).
+chars(I, N, S, L, T) :- I < N, string_element(S, I, C) | L = [C|L1], I1 := I + 1, chars(I1, N, S, L1, T).
+chars(N, N, _, L, T) :- true | L = T.
+
+% the same, `_` for what is unbound when it is met; one thing after another
+write_flash(X, L, T, D) :- true | fel:if_unbound(X, U, X1), flash_w(U, X1, L, T, D).
+flash_w(yes, _, L, T, D) :- true | chars("_", L, T), D = done.
+flash_w(no, X, L, T, D) :- true | flash_x(X, L, T, D).
+flash_x([X|Y], L, T, D) :- true | chars("[", L, L1), write_flash(X, L1, L2, D1), flash_t(D1, Y, L2, T, D).
+flash_x(X, L, T, D) :- vector(X, N) | chars("{", L, L1), flash_v(done, 0, N, X, L1, T, D).
+otherwise.
+flash_x(X, L, T, D) :- wait(X) | write(X, L, T), D = done.
+flash_t(done, Y, L, T, D) :- true | fel:if_unbound(Y, U, Y1), flash_u(U, Y1, L, T, D).
+flash_u(yes, _, L, T, D) :- true | chars("|_]", L, T), D = done.
+flash_u(no, [], L, T, D) :- true | chars("]", L, T), D = done.
+flash_u(no, [X|Y], L, T, D) :- true | chars(",", L, L1), write_flash(X, L1, L2, D1), flash_t(D1, Y, L2, T, D).
+otherwise.
+flash_u(no, X, L, T, D) :- true | chars("|", L, L1), flash_x(X, L1, L2, D), chars("]", L2, T).
+flash_v(done, I, N, X, L, T, D) :- I < N, vector_element(X, I, E) |
+    comma(I, L, L1), write_flash(E, L1, L2, D1), I1 := I + 1, flash_v(D1, I1, N, X, L2, T, D).
+flash_v(done, N, N, _, L, T, D) :- true | chars("}", L, T), D = done.
+
+% -- 7.6 Enhanced timer & statistics ------------------------------------------
+% timer(Stream): fel's timer, and three messages counted from the start or
+% from the last rel_get_count
+timer(S) :- true | fel:timer(T), T = [get_count(R)|T1], timer1(R, S, T1).
+timer1(normal(C), S, T) :- true | timer2(S, C, C, T).
+otherwise.
+timer1(_, S, T) :- true | T = S.
+timer2([rel_get_count(R)|S], C0, C, T) :- true |
+    T = [get_count(R1)|T1], since(R1, C, R, C1), timer2(S, C0, C1, T1).
+timer2([rel_get_count_start(R)|S], C0, C, T) :- true |
+    T = [get_count(R1)|T1], since(R1, C0, R, _), timer2(S, C0, C, T1).
+timer2([rel_on_at_start(N, R)|S], C0, C, T) :- true |
+    A := C0 + N, T = [on_at(A, R)|T1], timer2(S, C0, C, T1).
+timer2([], _, _, T) :- true | T = [].
+otherwise.
+timer2([X|S], C0, C, T) :- true | T = [X|T1], timer2(S, C0, C, T1).
+since(normal(N), C, R, C1) :- true | K := N - C, R = normal(K), C1 = N.
+otherwise.
+since(X, C, R, C1) :- true | R = X, C1 = C.
+
+% start_stats(Code, Args, ^Stream): the predicate in a shoen; its requests
+% are raised to it (the tag OURS).  Stream gets {P, Str, V} for
+% each and ends when the shoen does
+start_stats(Code, Args, S) :- true |
+    fel:processor(P), timer(T), fel:stats_tag(_, M), fel:shoen_execute(Code, Args, 0, 0, M, Ctl0, Rpt),
+    fel:supply(Ctl0, [start|Ctl]), stats(Rpt, P, T, Ctl, [], 0, S).
+% stats(Report, P, Timer, Control, Waiting, LastReductions, ^Stream):
+% Waiting the requests for reductions, oldest first
+stats([raised(flib(time), {Str,Back})|R], P, T, Ctl, W, L, S) :- true |
+    T = [rel_get_count_start(C)|T1], answer(C, P, Str, Back, S, S1), stats(R, P, T1, Ctl, W, L, S1).
+stats([raised(flib(rel_time), {Str,Back})|R], P, T, Ctl, W, L, S) :- true |
+    T = [rel_get_count(C)|T1], answer(C, P, Str, Back, S, S1), stats(R, P, T1, Ctl, W, L, S1).
+stats([raised(flib(K), {Str,Back})|R], P, T, Ctl, W, L, S) :- K \= time, K \= rel_time |
+    Ctl = [statistics|Ctl1], list:append(W, [{K,Str,Back}], W1), stats(R, P, T, Ctl1, W1, L, S).
+stats([statistics(N)|R], P, T, Ctl, W, L, S) :- true |
+    counted(W, W1, N, P, L, L1, S, S1), stats(R, P, T, Ctl, W1, L1, S1).
+% an exception or a deadlock inside is shown as a request would be, and the
+% goal that raised it dropped (OURS: the manual says nothing of them)
+stats([exception(K, Info, C, A)|R], P, T, Ctl, W, L, S) :- true |
+    fel:get_code(util, nothing, 0, C, _), A = {}, S = [{P,exception,{K,Info}}|S1], stats(R, P, T, Ctl, W, L, S1).
+stats([deadlock(K, Info)|R], P, T, Ctl, W, L, S) :- true |
+    S = [{P,deadlock,{K,Info}}|S1], stats(R, P, T, Ctl, W, L, S1).
+stats([resource_low|R], P, T, Ctl, W, L, S) :- true |
+    fel:supply(Ctl, Ctl1), stats(R, P, T, Ctl1, W, L, S).
+stats([terminated|_], _, T, Ctl, [], _, S) :- true | T = [], Ctl = [], S = [].
+% it may end before the reductions asked for are reported
+stats([terminated|R], P, T, Ctl, [W|Ws], L, S) :- true | late1(R, P, T, Ctl, [W|Ws], L, S).
+stats([], _, T, Ctl, _, _, S) :- true | T = [], Ctl = [], S = [].
+otherwise.
+stats([_|R], P, T, Ctl, W, L, S) :- true | stats(R, P, T, Ctl, W, L, S).
+% what goes on in place of a goal that raised one
+nothing :- true | true.
+% the answer to the oldest request
+counted([{red,Str,Back}|W], W1, N, P, L, L1, S, S1) :- true |
+    W1 = W, L1 = L, Back = {P,N}, S = [{P,Str,N}|S1].
+counted([{rel_red,Str,Back}|W], W1, N, P, L, L1, S, S1) :- true |
+    W1 = W, L1 = N, V := N - L, Back = {P,V}, S = [{P,Str,V}|S1].
+counted([], W1, _, _, L, L1, S, S1) :- true | W1 = [], L1 = L, S = S1.
+late1([statistics(N)|R], P, T, Ctl, W, L, S) :- true | counted(W, W1, N, P, L, L1, S, S1), late2(W1, R, P, T, Ctl, L1, S1).
+late1([], _, T, Ctl, _, _, S) :- true | T = [], Ctl = [], S = [].
+otherwise.
+late1([_|R], P, T, Ctl, W, L, S) :- true | late1(R, P, T, Ctl, W, L, S).
+late2([], _, _, T, Ctl, _, S) :- true | T = [], Ctl = [], S = [].
+late2([W|Ws], R, P, T, Ctl, L, S) :- true | late1(R, P, T, Ctl, [W|Ws], L, S).
+answer(normal(V), P, Str, Back, S, S1) :- true | Back = {P,V}, S = [{P,Str,V}|S1].
+
+req_time(Str, Back) :- true | req(Str, time, Back).
+req_rel_time(Str, Back) :- true | req(Str, rel_time, Back).
+req_red(Str, Back) :- true | req(Str, red, Back).
+req_rel_red(Str, Back) :- true | req(Str, rel_red, Back).
+% the request does not start before Str is bound (p. 23)
+req(Str, K, Back) :- wait(Str) | fel:stats_tag(T, _), fel:shoen_raise(T, flib(K), {Str,Back}).
+
+% -- 7.7 Random number generator -----------------------------------------------
+% the method is not printed; Marsaglia's xorshift on 32 bits (OURS), which
+% needs no product, and 0, which it would keep, taken as another seed
+random(0, N) :- true | random(88675123, N).
+random(X, N) :- X =\= 0 |
+    A := X xor (X << 13), B := A xor ((A >> 17) /\ 32767), N := B xor (B << 5).
+random_bound(M, R, X, N) :- true | random(X, N1), bounded(N1, M, R, N).
+bounded(N1, M, R, N) :- integer(N1) | N = N1, R := (N1 /\ 2147483647) mod M.
+
+version(Num, Comment) :- true |
+    Num = {1,0}, Comment = "FLIB 1.0 util, reconstructed from TR-529".

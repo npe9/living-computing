@@ -1,0 +1,34 @@
+% goal.odl: OURS.  The sample (goala.odl, TM-803 p. 36) names its super class
+% goal, which the report does not print; this one has the slots the sample
+% reads.  try is a class that uses goala.
+
+class(name(goal),
+      super([]),
+      slot([{max_goal,100},{min_goal,80},{increment,5},name]),
+      method([]),
+      local([])).
+
+class(name(try),
+      super([]),
+      slot([out]),
+      method([
+        [(do(Top):-
+            true
+            |
+            new(goala,g),
+            send(g,rank(120,R1)), send(g,rank(90,R2)), send(g,rank(10,R3)),
+            send(g,estimate(1,2,A1)), send(g,estimate(2,1,A2)),
+            send(g,estimate(2,2,A3)),
+            send(g,goal_up(mid,90,G1)), send(g,goal_up(minimum,10,G2)),
+            send(self,set(out,[R1,R2,R3,A1,A2,A3,G1,G2])),
+            send(self,show))],
+        [(show:-
+            true
+            |
+            send(self,get(out,X)), show1(X))]]),
+      local([
+        [(show1([R1,R2,R3,A1,A2,A3,G1,G2]):-
+            true
+            |
+            test_out@print_all([R1,R2,R3,A1,A2,A3,G1,G2],Done), stop(Done))],
+        [(stop(done):-true|kill_all)]])).

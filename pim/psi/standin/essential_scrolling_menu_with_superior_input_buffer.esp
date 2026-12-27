@@ -90,7 +90,7 @@ attribute inside_in := characters;
 % INTERPOLATED (see get_inside_size/3 above): the font's cell while no
 % units were set (basic_window's clause answers the set ones)
 % LABEL: INFERENCE
-:get_inside_units(M, UX, UY) :- M!units == 0, cell(M!font, UX, UY);
+:get_inside_units(M, UX, UY) :- M!units == 0, cell(M!window_font, UX, UY);
 
 local
 

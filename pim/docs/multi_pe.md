@@ -276,7 +276,15 @@ packet bytes and hardware-assembled 40-bit words.
   `PE.merger_tail_other`; the input keeps its `MGHOK` tag, so the
   owner's later messages come back by `%unify` and reach the merger).
   The firmware was not read on this case; VPIM exports any unbound
-  datum the same way. OURS, and S3 must do the same.
+  datum the same way. OURS, and S3 must do the same. Since 2026-12-27 an
+  input unified with a variable goals wait on (`HOOK`, or `EHOOK`,
+  exported), or with such a tail, has a unifier goal wait on that variable
+  (HELD-SOURCE, VPIM f_Unify_MGHOK_HookGrp_Sub; `Machine.merger_hook`),
+  on one PE and on N.
+- **A float is sent at level 0** (2026-12-27), as an integer and an atom
+  are: VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`
+  (`f_int_cl_put_logical_packet_data.psl.c` 1229). PIM/m's is one word,
+  an IEEE single. `m2_read.py` case `float`.
 - **Node numbers are absolute**, for goals of the root and of a shoen
   alike: the relative numbering of a shoen's node range
   (`e-shoen.tex`:428) is not modelled (open at M4, §5).

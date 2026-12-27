@@ -1,0 +1,43 @@
+% SCAFFOLDING stand-in for SIMPOS's class `priority_channel`, compiled by
+% psi/espc.py into the package `simpos`.  It is NOT SIMPOS: the class is
+% lost and no report names it.  Its selectors are USAGE: seqanal (IFS
+% No.68) gademo.esp:151-152 `:create(#priority_channel, Dl_Stream, 0, 2)`,
+% :235 `:send_with_priority(Obj!dl_stream, Message1, 1)`, :303 the same
+% with 0, dl_main.esp:71 `:receive(Stream, Message)`.  The nature `channel`
+% and the waiting are channel's and stream's (TM-100 Fig. 3.6, 3.7,
+% PRINTED); that 0 and 2 are the lowest and highest priorities, and that a
+% GREATER number is received first, is INFERENCE: seqanal sends the
+% generations' data with 0 and the menu's commands (stop, pause, show a
+% window) with 1, which must pass the data waiting; celplace (IFS No.57)
+% g_read.esp:36 sends the user's commands with 1, annealing.esp:186 the
+% statistics with 0.
+% LABEL: INTERPOLATED
+
+class priority_channel has
+
+nature channel;
+
+% INTERPOLATED (create: selector and arguments USAGE, as above or in the head; body OURS)
+:create(Class, Channel, Low, High) :-
+        :new(Class, Channel),
+        :create(#priority_post_queue, Queue, Low, High),
+        Channel!post_queue := Queue;
+
+instance
+
+% INTERPOLATED: stream's PRINTED put/2 with the object queued by its
+% priority
+:send_with_priority(Channel, Message, Priority) :-
+        :inhibit_interrupt(#process),
+        :add_object(Channel!post_queue, Message, Priority),
+        (   :empty(Channel!waiting_queue), !
+        ;   :unhook(Channel!waiting_queue, Process),
+            :resume(Process, stream(Channel)) ),
+        :allow_interrupt(#process);
+
+% TR-056 PDF p14's printed channel interface has a two-argument receive;
+% stream's get/2 (INFERENCE)
+% INTERPOLATED (receive: selector and arguments USAGE, as above or in the head; body OURS)
+:receive(Channel, Message) :- :get(Channel, Message);
+
+end.

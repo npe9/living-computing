@@ -1,0 +1,309 @@
+%% FLIB (TR-529), RECONSTRUCTED-FROM-MANUAL.  Module list (section 3,
+%% pp. 7-11).  Bodies OURS.  sync_ predicates bind their result when the
+%% work is over; the others as they go (p. 4).
+
+:- module list.
+:- public length/3, sync_length/3, append/3, sync_append/3, reverse/2, rec_reverse/2,
+          sync_rec_reverse/2, subst/5, sync_subst/5, rec_subst/5, sync_rec_subst/5,
+          remove/4, sync_remove/4, rec_remove/4, sync_rec_remove/4, member/6, sync_member/6,
+          sublist/5, sync_sublist/5, setsublist/6, sync_setsublist/6, split/5, sync_split/5,
+          union/3, sync_union/3, inter/4, sync_inter/4,
+          simple_comparator/5, comparator/5, sort_a/2, sort_d/2, sync_sort_a/2, sync_sort_d/2,
+          quicksort_a/2, quicksort_d/2, sync_quicksort_a/2, sync_quicksort_d/2,
+          nodoub/2, sync_nodoub/2, mini/3, sync_mini/3, maxi/3, sync_maxi/3, sum/3, sync_sum/3,
+          product/3, sync_product/3, andl/3, sync_andl/3, orl/3, sync_orl/3,
+          list_to_string/3, list_to_vector/2, rec_list_to_vector/2, sync_rec_list_to_vector/2,
+          version/2.
+
+% R is X once the token is there
+fin(done, X, R) :- true | R = X.
+both(done, done, D) :- true | D = done.
+
+% -- 3.1 Basic list operations ------------------------------------------
+length(L, C, N) :- true | len(L, 0, L1, L1, C, N).
+% Copy is unified with the list after the number is known
+len([X|L], K, T, L1, C, N) :- true | T = [X|T1], K1 := K + 1, len(L, K1, T1, L1, C, N).
+len([], K, T, L1, C, N) :- true | T = [], N = K, C = L1.
+sync_length(L, C, N) :- true | length(L, C, N).
+
+append([X|A], B, R) :- true | R = [X|R1], append(A, B, R1).
+append([], B, R) :- true | R = B.
+sync_append(A, B, R) :- true | app(A, B, R1, D), fin(D, R1, R).
+app([X|A], B, R, D) :- true | R = [X|R1], app(A, B, R1, D).
+app([], B, R, D) :- true | R = B, D = done.
+
+reverse(L, R) :- true | rev(L, [], R).
+rev([X|L], A, R) :- true | rev(L, [X|A], R).
+rev([], A, R) :- true | R = A.
+
+rec_reverse(L, R) :- true | rrev(L, [], R, _).
+sync_rec_reverse(L, R) :- true | rrev(L, [], R1, D), fin(D, R1, R).
+rrev([X|L], A, R, D) :- true | rrev1(X, Y, D1), rrev(L, [Y|A], R, D2), both(D1, D2, D).
+rrev([], A, R, D) :- true | R = A, D = done.
+rrev1([X|L], Y, D) :- true | rrev([X|L], [], Y, D).
+otherwise.
+rrev1(X, Y, D) :- true | Y = X, D = done.
+
+% Copy is Old itself, KL1 terms never changing
+subst(L, O, C, N, R) :- true | C = O, sub(L, O, N, R, _).
+sync_subst(L, O, C, N, R) :- true | C = O, sub(L, O, N, R1, D), fin(D, R1, R).
+sub([O|L], O, N, R, D) :- true | R = [N|R1], sub(L, O, N, R1, D).
+sub([], _, _, R, D) :- true | R = [], D = done.
+otherwise.
+sub([X|L], O, N, R, D) :- true | R = [X|R1], sub(L, O, N, R1, D).
+
+rec_subst(L, O, C, N, R) :- true | C = O, rsub(L, O, N, R, _).
+sync_rec_subst(L, O, C, N, R) :- true | C = O, rsub(L, O, N, R1, D), fin(D, R1, R).
+rsub([O|L], O, N, R, D) :- true | R = [N|R1], rsub(L, O, N, R1, D).
+rsub([], _, _, R, D) :- true | R = [], D = done.
+otherwise.
+rsub([[X|Y]|L], O, N, R, D) :- true |
+    R = [Z|R1], rsub([X|Y], O, N, Z, D1), rsub(L, O, N, R1, D2), both(D1, D2, D).
+otherwise.
+rsub([X|L], O, N, R, D) :- true | R = [X|R1], rsub(L, O, N, R1, D).
+
+remove(L, E, C, R) :- true | C = E, rem(L, E, R, _).
+sync_remove(L, E, C, R) :- true | C = E, rem(L, E, R1, D), fin(D, R1, R).
+rem([E|L], E, R, D) :- true | rem(L, E, R, D).
+rem([], _, R, D) :- true | R = [], D = done.
+otherwise.
+rem([X|L], E, R, D) :- true | R = [X|R1], rem(L, E, R1, D).
+
+% the manual repeats remove/4's text, "at the top level", for rec_remove/4
+% (p. 8); at all levels by the name and vect's rec_remove (p. 25): INFERENCE
+rec_remove(L, E, C, R) :- true | C = E, rrem(L, E, R, _).
+sync_rec_remove(L, E, C, R) :- true | C = E, rrem(L, E, R1, D), fin(D, R1, R).
+rrem([E|L], E, R, D) :- true | rrem(L, E, R, D).
+rrem([], _, R, D) :- true | R = [], D = done.
+otherwise.
+rrem([[X|Y]|L], E, R, D) :- true |
+    R = [Z|R1], rrem([X|Y], E, Z, D1), rrem(L, E, R1, D2), both(D1, D2, D).
+otherwise.
+rrem([X|L], E, R, D) :- true | R = [X|R1], rrem(L, E, R1, D).
+
+% member(List, Elem, ^Copy, ^Before, Ebefore, ^From)
+member(L, E, C, B, EB, F) :- true | C = E, mem(L, E, B, EB, F, _).
+sync_member(L, E, C, B, EB, F) :- true | C = E, mem(L, E, B1, EB, F1, D), fin(D, B1, B), fin(D, F1, F).
+mem([E|L], E, B, EB, F, D) :- true | B = EB, F = [E|L], D = done.
+mem([], _, B, EB, F, D) :- true | B = EB, F = [], D = done.
+otherwise.
+mem([X|L], E, B, EB, F, D) :- true | B = [X|B1], mem(L, E, B1, EB, F, D).
+
+% -- 3.2 Sublists ---------------------------------------------------------
+% sublist(List, Start, Lng, ^RList, ERList): positions from 0, List as if
+% continued both ways with nothing
+sublist(L, S, N, R, E) :- true | subl(L, S, N, R, E, _).
+sync_sublist(L, S, N, R, E) :- true | subl(L, S, N, R1, E, D), fin(D, R1, R).
+subl(L, S, N, R, E, D) :- S < 0 | N1 := N + S, take(L, N1, R, E, D).
+subl(L, 0, N, R, E, D) :- true | take(L, N, R, E, D).
+subl([_|L], S, N, R, E, D) :- S > 0 | S1 := S - 1, subl(L, S1, N, R, E, D).
+subl([], S, _, R, E, D) :- S > 0 | R = E, D = done.
+take([X|L], N, R, E, D) :- N > 0 | R = [X|R1], N1 := N - 1, take(L, N1, R1, E, D).
+take([], N, R, E, D) :- N > 0 | R = E, D = done.
+take(_, N, R, E, D) :- N =< 0 | R = E, D = done.
+
+% setsublist(List, Start, Lng, ^OldList, InsList, ^RList).  Outside the
+% list the insertion is at the nearest end; what of Lng is inside is
+% replaced (INFERENCE from sublist/5's rule)
+setsublist(L, S, N, O, I, R) :- true | sets(L, S, N, O, I, R, _).
+sync_setsublist(L, S, N, O, I, R) :- true |
+    sets(L, S, N, O1, I, R1, D), fin(D, O1, O), fin(D, R1, R).
+sets(L, S, N, O, I, R, D) :- S < 0 | N1 := N + S, repl(L, N1, O, I, R, D).
+sets(L, 0, N, O, I, R, D) :- true | repl(L, N, O, I, R, D).
+sets([X|L], S, N, O, I, R, D) :- S > 0 | R = [X|R1], S1 := S - 1, sets(L, S1, N, O, I, R1, D).
+sets([], S, _, O, I, R, D) :- S > 0 | O = [], app(I, [], R, D).
+repl([X|L], N, O, I, R, D) :- N > 0 | O = [X|O1], N1 := N - 1, repl(L, N1, O1, I, R, D).
+repl([], N, O, I, R, D) :- N > 0 | O = [], app(I, [], R, D).
+repl(L, N, O, I, R, D) :- N =< 0 | O = [], app(I, L, R, D).
+
+% split(List, Pos, ^Before, EBefore, ^From): after the element at Pos
+split(L, P, B, EB, F) :- true | N := P + 1, spl(L, N, B, EB, F, _).
+sync_split(L, P, B, EB, F) :- true | N := P + 1, spl(L, N, B1, EB, F, D), fin(D, B1, B).
+spl([X|L], N, B, EB, F, D) :- N > 0 | B = [X|B1], N1 := N - 1, spl(L, N1, B1, EB, F, D).
+spl([], N, B, EB, F, D) :- N > 0 | B = EB, F = [], D = done.
+spl(L, N, B, EB, F, D) :- N =< 0 | B = EB, F = L, D = done.
+
+% -- 3.3 Set operations ---------------------------------------------------
+% ListA, then the elements of ListB not yet there: ListB may repeat one
+union(A, B, R) :- true | uni(A, B, R, _).
+sync_union(A, B, R) :- true | uni(A, B, R1, D), fin(D, R1, R).
+uni(A, B, R, D) :- true | app(A, New, R, D1), news(B, A, New, D2), both(D1, D2, D).
+news([X|B], S, N, D) :- true | in(S, X, Y), news1(Y, X, B, S, N, D).
+news([], _, N, D) :- true | N = [], D = done.
+news1(yes, _, B, S, N, D) :- true | news(B, S, N, D).
+news1(no, X, B, S, N, D) :- true | N = [X|N1], news(B, [X|S], N1, D).
+in([X|_], X, Y) :- true | Y = yes.
+in([], _, Y) :- true | Y = no.
+otherwise.
+in([_|L], X, Y) :- true | in(L, X, Y).
+
+inter(A, B, C, R) :- true | C = B, int(A, B, R, _).
+sync_inter(A, B, C, R) :- true | C = B, int(A, B, R1, D), fin(D, R1, R).
+int([X|A], B, R, D) :- true | in(B, X, Y), int1(Y, X, A, B, R, D).
+int([], _, R, D) :- true | R = [], D = done.
+int1(yes, X, A, B, R, D) :- true | R = [X|R1], int(A, B, R1, D).
+int1(no, _, A, B, R, D) :- true | int(A, B, R, D).
+
+% -- 3.4 Sorting ----------------------------------------------------------
+% atoms or integers: an integer before an atom, atoms by their numbers
+simple_comparator(A, B, S, L, W) :- integer(A), integer(B) | order(A, B, A, B, S, L, W).
+simple_comparator(A, B, S, L, W) :- atom(A), atom(B) |
+    fel:atom_to_number(A, NA), fel:atom_to_number(B, NB), order(NA, NB, A, B, S, L, W).
+simple_comparator(A, B, S, L, W) :- integer(A), atom(B) | S = A, L = B, W = no.
+simple_comparator(A, B, S, L, W) :- atom(A), integer(B) | S = B, L = A, W = yes.
+order(NA, NB, A, B, S, L, W) :- NB < NA | S = B, L = A, W = yes.
+order(NA, NB, A, B, S, L, W) :- NB >= NA | S = A, L = B, W = no.
+
+% any objects: by kind (integer, atom, string, list, vector: OURS), then
+% element by element; a vector or string by its length first
+comparator(A, B, S, L, W) :- true | compare(A, B, C), compared(C, A, B, S, L, W).
+compared(gt, A, B, S, L, W) :- true | S = B, L = A, W = yes.
+otherwise.
+compared(_, A, B, S, L, W) :- true | S = A, L = B, W = no.
+
+compare(A, B, C) :- true | rank(A, RA), rank(B, RB), compare1(RA, RB, A, B, C).
+rank(X, R) :- integer(X) | R = 0.
+rank(X, R) :- atom(X) | R = 1.
+rank(X, R) :- string(X, _, _) | R = 2.
+rank(X, R) :- list(X) | R = 3.
+rank(X, R) :- vector(X, _) | R = 4.
+compare1(RA, RB, _, _, C) :- RA < RB | C = lt.
+compare1(RA, RB, _, _, C) :- RA > RB | C = gt.
+compare1(0, 0, A, B, C) :- true | numbers(A, B, C).
+compare1(1, 1, A, B, C) :- true | fel:atom_to_number(A, NA), fel:atom_to_number(B, NB), numbers(NA, NB, C).
+compare1(2, 2, A, B, C) :- string(A, NA, _), string(B, NB, _) | numbers(NA, NB, C0), strings(C0, 0, NA, A, B, C).
+compare1(3, 3, [X|A], [Y|B], C) :- true | compare(X, Y, C0), next(C0, A, B, C).
+compare1(4, 4, A, B, C) :- vector(A, NA), vector(B, NB) | numbers(NA, NB, C0), vectors(C0, 0, NA, A, B, C).
+numbers(A, B, C) :- A < B | C = lt.
+numbers(A, B, C) :- A > B | C = gt.
+numbers(A, A, C) :- true | C = eq.
+next(eq, A, B, C) :- true | compare(A, B, C).
+otherwise.
+next(C0, _, _, C) :- true | C = C0.
+strings(eq, I, N, A, B, C) :- I < N, string_element(A, I, X), string_element(B, I, Y) |
+    numbers(X, Y, C0), I1 := I + 1, strings(C0, I1, N, A, B, C).
+strings(eq, N, N, _, _, C) :- true | C = eq.
+otherwise.
+strings(C0, _, _, _, _, C) :- true | C = C0.
+vectors(eq, I, N, A, B, C) :- I < N, vector_element(A, I, X), vector_element(B, I, Y) |
+    compare(X, Y, C0), I1 := I + 1, vectors(C0, I1, N, A, B, C).
+vectors(eq, N, N, _, _, C) :- true | C = eq.
+otherwise.
+vectors(C0, _, _, _, _, C) :- true | C = C0.
+
+% sort: a merge sort over comparator/5; _d turns the result round
+sort_a(L, R) :- true | sorted(L, any, R).
+sort_d(L, R) :- true | sorted(L, any, R1), reverse(R1, R).
+sync_sort_a(L, R) :- true | sorted(L, any, R1), closed(R1, R1, R).
+sync_sort_d(L, R) :- true | sorted(L, any, R1), reverse(R1, R2), closed(R2, R2, R).
+closed([_|L], R1, R) :- true | closed(L, R1, R).
+closed([], R1, R) :- true | R = R1.
+sorted(L, T, R) :- true | singles(L, Ls), rounds(Ls, T, R).
+singles([X|L], Ls) :- true | Ls = [[X]|Ls1], singles(L, Ls1).
+singles([], Ls) :- true | Ls = [].
+rounds([], _, R) :- true | R = [].
+rounds([L], _, R) :- true | R = L.
+rounds([A,B|Ls], T, R) :- true | pairs([A,B|Ls], T, Ms), rounds(Ms, T, R).
+pairs([A,B|Ls], T, Ms) :- true | Ms = [M|Ms1], merged(A, B, T, M), pairs(Ls, T, Ms1).
+pairs([A], _, Ms) :- true | Ms = [A].
+pairs([], _, Ms) :- true | Ms = [].
+merged([X|A], [Y|B], T, M) :- true | after(T, X, Y, W), merged1(W, X, A, Y, B, T, M).
+merged([], B, _, M) :- true | M = B.
+merged(A, [], _, M) :- true | M = A.
+merged1(yes, X, A, Y, B, T, M) :- true | M = [Y|M1], merged([X|A], B, T, M1).
+merged1(no, X, A, Y, B, T, M) :- true | M = [X|M1], merged(A, [Y|B], T, M1).
+after(any, X, Y, W) :- true | comparator(X, Y, _, _, W).
+after(simple, X, Y, W) :- true | simple_comparator(X, Y, _, _, W).
+
+% quicksort: as sort when all elements are of the first one's type, which
+% alone is looked at (p. 9); integers by a quicksort (Ueda's, TR-209, as
+% p. 32 says), atoms by simple_comparator, others as sort
+quicksort_a(L, R) :- true | quick(L, R).
+quicksort_d(L, R) :- true | quick(L, R1), reverse(R1, R).
+sync_quicksort_a(L, R) :- true | quick(L, R1), closed(R1, R1, R).
+sync_quicksort_d(L, R) :- true | quick(L, R1), reverse(R1, R2), closed(R2, R2, R).
+quick([], R) :- true | R = [].
+quick([X|L], R) :- integer(X) | qsort([X|L], R, []).
+quick([X|L], R) :- atom(X) | sorted([X|L], simple, R).
+otherwise.
+quick(L, R) :- true | sorted(L, any, R).
+qsort([X|Xs], Ys0, Ys3) :- true | part(Xs, X, S, L), qsort(S, Ys0, [X|Ys2]), qsort(L, Ys2, Ys3).
+qsort([], Ys0, Ys1) :- true | Ys0 = Ys1.
+part([X|Xs], A, S, L) :- A < X | L = [X|L1], part(Xs, A, S, L1).
+part([X|Xs], A, S, L) :- A >= X | S = [X|S1], part(Xs, A, S1, L).
+part([], _, S, L) :- true | S = [], L = [].
+
+nodoub(L, R) :- true | nod(L, R, _).
+sync_nodoub(L, R) :- true | nod(L, R1, D), fin(D, R1, R).
+nod([X,X|L], R, D) :- true | nod([X|L], R, D).
+nod([X], R, D) :- true | R = [X], D = done.
+nod([], R, D) :- true | R = [], D = done.
+otherwise.
+nod([X|L], R, D) :- true | R = [X|R1], nod(L, R1, D).
+
+% -- 3.5 Arithmetic -------------------------------------------------------
+% of an empty list, mini and maxi have no value: they fail (OURS)
+mini(L, C, M) :- true | C = L, least(L, M).
+sync_mini(L, C, M) :- true | least(L, M), known(M, L, C).
+maxi(L, C, M) :- true | C = L, most(L, M).
+sync_maxi(L, C, M) :- true | most(L, M), known(M, L, C).
+sum(L, C, M) :- true | C = L, add_up(L, 0, M).
+sync_sum(L, C, M) :- true | add_up(L, 0, M), known(M, L, C).
+product(L, C, M) :- true | C = L, times(L, 1, M).
+sync_product(L, C, M) :- true | times(L, 1, M), known(M, L, C).
+known(M, L, C) :- wait(M) | C = L.
+least([X|L], M) :- true | least1(L, X, M).
+least1([Y|L], X, M) :- Y < X | least1(L, Y, M).
+least1([Y|L], X, M) :- Y >= X | least1(L, X, M).
+least1([], X, M) :- true | M = X.
+most([X|L], M) :- true | most1(L, X, M).
+most1([Y|L], X, M) :- Y > X | most1(L, Y, M).
+most1([Y|L], X, M) :- Y =< X | most1(L, X, M).
+most1([], X, M) :- true | M = X.
+add_up([X|L], A, M) :- true | A1 := A + X, add_up(L, A1, M).
+add_up([], A, M) :- true | M = A.
+times([X|L], A, M) :- true | A1 := A * X, times(L, A1, M).
+times([], A, M) :- true | M = A.
+
+% andl: 0 as soon as one element is 0, whatever comes before it is bound to
+% or not ("asynchronous binding", p. 10: [_|0]); one goal watches each
+% element, the results met two and two
+andl(L, C, R) :- true | C = L, watch(L, 0, R).
+orl(L, C, R) :- true | C = L, watch(L, 1, R).
+% watch(L, Stop, ^R): Stop if some element is Stop, else its other value
+watch([X|L], S, R) :- true | watch(L, S, R1), either(X, R1, S, R).
+watch([], S, R) :- true | R := 1 - S.
+watch(S, S, R) :- integer(S) | R = S.
+either(S, _, S, R) :- true | R = S.
+either(_, S, S, R) :- true | R = S.
+either(X, Y, S, R) :- X =\= S, Y =\= S | R := 1 - S.
+% in order: what is before the first Stop must be bound
+sync_andl(L, C, R) :- true | C = L, scan(L, 0, R).
+sync_orl(L, C, R) :- true | C = L, scan(L, 1, R).
+scan([S|_], S, R) :- true | R = S.
+scan([X|L], S, R) :- X =\= S | scan(L, S, R).
+scan([], S, R) :- true | R := 1 - S.
+
+% -- 3.6 Data conversion --------------------------------------------------
+list_to_string(L, Type, S) :- true |
+    len(L, 0, L1, L1, C, N), string1(C, N, Type, S).
+string1(L, N, Type, S) :- integer(N), wait(Type) | new_string(S0, N, Type), fill(L, 0, S0, S).
+fill([X|L], I, S0, S) :- true | set_string_element(S0, I, X, S1), I1 := I + 1, fill(L, I1, S1, S).
+fill([], _, S0, S) :- true | S = S0.
+
+list_to_vector(L, V) :- true | len(L, 0, L1, L1, C, N), vector1(C, N, V).
+vector1(L, N, V) :- integer(N) | new_vector(V0, N), put(L, 0, V0, V).
+put([X|L], I, V0, V) :- true | set_vector_element(V0, I, _, X, V1), I1 := I + 1, put(L, I1, V1, V).
+put([], _, V0, V) :- true | V = V0.
+rec_list_to_vector(L, V) :- true | rvec(L, L1, _), list_to_vector(L1, V).
+sync_rec_list_to_vector(L, V) :- true | rvec(L, L1, D), list_to_vector(L1, V1), fin2(D, V1, V).
+fin2(done, V1, V) :- vector(V1, _) | V = V1.
+rvec([X|L], R, D) :- true | R = [Y|R1], rvec1(X, Y, D1), rvec(L, R1, D2), both(D1, D2, D).
+rvec([], R, D) :- true | R = [], D = done.
+rvec1([X|L], Y, D) :- true | sync_rec_list_to_vector([X|L], Y), bound(Y, D).
+otherwise.
+rvec1(X, Y, D) :- true | Y = X, D = done.
+bound(Y, D) :- wait(Y) | D = done.
+
+version(Num, Comment) :- true |
+    Num = {1,0}, Comment = "FLIB 1.0 list, reconstructed from TR-529".

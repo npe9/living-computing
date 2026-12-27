@@ -276,11 +276,11 @@ not_used([[I, _, _] | _], I) :- !, fail;
 not_used([_ | R], I) :- not_used(R, I);
 
 % the lowest base from B0 where Size words fit before the next area
-base([], B, _, B);
+base([], B, _, B) :- !;
 base([[_, B1, _] | _], B, Size, B) :- B + Size =< B1, !;
 base([[_, B1, S1] | R], _, Size, Base) :- base(R, B1 + S1, Size, Base);
 
-insert([], A, [A]);
+insert([], A, [A]) :- !;
 insert([[I1, B1, S1] | R], [I, B, S], [[I, B, S], [I1, B1, S1] | R]) :- B < B1, !;
 insert([X | R], A, [X | T]) :- insert(R, A, T);
 
@@ -289,7 +289,10 @@ without([[I, _, _] | R], I, R) :- !;
 without([X | R], I, [X | T]) :- without(R, I, T);
 
 % save_under/6's box (OURS, see there): none, or [X0, Y0, X1, Y1]
-boxed([], _, _, _, _, B, B);
+% (2026-12-27, the parallel GOG: the empty-list clauses here cut, as the
+% list clause cannot match them: a library call left a choice point a
+% later `fail` of the caller re-ran, OURS)
+boxed([], _, _, _, _, B, B) :- !;
 boxed([Win | Ws], X0, Y0, X1, Y1, B0, B) :-
         P = Win!pane, P \== 0, P!image == 0, P!surface == 0, !,
         met(P!x, P!y, P!x + P!w, P!y + P!h, X0, Y0, X1, Y1, B0, B1),

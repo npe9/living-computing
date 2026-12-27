@@ -1,0 +1,124 @@
+% SEMACS (TM-784, TM-639), RECONSTRUCTED-FROM-MANUAL.  No source is held
+% and none is printed: every body in these files is OURS.
+% Lists, texts, and the files' form.
+
+class semacs_util has
+
+:append(_, A, B, C) :- app(A, B, C);
+:reverse(_, L, R) :- rev(L, [], R);
+:member(_, X, L) :- mem(L, X), !;
+:length(_, L, N) :- len(L, 0, N);
+:nth(_, N, L, X) :- nth(L, N, X);
+:kept(_, X, F) :- atomic(X), !, F = X;
+:kept(_, X, F) :- freeze(X, F);
+:join(_, L, S) :- :append(#string, L, S);
+:number_text(_, N, S) :- :get_number_string(#symbolizer, N, S);
+
+:codes(_, S, Cs) :- string(S, N, _), codes(0, N, S, Cs);
+:string_of(_, Cs, S) :- len(Cs, 0, N), new_string(S, N, 16), put(Cs, 0, S);
+:atom_codes(_, A, Cs) :- atom_codes(A, Cs);
+:codes_atom(_, Cs, A) :- codes_atom(Cs, A);
+
+% a symbol of the grammar as the guide window (Fig. 4-6) and the tree
+% (Fig. 5-1) write it
+:symbol_text(_, Sym, Form, Cs) :- symbol(Sym, Form, Cs), !;
+
+:letter(_, C) :- letter(C), !;
+:alnum(_, C) :- alnum(C), !;
+:blank(_, C) :- blank(C), !;
+
+% a file's text; a text saved as a new version of a file
+:file_codes(_, Path, Cs) :-
+        :retrieve(#directory, F, Path, _), :not_directory(F),
+        :new_buffer(#editor_text_buffer, "", B), :load_file(B, F), :text(B, Cs);
+:save(_, Dir, Name, Cs) :-
+        string_of(Cs, S), :append(#string, [Dir, Name], Path), file(Dir, Name, Path, F), :new_version(F, S, _);
+
+% a term of vectors, lists, atoms and integers as text, prefix form, and
+% back: what .ldt, .gid and a structure file hold (the form OURS)
+:term_codes(_, T, Cs) :- wr(T, Cs, []);
+:codes_term(_, Cs, T) :- rd(Cs, T, _), !;
+
+local
+app([], L, L);
+app([X | A], B, [X | C]) :- app(A, B, C);
+rev([], R, R) :- !;
+rev([X | L], A, R) :- rev(L, [X | A], R);
+mem([Y | _], X) :- X == Y, !;
+mem([_ | L], X) :- mem(L, X);
+len([], N, N) :- !;
+len([_ | L], K, N) :- K1 = K + 1, len(L, K1, N);
+nth([X | _], 1, X) :- !;
+nth([_ | L], N, X) :- N > 1, M = N - 1, nth(L, M, X);
+codes(N, N, _, []) :- !;
+codes(I, N, S, [C | Cs]) :- string_element(S, I, C), J = I + 1, codes(J, N, S, Cs);
+put([], _, _) :- !;
+put([C | Cs], I, S) :- set_string_element(S, I, C), J = I + 1, put(Cs, J, S);
+string_of(Cs, S) :- len(Cs, 0, N), new_string(S, N, 16), put(Cs, 0, S);
+atom_codes(A, Cs) :- :get_atom_string(#symbolizer, A, S), string(S, N, _), codes(0, N, S, Cs);
+codes_atom(Cs, A) :- string_of(Cs, S), :enter_atom(#symbolizer, A, S);
+number_codes(N, Cs) :- :get_number_string(#symbolizer, N, S), string(S, L, _), codes(0, L, S, Cs);
+
+letter(C) :- C >= #"a", C =< #"z", !;
+letter(C) :- C >= #"A", C =< #"Z";
+alnum(C) :- letter(C), !;
+alnum(C) :- C >= #"0", C =< #"9", !;
+alnum(#"_");
+blank(#" ");
+blank(32);
+blank(10);
+blank(9);
+
+symbol({s, A}, menu, Cs) :- atom_codes(A, As), app(As, [#")"], T), Cs = [#"s", #"(" | T];
+symbol({s, A}, tree, Cs) :- atom_codes(A, As), app(As, [#"'"], T), Cs = [#"'" | T];
+symbol({t, A}, _, Cs) :- atom_codes(A, As), app(As, [#")"], T), Cs = [#"t", #"(" | T];
+symbol({c, A}, _, Cs) :- atom_codes(A, Cs);
+symbol({o, Ss}, menu, [#"[" | Cs]) :- symbols(Ss, Cs, [#"]"]);
+symbol({o, _}, tree, Cs) :- atom_codes(optional, Cs);
+symbols([S], Cs, T) :- !, symbol(S, menu, As), app(As, T, Cs);
+symbols([S | Ss], Cs, T) :- symbol(S, menu, As), app(As, [#" " | Rs], Cs), symbols(Ss, Rs, T);
+
+file(_, _, Path, F) :- :retrieve(#directory, F, Path, _), :not_directory(F), !;
+file(Dir, Name, _, F) :-
+        codes_of(Dir, Cs0), without_mark(Cs0, Cs), string_of(Cs, DS),
+        :retrieve(#directory, D, DS, _), :is_directory(D),
+        :new(#binary_file, F), F!name := Name, F!directory := D;
+
+codes_of(S, Cs) :- string(S, N, _), codes(0, N, S, Cs);
+% `>dir>` is the directory `>dir`; a logical name keeps its `:`
+without_mark([C], []) :- C == #">", !;
+without_mark([C], [C]) :- !;
+without_mark([C | Cs], [C | Ds]) :- without_mark(Cs, Ds);
+
+wr(T, Cs, R) :- integer(T), !, number_codes(T, Ns), app(Ns, [#" " | R], Cs);
+wr([], [#"l", #"0", #" " | R], R) :- !;
+wr(T, Cs, R) :- atom(T), !, atom_codes(T, As), app(As, [#" " | R], Bs), Cs = [#"a" | Bs];
+wr(T, Cs, R) :- list(T), !, len(T, 0, N), number_codes(N, Ns), app(Ns, [#" " | Es], Bs), Cs = [#"l" | Bs],
+        wrs(T, Es, R);
+wr(T, Cs, R) :- stack_vector(T, N), number_codes(N, Ns), app(Ns, [#" " | Es], Bs), Cs = [10, #"v" | Bs],
+        wrv(0, N, T, Es, R);
+wrs([], R, R) :- !;
+wrs([X | L], Cs, R) :- wr(X, Cs, Rs), wrs(L, Rs, R);
+wrv(N, N, _, R, R) :- !;
+wrv(I, N, T, Cs, R) :- vector_element(T, I, X), wr(X, Cs, Rs), J = I + 1, wrv(J, N, T, Rs, R);
+
+rd([C | Cs], T, R) :- blank(C), !, rd(Cs, T, R);
+rd([#"a" | Cs], A, R) :- !, word(Cs, As, R), codes_atom(As, A);
+rd([#"l" | Cs], L, R) :- !, word(Cs, Ns, Rs), number(Ns, 0, N), rds(N, Rs, L, R);
+rd([#"v" | Cs], T, R) :- !, word(Cs, Ns, Rs), number(Ns, 0, N), rds(N, Rs, L, R), vector_of(L, N, T);
+rd([#"-" | Cs], T, R) :- !, word(Cs, Ns, R), number(Ns, 0, N), T = 0 - N;
+rd(Cs, T, R) :- word(Cs, Ns, R), number(Ns, 0, T);
+rds(0, R, [], R) :- !;
+rds(N, Cs, [X | L], R) :- rd(Cs, X, Rs), M = N - 1, rds(M, Rs, L, R);
+word([], [], []) :- !;
+word([C | R], [], R) :- blank(C), !;
+word([C | Cs], [C | As], R) :- word(Cs, As, R);
+number([], N, N) :- !;
+number([D | Ds], K, N) :- D >= #"0", D =< #"9", K1 = K * 10 + D - #"0", number(Ds, K1, N);
+% a vector of its elements, of the sizes these terms have
+vector_of([A], 1, {A});
+vector_of([A, B], 2, {A, B});
+vector_of([A, B, C], 3, {A, B, C});
+vector_of([A, B, C, D], 4, {A, B, C, D});
+vector_of([A, B, C, D, E], 5, {A, B, C, D, E});
+end.

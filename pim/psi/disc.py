@@ -241,7 +241,10 @@ def install(m, route='pool'):
 # espc compiles (espc.BUILTINS, ARITH_BUILTINS, COMPARE_BUILTINS, the
 # level cuts) or `=`/2, the unification ESP compiles inline (TM-388
 # p.21); execute_builtin/2 runs `=`/2 as unification and refuses any other
-# goal loudly (none met).  For this session only (2026-12-26, route
+# goal loudly (none met).  A `X = Y` written as data is `unify(X, Y)`
+# once compiled (PRINTED, program-e.tex:7739-7755; espc.GENERATED,
+# 2026-12-27), so that name is the same goal; a condition `X == Y` or
+# `X \== Y` is equal/2 or not_equal/2 the same way, run as their blt.  For this session only (2026-12-26, route
 # syntax); bodies OURS (Python).
 BUILTIN_SRC = """class builtin has
 :is_builtin(C, X);
@@ -263,7 +266,7 @@ def _builtin_key(x):
 def _builtin_names():
     import espc
     out = set(espc.BUILTINS) | set(espc.ARITH_BUILTINS) | set(espc.COMPARE_BUILTINS)
-    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)}
+    return out | {(n, 1) for n in espc.LEVEL_CUTS} | {('=', 2)} | {('unify', 2)}
 
 
 def builtin_is_builtin(m):
@@ -273,9 +276,12 @@ def builtin_is_builtin(m):
 def builtin_execute_builtin(m):
     import kl0 as K
     x = K.deref(m.x[0])
-    if _builtin_key(x) == ('=', 2):
+    if _builtin_key(x) in (('=', 2), ('unify', 2)):
         return m.proceed() if m.unify(x.args[1], x.args[2]) else m.fail()
-    raise K.Refusal('not stood in', 'builtin execute_builtin/2 on %r (only =/2 is stood in)'
+    if _builtin_key(x) in (('equal', 2), ('not_equal', 2)):
+        same = K.same_term(x.args[1], x.args[2])
+        return m.proceed() if same == (_builtin_key(x)[0] == 'equal') else m.fail()
+    raise K.Refusal('not stood in', 'builtin execute_builtin/2 on %r (only =/2, ==/2 and \\==/2 are)'
                     % (_builtin_key(x),))
 
 

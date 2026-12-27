@@ -1,0 +1,85 @@
+% The drawing-class generator (TM-785 ch. 3, PDF p25-40), RECONSTRUCTED-
+% FROM-MANUAL.  Compiled by psi/espc.py into the package `drawing`.  NOT
+% ICOT's code; labels: psi/readme/drawing.md.  The text it writes is PRINTED
+% (p28-40: the manual's own example), made by psi/drawing_text.py.
+
+class drawing_class_generator has
+
+nature as_program;
+
+attribute trace := [], printed := no;
+
+% PRINTED (p25): `:generate(#drawing##drawing_class_generator)`
+:generate(Class) :- :new(Class, P), :goal(P);
+
+instance
+
+:goal(_) :- asked([{file, ""}, {x, "0"}, {y, "0"}, {class_name, "drawing_class"},
+                   {method, instance}, {method_name, "draw"},
+                   {output, file}, {output_name, "drawing_class.esp"}]);
+
+local
+
+% the sheet of p26 Fig. 3-1, shown again with its values after an error
+% (p26 (1), p27 (8)) RM
+asked(Vs) :-
+        value(Vs, file, F), value(Vs, x, X), value(Vs, y, Y), value(Vs, class_name, C),
+        value(Vs, method, M), value(Vs, method_name, N), value(Vs, output, O),
+        value(Vs, output_name, On),
+        :create(#font, "font:kanji_16", Font),
+        :create(#standard_popup_choice_window,
+                [{choice_list,
+                  [{"data file   ", string, file, 30, F, ""},
+                   {"base X      ", string, x, 5, X, ""},
+                   {"base Y      ", string, y, 5, Y, ""},
+                   {"class name  ", string, class_name, 30, C, ""},
+                   {"method      ", choose, method, [{"class", class}, {"instance", instance}], M, ""},
+                   {"method name ", string, method_name, 30, N, ""},
+                   {"output      ", choose, output, [{"file", file}, {"buffer", buffer}], O, ""},
+                   {"output name ", string, output_name, 30, On, ""}]},
+                 {font, Font}], W),
+        :set_title(W, "Drawing Class Generator"),
+        :set_position(W, 400, 300),
+        :activate(W), :read(W, R), :kill(W),
+        answered(R);
+
+answered(abort) :- !, said(abort);
+answered(R) :-
+        :generate_text(#draw_store, R, #drawing_class_generator!printed, St, Text),
+        written(R, St, Text);
+
+written(R, ok, Text) :- !, value(R, output, O), value(R, output_name, N),
+        put_out(O, N, Text, St),
+        ended(R, St);
+written(R, St, _) :- ended(R, St);
+
+% a file (a new version when there is one, p27 (8)) or a text buffer; a
+% buffer of that name already there: a warning and the sheet again (p27)
+put_out(file, N, Text, St) :- !, :write_text(#draw_store, N, Text, St);
+put_out(buffer, N, Text, ok) :- :create(#editor_text_buffer, B, N, 0), !,
+        :insert_string(B, Text), :move_to_first(B);
+put_out(buffer, _, _, buffer_exists);
+
+ended(_, ok) :- !, said(ok);
+ended(R, St) :- said(St), message(St, M), warned(M), asked(R);
+
+message(no_file, "No such data file.") :- !;
+message(buffer_exists, "The buffer already exists.") :- !;
+message(bad_base, "base X and base Y must be numbers.") :- !;
+message(_, "The program cannot be made.");
+
+% the warning stays until a key is typed (OURS)
+warned(M) :-
+        :create(#debugger_window, [{size, {ch, 44}, {ch, 3}}, {position, 420, 200}], W),
+        :set_title(W, "Drawing Class Generator"), :activate(W),
+        :putl(W, M),
+        :select_window(#coordinator, W),
+        :getl(W, _), :kill(W);
+
+said(What) :- melt(#drawing_class_generator!trace, L), freeze([What | L], F),
+        #drawing_class_generator!trace := F;
+
+value([{K, V} | _], K, V) :- !;
+value([_ | L], K, V) :- value(L, K, V);
+
+end.

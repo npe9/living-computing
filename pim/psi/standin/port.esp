@@ -62,6 +62,15 @@
     % the sender is INFERENCE.
     :send(Port, Object) :- :send(Port, Object, Port);
 
+    % :receive(Port, ^Object) -- PRINTED-INTERFACE: TR-056 PDF p14 (folio
+    % 12) "To receive an object from a channel  :receive(Channel,Object)";
+    % the body INTERPOLATED: the printed receive/3 (channel.esp, TM-100
+    % Fig. 3.7) without its sender, as send/2 above is send/3 with the
+    % port as the sender.  HELD-SOURCE callers: GOG FCOMMU.ESP
+    % receive_msg/2 and FEP.ESP getb/3 (the two ends of one connection,
+    % each taking what the other's send/2 gave).
+    :receive(Port, Object) :- :receive(Port, Object, _);
+
     % :connect(Port, Other) -- INTERPOLATED from TM-100 p16 (prose: a port
     % "adds its own predicates such as :connect"; "out_port ... contains a
     % list of connected ports") and the held sends above: each port joins

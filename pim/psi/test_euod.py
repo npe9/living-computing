@@ -11,7 +11,8 @@ held Librarian copy catalogues them: " Generated "), test with the p105
 string (`formula, formula1, formula2 ... success.`), INFERENCE_RULE, its
 name menu, ** new **: the INFERENCE_RULE:pred window with the held icon
 font.  The stop: the rule window's read loop sends
-labeled_superior_window read_with_code/4, not stood in.
+labeled_superior_window read_with_code/4, stood in 2026-12-27 (cbcdss): it
+now waits there for the user.
 
 Only ASCII fragments and counts are pinned (the archive's text is not in
 the repository).  The archive is read in memory; without it the session
@@ -76,8 +77,10 @@ def live():
 class Session(unittest.TestCase):
     def test_route(self):
         stop, rep = session()
-        self.assertEqual(stop, 'simpos: send simpos##labeled_superior_window:read_with_code/4 '
-                               '(not in the held classes; ancestors simpos##as_inferior)')
+        # until 2026-12-27 the stop was labeled_superior_window's missing
+        # read_with_code/4; cbcdss (IFS No.69) stood it in on as_superior,
+        # and the rule window now waits for a click
+        self.assertEqual(stop, 'would suspend: no process is ready: <simpos##process> is suspended')
         self.assertEqual(rep['stages'], ['menu', 'euod', 'new', 'name', 'syntax', 'type_syntax',
                                          'save', 'make', 'test', 'expression', 'all_syntax',
                                          'test_exit', 'inference_rule', 'rule_new'])
@@ -132,12 +135,15 @@ class Install(unittest.TestCase):
         # INSTALL 3's seven directories and the reconstructed classes
         # (MEASURED 2026-12-10).  CIL (2026-12-15): espc's set_slot/3 row
         # (blt 2f, psi/readme/cil.md) compiles kk_delete delete/2 and the 5
-        # locals calling it: 42 -> 36 refused (MEASURED against espc.py
+        # locals calling it: 42 -> 36 refused; DESQ (merged 2026-12-27, a
+        # variable bound after the call that names it): 36 -> 10 (MEASURED against espc.py
         # before that row)
+        # Kappa-II (2026-12-26): espc's rows for its built-ins and bytes#
+        # (psi/readme/kappa2.md): 36 -> 10 refused, none newly refused
         import euod
         ts, rep = euod.compile_package()
         self.assertEqual((len(ts), len(rep['dropped']), len(rep['failed']), len(rep['refused']),
-                          rep['replaced']), (162, 1, 0, 36, ['euodhilos##kk_gc']))
+                          rep['replaced']), (162, 1, 0, 10, ['euodhilos##kk_gc']))
         self.assertEqual(rep['dropped'], ['WFFED/wffed1.esp: 3 items not parsed'])
 
     def test_fonts(self):

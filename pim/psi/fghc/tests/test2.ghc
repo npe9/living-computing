@@ -1,0 +1,34 @@
+module test2.
+:- public nrev5/0, primes/0, nrev/2, concat/3, esp/1, io/1, merge1/1, sift/2, gen/3.
+
+nrev5 :- true | nrev([1,2,3,4,5],X), outstream([write(X),nl],user).
+
+primes :- true | gen(2,30,Xs), sift(Xs,Ps), outstream([write(Ps),nl],user).
+
+sift([P|Xs],Zs) :- true | Zs=[P|Zs1], filter(P,Xs,Ys), sift(Ys,Zs1).
+sift([],Zs) :- true | Zs=[].
+
+filter(P,[X|Xs],Ys) :- X mod P =\= 0 | Ys=[X|Ys1], filter(P,Xs,Ys1).
+filter(P,[X|Xs],Ys) :- X mod P =:= 0 | filter(P,Xs,Ys).
+filter(P,[],Ys) :- true | Ys=[].
+
+nrev([H|T],Y) :- true | nrev(T,X), concat(X,[H],Y).
+nrev([],Y) :- true | Y=[].
+
+concat([H|X],Y,Z) :- true | Z=[H|Z1], concat(X,Y,Z1).
+concat([],Y,Z) :- true | Z=Y.
+
+esp(X) :- class_method_call(get_atom_string(symbolizer,fghc,Cs)) | make_symbol(Cs,X).
+
+io(X) :- true | create_io_stream(user,[],S), S=[write(X),nl].
+
+merge1(Out) :- true | merge2(X,Y), merge(Out,X,Y).
+merge2(X,Y) :- true | X=[a,b], Y=[c,d].
+
+merge21(N,X,Y) :- true | gen(1,N,X), merge2(Y,Z).
+
+gen(N,M,Xs) :- N =< M | Xs=[N|Xs1], N1:=N+1, gen(N1,M,Xs1).
+gen(N,M,Xs) :- N > M | Xs=[].
+
+outstream(Xs,Type) :- true | create_io_stream(Type,[],Xs).
+end.

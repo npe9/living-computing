@@ -1,0 +1,93 @@
+{
+ "about": "psi/readme/kappa2.md (Kappa-II, IFS No.12, 2026-12-26): the machine rules, stand-ins and models Kappa-II's session needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_kappa2.py::Session"
+ ],
+ "injections": [
+  {
+   "name": "retyped_part_low_half_first",
+   "file": "psi/kl0.py",
+   "old": "                e = e << r | y & ((1 << r) - 1)",
+   "new": "                e = e >> r | (y & ((1 << r) - 1)) << (self.type - r)",
+   "expect": [
+    "test_records_read_back",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_schema_read_back",
+    "test_shutdown",
+    "test_table_a_cases",
+    "test_table_list",
+    "test_user"
+   ]
+  },
+  {
+   "name": "vector_part_copied",
+   "file": "psi/kl0.py",
+   "old": "        if not t.heap or getattr(t, 'frozen', False):\n            return Vec(t.args[p:p + n])",
+   "new": "        if True:\n            return Vec(t.args[p:p + n], heap=t.heap)",
+   "expect": [
+    "test_records_read_back",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_schema_read_back",
+    "test_shutdown",
+    "test_table_a_cases",
+    "test_table_list",
+    "test_user"
+   ]
+  },
+  {
+   "name": "empty_string_kept",
+   "file": "psi/kappa2_simpos.py",
+   "old": "            return K.Atom('nil') if not t.code_list() else t",
+   "new": "            return t",
+   "expect": [
+    "test_records_read_back"
+   ]
+  },
+  {
+   "name": "disk_write_lost",
+   "file": "psi/kappa2_simpos.py",
+   "old": "                disk[page + k] = ws[k * PAGE:(k + 1) * PAGE]",
+   "new": "                disk[page + k] = [0] * PAGE",
+   "expect": [
+    "test_records_read_back",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_schema_read_back",
+    "test_shutdown",
+    "test_table_a_cases",
+    "test_table_list",
+    "test_user"
+   ]
+  },
+  {
+   "name": "condition_without_braces",
+   "file": "psi/kappa2_example.esp",
+   "old": "``('Table A' ::: {'Attr21' = 'Value21-12'})",
+   "new": "``('Table A' ::: 'Attr21' = 'Value21-12')",
+   "expect": [
+    "test_report",
+    "test_runs_to_terminate",
+    "test_shutdown",
+    "test_table_a_cases"
+   ]
+  },
+  {
+   "name": "short_source_refused",
+   "file": "psi/kappa2_simpos.py",
+   "old": "    m.short_source = True ",
+   "new": "    m.short_source = False ",
+   "expect": [
+    "test_records_read_back",
+    "test_report",
+    "test_runs_to_terminate",
+    "test_schema_read_back",
+    "test_shutdown",
+    "test_table_a_cases",
+    "test_table_list",
+    "test_user"
+   ]
+  }
+ ]
+}

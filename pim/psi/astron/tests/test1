@@ -1,0 +1,8 @@
+assume(a).
+assume(b).
+assume(c).
+justify(ab,[a,b]).
+justify(bc,[b,c]).
+justify(ca,[c,a]).
+justify(abc,[ab,c]).
+nogood([c,a]).

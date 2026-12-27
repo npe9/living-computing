@@ -69,8 +69,28 @@
 % value, BS (8) or DEL (127) takes the last back, RETURN (13) ends the
 % typing.  OURS: the empty start, no cursor drawn, the width not kept to;
 % the window selected before is selected again when the sheet goes.
+%
+% VORONOI (IFS No.20, 2026-12-27), HELD-SOURCE calc_menu.esp:51-65: the
+% seven-element form has a selectable attribute in every kind of field,
+% {Label, choose, common, Key, [{Text, Value}, ...], Default, Doc} too; and
+% a `no_select` text field may have a key ("file name    ", string,
+% no_select, filename, 50, "", _): it is not typed into, set_item_value/3
+% sets what it shows (set_item/2).  Its taker has a clause for it in
+% read/2's answer (transact_code/3 `{filename,SW}`) that passes it over;
+% examds (IFS No.67), HELD-SOURCE diag_kl1/diag_demo.esp:123-139, puts keyed
+% `no_select` lines above its one choice and goes on to the test pattern
+% menu, not the diagnosis, when they are in the answer (its packet drive).
+% So (INFERENCE from the two): read/2 leaves such a field out.
 
 class standard_choice_window has
+
+% seqanal (IFS No.68, 2026-12-27), OURS scope switch: `on` when a choice
+% window made with the option superior(S) stands inside S (its inferior
+% form, inferior_choice_form.esp, to which it hands what it is sent).
+% `off`, the default, keeps it a sheet of its own on the screen, as the
+% applications whose screens were read that way have it.  The runner sets it
+% (psi/seqanal.py install).
+attribute inferior_forms := off;
 
 % :create(#standard_choice_window, Options, W) -- INTERPOLATED (body OURS):
 % the choice_list's items kept, each keyed field's Default its value.
@@ -87,12 +107,18 @@ class standard_choice_window has
         :create(#stream, S),
         W!answers := S,
         W!owner := Owner,
-        rows(Items, 0, R), value(R + 1, Rows), W!rows := Rows,
-        widest(Items, 14, C), value(C + 1, Cols), W!cols := Cols,
-        font_option(Options, W);
+        form_made(Class, Options, Items, W),
+        measured(W, Items),
+        font_option(Options, W),
+        title_option(Options, W);
 
 instance
 
+% sme (2026-12-27): as basic_window.esp's (coordinator.esp hide_window/2)
+attribute at_mouse := no;
+
+% seqanal (OURS): the inferior form (0: none)
+attribute inner := 0;
 % OURS representation (see above): the items, the keyed fields' current
 % values ([[Key, Value], ...], a list: kl0 keeps a list's values in a
 % slot), the answer stream, the owner (0: read/2), the size in cells, the
@@ -125,10 +151,11 @@ attribute font := 0, label_font := 0;
 
 % KNOV (OURS): no when the class has no do_it item (the
 % `..._with_no_execute` classes, temporary_choice_window_with_no_execute.esp)
-attribute execute := yes;
+attribute execute := yes, killed := 0;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): set_item_value.
+:set_item_value(W, Key, V) :- inner(W, I), !, :set_item_value(I, Key, V);
 :set_item_value(W, Key, V) :- melt(W!values, Values), keyed(Values, Key), !,
         melt(W!values, Values1), replaced(Values1, Key, V, Vs),
         to_slot(Vs, ValuesF), W!values := ValuesF,
@@ -137,14 +164,72 @@ attribute execute := yes;
 
 % INTERPOLATED (selector: the superviser's send, cited above; body OURS):
 % get_size, the outer size in dots (window_pane.esp's layout).
+:get_size(W, Wd, Ht) :- inner(W, I), !, :get_size(I, Wd, Ht);
 :get_size(W, Wd, Ht) :- :outer_size(#window_pane, W!cols, W!rows, W!font, Wd, Ht);
 
 % INTERPOLATED (selector: the superviser's send, cited above; body OURS):
 % set_position, the outer top-left; a shown window moves there.
+:set_position(W, X, Y) :- inner(W, I), !, :set_position(I, X, Y);
+% examds (2026-12-27): set_position(W, manipulator, manipulator) places it
+% at the mouse, whole on the screen (as basic_window.esp's; OURS).
+:set_position(W, manipulator, P) :- bound(P), P == manipulator, !,
+        :mouse_position(#coordinator, X0, Y0),
+        :get_size(W, Wd, Ht), :get_size(#bitmap_display, Sw, Sh),
+        fitted(X0, Wd, Sw, X), fitted(Y0, Ht, Sh - 80, Y),
+        freeze([X, Y], AtF), W!at := AtF, moved_to(W, X, Y);
 :set_position(W, X, Y) :- freeze([X, Y], AtF), W!at := AtF, moved_to(W, X, Y);
+
+% examds (IFS No.67, 2026-12-27): the test pattern sheet, made empty and
+% filled before each reading (diag_kl1/diag_demo.esp set_window_item/4,
+% open_window/2).
+% INTERPOLATED (selector PRINTED-INTERFACE TM-125 p15 get_position/3; body
+% OURS): where the sheet is put, (0, 0) when nothing said.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15; the body OURS)
+:get_position(W, X, Y) :- melt(W!at, At), place(At, X, Y);
+
+% INTERPOLATED (selector and arguments as as_menu.esp's, the choice
+% window's items kept as a menu's, frozen; bodies OURS): the items at
+% Position (0..n), each keyed field's value its Default.
+% LABEL: INFERENCE (TM-125 p15 gives them for a menu; USAGE examds)
+:add_item(W, Item, Position) :- :add_items(W, [Item], Position);
+% INTERPOLATED, LABEL: INFERENCE (as add_item/3)
+:add_items(W, New, Position) :-
+        melt(W!items, Items0), inserted(Items0, New, Position, Items),
+        to_slot(Items, ItemsF), W!items := ItemsF,
+        defaults(New, Vs1), melt(W!values, Vs0), added(Vs0, Vs1, Items, Vs),
+        to_slot(Vs, ValuesF), W!values := ValuesF,
+        resized(W);
+% INTERPOLATED, LABEL: INFERENCE (as add_item/3)
+:retrieve_all_items(W, Items) :- melt(W!items, Items0), six_fields(Items0, Items);
+% INTERPOLATED, LABEL: INFERENCE (as add_item/3)
+:clear_items(W) :- W!items := [], W!values := [], W!editing := 0, resized(W);
+
+% INTERPOLATED (selectors USAGE examds diag_demo.esp open_window/2; bodies
+% OURS): show, as activate/1; hide, as deactivate/1.  A pop-up's show/1 is
+% popup_choice_window.esp's own.
+% LABEL: INFERENCE
+:show(W) :- W!popup == no, :activate(W);
+% INTERPOLATED, LABEL: INFERENCE (as show/1)
+:hide(W) :- :deactivate(W);
+
+% :get_item_value(W, Key, ^V) -- the field's current value (OURS helper,
+% the getter of set_item_value/3; window.md §2.10 names get_item_value/3
+% USAGE).  DISC's, moved here from choice_window_with_no_execute.esp for
+% examds (k_sim_mnu1.esp set_val/3).
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:get_item_value(W, K, V) :- melt(W!values, Vs), keyed(Vs, K), melt(W!values, Vs1), current(Vs1, K, V);
+
+% :activate(W, mouse) -- examds k_sim_mnu1.esp activate/5: at the mouse, as
+% basic_window.esp's activate/2.  INTERPOLATED (selector USAGE; body OURS)
+% LABEL: INFERENCE (USAGE examds)
+:activate(W, mouse) :- inner(W, I), !, :activate(I, mouse);
+:activate(W, mouse) :- W!pane \== 0, !;
+:activate(W, mouse) :- !, :set_position(W, manipulator, manipulator), :activate(W);
+:activate(W, _) :- :activate(W);
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): activate, the window drawn and registered.
+:activate(W) :- inner(W, I), !, :activate(I);
 :activate(W) :- W!pane \== 0, !;
 :activate(W) :-
         melt(W!at, At), place(At, X, Y),
@@ -158,11 +243,13 @@ attribute execute := yes;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): read, the ending clicked (see the head).
+:read(W, R) :- inner(W, I), !, :read(I, R);
 :read(W, R) :- :get(W!answers, A), result(W, A, R), popped_down(W);
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): deactivate, the window off the screen (what was under
 % it drawn back) and the selected window's cursor on again.
+:deactivate(W) :- inner(W, I), !, :deactivate(I);
 :deactivate(W) :- W!pane == 0, !;
 % KNOV (2026-12-09, OURS): the sheet is taken off before the window
 % selected before it is selected again, so that window is not lifted over
@@ -180,7 +267,43 @@ attribute execute := yes;
 
 % INTERPOLATED (selector and arguments: window.md section 2.10, cited
 % above; body OURS): kill.
-:kill(W) :- :deactivate(W);
+:kill(W) :- inner(W, I), !, :kill(I);
+:kill(W) :- :deactivate(W), W!killed := 1;
+% INTERPOLATED, LABEL: INFERENCE (alive/1 as basic_window.esp's; examds)
+:alive(W) :- W!killed == 0;
+
+% :change_item(W, Key, Item) -- seqanal (IFS No.68, 2026-12-27;
+% structure.esp:697-714 gives each field of its sheets its first form
+% again): Item takes the place of the field keyed Key, its value the
+% new default.  On the inferior form only; a sheet of its own refuses
+% loudly.  show/1 and hide/1 likewise.
+% INTERPOLATED (selectors USAGE; bodies OURS)
+% LABEL: INFERENCE (USAGE; as a menu's change_item/3)
+:change_item(W, Key, Item) :- inner(W, I), !, :change_item(I, Key, Item);
+:change_item(W, Key, _) :- :choice_refused(W, Key);
+% INTERPOLATED (see the block above)
+% LABEL: INFERENCE (USAGE sme sm_pre.esp:99)
+% celplace (IFS No.57, 2026-12-27; init_place.esp create_choice_menu/2 and
+% initial_placement/3): the inferior form's own window methods, handed to it
+% (basic_window.esp, with_label.esp); a choice window with no superior is
+% shown by activate/1 (activate/2 above).  LABEL: INFERENCE (USAGE; as the
+% inner form's)
+% INTERPOLATED (set_title: selector and arguments USAGE, as above or in the head; body OURS)
+:set_title(W, T) :- inner(W, I), !, W!title := T, :set_title(I, T);
+% (no clause for a sheet with no inner form: ICOTEXT's heir has a set_title/2
+% of its own beside this one, and would answer twice)
+% INTERPOLATED (expose: selector and arguments USAGE, as above or in the head; body OURS)
+:expose(W) :- inner(W, I), !, :expose(I);
+:expose(W) :- !, :activate(W);
+% INTERPOLATED (get_inside_size: selector and arguments USAGE, as above or in the head; body OURS)
+:get_inside_size(W, Wd, Ht) :- inner(W, I), !, :get_inside_size(I, Wd, Ht);
+% INTERPOLATED (warp_mouse: selector and arguments USAGE, as above or in the head; body OURS)
+:warp_mouse(W, X, Y) :- inner(W, I), !, :inside_rectangle(I, IX, IY, _, _),
+        :warp_mouse(#coordinator, IX + X, IY + Y);
+:warp_mouse(_, _, _) :- !;
+% INTERPOLATED (set_selection: selector and arguments USAGE, as above or in the head; body OURS)
+:set_selection(W, Key, S) :- inner(W, I), !, :set_selection(I, Key, S);
+:set_selection(W, Key, _) :- :choice_refused(W, Key);
 
 % :choose(W, X, Y) -- window M9 (selector and body OURS): a left click at
 % screen (X, Y), given by the coordinator: a choose or boolean field's
@@ -230,6 +353,15 @@ attribute execute := yes;
         redrawn(W);
 
 local
+inner(W, I) :- I = W!inner, I \== 0;
+
+% (seqanal, see inferior_forms) the form for the option superior(S)
+form_made(Class, _, _, _) :- #standard_choice_window!inferior_forms \== on, !;
+% celplace (IFS No.57, 2026-12-27; annealing.esp get_temperature_list/1 and
+% get_annealing_menu/3): with the switch on, a sheet of its own on the screen
+% is the same form, a top window
+form_made(_, Os, Is, W) :- :create(#inferior_choice_form, Os, Is, I), I!outer := W, W!inner := I;
+
 % F6-22 (2026-12-20), OURS: what a slot keeps of X.  A slot may not hold a
 % list (TM-388 PDF p110, p138: "Use freeze/melt to store terms"); ICOT's
 % own classes freeze it first (kappa2, 97 places).  [] is an atom.
@@ -243,17 +375,66 @@ font_option([{font, F} | _], W) :- !, W!font := F;
 font_option([_ | R], W) :- !, font_option(R, W);
 font_option(_, _);
 
+% the option title(T) (PRINTED-INTERFACE TM-125 p14; examds
+% diag/tpg_result.win)
+title_option([{title, T} | _], W) :- !, W!title := T;
+title_option([_ | R], W) :- !, title_option(R, W);
+title_option(_, _);
+
+% the size in cells of the items and the button row
+measured(W, Items) :-
+        rows(Items, 0, R), value(R + 1, Rows), W!rows := Rows,
+        widest(Items, 14, C), value(C + 1, Cols), W!cols := Cols;
+
+% the items changed: measured, and a shown sheet drawn again in its new size
+resized(W) :- melt(W!items, Items), measured(W, Items), reshown(W);
+reshown(W) :- W!pane == 0, !;
+reshown(W) :- :deactivate(W), :activate(W);
+
+% retrieve_all_items/2's items: a 7-element field without its third element,
+% so that every item's key is its third (HELD-SOURCE examds k_sim_mnu1.esp
+% init2/2, show2/3: `vector_element(Vt, 2, Id)`, with '$c' and '$$', the keys
+% of its 7- and 6-element items, then passed over).  INFERENCE
+six_fields([], []);
+six_fields([{L, string, _, K, N, V, D} | R], [{L, string, K, N, V, D} | S]) :- !, six_fields(R, S);
+six_fields([I | R], [I | S]) :- six_fields(R, S);
+
+inserted(L, Xs, 0, R) :- !, appended(Xs, L, R);
+inserted([X | L], Xs, N, [X | R]) :- N > 0, inserted(L, Xs, N - 1, R);
+inserted([], Xs, _, Xs);
+
+appended([], L, L);
+appended([X | A], L, [X | R]) :- appended(A, L, R);
+
+% the values of the keyed fields of Items, in their order: a field's new
+% default (Vs1), else the value it had (Vs0)
+added(Vs0, Vs1, Items, Vs) :- defaults(Items, Ds), valued(Ds, Vs0, Vs1, Vs);
+valued([], _, _, []);
+valued([[K, _] | Ds], Vs0, Vs1, [[K, V] | Vs]) :- value_in(Vs0, Vs1, K, V), !,
+        valued(Ds, Vs0, Vs1, Vs);
+value_in(_, Vs1, K, V) :- current(Vs1, K, V), !;
+value_in(Vs0, _, K, V) :- current(Vs0, K, V);
+
+fitted(P, Size, Total, P) :- P + Size =< Total, !;
+fitted(_, Size, Total, P) :- Size =< Total, !, value(Total - Size, P);
+fitted(_, _, _, 0);
+
 items([{choice_list, L} | _], L) :- !;
-items([_ | R], L) :- items(R, L);
-items([], []);
+items([_ | R], L) :- !, items(R, L);
+items([], []) :- !;
 
 % the keyed fields' defaults, in item order
-defaults([], []);
+% (2026-12-27, the parallel GOG: the empty-list clauses here cut, as the
+% list clause cannot match them: a library call left a choice point a
+% later `fail` of the caller re-ran, OURS)
+defaults([], []) :- !;
 defaults([I | R], [[K, V] | Vs]) :- keyed_item(I, K, V), !, defaults(R, Vs);
 defaults([_ | R], Vs) :- defaults(R, Vs);
 
 keyed_item({_, string, K, _, V, _}, K, V) :- K \== no_select, !;
-keyed_item({_, string, A, K, _, V, _}, K, V) :- A \== no_select, !;
+keyed_item({_, string, _, K, _, V, _}, K, V) :- K \== no_select, !;
+keyed_item({_, choose, _, K, _, V, _}, K, V) :- !;
+keyed_item({_, boolean, _, K, _, V, _}, K, V) :- !;
 keyed_item({_, choose, K, _, V, _}, K, V) :- !;
 keyed_item({_, boolean, K, _, V, _}, K, V);
 
@@ -266,11 +447,11 @@ replaced([X | R], K, V, [X | Rs]) :- replaced(R, K, V, Rs);
 current([[K, V] | _], K, V) :- !;
 current([_ | R], K, V) :- current(R, K, V);
 
-rows([], R, R);
+rows([], R, R) :- !;
 rows([_ | Is], R0, R) :- rows(Is, R0 + 1, R);
 
 % the widest row in cells (at least the button row's 14)
-widest([], C, C);
+widest([], C, C) :- !;
 widest([I | Is], C0, C) :- row_width(I, N), N > C0, !, widest(Is, N, C);
 widest([_ | Is], C0, C) :- widest(Is, C0, C);
 
@@ -286,10 +467,14 @@ texts_width([{T, _} | Os], N0, N) :- string(T, K, _), texts_width(Os, N0 + K + 1
 label_of(I, L) :- vector_element(I, 0, L);
 
 options({_, choose, _, Os, _, _}, Os) :- !;
+options({_, choose, _, _, Os, _, _}, Os) :- !;
+options({_, boolean, _, _, _, _, _}, [{"yes", true}, {"no", false}]) :- !;
 options({_, boolean, _, _, _, _}, [{"yes", true}, {"no", false}]);
 
 text_of({_, string, K, _, T, _}, T) :- K \== no_select, string(T, _, _), !;
-text_of({_, string, A, _, _, T, _}, T) :- A \== no_select, string(T, _, _);
+% a 7-element field's value, a display-only one's too (examds 2026-12-27:
+% the test pattern sheet's pins, {Pin, string, no_select, Pin, 20, Value, _})
+text_of({_, string, _, _, _, T, _}, T) :- string(T, _, _);
 
 place([X, Y], X, Y) :- !;
 place(_, 0, 0);
@@ -301,10 +486,15 @@ moved_to(W, X, Y) :- :move_to(W!pane, X, Y);
 result(_, abort, abort) :- !;
 % KNOV (OURS): a no-execute sheet's answer is the field clicked
 result(_, {K, V}, {K, V}) :- !;
-result(W, do_it, R) :- melt(W!values, Values), pairs(Values, R);
+result(W, do_it, R) :- melt(W!values, Values), melt(W!items, Items), pairs(Values, Items, R);
 
-pairs([], []);
-pairs([[K, V] | R], [{K, V} | Ps]) :- pairs(R, Ps);
+pairs([], _, []);
+pairs([[K, _] | R], Is, Ps) :- shown_only(Is, K), !, pairs(R, Is, Ps);
+pairs([[K, V] | R], Is, [{K, V} | Ps]) :- pairs(R, Is, Ps);
+
+% K is the key of a `no_select` text field
+shown_only([{_, string, no_select, K1, _, _, _} | _], K) :- K1 == K, !;
+shown_only([_ | R], K) :- shown_only(R, K);
 
 % the ending: on the stream, or to the owner
 ended(W, A) :- W!owner == 0, !, :put(W!answers, A);
@@ -360,7 +550,7 @@ buttons(W, P) :-
         value((W!rows - 1) * P!ch, Y),
         :string_in(P, 0, Y, " do_it  abort ", 0, copy);
 
-drawn_rows(_, _, [], _);
+drawn_rows(_, _, [], _) :- !;
 drawn_rows(W, P, [I | Is], R) :-
         drawn_row(W, P, I, R),
         drawn_rows(W, P, Is, R + 1);
@@ -379,11 +569,15 @@ rest(W, P, I, Y, N0) :- text_field(I, K), melt(W!values, Values), current(Values
         string(V, _, _), !,
         value(N0 * P!cw, X),
         :string_in(P, X, Y, V, 0, copy);
+rest(W, P, I, Y, N0) :- keyed_item(I, K, _), melt(W!values, Values), current(Values, K, V),
+        string(V, _, _), !,
+        value(N0 * P!cw, X),
+        :string_in(P, X, Y, V, 0, copy);
 rest(_, P, I, Y, N0) :- text_of(I, T), !, value(N0 * P!cw, X),
         :string_in(P, X, Y, T, 0, copy);
 rest(_, _, _, _, _);
 
-drawn_options(_, [], _, _, _);
+drawn_options(_, [], _, _, _) :- !;
 drawn_options(P, [{T, V0} | Os], Y, X0, V) :-
         string(T, K, _), value((X0 + 1) * P!cw, X),
         :string_in(P, X, Y, T, 0, copy),

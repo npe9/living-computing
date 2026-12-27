@@ -456,6 +456,7 @@ pub fn run(sys: &mut System, limit: u64, drive: bool) -> R<(Vec<u64>, Option<Str
         .map(|k| {
             let mut c = Box::new(SysCtx::blank(n, sys.ctx.loaded_mods, inject));
             c.sh = &sh;
+            c.quiet = sys.ctx.quiet;
             c.jit = sys.jitter.map(|j| (j.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (k as u64 + 1)).max(1)).unwrap_or(0);
             c
         })

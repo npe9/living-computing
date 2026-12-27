@@ -24,9 +24,26 @@
 % NOT STOOD IN (fail loud): putt/4, gett/4, getc/2, the unparsing
 % operators, the text cursor drawn.
 
+% cbcdss (IFS No.69, 2026-12-27): as_input is under it: getl/2 and gett/2
+% below read the window's codes with read/2, and message_w.esp's message_win
+% and result_win (as_standard_io_window, with_border, as_mouse_input,
+% as_output, temporary_window; no as_input) send read/2 themselves.  THE
+% NATURE IS INFERENCE.  with_bell too: the same message_win sends beep/1 to
+% itself (message_w.esp message/2) and names no other class that has it
+% (THE NATURE IS INFERENCE; the bell counted, with_bell.esp).
+
 class as_standard_io_window has
 
+nature
+        as_input,
+        with_bell;
+
 instance
+
+% its own putt/2 and putb/3 (standard_io_window.esp writes_terms)
+attribute writes_terms := own;
+% OURS representation: off after unquote_atom/1 (below)
+attribute quote_atom := on;
 
 % :putc(W, Code) -- one character at the cursor.  key#cr (13) starts the
 % next row: io_win.esp:30 makes `:nl(Obj) :- :putc(Obj, key#cr)`, its
@@ -44,6 +61,7 @@ instance
 % model's, psi/mendels_simpos.py; the sequence HELD-SOURCE, as above)
 :putt(W, T) :-
         :create(#standard_io_buffer, B),
+        ( W!quote_atom == off, !, :unquote_atom(B) ; true ),
         :putt(B, T),
         :reread(B),
         :getl(B, S),
@@ -66,12 +84,12 @@ instance
 % make_window/2 sends it to every window it creates (nature with_margin,
 % with_label, as_mouse_input, essential_window, as_standard_io_window,
 % inferior_window, with_icon).  The meaning as pmacs_window.esp's
-% (INFERENCE: putt/2 then writes atoms without quotes).  Here it succeeds
-% and changes nothing: this mixin's putt/2 writes through a fresh
-% standard_io_buffer, which reads no window slot (OURS: a no-op; an atom
-% that needs quotes is written quoted).
-% LABEL: INTERPOLATED (selector USAGE sum, knov; the meaning INFERENCE; body OURS, a no-op)
-:unquote_atom(W);
+% (INFERENCE: putt/2 then writes atoms without quotes): kept, and handed to
+% the buffer putt/2 above writes through (cbcdss, 2026-12-27: data_flow.esp
+% warning/2's '*** WARNING ***'; a no-op before).
+% LABEL: INTERPOLATED (selector USAGE sum, knov, cbcdss; the meaning
+% INFERENCE; body OURS)
+:unquote_atom(W) :- W!quote_atom := off;
 
 % :getl(W, ^Line) -- COGITO (sum, 2026-12-10): inp.v32 init/3 reads the
 % text name with `:getl(Class!window, TextName)` after writing

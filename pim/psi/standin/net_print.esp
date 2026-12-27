@@ -1,0 +1,56 @@
+% SCAFFOLDING stand-in, compiled by psi/espc.py into the package `simpos`.
+% It is NOT SIMPOS.  Remote print (2026-12-27; psi/readme/spooler.md).
+%
+% IPSJ 114017 (4D-12, SIMPOS 2.5, 1986) p2 (PROSE, TRANSLATION, docs/
+% simpos/subsystems/notes/ipsj.md): the user gives `virtual_printer` the
+% node name of another PSI; a net print file is made; a net print send
+% process opens a logical circuit; a net print receive process on the other
+% PSI receives it into a spool file and sends its spooler the message a
+% local virtual_printer sends.  A net print management file on the sending
+% side keeps the jobs over a shut down.
+%
+% The class names OURS (the paper's process names are Japanese: ネットプリント送信
+% プロセス, 受信プロセス).  OURS: there is no other PSI here, so a node is one
+% only when set_node/3 says it is up (owner decision for the datagrams,
+% sdatagram.esp: no other node), its receive process runs in this machine
+% and its disk is the directory `>sys>net>NODE`; the circuit is a stream each
+% way; a job for a node that is not up waits in the management file, and is
+% sent by the next start/1.  This PSI's own name is the local spooler
+% (INFERENCE).  The files are the models' (psi/printing.py).
+
+class net_print has
+
+% the nodes that are up; the send process running, or 0
+attribute nodes := [], sending := no;
+
+% LABEL: OURS (selector and body)
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:set_node(Class, N, up) :- !, melt(Class!nodes, L), freeze([N | L], F), Class!nodes := F;
+:set_node(Class, N, down) :- melt(Class!nodes, L), without(L, N, M), to_slot(M, F), Class!nodes := F;
+% INTERPOLATED (selector and body OURS): a node a circuit can be opened to
+:is_up(Class, N) :- melt(Class!nodes, L), in(N, L);
+
+% :print(#net_print, Node, Name, Text) -- the net print file and its entry
+% made, the send process started.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2); selector and body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:print(Class, N, Name, S) :- :net_spooled(Class, N, Name, S), :start(Class);
+
+% :start(#net_print) -- the send process, when none runs and a job waits
+% LABEL: RECONSTRUCTED-FROM-MANUAL (IPSJ 114017 p2 the send process);
+% selector and body OURS
+% INTERPOLATED (owner's rule 2026-11-24; the grade on the LABEL line)
+:start(Class) :- Class!sending == no, :next_job(Class, _, _, _, _), !, Class!sending := yes,
+        :new(#net_print_send, P), :create(#process, Q), :activate(Q, P);
+:start(_);
+
+local
+in(N, [M | _]) :- equal_string(N, M), !;
+in(N, [_ | R]) :- in(N, R);
+without([], _, []) :- !;
+without([M | R], N, S) :- equal_string(N, M), !, without(R, N, S);
+without([M | R], N, [M | S]) :- without(R, N, S);
+to_slot([], []) :- !;
+to_slot(L, F) :- freeze(L, F);
+
+end.

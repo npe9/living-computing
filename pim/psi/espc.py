@@ -171,7 +171,7 @@ def num_value(t):
 def num_term(t):
     """('int', v), or ('flt', x) for a decimal float `I.D` (MENDELS,
     2026-11-27: the ESP manual's form integer.decimal, program-e.tex
-    255-258, PRINTED; the exponent form refuses, as before).  A float is
+    255-258, PRINTED), or with an exponent (below).  A float is
     put by pmi a8 with a float cell after it (Body.to_reg)."""
     s = t[1]
     if isinstance(s, str) and '.' in s:
@@ -183,7 +183,10 @@ def num_term(t):
         # form has no sign; a negative integer literal reads the same way)
         if i.startswith('-'):
             i = i[1:]
-        if i.isdigit() and d.isdigit():
+        # the exponent form `I.DeN` (DESQ, IFS No.64, 2026-12-26: slong.esp:30
+        # `ZZ1 < 1.0e-5, ZZ1 > -1.0e-5`, HELD-SOURCE; INFERENCE that it is
+        # the value D reads as; the manual prints no exponent form)
+        if i.isdigit() and re.fullmatch(r'\d+([eE][+-]?\d+)?', d):
             return ('flt', float(s))
     return ('int', num_value(t))
 
@@ -240,6 +243,11 @@ def key_constant(family, b):
     # others.
     if family in MODIFIED_BASE and b[0] == 'str' and len(b[1]) == 1 and ord(b[1]) < 0x80:
         return ('int', MODIFIED_BASE[family] + ord(b[1]))
+    # argus_v (IFS No.31, 2026-12-26): a modified named key, meta#del
+    # (if_util.esp io_line write/2, the line editor's word delete): the
+    # family's base + key#N's ASCII code, as the characters above (OURS)
+    if family in MODIFIED_BASE and KEY_CODES.get(name, 0x80) < 0x80:
+        return ('int', MODIFIED_BASE[family] + KEY_CODES[name])
     return None
 
 
@@ -266,6 +274,10 @@ def jis_code(c):
         # JIS row 0x7E, read by esplex.jis_decode from 0xFE + a byte (GOG
         # DISPPBMS.esp, 2026-12-10; INFERENCE, see there)
         return 0x7e00 | (ord(c) - esplex.PUA_7E)
+    if esplex.PUA_ROWS <= ord(c) < esplex.PUA_ROWS + 0x80 * len(esplex.ROWS):
+        # the PSI's own rows 0x29-0x2f (sme, 2026-12-27; esplex.euc_rows)
+        row, low = divmod(ord(c) - esplex.PUA_ROWS, 0x80)
+        return (esplex.ROWS[0] + row) << 8 | low
     try:
         b = c.encode('euc_jp')
     except UnicodeEncodeError:
@@ -303,6 +315,17 @@ def flat(t, op=','):
     if t is not None and t[0] == 'cmp' and t[1] == op and len(t[2]) == 2:
         return flat(t[2][0], op) + flat(t[2][1], op)
     return [] if t is None else [t]
+
+
+def unquoted_goal(t):
+    """A goal written under a back-quote, `` `G `` or ``` ``(G) ```: G.  The
+    back-quote only keeps G from macro expansion (TM-388 §3.7.2 (5), p.71),
+    which is over when goals are read.  examds (IFS No.67, 2026-12-27):
+    know_win.esp:89 `` `! `` and Univ.esp's rule, whose expansion is the goal
+    ``` ``(:univ(#univ,X,Y)) ```; before, the built-in `/1 (refused)"""
+    while t[0] == 'cmp' and t[1] in ('`', '``') and len(t[2]) == 1:
+        t = t[2][0]
+    return t
 
 
 def flat_vector(t):
@@ -361,6 +384,57 @@ def if_then(t):
         c, th = t[2]
         return ['cmp', ',', [c, ['cmp', ',', [['atom', '!'], th]]]]
     return t
+
+
+def split_never_bound(head, body):
+    """BODY with each occurrence of a never-bound variable that the clause
+    writes only as a side of identity tests given a name of its own.  cbcdss
+    k_repair.esp:529-534 one_term_input_/4 (2026-12-27): `Name \\== [],
+    Name \\== {}`, in both alternatives, Name written nowhere else (a slip in
+    the held source: Data is what it reads).  A variable tested twice is as
+    unbound at each test as one tested once, and never_bound_identity takes
+    a singleton; so each occurrence becomes one (`Name$1`, `Name$2`; `$` in
+    no source name).  Same meaning and same form as there."""
+    tests, other = {}, set(v for h in head for v in vars_of(h))
+
+    def walk(t):
+        if t[0] == 'cmp' and t[1] in (',', ';', '->', '$repeat', 'not', '\\+'):
+            for x in t[2]:
+                walk(x)
+        elif t[0] == 'cmp' and t[1] in NEVER_BOUND_OPS and len(t[2]) == 2:
+            a, b = t[2]
+            for x, y in ((a, b), (b, a)):
+                if x[0] == 'var' and x[1] != '_' and x[1] not in vars_of(y):
+                    tests[x[1]] = tests.get(x[1], 0) + 1
+                else:
+                    other.update(vars_of(x))
+        else:
+            other.update(vars_of(t))
+    walk(body)
+    names = {n for n, k in tests.items() if k > 1 and n not in other}
+    if not names:
+        return body
+    count = {}
+
+    def side(x):
+        if x[0] == 'var' and x[1] in names:
+            count[x[1]] = count.get(x[1], 0) + 1
+            return ['var', '%s$%d' % (x[1], count[x[1]])] + list(x[2:])
+        return x
+
+    def put(t):
+        if t[0] == 'cmp' and t[1] in (',', ';', '->', '$repeat', 'not', '\\+'):
+            args = [put(x) for x in t[2]]
+            if all(a is b for a, b in zip(args, t[2])):
+                return t
+            new = ['cmp', t[1], args] + list(t[3:])
+            return esplex.Paren(new) if isinstance(t, esplex.Paren) else new
+        if t[0] == 'cmp' and t[1] in NEVER_BOUND_OPS and len(t[2]) == 2:
+            args = [side(x) for x in t[2]]
+            if args[0] is not t[2][0] or args[1] is not t[2][1]:
+                return ['cmp', t[1], args] + list(t[3:])
+        return t
+    return put(body)
 
 
 def expand_not(t):
@@ -799,6 +873,8 @@ class MacroEval:
             raise CompileRefusal('macro rule', 'bank %s: the expansion is not ground' % self.bank.name)
         if isinstance(v, int):
             return ['num', str(v), line]
+        if v[0] == 'src':
+            return v[1]
         if v[0] == 'a':
             return ['atom', v[1], line]
         if v[0] == 'c':
@@ -817,6 +893,9 @@ class MacroEval:
             b.ref = a
             trail.append(b)
             return True
+        if any(isinstance(x, tuple) and x[0] == 'src' for x in (a, b)):
+            raise CompileRefusal('macro rule', 'bank %s: the body looks into an argument with '
+                                 'variables' % self.bank.name)
         if isinstance(a, int) or isinstance(b, int):
             return type(a) is type(b) and a == b
         if a[0] != b[0]:
@@ -937,9 +1016,16 @@ class MacroEval:
         None when the body fails"""
         env = {}
         for name, t in b.items():
-            v = self.term(t, {})
-            if not self.ground(v):
-                raise CompileRefusal('macro rule', 'bank %s: argument %s not ground' % (self.bank.name, name))
+            # examds (IFS No.67, 2026-12-27; OURS): an argument with a
+            # variable of the clause (`Term =.. L`), or a term the evaluator
+            # does not model, is carried through as the source wrote it; a
+            # body that looks into it refuses (unify)
+            try:
+                v = self.term(t, {})
+                if not self.ground(v):
+                    v = ('src', t)
+            except CompileRefusal:
+                v = ('src', t)
             env[name] = v
         out = exp
         if exp[0] == 'cmp' and exp[1] == 'by' and len(exp[2]) == 2:
@@ -1016,6 +1102,15 @@ class MacroBank:
                 if inner:
                     exp = ['cmp', 'by', [exp, inner[0][1]], exp[-1] if isinstance(exp[-1], int) else 0]
                 plain = ('body', r[2][1])
+            elif t[1] == '=>' and tails == [':-'] and [k for k, _ in inner] == ['when']:
+                # examds (IFS No.67, 2026-12-27): `P => E when G :- Body`
+                # (Univ.esp univ_macro `'=..'(X,Y) => Univ when Univ :-
+                # univ(X,Y,Univ)`): the body binds E's and G's variables at
+                # expansion time (as ('body', ..)), then G goes before the
+                # goal the pattern is in (as ('when', ..)); each rule's
+                # source is the plain form's above, their joining INFERENCE
+                exp = ['cmp', 'when', [exp, inner[0][1]], exp[-1] if isinstance(exp[-1], int) else 0]
+                plain = ('body', r[2][1], 'when')
             key = term_key(pat)
             if key is not None:
                 self.rules[key].append((pat, exp, plain, bank))
@@ -1051,6 +1146,12 @@ class MacroBank:
                     out = self.evaluator.apply(exp, plain[1], b, t[-1] if isinstance(t[-1], int) else 0)
                     if out is None:
                         continue
+                    if len(plain) == 3:
+                        if self.pending is None:
+                            raise CompileRefusal('macro rule', '%s rule with when outside a clause (bank %s)' % (
+                                '%s/%d' % term_key(t)[1:] if term_key(t)[0] == 'cmp' else term_key(t)[-1], bank))
+                        out, cond = out[2]
+                        self.pending.append(cond)
                     return self.expand(out, depth + 1)
                 if isinstance(plain, tuple) and plain[0] == 'when':
                     # TM-388 p.74: the generating goals go before the body
@@ -1194,6 +1295,26 @@ class Unit:
         return 'simpos##%s' % name
 
 
+# A comparison or unification written as DATA is macro-developed too (DESQ,
+# IFS No.64, 2026-12-27).  PRINTED, program-e.tex:7739-7755 ("Macro
+# development suppression"): `p(X,Y) :- q(X = Y);` develops to `p(X,Y) :-
+# q(unify(X,Y));`, "the items (to be executed directly) in the goal of the
+# body are not distinguished from the items (that are treated as data) in
+# the argument"; `(X = Y) and ``(X = Y) keep the operator.  The names are
+# the collating-sequence table's (:7147-7170).  HELD-SOURCE desq uses it:
+# henk.esp:93-96 get_op/4 takes the conditions of its compiled rules as
+# not_less_than(X,Y), less_than(X,Y), equal(X,Y) and unify(X,Y), and
+# compre.esp:487-497 change_cod/2 takes both `(X=Y) and unify(X,Y).  The
+# order of not_less_than's operands is COMPARE's (`X >= Y` is
+# not_less_than(X,Y): KNOWN-PLAINTEXT blt 67, and compre.esp:495); the
+# table prints the two the other way round.  Before, `(X >= Y)` in an
+# argument was the vector of the operator itself.
+GENERATED = {'=': ('unify', False), '==': ('equal', False), '\\==': ('not_equal', False),
+             '=:=': ('identical', False), '=\\=': ('not_identical', False),
+             '<': ('less_than', False), '>': ('less_than', True),
+             '=<': ('not_less_than', True), '>=': ('not_less_than', False)}
+
+
 def classify(t, unit):
     """A term in a body or head position -> a value description:
     ('var', name) ('void',) ('atom', n) ('int', v) ('str', s) ('class', id)
@@ -1232,6 +1353,10 @@ def classify(t, unit):
                 return ('int', int(b[1], int(a[1])))
             if atom_name(a) == 'string' and b[0] == 'str':
                 return ('str', jis_text(b[1]))
+            if atom_name(a) == 'double_bytes' and atom_name(b) == '{}':
+                # the empty one (sme b_tree.esp:3041 `set_substring(S, 0, Len,
+                # double_bytes#{})`, 2026-12-27)
+                return ('str', '')
             if atom_name(a) == 'double_bytes' and b[0] == 'brace':
                 # double_bytes#{V1,...}: the 16-bit string of those
                 # elements, each 0..65535 (PRINTED, program-e.tex:926-947);
@@ -1241,9 +1366,26 @@ def classify(t, unit):
                 if not all(c[0] == 'int' and 0 <= c[1] <= 0xffff for c in codes):
                     raise CompileRefusal('constant macro double_bytes#', 'an element not 0..65535')
                 return ('str', ''.join(P.ch(c[1]) for c in codes))
+            if atom_name(a) == 'double_bytes' and atom_name(b) == '{}':
+                # double_bytes#{}: no element, the empty string (cbcdss
+                # b_tree.esp:582, 2026-12-27; INFERENCE from the form above)
+                return ('str', '')
             v = key_constant(atom_name(a), b)
             if v is not None:
                 return v
+            # Kappa-II (2026-12-26): ascii#N is N (KNOWN-PLAINTEXT, kappa2
+            # VOL1.ESP:189 `put_console(ascii#7)` held as `a7 00 00 07`);
+            # ascii#"..." and bytes#{...} are 8-bit strings (bytes# PRINTED
+            # beside double_bytes#; the held pool's cells of tag 03 08)
+            if atom_name(a) == 'ascii' and b[0] == 'num':
+                return classify(b, unit)
+            if atom_name(a) == 'ascii' and b[0] == 'str':
+                return ('str8', tuple(ord(c) & 0xff for c in b[1]))
+            if atom_name(a) == 'bytes' and b[0] == 'brace':
+                codes = [classify(x, unit) for x in flat_vector(b[1])]
+                if not all(c[0] == 'int' and 0 <= c[1] <= 0xff for c in codes):
+                    raise CompileRefusal('constant macro bytes#', 'an element not 0..255')
+                return ('str8', tuple(c[1] for c in codes))
             raise CompileRefusal('constant macro %s#' % (atom_name(a) or a[0]), 'no value table held')
         if f == '!' and len(args) == 2:
             nm = atom_name(args[1])
@@ -1300,6 +1442,10 @@ def classify(t, unit):
             # register choice is Body.arith's 'neg' (OURS, fitted to the
             # two witness cells)
             return ('arith', 'neg', v, ('int', 0))
+        if f in GENERATED and len(args) == 2:
+            name, swap = GENERATED[f]
+            a, b = [classify(x, unit) for x in args]
+            return ('vec', [('atom', name)] + ([b, a] if swap else [a, b]))
         # a compound term f(a,...) is the vector {f,a,...} (TM-388 p.26)
         return ('vec', [('atom', atom_text(f))] + [classify(x, unit) for x in args])
     raise CompileRefusal('term', 'unrecognised term kind %r' % (k,))
@@ -1327,7 +1473,7 @@ def quoted(t, unit, deep):
 
 def ground(v):
     k = v[0]
-    if k in ('atom', 'int', 'str', 'class', 'flt'):
+    if k in ('atom', 'int', 'str', 'str8', 'class', 'flt'):
         # a float is a constant (MENDELS's next gaps, 2026-11-30): a
         # pool constant when it is got in a head or inside a structure
         # (pool_term); put in a body it stays pmi a8 (Body.to_reg)
@@ -1346,8 +1492,8 @@ def pool_term(v):
         return ('atom', v[1])
     if k == 'int':
         return ('int', v[1] & 0xffffffff)
-    if k == 'str':
-        return ('str', v[1])
+    if k in ('str', 'str8'):
+        return (k, v[1])
     if k == 'class':
         return ('classref', v[1])
     if k == 'flt':
@@ -1372,6 +1518,17 @@ def pool_term(v):
             out = ('list', pool_term(x), out)
         return out
     raise CompileRefusal('pool', 'not a constant: %r' % (k,))
+
+
+def plain_in(name, v):
+    """variable NAME is in the value V outside an expression or slot read"""
+    if v[0] == 'var':
+        return v[1] == name
+    if v[0] == 'vec':
+        return any(plain_in(name, x) for x in v[1])
+    if v[0] == 'list':
+        return any(plain_in(name, x) for x in v[1]) or plain_in(name, v[2])
+    return False
 
 
 def value_vars(v, acc):
@@ -1454,6 +1611,22 @@ BUILTINS = {
     # $or$122/2 @4491 `blt 04 00 02 00`)
     ('frozen', 2): ('04', ('in', 'out')),
     ('not_equal_string', 2): ('69', ('in', 'in')),
+    # seqanal (IFS No.68, 2026-12-27; graph.esp:138 `not_equal(Time, 0)`):
+    # blt 63 (kl0_opcodes.tsv row 63; the held mnemonic table's noEQ), not
+    # the 65 of `\\==`.  KNOWN-PLAINTEXT: kappa2's callers of
+    # not_equal/2 are held with 63 (or its test-and-branch form, not
+    # emitted here), e.g. kappa##kappaDBC_duplication_checker
+    # check_index_duplication2/5 @687 `63 06 01 00` (DBCDUPCH.ESP
+    # `not_equal(E,H)`), with_kappaREP_table_table read_with_prompt/4 @663
+    ('not_equal', 2): ('63', ('in', 'in')),
+    # celplace (IFS No.57, 2026-12-27): the 64-bit sum and product.  The
+    # names HELD-SOURCE (cil src/cil_kl0.esp:84, :174); the opcodes the held
+    # microcode's mnemonic table (ADDext 14c, MULext 14e: blt 4c, 4e, as
+    # ADD 140 is blt 40); the layout INFERENCE: divide_with_remainder's (row
+    # 44) and the KL1 sibling's (ref/pimm/pimm.py i_multiply_extended:
+    # High in the third byte, Low in the next cell's high byte)
+    ('add_extended', 4): ('4c', ('in', 'in', 'out', 'out')),
+    ('multiply_extended', 4): ('4e', ('in', 'in', 'out', 'out')),
     # KWIC (F6 tenth milestone, 2026-12-12; kl0_opcodes.tsv): new_atom/1 is
     # blt 18 (its row INFERENCE: the held mnemonic table's nwATOM and
     # pimmcsp flatten1/9 @68b `18 0a 00 00`); value/2 is blt 12
@@ -1643,6 +1816,24 @@ BUILTINS = {
     # the source goal (listed for the census, psi/esp_census.py; goal()
     # compiles it by ClassCompiler.bind_hook into the row above)
     ('bind_hook', 2): ('8a', ('in', 'in')),
+    # Kappa-II (IFS No.12, 2026-12-26): built-ins its kernel calls, each
+    # KNOWN-PLAINTEXT from kappa2's own source against kappa.ptf (the
+    # witnesses are in kl0_opcodes.tsv's rows).  and_string/4 is held as
+    # the five-operand instruction with a source position 0 (builtin()).
+    ('system_clock', 2): ('92', ('out', 'out')),
+    ('subtract_extended', 4): ('4d', ('in', 'in', 'out', 'out')),
+    ('hash', 2): ('6b', ('in', 'out')),
+    ('type', 2): ('11', ('in', 'out')),
+    ('move_string_elements', 4): ('57', ('in', 'in', 'in', 'in')),
+    ('and_string', 4): ('58', ('in', 'in', 'in', 'in')),
+    ('and_string_elements', 5): ('58', ('in', 'in', 'in', 'in', 'in')),
+    ('complement_string', 3): ('5b', ('in', 'in', 'in')),
+    ('word', 3): ('72', ('in', 'out', 'out')),
+    ('set_word', 3): ('73', ('in', 'in', 'in')),
+    ('location_element', 2): ('25', ('in', 'out')),
+    ('put_console', 1): ('7d', ('in',)),
+    ('display_console', 1): ('7f', ('in',)),
+    ('substring', 7): ('36', ('in', 'in', 'in', 'in', 'out', 'out', 'out')),
 }
 # KNOV (IFS No.21, 2026-12-09): the cuts by level, TM-388 4.6 p.111-112
 # (PRINTED meanings): relative_cut(Level) cuts "all alternatives below the
@@ -1710,6 +1901,8 @@ COMPARE_BUILTINS = {('equal', 2): '==',
                     # (test_espc test_kappa2).  A class's own local
                     # less_than/2 is a call (LOCAL_FIRST below, OURS)
                     ('less_than', 2): '<'}
+# (Kappa-II's not_equal(X, Y) by name, here as `X \\== Y` from 2026-12-26,
+# is blt 63 in the held kappa package, not `\\==`'s 65: BUILTINS)
 # names in COMPARE_BUILTINS a local predicate of the same name and arity
 # overrides (OURS: as add/3; equal/2 kept as it was)
 LOCAL_FIRST = {('less_than', 2)}
@@ -2131,6 +2324,23 @@ class ClauseCompiler:
             value_vars(v, hv)
         if name in hv:
             return False
+        # DESQ (IFS No.64, 2026-12-26): nor could a call after the clause's
+        # FIRST goal have bound it before that goal ran: assertretract.esp
+        # :177-179 `Obj!next:= Obj1, insert(Obj1,...)` (`:=` for `=`, a slip
+        # in held source that the PSI compiled; its neighbours have `=`),
+        # and dval.esp:331 `t_var(-(X)):- atom(X)`, whose head expression is
+        # computed after the body.  INFERENCE as in to_reg; loud at run time
+        # where the built-in needs a value
+        # (a variable the clause itself unifies later, `X = Obj!flg, Obj = C`,
+        # still refuses: the order is the slip there, or espc's own)
+        users = [g for g in self.clause.goals if name in getattr(g, 'vars', {})]
+        # (nor a first goal that is a call and names it only inside an
+        # expression, `clas(F-FV,X,L,R)`: the expression comes before the call)
+        first = users and users[0]
+        if users and (first.kind not in ('call', 'send') or not any(
+                plain_in(name, v) for v in getattr(first, 'args', ()))) and not any(
+                g.kind == 'unify' and ('var', name) in (g.left, g.right) for g in users):
+            return True
         return all(g.kind == 'builtin' for g in self.clause.goals if name in getattr(g, 'vars', {}))
 
     # -- analysis -----------------------------------------------------------
@@ -2241,7 +2451,17 @@ class ClauseCompiler:
                 # KP_MDMART.ESP:58 ends `a7 00 00 01, db, f1 0b`)
                 if not last:
                     raise CompileRefusal('relative_cut_and_fail/1', 'only as the last goal witnessed')
-                self.asm.pmi16(0xa7, 0, getattr(g, 'level', 1))
+                if getattr(g, 'value', None) is not None:
+                    # a computed Level (cbcdss b_w_man.esp:154 `level(Level),
+                    # relative_cut_and_fail(Level-Home)`, 2026-12-27): the
+                    # value into A0, then the same db (INFERENCE: the held
+                    # cells take the Level from A0; none is computed)
+                    v = self.to_reg(g.value, scratch=True)
+                    self.consume(g.value, v)
+                    if v != 0:
+                        self.asm.pmi(0xa3, 0, v)
+                else:
+                    self.asm.pmi16(0xa7, 0, getattr(g, 'level', 1))
                 self.asm.pmi(0xdb)
                 return self.finish_proceed()
             elif k == 'true':
@@ -2520,7 +2740,23 @@ class ClauseCompiler:
             name = v[1]
             if name in self.y:
                 if name not in self.seen:
-                    raise CompileRefusal('unbound input', 'variable %s used before it is bound, as a built-in input' % name)
+                    if not self.loose_unbound(name) or any(
+                            R.where.get(q) is None for q in self.pending_perm):
+                        raise CompileRefusal('unbound input', 'variable %s used before it is bound, as a built-in input' % name)
+                    # DESQ (2026-12-26): a never-bound PERMANENT variable
+                    # too, a new variable in Y (pmi a0): qucomp/utilit.esp
+                    # :209-211 `clas(F-FV,[X1-X1V|X],...):- X1=<F,
+                    # clas(F-FV,X,L,R)`, whose head expressions are
+                    # computed after the body (the esp/ copy of the same
+                    # file writes ``(F-FV): the slip was found and mended
+                    # there, HELD-SOURCE)
+                    self.ensure_env()
+                    r = pick()
+                    self.seen.add(name)
+                    a.pmi(0xa0, r, self.y[name])
+                    self.unsafe.add(name)
+                    R.set(r, ('perm', name))
+                    return r
                 r = R.where.get(name)
                 if r is not None and R.holder.get(r) in (('perm', name), ('pvar', name)):
                     return r
@@ -2624,6 +2860,14 @@ class ClauseCompiler:
             return self.arith(v, prefer, avoid)
         if k in ('list', 'vec'):
             return self.build(v, prefer, avoid)
+        if k == 'void':
+            # `_` as a built-in's input is a new variable, as a singleton
+            # above (Kappa-II, 2026-12-26: pcn.esp:2152 `vector_to_list(V,
+            # _,L)`, a list with an open tail)
+            r = pick()
+            a.pmi(0xa1, r, r)
+            R.set(r, ('val', id(v)))
+            return r
         raise CompileRefusal('value', 'cannot put a %s' % k)
 
     def hoist_slots(self, v):
@@ -3042,12 +3286,30 @@ class ClauseCompiler:
             done(y, ry)
             return
         if k == 'slotset':
-            vr = self.to_reg(g.value, scratch=True)
-            hv = self.R.holder.get(vr)
-            self.R.set(vr, ('val', 'v'))
-            orr = self.to_reg(g.obj, scratch=True)
-            ho = self.R.holder.get(orr)
-            self.R.set(orr, ('val', 'o'))
+            # `W!slot := W` (celplace's window frame, 2026-12-27): one
+            # variable, one register, both operands; before, a KeyError
+            same = g.obj == g.value and g.obj[0] in ('var', 'pvar')
+            if (g.value[0] == 'var' and g.obj[0] != 'var'
+                    and g.value[1] in value_vars(g.obj, collections.Counter())):
+                # `(Obj!analyzer)!parent := Obj` (cbcdss ioDevice.esp
+                # car_init/1, 2026-12-27): the object is itself a slot read
+                # of the value's variable, so it is read first, while the
+                # variable still names its register (OURS order; before, an
+                # internal KeyError, so no compiled form changes)
+                orr = self.to_reg(g.obj, scratch=True)
+                ho = self.R.holder.get(orr)
+                self.R.set(orr, ('val', 'o'))
+                vr = self.to_reg(g.value, scratch=True)
+                hv = self.R.holder.get(vr)
+                self.R.set(vr, ('val', 'v'))
+            else:
+                vr = self.to_reg(g.value, scratch=True)
+                hv = self.R.holder.get(vr)
+                if not same:
+                    self.R.set(vr, ('val', 'v'))
+                orr = vr if same else self.to_reg(g.obj, scratch=True)
+                ho = self.R.holder.get(orr)
+                self.R.set(orr, ('val', 'o'))
             if isinstance(g.slot, tuple):       # named by a variable
                 n = self.to_reg(g.slot, scratch=True)
                 hn = self.R.holder.get(n)
@@ -3104,6 +3366,9 @@ class ClauseCompiler:
             # T5 (BUILTINS): copy_string_elements(Dst, Pos, Len, Src, 0)
             args = list(g.args) + [('int', 0)]
             op, roles = BUILTINS[('copy_string_elements', 5)]
+        if g.name == 'and_string':
+            args = list(g.args) + [('int', 0)]
+            op, roles = BUILTINS[('and_string_elements', 5)]
         regs = []
         keep = []
         if g.name == 'new_heap_vector':
@@ -3136,7 +3401,10 @@ class ClauseCompiler:
                 # a variable's register stays the variable's (its uses not
                 # yet consumed keep it live), so a later input that reads
                 # the same variable (`substring(S, H, T - H, P)`) finds it
-                if not (v[0] == 'var' and self.R.holder.get(r) == ('var', v[1])):
+                # (nor a permanent one's still to be saved, 'pvar': Kappa-II,
+                # 2026-12-26, whose later input makes the environment and
+                # saves it from there; espc crashed before)
+                if not (v[0] == 'var' and self.R.holder.get(r) in (('var', v[1]), ('pvar', v[1]))):
                     self.R.set(r, ('val', 'in'))
                 regs.append(r)
             else:
@@ -3159,8 +3427,8 @@ class ClauseCompiler:
         ops = regs + [0] * (3 - len(regs))
         self.asm.blt(int(op, 16), *ops[:3])
         if len(regs) > 3:
-            ext = regs[3:] + [0]
-            self.asm.items.append(('cell', 0x00, 0, ext[0] << 24 | ext[1] << 16))
+            ext = regs[3:] + [0] * (7 - len(regs))
+            self.asm.items.append(('cell', 0x00, 0, ext[0] << 24 | ext[1] << 16 | ext[2] << 8 | ext[3]))
         for i in outs:
             self.bind_out(args[i], regs[i], emitted=True)
 
@@ -3546,7 +3814,7 @@ class ClassCompiler:
         disjunction's shared variables are those also found in OUTSIDE or
         in another goal of the same conjunction)."""
         out = []
-        ts = flat(body)
+        ts = [g for t in flat(body) for g in flat(unquoted_goal(t))]
         tv = [vars_of(t) for t in ts]
         for i, t in enumerate(ts):
             others = list(outside)
@@ -3605,6 +3873,19 @@ class ClassCompiler:
             raise CompileRefusal('not/1', 'negation as failure: its compiled form is not witnessed here')
         if f == ':' and len(args) == 1:
             m = args[0]
+            if m[0] == 'cmp' and m[1] == ':' and len(m[2]) == 2 and m[2][1][0] == 'cmp' and m[2][1][2] \
+                    and espscan.name_of(m[2][0]):
+                # `:Class:m(Obj, ...)` (HELIC-II, IFS No.54, 2026-12-27:
+                # LEGAL/ESP/scawin.esp:202 `:as_input_buffer:read(Window,
+                # Code)`, whose own class has a read/2): the instance method
+                # of the named class.  Compiled as `Class:m(...)` below is,
+                # a send that names the class (OURS encoding); it was a
+                # send of `:`/2 to the atom before
+                nm, m = espscan.name_of(m[2][0]), m[2][1]
+                vals = [classify(x, u) for x in m[2]]
+                named = u.qualify(nm[0], nm[1])
+                self.ref(named)
+                return [Goal('send', name=m[1], args=vals[1:] + vals[:1], vars=self.vcount(vals), named=named)]
             if m[0] == 'cmp':
                 vals = [classify(x, u) for x in m[2]]
                 # the receiver is the first source argument and the last register
@@ -3692,6 +3973,11 @@ class ClassCompiler:
             return [self.bind_hook(t, outside)]
         if f == 'relative_cut_and_fail' and len(args) == 1:
             n = num_value(args[0])
+            if n is None and args[0][0] in ('var', 'cmp'):
+                # sme (IFS No.32) sme_browse.esp:238 `level(Level),
+                # relative_cut_and_fail(Level-Gp)` too
+                v = classify(args[0], u)
+                return [Goal('relative_cut_and_fail', value=v, vars=self.vcount([v]))]
             if not isinstance(n, int) or not 1 <= n < 0x8000:
                 raise CompileRefusal('relative_cut_and_fail/1', 'a Level that is not a positive integer')
             return [Goal('relative_cut_and_fail', level=n, vars={})]
@@ -3744,7 +4030,9 @@ class ClassCompiler:
             pre = []
             roles = BUILTINS[(f, len(args))][1]
             for i, (v, ro) in enumerate(zip(vals, roles)):
-                if ro == 'out' and v[0] == 'slot':
+                # (an arithmetic macro there the same: Kappa-II, 2026-12-26,
+                # sheet_obj.esp:2420 `vector_element(Path,1,Record_number + 1)`)
+                if ro == 'out' and v[0] in ('slot', 'arith'):
                     nv = ('var', '$slot%d_%d' % (id(t) % 100000, i))
                     pre.append(Goal('unify', left=nv, right=v, vars=self.vcount([nv, v])))
                     vals[i] = nv
@@ -3753,6 +4041,9 @@ class ClassCompiler:
 
     def local_call(self, name, vals):
         if (name, len(vals)) not in self.locals_:
+            if not vals and (name, 0) in BUILTINS:
+                # inhibit_interrupt, allow_interrupt (Kappa-II, 2026-12-26)
+                return Goal('builtin', name=name, args=[], vars=self.vcount([]))
             raise CompileRefusal('built-in %s/%d' % (name, len(vals)),
                                  'not a local predicate of the class, and no witnessed opcode')
         return Goal('call', name=name, args=vals, vars=self.vcount(vals))
@@ -3894,7 +4185,7 @@ class ClassCompiler:
             unlifted = vals
             vals = [lift(v) for v in vals]
             if body is not None:
-                body = split_repeat(expand_not(body))
+                body = split_repeat(expand_not(split_never_bound(head_terms, body)))
                 self.number_ors(body, '%s/%d.%02x' % (name, len(head_terms), kind))
             self.hook_parent = '%s/%d' % (name, len(head_terms))
             # the variables of a lifted head expression are used by its

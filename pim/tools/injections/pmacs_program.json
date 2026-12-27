@@ -91,8 +91,8 @@
     {
       "name": "set_substring_offset",
       "file": "psi/espc.py",
-      "old": "            args = list(g.args) + [('int', 0)]",
-      "new": "            args = list(g.args) + [('int', 1)]",
+      "old": "            args = list(g.args) + [('int', 0)]\n            op, roles = BUILTINS[('copy_string_elements', 5)]",
+      "new": "            args = list(g.args) + [('int', 1)]\n            op, roles = BUILTINS[('copy_string_elements', 5)]",
       "expect": [
         "test_frames",
         "test_set_substring",

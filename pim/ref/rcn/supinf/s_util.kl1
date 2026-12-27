@@ -1,0 +1,71 @@
+% s_util.kl1: list handling and other odds and ends (TM-882 p. 1).
+% PRINTED: sync_copy/3's name and arguments (p. 3).
+% RECONSTRUCTED-FROM-MANUAL / OURS: the bodies and the other predicates.
+
+:- module s_util.
+:- public sync_copy/3, append/3, member/3, lookup/3, name_of/2,
+          compare_names/4, sort_names/2.
+
+% sync_copy(X,Y,Z): Y and Z are X, given when X is there down to its leaves,
+% so that a goal sent to another processor takes all of it along
+% (INFERENCE from the name and its two uses).
+sync_copy(X,Y,Z) :- true | ground(X,S), sync_copy1(S,X,Y,Z).
+
+sync_copy1(done,X,Y,Z) :- true | Y=X, Z=X.
+
+ground([H|T],S) :- true | ground(H,S1), ground(T,S2), both(S1,S2,S).
+ground(X,S) :- vector(X,N) | ground_v(0,N,X,S).
+otherwise.
+ground(X,S) :- wait(X) | S=done.
+
+ground_v(N,N,_,S) :- true | S=done.
+ground_v(I,N,X,S) :- I<N, vector_element(X,I,E) |
+    I1:=I+1, ground(E,S1), ground_v(I1,N,X,S2), both(S1,S2,S).
+
+both(done,done,S) :- true | S=done.
+
+append([],Y,Z) :- true | Z=Y.
+append([H|X],Y,Z) :- true | Z=[H|Z1], append(X,Y,Z1).
+
+member(_,[],YN) :- true | YN=no.
+member(X,[X|_],YN) :- true | YN=yes.
+otherwise.
+member(X,[_|Ys],YN) :- true | member(X,Ys,YN).
+
+% lookup(Key,[Key-Value,...],found(Value) or none)
+lookup(_,[],A) :- true | A=none.
+lookup(K,[K-V|_],A) :- true | A=found(V).
+otherwise.
+lookup(K,[_|L],A) :- true | lookup(K,L,A).
+
+name_of(X,S) :- true | si_host:atom_string(X,S).
+
+% compare_names(X,NameOfX,Y,C): C is same, before or after
+compare_names(X,_,X,C) :- true | C=same.
+otherwise.
+compare_names(_,S,Y,C) :- true | name_of(Y,T), comp(S,T,C).
+
+comp(S,T,C) :- string(S,N,_), string(T,M,_) | comp1(0,N,M,S,T,C).
+
+comp1(N,N,_,_,_,C) :- true | C=before.
+comp1(M,N,M,_,_,C) :- M<N | C=after.
+comp1(I,N,M,S,T,C) :- I<N, I<M, string_element(S,I,A), string_element(T,I,B) |
+    comp2(A,B,I,N,M,S,T,C).
+
+comp2(A,B,_,_,_,_,_,C) :- A<B | C=before.
+comp2(A,B,_,_,_,_,_,C) :- A>B | C=after.
+comp2(A,A,I,N,M,S,T,C) :- true | I1:=I+1, comp1(I1,N,M,S,T,C).
+
+sort_names(Xs,Ys) :- true | sort_names(Xs,[],Ys).
+
+sort_names([],Ys,Zs) :- true | Zs=Ys.
+sort_names([X|Xs],Ys,Zs) :- true |
+    name_of(X,S), put_name(Ys,X,S,Ys1), sort_names(Xs,Ys1,Zs).
+
+put_name([],X,_,Zs) :- true | Zs=[X].
+put_name([Y|Ys],X,S,Zs) :- true |
+    compare_names(X,S,Y,C), put_name1(C,X,S,Y,Ys,Zs).
+
+put_name1(after,X,S,Y,Ys,Zs) :- true | Zs=[Y|Zs1], put_name(Ys,X,S,Zs1).
+otherwise.
+put_name1(_,X,_,Y,Ys,Zs) :- true | Zs=[X,Y|Ys].

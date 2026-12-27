@@ -52,6 +52,10 @@ fi
 for t in psi/test_*.py; do
     run python3 "$t"
 done
+# lost KL1 programs rebuilt (ref/rcn), on PDSS; builds it when it is not there
+for t in ref/rcn/test_*.py; do
+    run python3 "$t"
+done
 if [ "${QC_WIN:-0}" = 1 ]; then
     run bsv/run_win_tb.sh
 fi

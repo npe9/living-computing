@@ -47,4 +47,25 @@ attribute file := 0, text := 0, closed := 0,
 % LABEL: INTERPOLATED (selector USAGE; meaning INFERENCE; body OURS)
 :unquote_atom(F) :- F!quote_atom := off;
 
+% :file(F, File) -- celplace (IFS No.57, 2026-12-27): the file it writes, as
+% standard_input_file.esp's file/2 (HELD USAGE handler.esp
+% check_save_file_pathname/4 `:create(#standard_output_file,File,Line),
+% :file(File,In_file), :full_pathname(In_file,Path)`)
+% LABEL: INTERPOLATED (selector and arguments USAGE; body OURS)
+:file(F, File) :- File = F!file;
+
+% :set_unparsing_operator(F, Pool), :get_unparsing_operator(F, ^Pool) --
+% cbcdss (IFS No.69, 2026-12-27): analyzer.esp:632-633 `:create(#standard_
+% output_file,FileObj,PathName), :set_unparsing_operator(FileObj,
+% Obj!opeP)`: putt/2 writes with the pool's operators over the writer's own,
+% as standard_io_buffer.esp's set_unparsing_operator/2 (PAPYRUS; psi/
+% mendels_simpos.py unparsing_ops).
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE, as
+% standard_io_buffer's; body OURS)
+:set_unparsing_operator(F, P) :- F!unparsing_operators := P;
+% LABEL: INTERPOLATED (selector as standard_io_buffer's; body OURS)
+:get_unparsing_operator(F, P) :- F!unparsing_operators \== 0, !, P = F!unparsing_operators;
+:get_unparsing_operator(F, P) :- :create(#operator_pool, P), F!unparsing_operators := P;
+attribute unparsing_operators := 0;
+
 end.

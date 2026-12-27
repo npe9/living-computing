@@ -1,0 +1,133 @@
+{
+ "about": "ref/rcn/readme/supinf.md (RCN-supinf, TM-882's parallel SUP-INF solver): the rules s1-s6 and supp, the dictionary, the working memory; the source digest test is left out; re-run by tools/inject_run.py",
+ "tests": [
+  "ref/rcn/test_supinf.py::test_example_21,test_dictionary_layout,test_examples_exact,test_partial_results_shared,test_random_systems"
+ ],
+ "injections": [
+  {
+   "name": "s4_sign_ignored",
+   "file": "ref/rcn/supinf/supinf.kl1",
+   "old": "    other(K,K1),\n",
+   "new": "    K1=K,\n",
+   "expect": [
+    "test_example_21",
+    "test_examples_exact",
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "s5_variable_not_fixed",
+   "file": "ref/rcn/supinf/supinf.kl1",
+   "old": "one(K,lin(C,[T|Ts]),[X|Vs],Dic,G,St0,St1,N1),",
+   "new": "one(K,lin(C,[T|Ts]),Vs,Dic,G,St0,St1,N1),",
+   "expect": [
+    "test_examples_exact",
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "supp_a_above_1_solved",
+   "file": "ref/rcn/supinf/formula_proc.kl1",
+   "old": "supp2(minus,sup,_,_,_,G) :- true | G=infinite.",
+   "new": "supp2(minus,sup,D,C,Us,G) :- true | E$:=1.0/D, mult_lin(E,lin(C,Us),G).",
+   "expect": [
+    "test_example_21",
+    "test_examples_exact",
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "supp_no_contradiction",
+   "file": "ref/rcn/supinf/formula_proc.kl1",
+   "old": "supp3(minus,sup,G) :- true | G=minus_infinite.",
+   "new": "supp3(minus,sup,G) :- true | G=infinite.",
+   "expect": [
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "infinity_kept_under_minus",
+   "file": "ref/rcn/supinf/formula_proc.kl1",
+   "old": "mult_lin(A,infinite,R) :- A$<0.0 | R=minus_infinite.",
+   "new": "mult_lin(A,infinite,R) :- A$<0.0 | R=infinite.",
+   "expect": [
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "upper_and_lower_swapped",
+   "file": "ref/rcn/supinf/put_in_dic.kl1",
+   "old": "solve1(plus,X,F,D,D1) :- true | update(X,upper(F),D,D1).",
+   "new": "solve1(plus,X,F,D,D1) :- true | update(X,lower(F),D,D1).",
+   "expect": [
+    "test_dictionary_layout",
+    "test_example_21",
+    "test_examples_exact",
+    "test_partial_results_shared",
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "ge_read_as_le",
+   "file": "ref/rcn/supinf/put_in_dic.kl1",
+   "old": "norm((A>=B),N,N1) :- true | diff(B,A,L)",
+   "new": "norm((A>=B),N,N1) :- true | diff(A,B,L)",
+   "expect": [
+    "test_example_21",
+    "test_examples_exact",
+    "test_partial_results_shared",
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "memory_key_without_vs",
+   "file": "ref/rcn/supinf/supinf.kl1",
+   "old": "    s_util:sort_names(Vs,Vs1),\n",
+   "new": "    Vs1=[], s_util:sync_copy(Vs,_,_),\n",
+   "expect": [
+    "test_dictionary_layout",
+    "test_examples_exact",
+    "test_partial_results_shared",
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "memory_never_hit",
+   "file": "ref/rcn/supinf/supinf.kl1",
+   "old": "    s_util:lookup(node(K,X,Vs1),Mem,Ans),",
+   "new": "    s_util:lookup(node(K,X,Vs1),[],Ans),",
+   "expect": [
+    "test_partial_results_shared"
+   ]
+  },
+  {
+   "name": "sup_inf_not_checked",
+   "file": "ref/rcn/supinf/supinf.kl1",
+   "old": "check1(no, S,I,Sup,Inf,R) :- true | Sup=S, Inf=I, R=fail.",
+   "new": "check1(no, S,I,Sup,Inf,R) :- true | Sup=S, Inf=I, R=success.",
+   "expect": [
+    "test_examples_exact",
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "tree_order_by_length",
+   "file": "ref/rcn/supinf/s_util.kl1",
+   "old": "comp2(A,B,_,_,_,_,_,C) :- A<B | C=before.",
+   "new": "comp2(A,B,_,_,_,_,_,C) :- A<B | C=after.",
+   "expect": [
+    "test_examples_exact",
+    "test_random_systems"
+   ]
+  },
+  {
+   "name": "value_not_determined",
+   "file": "ref/rcn/supinf/assign_value.kl1",
+   "old": "determined1(zero,S,V) :- true | V=S.",
+   "new": "determined1(zero,_,V) :- true | V=unknown.",
+   "expect": [
+    "test_dictionary_layout"
+   ]
+  }
+ ]
+}

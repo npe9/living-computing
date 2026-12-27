@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in for SIMPOS's class
+% `standard_multi_select_scrolling_menu`, compiled by psi/espc.py into the
+% package `simpos`.  It is NOT SIMPOS: the class is lost (named in kappa2,
+% kwic-esp, cbcdss, seqanal).  The menu of multiple_select_scrolling_menu.esp
+% (its policy, from GRAPE's item types pick_up and do_it); seqanal (IFS
+% No.68) structure.esp:122-128, :219-229 makes one with the same two
+% types: each protein `{Name, pick_up, Atom, _}`, last `{"exit", do_it,
+% do_it, _}`, and takes the answer as the list of the atoms picked
+% (select_protein/3); cbcdss (IFS No.69, 2026-12-27) analyzer.esp:494-520
+% make_path_list/6 also takes `abort` (an item of type abort with no
+% item_id) and `all` (a common item's id).  `standard_` is the complete, labelled form of a
+% ready-made class (window.md §1.6).  THE NATURE LIST IS INFERENCE.
+% LABEL: INFERENCE
+
+class standard_multi_select_scrolling_menu has
+
+nature
+        multiple_select_scrolling_menu;
+
+end.

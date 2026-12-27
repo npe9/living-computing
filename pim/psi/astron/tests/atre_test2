@@ -1,0 +1,11 @@
+rule1: if [not(X),X] then nogood([not(X),X]).
+rule2: if [day(X,weekday)] then justify_assume(not(close,school)).
+rule3: if [not(close,school),see(X,movie)] then justify(go_slow(X,school)).
+rule4: if [go_slow(X,school)] then justify(wicked(X)).
+rule5: if [familiar(Man1,Man2),not(wicked,Man1)] then justify(not(wicked,Man2)).
+assertion(day(today,weekday)).
+assertion(see(fin,movie)).
+assertion(not(wicked,tom)).
+run.
+assertion(familiar(tom,fin)).
+run.

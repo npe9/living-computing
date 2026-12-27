@@ -391,7 +391,7 @@ file restored by copy and compared with cmp; the table is also in
 | end_of_input/1: terms only | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_object_bytes, test_path_dialog, test_replay, test_write_then_read |
 | getb/3: N one less | the same seven |
 | link_counter/2 answers 2 | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_path_dialog, test_replay, test_write_then_read |
-| make_only/3: a taken name not refused | test_write_over_a_file_refuses |
+| make_only/3: a taken name not refused | test_write_over_a_file |
 | row_files: text not home_bytes (a space added) | test_adapter_off, test_adapter_refusal_stops, test_library_restored, test_path_dialog, test_replay, test_row_files |
 | get_string/3: the month after | the same six as link_counter |
 
@@ -406,8 +406,8 @@ Labels of this step: 23 models INTERPOLATED (selector HELD, bodies OURS;
 date form); OURS: the routing by code, the tree's placement of the
 archive's bytes, the two readings of end_of_input, the `deleted` list.
 
-Open: remove/3 and undelete/3 (a write over an existing file) are not
-stood in and refuse. The RETURN at the title screen (settled by the
+Open: remove/3 and undelete/3 (a write over an existing file) were not
+stood in and refused; they are since 2026-12-27 (cbcdss). The RETURN at the title screen (settled by the
 next step). Raising a frame itself still lifts it whole.
 
 **The title step: the RETURN, and on to the Top Menu (2026-11-28).** The

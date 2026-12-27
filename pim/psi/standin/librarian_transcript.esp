@@ -25,7 +25,11 @@ attribute window := 0, pending := "";
 % ` end.` (a putf/3 with no newline after it, following `Saving
 % <id>...`'s putl, ds_bep.esp:2096-2103) ends its own line instead of
 % starting the next command's
-% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS).
+% INTERPOLATED (selector HELD COPY, the held library_utility's output call; body OURS)
+% (2026-12-26: an open ` end.` ends its own line before the next one, when
+% one save has several classes)
+:putl(T, S) :- P = T!pending, equal_string(P, " end."), !,
+        T!pending := "", :putl(T!window, P), :putl(T!window, S);
 :putl(T, S) :- !,
         :append(#string, [T!pending, S], L),
         T!pending := "",
@@ -41,7 +45,7 @@ attribute window := 0, pending := "";
 :flash(_) :- !;
 % INTERPOLATED (selector OURS, body OURS): the open line finished.
 :ended(T) :- T!pending == "", !;
-:ended(T) :- :putl(T, "");
+:ended(T) :- P = T!pending, T!pending := "", :putl(T!window, P);
 
 local
 

@@ -1,0 +1,119 @@
+{
+ "about": "psi/readme/pmonitor.md (2026-12-26): what pmonitor's ESP half needed; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_pmonitor.py"
+ ],
+ "injections": [
+  {
+   "name": "held_poll_never_answered",
+   "file": "psi/app_link.py",
+   "old": "out, held[:] = held + out, []\n",
+   "new": "held[:] = []\n",
+   "expect": [
+    "setUpClass",
+    "test_chart_is_the_figure",
+    "test_chart_is_the_simulators",
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "menu_does_not_scroll",
+   "file": "psi/esp_c_standins.py",
+   "old": "nth(Column, R + W!first_item, Item);",
+   "new": "nth(Column, R, Item);",
+   "expect": [
+    "setUpClass"
+   ]
+  },
+  {
+   "name": "no_quarter_turn",
+   "file": "psi/esp_c_standins.py",
+   "old": "('set', [dx - y, dy + x, 1, 1])",
+   "new": "('set', [dx + y, dy + x, 1, 1])",
+   "expect": [
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "text_left_behind",
+   "file": "psi/esp_c_standins.py",
+   "old": "fills = [('reset', [sx, sy, w, h])]",
+   "new": "fills = []",
+   "expect": [
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "units_of_one_dot",
+   "file": "psi/esp_c_standins.py",
+   "old": ":get_inside_units(W, Cw, Ch) :- :cell_of(#window_pane, W!font, Cw, Ch);",
+   "new": ":get_inside_units(_, 1, 1);",
+   "expect": [
+    "test_chart_is_the_figure",
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "levels_out_of_step",
+   "file": "psi/pmonitor.py",
+   "old": "level(C / 2, Pt)",
+   "new": "level((C + 1) / 2, Pt)",
+   "expect": [
+    "test_chart_is_the_figure",
+    "test_charts",
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "no_outline",
+   "file": "psi/pmonitor.py",
+   "old": "        rectangle(W, X, Y, Wd, Ht, L, solid, Op);\n:draw",
+   "new": "        true;\n:draw",
+   "expect": [
+    "test_chart_is_the_figure",
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "fourth_shade_a_row_off",
+   "file": "psi/pmonitor.py",
+   "old": "level(4, dense_dotted)",
+   "new": "level(4, light_paint)",
+   "expect": [
+    "test_chart_is_the_figure",
+    "test_session_to_its_end"
+   ]
+  },
+  {
+   "name": "figure_of_49",
+   "file": "psi/test_pmonitor.py",
+   "old": "chart(steps(50, 16))",
+   "new": "chart(steps(49, 16))",
+   "expect": [
+    "test_chart_is_the_simulators"
+   ]
+  },
+  {
+   "name": "last_stacked_goal_first",
+   "file": "psi/test_pmonitor.py",
+   "old": "stack[c].insert(0, g)",
+   "new": "stack[c].append(g)",
+   "expect": [
+    "test_chart_is_the_simulators",
+    "test_charts",
+    "test_figure_names_its_run"
+   ]
+  },
+  {
+   "name": "atom_token_refuses",
+   "file": "psi/esp_c_standins.py",
+   "old": "if not isinstance(a, K.Var) and isinstance(a, K.Atom) != atom:",
+   "new": "if False:",
+   "expect": [
+    "test_chart_is_the_figure",
+    "test_charts",
+    "test_session_to_its_end"
+   ]
+  }
+ ]
+}

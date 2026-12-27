@@ -88,6 +88,33 @@ EXTRA_CLAIMS = ['pdss.tar.Z', 'vpim.tar.Z', 'psdpim.tar.Z', 'pimos.tar.Z', 'pkl1
                 'pimosobj.tar.Z', 'ifs/solver-prover/pimos/mgtp.tar.Z',
                 'ifs/kbms-clp/klic/bigqxt/server-org.tgz']
 
+# The PIMOS applications whose two halves run together (psi/pimos_esp.py,
+# IFS kind (a)): name -> its state, the numbers from its tape
+LINKED = {
+    'lsirout': ('RUNS-NO-ORACLE, both halves, INSTALL 2(4) to its end ({exchanges} exchanges, '
+                '{instructions:,} instr.): the held net routed, `A ={{1.606250E-2,1,0,1000}}` '
+                '(psi/readme/lsirout.md)'),
+    'aligndp': ('RUNS-NO-ORACLE, both halves, DEMO to `q` at END> ({exchanges} exchanges, '
+                '{instructions:,} instr.): the six triples aligned (psi/readme/aligndp.md)'),
+    'alignsa': ('RUNS-NO-ORACLE, both halves, DEMO to its CTRL-C and `a` ({exchanges} exchanges, '
+                '{instructions:,} instr.); with short loops (OURS input) to `exit(y)>`; `sa.` to '
+                'its own end not run, about 10^12 instr. (psi/readme/alignsa.md)'),
+    'colodex': ('RUNS-NO-ORACLE, both halves, `adder8:go.` to `q` ({exchanges} exchanges, '
+                '{instructions:,} instr.): a design of 1436 basic cells, 21 ns '
+                '(psi/readme/colodex.md)'),
+    'dulcinea': ('RUNS-DIFFERS, both halves, `gen(1).` with the good and the bad parameters to '
+                 '`quit` ({exchanges} exchanges, {instructions:,} instr.): the two texts '
+                 'nlc2.tex prints, sentence by sentence, and one paragraph more '
+                 '(psi/readme/dulcinea.md)'),
+}
+
+
+def linked_facts(name):
+    """the exchanges and PIMOS instructions of NAME's session tape"""
+    with open(os.path.join(PIM, 'psi', 'pimos_esp_tapes', name + '.json')) as f:
+        return json.load(f)['result']
+
+
 def sh(*a):
     return subprocess.run(a, capture_output=True, cwd=PIM).stdout
 
@@ -190,6 +217,21 @@ def env_of_catalogue(e):
     return 'other'
 
 # ---------------------------------------------------------------- rows
+
+# The PIMOS applications run whole, their KL1 half on PIMOS and their ESP
+# half on the PSI (psi/app_link.py, 2026-12-26 and -27; psi/readme/NAME.md,
+# psi/test_NAME.py).  ifs_apps.md section 3 has the KL1 half alone
+APP_LINKED = {
+    'argus_v': 'RUNS-MATCHES: the whole of its MANUAL',
+    'pax': 'RUNS-MATCHES: the parses its documentation prints',
+    'logisim': "RUNS-NO-ORACLE: its README's session to its end",
+    'desq': "RUNS-NO-ORACLE: its manual's session; the circuit found checked by itself",
+    'consort': "RUNS-NO-ORACLE: its session to its end, with desq's ESP",
+    'strtgysh': "RUNS-MATCHES: three of usage.tex's printed maps dot for dot, on 64 PEs",
+    'voronoi': "RUNS-MATCHES: the manual's figure, its 16 lines",
+    'cohlex': "RUNS-NO-ORACLE: its README's session to `finished co-HLEX`",
+}
+
 
 class Row:
     def __init__(s, rid, item, held, env, cls, status, nxt, bar, keys, claims=()):
@@ -306,14 +348,43 @@ def build():
                 # (colodex, 2026-12-15): the row stays open on its ESP half
                 cls = 'NEEDS-SIMPOS'
                 nxt = nxt.replace('none (done bar met)', 'the KL1 half done')
+        if name in LINKED:
+            # both halves run (psi/pimos_esp.py, 2026-12-26): the tape's facts
+            cls, st, nxt = 'DONE', LINKED[name].format(**linked_facts(name)), 'none (done bar met)'
+            if st.startswith('RUNS-DIFFERS'):
+                cls, nxt = 'RUNS-DIFFERS', 'the difference (psi/readme/%s.md)' % name
         if name in ('mendels', 'kl1graph'):
             cls = 'IN-FLIGHT'
             nxt = ('MENDELS agent in flight: `psi/MENDELS_STATE.md`' if name == 'mendels' else
                    'kl1graph agent in flight (bring-up from its compiled checkpoint)')
+        if name == 'gog_kl1':
+            # 2026-12-27 (psi/readme/gog_kl1.md, psi/test_gog_kl1.py)
+            cls = 'DONE'
+            st = ('INSTALL.e\'s make.com compiles the 48 modules on ref/native; 228 ESP classes compile '
+                  '(none refused); OPERATION.e\'s session runs to its end, every '
+                  'step, GOG playing white on 4 PEs (RUNS-NO-ORACLE), 6.3\'s judgement as it says')
+            nxt = 'none (done bar met); the open items: psi/readme/gog_kl1.md'
+        if name in APP_LINKED:
+            cls, nxt = 'DONE', 'none (done bar met)'
+            st = APP_LINKED[name] + f'; psi/{name}.py on psi/app_link.py; the KL1 half alone: ' + st
+        if name == 'cbcdss':
+            # both halves linked, outside the sweep (2026-12-27)
+            cls = 'DONE'
+            st = 'both halves run (psi/cbcdss.py); three outputs equal to the held files'
+            nxt = 'none (done bar met: `psi/readme/cbcdss.md`)'
         bar = 'RUNS-MATCHES' if printed else 'RUNS-NO-ORACLE'
+        if name in APP_LINKED:
+            bar = APP_LINKED[name].split(':')[0]
+        if name == 'examds':
+            # 2026-12-27 (psi/readme/examds.md, psi/test_examds.py)
+            cls, bar = 'DONE', 'RUNS-MATCHES'
+            st = ('both halves linked, to the main menu\'s exit: the packet switch\'s broken part named, its '
+                  'seven outputs the authors\' recorded sequence; the learning writes the archive\'s '
+                  'mdl_tree3 and mdl_tree4 (RUNS-MATCHES); the simulator RUNS-NO-ORACLE')
+            nxt = 'full_adder.mdl not held; the editor and the learning\'s windows not driven: psi/readme/examds.md'
         if name == 'objects':
             bar = 'RUNS-NO-ORACLE'
-        e1 = bool(at_budget) and name not in ('mendels',)
+        e1 = bool(at_budget) and name not in ('mendels',) and name not in LINKED and name not in APP_LINKED
         spent = max(js.get(x, {}).get('instructions', 0) or 0 for x in [name] + vs)
         arch = NL + 'ifs/' + r['arch']
         rows.append(Row('S:' + name, f'{name} (No. {r["no"]})', '`ifs/' + r['arch'] + '`',
@@ -357,6 +428,16 @@ def build():
                   'psi/readme/knov.md); inference, contradiction detection and the database Modify run '
                   'once each (the manual prints XX: no oracle)')
             nxt = 'hypothesis Save and the debug inference mode not driven: psi/readme/knov.md'
+        if name == 'kappa2':
+            # 2026-12-26 (psi/readme/kappa2.md, psi/test_kappa2.py)
+            cls = 'DONE'
+            st = ('compiled from the held source (770 classes, 18 of them from kappa.ptf); the manual\'s session '
+                  'runs from login to TERMINATE on kl0 with the stand-ins: volume, files, database, RUNNING, the '
+                  'schema gene, the loading utility, a user, a report, SHUTDOWN; Table A\'s Case 1 and Case 2 '
+                  '(6.2.1) and the records of 5.3.2 read back match (RUNS-MATCHES; differences listed in '
+                  'psi/readme/kappa2.md)')
+            nxt = ('NF2 TABLE USER I/F stops as its window opens; BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE and '
+                   'DATABASE CHECKER open, not driven: psi/readme/kappa2.md')
         if name == 'utter':
             # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py); re-run 2026-12-10; done bar 2026-12-26
             cls = 'DONE'
@@ -458,7 +539,7 @@ def build():
             # 2026-12-12 (psi/readme/kwic_esp.md, psi/test_kwic_esp.py)
             cls = 'PARTIAL'
             st = ('espc over the held kwic-esp-002 source: 109 classes, 107 compiled (+5 OURS), 0 dropped, '
-                  '151 predicates refused (160 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
+                  '148 predicates refused (157 with the OURS built-ins off: espc compiles new_atom/1 and value/2 since F6-15); from "KWIC" (OURS place) the '
                   'top menu "KWIC system_N" with the five items of kwman.tex Fig. fiKwSysRoot, and its exit; '
                   'INSTALL (4) dtc and INSTALL (5) dbm in the shell to their ends on the held subset 5G.cil '
                   '+ db/idiom (db29s##declaration_table, dic and its indexes catalogued and saved; '
@@ -527,7 +608,7 @@ def build():
                    'psi/readme/euod.md')
         rows.append(Row('E:' + name, f'{cat[no]["name"][:60]} (No. {no})',
                         ', '.join('`' + f[len(NL):] + '`' for f in files), 'SIMPOS', cls, st, nxt,
-                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp') else 'RUNS-NO-ORACLE',
+                        'RUNS-MATCHES' if name in ('chal', 'txtstrct', 'knov', 'disc', 'cal_esp', 'kappa2') else 'RUNS-NO-ORACLE',
                         [name], files))
 
     # C: catalogue entries with no sweep or census row

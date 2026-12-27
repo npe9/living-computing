@@ -1,0 +1,163 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_reader, a line of the SAM
+% language made a term.
+%
+% DOCUMENTED: IFS 27 abstract, "Interpreter/Evaluator: Reads and interprets
+% mathematical expressions together with commands for algebraic
+% computations"; "a programming language SAM and its interpreter/evaluator".
+% docs/recreation_plan.md A3 (from the 5L-10 paper, which cannot be read
+% here): the user language is Prolog-like.  TM-698 p. 6, p. 8 print
+% resultant(f(x - 2y), f(y), y), G, H, test(G+H) and x^5 for the C prototype.
+% No document at hand prints SAM's grammar.
+% INFERENCE: Prolog's: a name with a small first letter is a constant (a
+% variable of polynomials), one with a capital a variable of the language,
+% Prolog's operators and lists, ^ for a power, a full stop at the end.
+% OURS: the priorities where Prolog has none (below), % to the line's end a
+% comment, no quoted atoms.
+% THE TERMS: an integer (sam_integer's form); {v, Name}; {a, Name}; {s,
+% String}; {c, F, Args}; a list.
+% LABEL: INFERENCE
+
+class sam_reader has
+
+% Term from a list of character codes that ends with a full stop.  Fails
+% on what is not a term.
+:term(_, Codes, Term) :- !, tokens(Codes, Ts), parse(1200, Ts, T, [stop]), Term = T;
+% the codes have a full stop at the end (of a token, not inside a comment)
+:complete(_, Codes) :- !, tokens(Codes, Ts), last(Ts, stop);
+:empty(_, Codes) :- !, tokens(Codes, []);
+
+local
+
+last([X], X) :- !;
+last([_ | T], X) :- last(T, X);
+
+tokens([], []) :- !;
+tokens([C | Cs], Ts) :- blank(C), !, tokens(Cs, Ts);
+tokens([#"%" | Cs], Ts) :- !, to_line_end(Cs, Cs1), tokens(Cs1, Ts);
+tokens([C | Cs], [T | Ts]) :- digit(C, D), !, digits(Cs, Ds, Cs1), :from_digits(#sam_integer, [D | Ds], N), T = {n, N}, tokens(Cs1, Ts);
+tokens([C | Cs], [T | Ts]) :- small(C), !, letters(Cs, L, Cs1), atom_of([C | L], A), T = {a, A}, tokens(Cs1, Ts);
+tokens([C | Cs], [T | Ts]) :- capital(C), !, letters(Cs, L, Cs1), atom_of([C | L], A), T = {v, A}, tokens(Cs1, Ts);
+tokens([Q | Cs], [{s, S} | Ts]) :- quote(Q), !, quoted(Cs, L, Cs1), :list_to_string(#symbolizer, L, S), tokens(Cs1, Ts);
+tokens([#"." | Cs], [T | Ts]) :- !, T = stop, tokens(Cs, Ts);
+tokens(Cs, [{o, O} | Ts]) :- sign(Cs, O, Cs1), tokens(Cs1, Ts);
+
+% the double quote and the blank, in the one-byte code too
+quote(8521) :- !;
+quote(34);
+
+blank(#" ") :- !;
+blank(32) :- !;
+blank(10) :- !;
+blank(9);
+
+to_line_end([], []) :- !;
+to_line_end([10 | Cs], Cs) :- !;
+to_line_end([_ | Cs], Cs1) :- to_line_end(Cs, Cs1);
+
+digit(C, D) :- C >= #"0", C =< #"9", D = C - #"0";
+
+digits([C | Cs], [D | Ds], Cs1) :- digit(C, D0), !, D = D0, digits(Cs, Ds, Cs1);
+digits(Cs, [], Cs);
+
+small(C) :- C >= #"a", C =< #"z";
+
+capital(C) :- C >= #"A", C =< #"Z", !;
+capital(#"_");
+
+letters([C | Cs], [C | L], Cs1) :- letter(C), !, letters(Cs, L, Cs1);
+letters(Cs, [], Cs);
+
+letter(C) :- small(C), !;
+letter(C) :- capital(C), !;
+letter(C) :- digit(C, _);
+
+atom_of(L, A) :- :list_to_string(#symbolizer, L, S), :enter_atom(#symbolizer, A, S);
+
+quoted([Q | Cs], [], Cs) :- quote(Q), !;
+quoted([C | Cs], [C | L], Cs1) :- quoted(Cs, L, Cs1);
+
+sign([#":", #"-" | Cs], (:-), Cs) :- !;
+sign([#":", #"=" | Cs], (:=), Cs) :- !;
+sign([#"=", #"=" | Cs], (==), Cs) :- !;
+sign([#"=", #"<" | Cs], (=<), Cs) :- !;
+sign([#">", #"=" | Cs], (>=), Cs) :- !;
+sign([#"-", #">" | Cs], (->), Cs) :- !;
+sign([#"\", #"=", #"=" | Cs], (\==), Cs) :- !;
+sign([#"\", #"+" | Cs], not, Cs) :- !;
+sign([#"=" | Cs], (=), Cs) :- !;
+sign([#"<" | Cs], (<), Cs) :- !;
+sign([#">" | Cs], (>), Cs) :- !;
+sign([#"+" | Cs], (+), Cs) :- !;
+sign([#"-" | Cs], (-), Cs) :- !;
+sign([#"*" | Cs], (*), Cs) :- !;
+sign([#"/" | Cs], (/), Cs) :- !;
+sign([#"^" | Cs], (^), Cs) :- !;
+sign([#"(" | Cs], open, Cs) :- !;
+sign([#")" | Cs], close, Cs) :- !;
+sign([#"[" | Cs], open_list, Cs) :- !;
+sign([#"]" | Cs], close_list, Cs) :- !;
+sign([#"|" | Cs], bar, Cs) :- !;
+sign([#"," | Cs], comma, Cs) :- !;
+sign([#";" | Cs], (;), Cs) :- !;
+sign([#"!" | Cs], cut, Cs);
+
+% name, priority, the priorities its left and right side may have
+infix({o, (:-)}, (:-), 1200, 1199, 1199) :- !;
+infix({o, (;)}, (;), 1100, 1099, 1100) :- !;
+infix({o, (->)}, (->), 1050, 1049, 1050) :- !;
+infix({o, comma}, and, 1000, 999, 1000) :- !;
+infix({o, (+)}, (+), 500, 500, 499) :- !;
+infix({o, (-)}, (-), 500, 500, 499) :- !;
+infix({o, (*)}, (*), 400, 400, 399) :- !;
+infix({o, (/)}, (/), 400, 400, 399) :- !;
+infix({a, mod}, mod, 400, 400, 399) :- !;
+infix({o, (^)}, (^), 200, 199, 200) :- !;
+infix({o, O}, O, 700, 699, 699) :- comparison(O);
+
+comparison(:=) :- !;
+comparison(==) :- !;
+comparison(\==) :- !;
+comparison(=<) :- !;
+comparison(>=) :- !;
+comparison(=) :- !;
+comparison(<) :- !;
+comparison(>);
+
+% parse(P, Ts, T, Rest): the longest term of a priority =< P
+parse(P, Ts, T, Rest) :- primary(P, Ts, T0, P0, Ts1), more(P, T0, P0, Ts1, T, Rest);
+
+more(P, L, Pl, [O | Ts], T, Rest) :- infix(O, F, Q, Ql, Qr), Q =< P, Pl =< Ql, parse(Qr, Ts, R, Ts1), !, more(P, {c, F, [L, R]}, Q, Ts1, T, Rest);
+more(_, T, _, Ts, T, Ts);
+
+primary(_, [{n, N} | Ts], N, 0, Ts) :- !;
+primary(_, [{v, A} | Ts], {v, A}, 0, Ts) :- !;
+primary(_, [{s, S} | Ts], {s, S}, 0, Ts) :- !;
+primary(_, [{a, A}, {o, open} | Ts], T, 0, Rest) :- !, arguments(Ts, As, Rest), T = {c, A, As};
+primary(P, [{a, not} | Ts], {c, not, [T]}, 900, Rest) :- P >= 900, !, parse(900, Ts, T, Rest);
+primary(_, [{a, A} | Ts], {a, A}, 0, Ts) :- !;
+primary(_, [{o, cut} | Ts], cut, 0, Ts) :- !;
+primary(_, [{o, open} | Ts], T, 0, Rest) :- !, parse(1200, Ts, T, [{o, close} | Rest]);
+primary(_, [{o, open_list}, {o, close_list} | Ts], T, 0, Rest) :- !, T = [], Rest = Ts;
+primary(_, [{o, open_list} | Ts], T, 0, Rest) :- !, elements(Ts, T, Rest);
+% - T: Prolog's reading -x^2 = -(x^2) and -x*y = (-x)*y give one value here;
+% a term of priority 200 is taken
+primary(P, [{o, (-)} | Ts], T, 200, Rest) :- P >= 200, !, parse(200, Ts, T1, Rest), minus(T1, T);
+primary(P, [{o, not} | Ts], {c, not, [T]}, 900, Rest) :- P >= 900, !, parse(900, Ts, T, Rest);
+primary(P, [{o, (:-)} | Ts], {c, (:-), [T]}, 1200, Rest) :- P >= 1200, parse(1199, Ts, T, Rest);
+
+minus(N, M) :- integer(N), !, M = 0 - N;
+minus({big, S, L}, {big, S1, L}) :- !, S1 = 0 - S;
+minus(T, {c, minus, [T]});
+
+arguments(Ts, [A | As], Rest) :- parse(999, Ts, A, Ts1), more_arguments(Ts1, As, Rest);
+
+more_arguments([{o, comma} | Ts], As, Rest) :- !, arguments(Ts, As, Rest);
+more_arguments([{o, close} | Ts], [], Ts);
+
+elements(Ts, [A | As], Rest) :- parse(999, Ts, A, Ts1), more_elements(Ts1, As, Rest);
+
+more_elements([{o, comma} | Ts], As, Rest) :- !, elements(Ts, As, Rest);
+more_elements([{o, bar} | Ts], As, Rest) :- !, parse(999, Ts, As, [{o, close_list} | Rest]);
+more_elements([{o, close_list} | Ts], [], Ts);
+
+end.

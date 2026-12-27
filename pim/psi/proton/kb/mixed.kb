@@ -1,0 +1,23 @@
+%  A MIXED source (TR-226 PDF p11, p21 Fig. 7; TM-189 PDF p7), OURS: `mixed`
+%  as the type's word; with no forward rule applicable the backward rules
+%  are asked for what the forward patterns lack.
+te animal attribute covering food kind end.
+te mammal attribute sure end.
+te carnivore attribute sure end.
+
+make(te:animal:_#(covering^hair, food^meat)).
+
+ks : zoo, strategy : do1, type : mixed.
+tiger ::
+        hit : single, te:mammal:_#(sure^yes), te:carnivore:_#(sure^yes)
+==>
+        {nl, write("perhaps a tiger")}.
+bird ::
+        hit : single, te:animal:_#(covering^feathers)
+==>
+        {nl, write("a bird")}.
+hair ::
+        propose(te:mammal:_#(sure^yes)) <== te:animal:_#(covering^hair).
+meat ::
+        propose(te:carnivore:_#(sure^yes)) <== te:animal:_#(food^meat).
+end.

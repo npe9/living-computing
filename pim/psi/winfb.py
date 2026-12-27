@@ -356,6 +356,8 @@ class Frame:
         # bitmap memory, 16-bit words (an array: 1,310,720 of them; the
         # rules index it as they indexed the list)
         self.save = array.array('H', bytes(2 * save_words))
+        # SAVE_SLOTS of them, the board's; a driver of the software model may
+        # give its frame up to 256 (examds, 2026-12-27: 33 windows at once)
         self.slots = [None] * SAVE_SLOTS
         self.font = font
         # the host's font table (the 2026-12-09 EXTENSION, OURS: font ids
@@ -508,7 +510,7 @@ class Frame:
     def save_area(self, sid, x, y, w, h, base):
         if self.wide():
             sid, base = sid & 0xff, (sid >> 8) << 16 | base     # THE WIDE BASE
-        if sid >= SAVE_SLOTS:
+        if sid >= len(self.slots):
             return BADSAVE
         if x >= W or y >= H or w == 0 or h == 0:
             w = h = 0
@@ -531,7 +533,7 @@ class Frame:
         return OK
 
     def restore(self, sid, r):
-        if sid >= SAVE_SLOTS:
+        if sid >= len(self.slots):
             return BADSAVE
         if self.slots[sid] is None:
             return NOSAVE

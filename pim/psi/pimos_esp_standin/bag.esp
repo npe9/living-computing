@@ -1,0 +1,30 @@
+% SCAFFOLDING stand-in for SIMPOS's class `bag`, compiled by psi/espc.py
+% into the package `simpos` for the runners of psi/pimos_esp.py only.  It
+% is NOT SIMPOS: the class is lost (docs/simpos/required/classes.tsv bag:
+% create/3, add/2, get_contents/2).  lsirout's GRAPHIC.esp keeps the
+% routed lines in two (`:create(#bag,Net_h_pool,[])`, `:add(Obj!net_h_data,
+% F_L_DATA)`, `:get_contents(Obj!net_h_data,F_NHD)`, then melted one by one).
+
+class bag has
+
+% LABEL: INTERPOLATED (selector and arguments USAGE GRAPHIC.esp; body OURS)
+:create(Class, Bag, Contents) :- :new(Class, Bag), kept(Contents, F), Bag!contents := F;
+
+instance
+
+attribute contents := [];
+
+% LABEL: INTERPOLATED (selector USAGE; the order, oldest first, OURS)
+:add(Bag, X) :- melt(Bag!contents, L), joined(L, [X], M), freeze(M, F), Bag!contents := F;
+% LABEL: INTERPOLATED (selector USAGE; body OURS)
+:get_contents(Bag, L) :- melt(Bag!contents, L);
+
+local
+
+kept(L, F) :- list(L), !, freeze(L, F);
+kept(L, L);
+
+joined([], L, L) :- !;
+joined([X | R], L, [X | S]) :- joined(R, L, S);
+
+end.

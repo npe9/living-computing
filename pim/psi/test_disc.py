@@ -208,6 +208,7 @@ class Units(unittest.TestCase):
         v = K.Var()
         eq = K.Vec([K.Atom('='), v, K.Atom('a')])
         for f, x, want in ((disc.builtin_is_builtin, eq, 'proceed'),
+                           (disc.builtin_is_builtin, K.Vec([K.Atom('unify'), v, 1]), 'proceed'),
                            (disc.builtin_is_builtin, K.Vec([K.Atom('foo'), 1]), 'fail')):
             m = M(x)
             f(m)

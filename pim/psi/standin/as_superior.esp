@@ -128,6 +128,15 @@ attribute has_inferiors := yes, inferiors := [], shown_inferiors := [];
 % LABEL: INFERENCE (the meaning from the one held caller)
 :read_with_code(S, Data, Code) :- :get(S!buffer, {_, Data, Code, _, _});
 
+% :read_with_code(S, ^Source, ^Data, ^Code) -- cbcdss (IFS No.69,
+% 2026-12-27): cont_ana.esp:29-31 `:read_with_code(TopW,SW,ID,_), (SW ==
+% Win, ...)`, cont_spe.esp:151-157 (Data an item's id, Code the click's).
+% TM-125's menu list names read_with_code/3,4 (above): read/6 without the
+% dot.
+% LABEL: INTERPOLATED (selector USAGE cbcdss; the meaning INFERENCE, as
+% read_with_code/3; body OURS)
+:read_with_code(S, Source, Data, Code) :- :get(S!buffer, {Source, Data, Code, _, _});
+
 % :read_sense(S, ^Source, ^Data, ^Code, ^X, ^Y) -- MENDELS's census-30
 % gaps (2026-12-01).  INTERPOLATED (selector USAGE MENDELS garnet_win.esp
 % :743 read_window/3 `:read_sense(Base,Source_win,Data,InData,_,_)` in a

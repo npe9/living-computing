@@ -1,0 +1,142 @@
+{
+ "about": "psi/readme/qute.md (REC-A4, Qute version 1.0 rebuilt from TR-106): the evaluator, the reader and the top level; re-run by tools/inject_run.py",
+ "tests": [
+  "psi/test_qute.py"
+ ],
+ "injections": [
+  {
+   "name": "local_binding_escapes_the_if_part",
+   "file": "psi/qute.py",
+   "old": "        if real(v.owner) is w:\n            v.ref = t",
+   "new": "        if True:\n            v.ref = t",
+   "expect": [
+    "test_p32_primes",
+    "test_p37_magic_series",
+    "test_p39_hamming",
+    "test_part1_examples"
+   ]
+  },
+  {
+   "name": "if_part_commits_with_bindings",
+   "file": "psi/qute.py",
+   "old": "        if u.done and not u.local and u.into is None:",
+   "new": "        if u.done and u.into is None:",
+   "expect": [
+    "test_p32_primes",
+    "test_p37_magic_series",
+    "test_p39_hamming",
+    "test_part1_examples"
+   ]
+  },
+  {
+   "name": "no_wake_on_bind",
+   "file": "psi/qute.py",
+   "old": "        self.queue.extend(tasks)\n",
+   "new": "        pass\n",
+   "expect": [
+    "test_part1_examples"
+   ]
+  },
+  {
+   "name": "lifo_queue",
+   "file": "psi/qute.py",
+   "old": "            w, f, a = self.queue.popleft()",
+   "new": "            w, f, a = self.queue.pop()",
+   "expect": [
+    "test_p17_if_part_evaluated_once",
+    "test_p32_primes",
+    "test_p39_hamming"
+   ]
+  },
+  {
+   "name": "scope_hash_ignored",
+   "file": "psi/qute.py",
+   "old": "            env, up = env.up, up - 1\n",
+   "new": "            up = 0\n",
+   "expect": [
+    "test_p17_if_part_evaluated_once",
+    "test_p22_trace",
+    "test_p24_debugger_session",
+    "test_p28_queen",
+    "test_p30_qsort",
+    "test_p32_primes",
+    "test_p34_missionaries",
+    "test_p37_magic_series",
+    "test_p39_hamming",
+    "test_p41_expansion",
+    "test_part1_examples"
+   ]
+  },
+  {
+   "name": "else_in_inner_scope",
+   "file": "psi/qute.py",
+   "old": "self.ev, e[3], env, w, k))",
+   "new": "self.ev, e[3], Frame(env, w), w, k))",
+   "expect": [
+    "test_p22_trace",
+    "test_p24_debugger_session",
+    "test_p28_queen",
+    "test_p30_qsort",
+    "test_p32_primes",
+    "test_p34_missionaries",
+    "test_p37_magic_series",
+    "test_p39_hamming",
+    "test_p41_expansion"
+   ]
+  },
+  {
+   "name": "global_unifies_with_any_global",
+   "file": "psi/qute.py",
+   "old": "                if a.name != b.name:\n                    return False",
+   "new": "                pass",
+   "expect": [
+    "test_part1_examples"
+   ]
+  },
+  {
+   "name": "function_names_not_compared",
+   "file": "psi/qute.py",
+   "old": "            return x == y\n",
+   "new": "            return True\n",
+   "expect": [
+    "test_part1_examples"
+   ]
+  },
+  {
+   "name": "minus_goes_left",
+   "file": "psi/qute.py",
+   "old": "            return ('op', op, a, self.binop1())",
+   "new": "            a = ('op', op, a, self.binop2())\n            return a if not self.at('+', '-') else ('op', self.take()[1], a, self.binop1())",
+   "expect": [
+    "test_part1_examples"
+   ]
+  },
+  {
+   "name": "variable_operand_fails",
+   "file": "psi/qute.py",
+   "old": "            if type(x) not in (int, Var):",
+   "new": "            if type(x) is not int:",
+   "expect": [
+    "test_part1_examples"
+   ]
+  },
+  {
+   "name": "trace_number_not_kept",
+   "file": "psi/qute.py",
+   "old": "                n, self.ncalls = self.ncalls, self.ncalls + 1",
+   "new": "                n, self.ncalls = self.ncalls, 0",
+   "expect": [
+    "test_p24_debugger_session"
+   ]
+  },
+  {
+   "name": "compile_runs_statements",
+   "file": "psi/qute.py",
+   "old": "execute=name == 'consult')",
+   "new": "execute=True)",
+   "expect": [
+    "test_p20_consult_compile"
+   ]
+  }
+ ]
+}

@@ -128,6 +128,38 @@ python3 -I psi/test_mendels.py
 
 echo "=== PSI side: kl1graph (IFS No.7, PP), its KL1 half on PIMOS and its ESP half on the PSI (the live run's tape replayed, the live run opt-in) ==="
 python3 -I psi/test_kl1graph.py
+echo "=== kl1graph again: a KL1 program stepped to its termination (replayed) ==="
+python3 -I psi/test_kl1graph_link.py
+echo "=== ExReps (IFS No.6): its ESP half replayed against three live 2-PE runs ==="
+python3 -I psi/test_exreps.py
+echo "=== pmonitor: its ESP half replayed against two live runs; the manual's printed chart, dot for dot ==="
+python3 -I psi/test_pmonitor.py
+echo "=== gpsstap (IFS No.60): its ESP half replayed against two live runs, the plans checked against the example's files ==="
+python3 -I psi/test_gpsstap.py
+echo "=== Kappa-P (IFS No.13): its ESP half replayed against the live run, its answers and reports against the printed ones ==="
+python3 -I psi/test_kappa_p.py
+
+echo "=== PSI side: the PIMOS applications with one or two ESP files (IFS kind (a), psi/readme/pimos_esp.md), both halves (the live runs' tapes replayed, the live runs opt-in) ==="
+python3 -I psi/test_lsirout.py
+python3 -I psi/test_aligndp.py
+python3 -I psi/test_colodex.py
+python3 -I psi/test_dulcinea.py
+python3 -I psi/test_alignsa.py
+echo "=== PSI side: GOG, the parallel version (IFS No.53), its KL1 half on PIMOS (ref/native) and its ESP half on the PSI (the live runs' tapes replayed, the live run opt-in) ==="
+python3 -I psi/test_gog_kl1.py
+echo "=== lost programs rebuilt from their reports: Qute (TR-106); EPSILON/One (TM-746) on SIMPOS; the KL1 ones of ref/rcn on PDSS ==="
+python3 -I psi/test_qute.py
+python3 -I psi/test_epsilon.py
+for t in ref/rcn/test_*.py; do python3 "$t"; done
+
+echo "=== PSI side: seqanal, sme and celplace (IFS No.68, 32, 57; psi/app_link.py), both halves (the live runs' tapes replayed), and the constructs they added ==="
+python3 -I psi/test_linked_constructs.py
+python3 -I psi/test_seqanal.py
+python3 -I psi/test_sme.py
+python3 -I psi/test_celplace.py
+
+echo "=== PSI side: cbcdss (IFS No.69, CAR), its KL1 half on PIMOS and its ESP half on the PSI (the live runs' tapes replayed, the live run opt-in; two outputs equal to the held files) ==="
+python3 -I psi/test_cbcdss.py
 
 echo "=== the gap register and the per-method stand-in audit (tools/gaps.py --check: docs/gaps.md and docs/simpos/standin_audit.tsv equal a fresh run; tools/test_gaps.py) ==="
 python3 tools/gaps.py --check
@@ -171,9 +203,24 @@ python3 -I psi/test_tutorial_me.py
 
 echo "=== PSI side: CHAL (IFS No.15), the first SIMPOS-only application: the README's session to halt, its solutions matched (psi/readme/chal.md) ==="
 python3 -I psi/test_chal.py
+echo "=== PSI side: SAM (IFS No.27), reconstructed: the reports' printed results, a session from the system menu (psi/readme/sam.md) ==="
+python3 -I psi/test_sam.py
+
+echo "=== PSI side: Kappa-II (IFS No.12): the manual's session from login to TERMINATE, Table A's searches and the example records matched (psi/readme/kappa2.md) ==="
+python3 -I psi/test_kappa2.py
 
 echo "=== PSI side: SIMPOS's file manipulator and the Librarian's Execute/Save/Load/Classes/Info, from the system menu (psi/readme/simpos_tools.md) ==="
 python3 -I psi/test_simpos_files.py
+echo "=== PSI side: the Librarian's 5.0 menus, packages and environments (psi/readme/simpos_tools.md §2b) ==="
+python3 -I psi/test_librarian_menus.py
+echo "=== PSI side: the spooler manipulator, virtual_printer, the file manipulator's pattern search (psi/readme/simpos_tools.md §1a) ==="
+python3 -I psi/test_spooler.py
+echo "=== PSI side: the printer system: HARDCOPY, printer, remote print (psi/readme/spooler.md) ==="
+python3 -I psi/test_printing.py
+echo "=== PSI side: the Coordinator of TR-061: the printed table, the experts, the meta-commands (psi/readme/coordinator.md) ==="
+python3 -I psi/test_coordinator.py
+echo "=== PSI side: PROTON, rebuilt from TR-226 / TR-281 / TR-227 / TM-189: the printed ESP, the probing menus, the farmer program (psi/readme/proton.md) ==="
+python3 -I psi/test_proton.py
 
 echo "=== PSI side: SIMPOS as a development environment: the apps' sources in the tree, the host disk (two sessions, take-back replay), the edit-recompile loop for CHAL and a stand-in (psi/readme/simpos_disk.md) ==="
 python3 -I psi/test_simpos_disk.py
@@ -196,6 +243,20 @@ echo "=== PSI side: CAL in ESP (IFS No.19): espc over cal2.12, the CAL window, F
 python3 -I psi/test_cal_esp.py
 echo "=== PSI side: the PSI font editor (REC-S19) rebuilt from TM-112 and TM-115: the system-menu item, TM-112 ch. 3's first trip, screens vs PDF p25, a glyph saved and read back equal (psi/readme/font_editor.md) ==="
 python3 -I psi/test_font_editor.py
+echo "=== PSI side: ASTRON (RCN-astron) rebuilt from TM-587: the ATMS and rule solver, Figs. 9-11 node for node, labels against brute force (psi/readme/astron.md) ==="
+python3 -I psi/test_astron.py
+echo "=== PSI side: the FGHC system v1.33 (RCN-fghc_system) rebuilt from TM-177: the guide's session, Compiler window, tracer and algorithmic debugger (psi/readme/fghc.md) ==="
+python3 -I psi/test_fghc.py
+echo "=== PSI side: SEMACS (RCN-semacs) rebuilt from TM-784 and TM-639: the manual's worked examples, screens, guide and tree window on our Pmacs (psi/readme/semacs.md) ==="
+python3 -I psi/test_semacs.py
+echo "=== KL1: FLIB v1.0 (RCN-flib) rebuilt from TR-529: every predicate of the manual's index and section 9's printed programs, on PDSS (skipped unless ref/pdss/modern.sh native made it) and, with FLIB_SNAP, PIMOS (ref/flib/README.md) ==="
+python3 -I ref/flib/test_flib.py
+echo "=== PSI side: the PSI graphics tool (TM-785): every figure, both edit menus, the files; p28-40's generated program run, its window equal to the canvas (psi/readme/drawing.md) ==="
+python3 -I psi/test_drawing.py
+echo "=== PSI side: the formula editor (TR-171): the appendix's session and derivation line for line (psi/readme/formula.md) ==="
+python3 -I psi/test_formula.py
+echo "=== PSI side: Edips (TR-057, TR-087, TM-143 and TM-126's screens) (psi/readme/edips.md) ==="
+python3 -I psi/test_edips.py
 echo "=== PSI side: KWIC in ESP (IFS No.47): espc over kwic-esp-002, the top menu and its exit, INSTALL (4) dtc in the shell, the keyword sheet's stop (psi/readme/kwic_esp.md) ==="
 python3 -I psi/test_kwic_esp.py
 echo "=== PSI side: CIL v4.0 and SPEC (IFS No.40): espc over the held source, cil_install's SPEC compiler to its end, the workspace in the cil environment and the manual's goal A => {a/1}, B => 1 (psi/readme/cil.md) ==="
@@ -210,10 +271,16 @@ echo "=== PSI side: Pmacs's documented features (IPSJ 114007, the CIL manual's c
 python3 -I psi/test_pmacs.py
 echo "=== PSI side: Pmacs's kana-kanji conversion (IPSJ 114007 §4, SKK-JISYO as the dictionary) and its mark drawn (docs/simpos/subsystems/pmacs.md §9 row J, §4.2) ==="
 python3 -I psi/test_pmacs_kanji.py
+echo "=== PSI side: Pmacs's further commands (docs/simpos/subsystems/pmacs.md §9.7) ==="
+python3 -I psi/test_pmacs_commands.py
 echo "=== PSI side: the Pmacs follow-ups: the converted text underlined, the keyboard handler's conversion in every window (PF10, PF0-PF6), pmacs_window set_label_font/2 on the inferior form, the visited buffer flashed (docs/simpos/subsystems/pmacs.md §9.6) ==="
 python3 -I psi/test_pmacs_followups.py
 echo "=== PSI side: the font sweep: no missing-glyph box, the default font's partner, the band's kanji, the committed screens (psi/fonts/README.md) ==="
 python3 -I psi/test_font_sweep.py
+echo "=== PSI side: QUIXOTE (IFS No.11) on PIMOS and SIMPOS: its FEP sockets, the client's dialogue against the printed answers, the persistence manager's packets replayed (psi/readme/quixote.md) ==="
+python3 -I psi/test_quixote.py
+echo "=== PSI side: HELIC-II (IFS No.54) on PIMOS and SIMPOS: its linked session replayed, the screens, the engines' models (psi/readme/helic2.md) ==="
+python3 -I psi/test_helic2.py
 python3 -I tools/font_sweep.py check "$WINFB_MISSING_LOG" "$WINFB_PARTNER_LOG"
 python3 -I tools/font_sweep.py scan | tail -1
 unset WINFB_MISSING_LOG WINFB_PARTNER_LOG
@@ -231,6 +298,7 @@ python3 ref/pimm/ref_scsi.py
 
 echo "=== The FEP stand-in alone: the window's ungetb (history recall) and the user's files on the host (ref/pimm/fep_fs.py: write, versions, wildcards, directories, delete/undelete/purge/expunge) ==="
 python3 ref/pimm/test_fep_fs.py
+python3 -I ref/pimm/test_uncovered_ops.py
 
 echo "=== The FEP stand-in alone: the window device (titles, sizes, places, fonts, text buffers, who gets a typed line) and how ref/native/windows.py shows several windows ==="
 python3 ref/pimm/test_fep_windows.py
@@ -242,6 +310,11 @@ python3 ref/pimm/ref_node_alert.py
 python3 ref/pimm/ref_prio_list.py
 python3 ref/pimm/ref_prio_min.py
 python3 ref/pimm/ref_ifs_stops.py
+python3 ref/pimm/ref_string_move.py
+python3 ref/pimm/ref_merger_wait.py
+python3 ref/pimm/ref_merger_inputs.py
+echo "=== PIM/m reference models: a stream read by a goal and by a merger; eager read, unbound/2 and the binding order between 2 PEs (ref/pimm/ref_two_readers.py) ==="
+python3 ref/pimm/ref_two_readers.py
 echo "=== PIM/m reference model: S4's stale-hook fix ported (a parked goal is not woken by a hook left from a suspension on two variables; synthetic case and its injection, ref/pimm/stale_hook.py) ==="
 python3 -I ref/pimm/stale_hook.py
 python3 -I ref/pimm/stale_hook.py --inject
@@ -258,6 +331,8 @@ echo "=== Multicore S0 (docs/multicore_plan.md 6): KLIC's placed nq13/nq12/nq8 p
 python3 -I ref/pimm/s0_nq.py --check
 echo "=== IFS applications on PIMOS (docs/ifs_apps.md): the pinned outcome table, the printed results in their archives, the runner's injections ==="
 python3 -I ref/pimm/ifs_sweep.py --check
+echo "=== IFS PIMOS entries the sweep never had, and the FGCS'92 benchmarks (docs/ifs_uncovered.md), on ref/native: the pinned outcomes, the printed results in their documents, the runner's injections ==="
+python3 -I ref/native/ifs_uncovered.py --check
 echo "=== B3 small-program oracle runner (docs/oracle_suite.md): the 21 KLIC 2.002 test/ ports, pinned outcomes re-derived against the held .out.cmp, the compare's injections ==="
 python3 -I ref/pimm/oracle_suite.py --check
 

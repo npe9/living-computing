@@ -1,0 +1,231 @@
+% SAM (IFS No.27), RECONSTRUCTED: class sam_integral, indefinite integrals.
+%
+% DOCUMENTED: IFS 27 abstract, "Indefinite integrals of rational functions
+% and some kind of elementary functions".  TM-475 p. 1: the group's aim is
+% the Risch algorithm; TR-329 p. 1: "the symbolic integration of rational
+% polynomial requires operating in an extension field obtained as a
+% subfield of the splitting field of its denominator".  No report prints
+% the algorithm or an example.
+% INFERENCE: the algorithms of the time by those names:
+%   - the rational part by Hermite's reduction, without factoring;
+%   - the logarithms by the resultant Res(A - t D', D) (Rothstein, Trager):
+%     a rational root c gives c log(G); an irreducible factor r(t) of
+%     higher degree the sum over its roots, printed rootsum(r, t*log(G));
+%   - for one exp or log on top (and so on below it): Risch's polynomial
+%     part, the differential equation y' + n u' y = p only for polynomials
+%     p, u and y.
+% Anything else fails, and SAM says it cannot compute it (which does not
+% prove that there is no elementary integral).
+% OURS: the representation: polynomials in the variable W as lists of
+% values (sam_value), the highest coefficient first, no 0 at the front.
+% LABEL: INFERENCE (the methods named, not printed), OURS as said
+
+class sam_integral has
+
+:integral(_, T, V, F, G) :- !, integral(T, V, F, G);
+
+local
+
+vadd(T, A, B, C) :- :add(#sam_value, T, A, B, C);
+vsub(T, A, B, C) :- :subtract(#sam_value, T, A, B, C);
+vmul(T, A, B, C) :- :multiply(#sam_value, T, A, B, C);
+vdiv(T, A, B, C) :- :divide(#sam_value, T, A, B, C);
+derivative(T, V, A, B) :- :derivative(#sam_value, T, V, A, B);
+depending(T, V, A, Vs) :- :depending(#sam_value, T, V, A, Vs);
+
+% ---- lists as polynomials
+
+length([], N, N) :- !;
+length([_ | T], N0, N) :- N1 = N0 + 1, length(T, N1, N);
+
+append([], L, L) :- !;
+append([X | T], L, [X | R]) :- append(T, L, R);
+
+strip([0 | L], R) :- !, strip(L, R);
+strip(L, L);
+
+ladd(T, A, B, C) :- length(A, 0, Na), length(B, 0, Nb), D = Na - Nb, ladd(D, T, A, B, C0), strip(C0, C);
+
+ladd(0, T, A, B, C) :- !, ladd_each(T, A, B, C);
+ladd(D, T, [X | A], B, [X | C]) :- D > 0, !, D1 = D - 1, ladd(D1, T, A, B, C);
+ladd(D, T, A, [Y | B], [Y | C]) :- D1 = D + 1, ladd(D1, T, A, B, C);
+
+ladd_each(_, [], [], []) :- !;
+ladd_each(T, [X | A], [Y | B], [Z | C]) :- vadd(T, X, Y, Z), ladd_each(T, A, B, C);
+
+lscale(_, _, [], []) :- !;
+lscale(T, K, [X | A], [Y | B]) :- vmul(T, K, X, Y), lscale(T, K, A, B);
+
+lmul(_, [], _, []) :- !;
+lmul(_, _, [], []) :- !;
+lmul(T, [X], B, C) :- !, lscale(T, X, B, C);
+lmul(T, [X | A], B, C) :- lmul(T, A, B, C1), lscale(T, X, B, B1), length(A, 0, N), zeros(N, Z), append(B1, Z, B2), ladd(T, B2, C1, C);
+
+zeros(0, []) :- !;
+zeros(N, [0 | Z]) :- N1 = N - 1, zeros(N1, Z);
+
+lsub(T, A, B, C) :- lscale(T, -1, B, B1), ladd(T, A, B1, C);
+
+ldivide(T, A, B, Q, R) :- length(A, 0, Na), length(B, 0, Nb), D = Na - Nb, ldivide(D, T, A, B, Q, R);
+
+ldivide(D, _, A, _, [], A) :- D < 0, !;
+ldivide(D, T, [X | A], [Y | B], Q, R) :- vdiv(T, X, Y, K), zeros(D, Z), append(B, Z, B1), :negate(#sam_value, T, K, K1),
+        lscale(T, K1, B1, B2), ladd_each(T, A, B2, A1), strip(A1, A2), ldivide(T, A2, [Y | B], Q1, R),
+        length(Q1, 0, Nq), M = D - Nq, zeros(M, Z1), append(Z1, Q1, Q2), Q = [K | Q2];
+
+lmonic(_, [], []) :- !;
+lmonic(T, [X | A], [1 | B]) :- vdiv(T, 1, X, K), lscale(T, K, A, B);
+
+lgcd(T, A, [], G) :- !, lmonic(T, A, G);
+lgcd(T, A, B, G) :- ldivide(T, A, B, _, R), lgcd(T, B, R, G);
+
+% S A + U B = C, degree S < degree B (A and B with no common factor)
+lsolve(T, A, B, C, S, U) :- leuclid(T, A, B, [1], [], K, G), G = [L], vdiv(T, 1, L, M), lscale(T, M, K, K1), lmul(T, K1, C, S1),
+        ldivide(T, S1, B, _, S), lmul(T, S, A, X), lsub(T, C, X, Y), ldivide(T, Y, B, U, []);
+
+leuclid(_, A, [], S, _, S, A) :- !;
+leuclid(T, A, B, S0, S1, S, G) :- ldivide(T, A, B, Q, R), lmul(T, Q, S1, X), lsub(T, S0, X, S2), leuclid(T, B, R, S1, S2, S, G);
+
+% d/dW, and the derivative by V, Dw = [..] the derivative of W as a list
+lderivative(_, [], []) :- !;
+lderivative(T, A, B) :- length(A, -1, N), lderivative_each(A, N, T, B0), strip(B0, B);
+
+lderivative_each([_], _, _, []) :- !;
+lderivative_each([X | A], N, T, [Y | B]) :- vmul(T, N, X, Y), N1 = N - 1, lderivative_each(A, N1, T, B);
+
+lderivation(T, V, Dw, A, B) :- lcoefficients(A, T, V, A1), strip(A1, A2), lderivative(T, A, D), lmul(T, D, Dw, E), ladd(T, A2, E, B);
+
+lcoefficients([], _, _, []) :- !;
+lcoefficients([X | A], T, V, [Y | B]) :- derivative(T, V, X, Y), lcoefficients(A, T, V, B);
+
+% a list as a value, and the other way
+value(T, W, A, B) :- :variable(#sam_polynomial, W, X), horner(A, T, X, 0, B);
+
+horner([], _, _, B, B) :- !;
+horner([C | A], T, X, B0, B) :- vmul(T, B0, X, B1), vadd(T, B1, C, B2), horner(A, T, X, B2, B);
+
+list(W, N, L) :- :coefficients(#sam_polynomial, W, N, L0), strip(L0, L);
+
+% ---- the integral
+
+integral(T, V, F, G) :- depending(T, V, F, Vs), integral(Vs, T, V, F, G);
+
+integral([], T, V, F, G) :- !, :variable(#sam_polynomial, V, X), vmul(T, F, X, G);
+integral([W | _], T, V, F, G) :- :parts(#sam_value, F, N, D), list(W, N, A), list(W, D, B), kind(W, T, V, Kind, Dw),
+        special(Kind, T, A, B, P, K, A1, B1), hermite(T, V, W, Dw, A1, B1, 0, G1, A2, B2),
+        logarithms(Kind, T, V, W, Dw, A2, B2, G2, H), laurent(T, P, K, H, P1, K1),
+        polynomial_part(Kind, T, V, W, Dw, P1, K1, G3), vadd(T, G1, G2, G4), vadd(T, G4, G3, G);
+
+kind(V, _, V, base, [1]) :- !;
+kind(W, T, V, Kind, Dw) :- :shown(T, W, {Kind, U}), derivative(T, V, U, D), kernel_derivative(Kind, T, D, U, Dw);
+
+kernel_derivative(exp, _, D, _, [D, 0]) :- !;
+kernel_derivative(log, T, D, U, [E]) :- vdiv(T, D, U, E);
+
+% A / B = P / W^K + A1 / B1, A1 / B1 proper, W not in B1 (K = 0 but for exp)
+special(exp, T, A, B, P, K, A1, B1) :- low_zeros(B, B1, 0, K), K > 0, !, ldivide(T, A, B, Q, R), zeros(K, Z), append([1], Z, Wk),
+        lsolve(T, Wk, B1, R, A1, S), append(Q, Z, Q1), ladd_shift(T, Q1, S, P);
+special(_, T, A, B, P, 0, R, B) :- ldivide(T, A, B, P, R);
+
+ladd_shift(T, Q, S, P) :- strip(Q, Q1), ladd(T, Q1, S, P);
+
+low_zeros(B, B1, K0, K) :- append(C, [0], B), !, K1 = K0 + 1, low_zeros(C, B1, K1, K);
+low_zeros(B, B, K, K);
+
+% Hermite's reduction in Mack's form: A / D = (G - G0)' + A2 / D2, D2
+% square-free
+hermite(T, V, W, Dw, A, D, G0, G, A2, D2) :- lderivation(T, V, Dw, D, Dd), lgcd(T, D, Dd, E), ldivide(T, D, E, S, _),
+        hermite_steps(E, T, V, W, Dw, A, S, G0, G, A2), D2 = S;
+
+hermite_steps([_], _, _, _, _, A, _, G, G, A) :- !;
+hermite_steps(E, T, V, W, Dw, A, S, G0, G, A2) :- lderivation(T, V, Dw, E, De), lgcd(T, E, De, E2), ldivide(T, E, E2, Es, _),
+        lmul(T, S, De, X), ldivide(T, X, E, Y, _), lscale(T, -1, Y, Y1), lsolve(T, Y1, Es, A, B, C),
+        lderivation(T, V, Dw, B, Db), ldivide(T, S, Es, Q, _), lmul(T, Db, Q, Z), lsub(T, C, Z, A1),
+        value(T, W, B, Bv), value(T, W, E, Ev), vdiv(T, Bv, Ev, H), vadd(T, G0, H, G1),
+        hermite_steps(E2, T, V, W, Dw, A1, S, G1, G, A2);
+
+% A / D, D square-free: G the sum of the logarithms, H what is left of it
+% (a list), which must be a polynomial in W
+logarithms(_, _, _, _, _, [], _, 0, []) :- !;
+logarithms(_, T, _, _, _, A, [K], 0, H) :- !, vdiv(T, 1, K, M), lscale(T, M, A, H);
+logarithms(Kind, T, V, W, Dw, A, D, G, H) :- lderivation(T, V, Dw, D, Dd), :name(T, alpha, Z), :variable(#sam_polynomial, Z, Zx),
+        lscale(T, Zx, Dd, Zd), lsub(T, A, Zd, E), value(T, W, E, Ev), value(T, W, D, Dv), :parts(#sam_value, Ev, En, _), :parts(#sam_value, Dv, Dn, _),
+        :resultant(#sam_polynomial, W, En, Dn, R), :content(#sam_polynomial, Z, R, _, R1), constant(R1, T, V),
+        :factor(#sam_factor, R1, _, Fs), by_roots(Fs, Kind, T, V, W, Dw, Z, A, D, Dd, En, Dn, 0, G, 0, L),
+        value(T, W, A, Av), vdiv(T, Av, Dv, F), vsub(T, F, L, H0), :parts(#sam_value, H0, Hn, Hd), left_over(Kind, T, W, Hn, Hd, H);
+
+constant(R, T, V) :- depending(T, V, R, []);
+
+left_over(base, _, _, _, _, []) :- !;
+left_over(_, T, W, Hn, Hd, H) :- :degree(#sam_polynomial, W, Hd, 0), list(W, Hn, L), vdiv(T, 1, Hd, K), lscale(T, K, L, H);
+
+% L the derivative of the logarithms taken
+by_roots([], _, _, _, _, _, _, _, _, _, _, _, G, G, L, L) :- !;
+by_roots([{R, _} | Fs], Kind, T, V, W, Dw, Z, A, D, Dd, En, Dn, G0, G, L0, L) :- :degree(#sam_polynomial, Z, R, N),
+        by_root(N, R, Kind, T, V, W, Dw, Z, A, D, Dd, En, Dn, G0, G1, L0, L1),
+        by_roots(Fs, Kind, T, V, W, Dw, Z, A, D, Dd, En, Dn, G1, G, L1, L);
+
+by_root(0, _, _, _, _, _, _, _, _, _, _, _, _, G, G, L, L) :- !;
+by_root(1, R, _, T, V, W, Dw, Z, A, D, Dd, _, _, G0, G, L0, L) :- !, :coefficients(#sam_polynomial, Z, R, [P, Q]), :negate(#sam_polynomial, Q, Q1),
+        vdiv(T, Q1, P, C), by_rational(C, T, V, W, Dw, A, D, Dd, G0, G, L0, L);
+by_root(_, R, base, T, _, W, _, Z, _, _, _, En, Dn, G0, G, L, L) :- :gcd(#sam_algebraic, {Z, R}, W, Dn, En, H),
+        :kernel(T, roots, {R, Z, H}, K), :variable(#sam_polynomial, K, X), vadd(T, G0, X, G);
+
+by_rational(0, _, _, _, _, _, _, _, G, G, L, L) :- !;
+by_rational(C, T, V, W, Dw, A, D, Dd, G0, G, L0, L) :- lscale(T, C, Dd, X), lsub(T, A, X, E), lgcd(T, D, E, H), value(T, W, H, Hv),
+        :parts(#sam_value, Hv, Hn, _), :content(#sam_polynomial, W, Hn, _, H0), :primitive(#sam_polynomial, H0, _, H1),
+        :logarithm(#sam_value, T, H1, Lg), vmul(T, C, Lg, Y), vadd(T, G0, Y, G), lderivation(T, V, Dw, H, Dh), value(T, W, Dh, Dv),
+        vdiv(T, Dv, Hv, Q), vmul(T, C, Q, S), vadd(T, L0, S, L);
+
+% P / W^K + H
+laurent(T, P, K, H, P1, K) :- zeros(K, Z), append(H, Z, H1), strip(H1, H2), ladd(T, P, H2, P1);
+
+% ---- the polynomial part P / W^K
+
+polynomial_part(_, _, _, _, _, [], _, 0) :- !;
+polynomial_part(base, T, _, W, _, P, _, G) :- !, length(P, 0, N), raised(P, N, T, Q), append(Q, [0], Q1), value(T, W, Q1, G);
+polynomial_part(log, T, V, W, [Dw], P, _, G) :- !, length(P, -1, N), log_part(N, T, V, W, Dw, P, 0, G);
+polynomial_part(exp, T, V, W, [Du, _], P, K, G) :- length(P, -1, N), M = N - K, exp_part(P, M, T, V, W, Du, 0, G);
+
+raised([], _, _, []) :- !;
+raised([C | P], N, T, [D | Q]) :- vdiv(T, C, N, D), N1 = N - 1, raised(P, N1, T, Q);
+
+% the coefficient C of W^N, W = log(U): C integrates to Q + K W, K constant,
+% no new exp or log; then Q W^N + K W^(N+1) / (N+1), and - N Q W' goes down
+log_part(0, T, V, _, _, [C], G0, G) :- !, integral(T, V, C, H), vadd(T, G0, H, G);
+log_part(N, T, V, W, Dw, [C | P], G0, G) :- integral(T, V, C, H), :parts(#sam_value, H, Hn, Hd), :degree(#sam_polynomial, W, Hd, 0),
+        no_new(Hn, W), :degree(#sam_polynomial, W, Hn, E), E =< 1, :coefficients(#sam_polynomial, W, Hn, Cs), linear(Cs, K0, Q0),
+        vdiv(T, K0, Hd, K), vdiv(T, Q0, Hd, Q), constant_value(K, T, V), :variable(#sam_polynomial, W, X), :power(#sam_value, T, X, N, Xn),
+        vmul(T, Q, Xn, A), N1 = N + 1, vdiv(T, K, N1, K1), vmul(T, Xn, X, Xm), vmul(T, K1, Xm, B), vadd(T, G0, A, G1), vadd(T, G1, B, G2),
+        vmul(T, Q, Dw, S), vmul(T, N, S, S1), P = [C1 | P1], vsub(T, C1, S1, C2), M = N - 1, log_part(M, T, V, W, Dw, [C2 | P1], G2, G);
+
+linear([K, Q], K, Q) :- !;
+linear([Q], 0, Q);
+
+no_new(A, W) :- :variables(#sam_polynomial, A, Vs), none_below(Vs, W);
+
+none_below([], _) :- !;
+none_below([V | _], W) :- V >= W;
+
+constant_value(K, T, V) :- depending(T, V, K, []);
+
+exp_part([], _, _, _, _, _, G, G) :- !;
+exp_part([0 | P], M, T, V, W, Du, G0, G) :- !, M1 = M - 1, exp_part(P, M1, T, V, W, Du, G0, G);
+exp_part([C | P], 0, T, V, W, Du, G0, G) :- !, integral(T, V, C, H), vadd(T, G0, H, G1), exp_part(P, -1, T, V, W, Du, G1, G);
+exp_part([C | P], M, T, V, W, Du, G0, G) :- vmul(T, M, Du, F), risch(T, V, F, C, 0, Y), :variable(#sam_polynomial, W, X),
+        :power(#sam_value, T, X, M, Xm), vmul(T, Y, Xm, Z), vadd(T, G0, Z, G1), M1 = M - 1, exp_part(P, M1, T, V, W, Du, G1, G);
+
+% Y' + F Y = P for polynomials in V, the highest term first
+risch(_, _, _, 0, Y, Y) :- !;
+risch(T, V, F, P, Y0, Y) :- polynomial_in(F, T, V, Fn, Fd, Nf), polynomial_in(P, T, V, Pn, Pd, Np), N = Np - Nf, N >= 0,
+        :leading(#sam_polynomial, V, Fn, Lf), :leading(#sam_polynomial, V, Pn, Lp), vdiv(T, Lp, Pd, A), vdiv(T, Lf, Fd, B), vdiv(T, A, B, C),
+        :from_terms(#sam_polynomial, V, [{N, 1}], X), vmul(T, C, X, S), vadd(T, Y0, S, Y1), derivative(T, V, S, Ds), vmul(T, F, S, Fs),
+        vadd(T, Ds, Fs, E), vsub(T, P, E, P1), risch(T, V, F, P1, Y1, Y);
+
+polynomial_in(F, T, V, N, D, E) :- :parts(#sam_value, F, N, D), depending(T, V, D, []), depending(T, V, N, Vs), only(Vs, V),
+        :degree(#sam_polynomial, V, N, E);
+
+only([], _) :- !;
+only([V], V);
+
+end.

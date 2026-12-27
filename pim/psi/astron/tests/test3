@@ -1,0 +1,8 @@
+assume(p).
+assume(q).
+assertion(r).
+justify(x,[p,q]).
+justify(x,[p]).
+justify(y,[x,r]).
+justify(y,[q]).
+justify(z,[x,y]).

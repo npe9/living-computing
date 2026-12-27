@@ -165,6 +165,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, PIMM)
 
 T0 = time.time()
+HEAP_INSURANCE = 65536  # cells (Demo.__init__)
 MGTP_PES = 6            # INSTALL.j's run: the master on PE 0, workers 1..5
 
 
@@ -178,7 +179,7 @@ def opt(argv, flag, default, conv=str):
 
 
 class Demo:
-    def __init__(self, blob, loaded, n, quota, heap, home=None):
+    def __init__(self, blob, loaded, n, quota, heap, home=None, heap_insurance=None):
         import longrun_ipl as lr
         import fep_fs
         import pe_native
@@ -188,6 +189,13 @@ class Demo:
         import m5_boot as m5
         self.pe_native, self.n, self.quota = pe_native, n, quota
         pimm.Machine.heap_limit = heap
+        # how far before the limit a collection is asked for (OURS; VPIM's
+        # is 4,096 cells): it is made at a goal switch, and one goal can
+        # take more than that, a marked vector copied (shell_check's prof
+        # at a 4M limit: `past the heap limit`, OBSERVED 2026-12-27).  Not
+        # more here: PIMOS's tracer names variables otherwise after a
+        # collection (shell_check's sf at a quarter of the limit, OBSERVED)
+        pimm.Machine.heap_insurance = heap_insurance or HEAP_INSURANCE
         s = pimm_pe.System(blob, n)                 # m6_mgtpn.start's System
         for pe in s.pes:
             pe.ahead = True

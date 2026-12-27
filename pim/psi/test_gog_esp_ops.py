@@ -75,8 +75,10 @@ class Routes(unittest.TestCase):
         self.assertIn(['cgs##initiate_play @2a', 'cgs##main_of_play @a9',
                        'cgs##main_of_play @63'], rep['waits'])
         self.assertEqual({k: rep['dots'][k] for k in ('setup', 'white_gog', 'do_it', 'start')},
-                         {'setup': 161998, 'white_gog': 161974, 'do_it': 160208,
-                          'start': 159586})
+                         # 400 more each since the sheet's title is drawn
+                         # (standard_choice_window title_option, 2026-12-27)
+                         {'setup': 162398, 'white_gog': 162374, 'do_it': 160608,
+                          'start': 159986})
 
     def test_operation_commit_route(self):
         stop, rep = session('operation_commit')

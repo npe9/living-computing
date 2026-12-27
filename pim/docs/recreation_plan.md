@@ -520,7 +520,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   Uncompile, Delete and Predicates answer `not stood in.`; the class
   object is made by espc, not by the held `librarian_class_generator`
   (L3's second half). The host loader `psi/librarian.py` (OURS) stays
-  the reference.
+  the reference. Since 2026-12-26 also in its 5.0 form, with the menus of IPSJ 118681, packages and environments (`psi/readme/simpos_tools.md` §2b).
 - Route / oracle: §1.3 L1-L3. Oracles: Fig. 6-4, TM-143 messages, and
   the loader's own results as a cross-check.
 - Size: L.
@@ -553,7 +553,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
     `man15`, the KWIC manual, held call sites);
   - TM-229 p6, p7-8 (menu screenshot; kana-kanji);
   - TM-181 p4; TM-225 p7;
-  - TM-639 p9: SEMACS, 93 classes, about 14,300 lines (via
+  - TM-639 p8: Pmacs, 93 classes, about 14,300 lines (via
     `notes/trtm_progsys.md`).
 - Completeness: behaviour and screens.
 - Today: **the documented feature set runs** (2026-12-11, `pmacs.md`
@@ -574,7 +574,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   the mark and the input start drawn in reverse video (owner decision 2,
   `pmacs.md` §4.2).
 - Open (`pmacs.md` §9.3): the rest of the "over 100 commands" (the list
-  is not printed); the 「 cursor (the block cursor is kept).
+  is not printed); the 「 cursor (the block cursor is kept). Since 2026-12-26 111 bound commands (`pmacs.md` §9.7).
 - Route / oracle: §1.3 P1, then the open items, each from `pmacs.md`.
   Oracles: TM-229 p6's menu; TM-134 T3 (the saved file equals the
   transcription).
@@ -603,9 +603,11 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   CALL / EXIT / FAIL lines with step, skip_predicate, leap, fail and
   no_trace; `spy(Sel).` (TM-229 p7); TM-181 p5's error window word for
   word. RECONSTRUCTED-FROM-MANUAL from the manuals, not compiled from
-  deb2.12. Not built: leash, the Debugger Menu, the state window, the
-  whiteboard, and a trace below a typed send (compiled classes are one
-  box; simpos_shell.md open decision 2).
+  deb2.12. The leash, the Debugger Menu, the state window and the
+  whiteboard items followed (2026-12-13, -14), and on 2026-12-26 the trace
+  below a typed send in interpretive classes, a gate per port, the Spy
+  window whole, break, the inputs and a settings file. Not built: the
+  clause ports and built-in goals.
 - Route / oracle: compile deb2.12 with espc. Strip the CAL edits (dated
   1990-91), labelled. The oracle is debug.tex's menus and the trace line
   of TM-181 p4.
@@ -623,8 +625,9 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   `psi/test_simpos_shell.py`) opens a pop-up `Inspector`: the object,
   one item per slot `name = value`, `exit`, descending into an object
   slot (RECONSTRUCTED-FROM-MANUAL from that screen; the pop-up form and
-  the typed goal OURS). Not stood in: changing a value, `parameters`,
-  `break`, `from_WB`, the Memory pane.
+  the typed goal OURS). `from_WB` since
+  2026-12-14; changing a value, `parameters`, `break` and the objects of
+  the Memory pane since 2026-12-26.
 - Route / oracle: the screen above; more only from §7 (a3), the 1988
   操作説明書.
 - Verdict: **partial** (was **not** until the 2.50 screen was read,
@@ -674,7 +677,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   directories; a file's pop-up copies, renames, deletes, describes,
   counts words, dumps, or types it in a Pmacs window; `copy to fdd`,
   `pattern search` and `to whiteboard` answer `not stood in.`
-  (SCAFFOLDING: no program held).
+  (SCAFFOLDING: no program held). Pattern search since 2026-12-26.
 - Route / oracle: from screens only, so most of it would be OURS.
 - Size: M. Unblocks: file handling by hand in a tutorial.
 - Verdict: **partial** (thin). U3 D1 S3.
@@ -808,7 +811,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - What: the held `login.com` item `spooler_manipulator`; HARDCOPY.
 - Docs: `overview-e.tex` (format control, spooling); menu names.
 - Completeness: name and one paragraph.
-- Today: nothing.
+- Today: runs (2026-12-26, `psi/readme/simpos_tools.md` §1a, `psi/test_spooler.py`): the manipulator from the system menu, `virtual_printer`, the queue in a management file. HARDCOPY, the class `printer` and remote print since 2026-12-27 (`psi/readme/spooler.md`, `psi/test_printing.py`). Not built: `format_printer`, `hard_copy/9`.
 - Route / oracle: IPSJ 33rd convention 4D-12 (`lit/ipsj/114017_KJ00001330823.pdf` pp. 1-2, read 2026-12-12): `virtual_printer`, `printer_spooler` inheriting `as_spooler`, a management file that survives shut-down, the manipulator's four functions; `overview-e.tex` 1271-1273, 1432-1435. Survey grade B (`reconstruction_survey.md`, 2026-12-12).
 - Verdict: **partial** (was **not** until the 4D-12 paper was read, 2026-12-12). U1 D2.
 
@@ -818,7 +821,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   format family f822 is decoded; the held `psdpim/FONT.DIR` holds 6
   fonts and an icon.
 - Completeness: behaviour and screens.
-- Today: built 2026-12-14 (psi/readme/font_editor.md): system-menu item, char and pattern modes, TM-112's first trip, an edit saved and read back equal; ROTATE, REFLECT, DRAW LINE, FLOPPY not implemented, as in TM-112.
+- Today: built 2026-12-14 (psi/readme/font_editor.md): system-menu item, char and pattern modes, TM-112's first trip, an edit saved and read back equal; ROTATE, REFLECT, DRAW LINE, FLOPPY not implemented, as in TM-112. Since 2026-12-27 DRAW follows the mouse and the middle button moves the box.
 - Route / oracle: from TM-115's screens and dialogues. The oracle is
   TM-115 plus the held fonts read back.
 - Size: L. Unblocks: no held program.
@@ -833,7 +836,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
     4), not held;
   - pattern and graphics editors: names only.
 - Completeness: name to prose.
-- Today: nothing.
+- Today: Edips built in part 2026-12-27 (psi/readme/edips.md): the screens' window, menu and messages, both modes, the transducer; the graphics editor taken to be the PSI graphics tool (psi/readme/drawing.md). The pattern editor and document processing: nothing.
 - Route / oracle: none faithful except Edips' menu.
 - Survey grade B (`reconstruction_survey.md`, 2026-12-12): Edips (TR-087 p. 8, TM-126 p. 6, the video's `edips` window); the graphics editor (`overview-e.tex` 1467-1469) is probably the PSI graphics tool of TM-785, a full manual (INFERENCE; register row RCN-graphics_tool).
 - Verdict: **partial** (Edips and the graphics editor; the pattern editor and document processing stay names). U1 D2.
@@ -978,7 +981,7 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 - Docs: abstract only, `ifs/_catalogue/abst/027.html` (read: features
   list, "manual (Japanese)").
 - Completeness: abstract.
-- Today: nothing.
+- Today: reconstructed 2026-12-27 (`psi/readme/sam.md`, `psi/sam_esp/`, `psi/test_sam.py`): 16 ESP classes run from the system menu; the algebra from the algorithm reports, every printed result in the reports in git matched; the language and command names INFERENCE (the 5L-10 paper and the thesis were not reachable).
 - Route / oracle: acquisition. The commented path
   `solver-prover/simpos/sam.tar.Z` gives HTTP 500 and 404
   (`IFS_MANIFEST.md`).
@@ -1018,8 +1021,10 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
 **A4. QUTE, IFS 26.**
 - Layer: A.
 - What: a UNIX program, not this machine.
-- Docs: FGCS'84 `fgcs/1984/FGCS84en-proc/84eFLP1-2.pdf` (9 pp.): syntax, semantics, examples. Survey grade B (`reconstruction_survey.md`, 2026-12-12); not this machine (DEC-2060).
-- Verdict: **partial**.
+- Docs: FGCS'84 `fgcs/1984/FGCS84en-proc/84eFLP1-2.pdf` (9 pp.): syntax, semantics, examples. Survey grade A (`reconstruction_survey.md`; TR-106, the operating manual); not this machine (DEC-2060).
+- Today: built 2026-12-27 (`psi/readme/qute.md`): a standalone interpreter (host OURS); TR-106's debugger session and its seven programs run.
+- Route / oracle: TR-106's printed sessions and results; an original from a holder would replace it.
+- Verdict: **partial** (the language and top level from the manual; the DEC-10 Prolog host is not here).
 
 **A5. The CAL cross system.**
 - Layer: A.
@@ -1037,6 +1042,9 @@ SIMPOS as software is lost. Fragments are held; see §4 W2.
   them lost.
 - Printed text found (survey grade B (`reconstruction_survey.md`, 2026-12-12)): FGCS'92 `92ePIM-2.pdf` pp. 8-9 (the programs, problem sizes, speed-up figures), TM-1260 p. 30, TR-742 pp. 9-11, TR-799 pp. 11, 20-22.
 - Verdict: **partial** (pentomino and best-path rebuilt from the descriptions; the figures and the problems' known answers as oracle).
+- **Rebuilt 2026-12-27** (`fgcs92_benchmarks.md`): both programs run on
+  PIMOS and agree with independent programs of ours; the speed-up figures
+  are not reproduced.
 
 **A7. helic2's missing files (about 390 of 590) and rodin's modules (4 of 111 recovered).**
 - Layer: A.

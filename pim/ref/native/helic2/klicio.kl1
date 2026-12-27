@@ -1,0 +1,63 @@
+% klicio.kl1: what New HELIC-II (IFS 100) uses of KLIC's library, on
+% PIMOS's standard I/O, files and utilities.  OURS (ref/native/helic2_port.py).
+% The streams are PIMOS buffers (PIMOS manual, "I/O Utilities"); KLIC's
+% own message names are put as PIMOS's.
+
+:- module klicio.
+:- public klicio/1, atom_string/2, make_atom/2, in/2, out/2.
+:- with_macro pimos.
+
+klicio([]) :- true | true.
+klicio([R|Rs]) :- true | request(R), klicio(Rs).
+
+request(stdin(R)) :- true | R=normal(K), shoen:raise(pimos_tag#task,get_std(in),S), in(K,S).
+request(stdout(R)) :- true | R=normal(K), shoen:raise(pimos_tag#task,get_std(out),S), whole(K,S).
+request(stderr(R)) :- true | R=normal(K), shoen:raise(pimos_tag#task,get_std(message),S), whole(K,S).
+request(read_open(Path,R)) :- true | open(Path,read,D), read_file(D,R).
+request(write_open(Path,R)) :- true | open(Path,write,D), write_file(D,R).
+
+open(Path,Mode,D) :- true |
+    shoen:raise(pimos_tag#task,general_request,[file(F)]), open1(F,Path,Mode,D).
+open1(normal(F,_,_),Path,Mode,D) :- true | F=[open(Path,{Mode,D})].
+otherwise.
+open1(X,_,_,D) :- true | D=X.
+
+read_file(normal(D,_,_),R) :- true | R=normal(K), buffer:input_filter(S,D), in(K,S).
+otherwise.
+read_file(_,R) :- true | R=abnormal(open).
+write_file(normal(D,_,_),R) :- true | R=normal(K), buffer:output_filter(S,D), whole(K,S).
+otherwise.
+write_file(_,R) :- true | R=abnormal(open).
+
+in([],S) :- true | S=[].
+in([addop(Op,Type,P)|K],S) :- true | S=[add_op(P,Type,Op)|S1], in(K,S1).
+in([rmop(Op,Type)|K],S) :- true | S=[operator(Op,Def)|S1], remove(Def,Type,Op,S1,S2), in(K,S2).
+in([linecount(N)|K],S) :- true | N=0, in(K,S).
+otherwise.
+in([M|K],S) :- true | S=[M|S1], in(K,S1).
+
+% KLIC prints a term whole; PIMOS cuts it (`...`) at the stream's limits
+whole(K,S) :- true |
+    S=[print_depth(100000),print_length(100000),print_string_length(1000000),print_atom_length(100000)|S1],
+    out(K,S1).
+
+out([],S) :- true | S=[].
+out([fwrite(B)|K],S) :- true | S=[putb(B)|S1], out(K,S1).
+out([fwrite(B,N)|K],S) :- true | N=0, S=[putb(B)|S1], out(K,S1).
+out([fflush(X)|K],S) :- true | S=[flush(X)|S1], out(K,S1).
+out([print(X)|K],S) :- true | S=[putt(X)|S1], out(K,S1).
+out([addop(Op,Type,P)|K],S) :- true | S=[add_op(P,Type,Op)|S1], out(K,S1).
+out([rmop(Op,Type)|K],S) :- true | S=[operator(Op,Def)|S1], remove(Def,Type,Op,S1,S2), out(K,S2).
+otherwise.
+out([M|K],S) :- true | S=[M|S1], out(K,S1).
+
+% KLIC's rmop names no priority, PIMOS's remove_op needs it (an unbound one
+% is waited for): the operator pool is asked
+remove([],_,_,S,Sz) :- true | S=Sz.
+remove([{P,Type}|Def],Type,Op,S,Sz) :- true | S=[remove_op(P,Type,Op)|S1], remove(Def,Type,Op,S1,Sz).
+otherwise.
+remove([_|Def],Type,Op,S,Sz) :- true | remove(Def,Type,Op,S,Sz).
+
+atom_string(Atom,String) :- true | atom_table:get_atom_name(Atom,R), normal(R,String).
+make_atom(String,Atom) :- true | atom_table:intern(String,R), normal(R,Atom).
+normal(normal(X),Y) :- true | Y=X.

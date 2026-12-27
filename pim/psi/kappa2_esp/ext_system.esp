@@ -1,0 +1,231 @@
+% SCAFFOLDING: as ext_windows.esp, for classes that are not windows.
+
+class x_as_class_with_lock has
+% MOPMANAGER.ESP:47-53 `:locked(#kappaMOP_window_manager,Useing_process),!,
+% :activate_window(...), :resume(Useing_process,dummy), fail`: the process
+% that holds the lock.  Not kept by the stand-in's count: left unbound, so
+% resuming it is loud (OURS).
+:locked(C, _) :- :locked(C);
+end.
+
+class x_channel has
+instance
+% SVMSG.ESP `:send(Channel,Message_object)`, ITR `:receive(Channel,Message)`:
+% the forms without a sender.  INFERENCE: put and get.
+:send(C, M) :- :put(C, M);
+:receive(C, M) :- :get(C, M);
+end.
+
+class x_hash_index has
+instance
+% PATCH.ESP:676 `:add_contents_with_key(Hash,DB_File)`, DB_File the
+% {File_object, File_name} pairs SVINI.ESP get_kappa_file/3 makes: each
+% object added at its key (INFERENCE).
+:add_contents_with_key(_, []) :- !;
+:add_contents_with_key(H, [{X, K} | L]) :- :add_at(H, X, K), :add_contents_with_key(H, L);
+% ITRSET's kappaITR_set_table copies one with get_contents_with_key/2 then
+% put_contents_with_key/2: those pairs and no others (INFERENCE, as
+% sorted_sequence's put_contents/2).
+:put_contents_with_key(H, L) :- :clear(H), :add_contents_with_key(H, L);
+:stick_tap(I, T) :- :create(#index_tap, T, I);
+% The bucket of a key: hash(Key, V), V mod the size.  HELD: SVHSH_IDX.ESP
+% :80-92 get_list_index/4 finds it so in kappaSVM_hash_index, whose add_at,
+% put_at and remove_at go by it while its get_at is hash_index's own, so
+% hash_index does the same.  (The shared stand-in, older than the hash
+% built-in's row, keeps every key in bucket 0.)  A key that is an object
+% goes to bucket 0 (OURS).
+:add_at(H, X, K) :- bucket(H, K, L), :add_at(L, X, K);
+:get_at(H, X, K) :- bucket(H, K, L), :get_at(L, X, K);
+:remove_at(H, X, K) :- bucket(H, K, L), :remove_at(L, X, K);
+:get_contents_at(H, Xs, K) :- bucket(H, K, L), :get_contents_at(L, Xs, K);
+local
+bucket(H, K, L) :- (integer(K) ; atom(K) ; string(K, _, _)), !,
+        hash(K, V), P = V mod (H!size), vector_element(H!vector, P, L);
+bucket(H, _, L) :- vector_element(H!vector, 0, L);
+end.
+
+class x_list_index has
+instance
+:stick_tap(I, T) :- :create(#index_tap, T, I);
+end.
+
+class x_standard_io_buffer has
+% MDUCONV.ESP:406 `:create(#standard_io_buffer,MDU,IO)`, MDU the schema's
+% text, then :gett/2 reads its terms: a string is the buffer's first text,
+% a number its size (the stand-in's create/3; INFERENCE from the two uses).
+:create(_, S, B) :- :create(#standard_io_buffer, B), first(S, B);
+local
+first(S, B) :- string(S, _, _), !, :begun_with(B, S);
+first(_, _);
+instance
+% SVCML.ESP:55-56 `:set_max_length(IO_BUFF,-1), :set_max_depth(IO_BUFF,-1)`:
+% no limit on a list's elements or a term's depth written (INFERENCE); the
+% stand-in writes whole terms, so nothing to do (another limit is loud).
+% with_kappaREP_database: putf/3 with no arguments (INFERENCE).
+:putf(B, F) :- :putf(B, F, []);
+:set_max_length(_, -1);
+:set_max_depth(_, -1);
+end.
+
+% sorted_sequence with the order a method of the element pool: SVCMTSQ.ESP
+% defines `:bigger(POOL,BIG,LESS)` over the nature's; SVCMD.ESP sends add,
+% get_first, remove, put_contents, get_contents.  INFERENCE: ascending, an
+% equal one after those before it; numbers by default, as the stand-in.
+class x_sorted_sequence has
+instance
+:bigger(_, X, Y) :- number(X), number(Y), X >= Y;
+:add(Seq, X) :- melt(Seq!elements, L), placed(Seq, L, X, R), kept(R, F), Seq!elements := F;
+:get_first(Seq, X) :- melt(Seq!elements, [Y | _]), X = Y;
+:remove_first(Seq, X) :- melt(Seq!elements, [Y | L]), kept(L, F), Seq!elements := F, X = Y;
+:remove(Seq, X) :- melt(Seq!elements, L), without(L, X, R), !, kept(R, F), Seq!elements := F;
+:put_contents(Seq, L) :- kept(L, F), Seq!elements := F;
+% SVCMD.ESP:300-309 select_user_command_sub: the element at a place, from 0
+% (its loop starts there and stops when get_at/3 fails past the end).
+:get_at(Seq, X, N) :- melt(Seq!elements, L), nth(L, N, X, _);
+:remove_at(Seq, X, N) :- melt(Seq!elements, L), nth(L, N, X, R), !, kept(R, F), Seq!elements := F;
+:empty(Seq) :- Seq!elements == [];
+% DBCCOMPL.ESP:46 `:in(O!sorted_pool,Command_name)`, DBCDUPCH.ESP:257: X is
+% one of the elements (INFERENCE).
+:in(Seq, X) :- melt(Seq!elements, L), without(L, X, _), !;
+local
+nth([Y | L], K, X, R) :- K =:= 0, !, X = Y, R = L;
+nth([Y | L], K, X, [Y | R]) :- nth(L, K - 1, X, R);
+kept([], []) :- !;
+kept(L, F) :- freeze(L, F);
+placed(_, [], X, [X]);
+placed(Seq, [Y | L], X, [Y | R]) :- :bigger(Seq, X, Y), !, placed(Seq, L, X, R);
+placed(_, L, X, [X | L]);
+without([Y | L], X, L) :- Y == X, !;
+without([Y | L], X, [Y | R]) :- without(L, X, R);
+end.
+
+class x_user has
+% USER.ESP:449-452 `:user_list(#user,UserList), :get_at(UserList,User,
+% User_nameS)`, then `:initial_mode(User,I_mode)`: the registered users
+% keyed by name (INFERENCE; an index of the stand-in's).
+% pb_kappa_command_manager `:login_user(#user,...)': the user logged in
+% (INFERENCE; user/2's).
+:login_user(_, U) :- :user(#user, U);
+:user_list(_, L) :- :create(#list_index, L), U = #user, melt(U!users, Us), keyed(Us, L);
+local
+keyed([], _);
+keyed([U | Us], L) :- :local_name(U, N), :add_at(L, U, N), keyed(Us, L);
+instance
+% ITRUTL.ESP:239 `:node(User,Node)`: the user's node.  INFERENCE: this one.
+:node(_, Node) :- :get_my_node(#network_node_name, Node);
+end.
+
+class x_network_node_name has
+% RITRUTL.ESP:28-29's comments: "icpsi349" ==> remote_node, "icpsi208"
+% (its own) ==> local_node.  LABEL: INFERENCE
+:node_type(Class, Name, Type) :- equal_string(Name, Class!my_node), !, Type = local_node;
+:node_type(Class, _, remote_node);
+end.
+
+class x_alarm_watch has
+instance
+% SVTIMER.ESP's loop waits on one watch again and again (every 10 seconds:
+% the kernel's check for time limits).  No time passes here while SIMPOS
+% waits for the user, so the first wait on a watch is over at once, as the
+% stand-in's, and a second one on it does not end (OURS; the time limits,
+% SVUSR.ESP check_user and SVTRS.ESP check_transaction, run once).
+:wait(W) :- W!from == 0, !, W!from := waited;
+:wait(_) :- :create(#stream, S), :get(S, _);
+end.
+
+class x_as_program has
+instance
+% MOPWINDOW.ESP get_main_window/2: the state `save_state' of the system
+% menu kept for the program (MOPMANAGER.ESP:104-108's note).  None is
+% saved here, so it fails (INFERENCE).
+:initiation_table(_, _) :- fail;
+end.
+
+% The date and time classes.  VOL2.ESP:41-43 `:present(#date_time,Date,Time),
+% :make_value(#date,Date,Year,Month,Day), :make_value(#time,Time,Hour,
+% Minute,Second,_)`: the counts now and their parts.  INFERENCE: the counts
+% are get_count/3's of the stand-in date_time.
+class x_date_time has
+:present(Class, Date, Time) :- :now(Class, D), :get_count(D, Date, Time);
+end.
+
+class x_time has
+:make_value(Class, Count, H, M, S, Ms) :- :create(Class, T), :set_count(T, Count),
+        :get_value(T, H, M, S, Ms);
+% KFILMP.ESP:261 `:make_string(#time,Stime,Hour,Minute,Second,0)`, listed
+% beside a file's size: HH:MM:SS (the form PRINTED in KNOV's Fig. 4-11).
+:make_string(_, String, H, M, S, _) :- two(H, Sh), two(M, Sm), two(S, Ss),
+        :append(#string, [Sh, ":", Sm, ":", Ss], String);
+local
+two(N, S) :- :get_number_string(#symbolizer, N, S0),
+        (N < 10, !, :append(#string, ["0", S0], S) ; S = S0);
+end.
+
+class x_process has
+instance
+% DBIPR.ESP:262 exit_rtn/1 `:self(#process,Process), :die(Process)`, inside
+% a repeat: the calling process ends there and does not come back (kl0's
+% process_die, CIL's reading).  A process that ends gives back what it
+% holds: the windows it made go (the coordinator's owners, as its kill
+% does), and its program's class is told by :cut_off/1 where it has one
+% (FMP.ESP, DBIPR.ESP, MOPWINDOW.ESP `:cut_off(Class) :- :unlock(Class)`,
+% sent by nothing in Kappa-II).  LABEL: INFERENCE; when, and the order, OURS
+:exterminate(P) :- given_back(P), :exterminate_core(P);
+:die(P) :- given_back(P), :die_core(P);
+local
+given_back(P) :- told(P), C = #coordinator, melt(C!owners, Os), closed(Os, P);
+told(P) :- :get_first(P!invocation_stack, Prog), :class_object(Prog, C), :method(C, cut_off, 1), !,
+        :cut_off(C);
+told(_);
+closed([], _);
+closed([[W, P1] | Os], P) :- P1 == P, !, :kill(W), closed(Os, P);
+closed([_ | Os], P) :- closed(Os, P);
+end.
+
+class x_list_tap has
+instance
+:get_except_void(T, X) :- :get(T, X);
+end.
+
+class x_coordinator has
+% ITRUTL.ESP:236 (a comment) and KAPIF.ESP:24 `:login_user(#coordinator,
+% String_user_name)`: the login user's name, a string (INFERENCE).
+:login_user(Class, Name) :- :user(#user, U), :local_name(U, Name);
+end.
+
+class x_symbolizer has
+% symbolizer get_number_string/4 with a radix that is not 10: the shared
+% stand-in sends this.  PRINTED: `16#"FFFF"` (program-e.tex:6758-6762).
+% HELD: MDUCONV.ESP:520-525 make_permission/2 reads the radix 2 string
+% from its last digit back to place 3, past `2#"`, which is that form.
+:radix_number_string(_, N, R, S) :- integer(N), N >= 0, !,
+        digits(N, R, [], Ds), :get_number_string(#symbolizer, R, Rs),
+        length(Ds, 0, K), new_string(D, K, 16), filled(Ds, D, 0),
+        new_string(Q, 1, 16), set_string_element(Q, 0, 16#"2149"),
+        :append(#string, [Rs, "#", Q, D, Q], S);
+local
+digits(N, R, Ds, All) :- N < R, !, digit(N, C), All = [C | Ds];
+digits(N, R, Ds, All) :- digit(N mod R, C), digits(N / R, R, [C | Ds], All);
+digit(N, C) :- V = N, V < 10, !, C = #"0" + V;
+digit(N, C) :- C = #"A" + N - 10;
+length([], N, N);
+length([_ | L], K, N) :- length(L, K + 1, N);
+filled([], _, _);
+filled([C | Cs], S, K) :- set_string_element(S, K, C), filled(Cs, S, K + 1);
+end.
+
+% LDTPR.SHELL:6-12 `macro_bank gip_macro_expander has nature
+% esp_macro_expander; "" => nil; end.`: the class its :new/2 makes (espc
+% compiles no template for a macro bank).  expand_goals/3 is
+% psi/kappa2_simpos.py gip_expand: the bank's one macro (HELD), applied to
+% every element of the term.
+class gip_macro_expander has
+nature esp_macro_expander;
+end.
+
+% fdd_volume: BCKUIF1.ESP:270 `:get_physical_units(#fdd_volume,Units)`, which
+% (:358-380) takes 1, 2 or 3; the PSI has one drive built in (OURS; its
+% transfers are not modelled).
+class fdd_volume has
+:get_physical_units(_, 1);
+end.

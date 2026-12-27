@@ -1,0 +1,157 @@
+{
+ "about": "ref/flib/README.md (RCN-flib, FLIB rebuilt from TR-529, 2026-12-27), on PDSS; re-run by tools/inject_run.py",
+ "tests": [
+  "ref/flib/test_flib.py"
+ ],
+ "injections": [
+  {
+   "name": "reverse_tail_lost",
+   "file": "ref/flib/src/list.kl1",
+   "old": "rev([], A, R) :- true | R = A.",
+   "new": "rev([], _, R) :- true | R = [].",
+   "expect": [
+    "test_list",
+    "test_string_util_fel",
+    "test_vect_matrix"
+   ]
+  },
+  {
+   "name": "sync_append_gives_as_it_goes",
+   "file": "ref/flib/src/list.kl1",
+   "old": "app(A, B, R1, D), fin(D, R1, R).",
+   "new": "app(A, B, R, _).",
+   "expect": [
+    "test_synchronous"
+   ]
+  },
+  {
+   "name": "col_matrix_by_lines",
+   "file": "ref/flib/src/matrix.kl1",
+   "old": "matrix_element(M, R, Col, E, C) :- vector_element(M, Col, V), vector_element(V, R, X)",
+   "new": "matrix_element(M, R, Col, E, C) :- vector_element(M, R, V), vector_element(V, Col, X)",
+   "expect": [
+    "test_vect_matrix"
+   ]
+  },
+  {
+   "name": "trace_starts_at_one",
+   "file": "ref/flib/src/matrix.kl1",
+   "old": "C = M, diag(0, N, M, 0, T).",
+   "new": "C = M, diag(0, N, M, 1, T).",
+   "expect": [
+    "test_vect_matrix"
+   ]
+  },
+  {
+   "name": "kmp_overlap_missed",
+   "file": "ref/flib/src/string.kl1",
+   "old": "Q := I - M, R = [Q|R1], scan(I, F, N, S, M, P, T, R1).",
+   "new": "Q := I - M + 0 * F, R = [Q|R1], scan(I, 0, N, S, M, P, T, R1).",
+   "expect": [
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "bm_shift_too_far",
+   "file": "ref/flib/src/string.kl1",
+   "old": "V := K + 1 - B, fel:maxi(V, W, Z)",
+   "new": "V := K + 2 - B, fel:maxi(V, W, Z)",
+   "expect": [
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "split_after_pos",
+   "file": "ref/flib/src/string.kl1",
+   "old": "clip(0, P, N, _, E)",
+   "new": "P1 := P + 1, clip(0, P1, N, _, E)",
+   "expect": [
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "smallest_integer_sign",
+   "file": "ref/flib/src/util.kl1",
+   "old": "R := Q * B - J, string_element",
+   "new": "R := J - Q * B, string_element",
+   "expect": [
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "random_shift",
+   "file": "ref/flib/src/util.kl1",
+   "old": "(A >> 17) /\\ 32767",
+   "new": "(A >> 16) /\\ 65535",
+   "expect": [
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "requests_answered_newest_first",
+   "file": "ref/flib/src/util.kl1",
+   "old": "list:append(W, [{K,Str,Back}], W1)",
+   "new": "W1 = [{K,Str,Back}|W]",
+   "expect": [
+    "test_string_util_fel"
+   ]
+  },
+  {
+   "name": "raised_goal_stops_all",
+   "file": "ref/flib/src/util.kl1",
+   "old": "fel:get_code(util, nothing, 0, C, _), A = {}, S =",
+   "new": "fel:get_code(util, _, 0, C, _), A = {}, S =",
+   "expect": [
+    "test_devices"
+   ]
+  },
+  {
+   "name": "list_starts_one_late",
+   "file": "ref/flib/src/par.kl1",
+   "old": "create_list_of_p(S, E, Data, L) :- true | spread(S, E, Data, L, _).\nsync",
+   "new": "create_list_of_p(S, E, Data, L) :- S1 := S + 1 | spread(S1, E, Data, L, _).\nsync",
+   "expect": [
+    "test_par",
+    "test_section_9_1"
+   ]
+  },
+  {
+   "name": "tree_right_overlaps",
+   "file": "ref/flib/src/par.kl1",
+   "old": "R1 := (S + E + 3) / 2",
+   "new": "R1 := (S + E + 1) / 2",
+   "expect": [
+    "test_par",
+    "test_section_9_2"
+   ]
+  },
+  {
+   "name": "broadcast_heard_by_sender",
+   "file": "ref/flib/src/par.kl1",
+   "old": "tell([hear(F,S)|H], F, X, H1) :- true | H1 = [hear(F,S)|H2]",
+   "new": "tell([hear(F,S)|H], F, X, H1) :- true | S = [X|S1], H1 = [hear(F,S1)|H2]",
+   "expect": [
+    "test_par"
+   ]
+  },
+  {
+   "name": "unused_stream_left_open",
+   "file": "ref/flib/src/par.kl1",
+   "old": "used(no, _, S) :- true | S = [].",
+   "new": "used(no, S1, S) :- true | S = S1.",
+   "expect": [
+    "test_par",
+    "test_section_9_2"
+   ]
+  },
+  {
+   "name": "path_from_the_right",
+   "file": "ref/flib/src/par.kl1",
+   "old": "PL := Path * 2, PR := Path * 2 + 1",
+   "new": "PR := Path * 2, PL := Path * 2 + 1",
+   "expect": [
+    "test_par"
+   ]
+  }
+ ]
+}

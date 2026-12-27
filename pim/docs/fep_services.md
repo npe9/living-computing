@@ -265,6 +265,9 @@ so (§6.4).
 
 ### 2.7 Socket (`bios/fep_module/soc_dvc.kl1`)
 
+Served since 2026-12-27 by `ref/pimm/fep_socket.py` (OURS): the other end is
+in the same process, never a real network. Run: `psi/readme/quixote.md`.
+
 | Code | Name | Line | Args | Normal reply |
 |---|---|---|---|---|
 | 801 | create_socket | 24 | Node s, User, Password | `{Id, 1}` |
@@ -1458,7 +1461,8 @@ OURS).
   DirPath)`, `:make_only(#binary_file, F, Path)`, `:open(F, shared,
   suppress)` and `:accessor(F, A)`. A taken name goes to remove/2:
   `:retrieve(#directory, X, It, _)`, `is_directory/1`, then `:remove(Dir,
-  It, _)`, which is not stood in and is refused loudly. 111 `putb/4`:
+  It, _)` (stood in since 2026-12-27, `psi/simpos_files.py`: the old
+  versions go to the deleted list), then `make_only` again. 111 `putb/4`:
   `request_data_size/2` (in bytes), `write_data/2` and `write_next/1` for
   each piece of 1,984 characters.
 - 201 `read_open/10`: `check_file_size/1` (`retrieve/3`,

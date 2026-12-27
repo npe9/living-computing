@@ -49,11 +49,14 @@ class string has
 local
 size([], 16) :- !;
 size([X|_], T) :- string(X, _, T);
-total([], L, L);
+% (2026-12-27, the parallel GOG: the empty-list clauses here cut, as the
+% list clause cannot match them: a library call left a choice point a
+% later `fail` of the caller re-ran, OURS)
+total([], L, L) :- !;
 total([X|R], L0, L) :- string(X, N, _), count(N, L0, L1), total(R, L1, L);
 count(0, L, L) :- !;
 count(N, L0, L) :- count(N-1, L0+1, L);
-fill([], S, P, P);
+fill([], S, P, P) :- !;
 fill([X|R], S, P0, P) :- string(X, N, _), copy(X, 0, N, S, P0, P1), fill(R, S, P1, P);
 copy(X, N, N, S, P, P) :- !;
 copy(X, I, N, S, P0, P) :-

@@ -1,0 +1,37 @@
+% ASTRON (TM-587) §8.1 ATMS file (9), RECONSTRUCTED-FROM-MANUAL.  The report
+% names the file and says nothing of its class; INFERENCE from what an
+% ATMS answers a solver (p5 "ATMS が効率的に全てのコンテキストを決定する",
+% p6 (4)): the context of an environment, and the interpretations
+% (maximal consistent environments).  Selectors and bodies OURS.
+
+class solver has
+
+% the nodes that hold in an environment: some environment of the label is
+% a subset of it (p6 (4))
+:context(_, E, Ns) :- E!contradictory == yes, !, Ns = [];
+:context(_, E, Ns) :- melt(#node!nodes, All), holding(All, E, Ns);
+
+% the maximal consistent environments over all assumptions
+:interpretations(_, Es) :-
+        melt(#assumption!assumptions, As), :of(#environment, [], E0),
+        grown(As, [E0], L), maximal(L, L, Es);
+
+local
+holding([], _, []) :- !;
+holding([N | Ns], E, [N | L]) :- melt(N!label, Es), some(Es, E), !, holding(Ns, E, L);
+holding([_ | Ns], E, L) :- holding(Ns, E, L);
+some([X | _], E) :- :subset(#environment, X, E), !;
+some([_ | Xs], E) :- some(Xs, E);
+grown([], L, L) :- !;
+grown([A | As], L0, L) :-
+        :of(#environment, [A], EA), extended(L0, EA, L1), grown(As, L1, L);
+extended([], _, []) :- !;
+extended([E | Es], EA, [U, E | L]) :-
+        :union(#environment, E, EA, U), U!contradictory == no, !, extended(Es, EA, L);
+extended([E | Es], EA, [E | L]) :- extended(Es, EA, L);
+maximal([], _, []) :- !;
+maximal([E | Es], All, L) :- larger(All, E), !, maximal(Es, All, L);
+maximal([E | Es], All, [E | L]) :- maximal(Es, All, L);
+larger([X | _], E) :- X \== E, :subset(#environment, E, X), !;
+larger([_ | Xs], E) :- larger(Xs, E);
+end.

@@ -1,0 +1,86 @@
+%  TR-281 PDF p5-p6, PRINTED: the non-inheritance relations.  OURS: the
+%  names group and individual given templates (the page only names them), the
+%  relations' first instances, the source.  element-of is the modified code
+%  of PDF p6, with p-j-element-of below it.
+te group end.
+te individual end.
+te professors
+  super group
+  attribute
+    duty
+    status
+end.
+te professor
+  super individual
+  attribute
+    name
+    major
+end.
+jones
+  super professor
+end.
+tr prototype-of
+  substitution
+    prototype-of(X,Y)
+      -- has-prototype(Y,X)
+end.
+tr has-prototype end.
+tr has-element end.
+tr element-of
+  restrict(group,individual)
+  substitution
+    element-of(X,Y)
+      -- has-element(Y,X)
+end.
+tr p-j-element-of
+  super element-of
+  restrict(professors,jones)
+end.
+%  TR-281 PDF p6, PRINTED: transitivity (son-of and daughter-of OURS)
+te person attribute name end.
+tr son-of end.
+tr daughter-of end.
+tr descendant-of
+  substitution
+    descendant-of(X,Y) -- son-of(X,Z),descendant-of(Z,Y)
+    descendant-of(X,Y) -- daughter-of(X,Z),descendant-of(Z,Y)
+    descendant-of(X,Y) -- son-of(X,Y)
+    descendant-of(X,Y) -- daughter-of(X,Y)
+end.
+
+ks:academia, strategy:do1, type:fc.
+found::
+        hit:single
+==>
+        make(te:professors:Ps#(duty^teaching)),
+        make(te:professor:P#(name^"typical")),
+        make(te:jones:J#(name^"Jones", major^logic)),
+        make(tr:has-prototype(P, Ps)),
+        make(tr:p-j-element-of(Ps, J)),
+        make(te:person:A#(name^"Ann")), make(te:person:B#(name^"Ben")),
+        make(te:person:C#(name^"Cho")), make(te:person:D#(name^"Dan")),
+        make(tr:son-of(D, C)), make(tr:daughter-of(C, A)), make(tr:son-of(B, A)).
+prototype::
+        hit:single,
+        te:professors:Ps#(), tr:prototype-of(Ps, P)
+==>
+        {nl, write("prototype-of "), write(Ps), write(" "), write(P)}.
+%  asked of element-of, found in p-j-element-of ("searching the subordinate
+%  relations", PDF p6)
+element::
+        hit:single,
+        te:jones:J#(), tr:element-of(G, J)
+==>
+        {nl, write("element-of "), write(G), write(" "), write(J)}.
+%  refused by the restriction
+refused::
+        hit:single,
+        te:person:P#(name^"Ann"), te:jones:J#()
+==>
+        make(tr:p-j-element-of(P, J)),
+        {nl, write("not refused")}.
+ancestor::
+        te:person:X#(name^N), te:person:Y#(name^M), tr:descendant-of(X, Y)
+==>
+        {nl, write(N), write(" descends from "), write(M)}.
+end.

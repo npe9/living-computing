@@ -1,0 +1,20 @@
+% SCAFFOLDING stand-in for SIMPOS's class `font_13`, for psi/celplace.py's
+% runs only (celplace.py standins()).  It is NOT SIMPOS: the class and the font
+% are not held (docs/simpos/required/classes.tsv font_13, tier A).  celplace
+% passes the class object itself where a font object goes
+% (`font(#font_13)`, main.esp:233; `:draw_string(T_axis,0,0,"Energy",#font_13)`,
+% annealing.esp): so the class has the slots the stand-in windows read of a
+% font (font.esp).  OURS: the glyphs are the held test_11's, the display's
+% font 0 (windev default_font/2), in its cell; the PRINTED cell of font_13 is
+% 13 x 19 (TM-125 p20), so a row of text is narrower here than it was.
+
+class font_13 has
+
+attribute name := "test_11.font", id := 0, width := 11, height := 14,
+          max_width := 11, standard_line_height := 14;
+
+% annealing.esp:434 `:get_size(C_font,#"1",_,Font_h,_)` with C_font the class;
+% INFERENCE (a glyph's width, height and bias); test_11's cell
+:get_size(_, _, 11, 14, 0);
+
+end.
