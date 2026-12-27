@@ -21,7 +21,10 @@
 //   machine's timer before each command); 60 on a timer: [1];
 //   fep_attributes 240: fep.ATTRIBUTES, the message held on the card
 //   (mkfepcard.py writes fep.py's own); create_string_io 601 of the three
-//   programs a login uses (the name compared as fep.unjis decodes it);
+//   programs a login uses (the name compared as fep.unjis decodes it),
+//   and of any other string that names no class here: [5], no device
+//   (e-ioctrl.tex 1014; fep.py since 2026-12-26, native_full_support
+//   row 27);
 //   io 620 on them (fep.Fep.string_io: the replier's [1, ""] and [1,
 //   "\0\0"], the local server's [1, ""] and its io(1) HELD, tcpip [5], the
 //   user device's [1, ">sys>user>" ++ the name it is given]); the window
@@ -54,8 +57,11 @@
 //   (a window on that buffer) [1]; 103 get_max_size [1, C, L] or [5]
 //   (no device stays).  STILL MISSING (fep.py answers, refused here):
 //   114 ungetb (its string put before the next getl's line; fep.py since
-//   2026-12-23), and 601 of paragraph##performance_meter with its io
-//   (fep.py since 2026-11-30).  The files of pimos: are
+//   2026-12-23), 601 of paragraph##performance_meter with its io
+//   (fep.py since 2026-11-30), and 601 of my_device_package##
+//   string_io_example, the PIMOS manual's string I/O device, with its
+//   io and its two windows (fep.py's Fep.example_io since 2026-12-26):
+//   both refused whyLimit.  The files of pimos: are
 //   whatever the card holds under those names (mkfepcard.py --held puts
 //   the held object directory there, as longrun_ipl.kernel_file serves
 //   it); a name not on the card is answered 5 (autoload.tbl, me:, the
@@ -402,6 +408,7 @@ function Maybe#(Bit#(8)) unjisChar(Bit#(8) hi, Bit#(8) lo);
          8'h2a: r = tagged Valid 33;    // '!'
          8'h29: r = tagged Valid 63;    // '?'
          8'h76: r = tagged Valid 42;    // '*'
+         8'h74: r = tagged Valid 35;    // '#' (package##class, row 27)
          // fep._PUNCT's four since 2026-11-24 (a typed line's); no name
          // compared here holds them, so they cannot be seen on a tape
          8'h49: r = tagged Valid 34;    // '"'
@@ -422,15 +429,18 @@ endfunction
 
 // the names compared (fep.REPLIER, SERVER, USER_DEVICE; the server's
 // kinds "local" and "tcpip"; fep.STD_WINDOW, the string-I/O window of
-// shutdown_body's question)
-typedef 6 NNames;
+// shutdown_body's question; fep.PMETER and fep.EXAMPLE, which fep.py
+// serves and this module refuses as a limit, whyLimit, 2026-12-26)
+typedef 8 NNames;
 function String nameOf(Integer n) = case (n)
    0: "pimos_remote_login_replier";
    1: "pimos_remote_login_server";
    2: "simpos_user_device";
    3: "local";
    4: "tcpip";
-   default: "pimos_standard_io_window";
+   5: "pimos_standard_io_window";
+   6: "paragraph##performance_meter";
+   default: "my_device_package##string_io_example";
 endcase;
 function UInt#(32) nameLen(Integer n) = fromInteger(stringLength(nameOf(n)));
 
@@ -1079,7 +1089,8 @@ module mkPimmFepEmu(PimmFepEmu);
             nm[n] <= !a.isInt && (a.len >> 1) == nameLen(n);
          j <= 0;
       endaction
-      while (j < (a.len >> 1) && (nm[0] || nm[1] || nm[2] || nm[3] || nm[4] || nm[5])) seq
+      while (j < (a.len >> 1) && (nm[0] || nm[1] || nm[2] || nm[3] || nm[4] || nm[5]
+                                  || nm[6] || nm[7])) seq
          bodyRd(unpack(a.v) + 2 * j, False);
          hb <= bw[7:0];
          bodyRd(unpack(a.v) + 2 * j + 1, False);
@@ -1389,7 +1400,13 @@ module mkPimmFepEmu(PimmFepEmu);
       // create_string_io {C, 601, Node, User, Password, Name}
       else if (mcmd == reqCreateStrIo && nargs == 4 && !known) seq
          names(args[3]);
-         if (args[3].isInt || !(nm[0] || nm[1] || nm[2] || nm[5])) perr <= whyRequest;
+         if (args[3].isInt) perr <= whyRequest;
+         // fep.PMETER, fep.EXAMPLE: fep.py serves them, not this module
+         else if (nm[6] || nm[7]) perr <= whyLimit;
+         // a class the FEP does not have ("local" and "tcpip" are no
+         // classes either): [5] and no device stays (HELD, pimosman
+         // e-ioctrl.tex 1014; fep.py since 2026-12-26, row 27)
+         else if (!(nm[0] || nm[1] || nm[2] || nm[5])) queue(plain(pdev, stAbnormal));
          else action
             setDev(DevSlot { dev: pdev, timer: d.timer,
                              strio: nm[0] ? SReplier : nm[1] ? SServer
