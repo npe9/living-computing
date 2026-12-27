@@ -343,12 +343,14 @@ def build():
                   'match the README as sets (RUNS-MATCHES; differences listed in psi/readme/chal.md)')
             nxt = 'none (the clock, the atom order: psi/readme/chal.md)'
         if name == 'txtstrct':
-            # 2026-12-08 (psi/readme/txtstrct.md, psi/test_txtstrct.py)
-            cls = 'PARTIAL'
+            # 2026-12-08, 2026-12-27 (psi/readme/txtstrct.md, psi/test_txtstrct.py)
+            cls = 'DONE'
             st = ('in CTX\'s window make_txt and make_wmdata run from the held example; from the held .txt '
                   'the .init is the held one line for line (RUNS-MATCHES on that intermediate oracle); '
-                  'rule_interpreter\'s five phases end headless (no held result)')
-            nxt = 'the structure display (does not end: putf at the buffer end, not the cursor), the display and compile commands: psi/readme/txtstrct.md'
+                  'rule_interpreter\'s five phases end (no held result); the structure display draws the whole '
+                  'example and ends at its EXIT (RUNS-NO-ORACLE); compile turns txt_struct.rule into 420 of '
+                  'the held out_ph*.esp\'s 422 rules, none different (RUNS-MATCHES)')
+            nxt = 'none: every command of the menu runs (psi/readme/txtstrct.md)'
         if name == 'knov':
             # 2026-12-09 (psi/readme/knov.md, psi/test_knov.py)
             cls = 'DONE'

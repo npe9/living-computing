@@ -592,26 +592,28 @@ def script(upto=None, full=False, rules=0):
 
 
 def shown_text(m):
-    """the text of the structure display's window (struct_display_window!
-    pmacs_window's buffer), codes decoded; None: it is not the selected
-    window"""
+    """(the text of the structure display's window, struct_display_window!
+    pmacs_window's buffer, codes decoded; the first row of it shown);
+    None: it is not the selected window"""
     import kl0 as K
     w = K.deref(m.get_slot(K.ClassRef('simpos##coordinator'), 'selected'))
     if not isinstance(w, K.Instance) or not w.cid.endswith('##struct_display_window'):
         return None
-    b = K.deref(m.get_slot(K.deref(m.get_slot(K.deref(m.get_slot(w, 'pmacs_window')), 'interpreter')),
-                           'original_buffer'))
+    pw = K.deref(m.get_slot(w, 'pmacs_window'))
+    b = K.deref(m.get_slot(K.deref(m.get_slot(pw, 'interpreter')), 'original_buffer'))
     s, g, e = (K.deref(m.get_slot(b, x)) for x in ('buf', 'gap', 'gap_end'))
     codes = s.codes()
     codes = codes[:g] + codes[e:]
-    return ''.join('\n' if c == 10 else bytes([c >> 8 | 128, c & 255 | 128]).decode('euc_jp') for c in codes)
+    return ''.join('\n' if c == 10 else bytes([c >> 8 | 128, c & 255 | 128]).decode('euc_jp') for c in codes), K.deref(
+        m.get_slot(K.deref(m.get_slot(pw, 'inner')), 'first_row'))
 
 
 def run(upto=None, full=False, wm=None, rules=0):
     """Run the session (chal.run's form).  -> (session, stop, {stage:
     frame rows}).  WM (wm_reduced's form): kept in #ctx_system!wmo before
     表示 is clicked, as rule_interpreter's put_wmo/1 keeps its own.  The
-    session's `displays` are the structure displays' texts by stage"""
+    session's `displays` are the structure displays' texts, and the first
+    row shown of each, by stage"""
     import kl0 as K
     import simpos_live as SL
     import tutorial

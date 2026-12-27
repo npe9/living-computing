@@ -166,10 +166,13 @@ class Session(unittest.TestCase):
         stop, r = session()
         self.assertIn('suspended', stop)
         self.assertEqual(list(r['displays']), ['display'])
-        lines = r['displays']['display'].split('\n')
+        text, first_row = r['displays']['display']
+        lines = text.split('\n')
         self.assertEqual([k for k, x in enumerate(lines) if SENTENCE.match(x)],
                          [2 * k for k in range(SENTENCES)])
-        self.assertEqual(hashlib.md5('\n'.join(lines).encode()).hexdigest(), DISPLAY)
+        self.assertEqual(hashlib.md5(text.encode()).hexdigest(), DISPLAY)
+        # goto_beginning/1 last (:1414), then command_interpret/1: the top
+        self.assertEqual(first_row, 0)
 
     def test_compile(self):
         # コンパイル (compile/1): lex, parse, gencode, then catalogue/3 of
@@ -439,8 +442,33 @@ class Window(unittest.TestCase):
                 self.assertIsNotNone(self.send(self.ed, 'next_line'))
             self.send(self.w, 'putl', self.string(s))
         self.assertEqual(self.text(), 'p\n\nq\n\nr\n')
-        self.m.reset()
-        self.assertEqual(len(list(self.m.solve_send(self.ed, 'next_line', [self.ed]))), 1)
+        for place in ('goto_beginning', 'goto_end'):
+            self.send(self.ed, place)
+            self.m.reset()
+            self.assertEqual(len(list(self.m.solve_send(self.ed, 'next_line', [self.ed]))), 1, place)
+
+    def test_lines_around_the_gap(self):
+        # the line's start, end and column wherever the buffer's gap is:
+        # every position of a text against the text itself, the gap put
+        # at each of its places by a code typed there and rubbed out
+        t = 'ab\n\ncde\nf'
+        self.send(self.w, 'putf', self.string(t))
+        for gap in range(len(t) + 1):
+            self.send(self.buf, 'move_to', gap)
+            self.send(self.buf, 'insert_code', espc.jis_code('x'))
+            self.send(self.buf, 'delete', gap, gap + 1)
+            for p in range(len(t) + 1):
+                start = t.rfind('\n', 0, p) + 1
+                end = t.find('\n', p) if '\n' in t[p:] else len(t)
+                got = []
+                for sel in ('beginning_of_line', 'end_of_line'):
+                    self.send(self.buf, 'move_to', p)
+                    self.send(self.buf, sel)
+                    got.append(self.send(self.buf, 'current_position', K.Var())[0])
+                self.send(self.buf, 'move_to', p)
+                got.append(self.send(self.buf, 'column', K.Var())[0])
+                self.assertEqual(got, [start, end, p - start], (gap, p))
+        self.assertEqual(self.text(), t)
 
     def test_output_goes_to_the_point(self):
         # str_dsp.esp:991-994, 908-915: end_of_line/1 of a line above the

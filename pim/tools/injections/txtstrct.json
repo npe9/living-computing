@@ -154,6 +154,9 @@
    "new": ":next_line(Editor) :- Editor!next_new_line \\== 0,\n        buffer(Editor, B), :end_of_buffer(B, E)",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_next_line_makes_the_line"
    ]
   },
   {
@@ -163,6 +166,9 @@
    "new": ":column(B, C), :next_line(B, C);",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_next_line_makes_the_line"
    ]
   },
   {
@@ -172,6 +178,10 @@
    "new": "        buffer(Window, B),\n        :end_of_buffer(B, E), :move_to(B, E),\n        :insert_string(B, S), :redisplay(B),",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_a_write_draws_its_row",
+    "test_output_goes_to_the_point"
    ]
   },
   {
@@ -181,6 +191,9 @@
    "new": "        buffer(Window, B),\n        :end_of_buffer(B, E), :move_to(B, E),\n        :insert_string(B, Line), :insert_code(B, 10),",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_output_goes_to_the_point"
    ]
   },
   {
@@ -190,6 +203,9 @@
    "new": "        buffer(Window, B),\n        :end_of_buffer(B, E), :move_to(B, E),\n        :insert_code(B, C), :redisplay(B),",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_output_goes_to_the_point"
    ]
   },
   {
@@ -199,6 +215,10 @@
    "new": "",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_frames_as_before",
+    "test_only_rows_that_differ"
    ]
   },
   {
@@ -208,6 +228,9 @@
    "new": "S0 \\== 0, equal_string(S0, S), S == 0, !,",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_a_write_draws_its_row"
    ]
   },
   {
@@ -217,6 +240,10 @@
    "new": "",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_frames_as_before",
+    "test_view_follows_the_point"
    ]
   },
   {
@@ -226,6 +253,9 @@
    "new": "",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_view_follows_the_point"
    ]
   },
   {
@@ -235,6 +265,9 @@
    "new": "",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_frames_as_before"
    ]
   },
   {
@@ -244,6 +277,9 @@
    "new": "line_from(S, G, E, P, F) :- P > G + 9999, value(E - G, D),",
    "tests": [
     "psi/test_txtstrct.py::Window,test_character"
+   ],
+   "expect": [
+    "test_lines_around_the_gap"
    ]
   },
   {
@@ -253,6 +289,10 @@
    "new": "isinstance(x, int)",
    "tests": [
     "psi/test_txtstrct.py::test_character,test_compile"
+   ],
+   "expect": [
+    "test_character",
+    "test_compile"
    ]
   },
   {
@@ -262,6 +302,18 @@
    "new": "isinstance(x, int) and 0x41 <= x <= 0x5a",
    "tests": [
     "psi/test_txtstrct.py::test_character,test_compile"
+   ],
+   "expect": [
+    "test_character"
+   ]
+  },
+  {
+   "name": "not_shown_before_the_first_input",
+   "file": "psi/standin/editor_command_interpreter.esp",
+   "old": ":command_interpret(I) :- :refresh(I!window), loop(I);",
+   "new": ":command_interpret(I) :- loop(I);",
+   "tests": [
+    "psi/test_txtstrct.py::test_display"
    ]
   }
  ]
