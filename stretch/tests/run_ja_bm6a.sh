@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # run_ja_bm6a.sh STAGE -- run IBM's JA BM6A unique-address test
 # (../decks/ja_bm6a_unique_adr.strap) on the model, stop it at a point in
 # its endless loop, dump core from word 32 (octal 40) to the top, and
