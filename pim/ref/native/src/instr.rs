@@ -2037,11 +2037,75 @@ impl Machine {
         if self.multi {
             return self.pe_merger_tail_other(tref, c, cell);
         }
-        self.merger_tail_other_base(cell)
+        self.merger_tail_other_base(tref, c, cell)
     }
 
-    pub fn merger_tail_other_base(&mut self, cell: W) -> R<Option<W>> {
+    pub fn merger_tail_other_base(&mut self, tref: W, c: u32, cell: W) -> R<Option<W>> {
+        if cell.k() == HOOK {
+            self.merger_wait(tref, w(REF, c))?;
+            return Ok(None);
+        }
+        if cell.t == MGHOK {
+            self.merger_merger(w(REF, c), tref)?;
+            return Ok(None);
+        }
         unimpl(format!("merger: the input's tail {} is not a plain variable: not read on the firmware", cell.repr()))
+    }
+
+    /// pimm.py merger_wait (2026-12-27): the merger input strm unified with
+    /// the variable var goals wait on, a unifier goal hooked on var.
+    /// HELD-SOURCE: VPIM f_Unify_MGHOK_HookGrp_Sub, f_HookUnifier_Sub
+    /// (not on several PEs: refused there)
+    pub fn merger_wait(&mut self, var: W, strm: W) -> R<()> {
+        if self.multi {
+            return unimpl("a variable goals wait on bound to a merger input: not on several PEs");
+        }
+        let mut c = strm.v;
+        if strm.t & 1 != 0 {
+            let rec = self.get(c).v;
+            self.put(c, w(REF | 1, var.v))?;
+            c = self.alloc(1)?;
+            self.put(c, w(MGHOK, rec))?;
+        }
+        let a = [var, w(REF, c)];
+        self.set_argv(1, a[0]);
+        self.set_argv(2, a[1]);
+        let addr = self.st.stub_merger_unify;
+        let g = self.record(SUSPENDED, addr, &a, None)?;
+        self.nsusp += 1;
+        self.hook(g, var.v)
+    }
+
+    /// pimm.py merger_merger (2026-12-27): two merger inputs unified.
+    /// HELD-SOURCE: VPIM f_Unify_MGHOK_MGHOK_Sub
+    fn merger_merger(&mut self, a: W, b: W) -> R<()> {
+        if self.multi {
+            return unimpl("two merger inputs unified: not on several PEs");
+        }
+        if a.v == b.v {
+            return Ok(());
+        }
+        if (a.t | b.t) & 1 == 0 {
+            return unimpl("two merger inputs unified, both MRB off: a deadlock");
+        }
+        let (low, keep) = if a.t & b.t & 1 != 0 {
+            let (low, high) = if a.v < b.v { (a, b) } else { (b, a) };
+            let other = self.get(high.v);
+            self.put(high.v, w(REF | 1, low.v))?;
+            let c = self.alloc(1)?;
+            self.put(c, other)?;
+            (low, w(REF, c))
+        } else if a.t & 1 != 0 {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        let c = self.alloc(1)?;
+        let cell = self.get(low.v);
+        self.put(c, cell)?;
+        self.put(low.v, w(UNDF, 0))?;
+        self.merger_wait(low, keep)?;
+        self.merger_wait(low, w(REF, c))
     }
 
     pub fn merger_bind_base(&mut self, strm: W, x: W) -> R<()> {
@@ -2057,9 +2121,10 @@ impl Machine {
                 self.put(v.v, w(REF | (v.t | strm.t) & 1, c))?;
                 return Ok(());
             }
-            return unimpl(format!("merger input unified with {} ({}): not read on the firmware",
-                                  if cell.t == MGHOK { "another merger input" } else { "a variable goals wait on" },
-                                  cell.repr()));
+            if cell.k() == HOOK {
+                return self.merger_wait(v, strm);
+            }
+            return self.merger_merger(strm, v);
         }
         self.merger_parent_check(rec)?;
         if strm.t & 1 != 0 {
@@ -2352,19 +2417,23 @@ fn predicate_to_code(m: &mut Machine, pc: u32, x: u32, y: u32, z: u32, _c16: u32
     Ok(Next::Jump(pc + 2))
 }
 
+/// apply's most arguments (OURS): the argument registers from the second on.
+/// 16 until 2026-12-27; QUIXOTE (IFS No.11) applies a predicate of 20
+const APPLY_MAX: u32 = 31;
+
 fn apply(m: &mut Machine, _pc: u32, x: u32, y: u32, _z: u32, _c16: u32) -> Res {
     m.builtin("apply", &[x, y], &[], None, |m, v| {
         let (code, args) = (v[0], v[1]);
         let n = m.vsize(args);
         let head = if code.t == COD { Some(m.get(code.v - 2)) } else { None };
         let ok_ = match (head, n) {
-            (Some(h), Some(n)) => h.t == PREDH && n <= 16 && n == h.v >> 24,
+            (Some(h), Some(n)) => h.t == PREDH && n <= APPLY_MAX && n == h.v >> 24,
             _ => false,
         };
         if !ok_ {
             let text = format!("built-in exception: apply({}, {})", code.repr(), args.repr());
             // VPIM kblt_b_apply: illegal_input (Code not a code, ArgV
-            // not a vector), arity_mismatch; more than 16 arguments is
+            // not a vector), arity_mismatch; more than APPLY_MAX arguments is
             // this model's limit, still refused
             return match (head, n) {
                 (Some(h), _) if h.t != PREDH => unimpl(text),

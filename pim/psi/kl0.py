@@ -2729,6 +2729,7 @@ class Machine:
         """`slot is Q` (TM-388 p.49): :new(#Q, Obj) on its own (OURS: a
         sub-machine, first solution, as init_value); InitFailed if new fails."""
         sub = Machine(self.lib, self.rows, max_steps=self.max_steps)
+        sub.models = self.models        # a run's own table (app_link.py), else the shared one
         depth = getattr(self, 'init_depth', 0)
         if depth > 50:
             raise Refusal('slot init', 'slot %s of %s: initialisation nested over 50 deep' % (e.name, e.owner))
@@ -2767,6 +2768,7 @@ class Machine:
         if depth > 50:
             raise Refusal('slot init', 'slot %s of %s: initialisation nested over 50 deep' % (e.name, e.owner))
         sub = Machine(self.lib, self.rows, max_steps=self.max_steps)
+        sub.models = self.models        # a run's own table (app_link.py), else the shared one
         sub.codes, sub.class_slots, sub.init_depth = self.codes, self.class_slots, depth + 1
         self.share_device(sub)
         v = Var()

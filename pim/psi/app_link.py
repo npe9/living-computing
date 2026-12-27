@@ -233,6 +233,8 @@ class App:
     psi_dirs = ()
     codes = (601,)
     memory = None               # cells, where the snapshot's do not do
+    options = ()                # more options of the native binary
+    mixins = ()                 # classes put before BridgeFep (ref/pimm/fep_socket.py)
     heap_limit = 40_000_000
     budget = 3 * 10 ** 10
     max_steps = 400_000_000
@@ -310,6 +312,10 @@ class App:
     def install(self, m):
         """the application's own preparation of the PSI (default: none)"""
 
+    def prepare_fep(self, dev):
+        """the application's own preparation of PIMOS's FEP, live runs only
+        (default: none)"""
+
     def screens_differ(self, psi):
         """the committed screens the run's own shots do not equal"""
         shots = dict(psi.shots)
@@ -331,15 +337,17 @@ class App:
         def mended(row, n, raw):
             return self.members()[n] if n in self.mends else mend(row, n, raw)
         X.mend = mended
-        cls = type('AppFep', (FB.BridgeFep,), dict(BRIDGED=tuple(self.codes)))
+        cls = type('AppFep', tuple(self.mixins) + (FB.BridgeFep,), dict(BRIDGED=tuple(self.codes)))
         row_files = N.row_prepare(self.row())
 
         def prepare(dev):
             row_files(dev)
             for member, home in self.serve_raw:
                 X.serve_binary(home, self.members()[member])
+            self.prepare_fep(dev)
         pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
-                          budget=self.budget, heap_limit=self.heap_limit, size=self.memory)
+                          budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
+                          options=self.options)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 

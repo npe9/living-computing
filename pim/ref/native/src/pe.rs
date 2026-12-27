@@ -2208,7 +2208,7 @@ impl Machine {
             return Ok(None);
         }
         if !is_ex_tag(cell.t) {
-            return self.merger_tail_other_base(cell);
+            return self.merger_tail_other_base(tref, c, cell);
         }
         self.ran("merger tail an external cell");
         self.send_unify(tref.v, w(REF | tref.t & 1, c))?;
