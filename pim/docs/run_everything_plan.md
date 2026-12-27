@@ -126,7 +126,7 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 | S:aya | aya (No. 73) | `ifs/symbolic-proc/pimos/aya.tar.Z` | PIMOS | STOPS | STOPS: missing: !ERROR! unable to open file : ayaparse (811,501,673 instr.) (ifs_apps.md §3) | missing: !ERROR! unable to open file : ayaparse | RUNS-MATCHES |  |
 | S:gdcc | gdcc (No. 18) | `ifs/kbms-clp/pimos/gdcc.tar.gz` | PIMOS | RUNS-DIFFERS | RUNS-DIFFERS (44,372,793 instr.) (ifs_apps.md §3) | the difference (ifs_apps.md §4) | RUNS-MATCHES |  |
 | S:laputa | laputa (No. 51) | `ifs/natural-lang/pimos/laputa.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (3,285,387,504 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
-| S:multialign | multialign (No. 75) | `ifs/exper-apps/pimos/multialign.tar.Z` | PIMOS | STOPS | RUNS-NO-ORACLE (4,792,575 instr.); multialign_run: STOPS (ifs_apps.md §3) | multialign_run (the documented query): memory: RuntimeError: heap full | RUNS-MATCHES |  |
+| S:multialign | multialign (No. 75) | `ifs/exper-apps/pimos/multialign.tar.Z` | PIMOS | DONE | RUNS-NO-ORACLE (4,792,575 instr.); multialign_run: RUNS-MATCHES (ifs_apps.md §3) | none (done bar met) | RUNS-MATCHES |  |
 | S:dpool | dpool (No. 86) | `ifs/symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | PIMOS | DONE | RUNS-NO-ORACLE (41,944,033 instr.) (ifs_apps.md §3) | none (done bar met) | RUNS-NO-ORACLE |  |
 | S:ldlib | ldlib (No. 74) | `ifs/symbolic-proc/pimos/ldlib.tar.Z` | PIMOS | STOPS | STOPS: compile: !ERROR![misc.kl1@0] *** Syntax Error *** (189,801,981 instr.); ldlib_mended: STOPS (ifs_apps.md §3); +alt: compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | RUNS-NO-ORACLE |  |
 | S:ppss | ppss (No. 30) | `ifs/solver-prover/pimos/ppss.tar.Z` | PIMOS | STOPS | STOPS: failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> [] (197,489,660 instr.) (ifs_apps.md §3) | failure: Error> buffer: output_filter Info> illegal wrapped term in putwt(q)/printwt Data> | RUNS-NO-ORACLE |  |
@@ -540,11 +540,11 @@ exception is the hand-kept SYSTEM rows Y1-Y8, which are in the script's
 
 | class | PIMOS | both | SIMPOS | UNIX-KLIC | other | SYSTEM | total | NEW | unnamed |
 |---|---|---|---|---|---|---|---|---|---|
-| DONE | 59 | 6 | 3 | 18 | 0 | 2 | 88 | 62 | 8 |
+| DONE | 60 | 6 | 3 | 18 | 0 | 2 | 89 | 62 | 8 |
 | IN-FLIGHT | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
 | PARTIAL | 1 | 0 | 17 | 0 | 0 | 1 | 19 | 0 | 0 |
 | RUNS-DIFFERS | 17 | 3 | 0 | 0 | 0 | 0 | 20 | 14 | 0 |
-| STOPS | 41 | 0 | 0 | 3 | 0 | 0 | 44 | 39 | 0 |
+| STOPS | 40 | 0 | 0 | 3 | 0 | 0 | 43 | 39 | 0 |
 | BUDGET | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | NEEDS-SIMPOS | 0 | 16 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
 | NEEDS-OTHER | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 |

@@ -52,7 +52,9 @@ the code where it is done:
   49,995,916, OBSERVED), inside them at 40M. The rows at 40M are named
   in section 9; the rest keep 50M and their pins until a re-sweep at 40M
   (not made: aya+alt, h907_nogc, dulcinea+alt and multialign_run end
-  close to their budgets, so their pins would move).
+  close to their budgets, so their pins would move). **40M for every row
+  since 2026-12-27** (`ROW_HEAP_LIMIT`; the NEEDS-SIMPOS rows keep their
+  committed runs at 50M).
 - **Text in EUC.** Several archives keep their text in 7-bit JIS
   (rodin's INSTALL:61,101 asks for the conversion when the files go to
   the FEP); `jis_to_euc` does it, as the PSI's file transfer would.
@@ -166,7 +168,7 @@ sweep's counts:
 
 | Outcome | Natively, placed (2026-12-27) | The ` Error>` rule (2026-12-04) | After E1 (2026-12-04) | Applications (2026-11-30) | First sweep (2026-11-26) |
 |---|---|---|---|---|---|
-| RUNS-MATCHES | 1 (`h907_nseq`; and two second tries: `aya+alt`, `p_chal_gdcc3`) | 0 | 0 | 0 | 0 |
+| RUNS-MATCHES | 1 (`h907_nseq`; and three second tries: `aya+alt`, `multialign_run`, `p_chal_gdcc3`) | 0 | 0 | 0 | 0 |
 | RUNS-DIFFERS | 4 (`mgtp`, `mgtp_tarZ`, `mgtp_n`, `gdcc`: each explained below) | 5 | 5 (+ `mgtp_n`: `Result = unsat` but `Ncalc = 31`, the manual's 18; `h907_nseq`: nothing printed after `ns(50).`, 1,008 goals waiting) | 3 (`mgtp` and its second archive `mgtp_tarZ`; `gdcc`, a power printed `^`) | 2 |
 | RUNS-NO-ORACLE | 8 (+ `laputa`, `dpool`, `mmi`) | 3 (`mmi` now STOPS) | 4 (+ `mmi`, `robot`) | 2 (`objects`: all 16 held objects load; `multialign`: `load.pia` takes, `Load Succeeded`) | 1 |
 | STOPS | 5 (`aya`, `dulcinea`, `ldlib`, `p_chal`, `ppss`: each the archive's own, below) | 10 (+ `mmi`: `failure: Error> multiply_keyed_bag`) | 9 (+ `laputa`, `rodin`, `dulcinea`: memory; `ppss`, `colodex`: model) | 4 (`aya`, `dpool`, `ldlib`, `p_chal`) | 10 |
@@ -204,6 +206,13 @@ changed:
     it; the one-PE `multiply_keyed_bag` stop was the missing PEs. It
     needed floats sent between PEs (both N-PE models refused them;
     VPIM's `case AtomicGrp(): /* ATOM, INT, FLT */`, HELD-SOURCE).
+  - `multialign_run` (16 PEs; README:136's machine had 256):
+    **RUNS-MATCHES**, `Count = 33` and `Energy = -19749` (DOC.pia:61-62),
+    in 12,982,336,310 reductions for the whole session where DOC.pia:122
+    prints 12,963,187,445 for the goal; 57 minutes on 4 cores. The
+    22 aligned sequences written to `test.res` are DOC.pia's, character
+    for character, and so are the ten iterations the window's print length
+    shows (OBSERVED).
   - `dpool` (3 PEs): its ten rounds run and print a `data` line each.
   - `mgtp_n` (6 PEs): `Result = unsat`, below.
   - `rodin_run` (8 PEs, USAGE:58): the four phases and its Verilog file,
@@ -521,7 +530,7 @@ from the committed results.
 | gdcc | 18 | `kbms-clp/pimos/gdcc.tar.gz` | RUNS-DIFFERS | - |  | `take("gdcc.init"); {WINDOW}alloc(0,X,Y), alg#X**2 + Y**2 = 1, alg#(X-1)**2 + (Y-1)**2 = 1.` | `Y = -X + 1` (README:55); `X**2 = X` (README:56) | 44,372,793 instr.; [13] ; doc README:37-56 |
 | laputa | 51 | `natural-lang/pimos/laputa.tar.Z` | RUNS-NO-ORACLE | - |  | `compile([{KL1}])` | none | 3,285,387,504 instr.; Shell>> ; doc INSTALL:23; jikken.data:5-60 |
 | multialign | 75 | `exper-apps/pimos/multialign.tar.Z` | RUNS-NO-ORACLE | - | - | `setenv task:package=work; listener; take"load.pia".` | none | 4,792,575 instr.; [3] ; doc INSTALL:32-34; DOC.pia:27-123 |
-| multialign_run | 75 | `exper-apps/pimos/multialign.tar.Z` | STOPS | memory: RuntimeError: heap full |  | `setenv task:package=work; take"load.pia"; listener; pia_s2:top(["KLGQGCFGEVWMGTWNGTTRVAIKTLKPGTMSPEAFLQEAQVMKKLRHEKLVQLYAVVSEEPIYIVTEYMSKGSLLDFLK","KLGGGQYGE...` | `Count = 33` (DOC.pia:61); `Energy = -19749` (DOC.pia:62) | 1,346,945,136 instr.; [1] ; doc DOC.pia:27-60 (the query as printed, its comments dropped, one line), after the load as in multialign+alt |
+| multialign_run | 75 | `exper-apps/pimos/multialign.tar.Z` | RUNS-MATCHES | - |  | `setenv task:package=work; take"load.pia"; listener; pia_s2:top(["KLGQGCFGEVWMGTWNGTTRVAIKTLKPGTMSPEAFLQEAQVMKKLRHEKLVQLYAVVSEEPIYIVTEYMSKGSLLDFLK","KLGGGQYGE...` | `Count = 33` (DOC.pia:61); `Energy = -19749` (DOC.pia:62) | 487,315,349,376 instr. on 16 PEs; [2] ; doc DOC.pia:27-60 (the query as printed, its comments dropped, one line), after the load as in multialign+alt |
 | dpool | 86 | `symbolic-proc/klic-apps/d-pool/dpool_pimos.tgz` | RUNS-NO-ORACLE | - |  | `setenv task:package=work; listener; load("obj>owner-migration>dpool.sav").; compile(["dp_bench","dp_bench_main_int"]).; dp_bench:test_pool(2,int,put_cc,10,0,...` | none | 41,944,033 instr. on 3 PEs; [4] ; doc INSTALL:28-35; test/eval_access.com:14 |
 | ldlib | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | compile: !ERROR![misc.kl1@0] *** Syntax Error *** | `listener; take("Make.com").; compile_all.` | none | 189,801,981 instr.; [32] ; doc INSTALL:11-24 |
 | ldlib_mended | 74 | `symbolic-proc/pimos/ldlib.tar.Z` | STOPS | compile: !ERROR! invalid macro argument: vector({atom( #),atom(res0)}) |  | `listener; take("Make.com").; compile_all.` | none | 207,991,594 instr.; [32] ; doc INSTALL:11-24, with src/util/misc.kl1:10 mended |
@@ -618,7 +627,6 @@ undetermined, the budget spent with no stop (17): cbcdss, celplace, cohlex, cons
 every stop met, first or next (applications it stands in front of):
 - `compile: !ERROR! invalid macro argument: vector`: 1 (ldlib)
 - `compile: Shell>> *** Syntax Error ***`: 1 (h907_nseq)
-- `memory: the heap full`: 1 (multialign)
 
 What each is:
 
@@ -1674,7 +1682,10 @@ else keep five). Kept: five slots, still INFERENCE.
   that two paths reach can be updated in place, or a deadlock reported
   that is none; no one-PE row is known to meet either. To do: the same
   OR in the core's bind (`bsv/PimmStages.bsv`), `bind_marks` on, the
-  lockstep pins re-recorded. A decision for the owner.
+  lockstep pins re-recorded. A decision for the owner. With the rule on,
+  m1_gc, m3_gc and m4_shoen are identical on `pimm_pe.py` and natively,
+  and m2_read passes natively; m5_boot, m6_mgtpn and s0_nq (their pins)
+  were not rerun: m6 needs more than the 15 GB here.
 - The heap alert and the runner's limit: get_heap_size's Size (67.1M)
   is not the sweep's 50M heap limit, so H9-07's 80% alert cannot fire
   before the runner collects; whether Size should report the limit
@@ -1694,12 +1705,14 @@ else keep five). Kept: five slots, still INFERENCE.
   serves a file changed from the archive (two characters, section 1);
   the plain rows keep the archive's stop. Whether the sweep should hold
   such variants at all.
-- The first stops now, ranked (section 4): ldlib's `misc.kl1` (the archive's); dpool's failure on one PE (needs
-  three PEs); aya's and pmonitor's misnamed files (the release's; their
-  second tries spend their budgets); the heap limit (rodin+alt);
-  h907_nseq+alt's shell syntax error on `take("Nseq")`.
-- The undetermined thirty (mmi and mssd among them since 2026-11-30): a longer run each (`--budget`), hours apiece
-  at the measured rate; or the Bluesim core, if faster.
+- The first stops outside NEEDS-SIMPOS (section 4, 2026-12-27) are the
+  archives' own: ldlib's `misc.kl1` and its macro order, aya's misnamed
+  file (its second try matches), dulcinea's `take` in a sequence (its
+  second try compiles whole), ppss's wrapped lists, p_chal's GDCC v2.5
+  package list on the held v3.0 (its second try matches).
+- The undetermined twenty are all NEEDS-SIMPOS rows, not rerun
+  2026-12-27: natively each would end in minutes (`ifs_native.py --run
+  SNAP DIR --budget 20000000000 NAME`).
 - **The multi-PE rows are run as placed since 2026-12-27** (section 2),
   natively; the next item is what stood before.
 - The multi-PE six (mgtp_n, mmi, H9-07, multialign, dpool, whose
