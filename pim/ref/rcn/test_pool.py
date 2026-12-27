@@ -273,7 +273,17 @@ class Pin(unittest.TestCase):
 
 
 def squash(lines):
-    return [re.sub(r'[\s\']', '', x) for x in lines]
+    # The prompt is a line of its own: what an agent says while the prompt
+    # waits lands after it on one system and on the next line on the other
+    # (the last prompt of the session, on PDSS on macOS, 2026-12-27).
+    out = []
+    for x in lines:
+        x = re.sub(r'[\s\']', '', x)
+        if x.startswith('command:') and len(x) > len('command:'):
+            out += ['command:', x[len('command:'):]]
+        else:
+            out.append(x)
+    return out
 
 
 def digest():
