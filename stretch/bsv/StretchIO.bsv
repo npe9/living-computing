@@ -1038,7 +1038,7 @@ module mkStretchIO(StretchIO);
   RWire#(Bit#(8)) readyMaskW <- mkRWire;   // setTapeUnitsReady
   RWire#(Bit#(3)) readyUnitW <- mkRWire;   // operatorReadyTape
   Reg#(Bit#(8))   tapeRewinding <- mkReg(0);   // 136 given, CS still to come
-  RWire#(Bool)    rewindW    <- mkRWire;   // tapeRewind(unload), the selected unit
+  RWire#(Tuple2#(Bool, Bit#(3))) rewindW <- mkRWire;   // tapeRewind: unload, the selected unit
   PulseWire       tapeClkW   <- mkPulseWire;
   Bool tapeStatusOff = (tapeCW.epgk | tapeCW.uk | tapeCW.ee | tapeCW.eop | tapeCW.cs) == 0;
   Bool rewindEnds = tapeClkW && tapeRewinding != 0 && tapeStatusOff
@@ -1051,9 +1051,9 @@ module mkStretchIO(StretchIO);
       tapeReady <= m;
     else if (readyUnitW.wget matches tagged Valid .u)
       tapeReady <= tapeReady | (1 << u);
-    else if (rewindW.wget matches tagged Valid .unload) begin
-      tapeReady <= tapeReady & ~(1 << tapeUnit);
-      if (!unload) tapeRewinding <= tapeRewinding | (1 << tapeUnit);
+    else if (rewindW.wget matches tagged Valid {.unload, .u}) begin
+      tapeReady <= tapeReady & ~(1 << u);
+      if (!unload) tapeRewinding <= tapeRewinding | (1 << u);
     end
     else if (rewindEnds) begin
       Bit#(8) low = tapeRewinding & (~tapeRewinding + 1);   // the lowest unit
@@ -1260,7 +1260,7 @@ module mkStretchIO(StretchIO);
     sigW.wset(ch);
   endmethod
   method Action tapeRewind(Bool unload);
-    rewindW.wset(unload);
+    rewindW.wset(tuple2(unload, tapeUnit));   // read here: LOCATE writes it
   endmethod
   method Action tapeClock();
     tapeClkW.send;
