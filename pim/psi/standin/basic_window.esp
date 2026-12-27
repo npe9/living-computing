@@ -163,6 +163,11 @@ attribute key_owner := 0, key_sticky := 0;
 attribute border_width := 2;
 % kl1graph (2026-12-02), OURS: the name set_name/2 gave (0: none)
 attribute name := 0;
+% cbcdss (IFS No.69, 2026-12-27), HELD-SOURCE: b_tree.esp:1215-1235 sets the
+% slots width and height of a window it has just made (`Class!width := W` on
+% its TreeW), so SIMPOS's windows have them.  Kept, not read here (this
+% stand-in's own are w and h).
+attribute width := 0, height := 0;
 % the sash flags, off without the sash mixins (labeled_sash.esp: on);
 % whether the window has inferiors (as_superior.esp: yes)
 attribute label_flag := off, border_flag := off, margin_flag := off,
