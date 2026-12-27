@@ -158,6 +158,23 @@ attribute menu_background := white, help_click := off;
         W!items := ItemsF, regrown(W),
         :redraw(W);
 
+% :add_item(W, Item, Column, Position), :add_items(W, Items, Column,
+% Position) -- examds (IFS No.67, 2026-12-27): tpg_base.win's and
+% sel_func.esp's three-column menus, state.esp's; INTERPOLATED (add_item/4
+% `(M, Item, Col, Pos)` PRINTED-INTERFACE TM-125 p15, "for a column of a
+% multi-column menu"; add_items/4 its list form as add_items/3; body OURS):
+% inserted at Position (0..n) of the column numbered from 0; a menu emptied
+% by clear_items/1 gets its columns again as they are added to.
+% LABEL: RECONSTRUCTED-FROM-MANUAL (TM-125 p15 add_item/4; the body OURS)
+:add_item(W, Item, Column, Position) :- :add_items(W, [Item], Column, Position);
+% INTERPOLATED, LABEL: INFERENCE (as add_items/3)
+:add_items(W, Items, Column, Position) :-
+        impure_items(Items, New),
+        melt(W!items, Items0), in_column(Items0, Column, New, Position, Is),
+        to_slot(Is, ItemsF),
+        W!items := ItemsF, regrown(W),
+        :redraw(W);
+
 % INTERPOLATED (selector and arguments PRINTED-INTERFACE TM-125 p15; body
 % OURS): the first item whose item_string is String removed.  MENDELS's
 % census-30 gaps (2026-12-01): an argument that is not a string removes
@@ -405,6 +422,11 @@ quotient(D, Q, R0, R) :- quotient(D - Q, Q, R0 + 1, R);
 
 nth([X | _], 0, X) :- !;
 nth([_ | R], N, X) :- N > 0, nth(R, N - 1, X);
+
+in_column([C | Cs], 0, Xs, N, [C1 | Cs]) :- !, inserted(C, Xs, N, C1);
+in_column([], 0, Xs, _, [Xs]) :- !;
+in_column([C | Cs], K, Xs, N, [C | Ds]) :- !, in_column(Cs, K - 1, Xs, N, Ds);
+in_column([], K, Xs, N, [[] | Ds]) :- in_column([], K - 1, Xs, N, Ds);
 
 inserted(L, Xs, 0, R) :- !, appended(Xs, L, R);
 inserted([X | L], Xs, N, [X | R]) :- N > 0, inserted(L, Xs, N - 1, R);

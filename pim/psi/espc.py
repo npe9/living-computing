@@ -305,6 +305,17 @@ def flat(t, op=','):
     return [] if t is None else [t]
 
 
+def unquoted_goal(t):
+    """A goal written under a back-quote, `` `G `` or ``` ``(G) ```: G.  The
+    back-quote only keeps G from macro expansion (TM-388 §3.7.2 (5), p.71),
+    which is over when goals are read.  examds (IFS No.67, 2026-12-27):
+    know_win.esp:89 `` `! `` and Univ.esp's rule, whose expansion is the goal
+    ``` ``(:univ(#univ,X,Y)) ```; before, the built-in `/1 (refused)"""
+    while t[0] == 'cmp' and t[1] in ('`', '``') and len(t[2]) == 1:
+        t = t[2][0]
+    return t
+
+
 def flat_vector(t):
     """the elements of a vector `{..}`: its comma spine, stopping at a
     comma term the source bracketed (esplex.Paren: `{a,(b,c)}` has two
@@ -799,6 +810,8 @@ class MacroEval:
             raise CompileRefusal('macro rule', 'bank %s: the expansion is not ground' % self.bank.name)
         if isinstance(v, int):
             return ['num', str(v), line]
+        if v[0] == 'src':
+            return v[1]
         if v[0] == 'a':
             return ['atom', v[1], line]
         if v[0] == 'c':
@@ -817,6 +830,9 @@ class MacroEval:
             b.ref = a
             trail.append(b)
             return True
+        if any(isinstance(x, tuple) and x[0] == 'src' for x in (a, b)):
+            raise CompileRefusal('macro rule', 'bank %s: the body looks into an argument with '
+                                 'variables' % self.bank.name)
         if isinstance(a, int) or isinstance(b, int):
             return type(a) is type(b) and a == b
         if a[0] != b[0]:
@@ -937,9 +953,16 @@ class MacroEval:
         None when the body fails"""
         env = {}
         for name, t in b.items():
-            v = self.term(t, {})
-            if not self.ground(v):
-                raise CompileRefusal('macro rule', 'bank %s: argument %s not ground' % (self.bank.name, name))
+            # examds (IFS No.67, 2026-12-27; OURS): an argument with a
+            # variable of the clause (`Term =.. L`), or a term the evaluator
+            # does not model, is carried through as the source wrote it; a
+            # body that looks into it refuses (unify)
+            try:
+                v = self.term(t, {})
+                if not self.ground(v):
+                    v = ('src', t)
+            except CompileRefusal:
+                v = ('src', t)
             env[name] = v
         out = exp
         if exp[0] == 'cmp' and exp[1] == 'by' and len(exp[2]) == 2:
@@ -1016,6 +1039,15 @@ class MacroBank:
                 if inner:
                     exp = ['cmp', 'by', [exp, inner[0][1]], exp[-1] if isinstance(exp[-1], int) else 0]
                 plain = ('body', r[2][1])
+            elif t[1] == '=>' and tails == [':-'] and [k for k, _ in inner] == ['when']:
+                # examds (IFS No.67, 2026-12-27): `P => E when G :- Body`
+                # (Univ.esp univ_macro `'=..'(X,Y) => Univ when Univ :-
+                # univ(X,Y,Univ)`): the body binds E's and G's variables at
+                # expansion time (as ('body', ..)), then G goes before the
+                # goal the pattern is in (as ('when', ..)); each rule's
+                # source is the plain form's above, their joining INFERENCE
+                exp = ['cmp', 'when', [exp, inner[0][1]], exp[-1] if isinstance(exp[-1], int) else 0]
+                plain = ('body', r[2][1], 'when')
             key = term_key(pat)
             if key is not None:
                 self.rules[key].append((pat, exp, plain, bank))
@@ -1051,6 +1083,12 @@ class MacroBank:
                     out = self.evaluator.apply(exp, plain[1], b, t[-1] if isinstance(t[-1], int) else 0)
                     if out is None:
                         continue
+                    if len(plain) == 3:
+                        if self.pending is None:
+                            raise CompileRefusal('macro rule', '%s rule with when outside a clause (bank %s)' % (
+                                '%s/%d' % term_key(t)[1:] if term_key(t)[0] == 'cmp' else term_key(t)[-1], bank))
+                        out, cond = out[2]
+                        self.pending.append(cond)
                     return self.expand(out, depth + 1)
                 if isinstance(plain, tuple) and plain[0] == 'when':
                     # TM-388 p.74: the generating goals go before the body
@@ -3546,7 +3584,7 @@ class ClassCompiler:
         disjunction's shared variables are those also found in OUTSIDE or
         in another goal of the same conjunction)."""
         out = []
-        ts = flat(body)
+        ts = [g for t in flat(body) for g in flat(unquoted_goal(t))]
         tv = [vars_of(t) for t in ts]
         for i, t in enumerate(ts):
             others = list(outside)

@@ -302,7 +302,10 @@ def tokenize(text):
             while j < n and text[j] in SYMCH:
                 j += 1
             s = text[i:j]
-            if s == '.' and (j >= n or text[j].isspace() or text[j] == '%'):
+            # NUL padding right after the last `end.` (examds, IFS No.67,
+            # 2026-12-27: main/exit_check.esp and six more, MEASURED with od)
+            # is layout as above, so the stop ends the clause
+            if s == '.' and (j >= n or text[j].isspace() or text[j] in '%\x00'):
                 toks.append(('end', '.', line, ws))
                 i = j
                 ws = True
@@ -486,6 +489,14 @@ class Reader:
                     if v == '-' and nt[0] == 'num' and not nt[3]:
                         self.nxt()
                         return ['num', '-' + nt[1], line], 0
+                    # the back-quote before a cut, `` `! `` (TM-388 §3.7.2 (5),
+                    # p.71: ` before a term; examds, IFS No.67, 2026-12-27:
+                    # know_win.esp:89 `...),`!;`): the cut is the operand when
+                    # nothing that opens a term follows it; before, the infix
+                    # `!` ended the term and the clause was dropped
+                    if v == '`' and nt[0] == 'atom' and nt[1] == '!' and not self.starts_term(self.peek(1)):
+                        self.nxt()
+                        return ['cmp', v, [['atom', '!', nt[2]]], line], 0
                     if self.functor_at(0) or self.starts_term(nt) and not (
                             nt[0] == 'atom' and nt[1] in OPS and OPS[nt[1]][1]
                             and not OPS[nt[1]][0] and nt[0] != 'punct'):

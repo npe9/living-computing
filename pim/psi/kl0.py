@@ -1447,6 +1447,15 @@ class Machine:
                 # file's entries, dbFile.esp:158-161 with `table_file`;
                 # INFERENCE), CLASS_NAME_ANY_PACKAGE
                 return self.proceed() if self.unify(self.x[0], Atom(cid.split('##', 1)[1])) else self.fail()
+            if section == 'class' and (name, arity) == ('class_id', 2):
+                # examds (IFS No.67, 2026-12-27): :class_id(Class, ^Id), sent
+                # to its own classes (wb_lib/astret.esp:10, load_data.esp:443,
+                # the .func files), the Id then given to library_utility
+                # assert/4 and library get_predicates_with_information/4,
+                # which name a class by its id atom `pkg##class` (as get_class_
+                # object/3's).  INFERENCE: beside class_name/2 (above), the
+                # name with its package
+                return self.proceed() if self.unify(self.x[0], Atom(cid)) else self.fail()
             if not co.complete:
                 raise Refusal('simpos', 'send %s:%s/%d (not in the held classes; ancestors %s)' % (
                     cid, name, arity, ' '.join(r for r, _s in co.opaque)))

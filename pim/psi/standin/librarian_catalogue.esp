@@ -29,6 +29,14 @@ attribute class_names := [], file_names := [], discordant_classes := [];
 :add_class_name(UT, Name) :- melt(UT!class_names, ClassNames),
         freeze([Name | ClassNames], ClassNamesF), UT!class_names := ClassNamesF;
 
+% :add_class_names(UT, Names) -- INTERPOLATED: the selector HELD COPY, cil
+% ds_bep.esp:2144 (get_classes_from_source/3, the classes of one source
+% file); each name kept as add_class_name/2 keeps one (body OURS).
+% examds (IFS No.67, 2026-12-27)
+:add_class_names(_, []) :- !;
+:add_class_names(UT, [Name | Names]) :-
+        :add_class_name(UT, Name), :add_class_names(UT, Names);
+
 % :add_file_name(UT, File) -- INTERPOLATED: the selector HELD COPY,
 % ds_bep.esp:2537 (do/5, after a local file is read) and :2553; body OURS.
 % LABEL: INTERPOLATED (selector HELD COPY; body OURS)

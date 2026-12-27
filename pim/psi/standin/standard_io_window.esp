@@ -204,6 +204,17 @@ attribute name := 0;
 :set_border_width(W, D) :- inner(W, I), !, W!border_width := D, :set_border_width(I, D);
 :set_border_width(W, D) :- W!border_width := D;
 
+% :set_margin_flag(W, on|off) -- examds (IFS No.67, 2026-12-27):
+% editwin.esp set_windef/1.  INTERPOLATED (selector and arguments as
+% labeled_sash.esp's set_margin_flag/2, USAGE MENDELS; body OURS): the
+% inferior form's; a top window not drawn yet keeps it as the create
+% option of the same name; a drawn one is refused (not stood in).
+% LABEL: INFERENCE (the body OURS)
+:set_margin_flag(W, F) :- inner(W, I), !, :set_margin_flag(I, F);
+:set_margin_flag(W, F) :- W!pane == 0, !, options(W, Os),
+        freeze([{margin_flag, F} | Os], OptionsF), W!options := OptionsF;
+:set_margin_flag(W, _) :- :not_stood_in(W, set_margin_flag_of_a_drawn_window);
+
 % INTERPOLATED (body OURS) from initiate/1 @c6.
 % the inferior form (OURS, see "THE INFERIOR FORM"): handed to it
 :set_label_font(W, F) :- inner(W, I), !, W!label_font := F, :set_label_font(I, F);

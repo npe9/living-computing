@@ -1,0 +1,18 @@
+% SCAFFOLDING stand-in for SIMPOS's class `hash_set`, NOT SIMPOS (census
+% row: cal-esp, cil; create/2, add/2, get_contents/2, in/2).  examds
+% (2026-12-27): simulator2/dr_utl2.esp:17, 50-90: create/3 with a size, in/2,
+% add/2, remove/2, get_contents/2, clear/1.  A set (../standin/set.esp); the
+% bucket count is not used (OURS, as hash_bag.esp).
+% LABEL: INFERENCE (USAGE examds)
+
+class hash_set has
+nature set;
+:create(Class, Set, N) :- integer(N), :new(Class, Set);
+instance
+:remove(Set, X) :- melt(Set!elements, L), without(L, X, R), to_slot(R, F), Set!elements := F;
+local
+without([Y | R], X, R) :- X == Y, !;
+without([Y | L], X, [Y | R]) :- without(L, X, R);
+to_slot(X, F) :- X == [], !, F = X;
+to_slot(X, F) :- freeze(X, F);
+end.
