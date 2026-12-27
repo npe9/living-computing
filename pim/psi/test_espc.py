@@ -3806,6 +3806,9 @@ end.''', 'simpos')
         # and sline_fep goal/1, invoke/1, which LIA-net's classes let past a
         # missing class: success -> failure, the same cut (integrate-2)
         # and its resign_window/1 (GRAPE's talk, 2026-12-27): +1, success
+        # the printer system (2026-12-27): +10, as_resource assign/2 (7,
+        # refused) and with_lock locked/2 (3, success); as_lasting_resource's
+        # own resign/1, so pimos_socket_manager's failure -> success
         self.assertEqual((len(rows), out), (1777, {'success': 911, 'failure': 290, 'refused': 558, 'exception': 17,
                                                    'step limit': 1}))
         eoi = [r[3] for r in rows if r[2] == 'entry_of_invoke/2']

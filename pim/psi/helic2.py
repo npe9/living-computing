@@ -98,13 +98,6 @@ class Helic2(A.App):
     lines = START + ['load("%s")' % (LEGAL + BUILT['plib.sav']), 'listener',
                      'take("%sCOM>load_all_eng.com").' % LEGAL]
 
-    def compile_esp(self):
-        import espc
-        ts, rep = super().compile_esp()
-        ours, failed = espc.compile_text(helic2_simpos.STANDIN, 'simpos')
-        assert not failed, failed
-        return ts + ours, rep
-
     def install(self, m):
         m.models.update(helic2_simpos.MODELS)
 

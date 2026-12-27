@@ -48,7 +48,7 @@ class Session(unittest.TestCase):
 
     def test_compiled_whole(self):
         ts, rep = helic2.APP.compile_esp()
-        self.assertEqual((len(ts), rep), (59, dict(dropped=[], failed={}, refused=[])))
+        self.assertEqual((len(ts), rep), (58, dict(dropped=[], failed={}, refused=[])))
 
     def test_session_to_its_end(self):
         """every packet as recorded and every click taken; the Listener's prompt"""
