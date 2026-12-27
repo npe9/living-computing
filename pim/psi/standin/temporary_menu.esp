@@ -113,6 +113,15 @@ attribute alive := yes;
 % mouse exits; off the screen after it INFERENCE; the body OURS)
 :read(M, Code) :- :get(M!answers, Code);
 
+% :read_with_click(M, ^Code, ^Click) -- celplace (IFS No.57, 2026-12-27;
+% manipulator.esp execute_command/7 `:read_with_click(S_menu,S_code,Click)`
+% on a standard_temporary_menu; window.md section 2.6's read row): read/2
+% and the button.  The coordinator's pop-up takes the left button's single
+% click only (menu_click/4), so Click is that one (OURS).
+% INTERPOLATED (selector and arguments USAGE; body OURS)
+% LABEL: INFERENCE (as a menu's read_with_click/3)
+:read_with_click(M, Code, mouse#l) :- :read(M, Code);
+
 % INTERPOLATED (selector and body OURS): chosen, the coordinator's answer
 % (coordinator.esp temporary_menu/5): the pop-up is down, the answer
 % kept for read/2.

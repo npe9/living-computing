@@ -144,6 +144,12 @@ attribute background := white;
 :draw_rectangle(W, X, Y, Wd, Ht, L, St) :- :draw_rectangle(W, X, Y, Wd, Ht, L, St, exclusive_or);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(L), !, :draw_rectangle(W, X, Y, Wd, Ht, 1, St, Op);
 :draw_rectangle(W, X, Y, Wd, Ht, L, St, Op) :- unbound(St), !, :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op);
+% celplace (IFS No.57, 2026-12-27): the colour 1 in the operation's place.
+% HELD USAGE windows.esp:199-205 method_name/5: the same cell is drawn with
+% `solid,set` on a monochrome screen and `solid,1` on a colour one, so on
+% ours, monochrome, 1 is set; manipulator.esp:252 gives 1 on either.
+% LABEL: INFERENCE (from that pair)
+:draw_rectangle(W, X, Y, Wd, Ht, L, St, 1) :- !, :draw_rectangle(W, X, Y, Wd, Ht, L, St, set);
 :draw_rectangle(W, X, Y, Wd, Ht, L, solid, Op) :- drawing(L, Op), !,
         kept(W, [frame, X, Y, Wd, Ht, L, Op]);
 :draw_rectangle(W, X, Y, Wd, Ht, _, filled, Op) :- op_name(Op), !,
@@ -157,6 +163,9 @@ attribute background := white;
 :draw_filled_rectangle(W, X, Y, Wd, Ht, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, _, _, _, _, Op) :- :graphics_refused(W, Op);
+% celplace: the colour 1, as draw_rectangle/8's above
+% LABEL: INFERENCE (as there)
+:draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, 1) :- !, :draw_filled_rectangle(W, X, Y, Wd, Ht, L, Pt, set);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, fix, Op) :- op_name(Op), !,
         kept(W, [fill, X, Y, Wd, Ht, Op]);
 :draw_filled_rectangle(W, X, Y, Wd, Ht, _, Pt, Op) :-

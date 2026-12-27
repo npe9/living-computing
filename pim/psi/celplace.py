@@ -46,7 +46,7 @@ class Celplace(A.App):
         return super().placed_files()
 
     # the 15 temperatures anneal on the nodes in turn (main.kl1 cyclic/4)
-    pes = 4
+    pes = 2
     codes = (601, 201, 202, 203, 204, 205)
 
     def models(self, K):
@@ -119,9 +119,18 @@ class Celplace(A.App):
                 top(5, 'annealing', '(5) ANNEALING'),
                 (at(906, 312), MENU, 'temperature_do', 'manipulate.man (5-1)'),
                 (at(935, 422), MENU, 'annealing_do', 'manipulate.man (5-2)'),
-                (['pimos', ''], A.pimos_shows('hit return key'), 'start', 'manipulate.man, sequence 4)')]
+                (['pimos', ''], A.pimos_shows('hit return key'), 'start', 'manipulate.man, sequence 4)'),
+                top(6, 'display', '(6) DISPLAY', DONE),
+                (['click', 'll', 600, 700], DONE, 'commands', 'manipulate.man (6) On the displayed window 1)'),
+                (at(720, 808), None, 'remove_overlap', 'manipulate.man (6) remove cell overlap'),
+                (['click', 'll', 600, 700], DONE, 'commands_again', 'manipulate.man (6)'),
+                (at(720, 840), None, 'display_end', 'manipulate.man (6) quit(Modify DB)'),
+                top(1, 'save', '(2) SAVE', DONE),
+                (['keys', 'GRID36io.plc'], MENU, 'save_name', 'manipulate.man (2) SAVE'),
+                top(10, 'exit', '(9) EXIT', DONE)]
 
 
+DONE = A.both(A.pimos_shows('execution time'), lambda psi: MENU(psi))
 MENU = A.waits_in('placement##std_cell_placement_program', 'simpos##stream')
 
 
