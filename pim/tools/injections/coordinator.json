@@ -124,8 +124,8 @@
   {
    "name": "meta_command_not_passed",
    "file": "psi/standin/coordinator.esp",
-   "old": "handle(Class, {Name, E, X, Y}) :- M = Class!manager, M \\== 0,",
-   "new": "handle(Class, {Name, E, X, Y}) :- M = Class!manager, M == 0,",
+   "old": "handle(Class, {Name, E, X, Y}) :- M = Class!manager, M \\== 0, Name \\== mouse, !,",
+   "new": "handle(Class, {Name, E, X, Y}) :- M = Class!manager, M == 0, Name \\== mouse, !,",
    "expect": [
     "test_broadcast",
     "test_change_table",

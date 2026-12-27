@@ -162,6 +162,9 @@ attribute windows := [], count := 0, mouse_x := 640, mouse_y := 472,
 % first) and the windows' owners ([W, P]).
 attribute dialogue := [], outline := [], placement := [], programs := [],
           owners := [];
+% 2026-12-27, OURS: the e_process_pool that manages the experts of TR-061
+% (psi/coordinator/experts.esp), 0 when no expert was ever made.
+attribute manager := 0;
 % Window M7, output permission (OURS, see the head comment): the writers
 % held back, [W, S, Kind] (Kind the window's permission when it asked:
 % wait or notify; notified once its notify window was shown), each
@@ -180,9 +183,6 @@ attribute shut := no, collections := 0;
 % 2026-12-14, OURS: the whiteboard (whiteboard/2) and the instance
 % get_instance/2 answers, 0 until first asked for.
 attribute whiteboard := 0, instance := 0;
-% 2026-12-27, OURS: the e_process_pool that manages the experts of TR-061
-% (psi/coordinator/experts.esp), 0 when no expert was ever made.
-attribute manager := 0;
 % Step 3m, OURS: `keyboard`, a stream of the character codes typed (the
 % keyboard handler's output, B4: its class is lost), read by the selected
 % window (standard_io_window.esp) until window M7, since then holding only
@@ -588,6 +588,9 @@ handle(Class, {select, Label}) :- !,
         melt(Class!shown, Shown1), find_item(Shown1, Label, Name),
         close_menu(Class),
         start(Class, Name);
+% 2026-12-27: a meta-command of TR-061 (PDF p7-p8, p13), for the manager
+handle(Class, {Name, E, X, Y}) :- M = Class!manager, M \== 0, Name \== mouse, !,
+        :meta_command(M, {Name, E, X, Y});
 % window M6 (OURS, see the head comment)
 handle(Class, {mouse, Button, X, Y}) :- !,
         Class!mouse_x := X, Class!mouse_y := Y,
@@ -595,9 +598,6 @@ handle(Class, {mouse, Button, X, Y}) :- !,
 handle(Class, {move, X, Y}) :- !,
         Class!mouse_x := X, Class!mouse_y := Y,
         melt(Class!dialogue, Dialogue), moved(Class, Class!menu_pane, Dialogue, X, Y);
-% 2026-12-27: a meta-command of TR-061 (PDF p7-p8, p13), for the manager
-handle(Class, {Name, E, X, Y}) :- M = Class!manager, M \== 0,
-        :meta_command(M, {Name, E, X, Y});
 
 settled(Class) :- wake(Class), offer(Class);
 

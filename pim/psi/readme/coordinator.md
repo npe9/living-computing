@@ -67,6 +67,6 @@ help.
 
 ## Shared files touched
 
-`standin/coordinator.esp`: the slot `manager` with `:manage/2`, one clause at
-the end of `handle/2`, one in `clicked/4`. Both do nothing until an expert
+`standin/coordinator.esp`: the slot `manager` with `:manage/2`, one clause
+in `handle/2`, one in `clicked/4`. Both do nothing until an expert
 is made.
