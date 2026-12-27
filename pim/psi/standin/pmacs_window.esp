@@ -111,6 +111,9 @@ class pmacs_window has
 
 instance
 
+% sme (2026-12-27): as basic_window.esp's (coordinator.esp hide_window/2)
+attribute at_mouse := no;
+
 % INTERPOLATED: the representation (OURS).  Window M4: the interpreter,
 % the pane (0: not drawn), the window's number in the status box (OURS).
 % Window M10: `editor` holds the editor's CLASS until create/3 puts the

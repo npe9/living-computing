@@ -102,6 +102,9 @@ attribute inferior_forms := off;
 
 instance
 
+% sme (2026-12-27): as basic_window.esp's (coordinator.esp hide_window/2)
+attribute at_mouse := no;
+
 % seqanal (OURS): the inferior form (0: none)
 attribute inner := 0;
 % OURS representation (see above): the items, the keyed fields' current

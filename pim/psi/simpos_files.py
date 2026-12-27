@@ -135,6 +135,11 @@ def wildcard_match(pattern, name, version):
     want = None
     if len(parts) >= 3 and parts[-1].isdigit():
         pattern, want = '.'.join(parts[:-1]), int(parts[-1])
+    elif len(parts) >= 3 and parts[-1] == '*':
+        # any version: "*.sme.*" lists flow.sme (HELD-SOURCE USAGE sme, IFS,
+        # 2026-12-27, sm_filesec.esp:37 find_with_wildcard/3, which must
+        # find the `….sme` files sme.doc has the user save; INFERENCE)
+        pattern = '.'.join(parts[:-1])
     if want is not None and want != version:
         return False
     return fnmatch.fnmatchcase(name, pattern.replace('[', '[[]').replace('?', '[?]'))

@@ -83,6 +83,10 @@ class Seqanal(A.App):
         import pimos_esp_simpos as CD
         models = {}
         CD.install(models, K)
+        # the held gademo.esp operation(end) ends in `:self(#process, P),
+        # :die(P)`: the running process gives up the processor (kl0.py
+        # process_die, the model CIL's editor takes; INFERENCE there)
+        models[('simpos##process', 'instance', 'die', 1)] = K.Machine.process_die
         return models
 
     def png(self, m):

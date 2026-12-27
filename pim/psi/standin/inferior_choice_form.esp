@@ -61,7 +61,7 @@ attribute menu := yes, choices := [], values := [], execute := yes, editing := 0
 
 % :set_selection(W, Key, no_select|common) -- sme (IFS No.32, 2026-12-27;
 % sm_pre.esp:99, the number of subtrees shown and not changed): a field that
-% a click does not choose, as a menu item of that type
+% a click does not choose, as a menu item of that type, and do_it leaves out
 % INTERPOLATED (selector and arguments USAGE; body OURS)
 % LABEL: INFERENCE (USAGE; no_select as a menu item's)
 :set_selection(W, Key, no_select) :- !, melt(W!locked, L), freeze([Key | L], F), W!locked := F;
@@ -189,10 +189,14 @@ chosen([], 0, C, W) :- !, W!execute == yes, button(C, W);
 chosen([I | _], 0, C, W) :- !, on_field(I, C, W);
 chosen([_ | Is], R, C, W) :- R > 0, chosen(Is, R - 1, C, W);
 
-button(C, W) :- C < 7, !, melt(W!values, Vs), pairs(Vs, Ps), :delivered(W, Ps, 'mouse#l', nil, nil);
+button(C, W) :- C < 7, !, melt(W!values, Vs), melt(W!locked, L), pairs(Vs, L, Ps), :delivered(W, Ps, 'mouse#l', nil, nil);
 button(C, W) :- C < 14, :delivered(W, abort, 'mouse#l', nil, nil);
-pairs([], []) :- !;
-pairs([[K, V] | L], [{K, V} | M]) :- pairs(L, M);
+% a no_select field is not among the values given (sme sm_mg1.esp chenge/4
+% has a clause for each field but the one it made no_select, and a value with
+% no clause would undo the whole sheet)
+pairs([], _, []) :- !;
+pairs([[K, _] | L], Ks, M) :- member(K, Ks), !, pairs(L, Ks, M);
+pairs([[K, V] | L], Ks, [{K, V} | M]) :- pairs(L, Ks, M);
 
 on_field(I, _, W) :- keyed(I, K, _), melt(W!locked, L), member(K, L), !;
 on_field(I, C, W) :- options(I, Os), !, vector_element(I, 0, L), string(L, N, _), keyed(I, K, _),

@@ -150,6 +150,9 @@ attribute keep_dots := off;
 
 instance
 
+% sme (2026-12-27): as basic_window.esp's (coordinator.esp hide_window/2)
+attribute at_mouse := no;
+
 % OURS representation (see above).  `input` (step 3l): since window M7
 % the window's own input stream, where typed/2 puts the keys given to it
 % while it is selected (the head comment, "Window M7, keyboard focus").

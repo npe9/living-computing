@@ -64,16 +64,93 @@ class Sme(A.App):
         # OURS scope switches of the shared stand-ins (their heads), for this run
         m.set_slot(K.ClassRef('simpos##standard_io_window'), 'font_options', K.Atom('on'))
         m.set_slot(K.ClassRef('simpos##standard_choice_window'), 'inferior_forms', K.Atom('on'))
+        m.set_slot(K.ClassRef('simpos##coordinator'), 'leaving', K.Atom('on'))
 
     def actions(self):
         def menu(row, label, why):
             return at(95, 77 + 16 * row), None, label, why
-        return [
-            (['listener', 'top_sme:go.'], None, 'go', 'sme.doc:21'),
-            menu(0, 'edit', 'sme.doc Top_Menu Edit'),
-            menu(0, 'base', 'sme.doc (a) Base'),
-            (at(100, 103), None, 'node', 'sme.doc (b)'),
-        ]
+
+        def bar(x, label, why):
+            return at(x, 732), None, label, why
+        out = [(['listener', 'top_sme:go.'], None, 'go', 'sme.doc:21'), menu(0, 'edit', 'sme.doc Top_Menu Edit')]
+        for row, (name, trees) in enumerate((('base', BASE), ('target', TARGET))):
+            out += [menu(row, name, 'sme.doc (a)')]
+            for page, tree in enumerate(trees):
+                if page:
+                    out.append(bar(220, '%s_page_%d' % (name, page), 'sme.doc (c)'))
+                out += filled(tree, name, page)
+            out += [bar(340, name + '_done', 'sme.doc (c)'), at_any(name + '_done_ok'),
+                    bar(437, name + '_save', 'sme.doc (c)'), at_any(name + '_save_ok'),
+                    bar(790, name + '_exit', 'sme.doc (c)')]
+        out += [menu(2, 'save', 'sme.doc (a) save'),
+                (['keys', 'sme.file>flow.sme'], None, 'save_name', 'sme.doc (a) save'),
+                menu(5, 'edit_exit', 'sme.doc (a) Exit'), menu(1, 'sme', 'sme.doc SME'),
+                (at(150, 121), None, 'file', 'sme.doc SME'), (at(95, 109), A.waits_in('user##start'), 'browser', 'sme.doc Browser')]
+        return out
+
+
+# The example the session enters: OURS (the archive holds no `.sme` file).  It
+# is the water flow / heat flow pair of B. Falkenhainer, K. Forbus and
+# D. Gentner, "The Structure-Mapping Engine: Algorithm and Examples", 1989,
+# which the program implements: (name, nature, children).
+def entity(name):
+    return name, 'entity', []
+
+
+def more(function, a, b):
+    return 'greater', 'relation', [(function, 'function', [entity(a)]), (function, 'function', [entity(b)])]
+
+
+BASE = [('cause', 'relation', [more('pressure', 'beaker', 'vial'),
+                               ('flow', 'relation', [entity(n) for n in ('beaker', 'vial', 'water', 'pipe')])])]
+TARGET = [more('temperature', 'coffee', 'ice'),
+          ('flow', 'relation', [entity(n) for n in ('coffee', 'ice', 'heat', 'bar')])]
+
+NATURE = {'relation': 218, 'function': 360, 'entity': 490, 'attribute': 620}
+
+
+def filled(tree, name, page):
+    """the clicks and keys that enter TREE: each node clicked and its predicate
+    sheet filled in (sme.doc (b) [1]), the parent first.  The place of a node is
+    sm_mg1.esp's write_child/3: a column 290 dots right of its parent, a row of
+    37 dots for each node of the trees above it"""
+    known, out = {(): 0}, []            # path -> how many children it has so far
+
+    def size(path):
+        return 1 + sum(size(path + (k,)) for k in range(known[path]))
+
+    def place(path):
+        x, y = 100, 103
+        for d, k in enumerate(path):
+            x, y = x + 290, y + 37 * sum(size(path[:d] + (i,)) for i in range(k))
+        return x, y
+
+    def enter(path, node):
+        word, nature, kids = node
+        label = '%s_%d_%s' % (name, page, ''.join(map(str, path)) or 'top')
+
+        def step(event, what):
+            out.append((event, None, '%s_%s' % (label, what), 'sme.doc (b)'))
+        step(at(*place(path)), 'node')
+        step(at(135, 134), 'field')
+        step(['keys', word], word)
+        if kids:
+            step(at(208 + 32 * len(kids), 170), 'children')
+        if nature != 'function':
+            step(at(NATURE[nature], 188), nature)
+        step(at(148, 224), 'do_it')
+        known[path] = len(kids)
+        for k in range(len(kids)):
+            known[path + (k,)] = 0
+        for k, kid in enumerate(kids):
+            enter(path + (k,), kid)
+    enter((), tree)
+    return out
+
+
+def at_any(label):
+    """a click outside every sheet, which takes a message window away"""
+    return at(1100, 600), None, label, 'sme.doc (c)'
 
 
 def at(x, y, button='l'):
