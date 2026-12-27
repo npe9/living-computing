@@ -64,7 +64,9 @@ INFERENCE_RULE window.**
 
 **The stop.** The rule window's read loop sends
 `labeled_superior_window:read_with_code/4`, which is not stood in
-(euodhilos##ras_as_rule_editor_window @66).
+(euodhilos##ras_as_rule_editor_window @66).  2026-12-27: stood in on
+`as_superior` (for cbcdss, `standin/as_superior.esp`); the window now
+waits for the user, and nothing past it is driven yet.
 
 The syntax typed is the p105 example with these changes (each OURS or
 INFERENCE):
@@ -168,7 +170,7 @@ INFERENCE):
 2. **`syntax..` in kl0.py fs_walk.** Recommended: move
    `euod.dotted_names` into kl0.py's fs_walk, as TR-524 p9 reads.
    kl0.py was another agent's file, so the wrapper is session-scoped.
-3. **`read_with_code/4`, the stop.** Recommended: stand it in on
+3. **`read_with_code/4`, the stop.** Done 2026-12-27 (above). Was: stand it in on
    labeled_superior_window from its held callers (not yet read). After
    it, the only printed source for a rule's notation is the slides.
 4. **The keypad#/meta# values.** They are OURS, chosen only to be
