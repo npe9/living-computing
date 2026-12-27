@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell_check.py: rows 2, 3, 4, 7, 8, 10, 11, 12, 13, 14, 15, 22, 23, 27, 33, 37, 43, 44, 45, 47, 49 and 50 of docs/native_full_support.md, checked
+"""shell_check.py: rows 2, 3, 4, 7, 8, 10, 11, 12, 13, 14, 15, 22, 23, 27, 33, 37, 43, 44, 45, 47, 49, 50 and 52 of docs/native_full_support.md, checked
 at PIMOS's console (demo.py --shell) on ref/native.
 
 Usage (from pim/):
@@ -1311,6 +1311,227 @@ CASE_FOLLOW = {'passwd': [
      ['Login procedure starts.Login incorrect'], 2)]}
 
 
+# ---- the network (docs/network.md, 2026-12-27) --------------------------------
+class Client:
+    """A program outside PIMOS: a TELNET caller, a plain TCP one, or a
+    terminal at a user's node (ref/pimm/fep_remote.py).  text: all it was
+    sent, in the case's output directory as net_CASE_NAME.txt"""
+
+    def __init__(self, path, out, kind, *a):
+        import select
+        import socket
+        self.select, self.log, self.text, self.pos = select.select, open(path, 'w'), '', 0
+        self.proc = self.sock = None
+        if kind == 'terminal':
+            m = re.search(r'fep_remote.py (\S+)\]', out)
+            self.proc = subprocess.Popen([sys.executable, '-u', os.path.join(PIM, 'ref', 'pimm', 'fep_remote.py'),
+                                          m.group(1)] + list(a), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                         stderr=subprocess.STDOUT)
+            self.fd = self.proc.stdout.fileno()
+        else:
+            m = re.search(r"PIMOS's port %d is 127.0.0.1:(\d+)" % a[0], out)
+            self.sock = socket.create_connection(('127.0.0.1', int(m.group(1))), 10)
+            self.fd = self.sock.fileno()
+
+    def read(self, seconds):
+        """what has come; False at the end of it"""
+        if not self.select([self.fd], [], [], seconds)[0]:
+            return True
+        b = os.read(self.fd, 65536)
+        t = b.decode('latin-1')
+        self.text += t
+        self.log.write(t)
+        self.log.flush()
+        return bool(b)
+
+    def send(self, b):
+        if self.sock:
+            self.sock.sendall(b)
+        else:
+            self.proc.stdin.write(b)
+            self.proc.stdin.flush()
+
+    def until(self, text, seconds):
+        end, open_ = time.time() + seconds, True
+        while True:
+            i = self.text.find(text, self.pos)
+            if i >= 0:
+                self.pos = i + len(text)
+                return None
+            if not open_ or time.time() > end:
+                return 'no %r within %gs: %r' % (text, seconds, self.text[self.pos:][-200:])
+            open_ = self.read(0.2)
+
+    def close(self):
+        if self.sock:
+            self.sock.close()
+        else:
+            self.proc.stdin.close()
+            try:
+                self.proc.wait(20)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait()
+                return 'it did not end'
+        self.log.close()
+
+
+def net_step(step, clients, name, out_dir, out):
+    """a script's ('net', CLIENT, WHAT, ..): 'telnet' or 'tcp' PORT and
+    'terminal' ARG.. begin one; 'line' TEXT and 'raw' BYTES go out; 'until'
+    TEXT SECONDS; 'kill'; 'close'; 'status' N, a terminal has ended so.  -> what is
+    wrong, or None"""
+    who, what, *a = step[1:]
+    if what in ('telnet', 'tcp', 'terminal'):
+        clients[who] = Client(os.path.join(out_dir, 'net_%s_%s.txt' % (name, who)), open(out).read(), what, *a)
+        return None
+    c = clients[who]
+    if what == 'line':
+        c.send(a[0].encode('latin-1') + (b'\r\n' if c.sock else b'\n'))
+    elif what == 'raw':
+        c.send(a[0])
+    elif what == 'kill':            # the job `status` last listed as stopped
+        c.send(b'kill %s\r\n' % (re.findall(r'(\d+) --> stopped', c.text) or ['0'])[-1].encode())
+    elif what == 'until':
+        why = c.until(*a)
+        return why and '%s: %s' % (who, why)
+    elif what == 'close':
+        why = c.close()
+        return why and '%s: %s' % (who, why)
+    elif what == 'status':
+        try:
+            got = c.proc.wait(20)
+        except subprocess.TimeoutExpired:
+            got = 'none'
+        if got != a[0]:
+            return '%s: exit status %s, not %s' % (who, got, a[0])
+    return None
+
+
+def telnet_login(who, user='pimos', password=''):
+    """the three questions of PIMOS's TELNET (tlogin.kl1 login3 ..
+    wait_tlogin6).  The pauses are a person's: an answer that comes before
+    PIMOS reads (some ms after its question) sets the held TELNET's echo one
+    question behind, so a password shows (docs/network.md "Findings")"""
+    return [('net', who, 'telnet', 5023), ('net', who, 'until', '(Ver 3.600)\r\nlogin: ', 30), '<sleep 0.5>',
+            ('net', who, 'line', user), ('net', who, 'until', 'password:', 30), '<sleep 0.5>',
+            ('net', who, 'line', password), ('net', who, 'until', 'password of FEP[pmpsi@0]:', 30), '<sleep 0.5>',
+            ('net', who, 'line', ''), ('net', who, 'until', '\r\nShell>> ', 30)]
+
+
+NET = os.path.join(PIM, 'docs', 'shell_probe_2026-12-27_net', 'soct.kl1')
+# every port a free one, so that checks may run side by side
+NET_ARGS = ['--net'] + [x for p in (5023, 7001, 7777) for x in ('--net-port', '%d=0' % p)]
+NET_CASES = ('sockets', 'telnet', 'telnetint', 'rlogin')
+for _k in NET_CASES:
+    CASE_FILE[_k], CASE_ARGS[_k] = NET, NET_ARGS
+CASE_FILE['telnetint'] = os.path.join(R2378, 'bg.kl1')
+# N1: soct.kl1 on the host's sockets
+CASES['sockets'] = (compile_listener('soct') + [
+    'soct:taken(7777, R).', '<wait R = 60>', 'soct:late(R).', '<wait R = 60>',
+    'soct:serve(7001, R).', "<wait port 7001 is 60>", '<sleep 0.3>',
+    ('net', 'a', 'tcp', 7001), ('net', 'a', 'raw', b'abc'), ('net', 'a', 'until', 'Abc', 20),
+    ('net', 'a', 'raw', b'Hello'), ('net', 'a', 'until', 'hello', 20), ('net', 'a', 'close'),
+    '<wait R = 60>',
+    # PIMOS calls out: to itself, a server of its own on another job's socket
+    'soct:serve(7001, S), soct:call({127,0,0,1}, 7001, R).', '<wait S = 60>',
+    'soct:serve(7001, S), soct:call(string#"localhost", 7001, R).', '<wait S = 60>',
+    'soct:call({10,0,0,1}, 7001, R).', '<wait R = 60>', 'soct:call({127,0,0,1}, 7001, R).', '<wait R = 60>',
+    '<sleep 0.5>', 'exit.', '<wait Shell>> 60>', 'quit'],
+    ['R = abnormal', 'R = abnormal', 'R =[{127,0,0,1},3,5,disconnected]',
+     'R =[80,105,110,103]', 'R =[80,105,110,103]', 'R = abnormal', 'R = abnormal'])
+# N2: PIMOS's own TELNET.  Two users at once, a third refused; 13 queens
+# compiled and run by one while the other is answered
+CASES['telnet'] = (['<wait logins at 120>'] + telnet_login('a') + telnet_login('b', 'me') + [
+    ('net', 'c', 'telnet', 5023), ('net', 'c', 'until', 'login: ', 30), '<sleep 0.5>', ('net', 'c', 'line', 'nobody'),
+    ('net', 'c', 'until', 'password:', 30), '<sleep 0.5>', ('net', 'c', 'line', 'secret'), ('net', 'c', 'until', 'Sorry!', 30),
+    ('net', 'a', 'line', 'cn'), ('net', 'a', 'until', 'Number of node = ', 30), ('net', 'a', 'until', 'Shell>> ', 30),
+    ('net', 'b', 'line', 'who'), ('net', 'b', 'until', 'telnet', 30), ('net', 'b', 'until', 'Shell>> ', 30),
+    ('net', 'a', 'line', 'compile'), ('net', 'a', 'until', 'COMPILE> ', 60)]
+    + [x for y in ('!package work', 'klicshim', 'nq13_s0') for x in (
+        ('net', 'a', 'line', y), ('net', 'a', 'until', 'COMPILE> ', 120))] + [
+    ('net', 'a', 'line', '!exit'), ('net', 'a', 'until', 'Shell>> ', 60),
+    ('net', 'a', 'line', 'work::main:main'), '<sleep 0.3>',
+    ('net', 'b', 'line', 'cn'), ('net', 'b', 'until', 'Number of node = ', 30),
+    ('net', 'a', 'until', '73712', 240), ('net', 'a', 'until', 'Shell>> ', 60),
+    # a caller who goes, and one who comes after
+    ('net', 'b', 'close')] + telnet_login('d') + [
+    ('net', 'd', 'line', 'who'), ('net', 'd', 'until', 'Shell>> ', 30),
+    'cn', '<wait Number of node 60>', '<wait Shell>> 60>', 'quit'],
+    ['TELNET LOGIN SERVICE STARTS ***', "[network: PIMOS's port 5023 is 127.0.0.1:", 'Number of node = '])
+# N2: Control-C and the TELNET Interrupt Process, IAC IP, are PIMOS's
+# attention key (tel_ses.kl1 telnet_parse1_ip, telnet_parse2 tel#ip)
+CASES['telnetint'] = (['<wait logins at 120>'] + telnet_login('a')
+                      + [x for y in ('compile', '!package work', 'klicshim', 'bg') for x in (
+                          ('net', 'a', 'line', y), ('net', 'a', 'until', 'COMPILE> ', 120))]
+                      + [('net', 'a', 'line', '!exit'), ('net', 'a', 'until', 'Shell>> ', 60)]
+                      + [x for key in (b'\3', b'\xff\xf4\xff\xf2') for x in (
+                          ('net', 'a', 'line', 'work::bg:lp'), '<sleep 1>', ('net', 'a', 'raw', key),
+                          ('net', 'a', 'until', 'Shell>> ', 30), ('net', 'a', 'line', 'status'),
+                          ('net', 'a', 'until', '--> stopped work:: bg: lp', 30), ('net', 'a', 'until', 'Shell>> ', 30),
+                          ('net', 'a', 'kill'), ('net', 'a', 'until', 'was aborted', 30),
+                          ('net', 'a', 'until', 'Shell>> ', 30))]
+                      # rubout, "are you there" (IAC AYT), and the Listener on the line
+                      + [('net', 'a', 'raw', b'cx\x7fn\r\n'), ('net', 'a', 'until', 'Number of node = ', 30),
+                         ('net', 'a', 'until', 'Shell>> ', 30),
+                         ('net', 'a', 'raw', b'\xff\xf6'), ('net', 'a', 'until', '[Yes]', 30),
+                         ('net', 'a', 'line', 'listener'), ('net', 'a', 'until', '[1] ', 60),
+                         ('net', 'a', 'line', 'X = 7.'), ('net', 'a', 'until', '[2] ', 30),
+                         ('net', 'a', 'line', 'exit.'), ('net', 'a', 'until', 'Shell>> ', 30), 'quit'],
+                      ['Shell>> '])
+# N3: the tcpip login service, by two terminals on two nodes; a third
+# with a wrong name
+CASES['rlogin'] = ([
+    '<wait logins at 120>', ('net', 'a', 'terminal', '--user', 'pimos'), ('net', 'a', 'until', 'Shell>> ', 60),
+    ('net', 'b', 'terminal', '--node', 'icpsi248', '--user', 'nobody'), ('net', 'b', 'status', 2),
+    ('net', 'b', 'terminal', '--node', 'icpsi248', '--user', 'me'), ('net', 'b', 'until', 'Shell>> ', 60),
+    ('net', 'a', 'line', 'cn'), ('net', 'a', 'until', 'Number of node = ', 30), ('net', 'a', 'until', 'Shell>> ', 30),
+    ('net', 'b', 'line', 'who'), ('net', 'b', 'until', 'tcpip', 30), ('net', 'b', 'until', 'Shell>> ', 30),
+    ('net', 'a', 'close'), '<sleep 1>', 'who', '<wait local 60>', '<wait Shell>> 60>', 'quit'],
+    ['TCPIP  LOGIN SERVICE STARTS ***', '!CANNOT MAKE', '[network: tcpip logins at icpsi108: ', 'local'])
+
+
+def net_check(name, want):
+    """what the clients were sent: {CLIENT: [texts, in order; '!TEXT' never]}"""
+    def check(_text, err, n):
+        bad = []
+        for who, texts in want.items():
+            got, k = NET_TEXTS.get((name, who), ''), 0
+            for t in texts:
+                if t.startswith('!'):
+                    if t[1:] in got:
+                        bad.append('%s: %r' % (who, t))
+                    continue
+                t = t.replace('{n}', str(n))
+                i = got.find(t, k)
+                if i < 0:
+                    bad.append('%s: missing %r' % (who, t))
+                else:
+                    k = i + len(t)
+        if 'Traceback' in err or 'anomaly' in err:
+            bad.append('stderr: ' + err[-300:])
+        return bad
+    return check
+
+
+NET_TEXTS = {}
+GREETING = '\xff\xf9\xff\xfb\x01\xff\xfb\x03*** Welcome to PIMOS *** (Ver 3.600)\r\nlogin: '
+CASE_CHECK['sockets'] = net_check('sockets', {'a': ['Abchello']})
+CASE_CHECK['telnet'] = net_check('telnet', {
+    # the name echoed; the passwords not (getb_noecho)
+    'a': [GREETING + 'pimos\r\npassword:\r\npassword of FEP[pmpsi@0]:\r\nShell>> ',
+          'cn\r\nCurrent node   = 0\r\nNumber of node = {n}\r\nShell>> ', '"work:: main" Loaded', '73712\r\n'],
+    'b': ['me:  0', 'telnet', 'pimos:  0', 'telnet', 'local', 'Number of node = {n}'],
+    'c': [GREETING + 'nobody\r\npassword:\r\nSorry!', '!secret', '!Shell>>'],
+    'd': ['pimos:  0', '!me:  0']})
+CASE_CHECK['telnetint'] = net_check('telnetint', {'a': [
+    'was aborted', 'was aborted', 'cx\x08 \x08n\r\nCurrent node', '[Yes]', ' X = 7\r\n']})
+CASE_CHECK['rlogin'] = net_check('rlogin', {
+    'a': ['Your request is accepted.\nLogin procedure starts.\nOK. Your initial program starts.\nGood luck!\nShell>> ',
+          'Current node   = 0\nNumber of node = {n}\nShell>> '],
+    'b': ['me:  0', 'icpsi248  pmpsi  tcpip', 'pimos:  0', 'icpsi123  pmpsi  tcpip', 'local']})
+
+
 def drive(name, n, out_dir, verbose, where=None):
     """One case, then its CASE_FOLLOW sessions."""
     home = tempfile.mkdtemp(prefix='home_%s_' % name, dir=out_dir)
@@ -1336,7 +1557,7 @@ def drive1(name, n, out_dir, verbose, where, home):
     out = os.path.join(out_dir, 'out_%s.txt' % name)
     err = os.path.join(out_dir, 'err_%s.txt' % name)
     with open(os.path.join(out_dir, 'script_%s.txt' % name), 'w') as f:
-        f.write('\n'.join(script) + '\n')
+        f.write('\n'.join(map(str, script)) + '\n')
     env = dict(os.environ)
     env.update(CASE_ENV.get(name, {}))
     env.setdefault('M5_CACHE', os.path.expanduser('~/pim-checkpoints/slim.pkl'))
@@ -1352,8 +1573,14 @@ def drive1(name, n, out_dir, verbose, where, home):
                          stderr=open(err, 'w'), start_new_session=True, text=True, env=env)
     pos = 0
     why = None
+    clients = {}
     try:
         for line in script:
+            if isinstance(line, tuple):
+                why = net_step(line, clients, name, out_dir, out)
+                if why:
+                    break
+                continue
             if line == '<^C>':
                 os.killpg(p.pid, signal.SIGINT)
                 continue
@@ -1415,6 +1642,10 @@ def drive1(name, n, out_dir, verbose, where, home):
     except (BrokenPipeError, OSError) as e:
         why = 'the session ended early (%s)' % e
     finally:
+        for who, c in clients.items():
+            NET_TEXTS[name, who] = c.text
+            if not c.log.closed:
+                c.close()
         if p.poll() is None:
             os.killpg(p.pid, signal.SIGKILL)
             p.wait()

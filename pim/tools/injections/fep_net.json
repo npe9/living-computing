@@ -1,0 +1,190 @@
+{
+ "tests": [
+  "ref/pimm/test_fep_net.py"
+ ],
+ "injections": [
+  {
+   "name": "net_any_host",
+   "file": "ref/pimm/fep_net.py",
+   "old": "        if host != fep_socket.LOCAL_HOST:\n            return None\n        at =",
+   "new": "        at =",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "net_no_time_out",
+   "file": "ref/pimm/fep_net.py",
+   "old": "if t is not None and self.clock() >= t:",
+   "new": "if False:",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "net_half_closed",
+   "file": "ref/pimm/fep_net.py",
+   "old": "        return self.broken\n",
+   "new": "        return self.broken or self.hung_up\n",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "net_rest_lost",
+   "file": "ref/pimm/fep_net.py",
+   "old": "            except (BlockingIOError, InterruptedError):\n                return\n            except OSError:\n                self.broken, self.out = True, b''",
+   "new": "            except (BlockingIOError, InterruptedError):\n                self.out = b''\n                return\n            except OSError:\n                self.broken, self.out = True, b''",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "net_odd_not_padded",
+   "file": "ref/pimm/fep_socket.py",
+   "old": "got + bytes(len(got) % 2), len(got)]",
+   "new": "got, len(got)]",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "net_busy_not_asked",
+   "file": "ref/pimm/fep_net.py",
+   "old": "and not self.replies:\n            self.socket_event()",
+   "new": "and not self.replies:\n            pass",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "net_conf_as_held",
+   "file": "ref/pimm/fep_net.py",
+   "old": "        return raw[2:]\n",
+   "new": "        return raw\n",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "login_not_served",
+   "file": "ref/pimm/fep_remote.py",
+   "old": "            self.n = listener(self.net, LOGIN_PORT)",
+   "new": "            raise OSError",
+   "tests": [
+    "ref/pimm/test_fep_net.py",
+    "psi/test_tcplogin.py"
+   ]
+  },
+  {
+   "name": "login_first_user",
+   "file": "ref/pimm/fep_remote.py",
+   "old": "        line = self.users.get(ident)\n        if line is None:",
+   "new": "        line = next(iter(self.users.values()), None)\n        if line is None or not ident:",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "login_lengths_unchecked",
+   "file": "ref/pimm/fep_remote.py",
+   "old": "    if sum(lens) != n or at + 2 * n > len(b):\n        return None\n",
+   "new": "",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "login_no_padding",
+   "file": "ref/pimm/fep_remote.py",
+   "old": ".ljust(FRAME, b'\\0')",
+   "new": "",
+   "tests": [
+    "ref/pimm/test_fep_net.py",
+    "psi/test_tcplogin.py"
+   ]
+  },
+  {
+   "name": "remote_903_passed",
+   "file": "ref/pimm/fep_remote.py",
+   "old": "(CREATION_FAIL, ALL_DEVICE_END, ECHO_CHECK, DEVICE_END)",
+   "new": "(CREATION_FAIL, ALL_DEVICE_END, ECHO_CHECK)",
+   "tests": [
+    "ref/pimm/test_fep_net.py",
+    "psi/test_tcplogin.py"
+   ]
+  },
+  {
+   "name": "remote_lost_silent",
+   "file": "ref/pimm/fep_remote.py",
+   "old": "            for _ in range(self.owed.pop(dev, 0)):",
+   "new": "            for _ in range(0):",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "remote_end_not_told",
+   "file": "ref/pimm/fep_remote.py",
+   "old": "                node.send(packet(0, ALL_DEVICE_END))\n                node.close()\n                del self.nodes[name]",
+   "new": "                pass",
+   "tests": [
+    "ref/pimm/test_fep_net.py"
+   ]
+  },
+  {
+   "name": "remote_echo_not_asked",
+   "file": "ref/pimm/fep_remote.py",
+   "old": "[packet(0, ECHO_CHECK)] + self.queue",
+   "new": "self.queue",
+   "tests": [
+    "psi/test_tcplogin.py"
+   ]
+  },
+  {
+   "name": "simpos_size_in_elements",
+   "file": "psi/standin_tcpip/tcpip_socket.esp",
+   "old": "Size >> (T >> 4), Status)",
+   "new": "Size, Status)",
+   "tests": [
+    "psi/test_tcplogin.py"
+   ]
+  },
+  {
+   "name": "simpos_32_bit_as_16",
+   "file": "psi/tcpip.py",
+   "old": "    w = s.type // 8\n    return b''.join((c & ((1 << s.type) - 1)).to_bytes(w, 'big') for c in codes)",
+   "new": "    return b''.join((c & 0xffff).to_bytes(2, 'big') for c in codes)",
+   "tests": [
+    "psi/test_tcplogin.py"
+   ]
+  },
+  {
+   "name": "simpos_psi_ux",
+   "file": "psi/standin_tcpip/str_machine_id.esp",
+   "old": ":me_psi(_) :- fail;",
+   "new": ":me_psi(_);",
+   "tests": [
+    "psi/test_tcplogin.py"
+   ]
+  },
+  {
+   "name": "simpos_wait_at_once",
+   "file": "psi/standin/alarm_watch.esp",
+   "old": "!, :sleep(#tcpip_network_subsystem, Watch!alarm);",
+   "new": "!;",
+   "tests": [
+    "psi/test_tcplogin.py"
+   ]
+  },
+  {
+   "name": "simpos_caller_unnamed",
+   "file": "psi/standin_tcpip/tcpip_host_table.esp",
+   "old": "nil) :- :get_name(Class, Address, Name);",
+   "new": "nil) :- Name = \"nobody\";",
+   "tests": [
+    "psi/test_tcplogin.py"
+   ]
+  }
+ ]
+}

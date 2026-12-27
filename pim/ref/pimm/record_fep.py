@@ -926,7 +926,11 @@ def direct_socket_sections():
         taken + msg(9, 111, b'ab'), taken + msg(9, 111, 5, 2), taken + msg(9, 111, b'ab', nil),
         taken + msg(9, 805, adr(anyhost, 1)), taken + msg(9, 220), taken + msg(9, 210, 3) + [IDLE],
     ]
-    return [(std, good), (dict(std, lag=1), taken + msg(9, 210, 1024) + [IDLE, rx, rx])] + [(std, w) for w in wrong]
+    # two accepts at once, the higher id's made first: the lower takes the caller
+    two = (msg(8, 801, nil, nil, nil) + msg(8, 802, adr(anyhost, 24)) + msg(8, 803, 5) + msg(8, 804, 11)
+           + listening + msg(5, 804, 9) + [IDLE, rx])
+    lagged = taken + msg(9, 210, 1024) + [IDLE, rx, rx]
+    return [(std, good), (std, two), (dict(std, lag=1), lagged)] + [(std, w) for w in wrong]
 
 
 # ---- tapes -----------------------------------------------------------

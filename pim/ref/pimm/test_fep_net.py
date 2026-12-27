@@ -170,6 +170,10 @@ class Sockets(Base):
             self.ask(f, dev, 111, b'hi', 2)
             self.assertEqual(c.recv(9), b'hi')
             c.close()
+        # another machine's address is refused though this host has the port
+        self.ask(f, 9, 801, b'', b'', b'')
+        for msg in ([805, FS.address((10, 0, 0, 1), 80)], [812, 80, fep.jis('example')]):
+            self.assertEqual(self.ask(f, 9, *msg), [9, 5])
         s.close()
         self.ask(f, 8, 801, b'', b'', b'')
         self.assertEqual(self.ask(f, 8, 805, FS.address((127, 0, 0, 1), 80)), [8, 5])

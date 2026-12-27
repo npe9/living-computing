@@ -37,6 +37,7 @@ import tcpip as T  # noqa: E402
 FEP, USER = 'icpsi108', 'icpsi123'              # HELD names (e-network.tex, net_config.dat)
 # HELD: the line e-network.tex has the user add to net_config.dat
 LINE = '2010,pimos_remote_login_server;'
+STEPS = 8000000                 # a login takes under 400,000 (MEASURED)
 TAPE = os.path.join(HERE, 'tcplogin_tapes', 'login.json')
 # OURS: starts the front end (as fep_bridge.BOOT and lianet.FRONT_END do)
 FRONT = '''class login_front has nature as_program;
@@ -51,7 +52,7 @@ class Front(T.Psi):
     """The PSI that is PIMOS's front end.  ANSWER: PIMOS's side (raws -> raws)"""
 
     def __init__(self, net, answer, **kw):
-        super().__init__(FEP, net, texts=[FRONT], programs=['login_front'], conf=T.config(LINE), limit=60, **kw)
+        super().__init__(FEP, net, texts=[FRONT], programs=['login_front'], conf=T.config(LINE), limit=60, max_steps=STEPS, **kw)
         self.answer, self.streams = answer, []
         for name in ('fe_in', 'fe_out'):
             (s,) = K.call_class_method(self.m, 'simpos##stream', 'create', [K.Var()])
@@ -69,6 +70,30 @@ class Front(T.Psi):
         return super().idle(m)
 
 
+def from_tape(exchanges):
+    """PIMOS's side from a tape.  What the front end sends comes as the
+    sockets have it, so it is held to be the recorded packets, each device's
+    in the recorded order, and an exchange's answer is given when all that
+    PIMOS had been sent by then has come (OURS; lianet.from_tape, on a net
+    with turns, asks for the same exchanges)"""
+    left, come = [e for e in exchanges if e['from_psi'] or e['to_psi']], []
+
+    def answer(out):
+        come.extend(r.hex() for r in out)
+        got = []
+        while left and not set(left[0]['from_psi']) - set(come):
+            for raw in left[0]['from_psi']:
+                come.remove(raw)
+            got += [bytes.fromhex(r) for r in left.pop(0)['to_psi']]
+        later = [raw for e in left for raw in e['from_psi']]
+        for raw in come:
+            if raw not in later:
+                raise AssertionError('the front end sent %r, not in the recorded run' % (FB.show(bytes.fromhex(raw)),))
+        return got
+    answer.left, answer.come = left, come
+    return answer
+
+
 def login(answer, net=None, lines=('cn',)):
     """the two PSIs: the user logs in as pimos and types LINES"""
     net = net or tempfile.mkdtemp()
@@ -81,7 +106,7 @@ def login(answer, net=None, lines=('cn',)):
 def user_psi(net, lines=('cn',), ready=0.5):
     batches = [(ready, FB.login_script((FEP, 'pimos', ''))), (1.5, T.shot('login_1_shell'))]
     batches += [(0, FB.shell_script(lines)), (1.5, T.shot('login_2_cn'))]
-    return T.Psi(USER, net, conf=T.config(LINE), batches=batches, limit=60)
+    return T.Psi(USER, net, conf=T.config(LINE), batches=batches, limit=60, max_steps=STEPS)
 
 
 def main(argv):
@@ -95,7 +120,7 @@ def main(argv):
         psis = [user_psi(argv[2])]
     elif argv[1] == 'replay':
         with open(argv[2]) as f:
-            answer = lianet.from_tape(json.load(f)['exchanges'])
+            answer = from_tape(json.load(f)['exchanges'])
     else:
         import longrun_ipl as L
         pim = lianet.pimos(argv[1], open_file=L.kernel_file)
