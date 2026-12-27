@@ -63,7 +63,13 @@ windows.
 Three pieces the applications met, `ref/pimm/ref_string_move.py`:
 `move_string_elements` and `copy_string_elements` (alignsa), and a goal at
 a priority not yet bound, which waits (aligndp; VPIM's `i_Enqueue_Sub`).
-The Bluespec core has none of the three: no lockstep reaches them.
+And, met by colodex and dulcinea, `ref/pimm/ref_merger_wait.py`: a
+merger's input unified with a variable goals wait on or with another
+merger's input, a list ending in either, and an output already bound, as
+VPIM has them (HELD-SOURCE `f_reduce_merger_unify.psl.c`). A perpetual
+suspension among them is still refused, not reported. The Bluespec core
+and ref/native have none of these: ref/native refuses them loudly, and no
+lockstep reaches them.
 
 ## Injections
 
