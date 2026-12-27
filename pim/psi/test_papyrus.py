@@ -139,7 +139,8 @@ WAIT = 'would suspend: no process is ready: <simpos##process> is suspended'
 # the F6 sixteenth milestone (2026-12-26, decision F6-28); since then the
 # stand-in's kernel_dispatch/1 (process.esp), waiting at its blt 9b
 # (re-pinned by tools/repin.py; the other frames unchanged)
-WAITING = ['simpos##process @47e', 'simpos##stream @78',
+# @47e before process.esp's parent/2 (2026-12-27, the printer system)
+WAITING = ['simpos##process @486', 'simpos##stream @78',
            # (@291 before espc.SHALLOW_ARGS, 2026-12-20, @2b3 before
            # set_original_buffer/2, cbcdss, 2026-12-27: the same instruction)
            'simpos##stream @54', 'simpos##editor_command_interpreter @2ba',
