@@ -617,9 +617,9 @@ ORDER = [
      'open decisions): PAPYRUS at execute (manual 3.9 driven to its last step: proved, Extract "end." through the RECONSTRUCTED filter classes; execute "fail!", no P_TERM execution system), GRAPE at '
      'make_oyako_relation/2 on the average tree, past its reconstructed fuzzy clustering (no held '
      'definition: open decision 11), EUODHILOS at read_with_code/4, COGITO\'s .con '
-     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), Utter\'s next turn\'s menu (the save memory full, a window stand-in finding), TXTSTRCT\'s '
+     'route (open decision 1), GOG\'s [exit] and its score route\'s next move (the winner displayed; putf \\3.3~d), TXTSTRCT\'s '
      'structure display; ICOTEXT is parked at LAX (owner 2026-12-10)',
-     ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp', 'APP-E:utter',
+     ['APP-E:papyrus', 'APP-E:fuzclust', 'APP-E:euod', 'APP-E:sum', 'APP-E:gog_esp',
       'APP-E:txtstrct', 'FONT-kanji28']),
     ('The census applications by census cost (apps_plan.md section 1 E5\'s line): CAL in ESP runs (cal2.12 to halt, and the context commands of 4.4.1, F6-18/19, psi/readme/cal_esp.md; '
      'its debugger deb2.12 waits for the debugger classes), KWIC in part (INSTALL (4) dtc and (5) dbm run, dbm through OURS built-ins new_atom/1, '

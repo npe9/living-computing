@@ -439,15 +439,27 @@ source, on stand-in classes. Ordered:
    new stand-in classes and the methods on `psi/readme/knov.md`; test
    `psi/test_knov.py`. Census row now 2/4.
 5. The rest in the order of that generated line. Utter (No.48,
-   `psi/readme/utter.md`) and DISC (No.50, `psi/readme/disc.md`) run in
-   part (2026-12-09; `docs/run_everything_plan.md` §1 has their class);
+   `psi/readme/utter.md`): done bar reached 2026-12-26 on the OURS
+   repair route (owner decision (b)): RUNS-NO-ORACLE through USAGE 4.4,
+   two turns and `halt`, the debugger's `> Success !!`; the held route
+   ends at the held code's own exception. DISC (No.50, `psi/readme/disc.md`): done bar
+   (RUNS-MATCHES on INSTALL 3's second route, to its end); since
+   2026-12-26 the first route (ex_bunkaiseki on Data:test.doc) runs too:
+   held, it stops in held sentence.esp on the held file (FINDING); with
+   an OURS third empty line per title the unilingua grammar parses all
+   12 sentences and through reaches the display (RUNS-NO-ORACLE)
+   (`docs/run_everything_plan.md` §1 has their class);
    the next is the first row of the line after them. GRAPE (No.29,
    `psi/readme/fuzclust.md`: the one-PSI party to the participant's
    report, the average tree (INTERPOLATED), the similarity matrix and
    the fuzzy clustering's tree (RECONSTRUCTED-FROM-MANUAL); stop at
    make_oyako_relation/2, held nowhere),
    GOG (No.52, `psi/readme/gog_esp.md`: a game from DEMO to [end] and
-   [yes]), ICOTEXT (No.46, stop at LAX, not held for PSI), EUODHILOS
+   [yes], 6.2's undo, 4's setup sheet; 2026-12-26 FINDING: under
+   decision 8 the main process reads DISPB1's hidden board after a
+   backtrack, so 4's [start], 7's [exit] and 8's [QUIT] are not taken;
+   the OURS opt-in `_commit` routes run all of OPERATION.e to QUIT,
+   owner question 8b), ICOTEXT (No.46, stop at LAX, not held for PSI), EUODHILOS
    (No.28, `psi/readme/euod.md`: a logic's syntax defined, its parser
    generated and tested; stop at read_with_code/4), PAPYRUS (No.23,
    2026-12-10, `psi/readme/papyrus.md`: the held .pak files run; manual

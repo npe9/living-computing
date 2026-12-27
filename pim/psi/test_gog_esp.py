@@ -69,7 +69,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'ref', 'pimm'))
 
 import gog_esp  # noqa: E402
 
-LIMIT = 120      # s for a whole session (about 12 s measured, 2026-12-10)
+LIMIT = 400      # s for a whole session (about 12 s measured, 2026-12-10; the 2026-12-26 routes 60-150 s)
 _RUN = {}
 
 
@@ -202,7 +202,6 @@ class Session(unittest.TestCase):
         self.assertEqual(rep['dots'], {'menu': 124141, 'cgs': 121721, 'demo': 157998,
                                        'start': 172865, 'move': 173519, 'white': 173733,
                                        'pass': 174213, 'pass2': 176169})
-
 
 class Units(unittest.TestCase):
     def test_when_macro(self):

@@ -439,37 +439,33 @@ def build():
             nxt = ('NF2 TABLE USER I/F stops as its window opens; BACKUP, LOAD/UNLOAD, INDEX MAINTENANCE and '
                    'DATABASE CHECKER open, not driven: psi/readme/kappa2.md')
         if name == 'utter':
-            # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py); re-run 2026-12-10
-            cls = 'PARTIAL'
-            st = ('the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.2 on kl0 with the stand-ins; the first '
-                  'turn runs to its utterances (RUNS-NO-ORACLE: no printed dialogue) and into the surface '
-                  'generator fts2/5, then stops in the held fts##estimate @274: vector_element index 0 of 0 '
-                  '(EST2.esp sort_est_vector/2 on an empty estimate vector; the held knowledge_evaluater '
-                  'compares an unbound variable, the less by TM-388 p.67, so only the root is evaluated)')
-            st += ('; opt-in OURS --route repair (owner decision (b), 2026-12-10: knowledge_evaluater '
-                   'recompiled from its held source with Eval passed on) writes the generator\'s input for '
-                   'four nodes, passes KL0 row blt e5 (F6 sixth milestone) and fts##estimate @359\'s blt f4 '
-                   'on two floats (F6 seventh milestone: f4 compares as blt 66), qxt\'s first_location / '
-                   'set_location_element (F6 eighth milestone: blt 39, 2d rows, kl0.Loc) and writes the '
-                   'turn\'s qxt terms (m_content / m_gen); with font:kanji_28.font entered for kanji_16\'s '
-                   'file (OURS-SUBSTITUTE, 2026-12-11) sancho_driver\'s window is made and sancho2\'s '
-                   'generator runs; with kl0 reading a pool\'s 0c00 code reference as one cell '
-                   '(2026-12-12) its constants agree with sancho5.esp; with blt 6a '
-                   'search_string_difference/3 (F6 tenth milestone, decision F6-11, its sign INFERENCE) the '
-                   'generator writes the turn\'s three sentences in pmacs window 6 (RUNS-NO-ORACLE); the '
-                   'next turn\'s double click (USAGE 4.3) stops at the window stand-ins\' save memory, full '
-                   '(bitmap_display save/7 refuses word 66,930: a stand-in FINDING)')
-            nxt = ('the window stand-ins\' lay/1 to save_under\'s rule, then the next turn\'s menu item; '
-                   'F6-11\'s sign from the held schSTdf words run (psi/readme/utter.md)')
+            # 2026-12-09 (psi/readme/utter.md, psi/test_utter.py); re-run 2026-12-10; done bar 2026-12-26
+            cls = 'DONE'
+            st = ('the held fts/qxt/sancho2/tour.ptf run USAGE 1-4.4 on kl0 with the stand-ins. Held route '
+                  '(default): the first turn to its utterances, then the held fts##estimate @274 '
+                  'vector_element index 0 of 0 (the held knowledge_evaluater\'s slip; the held program\'s '
+                  'own exception). OURS --route repair (owner decision (b), 2026-12-10: knowledge_evaluater '
+                  'recompiled from its held source with Eval passed on): the generator writes the first '
+                  'turn\'s three sentences (F6 rows e5, f4, 39, 2d, 6a; kanji_28 OURS-SUBSTITUTE), the second '
+                  'turn (USAGE 4.3) gives an empty utterance list, and USAGE 4.4\'s halt (2026-12-26) writes '
+                  '`halt system !!` / `return debugger`; the debugger prints `> Success !!` (RUNS-NO-ORACLE: '
+                  'USAGE prints no dialogue)')
+            nxt = ('USAGE 2\'s Package menu and 3\'s trace menu not driven (the debugger stand-in has no '
+                   'menu); F6-11\'s sign from the held schSTdf words run (psi/readme/utter.md)')
         if name == 'disc':
-            # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py)
-            cls = 'PARTIAL'
+            # 2026-12-09 (psi/readme/disc.md, psi/test_disc.py); done bar and route 1, 2026-12-26
+            cls = 'DONE'
             st = ('compiles whole; INSTALL 3\'s second route runs from the system menu and writes '
                   'display1.data, display2.data and bunmyaku.view as the held ones (RUNS-MATCHES, one '
                   'final newline); with the owner\'s decisions of 2026-12-09 (create/3 with an unbound '
                   'pathname an OURS scratch file; a scrolling menu\'s inside in characters, INFERENCE) '
-                  'on to the display, its chapter and paragraph, waiting for input')
-            nxt = 'the display\'s other commands not driven: psi/readme/disc.md'
+                  'on to the display, its chapter and paragraph, waiting for input (INSTALL 3\'s end); '
+                  'INSTALL 3\'s first route (2026-12-26): ex_bunkaiseki on the held Data:test.doc stops in '
+                  'the held sentence.esp (`is` on an unbound operand after two empty lines: FINDING); OURS '
+                  '--route syntax_repair (a third empty line) parses all 12 sentences with unilingua '
+                  '(builtin class INFERENCE) and runs through to the display (RUNS-NO-ORACLE)')
+            nxt = ('the display\'s other commands not driven; owner question: keep syntax_repair past the '
+                   'held stop: psi/readme/disc.md')
         if name == 'icotext':
             # 2026-12-09, 2026-12-10 (psi/readme/icotext.md, psi/test_icotext.py)
             cls = 'PARTIAL'
@@ -592,8 +588,12 @@ def build():
                   'display, which shows the territories, komi and "white 5.5 ahead" as OPERATION.e 6.3 '
                   'describes (putf\'s \\N.Md and ~ modifier, F6 eleventh milestone, INFERENCE from kwic-esp '
                   'fncSPutf.esp), then waits for the 5th move')
-            nxt = ('OPERATION.e 7\'s [exit] (in the setup menu the replay does not show); the score route\'s '
-                   'next move (psi/readme/gog_esp.md)')
+            st += ('; 2026-12-26: OPERATION.e 6.2\'s undo and 4\'s setup sheet run; under decision 8 '
+                   'the main process reads DISPB1\'s hidden board after a backtrack, so 4\'s [start], 7\'s '
+                   '[exit] and 8\'s [QUIT] are not taken (FINDING); the opt-in routes operation_commit / '
+                   'setup_commit (kl0.COMMIT_PRIMARIES, OURS) run OPERATION.e to [QUIT]')
+            nxt = ('owner question 8b: make the _commit routes GOG\'s done bar (recommended) or keep the '
+                   'FINDING; the score route\'s next move (psi/readme/gog_esp.md)')
         if name == 'euod':
             # 2026-12-10 (psi/readme/euod.md, psi/test_euod.py)
             cls = 'PARTIAL'

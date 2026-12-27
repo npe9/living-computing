@@ -215,6 +215,7 @@ POS = {                         # MEASURED on the drawn screens (--png)
     'dialogue': (500, 120),         # inside the dialogue window
     'goal_and_plan': (628, 261),    # the editor's menu: current_goal_and_plan
     'sorede': (686, 241),           # the same menu, opened at (500, 120): それで
+    'halt': (686, 277),             # the same menu, its eighth row: halt (USAGE 4.4)
 }
 # 2026-12-12 (the font sweep): the menus drawn in the fonts Utter gives
 # them (MAN.esp:320-321 #tt_window_manager!font, kanji_16; tour_sit.esp:41
@@ -253,7 +254,13 @@ def script(upto=None):
            # USAGE 4.3: "それで" after a statement (the system's turn was
            # a statement), then RETURN as for the first turn
            ('item_2', ['click l %d %d' % POS['sorede'], 'quiet']),
-           ('turn_2', ['key enter', 'quiet'])]
+           ('turn_2', ['key enter', 'quiet']),
+           # USAGE 4.4, "Quiting the System": "Click twice the left button
+           # of the mouse and select "halt" from the menu", then RETURN as
+           # for the turns before (OURS key)
+           ('menu_3', ['click l %d %d' % POS['dialogue'], 'click l %d %d' % POS['dialogue'], 'quiet']),
+           ('halt', ['click l %d %d' % POS['halt'], 'quiet']),
+           ('turn_3', ['key enter', 'quiet'])]
     if upto:
         names = [n for n, _ in out]
         if upto in names:
@@ -384,7 +391,8 @@ def main(argv):
                 tutorial.png(frames['turn'], os.path.join(out, 'utter_5_repair_turn.png'))
                 # the next turn's menu (USAGE 4.3), since the window clean-up
                 # milestone (2026-12-13): the save-under rule let it open
-                for i, name in enumerate(('menu_2', 'menu_ll_2', 'item_2', 'turn_2'), 6):
+                for i, name in enumerate(('menu_2', 'menu_ll_2', 'item_2', 'turn_2',
+                                                   'menu_3', 'halt', 'turn_3'), 6):
                     if name in frames:
                         tutorial.png(frames[name], os.path.join(out, 'utter_%d_%s.png' % (i, name)))
             else:

@@ -1720,10 +1720,21 @@ class Machine:
             ops.append(('restore', n))
             ops.append(('new', co.id) if cid == 'class' else ('refuse', p) if cid == 'refused'
                        else ('call', cid, p.offset, 'primary') + (('more',) if k + 1 < len(primaries) else ()))
+            if COMMIT_PRIMARIES[0] and len(primaries) > 1:
+                ops.append(('commit', None))
             jumps.append(len(ops))
             ops.append(('jump', None))
         for k in range(len(primaries) - 1):
             ops[heads[k]] = (ops[heads[k]][0], heads[k + 1])
+        if COMMIT_PRIMARIES[0] and len(primaries) > 1:
+            # the committed choice point's alternative: drop it and fail on
+            ops.append(('jump', None))
+            skip = len(ops) - 1
+            ops += [('trust',), ('fail',)]
+            ops[skip] = ('jump', len(ops))
+            for i, o in enumerate(ops):
+                if o == ('commit', None):
+                    ops[i] = ('commit', skip + 1)
         for j in jumps:
             ops[j] = ('jump', len(ops))
         for cid, p in after:
@@ -1843,6 +1854,15 @@ class Machine:
             return self.nxt(code, off)
         if k == 'trust':
             self.stack.pop()
+            return self.nxt(code, off)
+        if k == 'commit':
+            # COMMIT_PRIMARIES: the primaries' choice point of this
+            # combined method (the newest whose alternative is in CODE),
+            # if still there, now leads to trust+fail
+            for ch in reversed(self.stack[self.env.b0:]):
+                if ch.alt[0] is code:
+                    ch.alt = (code, op[1])
+                    break
             return self.nxt(code, off)
         if k == 'jump':
             self.pc = (code, op[1])
@@ -6315,6 +6335,14 @@ KERNEL_CHG = [False]
 # off, the fifteenth milestone's model routes the send (kl0_count injection
 # 'kernel_route_off').
 KERNEL_ROUTE = [True]
+# A combined method whose primary succeeds commits to it (OURS, an opt-in
+# reading for psi/gog_esp.py's routes operation_commit / setup_commit,
+# 2026-12-26; NOT TM-388 p.43's printed OR, which stays the default): the
+# later primaries are not tried on backtracking (the primary's own
+# alternatives are kept).  run_combined adds a ('commit',) after each
+# primary's call; syn() turns the primaries' choice point into trust+fail.
+# Off everywhere else (owner decision 8, gog_esp readme).
+COMMIT_PRIMARIES = [False]
 KERNEL_CHG_CID = 'simpos##kernel_dispatch'
 KERNEL_CHG_ESP = """class kernel_dispatch has
 local
