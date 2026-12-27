@@ -1905,6 +1905,14 @@ F6-26. **Then suspend/2 and the process switch on change_process** (and
     the held words (39 of 39; lockstep 36/36). Python models 642: 625 are
     the display device's primitives, with no held routine (ref/psi3/README.md
     "Seventeenth milestone", owner question 1).
+    **Status (eighteenth milestone, 2026-12-27):** the lockstep runs
+    draw_box/7's clause to its return (108 of 108, four classes, the built
+    term compared). crePROC (blt 98) runs to its end and makes the boot's
+    first PCBs; WCS 7ff1, read at 4642, is the held sysinit's 10400. The
+    display device is counted apart (F6-38: 630 calls, 12 models left);
+    retrieve/3, /4 and end_of_input/1 are stand-in ESP, so 4 Python model
+    calls remain (gett/2 3, get_class_object/3 1) (ref/psi3/README.md
+    "Eighteenth milestone").
 
 F6-27. **F6-11's sign stays INFERENCE**; no time spent on it (owner,
     2026-12-22).
