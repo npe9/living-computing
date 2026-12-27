@@ -1,0 +1,23 @@
+% SCAFFOLDING stand-in for SIMPOS's class `temporary_scrolling_menu`,
+% compiled for psi/gpsstap.py (IFS No.60) into the package `simpos`.  It is
+% NOT SIMPOS: the class body is lost (docs/simpos/subsystems/window.md §1.6
+% names it among the scrolling menus).
+%
+% THE NATURE IS INFERENCE: the temporary menu, as the stand-in
+% temporary_single_scrolling_menu.esp; its use is a temporary menu's
+% (pSaveLoad.esp loadFile/2: clear_items/1, add_items/3, show/1, read/2, the
+% item's id or `abort`).  Items past its size are not scrolled to (OURS: the
+% menu is drawn as large as its items).
+
+class temporary_scrolling_menu has
+
+nature
+        temporary_menu;
+
+instance
+
+% PAPYRUS's reading of the same selector (as_menu.esp): kept, no help drawn
+% LABEL: INFERENCE (USAGE pSaveLoad.esp:39; body OURS)
+:enable_menu_help_click(_);
+
+end.

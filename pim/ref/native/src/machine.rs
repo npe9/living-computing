@@ -228,6 +228,9 @@ pub struct Machine {
     pub alarm_var: Option<W>,
     pub tick_skip: u64,
     pub heap_limit: u64,
+    /// how far below heap_limit a collection is asked for (HEAP_INSURANCE,
+    /// or main.rs --insurance)
+    pub insurance: u64,
     pub heap_lo: Option<u32>,
     pub gc_request: bool,
     pub gc_count: u64,
@@ -453,7 +456,7 @@ impl Machine {
             if lo.is_some() && used > self.heap_limit as i64 {
                 return runtime("heap full: past the heap limit");
             }
-            if used > self.heap_limit as i64 - HEAP_INSURANCE as i64 {
+            if used > self.heap_limit as i64 - self.insurance as i64 {
                 self.gc_request = true;
             }
         }

@@ -262,3 +262,143 @@ QUARTER_TURN = {('simpos##bitmap_display', 'class', 'quarter_turn', 7): quarter_
 SIO_UNITS = [("\n:get_inside_units(_, 1, 1);", """
 % LABEL: INFERENCE (the figure and the caller; body OURS)
 :get_inside_units(W, Cw, Ch) :- :cell_of(#window_pane, W!font, Cw, Ch);""")]
+
+
+# standard_io_window's slot maximum_width (USAGE gpsstap pTotalEW.esp
+# :205-206: set to 4000 before set_size/3 of 4000 on a window made 2000
+# wide, and read back at :475, :501)
+SIO_MAXIMUM = """
+% LABEL: INFERENCE (USAGE gpsstap: the slot of the largest size set_size/3
+% may give; kept and not enforced, OURS)
+attribute maximum_width := 2000, maximum_height := 2000;
+"""
+
+# labeled_sash get_label_font/2 (USAGE gpsstap pAgentEW.esp: the font its
+# menus are then given)
+SASH_LABEL_FONT = """
+% LABEL: INFERENCE (set_label_font/2's converse, 0 the default font; OURS)
+:get_label_font(W, F) :- F = W!label_font;
+"""
+
+# window_without_label set_margin_flag/2, set_border_flag/2 (USAGE gpsstap
+# pPersonal.esp:14-16): labeled_sash.esp's; the class's stand-in lists no
+# sash, and adds that find no `local` go before `end`
+FLAGS = """
+instance
+% LABEL: INFERENCE (USAGE; bodies labeled_sash.esp's, OURS)
+:set_margin_flag(W, F) :- W!margin_flag := F, :redraw(W);
+:set_border_flag(W, F) :- W!border_flag := F, :redraw(W);
+"""
+
+# standard_choice_window made with one list and given others before each
+# use (USAGE gpsstap pTop.esp readChoice/4, readMenu/3)
+CHOICE_ITEMS = """
+% LABEL: INFERENCE (as_menu.esp's selectors, USAGE on a choice window; the
+% fields' values are their defaults again; bodies OURS)
+:clear_items(W) :- W!items := [], W!values := [], W!editing := 0;
+:add_items(W, New, 0) :-
+        melt(W!items, Old), joined(New, Old, Items),
+        to_slot(Items, ItemsF), W!items := ItemsF,
+        defaults(Items, Vs), to_slot(Vs, ValuesF), W!values := ValuesF,
+        rows(Items, 0, R), value(R + 1, Rows), W!rows := Rows,
+        widest(Items, 14, C), value(C + 1, Cols), W!cols := Cols,
+        redrawn(W);
+% LABEL: INFERENCE (TM-125 p15 set_title/2; the body OURS)
+:set_title(W, T) :- W!title := T, titled_again(W);
+% LABEL: INFERENCE (from the name: the mouse put on the sheet's middle; the
+% body OURS)
+:center_mouse(W) :- :get_size(W, Wd, Ht), P = W!pane, P \\== 0, !, C = #coordinator,
+        C!mouse_x := P!x + Wd / 2, C!mouse_y := P!y + Ht / 2;
+:center_mouse(_);
+% LABEL: OURS (no sound)
+:beep(_);
+"""
+CHOICE_JOIN = [("\ntitled(_);\n", """
+titled(_);
+
+titled_again(W) :- W!pane \\== 0, !, titled(W);
+titled_again(_);
+
+joined([], L, L);
+joined([X | R], L, [X | S]) :- joined(R, L, S);
+""")]
+
+# basic_window select/1 (USAGE gpsstap pTop2.esp:89 on its essential_window
+# before it reads clicks there, pTotalEW.esp:141-144 on a superior window and
+# its menus): the top window the coordinator's selected one
+BASIC_SELECT = """
+% LABEL: INFERENCE (TM-125 p15 select/1; the body OURS, a superior chain's
+% top window; a window not shown is shown first)
+:select(W) :- S = W!superior, S \\== 0, !, :activate(W), :select(S);
+:select(W) :- :activate(W), :select_window(#coordinator, W);
+"""
+
+# as_graphics copy/9 from a standard_io_window that is never shown (USAGE
+# gpsstap pTotalEW.esp: its graph is drawn 4000 dots wide on one and copied
+# part by part): the source's own surface pane is the canvas.  OURS
+SIO_CANVAS = """
+% LABEL: OURS (see as_graphics.esp canvas/2)
+attribute canvas := pane;
+"""
+GRAPHICS_CANVAS = [("\ncanvas(W, C) :- C = W!canvas, C \\== 0, !;\n", """
+canvas(W, C) :- W!canvas == pane, !, C = W!pane;
+canvas(W, C) :- C = W!canvas, C \\== 0, !;
+""")]
+
+# mathematical_functions asin/3 (USAGE gpsstap pAgentEW.esp:331; its answer
+# turned into degrees there by 180.0 / 3.141592, so radians: HELD-SOURCE)
+MATH_ASIN = """
+% LABEL: HELD-SOURCE (radians); the body OURS
+:asin(_Class, X, R) :- float(X, F), Q = 1.0 - F * F, sqrt_of(Q, C), atan2(F, C, R);
+"""
+
+# as_graphics draw_fan/9 (USAGE gpsstap pAgentEW.esp:334, its arrow heads):
+# the arc and the two radii, as standard_io_window.esp's (window_pane.esp
+# fan_in/8)
+GRAPHICS_FAN = """
+% LABEL: INFERENCE (selector and arguments PRINTED-INTERFACE window.md
+% section 2.5; the drawing OURS)
+:draw_fan(W, CX, CY, R, A1, A2, Wd, solid, Op) :- angles(A1, A2, B1, B2), drawing(Wd, Op), !,
+        kept(W, [ofan, CX, CY, R, B1, B2, Wd, Op]);
+:draw_fan(W, _, _, _, _, _, _, St, _) :- :graphics_refused(W, St);
+"""
+GRAPHICS_FAN_SHAPE = [("\nshape(P, DX, DY, [fan, CX,", """
+shape(P, DX, DY, [ofan, CX, CY, R, A1, A2, Wd, Op]) :- !,
+        :fan_in(P, CX + DX, CY + DY, R, A1, A2, Wd, Op);
+shape(P, DX, DY, [fan, CX,""")]
+
+# as_graphics draw_graph/6 (USAGE gpsstap pAgentEG.esp:117-144, the points
+# then the place and the size of the part of the window it is drawing in):
+# standard_io_window.esp draw_graph/9 has the same four numbers after its
+# points, not acted on there either
+GRAPHICS_GRAPH = """
+% LABEL: INFERENCE (USAGE; the line 1 dot, solid, exclusive_or as
+% draw_graph/2's; the four numbers not acted on, OURS)
+:draw_graph(W, Ps, X, Y, Wd, Ht) :- integer(X), integer(Y), integer(Wd), integer(Ht),
+        kept(W, [graph, Ps, 1, exclusive_or]);
+"""
+# as_graphics draw_string/4 in a window given a font by set_font/2 (USAGE
+# gpsstap pTotalEW.esp: set_font(Draw, Tiny_7), then the scale of its graph
+# at x = 10, six letters wide, its axis at x = 59): the window's font
+GRAPHICS_STRING = [("\n:draw_string(W, X, Y, S) :-", """
+% LABEL: INFERENCE (the caller's places; body OURS)
+:draw_string(W, X, Y, S) :- F = W!font, F \\== 0, W!label_font == 0, !, :draw_string(W, X, Y, S, F);
+:draw_string(W, X, Y, S) :-""")]
+
+# as_menu change_item/3 of a menu of columns (USAGE gpsstap pTotalEW.esp
+# :48, :56, its multi_column_menu_with_superior_input_buffer): the item
+# looked for in each column
+MENU_COLUMNS = [("\nreplaced([I | R], Id, New, [New | R]) :-", """
+% LABEL: INFERENCE (USAGE; the body OURS)
+replaced([C | R], Id, New, [D | R]) :- list(C), replaced(C, Id, New, D), !;
+replaced([C | R], Id, New, [C | R2]) :- list(C), !, replaced(R, Id, New, R2);
+replaced([I | R], Id, New, [New | R]) :-""")]
+
+# basic_window center_mouse/1 (USAGE gpsstap pTop.esp readMenu/3, on a menu)
+BASIC_CENTER = """
+% LABEL: INFERENCE (from the name: the mouse put on the window's middle; the
+% body OURS)
+:center_mouse(W) :- on_screen(W), !, outer_origin(W, X, Y), C = #coordinator,
+        C!mouse_x := X + W!w / 2, C!mouse_y := Y + W!h / 2;
+:center_mouse(_);
+"""

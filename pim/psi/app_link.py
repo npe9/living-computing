@@ -251,6 +251,7 @@ class App:
     psi_dirs = ()
     codes = (601,)
     memory = None               # cells, where the snapshot's do not do
+    insurance = None            # cells below heap_limit a collection is asked for (native_pim)
     # a program whose goals never all wait (native_pim, ref/native play.rs):
     # the FEP looked at every `poll` goal switches; `prio`: PIM/m's priorities
     poll, prio, waits, settle = None, False, 2000, 50
@@ -422,7 +423,7 @@ class App:
         else:
             pim = N.NativePim(snap, lines=self.lines, cls=cls, prepare=prepare,
                               budget=self.budget, heap_limit=self.heap_limit, size=self.memory,
-                              poll=self.poll, prio=self.prio)
+                              poll=self.poll, prio=self.prio, insurance=self.insurance)
         X.mend = mend
         psi, tape = PsiSide(self, actions), []
 

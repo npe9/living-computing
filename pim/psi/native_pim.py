@@ -44,7 +44,7 @@ class NativePim:
     once before the run (the files served)"""
 
     def __init__(self, snap, lines=(), cls=None, prepare=None, budget=10 ** 12, heap_limit=None, size=None,
-                 poll=None, prio=False):
+                 poll=None, prio=False, insurance=None):
         import ifs_sweep as X
         import longrun_ipl as L
         with open(os.path.join(snap, 'fep.pkl'), 'rb') as f:
@@ -61,6 +61,7 @@ class NativePim:
         self.proc = subprocess.Popen(
             [BINARY, 'run', snap, '--pipe', '--budget', str(budget),
              '--heap-limit', str(heap_limit or X.HEAP_LIMIT)] + (['--size', str(size)] if size else [])
+            + (['--insurance', str(insurance)] if insurance else [])
             + (['--prio'] if prio else []) + (['--poll', str(poll)] if poll else []),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.asked_idle = False     # an IDLE question left open

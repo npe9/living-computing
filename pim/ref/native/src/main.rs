@@ -1,4 +1,4 @@
-//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--size N] [--trace FILE] [--prio] [--poll N] [--pipe]
+//! pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--size N] [--trace FILE] [--prio] [--poll N] [--pipe]
 //! pimnative serve   (N PEs: src/serve.rs, ref/native/pe_native.py)
 //!
 //! Runs a snapshot (ref/native/export_image.py) to its stop.  With
@@ -44,12 +44,13 @@ fn main() {
         std::process::exit(if bad != 0 { 1 } else { 0 });
     }
     if args.len() < 3 || args[1] != "run" {
-        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--size N] [--trace FILE] [--prio] [--poll N] [--pipe]");
+        eprintln!("usage: pimnative run SNAPDIR [--budget N] [--heap-limit N] [--insurance N] [--size N] [--trace FILE] [--prio] [--poll N] [--pipe]");
         std::process::exit(2);
     }
     let dir = &args[2];
     let (mut budget, mut trace, mut pipe, mut heap_limit) = (u64::MAX, None, false, None);
     let mut size: Option<u32> = None;
+    let mut insurance: Option<u64> = None;
     let (mut prio, mut poll) = (false, 0u64);
     let mut i = 3;
     while i < args.len() {
@@ -77,6 +78,14 @@ fn main() {
             // one PE too (ExReps, IFS No.6: its PEs poll in a ring under
             // the priority of its I/O; OURS, off without the flag)
             "--prio" => prio = true,
+            // how far below the heap limit a collection is asked for, where
+            // HEAP_INSURANCE is less than one allocation: PIMOS's unload
+            // copies its 16,384-word buffer (8,193 cells) at a store
+            // (gpsstap, IFS No.60; OURS, HEAP_INSURANCE without the flag)
+            "--insurance" => {
+                insurance = Some(args[i + 1].parse().unwrap());
+                i += 1;
+            }
             // the device polled after every N goal switches of a run that
             // does not end by itself (src/play.rs; OURS)
             "--poll" => {
@@ -104,6 +113,9 @@ fn main() {
     }
     if let Some(h) = heap_limit {
         m.heap_limit = h;
+    }
+    if let Some(n) = insurance {
+        m.insurance = n;
     }
     if let Some(f) = trace {
         m.tr = Some(Box::new(BufWriter::with_capacity(1 << 22, std::fs::File::create(f).unwrap())));

@@ -365,6 +365,7 @@ page your task names. Each page is history, dated, newest last.
 | [`readme/kl1graph.md`](readme/kl1graph.md) | 451 | kl1graph ("PP", IFS No.7): installed on PIMOS, started, driven to the clause graph, the queue window, Figure 7.1-1 drawn and one step (milestones K1, K2, 2026-12-03); a program stepped to its termination (2026-12-26) |
 | [`readme/exreps.md`](readme/exreps.md) | 95 | ExReps (IFS No.6): three sessions on 2 PEs to their ends; two emulator gaps (2026-12-26) |
 | [`readme/pmonitor.md`](readme/pmonitor.md) | 85 | pmonitor, the KL1 Performance Monitor: the manual's session to `[quit]`; its printed chart matched dot for dot, and which run it shows (2026-12-26) |
+| [`readme/gpsstap.md`](readme/gpsstap.md) | 79 | gpsstap (IFS No.60): truck agents trade deliveries, both algorithms to their written plans, checked against the example's files (2026-12-26) |
 | [`readme/chal.md`](readme/chal.md) | 112 | CHAL (IFS No.15), the first SIMPOS-only application: the README's session to `halt.`, its solutions matched (2026-12-08) |
 | [`readme/txtstrct.md`](readme/txtstrct.md) | 160 | TXTSTRCT (IFS No.49), the second: make_txt and make_wmdata in CTX's window, the .init matched, rule_interpreter's phases headless (2026-12-08) |
 | [`readme/knov.md`](readme/knov.md) | 206 | KNOV (IFS No.21), the third: the manual's session to 終了, Figs. 4-5, 4-13, 4-15 matched; 推論, 矛盾検出, Modify once each (2026-12-09) |
