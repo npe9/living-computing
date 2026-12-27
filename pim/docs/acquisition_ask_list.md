@@ -81,3 +81,32 @@ holds. Any file containing one of these words is worth a look.
 A photograph of a label or a directory listing is enough to start. We do
 not need the media itself unless the holder wishes to lend or copy it,
 and nothing would be published without the holder's agreement and terms.
+
+## 6. Added 2026-12-27 (from `literature_review_2026-12-27.md`)
+
+**Public, only needs downloading (no holder to ask).** ICOT's archive links 1,689 TR/TM PDFs that we do
+not have. Fetch in this order, from
+`https://www.airc.aist.go.jp/aitec-icot/ICOT/Museum/TRTM/{TR,TM}/{TR,TM}pdf/{tr,tm}NNNN.pdf`:
+
+| Order | Reports | For |
+|---|---|---|
+| 1 | TM-078, 090, 119, 151, 132, 150, 351, 829 | SIMPOS subsystems and tools, PSI GC |
+| 2 | TM-756, 755, 556, 557; TR-362, 200, 367, 521 | LTB, LAX, SAX (ICOTEXT, KWIC) |
+| 3 | TM-860, TR-795, 640; TM-820, 934, 935, 982, 983, 997, 1040, 1135, 1136 | GRAPE |
+| 4 | TM-433, 644, 1086 | KWIC |
+| 5 | TR-719, 720, 837, 717, 718, 545, 669; TM-618 | GOG |
+| 6 | TR-886, 416, 642, 748; TM-673, 1156 | EUODHILOS |
+| 7 | TM-503; TR-796, 839, 840 | PIMOS |
+| 8 | TM-751, 415, 428, 429, 637; TR-809; TM-534, 568, 157, 241, 434, 1163, 944 | COGITO, PAPYRUS, CIL, ICOTEXT, Utter |
+| 9 | TR-501, 806; TM-657, 1099, 1162, 1198 | DISC, TXTSTRCT |
+| 10 | TM-1141, 1126, 964, 676, 1051 | PSI/UX, demonstrations, CAL, APRICOT/0, LINUGA |
+
+**On paper only.**
+
+| Look for | Why |
+|---|---|
+| ICOTジャーナル No. 25 (1991年1月) | 「汎用日本語処理系 (LTB) 2.1版の紹介」, and the PSI設置・講習チーム's report on Argonne |
+| ICOTジャーナル No. 27 (1991年7月) | 「研究開発ツール紹介 Kappa 第2.1版」 |
+
+**Software.** Qute: a 1983 paper says it also ran on VAX/UNIX, so a UNIX tape is as good as the
+DEC-2060 one (佐藤雅彦, 桜井貴文).

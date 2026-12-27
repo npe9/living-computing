@@ -1812,3 +1812,14 @@ it MAY be committed, as `icot-other/pub/klic/v3.0/klic-3.002.tgz` is. It is held
 now because a committed archive under `docs/nonlocal/` needs a row or an EXCLUDE in
 `tools/run_everything.py` (its `--check` fails "unclaimed archive" otherwise), and this search
 was docs-only. 549 members (`tar -tzf`); not built or run.
+
+## Addendum 2026-12-27: the second literature review (nothing fetched)
+
+`docs/literature_review_2026-12-27.md`. No file was added: the cloud environment's network policy refused
+every source host, so there are no new paths, sizes or checksums. What changed is the list of wanted files.
+
+- 1,689 of the 2,203 TR/TM PDFs linked by `lit/trtm/TRlist.html` and `TMlist.html` are not on disk (TR 688,
+  TM 1,001). The fetch order is in `docs/acquisition_ask_list.md` §6. Terms: Rights group A, as the rest of
+  `lit/trtm/`.
+- Held files used for the first time: `lit/fgcs/1988/FGCS88jp-demo/` (most demos) and
+  `lit/fgcs/1992/FGCS92jp-demo/92jDEMO22.pdf`.
