@@ -208,6 +208,7 @@ Run four at a time (`--jobs 4`), the binary finishes all 21 in about 4 s of wall
 | `ifs_uncovered.py` | the PIMOS entries the IFS sweep never had and the FGCS'92 benchmarks (`docs/ifs_uncovered.md`): `--run`, `--check` (no checkpoint); rows in `ref/pimm/ifs_rows_uncovered.py`; a TCP server stand-in and a host `unix:system` for the rows that name one |
 | `helic2_port.py`, `helic2/` | New HELIC-II's reasoning system DRS and debate system (IFS 100, `drs/`, `cui/`) ported from KLIC to PIMOS, OURS |
 | `fgcs92/` | pentomino and best-path rebuilt (`docs/fgcs92_benchmarks.md`), OURS |
+| `winpng.py` | PNGs of `windows.py`'s windows from a `shell_check.py --out` transcript (`--at LINE PNG`; HELD test_11 and windev.py's font ladder, a missing glyph a FINDING and exit 1, never a box); OURS, a viewer. First used for row 27's screens (2026-12-27) |
 | `tracediff.py` | the lockstep: pimm.py and the binary with whole traces, the first differing line |
 | `inject.py` | the discriminating checks (below) |
 | `f32diff.py` | the float rounding against pimm.py's: 250,000 random and edge cases, 0 differ (no checkpoint) |

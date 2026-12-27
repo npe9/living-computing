@@ -2,8 +2,8 @@
 """Record the SCSI commands the IPL gives the FEP, as tapes for the
 Bluespec FEP emulator's bench (bsv/PimmFepEmuTb.bsv, bsv/run_fepemu.sh).
 
-    python3 ref/pimm/record_fep.py            record every part (slow: it
-                                              runs ref_scsi.py's parts, ~3 min)
+    python3 ref/pimm/record_fep.py            record every part (it runs
+                                              ref_scsi.py's parts, ~15 s)
     python3 ref/pimm/record_fep.py --part odd one part
     python3 ref/pimm/record_fep.py --check    the tapes on disk are what a
                                               recording gives now
@@ -105,8 +105,10 @@ fep.py's for those lines).  Its last commands move as
 PIMOS's start goes further (the stop is another agent's work): its
 check is that the replay gives the run's answers and that the first
 ten answered commands are the conversation of
-docs/binary_reverse_engineering.md 1.4 (TEST UNIT READY and INQUIRY
-to unit 7, TEST UNIT READY to 5..0, the append_open SEND, its RECEIVE).
+docs/binary_reverse_engineering.md 1.4 (TEST UNIT READY to 0..5,
+TEST UNIT READY and INQUIRY to unit 7, the append_open SEND, its
+RECEIVE; until 2026-12-27 unit 7 came first and then 5..0: the scan's
+order is a merge's, KERNEL_FIRST below).
 The device's options are the run's (getb_unit 2), its clock and its
 events are on the tape, and it prints what the emulator's limits of
 OURS must hold.  Recorded 2026-11-24 to the shell's prompt (a cached
@@ -129,6 +131,17 @@ from pimfep's get_key/4; it was 1, OURS): the same 220 calls, 155
 answered, 4 events; the three replier texts' element 0 is 0000 for
 0001; 8,766,319 instructions to PIMOS END (20 fewer), the prompt at
 8,587,072.
+Re-recorded 2026-12-27 (machine saved afresh, heap 76,318,749 cells):
+the tape had gone stale unseen (nothing ran this check). At 428af685,
+before the firmware merger, a recording already differed (8,775,555
+instructions, 220 calls, 155 answered: the clock and retries); since
+6aa1e127 the merges order the bus scan 0..5, 7 and the device messages
+of the start (devices 0x14 and 0x15 swap places; the timer device
+0x11, after 310 and 304, is closed without the abort (70) the old run
+sent it first, the one command fewer): 8,735,506
+instructions, 217 calls (154 answered, 63 not ready), 4 events (3
+answered), the same log and console to "PIMOS END********", nothing
+held, 155 goals waiting.
 """
 import os
 import struct
@@ -775,8 +788,15 @@ def direct_login_sections(std):
 
 
 # ---- the kernel part: PIMOS's start ----------------------------------
-# the first ten answered commands (docs/binary_reverse_engineering.md 1.4)
-KERNEL_FIRST = [(7, 0x00), (7, 0x12)] + [(u, 0x00) for u in (5, 4, 3, 2, 1, 0)] + \
+# the first ten answered commands (docs/binary_reverse_engineering.md 1.4):
+# the bus scan's TEST UNIT READY to units 0-5, then unit 7's TEST UNIT
+# READY and INQUIRY, then the first SEND and RECEIVE.  The scan's order
+# is the merger's: held bios/boot/scsi_man.kl1 check_unit_without_myself/6
+# gives each unit's request its own input of a merge ({SCSI11,SCSI12}),
+# so any interleaving is PIMOS's.  Until 2026-12-27 this read 7 first,
+# then 5..0 (the merge_in goals' order); since the firmware merger
+# (6aa1e127, owner decision "Replace") the units come in order 0-5, 7.
+KERNEL_FIRST = [(u, 0x00) for u in (0, 1, 2, 3, 4, 5)] + [(7, 0x00), (7, 0x12)] + \
     [(7, fepm.SEND), (7, fepm.RECEIVE)]
 
 
@@ -860,9 +880,11 @@ def script_words(script):
 
 # why a tape last changed, as its header says (OURS)
 NOTES = {
-    'late': 'Re-recorded 2026-11-24 after the merger change (the merger acts at '
-            'unification, docs/pimm_semantics.md merge): RECEIVE retries move; and '
-            'the clock (ticks) lines added',
+    'late': 'Re-recorded 2026-12-27: stale since the firmware merger (6aa1e127, '
+            '2026-12-01) moved pimm.py\'s instruction counts, so the clock (ticks) '
+            'and the RECEIVE retries move; the 31 answered commands as before.  '
+            '2026-11-24: after the merger change (the merger acts at unification, '
+            'docs/pimm_semantics.md merge), and the clock (ticks) lines added',
     'one file': 'Re-recorded 2026-11-24: the clock (ticks) lines added; the commands as before',
     'two files': 'Re-recorded 2026-11-24: the clock (ticks) lines added; the commands as before',
     'characters': 'Re-recorded 2026-11-24: the clock (ticks) lines added; the commands as before',
@@ -871,7 +893,10 @@ NOTES = {
     'direct kernel': '2026-11-24: fep.py answers 60 on the append-opened file, the '
                      'string-I/O window pimos_standard_io_window and {-1, 80}; their '
                      'sections added, the close on an appending device out of the errors',
-    'kernel': 'Re-recorded 2026-11-24 after the merger change (the merger acts at '
+    'kernel': 'Re-recorded 2026-12-27: stale since before the firmware merger (pimm.py\'s '
+              'instruction counts moved the clock and retries; at 6aa1e127 the bus scan\'s '
+              'merge order became units 0-5 then 7, KERNEL_FIRST).  '
+              'Re-recorded 2026-11-24 after the merger change (the merger acts at '
               'unification, docs/pimm_semantics.md merge: the conversation moves), and '
               'to PIMOS END: --kernel PKL --type shutdown --type yes; and again with '
               'the login ID 0 (fep.py LOGIN, P-f3): the replier texts\' element 0 moves',

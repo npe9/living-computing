@@ -18,6 +18,21 @@ an OURS test module.
 | `siot:edges(R)` | one element in place of four at the initialization, `abnormal`; a right one; a command with no clause, `abnormal`; the device goes on |
 | `siot:twice(R)` | two devices at once, the first menu answered first |
 
+## Screens (2026-12-27)
+
+`run.sh` ends by drawing four screens from `out_strio.txt` with
+`ref/native/winpng.py` (OURS: windows.py's stream replayed up to a
+transcript line, each open window framed at the place and size fep.py
+gave it, in the HELD test_11 font, every glyph found; the login's
+console has no geometry in the stream and is not drawn):
+
+| PNG | after line | What it shows |
+|---|---|---|
+| [`native_strio_1_menu.png`](../simpos/screens/native_strio_1_menu.png) | 63 | the manual's example: MENU (10 x 5 at 224,224) and ECHO WINDOW (36 x 13 at 180,0), `PLEASE SELECT MENU` |
+| [`native_strio_2_session_end.png`](../simpos/screens/native_strio_2_session_end.png) | 92 | each item's `start ... end`, then `SESSION END` and `Terminate Device` |
+| [`native_strio_3_edges.png`](../simpos/screens/native_strio_3_edges.png) | 142 | `siot:edges`: the Listener's `abnormal` answers, two menus and the echo window |
+| [`native_strio_4_twice.png`](../simpos/screens/native_strio_4_twice.png) | 165 | `siot:twice`: two devices at once (the second echo window over the first, both at 180,0) |
+
 ## Sources
 
 `Eman/` is in `docs/nonlocal/pimosman.tar.Z`, `src/` in
