@@ -10,7 +10,7 @@
 //!   waitio / log (the model's own report lines) / host (host_tape.c's reels
 //!   and disk, from its environment variables) / skipped TEXT
 //!   stopat HW[,HW...] NTH / pclog FIRST LAST / pctrail / optrail
-//!   rewindcs: a REWIND ends with the unit's channel signal (the manual; not the model)
+//!   rewindcs: accepted, no effect (a REWIND always ends with the unit's channel signal)
 //!   tapemarks: a tape mark ends a READ, and SPACE BLOCK (the manual; not the model)
 //!   arcused: the disk's arc register goes on after a READ inside an arc (MCP; not the model)
 //!   opsig HW CHANNEL [UNIT [NTH]] / tapeready MASK / reader I HEX
@@ -76,7 +76,7 @@ fn main() {
             "timer" => m.set_osc(dec(1)),
             "trace" => m.trace = true,
             "manual" => m.manual = true,
-            "rewindcs" => m.io.rewind_cs = true,
+            "rewindcs" => {}   // the default since 2026-12-26
             "tapemarks" => m.io.tape_marks = true,
             "arcused" => m.io.arc_used = true,
             "waitio" => m.wait_io = true,

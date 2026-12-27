@@ -1,0 +1,483 @@
+HALTREPORT_ALL Branch-on-Bit sets an indicator bit | HALTREPORT cycles=61 memreads=8
+HALTREPORT_ALL Store Zero clears the indicator register | HALTREPORT cycles=74 memreads=9
+HALTREPORT_ALL Index result indicators (LVNI, LCI, LRI, C+I) | HALTREPORT cycles=156 memreads=14
+HALTREPORT_ALL B(IND) routine, all five groups (model) | HALTREPORT cycles=484 memreads=48
+HALTREPORT_ALL B(IND) XL/XE/XH blocks (indicator register written by SV) | HALTREPORT cycles=427 memreads=38
+HALTREPORT_ALL Storage protection, gated on the interrupt enable bit | HALTREPORT cycles=195 memreads=19
+HALTREPORT_ALL Storage protection: the address boundary registers | HALTREPORT cycles=785 memreads=94
+HALTREPORT_ALL TRANSMIT's source is DF, a protected SWAP address DS and DF (pp.32-33, 53) | HALTREPORT cycles=902 memreads=66
+HALTREPORT_ALL DF at each LVE level, and at a progressive index's refill (pp.22, 32-33, 53) | HALTREPORT cycles=974 memreads=90
+HALTREPORT_ALL a protected next instruction is not executed when IF is masked on (pp.32, 45) | HALTREPORT cycles=568 memreads=50
+HALTREPORT_ALL AD for an uninstalled operand of the index, R/RCZ, BB and T operations (pp.21, 45, 52) | HALTREPORT cycles=776 memreads=58
+HALTREPORT_ALL DS terminates the whole operation: a suppressed BB does not branch | HALTREPORT cycles=412 memreads=37
+HALTREPORT_ALL IF: the instruction-fetch address alarm (p.32 classes 1 and 2) | HALTREPORT cycles=759 memreads=77
+HALTREPORT_ALL Clause 1's DS survives a protected branch target (p.52) | HALTREPORT cycles=736 memreads=75
+HALTREPORT_ALL DF class 1's FIFTH site: read-only BRANCH ON BIT (p.52) | HALTREPORT cycles=770 memreads=74
+HALTREPORT_ALL DF SUPPRESSED on a refill address: R, RCZ, CBR, V+CR, V+ICR, V-ICR (p.32 class 3) | HALTREPORT cycles=2324 memreads=205
+HALTREPORT_ALL DF SUPPRESSED: the mask-dependent half (p.32/p.45 class 1) | HALTREPORT cycles=1445 memreads=140
+HALTREPORT_ALL DF: the data-fetch address alarm, p.32 class 1 | HALTREPORT cycles=759 memreads=70
+HALTREPORT_ALL DF on a refill address: R and RCZ (p.32 class 3) | HALTREPORT cycles=660 memreads=57
+HALTREPORT_ALL DF on a refill address: CBR, V+CR, V+ICR, V-ICR (p.32 class 3) | HALTREPORT cycles=732 memreads=56
+HALTREPORT_ALL DF on a refill address: the VFL-format arms (p.32 class 3) | HALTREPORT cycles=741 memreads=63
+HALTREPORT_ALL LVS: multiple indexing (RefMan printed p.28) | HALTREPORT cycles=214 memreads=11
+HALTREPORT_ALL MULTI-WORD TRANSMIT, FORWARD AND BACKWARD (RefMan printed p.30) | HALTREPORT cycles=709 memreads=46
+HALTREPORT_ALL MCP'S OWN BOOTSTRAP RUNS (boot_plan.md M3) | HALTREPORT cycles=6091481 memreads=598258
+HALTREPORT_ALL WHAT MCP-DECODE BUILT (read at ASSIGN's entry, before the reject clears it) | HALTREPORT cycles=6074359 memreads=596411
+HALTREPORT_ALL ASSIGN SUCCEEDS and MCP reaches T MOVE (both tape units available) | HALTREPORT cycles=6093204 memreads=598422
+HALTREPORT_ALL PAST T MOVE: MOVE intact, IPL stops in XERR29 (spool IODs 4-6) | HALTREPORT cycles=6109584 memreads=600007
+HALTREPORT_ALL MCP's OWN IOD DECK (p.1): IPL completes and MCP is entered | HALTREPORT cycles=6513123 memreads=636639
+HALTREPORT_ALL MCP's IPL WITH OPTIONS: THE I/O STATUS REPORT TAKEN, A NEEDED UNIT REFUSED | HALTREPORT cycles=6383435 memreads=626357
+HALTREPORT_ALL An index read after a pending progressive write | HALTREPORT cycles=1482 memreads=117
+HALTREPORT_ALL An index write while a pending level is indexed by it | HALTREPORT cycles=2994 memreads=224
+HALTREPORT_ALL An I-box index instruction behind a pending store into its index word | HALTREPORT cycles=1483 memreads=87
+HALTREPORT_ALL INITIAL PROGRAM LOAD from a host file, 19 words (boot_plan.md M0+M1) | HALTREPORT cycles=285 memreads=38
+HALTREPORT_ALL INITIAL PROGRAM LOAD: the machine boots from a tape image (Ref. Man. printed p.126) | HALTREPORT cycles=237 memreads=37
+HALTREPORT_ALL A VFL STORE ACROSS A WORD BOUNDARY -- the store MCP's card converter needs | HALTREPORT cycles=494 memreads=35
+HALTREPORT_ALL VFL SRD reproducer from Buchholz B.2 -- round up, round down, accumulator kept, one-bit sign byte (p.64) | HALTREPORT cycles=168 memreads=16
+HALTREPORT_ALL VFL SRD -- eleven cases and their indicators: LC, PF, sign, SRDN, offset 0, $R, decimal; and its time (p.64; Vol. 1 Table 3) | HALTREPORT cycles=1317 memreads=82
+HALTREPORT_ALL CM ACROSS A WORD BOUNDARY -- MCP's p.78 SF(BU,40,8),TREELX | HALTREPORT cycles=389 memreads=26
+HALTREPORT_ALL I/O STATUS REPORT: control-word status -> indicators, CA, interrupt | HALTREPORT cycles=669 memreads=56
+HALTREPORT_ALL CHANNEL SIGNAL: the operator readies the tape unit, CS held, reported, taken | HALTREPORT cycles=1076 memreads=87
+HALTREPORT_ALL TAPE CONTROL: density, mode and erase-long-gap functions accepted with EOP | HALTREPORT cycles=414 memreads=32
+HALTREPORT_ALL TAPE CONTROL: WRITE TAPE MARK writes the mark SPACE FILE finds, and advances | HALTREPORT cycles=295 memreads=25
+HALTREPORT_ALL TAPE CONTROL: LOCATE selects a unit, and CCW's unit-ready bit is that unit's | HALTREPORT cycles=1033 memreads=80
+HALTREPORT_ALL TAPE UNITS: each unit's own reel and position, the common reel shared as before | HALTREPORT cycles=679 memreads=56
+HALTREPORT_ALL TAPE UNITS: each unit's own reel and position, the common reel shared as before | HALTREPORT cycles=679 memreads=56
+HALTREPORT_ALL MCP's ENTRY: BE into a protected word, SIC/BD interrupt entry | HALTREPORT cycles=334 memreads=24
+HALTREPORT_ALL LV/LX of $L after a VFL L -- MCP's p.141-142 tentacle length | HALTREPORT cycles=242 memreads=17
+HALTREPORT_ALL LFT and *+ (VFL) -- MCP's MOVE lays out its tables with them | HALTREPORT cycles=841 memreads=42
+HALTREPORT_ALL PROGRESSIVE INDEXING WITH X0 is OP (RefMan printed p.21) | HALTREPORT cycles=179 memreads=12
+HALTREPORT_ALL VFL IMMEDIATE OPERAND IS INDEXED (RefMan printed p.21, p.56) | HALTREPORT cycles=736 memreads=49
+HALTREPORT_ALL COMPLETES WITHOUT FETCH: address invalid, VFL/connective/FP (printed p.21, p.45 item 16) | HALTREPORT cycles=565 memreads=40
+HALTREPORT_ALL COMPLETES WITHOUT FETCH: progressive with X0, VFL and connective (printed p.21) | HALTREPORT cycles=269 memreads=22
+HALTREPORT_ALL COMPLETES WITHOUT FETCH: DF suppression, VFL/connective/FP (printed p.45 item 20) | HALTREPORT cycles=867 memreads=69
+HALTREPORT_ALL ECC: SINGLE ERRORS CORRECTED, A DOUBLE ERROR SETS MK (R23-9695 p.43) | HALTREPORT cycles=439 memreads=29
+HALTREPORT_ALL CONSOLE: WRITE TO THE LIGHTS AND DISPLAY, THE COMPOSED SWITCH WORDS, CONTROL (Ref. Man. pp.150-156) | HALTREPORT cycles=283 memreads=25
+HALTREPORT_ALL CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (Ref. Man. pp.150-156) | HALTREPORT cycles=397 memreads=38
+HALTREPORT_ALL NEGATIVE EFFECTIVE ADDRESS: its magnitude is used (RefMan printed p.21) | HALTREPORT cycles=877 memreads=72
+HALTREPORT_ALL DF APPLIES TO EVERY FETCH-TYPE VFL OPERATION (printed p.32, p.45 item 20) | HALTREPORT cycles=6842 memreads=609
+HALTREPORT_ALL A BRANCH TO AN INVALID ADDRESS IS A NO OPERATION, AD (printed p.21, p.39, p.52) | HALTREPORT cycles=1718 memreads=178
+HALTREPORT_ALL SIC PREFIXED TO BD STORES INTO A PROTECTED WORD (printed p.31, p.49; MCP p.111) | HALTREPORT cycles=428 memreads=40
+HALTREPORT_ALL FP M+ / M+MG ON A PROTECTED WORD: DS, NOT DF (printed p.51 item a) | HALTREPORT cycles=1102 memreads=128
+HALTREPORT_ALL FP BOX LEVEL RELEASE: THE INTERLOCK HOLDS, A READ IS REFUSED BESIDE (plan §1c 5f) | HALTREPORT cycles=1141 memreads=108
+HALTREPORT_ALL FP BOX: WHERE A BOX-HELD MULTIPLY'S INTERRUPTION LANDS (printed p.48; MODEL) | HALTREPORT cycles=424 memreads=49
+HALTREPORT_ALL FP BOX: AN I-BOX STORE IN THE HOLD CLOCKS (p.3-20, p.3-24, Table A-2; MODEL) | HALTREPORT cycles=305 memreads=33
+HALTREPORT_ALL BOX LEVEL RELEASE: THE DIVIDER (p.3-16, p.3-18, p.48; MODEL) | HALTREPORT cycles=921 memreads=72
+HALTREPORT_ALL BOX LEVEL RELEASE: THE DECIMAL ADDER (p.3-16, p.3-18, p.48; MODEL) | HALTREPORT cycles=885 memreads=76
+HALTREPORT_ALL BOX LEVEL RELEASE: THE VFL MULTIPLIER (p.3-16, p.3-18, p.48; MODEL) | HALTREPORT cycles=904 memreads=69
+HALTREPORT_ALL INTERRUPTION RECOVERY: a younger level, a VFL level, a progressive level (Perf. Char. p.3-24) | HALTREPORT cycles=537 memreads=60
+HALTREPORT_ALL INTERRUPTION RECOVERY: what is given back runs again once (Perf. Char. p.3-24) | HALTREPORT cycles=629 memreads=74
+HALTREPORT_ALL INTERRUPTION RECOVERY: an I-box store run ahead is never made (Perf. Char. p.3-20, Table A-2) | HALTREPORT cycles=584 memreads=62
+HALTREPORT_ALL INTERRUPTION RECOVERY BY LEVELS: a store into an index word is given back (Perf. Char. p.3-22, p.3-24) | HALTREPORT cycles=475 memreads=49
+HALTREPORT_ALL INTERRUPTION RECOVERY BY LEVELS: SV, SC, SR, SVA, Z, SIC into an index word given back; oldest wins (Perf. Char. Tables 4, 6-8; R23-9732 Fig 3.2.27) | HALTREPORT cycles=1478 memreads=159
+HALTREPORT_ALL I-BOX LEVEL TIME: an LVI's level between two FP divides (Perf. Char. Vol. 1 pp.3-22/3-23; MODEL) | HALTREPORT cycles=279 memreads=19
+HALTREPORT_ALL I-BOX MULTI-LEVEL TIME: Table A-2's second and third I-box levels between FP divides (Perf. Char. Vol. 1 p.3-22, PDF 70; MODEL) | HALTREPORT cycles=592 memreads=54
+HALTREPORT_ALL AN OWED I-BOX LEVEL IS DROPPED AT A WRONG GUESS (Perf. Char. Vol. 1 p.3-24, Table A-2; MODEL) | HALTREPORT cycles=149 memreads=13
+HALTREPORT_ALL T, SWAP AND RNX: THE LOOK-AHEAD IS PRE-CLEARED BY A TEST LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; MODEL, switch OFF) | HALTREPORT cycles=760 memreads=71
+HALTREPORT_ALL AN EXECUTION OPERATION DOES NOT START BEFORE AN OLDER LEVEL'S INTERRUPTION (Ref. Manual pp.48-50; Perf. Char. p.3-24; MODEL) | HALTREPORT cycles=1071 memreads=101
+HALTREPORT_ALL T, SWAP AND RNX: EACH STORED WORD IN A STORE LEVEL (Perf. Char. Vol. 1 Table A-2, printed A-10; TR00.722 p.37; MODEL) | HALTREPORT cycles=926 memreads=83
+HALTREPORT_ALL THE SECOND INDEX modifies a VFL offset: MCP's octal conversion (RefMan p.21) | HALTREPORT cycles=418 memreads=35
+HALTREPORT_ALL a guessed branch's target is the one computed at the guess | HALTREPORT cycles=518 memreads=52
+HALTREPORT_ALL a wrong guess is undone while an I-box read is in flight | HALTREPORT cycles=1889 memreads=194
+HALTREPORT_ALL decimal unsigned store: digits, zones, partial bytes, offset, indicators | HALTREPORT cycles=1043 memreads=98
+HALTREPORT_ALL binary VFL sign byte: position, flags, zones, ST's indicators, LWF, M+ | HALTREPORT cycles=1499 memreads=120
+HALTREPORT_ALL DECIMAL ADD/LOAD/STORE: p.60's examples, LC, PF, zones, +MG, M+ family, signed ST, SRD (G2.3) | HALTREPORT cycles=4595 memreads=254
+HALTREPORT_ALL DECIMAL COMPARE + KE/KFE/KR/KFR: Figure 15 as printed, signs, -0 = +0, offset, range (pp.65-67, G2.3) | HALTREPORT cycles=2100 memreads=146
+HALTREPORT_ALL LTRS both radices; decimal * / *+ are LTRS's action (printed pp.67-70, G2.3 stage 3) | HALTREPORT cycles=2134 memreads=75
+HALTREPORT_ALL DCV both radices; RefMan Figure 19 end to end (printed p.74, G2.3) | HALTREPORT cycles=2374 memreads=71
+HALTREPORT_ALL decimal LFT: digits, zones, PF, -0, LFTN (printed p.69, G2.3) | HALTREPORT cycles=705 memreads=24
+HALTREPORT_ALL PROGRESSIVE REFILL: binary + +MG * *+ / C CV and L do their arithmetic once (printed pp.21-22) | HALTREPORT cycles=1295 memreads=94
+HALTREPORT_ALL VFL to-memory across a word boundary: M+ family, a tail below word 32, a crossing field with a refill (printed pp.21-22, 34, 56) | HALTREPORT cycles=1837 memreads=108
+HALTREPORT_ALL BINARY + +MG L: RN on a negative zero, LC, PF (printed pp.47, 60-61) | HALTREPORT cycles=2684 memreads=156
+HALTREPORT_ALL BINARY M+ M+MG M+1 M-1 LC PF; *+ LC; LCV LTRCV data flags, PF, transit width (printed pp.59, 62-63, 69, 72-73) | HALTREPORT cycles=3175 memreads=162
+HALTREPORT_ALL DECIMAL VFL: the model's refusal is gone; decimal LFT executes (was: refused) | HALTREPORT cycles=255 memreads=13
+HALTREPORT_ALL M+1, Add One to Memory -- the sixth VFL integer arm | HALTREPORT cycles=129 memreads=12
+HALTREPORT_ALL M-1, Add One to Memory with the negative sign modifier: adds MINUS one | HALTREPORT cycles=118 memreads=12
+HALTREPORT_ALL BEW,$ waits for an owed I/O interruption (core.idle(), WAITIO) | HALTREPORT cycles=194 memreads=15
+HALTREPORT_ALL M+MG, Add Magnitude to Memory -- the seventh VFL integer arm | HALTREPORT cycles=252 memreads=18
+HALTREPORT_ALL Figure 14 -- IBM's own sign-modifier example, and the N suffix | HALTREPORT cycles=165 memreads=16
+HALTREPORT_ALL THE REAL printed pp.17-19 execute -- IOCD cards into the CST | HALTREPORT cycles=18679 memreads=1219
+HALTREPORT_ALL p.18's UNIT loop -- a card carrying units, and the unit count | HALTREPORT cycles=18985 memreads=1251
+HALTREPORT_ALL p.19's OWN body -- a DISK card, and the two-unit arm | HALTREPORT cycles=18340 memreads=1180
+HALTREPORT_ALL p.18's EIGHT-unit arm -- the counter runs out, and p.18 is covered | HALTREPORT cycles=19570 memreads=1318
+HALTREPORT_ALL MCP's whole per-card path, printed p.17, over a synthetic IOCD card | HALTREPORT cycles=715 memreads=64
+HALTREPORT_ALL MCP's equipment-code lookup, printed p.17 lines 46-54 | HALTREPORT cycles=380 memreads=33
+HALTREPORT_ALL MCP's Hollerith channel-number conversion, printed p.17 lines 32-36 | HALTREPORT cycles=239 memreads=13
+HALTREPORT_ALL CONNECT TO MEMORY and the look-ahead's store-fetch interlock | HALTREPORT cycles=536 memreads=51
+HALTREPORT_ALL The connective counts at word 7 (pp.75-76) | HALTREPORT cycles=511 memreads=34
+HALTREPORT_ALL LCV, Load Converted -- decimal to binary, pp.71-73 | HALTREPORT cycles=884 memreads=33
+HALTREPORT_ALL C22-6578 Problem 1.6 -- three methods, IBM's own cross-check | HALTREPORT cycles=246 memreads=17
+HALTREPORT_ALL R23-9694 p.51 Ex.3 -- overlapping TRANSMIT, and the order is the point | HALTREPORT cycles=1666 memreads=103
+HALTREPORT_ALL IBM's own MULTIPLY/STORE ROOT/DIVIDE self-check (R23-9694 p.82) | HALTREPORT cycles=34652 memreads=1801
+HALTREPORT_ALL The ADD family's 128-cell sign table (R23-9694 p.107) | HALTREPORT cycles=5984 memreads=642
+HALTREPORT_ALL K and a nonzero offset -- the low bits do not participate | HALTREPORT cycles=440 memreads=32
+HALTREPORT_ALL KF, Compare Field -- the bounded accumulator operand, p.65 | HALTREPORT cycles=702 memreads=47
+HALTREPORT_ALL CBJ: AN OPERATION WHILE STATUS BITS WAIT IS REJECTED; RELEASE SEOP CLEARS THEM (Ref. Man. pp.118, 121) | HALTREPORT cycles=932 memreads=69
+HALTREPORT_ALL EKJ vs UNRJ -- no channel and no unit are different rejects | HALTREPORT cycles=210 memreads=17
+HALTREPORT_ALL CV and LTRCV -- MCP's own time conversion, end to end | HALTREPORT cycles=613 memreads=37
+HALTREPORT_ALL /, VFL Divide -- quotient at the instruction's offset, remainder in RM | HALTREPORT cycles=1688 memreads=73
+HALTREPORT_ALL /, VFL Divide at the edges of the divide box (full width, last bit, remainder signs) | HALTREPORT cycles=2153 memreads=90
+HALTREPORT_ALL VFL time by operation: L, M+, K, *, / at (BU,64,8) (Perf. Char. Vol. 2 atlas) | HALTREPORT cycles=1976 memreads=95
+HALTREPORT_ALL VFL pack loop across words: BZXCZ after a progressive ST waits for its XCZ | HALTREPORT cycles=982 memreads=107
+HALTREPORT_ALL VFL crossing store: a level fetching its second word waits for it | HALTREPORT cycles=276 memreads=20
+HALTREPORT_ALL The preparation floor: a 12-clock decode takes 12 (KI) and an FP I-box operand 6 (L from $X9) | HALTREPORT cycles=358 memreads=25
+HALTREPORT_ALL I-box supply: an indexed immediate costs 1 clock of indexing, and an FP look-ahead fetch yields the bus to the instruction fetch | HALTREPORT cycles=391 memreads=56
+HALTREPORT_ALL Store into an instruction a pending level will store: not prepared until the store is made (printed p.3-21) | HALTREPORT cycles=246 memreads=21
+HALTREPORT_ALL FP internal operand: L from $R waits for the E-box and the store path (printed p.3-20) | HALTREPORT cycles=223 memreads=22
+HALTREPORT_ALL FP to memory: LFT takes the LAAR (p.3-21, PDF 41), $R waits for it (p.3-20), indexed M+ after the index-store hold | HALTREPORT cycles=809 memreads=32
+HALTREPORT_ALL VFL internal operand: L from $L waits for the E-box (printed p.3-20; Vol. 2 PDF 147) | HALTREPORT cycles=549 memreads=30
+HALTREPORT_ALL VFL store into $X1: the next decode waits for the index store (printed p.3-21; Vol. 2 PDF 124) | HALTREPORT cycles=545 memreads=18
+HALTREPORT_ALL VFL crossing store: STORE WAIT on its second word, an index register | HALTREPORT cycles=330 memreads=17
+HALTREPORT_ALL VFL protection: crossing M+ and CM, one-word CM, DS terminates the whole operation (printed pp.22, 31-32) | HALTREPORT cycles=1640 memreads=116
+HALTREPORT_ALL VFL crossing into the indicators and the connective counts (printed pp.37, 76) | HALTREPORT cycles=692 memreads=33
+HALTREPORT_ALL Stores into location 7, the connective counters (printed pp.34, 36, 76) | HALTREPORT cycles=443 memreads=22
+HALTREPORT_ALL VFL refill DF suppressed with the store (printed pp.22, 32) | HALTREPORT cycles=1506 memreads=113
+HALTREPORT_ALL Index indicators in program order: V-ICR after a pending progressive ST | HALTREPORT cycles=678 memreads=30
+HALTREPORT_ALL printed p.65 lines 44-48: the request-count clear loop | HALTREPORT cycles=522 memreads=43
+HALTREPORT_ALL printed p.72 lines 9-12: the machine-configuration clear loop | HALTREPORT cycles=399 memreads=49
+HALTREPORT_ALL printed p.72 lines 17-26: the conf-byte offset AND the add | HALTREPORT cycles=186 memreads=14
+HALTREPORT_ALL printed p.72 lines 17-22: the conf-byte offset MCP computes | HALTREPORT cycles=684 memreads=54
+HALTREPORT_ALL *, VFL Multiply -- the product at the PAU's own offset 20 | HALTREPORT cycles=815 memreads=52
+HALTREPORT_ALL +MG, Add to Magnitude -- Reference Manual Figure 12 | HALTREPORT cycles=545 memreads=40
+HALTREPORT_ALL Connective byte size -- the expansion, p.75 | HALTREPORT cycles=488 memreads=36
+HALTREPORT_ALL The interval timer and the time clock step (Ref. Man. printed pp.34-35) | HALTREPORT cycles=16528 memreads=1124
+HALTREPORT_ALL The interruption mechanism (fire, one instruction, return) | HALTREPORT cycles=701 memreads=76
+HALTREPORT_ALL SWAP: the exchange, and the overlap that tells it from a copy | HALTREPORT cycles=321 memreads=25
+HALTREPORT_ALL TRANSMIT: what is honoured, and what is refused out loud | HALTREPORT cycles=568 memreads=36
+HALTREPORT_ALL BR (Branch Relative) | HALTREPORT cycles=83 memreads=10
+HALTREPORT_ALL BB branch-if-off variants (BZB1, BZBN, BZBZ) | HALTREPORT cycles=170 memreads=18
+HALTREPORT_ALL LVE, Load Value Effective -- indirect addressing, three address widths | HALTREPORT cycles=245 memreads=22
+HALTREPORT_ALL LVE chains, and p.29's one-millisecond end with USA -- MCP waits on it | HALTREPORT cycles=3565 memreads=393
+HALTREPORT_ALL OP and AD indicators (both polarities) | HALTREPORT cycles=194 memreads=20
+HALTREPORT_ALL AD by SIC below 16.0 (the other trigger) | HALTREPORT cycles=88 memreads=11
+HALTREPORT_ALL Index result indicators: OFF states and clearing | HALTREPORT cycles=312 memreads=24
+HALTREPORT_ALL Index compares set XF (a fixed bug with no test) | HALTREPORT cycles=160 memreads=16
+HALTREPORT_ALL Branch target modified by an index register | HALTREPORT cycles=116 memreads=12
+HALTREPORT_ALL Address modification by a NEGATIVE index value | HALTREPORT cycles=98 memreads=11
+HALTREPORT_ALL Negative index modification on the FP path (third copy) | HALTREPORT cycles=79 memreads=9
+HALTREPORT_ALL Mask register fixed and writable fields (word 12) | HALTREPORT cycles=154 memreads=20
+HALTREPORT_ALL ZM's normalized term and exponent bound | HALTREPORT cycles=155 memreads=17
+HALTREPORT_ALL ZM on the DOUBLE multiply (the copy nothing tested) | HALTREPORT cycles=155 memreads=17
+HALTREPORT_ALL Every FP operation but MULTIPLY clears ZM | HALTREPORT cycles=577 memreads=69
+HALTREPORT_ALL TRANSMIT TIME, INDEX STORAGE TO CORE (Table 9 XS->EM, 10 clocks a word) | HALTREPORT cycles=164 memreads=5
+HALTREPORT_ALL TRANSMIT TIME, CORE TO INDEX STORAGE (Table 9 EM->XS, 14 clocks a word) | HALTREPORT cycles=126 memreads=8
+HALTREPORT_ALL BRANCH TIME, A SUCCESSFUL BRANCH TO THE NEXT INSTRUCTION (Table 8; PDF 112) | HALTREPORT cycles=266 memreads=24
+HALTREPORT_ALL CROSSING STORE: NOTHING LOADS BEHIND IT, LATER STORES WAIT FOR ITS SECOND WORD (A6) | HALTREPORT cycles=549 memreads=44
+HALTREPORT_ALL CROSSING FETCH: THE SECOND WORD WAITS FOR AN OLDER STORE TO IT (A6 step 2) | HALTREPORT cycles=150 memreads=12
+HALTREPORT_ALL STORE-CLOSE-TO-FETCH: CASE (3), SWITCH OFF -- FETCHED, NOT FORWARDED (A6) | HALTREPORT cycles=215 memreads=18
+HALTREPORT_ALL I-box timing: CB loop | HALTREPORT cycles=280 memreads=33
+HALTREPORT_ALL Look-ahead timing: four loads | HALTREPORT cycles=152 memreads=10
+HALTREPORT_ALL Look-ahead timing: L/+/ST/V+/CB loop | HALTREPORT cycles=1004 memreads=93
+HALTREPORT_ALL Look-ahead: branch guess + recovery | HALTREPORT cycles=181 memreads=14
+HALTREPORT_ALL Floating point: L / * / + / ST | HALTREPORT cycles=74 memreads=8
+HALTREPORT_ALL Address Invalid (AD, no-op) | HALTREPORT cycles=34 memreads=4
+HALTREPORT_ALL Floating point: E+ / E+I / SHF | HALTREPORT cycles=84 memreads=10
+HALTREPORT_ALL FP sign modifiers (LN/LA/LNA on the model) | HALTREPORT cycles=73 memreads=7
+HALTREPORT_ALL FP compare block (jb_af1c F202A15-20 on the model) | HALTREPORT cycles=531 memreads=41
+HALTREPORT_ALL FP compare block (jb_af1c F202A1-6 on the model) | HALTREPORT cycles=530 memreads=41
+HALTREPORT_ALL FP compare block (jb_af1c F202G KR range on the model) | HALTREPORT cycles=412 memreads=40
+HALTREPORT_ALL FP load test jb_af1c F200 (on the model) | HALTREPORT cycles=3623 memreads=326
+HALTREPORT_ALL FP add arithmetic, ranges and signs jb_af1c F201A-B (on the model) | HALTREPORT cycles=4205 memreads=476
+HALTREPORT_ALL FP compare tests jb_af1c F202A-F (on the model) | HALTREPORT cycles=6288 memreads=547
+HALTREPORT_ALL FP compare for range jb_af1c F202G1-10 (on the model) | HALTREPORT cycles=526 memreads=52
+HALTREPORT_ALL FP compare for range tests jb_af1c F202H-K (on the model) | HALTREPORT cycles=1454 memreads=156
+HALTREPORT_ALL FP add registers, indicators and zero sums jb_af1c F201C-E (on the model) | HALTREPORT cycles=3000 memreads=318
+HALTREPORT_ALL FP add to memory, the nine pairs of ranges, jb_af1c F204A (on the model) | HALTREPORT cycles=1266 memreads=118
+HALTREPORT_ALL KR/KMGR turn AH off when the accumulator is low (pp.91-92) | HALTREPORT cycles=414 memreads=47
+HALTREPORT_ALL PSH with an N and an XFN operand (pp.87, 89, 91) | HALTREPORT cycles=543 memreads=48
+HALTREPORT_ALL an underflowed product is not normalized (pp.92, 97-98) | HALTREPORT cycles=572 memreads=36
+HALTREPORT_ALL D/(N) normalizes the whole remainder (p.100, Fig. 30) | HALTREPORT cycles=869 memreads=42
+HALTREPORT_ALL LC from D/'s lost 49th remainder bit: U only, leading zeros or not (Fig. 30 ex. 1, 3) | HALTREPORT cycles=638 memreads=39
+HALTREPORT_ALL SRT(U) keeps a minus zero exponent (IBM's random root test) | HALTREPORT cycles=172 memreads=6
+HALTREPORT_ALL FP store low order, negative exponents, jb_af1c F211A5-6 (on the model) | HALTREPORT cycles=299 memreads=25
+HALTREPORT_ALL FP store test jb_af1c F203 (on the model) | HALTREPORT cycles=1419 memreads=133
+HALTREPORT_ALL FP M+ block (jb_af1c F204A5 on the model) | HALTREPORT cycles=172 memreads=14
+HALTREPORT_ALL FP M+ sign modifiers (jb_af1c F204B on the model) | HALTREPORT cycles=2604 memreads=244
+HALTREPORT_ALL FP M+ unchanged registers (jb_af1c F204C on the model) | HALTREPORT cycles=443 memreads=35
+HALTREPORT_ALL FP M+ indicators (jb_af1c F204D on the model) | HALTREPORT cycles=2088 memreads=185
+HALTREPORT_ALL FP M+ normalization modifier (jb_af1c F204E on the model) | HALTREPORT cycles=791 memreads=72
+HALTREPORT_ALL FP +MG arithmetic (jb_af1c F205A on the model) | HALTREPORT cycles=628 memreads=73
+HALTREPORT_ALL FP +MG sign modifiers (jb_af1c F205B on the model) | HALTREPORT cycles=2593 memreads=320
+HALTREPORT_ALL FP +MG unchanged registers and LS (jb_af1c F205C/D on the model) | HALTREPORT cycles=781 memreads=73
+HALTREPORT_ALL FP M+MG arithmetic (jb_af1c F206A on the model) | HALTREPORT cycles=1884 memreads=167
+HALTREPORT_ALL FP M+MG sign modifiers (jb_af1c F206B on the model) | HALTREPORT cycles=5143 memreads=484
+HALTREPORT_ALL FP M+MG unchanged registers (jb_af1c F206C on the model) | HALTREPORT cycles=543 memreads=42
+HALTREPORT_ALL FP M+MG indicators (jb_af1c F206D on the model) | HALTREPORT cycles=1581 memreads=158
+HALTREPORT_ALL FP load double (jb_af1c F207A on the model) | HALTREPORT cycles=513 memreads=56
+HALTREPORT_ALL FP load double unchanged registers (jb_af1c F207B on the model) | HALTREPORT cycles=240 memreads=24
+HALTREPORT_ALL FP load double flags and indicators (jb_af1c F207C/D on the model) | HALTREPORT cycles=275 memreads=24
+HALTREPORT_ALL Look-ahead: E-box-register-close-to-fetch | HALTREPORT cycles=78 memreads=6
+HALTREPORT_ALL FP load double with flag (jb_af1c F207E on the model) | HALTREPORT cycles=614 memreads=48
+HALTREPORT_ALL FP add double (jb_af1c F208A1-A20 on the model) | HALTREPORT cycles=2335 memreads=266
+HALTREPORT_ALL FP add double signs (jb_af1c F208B1-B7 on the model) | HALTREPORT cycles=901 memreads=103
+HALTREPORT_ALL FP add double unchanged regs (jb_af1c F208C1-C2 on the model) | HALTREPORT cycles=273 memreads=24
+HALTREPORT_ALL FP add double indicators (jb_af1c F208D1-D6 on the model) | HALTREPORT cycles=451 memreads=43
+HALTREPORT_ALL FP add double exp range (jb_af1c F208D7-D11 on the model) | HALTREPORT cycles=675 memreads=82
+HALTREPORT_ALL FP add double magnitude (jb_af1c F209A1-A9 on the model) | HALTREPORT cycles=1032 memreads=118
+HALTREPORT_ALL FP add double magnitude signs (jb_af1c F209B1-B8 on the model) | HALTREPORT cycles=1030 memreads=120
+HALTREPORT_ALL FP add double magnitude signs 2 (jb_af1c F209B9-B13 on the model) | HALTREPORT cycles=644 memreads=73
+HALTREPORT_ALL FP add double magnitude signs 3 (jb_af1c F209B14-B16 on the model) | HALTREPORT cycles=418 memreads=47
+HALTREPORT_ALL FP add double magnitude unchanged regs (jb_af1c F209C1-C2 on the model) | HALTREPORT cycles=277 memreads=23
+HALTREPORT_ALL FP add double magnitude indicators (jb_af1c F209D1-D5 on the model) | HALTREPORT cycles=591 memreads=51
+HALTREPORT_ALL FP add double magnitude LS indicator (jb_af1c F209D6-D9 on the model) | HALTREPORT cycles=343 memreads=38
+HALTREPORT_ALL FP add double magnitude forced zero (jb_af1c F209E1-E4 on the model) | HALTREPORT cycles=437 memreads=52
+HALTREPORT_ALL FP add double magnitude forced zero (jb_af1c F209E5-E8 on the model) | HALTREPORT cycles=447 memreads=52
+HALTREPORT_ALL FP add double magnitude forced zero, LS off (jb_af1c F209E9 on the model) | HALTREPORT cycles=94 memreads=9
+HALTREPORT_ALL FP store rounded (jb_af1c F210A1-A2 on the model) | HALTREPORT cycles=321 memreads=30
+HALTREPORT_ALL FP store rounded, N range (jb_af1c F210A3-A4 on the model) | HALTREPORT cycles=288 memreads=28
+HALTREPORT_ALL FP store rounded, unnormalized overflow (jb_af1c F210A5 on the model) | HALTREPORT cycles=172 memreads=16
+HALTREPORT_ALL FP store rounded, normalization suppressed (jb_af1c F210A6-A7 on the model) | HALTREPORT cycles=268 memreads=24
+HALTREPORT_ALL FP store rounded, normalization process (jb_af1c F210A8 on the model) | HALTREPORT cycles=143 memreads=13
+HALTREPORT_ALL FP store rounded, unchanged registers (jb_af1c F210B on the model) | HALTREPORT cycles=395 memreads=30
+HALTREPORT_ALL FP store rounded, flags to memory (jb_af1c F210C on the model) | HALTREPORT cycles=326 memreads=23
+HALTREPORT_ALL FP store rounded, MOP and LC indicators (jb_af1c F210D on the model) | HALTREPORT cycles=186 memreads=14
+HALTREPORT_ALL FP store low order (jb_af1c F211A1-A2 on the model) | HALTREPORT cycles=320 memreads=27
+HALTREPORT_ALL FP store low order, exponent minus 48 (jb_af1c F211A3-A4 on the model) | HALTREPORT cycles=315 memreads=26
+HALTREPORT_ALL FP store low order, normalization modifier (jb_af1c F211A7-A10 on the model) | HALTREPORT cycles=469 memreads=38
+HALTREPORT_ALL FP store low order, unchanged registers and MOP (jb_af1c F211B-C on the model) | HALTREPORT cycles=322 memreads=22
+HALTREPORT_ALL FP shift fraction, left-shift walk (jb_af1c F212A1-A11 on the model) | HALTREPORT cycles=881 memreads=90
+HALTREPORT_ALL FP shift fraction, 96-bit lost carry and right-shift walk (jb_af1c F212A12-A23 on the model) | HALTREPORT cycles=1191 memreads=124
+HALTREPORT_ALL FP shift fraction, LC off / self-modifying / norm-mod / flagged (jb_af1c F212A24-A30 on the model) | HALTREPORT cycles=688 memreads=66
+HALTREPORT_ALL FP shift fraction, sign/modifier combinations (jb_af1c F212B on the model) | HALTREPORT cycles=407 memreads=40
+HALTREPORT_ALL FP shift fraction, unchanged registers (jb_af1c F212C on the model) | HALTREPORT cycles=223 memreads=19
+HALTREPORT_ALL FP shift fraction, indicator tests (jb_af1c F212D on the model) | HALTREPORT cycles=569 memreads=44
+HALTREPORT_ALL FP add to fraction (jb_af1c F212XA on the model) | HALTREPORT cycles=885 memreads=102
+HALTREPORT_ALL FP add to fraction, sign and modifiers (jb_af1c F212XB on the model) | HALTREPORT cycles=250 memreads=28
+HALTREPORT_ALL FP add to fraction, unchanged regs (jb_af1c F212XC on the model) | HALTREPORT cycles=328 memreads=25
+HALTREPORT_ALL FP add to exponent, range table (jb_af1c F213A1-A9 on the model) | HALTREPORT cycles=1345 memreads=146
+HALTREPORT_ALL FP add to exponent, normalization (jb_af1c F213A10-A13 on the model) | HALTREPORT cycles=493 memreads=54
+HALTREPORT_ALL FP add to exponent, sign modifiers (jb_af1c F213B on the model) | HALTREPORT cycles=699 memreads=98
+HALTREPORT_ALL FP add to exponent, unchanged regs (jb_af1c F213C on the model) | HALTREPORT cycles=276 memreads=24
+HALTREPORT_ALL FP add to exponent, result indicators (jb_af1c F213D1-D4 on the model) | HALTREPORT cycles=433 memreads=32
+HALTREPORT_ALL FP add to exponent, range indicators (jb_af1c F213D5-D9 on the model) | HALTREPORT cycles=730 memreads=92
+HALTREPORT_ALL FP add immediate to exponent (jb_af1c F213XA on the model) | HALTREPORT cycles=1061 memreads=109
+HALTREPORT_ALL FP add immediate, sign and mod combs (jb_af1c F213XB on the model) | HALTREPORT cycles=664 memreads=82
+HALTREPORT_ALL FP add immediate, unchanged regs (jb_af1c F213XC on the model) | HALTREPORT cycles=236 memreads=18
+HALTREPORT_ALL FP multiply arithmetic checks (jb_af1c F214A on the model) | HALTREPORT cycles=556 memreads=62
+HALTREPORT_ALL FP multiply sign and modifiers (jb_af1c F214B on the model) | HALTREPORT cycles=370 memreads=42
+HALTREPORT_ALL FP multiply unchanged regs (jb_af1c F214C on the model) | HALTREPORT cycles=458 memreads=36
+HALTREPORT_ALL FP multiply indicator tests (jb_af1c F214D on the model) | HALTREPORT cycles=901 memreads=108
+HALTREPORT_ALL FP multiply double arithmetic (jb_af1c F214XA on the model) | HALTREPORT cycles=360 memreads=38
+HALTREPORT_ALL FP multiply double unchanged regs (jb_af1c F214XB on the model) | HALTREPORT cycles=394 memreads=29
+HALTREPORT_ALL FP load factor arithmetic (jb_af1c F215A on the model) | HALTREPORT cycles=316 memreads=24
+HALTREPORT_ALL FP load factor sign and modifiers (jb_af1c F215B on the model) | HALTREPORT cycles=138 memreads=16
+HALTREPORT_ALL FP load factor changed regs (jb_af1c F215C on the model) | HALTREPORT cycles=118 memreads=9
+HALTREPORT_ALL FP load factor unchanged regs (jb_af1c F215D on the model) | HALTREPORT cycles=206 memreads=16
+HALTREPORT_ALL FP load factor result indicators (jb_af1c F215E on the model) | HALTREPORT cycles=293 memreads=20
+HALTREPORT_ALL FP load factor normalization modifier (jb_af1c F215F on the model) | HALTREPORT cycles=221 memreads=19
+HALTREPORT_ALL FP multiply and add arithmetic (jb_af1c F216A on the model) | HALTREPORT cycles=823 memreads=86
+HALTREPORT_ALL FP multiply and add sign and modifiers (jb_af1c F216B on the model) | HALTREPORT cycles=768 memreads=107
+HALTREPORT_ALL FP multiply and add unchanged regs (jb_af1c F216C on the model) | HALTREPORT cycles=395 memreads=31
+HALTREPORT_ALL FP multiply and add indicators (jb_af1c F216D on the model) | HALTREPORT cycles=848 memreads=100
+HALTREPORT_ALL FP divide arithmetic (jb_af1c F217A on the model) | HALTREPORT cycles=547 memreads=53
+HALTREPORT_ALL FP divide sign and modifiers (jb_af1c F217B on the model) | HALTREPORT cycles=246 memreads=26
+HALTREPORT_ALL FP divide unchanged regs (jb_af1c F217C on the model) | HALTREPORT cycles=221 memreads=16
+HALTREPORT_ALL FP divide indicators (jb_af1c F217D on the model) | HALTREPORT cycles=832 memreads=67
+HALTREPORT_ALL FP divide double arithmetic (jb_af1c F217WA on the model) | HALTREPORT cycles=1089 memreads=86
+HALTREPORT_ALL FP divide double sign and modifiers (jb_af1c F217WB on the model) | HALTREPORT cycles=223 memreads=22
+HALTREPORT_ALL FP divide double changed regs (jb_af1c F217WC on the model) | HALTREPORT cycles=159 memreads=11
+HALTREPORT_ALL FP divide double unchanged regs (jb_af1c F217WD on the model) | HALTREPORT cycles=226 memreads=15
+HALTREPORT_ALL FP divide double remainder underflow (jb_af1c F217WE on the model) | HALTREPORT cycles=161 memreads=13
+HALTREPORT_ALL FP reciprocal divide arithmetic (jb_af1c F217XA on the model) | HALTREPORT cycles=542 memreads=50
+HALTREPORT_ALL FP reciprocal divide sign and modifiers (jb_af1c F217XB on the model) | HALTREPORT cycles=216 memreads=22
+HALTREPORT_ALL FP reciprocal divide unchanged regs (jb_af1c F217XC on the model) | HALTREPORT cycles=229 memreads=15
+HALTREPORT_ALL FP reciprocal divide indicators (jb_af1c F217XD on the model) | HALTREPORT cycles=607 memreads=47
+HALTREPORT_ALL FP store root arithmetic (jb_af1c F218A on the model) | HALTREPORT cycles=2282 memreads=105
+HALTREPORT_ALL FP store root sign and modifiers (jb_af1c F218B on the model) | HALTREPORT cycles=1750 memreads=96
+HALTREPORT_ALL FP store root unchanged regs (jb_af1c F218C on the model) | HALTREPORT cycles=306 memreads=16
+HALTREPORT_ALL FP store root indicators (jb_af1c F218D on the model) | HALTREPORT cycles=209 memreads=9
+HALTREPORT_ALL FP noisy mode add/load (jb_af1c F219A-D on the model) | HALTREPORT cycles=934 memreads=104
+HALTREPORT_ALL FP noisy mode multiply/divide/root (jb_af1c F219K-P2 on the model) | HALTREPORT cycles=707 memreads=63
+HALTREPORT_ALL FP noisy mode add/load double (jb_af1c F219P3-S on the model) | HALTREPORT cycles=600 memreads=64
+HALTREPORT_ALL FP noisy mode multiply/divide double (jb_af1c F219T-Y on the model) | HALTREPORT cycles=906 memreads=81
+HALTREPORT_ALL FP noisy mode fraction/exponent ops (jb_af1c F219Z-C1A on the model) | HALTREPORT cycles=526 memreads=54
+HALTREPORT_ALL PAU gates SHF0 loop (indexed VFL + CBR+ on the model) | HALTREPORT cycles=331 memreads=30
+HALTREPORT_ALL PAU gates SHFR1/SHFR2 (shift right one and two on the model) | HALTREPORT cycles=863 memreads=79
+HALTREPORT_ALL PAU gates CHKSSR (store root, one bit walked down the radicand) | HALTREPORT cycles=3014 memreads=166
+HALTREPORT_ALL PAU gates CHKSSR multi-bit roots (perfect squares with several root bits) | HALTREPORT cycles=814 memreads=42
+HALTREPORT_ALL PAU gates SRTE30 (store root, odd exponent, 49-bit radicand) | HALTREPORT cycles=204 memreads=10
+HALTREPORT_ALL IBOX-2 load index control check (LX into $X0, BXCZ/BXVZ) | HALTREPORT cycles=5391 memreads=544
+HALTREPORT_ALL IBOX-2 KV and KVI check (index compare, all three of XL/XE/XH) | HALTREPORT cycles=850 memreads=73
+HALTREPORT_ALL IBOX-4 progressive index V+ICR / V-I (KC, SR, progressive value) | HALTREPORT cycles=446 memreads=30
+HALTREPORT_ALL IBOX-4 routine 148 CHECK INDEXING IMMEDIATE LOAD, ON THE MODEL (24 index bits) | HALTREPORT cycles=6093 memreads=462
+HALTREPORT_ALL IBOX-4 routine 148 TEST 5B unindexed immediate walk, ON THE MODEL (24 address bits through SVA) | HALTREPORT cycles=6981 memreads=512
+HALTREPORT_ALL IBOX-4 routine 148 TEST 5A P field 000, ON THE MODEL (X0 written, X1 untouched) | HALTREPORT cycles=217 memreads=21
+HALTREPORT_ALL IBOX-4 routine 148 TEST 5I I=0 ignores X0, ON THE MODEL | HALTREPORT cycles=285 memreads=23
+HALTREPORT_ALL IBOX-4 routine 148 TEST 4 18-bit FP modification, ON THE MODEL | HALTREPORT cycles=308 memreads=29
+HALTREPORT_ALL IBOX-4 routine 148 TEST 3 19-bit I-box modification, ON THE MODEL | HALTREPORT cycles=338 memreads=30
+HALTREPORT_ALL IBOX-4 routine 148 TESTs 5C/5D progressive V+I, V+IC, ON THE MODEL | HALTREPORT cycles=489 memreads=34
+HALTREPORT_ALL IBOX-4 routine 148 TESTs 5G/5H progressive V-IC, V-ICR, ON THE MODEL | HALTREPORT cycles=496 memreads=35
+HALTREPORT_ALL IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I482: IX 0-3) | HALTREPORT cycles=1447 memreads=118
+HALTREPORT_ALL IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I483: IX 4-7) | HALTREPORT cycles=1157 memreads=95
+HALTREPORT_ALL IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I484: IX 8-11) | HALTREPORT cycles=1157 memreads=95
+HALTREPORT_ALL IBOX-4 routine 148 TEST 1A I-field selection, ON THE MODEL (I485: IX 12-15) | HALTREPORT cycles=1157 memreads=95
+HALTREPORT_ALL IBOX-4 routine 148 prologue (jb_ax4b PDF p.113), ON THE MODEL (I48 then I481) | HALTREPORT cycles=1556 memreads=129
+HALTREPORT_ALL IBOX-4 routine 148 TEST 1B FP load, ON THE MODEL | HALTREPORT cycles=340 memreads=30
+HALTREPORT_ALL IBOX-4 routine 148 TEST 1C basic VFL, ON THE MODEL (I4810: offsets) | HALTREPORT cycles=407 memreads=39
+HALTREPORT_ALL IBOX-4 routine 148 TEST 1C basic VFL, ON THE MODEL (I4814: sign byte, lengths) | HALTREPORT cycles=789 memreads=89
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2A right-half I, ON THE MODEL (I4817: bits 32-36) | HALTREPORT cycles=759 memreads=70
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2A right-half I, ON THE MODEL (I4819: bits 37-41) | HALTREPORT cycles=724 memreads=65
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2A right-half I, ON THE MODEL (I4820: bits 42-46) | HALTREPORT cycles=658 memreads=62
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2A right-half I, ON THE MODEL (I4821: bits 47-50) | HALTREPORT cycles=533 memreads=51
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2B left-half I, ON THE MODEL (I4822: bits 0-2) | HALTREPORT cycles=612 memreads=57
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2B left-half I, ON THE MODEL (I4823: bits 3-5) | HALTREPORT cycles=612 memreads=57
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2B left-half I, ON THE MODEL (I4824: bits 6-8) | HALTREPORT cycles=612 memreads=57
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2B left-half I, ON THE MODEL (I4825: bits 9-11) | HALTREPORT cycles=612 memreads=57
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2B left-half I, ON THE MODEL (I4826: bits 12-14) | HALTREPORT cycles=612 memreads=57
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2B left-half I, ON THE MODEL (I4827: bits 15-17) | HALTREPORT cycles=612 memreads=57
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2B left-half I, ON THE MODEL (I4828: bits 18-20) | HALTREPORT cycles=612 memreads=57
+HALTREPORT_ALL IBOX-4 routine 148 TEST 2B left-half I, ON THE MODEL (I4829: bits 21-23) | HALTREPORT cycles=612 memreads=57
+HALTREPORT_ALL IBOX-4 routine 1256 TEST 1A LVS of single registers, ON THE MODEL (I56 prologue, I561) | HALTREPORT cycles=1205 memreads=90
+HALTREPORT_ALL IBOX-4 routine 1256 TEST 1B LVS of all sixteen, ON THE MODEL (I562) | HALTREPORT cycles=2923 memreads=166
+HALTREPORT_ALL IBOX-4 routine 1256 TEST 2A LVE to an LV in 3 memories, ON THE MODEL (I563) | HALTREPORT cycles=363 memreads=26
+HALTREPORT_ALL IBOX-4 routine 1256 TEST 2B LVE through a second LVE, ON THE MODEL (I567) | HALTREPORT cycles=365 memreads=28
+HALTREPORT_ALL IBOX-4 routine 1256 TEST 2C LVE in IX/ACC to an LV in ACC/IX, ON THE MODEL (I5611) | HALTREPORT cycles=319 memreads=24
+HALTREPORT_ALL IBOX-4 routine 1256 TEST 2D LVE width by class, ON THE MODEL (I5614) | HALTREPORT cycles=439 memreads=32
+HALTREPORT_ALL IBOX-4 routine 1256 TEST 2E LVE index-modifies, does not execute, ON THE MODEL (I5615) | HALTREPORT cycles=439 memreads=34
+HALTREPORT_ALL IBOX-4 routine 1256 TEST 2F LVE loads only J's register, ON THE MODEL (I5616) | HALTREPORT cycles=968 memreads=74
+HALTREPORT_ALL IBOX-5 routine 1260 TEST 1A mask bits 0-19 always one, ON THE MODEL (I60 prologue, I601) | HALTREPORT cycles=4651 memreads=344
+HALTREPORT_ALL IBOX-5 routine 1260 TEST 1B mask bits 48-63 always zero, ON THE MODEL (I607) | HALTREPORT cycles=6214 memreads=453
+HALTREPORT_ALL IBOX-5 routine 1260 TEST 1C mask bits 20-47 settable, ON THE MODEL (I6011) | HALTREPORT cycles=13287 memreads=764
+HALTREPORT_ALL IBOX-5 routine 1260 TEST 2 IA bits 0-17 hold a one, ON THE MODEL (I6041) | HALTREPORT cycles=2090 memreads=153
+HALTREPORT_ALL IBOX-5 routine 1260 TEST 3 when the system interrupts, ON THE MODEL (I6033) | HALTREPORT cycles=18770 memreads=1878
+HALTREPORT_ALL IBOX-5 routine 1260 TEST 4 indicators 20-63 set and cleared, ON THE MODEL (I6044) | HALTREPORT cycles=26327 memreads=1351
+HALTREPORT_ALL IA register: a store of ones into word 2 reads back 18 bits (printed pp.34-35, 48) | HALTREPORT cycles=371 memreads=25
+HALTREPORT_ALL Boundary register: a store of ones into word 3 reads back bits 0-17, 32-49, 57 (printed pp.34-35) | HALTREPORT cycles=596 memreads=36
+HALTREPORT_ALL Other-CPU register: a store of ones into word 6 reads back bits 0-18 (printed pp.34-35) | HALTREPORT cycles=445 memreads=29
+HALTREPORT_ALL Maintenance bits: any store into word 4 leaves it 0 (printed p.35) | HALTREPORT cycles=547 memreads=35
+HALTREPORT_ALL IBOX-1 C+I chain (self-modifying branch chain, C+I and SC) | HALTREPORT cycles=517 memreads=41
+HALTREPORT_ALL IBOX-1 C-I chain (self-modifying branch chain, C-I) | HALTREPORT cycles=551 memreads=44
+HALTREPORT_ALL IBOX-1 V+C chain (self-modifying branch chain, V+C) | HALTREPORT cycles=723 memreads=63
+HALTREPORT_ALL IBOX-4 R refill (effective address, not the index field) | HALTREPORT cycles=245 memreads=14
+HALTREPORT_ALL IBOX-4 RCZ (refill on count zero) | HALTREPORT cycles=95 memreads=8
+HALTREPORT_ALL IBOX-4 R from external memory (two sequential reads) | HALTREPORT cycles=291 memreads=23
+HALTREPORT_ALL IBOX-4 routine 1244 TEST 4, RUN: RNX no-ops for old and new names 1-31 | HALTREPORT cycles=109424 memreads=6550
+HALTREPORT_ALL EXIC: the pseudo-instruction counter, and the step sized by the subject's length | HALTREPORT cycles=1269 memreads=105
+HALTREPORT_ALL EX: the subject is fetched and executed, control returns after the EXECUTE | HALTREPORT cycles=340 memreads=35
+HALTREPORT_ALL EXIC: the two address restrictions, and the Data Store alarm on its own effective address | HALTREPORT cycles=962 memreads=75
+HALTREPORT_ALL EX: the EXE indicator, and the whole subject operation suppressed | HALTREPORT cycles=980 memreads=79
+HALTREPORT_ALL EX: the EXE rule over a BRANCH ON INDICATOR subject, including its clear | HALTREPORT cycles=325 memreads=27
+HALTREPORT_ALL USA keeps the IF of an EX in a protected word (Ref. Man. pp.32, 45) | HALTREPORT cycles=3673 memreads=395
+HALTREPORT_ALL EX/EXIC: AN ENDLESS CHAIN ENDS AT 1 MS WITH USA (Ref. Man. p.45 item 17) | HALTREPORT cycles=10639 memreads=1155
+HALTREPORT_ALL EX/EXIC WHILE DISABLED: MONITORED, AND INTERRUPTIBLE AT THE END (Ref. Man. p.50) | HALTREPORT cycles=2489 memreads=158
+HALTREPORT_ALL I-Box 5 routine 1262 TEST 1C and 2C RUN: p.50's two exceptions (jb_ax5b PDF pp.92, 103) | HALTREPORT cycles=1232 memreads=91
+HALTREPORT_ALL EX/EXIC: A CLASS S ALERT DURING THE SUBJECT, AND THE ALERTS BESIDE EXE (Ref. Man. pp.50-53) | HALTREPORT cycles=4048 memreads=269
+HALTREPORT_ALL INSTRUCTION FETCH: AD OR IF PAST THE END OF STORAGE, IJ FOR AN UNCORRECTABLE WORD (Ref. Man. p.52; R23-9732 7-1) | HALTREPORT cycles=2721 memreads=174
+HALTREPORT_ALL AN E-BOX-CLASS INSTRUCTION AT THE INTERRUPTION ADDRESS (Ref. Man. p.49) | HALTREPORT cycles=863 memreads=70
+HALTREPORT_ALL EX: the subject location's address alarm, and p.50's below-32 carve-out | HALTREPORT cycles=551 memreads=48
+HALTREPORT_ALL Interruption timing: the deck's BE / one instruction / BD bracket | HALTREPORT cycles=317 memreads=27
+HALTREPORT_ALL IBOX-4 refill address gate (locn 0 refills, 1-15 do not) | HALTREPORT cycles=2638 memreads=176
+HALTREPORT_ALL IBOX-4 RCZ zero gating (all 18 count bits) | HALTREPORT cycles=3348 memreads=276
+HALTREPORT_ALL IBOX-1 V+IC chain (two phases: value, then count) | HALTREPORT cycles=1342 memreads=113
+HALTREPORT_ALL IBOX-1 V+CR refill (direct index, all three fields) | HALTREPORT cycles=341 memreads=28
+HALTREPORT_ALL IBOX-1 V-IC chain (self-modifying branch chain, V-IC) | HALTREPORT cycles=740 memreads=62
+HALTREPORT_ALL IBOX-1 V-ICR chain (refill over a live instruction pair) | HALTREPORT cycles=713 memreads=58
+HALTREPORT_ALL IBOX-1 LVNI (load value negative immediate) | HALTREPORT cycles=331 memreads=27
+HALTREPORT_ALL IBOX-1 KVNI (compare value negative immediate) | HALTREPORT cycles=251 memreads=20
+HALTREPORT_ALL IBOX-1 KCI (compare count immediate, indicator reset) | HALTREPORT cycles=392 memreads=34
+HALTREPORT_ALL IBOX-1 V-I (subtract from value immediate, SX of the whole word) | HALTREPORT cycles=295 memreads=24
+HALTREPORT_ALL IBOX-1 V+ICR (refill, executed as two instructions) | HALTREPORT cycles=600 memreads=49
+HALTREPORT_ALL IBOX-3 LR (load refill from all three memories) | HALTREPORT cycles=607 memreads=40
+HALTREPORT_ALL IBOX-3 LRI (refill immediate, every bit of the field) | HALTREPORT cycles=1512 memreads=103
+HALTREPORT_ALL IBOX-3 SVA into a floating-point instruction (18-bit address field) | HALTREPORT cycles=441 memreads=41
+HALTREPORT_ALL IBOX-3 SVA into a direct index instruction (19-bit, into a register) | HALTREPORT cycles=440 memreads=35
+HALTREPORT_ALL IBOX-3 SVA into a full-word instruction (24-bit, three memories) | HALTREPORT cycles=472 memreads=32
+HALTREPORT_ALL Program store compare: store then EXECUTE the modified instruction | HALTREPORT cycles=64 memreads=7
+HALTREPORT_ALL Look-ahead: store-close-to-fetch | HALTREPORT cycles=55 memreads=6
+HALTREPORT_ALL I-Box 5 routine 1260 TEST 7 ON THE MODEL (all 18 boundary bits) | HALTREPORT cycles=2739 memreads=200
+HALTREPORT_ALL I-Box 5 routine 1260 TEST 7b ON THE MODEL (18 LB bits + control bit) | HALTREPORT cycles=2973 memreads=214
+HALTREPORT_ALL I-Box 5 routine 1268 test 1A, ON THE MODEL (self-modifying execution) | HALTREPORT cycles=165 memreads=10
+HALTREPORT_ALL I-Box 5 routine 1268 test 2, ON THE MODEL (the deck's own logic) | HALTREPORT cycles=260 memreads=17
+HALTREPORT_ALL C22-6578 Problem 1.1 -- every way to move two words | HALTREPORT cycles=979 memreads=69
+HALTREPORT_ALL C22-6578 Problem 1.2 -- SWAPI, SWAPBI and eight LX/SX | HALTREPORT cycles=817 memreads=63
+HALTREPORT_ALL C22-6578 Problem 1.3 -- DEFGHIABC, four methods and comment (a) | HALTREPORT cycles=1527 memreads=115
+HALTREPORT_ALL C22-6578 Problem 1.4 -- 25 words zeroed, three methods | HALTREPORT cycles=1709 memreads=182
+HALTREPORT_ALL C22-6578 Problem 1.5 Method 1 -- chain indexing, a whole printed program | HALTREPORT cycles=2528 memreads=160
+HALTREPORT_ALL C22-6578 Problem 1.5 Methods 2-4 -- the index flag, transmit, refill | HALTREPORT cycles=9285 memreads=757
+HALTREPORT_ALL C22-6578 Problem 1.7 -- SIC / BR,0 in the interruption table | HALTREPORT cycles=256267 memreads=32022
+HALTREPORT_ALL C22-6578 Problem 1.8 -- RNX simulated | HALTREPORT cycles=219 memreads=15
+HALTREPORT_ALL RNX executed: Problem 1.8's words, the 0-31 no-op, same word, J = 0 (printed p.27) | HALTREPORT cycles=583 memreads=37
+HALTREPORT_ALL Problem 2.1 | HALTREPORT cycles=68 memreads=8
+HALTREPORT_ALL Problem 2.2 Method 1 | HALTREPORT cycles=303 memreads=34
+HALTREPORT_ALL Problem 2.2 Method 2 | HALTREPORT cycles=228 memreads=26
+HALTREPORT_ALL Problem 2.2 Method 3 (algorithm) | HALTREPORT cycles=228 memreads=26
+HALTREPORT_ALL C22-6578 Problem 2.3 -- every fifth bit deleted, five methods | HALTREPORT cycles=3757 memreads=479
+HALTREPORT_ALL C22-6578 Problem 2.3 Method 4 -- decimal load as an add to zero | HALTREPORT cycles=229 memreads=17
+HALTREPORT_ALL C22-6578 Problem 2.4 -- bit reversal, two methods | HALTREPORT cycles=4001 memreads=521
+HALTREPORT_ALL C22-6578 Problem 2.5 -- key words removed, as printed and with B, CAB | HALTREPORT cycles=15284 memreads=1668
+HALTREPORT_ALL C22-6578 Problem 2.6 Methods 1-2 -- sorting by a 4-bit key | HALTREPORT cycles=10051 memreads=738
+HALTREPORT_ALL C22-6578 Problem 2.6 Method 3 -- printed K does not sort; hand traces pinned | HALTREPORT cycles=41519 memreads=4351
+HALTREPORT_ALL C22-6578 Problem 2.7 -- sorting into tables via LVE/SVA on SIC entries | HALTREPORT cycles=3923 memreads=396
+HALTREPORT_ALL C22-6578 Problem 2.8 -- as printed: KF(BU,24) at KOMF never matches, a deliberate stop in the loop | HALTREPORT cycles=2047 memreads=206
+HALTREPORT_ALL C22-6578 Problem 2.8 -- KOMF as meant, KF(BU,8): halts, 36/8/44 by the printed signed ADD | HALTREPORT cycles=964 memreads=75
+HALTREPORT_ALL C22-6578 Problem 2.8 -- KOMF and ADD as meant: the statement's 375, 80, 455 | HALTREPORT cycles=964 memreads=75
+HALTREPORT_ALL strap_asm: a decimal-mode DD is decimal (C28-6129 printed p.15) | HALTREPORT cycles=20 memreads=2
+HALTREPORT_ALL host STRAP II: a decimal-mode DD is decimal | HALTREPORT cycles=20 memreads=2
+HALTREPORT_ALL C22-6578 Problem 2.9 -- effective address from the bits; hand traces | HALTREPORT cycles=8832 memreads=740
+HALTREPORT_ALL C22-6578 Problem 2.10 -- fetch the (p,q)th element | HALTREPORT cycles=417 memreads=27
+HALTREPORT_ALL C22-6578 Problem 2.11 -- two-bit addition by connectives, 16 pairs | HALTREPORT cycles=1812 memreads=210
+HALTREPORT_ALL C22-6578 Problem 2.12 -- 20 x 5 transpose in place, the $VF interruption as the loop exit | HALTREPORT cycles=23955 memreads=1384
+HALTREPORT_ALL Buchholz B.1 -- polynomial evaluation | HALTREPORT cycles=128 memreads=19
+HALTREPORT_ALL Buchholz B.3 -- matrix multiplication, 2x3 by 3x2 | HALTREPORT cycles=992 memreads=87
+HALTREPORT_ALL Buchholz B.4 -- 25 decimal numbers to a normalized FLP vector | HALTREPORT cycles=5737 memreads=351
+HALTREPORT_ALL Buchholz B.5 -- editing a typed message | HALTREPORT cycles=1127 memreads=72
+HALTREPORT_ALL Buchholz B.7 -- 8 x 8 bit matrix transposed in the accumulator | HALTREPORT cycles=408 memreads=45
+HALTREPORT_ALL C22-6578 Problem 3.1 -- integer and fraction parts | HALTREPORT cycles=214 memreads=18
+HALTREPORT_ALL C22-6578 Problem 3.2 -- integer part into the count field of $1 | HALTREPORT cycles=243 memreads=19
+HALTREPORT_ALL C22-6578 Problem 3.3 Method 1 -- term by term | HALTREPORT cycles=1435 memreads=185
+HALTREPORT_ALL C22-6578 Problem 3.3 Method 2 -- nesting | HALTREPORT cycles=568 memreads=104
+HALTREPORT_ALL C22-6578 Problem 3.3 Method 3 -- nesting, D*, D+ and SRD(N), 8.0 | HALTREPORT cycles=1387 memreads=220
+HALTREPORT_ALL C22-6578 Problem 3.4 Method 1 -- modified trapezoidal rule, as printed | HALTREPORT cycles=1535 memreads=169
+HALTREPORT_ALL C22-6578 Problem 3.4 Method 2 -- the function evaluator apart, as printed | HALTREPORT cycles=2248 memreads=230
+HALTREPORT_ALL C22-6578 Problem 3.5 -- continued fraction, R/N and bare operations | HALTREPORT cycles=3909 memreads=358
+HALTREPORT_ALL C22-6578 Problem 3.6 -- scalar product, LFT / *+ / SRD | HALTREPORT cycles=805 memreads=85
+HALTREPORT_ALL C22-6578 Problem 3.7 -- cube root | HALTREPORT cycles=2211 memreads=254
+HALTREPORT_ALL C22-6578 Problem 3.8 -- VFL to normalized FP, positive data | HALTREPORT cycles=5568 memreads=341
+HALTREPORT_ALL C22-6578 Problem 3.8 comment (b) -- EPLUS removed, the page's claim | HALTREPORT cycles=5328 memreads=340
+HALTREPORT_ALL C22-6578 Problem 3.8 -- signed data | HALTREPORT cycles=5568 memreads=341
+HALTREPORT_ALL C22-6578 Problem 3.9 Method 1 -- the page's example, less | HALTREPORT cycles=154 memreads=17
+HALTREPORT_ALL C22-6578 Problem 3.9 Method 1 -- equal | HALTREPORT cycles=154 memreads=17
+HALTREPORT_ALL C22-6578 Problem 3.9 Method 1 -- greater by the low part | HALTREPORT cycles=154 memreads=17
+HALTREPORT_ALL C22-6578 Problem 3.9 Method 2 -- the page's counter-example (AH, as the page says) | HALTREPORT cycles=97 memreads=8
+HALTREPORT_ALL C22-6578 Problem 3.9 Method 2 -- less, through DPSUB | HALTREPORT cycles=209 memreads=23
+HALTREPORT_ALL C22-6578 Problem 3.10 -- integer part of log2 N | HALTREPORT cycles=320 memreads=19
+HALTREPORT_ALL store to location 8: SRDN(N),$L rounds into accumulator 0-59 and $SB 4-7 (p.80, p.96) | HALTREPORT cycles=51 memreads=5
+HALTREPORT_ALL location 8 as an FP operand: -1/2 squared is +1/4 (p.37) | HALTREPORT cycles=82 memreads=7
+HALTREPORT_ALL C22-6578 ch.3 item 4 -- an FP operand and an FP store at address 8 (p.80) | HALTREPORT cycles=136 memreads=14
+HALTREPORT_ALL C22-6578 ch.3 item 6 -- ST(BU,3),$AL then L(BU,3),$AL reads 100 back (p.37) | HALTREPORT cycles=89 memreads=8
+HALTREPORT_ALL MCP p.356 line 33 -- CM1111(BU,1),$IND.63 sets NM, and only NM (p.37) | HALTREPORT cycles=29 memreads=3
+HALTREPORT_ALL C22-6578 Problem 4.6 Method 1 -- 8 x 8 bit transpose, bit by bit (LF/SF) | HALTREPORT cycles=2719 memreads=327
+HALTREPORT_ALL C22-6578 Problem 4.6 Method 2 -- 8 x 8 bit transpose by C0111 into the accumulator | HALTREPORT cycles=409 memreads=46
+HALTREPORT_ALL C22-6578 Problem 4.6 Method 3 -- N x N, N = 8, SF(BU,N*N,N) | HALTREPORT cycles=409 memreads=46
+HALTREPORT_ALL C22-6578 Problem 4.6 Method 3 -- N = 5, SF into 5-bit bytes | HALTREPORT cycles=276 memreads=31
+HALTREPORT_ALL Figure 7 Progressive Indexing | HALTREPORT cycles=691 memreads=85
+HALTREPORT_ALL I-Box 1 WEN/WEN2/VEN (RGZ/RZ indicators) | HALTREPORT cycles=359 memreads=25
+HALTREPORT_ALL I-Box 1 WEN/WEN2/VEN at original listing addresses | HALTREPORT cycles=364 memreads=24
+HALTREPORT_ALL I-Box 1 SIC-CB / SIC-CBZ (verbatim, own pass/fail) | HALTREPORT cycles=493 memreads=43
+HALTREPORT_ALL Branch-on-Bit (BB/BZB family, self-checking) | HALTREPORT cycles=177 memreads=22
+HALTREPORT_ALL I-Box 1 pp.43-51 span (20 test groups, verbatim) | HALTREPORT cycles=3986 memreads=302
+HALTREPORT_ALL I-Box 4 CB (Count and Branch) | HALTREPORT cycles=197 memreads=15
+HALTREPORT_ALL I-Box 4 CBR (Count, Branch, and Refill) | HALTREPORT cycles=223 memreads=14
+HALTREPORT_ALL XW refill | HALTREPORT cycles=61 memreads=6
+HALTREPORT_ALL PUNCHED CARDS: an ASCII deck read on the IBM 7503 | HALTREPORT cycles=179 memreads=11
+HALTREPORT_ALL Input-Output (reader/printer) | HALTREPORT cycles=315 memreads=27
+HALTREPORT_ALL Input-Output (tape) | HALTREPORT cycles=913 memreads=65
+HALTREPORT_ALL THE DISK: LOCATE, arcs, the zero-filled tail, and flags discarded | HALTREPORT cycles=2092 memreads=46
+HALTREPORT_ALL THE DISK, with write back-pressure: nothing is lost while the source refuses | HALTREPORT cycles=6690 memreads=46
+HALTREPORT_ALL MCP's binary loader (pp.320-334) loads a deck STRAP II punched | HALTREPORT cycles=34028 memreads=2993
+HALTREPORT_ALL MCP's binary loader relocates a PUNREL deck STRAP II punched | HALTREPORT cycles=44426 memreads=3835
+HALTREPORT_ALL MCP's binary loader takes STRAP II's FORTRAN cards as BSS-only (code 4) | HALTREPORT cycles=4694 memreads=355
+HALTREPORT_ALL MCP's binary loader loads a STRAP II FORTRAN deck, commons relocated | HALTREPORT cycles=39905 memreads=3416
+HALTREPORT_ALL MCP's binary loader chains to a second subprogram on TWS (SRNXAD) | HALTREPORT cycles=84086 memreads=7234
+HALTREPORT_ALL MCP's binary loader chains to a library entry, LB + 36-bit name | HALTREPORT cycles=84268 memreads=7262
+HALTREPORT_ALL $EOJ names the processor-control area PCFORTRA / PCBSS (p.395) | HALTREPORT cycles=143 memreads=12
+HALTREPORT_ALL MCP's loader loads C, P and D cards through the RECONSTRUCTED p.329 | HALTREPORT cycles=52421 memreads=4596
+HALTREPORT_ALL JA BP6A memory patterns: 1010 through the B boxes (B3) | HALTREPORT cycles=3146616 memreads=196677
+HALTREPORT_ALL JA BP6A memory patterns: 0101 through the B boxes (B4) | HALTREPORT cycles=4195288 memreads=262218
+HALTREPORT_ALL JA BP6A memory patterns: 1010 through the A boxes (A3) | HALTREPORT cycles=7870524 memreads=492145
+HALTREPORT_ALL JA BP6A memory patterns: 0101 through the A boxes (A4) | HALTREPORT cycles=8394396 memreads=524887
+HALTREPORT_ALL JA BP6A memory patterns: one whole loop (LOOP) | HALTREPORT cycles=10500454 memreads=656531
+HALTREPORT_ALL JA BM6A unique address: the upper memories (UPPER) | HALTREPORT cycles=25546356 memreads=1580525
+HALTREPORT_ALL JA BM6A unique address: one whole pass (PASS) | HALTREPORT cycles=35814487 memreads=2169917
+HALTREPORT_ALL JA BB6B worst pattern: the upper checkerboards (CHECK) | HALTREPORT cycles=31938734 memreads=2496352
+HALTREPORT_ALL JA BB6B worst pattern: one whole pass (PASS) | HALTREPORT cycles=148655240 memreads=12786732

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # run_ja_bb6b.sh STAGE -- run IBM's JA BB6B worst-pattern test
 # (../decks/ja_bb6b_worst_pattern.strap) on the model, stop it at a point
 # in its endless loop, dump core from word 16 (the index registers) to

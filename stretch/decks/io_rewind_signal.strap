@@ -1,0 +1,70 @@
+! io_rewind_signal.strap -- A REWOUND TAPE UNIT IS NOT READY, THEN READY WITH A
+! CHANNEL SIGNAL; REWIND AND UNLOAD STAYS NOT READY.  Hand-written.
+!
+! Reference Manual printed p.132 (PDF 135), 136: "the end-of-operation indication
+! is given as soon as the operation is initiated at the unit.  Subsequently, while
+! rewinding takes place, the unit is not ready.  When the operation is completed,
+! the unit automatically becomes ready and sends a channel-signal indication";
+! 137: "the unit does not automatically become ready ... No channel signal is
+! given".  printed p.112 (PDF 115), UNRJ; "only the reject having the higher
+! priority is given", UNRJ before CBJ; "New instructions for channels performing
+! such operations can be accepted, provided another unit is selected by means of a
+! LOCATE".  Figure 40 (p.123): UNRJ for READ, WRITE, CONTROL, not for LOCATE,
+! RELEASE, COPY CONTROL WORD.
+!   C0  after the REWIND of unit 0: not ready, EOP on, CS off
+!   S0  a CONTROL then: UNRJ (4), not CBJ although EOP waits
+!   C1  unit 1 selected: ready
+!   S1  a CONTROL to unit 1 while unit 0 rewinds: accepted (0)
+!   C2  unit 0 when it is ready again: ready, CS on, EOP off
+!   S2  a CONTROL then, the signal released: accepted (0)
+!   C3  unit 0 after REWIND AND UNLOAD and 20 more timer pulses' time: not ready,
+!       no CS;  S3  a CONTROL: UNRJ (4)
+! Sn is $IND bits 6-8 (EKJ, UNRJ, CBJ) times 2: EKJ 8, UNRJ 4, CBJ 2.
+        SLC, (8)300.0
+START   BD,  $+.32                   ! disabled: nothing is reported
+        LVI, $1, 34                  ! the tape's channel (value 34<<5)
+        LVI, $2, 0.0
+        LVI, $3, 1.0
+        LOC(SEOP), 0($1), 0.0($2)    ! unit 0
+        CTL, 0($1), 94               ! REWIND
+        CCW, 0($1), C0
+        CTL, 0($1), 30               ! 036 high density: rejected
+        L(BU,4), $IND+.6, 0
+        ST(BU,64), S0
+        BUNRJZ, $+.32
+        BCBJZ, $+.32
+        REL(SEOP), 0($1), 0          ! the EOP off
+        LOC(SEOP), 0($1), 0.0($3)    ! unit 1, not rewinding
+        CCW, 0($1), C1
+        CTL(SEOP), 0($1), 30         ! accepted
+        L(BU,4), $IND+.6, 0
+        ST(BU,64), S1
+        LOC(SEOP), 0($1), 0.0($2)    ! unit 0
+RW1     CCW, 0($1), C2               ! until the rewind ends
+        BZB, C2+.18, RW1
+        REL(SEOP), 0($1), 0          ! the CS off
+        CTL(SEOP), 0($1), 30
+        L(BU,4), $IND+.6, 0
+        ST(BU,64), S2
+        CTL(SEOP), 0($1), 95         ! 137 REWIND AND UNLOAD
+        LVI, $4, 0
+WAIT    V+I, $4, 1.0                 ! longer than several pulses
+        KVI, $4, 2000.0
+        BXL, WAIT
+        CCW, 0($1), C3
+        CTL(SEOP), 0($1), 30         ! rejected
+        L(BU,4), $IND+.6, 0
+        ST(BU,64), S3
+PASS    BEW, $
+        CNOP
+
+        SLC, (8)500.0
+C0      DD(BU,64), 0
+C1      DD(BU,64), 0
+C2      DD(BU,64), 0
+C3      DD(BU,64), 0
+S0      DD(BU,64), 99
+S1      DD(BU,64), 99
+S2      DD(BU,64), 99
+S3      DD(BU,64), 99
+        END, START
