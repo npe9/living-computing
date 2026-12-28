@@ -610,6 +610,11 @@ module mkStretchCore(StretchCore);
   Reg#(Bool)     iplActive <- mkReg(False);
   Reg#(UInt#(3)) ioScan    <- mkReg(0);   // rl_io_report's scanner
   Reg#(WordAddr) iplEntry  <- mkReg(0);
+  // The IPL's fixed control word (address 4, refill 4) is still in use.
+  Reg#(Bool)     iplFixed  <- mkReg(False);
+  // The console WRITE in progress met an END code in the multiple-block mode:
+  // its next word begins a new WRITE, whose first three light the lamps.
+  Reg#(Bool)     conRestart <- mkReg(False);
 
   // A DEVICE-TO-CORE STORE.  Every READ-direction store below goes
   // through here.  The one that differs is the IPL read's store into
@@ -2300,7 +2305,18 @@ module mkStretchCore(StretchCore);
         // immediately following should be stored."  That address is
         // also where the CPU starts, so capture it now, before the
         // transfer walks it forward.
-        if (iplActive) iplEntry <= n.dataAddr;
+        // THE FIRST CONTROL WORD ONLY: the start is at the address "of the
+        // control word in core storage location 4" (step 5), and a load may
+        // chain on from it.  Until 2026-12-28 every refill set this, and a
+        // chained load started at its last one's
+        // (decks/ipl_chain.strap).
+        if (iplFixed) iplEntry <= n.dataAddr;
+        iplFixed <= False;
+        // Printed p.107: the status bits of a control word from storage are
+        // "as if they were zero", and the exchange keeps the status it has.
+        ControlWord o = ioDev.readChanCW(x.ch);
+        n.epgk = o.epgk; n.uk = o.uk; n.ee = o.ee; n.eop = o.eop;
+        n.cs = o.cs; n.seop = o.seop;
         ioDev.writeChanCW(x.ch, n);
         // p.123: "If the count field in the control word is zero
         // initially, it is interpreted as 2**18."  remaining is
@@ -2367,6 +2383,8 @@ module mkStretchCore(StretchCore);
       // response is ready.
       st.readWordReq(x.memAddr);
       ioReadIssued <= True;
+      if (conRestart) ioDev.consoleWriteBegin();
+      conRestart <= False;
     end else if (x.isWrite && !x.zeroFill && !st.responseReady()) begin
       // W-direction: the memory read is in flight; wait for it.
       noAction;
@@ -2424,6 +2442,15 @@ module mkStretchCore(StretchCore);
       // Set by the console arm when the keyboard word just stored closed
       // on END or ERASE (a local for the same reason as markJustRead).
       KbdTerm kbdT = KbdTermNone;
+      // Set when the word just typed held an END code.  Printed p.155 (PDF
+      // 158), "Format": "In the single-block mode the end code causes the
+      // WRITE operation to be terminated with an end-of-operation regardless
+      // of whether or not the word count has reached zero.  In the
+      // multiple-block mode ... a new WRITE is immediately initiated at the
+      // console with the next full word in core storage as long as the count
+      // is not zero."  Not in the first three words, which "are interpreted
+      // by the binary lights and the numerical display".
+      Bool conEnd = False;
       if (kind == DevDisk) begin
         DiskIndex di = truncate(x.devIdx); // safe: checked against
                                             // diskCapacity above
@@ -2487,6 +2514,8 @@ module mkStretchCore(StretchCore);
             ioDev.writeConsoleWord(truncate(x.devIdx), v);
             ioDev.setConsolePos(truncate(x.devIdx + 1));
             $display("CONSOLE_TYPED %016h", v);
+            Vector#(8, Bit#(8)) bytes = unpack(v);
+            conEnd = ioDev.consoleOutWords() == 3 && elem(conCodeEnd, bytes);
           end else
             ioDev.writePrinterWord(di, v);
         end else if (kind == DevConsole) begin
@@ -2556,6 +2585,9 @@ module mkStretchCore(StretchCore);
       Bit#(25) nxtIdx = x.devIdx + 1;
       Bit#(9)  arcOff = nxtIdx[8:0];
       ControlWord cw = ioDev.readChanCW(x.ch);
+      // Figure 36 with the multiple flag on: "Restart and continue" while the
+      // count is not zero, and "Chain, restart and continue".
+      if (conEnd && cw.multiple == 1 && (rem1 != 0 || cw.chain == 1)) conRestart <= True;
       // A SPACE FILE moves no data, so it leaves the control word's
       // data address and count alone; RD and W walk both forward.
       // SO DOES A ZERO FILL: the fill is not data, and a count that
@@ -2603,6 +2635,15 @@ module mkStretchCore(StretchCore);
         // control word counts it like any other.
         if (kbdT == KbdTermErase) cw.ee = 1;
         if (!x.suppressEop) cw.eop = 1;
+        cw.seop = 0;   // completion, as rl_io's other terminal arms
+        ioDev.writeChanCW(x.ch, cw);
+        ioPending <= tagged Invalid;
+      end else if (conEnd && cw.multiple == 0) begin
+        // Figure 36, printed p.109, end of block with the multiple flag off:
+        // "End operation", whatever the count and the chain flag.
+        // decks/mvm_console_end.strap.
+        if (!x.suppressEop) cw.eop = 1;
+        cw.dataAddr = cw.dataAddr + writeEndLead;
         cw.seop = 0;   // completion, as rl_io's other terminal arms
         ioDev.writeChanCW(x.ch, cw);
         ioPending <= tagged Invalid;
@@ -3556,6 +3597,7 @@ module mkStretchCore(StretchCore);
       remaining: 1, suppressEop: True, skip: False, untilMark: False,
       zeroFill: False };
     iplActive <= True;
+    iplFixed <= True;
   endmethod
 
   method Action programHalt(Bool on);

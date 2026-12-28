@@ -4,8 +4,9 @@ F202A-F (JB AF1C) run under IBM's own supervisor, SSIP (JA UA1), in place of the
 stand-ins each deck carries, and SSIP's typewriter messages compared with the
 formats its write-up prints (docs/ja_ua1_ssip.pdf PDF pp.3-5, printed pp.3-6).
 
-HOW IT IS PUT TOGETHER: diag_image.py's header, with the two changes it makes to
-the RUNNING copy of SSIP (the console's channel; bit 18 of four control words).
+HOW IT IS PUT TOGETHER: diag_image.py's header, with the one change it makes to
+the RUNNING copy of SSIP, the console's channel.  (Until 2026-12-28 bit 18 was set in
+four control words too: docs/model_vs_manual.md case 14, now closed.)
 
 THE IDENT WORDS.  F200's, F201's and F202's are on jb_af1c PDF p.175, most of
 which is black in the scan.  Read at 400 dpi: F209-F212's rows are
@@ -44,8 +45,6 @@ line below says OBSERVED.
            SIP25 stops at 100).
   stop     switch 33, "stop on error".  A FINDING, reported and not checked:
            docs/model_vs_manual.md case 15.
-  unready  "ident" again without bit 18 in the control words: the model types the
-           first message only.  A FINDING, case 14; reported, not checked.
 
 INJECTIONS (observed): at the end of this file.
 Passes on the functional emulator (../emu/with_emu.sh check_ssip_run.py)
@@ -70,15 +69,13 @@ FL1 = 0o10001 * 2 + 1               # F200's first, 10001.40
 SW = {n: 1 << (63 - n) for n in range(32, 40)}
 
 
-def run(name, keys=0, plant=None, ready=True, cap=200_000, stopat=None):
+def run(name, keys=0, plant=None, cap=200_000, stopat=None):
     words, start, stop = di.join(DECKS)
     prog = di.load("ssip")
     ssip = dict(prog.words)
     n = di.relocate(ssip)
     if n != 16:
         raise SystemExit(f"FAIL {name}: {n} console instructions in SSIP, not 16")
-    if ready:
-        di.control_word_ready(ssip, prog)
     words.update(ssip)
     words.update({a: di.ident(t) for a, t in IDENTS.items()})
     words[0], words[4] = 0, keys
@@ -140,9 +137,6 @@ def main(argv):
     msgs, halted, _ = run("stop", plant=bad, keys=SW[33])
     print(f"FINDING case 15 (not checked): switch 33, stop on error: "
           f"{len(msgs) - 1} errors typed, {'ran on to the end' if halted else 'stopped'}")
-    msgs, halted, _ = run("unready", keys=SW[36], ready=False)
-    print(f"FINDING case 14 (not checked): without bit 18 in the control words "
-          f"{len(msgs)} of 3 messages typed: {text(msgs)!r}")
     if fails:
         print(f"{fails} TEST(S) FAILED")
         return 1

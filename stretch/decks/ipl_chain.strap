@@ -1,0 +1,37 @@
+! AN INITIAL PROGRAM LOAD THAT CHAINS STARTS AT ITS FIRST CONTROL WORD'S ADDRESS.
+! docs/model_vs_manual.md, 16.  Reference Manual printed p.126 (PDF 129, read in the
+! page image), step 5: "The computer, upon receipt of the initial-start signal,
+! fetches and executes the instruction in the location specified by the data word
+! address field of the control word in core storage location 4."  Location 4 holds the
+! first word read, and a store of the load alone puts it there; a control word that
+! word chains to comes from somewhere else and does not change it.
+!
+! IBM'S OWN TAPE NEEDS IT: the maintenance tape control routine (JA UC1A) loads by a
+! chain of control words and starts at the first one's address
+! (tests/check_uc1a_tape.py).
+!
+! The tape (tests/gen_ipl_tb.py): a control word for the four words at IPLBS, chain
+! flag on, refill CW2; those words, of which the last is CW2, for the four at SEG2;
+! and those.
+!   RESULT  LVI's 1234, as in ipl_boot.strap: started at IPLBS
+!   WRONG   0: a start at SEG2 stores the same word there
+! OBSERVED.  Before the fix (2026-12-28), on the model: it started at SEG2: RESULT kept
+! the program's own word 0x10680000000000 and WRONG had LVI's 1234. The emulator gave
+! the same.
+! INJECTION, OBSERVED on the model: the start address taken at every refill -> both
+! checks.
+        SLC, (8)100.0
+IPLBS   BD,  GO
+GO      LVI, $X1, 1234
+        SX,  $X1, RESULT
+HALT    B,   $
+        NOP
+CW2     CW(CR), SEG2, 4, 0
+        SLC, (8)110.0
+SEG2    LVI, $X1, 1234
+        SX,  $X1, WRONG
+        B,   HALT
+        NOP
+RESULT  DD(BU,64), 0
+WRONG   DD(BU,64), 0
+        END, IPLBS

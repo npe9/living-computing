@@ -7808,6 +7808,11 @@ function ActionValue#(IoOutcome)
               // see docs/NEXT.md 5o for why that half is sourced the
               // way it is.
               cw0.seop = seop ? 1 : 0;
+              // ITS STATUS BITS ARE NOT THE UNIT'S: printed p.107, "When
+              // obtaining a control word from core storage, the exchange
+              // ignores these bits and treats them as if they were zero."
+              // (decks/mvm_unit_ready.strap.  Bit 18: readChanCW.)
+              cw0.epgk = 0; cw0.uk = 0; cw0.ee = 0; cw0.eop = 0; cw0.cs = 0;
               // THE DISK DISCARDS THREE QUARTERS OF THE CONTROL WORD,
               // and it has to be done HERE, before the exchange adopts
               // it, because rl_io reads chain and skip back out of the

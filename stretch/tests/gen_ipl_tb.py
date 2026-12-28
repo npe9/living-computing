@@ -24,12 +24,36 @@ from mktape import pack_control_word
 from strap_asm import assemble, AssemblerError
 
 PROGRAM = "../decks/ipl_boot.strap"
+CHAINED = "../decks/ipl_chain.strap"
+# "LVI, $X1, 1234" as SX stores it: 1234 half-words is 39,488 bits, in the
+# index word's value field (w[63:40]).
+LVI_1234 = (1234 * 32) << 40
+
+
+def chained(module_name):
+    """ipl_chain.strap: the first control word chains to one it brought in."""
+    prog = assemble(open(CHAINED).read())
+    at = {k: v // 64 for k, v in prog.symtab.items()}
+    lo, cw2, seg2 = at["IPLBS"], at["CW2"], at["SEG2"]
+    tape = [pack_control_word(lo, cw2 - lo + 1, refill=cw2) | 1 << 38]
+    tape += [prog.words.get(a, 0) for a in range(lo, cw2 + 1)]
+    assert at["WRONG"] == seg2 + 3, "CW2's count is SEG2 to WRONG"
+    tape += [prog.words.get(a, 0) for a in range(seg2, seg2 + 4)]
+    print(generate(module_name, prog, [
+        ("ipl_chain_started_at_the_first_word", str(at["RESULT"]), LVI_1234),
+        ("ipl_chain_not_at_the_last_control_word", str(at["WRONG"]), 0),
+        ("ipl_chain_second_part_loaded", str(seg2), prog.words[seg2]),
+        ("ipl_chain_word4", "4", tape[0]),
+    ], tape_image=tape, pc_check=prog.symtab["HALT"] // 32,
+        cycle_bound=400, step_cap=2000, ipl=True))
 
 
 def main():
-    if len(sys.argv) != 2:
-        print(f"usage: {sys.argv[0]} ModuleName", file=sys.stderr)
+    if len(sys.argv) not in (2, 3):
+        print(f"usage: {sys.argv[0]} ModuleName [chain]", file=sys.stderr)
         sys.exit(1)
+    if sys.argv[2:] == ["chain"]:
+        return chained(sys.argv[1])
     module_name = sys.argv[1]
 
     try:

@@ -1,44 +1,80 @@
-! UNIT READY SURVIVES A WRITE.  docs/model_vs_manual.md, 14.  Reference Manual
-! printed p.107, bits 18 to 24 of a control word: "When obtaining a control word
-! from core storage, the exchange ignores these bits and treats them as if they
-! were zero.  Inside the exchange, however, these same bit positions are used to
-! retain the status bits"; and "18. Unit Ready.  This bit is on whenever the unit
-! is in condition to accept an instruction from the computer or is executing an
-! operation."  IBM's SSIP reads it before every message (PDF pp.25-26 and 43 of
-! ja_ua1_ssip) and types nothing when it is off.
-!     A   COPY CONTROL WORD of the console before anything is written: on
-!     B   the same after a WRITE whose control word has zeros in bits 18-24
-!     C   the control: after a WRITE whose control word has bit 18 on.  Not
-!         evidence of the rule, since the model copies the bit; it shows that
-!         only B differs
-! Each result is the copied word's bit 18 alone, right-justified: 1 is ready.
-! FAILS ON THE BLUESPEC MODEL (B is 0; read from its source, not run) AND ON THE
-! EMULATOR, --manual too, as of 2026-12-25.  NOT registered in
-! tests/run_tests.sh: it is the acceptance test for the fix.  Hand-written, not
-! IBM's code.  Channel 35 is the model's console.
+! THE STATUS BITS OF A CONTROL WORD FROM STORAGE ARE NOT THE UNIT'S.
+! docs/model_vs_manual.md, 14.  Reference Manual printed p.107 (PDF 110, read in the
+! page image), bits 18 to 24 of a control word: "When obtaining a control word from
+! core storage, the exchange ignores these bits and treats them as if they were zero.
+! Inside the exchange, however, these same bit positions are used to retain the status
+! bits"; and "18. Unit Ready.  This bit is on whenever the unit is in condition to
+! accept an instruction from the computer or is executing an operation."
+! IBM's CODE DECIDES IT TOO: SSIP reads bit 18 of the console's control word before
+! every message (ja_ua1_ssip PDF pp.25-26, 43) and types nothing when it is off; UC1A
+! goes on with a READ whose control word is a copy with End Exception and Channel
+! Signal on in it (ja_uc1a PDF p.16, 433.40-437.40).
+! Each result is the copied word's bits 18-24, right-justified: Unit Ready EPGK UK EE
+! EOP CS SEOP, so 64 is Unit Ready alone.
+!     A   the console before anything is written                          64
+!     B   after a WRITE(SEOP) whose control word has zeros in bits 18-24  64
+!     C   after one whose control word has ones in bits 18-24             64
+!     D   after a chained WRITE whose second control word has them all on 64
+!     E   the card reader after a READ(SEOP) like C's                     64
+!     F   the printer after a WRITE(SEOP) like B's                        64
+!     G   the console after a WRITE, not SEOP, like C's: its own EOP      68
+! (Until 2026-12-28 the deck had A, B and a C with bit 18 alone on.)
+! OBSERVED.  Before the fix (2026-12-28), on the model: B 0, C, D and E 126, F 0, G 126.
+! The emulator gave the same.
+! INJECTION, OBSERVED on the model: cwReady returning the control word as it is -> B and
+! F (0).
         SLC, (8)4100.0
-START   CCW, 17.32, W1
+START   CCW, 17.32, WA
         W(SEOP), 17.32, CWZ
-        CCW, 17.32, W2
-        W(SEOP), 17.32, CWR
-        CCW, 17.32, W3
-        L(BU,1), W1+.18
+        CCW, 17.32, WB
+        W(SEOP), 17.32, CWN
+        CCW, 17.32, WC
+        REL(SEOP), 17.32
+        W(SEOP), 17.32, CWH
+        CCW, 17.32, WD
+        REL(SEOP), 17.32
+        RD(SEOP), 16.0, CWN
+        CCW, 16.0, WE
+        REL(SEOP), 16.0
+        W(SEOP), 16.32, CWZ
+        CCW, 16.32, WF
+        W, 17.32, CWN
+        CCW, 17.32, WG
+        REL(SEOP), 17.32
+        L(BU,7), WA+.18
         ST(BU,64), A
-        L(BU,1), W2+.18
+        L(BU,7), WB+.18
         ST(BU,64), B
-        L(BU,1), W3+.18
+        L(BU,7), WC+.18
         ST(BU,64), C
+        L(BU,7), WD+.18
+        ST(BU,64), D
+        L(BU,7), WE+.18
+        ST(BU,64), E
+        L(BU,7), WF+.18
+        ST(BU,64), F
+        L(BU,7), WG+.18
+        ST(BU,64), G
 PASS    BEW, $
-        SLC, (8)4200.0
+        SLC, (8)4240.0
 CWZ     CW(CR), TEXT, 4, 0
-CWR     DD(BU,64), (8)0010421000000004000000   ! CWZ with bit 18 on
-        SLC, (8)4210.0
+CWN     DD(BU,64), (8)0010521770000004000000   ! CWZ with bits 18-24 on
+CWH     CW(CCR), TEXT, 2, CWN
+        SLC, (8)4250.0
 TEXT    DD(BU,64), 0, 0, 0, 0
         SLC, (8)4300.0
 A       DD(BU,64), 0
 B       DD(BU,64), 0
 C       DD(BU,64), 0
-W1      DD(BU,64), 0
-W2      DD(BU,64), 0
-W3      DD(BU,64), 0
+D       DD(BU,64), 0
+E       DD(BU,64), 0
+F       DD(BU,64), 0
+G       DD(BU,64), 0
+WA      DD(BU,64), 0
+WB      DD(BU,64), 0
+WC      DD(BU,64), 0
+WD      DD(BU,64), 0
+WE      DD(BU,64), 0
+WF      DD(BU,64), 0
+WG      DD(BU,64), 0
         END, START

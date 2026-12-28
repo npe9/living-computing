@@ -32,6 +32,7 @@ const READY: u32 = 45; const CW_EPGK: u32 = 44; const CW_UK: u32 = 43; const CW_
 const CW_EOP: u32 = 41; const CW_CS: u32 = 40; const CW_SEOP: u32 = 39; const CHAIN: u32 = 38;
 const MULTIPLE: u32 = 37; const SKIP: u32 = 36;
 const STATUS: u64 = 0x1f << CW_CS;
+const STATUS_SEOP: u64 = STATUS | 1 << CW_SEOP;
 impl Cw {
     fn get(&self, b: u32) -> bool { self.0 >> b & 1 == 1 }
     fn put(&mut self, b: u32, v: bool) { if v { self.0 |= 1 << b } else { self.0 &= !(1 << b) } }
@@ -322,9 +323,7 @@ impl Machine {
             0b100 => {
                 // Bit 18 is on "whenever the unit is in condition to accept an
                 // instruction" (p.107), which every unit but a tape always is here.
-                if !cw.get(READY) && dev != TAPE && self.differs("COPY CONTROL WORD gives Unit Ready as the unit is (p.107); the model gives what the last control word from storage had") {
-                    cw.put(READY, true);
-                }
+                if dev != TAPE { cw.put(READY, true); }
                 // The disk gives the data word address and the count only (p.158).
                 if dev == DISK { cw.0 &= !(0x3ff << 36) & !(A18 as u64); }
                 self.wr.push((a2, cw.0)); // address monitoring is not for I/O (p.112)
@@ -337,7 +336,9 @@ impl Machine {
                     cw.put(CW_EOP, true);
                 } else {
                     cw = Cw(self.read(a2));
-                    self.no_status(&mut cw);
+                    // "When obtaining a control word from core storage, the
+                    // exchange ignores" its status bits (p.107).
+                    cw.0 &= !STATUS;
                     cw.put(CW_SEOP, seop);
                     if dev == DISK {
                         for b in [CHAIN, MULTIPLE, SKIP] { cw.put(b, false); }
@@ -368,14 +369,6 @@ impl Machine {
         self.io.cw[TAPE] = cw;
         self.transfer(Xfer { dev: TAPE, write: false, mem: 4, at: 0, left: 1, seop: true, skip: false,
             until_mark: false, fill: false, ipl: Some(0) })
-    }
-
-    /// "When obtaining a control word from core storage, the exchange ignores"
-    /// its status bits "and treats them as if they were zero" (p.107).
-    fn no_status(&mut self, cw: &mut Cw) {
-        if cw.0 & STATUS != 0 && self.differs("the status bits of a control word from storage are ignored (p.107); the model keeps them") {
-            cw.0 &= !STATUS;
-        }
     }
 
     /// One data transmission, to its end (rl_io).
@@ -478,20 +471,22 @@ impl Machine {
             x.at += 1;
             if !x.until_mark && !x.fill { cw.set_addr(x.mem + 1); cw.set_count(x.left); }
             x.mem = x.mem + 1 & A18;
+            // An END code past the first three words, which are the lights'.
+            let con_end = x.write && x.dev == CONSOLE && self.io.con.out > 3
+                && self.io.typed.last().is_some_and(|w| w.to_be_bytes().contains(&KBD_END));
+            if con_end && cw.get(MULTIPLE) && (x.left > 0 || cw.get(CHAIN)) {
+                // In the multiple-block mode a new WRITE begins (p.155).
+                let c = &mut self.io.con;
+                (c.out, c.lights, c.display, c.bin) = (0, 0, 0, 0);
+            }
             if x.until_mark {
                 if !mark { continue; }
                 cw.put(CW_EE, true);
             } else if key != 0 {
                 if key == KBD_ERASE { cw.put(CW_EE, true); } // p.150
-            } else if x.write && x.dev == CONSOLE && self.io.con.out > 3 && (x.left > 0 || cw.get(CHAIN))
-                && self.io.typed.last().is_some_and(|w| w.to_be_bytes().contains(&KBD_END))
-                && self.differs("a console WRITE ends at its END code, whatever the count, or in the multiple-block mode begins anew (p.155); the model goes on") {
-                if cw.get(MULTIPLE) && x.left > 0 {
-                    let c = &mut self.io.con;
-                    (c.out, c.lights, c.display, c.bin) = (0, 0, 0, 0);
-                    self.io.cw[CONSOLE] = cw;
-                    continue;
-                }
+            } else if con_end && !cw.get(MULTIPLE) {
+                // A console WRITE ends at its END code (p.155), whatever the
+                // count and the chain flag (Figure 36, p.109).
                 cw.set_addr(cw.addr() + 2);
             } else if x.left > 0 {
                 self.io.cw[x.dev] = cw;
@@ -504,13 +499,14 @@ impl Machine {
                 x.fill = true;
                 continue;
             } else if cw.get(CHAIN) && !(x.dev == TAPE && x.fill) {
+                let status = cw.0 & STATUS_SEOP;
                 cw = Cw(self.read(cw.0 as u32 & A18));
-                self.no_status(&mut cw);
+                cw.0 = cw.0 & !STATUS_SEOP | status;
                 self.io.cw[x.dev] = cw;
                 // The start is at the address in the control word in location 4,
                 // the first one the load brought (p.126 step 5).
                 x.ipl = match x.ipl {
-                    Some(a) if a != 0 && a != cw.addr() && self.differs("a chained INITIAL PROGRAM LOAD starts at its first control word's address (p.126 step 5); the model starts at the last one's") => Some(a),
+                    Some(a) if a != 0 => Some(a),
                     Some(_) => Some(cw.addr()),
                     None => None,
                 };

@@ -409,6 +409,11 @@ WordAddr chanConsole = 35;
 // A FULL 32-CHANNEL EXCHANGE IS MODELLED.  Printed p.104: "The minimum is
 // eight ... in groups of eight up to 24 additional, or a total of 32
 // channels."  A machine with a partial exchange would be expressed here.
+function ControlWord cwReady(ControlWord c);
+  c.unitReady = 1;
+  return c;
+endfunction
+
 function Bool channelInstalled(WordAddr ch) =
   (ch >= 32 && ch <= 63) || (ch == chanDisk);
 
@@ -679,6 +684,10 @@ interface StretchIO;
   //     given immediately", so nothing waits for it).
   //   the rest -- what an operator would see, read by the bench.
   method Action consoleWriteBegin();
+  // The words this console WRITE has been given, 3 for three or more.  Past
+  // the third they are typed, and an END code among them ends the operation
+  // (StretchCore rl_io).
+  method Bit#(2) consoleOutWords();
   method Action consoleControl(Bit#(9) code);
   method Word64 consoleKeyLights();    // word 0's lights, as READ sees them
   method Word64 consoleNumDisplay();   // 16 digit codes, p.152's table
@@ -1210,6 +1219,7 @@ module mkStretchIO(StretchIO);
   endmethod
   method Bool consoleKbdEnabled() = kbdEnabled;
   method Bool consoleKbdInUse() = kbdEnabled || kbdActive || kbdWordDone;
+  method Bit#(2) consoleOutWords() = conOutWord;
   method Action consoleWriteBegin();
     conBeginW.send;
   endmethod
@@ -1226,9 +1236,15 @@ module mkStretchIO(StretchIO);
   method Bit#(16) consoleGongs() = gongCount;
 
   method ControlWord readChanCW(WordAddr ch);
+    // BIT 18 IS THE UNIT'S, never the program's: printed p.107, "Unit Ready.
+    // This bit is on whenever the unit is in condition to accept an
+    // instruction from the computer or is executing an operation."  The
+    // reader, the printer and the console always are, here.  (Until
+    // 2026-12-28 these gave the bit the last control word from storage had:
+    // decks/mvm_unit_ready.strap.)
     case (kindOf(ch))
-      DevReader:  return readerCW;
-      DevPrinter: return printerCW;
+      DevReader:  return cwReady(readerCW);
+      DevPrinter: return cwReady(printerCW);
       DevTape:    begin
                     // bit 18 is the SELECTED unit's (p.107, p.120)
                     ControlWord c = tapeCW;
@@ -1236,7 +1252,7 @@ module mkStretchIO(StretchIO);
                     return c;
                   end
       DevDisk:    return diskCW;
-      DevConsole: return consoleCW;
+      DevConsole: return cwReady(consoleCW);
       // An exchange channel with no unit: only COPY CONTROL WORD and
       // RELEASE SEOP get here (StretchExecute).  Unit Ready is off (p.107); nothing has
       // ever been accepted for it, so the rest is as at power on.

@@ -28,16 +28,13 @@ STAND-INS, in the running copies only:
   channels  TC1 32 -> 34 in TP LD1, the reader 36 -> 32, the console 39 -> 35.  The control
             routine finds its own tape channel, by the refill address 765432 left in
             the exchange, and is not changed.
-  case 14   (docs/model_vs_manual.md) bit 18 set in the console's control words; the two
-            tests of the reader's (242.4, 331.0) made NOPs; and at 437.4, where a READ is continued with the control word just
-            copied from the exchange, a patch (541.0-543.0) clears its bits 19-23 first
-            (bits 19-23 are the page's rule too: with EE and CS left on, TP LD1 would
-            read again with a count of zero)
-  case 16   the first record is read by a four-instruction starter with IBM's "SIMULATE
-            IPL" control word (757.0), not by the IPL key: the model's IPL starts a
-            chained record at the wrong word
-  case 17   the control routine's message has count zero and ends by its END code; the
-            running copy has the count 5
+  switches  the runs of the reel begin with a four-instruction starter using IBM's
+            "SIMULATE IPL" control word (757.0), so that word 4 can hold the switch
+            settings; the IPL key leaves the tape's first word there.  "ipl" presses
+            the key itself.
+Until 2026-12-28 there were three more, for faults of the model that are gone
+(docs/model_vs_manual.md cases 14, 16 and 17): Unit Ready set in control words, tests of
+it made NOPs and bits 19-23 cleared; no run from the IPL key; the count 5 for zero.
   operator  refills the reader, 32 words at a time, when TP LD1 waits for it (RDWT1)
 TP LD1 (MDYW, "WAIT FOR CHAN SIGS") and the end record (114.0) wait for the signal a
 rewind ends with (Ref. Manual p.132).  Until 2026-12-26 the test gave it by hand.
@@ -61,24 +58,7 @@ import cards as hollerith
 from strap_asm import assemble
 
 NOP = 0x00001800
-READY = 1 << 45
 ROOM = 32                                           # the model's reader, words
-PATCH = """
-        SLC, (8)242.40
-        NOP
-        NOP
-        SLC, (8)331.0
-        NOP
-        NOP
-        SLC, (8)437.40
-        B, (8)541.0
-        NOP
-        SLC, (8)541.0
-        CM0000(BU,5), (8)443.23
-        RD(SEOP), 16.0, (8)443.0
-        B, (8)440.40
-        END, (8)541.0
-"""
 STARTER = """
         SLC, (8)40.0
 START   RD(SEOP), 17.0, CW
@@ -90,15 +70,6 @@ CW      CW(CCR), CW, 1, CW                  ! 757.0's, "SIMULATE IPL"
 CWT     DD(BU,64), 0
         END, START
 """
-
-
-def overlay(words, source, sites):
-    """Put the assembled half-words at `sites` over `words`."""
-    half = dict(di.halves(assemble(source)))
-    for site in sites:
-        hw = int(site.split(".")[0], 8) * 2 + (site.endswith(".4"))
-        sh = 0 if hw & 1 else 32
-        words[hw // 2] = words.get(hw // 2, 0) & ~(0xFFFFFFFF << sh) | half[hw] << sh
 
 
 def control_card(ident, exit_at):
@@ -123,7 +94,6 @@ def programs():
     prog = di.load("ssip")
     ssip = dict(prog.words)
     di.relocate(ssip)
-    di.control_word_ready(ssip, prog)
     head = ssip[0o1300]
     count = head >> 18 & 0x3FFFF
     one = [head] + [ssip.get(a, 0) for a in range(0o1301, 0o1301 + count)]
@@ -143,9 +113,6 @@ def tape_loader():
     w = {a: prog.words.get(a, 0) for a in range(0o77, 0o763)}
     if di.relocate(w, 32, 34) == 0 or di.relocate(w, 36, 32) == 0 or di.relocate(w, 39, 35) == 0:
         raise SystemExit("FAIL an I/O instruction is missing")
-    for name in ("CNSCW", "TY"):
-        w[prog.symtab[name] // 64] |= READY
-    w[prog.symtab["TY"] // 64] |= 5 << 18
     return prog, w
 
 
@@ -161,8 +128,6 @@ def main():
     prog, w = tape_loader()
     sym = lambda n: prog.symtab[n] // 32
     record_head = {a: w[a] for a in range(0o577, 0o761)}
-    overlay(w, PATCH, ["242.4", "243.0", "331.0", "331.4", "437.4", "440.0", "541.0", "541.4", "542.0",
-                       "542.4", "543.0"])
     prog.words = w
     w[0], w[4] = 0, 0
     prog.end_pc = sym("START")
@@ -228,8 +193,7 @@ def main():
         expect("select: switch 1 passes over program 0", got == ["01. SMFF1C"], repr(got))
         log = ul1.bench(starter, [], ipl=True, pc_check=None, step_cap=2_000, stop_at_pc=0o100 * 2,
                         env={"STRETCH_TAPE": path})
-        print("FINDING case 16 (not checked): INITIAL PROGRAM LOAD of the reel "
-              + ("starts at 100, as the page says" if "STOPPED DELIBERATELY" in log else "does not start at 100"))
+        expect("ipl: INITIAL PROGRAM LOAD of the reel starts at 100", "STOPPED DELIBERATELY" in log)
     if fails:
         print(f"{fails} TEST(S) FAILED")
         return 1

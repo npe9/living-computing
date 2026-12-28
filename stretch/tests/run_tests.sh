@@ -2497,6 +2497,7 @@ run "INITIAL PROGRAM LOAD from a host file, 19 words (boot_plan.md M0+M1)" ./run
 # the symptom is a tape that reads zeros, not a compile error.
 
 run "INITIAL PROGRAM LOAD: the machine boots from a tape image (Ref. Man. printed p.126)" ./run_ipl_test.sh StretchIplTb
+run "A chained INITIAL PROGRAM LOAD starts at its first control word's address (Ref. Man. p.126 step 5)" ./run_ipl_test.sh StretchIplChainTb chain
 # THE MACHINE LOADS ITSELF.  docs/boot_plan.md M1's exit test, and it
 # transcribes nothing: ../decks/ipl_boot.strap is three instructions
 # written here, assembled here, wrapped by mktape.py's own
@@ -3033,6 +3034,11 @@ run "CONSOLE: THE KEYBOARD READ AFTER THE SWITCH WORDS, ENTER/END/ERASE/SIGNAL (
     "CL:keylights:keylights=0x4321" "CL:display_off:display=0" "CL:binlights_off:binlights=0" \
     "CL:wait_off:wait=0" "CL:enter_off:enter=0" "CL:kbd_disabled:kbd=0" "CL:reserved_on:reserved=1" \
     "PC=426"
+run "Unit Ready is the unit's and a control word's status bits are ignored (Ref. Man. p.107)" ./run_program.sh ../decks/mvm_unit_ready.strap StretchMvmReadyTb \
+    "A:0o4300=64" "B:0o4301=64" "C:0o4302=64" "D:0o4303=64" "E:0o4304=64" "F:0o4305=64" "G:0o4306=68"
+run "A console WRITE ends at its END code, or begins anew with the multiple flag (Ref. Man. p.155)" ./run_program.sh ../decks/mvm_console_end.strap StretchMvmConEndTb \
+    "A:0o4300=3" "B:0o4301=0" "C:0o4302=3" "D:0o4303=0" "E:0o4304=0" "F:0o4305=2188" "CL:lamps:keylights=6" \
+    "CL:disp:display=7" "CNEUTRAL=0xffffffffffffffff"
 
 # A NEGATIVE EFFECTIVE ADDRESS IS USED BY ITS MAGNITUDE (RefMan printed
 # p.21 PDF 24, p.45 PDF 48; BR "absolute value" p.40 PDF 43), and LVE

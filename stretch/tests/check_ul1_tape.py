@@ -33,8 +33,8 @@ punch: it is a second IBM program, besides MCP's loader, that reads its cards.
           lower boundary register, UL1 hanging at HGUP1 or HGUP2.
 
 The reader is on channel 36 in UL1 ($RDR) and on 32 in the model; diag_image's
-relocate() changes the two instructions.  SSIP's console, and bit 18 of its control
-words, as in check_ssip_run.py.  THE OPERATOR (OURS) refills the reader after
+relocate() changes the two instructions.  SSIP's console as in
+check_ssip_run.py.  THE OPERATOR (OURS) refills the reader after
 every second card (at LDR2+2.0, the READ over), since the model's reader holds 32 words;
 no channel signal, as the real hopper would not have run out (gen_tb.py, `refills`).
 
@@ -70,7 +70,6 @@ def program():
     prog = di.load("ssip")
     ssip = dict(prog.words)
     di.relocate(ssip)
-    di.control_word_ready(ssip, prog)
     words.update(ssip)
     words.update({a: di.ident(t) for a, t in IDENTS.items()})
     return words, start, stop

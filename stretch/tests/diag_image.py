@@ -8,16 +8,12 @@ SEN ...) and, at its PASS label, a halt that is OURS.  join() keeps from each de
 only its own code, from its entry up to PASS, and its constants; the next block's
 code goes where the halt was.  Only the last PASS halt stays.
 
-Two things are changed in the running copy of SSIP, never in decks/ssip.strap:
+One thing is changed in the running copy of SSIP, never in decks/ssip.strap:
 
   channel  SSIP's typewriter is wired into its sixteen I/O instructions as unit
            19.32, channel 39 ("THERE IS A UNIT ON C39", PDF p.43).  The model has
            its console on channel 35 (StretchIO.bsv chanConsole).  relocate()
            rewrites the channel in those sixteen left addresses.  CHOSEN.
-  ready    control_word_ready() sets bit 18 in SSIP's four console control
-           words.  A STAND-IN for a rule the model lacks: docs/model_vs_manual.md
-           case 14.  Harmless on a machine that has the rule (Reference Manual
-           p.107: the exchange "ignores these bits").
 """
 import os
 import sys
@@ -30,7 +26,6 @@ from strap_asm import assemble                      # noqa: E402
 DECKS = os.path.join(HERE, "..", "decks")
 CODE = (0o10000 * 2, 0o21747 * 2)                   # jb_af1c's routines, half-words
 SSIP = (0o1300, 0o2732)                             # SSIP, words
-CONSOLE_CWS = ("DPET17", "DINT14", "DSIPM5", "DSIPM7")
 CHARS = {code: ch for ch, code in charsets.IQS.items()}
 
 
@@ -75,11 +70,6 @@ def relocate(words, old=39, new=35):
     return n
 
 
-def control_word_ready(words, prog):
-    for name in CONSOLE_CWS:
-        words[prog.symtab[name] // 64] |= 1 << 45
-
-
 def ident(text):
     """(IQSZ)DD(BU,64,8),text   Z"""
     v = 0
@@ -91,8 +81,8 @@ def ident(text):
 def messages(log):
     """What the operator reads: one string a WRITE.  The typewriter ignores a
     message's first three words (lights and display, Reference Manual p.155) and
-    in single-block mode stops at the END code, FE (p.156); the model types on, so
-    the reading stops there here.  A new message is known by its three zero words."""
+    in single-block mode stops at the END code, FE (p.155), as the model does since
+    2026-12-28.  A new message is known by its three zero words."""
     import re
     words = [int(h, 16) for h in re.findall(r"^CONSOLE_TYPED ([0-9a-f]{16})", log, re.M)]
     out, i = [], 0
