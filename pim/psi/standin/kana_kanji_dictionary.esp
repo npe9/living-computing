@@ -36,6 +36,9 @@ class kana_kanji_dictionary has
 % OURS representation: the dictionary file's text (0 until first read),
 % its length.
 attribute text := 0, size := 0;
+% OURS representation: the choices made, the last first, {Reading, Text}
+% strings (:learn/3), at most 200.
+attribute learned := [];
 
 % :loaded(#kana_kanji_dictionary) -- OURS selector: the dictionary file
 % is in the file system (read once, kept); fails when it is not.
@@ -44,13 +47,61 @@ attribute text := 0, size := 0;
 
 % :candidates(#kana_kanji_dictionary, Reading, Cands) -- OURS selector:
 % Cands, the strings of the line for Reading (a list of JIS codes), in the
-% line's order; fails when the reading has no line (or no dictionary).
+% line's order, but for what was chosen before (:learn/3); fails when the
+% reading has no line (or no dictionary).
 % INTERPOLATED (selector and body OURS): see THE DICTIONARY; pmacs.md §9 row J.
 :candidates(Class, Reading, Cands) :-
         dictionary(Class, S, N),
         find(S, N, Reading, 0, N, LS),
         after_reading(S, LS, I),
-        cands(S, N, I, Cands);
+        cands(S, N, I, Cands0),
+        last_first(Class, Reading, Cands0, Cands);
+
+% THE KINDS OF CONVERSION (2026-12-28), RECONSTRUCTED-FROM-MANUAL: TM-090 PDF
+% p72-73 (TM-090-36, "kana-kanji conversion", IPSJ 30th convention, 1985),
+% the paper of the lost module.  PRINTED, §4: 1 phrase conversion (文節変換,
+% one phrase), 2 word (単語変換), 3 kanji (漢字変換), 4 by JIS row-cell code
+% (JIS区点コード入力), 5 by JIS code (JIS漢字コード入力), 6 hiragana, 7
+% katakana; phrase conversion by longest match; a word dictionary of 35,000
+% words and a separate kanji dictionary of the first and second levels;
+% learning is last in, first out.  Fig. 2's key help: `pf0=KANJI、pf1=TANGO、`.
+% OURS: with one dictionary here, a kanji conversion gives its candidates of
+% one character and a word conversion those of more.
+
+% :learn(#kana_kanji_dictionary, Reading, Text) -- the candidate Text (a
+% string) was chosen for Reading (codes): from now on it comes first (last in,
+% first out, PRINTED).  Kept in memory only, as the dictionary is (INFERENCE).
+% INTERPOLATED (selector OURS; behaviour PRINTED, TM-090 PDF p73).
+:learn(Class, Reading, Text) :-
+        codes_string(Reading, R), melt(Class!learned, L0),
+        forgotten(L0, R, Text, 199, L1), freeze([{R, Text} | L1], F), Class!learned := F;
+
+% :kanji(#kana_kanji_dictionary, Reading, Cands): PF0, the candidates of one
+% character; fails when there is none.
+% INTERPOLATED (selector OURS; the kind PRINTED, TM-090 PDF p73).
+:kanji(Class, Reading, Cands) :-
+        :candidates(Class, Reading, Cs), of_length(Cs, one, Cands), Cands \== [];
+
+% :words(#kana_kanji_dictionary, Reading, Cands): PF1, those of two or more.
+% INTERPOLATED (selector OURS; the kind PRINTED, TM-090 PDF p73).
+:words(Class, Reading, Cands) :-
+        :candidates(Class, Reading, Cs), of_length(Cs, more, Cands), Cands \== [];
+
+% :phrase(#kana_kanji_dictionary, Reading, Cands): one phrase, the longest
+% match converted and the kana after it (its particles) kept.  The grammar
+% check, prefixes, suffixes and numerals (PRINTED) are not built.
+% INTERPOLATED (selector OURS; the kind PRINTED, TM-090 PDF p73).
+:phrase(Class, Reading, Cands) :-
+        :longest(Class, Reading, K, Cs), after(Reading, K, Rest), ended(Cs, Rest, Cands);
+
+% :character(#kana_kanji_dictionary, kuten / jis, Digits, Text): the character
+% of a four-digit row-cell code, or of a four-digit hexadecimal JIS code;
+% fails for anything else.
+% INTERPOLATED (selector OURS; the kinds PRINTED, TM-090 PDF p73).
+:character(_, Kind, Digits, Text) :-
+        hexes(Digits, [A, B, C, D]), code_of(Kind, A, B, C, D, Hi, Lo),
+        Hi >= 16#"21", Hi =< 16#"7E", Lo >= 16#"21", Lo =< 16#"7E",
+        value(Hi * 256 + Lo, Code), codes_string([Code], Text);
 
 % :longest(#kana_kanji_dictionary, Codes, K, Cands) -- OURS selector: the
 % longest first part of Codes, K codes (at most 12), that has a line, and
@@ -61,7 +112,8 @@ attribute text := 0, size := 0;
 :longest(Class, Codes, K, Cands) :-
         dictionary(Class, S, N),
         count(Codes, 0, L), least(L, 12, K0),
-        longest(S, N, Codes, K0, K, Cands);
+        longest(S, N, Codes, K0, K, Cands0),
+        first(Codes, K, Reading), last_first(Class, Reading, Cands0, Cands);
 
 % :romaji(#kana_kanji_dictionary, Codes, Kana) -- OURS selector: Codes
 % (JIS codes) read as romaji (see THE ROMAJI): Kana the codes made; codes
@@ -79,6 +131,60 @@ attribute text := 0, size := 0;
 :katakana(_, Codes, Kata) :- katakana(Codes, Kata);
 
 local
+
+% the candidates chosen before for Reading first, the last chosen foremost
+last_first(Class, _, Cs, Cs) :- Class!learned == [], !;
+last_first(Class, Reading, Cs, Out) :-
+        codes_string(Reading, R), melt(Class!learned, L), chosen_of(L, R, Cs, Out);
+
+chosen_of([], _, Cs, Cs) :- !;
+chosen_of([{R1, T} | L], R, Cs, [T | Out]) :- equal_string(R1, R), without(Cs, T, Cs1), !,
+        chosen_of(L, R, Cs1, Out);
+chosen_of([_ | L], R, Cs, Out) :- chosen_of(L, R, Cs, Out);
+
+% Cs without the string T; fails when it is not there
+without([C | Cs], T, Cs) :- equal_string(C, T), !;
+without([C | Cs], T, [C | Out]) :- without(Cs, T, Out);
+
+forgotten([], _, _, _, []) :- !;
+forgotten(_, _, _, 0, []) :- !;
+forgotten([{R1, T1} | L], R, T, N, Out) :- equal_string(R1, R), equal_string(T1, T), !,
+        forgotten(L, R, T, N, Out);
+forgotten([X | L], R, T, N, [X | Out]) :- forgotten(L, R, T, N - 1, Out);
+
+of_length([], _, []) :- !;
+of_length([C | Cs], one, [C | Out]) :- string(C, 1, _), !, of_length(Cs, one, Out);
+of_length([C | Cs], more, [C | Out]) :- string(C, N, _), N > 1, !, of_length(Cs, more, Out);
+of_length([_ | Cs], Which, Out) :- of_length(Cs, Which, Out);
+
+after(Cs, 0, Cs) :- !;
+after([_ | Cs], K, R) :- after(Cs, K - 1, R);
+
+ended([], _, []) :- !;
+ended([C | Cs], Rest, [T | Out]) :-
+        string(C, N, _), string_codes(C, 0, N, A), append(A, Rest, B), codes_string(B, T),
+        ended(Cs, Rest, Out);
+
+string_codes(_, N, N, []) :- !;
+string_codes(S, I, N, [C | Cs]) :- string_element(S, I, C), string_codes(S, I + 1, N, Cs);
+
+codes_string(Cs, S) :- count(Cs, 0, N), new_string(S, N, 16), codes_put(Cs, S, 0);
+codes_put([], _, _) :- !;
+codes_put([C | Cs], S, I) :- set_string_element(S, I, C), codes_put(Cs, S, I + 1);
+
+hexes([], []) :- !;
+hexes([C | Cs], [X | Xs]) :- hex(C, X), hexes(Cs, Xs);
+hex(C, X) :- C >= 16#"2330", C =< 16#"2339", !, value(C - 16#"2330", X);
+hex(C, X) :- C >= 16#"2361", C =< 16#"2366", !, value(C - 16#"2357", X);
+hex(C, X) :- C >= 16#"2341", C =< 16#"2346", !, value(C - 16#"2337", X);
+hex(C, X) :- C >= 48, C =< 57, !, value(C - 48, X);
+hex(C, X) :- C >= 97, C =< 102, !, value(C - 87, X);
+hex(C, X) :- C >= 65, C =< 70, value(C - 55, X);
+
+% row 1-94, cell 1-94: 16#"20" more each
+code_of(kuten, A, B, C, D, Hi, Lo) :- !, A < 10, B < 10, C < 10, D < 10,
+        value(A * 10 + B + 32, Hi), value(C * 10 + D + 32, Lo);
+code_of(jis, A, B, C, D, Hi, Lo) :- value(A * 16 + B, Hi), value(C * 16 + D, Lo);
 
 katakana([], []);
 katakana([C | Cs], [K | Ks]) :- C >= 16#"2421", C =< 16#"2473", !,

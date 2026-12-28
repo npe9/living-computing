@@ -624,7 +624,7 @@ methods (86 before): the ten new ones of §5.
 | capability | source | why not |
 |---|---|---|
 | the input cursor 「 | CIL workspace.tex:201-203 | the cursor is the window system's block (window.md), as the museum video shows it after the conversion (`人工知能█`, simpos.wmv@114, SCREENSHOT); owner decision 2 (2026-12-12) keeps the block cursor and draws the mark and the input start in reverse video beside it (§4.2) |
-| PF1, PF2, PF5, PF6 (MANAGE_KEY) | IPSJ 36239 p6 key help | what they do is not printed; they beep (§9.6 (b)). Owner decision O1 |
+| PF5, PF6 (MANAGE_KEY) in Pmacs | IPSJ 36239 p6 key help; TM-090 PDF p73 | conversion by code has no typed digits there; they beep. In the keyboard handler all of PF0-PF6 work since 2026-12-28 (§9.6 (b)) |
 | PF16, the candidate menu, in the keyboard handler | IPSJ 36239 p6 key help `MENU(PF16)` | the handler runs in the coordinator's event loop, which a menu read would block; it beeps. Pmacs's own conversion has the menu |
 | over 100 commands | IPSJ §2 | the count is printed, the list is not; the stand-in bound 78 keys and menu items until 2026-12-26, and binds 111 commands since (§9.7). each command added belongs to a capability a source names |
 
@@ -766,7 +766,24 @@ While the handler is on:
 INFERENCE throughout, except the band's look (SCREENSHOT) and that every
 window gets the conversion (PROSE).
 
-**PF0-PF6, MANAGE_KEY** (in the handler and in Pmacs's choice): PF0 is
+**The module's own paper** (2026-12-28): TM-090 PDF p72-73 (TM-090-36,
+「カナ漢字変換」, IPSJ 30th convention, 1985). PRINTED: the letters are buffered until a function
+key orders a conversion; seven kinds (phrase, word, kanji, by JIS row-cell code, by
+JIS code, hiragana, katakana); Fig. 2's key help `pf0=KANJI、pf1=TANGO、`; learning, last in,
+first out; phrase conversion by longest match. So now:
+
+| Key | Kind | Label |
+|---|---|---|
+| PF0, PF1 | kanji (one character), word (more than one) | PRINTED; the split of one dictionary by length OURS |
+| PF2, PF3, PF4 | phrase, hiragana, katakana | the kinds PRINTED; the keys INFERENCE (36239 p6's order) |
+| PF5, PF6 | row-cell code, JIS code (the handler only) | the kinds PRINTED; the keys INFERENCE |
+
+What is chosen comes first the next time, in the handler and in Pmacs
+(`kana_kanji_dictionary` learn/3), for the session. Not built: prefixes, suffixes,
+numerals and the grammar check. This answers owner decision O1. The rest of this
+section is the state of 2026-12-14.
+
+**PF0-PF6, MANAGE_KEY** (2026-12-14; in the handler and in Pmacs's choice): PF0 is
 kanji conversion (the first candidate), PF3 hiragana (the reading), PF4
 katakana (`kana_kanji_dictionary katakana/3`: JIS row 4 to row 5).
 INFERENCE: the keys taken as the kinds that 36239 p6's screen lists, in
@@ -799,7 +816,8 @@ alone. LABEL: OURS (the fix); the expected screen HELD
 
 `python3 tools/inject_run.py tools/injections/pmacs_followups.json` (the
 pim-inject-run skill; tests `psi/test_pmacs_followups.py`).
-14 injections, all caught:
+14 injections, all caught (`pmacs_pf3_kanji` was replaced on 2026-12-28 by nine for TM-090's
+conversions, OBSERVED then, all caught; see the JSON):
 
 | injection | the bug planted | tests that fail (OBSERVED) |
 |---|---|---|
@@ -814,7 +832,6 @@ pim-inject-run skill; tests `psi/test_pmacs_followups.py`).
 | handler_other_key_dropped | a key that ends a choice is not typed | test_handler_other_key_and_off |
 | handler_return_converts | RETURN on bare letters converts instead of giving kana | test_handler_kana_and_cancel |
 | katakana_same_row | katakana/3 keeps JIS row 4 (hiragana) | test_handler_kana_and_cancel, test_manage_keys_pmacs |
-| pmacs_pf3_kanji | Pmacs's PF3 is kanji, not hiragana | test_manage_keys_pmacs |
 | label_font_kept | set_label_font/2 keeps the font on the window only | test_label_font_inner_form |
 | refresh_first_buffer | refresh/1 redisplays the window's first buffer | test_pressed_buffer_shown |
 
