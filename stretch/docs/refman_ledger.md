@@ -18,7 +18,7 @@ code, except F1 and F4, which registered decks pin.
 | differs (1b), (phase N) | already a step of `completion_plan.md` |
 | differs (recorded) | admitted in the code or bench, in no step of the plan |
 | untested | the code looks right or cannot be told, and no check would notice |
-| not modelled | nothing in the model can show it; the reason is given |
+| not modelled | nothing in the model can show it and no phase builds it: mostly error sources |
 | no-source | the page leaves it open |
 
 ## Count
@@ -26,23 +26,25 @@ code, except F1 and F4, which registered decks pin.
 | status | rows |
 |---|---:|
 | match | 153 |
-| differs | 219 |
+| differs | 258 |
 | - new, F1 to F9 | 28 |
 | - 1b | 48 |
-| - phase 3 | 54 |
-| - phase 4 | 39 |
-| - phase 5 | 48 |
+| - phase 3 | 60 |
+| - phase 4 | 41 |
+| - phase 5 | 78 |
+| - phase 8 | 1 |
 | - recorded | 2 |
 | untested | 58 |
-| not modelled | 68 |
+| not modelled | 29 |
 | no-source | 2 |
 | **all** | **500** |
 
 ## New faults found
 
 Ranked by what a program would notice. The model and the emulator agree in all nine, so
-neither can find them from the other. None was found in `completion_plan.md`,
-`model_vs_manual.md` or the emulator's own notes of differences. F1, F3 and F8 are touched by a code comment or a
+neither can find them from the other. None is recorded as a fault in `completion_plan.md`,
+`model_vs_manual.md`, `exchange_and_io.md`, `tape_unit_contract.md`, `bsv/README.md` or the emulator's notes of differences (searched by
+word; `NEXT.md` and `fidelity_plan.md` too). `exchange_and_io.md` quotes several of the same sentences without comparing the model. F1, F3 and F8 are touched by a code comment or a
 document that calls the behaviour a choice or a gap.
 
 **F1. EPGK comes with EOP; the manual says they are never on together** (p.114 left column; p.116
@@ -95,6 +97,7 @@ these three do give UNRJ; and a LOCATE to a dead control may never end (p.121).
 **F8. The card reader and the printer refuse CONTROL codes their pages list** (p.130; reader 016,
 017, 057, 116, 157, p.139; printer 016, 017, 116, p.145). Both give EPGK:
 `StretchExecute.bsv:7496-7499`; `io.rs:296`. The comment there says only that the model knows no function.
+The reader's own CE manual, printed p.62, has the same five codes (`card_reader_7503_7614.md` section 3.3).
 *Program:* CTL 017 to channel 32 or 33, then CCW: EOP alone expected; EPGK and EOP are on.
 
 **F9. The right half's index arithmetic loses bit 50** (p.111 right column: it runs over bits 32-50 and
@@ -118,7 +121,7 @@ data, because `strap_asm.py` drops the bit too. No IBM program held is known to 
 - **The end of the tape** (pp.133, 136, Fig. 41) is UK alone and a unit not ready. The model gives EE and
   EOP and stays ready, and `io_tape` CCWJ and CCWP pin that. Phase 3 must change them.
 - **The last card** (pp.140-141): EE comes with its own transfer, and then the reader is not ready. The model
-  gives EE one READ later and stays ready. IBM's reading loops depend on which it is.
+  gives EE one READ later and stays ready. The reader's CE manual, printed p.29, agrees with the page.
 - **The two addresses past a WRITE's area are not tested** (p.124). Nothing tests addresses today; 1b's AD and EPGK
   must not start to.
 - **The console decks pin Unit Ready off** (`console_keyboard` cck, ccx, ccs), so 1b's case 14 moves them.
@@ -129,13 +132,15 @@ Recorded; nothing should be changed for these without another source.
 
 - A control word address beyond storage in a READ or WRITE: AD (p.111) or EPGK (p.113 cause 4). p.108 gives AD
   for 0-31 only, and p.158 for the disk also only 0-31.
-- WRITE on a protected reel: EPGK and not executed (p.136), or UK and EOP (Fig. 41, p.138).
+- WRITE on a protected reel: EPGK and not executed (p.136), or UK and EOP (Fig. 41, p.138). MCP's error list, C22-6678-1
+  printed p.43, has EPGK (`tape_unit_contract.md` rule 35).
 - REWIND AND UNLOAD: no CS (p.132), but from the load point p.137 gives it CS before EOP as for REWIND.
 - UNRJ and a channel without a unit: p.112 against Fig. 40 (see F7).
 - RELEASE: p.116 speaks of the control word reset to zero, pp.120-121 of its status bits only. The model does the second.
 - The disk's longest access: 265 ms (p.157) or 180 ms (p.158).
-- Nothing printed: the "+2" after a disk WRITE (p.124 is about the exchange), and LOCATE to a reader, printer or console
-  giving EPGK, which rests on MCP printed p.5 ll.36-42.
+- Nothing printed here: the "+2" after a disk WRITE (p.124 is about the exchange), and LOCATE to a reader, printer or
+  console giving EPGK. The second has other sources: the reader's CE manual, printed p.76 (`card_reader_7503_7614.md`), MCP's
+  own error list, C22-6678-1 printed p.43 (`tape_unit_contract.md`), and MCP's listing, printed p.5 ll.36-42.
 
 ## Where the code is
 
@@ -155,12 +160,18 @@ The rows cite these by letter. "none" means that the code has no such test.
 | [F1]-[F9] | the new faults | above | above |
 | [ic] | the load and the instruction counter | StretchCore.bsv:2700-2722 | io.rs:524 |
 | [ipl] | what the load key does | StretchCore.bsv:3550-3562 | io.rs:350-357 |
+| [d1] | several disks, seek and rotation, access elimination | none: one disk, channel 0, StretchIO.bsv:423-425 | io.rs:20 |
+| [key] | unit keys, lights, hubs and not-ready states that are not built | none | none; the console's keys, io.rs:162-174 |
+| [lv] | drawing the display | none | none |
+| [mode] | ECC, parity and density modes, the long gap | tape codes accepted, no effect: StretchExecute.bsv:7534 | io.rs:275 |
 | [mu] | the multiple flag | never tested: StretchCore.bsv:2632 | io.rs:449, 471 only |
 | [ov] | overlap | the program waits in rl_io, StretchCore.bsv:2233 | io.rs:368 (all in one step) |
 | [pr] | the printer | 32 words, no lines: StretchExecute.bsv:7819-7827 | io.rs:338 |
+| [pu] | the 7553 punch | no such device: StretchIO.bsv:423-425 | io.rs:20 |
 | [rd] | the reader out of cards | StretchCore.bsv:2315-2348 | io.rs:374-383 |
 | [sb] | SPACE BLOCK, BACKSPACE FILE | StretchExecute.bsv:7619 | io.rs:278, 296 |
 | [sc] | the scanner | StretchCore.bsv:3045-3068 | io.rs:213-231 |
+| [t] | device times | none | none |
 | [tm] | a tape mark in a READ | StretchCore.bsv:2466 (stored as data) | io.rs:443-453 (right with --manual) |
 | [ur] | Unit Ready and bits 19-23 from core | StretchExecute.bsv:7760-7798 | io.rs:308-311, 361-365 |
 
@@ -223,7 +234,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 106.1 | Weights must fall with rising channel address | a programming rule | not modelled: no load is modelled; phase 4 |
+| 106.1 | Weights must fall with rising channel address | a programming rule no load is modelled [ov] | differs (phase 4) |
 | 106.2 | READ and WRITE name a channel and a control word that defines the area | io_reader_printer DEST0-2, PRINTER0-1 | match |
 | 106.3 | After each word the address goes up by one and the count down by one | io_reader_printer CCWA; io_tape CCWA, CCWB | match |
 | 106.4 | The control word in core is not changed by the transfer | no deck reads the core copy back | untested |
@@ -364,13 +375,13 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 114.5 | A WRITE ended by the unit can give EPGK for the word after the last | the read-ahead is not modelled [ov] | differs (phase 4) |
 | 114.6 | UK 1: data errors in five ways | - | not modelled: no error source |
 | 114.7 | UK 2: exchange failures for one channel | - | not modelled: no error source |
-| 114.8 | UK 3: a unit's failure, a card jam, broken tape | - | not modelled: no error source; phase 5 |
+| 114.8 | UK 3: a unit's failure, a card jam, broken tape | - | not modelled: no error source |
 
 ### p.115: UK, EE, EOP
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 115.1 | UK 4: the STOP key on some units | - | not modelled: no STOP key; phase 5 |
+| 115.1 | UK 4: the STOP key on some units | no STOP key [key] | differs (phase 5) |
 | 115.2 | UK for a data error comes with EOP at the end of the block, multiple or not | - | not modelled: no error source |
 | 115.3 | UK for a bad control code or selection address: with EOP, and no EPGK | - | not modelled: no error source |
 | 115.4 | UK for a malfunction: transfer ends at once, UK alone | - | not modelled: no error source |
@@ -419,7 +430,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 117.9 | A rewinding unit is not ready, and is ready again at the end | io_rewind_signal c0, c2 | match |
 | 117.10 | UNRJ for an instruction to a unit that is not ready | io_rewind_signal s0, s3 | match |
 | 117.11 | Once started, the operation ignores Unit Ready | [ov] | differs (phase 4) |
-| 117.12 | STOP holds a multiple-block operation between blocks | - | not modelled: no STOP key; phase 5 |
+| 117.12 | STOP holds a multiple-block operation between blocks | no STOP key [key] | differs (phase 5) |
 | 117.13 | Out of material always gives EE and ends the operation | [rd] | differs (phase 5) |
 | 117.14 | The SEOP bit is off when the operation has ended | io_tape CCWK (whole word compared) | match |
 | 117.15 | Under SEOP with an exception that does not preclude completion, EOP is on | [F2] | differs (new F2) |
@@ -448,7 +459,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 119.2 | Disabled, a program can read the bits by CCW and clear them by RELEASE SEOP | io_channel_busy_reject c1, s8 | match |
 | 119.3 | The register is word 5, bits 12-18 | io_status_report ca1; io_channel_signal ca | match |
 | 119.4 | It holds the address until the next report is possible, then is zero | held: ca1. The zero: no deck | untested |
-| 119.5 | Addressed while it changes: IK or IJ | not in the code | not modelled: no page gives the moment; phase 4 |
+| 119.5 | Addressed while it changes: IK or IJ | not in the code no page gives the moment [ov] | differs (phase 4) |
 | 119.6 | It can only be read; what is stored is lost | no deck (StretchStorage.bsv:1284 drops it) | untested |
 | 119.7 | READ goes to the device last selected | check_tape_reels | match |
 | 119.8 | READ gives EOP when complete as specified | io_reader_printer CCWA | match |
@@ -480,7 +491,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 |---|---|---|---|
 | 121.1 | With nothing under way all bits but Unit Ready are cleared and EOP comes at once | io_reader_printer CCWD | match |
 | 121.2 | RELEASE's second address is not used | no deck gives it a nonzero one | untested |
-| 121.3 | RELEASE is accepted whatever Unit Ready says; no unit: [F7] | io_rewind_signal clears with REL during the rewind | differs (new F7) |
+| 121.3 | RELEASE is accepted whatever Unit Ready says; no unit: [F7] | io_rewind_signal clears with REL during the rewind [F7] | differs (new F7) |
 | 121.4 | RELEASE cannot free a LOCATE sent to a dead control | [ov] | differs (phase 4) |
 | 121.5 | RELEASE never gets CBJ | io_channel_busy_reject s6 | match |
 | 121.6 | A report may come between RELEASE and the next instruction, then RELEASE's own EOP | [ov] | differs (phase 4) |
@@ -553,8 +564,8 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 125.7 | The key ends the program and all I/O, and disables the system | [ipl] | differs (1b) |
 | 125.8 | The key clears all control words | [ipl] | differs (1b) |
 | 125.9 | The key resets the units: selection 0, no-ECC, odd parity; a ready unit stays ready | [ipl] | differs (1b) |
-| 125.10 | The punch finishes its card with zeros | - | not modelled: no punch; phase 5 |
-| 125.11 | Up to two old cards can still be read from a ready reader | - | not modelled: no card stations; phase 5 |
+| 125.10 | The punch finishes its card with zeros | no punch [pu] | differs (phase 5) |
+| 125.11 | Up to two old cards can still be read from a ready reader | no card stations [key] | differs (phase 5) |
 
 ### p.126: The load sequence
 
@@ -587,8 +598,8 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 |---|---|---|---|
 | 128.1 | A single error in a core word is corrected silently, a double one is UK | I/O reads core without a check | not modelled: no error source on this path |
 | 128.2 | Consoles and printers take no ECC bits; the exchange supplies them on input | - | not modelled: storage words carry no I/O ECC |
-| 128.3 | Tape, reader and punch: an ECC mode with 72-bit words, set by CONTROL | codes accepted on tape only | differs (phase 3) |
-| 128.4 | ECC records read without ECC give nine words for eight | - | differs (phase 3) |
+| 128.3 | Tape, reader and punch: an ECC mode with 72-bit words, set by CONTROL | codes accepted on tape only [mode] | differs (phase 3) |
+| 128.4 | ECC records read without ECC give nine words for eight | [mode] | differs (phase 3) |
 | 128.5 | A double error goes to core unaltered and is met again there | - | not modelled: no error source |
 
 ### p.129: Standard keys
@@ -597,10 +608,10 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 |---|---|---|---|
 | 129.1 | START makes the unit ready and sends CS | io_channel_signal held; io_tape_unit_ready c2 | match |
 | 129.2 | START on a ready unit sends no CS | the bench's operatorReadyTape always sends it (StretchIO.bsv:1266; io.rs:198) | differs (recorded) |
-| 129.3 | START puts the check light out | no such key | not modelled: bench has no START for lights; phase 5 |
-| 129.4 | STOP: not ready after the current operation | - | not modelled: no STOP key; phase 5 |
+| 129.3 | START puts the check light out | the bench has no START for lights [key] | differs (phase 5) |
+| 129.4 | STOP: not ready after the current operation | no STOP key [key] | differs (phase 5) |
 | 129.5 | SIGNAL gives CS, delayed to the end of an operation under way | io_channel_signal held (idle unit) | match |
-| 129.6 | UNLOAD works only when the unit is not ready | - | not modelled: phase 5 |
+| 129.6 | UNLOAD works only when the unit is not ready | [key] | differs (phase 5) |
 | 129.7 | Ready light off when out of material or while rewinding | rewinding: io_rewind_signal c0 | match |
 
 ### p.130: Lights and standard codes; the 729 IV
@@ -610,10 +621,10 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 130.1 | CONTROL 017 and 016 turn the reserved light on and off: console | console_keyboard reserved_on; console_write_lights reserved_off | match |
 | 130.2 | CONTROL 116 turns the check light on; only START turns it off | console_write_lights check_on | match |
 | 130.3 | 016, 017, 116 are common to most units: reader and printer | [F8] probes A c6, B c0 | differs (new F8) |
-| 130.4 | 057 and 157 set and end the ECC mode | tape: io_tape_control_modes c5, c8 (accepted, no effect) | differs (phase 3) |
+| 130.4 | 057 and 157 set and end the ECC mode | tape: io_tape_control_modes c5, c8 (accepted, no effect) [mode] | differs (phase 3) |
 | 130.5 | Out of material: light on and not ready | [rd] | differs (phase 5) |
 | 130.6 | The load key resets to no-ECC and puts the reserved and check lights out | [ipl] | differs (1b) |
-| 130.7 | Two densities, 556 and 200; 170 and 474 us a word | accepted, no effect and no pacing | differs (phase 5) |
+| 130.7 | Two densities, 556 and 200; 170 and 474 us a word | accepted, no effect and no pacing [t] | differs (phase 5) |
 | 130.8 | Up to eight units on one control, one at a time | check_tape_reels; io_tape_unit_ready | match |
 | 130.9 | Six-bit tape bytes and eight-bit exchange bytes are converted without gaps | a reel is 64-bit words [bl] | differs (phase 3) |
 
@@ -622,9 +633,9 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | id | claim | check or code | status |
 |---|---|---|---|
 | 131.1 | A block not a multiple of 6 bits is filled with zeros; reading can give an extra zero word | [bl] | differs (phase 3) |
-| 131.2 | Track order B A 8 4 2 1, B leftmost | host tools only (mktape and the 1401 readers) | differs (phase 3) |
+| 131.2 | Track order B A 8 4 2 1, B leftmost | host tools only (mktape and the 1401 readers) [bl] | differs (phase 3) |
 | 131.3 | Weights 32/17 and 9/6 | [ov] | differs (phase 4) |
-| 131.4 | LOAD-REWIND, CHANGE DENSITY, UNLOAD, RESET keys | - | not modelled: no unit keys; phase 5 |
+| 131.4 | LOAD-REWIND, CHANGE DENSITY, UNLOAD, RESET keys | no unit keys [key] | differs (phase 5) |
 | 131.5 | START when loaded: ready and CS; when ready already: nothing | first half: io_tape_unit_ready c2; second: K, p.129 | match |
 | 131.6 | Address switch: 0-7 can be selected, 8 and 9 cannot | units are fixed 0-7 (built in: nothing to break) | untested |
 
@@ -632,12 +643,12 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 132.1 | Tape-indicator light: every WRITE then ends with EE after a block; LOCATE to such a unit: EE and EOP | - | not modelled: no end-of-tape strip; phase 3 |
+| 132.1 | Tape-indicator light: every WRITE then ends with EE after a block; LOCATE to such a unit: EE and EOP | no end-of-tape strip [eot] | differs (phase 3) |
 | 132.2 | Every function gives EOP unless SEOP | io_tape_control_modes c1-c8; io_tape_mark c1, c2 | match |
-| 132.3 | 016 remove end-of-tape condition | c2: accepted; no light | differs (phase 3) |
-| 132.4 | 036, 037 density | c3, c4: accepted, no effect | differs (phase 3) |
-| 132.5 | 056 erase long gap | c5: accepted, no gap | differs (phase 3) |
-| 132.6 | 057, 156, 157 modes | c6-c8: accepted, no effect | differs (phase 3) |
+| 132.3 | 016 remove end-of-tape condition | c2: accepted; no light [mode] | differs (phase 3) |
+| 132.4 | 036, 037 density | c3, c4: accepted, no effect [mode] | differs (phase 3) |
+| 132.5 | 056 erase long gap | c5: accepted, no gap [mode] | differs (phase 3) |
+| 132.6 | 057, 156, 157 modes | c6-c8: accepted, no effect [mode] | differs (phase 3) |
 | 132.7 | 076 SPACE BLOCK, with EE at a tape mark | io_tape_control_modes c9 pins a refusal [sb] | differs (phase 3) |
 | 132.8 | 077 SPACE FILE: past the mark, EE and EOP | io_tape_mark b3 (position). Status: probe A c2, no deck | untested |
 | 132.9 | 117 WRITE TAPE MARK | io_tape_mark b0, b1 | match |
@@ -657,7 +668,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 133.5 | LOCATE to a unit that is not there: the channel is not ready | io_tape_unit_ready c1 | match |
 | 133.6 | LOCATE gives EOP in every case | every tape deck uses LOC(SEOP) | untested |
 | 133.7 | Two units with one address | - | not modelled: units are fixed 0-7 |
-| 133.8 | Parity and ECC mode belong to the control, density to the unit | - | differs (phase 3) |
+| 133.8 | Parity and ECC mode belong to the control, density to the unit | [mode] | differs (phase 3) |
 | 133.9 | Reading in the wrong density: errors, and marks not seen | - | not modelled: no density on a reel |
 
 ### p.134: Tape resets; ECC; parity
@@ -665,9 +676,9 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | id | claim | check or code | status |
 |---|---|---|---|
 | 134.1 | Power-on or the load key: odd parity, no ECC, high density, unit 0 | [ipl] | differs (1b) |
-| 134.2 | ECC mode: 72 bits, 12 tape bytes a word | - | differs (phase 3) |
-| 134.3 | Vertical parity odd or even, longitudinal always even | - | differs (phase 3) |
-| 134.4 | Even parity: two zero bytes end a block being written; first in a record: EPGK | - | differs (phase 3) |
+| 134.2 | ECC mode: 72 bits, 12 tape bytes a word | [mode] | differs (phase 3) |
+| 134.3 | Vertical parity odd or even, longitudinal always even | [mode] | differs (phase 3) |
+| 134.4 | Even parity: two zero bytes end a block being written; first in a record: EPGK | [mode] | differs (phase 3) |
 | 134.5 | Reading errors give UK and EOP; one per word is corrected in ECC mode | - | not modelled: no error source |
 
 ### p.135: Parity on writing; tape marks; defects
@@ -681,17 +692,17 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 135.5 | EE and EOP in the single mode, EE alone in the multiple mode | [tm] [mu] | differs (phase 3) |
 | 135.6 | Spacing over a mark always gives EE and EOP | plain: probe A before F2. SEOP: [F2] | differs (new F2) |
 | 135.7 | The mark's pattern inside data is not a mark | a data word equal to it stops SPACE FILE [bl] | differs (phase 3) |
-| 135.8 | ERASE LONG GAP applies to the next WRITE or WRITE TAPE MARK only | - | differs (phase 3) |
+| 135.8 | ERASE LONG GAP applies to the next WRITE or WRITE TAPE MARK only | [mode] | differs (phase 3) |
 
 ### p.136: Both ends of the tape; file protection; CS
 
 | id | claim | check or code | status |
 |---|---|---|---|
 | 136.1 | Backspace at the load point does not move, and gives EPGK | io_tape CCWI, CCWM (EPGK; EOP is [F1]) | match |
-| 136.2 | End-of-tape strip in writing: EE after the block, EOP if it was the last | - | not modelled: no strip; phase 3 |
-| 136.3 | The strip is ignored in reading and spacing | - | not modelled: no strip; phase 3 |
+| 136.2 | End-of-tape strip in writing: EE after the block, EOP if it was the last | no strip [eot] | differs (phase 3) |
+| 136.3 | The strip is ignored in reading and spacing | no strip [eot] | differs (phase 3) |
 | 136.4 | Tape off the reel: UK and not ready | [eot] io_tape CCWJ pins EE, EOP and ready | differs (phase 3) |
-| 136.5 | A protected reel refuses WRITE and WRITE TAPE MARK | two pages differ on the status, see below | not modelled: no protect ring; phase 3 |
+| 136.5 | A protected reel refuses WRITE and WRITE TAPE MARK | two pages differ on the status, see "The manual against itself"; no protect ring [eot] | differs (phase 3) |
 | 136.6 | CS from any unit when it goes from not ready to ready | io_tape_unit_ready c2; io_rewind_signal c2 | match |
 | 136.7 | WRITE: 5 ms before the data; EOP 136 us after the last byte is read back | [ov] | differs (phase 5) |
 
@@ -699,9 +710,9 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 137.1 | READ, spacing and backspacing times | - | differs (phase 5) |
-| 137.2 | Light and mode functions 28 us, density 10 ms | - | differs (phase 5) |
-| 137.3 | REWIND: EOP about 20 ms after acceptance, 1.2 minutes to rewind | the pulse of the oscillator that ends it is a model choice | differs (phase 5) |
+| 137.1 | READ, spacing and backspacing times | [t] | differs (phase 5) |
+| 137.2 | Light and mode functions 28 us, density 10 ms | [t] | differs (phase 5) |
+| 137.3 | REWIND: EOP about 20 ms after acceptance, 1.2 minutes to rewind | the pulse of the oscillator that ends it is a model choice [t] | differs (phase 5) |
 | 137.4 | REWIND at the load point: CS 8 us BEFORE the EOP | the model gives not ready, EOP, then CS after a RELEASE [F6] | differs (new F6) |
 
 ### p.138: Figure 41; the card reader
@@ -712,9 +723,9 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 138.2 | Fig. 41, load point, REWIND: CS and EOP; SEOP: CS | [F6] probe B c5 | differs (new F6) |
 | 138.3 | Fig. 41, tape mark, READ | [tm] | differs (phase 3) |
 | 138.4 | Fig. 41, tape mark, SPACE and BACKSPACE: EOP and EE | SPACE FILE plain: right, no deck; the others [sb] | differs (phase 3) |
-| 138.5 | Fig. 41, reflective strip | - | not modelled: no strip; phase 3 |
+| 138.5 | Fig. 41, reflective strip | no strip [eot] | differs (phase 3) |
 | 138.6 | Fig. 41, end of tape, mechanical: UK | [eot] | differs (phase 3) |
-| 138.7 | Fig. 41, file protect | - | not modelled: no protect ring; phase 3 |
+| 138.7 | Fig. 41, file protect | no protect ring [eot] | differs (phase 3) |
 | 138.8 | A card is 960 bits: column 1 rows 12, 11, 0-9, then column 2 | card_reader CARD1, CARD2 | match |
 | 138.9 | Fifteen words a card, a hole is a one | card_reader CARD1, CARD2 | match |
 | 138.10 | Weights 0 and 5 | [ov] | differs (phase 4) |
@@ -723,60 +734,60 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 139.1 | STOP during a multiple READ holds it between cards | - | not modelled: phase 5 |
-| 139.2 | A misfeed gives UK and not ready | - | not modelled: no error source; phase 5 |
+| 139.1 | STOP during a multiple READ holds it between cards | [key] | differs (phase 5) |
+| 139.2 | A misfeed gives UK and not ready | - | not modelled: no error source |
 | 139.3 | CONTROL 016, 017, 057, 116, 157 are executed by the reader | [F8] probe A c6 | differs (new F8) |
 | 139.4 | EOP when the card is in core (single mode) | io_reader_printer CCWA | match |
 | 139.5 | A card is a block | a READ runs on into the next card [bl] | differs (phase 5) |
 | 139.6 | The next card is fed when the buffer is empty; a late READ waits | successive cards: card_reader CARD2 | match |
 | 139.7 | An uncorrectable error: UK and EOP | - | not modelled: no error source |
 | 139.8 | No-ECC: 64 bits, 5 1/3 columns a word | card_reader CARD1 | match |
-| 139.9 | ECC: 72 bits, six columns a word | - | differs (phase 5) |
+| 139.9 | ECC: 72 bits, six columns a word | [mode] | differs (phase 5) |
 
 ### p.140: Reader: ECC, out of material, timing
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 140.1 | ECC: 13 words a card, the last two columns ignored | - | differs (phase 5) |
+| 140.1 | ECC: 13 words a card, the last two columns ignored | [mode] | differs (phase 5) |
 | 140.2 | The last card's transfer itself ends with EE, with EOP in the single mode | [rd] | differs (phase 5) |
 | 140.3 | In the multiple mode EE alone unless the operation was complete | [mu] | differs (phase 5) |
 | 140.4 | After it the reader is not ready | [rd] | differs (phase 5) |
-| 140.5 | A full stacker gives EE after the next READ | - | not modelled: phase 5 |
-| 140.6 | A card cycle is 60 ms, a byte 62 us, a card 7.5 ms | - | differs (phase 5) |
+| 140.5 | A full stacker gives EE after the next READ | [key] | differs (phase 5) |
+| 140.6 | A card cycle is 60 ms, a byte 62 us, a card 7.5 ms | [t] | differs (phase 5) |
 
 ### p.141: Reader: timing and operating
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 141.1 | Start delays; CONTROL takes 62-117 us | - | differs (phase 5) |
+| 141.1 | Start delays; CONTROL takes 62-117 us | [t] | differs (phase 5) |
 | 141.2 | After out of material a new READ is needed | [rd] | differs (phase 5) |
-| 141.3 | START after a stop: CS comes when the READ ends | - | not modelled: phase 5 |
-| 141.4 | A feed check keeps the reader not ready, without CS | - | not modelled: phase 5 |
+| 141.3 | START after a stop: CS comes when the READ ends | [key] | differs (phase 5) |
+| 141.4 | A feed check keeps the reader not ready, without CS | [key] | differs (phase 5) |
 
 ### p.142: End of file; the punch
 
 | id | claim | check or code | status |
 |---|---|---|---|
 | 142.1 | SIGNAL sets CS even when the reader is not ready (end of file) | no deck; the bench can only signal a ready reader | untested |
-| 142.2 | IBM 7553 punch: 15-word card images | - | not modelled: no punch; phase 5 |
-| 142.3 | Codes 016, 017, 056 card run-out, 057, 116 with offset, 157 | - | not modelled: no punch; phase 5 |
-| 142.4 | EOP at the end of the card cycle; a card is a block | - | not modelled: no punch; phase 5 |
+| 142.2 | IBM 7553 punch: 15-word card images | no punch [pu] | differs (phase 5) |
+| 142.3 | Codes 016, 017, 056 card run-out, 057, 116 with offset, 157 | no punch [pu] | differs (phase 5) |
+| 142.4 | EOP at the end of the card cycle; a card is a block | no punch [pu] | differs (phase 5) |
 
 ### p.143: Punch: errors, ECC, out of material
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 143.1 | UK reports the card before or a transmission error | - | not modelled: no punch; phase 5 |
-| 143.2 | ECC: 13 words in 78 columns | - | not modelled: no punch; phase 5 |
-| 143.3 | The last card: EE, then not ready | - | not modelled: no punch; phase 5 |
-| 143.4 | Card run-out feeds two blank cards | - | not modelled: no punch; phase 5 |
+| 143.1 | UK reports the card before or a transmission error | no punch [pu] | differs (phase 5) |
+| 143.2 | ECC: 13 words in 78 columns | no punch [pu] | differs (phase 5) |
+| 143.3 | The last card: EE, then not ready | no punch [pu] | differs (phase 5) |
+| 143.4 | Card run-out feeds two blank cards | no punch [pu] | differs (phase 5) |
 
 ### p.144: Punch: offset and timing
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 144.1 | Check light on offsets the next card | - | not modelled: no punch; phase 5 |
-| 144.2 | A cycle is 240 ms, data within the first 22 ms | - | not modelled: no punch; phase 5 |
+| 144.1 | Check light on offsets the next card | no punch [pu] | differs (phase 5) |
+| 144.2 | A cycle is 240 ms, data within the first 22 ms | no punch [pu] | differs (phase 5) |
 
 ### p.145: The 1403-2 printer
 
@@ -784,7 +795,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 |---|---|---|---|
 | 145.1 | 132 positions, one line up to 17 words, printed when loaded | the printer is 32 flat words, each WRITE from word 0 [pr] | differs (phase 5) |
 | 145.2 | A carriage control field comes before each line | [pr] | differs (phase 5) |
-| 145.3 | STOP, carriage and selective printing keys | - | not modelled: phase 5 |
+| 145.3 | STOP, carriage and selective printing keys | [key] | differs (phase 5) |
 | 145.4 | CONTROL 016, 017 and 116 are executed by the printer | [F8] probe B c0 | differs (new F8) |
 
 ### p.146: Carriage control
@@ -816,8 +827,8 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 148.1 | Report codes 224-239 against the select keys | [pr] | differs (phase 5) |
 | 148.2 | A suppressed line still takes its data, and gives EOP | [pr] | differs (phase 5) |
 | 148.3 | Out of paper: EE at the end of the line | [pr] | differs (phase 5) |
-| 148.4 | Codes: bits 1-6; bit 0 must be zero; undefined ones print blank | host tools print the text, the device does not | differs (phase 5) |
-| 148.5 | A line is 100 ms, a byte 64 us | - | differs (phase 5) |
+| 148.4 | Codes: bits 1-6; bit 0 must be zero; undefined ones print blank | host tools print the text, the device does not [pr] | differs (phase 5) |
+| 148.5 | A line is 100 ms, a byte 64 us | [t] | differs (phase 5) |
 
 ### p.149: The 7152 console
 
@@ -825,7 +836,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 |---|---|---|---|
 | 149.1 | READ gives three switch words, then the keyboard | console_write_lights r0-r2; console_keyboard k0-k3 | match |
 | 149.2 | WRITE's first three words go to lights and display, the rest to the printer | console_write_lights keylights, display, binlights | match |
-| 149.3 | Typing is also printed | the paper keeps WRITEs only (docs/console.md section 3) | differs (phase 5) |
+| 149.3 | Typing is also printed | the paper keeps WRITEs only (docs/console.md section 3) [key] | differs (phase 5) |
 | 149.4 | After SIGNAL a READ ends with the switch words | console_keyboard ccs_switches_only (a count of 3; more: [F3]) | match |
 | 149.5 | After ENTER the READ takes the keyboard until the count, END or ERASE | console_keyboard cck_end_eop, ccx | match |
 
@@ -834,16 +845,16 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | id | claim | check or code | status |
 |---|---|---|---|
 | 150.1 | SIGNAL gives CS and disables the keyboard | CS: ccs. That it disables an ENABLED keyboard: no deck | untested |
-| 150.2 | READY makes ready without CS; NOT READY holds the operation | - | not modelled: the console is always ready; phase 5 |
+| 150.2 | READY makes ready without CS; NOT READY holds the operation | the console is always ready [key] | differs (phase 5) |
 | 150.3 | ENTER enables; the keyboard is active after the three switch words | console_keyboard k2_enabled_ff, k3_hello70 | match |
 | 150.4 | A READ without the keyboard ends by itself after three words | [F3] probe A c5 | differs (new F3) |
 | 150.5 | END enters its code and ends the READ with EOP | console_keyboard cck_end_eop, k4_30_end_fill | match |
 | 150.6 | END in the multiple mode goes on with the switches | [mu] | differs (phase 3) |
 | 150.7 | END at another time only disables the keyboard | no deck | untested |
 | 150.8 | ERASE ends the READ with EE, and EOP in the single mode | console_keyboard ccx_erase_ee_eop; SEOP: [F2] | match |
-| 150.9 | ERASE during a WRITE ends it with EE | not built (docs/console.md section 3) | differs (phase 5) |
+| 150.9 | ERASE during a WRITE ends it with EE | not built (docs/console.md section 3) [key] | differs (phase 5) |
 | 150.10 | ERASE at another time does nothing | no deck | untested |
-| 150.11 | Ribbon shift | - | not modelled: phase 5 |
+| 150.11 | Ribbon shift | [key] | differs (phase 5) |
 | 150.12 | The enter light shows an active keyboard; off after | console_keyboard enter_off | match |
 | 150.13 | The wait light goes on with SIGNAL or ENTER, off after three words | console_keyboard wait_off (the off half) | match |
 | 150.14 | 016, 017, 116, 177 | console_write_lights reserved_off, check_on, gong_strokes; console_keyboard reserved_on | match |
@@ -864,9 +875,9 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 152.1 | 1010 point, 1011 minus, 1100-1111 blank | the display holds the raw word | not modelled: drawing is the live view's; phase 8 |
+| 152.1 | 1010 point, 1011 minus, 1100-1111 blank | the display holds the raw word; drawing is the live view's [lv] | differs (phase 8) |
 | 152.2 | Binary switches are the first four bytes of input word 3 | r2_composed | match |
-| 152.3 | Pluggable entries and exits share those bits; one more entry gives CS | - | not modelled: no hubs; phase 5 |
+| 152.3 | Pluggable entries and exits share those bits; one more entry gives CS | no hubs [key] | differs (phase 5) |
 | 152.4 | Binary lights are the first four bytes of output word 3, until the next WRITE | binlights; binlights_off | match |
 | 152.5 | Potentiometers: 7 bits in bytes 5-7, the left bit zero | r2_composed (FF in gives 7F) | match |
 
@@ -876,7 +887,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 |---|---|---|---|
 | 153.1 | Each key sends its 8-bit code; the space bar sends zeros | console_keyboard k3_hello70 (codes are the bench's) | match |
 | 153.2 | The keyboard is locked unless active | the bench queues keys; no check | untested |
-| 153.3 | Ribbon-shift codes (Fig. 47) | - | not modelled: phase 5 |
+| 153.3 | Ribbon-shift codes (Fig. 47) | [key] | differs (phase 5) |
 
 ### p.154: Entering information
 
@@ -894,7 +905,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | id | claim | check or code | status |
 |---|---|---|---|
 | 155.1 | Words after the third go to the printer | check_ssip_run (messages typed) | match |
-| 155.2 | A line is at most 83 characters; no signal at its end; return is the program's | - | not modelled: phase 5 |
+| 155.2 | A line is at most 83 characters; no signal at its end; return is the program's | [key] | differs (phase 5) |
 | 155.3 | END ends a single-block WRITE with EOP whatever the count | mvm_console_end A (fails, not registered) [ce] | differs (1b) |
 | 155.4 | END in the multiple mode begins a new WRITE at the next word | [ce] [mu] | differs (1b) |
 | 155.5 | END itself prints nothing; ERASE prints a blank | [ce] | differs (1b) |
@@ -907,7 +918,7 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | 156.2 | Input word 3's last byte is FF when the keyboard is enabled, FE when not | k2_enabled_ff; s2_disabled_fe, r2_composed | match |
 | 156.3 | The second half of output word 3 is ignored | console_write_lights binlights (low half given) | untested |
 | 156.4 | Every WRITE first turns all lights and the display off | console_keyboard display_off, binlights_off | match |
-| 156.5 | Redundant codes (Fig. 49) | - | not modelled: phase 5 |
+| 156.5 | Redundant codes (Fig. 49) | [key] | differs (phase 5) |
 
 ### p.157: The disk: synchronizer and unit
 
@@ -915,20 +926,20 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 |---|---|---|---|
 | 157.1 | The computer goes on while the disk works | [ov] | differs (phase 4) |
 | 157.2 | Up to 32 units, each with its own channel | one, channel 0 [ch] | differs (1b) |
-| 157.3 | One unit transmits at a time while others seek | - | differs (phase 5) |
+| 157.3 | One unit transmits at a time while others seek | [d1] | differs (phase 5) |
 | 157.4 | Capacity 2^21 words | check_disk_image size | match |
 | 157.5 | 4096 arcs of 512 words | io_disk arc 1; check_disk_image dump (arcs 32, 33, 4095) | match |
-| 157.6 | One word in 8 us | - | differs (phase 5) |
+| 157.6 | One word in 8 us | [d1] | differs (phase 5) |
 | 157.7 | The arms move by themselves for successive arcs | check_disk_image ipl (one WRITE over arcs) | match |
 
 ### p.158: Disk times; differences; AD
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 158.1 | Seek and rotation times (the page gives 265 and 180 ms for the longest) | the pages disagree, see below | differs (phase 5) |
-| 158.2 | Only one disk reads or writes at a time | - | differs (phase 5) |
-| 158.3 | Flags and refill are not used and are discarded | io_disk DISK_CCWA_flags_discarded | match |
-| 158.4 | CCW returns the address and the count only | the model returns bits 18-24 too (StretchExecute.bsv:7708; io.rs:316) | no-source: what stands in the other bits is not said; disk_subsystem.md section 9 item 3 |
+| 158.1 | Seek and rotation times (the page gives 265 and 180 ms for the longest) | the pages disagree, see "The manual against itself" [d1] | differs (phase 5) |
+| 158.2 | Only one disk reads or writes at a time | [d1] | differs (phase 5) |
+| 158.3 | Flags and refill are not used and are discarded | io_disk DISK_CCWA_flags_discarded (the plan's 1b lists this to check: it is right) | match |
+| 158.4 | CCW returns the address and the count only | the model returns bits 18-24 too (StretchExecute.bsv:7708; io.rs:316), and io_disk CCWB-CCWG read EOP back that way | no-source: what stands in the other bits is not said; disk_subsystem.md section 9 item 3 |
 | 158.5 | CCW runs only when no disk reads or writes | [ov] | differs (phase 4) |
 | 158.6 | AD for a right address in 0-31 | [ad] | differs (1b) |
 | 158.7 | EKJ for parity errors | - | not modelled: no error source |
@@ -939,9 +950,9 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 |---|---|---|---|
 | 159.1 | EKJ for a channel with no disk; UNRJ if it is only disconnected | [ch] | differs (1b) |
 | 159.2 | EKJ for LOCATE to an arc above 4095 | the model keeps the low 12 bits [da] | differs (1b) |
-| 159.3 | UNRJ for a disk that is not ready | the disk is always ready | not modelled: phase 5 |
+| 159.3 | UNRJ for a disk that is not ready | the disk is always ready [key] | differs (phase 5) |
 | 159.4 | CBJ for READ, WRITE, LOCATE to a disk that works or waits | waits: the code is the exchange's; no deck on channel 0 | untested |
-| 159.5 | CBJ for READ or WRITE while another disk transmits | - | differs (phase 5) |
+| 159.5 | CBJ for READ or WRITE while another disk transmits | [d1] | differs (phase 5) |
 | 159.6 | CBJ for CCW while a disk transmits | [ov] | differs (phase 4) |
 | 159.7 | Each channel keeps its status until it can interrupt | MCP's disk request; no direct check | untested |
 | 159.8 | EPGK for CONTROL to a disk | no deck; and EOP comes with it [F1] | differs (new F1) |
@@ -967,22 +978,22 @@ tape 34, console 35, no unit 40. Tape of 16 words. Values are the control word's
 | id | claim | check or code | status |
 |---|---|---|---|
 | 161.1 | LOCATE gives EOP when both arms are in place | EOP: io_disk CCWF. The time: phase 5 | match |
-| 161.2 | LOCATE is accepted while other disks work | - | differs (phase 5) |
+| 161.2 | LOCATE is accepted while other disks work | [d1] | differs (phase 5) |
 | 161.3 | READ or WRITE starts at the located arc | io_disk DEST1-DEST3 | match |
 | 161.4 | The arc register goes up by one for each arc used | io_disk CCWB, DEST2 (WRITE); check_disk_image ipl | match |
 | 161.5 | After a READ that ends inside an arc | [ap] | differs (1b) |
 | 161.6 | RELEASE leaves the register at the arc not finished; a released WRITE fills it with zeros | [ov] | differs (phase 4) |
-| 161.7 | RELEASE to a disk that is not ready: UNRJ | the disk is always ready | not modelled: phase 5 |
+| 161.7 | RELEASE to a disk that is not ready: UNRJ | the disk is always ready [key] | differs (phase 5) |
 | 161.8 | RELEASE SEOP: no EOP, all status bits cleared | every io_disk step needs it (else CBJ) | match |
 | 161.9 | CCW: address and count in their usual places | io_disk CCWA-CCWD | match |
 | 161.10 | CCW gives no EOP | io_disk CCWE | match |
-| 161.11 | The two registers belong to the last channel that transmitted | one disk only | differs (phase 5) |
+| 161.11 | The two registers belong to the last channel that transmitted | one disk only [d1] | differs (phase 5) |
 
 ### p.162: Automatic access elimination
 
 | id | claim | check or code | status |
 |---|---|---|---|
-| 162.1 | Arc 0 of a track, data address a multiple of 4096, count 4096: start at the next arc met | not built | differs (phase 5) |
-| 162.2 | The data address is adjusted to that arc and wraps at arc 7 | not built; the final storage contents are the same | differs (phase 5) |
+| 162.1 | Arc 0 of a track, data address a multiple of 4096, count 4096: start at the next arc met | not built [d1] | differs (phase 5) |
+| 162.2 | The data address is adjusted to that arc and wraps at arc 7 | not built; the final storage contents are the same [d1] | differs (phase 5) |
 | 162.3 | The arc register ends at arc 0 of the next track | no deck of 4096 words | untested |
-| 162.4 | The address register then depends on the arc where it started | not built; today A+N | differs (phase 5) |
+| 162.4 | The address register then depends on the arc where it started | not built; today A+N [d1] | differs (phase 5) |
