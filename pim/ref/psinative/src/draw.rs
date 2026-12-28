@@ -191,7 +191,11 @@ unsafe fn words_of(v: O, n: usize, out: &mut Vec<u16>) -> R<()> {
 unsafe fn int_from(words: &[u16]) -> O {
     let mut b = Vec::with_capacity(2 * words.len());
     b.extend(words.iter().flat_map(|w| w.to_be_bytes()));
-    f::_PyLong_FromByteArray(b.as_ptr(), b.len(), 0, 0)
+    // big-endian, unsigned; _PyLong_FromByteArray is gone from pyo3-ffi on 3.13+
+    #[cfg(Py_3_13)]
+    return f::PyLong_FromUnsignedNativeBytes(b.as_ptr() as *const _, b.len(), f::Py_ASNATIVEBYTES_BIG_ENDIAN);
+    #[cfg(not(Py_3_13))]
+    return f::_PyLong_FromByteArray(b.as_ptr(), b.len(), 0, 0);
 }
 
 // --------------------------------------------------------------- commands

@@ -111,7 +111,8 @@ was, read and written in place through its slots. That is what lets every
 model, application and test work unchanged, with nothing copied between
 the two sides. The price is speed: an object costs more to make than a
 word. It also takes one crate from crates.io (`pyo3-ffi`, the
-declarations of Python's C interface).
+declarations of Python's C interface): 0.30 since 2026-12-27, for CPython
+3.15 (0.27 refused anything past 3.14).
 
 An instruction arm changes nothing until it knows it can finish, so what it
 cannot do goes to `kl0.py`'s handler with the machine as it was, and

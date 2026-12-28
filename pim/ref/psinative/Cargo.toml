@@ -14,10 +14,10 @@ test = false
 doctest = false
 
 [dependencies]
-pyo3-ffi = { version = "0.27", features = ["extension-module"] }
+pyo3-ffi = { version = "0.30", features = ["extension-module"] }
 
 [build-dependencies]
-pyo3-build-config = { version = "0.27", features = ["resolve-config"] }
+pyo3-build-config = { version = "0.30", features = ["resolve-config"] }
 
 [profile.release]
 opt-level = 3
