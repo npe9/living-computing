@@ -726,9 +726,21 @@ attribute label_font := 0;
 :beep(Window) ;
 
 % :putl(W, Line) -- Window M4, INTERPOLATED (body OURS) from window.md
-% §2.4 putl/2 ("write the line, then a newline"; PRINTED Giho 8609 p20)
-% and the census's pimfep_message_log dump_log/1 stop: the line and a
-% key#lf go in at the point of the buffer, which is redisplayed.
+% §2.4 putl/2 and the census's pimfep_message_log dump_log/1 stop: a
+% key#lf and the line go in at the point of the buffer, which is
+% redisplayed.  THE ORDER (2026-12-28, owner decision "do recommended",
+% docs/simpos/putl_order.md): the NEWLINE FIRST, then the line, the point
+% left at its end, so a putb/putt/putc or a prompt's answer goes on the
+% same line (SCREENSHOT Giho 8609 PDF p20 Fig. 10, a standard_io_window;
+% HELD USAGE on pmacs windows: kappa2 ITRERI.ESP:156 and :192 write
+% `\n` + ten blanks before each value under a putl/2 heading; TGTWIN.ESP
+% :71-79 label then putb'd value).  No newline while the point is at the
+% start of the buffer (an empty window; INFERENCE, as standard_io_window
+% putl/2).  The end of the output is kept (output_end, as written/2), so
+% getl/2 after a putl/2 prompt reads the user's text only.  Before
+% 2026-12-28 the line came first, then the newline (window.md's "write
+% the line, then a newline" was not printed: Giho Fig. 8 is the program
+% only).
 %
 % WHERE OUTPUT GOES (TXTSTRCT, 2026-12-27): AT THE POINT, which moves past
 % it: putl/1,2, putf/2,3, putb/3, putt/2,4 and putc/2 alike.  OURS: no
@@ -743,8 +755,8 @@ attribute label_font := 0;
 % the cursor is (OURS).
 :putl(Window, Line) :-
         buffer(Window, B),
-        :insert_string(B, Line), :insert_code(B, 10),
-        :redisplay(B);
+        line_broken(B),
+        written(Window, Line);
 
 % MENDELS (2026-11-27): :getl(W, Line) -- INTERPOLATED (selector HELD,
 % body INFERENCE; pmacs.md §5).  USAGE (window.md W§2.14,
@@ -756,7 +768,7 @@ attribute label_font := 0;
 % at the point, BS and DEL rub out what was typed, RETURN ends the line;
 % Line is the text from the beginning of the point's line to the point
 % when RETURN is typed (so the old answer read_string/3 put there is part
-% of it, and a prompt putl/2 wrote is not: putl/2 ends its line).  OURS:
+% of it, and a prompt putl/2 wrote is not: output_end marks its end).  OURS:
 % the newline put after it.
 % LABEL: INFERENCE (the newline after it OURS)
 % The inferior form (MENDELS's create step drives, 2026-11-28; before,
@@ -953,7 +965,7 @@ attribute label_font := 0;
 :putf(Window, F) :- :putf(Window, F, []);
 
 % :putc(W, Code) -- one character at the point; :putl(W) --
-% a newline (key#lf, 10, as putl/2 above ends its line).  GRAPE
+% a newline, as putl/2 of "" (none at the buffer's start).  GRAPE
 % (fuzclust, 2026-12-10): the end of the output is kept, as written/2
 % keeps it, so the line getl/2 reads after a prompt put with putc/2 is the
 % user's text only (get_obj.grape:55-57 `:putc(IWIN,#">"), :getl(IWIN,
@@ -964,7 +976,7 @@ attribute label_font := 0;
         buffer(Window, B),
         :insert_code(B, C), :redisplay(B),
         :current_position(B, P), Window!output_end := P;
-:putl(Window) :- :putc(Window, 10);
+:putl(Window) :- :putl(Window, "");
 
 % :clear_buffer(W) -- "discard pending input" (window.md §2.4, USAGE
 % cal-esp control.esp:244).  Nothing is pending here: a key is read when
@@ -1199,6 +1211,11 @@ input_start(W, L, P, F) :- F0 = W!input_from, W!input_from := -1,
 % program's prompt; OURS: the end of the last output is kept by written/2.
 input_start(W, L, P, F) :- F0 = W!output_end, F0 >= L, F0 =< P, !, F = F0;
 input_start(_, L, _, L);
+
+% putl/2's newline, first: none with the point at the buffer's start
+% (putl_order.md; OURS body)
+line_broken(B) :- :current_position(B, 0), !;
+line_broken(B) :- :insert_code(B, 10);
 
 % the string S at the point of the window's buffer, redisplayed (putl/2's
 % way, above; OURS)

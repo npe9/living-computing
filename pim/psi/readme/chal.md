@@ -50,11 +50,10 @@ README's equations, with these differences (pinned in
    against `"meeting.cal" is generated.`: `get_fullpath_name` gives the
    current directory's full name here (directory current_directory/3,
    INFERENCE).
-4. **The layout.** The input is on the line after `?- ` here, on the
-   same line in the README; and one blank line fewer before ` yes`. The
-   README suggests the window's putl/2 starts a new line before its
-   text rather than after it (KNOWN-PLAINTEXT); not changed, since the
-   stand-in's putl/2 serves other pinned runs.
+4. **The layout** matches since 2026-12-28. Before, the input was on the
+   line after `?- ` and there was one blank line fewer before ` yes`; the
+   README showed putl/2 starting a new line before its text
+   (KNOWN-PLAINTEXT), and putl/2 now does (`docs/simpos/putl_order.md`).
 
 ## What the run needed
 

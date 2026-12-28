@@ -1,0 +1,243 @@
+grp	class	verdict	site	prev	putl_arg	next
+SIMPOS	join_next	N	pimos.tar.Z/pimos/src_util/paragraph/p_imag.esp:43	putl/2 Head	":get(_,S):-"	putb/3 "S= "
+SIMPOS	join_next	N	pimos.tar.Z/pimos/src_util/paragraph/p_v_imag.esp:48	putl/2 Head	":get(_,S):-"	putb/3 "S= "
+SIMPOS	prompt	N	pimos.tar.Z/pimos/src_util/pmeter/xrmonitor.esp:93	putl/2 String2	string#"Hit return!!"	getl/2 _
+SIMPOS	label	F	ifs/kbms-clp/pimos/quixote.tar.gz/src/QS/pm/pm_io.esp:84	 	"input :"	putt/2 In
+SIMPOS	label	F	ifs/kbms-clp/pimos/quixote.tar.gz/src/QS/pm/pm_io.esp:86	putt/2 In	"output:"	putt/2 Out
+SIMPOS	join_next	F	ifs/kbms-clp/pimos/quixote.tar.gz/src/QS/pm/pm_io.esp:91	 	Name	putt/2 Out
+SIMPOS	label	F	ifs/kbms-clp/pimos/voronoi.tar.Z/src/vfile.esp:36	show/1 	"File name ? "	getl/2 File
+SIMPOS	label	F	ifs/kbms-clp/pimos/voronoi.tar.Z/src/vfile.esp:44	getl/2 File	"Option ?"	getl/2 OPT
+SIMPOS	prompt	N	ifs/kbms-clp/pimos/kappa-p.tar.Z/src/emu/kappaPITR.esp:223	getl/2 CommandString	ResultString	gett/2 ResultList
+SIMPOS	prompt	N	ifs/kbms-clp/pimos/kappa-p.tar.Z/src/kmacs/kmacs.esp:345	 	String	gett/2 Term
+SIMPOS	label	F	ifs/kbms-clp/simpos/cal-esp.tar.Z/deb2.12/io.esp:450	putl/2 " Debugger initiation Fail !! in debugger_io"	" Any key>"	getc/2 _
+SIMPOS	label	F	ifs/kbms-clp/simpos/cal-esp.tar.Z/deb2.12/pmod.esp:639	 	string#">"	gett/2 Command
+SIMPOS	join_next	F	ifs/kbms-clp/simpos/cal-esp.tar.Z/deb2.12/purs.esp:85	 	"Input user command items(by list data)"	putb/3 "==>"
+SIMPOS	label	F	ifs/kbms-clp/simpos/cal-esp.tar.Z/deb2.12/purs.esp:93	 	">>password>>"	getl/2 Pass
+SIMPOS	label	F	ifs/kbms-clp/simpos/cal-esp.tar.Z/deb2.12/save.esp:106	 	"user_command_items("	putt/2 Melted
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/user_if/pb/kcm.esp:2883	putl/1 	"          *** Hit any key ***"	getc/2 _
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/user_if/pb/pbm.esp:778	putl/1 	"          *** Hit any key ***"	getc/2 _
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/user_if/pb/pbm.esp:796	putl/1 	"         *** Hit any key ***"	getc/2 _
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/user_if/pb/pcn.esp:1228	activate/2 mouse	"*** Please input return key > "	getl/2 _
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/kernel/net/SRVMNT.ESP:240	putl/2 string#"ドメイン名                      サイト名   "	string#"=================================="	getc/2 Code
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/kernel/net/SRVMNT.ESP:293	putl/2 string#"データベース名                    サイト名   "	string#"=================================="	getc/2 Code2
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/kernel/net/SRVMNT.ESP:348	putl/2 string#"ユーザ名                       パスワード  "	string#"=================================="	getc/2 Code2
+SIMPOS	join_prev	A	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/kernel/itr/ITRERI.ESP:144	putf/2 "\n\.10b"	Supplement	 
+SIMPOS	join_prev	A	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/kernel/itr/ITRERI.ESP:150	putf/2 "\n\.10b"	ST	 
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/kernel/itr/RITRUINFO.ESP:57	method/3 putl	"Node name> "	getl/2 Node_name
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/dbi/DBIWD.ESP:275	move_cursor/3 0	@confirm_msg	getl/2 Line
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/luu/LUUFIF.ESP:1277	 	"MT initialize ? (yes/no) > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/luu/LUUFIF.ESP:2355	 	"Then hit return key > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/luu/LUUFIF.ESP:2375	 	"FD initialize ? (yes/no) > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/luu/LUUFIF.ESP:2945	 	"CMT initialize ? (yes/no) > "	getl/2 Input
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/luu/LUUPROC.ESP:245	 	String	gett/2 Term
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/luu/LUUUIF2.ESP:285	flash/1 	"Set up right ? (yes/no) > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/luu/LUUUIF2.ESP:773	 	" Hit return key > "	getl/2 Input
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/luu/LUUUIF2.ESP:1318	putl/2 Example	Prompt	getl/2 Ans
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/tgt/TGTWIN.ESP:48	 	"Loading From File :"	putb/3 File_name
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/tgt/TGTWIN.ESP:50	putb/3 File_name	"Loading To Table  : "	putb/3 Table_name
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/tgt/TGTWIN.ESP:60	 	"Unloading From Table :"	putb/3 Table_name
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/tgt/TGTWIN.ESP:62	putb/3 Table_name	"Unloading To File    : "	putb/3 File_name
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/tgt/TGTWIN.ESP:75	putl/2 "  end"	" <<Total record >> "	putb/3 Total_record_string
+SIMPOS	join_prev	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/tgt/TGTWIN.ESP:79	putb/3 Total_record_string	" <<Skip record No.>> "	putl/2 "****************************************"
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/tgt/TGTWIN.ESP:93	putl/2 "  interrupt"	" <<Record count >> "	putb/3 Total_record_string
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/rcopy/RCDCPY.ESP:105	 	"Remote Table Copy Completed."	getl/2 Code
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/mdu/MDUGUIDE.ESP:162	putl/2 Guide	"*** please hit return key ***"	getl/2 _
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/rep/UTLTBD.ESP:168	 	Obj!schema	gett/2 Schema
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKBCK.ESP:95	 	String	gett/2 Term
+SIMPOS	prompt	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKCMN.ESP:555	putf/3 "\n\s\c\d"	@fdd_change_msg4	getl/2 _
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKFIF.ESP:1216	 	"MT initialize ? (yes/no) > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKFIF.ESP:2176	 	"Then hit return key > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKFIF.ESP:2188	 	"FD initialize ? (yes/no) > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKFIF.ESP:2635	 	"CMT initialize ? (yes/no) > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKUIF2.ESP:281	flash/1 	"Set up right ? (yes/no) > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKUIF2.ESP:1057	 	" Hit return key > "	getl/2 Input
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKUIF2.ESP:1226	 	"Will you restore ? (yes/no) > "	getl/2 Input
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/bck/BCKUIF2.ESP:1297	putl/2 Example	Prompt	getl/2 Ans
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/ivt/IVTMNG.ESP:2209	 	"Will you do it ? (yes or no)"	getl/2 String9
+SIMPOS	label	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/ivt/IVTRID.ESP:893	 	"Will you do it ? (yes or no) "	getl/2 String9
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/fmp/KMACS.ESP:187	 	String	gett/2 Term
+SIMPOS	prompt	N	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/fmp/KMACS2.ESP:439	 	String	gett/2 Term
+SIMPOS	join_prev	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kappa2/utility/tool/CCTPR.ESP:164	putf/3 "\nCopy\bend\n\.2bCopy\btable\.2b\.2c\c\b\q\n\.2bCopi	"Please input return key > "	activate/1 
+SIMPOS	prompt	F	ifs/kbms-clp/simpos/kappa2.tar.Z/kvif/esp/retrieve2.esp:67	putt/2 [Card]	"Print? (1)"	getl/2 InputS
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/ap.esp:137	show/1 	"?-Input Added Rule Set:"	gett/2 R
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/ap.esp:149	show/1 	"?-Input Removed Element List:"	gett/2 R
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/ap.esp:268	 	"?-Pattern:"	gett/2 P
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/fman.esp:111	 	"class "	putt/2 Cname
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/fman.esp:116	 	"class "	putb/3 Cname
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/fman.esp:227	 	"    :pattern(_,"	putt/4 I
+SIMPOS	join_prev	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/fman.esp:235	putb/3 ");"	"end."	 
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/fman.esp:260	 	"    :id(_,"	putt/2 N
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/ie.esp:286	 	"*** Check Rule :"	putt/2 Datum
+SIMPOS	join_prev	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/ie.esp:290	putt/2 Datum	"* Token :"	put_node/2 [Token]
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int.esp:126	putl/2 ""	"*** Environment:"	putt/2 Data
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int.esp:138	putl/2 ""	"<Node>:"	putt/2 Datum
+SIMPOS	join_prev	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int.esp:141	putt/2 Datum	"<Label>:"	putl/2 "<Justifications>"
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int.esp:163	 	"["	putb/3 "]"
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int_s.esp:126	putl/2 ""	"*** Environment:"	putt/2 Data
+SIMPOS	join_prev	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int_s.esp:129	putt/2 Data	"<Super>"	putl/2 "<Sub>"
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int_s.esp:153	putl/2 ""	"<Node>:"	putt/2 Datum
+SIMPOS	join_prev	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int_s.esp:156	putt/2 Datum	"<Label>:"	putl/2 "<Justifications>"
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/int_s.esp:175	 	"["	putb/3 "]"
+SIMPOS	join_next	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/print.esp:50	 	"*"	putt/2 D
+SIMPOS	join_next	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/rete_print.esp:50	 	"*"	putt/2 D
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/sol.esp:34	 	"Lsolution="	putt/2 Ls
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/sol.esp:36	putt/2 Ls	"Lnogood="	putt/2 Ln
+SIMPOS	label	F	ifs/kbms-clp/simpos/knov.tar.Z/src/system/sol.esp:38	putt/2 Ln	"Lconsistent="	putt/2 Lc
+CESP	label	F	ifs/natural-lang/cesp/linguist.tar.Z/prog/gn_lib.esp:173	 	"<< press the return key >>"	getl/2 _
+CESP	join_next	N	ifs/natural-lang/cesp/linguist.tar.Z/prog/term_check_o.esp:74	putl/2 "<< Syntax Error >>"	Msg	putf/2 "\3n   *** Hit Return Key ***"
+CESP	label	F	ifs/natural-lang/cesp/linguist.tar.Z/prog/tracer.esp:219	putf/2 "\2n abort end !! \2n"	" fail end !! "	putf/2 "\2n"
+CESP	label	F	ifs/natural-lang/cesp/linguist.tar.Z/prog/tracer.esp:311	 	" end of trace !! "	putf/2 "\2n"
+CESP	label	F	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:443	 	":"	putt/2 {rule,C,Number,deleted,Version}
+CESP	join_prev	N	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:446	putc/2 #";"	"end."	 
+CESP	label	F	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:810	 	"    "	putc/2 #":"
+CESP	join_prev	N	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:962	putf/2 " has"	"local"	putl/1 
+CESP	label	F	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:986	 	"class "	putt/2 Ins!trans_class
+CESP	join_next	N	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:991	putf/2 " has"	"nature"	putc/2 #","
+CESP	label	F	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:1007	putl/2 "attribute"	" "	putf/3 "version := \q,"
+CESP	label	F	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:1009	putf/3 "version := \q,"	" "	putt/2 ``(status:=inc0)
+CESP	join_next	N	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:1012	putc/2 #","	" rcvec"	putc/2 #";"
+CESP	join_prev	N	ifs/natural-lang/cesp/linguist.tar.Z/prog/trans.esp:1014	putc/2 #";"	"end."	putl/1 
+CESP	prompt	N	ifs/natural-lang/cesp/kwic-cesp.tar.Z/kwic_install.tar/source/nemacsInterface/inputKeyword.esp:610	 	Input	gett/2 InputTerm
+CESP	prompt	N	ifs/natural-lang/cesp/kwic-cesp.tar.Z/kwic_install.tar/source/nemacsInterface/manipulateMacro.esp:229	 	Input	gett/2 Body
+CESP	prompt	N	ifs/natural-lang/cesp/kwic-cesp.tar.Z/kwic_install.tar/source/nemacsInterface/manipulateMacro.esp:285	getl/2 BodyStr	ModifiedBodyStr	gett/2 ModifiedBody
+CESP	prompt	N	ifs/natural-lang/cesp/kwic-cesp.tar.Z/kwic_install.tar/source/xinterface/kwic_tool.esp:43	 	InString	gett/2 KeyTerm
+CESP	prompt	N	ifs/natural-lang/cesp/kwic-cesp.tar.Z/kwic_install.tar/source/xinterface/make_message.esp:171	 	TermS	gett/2 Term
+CESP	prompt	N	ifs/natural-lang/cesp/kwic-cesp.tar.Z/kwic_install.tar/source/xinterface/xkwic_search.esp:36	set_parsing_operator/2 Obj!operator_pool	KeywordStr	gett/2 T1
+CESP	join_next	N	ifs/natural-lang/cesp/kwic-cesp.tar.Z/kwic_install.tar/source/engine/featureFile.esp:21	 	Class!record	putc/2 10
+CESP	join_next	N	ifs/natural-lang/cesp/kwic-cesp.tar.Z/kwic_install.tar/source/engine/termConv.esp:24	 	Class!record	putc/2 10
+SIMPOS	label	F	ifs/natural-lang/simpos/disc.tar.Z/demo_through.esp:148	set_font/2 Font	"from which?"	gett/2 StartNum
+SIMPOS	label	F	ifs/natural-lang/simpos/disc.tar.Z/demo_through.esp:155	putt/2 StartNum2	"to  which?"	gett/2 EndNum
+SIMPOS	join_prev	F	ifs/natural-lang/simpos/disc.tar.Z/demo_through.esp:164	putt/2 EndNum2	"end."	kill/1 
+SIMPOS	label	F	ifs/natural-lang/simpos/disc.tar.Z/exbunseki.esp:18	putl/1 	" << sentence error >> "	getl/2 _
+SIMPOS	label	F	ifs/natural-lang/simpos/disc.tar.Z/exbunseki.esp:28	putl/1 	" << analyze error >> "	getl/2 _
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrdisp.wkm:13	 	string#"  概念名    "	putb/3 N_string
+SIMPOS	join_prev	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrdisp.wkm:18	putb/3 N_string	string#"  一意性    "	putl/2 string#"  継承禁止   "
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrobj_src.wkm:48	putl/2 string#" 属性概念名"	string#"  "	putt/2 Gatom
+SIMPOS	join_prev	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrobj_src.wkm:50	putt/2 Gatom	string#" 対象概念名"	 
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrobj_src.wkm:57	 	string#"  "	putt/2 Loc
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrval_disp.wkm:37	 	string#"  一般属性値  "	putb/3 Str1
+SIMPOS	join_prev	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrval_disp.wkm:40	putb/3 Str1	string#"------------------------"	flash/1 
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrval_disp.wkm:51	 	string#"  接頭語    "	putb/3 Str1
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrval_disp.wkm:54	putb/3 Str1	string#"  単位     "	putb/3 Str2
+SIMPOS	join_prev	F	ifs/natural-lang/simpos/sum.tar.Z/src/atrval_disp.wkm:57	putb/3 Str2	string#"------------------------"	flash/1 
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/cwindow.v32:30	putl/2 ""	">>"	getl/2 S
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/obj_disp.wkm:16	 	string#"  概念名    "	putb/3 N_string
+SIMPOS	join_prev	F	ifs/natural-lang/simpos/sum.tar.Z/src/obj_disp.wkm:19	putb/3 N_string	string#"  上位との関係 "	flash/1 
+SIMPOS	join_prev	F	ifs/natural-lang/simpos/sum.tar.Z/src/tree.wkm:42	putb/3 "  ┃"	"  ┃"	putl/1 
+SIMPOS	label	F	ifs/natural-lang/simpos/sum.tar.Z/src/un_reg.wkm:56	 	string#"  "	putt/2 Word
+SIMPOS	prompt	N	ifs/solver-prover/pimos/argus-v.tar.Z/ESP/if_window.esp:496	move_cursor/2 0	Prompt	getl/2 Input
+SIMPOS	prompt	N	ifs/solver-prover/pimos/argus-v.tar.Z/ESP/if_window.esp:723	move_cursor/2 0	Prompt	getl/2 Input
+SIMPOS	prompt	N	ifs/solver-prover/pimos/sme.tar.Z/sme/sm_tremenu.esp:130	show/1 	" Illegal fail name!!"	getl/2 _
+SIMPOS	label	F	ifs/solver-prover/pimos/sme.tar.Z/sme/sm_tremenu.esp:135	show/1 	"file name:"	getl/2 PathName
+SIMPOS	prompt	N	ifs/solver-prover/simpos/euod.tar.Z/RULED/ruled2.esp:41	 	QH	getl/2 AH
+SIMPOS	label	F	ifs/solver-prover/simpos/euod.tar.Z/DEF/def.esp:643	putl/2 "Input an expression"	">"	getl/2 Wff
+SIMPOS	label	F	ifs/solver-prover/simpos/euod.tar.Z/DEF/def.esp:653	putl/2 "Input its syntax"	">"	getl/2 Syntax_input
+SIMPOS	label	F	ifs/solver-prover/simpos/euod.tar.Z/BUP/bup.esp:1151	putl/2 "    :create(#list_index,Index),"	"    Contents = "	putt/2 Contents1
+SIMPOS	join_prev	F	ifs/solver-prover/simpos/euod.tar.Z/BUP/bup.esp:1786	putf/2 "instance"	"  attribute"	putl/2 "    priority_range,"
+SIMPOS	label	F	ifs/solver-prover/simpos/euod.tar.Z/BUP/bup.esp:1797	putl/2 "      :create(#set,Set),"	"       Nt_list = "	putt/2 Nt_list1
+SIMPOS	join_prev	N	ifs/solver-prover/simpos/euod.tar.Z/BUP/bup.esp:1888	putf/2 "\n\blocal\2n"	"    goal(Obj,G,Gp,A,S1,Sn):-"	putl/2 "        ( :dict(Obj,N,Np,X,S1,S2,G,Gp)"
+SIMPOS	label	F	ifs/solver-prover/simpos/euod.tar.Z/BUP/bup.esp:1920	putl/2 "        :create(#list_index,PR),"	"        List1 = "	putt/2 Contents1
+SIMPOS	label	F	ifs/solver-prover/simpos/euod.tar.Z/BUP/bup.esp:1923	putc/2 #","	"        List2 = "	putt/2 Contents2
+SIMPOS	join_prev	F	ifs/solver-prover/simpos/euod.tar.Z/BUP/bup.esp:1930	putf/2 "        :put_contents_with_key(PR,List20),"	"        Obj!meta_symbols := MI,"	putf/2 "\n        Obj!priority_range := PR,!;\n"
+SIMPOS	join_next	F	ifs/solver-prover/simpos/fuzclust.tar.Z/fuzclust/src/get_obj.grape:122	 	Message	putc/2 #">"
+SIMPOS	join_next	F	ifs/solver-prover/simpos/fuzclust.tar.Z/fuzclust/src/get_rui.att:289	 	Message	putc/2 #">"
+SIMPOS	join_next	F	ifs/solver-prover/simpos/fuzclust.tar.Z/fuzclust/src/get_zoku.att:362	 	Message	putc/2 #">"
+SIMPOS	join_next	F	ifs/solver-prover/simpos/fuzclust.tar.Z/fuzclust/src/struct.eism:314	 	Message	putc/2 #">"
+SIMPOS	prompt	N	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/DATA_BASE/reference.esp.1:75	 	Prompt	gett/2 Command
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/DATA_BASE/reference.esp.1:262	 	"Warning : "	putt/2 Term
+SIMPOS	join_next	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/DATA_BASE/reference.esp.1:276	 	String	putb/3 " fail."
+SIMPOS	join_next	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:89	 	"\nature"	putc/2 #"a"+2
+SIMPOS	join_next	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:93	 	"\nature"	putc/2 #"a"+Pos
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:112	putb/3 "\\"	"\classname{"	putb/3 "}"
+SIMPOS	join_next	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:144	 	"\slot"	putc/2 Char+Num
+SIMPOS	join_prev	N	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:148	putc/2 Char+Num	"{}%slot meaning"	 
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:153	 	"{"	putt/2 Type
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:163	 	"{"	putb/3 "}"
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:168	 	"{"	putb/3 "}%init"
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:335	 	"%function "	putb/3 Function
+SIMPOS	join_prev	N	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:338	putb/3 Function	"{}"	 
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:347	 	"{"	putb/3 ":"
+SIMPOS	join_next	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:376	 	"\argument"	putc/2 Char+Num
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:383	putb/3 "}"	"{"	putb/3 Mean
+SIMPOS	label	F	ifs/solver-prover/simpos/papyrus.tar.Z/source.tar/demo/UTILITY/tex_write.esp.1:387	putb/3 "}%arg meaning"	"{"	putb/3 Type
+SIMPOS	join_next	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/adviser.esp:484	show/1 	PatStr	putt/2 Jyoshi
+SIMPOS	join_next	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/adviser.esp:516	show/1 	RelStr	putt/2 なので
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/adviser.esp:556	putl/2 String	"ok?(y/n <cr>)>"	getl/2 Ans
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/adviser.esp:963	activate/1 	"ルール名>"	getl/2 RuleStr
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/adviser.esp:1075	activate/1 	"テキスト>"	getl/2 TextStr
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/analyzer.esp:609	putl/2 Mess1	">"	getl/2 Name
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/analyzer.esp:775	putl/2 YorN	">"	getl/2 Data
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/builder.esp:83	putl/2 Mess	">"	getl/2 Ans
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/cir_bac.esp:236	putl/2 Mess	">"	getl/2 Ans
+SIMPOS	prompt	N	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/circuit.esp:735	show/1 	" Illegal fail name!!"	getl/2 _
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/circuit.esp:741	show/1 	"file name:"	getl/2 PathName
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/concept_b.esp:170	putl/2 "ファイル名を入力してください(拡張子は,'.con')。"	">"	getl/2 FileName
+SIMPOS	join_prev	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/data_flow.esp:142	putt/2 '*** WARNING ***'	"<機能系統>が定義されていません。"	show/1 
+SIMPOS	join_prev	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/data_flow.esp:152	putt/2 '*** WARNING ***'	"<Data Flow>は初期状態です。"	putl/2 "先に「input」を行ってください。"
+SIMPOS	join_prev	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/data_flow.esp:164	putt/2 '*** WARNING ***'	"データフロー解析用の<function>が1つしか定義されていません。"	show/1 
+SIMPOS	join_prev	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/function.esp:102	putt/2 '* warning *'	"<functionターム>が定義されていません。"	beep/1 
+SIMPOS	join_prev	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/function.esp:111	putt/2 '* warning *'	"<Function Hierarchy Tree>は初期状態です。"	putl/2 "先に「input」を行ってください。"
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/hierarchy.esp:173	 	">"	getl/2 NameStr
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/hierarchy.esp:192	putt/2 'を担当する回路名を入力して下さい。'	">"	getl/2 NameStr
+SIMPOS	prompt	A	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/load.esp:57	putt/2 OldTerm	"までしか、読み込めませんでした。"	read/2 _
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/seigyo.esp:37	 	"*** 部分データフロー:"	putt/2 Compo
+SIMPOS	label	F	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/seigyo.esp:91	 	"     "	putt/2 Num
+SIMPOS	prompt	N	ifs/exper-apps/pimos/cbcdss.tar.Z/cbsdss/term_input.esp:23	show/1 	Prompt	getl/2 Ret
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:82	 	" "	putt/2 ExeTime
+SIMPOS	prompt	N	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:102	 	FromMPSI	getc/2 C
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:129	 	"*** yes ***  {"	putt/2 Obj!cArea
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:134	putb/3 "}"	" area = "	putt/2 Area
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:139	putb/3 "(ns)"	" "	putt/2 ExeTime
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:148	 	"*** no ***  {"	putt/2 Obj!cArea
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:153	putb/3 "}"	" "	putt/2 ExeTime
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:210	 	" Please input [detail(d)/continue(c)/quit(q)] "	getc/2 C
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:230	 	"area := "	putt/2 CArea
+SIMPOS	join_prev	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:232	putt/2 CArea	"time := same"	putl/1 
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:239	putl/2 "area := same"	"time := "	putt/2 CDelayTime
+SIMPOS	label	F	ifs/exper-apps/pimos/colodex.tar.Z/colodex/co-LODEX/FEP/demo.esp:312	putl/2 "*** yes ***"	" area = "	putt/2 Area
+SIMPOS	prompt	N	ifs/exper-apps/pimos/desq.tar.Z/desq/src/esp/long/data_get_iso.esp:205	 	RelationElement	gett/2 RelationElementTerm
+SIMPOS	label	F	ifs/exper-apps/pimos/examds.tar.Z/examds/wb_lib/listing.esp:248	putc/2 #":"	"        "	putc/2 #" "
+SIMPOS	label	F	ifs/exper-apps/pimos/examds.tar.Z/examds/wb_lib/listing.esp:263	putc/2 #":"	"        "	putc/2 #";"
+SIMPOS	label	F	ifs/exper-apps/pimos/examds.tar.Z/examds/wb_lib/listing.esp:284	 	"     "	putc/2 #"("
+SIMPOS	label	F	ifs/exper-apps/pimos/examds.tar.Z/examds/wb_lib/listing.esp:289	putc/2 #";"	"     "	putc/2 #")"
+SIMPOS	label	F	ifs/exper-apps/pimos/examds.tar.Z/examds/wb_lib/listing.esp:302	 	"     "	putt/4 X
+SIMPOS	label	F	ifs/exper-apps/pimos/examds.tar.Z/examds/wb_lib/listing.esp:315	 	"     "	putc/2 #":"
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/metis/metis_mpsi.esp:107	 	Str	gett/2 Trm
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/comp_main.esp:462	putl/2 "* completed object names.."	"* Hit Any Key"	getl/2 _
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/extern.esp:718	reset/1 	String	gett/4 List
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/extern.esp:1237	reset/1 	String	gett/2 Term
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/extern.esp:1439	reset/1 	Str	gett/4 Term
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/init_path.esp:100	 	OK	getl/2 RT
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/init_path.esp:134	 	M	getl/2 R
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/loader.esp:43	 	"Aborted!!"	getl/2 _
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/mdl_input.esp:275	reset/1 	Str	gett/2 Term
+SIMPOS	prompt	N	ifs/exper-apps/pimos/mendels.tar.Z/mendels/mdl_input.esp:283	reset/1 	Str	gett/4 Term
+SIMPOS	join_prev	F	ifs/exper-apps/pimos/helic2.tar.Z/helic2/IF/PROGRAM/CBR/ESP/outputWin.esp:89	putt/2 Similarity	"[Explain]"	putc/2 key#lf
+SIMPOS	label	F	ifs/exper-apps/pimos/helic2.tar.Z/helic2/IF/PROGRAM/LEGAL/KL1/test.esp:36	activate/1 	"initiate:"	putt/2 {AccidentName,DemoType}
+SIMPOS	join_next	F	ifs/exper-apps/pimos/helic2.tar.Z/helic2/IF/PROGRAM/LEGAL/KL1/test.esp:63	 	CommandName	putt/2 Term
+SIMPOS	label	F	ifs/exper-apps/pimos/gpsstap.tar.Z/gpsstap/esp/pSaveLoad.esp:89	putl/2 "ロード対象ディレクトリ(フルパス)を入力してください。"	" > "	getl/2 Directory
+SIMPOS	label	F	ifs/exper-apps/pimos/gpsstap.tar.Z/gpsstap/esp/pSaveLoad.esp:119	putl/2 "セーブ対象ディレクトリ(フルパス)を入力してください。"	" > "	getl/2 Directory
+SIMPOS	join_prev	F	ifs/exper-apps/pimos/gpsstap.tar.Z/gpsstap/esp/pSaveLoad.esp:211	putb/3 PathName	"しばらくお待ちください .."	putl/2 ""
+SIMPOS	label	F	ifs/exper-apps/pimos/gog-kl1.tar.Z/gog-kl1/ESP/CGS_UTIL.ESP:156	 	"Name > "	getl/2 IN
+SIMPOS	label	F	ifs/exper-apps/pimos/gog-kl1.tar.Z/gog-kl1/ESP/CGS_UTIL.ESP:171	 	"Input > "	getl/2 If
+SIMPOS	label	F	ifs/exper-apps/pimos/gog-kl1.tar.Z/gog-kl1/ESP/CGS_UTIL.ESP:177	 	"Output> "	getl/2 Of
+SIMPOS	label	F	ifs/exper-apps/simpos/gog-esp.tar.Z/CGS_UTIL.ESP:156	 	"Name > "	getl/2 IN
+SIMPOS	label	F	ifs/exper-apps/simpos/gog-esp.tar.Z/CGS_UTIL.ESP:171	 	"Input > "	getl/2 If
+SIMPOS	label	F	ifs/exper-apps/simpos/gog-esp.tar.Z/CGS_UTIL.ESP:177	 	"Output> "	getl/2 Of
+SIMPOS	prompt	N	ifs/symbolic-proc/pimos/exreps.tar.Z/exreps/lwio.esp:26	 	FromKL1	gett/2 T
+SIMPOS	prompt	N	ifs/symbolic-proc/pimos/exreps.tar.Z/exreps/exreps.tar/lwio.esp:26	 	FromKL1	gett/2 T
+SIMPOS	prompt	N	ifs/symbolic-proc/pimos/kl1graph.tar.Z/kl1graph/exec.esp:23	 	Queue	gett/2 Program
+SIMPOS	prompt	N	ifs/symbolic-proc/pimos/kl1graph.tar.Z/kl1graph/exec.esp:36	 	Msg	gett/2 Msg1
+SIMPOS	prompt	N	ifs/symbolic-proc/pimos/kl1graph.tar.Z/kl1graph/file.esp:22	 	Kl1	gett/2 Clause
+SIMPOS	prompt	N	ifs/symbolic-proc/pimos/kl1graph.tar.Z/kl1graph/file.esp:29	 	Kl1	gett/2 PName
+SIMPOS	label	F	cmu/kbms_clp/pimos/quixote.tgz/src/QS/pm/pm_io.esp:84	 	"input :"	putt/2 In
+SIMPOS	label	F	cmu/kbms_clp/pimos/quixote.tgz/src/QS/pm/pm_io.esp:86	putt/2 In	"output:"	putt/2 Out
+SIMPOS	join_next	F	cmu/kbms_clp/pimos/quixote.tgz/src/QS/pm/pm_io.esp:91	 	Name	putt/2 Out
+SIMPOS	prompt	N	cmu/symbolic/pimos/kl1graph.tgz/kl1graph/exec.esp:23	 	Queue	gett/2 Program
+SIMPOS	prompt	N	cmu/symbolic/pimos/kl1graph.tgz/kl1graph/exec.esp:36	 	Msg	gett/2 Msg1
+SIMPOS	prompt	N	cmu/symbolic/pimos/kl1graph.tgz/kl1graph/file.esp:22	 	Kl1	gett/2 Clause
+SIMPOS	prompt	N	cmu/symbolic/pimos/kl1graph.tgz/kl1graph/file.esp:29	 	Kl1	gett/2 PName
+SIMPOS	prompt	N	cmu/symbolic/pimos/kl1graph.tgz/kl1graph/kl1graph.tar/exec.esp:23	 	Queue	gett/2 Program
+SIMPOS	prompt	N	cmu/symbolic/pimos/kl1graph.tgz/kl1graph/kl1graph.tar/exec.esp:36	 	Msg	gett/2 Msg1
+SIMPOS	prompt	N	cmu/symbolic/pimos/kl1graph.tgz/kl1graph/kl1graph.tar/file.esp:22	 	Kl1	gett/2 Clause
+SIMPOS	prompt	N	cmu/symbolic/pimos/kl1graph.tgz/kl1graph/kl1graph.tar/file.esp:29	 	Kl1	gett/2 PName

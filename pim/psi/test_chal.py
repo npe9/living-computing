@@ -11,7 +11,9 @@ for line as a set (RUNS-MATCHES on the answers).  What differs is listed
 in psi/readme/chal.md and pinned here: the order of the lines and which
 variable stands for another (the atom order: SIMPOS compares atoms by
 their numbers, not modelled, kl0 orders them by name, OURS), the msec
-(no clock), the pathname putt writes, and the line break after `?- `.
+(no clock) and the pathname putt writes.  The layout (the input on the
+`?- ` line, the blank lines before ` yes`) is the README's since
+2026-12-28, when putl/2 took its newline first (docs/simpos/putl_order.md).
 
 Units: the reader, compiler, writer and machine rules the run needed,
 each against its source (labels in the code).
@@ -151,15 +153,17 @@ class Session(unittest.TestCase):
     def test_listed_differences(self):
         # psi/readme/chal.md "The comparison": the pathname (get_fullpath_name
         # appends the current directory; the README shows the name alone),
-        # 0 msec (no clock: standin/time.esp), `?- ` then the input on the
-        # next line (putl/2 ends its line here)
+        # 0 msec (no clock: standin/time.esp).  The layout is the README's
+        # since 2026-12-28 (putl/2 writes its newline first,
+        # docs/simpos/putl_order.md): the input on the `?- ` line, a blank
+        # line before ` yes` (KNOWN-PLAINTEXT, the README)
         _stop, text = session()
         rd = readme_session()
-        self.assertIn('">sys>user>pmpsi>meeting.cal" is generated.\n yes\n', text)
-        self.assertIn('"meeting.cal" is generated.', rd)
-        self.assertEqual(text.count('solutionend\n\n  0msec\n yes\n'), 2)   # one line fewer before yes
+        self.assertIn('">sys>user>pmpsi>meeting.cal" is generated.\n\n yes\n\n?- meeting:meeting1.', text)
+        self.assertIn('"meeting.cal" is generated.\n\n yes\n\n?- meeting:meeting1.', rd)
+        self.assertEqual(text.count('solutionend\n\n  0msec\n\n yes\n'), 2)
         self.assertEqual(len(re.findall(r'solutionend\n\n  \d+msec\n\n yes\n', rd)), 2)
-        self.assertTrue(text.startswith("?- \n['meeting.cal'].\n"))
+        self.assertTrue(text.startswith("?- ['meeting.cal'].\n"))
         self.assertTrue(rd.startswith("?- ['meeting.cal'].\n"))
 
 
