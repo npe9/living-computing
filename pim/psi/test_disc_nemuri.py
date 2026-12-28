@@ -53,6 +53,21 @@ class Nemuri(unittest.TestCase):
         self.assertEqual(len(two), 3)
         self.assertIn(N.PRINTED['2'][1], two)
 
+    def test_printed_example(self):
+        """TM-657 PDF p.9 (folio 7), DISC's authors' worked example, the
+        paragraphs 1 <-> 2 -> 3 -> 4 * 5: "14 possible combinations", and,
+        the topic showing "a direct relationship between paragraphs (2) and
+        (3)", ((((1 <-> (2 -> 3)) -> 4) * 5).  The held generator gives 14;
+        of those that join 2 and 3 directly the held scorer (it has no
+        topic rule) puts none above the printed one.  * is 指示 (TR-501
+        PDF p.7), `siji` here"""
+        c = N.candidates(self.m, [1, 'taihi', 2, 'junsetsu', 3, 'junsetsu', 4, 'siji', 5])
+        self.assertEqual(len(c), 14)
+        direct = {str(t): s for t, s in c if "[2, 'junsetsu', 3]" in str(t)}
+        tree = str([[[1, 'taihi', [2, 'junsetsu', 3]], 'junsetsu', 4], 'siji', 5])
+        self.assertEqual(direct[tree], max(direct.values()))
+        self.assertEqual(sorted(direct.values(), reverse=True)[:3], [-11, -11, -12])
+
     def test_display(self):
         """the held display draws chapter 2: its one candidate, and a tree
         that is not on the screen before the chapter is given"""
