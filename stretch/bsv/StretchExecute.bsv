@@ -7396,8 +7396,10 @@ function ActionValue#(IoOutcome)
       function Action programCheck();
         action
           ControlWord cw = io.readChanCW(chAddr);
-          cw.epgk = 1;
-          if (!seop) cw.eop = 1;
+          cw.epgk = 1;   // and no EOP: "EPGK and EOP are never on
+                         // together" (printed p.116; p.114).  Until
+                         // 2026-12-28 every arm here gave both
+                         // (decks/io_epgk_no_eop.strap).
           io.writeChanCW(chAddr, cw);
         endaction
       endfunction
@@ -7607,8 +7609,7 @@ function ActionValue#(IoOutcome)
                     // point. Any backspace instructions given with
                     // the tape in this position are terminated with
                     // an exchange-program-check indication" (p.136).
-                    cw.epgk = 1;
-                    if (!seop) cw.eop = 1;
+                    cw.epgk = 1;   // alone: Figure 41, printed p.138
                   end else begin
                     io.setTapePos(io.tapePos() - 1);
                     if (!seop) cw.eop = 1;
@@ -7794,18 +7795,13 @@ function ActionValue#(IoOutcome)
                  && !consoleCh)                     // RD: + the console
               : (!printerCh && !tapeCh && !diskCh
                  && !consoleCh);                    // W: + the console
-            if (wrongUnit) begin
-              // Exchange Program Check (p.113): "an instruction is
-              // received that the selected unit is not designed to
-              // perform, such as a READ given to a printer" -- the
-              // exact case cited by the manual. EOP is set alongside
-              // it: the operation never starts, so it's immediately
-              // "terminated" in the sense every other status bit
-              // uses -- a documented judgment call, not a quoted rule.
-              ControlWord cw = io.readChanCW(chAddr);
-              cw.epgk = 1; cw.eop = 1;
-              io.writeChanCW(chAddr, cw);
-            end else if (prefetchCount >= 1) begin
+            // Exchange Program Check (p.113): "an instruction is received that
+            // the selected unit is not designed to perform, such as a READ
+            // given to a printer".  "Note that when a READ or WRITE is issued
+            // to a unit that cannot perform it, the control word for the
+            // addressed channel still is fetched" -- so the wrong unit is
+            // dealt with below, after that.
+            if (prefetchCount >= 1) begin
               // Prefetch/bail-out shape, same as every other
               // single-read arm -- this completes step 8
               // (docs/phase2_arm_inventory.md), the last remaining
@@ -7848,6 +7844,10 @@ function ActionValue#(IoOutcome)
                 cw0.chain = 0; cw0.multiple = 0; cw0.skip = 0;
                 cw0.refill = 0;
               end
+              if (wrongUnit) begin
+                cw0.epgk = 1;   // and no EOP (p.114); the operation is over
+                cw0.seop = 0;
+              end
               io.writeChanCW(chAddr, cw0); // exchange adopts the
                                             // requested control word
                                             // (p.106: "the exchange
@@ -7866,7 +7866,7 @@ function ActionValue#(IoOutcome)
               // interpreted by the binary lights and the numerical
               // display."  StretchIO counts the operation's words from here.
               if (consoleCh && base == 3'b001) io.consoleWriteBegin();
-              ioStart = tagged Valid IoXfer {
+              if (!wrongUnit) ioStart = tagged Valid IoXfer {
                 ch: chAddr, isWrite: (base == 3'b001),
                 memAddr: cw0.dataAddr,
                 // THE TAPE AND THE READER BOTH CONTINUE; THE

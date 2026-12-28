@@ -74,7 +74,7 @@ START   LVI, $1, 32      !X1 = reader channel 32: LVI puts it in value bits 0-18
 
         REL(SEOP), 0($2), 0
         RD, 0($2), CTLW1   !wrong-unit test: RD given to the printer
-        CCW, 0($2), CCWC   !copy the printer's control word (expect EPGK+EOP)
+        CCW, 0($2), CCWC   !copy the printer's control word (expect EPGK, no EOP: p.116)
 
         REL, 0($1), 0      !release the reader channel
         CCW, 0($1), CCWD   !copy the reader's control word (expect EOP only,

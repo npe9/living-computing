@@ -106,9 +106,10 @@ def main():
     # WRITE: dataAddr=A_i+N+2, count=C_i-N.
     exp_ccwa = pack_cw(dataAddr=dest + 3, unitReady=1, eop=1, count=0)
     exp_ccwb = pack_cw(dataAddr=src + 2 + 2, unitReady=1, eop=1, count=0)
-    # Wrong-unit RD given to the printer (p.113): the printer's CW as of
-    # CCWB (already eop=1), with epgk added.
-    exp_ccwc = pack_cw(dataAddr=src + 2 + 2, unitReady=1, epgk=1, eop=1, count=0)
+    # Wrong-unit RD given to the printer (p.113): "the control word for the
+    # addressed channel still is fetched", so CTLW1's address and count, with
+    # EPGK and no EOP (p.116).  Until 2026-12-28: the printer's old word, both.
+    exp_ccwc = pack_cw(dataAddr=dest, unitReady=1, epgk=1, eop=0, count=3)
     # REL on the reader channel: same as CCWA -- REL resets only
     # epgk/uk/ee/cs/seop (already 0) and sets eop (already 1);
     # dataAddr/count/refill/chain/multiple/skip are untouched.

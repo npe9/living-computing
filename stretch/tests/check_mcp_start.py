@@ -13,7 +13,7 @@ WHAT THE START IS, in the console's order:
   operator; JC4 polls SJ1FUL.
 
 THE ONE FIXTURE IN IT.  The model's reader holds an empty image and answers
-a READ with EE EOP (report 00110).  A real empty hopper is not ready.  So
+a READ with EE (report 00100).  A real empty hopper is not ready.  So
 PRESENT JOB REJECTED is this fixture's, and it goes when E2 and E3 give the
 reader a deck.  SERVICE THE CARD READER is what C22-6678-1 says the system
 types when it "expects more cards and will not reference the reader until

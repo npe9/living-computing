@@ -140,7 +140,9 @@ def main():
     # BACKSPACE BLOCK at position 0 (load point): Exchange Program
     # Check (p.136) -- epgk newly set, position stays 0. This IS a
     # genuinely distinguishing check (epgk=1 wasn't in any prior CW).
-    exp_ccwI = pack_cw(dataAddr=block4 + 1, unitReady=1, epgk=1, eop=1, count=0)
+    # And no EOP: "EPGK and EOP are never on together", printed p.116
+    # (2026-12-28; it pinned both).
+    exp_ccwI = pack_cw(dataAddr=block4 + 1, unitReady=1, epgk=1, eop=0, count=0)
     # position: 0 -> 0 (rejected)
     # RD count=20 against a 16-word tape, position 0: transfers exactly
     # TapeWords=16 words (dataAddr/count reflect that), then End
@@ -176,8 +178,11 @@ def main():
     # again eop untouched, so the control word is CCWN's unchanged.
     exp_ccwO = exp_ccwN
     # 15: End Exception under SEOP.  Same shape as exp_ccwJ -- 16 of 20
-    # words transferred, count shows the 4 never moved -- but eop 0.
-    exp_ccwP = pack_cw(dataAddr=block7 + 16, unitReady=1, ee=1, eop=0, count=4)
+    # words transferred, count shows the 4 never moved -- and EOP too: under
+    # SEOP it stays off "unless a UK or EE indication accompanies the EOP
+    # indication" (printed p.116; 0 until 2026-12-28).  The reel's end stands
+    # for the tape mark here; the physical end is another matter (p.133).
+    exp_ccwP = pack_cw(dataAddr=block7 + 16, unitReady=1, ee=1, eop=1, count=4)
     # 16: CHAINING.  After the refill the exchange's copy of the
     # control word is CTLWB's, walked to completion: dataAddr past the
     # last word it placed, count 0, and chain 0 because CTLWB does not

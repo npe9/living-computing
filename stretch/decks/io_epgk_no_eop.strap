@@ -1,0 +1,51 @@
+! EXCHANGE PROGRAM CHECK NEVER COMES WITH END OF OPERATION, AND A READ OR WRITE THE
+! UNIT CANNOT DO STILL FETCHES ITS CONTROL WORD.  docs/refman_ledger.md F1, F4.
+! Reference Manual, read in the page images.  Printed p.114 (PDF 117), left column:
+! "exchange-program-check and end-of-operation bits are never on simultaneously";
+! printed p.116 (PDF 119), right column: "EPGK always indicates a type of error that
+! interferes with proper execution of the instruction.  Hence, EPGK and EOP are never
+! on together."  Printed p.113 (PDF 116), right column: "Note that when a READ or
+! WRITE is issued to a unit that cannot perform it, the control word for the
+! addressed channel still is fetched."
+! Each result is a copied control word.  Bit 18 is Unit Ready, bit 19 EPGK.
+!   A  READ to the printer: CW1's address and count, Ready and EPGK alone
+!   B  WRITE(SEOP) to the card reader: CW2's address, count, chain flag and refill,
+!      Ready and EPGK; SEOP off, the operation being over
+!   C  CONTROL to the tape with a code no unit has, 000: Ready and EPGK
+!   D  CONTROL 176, BACKSPACE BLOCK, at the load point ("terminated with an
+!      exchange-program-check indication", p.136; Figure 41, p.138, "EPGK" alone)
+!   E  LOCATE to the printer, which has no units to select: Ready and EPGK, over B's
+!      kind of leftover: A's address and count
+! OBSERVED.  Before the fix (2026-12-28), on the model: all five were 0x320000000000,
+! EPGK with EOP, and A, B and E without the new address and count. The emulator gave the
+! same.
+! INJECTION, OBSERVED on the model: EOP beside EPGK for the wrong unit -> A and B.  The
+! same build had Unit Ready lost (mvm_unit_ready's injection), which showed in A, B and
+! E.
+        SLC, (8)4100.0
+START   BD, $+.32
+        RD, 16.32, CW1
+        CCW, 16.32, A
+        REL(SEOP), 16.32
+        W(SEOP), 16.0, CW2
+        CCW, 16.0, B
+        REL(SEOP), 16.0
+        CTL, 17.0, 0
+        CCW, 17.0, C
+        REL(SEOP), 17.0
+        CTL, 17.0, 126
+        CCW, 17.0, D
+        REL(SEOP), 17.0
+        LOC, 16.32, 0.0
+        CCW, 16.32, E
+PASS    BEW, $
+        SLC, (8)4240.0
+CW1     CW(CR), 4096.0, 5, 0
+CW2     CW(CCR), 4100.0, 3, CW1
+        SLC, (8)4300.0
+A       DD(BU,64), 0
+B       DD(BU,64), 0
+C       DD(BU,64), 0
+D       DD(BU,64), 0
+E       DD(BU,64), 0
+        END, START

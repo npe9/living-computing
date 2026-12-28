@@ -312,10 +312,11 @@ impl Machine {
                     if !seop { cw.put(CW_EOP, true); }
                 }
                 (TAPE, 0o176) => {
-                    if pos == 0 { cw.put(CW_EPGK, true); } else { self.io.reel().pos -= 1; }
-                    if !seop { cw.put(CW_EOP, true); }
+                    // EPGK never comes with EOP (p.114, p.116; Figure 41).
+                    if pos == 0 { cw.put(CW_EPGK, true); }
+                    else { self.io.reel().pos -= 1; if !seop { cw.put(CW_EOP, true); } }
                 }
-                _ => { cw.put(CW_EPGK, true); if !seop { cw.put(CW_EOP, true); } }
+                _ => cw.put(CW_EPGK, true),
             },
             0b011 => {
                 match dev {
@@ -323,7 +324,7 @@ impl Machine {
                     TAPE => { self.io.tape_unit = a2 & 7; }
                     _ => cw.put(CW_EPGK, true),
                 }
-                if !seop { cw.put(CW_EOP, true); }
+                if !seop && !cw.get(CW_EPGK) { cw.put(CW_EOP, true); }
             }
             0b101 => {
                 for b in [CW_EPGK, CW_UK, CW_EE, CW_CS, CW_SEOP] { cw.put(b, false); }
@@ -340,10 +341,7 @@ impl Machine {
             }
             0b000 | 0b001 => {
                 let write = base == 1;
-                if dev == PRINTER && !write || dev == READER && write {
-                    cw.put(CW_EPGK, true);
-                    cw.put(CW_EOP, true);
-                } else {
+                {
                     cw = Cw(self.read(a2));
                     // "When obtaining a control word from core storage, the
                     // exchange ignores" its status bits (p.107).
@@ -352,6 +350,14 @@ impl Machine {
                     if dev == DISK {
                         for b in [CHAIN, MULTIPLE, SKIP] { cw.put(b, false); }
                         cw.0 &= !(A18 as u64);
+                    }
+                    if dev == PRINTER && !write || dev == READER && write {
+                        // The unit cannot do it; "the control word for the
+                        // addressed channel still is fetched" (p.113).
+                        cw.put(CW_EPGK, true);
+                        cw.put(CW_SEOP, false);
+                        self.io.cw[dev] = cw;
+                        return;
                     }
                     if dev == CONSOLE && write {
                         let c = &mut self.io.con; // p.156: every light off at the start

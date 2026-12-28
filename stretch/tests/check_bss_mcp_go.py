@@ -590,7 +590,7 @@ STAGE 8, A SECOND JOB CARD (2026-11-19).  Its own bench,
     p.216 l.24 ,DCOMM: "SERVICE THE CARD READER".
   The TYPE card goes through IBM's UNCODE normally: KSILO+1.18-22 =
   00100, TYPE,GO's count, as stage 1b.  The reader reports 00001 (the CS)
-  and 00110 (EE with EOP): the model's 32-word reader image runs out
+  and 00100 (EE alone since 2026-12-28, Ref. Man. p.140, multiple-block): the model's 32-word reader image runs out
   (FIXTURE: a real empty hopper is simply not ready).
   WHERE IT STOPS: the spooler's wait for the reader, p.224 ll.16-17
   (PDF 231) B,DMCP / ,DRIO: the bench halts when the PC reaches the ,DRIO
@@ -1672,9 +1672,9 @@ def judge1(res, S, d):
         check(tag + ": OPERATOR ACTION: the deck loaded and the reader readied (channel 32,"
               " CS) when job control first waits at ZJOBC1",
               [(c, h) for c, h, _st in g["_operat"]], [(32, hw("ZJOBC1"))])
-        check(tag + ": the reader's reports: its CS, then EE with EOP (two cards, 30 of 32"
+        check(tag + ": the reader's reports: its CS, then EE alone, its READ being multiple-block (two cards, 30 of 32"
               " words)", [r for r in g["_reports"] if r[0] == "32"],
-              [("32", "00001"), ("32", "00110")])
+              [("32", "00001"), ("32", "00100")])
         check(tag + ": MCP's input program reads the JOB card and job control asks for the"
               " TYPE card: the traps from the CS to YTCSR's card in hand are stage 8's"
               " (JOB2_TRAPS[:18])", g["_traps"][:18], [a for a, _n in JOB2_TRAPS[:18]])
@@ -2678,9 +2678,9 @@ def judge8(res, S):
     check("8: OPERATOR ACTIONS: tape unit 0 readied at KCHOPN, then the deck loaded and the"
           " reader readied (channel 32, CS) at job control's first arrival at ZJOBC1",
           [(c, h) for c, h, _st in ops], [(34, S["KCHOPN"] // 32), (32, S["ZJOBC1"] // 32)])
-    check("8: the reader's reports: its CS, then the READ's end -- EE with EOP, the model's"
+    check("8: the reader's reports: its CS, then the READ's end -- EE alone, multiple-block, the model's"
           " reader running out of its 32-word image (FIXTURE: a real empty hopper is not"
-          " ready)", [r for r in g["_reports"] if r[0] == "32"], [("32", "00001"), ("32", "00110")])
+          " ready)", [r for r in g["_reports"] if r[0] == "32"], [("32", "00001"), ("32", "00100")])
     check("8: the job is announced as C22-6678-1 p.7 says (the JOB card's first eight"
           " characters typed), and then the spooler asks for cards (p.216 l.24)", text,
           "SECOND 00:00:01 SERVICE THE CARD READER")

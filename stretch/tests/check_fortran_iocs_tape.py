@@ -933,9 +933,9 @@ def main():
                   and g["nobsa%d" % sm] == iword(cs[0]))
         check("NOBS for CHI's tape read = %d, sample 1's card (line 43), not planted"
               % int(data[4][:5]), g["nobs"] == iword(int(data[4][:5])))
-        check("the reader: CS and EE with EOP for JOB and TYPE, then again for each of the "
+        check("the reader: CS and EE for JOB and TYPE, then again for each of the "
               "three refills (two cards each)",
-              [x for x in g["_reports"] if x[0] == "32"] == [("32", "00001"), ("32", "00110")] * 4)
+              [x for x in g["_reports"] if x[0] == "32"] == [("32", "00001"), ("32", "00100")] * 4)
         check("OPERATOR ACTIONS: the reader readied at ZJOBC1; OUTPT (unit 0) readied at "
               "KCHOPN; the reader refilled three times at the spooler's wait (224526.00); tape "
               "4156 (unit 2) readied at KCHOPN",
