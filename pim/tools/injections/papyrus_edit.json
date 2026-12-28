@@ -95,6 +95,15 @@
     "test_press_and_open_the_whole_proof",
     "test_save_is_what_icot_saved"
    ]
+  },
+  {
+   "name": "proved_not_opened",
+   "file": "psi/papyrus.py",
+   "old": "_press(300, 54, 'opened')",
+   "new": "_press(300, 54)",
+   "expect": [
+    "test_the_proof_made_here"
+   ]
   }
  ]
 }
