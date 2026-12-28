@@ -11,8 +11,12 @@
    "new": "        if False and f in BITOPS and len(args) == 2:\n            return ('arith'",
    "expect": [
     "test_bit_operators",
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -21,9 +25,13 @@
    "old": "            if t[1] == '=>' and not tails and [k for k, _ in inner] == ['when']:",
    "new": "            if False and t[1] == '=>' and not tails and [k for k, _ in inner] == ['when']:",
    "expect": [
+    "test_captures",
     "test_compile",
+    "test_ladder",
+    "test_links",
     "test_route",
     "test_score_route",
+    "test_values",
     "test_when_macro"
    ]
   },
@@ -34,8 +42,12 @@
    "new": "                    out = None",
    "expect": [
     "test_by_macro_counter",
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -44,9 +56,16 @@
    "old": "        cd = self.cdef = dict(cd)\n        lowered(cd)\n",
    "new": "        cd = self.cdef = dict(cd)\n",
    "expect": [
+    "test_captures",
+    "test_check_class_id",
     "test_compile",
+    "test_ladder",
+    "test_links",
     "test_route",
     "test_score_route",
+    "test_terminate_release",
+    "test_time_plus",
+    "test_values",
     "test_xor_string_elements"
    ]
   },
@@ -86,8 +105,12 @@
    "old": "        why = macro_form(m.x[0])\n",
    "new": "        why = 'any'\n",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -96,8 +119,12 @@
    "old": "        integer(Id), string(Path, _, _), melt(Class!icons, Icons), same_file(Id, Path, Icons),\n        !;",
    "new": "        fail;",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -106,8 +133,12 @@
    "old": ":draw_line(W, X1, Y1, X2, Y2) :- :draw_line(W, X1, Y1, X2, Y2, 1, solid, exclusive_or);\n",
    "new": "",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -116,8 +147,12 @@
    "old": ":draw_line(W, X1, Y1, X2, Y2, Wd, 0, Op) :- !, :draw_line(W, X1, Y1, X2, Y2, Wd, solid, Op);\n",
    "new": "",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -126,8 +161,12 @@
    "old": ":draw_rectangle(W, X, Y, Wd, Ht) :- :draw_rectangle(W, X, Y, Wd, Ht, 1, solid, exclusive_or);\n",
    "new": "",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -136,8 +175,12 @@
    "old": ":putf(W, F, A) :-\n        :create(#standard_io_buffer, B), :putf(B, F, A),\n        :text_string(B, S), :write_lines(W, S);\n",
    "new": "",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -146,8 +189,12 @@
    "old": "            elif d == 's' and n is None and k >= len(args):",
    "new": "            elif False and d == 's' and n is None and k >= len(args):",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -156,8 +203,12 @@
    "old": "            if d == 's' and re.fullmatch(r'\\d+\\.\\d+', ps) and k < len(args):",
    "new": "            if False and d == 's' and re.fullmatch(r'\\d+\\.\\d+', ps) and k < len(args):",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -176,8 +227,12 @@
    "old": ":see_buffer(W, Data) :- :try_to_see(W!buffer, {_, Data, _, _, _});\n",
    "new": "",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -196,8 +251,12 @@
    "old": ":get_inside_units(W, UX, UY) :- inner(W, I), !, :get_inside_units(I, UX, UY);\n:get_inside_units(_, 1, 1);\n",
    "new": "",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -206,8 +265,12 @@
    "old": "FONT_FILES = ('suuji.font', 'suuji2.font')",
    "new": "FONT_FILES = ('suuji.font',)",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -246,8 +309,12 @@
    "old": ":get_text_window(Window, T) :- inner(Window, I), !, T = I;",
    "new": ":get_text_window_x(Window, T) :- inner(Window, I), !, T = I;",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -256,8 +323,12 @@
    "old": ":get_cursor_position(W, X, Y) :- X = W!col, Y = W!row;",
    "new": ":get_cursor_position_x(W, X, Y) :- X = W!col, Y = W!row;",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -266,8 +337,12 @@
    "old": ":execute_command(Editor, X) :- :command(Editor, X, M),",
    "new": ":execute_command_x(Editor, X) :- :command(Editor, X, M),",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {
@@ -285,8 +360,12 @@
    "old": ":command(Editor, control#\"l\", recenter);",
    "new": "",
    "expect": [
+    "test_captures",
+    "test_ladder",
+    "test_links",
     "test_route",
-    "test_score_route"
+    "test_score_route",
+    "test_values"
    ]
   },
   {

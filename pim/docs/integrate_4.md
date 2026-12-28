@@ -39,6 +39,10 @@ After the merges: `a9f69cc5` (a fault of the merged tree, below), `ed41239a`
   before this round are still stale; none are new.
 - **`fep_net.json`**: three expected sets renewed: two gained
   `test_other_feps`, `net_odd_not_padded` gained `test_quiet`.
+- **`gog_esp.json`**: 19 sets gained the tests of demonstration 18. Three rows
+  (`read_with_click_4_missing`, `multi_column_menu_read_missing`,
+  `clock_wait_never_yields`) were seen only as a timeout of `test_gog_esp.py`;
+  their sets are as they were.
 
 No other pin moved.
 
@@ -48,11 +52,11 @@ On a 4-core cloud machine. `J`: jobs side by side on `47329121`.
 
 | Check | On | Last line / result |
 |---|---|---|
-| `tools/quick_checks.sh`, the script itself | `ed41239a` | still running when this was committed |
+| `tools/quick_checks.sh`, the script itself | `ed41239a` | still running when this was committed: 96 checks done, none failed |
 | its checks and all 113 `psi/test_*.py`, with `run_everything.py --check`, `esp_census.py --check` and `test_fep_net.py`: 141 jobs | J | 140 pass; `test_psinative.py` failed on the pin above, and passes since `ed41239a` |
 | `test_euod.py` (6A), `test_gog_esp.py` (18), `test_cal_esp.py` (5B), `test_icotext_lax.py` (9B) | J | OK, each |
 | `test_fep_net.py` (23), `test_tcplogin.py` | `a9f69cc5` | OK; OK |
-| `shell_check.py --n 4`, all cases | `9a092102` | see the next commit |
+| `shell_check.py --n 4`, all cases | `9a092102` | 39 of 40 in one run; `baduser` lost its server to the machine's memory limit (status -9) and passes alone |
 | the same, `mfep` with `--net`, `telnet` and `rlogin` with `--fep --node` | `a9f69cc5`'s code | PASS |
 | `cargo test --release`, `ref/native` | `ed41239a`'s code | `test result: ok.`, 33 passed, 0 failed |
 | `cargo test --release`, `ref/psinative` | the same | `test result: ok.`, 6 passed, 0 failed |
@@ -64,7 +68,9 @@ On a 4-core cloud machine. `J`: jobs side by side on `47329121`.
 | `espc_check.py`; `lockstep_all.py` | J | all 50 the same; 371,456,321 instructions, no difference |
 | injections: `fep_net.json` | `9a092102`'s code | 22, all caught |
 | injections: `cal_esp.json`, the three new; `quixote.json` `accept_not_claimed` | `9a092102`'s code | 4, all caught |
-| injections: `euod.json` | `ed41239a` | 13 with united sets: all caught, all match; the whole table still running |
+| injections: `euod.json` | `ed41239a` | `inject_run: 61 injections, all caught, as documented` |
+| injections: `icotext_lax.json` | `ed41239a` | `inject_run: 24 injections, all caught, as documented` |
+| injections: `gog_esp.json` | `ed41239a` | 41, all caught; 19 sets renewed, below |
 
 ## For the local full suite
 
@@ -73,8 +79,8 @@ On a 4-core cloud machine. `J`: jobs side by side on `47329121`.
 - F4 and F5's counted runs, and the Bluesim benches other than the FEP
   emulator's and psi3's `check` job.
 - `split_second_lost`'s path is in no run at all (question 9).
-- GOG's, ICOTEXT's and KWIC's injection tables were not run again. Their planted
-  texts are each found once.
+- KWIC's injection table was not run again. Its planted texts are each found
+  once.
 
 `lockstep.py` reports DIFFERENT when one engine prints `9s` and the other
 `10s`: it takes the number out but not the padding before it. `kappa2` did
