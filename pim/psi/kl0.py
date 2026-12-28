@@ -2637,7 +2637,13 @@ class Machine:
         the parse OURS)."""
         pool = deref(self.get_slot(inp, 'operators'))
         if not isinstance(pool, Instance):
-            return None
+            # the slot written to directly (APRICOT/0 trans.esp:27, 2026-12-28)
+            if not isinstance(inp, Instance) or \
+                    self.lib.slot_number(self.lib.build(inp.cid), 'instance', 'parsing_op_pool') is None:
+                return None
+            pool = deref(self.get_slot(inp, 'parsing_op_pool'))
+            if not isinstance(pool, Instance) or not isinstance(deref(self.get_slot(pool, 'operators')), Cons):
+                return None
         out, t = [], deref(self.get_slot(pool, 'operators'))
         while isinstance(t, Cons):
             e = deref(t.args[0])
