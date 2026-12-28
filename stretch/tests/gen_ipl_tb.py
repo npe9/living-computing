@@ -25,6 +25,7 @@ from strap_asm import assemble, AssemblerError
 
 PROGRAM = "../decks/ipl_boot.strap"
 CHAINED = "../decks/ipl_chain.strap"
+MIDRUN = "../decks/ipl_midrun.strap"
 # "LVI, $X1, 1234" as SX stores it: 1234 half-words is 39,488 bits, in the
 # index word's value field (w[63:40]).
 LVI_1234 = (1234 * 32) << 40
@@ -48,12 +49,40 @@ def chained(module_name):
         cycle_bound=400, step_cap=2000, ipl=True))
 
 
+def midrun(module_name, channel):
+    """ipl_midrun.strap: the key in a program that hangs in a READ, then a load
+    from the card reader (32) or from the tape where it stands (34)."""
+    prog = assemble(open(MIDRUN).read())
+    at = {k: v // 64 for k, v in prog.symtab.items()}
+    lo, hi = at["IPLBS"], at["LAST"]
+    # The second program is on the medium and not in storage.
+    body = [prog.words.pop(a, 0) for a in range(lo, hi + 1)]
+    medium = [pack_control_word(lo, len(body), refill=0)] + body
+    ready = 1 << 45
+    done = (hi + 1) << 46 | ready            # the READ's end: no status, count 0
+    print(generate(module_name, prog, [
+        ("ipl_midrun_program_ran", str(at["RAN"]), LVI_1234),
+        ("ipl_midrun_word4", "4", medium[0]),
+        ("ipl_midrun_reader_cw", str(at["RCW"]), done if channel == 32 else ready),
+        ("ipl_midrun_printer_cw_reset", str(at["PCW"]), ready),
+        ("ipl_midrun_tape_cw_unit_0", str(at["TCW"]), done if channel == 34 else ready),
+        ("ipl_midrun_console_read_ended", str(at["KCW"]), ready),
+    ], tape_image=[1, 2, 3] + (medium if channel == 34 else [0] * 10), tape_ready=1,
+        reader_image=[0xAA, 0xBB, 0xCC] + (medium if channel == 32 else [0] * 10),
+        ipl_key=(prog.symtab["HANG"] // 32, channel),
+        console_actions=[(prog.symtab["KEYON"] // 32, 1, ("key", "enter"))],
+        lamp_checks=[("ipl_midrun_reserved_light_off", "reserved", 0), ("ipl_midrun_check_light_off", "check", 0)],
+        pc_check=prog.symtab["HALT"] // 32, step_cap=20000))
+
+
 def main():
-    if len(sys.argv) not in (2, 3):
-        print(f"usage: {sys.argv[0]} ModuleName [chain]", file=sys.stderr)
+    if len(sys.argv) not in (2, 3, 4):
+        print(f"usage: {sys.argv[0]} ModuleName [chain | midrun CHANNEL]", file=sys.stderr)
         sys.exit(1)
     if sys.argv[2:] == ["chain"]:
         return chained(sys.argv[1])
+    if sys.argv[2:3] == ["midrun"]:
+        return midrun(sys.argv[1], int(sys.argv[3]))
     module_name = sys.argv[1]
 
     try:

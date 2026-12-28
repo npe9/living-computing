@@ -2498,6 +2498,8 @@ run "INITIAL PROGRAM LOAD from a host file, 19 words (boot_plan.md M0+M1)" ./run
 
 run "INITIAL PROGRAM LOAD: the machine boots from a tape image (Ref. Man. printed p.126)" ./run_ipl_test.sh StretchIplTb
 run "A chained INITIAL PROGRAM LOAD starts at its first control word's address (Ref. Man. p.126 step 5)" ./run_ipl_test.sh StretchIplChainTb chain
+run "INITIAL PROGRAM LOAD pressed in a hung program: the reset, and a load from the card reader (Ref. Man. pp.125-126)" ./run_ipl_test.sh StretchIplMidTb midrun 32
+run "The same from the tape, where it stands" ./run_ipl_test.sh StretchIplMidTb midrun 34
 # THE MACHINE LOADS ITSELF.  docs/boot_plan.md M1's exit test, and it
 # transcribes nothing: ../decks/ipl_boot.strap is three instructions
 # written here, assembled here, wrapped by mktape.py's own
@@ -2708,7 +2710,7 @@ run "TAPE CONTROL: density, mode and erase-long-gap functions accepted with EOP"
     "c0:320=0x0000200000000000" "c1:321=0x0000200000000000" "c2:322=0x0000220000000000" \
     "c3:323=0x0000220000000000" "c4:324=0x0000220000000000" "c5:325=0x0000220000000000" \
     "c6:326=0x0000220000000000" "c7:327=0x0000220000000000" "c8:328=0x0000220000000000" \
-    "c9:329=0x0000320000000000" "PC=440"
+    "c9:329=0x0000300000000000" "PC=440"
 
 # >>> WRITE TAPE MARK (729 IV control code 117), 2026-11-19. <<<
 # Reference Manual printed p.132 (PDF 135, read in the ink): "A standard
@@ -5831,7 +5833,7 @@ run "CBJ: AN OPERATION WHILE STATUS BITS WAIT IS REJECTED; RELEASE SEOP CLEARS T
 #   137 treated as 136 (tapeRewind(False))     -> c3 = 0x210000000000, s3 = 2
 #   UNRJ after CBJ (not given when CBJ is due) -> s0 = 2
 run "REWIND: not ready, UNRJ, then ready with a channel signal; REWIND AND UNLOAD (Ref. Man. pp.112, 123, 132)" ./run_program.sh ../decks/io_rewind_signal.strap StretchRewindTb \
-    "STEPS=100000" "PC=442" "c0:0o500=0x20000000000" "c1:0o501=0x200000000000" "c2:0o502=0x210000000000" "c3:0o503=0" \
+    "STEPS=100000" "PC=444" "c0:0o500=0x20000000000" "c1:0o501=0x200000000000" "c2:0o502=0x210000000000" "c3:0o503=0" \
     "s0:0o504=4" "s1:0o505=0" "s2:0o506=0" "s3:0o507=4"
 
 run "EKJ vs UNRJ: which channels are installed, 32-63 and the disk (Ref. Man. pp.111, 112, 123, 159)" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \

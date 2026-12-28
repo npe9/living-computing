@@ -1,0 +1,67 @@
+! THE INITIAL PROGRAM LOAD KEY WHILE A PROGRAM RUNS, AND A LOAD FROM ANY UNIT.
+! docs/completion_plan.md 1b item 7.  Reference Manual, read in the page images.
+!
+! Printed p.125 (PDF 128), what the key does: "1. The execution of any program by the
+! computer is terminated.  2. The interruption system is temporarily disabled.
+! 3. All input-output operations on the exchange are terminated.  4. All control words
+! in the exchange are reset to zero.  5. The exchange is set to interpret the next
+! channel signal in a special way.  6. All input-output units are reset to 'initial
+! power-on' status", with ready units left ready and "the control unit is reset to
+! select the unit with the selection address 0".  "The depression of the INITIAL
+! PROGRAM LOAD key performs these functions even if the computer has hung up within an
+! operation."  And: "The initial program can be loaded from any unit accommodated by
+! the exchange."  Printed p.126: the first channel signal after the key starts a READ
+! on its channel, and "does not turn on the CS status bit"; "The EOP as well as the EE
+! indications, however, are not turned on".
+!
+! The first program reads three words from the card reader and three from the tape,
+! leaves an EOP waiting on the printer and the tape control on unit 3, which is not
+! ready, and hangs in a READ of the console's keyboard.  There the operator presses
+! the key, and the unit on channel 32 or 34 signals (tests/gen_ipl_tb.py, midrun).
+! The second program (IPLBS to LAST) is only on that unit, behind the three words
+! read: a load goes on from where the unit stands.  It copies the control words:
+!   RCW PCW TCW KCW   Unit Ready alone (a reset word), but for the unit it was loaded
+!                     from, whose word shows the READ over: no EOP, EE or CS
+!   RAN               LVI's 1234
+! and the console's reserved and check lights, which the program turned on, are out:
+! "When the initial-program-load key is depressed ... the reserved and check lights are
+! off" (printed p.130, PDF 133).
+! OBSERVED.  Before the fix (2026-12-28), on the model: nothing was loaded (that model
+! could start a load only into a machine at rest): all nine checks failed, the counter
+! still at HANG.  The emulator had no such key.  INJECTION, OBSERVED on the model:
+! iplReset leaving the control words alone -> the printer's, the console's and, of the
+! tape's and the reader's, the one not loaded from (3 each, 32 and 34).
+        SLC, (8)4100.0
+START   BD, $+.32
+        RD(SEOP), 16.0, CW3
+        RD(SEOP), 17.0, CW3
+        W, 16.32, CW3
+        LOC(SEOP), 17.0, 3
+        CTL(SEOP), 17.32, 15            ! 017 and 116, two lights on
+        CTL(SEOP), 17.32, 78
+KEYON   NOP                             ! the operator's ENTER, here, gives CS
+        NOP
+        REL(SEOP), 17.32
+        RD(SEOP), 17.32, CWK
+HANG    B, $
+
+        SLC, (8)4240.0
+CW3     CW(CR), 4096.0, 3, 0
+CWK     CW(CR), 4100.0, 8, 0
+RCW     DD(BU,64,8), (8)1777777777777777777777
+PCW     DD(BU,64,8), (8)1777777777777777777777
+TCW     DD(BU,64,8), (8)1777777777777777777777
+KCW     DD(BU,64,8), (8)1777777777777777777777
+RAN     DD(BU,64,8), (8)1777777777777777777777
+
+        SLC, (8)5000.0
+IPLBS   BD,  GO
+GO      LVI, $X1, 1234
+        SX,  $X1, RAN
+        CCW, 16.0, RCW
+        CCW, 16.32, PCW
+        CCW, 17.0, TCW
+        CCW, 17.32, KCW
+HALT    B,   $
+LAST    DD(BU,64), 0
+        END, START

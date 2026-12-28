@@ -14,6 +14,8 @@
 //!   tapemarks: a tape mark ends a READ, and SPACE BLOCK (the manual; not the model)
 //!   opsig HW CHANNEL [UNIT [NTH]] / tapeready MASK / reader I HEX
 //!   readerdeck PATH FIRST_N / refill HW NTH FIRST N [quiet: no channel signal] / hopper PATH
+//!   iplat HW CHANNEL: INITIAL PROGRAM LOAD, then that unit's channel signal; if the
+//!     program hangs in a READ of the keyboard before HW, there
 //!   key HW NTH NAME / type HW NTH HEX,HEX.. / setswitch HW NTH I HEX
 //!   tape I HEX / switch I HEX / neutral HEX
 //!   loadstate PATH / savestate PATH / savereel UNIT PATH
@@ -90,6 +92,7 @@ fn main() {
             "pclog" => m.pc_log.push((dec(1) as u32, dec(2) as u32)),
             "opsig" => watch(dec(1), if w.len() > 4 { dec(4) } else { 1 },
                 Act::Signal(dec(2) as u32, if w.len() > 3 { Some(dec(3) as u32 & 7) } else { None })),
+            "iplat" => { watch(dec(1), 1, Act::Ipl(dec(2) as u32)); m.ipl_at = Some(dec(2) as u32); }
             "key" => match w.get(3) {
                 Some(&k) if ["SIGNAL", "ENTER", "END", "ERASE"].contains(&k) => watch(dec(1), dec(2), Act::Key(k.into())),
                 _ => bad(l, ""),

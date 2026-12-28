@@ -144,6 +144,8 @@ def script(g, argv, cap, trace, manual, bench=False):
     sig = g["operator_signal"]
     for s in ([sig] if isinstance(sig, tuple) else sig or []):
         out.append("opsig " + " ".join(map(str, s)))
+    if g["ipl_key"]:
+        out.append("iplat %d %d" % tuple(g["ipl_key"]))
     if g["tape_ready"] is not None:
         out.append(f"tapeready {g['tape_ready']}")
     if g["reader_deck"]:

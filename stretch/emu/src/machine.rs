@@ -70,6 +70,8 @@ pub enum Stop { Halt, StopAt, Cap, Waiting(&'static str) }
 pub enum Act {
     Signal(u32, Option<u32>),
     Key(String),
+    /// The INITIAL PROGRAM LOAD key and the signal of the unit on this channel.
+    Ipl(u32),
     Type(Vec<u8>),
     Switch(usize, u64),
     /// The first word of the deck, and how many go into the reader.
@@ -88,7 +90,11 @@ pub struct Machine {
     pub in_exec_op: bool,
     /// One has just ended: the next interruption is permitted even while the
     /// system is disabled (p.50; the model's xEnd).
-    exec_op_ended: bool,
+    pub exec_op_ended: bool,
+    /// INITIAL PROGRAM LOAD while a program runs: the unit's channel, not yet
+    /// pressed and pressed (gen_tb.py's ipl_key).
+    pub ipl_at: Option<u32>,
+    pub ipl_due: Option<u32>,
     pub pc: u32,
     pub io: Io,
     pub steps: u64,
@@ -128,7 +134,7 @@ impl Machine {
     pub fn new() -> Machine {
         let mut r = [0; 32];
         r[12] = 0xfffff000_00000000; // indicators 0-19 are always monitored
-        Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, in_exec_op: false, exec_op_ended: false, pc: 0, io: Io::new(), steps: 0,
+        Machine { mem: vec![UNWRITTEN; WORDS as usize], r, enabled: false, in_exec_op: false, ipl_at: None, ipl_due: None, exec_op_ended: false, pc: 0, io: Io::new(), steps: 0,
             wr: Vec::new(), lzc: None, aoc: None, trace: false, manual: false, notes: Vec::new(), wait_io: false,
             stop_at: Vec::new(), watch: Vec::new(), deck: Vec::new(), log: false, pc_log: Vec::new(),
             last_pc: u32::MAX, last_nonzero: 0, op_trail: (0, 0, 0, 0), osc: 0, osc_next: u64::MAX, armed: false }
@@ -321,6 +327,7 @@ impl Machine {
                     let u = unit.map_or(String::new(), |u| format!(" (tape unit {u} made ready)"));
                     println!("OPERATOR ACTION: channel signal on channel {ch}{u} at half-word {pc}, step {s}");
                 }
+                Act::Ipl(ch) => self.ipl_due = Some(*ch),
                 Act::Key(k) => { self.io.console_key(k); con(format!("presses {k}")); }
                 Act::Type(c) => { self.io.con.queue.extend(c); con(format!("starts typing {} codes", c.len())); }
                 Act::Switch(i, v) => { self.io.switches[*i] = *v; con(format!("sets console switch word {i} to {v:016x}")); }
@@ -363,6 +370,12 @@ impl Machine {
                 }
                 self.arrive();
             }
+            if let Some(ch) = self.ipl_due.take() {
+                self.ipl_at = None;
+                self.exec_op_ended = false;
+                halted = false;
+                match self.ipl_key(ch) { Ok(()) => continue, Err(s) => return s }
+            }
             self.steps += 1;
             let r = if due != 0 {
                 let n = due.leading_zeros();
@@ -372,7 +385,12 @@ impl Machine {
                 let ia = (self.r[2] >> 46) as u32 + n & A18;
                 self.step_at(ia << 1, Some(self.pc))
             } else { self.step_at(self.pc, None) };
-            match r { Ok(h) => halted = h, Err(s) => return s }
+            match r {
+                Ok(h) => halted = h,
+                // "even if the computer has hung up within an operation" (p.125)
+                Err(Stop::Waiting(_)) if self.ipl_at.is_some() => self.ipl_due = self.ipl_at.take(),
+                Err(s) => return s,
+            }
         }
     }
 

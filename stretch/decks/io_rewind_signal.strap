@@ -19,6 +19,9 @@
 !   S2  a CONTROL then, the signal released: accepted (0)
 !   C3  unit 0 after REWIND AND UNLOAD and 20 more timer pulses' time: not ready,
 !       no CS;  S3  a CONTROL: UNRJ (4)
+! 2026-12-28: a tape mark is written first.  At the load point a REWIND gives CS and
+! EOP together and the unit stays ready (Figure 41, printed p.138; the deck
+! io_rewind_unreleased.strap), which is not what this deck is about.
 ! Sn is $IND bits 6-8 (EKJ, UNRJ, CBJ) times 2: EKJ 8, UNRJ 4, CBJ 2.
         SLC, (8)300.0
 START   BD,  $+.32                   ! disabled: nothing is reported
@@ -26,6 +29,7 @@ START   BD,  $+.32                   ! disabled: nothing is reported
         LVI, $2, 0.0
         LVI, $3, 1.0
         LOC(SEOP), 0($1), 0.0($2)    ! unit 0
+        CTL(SEOP), 0($1), 79         ! 117, a tape mark: off the load point
         CTL, 0($1), 94               ! REWIND
         CCW, 0($1), C0
         CTL, 0($1), 30               ! 036 high density: rejected

@@ -30,8 +30,9 @@
 !            and no EPGK.  EPGK, once on, stays on in this disabled run,
 !            so the first refused code is the first failing check.
 !   c9       CONTROL: CTL 076 (SPACE BLOCK, still not implemented) is
-!            refused -- ready + EPGK + EOP -- so the checks above can see
-!            an EPGK.
+!            refused -- ready + EPGK, and since 2026-12-28 no EOP (printed
+!            p.116; docs/refman_ledger.md F1) -- so the checks above can
+!            see an EPGK.
 !   PC=PASS
 !
 ! CTL function codes are written in decimal (decks/io_tape.strap's note):

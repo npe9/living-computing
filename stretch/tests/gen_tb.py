@@ -55,7 +55,7 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
              pc_trail_check=None, op_trail=False,
              max_steps_check=None, stop_at_pc=None, wait_for_io=False,
              stop_at_pc_hits=1, pc_log=None, mem_reads=None,
-             operator_signal=None, tape_ready=None,
+             operator_signal=None, ipl_key=None, tape_ready=None,
              ecc_flips=None, ecc_counts=None,
              console_actions=None, console_neutral=None, lamp_checks=None,
              reader_deck=None):
@@ -89,6 +89,11 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
     the unit (or presses its SIGNAL key).  The arrival is the bench's
     stand-in for the operator's reaction time; it is labelled OPERATOR
     ACTION wherever it is used.
+
+    ipl_key: optional (half-word, channel) -- the operator presses INITIAL
+    PROGRAM LOAD (core.iplKey) when the instruction counter first reaches the
+    half-word, and 500 clocks later the unit on that channel gives its
+    channel signal (Reference Manual printed pp.125-126).
 
     operator_signal may also be a LIST of such actions, each taken once at
     its own half-word's first arrival, and an action may be (half-word,
@@ -286,6 +291,17 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append("  Reg#(Bit#(32)) opTrailCount <- mkReg(0);")
     if pc_log:
         lines.append("  Reg#(HWordAddr) pcLogLast <- mkReg(0);")
+    if ipl_key:
+        lines.append("  Reg#(Bool) iplKeyDone <- mkReg(False);")
+        lines.append("  Reg#(Bit#(32)) iplKeyAt <- mkReg(0);")
+        # A rule of its own: in run's it conflicts with a console key's
+        # operatorConsoleKey (G0004).
+        lines.append("  Reg#(Bool) iplSignalled <- mkReg(False);")
+        lines.append("  rule iplSignal (iplKeyDone && !iplSignalled && stepCount == iplKeyAt + 500);")
+        lines.append("    iplSignalled <= True;")
+        lines.append(f"    core.io.operatorSignal({ipl_key[1]});")
+        lines.append(f'    $display("OPERATOR ACTION: channel signal on channel {ipl_key[1]}, step %0d", stepCount);')
+        lines.append("  endrule")
     if operator_signal and not isinstance(operator_signal, list):
         operator_signal = [operator_signal]
     # Actions with an arrival count (half-word, channel, unit, nth) are
@@ -548,6 +564,14 @@ def generate(module_name, prog, checks, step_cap=30000, reader_image=None,
         lines.append(f"      opSigDone{k} <= True;")
         unit = f" (tape unit {act[2]} made ready)" if len(act) > 2 else ""
         lines.append(f'      $display("OPERATOR ACTION: channel signal on channel {ch}{unit} at half-word {hw}, step %0d", stepCount);')
+        lines.append("    end")
+    if ipl_key:
+        hw, ch = ipl_key
+        lines.append(f"    if (!iplKeyDone && core.getPC() == {hw}) begin")
+        lines.append("      core.iplKey();")
+        lines.append("      iplKeyDone <= True;")
+        lines.append("      iplKeyAt <= stepCount;")
+        lines.append(f'      $display("OPERATOR ACTION: INITIAL PROGRAM LOAD pressed at half-word {hw}, step %0d", stepCount);')
         lines.append("    end")
     if op_nth:
         lines.append("    opNthLastPc <= core.getPC();")

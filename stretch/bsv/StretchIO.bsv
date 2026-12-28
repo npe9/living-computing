@@ -733,6 +733,11 @@ interface StretchIO;
   // NOT MODELLED here: the not-ready state that precedes the ready.
   // operatorSignal is only the CS; operatorReadyTape below is the
   // operator readying one TAPE unit, which has both.
+  // The INITIAL PROGRAM LOAD key's reset of the exchange's control words
+  // (printed p.125), and the exchange channel, the lowest first, whose
+  // channel signal is on.
+  method Action iplReset();
+  method Maybe#(WordAddr) channelSignalled();
   method Action operatorSignal(WordAddr ch);
 
   // THE TAPE CONTROL'S UNITS (2026-11-19).  Reference Manual printed
@@ -911,6 +916,8 @@ module mkStretchIO(StretchIO);
   RWire#(Word64)     conNeutW  <- mkRWire;
   RWire#(Tuple2#(ConsoleSwitchIndex, Word64)) conSwW <- mkRWire;
 
+  PulseWire iplResetW <- mkPulseWire;   // iplReset: the initial-program-load key
+
   (* fire_when_enabled, no_implicit_conditions *)
   rule commitConsole;
     // ---- keys and typing (the operator) -----------------------------
@@ -966,6 +973,14 @@ module mkStretchIO(StretchIO);
       act = False; en = False;
       w = 0; n = 0; term = KbdTermNone; done = False;
     end
+    // INITIAL PROGRAM LOAD (iplReset below), printed p.130: "the unit is
+    // reset to the no-ECC mode of operation, and the reserved and check
+    // lights are off"; and what an operator had enabled or typed is gone
+    // with the READ it was for (p.125).
+    if (iplResetW) begin
+      hd = kbdTail; en = False; act = False;
+      w = 0; n = 0; term = KbdTermNone; done = False;
+    end
     kbdHead <= hd;
     kbdWordReg <= w; kbdCount <= n; kbdTermReg <= term; kbdWordDone <= done;
     kbdEnabled <= en; kbdActive <= act; waitLight <= wt;
@@ -986,7 +1001,9 @@ module mkStretchIO(StretchIO);
       if (ow != 3) ow = ow + 1;
     end
     conOutWord <= ow; keyLightReg <= kl; numDisplay <= nd; binLights <= bl;
-    if (conCtlW.wget matches tagged Valid .c) begin
+    if (iplResetW) begin
+      reservedLt <= False; checkLt <= False;
+    end else if (conCtlW.wget matches tagged Valid .c) begin
       case (c)
         9'o016: reservedLt <= False;
         9'o017: reservedLt <= True;
@@ -1083,6 +1100,7 @@ module mkStretchIO(StretchIO);
       if (clrW.wget matches tagged Valid .ch &&& kindOf(ch) == d) begin
         r.epgk = 0; r.uk = 0; r.ee = 0; r.eop = 0; r.cs = 0;
       end
+      if (iplResetW && d != DevDisk) r = cwReset;
       // A channel signal arriving in the clock a report clears is a new
       // one (p.116: it "can originate at any time"), so it goes on last.
       if (sigW.wget matches tagged Valid .ch &&& kindOf(ch) == d)
@@ -1264,6 +1282,16 @@ module mkStretchIO(StretchIO);
   endmethod
   method Action clearStatus(WordAddr ch);
     clrW.wset(ch);
+  endmethod
+  method Action iplReset();
+    iplResetW.send;
+  endmethod
+  method Maybe#(WordAddr) channelSignalled();
+    if (readerCW.cs == 1)       return tagged Valid chanReader;
+    else if (printerCW.cs == 1) return tagged Valid chanPrinter;
+    else if (tapeCW.cs == 1)    return tagged Valid chanTape;
+    else if (consoleCW.cs == 1) return tagged Valid chanConsole;
+    else                        return tagged Invalid;
   endmethod
   method Action operatorSignal(WordAddr ch);
     sigW.wset(ch);

@@ -371,12 +371,36 @@ impl Machine {
 
     /// The INITIAL PROGRAM LOAD key and the unit's channel signal (p.126;
     /// StretchCore iplStart): the fixed control word, then a READ with it.
-    pub fn ipl(&mut self) -> Result<(), Stop> {
+    pub fn ipl(&mut self) -> Result<(), Stop> { self.load_from(TAPE, 0) }
+
+    /// The key during a program (p.125): interruption off, the exchange's
+    /// control words zero, the console's READ over, tape unit 0 selected; then
+    /// the signal of the unit on channel `ch`, read from where it stands.
+    pub fn ipl_key(&mut self, ch: u32) -> Result<(), Stop> {
+        println!("OPERATOR ACTION: INITIAL PROGRAM LOAD at half-word {}, step {}", self.pc, self.steps);
+        self.enabled = false;
+        self.exec_op_ended = false;
+        for (d, c) in CHANNELS.iter().enumerate() { if *c != CHANNELS[DISK] { self.io.cw[d] = Cw(1 << READY); } }
+        self.io.tape_unit = 0;
+        (self.io.con.enabled, self.io.con.active) = (false, false);
+        (self.io.con.reserved, self.io.con.check) = (false, false); // p.130
+        self.io.con.queue.clear();
+        println!("OPERATOR ACTION: channel signal on channel {ch}, step {}", self.steps);
+        let at = match CHANNELS.iter().position(|c| *c == ch) {
+            Some(TAPE) => (TAPE, self.io.reel().pos),
+            Some(READER) => (READER, self.io.reader_pos),
+            Some(CONSOLE) => (CONSOLE, 0),
+            _ => return Err(Stop::Waiting("INITIAL PROGRAM LOAD from a unit that cannot read: press the key again")),
+        };
+        self.load_from(at.0, at.1)
+    }
+
+    fn load_from(&mut self, dev: usize, at: usize) -> Result<(), Stop> {
         let mut cw = Cw(1 << READY | 1 << CHAIN | 4);
         cw.set_addr(4);
         cw.set_count(1);
-        self.io.cw[TAPE] = cw;
-        self.transfer(Xfer { dev: TAPE, write: false, mem: 4, at: 0, left: 1, seop: true, skip: false,
+        self.io.cw[dev] = cw;
+        self.transfer(Xfer { dev, write: false, mem: 4, at, left: 1, seop: true, skip: false,
             until_mark: false, fill: false, ipl: Some(0) })
     }
 

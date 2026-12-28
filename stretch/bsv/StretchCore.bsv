@@ -94,6 +94,7 @@ interface StretchCore;
   // Press INITIAL PROGRAM LOAD and let a unit raise a channel signal:
   // Reference Manual printed p.126.  See the method body.
   method Action iplStart();
+  method Action iplKey();                     // the key; the unit's channel signal follows
   // THE 7101 MAINTENANCE CONSOLE'S HOOKS (R23-9713 pp.23-27; the note
   // above yz in mkStretchCore).  Driven by StretchMaintConsole.bsv.
   method Action programHalt(Bool on);        // D26 sets, D24 resets the trigger
@@ -281,7 +282,21 @@ module mkStretchCore(StretchCore);
   Reg#(Bit#(4))  laDisabled <- mkConfigReg(0);
   Bit#(3) laCap = 4 - zeroExtend(pack(countOnes(laDisabled)));
   Bool laFull = la.count() >= laCap;
-  Bool consoleHolds = progHalt && opReq == opSeen;
+  // THE INITIAL PROGRAM LOAD KEY (printed pp.125-126), in three steps:
+  //   iplKeyed    pressed: no instruction is started, rl_io drops the transfer
+  //               at its next word, and when nothing is in flight rl_prepare
+  //               resets the exchange and disables the interruption system
+  //   iplWaiting  "The exchange is set to interpret the next channel signal in
+  //               a special way": the first one starts the load
+  //   iplHold     from the key to the initial-start signal.  A load that fails
+  //               leaves it on: "the input-output unit comes to a stop.  In
+  //               order to restart ... the key has to be pressed again".
+  // iplStart() is the bench's key and signal in one, for a machine just
+  // powered on; it sets none of these, so nothing of its timing moved.
+  Reg#(Bool) iplKeyed   <- mkConfigReg(False);
+  Reg#(Bool) iplHold    <- mkConfigReg(False);
+  Reg#(Bool) iplWaiting <- mkReg(False);
+  Bool consoleHolds = (progHalt && opReq == opSeen) || iplHold;
   Bool entered = enterReq != enterSeen;
   function Maybe#(Word64) consoleLookup(WordAddr w);
     Maybe#(Word64) r = ibuf.lookup(w);
@@ -610,7 +625,11 @@ module mkStretchCore(StretchCore);
   Reg#(Bool)     iplActive <- mkReg(False);
   Reg#(UInt#(3)) ioScan    <- mkReg(0);   // rl_io_report's scanner
   Reg#(WordAddr) iplEntry  <- mkReg(0);
-  // The IPL's fixed control word (address 4, refill 4) is still in use.
+  // The fixed control word of printed p.126, step 1.
+  ControlWord iplFixedWord = ControlWord {
+    dataAddr: 4, unitReady: 1, epgk: 0, uk: 0, ee: 0, eop: 0, cs: 0,
+    seop: 0, chain: 1, multiple: 0, skip: 0, count: 1, refill: 4 };
+  // It is still in use.
   Reg#(Bool)     iplFixed  <- mkReg(False);
   // The console WRITE in progress met an END code in the multiple-block mode:
   // its next word begins a new WRITE, whose first three light the lamps.
@@ -2300,7 +2319,20 @@ module mkStretchCore(StretchCore);
     // (location 4, printed p.126).  decks/io_address_invalid.strap.
     Bool badData = !x.untilMark && !x.zeroFill && !iplFixed
                    && (x.skip ? x.memAddr < 32 : !exchangeMay(x.memAddr));
-    if (ioRefillIssued) begin
+    // A LOAD THAT ENDS OTHERWISE than by the initial-start signal: the machine
+    // stays stopped until the key is pressed again (printed p.126).
+    function Action iplFails();
+      action
+        if (iplActive) begin iplActive <= False; iplHold <= True; end
+      endaction
+    endfunction
+    if (iplKeyed && !ioRefillIssued && !ioReadIssued && !ioTapeReqIssued && !ioDiskReqIssued) begin
+      // The INITIAL PROGRAM LOAD key: "All input-output operations on the
+      // exchange are terminated" (printed p.125).
+      ioPending <= tagged Invalid;
+      iplActive <= False;
+      conRestart <= False;
+    end else if (ioRefillIssued) begin
       // A CHAINED CONTROL WORD IS IN FLIGHT.  This arm is first in the
       // rule on purpose: the End Exception test below looks at devIdx
       // against the device's capacity, and devIdx has already been
@@ -2373,6 +2405,7 @@ module mkStretchCore(StretchCore);
       if (kind == DevDisk) ioDev.setArcAddr(truncate(x.devIdx >> 9));
       ioDev.writeChanCW(x.ch, cw);
       ioPending <= tagged Invalid;
+      iplFails;
     end else if (kind == DevConsole && !x.isWrite && x.devIdx >= 3
                  && !ioDev.consoleKbdReady()) begin
       // A KEYBOARD WORD NOT YET KEYED (2026-11-30): the READ waits for the
@@ -2659,6 +2692,7 @@ module mkStretchCore(StretchCore);
         if (kind == DevDisk) ioDev.setArcAddr(truncate((nxtIdx + 511) >> 9));
         ioDev.writeChanCW(x.ch, cw);
         ioPending <= tagged Invalid;
+        iplFails;
       end else if (x.untilMark && markJustRead) begin
         // SPACE FILE, p.132: "forward past a tape mark; EE and EOP
         // given".  The position is already one past the mark -- the
@@ -2763,7 +2797,7 @@ module mkStretchCore(StretchCore);
           cw.epgk = 1;   // and no EOP (printed p.114)
           cw.seop = 0;
           if (x.isWrite) cw.dataAddr = cw.dataAddr + writeEndLead;
-          conRestart <= False;
+          iplFails;
         end else begin
           st.readWordReq(cw.refill);
           ioRefillIssued <= True;
@@ -2833,6 +2867,11 @@ module mkStretchCore(StretchCore);
         if (iplActive) begin
           pcReg     <= {iplEntry, 1'b0};
           iplActive <= False;
+          if (iplHold) begin
+            iplHold <= False;
+            // Whatever the instruction buffers hold is the old program's.
+            branchSeq <= branchSeq + 1;
+          end
         end
       end else begin
         ioDev.writeChanCW(x.ch, cw);
@@ -3391,10 +3430,50 @@ module mkStretchCore(StretchCore);
     end
     else if (instrStored)
       noAction;   // a pending level stores into this instruction (above)
-    else if (consoleHolds)
+    else if (consoleHolds) begin
       // THE PROGRAM HALT TRIGGER (the console's hooks, above yz): no
       // instruction is started until Program Start or Single Operation.
-      noAction;
+      // Or the INITIAL PROGRAM LOAD key's hold, whose steps are here.
+      if (iplKeyed && la.count() == 0 && !ebox.busy() && ilevOwed == 0) begin
+        // Printed p.125: "1. The execution of any program by the computer is
+        // terminated.  2. The interruption system is temporarily disabled.
+        // 3. All input-output operations on the exchange are terminated.
+        // 4. All control words in the exchange are reset to zero.  5. The
+        // exchange is set to interpret the next channel signal in a special
+        // way.  6. All input-output units are reset to initial power-on
+        // status": ready units stay ready, and "the control unit is reset to
+        // select the unit with the selection address 0".  (The instruction in
+        // execution is finished, not cut off: p.126 lets no program see it.)
+        // The disk is not on the exchange and is left alone.
+        ioDev.iplReset;
+        ioDev.selectTapeUnit(0);
+        ioDev.consoleReadEnded();
+        st.setIrqEnabled(False);
+        intPC <= tagged Invalid;
+        iplKeyed <= False;
+        iplWaiting <= True;
+      end else if (iplWaiting &&& ioDev.channelSignalled() matches tagged Valid .ch) begin
+        // "The first channel signal received ... starts initial program
+        // loading, but it does not turn on the CS status bit": the fixed
+        // control word has it off.  The READ goes on from where the unit
+        // stands.  A unit that cannot read gives EPGK (p.113), and the load
+        // is not successful.
+        iplWaiting <= False;
+        ControlWord fixed = iplFixedWord;
+        if (ioDev.isPrinter(ch)) fixed.epgk = 1;
+        else begin
+          ioPending <= tagged Valid IoXfer {
+            ch: ch, isWrite: False, memAddr: 4,
+            devIdx: ioDev.isTape(ch) ? ioDev.tapePos()
+                  : ioDev.isReader(ch) ? zeroExtend(ioDev.readerPos()) : 0,
+            remaining: 1, suppressEop: True, skip: False, untilMark: False,
+            zeroFill: False, fresh: True, badFill: False };
+          iplActive <= True;
+          iplFixed <= True;
+        end
+        ioDev.writeChanCW(ch, fixed);
+      end
+    end
     // (An E-box-class instruction at the interruption address is
     // rl_int_ebox's since 2026-12-24, A13; it never reaches this rule.)
     else if (prepared matches tagged Valid {.len, .di} &&& isEboxClass(di)) begin
@@ -3662,16 +3741,20 @@ module mkStretchCore(StretchCore);
   // indications, however, are not turned on upon the completion of
   // the operation."
   method Action iplStart();
-    ControlWord fixed = ControlWord {
-      dataAddr: 4, unitReady: 1, epgk: 0, uk: 0, ee: 0, eop: 0, cs: 0,
-      seop: 0, chain: 1, multiple: 0, skip: 0, count: 1, refill: 4 };
-    ioDev.writeChanCW(chanTape, fixed);
+    ioDev.writeChanCW(chanTape, iplFixedWord);
     ioPending <= tagged Valid IoXfer {
       ch: chanTape, isWrite: False, memAddr: 4, devIdx: 0,
       remaining: 1, suppressEop: True, skip: False, untilMark: False,
       zeroFill: False, fresh: False, badFill: False };
     iplActive <= True;
     iplFixed <= True;
+  endmethod
+
+  // The INITIAL PROGRAM LOAD key alone; a unit's channel signal
+  // (StretchIO operatorSignal, operatorReadyTape) then starts the load.
+  method Action iplKey();
+    iplKeyed <= True;
+    iplHold <= True;
   endmethod
 
   method Action programHalt(Bool on);
