@@ -7431,13 +7431,21 @@ function ActionValue#(IoOutcome)
         // See channelInstalled in StretchIO.bsv for the range and its
         // two sources.
         ind = setBit(ind, ind_EKJ, 1);
-      end else if (kind == DevNone) begin
+      end else if (kind == DevNone && base != 3'b100 && !(base == 3'b101 && seop)) begin
         // Unit Not Ready Reject (p.112): the channel IS installed --
         // so this is not an exchange check -- but no unit is provided
         // for it, which leaves the unit-ready status bit zero.  "An
         // instruction was given for a unit which was not ready to be
         // operated ... The instruction is not executed."  No control
         // word anywhere is touched.
+        // COPY CONTROL WORD and RELEASE are not subject to it (pp.121-122;
+        // Figure 40, p.123): the first copies the channel's control word,
+        // Unit Ready off, the second, as RELEASE SEOP, has nothing to turn
+        // off.  IBM's Diagnostic Control Program finds the units a machine
+        // has by just these two, on every channel from 32 up (KA UA1 PDF
+        // p.28, "NOT AVAILABLE, DELETE FROM TABLE").  LOCATE and a RELEASE
+        // that owes an EOP still reject here: the EOP needs a control word
+        // per channel (completion_plan.md phase 4 step 1).  NOT MODELLED.
         ind = setBit(ind, ind_UNRJ, 1);
       end else if (tapeNotReadyReject && tapeCh && (base == 3'b000 || base == 3'b001 || base == 3'b010)
                    && io.readChanCW(chAddr).unitReady == 0) begin

@@ -348,18 +348,13 @@ WordAddr chanTape    = 34;
 //
 // WHAT THAT COST: decks/io_reader_printer.strap's Unit-Not-Ready test
 // used to address "channel 0, no device there".  Channel 0 now has a
-// device, so that test moved to channel 31 (written as the literal
-// 992 = 31 << 5).  An unattached channel is what the test needs; the
-// particular number never mattered.
+// device, so that test moved to channel 31, and on 2026-12-28 to channel
+// 36: a unitless channel must be one of the exchange's (channelInstalled).
 //
-// WHAT IT DOES NOT SETTLE: which channel a real 7030's disk lived on
-// in general.  The channel-address field is seven bits (0-127) and
-// has to cover both the Exchange's channels and the disk
-// synchronizer's (docs/disk_subsystem.md §3.2), and no document in
-// this corpus says where the boundary is.  MCP's configuration is
-// read off IOCD cards at run time (printed p.17), so the real answer
-// is "whatever the deck says".  Zero is what MCP's own initialization
-// assumes before it has read any cards.
+// The disk synchronizer's channels are 0-31 (channelInstalled below has
+// the source).  WHICH of them a given machine's disk is on is its own
+// affair: MCP reads its configuration off IOCD cards at run time (printed
+// p.17), and zero is what its initialization assumes before that.
 WordAddr chanDisk    = 0;
 
 // THE OPERATOR'S CONSOLE, IBM 7152 + 7623.  Reference Manual printed
@@ -394,28 +389,28 @@ WordAddr chanConsole = 35;
 // returns DevNone for BOTH cases and so cannot tell them apart;
 // this is the other half.
 //
-// THE RANGE IS SOURCED TWICE.  Reference Manual printed p.104: "The
-// exchange provides up to 32 channels ... The exchange can have
-// several combinations of channels.  The minimum is eight.  This
-// minimum can be augmented by additional channels in groups of eight
-// up to 24 additional, or a total of 32 channels."  And MCP agrees
-// from the other side -- printed p.5 line 21 is
-// "LVI,$X1,(8)20.0  -ENTER FIRST CHANNEL OF BASIC EXCHANGE" and line
-// 23 "LCI,$X1,32.  -GET MAXIMUM SIZE OF BASIC EXCHANGE", so the
-// basic exchange is channels 16 through 47.
+// THE EXCHANGE IS CHANNELS 32 THROUGH 63 (corrected 2026-12-28; it was
+// 16-47).  Reference Manual printed p.111 (PDF 114, page image): "The
+// channel addresses correspond to the 32 physical exchange channels and
+// are assigned the numbers 32 through 63."  MCP agrees: printed p.5 line
+// 21, "LVI,$X1,(8)20.0  -ENTER FIRST CHANNEL OF BASIC EXCHANGE", is WORD
+// address 16.0, and the channel field, bits 12-18, counts half-words, so
+// that is channel 32; line 23 then takes 32 of them.  The old range read
+// the word address as a channel number.
 //
-// A FULL 32-CHANNEL EXCHANGE IS MODELLED, which is the configuration
-// MCP's own error routine assumes when it walks all 32 looking for a
-// console, and which the project's goal ("a typical Stretch") asks
-// for.  A machine with a PARTIAL exchange -- eight or sixteen
-// channels -- is legal per p.104 and would raise EKJ on the absent
-// groups; this predicate is where that would be expressed.
+// THE DISK SIDE IS 0-31: Performance Characteristics Vol. 1 printed p.A-5,
+// "The disk exchange contains 32 channels (0-31) ... each channel can be
+// attached to one disk unit" (the Reference Manual, printed p.157, gives
+// the 32 and not the numbers).  A disk channel with no unit is EKJ, not
+// UNRJ -- printed p.159, EKJ cause 2, "channels that are not operative
+// because no disk storage has been provided for them" -- so of 0-31 only
+// the disk's own counts as installed here.  64-127 name nothing: EKJ.
 //
-// Channel 0 is the DISK, which hangs off the disk synchronizer
-// rather than the basic exchange (printed p.230's bus priority lists
-// them separately), so it is installed independently of the range.
+// A FULL 32-CHANNEL EXCHANGE IS MODELLED.  Printed p.104: "The minimum is
+// eight ... in groups of eight up to 24 additional, or a total of 32
+// channels."  A machine with a partial exchange would be expressed here.
 function Bool channelInstalled(WordAddr ch) =
-  (ch >= 16 && ch <= 47) || (ch == chanDisk);
+  (ch >= 32 && ch <= 63) || (ch == chanDisk);
 
 // Which (if any) of this model's devices a channel address names. See
 // "DEVICE GENERALIZATION" above -- this is what every future device
@@ -1242,10 +1237,10 @@ module mkStretchIO(StretchIO);
                   end
       DevDisk:    return diskCW;
       DevConsole: return consoleCW;
-      default:    return printerCW; // fallback for any uninstalled
-                                     // channel; callers gate real use
-                                     // with isReader/isPrinter/isTape
-                                     // (or kindOf) first.
+      // An exchange channel with no unit: only COPY CONTROL WORD and
+      // RELEASE SEOP get here (StretchExecute).  Unit Ready is off (p.107); nothing has
+      // ever been accepted for it, so the rest is as at power on.
+      default:    return unpack(0);
     endcase
   endmethod
   method Action writeChanCW(WordAddr ch, ControlWord cw);

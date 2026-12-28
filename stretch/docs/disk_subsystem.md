@@ -85,15 +85,15 @@ printer and 7613/729 IV tapes. The disk is not among them.
 So the picture, the prose and the performance manual agree:
 
 - **Channel addresses 0–31 are the disk synchronizer; 32–63 are the
-  Exchange.**
+  Exchange.** (The model since 2026-12-28; `channelInstalled`.)
 
 Be precise about which half each source establishes. Performance
 Characteristics p.A-5 states the lower half outright ("32 channels
 (0-31)"), and Reference Manual p.157 plus the frontispiece corroborate it
-structurally. The *upper* half is a different claim, and the Reference
-Manual explicitly declines to make it: "the specific assignment of the
-addresses is arbitrary and depends upon the specific units in an
-installation" (p.111). What settles it is an operating procedure.
+structurally. The *upper* half is on the same page of Performance
+Characteristics, "up to 32 channels (32-63)", and in the Reference Manual,
+p.111: the exchange channels "are assigned the numbers 32 through 63"; only
+which unit is on which is "arbitrary". An operating procedure agrees.
 `C22-6678-1` **printed p.32**, listing the console binary keys that
 select a dump's output device:
 

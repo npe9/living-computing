@@ -235,8 +235,14 @@ impl Machine {
         let base = (op >> 3) << 2 | op & 3;
         let ch = self.ea24(addr1, i1) >> 5 & 0x7f;
         let Some(dev) = CHANNELS.iter().position(|c| *c == ch) else {
-            // Channel not installed: EKJ; installed, no unit: UNRJ (p.112).
-            d.ind.put(if (16..=47).contains(&ch) { UNRJ } else { EKJ }, true);
+            // Channel not installed: EKJ; an exchange channel (32-63, p.111)
+            // with no unit: UNRJ (p.112), but not for COPY CONTROL WORD, which
+            // copies a control word with Unit Ready off, nor RELEASE SEOP (p.123).
+            if !(32..=63).contains(&ch) { d.ind.put(EKJ, true); return; }
+            if base == 0b101 && seop { return; }
+            if base != 0b100 { d.ind.put(UNRJ, true); return; }
+            let a2 = self.ea18(addr2, i2);
+            if self.violates(a2) { d.ind.put(DS, true); } else { self.wr.push((a2, 0)); }
             return;
         };
         let a2 = self.ea18(addr2, i2);

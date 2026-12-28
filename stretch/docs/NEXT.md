@@ -3612,7 +3612,8 @@ provides up to 32 channels ... The exchange can have several
 combinations of channels. **The minimum is eight.** This minimum can
 be augmented by additional channels in **groups of eight** up to 24
 additional, or a total of 32 channels." MCP's own scan agrees -- p.5
-line 21 enters at channel octal 20 = 16 and line 23 takes 32 of them.
+line 21 enters at `(8)20.0`, which is WORD 16.0 and so channel 32 (this
+said "channel octal 20 = 16" until 2026-12-28), and line 23 takes 32 of them.
 
 > **NOT RAISING IT IS CURRENTLY HARMLESS BY ACCIDENT.** A model that
 > never raises `EKJ` behaves like a machine with all 32 exchange
@@ -3691,7 +3692,12 @@ line 28  CTL(SEOP), 0.0($X1), 0.0   -ILLEGAL IO CONTROL CODE
 line 29  BEKJ, X6ERR         -EXHAUSTED ALL CHANNELS OR EXCHANGE ERROR
 ```
 
-It starts at channel **octal 20 = 16** and walks 32 of them. The
+It starts at `(8)20.0`, WORD address 16.0, and walks 32 channels. **That is
+channel 32**: the channel field, bits 12-18, counts half-words, and p.111
+has the exchange as 32 through 63. (Corrected 2026-12-28: this note read
+"channel octal 20 = 16", and the paragraphs below on channels 16-31 rest
+on that misreading; the model's `channelInstalled` was 16-47 because of
+it.) The
 fixture's machine is:
 
 ```

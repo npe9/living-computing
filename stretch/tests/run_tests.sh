@@ -5828,12 +5828,9 @@ run "REWIND: not ready, UNRJ, then ready with a channel signal; REWIND AND UNLOA
     "STEPS=100000" "PC=442" "c0:0o500=0x20000000000" "c1:0o501=0x200000000000" "c2:0o502=0x210000000000" "c3:0o503=0" \
     "s0:0o504=4" "s1:0o505=0" "s2:0o506=0" "s3:0o507=4"
 
-run "EKJ vs UNRJ -- no channel and no unit are different rejects" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \
-    "PC=2070" \
-    "unrj_for_installed_channel_with_no_unit:1056=1" \
-    "ekj_not_raised_for_a_missing_unit:1057=0" \
-    "ekj_for_a_channel_below_the_exchange:1058=1" \
-    "ekj_for_a_channel_past_the_exchange:1059=1"
+run "EKJ vs UNRJ: which channels are installed, 32-63 and the disk (Ref. Man. pp.111, 112, 123, 159)" ./run_program.sh ../decks/io_exchange_reject.strap StretchIoRejectTb \
+    "T1:0o2100=2" "T2:0o2101=2" "T3:0o2102=4" "T4:0o2103=4" "T5:0o2104=4" "T6:0o2105=4" "T7:0o2106=4" "T8:0o2107=0" \
+    "T9:0o2110=0" "T10:0o2111=4" "T11:0o2112=0xffffffffffffffff" "T12:0o2113=0"
 # EXCHANGE CHECK REJECT, which was declared in StretchTypes.bsv and
 # raised nowhere.  The Reference Manual's rule is exact: "an
 # unavailable channel is one that is NOT INSTALLED in the particular
@@ -5849,16 +5846,9 @@ run "EKJ vs UNRJ -- no channel and no unit are different rejects" ./run_program.
 # does not exist; channelInstalled() in StretchIO.bsv is the half that
 # was missing.
 #
-# THE RANGE IS SOURCED TWICE.  printed p.104: "The exchange provides
-# up to 32 channels ... The minimum is eight ... in groups of eight up
-# to a total of 32."  And MCP from the other side: printed p.5 line 21
-# enters at channel octal 20 = 16 and line 23 takes 32 of them.  So
-# the basic exchange is 16-47, modelled full; channel 0 is the disk,
-# which hangs off the disk synchronizer instead.
-#
-# ORDER IN THE DECK IS LOAD-BEARING.  Indicators latch, so the
-# no-unit case must be read BEFORE any EKJ is raised -- test the
-# not-installed case first and the distinction becomes untestable.
+# THE RANGE: exchange channels are 32-63 (Ref. Man. p.111; Perf. Char. p.A-5) and
+# the disk synchronizer's 0-31 (Perf. Char. p.A-5), of which one has a disk; it was
+# 16-47 until 2026-12-28 (the deck's header).
 run "CV and LTRCV -- MCP's own time conversion, end to end" ./run_program.sh ../decks/vfl_convert.strap StretchVflConvertTb \
     "PC=2092" \
     "cv_mcp_hours_decimal:1093=0x12" \
@@ -18549,7 +18539,7 @@ run "Input-Output (tape)" ./run_tape_test.sh StretchIoTapeTb
 # lines 13 and 22 all address the disk with a left effective address
 # of zero, and both pages are transcribed bit-exactly in decks/.  The
 # cost was io_reader_printer.strap's unit-not-ready test, which used
-# to mean "channel 0, nothing there" and now says channel 31.
+# to mean "channel 0, nothing there" and now says channel 36.
 run "THE DISK: LOCATE, arcs, the zero-filled tail, and flags discarded" ./run_disk_test.sh StretchIoDiskTb
 # THE SAME DECK ON A DISK THAT REFUSES WRITES THREE CLOCKS IN FOUR
 # (-D DISK_WRITE_STALL, StretchDiskSource.bsv canWrite).  The ULX3S disk
